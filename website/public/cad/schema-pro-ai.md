@@ -16,10 +16,10 @@
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
-Příkazy spusť jako jeden skript. „Jinde:“ = samostatné příklady.
+Spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
 ### Dokumenty a záložky
-`nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky. Jinde: `zavřít záložku`
+`nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
 Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 0` za instanci.
 
 ### Díl (záložka „Deska“)
@@ -42,7 +42,7 @@ Kontrola dílu: `stav` · `skica stav` · `měřit těleso` · `měřit díry` �
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` (Duplicity ⚠, Překryvy) · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
@@ -51,7 +51,7 @@ Kontrola dílu: `stav` · `skica stav` · `měřit těleso` · `měřit díry` �
 `2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`
 
 ### Kontrola proti předloze
-Jinde (CLI --files): `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `předat` (odpověď = predani.txt beze změny) · `výkres výkresy 1`
+Jinde (CLI --files): `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `předat` (odpověď = predani.txt 1:1) · `výkres výkresy 1`
 
 ### Přísný režim a nápověda
 `přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout` · `nastavení výpis` · `analýza skrýt` · `nahlásit "…"` (✗ ⚠ hlásí MNCAD sám)

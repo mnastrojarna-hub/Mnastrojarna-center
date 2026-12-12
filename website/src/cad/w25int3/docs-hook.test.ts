@@ -62,6 +62,7 @@ const fill = (c: string) =>
     .replace(/<pravidlo>/g, "python")
     .replace(/<nástroj>/g, "Bash")
     .replace(/<výstupní složka>/g, "mncad-out")
+    .replace(/<(?:složka|folder|ordner)>/g, "mncad-out") // kolo 8 (r24s): `mncad odpoved … --out <složka>` cs/en/de
     .replace(/\bDIR\b/g, "mncad-out");
 
 /** příkazy MNCADu v kódu dokumentace (`…`) a v blocích shellu */
