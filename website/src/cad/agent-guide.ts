@@ -3849,6 +3849,11 @@ předat
   Odkaz předání se ověří jako příjemce (\`odkaz ověřit\`) – neověřený = BLOKOVÁNO; platný odkaz \`sdílet\` z téhož běhu se
   použije znovu, nový se nevytváří. QR na listu vede na odkaz předání (jinak se převede a PDF se přegeneruje); stav
   předání, J (\`link=verified\`) i P vycházejí z jednoho záznamu.
+  Každý QR na listu \`předat\` VŽDY dekóduje z listu a ověří jako příjemce (i bez \`odkaz\`, i v dalším procesu): rozbitý,
+  zneplatněný, cizí odkaz nebo odkaz jiného dokumentu = **BLOKOVÁNO** (✗ \`handover.qr-mismatch\`), žádné PDF ani STEP;
+  oprava: \`předat odkaz\` (QR se převede na ověřený odkaz předání), nebo \`výkres qr smazat\`. Místní úložiště
+  (\`--share-store\`) spusť se směrovačem stránky \`/s\`: \`php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php\`
+  (návod /cad/mistni-uloziste.md).
 - \`předat blokováno "důvod"\` (EN \`deliver blocked "reason"\`, DE \`übergeben blockiert "Grund"\`) – nativní BLOKOVÁNO:
   úlohu v MNCADu dokončit nejde (chybí podklad, MNCAD to neumí, výpočet mimo rozsah). Předání proběhne s protokolem,
   stav je vždy **BLOKOVÁNO** (⚠ \`handover.blocked\`), důvod je první otevřený bod a J má \`verified=0\`. Důvod je povinný.

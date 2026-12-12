@@ -44,6 +44,8 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 Síť: zkouška **nikdy** neodesílá do skutečného Supabase ani nesdílí na produkci, dokud ji nespouští majitel
 záměrně. Ze zdrojového stromu CLI hlášení jen řadí do fronty v `--out` a sdílení je vypnuté
 (`MNCAD_SHARE=1` ho zapne, `--share-store URL` míří na místní úložiště).
+Místní úložiště spusť **se směrovačem** (stránka příjemce `/s`, jinak `odkaz ověřit` = ✗ `share.link-broken`):
+`php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php` – návod `public/cad/mistni-uloziste.md` (en, de).
 
 ## Kritéria (každé `pass` / `fail` / `na`)
 

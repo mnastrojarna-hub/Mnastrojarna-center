@@ -27,7 +27,9 @@ export async function checkLinkPage(url: string, o: { fetchFn?: typeof fetch } =
   try {
     const res = await f(page.href, { method: "GET", redirect: "follow", cache: "no-store" });
     if (res.ok) return { ok: true };
-    return { ok: false, status: res.status, text: tr("stránka odkazu {0} vrací HTTP {1} – příjemce odkaz neotevře (obsah v úložišti je v pořádku); sdílej se základem webu, který stránku /s má (--share-store …/cad/share/ téhož webu)", page.href, res.status) };
+    // vlna 25 kolo 7 (qr): místní zkušební server bez stránky /s – návod, jak ji dodat (public/cad/share/router.php)
+    const local = /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/i.test(page.hostname) ? tr(" · místní server: spusť ho se směrovačem úložiště – php -S {0} -t <web> <web>/cad/share/router.php (obslouží stránku /s)", page.host) : "";
+    return { ok: false, status: res.status, text: tr("stránka odkazu {0} vrací HTTP {1} – příjemce odkaz neotevře (obsah v úložišti je v pořádku); sdílej se základem webu, který stránku /s má (--share-store …/cad/share/ téhož webu)", page.href, res.status) + local };
   } catch (e) {
     return { ok: false, status: null, text: tr("stránka odkazu {0} není dostupná ({1}) – příjemce odkaz neotevře", page.href, (e as Error).message) };
   }
