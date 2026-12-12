@@ -397,6 +397,8 @@ export const synonymsOf = (c: string): string[] => Object.keys(SYN).filter((k) =
 /* názvy tříd materiálu (EN / DE) → id: material-designation.ts `knownMaterialId` (jedno pravidlo s komponentou a GUI) */
 
 const PLANES: Record<string, PlaneName> = { xy: "XY", xz: "XZ", yz: "YZ", "pudorys": "XY", "narys": "XZ", "bokorys": "YZ", top: "XY", front: "XZ", right: "YZ", oben: "XY", draufsicht: "XY", vorne: "XZ", vorderansicht: "XZ", seite: "YZ", seitenansicht: "YZ" };
+/** výplňová slova u `rozdělit` (rozdělit tělesa podle YZ) – vše ostatní bez roviny je ✗ (vlna 25 kolo 8, a18) */
+const SPLIT_FILL = new Set(["telesa", "teleso", "bodies", "body", "korper", "koerper", "podle", "dle", "rovinou", "by", "along", "nach", "entlang"]);
 const AXES: Record<string, Axis> = { x: "X", y: "Y", z: "Z" };
 const DIRS: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const VIEWS: Record<string, string> = { iso: "iso", izo: "iso", izometrie: "iso", front: "front", predni: "front", zadni: "back", back: "back", top: "top", horni: "top", shora: "top", bottom: "bottom", spodni: "bottom", left: "left", levy: "left", zleva: "left", right: "right", pravy: "right", zprava: "right", isometrisch: "iso", vorne: "front", vorder: "front", hinten: "back", oben: "top", unten: "bottom", links: "left", rechts: "right" };
@@ -1167,6 +1169,9 @@ export function parseAgentText(text: string): AgentProgram {
         case "splitbodies": {
           // rozdělit [tělesa] XY|XZ|YZ [odsazení N] [těleso Zdroj] [jako Název]
           const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
+          // vlna 25 kolo 8 (a18): neznámá rovina (rozdělit ZY) dřív jen ⚠ parse.unused a tiše rovina XY
+          const oddPlane = o.strings.find((w) => !PLANES[fold(w)] && !SPLIT_FILL.has(fold(w)));
+          if (oddPlane !== undefined) throw new Error(tr("rozdělit: neznámá rovina „{0}“ – rozdělit XY|XZ|YZ [odsazení N] [jako Název]", oddPlane));
           const f: Feature = { id: uid(), name: named("splitBodies", nm), type: "splitBodies", plane: planeWord ? PLANES[planeWord] : "XY", offset: o.nums.offset?.[0] ?? o.free[0] ?? 0 };
           if (o.words.as?.length) f.nameB = bodyName(o.words.as);
           ops.push({ k: "feature", feature: f, line: no });

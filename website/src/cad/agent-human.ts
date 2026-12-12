@@ -34,6 +34,10 @@ const AXIS_FILL = set("osy", "osu", "ose", "osou", "osa", "the", "axis", "die", 
 const DEG_UNITS = set("°", "deg", "degree", "degrees", "stupen", "stupně", "stupnu", "stupňů", "stupne");
 const RAD_UNITS = set("rad", "radian", "radians", "radiánů", "radianu", "radiany");
 const NUM = /^[+-]?(\d+[.,]?\d*|[.,]\d+)$/;
+/** předmět za „vyvrtej / navrtej“: díru, díry, otvor (cs), hole(s) (en), Bohrung / Loch (de) */
+const BODY_NOUNS = set("tělesa", "těleso", "bodies", "body", "körper");
+const SPLIT_NEXT = set("xy", "xz", "yz", "podle", "dle", "by", "along", "nach", "půdorys", "nárys", "bokorys");
+const HOLE_NOUNS = set("díru", "díry", "díra", "otvor", "otvory", "hole", "holes", "bohrung", "bohrungen", "loch", "löcher");
 const toNum = (t: string) => parseFloat(t.replace(",", "."));
 /** stupně z radiánů, zaokrouhleno na 1e-9 (aby 3.141592653589793 rad = 180 přesně) */
 const radToDeg = (r: number) => String(Math.round(((r * 180) / Math.PI) * 1e9) / 1e9);
@@ -67,7 +71,14 @@ export function humanTokens(cmd: string, tokens: string[], canon: (t: string) =>
     // samostatná jednotka za číslem: mm, °, deg, stupňů → vynechat; rad → převést předchozí číslo na stupně
     // (jen když za jednotkou nenásleduje číslo – „pole kruhové 6 deg 90“ = klíč úhlu „deg“, ne jednotka počtu)
     const nextNum = NUM.test((tokens[i + 1] ?? "").replace(/(°|mm)$/i, ""));
-    if (f === "mm" && prev !== undefined && NUM.test(prev)) continue; // mm je jen jednotka, nikdy klíč
+    // vlna 25 kolo 8 (a18): i za průměrem / poloměrem „Ø20 mm“, „R2 mm“ (dřív ✗ neznámé slovo „mm“ jen u Ø)
+    if (f === "mm" && prev !== undefined && NUM.test(prev.replace(/^[Øø⌀Rr]/, ""))) continue; // mm je jen jednotka, nikdy klíč
+    // vlna 25 kolo 8 (a18): předmět za rozkazovacím tvarem „vyvrtej díru 8 …“ (dřív ✗ „díru“ – myslíte „dira“?)
+    if (i === 0 && cmd === "hole" && HOLE_NOUNS.has(f)) continue;
+    // „rozdělit tělesa [podle] YZ“ (zápis z nápovědy „rozdělit [tělesa] XY…“): dřív „tělesa podle YZ“ = název zdrojového tělesa
+    // (✗ těleso „podle YZ“ v dílu není); jen když hned za tím je rovina nebo „podle“ – „rozdělit těleso 2 YZ“ zůstane volbou
+    if (i === 0 && cmd === "splitbodies" && BODY_NOUNS.has(f) && SPLIT_NEXT.has(fold(tokens[1] ?? ""))) continue;
+    if (i === 1 && cmd === "splitbodies" && (f === "podle" || f === "dle") && out.length === 0) continue;
     if (prev !== undefined && NUM.test(prev.replace(/°$/, "")) && !nextNum) {
       if (angleCmd && DEG_UNITS.has(f)) continue;
       // DE „90 Grad“ = 90° (jinde je „grad“ klíč úhlu – jen za číslem, když za ním číslo nenásleduje)

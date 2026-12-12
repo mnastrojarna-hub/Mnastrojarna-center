@@ -1,0 +1,1061 @@
+{
+ "generated": "node scripts/cad-a18-api.mjs --cli 0.1.0-2edb3fd3/mncad.mjs",
+ "cells": [
+  {
+   "id": "kvadr",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "kvádr 40 30 10 v 5 0 0",
+   "status": "prošlo",
+   "detail": "V=12000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "kvadr",
+   "path": "CLI",
+   "lang": "en",
+   "line": "box 40 30 10 at 5 0 0",
+   "status": "prošlo",
+   "detail": "V=12000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "kvadr",
+   "path": "CLI",
+   "lang": "de",
+   "line": "quader 40 30 10 bei 5 0 0",
+   "status": "prošlo",
+   "detail": "V=12000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "valec",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "válec 20 30 v 10 10 0",
+   "status": "prošlo",
+   "detail": "V=9424.778 F=3 E=3 S=1 [cylinder]"
+  },
+  {
+   "id": "valec",
+   "path": "CLI",
+   "lang": "en",
+   "line": "cylinder 20 30 at 10 10 0",
+   "status": "prošlo",
+   "detail": "V=9424.778 F=3 E=3 S=1 [cylinder]"
+  },
+  {
+   "id": "valec",
+   "path": "CLI",
+   "lang": "de",
+   "line": "zylinder 20 30 bei 10 10 0",
+   "status": "prošlo",
+   "detail": "V=9424.778 F=3 E=3 S=1 [cylinder]"
+  },
+  {
+   "id": "koule",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "koule 20 v 0 0 10",
+   "status": "prošlo",
+   "detail": "V=4188.790 F=1 E=3 S=1 [sphere]"
+  },
+  {
+   "id": "koule",
+   "path": "CLI",
+   "lang": "en",
+   "line": "sphere 20 at 0 0 10",
+   "status": "prošlo",
+   "detail": "V=4188.790 F=1 E=3 S=1 [sphere]"
+  },
+  {
+   "id": "koule",
+   "path": "CLI",
+   "lang": "de",
+   "line": "kugel 20 bei 0 0 10",
+   "status": "prošlo",
+   "detail": "V=4188.790 F=1 E=3 S=1 [sphere]"
+  },
+  {
+   "id": "kuzel",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "kužel 30 10 20",
+   "status": "prošlo",
+   "detail": "V=6806.784 F=3 E=3 S=1 [cone]"
+  },
+  {
+   "id": "kuzel",
+   "path": "CLI",
+   "lang": "en",
+   "line": "cone 30 10 20",
+   "status": "prošlo",
+   "detail": "V=6806.784 F=3 E=3 S=1 [cone]"
+  },
+  {
+   "id": "kuzel",
+   "path": "CLI",
+   "lang": "de",
+   "line": "kegel 30 10 20",
+   "status": "prošlo",
+   "detail": "V=6806.784 F=3 E=3 S=1 [cone]"
+  },
+  {
+   "id": "trubka",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "trubka 30 20 40",
+   "status": "prošlo",
+   "detail": "V=15707.963 F=4 E=6 S=1 [tube]"
+  },
+  {
+   "id": "trubka",
+   "path": "CLI",
+   "lang": "en",
+   "line": "tube 30 20 40",
+   "status": "prošlo",
+   "detail": "V=15707.963 F=4 E=6 S=1 [tube]"
+  },
+  {
+   "id": "trubka",
+   "path": "CLI",
+   "lang": "de",
+   "line": "rohr 30 20 40",
+   "status": "prošlo",
+   "detail": "V=15707.963 F=4 E=6 S=1 [tube]"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "skica XY: obdélník 40 20\nvysunout 12,5",
+   "status": "prošlo",
+   "detail": "V=10000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "CLI",
+   "lang": "en",
+   "line": "sketch XY: rect 40 20\nextrude 12.5",
+   "status": "prošlo",
+   "detail": "V=10000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "CLI",
+   "lang": "de",
+   "line": "skizze XY: rechteck 40 20\nextrudieren 12,5",
+   "status": "prošlo",
+   "detail": "V=10000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "odebrat",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "vysunout 4 odebrat obráceně",
+   "status": "prošlo",
+   "detail": "V=11685.841 F=8 E=15 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "odebrat",
+   "path": "CLI",
+   "lang": "en",
+   "line": "extrude 4 cut reverse",
+   "status": "prošlo",
+   "detail": "V=11685.841 F=8 E=15 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "odebrat",
+   "path": "CLI",
+   "lang": "de",
+   "line": "extrudieren 4 ausschneiden umkehren",
+   "status": "prošlo",
+   "detail": "V=11685.841 F=8 E=15 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "rotovat",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "rotovat 270 osa Z",
+   "status": "prošlo",
+   "detail": "V=14137.167 F=6 E=12 S=1 [sketch,revolve]"
+  },
+  {
+   "id": "rotovat",
+   "path": "CLI",
+   "lang": "en",
+   "line": "revolve 270 axis Z",
+   "status": "prošlo",
+   "detail": "V=14137.167 F=6 E=12 S=1 [sketch,revolve]"
+  },
+  {
+   "id": "rotovat",
+   "path": "CLI",
+   "lang": "de",
+   "line": "rotieren 270 achse Z",
+   "status": "prošlo",
+   "detail": "V=14137.167 F=6 E=12 S=1 [sketch,revolve]"
+  },
+  {
+   "id": "dira",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "díra 8 hloubka 6 v 20 15",
+   "status": "prošlo",
+   "detail": "V=11658.137 F=8 E=17 S=1 [box,hole]"
+  },
+  {
+   "id": "dira",
+   "path": "CLI",
+   "lang": "en",
+   "line": "hole 8 depth 6 at 20 15",
+   "status": "prošlo",
+   "detail": "V=11658.137 F=8 E=17 S=1 [box,hole]"
+  },
+  {
+   "id": "dira",
+   "path": "CLI",
+   "lang": "de",
+   "line": "bohrung 8 tiefe 6 bei 20 15",
+   "status": "prošlo",
+   "detail": "V=11658.137 F=8 E=17 S=1 [box,hole]"
+  },
+  {
+   "id": "zaoblit",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "zaoblit 2 hrany vše",
+   "status": "prošlo",
+   "detail": "V=11736.024 F=26 E=56 S=1 [box,fillet]"
+  },
+  {
+   "id": "zaoblit",
+   "path": "CLI",
+   "lang": "en",
+   "line": "fillet 2 edges all",
+   "status": "prošlo",
+   "detail": "V=11736.024 F=26 E=56 S=1 [box,fillet]"
+  },
+  {
+   "id": "zaoblit",
+   "path": "CLI",
+   "lang": "de",
+   "line": "verrunden 2 kanten alle",
+   "status": "prošlo",
+   "detail": "V=11736.024 F=26 E=56 S=1 [box,fillet]"
+  },
+  {
+   "id": "srazit",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "srazit 1,5 hrany vše",
+   "status": "prošlo",
+   "detail": "V=11658.000 F=26 E=48 S=1 [box,chamfer]"
+  },
+  {
+   "id": "srazit",
+   "path": "CLI",
+   "lang": "en",
+   "line": "chamfer 1.5 edges all",
+   "status": "prošlo",
+   "detail": "V=11658.000 F=26 E=48 S=1 [box,chamfer]"
+  },
+  {
+   "id": "srazit",
+   "path": "CLI",
+   "lang": "de",
+   "line": "fase 1,5 kanten alle",
+   "status": "prošlo",
+   "detail": "V=11658.000 F=26 E=48 S=1 [box,chamfer]"
+  },
+  {
+   "id": "skorepina",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "skořepina 2 otevřít horní",
+   "status": "prošlo",
+   "detail": "V=7152.000 F=11 E=24 S=1 [box,shell]"
+  },
+  {
+   "id": "skorepina",
+   "path": "CLI",
+   "lang": "en",
+   "line": "shell 2 open top",
+   "status": "prošlo",
+   "detail": "V=7152.000 F=11 E=24 S=1 [box,shell]"
+  },
+  {
+   "id": "skorepina",
+   "path": "CLI",
+   "lang": "de",
+   "line": "schale 2 öffnen oben",
+   "status": "prošlo",
+   "detail": "V=7152.000 F=11 E=24 S=1 [box,shell]"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "pole 3 rozteč 12,5 směr X",
+   "status": "prošlo",
+   "detail": "V=376.991 F=9 E=9 S=3 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "CLI",
+   "lang": "en",
+   "line": "pattern 3 spacing 12.5 direction X",
+   "status": "prošlo",
+   "detail": "V=376.991 F=9 E=9 S=3 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "CLI",
+   "lang": "de",
+   "line": "muster 3 abstand 12,5 richtung X",
+   "status": "prošlo",
+   "detail": "V=376.991 F=9 E=9 S=3 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "pole kruhové 4 úhel 180 osa Z",
+   "status": "prošlo",
+   "detail": "V=502.655 F=12 E=12 S=4 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "CLI",
+   "lang": "en",
+   "line": "pattern circular 4 angle 180 axis Z",
+   "status": "prošlo",
+   "detail": "V=502.655 F=12 E=12 S=4 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "CLI",
+   "lang": "de",
+   "line": "muster kreisförmig 4 winkel 180 achse Z",
+   "status": "prošlo",
+   "detail": "V=502.655 F=12 E=12 S=4 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "pole po křivce \"Skica 1\" 3 pevně prvek \"Válec 1\"",
+   "status": "prošlo",
+   "detail": "V=1178.097 F=9 E=9 S=3 [cylinder,sketch,pattern]"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "CLI",
+   "lang": "en",
+   "line": "pattern along curve \"Skica 1\" 3 fixed feature \"Válec 1\"",
+   "status": "prošlo",
+   "detail": "V=1178.097 F=9 E=9 S=3 [cylinder,sketch,pattern]"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "CLI",
+   "lang": "de",
+   "line": "muster entlang kurve \"Skica 1\" 3 fest element \"Válec 1\"",
+   "status": "prošlo",
+   "detail": "V=1178.097 F=9 E=9 S=3 [cylinder,sketch,pattern]"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "zrcadlit YZ",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,mirror]"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "CLI",
+   "lang": "en",
+   "line": "mirror YZ",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,mirror]"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "CLI",
+   "lang": "de",
+   "line": "spiegeln YZ",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,mirror]"
+  },
+  {
+   "id": "otocit",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "otočit o 90 kolem X",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "otocit",
+   "path": "CLI",
+   "lang": "en",
+   "line": "rotate by 90 about X",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "otocit",
+   "path": "CLI",
+   "lang": "de",
+   "line": "verdrehen um 90 achse X",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "posunout",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "posunout o 10 0 -5",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "posunout",
+   "path": "CLI",
+   "lang": "en",
+   "line": "move by 10 0 -5",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "posunout",
+   "path": "CLI",
+   "lang": "de",
+   "line": "verschieben um 10 0 -5",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "kopie",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "kopie posun 30 0 0",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,copyBody]"
+  },
+  {
+   "id": "kopie",
+   "path": "CLI",
+   "lang": "en",
+   "line": "copy offset 30 0 0",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,copyBody]"
+  },
+  {
+   "id": "kopie",
+   "path": "CLI",
+   "lang": "de",
+   "line": "kopieren versatz 30 0 0",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,copyBody]"
+  },
+  {
+   "id": "rozdelit",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "rozdělit YZ odsazení 15",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=12 E=24 S=2 [box,splitBodies]"
+  },
+  {
+   "id": "rozdelit",
+   "path": "CLI",
+   "lang": "en",
+   "line": "splitbodies YZ offset 15",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=12 E=24 S=2 [box,splitBodies]"
+  },
+  {
+   "id": "rozdelit",
+   "path": "CLI",
+   "lang": "de",
+   "line": "teilen YZ versatz 15",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=12 E=24 S=2 [box,splitBodies]"
+  },
+  {
+   "id": "sablonovat",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "šablonovat \"Skica 1\" \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=4666.667 F=6 E=12 S=1 [sketch,sketch,loft]"
+  },
+  {
+   "id": "sablonovat",
+   "path": "CLI",
+   "lang": "en",
+   "line": "loft \"Skica 1\" \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=4666.667 F=6 E=12 S=1 [sketch,sketch,loft]"
+  },
+  {
+   "id": "sablonovat",
+   "path": "CLI",
+   "lang": "de",
+   "line": "ausformen \"Skica 1\" \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=4666.667 F=6 E=12 S=1 [sketch,sketch,loft]"
+  },
+  {
+   "id": "tazeni",
+   "path": "CLI",
+   "lang": "cs",
+   "line": "tažení \"Skica 1\" po \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=3926.991 F=4 E=6 S=1 [sketch,sketch,sweep]"
+  },
+  {
+   "id": "tazeni",
+   "path": "CLI",
+   "lang": "en",
+   "line": "sweep \"Skica 1\" along \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=3926.991 F=4 E=6 S=1 [sketch,sketch,sweep]"
+  },
+  {
+   "id": "tazeni",
+   "path": "CLI",
+   "lang": "de",
+   "line": "ziehen \"Skica 1\" entlang \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=3926.991 F=4 E=6 S=1 [sketch,sketch,sweep]"
+  },
+  {
+   "id": "kvadr",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "kvádr 40 30 10 v 5 0 0",
+   "status": "prošlo",
+   "detail": "V=12000 F=6 E=12 S=1 prvků=1"
+  },
+  {
+   "id": "kvadr",
+   "path": "MCP",
+   "lang": "en",
+   "line": "box 40 30 10 at 5 0 0",
+   "status": "prošlo",
+   "detail": "V=12000 F=6 E=12 S=1 prvků=1"
+  },
+  {
+   "id": "kvadr",
+   "path": "MCP",
+   "lang": "de",
+   "line": "quader 40 30 10 bei 5 0 0",
+   "status": "prošlo",
+   "detail": "V=12000 F=6 E=12 S=1 prvků=1"
+  },
+  {
+   "id": "valec",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "válec 20 30 v 10 10 0",
+   "status": "prošlo",
+   "detail": "V=9425 F=3 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "valec",
+   "path": "MCP",
+   "lang": "en",
+   "line": "cylinder 20 30 at 10 10 0",
+   "status": "prošlo",
+   "detail": "V=9425 F=3 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "valec",
+   "path": "MCP",
+   "lang": "de",
+   "line": "zylinder 20 30 bei 10 10 0",
+   "status": "prošlo",
+   "detail": "V=9425 F=3 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "koule",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "koule 20 v 0 0 10",
+   "status": "prošlo",
+   "detail": "V=4189 F=1 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "koule",
+   "path": "MCP",
+   "lang": "en",
+   "line": "sphere 20 at 0 0 10",
+   "status": "prošlo",
+   "detail": "V=4189 F=1 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "koule",
+   "path": "MCP",
+   "lang": "de",
+   "line": "kugel 20 bei 0 0 10",
+   "status": "prošlo",
+   "detail": "V=4189 F=1 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "kuzel",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "kužel 30 10 20",
+   "status": "prošlo",
+   "detail": "V=6807 F=3 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "kuzel",
+   "path": "MCP",
+   "lang": "en",
+   "line": "cone 30 10 20",
+   "status": "prošlo",
+   "detail": "V=6807 F=3 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "kuzel",
+   "path": "MCP",
+   "lang": "de",
+   "line": "kegel 30 10 20",
+   "status": "prošlo",
+   "detail": "V=6807 F=3 E=3 S=1 prvků=1"
+  },
+  {
+   "id": "trubka",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "trubka 30 20 40",
+   "status": "prošlo",
+   "detail": "V=15708 F=4 E=6 S=1 prvků=1"
+  },
+  {
+   "id": "trubka",
+   "path": "MCP",
+   "lang": "en",
+   "line": "tube 30 20 40",
+   "status": "prošlo",
+   "detail": "V=15708 F=4 E=6 S=1 prvků=1"
+  },
+  {
+   "id": "trubka",
+   "path": "MCP",
+   "lang": "de",
+   "line": "rohr 30 20 40",
+   "status": "prošlo",
+   "detail": "V=15708 F=4 E=6 S=1 prvků=1"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "skica XY: obdélník 40 20\nvysunout 12,5",
+   "status": "prošlo",
+   "detail": "V=10000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "MCP",
+   "lang": "en",
+   "line": "sketch XY: rect 40 20\nextrude 12.5",
+   "status": "prošlo",
+   "detail": "V=10000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "MCP",
+   "lang": "de",
+   "line": "skizze XY: rechteck 40 20\nextrudieren 12,5",
+   "status": "prošlo",
+   "detail": "V=10000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "odebrat",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "vysunout 4 odebrat obráceně",
+   "status": "prošlo",
+   "detail": "V=11686 F=8 E=15 S=1 prvků=3"
+  },
+  {
+   "id": "odebrat",
+   "path": "MCP",
+   "lang": "en",
+   "line": "extrude 4 cut reverse",
+   "status": "prošlo",
+   "detail": "V=11686 F=8 E=15 S=1 prvků=3"
+  },
+  {
+   "id": "odebrat",
+   "path": "MCP",
+   "lang": "de",
+   "line": "extrudieren 4 ausschneiden umkehren",
+   "status": "prošlo",
+   "detail": "V=11686 F=8 E=15 S=1 prvků=3"
+  },
+  {
+   "id": "rotovat",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "rotovat 270 osa Z",
+   "status": "prošlo",
+   "detail": "V=14137 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "rotovat",
+   "path": "MCP",
+   "lang": "en",
+   "line": "revolve 270 axis Z",
+   "status": "prošlo",
+   "detail": "V=14137 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "rotovat",
+   "path": "MCP",
+   "lang": "de",
+   "line": "rotieren 270 achse Z",
+   "status": "prošlo",
+   "detail": "V=14137 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "dira",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "díra 8 hloubka 6 v 20 15",
+   "status": "prošlo",
+   "detail": "V=11658 F=8 E=17 S=1 prvků=2"
+  },
+  {
+   "id": "dira",
+   "path": "MCP",
+   "lang": "en",
+   "line": "hole 8 depth 6 at 20 15",
+   "status": "prošlo",
+   "detail": "V=11658 F=8 E=17 S=1 prvků=2"
+  },
+  {
+   "id": "dira",
+   "path": "MCP",
+   "lang": "de",
+   "line": "bohrung 8 tiefe 6 bei 20 15",
+   "status": "prošlo",
+   "detail": "V=11658 F=8 E=17 S=1 prvků=2"
+  },
+  {
+   "id": "zaoblit",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "zaoblit 2 hrany vše",
+   "status": "prošlo",
+   "detail": "V=11736 F=26 E=56 S=1 prvků=2"
+  },
+  {
+   "id": "zaoblit",
+   "path": "MCP",
+   "lang": "en",
+   "line": "fillet 2 edges all",
+   "status": "prošlo",
+   "detail": "V=11736 F=26 E=56 S=1 prvků=2"
+  },
+  {
+   "id": "zaoblit",
+   "path": "MCP",
+   "lang": "de",
+   "line": "verrunden 2 kanten alle",
+   "status": "prošlo",
+   "detail": "V=11736 F=26 E=56 S=1 prvků=2"
+  },
+  {
+   "id": "srazit",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "srazit 1,5 hrany vše",
+   "status": "prošlo",
+   "detail": "V=11658 F=26 E=48 S=1 prvků=2"
+  },
+  {
+   "id": "srazit",
+   "path": "MCP",
+   "lang": "en",
+   "line": "chamfer 1.5 edges all",
+   "status": "prošlo",
+   "detail": "V=11658 F=26 E=48 S=1 prvků=2"
+  },
+  {
+   "id": "srazit",
+   "path": "MCP",
+   "lang": "de",
+   "line": "fase 1,5 kanten alle",
+   "status": "prošlo",
+   "detail": "V=11658 F=26 E=48 S=1 prvků=2"
+  },
+  {
+   "id": "skorepina",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "skořepina 2 otevřít horní",
+   "status": "prošlo",
+   "detail": "V=7152 F=11 E=24 S=1 prvků=2"
+  },
+  {
+   "id": "skorepina",
+   "path": "MCP",
+   "lang": "en",
+   "line": "shell 2 open top",
+   "status": "prošlo",
+   "detail": "V=7152 F=11 E=24 S=1 prvků=2"
+  },
+  {
+   "id": "skorepina",
+   "path": "MCP",
+   "lang": "de",
+   "line": "schale 2 öffnen oben",
+   "status": "prošlo",
+   "detail": "V=7152 F=11 E=24 S=1 prvků=2"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "pole 3 rozteč 12,5 směr X",
+   "status": "prošlo",
+   "detail": "V=377 F=9 E=9 S=3 prvků=2"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "MCP",
+   "lang": "en",
+   "line": "pattern 3 spacing 12.5 direction X",
+   "status": "prošlo",
+   "detail": "V=377 F=9 E=9 S=3 prvků=2"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "MCP",
+   "lang": "de",
+   "line": "muster 3 abstand 12,5 richtung X",
+   "status": "prošlo",
+   "detail": "V=377 F=9 E=9 S=3 prvků=2"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "pole kruhové 4 úhel 180 osa Z",
+   "status": "prošlo",
+   "detail": "V=503 F=12 E=12 S=4 prvků=2"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "MCP",
+   "lang": "en",
+   "line": "pattern circular 4 angle 180 axis Z",
+   "status": "prošlo",
+   "detail": "V=503 F=12 E=12 S=4 prvků=2"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "MCP",
+   "lang": "de",
+   "line": "muster kreisförmig 4 winkel 180 achse Z",
+   "status": "prošlo",
+   "detail": "V=503 F=12 E=12 S=4 prvků=2"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "pole po křivce \"Skica 1\" 3 pevně prvek \"Válec 1\"",
+   "status": "prošlo",
+   "detail": "V=1178 F=9 E=9 S=3 prvků=3"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "MCP",
+   "lang": "en",
+   "line": "pattern along curve \"Skica 1\" 3 fixed feature \"Válec 1\"",
+   "status": "prošlo",
+   "detail": "V=1178 F=9 E=9 S=3 prvků=3"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "MCP",
+   "lang": "de",
+   "line": "muster entlang kurve \"Skica 1\" 3 fest element \"Válec 1\"",
+   "status": "prošlo",
+   "detail": "V=1178 F=9 E=9 S=3 prvků=3"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "zrcadlit YZ",
+   "status": "prošlo",
+   "detail": "V=4000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "MCP",
+   "lang": "en",
+   "line": "mirror YZ",
+   "status": "prošlo",
+   "detail": "V=4000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "MCP",
+   "lang": "de",
+   "line": "spiegeln YZ",
+   "status": "prošlo",
+   "detail": "V=4000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "otocit",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "otočit o 90 kolem X",
+   "status": "prošlo",
+   "detail": "V=8000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "otocit",
+   "path": "MCP",
+   "lang": "en",
+   "line": "rotate by 90 about X",
+   "status": "prošlo",
+   "detail": "V=8000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "otocit",
+   "path": "MCP",
+   "lang": "de",
+   "line": "verdrehen um 90 achse X",
+   "status": "prošlo",
+   "detail": "V=8000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "posunout",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "posunout o 10 0 -5",
+   "status": "prošlo",
+   "detail": "V=8000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "posunout",
+   "path": "MCP",
+   "lang": "en",
+   "line": "move by 10 0 -5",
+   "status": "prošlo",
+   "detail": "V=8000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "posunout",
+   "path": "MCP",
+   "lang": "de",
+   "line": "verschieben um 10 0 -5",
+   "status": "prošlo",
+   "detail": "V=8000 F=6 E=12 S=1 prvků=2"
+  },
+  {
+   "id": "kopie",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "kopie posun 30 0 0",
+   "status": "prošlo",
+   "detail": "V=4000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "kopie",
+   "path": "MCP",
+   "lang": "en",
+   "line": "copy offset 30 0 0",
+   "status": "prošlo",
+   "detail": "V=4000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "kopie",
+   "path": "MCP",
+   "lang": "de",
+   "line": "kopieren versatz 30 0 0",
+   "status": "prošlo",
+   "detail": "V=4000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "rozdelit",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "rozdělit YZ odsazení 15",
+   "status": "prošlo",
+   "detail": "V=8000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "rozdelit",
+   "path": "MCP",
+   "lang": "en",
+   "line": "splitbodies YZ offset 15",
+   "status": "prošlo",
+   "detail": "V=8000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "rozdelit",
+   "path": "MCP",
+   "lang": "de",
+   "line": "teilen YZ versatz 15",
+   "status": "prošlo",
+   "detail": "V=8000 F=12 E=24 S=2 prvků=2"
+  },
+  {
+   "id": "sablonovat",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "šablonovat \"Skica 1\" \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=4667 F=6 E=12 S=1 prvků=3"
+  },
+  {
+   "id": "sablonovat",
+   "path": "MCP",
+   "lang": "en",
+   "line": "loft \"Skica 1\" \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=4667 F=6 E=12 S=1 prvků=3"
+  },
+  {
+   "id": "sablonovat",
+   "path": "MCP",
+   "lang": "de",
+   "line": "ausformen \"Skica 1\" \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=4667 F=6 E=12 S=1 prvků=3"
+  },
+  {
+   "id": "tazeni",
+   "path": "MCP",
+   "lang": "cs",
+   "line": "tažení \"Skica 1\" po \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=3927 F=4 E=6 S=1 prvků=3"
+  },
+  {
+   "id": "tazeni",
+   "path": "MCP",
+   "lang": "en",
+   "line": "sweep \"Skica 1\" along \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=3927 F=4 E=6 S=1 prvků=3"
+  },
+  {
+   "id": "tazeni",
+   "path": "MCP",
+   "lang": "de",
+   "line": "ziehen \"Skica 1\" entlang \"Skica 2\"",
+   "status": "prošlo",
+   "detail": "V=3927 F=4 E=6 S=1 prvků=3"
+  }
+ ]
+}

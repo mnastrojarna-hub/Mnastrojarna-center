@@ -10284,6 +10284,7 @@ export const DE: Record<string, string> = {
  "Rozdělit v bodě…": "Im Punkt teilen…",
  "rozdělit XY|XZ|YZ": "teilen XY|XZ|YZ",
  "rozdělit XY|XZ|YZ [odsazení N] [jako Název]": "teilen XY|XZ|YZ [versatz N] [als Name]",
+ "rozdělit: neznámá rovina „{0}“ – rozdělit XY|XZ|YZ [odsazení N] [jako Název]": "teilen: unbekannte Ebene „{0}“ – teilen XY|XZ|YZ [versatz N] [als Name]",
  "rozdělte pozice do pohledů (výkres pozice pohled horní 13-30), posuňte a zamkněte pozici (výkres vygenerované posun pos:7 dx dy · výkres pozice zamknout 7) nebo zvolte větší formát": "Positionen auf Ansichten verteilen (zeichnung positionen ansicht oben 13-30), Position verschieben und sperren (zeichnung generiert verschieben pos:7 dx dy · zeichnung positionen sperren 7) oder größeres Format wählen",
  "Rozdíl „model − reference“ se nepodařilo spočítat: {0}": "Die Differenz „Modell − Referenz“ konnte nicht berechnet werden: {0}",
  "Rozdíl „reference − model“ se nepodařilo spočítat: {0}": "Die Differenz „Referenz − Modell“ konnte nicht berechnet werden: {0}",

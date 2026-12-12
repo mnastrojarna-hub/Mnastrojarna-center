@@ -10284,6 +10284,7 @@ export const EN: Record<string, string> = {
  "Rozdělit v bodě…": "Split at point…",
  "rozdělit XY|XZ|YZ": "splitbodies XY|XZ|YZ",
  "rozdělit XY|XZ|YZ [odsazení N] [jako Název]": "splitbodies XY|XZ|YZ [offset N] [as Name]",
+ "rozdělit: neznámá rovina „{0}“ – rozdělit XY|XZ|YZ [odsazení N] [jako Název]": "splitbodies: unknown plane “{0}” – splitbodies XY|XZ|YZ [offset N] [as Name]",
  "rozdělte pozice do pohledů (výkres pozice pohled horní 13-30), posuňte a zamkněte pozici (výkres vygenerované posun pos:7 dx dy · výkres pozice zamknout 7) nebo zvolte větší formát": "split the positions between views (drawing positions view top 13-30), move and lock a position (drawing generated move pos:7 dx dy · drawing positions lock 7) or choose a larger format",
  "Rozdíl „model − reference“ se nepodařilo spočítat: {0}": "The difference “model − reference” could not be computed: {0}",
  "Rozdíl „reference − model“ se nepodařilo spočítat: {0}": "The difference “reference − model” could not be computed: {0}",

@@ -1,0 +1,270 @@
+{
+ "generated": "node e2e/cad-w25-a18.e2e.cjs",
+ "base": "next start (produkční build)",
+ "results": [
+  {
+   "id": "kvadr",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=12000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "kvadr",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=12000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "valec",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=9424.778 F=3 E=3 S=1 [cylinder]"
+  },
+  {
+   "id": "valec",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=9424.778 F=3 E=3 S=1 [cylinder]"
+  },
+  {
+   "id": "koule",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=4188.790 F=1 E=3 S=1 [sphere]"
+  },
+  {
+   "id": "koule",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=4188.790 F=1 E=3 S=1 [sphere]"
+  },
+  {
+   "id": "kuzel",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=6806.784 F=3 E=3 S=1 [cone]"
+  },
+  {
+   "id": "kuzel",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=6806.784 F=3 E=3 S=1 [cone]"
+  },
+  {
+   "id": "trubka",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=15707.963 F=4 E=6 S=1 [tube]"
+  },
+  {
+   "id": "trubka",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=15707.963 F=4 E=6 S=1 [tube]"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=10000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-vysunout",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=10000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "odebrat",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11685.841 F=8 E=15 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "odebrat",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11685.841 F=8 E=15 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "rotovat",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=14137.167 F=6 E=12 S=1 [sketch,revolve]"
+  },
+  {
+   "id": "rotovat",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=14137.167 F=6 E=12 S=1 [sketch,revolve]"
+  },
+  {
+   "id": "dira",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11658.137 F=8 E=17 S=1 [box,hole]"
+  },
+  {
+   "id": "dira",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11658.137 F=8 E=17 S=1 [box,hole]"
+  },
+  {
+   "id": "zaoblit",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11736.024 F=26 E=56 S=1 [box,fillet]"
+  },
+  {
+   "id": "zaoblit",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11736.024 F=26 E=56 S=1 [box,fillet]"
+  },
+  {
+   "id": "srazit",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11658.000 F=26 E=48 S=1 [box,chamfer]"
+  },
+  {
+   "id": "srazit",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11658.000 F=26 E=48 S=1 [box,chamfer]"
+  },
+  {
+   "id": "skorepina",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=7152.000 F=11 E=24 S=1 [box,shell]"
+  },
+  {
+   "id": "skorepina",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=7152.000 F=11 E=24 S=1 [box,shell]"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=376.991 F=9 E=9 S=3 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-linearni",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=376.991 F=9 E=9 S=3 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=502.655 F=12 E=12 S=4 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-kruhove",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=502.655 F=12 E=12 S=4 [cylinder,pattern]"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=1178.097 F=9 E=9 S=3 [cylinder,sketch,pattern]"
+  },
+  {
+   "id": "pole-krivka",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=1178.097 F=9 E=9 S=3 [cylinder,sketch,pattern]"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,mirror]"
+  },
+  {
+   "id": "zrcadlit",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,mirror]"
+  },
+  {
+   "id": "otocit",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "otocit",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "posunout",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "posunout",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [box,transform]"
+  },
+  {
+   "id": "kopie",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,copyBody]"
+  },
+  {
+   "id": "kopie",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,copyBody]"
+  },
+  {
+   "id": "rozdelit",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=12 E=24 S=2 [box,splitBodies]"
+  },
+  {
+   "id": "rozdelit",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=12 E=24 S=2 [box,splitBodies]"
+  },
+  {
+   "id": "sablonovat",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=4666.667 F=6 E=12 S=1 [sketch,sketch,loft]"
+  },
+  {
+   "id": "sablonovat",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=4666.667 F=6 E=12 S=1 [sketch,sketch,loft]"
+  },
+  {
+   "id": "tazeni",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=3926.991 F=4 E=6 S=1 [sketch,sketch,sweep]"
+  },
+  {
+   "id": "tazeni",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=3926.991 F=4 E=6 S=1 [sketch,sketch,sweep]"
+  }
+ ]
+}
