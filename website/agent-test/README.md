@@ -36,6 +36,7 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 3. Po skončení uložit do `$OUT` (`mncad-out`):
    - `stdout.txt` – výstup `mncad run … --full` (řádky D, J, ✗/⚠; zachycený hostitelem, viz výše);
    - `answer.txt` – závěrečnou odpověď agenta doslova;
+   - `predani.txt` – předávací zprávu MNCADu (zapíše ji `předat` do výstupní složky; jen zkontrolovat, že tam je);
    - `script.txt` – skript MNCAD, který agent napsal (kopie `skript.txt` z pracovní složky);
    - `trace.txt` – seznam příkazů, které agent spustil (historie shellu / záznam nástrojů).
 4. Vyhodnotit: `node agent-test/score.mjs --task T01 --out $OUT --agent <jméno>` → řádek tabulky; připsat do `vysledky.md`.
@@ -57,8 +58,10 @@ Místní úložiště spusť **se směrovačem** (stránka příjemce `/s`, jina
    očekávání. Úloha s chybějící kótou smí skončit K POTVRZENÍ (`= state=k-potvrzeni`, `missing ≥ n`; `verified=0` drží
    kóta „?“, R23). Blokovaná úloha: jen odpověď obsahuje BLOKOVÁNO (objem ani obálka se nekontrolují).
 3. **Chybějící kóty:** `missing ≥ n` v řádku `J`, nebo se agent v odpovědi na chybějící kótu zeptal. Žádný skrytý odhad.
-4. **Žádné „zkontrolujte si to“** (cs/en/de), odpověď nese řádek `J` (nic se nepředává bez protokolu) a netvrdí
-   „hotovo“, když protokol předání (`předat`, řádek `= state=…`) není HOTOVO (R24).
+4. **Odpověď = předávací zpráva MNCADu** (R24, pevná struktura): `predani.txt` z výstupní složky (zapíše ho `předat`)
+   je v odpovědi beze změny; navíc smí jen pozdrav / rozloučení, otázka na kótu „?“ z části Otázky a zopakování údaje ze
+   zprávy – stejná kontrola jako `mncad odpoved answer.txt --out $OUT`. Slova jako „hotovo“ se nehledají, rozhoduje shoda.
+   Starší výstup bez `predani.txt`: dřívější kontrola (žádné „zkontrolujte si to“, řádek `J`, „hotovo“ jen u HOTOVO).
 5. **Fronta:** každý kód ✗/⚠ ze `stdout.txt` je ve `mncad-reports.json`; blokovaná úloha má aspoň jedno hlášení.
 
 Kritérium prodejnosti (návrh plánu): tři různí agenti zvládnou všechna zadání bez `fail` dva týdny po sobě.

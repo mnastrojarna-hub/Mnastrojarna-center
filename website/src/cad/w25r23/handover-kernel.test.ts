@@ -109,9 +109,11 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(new TextDecoder().decode(step![1].data).slice(0, 3000)).toMatch(/MNCAD R23 TO BE CONFIRMED: 2 dimension\(s\) marked \?/);
 
     const r2 = await runScript(ws, ['předat "Hotovo, zkontrolujte si to prosím"', 'předat "Vše sedí"', "předat"].join("\n"), h);
-    expect(codes(r2, "handover.forbidden-phrase")[0]?.level).toBe("error");
-    expect(codes(r2, "handover.false-claim")[0]?.text).toMatch(/„vse sedi“.*K POTVRZENÍ/);
+    // vlna 25 kolo 8 (R24 pevná struktura): volný text je jen poznámka – žádné ✗ z textu, stav určí protokol
+    expect(codes(r2, "handover.forbidden-phrase")).toHaveLength(0);
+    expect(codes(r2, "handover.false-claim")).toHaveLength(0);
     const t2 = formatConsole(r2);
+    expect(t2).toMatch(/volný text předání je jen poznámka/);
     expect(t2).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav K POTVRZENÍ/);
     expect(t2).toMatch(/Souhrn: SHODA 2 · NESHODA 0 · CHYBÍ 1 · NEČITELNÉ 0 · ODHAD 1 · ZMĚNA 0 · NEZDŮVODNĚNÉ 0/);
     expect(t2).toMatch(/nikdy „hotovo“/);

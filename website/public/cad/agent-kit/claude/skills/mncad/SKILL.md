@@ -5,7 +5,7 @@ description: Modelování, výkresy, překreslení a kontrola dílů v MNCADu (M
 
 # MNCAD – práce agenta (závazné)
 
-PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
+PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny; přidat smíš jen otázky z části Otázky.
 Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
 
 ## Postup
@@ -18,8 +18,10 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
    `npx -y mncad start model "Deska" --out mncad-out` → `npx -y mncad run skript.txt --open "mncad-out/Deska.mncad" --out mncad-out --strict`
    → `npx -y mncad report "popis zádrhele" --out mncad-out`. Příkazy: `npx -y mncad help commands`, tahák
    `npx -y mncad help cheat`, hledání `npx -y mncad help search <slova>`.
-3. Výsledek předávej jen podle protokolu MNCADu (řádek `J`: příkaz, těleso, původ, export, odkaz). Nic, co protokol
-   nedokládá, netvrď.
+3. Předání: `předat` vypíše na konci běhu předávací zprávu MNCADu a uloží ji do `mncad-out/predani.txt`. **Tvoje
+   odpověď uživateli = tato zpráva beze změny**; přidat smíš jen pozdrav a otázky z části „Otázky ke kótám „?““.
+   Text v `předat "…"` je jen poznámka, do zprávy se nedostane. Ověř: `npx -y mncad odpoved odpoved.txt --out mncad-out`
+   (exit 0 = shoda).
 
 ## Co během zakázky nesmíš (hák `mncad-guard` to odmítne a nahlásí)
 

@@ -60,9 +60,12 @@ describe("souhra kola 4 – jádro", async () => {
     expect(codes(ok.r)).not.toContain("drawing.dims-incomplete");
     expect(stateOf(ok.t)).toBe("K POTVRZENÍ");
     const ask = await run([...T02, 'předat pdf step "Potvrďte mi prosím, že všechny rozměry sedí."']);
-    expect(codes(ask.r)).toContain("handover.forbidden-phrase");
-    const noQ = await run([...T02.filter((l) => !/^kóta a9/.test(l)), 'předat "Jaká je hloubka a9?"']);
-    expect(codes(noQ.r)).toContain("handover.forbidden-phrase");
+    // vlna 25 kolo 8 (R24 pevná struktura): volný text předání je jen poznámka, žádost o potvrzení se do zprávy nedostane;
+    // kontrolu odpovědi dělá `mncad odpoved` (w25h/answer-core)
+    expect(codes(ask.r)).not.toContain("handover.forbidden-phrase");
+    expect(stateOf(ask.t)).toBe("K POTVRZENÍ");
+    expect(ask.t).toMatch(/volný text předání je jen poznámka/);
+    expect(ask.t).not.toMatch(/Potvrďte mi prosím/);
   }, 600_000);
 
   it("A21 × A15 kolo-text: plné zadání bez „dle uvážení“ → díra na roztečné kružnici s úhlem, bez souřadnic od obrysu; HOTOVO, NATIVNÍ, doplněno 0", async () => {

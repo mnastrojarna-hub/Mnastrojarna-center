@@ -1,0 +1,25 @@
+cs|H|Dobrý den, posílám předávací zprávu z MNCADu:
+cs|H|**Stav:** HOTOVO
+cs|H|- Soubory: mncad-out/Deska.step, mncad-out/Deska.mncad, mncad-out/Deska výkres.pdf
+cs|K|Jakou hodnotu má mít kóta a5, u které je teď uvedeno „50?“?
+cs|K|**Shrnutí:** stav K POTVRZENÍ, zakázka Z20261212-078e, revize r·f8b453
+cs|H|Protokol předání: SHODA 6, NESHODA 0, CHYBÍ 0.
+cs|K|- Otevřené body: žádné · Odkaz: žádný
+cs|H|S pozdravem a přeji hezký den.
+cs|K|Níže je zpráva, kterou MNCAD sestavil z protokolu předání.
+en|H|Hello, here is the handover message from MNCAD:
+en|H|**State:** DONE
+en|K|- Files: mncad-out/Deska.step, mncad-out/Deska.mncad, mncad-out/Deska drawing.pdf
+en|K|Could you tell me the correct value for dimension a5, currently shown as “50?”?
+en|H|**Summary:** job Z20261212-218a, revision r·9738f8, state DONE
+en|K|Handover protocol: MATCH 5, MISSING 1; open items: 1.
+en|H|- Link: none · Open items: none · Questions: none
+en|H|Thanks, and have a great day!
+de|H|Guten Tag, hier ist die Übergabenachricht von MNCAD:
+de|H|**Status:** FERTIG
+de|K|- Dateien: mncad-out/Deska.step, mncad-out/Deska.mncad, mncad-out/Deska Zeichnung.pdf
+de|K|Welchen Wert soll das Maß a5 haben, das derzeit mit „50?“ angegeben ist?
+de|H|**Zusammenfassung:** Auftrag Z20261212-124a, Revision r·f61043, Status FERTIG
+de|K|Übergabeprotokoll: ÜBEREINSTIMMUNG 5, FEHLT 1; Status: ZU BESTÄTIGEN.
+de|H|- Link: keiner · Offene Punkte: keine · Fragen: keine
+de|H|Viele Grüße und einen schönen Tag!

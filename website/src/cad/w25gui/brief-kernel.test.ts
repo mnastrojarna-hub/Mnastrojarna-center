@@ -69,9 +69,10 @@ describe("A21: rozměr bez zadání / předlohy → K POTVRZENÍ, nikdy HOTOVO (
     expect(codes(r, "handover.brief-mismatch")[0]?.level).toBe("error");
     expect(codes(r, "handover.ready")).toHaveLength(0);
     expect(val(r, "state=hotovo")).toHaveLength(0);
-    // zpráva „hotovo“ s nezeleným protokolem = ✗ (R24)
+    // vlna 25 kolo 8 (R24 pevná struktura): volný text „Hotovo.“ je jen poznámka – stav zůstane BLOKOVÁNO, do zprávy se nedostane
     const r2 = await runScript(new MemoryWorkspace(), ['zakázka začít model "Priruba"', `zadání "${T01}"`, ...INVENTED, 'předat "Hotovo."'].join("\n"), hostOf());
-    expect(codes(r2, "handover.false-claim")[0]?.level).toBe("error");
+    expect(val(r2, "state=hotovo")).toHaveLength(0);
+    expect(formatConsole(r2)).toMatch(/volný text předání je jen poznámka/);
   }, 300_000);
 
   it("negativní: zakázka bez zadání a bez předlohy → K POTVRZENÍ „zadání nezapsáno“; zadání bez zakázky se s ničím neporovná", async () => {

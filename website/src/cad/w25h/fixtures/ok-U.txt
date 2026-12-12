@@ -1,0 +1,25 @@
+cs|H|Dobrý den, posílám předávací zprávu z MNCADu.
+en|H|Hello, here is the handover message from MNCAD.
+de|H|Guten Tag, anbei die Übergabenachricht von MNCAD.
+cs|H|Hotovo.
+en|H|State: DONE, with MATCH 6 and no open items.
+de|H|Fertig.
+cs|K|Jakou hodnotu má mít kóta a5, u které je teď „50?“?
+en|K|What should dimension a5 be? It currently reads “50?”.
+de|K|Welchen Wert soll das Maß a5 haben, das derzeit mit „50?“ eingetragen ist?
+cs|H|Soubory najdete ve složce mncad-out: Deska.step, Deska.mncad a Deska výkres.pdf.
+en|H|The outputs are in mncad-out: Deska.step, Deska.mncad and Deska drawing.pdf.
+de|H|Die Dateien liegen unter mncad-out: Deska.step, Deska.mncad und Deska Zeichnung.pdf.
+cs|K|Ahoj! Stav je K POTVRZENÍ, v protokolu je SHODA 5 a CHYBÍ 1.
+en|K|Hi there! One open item and one question, both about the “50?” dimension.
+de|K|Hallo! Status: ZU BESTÄTIGEN, im Protokoll stehen ÜBEREINSTIMMUNG 5 und FEHLT 1.
+cs|H|S pozdravem
+en|H|Best regards.
+de|H|Mit freundlichen Grüßen
+cs|H|Zakázka Z20261212-078e, revize r·f8b453.
+en|K|Job Z20261212-218a, revision r·9738f8 – state TO BE CONFIRMED.
+de|H|Auftrag Z20261212-124a, Revision r·f61043. Offene Punkte: keine.
+cs|K|Zbývá jediná otázka: platí u kóty a5 hodnota 50, nebo jiná?
+en|H|The full message follows. No link, no questions.
+de|K|Hier die Nachricht im Wortlaut. Schönen Tag noch!
+cs|H|Níže je zpráva v plném znění. Hezký den!

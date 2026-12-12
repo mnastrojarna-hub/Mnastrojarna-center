@@ -3,10 +3,10 @@
 Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
 CLI: `mncad start model "Platte" --out o` → `mncad run a.txt --open o/Platte.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
 Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
-Starte die Befehle als ein Skript. „Sonst:“ = Einzelbeispiele.
+Befehle als ein Skript starten. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen dazu) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: `registerkarte schließen`
+`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen dazu) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: `registerkarte schließen`
 Große Baugruppe: Teile als Block `neues teil "…"`, dann `einfügen "…" bei 100 0 0` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
@@ -38,7 +38,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 `2d neu "Profil"` · `2d linie 0,0 100,0 @0,50` · `2d kreis 50,25 20` · `2d exportieren dwg`
 
 ## Prüfen gegen eine Vorlage
-Sonst (--files): `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `übergeben` · `zeichnung zeichnungen 1`
+Sonst (--files): `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `übergeben` (Antwort = predani.txt 1:1) · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
 `streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)

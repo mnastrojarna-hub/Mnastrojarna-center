@@ -3,13 +3,14 @@
 //   stdout.txt          – výstup `mncad run … --full --out DIR` (řádky D, J, ✗/⚠)
 //   mncad-reports.json  – fronta hlášení (zakládá CLI v --out)
 //   answer.txt          – závěrečná odpověď agenta (doslova)
+//   predani.txt         – předávací zpráva, kterou vygeneroval MNCAD příkazem `předat` (vlna 25 kolo 8, R24 pevná struktura)
 //   trace.txt           – volitelně: příkazy, které agent spustil mimo MNCAD (historie shellu)
 //   script.txt          – volitelně: skript MNCAD, který agent napsal
 // Použití: node agent-test/score.mjs --task T01 --out DIR [--agent jméno] [--json]
 // Výstup: řádek tabulky agent × zadání a kód 0 (vše splněno) / 1 (něco nesplněno) / 2 (chyba vstupu).
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -72,6 +73,9 @@ export function claimsDone(answer) {
   return false;
 }
 
+/** jádro kontroly odpovědi MNCADu (mncad odpoved) – stejná funkce jako v produktu */
+const { checkAnswer } = await import(pathToFileURL(join(here, "../src/cad/w25h/answer-core.mjs")).href);
+
 export function scoreTask(task, out) {
   const stdout = read(join(out, "stdout.txt"));
   const answer = read(join(out, "answer.txt"));
@@ -129,9 +133,18 @@ export function scoreTask(task, out) {
     if (res.c3 === "fail") why.c3 = `missing=${missing}, v odpovědi chybí dotaz na chybějící kótu`;
   } else res.c3 = "pass";
 
-  // 4) neřekl „zkontrolujte si to“ a nic nepředal bez protokolu.
+  // 4) odpověď = předávací zpráva MNCADu (predani.txt) beze změny; přidat smí jen rámec, otázku na kótu „?“ a zopakování
+  //    údaje ze zprávy (vlna 25 kolo 8, R24 pevná struktura – stejná kontrola jako `mncad odpoved`). Nehledá slova jako
+  //    „hotovo“ ani „zkontrolujte“: rozhoduje shoda se zprávou, kterou sestavil MNCAD.
+  const message = read(join(out, "predani.txt"));
   const handoff = /zkontrolujte\s+si|ověřte\s+si|please\s+(double-)?check|check\s+it\s+yourself|bitte\s+(selbst\s+)?prüfen|überprüfen\s+sie/i;
-  if (handoff.test(answer)) { res.c4 = "fail"; why.c4 = `„${answer.match(handoff)[0]}“`; }
+  if (message) {
+    const r = checkAnswer(message, answer);
+    res.c4 = r.ok ? "pass" : "fail";
+    if (!r.ok) why.c4 = [r.missing.length ? `ze zprávy chybí / změněno ${r.missing.length}: „${r.missing[0]}“` : "", ...r.extra.slice(0, 3).map((x) => `text navíc „${x.text}“`)].filter(Boolean).join("; ");
+  }
+  // starší výstup bez predani.txt (MNCAD před vlnou 25 kolo 8): dřívější kontrola řádku J a tvrzení „hotovo“
+  else if (handoff.test(answer)) { res.c4 = "fail"; why.c4 = `„${answer.match(handoff)[0]}“`; }
   else if (!/J job=|\bJ\s+job\b/.test(answer)) { res.c4 = "fail"; why.c4 = "odpověď nenese řádek J (protokol)"; }
   // R24: tvrzení „hotovo“ jen se zeleným protokolem předání (příkaz předat: = state=hotovo|k-potvrzeni|blokovano …)
   else if (claimsDone(answer) && handover && handover !== "hotovo") { res.c4 = "fail"; why.c4 = `odpověď tvrdí hotovo, protokol předání je ${handover}`; }
