@@ -11,6 +11,7 @@ import { Toggle } from "./ui";
 export function AutoReportToggle() {
   const rep = browserReporter();
   const [on, setOn] = useState(rep.enabled);
+  const [lockNote, setLockNote] = useState<string | null>(null);
   return (
     <div data-auto-report-toggle>
       <Toggle
@@ -18,10 +19,17 @@ export function AutoReportToggle() {
         hint={`${tr("Při ✗, ⚠, STOP a pádu odešle verzi, kód a příkaz bez názvů a řetězců – žádné soubory, geometrii ani názvy. Platí hned.")} ${rep.statusLine()}`}
         checked={on}
         onChange={(v) => {
-          rep.setEnabled(v);
-          setOn(v);
+          // kolo 7 (guard2): během zakázky vypnutí neplatí – zařadí se jako kit.report-disabled
+          const applied = rep.setEnabled(v);
+          setOn(applied ? v : rep.enabled);
+          setLockNote(applied ? null : tr("⚠ kit.report-disabled: během zakázky {0} automatické hlášení vypnout nejde – pokus je ve frontě hlášení.", rep.locked?.job ?? "-"));
         }}
       />
+      {lockNote && (
+        <p data-auto-report-locked className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+          {lockNote}
+        </p>
+      )}
     </div>
   );
 }

@@ -49,6 +49,14 @@ const browserStore: AutoReportStore = {
 
 let reporter: AutoReporter | null = null;
 
+/**
+ * Vlna 25 kolo 7 (guard2): zakázka otevřená v GUI zamkne hlášení jako značka zakázky v CLI / MCP – `nahlásit vyp`
+ * ani přepínač v Nastavení ho nevypnou, pokus se zařadí jako kit.report-disabled (AutoReporter.setLocked).
+ */
+export function setBrowserJobLock(job: string | null): void {
+  browserReporter().setLocked(job ? { job } : null);
+}
+
 /** zpravodaj stránky (jeden na kartu) */
 export function browserReporter(): AutoReporter {
   if (reporter) return reporter;
@@ -73,6 +81,9 @@ export function browserReporter(): AutoReporter {
 export async function browserAutoReport(report: RunReport, script: string, path: AutoPath): Promise<string[]> {
   const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
   const rep = browserReporter();
+  // kolo 7: zakázka z hlavičky stavu běhu (otevřená / začatá v tomto běhu) zamkne hlášení ještě před vyhodnocením řádků
+  const job = report.agent?.job;
+  setBrowserJobLock(job && !job.ended ? job.id : null);
   // bez chyby: jen import (podezření na obejití po dřívějším selhání) a fronta z minula
   if (!hasIssue && !/\.(?:step|stp|brep|brp|stl|iges|igs|obj|3mf|dxf|dwg|pdf|svg)\b/i.test(script) && !rep.pending) return [];
   const work = rep.observe(report, { script, path });
