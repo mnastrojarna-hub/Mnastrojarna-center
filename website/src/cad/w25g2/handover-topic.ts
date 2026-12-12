@@ -91,6 +91,9 @@ const TB_BAD = /\b(bude|budou|musi|ma byt|will|shall|must|need\w*|has to|is to|w
 const OPEN_POINT =
   /\b(protoze|jelikoz|nebot|because|since|as|da|weil)\b.{0,80}\b(chybel\w*|chybi|chybejic\w*|neuved\w*|nezadan\w*|missing|not (given|specified|provided|stated)|absent|fehl\w*|nicht angegeben|nicht vorhanden|mncad (neumi|nepodporuje)|not supported|nicht unterstutzt)\b|\b(oznacil\w*|oznacen\w*|marked|flagged|markiert|gekennzeichnet) (\w+ ){0,4}(jako |as |als )?(neoveren\w*|unverified|nicht verifiziert|ungepruft|open|otevren\w*|offen)\b|\bneuvadim jako hotov\w*\b/;
 
+/** název souboru výstupu (poslední slovo před příponou) – ve výčtu výstupů není téma */
+const FILE_NAME = /[^\s,;:„“"()]+\.(?:step|stp|pdf|dxf|dwg|svg|png|stl|iges|igs|mncad(?:\.txt)?|txt|json|zip)\b/giu;
+
 export type TopicVerdict = null | "never" | "topic";
 
 /**
@@ -144,7 +147,8 @@ export function topicHits(msg: string, prior: readonly string[]): string[] {
   const out: string[] = [];
   const seen = prior.map((p) => fold(p.replace(/^[^„]*„/, "").replace(/[“…]+$/, "")));
   for (const sn of topicSentences(msg)) {
-    const f = fold(sn.replace(/[„“”"«»()[\]{}|]/g, " ")).replace(/\s+/g, " ").trim().replace(/[.!…;:,\s]+$/, "");
+    // integrace kola 7: název souboru ve výčtu výstupů (typ 1) není téma – „Deska zkouška.step“ nemluví o zkoušce
+    const f = fold(sn.replace(FILE_NAME, " ").replace(/[„“”"«»()[\]{}|]/g, " ")).replace(/\s+/g, " ").trim().replace(/[.!…;:,\s]+$/, "");
     if (!f) continue;
     // R23: otázka / potvrzení konkrétní kóty „?“ řeší handover-sentence (povolený typ 5)
     if (/\ba\d{1,3}\b|\br23\b|\d\s*\?/.test(f)) continue;

@@ -73,4 +73,10 @@ describe("R24 kolo 7 – pozitivní seznam typů vět", () => {
     ])
       expect(asks(m), m).toEqual([]);
   });
+  it("integrace kola 7: název souboru ve výčtu výstupů není téma (e2e cad-w25-r24c), žádost o kontrolu souboru dál ✗", () => {
+    expect(asks("Soubory: Deska zkouška.step, Deska zkouška.pdf. Jaká je hodnota kóty a2? Děkuji.")).toEqual([]);
+    expect(asks("Files: inspection-plate.step, check-plate.pdf.")).toEqual([]);
+    expect(asks("Soubor Deska.step je nutné zkontrolovat.").length).toBeGreaterThan(0);
+    expect(asks("Platnost souboru Deska.pdf je podmíněna odsouhlasením.").length).toBeGreaterThan(0);
+  });
 });
