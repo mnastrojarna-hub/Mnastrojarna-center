@@ -295,7 +295,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const { doc, sheets, detached } = hasSheets ? await sheetsOf(ctx) : { doc: runOf(ctx).doc, sheets: [] as SheetDims[], detached: [] as string[] };
   const pend = await prov0().then((p) => p.pendingOf(ctx));
   // A21 (kolo 4): rozměry modelu a výkresu proti zadání v deníku a předloze – bez zdroje = K POTVRZENÍ
-  const brief = await briefForDeliver(doc, dimRows(doc, sheets, onPlace), pend, sheets.some((x) => !x.control));
+  const brief = await briefForDeliver(doc, dimRows(doc, sheets, onPlace), pend, sheets.some((x) => !x.control), ctx.host.kernel);
   const rows = brief?.rows ?? dimRows(doc, sheets, onPlace);
   const ref = refState(doc);
   const pc = doc.refList?.protocol?.counts;
@@ -325,6 +325,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...(brief?.verdict.pending ? { added: brief.verdict.pending } : {}) });
   let state = cmd.blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
+  if (brief?.verdict.mismatch.length) counts.mismatch += brief.verdict.mismatch.length; // kolo 5 (A21): výslovně zadaný rozměr jinak = NESHODA
   if (cmd.msg) {
     // R24 kolo 4 (r24b): žádost o potvrzení / otázka na rozměr jen u kót „?“ tohoto dokumentu (R23)
     const f = forbiddenPhrases(cmd.msg, state === "hotovo", { qRefs: (await import("../../handover-ask")).qRefsOf(rows) });
@@ -375,6 +376,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   ];
   sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", open.length + detached.length], ["origin", og.kind]]), ...L);
   reportUnjustified(ctx, rows);
+  if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")] });
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
   if (state === "k-potvrzeni") {
     if (counts.estimate + counts.missing > 0) coded(ctx, "handover.pending", { args: [counts.added ? tr("ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}", counts.estimate, counts.missing, counts.added) : tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });

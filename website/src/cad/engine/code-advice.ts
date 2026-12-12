@@ -268,6 +268,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "handover.false-claim": A("netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů", "handover"),
   "handover.pending": A("kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo", "handover"),
   "handover.unsourced": A("rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání \"…\"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem", "handover"),
+  "handover.brief-mismatch": A("rozměr, který zadání uvádí výslovně, musí model mít přesně: oprav prvek ve stromu (upravit \"Kvádr 1\" size=…), díru ze zadání přidej / posuň; jen na pokyn uživatele zapiš záměrnou změnu (kóta aN změna \"10→12, důvod, kdo\")", "handover"),
   "handover.blocked": A("oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)", "handover"),
   "handover.ready": A(INFO, "handover"),
   "bypass.suspected": A("výstupy CADu a výkresu tvoří jen MNCAD: soubory bez záznamu MNCADu smaž, vytvoř je příkazy MNCADu (export, výkres export, předat pdf step) a předat znovu; co MNCAD neumí, je BLOKOVÁNO a nahlas (mncad report)", "handover"),

@@ -9,7 +9,9 @@ import { runOf } from "../engine/run-doc";
 import { sayKv, type OpCtx } from "../engine/ops/util";
 import { dimSourcesOf, type DimRow } from "../dim-source";
 import type { CadDoc } from "../types";
-import { briefAllowsDiscretion, briefOfLine, briefVerdict, derivedSet, inBase, journalDims, numbersOf, type BriefVerdict } from "./brief-check";
+import { briefAllowsDiscretion, briefOfLine, briefVerdict, derivedFrom, inBase, journalDims, numbersOf, type BriefVerdict } from "./brief-check";
+import type { KernelClient } from "../kernel-client";
+import { briefModelCheck } from "../w25a21/brief-model";
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
 
@@ -32,9 +34,9 @@ const lineOf = (e: JobLogEntry) => (e.src ?? e.cmd).trim();
 
 /**
  * Krok A21 v `předat`: vrátí upravené řádky kót (kóta listu bez předlohy, ale ze zadání = zadal uživatel) a verdikt.
- * null = dokument nemá zakázku (bez deníku se nic neporovnává).
+ * null = dokument nemá zakázku (bez deníku se nic neporovnává). `kernel` = měření děr a obálky tělesa (kolo 5, body 1 a 3).
  */
-export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: readonly JobLogEntry[], /** dokument má výrobní list (ne jen kontrolní výkres předlohy) */ prodSheet: boolean): Promise<{ rows: DimRow[]; verdict: BriefVerdict } | null> {
+export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: readonly JobLogEntry[], /** dokument má výrobní list (ne jen kontrolní výkres předlohy) */ _prodSheet: boolean, kernel?: Pick<KernelClient, "measure">): Promise<{ rows: DimRow[]; verdict: BriefVerdict } | null> {
   const job = activeJob(doc);
   if (!job) return null;
   const all = [...job.journal, ...pending];
@@ -42,12 +44,11 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const briefs = lines.map(briefOfLine).filter((x): x is string => x !== null);
   const built = all.filter((e) => e.result !== "error" && e.result !== "stop").map(lineOf);
   const sourceNums = (doc.refList?.items ?? []).filter((x) => x.kind === "dim" && typeof x.num === "number" && x.read !== "illegible").map((x) => x.num as number);
-  // zapsané zdroje kót (odvozeno, zadal uživatel, změna, odhad) jsou zdůvodněné – i jejich hodnoty v deníku (upravit … po změně)
-  const recorded = Object.values(dimSourcesOf(doc).entries).flatMap((e) => [e.value, e.to, e.from].filter((x): x is number => typeof x === "number"));
-  const set = derivedSet([...briefs.flatMap(numbersOf), ...recorded]);
-  const out = rows.map((r) => (r.status === "unjustified" && r.why === "no-orig" && r.value !== undefined && inBase(r.value, set) ? { ...r, src: "user" as const, status: "ok" as const, note: tr("zadání v deníku zakázky") } : r));
+  const mc = await briefModelCheck({ doc, rows, briefs, sourceNums, kernel });
+  const set = derivedFrom(briefs, mc.extra);
+  const out = rows.map((r) => (r.status === "unjustified" && r.why === "no-orig" && r.value !== undefined && briefs.length && inBase(r.value, set) ? { ...r, src: "user" as const, status: "ok" as const, note: tr("zadání v deníku zakázky") } : r));
   const drawing = out.filter((r) => r.src === "model" && r.value !== undefined).map((r) => ({ label: `${r.label} (${r.ann})`, value: r.value as number }));
-  // výrobní list je úplný popis rozměrů modelu (R8, kóty změřené z modelu) – deník se čte jen bez něj
-  const verdict = briefVerdict({ briefs, sourceNums, extra: recorded, model: prodSheet ? [] : await journalDims(built), drawing });
+  // kolo 5 (bod 5): rozměry modelu se čtou z deníku vždy; kóty listu změřené z modelu mají zdroj modelu (dokótovat 68,743)
+  const verdict = briefVerdict({ briefs, sourceNums, extra: mc.extra, model: await journalDims(built, { skipHoles: briefs.length > 0 }), drawing, geom: mc.geom, deriv: mc.deriv });
   return { rows: out, verdict };
 }

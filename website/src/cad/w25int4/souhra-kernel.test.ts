@@ -4,9 +4,9 @@
  *    – výsledek K POTVRZENÍ bez ✗; žádost o potvrzení všech rozměrů je dál ✗ handover.forbidden-phrase; tatáž otázka bez
  *    kóty „?“ je ✗.
  *  - A21 (gui) × A15 kolo-text (× ux): kolo s PLNÝM zadáním (průřezy lopatek, úhel první díry, bez „dle uvážení“) – všechny
- *    rozměry modelu a listu se dohledají v zadání kromě dvou souřadnic díry na roztečné kružnici, které `výkres dokótovat`
- *    kótuje od obrysu (120 + 108·cos 11,25°, 120 + 108·sin 11,25°); po `kóta aN odvozeno "…"` (zdokumentovaná cesta A21)
- *    předat HOTOVO, NATIVNÍ, doplněno agentem 0.
+ *    rozměry modelu a listu se dohledají v zadání. Vlna 25 kolo 5 (A21 + zbytek A15): `výkres dokótovat` kótuje natočenou díru
+ *    roztečnou kružnicí s úhlem („Ø216 / 11,25°“), ne souřadnicemi od obrysu, a poloha děr se ověřuje geometrií modelu
+ *    proti r 108 / 11,25° ze zadání → předat HOTOVO, NATIVNÍ, doplněno agentem 0 bez „odvozeno“.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -65,7 +65,7 @@ describe("souhra kola 4 – jádro", async () => {
     expect(codes(noQ.r)).toContain("handover.forbidden-phrase");
   }, 600_000);
 
-  it("A21 × A15 kolo-text: plné zadání bez „dle uvážení“ → jen 2 souřadnice díry od obrysu; po „odvozeno“ HOTOVO, NATIVNÍ, doplněno 0", async () => {
+  it("A21 × A15 kolo-text: plné zadání bez „dle uvážení“ → díra na roztečné kružnici s úhlem, bez souřadnic od obrysu; HOTOVO, NATIVNÍ, doplněno 0", async () => {
     const kolo = fs.readFileSync(path.join(__dirname, "..", "w25a15", "kolo-text.txt"), "utf8").split("\n");
     const full =
       'zadání "Syntetické oběžné kolo Ø240 × 70: náboj otvor Ø40, výška 70, čelo 12, kužel do r 40 ve výšce 50; 16 lopatek šablonováním 4 průřezů v r 45, 70, 95 a 117: ' +
@@ -76,13 +76,17 @@ describe("souhra kola 4 – jádro", async () => {
     const base = kolo.filter((l) => l.trim() && !l.startsWith("#") && !/^(sdílet|odkaz ověřit|výkres qr)/.test(l)).map((l) => (/^zadání "/.test(l) ? full : l));
     expect(base.join("\n")).not.toMatch(/uvážení/);
     const a = await run(base);
-    expect(stateOf(a.t), a.t.slice(-3000)).toBe("K POTVRZENÍ");
-    expect(a.t).toMatch(/Rozměry proti zadání: doplněno agentem 2\n {2}výkres: 225,92\d \(a11\)\n {2}výkres: 141,07 \(a12\)/);
-    const di = base.findIndex((l) => /^výkres dokótovat/.test(l)) + 1;
-    const marked = [...base.slice(0, di), 'kóta a11 odvozeno "120 + 108 · cos 11,25° (r 108, úhel 11,25° ze zadání)"', 'kóta a12 odvozeno "120 + 108 · sin 11,25°"', ...base.slice(di)];
-    const b = await run(marked);
-    expect(stateOf(b.t), b.t.slice(-3000)).toBe("HOTOVO");
-    expect(b.t).toMatch(/Rozměry proti zadání: doplněno agentem 0/);
-    expect(b.t).toMatch(/Původ: NATIVNÍ – ověřeno přehráním/);
+    expect(stateOf(a.t), a.t.slice(-3000)).toBe("HOTOVO");
+    expect(a.t).toMatch(/Rozměry proti zadání: doplněno agentem 0/);
+    expect(a.t).toMatch(/Původ: NATIVNÍ – ověřeno přehráním/);
+    expect(a.t).toMatch(/Ø216,002 \/ 11,25°/);
+    expect(a.t).not.toMatch(/poloha Díra 1 – [XY] /);
+    expect(a.t).not.toMatch(/225,92\d|141,07/);
+    // negativní: díra natočená jinak než v zadání (15° místo 11,25°) → NESHODA, BLOKOVÁNO
+    const rot = base.map((l) => (/^díra 8 /.test(l) ? "díra 8 skrz v 104,32 27,952 0 osa Z obráceně" : l));
+    expect(rot.join("\n")).not.toBe(base.join("\n"));
+    const b = await run(rot);
+    expect(stateOf(b.t), b.t.slice(-3000)).toBe("BLOKOVÁNO");
+    expect(b.t).toMatch(/NESHODA \(A21\)[^\n]*díry Ø8/);
   }, 900_000);
 });

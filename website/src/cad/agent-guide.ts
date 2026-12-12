@@ -2598,6 +2598,8 @@ pixely v 3D okně:
   Vlna 24, kolo 4: **souosost** – osa souosá s obalovým vnějším Ø (sahá po kraj dílu: příruba, kolo, hřídel) polohu
   nepotřebuje, určuje ji kóta toho Ø; **roztečná kružnice** \`Ø120\` + popis \`6× Ø11 skrz rovnoměrně\` (nebo úhel u roztečné
   kružnice) určí polohy všech děr pole, když jedna díra leží na osové čáře pohledu (bez „rovnoměrně“ a bez úhlu ne);
+  natočené pole (žádná díra na ose, vlna 25 kolo 5) nese u roztečné kružnice úhel první díry od osy pohledu
+  (\`Ø216 / 11,25°\`) a \`výkres dokótovat\` už nepřidává souřadnice X / Y díry od obrysu;
   **ozubení** – patní kružnici a boky / patní zaoblení zubů (kolo, řetězka) určuje tabulka ozubení / norma, kótuje se jen
   hlavová kružnice Ø dₐ; **drážka pro pero** – délka drážky je položka (celková, nebo vzdálenost středů koncových oblouků),
   v náboji šířka b souměrně k ose díry a dno od protilehlé povrchové přímky díry (d + t2), na čepu dno od protilehlé
@@ -3815,10 +3817,16 @@ předat
 - **Zadání a rozměry bez zdroje (A21):** hned po \`zakázka začít\` zapiš zadání uživatele doslova
   \`zadání "Příruba Ø120 × 12, náboj Ø60, celková výška 32, díra Ø40, 4× Ø10 na roztečné Ø90"\` (anglicky \`brief "…"\`,
   německy \`vorgabe "…"\`). \`předat\` porovná každý rozměr výrobního listu (bez listu čísla geometrických příkazů
-  deníku) se zadáním a s předlohou; ze zdroje je i b/2, 2b, b1 ± b2, |b1 − b2|/2, 90°, 180° a 360°/n. Rozměr, který
-  v nich není, je s předlohou „rozměr bez zdroje“, bez předlohy „doplněno agentem“ → **K POTVRZENÍ** (⚠
-  \`handover.unsourced\`, v protokolu řádek „Rozměry proti zadání“ se seznamem). Zakázka bez zadání i předlohy je
-  vždy K POTVRZENÍ („zadání nezapsáno“); „rozměry dle uvážení“ v zadání doplněné rozměry jen vypíše.
+  deníku) se zadáním a s předlohou. Čísla zadání se čtou podle role (Ø, r, délka, poloha „(120,12)“ = dvě souřadnice,
+  počet kusů není rozměr); odvozené je jen to, co plyne z geometrie zadání (Ø/2, délka ± délka, poloha od protější hrany,
+  (d1 − d2)/2, 360°/n) – ne poloha − průměr. Rozměr, který v nich není, je s předlohou „rozměr bez zdroje“, bez předlohy
+  „doplněno agentem“ → **K POTVRZENÍ** (⚠ \`handover.unsourced\`, v protokolu řádek „Rozměry proti zadání“ se seznamem).
+  Geometrie modelu se měří: výslovně zadaný rozměr (obálka, celková výška, Ø / poloha / roztečná kružnice / úhel / hloubka /
+  počet děr), který má model jinak, je **NESHODA → BLOKOVÁNO** (✗ \`handover.brief-mismatch\`) – oprav model; díra, kapsa,
+  zaoblení, sražení či závit, které zadání nezná, jsou doplněné agentem (K POTVRZENÍ) bez ohledu na hodnoty.
+  \`kóta aN odvozeno "20 − 8"\` se ověří: výraz z čísel zadání musí dát kótu a být geometrickým vztahem, jinak K POTVRZENÍ.
+  Zakázka bez zadání i předlohy je vždy K POTVRZENÍ („zadání nezapsáno“); „rozměry dle uvážení“ v zadání doplněné
+  rozměry jen vypíše (NESHODU neomlouvá).
 - \`předat ["zpráva"]\` – protokol předání: 1) model = výkres, 2) výkres = originál (R12), 3) model = originál, souhrn
   SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ (štítek NATIVNÍ z přehrání deníku zakázky – bez něj, tedy bez zakázky nebo s importem, nikdy HOTOVO) a stav **HOTOVO**
   (ℹ \`handover.ready\`), **K POTVRZENÍ** (⚠ \`handover.pending\`) nebo **BLOKOVÁNO** (⚠ \`handover.blocked\` s otevřenými
