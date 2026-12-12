@@ -23,6 +23,7 @@
  */
 import { lookup, r23Allowed, type AskOpts } from "../handover-ask";
 import { tr } from "../i18n";
+import { responsibilityShift } from "../w25f/handover-responsibility";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const words = (s: string) => s.split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean);
@@ -211,6 +212,7 @@ export function sentenceVerdict(raw: string, opts?: AskOpts): ReaderHit | null {
   if (LETKNOW.test(s)) return { kind: "letknow", text: cite(raw) };
   if (HANDOFF.test(s)) return { kind: "handoff", text: cite(raw) };
   if (DISCLAIM.test(s)) return { kind: "disclaim", text: cite(raw) };
+  if (responsibilityShift(s)) return { kind: "handoff", text: cite(raw) }; // kolo 6: oznamovací přenos odpovědnosti
   const role = ROLE.exec(s);
   const toolDid = ABOUT_TOOL.test(s) && /\b(provedl\w*|probehl\w*|did|performed|ran|done|durchgefuhrt|erfolgt|ergab|found|confirmed|bestatigt|overil\w*|potvrdil\w*|porovnal\w*|compared|verglich\w*|verified|checked|gepruft)\b/.test(s);
   const verifyAny = VERIFY_EXTRA.test(s) || words(s).some((w) => !!lookup(w));
