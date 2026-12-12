@@ -23,6 +23,7 @@
 import { askForCheck, type AskOpts } from "./handover-ask";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingAnnotation } from "./types";
+import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 export type DimSrc = "orig" | "model" | "derived" | "user" | "estimate" | "customer" | "change";
 /** zapsaný zdroj kóty (orig / model se nezapisují – plynou z předlohy a z modelu) */
@@ -69,10 +70,23 @@ export function withDimSource(doc: CadDoc, key: string, e: DimSrcEntry | null): 
   return { ...doc, dimSources: { ...cur, entries } };
 }
 
+/**
+ * kóta zdroje `key` je z listu prokazatelně pryč: vygenerovaná kóta smazaná (`smartOff`), nebo list se smazanými poznámkami
+ * (zmrazená id – w25e/ann-ids.ts) ji už nemá. List bez takového dokladu (bez poznámek, starší soubor) ji počítá dál.
+ */
+function dimGone(s: { id: string; annotations?: DrawingAnnotation[]; options?: unknown }, key: string): boolean {
+  const ann = key.slice(s.id.length + 1);
+  const off = (s.options as { smartOff?: unknown } | undefined)?.smartOff;
+  if (Array.isArray(off) && off.includes(ann)) return true;
+  const list = s.annotations ?? [];
+  return list.some((a) => typeof a.no === "number") && !list.some((a) => isDimAnn(a) && dimKey(s.id, a) === key);
+}
+
 /** kóty čekající na potvrzení (odhad / doplní zákazník) – do hlavičky J (`missing=`) a otevřených bodů R21 */
 export function pendingDims(doc: Pick<CadDoc, "dimSources" | "drawings"> | null | undefined): [string, DimSrcEntry][] {
-  const live = new Set((doc?.drawings ?? []).map((s) => s.id));
-  return Object.entries(dimSourcesOf(doc).entries).filter(([k, e]) => (e.src === "estimate" || e.src === "customer") && live.has(k.split("|")[0]));
+  // vlna 25 kolo 5 (T02): kóta smazaná z listu se nepočítá – „5?“ smazaná `výkres smazat` se dřív počítala dál (missing=2 místo 1)
+  const sheets = new Map((doc?.drawings ?? []).map((s) => [s.id, s]));
+  return Object.entries(dimSourcesOf(doc).entries).filter(([k, e]) => (e.src === "estimate" || e.src === "customer") && sheets.has(k.split("|")[0]) && !dimGone(sheets.get(k.split("|")[0])!, k));
 }
 
 /* ───────────────────────── otazník na výkresu ───────────────────────── */
@@ -199,7 +213,7 @@ export function dimRows(doc: CadDoc, sheets: readonly SheetDims[], onPlace?: (a:
       const key = dimKey(s.id, a);
       const value = s.value(a);
       const label = s.label(a);
-      const base = { sheet: s.id, sheetName: s.name, ann: `a${i + 1}`, annId: a.id, key, label, ...(value !== undefined ? { value } : {}) };
+      const base = { sheet: s.id, sheetName: s.name, ann: annRef(s.anns, i), annId: a.id, key, label, ...(value !== undefined ? { value } : {}) };
       const e = entries[key];
       if (e) {
         const st: DimRowStatus = e.src === "estimate" || e.src === "customer" ? (hasQMark(a) ? e.src : "unmarked") : e.src === "change" ? "change" : "ok";

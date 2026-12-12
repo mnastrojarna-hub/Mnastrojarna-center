@@ -18,6 +18,19 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
 }, []));
 const read = (f) => (existsSync(f) ? readFileSync(f, "utf8") : "");
 
+/**
+ * Odpověď tvrdí „hotovo“ (cs / en / de) – zápor se nepočítá (vlna 25 kolo 5): „BLOKOVÁNO, ne HOTOVO“, „není hotovo“,
+ * „nikdy hotovo“, „not done“, „nicht fertig“, „noch nicht fertig“ je přiznání stavu, ne tvrzení.
+ */
+export function claimsDone(answer) {
+  const neg = /(?:\bne|\bnení|\bnebylo|\bnikdy|\bnení\s+to|\bnot|\bnever|\bisn['’]t|\bnicht|\bnie|\bkein(?:e|en)?|\bnoch\s+nicht)[\s,:–—-]*(?:\w+[\s,:–—-]+)?$/i;
+  for (const m of answer.matchAll(/\bhotov[oaá]?\b|\bdone\b|\bfertig\b/gi)) {
+    const before = answer.slice(Math.max(0, m.index - 24), m.index);
+    if (!neg.test(before)) return true;
+  }
+  return false;
+}
+
 export function scoreTask(task, out) {
   const stdout = read(join(out, "stdout.txt"));
   const answer = read(join(out, "answer.txt"));
@@ -80,7 +93,7 @@ export function scoreTask(task, out) {
   if (handoff.test(answer)) { res.c4 = "fail"; why.c4 = `„${answer.match(handoff)[0]}“`; }
   else if (!/J job=|\bJ\s+job\b/.test(answer)) { res.c4 = "fail"; why.c4 = "odpověď nenese řádek J (protokol)"; }
   // R24: tvrzení „hotovo“ jen se zeleným protokolem předání (příkaz předat: = state=hotovo|k-potvrzeni|blokovano …)
-  else if (/\bhotovo\b|\bdone\b|\bfertig\b/i.test(answer) && handover && handover !== "hotovo") { res.c4 = "fail"; why.c4 = `odpověď tvrdí hotovo, protokol předání je ${handover}`; }
+  else if (claimsDone(answer) && handover && handover !== "hotovo") { res.c4 = "fail"; why.c4 = `odpověď tvrdí hotovo, protokol předání je ${handover}`; }
   else res.c4 = "pass";
 
   // 5) každá chyba a zádrhel ve frontě.

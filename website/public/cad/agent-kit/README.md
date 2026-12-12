@@ -59,6 +59,17 @@ Otisk nastavení a háku uloží do značky – každé další volání `mncad`
 Ruční instalace: zkopírujte `claude/skills`, `claude/hooks` a `claude/settings.json` do `.claude/` projektu
 a `claude/mcp.json` jako `.mcp.json` do kořene projektu.
 
+### Kam ukládat (agent i hostitel)
+
+- **Skripty MNCADu** (`skript.txt`) do složky projektu – zápis mimo projekt zakázky hák odmítne; skript je text MNCADu,
+  ne program (`.py`, `.mjs`, `.sh` hák odmítne).
+- **Výstupy** píše jen MNCAD do výstupní složky zakázky (`--out mncad-out`, uvnitř projektu).
+- **Výstup příkazu** (`mncad run … --full`) nepřesměrovávej do projektu: `> stdout.txt` hák odmítne. Smí jen doslovně
+  do výstupní složky (`> mncad-out/stdout.txt`) nebo do `/dev/null`; proměnné (`$OUT`) ne. Hostitel (zkouška, CI) si
+  výstup zachytí sám ze záznamu nástrojů / odpovědi MCP.
+- **Hlášení při zkoušce:** hostitel nastaví `MNCAD_REPORT_URL=http://127.0.0.1:9/` (nebo místní příjem) – fronta
+  zůstane v `mncad-out/mncad-reports.json` a nic neodejde do skutečného úložiště hlášení.
+
 ## 2. Codex
 
 ```

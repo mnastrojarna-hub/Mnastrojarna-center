@@ -5,6 +5,7 @@
  *   vymodelovat podle "předloha.dxf"     model from "ref.dxf"        modellieren nach "vorlage.dxf"
  *   výkres z modelu [A3|A2|…] [řez ano|ne]   drawing from model …    zeichnung aus modell …
  *   předat ["předávací zpráva"]          deliver ["message"]         übergeben ["Nachricht"]
+ *   předat blokováno "důvod"             deliver blocked "reason"    übergeben blockiert "Grund"
  *   kóta aN odhad "souhlas: kdo, kdy" · kóta aN doplní zákazník · kóta aN odvozeno "…" · kóta aN zadal uživatel "…"
  *   kóta aN změna "50→45, důvod, kdo" · kóta aN zrušit · kóta aN zdroj · kóty zdroje   (EN dim …, DE maß …)
  *
@@ -14,9 +15,10 @@ import { parseDimSourceLine, type DimSrcCmd } from "./dim-source";
 import { tr } from "./i18n";
 import { parseDeliverOut, type DeliverOut } from "./handover-outputs";
 import { parseBriefLine } from "./w25gui/brief-check"; // vlna 25 kolo 4 (A21): zadání "…"
+import { blockedNeedsReason, splitBlocked } from "./w25e/deliver-blocked"; // vlna 25 kolo 5: předat blokováno "důvod"
 
 export type HandoverCmd =
-  | { op: "deliver"; msg?: string; /** vlna 25 a15b: výstupy předání (cad/handover-outputs.ts) */ out?: DeliverOut }
+  | { op: "deliver"; msg?: string; /** vlna 25 a15b: výstupy předání (cad/handover-outputs.ts) */ out?: DeliverOut; /** vlna 25 kolo 5: `předat blokováno "důvod"` (w25e/deliver-blocked.ts) */ blocked?: string }
   | { op: "redraw"; file: string; drawing: boolean }
   | { op: "fromModel"; sheet?: string; section?: boolean }
   | { op: "dimsrc"; cmd: DimSrcCmd }
@@ -48,9 +50,12 @@ export function parseHandoverLine(line: string): HandoverCmd | null {
   if (brief) return brief;
   if (DELIVER.has(first)) {
     const { q, rest } = quoted(t);
-    const words = rest.split(/\s+/).slice(1);
+    const bl = splitBlocked(rest.split(/\s+/).slice(1));
+    const words = bl.rest;
     const out = words.length ? parseDeliverOut(words) : {};
     if (!out) throw new Error(tr("předat: zpráva patří do uvozovek – předat \"odkaz, stav, souhrn protokolu\"; výstupy: předat pdf step odkaz"));
+    if (bl.blocked && !q?.trim()) throw blockedNeedsReason();
+    if (bl.blocked) return { op: "deliver", blocked: q!.trim(), ...(Object.keys(out).length ? { out } : {}) };
     return { op: "deliver", ...(q !== null ? { msg: q } : {}), ...(Object.keys(out).length ? { out } : {}) };
   }
   if (REDRAW.has(first) || (MODEL.has(first) && BY.has(fold(t.split(/\s+/)[1] ?? "")))) {
@@ -83,6 +88,7 @@ export const HANDOVER_COMMANDS: { cmd: string; en: string; de: string; desc: str
   { cmd: "překreslit \"předloha.dxf\" · vymodelovat podle \"předloha.pdf\"", en: "redraw \"ref.dxf\" · model from \"ref.pdf\"", de: "nachzeichnen \"vorlage.dxf\" · modellieren nach \"vorlage.pdf\"", desc: tr("překreslení / model podle výkresu zákazníka jedním příkazem (R12, R24): zakázka, předloha, soupis s ID P1…; po vymodelování kontrolní výkres a protokol 1 : 1 kótu po kótě s rozdílem proti minulému protokolu a radou opravy přes strom (upravit \"prvek\" …); nic se nekreslí znovu") },
   { cmd: "výkres z modelu [A4|A3|A2|A1|A0] [řez ano|ne]", en: "drawing from model [A3] [section yes|no]", de: "zeichnung aus modell [A3] [schnitt ja|nein]", desc: tr("výrobní list z modelu (A11): pohledy, řez rotačního dílu, osy, Chytré kóty z geometrie s obecnými tolerancemi ISO 2768-mK a vazba na revizi modelu; po změně modelu výkres přepočítat přenese nové Ø a počty do pohledů, kót i PDF, list ze starší revize je VAZBA NA MODEL ODPOJENA") },
   { cmd: "kóty zdroje · kóta aN zdroj · kóta aN odhad \"souhlas: kdo, kdy\" · kóta aN doplní zákazník · kóta aN odvozeno \"…\" · kóta aN zadal uživatel \"…\" · kóta aN změna \"50→45, důvod, kdo\" · kóta aN zrušit", en: "dims sources · dim aN estimate \"consent: who, when\" · dim aN customer · dim aN derived \"…\" · dim aN user \"…\" · dim aN change \"50→45, reason, who\" · dim aN clear", de: "maße quellen · maß aN schätzung \"zustimmung: wer, wann\" · maß aN kunde · maß aN abgeleitet \"…\" · maß aN nutzer \"…\" · maß aN änderung \"50→45, grund, wer\" · maß aN löschen", desc: tr("zdroj každé kóty (R23): originál (položka předlohy), model, odvozeno, zadal uživatel, odhad, doplní zákazník, záměrná změna; kóta bez zdroje = NEZDŮVODNĚNÁ. Odhad jen se zapsaným souhlasem a s „?“ na výkresu, v tabulce kót k potvrzení, v PDF i v hlavičce STEP – stav K POTVRZENÍ, nikdy HOTOVO") },
+  { cmd: "předat blokováno \"důvod\"", en: "deliver blocked \"reason\"", de: "übergeben blockiert \"Grund\"", desc: tr("nativní BLOKOVÁNO s důvodem: co v MNCADu dokončit nejde (chybí podklad, MNCAD to neumí, výpočet mimo rozsah) – předání proběhne s protokolem, stav vždy BLOKOVÁNO, důvod je první otevřený bod (J verified=0); místo „BLOKOVÁNO“ ve zprávě nebo v souboru vedle; pak nahlas (mncad report)") },
   { cmd: "zadání \"věta uživatele doslova\"", en: "brief \"user's words verbatim\"", de: "vorgabe \"Worte des Nutzers wörtlich\"", desc: tr("zadání uživatele doslova do deníku zakázky (A21), hned po zakázka začít; předat s ním (a s předlohou) porovná každý rozměr modelu a výkresu – rozměr, který v zadání není, je „doplněno agentem“ → K POTVRZENÍ; zakázka bez zadání i předlohy nikdy HOTOVO; „rozměry dle uvážení“ v zadání je dovolí") },
   { cmd: "předat [pdf] [step] [odkaz] [\"zpráva\"]", en: "deliver [pdf] [step] [link] [\"message\"]", de: "übergeben [pdf] [step] [link] [\"Nachricht\"]", desc: tr("předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗") },
 ];

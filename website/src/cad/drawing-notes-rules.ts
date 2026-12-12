@@ -24,6 +24,7 @@
 import { tr } from "./i18n";
 import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
+import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -776,7 +777,7 @@ export function freeTextLines(doc: Pick<CadDoc, "drawings">, sheets?: number[], 
       if (!text.trim()) return;
       // vysoké písmo zabere víc řádků (výška 3,5 mm = 1 řádek)
       const tall = a.type === "text" && a.size > TEXT_MAX_H ? Math.ceil(a.size / 3.5) : 1;
-      out.push({ sheet: si, pos, ref: `a${i + 1}`, key: `ann:${a.id}`, kind: a.type === "text" ? "text" : "note", text, lines: lineCount(text) * tall, by: a.by ?? "user" });
+      out.push({ sheet: si, pos, ref: annRef(s.annotations, i), key: `ann:${a.id}`, kind: a.type === "text" ? "text" : "note", text, lines: lineCount(text) * tall, by: a.by ?? "user" });
     });
     // popis s odkazem (callout), jehož řádky nejsou technický údaj díry / závitu / sražení (D2: „Brousit jemně“ = volný text)
     // kolo 5 (bypass-F3): i popis s příznakem „auto“ – příznak z JSON dokladem generátoru není; generátor píše jen technické
@@ -784,13 +785,13 @@ export function freeTextLines(doc: Pick<CadDoc, "drawings">, sheets?: number[], 
     s.annotations.forEach((a, i) => {
       if (a.type !== "callout") return;
       const free = calloutFreeLines(a.lines);
-      if (free.length) out.push({ sheet: si, pos, ref: `a${i + 1}`, key: `ann:${a.id}`, kind: "callout", text: free.join("\n"), lines: free.reduce((n, l) => n + lineCount(l), 0), by: a.by ?? "user" });
+      if (free.length) out.push({ sheet: si, pos, ref: annRef(s.annotations, i), key: `ann:${a.id}`, kind: "callout", text: free.join("\n"), lines: free.reduce((n, l) => n + lineCount(l), 0), by: a.by ?? "user" });
     });
     // kóta, jejíž text / předpona / přípona nese slova (D2): jeden řádek volného textu
     s.annotations.forEach((a, i) => {
       if (a.type !== "dim") return;
       const ws = dimFreeWords(a);
-      if (ws.length) out.push({ sheet: si, pos, ref: `a${i + 1}`, key: `ann:${a.id}`, kind: "dim", text: [a.prefix, a.text, a.suffix].map((v) => (v ?? "").trim()).filter(Boolean).join(" "), lines: 1, by: a.by ?? "user" });
+      if (ws.length) out.push({ sheet: si, pos, ref: annRef(s.annotations, i), key: `ann:${a.id}`, kind: "dim", text: [a.prefix, a.text, a.suffix].map((v) => (v ?? "").trim()).filter(Boolean).join(" "), lines: 1, by: a.by ?? "user" });
     });
     if (si === main) {
       (extra.legend ?? []).forEach((l0, n) => {
@@ -1254,10 +1255,10 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
   const leaders: { by: Origin; text: string; where: string }[] = marks.filter((m) => m.kind === "note").map((m) => ({ by: m.by ?? "user", text: m.text!, where: tr("model {0}", m.face?.index !== undefined ? `F${m.face.index + 1}` : "F?") }));
   ds.forEach((s, si) =>
     s.annotations.forEach((a, i) => {
-      if (a.type === "callout" && calloutFreeLines(a.lines).length) leaders.push({ by: a.by ?? "user", text: calloutFreeLines(a.lines).join(" "), where: `${names(si)} a${i + 1}` });
-      if (a.type === "roughness" && roughWords(a.ra ?? "").length) leaders.push({ by: a.by ?? "user", text: a.ra, where: `${names(si)} a${i + 1}` });
+      if (a.type === "callout" && calloutFreeLines(a.lines).length) leaders.push({ by: a.by ?? "user", text: calloutFreeLines(a.lines).join(" "), where: `${names(si)} ${annRef(s.annotations, i)}` });
+      if (a.type === "roughness" && roughWords(a.ra ?? "").length) leaders.push({ by: a.by ?? "user", text: a.ra, where: `${names(si)} ${annRef(s.annotations, i)}` });
       if (a.type !== "note" || isFreeAnn(a)) return;
-      leaders.push({ by: a.by ?? "user", text: a.text, where: `${names(si)} a${i + 1}` });
+      leaders.push({ by: a.by ?? "user", text: a.text, where: `${names(si)} ${annRef(s.annotations, i)}` });
       const by = a.by ?? "user";
       const why = noteStyle(a.text, LEADER_MAX_CHARS, 5);
       if (why) push({ code: "drawing.note-style", by, sheet: si, key: `ann:${a.id}`, item: a.text, text: tr("a{0} „{1}“ u odkazu není heslovitý: {2} – popis u plochy krátce (např. „Brousit“)", i + 1, cut(a.text), why) });
@@ -1286,7 +1287,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
   ds.forEach((s, si) =>
     s.annotations.forEach((a, i) => {
       const by = a.by ?? "user";
-      const ref = `a${i + 1}`;
+      const ref = annRef(s.annotations, i);
       const chk = (what: string, v: string | undefined, max: number, maxWords: number, allow: TitleDataKey[] = []) => {
         const t = (v ?? "").trim();
         if (!t) return;

@@ -16,6 +16,7 @@ import { dimTolDeviations, dimTolOf, fmtDimTol, type DimTol } from "../dim-tol";
 import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
 import { kindName, readName, statusName, titleKeyName, type RefInventory, type RefItem, type RefProtocol, type RefProtocolClass, type RefProtocolRow, type RefProtocolStatus } from "./inventory";
+import { annRef } from "../w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 export type ProtoBomRow = { pos: string; qty: number; name: string; material?: string };
 export type ProtoCtx = {
@@ -124,7 +125,7 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     return !!n && texts.some((t) => t.includes(n));
   };
 
-  const label = new Map(anns.map((a, i) => [a.id, `a${i + 1}`]));
+  const label = new Map(anns.map((a, i) => [a.id, annRef(anns, i)]));
   const rows: RefProtocolRow[] = items.map((it): RefProtocolRow => {
     const base = { id: it.id, kind: it.kind, value: it.value, read: it.read };
     const row = (status: RefProtocolStatus, o: { actual?: string; note?: string; ann?: string; cls?: RefProtocolClass } = {}): RefProtocolRow => {

@@ -27,9 +27,9 @@
  */
 import { modelId, type ModelId } from "./doc-outputs";
 import { dimLabel, type DimAnn, type PlacedView } from "./drawing";
-import { settleDim, userDimAttach, type DimAttach } from "./drawing-dim-attach";
+import { attachRef, settleDim, userDimAttach, type DimAttach } from "./drawing-dim-attach";
 import type { DrawingIssue } from "./drawing-issues";
-import { annViewName, dimValue, shortId } from "./drawing-marks";
+import { annViewName, dimValue } from "./drawing-marks";
 import { CodedError } from "./engine/codes";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingDoc } from "./types";
@@ -106,22 +106,22 @@ export function recomputeSheet(s: DrawingDoc, views: PlacedView[], id: ModelId, 
 export function settledText(x: DimAttach, views?: PlacedView[]): string {
   const now = views ? dimValue(views, settleDim(views, x.ann)) : x.now;
   // R15b (kolo 6): kóta, která jen jde s posunutým prvkem (stejná hodnota), není „nová hodnota“
-  if (dimLabel(x.ann, now) === dimLabel(x.ann, x.was)) return tr("{0} {1} (jde s prvkem, hodnota beze změny)", shortId(x.index), dimLabel(x.ann, x.was));
-  return `${shortId(x.index)} ${dimLabel(x.ann, x.was)} → ${dimLabel(x.ann, now)}`;
+  if (dimLabel(x.ann, now) === dimLabel(x.ann, x.was)) return tr("{0} {1} (jde s prvkem, hodnota beze změny)", attachRef(x), dimLabel(x.ann, x.was));
+  return `${attachRef(x)} ${dimLabel(x.ann, x.was)} → ${dimLabel(x.ann, now)}`;
 }
 
 /** „a4 Ø8 (horní)“ – osiřelá kóta */
-export const orphanLabel = (x: DimAttach, o?: Parameters<typeof annViewName>[1]): string => `${shortId(x.index)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
+export const orphanLabel = (x: DimAttach, o?: Parameters<typeof annViewName>[1]): string => `${attachRef(x)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
 
 /** text osiřelých kót s radou (null = žádné) */
 export function orphanText(all: readonly DimAttach[], o?: Parameters<typeof annViewName>[1]): string | null {
   // R4O1-19 (kolo 6): úhlová kóta, jejíž rameno neleželo na hraně ani ose už při vložení, není „osiřelá po změně modelu“
   const free = all.filter((x) => x.why === "unbound");
   const list = all.filter((x) => x.why !== "unbound");
-  const freeText = free.length ? tr("kóty bez vazby na model ({0}): {1} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil), úhel nepochází z modelu – vložte kótu znovu mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {2}) nebo ji smažte (výkres smazat {2})", free.length, free.slice(0, 6).map((x) => orphanLabel(x, o)).join(", "), shortId(free[0].index)) : null;
+  const freeText = free.length ? tr("kóty bez vazby na model ({0}): {1} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil), úhel nepochází z modelu – vložte kótu znovu mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {2}) nebo ji smažte (výkres smazat {2})", free.length, free.slice(0, 6).map((x) => orphanLabel(x, o)).join(", "), attachRef(free[0])) : null;
   if (!list.length) return freeText;
   const items = list.slice(0, 6).map((x) => orphanLabel(x, o)).join(", ") + (list.length > 6 ? tr(" a dalších {0}", list.length - 6) : "");
-  const id = shortId(list[0].index);
+  const id = attachRef(list[0]);
   return (freeText ? freeText + "; " : "") + tr("osiřelé kóty ({0}): {1} – geometrie, ke které se kóta váže, po změně modelu zanikla; kóta zůstává (nesmaže se tiše) – připojte ji jinam (výkres kóta … místo {2}; v okně výkresu „Připojit jinam“) nebo smažte (výkres smazat {2})", list.length, items, id);
 }
 
@@ -143,7 +143,7 @@ export function outdatedText(sheetName: string, od: Outdated | null, moved: read
 
 /** hlášení ⚠ drawing.outdated listu (`výkres stav`, vyhodnocení listu) */
 export function outdatedIssue(s: Pick<DrawingDoc, "id" | "name">, od: Outdated | null, moved: readonly DimAttach[] = []): DrawingIssue {
-  return { level: "warn", code: "drawing.outdated", kind: "outdated", text: outdatedText(s.name, od, moved), sheetId: s.id, data: { ...(od ? { from: od.from, to: od.to } : {}), moved: moved.map((x) => shortId(x.index)) } };
+  return { level: "warn", code: "drawing.outdated", kind: "outdated", text: outdatedText(s.name, od, moved), sheetId: s.id, data: { ...(od ? { from: od.from, to: od.to } : {}), moved: moved.map((x) => attachRef(x)) } };
 }
 
 /**

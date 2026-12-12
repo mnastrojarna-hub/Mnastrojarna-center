@@ -44,6 +44,7 @@ import { loadSettings } from "./settings";
 import { MATERIALS } from "../lib/mesh-metrics";
 import { withDesignation } from "./material-designation";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec3 } from "./types";
+import { freezeAnnNos, keepOrder } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek (a1…)
 import { drawingKey, drawingLabel, drawingSets, drawingsLine, inDrawing, nextDrawingName, resolveDrawing, setSheets, sheetCount, sheetPos } from "./drawing-sets";
 import type { DrawingExportResult } from "./drawing-export";
 import { issueLine, issuesOf, warningIssue, type DrawingIssue } from "./drawing-issues";
@@ -319,7 +320,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
     .map((a) => {
       const o = old.get(a.auto!);
       if (!o || o.type !== a.type) return a;
-      const keep = { ...a, id: o.id } as DrawingAnnotation;
+      const keep = { ...a, id: o.id, ...(typeof o.no === "number" ? { no: o.no } : {}) } as DrawingAnnotation; // vlna 25 kolo 5: id aN zůstává
       if (keep.type === "dim" && o.type === "dim") {
         // přenese se jen úprava uživatele (tolerance) – ne přípona, kterou stará kóta měla vygenerovanou (stoupání, závorka)
         const user = splitSuffix(o).user;
@@ -354,7 +355,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
   const have = new Set(gen.map((a) => a.auto));
   const kept = ann.filter((a) => a.auto && dropped.has(a.auto) && !have.has(a.auto) && !off.has(a.auto) && userEdited(a));
   const userLost = force ? 0 : ann.filter((a) => a.auto && !have.has(a.auto) && !off.has(a.auto) && !kept.includes(a) && userEdited(a)).length;
-  return { annotations: [...user, ...gen, ...kept], gen: smart.gen, ...(userLost ? { userLost } : {}) };
+  return { annotations: keepOrder(ann, [...user, ...gen, ...kept], true), gen: smart.gen, ...(userLost ? { userLost } : {}) };
 }
 
 /** varování listu: ruční úpravy vygenerovaných kót se nepodařilo přiřadit (do protokolu ⚠ drawing.warning) */
@@ -409,10 +410,10 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
   // null = předloha není připojena (výtah kót předlohy dodá balík předlohy) – kontrolují se jen funkční rozměry
   const ref = refDims ?? [];
   const dims: TolDim[] = anns.flatMap((a, i): TolDim[] => {
-    if (a.type === "dim" && a.kind !== "angle") return [{ id: shortId(i), label: annLabel(views, a), value: dimValue(views, a), view: a.view, tolerance: (a.tolerance ? fmtDimTol(a.tolerance) : "") || splitSuffix(a).user.trim() || (a.text && /[±+\-]\d|[A-Za-z]{1,2}\d/.test(a.text) ? a.text : ""), reference: a.prefix === "(", dia: a.kind === "diameter" || a.kind === "radius" || /^[ØM]/.test(a.prefix ?? "") }];
+    if (a.type === "dim" && a.kind !== "angle") return [{ id: shortId(i, anns), label: annLabel(views, a), value: dimValue(views, a), view: a.view, tolerance: (a.tolerance ? fmtDimTol(a.tolerance) : "") || splitSuffix(a).user.trim() || (a.text && /[±+\-]\d|[A-Za-z]{1,2}\d/.test(a.text) ? a.text : ""), reference: a.prefix === "(", dia: a.kind === "diameter" || a.kind === "radius" || /^[ØM]/.test(a.prefix ?? "") }];
     if (a.type === "callout") {
       const m = /[ØM](\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "");
-      return m ? [{ id: shortId(i), label: annLabel(views, a), value: Number(m[1].replace(",", ".")), view: a.view, tolerance: a.tol ?? "", reference: false, dia: true }] : [];
+      return m ? [{ id: shortId(i, anns), label: annLabel(views, a), value: Number(m[1].replace(",", ".")), view: a.view, tolerance: a.tol ?? "", reference: false, dia: true }] : [];
     }
     return [];
   });
@@ -1107,7 +1108,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           log.push(tr("✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich"));
         } else put(prev);
       }
-      const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann))} ${annLabel(res.views, x.ann)} (${x.item.label})`);
+      const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann), f.anns)} ${annLabel(res.views, x.ann)} (${x.item.label})`);
       // vd1: duplicitní kóty nahrazené informativnější (52 → Ø52, 165 × 165 → Ø165) – odebrané vygenerované se už negenerují
       const offKeys = f.off ?? [];
       const dropped = f.removed ?? [];
@@ -1118,7 +1119,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
       if (dropped.length) log.push(tr("  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}", dropped.map((a) => annLabel(res.views, a)).join(" · ")));
       // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
-      if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
+      if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k, f.anns)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
       return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade });
@@ -1168,7 +1169,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (m2 && same && !isRef(same)) {
           // ruční duplicity převedené kóty pryč
           const gone = new Set(dupes.map((a) => a.id));
-          put({ ...sheet(), options: { ...o2, smartGen: m2.gen } as unknown as Record<string, unknown>, annotations: m2.annotations.filter((a) => !gone.has(a.id)) });
+          put({ ...sheet(), options: { ...o2, smartGen: m2.gen } as unknown as Record<string, unknown>, annotations: (gone.size ? freezeAnnNos(m2.annotations) : m2.annotations).filter((a) => !gone.has(a.id)) });
           const now = m2.annotations.find((a) => a.type === "dim" && a.prefix === "(" && a.view === ref.view);
           const nowL = now ? annLabel(r2.views, now) : tr("celková délka");
           converted = drop !== null ? tr(" – rozměr {0} je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance {1}", fmtN3(value), nowL) : tr(" – rozměr {0} je nyní funkční (pomocnou kótou řetězu je {1})", fmtN3(value), nowL);
@@ -1185,7 +1186,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const others = anns.filter((a) => a.type === "dim" && !isRef(a) && a.view === ref.view && a.kind === ref.kind && (!chain || !!a.auto?.startsWith("len:c:")));
         throw new Error(tr("kóta „{0}“ je pomocná (v závorce) – pomocná kóta se netoleruje (ISO 129-1); tolerujte jiný článek řetězu: {1}", annLabel(views, ref), others.map((a) => annLabel(views, a)).join(", ") || "—"));
       }
-      if (hits.length > 1) throw new Error(tr("kóta „{0}“ není jednoznačná ({1}×: {2}) – upřesněte ji id (výkres tolerance a3 …) nebo pohledem (… pohled horní)", cmd.target, hits.length, hits.map((a) => `${shortId(anns.indexOf(a))} ${annLabel(views, a)} (${VIEW_NAME(a.view, so)})`).join(", ")));
+      if (hits.length > 1) throw new Error(tr("kóta „{0}“ není jednoznačná ({1}×: {2}) – upřesněte ji id (výkres tolerance a3 …) nebo pohledem (… pohled horní)", cmd.target, hits.length, hits.map((a) => `${shortId(anns.indexOf(a), anns)} ${annLabel(views, a)} (${VIEW_NAME(a.view, so)})`).join(", ")));
       const h = hits[0];
       // pole tolerance ISO 286 (H7, g6, H7/g6): úchylky podle jmenovitého rozměru kóty (výkres uložení je vyžaduje)
       const holeD = h.type === "callout" ? /Ø(\d+(?:[.,]\d+)?)/.exec(h.lines[0] ?? "") : null;
@@ -1622,10 +1623,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (cmd.mark.type === "text") ann = { ...ann, by: "agent" };
       put({ ...sheet(), annotations: [...anns, ann] });
       if (cmd.mark.type === "text" || (ann.type === "note" && isFreeAnn(ann))) checkNotesBudget(doc, idx, tr("text „{0}“", (ann as { text: string }).text));
-      log.push(tr("✓ značka {0} · {1}", where, shortId(anns.length)));
+      log.push(tr("✓ značka {0} · {1}", where, shortId(anns.length, [...anns, {}])));
       const over = overlappingTexts(res, anns, ann);
-      if (over.length) issue("overlap", tr("! popisek se překrývá s „{0}“ – posuňte ho: výkres upravit {1} posun=\"dx dy\" (mm listu)", over.join("“, „"), shortId(anns.length)), ann);
-      if (outsideFrame(res, ann)) issue("frame", tr("! značka přesahuje rámeček listu – posuňte ji: výkres upravit {0} posun=\"dx dy\"", shortId(anns.length)), ann);
+      if (over.length) issue("overlap", tr("! popisek se překrývá s „{0}“ – posuňte ho: výkres upravit {1} posun=\"dx dy\" (mm listu)", over.join("“, „"), shortId(anns.length, [...anns, {}])), ann);
+      if (outsideFrame(res, ann)) issue("frame", tr("! značka přesahuje rámeček listu – posuňte ji: výkres upravit {0} posun=\"dx dy\"", shortId(anns.length, [...anns, {}])), ann);
       return done({ changed: true, open: true });
     }
     case "mdim": {
@@ -1637,18 +1638,18 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         // R15b: osiřelá kóta se připojí k nové geometrii – id, tolerance, text, předpona, revize zůstanou (= GUI „Připojit jinam“)
         const k = resolveOne(res.views, anns, cmd.replace, o);
         const old = anns[k];
-        if (old.type !== "dim" || old.auto) throw new Error(tr("{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)", shortId(k)));
+        if (old.type !== "dim" || old.auto) throw new Error(tr("{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)", shortId(k, anns)));
         const nb = rebindDim(old as DimAnn, { ...(ann as DimAnn), id: old.id });
         put({ ...sheet(), annotations: anns.map((a, j) => (j === k ? nb : a)) });
-        log.push(tr("✓ kóta {0} připojena k nové geometrii: {1} → {2} ({3}) – tolerance, text a revize zůstaly", shortId(k), annLabel(res.views, old), annLabel(res.views, nb), where));
+        log.push(tr("✓ kóta {0} připojena k nové geometrii: {1} → {2} ({3}) – tolerance, text a revize zůstaly", shortId(k, anns), annLabel(res.views, old), annLabel(res.views, nb), where));
         return done({ changed: true, open: true });
       }
       put({ ...sheet(), annotations: [...anns, ann] });
       // kóta v detailu (vazba na list): hodnota v měřítku detailu (E1)
-      log.push(tr("✓ kóta {0} ({1}) · {2}", annLabel(res.views, ann, res), where, shortId(anns.length)));
+      log.push(tr("✓ kóta {0} ({1}) · {2}", annLabel(res.views, ann, res), where, shortId(anns.length, [...anns, {}])));
       const over = overlappingTexts(res, anns, ann);
-      if (over.length) issue("overlap", tr("! text kóty se překrývá s „{0}“ – změňte odsazení: výkres upravit {1} odsazení=…", over.join("“, „"), shortId(anns.length)), ann);
-      if (outsideFrame(res, ann)) issue("frame", tr("! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit {0} odsazení=…", shortId(anns.length)), ann);
+      if (over.length) issue("overlap", tr("! text kóty se překrývá s „{0}“ – změňte odsazení: výkres upravit {1} odsazení=…", over.join("“, „"), shortId(anns.length, [...anns, {}])), ann);
+      if (outsideFrame(res, ann)) issue("frame", tr("! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit {0} odsazení=…", shortId(anns.length, [...anns, {}])), ann);
       return done({ changed: true, open: true });
     }
     case "cmark": {
@@ -1662,7 +1663,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         return done({ changed: false, open: false });
       }
       put({ ...sheet(), annotations: [...anns, { ...ann, by: "agent" }] });
-      log.push(tr("✓ značka středu {0} · {1}", where, shortId(anns.length)));
+      log.push(tr("✓ značka středu {0} · {1}", where, shortId(anns.length, [...anns, {}])));
       return done({ changed: true, open: true });
     }
     case "edit": {
@@ -1678,15 +1679,15 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (cmd.patch.text !== undefined && (next.type === "text" || next.type === "note")) {
         const v = cmd.patch.text.trim();
         const cls = classifyNote(v);
-        if (cls && (next.type === "text" || isFreeAnn(next) || cls.parts.some((p) => p.key !== "edges"))) throw new CodedError("drawing.note-title-data", [sheetTitle(doc, idx), tr("„{0}“ obsahuje údaj razítka ({1}) – zapište ho do razítka: {2} a poznámku smažte (výkres smazat {3})", v, cls.parts.map((p) => titleDataLabel(p.key)).join(", ") || "—", titleHint(cls.parts), shortId(i))]);
+        if (cls && (next.type === "text" || isFreeAnn(next) || cls.parts.some((p) => p.key !== "edges"))) throw new CodedError("drawing.note-title-data", [sheetTitle(doc, idx), tr("„{0}“ obsahuje údaj razítka ({1}) – zapište ho do razítka: {2} a poznámku smažte (výkres smazat {3})", v, cls.parts.map((p) => titleDataLabel(p.key)).join(", ") || "—", titleHint(cls.parts), shortId(i, anns))]);
         if (next.type === "text" || isFreeAnn(next)) checkFirstSheet(doc, idx, tr("text „{0}“", v));
         checkStyle(doc, idx, v, next.type === "note" && !isFreeAnn(next) ? LEADER_MAX_CHARS : undefined);
         next = { ...next, by: "agent" };
       }
       put({ ...sheet(), annotations: anns.map((a, k) => (k === i ? next : a)) });
-      if (cmd.patch.text !== undefined && isFreeAnn(next)) checkNotesBudget(doc, idx, tr("úprava {0}", shortId(i)));
+      if (cmd.patch.text !== undefined && isFreeAnn(next)) checkNotesBudget(doc, idx, tr("úprava {0}", shortId(i, anns)));
       const off = cmd.patch.offset !== undefined ? tr(" (odsazení {0})", fmtN(cmd.patch.offset)) : cmd.patch.shift ? tr(" (posun {0} {1})", fmtN(cmd.patch.shift[0]), fmtN(cmd.patch.shift[1])) : "";
-      log.push(tr("✓ upraveno {0}: {1} → {2}{3}", shortId(i), before, annLabel(res.views, next), off));
+      log.push(tr("✓ upraveno {0}: {1} → {2}{3}", shortId(i, anns), before, annLabel(res.views, next), off));
       const over = overlappingTexts(res, anns.filter((_, k) => k !== i), next);
       if (over.length) issue("overlap", tr("! text se překrývá s „{0}“", over.join("“, „")), next);
       if (outsideFrame(res, next)) issue("frame", tr("! přesahuje rámeček listu"), next);
@@ -1711,9 +1712,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const drop = new Set(gone);
       // smazané vygenerované kóty se nevrátí při přegenerování (jako tlačítko × v seznamu kót)
       const off = [...(o.smartOff ?? []), ...gone.flatMap((i) => (anns[i].auto ? [anns[i].auto!] : []))];
-      put({ ...sheet(), options: { ...o, smartOff: [...new Set(off)] } as unknown as Record<string, unknown>, annotations: anns.filter((_, i) => !drop.has(i)) });
-      const what = gone.slice(0, 12).map((i) => `${shortId(i)} ${annLabel(res.views, anns[i])}`).join(", ") + (gone.length > 12 ? " …" : "");
-      log.push(gone.length ? tr("✓ smazáno {0}: {1} – id dalších poznámek se posunula (výkres stav)", gone.length, what) : tr("✓ není co smazat"));
+      put({ ...sheet(), options: { ...o, smartOff: [...new Set(off)] } as unknown as Record<string, unknown>, annotations: freezeAnnNos(anns).filter((_, i) => !drop.has(i)) }); // vlna 25 kolo 5: id ostatních se nemění
+      const what = gone.slice(0, 12).map((i) => `${shortId(i, anns)} ${annLabel(res.views, anns[i])}`).join(", ") + (gone.length > 12 ? " …" : "");
+      log.push(gone.length ? tr("✓ smazáno {0}: {1} – id ostatních poznámek se nemění", gone.length, what) : tr("✓ není co smazat"));
       return done({ changed: gone.length > 0, open: false });
     }
     case "detail": {

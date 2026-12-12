@@ -15,6 +15,7 @@
  * Čistý modul (bez jádra): volá ho renderSheet (export všech cest), drawingStatus (`výkres stav`), vyhodnocení listu
  * (sheet-eval.ts) a panel kontroly kót v GUI.
  */
+import { annRef } from "./w25e/ann-ids";
 import { dimLabel, type PlacedView } from "./drawing";
 import { dimAffixes, dimTolOf, fmtDimTol, isAuxDim } from "./dim-tol";
 import { isFunctional } from "./drawing-functional";
@@ -78,7 +79,7 @@ function value(views: PlacedView[], a: DimA): number {
  * kótami), `functional` = funkční rozměry listu, `agent` = list agenta (úroveň ✗ / ⚠), `id` = zobrazované id kóty (a1…).
  */
 export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { agent: boolean; functional?: readonly number[]; id?: (a: DrawingAnnotation) => string; canMakeAux?: (a: DrawingAnnotation) => boolean }): DimRuleIssue[] {
-  const id = o.id ?? ((a: DrawingAnnotation) => `a${anns.indexOf(a) + 1}`);
+  const id = o.id ?? ((a: DrawingAnnotation) => annRef(anns, anns.indexOf(a)));
   const out: DimRuleIssue[] = [];
   const strict = o.agent ? ("error" as const) : ("warn" as const);
 

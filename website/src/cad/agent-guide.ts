@@ -3833,6 +3833,11 @@ předat
   Odkaz předání se ověří jako příjemce (\`odkaz ověřit\`) – neověřený = BLOKOVÁNO; platný odkaz \`sdílet\` z téhož běhu se
   použije znovu, nový se nevytváří. QR na listu vede na odkaz předání (jinak se převede a PDF se přegeneruje); stav
   předání, J (\`link=verified\`) i P vycházejí z jednoho záznamu.
+- \`předat blokováno "důvod"\` (EN \`deliver blocked "reason"\`, DE \`übergeben blockiert "Grund"\`) – nativní BLOKOVÁNO:
+  úlohu v MNCADu dokončit nejde (chybí podklad, MNCAD to neumí, výpočet mimo rozsah). Předání proběhne s protokolem,
+  stav je vždy **BLOKOVÁNO** (⚠ \`handover.blocked\`), důvod je první otevřený bod a J má \`verified=0\`. Důvod je povinný.
+  „BLOKOVÁNO“ nepiš do zprávy \`předat "…"\` ani do souboru vedle; chybu MNCADu pak nahlas (\`mncad report\`). Do deníku
+  se předání nepřehrává – pozdější \`předat\` po opravě dá stav podle protokolu.
 
 Anglicky \`redraw "ref.dxf"\`, \`model from "ref.dxf"\`, \`drawing from model\`, \`dims sources\`,
 \`dim a2 estimate "consent: user, today"\`, \`dim a4 customer\`, \`deliver\`; německy \`nachzeichnen "vorlage.dxf"\`,
