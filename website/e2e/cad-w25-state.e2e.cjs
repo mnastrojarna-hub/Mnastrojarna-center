@@ -55,7 +55,7 @@ const forward = async (route) => {
 const BASE_MODEL = [
   'zakázka začít model "Priruba E"',
   // integrace kola 4 (A21): zadání do deníku zakázky – bez něj je předání K POTVRZENÍ
-  'zadání "Příruba Ø60 × 12, otvor Ø20 skrz (změna na Ø22), 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44"',
+  'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44"',
   'nový díl "Priruba E"',
   'válec 60 12',
   'díra 20 skrz v 0 0',
@@ -128,7 +128,7 @@ const BASE_MODEL = [
   // ═══ (2b) změna modelu → nový odkaz, QR převeden, PDF přegenerováno ═══
   await step('predat2', async () => {
     const before = downloads.length;
-    const out = await run(['upravit "Díra 1" diameter=22', 'výkres přepočítat', 'předat odkaz'].join('\n'));
+    const out = await run(['zadání "Změna: otvor zvětšit z Ø20 na Ø22."', 'upravit "Díra 1" diameter=22', 'výkres přepočítat', 'předat odkaz'].join('\n'));
     fs.writeFileSync(S + 'predat-2.txt', out);
     const j = J(out);
     info(j);
