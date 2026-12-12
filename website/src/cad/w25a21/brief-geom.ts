@@ -133,7 +133,10 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
       const pair = size ? ([[0, 1], [0, 2], [1, 2]] as const).find(([p, q]) => eq(size[p], size[q])) : undefined;
       const env = pair ? size![pair[0]] : undefined;
       const envH = pair ? size![3 - pair[0] - pair[1]] : undefined;
-      if (!isHole && cyls.length && env !== undefined && !eq(env, D) && !changed(c, D, env)) mis(tr("{0}: zadání Ø{1}, model Ø{2} × {3}", t.text, fmt(D), fmt(env), fmt(envH!)));
+      // integrace kola 7: Ø obálky, který zadání samo uvádí jako Ø (pozdější zadání „Změna zákazníka: kolo Ø140, 8 děr“),
+      // je zadaný rozměr tělesa – dřívější „Ø120 × 20“ tím přestává platit, není to NESHODA
+      const named = env !== undefined && b.toks.some((k) => k.role === "dia" && eq(k.v, env));
+      if (!isHole && !named && cyls.length && env !== undefined && !eq(env, D) && !changed(c, D, env)) mis(tr("{0}: zadání Ø{1}, model Ø{2} × {3}", t.text, fmt(D), fmt(env), fmt(envH!)));
       continue;
     }
     if (cands.some((x) => eq(x.h, H))) continue;

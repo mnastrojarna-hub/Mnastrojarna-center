@@ -40,7 +40,7 @@ describe("rozbor příkazů přesnosti a předání (cs / en / de)", () => {
     expect(parseHandoverLine("kóta a4 doplní zákazník")).toEqual({ op: "dimsrc", cmd: { op: "set", ann: "a4", src: "customer", note: "" } });
     expect(parseHandoverLine('kóta a5 odvozeno "z P3 − P5"')).toMatchObject({ cmd: { src: "derived", note: "z P3 − P5" } });
     expect(parseHandoverLine('kóta a6 zadal uživatel "Novák, 11. 12."')).toMatchObject({ cmd: { src: "user" } });
-    expect(parseHandoverLine('kóta a1 změna "50→45, kratší čep, zákazník"')).toEqual({ op: "dimsrc", cmd: { op: "set", ann: "a1", src: "change", note: "kratší čep, zákazník", from: 50, to: 45 } });
+    expect(parseHandoverLine('kóta a1 změna "50→45, kratší čep, zákazník"')).toEqual({ op: "dimsrc", cmd: { op: "set", ann: "a1", src: "change", note: "50→45, kratší čep, zákazník", from: 50, to: 45 } }); // kolo 7 (qr): důvod změny se ukládá doslova
     expect(parseHandoverLine("kóta a1 zrušit")).toEqual({ op: "dimsrc", cmd: { op: "clear", ann: "a1" } });
     expect(parseHandoverLine('dim a2 estimate "consent: user, now"')).toMatchObject({ cmd: { src: "estimate" } });
     expect(() => parseHandoverLine('kóta a1 změna "45, důvod"')).toThrow(/stará→nová, důvod, kdo/);

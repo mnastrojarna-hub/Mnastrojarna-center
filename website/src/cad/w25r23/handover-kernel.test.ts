@@ -128,7 +128,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(ch?.text).toMatch(/upravit "Válec 1" radius=75/);
     const r4 = await runScript(ws, ['upravit "Válec 1" radius=75', "výkres přepočítat", 'kóta a1 změna "120→150, zákazník zvětšil kolo, uživatel"', "předat"].join("\n"), h);
     const t4 = formatConsole(r4);
-    expect(t4).toMatch(/a1 Ø150 – ZÁMĚRNÁ ZMĚNA 120 → 150 \(zákazník zvětšil kolo, uživatel\)/);
+    expect(t4).toMatch(/a1 Ø150 – ZÁMĚRNÁ ZMĚNA 120 → 150 \(120→150, zákazník zvětšil kolo, uživatel\)/); // kolo 7 (qr): důvod doslova
     expect(t4).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav HOTOVO/);
     expect(t4).toMatch(/ZMĚNA 1/);
     expect(val(r4, "state=hotovo")).toHaveLength(1);
