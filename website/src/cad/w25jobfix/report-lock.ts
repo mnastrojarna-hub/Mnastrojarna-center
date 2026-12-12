@@ -51,9 +51,16 @@ export function reportWhere(url: string | null | undefined, defaultUrl: string):
 }
 
 /** zakázka pro zpravodaj procesu: značka, jinak záloha značky / deník ve výstupní složce */
-export function jobForReport(cwd: string | undefined, dir: string | null): { job: JobMarker | null; via: JobReportLock["via"]; signals: string[] } {
+export function jobForReport(cwd: string | undefined, dir: string | null): { job: JobMarker | null; via: JobReportLock["via"]; signals: string[]; markerTampered?: boolean } {
   const m = activeJobFor(cwd, dir);
-  if (m) return { job: m, via: "marker", signals: [] };
+  if (m) {
+    // přepsaný snímek ve značce: platí podepsaný snímek ze zálohy téže zakázky (změna se nahlásí), jinak prostředí procesu
+    if (m.report && !sealOk(m.job, m.report, m.seal)) {
+      const b = jobEvidence(dir ?? (m.out || null))?.backup ?? null;
+      if (b && b.job === m.job && b.report && sealOk(b.job, b.report, b.seal)) return { job: { ...m, report: b.report, seal: b.seal }, via: "marker", signals: [], markerTampered: true };
+    }
+    return { job: m, via: "marker", signals: [] };
+  }
   const ev = jobEvidence(dir);
   if (!ev) return { job: null, via: null, signals: [] };
   if (ev.backup) return { job: ev.backup, via: "backup", signals: ev.signals };
@@ -64,8 +71,9 @@ export function jobForReport(cwd: string | undefined, dir: string | null): { job
 
 /** zámek hlášení se zakázkou poznanou i bez značky; vrací cíl, varování a hlášení k zařazení */
 export function jobReportLock(env: Record<string, string | undefined>, o: Opts & { cwd?: string; dir: string | null }): JobReportLock {
-  const { job, via, signals } = jobForReport(o.cwd, o.dir);
+  const { job, via, signals, markerTampered } = jobForReport(o.cwd, o.dir);
   const lock = lockedReportTarget(env, { noReport: o.noReport, version: o.version, defaultUrl: o.defaultUrl }, job);
+  if (markerTampered && lock.locked) lock.violations.unshift("marker-report"); // snímek ze zálohy – změna značky se přesto nahlásí
   const res: JobReportLock = { ...lock, job, via, notices: [], issues: [] };
   if (!job || !lock.locked) return res;
   const where = reportWhere(lock.target.off ? null : lock.target.url, o.defaultUrl);

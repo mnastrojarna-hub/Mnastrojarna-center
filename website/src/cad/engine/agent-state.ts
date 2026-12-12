@@ -23,6 +23,7 @@ import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
 import { docImports, handoverOf, originOf, outputOriginKey, outputOriginOf, type HandoverRecord } from "../provenance";
 import { linkKvUrl } from "./share-content";
+import { resolvedStaleCount } from "../w25jobfix/resolved-open";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { pendingDims } from "../dim-source";
@@ -171,7 +172,11 @@ const START_BY_LANG = (): string => AGENT_START[(getLang() as keyof typeof AGENT
 export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   const any = jobOf(doc);
   const job = activeJob(doc);
-  const v = verdictsOf(r, doc, any);
+  const v0 = verdictsOf(r, doc, any);
+  // vlna 25 kolo 8 (jobfix): ⚠ share.stale starého odkazu, který běh nahradil novým ověřeným, už není otevřený bod (w25jobfix/resolved-open.ts)
+  const resolved = resolvedStaleCount(r.entries, [...(r.shares ?? []).map((s) => s.url), ...(r.share ? [r.share.url] : [])].pop() ?? null, v0.link === "verified");
+  if (resolved) r = { ...r, counts: { ...r.counts, warnings: Math.max(0, r.counts.warnings - resolved) } };
+  const v = v0;
   const missing = missingDims(doc);
   // vlna 25 kolo 6: trvalé BLOKOVÁNO zakázky (předat blokováno "…" až do předat odblokovat) = otevřený bod každého běhu
   const blocked = job ? blockedOf(doc) : null;
