@@ -12,8 +12,18 @@
  *    V jednom zadání se díry téhož Ø sčítají (dvě věty = dvě díry). Čisté funkce bez jádra.
  */
 import type { BriefHole, Tok, Tuple } from "./brief-facts";
+import { targetOfSentence, type ChangeTarget } from "../w25a21d/change-target";
 
-export type BriefChange = { from: number; to: number; /** změna průměru (Ø u některé hodnoty) – mění jen průměry */ dia: boolean };
+export type BriefChange = {
+  from: number;
+  to: number;
+  /** změna průměru (Ø u některé hodnoty) – mění jen průměry */
+  dia: boolean;
+  /** kolo 7 (a21d, bod 4): změna bez Ø jen pro jeden druh rozměru (slovo věty nebo výklad nejednoznačné změny) */
+  target?: Exclude<ChangeTarget, "dia">;
+  /** kolo 7 (a21d): u rozměrů tělesa jen člen tohoto pořadí („40 × 40 × 10“, místo 40 bude 42 – který ze dvou) */
+  vi?: number;
+};
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/ø/g, "Ø");
 const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
@@ -25,13 +35,17 @@ const sentences = (t: string) => t.split(/(?<=[.;!?])\s+|\n+/);
 /** změny zapsané slovy v jednom textu zadání */
 export function briefChanges(text: string): BriefChange[] {
   const out: BriefChange[] = [];
+  let tgt: ChangeTarget | null = null;
   const push = (fd: string | undefined, fv: string, td: string | undefined, tv: string) => {
     const from = num(fv);
     const to = num(tv);
-    if (Number.isFinite(from) && Number.isFinite(to) && from !== to) out.push({ from, to, dia: !!(fd || td) });
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from === to) return;
+    const dia = !!(fd || td) || tgt === "dia";
+    out.push({ from, to, dia, ...(!dia && tgt ? { target: tgt as Exclude<ChangeTarget, "dia"> } : {}) });
   };
   for (const raw of sentences(text.replace(/−/g, "-"))) {
     const s = fold(raw);
+    tgt = targetOfSentence(raw);
     const verb = VERB.test(s);
     // šipka: „Ø40 → Ø42“, „40 -> 42“ (sama o sobě je změna)
     for (const m of s.matchAll(new RegExp(String.raw`${N}\s*(?:→|->|=>|⇒)\s*${N}`, "gu"))) push(m[1], m[2], m[3], m[4]);
@@ -43,7 +57,7 @@ export function briefChanges(text: string): BriefChange[] {
     for (const m of s.matchAll(new RegExp(String.raw`${N}\s*(?:mm\s*)?(?:misto|namisto|instead\s+of|statt|anstatt|anstelle\s+von)\s+${N}`, "gu"))) push(m[3], m[4], m[1], m[2]);
   }
   // duplicitní zápis téže změny
-  return [...new Map(out.map((c) => [`${c.from}|${c.to}|${c.dia}`, c])).values()];
+  return [...new Map(out.map((c) => [`${c.from}|${c.to}|${c.dia}|${c.target ?? ""}`, c])).values()];
 }
 
 const eq = (a: number, b: number) => Math.abs(a - b) <= 0.011;
@@ -52,23 +66,28 @@ const eq = (a: number, b: number) => Math.abs(a - b) <= 0.011;
 export function applyChanges(changes: readonly BriefChange[], x: { holes: BriefHole[]; toks: Tok[]; tuples: Tuple[]; totalHeight?: number }): { totalHeight?: number } {
   let totalHeight = x.totalHeight;
   for (const c of changes) {
+    // kolo 7 (a21d, bod 4): změna bez Ø s určeným druhem mění jen ten druh rozměru
+    const k = (want: "dia" | "len" | "depth" | "pos") => (c.dia ? want === "dia" : !c.target || c.target === want);
     for (const h of x.holes) {
-      if (!h.thread && eq(h.d, c.from)) {
+      if (k("dia") && !h.thread && eq(h.d, c.from)) {
         h.d = c.to;
         delete h.alt;
       }
-      if (h.pcr !== undefined && eq(2 * h.pcr, c.from)) h.pcr = c.to / 2;
+      if (k("dia") && h.pcr !== undefined && eq(2 * h.pcr, c.from)) h.pcr = c.to / 2;
       if (c.dia) continue;
-      if (h.depth !== undefined && eq(h.depth, c.from)) h.depth = c.to;
-      h.pos = h.pos.map(([a, b]) => [eq(a, c.from) ? c.to : a, eq(b, c.from) ? c.to : b]);
-      if (h.sym) h.sym = { ...h.sym, pitch: h.sym.pitch.map((p) => (eq(p, c.from) ? c.to : p)) };
+      if (k("depth") && h.depth !== undefined && eq(h.depth, c.from)) h.depth = c.to;
+      if (k("pos")) h.pos = h.pos.map(([a, b]) => [eq(a, c.from) ? c.to : a, eq(b, c.from) ? c.to : b]);
+      if (k("pos") && h.sym) h.sym = { ...h.sym, pitch: h.sym.pitch.map((p) => (eq(p, c.from) ? c.to : p)) };
     }
-    for (const t of x.tuples) for (const v of t.vals) if ((v.dia || !c.dia) && eq(v.v, c.from)) v.v = c.to;
-    if (!c.dia && totalHeight !== undefined && eq(totalHeight, c.from)) totalHeight = c.to;
+    for (const t of x.tuples) t.vals.forEach((v, i) => {
+      if (v.dia ? k("dia") : k("len") && (c.vi === undefined || c.vi === i)) if (eq(v.v, c.from)) v.v = c.to;
+    });
+    if (k("len") && !c.dia && totalHeight !== undefined && eq(totalHeight, c.from)) totalHeight = c.to;
     for (const t of x.toks) {
       if (t.role === "count") continue;
-      if (c.dia ? t.role === "dia" && eq(t.v, c.from) : eq(t.v, c.from)) t.v = c.to;
-      else if (t.role === "rad" && eq(2 * t.v, c.from)) t.v = c.to / 2;
+      const okRole = c.dia ? t.role === "dia" : !c.target ? true : c.target === "pos" ? t.role === "pos" : t.role === "len";
+      if (okRole && eq(t.v, c.from)) t.v = c.to;
+      else if ((c.dia || !c.target) && t.role === "rad" && eq(2 * t.v, c.from)) t.v = c.to / 2;
     }
   }
   return totalHeight !== undefined ? { totalHeight } : {};
@@ -77,13 +96,22 @@ export function applyChanges(changes: readonly BriefChange[], x: { holes: BriefH
 /** klíč skupiny děr: týž Ø (u závitu týž závit) */
 const same = (a: BriefHole, b: BriefHole) => eq(a.d, b.d) && a.thread === b.thread;
 
-/** díry JEDNOHO zadání téhož Ø se sčítají (dvě věty = dvě díry) */
+/** díry JEDNOHO zadání téhož Ø se sčítají (dvě věty = dvě díry); kolo 7 (a21d, N3): věta změny („otvor zvětšit z Ø20 na Ø22“)
+ *  odkazuje na díru uvedenou jinde v témže zadání – nepřibývá, jen přepíše údaje, které uvádí */
 export function sumWithin(hs: readonly BriefHole[]): BriefHole[] {
   const out: BriefHole[] = [];
   for (const h of hs) {
     const o = out.find((x) => same(x, h));
     if (!o) {
       out.push({ ...h, pos: [...h.pos] });
+      continue;
+    }
+    if (h.chgRef || o.chgRef) {
+      const [base, upd] = o.chgRef && !h.chgRef ? [{ ...h, pos: [...h.pos] }, o] : [o, h];
+      const merged = mergeAcross([base], [{ ...upd, chgRef: false }], "");
+      const m = merged[0];
+      delete m.chgRef;
+      out[out.indexOf(o)] = m;
       continue;
     }
     o.n = o.n !== null && h.n !== null ? o.n + h.n : null;

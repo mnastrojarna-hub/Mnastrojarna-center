@@ -40,6 +40,12 @@ export type BriefHole = {
   sym?: BriefSym;
   /** kolo 6 (a21c): počet 1 jen z jednotného čísla („otvor Ø10“), ne výslovně – pozdější zadání jím počet skupiny nemění */
   nImplicit?: boolean;
+  /** kolo 7 (a21d, N3): věta ZMĚNY („otvor zvětšit z Ø20 na Ø22“) – odkazuje na díru uvedenou jinde, nová díra to není */
+  chgRef?: boolean;
+  /** kolo 7 (a21d): výslovná hloubka závitu („hloubka závitu 10“) */
+  tdepth?: number;
+  /** kolo 7 (a21d): výslovná hloubka vrtání závitové díry („hloubka díry 14“, „vrtání 14“) */
+  ddepth?: number;
 };
 export type BriefKind = "pocket" | "fillet" | "chamfer" | "shell" | "thread";
 export type BriefFacts = {
@@ -50,9 +56,17 @@ export type BriefFacts = {
   kinds: Set<BriefKind>;
   /** „celková výška N“ */
   totalHeight?: number;
+  /** kolo 7 (a21d, bod 4): výklady nejednoznačné změny bez Ø („místo 40 bude 42“ – tloušťka, nebo poloha?) */
+  variants?: BriefFacts[];
+  /** kolo 7 (a21d): nejednoznačné změny (pro otázku v protokolu) */
+  ambiguous?: { from: number; to: number; options: string[] }[];
+  /** kolo 7 (a21d, N2): převod jednotek zadání na mm („cm → mm (× 10): 8 → 80 …“) */
+  units?: string;
 };
 
-import { applyChanges, briefChanges, mergeAcross, sumWithin } from "./brief-change";
+import { applyChanges, briefChanges, mergeAcross, sumWithin, type BriefChange } from "./brief-change";
+import { briefNormalize } from "../w25a21d/brief-normalize";
+import { resolveChanges } from "../w25a21d/change-resolve";
 import { CENTER_W, symCount, symOf, type BriefSym } from "./brief-layout";
 
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -182,13 +196,22 @@ function clauses(text: string): { text: string; at: number }[] {
   return merged;
 }
 
+/** polohy děr ve větě: „20; 30“, „(20; 30), (60; 30)“, „(10; 10, 110; 10)“, „(20, 30)“ */
+function holePositions(t: string): [number, number][] {
+  const pos: [number, number][] = [];
+  for (const m of t.matchAll(new RegExp(String.raw`(?<![\p{L}\d.,])(${NUM})\s*;\s*(${NUM})(?!\d|[.,]\d)(?!\s*(?:[×x*]|${COUNT_NOUN}))`, "gu"))) pos.push([Number(m[1].replace(",", ".")), Number(m[2].replace(",", "."))]);
+  for (const m of t.matchAll(/\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)/g)) pos.push([Number(m[1]), Number(m[2])]);
+  return pos;
+}
+
 /** díry zadání z vět se slovem díry (díra, otvor, skrz, hole, Bohrung…) a s průměrem / závitem */
 function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
   const out: BriefHole[] = [];
   for (const c of clauses(text.replace(/−/g, "-"))) {
     const t = c.text;
     const ft = fold(t).replace(/ø/g, "Ø");
-    if (!HOLE_W.test(ft)) continue;
+    // kolo 7 (a21d, P2): „závit M8 hloubka 10 v 40; 25“ je díra (závitová) i bez slova díra
+    if (!HOLE_W.test(ft) && !/(?<![\p{L}\d])m\d/u.test(ft)) continue;
     // roztečná kružnice „na roztečné kružnici Ø90“ / „na r 108“
     const pcdM = /(?:roztecn\w*(?:\s+kruznic\w*)?|roztec\w*|pcd|pitch\s+circle|bolt\s+circle|teilkreis\w*|lochkreis\w*)\s*(?:o\s+|of\s+|von\s+)?[Ø⌀]?\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
     const rM = /(?:\b(?:na|on|auf|at)\s+)(?:r|polomer\w*|radius)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
@@ -206,15 +229,37 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     const dia = dias.find((x) => x.at >= kAt) ?? [...dias].reverse().find((x) => x.at < kAt);
     const th = /(?<!\p{L})M(\d+(?:[.,]\d+)?)(?:\s*[×x]\s*(\d+(?:[.,]\d+)?))?/u.exec(t);
     if (!dia && !th) {
+      // kolo 7 (a21d, P2): „…, osy děr 10 mm od hran (10; 10, 110; 10, …)“ – polohy předchozí díry ve vlastní větě
+      const prev = out[out.length - 1];
+      const cp = holePositions(t);
+      // … a hloubka („…, hloubka díry 14“) – u závitové díry hloubka závitu / vrtání zvlášť
+      const dd = /(?:hloubk\w*|depth|tief\w*)\s+(?:(diry|otvoru|vrtani|hole|drill|bohrung)|(zavit\w*|thread|gewinde))?\s*(?:je\s+|=\s*|of\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft);
+      const posOk = prev && !prev.pos.length && prev.pcr === undefined && cp.length && (prev.n === null || prev.n === cp.length || prev.nImplicit);
+      if (prev && (posOk || (dd && !cp.length))) {
+        if (posOk) {
+          prev.pos = cp;
+          if (prev.n === null || prev.nImplicit) prev.n = cp.length;
+          delete prev.nImplicit;
+          delete prev.sym;
+        }
+        if (dd) {
+          const v = numOf(dd[3]);
+          if (prev.thread) {
+            if (dd[1]) prev.ddepth ??= v;
+            else if (dd[2]) prev.tdepth ??= v;
+            else prev.depth ??= v;
+          } else if (!prev.through && prev.depth === undefined) prev.depth = v;
+        }
+        prev.text += `, ${t.trim()}`;
+        continue;
+      }
       // integrace kola 5: „…, 8 děr“ bez průměru – nový počet pro jedinou skupinu děr (briefFacts)
       const cOnly = new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:[×x*]\s*|\s+)(?=${COUNT_NOUN})`, "u").exec(ft);
       if (cOnly) countOnly?.push(Number(cOnly[1]));
       continue;
     }
     const d = th && (!dia || th.index < dia.at) ? numOf(th[1]) : chgM && dia ? numOf(chgM[2]) : dia!.v;
-    const pos: [number, number][] = [];
-    for (const m of t.matchAll(new RegExp(String.raw`(?<![\p{L}\d.,])(${NUM})\s*;\s*(${NUM})(?!\d|[.,]\d)(?!\s*(?:[×x*]|${COUNT_NOUN}))`, "gu"))) pos.push([Number(m[1].replace(",", ".")), Number(m[2].replace(",", "."))]);
-    for (const m of t.matchAll(/\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)/g)) pos.push([Number(m[1]), Number(m[2])]);
+    const pos = holePositions(t);
     const cnt = new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:[×x*]\s*(?=[Ø⌀m]\s*\d|${COUNT_NOUN})|\s+(?=${COUNT_NOUN}))`, "u").exec(ft); // „6× díra Ø10“ = 6 kusů (integrace kola 5)
     const single = /\b(?:dira|otvor|hole|bore|bohrung|loch)\b/.test(ft);
     // lineární řada: počet kusů, a se směrem X / Y a jednou polohou i polohy dalších kusů (u = X, v = Y)
@@ -230,6 +275,11 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     const n = cnt ? Number(cnt[1]) : lin ? Number(lin[1]) : pos.length ? pos.length : sym ? symCount(sym) : single ? 1 : null;
     const angM = /(-?\d+(?:[.,]\d+)?)\s*°/.exec(t);
     const depthM = /(?:hloubk\w*|hl\.|depth|deep|tief\w*)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
+    // kolo 7 (a21d, P2): závitová díra – hloubka závitu a hloubka vrtání zvlášť
+    const isTh = !!(th && (!dia || th.index < dia.at));
+    const tdM = isTh ? /(?:hloubk\w*\s+zavit\w*|zavit\w*\s+(?:do\s+)?hloubk\w*|delk\w*\s+zavit\w*|thread\s+(?:depth|length)|depth\s+of\s+(?:the\s+)?thread|gewindetiefe|gewindelange)\s*(?:je\s+|=\s*|of\s+|von\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft) : null;
+    const ddM = isTh ? /(?:hloubk\w*\s+(?:diry|otvoru|vrtani|predvrtani)|(?:vrtani|predvrt\w*)\s+(?:do\s+)?(?:hloubk\w*\s+)?|(?:drill|hole)\s+depth|bohrtiefe|bohrung\s+tief)\s*(?:je\s+|=\s*|of\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft) : null;
+    const genD = depthM && !(tdM && depthM.index === tdM.index) && !(ddM && depthM.index === ddM.index) ? depthM : null;
     out.push({
       text: t.trim(),
       d,
@@ -243,7 +293,8 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
       ...(angM ? { ang: numOf(angM[1]) } : pcr !== undefined && pos.length ? { ang: (Math.atan2(pos[0][1], pos[0][0]) * 180) / Math.PI } : {}),
       center: /\b(?:stredov\w*|v ose|central\w*|centre|center|centred|centered|zentral\w*|mittig\w*)\b/.test(ft) || CENTER_W.test(ft),
       through: /\b(?:skrz|pruchoz\w*|through|thru|durch|durchgehend\w*)\b/.test(ft),
-      ...(depthM ? { depth: numOf(depthM[1]) } : {}),
+      ...(isTh ? { ...(genD ? { depth: numOf(genD[1]) } : {}), ...(tdM ? { tdepth: numOf(tdM[1]) } : {}), ...(ddM ? { ddepth: numOf(ddM[1]) } : {}) } : depthM ? { depth: numOf(depthM[1]) } : {}),
+      ...(!isTh && dia && briefChanges(t).some((ch) => ch.dia && Math.abs(ch.from - dia.v) <= 0.011) ? { chgRef: true } : {}),
     });
   }
   return out;
@@ -253,7 +304,29 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
  * údaje zadání (více řádků `zadání`): čísla a druhy prvků se sčítají; kolo 6 (a21c): díry téže skupiny přes zadání = jeden
  * požadavek (pozdější přepisuje), změna slovy („z Ø40 na Ø42“) nahradí starý rozměr novým (brief-change.ts)
  */
-export function briefFacts(texts: readonly string[]): BriefFacts {
+export function briefFacts(texts0: readonly string[]): BriefFacts {
+  // kolo 7 (a21d, N2): jednotky (cm, palce) → mm; „dia 8“ / „průměr 8“ → Ø8
+  const norm = texts0.map(briefNormalize);
+  const texts = norm.map((x) => x.text);
+  const units = norm.map((x) => x.units).filter(Boolean).join("; ");
+  const uniq0 = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
+  const all = uniq0.flatMap(briefChanges);
+  // kolo 7 (a21d, bod 4): změna bez Ø jen pro rozměr, kterého se týká; nejednoznačná → víc výkladů
+  const r = resolveChanges(all, factsWith(texts, []));
+  const vs = r.variants.map((ch) => factsWith(texts, ch));
+  const main = vs[0];
+  if (vs.length > 1) {
+    const seen = new Set<string>();
+    main.toks = vs.flatMap((x) => x.toks).filter((t) => { const k = `${t.role}|${t.v}|${t.at}`; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.at - b.at);
+    main.variants = vs;
+    main.ambiguous = r.ambiguous;
+  }
+  if (units) main.units = units;
+  return main;
+}
+
+/** údaje zadání s danými (vyřešenými) změnami */
+function factsWith(texts: readonly string[], changes: readonly BriefChange[]): BriefFacts {
   const toks: Tok[] = [];
   const tuples: Tuple[] = [];
   let holes: BriefHole[] = [];
@@ -261,7 +334,6 @@ export function briefFacts(texts: readonly string[]): BriefFacts {
   let totalHeight: number | undefined;
   // stejné zadání zapsané znovu (opakovaný běh téže zakázky) je tentýž požadavek, ne další díra / další obálka
   const uniq = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
-  const changes = uniq.flatMap(briefChanges);
   for (const t of uniq) {
     const r = briefTokens(t);
     toks.push(...r.toks);
@@ -286,4 +358,4 @@ export function briefFacts(texts: readonly string[]): BriefFacts {
 }
 
 /** jen čísla (rozměry) zadání – počty kusů nejsou rozměry */
-export const briefNumbers = (text: string): number[] => briefTokens(text).toks.filter((t) => t.role !== "count").map((t) => t.v);
+export const briefNumbers = (text: string): number[] => briefTokens(briefNormalize(text).text).toks.filter((t) => t.role !== "count").map((t) => t.v);

@@ -19,6 +19,7 @@ import type { MeasureCyl } from "../measure";
 import type { Feature, Vec3 } from "../types";
 import type { BriefFacts, BriefHole, BriefKind } from "./brief-facts";
 import { symPositions } from "./brief-layout";
+import { threadFindings } from "../w25a21d/brief-thread";
 
 export type GeomFinding = { kind: "mismatch" | "added"; text: string };
 export type ModelGeom = {
@@ -123,8 +124,19 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
   for (const t of b.tuples) {
     if (t.vals.length !== 2 || !t.vals[0].dia || t.vals[1].dia) continue;
     const [D, H] = [t.vals[0].v, t.vals[1].v];
-    const cands = cylinders(g.features).filter((x) => eq(x.d, D));
-    if (!cands.length || cands.some((x) => eq(x.h, H))) continue;
+    const cyls = cylinders(g.features);
+    const cands = cyls.filter((x) => eq(x.d, D));
+    if (!cands.length) {
+      // kolo 7 (a21d, P2): „Kotouč Ø80 × 20“, model válec Ø84 – dřív jen „84 doplněno“; těleso, jehož obálka Ø D nemá
+      // (dvě stejné strany obálky ≠ D) a žádný válec ani díra Ø D, je NESHODA
+      const isHole = b.holes.some((h) => eq(h.d, D)) || g.holes.some((h) => eq(h.diameter, D));
+      const pair = size ? ([[0, 1], [0, 2], [1, 2]] as const).find(([p, q]) => eq(size[p], size[q])) : undefined;
+      const env = pair ? size![pair[0]] : undefined;
+      const envH = pair ? size![3 - pair[0] - pair[1]] : undefined;
+      if (!isHole && cyls.length && env !== undefined && !eq(env, D) && !changed(c, D, env)) mis(tr("{0}: zadání Ø{1}, model Ø{2} × {3}", t.text, fmt(D), fmt(env), fmt(envH!)));
+      continue;
+    }
+    if (cands.some((x) => eq(x.h, H))) continue;
     const x = cands[0];
     if (!changed(c, H, x.h)) mis(tr("{0}: zadání {1}, model Ø{2} × {3} ({4})", t.text, `Ø${fmt(D)} × ${fmt(H)}`, fmt(x.d), fmt(x.h), x.name));
   }
@@ -143,10 +155,13 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
     const H = g.holes.filter((h) => !used.has(h) && ds.some((d) => eq(h.diameter, d)));
     H.forEach((h) => used.add(h));
     const name = bh.thread ?? `Ø${fmt(chg[0] ?? bh.d)}`;
+    // kolo 7 (a21d, P2): závit ze zadání – označení a hloubka proti prvkům stromu
+    const tf = threadFindings(bh, g.features);
     if (!H.length) {
-      mis(tr("díra {0} ze zadání („{1}“) v modelu není", name, bh.text));
+      mis(tf[0]?.text ?? tr("díra {0} ze zadání („{1}“) v modelu není", name, bh.text));
       continue;
     }
+    tf.forEach((x) => mis(x.text));
     let extraReported = false;
     // kolo 6 (a21c): „rozteč 80 × 40 souměrně ke středu“ – polohy ze středu obálky (bez směru: varianta, která sedí víc)
     let want = bh.pos;
@@ -214,8 +229,8 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
       if (H.length < bh.n) mis(tr("díry {0}: model {1}×, zadání {2}×", name, H.length, bh.n));
       else if (H.length > bh.n && !extraReported) add(tr("díry {0}: model {1}×, zadání {2}× – {3}× navíc", name, H.length, bh.n, H.length - bh.n));
     }
-    // hloubka
-    for (const h of H) {
+    // hloubka (závit: hloubka závitu / vrtání z prvku – threadFindings)
+    if (!bh.thread) for (const h of H) {
       if (bh.through && !h.through) mis(tr("díra {0} je slepá (hloubka {1}), zadání: skrz", name, fmt(h.depth ?? 0)));
       else if (bh.depth !== undefined && h.through) mis(tr("díra {0} je skrz, zadání: hloubka {1}", name, fmt(bh.depth)));
       else if (bh.depth !== undefined && h.depth !== undefined && !eq(h.depth, bh.depth) && !changed(c, bh.depth, h.depth)) mis(tr("hloubka díry {0}: model {1}, zadání {2}", name, fmt(h.depth), fmt(bh.depth)));

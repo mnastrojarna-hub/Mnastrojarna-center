@@ -67,7 +67,10 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
       const body = b && (b as { kind: string }).kind === "body" ? (b as { body: MeasureBody }).body : null;
       const set = roleSet(facts.toks, [...sourceNums, ...extra]);
       if (body) sketch = sketchAux(doc.features, body.bbox as [Vec3, Vec3]);
-      geom.push(...geomFindings(facts, { holes, bbox: body ? (body.bbox as [Vec3, Vec3]) : null, features: doc.features }, { derived: (v) => inSet(v, set), changes, sourceNums }));
+      const mg = { holes, bbox: body ? (body.bbox as [Vec3, Vec3]) : null, features: doc.features };
+      const gc = { derived: (v: number) => inSet(v, set), changes, sourceNums };
+      // kolo 7 (a21d, bod 4): nejednoznačná změna bez Ø – výklad, kterému model odpovídá; volbu potvrdí uživatel
+      geom.push(...(facts.variants ? (await import("../w25a21d/change-variants")).bestVariant(facts, (f) => geomFindings(f, mg, gc)) : geomFindings(facts, mg, gc)));
     } catch (e) {
       // geometrii nejde změřit → nic se nepředpokládá: K POTVRZENÍ s důvodem
       geom.push({ kind: "added", text: tr("geometrie modelu nezměřena ({0}) – díry a obálku nelze porovnat se zadáním", e instanceof Error ? e.message : String(e)) });

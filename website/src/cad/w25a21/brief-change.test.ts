@@ -21,7 +21,8 @@ describe("A21 kolo 6 (1): změna zapsaná slovy", () => {
   it("cs / en / de zápisy změny", () => {
     expect(ch("Změna: středový otvor zvětšit z Ø40 na Ø42.")).toEqual(["Ø40>42"]);
     expect(ch("Středový otvor Ø40 → Ø42 H7")).toEqual(["Ø40>42"]);
-    expect(ch("Středový otvor: místo 40 bude 42.")).toEqual(["40>42"]);
+    // kolo 7 (a21d, bod 4): slovo „otvor“ určí druh rozměru – změna bez Ø se týká jen průměru díry
+    expect(ch("Středový otvor: místo 40 bude 42.")).toEqual(["Ø40>42"]);
     expect(ch("Otvor Ø42 místo Ø40.")).toEqual(["Ø40>42"]);
     expect(ch("Change: enlarge the centre bore from Ø40 to Ø42.")).toEqual(["Ø40>42"]);
     expect(ch("Centre bore Ø42 instead of Ø40.")).toEqual(["Ø40>42"]);
