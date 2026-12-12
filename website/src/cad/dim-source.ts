@@ -21,6 +21,7 @@
  * Čisté funkce bez jádra – výpočet listů (pohledy pro hodnoty kót) dělá obsluha `engine/ops/handover.ts`.
  */
 import { askForCheck, type AskOpts } from "./handover-ask";
+import { readerDirected } from "./w25r24c/handover-sentence";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingAnnotation } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
@@ -339,7 +340,10 @@ export function forbiddenPhrases(msg: string, green: boolean, opts?: AskOpts): {
   });
   const uniq = (xs: string[]) => xs.filter((x, i) => !xs.some((y, j) => j !== i && y.includes(x) && (y !== x || j < i)));
   // R24 kolo 3: žádost o kontrolu rozborem slov (handover-ask.ts – kořeny kontrol-/ověř-/check/review/prüf…), fráze jako pojistka
-  return { ask: uniq([...askForCheck(msg, opts), ...hit(ASK_CHECK)]), claim: green ? [] : uniq(hit(CLAIM)) };
+  // R24 kolo 5 (r24c): povolené jen typy vět (výsledek, soubory, otázka na kótu ?, zdvořilost) – věta pro čtenáře = žádost
+  const base = uniq([...askForCheck(msg, opts), ...hit(ASK_CHECK)]);
+  const extra = readerDirected(msg, opts).filter((t) => !base.some((b) => foldMsg(t).includes(b)));
+  return { ask: [...base, ...extra], claim: green ? [] : uniq(hit(CLAIM)) };
 }
 
 /* ───────────────────────── stav předání ───────────────────────── */

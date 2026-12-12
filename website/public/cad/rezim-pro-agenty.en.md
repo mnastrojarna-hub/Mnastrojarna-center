@@ -40,7 +40,7 @@ When the original lacks a dimension the geometry needs, **ask the user**: (a) es
 
 ## 7. R24 – MNCAD verifies, not the user
 
-The result is delivered by the **MNCAD protocol from the `předat` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
+The result is delivered by the **MNCAD protocol from the `předat` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points. A message in `předat "…"` may contain only a result backed by the protocol, a list of files and links, a question about a “?” dimension (R23) and a greeting; any sentence addressed to the reader (instruction, request, question, “if…”, “up to you”, “let me know”) is ✗ `handover.forbidden-phrase`.
 
 ## 8. Starting a job
 
@@ -97,4 +97,4 @@ Result: the handover line `state=hotovo … origin=native`, the header `J … ve
 
 Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document).
 
-MNCAD-RULES c25aa3d1
+MNCAD-RULES 931c1541

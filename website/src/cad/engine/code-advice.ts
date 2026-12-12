@@ -264,7 +264,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "dim.change-mismatch": A("záměrná změna platí až po úpravě modelu: upravit \"prvek\" parametr=nová hodnota, výkres přepočítat, pak kóta aN změna \"stará→nová, důvod, kdo\"", "handover"),
   "dim.unjustified": A("kóta bez zdroje: patří do předlohy, nebo ji zdůvodni po dotazu uživatele (kóta aN odhad \"souhlas: …\" | doplní zákazník | zadal uživatel \"…\" | odvozeno \"…\"); přepsaný text kóty smaž (výkres upravit aN text=\"\")", "handover"),
   "drawing.link-detached": A("list je ze starší revize modelu: výkres přepočítat (kóty, pohledy i PDF se obnoví z modelu), pak předat znovu", "handover"),
-  "handover.forbidden-phrase": A("nežádej uživatele o kontrolu, kterou dělá MNCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu", "handover"),
+  "handover.forbidden-phrase": A("zpráva předání smí jen: výsledek doložený protokolem, výčet souborů a odkazů, otázku na kótu „?“ (R23) a pozdrav – vynech pokyny, prosby, otázky, „pokud…“, „je na vás“ a „dejte vědět“; nejlépe předat bez zprávy", "handover"),
   "handover.false-claim": A("netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů", "handover"),
   "handover.pending": A("kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo", "handover"),
   "handover.unsourced": A("rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání \"…\"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem", "handover"),

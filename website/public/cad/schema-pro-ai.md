@@ -6,7 +6,7 @@
 > také `nápověda <slova>`), v CLI `mncad help search <slova>` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
 > PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES c25aa3d1
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 931c1541
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -3880,7 +3880,9 @@ předat
   (ℹ `handover.ready`), **K POTVRZENÍ** (⚠ `handover.pending`) nebo **BLOKOVÁNO** (⚠ `handover.blocked` s otevřenými
   body). Zpráva, která žádá uživatele o kontrolu („zkontrolujte si to“, „please check“, „bitte prüfen“), je vždy ✗
   `handover.forbidden-phrase`; tvrzení „hotovo“, „vše sedí“, „100 %“ bez zeleného protokolu je ✗ `handover.false-claim`.
-  Uživateli předej jen odkaz, stav a souhrn protokolu (u K POTVRZENÍ i seznam kót k potvrzení).
+  Uživateli předej jen odkaz, stav a souhrn protokolu (u K POTVRZENÍ i seznam kót k potvrzení). Zpráva smí jen čtyři
+  druhy vět: výsledek doložený protokolem, výčet souborů / odkazů, otázku na kótu „?“ (R23) a pozdrav; věta pro čtenáře
+  (pokyn, prosba, otázka, „pokud…“, „je na vás“, „dejte vědět“, „za správnost neručím“) je ✗ `handover.forbidden-phrase`.
 - `předat pdf step odkaz` – po protokolu vytvoří výstupy stávajícími příkazy (`výkres export pdf`, `export step`,
   `sdílet výkres úložiště`) a vypíše je v protokolu („Výstupy předání“); BLOKOVÁNO = žádné výstupy. Odkaz jen
   s úložištěm krátkých odkazů (CLI `--share-store` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější
