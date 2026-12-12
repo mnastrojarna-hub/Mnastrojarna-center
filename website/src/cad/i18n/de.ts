@@ -5065,6 +5065,8 @@ export const DE: Record<string, string> = {
  "kóta „{0}“{1} na výkrese není – kóty: {2}": "Maß „{0}“{1} ist nicht auf der Zeichnung – Maße: {2}",
  "kóta {0}": "Bemaßung {0}",
  "kóta {0} „{1}“ – jaká je správná hodnota?": "Maß {0} „{1}“ – welcher Wert ist richtig?",
+ "kóta {0} „{1}“ – jaká je tolerance polohy?": "Maß {0} „{1}“ – welche Positionstoleranz?",
+ "kóta {0} „{1}“ – jaká je tolerance?": "Maß {0} „{1}“ – welche Toleranz?",
  "kóta {0} ({1}, {2})": "Maß {0} ({1}, {2})",
  "kóta {0} ({1}) nezměněna – {2}": "Bemaßung {0} ({1}) nicht geändert – {2}",
  "kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)": "Maß {0} ({1}): Schätzung ohne eingetragene Zustimmung des Benutzers – MNCAD nimmt sie nicht an; das Maß bleibt FEHLT und der Auftrag BLOCKIERT, den Benutzer fragen (R23)",

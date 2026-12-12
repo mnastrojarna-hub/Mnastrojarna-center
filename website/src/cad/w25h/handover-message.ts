@@ -29,7 +29,8 @@ export type HandoverMsgData = {
   counts: { match: number; mismatch: number; missing: number; illegible: number; estimate: number; change: number; unjustified: number };
   origin: string;
   open: string[];
-  questions: { ann: string; label: string }[];
+  /** part (kolo 8, a21e): „?“ jen u části kóty – ptá se na toleranci / toleranci polohy, ne na hodnotu */
+  questions: { ann: string; label: string; part?: "tol" | "pos" }[];
   link?: { url: string; verified: boolean } | null;
   /** agent poslal volný text (předat "…") – do zprávy nepatří */
   note?: boolean;
@@ -124,7 +125,9 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
   if (!d.questions.length) L.push(tr("Otázky: žádné"));
   else {
     L.push(tr("Otázky ke kótám „?“ ({0}):", d.questions.length));
-    d.questions.slice(0, 20).forEach((q, i) => L.push(`  ${i + 1}) ${tr("kóta {0} „{1}“ – jaká je správná hodnota?", q.ann, q.label)}`));
+    d.questions.slice(0, 20).forEach((q, i) =>
+      L.push(`  ${i + 1}) ${q.part === "pos" ? tr("kóta {0} „{1}“ – jaká je tolerance polohy?", q.ann, q.label) : q.part === "tol" ? tr("kóta {0} „{1}“ – jaká je tolerance?", q.ann, q.label) : tr("kóta {0} „{1}“ – jaká je správná hodnota?", q.ann, q.label)}`),
+    );
   }
   if (o.j) L.push(o.j);
   L.push(tr("Zprávu sestavil MNCAD z protokolu předání ({0}).", o.file ?? HANDOVER_FILE));

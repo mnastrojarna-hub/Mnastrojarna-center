@@ -5065,6 +5065,8 @@ export const EN: Record<string, string> = {
  "kóta „{0}“{1} na výkrese není – kóty: {2}": "dimension “{0}”{1} is not on the drawing – dimensions: {2}",
  "kóta {0}": "dim {0}",
  "kóta {0} „{1}“ – jaká je správná hodnota?": "dimension {0} “{1}” – what is the correct value?",
+ "kóta {0} „{1}“ – jaká je tolerance polohy?": "dimension {0} “{1}” – what is the position tolerance?",
+ "kóta {0} „{1}“ – jaká je tolerance?": "dimension {0} “{1}” – what is the tolerance?",
  "kóta {0} ({1}, {2})": "dimension {0} ({1}, {2})",
  "kóta {0} ({1}) nezměněna – {2}": "dimension {0} ({1}) not changed – {2}",
  "kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)": "dim {0} ({1}): estimate without recorded user consent – MNCAD does not accept it; the dimension stays MISSING and the job BLOCKED, ask the user (R23)",
