@@ -270,6 +270,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "handover.unsourced": A("rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání \"…\"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem", "handover"),
   "handover.brief-mismatch": A("rozměr, který zadání uvádí výslovně, musí model mít přesně: oprav prvek ve stromu (upravit \"Kvádr 1\" size=…), díru ze zadání přidej / posuň; jen na pokyn uživatele zapiš záměrnou změnu (kóta aN změna \"10→12, důvod, kdo\")", "handover"),
   "handover.blocked": A("oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)", "handover"),
+  "handover.qr-mismatch": A("QR na listu musí vést na ověřený odkaz předání téhož dokumentu: předat odkaz (sdílí, ověří jako příjemce a QR převede), nebo výkres qr smazat; cizí ani neověřený odkaz na list nepatří", "handover"),
   "handover.ready": A(INFO, "handover"),
   "bypass.suspected": A("výstupy CADu a výkresu tvoří jen MNCAD: soubory bez záznamu MNCADu smaž, vytvoř je příkazy MNCADu (export, výkres export, předat pdf step) a předat znovu; co MNCAD neumí, je BLOKOVÁNO a nahlas (mncad report)", "handover"),
   "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu", "report"),

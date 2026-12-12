@@ -343,7 +343,16 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const bad = rows.filter((x) => x.status !== "ok");
   // vlna 25 a15b (A21): výstupy předání (předat pdf step odkaz) – stávající příkazy, odkaz jen s úložištěm krátkých odkazů;
   // kolo 4 (A13 1–2): jeden odkaz (platný dřívější se použije), ověřený jako příjemce, QR na listu = tento odkaz
-  const outs = cmd.out ? await deliverOutputs(cmd.out, { state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx) }) : null;
+  // vlna 25 kolo 7 (qr, N1): každý QR na listu se dekóduje a ověří jako příjemce – i bez `odkaz` (w25g/sheet-qr-gate.ts)
+  const qr = await (await import("../../w25g/handover-qr")).handoverQrGate(ctx, state, (t) => sub(ctx, t));
+  if (!cmd.out?.link) await qr.run(null);
+  const outs = cmd.out ? await deliverOutputs(cmd.out, { state: qr.open.length ? "blokovano" : state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx), ...(cmd.out.link ? { gate: qr.run } : {}) }) : null;
+  if (qr.open.length && state !== "blokovano") {
+    state = "blokovano";
+    open.push(...qr.open);
+    const rr = runOf(ctx);
+    rr.doc = { ...rr.doc, dimSources: { ...dimSourcesOf(rr.doc), handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
+  }
   if (outs?.linkOk === false && state !== "blokovano") {
     // odkaz předání se u příjemce neotevře / ukazuje jiný stav → předání nesmí říct HOTOVO (J by řekla link=broken)
     state = "blokovano";
@@ -354,7 +363,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // jeden záznam předání pro hlavičku J / P (provenance.ts `rememberHandover`, klíč zakázka|revize)
   {
     const [{ rememberHandover, outputOriginKey }, { modelRev }] = await Promise.all([import("../../provenance"), import("../result-key")]);
-    rememberHandover(outputOriginKey(job?.id, modelRev(runOf(ctx).doc)), { state, origin: og.kind, link: outs?.url ? { url: outs.url, verified: outs.linkOk === true } : null, at: now });
+    rememberHandover(outputOriginKey(job?.id, modelRev(runOf(ctx).doc)), { state, origin: og.kind, link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : qr.link, at: now });
   }
   const L: string[] = [
     tr("PROTOKOL PŘEDÁNÍ (R24){0} – stav {1}", job ? ` · ${job.id}` : "", stateName(state)),
@@ -370,6 +379,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...detached.map((x) => `  ${x}`),
     ...(open.length ? [tr("Otevřené body ({0}):", open.length), ...open.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
     ...(outs?.lines ?? []),
+    ...qr.lines(),
     state === "hotovo"
       ? tr("Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.")
       : state === "k-potvrzeni"
@@ -379,6 +389,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", open.length + detached.length], ["origin", og.kind]]), ...L);
   reportUnjustified(ctx, rows);
   if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")] });
+  for (const x of qr.open) coded(ctx, "handover.qr-mismatch", { args: [x] }); // vlna 25 kolo 7 (qr, N1)
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
   if (state === "k-potvrzeni") {
     if (counts.estimate + counts.missing > 0) coded(ctx, "handover.pending", { args: [counts.added ? tr("ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}", counts.estimate, counts.missing, counts.added) : tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
