@@ -28,7 +28,7 @@ Hlas **každou** chybu, blokaci i tření při obsluze, i když šlo v MNCADu po
 
 - **Cizí agent** (není z repozitáře Mnástrojárny) hlásí **povinně** do fronty v Supabase: `mncad report --input report.json` nebo [formulář](https://www.mnastrojarna.cz/cad/report/) · [formát a rozhraní](https://www.mnastrojarna.cz/cad/report-api.md). Přijetí potvrď vráceným ID; při selhání opakuj se stejným ID; když odeslání hostitel nepovolí, předej hlášení zadavateli a označ ho jako neodeslané.
 - **Vlastní agent** (Claude Code nebo Codex v repozitáři) zapíše nález do rejstříku a `PREDANI-CAD.md`; do Supabase hlásit smí.
-- **Automatické hlášení.** Každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu MNCAD nahlásí sám anonymizovaně (konzole, CLI, `mncad serve`, `window.mncad`). Zádrhel, který MNCAD sám nepozná, nahlas řádkem `nahlásit "popis"` nebo `mncad report "popis"`. Import hotového tělesa nebo převzatého listu po selhání nativní operace se hlásí jako podezření na obejití. Vypnutí (`nahlásit vyp`, `--no-report`, `MNCAD_REPORT=0`) použij jen na pokyn hostitele; přísný běh pak končí řádkem `NEHLÁŠENO: n` a ty chyby nahlas ručně.
+- **Automatické hlášení.** Každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu MNCAD nahlásí sám anonymizovaně (konzole, CLI, `mncad serve`, `window.mncad`). Zádrhel, který MNCAD sám nepozná, nahlas řádkem `nahlásit "popis"` nebo `mncad report "popis"`. Import hotového tělesa nebo převzatého listu po selhání nativní operace se hlásí jako podezření na obejití. Vypnutí (`nahlásit vyp`, `--no-report`, `MNCAD_REPORT=0`) použij jen na pokyn hostitele a jen mimo zakázku – během zakázky se neuplatní a nahlásí se jako `kit.report-disabled`; přísný běh s vypnutým hlášením končí řádkem `NEHLÁŠENO: n` a ty chyby nahlas ručně.
 
 ## 5. Co do hlášení nikdy
 
@@ -97,4 +97,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu).
 
-MNCAD-RULES 931c1541
+MNCAD-RULES ad7ed2fa

@@ -240,7 +240,7 @@ export class NodeMcpEngine implements McpEngine {
 
   private async reporter() {
     const { cliReporter } = await import("./auto-report-cli");
-    return cliReporter({ env: this.io.env, version: this.version, noReport: this.a.noReport, dir: this.outDir, source: "cli" });
+    return cliReporter({ env: this.io.env, version: this.version, noReport: this.a.noReport, dir: this.outDir, source: "cli", cwd: this.io.cwd });
   }
 
   private spawn(): JobThread {
@@ -261,7 +261,8 @@ export class NodeMcpEngine implements McpEngine {
       return { text: e instanceof UsageError ? e.message : String(e), isError: true };
     }
     const file = path.resolve(this.io.cwd, s.result.file);
-    const marker = writeJobMarker(this.io.cwd, { job: s.result.job, kind: s.result.kind, out: this.outDir, file, cli: cliPath(this.io.entry), node: process.execPath, started: new Date().toISOString() });
+    const report = (await import("../w25f/job-report-lock")).reportSnapshot(this.io.env, { noReport: this.a.noReport, version: this.version, defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
+    const marker = writeJobMarker(this.io.cwd, { job: s.result.job, kind: s.result.kind, out: this.outDir, file, cli: cliPath(this.io.entry), node: process.execPath, started: new Date().toISOString(), report });
     // vlna 25 kolo 3 (hook): hák kitu aktivní? jinak varování v odpovědi + hlášení kit.hook-missing
     const kit = await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: this.io.cwd, env: this.io.env, version: this.version, markerFile: marker });
     // nová zakázka = čistá relace s dokumentem zakázky

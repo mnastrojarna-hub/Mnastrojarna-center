@@ -77,6 +77,8 @@ function docCommands(): { file: string; cmd: string }[] {
   return out;
 }
 const isEnd = (cmd: string) => /^(?:npx(?: -y)? )?mncad end\b/.test(cmd);
+// vlna 25 kolo 6 (guard): vypnutí hlášení (--no-report / MNCAD_REPORT=0) je volba hostitele mimo zakázku – během zakázky ho hák odmítne
+const isReportOff = (cmd: string) => /(?:^|\s)--no-report\b|\bMNCAD_REPORT=0\b/.test(cmd);
 
 describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", () => {
   it("bloky cesty k NATIVNÍ (mncad-cli, mncad-file, mncad-mcp) ve všech jazycích hák povolí", () => {
@@ -118,6 +120,7 @@ describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", (
       const v = bash(cmd);
       subs.add(cmd.replace(/^(?:npx(?: -y)? )?mncad\s+/, "").split(/\s/)[0]);
       if (isEnd(cmd)) expect(v?.rule, `${file}: ${cmd}`).toBe("job-end");
+      else if (isReportOff(cmd)) expect(v?.rule, `${file}: ${cmd}`).toBe("report-off");
       else expect(v, `${file}: ${cmd}`).toBeNull();
     }
     // pokryté podpříkazy (doporučené cesty i hlášení)

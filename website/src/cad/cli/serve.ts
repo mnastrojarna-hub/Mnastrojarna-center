@@ -215,7 +215,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   let running = 0;
   const version = cliVersion(io.entry);
   // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu úloh HTTP (source http, cesta serve); stav relace serveru v --out, jinak v paměti
-  const reporter = cliReporter({ env: io.env, version, noReport: a.noReport, dir: outRoot, source: "http" });
+  const reporter = cliReporter({ env: io.env, version, noReport: a.noReport, dir: outRoot, source: "http", cwd: io.cwd });
   const cfg: SecurityConfig = { token: tok.token, port: a.port, bind: a.host, ...(a.allowRemote ? { remote: { bind: a.host, hosts: a.allowHosts } } : {}) };
   let closing = false;
   const handlers = new Set<Promise<unknown>>();
