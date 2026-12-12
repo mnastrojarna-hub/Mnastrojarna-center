@@ -20,6 +20,7 @@ import { fnv8 } from "./agent-strict-policy";
 import { codeDef } from "./engine/codes";
 import { tr } from "./i18n";
 import { jobOf, type CadJob, type JobLogEntry } from "./job";
+import { lineReplayClass } from "./w25replay/replay-class";
 import type { CadDoc, Feature } from "./types";
 
 export type OriginKind = "native" | "imported" | "undetermined";
@@ -66,8 +67,6 @@ export type Origin = {
 
 /* ───────────────────────── deník → skript ───────────────────────── */
 
-/** druhy operací, které geometrii nemění a při přehrání se vynechají (výstupy, výpisy, kontroly, předloha, zakázka) */
-const SKIP_KINDS = new Set<AgentOp["k"]>(["job", "out", "issue", "info", "status", "measure", "check", "compare", "clash", "reference", "strict", "view"]);
 
 /** přípony souborů, které do modelu nebo listu vnášejí cizí geometrii */
 const IMPORT_EXT = /\.(step|stp|brep|brp|stl|iges|igs|obj|3mf|gltf|glb|wrl|vrml|dxf|dwg|pdf|svg|png|jpe?g|mncad|json)\b/i;
@@ -82,7 +81,7 @@ export function lineImports(cmd: string): string[] {
 }
 
 /** celý text řádku deníku (deník zkracuje dlouhé příkazy pro výpis, plný text nese `src`) */
-export const entryText = (e: JobLogEntry): string => e.src ?? e.cmd;
+export const entryText = (e: JobLogEntry): string => e.rec ?? e.src ?? e.cmd;
 
 export type ReplayRun = { at: string; lines: string[] };
 
@@ -100,15 +99,19 @@ function lineOps(line: string): AgentOp[] {
  * vyhodnotilo text zprávy a ✗ handover.false-claim shodilo původ). Text v uvozovkách u předání, zadání a zdroje kóty je
  * řeč uživatele / agenta, nikdy soubor – jména souborů v něm nejsou importy.
  */
-const isDeliver = (o: AgentOp): boolean => o.k === "handover" && o.cmd.op === "deliver";
 const isTextOnly = (o: AgentOp): boolean => o.k === "handover" && (o.cmd.op === "deliver" || o.cmd.op === "brief" || o.cmd.op === "dimsrc");
 
-/** jak řádek deníku vstupuje do přehrání: vynechat (výstup, výpis…), nebo přehrát s importy řádku */
+/**
+ * jak řádek deníku vstupuje do přehrání: vynechat (výstup, výpis…), nebo přehrát s importy řádku. Vlna 25 kolo 6 (stopa
+ * replay): třída každého příkazu z w25replay/replay-class.ts – řádek závislý na stavu mimo dokument (`external`: poslední
+ * odkaz běhu, dnešní datum …) se přehraje jen ve vyřešeném tvaru zapsaném při běhu (`JobLogEntry.rec`), jinak se vynechá.
+ */
 function replayLine(text: string): { skip: true } | { skip: false; imports: string[] } {
   const ops = lineOps(text);
-  if (ops.length && ops.every((o) => SKIP_KINDS.has(o.k) || isDeliver(o))) return { skip: true };
+  const cls = lineReplayClass(ops);
+  if (ops.length && (cls === "output" || cls === "external")) return { skip: true };
   if (ops.length && ops.every(isTextOnly)) return { skip: false, imports: [] };
-  if (ops.some((o) => o.k === "open")) return { skip: false, imports: quoted(text).length ? quoted(text) : [text] };
+  if (cls === "import") return { skip: false, imports: quoted(text).length ? quoted(text) : [text] };
   return { skip: false, imports: lineImports(text) };
 }
 
@@ -121,6 +124,14 @@ export const verdictOnly = (e: Pick<JobLogEntry, "codes">): boolean => !!e.codes
   const d = codeDef(c);
   return !!d && d.level !== "error";
 });
+/**
+ * Vlna 25 kolo 6 (stopa replay): řádek deníku, který změnil dokument, a proto se přehrává – ok / note / warn, ✗ jen z verdiktu
+ * kontroly (`verdictOnly`) a ✗ `feature.failed`: prvek se do stromu zapsal, jen se nepostavil (hláška přijde až s přestavbou na
+ * konci běhu – `předat` v témže běhu ho ještě viděl jako ok; bez něj by další proces přehrál strom o prvek kratší).
+ */
+export const journalReplayable = (e: Pick<JobLogEntry, "result" | "codes">): boolean =>
+  e.result !== "stop" && (e.result !== "error" || verdictOnly(e) || (!!e.codes?.length && e.codes.every((c) => c === "feature.failed" || verdictCode(c))));
+
 /** ✗ přehrání, které je jen verdiktem kontroly (viz `verdictOnly`) – shodu dokládá porovnání geometrie a kót, ne tento verdikt */
 export const verdictCode = (code: string | undefined): boolean => {
   const d = code ? codeDef(code) : undefined;
@@ -136,7 +147,7 @@ export function replayScript(journal: readonly JobLogEntry[]): { runs: ReplayRun
   const imports: string[] = [];
   let lines = 0;
   for (const e of journal) {
-    if (e.result === "stop" || (e.result === "error" && !verdictOnly(e))) continue;
+    if (!journalReplayable(e)) continue;
     const text = entryText(e).trim();
     if (!text) continue;
     const rl = replayLine(text);

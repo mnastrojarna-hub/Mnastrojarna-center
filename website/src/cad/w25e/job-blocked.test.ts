@@ -45,7 +45,7 @@ describe("předat blokováno \"důvod\"", async () => {
   await kernel.init();
   const host = (): EngineHost => ({ kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.now() });
 
-  it("stav BLOKOVÁNO s důvodem, J verified=0; pozdější předat zůstane HOTOVO a NATIVNÍ", async () => {
+  it("stav BLOKOVÁNO s důvodem, J verified=0; blokace trvá (vlna 25 kolo 6) – až předat odblokovat dá HOTOVO a NATIVNÍ", async () => {
     const ws = new MemoryWorkspace();
     const h = host();
     await runReport(ws, 'zakázka začít model "Deska"', h);
@@ -57,7 +57,11 @@ describe("předat blokováno \"důvod\"", async () => {
     expect(r2).toMatch(/^⚠ L1 handover\.blocked .*BLOKOVÁNO agentem: pevnostní výpočet/m);
     expect(r2).toMatch(/^J .*verified=0 /m);
     expect(r2).not.toMatch(/handover\.(false-claim|forbidden-phrase)/);
-    const r3 = formatRun(await runReport(ws, "předat", h), { protocol: "short" });
+    // vlna 25 kolo 6 (w25replay/blocked-state.ts): pozdější předat zůstane BLOKOVÁNO, dokud ho agent nezmění
+    const r3b = formatRun(await runReport(ws, "předat", h), { protocol: "short" });
+    expect(value(r3b), r3b).toEqual(["blokovano", "native"]);
+    expect(r3b).toMatch(/^J .*verified=0 /m);
+    const r3 = formatRun(await runReport(ws, "předat odblokovat", h), { protocol: "short" });
     expect(value(r3), r3).toEqual(["hotovo", "native"]);
     expect(r3).toMatch(/^J .*verified=1 /m);
   }, 240_000);

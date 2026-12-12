@@ -16,6 +16,7 @@
  *
  * Pět verdiktů (A13) je zvlášť: výsledek příkazu, platnost tělesa, původ (doklad původu, kap. 4a.3 – cad/provenance.ts), výsledek exportu, ověření odkazu; plus číslo poslední platné revize modelu.
  */
+import { blockedOf, blockedRule } from "../w25replay/blocked-state";
 import { AGENT_START } from "../agent-strict-policy";
 import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
@@ -172,7 +173,9 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   const job = activeJob(doc);
   const v = verdictsOf(r, doc, any);
   const missing = missingDims(doc);
-  const open = r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0);
+  // vlna 25 kolo 6: trvalé BLOKOVÁNO zakázky (předat blokováno "…" až do předat odblokovat) = otevřený bod každého běhu
+  const blocked = job ? blockedOf(doc) : null;
+  const open = r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0) + (blocked ? 1 : 0);
   const verified = v.command === "ok" && open === 0 && missing === 0 && (v.solid === "valid" || v.solid === "none") && (v.export === "ok" || v.export === "none") && (v.link === "verified" || v.link === "none");
   // `mncad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
   const fv = any ? null : fileVerdictOf(r);
@@ -180,6 +183,7 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}`;
   let p = nextRule(r, v, missing);
   if (fv) p = fileVerdictRule(r, fv);
+  else if (blocked) p = blockedRule(blocked.reason);
   else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
   const codes = [...new Set(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.code ?? (e.level === "error" ? "msg.error" : "msg.warn")))];
   const advice = codes.flatMap((code) => {

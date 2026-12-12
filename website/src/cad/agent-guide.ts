@@ -2107,7 +2107,7 @@ je na jejich řádku.
 | \`výkres export pdf|dxf|dwg|svg|csv|png [list N|N|vše] [název]\` (\`drawing export\` · \`zeichnung export\`) | list výkresu (bez listu aktivní; \`list 2\` i holé \`2\` = list 2, jen celá čísla od 1; \`vše\` = každý list zvlášť, \`…_list2.pdf\`; číselný název souboru: \`jako 2\`); výkres nejdřív \`výkres A3 …\` a \`kótovat\` |
 | \`skica export dxf ["Skica 1"] [jako název]\` (\`sketch export dxf\` · \`skizze export dxf\`) | skica jako DXF (bez názvu otevřená, jinak poslední skica) |
 | \`sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]\` (\`share\` · \`freigeben\` – německé \`teilen\` je rozdělit tělesa) | sdílený odkaz jako tlačítko Sdílet odkazem (výchozí 10 dní, bez hesla); **adresa je v konzoli prohlížeče na řádku \`URL: …\`**, ve stručném / plném protokolu a JSON (CLI, \`protocol: "short"\`) ve výpisu \`= L<n> link "<dokument>" url=… mode=… exp=… content=…\` a na řádku \`O\`; zkopíruje se do schránky, když to prohlížeč dovolí (na schránku se nikdy nečeká) |
-| \`odkaz ověřit [<odkaz>|<kód>] [heslo X]\` (\`link verify\` · \`link prüfen\`) | otevře odkaz jako příjemce (stažení z úložiště webu odkazu, dešifrování, kontrola dokumentu a platnosti) a vypíše \`✓ odkaz se otevře (…): <obsah>\` + \`= L<n> link url=… ok=1 mode=… exp=… content=…\`, jinak ✗ \`share.link-broken\` s důvodem \`truncated\` (useknutý), \`corrupt\` (změněný), \`password\`, \`expired\`, \`notfound\`, \`network\`; bez odkazu = poslední odkaz běhu. Kód bez \`#\` nebo celý odkaz (\`#\` za mezerou je komentář) |
+| \`odkaz ověřit [<odkaz>|<kód>] [heslo X]\` (\`link verify\` · \`link prüfen\`) | otevře odkaz jako příjemce (stažení z úložiště webu odkazu, dešifrování, kontrola dokumentu a platnosti) a vypíše \`✓ odkaz se otevře (…): <obsah>\` + \`= L<n> link url=… ok=1 mode=… exp=… content=…\`, jinak ✗ \`share.link-broken\` s důvodem \`truncated\` (useknutý), \`corrupt\` (změněný), \`password\`, \`expired\`, \`notfound\`, \`network\`; u odkazu na úložiště webu (\`…/s#KÓD\`) se otevře i stránka odkazu – stránka mimo HTTP 2xx (místní server bez \`/s\`) = ✗ \`notfound\`; bez odkazu = poslední odkaz běhu. Kód bez \`#\` nebo celý odkaz (\`#\` za mezerou je komentář) |
 | \`odkaz\` (\`link\`) | vypíše poslední sdílený odkaz znovu |
 | \`odkaz qr\` (\`link qr\`) | **QR kód posledního odkazu běhu** (\`sdílet\` i soubor \`výkres export pdf odkaz\`) vlastním kodérem MNCADu jako soubor \`qr-<název>.svg\` (úroveň M) a výpis \`= L<n> link act=qr version=… modules=… url=…\` – **nikdy externí generátor QR**. \`výkres export pdf odkaz\` vypíše vedle \`URL:\` i **přímý odkaz \`PDF: …#f=…&open\`** (stránka PDF po dešifrování rovnou otevře; QR ho kóduje); \`odkaz ověřit <odkaz na soubor>\` ho otevře anonymně jako příjemce (stažení, dešifrování, SHA-256, úplné PDF) |
 | \`odkaz kopírovat | zpráva | whatsapp | e-mail | zneplatnit\` (\`link copy | message | whatsapp | email | revoke\` · \`link kopieren | nachricht | whatsapp | email | widerrufen\`) | tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava i 2D výkres): \`kopírovat\` = řádek \`URL: …\` + schránka, \`zpráva\` = text zprávy s odkazem (heslo se do ní nepíše) + schránka, \`whatsapp\` / \`e-mail\` = adresa \`https://wa.me/?text=…\` / \`mailto:?subject=…&body=…\` s touž zprávou; \`zneplatnit\` smaže krátký odkaz vlastního úložiště (pak se už neotevře – \`odkaz ověřit\` dá ✗), odkaz s dokumentem v adrese zneplatnit nejde (✗ s důvodem). Výsledek tlačítka je vždy i výpis \`= L<n> link "<dokument>" act=copy|message|whatsapp|email chars=<n>\` s adresou / zprávou na dalších řádcích (stručný i plný protokol, JSON \`data\` = \`act\`, \`url\`, \`text\`, \`href\`; dlouhý odkaz s dokumentem v adrese se do stručného protokolu nevejde → \`protocol-full.txt\`). Bez aplikace schránka ℹ \`ui.no-view\`; starší stav dokumentu = ⚠ \`share.stale\` místo ✓ |
@@ -3747,6 +3747,12 @@ počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tř�
   ruční zásah do souboru), nebo deník ještě nebyl přehrán. Prvek přidaný nebo upravený myší na konci historie v běžící
   zakázce se do deníku zapíše jako řádek skriptu (\`gui\`) a přehrání ho ověří; úprava starší části historie myší deník přeruší.
 
+Přehrání je deterministické pro každý příkaz: výstupy a pozorování (export, sdílet, odkaz, stav, kontrola, předat) se
+nepřehrávají; příkaz, jehož výsledek závisí na stavu mimo dokument, se zapíše do deníku s výsledkem – \`výkres qr\` bez adresy
+jako \`výkres qr odkaz "https://mnastrojarna.cz/s#Ab3kZ9xQ2m"\`, \`výkres revize B "díra"\` a \`výkres vydat\` bez data
+s datem (\`výkres vydat datum "12. 12. 2026"\`) – takže
+\`mncad overit\` i další běh v jiný den dá tentýž štítek.
+
 Štítek nese každý výstup dokumentu se zakázkou nebo s importem: hlavička STEP (další položka \`FILE_DESCRIPTION\`
 \`'MNCAD origin: … origin=native job=… journal=… n=… geo=…'\`), razítko listu PDF / DXF / SVG pod rámem („Původ MNCAD:
 NATIVNÍ – ověřeno přehráním [N:<zakázka>:<otisk deníku>:<řádků>:<otisk geometrie>]“), komentář DXF (skupina 999) a obsah
@@ -3846,8 +3852,10 @@ předat
 - \`předat blokováno "důvod"\` (EN \`deliver blocked "reason"\`, DE \`übergeben blockiert "Grund"\`) – nativní BLOKOVÁNO:
   úlohu v MNCADu dokončit nejde (chybí podklad, MNCAD to neumí, výpočet mimo rozsah). Předání proběhne s protokolem,
   stav je vždy **BLOKOVÁNO** (⚠ \`handover.blocked\`), důvod je první otevřený bod a J má \`verified=0\`. Důvod je povinný.
-  „BLOKOVÁNO“ nepiš do zprávy \`předat "…"\` ani do souboru vedle; chybu MNCADu pak nahlas (\`mncad report\`). Do deníku
-  se předání nepřehrává – pozdější \`předat\` po opravě dá stav podle protokolu.
+  „BLOKOVÁNO“ nepiš do zprávy \`předat "…"\` ani do souboru vedle; chybu MNCADu pak nahlas (\`mncad report\`). Blokace
+  se uloží do zakázky a **trvá** i v dalších bězích (J \`verified=0\`, \`open\` ≥ 1, každé \`předat\` = BLOKOVÁNO s důvodem),
+  dokud ji nezměníš: nový důvod \`předat blokováno "…"\`, zrušení \`předat odblokovat\` (EN \`deliver unblock\`, DE
+  \`übergeben entsperren\`) – pak předání podle protokolu.
 
 Anglicky \`redraw "ref.dxf"\`, \`model from "ref.dxf"\`, \`drawing from model\`, \`dims sources\`,
 \`dim a2 estimate "consent: user, today"\`, \`dim a4 customer\`, \`deliver\`; německy \`nachzeichnen "vorlage.dxf"\`,

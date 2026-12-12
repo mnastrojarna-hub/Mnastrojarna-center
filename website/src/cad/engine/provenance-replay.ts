@@ -79,6 +79,9 @@ export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], 
     lines++;
     runs = [{ ...runs[0], lines: runs[0].lines.slice(1) }, ...runs.slice(1)].filter((r) => r.lines.length);
   }
+  // vlna 25 kolo 6: přehrání nevidí stav procesu (poslední odkaz běhu pro `výkres qr`) – v novém procesu by chyběl
+  const { sandboxReplayGlobals } = await import("../w25replay/replay-sandbox");
+  const restore = sandboxReplayGlobals();
   try {
     for (const r of runs) {
       lines += r.lines.length;
@@ -86,6 +89,7 @@ export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], 
       for (const e of rep.entries) if (e.level === "error" && !verdictCode(e.code)) errors.push(`${e.line === null ? "L-" : `L${e.line}`} ${e.code ?? ""} ${e.text}`.trim());
     }
   } finally {
+    restore();
     host.ui?.restoreKernel?.();
   }
   return { ws, doc: replayDocFor(ws, name, kind), errors, lines, runs: runs0.length };

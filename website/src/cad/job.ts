@@ -26,7 +26,7 @@ export const JOB_KINDS: readonly JobKind[] = ["model", "drawing", "assembly", "r
 export type JobResult = "ok" | "note" | "warn" | "error" | "stop";
 
 /** jeden řádek deníku zakázky: řádek skriptu (null = bez řádku), čas ISO, příkaz (zkrácený), výsledek, kódy hlášek */
-export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string; /** řádek zapsaný za akci GUI (cad/job-gui.ts) */ gui?: true };
+export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string; /** řádek zapsaný za akci GUI (cad/job-gui.ts) */ gui?: true; /** vlna 25 kolo 6: vyřešený tvar řádku závislého na stavu mimo dokument (w25replay/replay-class.ts) – přehrání ho použije místo `cmd` */ rec?: string };
 
 export type CadJob = {
   v: 1;
@@ -46,6 +46,8 @@ export type CadJob = {
   guiBase?: { n: number; fp: string };
   /** počet nejstarších řádků deníku vypuštěných nad limit */
   dropped?: number;
+  /** vlna 25 kolo 6: trvalé BLOKOVÁNO agenta (`předat blokováno "…"` až do `předat odblokovat` – w25replay/blocked-state.ts) */
+  blocked?: { reason: string; at: string };
 };
 
 export type JobCmd =

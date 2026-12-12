@@ -42,7 +42,8 @@ describe("přehrání řádků s ✗ jen z verdiktu kontroly", async () => {
       { line: 2, at: "a", cmd: "díra 6 skrz v 999 999", result: "error", codes: ["feature.failed"] },
       { line: 3, at: "a", cmd: "kvádr 1 1 1", result: "stop", codes: ["drawing.dims-incomplete"] },
     ]);
-    expect(s.runs.flatMap((r) => r.lines)).toEqual(["kótovat nic"]);
+    // vlna 25 kolo 6 (w25replay): ✗ feature.failed = prvek se do stromu zapsal, jen se nepostavil – přehrání ho musí zopakovat
+    expect(s.runs.flatMap((r) => r.lines)).toEqual(["kótovat nic", "díra 6 skrz v 999 999"]);
   });
 
   it("list bez kót (✗ verdikt) a pak výkres dokótovat v dalším běhu → zakázka ověřit = native", async () => {

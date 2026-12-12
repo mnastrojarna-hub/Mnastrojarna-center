@@ -1,0 +1,9 @@
+# vlna 25 kolo 6, stopa replay – deterministické přehrání deníku, trvalé BLOKOVÁNO, stránka odkazu, průsečnice ploch (src/cad/w25replay/)
+ · nezkontrolováno: průsečnice ploch (díra × kužel …) – {0}, nejsou to oblouky dílu (určují je kóty prvků)	 · nicht geprüft: Flächenverschneidungen (Bohrung × Kegel …) – {0}, keine Bögen des Teils (bestimmt durch die Maße der Features)
+→ BLOKOVÁNO zrušeno (předat odblokovat) – dřívější důvod: {0}	→ BLOCKIERT aufgehoben (übergeben entsperren) – bisheriger Grund: {0}
+→ zakázka blokovaná nebyla – předat odblokovat nic nemění	→ der Auftrag war nicht blockiert – übergeben entsperren ändert nichts
+předat: buď blokováno "důvod", nebo odblokovat – ne obojí	übergeben: entweder blockiert "Grund" oder entsperren – nicht beides
+stránka odkazu {0} není dostupná ({1}) – příjemce odkaz neotevře	die Linkseite {0} ist nicht erreichbar ({1}) – der Empfänger kann den Link nicht öffnen
+stránka odkazu {0} vrací HTTP {1} – příjemce odkaz neotevře (obsah v úložišti je v pořádku); sdílej se základem webu, který stránku /s má (--share-store …/cad/share/ téhož webu)	die Linkseite {0} liefert HTTP {1} – der Empfänger kann den Link nicht öffnen (der Inhalt im Speicher ist in Ordnung); teile mit der Basis einer Website, die die Seite /s hat (--share-store …/cad/share/ derselben Website)
+zakázka je BLOKOVÁNO agentem ({0}): výsledek nepředávej jako hotový; po vyřešení předat odblokovat, jiný důvod předat blokováno "…"	der Auftrag ist vom Agenten BLOCKIERT ({0}): das Ergebnis nicht als fertig übergeben; nach der Lösung übergeben entsperren, anderer Grund übergeben blockiert "…"
+zruší trvalé BLOKOVÁNO zakázky (předat blokováno platí i v dalších bězích, dokud ho agent takto nezmění) a provede běžné předání	hebt das dauerhafte BLOCKIERT des Auftrags auf (übergeben blockiert gilt auch in späteren Läufen, bis der Agent es so ändert) und führt eine normale Übergabe aus

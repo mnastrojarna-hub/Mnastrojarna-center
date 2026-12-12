@@ -5,6 +5,7 @@
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
 import { markFreeArcs } from "./drawing-free-arcs";
+import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
@@ -485,7 +486,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
-        const out = { ...out0, views: markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep) };
+        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch
         reply(post, m, brep ? { ...out, brep } : out);
         break;
       }
