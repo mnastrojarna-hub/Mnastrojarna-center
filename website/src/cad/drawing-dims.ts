@@ -33,6 +33,7 @@ import { cadLocale, tr } from "./i18n";
 import { setbackFaces, setbackFeatures, setbackPatches, setbackText } from "./dim-freeform";
 import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
+import { drilledFromViewer } from "./w25a21e/hole-side"; // vlna 25 kolo 8: díra shora do čela se zubením
 
 export type SmartReport = {
   /** druh dílu podle geometrie */
@@ -998,7 +999,8 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       // díra z protější strany (zespodu) a pohled z té strany na listu není: popis a polohy na skrytých kružnicích
       // s poznámkou strany („ze spodní strany“) – místo vynechání (závity zespodu desky bez pohledu spodní)
       fv = hiddenView;
-      side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
+      // vlna 25 kolo 8 (a21e): díra vrtaná od pozorovatele (čelo se zubením – vstup bez celé kružnice) není „ze spodní strany“
+      if (!drilledFromViewer(grp.f, hiddenView.cam.d)) side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
     }
     if (!fv) {
       // pohledy ve směru osy díry, které na listu nejsou; šikmá díra (osa mimo směry pohledů) → pomocný pohled

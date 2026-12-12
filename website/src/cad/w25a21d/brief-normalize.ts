@@ -1,15 +1,26 @@
 /**
  * Vlna 25 kolo 7 (A21, stopa a21d): úprava textu zadání před čtením údajů (brief-facts.ts) – jedno místo pro všechny cesty
  * (`zadání` v konzoli, CLI, agentní API, řádek JSON dokumentu):
- *  - jednotky cm / dm / palce / in / ″ / Zoll → mm (brief-units.ts, nález N2 ověření kola 6),
- *  - „dia 8“, „diameter 8“, „průměr 8“, „Durchmesser 8“ → „Ø8“ (EN zadání „through hole dia 8“ = Ø8).
+ *  - jednotky cm / dm / m / palce / in / ″ / Zoll → mm (brief-units.ts, nález N2 ověření kola 6, kolo 8: m),
+ *  - „dia 8“, „diameter 8“, „průměr 8“, „Durchmesser 8“ → „Ø8“ (EN zadání „through hole dia 8“ = Ø8),
+ *  - kolo 8 (a21e, w25a21e/brief-en.ts): EN polohy „at 15,15 and 85,15“ → „at 15; 15 and 85; 15“, počet slovem
+ *    („two Ø6.6 holes“ → „2× Ø6.6 holes“).
  * Převod je idempotentní (převedený text už jednotku nemá).
+ * Kolo 8: `alts` = druhý výklad čísel bez jednotky v zadání s jednotkami (mm / cm …) – brief-facts.ts z nich udělá výklady
+ * a `předat` se zeptá (R23); `bare` = ta čísla (pro protokol a hlášku `zadání`).
  */
 import { briefToMm, convSummary } from "./brief-units";
+import { enBrief } from "../w25a21e/brief-en";
 
 const DIA_W = /(?<![\p{L}])(?:dia\.?|diameter|průměr(?:em|u)?|prumer(?:em|u)?|durchmesser)\s*(?:of\s+|von\s+)?(?=\d)/giu;
 
-export function briefNormalize(text: string): { text: string; units: string } {
-  const u = briefToMm(text.replace(DIA_W, "Ø"));
-  return { text: u.text, units: u.conv.length ? convSummary(u.conv) : "" };
+export function briefNormalize(text: string): { text: string; units: string; bare?: string[]; alts?: { unit: string; text: string }[] } {
+  const pre = enBrief(text.replace(DIA_W, "Ø"));
+  const u = briefToMm(pre);
+  const out: ReturnType<typeof briefNormalize> = { text: u.text, units: u.conv.length ? convSummary(u.conv) : "" };
+  if (u.bare.length && u.units.length) {
+    out.bare = u.bare.map((b) => b.raw);
+    out.alts = u.units.map((unit) => ({ unit, text: briefToMm(pre, { bareAs: unit }).text }));
+  }
+  return out;
 }

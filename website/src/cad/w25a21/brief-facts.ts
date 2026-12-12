@@ -62,6 +62,8 @@ export type BriefFacts = {
   ambiguous?: { from: number; to: number; options: string[] }[];
   /** kolo 7 (a21d, N2): převod jednotek zadání na mm („cm → mm (× 10): 8 → 80 …“) */
   units?: string;
+  /** kolo 8 (a21e): čísla bez jednotky v zadání s jednotkou (mm, nebo jednotka zadání?) – otázka v protokolu (R23) */
+  unitQ?: { unit: string; nums: string[] }[];
 };
 
 import { applyChanges, briefChanges, mergeAcross, sumWithin, type BriefChange } from "./brief-change";
@@ -213,7 +215,11 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     // kolo 7 (a21d, P2): „závit M8 hloubka 10 v 40; 25“ je díra (závitová) i bez slova díra
     if (!HOLE_W.test(ft) && !/(?<![\p{L}\d])m\d/u.test(ft)) continue;
     // roztečná kružnice „na roztečné kružnici Ø90“ / „na r 108“
-    const pcdM = /(?:roztecn\w*(?:\s+kruznic\w*)?|roztec\w*|pcd|pitch\s+circle|bolt\s+circle|teilkreis\w*|lochkreis\w*)\s*(?:o\s+|of\s+|von\s+)?[Ø⌀]?\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
+    // kolo 8 (a21e, cizí T04): „16× Ø8 skrz na Ø216“ – druhý Ø za „na / on / auf“ u skupiny děr = roztečná kružnice
+    // (dřív se nečetla: jen první poloha „(první 105,926; 21,070)“ → 15 děr „zadání ji nezná“)
+    const pcdM = /(?:roztecn\w*(?:\s+kruznic\w*)?|roztec\w*|pcd|pitch\s+circle|bolt\s+circle|teilkreis\w*|lochkreis\w*)\s*(?:o\s+|of\s+|von\s+)?[Ø⌀]?\s*(\d+(?:[.,]\d+)?)/u.exec(ft)
+      ?? (/(?<![\d.,])(\d+)\s*[×x*]\s*[Ø⌀]\s*\d|(?<![\d.,])\d+\s+(?:diry|der|otvor\w*|holes|bohrungen)\b|rovnomern|evenly|equally|gleichmass/u.test(ft) && [...ft.matchAll(/[Ø⌀]/g)].length >= 2
+        ? /\b(?:na|on|auf)\s+[Ø⌀]\s*(\d+(?:[.,]\d+)?)/u.exec(ft) : null);
     const rM = /(?:\b(?:na|on|auf|at)\s+)(?:r|polomer\w*|radius)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
     // kolo 6 (a21c): „rozteč 80 × 40 souměrně ke středu“ je lineární rozteč, ne roztečná kružnice
     const sym = symOf(ft);
@@ -226,8 +232,14 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     const dias = [...ft.matchAll(/[Ø⌀]\s*(\d+(?:[.,]\d+)?)/g)].map((m) => ({ v: numOf(m[1]), at: m.index! })).filter((x) => x.at !== pcdDia && x.at !== chgAt);
     const kw = HOLE_W.exec(ft);
     const kAt = kw ? kw.index : 0;
-    const dia = dias.find((x) => x.at >= kAt) ?? [...dias].reverse().find((x) => x.at < kAt);
+    let dia = dias.find((x) => x.at >= kAt) ?? [...dias].reverse().find((x) => x.at < kAt);
     const th = /(?<!\p{L})M(\d+(?:[.,]\d+)?)(?:\s*[×x]\s*(\d+(?:[.,]\d+)?))?/u.exec(t);
+    // kolo 8 (a21e, ověření kola 7 d15): „díra R4“ – poloměr díry = Ø8 (dřív se nečetl → planá žlutá „zadání ji nezná“);
+    // ne poloměr roztečné kružnice („na r 108“) a ne zaoblení ve větě díry
+    if (!dia && !th && !/\b(?:zaobl\w*|fillet\w*|rundung\w*|verrund\w*)\b/u.test(ft)) {
+      const rr = /(?<![\p{L}\d])(?:r|polomer\w*|radius)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
+      if (rr && !(rM && rr.index >= rM.index && rr.index < rM.index + rM[0].length)) dia = { v: 2 * numOf(rr[1]), at: rr.index };
+    }
     if (!dia && !th) {
       // kolo 7 (a21d, P2): „…, osy děr 10 mm od hran (10; 10, 110; 10, …)“ – polohy předchozí díry ve vlastní větě
       const prev = out[out.length - 1];
@@ -307,8 +319,25 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
 export function briefFacts(texts0: readonly string[]): BriefFacts {
   // kolo 7 (a21d, N2): jednotky (cm, palce) → mm; „dia 8“ / „průměr 8“ → Ø8
   const norm = texts0.map(briefNormalize);
-  const texts = norm.map((x) => x.text);
   const units = norm.map((x) => x.units).filter(Boolean).join("; ");
+  const main = factsOfTexts(norm.map((x) => x.text));
+  if (units) main.units = units;
+  // kolo 8 (a21e): čísla bez jednotky v zadání s jednotkami – výklad „mm“ i výklad v jednotce zadání; volbu potvrdí uživatel
+  const altUnits = [...new Set(norm.flatMap((x) => x.alts?.map((a) => a.unit) ?? []))];
+  if (altUnits.length) {
+    const vs = [main, ...altUnits.map((u) => factsOfTexts(norm.map((x) => x.alts?.find((a) => a.unit === u)?.text ?? x.text)))];
+    const seen = new Set<string>();
+    const all = vs.flatMap((x) => x.variants ?? [x]);
+    const toks = vs.flatMap((x) => x.toks).filter((t) => { const k = `${t.role}|${t.v}|${t.at}`; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.at - b.at);
+    main.variants = all;
+    main.toks = toks;
+    main.unitQ = altUnits.map((u) => ({ unit: u, nums: [...new Set(norm.flatMap((x) => (x.alts?.some((a) => a.unit === u) ? x.bare ?? [] : [])))] }));
+  }
+  return main;
+}
+
+/** údaje zadání z textů už převedených na mm (změny slovy, výklady nejednoznačné změny) */
+function factsOfTexts(texts: readonly string[]): BriefFacts {
   const uniq0 = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
   const all = uniq0.flatMap(briefChanges);
   // kolo 7 (a21d, bod 4): změna bez Ø jen pro rozměr, kterého se týká; nejednoznačná → víc výkladů
@@ -321,7 +350,6 @@ export function briefFacts(texts0: readonly string[]): BriefFacts {
     main.variants = vs;
     main.ambiguous = r.ambiguous;
   }
-  if (units) main.units = units;
   return main;
 }
 

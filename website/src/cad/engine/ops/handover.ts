@@ -28,6 +28,7 @@ import { briefForDeliver, briefOp } from "../../w25gui/brief-op"; // vlna 25 kol
 import { briefLines } from "../../w25gui/brief-check";
 import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, forbiddenPhrases, handoverState, isDimAnn, markQ, pendingDims, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
 import { annIndexOf, annMaxNo } from "../../w25e/ann-ids";
+import { clearPart, markPart, partLabel, partName } from "../../w25a21e/dim-part"; // vlna 25 kolo 8 (a21e): „?“ jen u části kóty
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
 
@@ -146,10 +147,11 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
         throw new CodedError("dim.change-mismatch", [cmd.ann, fmt(cmd.to!), value === undefined ? "—" : fmt(value), hint ?? tr("upravit \"prvek\" parametr=hodnota")]);
       }
     }
-    entry = { src: cmd.src, note: cmd.note, label: cmd.src === "estimate" || cmd.src === "customer" ? qLabel(label) : label, at: now, ...(value !== undefined ? { value } : {}), ...(cmd.from !== undefined ? { from: cmd.from, to: cmd.to } : {}) };
+    entry = { src: cmd.src, note: cmd.note, label: cmd.part ? partLabel(label, cmd.part) : cmd.src === "estimate" || cmd.src === "customer" ? qLabel(label) : label, at: now, ...(value !== undefined ? { value } : {}), ...(cmd.from !== undefined ? { from: cmd.from, to: cmd.to } : {}), ...(cmd.part ? { part: cmd.part } : {}) };
   }
   const q = entry?.src === "estimate" || entry?.src === "customer";
-  const marked = markQ(a, q, splitSuffix);
+  // vlna 25 kolo 8 (a21e): „?“ jen u části kóty (tolerance / ⌖) – hodnota zůstává bez otazníku; zrušení smaže obojí
+  const marked = entry?.part ? markPart(markQ(clearPart(a), false, splitSuffix), entry.part, true) : markQ(clearPart(a), q, splitSuffix);
   const drawings = [...(doc.drawings ?? [])];
   const sidx = drawings.findIndex((s) => s.id === sh.id);
   drawings[sidx] = { ...drawings[sidx], annotations: drawings[sidx].annotations.map((x) => (x.id === a.id ? marked : x)) };
@@ -160,6 +162,8 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
     ? tr("✓ {0} {1}: zapsaný zdroj zrušen – zdroj se určí z předlohy / modelu (kóty zdroje)", cmd.ann, label)
     : entry.src === "estimate"
       ? tr("✓ {0} {1} – odhad se souhlasem „{2}“; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ, nikdy HOTOVO (R23)", cmd.ann, entry.label!, entry.note)
+      : entry.src === "customer" && entry.part
+        ? tr("✓ {0} {1} – {2} dodá zákazník (rozměr zůstává bez „?“); na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ (R23)", cmd.ann, entry.label!, partName(entry.part))
       : entry.src === "customer"
         ? tr("✓ {0} {1} – rozměr dodá zákazník; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ (R23)", cmd.ann, entry.label!)
         : entry.src === "change"
