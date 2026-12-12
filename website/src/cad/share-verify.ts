@@ -34,7 +34,7 @@ export function storeForLink(text: string): string | undefined {
 }
 
 /** Ověří odkaz (viz záhlaví). `password` = heslo odkazu; `store` = vynucené úložiště (testy). */
-export async function verifyShareLink(text: string, o: { password?: string; store?: string | null } = {}): Promise<VerifyResult> {
+export async function verifyShareLink(text: string, o: { password?: string; store?: string | null; /** false = bez kontroly stránky odkazu (w25replay/link-page.ts) */ page?: false } = {}): Promise<VerifyResult> {
   const url = String(text ?? "").trim();
   const parsed = parseShareInput(url);
   if (!parsed) {
@@ -47,6 +47,11 @@ export async function verifyShareLink(text: string, o: { password?: string; stor
   const store = o.store !== undefined ? o.store : storeForLink(url);
   const r = await openShareLink(parsed, o.password, store !== undefined ? { store } : {});
   if (r.ok) {
+    // vlna 25 kolo 6: i stránka odkazu, kterou příjemce otevře (w25replay/link-page.ts)
+    if ((parsed.kind === "code" || parsed.kind === "self") && o.page !== false) {
+      const pg = await (await import("./w25replay/link-page")).checkLinkPage(url);
+      if (pg && !pg.ok) return { ok: false, url, chars: url.length, kind: parsed.kind, reason: "notfound", text: pg.text };
+    }
     const p = r.payload;
     return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), snap: shareSnap(p.doc), ...(sharedHandover(p.doc) ? { handover: sharedHandover(p.doc)! } : {}) };
   }

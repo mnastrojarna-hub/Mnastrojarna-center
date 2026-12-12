@@ -26,6 +26,7 @@ import { modelId } from "../../doc-outputs";
 import { staleData } from "../outputs-ops";
 import { inputFile } from "./reference";
 import { designationNote } from "../../material-designation";
+import { recordDrawingLine } from "../../w25replay/resolve-drawing";
 
 export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -46,6 +47,8 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const res = await applyDrawingCmd(r.doc, op.cmd, compute, { extras: () => extras, tabs: () => ctx.ws.listDocs(), input: (n) => inputFile(ctx.host.inputs, n) });
   r.doc = res.doc;
   r.changed = r.changed || res.changed;
+  // vlna 25 kolo 6: QR posledního odkazu / dnešní datum → deterministický tvar řádku pro přehrání deníku (w25replay)
+  recordDrawingLine(ctx.report.entries, ctx.line, op.cmd, r.srcLines?.[ctx.line - 1] ?? "", r.doc, activeSheetIndex(r.doc));
   r.openDrawingAfter = r.openDrawingAfter || res.open;
   if (res.close) [r.openDrawingAfter, r.closeDrawingAfter] = [false, true]; // VY-010: výkres zavřít (poslední slovo běhu má přednost)
   else if (res.open) r.closeDrawingAfter = false;

@@ -5,6 +5,7 @@
  * Každý krok se ověřuje z geometrie: platnost tělesa po prvku, přírůstek / úběr objemu proti NEZÁVISLÉMU výpočtu
  * (Pappus, objem válce, průřez × délka), kóty výkresu ze stavu listu (vlna 25 a15b: R8 pole, R16 volný tvar, PDF, QR).
  */
+import { writeLinkPages } from "../w25replay/link-page-fixture";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -35,6 +36,7 @@ async function localStore(): Promise<string | null> {
   const www = path.join(phpRoot, "www", "cad", "share");
   fs.mkdirSync(www, { recursive: true });
   for (const f of ["index.php", "store.php"]) fs.copyFileSync(path.join(SHARE, f), path.join(www, f));
+  writeLinkPages(path.join(phpRoot, "www")); // vlna 25 kolo 6: stránka /s jako na webu (odkaz ověřit ji kontroluje)
   const port = await new Promise<number>((res, rej) => {
     const sv = net.createServer();
     sv.once("error", rej);

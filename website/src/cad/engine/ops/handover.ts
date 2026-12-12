@@ -275,6 +275,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     if (f.ask.length) throw new CodedError("handover.forbidden-phrase", [f.ask.join(", ")]);
   }
   const r = runOf(ctx);
+  // vlna 25 kolo 6: BLOKOVÁNO trvá v zakázce, dokud ho agent nezmění (předat blokováno "jiný" / předat odblokovat)
+  const blocked = await (await import("../../w25replay/blocked-deliver")).deliverBlocked(ctx, cmd);
   const doc0 = r.doc;
   const hasSheets = !!doc0.drawings?.length;
   // R19 / R21: list(y) přečtené zpět a stav výstupu – stejná brána jako export
@@ -321,9 +323,9 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const errors = gateErrors.length;
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MNCADu (w25hook2/handover-scan.ts)
   const foreignOpen = (await import("../../w25hook2/handover-scan")).foreignOpenPoints(ctx);
-  const open = [...new Set([...(cmd.blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(cmd.blocked)] : []), ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
+  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
   const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...(brief?.verdict.pending ? { added: brief.verdict.pending } : {}) });
-  let state = cmd.blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
+  let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
   if (brief?.verdict.mismatch.length) counts.mismatch += brief.verdict.mismatch.length; // kolo 5 (A21): výslovně zadaný rozměr jinak = NESHODA
   if (cmd.msg) {

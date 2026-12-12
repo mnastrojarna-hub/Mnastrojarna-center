@@ -13,12 +13,13 @@ const SHARE = path.resolve(__dirname, "../../../public/cad/share");
 
 export type LocalStore = { base: string; stop: () => void };
 
-export async function localStore(): Promise<LocalStore | null> {
+export async function localStore(o: { /** vlna 25 kolo 6: false = web bez stránky /s (odkaz se u příjemce neotevře) */ pages?: false } = {}): Promise<LocalStore | null> {
   if (!PHP_OK) return null;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "mn-w25state-"));
   const www = path.join(root, "www", "cad", "share");
   fs.mkdirSync(www, { recursive: true });
   for (const f of ["index.php", "store.php"]) fs.copyFileSync(path.join(SHARE, f), path.join(www, f));
+  if (o.pages !== false) (await import("../w25replay/link-page-fixture")).writeLinkPages(path.join(root, "www")); // vlna 25 kolo 6: stránka /s jako na webu
   const port = await new Promise<number>((res, rej) => {
     const sv = net.createServer();
     sv.once("error", rej);

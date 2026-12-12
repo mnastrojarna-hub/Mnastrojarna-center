@@ -9,6 +9,7 @@ import { runOf } from "../engine/run-doc";
 import { sayKv, type OpCtx } from "../engine/ops/util";
 import { dimSourcesOf, type DimRow } from "../dim-source";
 import type { CadDoc } from "../types";
+import { journalReplayable } from "../provenance";
 import { briefAllowsDiscretion, briefOfLine, briefVerdict, derivedFrom, inBase, journalDims, numbersOf, type BriefVerdict } from "./brief-check";
 import type { KernelClient } from "../kernel-client";
 import { briefModelCheck } from "../w25a21/brief-model";
@@ -42,7 +43,7 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const all = [...job.journal, ...pending];
   const lines = all.map(lineOf);
   const briefs = lines.map(briefOfLine).filter((x): x is string => x !== null);
-  const built = all.filter((e) => e.result !== "error" && e.result !== "stop").map(lineOf);
+  const built = all.filter((e) => e.result !== "error" && e.result !== "stop" || journalReplayable(e)).map(lineOf); // vlna 25 kolo 6: jako přehrání deníku
   const sourceNums = (doc.refList?.items ?? []).filter((x) => x.kind === "dim" && typeof x.num === "number" && x.read !== "illegible").map((x) => x.num as number);
   const mc = await briefModelCheck({ doc, rows, briefs, sourceNums, kernel });
   const set = derivedFrom(briefs, mc.extra);
