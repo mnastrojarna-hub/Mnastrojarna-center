@@ -62,7 +62,7 @@ export function briefToMm(text: string): { text: string; conv: UnitConv[] } {
     conv.push({ unit: u, factor: f, from: raw, to });
   };
   // 1) jednotka za řetězem čísel
-  for (const m of text.matchAll(new RegExp(String.raw`(\d)\s*\)?\s*${UNIT}(?![\p{L}\d])`, "gu"))) {
+  for (const m of text.matchAll(new RegExp(String.raw`(\d)\s*\)?\s*${UNIT}(?![\p{L}\d])`, "giu"))) {
     const unitAt = m.index! + m[0].length - m[2].length;
     // „8 in the middle“ / „in der Mitte“ – předložka, ne palce (palce jen na konci, před interpunkcí, × nebo číslem)
     if (/^in$/i.test(m[2]) && /^\s+(?![x×]\s)\p{L}/u.test(text.slice(unitAt + 2))) continue;
@@ -81,7 +81,8 @@ export function briefToMm(text: string): { text: string; conv: UnitConv[] } {
       const at = a + n.index!;
       if (!notLength(text, at, n[1].length)) convert(at, n[1].length, f, u);
     }
-    edits.push({ a: unitAt, b: unitAt + m[2].length, s: "mm" });
+    // uvnitř rozměrů „4″ × 2″“ jednotka zmizí (rozměry tělesa se čtou jako A × B), jinak „mm“
+    edits.push({ a: unitAt, b: unitAt + m[2].length, s: /^\s*[×x*]\s*\d/u.test(text.slice(unitAt + m[2].length)) ? "" : "mm" });
   }
   // 2) „rozměry v cm“ – všechna čísla zadání bez jednotky
   const g = GLOBAL.exec(fold(text));

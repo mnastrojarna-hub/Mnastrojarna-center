@@ -133,6 +133,8 @@ export type BriefVerdict = {
   pending: number;
   /** otevřené body předání – „K POTVRZENÍ (A21)…“ (nikdy HOTOVO) a „NESHODA (A21)…“ (BLOKOVÁNO) */
   open: string[];
+  /** kolo 7 (a21d, N2): převod jednotek zadání na mm (cm, palce) – vypíše se v protokolu */
+  units?: string;
 };
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
@@ -162,6 +164,7 @@ export function briefVerdict(i: { briefs: readonly string[]; sourceNums: readonl
   if (!i.model.length) for (const d of i.drawing) if (!inBase(d.value, set)) push({ where: "drawing", label: d.label, value: d.value });
   const mismatch = [...new Set((i.geom ?? []).filter((g) => g.kind === "mismatch").map((g) => g.text))];
   const open: string[] = [];
+  const units = brief ? briefFacts(i.briefs).units : undefined;
   const list = (xs: BriefFinding[]) => xs.slice(0, 12).map((x) => (x.where === "model" ? tr("{0} (model)", x.label) : x.label)).join(", ") + (xs.length > 12 ? tr(" a další {0}", xs.length - 12) : "");
   if (!brief && !source) {
     open.push(tr('K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu'));
@@ -173,7 +176,7 @@ export function briefVerdict(i: { briefs: readonly string[]; sourceNums: readonl
       ? tr("K POTVRZENÍ (A21): rozměr bez zdroje (není v předloze ani v zadání): {0} – zeptej se uživatele (R23) nebo oprav model podle předlohy", list(added))
       : tr("K POTVRZENÍ (A21): doplněno agentem (není v zadání): {0} – zeptej se uživatele (R23), nebo ho zapiš do zadání, když ho uživatel zadal", list(added)));
   }
-  return { brief, source, discretion, added, mismatch, pending: discretion ? 0 : added.length, open };
+  return { brief, source, discretion, added, mismatch, pending: discretion ? 0 : added.length, open, ...(units ? { units } : {}) };
 }
 
 /** řádky protokolu předání (výčet „doplněno agentem“ i při „dle uvážení“ – jen informace) */
@@ -183,6 +186,7 @@ export function briefLines(v: BriefVerdict): string[] {
   const where = (x: BriefFinding) => (x.where === "drawing" ? tr("výkres") : x.where === "model" ? tr("model") : x.where === "deriv" ? tr("kóta") : tr("prvek"));
   return [
     head,
+    ...(v.units ? [tr("  zadání: jednotky převedeny na mm – {0}", v.units)] : []),
     ...v.added.slice(0, 20).map((x) => `  ${where(x)}: ${x.label}`),
     ...(v.mismatch.length ? [tr("Rozměry proti zadání: NESHODA {0}", v.mismatch.length), ...v.mismatch.slice(0, 20).map((x) => `  ${tr("NESHODA")}: ${x}`)] : []),
   ];

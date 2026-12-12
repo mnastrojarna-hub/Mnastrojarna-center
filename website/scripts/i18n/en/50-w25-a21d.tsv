@@ -1,0 +1,17 @@
+# vlna 25 kolo 7, stopa a21d – A21: změna ve stejném zadání, jednotky zadání (cm, palce), závit a polohy ze zadání, změna bez Ø
+  zadání: jednotky převedeny na mm – {0}	  brief: units converted to mm – {0}
+{0}: zadání Ø{1}, model Ø{2} × {3}	{0}: brief Ø{1}, model Ø{2} × {3}
+1. rozměr tělesa	1st body dimension
+2. rozměr tělesa	2nd body dimension
+3. rozměr tělesa	3rd body dimension
+hloubka díry	hole depth
+hloubka díry závitu {0}: model {1}, zadání {2}	drill depth of thread {0}: model {1}, brief {2}
+hloubka díry závitu {0}: model skrz, zadání {1}	drill depth of thread {0}: model through, brief {1}
+hloubka závitu {0}: model {1}, zadání {2}	thread depth {0}: model {1}, brief {2}
+hloubka závitu {0}: model skrz, zadání {1}	thread depth {0}: model through, brief {1}
+ℹ jednotky zadání převedeny na mm (model je v mm): {0}	ℹ brief units converted to mm (the model is in mm): {0}
+rozměr tělesa	body dimension
+závit {0} ze zadání v modelu není (díra bez závitu)	thread {0} from the brief is not in the model (hole without thread)
+závit {0} ze zadání: model má {1}	thread {0} from the brief: the model has {1}
+závit {0}: díra je slepá (hloubka {1}), zadání: skrz	thread {0}: the hole is blind (depth {1}), brief: through
+změna {0} → {1} neuvádí, kterého rozměru se týká ({2}) – MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)	change {0} → {1} does not say which dimension it applies to ({2}) – MNCAD chose the reading that matches the model, confirm it with the user (R23)

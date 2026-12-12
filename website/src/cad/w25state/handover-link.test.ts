@@ -95,4 +95,22 @@ describe.skipIf(!PHP_OK)("předat odkaz: jeden odkaz, ověřený, QR = odkaz (A1
     expect(q.text).toBe(fresh);
     expect(q.pdfs).toEqual(["Priruba_T_vykres.pdf"]);
   });
+  // kolo 7 (a21d, N3): totéž se změnou ve STEJNÉM zadání jako původní rozměr (tvar, který agent píše přirozeně) – dřív
+  // falešné BLOKOVÁNO „díry Ø22: model 1×, zadání 2×“; čísla řádků jako v kole 5 (bez druhého řádku zadání)
+  it("jedno zadání se změnou „z Ø20 na Ø22“: HOTOVO, nový odkaz, QR v PDF = nový odkaz", async () => {
+    const host = mkHost();
+    const one = BASE("Příruba U").map((l) => (l.startsWith("zadání") ? 'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44. Změna: otvor zvětšit z Ø20 na Ø22."' : l));
+    const lines = [...one, "sdílet výkres", "výkres qr", "výkres export pdf", 'upravit "Díra 1" diameter=22', "výkres přepočítat", "předat odkaz"];
+    const r = await runReport(new MemoryWorkspace(), lines.join("\n"), host);
+    const old = /url=(\S+)/.exec(txt(r, 10))?.[1];
+    const t = txt(r, 15);
+    expect(t).toMatch(/state=hotovo .*origin=native/);
+    expect(t).not.toMatch(/model 1×, zadání 2×|NESHODA [1-9]/);
+    const urls = (r.shares ?? []).map((s) => s.url);
+    expect(urls.length, t).toBe(2);
+    expect(urls[1]).not.toBe(old);
+    expect(t).toContain(`QR na listu: převeden z ${old} na odkaz předání`);
+    const q = await qrOfPdf(host, r, 11);
+    expect(q.text).toBe(urls[1]);
+  });
 }, 600_000);

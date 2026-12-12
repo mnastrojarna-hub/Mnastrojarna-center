@@ -23,8 +23,10 @@ export async function briefOp(ctx: OpCtx, text: string): Promise<void> {
   // bez zakázky (i přehrání deníku v čisté relaci – doklad původu) se zadání jen přečte: deník není, předat bez zakázky nikdy HOTOVO
   if (!job) return sayKv(ctx, kv([["brief", nums.length], ["job", "none"]]), tr('ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mncad start), pak zadání "…"'));
   const disc = briefAllowsDiscretion([text]);
+  const units = (await import("../w25a21d/brief-normalize")).briefNormalize(text).units; // kolo 7 (a21d): cm / palce → mm
   sayKv(ctx, kv([["brief", nums.length], ["discretion", disc ? 1 : 0], ["job", job.id]]),
     tr("✓ zadání zapsáno do deníku zakázky {0} – rozměry v zadání: {1}", job.id, nums.length ? nums.map(fmt).join(", ") : "—"),
+    ...(units ? [tr("ℹ jednotky zadání převedeny na mm (model je v mm): {0}", units)] : []),
     disc
       ? tr("Zadání dovoluje rozměry dle uvážení: předat je jen vypíše jako „doplněno agentem“.")
       : tr("Předat porovná každý rozměr modelu a výkresu se zadáním (a s předlohou): rozměr, který v nich není, je „doplněno agentem“ / „rozměr bez zdroje“ → K POTVRZENÍ (A21). Rozměr, který chybí, nedoplňuj potichu – zeptej se (R23)."));
