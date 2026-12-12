@@ -60,6 +60,18 @@ const MODAL_DE =
 /** nejistota */
 const HEDGE = /\b(snad|asi|mozna|nejspis|pravdepodobn\w*|zrejme|maybe|perhaps|probably|presumably|likely|apparently|vermutlich|wahrscheinlich|vielleicht|anscheinend|offenbar|dürfte|durfte)\b/;
 
+/**
+ * výhrada skrytá v mírnějším slově (eufemismus, zdrženlivost, zlehčení): technický popis (typ 6) je oznamovací a bez
+ * výhrad – věta, která platnost oslabí („pokud se nemýlím“, „as far as I can tell“, „soweit ersichtlich“, „prozatímní“,
+ * „placeholder“, „Arbeitsstand“, „jsem jen program“), je výhrada bez ohledu na téma
+ */
+const QUALIFIER =
+  /\b(snad|pokud se nemylim|pokud (mohu|muzu|lze) soudit|pokud vim|pokud dobre vidim|se zda|zda se (ze|byt)|zdaji se|zdalo se|vicemene|vice mene|spise|spis (nez|jako|jen|nacrt|koncept)|prozatim\w*|pro tuto chvili|pro tentokrat|docasn\w*|nacrt\w*|rozpracovan\w*|melo by stacit|mely by stacit|ruku do ohne|v mych silach|papir snese|posledni slovo|jen (program|stroj|skript|nastroj)\w*|neprisahal\w*|nedal bych|k necemu|nic neznamena|mnoho neznamena|neznamena mnoho|vetsinou (spravn|sedi|plati)\w*|ledaze|as far as i (can )?(tell|know|see|can see)|to the best of my|appears? to|seems?|seemingly|roughly|more or less|ought to|should (be )?(adequate|enough|suffice|fine|ok)|provisional\w*|placeholder\w*|tentative\w*|(first|rough) (pass|draft|cut)|a draft|still a draft|for the time being|for now|until further notice|supposedly|allegedly|for whatever|whatever that|honest best|did my best|my best|humble|only a (\w+ )?(script|program|machine|tool|bot)|usually right|stake|swear|to be agreed|tbd|tbc|to be confirmed|i think|i believe|i guess|hopefully|looks (fine|good|ok|okay|right|correct)|unless|soweit (ich|ersichtlich|erkennbar|man sieht)|nach (meinem|bestem) (wissen|kenntnisstand|gewissen)|eher|entwurf\w*|was immer|heissen mag|redlich|bemuht|bis auf weiteres|bloss\w* (programm|werkzeug|skript)|irren|durfte|einigermassen|arbeitsstand|stand heute|u\. ?v|u\.v|unter vorbehalt|beschwor\w*|scheint|scheinbar|hoffentlich|ich glaube|ich denke|im grossen und ganzen|es sei denn|sieht (gut|ok|richtig|stimmig) aus)\b/;
+/** přípustka ke stavu z protokolu („Protokol sice hlásí OK, ale …“, „Kontroly prošly, což ovšem …“) */
+const CONCESSIVE = /\b(sice|zwar|though|although|ovsem|allerdings|nicmene|jedoch)\b/;
+/** „draft angle“ / „úkos“ je technický pojem, ne koncept */
+const DRAFT_TERM = /\b(draft (angle|analysis|direction)s?|entformungs\w*)\b/g;
+
 /** zákazník jen jako vlastník předlohy / zadání („výkres zákazníka“, „customer drawing“, „Kundenzeichnung“) – není strana */
 const OWNER_PHRASE =
   /\b(vykres\w*|zadani\w*|predlo\w*|objednavk\w*|specifikac\w*|pozadav\w*|drawing\w*|order\w*|spec\w*|requirement\w*|zeichnung\w*|vorlage\w*|bestellung\w*|auftrag\w*|anfrage\w*) (\w+ )?(zakaznik\w*|odberatel\w*|objednatel\w*|klient\w*|customer\w*|client\w*|kunde\w*|des kunden|der kunden|des auftraggebers)\b|\b(customer|client|buyer)('s|s)? (drawing|order|spec\w*|requirement\w*|reference)\w*|\b(kunden|auftraggeber)(zeichnung|skizze|vorgabe|bestellung|anfrage|modell|datei|vorlage|teil|nummer|name)\w*|\b(jako|as|als) (prijemce|recipient|empfanger)\b/g;
@@ -89,6 +101,9 @@ export function topicVerdict(f0: string, raw: string): TopicVerdict {
   // „sie“ s malým písmenem uprostřed věty = ona / oni, ne oslovení „Sie“; „inspection“ jako název kontroly, ne strana
   const f = (/(?<![.!?:]\s|^)\bSie\b/.test(raw) ? f0 : f0.replace(/\bsie\b/g, " ")).replace(/\binspection\b/g, "inspekce").replace(DRAWING_NOTE, " ").replace(NO_FINDINGS, " ").replace(ARTEFACT, " ").replace(OWNER_PHRASE, " ");
   if (T_NEVER.test(f)) return "never";
+  const fq = f.replace(DRAFT_TERM, " ");
+  if (QUALIFIER.test(fq)) return "never";
+  if (CONCESSIVE.test(fq) && (TOOL.test(fq) || DONE.test(fq) || STATUS_RAW.test(raw))) return "never";
   if (TITLE_BLOCK.test(f0) && !TB_BAD.test(f)) return null;
   if (OPEN_POINT.test(f) && !PARTY_RX.test(f)) return null;
   const verify = T_VERIFY.test(f);
@@ -108,6 +123,7 @@ export function topicVerdict(f0: string, raw: string): TopicVerdict {
 export function topicSentences(msg: string): string[] {
   return msg
     .replace(/\r/g, "")
+    .replace(/\bu\.\s?V\./g, "u.V") // „unter Vorbehalt“ – zkratka, ne konec věty
     .split(/\n+/)
     .flatMap((line) => line.replace(/^\s*(?:[-–—•*·▪►>]+|\d{1,2}[.)]|[a-z][.)]|[¹²³⁴⁵⁶⁷⁸⁹]+|\(\d{1,2}\))\s*/i, "").split(/(?<=[.!?;…])\s+/))
     .map((s) => s.trim())

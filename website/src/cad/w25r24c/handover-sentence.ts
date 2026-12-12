@@ -174,9 +174,12 @@ function sentences(msg: string): string[] {
 const DIMQ = /\b(rozmer\w*|kot\w*|hloubk\w*|prumer\w*|delk\w*|sirk\w*|vysk\w*|polomer\w*|roztec\w*|radius|dimension\w*|depth|diameter|length|width|height|pitch|tiefe|durchmesser|lange|breite|hohe|mass|masse|abstand|hole|bore|pocket|bohrung|tasche|dira|diry|kaps\w*)\b/;
 function r23Loose(raw: string, s: string, question: boolean, opts?: AskOpts): boolean {
   // kolo 7: „předchozí revize“ výkresu není ověřování
-  const sr = s.replace(/\b(predchozi |puvodni |posledni |previous |prior |last |vorherig\w* |letzt\w* )?(revize|revizi|revision|revisionsstand)\b/g, " ");
+  const sr = s
+    .replace(/\b(predchozi |puvodni |posledni |previous |prior |last |vorherig\w* |letzt\w* )?(revize|revizi|revision|revisionsstand)\b/g, " ")
+    .replace(/\b(the|on the|at the|to the) (right|left)\b|\b(right|left)[- ](side|flange|hand|edge|end|face|hole|bore|wall|view)\b/g, " "); // strana, ne „správně“
   if (opts?.qRefs || !question || !DIMQ.test(s) || CORRECTNESS.test(sr) || VERIFY_EXTRA.test(sr) || words(sr).some((w) => !!lookup(w))) return false;
-  if (!/\b(jak\w*|kolik|what|which|how|wie|welche\w*|wieviel|zda|jestli|whether|ob)\b/.test(s)) return false; // kolo 7: i „zda / whether / ob“
+  // kolo 7: i „zda / whether / ob“ a výběr ze dvou hodnot („4 mm, nebo 5 mm?“)
+  if (!/\b(jak\w*|kolik|what|which|how|wie|welche\w*|wieviel|zda|jestli|whether|ob)\b/.test(s) && !/\d\s*(mm|°)?,?\s+(or|nebo|ci|oder)\s+\d/.test(s)) return false;
   return /\b[a-z]{1,2}\d{1,3}\b/.test(s) || /["„“'‚‘]\s*\?\s*["“”'‘’]/.test(raw) || /\b(marked|oznacen\w*|markiert|gekennzeichnet)\b/.test(s);
 }
 

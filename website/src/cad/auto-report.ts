@@ -373,7 +373,7 @@ export class AutoReporter {
   }
   /**
    * Vlna 25 kolo 7 (guard2): zakázka otevřená v GUI zamkne hlášení stejně jako značka zakázky v CLI / MCP – vypnutí
-   * z dřívějška neplatí a další vypnutí se jen nahlásí jako kit.report-disabled (w25g2/browser-report-lock.ts).
+   * z dřívějška neplatí a další vypnutí se jen nahlásí jako kit.report-disabled (w25g2/browser-report-lock.test.ts).
    */
   setLocked(lock: { job: string } | null): void {
     this.lock = lock;
