@@ -159,8 +159,10 @@ export function pocketFindings(ps: readonly BriefPocket[], features: readonly Fe
 }
 
 /** „uprostřed“ v zadání: polohy středu z rozměrů (L/2 a (L − l)/2 – souměrně umístěný prvek) jako odvozené polohy */
+const MIDDLE = /\b(?:uprostred\w*|(?:ve|na|do)\s+stred\w*|in\s+the\s+(?:middle|centre|center)|centered|centred|in\s+der\s+mitte|mittig\w*|zentriert\w*)\b/;
 export function centerPositions(ft: string, lens: readonly number[]): number[] {
-  if (!CENTER.test(ft)) return [];
+  // „středový otvor“ je druh díry (v ose), ne umístění prvku uprostřed
+  if (!MIDDLE.test(ft)) return [];
   const ls = [...new Set(lens.filter((x) => x > 0))];
   const out = new Set<number>();
   for (const a of ls) out.add(a / 2);

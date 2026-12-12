@@ -14,6 +14,7 @@
 import { tr } from "../i18n";
 import { materialClass } from "../agent-strict";
 import { materialFamily } from "../material-designation";
+import { MATERIALS } from "@/lib/mesh-metrics";
 import type { GeomFinding } from "../w25a21/brief-geom";
 
 /** označení materiálu v textu – čísla uvnitř nejsou rozměry */
@@ -27,7 +28,11 @@ export const MATERIAL_RES: RegExp[] = [
   /(?<![\p{L}])(?:ocel\w*|steel|stahl)\s+(?:ČSN\s*)?1\d\s?\d{3}(?:\.\d{1,2})?(?![\d])/giu,
 ];
 
-const key = (s: string) => s.toUpperCase().replace(/^ČSN|^CSN/, "CSN").replace(/[\s-]+/g, "").replace(/^ENAW|^AW/, "AW").replace(/\+[A-Z]{1,2}$/, "");
+const key = (s: string) => {
+  const k = s.trim().toUpperCase().replace(/^(?:OCEL\w*|STEEL|STAHL)\s+/u, "").replace(/^(?:ČSN|CSN)/, "").replace(/[\s-]+/g, "").replace(/^ENAW|^AW/, "AW").replace(/\+[A-Z]{1,2}$/, "");
+  // ČSN 11 523 = „ocel 11 523“ = 11523
+  return /^1\d{4}(?:\.\d+)?$/.test(k) ? `CSN${k}` : k;
+};
 /** známé shody označení (jedna skupina = jeden materiál) */
 const SAME: string[][] = [
   ["S235JR", "1.0038", "CSN11375", "S235J0", "S235"],
@@ -89,6 +94,7 @@ export function materialFindings(texts: readonly string[], doc: { material?: str
   const kind = briefMaterialKind(texts);
   if (!kind) return [];
   const got = name ? (materialClass(name) ?? null) : fam;
-  if (got && materialFamily(got) !== kind) return [{ kind: "mismatch", text: tr("materiál: zadání {0}, model {1}", kind, name ?? doc.material ?? "ocel") }];
+  const label = (id: string) => MATERIALS.find((m) => m.id === id)?.label ?? id;
+  if (got && materialFamily(got) !== kind) return [{ kind: "mismatch", text: tr("materiál: zadání {0}, model {1}", label(kind), name ?? label(doc.material ?? "ocel")) }];
   return [];
 }

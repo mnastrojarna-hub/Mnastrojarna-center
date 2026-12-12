@@ -115,8 +115,11 @@ describe("A21 kolo 8 (a21e): jednotky, EN tvary, čelo se zubením, „?“ čá
 
   it("T04: díra na čele se zubením od čela, 16× Ø8 na Ø216 není doplněno, bez „ze spodní strany“", async () => {
     const x = await run(T04A);
-    expect(x.state, x.p).toBe("HOTOVO");
-    expect(x.p).toMatch(/doplněno agentem 0/);
+    // kolo 9 (a21f, V8-4 – záměrná změna): uložení H7 ze zadání na výkrese chybí → K POTVRZENÍ (dřív falešné HOTOVO);
+    // pole 16× Ø8 dál není „doplněno agentem“ – jediný doplněný údaj je chybějící tolerance
+    expect(x.state, x.p).toBe("K POTVRZENÍ");
+    expect(x.p).toMatch(/doplněno agentem 1/);
+    expect(x.p).toMatch(/tolerance Ø6 H7 ze zadání na výkrese chybí/);
     expect(x.t).toMatch(/díra v \[30; 0\] začíná na čele 70/);
     expect(x.t).not.toMatch(/ze spodní strany/);
   }, 600_000);

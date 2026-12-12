@@ -12,7 +12,7 @@
  *  - když stará hodnota nejde jednoznačně určit, změna se neztratí: předání je K POTVRZENÍ s otázkou (R23).
  * Čisté funkce bez jádra.
  */
-import type { BriefChange } from "../w25a21/brief-change";
+import { briefChanges, type BriefChange } from "../w25a21/brief-change";
 import type { BriefFacts } from "../w25a21/brief-facts";
 import { tr } from "../i18n";
 
@@ -30,7 +30,7 @@ const WORDS: [SetWhat, string][] = [
 ];
 const N = String.raw`[Ø⌀]?\s*(\d+(?:[.,]\d+)?)(?![\d])`;
 /** doplněk za slovem rozměru („desky“, „of the plate“, „der Platte“, „díry“) – krátký, bez čísla */
-const TAIL = String.raw`(?:\s+(?!bude\b|will\b|to\b|wird\b|auf\b|na\b|is\b|ist\b|je\b|=)[^\d\s.;,:=]{1,14}){0,3}`;
+const TAIL = String.raw`(?:\s+(?!bude\b|will\b|to\b|wird\b|auf\b|na\b|is\b|ist\b|je\b|z\b|ze\b|from\b|von\b|misto\b|instead\b|statt\b|=)[^\d\s.;,:=]{1,14}){0,3}`;
 /** sloveso změny ve větě („oprava“, „změna“, „change“, „Korrektur“, „ändern“) */
 const VERB = /\b(?:oprav\w*|zmen\w*|uprav\w*|pokyn\w*|revize|correct\w*|chang\w*|modif\w*|revis\w*|updat\w*|set|make|korrektur\w*|anderung\w*|ander\w*|geander\w*|aendern|setzen)\b/;
 const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
@@ -39,6 +39,8 @@ const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
 export function setChanges(text: string): SetChange[] {
   const out: { at: number; c: SetChange }[] = [];
   for (const raw of text.split(/(?<=[.;!?])\s+|\n+/)) {
+    // věta se starou hodnotou („z 10 na 12“, „místo 10 bude 12“, „10 → 12“) je změna z → na (brief-change.ts)
+    if (briefChanges(raw).length) continue;
     const s = fold(raw);
     const verb = VERB.test(s);
     for (const [what, w] of WORDS) {
@@ -107,9 +109,9 @@ export function resolveSet(c: SetChange, f: BriefFacts): BriefChange | null {
   }
 }
 
-const NAMES: Record<SetWhat, string> = { thick: "tloušťka", len: "délka", width: "šířka", height: "výška", depth: "hloubka", dia: "průměr" };
+const nameOf = (w: SetWhat): string => (w === "thick" ? tr("tloušťka") : w === "len" ? tr("délka") : w === "width" ? tr("šířka") : w === "height" ? tr("výška") : w === "depth" ? tr("hloubka") : tr("průměr"));
 /** otázka k nevyřešené změně */
-export const setQuestion = (c: SetChange): string => tr("změna „{0}“ ({1} {2}) – MNCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)", c.text, tr(NAMES[c.what]), String(c.to).replace(".", ","));
+export const setQuestion = (c: SetChange): string => tr("změna „{0}“ ({1} {2}) – MNCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)", c.text, nameOf(c.what), String(c.to).replace(".", ","));
 
 /** změna se vyřešila na tutéž hodnotu (zadání jen opakuje údaj) */
 export const noop = (c: BriefChange): boolean => eq(c.from, c.to);
