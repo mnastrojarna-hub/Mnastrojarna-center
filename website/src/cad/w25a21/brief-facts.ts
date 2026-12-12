@@ -36,6 +36,10 @@ export type BriefHole = {
   center: boolean;
   through: boolean;
   depth?: number;
+  /** kolo 6 (a21c): „rozteč 80 × 40 souměrně ke středu“ – polohy odvozené ze středu obálky (brief-layout.ts) */
+  sym?: BriefSym;
+  /** kolo 6 (a21c): počet 1 jen z jednotného čísla („otvor Ø10“), ne výslovně – pozdější zadání jím počet skupiny nemění */
+  nImplicit?: boolean;
 };
 export type BriefKind = "pocket" | "fillet" | "chamfer" | "shell" | "thread";
 export type BriefFacts = {
@@ -47,6 +51,9 @@ export type BriefFacts = {
   /** „celková výška N“ */
   totalHeight?: number;
 };
+
+import { applyChanges, briefChanges, mergeAcross, sumWithin } from "./brief-change";
+import { CENTER_W, symCount, symOf, type BriefSym } from "./brief-layout";
 
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const NUM = String.raw`-?\d+(?:[.,]\d+)?`;
@@ -140,7 +147,7 @@ export function briefTokens(text: string): { toks: Tok[]; tuples: Tuple[] } {
 
 const HOLE_W = /\b(?:dira|diry|der|otvor\w*|vrt\w*|skrz|pruchoz\w*|zahloub\w*|holes?|bores?|through|drill\w*|counterbor\w*|countersink\w*|bohrung\w*|loch|locher|durchgehend\w*|senkung\w*)\b|\d\s*[×x]\s*[Øø⌀]|[Øø⌀]\s*\d+(?:[.,]\d+)?\s*h\d/;
 /** věta, která navazuje na předchozí (díra Ø8, hloubka 10; …, první pod úhlem 11,25°) */
-const CONT_W = /^(?:prvni\w*|first|erste\w*|poloha|polohy|uhel|pod|hloubk\w*|hl\.?|depth|deep|tief\w*|skrz|pruchoz\w*|through|durch\w*|rovnomern\w*|evenly|equally|gleichmass\w*|na|on|auf|v|at|bei|tolerance\w*|h\d)\b/;
+const CONT_W = /^(?:prvni\w*|first|erste\w*|poloha|polohy|uhel|pod|hloubk\w*|hl\.?|depth|deep|tief\w*|skrz|pruchoz\w*|through|durch\w*|rovnomern\w*|evenly|equally|gleichmass\w*|na|on|auf|v|at|bei|tolerance\w*|h\d|roztec\w*|soumern\w*|symetri\w*|symmetri\w*|pitch|spacing|uprostred\w*)\b/;
 /** integrace kola 5: lineární řada „3× po 10 ve směru X“ / „3x at 10 in X direction“ / „3x im Abstand 10 in X-Richtung“ */
 const LIN_RE = String.raw`(\d+)\s*[×x*]\s*(?:po|s\s+roztec\w*|roztec\w*|at|every|pitch|spacing|im\s+abstand(?:\s+von)?|je|alle)\s*(\d+(?:[.,]\d+)?)`;
 const LIN_W = new RegExp(String.raw`^${LIN_RE}`, "u");
@@ -185,9 +192,11 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     // roztečná kružnice „na roztečné kružnici Ø90“ / „na r 108“
     const pcdM = /(?:roztecn\w*(?:\s+kruznic\w*)?|roztec\w*|pcd|pitch\s+circle|bolt\s+circle|teilkreis\w*|lochkreis\w*)\s*(?:o\s+|of\s+|von\s+)?[Ø⌀]?\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
     const rM = /(?:\b(?:na|on|auf|at)\s+)(?:r|polomer\w*|radius)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
-    const pcr = pcdM ? numOf(pcdM[1]) / 2 : rM ? numOf(rM[1]) : undefined;
+    // kolo 6 (a21c): „rozteč 80 × 40 souměrně ke středu“ je lineární rozteč, ne roztečná kružnice
+    const sym = symOf(ft);
+    const pcr = sym ? undefined : pcdM ? numOf(pcdM[1]) / 2 : rM ? numOf(rM[1]) : undefined;
     // průměr díry: první Ø, který není roztečná kružnice; závit M8
-    const pcdDia = pcdM && pcdM[0].includes("Ø") ? pcdM.index + pcdM[0].lastIndexOf("Ø") : -1;
+    const pcdDia = !sym && pcdM && pcdM[0].includes("Ø") ? pcdM.index + pcdM[0].lastIndexOf("Ø") : -1;
     // integrace kola 5: „otvor Ø20 skrz (změna na Ø22)“ – platí cílová hodnota změny
     const chgM = /(?:zmen\w*\s+na|zmenen\w*\s+na|changed?\s+to|anderung\s+auf|geandert\s+auf|→|->)\s*([Ø⌀])\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
     const chgAt = chgM ? chgM.index + chgM[0].lastIndexOf(chgM[1]) : -1;
@@ -218,19 +227,21 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
       pos.length = 0;
       if (ax) for (let k = 0; k < Number(lin[1]); k++) pos.push(ax === "x" ? [u0 + k * step, v0] : [u0, v0 + k * step]);
     }
-    const n = cnt ? Number(cnt[1]) : lin ? Number(lin[1]) : pos.length ? pos.length : single ? 1 : null;
+    const n = cnt ? Number(cnt[1]) : lin ? Number(lin[1]) : pos.length ? pos.length : sym ? symCount(sym) : single ? 1 : null;
     const angM = /(-?\d+(?:[.,]\d+)?)\s*°/.exec(t);
     const depthM = /(?:hloubk\w*|hl\.|depth|deep|tief\w*)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
     out.push({
       text: t.trim(),
       d,
       ...(th && (!dia || th.index < dia.at) ? { thread: `M${th[1]}${th[2] ? `x${th[2]}` : ""}` } : {}),
-      ...(chgM && dia && !(th && th.index < dia.at) ? { alt: [dia.v] } : {}),
+      // kolo 6 (a21c): „(změna na Ø22)“ = změna zadání – starý Ø už není požadavek (dřív alt: připouštělo obojí)
       n,
+      ...(!cnt && !lin && !pos.length && !sym && single ? { nImplicit: true } : {}),
+      ...(sym && !pos.length ? { sym } : {}),
       pos: pcr !== undefined && pos.length ? [] : pos,
       ...(pcr !== undefined ? { pcr } : {}),
       ...(angM ? { ang: numOf(angM[1]) } : pcr !== undefined && pos.length ? { ang: (Math.atan2(pos[0][1], pos[0][0]) * 180) / Math.PI } : {}),
-      center: /\b(?:stredov\w*|v ose|central\w*|centre|center|centred|centered|zentral\w*|mittig\w*)\b/.test(ft),
+      center: /\b(?:stredov\w*|v ose|central\w*|centre|center|centred|centered|zentral\w*|mittig\w*)\b/.test(ft) || CENTER_W.test(ft),
       through: /\b(?:skrz|pruchoz\w*|through|thru|durch|durchgehend\w*)\b/.test(ft),
       ...(depthM ? { depth: numOf(depthM[1]) } : {}),
     });
@@ -238,21 +249,27 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
   return out;
 }
 
-/** údaje zadání (více řádků `zadání` se sčítá) */
+/**
+ * údaje zadání (více řádků `zadání`): čísla a druhy prvků se sčítají; kolo 6 (a21c): díry téže skupiny přes zadání = jeden
+ * požadavek (pozdější přepisuje), změna slovy („z Ø40 na Ø42“) nahradí starý rozměr novým (brief-change.ts)
+ */
 export function briefFacts(texts: readonly string[]): BriefFacts {
   const toks: Tok[] = [];
   const tuples: Tuple[] = [];
-  const holes: BriefHole[] = [];
+  let holes: BriefHole[] = [];
   const kinds = new Set<BriefKind>();
   let totalHeight: number | undefined;
   // stejné zadání zapsané znovu (opakovaný běh téže zakázky) je tentýž požadavek, ne další díra / další obálka
   const uniq = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
+  const changes = uniq.flatMap(briefChanges);
   for (const t of uniq) {
     const r = briefTokens(t);
     toks.push(...r.toks);
     tuples.push(...r.tuples);
     const cOnly: number[] = [];
-    holes.push(...briefHoles(t, cOnly));
+    const own = briefHoles(t, cOnly);
+    applyChanges(changes, { holes: own, toks: [], tuples: [] });
+    holes = mergeAcross(holes, sumWithin(own), t);
     // „Změna zákazníka: kolo Ø140, 8 děr“ – počet bez průměru mění jedinou skupinu děr s počtem (pole); víc skupin = nejasné, nemění se nic
     const groups = holes.filter((h) => h.n !== null && h.n > 1);
     if (cOnly.length === 1 && groups.length === 1) groups[0].n = cOnly[0];
@@ -261,7 +278,11 @@ export function briefFacts(texts: readonly string[]): BriefFacts {
     const h = /(?:celkov\w*\s+vysk\w*(?:\s+dilu)?|total\s+height|overall\s+height|gesamthohe)\s*(?:je\s+|=\s*|of\s+|von\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft);
     if (h) totalHeight = numOf(h[1]);
   }
-  return { toks, tuples, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}) };
+  const ch = applyChanges(changes, { holes: [], toks, tuples, ...(totalHeight !== undefined ? { totalHeight } : {}) });
+  totalHeight = ch.totalHeight;
+  // tatáž obálka zapsaná ve více zadáních (i po změně) je jeden údaj
+  const tup = [...new Map(tuples.map((x) => [x.vals.map((v) => `${v.dia ? "Ø" : ""}${v.v}`).join("×"), x])).values()];
+  return { toks, tuples: tup, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}) };
 }
 
 /** jen čísla (rozměry) zadání – počty kusů nejsou rozměry */

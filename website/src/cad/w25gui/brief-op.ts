@@ -49,6 +49,8 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const out = rows.map((r) => (r.status === "unjustified" && r.why === "no-orig" && r.value !== undefined && briefs.length && inBase(r.value, set) ? { ...r, src: "user" as const, status: "ok" as const, note: tr("zadání v deníku zakázky") } : r));
   const drawing = out.filter((r) => r.src === "model" && r.value !== undefined).map((r) => ({ label: `${r.label} (${r.ann})`, value: r.value as number }));
   // kolo 5 (bod 5): rozměry modelu se čtou z deníku vždy; kóty listu změřené z modelu mají zdroj modelu (dokótovat 68,743)
-  const verdict = briefVerdict({ briefs, sourceNums, extra: mc.extra, model: await journalDims(built, { skipHoles: briefs.length > 0 }), drawing, geom: mc.geom, deriv: mc.deriv });
+  // kolo 6 (a21c): pomocné souřadnice skic (přesah profilu přes těleso) nejsou rozměry – kontrolují se průsečíky s obálkou
+  const model = (await import("../w25a21/sketch-aux-dims")).withSketchAux(await journalDims(built, { skipHoles: briefs.length > 0 }), mc.sketch);
+  const verdict = briefVerdict({ briefs, sourceNums, extra: mc.extra, model, drawing, geom: mc.geom, deriv: mc.deriv });
   return { rows: out, verdict };
 }

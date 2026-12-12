@@ -10,6 +10,7 @@ import type { CadDoc, Vec3 } from "../types";
 import { briefFacts } from "./brief-facts";
 import { checkDerivation, inSet, roleSet } from "./brief-derive";
 import { geomFindings, type GeomFinding } from "./brief-geom";
+import { sketchAux, type SketchAux } from "./sketch-aux";
 
 export type BriefModelCheck = {
   /** hodnoty zapsaných zdrojů kót, které se počítají jako zdroj (zadal uživatel, změna, odhad, doplní zákazník, OVĚŘENÉ odvození) */
@@ -17,6 +18,8 @@ export type BriefModelCheck = {
   geom: GeomFinding[];
   /** odvození, které neodpovídá zadání */
   deriv: { label: string; value: number; why: string }[];
+  /** kolo 6 (a21c): pomocné souřadnice skic (mimo obálku tělesa) a průsečíky profilů s obálkou (sketch-aux.ts) */
+  sketch?: SketchAux;
 };
 
 export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[]; briefs: readonly string[]; sourceNums: readonly number[]; kernel?: Pick<KernelClient, "measure"> }): Promise<BriefModelCheck> {
@@ -45,6 +48,7 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
   } else for (const r of rows) if (r.src === "derived" && r.value !== undefined) extra.push(r.value);
 
   const geom: GeomFinding[] = [];
+  let sketch: SketchAux | undefined;
   if (briefs.length && i.kernel && (doc.kind ?? "part") === "part" && doc.features.some((f) => !f.suppressed)) {
     try {
       const [h, b] = await Promise.all([
@@ -62,11 +66,12 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
       });
       const body = b && (b as { kind: string }).kind === "body" ? (b as { body: MeasureBody }).body : null;
       const set = roleSet(facts.toks, [...sourceNums, ...extra]);
+      if (body) sketch = sketchAux(doc.features, body.bbox as [Vec3, Vec3]);
       geom.push(...geomFindings(facts, { holes, bbox: body ? (body.bbox as [Vec3, Vec3]) : null, features: doc.features }, { derived: (v) => inSet(v, set), changes, sourceNums }));
     } catch (e) {
       // geometrii nejde změřit → nic se nepředpokládá: K POTVRZENÍ s důvodem
       geom.push({ kind: "added", text: tr("geometrie modelu nezměřena ({0}) – díry a obálku nelze porovnat se zadáním", e instanceof Error ? e.message : String(e)) });
     }
   }
-  return { extra, geom, deriv };
+  return { extra, geom, deriv, ...(sketch ? { sketch } : {}) };
 }
