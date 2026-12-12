@@ -316,7 +316,9 @@ export class NodeMcpEngine implements McpEngine {
     }
     const lines = await this.autoReport(outcome.report, script, open);
     const fin = finalizeReport(outcome.report, { budget: 2048 });
-    const text = [fin.protocol.replace(/\n+$/, ""), ...lines].join("\n");
+    // vlna 25 kolo 8 (r24s): předávací zpráva MNCADu (predani.txt) i v odpovědi nástroje run
+    const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, null, this.outDir, this.io.cwd);
+    const text = [fin.protocol.replace(/\n+$/, ""), ...lines, ...(hb ? [hb] : [])].join("\n");
     return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null };
   }
 

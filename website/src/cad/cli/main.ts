@@ -253,6 +253,9 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-cli.ts) – nikdy nezmění kód ukončení
   const auto = await autoReportAfterRun(io, a, outDir, outcome.report, script);
   io.stdout(finishOutput(outcome, a, sink, io, outcome.kind === "done" ? outcome.session : undefined));
+  // vlna 25 kolo 8 (r24s): předávací zprávu sestaví MNCAD (predani.txt + stdout) – agent ji předá beze změny
+  const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
+  if (hb && !a.json) io.stdout(hb);
   for (const l of auto) io.stderr(l);
   return exitCodeFor(outcome);
 }
@@ -466,6 +469,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
       }
       case "run":
         return await cmdRun(args, io);
+      case "odpoved": // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MNCADu
+        return await (await import("../w25h/answer-check")).cmdAnswer(args, io);
       case "mcp": {
         const { mcpMain } = await import("./mcp");
         return await mcpMain(args, io);

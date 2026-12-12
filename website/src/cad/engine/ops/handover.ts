@@ -26,7 +26,7 @@ import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
 import type { HandoverCmd } from "../../handover-parse";
 import { briefForDeliver, briefOp } from "../../w25gui/brief-op"; // vlna 25 kolo 4 (A21): zadání a rozměry doplněné agentem
 import { briefLines } from "../../w25gui/brief-check";
-import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, forbiddenPhrases, handoverState, isDimAnn, markQ, pendingDims, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
+import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, handoverState, isDimAnn, markQ, pendingDims, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
 import { annIndexOf, annMaxNo } from "../../w25e/ann-ids";
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
@@ -270,10 +270,8 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
 /* ───────────────────────── předat (R24) ───────────────────────── */
 
 async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>): Promise<void> {
-  if (cmd.msg) {
-    const f = forbiddenPhrases(cmd.msg, true);
-    if (f.ask.length) throw new CodedError("handover.forbidden-phrase", [f.ask.join(", ")]);
-  }
+  // vlna 25 kolo 8 (r24s): volný text předání je jen poznámka – do předávací zprávy MNCADu se nedostane (w25h/handover-message.ts)
+  if (cmd.msg) (await import("../../w25h/handover-message")).noteIgnored(ctx);
   const r = runOf(ctx);
   // vlna 25 kolo 6: BLOKOVÁNO trvá v zakázce, dokud ho agent nezmění (předat blokováno "jiný" / předat odblokovat)
   const blocked = await (await import("../../w25replay/blocked-deliver")).deliverBlocked(ctx, cmd);
@@ -328,12 +326,6 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
   if (brief?.verdict.mismatch.length) counts.mismatch += brief.verdict.mismatch.length; // kolo 5 (A21): výslovně zadaný rozměr jinak = NESHODA
-  if (cmd.msg) {
-    // R24 kolo 4 (r24b): žádost o potvrzení / otázka na rozměr jen u kót „?“ tohoto dokumentu (R23)
-    const f = forbiddenPhrases(cmd.msg, state === "hotovo", { qRefs: (await import("../../handover-ask")).qRefsOf(rows) });
-    if (f.ask.length) throw new CodedError("handover.forbidden-phrase", [f.ask.join(", ")]);
-    if (f.claim.length) throw new CodedError("handover.false-claim", [f.claim.join(", "), stateName(state)]);
-  }
   const job = activeJob(doc);
   const now = new Date(ctx.host.now ? ctx.host.now() : Date.now()).toISOString();
   const cur = dimSourcesOf(doc);
@@ -382,13 +374,21 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...qr.lines(),
     // vlna 25 kolo 7 (qr): výchozí údaje razítka z Nastavení firmy, které nikdo nepotvrdil (w25g/title-defaults.ts)
     ...(await import("../../w25g/title-defaults")).sheetDefaultsLines(doc),
+    // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MNCADu (w25h/handover-message.ts)
+    tr("Předávací zpráva: {0} – vypíše se na konci běhu; odpověz uživateli jí beze změny (R24)", "predani.txt"),
     state === "hotovo"
       ? tr("Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.")
       : state === "k-potvrzeni"
         ? tr("Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.")
         : tr("Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení."),
   ];
-  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", open.length + detached.length], ["origin", og.kind]]), ...L);
+  const hm = await import("../../w25h/handover-message");
+  hm.sayHandover(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", open.length + detached.length], ["origin", og.kind]]), {
+    mncadHandover: 1, state: state as "hotovo" | "k-potvrzeni" | "blokovano", doc: doc.name, ...(job ? { job: job.id } : {}), rev: (await import("../result-key")).modelRev(runOf(ctx).doc),
+    counts: { match: counts.match, mismatch: counts.mismatch, missing: counts.missing, illegible: counts.illegible, estimate: counts.estimate, change: counts.change, unjustified: counts.unjustified },
+    origin: og.kind, open: await hm.checkedOpen([...detached, ...open], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: x.label })),
+    link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
+  }, L);
   reportUnjustified(ctx, rows);
   if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")] });
   for (const x of qr.open) coded(ctx, "handover.qr-mismatch", { args: [x] }); // vlna 25 kolo 7 (qr, N1)

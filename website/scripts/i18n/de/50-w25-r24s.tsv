@@ -1,0 +1,34 @@
+# vlna 25 kolo 8, stopa r24s – R24 pevná struktura předávací zprávy (cad/w25h/handover-message.ts, answer-check.ts, cli/args.ts)
+  chybí nebo je změněno ({0}): {1}	  fehlt oder geändert ({0}): {1}
+  text navíc: „{0}“ – otázka mimo kóty „?“ z části Otázky	  zusätzlicher Text: „{0}“ – eine Frage außerhalb der „?“-Maße im Teil Fragen
+  text navíc: „{0}“ – slova mimo zprávu: {1}	  zusätzlicher Text: „{0}“ – Wörter außerhalb der Nachricht: {1}
+  text navíc: „{0}“ – zmiňuje stranu, kterou zpráva neuvádí ({1})	  zusätzlicher Text: „{0}“ – nennt eine Partei, die die Nachricht nicht nennt ({1})
+→ volný text předání je jen poznámka: do předávací zprávy MNCADu se nedostane (R24) – odpověz uživateli zprávou {0} beze změny	→ freier Übergabetext ist nur eine Notiz: er kommt nicht in die MNCAD-Übergabenachricht (R24) – antworte dem Nutzer unverändert mit der Nachricht {0}
+──── konec předávací zprávy · kontrola odpovědi: mncad odpoved <soubor> ────	──── Ende der Übergabenachricht · Antwortprüfung: mncad antwort <Datei> ────
+──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem; přidat smíš jen otázky z části Otázky ────	──── MNCAD-ÜBERGABENACHRICHT ({0}) – antworte dem Nutzer genau mit diesem Text; hinzufügen darfst du nur Fragen aus dem Teil Fragen ────
+✓ odpověď = předávací zpráva MNCADu ({0}) – přidáno: rámec {1}, otázky na kóty „?“ {2}, zopakování ze zprávy {3}	✓ Antwort = MNCAD-Übergabenachricht ({0}) – hinzugefügt: Rahmen {1}, Fragen zu „?“-Maßen {2}, Wiederholungen aus der Nachricht {3}
+✗ odpověď se liší od předávací zprávy MNCADu ({0}) – R24	✗ die Antwort weicht von der MNCAD-Übergabenachricht ab ({0}) – R24
+BLOKOVÁNO – nepředáno	BLOCKIERT – nicht übergeben
+BLOKOVÁNO agentem – důvod do zprávy nepřevzat (žádal o kontrolu nebo přenášel odpovědnost, R24); důvod je v protokolu	vom Agenten BLOCKIERT – Grund nicht in die Nachricht übernommen (er verlangte eine Prüfung oder verschob die Verantwortung, R24); der Grund steht im Protokoll
+Díl: {0}	Teil: {0}
+kóta {0} „{1}“ – jaká je správná hodnota?	Maß {0} „{1}“ – welcher Wert ist richtig?
+MNCAD – předávací zpráva	MNCAD – Übergabenachricht
+mncad odpoved <odpověď.txt|-> [--zprava mncad-out/predani.txt] – chybí soubor s odpovědí agenta	mncad antwort <antwort.txt|-> [--nachricht mncad-out/predani.txt] – die Datei mit der Antwort des Agenten fehlt
+mncad: odpověď „{0}“ nelze přečíst: {1}	mncad: die Antwort „{0}“ ist nicht lesbar: {1}
+mncad: předávací zpráva „{0}“ neexistuje – nejdřív `předat` (mncad run … --out {1}); zpráva se zapíše do {2}	mncad: die Übergabenachricht „{0}“ existiert nicht – zuerst `übergeben` (mncad run … --out {1}); die Nachricht wird in {2} geschrieben
+NATIVNÍ – deník zakázky přehrán v čisté relaci	NATIV – Auftragsjournal in einer sauberen Sitzung wiedergegeben
+Odkaz: žádný	Link: keiner
+Odpověz uživateli zprávou {0} beze změny; přidat smíš jen pozdrav a otázky z části Otázky (kóty „?“). Ověřuje MNCAD protokolem, ne uživatel.	Antworte dem Nutzer unverändert mit der Nachricht {0}; hinzufügen darfst du nur einen Gruß und Fragen aus dem Teil Fragen („?“-Maße). MNCAD prüft per Protokoll, nicht der Nutzer.
+Otázky ke kótám „?“ ({0}):	Fragen zu „?“-Maßen ({0}):
+Otázky: žádné	Fragen: keine
+Otevřené body: žádné	Offene Punkte: keine
+PDF výkres	PDF-Zeichnung
+Protokol předání: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}	Übergabeprotokoll: ÜBEREINSTIMMUNG {0} · ABWEICHUNG {1} · FEHLT {2} · UNLESBAR {3} · SCHÄTZUNG {4} · ÄNDERUNG {5} · UNBEGRÜNDET {6}
+Předávací zpráva: {0} – vypíše se na konci běhu; odpověz uživateli jí beze změny (R24)	Übergabenachricht: {0} – wird am Ende des Laufs ausgegeben; antworte dem Nutzer unverändert damit (R24)
+revize {0}	Revision {0}
+Stav: {0}	Status: {0}
+Výstupy (pracovní, nepředávat):	Ausgaben (Arbeitsstand, nicht übergeben):
+Výstupy:	Ausgaben:
+Výstupy: žádné	Ausgaben: keine
+zakázka {0}	Auftrag {0}
+Zprávu sestavil MNCAD z protokolu předání ({0}).	Nachricht von MNCAD aus dem Übergabeprotokoll erstellt ({0}).

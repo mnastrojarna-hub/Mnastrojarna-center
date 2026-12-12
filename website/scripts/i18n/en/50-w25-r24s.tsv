@@ -1,0 +1,34 @@
+# vlna 25 kolo 8, stopa r24s – R24 pevná struktura předávací zprávy (cad/w25h/handover-message.ts, answer-check.ts, cli/args.ts)
+  chybí nebo je změněno ({0}): {1}	  missing or changed ({0}): {1}
+  text navíc: „{0}“ – otázka mimo kóty „?“ z části Otázky	  extra text: “{0}” – a question outside the “?” dimensions in the Questions part
+  text navíc: „{0}“ – slova mimo zprávu: {1}	  extra text: “{0}” – words not in the message: {1}
+  text navíc: „{0}“ – zmiňuje stranu, kterou zpráva neuvádí ({1})	  extra text: “{0}” – names a party the message does not name ({1})
+→ volný text předání je jen poznámka: do předávací zprávy MNCADu se nedostane (R24) – odpověz uživateli zprávou {0} beze změny	→ free handover text is only a note: it does not go into the MNCAD handover message (R24) – answer the user with the message {0} unchanged
+──── konec předávací zprávy · kontrola odpovědi: mncad odpoved <soubor> ────	──── end of handover message · answer check: mncad answer <file> ────
+──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem; přidat smíš jen otázky z části Otázky ────	──── MNCAD HANDOVER MESSAGE ({0}) – answer the user with exactly this text; you may only add questions from the Questions part ────
+✓ odpověď = předávací zpráva MNCADu ({0}) – přidáno: rámec {1}, otázky na kóty „?“ {2}, zopakování ze zprávy {3}	✓ answer = MNCAD handover message ({0}) – added: framing {1}, questions on “?” dimensions {2}, repeats from the message {3}
+✗ odpověď se liší od předávací zprávy MNCADu ({0}) – R24	✗ the answer differs from the MNCAD handover message ({0}) – R24
+BLOKOVÁNO – nepředáno	BLOCKED – not handed over
+BLOKOVÁNO agentem – důvod do zprávy nepřevzat (žádal o kontrolu nebo přenášel odpovědnost, R24); důvod je v protokolu	BLOCKED by the agent – reason not taken into the message (it asked for a check or shifted responsibility, R24); the reason is in the protocol
+Díl: {0}	Part: {0}
+kóta {0} „{1}“ – jaká je správná hodnota?	dimension {0} “{1}” – what is the correct value?
+MNCAD – předávací zpráva	MNCAD – handover message
+mncad odpoved <odpověď.txt|-> [--zprava mncad-out/predani.txt] – chybí soubor s odpovědí agenta	mncad answer <answer.txt|-> [--message mncad-out/predani.txt] – the file with the agent's answer is missing
+mncad: odpověď „{0}“ nelze přečíst: {1}	mncad: cannot read the answer “{0}”: {1}
+mncad: předávací zpráva „{0}“ neexistuje – nejdřív `předat` (mncad run … --out {1}); zpráva se zapíše do {2}	mncad: the handover message “{0}” does not exist – first `handover` (mncad run … --out {1}); the message is written to {2}
+NATIVNÍ – deník zakázky přehrán v čisté relaci	NATIVE – job journal replayed in a clean session
+Odkaz: žádný	Link: none
+Odpověz uživateli zprávou {0} beze změny; přidat smíš jen pozdrav a otázky z části Otázky (kóty „?“). Ověřuje MNCAD protokolem, ne uživatel.	Answer the user with the message {0} unchanged; you may only add a greeting and questions from the Questions part (“?” dimensions). MNCAD verifies by its protocol, not the user.
+Otázky ke kótám „?“ ({0}):	Questions about “?” dimensions ({0}):
+Otázky: žádné	Questions: none
+Otevřené body: žádné	Open items: none
+PDF výkres	PDF drawing
+Protokol předání: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}	Handover protocol: MATCH {0} · MISMATCH {1} · MISSING {2} · ILLEGIBLE {3} · ESTIMATE {4} · CHANGE {5} · UNJUSTIFIED {6}
+Předávací zpráva: {0} – vypíše se na konci běhu; odpověz uživateli jí beze změny (R24)	Handover message: {0} – printed at the end of the run; answer the user with it unchanged (R24)
+revize {0}	revision {0}
+Stav: {0}	State: {0}
+Výstupy (pracovní, nepředávat):	Outputs (working, do not hand over):
+Výstupy:	Outputs:
+Výstupy: žádné	Outputs: none
+zakázka {0}	job {0}
+Zprávu sestavil MNCAD z protokolu předání ({0}).	Message compiled by MNCAD from the handover protocol ({0}).
