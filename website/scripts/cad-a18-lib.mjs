@@ -61,7 +61,7 @@ export const SCENARIOS = [
     gui: "Tvorba › Trubka: Ø vnější, Ø vnitřní, Délka, OK",
   },
   {
-    id: "skica-vysunout", title: "skica + vysunout", heads: ["skica", "obdélník", "vysunout"], setup: "",
+    id: "skica-vysunout", title: "skica + vysunout", heads: ["skica", "obdélník", "vysunout", "vysuň"], setup: "",
     cmd: { cs: "skica XY: obdélník 40 20\nvysunout 12,5", en: "sketch XY: rect 40 20\nextrude 12.5", de: "skizze XY: rechteck 40 20\nextrudieren 12,5" },
     human: [
       { kind: "rozkazovací tvar + jednotka", line: "skica XY: obdélník 40 20\nvysuň 12,5 mm" },
@@ -276,3 +276,43 @@ export const hasAdvice = (line) => /myslíte|did you mean|meinten|použijte|zkus
 
 /** cesty matice (sloupce) */
 export const PATHS = ["text-cs", "text-en", "text-de", "lidské", "překlep", "GUI", "API (window.mncad)", "CLI", "MCP"];
+
+/**
+ * Úsporný protokol MNCAD/1 (odpověď MCP s rozpočtem 2048 B nemá lidské detaily): řádek `measure` (V v cm³ na 3 desetinná
+ * místa, min/max obálky, faces/edges/solids) a `status` (feat=počet prvků). Strom typů tu není – porovná se jeho délka.
+ */
+export function parseKv(text) {
+  const t = String(text ?? "");
+  const out = { V: NaN, Vtol: NaN, bbox: null, faces: NaN, edges: NaN, solids: NaN, feat: NaN, errors: [] };
+  const ms = t.split("\n").filter((l) => /\bmeasure\b/.test(l) && /\bsolids=/.test(l));
+  const m = ms.at(-1);
+  if (m) {
+    const g = (k) => new RegExp(`\\b${k}=(\\S+)`).exec(m)?.[1];
+    const v = /^(-?[\d.]+)(mm3|cm3|dm3)$/.exec(g("V") ?? "");
+    if (v) {
+      const f = { mm3: 1, cm3: 1e3, dm3: 1e6 }[v[2]];
+      out.V = Number(v[1]) * f;
+      const dec = (v[1].split(".")[1] ?? "").length;
+      out.Vtol = 0.5 * 10 ** -dec * f + 1e-6;
+    }
+    const mn = g("min")?.split(",").map(Number);
+    const mx = g("max")?.split(",").map(Number);
+    if (mn?.length === 3 && mx?.length === 3) out.bbox = [mn[0], mx[0], mn[1], mx[1], mn[2], mx[2]];
+    for (const k of ["faces", "edges", "solids"]) out[k] = Number(g(k));
+  }
+  const st = t.split("\n").filter((l) => /\bstatus\b/.test(l) && /\bfeat=/.test(l)).at(-1);
+  if (st) out.feat = Number(/\bfeat=(\d+)/.exec(st)?.[1]);
+  out.errors = t.split("\n").filter((l) => /^\s*✗/.test(l)).map((l) => l.trim());
+  return out;
+}
+
+/** úsporný výsledek (parseKv) proti referenci (parseMetrics): objem v přesnosti tisku, obálka 1e-2 (tisk 3 des. míst), počty, délka stromu */
+export function sameKv(a, b) {
+  const d = [];
+  if (!a || !b) return { ok: false, diff: ["chybí metriky"] };
+  if (!(Number.isFinite(a.V) && Number.isFinite(b.V)) || Math.abs(a.V - b.V) > a.Vtol) d.push(`objem ${a.V} ≠ ${b.V} (±${a.Vtol})`);
+  if (!a.bbox || !b.bbox || a.bbox.some((x, i) => !(Math.abs(x - b.bbox[i]) <= 1e-2))) d.push(`obálka ${a.bbox} ≠ ${b.bbox}`);
+  for (const k of ["faces", "edges", "solids"]) if (a[k] !== b[k]) d.push(`${k} ${a[k]} ≠ ${b[k]}`);
+  if (a.feat !== b.tree.length) d.push(`počet prvků ${a.feat} ≠ ${b.tree.length}`);
+  return { ok: !d.length, diff: d };
+}

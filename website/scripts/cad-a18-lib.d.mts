@@ -10,3 +10,6 @@ export function sameMetrics(a: Metrics | null | undefined, b: Metrics | null | u
 export function fmtMetrics(m: Metrics | null | undefined): string;
 export function hasAdvice(line: string): boolean;
 export const PATHS: string[];
+export interface KvMetrics { V: number; Vtol: number; bbox: number[] | null; faces: number; edges: number; solids: number; feat: number; errors: string[] }
+export function parseKv(text: string): KvMetrics;
+export function sameKv(a: KvMetrics, b: Metrics | null): { ok: boolean; diff: string[] };
