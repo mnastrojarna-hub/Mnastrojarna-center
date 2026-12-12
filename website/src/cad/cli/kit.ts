@@ -3,7 +3,8 @@
  * do projektu jedním příkazem. Zdroj je složka `agent-kit/` vedle svazku (balík npm) nebo `public/cad/agent-kit/`
  * repozitáře (vývoj). Stejné soubory jsou ke stažení na webu: https://www.mnastrojarna.cz/cad/agent-kit/README.md.
  *
- * claude: `.claude/skills/mncad/SKILL.md`, `.claude/hooks/mncad-guard.mjs`, hák v `.claude/settings.json` (doplní se do
+ * claude: `.claude/skills/mncad/SKILL.md`, `.claude/hooks/mncad-guard.mjs` (PreToolUse) a `mncad-stop.mjs` (Stop – kontrola
+ *         odpovědi, kolo 9), háky v `.claude/settings.json` (doplní se do
  *         existujícího nastavení), server `mncad` v `.mcp.json`;
  * codex:  blok pravidel do `AGENTS.md` (mezi značkami MNCAD-KIT, opakovaná instalace ho nahradí), profil `mncad-codex.toml`.
  * Existující jiný soubor se bez `--force` nepřepíše (vypíše se „ponecháno“).
@@ -60,15 +61,24 @@ const writeJson = (file: string, v: unknown) => {
   fs.writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
 };
 
-/** hák kitu do nastavení Claude Code (existující háky zůstanou) */
+/** háky kitu do nastavení Claude Code (existující háky zůstanou): PreToolUse mncad-guard, Stop mncad-stop (kolo 9, r24m) */
 export function mergeSettings(cur: Record<string, unknown> | null, kit: Record<string, unknown>): { value: Record<string, unknown>; changed: boolean } {
   const v: Record<string, unknown> = cur ? JSON.parse(JSON.stringify(cur)) : {};
   const hooks = (v.hooks && typeof v.hooks === "object" ? v.hooks : (v.hooks = {})) as Record<string, unknown>;
-  const list = (Array.isArray(hooks.PreToolUse) ? hooks.PreToolUse : (hooks.PreToolUse = [])) as unknown[];
-  if (JSON.stringify(list).includes("mncad-guard.mjs")) return { value: v, changed: false };
-  const ours = ((kit.hooks as Record<string, unknown>).PreToolUse as unknown[])[0];
-  list.push(ours);
-  return { value: v, changed: true };
+  const kitHooks = (kit.hooks ?? {}) as Record<string, unknown>;
+  let changed = false;
+  for (const [ev, mark] of [
+    ["PreToolUse", "mncad-guard.mjs"],
+    ["Stop", "mncad-stop.mjs"],
+  ] as const) {
+    const ours = Array.isArray(kitHooks[ev]) ? (kitHooks[ev] as unknown[])[0] : undefined;
+    if (ours === undefined) continue;
+    const list = (Array.isArray(hooks[ev]) ? hooks[ev] : (hooks[ev] = [])) as unknown[];
+    if (JSON.stringify(list).includes(mark)) continue;
+    list.push(ours);
+    changed = true;
+  }
+  return { value: v, changed };
 }
 
 /** server mncad do `.mcp.json` */
@@ -107,6 +117,7 @@ export function installKit(a: KitArgs, io: Io): string {
     for (const [from, to] of [
       ["skills/mncad/SKILL.md", ".claude/skills/mncad/SKILL.md"],
       ["hooks/mncad-guard.mjs", ".claude/hooks/mncad-guard.mjs"],
+      ["hooks/mncad-stop.mjs", ".claude/hooks/mncad-stop.mjs"], // vlna 25 kolo 9 (r24m): povinná kontrola odpovědi
     ]) {
       const dst = path.join(dir, to);
       steps.push({ file: rel(dst), state: copy(path.join(c, from), dst, a.force) });

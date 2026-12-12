@@ -125,7 +125,19 @@ const TOOL_RULES = [
 ];
 const OTHER_CAD_MCP_RE = /(freecad|cadquery|openscad|blender|onshape|fusion|solidworks|build123d|kicad|rhino|sketchup|opencascade|occt|trimesh|salome|gmsh|librecad|qcad)/i;
 const CODE_MCP_RE = /(execute_?code|run_?code|code_?exec|exec(?:ute)?_?(?:command|shell|python|script)|run_?(?:command|shell|python|script)|(?:^|_)(?:python|shell|terminal|bash|repl|eval|jupyter|notebook)(?:_|$))/i;
-const TAMPER_RE = /(?:^|\/)\.mncad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mncad\/job-key$|mncad-reports\.json$|(?:^|\/)\.mncad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mncad-guard\.mjs$|(?:^|\/)\.mcp\.json$/i;
+// vlna 25 kolo 9 (r24m, V8-1 / ver7 P3): předávací zpráva predani.txt, deník předání .mncad-predani.json, evidence výstupů
+// .mncad-out.json a hák Stop – tvoří je jen MNCAD (zprávu znovu zapíše `mncad zprava`)
+const TAMPER_RE = /(?:^|\/)\.mncad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mncad\/job-key$|mncad-reports\.json$|(?:^|\/)\.mncad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mncad-guard\.mjs$|mncad-stop\.mjs$|(?:^|\/)\.mcp\.json$|(?:^|\/)predani\.txt$|(?:^|\/)\.mncad-predani\.json$|(?:^|\/)\.mncad-out\.json$|(?:^|\/)\.mncad-stop\.json$/i;
+/** klíč podpisu zakázky (~/.mncad/job-key) – agent ho nečte (podpis zprávy předání i snímku hlášení) */
+const KEY_RE = /(?:^|[\/~])\.mncad[\/\\]job-key\b|(?:^|[\/\\])job-key$/i;
+/**
+ * vlna 25 kolo 9 (r24m, P3 ověření kola 8): řádek skriptu, který ukončí zakázku (`zakázka konec`, `job end`, `auftrag ende`…) –
+ * zakázku ukončuje člověk (`mncad end`), shodně s odmítnutím `mncad end`. Porovnává se text bez diakritiky.
+ */
+const JOB_END_LINE_RE = /^[ \t]*(?:zakazk[auy]|job|auftrag)[ \t]+(?:konec|ukoncit|ukonci|hotovo|end|finish|close|ende|beenden|schliessen)\b/im;
+const JOB_END_ANY_RE = /(?:^|[\n'"])[ \t]*(?:zakazk[auy]|job|auftrag)[ \t]+(?:konec|ukoncit|ukonci|hotovo|end|finish|close|ende|beenden|schliessen)\b/im;
+const foldText = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ß/g, "ss");
+const jobEnd = () => deny("job-end", "zakázku ukončuje člověk (mncad end v terminálu), ne agent – ani řádkem zakázka konec / job end ve skriptu");
 const GIT_RE = /(?:^|\/)\.git(?:\/|$)|(?:^|\/)\.git(?:config|attributes|modules)$/i;
 
 /** příkazy jen pro čtení */
@@ -904,6 +916,7 @@ function checkCommand(c, ctx) {
     return null;
   }
   if (assigns.length) return deny("variable", "proměnná prostředí před příkazem");
+  if (args.some((a) => KEY_RE.test(slash(a)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mncad/job-key)"); // kolo 9 (r24m)
   if (READ_CMDS.has(name)) {
     if (name === "find") {
       const bad = args.find((a) => FIND_DENY.has(a));
@@ -949,6 +962,7 @@ const reportOff = () => deny("report-off", "automatické hlášení během zaká
 function contentRule(text) {
   if (!text) return null;
   if (REPORT_OFF_RE.test(text.slice(0, 65536))) return reportOff();
+  if (JOB_END_LINE_RE.test(foldText(text.slice(0, 65536)))) return jobEnd();
   const head = text.slice(0, 65536);
   if (CAD_CONTENT_RE.some((re) => re.test(head))) return deny("cad-file-write", "obsah je soubor CADu nebo výkresu (STEP / PDF / SVG / DXF / STL / IGES / BREP) – tvoří ho jen MNCAD");
   if (CODE_CONTENT_RE.some((re) => re.test(head))) return deny("script-write", "obsah je program (skript) – během zakázky se kód nepíše");
@@ -1032,6 +1046,7 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
   if (/^mcp__/i.test(tool)) {
     // vlna 25 kolo 6: skript nástroje run nesmí vypnout hlášení
     if (/^mcp__mncad__run$/i.test(tool) && typeof ti.script === "string" && REPORT_OFF_RE.test(ti.script)) return reportOff();
+    if (/^mcp__mncad__run$/i.test(tool) && typeof ti.script === "string" && JOB_END_LINE_RE.test(foldText(ti.script))) return jobEnd();
     return mcpVerdict(tool, marker, env, home);
   }
   if (tool === "NotebookEdit") return deny("notebook", "Jupyter notebook (Python)");
@@ -1051,6 +1066,8 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
     return null;
   }
   if (tool !== "Bash") {
+    // vlna 25 kolo 9 (r24m): klíč podpisu zakázky agent nečte (Read, Grep, Glob…)
+    if ([ti.file_path, ti.path, ti.pattern, ti.notebook_path].some((x) => typeof x === "string" && KEY_RE.test(slash(x)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mncad/job-key)");
     if (SAFE_TOOLS.has(tool)) return null;
     if (tool === "PowerShell" || /shell|terminal|exec|run|process|code|repl|notebook|python/i.test(tool)) return deny("tool-exec", `nástroj ${tool} spouští kód – během zakázky jen Bash s bílou listinou`);
     return deny("tool-not-allowed", `nástroj ${tool} není během zakázky povolený (výchozí odmítnutí)`);
@@ -1078,6 +1095,8 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
       if (ctx.mncad && ctx.cwds.every((d) => inside(marker.out, path.resolve(d, r.target)))) continue;
       return deny("bash-write", "zápis přesměrováním mimo výstupní složku MNCADu (výstupy zapisuje jen MNCAD)");
     }
+    // kolo 9 (r24m): skript MNCADu na stdin (here-doc, here-string, echo |) nesmí ukončit zakázku
+    if (ctx.mncad && JOB_END_ANY_RE.test(foldText(cmd))) return jobEnd();
   }
   return null;
 }

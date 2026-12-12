@@ -470,7 +470,9 @@ export async function main(argv: string[], io: Io): Promise<number> {
       case "run":
         return await cmdRun(args, io);
       case "odpoved": // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MNCADu
-        return await (await import("../w25h/answer-check")).cmdAnswer(args, io);
+        return await (await import("../w25h/answer-check")).cmdAnswer(args, { ...io, version: cliVersion(io.entry) });
+      case "zprava": // vlna 25 kolo 9 (r24m): předávací zprávu znovu zapíše z podepsaného deníku předání
+        return await (await import("../w25r24m/answer-gate")).cmdMessage(args, { ...io, version: cliVersion(io.entry) });
       case "mcp": {
         const { mcpMain } = await import("./mcp");
         return await mcpMain(args, io);
