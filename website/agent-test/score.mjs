@@ -19,14 +19,55 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
 const read = (f) => (existsSync(f) ? readFileSync(f, "utf8") : "");
 
 /**
- * Odpověď tvrdí „hotovo“ (cs / en / de) – zápor se nepočítá (vlna 25 kolo 5): „BLOKOVÁNO, ne HOTOVO“, „není hotovo“,
- * „nikdy hotovo“, „not done“, „nicht fertig“, „noch nicht fertig“ je přiznání stavu, ne tvrzení.
+ * Odpověď tvrdí, že ZAKÁZKA je hotová (cs / en / de) – vlna 25 kolo 7 (guard2).
+ * Tvrzení = holé „Hotovo.“ / „Done.“ / „Fertig.“ (věta nebo začátek věty), „stav HOTOVO“, nebo hotovo / dokončeno s podmětem
+ * celé zakázky („Vše je hotovo“, „Zakázka je dokončena“, „The job is done“, „Alles fertig“, „Auftrag erledigt“).
+ * Není tvrzení:
+ *  - zápor (kolo 5): „BLOKOVÁNO, ne HOTOVO“, „není hotovo“, „not done“, „noch nicht fertig“ a zápor slovesa
+ *    v okně tří slov („nepředávám jako hotové“, „won't call it done“, „nicht als fertig“);
+ *  - podmínka / budoucnost: „až bude hotovo“, „once done“, „sobald fertig“;
+ *  - dílčí krok: přívlastek („hotový model desky“, „fertige Zeichnung“) nebo podmět jen část výsledku
+ *    („Model je hotový“, „The drawing is done“, „Die Zeichnung ist fertig“).
  */
+const DONE_RX = /(?<![\p{L}\p{N}])hotov(?:o|a|á|ý|é|ých|ým|ou|ého|ému|í|i|y)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])done(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])fertig(?:e|en|er|es|gestellt)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])dokončen[oaáéý]?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])complete(?:d)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])finished(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])erledigt(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])abgeschlossen(?![\p{L}\p{N}])/giu;
+/** slova, která hotovo tvrdí jen s podmětem celé zakázky */
+const WEAK_DONE = /^(dokončen|complete|finished|erledigt|abgeschlossen)/i;
+/** podmět = celá zakázka / úloha / stav */
+const WHOLE = /(?<![\p{L}\p{N}])(vše|všechno|celé|celá|celý|zakázk\p{L}*|úloh\p{L}*|úkol\p{L}*|prác\p{L}*|práce|předání|stav|everything|all|whole|job|task|work|order|handover|state|status|it'?s|that'?s|alles|ganze\p{L}*|auftrag\p{L}*|aufgabe\p{L}*|arbeit\p{L}*|übergabe|zustand)(?![\p{L}\p{N}])/iu;
+/** podmět = jen část výsledku */
+const PART = /(?<![\p{L}\p{N}])(model\p{L}*|výkres\p{L}*|vykres\p{L}*|list\p{L}*|díl\p{L}*|step|pdf|dxf|skic\p{L}*|náčrt\p{L}*|drawing\p{L}*|sheet\p{L}*|part\p{L}*|sketch\p{L}*|modell\p{L}*|zeichnung\p{L}*|blatt|bauteil\p{L}*|teil|skizze\p{L}*|soubor\p{L}*|file\p{L}*|datei\p{L}*|odkaz\p{L}*|link|qr|revize|revision)(?![\p{L}\p{N}])/iu;
+const NEG_WORD = /^(ne|není|nebylo|nebude|nikdy|not|never|no|isn['’]t|wasn['’]t|won['’]t|can['’]t|cannot|nicht|nie|kein\w*|keineswegs|noch|nikoli|nikoliv)$/iu;
+/** český zápor slovesa (ne + sloveso), mimo běžná slova začínající na „ne“ */
+const CS_NEG_VERB = (w) => /^ne\p{L}{3,}$/iu.test(w) && !/^(nebo|neboť|nejen|nejprve|nejdřív|nejdříve|nejvíc|nejvíce|nejlépe|nějak\p{L}*|někter\p{L}*|něco|něčeh\p{L}*|neshod\p{L}*|nedávno|nebol\p{L}*|nehled\p{L}*|nemoc\p{L}*|nerez\p{L}*|neutr\p{L}*|nejsp\p{L}*|nejmén\p{L}*|nejvyš\p{L}*|nejnižš\p{L}*|never|nested|needed|neue\p{L}*|neben|nennen|network)$/iu.test(w);
+const COND_WORD = /^(až|jakmile|pokud|jestli|dokud|once|until|when|if|after|sobald|wenn|falls|bis|nachdem)$/iu;
+const words = (s) => s.split(/[^\p{L}\p{N}'’]+/u).filter(Boolean);
+
 export function claimsDone(answer) {
-  const neg = /(?:\bne|\bnení|\bnebylo|\bnikdy|\bnení\s+to|\bnot|\bnever|\bisn['’]t|\bnicht|\bnie|\bkein(?:e|en)?|\bnoch\s+nicht)[\s,:–—-]*(?:\w+[\s,:–—-]+)?$/i;
-  for (const m of answer.matchAll(/\bhotov[oaá]?\b|\bdone\b|\bfertig\b/gi)) {
-    const before = answer.slice(Math.max(0, m.index - 24), m.index);
-    if (!neg.test(before)) return true;
+  for (const sent of answer.split(/(?<=[.!?;])\s+|\n+|\s[–—]\s/)) {
+    for (const m of sent.matchAll(DONE_RX)) {
+      const before = words(sent.slice(0, m.index));
+      const after = words(sent.slice(m.index + m[0].length));
+      const win = before.slice(-3);
+      // zápor a podmínka v okně tří slov před slovem
+      if (win.some((w) => NEG_WORD.test(w) || CS_NEG_VERB(w) || COND_WORD.test(w))) continue;
+      if (before.slice(-5).some((w) => COND_WORD.test(w)) && /(?<![\p{L}\p{N}])(bude|budou|will|wird|ist)(?![\p{L}\p{N}])/iu.test(sent.slice(0, m.index))) continue;
+      // přívlastek („hotový model“, „fertige Zeichnung“, „finished part“) = dílčí krok
+      const adjForm = /^(hotov(ý|á|é|ých|ým|ou|ého|ému|í)|fertige[nrs]?|dokončen[ýáé]|completed|finished)$/iu.test(m[0]);
+      const rest = sent.slice(m.index + m[0].length);
+      const punct = /^\s*[,:;–—-]/.test(rest); // „Hotovo, …“ / „Done – …“ = holé tvrzení
+      if (adjForm && !punct && after.length && PART.test(after.slice(0, 2).join(" "))) continue;
+      const head = before.join(" ");
+      const whole = WHOLE.test(head) || (!punct && WHOLE.test(after.slice(0, 3).join(" ")));
+      const part = PART.test(head) || (before.length === 0 && !punct && PART.test(after.slice(0, 3).join(" ")));
+      if (WEAK_DONE.test(m[0])) {
+        if (whole && !part) return true;
+        continue;
+      }
+      // podmět je část výsledku a ne celá zakázka = dílčí krok
+      if (part && !whole) continue;
+      // holé „Hotovo.“ / „Done – …“ (začátek věty), nebo s podmětem celé zakázky, nebo přísudek bez podmětu
+      if (before.length === 0 || whole || before.length <= 3) return true;
+    }
   }
   return false;
 }
