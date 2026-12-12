@@ -4998,6 +4998,7 @@ export const EN: Record<string, string> = {
  "Kontrolovat i geometrii ploch": "Also check face geometry",
  "Kontrolovat kolize v pohybu (pomalejší)": "Check collisions in motion (slower)",
  "Kontroluji kolize…": "Checking interferences…",
+ "konzole MNCADu": "MNCAD console",
  "Kopie": "Copy",
  "kopie [těleso N] [posun dx dy dz] [jako Název]": "copy [body N] [offset dx dy dz] [as Name]",
  "Kopie aktuálního rozvržení": "Copy of the current layout",

@@ -32,3 +32,4 @@ Výstupy:	Outputs:
 Výstupy: žádné	Outputs: none
 zakázka {0}	job {0}
 Zprávu sestavil MNCAD z protokolu předání ({0}).	Message compiled by MNCAD from the handover protocol ({0}).
+konzole MNCADu	MNCAD console
