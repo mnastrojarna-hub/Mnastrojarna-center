@@ -110,3 +110,12 @@ describe("integrace kola 5: souhra A21 × zadání se změnou a počtem", () => 
     ]);
   });
 });
+
+describe("integrace kola 5: lineární řada děr v zadání", () => {
+  it("„díra Ø6 skrz v 10; 15, 3× po 10 ve směru X“ = 3 díry v 10;15, 20;15, 30;15", () => {
+    const f = briefFacts(["Deska 40 × 30 × 10, díra Ø6 skrz v 10; 15, 3× po 10 ve směru X"]);
+    expect(f.holes.map((h) => [h.d, h.n, h.pos])).toEqual([[6, 3, [[10, 15], [20, 15], [30, 15]]]]);
+    // bez směru: jen počet, polohy nekontrolované (nic se nedomýšlí)
+    expect(briefFacts(["díra Ø6 skrz v 10; 15, 3× po 10"]).holes.map((h) => [h.n, h.pos])).toEqual([[3, []]]);
+  });
+});

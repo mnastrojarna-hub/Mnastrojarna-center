@@ -24,10 +24,10 @@ Prvky:
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (5, z toho vygenerovaných 3):
-  přední: 30 (zadáno 60) * ⚠ · 30 · 10
-  horní: Ø8 * ⚠ · 40
+  přední: 30 · 10 · 30 (zadáno 60) * ⚠
+  horní: 40 · Ø8 * ⚠
   (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)
-Id (výkres upravit / smazat / značka na <id>): a1 60 (přední) · a2 Ø8 (horní) · a3 30 (přední) · a4 40 (horní) · a5 10 (přední)
+Id (výkres upravit / smazat / značka na <id>): a4 30 (přední) · a5 40 (horní) · a6 10 (přední) · a7 60 (přední) · a8 Ø8 (horní)
 Duplicity: žádné
 Kontrola kót: velikosti 3/3 · polohy 0/0 · tolerance neověřeny (funkční prvky nevyznačeny)
 U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
@@ -40,14 +40,14 @@ Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – s
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
-⚠ Přepočet: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a1 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
+⚠ Přepočet: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a7 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
   přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
   horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
-⚠ řádek 4: list List 1: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a1 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
-⚠ řádek 4: list List 1: ruční kóty po změně modelu neodpovídají geometrii (2): a1 60 (přední) – přichycena ke změněné geometrii, na listu teď 30; a2 Ø8 (horní) – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů – přichycenou kótu zkontrolujte a potvrďte (výkres upravit a1 odsazení=…); kótu bez geometrie vložte znovu nebo smažte (výkres smazat a2)
+⚠ řádek 4: list List 1: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a7 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
+⚠ řádek 4: list List 1: ruční kóty po změně modelu neodpovídají geometrii (2): a7 60 (přední) – přichycena ke změněné geometrii, na listu teď 30; a8 Ø8 (horní) – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů – přichycenou kótu zkontrolujte a potvrďte (výkres upravit a7 odsazení=…); kótu bez geometrie vložte znovu nebo smažte (výkres smazat a8)
 ✓ Kvádr 1 (box) · přidáno 12000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
@@ -56,15 +56,15 @@ Geometrie: platná · 1 těleso · rychlá kontrola
 Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 12000 mm³ · těleso platné – 30 × 40 × 10 mm, new, roh [0; 0; 0]
 === run 3 ===
-→ upraveno a1: 60 → 30 (odsazení 10) – výsledek po vyhodnocení listu níže
-→ smazáno 1: a2 Ø8 – id dalších poznámek se posunula (výkres stav) – výsledek po vyhodnocení listu níže
+→ upraveno a7: 60 → 30 (odsazení 10) – výsledek po vyhodnocení listu níže
+→ smazáno 1: a8 Ø8 – id ostatních poznámek se nemění – výsledek po vyhodnocení listu níže
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (4, z toho vygenerovaných 3):
-  přední: 30 * · 30 · 10
+  přední: 30 · 10 · 30 *
   horní: 40
   (* = vlastní kóta uživatele)
-Id (výkres upravit / smazat / značka na <id>): a1 30 (přední) · a2 30 (přední) · a3 40 (horní) · a4 10 (přední)
+Id (výkres upravit / smazat / značka na <id>): a4 30 (přední) · a5 40 (horní) · a6 10 (přední) · a7 30 (přední)
 Duplicity (1): 30 (přední) = 30 (přední)
 Kontrola kót: velikosti 3/3 · polohy 0/0 · tolerance neověřeny (funkční prvky nevyznačeny)
 U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
@@ -83,7 +83,7 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
   přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
   horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
-⚠ řádek 3: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a1 30 = a2 30 – nadbytečnou kótu smažte (výkres smazat a2) nebo ji dejte do závorky (výkres upravit a2 pomocná=ano)
+⚠ řádek 4: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a4 30 = a7 30 – nadbytečnou kótu smažte (výkres smazat a7) nebo ji dejte do závorky (výkres upravit a7 pomocná=ano)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 40 × 10 mm (X 0…30, Y 0…40, Z 0…10) · objem 12 cm³ · ploch 6 · hran 12

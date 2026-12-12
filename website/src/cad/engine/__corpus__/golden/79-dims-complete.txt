@@ -51,7 +51,7 @@ Prvky:
  4. Díra 1 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [15; 15; 20], osa Z
  5. Díra 2 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [85; 45; 20], osa Z
 === run 2 ===
-→ smazáno 10: a1 osa souměrnosti, a2 osa souměrnosti, a3 20, a4 30, a5 30, a6 70, a7 2× Ø8 skrz, a8 100, a9 60, a10 20 – id dalších poznámek se posunula (výkres stav) – výsledek po vyhodnocení listu níže
+→ smazáno 10: a1 osa souměrnosti, a2 osa souměrnosti, a3 20, a4 30, a5 30, a6 70, a7 2× Ø8 skrz, a8 100, a9 60, a10 20 – id ostatních poznámek se nemění – výsledek po vyhodnocení listu níže
 → kóta 100 (horní, vodorovně, hrana) · a1 – výsledek po vyhodnocení listu níže
 → kóta 60 (horní, svisle, hrana) · a2 – výsledek po vyhodnocení listu níže
 → kóta 20 (přední, svisle, hrana) · a3 – výsledek po vyhodnocení listu níže

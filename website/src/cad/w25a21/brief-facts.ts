@@ -141,6 +141,9 @@ export function briefTokens(text: string): { toks: Tok[]; tuples: Tuple[] } {
 const HOLE_W = /\b(?:dira|diry|der|otvor\w*|vrt\w*|skrz|pruchoz\w*|zahloub\w*|holes?|bores?|through|drill\w*|counterbor\w*|countersink\w*|bohrung\w*|loch|locher|durchgehend\w*|senkung\w*)\b|\d\s*[×x]\s*[Øø⌀]|[Øø⌀]\s*\d+(?:[.,]\d+)?\s*h\d/;
 /** věta, která navazuje na předchozí (díra Ø8, hloubka 10; …, první pod úhlem 11,25°) */
 const CONT_W = /^(?:prvni\w*|first|erste\w*|poloha|polohy|uhel|pod|hloubk\w*|hl\.?|depth|deep|tief\w*|skrz|pruchoz\w*|through|durch\w*|rovnomern\w*|evenly|equally|gleichmass\w*|na|on|auf|v|at|bei|tolerance\w*|h\d)\b/;
+/** integrace kola 5: lineární řada „3× po 10 ve směru X“ / „3x at 10 in X direction“ / „3x im Abstand 10 in X-Richtung“ */
+const LIN_RE = String.raw`(\d+)\s*[×x*]\s*(?:po|s\s+roztec\w*|roztec\w*|at|every|pitch|spacing|im\s+abstand(?:\s+von)?|je|alle)\s*(\d+(?:[.,]\d+)?)`;
+const LIN_W = new RegExp(String.raw`^${LIN_RE}`, "u");
 const KIND_W: [BriefKind, RegExp][] = [
   ["pocket", /\b(?:kaps\w*|drazk\w*|vyrez\w*|vybran\w*|zub\w*|hirth|ozuben\w*|osazen\w*|zapich\w*|lopat\w*|pocket\w*|slots?|groove\w*|cutouts?|recess\w*|teeth|tooth|step|tasche\w*|nut|nuten|zahn\w*|zahne|ausschnitt\w*|absatz\w*)\b/],
   ["fillet", /\b(?:zaobl\w*|radius\w*|radiu|fillet\w*|rounded|rounding|rundung\w*|verrund\w*)\b/],
@@ -166,7 +169,7 @@ function clauses(text: string): { text: string; at: number }[] {
   for (const c of out) {
     const fc = fold(c.text.trim());
     const own = HOLE_W.test(fc) || /[Ø⌀]|(?<!\p{L})M\d/u.test(c.text);
-    if (!own && merged.length && CONT_W.test(fc)) merged[merged.length - 1].text += `, ${c.text}`;
+    if (!own && merged.length && (CONT_W.test(fc) || LIN_W.test(fc))) merged[merged.length - 1].text += `, ${c.text}`;
     else merged.push({ ...c });
   }
   return merged;
@@ -205,7 +208,17 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     for (const m of t.matchAll(/\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)/g)) pos.push([Number(m[1]), Number(m[2])]);
     const cnt = new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:[×x*]\s*(?=[Ø⌀m]\s*\d|${COUNT_NOUN})|\s+(?=${COUNT_NOUN}))`, "u").exec(ft); // „6× díra Ø10“ = 6 kusů (integrace kola 5)
     const single = /\b(?:dira|otvor|hole|bore|bohrung|loch)\b/.test(ft);
-    const n = cnt ? Number(cnt[1]) : pos.length ? pos.length : single ? 1 : null;
+    // lineární řada: počet kusů, a se směrem X / Y a jednou polohou i polohy dalších kusů (u = X, v = Y)
+    const lin = new RegExp(LIN_RE, "u").exec(ft);
+    if (lin && pos.length === 1) {
+      const dir = /(?:smer\w*|direction|richtung)\s*([xy])\b|\b([xy])[- ]?(?:direction|richtung)\b/u.exec(ft.slice(lin.index));
+      const ax = dir ? (dir[1] ?? dir[2]) : null;
+      const step = numOf(lin[2]);
+      const [u0, v0] = pos[0];
+      pos.length = 0;
+      if (ax) for (let k = 0; k < Number(lin[1]); k++) pos.push(ax === "x" ? [u0 + k * step, v0] : [u0, v0 + k * step]);
+    }
+    const n = cnt ? Number(cnt[1]) : lin ? Number(lin[1]) : pos.length ? pos.length : single ? 1 : null;
     const angM = /(-?\d+(?:[.,]\d+)?)\s*°/.exec(t);
     const depthM = /(?:hloubk\w*|hl\.|depth|deep|tief\w*)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
     out.push({
