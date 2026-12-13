@@ -1,0 +1,9 @@
+# EN – vlna 25 A18b: rozříznout (split), slova navíc u text / zrcadlit plocha
+ (myslíte „{0}“?)	 (did you mean “{0}”?)
+{0}: neznámé slovo „{1}“{2} – text "ABC" výška 10 hloubka 1 v X Y [Z] [XY|XZ|YZ] [úhel N] [gravírovat]	{0}: unknown word “{1}”{2} – text "ABC" height 10 depth 1 at X Y [Z] [XY|XZ|YZ] [angle N] [engrave]
+prvek Rozříznout (tlačítko Split / Trennen): rovina řízne těleso a ponechá stranu −osy, „obráceně“ stranu +osy; na dvě tělesa = rozdělit (EN splitbodies)	Split feature (Split button): a plane cuts the body and keeps the −axis side, “reverse” keeps the +axis side; into two bodies = splitbodies
+rozříznout XY|XZ|YZ [odsazení N] [obráceně] – ponechá stranu −osy (obráceně = +osy); dvě tělesa: rozdělit	split XY|XZ|YZ [offset N] [reverse] – keeps the −axis side (reverse = +axis); two bodies: splitbodies
+rozříznout: chybí rovina – {0}	split: plane missing – {0}
+rozříznout: neznámé slovo „{0}“ – {1}	split: unknown word “{0}” – {1}
+rozříznout: odsazení je jedno číslo – {0}	split: the offset is a single number – {0}
+zrcadlit: neznámé slovo „{0}“ – zrcadlit plocha F3 [odsazení N] · zrcadlit rovina "Rovina 1" [odsazení N]	mirror: unknown word “{0}” – mirror face F3 [offset N] · mirror plane "Plane 1" [offset N]

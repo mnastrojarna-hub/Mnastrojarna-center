@@ -71,6 +71,7 @@ import { outputsStatusLines } from "./doc-outputs";
 import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
 import { parseXformLine } from "./agent-xform";
 import { splitCutFeature } from "./w25a18/split-cut";
+import { textOddWords } from "./w25a18/text-words";
 import { loftSweepLine, curvePatternLine } from "./agent-loft";
 
 export const AGENT_API_VERSION = 1;
@@ -856,6 +857,8 @@ export function parseAgentText(text: string): AgentProgram {
       if (cmd === "sketch") {
         // RPL-N-SKICA-STAV (kolo 6): neznámé slovo v hlavičce skici se dřív tiše zahodilo („skica stav“ založila prázdnou
         // Skica 2) – `skica stav` = výpis stavu (skici s entitami, vazbami a profilem), jiné slovo = chyba zápisu
+        // vlna 25 A18b: „skica XY odsazení 20 mm:“ – mm za číslem je jen jednotka (dřív ✗ neznámé slovo „mm“)
+        for (let k = headTokens.length - 1; k > 1; k--) if (fold(headTokens[k]) === "mm" && isNum(headTokens[k - 1])) headTokens.splice(k, 1);
         {
           const o0 = parseOpts(headTokens.slice(1));
           const extra = sketchOnSpec(headTokens.slice(1), o0) ? [] : o0.strings.filter((w) => !PLANES[fold(w)] && canon(w) !== "plane"); // „skica rovina XZ“ = základní rovina
@@ -1093,6 +1096,8 @@ export function parseAgentText(text: string): AgentProgram {
           if (!(v > 0)) throw new Error(cmd === "fillet" ? tr("zaoblit potřebuje poloměr: zaoblit 2 [hrany svislé]") : tr("srazit potřebuje velikost: srazit 1 [hrany horní]"));
           const rule = (o.words.edges ?? []).map(fold).concat(numRule(o));
           const feature: Feature = cmd === "fillet" ? { id: uid(), name: named("fillet", nm), type: "fillet", radius: v, edges: "all" } : { id: uid(), name: named("chamfer", nm), type: "chamfer", distance: v, edges: "all" };
+          // vlna 25 A18b: „vše“ + neznámé slovo (zaoblit 3 hrany vše setbak 5) dřív tiše všechny hrany – pravidlo se ověří předem
+          if (rule.some((w) => w === "vse" || w === "all")) selectEdges(rule.filter((w) => !NUMBERED.e.test(w)), [], [[0, 0, 0], [1, 1, 1]]);
           if (!rule.length || rule.includes("vse") || rule.includes("all")) ops.push({ k: "feature", feature, line: no });
           else ops.push({ k: "select", feature, rule, line: no });
           return;
@@ -1159,6 +1164,8 @@ export function parseAgentText(text: string): AgentProgram {
           if (!str) throw new Error(tr("text potřebuje nápis v uvozovkách: text \"ABC\" výška 10 hloubka 1 v X Y [Z]"));
           const at = o.nums.at ?? [];
           const planeWord = o.strings.slice(1).map(fold).find((w) => PLANES[w]);
+          // vlna 25 A18b: neznámé slovo (překlep „hlubka“) dřív tiše výchozí hloubka – ✗ s radou (w25a18/text-words.ts)
+          textOddWords(o.strings.slice(1), fold, PLANES, headTokens[0]);
           ops.push({ k: "feature", feature: { id: uid(), name: named("text", nm), type: "text", text: str, height: o.nums.height?.[0] ?? o.free[0] ?? 10, depth: o.nums.depth?.[0] ?? o.free[1] ?? 1, plane: { kind: "base", name: planeWord ? PLANES[planeWord] : "XY", offset: at[2] ?? 0 }, position: [at[0] ?? 0, at[1] ?? 0], angle: o.nums.angle?.[0] ?? 0, mode: o.flags.has("engrave") || o.flags.has("cut") ? "cut" : "add" }, line: no, fillTop: at.length < 3 });
           return;
         }

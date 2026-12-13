@@ -88,3 +88,34 @@ describe("F6: výchozí poloha roviny nového Rozdělit / Rozříznout = střed 
     expect(res2.metrics!.volume).toBeCloseTo(4000, 3);
   }, 60_000);
 });
+
+describe("A18b: tiché přijetí slov navíc odhalené maticí (překlep = ✗ s radou, model beze změny)", () => {
+  it("text: překlep volby „hlubka“ = ✗ s radou „hloubka“, roviny a mm dál projdou", () => {
+    expect(err('text "AB" výška 10 hlubka 1 v 5 5')).toMatch(/hlubka.*hloubka/);
+    expect(err('text "AB" výška 10 hloubka 1 v 5 5 foo')).toMatch(/foo/);
+    expect(feat('text "AB" výška 10 mm hloubka 1 mm v 5 5')).toMatchObject({ type: "text", height: 10, depth: 1 });
+    expect(feat('text "AB" XZ výška 10 hloubka 2 v 5 5 0')).toMatchObject({ plane: { name: "XZ" }, depth: 2 });
+    expect(feat('text "AB" výška 10 hloubka 1 v 5 5 gravírovat')).toMatchObject({ mode: "cut" });
+  });
+  it("zaoblit / srazit „vše“ + neznámé slovo (setbak) = ✗, ne tiše všechny hrany", () => {
+    expect(err("zaoblit 3 hrany vše setbak 5")).toMatch(/setbak/);
+    expect(err("srazit 1 hrany vše foo")).toMatch(/foo/);
+    expect(feat("zaoblit 3 hrany vše")).toMatchObject({ type: "fillet", edges: "all" });
+    expect(feat("zaoblit 3")).toMatchObject({ type: "fillet", edges: "all" });
+  });
+  it("zrcadlit plocha: slovo navíc / překlep „ploch“ = ✗, správný zápis projde", () => {
+    expect(err("zrcadlit plocha F1 foo")).toMatch(/foo/);
+    expect(err("zrcadlit ploch F1")).toMatch(/ploch/);
+    expect(feat("zrcadlit plocha F1 odsazení 0")).toMatchObject({ type: "mirror", planeDef: { kind: "face" } });
+    expect(feat("mirror face F3")).toMatchObject({ planeDef: { kind: "face", ref: { index: 2 } } });
+  });
+  it("„mm“ za číslem v hlavičce skici a v nástroji skicáře je jen jednotka", () => {
+    const a = parseAgentText("skica XY odsazení 20 mm: obdélník 10 10");
+    expect(a.errors).toEqual([]);
+    expect(norm(a)).toBe(norm(parseAgentText("skica XY odsazení 20: obdélník 10 10")));
+    const sk = "skica XY: úsečka 0 0 40 0; úsečka 40 0 40 20; úsečka 40 20 0 20; úsečka 0 20 0 0\n";
+    const b = parseAgentText(sk + "zaoblit roh e1 e2 5 mm");
+    expect(b.errors).toEqual([]);
+    expect(norm(b)).toBe(norm(parseAgentText(sk + "zaoblit roh e1 e2 5")));
+  });
+});

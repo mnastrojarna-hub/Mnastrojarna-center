@@ -115,7 +115,9 @@ describe("A18 inventář příkazů a ovládacích prvků", () => {
     const listed = Object.values(GUI_MODEL).filter(Array.isArray).flat();
     expect(listed.filter((s) => !ids.has(s)), "neznámý scénář v GUI_MODEL").toEqual([]);
     expect([...new Set(listed)].filter((s) => !new RegExp(`\\bRECIPES\\b[\\s\\S]*["']${s}["']\\s*:`).test(e2e)), "scénář bez receptu v e2e").toEqual([]);
-    expect(SCENARIOS.filter((s) => !listed.includes(s.id)).map((s) => s.id), "scénář bez ovládacího prvku GUI").toEqual([]);
+    // scénář bez tlačítka karty Tvorba (nástroj skicáře, nápověda prvku) nese `noGui` s důvodem – nesmí být zároveň v GUI_MODEL
+    expect(SCENARIOS.filter((s) => !listed.includes(s.id) && !s.noGui).map((s) => s.id), "scénář bez ovládacího prvku GUI (nebo noGui s důvodem)").toEqual([]);
+    expect(SCENARIOS.filter((s) => s.noGui !== undefined && (listed.includes(s.id) || s.noGui.length < 20)).map((s) => s.id), "noGui = jen s důvodem a mimo GUI_MODEL").toEqual([]);
   });
 
   it("odkazy na jiné testy v CAT_TESTS existují", () => {

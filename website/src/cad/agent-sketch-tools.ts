@@ -224,6 +224,8 @@ export function parseSketchToolLine(line: string): SketchToolParse | null {
   let tk = joinPhrases(words(rest), [FREE, ORIGIN_DEST, CORNER]);
   const free = tk.some((t) => FREE.has(fold(t)));
   tk = tk.filter((t) => !FREE.has(fold(t)));
+  // vlna 25 A18b: „zaoblit roh e1 e2 5 mm“ – samostatné mm za číslem je jen jednotka (dřív ✗ použití nástroje)
+  tk = tk.filter((t, i, a) => !(fold(t) === "mm" && i > 0 && isNum(a[i - 1])));
   const f0 = fold(tk[0] ?? "");
   const keep = (cmd: SketchToolCmd): SketchToolParse => ({
     cmd,

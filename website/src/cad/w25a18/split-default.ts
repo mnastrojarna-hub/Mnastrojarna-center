@@ -21,8 +21,10 @@ export function centeredPlaneOffset(plane: PlaneName, bbox: readonly [Vec3, Vec3
 }
 
 /** doplní výchozí polohu roviny nového prvku splitBodies / split (jiný typ nebo bez tělesa = beze změny) */
-export function withCenteredSplit<F extends { type: string; plane?: PlaneName; offset?: number }>(f: F, bbox: readonly [Vec3, Vec3] | null | undefined): F {
-  if ((f.type !== "splitBodies" && f.type !== "split") || !f.plane) return f;
-  const off = centeredPlaneOffset(f.plane, bbox);
+export function withCenteredSplit<F extends { type: string }>(f: F, bbox: readonly [Vec3, Vec3] | null | undefined): F {
+  if (f.type !== "splitBodies" && f.type !== "split") return f;
+  const plane = (f as unknown as { plane?: PlaneName }).plane;
+  if (!plane) return f;
+  const off = centeredPlaneOffset(plane, bbox);
   return off === undefined ? f : { ...f, offset: off };
 }

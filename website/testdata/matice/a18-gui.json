@@ -3,6 +3,30 @@
  "base": "next start (produkční build)",
  "results": [
   {
+   "id": "F6-splitBodies",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "výchozí Poloha roviny (Z) = 5, chybových hlášek 0"
+  },
+  {
+   "id": "F6-split",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "výchozí Poloha roviny (Z) = 5, chybových hlášek 0"
+  },
+  {
+   "id": "FC",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "faceColor + menu:faceColor/* · doc.faceColors {\"0\":\"#e03930\"} = {\"0\":\"#e03930\"}"
+  },
+  {
+   "id": "FC-reset",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "menu:faceColor/reset · doc.faceColors {} = {}"
+  },
+  {
    "id": "kvadr",
    "path": "API (window.mncad)",
    "status": "prošlo",
@@ -265,6 +289,534 @@
    "path": "GUI",
    "status": "prošlo",
    "detail": "V=3926.991 F=4 E=6 S=1 [sketch,sketch,sweep]"
+  },
+  {
+   "id": "zavit",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=9424.778 F=3 E=3 S=1 [cylinder,thread]"
+  },
+  {
+   "id": "zavit",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=9424.778 F=3 E=3 S=1 [cylinder,thread]"
+  },
+  {
+   "id": "dira-zavit",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=23539.467 F=8 E=17 S=1 [box,hole]"
+  },
+  {
+   "id": "dira-zavit",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=23539.467 F=8 E=17 S=1 [box,hole]"
+  },
+  {
+   "id": "prvek-napoveda",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=1000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "prvek-napoveda",
+   "path": "GUI",
+   "status": "neaplikovatelné",
+   "detail": "nápověda polí prvku nemá tlačítko karty Tvorba – v GUI ji dává mikronávod tlačítka (help/tips, kontrolu úplnosti hlídá help/tips.test.ts); měří se, že model zůstane beze změny"
+  },
+  {
+   "id": "zaoblit-elipticke",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11771.917 F=10 E=20 S=1 [box,fillet]"
+  },
+  {
+   "id": "zaoblit-elipticke",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11771.917 F=10 E=20 S=1 [box,fillet]"
+  },
+  {
+   "id": "zaoblit-roh",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=7946.350 F=7 E=15 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "zaoblit-roh",
+   "path": "GUI",
+   "status": "neaplikovatelné",
+   "detail": "nástroj skicáře (okno skici, kategorie skica) – ne tlačítko karty Tvorba; text skicáře = klik hlídá agent-sketch-text.test.ts (stejné jádro sketch-tools)"
+  },
+  {
+   "id": "srazit-roh",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=7875.000 F=7 E=15 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "srazit-roh",
+   "path": "GUI",
+   "status": "neaplikovatelné",
+   "detail": "nástroj skicáře (okno skici, kategorie skica) – ne tlačítko karty Tvorba; text skicáře = klik hlídá agent-sketch-text.test.ts"
+  },
+  {
+   "id": "ukos",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=22561.879 F=6 E=12 S=1 [box,draft]"
+  },
+  {
+   "id": "ukos",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=22561.879 F=6 E=12 S=1 [box,draft]"
+  },
+  {
+   "id": "zrcadlit-plocha",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=6 E=12 S=1 [box,mirror]"
+  },
+  {
+   "id": "zrcadlit-plocha",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=6 E=12 S=1 [box,mirror]"
+  },
+  {
+   "id": "text",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=4048.267 F=46 E=118 S=1 [box,text]"
+  },
+  {
+   "id": "text",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=4048.267 F=46 E=118 S=1 [box,text]"
+  },
+  {
+   "id": "teleso",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=3991.416 F=16 E=36 S=2 [box,copyBody,fillet]"
+  },
+  {
+   "id": "teleso",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=3991.416 F=16 E=36 S=2 [box,copyBody,fillet]"
+  },
+  {
+   "id": "slouceni",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=3000.000 F=6 E=12 S=1 [box,copyBody,combine]"
+  },
+  {
+   "id": "slouceni",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=3000.000 F=6 E=12 S=1 [box,copyBody,combine]"
+  },
+  {
+   "id": "rozriznout",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=3000.000 F=6 E=12 S=1 [box,split]"
+  },
+  {
+   "id": "rozriznout",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=3000.000 F=6 E=12 S=1 [box,split]"
+  },
+  {
+   "id": "zebro",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=104800.000 F=11 E=24 S=1 [box,sketch,rib]"
+  },
+  {
+   "id": "zebro",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=104800.000 F=11 E=24 S=1 [box,sketch,rib]"
+  },
+  {
+   "id": "pruzina",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=1706.579 F=9 E=19 S=1 [ext]"
+  },
+  {
+   "id": "pruzina",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=1706.579 F=9 E=19 S=1 [ext]"
+  },
+  {
+   "id": "zaoblit-setback",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=23309.704 F=26 E=72 S=1 [box,fillet]"
+  },
+  {
+   "id": "zaoblit-setback",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=23309.704 F=26 E=72 S=1 [box,fillet]"
+  },
+  {
+   "id": "ukos-delici",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=23273.615 F=10 E=20 S=1 [box,sketch,draft]"
+  },
+  {
+   "id": "ukos-delici",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=23273.615 F=10 E=20 S=1 [box,sketch,draft]"
+  },
+  {
+   "id": "pushpull",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=30000.000 F=6 E=12 S=1 [box,pushPull]"
+  },
+  {
+   "id": "pushpull",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=30000.000 F=6 E=12 S=1 [box,pushPull]"
+  },
+  {
+   "id": "offsetface",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=22727.655 F=7 E=15 S=1 [box,hole,offsetFace]"
+  },
+  {
+   "id": "offsetface",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=22727.655 F=7 E=15 S=1 [box,hole,offsetFace]"
+  },
+  {
+   "id": "deleteface",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,hole,deleteFace]"
+  },
+  {
+   "id": "deleteface",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,hole,deleteFace]"
+  },
+  {
+   "id": "thicken",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=26400.000 F=6 E=12 S=1 [box,thicken]"
+  },
+  {
+   "id": "thicken",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=26400.000 F=6 E=12 S=1 [box,thicken]"
+  },
+  {
+   "id": "smazat",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "smazat",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box]"
+  },
+  {
+   "id": "datum",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=24500.000 F=12 E=28 S=1 [box,datum,sketch,extrude]"
+  },
+  {
+   "id": "datum",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=24500.000 F=12 E=28 S=1 [box,datum,sketch,extrude]"
+  },
+  {
+   "id": "osa",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,datumAxis]"
+  },
+  {
+   "id": "osa",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,datumAxis]"
+  },
+  {
+   "id": "bod",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,datumPoint]"
+  },
+  {
+   "id": "bod",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,datumPoint]"
+  },
+  {
+   "id": "csys",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,csys]"
+  },
+  {
+   "id": "csys",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=24000.000 F=6 E=12 S=1 [box,csys]"
+  },
+  {
+   "id": "normalie",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=2427.866 F=45 E=96 S=1 [cylinder,sketch,extrude,chamfer,cylinder,cone,thread]"
+  },
+  {
+   "id": "normalie",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=2427.866 F=45 E=96 S=1 [cylinder,sketch,extrude,chamfer,cylinder,cone,thread]"
+  },
+  {
+   "id": "skica-xz",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-xz",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-yz",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-yz",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-xyo",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-xyo",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-xzo",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-xzo",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-yzo",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-yzo",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=8000.000 F=6 E=12 S=1 [sketch,extrude]"
+  },
+  {
+   "id": "skica-plocha",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=12500.000 F=11 E=24 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "skica-plocha",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=12500.000 F=11 E=24 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "skica-plocha-odsazeni",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=12500.000 F=12 E=24 S=2 [box,sketch,extrude]"
+  },
+  {
+   "id": "skica-plocha-odsazeni",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=12500.000 F=12 E=24 S=2 [box,sketch,extrude]"
+  },
+  {
+   "id": "skica-stredni",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=25000.000 F=16 E=36 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "skica-stredni",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=25000.000 F=16 E=36 S=1 [box,sketch,extrude]"
+  },
+  {
+   "id": "adv-chainfillet",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11882.891 F=10 E=20 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-chainfillet",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11882.891 F=10 E=20 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-partingdraft",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11757.181 F=6 E=12 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-partingdraft",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11757.181 F=6 E=12 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-mirrorfeatures",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,ext]"
+  },
+  {
+   "id": "adv-mirrorfeatures",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=4000.000 F=12 E=24 S=2 [box,ext]"
+  },
+  {
+   "id": "adv-scaleabout",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=40500.000 F=6 E=12 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-scaleabout",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=40500.000 F=6 E=12 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-combinetool",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11803.650 F=7 E=15 S=1 [box,cylinder,ext]"
+  },
+  {
+   "id": "adv-combinetool",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11803.650 F=7 E=15 S=1 [box,cylinder,ext]"
+  },
+  {
+   "id": "adv-twist",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=6000.002 F=6 E=12 S=1 [sketch,ext]"
+  },
+  {
+   "id": "adv-twist",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=6000.002 F=6 E=12 S=1 [sketch,ext]"
+  },
+  {
+   "id": "adv-dome",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=15769.911 F=8 E=18 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-dome",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=15769.911 F=8 E=18 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-textoncyl",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=28270.080 F=24 E=57 S=1 [cylinder,ext]"
+  },
+  {
+   "id": "adv-textoncyl",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=28270.080 F=24 E=57 S=1 [cylinder,ext]"
+  },
+  {
+   "id": "adv-lipgroove",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=11232.000 F=11 E=24 S=1 [box,ext]"
+  },
+  {
+   "id": "adv-lipgroove",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=11232.000 F=11 E=24 S=1 [box,ext]"
+  },
+  {
+   "id": "gear-spur",
+   "path": "API (window.mncad)",
+   "status": "prošlo",
+   "detail": "V=29465.209 F=148 E=438 S=1 [ext]"
+  },
+  {
+   "id": "gear-spur",
+   "path": "GUI",
+   "status": "prošlo",
+   "detail": "V=29465.209 F=148 E=438 S=1 [ext]"
   }
  ]
 }

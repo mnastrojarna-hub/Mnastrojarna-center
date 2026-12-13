@@ -139,6 +139,8 @@ function parseGap(cmd: string, tk: string[], opts: GapParse, named: (type: Featu
       if (fi < 0 && pi < 0) return null;
       const rest = tk.filter((_, i) => !(fi >= 0 && (i === fi || (FACE.has(w[fi]) && i === fi + 1))) && !(pi >= 0 && (i === pi || i === pi + 1)));
       const o = opts.parse(rest);
+      // vlna 25 A18b: neznámé slovo („zrcadlit plocha F1 foo“, „zrcadlit ploch F1“) dřív tiše zrcadlilo podle F1
+      if (o.strings.length) throw new Error(tr("zrcadlit: neznámé slovo „{0}“ – zrcadlit plocha F3 [odsazení N] · zrcadlit rovina \"Rovina 1\" [odsazení N]", o.strings.join(" ")));
       const off = o.nums.offset?.[0] ?? 0;
       let planeDef: PlaneDef;
       if (fi >= 0) {
