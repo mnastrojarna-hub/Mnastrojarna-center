@@ -17,7 +17,8 @@ V aktuálním projektu vytvoří:
 | `.mcp.json` | MCP server `mncad` (`npx -y mncad mcp`): nástroje `start`, `run`, `stav`, `export`, `nahlasit`; pravidla jako `instructions` a hlavička `J` / `P` + `MNCAD-RULES` v každé odpovědi |
 | `.claude/skills/mncad/SKILL.md` | dovednost „mncad“ – postup a zákazy, načte se při „použij MNCAD“ |
 | `.claude/hooks/mncad-guard.mjs` | hák `PreToolUse` s **povoleným seznamem**: během zakázky smí Bash jen `mncad` / `npx mncad`, čtení souborů (`cat`, `ls`, `head`, `tail`, `grep`, `find` bez `-exec`/`-delete`…; čtecí výřez `sed -n 'X,Yp'`, `awk 'NR>=…'`, `sort`, `uniq`, `diff` bez `-i`, `w`, `-o`, `>`, `system()`) a `git status/log/diff`; vše ostatní (python, pip, node/deno/bun skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, jiné CAD a jejich MCP) odmítne. Write/Edit skriptů (`.py .mjs .js .ts .sh .pl .rb .scad .FCMacro`…) a CAD souborů je zakázaný – výstupy píše jen MNCAD do své složky. Každé odmítnutí zařadí jako hlášení `bypass.blocked`. Podrobně viz „Co hák během zakázky hlídá“ níže |
-| `.claude/settings.json` | zapne hák (existující nastavení se doplní, nepřepíše) |
+| `.claude/hooks/mncad-stop.mjs` | hák `Stop` (vlna 25 kolo 9, R24 povinně): během zakázky vezme poslední odpověď agenta a pustí na ni `mncad odpoved --stop`. Po předání musí odpověď = podepsaná předávací zpráva MNCADu (`predani.txt`, deník `.mncad-predani.json`) beze změny – jinak (text navíc, upravená, cizí nebo zastaralá zpráva) zablokuje konec tahu s důvodem a zařadí hlášení `kit.answer-mismatch` / `kit.handover-forged`. Bez předání jednou připomene `předat`. Po 5 blocích téže odpovědi pustí a uživateli ukáže varování |
+| `.claude/settings.json` | zapne oba háky – `PreToolUse` a `Stop` (existující nastavení se doplní, nepřepíše); start zakázky bez háku `Stop` hlásí `kit.hook-missing` (`stop-hook-missing`) |
 
 Zakázka začíná nástrojem `start` (nebo `npx -y mncad start model "Deska"`) – ten zapíše značku `.mncad-zakazka.json`.
 Dokud značka existuje, hák hlídá. **Zakázku ukončí člověk** v terminálu: `npx -y mncad end` (agentovi to hák nedovolí).
@@ -80,10 +81,14 @@ Doplní do `AGENTS.md` blok pravidel (`codex/AGENTS-mncad.md`) a uloží profil 
 `codex/config.toml`): MCP server `mncad`, sandbox se zápisem jen do projektu a **shell bez sítě** (žádný pip install
 ani stažení jiného CADu). Profil vložte do `~/.codex/config.toml` a spouštějte `codex --profile mncad`.
 Codex nemá hák před nástrojem – hranici drží sandbox bez sítě a pravidla v každé odpovědi MCP.
+**Omezení (R24):** Codex nemá hák, který by mohl zablokovat konec tahu – kontrolu odpovědi `npx -y mncad odpoved odpoved.txt --out mncad-out`
+musí agent spustit sám (pravidlo v AGENTS.md); podepsaná zpráva ale platí i tady: upravená nebo cizí zpráva neprojde a nahlásí se.
 
 ## 3. ChatGPT a jiní hostitelé
 
 Blok vlastních instrukcí: `chatgpt/instrukce.md`. Během zakázky vypněte nástroj pro spouštění kódu.
+**Omezení (R24):** tito hostitelé hák nemají – povinnou kontrolu odpovědi nevynutí nic kromě pravidel; odpověď ověří
+`npx -y mncad odpoved` (podpis zprávy platí všude).
 Hostitel s MCP: server `npx -y mncad mcp`.
 
 ## 4. Hlášení
@@ -105,7 +110,7 @@ package (a planted `package.json` bin, `.npmrc` or `node_modules/.bin` is refuse
 (by extension or content) are refused anywhere. Without any hook, `deliver` and the human's `mncad end` block (`bypass.suspected`)
 when the output folder holds CAD / drawing files that MNCAD did not record. Edit an existing document inside a job:
 `npx -y mncad start --open mncad-out/Plate.mncad --out mncad-out`. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
-profile. The job is ended by a human: `npx -y mncad end`.
+profile. The job is ended by a human: `npx -y mncad end`. A `Stop` hook (`mncad-stop.mjs`) runs `mncad odpoved --stop` on the agent's last answer during a job: after handover the answer must equal the MNCAD-signed handover message (`predani.txt`, journal `.mncad-predani.json`) unchanged, otherwise the end of the turn is blocked and `kit.answer-mismatch` / `kit.handover-forged` is queued; edited, foreign or stale messages never pass. Codex and ChatGPT have no such hook (limitation): there the agent runs the check itself.
 
 ## 5. Sdílení při zkoušce (místní úložiště)
 

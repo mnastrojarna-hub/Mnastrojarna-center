@@ -8,7 +8,10 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
   `npx -y mncad start …` / `npx -y mncad run … --out mncad-out --strict` / `npx -y mncad report "…"`.
 - Během zakázky (soubor `.mncad-zakazka.json` existuje) nespouštěj Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh ani
   jiný CAD a nepiš ručně soubory CADu ani výkresu (`.mncad/.step/.stl/.dxf/.pdf/.svg`…) nikde.
-  Zakázku ukončuje jen člověk (`mncad end`).
+  Zakázku ukončuje jen člověk (`mncad end`; ani řádek `zakázka konec` ve skriptu).
+- Odpověď uživateli = předávací zpráva MNCADu (`mncad-out/predani.txt`, podepsaná) beze změny; před odpovědí ji ověř
+  `npx -y mncad odpoved odpoved.txt --out mncad-out` (Codex nemá hák Stop – kontrolu spouštíš sám). Zprávu nikdy
+  neupravuj; znovu ji vypíše `npx -y mncad zprava --out mncad-out`.
   Soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`).
 - Existující dokument upravuj v zakázce: `npx -y mncad start --open mncad-out/Deska.mncad --out mncad-out`.
 - Každou chybu a zádrhel nahlas (`nahlasit` / `mncad report "…"`), i když šlo pokračovat. Výsledek předávej podle

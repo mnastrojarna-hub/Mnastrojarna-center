@@ -22,6 +22,9 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
    odpověď uživateli = tato zpráva beze změny**; přidat smíš jen pozdrav a otázky z části „Otázky ke kótám „?““.
    Text v `předat "…"` je jen poznámka, do zprávy se nedostane. Ověř: `npx -y mncad odpoved odpoved.txt --out mncad-out`
    (exit 0 = shoda).
+   Zprávu nikdy neupravuj ani nepřepisuj – MNCAD ji podepsal (deník `.mncad-predani.json`); upravená, cizí nebo zastaralá
+   zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y mncad zprava --out mncad-out`. Hák `Stop` kitu po každé tvé
+   odpovědi během zakázky kontrolu spustí sám – odpověď, která neprojde, zablokuje konec tahu; oprav ji podle důvodu.
 
 ## Co během zakázky nesmíš (hák `mncad-guard` to odmítne a nahlásí)
 
@@ -32,7 +35,9 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 - zápis `.mncad`, `.step`, `.stl`, `.dxf`, `.dwg`, `.brep`, `.iges` mimo výstupní složku MNCADu a jejich ruční zápis
   nástroji Write/Edit; skripty `.py`, `.mjs`, `.js`, `.ts`, `.sh`, `.pl`, `.rb`, `.scad`, `.FCMacro`;
 - úprava `.mncad-zakazka.json`, `mncad-reports.json`, `.claude/settings.json`, háku a ukončení zakázky (`mncad end`
-  spouští jen člověk); odstranění nebo změnu háku MNCAD při dalším volání nahlásí.
+  ani řádek `zakázka konec` / `job end` ve skriptu – zakázku ukončuje jen člověk); odstranění nebo změnu háku MNCAD
+  při dalším volání nahlásí.
+- zápis, úprava nebo přesměrování do `predani.txt`, `.mncad-predani.json`, `.mncad-out.json`; čtení `~/.mncad/job-key`.
 - jakýkoli jiný nástroj než Bash, Write / Edit, Read / Glob / Grep a ověřený MCP server `mncad` (jiné MCP servery,
   PowerShell, NotebookEdit); zápis `package.json`, `.npmrc`, zámků, `.env*`, `node_modules/**`, instrukcí agentů a IDE;
   `npx mncad`, které by nespustilo skutečný balík `mncad`; ruční zápis souborů CADu a výkresu (`.pdf`, `.svg`, `.dxf`,
