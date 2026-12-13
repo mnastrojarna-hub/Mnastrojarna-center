@@ -28,6 +28,6 @@ export function serveHandover(report: RunReport, outDir: string | null, root: st
     }
   }
   if (!d) return null;
-  const message = handoverMessage(d, report.files, { path: (f) => f.name, j: report.agent?.header?.[0] ?? null });
+  const message = handoverMessage(d, report.files, { path: (f) => f.name, j: report.agent?.header?.[0] ?? null, entries: report.entries });
   return { message, file: null, sha256: sha256(message) };
 }

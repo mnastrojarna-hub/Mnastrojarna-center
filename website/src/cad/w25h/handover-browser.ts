@@ -13,5 +13,5 @@ export function browserHandoverTail(r: RunReport): string {
   if (!d) return "";
   const where = tr("konzole MNCADu");
   const j = r.agent?.header?.[0] ?? null;
-  return `\n${messageBlock(handoverMessage(d, r.files, { j, file: where }), where)}`;
+  return `\n${messageBlock(handoverMessage(d, r.files, { j, file: where, entries: r.entries }), where)}`;
 }

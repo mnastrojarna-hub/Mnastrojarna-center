@@ -16,6 +16,7 @@
 import { tr } from "../i18n";
 import type { Entry } from "../engine/protocol-types";
 import type { CadDoc } from "../types";
+import { coveredByOpen } from "../w25msg2/open-dedup";
 
 /* ───────────────────────── 1. odkaz ───────────────────────── */
 
@@ -98,6 +99,7 @@ export function extraOpenItems(entries: readonly Entry[], open: readonly string[
     const t = norm(e.text.replace(/^[✗⚠]\s*/, ""));
     // text, který předání převzalo do svých bodů (chyby brány výstupu, R19 …), se nepočítá podruhé
     if (t && texts.some((x) => x.includes(t) || (x.length > 24 && t.includes(x)))) continue;
+    if (coveredByOpen(t, texts)) continue; // kolo 10 (msg2, T04-2): týž obsah s jiným uvozením (w25msg2/open-dedup.ts)
     const where = e.lines?.length ? e.lines.map((n) => `L${n}`).join(",") : e.line ? `L${e.line}` : "";
     out.push(`${e.level === "error" ? "✗" : "⚠"} ${where ? `${where} ` : ""}${code}${(e.count ?? 1) > 1 ? ` ×${e.count}` : ""}: ${t}`);
   }

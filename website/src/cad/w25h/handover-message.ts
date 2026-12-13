@@ -17,6 +17,7 @@ import type { Entry, OutFile, RunReport } from "../engine/protocol-types";
 import type { OpCtx } from "../engine/ops/util";
 import { sayKv, say } from "../engine/ops/util";
 import { defaultsLines, linkLine } from "../w25msg/msg-truth";
+import { fileNote, messageState, stateWhyLine } from "../w25msg2/msg-state";
 
 export type HandoverMsgState = "hotovo" | "k-potvrzeni" | "blokovano";
 
@@ -40,6 +41,8 @@ export type HandoverMsgData = {
   extra?: string[];
   /** agent poslal volný text (předat "…") – do zprávy nepatří */
   note?: boolean;
+  /** kolo 10 (msg2, V9-10): výstupy, které `předat` mělo vytvořit a nevytvořilo, s důvodem („PDF výkres: nevytvořeno – …“) */
+  missingOut?: string[];
 };
 
 /** soubor předávací zprávy ve výstupní složce */
@@ -106,6 +109,8 @@ export type MessageOpts = {
   j?: string | null;
   /** jak zpráva označí svůj soubor */
   file?: string;
+  /** záznamy běhu – ověření výkresu zpětným čtením (R19) u výstupů zprávy (kolo 10, msg2) */
+  entries?: readonly Entry[];
 };
 
 /** předávací zpráva z dat předání a zapsaných souborů běhu */
@@ -113,14 +118,20 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
   const c = d.counts;
   const L: string[] = [tr("MNCAD – předávací zpráva")];
   L.push([tr("Díl: {0}", d.doc), ...(d.job ? [tr("zakázka {0}", d.job)] : []), ...(d.rev ? [tr("revize {0}", d.rev)] : [])].join(" · "));
-  L.push(tr("Stav: {0}", STATE(d.state)));
+  // kolo 10 (msg2, V9-8): stav vychází z hlavičky J – zpráva nikdy neřekne HOTOVO, když J říká opak (w25msg2/msg-state.ts)
+  const ms = messageState(d.state, o.j);
+  L.push(tr("Stav: {0}", STATE(ms.state)));
+  if (ms.why.length) L.push(stateWhyLine(d.state, ms.why));
   L.push(tr("Protokol předání: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", c.match, c.mismatch, c.missing, c.illegible, c.estimate, c.change, c.unjustified));
   L.push(tr("Původ: {0}", ORIGIN(d.origin)));
-  const outs = files.filter((f) => f.run !== "fail");
-  if (!outs.length) L.push(tr("Výstupy: žádné"));
+  // výstupy = soubory, které běh skutečně zapsal (i běh s ✗), s výsledkem ověření; nevytvořené výstupy předání s důvodem
+  const outs = files;
+  const miss = d.missingOut ?? [];
+  if (!outs.length && !miss.length) L.push(tr("Výstupy: žádné"));
   else {
-    L.push(d.state === "blokovano" ? tr("Výstupy (pracovní, nepředávat):") : tr("Výstupy:"));
-    for (const f of outs) L.push(`  ${FMT(f)} – ${o.path ? o.path(f) : (f.path ?? f.name)}`);
+    L.push(!outs.length ? tr("Výstupy: žádné") : ms.state === "blokovano" ? tr("Výstupy (pracovní, nepředávat):") : tr("Výstupy:"));
+    for (const f of outs) L.push(`  ${FMT(f)} – ${o.path ? o.path(f) : (f.path ?? f.name)}${fileNote(f, o.entries)}`);
+    for (const x of miss) L.push(`  ${x}`);
   }
   // kolo 9 (msg): skutečný odkaz a proč se nepředává; výchozí údaje razítka; body = tentýž seznam jako J open
   L.push(linkLine(d.link));

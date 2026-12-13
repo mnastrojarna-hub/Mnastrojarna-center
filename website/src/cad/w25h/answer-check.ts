@@ -40,7 +40,7 @@ export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: s
     return null;
   }
   const rel = relTo(cwd);
-  const text = handoverMessage(d, report.files, { path: (f) => (f.path ? rel(f.path) : f.name), j, file: rel(file) });
+  const text = handoverMessage(d, report.files, { path: (f) => (f.path ? rel(f.path) : f.name), j, file: rel(file), entries: report.entries });
   try {
     if (sink) sink.writeFixed(HANDOVER_FILE, text);
     else fs.writeFileSync(file, text);
