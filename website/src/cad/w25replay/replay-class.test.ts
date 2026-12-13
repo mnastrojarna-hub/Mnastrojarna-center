@@ -29,7 +29,8 @@ describe("třída přehrání pro každý příkaz", () => {
     expect(ex.length).toBeGreaterThan(1000);
     const bad = ex.filter((e) => !["model", "output", "external", "import"].includes(cls(e)));
     expect(bad).toEqual([]);
-  });
+    // integrace kola 11: >1000 ukázek trvá samostatně ~4,5 s – výchozích 5 s pod zátěží celé sady nestačí (časový rozpočet, ne aserce)
+  }, 60_000);
   it("výstupy a pozorování se nepřehrávají, model ano, import se vyjmenuje", () => {
     expect(cls("sdílet výkres")).toBe("output");
     expect(cls("odkaz ověřit")).toBe("output");
