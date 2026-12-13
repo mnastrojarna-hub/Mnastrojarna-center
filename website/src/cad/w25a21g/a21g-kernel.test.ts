@@ -14,7 +14,7 @@ import { formatConsole } from "../engine/protocol";
 import { runScript } from "../engine/run";
 import { clearDrawingMemo } from "../engine/sheet-eval";
 import { clearProofs } from "../provenance";
-import { GEN, VER9, type Case } from "./a21g-cases";
+import { GEN, VER8R, VER9, type Case } from "./a21g-cases";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -41,7 +41,7 @@ describe("A21 kolo 10 (a21g): změny zadání obecně – sada ověření kola 9
   });
 
   const only = process.env.A21G_ONLY ? new RegExp(process.env.A21G_ONLY) : null;
-  const cases: Case[] = [...VER9, ...GEN];
+  const cases: Case[] = [...VER9, ...GEN, ...VER8R];
   for (const [name, lines, want, why] of cases) {
     if (only && !only.test(name)) continue;
     it(`${name} → ${want === "NOT" ? "ne HOTOVO" : want}`, async () => {

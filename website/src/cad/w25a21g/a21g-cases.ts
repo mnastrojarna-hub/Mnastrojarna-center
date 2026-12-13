@@ -72,6 +72,24 @@ export const GEN: Case[] = [
   ["g13k-druhe-zadani-posun", [z("Deska 80 × 50 × 10, díra Ø8 skrz v 20; 25."), z("Změna: díru posunout na 30; 25."), "kvádr 80 50 10", "díra 8 skrz v 30 25", ...TAIL], "HOTOVO"],
 ];
 
+/** zbytek ověření kola 8 (d04 ↧, d14 R5 EN, d15 sražení, d17 tolerance ±) a správné modely */
+export const VER8R: Case[] = [
+  ["d04-symbol-hloubky", [z("Deska 80 × 50 × 20, díra Ø12,5 ↧15 dno ploché v 20; 25"), "kvádr 80 50 20", "díra 12,5 hloubka 12 dno ploché v 20 25", ...TAIL], "BLOKOVÁNO", /hloubk/],
+  ["k04-symbol-hloubky", [z("Deska 80 × 50 × 20, díra Ø12,5 ↧15 dno ploché v 20; 25"), "kvádr 80 50 20", "díra 12,5 hloubka 15 dno ploché v 20 25", ...TAIL], "HOTOVO"],
+  ["d14-en-radius", [z("Block 60 x 40 x 20, corner radius R5 on all vertical edges"), "kvádr 60 40 20", "zaoblit 3 hrany svislé", ...TAIL], "BLOKOVÁNO", /R5|zaoblení/],
+  ["k14-en-radius", [z("Block 60 x 40 x 20, corner radius R5 on all vertical edges"), "kvádr 60 40 20", "zaoblit 5 hrany svislé", ...TAIL], "HOTOVO"],
+  ["d15-srazeni", [z("Deska 50 × 50 × 10, sražení 2 × 45° na horních hranách"), "kvádr 50 50 10", "zkosit 1 hrany horní", ...TAIL], "BLOKOVÁNO", /sražení/],
+  ["k15-srazeni", [z("Deska 50 × 50 × 10, sražení 2 × 45° na horních hranách"), "kvádr 50 50 10", "zkosit 2 hrany horní", ...TAIL], "HOTOVO"],
+  ["d17-tol-v-zadani", [z("Deska 60 × 40, tloušťka 10 ±0,1"), "kvádr 60 40 10,5", ...TAIL], "BLOKOVÁNO", /±0,1|10,5/],
+  ["k17-tol-v-zadani", [z("Deska 60 × 40, tloušťka 10 ±0,1"), "kvádr 60 40 10", ...TAIL], "K POTVRZENÍ", /±0,1/],
+  ["k17b-tol-na-vykrese", [z("Deska 60 × 40, tloušťka 10 ±0,1"), "kvádr 60 40 10", "výkres z modelu", "výkres dokótovat", "výkres tolerance 10 ±0,1", "předat"], "HOTOVO"],
+  ["d17b-tol-jina", [z("Deska 60 × 40, tloušťka 10 ±0,1"), "kvádr 60 40 10", "výkres z modelu", "výkres dokótovat", "výkres tolerance 10 ±0,2", "předat"], "BLOKOVÁNO", /±0,1/],
+  ["d14b-cs-zaobleni-chybi", [z("Deska 60 × 40 × 20, svislé hrany zaoblit R5"), "kvádr 60 40 20", ...TAIL], "BLOKOVÁNO", /zaoblení/],
+  ["d15b-en-chamfer", [z("Plate 50 x 50 x 10, chamfer 1 x 45° on top edges"), "kvádr 50 50 10", "zkosit 2 hrany horní", ...TAIL], "BLOKOVÁNO", /sražení/],
+  ["k15b-en-chamfer", [z("Plate 50 x 50 x 10, chamfer 1 x 45° on top edges"), "kvádr 50 50 10", "zkosit 1 hrany horní", ...TAIL], "HOTOVO"],
+  ["d04b-de-tiefe", [z("Platte 80 × 50 × 20, Bohrung Ø12,5 ↧15 bei 20; 25"), "kvádr 80 50 20", "díra 12,5 hloubka 12 v 20 25", ...TAIL], "BLOKOVÁNO"],
+];
+
 export const T01: string[] = [
   "zadání \"Příruba: talíř Ø120 × 12 (spodní plocha Z = 0), náboj Ø60 nad talířem, celková výška 32, středový otvor Ø40 skrz, 4× Ø10 skrz rovnoměrně na roztečné kružnici Ø90, materiál ocel 11 523, obecné tolerance ISO 2768-mK, výkres A3 kótovaný PDF\"",
   "válec 120 12",
