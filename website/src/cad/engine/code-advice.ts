@@ -207,7 +207,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.warning": A(DRAW_FIX, "drawCmd"),
   "drawing.section-miss": A("rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)", "drawCmd"),
   "drawing.section-legacy": A("starší zápis odsazení řezu: zapiš odsazení novým tvarem podle návodu", "drawCmd"),
-  "drawing.overlap": A("prvky listu se překrývají: posuň pohled nebo kótu (výkres pohled … poloha …) nebo zvol větší formát", "drawSteps"),
+  "drawing.overlap": A("prvky listu se překrývají: posuň pohled (výkres pohled … poloha …), kótu odsaď (výkres upravit <id> odsazení=…), poznámku posuň (posun=…) nebo zvol větší formát", "drawSteps"),
   "drawing.bom-overflow": A("kusovník se na list nevejde: větší formát nebo kusovník na samostatném listu", "drawCmd"),
   "drawing.tolerance-missing": A("kóta nemá toleranci: zapiš ji (výkres kóta … tolerance …) nebo obecnou toleranci v razítku", "draw"),
   "functional.refound": A(INFO, "check"),

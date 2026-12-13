@@ -32,7 +32,8 @@ import { prepareOutDir } from "./file-sink";
 import type { JobRequest } from "./job";
 import { cliPath, writeJobMarker } from "./job-marker";
 import type { Io } from "./main";
-import { cliVersion, jobInit, SESSION_FILE } from "./main";
+import { cliVersion, SESSION_FILE } from "./main";
+import { mcpJobInit } from "../w25mcpx/mcp-init"; // kolo 12 (mcpx): pojistka úložiště odkazů jako CLI
 import { JobThread } from "./watchdog";
 import { mcpBoundJob, mcpResume } from "../w25jobfix/mcp-job";
 
@@ -247,7 +248,7 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private spawn(): JobThread {
-    const t = new JobThread({ entry: this.io.entry, init: jobInit(this.io, this.a.lang), maxMemMB: this.a.maxMem, rssGuard: true });
+    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: this.a.maxMem, rssGuard: true });
     void t.ready.catch(() => undefined);
     return t;
   }

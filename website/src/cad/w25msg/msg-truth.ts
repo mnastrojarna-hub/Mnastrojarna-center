@@ -53,7 +53,8 @@ export async function messageLinkFallback(a: {
   const job = jobLinkOf(a.doc);
   const url = mine?.url ?? (a.state === "blokovano" ? sheetQrUrls(a.doc)[0] : undefined) ?? (job && job.name === a.doc.name ? job.url : undefined);
   if (!url) return null;
-  const verified = linkVerifiedIn(a.entries, url, linkKvUrl);
+  // vlna 25 kolo 12 (mcpx): i ověření z dřívějšího procesu zakázky, když se obsah od něj nezměnil
+  const verified = linkVerifiedIn(a.entries, url, linkKvUrl) || (await (await import("../w25mcpx/link-verified-mark")).verifiedEarlier(a.doc, url));
   const stale = mine?.url === url && mine.snap ? !!shareStaleText(mine.snap, a.doc) : false;
   const earlier = !mine || mine.url !== url;
   const held: LinkHeld | undefined = a.state === "blokovano" ? "blocked" : stale ? "stale" : earlier && !verified ? "earlier" : undefined;

@@ -36,6 +36,7 @@ import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { classInText, threadClassError } from "./thread-spec";
 import { fmtDimTol } from "./dim-tol";
 import { rebindStaleHoleDims } from "./w25a21e/stale-hole-dims"; // vlna 25 kolo 8 (a21e)
+import { r23KeepSuffix } from "./w25mcpx/tol-keep-mark"; // vlna 25 kolo 12 (mcpx)
 import { parseTolArg, tolRuleIssues } from "./drawing-tolrules";
 import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
 import { cadLocale, getLang, tr } from "./i18n";
@@ -1238,7 +1239,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           }
           const { tolerance: _old, ...rest } = a;
           void _old;
-          const suffix = `${p.head}${p.tail}`;
+          const suffix = `${p.head}${r23KeepSuffix(p.user)}${p.tail}`; // kolo 12 (mcpx): značky R23 „?“ / „(poloha?)“ zůstávají
           return { ...rest, ...(structured!.tol ? { tolerance: structured!.tol } : {}), suffix: suffix || undefined, ...(cmd.show ? { tolShow: cmd.show } : {}) } as DrawingAnnotation;
         }
         // popis díry: tolerance ověřená stejně jako u kóty (žádná tichá oprava), zapsaná jednotně („±0,01“, „H7“); u závitové

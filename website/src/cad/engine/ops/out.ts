@@ -722,6 +722,7 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
     } else {
       e.console(`✓ ${text}`);
       e.ok(text);
+      await (await import("../../w25mcpx/link-verified-mark")).rememberVerifiedLink(ctx, [url, r.url]); // vlna 25 kolo 12 (mcpx): ověření přežije proces
     }
     // vlna 25 a15b (A21): stav předání jde s odkazem – K POTVRZENÍ / BLOKOVÁNO vidí i příjemce
     if (r.handover) {
