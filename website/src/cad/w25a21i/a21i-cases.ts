@@ -90,5 +90,7 @@ export const GEN12: Case[] = [
   ["g20-knurl", [z("Válec Ø20 × 30, rýhování RAA 1 na plášti."), "válec 20 30", ...TAIL], "K POTVRZENÍ", /„rýhování“, který MNCAD nativně nemá/],
   ["g21-spline-en", [z("Shaft Ø30 × 60 with an involute spline on the outer surface."), "válec 30 60", ...TAIL], "K POTVRZENÍ", /„involute spline“, který MNCAD nativně nemá/],
   ["g22k-bez-ryhovani", [z("Válec Ø20 × 30, bez rýhování."), "válec 20 30", ...TAIL], "HOTOVO"],
+  // Hirth bez čísel ve větě – otevřený bod dává jen pravidlo pojmenovaného prvku (ne pojistka nepřečtené věty)
+  ["g24-hirth-bez-cisel", [z("Kotouč Ø80 × 10 s Hirthovým ozubením na horním čele."), "válec 80 10", ...TAIL], "K POTVRZENÍ", /„Hirthovým“, který MNCAD nativně nemá/],
   ["g23-t04-hirth", [z("Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje."), "skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít", "rotovat 360 osa Z", "skica YZ odsazení 20: čára -3 70 3 70 0 67 uzavřít", "vysunout 20 odebrat", "pole kruhové 36 osa Z", ...TAIL], "K POTVRZENÍ", /„Hirth[^“]*“, který MNCAD nativně nemá/],
 ];

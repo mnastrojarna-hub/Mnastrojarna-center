@@ -10,7 +10,8 @@
  * DIN 5480, rýhování / vroubkování – Rändel, knurl, polygonový profil P3G / P4C, úsečové pero Woodruff) a který MNCAD
  * nemá jako nativní prvek, nikdy nedá tiché HOTOVO: v protokolu předání je otevřený bod K POTVRZENÍ (A21) – tvar
  * a rozměry náhrady potvrdí zákazník (R23), nebo agent předá blokováno. Zápor („bez rýhování“, „no knurl“, „ohne Hirth“)
- * se nepočítá.
+ * se nepočítá; věta, ve které uživatel zjednodušenou náhradu výslovně připustil („Hirth 36 zubů – zjednodušená náhrada drážkami
+ * stačí“, „simplified“, „vereinfacht“), otevřený bod nedává.
  * Čisté funkce bez jádra; napojení jedním řádkem v w25gui/brief-op.ts (`namedVerdict` po pojistkách kola 11).
  */
 import { tr } from "../i18n";
@@ -29,6 +30,9 @@ const NAMED: RegExp[] = [
 /** zápor těsně před pojmenováním („bez rýhování“, „no knurl“, „ohne Hirth-Verzahnung“) */
 const NEG = /(?<![\p{L}])(?:bez|no|without|ohne|kein\w*|neni|not)\s+(?:\p{L}+\s+){0,2}$/u;
 
+/** výslovný souhlas se zjednodušenou náhradou ve větě zadání */
+const ACCEPT = /(?<![\p{L}])(?:zjednodus\w*|nahrad\w*\s+(?:stac\w*|postac\w*)|simplified|simplification|approximat\w*|substitute\s+(?:is\s+)?(?:ok|fine|acceptable)|vereinfach\w*|naherungsweise|ersatz\s+genugt)(?![\p{L}])/u;
+
 /** pojmenované prvky bez nativní podpory v textech zadání (slovo, jak ho napsal uživatel; bez opakování) */
 export function namedFeatures(briefs: readonly string[]): string[] {
   const out: string[] = [];
@@ -39,6 +43,10 @@ export function namedFeatures(briefs: readonly string[]): string[] {
     for (const re of NAMED)
       for (const m of f.matchAll(new RegExp(re.source, "gu"))) {
         if (NEG.test(f.slice(Math.max(0, m.index! - 30), m.index!))) continue;
+        // uživatel v zadání výslovně připustil zjednodušenou náhradu („Hirth – zjednodušená náhrada drážkami stačí“)
+        const a = Math.max(f.lastIndexOf(".", m.index!), f.lastIndexOf(";", m.index!), f.lastIndexOf("\n", m.index!)) + 1;
+        const e = [".", ";", "\n"].map((c) => f.indexOf(c, m.index!)).filter((x) => x >= 0);
+        if (ACCEPT.test(f.slice(a, e.length ? Math.min(...e) : f.length))) continue;
         const word = (same ? t.slice(m.index!, m.index! + m[0].length) : m[0]).trim();
         if (!out.some((x) => fold(x) === fold(word))) out.push(word);
       }

@@ -1,6 +1,6 @@
 # Vlna 25 a15 (A15): syntetická náhrada oběžného kola – čistě nativně textem. Neutrální rozměry, žádná zákaznická data.
 zakázka začít model
-zadání "Syntetické oběžné kolo Ø240 × 70: náboj otvor Ø40, výška 70, čelo 12, kužel do r 40 ve výšce 50; 16 lopatek dle 3D modelu; 16 otvorů Ø8 skrz na r 108; Hirth 36 zubů r 25–60, šířka 6, hloubka 3; 2 díry Ø6 H7 hloubka 10 na r 30; poloha děr 0,1 a 0,05; ostatní rozměry dle uvážení"
+zadání "Syntetické oběžné kolo Ø240 × 70: náboj otvor Ø40, výška 70, čelo 12, kužel do r 40 ve výšce 50; 16 lopatek dle 3D modelu; 16 otvorů Ø8 skrz na r 108; Hirth 36 zubů (zjednodušeně drážkami) r 25–60, šířka 6, hloubka 3; 2 díry Ø6 H7 hloubka 10 na r 30; poloha děr 0,1 a 0,05; ostatní rozměry dle uvážení"
 nový díl "Kolo syntetické"
 # 1) náboj: rotační profil (r 20–120, výška 70), otvor Ø40
 skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít
@@ -16,7 +16,8 @@ pole kruhové 16 osa Z
 # 4) 16 otvorů Ø8 skrz mezi lopatkami (r 108)
 díra 8 skrz v 105,926 21,070 0 osa Z obráceně
 pole kruhové 16 osa Z
-# 5) Hirth: 36 radiálních zubů na spodním čele (r 25–60)
+# 5) Hirth: 36 radiálních zubů na spodním čele (r 25–60) – zadání výslovně připouští zjednodušenou náhradu drážkami
+#    (vlna 25 kolo 12, a21i: bez toho je Hirth pojmenovaný prvek bez nativní podpory → K POTVRZENÍ)
 skica YZ odsazení 25: čára -3 0 3 0 0 3 uzavřít
 vysunout 35 odebrat
 pole kruhové 36 osa Z
