@@ -27,7 +27,7 @@ async function open(ctx) {
   return p;
 }
 const lastView = (r, v) => { const m = [...r.matchAll(new RegExp(`^ {2}${v}: (.*)$`, 'gm'))].pop(); return m ? m[1] : ''; };
-const idOf = (r, re) => { const l = [...r.matchAll(/^ {2}Id \(výkres upravit[^:]*: (.*)$/gm)].pop(); return ((l ? l[1] : '').split(' · ').find((x) => re.test(x.slice(x.indexOf(' ') + 1))) || '').split(' ')[0]; };
+const idOf = (r, re) => { const l = [...r.matchAll(/^ *Id \(výkres upravit[^:]*: (.*)$/gm)].pop(); return ((l ? l[1] : '').split(' · ').find((x) => re.test(x.slice(x.indexOf(' ') + 1))) || '').split(' ')[0]; };
 
 (async () => {
   const b = await chromium.launch({ args: ARGS });
@@ -54,7 +54,7 @@ const idOf = (r, re) => { const l = [...r.matchAll(/^ {2}Id \(výkres upravit[^:
     const r2 = await run(['výkres dokótovat', 'výkres stav vše', 'předat pdf step'].join('\n'));
     fs.writeFileSync(S + 'z1-2.txt', r2);
     ok(/↧5\?/.test(lastView(r2, 'horní')), 'po výkres dokótovat zůstal „↧5?“');
-    ok(/state=k-potvrzeni .*unjustified=0 /.test(r2) && !/dim\.unjustified|^Stav: BLOKOVÁNO/m.test(r2), 'předání K POTVRZENÍ, žádná nezdůvodněná kóta, ne BLOKOVÁNO');
+    ok(/^Stav: K POTVRZENÍ/m.test(r2) && /^J .*missing=1 .*cmd=ok /m.test(r2) && !/dim\.unjustified|^Stav: BLOKOVÁNO/m.test(r2), 'předání K POTVRZENÍ, žádná nezdůvodněná kóta, ne BLOKOVÁNO');
   });
 
   await step('z2', async () => {
@@ -70,9 +70,10 @@ const idOf = (r, re) => { const l = [...r.matchAll(/^ {2}Id \(výkres upravit[^:
   await step('a18', async () => {
     const r0 = await run(['zakázka konec', 'nový díl "Deska R"', 'kvádr 100 60 10', 'díra 8 skrz v 10 10 10', 'díra 8 skrz v 90 10 10', 'díra 8 skrz v 10 50 10', 'díra 8 skrz v 90 50 10', 'kvádr 30 20 5 v 35 20 5 odebrat', 'výkres A4 pohledy přední,horní,iso', 'výkres dokótovat', 'výkres stav vše'].join('\n'));
     const floor = idOf(r0, /^↧5 \(horní\)$/);
+    ok(!!floor, `hloubka kapsy ↧5 má id (${floor})`);
     const r1 = await run([`výkres smazat ${floor}`, 'výkres řez XZ odsazení -30', 'výkres kóta svisle pohled řez 40 5 40 10', 'výkres stav vše'].join('\n'));
     fs.writeFileSync(S + 'a18.txt', r1);
-    ok(/^20 · .* 60$/.test(lastView(r1, 'horní')), `horní pohled: šířka kapsy 20 i celková 60 (${lastView(r1, 'horní')})`);
+    ok(/^20 · .* 60$/.test(lastView(r1, 'horní')) && !/↧5/.test(lastView(r1, 'horní')), `horní pohled: šířka kapsy 20 i celková 60 (${lastView(r1, 'horní')})`);
     ok(!/nevešlo se|drawing\.dims-incomplete/.test(r1), 'řez XZ středem kapsy nic nevytlačil');
     await p.screenshot({ path: S + 'a18-list.png' });
   });
