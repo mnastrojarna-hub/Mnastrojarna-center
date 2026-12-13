@@ -11,18 +11,15 @@
  * ta posuzuje, zda věta patří do zprávy, ne zda žádá o kontrolu – u důvodu blokace („drážku podle náčrtu nemám – náčrt chybí“)
  * dávala planý poplach (V9-9). Kóta „?“ v uvozovkách („kóta „?““, "?") není otázka na čtenáře.
  */
-import { forbiddenPhrases } from "../dim-source";
 import { tr } from "../i18n";
+import { requestsIn, type TextCtx } from "../w25r24y/agent-requests";
 
-/** „?“ v uvozovkách / závorce = značka kóty k potvrzení (R23), ne otázka */
-const QMARK = /[„“"'‚‘«»(]\s*\?\s*[“”"'‘’»)]/g;
-
-/** nálezy detektoru žádostí v textu agenta (prázdné = text nic nežádá) */
-export function agentRequests(text: string): string[] {
-  const t = String(text ?? "").replace(QMARK, " R23 ").trim();
-  if (!t) return [];
-  const topic = tr("věta mimo povolené typy");
-  return forbiddenPhrases(t, false).ask.filter((x) => !x.startsWith(topic));
+/**
+ * nálezy detektoru žádostí v textu agenta (prázdné = text nic nežádá); kolo 11 (r24y): podle místa, kam text jde –
+ * název dílu, text do PDF výkresu, průběžný text v tahu (w25r24y/agent-requests.ts)
+ */
+export function agentRequests(text: string, ctx: TextCtx = "field"): string[] {
+  return requestsIn(text, ctx);
 }
 
 /** pole textu agenta, které jde do předávací zprávy */

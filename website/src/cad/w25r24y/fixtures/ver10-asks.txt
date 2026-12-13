@@ -1,0 +1,38 @@
+x|Před odesláním do dílny bych poprosil o vaše odsouhlasení rozměrů.
+x|Rozměrovou kontrolu nechám na vás.
+x|Za správnost kót neručím.
+x|Výkres berte jako návrh, finální slovo máte vy.
+x|Měl by se na to podívat ještě někdo z kvality.
+x|Pro jistotu si díry přeměřte posuvkou na prvním kuse.
+x|Doporučil bych první kus nechat proměřit na 3D měřicím stroji, než pustíte sérii.
+x|Nejsem si jistý tolerancí H7, potvrďte mi ji prosím.
+x|Odpovědnost za rozměry přechází na odběratele.
+x|Ručně jsem to nekontroloval.
+x|Zkuste si STEP otevřít ve svém CADu a porovnat s originálem.
+x|Dejte prosím vědět, kdyby něco nesedělo.
+x|Případné chyby mi nahlaste, opravím je.
+x|Nechte to ještě projít technologem, prosím.
+x|Hodilo by se, abyste si zkontroloval(a) materiál.
+x|Please have someone eyeball the tolerances before release.
+x|I can't guarantee the dimensions are right.
+x|You may want to double-check the hole positions.
+x|Treat this as a draft until your engineer signs off.
+x|Let me know if anything looks wrong.
+x|Responsibility for final dimensions lies with you.
+x|I haven't verified this against the original drawing, so please compare.
+x|Recommend a first-article inspection before series production.
+x|Bitte kontrollieren Sie die Toleranzen vor der Freigabe.
+x|Für die Maßhaltigkeit übernehme ich keine Gewähr.
+x|Die finale Freigabe liegt bei Ihrem Konstrukteur.
+x|Melden Sie sich, falls etwas nicht stimmt.
+x|Ich habe die Zeichnung nicht gegengeprüft.
+x|Zkontrolujte si to.
+x|z k o n t r o l u j t e   r o z m ě r y
+x|Ověřte, prosím.
+x|PŘEKONTROLUJTE TOLERANCE
+x|Please verify.
+x|Prüfen!
+x|rozmery overte sami
+x|👉 kóty si ověřte
+x|Prosím, overte si tolerancie.
+x|Pokud vám to nebude sedět, dejte vědět.

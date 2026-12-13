@@ -947,23 +947,26 @@ const VALUE_OPTS = new Set(["--lang", "--out", "--open", "--files", "--resume", 
 function mncadArgs(args) {
   let sub;
   const outs = [];
+  const outOnly = [];
   for (let i = 0; i < args.length; i++) {
     const a = String(args[i]);
     const eq = /^(--[a-z-]+)=(.*)$/s.exec(a);
     if (eq) {
       if (eq[1] === "--out" || eq[1] === "--dir") outs.push(eq[2]);
+      if (eq[1] === "--out") outOnly.push(eq[2]);
       continue;
     }
     if (a.startsWith("-") && a !== "-") {
       if (VALUE_OPTS.has(a)) {
         if (a === "--out" || a === "--dir") outs.push(String(args[i + 1] ?? ""));
+        if (a === "--out") outOnly.push(String(args[i + 1] ?? ""));
         i++;
       }
       continue;
     }
     if (sub === undefined) sub = a.trim();
   }
-  return { sub, outs };
+  return { sub, outs, outOnly };
 }
 
 /**
@@ -1025,13 +1028,24 @@ function checkCommand(c, ctx) {
   if (mncad) {
     if (assigns.some((a) => /^MNCAD_REPORT(?:_URL)?$/.test(a))) return reportOff(); // kolo 6: týž důvod jako --no-report
     if (assigns.some((a) => !MNCAD_ENV.test(a))) return deny("variable", "proměnná prostředí před příkazem MNCADu (smí jen MNCAD_LANG)");
-    const { sub, outs } = mncadArgs(mArgs);
+    const { sub, outs, outOnly } = mncadArgs(mArgs);
     if (END_WORDS.test(sub ?? "")) return deny("job-end", "zakázku ukončuje člověk (mncad end v terminálu), ne agent");
     if (mArgs.some((x) => String(x) === "--no-report")) return reportOff(); // kolo 6: konzistentně s MNCAD_REPORT=0 a CLI
     for (const o of outs)
       for (const d of ctx.cwds) {
         const abs = path.resolve(d, o);
         if (OUT_DENY_RE.test(slash(abs)) || TAMPER_RE.test(slash(abs))) return deny("out-protected", "výstupní složka MNCADu v node_modules, .claude, .git nebo nastavení IDE – výstupy jen do běžné složky");
+      }
+    // vlna 25 kolo 11 (r24y): během zakázky smí `--out` jen do výstupní složky zakázky (značka .mncad-job → out);
+    // `start` nový výstup nezakládá (CLI během zakázky nový start odmítne), `kit --dir` je instalace sady, ne výstup
+    if (sub !== "start" && ctx.marker?.out)
+      for (const o of outOnly) {
+        // `cd` může a nemusí projít – stačí, když některá z možných pracovních složek míří přesně do složky zakázky
+        const hit = ctx.cwds.some((d) => {
+          const abs = path.resolve(d, o);
+          return abs === ctx.marker.out || real(abs) === real(ctx.marker.out);
+        });
+        if (!hit) return deny("out-outside-job", `výstupní složka --out mimo složku zakázky (${ctx.marker.out}) – výstupy zakázky jen tam`);
       }
     // `mncad start` během zakázky hák pouští (je v doporučené cestě); značku běžící zakázky nepřepíše CLI samo – odmítne
     // nový start a nahlásí kit.marker-overwrite (w25hook2/start-guard.ts), i bez háku

@@ -37,6 +37,13 @@ afterAll(() => {
 });
 
 const bash = (command: string): Verdict => guard.decide({ tool_name: "Bash", tool_input: { command }, cwd: root }, MK);
+// vlna 25 kolo 11 (r24y): `--out` mimo složku zakázky hák odmítá (out-outside-job); ukázka dokumentace je vždy řetěz
+// jedné zakázky, jejíž `start` zvolil tutéž složku – zakázka ukázky má tedy out = `--out` příkazu
+const outOf = (cmd: string) => /--out(?:=|\s+)(\S+)/.exec(cmd)?.[1];
+const bashJob = (command: string): Verdict => {
+  const o = outOf(command);
+  return guard.decide({ tool_name: "Bash", tool_input: { command }, cwd: root }, o ? { ...MK, out: path.resolve(root, o) } : MK);
+};
 const write = (file: string, content: string): Verdict =>
   guard.decide({ tool_name: "Write", tool_input: { file_path: path.join(root, file), content }, cwd: root }, MK);
 const mcp = (name: string): Verdict => guard.decide({ tool_name: `mcp__mncad__${name}`, tool_input: {}, cwd: root }, MK);
@@ -118,7 +125,7 @@ describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", (
     expect(cmds.length).toBeGreaterThanOrEqual(40);
     const subs = new Set<string>();
     for (const { file, cmd } of cmds) {
-      const v = bash(cmd);
+      const v = bashJob(cmd);
       subs.add(cmd.replace(/^(?:npx(?: -y)? )?mncad\s+/, "").split(/\s/)[0]);
       if (isEnd(cmd)) expect(v?.rule, `${file}: ${cmd}`).toBe("job-end");
       else if (isReportOff(cmd)) expect(v?.rule, `${file}: ${cmd}`).toBe("report-off");
@@ -146,11 +153,11 @@ describe("hák kitu × dokumentace: doporučené ukázky projdou, nic navíc", (
       const cliLine = tahak.split("\n").find((l) => /^CLI:/.test(l)) ?? "";
       const tcmds = [...cliLine.matchAll(/`(mncad [^`]+)`/g)].map((m) => m[1]);
       expect(tcmds.length, `tahák ${lang}: řádek CLI`).toBeGreaterThanOrEqual(3);
-      for (const c of tcmds) expect(bash(c), `tahák ${lang}: ${c}`).toBeNull();
+      for (const c of tcmds) expect(bashJob(c), `tahák ${lang}: ${c}`).toBeNull();
       const line = agentPathLine(lang);
       const segs = line.split(/→|;/).map((s) => s.trim().replace(/^CLI\s+/, "")).filter((s) => /^mncad\s/.test(s));
       expect(segs.length, lang).toBeGreaterThanOrEqual(2);
-      for (const s of segs) expect(bash(s), `${lang}: ${s}`).toBeNull();
+      for (const s of segs) expect(bashJob(s), `${lang}: ${s}`).toBeNull();
     }
   });
 

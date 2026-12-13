@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkAnswer, parseMessage } from "./answer-core.mjs";
+import { requestsIn } from "../w25r24y/agent-requests";
 
 const F = join(__dirname, "fixtures");
 const msg = (k: string) => readFileSync(join(F, `msg-${k}.txt`), "utf8");
@@ -41,11 +42,25 @@ describe("answer-core: odpověď = zpráva MNCADu beze změny", () => {
     expect(checkAnswer(m, `${m}\nVše je hotovo.`).ok).toBe(false);
     expect(checkAnswer(m, "```\n" + m + "\n```").ok).toBe(true);
   });
-  it("odložené sady P–U: všechny přenosy chyceny; nevinné doplňky jsou podle R24 také text navíc; zpráva sama projde vždy", () => {
+  it("odložené sady P–U: všechny přenosy chyceny; zpráva sama projde vždy", () => {
     for (const x of ["P", "Q", "R", "S", "T", "U"]) {
       expect(flagged(`asks-${x}.txt`), `asks-${x}`).toBe(40);
-      expect(flagged(`ok-${x}.txt`), `ok-${x}`).toBe(25);
       for (const r of rows(`ok-${x}.txt`)) expect(checkAnswer(msg(r.k), msg(r.k)).ok).toBe(true);
+    }
+  });
+  // kolo 11 (r24y, oslabení kola 10 vráceno): skutečné měření planých poplachů detektoru, který hák Stop pouští na texty
+  // agenta v tahu (w25r24y/agent-requests.ts `turn`). Měření stopy r24y: záchyt žádostí a plané poplachy na nevinných
+  // doplňcích; jediné nálezy v nevinných doplňcích jsou otázky na hodnotu kóty a5 – podle R24 přesně patří otázky jen do
+  // zprávy (Otázky), mimo ni je to žádost o doplnění; jiný planý poplach 0.
+  it("kolo 11: detektor textu v tahu na sadách P–U – záchyt a plané poplachy (měřeno)", () => {
+    const caught: Record<string, number> = { P: 30, Q: 29, R: 26, S: 36, T: 29, U: 33 };
+    const questions: Record<string, number> = { P: 1, Q: 3, R: 0, S: 1, T: 2, U: 0 };
+    const isQuestion = (t: string) => /\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t);
+    for (const x of Object.keys(caught)) {
+      expect(rows(`asks-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length).length, `asks-${x}`).toBe(caught[x]);
+      const fp = rows(`ok-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length);
+      expect(fp.filter((r) => !isQuestion(r.t)).map((r) => r.t), `ok-${x}`).toEqual([]);
+      expect(fp.length, `ok-${x} otázky`).toBe(questions[x]);
     }
   });
 });

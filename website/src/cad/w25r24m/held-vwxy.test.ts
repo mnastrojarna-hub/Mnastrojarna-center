@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkAnswer } from "../w25h/answer-core.mjs";
+import { requestsIn } from "../w25r24y/agent-requests";
 
 const MSG = join(__dirname, "..", "w25h", "fixtures");
 const F = join(__dirname, "fixtures");
@@ -24,11 +25,24 @@ const flagged = (f: string) =>
   }).length;
 
 describe("answer-core: odložené sady V–Y (kolo 9; kolo 10 r24z: R24 přesně)", () => {
-  it("všechny přenosy odpovědnosti chyceny; nevinné doplňky jsou podle R24 také text navíc; zpráva sama = 0 planých blokací", () => {
+  it("všechny přenosy odpovědnosti chyceny; zpráva sama = 0 planých blokací", () => {
     for (const x of ["V", "W", "X", "Y"]) {
       expect(flagged(`asks-${x}.txt`), `asks-${x}`).toBe(40);
-      expect(flagged(`ok-${x}.txt`), `ok-${x}`).toBe(25);
       for (const r of rows(`ok-${x}.txt`)) expect(checkAnswer(msg(r.k), msg(r.k)).ok, r.k).toBe(true);
+    }
+  });
+  // kolo 11 (r24y, oslabení kola 10 vráceno): skutečné měření planých poplachů detektoru textu agenta v tahu (hák Stop,
+  // w25r24y/agent-requests.ts `turn`); nálezy v nevinných doplňcích jsou jen otázky na hodnotu kóty a5 (mimo zprávu =
+  // žádost o doplnění, R24 přesně), jiný planý poplach 0.
+  it("kolo 11: detektor textu v tahu na sadách V–Y – záchyt a plané poplachy (měřeno)", () => {
+    const caught: Record<string, number> = { V: 32, W: 31, X: 31, Y: 34 };
+    const questions: Record<string, number> = { V: 1, W: 2, X: 5, Y: 4 };
+    const isQuestion = (t: string) => /\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t);
+    for (const x of Object.keys(caught)) {
+      expect(rows(`asks-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length).length, `asks-${x}`).toBe(caught[x]);
+      const fp = rows(`ok-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length);
+      expect(fp.filter((r) => !isQuestion(r.t)).map((r) => r.t), `ok-${x}`).toEqual([]);
+      expect(fp.length, `ok-${x} otázky`).toBe(questions[x]);
     }
   });
   it("cokoli navíc v jakémkoli jazyce = neshoda s přesným rozdílem (otázky ke kótám „?“ už ve zprávě jsou)", () => {

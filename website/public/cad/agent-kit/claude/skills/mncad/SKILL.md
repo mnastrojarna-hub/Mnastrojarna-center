@@ -40,8 +40,10 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
   ani řádek `zakázka konec` / `job end` ve skriptu – zakázku ukončuje jen člověk); odstranění nebo změnu háku MNCAD
   při dalším volání nahlásí.
 - zápis, úprava nebo přesměrování do `predani.txt`, `.mncad-predani.json`, `.mncad-out.json`; čtení `~/.mncad/job-key`.
-- jakýkoli jiný nástroj než Bash, Write / Edit, Read / Glob / Grep a ověřený MCP server `mncad` (jiné MCP servery,
-  PowerShell, NotebookEdit); zápis `package.json`, `.npmrc`, zámků, `.env*`, `node_modules/**`, instrukcí agentů a IDE;
+- jakýkoli nástroj mimo povolený seznam: Bash (povolený seznam výše), Write / Edit, Read / Glob / Grep / LS, ověřený MCP
+  server `mncad` a nástroje, které nic nespouštějí ani nezapisují (WebFetch, WebSearch, TodoWrite, Skill, dotaz na
+  uživatele a podagent Task / Agent – jeho volání procházejí týmž hákem); odmítne jiné MCP servery, PowerShell,
+  NotebookEdit a neznámé nástroje; `--out` jinam než do výstupní složky zakázky (`out-outside-job`); zápis `package.json`, `.npmrc`, zámků, `.env*`, `node_modules/**`, instrukcí agentů a IDE;
   `npx mncad`, které by nespustilo skutečný balík `mncad`; ruční zápis souborů CADu a výkresu (`.pdf`, `.svg`, `.dxf`,
   `.p21`, `.stpz`… i podle obsahu) kdekoli;
 - nová zakázka za běžící (`mncad start` odmítne, `kit.marker-overwrite`). Existující dokument upravuj v zakázce:

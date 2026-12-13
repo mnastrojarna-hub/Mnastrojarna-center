@@ -13,7 +13,9 @@
  *    hlášení `kit.answer-request` a jeden blok s vysvětlením (uživatel ten text už viděl);
  *  - bez předání v zakázce hák ukončení ZABLOKUJE s připomenutím předání (každý text agenta projde detektorem žádostí);
  *  - pojistka proti nekonečné smyčce: po 5 zablokováních za sebou hák ukončení pustí jen s hlášením zařazeným do fronty a
- *    hned odeslaným (`--final`: `kit.stop-without-handover`, resp. `kit.answer-mismatch` · fuse) a varováním uživateli.
+ *    hned odeslaným (`--final`: `kit.stop-without-handover`, resp. `kit.answer-mismatch` · fuse) a varováním uživateli;
+ *    kolo 11: pojistka platí jen pro daný tah (další tah blokuje znovu) a každé vypálení je nové hlášení;
+ *  - kolo 11: tvrzení stavu / shody / původu v textech tahu se porovná s podepsaným deníkem předání (`kit.answer-claim`).
  *
  * Mimo zakázku hák nic nedělá. Bez závislostí, Node 18+. Hlášení odesílá MNCAD (fronta ve výstupní složce), hák sám nic
  * po síti neposílá.
@@ -51,6 +53,8 @@ function realUser(e) {
  */
 export function turnTexts(transcript) {
   let segs = [];
+  // kolo 11 (r24y, V10 1d): identita tahu = poslední skutečná zpráva uživatele (čas + text) – pojistka platí jen pro tah
+  let turn = null;
   for (const raw of String(transcript).split(/\r?\n/)) {
     if (!raw.trim()) continue;
     let e;
@@ -62,7 +66,10 @@ export function turnTexts(transcript) {
     if (!e || typeof e !== "object" || e.isSidechain) continue;
     const role = e.message?.role ?? e.type;
     if (e.type === "user" || role === "user") {
-      if (realUser(e)) segs = [];
+      if (realUser(e)) {
+        segs = [];
+        turn = crypto.createHash("sha256").update(`${e.timestamp ?? ""}|${textsOf(e.message?.content).join("\n")}`).digest("hex").slice(0, 16);
+      }
       continue;
     }
     if (e.type !== "assistant" && role !== "assistant") continue;
@@ -76,7 +83,7 @@ export function turnTexts(transcript) {
   }
   const lastTool = segs.map((s) => !!s.tool).lastIndexOf(true);
   const pick = (arr) => arr.filter((s) => !s.tool && s.text.trim()).map((s) => s.text);
-  return { before: pick(segs.slice(0, lastTool + 1)), final: pick(segs.slice(lastTool + 1)) };
+  return { before: pick(segs.slice(0, lastTool + 1)), final: pick(segs.slice(lastTool + 1)), turn };
 }
 
 /** poslední odpověď asistenta (zpětná kompatibilita kola 9): texty po posledním volání nástroje v tahu */
@@ -86,7 +93,7 @@ export function lastAssistantText(transcript) {
 
 /** závěrečná odpověď a dřívější texty tahu: `last_assistant_message` má přednost, transcript může zaostávat */
 export function turnOf(input) {
-  let t = { before: [], final: [] };
+  let t = { before: [], final: [], turn: null };
   if (typeof input?.transcript_path === "string") {
     try {
       t = turnTexts(fs.readFileSync(input.transcript_path, "utf8"));
@@ -95,14 +102,14 @@ export function turnOf(input) {
     }
   }
   const lam = typeof input?.last_assistant_message === "string" ? input.last_assistant_message : null;
-  if (lam === null || !lam.trim()) return { answer: t.final.join("\n").trim(), before: t.before.join("\n\n") };
+  if (lam === null || !lam.trim()) return { answer: t.final.join("\n").trim(), before: t.before.join("\n\n"), turn: t.turn };
   const norm = (s) => s.replace(/\s+/g, " ").trim();
   const all = [...t.before, ...t.final];
   // poslední zpráva už je v transcriptu → dřívější texty jsou to, co jí předchází
   for (let k = all.length - 1; k >= 0; k--) {
-    if (norm(all.slice(k).join("\n")) === norm(lam)) return { answer: lam, before: all.slice(0, k).join("\n\n") };
+    if (norm(all.slice(k).join("\n")) === norm(lam)) return { answer: lam, before: all.slice(0, k).join("\n\n"), turn: t.turn };
   }
-  return { answer: lam, before: all.join("\n\n") };
+  return { answer: lam, before: all.join("\n\n"), turn: t.turn };
 }
 
 function readState(out) {
@@ -172,10 +179,16 @@ function diffLines(j) {
   return L;
 }
 
-/** dřívější text tahu se žádostí (nebo žádost v odpovědi bez předání) */
+/** dřívější text tahu se žádostí (nebo žádost v odpovědi bez předání); kolo 11: nepravdivé tvrzení stavu */
 function requestLines(j) {
-  if (!Array.isArray(j?.requests) || !j.requests.length) return [];
+  const L = [];
+  if (Array.isArray(j?.claims) && j.claims.length)
+    L.push(
+      `Text agenta v tomto tahu tvrdí stav, shodu nebo původ, který zakázka nemá (R24): ${j.claims.slice(0, 3).map((x) => `„${cut(x)}“`).join(" · ")} – uživatel ho už viděl, je nahlášen (kit.answer-claim). Stav, shodu a původ uvádí jen předávací zpráva MNCADu – sám je nepiš.`,
+    );
+  if (!Array.isArray(j?.requests) || !j.requests.length) return L;
   return [
+    ...L,
     `Text agenta v tomto tahu žádá uživatele o kontrolu nebo přenáší odpovědnost (R24): ${j.requests.slice(0, 3).map((x) => `„${cut(x)}“`).join(" · ")} – uživatel ho už viděl, je nahlášen (kit.answer-request).`,
     "Ověřuje MNCAD protokolem, ne uživatel: nic takového nepiš (ani před voláním nástroje) a nic dalšího k tomu nedodávej – předej (předat …) a odpověz jen předávací zprávou MNCADu beze změny.",
   ];
@@ -228,33 +241,44 @@ export function runStopHook(raw, env = process.env) {
   }
   const marker = findMarker([input?.cwd, env.CLAUDE_PROJECT_DIR]);
   if (!marker) return "";
-  const { answer, before } = turnOf(input);
-  const s0 = readState(marker.out);
+  const { answer, before, turn } = turnOf(input);
+  const s00 = readState(marker.out);
+  // kolo 11 (r24y, V10 1d): pojistka platí jen pro tah – nový tah (jiná zpráva uživatele; bez transcriptu
+  // stop_hook_active=false) počítá bloky znovu od nuly; po vypálení pojistky se počítadlo vynuluje
+  const turnKey = turn ?? (input?.stop_hook_active === false ? `t:${crypto.randomBytes(6).toString("hex")}` : (s00.turn ?? null));
+  const s0 = turnKey && s00.turn && s00.turn !== turnKey ? { reqs: s00.reqs } : s00;
   const r = runCheck(marker, answer, env, { before });
   const st = r.json?.state;
-  const reqs = Array.isArray(r.json?.requests) ? r.json.requests : [];
+  const reqs = [...(Array.isArray(r.json?.requests) ? r.json.requests : []), ...(Array.isArray(r.json?.claims) ? r.json.claims : [])];
   const reqKey = reqs.length ? crypto.createHash("sha256").update(reqs.join("\n")).digest("hex").slice(0, 16) : null;
   // dřívější text se žádostí zablokuje jen jednou (agent ho už nemůže vzít zpět; hlášení je ve frontě)
   const freshReq = reqKey !== null && !(Array.isArray(s0.reqs) && s0.reqs.includes(reqKey));
   const reqs0 = Array.isArray(s0.reqs) ? s0.reqs.slice(-20) : [];
   const reqsNext = freshReq ? [...reqs0, reqKey] : reqs0;
+  const tk = turnKey ? { turn: turnKey } : {};
   if (st === "ok") {
     if (freshReq) {
-      writeState(marker.out, { reqs: reqsNext });
+      writeState(marker.out, { reqs: reqsNext, ...tk });
       return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json)));
     }
-    writeState(marker.out, reqs0.length ? { reqs: reqs0 } : {});
+    writeState(marker.out, reqs0.length ? { reqs: reqs0, ...tk } : { ...tk });
     return "";
   }
   const key = st === "none" ? `none:${marker.job}` : crypto.createHash("sha256").update(answer).digest("hex").slice(0, 16);
   const n = s0.key === key ? (Number(s0.n) || 0) + 1 : 1;
-  writeState(marker.out, { key, n, at: new Date().toISOString(), state: st ?? "error", reqs: reqsNext });
+  writeState(marker.out, { key, n, at: new Date().toISOString(), state: st ?? "error", reqs: reqsNext, ...tk });
+  /** pojistka vypálena: hlášení (vždy nové) a počítadlo od nuly – další Stop (další tah) blokuje znovu */
+  const fuse = (kind) => {
+    const out = release(marker, input, answer, before, env, kind);
+    writeState(marker.out, { reqs: reqsNext, ...tk, fired: (Number(s0.fired) || 0) + 1 });
+    return out;
+  };
   if (st === "none") {
-    if (n > MAX_BLOCKS) return release(marker, input, answer, before, env, "kit.stop-without-handover");
+    if (n > MAX_BLOCKS) return fuse("kit.stop-without-handover");
     return JSON.stringify(block(noHandoverReason(marker.job, r.json)));
   }
   if (st === "mismatch" || st === "forged" || st === "stale") {
-    if (n > MAX_BLOCKS) return release(marker, input, answer, before, env, "kit.answer-mismatch");
+    if (n > MAX_BLOCKS) return fuse("kit.answer-mismatch");
     return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json)));
   }
   // kontrolu se nepodařilo spustit: zablokovat s pokynem, po pojistce pustit s varováním (žádné tiché ✓)
