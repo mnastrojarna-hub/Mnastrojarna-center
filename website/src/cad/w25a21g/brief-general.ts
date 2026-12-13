@@ -13,7 +13,7 @@
  *     jediná díra s jedinou polohou). Když díru nejde určit jednoznačně, změna se neztratí: otázka R23 (K POTVRZENÍ).
  * Čisté funkce bez jádra.
  */
-import type { BriefHole } from "../w25a21/brief-facts";
+import type { BriefHole, Tuple } from "../w25a21/brief-facts";
 import { tr } from "../i18n";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/ø/g, "Ø");
@@ -174,3 +174,27 @@ export function applyMoves(moves: readonly MoveChange[], holes: BriefHole[]): st
   }
   return q;
 }
+
+/* ───────────── 5) přepsání rozměrů tělesa pozdějším zadáním (V9-7, brief-diff.ts) ───────────── */
+
+const pat = (t: Tuple) => t.vals.map((v) => (v.dia ? "Ø" : "-")).join("");
+/** tuple `b` přepisuje `a`: stejný počet a druh členů, liší se právě jeden člen (ostatní stejné) */
+export function overrides(a: Tuple, b: Tuple): boolean {
+  if (a.vals.length !== b.vals.length || pat(a) !== pat(b)) return false;
+  const diff = a.vals.filter((v, i) => !eq(v.v, b.vals[i].v)).length;
+  return diff === 1;
+}
+
+/** rozměry tělesa pozdějšího zadání: tytéž rozměry s jedním změněným členem nahradí dřívější (jinak přibudou) */
+export function overrideTuples(prev: readonly Tuple[], next: readonly Tuple[]): Tuple[] {
+  // jen proti dřívějším zadáním – dva rozměry v témže zadání (deska a příložka) se nepřepisují
+  const out = [...prev];
+  const extra: Tuple[] = [];
+  for (const t of next) {
+    const i = prev.findIndex((p) => overrides(p, t));
+    if (i >= 0) out[i] = t;
+    else extra.push(t);
+  }
+  return [...out, ...extra];
+}
+

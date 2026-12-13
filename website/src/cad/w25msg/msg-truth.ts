@@ -75,7 +75,7 @@ export function linkLine(l: MsgLink | null | undefined): string {
 /* ───────────────────────── 2. otevřené body ───────────────────────── */
 
 /** souhrnné kódy předání – jejich obsah je v bodech předání (open), ne bod navíc */
-const SUMMARY = new Set(["handover.blocked", "handover.pending", "handover.unsourced", "handover.ready", "handover.qr-mismatch", "handover.brief-mismatch", "drawing.link-detached"]);
+const SUMMARY = new Set(["handover.blocked", "handover.pending", "handover.unsourced", "handover.ready", "handover.qr-mismatch", "handover.brief-mismatch", "drawing.link-detached", "kit.brief-changed"]); // kolo 10 (a21g): změna zadání je v oddílu Změny zadání
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 

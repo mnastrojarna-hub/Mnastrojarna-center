@@ -81,7 +81,7 @@ import { CENTER_W, symCount, symOf, type BriefSym } from "./brief-layout";
 import { MATERIAL_RES } from "../w25a21f/brief-material";
 import { briefPockets, centerPositions, counterboreOf, edgePosOf, holeDepthOutside, type BriefPocket, type EdgePos } from "../w25a21f/brief-part";
 import { noop, resolveSet, setChanges, setQuestion } from "../w25a21f/brief-set";
-import { applyMoves, isMoveClause, moveChanges } from "../w25a21g/brief-general";
+import { applyMoves, isMoveClause, moveChanges, overrideTuples } from "../w25a21g/brief-general";
 
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const NUM = String.raw`-?\d+(?:[.,]\d+)?`;
@@ -394,7 +394,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
   for (const t of uniq) {
     const r = briefTokens(t);
     toks.push(...r.toks);
-    tuples.push(...r.tuples);
+    tuples.splice(0, tuples.length, ...overrideTuples(tuples, r.tuples)); // kolo 10 (a21g, V9-7): pozdější zadání přepisuje
     const cOnly: number[] = [];
     const own = briefHoles(t, cOnly);
     applyChanges(changes, { holes: own, toks: [], tuples: [] });

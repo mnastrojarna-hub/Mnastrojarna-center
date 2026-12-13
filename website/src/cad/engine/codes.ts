@@ -318,6 +318,8 @@ export const CODES = [
   { code: "handover.unsourced", level: "warn", key: "předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání \"…\" do deníku zakázky), nikdy HOTOVO" },
   { code: "handover.blocked", level: "warn", key: "předání BLOKOVÁNO – otevřené body ({0}): {1}" },
   { code: "handover.brief-mismatch", level: "error", key: "NESHODA se zadáním (A21): {0} – výslovně zadaný rozměr má model jinak, předání BLOKOVÁNO" },
+  // vlna 25 kolo 10 (a21g, V9-7): pozdější `zadání` v téže zakázce přepsalo hodnoty dřívějšího – nikdy tiše
+  { code: "kit.brief-changed", level: "warn", key: "zadání změněno proti dřívějšímu zadání zakázky: {0} – platí nové hodnoty; změna je v předávací zprávě (Změny zadání) a hlášení je ve frontě" },
   // vlna 25 kolo 7 (qr, N1): QR na listu se při předání dekóduje a ověří jako příjemce
   { code: "handover.qr-mismatch", level: "error", key: "QR na listu neodpovídá ověřenému odkazu zakázky – předání BLOKOVÁNO: {0}" },
   { code: "handover.ready", level: "note", key: "předání HOTOVO – protokol zelený: {0}" },
