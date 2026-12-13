@@ -137,7 +137,14 @@ export function defaultsLines(d: MsgDefaults | undefined): string[] {
 /* ───────────────────────── 4. zástupná hodnota ───────────────────────── */
 
 type Verdict = import("../w25gui/brief-check").BriefVerdict;
-type Row = { src: string | null; value?: number };
+type Row = { src: string | null; value?: number; label?: string };
+
+/** hodnota kóty s otázkou: kóta „?“ nemá hodnotu z geometrie, jen text („↧5?“, „Ø12,5?“) – poslední číslo textu */
+export function askedValue(r: Row): number | null {
+  if (typeof r.value === "number") return r.value;
+  const m = /(\d+(?:[.,]\d+)?)\s*\?*\s*$/.exec(r.label ?? "");
+  return m ? Number(m[1].replace(",", ".")) : null;
+}
 
 /**
  * Rozměr „doplněno agentem“, který je zároveň kótou s otázkou (doplní zákazník / odhad se souhlasem) – zdroj má, zpráva ho
@@ -145,7 +152,7 @@ type Row = { src: string | null; value?: number };
  * sama drží K POTVRZENÍ).
  */
 export function withoutQuestioned(v: Verdict, rows: readonly Row[]): Verdict {
-  const asked = rows.filter((r) => (r.src === "customer" || r.src === "estimate") && typeof r.value === "number").map((r) => r.value as number);
+  const asked = rows.filter((r) => r.src === "customer" || r.src === "estimate").map(askedValue).filter((x): x is number => x !== null);
   if (!asked.length || !v.added.length || v.discretion) return v;
   const hit = (x: Verdict["added"][number]) => (x.where === "model" || x.where === "drawing") && asked.some((a) => Math.abs(a - x.value) < 1e-6);
   const added = v.added.filter((x) => !hit(x));
