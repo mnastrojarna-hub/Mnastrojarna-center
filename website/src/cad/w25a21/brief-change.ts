@@ -13,6 +13,7 @@
  */
 import type { BriefHole, Tok, Tuple } from "./brief-facts";
 import { targetOfSentence, type ChangeTarget } from "../w25a21d/change-target";
+import { extraChanges } from "../w25a21g/brief-general";
 
 export type BriefChange = {
   from: number;
@@ -55,6 +56,8 @@ export function briefChanges(text: string): BriefChange[] {
     for (const m of s.matchAll(new RegExp(String.raw`(?<![\p{L}])(?:misto|namisto|instead\s+of|statt|anstatt|anstelle\s+von)\s+${N}\s*(?:mm\s*)?,?\s*(?:bude|je|ma\s+byt|nove|nově|dat|use|make\s+it|now|is|jetzt|neu|nun|wird|ist)?\s*${N}`, "gu"))) push(m[1], m[2], m[3], m[4]);
     // „Ø42 místo Ø40“ / „42 instead of 40“ / „42 statt 40“ – nová hodnota první
     for (const m of s.matchAll(new RegExp(String.raw`${N}\s*(?:mm\s*)?(?:misto|namisto|instead\s+of|statt|anstatt|anstelle\s+von)\s+${N}`, "gu"))) push(m[3], m[4], m[1], m[2]);
+    // kolo 10 (a21g): „změnit díru Ø8 na Ø10“, „change hole Ø8 to Ø10“, „Bohrung Ø8 auf Ø10 ändern“
+    for (const e of extraChanges(raw)) push(e.fd, e.fv, e.td, e.tv);
   }
   // duplicitní zápis téže změny
   return [...new Map(out.map((c) => [`${c.from}|${c.to}|${c.dia}|${c.target ?? ""}`, c])).values()];

@@ -28,6 +28,7 @@ import { handoverOpenCount } from "../w25msg/open-sync";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { pendingDims } from "../dim-source";
+import { jobBriefChanges } from "../w25a21g/brief-diff";
 import { runStatus } from "./protocol";
 import type { Entry, RunReport } from "./protocol-types";
 export { ADVICE_LINES_MAX, headerLines, withHeader } from "./agent-header";
@@ -170,6 +171,12 @@ function fileVerdictRule(r: ReportPart, fv: NonNullable<ReturnType<typeof fileVe
 
 const START_BY_LANG = (): string => AGENT_START[(getLang() as keyof typeof AGENT_START) in AGENT_START ? (getLang() as keyof typeof AGENT_START) : "cs"];
 
+/** kolo 10 (a21g, V9-7): ` brief=changed:N` – pozdější zadání zakázky přepsalo hodnoty dřívějšího (jinak nic) */
+const briefTok = (job: CadJob | null): string => {
+  const n = job ? jobBriefChanges(job.journal) : 0;
+  return n ? ` brief=changed:${n}` : "";
+};
+
 /** stav pro hlavičku z reportu běhu a dokumentu (aktivní záložky) po běhu */
 export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   const any = jobOf(doc);
@@ -189,7 +196,7 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   // `mncad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
   const fv = any ? null : fileVerdictOf(r);
   const jobTok = any ? (job ? any.id : `${any.id}:ended`) : (fv?.job ?? "none");
-  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}`;
+  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}${briefTok(any)}`;
   let p = nextRule(r, v, missing);
   if (fv) p = fileVerdictRule(r, fv);
   else if (blocked) p = blockedRule(blocked.reason);

@@ -81,6 +81,7 @@ import { CENTER_W, symCount, symOf, type BriefSym } from "./brief-layout";
 import { MATERIAL_RES } from "../w25a21f/brief-material";
 import { briefPockets, centerPositions, counterboreOf, edgePosOf, holeDepthOutside, type BriefPocket, type EdgePos } from "../w25a21f/brief-part";
 import { noop, resolveSet, setChanges, setQuestion } from "../w25a21f/brief-set";
+import { applyMoves, isMoveClause, moveChanges, overrideTuples } from "../w25a21g/brief-general";
 
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const NUM = String.raw`-?\d+(?:[.,]\d+)?`;
@@ -224,6 +225,7 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
   for (const c of clauses(text.replace(/−/g, "-"))) {
     const t = c.text;
     const ft = fold(t).replace(/ø/g, "Ø");
+    if (isMoveClause(ft)) continue; // kolo 10 (a21g): „díru posunout na 30; 25“ je posun, ne nová díra
     // kolo 7 (a21d, P2): „závit M8 hloubka 10 v 40; 25“ je díra (závitová) i bez slova díra
     if (!HOLE_W.test(ft) && !/(?<![\p{L}\d])m\d/u.test(ft)) continue;
     // roztečná kružnice „na roztečné kružnici Ø90“ / „na r 108“
@@ -284,7 +286,7 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     }
     const d = th && (!dia || th.index < dia.at) ? numOf(th[1]) : chgM && dia ? numOf(chgM[2]) : dia!.v;
     const pos = holePositions(t);
-    const cnt = new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:[×x*]\s*(?=[Ø⌀m]\s*\d|${COUNT_NOUN})|\s+(?=${COUNT_NOUN}))`, "u").exec(ft); // „6× díra Ø10“ = 6 kusů (integrace kola 5)
+    const cnt = new RegExp(String.raw`(?<![\d.,])(?<![Ø⌀]\s*\d*)(\d+)\s*(?:[×x*]\s*(?=[Ø⌀m]\s*\d|${COUNT_NOUN})|\s+(?=${COUNT_NOUN}))`, "u").exec(ft); // „6× díra Ø10“ = 6 kusů (integrace kola 5)
     const single = /\b(?:dira|otvor|hole|bore|bohrung|loch)\b/.test(ft);
     // lineární řada: počet kusů, a se směrem X / Y a jednou polohou i polohy dalších kusů (u = X, v = Y)
     const lin = new RegExp(LIN_RE, "u").exec(ft);
@@ -374,7 +376,7 @@ function factsOfTexts(texts: readonly string[]): BriefFacts {
     main.variants = vs;
     main.ambiguous = r.ambiguous;
   }
-  if (setQ.length) main.setQ = setQ;
+  if (setQ.length) main.setQ = [...setQ, ...(main.setQ ?? [])];
   return main;
 }
 
@@ -386,16 +388,18 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
   const kinds = new Set<BriefKind>();
   let totalHeight: number | undefined;
   const pockets: BriefPocket[] = [];
+  const moveQ: string[] = [];
   // stejné zadání zapsané znovu (opakovaný běh téže zakázky) je tentýž požadavek, ne další díra / další obálka
   const uniq = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
   for (const t of uniq) {
     const r = briefTokens(t);
     toks.push(...r.toks);
-    tuples.push(...r.tuples);
+    tuples.splice(0, tuples.length, ...overrideTuples(tuples, r.tuples)); // kolo 10 (a21g, V9-7): pozdější zadání přepisuje
     const cOnly: number[] = [];
     const own = briefHoles(t, cOnly);
     applyChanges(changes, { holes: own, toks: [], tuples: [] });
     holes = mergeAcross(holes, sumWithin(own), t);
+    moveQ.push(...applyMoves(moveChanges(t), holes)); // kolo 10 (a21g): posun díry
     // „Změna zákazníka: kolo Ø140, 8 děr“ – počet bez průměru mění jedinou skupinu děr s počtem (pole); víc skupin = nejasné, nemění se nic
     const groups = holes.filter((h) => h.n !== null && h.n > 1);
     if (cOnly.length === 1 && groups.length === 1) groups[0].n = cOnly[0];
@@ -411,7 +415,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
   totalHeight = ch.totalHeight;
   // tatáž obálka zapsaná ve více zadáních (i po změně) je jeden údaj
   const tup = [...new Map(tuples.map((x) => [x.vals.map((v) => `${v.dia ? "Ø" : ""}${v.v}`).join("×"), x])).values()];
-  return { toks, tuples: tup, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}), ...(pockets.length ? { pockets } : {}) };
+  return { toks, tuples: tup, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}), ...(pockets.length ? { pockets } : {}), ...(moveQ.length ? { setQ: moveQ } : {}) };
 }
 
 /** jen čísla (rozměry) zadání – počty kusů nejsou rozměry */

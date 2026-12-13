@@ -395,6 +395,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     counts: { match: counts.match, mismatch: counts.mismatch, missing: counts.missing, illegible: counts.illegible, estimate: counts.estimate, change: counts.change, unjustified: counts.unjustified },
     origin: og.kind, open: await hm.checkedOpen([...detached, ...open], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: x.label, ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
     link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
+    ...(brief?.changes?.length ? { briefChanges: brief.changes } : {}), // kolo 10 (a21g, V9-7): oddíl Změny zadání
     // vlna 25 kolo 9 (msg): skutečný odkaz i u BLOKOVÁNO / bez `odkaz`, výchozí údaje razítka (w25msg/msg-truth.ts)
     ...(await (await import("../../w25msg/msg-data")).msgExtras(ctx, runOf(ctx).doc, state, outs?.url ? true : !!qr.link)),
   }), L);

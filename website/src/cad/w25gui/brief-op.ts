@@ -30,6 +30,7 @@ export async function briefOp(ctx: OpCtx, text: string): Promise<void> {
     disc
       ? tr("Zadání dovoluje rozměry dle uvážení: předat je jen vypíše jako „doplněno agentem“.")
       : tr("Předat porovná každý rozměr modelu a výkresu se zadáním (a s předlohou): rozměr, který v nich není, je „doplněno agentem“ / „rozměr bez zdroje“ → K POTVRZENÍ (A21). Rozměr, který chybí, nedoplňuj potichu – zeptej se (R23)."));
+  await (await import("../w25a21g/brief-change-op")).briefChangedNotice(ctx, job.journal, text); // kolo 10 (a21g, V9-7)
 }
 
 /** řádky deníku zakázky + nezapsané řádky běhu před `předat` (bez řádků s ✗ / STOP – ty nic nepostavily) */
@@ -39,7 +40,7 @@ const lineOf = (e: JobLogEntry) => (e.src ?? e.cmd).trim();
  * Krok A21 v `předat`: vrátí upravené řádky kót (kóta listu bez předlohy, ale ze zadání = zadal uživatel) a verdikt.
  * null = dokument nemá zakázku (bez deníku se nic neporovnává). `kernel` = měření děr a obálky tělesa (kolo 5, body 1 a 3).
  */
-export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: readonly JobLogEntry[], /** dokument má výrobní list (ne jen kontrolní výkres předlohy) */ _prodSheet: boolean, kernel?: Pick<KernelClient, "measure">): Promise<{ rows: DimRow[]; verdict: BriefVerdict } | null> {
+export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: readonly JobLogEntry[], /** dokument má výrobní list (ne jen kontrolní výkres předlohy) */ _prodSheet: boolean, kernel?: Pick<KernelClient, "measure">): Promise<{ rows: DimRow[]; verdict: BriefVerdict; changes?: string[] } | null> {
   const job = activeJob(doc);
   if (!job) return null;
   const all = [...job.journal, ...pending];
@@ -55,5 +56,8 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   // kolo 6 (a21c): pomocné souřadnice skic (přesah profilu přes těleso) nejsou rozměry – kontrolují se průsečíky s obálkou
   const model = (await import("../w25a21/sketch-aux-dims")).withSketchAux(await journalDims(built, { skipHoles: briefs.length > 0 }), mc.sketch);
   const verdict = briefVerdict({ briefs, sourceNums, extra: mc.extra, model, drawing, geom: mc.geom, deriv: mc.deriv });
-  return { rows: out, verdict };
+  // kolo 10 (a21g, V9-7): změny zadání do předávací zprávy
+  const bd = await import("../w25a21g/brief-diff");
+  const changes = bd.changeLogLines(bd.briefChangeLog(briefs));
+  return { rows: out, verdict, ...(changes.length ? { changes } : {}) };
 }

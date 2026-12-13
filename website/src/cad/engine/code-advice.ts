@@ -271,6 +271,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "handover.pending": A("kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo", "handover"),
   "handover.unsourced": A("rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání \"…\"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem", "handover"),
   "handover.brief-mismatch": A("rozměr, který zadání uvádí výslovně, musí model mít přesně: oprav prvek ve stromu (upravit \"Kvádr 1\" size=…), díru ze zadání přidej / posuň; jen na pokyn uživatele zapiš záměrnou změnu (kóta aN změna \"10→12, důvod, kdo\")", "handover"),
+  "kit.brief-changed": A("zadání nepřizpůsobuj modelu: nové zadání zapiš jen na pokyn uživatele (doslova, s důvodem), jinak oprav model podle původního zadání; změnu uveď uživateli – je v předávací zprávě", "handover"),
   "handover.blocked": A("oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)", "handover"),
   "handover.qr-mismatch": A("QR na listu musí vést na ověřený odkaz předání téhož dokumentu: předat odkaz (sdílí, ověří jako příjemce a QR převede), nebo výkres qr smazat; cizí ani neověřený odkaz na list nepatří", "handover"),
   "handover.ready": A(INFO, "handover"),

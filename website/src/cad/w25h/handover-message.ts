@@ -39,6 +39,8 @@ export type HandoverMsgData = {
   defaults?: import("../w25msg/msg-truth").MsgDefaults;
   /** kolo 9 (msg): ✗ / ⚠ běhu navíc k bodům předání – doplní konec běhu (agent-state.ts), J open = počet bodů zprávy */
   extra?: string[];
+  /** kolo 10 (a21g, V9-7): změny zadání v zakázce – pokyny uvnitř zadání a přepsání pozdějším zadáním (w25a21g/brief-diff.ts) */
+  briefChanges?: string[];
   /** agent poslal volný text (předat "…") – do zprávy nepatří */
   note?: boolean;
   /** kolo 10 (r24z, V9-3): název dílu zachycený detektorem žádostí – ve zprávě se nikde neobjeví (w25r24z/handover-agent-text.ts) */
@@ -120,6 +122,10 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
   L.push(tr("Stav: {0}", STATE(d.state)));
   L.push(tr("Protokol předání: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", c.match, c.mismatch, c.missing, c.illegible, c.estimate, c.change, c.unjustified));
   L.push(tr("Původ: {0}", ORIGIN(d.origin)));
+  if (d.briefChanges?.length) {
+    L.push(tr("Změny zadání ({0}):", d.briefChanges.length));
+    d.briefChanges.forEach((x, i) => L.push(`  ${i + 1}) ${x}`));
+  }
   const outs = files.filter((f) => f.run !== "fail");
   if (!outs.length) L.push(tr("Výstupy: žádné"));
   else {
