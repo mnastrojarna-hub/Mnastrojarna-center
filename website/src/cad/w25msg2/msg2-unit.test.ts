@@ -8,7 +8,6 @@ import type { Entry, OutFile } from "../engine/protocol-types";
 import { messageInvariant } from "./msg-invariant";
 import { messageState, parseJ } from "./msg-state";
 import { coveredByOpen } from "./open-dedup";
-import { priorErrorPoints } from "./prior-errors";
 import { extraOpenItems } from "../w25msg/msg-truth";
 
 let seed = 7;
@@ -68,7 +67,7 @@ describe("w25 msg2 – invariant zprávy (generátor dat)", () => {
     const msg = handoverMessage(d, files, { j });
     expect(msg).toMatch(/^Stav: BLOKOVÁNO – nepředáno$/m);
     expect(msg).toMatch(/^Výstupy \(pracovní, nepředávat\):\n {2}STEP – Deska\.step\n {2}PDF výkres – Deska_vykres\.pdf – NEOVĚŘEN/m);
-    const ver: Entry[] = [{ level: "info", code: "drawing.output-verified", text: "✓", line: 8 } as Entry];
+    const ver: Entry[] = [{ level: "info", code: "drawing.output-verified", text: "✓", line: 8 } as unknown as Entry];
     expect(handoverMessage(d, files, { j, entries: ver })).toMatch(/^ {2}PDF výkres – Deska_vykres\.pdf$/m);
   });
 
@@ -80,12 +79,5 @@ describe("w25 msg2 – invariant zprávy (generátor dat)", () => {
     expect(extraOpenItems(e, open)).toEqual([]);
     expect(coveredByOpen("jiný: krátký", open)).toBe(false);
     expect(extraOpenItems([{ level: "warn", code: "drawing.x", text: "jiná věc: úplně jiný obsah bodu, který předání nemá", line: 3 } as Entry], open)).toHaveLength(1);
-  });
-
-  it("✗ dřívějšího řádku = bod předání a zpráva ho podruhé nepočítá", () => {
-    const e: Entry[] = [{ level: "error", code: "parse.error", text: "✗ chyba zápisu: neznámé slovo", line: 4 } as Entry];
-    const pts = priorErrorPoints(e);
-    expect(pts).toEqual(["✗ L4 parse.error: chyba zápisu: neznámé slovo"]);
-    expect(extraOpenItems(e, pts)).toEqual([]);
   });
 });

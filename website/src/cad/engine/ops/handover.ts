@@ -279,8 +279,6 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const r = runOf(ctx);
   // vlna 25 kolo 6: BLOKOVÁNO trvá v zakázce, dokud ho agent nezmění (předat blokováno "jiný" / předat odblokovat)
   const blocked = await (await import("../../w25replay/blocked-deliver")).deliverBlocked(ctx, cmd);
-  // vlna 25 kolo 10 (msg2, V9-8): ✗ dřívějších řádků běhu = otevřený bod předání (J cmd=fail → nikdy HOTOVO)
-  const priorErr = (await import("../../w25msg2/prior-errors")).priorErrorPoints(ctx.report.finish().entries);
   const doc0 = r.doc;
   const hasSheets = !!doc0.drawings?.length;
   // R19 / R21: list(y) přečtené zpět a stav výstupu – stejná brána jako export
@@ -328,7 +326,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const errors = gateErrors.length;
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MNCADu (w25hook2/handover-scan.ts)
   const foreignOpen = (await import("../../w25hook2/handover-scan")).foreignOpenPoints(ctx);
-  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? []), ...priorErr])];
+  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
   const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...(brief?.verdict.pending ? { added: brief.verdict.pending } : {}) });
   let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
@@ -359,10 +357,11 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     const rr = runOf(ctx);
     rr.doc = { ...rr.doc, dimSources: { ...dimSourcesOf(rr.doc), handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
   }
-  // vlna 25 kolo 10 (msg2, V9-10): vyžádaný výstup nevznikl (PDF bez výkresu, odmítnutý export, odkaz bez úložiště) → předání není úplné
-  if (outs?.missing?.length && state !== "blokovano") {
+  // vlna 25 kolo 10 (msg2, V9-10): vyžádaný PDF / STEP nevznikl (PDF bez výkresu, odmítnutý export) → předání není úplné.
+  // Odkaz bez úložiště zůstává jen řádkem výstupů (K POTVRZENÍ jako dřív, w25a15b) – nic se nepředává chybně.
+  if (outs?.blocking?.length && state !== "blokovano") {
     state = "blokovano";
-    open.push(...outs.missing.map((x) => tr("výstup předání nevznikl – {0}; oprav a předat znovu", x)));
+    open.push(...outs.blocking.map((x) => tr("výstup předání nevznikl – {0}; oprav a předat znovu", x)));
     const rr = runOf(ctx);
     rr.doc = { ...rr.doc, dimSources: { ...dimSourcesOf(rr.doc), handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
   }

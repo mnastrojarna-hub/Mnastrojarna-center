@@ -3872,7 +3872,7 @@ předat
   `kóta a2 odhad "souhlas: uživatel, 11. 12. 2026"` (bez souhlasu ✗ `dim.estimate-consent`), rozměr od zákazníka
   `kóta a4 doplní zákazník`; chybí-li jen tolerance polohy nebo tolerance (Ø6 H7 je dané), `kóta a4 doplní zákazník poloha`
   / `… tolerance` – „?“ jen u té části (`2× Ø6 H7 (poloha?)`), rozměr zůstává bez „?“. Taková kóta má na výkresu „?“ (`20?`, `6× Ø10? skrz`), stojí v tabulce „Kóty k potvrzení
-  zákazníkem“ nad razítkem, v PDF, v otevřených bodech výstupu, v hlavičce STEP (`MNCAD R23 TO BE CONFIRMED`) a v
+  zákazníkem“ (id `r23`, sama na volném místě listu; jinam `výkres upravit r23 posun="0 -40"`, `výkres stav` ukáže kde je), v PDF, v otevřených bodech výstupu, v hlavičce STEP (`MNCAD R23 TO BE CONFIRMED`) a v
   `missing=` hlavičky J; stav je **K POTVRZENÍ, nikdy HOTOVO**. Další zdroje: `kóta a5 odvozeno "z P3 − P5"`,
   `kóta a6 zadal uživatel "Novák, 11. 12."`, záměrná změna `kóta a1 změna "120→150, zákazník zvětšil kolo, uživatel"`
   (projde jen, když model hodnotu opravdu má – jinak ✗ `dim.change-mismatch` s radou `upravit …`), `kóta a1 zrušit`,

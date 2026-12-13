@@ -30,12 +30,14 @@ describe("w25 msg2 – stav zprávy vychází z J (jádro)", () => {
     expect(a.j).toMatch(/\bcmd=fail\b/);
     expect(a.msg, a.msg).not.toMatch(/^Stav: HOTOVO/m);
     expect(a.msg).toMatch(/^Stav: BLOKOVÁNO/m);
-    // předání po ✗ je BLOKOVÁNO už v protokolu předání – výstupy předání nevznikly, zpráva to říká pravdivě
-    expect(a.r.files.filter((f) => f.format !== "mncad")).toEqual([]);
+    // protokol předání (=) hodnotí jen dokument (přehrání deníku dá totéž); ✗ běhu nese hlavička J a zpráva z ní
+    expect(a.out).toMatch(/^= L\d+ value "Deska" state=hotovo /m);
+    expect(a.msg).toMatch(/^Důvod stavu: předání samo uvedlo HOTOVO, ale hlavička J to nedokládá – běh skončil chybou ✗ \(J cmd=fail\)/m);
+    // výstupy = skutečně zapsané soubory, označené jako pracovní
+    expect(a.r.files.map((f) => f.format)).toEqual(expect.arrayContaining(["pdf", "step"]));
+    expect(a.msg).toMatch(/^Výstupy \(pracovní, nepředávat\):/m);
+    expect(a.msg).not.toMatch(/Výstupy: žádné/);
     for (const f of a.r.files) expect(a.msg, a.msg).toContain(f.name);
-    expect(a.msg).toMatch(/parse\.error/);
-    // protokol předání (=) i J říkají totéž co zpráva
-    expect(a.out).toMatch(/^= L\d+ value "Deska" state=blokovano /m);
     const v = messageInvariant(a.msg, a.j, a.r.files);
     expect(v, a.msg).toEqual([]);
   }, 600_000);

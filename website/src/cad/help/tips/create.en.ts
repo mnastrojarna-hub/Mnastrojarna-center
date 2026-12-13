@@ -185,7 +185,7 @@ export default {
     when: "Stiffener between the walls of a casting or moulding, gusset of a bracket.",
     select: "An open sketch with the rib line.",
     steps: ["In Rib line (open sketch) choose the sketch.", "Enter Thickness and Thickness direction (Normal to the sketch / In the sketch plane).", "Optionally Flip side, confirm OK."],
-    cmd: "feature rib thickness=3",
+    cmd: "feature rib sketchId=$last thickness=3 direction=normal",
     note: "The rib extends up to the material – the line need not touch the body exactly.",
   },
   spring: {

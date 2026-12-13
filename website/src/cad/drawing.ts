@@ -18,6 +18,7 @@ import { zoneLegendOf } from "./pmi-marks";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
 import type { PartGeom } from "./drawing-dims-geom";
+import { placeLegendTable } from "./w25msg2/legend-table";
 import { placeSheetQr } from "./drawing-qr";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
@@ -362,7 +363,7 @@ export type DrawingResult = {
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
   balloonInfo?: { lost: number; crossings: number; missingView: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
-  tables?: { kind: "title" | "bom" | "holes" | "springs" | "revisions"; x: number; y: number; w: number; h: number }[];
+  tables?: { kind: "title" | "bom" | "holes" | "springs" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
   /** vnitřní obdélník rámu listu */
   frameRect?: { x: number; y: number; w: number; h: number };
   /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
@@ -2638,7 +2639,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // rám, centrovací značky, zóny, razítko
   const marks = frame(SW, SH, polys);
   const zones = opts.zones ? zoneGrid(SW, SH, polys, texts) : undefined;
-  const tbInfo = titleBlock(SW, SH, sheet, scale, opts.projection, tbMeta, polys, texts, tablesH, bomPlan.h0);
+  // kolo 10 (msg2, T04-3): tabulka R23 „Kóty k potvrzení zákazníkem“ je samostatná tabulka (w25msg2/legend-table.ts), ne patička razítka
+  const tbInfo = titleBlock(SW, SH, sheet, scale, opts.projection, meta.dimLegend?.length ? { ...tbMeta, dimLegend: undefined } : tbMeta, polys, texts, tablesH, bomPlan.h0);
   let yTop = SH - M - TB.h;
   const tables: NonNullable<DrawingResult["tables"]> = [{ kind: "title", x: SW - M - TB.w, y: SH - M - TB.h, w: TB.w, h: TB.h }];
   if (bomPlan.mode === "above" || bomPlan.mode === "columns") {
@@ -2694,6 +2696,15 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   if (meta.revisions?.length) tables.push({ kind: "revisions", x: SW - M - 124, y: M, w: 124, h: 6 + (meta.revisions.length + 1) * 6 });
   // vlna 24, kolo 6 (vd1 – RPL-QA-FULL-14-TAB-RAM): centrovací značka rámu končí na rámu i u tabulky ozubení (pravý horní roh
   // sahá na A4 na šířku přes polovinu výšky listu – značka vedla přes hodnotu „36“ v tabulce: ⚠ text × rám)
+  if (meta.dimLegend?.length) {
+    const lg = placeLegendTable(meta.dimLegend, { title: tables[0], frame: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M }, busy: [...[...placed.values()].map((q) => ({ x: q.px, y: q.py, w: q.w * q.s, h: q.h * q.s })), ...tables.slice(1), ...(gearBox ? [gearBox] : []), ...(isoRect ? [isoRect] : [])], shift: (opts as { legendShift?: [number, number] }).legendShift ?? null }, polys, texts);
+    tables.push({ kind: "r23", ...lg.rect });
+    if (!lg.fits) {
+      const t = tr("tabulka „Kóty k potvrzení zákazníkem“ (r23) přesahuje rám nebo překrývá pohled / tabulku – posuňte ji: výkres upravit r23 posun=\"dx dy\" (y nahoru)");
+      warnings.push(t);
+      issues.push({ level: "warn", code: "drawing.warning", kind: "legend-table", text: t, data: { x: Math.round(lg.rect.x), y: Math.round(lg.rect.y) } });
+    }
+  }
   trimCentringMarks(marks, gearBox ? [...tables, gearBox] : tables, SW, SH);
   // vlna 25 a15b: nativní QR kód odkazu (cad/drawing-qr.ts) – volné místo mimo pohledy a tabulky
   const qrOut = meta.qr?.url ? placeSheetQr(meta.qr, { title: tables[0], frame: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M }, busy: [...[...placed.values()].map((q) => ({ x: q.px, y: q.py, w: q.w * q.s, h: q.h * q.s })), ...tables.slice(1), ...(gearBox ? [gearBox] : []), ...(isoRect ? [isoRect] : [])], pending: !!meta.dimLegend?.length }, polys as never, texts as never) : null;

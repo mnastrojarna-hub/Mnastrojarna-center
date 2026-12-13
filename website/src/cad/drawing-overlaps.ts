@@ -276,7 +276,7 @@ export function overlapKindText(k: OverlapKind): string {
 
 /** název tabulky listu do hlášení (VYK-V13): kód druhu → „tabulka revizí“, „kusovník“ … */
 const tableName = (kind: string): string =>
-  kind === "bom" ? tr("kusovník") : kind === "revisions" ? tr("tabulka revizí") : kind === "holes" ? tr("tabulka děr") : kind === "springs" ? tr("tabulka údajů pružiny") : kind === "title" ? tr("razítko") : kind;
+  kind === "bom" ? tr("kusovník") : kind === "revisions" ? tr("tabulka revizí") : kind === "holes" ? tr("tabulka děr") : kind === "springs" ? tr("tabulka údajů pružiny") : kind === "title" ? tr("razítko") : kind === "r23" ? tr("tabulka kót k potvrzení (r23)") : kind;
 
 /** rada k překryvu jiné tabulky než kusovníku (VYK-V13): `view` = přes pohled, jinak přes značku rámu */
 function tableTip(kind: string, view: boolean): string {

@@ -185,7 +185,7 @@ export default {
     when: "Výztuha mezi stěnami odlitku nebo výlisku, žebro úhelníku.",
     select: "Otevřenou skicu s čarou žebra.",
     steps: ["V poli Čára žebra (otevřená skica) zvolte skicu.", "Zadejte Tloušťka a Směr tloušťky (Kolmo na skicu / V rovině skici).", "Případně Obrátit stranu, potvrďte OK."],
-    cmd: "prvek rib thickness=3",
+    cmd: "prvek rib sketchId=$last thickness=3 direction=normal",
     note: "Žebro se protáhne až k materiálu – čára nemusí těleso přesně dosahovat.",
   },
   spring: {

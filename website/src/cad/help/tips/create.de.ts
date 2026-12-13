@@ -185,7 +185,7 @@ export default {
     when: "Versteifung zwischen Wänden eines Guss- oder Spritzteils, Rippe eines Winkels.",
     select: "Offene Skizze mit der Rippenlinie.",
     steps: ["Im Feld Rippenlinie (offene Skizze) die Skizze wählen.", "Dicke und Dickenrichtung (Senkrecht zur Skizze / In der Skizzenebene).", "Ggf. Seite umkehren, mit OK bestätigen."],
-    cmd: "element rib thickness=3",
+    cmd: "element rib sketchId=$last thickness=3 direction=normal",
     note: "Die Rippe läuft bis zum Material – die Linie muss den Körper nicht genau treffen.",
   },
   spring: {
