@@ -144,13 +144,15 @@ describe("msg3 CLI", () => {
     const ann = /\b(a\d+) ↧5\b/.exec(st.out)?.[1] ?? "a8";
     script(P, "s2.txt", [`kóta ${ann} doplní zákazník`, "výkres dokótovat", "předat pdf step"]);
     const r = mncad(P, ["run", "s2.txt", "--resume", "o/session.mncad-ws", "--out", "o", "--full"]);
-    const runN = Number(/state=\w+ .*\bopen=(\d+)/.exec(r.out)?.[1] ?? NaN);
+    const runN = Number(/state=[\w-]+ .*\bopen=(\d+)/.exec(r.out)?.[1] ?? NaN);
     const listed = Number(/Otevřené body \((\d+)\):/.exec(r.out)?.[1] ?? 0);
     const msg = fs.readFileSync(path.join(P, "o", "predani.txt"), "utf8");
     const msgN = Number(/^Otevřené body \((\d+)\):/m.exec(msg)?.[1] ?? 0);
     expect(jNum(jLine(r.out), "open"), r.out).toBe(msgN);
     expect(listed, r.out).toBe(msgN);
     expect(runN, r.out).toBe(msgN);
+    // integrace kola 11 (drw, Z1): po opravě tabulky R23 a značky „?“ je tento běh K POTVRZENÍ, ne BLOKOVÁNO
+    expect(r.out).toMatch(/state=k-potvrzeni .*unjustified=0/);
     expect(msg).not.toMatch(/↧5\?“ – jaká je správná hodnota/);
     expect(msg).toMatch(/„↧\?“ – jaká je správná hodnota\?/);
   }, 900_000);
