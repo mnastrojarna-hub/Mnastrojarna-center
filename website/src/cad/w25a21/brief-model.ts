@@ -20,6 +20,8 @@ export type BriefModelCheck = {
   deriv: { label: string; value: number; why: string }[];
   /** kolo 6 (a21c): pomocné souřadnice skic (mimo obálku tělesa) a průsečíky profilů s obálkou (sketch-aux.ts) */
   sketch?: SketchAux;
+  /** kolo 11 (a21h): rozměry, které model skutečně má (obálka, změřené díry: Ø, hloubka, poloha) – w25a21h/brief-unread.ts */
+  realized?: number[];
 };
 
 export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[]; briefs: readonly string[]; sourceNums: readonly number[]; kernel?: Pick<KernelClient, "measure"> }): Promise<BriefModelCheck> {
@@ -49,6 +51,7 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
 
   const geom: GeomFinding[] = [];
   let sketch: SketchAux | undefined;
+  const realized: number[] = [];
   if (briefs.length && i.kernel && (doc.kind ?? "part") === "part" && doc.features.some((f) => !f.suppressed)) {
     try {
       const [h, b] = await Promise.all([
@@ -69,6 +72,8 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
       if (body) sketch = sketchAux(doc.features, body.bbox as [Vec3, Vec3]);
       // kolo 10 (a21g): odsazení / délka odebrání ze skici, jehož začátek či konec leží ve vzduchu, je pomocné (aux-offset.ts)
       if (body && sketch) sketch.aux.push(...(await (await import("../w25a21g/aux-offset")).auxCutNumbers(i.kernel, doc, body.volume)));
+      if (body) realized.push(...[0, 1, 2].map((k) => body.bbox[1][k] - body.bbox[0][k]));
+      for (const x of holes) realized.push(x.diameter, x.radius, ...(x.depth !== undefined ? [x.depth] : []), ...(x.entry ?? x.from).map(Math.abs));
       const mg = { holes, bbox: body ? (body.bbox as [Vec3, Vec3]) : null, features: doc.features };
       const gc = { derived: (v: number) => inSet(v, set), changes, sourceNums };
       // kolo 7 (a21d, bod 4): nejednoznačná změna bez Ø – výklad, kterému model odpovídá; volbu potvrdí uživatel
@@ -80,5 +85,5 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
   }
   // kolo 9 (a21f, V8-3 / V8-4): materiál a tolerance ze zadání, nevyřešená změna „X bude N“
   if (briefs.length && (doc.kind ?? "part") === "part") geom.push(...(await import("../w25a21f/brief-extra")).briefExtraFindings(briefs, doc, rows, facts));
-  return { extra, geom, deriv, ...(sketch ? { sketch } : {}) };
+  return { extra, geom, deriv, ...(sketch ? { sketch } : {}), ...(realized.length ? { realized } : {}) };
 }

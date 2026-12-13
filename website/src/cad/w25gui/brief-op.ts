@@ -59,6 +59,10 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const verdict = briefVerdict({ briefs, sourceNums, extra: mc.extra, model, drawing, geom: mc.geom, deriv: mc.deriv });
   // kolo 10 (a21g, V9-7): změny zadání do předávací zprávy
   const bd = await import("../w25a21g/brief-diff");
-  const changes = bd.changeLogLines(bd.briefChangeLog(briefs));
+  const log = bd.briefChangeLog(briefs);
+  const changes = bd.changeLogLines(log);
+  // kolo 11 (a21h): nepřečtená věta zadání a přepis zadání pozdějším zadáním → K POTVRZENÍ
+  const realized = [...(mc.realized ?? []), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
+  (await import("../w25a21h/brief-guard")).guardVerdict(verdict, { briefs, realized, log });
   return { rows: out, verdict, ...(changes.length ? { changes } : {}) };
 }
