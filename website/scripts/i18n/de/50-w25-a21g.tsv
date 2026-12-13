@@ -1,0 +1,28 @@
+# vlna 25 kolo 10, stopa a21g – A21: změny zadání obecně, posun díry, zaoblení / sražení / tolerance ± ze zadání, změna zadání v zakázce (V9-7)
+celková výška {0} → {1}	Gesamthöhe {0} → {1}
+díra {0} → {1}	Bohrung {0} → {1}
+díra {0} vypuštěna	Bohrung {0} entfällt
+díra {0}: {1} → {2}	Bohrung {0}: {1} → {2}
+hloubka {0}	Tiefe {0}
+hloubka díry {0}: {1} → {2}	Bohrungstiefe {0}: {1} → {2}
+materiál {0} → {1}	Werkstoff {0} → {1}
+nová díra {0}	neue Bohrung {0}
+počet děr {0}: {1} → {2}	Anzahl Bohrungen {0}: {1} → {2}
+pokyn v zadání: {0}	Anweisung in der Vorgabe: {0}
+poloha díry {0}: {1} → {2}	Lage der Bohrung {0}: {1} → {2}
+posun díry „{0}“ – MNCAD nepozná, které díry zadání se týká; potvrď ho u uživatele (R23)	Verschiebung der Bohrung „{0}“ – MNCAD erkennt nicht, welche Bohrung der Vorgabe gemeint ist; beim Benutzer bestätigen (R23)
+roztečná kružnice děr {0}: Ø{1} → Ø{2}	Teilkreis der Bohrungen {0}: Ø{1} → Ø{2}
+sražení {0} ze zadání model nemá	die Fase {0} aus der Vorgabe fehlt im Modell
+sražení: zadání {0}, model {1}	Fase: Vorgabe {0}, Modell {1}
+tolerance {0} ±{1} ze zadání – na výkrese není kóta {0}	Toleranz {0} ±{1} aus der Vorgabe – auf der Zeichnung gibt es kein Maß {0}
+tolerance {0} ±{1} ze zadání – výkres není, tolerance se nedá ověřit	Toleranz {0} ±{1} aus der Vorgabe – keine Zeichnung, die Toleranz lässt sich nicht prüfen
+tolerance {0} ±{1} ze zadání na výkrese chybí – výkres tolerance aN ±{1}	Toleranz {0} ±{1} aus der Vorgabe fehlt auf der Zeichnung – výkres tolerance aN ±{1}
+tolerance {0}: zadání ±{1}, výkres {2}	Toleranz {0}: Vorgabe ±{1}, Zeichnung {2}
+tolerance Ø{0}: {1} → {2}	Toleranz Ø{0}: {1} → {2}
+zadání č. {0} přepsalo: {1}	Vorgabe Nr. {0} hat überschrieben: {1}
+zaoblení R{0} ze zadání model nemá	die Rundung R{0} aus der Vorgabe fehlt im Modell
+zaoblení: zadání R{0}, model R{1}	Rundung: Vorgabe R{0}, Modell R{1}
+Změny zadání ({0}):	Änderungen der Vorgabe ({0}):
+#!dynamic – kód kit.brief-changed (engine/codes.ts) a jeho rada (engine/code-advice.ts)
+zadání změněno proti dřívějšímu zadání zakázky: {0} – platí nové hodnoty; změna je v předávací zprávě (Změny zadání) a hlášení je ve frontě	Vorgabe gegenüber einer früheren Vorgabe des Auftrags geändert: {0} – es gelten die neuen Werte; die Änderung steht in der Übergabenachricht (Änderungen der Vorgabe) und die Meldung ist in der Warteschlange
+zadání nepřizpůsobuj modelu: nové zadání zapiš jen na pokyn uživatele (doslova, s důvodem), jinak oprav model podle původního zadání; změnu uveď uživateli – je v předávací zprávě	passe die Vorgabe nicht dem Modell an: eine neue Vorgabe nur auf Anweisung des Benutzers eintragen (wörtlich, mit Grund), sonst das Modell nach der ursprünglichen Vorgabe korrigieren; nenne dem Benutzer die Änderung – sie steht in der Übergabenachricht
