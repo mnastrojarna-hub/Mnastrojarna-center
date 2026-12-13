@@ -16,6 +16,7 @@ import { tr } from "../i18n";
 import type { Entry, OutFile, RunReport } from "../engine/protocol-types";
 import type { OpCtx } from "../engine/ops/util";
 import { sayKv, say } from "../engine/ops/util";
+import { defaultsLines, linkLine } from "../w25msg/msg-truth";
 
 export type HandoverMsgState = "hotovo" | "k-potvrzeni" | "blokovano";
 
@@ -31,7 +32,12 @@ export type HandoverMsgData = {
   open: string[];
   /** part (kolo 8, a21e): „?“ jen u části kóty – ptá se na toleranci / toleranci polohy, ne na hodnotu */
   questions: { ann: string; label: string; part?: "tol" | "pos" }[];
-  link?: { url: string; verified: boolean } | null;
+  /** held (kolo 9, msg): proč se odkaz nepředává – BLOKOVÁNO / starší stav / sdílený dříve (w25msg/msg-truth.ts) */
+  link?: { url: string; verified: boolean; held?: "blocked" | "stale" | "earlier" } | null;
+  /** kolo 9 (msg): výchozí údaje razítka z Nastavení firmy, které zadání neuvádí */
+  defaults?: import("../w25msg/msg-truth").MsgDefaults;
+  /** kolo 9 (msg): ✗ / ⚠ běhu navíc k bodům předání – doplní konec běhu (agent-state.ts), J open = počet bodů zprávy */
+  extra?: string[];
   /** agent poslal volný text (předat "…") – do zprávy nepatří */
   note?: boolean;
 };
@@ -116,11 +122,14 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
     L.push(d.state === "blokovano" ? tr("Výstupy (pracovní, nepředávat):") : tr("Výstupy:"));
     for (const f of outs) L.push(`  ${FMT(f)} – ${o.path ? o.path(f) : (f.path ?? f.name)}`);
   }
-  L.push(d.link?.url ? tr("Odkaz: {0}", d.link.url) : tr("Odkaz: žádný"));
-  if (!d.open.length) L.push(tr("Otevřené body: žádné"));
+  // kolo 9 (msg): skutečný odkaz a proč se nepředává; výchozí údaje razítka; body = tentýž seznam jako J open
+  L.push(linkLine(d.link));
+  L.push(...defaultsLines(d.defaults));
+  const open = [...d.open, ...(d.extra ?? [])];
+  if (!open.length) L.push(tr("Otevřené body: žádné"));
   else {
-    L.push(tr("Otevřené body ({0}):", d.open.length));
-    d.open.slice(0, 12).forEach((x, i) => L.push(`  ${i + 1}) ${x.replace(/\s+/g, " ").trim()}`));
+    L.push(tr("Otevřené body ({0}):", open.length));
+    open.forEach((x, i) => L.push(`  ${i + 1}) ${x.replace(/\s+/g, " ").trim()}`));
   }
   if (!d.questions.length) L.push(tr("Otázky: žádné"));
   else {

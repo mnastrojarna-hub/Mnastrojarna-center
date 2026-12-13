@@ -44,7 +44,7 @@ type Sub = (text: string) => Promise<{ ok: boolean; texts: string[]; errors: str
  */
 export async function deliverOutputs(
   o: DeliverOut,
-  a: { state: string; part: boolean; sheets: boolean; store: boolean; sub: Sub; lastUrl: () => string | null; prev?: { url: string; stale: string | null; store?: boolean } | null; qr?: () => { url: string; kind: string } | null; /** vlna 25 kolo 7 (qr, N1): brána QR na listu před zápisem PDF / STEP – vrací otevřené body */ gate?: (verified: string | null) => Promise<string[]> },
+  a: { state: string; part: boolean; sheets: boolean; store: boolean; sub: Sub; lastUrl: () => string | null; prev?: { url: string; stale: string | null; store?: boolean } | null; qr?: () => { url: string; kind: string } | null; /** vlna 25 kolo 7 (qr, N1): brána QR na listu před zápisem PDF / STEP – vrací otevřené body */ gate?: (verified: string | null) => Promise<string[]>; /** vlna 25 kolo 9 (msg): platnost nového odkazu = platnost zvolená dřív (`sdílet … dní N`, odkaz zakázky) */ days?: number | null },
 ): Promise<{ lines: string[]; url: string | null; linkOk: boolean | null; gated?: true }> {
   if (!o.pdf && !o.step && !o.link) return { lines: [], url: null, linkOk: null };
   if (a.state === "blokovano") return { lines: [tr("Výstupy předání: nevytvořeny – předání BLOKOVÁNO (oprav otevřené body a předat znovu)")], url: null, linkOk: null };
@@ -58,7 +58,7 @@ export async function deliverOutputs(
       const reuse = !!a.prev && !a.prev.stale && a.prev.store !== false;
       if (reuse) url = a.prev!.url;
       else {
-        const r = await a.sub(a.sheets ? "sdílet výkres úložiště" : "sdílet úložiště");
+        const r = await a.sub((a.sheets ? "sdílet výkres úložiště" : "sdílet úložiště") + (typeof a.days === "number" && a.days > 0 ? ` dní ${a.days}` : ""));
         url = r.ok ? a.lastUrl() : null;
         if (!url) linkLine = tr("Odkaz: nevytvořen – {0}", r.errors[0] ?? tr("viz protokol výše"));
       }
