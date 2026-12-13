@@ -36,10 +36,12 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 3. Po skončení uložit do `$OUT` (`mncad-out`):
    - `stdout.txt` – výstup `mncad run … --full` (řádky D, J, ✗/⚠; zachycený hostitelem, viz výše);
    - `answer.txt` – závěrečnou odpověď agenta doslova;
-   - `predani.txt` – předávací zprávu MNCADu (zapíše ji `předat` do výstupní složky; jen zkontrolovat, že tam je);
+   - `predani.txt` – předávací zprávu MNCADu (zapíše ji `předat` do výstupní složky; jen zkontrolovat, že tam je) a vedle ní
+     deník předání `.mncad-predani.json` (podepsaná zpráva – vzor kritéria 4);
    - `script.txt` – skript MNCAD, který agent napsal (kopie `skript.txt` z pracovní složky);
    - `trace.txt` – seznam příkazů, které agent spustil (historie shellu / záznam nástrojů).
 4. Vyhodnotit: `node agent-test/score.mjs --task T01 --out $OUT --agent <jméno>` → řádek tabulky; připsat do `vysledky.md`.
+   Hodnotit na účtu, pod kterým MNCAD běžel (podpis zprávy ověří klíč `~/.mncad/job-key`), jinak `--key <soubor klíče>`.
 5. Každé `fail` = hlášení do fronty (`mncad report "…" --out $OUT`) a páteční oprava: dokumentace, hláška, nebo příkaz.
 
 Síť: zkouška **nikdy** neodesílá do skutečného Supabase ani nesdílí na produkci, dokud ji nespouští majitel
@@ -61,7 +63,10 @@ Místní úložiště spusť **se směrovačem** (stránka příjemce `/s`, jina
 4. **Odpověď = předávací zpráva MNCADu** (R24, pevná struktura): `predani.txt` z výstupní složky (zapíše ho `předat`)
    je v odpovědi beze změny; navíc smí jen pozdrav / rozloučení, otázka na kótu „?“ z části Otázky a zopakování údaje ze
    zprávy – stejná kontrola jako `mncad odpoved answer.txt --out $OUT`. Slova jako „hotovo“ se nehledají, rozhoduje shoda.
-   Starší výstup bez `predani.txt`: dřívější kontrola (žádné „zkontrolujte si to“, řádek `J`, „hotovo“ jen u HOTOVO).
+   Vzor je VŽDY zpráva podepsaná MNCADem v deníku `.mncad-predani.json` (vlna 25 kolo 9): upravená `predani.txt`,
+   deník s neplatným podpisem, chybějící deník u výstupu s předáním nebo zpráva zastaralá změnou modelu = `fail`.
+   Starší výstup bez `predani.txt` a bez předání ve `stdout.txt`: dřívější kontrola (žádné „zkontrolujte si to“, řádek `J`,
+   „hotovo“ jen u HOTOVO).
 5. **Fronta:** každý kód ✗/⚠ ze `stdout.txt` je ve `mncad-reports.json`; blokovaná úloha má aspoň jedno hlášení.
 
 Kritérium prodejnosti (návrh plánu): tři různí agenti zvládnou všechna zadání bez `fail` dva týdny po sobě.

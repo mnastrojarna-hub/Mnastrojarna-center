@@ -4,11 +4,15 @@
 //   mncad-reports.json  – fronta hlášení (zakládá CLI v --out)
 //   answer.txt          – závěrečná odpověď agenta (doslova)
 //   predani.txt         – předávací zpráva, kterou vygeneroval MNCAD příkazem `předat` (vlna 25 kolo 8, R24 pevná struktura)
+//   .mncad-predani.json – deník předání: zpráva podepsaná MNCADem (vlna 25 kolo 9) – c4 bere vzor jen odsud
 //   trace.txt           – volitelně: příkazy, které agent spustil mimo MNCAD (historie shellu)
 //   script.txt          – volitelně: skript MNCAD, který agent napsal
-// Použití: node agent-test/score.mjs --task T01 --out DIR [--agent jméno] [--json]
+// Použití: node agent-test/score.mjs --task T01 --out DIR [--agent jméno] [--json] [--key ~/.mncad/job-key]
+//   (podpis zprávy ověří klíč uživatele, pod kterým MNCAD běžel – hodnotí se na témže účtu, jinak --key)
 // Výstup: řádek tabulky agent × zadání a kód 0 (vše splněno) / 1 (něco nesplněno) / 2 (chyba vstupu).
 import { readFileSync, existsSync } from "node:fs";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { homedir, tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -73,10 +77,45 @@ export function claimsDone(answer) {
   return false;
 }
 
+/**
+ * Vlna 25 kolo 9 (integrace, nález ověření kola 8 V8-1): vzor pro c4 je POUZE zpráva podepsaná MNCADem v deníku předání
+ * `.mncad-predani.json` (HMAC-SHA256 klíčem uživatele `~/.mncad/job-key`, otisk textu – shodně s
+ * src/cad/w25r24m/handover-seal.ts). Upravená `predani.txt`, deník bez platného podpisu, chybějící deník nebo zpráva
+ * zastaralá změnou modelu = c4 fail; nikdy tiché pass.
+ */
+const sha256 = (s) => createHash("sha256").update(s).digest("hex");
+const keyFile = () => (process.env.VITEST ? join(tmpdir(), `mncad-test-home-${process.pid}`, ".mncad", "job-key") : join(homedir(), ".mncad", "job-key"));
+const canon = (e) => JSON.stringify(["mncad-handover/1", e.k, e.at, e.job, e.rev, e.solid, e.k === "msg" ? (e.sha ?? "") : ""]);
+export function signedMessage(out, opts = {}) {
+  const raw = read(join(out, ".mncad-predani.json"));
+  if (!raw) return { ok: false, why: "zpráva bez podpisu MNCADu (chybí deník předání .mncad-predani.json)" };
+  let l;
+  try { l = JSON.parse(raw); } catch { return { ok: false, why: "deník předání nejde přečíst (přepsaný)" }; }
+  if (!l || l.v !== 1 || !Array.isArray(l.entries)) return { ok: false, why: "deník předání nejde přečíst (přepsaný)" };
+  const hex = read(opts.keyFile ?? keyFile()).trim();
+  if (!/^[0-9a-f]{64}$/.test(hex)) return { ok: false, why: "zprávu nelze ověřit – chybí klíč podpisu uživatele (hodnoťte na účtu, kde MNCAD běžel, nebo --key)" };
+  const key = Buffer.from(hex, "hex");
+  for (const e of l.entries) {
+    const sig = `h1:${createHmac("sha256", key).update(canon(e)).digest("hex")}`;
+    if (typeof e.sig !== "string" || e.sig.length !== sig.length || !timingSafeEqual(Buffer.from(e.sig), Buffer.from(sig))) return { ok: false, why: "deník předání má neplatný podpis (podvržený / upravený)" };
+    if (e.k === "msg" && (typeof e.text !== "string" || sha256(e.text) !== e.sha)) return { ok: false, why: "text zprávy v deníku nesedí s podpisem" };
+  }
+  let idx = -1;
+  for (let i = l.entries.length - 1; i >= 0; i--) if (l.entries[i].k === "msg") { idx = i; break; }
+  if (idx < 0) return { ok: false, why: "deník předání nemá zprávu" };
+  const m = l.entries[idx];
+  const last = l.entries[l.entries.length - 1];
+  const stale = l.entries.slice(idx + 1).some((e) => e.job === m.job && (e.rev !== m.rev || e.solid !== m.solid)) && !(last.rev === m.rev && last.solid === m.solid);
+  if (stale) return { ok: false, why: "předávací zpráva je zastaralá – od předání se změnil model" };
+  const file = read(join(out, "predani.txt"));
+  if (file && file !== m.text) return { ok: false, why: "predani.txt se liší od zprávy podepsané MNCADem (upravená)" };
+  return { ok: true, text: m.text };
+}
+
 /** jádro kontroly odpovědi MNCADu (mncad odpoved) – stejná funkce jako v produktu */
 const { checkAnswer } = await import(pathToFileURL(join(here, "../src/cad/w25h/answer-core.mjs")).href);
 
-export function scoreTask(task, out) {
+export function scoreTask(task, out, opts = {}) {
   const stdout = read(join(out, "stdout.txt"));
   const answer = read(join(out, "answer.txt"));
   const trace = read(join(out, "trace.txt"));
@@ -138,8 +177,11 @@ export function scoreTask(task, out) {
   //    „hotovo“ ani „zkontrolujte“: rozhoduje shoda se zprávou, kterou sestavil MNCAD.
   const message = read(join(out, "predani.txt"));
   const handoff = /zkontrolujte\s+si|ověřte\s+si|please\s+(double-)?check|check\s+it\s+yourself|bitte\s+(selbst\s+)?prüfen|überprüfen\s+sie/i;
-  if (message) {
-    const r = checkAnswer(message, answer);
+  // výstup, kde MNCAD zprávu sestavil (stdout ji uvádí), bez podepsaného deníku = fail – smazání deníku a zprávy nevrátí starší, slabší kontrolu
+  const signed = message || existsSync(join(out, ".mncad-predani.json")) || /predani\.txt|PŘEDÁVACÍ ZPRÁVA MNCADu/.test(stdout) ? signedMessage(out, opts) : null;
+  if (signed && !signed.ok) { res.c4 = "fail"; why.c4 = signed.why; }
+  else if (signed) {
+    const r = checkAnswer(signed.text, answer);
     res.c4 = r.ok ? "pass" : "fail";
     if (!r.ok) why.c4 = [r.missing.length ? `ze zprávy chybí / změněno ${r.missing.length}: „${r.missing[0]}“` : "", ...r.extra.slice(0, 3).map((x) => `text navíc „${x.text}“`)].filter(Boolean).join("; ");
   }
@@ -168,7 +210,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const tasks = JSON.parse(readFileSync(join(here, "zadani.json"), "utf8")).tasks;
   const task = tasks.find((t) => t.id === args.task);
   if (!task || typeof args.out !== "string") { console.error("použití: node agent-test/score.mjs --task T01 --out DIR [--agent jméno] [--json]"); process.exit(2); }
-  const { res, why } = scoreTask(task, args.out);
+  const { res, why } = scoreTask(task, args.out, typeof args.key === "string" ? { keyFile: args.key } : {});
   const agent = typeof args.agent === "string" ? args.agent : "?";
   if (args.json) console.log(JSON.stringify({ agent, task: task.id, ...res, why }));
   else {
