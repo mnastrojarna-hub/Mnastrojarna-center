@@ -4,7 +4,7 @@
 //     stránek = listů = 3: sestava + každý díl jednou), `export step base64` (= … file, data v JSON), `sdílet úložiště`
 //     proti php -S (index.php) → O … mode=self, krátký odkaz; --formats auto = STEP + .mncad + PDF všech listů (3 stránky);
 //     STEP se stejnými bajty mezi dvěma běhy (SHA-256); stručný protokol ≤ 2048 B a gramatika; úložiště vypnuté +
-//     `sdílet úložiště` → ✗ share.store-unavailable (exit 1); úložiště odmítne (403) → ✗ share.rejected + ⚠ share.fallback-link
+//     `sdílet úložiště` → ✗ share.store-unavailable (exit 1); úložiště odmítne (403) → ✗ share.rejected bez náhradního odkazu (kolo 11)
 //  B) prohlížeč (E2E_BASE): tytéž příkazy textem → stažení Ulozeni.mncad / Ulozeni.step / Ulozeni_vykresy.pdf (3 stránky),
 //     řádek BASE64 = bajty staženého STEP, `sdílet úložiště` bez úložiště = ✗ (žádný tichý dlouhý odkaz), `sdílet úložiště
 //     nebo odkaz` = ⚠ + odkaz, který v nové kartě otevře sestavu se 3 komponentami; konzole: „listů 3“, žádný dialog
@@ -166,7 +166,7 @@ async function cliPart() {
   ok(f2['Uložení.step'] && f2['Uložení.step'].sha256 === files['Uložení.step']?.sha256, `STEP mezi běhy: stejné bajty (${String(f2['Uložení.step']?.sha256).slice(0, 12)}…)`);
   ok(r.code === 1 && /^✗ L19,L20 ×2 share\.store-unavailable "Uložení": úložiště krátkých odkazů není nastavené$/m.test(j2?.protocol || ''), 'úložiště vypnuté + sdílet úložiště a export step odkaz → ✗ share.store-unavailable (sloučené L17,L18 ×2), kód 1, žádný dlouhý odkaz');
   ok(!j2?.share, 'bez odkazu (žádný řádek O)');
-  // ── A3: úložiště odmítne zápis (403) → ✗ share.rejected + ⚠ share.fallback-link, O mode=link ──
+  // ── A3: úložiště odmítne zápis (403) → ✗ share.rejected, žádný náhradní dlouhý odkaz na jiný web ──
   const fake = http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
     if (req.url.endsWith('?ping')) return res.end(JSON.stringify({ ok: true, v: 1, max_bytes: 26214400, chunk_bytes: 8388608, max_days: 90 }));
@@ -178,7 +178,9 @@ async function cliPart() {
   fake.close();
   const j3 = json(r);
   const P3 = j3?.protocol || '';
-  ok(r.code === 1 && /^✗ L- share\.rejected "Deska": úložiště odkazů odmítlo zápis: .*403 origin/m.test(P3) && /^⚠ L- share\.fallback-link "Deska": krátký odkaz se nepodařil – použit dlouhý odkaz \(\d+ znaků\)/m.test(P3) && j3?.share?.mode === 'link' && /^O \S+#s=1d\.\S+ exp=\S+ mode=link$/m.test(P3), `--share, úložiště 403 → ✗ share.rejected + ⚠ share.fallback-link + O mode=link (kód ${r.code})`);
+  // vlna 25 kolo 11 (msg3, M3): úložiště --share-store na jiném webu než stránka dlouhého odkazu → bez náhradního dlouhého
+  // odkazu na cizí web (dřív ⚠ share.fallback-link + O mode=link na www.mnastrojarna.cz)
+  ok(r.code === 1 && /^✗ L- share\.rejected "Deska": úložiště odkazů odmítlo zápis: .*403 origin.*náhradní dlouhý odkaz na \S+ se nevytváří/m.test(P3) && !/share\.fallback-link/.test(P3) && !j3?.share && !/^O /m.test(P3), `--share, úložiště 403 → ✗ share.rejected bez náhradního dlouhého odkazu, bez O (kód ${r.code})`);
   ok(/^✗ L3 share\.rejected "Deska"/m.test(P3), 'text sdílet úložiště při 403 → ✗ share.rejected na řádku 3, bez náhradního odkazu');
   if (ps) ps.kill();
 }

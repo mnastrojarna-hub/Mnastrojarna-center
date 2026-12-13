@@ -129,11 +129,15 @@ export function markQ(a: DrawingAnnotation, on: boolean, split: (a: { prefix?: s
   return a;
 }
 
+/** kolo 11 (msg3, Z8): celá kóta od zákazníka = NEZNÁMÁ („↧5?“ → „↧?“) – zástupnou hodnotu modelu by zákazník četl jako návrh */
+export const askedText = (e: Pick<DimSrcEntry, "src" | "label" | "part">): string =>
+  e.src === "customer" && !e.part ? qLabel(e.label ?? "").replace(/\d+(?:[.,]\d+)?(?=\?)/, "") : e.part ? (e.label ?? "?") : qLabel(e.label ?? "");
+
 /** legenda a tabulka kót k potvrzení zákazníkem (patička nad razítkem listu) – prázdné = list nemá odhad ani chybějící kótu */
 export function dimLegendLines(doc: Pick<CadDoc, "dimSources" | "drawings">, sheetId: string): string[] {
   const rows = pendingDims(doc).filter(([k]) => k.split("|")[0] === sheetId);
   if (!rows.length) return [];
-  const list = rows.map(([, e]) => `${e.part ? (e.label ?? "") : qLabel(e.label ?? "")} ${e.src === "estimate" ? (e.unc !== undefined ? tr("odhad ±{0}", fmt(e.unc)) : tr("odhad")) : tr("dodá zákazník")}`);
+  const list = rows.map(([, e]) => `${e.part ? (e.label ?? "") : askedText(e)} ${e.src === "estimate" ? (e.unc !== undefined ? tr("odhad ±{0}", fmt(e.unc)) : tr("odhad")) : tr("dodá zákazník")}`);
   return [tr("? = rozměr nedodán, nutno potvrdit · Kóty k potvrzení zákazníkem ({0}): {1}", rows.length, list.join(" · "))];
 }
 
@@ -165,7 +169,7 @@ export function stampStepR23(bytes: Uint8Array, doc: Pick<CadDoc, "dimSources" |
 export function dimSourceOpenPoints(doc: CadDoc): string[] {
   const rows = pendingDims(doc);
   if (!rows.length) return [];
-  const out = [tr("K POTVRZENÍ (R23): {0} kót s „?“ (odhad / dodá zákazník) – výkres není HOTOVO, dokud je zákazník nepotvrdí: {1}", rows.length, rows.map(([, e]) => e.label ?? "?").join(", "))];
+  const out = [tr("K POTVRZENÍ (R23): {0} kót s „?“ (odhad / dodá zákazník) – výkres není HOTOVO, dokud je zákazník nepotvrdí: {1}", rows.length, rows.map(([, e]) => askedText(e)).join(", "))];
   for (const s of doc.drawings ?? []) {
     const lost = rows.filter(([k]) => k.startsWith(`${s.id}|`)).filter(([k]) => {
       const a = s.annotations.find((x) => dimKey(s.id, x) === k);

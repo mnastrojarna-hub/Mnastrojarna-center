@@ -109,7 +109,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     const pdf = await pdfText(h);
     expect(pdf).toMatch(/20\?/);
     // vlna 25 kolo 10 (msg2, T04-3): samostatná tabulka r23 – nadpis, legenda a položky jako řádky tabulky (dřív jeden řádek patičky)
-    expect(pdf).toMatch(/Kóty k potvrzení zákazníkem \(2\) \| \? = rozměr nedodán, nutno potvrdit \| • 20\? odhad \| • 6× Ø10\? skrz rovnoměrně dodá zákazník/);
+    expect(pdf).toMatch(/Kóty k potvrzení zákazníkem \(2\) \| \? = rozměr nedodán, nutno potvrdit \| • 20\? odhad \| • 6× Ø\? skrz rovnoměrně dodá zákazník/);
     const step = [...h.files.files.entries()].find(([n]) => n.endsWith(".step"));
     expect(new TextDecoder().decode(step![1].data).slice(0, 3000)).toMatch(/MNCAD R23 TO BE CONFIRMED: 2 dimension\(s\) marked \?/);
 

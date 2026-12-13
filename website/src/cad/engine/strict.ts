@@ -12,6 +12,7 @@
  * nezastaví) stejně v konzoli prohlížeče i v CLI. Záznamy posouzené dřív, než skript začal (`--open`), jsou `settled`.
  */
 import type { Entry } from "./protocol-types";
+import { agentBlockEntry } from "../w25msg3/agent-block";
 
 /** volba přísného režimu: vyp / zap / zap s výjimkami (kódy nebo předpony končící tečkou) */
 export type StrictOpt = boolean | { except: string[] };
@@ -36,7 +37,7 @@ export function excepted(code: string | undefined, except: ReadonlySet<string> |
 
 /** první záznam, na kterém přísný režim zastaví (⚠ / ✗ mimo výjimky); ℹ, ✓ a výpisy nikdy */
 export function stopEntry(entries: readonly Entry[], except: ReadonlySet<string> | readonly string[]): Entry | undefined {
-  return entries.find((e) => (e.level === "error" || e.level === "warn") && !excepted(e.code, except));
+  return entries.find((e) => (e.level === "error" || e.level === "warn") && !excepted(e.code, except) && !agentBlockEntry(e));
 }
 
 export class StrictState {
@@ -92,7 +93,7 @@ export class StrictState {
       return s;
     };
     return entries.find((e) => {
-      if (this.settled.has(e) || (e.level !== "error" && e.level !== "warn")) return false;
+      if (this.settled.has(e) || (e.level !== "error" && e.level !== "warn") || agentBlockEntry(e)) return false; // kolo 11 (msg3, Z4)
       const s = at(e.line ?? fallback);
       return s.on && !excepted(e.code, s.except);
     });

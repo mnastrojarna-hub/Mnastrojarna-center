@@ -12,6 +12,7 @@
  * Důvod `předat blokováno "…"` se do zprávy dostane jen tehdy, když neobsahuje žádost o kontrolu / přenos odpovědnosti
  * (detektor žádostí w25r24z/agent-text.ts) – jinak zpráva uvede, že důvod byl vynechán.
  */
+import { stopSessionLine } from "../w25msg3/stop-truth";
 import { tr } from "../i18n";
 import type { Entry, OutFile, RunReport } from "../engine/protocol-types";
 import type { OpCtx } from "../engine/ops/util";
@@ -128,6 +129,8 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
   const ms = messageState(d.state, o.j);
   L.push(tr("Stav: {0}", STATE(ms.state)));
   if (ms.why.length) L.push(stateWhyLine(d.state, ms.why));
+  const stopped = stopSessionLine(o.j); // kolo 11 (msg3, Z4): STOP = relace neuložena
+  if (stopped) L.push(stopped);
   L.push(tr("Protokol předání: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", c.match, c.mismatch, c.missing, c.illegible, c.estimate, c.change, c.unjustified));
   L.push(tr("Původ: {0}", ORIGIN(d.origin)));
   if (d.briefChanges?.length) {

@@ -111,7 +111,7 @@ describe("R23 / R24 pravidla", () => {
     doc = withDimSource(doc, "s1|c1", { src: "customer", note: "", label: "6× Ø10 skrz", at: "t" });
     doc = withDimSource(doc, "s1|d2", { src: "user", note: "Novák", label: "30", at: "t" });
     expect(pendingDims(doc)).toHaveLength(2);
-    expect(dimLegendLines(doc, "s1").join(" ")).toBe("? = rozměr nedodán, nutno potvrdit · Kóty k potvrzení zákazníkem (2): 20? odhad · 6× Ø10? skrz dodá zákazník");
+    expect(dimLegendLines(doc, "s1").join(" ")).toBe("? = rozměr nedodán, nutno potvrdit · Kóty k potvrzení zákazníkem (2): 20? odhad · 6× Ø? skrz dodá zákazník");
     const step = new TextEncoder().encode("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Open CASCADE Model'),'2;1');\nENDSEC;\n");
     expect(new TextDecoder().decode(stampStepR23(step, doc))).toMatch(/FILE_DESCRIPTION\(\('Open CASCADE Model','MNCAD R23 TO BE CONFIRMED: 2 dimension\(s\) marked \? \(estimate or supplied by customer\)'\),'2;1'\);/);
     expect(stampStepR23(step, withDimSource(withDimSource(doc, "s1|d1", null), "s1|c1", null))).toBe(step);

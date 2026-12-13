@@ -22,6 +22,7 @@ import type { CadDoc } from "../types";
 import type { Code, CodeEntryInit } from "./codes";
 import type { ShareInfo } from "./protocol-types";
 import { rememberQrTarget } from "../share-file-verify";
+import { foreignFallbackNote, foreignFallbackSite } from "../w25msg3/foreign-fallback";
 
 /** nejdelší adresa, kterou přijme prohlížeč agenta v cloudu (polní zpráva 959) */
 export const LINK_BROWSER_MAX = 4096;
@@ -139,7 +140,10 @@ async function sharePolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) =>
   if (q.want === "link") return long(await asLink());
   // bez omezení platnosti nemůže být dokument v úložišti (createShareLink to řekne v `note`)
   if (q.want === "auto" && q.days === null) return long(await createShareLink(doc, opts));
-  const fallback = q.want === "auto" || !!q.orLink;
+  // vlna 25 kolo 11 (msg3, M3): úložiště od hostitele na jiném webu než stránka dlouhého odkazu → žádná tichá náhrada
+  const foreign = q.want === "auto" && !q.orLink ? foreignFallbackSite(q) : null;
+  const fallback = (q.want === "auto" && !foreign) || !!q.orLink;
+  const why2 = (w: string) => (foreign ? w + foreignFallbackNote(foreign) : w);
   // `sdílet úložiště bez omezení`: odporující si volby – rozhodne se bez dotazu na úložiště (nejde o odmítnutí serverem)
   if (q.days === null) {
     if (!fallback) {
@@ -168,7 +172,7 @@ async function sharePolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) =>
   if (!shareStoreConfigured() && !info) {
     const why = storeDownText(where);
     if (!fallback) {
-      note({ code: "share.store-unavailable", text: why });
+      note({ code: "share.store-unavailable", text: why2(why) });
       return null;
     }
     const r = await asLink();
@@ -188,8 +192,8 @@ async function sharePolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) =>
     const msg = errText(e);
     const why = unavailable ? `${msg} (${where})${probe && !msg.includes(probe) ? ` – ${probe}` : ""}` : msg;
     // nedostupné při nahrávání = jako nedostupné při ?ping: ✗ jen bez náhrady; odmítnutí serverem je ✗ vždy
-    if (!unavailable) note({ code: "share.rejected", args: [why] });
-    else if (!fallback) note({ code: "share.store-unavailable", text: why });
+    if (!unavailable) note({ code: "share.rejected", args: [why2(why)] });
+    else if (!fallback) note({ code: "share.store-unavailable", text: why2(why) });
     if (!fallback) return null;
     const r = await asLink();
     note({ code: "share.fallback-link", text: fallbackText(r, why) });

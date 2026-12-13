@@ -58,9 +58,11 @@ describe.skipIf(!PHP_OK)("w25 msg – předávací zpráva × J (jádro, místn�
   it("T02: zástupná hloubka kapsy s `kóta aN doplní zákazník` je ve zprávě jednou (otázka), ne i jako A21 „doplněno agentem“", async () => {
     const a = await run(['zakázka začít model "Deska"', 'zadání "Deska 100 × 60 × 10. 4× Ø8 skrz, rozteč 80 × 40, souměrně ke středu desky. Uprostřed horní plochy kapsa 30 × 20, hloubka kapsy chybí."', 'nový díl "Deska"', "kvádr 100 60 10", "díra 8 skrz v 10 10", "pole 2 rozteč 80 směr X 2 rozteč 40 směr Y", "skica XY odsazení 10: obdélník 30 20 v 50 30", "vysunout 5 odebrat obráceně", "výkres z modelu A4", "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "kóta a8 doplní zákazník", "předat pdf step"]);
     expect(a.msg).toMatch(/^Stav: K POTVRZENÍ$/m);
-    expect(a.msg).toMatch(/kóta a8 „↧5\?“ – jaká je správná hodnota\?/);
+    // kolo 11 (msg3, Z8): celá kóta od zákazníka je ve zprávě NEZNÁMÁ („↧?“), zástupná hloubka 5 se zákazníkovi neukazuje
+    expect(a.msg).toMatch(/kóta a8 „↧\?“ – jaká je správná hodnota\?/);
+    expect(a.msg).not.toMatch(/↧5/);
     expect(a.msg).not.toMatch(/doplněno agentem/);
-    expect(lines(a.msg, /\b5\b/).filter((l) => !/^(Díl|Protokol|J |Zprávu)/.test(l))).toHaveLength(1);
+    expect(lines(a.msg, /\b5\b/).filter((l) => !/^(Díl|Protokol|J |Zprávu)/.test(l)).length).toBeLessThanOrEqual(1);
     expect(jOpen(a.j)).toBe(openN(a.msg));
     expect(lines(a.out, /^= L\d+ value "Deska" state=/).join("")).toMatch(/\badded=0\b/);
   }, 600_000);
