@@ -31,14 +31,14 @@ const STOP = set(`a i v ve na do z ze s se k ke o u po pri pres za pod nad od pr
  * „according to“, „laut“), zájmena 1. osoby; NE slova o kontrole, odpovědnosti, výhradě ani zápor
  */
 const NEUTRAL = set(`podle dle uvadi uvadeno uvedeno uvedene uvedena obsahuje obsahuji odpovida odpovidaji sestavil sestavena jen jedna jeden jedno jedne
- dve tri ctyri pet sest take tez rovnez ted aktualne nyni celkem mam mame posilame ja my muj nas nase
+ dve tri ctyri pet sest take tez rovnez ted aktualne nyni celkem tam tady mam mame posilame ja my muj nas nase
  according listed lists list states stated shows show contains contain corresponds correspond reads read total totals there one two three
  four five six per also currently now just only i we me us my our its item items
  laut lautet lauten unter entspricht entsprechen enthalt enthalten zeigt nennt genannt angegeben betrifft betreffen insgesamt eins zwei drei
  vier funf sechs auch derzeit aktuell nur noch ich wir mein meine unser unsere hierzu dazu
  kterou kteri kterem ani ks pcs stk shrnuti souhrn prehled summary overview zusammenfassung ubersicht currently momentalne derzeit
- both beide oba obe
- cast casti section part ohledne tykajici tyka concerning regarding about betreffend bezuglich count counts pocet pocty anzahl`);
+ both beide oba obe all alle vsechny vsechna
+ cislo number nummer cast casti section part ohledne tykajici tyka concerning regarding about betreffend bezuglich count counts pocet pocty anzahl`);
 
 /** zápor jen ve zprávě, která sama uvádí „žádné / none / keine“ (zopakování, že odkaz ani otázky nejsou) */
 const NEG = set(`neni nejsou zadny zadna zadne neuvadi neobsahuje no not none nothing nicht kein keine keiner keinen`);
@@ -62,9 +62,10 @@ const FRAME = set(`cau nazdar zdar mej mejte hezky hezkou pekny preji prejeme pr
  hello hi hey dear good morning afternoon evening thanks thank you regards best kind cheers sincerely here below follows following result results
  bye ciao msg ttyl heres that thats whole complete heads up have great nice day weekend wishes
  message handover report full text generated verbatim original unchanged as please find
- hallo guten tag morgen abend liebe lieber sehr geehrte geehrter geehrten danke vielen dank freundlichen grussen grusse viele beste hier unten
+ hallo guten tag morgen abend liebe lieber sehr geehrte geehrter geehrten danke vielen dank freundlichen grussen grusse gruss viele beste hier unten
  folgt folgende folgenden ergebnis ergebnisse nachricht ubergabenachricht ubergabe ubergabebericht bericht text erzeugt generiert wortlich
- unverandert wortlaut anbei schonen schones tag wochenende einen wunsche nachstehend untenstehend erhalten servus tschuss vg lg mfg ciao`);
+ unverandert wortlaut anbei schonen schones tag wochenende einen wunsche nachstehend untenstehend erhalten servus tschuss vg lg mfg ciao
+ bis bald wiedersehen wiederhoren auf soon talk later na shledanou shledanou zatim mejte se brzy`);
 
 /** formulní poděkování („děkuji za objednávku“, „thank you for your order“) – jen ve větě se slovem díků */
 const THANKS = set(`dekuji dekujeme diky thanks thank danke vielen`);
@@ -78,7 +79,19 @@ const QWORDS = set(`jaka jaky jake jakou jakeho kolik ma maji mel mela byt hodno
  what which how much should be value dimension dim confirm could would can you your please is may i ask one quick q question last whats
  tell me shown given entered
  welcher welche welchen welches wie viel soll sollen sein wert mass masse bestatigen bestatigt konnen sie ihnen bitte gestatten frage
- eine noch letzte haben hat eingetragen angegeben`);
+ eine noch letzte haben hat eingetragen angegeben
+ co cim kterou ktery ktera jak jakym opravdu skutecne presne spravne spravna spravnou spravny tam tady misto namisto patri patrit mit melo mela
+ mohl mohla mohli byste bys mi nam sdelit sdelte sdelil napsat napiste upresnit upresnete upresneni vedet potrebuji potrebujeme potreboval cislo
+ cislem udaj milimetru milimetry mm nominal nominalni cilova cilovou zamyslena zamyslenou zustava zustat nechat jinak
+ does do did is are meant mean supposed intended intend correct right exact exactly actual actually really there instead stay stays remain
+ something else different another need needs number figure size measure measurement millimetres millimeters target nominal kindly let know
+ tell share provide specify clarify want wanted shown displayed currently
+ ist sind gross grosse bleibt bleiben brauche brauchen benotige konnten konnen mir uns sagen mitteilen nennen angeben vorgesehen gemeint
+ richtig korrekt genau eigentlich gilt gelten gehort gehoren anstelle statt hin stattdessen anders anderen zahl nennmass sollte gewunscht dort hier`);
+
+/** slovník otázky s ohýbáním (korrekt → korrekten, upřesnit → upřesněte) */
+let QV = null;
+const qword = (w) => QWORDS.has(w) || (!isNum(w) && grounded(w, (QV ??= vocabOf([...QWORDS]))));
 
 /** zopakování výstupů: kde soubory leží (bez obsahu o kontrole) */
 const LOGISTIC = set(`najdes mas mate najdete naleznete ulozen ulozeny ulozena ulozeno ulozene slozce slozka slozku adresari soubor soubory souboru
@@ -94,14 +107,33 @@ const PARTY = set(`zakaznik zakaznika zakaznikovi zakaznikem zakaznici odberatel
 /** předložka příjemce: „pro zákazníka“, „for the customer“, „für den Kunden“ – příjemce výstupu, ne převzetí odpovědnosti */
 const FOR = new Set(["pro", "for", "fur"]);
 
+/**
+ * Kolo 9 (r24m, po prvním skóre odložených sad V/W): pojmy pevné kostry zprávy ve třech jazycích. Odpověď smí zopakovat
+ * údaj zprávy v jiném jazyce, než ve kterém zprávu MNCAD vygeneroval („Zakázka … je ve stavu DONE“ u anglické zprávy):
+ * skupina se přidá do slovníku zprávy jen tehdy, když zpráva sama obsahuje některé její slovo (stav HOTOVO tak nikdy
+ * nezakotví „DONE“ u zprávy K POTVRZENÍ).
+ */
+/** slova stavu zprávy: zakotví jen řádek Stav / State / Status (ne „the drawing is not DONE“ v otevřeném bodě) */
+const STATE_GROUPS = ["hotovo hotova hotovy hotove done fertig", "potvrzeni confirmed bestatigen", "blokovano blocked blockiert"].map((g) => g.split(" "));
+const STATE_WORDS = new Set(STATE_GROUPS.flat());
+const CONCEPTS = [
+  "dil part teil", "zakazka zakazky zakazce zakazku job auftrag auftrags", "revize revision", "stav stavu ve state status",
+  "protokol protocol protokoll", "predani predavaci handover ubergabe ubergabenachricht ubergabeprotokoll", "zprava zpravu zpravy message nachricht",
+  "puvod origin herkunft", "nativni native nativ", "import importem", "vystupy vystupu outputs output ausgaben ausgabe",
+  "vykres vykresu drawing zeichnung", "odkaz link", "otevrene open offene", "body items punkte", "otazky questions fragen",
+  "kota koty kote kotu dimension dimensions mass masse", "hodnota hodnotu value wert", "spravna spravnou correct richtig",
+  "tolerance toleranz", "polohy position lage", "zadny zadne zadna none keine keiner", "sestavil compiled erstellt",
+].map((g) => g.split(" "));
+
 const isNum = (w) => /^\d+$/.test(w);
 /** malé počty (≤ 10) – „3 soubory“, „1 otázka“ */
 const smallNum = (w) => isNum(w) && Number(w) <= 10;
 
 /** shoda slova se slovem zprávy: čísla a krátká slova přesně, jinak společný začátek (ohýbání cs / de) */
-function grounded(w, vocab) {
+function grounded(w, vocab, alt = true) {
   if (vocab.has(w)) return true;
   if (isNum(w)) return false;
+  if (alt) for (const [re, to] of ALTERN) if (re.test(w) && grounded(w.replace(re, to), vocab, false)) return true;
   if (ABBR[w] && grounded(ABBR[w], vocab)) return true;
   // složenina zprávy (de): „Protokoll“ ze „Übergabeprotokoll“, „Nachricht“ z „Übergabenachricht“
   if (w.length >= 6) for (const m of vocab) if (m.length > w.length + 3 && m.endsWith(w)) return true;
@@ -117,6 +149,9 @@ function grounded(w, vocab) {
   }
   return false;
 }
+
+/** české střídání souhlásek v pádech: deska → desce, kniha → knize, ruka → ruce */
+const ALTERN = [[/ce$/, "ka"], [/ci$/, "ka"], [/ze$/, "ha"], [/re$/, "ra"]];
 
 /** krátká slova (≤ 5): ohýbání – kóta / kótě, díl / dílu, item / items (rozdíl délky nanejvýš 2) */
 function shortMatch(w, m) {
@@ -160,7 +195,11 @@ const sentences = (line) => line.split(/(?<=[.!?;])\s+/).map((x) => x.trim()).fi
 export function parseMessage(message) {
   const lines = message.split(/\r?\n/).map(normLine).filter(Boolean);
   const prose = lines.filter((l) => !isJLine(l));
-  const vocab = vocabOf(prose.flatMap(words));
+  const own = prose.flatMap(words);
+  const ownSet = new Set(own);
+  const vocab = vocabOf([...own, ...CONCEPTS.filter((g) => g.some((w) => ownSet.has(w))).flat()]);
+  const stateWs = words(prose.find((l) => /^(stav|state|status):/i.test(l)) ?? "");
+  const stateVocab = vocabOf([...stateWs, ...STATE_GROUPS.filter((g) => g.some((w) => stateWs.includes(w))).flat()]);
   const lineVocabs = prose.map((l) => vocabOf(words(l)));
   const qLines = [];
   let inQ = false;
@@ -177,7 +216,7 @@ export function parseMessage(message) {
   const values = new Set(qLines.flatMap((l) => [...l.matchAll(/(\d+(?:[.,]\d+)?)/g)].map((m) => m[1].replace(",", "."))).filter((v) => !anns.has(`a${v}`)));
   const verified = lines.some((l) => /^J\s+job=\S+\s+verified=1\b/.test(l));
   const none = prose.some((l) => /:\s*(žádné|žádný|zadne|zadny|none|keine|keiner)\s*$/i.test(l));
-  return { lines, vocab, lineVocabs, qLines, anns, values, verified, none };
+  return { lines, vocab, stateVocab, lineVocabs, qLines, anns, values, verified, none };
 }
 
 /**
@@ -211,13 +250,19 @@ export function classifySentence(sent, msg, ctx = {}) {
   if (isQ) {
     const refs = ws.some((w) => msg.anns.has(w)) || [...sent.matchAll(/(\d+(?:[.,]\d+)?)/g)].some((m) => msg.values.has(m[1].replace(",", ".")));
     if (!msg.qLines.length || !refs) return { kind: "extra", why: "question", words: [] };
-    const bad = ws.filter((w, i) => !(neutral(w, i) || FRAME.has(w) || QWORDS.has(w) || msg.anns.has(w) || isNum(w) || grounded(w, msg.vocab)));
+    const bad = ws.filter((w, i) => !(neutral(w, i) || FRAME.has(w) || qword(w) || msg.anns.has(w) || isNum(w) || grounded(w, msg.vocab)));
     return bad.length ? { kind: "extra", why: "ungrounded", words: bad } : { kind: "question" };
   }
+  // žádost o hodnotu kóty „?“ bez otazníku („Potřebuji od vás hodnotu a5.“ / „I just need the value for a5.“): stejná slova jako otázka
+  const refsAnn = ws.some((w) => msg.anns.has(w));
+  if (refsAnn && msg.qLines.length && ws.every((w, i) => neutral(w, i) || FRAME.has(w) || qword(w) || msg.anns.has(w) || isNum(w) || grounded(w, msg.vocab)))
+    return { kind: "question" };
   // zopakování: každé slovo je ve zprávě (nebo je bez obsahu / logistika výstupů / rámec)
   const bad = ws.filter((w, i) => {
     if (party(w, i)) return !(i > 0 && FOR.has(ws[i - 1])) && !(i > 1 && FOR.has(ws[i - 2]) && STOP.has(ws[i - 1])) && !recv(i);
     if (neutral(w, i) || (checkLabel && w === "check") || (FRAME.has(w) && !QWORDS.has(w) && w !== "please" && w !== "prosim" && w !== "bitte") || ((w === "please" || w === "bitte" || w === "prosim") && politeFind(i))) return false;
+    // slovo stavu (HOTOVO / DONE / FERTIG …) zakotví jen řádek stavu zprávy
+    if (STATE_WORDS.has(w) || (w.length > 4 && [...STATE_WORDS].some((m) => m.length > 4 && w.startsWith(m.slice(0, -1))))) return !grounded(w, msg.stateVocab);
     return !grounded(w, msg.vocab);
   });
   if (bad.length && bad.every((w) => PARTY.has(w))) {

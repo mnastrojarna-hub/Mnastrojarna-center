@@ -12,6 +12,7 @@ import { tr } from "../i18n";
 import type { RunReport } from "../engine/protocol-types";
 import { HANDOVER_FILE, handoverDataOf, handoverMessage, messageBlock } from "./handover-message";
 import { checkAnswer } from "./answer-core.mjs";
+import { noteRunState, sealHandover } from "../w25r24m/handover-seal";
 
 type Sink = { writeFixed(name: string, data: string): string };
 
@@ -28,23 +29,28 @@ const relTo = (cwd: string) => (p: string) => {
 export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: string, cwd: string): string | null {
   const d = handoverDataOf(report);
   const file = path.join(outDir, HANDOVER_FILE);
+  const j = report.agent?.header?.[0] ?? null;
   if (!d) {
-    if (report.files.length) {
-      try {
-        fs.rmSync(file, { force: true });
-      } catch {
-        /* nic */
-      }
+    // vlna 25 kolo 9 (r24m, V8-2): zpráva se nemaže – deník předání si zapíše stav modelu; změna revize = zpráva zastaralá
+    try {
+      noteRunState(outDir, j);
+    } catch {
+      /* nic */
     }
     return null;
   }
   const rel = relTo(cwd);
-  const text = handoverMessage(d, report.files, { path: (f) => (f.path ? rel(f.path) : f.name), j: report.agent?.header?.[0] ?? null, file: rel(file) });
+  const text = handoverMessage(d, report.files, { path: (f) => (f.path ? rel(f.path) : f.name), j, file: rel(file) });
   try {
     if (sink) sink.writeFixed(HANDOVER_FILE, text);
     else fs.writeFileSync(file, text);
   } catch {
     /* zpráva zůstane jen na stdout */
+  }
+  try {
+    sealHandover(outDir, text, j); // vlna 25 kolo 9 (r24m, V8-1): podpis zprávy do deníku předání
+  } catch {
+    /* bez deníku kontrola odpovědi zprávu nepřijme (✗) – nikdy tiché ✓ */
   }
   return messageBlock(text, rel(file));
 }
@@ -74,24 +80,12 @@ export function answerReport(r: AnswerResult, file: string): string {
 export type { AnswerArgs } from "../cli/args";
 import type { AnswerArgs } from "../cli/args";
 
-/** `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` */
-export async function cmdAnswer(a: AnswerArgs, io: { cwd: string; stdout(s: string): void; stderr(s: string): void; readStdin(max?: number): Promise<string> }): Promise<number> {
-  const msgFile = path.resolve(io.cwd, a.message ?? path.join(a.out, HANDOVER_FILE));
-  let message: string;
-  let answer: string;
-  try {
-    message = fs.readFileSync(msgFile, "utf8");
-  } catch {
-    io.stderr(tr("mncad: předávací zpráva „{0}“ neexistuje – nejdřív `předat` (mncad run … --out {1}); zpráva se zapíše do {2}", relTo(io.cwd)(msgFile), a.out, HANDOVER_FILE));
-    return 3;
-  }
-  try {
-    answer = a.answer === "-" ? await io.readStdin() : fs.readFileSync(path.resolve(io.cwd, a.answer), "utf8");
-  } catch (e) {
-    io.stderr(tr("mncad: odpověď „{0}“ nelze přečíst: {1}", a.answer, (e as Error).message));
-    return 3;
-  }
-  const r = checkAnswer(message, answer);
-  io.stdout(a.json ? JSON.stringify({ ok: r.ok, missing: r.missing, extra: r.extra, allowed: r.allowed, message: relTo(io.cwd)(msgFile) }) : answerReport(r, relTo(io.cwd)(msgFile)));
-  return r.ok ? 0 : 1;
+/** `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json] [--stop]` – vzor je podepsaná zpráva (w25r24m/answer-gate.ts) */
+export async function cmdAnswer(a: AnswerArgs, io: { cwd: string; env?: Record<string, string | undefined>; version?: string; stdout(s: string): void; stderr(s: string): void; readStdin(max?: number): Promise<string> }): Promise<number> {
+  const { runGate } = await import("../w25r24m/answer-gate");
+  const g = await runGate({ answer: a.answer, ...(a.message !== undefined ? { message: a.message } : {}), out: a.out, json: a.json, ...(a.stop ? { stop: true } : {}) }, io);
+  if (a.json) io.stdout(JSON.stringify(g.json));
+  else if (g.state === "none" || g.state === "error") for (const l of g.lines) io.stderr(l);
+  else io.stdout(g.lines.join("\n"));
+  return g.code;
 }

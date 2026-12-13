@@ -417,7 +417,9 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
         outFiles.push(o);
       }
       const report: RunReport = { ...fin, files: outFiles };
-      send(res, httpStatusFor(outcome), report, runHeader);
+      // vlna 25 kolo 9 (r24m): text předávací zprávy MNCADu (jako predani.txt v CLI a odpověď MCP run)
+      const handover = (await import("../w25r24m/serve-handover")).serveHandover(outcome.report, outDir, outRoot ?? null);
+      send(res, httpStatusFor(outcome), handover ? { ...report, handover } : report, runHeader);
     } finally {
       inflight--;
       jobs.delete(job.id);

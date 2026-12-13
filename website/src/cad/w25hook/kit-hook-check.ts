@@ -21,6 +21,7 @@ import { tr } from "../i18n";
 import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport } from "../issue-report";
 import { cliReporter, fileStore } from "../cli/auto-report-cli";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
+import { stopHookPaths } from "../w25r24m/stop-hook-state";
 
 export const KIT_HOOK_MISSING = "kit.hook-missing";
 export const KIT_SETTINGS_CHANGED = "kit.settings-changed";
@@ -122,13 +123,17 @@ export function kitHookState(cwd: string, env: Env, home: string = env.HOME || o
     guards.push(...guardPaths(v, proj));
   });
   const present = guards.filter((g) => readText(g) !== null);
+  // vlna 25 kolo 9 (r24m): povinná kontrola odpovědi = hák Stop mncad-stop.mjs (w25r24m/stop-hook-state.ts)
+  const stops = stopHookPaths(files.map(readText), proj);
+  for (const g of [...new Set(stops)].sort()) h.update(`s\u0000${readText(g) ?? "-"}\u0001`);
   for (const g of [...new Set(guards)].sort()) h.update(`g\u0000${readText(g) ?? "-"}\u0001`);
   if (!anySettings) why.push("no-settings");
   else if (!guards.length) why.push("hook-not-in-settings");
   else if (!present.length) why.push("hook-file-missing");
+  else if (!stops.some((g) => readText(g) !== null)) why.push("stop-hook-missing");
   if (disabled) why.push("hooks-disabled");
   const host: KitHookState["host"] = env.CLAUDECODE || env.CLAUDE_PROJECT_DIR || fs.existsSync(path.join(proj, ".claude")) || fs.existsSync(path.join(proj, ".mcp.json")) ? "claude" : "other";
-  return { active: present.length > 0 && !disabled && !why.includes("settings-invalid"), host, sha: h.digest("hex").slice(0, 16), why };
+  return { active: present.length > 0 && !disabled && !why.includes("settings-invalid") && !why.includes("stop-hook-missing"), host, sha: h.digest("hex").slice(0, 16), why };
 }
 
 /** hlášení kitu (kind blocker): jen kód, hostitel, důvod a zkrácené otisky – žádné cesty a názvy */
