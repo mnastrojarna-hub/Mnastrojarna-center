@@ -1,4 +1,4 @@
-import {
+import { BadgePercent,
   LayoutDashboard,
   Inbox,
   Users,
@@ -83,6 +83,8 @@ export const navSections: NavSection[] = [
       { title: "Faktury vydané", href: "/issued-invoices", icon: FileSpreadsheet, feature: "issued_invoices", description: "Naše faktury po měsících, součty, export pro účetní", color: "text-teal-600" },
       // faktury dodavatelů: zatím jen super admin (přepínač viditelnosti); nahrát smí každý
       { title: "Faktury dodavatelů", href: "/supplier-invoices", icon: Receipt, feature: "supplier_invoices", color: "text-emerald-600", description: "Přijaté faktury, rozdělení na zakázky, zaplaceno" },
+      // 11. 12.: čtvrtletní zpětné slevy dodavatelů — jen majitel a vyjmenovaní uživatelé
+      { title: "Slevy dodavatelů", href: "/supplier-rebates", icon: BadgePercent, feature: "supplier_rebates", color: "text-emerald-600", description: "Čtvrtletní zpětné slevy ze zaplacených zakázek" },
       { title: "Zanést fakturu", href: "/supplier-invoices/upload", icon: FileUp, feature: "supplier_invoices_upload", hideWith: "supplier_invoices", color: "text-emerald-600", description: "Fakturu od dodavatele (PDF nebo fotka) přečte a zapíše AI" },
       { title: "Dokumenty", href: "/documents", icon: ReceiptText, feature: "documents", description: "Faktury, nabídky, dodací listy, výkresy", color: "text-emerald-500" },
     ],
