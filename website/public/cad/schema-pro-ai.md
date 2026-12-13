@@ -3931,7 +3931,8 @@ předat
   zneplatněný, cizí odkaz nebo odkaz jiného dokumentu = **BLOKOVÁNO** (✗ `handover.qr-mismatch`), žádné PDF ani STEP;
   oprava: `předat odkaz` (QR se převede na ověřený odkaz předání), nebo `výkres qr smazat`. Místní úložiště
   (`--share-store`) spusť se směrovačem stránky `/s`: `php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php`
-  (návod /cad/mistni-uloziste.md).
+  (návod /cad/mistni-uloziste.md). Totéž úložiště pro MCP: `mncad mcp --share-store http://127.0.0.1:8099` (vypnout: `--share-store off`) nebo proměnná
+  `MNCAD_SHARE_STORE` (platí pro run, serve i mcp); ze zdrojového stromu a v testech je úložiště bez ní vypnuté.
 - `předat blokováno "důvod"` (EN `deliver blocked "reason"`, DE `übergeben blockiert "Grund"`) – nativní BLOKOVÁNO:
   úlohu v MNCADu dokončit nejde (chybí podklad, MNCAD to neumí, výpočet mimo rozsah). Předání proběhne s protokolem,
   stav je vždy **BLOKOVÁNO** (⚠ `handover.blocked`), důvod je první otevřený bod a J má `verified=0`. Důvod je povinný.

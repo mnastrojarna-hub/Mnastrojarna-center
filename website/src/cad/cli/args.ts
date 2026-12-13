@@ -98,7 +98,7 @@ export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out
 /** vlna 25 kolo 9 (r24m): `mncad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
 export type MessageArgs = { cmd: "zprava"; out: string; json: boolean; lang: CadLang };
 /** vlna 25 kit: `mncad mcp` (cli/mcp.ts), `mncad end` (konec zakázky – značka job-marker.ts), `mncad kit` (cli/kit.ts) */
-export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; noReport?: boolean };
+export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; noReport?: boolean; /** kolo 12 (mcpx): úložiště odkazů jako `run --share-store` */ shareStore?: string };
 export type EndArgs = { cmd: "end"; lang: CadLang };
 export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "all"; force: boolean; lang: CadLang };
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
@@ -325,9 +325,11 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   // vlna 25 kit: MCP server, konec zakázky, instalace agent kitu
   if (cmd === "mcp") {
-    const p = parseOpts(rest, { out: { kind: "value" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" }, "no-report": { kind: "flag" } }, "mcp");
+    const p = parseOpts(rest, { out: { kind: "value" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" }, "no-report": { kind: "flag" }, "share-store": { kind: "value" } }, "mcp");
+    const mcpStore = p.opts.has("share-store") ? String(p.opts.get("share-store")) : undefined; // kolo 12 (mcpx): shodně s run
+    if (mcpStore !== undefined && !/^(https?:\/\/\S+|off|0|false|no)$/i.test(mcpStore)) throw new UsageError(tr("volba „{0}“ potřebuje adresu http(s)://… nebo off", "--share-store"));
     if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
-    return { cmd: "mcp", out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...(p.opts.has("no-report") ? { noReport: true } : {}) };
+    return { cmd: "mcp", out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576), ...(p.opts.has("no-report") ? { noReport: true } : {}), ...(mcpStore !== undefined ? { shareStore: mcpStore } : {}) };
   }
   if (cmd === "end" || cmd === "konec" || cmd === "ende") {
     const p = parseOpts(rest, { lang: { kind: "value" } }, "end");
@@ -451,7 +453,7 @@ export function usageText(): string {
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',
     "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
-    "  mncad mcp [--out DIR] [--lang cs|en|de] · mncad kit [claude|codex|all] [--dir DIR] [--force] · mncad end",
+    "  mncad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] · mncad kit [claude|codex|all] [--dir DIR] [--force] · mncad end",
     '  mncad report --bypass <pravidlo> [--tool <nástroj>] [--out DIR]',
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),
