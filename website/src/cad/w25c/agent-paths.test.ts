@@ -46,7 +46,7 @@ afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 /** prostředí agenta: svazek, jádro a písma z repozitáře, hlášení vypnutá (testy nikdy neposílají nic do sítě) */
 const env = (): NodeJS.ProcessEnv => {
-  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: WASM, MNCAD_FONTS: FONTS, MNCAD_REPORT: "0", MNCAD_REPORT_URL: "http://127.0.0.1:9/", MNCAD_LANG: "cs" };
+  const e: NodeJS.ProcessEnv = { ...process.env, MNCAD_WASM: WASM, MNCAD_FONTS: FONTS, MNCAD_REPORT: "0", MNCAD_REPORT_URL: "http://127.0.0.1:9/", MNCAD_LANG: "cs", HOME: path.join(tmp, "home") }; // kolo 9 (msg): klíč pečeti zakázky (~/.mncad/job-key) jen v dočasném domově
   for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "CLAUDE_PROJECT_DIR"]) delete e[k];
   return e;
 };
@@ -83,7 +83,7 @@ describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (
     // přesně podle výpisu `mncad start`
     const r1 = mncad(p, "run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out");
     expect(r1.code, r1.out).toBe(0);
-    expect(jLine(r1.out)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=ok /);
+    expect(jLine(r1.out)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=none /); // kolo 9 (msg): běh zapsal jen .mncad – uložený projekt není výrobní výstup
     const r2 = mncad(p, "run", "b.txt", "--resume", "mncad-out/session.mncad-ws", "--out", "mncad-out");
     expect(r2.code, r2.out).toBe(0);
     expect(handover(r2.out)?.slice(1)).toEqual(["hotovo", "native"]);

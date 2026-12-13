@@ -583,6 +583,8 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const { shareSnap } = await import("../../share-stale");
   const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
+  // vlna 25 kolo 9 (msg): odkaz a zvolená platnost do zakázky – další proces je zná (w25msg/job-link.ts)
+  (await import("../../w25msg/job-link")).rememberJobLink(ctx, { url: r.url, days: cmd.days === undefined ? SHARE_DEFAULT_DAYS : cmd.days, view, name: d.name });
   reportLink(ctx, l);
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
   e.console(...lines);
@@ -698,7 +700,8 @@ async function staleLinkText(ctx: OpCtx, l: Pick<LastLink, "snap" | "name">, o: 
  * nenalezen / síť). Vždy výpis `= L<n> link url=… ok=1|0 …`. Bez adresy = poslední odkaz („sdílet“ v tomtéž běhu).
  */
 async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: string }): Promise<void> {
-  const url = v.url ?? lastShareLink()?.url;
+  // vlna 25 kolo 9 (msg, ver8 P3): bez adresy i v novém procesu – odkaz zakázky / QR listu (w25msg/job-link.ts)
+  const url = v.url ?? lastShareLink()?.url ?? (await import("../../w25msg/job-link")).persistedLinkUrl(runOf(ctx).doc);
   if (!url) throw new Error(tr("odkaz ověřit: chybí odkaz – zadejte odkaz nebo kód (odkaz ověřit https://…/s#KÓD), nebo nejdřív „sdílet“"));
   if (isFileLink(url)) return verifyFileLinkCmd(ctx, e, url); // vlna 25 A09: odkaz na soubor (PDF) jako příjemce
   const { verifyShareLink } = await import("../../share-verify");

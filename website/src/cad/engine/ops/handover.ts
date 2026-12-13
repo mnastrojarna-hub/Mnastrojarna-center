@@ -300,6 +300,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const pend = await prov0().then((p) => p.pendingOf(ctx));
   // A21 (kolo 4): rozměry modelu a výkresu proti zadání v deníku a předloze – bez zdroje = K POTVRZENÍ
   const brief = await briefForDeliver(doc, dimRows(doc, sheets, onPlace), pend, sheets.some((x) => !x.control), ctx.host.kernel);
+  if (brief) brief.verdict = (await import("../../w25msg/msg-truth")).withoutQuestioned(brief.verdict, brief.rows); // kolo 9 (msg): zástupná hodnota s otázkou jen jednou
   const rows = brief?.rows ?? dimRows(doc, sheets, onPlace);
   const ref = refState(doc);
   const pc = doc.refList?.protocol?.counts;
@@ -342,7 +343,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // vlna 25 kolo 7 (qr, N1): každý QR na listu se dekóduje a ověří jako příjemce – i bez `odkaz` (w25g/sheet-qr-gate.ts)
   const qr = await (await import("../../w25g/handover-qr")).handoverQrGate(ctx, state, (t) => sub(ctx, t));
   if (!cmd.out?.link) await qr.run(null);
-  const outs = cmd.out ? await deliverOutputs(cmd.out, { state: qr.open.length ? "blokovano" : state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx), ...(cmd.out.link ? { gate: qr.run } : {}) }) : null;
+  const outs = cmd.out ? await deliverOutputs(cmd.out, { state: qr.open.length ? "blokovano" : state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx), ...(cmd.out.link ? { gate: qr.run } : {}), days: (await import("../../w25msg/job-link")).jobLinkOf(doc)?.days }) : null;
   if (qr.open.length && state !== "blokovano") {
     state = "blokovano";
     open.push(...qr.open);
@@ -392,6 +393,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     counts: { match: counts.match, mismatch: counts.mismatch, missing: counts.missing, illegible: counts.illegible, estimate: counts.estimate, change: counts.change, unjustified: counts.unjustified },
     origin: og.kind, open: await hm.checkedOpen([...detached, ...open], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: x.label, ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
     link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
+    // vlna 25 kolo 9 (msg): skutečný odkaz i u BLOKOVÁNO / bez `odkaz`, výchozí údaje razítka (w25msg/msg-truth.ts)
+    ...(await (await import("../../w25msg/msg-data")).msgExtras(ctx, runOf(ctx).doc, state, outs?.url ? true : !!qr.link)),
   }, L);
   reportUnjustified(ctx, rows);
   if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")] });

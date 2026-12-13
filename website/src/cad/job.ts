@@ -20,6 +20,7 @@
 import { AGENT_GUIDE } from "./agent-guide";
 import { AGENT_RULES_SHORT, AGENT_RULES_URL, fnv8, rulesFingerprint, rulesStamp, type PolicyLang } from "./agent-strict-policy";
 import { tr } from "./i18n";
+import { quoteGuideText } from "./w25msg/guide-quote";
 
 export type JobKind = "model" | "drawing" | "assembly" | "redraw";
 export const JOB_KINDS: readonly JobKind[] = ["model", "drawing", "assembly", "redraw"];
@@ -48,6 +49,8 @@ export type CadJob = {
   dropped?: number;
   /** vlna 25 kolo 6: trvalé BLOKOVÁNO agenta (`předat blokováno "…"` až do `předat odblokovat` – w25replay/blocked-state.ts) */
   blocked?: { reason: string; at: string };
+  /** vlna 25 kolo 9 (msg): poslední sdílený odkaz zakázky – adresa a zvolená platnost (w25msg/job-link.ts) */
+  share?: { url: string; days: number | null; view: "model" | "drawing"; name: string; at: string };
 };
 
 export type JobCmd =
@@ -214,7 +217,7 @@ export function jobStartText(job: CadJob, lang: PolicyLang): string[] {
     tr("Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):", job.docs),
     ...chapters.map((c, i) => `  ${i + 1}. ${c.title}`),
     "",
-    ...chapters.map((c) => c.text),
+    ...chapters.map((c) => quoteGuideText(c.text)), // kolo 9 (msg): citace bez řádků se značkou protokolu na začátku
     "",
     tr("Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou."),
   ];

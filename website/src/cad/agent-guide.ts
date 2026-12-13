@@ -3534,9 +3534,9 @@ obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STE
 | Příkaz | Co dělá |
 | --- | --- |
 | \`nahlásit "popis zádrhele"\` (EN \`issue "…"\` / \`report "…"\`, DE \`melden "…"\`) | zádrh při obsluze → hlášení \`friction\` se stavem relace (počty těles a ploch, poslední kódy); bez názvů a čísel zakázek |
-| \`nahlásit vyp\` · \`nahlásit zap\` · \`nahlásit stav\` | vypne / zapne / vypíše automatické hlášení (totéž \`nastavení hlášení vyp\`, GUI Nastavení → „Automaticky hlásit chyby MNCADu“) |
-| \`mncad run … --no-report\` · \`MNCAD_REPORT=0\` | vypnutí v CLI a \`mncad serve\` – jen mimo zakázku; během zakázky (po \`mncad start\`) se vypnutí ani změna \`MNCAD_REPORT_URL\` neuplatní a pokus odejde jako \`kit.report-disabled\` (platí nastavení ze startu) |
-| \`mncad report "popis"\` · \`mncad report --flush\` · \`mncad report --status\` | zádrhel z příkazové řádky / odeslat frontu / stav (výchozí složka \`--out\`, jinak ./mncad-out) |
+| \`nahlásit vyp\` · \`nahlásit zap\` · \`nahlásit stav\` | vypne / zapne / vypíše automatické hlášení (totéž \`nastavení hlášení vyp\`, GUI Nastavení → „Automaticky hlásit chyby MNCADu“) – vypnutí jen mimo zakázku, v zakázce odejde jako \`kit.report-disabled\` |
+| \`mncad run … --no-report\` · \`MNCAD_REPORT=0\` | vypnutí v CLI a \`mncad serve\` – jen mimo zakázku; během zakázky (po \`mncad start\`) se vypnutí ani změna \`MNCAD_REPORT_URL\` neuplatní a pokus odejde jako \`kit.report-disabled\` (platí nastavení ze startu); zakázku MNCAD pozná i bez značky \`.mncad-zakazka.json\` (záloha ve výstupní složce, deník, evidence výstupů, fronta) – smazaná značka odejde jako \`kit.marker-missing\` a vypínače dál neplatí |
+| \`mncad report "popis"\` · \`mncad report --flush\` · \`mncad report --status\` | zádrhel z příkazové řádky / odeslat frontu / stav (výchozí složka \`--out\`, jinak ./mncad-out); kód 0 i tehdy, když hlášení zůstalo bezpečně ve frontě (odejde příště), 1 jen když se zařadit nedá |
 | \`mncad odpoved odpoved.txt [--out DIR] [--zprava F] [--json]\` | R24: porovná odpověď agenta s předávací zprávou \`predani.txt\` – zpráva beze změny, navíc jen pozdrav a otázky na kóty „?“ (exit 0 / 1) |
 | \`mncad zprava [--out DIR] [--json]\` | R24 (kolo 9): znovu zapíše \`predani.txt\` z podepsaného deníku předání \`.mncad-predani.json\` (stejný otisk); upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme (✗ + hlášení \`kit.handover-forged\`), zastaralou (model se od předání změnil) také ne – předej znovu; \`--stop\` volá hák Stop kitu (neúspěch = \`kit.answer-mismatch\`) |
 
@@ -3735,6 +3735,10 @@ Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`
 Za nimi je pro každý kód ✗ / ⚠ běhu řádek rady \`? <kód> <proč a oprava> → <kapitola návodu>\` (nejvýš 6, úplný seznam
 v JSON \`agent.advice\`). JSON (\`--json\`, \`{ protocol: "json" }\`) nese totéž v poli \`agent\` (\`job\`, \`verified\`,
 \`open\`, \`missing\`, \`verdicts\`, \`header\`, \`advice\`); stávající pole \`protocol\` a \`full\` se nemění.
+
+V běhu s \`předat\` je \`open=\` přesně počet „Otevřené body (N)“ předávací zprávy (tentýž seznam); běh, který zapsal jen uložený projekt \`.mncad\`, má \`export=none\` (projekt není výrobní výstup).
+
+Nový proces MCP serveru (restart klienta) se při prvním nástroji naváže na zakázku ve výstupní složce sám (ℹ „MCP: navázáno na zakázku …“) – \`start\` znovu nevolej.
 
 ## Doklad původu – štítek NATIVNÍ – \`zakázka ověřit\`, \`zakázka deník\`, \`mncad overit\`
 

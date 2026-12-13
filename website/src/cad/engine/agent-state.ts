@@ -24,6 +24,7 @@ import { activeJob, jobOf, type CadJob } from "../job";
 import { docImports, handoverOf, originOf, outputOriginKey, outputOriginOf, type HandoverRecord } from "../provenance";
 import { linkKvUrl } from "./share-content";
 import { resolvedStaleCount } from "../w25jobfix/resolved-open";
+import { handoverOpenCount } from "../w25msg/open-sync";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { pendingDims } from "../dim-source";
@@ -93,7 +94,8 @@ function fileChecked(r: ReportPart, f: ReportPart["files"][number]): boolean {
 
 function exportOf(r: ReportPart): ExportVerdict {
   const failed = r.entries.some((e) => e.level === "error" && /^out\.|^drawing\.output-mismatch$/.test(e.code ?? ""));
-  if (!r.files.length) return failed ? "fail" : "none";
+  // vlna 25 kolo 9 (msg, cizí agent T03): uložený projekt (.mncad) není výrobní výstup – jen s ním J říká export=none, ne ok
+  if (!r.files.some((f) => f.format !== "mncad")) return failed || r.files.some((f) => f.run === "fail") ? "fail" : "none";
   if (failed || r.files.some((f) => f.run === "fail" || (f.check && !f.check.ok && !f.check.unchecked))) return "fail";
   if (r.files.some((f) => !fileChecked(r, f))) return "unchecked";
   return "ok";
@@ -180,7 +182,9 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   const missing = missingDims(doc);
   // vlna 25 kolo 6: trvalé BLOKOVÁNO zakázky (předat blokováno "…" až do předat odblokovat) = otevřený bod každého běhu
   const blocked = job ? blockedOf(doc) : null;
-  const open = r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0) + (blocked ? 1 : 0);
+  // vlna 25 kolo 9 (msg): běh s předáním – open = body předávací zprávy (tentýž seznam, w25msg/open-sync.ts)
+  const msgOpen = handoverOpenCount(r, resolved, doc?.refList?.protocol?.counts?.mismatch ?? 0);
+  const open = msgOpen ?? r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0) + (blocked ? 1 : 0);
   const verified = v.command === "ok" && open === 0 && missing === 0 && (v.solid === "valid" || v.solid === "none") && (v.export === "ok" || v.export === "none") && (v.link === "verified" || v.link === "none");
   // `mncad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
   const fv = any ? null : fileVerdictOf(r);
