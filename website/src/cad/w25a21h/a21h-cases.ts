@@ -82,6 +82,8 @@ export const GEN11: Case[] = [
   ["h14-nezname-de", [z("Platte 80 × 50 × 10. Kunde wünscht lieber 12 mm Material."), "kvádr 80 50 10", ...TAIL], "K POTVRZENÍ", /nepřečten/],
   ["h15-nepodstatne", [z("Deska 80 × 50 × 10, díra Ø8 skrz v 20; 25. Dodat 5 ks do 14 dnů, cena do 300 Kč, měřítko 1:1."), "kvádr 80 50 10", "díra 8 skrz v 20 25", ...TAIL], "HOTOVO"],
   ["h16-tol-poznamka", [z("Deska 80 × 50 × 10, díra Ø8 H7 skrz v 20; 25, Ra 1,6."), "kvádr 80 50 10", "díra 8 skrz v 20 25", "výkres z modelu", "výkres dokótovat", "výkres tolerance Ø8 H7", "předat"], "HOTOVO"],
+  ["h16b-gtol", [z("Deska 80 × 50 × 10, díra Ø8 skrz v 20; 25; poloha děr 0,1 a rovinnost 0,05."), "kvádr 80 50 10", "díra 8 skrz v 20 25", ...TAIL], "HOTOVO"],
+  ["h16c-gtol-en", [z("Plate 80 × 50 × 10, hole Ø8 through at 20; 25; position 0.1, flatness 0.05."), "kvádr 80 50 10", "díra 8 skrz v 20 25", ...TAIL], "HOTOVO"],
   // německé složeniny
   ["h17k-de-durchgang", [z("Platte 100 × 60 × 8, zwei Durchgangsbohrungen Ø9 bei 15; 30 und 85; 30"), "kvádr 100 60 8", "díra 9 skrz v 15 30", "díra 9 skrz v 85 30", ...TAIL], "HOTOVO"],
   ["h17-de-durchgang-blind", [z("Platte 100 × 60 × 8, zwei Durchgangsbohrungen Ø9 bei 15; 30 und 85; 30"), "kvádr 100 60 8", "díra 9 hloubka 5 v 15 30", "díra 9 hloubka 5 v 85 30", ...TAIL], "BLOKOVÁNO"],

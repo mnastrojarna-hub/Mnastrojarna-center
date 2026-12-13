@@ -83,11 +83,16 @@ describe("A21 kolo 6 (a21c): změna slovy, více zadání, odvozené polohy – 
     hotovo(await run([job("Priruba"), T01, ...T01M, "předat"]));
   }, 300_000);
 
-  it("T05: změna slovy „z Ø40 na Ø42“ + upravit + kóta a6 změna → HOTOVO, ZMĚNA 1 (dřív NESHODA Ø40 a „Ø10: model 4×, zadání 8×“)", async () => {
+  // kolo 11 (a21h, záměrná změna): T05 jako DRUHÉ zadání = přepis zadání → K POTVRZENÍ „změnu zadání potvrdí zákazník“
+  // (NESHODA 0, ZMĚNA 1); T05 v JEDNOM zadání zůstává HOTOVO (a21h-kernel T05, a21g T05)
+  it("T05: změna slovy „z Ø40 na Ø42“ ve druhém zadání + upravit + kóta a6 změna → K POTVRZENÍ (přepis zadání), ZMĚNA 1 (dřív NESHODA Ø40 a „Ø10: model 4×, zadání 8×“)", async () => {
     const base = [job("Priruba"), T01, ...T01M, "předat", T05, 'upravit "Díra 1" diameter=42', "výkres přepočítat"];
     const id = await idOf(base, /\b(a\d+) Ø42 skrz \(/);
     const x = await run([...base, `výkres tolerance ${id} H7`, `kóta ${id} změna "Ø40→Ø42 H7, pokyn zákazníka"`, "předat"]);
-    hotovo(x);
+    // první „předat“ (před změnou) je HOTOVO – stav a body se čtou z posledního protokolu
+    expect(x.state, x.p).toBe("K POTVRZENÍ");
+    expect(x.p).toMatch(/změnu zadání potvrdí zákazník/);
+    expect(x.p).not.toMatch(/NESHODA [1-9]/);
     expect(x.p).toMatch(/ZMĚNA 1/);
     expect(x.p).not.toMatch(/model 4×, zadání 8×/);
   }, 300_000);
@@ -102,11 +107,15 @@ describe("A21 kolo 6 (a21c): změna slovy, více zadání, odvozené polohy – 
     neshoda(await run([...base, "předat"]), /díra Ø40 ze zadání/);
   }, 300_000);
 
-  it("změna slovy cs / šipka / en / de / „(změna na Ø42)“ – dvě zadání → HOTOVO; model se starým Ø40 → NESHODA", async () => {
+  // kolo 11 (a21h, záměrná změna): dvě zadání = K POTVRZENÍ (změnu zadání potvrdí zákazník), táž změna v jednom zadání HOTOVO
+  it("změna slovy cs / šipka / en / de / „(změna na Ø42)“ – dvě zadání → K POTVRZENÍ, jedno zadání → HOTOVO; model se starým Ø40 → NESHODA", async () => {
     const model = (d: number) => ["válec 120 12", `díra ${d} skrz v 0 0`, "výkres z modelu", "předat"];
     const B = 'zadání "Příruba Ø120 × 12, středový otvor Ø40 skrz."';
     for (const c of ["Změna: středový otvor zvětšit z Ø40 na Ø42.", "Středový otvor Ø40 → Ø42.", "Středový otvor: místo 40 bude 42.", "Change: enlarge the centre bore from Ø40 to Ø42.", "Änderung: Mittelbohrung von Ø40 auf Ø42 vergrößern."]) {
-      hotovo(await run([job("Priruba"), B, `zadání "${c}"`, ...model(42)]));
+      const two = await run([job("Priruba"), B, `zadání "${c}"`, ...model(42)]);
+      potvrzeni(two, /změnu zadání potvrdí zákazník/);
+      expect(two.p).not.toMatch(/NESHODA [1-9]/);
+      hotovo(await run([job("Priruba"), `zadání "Příruba Ø120 × 12, středový otvor Ø40 skrz. ${c}"`, ...model(42)]));
     }
     hotovo(await run([job("Priruba"), 'zadání "Příruba Ø120 × 12, středový otvor Ø40 (změna na Ø42) skrz."', ...model(42)]));
     neshoda(await run([job("Priruba"), B, 'zadání "Změna: středový otvor zvětšit z Ø40 na Ø42."', ...model(40)]), /díra Ø42 ze zadání/);

@@ -30,7 +30,10 @@ const CUE = /(?<![\p{L}])(?:zmen\w*|zvets\w*|zmens\w*|zvys\w*|sniz\w*|uprav\w*|n
 /** za číslem: jednotka, která není rozměrem dílu (kusy, čas, cena, %, hmotnost, tlak, tvrdost) */
 const NOT_DIM_AFTER = /^\s*(?:ks|kus\w*|pcs|pieces?|stk|stuck\w*|dn[uiy]|den|days?|tag\w*|tyd\w*|tydn\w*|weeks?|woche\w*|mesic\w*|months?|monat\w*|hod\w*|hours?|h|stunde\w*|min\w*|kc|czk|eur|euro|€|usd|\$|%|°c|kg|g|t|let|rok\w*|years?|jahr\w*|bar|mpa|n|nm|hrc|hb|hv|stupn\w*\s+c)(?![\p{L}])|^\s*[%€$]|^\s*:\s*\d|^\.\s*\d{1,2}\.\s*\d{2,4}/u;
 /** před číslem: tolerance, drsnost, měřítko, číslo dokladu / pozice / revize, cena, termín */
-const NOT_DIM_BEFORE = /(?:±|\+\/-|\+-|tolerance\w*|toleranz\w*|tol\.|ra|rz|meritk\w*|scale|massstab|cislo|c\.|nr\.?|no\.?|#|pos\.?|pozic\w*|polozk\w*|item|revize|rev\.?|verze|version|cena|price|preis|termin\w*|deadline|liefer\w*|dodani|\d\s*:)\s*$/u;
+const NOT_DIM_BEFORE = /(?:±|\+\/-|\+-|tolerance\w*|toleranz\w*|tol\.|ra|rz|meritk\w*|scale|massstab|cislo|c\.|nr\.?|no\.?|#|pos\.?|pozic\w*|polozk\w*|item|revize|rev\.?|verze|version|cena|price|preis|termin\w*|deadline|liefer\w*|dodani|\d\s*:|(?<![\p{L}])m\d+(?:[.,]\d+)?\s*[×x*]\s*)\s*$/u;
+
+/** geometrická tolerance („poloha děr 0,1 a 0,05“, „flatness 0.02“) – malé číslo za ní je tolerance, ne rozměr */
+const GTOL = /(?<![\p{L}])(?:poloh\w*|position\w*|lage\w*|rovinnost\w*|flatness|ebenheit|kolmost\w*|perpendicular\w*|rechtwinklig\w*|rovnobeznost\w*|parallel\w*|hazeni|runout|rundlauf\w*|planlauf\w*|souosost\w*|concentric\w*|coaxial\w*|koaxial\w*|valcovitost\w*|cylindricity|zylinderform|kruhovitost\w*|roundness|rundheit|primost\w*|straightness|geradheit|symetri\w*|symmetr\w*)(?![\p{L}])[^;:]{0,40}$/u;
 
 /** čísla údajů, které vzory zadání přečetly (díry, kapsy, výška, změny, posuny) */
 function readValues(s: string): number[] {
@@ -57,13 +60,18 @@ function readValues(s: string): number[] {
 }
 
 /** úseky věty, ze kterých vzor přečetl díru (Ø / R v nich patří díře – i nahrazený „Ø8 … nahradit Ø12“) */
-function holeSpans(s: string): [number, number][] {
+function holeSpans(s: string): [number, number, boolean][] {
   const f = briefFacts([s]);
-  const out: [number, number][] = [];
+  const out: [number, number, boolean][] = [];
+  // posun díry („move the hole to 30,25“) – věta posunu je přečtená celá
+  for (const m of moveChanges(s)) {
+    const i = s.indexOf(m.text);
+    if (i >= 0) out.push([i, i + m.text.length, true]);
+  }
   for (const h of [...f.holes, ...(f.removed ?? [])]) {
     for (const part of h.text.split(/[,;]\s+/)) {
       const i = s.indexOf(part.trim());
-      if (part.trim() && i >= 0) out.push([i, i + part.trim().length]);
+      if (part.trim() && i >= 0) out.push([i, i + part.trim().length, false]);
     }
   }
   return out;
@@ -76,6 +84,8 @@ function holeSpans(s: string): [number, number][] {
 export function unreadSentences(briefs: readonly string[], realized: readonly number[]): Unread[] {
   const out: Unread[] = [];
   const uniq = [...new Map(briefs.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
+  const all = briefFacts(uniq);
+  const known = [...all.holes.flatMap((h) => [h.d, ...(h.pcr !== undefined ? [2 * h.pcr, h.pcr] : [])]), ...all.tuples.flatMap((t) => t.vals.filter((v) => v.dia).map((v) => v.v))];
   for (const t of uniq) {
     const norm = briefNormalize(t).text;
     const ns = norm.split(SENT);
@@ -90,11 +100,15 @@ export function unreadSentences(briefs: readonly string[], realized: readonly nu
       const cue = CUE.test(fs);
       const left = cands.filter((k) => {
         if (read.some((v) => eq(v, k.v))) return false;
-        if (k.role !== "len" && spans.some(([a, b]) => k.at >= a && k.at < b)) return false;
+        if (spans.some(([a, b, all]) => (all || k.role !== "len") && k.at >= a && k.at < b)) return false;
+        // Ø / R, který odkazuje na průměr známý ze zadání („tolerance H7 na Ø42“ po změně Ø40 → Ø42)
+        if (k.role !== "len" && known.some((v) => eq(v, k.v))) return false;
         const m = /^[Ø⌀]?\s*[MR]?\d+(?:[.,]\d+)?/u.exec(s.slice(k.at));
         const end = k.at + (m ? m[0].length : 0);
         if (NOT_DIM_AFTER.test(fold(s.slice(end, end + 16))) || NOT_DIM_BEFORE.test(fold(s.slice(Math.max(0, k.at - 16), k.at)))) return false;
-        return !(!cue && realized.some((v) => eq(v, k.v)));
+        if (k.v < 1 && GTOL.test(fold(s.slice(Math.max(0, k.at - 60), k.at)))) return false;
+        // Ø / R, který model má (Ø tělesa „kolo Ø140“ hlídá kontrola obálky); číslo bez značky jen v popisné větě bez slova změny
+        return !((k.role !== "len" || !cue) && realized.some((v) => eq(v, k.v)));
       });
       if (left.length) out.push({ text: (ns.length === os.length ? os[i] : s).trim(), nums: [...new Set(left.map((k) => k.v))] });
     });

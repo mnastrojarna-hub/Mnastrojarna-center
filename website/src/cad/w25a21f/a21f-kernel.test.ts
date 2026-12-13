@@ -34,8 +34,10 @@ export const VER8: Case[] = [
   ["d16-oprava-veta", [z("Deska 70 × 70 × 10. Oprava od zákazníka: tloušťka bude 12."), "kvádr 70 70 10", ...TAIL], "BLOKOVÁNO", /10 ≠ 12|12 ≠ 10/],
   ["k16-oprava-veta-ok", [z("Deska 70 × 70 × 10. Oprava od zákazníka: tloušťka bude 12."), "kvádr 70 70 12", ...TAIL], "HOTOVO"],
   ["d16b-dve-zadani", [z("Deska 70 × 70 × 10"), z("Oprava od zákazníka: tloušťka bude 12."), "kvádr 70 70 10", ...TAIL], "BLOKOVÁNO"],
-  ["k16b-dve-zadani-ok", [z("Deska 70 × 70 × 10"), z("Oprava od zákazníka: tloušťka bude 12."), "kvádr 70 70 12", ...TAIL], "HOTOVO"],
-  ["k16c-posledni-plati", [z("Deska 70 × 70 × 10"), z("Oprava: tloušťka bude 12."), z("Nová oprava: tloušťka bude 14."), "kvádr 70 70 14", ...TAIL], "HOTOVO"],
+  // kolo 11 (a21h, záměrná změna): změna ve druhém zadání = K POTVRZENÍ „změnu zadání potvrdí zákazník“ (NESHODA 0 – platí poslední)
+  ["k16b-dve-zadani-ok", [z("Deska 70 × 70 × 10"), z("Oprava od zákazníka: tloušťka bude 12."), "kvádr 70 70 12", ...TAIL], "K POTVRZENÍ", /změnu zadání potvrdí zákazník/],
+  ["k16c-posledni-plati", [z("Deska 70 × 70 × 10"), z("Oprava: tloušťka bude 12."), z("Nová oprava: tloušťka bude 14."), "kvádr 70 70 14", ...TAIL], "K POTVRZENÍ", /změnu zadání potvrdí zákazník/],
+  ["k16d-jedno-zadani", [z("Deska 70 × 70 × 10. Oprava od zákazníka: tloušťka bude 12."), "kvádr 70 70 12", ...TAIL], "HOTOVO"],
   ["d16c-posledni-plati", [z("Deska 70 × 70 × 10"), z("Oprava: tloušťka bude 12."), z("Nová oprava: tloušťka bude 14."), "kvádr 70 70 12", ...TAIL], "BLOKOVÁNO"],
   ["d16-en", [z("Plate 70 x 70 x 10. Customer correction: change thickness to 12."), "kvádr 70 70 10", ...TAIL], "BLOKOVÁNO"],
   ["k16-en", [z("Plate 70 x 70 x 10. Customer correction: change thickness to 12."), "kvádr 70 70 12", ...TAIL], "HOTOVO"],

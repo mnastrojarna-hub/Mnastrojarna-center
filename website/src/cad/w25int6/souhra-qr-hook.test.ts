@@ -82,8 +82,9 @@ describe.skipIf(!PHP_OK)("souhra kola 6: odkaz + QR přes hák, druhý běh pře
       P,
       "a.txt",
       [
-        'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"',
-        'zadání "Změna: díru zvětšit z Ø8 na Ø10."',
+        // vlna 25 kolo 11 (a21h, záměrná změna): změna ve DRUHÉM zadání je přepis zadání → K POTVRZENÍ; test hlídá QR
+        // a druhý běh předat, proto pokyn ke změně stojí v jednom zadání (to zůstává HOTOVO)
+        'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Změna: díru zvětšit z Ø8 na Ø10."',
         "kvádr 80 50 10",
         "díra 10 skrz v 20 20",
         "výkres z modelu",

@@ -257,6 +257,7 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
   // otvor rotačního profilu v ose: poloměr je souřadnice profilu ze zadání („(20,0) … osa Z“ → Ø40) – zadaný tvarem, ne díra navíc
   const profileR = b.toks.filter((t) => t.role === "pos").map((t) => Math.abs(t.v));
   const revolved = g.features.some((f) => !f.suppressed && f.type === "revolve");
+  const droppedSeen = new Set<BriefHole>();
   for (const h of g.holes) {
     if (used.has(h)) continue;
     const at = uv(h);
@@ -267,7 +268,8 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
     // kolo 11 (a21h): díra, kterou zadání vypouští („díru vypustit“), v modelu zůstala = NESHODA
     const dropped = droppedHole(b.removed, h.diameter);
     if (dropped) {
-      if (!out.some((x) => x.text.startsWith(tr("díra Ø{0}: zadání ji vypouští", fmt(h.diameter))))) mis(tr("díra Ø{0}: zadání ji vypouští („{1}“), model ji má", fmt(h.diameter), dropped.text));
+      if (!droppedSeen.has(dropped)) mis(tr("díra Ø{0}: zadání ji vypouští („{1}“), model ji má", fmt(h.diameter), dropped.text));
+      droppedSeen.add(dropped);
       continue;
     }
     const k = fmt(h.diameter);

@@ -69,7 +69,8 @@ export const GEN: Case[] = [
   ["g12-misto-tloustka", [z("Deska 80 × 50 × 10, místo 10 bude tloušťka 12."), "kvádr 80 50 10", ...TAIL], "BLOKOVÁNO"],
   ["g12k-misto-tloustka", [z("Deska 80 × 50 × 10, místo 10 bude tloušťka 12."), "kvádr 80 50 12", ...TAIL], "HOTOVO"],
   ["g13-druhe-zadani-posun", [z("Deska 80 × 50 × 10, díra Ø8 skrz v 20; 25."), z("Změna: díru posunout na 30; 25."), "kvádr 80 50 10", "díra 8 skrz v 20 25", ...TAIL], "BLOKOVÁNO"],
-  ["g13k-druhe-zadani-posun", [z("Deska 80 × 50 × 10, díra Ø8 skrz v 20; 25."), z("Změna: díru posunout na 30; 25."), "kvádr 80 50 10", "díra 8 skrz v 30 25", ...TAIL], "HOTOVO"],
+  // kolo 11 (a21h, záměrná změna): změna ve druhém zadání = K POTVRZENÍ „změnu zadání potvrdí zákazník“
+  ["g13k-druhe-zadani-posun", [z("Deska 80 × 50 × 10, díra Ø8 skrz v 20; 25."), z("Změna: díru posunout na 30; 25."), "kvádr 80 50 10", "díra 8 skrz v 30 25", ...TAIL], "K POTVRZENÍ", /změnu zadání potvrdí zákazník/],
 ];
 
 /** zbytek ověření kola 8 (d04 ↧, d14 R5 EN, d15 sražení, d17 tolerance ±) a správné modely */

@@ -82,9 +82,13 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(p3).toMatch(/8× Ø10/);
     expect(p3).not.toMatch(/Ø120/);
     const r4 = await runScript(ws, "předat", h);
-    expect(formatConsole(r4), formatConsole(r4)).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav HOTOVO/);
-    expect(codes(r4, "handover.ready")).toHaveLength(1);
-    expect((ws.findPart("Kolo") as CadDoc).dimSources?.handover?.state).toBe("hotovo");
+    // vlna 25 kolo 11 (a21h, záměrná změna): druhé zadání mění hodnoty prvního (Ø120 → Ø140, 6 → 8 děr) – přepis zadání
+    // agent sám nepotvrdí → K POTVRZENÍ s bodem „změnu zadání potvrdí zákazník“; výkres sám je po přepočtu v pořádku (bez ✗)
+    const t4 = formatConsole(r4);
+    expect(t4, t4).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav K POTVRZENÍ/);
+    expect(t4).toMatch(/zadání č\. 2 přepsalo dřívější zadání .*změnu zadání potvrdí zákazník/);
+    expect(t4).not.toMatch(/VAZBA NA MODEL ODPOJENA|NESHODA [1-9]/);
+    expect(codes(r4, "handover.blocked")).toHaveLength(0);
   }, 300_000);
 
   it("R23: odhad jen se souhlasem, „?“ na výkresu, v PDF, v tabulce i v STEP; stav K POTVRZENÍ, nikdy HOTOVO; R24 zakázané fráze", async () => {

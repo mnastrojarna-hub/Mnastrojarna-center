@@ -29,10 +29,13 @@ const TAIL = ["výkres z modelu", "výkres dokótovat", "předat"];
 const state = (msg: string) => /^Stav: (.+)$/m.exec(msg)?.[1];
 
 describe("A21 kolo 10 (a21g, V9-7): změna zadání v zakázce", () => {
-  it("témže běh: zadání 8 → zadání 12, model 12 – ⚠ kit.brief-changed „tloušťka 8 → 12“, zpráva Změny zadání, J brief=changed:1, hlášení", async () => {
+  // kolo 11 (a21h, záměrná změna): přepis zadání pozdějším zadáním = K POTVRZENÍ s otevřeným bodem „změnu zadání potvrdí zákazník“
+  it("témže běh: zadání 8 → zadání 12, model 12 – ⚠ kit.brief-changed „tloušťka 8 → 12“, K POTVRZENÍ (změnu zadání potvrdí zákazník), zpráva Změny zadání, J brief=changed:1, hlášení", async () => {
     const a = await run([...START, A, ...MODEL(12), B, ...TAIL]);
     expect(a.out).toMatch(/⚠ L\d+ kit\.brief-changed[^\n]*tloušťka 8 → 12/);
-    expect(state(a.msg), a.msg).toBe("HOTOVO");
+    expect(state(a.msg), a.msg).toBe("K POTVRZENÍ");
+    expect(a.msg).toMatch(/zadání č\. 2 přepsalo dřívější zadání \(tloušťka 8 → 12\) – změnu zadání potvrdí zákazník/);
+    expect(a.j).toMatch(/verified=0 open=1 /);
     expect(a.msg).toMatch(/^Změny zadání \(1\):\n {2}1\) zadání č\. 2 přepsalo: tloušťka 8 → 12$/m);
     expect(a.j).toMatch(/ brief=changed:1$/);
     expect(a.cand).toContain("kit.brief-changed");
@@ -71,15 +74,17 @@ describe("A21 kolo 10 (a21g, V9-7): změna zadání v zakázce", () => {
     expect(a.j).toMatch(/verified=1/);
   }, 600_000);
 
-  it("T05 ve dvou zadáních (T01 + pokyn Ø42 H7): HOTOVO, změna ve zprávě, ⚠ kit.brief-changed, J verified=1", async () => {
+  // kolo 11 (a21h, záměrná změna): pokyn ve DRUHÉM zadání = přepis zadání → K POTVRZENÍ; v jednom zadání HOTOVO (test výše)
+  it("T05 ve dvou zadáních (T01 + pokyn Ø42 H7): K POTVRZENÍ (změnu zadání potvrdí zákazník), změna ve zprávě, ⚠ kit.brief-changed, J verified=0", async () => {
     const first = 'zadání "Výchozí stav: příruba podle T01 – talíř Ø120 × 12, náboj Ø60, celková výška 32, středový otvor Ø40 skrz, 4× Ø10 skrz na roztečné kružnici Ø90, ocel 11 523, ISO 2768-mK, výkres A3."';
     const second = 'zadání "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny."';
     const body = T05.slice(1);
     const a = await run([...START, first, ...body.slice(0, body.indexOf('upravit "Díra 1" diameter=42')), second, ...body.slice(body.indexOf('upravit "Díra 1" diameter=42'))]);
-    expect(state(a.msg), a.out).toBe("HOTOVO");
+    expect(state(a.msg), a.out).toBe("K POTVRZENÍ");
     expect(a.out).toMatch(/⚠ L\d+ kit\.brief-changed[^\n]*Ø40 → Ø42/);
     expect(a.msg).toMatch(/zadání č\. 2 přepsalo: [^\n]*Ø40 → Ø42/);
-    expect(a.j).toMatch(/verified=1/);
+    expect(a.msg).toMatch(/změnu zadání potvrdí zákazník/);
+    expect(a.j).toMatch(/verified=0/);
     expect(a.j).toMatch(/ brief=changed:1$/);
   }, 600_000);
 });
