@@ -12,12 +12,13 @@
 import { briefToMm, convSummary } from "./brief-units";
 import { enBrief } from "../w25a21e/brief-en";
 import { briefPre } from "../w25a21f/brief-pre";
+import { changeNorm } from "../w25a21g/brief-general";
 
 const DIA_W = /(?<![\p{L}])(?:dia\.?|diameter|průměr(?:em|u)?|prumer(?:em|u)?|durchmesser)\s*(?:of\s+|von\s+)?(?=\d)/giu;
 
 export function briefNormalize(text: string): { text: string; units: string; bare?: string[]; alts?: { unit: string; text: string }[] } {
   // kolo 9 (a21f): tisíce „1 200“ / „1.200“ (de), palcové zlomky „1/2 in“, poloha „bei 10/10“
-  const pre = enBrief(briefPre(text).replace(DIA_W, "Ø"));
+  const pre = enBrief(changeNorm(briefPre(text).replace(DIA_W, "Ø"))); // kolo 10 (a21g): „bude nakonec 55“, „místo díry Ø8“
   const u = briefToMm(pre);
   const out: ReturnType<typeof briefNormalize> = { text: u.text, units: u.conv.length ? convSummary(u.conv) : "" };
   if (u.bare.length && u.units.length) {
