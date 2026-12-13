@@ -359,6 +359,14 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     const rr = runOf(ctx);
     rr.doc = { ...rr.doc, dimSources: { ...dimSourcesOf(rr.doc), handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
   }
+  // vlna 25 kolo 10 (msg2, V9-10): vyžádaný PDF / STEP nevznikl (PDF bez výkresu, odmítnutý export) → předání není úplné.
+  // Odkaz bez úložiště zůstává jen řádkem výstupů (K POTVRZENÍ jako dřív, w25a15b) – nic se nepředává chybně.
+  if (outs?.blocking?.length && state !== "blokovano") {
+    state = "blokovano";
+    open.push(...outs.blocking.map((x) => tr("výstup předání nevznikl – {0}; oprav a předat znovu", x)));
+    const rr = runOf(ctx);
+    rr.doc = { ...rr.doc, dimSources: { ...dimSourcesOf(rr.doc), handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
+  }
   // jeden záznam předání pro hlavičku J / P (provenance.ts `rememberHandover`, klíč zakázka|revize)
   {
     const [{ rememberHandover, outputOriginKey }, { modelRev }] = await Promise.all([import("../../provenance"), import("../result-key")]);
@@ -396,6 +404,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     origin: og.kind, open: await hm.checkedOpen([...detached, ...open], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: x.label, ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
     link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
     ...(brief?.changes?.length ? { briefChanges: brief.changes } : {}), // kolo 10 (a21g, V9-7): oddíl Změny zadání
+    ...(outs?.missing?.length ? { missingOut: outs.missing } : {}),
     // vlna 25 kolo 9 (msg): skutečný odkaz i u BLOKOVÁNO / bez `odkaz`, výchozí údaje razítka (w25msg/msg-truth.ts)
     ...(await (await import("../../w25msg/msg-data")).msgExtras(ctx, runOf(ctx).doc, state, outs?.url ? true : !!qr.link)),
   }), L);

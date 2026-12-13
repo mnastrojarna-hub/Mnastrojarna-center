@@ -782,7 +782,7 @@ export function exportGuard(doc: CadDoc, sheets: number[]): AuditFinding[] {
 const ISSUE_LINES = new Set<DrawingCmd["k"]>(["set", "dim", "views"]);
 /** kola dílu pro stav výkresu (sestava = žádná) */
 const gearsOf = (doc: CadDoc) => (doc.kind === "assembly" ? [] : drawingGearTables(doc)); // TG2-TABULKA-2X
-const ISSUE_KINDS = new Set<DrawingIssue["kind"]>(["section-miss", "section-legacy", "sheet-fit", "view-lost", "hole-table-overlap", "gear-table-overlap"]);
+const ISSUE_KINDS = new Set<DrawingIssue["kind"]>(["section-miss", "section-legacy", "sheet-fit", "view-lost", "hole-table-overlap", "gear-table-overlap", "legend-table"]);
 
 /**
  * Provede příkaz výkresu nad dokumentem – nad aktivním listem (`výkres list N`; chybí-li list, založí se první).
@@ -1687,6 +1687,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       return done({ changed: true, open: true });
     }
     case "edit": {
+      // kolo 10 (msg2, T04-3): tabulka R23 „Kóty k potvrzení zákazníkem“ (id r23) – posun uložený ve volbách listu
+      if ((await import("./w25msg2/legend-edit")).isLegendTarget(cmd.target)) return done((await import("./w25msg2/legend-edit")).legendEdit(sheet, put, cmd.patch, log, (await computeSheet()).tables));
       const res = await computeSheet();
       const o = sheetOptions(sheet());
       const anns = sheet().annotations;
@@ -1927,6 +1929,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   L.push(...titleLines(doc, doc.drawings![idx]));
   // volný text nad razítkem celého výkresu (vlna 23, R4) a popisy / oblastní úpravy z modelu (R2 / R3)
   L.push(notesBudgetLine(doc, setSheets(doc, idx), generatedFreeText(doc)));
+  // kolo 10 (msg2, T04-3): tabulka R23 „Kóty k potvrzení zákazníkem“ – kde je a jak ji posunout
+  { const lt = res.tables?.find((t) => t.kind === "r23"); if (lt) L.push((await import("./w25msg2/legend-table")).legendInfo(lt, res.sheet.h)); }
   if (res.pmi?.length) L.push(tr("Z modelu: {0}", res.pmi.map((x) => `${x.kind === "treatment" ? `${x.ref ?? ""} ` : ""}F${x.face + 1} „${x.text}“ → ${x.state === "ok" ? `${VIEW_NAME(x.view ?? "", o)} (${x.how === "chain" ? tr("tlustá čerchovaná 04.2 + kóta rozsahu") : x.how === "dot" ? tr("odkaz s tečkou na ploše") : tr("odkaz se šipkou")})${x.range ? tr(" ⚠ rozsah {0}–{1} přesahuje plochu {2} mm", fmtN(x.range.from), fmtN(x.range.to), fmtN(x.range.len)) : ""}` : x.state === "lost" ? tr("⚠ plocha se změnila – nekreslí se") : tr("⚠ nevidět v žádném pohledu")}`).join(" · ")));
   // vydání listu a revize modelu, ze které list vznikl (vlna 22, bod 20 – cad/doc-outputs.ts)
   L.push(sheetIssueLine(doc, doc.drawings![idx]));

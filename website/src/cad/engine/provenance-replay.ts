@@ -215,6 +215,8 @@ export async function pendingOf(ctx: import("./ops/util").OpCtx): Promise<JobLog
 /* ───────────────────────── ověření souboru výstupu ───────────────────────── */
 
 export type FileVerdict = {
+  /** kolo 10 (msg2): název ověřeného dílu (přehraný deník, jinak dokument výstupu) – výpis `= … value "<díl>"`, ne prázdná záložka relace */
+  doc?: string;
   kind: "native" | "imported" | "undetermined";
   /** výstup nesouhlasí s deníkem (jiná geometrie / kóty / štítek z jiného deníku, upravený soubor) */
   mismatch: boolean;
@@ -369,7 +371,8 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   const verdict: FileVerdict["kind"] = imp.length ? "imported" : clean ? "native" : "undetermined";
   // není poslední revize (rN/rM)? – jen u výstupu, který jinak sedí (engine/output-latest.ts)
   const latest = !mismatch && format !== "mncad" && format !== "json" ? await (await import("./output-latest")).latestOf(host, { runs: j.runs, lines: j.lines, at: stamp?.lines ?? null, format, name, kind, outGeo, data: out.data }) : null;
-  return { latest, kind: verdict, mismatch, format, imports: imp, journal: fp, job: j.id === "-" ? null : j.id, stamp, geo: outGeo ? geoFingerprint(outGeo) : null, replayGeo: replayGeo ? geoFingerprint(replayGeo) : null, lines: rp.lines, runs: rp.runs, reasons: verdict === "native" ? [] : reasons };
+  const docName = doc?.name || name || outDoc?.name || "";
+  return { ...(docName ? { doc: docName } : {}), latest, kind: verdict, mismatch, format, imports: imp, journal: fp, job: j.id === "-" ? null : j.id, stamp, geo: outGeo ? geoFingerprint(outGeo) : null, replayGeo: replayGeo ? geoFingerprint(replayGeo) : null, lines: rp.lines, runs: rp.runs, reasons: verdict === "native" ? [] : reasons };
 }
 
 export { parseOriginMachine };

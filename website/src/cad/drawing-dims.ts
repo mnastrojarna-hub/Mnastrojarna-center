@@ -1603,7 +1603,9 @@ function boxDims(c: Ctx) {
         used = true;
       }
       // hloubka odebrání ve směru pohledu (není-li skrz): popis „↧ h“ u obdélníku
-      if (used && f.mode === "cut" && need.has(kd)) {
+      // kolo 10 (msg2, cizí agent T02): jen když odebrání ústí do plochy, kterou pohled vidí (cam.d míří k pozorovateli) – kapsa
+      // shora v předním pohledu dřív dostala „↧20“ = šířku kapsy v Y se značkou hloubky; ta patří jako délka do horního pohledu
+      if (used && f.mode === "cut" && need.has(kd) && opensToward(v.cam.d, kd, lo, hi, blo, bhi, eps)) {
         const depth = hi[kd] - lo[kd];
         callQ(c, { key: `box:${f.id}:d`, view: v.key, tip: [(x0 + x1) / 2, y0], lines: [`↧${fmtDim(depth)}`], prefer: [0.7, -0.7] }, `${f.name} ↧${fmtDim(depth)}`);
         need.delete(kd);
@@ -1615,6 +1617,10 @@ function boxDims(c: Ctx) {
       (c.axSkipped ??= []).push({ featureId: f.id, axis: k as 0 | 1 | 2, lo: lo[k], hi: hi[k], text });
     }
   }
+}
+/** odebraný kvádr ústí do plochy obálky dílu na straně pozorovatele pohledu (cam.d míří k pozorovateli) */
+function opensToward(d: Vec3, kd: number, lo: readonly number[], hi: readonly number[], blo: readonly number[], bhi: readonly number[], eps: number): boolean {
+  return d[kd] > 0 ? hi[kd] >= bhi[kd] - eps : lo[kd] <= blo[kd] + eps;
 }
 /** osa modelu (0 X, 1 Y, 2 Z), se kterou je směr rovnoběžný (jinak −1) */
 const axisOf = (d: Vec3) => [0, 1, 2].find((k) => Math.abs(Math.abs(d[k]) - 1) < 1e-6) ?? -1;

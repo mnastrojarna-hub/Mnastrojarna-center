@@ -15,7 +15,7 @@ import { journalText, originLabel, originMachine } from "../provenance";
 import { kv } from "./kv";
 import { originFor, pendingOf, proveDoc, verifyOutputFile, withPending } from "./provenance-replay";
 import { runOf } from "./run-doc";
-import { coded, sayKv, type OpCtx } from "./ops/util";
+import { coded, sayKv, sayKvAs, type OpCtx } from "./ops/util";
 
 type ProvCmd = Extract<JobCmd, { op: "verify" } | { op: "journal" }>;
 
@@ -36,8 +36,10 @@ export async function provenanceOp(cmd: ProvCmd, ctx: OpCtx): Promise<void> {
     if (!cmd.journal) throw new Error(tr("zakázka ověřit \"výstup\" \"deník\" – chybí deník (soubor .mncad se zakázkou nebo deník z příkazu zakázka deník)"));
     const v = await verifyOutputFile(ctx.host, cmd.output, cmd.journal);
     const label = originLabel({ kind: v.kind, imports: v.imports });
-    sayKv(
+    // kolo 10 (msg2, cizí agent T05): výpis patří ověřenému dílu, ne prázdné záložce relace „Nový díl“
+    sayKvAs(
       ctx,
+      v.doc ?? ctx.run.doc?.name,
       kv([["verdict", v.kind], ["file", cmd.output], ["format", v.format], ["job", v.job ?? "-"], ["journal", v.journal], ["stamp", v.stamp ? v.stamp.kind : "-"], ["geo", v.geo ?? "-"], ["replay", v.replayGeo ?? "-"], ["lines", v.lines], ["runs", v.runs], ["mismatch", v.mismatch ? 1 : 0], ...(v.latest ? ([["latest", v.latest.ok ? 1 : 0], ["revs", `r${v.latest.at}/r${v.latest.of}`]] as [string, string | number][]) : [])]),
       tr("Původ výstupu „{0}“: {1}", cmd.output, label),
       ...v.reasons.map((x) => `  – ${x}`),
