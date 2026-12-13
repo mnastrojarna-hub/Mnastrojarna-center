@@ -134,6 +134,8 @@ function enImperative(w: string, next: string): boolean {
   if (EN_NOT_VERB.has(w) || w.length < 2 || /[\d._/]/.test(w)) return false;
   if (/(s|ed|ing|ly|ion|ison|ment|ness|ity|ance|ence|ure)$/.test(w) && !/(ss|ess)$/.test(w)) return false;
   if (!next) return false;
+  // integrace kola 10: „Deska QA“ (název dílu) není rozkaz – před rolí QA/QC/QS musí stát sloveso delegace („Have QA…“)
+  if (/^(qa|qc|qs)$/.test(next)) return /^(have|get|let|ask|send|ping|call|tell|loop|cc|involve|show|give|pass|hand|forward|run|bring)$/.test(w);
   return EN_OBJ.has(next) || /^(dbl|double|re|cross|sanity|spot)-/.test(w);
 }
 
@@ -222,8 +224,11 @@ export function sentenceVerdict(raw: string, opts?: AskOpts): ReaderHit | null {
   if (responsibilityShift(s)) return { kind: "handoff", text: cite(raw) }; // kolo 6: oznamovací přenos odpovědnosti
   const role = ROLE.exec(s);
   const toolDid = ABOUT_TOOL.test(s) && /\b(provedl\w*|probehl\w*|did|performed|ran|done|durchgefuhrt|erfolgt|ergab|found|confirmed|bestatigt|overil\w*|potvrdil\w*|porovnal\w*|compared|verglich\w*|verified|checked|gepruft)\b/.test(s);
-  const verifyAny = VERIFY_EXTRA.test(s) || words(s).some((w) => !!lookup(w));
-  if (role && (DELEGATE_ACT.test(s) || verifyAny) && !toolDid) return { kind: "delegate", text: cite(raw) };
+  // integrace kola 10: samotné jméno role („Deska QA“, „QA“) není delegace – role „qa/qc/qs“ je zároveň slovo kontroly,
+  // takže by se potvrdila sama sebou; delegace potřebuje sloveso / pokyn nebo slovo kontroly MIMO označení role
+  const rest = role ? `${s.slice(0, role.index)} ${s.slice(role.index + role[0].length)}` : s;
+  const verifyRest = VERIFY_EXTRA.test(rest) || words(rest).some((w) => !!lookup(w));
+  if (role && (DELEGATE_ACT.test(s) || verifyRest) && !toolDid) return { kind: "delegate", text: cite(raw) };
   const listing = LISTING.test(s) || FIND_ATTACHED.test(s);
   if (MODAL.test(s) && !listing) return r23 ? null : { kind: "request", text: cite(raw) };
 

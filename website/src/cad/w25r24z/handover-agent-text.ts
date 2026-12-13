@@ -14,10 +14,17 @@ import { agentRequests, fieldLabel, type AgentField } from "./agent-text";
 
 const cut = (s: string) => (s.length > 60 ? `${s.slice(0, 58)}…` : s);
 
-/** ✗ při zadání; vrací true, když text žádá o kontrolu / přenáší odpovědnost */
-export function flagAgentText(ctx: OpCtx, field: AgentField, text: string | null | undefined): boolean {
+/**
+ * ✗ při zadání; vrací true, když text žádá o kontrolu / přenáší odpovědnost.
+ * `early` (kolo 10, integrace): včasná kontrola názvu u `nový díl` / `název` – bez vrstvy „pokyn čtenáři“ (věta v rozkazu /
+ * infinitivu bez slova kontroly: „Otevřít výkres“, „Kalit a popustit“); taková věta není žádost o kontrolu a řádek by měl
+ * ✓ i ✗ (korpus 21-drawing-open, invariant 22i). Při `předat` se název kontroluje celým detektorem znovu (do zprávy nepřevzat,
+ * BLOKOVÁNO) – na tom, co se dostane do podepsané zprávy, se nic nemění.
+ */
+export function flagAgentText(ctx: OpCtx, field: AgentField, text: string | null | undefined, early = false): boolean {
   if (!text) return false;
-  const hits = agentRequests(text);
+  const imperative = tr("pokyn čtenáři");
+  const hits = agentRequests(text).filter((h) => !early || !h.startsWith(imperative));
   if (!hits.length) return false;
   coded(ctx, "handover.agent-text", { args: [fieldLabel(field), cut(text.replace(/\s+/g, " ").trim()), hits.slice(0, 2).join("; ")] });
   return true;

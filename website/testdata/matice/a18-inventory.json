@@ -2026,7 +2026,7 @@
   "rib": {
    "cat": "model",
    "where": "Tvorba › Konstrukční prvky",
-   "cmd": "prvek rib thickness=3",
+   "cmd": "prvek rib sketchId=$last thickness=3 direction=normal",
    "scenarios": [
     "zebro"
    ]

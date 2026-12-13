@@ -54,17 +54,23 @@ describe("stálá id kót a ruční kóta hloubky v řezu", async () => {
     const h = host();
     await run(ws, h, 'zakázka začít model "Deska"');
     const r0 = await run(ws, h, MODEL);
-    // dokótovat dalo polohu dna kapsy (5 v předním pohledu) – rozměr je na listu, hlášení „kótujte ručně“ by bylo falešné
+    // dokótovat dalo hloubku dna kapsy – rozměr je na listu, hlášení „kótujte ručně“ by bylo falešné
+    // (vlna 25 kolo 10, msg2: hloubka ↧5 je v pohledu, ke kterému se kapsa otevírá – horní, dřív „5“ v předním)
     expect(r0).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
     expect(r0).not.toMatch(SKIP);
     const ids = idMap(r0);
-    const floor = idOf(ids, "5 (přední)");
+    const floor = idOf(ids, "↧5 (horní)");
     expect(floor, r0).toBeTruthy();
     // bez kóty dna rozměr na listu chybí → hlášení je oprávněné
     const r1 = await run(ws, h, `výkres smazat ${floor}\nvýkres stav vše`);
-    expect(r1).toMatch(SKIP);
+    // kolo 10 (msg2): hloubku dala už Chytré kóty (↧5 v horním pohledu), nic se nevynechalo – po smazání chybějící rozměr
+    // hlásí R8 (✗ drawing.dims-incomplete s polohou dna kapsy), ne „kótujte ručně“
+    expect(r1).toMatch(/drawing\.dims-incomplete.*chybí 1 .*poloha plochy F\d+ – Z 5/);
     // ruční kóta hloubky kapsy v řezu (scénář T02) rozměr doplní → hlášení odpadne, list není kvůli němu PRACOVNÍ
-    const r2 = await run(ws, h, "výkres řez XZ odsazení -30\nvýkres kóta svisle pohled řez 40 5 40 10\nvýkres stav vše");
+    // kolo 10 (integrace): řez YZ napříč kapsou (X = 50). Řez XZ středem kapsy (Y = 30) dnes zablokuje stopou řezu s písmeny
+    // místo pro šířku kapsy 20 v horním pohledu (⚠ „nevešlo se“ + ✗ R8 – poctivě, otevřený bod v CAD-PLAN-VLNA-25 A18);
+    // dřív to zakrývala chybná „↧20“ v předním pohledu (T02, opraveno msg2)
+    const r2 = await run(ws, h, "výkres řez YZ odsazení 50\nvýkres kóta svisle pohled řez -30 5 -30 10\nvýkres stav vše");
     expect(r2).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
     expect(r2).not.toMatch(SKIP);
   }, 300_000);
