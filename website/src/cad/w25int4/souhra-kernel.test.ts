@@ -76,10 +76,11 @@ describe("souhra kola 4 – jádro", async () => {
 
   it("A21 × A15 kolo-text: plné zadání bez „dle uvážení“ → díra na roztečné kružnici s úhlem, bez souřadnic od obrysu; HOTOVO, NATIVNÍ, doplněno 0", async () => {
     const kolo = fs.readFileSync(path.join(__dirname, "..", "w25a15", "kolo-text.txt"), "utf8").split("\n");
+    // kolo 12 (a21i, záměrná změna): Hirth bez „zjednodušeně“ = pojmenovaný prvek bez nativní podpory → K POTVRZENÍ (w25a21i/brief-named.ts)
     const full =
       'zadání "Syntetické oběžné kolo Ø240 × 70: náboj otvor Ø40, výška 70, čelo 12, kužel do r 40 ve výšce 50; 16 lopatek šablonováním 4 průřezů v r 45, 70, 95 a 117: ' +
       "(−4; 44, 0; 44, −1; 70, −5; 70), (−2; 32, 2; 32, 0; 58, −4; 58), (0; 20, 4; 20, 2; 46, −2; 46), (1; 10, 4; 10, 3; 34, 0; 34); " +
-      '16 otvorů Ø8 skrz na r 108, první pod úhlem 11,25°; Hirth 36 zubů r 25–60, šířka 6, hloubka 3; 2 díry Ø6 H7 hloubka 10 na r 30; poloha děr 0,1 a 0,05"';
+      '16 otvorů Ø8 skrz na r 108, první pod úhlem 11,25°; Hirth 36 zubů (zjednodušeně drážkami) r 25–60, šířka 6, hloubka 3; 2 díry Ø6 H7 hloubka 10 na r 30; poloha děr 0,1 a 0,05"';
     expect(kolo.some((l) => /^zadání "/.test(l))).toBe(true);
     // jen model a výkres, bez sdílení / QR (to ověřuje kolo-text.test proti místnímu úložišti)
     const base = kolo.filter((l) => l.trim() && !l.startsWith("#") && !/^(sdílet|odkaz ověřit|výkres qr)/.test(l)).map((l) => (/^zadání "/.test(l) ? full : l));

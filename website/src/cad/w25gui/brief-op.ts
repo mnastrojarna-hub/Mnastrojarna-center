@@ -64,5 +64,6 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   // kolo 11 (a21h): nepřečtená věta zadání a přepis zadání pozdějším zadáním → K POTVRZENÍ
   const realized = [...(mc.realized ?? []), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
   (await import("../w25a21h/brief-guard")).guardVerdict(verdict, { briefs, realized, log });
+  (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
   return { rows: out, verdict, ...(changes.length ? { changes } : {}) };
 }

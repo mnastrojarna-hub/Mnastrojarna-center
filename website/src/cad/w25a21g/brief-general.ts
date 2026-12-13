@@ -15,6 +15,7 @@
  */
 import type { BriefHole, Tuple } from "../w25a21/brief-facts";
 import { tr } from "../i18n";
+import { relMove } from "../w25a21i/brief-relmove";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/ø/g, "Ø");
 
@@ -90,7 +91,7 @@ export function extraChanges(sentence: string): { fd?: string; fv: string; td?: 
 
 /* ───────────── 4) posun díry ───────────── */
 
-export type MoveChange = { text: string; to: [number, number]; from?: [number, number]; dia?: number };
+export type MoveChange = { text: string; to: [number, number]; from?: [number, number]; dia?: number; /** kolo 12 (a21i): relativní posun o [dx, dy]; null = směr nejasný (otázka R23) */ by?: [number, number] | null };
 
 const MOVE_VERB = /(?<![\p{L}])(?:posun\w*|presun\w*|premist\w*|move\w*|shift\w*|relocat\w*|verschieb\w*|versetz\w*|verleg\w*)/u;
 const HOLE_N = /(?<![\p{L}])(?:dira|diry|diru|dire|dirou|otvor\w*|vrt\w*|holes?|bores?|bohrung\w*|loch\w*)(?![\p{L}])/u;
@@ -103,7 +104,7 @@ const num = (s: string) => Number(s.replace(",", "."));
 export function isMoveClause(ftext: string): boolean {
   const s = fold(ftext);
   if (!HOLE_N.test(s) && !/(?<![\p{L}])(?:poloh\w*|position|lage)(?![\p{L}])/u.test(s)) return false;
-  if (MOVE_VERB.test(s)) return new RegExp(P).test(s) || new RegExp(String.raw`\bto\s+${PE}`).test(s);
+  if (MOVE_VERB.test(s)) return new RegExp(P).test(s) || new RegExp(String.raw`\bto\s+${PE}`).test(s) || relMove(s) !== null; // kolo 12 (a21i): „o 10 mm doprava“
   // „Změna: díra bude v 30; 25“, „Änderung: Bohrung wird bei 30; 25“, „change: the hole will be at 30; 25“
   return CHANGE_W.test(s) && new RegExp(String.raw`(?:${FUT})\s+(?:v|ve|na|at|to|bei|auf|an)\s+${P}`, "u").test(s);
 }
@@ -116,6 +117,12 @@ export function moveChanges(text: string): MoveChange[] {
       const s = fold(part);
       if (!isMoveClause(s)) continue;
       const dm = /[Ø⌀]\s*(\d+(?:[.,]\d+)?)/u.exec(s);
+      // kolo 12 (a21i): relativní posun „o 10 mm doprava“ (bez nové polohy x; y) – w25a21i/brief-relmove.ts
+      const rm = new RegExp(P).test(s) || new RegExp(String.raw`\bto\s+${PE}`).test(s) ? null : relMove(s);
+      if (rm) {
+        out.push({ text: part.trim(), to: [0, 0], by: rm.by, ...(dm ? { dia: num(dm[1]) } : {}) });
+        continue;
+      }
       const fromTo = new RegExp(String.raw`(?:z|ze|from|von)\s+${P}\s+(?:na|do|to|auf|nach)\s+${P}`, "u").exec(s);
       if (fromTo) {
         out.push({ text: part.trim(), from: [num(fromTo[1]), num(fromTo[2])], to: [num(fromTo[3]), num(fromTo[4])], ...(dm ? { dia: num(dm[1]) } : {}) });
@@ -139,7 +146,21 @@ export function applyMoves(moves: readonly MoveChange[], holes: BriefHole[]): st
   const q: string[] = [];
   for (const mv of moves) {
     const cand = holes.filter((h) => mv.dia === undefined || eq(h.d, mv.dia));
-    if (mv.from) {
+    // kolo 12 (a21i): relativní posun – jediná skupina děr se známými polohami se posune celá; jinak otázka (níže)
+    if (mv.by !== undefined) {
+      const by = mv.by;
+      if (by && cand.length === 1 && cand[0].pos.length && cand[0].pcr === undefined) {
+        cand[0].pos = cand[0].pos.map(([a, b]) => [Math.round((a + by[0]) * 1e4) / 1e4, Math.round((b + by[1]) * 1e4) / 1e4] as [number, number]);
+        delete cand[0].sym;
+        delete cand[0].edge;
+        continue;
+      }
+      if (!by) {
+        for (const h of cand) h.pos = [];
+        q.push(tr("posun díry „{0}“ – zadání neuvádí jednoznačný směr posunu (doprava / doleva / nahoru / dolů, ±X / ±Y); potvrď ho u uživatele (R23)", mv.text));
+        continue;
+      }
+    } else if (mv.from) {
       const h = cand.find((x) => x.pos.some((p) => eqP(p, mv.from!)));
       if (h) {
         h.pos = h.pos.map((p) => (eqP(p, mv.from!) ? [...mv.to] as [number, number] : p));
