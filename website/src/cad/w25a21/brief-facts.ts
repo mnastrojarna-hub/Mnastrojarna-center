@@ -85,6 +85,7 @@ import { briefPockets, centerPositions, counterboreOf, edgePosOf, holeDepthOutsi
 import { noop, resolveSet, setChanges, setQuestion } from "../w25a21f/brief-set";
 import { applyMoves, isMoveClause, moveChanges, overrideTuples } from "../w25a21g/brief-general";
 import { applyDrops, holeDrops } from "../w25a21h/brief-drop";
+import { addedHole } from "../w25a21i/brief-addhole";
 
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const NUM = String.raw`-?\d+(?:[.,]\d+)?`;
@@ -229,6 +230,11 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     const t = c.text;
     const ft = fold(t).replace(/ø/g, "Ø");
     if (isMoveClause(ft)) continue; // kolo 10 (a21g): „díru posunout na 30; 25“ je posun, ne nová díra
+    const added = addedHole(t, ft, out, holePositions); // kolo 12 (a21i): „Add a second identical hole at 60; 20“
+    if (added) {
+      out.push(added);
+      continue;
+    }
     // kolo 7 (a21d, P2): „závit M8 hloubka 10 v 40; 25“ je díra (závitová) i bez slova díra
     if (!HOLE_W.test(ft) && !/(?<![\p{L}\d])m\d/u.test(ft)) continue;
     // roztečná kružnice „na roztečné kružnici Ø90“ / „na r 108“

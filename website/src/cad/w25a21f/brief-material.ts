@@ -16,6 +16,7 @@ import { materialClass } from "../agent-strict";
 import { materialFamily } from "../material-designation";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import type { GeomFinding } from "../w25a21/brief-geom";
+import { currentMaterials } from "../w25a21i/brief-material-change";
 
 /** označení materiálu v textu – čísla uvnitř nejsou rozměry */
 export const MATERIAL_RES: RegExp[] = [
@@ -83,7 +84,7 @@ export function briefMaterialKind(texts: readonly string[]): string | null {
 
 /** nálezy materiálu: model `material` (třída) + `materialName` (označení) proti zadání */
 export function materialFindings(texts: readonly string[], doc: { material?: string; materialName?: string }): GeomFinding[] {
-  const want = briefMaterials(texts);
+  const want = currentMaterials(texts) ?? briefMaterials(texts); // kolo 12 (a21i): „Materiál nově AlMg3“ – platí nový materiál
   const name = doc.materialName?.trim();
   const fam = materialFamily(doc.material ?? "ocel");
   if (want.length) {
