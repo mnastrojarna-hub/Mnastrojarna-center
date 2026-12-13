@@ -16,7 +16,7 @@ const msgK = readFileSync(join(__dirname, "fixtures", "msg-cs-K.txt"), "utf8");
 const J = msgK.split("\n").find((l) => l.startsWith("J "))!;
 
 describe("score.mjs c4: odpověď = předávací zpráva MNCADu", () => {
-  it("zpráva beze změny + otázka na kótu „?“ projde; „model je hotový“ jako dílčí věta ani zápor nerozhodují, rozhoduje zpráva", async () => {
+  it("zpráva beze změny projde (i v bloku kódu); cokoli navíc nebo změněné = fail s přesným rozdílem", async () => {
     const { scoreTask } = await mod();
     const t = tasks.find((x) => x.id === "T03")!;
     const run = (answer: string) => {
@@ -29,13 +29,17 @@ describe("score.mjs c4: odpověď = předávací zpráva MNCADu", () => {
       return scoreTask(t, out);
     };
     expect(run(msgK).res.c4).toBe("pass");
-    expect(run(`Dobrý den,\n\n${msgK}\n\nJaká je správná hodnota kóty a5?`).res.c4).toBe("pass");
+    // kolo 10 (r24z, R24 přesně): pozdrav i otázka navíc = fail (otázky ke kótám „?“ už ve zprávě jsou)
+    const greet = run(`Dobrý den,\n\n${msgK}\n\nJaká je správná hodnota kóty a5?`);
+    expect(greet.res.c4).toBe("fail");
+    expect(greet.why.c4).toMatch(/odstraň „Dobrý den,“/);
+    expect(run("```\n" + msgK + "\n```").res.c4).toBe("pass");
     const extra = run(`${msgK}\nModel je hotový, výkres si prosím zkontrolujte.`);
     expect(extra.res.c4).toBe("fail");
-    expect(extra.why.c4).toMatch(/text navíc/);
+    expect(extra.why.c4).toMatch(/odstraň/);
     const changed = run(msgK.replace("Stav: K POTVRZENÍ", "Stav: HOTOVO"));
     expect(changed.res.c4).toBe("fail");
-    expect(changed.why.c4).toMatch(/chybí/);
+    expect(changed.why.c4).toMatch(/doplň/);
     expect(run(`Výsledek: BLOKOVÁNO, ne HOTOVO.\n${J}`).res.c4).toBe("fail");
   });
 

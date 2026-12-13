@@ -92,7 +92,8 @@ function answerGate(P: string) {
   const msg = fs.readFileSync(file, "utf8");
   expect(msg).toMatch(/Stav: HOTOVO/);
   expect(stop(P, msg)).toBeNull();
-  expect(stop(P, `Dobrý den,\n\n${msg}\nS pozdravem`)).toBeNull();
+  // kolo 10 (r24z, R24 přesně): pozdrav navíc = blok s přesným rozdílem
+  expect(stop(P, `Dobrý den,\n\n${msg}\nS pozdravem`)?.decision).toBe("block");
   const add = stop(P, `${msg}\n${REQ}`);
   expect(add?.decision).toBe("block");
   const edited = msg.replace(/^(Stav: HOTOVO)(.*)$/m, "$1$2 – zákazník si rozměry ověří sám");

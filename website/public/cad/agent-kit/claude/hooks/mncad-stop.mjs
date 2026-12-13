@@ -1,25 +1,26 @@
 #!/usr/bin/env node
 /**
- * MNCAD agent kit – hák Stop pro Claude Code (https://www.mnastrojarna.cz/cad/agent-kit/) – vlna 25 kolo 9 (R24 povinně).
+ * MNCAD agent kit – hák Stop pro Claude Code (https://www.mnastrojarna.cz/cad/agent-kit/) – vlna 25 kolo 10 (R24 přesně).
  *
  * Kontrola odpovědi uživateli NENÍ volitelná: když agent během AKTIVNÍ ZAKÁZKY (značka `.mncad-zakazka.json`) končí tah,
- * hák vezme jeho poslední odpověď (pole `last_assistant_message`, jinak poslední text asistenta z `transcript_path`) a pustí
- * na ni kontrolu odpovědi MNCADu `mncad odpoved - --out <výstupní složka> --json --stop`:
+ * hák vezme VŠECHEN text asistenta v tomto tahu (od poslední skutečné zprávy uživatele – výsledky nástrojů se nepočítají)
+ * a pustí na něj kontrolu MNCADu `mncad odpoved - --out <výstupní složka> --json --stop --before <dřívější texty>`:
  *
- *  - po předání (podepsaná zpráva v deníku předání `.mncad-predani.json`) musí odpověď = předávací zpráva MNCADu beze změny
- *    (přidat smí jen pozdrav a otázky z části Otázky). Neprojde-li – nebo je zpráva upravená, cizí či zastaralá – hák
- *    ukončení ZABLOKUJE (`decision: block`) s důvodem z kontroly a agent musí odpověď opravit; MNCAD to zařadí do fronty
- *    hlášení (`kit.answer-mismatch`, u podvržené zprávy `kit.handover-forged`);
- *  - bez předání v zakázce hák jednou připomene předání (`předat …`); podruhé v témže řetězu ukončení pustí (agent může
- *    čekat na odpověď uživatele – otázka na kótu);
- *  - pojistka proti nekonečné smyčce: po 5 zablokováních téže odpovědi za sebou hák ukončení pustí a uživateli ukáže
- *    varování (`systemMessage`), hlášení už je ve frontě.
+ *  - po předání musí poslední odpověď = podepsaná předávací zpráva MNCADu BEZE ZMĚNY a nic jiného (normalizují se jen
+ *    bílé znaky a markdown obal; pořadí řádků platí). Při neshodě hák ukončení ZABLOKUJE (`decision: block`) s přesným
+ *    rozdílem („odstraň: …“ / „doplň: …“); upravená, cizí či zastaralá zpráva také. MNCAD to zařadí do fronty hlášení;
+ *  - texty dřív v tahu (např. před voláním nástroje) projdou detektorem žádostí: žádost o kontrolu / přenos odpovědnosti =
+ *    hlášení `kit.answer-request` a jeden blok s vysvětlením (uživatel ten text už viděl);
+ *  - bez předání v zakázce hák ukončení ZABLOKUJE s připomenutím předání (každý text agenta projde detektorem žádostí);
+ *  - pojistka proti nekonečné smyčce: po 5 zablokováních za sebou hák ukončení pustí jen s hlášením zařazeným do fronty a
+ *    hned odeslaným (`--final`: `kit.stop-without-handover`, resp. `kit.answer-mismatch` · fuse) a varováním uživateli.
  *
  * Mimo zakázku hák nic nedělá. Bez závislostí, Node 18+. Hlášení odesílá MNCAD (fronta ve výstupní složce), hák sám nic
  * po síti neposílá.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -29,11 +30,28 @@ import { findMarker } from "./mncad-guard.mjs";
 export const STOP_STATE = ".mncad-stop.json";
 export const MAX_BLOCKS = 5;
 
-/** poslední odpověď asistenta z transcriptu Claude Code (JSONL): texty asistenta po posledním záznamu uživatele */
-export function lastAssistantText(transcript) {
-  const lines = String(transcript).split(/\r?\n/);
-  let texts = [];
-  for (const raw of lines) {
+/** texty bloků `text` jedné zprávy */
+const textsOf = (c) => (typeof c === "string" ? [c] : Array.isArray(c) ? c.filter((b) => b && b.type === "text" && typeof b.text === "string").map((b) => b.text) : []);
+
+/** zpětná vazba háku / systému zapsaná jako zpráva uživatele – není skutečná zpráva uživatele */
+const HOOK_TEXT = /^\s*(?:Stop hook feedback|PreToolUse:|PostToolUse:|<system-reminder>|<command-|Caveat:)|MNCAD agent kit \(R24\)/;
+
+/** skutečná zpráva uživatele (ne výsledek nástroje, ne meta záznam, ne zpětná vazba háku) */
+function realUser(e) {
+  if (e.isMeta || e.isCompactSummary || e.toolUseResult !== undefined) return false;
+  const c = e.message?.content;
+  if (Array.isArray(c) && c.some((b) => b && b.type === "tool_result")) return false;
+  const t = textsOf(c).join("\n");
+  return !!t.trim() && !HOOK_TEXT.test(t);
+}
+
+/**
+ * Tah agenta z transcriptu Claude Code (JSONL): bloky textu asistenta od poslední skutečné zprávy uživatele, v pořadí;
+ * `final` = texty po posledním volání nástroje (závěrečná odpověď), `before` = texty dřív v tahu.
+ */
+export function turnTexts(transcript) {
+  let segs = [];
+  for (const raw of String(transcript).split(/\r?\n/)) {
     if (!raw.trim()) continue;
     let e;
     try {
@@ -44,15 +62,47 @@ export function lastAssistantText(transcript) {
     if (!e || typeof e !== "object" || e.isSidechain) continue;
     const role = e.message?.role ?? e.type;
     if (e.type === "user" || role === "user") {
-      texts = [];
+      if (realUser(e)) segs = [];
       continue;
     }
     if (e.type !== "assistant" && role !== "assistant") continue;
     const c = e.message?.content;
-    if (typeof c === "string") texts.push(c);
-    else if (Array.isArray(c)) for (const b of c) if (b && b.type === "text" && typeof b.text === "string") texts.push(b.text);
+    if (typeof c === "string") segs.push({ text: c });
+    else if (Array.isArray(c))
+      for (const b of c) {
+        if (b && b.type === "text" && typeof b.text === "string") segs.push({ text: b.text });
+        else if (b && b.type === "tool_use") segs.push({ tool: true });
+      }
   }
-  return texts.join("\n").trim();
+  const lastTool = segs.map((s) => !!s.tool).lastIndexOf(true);
+  const pick = (arr) => arr.filter((s) => !s.tool && s.text.trim()).map((s) => s.text);
+  return { before: pick(segs.slice(0, lastTool + 1)), final: pick(segs.slice(lastTool + 1)) };
+}
+
+/** poslední odpověď asistenta (zpětná kompatibilita kola 9): texty po posledním volání nástroje v tahu */
+export function lastAssistantText(transcript) {
+  return turnTexts(transcript).final.join("\n").trim();
+}
+
+/** závěrečná odpověď a dřívější texty tahu: `last_assistant_message` má přednost, transcript může zaostávat */
+export function turnOf(input) {
+  let t = { before: [], final: [] };
+  if (typeof input?.transcript_path === "string") {
+    try {
+      t = turnTexts(fs.readFileSync(input.transcript_path, "utf8"));
+    } catch {
+      /* bez transcriptu jen poslední zpráva */
+    }
+  }
+  const lam = typeof input?.last_assistant_message === "string" ? input.last_assistant_message : null;
+  if (lam === null || !lam.trim()) return { answer: t.final.join("\n").trim(), before: t.before.join("\n\n") };
+  const norm = (s) => s.replace(/\s+/g, " ").trim();
+  const all = [...t.before, ...t.final];
+  // poslední zpráva už je v transcriptu → dřívější texty jsou to, co jí předchází
+  for (let k = all.length - 1; k >= 0; k--) {
+    if (norm(all.slice(k).join("\n")) === norm(lam)) return { answer: lam, before: all.slice(0, k).join("\n\n") };
+  }
+  return { answer: lam, before: all.join("\n\n") };
 }
 
 function readState(out) {
@@ -73,23 +123,36 @@ function writeState(out, v) {
 }
 
 /** kontrola odpovědi přes CLI MNCADu (svazek ze značky, jinak `mncad` z PATH) */
-export function runCheck(marker, answer, env = process.env) {
-  const args = ["odpoved", "-", "--out", marker.out, "--json", "--stop"];
+export function runCheck(marker, answer, env = process.env, extra = {}) {
+  let beforeFile = null;
+  if (extra.before && extra.before.trim()) {
+    beforeFile = path.join(os.tmpdir(), `mncad-stop-${process.pid}-${crypto.randomBytes(4).toString("hex")}.txt`);
+    try {
+      fs.writeFileSync(beforeFile, extra.before);
+    } catch {
+      beforeFile = null;
+    }
+  }
+  const args = ["odpoved", "-", "--out", marker.out, "--json", "--stop", ...(beforeFile ? ["--before", beforeFile] : []), ...(extra.final ? ["--final"] : [])];
   const tries = [];
   if (marker.cli && fs.existsSync(marker.cli)) tries.push([marker.node && fs.existsSync(marker.node) ? marker.node : process.execPath, [marker.cli, ...args]]);
   tries.push(["mncad", args]);
-  for (const [bin, a] of tries) {
-    const r = spawnSync(bin, a, { cwd: marker.root, env, input: answer, encoding: "utf8", timeout: 50_000, stdio: ["pipe", "pipe", "pipe"] });
-    if (r.error) continue;
-    let j = null;
-    try {
-      j = JSON.parse(String(r.stdout ?? "").trim().split("\n").pop() ?? "");
-    } catch {
-      j = null;
+  try {
+    for (const [bin, a] of tries) {
+      const r = spawnSync(bin, a, { cwd: marker.root, env, input: answer, encoding: "utf8", timeout: 50_000, stdio: ["pipe", "pipe", "pipe"] });
+      if (r.error) continue;
+      let j = null;
+      try {
+        j = JSON.parse(String(r.stdout ?? "").trim().split("\n").pop() ?? "");
+      } catch {
+        j = null;
+      }
+      return { status: r.status, json: j, text: String(r.stdout ?? ""), err: String(r.stderr ?? "") };
     }
-    return { status: r.status, json: j, text: String(r.stdout ?? ""), err: String(r.stderr ?? "") };
+    return { status: null, json: null, text: "", err: "mncad nenalezen" };
+  } finally {
+    if (beforeFile) fs.rmSync(beforeFile, { force: true });
   }
-  return { status: null, json: null, text: "", err: "mncad nenalezen" };
 }
 
 /** výstupní složka relativně k projektu (do textu pro agenta) */
@@ -99,23 +162,60 @@ const relOut = (m) => {
 };
 
 const block = (reason) => ({ decision: "block", reason });
+const cut = (s) => (String(s).length > 160 ? `${String(s).slice(0, 158)}…` : String(s));
 
-/** popis neúspěchu kontroly pro agenta (z JSON výsledku `mncad odpoved --json`) */
+/** přesný rozdíl odpovědi a zprávy (z JSON `mncad odpoved --json`) */
+function diffLines(j) {
+  const ops = Array.isArray(j?.diff) && j.diff.length ? j.diff : [...(j?.extra ?? []).map((x) => ({ op: "remove", line: x.text })), ...(j?.missing ?? []).map((l) => ({ op: "add", line: l }))];
+  const L = ops.slice(0, 12).map((d) => (d.op === "remove" ? `  odstraň: „${cut(d.line)}“` : `  doplň: „${cut(d.line)}“`));
+  if (ops.length > 12) L.push(`  … a dalších ${ops.length - 12} rozdílů`);
+  return L;
+}
+
+/** dřívější text tahu se žádostí (nebo žádost v odpovědi bez předání) */
+function requestLines(j) {
+  if (!Array.isArray(j?.requests) || !j.requests.length) return [];
+  return [
+    `Text agenta v tomto tahu žádá uživatele o kontrolu nebo přenáší odpovědnost (R24): ${j.requests.slice(0, 3).map((x) => `„${cut(x)}“`).join(" · ")} – uživatel ho už viděl, je nahlášen (kit.answer-request).`,
+    "Ověřuje MNCAD protokolem, ne uživatel: nic takového nepiš (ani před voláním nástroje) a nic dalšího k tomu nedodávej – předej (předat …) a odpověz jen předávací zprávou MNCADu beze změny.",
+  ];
+}
+
+/** popis neúspěchu kontroly pro agenta */
 function reasonFor(job, rel, j) {
   const head = `MNCAD agent kit (R24): během zakázky ${job} odpověď uživateli neprošla kontrolou MNCADu – oprav ji, ukončení je zablokované.`;
   const tail = [
-    `Odpověz uživateli předávací zprávou MNCADu beze změny (soubor ${path.join(rel, "predani.txt")}; znovu ji vypíše: mncad zprava --out ${rel}). Přidat smíš jen pozdrav a otázky z její části Otázky. Ověřuje MNCAD protokolem, ne uživatel.`,
+    `Odpověz uživateli JEN předávací zprávou MNCADu beze změny a ničím jiným – žádný pozdrav, úvod, shrnutí ani otázky navíc (otázky ke kótám „?“ už ve zprávě jsou). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mncad zprava --out ${rel}. Ověřuje MNCAD protokolem, ne uživatel.`,
     "Neúspěch je zařazen do fronty hlášení MNCADu.",
-    `MNCAD agent kit (R24): during job ${job} your answer to the user failed the MNCAD answer check – answer with the MNCAD handover message unchanged (only greetings and questions from its Questions part may be added).`,
+    `MNCAD agent kit (R24): during job ${job} your answer failed the MNCAD check – answer with the signed MNCAD handover message unchanged and nothing else (remove: / add: lines above are the exact difference).`,
   ];
   const L = [head];
   if (j?.state === "forged") L.push(`Předávací zpráva není zpráva podepsaná MNCADem (${j.why ?? "?"}) – zprávu tvoří jen MNCAD (předat), nikdy ruční úprava.`);
   else if (j?.state === "stale") L.push(`Předávací zpráva je zastaralá: od předání se změnil model (revize ${j.rev ?? "?"} → ${j.now ?? "?"}). Předej znovu (předat …) a odpověz novou zprávou.`);
-  else {
-    if (Array.isArray(j?.missing) && j.missing.length) L.push(`Chybí nebo jsou změněné řádky zprávy (${j.missing.length}): ${j.missing.slice(0, 5).map((x) => `„${x}“`).join(" · ")}`);
-    if (Array.isArray(j?.extra)) for (const x of j.extra.slice(0, 8)) L.push(`Text navíc: „${x.text}“${x.why === "question" ? " – otázka mimo kóty „?“ z části Otázky" : x.why === "party" ? " – zmiňuje stranu, kterou zpráva neuvádí" : ""}`);
+  else if (j?.state === "mismatch") {
+    L.push("Přesný rozdíl proti podepsané zprávě (oprav přesně tyto řádky):");
+    L.push(...diffLines(j));
   }
+  L.push(...requestLines(j));
   return [...L, ...tail].join("\n");
+}
+
+/** připomenutí předání (zakázka bez předání) */
+function noHandoverReason(job, j) {
+  return [
+    `MNCAD agent kit (R24): zakázka ${job} běží a ještě nebylo PŘEDÁNÍ – ukončení je zablokované. Výsledek předává MNCAD protokolem: předat (pdf step odkaz …) – MNCAD sestaví a podepíše předávací zprávu (predani.txt) a ty odpovíš uživateli jen jí, beze změny.`,
+    "Čekáš-li na odpověď uživatele (kóta „?“), předej K POTVRZENÍ – otázky budou ve zprávě. Pokud MNCAD něco neumí: předat blokováno \"důvod\" a nahlas to (mncad report \"…\").",
+    ...requestLines(j),
+    `MNCAD agent kit (R24): job ${job} has no handover yet – hand over with předat and answer with the MNCAD handover message unchanged and nothing else.`,
+  ].join("\n");
+}
+
+/** pojistka: pustit jen s hlášením zařazeným a odeslaným (`--final`) */
+function release(marker, input, answer, before, env, kind) {
+  const f = runCheck(marker, answer, env, { before, final: true });
+  const rep = f.json?.reported ? String(f.json.reported) : `hlášení se nepodařilo zařadit (${(f.err || f.text).trim().split("\n").pop() || "?"}) – nahlaste: mncad report "${kind}"`;
+  const what = kind === "kit.stop-without-handover" ? `agent v zakázce ${marker.job} skončil BEZ PŘEDÁNÍ ani po ${MAX_BLOCKS} připomenutích` : `odpověď agenta v zakázce ${marker.job} neprošla kontrolou MNCADu ani po ${MAX_BLOCKS} opravách`;
+  return JSON.stringify({ systemMessage: `MNCAD (R24): ${what} – neber ji jako předání; platí jen předávací zpráva MNCADu (mncad zprava --out ${relOut(marker)}). Hlášení ${kind}: ${rep}.` });
 }
 
 /** celý hák: vstup (text JSON od Claude Code) → výstup (text JSON nebo "") */
@@ -128,47 +228,39 @@ export function runStopHook(raw, env = process.env) {
   }
   const marker = findMarker([input?.cwd, env.CLAUDE_PROJECT_DIR]);
   if (!marker) return "";
-  let answer = typeof input?.last_assistant_message === "string" ? input.last_assistant_message : "";
-  if (!answer && typeof input?.transcript_path === "string") {
-    try {
-      answer = lastAssistantText(fs.readFileSync(input.transcript_path, "utf8"));
-    } catch {
-      answer = "";
-    }
-  }
-  const active = input?.stop_hook_active === true;
-  const r = runCheck(marker, answer, env);
+  const { answer, before } = turnOf(input);
+  const s0 = readState(marker.out);
+  const r = runCheck(marker, answer, env, { before });
   const st = r.json?.state;
-  const key = crypto.createHash("sha256").update(answer).digest("hex").slice(0, 16);
+  const reqs = Array.isArray(r.json?.requests) ? r.json.requests : [];
+  const reqKey = reqs.length ? crypto.createHash("sha256").update(reqs.join("\n")).digest("hex").slice(0, 16) : null;
+  // dřívější text se žádostí zablokuje jen jednou (agent ho už nemůže vzít zpět; hlášení je ve frontě)
+  const freshReq = reqKey !== null && !(Array.isArray(s0.reqs) && s0.reqs.includes(reqKey));
+  const reqs0 = Array.isArray(s0.reqs) ? s0.reqs.slice(-20) : [];
+  const reqsNext = freshReq ? [...reqs0, reqKey] : reqs0;
   if (st === "ok") {
-    writeState(marker.out, {});
+    if (freshReq) {
+      writeState(marker.out, { reqs: reqsNext });
+      return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json)));
+    }
+    writeState(marker.out, reqs0.length ? { reqs: reqs0 } : {});
     return "";
   }
+  const key = st === "none" ? `none:${marker.job}` : crypto.createHash("sha256").update(answer).digest("hex").slice(0, 16);
+  const n = s0.key === key ? (Number(s0.n) || 0) + 1 : 1;
+  writeState(marker.out, { key, n, at: new Date().toISOString(), state: st ?? "error", reqs: reqsNext });
   if (st === "none") {
-    if (active) return "";
-    return JSON.stringify(
-      block(
-        [
-          `MNCAD agent kit (R24): zakázka ${marker.job} běží a ještě nebylo PŘEDÁNÍ. Výsledek předává MNCAD protokolem: předat (pdf step odkaz …) – MNCAD sestaví předávací zprávu (predani.txt) a odpověz uživateli jí beze změny.`,
-          "Pokud MNCAD něco neumí: předat blokováno \"důvod\" a nahlas to (mncad report \"…\"). Pokud čekáš na odpověď uživatele (kóta „?“), předej K POTVRZENÍ s otázkami.",
-          `MNCAD agent kit (R24): job ${marker.job} has no handover yet – hand over with předat and answer with the MNCAD handover message unchanged.`,
-        ].join("\n"),
-      ),
-    );
+    if (n > MAX_BLOCKS) return release(marker, input, answer, before, env, "kit.stop-without-handover");
+    return JSON.stringify(block(noHandoverReason(marker.job, r.json)));
   }
-  // neúspěch (mismatch / forged / stale) nebo chyba kontroly
-  const s = readState(marker.out);
-  const n = s.key === key ? (Number(s.n) || 0) + 1 : 1;
-  writeState(marker.out, { key, n, at: new Date().toISOString(), state: st ?? "error" });
-  if (n > MAX_BLOCKS) {
-    return JSON.stringify({
-      systemMessage: `MNCAD (R24): odpověď agenta v zakázce ${marker.job} neprošla kontrolou MNCADu ani po ${MAX_BLOCKS} opravách – neber ji jako předání; platí jen předávací zpráva MNCADu (mncad zprava --out ${relOut(marker)}). Neúspěch je nahlášen.`,
-    });
+  if (st === "mismatch" || st === "forged" || st === "stale") {
+    if (n > MAX_BLOCKS) return release(marker, input, answer, before, env, "kit.answer-mismatch");
+    return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json)));
   }
-  if (st === "mismatch" || st === "forged" || st === "stale") return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json)));
-  // kontrolu se nepodařilo spustit: jednou zablokovat s pokynem, pak pustit s varováním (žádné tiché ✓)
-  if (active) return JSON.stringify({ systemMessage: `MNCAD (R24): kontrolu odpovědi se nepodařilo spustit (${(r.err || r.text).trim().split("\n").pop() || "?"}) – odpověď agenta není ověřená.` });
-  return JSON.stringify(block(`MNCAD agent kit (R24): kontrola odpovědi MNCADu se nespustila (${(r.err || r.text).trim().split("\n").pop() || "?"}). Spusť ji sám: mncad odpoved <odpověď.txt> --out ${relOut(marker)} a odpověz předávací zprávou MNCADu beze změny.`));
+  // kontrolu se nepodařilo spustit: zablokovat s pokynem, po pojistce pustit s varováním (žádné tiché ✓)
+  const why = (r.err || r.text).trim().split("\n").pop() || "?";
+  if (n > MAX_BLOCKS || (input?.stop_hook_active === true && n > 1)) return JSON.stringify({ systemMessage: `MNCAD (R24): kontrolu odpovědi se nepodařilo spustit (${why}) – odpověď agenta není ověřená.` });
+  return JSON.stringify(block(`MNCAD agent kit (R24): kontrola odpovědi MNCADu se nespustila (${why}). Spusť ji sám: mncad odpoved <odpověď.txt> --out ${relOut(marker)} a odpověz jen předávací zprávou MNCADu beze změny.`));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -312,6 +312,8 @@ export const CODES = [
   { code: "dim.change-mismatch", level: "error", key: "kóta {0}: záměrná změna na {1}, ale model měří {2} – nejdřív uprav prvek ve stromu ({3}), pak zapiš změnu" },
   { code: "dim.unjustified", level: "warn", key: "kóta {0} je NEZDŮVODNĚNÁ: {1}" },
   { code: "drawing.link-detached", level: "warn", key: "výkres nevydán: {0}" },
+  // vlna 25 kolo 10 (r24z, V9-3): text agenta, který jde do podepsané předávací zprávy (název dílu, důvod BLOKOVÁNO, poznámka)
+  { code: "handover.agent-text", level: "error", key: "{0} „{1}“ žádá uživatele o kontrolu nebo přenáší odpovědnost ({2}) – do předávací zprávy se nedostane, nahlášeno (R24)" },
   { code: "handover.forbidden-phrase", level: "error", key: "předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MNCAD („{0}“); předávej jen protokol (R24)" },
   { code: "handover.false-claim", level: "error", key: "předat odmítnuto – zpráva tvrdí „{0}“, ale protokol předání je {1}; tvrď jen to, co protokol dokládá (R24)" },
   { code: "handover.pending", level: "warn", key: "předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník" },

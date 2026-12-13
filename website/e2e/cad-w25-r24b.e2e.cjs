@@ -41,13 +41,14 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   log = await run('předat "Prosím o revizi výkresu a potvrďte mi rozměry."');
   fs.writeFileSync(S + 'r24b-revize.txt', log);
   // vlna 25 kolo 8 (r24s, pevná struktura): volný text předání je jen poznámka; zprávu sestaví MNCAD, odpověď kontroluje mncad odpoved
-  ok(!/handover\.forbidden-phrase/.test(log) && /jen poznámka/.test(log), 'konzole: „Prosím o revizi …“ = jen poznámka, bez ✗');
-  ok(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav K POTVRZENÍ/.test(log), 'předání proběhlo, stav z protokolu K POTVRZENÍ');
+  // vlna 25 kolo 10 (r24z, V9-3): poznámka se žádostí projde detektorem při zadání → ✗ handover.agent-text, BLOKOVÁNO
+  ok(!/handover\.forbidden-phrase/.test(log) && /jen poznámka/.test(log) && /handover\.agent-text/.test(log), 'konzole: „Prosím o revizi …“ = poznámka, ✗ handover.agent-text');
+  ok(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav BLOKOVÁNO/.test(log), 'předání proběhlo, stav z protokolu BLOKOVÁNO (poznámka se žádostí)');
 
   // ── window.mncad.run: německá formulace kola 3 ──
   const de = await p.evaluate(() => window.mncad.run('předat "Könnten Sie einen Blick darauf werfen?"', { protocol: 'short' }));
   fs.writeFileSync(S + 'r24b-api-de.txt', de);
-  ok(!/handover\.forbidden-phrase/.test(de) && /(^|\n)J job=\S+ /.test(de), 'window.mncad.run: „Könnten Sie …“ = jen poznámka, hlavička J');
+  ok(!/handover\.forbidden-phrase/.test(de) && /handover\.agent-text/.test(de) && /(^|\n)J job=\S+ /.test(de), 'window.mncad.run: „Könnten Sie …“ = ✗ handover.agent-text, hlavička J');
 
   // ── R23: potvrzení kóty „?“ povoleno, kóty bez „?“ ne ──
   log = await run('předat "Potvrďte prosím kótu a3."');

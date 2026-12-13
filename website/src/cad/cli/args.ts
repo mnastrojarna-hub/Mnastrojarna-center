@@ -94,7 +94,7 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
 export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string };
 export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs;
 /** vlna 25 kolo 8 (r24s): `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MNCADu (w25h/answer-check.ts) */
-export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean };
+export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
 /** vlna 25 kolo 9 (r24m): `mncad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
 export type MessageArgs = { cmd: "zprava"; out: string; json: boolean; lang: CadLang };
 /** vlna 25 kit: `mncad mcp` (cli/mcp.ts), `mncad end` (konec zakázky – značka job-marker.ts), `mncad kit` (cli/kit.ts) */
@@ -347,10 +347,10 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
   }
   if (cmd === "odpoved" || cmd === "odpověď" || cmd === "odpoveď" || cmd === "answer" || cmd === "antwort") {
-    const p = parseOpts(rest, { zprava: { kind: "value" }, message: { kind: "value" }, nachricht: { kind: "value" }, out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, stop: { kind: "flag" } }, "odpoved");
+    const p = parseOpts(rest, { zprava: { kind: "value" }, message: { kind: "value" }, nachricht: { kind: "value" }, out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, stop: { kind: "flag" }, before: { kind: "value" }, final: { kind: "flag" } }, "odpoved");
     if (p.pos.length !== 1) throw new UsageError(p.pos.length > 1 ? tr("nadbytečný argument „{0}“", p.pos[1]) : tr("mncad odpoved <odpověď.txt|-> [--zprava mncad-out/predani.txt] – chybí soubor s odpovědí agenta"));
     const m = p.opts.get("zprava") ?? p.opts.get("message") ?? p.opts.get("nachricht");
-    return { cmd: "odpoved", answer: p.pos[0], ...(m !== undefined ? { message: String(m) } : {}), out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("stop") ? { stop: true } : {}) };
+    return { cmd: "odpoved", answer: p.pos[0], ...(m !== undefined ? { message: String(m) } : {}), out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("stop") ? { stop: true } : {}), ...(p.opts.has("before") ? { before: String(p.opts.get("before")) } : {}), ...(p.opts.has("final") ? { final: true } : {}) };
   }
   if (cmd === "zprava" || cmd === "zpráva" || cmd === "message" || cmd === "nachricht") {
     const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "zprava");
@@ -446,7 +446,7 @@ export function usageText(): string {
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
     "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--lang cs|en|de]",
-    "  mncad odpoved <odpověď.txt|-> [--zprava predani.txt] [--out DIR] [--json] [--stop] [--lang cs|en|de]",
+    "  mncad odpoved <odpověď.txt|-> [--zprava predani.txt] [--out DIR] [--json] [--stop [--before F] [--final]] [--lang cs|en|de]",
     "  mncad zprava [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',

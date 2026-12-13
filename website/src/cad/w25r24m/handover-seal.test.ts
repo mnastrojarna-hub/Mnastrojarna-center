@@ -65,8 +65,11 @@ describe("deník předání (podpis HMAC klíčem uživatele)", () => {
     const g2 = await runGate({ answer: "-", out: "mncad-out", json: false }, gio(cwd, MSG).io);
     expect(g2).toMatchObject({ state: "forged", code: 1, json: { why: "differs" } });
     fs.rmSync(path.join(out, "predani.txt"));
-    const g3 = await runGate({ answer: "-", out: "mncad-out", json: false }, gio(cwd, `Dobrý den,\n${MSG}`).io);
+    // smazaná predani.txt: vzor z deníku; kolo 10 (r24z): pozdrav navíc = neshoda, zpráva sama = ok
+    const g3 = await runGate({ answer: "-", out: "mncad-out", json: false }, gio(cwd, MSG).io);
     expect(g3).toMatchObject({ state: "ok", code: 0 });
+    const g3b = await runGate({ answer: "-", out: "mncad-out", json: false }, gio(cwd, `Dobrý den,\n${MSG}`).io);
+    expect(g3b).toMatchObject({ state: "mismatch", code: 1 });
     const g4 = await runGate({ answer: "-", out: "jinde", json: false }, gio(cwd, MSG).io);
     expect(g4).toMatchObject({ state: "none", code: 3 });
   });

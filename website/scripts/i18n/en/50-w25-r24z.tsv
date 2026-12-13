@@ -1,0 +1,17 @@
+# vlna 25 kolo 10, stopa r24z – R24 přesná shoda odpovědi, hák Stop nad celým tahem, detektor žádostí v textu agenta (w25r24z/*)
+  … a dalších {0} rozdílů	  … and {0} more differences
+  doplň: „{0}“	  add: “{0}”
+  odstraň: „{0}“	  remove: “{0}”
+(název nepřevzat – R24)	(name not taken over – R24)
+──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem a ničím jiným ────	──── MNCAD HANDOVER MESSAGE ({0}) – answer the user with exactly this text and nothing else ────
+✓ odpověď = předávací zpráva MNCADu ({0}) beze změny	✓ answer = MNCAD handover message ({0}) unchanged
+✗ handover.agent-text: název dílu „{0}“ žádá uživatele o kontrolu nebo přenáší odpovědnost ({1}) – do předávací zprávy se nedostane; přejmenuj díl (název …), jinak předat = BLOKOVÁNO (R24)	✗ handover.agent-text: part name “{0}” asks the user for a check or shifts responsibility ({1}) – it will not enter the handover message; rename the part (název …), otherwise předat = BLOCKED (R24)
+✗ odpověď se liší od předávací zprávy MNCADu ({0}) – R24: odpověď = zpráva beze změny a nic jiného	✗ the answer differs from the MNCAD handover message ({0}) – R24: answer = the message unchanged and nothing else
+✗ text agenta v tomto tahu žádá uživatele o kontrolu nebo přenáší odpovědnost (R24): {0}	✗ agent text in this turn asks the user for a check or shifts responsibility (R24): {0}
+důvod BLOKOVÁNO	BLOCKED reason
+název dílu žádá o kontrolu nebo přenáší odpovědnost – do zprávy nepřevzat (R24): přejmenuj díl (název …) a předat znovu	the part name asks for a check or shifts responsibility – not taken into the message (R24): rename the part (název …) and hand over again
+Odpověz uživateli jen zprávou {0} beze změny – nic nepřidávej (pozdrav, otázky ani shrnutí); otázky ke kótám „?“ už ve zprávě jsou. Ověřuje MNCAD protokolem, ne uživatel.	Answer the user only with the message {0} unchanged – add nothing (no greeting, questions or summary); questions on “?” dimensions are already in it. MNCAD verifies by protocol, not the user.
+poznámka předání	handover note
+poznámka předání žádala o kontrolu nebo přenášela odpovědnost (R24) – předat znovu bez ní	the handover note asked for a check or shifted responsibility (R24) – hand over again without it
+{0} „{1}“ žádá uživatele o kontrolu nebo přenáší odpovědnost ({2}) – do předávací zprávy se nedostane, nahlášeno (R24)	{0} “{1}” asks the user for a check or shifts responsibility ({2}) – it will not enter the handover message, reported (R24)
+název dílu, důvod BLOKOVÁNO ani poznámka nesmí žádat o kontrolu ani přenášet odpovědnost – ověřuje MNCAD: název krátce (název Deska), důvod jen věcně (co chybí / co MNCAD neumí), pak předat znovu	neither the part name, the BLOCKED reason nor a note may ask for a check or shift responsibility – MNCAD verifies: a short name (název Deska), the reason only factual (what is missing / what MNCAD cannot do), then hand over again

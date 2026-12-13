@@ -5,18 +5,19 @@
  *    protokolu, původ, otevřené body, otázky na kóty „?“ (R23) a odkaz;
  *  - po běhu (CLI `mncad run`, MCP `run`, HTTP) se z dat a zapsaných souborů složí zpráva `predani.txt` ve výstupní složce
  *    a vypíše se i na stdout mezi značkami;
- *  - agent odpoví uživateli touto zprávou beze změny (přidat smí jen otázky z části Otázky) – kontrola odpovědi:
- *    `mncad odpoved <soubor>` (w25h/answer-check.ts, jádro w25h/answer-core.mjs).
+ *  - agent odpoví uživateli touto zprávou beze změny a ničím jiným (kolo 10, r24z: přesná shoda, normalizují se jen bílé
+ *    znaky a markdown obal) – kontrola odpovědi: `mncad odpoved <soubor>` (w25h/answer-check.ts, w25r24z/answer-exact.mjs).
  *
  * Volný text agenta (`předat "text"`) se do zprávy nedostane: je to jen poznámka (ℹ v protokolu), zpráva ji neobsahuje.
  * Důvod `předat blokováno "…"` se do zprávy dostane jen tehdy, když neobsahuje žádost o kontrolu / přenos odpovědnosti
- * (stávající detektor R24, forbiddenPhrases) – jinak zpráva uvede, že důvod byl vynechán.
+ * (detektor žádostí w25r24z/agent-text.ts) – jinak zpráva uvede, že důvod byl vynechán.
  */
 import { tr } from "../i18n";
 import type { Entry, OutFile, RunReport } from "../engine/protocol-types";
 import type { OpCtx } from "../engine/ops/util";
 import { sayKv, say } from "../engine/ops/util";
 import { defaultsLines, linkLine } from "../w25msg/msg-truth";
+import { heldNameOut } from "../w25r24z/held-name";
 
 export type HandoverMsgState = "hotovo" | "k-potvrzeni" | "blokovano";
 
@@ -40,6 +41,8 @@ export type HandoverMsgData = {
   extra?: string[];
   /** agent poslal volný text (předat "…") – do zprávy nepatří */
   note?: boolean;
+  /** kolo 10 (r24z, V9-3): název dílu zachycený detektorem žádostí – ve zprávě se nikde neobjeví (w25r24z/handover-agent-text.ts) */
+  heldName?: string;
 };
 
 /** soubor předávací zprávy ve výstupní složce */
@@ -77,8 +80,9 @@ export function noteIgnored(ctx: OpCtx): void {
 /** důvod `předat blokováno "…"` do zprávy jen bez žádosti o kontrolu / přenosu odpovědnosti */
 export async function checkedOpen(open: string[], blocked: string | null): Promise<string[]> {
   if (!blocked) return open;
-  const { forbiddenPhrases } = await import("../dim-source");
-  if (!forbiddenPhrases(blocked, false).ask.length) return open;
+  // vlna 25 kolo 10 (r24z, V9-9): detektor žádostí bez vrstvy „věta mimo povolené typy“ – „chybí / nemám / neumí“ není žádost
+  const { agentRequests } = await import("../w25r24z/agent-text");
+  if (!agentRequests(blocked).length) return open;
   const { blockedOpenPoint } = await import("../w25e/deliver-blocked");
   const point = blockedOpenPoint(blocked);
   return open.map((x) => (x === point ? tr("BLOKOVÁNO agentem – důvod do zprávy nepřevzat (žádal o kontrolu nebo přenášel odpovědnost, R24); důvod je v protokolu") : x));
@@ -140,13 +144,13 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
   }
   if (o.j) L.push(o.j);
   L.push(tr("Zprávu sestavil MNCAD z protokolu předání ({0}).", o.file ?? HANDOVER_FILE));
-  return L.join("\n") + "\n";
+  return heldNameOut(L.join("\n"), d.heldName) + "\n";
 }
 
 /** zpráva na stdout mezi značkami (značky do zprávy nepatří) */
 export function messageBlock(text: string, file: string): string {
   return [
-    tr("──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem; přidat smíš jen otázky z části Otázky ────", file),
+    tr("──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem a ničím jiným ────", file),
     text.replace(/\n$/, ""),
     tr("──── konec předávací zprávy · kontrola odpovědi: mncad odpoved <soubor> ────"),
   ].join("\n");

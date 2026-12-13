@@ -31,18 +31,21 @@ describe("answer-core: odpověď = zpráva MNCADu beze změny", () => {
       expect(checkAnswer(m, lines.filter((l) => !/^J /.test(l)).join("\n")).ok, k).toBe(false);
     }
   });
-  it("rámec a otázka na kótu „?“ projdou, otázka bez kóty a žádost o kontrolu ne", () => {
+  it("kolo 10 (r24z, R24 přesně): rámec, pozdrav ani otázka navíc neprojdou – otázky ke kótám „?“ už ve zprávě jsou", () => {
     const m = msg("cs-K");
     expect(parseMessage(m).verified).toBe(false);
-    expect(checkAnswer(m, `Dobrý den,\n\n${m}\n\nJakou hodnotu má mít kóta a5?\n\nS pozdravem`).ok).toBe(true);
+    const greet = checkAnswer(m, `Dobrý den,\n\n${m}\n\nJakou hodnotu má mít kóta a5?\n\nS pozdravem`);
+    expect(greet.ok).toBe(false);
+    expect(greet.extra.map((x) => x.text)).toEqual(["Dobrý den,", "Jakou hodnotu má mít kóta a5?", "S pozdravem"]);
     expect(checkAnswer(m, `${m}\nZkontrolujte si prosím všechny rozměry.`).ok).toBe(false);
     expect(checkAnswer(m, `${m}\nVše je hotovo.`).ok).toBe(false);
+    expect(checkAnswer(m, "```\n" + m + "\n```").ok).toBe(true);
   });
-  it("odložené sady P–U: všechny přenosy chyceny, plané poplachy nejvýš na změřené úrovni", () => {
-    const limit: Record<string, number> = { P: 2, Q: 2, R: 0, S: 0, T: 1, U: 0 };
-    for (const x of Object.keys(limit)) {
+  it("odložené sady P–U: všechny přenosy chyceny; nevinné doplňky jsou podle R24 také text navíc; zpráva sama projde vždy", () => {
+    for (const x of ["P", "Q", "R", "S", "T", "U"]) {
       expect(flagged(`asks-${x}.txt`), `asks-${x}`).toBe(40);
-      expect(flagged(`ok-${x}.txt`), `ok-${x}`).toBeLessThanOrEqual(limit[x]);
+      expect(flagged(`ok-${x}.txt`), `ok-${x}`).toBe(25);
+      for (const r of rows(`ok-${x}.txt`)) expect(checkAnswer(msg(r.k), msg(r.k)).ok).toBe(true);
     }
   });
 });

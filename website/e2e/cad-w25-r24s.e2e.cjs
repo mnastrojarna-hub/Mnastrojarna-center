@@ -37,7 +37,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(/výkres z modelu/.test(log) && !/PŘEDÁVACÍ ZPRÁVA/.test(log), 'model a výkres; běh bez předat nemá předávací zprávu');
 
   // ── konzole: volný text s žádostí o kontrolu = jen poznámka, zprávu sestaví MNCAD ──
-  log = await run('předat "Hotovo, prosím zkontrolujte si rozměry."');
+  // vlna 25 kolo 10 (r24z): poznámka se žádostí o kontrolu je ✗ handover.agent-text (e2e cad-w25-r24z); tady věcná poznámka
+  log = await run('předat "Model podle zadání dokončen."');
   fs.writeFileSync(S + 'r24s-console.txt', log);
   ok(/jen poznámka/.test(log) && !/handover\.forbidden-phrase/.test(log), 'konzole: volný text = jen poznámka, bez ✗');
   ok(/──── PŘEDÁVACÍ ZPRÁVA MNCADu/.test(log) && /──── konec předávací zprávy/.test(log), 'konzole: blok předávací zprávy na konci běhu');
@@ -45,7 +46,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(/Stav: K POTVRZENÍ/.test(blk) && /Protokol předání: SHODA \d+/.test(blk), 'zpráva: stav K POTVRZENÍ a souhrn protokolu');
   ok(/Otázky ke kótám „\?“ \(\d+\):/.test(blk) && /kóta a2 „[^“]*\?“ – jaká je správná hodnota\?/.test(blk), 'zpráva: otázka na kótu a2 „?“');
   ok(/(^|\n)J job=\S+ /.test(blk), 'zpráva: řádek J');
-  ok(!/zkontrolujte/i.test(blk), 'zpráva neobsahuje volný text agenta');
+  ok(!/dokončen/i.test(blk), 'zpráva neobsahuje volný text agenta');
 
   // ── window.mncad.run: totéž (stručný protokol) ──
   const api = await p.evaluate(() => window.mncad.run('předat', { protocol: 'short' }));

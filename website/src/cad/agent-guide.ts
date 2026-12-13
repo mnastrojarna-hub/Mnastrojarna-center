@@ -10,8 +10,8 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 > v tabulce příkazů a v příručce:** \`nápověda hledat záložky\` (EN \`help search tabs\`, DE \`hilfe suchen registerkarten\`;
 > také \`nápověda <slova>\`), v CLI \`mncad help search <slova>\` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
-> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z \`předat\` (predani.txt) beze změny; přidat smíš jen otázky z části Otázky.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 70197f1b
+> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z \`předat\` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES ccfa7284
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -3539,7 +3539,7 @@ obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STE
 | \`nahlásit vyp\` · \`nahlásit zap\` · \`nahlásit stav\` | vypne / zapne / vypíše automatické hlášení (totéž \`nastavení hlášení vyp\`, GUI Nastavení → „Automaticky hlásit chyby MNCADu“) – vypnutí jen mimo zakázku, v zakázce odejde jako \`kit.report-disabled\` |
 | \`mncad run … --no-report\` · \`MNCAD_REPORT=0\` | vypnutí v CLI a \`mncad serve\` – jen mimo zakázku; během zakázky (po \`mncad start\`) se vypnutí ani změna \`MNCAD_REPORT_URL\` neuplatní a pokus odejde jako \`kit.report-disabled\` (platí nastavení ze startu); zakázku MNCAD pozná i bez značky \`.mncad-zakazka.json\` (záloha ve výstupní složce, deník, evidence výstupů, fronta) – smazaná značka odejde jako \`kit.marker-missing\` a vypínače dál neplatí |
 | \`mncad report "popis"\` · \`mncad report --flush\` · \`mncad report --status\` | zádrhel z příkazové řádky / odeslat frontu / stav (výchozí složka \`--out\`, jinak ./mncad-out); kód 0 i tehdy, když hlášení zůstalo bezpečně ve frontě (odejde příště), 1 jen když se zařadit nedá |
-| \`mncad odpoved odpoved.txt [--out DIR] [--zprava F] [--json]\` | R24: porovná odpověď agenta s předávací zprávou \`predani.txt\` – zpráva beze změny, navíc jen pozdrav a otázky na kóty „?“ (exit 0 / 1) |
+| \`mncad odpoved odpoved.txt [--out DIR] [--zprava F] [--json]\` | R24: porovná odpověď agenta s podepsanou předávací zprávou \`predani.txt\` – přesně zpráva beze změny a nic jiného (exit 0; 1 = přesný rozdíl „odstraň / doplň“) |
 | \`mncad zprava [--out DIR] [--json]\` | R24 (kolo 9): znovu zapíše \`predani.txt\` z podepsaného deníku předání \`.mncad-predani.json\` (stejný otisk); upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme (✗ + hlášení \`kit.handover-forged\`), zastaralou (model se od předání změnil) také ne – předej znovu; \`--stop\` volá hák Stop kitu (neúspěch = \`kit.answer-mismatch\`) |
 
 Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI), typ prvku, počty těles a volných ploch a
@@ -3718,7 +3718,7 @@ MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
 
 Výsledek: řádek předání \`state=hotovo … origin=native\`, hlavička \`J … verified=1 … origin=native export=ok\`, STEP se štítkem NATIVNÍ; \`mncad overit <STEP> <.mncad>\` vrátí \`verdict=native\`.
 
-Úprava existujícího dokumentu jde také v zakázce: \`mncad start --open mncad-out/Deska.mncad --out mncad-out\` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → \`mncad run … --open mncad-out/Deska.mncad\`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`). \`npx mncad\` musí spustit skutečný balík \`mncad\` – hák kitu odmítne podvržený \`package.json\`, \`.npmrc\` nebo \`node_modules/.bin\`. Zakázku ukončí člověk: \`mncad end\` (uzavře ji i v dokumentu). Předávací zprávu \`predani.txt\` MNCAD podepíše (deník \`.mncad-predani.json\`): odpověď uživateli = tato zpráva beze změny, upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme a nahlásí, \`mncad zprava\` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu.
+Úprava existujícího dokumentu jde také v zakázce: \`mncad start --open mncad-out/Deska.mncad --out mncad-out\` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → \`mncad run … --open mncad-out/Deska.mncad\`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`). \`npx mncad\` musí spustit skutečný balík \`mncad\` – hák kitu odmítne podvržený \`package.json\`, \`.npmrc\` nebo \`node_modules/.bin\`. Zakázku ukončí člověk: \`mncad end\` (uzavře ji i v dokumentu). Předávací zprávu \`predani.txt\` MNCAD podepíše (deník \`.mncad-predani.json\`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme a nahlásí, \`mncad zprava\` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda).
 
 Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`auftrag beginnen zeichnung "Platte"\`,
 \`auftrag status\`, \`auftrag ende\`. Neznámé slovo nebo název bez uvozovek je chyba s nápovědou – nic se netipuje.
@@ -3847,16 +3847,22 @@ předat
   (ℹ \`handover.ready\`), **K POTVRZENÍ** (⚠ \`handover.pending\`) nebo **BLOKOVÁNO** (⚠ \`handover.blocked\` s otevřenými
   body). **Pevná struktura (R24, vlna 25 kolo 8):** předávací zprávu sestaví MNCAD sám (díl, stav, souhrn protokolu,
   původ, výstupy s cestami, odkaz, otevřené body, otázky ke kótám „?“), vypíše ji na konci běhu mezi čarami a uloží do
-  \`predani.txt\` ve výstupní složce. **Odpověď uživateli = tato zpráva beze změny**; přidat smíš jen pozdrav a otázky z
-  části „Otázky ke kótám „?““. Text v \`předat "…"\` je jen poznámka do protokolu – do zprávy se nedostane. Odpověď
-  ověř \`mncad odpoved odpoved.txt --out mncad-out\` (EN \`mncad answer\`, DE \`mncad antwort\`; exit 0 = shoda, 1 = chybí
-  nebo je změněný řádek zprávy, nebo text navíc – vypíše který).
+  \`predani.txt\` ve výstupní složce. **Odpověď uživateli = tato zpráva beze změny a nic jiného** (vlna 25 kolo 10) – žádný
+  pozdrav, úvod, shrnutí ani otázky navíc; otázky ke kótám „?“ už ve zprávě jsou; porovnává se přesně (jen bílé znaky
+  a markdown obal se nepočítají, pořadí řádků platí). Text v \`předat "…"\` je jen poznámka do protokolu – do zprávy se nedostane. Odpověď
+  ověř \`mncad odpoved odpoved.txt --out mncad-out\` (EN \`mncad answer\`, DE \`mncad antwort\`; exit 0 = shoda, 1 = přesný
+  rozdíl: „odstraň: …“ = řádek navíc, „doplň: …“ = chybějící nebo změněný řádek zprávy).
   **Podpis (kolo 9):** MNCAD zprávu při předání podepíše do deníku předání \`.mncad-predani.json\`; kontrola odpovědi bere
   vzor jen odtud – upravená, cizí nebo zastaralá zpráva = ✗ a hlášení. Další běh (\`export …\`) zprávu nesmaže;
   \`mncad zprava\` ji kdykoli vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spouští hák Stop kitu
-  (\`mncad-stop.mjs\`) – odpověď, která neprojde, zablokuje konec tahu. Řádek \`zakázka konec\` ve skriptu hák odmítne.
-  Důvod \`předat blokováno "…"\` se do zprávy dostane jen bez žádosti o kontrolu a přenosu odpovědnosti; jinak ho MNCAD
-  nahradí upozorněním (důvod zůstane v protokolu).
+  (\`mncad-stop.mjs\`) nad VŠEM tvým textem v tahu (i před voláním nástroje – žádost o kontrolu tam = blok a hlášení
+  \`kit.answer-request\`) – odpověď, která neprojde, zablokuje konec tahu s přesným rozdílem. Bez předání hák konec tahu
+  zablokuje s připomenutím předání; po 5 pokusech pustí jen s hlášením \`kit.stop-without-handover\` (zařazeným a hned
+  odeslaným). Codex a ChatGPT blokující hák nemají: \`mncad odpoved\` tam spusť sám. Řádek \`zakázka konec\` ve skriptu
+  hák odmítne; čtení ani výpis \`~/.mncad\` (klíč podpisu) hák nepustí v žádném tvaru.
+  Důvod \`předat blokováno "…"\` se do zprávy dostane jen bez žádosti o kontrolu a přenosu odpovědnosti („chybí / nemám /
+  neumí“ žádost není); jinak ho MNCAD nahradí upozorněním (důvod zůstane v protokolu). Název dílu a poznámka se žádostí
+  o kontrolu = ✗ \`handover.agent-text\` už při zadání a do zprávy nejdou (název → předání BLOKOVÁNO, přejmenuj díl).
 - \`předat pdf step odkaz\` – po protokolu vytvoří výstupy stávajícími příkazy (\`výkres export pdf\`, \`export step\`,
   \`sdílet výkres úložiště\`) a vypíše je v protokolu („Výstupy předání“); BLOKOVÁNO = žádné výstupy. Odkaz jen
   s úložištěm krátkých odkazů (CLI \`--share-store\` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější

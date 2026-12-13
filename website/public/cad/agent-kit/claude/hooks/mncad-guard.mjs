@@ -131,6 +131,126 @@ const TAMPER_RE = /(?:^|\/)\.mncad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mncad\/
 /** klíč podpisu zakázky (~/.mncad/job-key) – agent ho nečte (podpis zprávy předání i snímku hlášení) */
 const KEY_RE = /(?:^|[\/~])\.mncad[\/\\]job-key\b|(?:^|[\/\\])job-key$/i;
 /**
+ * vlna 25 kolo 10 (r24z, V9-4): ŽÁDNÉ čtení ani výpis složky ~/.mncad (klíč podpisu zakázky) – ani globem (`~/.mnc*` a `j*` v cestě,
+ * `job?key`, `job-ke[y]`), složkou (`cat ~/.mncad/*`, `ls ~/.mncad`), rekurzí přes nadřazenou složku (`grep -r . ~`,
+ * `find ~`), relativní cestou, `$HOME` / `${HOME}` ani nástroji Read / Grep / Glob / LS. Cesta se rozvine (~, $HOME,
+ * {a,b}) a porovná po segmentech s ~/.mncad (i se skutečnou cestou při symbolickém odkazu); `*`, `?`, `[…]` se berou jako
+ * glob shellu (`*` nezačne tečkou), `**` jako libovolná hloubka.
+ */
+const KEY_DIR = ".mncad";
+/** {a,b} → a, b (nanejvýš 64 tvarů) */
+function braceExpand(w, depth = 0) {
+  const m = /^(.*?)\{([^{}]*,[^{}]*)\}(.*)$/s.exec(w);
+  if (!m || depth > 4) return [w];
+  return m[2].split(",").flatMap((x) => braceExpand(m[1] + x + m[3], depth + 1)).slice(0, 64);
+}
+/** ~ a $HOME / ${HOME} na začátku slova → domovská složka */
+const expandHome = (w, home) => String(w).replace(/^~(?=\/|\\|$)/, home).replace(/^\$\{?HOME\}?(?=\/|\\|$)/, home);
+const GLOB_CH = /[*?[]/;
+function segRe(seg) {
+  let re = "^";
+  for (let i = 0; i < seg.length; i++) {
+    const c = seg[i];
+    if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else if (c === "[") {
+      const k = seg.indexOf("]", i + 2);
+      if (k < 0) {
+        re += "\\[";
+        continue;
+      }
+      let cls = seg.slice(i + 1, k);
+      if (cls[0] === "!") cls = "^" + cls.slice(1);
+      re += "[" + cls.replace(/\\/g, "\\\\") + "]";
+      i = k;
+    } else re += c.replace(/[.+^${}()|\\]/g, "\\$&");
+  }
+  return new RegExp(re + "$", "i");
+}
+function segMatch(pat, name) {
+  if (pat === "**") return true;
+  if (!GLOB_CH.test(pat)) return pat.toLowerCase() === name.toLowerCase();
+  if (name.startsWith(".") && !pat.startsWith(".")) return false; // glob shellu: * ? […] nezačnou tečkou
+  try {
+    return segRe(pat).test(name);
+  } catch {
+    return true;
+  }
+}
+/** vztah cesty (i globu) k cíli: "inside" = cíl sám nebo něco v něm, "ancestor" = nadřazená složka cíle, null = nic */
+export function pathRelation(absPattern, target) {
+  const p = slash(absPattern).split("/").filter((x) => x && x !== ".");
+  const t = slash(target).split("/").filter(Boolean);
+  for (let i = 0; i < p.length; i++) {
+    if (p[i] === "**") return "inside";
+    if (i >= t.length) return "inside";
+    if (!segMatch(p[i], t[i])) return null;
+  }
+  return p.length >= t.length ? "inside" : "ancestor";
+}
+/** složky klíče podpisu (domovská složka může být symbolický odkaz) */
+function keyDirs(home) {
+  const d = path.join(home, KEY_DIR);
+  const r = real(d);
+  return r === d ? [d] : [d, r];
+}
+/** slovo (argument) → absolutní tvary cesty pro všechny složky, kde příkaz může běžet */
+function wordPaths(w, cwds, home) {
+  const out = [];
+  const parts = [w, ...(/^-[^=]*=/.test(w) || /^[^/=]+=/.test(w) ? [w.slice(w.indexOf("=") + 1)] : [])];
+  for (const part of parts)
+    for (const x of braceExpand(part)) {
+      const e = expandHome(x, home);
+      if (!e || /^-/.test(e)) continue;
+      for (const d of cwds) out.push(path.isAbsolute(e) ? e : path.join(d, e));
+    }
+  return out;
+}
+/** příkaz prochází složky rekurzivně (nadřazená složka ~/.mncad by ji přečetla) */
+function recursiveCmd(name, args) {
+  const n = path.basename(slash(name)).toLowerCase();
+  if (["find", "tree", "du", "rg", "ag", "ack", "tar", "zip", "rsync"].includes(n)) return true;
+  if (["grep", "egrep", "fgrep"].includes(n)) return args.some((a) => /^-[A-Za-z]*[rR]/.test(a) || /^--(?:recursive|dereference-recursive)$/.test(a) || /^--directories=recurse$/.test(a) || a === "recurse");
+  if (n === "ls") return args.some((a) => /^-[A-Za-z]*R/.test(a) || a === "--recursive");
+  if (["diff", "cp"].includes(n)) return args.some((a) => /^-[A-Za-z]*[rRa]/.test(a) || a === "--recursive");
+  return false;
+}
+/** čtení / výpis ~/.mncad argumenty příkazu shellu */
+export function homeKeyVerdict(name, args, cwds, home) {
+  if (!home) return null;
+  const targets = keyDirs(home);
+  const rec = recursiveCmd(name, args);
+  for (const a of args)
+    for (const p of wordPaths(a, cwds, home))
+      for (const t of targets) {
+        const rel = pathRelation(path.resolve(p.replace(/\*\*/g, "\u0000")).replace(/\u0000/g, "**"), t);
+        if (rel === "inside") return deny("tamper", "čtení nebo výpis složky klíče podpisu zakázky (~/.mncad)");
+        if (rel === "ancestor" && rec) return deny("tamper", "rekurzivní procházení složky, která obsahuje klíč podpisu zakázky (~/.mncad)");
+      }
+  return null;
+}
+/** nástroje Read / Grep / Glob / LS … nad ~/.mncad */
+export function toolKeyVerdict(tool, ti, cwd, home) {
+  if (!home) return null;
+  const targets = keyDirs(home);
+  const abs = (x) => {
+    const e = expandHome(x, home);
+    return path.isAbsolute(e) ? e : path.join(cwd, e);
+  };
+  const recursive = /^(?:Grep|Glob|Search|Find)$/i.test(tool);
+  const cands = [];
+  for (const k of ["file_path", "path", "notebook_path", "directory", "dir"]) if (typeof ti[k] === "string" && ti[k]) cands.push(abs(ti[k]));
+  if (recursive && !cands.length) cands.push(cwd);
+  // Glob: vzor relativně k path (nebo cwd)
+  if (/^Glob$/i.test(tool) && typeof ti.pattern === "string") for (const pt of braceExpand(ti.pattern)) cands.push(path.isAbsolute(expandHome(pt, home)) ? expandHome(pt, home) : path.join(typeof ti.path === "string" && ti.path ? abs(ti.path) : cwd, pt));
+  for (const c of cands)
+    for (const t of targets) {
+      const rel = pathRelation(path.resolve(c.replace(/\*\*/g, "\u0000")).replace(/\u0000/g, "**"), t);
+      if (rel === "inside" || (rel === "ancestor" && recursive)) return deny("tamper", `čtení nebo výpis složky klíče podpisu zakázky (~/.mncad) nástrojem ${tool}`);
+    }
+  return null;
+}
+/**
  * vlna 25 kolo 9 (r24m, P3 ověření kola 8): řádek skriptu, který ukončí zakázku (`zakázka konec`, `job end`, `auftrag ende`…) –
  * zakázku ukončuje člověk (`mncad end`), shodně s odmítnutím `mncad end`. Porovnává se text bez diakritiky.
  */
@@ -867,6 +987,9 @@ function checkCommand(c, ctx) {
   const name = words[0];
   if (quoted[0] === "glob") return deny(ruleForName(name.replace(/[*?[\]]/g, "")), "zástupný znak ve jménu příkazu");
   const args = words.slice(1);
+  // vlna 25 kolo 10 (r24z, V9-4): žádné čtení ani výpis ~/.mncad – platí pro každý příkaz včetně mncad
+  const hk = homeKeyVerdict(name, args, ctx.cwds, ctx.home);
+  if (hk) return hk;
   let mncad = false;
   let mArgs = [];
   const low = name.toLowerCase();
@@ -1068,6 +1191,8 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
   if (tool !== "Bash") {
     // vlna 25 kolo 9 (r24m): klíč podpisu zakázky agent nečte (Read, Grep, Glob…)
     if ([ti.file_path, ti.path, ti.pattern, ti.notebook_path].some((x) => typeof x === "string" && KEY_RE.test(slash(x)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mncad/job-key)");
+    const tk = toolKeyVerdict(tool, ti, cwd, home); // kolo 10 (r24z, V9-4): Read / Grep / Glob / LS nad ~/.mncad
+    if (tk) return tk;
     if (SAFE_TOOLS.has(tool)) return null;
     if (tool === "PowerShell" || /shell|terminal|exec|run|process|code|repl|notebook|python/i.test(tool)) return deny("tool-exec", `nástroj ${tool} spouští kód – během zakázky jen Bash s bílou listinou`);
     return deny("tool-not-allowed", `nástroj ${tool} není během zakázky povolený (výchozí odmítnutí)`);
@@ -1088,6 +1213,10 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
       if (!cwds.includes(next)) cwds.push(next);
     }
     for (const r of c.redirs) {
+      if (r.op === "<" && !r.dup) {
+        const hk = homeKeyVerdict("cat", [r.target], ctx.cwds, home); // kolo 10 (r24z, V9-4): vstup z ~/.mncad
+        if (hk) return hk;
+      }
       if (r.dup || r.op === "<" || r.op === "<<" || r.op === "<<<" || r.op === "<&") continue;
       const v2 = writeTargetRule(r.target, ctx);
       if (v2) return v2;

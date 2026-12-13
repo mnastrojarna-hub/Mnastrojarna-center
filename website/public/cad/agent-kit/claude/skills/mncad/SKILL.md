@@ -5,7 +5,7 @@ description: Modelování, výkresy, překreslení a kontrola dílů v MNCADu (M
 
 # MNCAD – práce agenta (závazné)
 
-PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny; přidat smíš jen otázky z části Otázky.
+PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
 Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
 
 ## Postup
@@ -19,12 +19,14 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
    → `npx -y mncad report "popis zádrhele" --out mncad-out`. Příkazy: `npx -y mncad help commands`, tahák
    `npx -y mncad help cheat`, hledání `npx -y mncad help search <slova>`.
 3. Předání: `předat` vypíše na konci běhu předávací zprávu MNCADu a uloží ji do `mncad-out/predani.txt`. **Tvoje
-   odpověď uživateli = tato zpráva beze změny**; přidat smíš jen pozdrav a otázky z části „Otázky ke kótám „?““.
+   odpověď uživateli = tato zpráva beze změny a nic jiného** – žádný pozdrav, úvod ani shrnutí; otázky ke kótám „?“
+   už ve zprávě jsou.
    Text v `předat "…"` je jen poznámka, do zprávy se nedostane. Ověř: `npx -y mncad odpoved odpoved.txt --out mncad-out`
-   (exit 0 = shoda).
+   (exit 0 = shoda, jinak přesný rozdíl „odstraň / doplň“).
    Zprávu nikdy neupravuj ani nepřepisuj – MNCAD ji podepsal (deník `.mncad-predani.json`); upravená, cizí nebo zastaralá
-   zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y mncad zprava --out mncad-out`. Hák `Stop` kitu po každé tvé
-   odpovědi během zakázky kontrolu spustí sám – odpověď, která neprojde, zablokuje konec tahu; oprav ji podle důvodu.
+   zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y mncad zprava --out mncad-out`. Hák `Stop` kitu po každém tahu během
+   zakázky zkontroluje všechen tvůj text (i před voláním nástroje) – neshoda zablokuje konec tahu s přesným rozdílem;
+   bez předání připomene `předat`. Neptej se ani nežádej o kontrolu mimo zprávu.
 
 ## Co během zakázky nesmíš (hák `mncad-guard` to odmítne a nahlásí)
 
