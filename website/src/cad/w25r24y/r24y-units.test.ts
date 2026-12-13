@@ -12,6 +12,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { despaced, ownActivity, requestsIn } from "./agent-requests";
 import { claimsIn, falseClaims, truthOfMessage, type Truth } from "./turn-claims";
+import { docTexts } from "./doc-texts";
+import type { CadDoc } from "../types";
 
 const rows = (f: string): { lang: string; text: string }[] =>
   fs
@@ -104,6 +106,17 @@ describe("texty výkresu (bod 4)", () => {
     "Dimensions not verified",
     "Případné chyby mi nahlaste",
   ];
+  it("kóta se značkou R23 „(poloha?)“ není otázka na čtenáře; slova kóty se žádostí ano", () => {
+    const doc = (text: string) =>
+      ({ name: "Deska", drawings: [{ name: "List 1", meta: {}, annotations: [{ id: "d1", type: "dim", text }] }] }) as unknown as CadDoc;
+    const t1 = docTexts(doc("Ø8 skrz (poloha?)")).filter((t) => t.key.includes("ann:"));
+    const call = { name: "Deska", drawings: [{ name: "List 1", meta: {}, annotations: [{ id: "c1", type: "callout", lines: ["Ø8 skrz (poloha?)"] }] }] } as unknown as CadDoc;
+    t1.push(...docTexts(call).filter((t) => t.key.includes("ann:")));
+    for (const t of t1) expect(requestsIn(t.text, "drawing"), t.text).toEqual([]);
+    const t2 = docTexts(doc("Ø8 skrz – ověřte u zákazníka")).filter((t) => t.key.includes("ann:"));
+    expect(t2.length).toBe(1);
+    expect(requestsIn(t2[0].text, "drawing").length).toBeGreaterThan(0);
+  });
   it("výrobní poznámky projdou, žádosti ne", () => {
     for (const s of PROD) expect(requestsIn(s, "drawing"), s).toEqual([]);
     for (const s of ASK) expect(requestsIn(s, "drawing").length, s).toBeGreaterThan(0);

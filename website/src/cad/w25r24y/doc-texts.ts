@@ -42,7 +42,10 @@ export function docTexts(doc: CadDoc): DocText[] {
     for (const x of freeTextLines(doc)) {
       if (x.key === "meta:note") continue; // už výše (razítko / poznámka listu)
       const sheet = doc.drawings[x.sheet]?.name ?? tr("list {0}", x.sheet + 1);
-      out.push({ key: `${x.sheet}|${x.key}`, where: `${sheet}: ${x.ref}`, text: x.text });
+      // kóta / popis díry: „?“ je značka R23 („Ø8 skrz (poloha?)“ = K POTVRZENÍ), ne otázka na čtenáře – posuzují se jen
+      // slova; jinde jen „?“ v závorce za údajem („(poloha?)“)
+      const text = x.kind === "dim" || x.kind === "callout" ? x.text.replace(/\?/g, " ") : x.text.replace(/\(([^()]*?)\s*\?\)/g, "($1)");
+      out.push({ key: `${x.sheet}|${x.key}`, where: `${sheet}: ${x.ref}`, text });
     }
   return out;
 }
