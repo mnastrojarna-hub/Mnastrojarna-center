@@ -20,6 +20,7 @@ import type { Feature, Vec3 } from "../types";
 import type { BriefFacts, BriefHole, BriefKind } from "./brief-facts";
 import { symPositions } from "./brief-layout";
 import { threadFindings } from "../w25a21d/brief-thread";
+import { counterboreFindings, edgeFindings, partFindings, pocketFindings, tripleIsPart } from "../w25a21f/brief-part";
 
 export type GeomFinding = { kind: "mismatch" | "added"; text: string };
 export type ModelGeom = {
@@ -109,7 +110,9 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
 
   // ── obálka „A × B × C“ (jediná trojice bez Ø) a „celková výška“
   const triples = b.tuples.filter((t) => t.vals.length === 3 && t.vals.every((x) => !x.dia));
-  if (size && triples.length === 1) {
+  // kolo 9 (a21f): „deska 80 × 80 × 10, na ní sloupek …, celková výška 45“ – trojice je část dílu, ne obálka
+  if (size && triples.length === 1 && tripleIsPart(triples[0].vals.map((x) => x.v), b.totalHeight)) out.push(...partFindings(triples[0].text, triples[0].vals.map((x) => x.v), g.features, size));
+  else if (size && triples.length === 1) {
     // páruje se seřazené (osa tělesa nerozhoduje); model se vypíše v pořadí zadání
     const vals = triples[0].vals.map((x) => x.v);
     const order = vals.map((_, i) => i).sort((p, q) => vals[p] - vals[q]);
@@ -117,7 +120,8 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
     const shown: number[] = [];
     order.forEach((oi, si) => (shown[oi] = got[si]));
     const bad = vals.map((w, i) => [w, shown[i]] as const).filter(([w, x]) => !eq(w, x) && !changed(c, w, x));
-    if (bad.length) mis(tr("rozměry tělesa: zadání {0}, model {1} – {2}", triples[0].text, shown.map(fmt).join(" × "), bad.map(([w, x]) => `${fmt(w)} ≠ ${fmt(x)}`).join(", ")));
+    // kolo 9 (a21f): platné hodnoty zadání (po změně „tloušťka bude 12“, po převodu jednotek), ne původní text
+    if (bad.length) mis(tr("rozměry tělesa: zadání {0}, model {1} – {2}", vals.map(fmt).join(" × "), shown.map(fmt).join(" × "), bad.map(([w, x]) => `${fmt(w)} ≠ ${fmt(x)}`).join(", ")));
   }
   if (size && b.totalHeight !== undefined && !eq(size[2], b.totalHeight) && !changed(c, b.totalHeight, size[2])) mis(tr("celková výška: zadání {0}, model {1}", fmt(b.totalHeight), fmt(size[2])));
   // „Ø120 × 12“: válec modelu s tímto Ø musí mít zadanou výšku
@@ -165,6 +169,8 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
       continue;
     }
     tf.forEach((x) => mis(x.text));
+    // kolo 9 (a21f): zahloubení ze zadání proti prvku díry
+    if (bh.cb) out.push(...counterboreFindings(name, bh.d, bh.cb, g.features));
     let extraReported = false;
     // kolo 6 (a21c): „rozteč 80 × 40 souměrně ke středu“ – polohy ze středu obálky (bez směru: varianta, která sedí víc)
     let want = bh.pos;
@@ -195,6 +201,9 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
         }
       });
       for (const l of left.slice(stray.length)) mis(tr("díra {0} v {1}; {2} ze zadání v modelu není", name, fmt(l[0]), fmt(l[1])));
+    } else if (bh.edge && g.bbox) {
+      // kolo 9 (a21f): „25 mm od levé hrany a 15 mm od spodní hrany“, „10 mm od hran“
+      out.push(...edgeFindings(name, bh.edge, H, g.bbox, uv));
     } else if (bh.pcr !== undefined) {
       const radial = (h: MeasureCyl) => {
         const p = uv(h);
@@ -261,6 +270,9 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
     const p = uv(hs[0]);
     add(hs.length > 1 ? tr("díry Ø{0} ({1}×) – zadání je nezná", d, hs.length) : tr("díra Ø{0} v {1}; {2} – zadání ji nezná", d, fmt(p.u), fmt(p.v)));
   }
+
+  // kolo 9 (a21f): kapsa ze zadání (půdorys, hloubka, „uprostřed“) proti kvádru odebranému z horní plochy
+  if (b.pockets?.length && g.bbox) out.push(...pocketFindings(b.pockets, g.features, g.bbox));
 
   // ── prvky, o kterých zadání mlčí (kapsa, zaoblení, sražení, skořepina, závit) – s předlohou je kontroluje protokol R12
   if (!source)

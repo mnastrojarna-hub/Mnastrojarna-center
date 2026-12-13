@@ -16,6 +16,8 @@
  * Čistá funkce bez jádra; vrací převedený text (s „mm“ místo jednotky) a seznam převodů pro protokol.
  */
 
+import { MATERIAL_RES } from "../w25a21f/brief-material";
+
 const UNIT = String.raw`(cm|dm|metrech|metr[uyůe]?|meters?|metres?|metern?|m|in|inch(?:es)?|palc\w*|palec|″|"|zoll)`;
 const isMetre = (u: string) => /^(?:m|metr\w*|meters?|metres?|metern?)$/i.test(u);
 const factorOf = (u: string): number => {
@@ -32,7 +34,7 @@ const labelOf = (u: string): string => {
 /** „in“ jako předložka: za ním anglické / německé slovo místa (ne jednotka) – „8 in the middle“, „4 in X direction“ */
 const IN_PREP = /^\s+(?:the|a|an|each|every|both|all|its|this|that|these|those|one|two|three|four|[xyz](?:[- ]?(?:direction|richtung|axis|achse))?|line|rows?|pattern|circles?|directions?|der|die|das|dem|den|des|ein|eine|einem|einer|jeder|beiden|reihe|richtung|mitte|middle|cent(?:er|re)|kreis|positions?|place|total|width|height|length|depth|diameter|steps?|increments?)\b/i;
 /** norma / materiál / drsnost / formát listu – čísla uvnitř nejsou rozměry (jako stripNorms v brief-facts.ts) */
-const MASK = [/\b(?:ISO|ČSN|CSN|DIN|EN|W\.?\s?Nr\.?)\s*\d[\d\s.-]*[\p{L}-]*/giu, /(?:materiál|material|werkstoff|ocel|steel|stahl)\b[^.;\n]*/giu, /\bRa\s*\d+(?:[.,]\d+)?/gu, /\b\d+\s*D\b/gu];
+const MASK = [...MATERIAL_RES, /\b(?:ISO|ČSN|CSN|DIN|EN|W\.?\s?Nr\.?)\s*\d[\d\s.-]*[\p{L}-]*/giu, /(?:materiál|material|werkstoff|ocel|steel|stahl)\b[^.;\n]*/giu, /\bRa\s*\d+(?:[.,]\d+)?/gu, /\b\d+\s*D\b/gu];
 const GLOBAL = new RegExp(String.raw`(?:rozmer\w*|mir[ay]|kot[ay]|vse|vsechn\w*|udaj\w*|dimensions?|all|measurements?|masse|abmessungen|angaben|alle)\s+(?:jsou\s+|je\s+|are\s+|sind\s+)?(?:uveden\w*\s+|given\s+|angegeben\s+)?(?:v|ve|in)\s+${UNIT}(?![\p{L}])`, "u");
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 /** číslo; před ním smí být Ø, R (poloměr) nebo x („80x50“), jiné písmeno ne (M8, H7, A3) */
@@ -50,7 +52,7 @@ function notLength(s: string, at: number, len: number): boolean {
   if (/[MHhgGfFkKjJ]$/u.test(before) && !/[Ø⌀R]$/u.test(before)) return true; // M8, H7 (Ø a R jsou rozměr)
   if (/^\s*°/u.test(after)) return true;
   if (/^\s*[×x*]\s*(?=[Ø⌀]|M\d|\p{L})/u.test(after) && !/^\s*[×x*]\s*(?:cm|dm|in|mm)\b/u.test(after)) return true; // 4× Ø8, 2x M8
-  if (/^\s*(?:diry|dira|der|otvor\w*|zub\w*|lopat\w*|draz\w*|rez\w*|kus\w*|ks|holes?|teeth|tooth|blades?|slots?|grooves?|pcs|bohrung\w*|zahn\w*|zahne|schaufel\w*|nut\w*|stuck|x\b|times)\b/u.test(fold(after))) return true;
+  if (/^\s*(?:diry|dira|der|otvor\w*|zub\w*|lopat\w*|draz\w*|rez\w*|kus\w*|ks|holes?|teeth|tooth|blades?|slots?|grooves?|pcs|bohrung\w*|zahn\w*|zahne|schaufel\w*|nut\w*|stuck|x\b(?!\s*\d)|times)\b/u.test(fold(after))) return true; // kolo 9 (a21f): „4 x 2 x 1/2 in“ – x mezi čísly je rozměr
   return false;
 }
 

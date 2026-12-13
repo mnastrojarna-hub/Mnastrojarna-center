@@ -46,6 +46,10 @@ export type BriefHole = {
   tdepth?: number;
   /** kolo 7 (a21d): výslovná hloubka vrtání závitové díry („hloubka díry 14“, „vrtání 14“) */
   ddepth?: number;
+  /** kolo 9 (a21f): zahloubení („se zahloubením Ø15 hloubky 9“) – w25a21f/brief-part.ts */
+  cb?: { d?: number; depth?: number };
+  /** kolo 9 (a21f): poloha od hran („25 mm od levé hrany a 15 mm od spodní hrany“, „10 mm od hran“) */
+  edge?: EdgePos;
 };
 export type BriefKind = "pocket" | "fillet" | "chamfer" | "shell" | "thread";
 export type BriefFacts = {
@@ -64,12 +68,19 @@ export type BriefFacts = {
   units?: string;
   /** kolo 8 (a21e): čísla bez jednotky v zadání s jednotkou (mm, nebo jednotka zadání?) – otázka v protokolu (R23) */
   unitQ?: { unit: string; nums: string[] }[];
+  /** kolo 9 (a21f): kapsy zadání („vybrání 20 × 20 hloubky 5 uprostřed“) – w25a21f/brief-part.ts */
+  pockets?: BriefPocket[];
+  /** kolo 9 (a21f): změna „X bude N“, jejíž starou hodnotu nejde určit – otázka (R23) */
+  setQ?: string[];
 };
 
 import { applyChanges, briefChanges, mergeAcross, sumWithin, type BriefChange } from "./brief-change";
 import { briefNormalize } from "../w25a21d/brief-normalize";
 import { resolveChanges } from "../w25a21d/change-resolve";
 import { CENTER_W, symCount, symOf, type BriefSym } from "./brief-layout";
+import { MATERIAL_RES } from "../w25a21f/brief-material";
+import { briefPockets, centerPositions, counterboreOf, edgePosOf, holeDepthOutside, type BriefPocket, type EdgePos } from "../w25a21f/brief-part";
+import { noop, resolveSet, setChanges, setQuestion } from "../w25a21f/brief-set";
 
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const NUM = String.raw`-?\d+(?:[.,]\d+)?`;
@@ -82,7 +93,8 @@ const blank = (s: string, a: number, b: number) => s.slice(0, a) + " ".repeat(b 
 
 /** odstraní označení norem a materiálu (nejsou rozměry) – se zachováním délky textu */
 function stripNorms(t: string): string {
-  const res = [/\b(?:ISO|ČSN|CSN|DIN|EN|W\.?\s?Nr\.?)\s*\d[\d\s.-]*[\p{L}-]*/giu, /(?:materiál|material|werkstoff|ocel|steel|stahl)\b[^.;\n]*/giu, /\bRa\s*\d+(?:[.,]\d+)?/gu, /\b\d+\s*D\b/gu];
+  // kolo 9 (a21f): označení materiálu (EN AW-6082, S235JR, 1.4301…) – „6082“ není rozměr
+  const res = [...MATERIAL_RES, /\b(?:ISO|ČSN|CSN|DIN|EN|W\.?\s?Nr\.?)\s*\d[\d\s.-]*[\p{L}-]*/giu, /(?:materiál|material|werkstoff|ocel|steel|stahl)\b[^.;\n]*/giu, /\bRa\s*\d+(?:[.,]\d+)?/gu, /\b\d+\s*D\b/gu];
   for (const re of res) t = t.replace(re, (m) => " ".repeat(m.length));
   return t;
 }
@@ -286,7 +298,10 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     }
     const n = cnt ? Number(cnt[1]) : lin ? Number(lin[1]) : pos.length ? pos.length : sym ? symCount(sym) : single ? 1 : null;
     const angM = /(-?\d+(?:[.,]\d+)?)\s*°/.exec(t);
-    const depthM = /(?:hloubk\w*|hl\.|depth|deep|tief\w*)\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
+    // kolo 9 (a21f): hloubka zahloubení není hloubka díry
+    const cb = counterboreOf(ft);
+    const depthM = holeDepthOutside(ft, cb);
+    const edge = pos.length ? null : edgePosOf(ft, t);
     // kolo 7 (a21d, P2): závitová díra – hloubka závitu a hloubka vrtání zvlášť
     const isTh = !!(th && (!dia || th.index < dia.at));
     const tdM = isTh ? /(?:hloubk\w*\s+zavit\w*|zavit\w*\s+(?:do\s+)?hloubk\w*|delk\w*\s+zavit\w*|thread\s+(?:depth|length)|depth\s+of\s+(?:the\s+)?thread|gewindetiefe|gewindelange)\s*(?:je\s+|=\s*|of\s+|von\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft) : null;
@@ -307,6 +322,8 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
       through: /\b(?:skrz|pruchoz\w*|through|thru|durch|durchgehend\w*)\b/.test(ft),
       ...(isTh ? { ...(genD ? { depth: numOf(genD[1]) } : {}), ...(tdM ? { tdepth: numOf(tdM[1]) } : {}), ...(ddM ? { ddepth: numOf(ddM[1]) } : {}) } : depthM ? { depth: numOf(depthM[1]) } : {}),
       ...(!isTh && dia && briefChanges(t).some((ch) => ch.dia && Math.abs(ch.from - dia.v) <= 0.011) ? { chgRef: true } : {}),
+      ...(cb ? { cb: { ...(cb.d !== undefined ? { d: cb.d } : {}), ...(cb.depth !== undefined ? { depth: cb.depth } : {}) } } : {}),
+      ...(edge ? { edge } : {}),
     });
   }
   return out;
@@ -340,6 +357,13 @@ export function briefFacts(texts0: readonly string[]): BriefFacts {
 function factsOfTexts(texts: readonly string[]): BriefFacts {
   const uniq0 = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
   const all = uniq0.flatMap(briefChanges);
+  // kolo 9 (a21f, V8-3): „tloušťka bude 12“ – stará hodnota z údajů zadání před změnou, v pořadí zápisu (platí poslední)
+  const setQ: string[] = [];
+  for (const sc of uniq0.flatMap(setChanges)) {
+    const c = resolveSet(sc, factsWith(texts, all));
+    if (!c) setQ.push(setQuestion(sc));
+    else if (!noop(c)) all.push(c);
+  }
   // kolo 7 (a21d, bod 4): změna bez Ø jen pro rozměr, kterého se týká; nejednoznačná → víc výkladů
   const r = resolveChanges(all, factsWith(texts, []));
   const vs = r.variants.map((ch) => factsWith(texts, ch));
@@ -350,6 +374,7 @@ function factsOfTexts(texts: readonly string[]): BriefFacts {
     main.variants = vs;
     main.ambiguous = r.ambiguous;
   }
+  if (setQ.length) main.setQ = setQ;
   return main;
 }
 
@@ -360,6 +385,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
   let holes: BriefHole[] = [];
   const kinds = new Set<BriefKind>();
   let totalHeight: number | undefined;
+  const pockets: BriefPocket[] = [];
   // stejné zadání zapsané znovu (opakovaný běh téže zakázky) je tentýž požadavek, ne další díra / další obálka
   const uniq = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
   for (const t of uniq) {
@@ -374,6 +400,9 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
     const groups = holes.filter((h) => h.n !== null && h.n > 1);
     if (cOnly.length === 1 && groups.length === 1) groups[0].n = cOnly[0];
     const ft = fold(t);
+    // kolo 9 (a21f): kapsy a „uprostřed“ – polohy středu jsou odvozené ze zadání
+    pockets.push(...briefPockets(ft));
+    for (const v of centerPositions(ft, r.toks.filter((x) => x.role === "len").map((x) => x.v))) toks.push({ v, role: "pos", at: t.length });
     for (const [k, re] of KIND_W) if (re.test(ft)) kinds.add(k);
     const h = /(?:celkov\w*\s+vysk\w*(?:\s+dilu)?|total\s+height|overall\s+height|gesamthohe)\s*(?:je\s+|=\s*|of\s+|von\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft);
     if (h) totalHeight = numOf(h[1]);
@@ -382,7 +411,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
   totalHeight = ch.totalHeight;
   // tatáž obálka zapsaná ve více zadáních (i po změně) je jeden údaj
   const tup = [...new Map(tuples.map((x) => [x.vals.map((v) => `${v.dia ? "Ø" : ""}${v.v}`).join("×"), x])).values()];
-  return { toks, tuples: tup, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}) };
+  return { toks, tuples: tup, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}), ...(pockets.length ? { pockets } : {}) };
 }
 
 /** jen čísla (rozměry) zadání – počty kusů nejsou rozměry */

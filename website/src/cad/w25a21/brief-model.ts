@@ -76,5 +76,7 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
       geom.push({ kind: "added", text: tr("geometrie modelu nezměřena ({0}) – díry a obálku nelze porovnat se zadáním", e instanceof Error ? e.message : String(e)) });
     }
   }
+  // kolo 9 (a21f, V8-3 / V8-4): materiál a tolerance ze zadání, nevyřešená změna „X bude N“
+  if (briefs.length && (doc.kind ?? "part") === "part") geom.push(...(await import("../w25a21f/brief-extra")).briefExtraFindings(briefs, doc, rows, facts));
   return { extra, geom, deriv, ...(sketch ? { sketch } : {}) };
 }
