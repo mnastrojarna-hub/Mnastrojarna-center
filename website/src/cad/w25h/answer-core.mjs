@@ -11,6 +11,8 @@
 //
 // Čistý JavaScript bez závislostí: stejnou funkci volá MNCAD (mncad odpoved, MCP, API) i hodnotitel agent-test/score.mjs.
 
+import { checkExact } from "../w25r24z/answer-exact.mjs";
+
 /** složení textu pro porovnání: malá písmena, bez diakritiky, ß → ss */
 export const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/ß/g, "ss");
 
@@ -278,10 +280,18 @@ export function classifySentence(sent, msg, ctx = {}) {
 }
 
 /**
- * Kontrola odpovědi agenta proti zprávě MNCADu.
- * `missing` = řádky zprávy, které v odpovědi chybí nebo jsou změněné; `extra` = přidané věty mimo povolené druhy.
+ * Kontrola odpovědi agenta proti zprávě MNCADu – PŘESNÁ SHODA (vlna 25 kolo 10, r24z: rozhodnutí projektu, slovník nevinných
+ * doplňků skončil). Odpověď = podepsaná zpráva beze změny a nic jiného; rozdíl `missing` (doplnit) a `extra` (odstranit).
  */
 export function checkAnswer(message, answer) {
+  return checkExact(message, answer);
+}
+
+/**
+ * Dřívější volná kontrola (kola 8–9: rámec, otázky jinými slovy, zopakování) – už se NEPOUŽÍVÁ pro rozhodnutí; zůstává jen
+ * pro srovnání v testech. `missing` = řádky zprávy, které v odpovědi chybí nebo jsou změněné; `extra` = přidané věty.
+ */
+export function checkAnswerLoose(message, answer) {
   const msg = parseMessage(message);
   const want = new Map();
   for (const l of msg.lines) want.set(l, (want.get(l) ?? 0) + 1);

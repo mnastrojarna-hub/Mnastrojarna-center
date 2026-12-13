@@ -43,7 +43,7 @@ describe("souhra kola 8: otázka předávací zprávy u „?“ jen části kót
     return runScript(new MemoryWorkspace(), lines.join("\n"), hostOf());
   };
 
-  it("poloha: K POTVRZENÍ, otázka na toleranci polohy; zopakovaná otázka projde, cizí žádost ne", async () => {
+  it("poloha: K POTVRZENÍ, otázka na toleranci polohy; odpověď = zpráva, nic navíc (ani zopakovaná otázka)", async () => {
     const r = await run([...BASE, "kóta a3 doplní zákazník poloha", "předat"]);
     const d = handoverDataOf(r)!;
     expect(d.state).toBe("k-potvrzeni");
@@ -52,7 +52,8 @@ describe("souhra kola 8: otázka předávací zprávy u „?“ jen části kót
     expect(msg).toMatch(/kóta a3 „[^“]*\(poloha\?\)“ – jaká je tolerance polohy\?/);
     expect(msg).not.toMatch(/jaká je správná hodnota/);
     expect(checkAnswer(msg, msg).ok).toBe(true);
-    expect(checkAnswer(msg, `${msg}\nJaká je tolerance polohy u kóty a3?`).ok).toBe(true);
+    // kolo 10 (r24z, R24 přesně): otázka už ve zprávě je – zopakovaná navíc = text navíc
+    expect(checkAnswer(msg, `${msg}\nJaká je tolerance polohy u kóty a3?`).ok).toBe(false);
     expect(checkAnswer(msg, `${msg}\nRozměry si prosím zkontrolujte sami.`).ok).toBe(false);
   }, 300_000);
 

@@ -1,0 +1,17 @@
+# vlna 25 kolo 10, stopa r24z – R24 přesná shoda odpovědi, hák Stop nad celým tahem, detektor žádostí v textu agenta (w25r24z/*)
+  … a dalších {0} rozdílů	  … und {0} weitere Unterschiede
+  doplň: „{0}“	  ergänzen: „{0}“
+  odstraň: „{0}“	  entfernen: „{0}“
+(název nepřevzat – R24)	(Name nicht übernommen – R24)
+──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem a ničím jiným ────	──── MNCAD-ÜBERGABENACHRICHT ({0}) – antworte dem Nutzer genau mit diesem Text und sonst nichts ────
+✓ odpověď = předávací zpráva MNCADu ({0}) beze změny	✓ Antwort = MNCAD-Übergabenachricht ({0}) unverändert
+✗ handover.agent-text: název dílu „{0}“ žádá uživatele o kontrolu nebo přenáší odpovědnost ({1}) – do předávací zprávy se nedostane; přejmenuj díl (název …), jinak předat = BLOKOVÁNO (R24)	✗ handover.agent-text: Teilename „{0}“ bittet den Nutzer um Prüfung oder schiebt Verantwortung ab ({1}) – er kommt nicht in die Übergabenachricht; Teil umbenennen (název …), sonst předat = BLOCKIERT (R24)
+✗ odpověď se liší od předávací zprávy MNCADu ({0}) – R24: odpověď = zpráva beze změny a nic jiného	✗ die Antwort weicht von der MNCAD-Übergabenachricht ab ({0}) – R24: Antwort = die Nachricht unverändert und sonst nichts
+✗ text agenta v tomto tahu žádá uživatele o kontrolu nebo přenáší odpovědnost (R24): {0}	✗ Agententext in diesem Zug bittet den Nutzer um Prüfung oder schiebt Verantwortung ab (R24): {0}
+důvod BLOKOVÁNO	BLOCKIERT-Grund
+název dílu žádá o kontrolu nebo přenáší odpovědnost – do zprávy nepřevzat (R24): přejmenuj díl (název …) a předat znovu	der Teilename bittet um Prüfung oder schiebt Verantwortung ab – nicht in die Nachricht übernommen (R24): Teil umbenennen (název …) und erneut übergeben
+Odpověz uživateli jen zprávou {0} beze změny – nic nepřidávej (pozdrav, otázky ani shrnutí); otázky ke kótám „?“ už ve zprávě jsou. Ověřuje MNCAD protokolem, ne uživatel.	Antworte dem Nutzer nur mit der Nachricht {0} unverändert – füge nichts hinzu (keinen Gruß, keine Fragen, keine Zusammenfassung); Fragen zu „?“-Maßen stehen schon darin. MNCAD prüft per Protokoll, nicht der Nutzer.
+poznámka předání	Übergabenotiz
+poznámka předání žádala o kontrolu nebo přenášela odpovědnost (R24) – předat znovu bez ní	die Übergabenotiz bat um Prüfung oder schob Verantwortung ab (R24) – ohne sie erneut übergeben
+{0} „{1}“ žádá uživatele o kontrolu nebo přenáší odpovědnost ({2}) – do předávací zprávy se nedostane, nahlášeno (R24)	{0} „{1}“ bittet den Nutzer um Prüfung oder schiebt Verantwortung ab ({2}) – kommt nicht in die Übergabenachricht, gemeldet (R24)
+název dílu, důvod BLOKOVÁNO ani poznámka nesmí žádat o kontrolu ani přenášet odpovědnost – ověřuje MNCAD: název krátce (název Deska), důvod jen věcně (co chybí / co MNCAD neumí), pak předat znovu	weder Teilename, BLOCKIERT-Grund noch Notiz dürfen um Prüfung bitten oder Verantwortung abschieben – MNCAD prüft: kurzer Name (název Deska), Grund nur sachlich (was fehlt / was MNCAD nicht kann), dann erneut übergeben

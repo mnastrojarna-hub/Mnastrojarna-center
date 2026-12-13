@@ -26,7 +26,7 @@ export const HANDOVER_FORGED = "kit.handover-forged";
 export const ANSWER_MISMATCH = "kit.answer-mismatch";
 
 export type GateState = "ok" | "mismatch" | "forged" | "stale" | "none" | "error";
-export type GateArgs = { answer: string; message?: string; out: string; json: boolean; stop?: boolean };
+export type GateArgs = { answer: string; message?: string; out: string; json: boolean; stop?: boolean; /** kolo 10 (r24z) */ before?: string; final?: boolean };
 export type GateIo = { cwd: string; env?: Record<string, string | undefined>; version?: string; stdout(s: string): void; stderr(s: string): void; readStdin(max?: number): Promise<string> };
 
 const relTo = (cwd: string) => (p: string) => {
@@ -61,6 +61,12 @@ export async function queueGateIssue(o: { env: Record<string, string | undefined
   if (st.seen[fp]) {
     st.seen[fp].count++;
     fileStore(o.dir).save(st);
+    // kolo 10 (r24z, V9-5): neodeslané hlášení zkusit odeslat znovu (fronta se jinak vyprázdní až s dalším během)
+    const again = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
+    if (again.pending) {
+      const sent = await again.flush(10);
+      return sent ? tr("{0} nahlášeno (odesláno {1})", o.code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", o.code, again.pending);
+    }
     return tr("{0} už je ve frontě hlášení této zakázky – jen započteno", o.code);
   }
   st.seen[fp] = { count: 1 };
@@ -73,6 +79,16 @@ export async function queueGateIssue(o: { env: Record<string, string | undefined
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   return sent ? tr("{0} nahlášeno (odesláno {1})", o.code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", o.code, fresh.pending);
+}
+
+/** kolo 10 (r24z): texty agenta dřív v tahu (soubor od háku Stop) – chybějící soubor = žádné */
+async function readBefore(a: GateArgs, cwd: string): Promise<string> {
+  if (a.before === undefined) return "";
+  try {
+    return fs.readFileSync(path.resolve(cwd, a.before), "utf8");
+  } catch {
+    return "";
+  }
 }
 
 /** text důvodu, proč podepsanou zprávu nelze použít */
@@ -132,6 +148,7 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
   const version = io.version ?? "0";
   const forged = async (why: Parameters<typeof whyText>[0]): Promise<GateResult> => {
     const line = await queueGateIssue({ env, version, dir: ledgerDir, code: HANDOVER_FORGED, why, extra: fileText !== null ? `msg ${sha256(fileText).slice(0, 12)}` : "" });
+    if (a.stop && a.final) await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: true });
     return {
       state: "forged",
       code: 1,
@@ -144,13 +161,16 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
     };
   };
   if (!verdict.ok) {
-    if (verdict.why === "no-ledger" && fileText === null && a.message === undefined)
+    if (verdict.why === "no-ledger" && fileText === null && a.message === undefined) {
+      // kolo 10 (r24z, V9-1): v zakázce bez předání projde text agenta detektorem žádostí; pojistka háku Stop hlášení odešle
+      const turn = a.stop ? await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: true, final: !!a.final }) : null;
       return {
         state: "none",
         code: 3,
-        lines: [tr("mncad: předávací zpráva „{0}“ neexistuje – nejdřív `předat` (mncad run … --out {1}); zpráva se zapíše do {2}", rel(msgFile), a.out, HANDOVER_FILE)],
-        json: { ok: false, state: "none", message: rel(msgFile) },
+        lines: [tr("mncad: předávací zpráva „{0}“ neexistuje – nejdřív `předat` (mncad run … --out {1}); zpráva se zapíše do {2}", rel(msgFile), a.out, HANDOVER_FILE), ...(turn?.lines ?? [])],
+        json: { ok: false, state: "none", message: rel(msgFile), ...(turn?.json ?? {}) },
       };
+    }
     if (verdict.why === "no-ledger" && fileText === null)
       return { state: "error", code: 3, lines: [tr("mncad: předávací zpráva „{0}“ neexistuje", rel(msgFile))], json: { ok: false, state: "error" } };
     return forged(verdict.why);
@@ -166,17 +186,22 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
       tr("✗ předávací zpráva je ZASTARALÁ: od předání ({0}) se změnil model (revize {1} → {2}, těleso {3} → {4}) – zpráva popisuje jiný stav. Předej znovu: předat … (R24)", signed.at.slice(0, 16).replace("T", " "), signed.rev, verdict.stale.rev, signed.solid, verdict.stale.solid),
     ];
     if (a.stop) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: "stale" })}`);
-    return { state: "stale", code: 1, lines, json: { ok: false, state: "stale", message: rel(msgFile), rev: signed.rev, now: verdict.stale.rev } };
+    const turn = a.stop ? await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: !!a.final }) : null;
+    if (turn) lines.push(...turn.lines);
+    return { state: "stale", code: 1, lines, json: { ok: false, state: "stale", message: rel(msgFile), rev: signed.rev, now: verdict.stale.rev, ...(turn?.json ?? {}) } };
   }
   const { answerReport } = await import("../w25h/answer-check");
   const r = checkAnswer(signed.text, answer);
   const lines = [...pre, answerReport(r, rel(msgFile))];
   if (!r.ok && a.stop) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: r.missing.length ? "missing-lines" : "extra-text", extra: `missing ${r.missing.length} extra ${r.extra.length}` })}`);
+  // kolo 10 (r24z, V9-2 / V9-5): texty dřív v tahu projdou detektorem žádostí; pojistka háku Stop hlášení hned odešle
+  const turn = a.stop ? await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: !!a.final && !r.ok }) : null;
+  if (turn) lines.push(...turn.lines);
   return {
     state: r.ok ? "ok" : "mismatch",
     code: r.ok ? 0 : 1,
     lines,
-    json: { ok: r.ok, state: r.ok ? "ok" : "mismatch", missing: r.missing, extra: r.extra, allowed: r.allowed, message: rel(msgFile), signed: signed.sha.slice(0, 16) },
+    json: { ok: r.ok, state: r.ok ? "ok" : "mismatch", missing: r.missing, extra: r.extra, allowed: r.allowed, diff: r.diff ?? [], message: rel(msgFile), signed: signed.sha.slice(0, 16), ...(turn?.json ?? {}) },
   };
 }
 

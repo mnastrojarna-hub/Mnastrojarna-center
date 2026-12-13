@@ -60,11 +60,12 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     return out.textContent();
   };
   await run('zakázka začít model "Deska zkouška"\nnový díl "Deska zkouška"\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\nkóta a2 doplní zákazník');
-  const log = await run('předat "Hotovo, prosím zkontrolujte si rozměry."');
+  // vlna 25 kolo 10 (r24z): poznámka se žádostí o kontrolu je ✗ handover.agent-text (e2e cad-w25-r24z); tady věcná poznámka
+  const log = await run('předat "Model podle zadání dokončen."');
   fs.writeFileSync(S + 'r24m-console.txt', log);
   const blk = (log.split('──── PŘEDÁVACÍ ZPRÁVA MNCADu')[1] || '').split('──── konec předávací zprávy')[0];
   ok(/Stav: K POTVRZENÍ/.test(blk) && /kóta a2 „[^“]*\?“ – jaká je správná hodnota\?/.test(blk), 'konzole: předávací zpráva K POTVRZENÍ s otázkou na a2');
-  ok(!/zkontrolujte/i.test(blk), 'konzole: zpráva bez volného textu agenta');
+  ok(!/dokončen/i.test(blk), 'konzole: zpráva bez volného textu agenta');
   await p.screenshot({ path: S + 'r24m-console.png' });
   ok(!errs.length, 'bez chyb stránky ' + errs.slice(0, 2).join(' | '));
   await b.close();

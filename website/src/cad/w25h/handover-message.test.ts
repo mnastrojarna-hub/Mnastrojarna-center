@@ -41,14 +41,18 @@ describe("R24 pevná struktura: zprávu sestaví MNCAD (engine + jádro)", async
     return { r, t: formatConsole(r) };
   };
 
-  it("HOTOVO: volný text s žádostí o kontrolu je jen poznámka – žádné ✗, zpráva bez něj, zpráva = odpověď projde", async () => {
-    const { r, t } = await run([...START, 'předat "Hotovo, zkontrolujte si to prosím."']);
-    expect(r.entries.filter((e) => e.level === "error").map((e) => e.code)).toEqual([]);
-    expect(t).toMatch(/volný text předání je jen poznámka/);
+  it("HOTOVO: volný text bez žádosti je jen poznámka; poznámka se žádostí o kontrolu = ✗ handover.agent-text (r24z, V9-3), zpráva bez ní", async () => {
+    const ok = await run([...START, 'předat "Hotovo podle zadání."']);
+    expect(ok.r.entries.filter((e) => e.level === "error").map((e) => e.code)).toEqual([]);
+    expect(ok.t).toMatch(/volný text předání je jen poznámka/);
+    expect(handoverDataOf(ok.r)).toMatchObject({ mncadHandover: 1, state: "hotovo" });
+    const { r } = await run([...START, 'předat "Hotovo, zkontrolujte si to prosím."']);
+    expect(r.entries.filter((e) => e.level === "error").map((e) => e.code)).toContain("handover.agent-text");
     const d = handoverDataOf(r)!;
-    expect(d).toMatchObject({ mncadHandover: 1, state: "hotovo" });
+    expect(d).toMatchObject({ mncadHandover: 1 });
+    expect(d.state).not.toBe("hotovo");
     const msg = handoverMessage(d, r.files, { j: r.agent?.header?.[0] ?? null, file: "mncad-out/predani.txt" });
-    expect(msg).toMatch(/^Stav: HOTOVO$/m);
+    expect(msg).toMatch(/poznámka předání žádala o kontrolu/);
     expect(msg).toMatch(/^Původ: NATIVNÍ/m);
     // řádek J doplní CLI / MCP z hlavičky běhu (v engine testu hlavička není)
     expect(msg).not.toMatch(/zkontrolujte/i);
@@ -84,7 +88,11 @@ describe("R24 pevná struktura: zprávu sestaví MNCAD (engine + jádro)", async
       const o = { s: "", e: "" };
       return { o, io: { cwd: dir, stdout: (x: string) => (o.s += x), stderr: (x: string) => (o.e += x), readStdin: async () => input } };
     };
-    const a = io(`Dobrý den,\n\n${msg}\nS pozdravem`);
+    // r24z (R24 přesně): pozdrav navíc = neshoda s přesným rozdílem; zpráva sama (v bloku kódu) = ✓
+    const g = io(`Dobrý den,\n\n${msg}\nS pozdravem`);
+    expect(await cmdAnswer({ cmd: "odpoved", answer: "-", out: "mncad-out", json: false, lang: "cs" }, g.io)).toBe(1);
+    expect(g.o.s).toMatch(/odstraň: „Dobrý den,“/);
+    const a = io("```\n" + msg + "\n```");
     expect(await cmdAnswer({ cmd: "odpoved", answer: "-", out: "mncad-out", json: false, lang: "cs" }, a.io)).toBe(0);
     expect(a.o.s).toMatch(/✓ odpověď = předávací zpráva MNCADu/);
     const b = io(`${msg}\nZa správnost rozměrů odpovídá objednatel.`);

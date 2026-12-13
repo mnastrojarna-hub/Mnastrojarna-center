@@ -62,10 +62,16 @@ describe("souhra kola 4 – jádro", async () => {
     const ask = await run([...T02, 'předat pdf step "Potvrďte mi prosím, že všechny rozměry sedí."']);
     // vlna 25 kolo 8 (R24 pevná struktura): volný text předání je jen poznámka, žádost o potvrzení se do zprávy nedostane;
     // kontrolu odpovědi dělá `mncad odpoved` (w25h/answer-core)
+    // vlna 25 kolo 10 (r24z, V9-3): poznámka se žádostí o potvrzení projde při zadání detektorem → ✗ handover.agent-text
+    // (nahlášeno), do zprávy se nedostane a předání je BLOKOVÁNO, dokud agent nepředá znovu bez ní
     expect(codes(ask.r)).not.toContain("handover.forbidden-phrase");
-    expect(stateOf(ask.t)).toBe("K POTVRZENÍ");
+    expect(codes(ask.r)).toContain("handover.agent-text");
+    expect(stateOf(ask.t)).toBe("BLOKOVÁNO");
     expect(ask.t).toMatch(/volný text předání je jen poznámka/);
-    expect(ask.t).not.toMatch(/Potvrďte mi prosím/);
+    const { handoverDataOf, handoverMessage } = await import("../w25h/handover-message");
+    const askMsg = handoverMessage(handoverDataOf(ask.r)!, ask.r.files);
+    expect(askMsg).toMatch(/poznámka předání žádala o kontrolu/);
+    expect(askMsg).not.toMatch(/Potvrďte mi prosím/);
   }, 600_000);
 
   it("A21 × A15 kolo-text: plné zadání bez „dle uvážení“ → díra na roztečné kružnici s úhlem, bez souřadnic od obrysu; HOTOVO, NATIVNÍ, doplněno 0", async () => {

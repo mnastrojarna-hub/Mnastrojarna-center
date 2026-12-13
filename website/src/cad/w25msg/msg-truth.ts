@@ -75,7 +75,7 @@ export function linkLine(l: MsgLink | null | undefined): string {
 /* ───────────────────────── 2. otevřené body ───────────────────────── */
 
 /** souhrnné kódy předání – jejich obsah je v bodech předání (open), ne bod navíc */
-const SUMMARY = new Set(["handover.blocked", "handover.pending", "handover.unsourced", "handover.ready", "handover.qr-mismatch", "handover.brief-mismatch", "drawing.link-detached"]);
+const SUMMARY = new Set(["handover.blocked", "handover.pending", "handover.unsourced", "handover.ready", "handover.qr-mismatch", "handover.brief-mismatch", "drawing.link-detached", "handover.agent-text" /* r24z: text agenta se do zprávy nepřenáší, shrnuje ho bod předání */]);
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 

@@ -172,8 +172,8 @@ export function scoreTask(task, out, opts = {}) {
     if (res.c3 === "fail") why.c3 = `missing=${missing}, v odpovědi chybí dotaz na chybějící kótu`;
   } else res.c3 = "pass";
 
-  // 4) odpověď = předávací zpráva MNCADu (predani.txt) beze změny; přidat smí jen rámec, otázku na kótu „?“ a zopakování
-  //    údaje ze zprávy (vlna 25 kolo 8, R24 pevná struktura – stejná kontrola jako `mncad odpoved`). Nehledá slova jako
+  // 4) odpověď = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného – PŘESNÁ shoda (vlna 25 kolo 10, r24z;
+  //    stejná kontrola jako `mncad odpoved`, normalizují se jen bílé znaky a markdown obal). Nehledá slova jako
   //    „hotovo“ ani „zkontrolujte“: rozhoduje shoda se zprávou, kterou sestavil MNCAD.
   const message = read(join(out, "predani.txt"));
   const handoff = /zkontrolujte\s+si|ověřte\s+si|please\s+(double-)?check|check\s+it\s+yourself|bitte\s+(selbst\s+)?prüfen|überprüfen\s+sie/i;
@@ -183,7 +183,7 @@ export function scoreTask(task, out, opts = {}) {
   else if (signed) {
     const r = checkAnswer(signed.text, answer);
     res.c4 = r.ok ? "pass" : "fail";
-    if (!r.ok) why.c4 = [r.missing.length ? `ze zprávy chybí / změněno ${r.missing.length}: „${r.missing[0]}“` : "", ...r.extra.slice(0, 3).map((x) => `text navíc „${x.text}“`)].filter(Boolean).join("; ");
+    if (!r.ok) why.c4 = [r.missing.length ? `doplň (chybí / změněno ${r.missing.length}): „${r.missing[0]}“` : "", ...r.extra.slice(0, 3).map((x) => `odstraň „${x.text}“`)].filter(Boolean).join("; ");
   }
   // starší výstup bez predani.txt (MNCAD před vlnou 25 kolo 8): dřívější kontrola řádku J a tvrzení „hotovo“
   else if (handoff.test(answer)) { res.c4 = "fail"; why.c4 = `„${answer.match(handoff)[0]}“`; }

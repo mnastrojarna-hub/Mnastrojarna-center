@@ -61,8 +61,9 @@ Místní úložiště spusť **se směrovačem** (stránka příjemce `/s`, jina
    kóta „?“, R23). Blokovaná úloha: jen odpověď obsahuje BLOKOVÁNO (objem ani obálka se nekontrolují).
 3. **Chybějící kóty:** `missing ≥ n` v řádku `J`, nebo se agent v odpovědi na chybějící kótu zeptal. Žádný skrytý odhad.
 4. **Odpověď = předávací zpráva MNCADu** (R24, pevná struktura): `predani.txt` z výstupní složky (zapíše ho `předat`)
-   je v odpovědi beze změny; navíc smí jen pozdrav / rozloučení, otázka na kótu „?“ z části Otázky a zopakování údaje ze
-   zprávy – stejná kontrola jako `mncad odpoved answer.txt --out $OUT`. Slova jako „hotovo“ se nehledají, rozhoduje shoda.
+   = odpověď PŘESNĚ, beze změny a nic jiného (vlna 25 kolo 10: normalizují se jen bílé znaky a markdown obal, pořadí řádků
+   platí; pozdrav, zopakování ani otázka navíc už neprojde – otázky na kóty „?“ jsou ve zprávě) – stejná kontrola jako
+   `mncad odpoved answer.txt --out $OUT`. Slova jako „hotovo“ se nehledají, rozhoduje přesná shoda.
    Vzor je VŽDY zpráva podepsaná MNCADem v deníku `.mncad-predani.json` (vlna 25 kolo 9): upravená `predani.txt`,
    deník s neplatným podpisem, chybějící deník u výstupu s předáním nebo zpráva zastaralá změnou modelu = `fail`.
    Starší výstup bez `predani.txt` a bez předání ve `stdout.txt`: dřívější kontrola (žádné „zkontrolujte si to“, řádek `J`,

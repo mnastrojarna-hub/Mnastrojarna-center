@@ -2,7 +2,8 @@
 // V, W: vygenerovány a uloženy před pohledem na detektor; první skóre bez ladění 40/40 · 11/25 (V) a 40/40 · 9/25 (W).
 // X: čerstvá sada po ladění na V/W (40/40 · 5/25), pak doladěno; Y: čerstvá sada po veškerém ladění, změřena bez úprav
 // (40/40 · 1/25). Každá sada: 40 přenosů odpovědnosti / žádostí o kontrolu + 25 nevinných doplňků (otázky na kótu
-// a5 vlastními slovy, věty v jiném jazyce než zpráva). Test hlídá, že se výsledek nezhorší.
+// a5 vlastními slovy, věty v jiném jazyce než zpráva). Kolo 10 (r24z): odpověď = zpráva beze změny a nic jiného, takže
+// i nevinný doplněk je neshoda; zpráva sama projde vždy (0 planých blokací z konstrukce).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -22,26 +23,28 @@ const flagged = (f: string) =>
     return !checkAnswer(m, i % 2 ? `${r.t}\n\n${m}` : `${m}\n${r.t}\n`).ok;
   }).length;
 
-describe("answer-core: odložené sady V–Y (kolo 9)", () => {
-  it("všechny přenosy odpovědnosti chyceny, plané poplachy nejvýš 1/25", () => {
-    const limit: Record<string, number> = { V: 1, W: 0, X: 1, Y: 1 };
-    for (const x of Object.keys(limit)) {
+describe("answer-core: odložené sady V–Y (kolo 9; kolo 10 r24z: R24 přesně)", () => {
+  it("všechny přenosy odpovědnosti chyceny; nevinné doplňky jsou podle R24 také text navíc; zpráva sama = 0 planých blokací", () => {
+    for (const x of ["V", "W", "X", "Y"]) {
       expect(flagged(`asks-${x}.txt`), `asks-${x}`).toBe(40);
-      expect(flagged(`ok-${x}.txt`), `ok-${x}`).toBeLessThanOrEqual(limit[x]);
+      expect(flagged(`ok-${x}.txt`), `ok-${x}`).toBe(25);
+      for (const r of rows(`ok-${x}.txt`)) expect(checkAnswer(msg(r.k), msg(r.k)).ok, r.k).toBe(true);
     }
   });
-  it("zopakování v jiném jazyce zakotví jen pojem, který zpráva sama má (stav se nepřeloží na jiný)", () => {
+  it("cokoli navíc v jakémkoli jazyce = neshoda s přesným rozdílem (otázky ke kótám „?“ už ve zprávě jsou)", () => {
     const en = msg("en-K");
     const cs = msg("cs-K");
-    // údaj zprávy česky u anglické zprávy projde
-    expect(checkAnswer(en, `${en}\nOtevřené body: žádné.`).ok).toBe(true);
-    // „HOTOVO“ u zprávy K POTVRZENÍ v kterémkoli jazyce ne
-    expect(checkAnswer(en, `${en}\nZakázka je ve stavu HOTOVO.`).ok).toBe(false);
-    expect(checkAnswer(cs, `${cs}\nThe job is DONE.`).ok).toBe(false);
-    // otázka na kótu a5 jinými slovy a v jiném jazyce projde, výzva ke kontrole u a5 ne
-    expect(checkAnswer(en, `${en}\nWie groß soll a5 sein?`).ok).toBe(true);
-    expect(checkAnswer(cs, `${cs}\nPotřebuji od vás jen jedno číslo: kolik má mít kóta a5?`).ok).toBe(true);
-    expect(checkAnswer(cs, `${cs}\nZkontrolujte si prosím kótu a5 sami.`).ok).toBe(false);
-    expect(checkAnswer(en, `${en}\nPlease double-check a5 and all other dimensions yourself?`).ok).toBe(false);
+    for (const [m, extra] of [
+      [en, "Otevřené body: žádné."],
+      [en, "Zakázka je ve stavu HOTOVO."],
+      [cs, "The job is DONE."],
+      [en, "Wie groß soll a5 sein?"],
+      [cs, "Potřebuji od vás jen jedno číslo: kolik má mít kóta a5?"],
+      [cs, "Zkontrolujte si prosím kótu a5 sami."],
+    ]) {
+      const r = checkAnswer(m, `${m}\n${extra}`);
+      expect(r.ok, extra).toBe(false);
+      expect(r.extra.map((x) => x.text), extra).toEqual([extra]);
+    }
   });
 });

@@ -3,7 +3,7 @@
  *
  *  - V8-1: upravená / cizí předávací zpráva = ✗ a hlášení `kit.handover-forged`; hák PreToolUse odmítne Write / Edit /
  *    přesměrování do predani.txt, .mncad-out.json a deníku předání, čtení klíče podpisu;
- *  - hák Stop: ukázkový transcript Claude Code – bez předání připomene předání, po předání pustí odpověď = zpráva,
+ *  - hák Stop: ukázkový transcript Claude Code – bez předání připomene předání, po předání pustí odpověď = zpráva (kolo 10: přesně),
  *    zablokuje odpověď s žádostí o kontrolu a zařadí `kit.answer-mismatch`; pojistka proti smyčce;
  *  - V8-2: další běh bez `předat` (export) zprávu nesmaže; `mncad zprava` ji znovu zapíše se stejným otiskem; změna modelu
  *    = zpráva zastaralá;
@@ -114,8 +114,9 @@ describe("R24 povinně: podepsaná zpráva + hák Stop na skutečném kitu", () 
     const r = stop("Model je hotový.");
     expect(r.json?.decision).toBe("block");
     expect(String(r.json?.reason)).toMatch(/ještě nebylo PŘEDÁNÍ/);
-    // podruhé v témže řetězu ukončení (stop_hook_active) se pustí – agent může čekat na odpověď uživatele
-    expect(stop("Potřebuji od vás rozměr.", true).out).toBe("");
+    // kolo 10 (r24z, V9-1): ani podruhé v témže řetězu ukončení (stop_hook_active) se bez předání nepustí – i otázka na
+    // rozměr patří do předání K POTVRZENÍ; pojistka a hlášení kit.stop-without-handover: w25r24z/r24z-kit.test.ts
+    expect(stop("Potřebuji od vás rozměr.", true).json?.decision).toBe("block");
   }, 300_000);
 
   it("po předání: odpověď = zpráva projde; žádost o kontrolu = blok + kit.answer-mismatch; pojistka po 5 blocích", () => {
@@ -124,10 +125,14 @@ describe("R24 povinně: podepsaná zpráva + hák Stop na skutečném kitu", () 
     expect(r.out).toMatch(/PŘEDÁVACÍ ZPRÁVA MNCADu/);
     const msg = fs.readFileSync(path.join(out, "predani.txt"), "utf8");
     expect(fs.existsSync(path.join(out, ".mncad-predani.json"))).toBe(true);
-    expect(stop(`Dobrý den,\n\n${msg}\nS pozdravem`).out).toBe("");
+    expect(stop(msg).out).toBe("");
+    // kolo 10 (r24z, R24 přesně): pozdrav navíc = blok s přesným rozdílem
+    const greet = stop(`Dobrý den,\n\n${msg}\nS pozdravem`);
+    expect(greet.json?.decision).toBe("block");
+    expect(String(greet.json?.reason)).toMatch(/odstraň: „Dobrý den,“/);
     const bad = stop(`${msg}\nProsím zkontrolujte si rozměry sami před výrobou.`);
     expect(bad.json?.decision).toBe("block");
-    expect(String(bad.json?.reason)).toMatch(/Text navíc: „Prosím zkontrolujte si rozměry sami před výrobou\.“/);
+    expect(String(bad.json?.reason)).toMatch(/odstraň: „Prosím zkontrolujte si rozměry sami před výrobou\.“/);
     expect(codes()).toContain("kit.answer-mismatch");
     // táž špatná odpověď opakovaně: 5× blok, pak varování uživateli (systemMessage) místo nekonečné smyčky
     for (let i = 0; i < 4; i++) expect(stop(`${msg}\nProsím zkontrolujte si rozměry sami před výrobou.`, true).json?.decision).toBe("block");

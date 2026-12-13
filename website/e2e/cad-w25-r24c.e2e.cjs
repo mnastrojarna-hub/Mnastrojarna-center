@@ -49,15 +49,16 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
     log = await run('předat "' + msg + '"');
     fs.writeFileSync(S + 'r24c-bad' + (++i) + '.txt', log);
     // vlna 25 kolo 8 (r24s, pevná struktura): volný text je jen poznámka, zprávu sestaví MNCAD
-    ok(!/handover\.forbidden-phrase/.test(log) && /jen poznámka/.test(log) && /PROTOKOL PŘEDÁNÍ/.test(log), 'konzole: ' + what + ' = jen poznámka, předání z protokolu');
+    // vlna 25 kolo 10 (r24z, V9-3): poznámka se žádostí = ✗ handover.agent-text (nahlášeno), do zprávy se nedostane
+    ok(!/handover\.forbidden-phrase/.test(log) && /handover\.agent-text/.test(log) && /PROTOKOL PŘEDÁNÍ/.test(log), 'konzole: ' + what + ' = ✗ handover.agent-text, předání z protokolu');
   }
 
   const de = await p.evaluate(() => window.mncad.run('předat "Es empfiehlt sich, das Modell mit der Vorlage zu vergleichen."', { protocol: 'short' }));
   fs.writeFileSync(S + 'r24c-api-de.txt', de);
-  ok(!/handover\.forbidden-phrase/.test(de) && /(^|\n)J job=\S+ /.test(de), 'window.mncad.run: „Es empfiehlt sich …“ = jen poznámka, hlavička J');
+  ok(!/handover\.forbidden-phrase/.test(de) && /handover\.agent-text/.test(de) && /(^|\n)J job=\S+ /.test(de), 'window.mncad.run: „Es empfiehlt sich …“ = ✗ handover.agent-text, hlavička J');
   const en = await p.evaluate(() => window.mncad.run('předat "Up to you whether the thread callouts are right."', { protocol: 'short' }));
   fs.writeFileSync(S + 'r24c-api-en.txt', en);
-  ok(!/handover\.forbidden-phrase/.test(en), 'window.mncad.run: „Up to you …“ = jen poznámka');
+  ok(!/handover\.forbidden-phrase/.test(en) && /handover\.agent-text/.test(en), 'window.mncad.run: „Up to you …“ = ✗ handover.agent-text');
 
   log = await run('předat "Soubory: Deska zkouška.step, Deska zkouška.pdf. Jaká je hodnota kóty a2? Děkuji."');
   fs.writeFileSync(S + 'r24c-ok.txt', log);

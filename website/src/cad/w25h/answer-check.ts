@@ -13,6 +13,7 @@ import type { RunReport } from "../engine/protocol-types";
 import { HANDOVER_FILE, handoverDataOf, handoverMessage, messageBlock } from "./handover-message";
 import { checkAnswer } from "./answer-core.mjs";
 import { noteRunState, sealHandover } from "../w25r24m/handover-seal";
+import { answerDiffLines } from "../w25r24z/answer-diff";
 
 type Sink = { writeFixed(name: string, data: string): string };
 
@@ -57,24 +58,10 @@ export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: s
 
 export type AnswerResult = ReturnType<typeof checkAnswer>;
 
-/** text výsledku kontroly odpovědi */
+/** text výsledku kontroly odpovědi – vlna 25 kolo 10 (r24z): přesná shoda, při neshodě přesný rozdíl (w25r24z/answer-diff.ts) */
 export function answerReport(r: AnswerResult, file: string): string {
-  if (r.ok) {
-    const n = (k: string) => r.allowed.filter((a) => a.kind === k).length;
-    return tr("✓ odpověď = předávací zpráva MNCADu ({0}) – přidáno: rámec {1}, otázky na kóty „?“ {2}, zopakování ze zprávy {3}", file, n("frame"), n("question"), n("restate"));
-  }
-  const L = [tr("✗ odpověď se liší od předávací zprávy MNCADu ({0}) – R24", file)];
-  if (r.missing.length) L.push(tr("  chybí nebo je změněno ({0}): {1}", r.missing.length, r.missing.slice(0, 6).map((x) => `„${x}“`).join(" · ")));
-  for (const x of r.extra.slice(0, 10))
-    L.push(
-      x.why === "question"
-        ? tr("  text navíc: „{0}“ – otázka mimo kóty „?“ z části Otázky", x.text)
-        : x.why === "party"
-          ? tr("  text navíc: „{0}“ – zmiňuje stranu, kterou zpráva neuvádí ({1})", x.text, x.words.join(", "))
-          : tr("  text navíc: „{0}“ – slova mimo zprávu: {1}", x.text, x.words.slice(0, 8).join(", ")),
-    );
-  L.push(tr("Odpověz uživateli zprávou {0} beze změny; přidat smíš jen pozdrav a otázky z části Otázky (kóty „?“). Ověřuje MNCAD protokolem, ne uživatel.", file));
-  return L.join("\n");
+  if (r.ok) return tr("✓ odpověď = předávací zpráva MNCADu ({0}) beze změny", file);
+  return answerDiffLines(r, file).join("\n");
 }
 
 export type { AnswerArgs } from "../cli/args";
@@ -83,7 +70,7 @@ import type { AnswerArgs } from "../cli/args";
 /** `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json] [--stop]` – vzor je podepsaná zpráva (w25r24m/answer-gate.ts) */
 export async function cmdAnswer(a: AnswerArgs, io: { cwd: string; env?: Record<string, string | undefined>; version?: string; stdout(s: string): void; stderr(s: string): void; readStdin(max?: number): Promise<string> }): Promise<number> {
   const { runGate } = await import("../w25r24m/answer-gate");
-  const g = await runGate({ answer: a.answer, ...(a.message !== undefined ? { message: a.message } : {}), out: a.out, json: a.json, ...(a.stop ? { stop: true } : {}) }, io);
+  const g = await runGate({ answer: a.answer, ...(a.message !== undefined ? { message: a.message } : {}), out: a.out, json: a.json, ...(a.stop ? { stop: true } : {}), ...(a.before !== undefined ? { before: a.before } : {}), ...(a.final ? { final: true } : {}) }, io);
   if (a.json) io.stdout(JSON.stringify(g.json));
   else if (g.state === "none" || g.state === "error") for (const l of g.lines) io.stderr(l);
   else io.stdout(g.lines.join("\n"));
