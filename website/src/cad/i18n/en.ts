@@ -7265,6 +7265,7 @@ export const EN: Record<string, string> = {
  "odkaz obsahuje dokument zkomprimovaný v části za „#“, kterou prohlížeč na server nikdy neposílá – dokument existuje jen ve zprávě, kterou pošlete.": "the link contains the document compressed in the part after “#”, which the browser never sends to a server – the document exists only in the message you send.",
  "Odkaz odeslaný {0} je snímek dokumentu; od té doby se změnilo: {1}. Příjemce by viděl starší stav.": "The link sent {0} is a snapshot of the document; since then this changed: {1}. The recipient would see an older state.",
  "odkaz ověřit: chybí odkaz – zadejte odkaz nebo kód (odkaz ověřit https://…/s#KÓD), nebo nejdřív „sdílet“": "link verify: the link is missing – give a link or code (link verify https://…/s#CODE), or “share” first",
+ "odkaz ověřit: úložiště odkazů je v tomto běhu vypnuté (--share-store off, zkouška) – odkaz mimo tento počítač se přes síť neověřuje; ověřte ho v běhu s úložištěm (--share-store <URL>)": "link verify: the link store is off in this run (--share-store off, test) – a link stored outside this computer is not verified over the network; verify it in a run with a store (--share-store <URL>)",
  "odkaz ověřit: za „{0}“ chybí heslo": "link verify: the password is missing after “{0}”",
  "Odkaz pomocné geometrie „{0}“ je cyklický.": "The construction geometry reference “{0}” is cyclic.",
  "odkaz předání se jako příjemce neověřil – nepředávat; sdílet znovu a předat odkaz": "the handover link did not verify as a recipient – do not hand it over; share again and deliver link",

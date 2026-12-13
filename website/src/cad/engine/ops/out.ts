@@ -703,6 +703,8 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
   // vlna 25 kolo 9 (msg, ver8 P3): bez adresy i v novém procesu – odkaz zakázky / QR listu (w25msg/job-link.ts)
   const url = v.url ?? lastShareLink()?.url ?? (await import("../../w25msg/job-link")).persistedLinkUrl(runOf(ctx).doc);
   if (!url) throw new Error(tr("odkaz ověřit: chybí odkaz – zadejte odkaz nebo kód (odkaz ověřit https://…/s#KÓD), nebo nejdřív „sdílet“"));
+  // integrace kola 12: s vypnutým úložištěm (ukázky selftestu, --share-store off, zkoušky) se odkaz mimo tento počítač přes síť neověřuje
+  if ((await import("../../w25int12/link-offline")).verifyOffline(ctx.host.share, url)) throw new Error(tr("odkaz ověřit: úložiště odkazů je v tomto běhu vypnuté (--share-store off, zkouška) – odkaz mimo tento počítač se přes síť neověřuje; ověřte ho v běhu s úložištěm (--share-store <URL>)"));
   if (isFileLink(url)) return verifyFileLinkCmd(ctx, e, url); // vlna 25 A09: odkaz na soubor (PDF) jako příjemce
   const { verifyShareLink } = await import("../../share-verify");
   const r = await verifyShareLink(url, v.password ? { password: v.password } : {});
