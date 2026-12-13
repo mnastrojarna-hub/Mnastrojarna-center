@@ -80,10 +80,12 @@ describe("A21 kolo 7 (a21d): změna v jednom zadání, jednotky, závity, polohy
     neshoda(await run([job("Priruba"), T05ONE, ...T01M, "předat"]), /díra Ø42 ze zadání/);
   }, 300_000);
 
-  it("N3: T05 jako DVĚ zadání (T01 + pokyn) → HOTOVO (beze změny chování); T01 → HOTOVO", async () => {
+  // kolo 11 (a21h, záměrná změna): druhé zadání, které mění hodnoty prvního, = K POTVRZENÍ „změnu zadání potvrdí zákazník“
+  // (NESHODA 0 – model odpovídá platnému zadání); pokyn změny v JEDNOM zadání zůstává HOTOVO (T05 v a21g / a21h)
+  it("N3: T05 jako DVĚ zadání (T01 + pokyn) → K POTVRZENÍ (přepis zadání, kolo 11); T01 → HOTOVO", async () => {
     hotovo(await run([job("Priruba"), T01, ...T01M, "předat"]));
     const T05 = 'zadání "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny. Změnit model i výkres; výkres musí odpovídat nové revizi (tolerance H7 na Ø42)."';
-    hotovo(await run([job("Priruba"), T01, ...T01M, "předat", T05, ...T05CHG, "předat"]));
+    potvrzeni(await run([job("Priruba"), T01, ...T01M, "předat", T05, ...T05CHG, "předat"]), /změnu zadání potvrdí zákazník/);
   }, 300_000);
 
   it("N3: minimální příruba – změna ve stejném zadání: model Ø22 HOTOVO, model Ø20 NESHODA, 3 díry Ø22? NESHODA počtu ne – jen jedna díra", async () => {
@@ -178,7 +180,8 @@ describe("A21 kolo 7 (a21d): změna v jednom zadání, jednotky, závity, polohy
     ["k03", [F, "kvádr 60 60 8", "díra 10 skrz v 30 30"], "HOTOVO"],
     ["k04", [V, "válec 80 20", "díra 16 skrz v 0 0 20"], "HOTOVO"],
     ["k05", [U, "kvádr 80 50 10", "díra 8 skrz v 20 20"], "HOTOVO"],
-    ["k06", [...Z, "kvádr 80 50 10", "díra 10 skrz v 20 20"], "HOTOVO"],
+    // kolo 11 (a21h, záměrná změna): změna ve druhém zadání = K POTVRZENÍ (změnu zadání potvrdí zákazník)
+    ["k06", [...Z, "kvádr 80 50 10", "díra 10 skrz v 20 20"], "K POTVRZENÍ", /změnu zadání potvrdí zákazník/],
     ["k07 EN dia", [EN, "kvádr 80 50 12", "díra 8 skrz v 20 20"], "HOTOVO"],
   ];
   for (const [name, lines, want, re] of VER6) {

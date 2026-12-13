@@ -20,6 +20,7 @@ import type { Feature, Vec3 } from "../types";
 import type { BriefFacts, BriefHole, BriefKind } from "./brief-facts";
 import { symPositions } from "./brief-layout";
 import { threadFindings } from "../w25a21d/brief-thread";
+import { droppedHole } from "../w25a21h/brief-drop";
 import { counterboreFindings, edgeFindings, partFindings, pocketFindings, tripleIsPart } from "../w25a21f/brief-part";
 
 export type GeomFinding = { kind: "mismatch" | "added"; text: string };
@@ -256,6 +257,7 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
   // otvor rotačního profilu v ose: poloměr je souřadnice profilu ze zadání („(20,0) … osa Z“ → Ø40) – zadaný tvarem, ne díra navíc
   const profileR = b.toks.filter((t) => t.role === "pos").map((t) => Math.abs(t.v));
   const revolved = g.features.some((f) => !f.suppressed && f.type === "revolve");
+  const droppedSeen = new Set<BriefHole>();
   for (const h of g.holes) {
     if (used.has(h)) continue;
     const at = uv(h);
@@ -263,6 +265,13 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
     if (source && c.sourceNums.some((x) => eq(x, h.diameter) || eq(x / 2, h.diameter / 2))) continue;
     // průměr jiného průměru zadání v téže větě (zahloubení „Ø6,6 / Ø11“) – souosá s dírou zadání
     if (b.holes.some((bh) => new RegExp(String.raw`[Ø⌀]\s*${fmt(h.diameter).replace(",", "[,.]")}(?![\d])`).test(bh.text))) continue;
+    // kolo 11 (a21h): díra, kterou zadání vypouští („díru vypustit“), v modelu zůstala = NESHODA
+    const dropped = droppedHole(b.removed, h.diameter);
+    if (dropped) {
+      if (!droppedSeen.has(dropped)) mis(tr("díra Ø{0}: zadání ji vypouští („{1}“), model ji má", fmt(h.diameter), dropped.text));
+      droppedSeen.add(dropped);
+      continue;
+    }
     const k = fmt(h.diameter);
     unknown.set(k, [...(unknown.get(k) ?? []), h]);
   }

@@ -1,0 +1,6 @@
+# vlna 25 kolo 11, stopa a21h – A21: revize, relativní změna, vypuštění díry, nepřečtená věta zadání, přepis zadání
+K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: rozměr {1} MNCAD nepřiřadil k žádnému údaji modelu; potvrď význam u uživatele (R23), nebo zadání zapiš tak, aby šlo přečíst	ZU BESTÄTIGEN (A21): Satz der Vorgabe nicht gelesen – „{0}“: MNCAD hat das Maß {1} keinem Modellwert zugeordnet; Bedeutung mit dem Benutzer klären (R23) oder die Vorgabe lesbar schreiben
+K POTVRZENÍ (A21): zadání č. {0} přepsalo dřívější zadání ({1}) – změnu zadání potvrdí zákazník; agent ji sám potvrdit nesmí	ZU BESTÄTIGEN (A21): Vorgabe Nr. {0} hat die frühere Vorgabe überschrieben ({1}) – die Änderung der Vorgabe bestätigt der Kunde; der Agent darf sie nicht selbst bestätigen
+vypuštění „{0}“ – MNCAD nepozná, kterou díru zadání vypouští; potvrď ji u uživatele (R23)	Wegfall „{0}“ – MNCAD erkennt nicht, welche Bohrung die Vorgabe streicht; mit dem Benutzer klären (R23)
+díra Ø{0}: zadání ji vypouští („{1}“), model ji má	Bohrung Ø{0}: die Vorgabe streicht sie („{1}“), das Modell hat sie
+rozměr	Maß

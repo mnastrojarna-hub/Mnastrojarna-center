@@ -72,6 +72,8 @@ export type BriefFacts = {
   pockets?: BriefPocket[];
   /** kolo 9 (a21f): změna „X bude N“, jejíž starou hodnotu nejde určit – otázka (R23) */
   setQ?: string[];
+  /** kolo 11 (a21h): díry, které zadání vypouští („díru vypustit“) – w25a21h/brief-drop.ts */
+  removed?: BriefHole[];
 };
 
 import { applyChanges, briefChanges, mergeAcross, sumWithin, type BriefChange } from "./brief-change";
@@ -82,6 +84,7 @@ import { MATERIAL_RES } from "../w25a21f/brief-material";
 import { briefPockets, centerPositions, counterboreOf, edgePosOf, holeDepthOutside, type BriefPocket, type EdgePos } from "../w25a21f/brief-part";
 import { noop, resolveSet, setChanges, setQuestion } from "../w25a21f/brief-set";
 import { applyMoves, isMoveClause, moveChanges, overrideTuples } from "../w25a21g/brief-general";
+import { applyDrops, holeDrops } from "../w25a21h/brief-drop";
 
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const NUM = String.raw`-?\d+(?:[.,]\d+)?`;
@@ -389,6 +392,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
   let totalHeight: number | undefined;
   const pockets: BriefPocket[] = [];
   const moveQ: string[] = [];
+  const removed: BriefHole[] = [];
   // stejné zadání zapsané znovu (opakovaný běh téže zakázky) je tentýž požadavek, ne další díra / další obálka
   const uniq = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
   for (const t of uniq) {
@@ -400,6 +404,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
     applyChanges(changes, { holes: own, toks: [], tuples: [] });
     holes = mergeAcross(holes, sumWithin(own), t);
     moveQ.push(...applyMoves(moveChanges(t), holes)); // kolo 10 (a21g): posun díry
+    moveQ.push(...applyDrops(holeDrops(t), holes, removed)); // kolo 11 (a21h): „díru vypustit“
     // „Změna zákazníka: kolo Ø140, 8 děr“ – počet bez průměru mění jedinou skupinu děr s počtem (pole); víc skupin = nejasné, nemění se nic
     const groups = holes.filter((h) => h.n !== null && h.n > 1);
     if (cOnly.length === 1 && groups.length === 1) groups[0].n = cOnly[0];
@@ -415,7 +420,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
   totalHeight = ch.totalHeight;
   // tatáž obálka zapsaná ve více zadáních (i po změně) je jeden údaj
   const tup = [...new Map(tuples.map((x) => [x.vals.map((v) => `${v.dia ? "Ø" : ""}${v.v}`).join("×"), x])).values()];
-  return { toks, tuples: tup, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}), ...(pockets.length ? { pockets } : {}), ...(moveQ.length ? { setQ: moveQ } : {}) };
+  return { toks, tuples: tup, holes, kinds, ...(totalHeight !== undefined ? { totalHeight } : {}), ...(pockets.length ? { pockets } : {}), ...(moveQ.length ? { setQ: moveQ } : {}), ...(removed.length ? { removed } : {}) };
 }
 
 /** jen čísla (rozměry) zadání – počty kusů nejsou rozměry */

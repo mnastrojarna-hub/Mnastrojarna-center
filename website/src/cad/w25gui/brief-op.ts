@@ -54,10 +54,15 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const drawing = out.filter((r) => r.src === "model" && r.value !== undefined).map((r) => ({ label: `${r.label} (${r.ann})`, value: r.value as number }));
   // kolo 5 (bod 5): rozměry modelu se čtou z deníku vždy; kóty listu změřené z modelu mají zdroj modelu (dokótovat 68,743)
   // kolo 6 (a21c): pomocné souřadnice skic (přesah profilu přes těleso) nejsou rozměry – kontrolují se průsečíky s obálkou
-  const model = (await import("../w25a21/sketch-aux-dims")).withSketchAux(await journalDims(built, { skipHoles: briefs.length > 0 }), mc.sketch);
+  const live = await (await import("../w25a21h/edit-superseded")).withoutSuperseded(built); // kolo 11 (a21h, Z3): přepsaná úprava už v modelu není
+  const model = (await import("../w25a21/sketch-aux-dims")).withSketchAux(await journalDims(live, { skipHoles: briefs.length > 0 }), mc.sketch);
   const verdict = briefVerdict({ briefs, sourceNums, extra: mc.extra, model, drawing, geom: mc.geom, deriv: mc.deriv });
   // kolo 10 (a21g, V9-7): změny zadání do předávací zprávy
   const bd = await import("../w25a21g/brief-diff");
-  const changes = bd.changeLogLines(bd.briefChangeLog(briefs));
+  const log = bd.briefChangeLog(briefs);
+  const changes = bd.changeLogLines(log);
+  // kolo 11 (a21h): nepřečtená věta zadání a přepis zadání pozdějším zadáním → K POTVRZENÍ
+  const realized = [...(mc.realized ?? []), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
+  (await import("../w25a21h/brief-guard")).guardVerdict(verdict, { briefs, realized, log });
   return { rows: out, verdict, ...(changes.length ? { changes } : {}) };
 }

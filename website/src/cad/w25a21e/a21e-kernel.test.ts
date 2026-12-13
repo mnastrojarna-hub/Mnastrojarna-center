@@ -89,6 +89,12 @@ describe("A21 kolo 8 (a21e): jednotky, EN tvary, čelo se zubením, „?“ čá
         // list s překryvem textů – BLOKOVÁNO jen překryvem, rozměry proti zadání sedí
         expect(x.p, name).toMatch(/NESHODA 0/);
         expect(x.p, name).toMatch(/doplněno agentem 0/);
+      } else if (/^k0[578]-/.test(name)) {
+        // vlna 25 kolo 11 (a21h, záměrná změna): změna ve DRUHÉM zadání = přepis zadání → K POTVRZENÍ (potvrdí zákazník),
+        // model sám sedí na změněné zadání (NESHODA 0)
+        expect(x.state, `${name}\n${x.p}`).toBe("K POTVRZENÍ");
+        expect(x.p, name).toMatch(/změnu zadání potvrdí zákazník/);
+        expect(x.p, name).toMatch(/NESHODA 0/);
       } else expect(x.state, `${name}\n${x.p}`).toBe("HOTOVO");
     }
   }, 900_000);

@@ -66,7 +66,8 @@ let b = null;
   fs.writeFileSync(S + 'a21g-rebrief.txt', rb);
   ok(/⚠ [^\n]*zadání změněno proti dřívějšímu zadání zakázky: tloušťka 8 → 12/.test(rb) && /kit\.brief-changed/.test(rb), 'druhé zadání: ⚠ kit.brief-changed „tloušťka 8 → 12“');
   ok(/Změny zadání \(1\):\s*1\) zadání č\. 2 přepsalo: tloušťka 8 → 12/.test(rb), 'zpráva: oddíl Změny zadání');
-  ok(stateOf(rb) === 'HOTOVO', `druhé zadání, model 12: stav ${stateOf(rb)}`);
+  // vlna 25 kolo 11 (a21h, záměrná změna): přepis zadání druhým zadáním = K POTVRZENÍ (změnu zadání potvrdí zákazník)
+  ok(stateOf(rb) === 'K POTVRZENÍ' && /změnu zadání potvrdí zákazník/.test(rb), `druhé zadání, model 12: stav ${stateOf(rb)}`);
   ok(/brief=changed:1/.test(rb), 'J: brief=changed:1');
   await p.screenshot({ path: S + 'a21g-konzole.png' }).catch(() => {});
 
