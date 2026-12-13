@@ -126,8 +126,9 @@ const TOOL_RULES = [
 const OTHER_CAD_MCP_RE = /(freecad|cadquery|openscad|blender|onshape|fusion|solidworks|build123d|kicad|rhino|sketchup|opencascade|occt|trimesh|salome|gmsh|librecad|qcad)/i;
 const CODE_MCP_RE = /(execute_?code|run_?code|code_?exec|exec(?:ute)?_?(?:command|shell|python|script)|run_?(?:command|shell|python|script)|(?:^|_)(?:python|shell|terminal|bash|repl|eval|jupyter|notebook)(?:_|$))/i;
 // vlna 25 kolo 9 (r24m, V8-1 / ver7 P3): předávací zpráva predani.txt, deník předání .mncad-predani.json, evidence výstupů
+// (kolo 12, r24x: fakta zakázky .mncad-fakta.json – objem, hmotnost, materiál pro kontrolu textu v tahu)
 // .mncad-out.json a hák Stop – tvoří je jen MNCAD (zprávu znovu zapíše `mncad zprava`)
-const TAMPER_RE = /(?:^|\/)\.mncad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mncad\/job-key$|mncad-reports\.json$|(?:^|\/)\.mncad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mncad-guard\.mjs$|mncad-stop\.mjs$|(?:^|\/)\.mcp\.json$|(?:^|\/)predani\.txt$|(?:^|\/)\.mncad-predani\.json$|(?:^|\/)\.mncad-out\.json$|(?:^|\/)\.mncad-stop\.json$/i;
+const TAMPER_RE = /(?:^|\/)\.mncad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mncad\/job-key$|mncad-reports\.json$|(?:^|\/)\.mncad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mncad-guard\.mjs$|mncad-stop\.mjs$|(?:^|\/)\.mcp\.json$|(?:^|\/)predani\.txt$|(?:^|\/)\.mncad-predani\.json$|(?:^|\/)\.mncad-fakta\.json$|(?:^|\/)\.mncad-out\.json$|(?:^|\/)\.mncad-stop\.json$/i;
 /** klíč podpisu zakázky (~/.mncad/job-key) – agent ho nečte (podpis zprávy předání i snímku hlášení) */
 const KEY_RE = /(?:^|[\/~])\.mncad[\/\\]job-key\b|(?:^|[\/\\])job-key$/i;
 /**

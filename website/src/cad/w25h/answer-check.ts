@@ -14,6 +14,7 @@ import { HANDOVER_FILE, handoverDataOf, handoverMessage, messageBlock } from "./
 import { checkAnswer } from "./answer-core.mjs";
 import { noteRunState, sealHandover } from "../w25r24m/handover-seal";
 import { answerDiffLines } from "../w25r24z/answer-diff";
+import { recordFacts } from "../w25r24x/turn-facts";
 
 type Sink = { writeFixed(name: string, data: string): string };
 
@@ -31,6 +32,11 @@ export function handoverAfterRun(report: RunReport, sink: Sink | null, outDir: s
   const d = handoverDataOf(report);
   const file = path.join(outDir, HANDOVER_FILE);
   const j = report.agent?.header?.[0] ?? null;
+  try {
+    recordFacts(outDir, report, j); // kolo 12 (r24x): objem, hmotnost, materiál zakázky pro kontrolu textu v tahu (R24)
+  } catch {
+    /* bez fakt kontrola tahu čísla nepřijme – nikdy tiché ✓ */
+  }
   if (!d) {
     // vlna 25 kolo 9 (r24m, V8-2): zpráva se nemaže – deník předání si zapíše stav modelu; změna revize = zpráva zastaralá
     try {
