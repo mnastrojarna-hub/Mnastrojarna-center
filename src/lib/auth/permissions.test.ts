@@ -172,7 +172,7 @@ describe("plný přístup (2. 11. — Volný, Šponer)", () => {
     const allowed = allowedFeatures(full, ctx({ supplierInvoicesForAll: false }));
     expect(allowed).not.toContain("users");
     expect(allowed).not.toContain("mail_all");
-    expect([...allowed].sort()).toEqual(ALL_FEATURES.filter((f) => f !== "users" && f !== "mail_all" && f !== "supplier_rebates").sort());
+    expect([...allowed].sort()).toEqual(ALL_FEATURES.filter((f) => f !== "users" && f !== "mail_all" && f !== "customer_rebates").sort());
   });
 
   it("vlastní pošta ano, ostatní schránky ne", () => {
@@ -218,21 +218,21 @@ describe("10. 11.: Faktury vydané (issued_invoices) — jen super admin / plný
   });
 });
 
-describe("11. 12.: Slevy dodavatelů — jen majitel a vyjmenovaní uživatelé", () => {
+describe("11. 12.: Slevy zákazníkům — jen majitel a vyjmenovaní uživatelé", () => {
   const owner: AccessSubject = { id: "o", role: "super_admin", aiAccess: true, active: true };
   const volny: AccessSubject = { id: "v", role: "super_admin", aiAccess: true, active: true, fullAccess: true };
   const sponer: AccessSubject = { id: "s", role: "super_admin", aiAccess: true, active: true, fullAccess: true };
-  const c = ctx({ supplierRebateViewers: ["v"] });
+  const c = ctx({ customerRebateViewers: ["v"] });
 
   it("majitel vidí vždy, Volný ze seznamu ano, Šponer s plným přístupem ne", () => {
-    expect(can(owner, "supplier_rebates", ctx())).toBe(true);
-    expect(can(volny, "supplier_rebates", c)).toBe(true);
-    expect(can(sponer, "supplier_rebates", c)).toBe(false);
-    expect(can(volny, "supplier_rebates", ctx())).toBe(false);
+    expect(can(owner, "customer_rebates", ctx())).toBe(true);
+    expect(can(volny, "customer_rebates", c)).toBe(true);
+    expect(can(sponer, "customer_rebates", c)).toBe(false);
+    expect(can(volny, "customer_rebates", ctx())).toBe(false);
   });
   it("obchodník ani zaměstnanec bez zápisu v seznamu nevidí; neaktivní nikdy", () => {
-    expect(can({ id: "x", role: "obchodnik", aiAccess: false, active: true }, "supplier_rebates", c)).toBe(false);
-    expect(can({ id: "y", role: "zamestnanec", aiAccess: false, active: true }, "supplier_rebates", c)).toBe(false);
-    expect(can({ ...volny, active: false }, "supplier_rebates", c)).toBe(false);
+    expect(can({ id: "x", role: "obchodnik", aiAccess: false, active: true }, "customer_rebates", c)).toBe(false);
+    expect(can({ id: "y", role: "zamestnanec", aiAccess: false, active: true }, "customer_rebates", c)).toBe(false);
+    expect(can({ ...volny, active: false }, "customer_rebates", c)).toBe(false);
   });
 });

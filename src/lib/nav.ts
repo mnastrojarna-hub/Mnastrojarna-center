@@ -79,12 +79,12 @@ export const navSections: NavSection[] = [
       // #25: pro všechny — „moje" a bez práva na nákupní ceny maskované (bez cen, PDF a akcí)
       { title: "Objednávky dodavatelům", href: "/purchasing", icon: ShoppingBag, feature: "workflow", color: "text-lime-600", description: "Naše objednávky u dodavatelů" },
       { title: "Dodací listy dodavatelů", href: "/supplier-delivery-notes", icon: Truck, feature: "workflow", color: "text-sky-600", description: "Dodací listy od dodavatelů — číslo, dodavatel, objednávka, zakázka" },
+      // 13. 12.: čtvrtletní zpětné slevy našim zákazníkům — jen majitel a vyjmenovaní uživatelé
+      { title: "Slevy zákazníkům", href: "/customer-rebates", icon: BadgePercent, feature: "customer_rebates", color: "text-teal-600", description: "Čtvrtletní zpětné slevy z vyfakturovaných a zaplacených zakázek" },
       // 10. 11.: naše vydané faktury po měsících — součty, export PDF / CSV pro účetní (zatím jen super admin)
       { title: "Faktury vydané", href: "/issued-invoices", icon: FileSpreadsheet, feature: "issued_invoices", description: "Naše faktury po měsících, součty, export pro účetní", color: "text-teal-600" },
       // faktury dodavatelů: zatím jen super admin (přepínač viditelnosti); nahrát smí každý
       { title: "Faktury dodavatelů", href: "/supplier-invoices", icon: Receipt, feature: "supplier_invoices", color: "text-emerald-600", description: "Přijaté faktury, rozdělení na zakázky, zaplaceno" },
-      // 11. 12.: čtvrtletní zpětné slevy dodavatelů — jen majitel a vyjmenovaní uživatelé
-      { title: "Slevy dodavatelů", href: "/supplier-rebates", icon: BadgePercent, feature: "supplier_rebates", color: "text-emerald-600", description: "Čtvrtletní zpětné slevy ze zaplacených zakázek" },
       { title: "Zanést fakturu", href: "/supplier-invoices/upload", icon: FileUp, feature: "supplier_invoices_upload", hideWith: "supplier_invoices", color: "text-emerald-600", description: "Fakturu od dodavatele (PDF nebo fotka) přečte a zapíše AI" },
       { title: "Dokumenty", href: "/documents", icon: ReceiptText, feature: "documents", description: "Faktury, nabídky, dodací listy, výkresy", color: "text-emerald-500" },
     ],
