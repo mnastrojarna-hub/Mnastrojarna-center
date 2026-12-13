@@ -300,6 +300,8 @@ export const CODES = [
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
   { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },
+  // kolo 11 (msg3, Z5 – w25msg3/repeat-script.ts): tentýž skript podruhé na `--open` dokument
+  { code: "job.script-repeated", level: "error", key: "skript už v dokumentu proběhl (běh {0}, {1} řádků) – znovu by zdvojil prvky; nic neprovedeno: pokračuj --resume jen s novými řádky, nebo spusť skript bez --open" },
   { code: "job.none", level: "warn", key: "dokument nemá zakázku – zakázka začít model|výkres|sestava|překreslení \"název\"" },
   // doklad původu (vlna 25, kap. 4a.3 – cad/provenance.ts, engine/provenance-replay.ts)
   { code: "origin.imported", level: "warn", key: "původ S IMPORTEM – výstup nikdy nedostane štítek NATIVNÍ: {0}" },

@@ -200,6 +200,8 @@ export const engineRun: JobRunner = async (ws, text, host, rb, o, hooks) => {
     if (!o.open.length && !o.allowEmpty) rb.code("parse.error", { args: [tr("Prázdný vstup.")] });
     return;
   }
+  // kolo 11 (msg3, Z5): tentýž skript podruhé na `--open` dokument by tiše zdvojil prvky – nic neprovést, ✗ s návodem
+  if (preloaded.length && text.trim() && (await import("../w25msg3/repeat-run")).refuseRepeat(preloaded, text, rb)) return;
   // přísný režim (volba i řádky `přísně` ve skriptu) zastavuje smyčka enginu sama (engine/strict.ts) – i v prohlížeči;
   // samotné `--open` bez skriptu = prázdný skript: otevřené dokumenty se i tak ověří stavbou
   await runInto(ws, text, host, rb, {
@@ -553,6 +555,8 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // listy výkresů spočítané v běhu (`výkres export pdf dokument`) převezme `--formats pdf` téhož dokumentu (jen v tomto běhu)
   const closeSheets = sheetCacheScope();
   const closeDrawingMemo = drawingMemoScope();
+  // kolo 11 (msg3, bod 6): platné výstupy dřívějších běhů ve složce – snímek PŘED během (soubory tohoto běhu se nesjednocují)
+  const priorSnap = req.out.kind === "dir" && !req.aliasPrior ? (await import("../w25jobfix/mcp-job")).priorOutputs(req.out.dir) : null;
   try {
     await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
     if (live) await live.finish();
@@ -560,7 +564,9 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     // vlna 25 kolo 8 (jobfix): MCP `run` v zakázce zapíše .mncad / výstupy předání jako CLI; `export` jedno jméno na výstup
     const jf = req.jobOutputs || req.aliasPrior ? await import("../w25jobfix/mcp-job") : null;
     const formats = jf && req.jobOutputs ? jf.jobRunFormats(ws.present(), req.formats) : req.formats;
-    const prior = jf && req.aliasPrior && req.out.kind === "dir" ? ((d: string) => () => jf.priorOutputs(d))(req.out.dir) : undefined;
+    // kolo 11 (msg3, bod 6): i CLI `--resume` / `--open` do téže složky – závěr běhu převezme jediný platný název DŘÍVĚJŠÍHO
+    // běhu („Lista_vykres.pdf“ z `výkres export pdf`), místo aby vedle něj zapsal „Lista výkres.pdf“ (snímek před během)
+    const prior = jf && req.aliasPrior && req.out.kind === "dir" ? ((d: string) => () => jf.priorOutputs(d))(req.out.dir) : priorSnap ? () => priorSnap : undefined;
     const fin = await finishRun(ws, host, rb, { formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, written: writtenList, ...(prior ? { prior } : {}) }, hooks);
     if (sink instanceof CliFileSink) {
       for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });

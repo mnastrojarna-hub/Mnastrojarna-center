@@ -12,6 +12,7 @@
  * Složené příkazy spouští stávající příkazy (předloha, výkres, zakázka) jako podpříkazy na svém řádku – žádná druhá kopie
  * jejich logiky (stejně jako `přepočítat vše` v engine/outputs-ops.ts).
  */
+import { askLabel } from "../../w25msg3/unknown-label";
 import { activeJob } from "../../job";
 import { tr } from "../../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "../../types";
@@ -120,7 +121,7 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
     sayKv(ctx, kv([["dims", rows.length], ["orig", n((x) => x.src === "orig")], ["model", n((x) => x.src === "model")], ["estimate", n((x) => x.status === "estimate")], ["customer", n((x) => x.status === "customer")], ["change", n((x) => x.status === "change")], ["unjustified", n((x) => x.status === "unjustified" || x.status === "unmarked")]]),
       tr("Zdroje kót ({0}): originál {1} · model {2} · odvozeno {3} · zadal uživatel {4} · odhad {5} · doplní zákazník {6} · záměrná změna {7} · NEZDŮVODNĚNÉ {8}", rows.length, n((x) => x.src === "orig"), n((x) => x.src === "model"), n((x) => x.src === "derived"), n((x) => x.src === "user"), n((x) => x.status === "estimate"), n((x) => x.status === "customer"), n((x) => x.status === "change"), n((x) => x.status === "unjustified" || x.status === "unmarked")),
       ...rows.map((x) => dimRowLine(x, multi)));
-    reportUnjustified(ctx, rows);
+    await reportUnjustified(ctx, rows);
     return;
   }
   const annId = cmd.ann as string;
@@ -173,10 +174,9 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
 }
 
 /** ⚠ za každou NEZDŮVODNĚNOU kótu (nejvýš 6 řádků, zbytek počtem) */
-function reportUnjustified(ctx: OpCtx, rows: readonly DimRow[]): void {
-  const bad = rows.filter((x) => x.status === "unjustified" || x.status === "unmarked");
-  for (const x of bad.slice(0, 6)) coded(ctx, "dim.unjustified", { args: [`${x.ann} ${x.label}`, x.status === "unmarked" ? tr("kóta k potvrzení bez „?“ na výkresu – kóta {0} odhad / doplní zákazník ji označí znovu", x.ann) : (x.note ?? "")] });
-  if (bad.length > 6) coded(ctx, "dim.unjustified", { args: [tr("a další {0}", bad.length - 6), tr("kóty zdroje")] });
+async function reportUnjustified(ctx: OpCtx, rows: readonly DimRow[]): Promise<void> {
+  // vlna 25 kolo 11 (msg3): tytéž argumenty jako body předání (w25msg3/open-unjustified.ts)
+  for (const args of (await import("../../w25msg3/open-unjustified")).unjustifiedArgs(rows)) coded(ctx, "dim.unjustified", { args });
 }
 
 /* ───────────────────────── překreslit / vymodelovat podle ───────────────────────── */
@@ -372,6 +372,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     const [{ rememberHandover, outputOriginKey }, { modelRev }] = await Promise.all([import("../../provenance"), import("../result-key")]);
     rememberHandover(outputOriginKey(job?.id, modelRev(runOf(ctx).doc)), { state, origin: og.kind, link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : qr.link, at: now });
   }
+  // vlna 25 kolo 11 (msg3): NEZDŮVODNĚNÉ kóty jsou bodem předání – výpis v běhu = zpráva = J (w25msg3/open-unjustified.ts)
+  const listed = [...open, ...(await import("../../w25msg3/open-unjustified")).unjustifiedPoints(rows).filter((x) => !open.includes(x))];
   const L: string[] = [
     tr("PROTOKOL PŘEDÁNÍ (R24){0} – stav {1}", job ? ` · ${job.id}` : "", stateName(state)),
     tr("1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}", rows.filter((x) => x.src !== null).length, rows.length, solid),
@@ -384,7 +386,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...(brief ? briefLines(brief.verdict) : []),
     ...(bad.length ? [tr("Kóty mimo SHODA ({0}):", bad.length), ...bad.slice(0, 20).map((x) => dimRowLine(x, multi))] : []),
     ...detached.map((x) => `  ${x}`),
-    ...(open.length ? [tr("Otevřené body ({0}):", open.length), ...open.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
+    ...(listed.length ? [tr("Otevřené body ({0}):", listed.length), ...listed.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
     ...(outs?.lines ?? []),
     ...qr.lines(),
     // vlna 25 kolo 7 (qr): výchozí údaje razítka z Nastavení firmy, které nikdo nepotvrdil (w25g/title-defaults.ts)
@@ -398,17 +400,17 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
         : tr("Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení."),
   ];
   const hm = await import("../../w25h/handover-message");
-  hm.sayHandover(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", open.length + detached.length], ["origin", og.kind]]), agentText.scrub({
+  hm.sayHandover(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", listed.length + detached.length], ["origin", og.kind]]), agentText.scrub({
     mncadHandover: 1, state: state as "hotovo" | "k-potvrzeni" | "blokovano", doc: doc.name, ...(job ? { job: job.id } : {}), rev: (await import("../result-key")).modelRev(runOf(ctx).doc),
     counts: { match: counts.match, mismatch: counts.mismatch, missing: counts.missing, illegible: counts.illegible, estimate: counts.estimate, change: counts.change, unjustified: counts.unjustified },
-    origin: og.kind, open: await hm.checkedOpen([...detached, ...open], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: x.label, ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
+    origin: og.kind, open: await hm.checkedOpen([...detached, ...listed], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: askLabel(x.label, x.src, cur.entries[x.key]?.part), ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
     link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
     ...(brief?.changes?.length ? { briefChanges: brief.changes } : {}), // kolo 10 (a21g, V9-7): oddíl Změny zadání
     ...(outs?.missing?.length ? { missingOut: outs.missing } : {}),
     // vlna 25 kolo 9 (msg): skutečný odkaz i u BLOKOVÁNO / bez `odkaz`, výchozí údaje razítka (w25msg/msg-truth.ts)
     ...(await (await import("../../w25msg/msg-data")).msgExtras(ctx, runOf(ctx).doc, state, outs?.url ? true : !!qr.link)),
   }), L);
-  reportUnjustified(ctx, rows);
+  await reportUnjustified(ctx, rows);
   if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")] });
   for (const x of qr.open) coded(ctx, "handover.qr-mismatch", { args: [x] }); // vlna 25 kolo 7 (qr, N1)
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
@@ -416,7 +418,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     if (counts.estimate + counts.missing > 0) coded(ctx, "handover.pending", { args: [counts.added ? tr("ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}", counts.estimate, counts.missing, counts.added) : tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
     else coded(ctx, "handover.unsourced", { args: [tr("BEZ ZDROJE {0}", counts.added ?? 0)] }); // A21: jen rozměry bez zdroje
   }
-  else if (state === "blokovano") coded(ctx, "handover.blocked", { args: [open.length + detached.length + counts.unjustified + counts.mismatch, [...detached, ...open].slice(0, 3).join("; ") || blockWhy(counts, solid, ref)] });
+  else if (state === "blokovano") coded(ctx, "handover.blocked", { args: [open.length + detached.length + counts.unjustified + counts.mismatch, [...detached, ...open].slice(0, 3).join("; ") || blockWhy(counts, solid, ref)], ...(blocked ? { data: (await import("../../w25msg3/agent-block")).AGENT_BLOCK_DATA } : {}) }); // kolo 11 (msg3, Z4): BLOKOVÁNO agentem přísný režim nezastaví
   else coded(ctx, "handover.ready", { args: [tr("SHODA {0}", counts.match)] });
 }
 

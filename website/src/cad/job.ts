@@ -21,6 +21,7 @@ import { AGENT_GUIDE } from "./agent-guide";
 import { AGENT_RULES_SHORT, AGENT_RULES_URL, fnv8, rulesFingerprint, rulesStamp, type PolicyLang } from "./agent-strict-policy";
 import { tr } from "./i18n";
 import { quoteGuideText } from "./w25msg/guide-quote";
+import { foreignStartBody } from "./w25msg3/start-intro";
 
 export type JobKind = "model" | "drawing" | "assembly" | "redraw";
 export const JOB_KINDS: readonly JobKind[] = ["model", "drawing", "assembly", "redraw"];
@@ -214,10 +215,13 @@ export function jobStartText(job: CadJob, lang: PolicyLang): string[] {
     tr("Pravidla (závazná, {0}):", rulesStamp()),
     AGENT_RULES_SHORT[lang],
     tr("Úplná pravidla: {0}", AGENT_RULES_URL[lang]),
-    tr("Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):", job.docs),
-    ...chapters.map((c, i) => `  ${i + 1}. ${c.title}`),
-    "",
-    ...chapters.map((c) => quoteGuideText(c.text)), // kolo 9 (msg): citace bez řádků se značkou protokolu na začátku
+    // kolo 11 (msg3, bod 7): en/de bez citace českých kapitol – odkaz na pravidla v jazyce agenta + cesta v tom jazyce
+    ...(foreignStartBody(job.docs, lang) ?? [
+      tr("Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):", job.docs),
+      ...chapters.map((c, i) => `  ${i + 1}. ${c.title}`),
+      "",
+      ...chapters.map((c) => quoteGuideText(c.text)), // kolo 9 (msg): citace bez řádků se značkou protokolu na začátku
+    ]),
     "",
     tr("Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou."),
   ];
