@@ -43,6 +43,7 @@ import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/d
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { uniqueTabTitle } from "@/cad/engine/runs";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
+import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
@@ -2978,7 +2979,8 @@ export function CadApp() {
       flash(type === "sweep" ? tr("Tažení potřebuje skicu dráhy (profil může být kruh bez skici).") : tr("Šablonování potřebuje alespoň dvě skici v různých rovinách."));
       return;
     }
-    const f = newFeature(doc, type);
+    // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
+    const f = withCenteredSplit(newFeature(doc, type), result?.metrics?.bbox);
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);

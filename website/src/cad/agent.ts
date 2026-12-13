@@ -70,6 +70,7 @@ import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
 import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
 import { parseXformLine } from "./agent-xform";
+import { splitCutFeature } from "./w25a18/split-cut";
 import { loftSweepLine, curvePatternLine } from "./agent-loft";
 
 export const AGENT_API_VERSION = 1;
@@ -362,6 +363,7 @@ syn("origin", "počátek", "pocatek", "ursprung");
 syn("normal", "normála", "normala", "normale");
 syn("xdir", "osax", "směrx", "smerx", "xrichtung");
 syn("splitbodies", "rozdělit", "rozdelit", "teilen", "aufteilen");
+syn("splitcut", "rozříznout", "rozriznout", "rozřízni", "rozrizni", "split", "trennen", "abtrennen"); // Rozříznout = tlačítko Split / Trennen (vlna 25 kolo 9, a18b – w25a18/split-cut.ts)
 syn("copybody", "kopie", "kopírovat", "kopirovat", "copy", "kopieren");
 syn("combine", "spojit", "kombinovat", "kombinieren");
 syn("body", "těleso", "teleso", "tělesa", "telesa", "bodies", "körper", "koerper");
@@ -1177,6 +1179,10 @@ export function parseAgentText(text: string): AgentProgram {
           ops.push({ k: "feature", feature: f, line: no });
           return;
         }
+        case "splitcut":
+          // rozříznout XY|XZ|YZ [odsazení N] [obráceně] – prvek Rozříznout (w25a18/split-cut.ts)
+          ops.push({ k: "feature", feature: splitCutFeature(o, fold, PLANES, { id: uid(), name: named("split", nm) }), line: no });
+          return;
         case "copybody": {
           // kopie [těleso Zdroj] [posun dx dy dz] [jako Název]
           const t = o.nums.offset ?? o.nums.at ?? [];
@@ -1303,7 +1309,7 @@ export function parseAgentText(text: string): AgentProgram {
  * hodnota = slova bez účinku, která jsou v pořádku (pole „lineární“ je výchozí druh). Ostatní příkazy čtou slova samy
  * (nový díl, normálie, vložit…) nebo mají vlastní kontrolu (primitiva, vysunout – agent-prim.ts, agent-extr.ts).
  */
-const UNUSED_CHECK: Record<string, string[] | undefined> = { revolve: [], hole: [], fillet: [], chamfer: [], shell: [], pattern: ["linear"], mirror: [], text: [], splitbodies: [], copybody: [] };
+const UNUSED_CHECK: Record<string, string[] | undefined> = { revolve: [], hole: [], fillet: [], chamfer: [], shell: [], pattern: ["linear"], mirror: [], text: [], splitbodies: [], splitcut: [], copybody: [] };
 /** víceslovná volba ukončení díry „k tělesu“ (slova se jinak čtou jednotlivě – „body“ / „Körper“ je volba tělesa) */
 const TO_BODY = [["k", "telesu"], ["ke", "telesu"], ["to", "body"], ["tobody"], ["bis", "korper"], ["bis", "koerper"], ["bis", "zum", "korper"], ["bis", "zum", "koerper"]];
 const hasPhrase = (tokens: string[], phrases: string[][]) => {
@@ -1852,6 +1858,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "pole kruhové 6 90° kolem osy Z · pole 4x rozteč 25 mm · zaoblit R2 · srazit 1x45° · rotuj · zrcadli · vysuň · zaobli · sraz", en: "circular pattern, fillet R2, chamfer 1x45", de: "verrunden R2, fase 1x45", desc: tr("lidské zadání se převede na kanonický zápis; překlep klíčového slova (hlubka, kolm) = ✗ s radou, nikdy tiše jiný výsledek; záporný úhel kruhového pole / rotace s osou = opačný smysl (vlna 25, A18)") },
   { cmd: "text \"ABC\" výška H hloubka D v x y [z] [gravírovat]", en: "text", de: "text", desc: tr("nápis vystouplý / gravírovaný") },
   { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
+  { cmd: "rozříznout XY|XZ|YZ [odsazení N] [obráceně]", en: "split YZ offset 15 [reverse]", de: "trennen YZ versatz 15 [umkehren]", desc: tr("prvek Rozříznout (tlačítko Split / Trennen): rovina řízne těleso a ponechá stranu −osy, „obráceně“ stranu +osy; na dvě tělesa = rozdělit (EN splitbodies)") },
   ...SHEET_COMMANDS,
   ...WELD_COMMANDS,
   ...SPRING_COMMANDS,
