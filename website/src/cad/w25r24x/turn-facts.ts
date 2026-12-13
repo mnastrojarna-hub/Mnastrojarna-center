@@ -54,6 +54,9 @@ export function recordFacts(dir: string, report: Pick<RunReport, "docs" | "files
     mass_kg: typeof d.mass_kg === "number" && Number.isFinite(d.mass_kg) ? d.mass_kg : null,
     material: materialOf(report, d.name),
   };
+  // integrace kola 12: běh, který nic neměří (`mncad overit`, stav bez tělesa), fakta zakázky nepřepíše – jinak by po
+  // `overit` byla null a pravdivý objem v tahu by hák Stop planě zablokoval jako nedoložený
+  if (base.volume_mm3 === null && base.mass_kg === null && base.material === null) return null;
   const facts: JobFacts = { ...base, sig: sign(base, key) };
   const f = path.join(dir, FACTS_FILE);
   const tmp = `${f}.${process.pid}.tmp`;
