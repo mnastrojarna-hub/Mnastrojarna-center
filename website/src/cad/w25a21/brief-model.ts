@@ -67,6 +67,8 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
       const body = b && (b as { kind: string }).kind === "body" ? (b as { body: MeasureBody }).body : null;
       const set = roleSet(facts.toks, [...sourceNums, ...extra]);
       if (body) sketch = sketchAux(doc.features, body.bbox as [Vec3, Vec3]);
+      // kolo 10 (a21g): odsazení / délka odebrání ze skici, jehož začátek či konec leží ve vzduchu, je pomocné (aux-offset.ts)
+      if (body && sketch) sketch.aux.push(...(await (await import("../w25a21g/aux-offset")).auxCutNumbers(i.kernel, doc, body.volume)));
       const mg = { holes, bbox: body ? (body.bbox as [Vec3, Vec3]) : null, features: doc.features };
       const gc = { derived: (v: number) => inSet(v, set), changes, sourceNums };
       // kolo 7 (a21d, bod 4): nejednoznačná změna bez Ø – výklad, kterému model odpovídá; volbu potvrdí uživatel
