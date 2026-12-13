@@ -76,6 +76,7 @@ const cylRow = (c: MeasureCyl, id: string, hole: boolean) =>
     hole && ["drill", vec(c.drill)],
     hole && ["through", c.through],
     hole && ["depth", num(c.depth, 3, "mm")],
+    hole && ["cyl", num(c.cylDepth, 3, "mm")],
     hole && ["bottom", c.bottom],
     hole && ["tip", num(c.tipAngle, 3, "deg")],
   ])}`;

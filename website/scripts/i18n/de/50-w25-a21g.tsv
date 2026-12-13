@@ -23,6 +23,7 @@ zadání č. {0} přepsalo: {1}	Vorgabe Nr. {0} hat überschrieben: {1}
 zaoblení R{0} ze zadání model nemá	die Rundung R{0} aus der Vorgabe fehlt im Modell
 zaoblení: zadání R{0}, model R{1}	Rundung: Vorgabe R{0}, Modell R{1}
 Změny zadání ({0}):	Änderungen der Vorgabe ({0}):
+hloubka od roviny vstupu prvku „{0}“, válcová část {1}	Tiefe ab Eintrittsebene des Elements „{0}“, zylindrischer Teil {1}
 #!dynamic – kód kit.brief-changed (engine/codes.ts) a jeho rada (engine/code-advice.ts)
 zadání změněno proti dřívějšímu zadání zakázky: {0} – platí nové hodnoty; změna je v předávací zprávě (Změny zadání) a hlášení je ve frontě	Vorgabe gegenüber einer früheren Vorgabe des Auftrags geändert: {0} – es gelten die neuen Werte; die Änderung steht in der Übergabenachricht (Änderungen der Vorgabe) und die Meldung ist in der Warteschlange
 zadání nepřizpůsobuj modelu: nové zadání zapiš jen na pokyn uživatele (doslova, s důvodem), jinak oprav model podle původního zadání; změnu uveď uživateli – je v předávací zprávě	passe die Vorgabe nicht dem Modell an: eine neue Vorgabe nur auf Anweisung des Benutzers eintragen (wörtlich, mit Grund), sonst das Modell nach der ursprünglichen Vorgabe korrigieren; nenne dem Benutzer die Änderung – sie steht in der Übergabenachricht

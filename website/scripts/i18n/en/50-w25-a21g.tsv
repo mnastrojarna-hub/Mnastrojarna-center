@@ -23,6 +23,7 @@ zadání č. {0} přepsalo: {1}	brief no. {0} overwrote: {1}
 zaoblení R{0} ze zadání model nemá	the model has no fillet R{0} from the brief
 zaoblení: zadání R{0}, model R{1}	fillet: brief R{0}, model R{1}
 Změny zadání ({0}):	Brief changes ({0}):
+hloubka od roviny vstupu prvku „{0}“, válcová část {1}	depth from the entry plane of feature “{0}”, cylindrical part {1}
 #!dynamic – kód kit.brief-changed (engine/codes.ts) a jeho rada (engine/code-advice.ts)
 zadání změněno proti dřívějšímu zadání zakázky: {0} – platí nové hodnoty; změna je v předávací zprávě (Změny zadání) a hlášení je ve frontě	brief changed against an earlier brief of the job: {0} – the new values apply; the change is in the handover message (Brief changes) and the report is queued
 zadání nepřizpůsobuj modelu: nové zadání zapiš jen na pokyn uživatele (doslova, s důvodem), jinak oprav model podle původního zadání; změnu uveď uživateli – je v předávací zprávě	do not adapt the brief to the model: record a new brief only at the user's request (verbatim, with the reason), otherwise fix the model to the original brief; tell the user about the change – it is in the handover message

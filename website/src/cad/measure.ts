@@ -88,6 +88,10 @@ export type MeasureCyl = {
   bottom?: "flat" | "cone";
   tipAngle?: number;
   tipDepth?: number;
+  /** slepá díra s rovinou vstupu prvku nad stěnou díry (čelo odebrané pozdějším prvkem): `depth` je od roviny vstupu prvku
+   * `entryFeature`, `cylDepth` = délka válcové části (w25a21g/hole-entry.ts) */
+  cylDepth?: number;
+  entryFeature?: string;
 };
 export type MeasureReport =
   | { kind: "entity"; entity: MeasureEnt }

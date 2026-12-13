@@ -3995,6 +3995,7 @@ export const DE: Record<string, string> = {
  "hloubka díry závitu {0}: model skrz, zadání {1}": "Bohrtiefe des Gewindes {0}: Modell durchgehend, Vorgabe {1}",
  "hloubka H | skrz": "tiefe H | durch",
  "hloubka kapsy {0}: model {1}, zadání {2}": "Taschentiefe {0}: Modell {1}, Vorgabe {2}",
+ "hloubka od roviny vstupu prvku „{0}“, válcová část {1}": "Tiefe ab Eintrittsebene des Elements „{0}“, zylindrischer Teil {1}",
  "hloubka odebrání": "Schnitttiefe",
  "Hloubka otisku": "Prägetiefe",
  "Hloubka pod dutinou": "Tiefe unter der Kavität",

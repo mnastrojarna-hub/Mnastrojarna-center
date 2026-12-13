@@ -7,6 +7,7 @@ import { docKeyOf, runOf } from "../run-doc";
 import { tr } from "../../i18n";
 import { datumMeasure } from "./feature";
 import { coded, sayKv, type OpHandler } from "./util";
+import { holesFromEntryPlane } from "../../w25a21g/hole-entry-op";
 
 export const measureOp: OpHandler<"measure"> = async (op, ctx) => {
   const d = runOf(ctx).doc;
@@ -17,7 +18,7 @@ export const measureOp: OpHandler<"measure"> = async (op, ctx) => {
     for (const f of list) if (!(await datumMeasure(ctx, f.id, f.name))) coded(ctx, "msg.warn", { text: tr("{0}: polohu nelze určit (odkaz pomocného prvku se nepodařilo vyřešit)", f.name) });
     return;
   }
-  const rep = await runMeasure(ctx.host.kernel, d, op.cmd);
+  const rep = await holesFromEntryPlane(ctx.host.kernel, d, await runMeasure(ctx.host.kernel, d, op.cmd));
   // měření platí pro tuto revizi dokumentu – po pozdější změně ho `stav` a řádek D označí jako neplatné (engine/result-key.ts)
   noteResult(ctx.ws, resultId("measure", docKeyOf(ctx), d, { line: ctx.line ?? null }));
   // stručný protokol: čísla s tečkou a klíče stejné v cs/en/de; konzole: lokalizovaný řádek měření jako dřív

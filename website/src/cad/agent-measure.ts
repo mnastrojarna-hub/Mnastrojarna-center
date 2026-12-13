@@ -228,6 +228,7 @@ function cylLine(c: MeasureCyl, id: string, hole: boolean): string {
   if (hole) {
     parts.push(tr("vstup {0}", vec(c.entry ?? c.to)));
     parts.push(c.through ? tr("skrz, délka {0}", mm(c.length)) : tr("slepá, hloubka {0}", mm(c.depth ?? c.length)));
+    if (!c.through && c.cylDepth !== undefined && c.entryFeature) parts.push(tr("hloubka od roviny vstupu prvku „{0}“, válcová část {1}", c.entryFeature, mm(c.cylDepth)));
     parts.push(c.through ? tr("osa {0}", dirText(c.axis)) : tr("směr vrtání {0}", dirText(c.drill)));
     // dno slepé díry: ploché / hrot vrtáku s úhlem a hloubkou ke špičce
     if (c.bottom === "flat") parts.push(tr("dno ploché"));

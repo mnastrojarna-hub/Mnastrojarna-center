@@ -27,6 +27,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { densityConfirmed } from "../material-designation";
 import { asmStatus } from "./asm-status";
 import { IDENT } from "./asm-box";
+import { holeEntryPlane } from "../w25a21g/hole-entry";
 import { kv, matesCount, num, springsCount, vec } from "./kv";
 import { quote } from "./protocol";
 import { docKeyOf, runOf } from "./run-doc";
@@ -162,7 +163,7 @@ function orientThrough(h: CheckHole, f: HoleF | ThreadF, pts: Vec3[] | null): vo
  * Sloučí souosé navazující úseky děr z jádra (zahloubení + vrtání = jedna díra; P4) a spojí je s prvky díry a vnitřního
  * závitu podle osy a polohy (polohy odkazem / polem: podle průměru vrtáku). Vrací díry a prvky děr bez díry v geometrii.
  */
-export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[]): { holes: CheckHole[]; missing: { feature: string; missing: number; expected: number | null }[] } {
+export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[], bbox?: [Vec3, Vec3]): { holes: CheckHole[]; missing: { feature: string; missing: number; expected: number | null }[] } {
   // sjednocení souosých úseků (rovnoběžná osa, tatáž přímka, navazující nebo překrývající se rozsah)
   const parent = cyls.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -231,6 +232,8 @@ export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[]): { holes: Ch
     h.feature = f.name;
     used.set(f.id, (used.get(f.id) ?? 0) + 1);
     if (h.through && !h.cbore) orientThrough(h, f, pts.get(f.id) ?? null);
+    // slepá díra v čele odebraném pozdějším prvkem: hloubka od roviny vstupu prvku (w25a21g/hole-entry.ts)
+    if (bbox && f.type === "hole") holeEntryPlane(doc, h, bbox);
     if (f.type === "thread") {
       h.thread = f.designation;
       h.threadDepth = r3(f.length);
@@ -379,7 +382,7 @@ async function measurePart(ctx: OpCtx, o: { label: string; doc: CadDoc | null; s
   let missing: ReturnType<typeof holeTable>["missing"] = [];
   if (o.holes) {
     const rh = await k.measure({ kind: "holes", src, label: o.label }, extra);
-    if (rh.kind === "holes") ({ holes, missing } = holeTable(o.doc ?? { features: [] } as unknown as CadDoc, rh.holes));
+    if (rh.kind === "holes") ({ holes, missing } = holeTable(o.doc ?? { features: [] } as unknown as CadDoc, rh.holes, o.doc ? rb.body.bbox : undefined));
   }
   const b = rb.body;
   return { body: b, holes, missing, check: { part: o.label, volume_mm3: b.volume, mass_kg: b.mass, density, densityAssumed: assumedDensity(o.doc), bbox: b.bbox, solids: b.solids, valid: o.valid, holes: holeRows(holes) } };
