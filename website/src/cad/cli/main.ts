@@ -265,6 +265,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
  * (podezření na obejití v dalším běhu). Vrací řádky pro stderr.
  */
 async function autoReportAfterRun(io: Io, a: RunArgs, outDir: string, report: RunReport, script: string): Promise<string[]> {
+  if (a.verifyOnly) return []; // integrace kola 9: `mncad overit` nic neodesílá – dřív vnitřní --no-report v zakázce = planý kit.report-disabled
   const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
   if (!hasIssue && !fs.existsSync(path.join(outDir, "mncad-reports.json"))) return [];
   try {

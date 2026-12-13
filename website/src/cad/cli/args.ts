@@ -62,6 +62,8 @@ export type RunArgs = {
   extraRoots?: string[];
   /** vlna 25 kolo 5 (job): běh jen ke čtení – neukládá relaci (`mncad overit` nesmí přepsat session.mncad-ws) */
   noSession?: boolean;
+  /** integrace kola 9: vnitřní běh `mncad overit` (jen ke čtení, verdikt) – bez automatického hlášení i v zakázce (nejde o vypnutí hlášení) */
+  verifyOnly?: boolean;
 };
 export type ServeArgs = {
   cmd: "serve";

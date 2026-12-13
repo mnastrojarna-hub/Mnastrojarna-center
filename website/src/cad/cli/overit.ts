@@ -24,10 +24,10 @@ export async function cmdVerify(a: VerifyArgs, io: Io, run: (r: RunArgs, io: Io)
   const q = (f: string) => `"${path.basename(f).replace(/"/g, "")}"`;
   const script = `zakázka ověřit ${q(files[0])} ${q(files[1])}\n`;
   const tmp = a.out ? null : fs.mkdtempSync(path.join(os.tmpdir(), "mncad-overit-"));
-  const r = parseArgs(["run", "-", "--out", tmp ?? a.out, "--formats", "none", "--lang", a.lang, "--no-report", ...(a.json ? ["--json"] : [])]) as RunArgs;
+  const r = parseArgs(["run", "-", "--out", tmp ?? a.out, "--formats", "none", "--lang", a.lang, ...(a.json ? ["--json"] : [])]) as RunArgs;
   const roots = [...new Set(files.map((f) => path.dirname(f)))];
   let out = "";
-  const code = await run({ ...r, extraRoots: roots, noSession: true }, {
+  const code = await run({ ...r, extraRoots: roots, noSession: true, verifyOnly: true }, {
     ...io,
     readStdin: async () => script,
     stdout: (s: string) => {

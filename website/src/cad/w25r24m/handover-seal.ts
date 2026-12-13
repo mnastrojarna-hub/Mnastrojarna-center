@@ -109,6 +109,9 @@ export function noteRunState(dir: string, j: string | null | undefined, now = ne
   const l = readLedger(dir);
   if (!l || l === "bad" || !l.entries.length) return false; // bez předání není co hlídat
   const f = jFields(j);
+  // integrace kola 9: běh bez revize dokumentu (např. `mncad overit` – přehrání v samostatném dokumentu) model zakázky
+  // nemění, zprávu proto nezastará
+  if (f.rev === "-") return false;
   const last = l.entries[l.entries.length - 1];
   if (last.rev === f.rev && last.solid === f.solid && last.job === f.job) return false;
   const base = { k: "rev" as const, at: now.toISOString(), job: f.job, rev: f.rev, solid: f.solid };
