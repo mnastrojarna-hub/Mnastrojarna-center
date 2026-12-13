@@ -52,7 +52,7 @@ export type Feature =
   | "supplier_invoices"        // faktury dodavatelů — seznam, detail, rozdělení (super admin; přepínač → všichni)
   | "supplier_invoices_paid"   // zaplaceno / nezaplaceno faktury dodavatele (vždy jen super admin)
   | "issued_invoices"          // Faktury vydané — kniha našich faktur, součty, hromadný export pro účetní (10. 11.: jen super admin)
-  | "supplier_rebates"         // Slevy dodavatelů — čtvrtletní zpětné slevy (11. 12.: jen skutečný super admin + vyjmenovaní uživatelé)
+  | "customer_rebates"         // Slevy zákazníkům — čtvrtletní zpětné slevy (11. 12.: jen skutečný super admin + vyjmenovaní uživatelé)
   | "rfq"                      // poptávky dodavatelům — kolo, ceny dodavatelů v porovnání (obchodník, admin; zaměstnanec s příznakem)
   | "stage_any";               // ruční změna stavu zakázky na kterýkoli stav, dopředu i dozadu (super admin; ostatní s příznakem)
 // „margins": obchodník a super admin; 9. 11. i zaměstnanec s příznakem „Vidí nákupní ceny a marže"
@@ -62,11 +62,11 @@ export const ALL_FEATURES: Feature[] = [
   "ai_assistant", "ai_tuning", "knowledge", "drawings", "ai_pricing", "ai_capture",
   "commissions", "commissions_all", "margins", "users", "settings", "delete",
   "pricing", "quote_approval", "flow_all", "supplier_invoices_upload", "supplier_invoices", "supplier_invoices_paid", "rfq",
-  "stage_any", "approval_queue", "issued_invoices", "supplier_rebates",
+  "stage_any", "approval_queue", "issued_invoices", "customer_rebates",
 ];
 
 export interface AccessSubject {
-  /** Id profilu — jen pro práva daná výčtem uživatelů (Slevy dodavatelů). */
+  /** Id profilu — jen pro práva daná výčtem uživatelů (Slevy zákazníkům). */
   id?: string;
   role: UserRole;
   /** Super admin povolil tomuto uživateli AI (profiles.ai_access). */
@@ -116,10 +116,10 @@ export interface AccessContext {
    */
   supplierInvoicesForAll?: boolean;
   /**
-   * Slevy dodavatelů (11. 12.): id profilů, které je vidí vedle skutečného super admina
-   * (integration_settings.supplier_rebates_viewers). Plný přístup sám nestačí.
+   * Slevy zákazníkům (11. 12.): id profilů, které je vidí vedle skutečného super admina
+   * (integration_settings.customer_rebates_viewers). Plný přístup sám nestačí.
    */
-  supplierRebateViewers?: string[];
+  customerRebateViewers?: string[];
 }
 
 export const DEFAULT_ACCESS_CONTEXT: AccessContext = {
@@ -149,10 +149,10 @@ export function can(subject: AccessSubject | null | undefined, feature: Feature,
   // Asistent: vypnutý hlavním vypínačem zmizí; bez klíče stránka vysvětlí, co doplnit.
   if (feature === "ai_assistant" && !ctx.aiEnabled) return false;
 
-  // 11. 12.: Slevy dodavatelů — skutečný super admin, jinak jen uživatel ze seznamu (ani plný přístup nestačí)
-  if (feature === "supplier_rebates") {
+  // 11. 12.: Slevy zákazníkům — skutečný super admin, jinak jen uživatel ze seznamu (ani plný přístup nestačí)
+  if (feature === "customer_rebates") {
     if (subject.role === "super_admin" && !subject.fullAccess) return true;
-    return Boolean(subject.id) && (ctx.supplierRebateViewers ?? []).includes(subject.id!);
+    return Boolean(subject.id) && (ctx.customerRebateViewers ?? []).includes(subject.id!);
   }
   if (subject.role === "super_admin") return !(subject.fullAccess && FULL_ACCESS_DENIED.includes(feature));
 
@@ -232,7 +232,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   stage_any: "Ruční změna stavu zakázky",
   approval_queue: "Fronta ke schválení",
   issued_invoices: "Faktury vydané",
-  supplier_rebates: "Slevy dodavatelů",
+  customer_rebates: "Slevy zákazníkům",
 };
 
 /** Doplňující vysvětlení u odepřené funkce (AccessBanner) — co dělat místo toho. */

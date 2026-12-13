@@ -30,7 +30,7 @@ export const getAccessContext = cache(async (): Promise<AccessContext> => {
       getSetting("ai_capture_for_all"),
       getAiConfig(),
       getSetting("supplier_invoices_visibility"),
-      getSetting("supplier_rebates_viewers"),
+      getSetting("customer_rebates_viewers"),
     ]);
     return {
       aiEnabled: truthy(enabled, DEFAULT_ACCESS_CONTEXT.aiEnabled),
@@ -38,7 +38,7 @@ export const getAccessContext = cache(async (): Promise<AccessContext> => {
       aiConfigured: Boolean(ai.apiKey),
       // faktury dodavatelů: jediný přepínač viditelnosti (výchozí jen super admin)
       supplierInvoicesForAll: (invoices ?? "").trim().toLowerCase() === "all",
-      supplierRebateViewers: (rebateViewers ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+      customerRebateViewers: (rebateViewers ?? "").split(",").map((x) => x.trim()).filter(Boolean),
     };
   } catch {
     return DEFAULT_ACCESS_CONTEXT;
