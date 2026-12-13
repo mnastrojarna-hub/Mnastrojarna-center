@@ -10,6 +10,7 @@
  */
 import { tr } from "../i18n";
 import { textWidth, wrapText } from "../title-block";
+import { fitLegend } from "../w25drw/legend-fit"; // vlna 25 kolo 11 (drw): místo bez vytlačení kót
 
 export type LRect = { x: number; y: number; w: number; h: number };
 type PolyLike = { pts: [number, number][]; layer: "frame" | "title" | string; width?: number };
@@ -47,34 +48,41 @@ export function placeLegendTable(
   texts: TextLike[],
 ): { rect: LRect; fits: boolean } {
   const { head, legend, items } = legendRows(lines);
-  const w = Math.min(o.width ?? o.title.w, o.frame.w - 8);
-  const inner = w - 2 * PAD;
-  const wrap = (s: string, bold = false): string[] => {
-    if (textWidth(s, SIZE, bold) <= inner) return [s];
-    for (let n = 2; n <= 12; n++) {
-      const ls = wrapText(s, n, SIZE, bold);
-      if (ls.every((l) => textWidth(l, SIZE, bold) <= inner)) return ls;
-    }
-    return wrapText(s, 12, SIZE, bold);
+  const full = Math.min(o.width ?? o.title.w, o.frame.w - 8);
+  // vlna 25 kolo 11 (drw, Z1): šířka podle volného místa – plná, pak užší se zalomením (w25drw/legend-fit.ts)
+  const layout = (w: number) => {
+    const inner = w - 2 * PAD;
+    const wrap = (s: string, bold = false): string[] => {
+      if (textWidth(s, SIZE, bold) <= inner) return [s];
+      for (let n = 2; n <= 12; n++) {
+        const ls = wrapText(s, n, SIZE, bold);
+        if (ls.every((l) => textWidth(l, SIZE, bold) <= inner)) return ls;
+      }
+      return wrapText(s, 12, SIZE, bold);
+    };
+    const headL = wrap(head, true);
+    const body = [...(legend ? wrap(legend) : []), ...items.flatMap((x) => wrap(`• ${x}`))];
+    return { headL, body, h: PAD + headL.length * PITCH + 1 + body.length * PITCH + PAD };
   };
-  const headL = wrap(head, true);
-  const body = [...(legend ? wrap(legend) : []), ...items.flatMap((x) => wrap(`• ${x}`))];
-  const h = PAD + headL.length * PITCH + 1 + body.length * PITCH + PAD;
   const { title: t, frame: f } = o;
-  const inFrame = (r: LRect) => r.x >= f.x + 1e-6 && r.y >= f.y + 1e-6 && r.x + r.w <= f.x + f.w - 1e-6 && r.y + r.h <= f.y + f.h - 1e-6;
-  const free = (r: LRect) => inFrame(r) && !o.busy.some((b) => hit(r, b));
   // nad razítkem a nad tabulkami ve sloupci razítka (nejnižší volné místo), vlevo od razítka nad spodním rámem, horní rohy
   const colTops = [t.y, ...o.busy.filter((b) => b.x < t.x + t.w && b.x + b.w > t.x && b.y < t.y).map((b) => b.y)].sort((a, b) => b - a);
-  const rx = t.x + t.w - w;
-  const cands: LRect[] = [
-    ...colTops.map((y) => ({ x: rx, y: y - 2 - h, w, h })),
+  const cands = (w: number, h: number): LRect[] => [
+    ...colTops.map((y) => ({ x: t.x + t.w - w, y: y - 2 - h, w, h })),
     { x: t.x - 3 - w, y: t.y + t.h - h, w, h },
     { x: f.x + 4, y: f.y + 4, w, h },
     { x: f.x + f.w - 4 - w, y: f.y + 4, w, h },
     { x: f.x + 4, y: f.y + f.h - 4 - h, w, h },
   ];
-  let r = cands.find(free) ?? cands[0];
-  let fits = free(r);
+  const memo = new Map<number, ReturnType<typeof layout>>();
+  const lay = (w: number) => memo.get(w) ?? (memo.set(w, layout(w)), memo.get(w)!);
+  const inFrame = (r: LRect) => r.x >= f.x + 1e-6 && r.y >= f.y + 1e-6 && r.x + r.w <= f.x + f.w - 1e-6 && r.y + r.h <= f.y + f.h - 1e-6;
+  const free = (r: LRect) => inFrame(r) && !hit(r, t) && !o.busy.some((b) => hit(r, b));
+  const fit = fitLegend({ title: t, frame: f, busy: o.busy, full }, (w) => lay(w).h, cands);
+  let r = fit.rect;
+  let fits = fit.free;
+  const w = r.w;
+  const { headL, body, h } = lay(w);
   if (o.shift && (o.shift[0] || o.shift[1])) {
     r = { ...r, x: r.x + o.shift[0], y: r.y - o.shift[1] };
     fits = free(r);

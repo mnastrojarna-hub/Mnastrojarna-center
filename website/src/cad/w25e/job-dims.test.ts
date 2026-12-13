@@ -67,10 +67,9 @@ describe("stálá id kót a ruční kóta hloubky v řezu", async () => {
     // hlásí R8 (✗ drawing.dims-incomplete s polohou dna kapsy), ne „kótujte ručně“
     expect(r1).toMatch(/drawing\.dims-incomplete.*chybí 1 .*poloha plochy F\d+ – Z 5/);
     // ruční kóta hloubky kapsy v řezu (scénář T02) rozměr doplní → hlášení odpadne, list není kvůli němu PRACOVNÍ
-    // kolo 10 (integrace): řez YZ napříč kapsou (X = 50). Řez XZ středem kapsy (Y = 30) dnes zablokuje stopou řezu s písmeny
-    // místo pro šířku kapsy 20 v horním pohledu (⚠ „nevešlo se“ + ✗ R8 – poctivě, otevřený bod v CAD-PLAN-VLNA-25 A18);
-    // dřív to zakrývala chybná „↧20“ v předním pohledu (T02, opraveno msg2)
-    const r2 = await run(ws, h, "výkres řez YZ odsazení 50\nvýkres kóta svisle pohled řez -30 5 -30 10\nvýkres stav vše");
+    // řez XZ středem kapsy (Y = 30): písmeno řezu „A“ dřív blokovalo místo pro šířku kapsy 20 v horním pohledu (A18, kolo 10
+    // dočasně řez YZ); kolo 11 (drw): písmeno mimo pás vynášecích čar (w25drw/cut-letter.ts) + koridory celkových kót
+    const r2 = await run(ws, h, "výkres řez XZ odsazení -30\nvýkres kóta svisle pohled řez 40 5 40 10\nvýkres stav vše");
     expect(r2).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
     expect(r2).not.toMatch(SKIP);
   }, 300_000);

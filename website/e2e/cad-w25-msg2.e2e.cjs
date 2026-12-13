@@ -64,10 +64,10 @@ async function open(ctx) {
     ok(!/drawing\.overlap/.test(r), 'tabulka kót k potvrzení bez překryvu s rámem (žádné ⚠ drawing.overlap)');
     const a = /Tabulka „Kóty k potvrzení zákazníkem“ \(id r23\): x (\d+)…\d+, y (\d+)…/.exec(r);
     ok(!!a, 'výkres stav ukáže tabulku r23 a její polohu');
-    const r2 = await run(['výkres upravit r23 posun="600 0"', 'výkres stav'].join('\n'));
+    const r2 = await run(['výkres upravit r23 posun="-600 0"', 'výkres stav'].join('\n'));
     fs.writeFileSync(S + 'r23-posun.txt', r2);
     const b2 = /Tabulka „Kóty k potvrzení zákazníkem“ \(id r23\): x (\d+)…\d+, y (\d+)…/.exec(r2);
-    ok(!!a && !!b2 && Number(b2[1]) === Number(a[1]) + 600 && b2[2] === a[2], `posun r23 o 600 mm doprava (${a && a[1]} → ${b2 && b2[1]})`);
+    ok(!!a && !!b2 && Number(b2[1]) === Number(a[1]) - 600 && b2[2] === a[2], `posun r23 o 600 mm doleva (kolo 11 drw: tabulka vpravo nahoře) (${a && a[1]} → ${b2 && b2[1]})`);
     ok(!/drawing\.overlap|\(r23\) přesahuje/.test(r2), 'po posunu bez překryvu');
   });
 

@@ -52,6 +52,7 @@ import { issueLine, issuesOf, warningIssue, type DrawingIssue } from "./drawing-
 import { SECTION_AXIS, sectionAt, sectionCoord, sectionStatusText, sectionText } from "./drawing-section";
 import { pmiMarksOf, zoneLegendLines } from "./pmi-marks";
 import { dimLegendLines } from "./dim-source";
+import { calloutMarked, carryQ } from "./w25drw/carry-q"; // vlna 25 kolo 11 (drw): „?“ R23 přežije přegenerování
 import { auditDoc, auditItems, classifyNote, lostTokens, noteBody, withoutGenerated, TITLE_DATA_CMD, findingLevel, freeTextLines, freeTextList, isFreeAnn, LEADER_MAX_CHARS, limitHint, lineCount, linesOf, mainSheet, newAgentFindings, NOTE_MAX_LEADERS, NOTE_MAX_LINES, notesBudgetLine, noteStyle, orderedSheets, stampOrigin, TEXT_MAX_H, titleDataLabel, TITLE_VALUE_MAX, titleHint, type AuditFinding, type AuditInput, type GenLine, type NoteClass } from "./drawing-notes-rules";
 import { formNotesOfDoc } from "./drawing-doc";
 import { draftNotesAudit } from "./draft/agent-notes";
@@ -353,7 +354,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
       // revize (trojúhelník) a zobrazení úchylek uložení zůstávají u přegenerované kóty
       if (o.rev) keep.rev = o.rev;
       if (o.tolShow) keep.tolShow = o.tolShow;
-      return keep;
+      return carryQ(o, keep); // vlna 25 kolo 11 (drw): „?“ R23 popisu (doplní zákazník / odhad) zůstane
     });
   // vygenerovaná kóta s úpravou uživatele (tolerance, revize), která se tentokrát nevešla, zůstane (souřadnice pohledu jdou s ním)
   const dropped = new Set(smart.report.dropped ?? []);
@@ -385,7 +386,7 @@ function keepPlacement(keep: DrawingAnnotation, o: DrawingAnnotation) {
 function userEdited(a: DrawingAnnotation): boolean {
   if (a.rev || a.tolShow || a.placed) return true;
   if (a.type === "dim") return !!a.tolerance || !!splitSuffix(a).user.trim() || a.text !== undefined;
-  return a.type === "callout" && !!a.tol?.trim();
+  return a.type === "callout" && (!!a.tol?.trim() || calloutMarked(a));
 }
 
 // ---------------------------------------------------------------- funkční rozměry a kontrola tolerancí (B8, 5.3)

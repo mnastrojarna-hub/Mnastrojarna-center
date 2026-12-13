@@ -19,6 +19,7 @@ import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "
 import type { DrawingIssue } from "./drawing-issues";
 import type { PartGeom } from "./drawing-dims-geom";
 import { placeLegendTable } from "./w25msg2/legend-table";
+import { cutLetterAt } from "./w25drw/cut-letter"; // vlna 25 kolo 11 (drw): písmeno řezu mimo vynášecí čáry
 import { placeSheetQr } from "./drawing-qr";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
@@ -3656,7 +3657,10 @@ function cuttingPlane(plane: PlaneName, offset: number, placed: Map<string, Plac
     const tip: Vec2 = [e[0] + ax * 8, e[1] + ay * 8];
     polys.push({ layer: "cut", width: 0.35, pts: [e, tip] });
     arrow(polys, tip[0], tip[1], -ax, -ay);
-    texts.push({ x: tip[0] + ax * 2.5 + (ux === 0 ? 2.5 : 0), y: tip[1] + ay * 2.5 + 2, s: "A", size: 5, anchor: "middle", bold: true, layer: "text" });
+    // vlna 25 kolo 11 (drw, A18): písmeno mimo vynášecí čáry kót (w25drw/cut-letter.ts)
+    const out: Vec2 = e === a || Math.hypot(e[0] - a[0], e[1] - a[1]) < 3.5 ? [-ux, -uy] : [ux, uy];
+    const lp = cutLetterAt(e, [ax, ay], out, [tip[0] + ax * 2.5 + (ux === 0 ? 2.5 : 0), tip[1] + ay * 2.5 + 2], parent.ents, (q) => toSheet(parent, q));
+    texts.push({ x: lp[0], y: lp[1], s: "A", size: 5, anchor: "middle", bold: true, layer: "text" });
   }
 }
 
