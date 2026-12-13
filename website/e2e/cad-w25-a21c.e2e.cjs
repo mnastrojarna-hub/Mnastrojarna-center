@@ -56,7 +56,8 @@ let b = null;
   ok(!!id, `kóta Ø42 po změně: ${id}`);
   log = await run([`výkres tolerance ${id} H7`, `kóta ${id} změna "Ø40→Ø42 H7, pokyn zákazníka"`, 'předat'].join('\n'));
   fs.writeFileSync(S + 'a21c-t05.txt', log);
-  ok(stateOf(log) === 'HOTOVO', `T05 změna z Ø40 na Ø42: stav ${stateOf(log)}`);
+  // kolo 11 (a21h, záměrná změna – jako a21c-kernel T05): T05 jako DRUHÉ zadání = přepis zadání → K POTVRZENÍ „změnu zadání potvrdí zákazník“
+  ok(stateOf(log) === 'K POTVRZENÍ' && /změnu zadání potvrdí zákazník/.test(proto(log)), `T05 změna z Ø40 na Ø42 (druhé zadání): stav ${stateOf(log)}`);
   ok(/ZMĚNA 1/.test(proto(log)) && !/NESHODA [1-9]/.test(proto(log)) && !/model 4×, zadání 8×/.test(proto(log)), 'T05: ZMĚNA 1, NESHODA 0, počet Ø10 se nesčítá');
   await p.screenshot({ path: S + 'a21c-t05.png' }).catch(() => {});
 

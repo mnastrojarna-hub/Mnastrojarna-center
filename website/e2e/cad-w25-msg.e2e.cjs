@@ -110,7 +110,8 @@ async function open(ctx) {
     const r2 = await run([`kóta ${id} doplní zákazník`, 'předat pdf'].join('\n'));
     fs.writeFileSync(S + 'zastupna-hloubka.txt', r + '\n-----\n' + r2);
     const m = msgOf(r2);
-    ok(/^Stav: K POTVRZENÍ/m.test(m) && /kóta a\d+ „↧5\?“ – jaká je správná hodnota\?/.test(m), 'otázka na hloubku ve zprávě');
+    // kolo 11 (msg3, Z8, záměrná změna): celá kóta od zákazníka = „↧?“ bez zástupné hodnoty 5
+    ok(/^Stav: K POTVRZENÍ/m.test(m) && /kóta a\d+ „↧\?“ – jaká je správná hodnota\?/.test(m) && !/↧5\?“ – jaká/.test(m), 'otázka na hloubku ve zprávě');
     ok(!/doplněno agentem/.test(m), 'hloubka není znovu jako „doplněno agentem“');
   });
 
