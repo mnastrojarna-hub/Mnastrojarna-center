@@ -10,6 +10,7 @@
  *     počet ploch / hran / těles a strom prvků (typy v pořadí) – porovnává se výsledek, ne jen to, že nepřišla chyba.
  * Jen syntetická geometrie, žádná zákaznická data, žádná síť.
  */
+import { SCENARIOS_B } from "./cad-a18-lib-b.mjs";
 
 /** @typedef {{ kind: string, line: string, lang?: "cs"|"en"|"de" }} Variant */
 /** @typedef {{ id: string, title: string, heads: string[], setup: string, cmd: { cs: string, en: string, de: string }, human: Variant[], typo: Variant[], gui: string }} Scenario */
@@ -195,8 +196,8 @@ export const SCENARIOS = [
     id: "rozdelit", title: "rozdělit na tělesa", heads: ["rozdělit"], setup: "kvádr 40 20 10",
     cmd: { cs: "rozdělit YZ odsazení 15", en: "splitbodies YZ offset 15", de: "teilen YZ versatz 15" },
     human: [{ kind: "bez diakritiky + mm", line: "rozdelit YZ odsazení 15 mm" }, { kind: "„podle“ + „tělesa“", line: "rozdělit tělesa podle YZ odsazení 15" }],
-    // „split“ je v GUI anglicky Rozříznout (jiný prvek) – text ho nesmí tiše vyložit jako rozdělit na tělesa
-    typo: [{ kind: "neznámá rovina", line: "rozdělit ZY odsazení 15" }, { kind: "EN „split“ = Rozříznout, ne rozdělit (✗ se seznamem)", line: "split YZ offset 15" }],
+    // kolo 9 (a18b, F1): „split“ = Rozříznout (vlastní scénář „rozriznout“) – jiný prvek než rozdělit na tělesa
+    typo: [{ kind: "neznámá rovina", line: "rozdělit ZY odsazení 15" }, { kind: "„rozdělit“ bez roviny = ✗, ne tiše XY", line: "rozdělit odsazení 15 tělesa ZX" }],
     gui: "Tvorba › Rozdělit na tělesa: Základní rovina YZ, Poloha roviny 15, OK",
   },
   {
@@ -214,6 +215,8 @@ export const SCENARIOS = [
     gui: "Tvorba › Tažení: Profil Skica 1, Dráha Skica 2, OK",
   },
 ];
+// kolo 9 (a18b): další scénáře (modelovací hlavy bez scénáře v kole 8, prvky karty Tvorba bez receptu GUI)
+SCENARIOS.push(...SCENARIOS_B);
 
 /** skript jedné cesty: výchozí stav, zkoušený řádek, měření celého výsledku a stav (strom prvků) */
 export const scriptFor = (s, line) => [s.setup, line, "měřit těleso", "stav"].filter(Boolean).join("\n");
@@ -254,7 +257,32 @@ export function parseMetrics(text) {
     }
   }
   out.errors = t.split("\n").filter((l) => /^\s*✗/.test(l)).map((l) => l.trim());
+  const dt = datumOf(t);
+  if (dt) out.datum = dt;
   return out;
+}
+
+/**
+ * pomocná geometrie (kolo 9, a18b): `měřit` vypíše u osy / bodu / souřadného systému řádek `measure datum=axis origin=…
+ * dir=… len=…` – poslední takový řádek se porovná doslova (bez tělesa by jinak matice viděla jen typ ve stromu)
+ */
+export function datumOf(text) {
+  const all = String(text ?? "").split("\n");
+  // CLI: `= measure datum=…`; MCP (úsporný protokol) vkládá název dílu: `= L3 measure "Díl" datum=…`
+  const ls = all.filter((l) => /\bmeasure (?:"[^"]*" )?datum=/.test(l));
+  if (ls.length) return ls.at(-1).replace(/^.*?\bmeasure (?:"[^"]*" )?(datum=)/, "$1").trim();
+  // prohlížeč (window.mncad.run, GUI) vypisuje čitelný řádek téhož měření (engine/ops/feature.ts datumMeasure) – stejný klíč
+  const v = (t) => t.split(";").map((x) => String(Number(x.trim().replace(",", ".")))).join(",");
+  for (let i = all.length - 1; i >= 0; i--) {
+    const l = all[i];
+    let m = /:\s*počátek \[([^\]]+)\] · osa X \[([^\]]+)\] · osa Y \[([^\]]+)\] · osa Z \[([^\]]+)\]/.exec(l);
+    if (m) return `datum=csys origin=${v(m[1])} x=${v(m[2])} y=${v(m[3])} z=${v(m[4])}`;
+    m = /:\s*bod osy \[([^\]]+)\] · směr \[([^\]]+)\] · délka ([-\d.,]+) mm/.exec(l);
+    if (m) return `datum=axis origin=${v(m[1])} dir=${v(m[2])} len=${Number(m[3].replace(",", "."))}`;
+    m = /:\s*bod \[([^\]]+)\]\s*$/.exec(l);
+    if (m) return `datum=point at=${v(m[1])}`;
+  }
+  return "";
 }
 
 /** stejný výsledek: objem (rel. 1e-6, min. 1e-3 mm³), obálka 1e-2 mm, počet ploch, hran, těles a strom prvků */
@@ -265,6 +293,7 @@ export function sameMetrics(a, b) {
   if (!a.bbox || !b.bbox || a.bbox.some((x, i) => !(Math.abs(x - b.bbox[i]) <= 1e-2))) d.push(`obálka ${a.bbox} ≠ ${b.bbox}`);
   for (const k of ["faces", "edges", "solids"]) if (a[k] !== b[k]) d.push(`${k} ${a[k]} ≠ ${b[k]}`);
   if (a.tree.join(",") !== b.tree.join(",")) d.push(`strom ${a.tree.join(",")} ≠ ${b.tree.join(",")}`);
+  if ((a.datum ?? "") !== (b.datum ?? "")) d.push(`pomocná geometrie ${a.datum ?? "–"} ≠ ${b.datum ?? "–"}`);
   return { ok: !d.length, diff: d };
 }
 
@@ -303,6 +332,8 @@ export function parseKv(text) {
   const st = t.split("\n").filter((l) => /\bstatus\b/.test(l) && /\bfeat=/.test(l)).at(-1);
   if (st) out.feat = Number(/\bfeat=(\d+)/.exec(st)?.[1]);
   out.errors = t.split("\n").filter((l) => /^\s*✗/.test(l)).map((l) => l.trim());
+  const dt = datumOf(t);
+  if (dt) out.datum = dt;
   return out;
 }
 
@@ -314,5 +345,6 @@ export function sameKv(a, b) {
   if (!a.bbox || !b.bbox || a.bbox.some((x, i) => !(Math.abs(x - b.bbox[i]) <= 1e-2))) d.push(`obálka ${a.bbox} ≠ ${b.bbox}`);
   for (const k of ["faces", "edges", "solids"]) if (a[k] !== b[k]) d.push(`${k} ${a[k]} ≠ ${b[k]}`);
   if (a.feat !== b.tree.length) d.push(`počet prvků ${a.feat} ≠ ${b.tree.length}`);
+  if ((a.datum ?? "") !== (b.datum ?? "")) d.push(`pomocná geometrie ${a.datum ?? "–"} ≠ ${b.datum ?? "–"}`);
   return { ok: !d.length, diff: d };
 }

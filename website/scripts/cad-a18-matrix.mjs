@@ -24,11 +24,14 @@ const gui = rd("a18-gui.json");
 const inv = rd("a18-inventory.json");
 
 const COLS = ["text cs", "text en", "text de", "lidské", "překlep ✗", "GUI", "window.mncad", "CLI cs/en/de", "MCP cs/en/de"];
-const mark = (cells) => (!cells.length ? "–" : cells.every((c) => c.status === "prošlo") ? `✓${cells.length > 1 ? ` ${cells.length}` : ""}` : `✗ ${cells.filter((c) => c.status !== "prošlo").length}/${cells.length}`);
+const NA = "neaplikovatelné";
+const mark = (cells) => (!cells.length ? "–" : cells.every((c) => c.status === NA) ? "n/a" : cells.every((c) => c.status === "prošlo") ? `✓${cells.length > 1 ? ` ${cells.length}` : ""}` : `✗ ${cells.filter((c) => c.status !== "prošlo").length}/${cells.length}`);
 const rows = [];
 let filled = 0;
 let green = 0;
+let na = 0;
 const fails = [];
+const naRows = [];
 for (const s of SCENARIOS) {
   const t = text.scenarios.find((x) => x.id === s.id)?.cells ?? [];
   const by = {
@@ -43,6 +46,12 @@ for (const s of SCENARIOS) {
     "MCP cs/en/de": api.cells.filter((c) => c.id === s.id && c.path === "MCP"),
   };
   for (const k of COLS) {
+    // kolo 9 (a18b): zdůvodněná nepoužitelnost (scénář `noGui`, e2e zapíše „neaplikovatelné“) se nepočítá do jmenovatele
+    if (by[k].length && by[k].every((c) => c.status === NA)) {
+      na++;
+      naRows.push(`\`${s.id}\` · ${k} – ${by[k][0].detail ?? s.noGui ?? ""}`);
+      continue;
+    }
     if (by[k].length) filled++;
     if (by[k].length && by[k].every((c) => c.status === "prošlo")) green++;
     for (const c of by[k]) if (c.status !== "prošlo") fails.push(`${s.id} · ${k} · ${c.line ?? ""} → ${c.detail ?? c.status}`);
@@ -50,7 +59,8 @@ for (const s of SCENARIOS) {
   const ref = text.scenarios.find((x) => x.id === s.id)?.ref;
   rows.push(`| ${s.title} | \`${s.cmd.cs.replace(/\n/g, " ⏎ ")}\` | ${COLS.map((k) => mark(by[k])).join(" | ")} | ${ref ? `${ref.V.toFixed(3)} · ${ref.faces}/${ref.edges} · ${ref.solids} · ${ref.tree.join(",")}` : "–"} |`);
 }
-const total = SCENARIOS.length * COLS.length;
+const total = SCENARIOS.length * COLS.length - na;
+const extra = gui.results.filter((c) => !SCENARIOS.some((s) => s.id === c.id) && c.path === "GUI");
 const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(1)} %`;
 
 // pokrytí inventáře
@@ -78,21 +88,22 @@ a strom musí zůstat beze změny (nikdy tiše jiný výsledek).
 
 ## Modelovací příkazy (${SCENARIOS.length} scénářů × ${COLS.length} cest)
 
-Vyplněno ${filled}/${total} buněk (${pct(filled, total)}), zelených ${green}/${total} (${pct(green, total)}).
+Vyplněno ${filled}/${total} buněk (${pct(filled, total)}), zelených ${green}/${total} (${pct(green, total)})${na ? `; ${na} buněk zdůvodněně neaplikovatelných (mimo jmenovatel, viz níže)` : ""}.
 
 | scénář | kanonický zápis | ${COLS.join(" | ")} | reference V · F/E · tělesa · strom |
 |---|---|${COLS.map(() => "---").join("|")}|---|
 ${rows.join("\n")}
 
-${fails.length ? `### Neprošlé buňky\n\n${fails.map((f) => `- ${f}`).join("\n")}\n` : "Všechny buňky prošly.\n"}
+${naRows.length ? `### Zdůvodněně neaplikovatelné buňky\n\n${naRows.map((f) => `- ${f}`).join("\n")}\n\n` : ""}${extra.length ? `### Další kontroly GUI v e2e (mimo scénáře)\n\n${extra.map((c) => `- \`${c.id}\` ${c.status === "prošlo" ? "✓" : "✗"} – ${c.detail ?? ""}`).join("\n")}\n\n` : ""}${fails.length ? `### Neprošlé buňky\n\n${fails.map((f) => `- ${f}`).join("\n")}\n` : "Všechny buňky prošly.\n"}
 ## Inventář (vytažený z kódu, \`src/cad/w25a18/inventory.ts\`)
 
 - hlavy textových příkazů 3D (AGENT_COMMANDS): **${cmds.length}** – podle kategorie: ${Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")}
 - z toho modelovacích hlav: **${model.length}**, se scénářem matice **${modelCov.length}** (${pct(modelCov.length, model.length)}); bez scénáře (vedené mezery):
-${model.filter(([, v]) => !v.scenarios.length).map(([h, v]) => `  - \`${h}\` – ${v.gap ?? "?"}`).join("\n")}
+${model.filter(([, v]) => !v.scenarios.length).map(([h, v]) => `  - \`${h}\` – ${v.gap ?? "?"}`).join("\n") || "  - žádné"}
 - příkazy 2D výkresu: **${inv.draftCommands.length}** (kategorie 2d; pokryty src/cad/draft/*.test.ts)
 - ovládací prvky 3D (TIP_MANIFEST) + klávesové zkratky: **${ctrls.length}** – ${Object.entries(ctrlCat).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")}
-- prvky karty Tvorba: **${tvorba.length}**, se scénářem GUI e2e **${tvorbaCov.length}** (${pct(tvorbaCov.length, tvorba.length)}); ostatní s důvodem v \`src/cad/w25a18/classes.ts\` (GUI_MODEL)
+- prvky karty Tvorba: **${tvorba.length}**, se scénářem GUI e2e **${tvorbaCov.length}** (${pct(tvorbaCov.length, tvorba.length)}); ostatní s důvodem v \`src/cad/w25a18/classes.ts\` (GUI_MODEL):
+${tvorba.filter(([, v]) => !v.scenarios?.length).map(([h, v]) => `  - \`${h}\` – ${v.reason ?? v.gap ?? "?"}`).join("\n")}
 - tlačítka pásu 2D výkresu: **${inv.draftRibbon.length}** (každé má návod s příkazem, který draft-tips.test.ts spouští)
 
 Přibude-li příkaz nebo tlačítko, \`src/cad/w25a18/a18-inventory.test.ts\` spadne, dokud není zařazen

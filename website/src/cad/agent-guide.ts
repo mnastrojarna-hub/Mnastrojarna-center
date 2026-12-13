@@ -142,7 +142,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | ukázky (vlna 25) | \`šablonovat "Skica 1" "Skica 2"\` · \`tažení "Profil" po "Dráha"\` · \`pole po křivce "Skica 1" 6\` · \`otočit o 90 kolem Z\` · \`posunout o 10 0 5\` |
 | lidské zápisy | parser přijme \`kruhové pole 6\`, \`pole kruhové 6 90°\` (= úhel 90), \`kolem osy Z\`, \`1,5 rad\` (převede na °), \`rozteč 25 mm\`, \`pole 4x\`, \`rozteč -25\` (= opačný směr), \`zaoblit R2\`, \`srazit 1x45°\`, \`rotuj\`, \`zrcadli\`, \`vysuň\`, \`zaobli\`, \`sraz\`. Překlep klíčového slova (\`hlubka\`, \`kolm\`, \`rotvoat\`) = ✗ „myslíte …?“ a nic se neprovede – nikdy tiše jiný výsledek. Záporný úhel kruhového pole = opačný smysl; \`rotovat -90 osa Z\` = 90° kolem −Z, bez osy ✗. Neznámá rovina zrcadlení = ✗. Pole pole (\`pole …\` po \`pole …\`) opakuje celé předchozí pole (pole z pole, vlna 25). |
 | ⚠ „Zrcadlení celého tělesa zaplnilo díru“ | \`zrcadlit\` sjednotí těleso s jeho zrcadlovým obrazem – u dílu souměrného podle roviny překryje dřívější díru (díra pak v geometrii chybí); jen díru zrcadlí \`prvek adv.mirrorFeatures features="Díra 1" plane=YZ\` |
-| \`text "ABC" výška H hloubka D v x y [z] [gravírovat]\` | nápis vystouplý / gravírovaný |
+| \`text "ABC" výška 10 hloubka 1 v 0 0\` (obecně \`text "…" výška H hloubka D v x y [z] [XY|XZ|YZ] [úhel N] [gravírovat]\`) | nápis vystouplý / s \`gravírovat\` vyrytý; neznámé slovo (\`hlubka\`) = ✗ s radou |
 | \`těleso N\` · \`rozdělit XY|XZ|YZ [odsazení N] [jako Název]\` · \`kopie [těleso N] [posun dx dy dz] [jako Název]\` · \`sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]\` | více těles v dílu (viz níže) |
 | \`prvek <typ|rozšíření> klíč=hodnota …\` | kterýkoli typ prvku i prvek rozšíření bez JSON (viz níže) |
 | \`normálie <označení> [v x y z]\` | díl z knihovny (M8x30, ložisko 6204, pero 8x7x40): v dílu nová záložka, v sestavě komponenta |
@@ -589,6 +589,8 @@ Díl má vždy jedno **aktivní těleso**, se kterým pracují prvky, a libovoln
 - \`válec 30 40 v 50 30 20 nové těleso Čep\` – prvek s \`nové\` založí další těleso (název je volitelný) a to se stane aktivním.
 - \`těleso 1\` – další prvky pracují s Tělesem 1; \`díra 8 skrz v 20 30 20 těleso 1\` – jen tento prvek.
 - \`rozdělit XY odsazení 10 jako Spodek\` – rovina rozdělí aktivní těleso; strana ve směru normály zůstane, opačná je nové těleso.
+- \`rozříznout YZ odsazení 15\` (EN \`split\`, DE \`trennen\`; volitelně \`obráceně\`) – prvek Rozříznout: rovina v poloze 15 na kolmé ose odřízne
+  část tělesa; zůstane strana −osy, s \`obráceně\` strana +osy. Bez roviny nebo s neznámou rovinou (\`ZY\`) = ✗.
 - \`prvek surf.split plane=XZ offset=40 [flip=1] keep=both|positive|negative\` – Rozdělit těleso (plochy): \`offset\` je
   POLOHA roviny na kolmé ose (XZ → Y = 40), stejně jako u \`rozdělit\` a Rozříznout; \`flip=1\` prohodí stranu + a −.
   Starší JSON bez \`"pos": 1\` drží původní význam (XZ: odsazení po normále −Y).
