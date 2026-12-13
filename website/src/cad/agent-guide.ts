@@ -3713,7 +3713,7 @@ MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
 {"name":"export","arguments":{"formats":"auto"}}
 \`\`\`
 
-Výsledek: řádek předání \`state=hotovo … origin=native\`, hlavička \`J … verified=1 … origin=native export=ok\`, STEP se štítkem NATIVNÍ; \`mncad overit <STEP> <.mncad>\` vrátí \`verdict=native\`. Nový proces MCP serveru (restart klienta) se při prvním nástroji naváže na zakázku ve výstupní složce sám (ℹ „MCP: navázáno na zakázku …“) – \`start\` znovu nevolej.
+Výsledek: řádek předání \`state=hotovo … origin=native\`, hlavička \`J … verified=1 … origin=native export=ok\`, STEP se štítkem NATIVNÍ; \`mncad overit <STEP> <.mncad>\` vrátí \`verdict=native\`.
 
 Úprava existujícího dokumentu jde také v zakázce: \`mncad start --open mncad-out/Deska.mncad --out mncad-out\` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → \`mncad run … --open mncad-out/Deska.mncad\`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`). \`npx mncad\` musí spustit skutečný balík \`mncad\` – hák kitu odmítne podvržený \`package.json\`, \`.npmrc\` nebo \`node_modules/.bin\`. Zakázku ukončí člověk: \`mncad end\` (uzavře ji i v dokumentu).
 
@@ -3734,6 +3734,10 @@ Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`
 Za nimi je pro každý kód ✗ / ⚠ běhu řádek rady \`? <kód> <proč a oprava> → <kapitola návodu>\` (nejvýš 6, úplný seznam
 v JSON \`agent.advice\`). JSON (\`--json\`, \`{ protocol: "json" }\`) nese totéž v poli \`agent\` (\`job\`, \`verified\`,
 \`open\`, \`missing\`, \`verdicts\`, \`header\`, \`advice\`); stávající pole \`protocol\` a \`full\` se nemění.
+
+V běhu s \`předat\` je \`open=\` přesně počet „Otevřené body (N)“ předávací zprávy (tentýž seznam); běh, který zapsal jen uložený projekt \`.mncad\`, má \`export=none\` (projekt není výrobní výstup).
+
+Nový proces MCP serveru (restart klienta) se při prvním nástroji naváže na zakázku ve výstupní složce sám (ℹ „MCP: navázáno na zakázku …“) – \`start\` znovu nevolej.
 
 ## Doklad původu – štítek NATIVNÍ – \`zakázka ověřit\`, \`zakázka deník\`, \`mncad overit\`
 

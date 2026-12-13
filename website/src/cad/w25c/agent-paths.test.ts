@@ -83,7 +83,7 @@ describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (
     // přesně podle výpisu `mncad start`
     const r1 = mncad(p, "run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out");
     expect(r1.code, r1.out).toBe(0);
-    expect(jLine(r1.out)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=ok /);
+    expect(jLine(r1.out)).toMatch(/^J job=Z\d{8}-\w{4} verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=none /); // kolo 9 (msg): běh zapsal jen .mncad – uložený projekt není výrobní výstup
     const r2 = mncad(p, "run", "b.txt", "--resume", "mncad-out/session.mncad-ws", "--out", "mncad-out");
     expect(r2.code, r2.out).toBe(0);
     expect(handover(r2.out)?.slice(1)).toEqual(["hotovo", "native"]);
