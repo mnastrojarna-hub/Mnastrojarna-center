@@ -8,6 +8,7 @@ import { annotationGeometry, annToSheet, dimLabel, sheetToAnn, type DrawingResul
 import { boxesOverlap, calloutLines, calloutTexts, CALLOUT_SIZE, symbolsAsGeometry, textBox, textWidth, type Box } from "./drawing-symbols";
 import type { DrawingAnnotation, Vec2 } from "./types";
 import { ordinateGeom, spreadOrdinates } from "./drawing-ordinate";
+import { onEdgeCorridor } from "./w25drw/overall-corridor"; // vlna 25 kolo 11 (drw): místo pro celkové kóty
 
 export type Side = "top" | "bottom" | "left" | "right";
 type Seg = [Vec2, Vec2];
@@ -86,6 +87,8 @@ export class DimLayout {
   private readonly rects: Box[];
   private readonly area: Box;
   readonly placed: { key: string; ann: NewAnn; side?: Side; row?: number; boxes?: Box[]; segs?: Seg[] }[] = [];
+  /** vlna 25 kolo 11 (drw): popisy nejdřív mimo prodloužení hran pohledu (vynášecí čáry celkových kót) – w25drw/overall-corridor.ts */
+  corridors = false;
 
   constructor(d: Pick<DrawingResult, "views" | "sheet" | "texts" | "polys"> & Partial<Pick<DrawingResult, "titleBlock">>) {
     this.views = d.views;
@@ -283,6 +286,7 @@ export class DimLayout {
       }
     }
     cands.sort((a, b) => a.score - b.score);
+    for (const keepClear of this.corridors ? [true, false] : [false])
     for (const extra of [5, 8, 12, 16, 21, 27, 34]) {
       for (const { T, tip, u, exit } of cands) {
         const K: Vec2 = [T[0] + u[0] * (exit + extra), T[1] + u[1] * (exit + extra)];
@@ -291,6 +295,7 @@ export class DimLayout {
         const shelf: Vec2 = [K[0] + (right ? w : -w), K[1]];
         const segs: Seg[] = [[T, K], [K, shelf]];
         if (!this.free(texts, [], req.view)) continue;
+        if (keepClear && onEdgeCorridor(texts, r)) continue;
         // odkaz smí vést přes vlastní pohled, ne přes texty a jiné pohledy
         if (this.boxes.some((o) => segs.some(([p, q]) => segHitsBox(p, q, o, 0.2)))) continue;
         const own = this.rectOfView(req.view);

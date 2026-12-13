@@ -82,7 +82,7 @@ export const ORDINATE_MIN = 12;
  * po prvním průchodu přešla na souřadnicové kóty / tabulku děr; `tableOnly` = pohled jediné tabulky děr listu (ostatní pohledy
  * v režimu tabulky dostanou souřadnicové kóty – tabulka na listu je jen jedna).
  */
-export type SmartOptions = { style?: "chain" | "baseline"; rotation?: ViewRotation; functional?: number[]; holes?: HoleDimMode; forceOrd?: string[]; forceTable?: string[]; tableOnly?: string };
+export type SmartOptions = { style?: "chain" | "baseline"; rotation?: ViewRotation; functional?: number[]; holes?: HoleDimMode; forceOrd?: string[]; forceTable?: string[]; tableOnly?: string; /** vlna 25 kolo 11 (drw): popisy mimo prodloužení hran pohledů (místo pro celkové kóty) */ corridors?: boolean };
 
 type PV = PlacedView & { cam: Cam };
 type HoleF = Extract<Feature, { type: "hole" }>;
@@ -460,7 +460,9 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   // pomocné pohledy a řezy lomenou čarou (`aux:` / `cut:`) se kótují ručně
   const views = d.views.filter((v): v is PV => !!v.cam && !v.key.startsWith("m:") && !/^(aux|cut):/.test(v.key)).sort(byOrder);
   const size = Math.max(1e-6, ...g.bbox[1].map((v, i) => v - g.bbox[0][i]));
-  const c: Ctx = { doc, g, views, lay: new DimLayout(d), style: opts.style ?? "chain", skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
+  const lay = new DimLayout(d);
+  if (opts.corridors) lay.corridors = true; // vlna 25 kolo 11 (drw): w25drw/overall-corridor.ts
+  const c: Ctx = { doc, g, views, lay, style: opts.style ?? "chain", skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
   const turned = turnedAxis(g);
   const holeAxes: GAxis[] = [];
   if (turned) turnedDims(c, turned.ax, turned.R);
@@ -523,7 +525,8 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
   };
   // polohy děr (B12): nevešly se kóty od hran → souřadnicové kóty; nevešly se ani ty → tabulka děr (list s tabulkou)
   const auto = (so.holes ?? "auto") === "auto";
-  const run = (room: Partial<DrawingOptions>): Res => {
+  const run = (room: Partial<DrawingOptions>, so0: SmartOptions = so): Res => {
+    const so = so0;
     let x = once(room, so);
     if (auto) {
       const failed = new Set(x.smart.report.ordFailed ?? []);
@@ -541,6 +544,11 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
       const n = x.smart.report.holeN ?? {};
       const tv = sheetTable && tables.includes(sheetTable) ? sheetTable : [...tables].sort((a, b) => (n[b] ?? 0) - (n[a] ?? 0))[0];
       x = once({ ...room, holeTable: true, holeTableView: tv as ViewKey }, { ...so, forceTable: [tv], tableOnly: tv });
+    }
+    // vlna 25 kolo 11 (drw, A18): celková kóta vypadla – znovu s popisy mimo prodloužení hran pohledů (w25drw/overall-corridor.ts)
+    if (x.smart.report.ovSkipped?.length && !so.corridors) {
+      const y = run(room, { ...so, corridors: true });
+      if (y.smart.report.noRoom < x.smart.report.noRoom) x = y;
     }
     return x;
   };
