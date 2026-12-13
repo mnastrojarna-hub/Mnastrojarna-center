@@ -15,9 +15,10 @@
 import { briefChanges, type BriefChange } from "../w25a21/brief-change";
 import type { BriefFacts } from "../w25a21/brief-facts";
 import { tr } from "../i18n";
+import { extraSetChanges } from "../w25a21h/brief-rel";
 
-export type SetWhat = "thick" | "len" | "width" | "height" | "depth" | "dia";
-export type SetChange = { what: SetWhat; to: number; text: string };
+export type SetWhat = "thick" | "len" | "width" | "height" | "depth" | "dia" | /** kolo 11 (a21h): věta rozměr neurčuje („Prodloužit o 10 mm“) */ "any";
+export type SetChange = { what: SetWhat; to: number; text: string; /** kolo 11 (a21h): relativní změna ± N (w25a21h/brief-rel.ts) */ rel?: number };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/ø/g, "Ø");
 const WORDS: [SetWhat, string][] = [
@@ -55,13 +56,14 @@ export function setChanges(text: string): SetChange[] {
         for (const m of s.matchAll(new RegExp(String.raw`(?<![\p{L}])(?:oprav\w*|zmen\w*|korrektur\w*|anderung\w*|correction|change)\s*:?\s*(?:${w})${TAIL}\s*:?\s*${N}`, "gu"))) out.push({ at: m.index!, c: { what, to: num(m[1]), text: raw.trim() } });
       }
     }
+    out.push(...extraSetChanges(raw, s)); // kolo 11 (a21h): „Revize: tloušťka 12“, „make it 12 thick instead“, „prodloužit o 10 mm“
   }
   // tatáž změna nalezená dvěma vzory jednou (podle polohy a hodnoty)
   const seen = new Set<string>();
   return out
     .sort((a, b) => a.at - b.at)
     .filter((x) => {
-      const k = `${x.c.what}|${x.c.to}|${x.c.text}`;
+      const k = `${x.c.what}|${x.c.to}|${x.c.rel ?? ""}|${x.c.text}`;
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
@@ -75,9 +77,16 @@ const eq = (a: number, b: number) => Math.abs(a - b) <= 0.011;
  * změna „X bude N“ → změna z → na podle údajů zadání před ní; null = stará hodnota nejde určit jednoznačně (otázka R23)
  */
 export function resolveSet(c: SetChange, f: BriefFacts): BriefChange | null {
+  // kolo 11 (a21h): relativní změna – stará hodnota jako u „X bude N“, nová = stará ± N
+  if (c.rel !== undefined) {
+    const r = resolveSet({ what: c.what, to: 0, text: c.text }, f);
+    return r ? { ...r, to: Math.max(0, r.from + c.rel) } : null;
+  }
   const tup = f.tuples.find((t) => t.vals.length === 3 && t.vals.every((v) => !v.dia)) ?? f.tuples.find((t) => t.vals.length >= 2 && t.vals.every((v) => !v.dia));
   const member = (i: number): BriefChange | null => (tup && tup.vals[i] ? { from: tup.vals[i].v, to: c.to, dia: false, target: "len", vi: i } : null);
   switch (c.what) {
+    case "any":
+      return null;
     case "thick": {
       if (!tup || tup.vals.length !== 3) return null;
       const vs = tup.vals.map((v) => v.v);
@@ -109,9 +118,9 @@ export function resolveSet(c: SetChange, f: BriefFacts): BriefChange | null {
   }
 }
 
-const nameOf = (w: SetWhat): string => (w === "thick" ? tr("tloušťka") : w === "len" ? tr("délka") : w === "width" ? tr("šířka") : w === "height" ? tr("výška") : w === "depth" ? tr("hloubka") : tr("průměr"));
+const nameOf = (w: SetWhat): string => (w === "thick" ? tr("tloušťka") : w === "len" ? tr("délka") : w === "width" ? tr("šířka") : w === "height" ? tr("výška") : w === "depth" ? tr("hloubka") : w === "any" ? tr("rozměr") : tr("průměr"));
 /** otázka k nevyřešené změně */
-export const setQuestion = (c: SetChange): string => tr("změna „{0}“ ({1} {2}) – MNCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)", c.text, nameOf(c.what), String(c.to).replace(".", ","));
+export const setQuestion = (c: SetChange): string => tr("změna „{0}“ ({1} {2}) – MNCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)", c.text, nameOf(c.what), (c.rel !== undefined ? (c.rel < 0 ? "−" : "+") + String(Math.abs(c.rel)) : String(c.to)).replace(".", ","));
 
 /** změna se vyřešila na tutéž hodnotu (zadání jen opakuje údaj) */
 export const noop = (c: BriefChange): boolean => eq(c.from, c.to);
