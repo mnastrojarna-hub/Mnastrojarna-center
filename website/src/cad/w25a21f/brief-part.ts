@@ -67,14 +67,14 @@ const SIDE: [RegExp, "x" | "y", "lo" | "hi"][] = [
 ];
 const EDGE_RE = new RegExp(String.raw`${N}\s*(?:mm\s*)?(?:od|from|vom|von(?:\s+de[rnm])?)\s+(?:the\s+)?(?:(\p{L}+)\s+)?(?:hran\w*|okraj\w*|edges?|sides?|rand\w*|rander\w*|kante\w*)`, "gu");
 /** poloha díry od hran (text složený bez diakritiky); null = věta ji neuvádí */
-export function edgePosOf(ft: string): EdgePos | null {
+export function edgePosOf(ft: string, /** původní text věty (stejná délka) – do hlášky */ orig?: string): EdgePos | null {
   const e: EdgePos = { x: [], y: [], text: "" };
   const parts: string[] = [];
   for (const m of ft.matchAll(EDGE_RE)) {
     const v = num(m[1]);
     const w = m[2] ?? "";
     const s = SIDE.find(([re]) => re.test(w));
-    parts.push(m[0].trim());
+    parts.push((orig && orig.length === ft.length ? orig.slice(m.index!, m.index! + m[0].length) : m[0]).trim());
     if (s) e[s[1]].push({ side: s[2], v });
     else {
       e.x.push({ side: "any", v });

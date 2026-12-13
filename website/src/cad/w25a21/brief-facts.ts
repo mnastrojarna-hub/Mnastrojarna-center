@@ -301,7 +301,7 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
     // kolo 9 (a21f): hloubka zahloubení není hloubka díry
     const cb = counterboreOf(ft);
     const depthM = holeDepthOutside(ft, cb);
-    const edge = pos.length ? null : edgePosOf(ft);
+    const edge = pos.length ? null : edgePosOf(ft, t);
     // kolo 7 (a21d, P2): závitová díra – hloubka závitu a hloubka vrtání zvlášť
     const isTh = !!(th && (!dia || th.index < dia.at));
     const tdM = isTh ? /(?:hloubk\w*\s+zavit\w*|zavit\w*\s+(?:do\s+)?hloubk\w*|delk\w*\s+zavit\w*|thread\s+(?:depth|length)|depth\s+of\s+(?:the\s+)?thread|gewindetiefe|gewindelange)\s*(?:je\s+|=\s*|of\s+|von\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft) : null;

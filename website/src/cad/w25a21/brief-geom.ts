@@ -120,7 +120,8 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
     const shown: number[] = [];
     order.forEach((oi, si) => (shown[oi] = got[si]));
     const bad = vals.map((w, i) => [w, shown[i]] as const).filter(([w, x]) => !eq(w, x) && !changed(c, w, x));
-    if (bad.length) mis(tr("rozměry tělesa: zadání {0}, model {1} – {2}", triples[0].text, shown.map(fmt).join(" × "), bad.map(([w, x]) => `${fmt(w)} ≠ ${fmt(x)}`).join(", ")));
+    // kolo 9 (a21f): platné hodnoty zadání (po změně „tloušťka bude 12“, po převodu jednotek), ne původní text
+    if (bad.length) mis(tr("rozměry tělesa: zadání {0}, model {1} – {2}", vals.map(fmt).join(" × "), shown.map(fmt).join(" × "), bad.map(([w, x]) => `${fmt(w)} ≠ ${fmt(x)}`).join(", ")));
   }
   if (size && b.totalHeight !== undefined && !eq(size[2], b.totalHeight) && !changed(c, b.totalHeight, size[2])) mis(tr("celková výška: zadání {0}, model {1}", fmt(b.totalHeight), fmt(size[2])));
   // „Ø120 × 12“: válec modelu s tímto Ø musí mít zadanou výšku
