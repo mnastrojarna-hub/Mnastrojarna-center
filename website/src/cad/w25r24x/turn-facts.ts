@@ -150,7 +150,7 @@ const near = (claim: number, half: number, truth: number | null): boolean => tru
 export function falseFacts(text: string, facts: JobFacts | null): string[] {
   const bad: string[] = [];
   for (const c of factClaimsIn(text)) {
-    const ok = !facts ? false : c.kind === "volume" ? near(c.value, c.half, facts.volume_mm3) : c.kind === "mass" ? near(c.value, c.half, facts.mass_kg) : materialMatches(c.value, facts.material);
+    const ok = !facts ? false : c.kind === "volume" ? near(Number(c.value), c.half, facts.volume_mm3) : c.kind === "mass" ? near(Number(c.value), c.half, facts.mass_kg) : materialMatches(String(c.value), facts.material);
     if (!ok) bad.push(c.text.length > 60 ? `${c.text.slice(0, 58)}…` : c.text);
   }
   return [...new Set(bad)];
