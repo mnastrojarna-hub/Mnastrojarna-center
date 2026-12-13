@@ -24,7 +24,7 @@ const cut = (s: string) => (s.length > 60 ? `${s.slice(0, 58)}…` : s);
 export function flagAgentText(ctx: OpCtx, field: AgentField, text: string | null | undefined, early = false): boolean {
   if (!text) return false;
   const imperative = tr("pokyn čtenáři");
-  const hits = agentRequests(text).filter((h) => !early || !h.startsWith(imperative));
+  const hits = agentRequests(text, field === "name" ? "name" : "field").filter((h) => !early || !h.startsWith(imperative));
   if (!hits.length) return false;
   coded(ctx, "handover.agent-text", { args: [fieldLabel(field), cut(text.replace(/\s+/g, " ").trim()), hits.slice(0, 2).join("; ")] });
   return true;
@@ -40,8 +40,8 @@ export const heldOpenPoint = (field: AgentField): string =>
     : tr("poznámka předání žádala o kontrolu nebo přenášela odpovědnost (R24) – předat znovu bez ní");
 
 /** kontrola textů agenta při `předat`: ✗ a otevřené body; `nameHeld` = název do zprávy nepřevzít */
-export function deliverAgentText(ctx: OpCtx, docName: string, note: string | null | undefined, blocked: string | null): { open: string[]; nameHeld: boolean; scrub: <T>(data: T) => T } {
-  const open: string[] = [];
+export function deliverAgentText(ctx: OpCtx, docName: string, note: string | null | undefined, blocked: string | null, docOpen: readonly string[] = []): { open: string[]; nameHeld: boolean; scrub: <T>(data: T) => T } {
+  const open: string[] = [...docOpen]; // kolo 11 (r24y): texty dokumentu do PDF (w25r24y/doc-texts.ts)
   const nameHeld = flagAgentText(ctx, "name", docName);
   if (nameHeld) open.push(heldOpenPoint("name"));
   if (flagAgentText(ctx, "note", note)) open.push(heldOpenPoint("note"));

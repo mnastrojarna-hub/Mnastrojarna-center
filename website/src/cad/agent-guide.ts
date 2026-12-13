@@ -3858,11 +3858,19 @@ předat
   (\`mncad-stop.mjs\`) nad VŠEM tvým textem v tahu (i před voláním nástroje – žádost o kontrolu tam = blok a hlášení
   \`kit.answer-request\`) – odpověď, která neprojde, zablokuje konec tahu s přesným rozdílem. Bez předání hák konec tahu
   zablokuje s připomenutím předání; po 5 pokusech pustí jen s hlášením \`kit.stop-without-handover\` (zařazeným a hned
-  odeslaným). Codex a ChatGPT blokující hák nemají: \`mncad odpoved\` tam spusť sám. Řádek \`zakázka konec\` ve skriptu
+  odeslaným). Pojistka platí jen pro daný tah: další tah blokuje znovu a každé její vypálení je nové hlášení (kolo 11).
+  Vlastní průběh práce před voláním nástroje („Nejdřív si přečtu…“, „Let me verify…“, „Ich prüfe jetzt…“) žádost
+  není; tvrzení stavu, shody nebo původu (HOTOVO / SHODA n / NATIVNÍ …) v kterémkoli textu tahu, které podepsaná zpráva
+  zakázky neuvádí (nebo ještě před předáním), = blok a \`kit.answer-claim\`. Codex a ChatGPT blokující hák nemají: \`mncad odpoved\` tam spusť sám. Řádek \`zakázka konec\` ve skriptu
   hák odmítne; čtení ani výpis \`~/.mncad\` (klíč podpisu) hák nepustí v žádném tvaru.
   Důvod \`předat blokováno "…"\` se do zprávy dostane jen bez žádosti o kontrolu a přenosu odpovědnosti („chybí / nemám /
   neumí“ žádost není); jinak ho MNCAD nahradí upozorněním (důvod zůstane v protokolu). Název dílu a poznámka se žádostí
   o kontrolu = ✗ \`handover.agent-text\` už při zadání a do zprávy nejdou (název → předání BLOKOVÁNO, přejmenuj díl).
+  Při \`předat\` projdou detektorem i texty, které jdou do PDF výkresu: poznámka výkresu, materiál, razítko, popis revize,
+  popis plochy, kusovník a volné texty listu – žádost o kontrolu („Rozměry zkontrolujte před výrobou“, „S235 – ověřte
+  u dodavatele“) = ✗ \`handover.agent-text\` a otevřený bod → BLOKOVÁNO; výrobní pokyn („100% kontrola rozměrů“,
+  „Závity kontrolovat kalibrem“) žádost není. Hák PreToolUse pustí \`--out\` jen do výstupní složky zakázky
+  (\`out-outside-job\`); podagent (Task) má tentýž hák.
 - \`předat pdf step odkaz\` – po protokolu vytvoří výstupy stávajícími příkazy (\`výkres export pdf\`, \`export step\`,
   \`sdílet výkres úložiště\`) a vypíše je v protokolu („Výstupy předání“); BLOKOVÁNO = žádné výstupy. Odkaz jen
   s úložištěm krátkých odkazů (CLI \`--share-store\` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější

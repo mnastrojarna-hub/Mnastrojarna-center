@@ -327,7 +327,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MNCADu (w25hook2/handover-scan.ts)
   const foreignOpen = (await import("../../w25hook2/handover-scan")).foreignOpenPoints(ctx);
   // vlna 25 kolo 10 (r24z, V9-3): název dílu a poznámka od agenta projdou detektorem žádostí – zachycené do zprávy nejdou
-  const agentText = (await import("../../w25r24z/handover-agent-text")).deliverAgentText(ctx, doc.name, cmd.msg, cmd.blocked ?? null);
+  const agentText = (await import("../../w25r24z/handover-agent-text")).deliverAgentText(ctx, doc.name, cmd.msg, cmd.blocked ?? null, (await import("../../w25r24y/doc-texts")).flagDocTexts(ctx, doc)); // kolo 11 (r24y): i texty výkresu a materiál
   const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
   const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...(brief?.verdict.pending ? { added: brief.verdict.pending } : {}) });
   let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"

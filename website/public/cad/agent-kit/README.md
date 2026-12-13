@@ -27,9 +27,12 @@ Mimo zakázku hák nic neblokuje.
 ### Co hák během zakázky hlídá (vlna 25)
 
 - **Výchozí odmítnutí nástrojů:** povolené jsou jen Bash (povolený seznam), Write / Edit (skripty MNCADu, poznámky),
-  Read / Glob / Grep, řízení rozhovoru a **ověřený** MCP server `mncad`. Jiné MCP servery (souborový systém, procesy,
+  Read / Glob / Grep / LS, nástroje bez spouštění a zápisu (WebFetch, WebSearch, TodoWrite, Skill, dotaz na uživatele,
+  podagent Task / Agent – volání podagenta procházejí týmž hákem) a **ověřený** MCP server `mncad`. Jiné MCP servery (souborový systém, procesy,
   Docker, Kubernetes, GitHub, prohlížeč, jiný CAD – i server, jehož název jen obsahuje „mncad“), PowerShell,
   NotebookEdit a neznámé nástroje odmítne.
+- **`--out` jen do složky zakázky:** příkaz `mncad … --out X` s jinou složkou, než kterou určuje značka zakázky
+  (`out` v `.mncad-zakazka.json`), odmítne (`out-outside-job`); `mncad start` a `mncad kit --dir` se to netýká.
 - **MCP `mncad` jen skutečný:** konfigurace serveru `mncad` (`.mcp.json` projektu nebo `~/.claude.json`) musí spouštět
   `npx -y mncad mcp` (nebo `mncad mcp` / `node …/mncad.mjs mcp`) bez `url`, bez `NODE_OPTIONS` a jiných proměnných mimo `MNCAD_*`.
 - **`npx mncad` jen skutečný balík:** odmítne, když `package.json` projektu (nebo nad ním) deklaruje vlastní bin `mncad`,
@@ -107,7 +110,9 @@ Pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Návod pro AI: 
 Claude Code project; during an MNCAD job (`.mncad-zakazka.json`) the hook works as an allowlist (only `mncad`, read-only
 file commands and `git status/log/diff`; no scripts, interpreters, wrappers or shell expansion; no script or CAD files
 written by hand) and queues every denial as a report. Removing or changing the hook during a job is reported too. During a job every other tool is denied by default (only Bash allowlist, Write/Edit
-of scripts and notes, Read/Glob/Grep and the verified `mncad` MCP server); `npx mncad` must run the genuine `mncad`
+of scripts and notes, Read/Glob/Grep/LS, tools that neither run nor write anything – WebFetch, WebSearch, TodoWrite, Skill,
+asking the user, Task/Agent subagents whose calls pass through the same hook – and the verified `mncad` MCP server; `--out`
+outside the job's output folder is refused); `npx mncad` must run the genuine `mncad`
 package (a planted `package.json` bin, `.npmrc` or `node_modules/.bin` is refused); hand-written CAD / drawing files
 (by extension or content) are refused anywhere. Without any hook, `deliver` and the human's `mncad end` block (`bypass.suspected`)
 when the output folder holds CAD / drawing files that MNCAD did not record. Edit an existing document inside a job:

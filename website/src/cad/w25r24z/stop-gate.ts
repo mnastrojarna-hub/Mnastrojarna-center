@@ -18,13 +18,14 @@ export const ANSWER_REQUEST = "kit.answer-request";
 export const STOP_WITHOUT_HANDOVER = "kit.stop-without-handover";
 
 export type TurnInput = { env: Record<string, string | undefined>; version: string; dir: string; answer: string; before: string; none: boolean; final: boolean };
-export type TurnResult = { lines: string[]; json: { requests?: string[]; requestsWhere?: "before" | "answer" | "both"; reported?: string } };
+export type TurnResult = { lines: string[]; json: { requests?: string[]; requestsWhere?: "before" | "answer" | "both"; reported?: string; /** kolo 11 (r24y): nepravdivá tvrzení stavu / shody / původu */ claims?: string[] } };
 
 export async function turnCheck(i: TurnInput): Promise<TurnResult> {
   const lines: string[] = [];
   const json: TurnResult["json"] = {};
-  const fromBefore = i.before.trim() ? agentRequests(i.before) : [];
-  const fromAnswer = i.none && i.answer.trim() ? agentRequests(i.answer) : [];
+  // kolo 11 (r24y): průběžný text smí popisovat vlastní činnost (1. osoba, průběh) – detektor místa „turn“
+  const fromBefore = i.before.trim() ? agentRequests(i.before, "turn") : [];
+  const fromAnswer = i.none && i.answer.trim() ? agentRequests(i.answer, "turn") : [];
   const requests = [...new Set([...fromBefore, ...fromAnswer])];
   if (requests.length) {
     json.requests = requests.slice(0, 8);
@@ -32,10 +33,15 @@ export async function turnCheck(i: TurnInput): Promise<TurnResult> {
     lines.push(tr("✗ text agenta v tomto tahu žádá uživatele o kontrolu nebo přenáší odpovědnost (R24): {0}", requests.slice(0, 3).join(" · ")));
     lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_REQUEST, why: i.none ? "no-handover" : "earlier-text", extra: `hits ${requests.length} where ${json.requestsWhere}` })}`);
   }
+  // kolo 11 (r24y, V10 1b): tvrzení stavu / shody / původu v textech tahu proti podepsanému deníku předání
+  const claims = await (await import("../w25r24y/turn-gate")).claimCheck(i, lines);
+  if (claims.length) json.claims = claims;
   if (i.final) {
+    // kolo 11 (r24y, V10 1d): každé vypálení pojistky = nové hlášení (jinak by fronta stejný druh jen započítala)
+    const fire = (await import("../w25r24y/turn-gate")).fireId();
     const line = i.none
-      ? await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: STOP_WITHOUT_HANDOVER, why: "fuse", extra: `requests ${requests.length}` })
-      : await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_MISMATCH, why: "fuse" });
+      ? await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: STOP_WITHOUT_HANDOVER, why: "fuse", extra: `requests ${requests.length} fire ${fire}` })
+      : await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_MISMATCH, why: "fuse", extra: `fire ${fire}` });
     json.reported = line;
     lines.push(`ℹ ${line}`);
   }

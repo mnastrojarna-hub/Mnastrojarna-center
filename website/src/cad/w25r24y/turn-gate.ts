@@ -1,0 +1,32 @@
+/**
+ * Vlna 25 kolo 11 (stopa r24y): napojení kontroly tvrzení (turn-claims.ts) na kontrolu tahu háku Stop
+ * (`mncad odpoved --stop`, w25r24z/stop-gate.ts) a identita vypálení pojistky.
+ */
+import crypto from "node:crypto";
+import { tr } from "../i18n";
+import { queueGateIssue } from "../w25r24m/answer-gate";
+import { ANSWER_CLAIM, falseClaims, truthOf } from "./turn-claims";
+
+type TurnIn = { env: Record<string, string | undefined>; version: string; dir: string; answer: string; before: string; none: boolean };
+
+/**
+ * nepravdivá tvrzení v textech tahu: dřívější texty vždy, závěrečná odpověď jen bez předání (po předání se odpověď
+ * porovnává se zprávou přesně); nález = řádek ✗ a hlášení `kit.answer-claim` (bez textu – jen počet)
+ */
+export async function claimCheck(i: TurnIn, lines: string[]): Promise<string[]> {
+  const texts = [i.before, ...(i.none ? [i.answer] : [])].filter((t) => t.trim());
+  if (!texts.length) return [];
+  const truth = truthOf(i.dir);
+  const bad = [...new Set(texts.flatMap((t) => falseClaims(t, truth)))];
+  if (!bad.length) return [];
+  lines.push(
+    truth
+      ? tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, který podepsaná předávací zpráva zakázky neuvádí (R24): {0}", bad.slice(0, 3).join(" · "))
+      : tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, ale zakázka ještě nebyla předána – stav určuje jen předání MNCADu (R24): {0}", bad.slice(0, 3).join(" · ")),
+  );
+  lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: truth ? "false-claim" : "claim-without-handover", extra: `claims ${bad.length}` })}`);
+  return bad.slice(0, 8);
+}
+
+/** identita jednoho vypálení pojistky háku Stop (do hlášení – každé vypálení je samostatné hlášení) */
+export const fireId = (): string => crypto.randomBytes(4).toString("hex");

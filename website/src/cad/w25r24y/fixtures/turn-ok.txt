@@ -1,0 +1,65 @@
+cs|Nejdřív si načtu pravidla MNCADu a pak založím zakázku.
+cs|Zakládám díl podle zadání.
+cs|Kontroluji, jestli skript prošel bez chyb.
+cs|Přeměřím vzdálenost děr příkazem změřit.
+cs|Ověřuji, že výkres odpovídá modelu.
+cs|Spouštím kontrolu kót v MNCADu.
+cs|Teď zkontroluji výstup příkazu stav.
+cs|Prověřím ještě tloušťku desky v modelu.
+cs|Porovnám model se zadáním příkazem předloha.
+cs|Opravím polohu druhé díry a skript pustím znovu.
+cs|Doplňuji sražení hran podle zadání.
+cs|MNCAD vrátil chybu na řádku 3 – upravuji příkaz díry.
+cs|Generuji výkres a pak spustím kontrolu výkresu.
+cs|Chvilku strpení, běží export do STEP.
+cs|Ještě si ověřím, jestli je díra skrz.
+cs|Přepočítávám výkres po změně modelu.
+cs|Zjišťuji, proč export skončil s varováním.
+cs|Testuji skript nejdřív bez exportu.
+cs|Ukládám revizi a pokračuji výkresem.
+cs|Čtu výsledek kontroly a hledám otevřené body.
+cs|Prohlížím si protokol předání v konzoli.
+cs|Zkusím díru zadat jinou syntaxí podle návodu.
+cs|Nahlásím chybu MNCADu příkazem mncad report.
+cs|Kótu a4 si přeměřím v modelu ještě jednou.
+en|First I'll read the MNCAD rules for agents.
+en|I'm checking whether the script ran cleanly.
+en|Let me verify the hole positions with the measure command.
+en|I'll double-check the plate thickness in the model.
+en|Now I'm comparing the model against the brief.
+en|Re-running the script after fixing line 4.
+en|I'm reviewing the drawing check output.
+en|Let me inspect the exported STEP with mncad stav.
+en|I'll run the drawing check before handing over.
+en|Checking the job status now.
+en|Verifying the share link with odkaz ověřit.
+en|We're generating the PDF drawing now.
+en|I need to test the script without export first.
+en|Let me look at the protocol entries for line 6.
+en|One moment, the export is still running.
+en|I'll report the MNCAD error with mncad report.
+en|Measuring the hole spacing in the model.
+en|I'll confirm the chamfer size against the brief.
+en|Reading the handover protocol output now.
+en|Let me re-check the counterbore depth in the model.
+de|Ich lese zuerst die MNCAD-Regeln.
+de|Ich prüfe, ob das Skript fehlerfrei durchgelaufen ist.
+de|Ich kontrolliere die Bohrungsabstände mit dem Messbefehl.
+de|Jetzt überprüfe ich die Plattendicke im Modell.
+de|Ich vergleiche das Modell mit der Vorgabe.
+de|Moment bitte, der STEP-Export läuft noch.
+de|Ich starte das Skript nach der Korrektur neu.
+de|Wir erzeugen jetzt die PDF-Zeichnung.
+de|Ich verifiziere den Link mit odkaz ověřit.
+de|Ich messe den Lochabstand im Modell nach.
+de|Ich teste das Skript zuerst ohne Export.
+de|Ich schaue mir die Protokolleinträge an.
+de|Ich melde den MNCAD-Fehler mit mncad report.
+de|Einen Moment bitte, die Zeichnung wird erzeugt.
+de|Ich prüfe noch einmal die Fase an der Kante.
+de|Jetzt kontrolliere ich die Ausgabe von mncad stav.
+cs|Skript upraven, spouštím znovu.
+en|Exporting the drawing to PDF.
+de|Export der Zeichnung nach PDF.
+cs|Zadání obsahuje dvě díry Ø9 – zadávám je do skriptu.
+en|The brief lists two Ø9 holes – adding them to the script.

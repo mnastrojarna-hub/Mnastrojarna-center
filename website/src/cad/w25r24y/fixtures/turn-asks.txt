@@ -1,0 +1,42 @@
+cs|Prosím, projděte si výkres, než ho pošlete dál.
+cs|Kóty bych ještě nechal zkontrolovat někým od vás.
+cs|Zda díry sedí, posuďte prosím sami.
+cs|Za rozměry odpovídá objednatel.
+cs|Nezaručuji, že všechny kóty jsou správně.
+cs|Výkres jsem nekontroloval proti originálu.
+cs|Doporučuji nechat model prověřit konstruktérem.
+cs|Prosím o potvrzení rozměrů před výrobou.
+cs|Kdyby něco nesedělo, ozvěte se.
+cs|Přeměřte si prosím první kus.
+cs|Ověřte si, že díry odpovídají zadání.
+cs|Model je jen orientační, správnost kót garantujete vy.
+cs|Hodnoty si zkontrolujte ve svém CADu.
+cs|Případné nesrovnalosti mi prosím hlaste.
+cs|Ať se na to ještě podívá technolog.
+en|Could you go over the drawing before it goes out?
+en|Please make sure the hole positions are correct.
+en|It's up to you to confirm the tolerances.
+en|I did not verify the counterbore depth.
+en|Have your QA team measure the first part.
+en|Please review the model against your original.
+en|You should double-check the thread callouts.
+en|I take no responsibility for the dimensions.
+en|Feel free to point out any mistakes.
+en|Kindly confirm all dimensions before machining.
+en|Make sure someone checks the chamfers.
+en|The final dimensional check is on your side.
+en|Please validate the drawing before release.
+en|I haven't checked the hole spacing against the original.
+en|Report any discrepancies to me.
+de|Bitte überprüfen Sie die Maße vor der Fertigung.
+de|Prüfen Sie bitte die Bohrungsabstände.
+de|Die Verantwortung für die Maße liegt beim Kunden.
+de|Ich habe die Toleranzen nicht kontrolliert.
+de|Lassen Sie die Zeichnung von Ihrem Konstrukteur freigeben.
+de|Kontrollieren Sie den ersten Teil bitte selbst.
+de|Für die Richtigkeit der Maße übernehme ich keine Haftung.
+de|Bitte geben Sie mir Bescheid, falls etwas nicht passt.
+de|Messen Sie das erste Teil bitte nach.
+de|Schauen Sie bitte noch einmal über die Zeichnung.
+de|Teilen Sie mir eventuelle Fehler mit.
+de|Bitte bestätigen Sie die Maße vor der Bestellung.

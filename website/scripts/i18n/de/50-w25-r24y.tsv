@@ -1,0 +1,7 @@
+# vlna 25, stopa r24y – texty výkresu přes detektor, tvrzení stavu v tahu (src/cad/w25r24y)
+{0} „{1}“ žádá o kontrolu nebo přenáší odpovědnost (R24) – text jde do výkresu; oprav ho a předat znovu	{0} „{1}“ fordert eine Prüfung oder überträgt Verantwortung (R24) – der Text geht in die Zeichnung; korrigieren und erneut übergeben
+✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, ale zakázka ještě nebyla předána – stav určuje jen předání MNCADu (R24): {0}	✗ der Text des Agenten in diesem Zug behauptet einen Status, eine Übereinstimmung oder Herkunft, aber der Auftrag wurde noch nicht übergeben – den Status bestimmt nur die MNCAD-Übergabe (R24): {0}
+✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, který podepsaná předávací zpráva zakázky neuvádí (R24): {0}	✗ der Text des Agenten in diesem Zug behauptet einen Status, eine Übereinstimmung oder Herkunft, die die signierte Übergabemeldung des Auftrags nicht nennt (R24): {0}
+popis plochy	Flächenbeschriftung
+popis revize {0}	Revisionsbeschreibung {0}
+poznámka výkresu	Zeichnungshinweis
