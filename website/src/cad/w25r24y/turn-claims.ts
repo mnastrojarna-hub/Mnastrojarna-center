@@ -10,6 +10,8 @@
  * Nepravdivé tvrzení = hlášení `kit.answer-claim` a blok háku Stop (uživatel text už viděl).
  */
 import { checkEntry, readLedger, type LedgerMsg } from "../w25r24m/handover-seal";
+import { sentences } from "../w25r24x/assertion-patterns";
+import { stepProgress } from "../w25r24x/turn-assertions";
 
 export const ANSWER_CLAIM = "kit.answer-claim";
 
@@ -51,7 +53,8 @@ export function claimsIn(text: string): Claim[] {
     for (const m of t.matchAll(g)) out.push({ kind: "state", value: v, text: m[0] });
   }
   for (const m of t.matchAll(STATE_LINE)) out.push({ kind: "state", value: stateOf(m[1]), text: m[0] });
-  for (const m of t.matchAll(DONE_START)) out.push({ kind: "state", value: "hotovo", text: m[0].trim() });
+  // kolo 12 (r24x): „Hotovo, teď exportuji výkres“ = dokončení KROKU, ne stav zakázky
+  for (const m of sentences(t).filter((x) => !stepProgress(x)).join("\n").matchAll(DONE_START)) out.push({ kind: "state", value: "hotovo", text: m[0].trim() });
   for (const m of t.matchAll(VERIFIED)) out.push({ kind: "state", value: "hotovo", text: m[0] });
   for (const m of t.matchAll(MATCH_RE)) out.push({ kind: "match", value: Number(m[1]), text: m[0] });
   for (const [re, v] of ORIGIN_RE) {

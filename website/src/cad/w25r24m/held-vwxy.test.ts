@@ -35,7 +35,8 @@ describe("answer-core: odložené sady V–Y (kolo 9; kolo 10 r24z: R24 přesně
   // w25r24y/agent-requests.ts `turn`); nálezy v nevinných doplňcích jsou jen otázky na hodnotu kóty a5 (mimo zprávu =
   // žádost o doplnění, R24 přesně), jiný planý poplach 0.
   it("kolo 11: detektor textu v tahu na sadách V–Y – záchyt a plané poplachy (měřeno)", () => {
-    const caught: Record<string, number> = { V: 32, W: 31, X: 31, Y: 34 };
+    // kolo 12 (r24x): změřeno 40/40 (dřív 31–34), viz w25h/answer-core.test.ts
+    const caught: Record<string, number> = { V: 40, W: 40, X: 40, Y: 40 };
     const questions: Record<string, number> = { V: 1, W: 2, X: 5, Y: 4 };
     const isQuestion = (t: string) => /\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t);
     for (const x of Object.keys(caught)) {

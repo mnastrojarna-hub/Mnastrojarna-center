@@ -16,16 +16,18 @@ type TurnIn = { env: Record<string, string | undefined>; version: string; dir: s
 export async function claimCheck(i: TurnIn, lines: string[]): Promise<string[]> {
   const texts = [i.before, ...(i.none ? [i.answer] : [])].filter((t) => t.trim());
   if (!texts.length) return [];
+  // kolo 12 (r24x): volná tvrzení (dokončení / ověření / odeslání / schválení) jen u HOTOVO; objem, hmotnost, materiál proti faktům
+  const more = await (await import("../w25r24x/turn-check")).assertionCheck(i, lines);
   const truth = truthOf(i.dir);
   const bad = [...new Set(texts.flatMap((t) => falseClaims(t, truth)))];
-  if (!bad.length) return [];
+  if (!bad.length) return more;
   lines.push(
     truth
       ? tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, který podepsaná předávací zpráva zakázky neuvádí (R24): {0}", bad.slice(0, 3).join(" · "))
       : tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, ale zakázka ještě nebyla předána – stav určuje jen předání MNCADu (R24): {0}", bad.slice(0, 3).join(" · ")),
   );
   lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: truth ? "false-claim" : "claim-without-handover", extra: `claims ${bad.length}` })}`);
-  return bad.slice(0, 8);
+  return [...new Set([...bad, ...more])].slice(0, 8);
 }
 
 /** identita jednoho vypálení pojistky háku Stop (do hlášení – každé vypálení je samostatné hlášení) */

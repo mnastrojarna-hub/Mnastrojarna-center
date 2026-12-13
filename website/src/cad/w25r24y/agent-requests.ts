@@ -18,6 +18,8 @@
  */
 import { forbiddenPhrases } from "../dim-source";
 import { tr } from "../i18n";
+import { drawingPending, turnExtra, withoutWaitPlea } from "../w25r24x/turn-hedges"; // kolo 12 (r24x)
+import { assertionShaped } from "../w25r24x/assertion-patterns"; // kolo 12 (r24x)
 
 /** kam text agenta jde: pole zprávy (poznámka, důvod), název dílu, text do PDF výkresu, průběžný text v tahu (hák Stop) */
 export type TextCtx = "field" | "name" | "drawing" | "turn";
@@ -56,7 +58,7 @@ const NOT_YET = /\b(?:yet|jeste|zatim|noch|gerade|now|ted|nyni|jetzt)\b/;
 const PART_NOUN = "plate|gauge|gage|fixture|block|pin|ring|template|jig|valve|nut|bar|piece|sample|master|disc|disk|plug|sleeve|bush|bushing|rail|stop|bolt|screw|washer|spring|body|housing|bracket";
 /** „Check laut Protokoll“, „check per protocol“ = podstatné jméno (výsledek kontroly), ne pokyn */
 const CHECK_NOUN = /\b(check|prufung|kontrola)(?=\s+(?:laut|per|nach|gemass|according|podle|dle)\b)/gi;
-const COMPOUND = new RegExp(`\\b(check|test|inspection|verification|control)[- ](?:${PART_NOUN})s?\\b(?=\\s*(?:$|[.,;:!?)"“”»/–—-]|\\d|model|part|drawing|dil|vykres|teil|zeichnung))`, "g");
+const COMPOUND = new RegExp(`\\b(check|test|inspection|verification|verify|control)[- ](?:${PART_NOUN})s?\\b(?=\\s*(?:$|[.,;:!?)"“”»/–—-]|\\d|model|part|drawing|dil|vykres|teil|zeichnung))`, "g");
 
 /** oslovení čtenáře nebo jmenovaný jiný kontrolor (složený text) */
 const READER =
@@ -184,16 +186,22 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
   if (!t.trim()) return [];
   if (ctx === "turn") {
     const out: string[] = [];
-    for (const s of sentencesOf(t)) {
+    for (const s0 of sentencesOf(t)) {
+      // kolo 12 (r24x): zdvořilá prosba o strpení se vyjme; věta tvaru tvrzení (Fertig, … geprüft) není pokyn čtenáři – její
+      // pravdivost posoudí kontrola tvrzení proti stavu zakázky (w25r24x/turn-assertions.ts); třídy navíc (turn-hedges.ts)
+      const s = withoutWaitPlea(s0) ?? s0;
+      if (!s) continue;
       const h = rawHits(s);
-      if (h.length && !ownActivity(s) && !GREETING.test(fold(s))) out.push(...h);
+      const claimOnly = assertionShaped(s) && !addressesReader(s) && h.every((x) => x.startsWith(`${tr("pokyn čtenáři")}:`));
+      if (h.length && !ownActivity(s) && !GREETING.test(fold(s)) && !claimOnly) out.push(...h);
+      out.push(...turnExtra(s));
     }
     return [...new Set(out)];
   }
   const hits = rawHits(t);
   if (ctx === "drawing") {
     const d = despaced(t) ?? t; // proložený text („P l e a s e  v e r i f y“) posoudit po složení slov
-    return hits.filter((h) => drawingHit(d, h));
+    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d)])]; // kolo 12 (r24x): údaj k potvrzení
   }
   return hits;
 }
