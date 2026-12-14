@@ -323,6 +323,7 @@ export class NodeMcpEngine implements McpEngine {
       }
     }
     const lines = await this.autoReport(outcome.report, script, open);
+    (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, this.outDir); // kolo 13 (msg4): J stavu po předání
     const fin = finalizeReport(outcome.report, { budget: 2048 });
     // vlna 25 kolo 8 (r24s): předávací zpráva MNCADu (predani.txt) i v odpovědi nástroje run
     const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, null, this.outDir, this.io.cwd);

@@ -21,6 +21,7 @@ import { AGENT_START } from "../agent-strict-policy";
 import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
+import { blockedLinkVerdict } from "../w25msg4/blocked-link";
 import { docImports, handoverOf, originOf, outputOriginKey, outputOriginOf, type HandoverRecord } from "../provenance";
 import { linkKvUrl } from "./share-content";
 import { resolvedStaleCount } from "../w25jobfix/resolved-open";
@@ -116,7 +117,8 @@ function linkOf(r: ReportPart, rec: HandoverRecord | null): LinkVerdict {
   if (iBad >= 0 && iBad > iOk) return "broken";
   if (iOk >= 0) return "verified";
   if (last && rec?.link?.url === last) return rec.link.verified ? "verified" : "broken";
-  return last ? "unverified" : "none";
+  if (!last) return blockedLinkVerdict(rec) ?? "none"; // kolo 13 (msg4): odkaz zprávy BLOKOVÁNO (w25msg4/blocked-link.ts)
+  return "unverified";
 }
 
 /** výsledek `zakázka ověřit "výstup" "deník"` / `mncad overit` v běhu (výpis `= … verdict=… file=… job=…`) */
@@ -157,7 +159,7 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   if (r.counts.warnings > 0) return tr("⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový");
   if (v.solid === "unchecked") return tr("platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO");
   if (v.link === "unverified") return tr("odkaz neověřen: odkaz ověřit – teprve pak ho předej");
-  if (v.export !== "none" || v.link === "verified") return tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny, navíc jen otázky z části Otázky");
+  if (v.export !== "none" || v.link === "verified") return tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)") // kolo 13 (msg4): dřív „navíc jen otázky“ – v rozporu s R24;
   return tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
 }
 
