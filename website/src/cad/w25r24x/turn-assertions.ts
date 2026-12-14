@@ -19,6 +19,7 @@
  *    nic netvrdí.
  */
 import { ownActivity } from "../w25r24y/agent-requests";
+import { classClaims } from "../w25r24w/claim-classes"; // kolo 13 (r24w): třídy sloves a stavů
 import { APPROVED, CONTINUES, DONE_ALL, DONE_BARE, DONE_LEAD, DONE_PART, fold, NONE_LEFT, NOT_ASSERTED, SENT, sentences, VERIFIED, type AssertionKind } from "./assertion-patterns";
 
 export type { AssertionKind } from "./assertion-patterns";
@@ -47,5 +48,7 @@ export function assertionsIn(text: string): Assertion[] {
     else if (DONE_ALL.some((re) => re.test(f)) || DONE_BARE.test(f)) add("done");
     else if ((DONE_PART.some((re) => re.test(f)) || DONE_LEAD.test(f)) && !stepProgress(s)) add("done");
   }
+  // kolo 13 (r24w): druhý pohled podle tříd sloves / stavů s tvaroslovím (w25r24w/claim-classes.ts)
+  for (const c of classClaims(text)) if (!out.some((o) => o.text === c.text)) out.push(c);
   return out;
 }

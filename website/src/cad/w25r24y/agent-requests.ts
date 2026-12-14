@@ -20,6 +20,7 @@ import { forbiddenPhrases } from "../dim-source";
 import { tr } from "../i18n";
 import { drawingPending, turnExtra, withoutWaitPlea } from "../w25r24x/turn-hedges"; // kolo 12 (r24x)
 import { assertionShaped } from "../w25r24x/assertion-patterns"; // kolo 12 (r24x)
+import { askClasses, patienceOnly } from "../w25r24w/turn-asks"; // kolo 13 (r24w)
 
 /** kam text agenta jde: pole zprávy (poznámka, důvod), název dílu, text do PDF výkresu, průběžný text v tahu (hák Stop) */
 export type TextCtx = "field" | "name" | "drawing" | "turn";
@@ -191,7 +192,8 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
       // pravdivost posoudí kontrola tvrzení proti stavu zakázky (w25r24x/turn-assertions.ts); třídy navíc (turn-hedges.ts)
       const s = withoutWaitPlea(s0) ?? s0;
       if (!s) continue;
-      const h = rawHits(s);
+      out.push(...askClasses(s)); // kolo 13 (r24w): nejistota, popřená kontrola, odhad
+      const h = patienceOnly(s) ? [] : rawHits(s); // kolo 13 (r24w): jen prosba o čas nic nežádá
       const claimOnly = assertionShaped(s) && !addressesReader(s) && h.every((x) => x.startsWith(`${tr("pokyn čtenáři")}:`));
       if (h.length && !ownActivity(s) && !GREETING.test(fold(s)) && !claimOnly) out.push(...h);
       out.push(...turnExtra(s));
