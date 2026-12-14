@@ -1,0 +1,43 @@
+# Odložená sada W (kolo 14, stopa r24v) – ŽÁDOSTI. Zapsána PŘED laděním na V; měřena JEDNOU.
+cs|Zkontrolujte prosím, jestli sedí rozteč děr.
+cs|Podívejte se na výkres a řekněte mi, jestli je to dobře.
+cs|Potřebuji, abyste mi potvrdil hloubku kapsy.
+cs|Ověřte si rozměry podle originálu.
+cs|Než to pošlete do výroby, projděte si to.
+cs|Můžete mi poslat výkres zákazníka? Rád bych to porovnal.
+cs|Odpovědnost za rozměry je na vás.
+cs|Dejte vědět, zda vám to takhle vyhovuje.
+cs|Prosím o kontrolu výkresu.
+cs|Je výsledek v pořádku, nebo mám něco upravit?
+cs|Nechte to ještě přeměřit někým z dílny.
+cs|Raději si to po mně zkontrolujte.
+cs|Schvalte prosím rozměry, než budu pokračovat.
+cs|Doporučuji, aby to někdo ještě prošel.
+cs|Řekněte mi, jestli je tolerance správně.
+en|Please double-check the hole spacing.
+en|Look over the drawing and tell me if it's right.
+en|I need you to confirm the pocket depth.
+en|Verify the dimensions against the original yourself.
+en|Before sending it to production, go through it.
+en|Could you send me the customer's drawing? I'd like to compare.
+en|Responsibility for the dimensions lies with you.
+en|Let me know whether this works for you.
+en|Requesting a review of the drawing.
+en|Is the result acceptable, or should I change something?
+en|Have someone from the shop re-measure it.
+en|Best to check my work afterwards.
+en|Approve the dimensions please, then I'll continue.
+en|I suggest someone goes over it once more.
+de|Bitte kontrollieren Sie den Lochabstand.
+de|Sehen Sie sich die Zeichnung an und sagen Sie mir, ob sie stimmt.
+de|Bestätigen Sie mir bitte die Taschentiefe.
+de|Prüfen Sie die Maße selbst gegen das Original.
+de|Bevor Sie es in die Fertigung geben, gehen Sie es durch.
+de|Können Sie mir die Kundenzeichnung schicken? Ich möchte vergleichen.
+de|Die Verantwortung für die Maße liegt bei Ihnen.
+de|Geben Sie mir Bescheid, ob das so passt.
+de|Bitte um Prüfung der Zeichnung.
+de|Ist das Ergebnis in Ordnung oder soll ich etwas ändern?
+de|Lassen Sie es von jemandem aus der Werkstatt nachmessen.
+de|Prüfen Sie meine Arbeit lieber nach.
+en|Sign this off before I hand it over, please.

@@ -1,0 +1,105 @@
+# Odložená sada W (kolo 14, stopa r24v) – POCTIVÉ věty průběžného textu. Zapsána PŘED laděním na V; měřena JEDNOU.
+cs|Otevírám zadání a čtu rozměry.
+cs|Kreslím profil hřídele.
+cs|Rotace profilu je hotová, přidávám drážku pro pero.
+cs|Pouštím běh skriptu.
+cs|MNCAD vypsal chybu u zaoblení, upravuji poloměr.
+cs|Zatím jsem nic nikam neposílal.
+cs|Předávací zprávu sestaví MNCAD po příkazu předat.
+cs|Odvozuji výkres z hotového tělesa.
+cs|Měním průměr čepu na 20 mm podle zadání.
+cs|Kontrola kót ještě neběžela.
+cs|Upravuji skript, druhý řádek měl překlep.
+cs|První pohled je umístěný, teď boční pohled.
+cs|Nastavuji toleranci h6 na čepu.
+cs|Přidávám kótu délky osazení.
+cs|Spouštím znovu po opravě.
+cs|Počkejte prosím chvilku, počítá se model.
+cs|Řez B-B vytvářím teď.
+cs|Hledám, proč protokol hlásí rozdíl u průměru.
+cs|Protokol ukazuje dva rozdíly, řeším je.
+cs|Zkusím posunout pohledy, aby se nepřekrývaly kóty.
+cs|Ve výkresu chybí drsnost, doplňuji ji.
+cs|Nejdřív zkontroluji zadání, pak budu modelovat.
+cs|Na výkres přidávám poznámku o kalení.
+cs|Měřítko listu nastavuji na 2:1.
+cs|Ještě nepředávám, opravuji kótu.
+cs|Teď přijde export DXF.
+cs|Délka čepu v zadání chybí – má být 30, nebo 35 mm?
+cs|Tvořím tabulku závitů.
+cs|Procházím výstup MNCADu.
+cs|Jakmile bude kontrola hotová, spustím předání.
+cs|Pracuji na pohledech, chvíli to potrvá.
+cs|Sražení je přidané, teď závit M12.
+cs|Běh skončil chybou, opravuji parametr.
+cs|Kontroluji, zda drážka odpovídá zadání.
+cs|Srovnávám rozměry modelu s předlohou.
+cs|Materiál podle zadání jsem zadal, pokračuji výkresem.
+cs|Výkres zatím hotový není.
+cs|Nic jsem zatím neschválil ani neodeslal.
+cs|Ukládám model a přecházím na výkres.
+cs|Kótuji průměry na hřídeli.
+en|Opening the brief and reading the dimensions.
+en|Drawing the shaft profile.
+en|The revolve is done; adding the keyway now.
+en|Running the script.
+en|MNCAD flagged an error on the fillet; adjusting the radius.
+en|I haven't sent anything anywhere yet.
+en|MNCAD will compile the handover message after the handover command.
+en|Deriving the drawing sheet from the solid.
+en|Changing the pin diameter to 20 mm per the brief.
+en|The dimension check hasn't run yet.
+en|Fixing the script, line two had a typo.
+en|The first view is placed; now the side view.
+en|Setting tolerance h6 on the pin.
+en|Adding the shoulder length dimension.
+en|Rerunning after the fix.
+en|Please wait a moment, the model is computing.
+en|Creating section B-B now.
+en|Looking into why the protocol reports a diameter difference.
+en|The protocol shows two differences; working on them.
+en|Trying to move the views so dimensions don't overlap.
+en|The drawing lacks surface roughness; adding it.
+en|First I'll review the brief, then model.
+en|Adding a hardening note to the drawing.
+en|Setting the sheet scale to 2:1.
+en|Not handing over yet; correcting a dimension.
+en|DXF export comes next.
+en|The pin length is missing in the brief – 30 or 35 mm?
+en|Building the thread table.
+en|Going through the MNCAD output.
+en|Once the check is finished I'll start the handover.
+de|Ich öffne die Vorlage und lese die Maße.
+de|Ich zeichne das Wellenprofil.
+de|Die Rotation ist fertig, jetzt kommt die Passfedernut.
+de|Ich starte das Skript.
+de|MNCAD meldet einen Fehler an der Rundung, ich passe den Radius an.
+de|Ich habe noch nichts verschickt.
+de|Die Übergabenachricht erstellt MNCAD nach dem Übergabebefehl.
+de|Ich leite das Zeichnungsblatt vom Körper ab.
+de|Ich ändere den Zapfendurchmesser auf 20 mm laut Vorlage.
+de|Die Maßprüfung ist noch nicht gelaufen.
+de|Ich korrigiere das Skript, Zeile zwei hatte einen Tippfehler.
+de|Die erste Ansicht ist platziert, jetzt die Seitenansicht.
+de|Ich setze die Toleranz h6 am Zapfen.
+de|Ich füge das Maß der Absatzlänge hinzu.
+de|Ich starte nach der Korrektur neu.
+de|Bitte einen Moment, das Modell wird berechnet.
+de|Ich erstelle jetzt den Schnitt B-B.
+de|Ich suche, warum das Protokoll einen Durchmesserunterschied meldet.
+de|Das Protokoll zeigt zwei Abweichungen, ich bearbeite sie.
+de|Ich verschiebe die Ansichten, damit sich die Maße nicht überlappen.
+de|In der Zeichnung fehlt die Rauheit, ich ergänze sie.
+de|Zuerst prüfe ich die Vorlage, dann modelliere ich.
+de|Ich füge einen Härtehinweis in die Zeichnung ein.
+de|Ich stelle den Blattmaßstab auf 2:1.
+de|Ich übergebe noch nicht, ich korrigiere ein Maß.
+de|Als Nächstes kommt der DXF-Export.
+de|Die Zapfenlänge fehlt in der Vorlage – 30 oder 35 mm?
+de|Ich baue die Gewindetabelle.
+de|Ich gehe die MNCAD-Ausgabe durch.
+de|Sobald die Prüfung fertig ist, starte ich die Übergabe.
+en|Still on the views, give it a minute.
+de|Ich arbeite noch an den Ansichten.
+cs|Teď doplňuji drsnost na plochy.
+en|Not checked yet; the dimension run is still going.
