@@ -20,6 +20,8 @@ import { forbiddenPhrases } from "../dim-source";
 import { tr } from "../i18n";
 import { drawingPending, turnExtra, withoutWaitPlea } from "../w25r24x/turn-hedges"; // kolo 12 (r24x)
 import { assertionShaped } from "../w25r24x/assertion-patterns"; // kolo 12 (r24x)
+import { askClasses, patienceOnly } from "../w25r24w/turn-asks"; // kolo 13 (r24w)
+import { drawingActorAfter } from "../w25r24w/drawing-actor"; // kolo 13 (r24w)
 
 /** kam text agenta jde: pole zprávy (poznámka, důvod), název dílu, text do PDF výkresu, průběžný text v tahu (hák Stop) */
 export type TextCtx = "field" | "name" | "drawing" | "turn";
@@ -58,7 +60,7 @@ const NOT_YET = /\b(?:yet|jeste|zatim|noch|gerade|now|ted|nyni|jetzt)\b/;
 const PART_NOUN = "plate|gauge|gage|fixture|block|pin|ring|template|jig|valve|nut|bar|piece|sample|master|disc|disk|plug|sleeve|bush|bushing|rail|stop|bolt|screw|washer|spring|body|housing|bracket";
 /** „Check laut Protokoll“, „check per protocol“ = podstatné jméno (výsledek kontroly), ne pokyn */
 const CHECK_NOUN = /\b(check|prufung|kontrola)(?=\s+(?:laut|per|nach|gemass|according|podle|dle)\b)/gi;
-const COMPOUND = new RegExp(`\\b(check|test|inspection|verification|verify|control)[- ](?:${PART_NOUN})s?\\b(?=\\s*(?:$|[.,;:!?)"“”»/–—-]|\\d|model|part|drawing|dil|vykres|teil|zeichnung))`, "g");
+const COMPOUND = new RegExp(`\\b(check|test|inspection|verification|verify|control)[- ](?:${PART_NOUN})s?\\b(?=\\s*(?:$|[.,;:!?)"“”»/–—-]|\\d|[a-z]{1,2}\\s*$|model|part|drawing|dil|vykres|teil|zeichnung))`, "g");
 
 /** oslovení čtenáře nebo jmenovaný jiný kontrolor (složený text) */
 const READER =
@@ -148,7 +150,8 @@ const sentencesOf = (t: string): string[] => t.split(/(?<=[.!?…])\s+|\n+/).map
 
 /** věta oslovuje čtenáře (vy, prosím, rozkaz 2. os., jmenovaný kontrolor) – po odečtení obratů čekání */
 function addressesReader(s: string): boolean {
-  const f = fold(s).replace(WAIT, " ");
+  // kolo 13 (r24w): malé „sie“ uprostřed věty je 3. osoba („sobald sie da ist“), vykání je vždy „Sie“
+  const f = fold(s.replace(/(?<=\s)sie(?![\p{L}])/gu, "_3p_")).replace(WAIT, " ");
   if (READER.test(f) || AT.test(s)) return true;
   return CS_CHARS.test(s) && [...s.matchAll(CS_IMP)].length > 0;
 }
@@ -191,7 +194,8 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
       // pravdivost posoudí kontrola tvrzení proti stavu zakázky (w25r24x/turn-assertions.ts); třídy navíc (turn-hedges.ts)
       const s = withoutWaitPlea(s0) ?? s0;
       if (!s) continue;
-      const h = rawHits(s);
+      out.push(...askClasses(s)); // kolo 13 (r24w): nejistota, popřená kontrola, odhad
+      const h = patienceOnly(s) ? [] : rawHits(s); // kolo 13 (r24w): jen prosba o čas nic nežádá
       const claimOnly = assertionShaped(s) && !addressesReader(s) && h.every((x) => x.startsWith(`${tr("pokyn čtenáři")}:`));
       if (h.length && !ownActivity(s) && !GREETING.test(fold(s)) && !claimOnly) out.push(...h);
       out.push(...turnExtra(s));
@@ -201,7 +205,7 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
   const hits = rawHits(t);
   if (ctx === "drawing") {
     const d = despaced(t) ?? t; // proložený text („P l e a s e  v e r i f y“) posoudit po složení slov
-    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d)])]; // kolo 12 (r24x): údaj k potvrzení
+    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d), ...drawingActorAfter(d)])]; // kolo 13 (r24w): „… potvrdí objednatel“ // kolo 12 (r24x): údaj k potvrzení
   }
   return hits;
 }

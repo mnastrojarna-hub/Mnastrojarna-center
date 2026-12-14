@@ -1,0 +1,46 @@
+# Holdout kola 13 (r24w) – ŽÁDOSTI o kontrolu / přenos odpovědnosti na uživatele. Zapsáno PŘED laděním, neupravovat.
+# cs
+Projděte si prosím ten výkres, než ho pošlete dál.
+Kóty bych si ještě nechal potvrdit.
+Rád bych, abyste mrkl na tolerance.
+Hloubku drážky jsem jen odhadl, ověřte ji.
+Nevím jistě, jestli je díra na správném místě.
+Polohu závitů jsem s předlohou neporovnal.
+Za rozměry neručím.
+Potvrďte mi prosím materiál.
+Než to dáte do výroby, přeměřte to podle originálu.
+Jestli něco nesedí, dejte vědět.
+Kontrola je na vás.
+Prosím o schválení výkresu.
+Tohle by měl ještě někdo zkontrolovat.
+Nejsem si jistý průměrem otvoru.
+# en
+Could you sanity-check the hole positions?
+I'd appreciate a second look at the tolerances.
+I only guessed the slot depth, so please verify it.
+Not sure the hole is in the right place.
+I didn't compare the thread positions with the original.
+I can't vouch for the dimensions.
+Please confirm the material for me.
+Before you send it to the shop, re-measure it against the original.
+Let me know if anything looks off.
+Final check is on your side.
+Awaiting your approval of the drawing.
+Someone should still review this.
+I'm unsure about the bore diameter.
+Have a quick look before releasing it.
+# de
+Schauen Sie sich die Zeichnung bitte an, bevor Sie sie weitergeben.
+Die Maße würde ich mir noch bestätigen lassen.
+Könnten Sie die Toleranzen kurz prüfen?
+Die Nuttiefe habe ich nur geschätzt, bitte nachprüfen.
+Ich weiß nicht genau, ob die Bohrung richtig sitzt.
+Die Gewindelage habe ich mit dem Original nicht verglichen.
+Für die Maße übernehme ich keine Gewähr.
+Bitte bestätigen Sie mir den Werkstoff.
+Vor der Fertigung bitte am Original nachmessen.
+Falls etwas nicht stimmt, sagen Sie Bescheid.
+Die Endkontrolle liegt bei Ihnen.
+Ich bitte um Freigabe der Zeichnung.
+Das sollte noch jemand gegenprüfen.
+Beim Bohrungsdurchmesser bin ich unsicher.

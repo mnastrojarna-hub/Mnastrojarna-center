@@ -295,7 +295,7 @@ export const CODES = [
   { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── automatické hlášení a zádrhel od agenta (vlna 25 hl – agent-issue.ts, auto-report.ts) ──
   { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako anonymizované hlášení: {0}", short: true },
-  { code: "report.off", level: "note", key: "automatické hlášení chyb vypnuto (zapnout: nahlásit zap)", short: true },
+  { code: "report.off", level: "note", key: "vypnutí automatického hlášení chyb: mimo zakázku platí do „nahlásit zap“, během zakázky se neuplatní (kit.report-disabled)", short: true },
   { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde anonymizovaně (vypnout: nahlásit vyp)", short: true },
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)

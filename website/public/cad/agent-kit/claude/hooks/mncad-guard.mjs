@@ -14,7 +14,9 @@
  *     realpath, basename, dirname, pwd, echo, true, cd;
  *   - čtecí filtry (kolo 6): sed -n 'X,Yp' (bez -i, -f, w/W/e/r), awk 'NR>=…' (bez system(), getline, roury, `>` v akci,
  *     -f), sort (bez -o), uniq (bez výstupního souboru), diff, cmp, cut, tr, nl, tac, rev, comm, paste, column;
- *   - git status / log / diff (bez --output a --ext-diff).
+ *   - git status / log / diff (bez --output a --ext-diff);
+ *   - vlastní poznámka agenta (kolo 13): `echo … > poznamka.txt` (.txt / .md / .log) v projektu mimo výstupní složku,
+ *     ne jméno předávací zprávy a s obsahem podle pravidel pro Write.
  *   Spojení `;`, `&&`, `||`, `|` je dovolené, když je povolený každý článek. Vše ostatní se odmítne – mimo jiné
  *   bash -c, sh -c, eval, exec, source, env/xargs/nohup/timeout obaly, node/deno/bun skript, perl, ruby, php, awk se system(),
  *   python v jakékoli podobě, `$(…)`, `` `…` ``, `${…}`, `$PROMĚNNÁ`, přiřazení proměnné, `<(…)`, skupiny `( )` / `{ }`,
@@ -1107,6 +1109,30 @@ function contentRule(text) {
   return null;
 }
 
+/**
+ * Vlna 25 kolo 13 (r24w, ověření kola 12): `echo poznámka > notes.txt` – vlastní textový soubor agenta v projektu MIMO
+ * výstupní složku (jako nástroj Write) se povolí: jen `echo`, jen `>` / `>>`, jen přípona .txt / .md / .log, ne jméno
+ * předávací zprávy (predani*, handover*, übergabe*), obsah projde týmiž pravidly jako Write (vypnutí hlášení, konec
+ * zakázky, obsah CADu, kód). Výstupní složka MNCADu, chráněné soubory a cokoli mimo projekt zůstává odmítnuto.
+ * Vrací "ok" (povolit), odmítnutí, nebo null (posoudí volající – dál bash-write).
+ */
+const OWN_NOTE_EXT_RE = /\.(?:txt|md|log)$/i;
+const HANDOVER_NAME_RE = /^(?:predani|předání|handover|hand-over|uebergabe|übergabe|zprava|zpráva|report)/i;
+function ownNoteVerdict(c, r, ctx) {
+  if (ctx.mncad || c.words[0] !== "echo" || !(r.op === ">" || r.op === ">>") || (r.fd && r.fd !== "1")) return null;
+  const { marker } = ctx;
+  for (const d of ctx.cwds) {
+    const abs = path.resolve(d, r.target);
+    const base = path.basename(abs);
+    if (!OWN_NOTE_EXT_RE.test(base) || HANDOVER_NAME_RE.test(base)) return null;
+    if (!inside(marker.root, abs) || !inside(real(marker.root), real(path.dirname(abs)))) return null;
+    if (inside(marker.out, abs) || inside(real(marker.out), real(abs))) return null;
+    const v = protectedPath(abs) ?? protectedPath(real(abs));
+    if (v) return v;
+  }
+  return contentRule(c.words.slice(1).join(" ")) ?? "ok";
+}
+
 /** přesměrování do cesty `p`: skript, CAD soubor a ochrana zakázky se odmítnou vždy (null = posoudí volající) */
 function writeTargetRule(p, ctx) {
   for (const d of ctx.cwds) {
@@ -1237,6 +1263,9 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
       if (v2) return v2;
       if (ctx.cwds.every((d) => slash(path.resolve(d, r.target)) === "/dev/null")) continue;
       if (ctx.mncad && ctx.cwds.every((d) => inside(marker.out, path.resolve(d, r.target)))) continue;
+      const own = ownNoteVerdict(c, r, ctx); // kolo 13 (r24w): vlastní poznámka agenta `echo … > notes.txt`
+      if (own === "ok") continue;
+      if (own) return own;
       return deny("bash-write", "zápis přesměrováním mimo výstupní složku MNCADu (výstupy zapisuje jen MNCAD)");
     }
     // kolo 9 (r24m): skript MNCADu na stdin (here-doc, here-string, echo |) nesmí ukončit zakázku

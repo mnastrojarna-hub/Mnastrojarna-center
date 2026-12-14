@@ -26,13 +26,16 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
    Zprávu nikdy neupravuj ani nepřepisuj – MNCAD ji podepsal (deník `.mncad-predani.json`); upravená, cizí nebo zastaralá
    zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y mncad zprava --out mncad-out`. Hák `Stop` kitu po každém tahu během
    zakázky zkontroluje všechen tvůj text (i před voláním nástroje) – neshoda zablokuje konec tahu s přesným rozdílem;
-   bez předání připomene `předat`. Neptej se ani nežádej o kontrolu mimo zprávu.
+   bez předání připomene `předat`. Neptej se ani nežádej o kontrolu mimo zprávu. Závazná je zpráva doslova a její
+   pravdivý stav; rozpoznání žádostí a tvrzení v ostatním textu je jen druhá, heuristická vrstva (nezávisle naměřeno
+   napoprvé: 81 % nepravdivých tvrzení, 92 % žádostí, 0,8 % poctivých vět planě) – nespoléhej na ni ani ji neobcházej.
 
 ## Co během zakázky nesmíš (hák `mncad-guard` to odmítne a nahlásí)
 
 - hák pouští jen povolený seznam: `mncad` / `npx -y mncad …`, čtení souborů (`cat`, `ls`, `head`, `grep`, `find` bez
   `-exec`, `sed -n 'X,Yp'`, `awk 'NR>=…'`, `sort`, `diff` – bez `-i`, `w`, `>`, `system()`) a `git status/log/diff`; všechno ostatní odmítne – `python`, `pip`, `uv`, `conda`, `jupyter`, `node`/`deno`/`bun`
-  skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, FreeCAD, CadQuery, OpenSCAD, trimesh,
+  skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním (kromě vlastní poznámky `echo … > poznamka.txt` / `.md` / `.log` mimo
+  výstupní složku), FreeCAD, CadQuery, OpenSCAD, trimesh,
   build123d, Blender, instalace CAD knihoven z npm, MCP nástroje jiných CADů;
 - zápis `.mncad`, `.step`, `.stl`, `.dxf`, `.dwg`, `.brep`, `.iges` mimo výstupní složku MNCADu a jejich ruční zápis
   nástroji Write/Edit; skripty `.py`, `.mjs`, `.js`, `.ts`, `.sh`, `.pl`, `.rb`, `.scad`, `.FCMacro`;

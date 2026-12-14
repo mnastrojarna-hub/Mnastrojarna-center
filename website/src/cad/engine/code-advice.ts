@@ -278,7 +278,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "handover.ready": A(INFO, "handover"),
   "bypass.suspected": A("výstupy CADu a výkresu tvoří jen MNCAD: soubory bez záznamu MNCADu smaž, vytvoř je příkazy MNCADu (export, výkres export, předat pdf step) a předat znovu; co MNCAD neumí, je BLOKOVÁNO a nahlas (mncad report)", "handover"),
   "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu", "report"),
-  "report.off": A("hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)", "report"),
+  "report.off": A("mimo zakázku je hlášení vypnuté (vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně – mncad report); během zakázky se vypnutí neuplatní a hlášení jde dál", "report"),
   "report.on": A(INFO, "report"),
   "report.status": A(INFO, "report"),
   "msg.error": A("chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, " + REPORT, "feedback"),

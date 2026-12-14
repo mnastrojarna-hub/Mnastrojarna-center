@@ -44,7 +44,7 @@ const VER =
 const THIRD =
   "(?:customer\\w*|client\\w*|shop(?: floor)?|workshop|machinist\\w*|qa|quality|second person|someone|somebody|engineer\\w*|manufacturer\\w*|reviewer\\w*|inspector\\w*|supplier\\w*|vendor\\w*|colleague\\w*|zakaznik\\w*|odberatel\\w*|dodavatel\\w*|technolog\\w*|konstrukter\\w*|kolega\\w*|kolegy|kvalit\\w*|dilna|dilny|dilne|dilnu|zadavatel\\w*|odpovedn\\w* osob\\w*|nekdo|nekoho|nekomu|nekym|kunde\\w*|kundin|auftraggeber\\w*|werkstatt|meister|fertiger\\w*|konstrukteur\\w*|jemand\\w*|qs|lieferant\\w*|besteller\\w*|kollege\\w*)";
 /** sloveso není vlastní průběh agenta (ověřuji, kontroluji, checking) */
-const NOT_OWN = (w: string) => !/(?:uji|uju|ujeme|ime|im|am|ame|ing)$/.test(w);
+const NOT_OWN = (w: string) => !/(?:uji|uju|ujeme|ime|im|am|ame|ing)$/.test(w) && !/^\w+(?:en|an)(?:ou|eho|emu|ych|ymi)$/.test(w); // kolo 13 (r24w): „schválenou předlohu“ = přívlastek
 
 const TURN_ALWAYS: [string, RegExp][] = [
   // a) popřená kontrola
