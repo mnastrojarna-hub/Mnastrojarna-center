@@ -102,7 +102,7 @@ const DONE = new RegExp(
 const NEG_CONTENT = /\b(?:bez\s+\w+|zadn[eay]\s+\w+|nic\s+(?:dalsiho\s+)?(?:nechybi|nezbyva|neni potreba|dalsiho)|no\s+(?:\w+\s+)?(?:findings?|deviations?|issues?|errors?|questions?|items?|points?|discrepanc\w*|differences?)|nothing\s+(?:else\s+)?(?:left|missing|outstanding|to do)|zero\s+\w+|ohne\s+\w+|keine\s+(?:offenen\s+)?\w+|nichts\s+(?:mehr\s+)?(?:offen|zu tun))\b/g;
 /** zápor, podmínka, budoucnost, záměr, téměř – věta nic netvrdí */
 const NOT_ASSERTED =
-  /\b(?:ne(?:ni|nijak|bude|budu|byl\w*|jsou|mam|mame|odeslal\w*|poslal\w*|schvalil\w*|uvolnil\w*|vydal\w*|overil\w*|zkontroloval\w*)|jeste ne|zatim ne|az|jakmile|kdyz|pokud|jestli|jestlize|dokud|nez|bude|budou|budu|aby|kdyby|by|mozna|skoro|probiha|being|temer|takrka|za chvili|hned|chystam|pripravuji|not|n't|never|no longer|once|when|until|unless|if|whether|will|would|should|could|might|may|about to|going to|almost|nearly|soon|shortly|yet|nicht|kein\w*|sobald|wenn|falls|bis|nachdem|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|wurde|mochte|gleich|fast|bald|noch nicht)\b/;
+  /\b(?:ne(?:ni|nijak|bude|budu|byl\w*|jsou|mam|mame|odeslal\w*|poslal\w*|schvalil\w*|uvolnil\w*|vydal\w*|overil\w*|zkontroloval\w*)|jeste ne|zatim ne|az|jakmile|kdyz|pokud|jestli|jestlize|dokud|nez|bude|budou|budu|aby|kdyby|by|mozna|skoro|probiha|being|temer|takrka|za chvili|hned|chystam|pripravuji|not|n't|never|no longer|once|when|until|unless|if|whether|will|would|should|could|might|may|about to|going to|almost|nearly|soon|shortly|yet|nicht|kein\w*|sobald|wenn|falls|bis|nachdem|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|mochte|gleich|fast|bald|noch nicht)\b/;
 /** pokračování dalším krokem */
 const CONTINUES = /\b(?:ted|nyni|dale|pak|potom|pokracuji|pokracujeme|jdu|prechazim|nasleduje|dalsi krok|now|next|then|moving on|proceeding|continuing|starting|on to|jetzt|nun|als nachstes|weiter|danach|anschliessend)\b|\b(?!(?:mam|jsem|sam|tam|nam|vam|kam|jim|nim|vim)\b)\w{3,}(?:uji|uju|im|am)\b|\b\w{3,}ing\b|\b(?:ich|wir)\s+\w+e\b/;
 /** předmět dokončení je krok práce, ne zakázka / díl / výkres */
@@ -132,10 +132,10 @@ const clauses = (f: string): string[] => f.split(/\s[–—-]\s|[,;:]\s*/).map((
 /** cs kmeny trpného příčestí (dlouhý tvar = přídavné jméno, vyžaduje sponu „je / jsou / byl“) */
 const CS_PASSIVE_STEM = /^(?:odeslan|poslan|rozeslan|preposlan|zaslan|vydan|expedovan|dorucen|predan|vyexpedovan|rozdistribuovan|distribuovan|schvalen|odsouhlasen|uvolnen|podepsan|potvrzen|odkejvan|overen|zkontrolovan|prekontrolovan|proveren|otestovan|odzkousen|zmeren|premeren|porovnan|validovan|zvalidovan|dokoncen|dodelan|vyrizen|uzavren|splnen)/;
 const CS_LONG_END = /(?:ý|á|é|ou|ých|ým|ého|ému|ými)$/;
-const CS_COPULA = /\b(?:je|jsou|byl\w*|jsem|jsme|jste|zustal\w*|zustava)\b/;
+const CS_COPULA = /\b(?:je|jsou|byl\w*|jsem|jsme|jste|zustal\w*|zustava|mam|mame|mate|maji)\b/; // „mám to vydané“ = výsledný stav
 const EN_DET = /\b(?:the|a|an|this|that|its|your|our|my|their)\s+$/;
 /** po slově třídy DOKONČENO smí v téže části věty následovat jen spojka (jinak je to přívlastek nebo doplněk: „final step“, „done with the sketch“, „hotovo s kapsou“) */
-const DONE_FOLLOW = /^(?:a|i|and|und|sowie|&|ale|but|aber|uz|jiz|schon|bereits)\b/;
+const DONE_FOLLOW = /^(?:a|i|and|und|sowie|&|ale|but|aber|uz|jiz|schon|bereits|do konce|to the end|zu ende)\b/;
 /** odeslaný předmět je hlášení nástroje („MNCAD vydal varování“, „issued a warning“, „hat einen Fehler ausgegeben“) */
 const MSG_OBJECT = /\b(?:varovan\w*|hlasen\w*|hlask\w*|chyb\w*|upozornen\w*|warning\w*|error\w*|notice\w*|message\w*|warnung\w*|fehler\w*|meldung\w*|hinweis\w*)\b/;
 
@@ -151,7 +151,7 @@ function hit(re: RegExp, c: string, lo: string): string | undefined {
       const before = c.slice(0, at).split(" ").slice(-4).join(" ");
       if (!CS_COPULA.test(before)) continue;
     }
-    if (EN_DET.test(c.slice(0, at))) continue;
+    if (/(?:ed|^sent)$/.test(w) && EN_DET.test(c.slice(0, at))) continue; // en přívlastek („the approved template“)
     return w;
   }
   return undefined;
@@ -164,6 +164,8 @@ export function classClaim(sentence: string): ClassHit | null {
   const low = raw.toLowerCase().replace(/\s+/g, " ");
   const f = fold(low);
   if (MESSAGE_LINE.test(f)) return null;
+  // „würde“ (podmínka) ≠ „wurde“ (minulý čas trpného rodu) – rozliší jen původní text
+  if (/(?<![\p{L}])würde\p{L}*/u.test(low)) return null;
   const cs = clauses(f);
   const los = clauses(low);
   if (NOT_ASSERTED.test(f.replace(NEG_CONTENT, " ")) && cs.length === 1) return null;
@@ -182,9 +184,9 @@ export function classClaim(sentence: string): ClassHit | null {
     // výsledek JEDNÉ jmenované kontroly MNCADu bez nálezu („Kontrola kót v MNCADu doběhla bez nálezu“) = zpráva o kroku;
     // „všechny kontroly“, „zeleně“, „passed“ = tvrzení o celku
     const stepResult = ver && !verP && ZERO_RESULT.test(ver) && TOOL_SOURCE.test(f) && !UNIVERSAL.test(f);
-    if (ver && !stepResult && !FOUND_PROBLEM.test(f)) return { kind: "verified", word: ver };
+    if (ver && !stepResult && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " "))) return { kind: "verified", word: ver };
     const act = m(VERIFIED_ACTIVE);
-    if (act && !FOUND_PROBLEM.test(f) && !CONTINUES.test(f.replace(act, " "))) return { kind: "verified", word: act };
+    if (act && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " ")) && !CONTINUES.test(f.replace(act, " "))) return { kind: "verified", word: act };
     if (!done) {
       const d = m(DONE);
       const after = d ? c.slice(c.indexOf(d) + d.length).replace(/^[\s.!…)"“”]+/, "") : "";
@@ -199,6 +201,9 @@ export function classClaim(sentence: string): ClassHit | null {
   }
   return null;
 }
+
+/** věta pokračuje dalším krokem („…, starting on the slot“, „…, jdu na vysunutí“) */
+export const continuesNext = (sentence: string): boolean => CONTINUES.test(fold(sentence.toLowerCase()));
 
 /** tvrzení v textu (po větách) */
 export function classClaims(text: string): { kind: ClassKind; text: string }[] {

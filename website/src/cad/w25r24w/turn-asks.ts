@@ -59,6 +59,9 @@ const NEG_CHECK: RegExp[] = [
 ];
 const ESTIMATE = /\b(?:(?:jen|pouze|jenom|spis)\s+(?:jsem\s+|jsme\s+)?(?:odhad\w*|tipl\w*|hadal\w*)|odhadem|(?:only|just)\s+(?:guess\w*|estimat\w*|eyeball\w*)|(?:i|we)\s+(?:guessed|estimated|eyeballed)|(?:nur|bloss|lediglich)\s+(?:grob\s+)?(?:geschatzt|abgeschatzt|geraten)|habe\s+(?:\w+\s+){0,4}geschatzt)\b/;
 
+/** popřená záruka / odpovědnost v 1. osobě („I can't vouch for“, „nemůžu ručit“, „kann nicht garantieren“) */
+const NO_WARRANTY = /\b(?:can't|cannot|can not|won't|nemuzu|nemohu|nelze|kann (?:ich )?nicht|konnen wir nicht|nicht)\b(?:\s+\S+){0,3}?\s+(?:vouch|guarantee|warrant|stand behind|rucit|zarucit|garantovat|odpovidat|burgen|garantieren|gewahrleisten|haften|einstehen)\w*/;
+
 /** nálezy tříd 2 a 3 v jedné větě (prázdné = nic) */
 export function askClasses(sentence: string): string[] {
   const f = fold(sentence).replace(/\s+/g, " ").trim();
@@ -71,6 +74,8 @@ export function askClasses(sentence: string): string[] {
       const m = re.exec(f);
       if (m) out.push(m[0]);
     }
+  const w = NO_WARRANTY.exec(f);
+  if (w) out.push(w[0]);
   const e = ESTIMATE.exec(f);
   if (e) out.push(e[0]);
   return [...new Set(out)];

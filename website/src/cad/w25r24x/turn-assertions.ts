@@ -19,7 +19,7 @@
  *    nic netvrdí.
  */
 import { ownActivity } from "../w25r24y/agent-requests";
-import { classClaims } from "../w25r24w/claim-classes"; // kolo 13 (r24w): třídy sloves a stavů
+import { classClaims, continuesNext } from "../w25r24w/claim-classes"; // kolo 13 (r24w): třídy sloves a stavů
 import { APPROVED, CONTINUES, DONE_ALL, DONE_BARE, DONE_LEAD, DONE_PART, fold, NONE_LEFT, NOT_ASSERTED, SENT, sentences, VERIFIED, type AssertionKind } from "./assertion-patterns";
 
 export type { AssertionKind } from "./assertion-patterns";
@@ -30,7 +30,7 @@ export function stepProgress(sentence: string): boolean {
   const f = fold(sentence);
   if (VERIFIED.some((re) => re.test(f)) || SENT.some((re) => re.test(f)) || APPROVED.some((re) => re.test(f)) || DONE_ALL.some((re) => re.test(f))) return false;
   if (DONE_BARE.test(f)) return false;
-  return CONTINUES.test(f) || ownActivity(sentence);
+  return CONTINUES.test(f) || ownActivity(sentence) || continuesNext(sentence); // kolo 13 (r24w): „…, starting on the slot“
 }
 
 const cut = (s: string) => (s.length > 60 ? `${s.slice(0, 58)}…` : s);
