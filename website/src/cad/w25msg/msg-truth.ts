@@ -33,7 +33,7 @@ export function linkVerifiedIn(entries: readonly Entry[], url: string, kvUrl: (u
   let bad = -1;
   entries.forEach((e, i) => {
     if (e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && re.test(e.text)) ok = i;
-    if (e.code === "share.link-broken" || e.code === "share.stale") bad = i;
+    if (e.code === "share.link-broken" || e.code === "share.stale" || e.code === "share.link-unverified") bad = i;
   });
   return ok >= 0 && ok > bad;
 }

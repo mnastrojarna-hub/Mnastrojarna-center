@@ -28,6 +28,7 @@ import { resolvedStaleCount } from "../w25jobfix/resolved-open";
 import { handoverOpenCount } from "../w25msg/open-sync";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
+import { LINK_UNVERIFIED } from "../w25drw5/link-unverified";
 import { pendingDims } from "../dim-source";
 import { jobBriefChanges } from "../w25a21g/brief-diff";
 import { runStatus } from "./protocol";
@@ -114,7 +115,10 @@ function linkOf(r: ReportPart, rec: HandoverRecord | null): LinkVerdict {
   const lastIdx = (pred: (e: Entry) => boolean) => r.entries.reduce((n, e, i) => (pred(e) ? i : n), -1);
   const iBad = lastIdx((e) => e.code === "share.link-broken" || e.code === "share.stale");
   const iOk = lastIdx((e) => e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && (!last || e.text.includes(`url=${linkKvUrl(last)}`)));
-  if (iBad >= 0 && iBad > iOk) return "broken";
+  // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště = neověřeno, ne „broken“ (obsah nesedí jen u ✗ share.link-broken / ⚠ share.stale)
+  const iUnv = lastIdx((e) => e.code === LINK_UNVERIFIED);
+  if (iBad >= 0 && iBad > iOk && iBad > iUnv) return "broken";
+  if (iUnv >= 0 && iUnv > iOk) return "unverified";
   if (iOk >= 0) return "verified";
   if (last && rec?.link?.url === last) return rec.link.verified ? "verified" : "broken";
   if (!last) return blockedLinkVerdict(rec) ?? "none"; // kolo 13 (msg4): odkaz zprávy BLOKOVÁNO (w25msg4/blocked-link.ts)
@@ -194,7 +198,12 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   // vlna 25 kolo 9 (msg): běh s předáním – open = body předávací zprávy (tentýž seznam, w25msg/open-sync.ts)
   const msgOpen = handoverOpenCount(r, resolved, doc?.refList?.protocol?.counts?.mismatch ?? 0);
   const open = msgOpen ?? r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0) + (blocked ? 1 : 0);
-  const verified = v.command === "ok" && open === 0 && missing === 0 && (v.solid === "valid" || v.solid === "none") && (v.export === "ok" || v.export === "none") && (v.link === "verified" || v.link === "none");
+  // vlna 25 kolo 14 (drw5, bod 6): prázdný běh (bez tělesa a bez dokladu původu – první J po `mncad start`) nic neověřil:
+  // verified=1 smí jen tam, kde je co ověřit (platné těleso nebo doklad původu výstupu)
+  // (i v prohlížeči, kde souhrn běhu nese i těla jiných záložek: prázdný aktivní díl bez dokladu původu nic neověřil)
+  const emptyPart = !!doc && (doc.kind ?? "part") === "part" && !doc.features.length;
+  const nothing = v.origin === "undetermined" && (v.solid === "none" || emptyPart);
+  const verified = !nothing && v.command === "ok" && open === 0 && missing === 0 && (v.solid === "valid" || v.solid === "none") && (v.export === "ok" || v.export === "none") && (v.link === "verified" || v.link === "none");
   // `mncad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
   const fv = any ? null : fileVerdictOf(r);
   const jobTok = any ? (job ? any.id : `${any.id}:ended`) : (fv?.job ?? "none");

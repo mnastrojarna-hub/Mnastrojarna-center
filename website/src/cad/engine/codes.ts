@@ -53,6 +53,8 @@ export const CODES = [
   // vlna 22, bod 16: vypnuté úložiště je vidět (ℹ, ne tichý dlouhý odkaz) a ověření odkazu textem (`odkaz ověřit`)
   { code: "share.store-off", level: "note", short: true, key: "úložiště krátkých odkazů je vypnuté – dokument je celý v odkazu ({0} znaků)" },
   { code: "share.link-broken", level: "error", key: "odkaz se neotevře ({0}): {1}" },
+  // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště ≠ poškozený odkaz – obsah se neověřil, nic nesvědčí o poškození
+  { code: "share.link-unverified", level: "warn", key: "odkaz nelze ověřit jako příjemce – úložiště není dostupné ({0}): {1}; obsah odkazu neověřen (není to doklad poškození)" },
   // ── výstupy textem (balík B3 outputs) ──
   { code: "share.store-unavailable", level: "error", key: "úložiště krátkých odkazů není dostupné: {0}" },
   { code: "share.long-link", level: "warn", key: "odkaz má {0} znaků – prohlížeč agenta v cloudu přijme nejvýš 4096; krátký odkaz dá „sdílet úložiště“" },
@@ -269,6 +271,8 @@ export const CODES = [
   { code: "drawing.pmi-range", level: "warn", key: "list {0}: {1}" },
   // vydaný list ze starší revize modelu (vlna 22, bod 20 – cad/doc-outputs.ts); export se stejným písmenem v přísném režimu ✗
   { code: "drawing.stale", level: "warn", key: "vydaný výkres neodpovídá modelu: {0}" },
+  // vlna 25 kolo 14 (drw5, T05): nevydaný list, jehož soubor odešel ze starší revize modelu – nabídka revize (w25drw5/drawing-revision.ts)
+  { code: "drawing.revision-suggested", level: "note", short: true, key: "výkres {0} už odešel jako soubor ze starší revize modelu – {1}; model je teď {2} a list nemá záznam revize: nová verze výkresu se změnou má nést revizi – vydejte ji (výkres vydat A \"popis změny\")" },
   // list spočítaný ze starší revize modelu, nepřepočítaný (vlna 24, R15 – cad/drawing-recompute.ts): `výkres přepočítat`; export
   // listu agenta se odmítne (úroveň ✗ u záznamu), člověk dostane výrazný pruh „Přepočítat výkres“
   { code: "drawing.outdated", level: "warn", key: "list {0}: {1}" },

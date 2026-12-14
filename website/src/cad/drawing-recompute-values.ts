@@ -12,15 +12,16 @@ const isDim = (a: DrawingAnnotation) => a.type === "dim" || a.type === "callout"
 
 /** „a3 Ø30 skrz → Ø32 skrz“ – kóty a popisy s jiným textem po přepočtu; `skip` = indexy už vypsané jinde (settled) */
 export function valueChanges(views: PlacedView[], before: readonly DrawingAnnotation[], after: readonly DrawingAnnotation[], skip: ReadonlySet<number> = new Set()): string[] {
+  // vlna 25 kolo 14 (drw5): páruje se podle id poznámky, ne podle pořadí – jinak „a4 Ø40 skrz → 2× Ø6 ↧10“ vypadalo jako
+  // přepojení kóty na jiný prvek (po smazání a novém přidání díry se pořadí vygenerovaných popisů posune)
   const out: string[] = [];
-  const n = Math.min(before.length, after.length);
-  for (let i = 0; i < n; i++) {
-    const a = before[i];
-    const b = after[i];
-    if (skip.has(i) || !isDim(a) || a.type !== b.type || a.view !== b.view) continue;
+  const byId = new Map(before.map((a) => [a.id, a]));
+  after.forEach((b, i) => {
+    const a = byId.get(b.id);
+    if (!a || skip.has(i) || !isDim(a) || a.type !== b.type || a.view !== b.view || (a.auto ?? "") !== (b.auto ?? "")) return;
     const la = annLabel(views, a);
     const lb = annLabel(views, b);
     if (la !== lb) out.push(`${shortId(i, after)} ${la} → ${lb}`);
-  }
+  });
   return out;
 }

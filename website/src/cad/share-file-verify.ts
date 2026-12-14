@@ -50,10 +50,18 @@ export async function verifyFileLink(text: string, o: { fetchFn?: typeof fetch; 
   const url = String(text ?? "").trim();
   const h = url.includes("#") ? parseFileHash(url.slice(url.indexOf("#"))) : null;
   if (!h) return { ok: false, url, reason: "unrecognized", text: tr("Text není odkaz na soubor Mnástrojárna CAD (čeká se …/cad/soubor/index.html#f=<id>.<klíč>).") };
+  // vlna 25 kolo 14 (drw5, bod 5): neplatná adresa není nedostupné úložiště – `network` znamená jen „neověřeno“ (⚠), vadný odkaz je ✗
+  let target: string;
+  try {
+    target = fileStoreUrl(url, h.id);
+    new URL(target);
+  } catch {
+    return { ok: false, url, reason: "unrecognized", text: tr("Text není odkaz na soubor Mnástrojárna CAD (čeká se …/cad/soubor/index.html#f=<id>.<klíč>).") };
+  }
   const f = o.fetchFn ?? fetch;
   let res: Response;
   try {
-    res = await f(fileStoreUrl(url, h.id), { credentials: "omit", cache: "no-store" });
+    res = await f(target, { credentials: "omit", cache: "no-store" });
   } catch (e) {
     return { ok: false, url, reason: "network", text: tr("Úložiště odkazu neodpovídá: {0}", (e as Error).message) };
   }

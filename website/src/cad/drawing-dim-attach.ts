@@ -13,7 +13,8 @@
 import { resolveDim, pickViewEnt, type DimAnn, type DrawingOptions, type PlacedView } from "./drawing";
 import { pointOn } from "./drawing-dim-points";
 import type { DrawingIssue } from "./drawing-issues";
-import { annViewName, dimValue } from "./drawing-marks";
+import { annLabel, annViewName, dimValue } from "./drawing-marks";
+import { deadFeatureDim, isStaleAuto } from "./w25drw5/stale-feature"; // vlna 25 kolo 14 (drw5): prvek kóty smazán
 import { annNos } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 import { dimLabel } from "./drawing";
 import { tr } from "./i18n";
@@ -38,7 +39,7 @@ export type DimAttach = {
    * proč je kóta „lost“ (R4O1-19, kolo 6): `unbound` = rameno úhlové kóty neleželo na hraně ani ose pohledu už při vložení
    * (nejde o změnu modelu); chybí = geometrie, na které kóta ležela, po změně modelu zanikla
    */
-  why?: "unbound";
+  why?: "unbound" | "feature";
 };
 
 /** tolerance shody bodů [mm modelu] – jako dohledání kót v cad/drawing.ts */
@@ -88,6 +89,9 @@ export function userDimAttach(views: PlacedView[], anns: readonly DrawingAnnotat
     const rs = resolveDim(views, a);
     const was = dimValue(views, a);
     if (rs.status === "noView") return void out.push({ index, ann: a, state: "noView", was, now: was });
+    // vlna 25 kolo 14 (drw5): prvek, ke kterému se kóta váže (fref), zmizel – osiřelá i tehdy, když na stejném místě leží jiný
+    // (nový) prvek; kóta se na něj tiše nepřepojí
+    if (deadFeatureDim(views.find((x) => x.key === a.view), a)) return void out.push({ index, ann: a, state: "lost", was, now: was, why: "feature" });
     if (rs.status === "lost") return void out.push({ index, ann: a, state: "lost", was, now: was, ...(armsOf(a)?.includes("") ? { why: "unbound" as const } : {}) });
     const v = views.find((x) => x.key === a.view);
     // kóta dvou bodů přichycených ke geometrii (`snap` / starší `geo`): bod na vrcholu / středu musí být pořád vrchol, bod na
@@ -144,6 +148,7 @@ function itemText(x: DimAttach, o?: Partial<DrawingOptions>): string {
   const head = `${attachRef(x)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
   if (x.state === "noView") return tr("{0} – pohled kóty na listu není, kóta se nekreslí", head);
   if (x.state === "lost" && x.why === "unbound") return tr("{0} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil) – úhel nepochází z modelu", head);
+  if (x.state === "lost" && x.why === "feature") return tr("{0} – prvek modelu, ke kterému se kóta váže, byl smazán; kóta se na jiný prvek nepřepojuje (ani na nový na stejném místě)", head);
   if (x.state === "lost") return tr("{0} – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů", head);
   // R15b (kolo 6): kóta jde s posunutým prvkem (díra, válec) a hodnota se nezměnila
   if (dimLabel(x.ann, x.now) === dimLabel(x.ann, x.was)) return tr("{0} – jde s posunutým prvkem (hodnota beze změny)", head);
@@ -170,7 +175,20 @@ export function dimAttachText(list: readonly DimAttach[], o?: Partial<DrawingOpt
 /** hlášení listu ⚠ drawing.dim-detached (vyhodnocení listu, `výkres stav`, export) */
 export function dimAttachIssue(views: PlacedView[], anns: readonly DrawingAnnotation[], o?: Partial<DrawingOptions>, sheetId?: string): DrawingIssue | null {
   const list = userDimAttach(views, anns);
-  const text = dimAttachText(list, o);
+  const stale = staleAutoAttach(views, anns, o);
+  const text = [dimAttachText(list, o), stale.text].filter(Boolean).join("; ");
   if (!text) return null;
-  return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text, ...(sheetId ? { sheetId } : {}), data: { dims: list.map((x) => ({ id: attachRef(x), state: x.state, was: x.was, now: x.now })) } };
+  return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text, ...(sheetId ? { sheetId } : {}), data: { dims: [...list.map((x) => ({ id: attachRef(x), state: x.state, was: x.was, now: x.now })), ...stale.items.map((x) => ({ id: x.ref, state: "stale" }))] } };
+}
+
+/**
+ * vlna 25 kolo 14 (drw5): vygenerované popisy smazaných prvků s úpravou uživatele (H7, „?“), které zůstaly na listu jako
+ * zastaralé (mergeSmart – cad/w25drw5/stale-feature.ts): id, popisek a text hlášení (prázdný = žádné)
+ */
+export function staleAutoAttach(views: PlacedView[], anns: readonly DrawingAnnotation[], o?: Partial<DrawingOptions>): { items: { ref: string; label: string }[]; text: string } {
+  const nos = annNos(anns);
+  const items = anns.flatMap((a, i) => (isStaleAuto(a) ? [{ ref: `a${nos[i] ?? i + 1}`, label: `${annLabel(views, a)} (${annViewName(a.view, o)})` }] : []));
+  if (!items.length) return { items, text: "" };
+  const list = items.slice(0, 6).map((x) => `${x.ref} ${x.label}`).join(", ") + (items.length > 6 ? tr("; a dalších {0}", items.length - 6) : "");
+  return { items, text: tr("zastaralé popisy smazaných prvků ({0}): {1} – prvek zmizel, úprava (tolerance, „?“) zůstala jen u starého popisu a na nový prvek se nepřenáší; smažte ho (výkres smazat {2}) a úpravu zadejte u nového prvku", items.length, list, items[0].ref) };
 }

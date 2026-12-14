@@ -34,3 +34,12 @@ export function openPointEntry(e: Pick<Entry, "code" | "data">): boolean {
 export function sheetDimOp(op: AgentOp): boolean {
   return op.k === "handover" && op.cmd.op === "dimsrc" && op.cmd.cmd.op !== "show";
 }
+
+/**
+ * Vlna 25 kolo 14 (drw5, bod 7): řádek, který nemění model ani list (`zadání …` – text zadání, `přísně …` – stav režimu),
+ * blok výkresu neuzavře. Pořadí `výkres tolerance a4 H7` · `zadání "…"` · `kóta a4 doplní zákazník poloha` (TZM) jinak
+ * posoudilo list mezi T a M (R9c ⚠ dřív, než „?“ začal platit) a přísný režim zastavil; ostatní pořadí prošla.
+ */
+export function blockNeutralOp(op: AgentOp): boolean {
+  return op.k === "strict" || (op.k === "handover" && op.cmd.op === "brief");
+}

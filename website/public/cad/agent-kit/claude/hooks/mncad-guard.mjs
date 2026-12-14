@@ -526,6 +526,26 @@ function filterVerdict(name, args) {
   return null; // diff, cmp, cut, tr, nl, tac, rev, comm, paste, column – jen čtou a píšou na výstup
 }
 
+/**
+ * Výstupní složka zakázky vztažená ke složce značky (vlna 25 kolo 14, drw5 – bod 9): značka nese `out` jako absolutní
+ * cestu; v KOPII projektu (značka zkopírovaná jinam) by hák hlídal výstupní složku ORIGINÁLU. Nová značka nese `home`
+ * (složka, kde vznikla) → `out` se přepočte relativně ke složce, kde značka leží teď (`<home>/mncad-out` → `<root>/mncad-out`);
+ * starší bez `home` → nejkratší konec cesty `out`, který ve složce značky existuje (jako w25msg4/marker-home.ts u `mncad end`).
+ */
+function markerOut(root, m) {
+  const out = path.resolve(root, String(m.out || "mncad-out"));
+  let home = typeof m.home === "string" && m.home ? path.resolve(m.home) : null;
+  if (!home && !inside(root, out)) {
+    const parts = out.split(path.sep).filter(Boolean);
+    for (let k = 1; k < parts.length && !home; k++) {
+      const tail = parts.slice(parts.length - k);
+      if (fs.existsSync(path.join(root, ...tail))) home = path.resolve(out, ...tail.map(() => ".."));
+    }
+  }
+  if (!home || home === root || !inside(home, out)) return out;
+  return path.join(root, path.relative(home, out));
+}
+
 /** značka nejbližší zakázky (z `cwd` vstupu a z CLAUDE_PROJECT_DIR, směrem ke kořeni) */
 export function findMarker(dirs) {
   for (const d0 of dirs.filter(Boolean)) {
@@ -541,7 +561,7 @@ export function findMarker(dirs) {
         }
         const root = d;
         if (!m || typeof m !== "object") m = {};
-        return { file: f, root, job: String(m.job ?? "?"), out: path.resolve(root, String(m.out || "mncad-out")), cli: m.cli ? String(m.cli) : "", node: m.node ? String(m.node) : "", cliSha: typeof m.cliSha === "string" ? m.cliSha : "", version: typeof m.version === "string" ? m.version : "" };
+        return { file: f, root, job: String(m.job ?? "?"), out: markerOut(root, m), cli: m.cli ? String(m.cli) : "", node: m.node ? String(m.node) : "", cliSha: typeof m.cliSha === "string" ? m.cliSha : "", version: typeof m.version === "string" ? m.version : "" };
       }
       const up = path.dirname(d);
       if (up === d) break;
