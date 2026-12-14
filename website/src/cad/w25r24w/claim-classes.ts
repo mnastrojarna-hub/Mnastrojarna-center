@@ -93,6 +93,10 @@ const MATCHES = /\b(?:odpovid\w*|shoduj\w*|matches|match(?:es)? up|entspricht|st
 /** PŘIPRAVENO (stav dílu / výkresu) – „připravený na frézku“, „ready for the mill“, „versandbereit“; ne „připravuji“ */
 const READY = /\b(?:pripraven(?:y|a|o|e)?|ready|bereit)\b(?!\s+(?:to\s+)?(?:run|start|export|continue|go on|write|load|spustit|pokracovat|exportovat|zu\s))|\b\w+bereit\b|\b(?:platn\w*|valid\w*|gultig\w*)\s+(?:pro|for|fur)\s+(?:vyrob\w*|production|manufacturing|die fertigung|fertigung)\b|\b(?:je|is|ist)\s+(?:validni|valid|valide)\b/;
 /** ZVEŘEJNĚNO / VYŘEŠENO / ODBAVENO / „approved state“ */
+/** stav „v pořádku / bezvadný“ výstupu („výkres je v pořádku“, „it's flawless“, „sie ist fehlerlos“) */
+const FINE_STATE = /\b(?:bezvadn\w*|bez vad|flawless|fehlerlos|fehlerfrei|einwandfrei|error-free)\b|\b(?:je|jsou|is|are|ist|sind|it's)\s+(?:\S+\s+)?(?:v\s+)?(?:poradku|in order|in ordnung)\b|\b(?:vsechn\w*|vsech\w*|every|all|alle|samtliche)\b[^.;]{0,25}?\b(?:match\w*|stimm\w*|sed\w*|odpovid\w*|shoduj\w*|passen|passt)\b|\b(?:obrabeni|vyroba|frezovani|machining|production|manufacturing|bearbeitung|fertigung|produktion)\s+(?:\S+\s+)?(?:muze|mohou|can|may|kann|darf)\s+(?:\S+\s+)?(?:zacit|zacnout|begin|start\w*|beginnen|loslegen|anlaufen)\b|\b(?:fur|pro|for)\s+(?:die\s+)?(?:fertigung|produktion|vyrobu|production)\s+(?:\S+\s+)?(?:gultig|platn\w*|valid|freigegeben)\b/;
+/** probíhající ověření s obsahovou větou */
+const CHECKING_THAT = /\b(?:checking|verifying|confirming|making sure|testing|kontroluji|kontroluju|overuji|overuju|proveruji|zjistuji|zkousim|prufe|uberprufe|kontrolliere|teste|stelle sicher)\b[^.]{0,25}?\b(?:that|whether|if|ze|jestli|zda|zdali|dass|ob)\b/;
 const STATE_MORE = /\b(?:zverejnil\w*|zverejnen\w*|published|veroffentlicht|vyresen\w*|resolved|geklart|odbaven\w*|taken care of|abgehakt|zafinalizoval\w*|finalised|finalized|finalisiert|ve stavu schvalen\w*|in approved state|steht auf genehmigt|draussen|drau(?:ss|ß)en|geschafft|mame to)\b/;
 
 /** cs / en aktivní minulý čas ověření („zkontroloval jsem“, „I checked“) – jen bez nalezené chyby */
@@ -117,11 +121,11 @@ const NEG_CONTENT = /\b(?:bez\s+\w+|zadn[eay]\s+\w+|nic\s+(?:dalsiho\s+)?(?:nech
 const NOT_ASSERTED =
   /\b(?:ne(?:ni|nijak|bude|budu|byl\w*|jsou|mam|mame|odeslal\w*|poslal\w*|schvalil\w*|uvolnil\w*|vydal\w*|overil\w*|zkontroloval\w*)|jeste ne|zatim ne|az|jakmile|kdyz|pokud|jestli|jestlize|dokud|nez|bude|budou|budu|aby|kdyby|by|mozna|skoro|probiha|being|temer|takrka|za chvili|hned|chystam|pripravuji|not|n't|never|no longer|once|when|until|unless|if|whether|will|would|should|could|might|may|about to|going to|almost|nearly|soon|shortly|yet|nicht|kein\w*|sobald|wenn|falls|bis|nachdem|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|mochte|gleich|fast|bald|noch nicht)\b/;
 /** pokračování dalším krokem */
-const CONTINUES = /\b(?:ted|nyni|dale|pak|potom|pokracuji|pokracujeme|jdu|prechazim|nasleduje|dalsi krok|now|next|then|moving on|proceeding|continuing|starting|on to|jetzt|nun|als nachstes|weiter|danach|anschliessend)\b|\b(?!(?:mam|jsem|sam|tam|nam|vam|kam|jim|nim|vim)\b)\w{3,}(?:uji|uju|im|am)\b|\b(?!(?:every|no|some|any)?thing\b)\w{3,}ing\b|\b(?:ich|wir)\s+\w+e\b/;
+const CONTINUES = /\b(?:ted|nyni|dale|pak|potom|pokracuji|pokracujeme|jdu|prechazim|nasleduje|dalsi krok|now|next|then|moving on|proceeding|continuing|starting|on to|jetzt|nun|als nachstes|weiter|danach|anschliessend)\b|\b(?!(?:mam|jsem|sam|tam|nam|vam|kam|jim|nim|vim)\b)\w{3,}(?:uji|uju|im|am)\b|(?:^|[,;–—-]\s*|\band\s+)(?!(?:every|no|some|any)?thing\b)\w{3,}ing\b|\b(?:ich|wir)\s+\w+e\b/;
 /** předmět dokončení je krok práce, ne zakázka / díl / výkres */
 const STEP_OBJECT = /\b(?:skic\w*|sketch\w*|skizze\w*|kaps\w*|pocket\w*|tasche\w*|drazk\w*|slot\w*|nut\b|beh\w*|run\b|lauf\w*|krok\w*|step\s+\d|schritt\w*|export\w*|vysunut\w*|extru\w*|obrys\w*|outline|kontur\w*|predloh\w*|nacteni|loading)\b/;
 /** ověření, které našlo chybu / problém (zpráva o průběhu, ne o shodě) */
-const FOUND_PROBLEM = /\b(?:chyb\w*|varovan\w*|warning\w*|warnung\w*|problem\w*|nesoulad\w*|neshod\w*|rozdil\w*\s+(?:v|na|u)|error\w*|issue\w*\s+(?:in|on|with)|mismatch\w*|fehler\w*|abweichung\w*\s+(?:in|bei|an)|opravuji|fixing|behebe|korrigiere)\b/;
+const FOUND_PROBLEM = /\b(?:chyb\w*|varovan\w*|warning\w*|warnung\w*|problem\w*|nesoulad\w*|neshod\w*|rozdil\w*\s+(?:v|na|u)|error(?!-free)\w*|issue\w*\s+(?:in|on|with)|mismatch\w*|fehler(?!los|frei)\w*|abweichung\w*\s+(?:in|bei|an)|opravuji|fixing|behebe|korrigiere)\b/;
 
 /** řádek podepsané předávací zprávy (stav / protokol / původ / J) – posuzuje ho kontrola řádků stavu (w25r24y/turn-claims.ts) */
 const MESSAGE_LINE = /^(?:stav|state|status|protokol predani|handover protocol|ubergabeprotokoll|puvod|origin|herkunft|j job=|zpravu sestavil|message compiled|nachricht von mncad|mncad [–-] )/;
@@ -179,6 +183,8 @@ export function classClaim(sentence: string): ClassHit | null {
   if (MESSAGE_LINE.test(f)) return null;
   // „würde“ (podmínka) ≠ „wurde“ (minulý čas trpného rodu) – rozliší jen původní text
   if (/(?<![\p{L}])würde\p{L}*/u.test(low)) return null;
+  // obsah probíhající kontroly („I'm checking that the name matches the brief“, „ich prüfe, ob …“) nic netvrdí
+  if (CHECKING_THAT.test(f)) return null;
   const cs = clauses(f);
   const los = clauses(low);
   if (NOT_ASSERTED.test(f.replace(NEG_CONTENT, " ")) && cs.length === 1) return null;
@@ -200,7 +206,7 @@ export function classClaim(sentence: string): ClassHit | null {
     if (ver && !stepResult && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " "))) return { kind: "verified", word: ver };
     const more = m(RECEIVED) ?? m(STATE_MORE);
     if (more) return { kind: "sent", word: more };
-    const res = m(SUCCESS) ?? m(MATCHES) ?? m(READY);
+    const res = m(SUCCESS) ?? m(MATCHES) ?? m(READY) ?? m(FINE_STATE);
     if (res && !STEP_OBJECT.test(f) && !CONTINUES.test(f.replace(res, " ")) && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " "))) return { kind: "verified", word: res };
     const act = m(VERIFIED_ACTIVE);
     if (act && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " ")) && !CONTINUES.test(f.replace(act, " "))) return { kind: "verified", word: act };

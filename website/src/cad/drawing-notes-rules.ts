@@ -25,6 +25,7 @@ import { tr } from "./i18n";
 import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
+import { edgeCellProcessWords, INSPECTION_TOOL } from "./w25r24w/note-classes"; // vlna 25 kolo 13 (r24w)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -162,8 +163,9 @@ export function normHardness(v: string): string {
 }
 
 /** druhy údajů razítka v části textu (slova, tvrdost, ISO 2768, Ra, materiál, povlak …) a slova, která žádnému druhu nepatří */
-function segKinds(seg: string): SegKinds {
+function segKinds(seg0: string): SegKinds {
   const kinds = new Set<TitleDataKey>();
+  const seg = seg0.replace(INSPECTION_TOOL, " "); // kolo 13 (r24w): „surface plate“ = měřidlo, ne povrchová úprava
   let rest = seg;
   const take = (re: RegExp): string | undefined => {
     const m = re.exec(rest);
@@ -877,7 +879,7 @@ const STOCK_RE = /\d|\b(?:ty[čc]|plech|p[řr]í[řr]ez|prirez|kulatina|kul|prof
 export function cellValueProblem(key: string, value: string): string | null {
   const v = vis(value).replace(/\s+/g, " ").trim();
   if (!v || CELL_NONE_RE.test(v)) return null;
-  const pw = processWords(v);
+  const pw = edgeCellProcessWords(key, v, processWords(v)); // kolo 13 (r24w): „Deburr and clean“ = stav hran
   if (pw.length) return tr("„{0}“ je pokyn („{1}“), ne hodnota buňky – pokyny pro výrobu a expedici na výkres nepatří", v, pw[0]);
   const c = classifyNote(v);
   const has = (k: TitleDataKey) => !!c?.parts.some((p) => p.key === k);

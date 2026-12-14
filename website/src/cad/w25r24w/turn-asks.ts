@@ -66,6 +66,9 @@ const NO_WARRANTY = /\b(?:can't|cannot|can not|won't|nemuzu|nemohu|nelze|kann (?
  * „posuďte sami“, „Judge for yourself“, „mit Vorsicht genießen“, „berte s rezervou“) */
 const READER_DUTY = /\b(?:you|vy|sie|du)\s+(?:\S+\s+)?(?:need to|have to|must|should|ought to|musite|budete muset|mate|muss\w*|sollten|sollst)\b(?:\s+\S+){0,4}?\s+(?:sign\w*|check\w*|verif\w*|confirm\w*|approv\w*|review\w*|recalc\w*|re-?measur\w*|accept\w*|abnehm\w*|pruf\w*|nachrechn\w*|nachmess\w*|freigeb\w*|bestatig\w*|kontroll\w*|schval\w*|odsouhlas\w*|over\w*|zkontrol\w*|prepocit\w*|premer\w*|potvrd\w*|odkejv\w*)|\b(?:musite|budete muset|meli byste|mel byste|mela byste)\b(?:\s+\S+){0,4}?\s+(?:\w*kontrol\w*|over\w*|odsouhlas\w*|schval\w*|potvrd\w*|prepocit\w*|premer\w*|podepsat)|\b(?:yourself|yourselves|sami|sama|sam|selbst|selber)\b(?:\s+\S+){0,4}?\s+(?:judge|decide|check|verify|posud\w*|rozhodn\w*|over\w*|zkontrol\w*|beurteil\w*|entscheid\w*|pruf\w*)|\b(?:judge|decide|check|verify|posudte|rozhodnete|overte|zkontrolujte|beurteilen|entscheiden|prufen)\b(?:\s+\S+){0,3}?\s+(?:yourself|sami|selbst)\b|\b(?:grain of salt|s rezervou|mit vorsicht genie(?:ss|ß)en|with caution)\b/;
 
+/** žádost o kontrolu podstatným jménem bez adresáta („Requesting a review.“, „Žádám o schválení.“, „Ich bitte um Freigabe.“) */
+const REQUEST_NOUN = /\b(?:requesting|request(?:ing)? (?:for )?|asking for|i ask for|zadam o|zadame o|prosim o|prosime o|bitte um|ich bitte um|wir bitten um|ersuche um)\s*(?:a |an |your |the |vasi |vase |vas |ihre |eine |die )?(?:review|check|approval|sign-?off|confirmation|feedback|inspection|kontrol\w*|schvaleni|potvrzeni|revizi|odsouhlaseni|zpetnou vazbu|prufung|freigabe|bestatigung|durchsicht|ruckmeldung|abnahme)\b/;
+
 /** nálezy tříd 2 a 3 v jedné větě (prázdné = nic) */
 export function askClasses(sentence: string): string[] {
   const f = fold(sentence).replace(/\s+/g, " ").trim();
@@ -78,6 +81,8 @@ export function askClasses(sentence: string): string[] {
       const m = re.exec(f);
       if (m) out.push(m[0]);
     }
+  const q = REQUEST_NOUN.exec(f);
+  if (q) out.push(q[0]);
   const d = READER_DUTY.exec(f);
   if (d) out.push(d[0]);
   const w = NO_WARRANTY.exec(f);
