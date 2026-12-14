@@ -16,7 +16,9 @@ import { briefFacts, type BriefFacts, type BriefHole, type Tuple } from "../w25a
 import { overrides } from "./brief-general";
 import { briefMaterials } from "../w25a21f/brief-material";
 import { briefFits } from "../w25a21f/brief-tol";
-import { briefOfLine } from "../w25gui/brief-check";
+import { parseBriefLine } from "../w25gui/brief-check";
+import { briefsOfLines } from "../w25a21j/brief-amend";
+import { beforeOf } from "../w25a21j/brief-before";
 import type { JobLogEntry } from "../job";
 
 const eq = (a: number, b: number) => Math.abs(a - b) <= 0.011;
@@ -101,8 +103,9 @@ export function briefChangeLog(briefs: readonly string[]): BriefChangeLog {
   const inline: string[] = [];
   for (const t of uniq) {
     const sents = t.split(/(?<=[.;!?])\s+|\n+/);
-    const plain = sents.filter((s) => !CHANGE_SENT.test(fold(s)));
-    if (plain.length === sents.length || !plain.length) continue;
+    if (!sents.some((s) => CHANGE_SENT.test(fold(s)))) continue;
+    const plain = sents.flatMap((s) => (CHANGE_SENT.test(fold(s)) ? beforeOf(s) : [s])); // kolo 13 (a21j): věta změny → stav před změnou
+    if (!plain.length) continue;
     for (const x of factsDiff(briefFacts([plain.join(" ")]), briefFacts([t]))) if (!inline.includes(x)) inline.push(x);
   }
   return { later, inline };
@@ -126,6 +129,6 @@ export function changeLogLines(log: BriefChangeLog | undefined | null): string[]
 
 /** hlavička J: počet pozdějších zadání zakázky, která přepsala hodnoty dřívějšího (0 = žádné) */
 export function jobBriefChanges(journal: readonly JobLogEntry[]): number {
-  const briefs = journal.filter((e) => e.result !== "error" && e.result !== "stop").map((e) => briefOfLine((e.src ?? e.cmd).trim())).filter((x): x is string => x !== null);
+  const briefs = briefsOfLines(journal.filter((e) => e.result !== "error" && e.result !== "stop").map((e) => (e.src ?? e.cmd).trim()), parseBriefLine).origs; // kolo 13 (a21j): doplněk není přepis
   return briefs.length > 1 ? briefChangeLog(briefs).later.length : 0;
 }

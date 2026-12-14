@@ -3675,7 +3675,7 @@ zakázka konec
 
 ### Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
 
-Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (\`zadání "…"\` – předat s ním porovná rozměry, A21), \`předat\` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (\`zadání "…"\` – předat s ním porovná rozměry, A21), \`předat\` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Pokyn zákazníka ke změně zapiš jako doplněk doslova (\`zadání doplnit "…"\` – jen přidává, původní zadání zůstává; splněný doplněk = HOTOVO a jeho znění je ve zprávě v oddílu Změny zadání; druhé \`zadání "…"\` = přepis, K POTVRZENÍ). Přesně tyto ukázky spouští test dokumentace.
 
 Konzole (Ctrl+Shift+K) nebo \`await window.mncad.run(text, { protocol: "short" })\` (stručný protokol s úplnou hlavičkou J) – jeden skript:
 
@@ -3842,6 +3842,14 @@ předat
   \`kóta aN odvozeno "20 − 8"\` se ověří: výraz z čísel zadání musí dát kótu a být geometrickým vztahem, jinak K POTVRZENÍ.
   Zakázka bez zadání i předlohy je vždy K POTVRZENÍ („zadání nezapsáno“); „rozměry dle uvážení“ v zadání doplněné
   rozměry jen vypíše (NESHODU neomlouvá).
+- **Změna na pokyn zákazníka (A21, doplněk zadání):** pokyn zákazníka ke změně dílu zapiš jako doplněk – doslova, jak
+  ho zákazník napsal: \`zadání doplnit "Pokyn zákazníka: středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny."\`
+  (anglicky \`brief amend "…"\`, německy \`vorgabe ergänzen "…"\`). Doplněk jen přidává: původní zadání zůstává celé
+  a nic se nemaže. Model pak uprav stromem (\`upravit "Díra 1" diameter=42\`, \`výkres přepočítat\`) a \`předat\`
+  porovná model se zadáním i doplňkem – model bez změny z doplňku je NESHODA → BLOKOVÁNO, splněný doplněk **HOTOVO**.
+  Doslovné znění doplňku je v podepsané předávací zprávě v oddílu „Změny zadání“ („doplněk zadání č. 1 (pokyn
+  zákazníka, doslova): …“). Druhé \`zadání "…"\` (přepis zadání) je naopak vždy **K POTVRZENÍ** – změnu zadání potvrdí
+  zákazník. Doplněk bez dřívějšího zadání je ✗ (není co doplnit).
 - \`předat ["zpráva"]\` – protokol předání: 1) model = výkres, 2) výkres = originál (R12), 3) model = originál, souhrn
   SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ (štítek NATIVNÍ z přehrání deníku zakázky – bez něj, tedy bez zakázky nebo s importem, nikdy HOTOVO) a stav **HOTOVO**
   (ℹ \`handover.ready\`), **K POTVRZENÍ** (⚠ \`handover.pending\`) nebo **BLOKOVÁNO** (⚠ \`handover.blocked\` s otevřenými

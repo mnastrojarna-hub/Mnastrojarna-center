@@ -465,6 +465,6 @@ export const handoverOp: OpHandler<"handover"> = async (op, ctx) => {
   if (c.op === "dimsrc") return dimSrcCmd(ctx, c.cmd);
   if (c.op === "redraw") return redraw(ctx, c);
   if (c.op === "fromModel") return fromModel(ctx, c);
-  if (c.op === "brief") return briefOp(ctx, c.text);
+  if (c.op === "brief") return briefOp(ctx, c.text, c.amend);
   return deliver(ctx, c);
 };

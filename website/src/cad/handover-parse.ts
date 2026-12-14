@@ -25,7 +25,7 @@ export type HandoverCmd =
   | { op: "fromModel"; sheet?: string; section?: boolean }
   | { op: "dimsrc"; cmd: DimSrcCmd }
   /** vlna 25 kolo 4 (A21): zadání uživatele doslova do deníku – předat s ním porovná rozměry (w25gui/brief-check.ts) */
-  | { op: "brief"; text: string };
+  | { op: "brief"; text: string; /** kolo 13 (a21j): doplněk zadání `zadání doplnit "…"` */ amend?: true };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const quoted = (s: string): { q: string | null; rest: string } => {
@@ -96,5 +96,6 @@ export const HANDOVER_COMMANDS: { cmd: string; en: string; de: string; desc: str
   { cmd: "předat blokováno \"důvod\"", en: "deliver blocked \"reason\"", de: "übergeben blockiert \"Grund\"", desc: tr("nativní BLOKOVÁNO s důvodem: co v MNCADu dokončit nejde (chybí podklad, MNCAD to neumí, výpočet mimo rozsah) – předání proběhne s protokolem, stav vždy BLOKOVÁNO, důvod je první otevřený bod (J verified=0); místo „BLOKOVÁNO“ ve zprávě nebo v souboru vedle; pak nahlas (mncad report)") },
   { cmd: "předat odblokovat", en: "deliver unblock", de: "übergeben entsperren", desc: tr("zruší trvalé BLOKOVÁNO zakázky (předat blokováno platí i v dalších bězích, dokud ho agent takto nezmění) a provede běžné předání") },
   { cmd: "zadání \"věta uživatele doslova\"", en: "brief \"user's words verbatim\"", de: "vorgabe \"Worte des Nutzers wörtlich\"", desc: tr("zadání uživatele doslova do deníku zakázky (A21), hned po zakázka začít; předat s ním (a s předlohou) porovná každý rozměr modelu a výkresu – rozměr, který v zadání není, je „doplněno agentem“ → K POTVRZENÍ; zakázka bez zadání i předlohy nikdy HOTOVO; „rozměry dle uvážení“ v zadání je dovolí") },
+  { cmd: "zadání doplnit \"pokyn zákazníka doslova\"", en: "brief amend \"customer instruction verbatim\"", de: "vorgabe ergänzen \"Anweisung des Kunden wörtlich\"", desc: tr("změna na pokyn zákazníka (A21): doplněk zadání jen přidává – původní zadání zůstává celé; předat porovná model se zadáním i doplňkem (změnu musí model mít, jinak NESHODA) a doplněk doslova vypíše v předávací zprávě v oddílu Změny zadání; splněný doplněk = HOTOVO, kdežto druhé zadání \"…\" (přepis) je K POTVRZENÍ") },
   { cmd: "předat [pdf] [step] [odkaz] [\"zpráva\"]", en: "deliver [pdf] [step] [link] [\"message\"]", de: "übergeben [pdf] [step] [link] [\"Nachricht\"]", desc: tr("předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗") },
 ];

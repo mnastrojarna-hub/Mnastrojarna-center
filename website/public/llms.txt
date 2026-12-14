@@ -10,7 +10,7 @@ Full rules: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · Start: job
 
 ## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
 
-Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání "…"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání "…"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Pokyn zákazníka ke změně zapiš jako doplněk doslova (`zadání doplnit "…"` – jen přidává, původní zadání zůstává; splněný doplněk = HOTOVO a jeho znění je ve zprávě v oddílu Změny zadání; druhé `zadání "…"` = přepis, K POTVRZENÍ). Přesně tyto ukázky spouští test dokumentace.
 
 Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:
 
@@ -57,7 +57,7 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 ## Recommended path: NATIVE + verified=1 + deliver DONE
 
-Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief "…"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
+Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief "…"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). Write a customer's change instruction as an amendment, verbatim (`brief amend "…"` – it only adds, the original brief stays; a fulfilled amendment = DONE and its wording is in the message under “Brief changes”; a second `brief "…"` = a rewrite, TO CONFIRM). The documentation test runs exactly these examples.
 
 Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: "short" })` (short protocol with the full J header) – one script:
 

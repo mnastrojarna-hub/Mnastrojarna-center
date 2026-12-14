@@ -35,6 +35,8 @@ export async function briefModelCheck(i: { doc: CadDoc; rows: readonly DimRow[];
     for (const x of [e.value, e.to, e.from]) if (typeof x === "number") extra.push(x);
     if (e.src === "change" && typeof e.from === "number" && typeof e.to === "number") changes.push({ from: e.from, to: e.to });
   }
+  // kolo 13 (a21j): poloha plynoucí ze zástupné kóty „?“ (doplní zákazník / odhad) není doplněno agentem
+  if (briefs.length) extra.push(...(await import("../w25a21j/placeholder-derived")).placeholderDerived(Object.values(entries), rows, briefs));
   // `kóta aN odvozeno "výraz"`: zdroj jen ověřené odvození (výraz = hodnota kóty, čísla ze zadání / předlohy, role sedí)
   const deriv: BriefModelCheck["deriv"] = [];
   if (briefs.length) {

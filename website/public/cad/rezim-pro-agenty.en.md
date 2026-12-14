@@ -52,7 +52,7 @@ Put this policy in the host's controlling instructions, including when resuming 
 
 ## Recommended path: NATIVE + verified=1 + deliver DONE
 
-Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief "…"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
+Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief "…"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). Write a customer's change instruction as an amendment, verbatim (`brief amend "…"` – it only adds, the original brief stays; a fulfilled amendment = DONE and its wording is in the message under “Brief changes”; a second `brief "…"` = a rewrite, TO CONFIRM). The documentation test runs exactly these examples.
 
 Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: "short" })` (short protocol with the full J header) – one script:
 

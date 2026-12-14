@@ -16,6 +16,7 @@
 import type { BriefHole, Tuple } from "../w25a21/brief-facts";
 import { tr } from "../i18n";
 import { relMove } from "../w25a21i/brief-relmove";
+import { coordParts, impliedMove } from "../w25a21j/brief-coord";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/ø/g, "Ø");
 
@@ -113,9 +114,9 @@ export function isMoveClause(ftext: string): boolean {
 export function moveChanges(text: string): MoveChange[] {
   const out: MoveChange[] = [];
   for (const raw of text.split(/(?<=[.!?])\s+|\n+/)) {
-    for (const part of raw.split(/;\s+(?=\p{L})/u)) {
+    for (const part0 of raw.split(/;\s+(?=\p{L})/u)) for (const [part, many] of coordParts(part0).map((p, _i, a) => [p, a.length > 1] as const)) { // kolo 13 (a21j): dvě změny v jedné větě
       const s = fold(part);
-      if (!isMoveClause(s)) continue;
+      if (!isMoveClause(s) && !(many && impliedMove(s))) continue;
       const dm = /[Ø⌀]\s*(\d+(?:[.,]\d+)?)/u.exec(s);
       // kolo 12 (a21i): relativní posun „o 10 mm doprava“ (bez nové polohy x; y) – w25a21i/brief-relmove.ts
       const rm = new RegExp(P).test(s) || new RegExp(String.raw`\bto\s+${PE}`).test(s) ? null : relMove(s);

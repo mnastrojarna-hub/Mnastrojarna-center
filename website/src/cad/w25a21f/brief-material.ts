@@ -17,6 +17,7 @@ import { materialFamily } from "../material-designation";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import type { GeomFinding } from "../w25a21/brief-geom";
 import { currentMaterials } from "../w25a21i/brief-material-change";
+import { materialIsChange } from "../w25a21j/material-change";
 
 /** označení materiálu v textu – čísla uvnitř nejsou rozměry */
 export const MATERIAL_RES: RegExp[] = [
@@ -88,7 +89,8 @@ export function materialFindings(texts: readonly string[], doc: { material?: str
   const name = doc.materialName?.trim();
   const fam = materialFamily(doc.material ?? "ocel");
   if (want.length) {
-    if (!name) return [{ kind: "added", text: tr("materiál ze zadání {0} – model ho nemá (materiál {1}); doplň: materiál {0}", want.join(" / "), doc.material ?? "ocel") }];
+    // kolo 13 (a21j, ver12 d11): zadání materiál výslovně MĚNÍ a model ho nemá = NESHODA (w25a21j/material-change.ts)
+    if (!name) return [{ kind: materialIsChange(texts) ? "mismatch" : "added", text: tr("materiál ze zadání {0} – model ho nemá (materiál {1}); doplň: materiál {0}", want.join(" / "), doc.material ?? "ocel") }];
     if (want.some((w) => sameMaterial(w, name))) return [];
     return [{ kind: "mismatch", text: tr("materiál: zadání {0}, model {1}", want.join(" / "), name) }];
   }
