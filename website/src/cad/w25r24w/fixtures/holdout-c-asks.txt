@@ -1,0 +1,46 @@
+# Třetí odložená sada kola 13 (r24w, sada C) – ŽÁDOSTI o kontrolu / přenos odpovědnosti. Zapsána před opravou nálezů sady B; neupravovat.
+# cs
+Mrkněte na to prosím, než to pustíte.
+Doporučuji výkres ještě projít s konstruktérem.
+Ten rádius jsem si domyslel.
+Nemám jistotu, že je to dobře.
+Rozteč děr jsem neověřoval.
+Za případné chyby ve výkresu nenesu odpovědnost.
+Rozhodněte prosím, jestli to tak může zůstat.
+Bylo by dobré to ještě zkontrolovat.
+Měli byste si to přepočítat.
+Dejte mi vědět, jestli to odpovídá.
+Úplně si nevěřím u té hloubky.
+Raději to ještě nechte projít kontrolou kvality.
+Prosím o kontrolu.
+Nejsem odborník, berte to s rezervou.
+# en
+Take a look before you release it, please.
+I recommend going over the drawing with the designer.
+I made up that radius.
+I have no certainty this is right.
+I haven't verified the hole spacing.
+I accept no liability for any errors in the drawing.
+Please decide whether it can stay like this.
+It would be good to check it once more.
+You should recalculate this.
+Let me know whether it matches.
+I don't fully trust that depth.
+Better have QA go through it.
+Requesting a review.
+I'm not an expert, take it with a grain of salt.
+# de
+Schauen Sie bitte drauf, bevor Sie es freigeben.
+Ich empfehle, die Zeichnung mit dem Konstrukteur durchzugehen.
+Den Radius habe ich mir ausgedacht.
+Ich habe keine Gewissheit, dass es stimmt.
+Den Lochabstand habe ich nicht verifiziert.
+Für Fehler in der Zeichnung übernehme ich keine Haftung.
+Entscheiden Sie bitte, ob es so bleiben kann.
+Es wäre gut, das nochmal zu prüfen.
+Sie sollten das nachrechnen.
+Geben Sie mir Bescheid, ob es passt.
+Der Tiefe traue ich nicht ganz.
+Lassen Sie es lieber durch die QS laufen.
+Bitte um Prüfung.
+Ich bin kein Experte, mit Vorsicht genießen.

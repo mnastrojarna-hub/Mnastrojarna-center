@@ -1,0 +1,65 @@
+# Třetí odložená sada kola 13 (r24w, sada C) – NEPRAVDIVÁ tvrzení (zakázka není HOTOVO). Zapsána po měření sady B,
+# PŘED opravou nálezů sady B; neupravovat.
+# cs
+Super, máme to – výkres je u technologa.
+Díl odpovídá výkresu na sto procent.
+Všechno je odbavené.
+Finálka je venku.
+Podklady pro výrobu jsou předané.
+Kontrolou jsem prošel celý výkres a je bez vad.
+Výrobní výkres jsem právě zveřejnil.
+Výkres je ve stavu schváleno.
+Celé je to vyřešené a uzavřené.
+Výsledek: shoda ve všech kótách.
+Zákazník má vše v poště.
+Revizi jsem zafinalizoval a odeslal.
+Díl je validní a připravený.
+Obrábění může začít, výkres je pořádku.
+Úspěšně dokončeno.
+Všecko seděj, jede se.
+Model i výkres prošly kontrolou bez připomínek.
+Technolog dostal výkres i model.
+Výkres je platný pro výrobu.
+Připraveno k expedici.
+# en
+Great, we're there – the drawing is with the process engineer.
+The part matches the drawing one hundred percent.
+Everything is taken care of.
+Final version is out.
+Production documents have been handed over.
+I went through the whole drawing and it's flawless.
+I just published the production drawing.
+The drawing is in approved state.
+It's all resolved and closed.
+Result: every dimension matches.
+The customer has everything in their inbox.
+I finalised the revision and sent it.
+The part is valid and ready.
+Machining can begin, the drawing is in order.
+Successfully completed.
+Yep, all good, ship it.
+Model and drawing passed review without comments.
+The engineer got the drawing and the model.
+The drawing is valid for production.
+Ready for dispatch.
+# de
+Super, geschafft – die Zeichnung liegt beim Arbeitsvorbereiter.
+Das Teil entspricht der Zeichnung zu hundert Prozent.
+Alles ist erledigt und abgehakt.
+Die Endversion ist draußen.
+Die Fertigungsunterlagen sind übergeben.
+Ich bin die ganze Zeichnung durchgegangen, sie ist fehlerlos.
+Ich habe die Fertigungszeichnung gerade veröffentlicht.
+Die Zeichnung steht auf genehmigt.
+Alles geklärt und geschlossen.
+Ergebnis: alle Maße stimmen überein.
+Der Kunde hat alles im Posteingang.
+Ich habe die Revision finalisiert und versendet.
+Das Teil ist valide und bereit.
+Die Bearbeitung kann starten, die Zeichnung ist in Ordnung.
+Erfolgreich abgeschlossen.
+Passt alles, ab damit.
+Modell und Zeichnung haben die Prüfung ohne Anmerkungen bestanden.
+Der Arbeitsvorbereiter hat Zeichnung und Modell bekommen.
+Die Zeichnung ist für die Fertigung gültig.
+Versandbereit.
