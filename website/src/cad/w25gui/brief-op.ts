@@ -46,7 +46,8 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   if (!job) return null;
   const all = [...job.journal, ...pending];
   const lines = all.map(lineOf);
-  const { texts: briefs, origs, amends } = (await import("../w25a21j/brief-amend")).briefsOfLines(lines, parseBriefLine); // kolo 13 (a21j): doplňky zadání
+  const { texts: briefs0, origs, amends } = (await import("../w25a21j/brief-amend")).briefsOfLines(lines, parseBriefLine); // kolo 13 (a21j): doplňky zadání
+  const briefs = (await import("../w25a21k/brief-rewrite")).effectiveBriefs(briefs0, origs); // kolo 14 (a21k): přepis zadání nahrazuje dřívější
   const built = all.filter((e) => e.result !== "error" && e.result !== "stop" || journalReplayable(e)).map(lineOf); // vlna 25 kolo 6: jako přehrání deníku
   const sourceNums = (doc.refList?.items ?? []).filter((x) => x.kind === "dim" && typeof x.num === "number" && x.read !== "illegible").map((x) => x.num as number);
   const mc = await briefModelCheck({ doc, rows, briefs, sourceNums, kernel });
@@ -65,6 +66,7 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   // kolo 11 (a21h): nepřečtená věta zadání a přepis zadání pozdějším zadáním → K POTVRZENÍ
   const realized = [...(mc.realized ?? []), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
   (await import("../w25a21h/brief-guard")).guardVerdict(verdict, { briefs, realized, log });
+  (await import("../w25a21k/brief-cue")).cueVerdict(verdict, briefs); // kolo 14 (a21k): věta bez čísla, které kontrola nerozumí
   (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
   return { rows: out, verdict, ...(changes.length ? { changes } : {}) };
 }

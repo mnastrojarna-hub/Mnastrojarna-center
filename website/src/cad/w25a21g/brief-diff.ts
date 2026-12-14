@@ -19,6 +19,7 @@ import { briefFits } from "../w25a21f/brief-tol";
 import { parseBriefLine } from "../w25gui/brief-check";
 import { briefsOfLines } from "../w25a21j/brief-amend";
 import { beforeOf } from "../w25a21j/brief-before";
+import { effectiveBriefs } from "../w25a21k/brief-rewrite";
 import type { JobLogEntry } from "../job";
 
 const eq = (a: number, b: number) => Math.abs(a - b) <= 0.011;
@@ -66,6 +67,16 @@ export function factsDiff(a: BriefFacts, b: BriefFacts): string[] {
   return out;
 }
 
+/** kolo 14 (a21k): pozdější zadání celým dílem (w25a21k/brief-rewrite.ts) nahrazuje dřívější – vypuštěné uložení / materiál */
+function rewriteDrops(a: readonly string[], b: readonly string[], ma: string[], fa: ReturnType<typeof briefFits>): string[] {
+  if (b.length <= a.length || effectiveBriefs(b, b).length === b.length) return [];
+  const nb = b.slice(a.length);
+  const fb = briefFits(nb);
+  const out = fa.filter((f) => !fb.some((x) => eq(x.d, f.d))).map((f) => tr("tolerance Ø{0} {1} vypuštěna", fmt(f.d), f.fit));
+  if (ma.length && !briefMaterials(nb).length) out.push(tr("materiál {0} vypuštěn", ma.join(", ")));
+  return out;
+}
+
 /** změny materiálu a uložení ze zadání (texty před a po) */
 function textDiff(a: readonly string[], b: readonly string[]): string[] {
   const out: string[] = [];
@@ -77,6 +88,7 @@ function textDiff(a: readonly string[], b: readonly string[]): string[] {
     const old = fa.find((x) => eq(x.d, f.d) && x.fit !== f.fit);
     if (old && !fa.some((x) => eq(x.d, f.d) && x.fit === f.fit)) out.push(tr("tolerance Ø{0}: {1} → {2}", fmt(f.d), old.fit, f.fit));
   }
+  out.push(...rewriteDrops(a, b, ma, fa)); // kolo 14 (a21k): přepis celým dílem – co z dřívějšího zadání vypadlo
   return out;
 }
 
@@ -97,7 +109,7 @@ export function briefChangeLog(briefs: readonly string[]): BriefChangeLog {
   const later: BriefChangeLog["later"] = [];
   for (let k = 1; k < uniq.length; k++) {
     const before = uniq.slice(0, k);
-    const items = [...factsDiff(briefFacts(before), briefFacts(uniq.slice(0, k + 1))), ...textDiff(before, uniq.slice(0, k + 1))];
+    const items = [...factsDiff(briefFacts(before), briefFacts(effectiveBriefs(uniq.slice(0, k + 1), uniq.slice(0, k + 1)))), ...textDiff(before, uniq.slice(0, k + 1))]; // kolo 14 (a21k): přepis celým dílem nahrazuje
     if (items.length) later.push({ n: k + 1, items: [...new Set(items)] });
   }
   const inline: string[] = [];
@@ -117,7 +129,7 @@ export function changeDiff(earlier: readonly string[], text: string): string[] {
   const before = [...new Map(earlier.map((t) => [key(t), t])).values()];
   if (before.some((t) => key(t) === key(text))) return [];
   const all = [...before, text];
-  return [...new Set([...factsDiff(briefFacts(before), briefFacts(all)), ...textDiff(before, all)])];
+  return [...new Set([...factsDiff(briefFacts(before), briefFacts(effectiveBriefs(all, all))), ...textDiff(before, all)])]; // kolo 14 (a21k)
 }
 
 /** řádky oddílu „Změny zadání“ předávací zprávy */

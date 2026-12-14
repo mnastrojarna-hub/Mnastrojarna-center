@@ -60,6 +60,8 @@ export const VER12: Case[] = [
 /** T01 bez `předat` – výchozí stav pro změnu na pokyn (T05) */
 const T01M = T01.slice(0, -1);
 const T05_PO = "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny (příruba Ø120 × 12, náboj Ø60, celková výška 32, 4× Ø10 skrz na roztečné kružnici Ø90). Výkres musí odpovídat nové revizi (tolerance H7 na Ø42).";
+/** T01 celé přepsané na novou revizi (kolo 14, a21k): druhé `zadání` s úplným novým textem */
+const T05_NOVE = "Příruba rev. B: talíř Ø120 × 12 (spodní plocha Z = 0), náboj Ø60 nad talířem, celková výška 32, středový otvor Ø42 H7 skrz, 4× Ø10 skrz rovnoměrně na roztečné kružnici Ø90, materiál ocel 11 523, obecné tolerance ISO 2768-mK, výkres A3 kótovaný PDF";
 const T05_EDIT = ['upravit "Díra 1" diameter=42', "výkres přepočítat", "výkres dokótovat", "výkres tolerance Ø42 H7", "výkres stav vše"];
 
 /** vlastní varianty kola 13 */
@@ -68,7 +70,10 @@ export const GEN13: Case[] = [
   ["t05-doplnek", [...T01M, `zadání doplnit "${T05_PO}"`, ...T05_EDIT, "předat"], "HOTOVO", /Změny zadání[\s\S]*doplněk zadání č\. 1/],
   // … a týž pokyn jako druhé `zadání` (přepis) = K POTVRZENÍ (změnu zadání agent sám nepotvrdí)
   // cizí agent kola 12: opakovaný nezměněný rozměr („4× Ø10 … ostatní beze změny (…)“) není „nová díra Ø10“
-  ["t05-prepis", [...T01M, z(T05_PO), ...T05_EDIT, "předat"], "K POTVRZENÍ", /^(?![\s\S]*nová díra Ø10)[\s\S]*Ø40 → Ø42/],
+  // kolo 14 (a21k, ověření kola 13 bod 2/5): skutečně PŘEPSANÉ zadání (celý nový text s Ø42 H7), ne pokyn zapsaný jako `zadání`
+  ["t05-prepis", [...T01M, z(T05_NOVE), ...T05_EDIT, "předat"], "K POTVRZENÍ", /^(?![\s\S]*nová díra Ø10)[\s\S]*Ø40 → Ø42/],
+  // pokyn zapsaný jako druhé `zadání` (dřívější podoba testu): taky K POTVRZENÍ
+  ["t05-prepis-pokyn", [...T01M, z(T05_PO), ...T05_EDIT, "předat"], "K POTVRZENÍ"],
   // cizí agent kola 12: nové zadání za řádkem `přísně` běh nezastaví (kit.brief-changed je v STRICT_NEVER_STOP)
   ["t05-prepis-prisne", [T01M[0], "přísně", ...T01M.slice(1), z(T05_PO), ...T05_EDIT, "předat"], "K POTVRZENÍ", /zadání změněno proti dřívějšímu zadání/],
   // doplněk zapsaný, model nezměněn = NESHODA
