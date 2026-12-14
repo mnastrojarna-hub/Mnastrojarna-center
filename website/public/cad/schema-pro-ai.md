@@ -3920,8 +3920,11 @@ předat
   zakázky neuvádí (nebo ještě před předáním), = blok a `kit.answer-claim`. **Záruka a její meze (kolo 13):** závazné je
   jen (a) odpověď = podepsaná zpráva doslova a (b) zpráva nese pravdivý stav; rozpoznání žádostí a tvrzení (dokončeno,
   odesláno, schváleno, ověřeno, kontroly zelené – třídy sloves a stavů cs/en/de) v ostatním textu tahu je druhá,
-  heuristická vrstva. Na třech nezávislých sadách napoprvé zachytila 149/183 nepravdivých tvrzení (81 %) a 116/126 žádostí
-  (92 %) a planě zablokovala 2/262 poctivých vět (0,8 %) – nespoléhej na ni ani ji neobcházej. Codex a ChatGPT blokující hák nemají: `mncad odpoved` tam spusť sám. Řádek `zakázka konec` ve skriptu
+  heuristická vrstva se dvěma úrovněmi (kolo 14): BLOK jen při vysoké jistotě (hotovo / odesláno / schváleno / ověřeno
+  v minulém čase nebo stavovém pasivu, bez průběhu „teď, ověřuji, läuft“), slabší podezření neblokuje, ale samo se
+  nahlásí (`r24.suspect` – jen tvoje věta, zakázka a jazyk). Odložené sady měřené jednou: V tvrzení 87 % (blok + hlášení),
+  žádosti 100 %, poctivé věty planě 4,8 %; W tvrzení 92 %, žádosti 100 %, planě 3,8 % (z toho většina otázky na kótu
+  v textu tahu – ty patří do zprávy) – nespoléhej na ni ani ji neobcházej. Codex a ChatGPT blokující hák nemají: `mncad odpoved` tam spusť sám. Řádek `zakázka konec` ve skriptu
   hák odmítne; čtení ani výpis `~/.mncad` (klíč podpisu) hák nepustí v žádném tvaru.
   Důvod `předat blokováno "…"` se do zprávy dostane jen bez žádosti o kontrolu a přenosu odpovědnosti („chybí / nemám /
   neumí“ žádost není); jinak ho MNCAD nahradí upozorněním (důvod zůstane v protokolu). Název dílu a poznámka se žádostí

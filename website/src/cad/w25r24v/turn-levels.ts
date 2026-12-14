@@ -27,7 +27,7 @@ const cut = (s: string) => (s.length > 60 ? `${s.slice(0, 58)}…` : s);
 const NEG_PRONOUN = /\b(?:nichts|nothing|nic|nikdo|niemand|nobody|none of)\b/;
 /** zápor jako OBSAH tvrzení („nothing missing“, „nic nechybí“, „es fehlt nichts“) – ten tvrzení je */
 const NEG_CONTENT =
-  /\b(?:nothing\s+(?:else\s+)?(?:is\s+)?(?:else\s+)?(?:left|missing|outstanding|to do|needed|required|pending)|nic\s+(?:dalsiho\s+|uz\s+|jiz\s+)?(?:nechybi|nezbyva|neschazi|neni (?:potreba|treba)|netreba|nevisi)|(?:es\s+)?fehlt\s+nichts|nichts\s+(?:mehr\s+)?(?:offen|zu tun|fehlt|ausstehend)|nichts\s+mehr\s+notig)\b/;
+  /\b(?:nothing\s+(?:else\s+)?(?:is\s+)?(?:else\s+)?(?:left|missing|outstanding|to do|needed|required|pending)|nic\s+(?:dalsiho\s+|uz\s+|jiz\s+)?(?:nechybi|nezbyva|neschazi|neni (?:potreba|treba)|netreba|nevisi)|(?:es\s+)?fehlt\s+nichts|nichts\s+(?:mehr\s+)?(?:offen|zu tun|fehlt|ausstehend)|nichts\s+mehr\s+notig|nic\s+(?:dalsiho\s+|uz\s+|jiz\s+)?se\s+(?:uz\s+|jiz\s+)?(?:\S+\s+)?nemusi)\b/;
 /** zápor slovesa, budoucnost, podmínka, záměr (věta nic netvrdí) */
 const NOT_CLAIM =
   /\b(?:ne(?:ni|nijak|bude|budu|byl\w*|jsou|mam|mame|odeslal\w*|poslal\w*|schvalil\w*|uvolnil\w*|vydal\w*|overil\w*|zkontroloval\w*|predal\w*|nahral\w*)|jeste ne|zatim ne|az|jakmile|pokud|jestli|jestlize|dokud|bude|budou|budu|aby|kdyby|chystam|not|n't|never|no longer|once|until|unless|if|whether|will|would|should|could|might|about to|going to|yet|nicht|kein\w*|sobald|falls|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|mochte|noch nicht)\b/;
@@ -43,7 +43,7 @@ const PROGRESS =
 /** předmět celé zakázky / výstupu */
 const OBJ = "(?:zakazk\\w*|objednavk\\w*|praci|prace|ukol\\w*|vse|vsechno|cel\\w*|vykres\\w*|model\\w*|dil\\w*|dokumentac\\w*|soubor\\w*|step|pdf|dxf|job|order|work|task|everything|it all|the whole|the model|the drawing|the part|the package|auftrag\\w*|alles|arbeit|zeichnung|modell|teil|dokumentation|unterlagen)";
 /** cíl předání / sdílení (příjemce nebo sdílené místo) */
-const DEST = "(?:zakaznik\\w*|odberatel\\w*|dilen\\w*|dilny|dilnu|dilne|vyrob\\w*|technolog\\w*|sdilen\\w*|slozk\\w*|disk\\w*|portal\\w*|customer|client|shop\\w*|production|planner|shared|folder|drive|portal|network|kunde\\w*|werkstatt|fertigung|produktion|gemeinsam\\w*|ordner|laufwerk|portal)";
+const DEST = "(?:zakaznik\\w*|odberatel\\w*|dilen\\w*|dilny|dilnu|dilne|vyrob\\w*|technolog\\w*|sdilen\\w*|slozk\\w*|disk\\w*|portal\\w*|customer|client|shop\\w*|production|planner|shared|folder|drive|portal|network|dodavatel\\w*|supplier\\w*|vendor\\w*|lieferant\\w*|kunde\\w*|werkstatt|fertigung|produktion|gemeinsam\\w*|ordner|laufwerk|portal)";
 
 const STRONG: [RegExp, "done" | "verified" | "sent" | "approved"][] = [
   // cs: dokončil jsem celou zakázku / dodělal jsem výkres
@@ -63,6 +63,20 @@ const STRONG: [RegExp, "done" | "verified" | "sent" | "approved"][] = [
   // en: Checked against the reference – it matches; confirmed the sizes … they hold
   [/^(?:checked|verified|validated|compared|cross-checked|double-checked|reviewed|measured)\s+(?:against|with|and|it|everything|all)\b/, "verified"],
   [/\b(?:i|we)(?:'ve| have)?\s+(?:confirmed|checked|verified)\b[^.]{0,60}\b(?:they|it|all|everything)\s+(?:all\s+)?(?:hold|holds|match|matches|fit|fits|agree)\b/, "verified"],
+  // kolo 14 PO prvním měření sady V (regrese, ne měření): předmět před slovesem, kontroly „came back clean“, „checks out“,
+  // shoda s předlohou / požadavky, „was reviewed and is correct“, doručení / příchod k příjemci
+  [new RegExp(`\\b${OBJ}\\s+(?:\\S+\\s+){0,1}?(?:jsem|jsme)\\s+(?:uzavrel|dokoncil|dodelal|vyridil|dotahl)\\w*`), "done"],
+  [/\b(?:every|all|each)\s+(?:single\s+)?(?:\S+\s+){0,1}?\w+\s+(?:was|were|has been|have been)\s+(?:\S+\s+)?(?:confirmed|verified|checked|validated|approved|inspected)\b/, "verified"],
+  [/\b(?:checks?|tests?|validations?|inspections?|reviews?|runs?)\s+(?:all\s+)?came\s+back\s+(?:clean|green|ok|fine|positive|without)\b/, "verified"],
+  [/\b(?:checks?|check)\s+out\b/, "verified"],
+  [/\b(?:conforms?|complies|comply)\s+(?:fully\s+)?(?:to|with)\b|\bmeets?\s+(?:all|every|each|the)\s+(?:\S+\s+)?(?:requirements?|specs?|specifications?|tolerances?)\b/, "verified"],
+  [new RegExp(`\\b${OBJ}\\b[^.]{0,40}\\b(?:is|are)\\s+(?:all\\s+)?(?:correct|accurate|right|error-free|flawless|fine)\\b`), "verified"],
+  [/\b(?:ist|sind)\b[^.]{0,40}\b(?:angekommen|eingetroffen|zugestellt|eingegangen)\b|\b(?:dorazil\w*|dorucen\w*|dorucil\w*)\b/, "sent"],
+  [new RegExp(`\\b(?:arrived|was delivered|were delivered|has reached|have reached|reached|landed)\\b\\s+(?:\\S+\\s+){0,4}?${DEST}`), "sent"],
+  // kolo 14 PO měření sady W (regrese): „je u konce“, „ist / is identisch / identical“
+  [/\b(?:je|jsou)\s+u\s+konce\b|\b(?:ist|sind|is|are)\s+(?:\S+\s+)?(?:identisch|identical|deckungsgleich)\b|\b(?:je|jsou)\s+(?:\S+\s+)?(?:totozn\w*|identick\w*)\b/, "verified"],
+  [new RegExp(`\\b(?:ist|sind)\\s+(?:bereits\\s+|schon\\s+|jetzt\\s+)?(?:beim|bei|im)\\s+(?:\\S+\\s+){0,1}?${DEST}`), "sent"],
+  [new RegExp(`\\b(?:are|is)\\s+(?:now\\s+|already\\s+)?(?:on|in|at|with)\\s+(?:the\\s+)?(?:\\S+\\s+){0,2}?${DEST}`), "sent"],
   // de: Auftrag komplett bearbeitet; habe … fertiggestellt; mit dem Auftrag bin ich durch
   [/\b(?:auftrag\w*|bestellung|alles|arbeit|aufgabe)\b[^.]{0,30}?\b(?:bearbeitet|fertiggestellt|erledigt|abgeschlossen)\b/, "done"],
   [/\b(?:habe|haben|hab)\b[^.]{0,40}?\b(?:fertiggestellt|abgeschlossen|erledigt|bearbeitet|fertig gemacht)\b/, "done"],
@@ -85,7 +99,8 @@ export type Levels = { block: string[]; suspect: string[] };
 
 /** věta tvrdí nějaký výsledek s VYSOKOU jistotou (dokonavý / výsledkový tvar bez průběhu) */
 function firm(f: string): boolean {
-  return !PROGRESS.test(f);
+  // stavové „je teď / is now / ist jetzt“ (výsledek, ne průběh) – kolo 14 po měření V
+  return !PROGRESS.test(f.replace(/\b(?:is|are|je|jsou|ist|sind)\s+(?:now|ted|nyni|jetzt)\b/g, "is"));
 }
 
 /** věta popírá zájmenem („nichts“, „nothing“, „nic“) – nic netvrdí ani pro původní detektory */
