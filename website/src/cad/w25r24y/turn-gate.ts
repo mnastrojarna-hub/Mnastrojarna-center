@@ -5,7 +5,7 @@
 import crypto from "node:crypto";
 import { tr } from "../i18n";
 import { queueGateIssue } from "../w25r24m/answer-gate";
-import { ANSWER_CLAIM, falseClaims, truthOf } from "./turn-claims";
+import { ANSWER_CLAIM, truthOf } from "./turn-claims";
 
 type TurnIn = { env: Record<string, string | undefined>; version: string; dir: string; answer: string; before: string; none: boolean };
 
@@ -19,7 +19,8 @@ export async function claimCheck(i: TurnIn, lines: string[]): Promise<string[]> 
   // kolo 12 (r24x): volná tvrzení (dokončení / ověření / odeslání / schválení) jen u HOTOVO; objem, hmotnost, materiál proti faktům
   const more = await (await import("../w25r24x/turn-check")).assertionCheck(i, lines);
   const truth = truthOf(i.dir);
-  const bad = [...new Set(texts.flatMap((t) => falseClaims(t, truth)))];
+  // kolo 14 (r24v): věta v průběhu = jen podezření (r24.suspect), blok jen při vysoké jistotě
+  const bad = await (await import("../w25r24v/turn-check-v")).structCheck(i, truth, lines);
   if (!bad.length) return more;
   lines.push(
     truth

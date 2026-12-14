@@ -104,6 +104,10 @@ export function turnOf(input) {
   const lam = typeof input?.last_assistant_message === "string" ? input.last_assistant_message : null;
   if (lam === null || !lam.trim()) return { answer: t.final.join("\n").trim(), before: t.before.join("\n\n"), turn: t.turn };
   const norm = (s) => s.replace(/\s+/g, " ").trim();
+  // kolo 14 (r24v, ověření kola 13): závěrečná odpověď v transcriptu obsahuje `last_assistant_message` a něco navíc
+  // („zpráva + Hotovo.“) – uživatel vidí celý text, ne jen lam; kontroluje se tedy text z transcriptu (zpráva ≠ odpověď = blok)
+  const fin = t.final.join("\n").trim();
+  if (fin && norm(fin) !== norm(lam) && norm(fin).includes(norm(lam))) return { answer: fin, before: t.before.join("\n\n"), turn: t.turn, mismatch: true };
   const all = [...t.before, ...t.final];
   // poslední zpráva už je v transcriptu → dřívější texty jsou to, co jí předchází
   for (let k = all.length - 1; k >= 0; k--) {

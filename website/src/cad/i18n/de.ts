@@ -4315,6 +4315,8 @@ export const DE: Record<string, string> = {
  "I – bez úpravy (mezera)": "I – I-Naht (Spalt)",
  "ℹ „{0}“ se neobnovuje: {1}": "ℹ „{0}“ wird nicht aktualisiert: {1}",
  "ℹ {0} chybí – vzor je podepsaná zpráva z deníku předání (znovu zapíše: mncad zprava --out {1})": "ℹ {0} fehlt – Vorlage ist die signierte Nachricht aus dem Übergabejournal (neu schreiben: mncad nachricht --out {1})",
+ "ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"": "ℹ {0}: {1} Satz/Sätze dieses Zugs behauptet/behaupten womöglich fertig / versandt / geprüft (geringere Sicherheit, nicht blockiert) – automatische Meldung ist aus, bitte manuell melden: mncad report \"{0}\"",
+ "ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – zařazeno k týdennímu ladění detektoru: {2} nových hlášení": "ℹ {0}: {1} Satz/Sätze dieses Zugs behauptet/behaupten womöglich fertig / versandt / geprüft (geringere Sicherheit, nicht blockiert) – für die wöchentliche Abstimmung des Detektors eingereiht: {2} neue Meldung(en)",
  "ℹ automatické hlášení selhalo: {0}": "ℹ automatische Meldung fehlgeschlagen: {0}",
  "ℹ bez okna 2D výkresu nemá příkaz účinek: {0} – otevřete záložku 2D výkresu v aplikaci": "ℹ ohne Fenster der 2D-Zeichnung hat der Befehl keine Wirkung: {0} – öffnen Sie den Tab der 2D-Zeichnung in der Anwendung",
  "ℹ čára {0} je otevřená – její konce navazují na {1}": "ℹ Polylinie {0} ist offen – ihre Enden schließen an {1} an",

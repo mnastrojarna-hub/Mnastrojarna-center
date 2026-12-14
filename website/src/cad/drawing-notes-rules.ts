@@ -26,6 +26,7 @@ import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
 import { edgeCellProcessWords, INSPECTION_TOOL } from "./w25r24w/note-classes"; // vlna 25 kolo 13 (r24w)
+import { edgeCleanNote } from "./w25r24v/drawing-provisional"; // vlna 25 kolo 14 (r24v)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -352,6 +353,7 @@ export function classifyNote(text: string): NoteClass | null {
     }
   }
   if (!any) return null;
+  if (edgeCleanNote(parts, rest)) return null; // kolo 14 (r24v): „Gratfrei, öl- und fettfrei“ = výrobní poznámka čistoty
   if (rest.length) mixed = true;
   // věta jako hodnota buňky („Nekótované hrany sražení 0,5x45 stupňů, ostré hrany zbavit otřepů“) = do razítka se nepřesune
   if (parts.some((p) => p.value.length > TITLE_VALUE_MAX)) mixed = true;

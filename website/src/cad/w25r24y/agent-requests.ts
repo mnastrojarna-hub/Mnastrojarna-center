@@ -22,6 +22,8 @@ import { drawingPending, turnExtra, withoutWaitPlea } from "../w25r24x/turn-hedg
 import { assertionShaped } from "../w25r24x/assertion-patterns"; // kolo 12 (r24x)
 import { askClasses, patienceOnly } from "../w25r24w/turn-asks"; // kolo 13 (r24w)
 import { drawingActorAfter } from "../w25r24w/drawing-actor"; // kolo 13 (r24w)
+import { askExtraV } from "../w25r24v/turn-asks-v"; // kolo 14 (r24v)
+import { drawingProvisional } from "../w25r24v/drawing-provisional"; // kolo 14 (r24v)
 
 /** kam text agenta jde: pole zprávy (poznámka, důvod), název dílu, text do PDF výkresu, průběžný text v tahu (hák Stop) */
 export type TextCtx = "field" | "name" | "drawing" | "turn";
@@ -199,13 +201,14 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
       const claimOnly = assertionShaped(s) && !addressesReader(s) && h.every((x) => x.startsWith(`${tr("pokyn čtenáři")}:`));
       if (h.length && !ownActivity(s) && !GREETING.test(fold(s)) && !claimOnly) out.push(...h);
       out.push(...turnExtra(s));
+      out.push(...askExtraV(s)); // kolo 14 (r24v): žádost o podklad k porovnání, otázka na správnost výsledku
     }
     return [...new Set(out)];
   }
   const hits = rawHits(t);
   if (ctx === "drawing") {
     const d = despaced(t) ?? t; // proložený text („P l e a s e  v e r i f y“) posoudit po složení slov
-    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d), ...drawingActorAfter(d)])]; // kolo 13 (r24w): „… potvrdí objednatel“ // kolo 12 (r24x): údaj k potvrzení
+    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d), ...drawingActorAfter(d), ...drawingProvisional(d)])]; // kolo 14 (r24v): „dle dohody“, „preliminary“, „vorläufig“ // kolo 13 (r24w): „… potvrdí objednatel“ // kolo 12 (r24x): údaj k potvrzení
   }
   return hits;
 }

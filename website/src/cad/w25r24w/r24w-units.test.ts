@@ -35,7 +35,12 @@ const read = (f: string): string[] =>
 /** kolik vět sady dopadlo správně (blokováno = `block`) */
 function score(f: string, block: boolean): [number, number] {
   const xs = read(f);
-  return [xs.filter((s) => turnVerdict(s, "blokovano").block === block).length, xs.length];
+  // kolo 14 (r24v): tvrzení nižší jistoty neblokuje, ale nahlásí se (suspect) – zachycení tvrzení = blok + hlášení
+  const caught = (s: string) => {
+    const v = turnVerdict(s, "blokovano");
+    return /claims/.test(f) ? v.block || (v.suspect?.length ?? 0) > 0 : v.block;
+  };
+  return [xs.filter((s) => caught(s) === block).length, xs.length];
 }
 
 /**
