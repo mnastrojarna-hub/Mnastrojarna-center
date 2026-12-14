@@ -685,6 +685,8 @@ function parseDrawingMore(rt: RawTok[]): DrawingCmd | null {
   if (!head || head.q || head.key) return null;
   const sub = SUBS_MORE[fold(head.s)];
   const rest = rt.slice(1);
+  // kolo 13 (int13): DE „zeichnung neu berechnen [alle]“ (tak ho radí hlášky) = přepočet, ne nový výkres „berechnen“
+  if (fold(head.s) === "neu" && rest[0] && !rest[0].q && fold(rest[0].s) === "berechnen" && (rest.length === 1 || (rest.length === 2 && isKw(rest[1], ALL_W)))) return { k: "recompute", ...(rest.length === 2 ? { all: true } : {}) };
   // více výkresů dílu a export (w13): výkres nový ["název"] · výkres výkresy … · výkres export pdf [vše|list N]
   if (isKw(head, NEW_DRAWING_W)) return { k: "drawings", op: "new", ...(rest[0] ? { name: rest.map((t) => t.s).join(" ") } : {}) };
   if (isKw(head, DRAWINGS_W)) return parseDrawings(rest);
