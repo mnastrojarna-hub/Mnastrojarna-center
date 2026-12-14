@@ -268,6 +268,8 @@ export class LiveSession {
   private cbs: { [K in keyof Events]?: Set<Events[K]> } = {};
   private presencePeers = new Map<string, LivePeer>();
   private helloPeers = new Map<string, { peer: LivePeer; at: number }>();
+  /** pořadí volání onPresence – starší volání, které doběhne po novějším (čekalo na dešifrování), seznam nepřepíše */
+  private presSeq = 0;
   private presCache = new Map<string, Omit<LivePeer, "eph" | "me" | "id"> | null>();
   private ephs = new Map<string, LiveEph>();
   private myEph: LiveEph = {};
@@ -1104,6 +1106,7 @@ export class LiveSession {
     return { id, name: b.name.slice(0, 60), color: Number(b.color) % PALETTE_SIZE | 0, role, ver: String(b.ver ?? ""), eph: this.ephs.get(id) ?? {}, me: false, ...(typeof b.inv === "string" ? { inv: b.inv.slice(0, 20) } : {}) };
   }
   private async onPresence(p: PresenceState) {
+    const seq = ++this.presSeq;
     const next = new Map<string, LivePeer>();
     const e = this.sec.e;
     for (const [key, metas] of Object.entries(p)) {
@@ -1125,6 +1128,8 @@ export class LiveSession {
       if (info) next.set(key, { id: key, ...info, eph: this.ephs.get(key) ?? {}, me: false });
     }
     if (e !== this.sec.e) return;
+    // integrace kola 12: mezitím přišla novější přítomnost (a možná „by“) – tento starší stav už neplatí
+    if (seq !== this.presSeq) return;
     // REG4-3-3: kdo z přítomnosti zmizel (zavřená karta), zmizí i ze seznamu z „hi“ – dřív tam zůstal až 20 s (a „živý“ 15 s),
     // podle toho, zda jeho „hi“ přišlo před přítomností, nebo po ní: odpovídat za něj nikdo nezačal (náhodně dlouhé čekání)
     const left = [...this.presencePeers.keys()].filter((id) => !next.has(id));
