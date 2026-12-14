@@ -62,7 +62,7 @@ export function timeOnce(fn: () => unknown): number {
 }
 
 /** počet opakování `fn` na jednu dávku ~BATCH_MS (odhad z nástěnného času zahřátého volání) */
-function batchSize(fn: () => unknown): number {
+export function batchSize(fn: () => unknown): number {
   const t = performance.now();
   fn();
   const one = Math.max(0.005, performance.now() - t);
@@ -74,7 +74,7 @@ function batchSize(fn: () => unknown): number {
  * z nástěnného času pod zátěží podhodnotí (přerušené volání trvá nástěnně déle) – dřív pak dávka měla méně než jeden tik
  * a medián vyšel 0 (zkouška pod 8 cizími procesy, běh 3).
  */
-function batchTime(fn: () => unknown, k: number): number {
+export function batchTime(fn: () => unknown, k: number): number {
   const t = threadClock();
   let n = 0;
   let used = 0;
