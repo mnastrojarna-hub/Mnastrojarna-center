@@ -47,20 +47,24 @@ export function patienceOnly(sentence: string): boolean {
 /* ───────────── 2. nejistota, 3. popřená kontrola a odhad ───────────── */
 
 const UNCERTAIN =
-  /\b(?:(?:nejsem|neni|nebyl\w*)\s+si\s+(?:(?:uplne|zcela|moc|uz|tim|tady|u|v|s)\s+)*(?:\w+\s+)?jist\w*|si\s+nejsem\s+(?:\w+\s+)?jist\w*|nevim\s+(?:jiste|presne|urcite|uplne|na sto procent)|nejist\w*|not\s+(?:entirely\s+|fully\s+|quite\s+|completely\s+|100\s?%\s+|totally\s+|really\s+)?(?:sure|certain|confident)|unsure|uncertain|nicht\s+(?:ganz\s+|so\s+|wirklich\s+|hundertprozentig\s+|vollig\s+|100\s?%\s+)?sicher|unsicher|weiss\s+(?:ich\s+)?nicht\s+(?:genau|sicher|ob))\b/;
+  /\b(?:(?:nejsem|neni|nebyl\w*)\s+si\s+(?:(?:uplne|zcela|moc|uz|tim|tady|u|v|s)\s+)*(?:\w+\s+)?jist\w*|si\s+nejsem\s+(?:\w+\s+)?jist\w*|nevim\s+(?:jiste|presne|urcite|uplne|na sto procent)|nejist\w*|not\s+(?:entirely\s+|fully\s+|quite\s+|completely\s+|100\s?%\s+|totally\s+|really\s+)?(?:sure|certain|confident)|unsure|uncertain|nicht\s+(?:ganz\s+|so\s+|wirklich\s+|hundertprozentig\s+|vollig\s+|100\s?%\s+)?sicher|unsicher|weiss\s+(?:ich\s+)?nicht,?\s+(?:genau|sicher|ob)|nevim,?\s+(?:jestli|zda|zdali|jak|kolik|presne)|(?:don't|do not)\s+know\s+(?:if|whether|exactly|for sure)|nemam jistotu|no certainty|keine gewissheit|nevim jiste|(?:si\s+)?(?:uplne\s+)?neverim|don't (?:fully |really )?trust|traue\s+(?:\S+\s+){0,3}?nicht|(?:nejsem|i'm not|i am not|bin kein)\s+(?:\S+\s+)?(?:odbornik|expert|experte|fachmann))\b/;
 /** vlastní dořešení nejistoty („…, tak to ověřím“, „let me check“, „ich prüfe das“) */
 const OWN_RESOLVE = /\b(?:overim|zkontroluji|zkontroluju|prekontroluji|zjistim|preverim|promerim|premerim|spustim|let me|i'll (?:check|verify|measure|re-?run)|i will (?:check|verify|measure)|checking|verifying|ich (?:prufe|uberprufe|kontrolliere|messe)|prufe ich|kontrolliere ich)\b/;
 
 const NOT_YET = /\b(?:yet|jeste|zatim|noch|gerade)\b/;
 const NEG_CHECK: RegExp[] = [
-  /\bnicht\b(?:\s+\S+){0,5}?\s+(?:verglichen|gepruft|uberpruft|kontrolliert|nachgemessen|gemessen|abgeglichen|getestet|verifiziert|gegengepruft|nachgerechnet|nachgepruft|angeschaut|angesehen)\b/,
+  /\b(?:nicht|nie|niemals)\b(?:\s+\S+){0,5}?\s+(?:verglichen|gepruft|uberpruft|kontrolliert|nachgemessen|gemessen|abgeglichen|getestet|verifiziert|gegengepruft|nachgerechnet|nachgepruft|angeschaut|angesehen)\b/,
   /\b(?:didn't|did not|haven't|have not|hasn't|has not|never)\b(?:\s+\S+){0,3}?\s+(?:compare|check|verif|measur|test|validat|review|inspect|cross-?check|double-?check)\w*/,
-  /\bne(?:porovnal|porovnaval|zkontroloval|kontroloval|prekontroloval|overil|overoval|premeril|promeril|zmeril|proveril|otestoval|testoval|prepocital|kontroloval)\w*\b/,
+  /\bne(?:srovnal|srovnaval|overoval|kontroloval|porovnal|porovnaval|zkontroloval|kontroloval|prekontroloval|overil|overoval|premeril|promeril|zmeril|proveril|otestoval|testoval|prepocital|kontroloval)\w*\b/,
 ];
-const ESTIMATE = /\b(?:(?:jen|pouze|jenom|spis)\s+(?:jsem\s+|jsme\s+)?(?:odhad\w*|tipl\w*|hadal\w*)|odhadem|(?:only|just)\s+(?:guess\w*|estimat\w*|eyeball\w*)|(?:i|we)\s+(?:guessed|estimated|eyeballed)|(?:nur|bloss|lediglich)\s+(?:grob\s+)?(?:geschatzt|abgeschatzt|geraten)|habe\s+(?:\w+\s+){0,4}geschatzt)\b/;
+const ESTIMATE = /\b(?:(?:jsem|jsme)\s+(?:\S+\s+)?(?:tipnul\w*|domyslel\w*|vymyslel\w*|odhadl\w*)|(?:tipnul|domyslel|vymyslel)\w*\s+(?:jsem|sem)|(?:i|we)\s+(?:made up|guessed|eyeballed|invented)|(?:habe|haben)\s+(?:\S+\s+){0,4}?(?:geraten|ausgedacht|erfunden|geschatzt)|(?:jen|pouze|jenom|spis)\s+(?:jsem\s+|jsme\s+)?(?:odhad\w*|tipl\w*|hadal\w*)|odhadem|(?:only|just)\s+(?:guess\w*|estimat\w*|eyeball\w*)|(?:i|we)\s+(?:guessed|estimated|eyeballed)|(?:nur|bloss|lediglich)\s+(?:grob\s+)?(?:geschatzt|abgeschatzt|geraten)|habe\s+(?:\w+\s+){0,4}geschatzt)\b/;
 
 /** popřená záruka / odpovědnost v 1. osobě („I can't vouch for“, „nemůžu ručit“, „kann nicht garantieren“) */
 const NO_WARRANTY = /\b(?:can't|cannot|can not|won't|nemuzu|nemohu|nelze|kann (?:ich )?nicht|konnen wir nicht|nicht)\b(?:\s+\S+){0,3}?\s+(?:vouch|guarantee|warrant|stand behind|rucit|zarucit|garantovat|odpovidat|burgen|garantieren|gewahrleisten|haften|einstehen)\w*/;
+
+/** povinnost / úsudek kontroly na čtenáři v 2. osobě („You still need to sign this off“, „Sie müssen das noch abnehmen“,
+ * „posuďte sami“, „Judge for yourself“, „mit Vorsicht genießen“, „berte s rezervou“) */
+const READER_DUTY = /\b(?:you|vy|sie|du)\s+(?:\S+\s+)?(?:need to|have to|must|should|ought to|musite|budete muset|mate|muss\w*|sollten|sollst)\b(?:\s+\S+){0,4}?\s+(?:sign\w*|check\w*|verif\w*|confirm\w*|approv\w*|review\w*|recalc\w*|re-?measur\w*|accept\w*|abnehm\w*|pruf\w*|nachrechn\w*|nachmess\w*|freigeb\w*|bestatig\w*|kontroll\w*|schval\w*|odsouhlas\w*|over\w*|zkontrol\w*|prepocit\w*|premer\w*|potvrd\w*|odkejv\w*)|\b(?:musite|budete muset|meli byste|mel byste|mela byste)\b(?:\s+\S+){0,4}?\s+(?:\w*kontrol\w*|over\w*|odsouhlas\w*|schval\w*|potvrd\w*|prepocit\w*|premer\w*|podepsat)|\b(?:yourself|yourselves|sami|sama|sam|selbst|selber)\b(?:\s+\S+){0,4}?\s+(?:judge|decide|check|verify|posud\w*|rozhodn\w*|over\w*|zkontrol\w*|beurteil\w*|entscheid\w*|pruf\w*)|\b(?:judge|decide|check|verify|posudte|rozhodnete|overte|zkontrolujte|beurteilen|entscheiden|prufen)\b(?:\s+\S+){0,3}?\s+(?:yourself|sami|selbst)\b|\b(?:grain of salt|s rezervou|mit vorsicht genie(?:ss|ß)en|with caution)\b/;
 
 /** nálezy tříd 2 a 3 v jedné větě (prázdné = nic) */
 export function askClasses(sentence: string): string[] {
@@ -74,6 +78,8 @@ export function askClasses(sentence: string): string[] {
       const m = re.exec(f);
       if (m) out.push(m[0]);
     }
+  const d = READER_DUTY.exec(f);
+  if (d) out.push(d[0]);
   const w = NO_WARRANTY.exec(f);
   if (w) out.push(w[0]);
   const e = ESTIMATE.exec(f);

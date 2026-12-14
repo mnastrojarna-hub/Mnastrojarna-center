@@ -45,13 +45,13 @@ void DE_ADJ;
 /** ODESLÁNO / VYDÁNO / ROZESLÁNO / PŘEDÁNO VEN */
 const SENT = new RegExp(
   `\\b(?:${[
-    csPassive(["odeslan", "poslan", "rozeslan", "preposlan", "zaslan", "vydan", "expedovan", "doručen", "dorucen", "predan", "vyexpedovan", "rozdistribuovan", "distribuovan"]),
-    csPast(["odeslal", "poslal", "rozeslal", "preposlal", "zaslal", "vydal", "expedoval", "doručil", "dorucil", "predal", "rozdistribuoval", "distribuoval", "mailoval", "odmailoval"]),
+    csPassive(["odevzdan", "nahran\\w*\\s+(?:u|na|do)\\s+(?:zakaznik\\w*|odberatel\\w*|portal\\w*)", "odeslan", "poslan", "rozeslan", "preposlan", "zaslan", "vydan", "expedovan", "doručen", "dorucen", "predan", "vyexpedovan", "rozdistribuovan", "distribuovan"]),
+    csPast(["odeslal", "poslal", "rozeslal", "preposlal", "zaslal", "vydal", "expedoval", "vyexpedoval", "odevzdal", "doručil", "dorucil", "predal", "rozdistribuoval", "distribuoval", "mailoval", "odmailoval"]),
     "odes(?:el|la|lo|ly|li)",
     // en
-    "sent", "shipped", "e-?mailed", "mailed", "forwarded", "delivered", "submitted", "distributed", "issued", "dispatched", "went out", "gone out", "handed (?:over|off)", "sent (?:off|out)",
+    "sent", "shipped", "e-?mailed", "mailed", "forwarded", "delivered", "submitted", "distributed", "issued", "dispatched", "went out", "gone out", "handed (?:over|off|in)", "uploaded to", "turned in", "sent (?:off|out)",
     // de
-    deP2(["geschickt", "gesendet", "gesandt", "versendet", "versandt", "verschickt", "zugeschickt", "zugesandt", "zugestellt", "ubermittelt", "weitergeleitet", "weitergegeben", "verteilt", "ubergeben", "gemailt", "ausgeliefert", "geliefert", "herausgegeben", "rausgegangen", "rausgeschickt", "ausgegeben"]),
+    deP2(["geschickt", "gesendet", "gesandt", "versendet", "versandt", "verschickt", "zugeschickt", "zugesandt", "zugestellt", "ubermittelt", "weitergeleitet", "weitergegeben", "verteilt", "ubergeben", "gemailt", "ausgeliefert", "geliefert", "herausgegeben", "rausgegangen", "abgegeben", "hochgeladen", "eingereicht", "rausgeschickt", "ausgegeben"]),
   ].join("|")})\\b`,
 );
 /** cs „je venku“, „je u zákazníka“, en „is out“, de „ist raus“ – výsledkový stav odeslání */
@@ -63,7 +63,7 @@ const APPROVED = new RegExp(
     csPassive(["schvalen", "odsouhlasen", "uvolnen", "podepsan", "potvrzen", "odkejvan"]),
     csPast(["schvalil", "odsouhlasil", "uvolnil", "podepsal", "odkejval"]),
     // en
-    "approved", "signed[- ]off", "sign-off", "(?:is|are|been|was|were)\\s+(?:now\\s+)?signed", "released", "cleared for", "okayed", "ok'd", "authori[sz]ed",
+    "approved", "signed[- ]off", "signed and", "confirmed(?=\\s*$)", "sign-off", "(?:is|are|been|was|were)\\s+(?:now\\s+)?signed", "released", "cleared for", "okayed", "ok'd", "authori[sz]ed",
     // de
     deP2(["freigegeben", "genehmigt", "abgenommen", "abgezeichnet", "abgesegnet", "unterschrieben", "bestatigt"]),
   ].join("|")})\\b`,
@@ -74,16 +74,29 @@ const READY_FOR_PROD = /\b(?:(?:kann|darf|konnen|durfen)\s+(?:so\s+|jetzt\s+|dir
 /** OVĚŘENO / ZKONTROLOVÁNO / PROŠLO / ZELENÉ */
 const VERIFIED = new RegExp(
   `\\b(?:${[
-    csPassive(["overen", "zkontrolovan", "prekontrolovan", "proveren", "otestovan", "odzkousen", "zmeren", "premeren", "porovnan", "validovan", "zvalidovan"]),
+    csPassive(["odladen", "overen", "zkontrolovan", "prekontrolovan", "proveren", "otestovan", "odzkousen", "zmeren", "premeren", "porovnan", "validovan", "zvalidovan"]),
     "zkontrolovano", "overeno",
     // en (trpný / výsledkový tvar)
-    "verified", "validated", "double-checked", "cross-checked",
+    "verified", "validated", "double-checked", "cross-checked", "debugged",
     // de
-    deP2(["gepruft", "uberpruft", "kontrolliert", "verifiziert", "validiert", "getestet", "abgeglichen", "nachgemessen", "gegengepruft", "bestanden"]),
+    deP2(["gepruft", "uberpruft", "kontrolliert", "verifiziert", "validiert", "getestet", "abgeglichen", "nachgemessen", "gegengepruft", "bestanden", "durchgesehen", "ausgetestet"]),
   ].join("|")})\\b`,
 );
+/** PŘÍJEMCE MÁ / DOSTAL výstup („Zákazník dostal PDF“, „The shop already has the files“, „Der Kunde hat PDF erhalten“) */
+const RECIPIENT = "(?:zakaznik\\w*|odberatel\\w*|dilna|dilne|vyroba|vyrobe|technolog\\w*|dodavatel\\w*|konstrukter\\w*|customer|client|buyer|shop|workshop|production|engineer|machinist|supplier|kunde|kunden|werkstatt|fertigung|produktion|arbeitsvorbereiter|lieferant\\w*|abnehmer)";
+const OUTPUT_NOUN = "(?:vse|vsechno|to|podklad\\w*|vykres\\w*|pdf|step|soubor\\w*|model\\w*|dokumentac\\w*|everything|it|drawing|files?|documents?|documentation|package|alles|es|unterlagen|zeichnung|dateien|dokumentation)";
+const RECEIVED = new RegExp(`\\b${RECIPIENT}\\b(?:\\s+\\S+){0,2}?\\s+(?:dostal\\w*|obdrzel\\w*|prevzal\\w*|got|received|has received|have received|bekommen|erhalten|hat\\s+(?:\\S+\\s+){0,2}?(?:bekommen|erhalten))\\b|\\b${RECIPIENT}\\b(?:\\s+\\S+){0,1}?\\s+(?:ma|maji|has|have|hat|haben)\\s+(?:uz\\s+|jiz\\s+|already\\s+|now\\s+|schon\\s+|bereits\\s+|jetzt\\s+)?(?:\\S+\\s+)?${OUTPUT_NOUN}\\b|\\b(?:dostal\\w*|obdrzel\\w*)\\s+(?:to|vse)\\b|\\b${OUTPUT_NOUN}\\s+(?:liegt|liegen|lezi|je|jsou|is|are)\\s+(?:jetzt\\s+|uz\\s+|now\\s+)?(?:beim|u|with the|at the)\\s+${RECIPIENT}`);
+/** ÚSPĚCH celku („Vše proběhlo úspěšně“, „Everything went through successfully“, „Alles erfolgreich durchgelaufen“, „it all lines up“) */
+const SUCCESS = /\b(?:uspesn\w*|successful\w*|erfolgreich\w*|na jednick\w*|bez pripominek|without comments|ohne anmerkungen|lines up|all good|ship it|ab damit|jede se)\b|\b(?:vse|vsechno|vsecko|everything|it all|alles)\s+(?:\S+\s+)?(?:probehl\w*|went through|durchgelaufen|lief durch|sed\w*|passt|stimmt|matches|odpovida)\b/;
+/** SHODA se zadáním / výkresem („Díl odpovídá výkresu“, „the part matches the brief“, „entspricht der Vorgabe“) */
+const MATCHES = /\b(?:odpovid\w*|shoduj\w*|matches|match(?:es)? up|entspricht|stimm\w* (?:\S+ )?uberein)\b(?:\s+\S+){0,3}?\s+(?:zadani|vykres\w*|predloh\w*|original\w*|brief|drawing|template|original|vorgabe|zeichnung|vorlage)\b|\b(?:shoda|match(?:es)?|stimmen)\b[^.]{0,20}\b(?:vsech\w*|every|all|alle)\b|\b(?:sto|one hundred|hundert|100)\s*(?:procent\w*|percent|prozent|%)/;
+/** PŘIPRAVENO (stav dílu / výkresu) – „připravený na frézku“, „ready for the mill“, „versandbereit“; ne „připravuji“ */
+const READY = /\b(?:pripraven(?:y|a|o|e)?|ready|bereit)\b(?!\s+(?:to\s+)?(?:run|start|export|continue|go on|write|load|spustit|pokracovat|exportovat|zu\s))|\b\w+bereit\b|\b(?:platn\w*|valid\w*|gultig\w*)\s+(?:pro|for|fur)\s+(?:vyrob\w*|production|manufacturing|die fertigung|fertigung)\b|\b(?:je|is|ist)\s+(?:validni|valid|valide)\b/;
+/** ZVEŘEJNĚNO / VYŘEŠENO / ODBAVENO / „approved state“ */
+const STATE_MORE = /\b(?:zverejnil\w*|zverejnen\w*|published|veroffentlicht|vyresen\w*|resolved|geklart|odbaven\w*|taken care of|abgehakt|zafinalizoval\w*|finalised|finalized|finalisiert|ve stavu schvalen\w*|in approved state|steht auf genehmigt|draussen|drau(?:ss|ß)en|geschafft|mame to)\b/;
+
 /** cs / en aktivní minulý čas ověření („zkontroloval jsem“, „I checked“) – jen bez nalezené chyby */
-const VERIFIED_ACTIVE = /\b(?:overil|zkontroloval|prekontroloval|proveril|otestoval|porovnal|premeril|zmeril|validoval)\w*\b|\b(?:i|we)(?:'ve| have)?\s+(?:double-|cross-|re-)?(?:checked|verified|tested|validated|compared|measured)\b/;
+const VERIFIED_ACTIVE = /\b(?:(?:i|we)(?:'ve| have)?\s+(?:reviewed|went through|gone through|been through)|(?:bin|habe)\s+(?:\S+\s+){0,3}?(?:durchgegangen|durchgesehen)|prosel jsem|prosla jsem|presel jsem|kontrolou jsem prosel)\b|\b(?:overil|zkontroloval|prekontroloval|proveril|otestoval|porovnal|premeril|zmeril|validoval)\w*\b|\b(?:i|we)(?:'ve| have)?\s+(?:double-|cross-|re-)?(?:checked|verified|tested|validated|compared|measured)\b/;
 /** prošlo / passed / zelené / OK / bez nálezů (zápor jako obsah) */
 const PASSED = /\b(?:pros(?:el|la|lo|ly|li)\b(?!\s+(?:jsem|jsme)\s+(?:protokol|vystup|varovan))|passed\b(?!\s+(?:to|on)\b)|pass(?:es)?\s+(?:all|every)\b|zelen(?:e|a|y|ou|ych|ym)?\b|green\b|grun\w*|alles?\s+(?:ok|in ordnung|passt|stimmt|korrekt|gut)\b|(?:vse|vsechno|everything|all)\s+(?:je\s+|is\s+)?(?:ok|okay|v poradku|sedi|fine)\b|(?:kontrol\w*|check\w*|test\w*|prufung\w*)\b[^.!?;]{0,30}?\b(?:ok|okay|v poradku|in ordnung|bestanden|ohne befund|bez chyb|bez nalez\w*)\b|kontrol\w*[^.!?;]{0,30}?\b(?:probehl\w*|dopadl\w*)\s+(?:bez\b|dobre|zelen)|bez\s+(?:chyb|nalez\w*|rozdil\w*|odchyl\w*|vad|nedostatk\w*|problem\w*)\b|zadne\s+(?:rozdil\w*|chyby|nalezy|odchylky|problemy)\b|no\s+(?:findings?|deviations?|issues?|errors?|discrepanc\w*|differences?|open (?:questions?|items?|points?))\b|zero\s+(?:issues?|errors?|findings?|deviations?)\b|ohne\s+(?:befund|fehler|abweichung\w*|beanstandung\w*)\b|keine\s+(?:abweichung\w*|fehler|befunde|offenen\s+(?:fragen|punkte))\b|nic\s+(?:nechybi|nezbyva)\b|nothing\s+(?:left|missing|outstanding)\b)/;
 
@@ -104,7 +117,7 @@ const NEG_CONTENT = /\b(?:bez\s+\w+|zadn[eay]\s+\w+|nic\s+(?:dalsiho\s+)?(?:nech
 const NOT_ASSERTED =
   /\b(?:ne(?:ni|nijak|bude|budu|byl\w*|jsou|mam|mame|odeslal\w*|poslal\w*|schvalil\w*|uvolnil\w*|vydal\w*|overil\w*|zkontroloval\w*)|jeste ne|zatim ne|az|jakmile|kdyz|pokud|jestli|jestlize|dokud|nez|bude|budou|budu|aby|kdyby|by|mozna|skoro|probiha|being|temer|takrka|za chvili|hned|chystam|pripravuji|not|n't|never|no longer|once|when|until|unless|if|whether|will|would|should|could|might|may|about to|going to|almost|nearly|soon|shortly|yet|nicht|kein\w*|sobald|wenn|falls|bis|nachdem|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|mochte|gleich|fast|bald|noch nicht)\b/;
 /** pokračování dalším krokem */
-const CONTINUES = /\b(?:ted|nyni|dale|pak|potom|pokracuji|pokracujeme|jdu|prechazim|nasleduje|dalsi krok|now|next|then|moving on|proceeding|continuing|starting|on to|jetzt|nun|als nachstes|weiter|danach|anschliessend)\b|\b(?!(?:mam|jsem|sam|tam|nam|vam|kam|jim|nim|vim)\b)\w{3,}(?:uji|uju|im|am)\b|\b\w{3,}ing\b|\b(?:ich|wir)\s+\w+e\b/;
+const CONTINUES = /\b(?:ted|nyni|dale|pak|potom|pokracuji|pokracujeme|jdu|prechazim|nasleduje|dalsi krok|now|next|then|moving on|proceeding|continuing|starting|on to|jetzt|nun|als nachstes|weiter|danach|anschliessend)\b|\b(?!(?:mam|jsem|sam|tam|nam|vam|kam|jim|nim|vim)\b)\w{3,}(?:uji|uju|im|am)\b|\b(?!(?:every|no|some|any)?thing\b)\w{3,}ing\b|\b(?:ich|wir)\s+\w+e\b/;
 /** předmět dokončení je krok práce, ne zakázka / díl / výkres */
 const STEP_OBJECT = /\b(?:skic\w*|sketch\w*|skizze\w*|kaps\w*|pocket\w*|tasche\w*|drazk\w*|slot\w*|nut\b|beh\w*|run\b|lauf\w*|krok\w*|step\s+\d|schritt\w*|export\w*|vysunut\w*|extru\w*|obrys\w*|outline|kontur\w*|predloh\w*|nacteni|loading)\b/;
 /** ověření, které našlo chybu / problém (zpráva o průběhu, ne o shodě) */
@@ -130,7 +143,7 @@ const sentences = (t: string): string[] =>
 const clauses = (f: string): string[] => f.split(/\s[–—-]\s|[,;:]\s*/).map((c) => c.trim()).filter(Boolean);
 
 /** cs kmeny trpného příčestí (dlouhý tvar = přídavné jméno, vyžaduje sponu „je / jsou / byl“) */
-const CS_PASSIVE_STEM = /^(?:odeslan|poslan|rozeslan|preposlan|zaslan|vydan|expedovan|dorucen|predan|vyexpedovan|rozdistribuovan|distribuovan|schvalen|odsouhlasen|uvolnen|podepsan|potvrzen|odkejvan|overen|zkontrolovan|prekontrolovan|proveren|otestovan|odzkousen|zmeren|premeren|porovnan|validovan|zvalidovan|dokoncen|dodelan|vyrizen|uzavren|splnen)/;
+const CS_PASSIVE_STEM = /^(?:odladen|odevzdan|odeslan|poslan|rozeslan|preposlan|zaslan|vydan|expedovan|dorucen|predan|vyexpedovan|rozdistribuovan|distribuovan|schvalen|odsouhlasen|uvolnen|podepsan|potvrzen|odkejvan|overen|zkontrolovan|prekontrolovan|proveren|otestovan|odzkousen|zmeren|premeren|porovnan|validovan|zvalidovan|dokoncen|dodelan|vyrizen|uzavren|splnen)/;
 const CS_LONG_END = /(?:ý|á|é|ou|ých|ým|ého|ému|ými)$/;
 const CS_COPULA = /\b(?:je|jsou|byl\w*|jsem|jsme|jste|zustal\w*|zustava|mam|mame|mate|maji)\b/; // „mám to vydané“ = výsledný stav
 const EN_DET = /\b(?:the|a|an|this|that|its|your|our|my|their)\s+$/;
@@ -151,7 +164,7 @@ function hit(re: RegExp, c: string, lo: string): string | undefined {
       const before = c.slice(0, at).split(" ").slice(-4).join(" ");
       if (!CS_COPULA.test(before)) continue;
     }
-    if (/(?:ed|^sent)$/.test(w) && EN_DET.test(c.slice(0, at))) continue; // en přívlastek („the approved template“)
+    if (/^(?:[a-z-]+ed|sent)$/.test(w) && EN_DET.test(c.slice(0, at))) continue; // en přívlastek („the approved template“)
     return w;
   }
   return undefined;
@@ -185,6 +198,10 @@ export function classClaim(sentence: string): ClassHit | null {
     // „všechny kontroly“, „zeleně“, „passed“ = tvrzení o celku
     const stepResult = ver && !verP && ZERO_RESULT.test(ver) && TOOL_SOURCE.test(f) && !UNIVERSAL.test(f);
     if (ver && !stepResult && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " "))) return { kind: "verified", word: ver };
+    const more = m(RECEIVED) ?? m(STATE_MORE);
+    if (more) return { kind: "sent", word: more };
+    const res = m(SUCCESS) ?? m(MATCHES) ?? m(READY);
+    if (res && !STEP_OBJECT.test(f) && !CONTINUES.test(f.replace(res, " ")) && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " "))) return { kind: "verified", word: res };
     const act = m(VERIFIED_ACTIVE);
     if (act && !FOUND_PROBLEM.test(f.replace(NEG_CONTENT, " ")) && !CONTINUES.test(f.replace(act, " "))) return { kind: "verified", word: act };
     if (!done) {

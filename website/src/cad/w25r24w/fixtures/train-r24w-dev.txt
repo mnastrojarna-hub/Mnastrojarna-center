@@ -25,3 +25,17 @@ Kompletní výkres teprve generuji.
 The complete drawing is being generated.
 Die vollständige Zeichnung wird gerade erzeugt.
 Výstupní soubory se ještě nevydaly.
+Zákazník chce desku 100 × 60 se čtyřmi dírami.
+The customer has asked for four holes.
+Der Kunde hat eine Platte mit vier Bohrungen bestellt.
+Zadání od zákazníka mám v PDF, čtu ho.
+Ready to run the export.
+Jsem připravený spustit další běh.
+Ich bin bereit, den nächsten Lauf zu starten.
+Export proběhl úspěšně, pokračuji předáním.
+The export ran successfully; starting the handover.
+Der Export lief erfolgreich, jetzt die Übergabe.
+Kontroluji, jestli díry odpovídají zadání.
+Checking whether the holes match the brief.
+Ich prüfe, ob die Bohrungen der Vorgabe entsprechen.
+Výroba má dotaz ke kótě a3, doplňuji ji do otázek.
