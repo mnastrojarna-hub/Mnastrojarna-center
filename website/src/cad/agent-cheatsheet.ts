@@ -30,7 +30,7 @@ Jinde: \`válec 20 30 v 50 30 12\` · \`skica XZ: obdélník 10 30 roh 0 0\` →
 
 ## Díry a závity
 \`díra 21 hloubka 8 dno ploché v 25 30\` · \`díra 9 skrz v 50 10\` · \`díra závit M8 hloubka 10 v 50 50\` · \`díra 6,8 skrz v 10 10 zahloubení 11 6,5\` · \`pole 2 rozteč 80 směr X\` · \`díra 16,5 skrz v 75 20\` · \`závit M18×1,5 délka 12 v 75 20 12 vnitřní\`
-Kontrola dílu: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontrola step\`
+Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontrola step\`
 
 ## Sestava (záložka „Nástroj“)
 \`nový díl "Čep"\` · \`válec 20 30\` · \`materiál 1.0503\` · \`záložka "Nástroj"\` · \`vložit "Deska" v 0 0 0 ukotvit jako "D1"\` · \`vložit "Čep" v 25 30 40\` · \`sestava komponenta #2 přezdívka "K48" číslo "MN-2"\` · \`sestava komponenta "D1" číslo "MN-1"\` · \`sestava\` (komponenty, počet) · \`sestava plochy "K48"\`
@@ -42,17 +42,17 @@ Kontrola dílu: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit d
 Šroub do díry až po dynamice (volný díl by spadl): \`sestava šroub "D1" Ø9\`. Jinde: \`pohyb motor rotační "K48" 0..360 krok 5\`
 
 ## Výkres (záložka dílu)
-\`záložka "Deska"\` · \`výkres A3 měřítko 1:1 pohledy přední,horní,iso\` · \`výkres řez XZ odsazení -30\` (rovina Y = 30) · \`kótovat chytře funkční 100\` · \`výkres tolerance 100 ±0,05\` · \`výkres tolerance Ø21 H7\`
+\`záložka "Deska"\` · \`výkres A3 měřítko 1:1 pohledy přední,horní,iso\` · \`výkres řez XZ odsazení -30\` (Y = 30) · \`kótovat chytře funkční 100\` · \`výkres tolerance 100 ±0,05\` · \`výkres tolerance Ø21 H7\`
 \`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ drsnost, hrany: jinak export ✗) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
 
 ## Výstupy a odkazy
-\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → sdílet znovu) · v CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
+\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → znovu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
 
 ## 2D výkres
 \`2d nový "Profil"\` · \`2d čára 0,0 100,0 @0,50\` · \`2d kružnice 50,25 20\` · \`2d export dwg\`
 
 ## Kontrola proti předloze
-Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · R24 \`kóta a2 doplní zákazník\` · \`předat\` (odpověď = predani.txt 1:1) · \`výkres výkresy 1\`
+Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · R24 \`kóta a2 doplní zákazník\` · \`zadání doplnit "…"\` · \`předat\` (odpověď = predani.txt 1:1) · \`výkres výkresy 1\`
 
 ## Přísný režim a nápověda
 \`přísně\` (každé ⚠ zastaví běh) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nápověda hledat oříznout\` · \`nastavení výpis\` · \`analýza skrýt\` · \`nahlásit "…"\` (✗ ⚠ hlásí MNCAD sám)
@@ -98,7 +98,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`2d new "Profile"\` · \`2d line 0,0 100,0 @0,50\` · \`2d circle 50,25 20\` · \`2d export dwg\`
 
 ## Check against a reference
-Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`deliver\` (answer = predani.txt unchanged) · \`drawing drawings 1\`
+Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`brief amend "…"\` · \`deliver\` (answer = predani.txt unchanged) · \`drawing drawings 1\`
 
 ## Strict mode and help
 \`strict\` (every ⚠ stops the run) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`help search trim\` · \`settings list\` · \`analyze hide\` · \`issue "…"\` (friction; MNCAD reports ✗ ⚠ itself)
@@ -122,7 +122,7 @@ Sonst: \`zylinder 20 30 bei 50 30 12\` · \`skizze XZ: rechteck 10 30 ecke 0 0\`
 
 ## Bohrungen und Gewinde
 \`bohrung 21 tiefe 8 flacher grund bei 25 30\` · \`bohrung 9 durch bei 50 10\` · \`bohrung gewinde M8 tiefe 10 bei 50 50\` · \`bohrung 6,8 durch bei 10 10 senkung 11 6,5\` · \`muster 2 abstand 80 richtung X\` · \`bohrung 16,5 durch bei 75 20\` · \`gewinde M18×1,5 länge 12 bei 75 20 12 innen\`
-Teil prüfen: \`status\` · \`skizze status\` · \`messen körper\` · \`messen bohrungen\` · \`prüfen step\`
+Prüfen: \`status\` · \`skizze status\` · \`messen körper\` · \`messen bohrungen\` · \`prüfen step\`
 
 ## Baugruppe (Registerkarte „Werkzeug“)
 \`neues teil "Stift"\` · \`zylinder 20 30\` · \`werkstoff 1.0503\` · \`registerkarte "Werkzeug"\` · \`einfügen "Platte" bei 0 0 0 fixieren als "D1"\` · \`einfügen "Stift" bei 25 30 40\` · \`baugruppe komponente #2 alias "K48" nummer "MN-2"\` · \`baugruppe komponente "D1" nummer "MN-1"\` · \`baugruppe\` (Komponenten, Anzahl) · \`baugruppe flächen "K48"\`
@@ -134,8 +134,8 @@ Teil prüfen: \`status\` · \`skizze status\` · \`messen körper\` · \`messen 
 Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø9\`. Sonst: \`bewegung antrieb dreh "K48" 0..360 schritt 5\`
 
 ## Zeichnung (Registerkarte des Teils)
-\`registerkarte "Platte"\` · \`zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso\` · \`zeichnung schnitt XZ versatz -30\` (Ebene Y=30) · \`bemaßen intelligent funktional 100\` · \`zeichnung toleranz 100 ±0,05\` · \`zeichnung toleranz Ø21 H7\`
-\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` (Duplikate ⚠, Überdeckungen) · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
+\`registerkarte "Platte"\` · \`zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso\` · \`zeichnung schnitt XZ versatz -30\` (Y=30) · \`bemaßen intelligent funktional 100\` · \`zeichnung toleranz 100 ±0,05\` · \`zeichnung toleranz Ø21 H7\`
+\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
 
 ## Ausgaben und Links
 \`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
@@ -144,7 +144,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 \`2d neu "Profil"\` · \`2d linie 0,0 100,0 @0,50\` · \`2d kreis 50,25 20\` · \`2d exportieren dwg\`
 
 ## Prüfen gegen eine Vorlage
-Sonst (--files): \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`übergeben\` (Antwort = predani.txt 1:1) · \`zeichnung zeichnungen 1\`
+Sonst (--files): \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`vorgabe ergänzen "…"\` · \`übergeben\` (Antwort = predani.txt 1:1) · \`zeichnung zeichnungen 1\`
 
 ## Strenger Modus und Hilfe
 \`streng\` (jede ⚠ stoppt den Lauf) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MNCAD selbst)

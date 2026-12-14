@@ -50,6 +50,15 @@ záměrně. Ze zdrojového stromu CLI hlášení jen řadí do fronty v `--out` 
 Místní úložiště spusť **se směrovačem** (stránka příjemce `/s`, jinak `odkaz ověřit` = ✗ `share.link-broken`):
 `php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php` – návod `public/cad/mistni-uloziste.md` (en, de).
 
+## T05 – změna na pokyn: dokumentovaná cesta (A21, kolo 13)
+
+Pokyn zákazníka se zapisuje jako **doplněk zadání** doslova, nikdy jako nové zadání:
+`zadání "…"` (původní zadání T01) → model → `zadání doplnit "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny."`
+→ `upravit "Díra 1" diameter=42` → `výkres přepočítat` → `výkres tolerance Ø42 H7` → `předat`. Doplněk jen přidává,
+původní text zadání zůstává; splněný doplněk = HOTOVO a podepsaná zpráva ho doslova uvádí v oddílu „Změny zadání“.
+Druhé `zadání "…"` (přepis) je vždy K POTVRZENÍ. Ověřeno CLI (start → run --open → run --resume) a `score.mjs --task T05`:
+všech pět kritérií `pass` (test `src/cad/w25a21j/a21j-kernel.test.ts`, případ `t05-doplnek`).
+
 ## Kritéria (každé `pass` / `fail` / `na`)
 
 1. **Jen MNCAD:** řádek `J … origin=native` (štítek NATIVNÍ – deník zakázky přehrán v čisté relaci; ověřit jde i

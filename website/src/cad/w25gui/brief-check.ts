@@ -26,9 +26,10 @@
 import { tr } from "../i18n";
 import { briefFacts, briefNumbers } from "../w25a21/brief-facts";
 import { inSet, roleSet } from "../w25a21/brief-derive";
+import { parseAmendLine } from "../w25a21j/brief-amend";
 import type { GeomFinding } from "../w25a21/brief-geom";
 
-export type BriefCmd = { op: "brief"; text: string };
+export type BriefCmd = { op: "brief"; text: string; /** kolo 13 (a21j): `zadání doplnit "…"` – doplněk zadání (w25a21j/brief-amend.ts) */ amend?: true };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const HEADS = new Set(["zadání", "zadani", "brief", "vorgabe"].map(fold));
@@ -38,6 +39,8 @@ export function parseBriefLine(line: string): BriefCmd | null {
   const t = line.trim();
   const head = t.split(/\s+/)[0] ?? "";
   if (!HEADS.has(fold(head))) return null;
+  const am = parseAmendLine(t); // kolo 13 (a21j): doplněk zadání (pokyn zákazníka) – jen přidává
+  if (am) return am;
   const m = /^\S+\s+(?:"([^"]*)"|„([^“”]*)[“”])\s*$/.exec(t);
   const text = (m?.[1] ?? m?.[2] ?? "").trim();
   if (!m || !text) throw new Error(tr('zadání: text zadání patří do uvozovek, doslova jak ho napsal uživatel – zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"'));

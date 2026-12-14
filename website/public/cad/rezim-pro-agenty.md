@@ -52,7 +52,7 @@ Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace ne
 
 ## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
 
-Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání "…"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání "…"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Pokyn zákazníka ke změně zapiš jako doplněk doslova (`zadání doplnit "…"` – jen přidává, původní zadání zůstává; splněný doplněk = HOTOVO a jeho znění je ve zprávě v oddílu Změny zadání; druhé `zadání "…"` = přepis, K POTVRZENÍ). Přesně tyto ukázky spouští test dokumentace.
 
 Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:
 

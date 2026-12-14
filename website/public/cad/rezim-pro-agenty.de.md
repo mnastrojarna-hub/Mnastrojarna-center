@@ -52,7 +52,7 @@ Beginne den Auftrag mit `auftrag beginnen modell|zeichnung|baugruppe|nachzeichne
 
 ## Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG
 
-Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, gleich danach die Vorgabe des Benutzers wörtlich (`vorgabe "…"` – übergeben vergleicht die Maße damit, A21), `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.
+Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, gleich danach die Vorgabe des Benutzers wörtlich (`vorgabe "…"` – übergeben vergleicht die Maße damit, A21), `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Eine Änderungsanweisung des Kunden als Ergänzung wörtlich schreiben (`vorgabe ergänzen "…"` – fügt nur hinzu, die ursprüngliche Vorgabe bleibt; erfüllte Ergänzung = FERTIG, ihr Wortlaut steht in der Nachricht unter „Änderungen der Vorgabe“; eine zweite `vorgabe "…"` = Neufassung, ZU BESTÄTIGEN). Der Dokumentationstest führt genau diese Beispiele aus.
 
 Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: "short" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:
 

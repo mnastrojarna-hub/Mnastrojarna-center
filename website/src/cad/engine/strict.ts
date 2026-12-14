@@ -23,7 +23,7 @@ export type StrictCmd = { on: boolean; except?: string[] };
 export type StrictMark = StrictCmd & { line: number };
 
 /** ⚠ kódy, které přísný režim nikdy nezastaví: stav K POTVRZENÍ (R23) je očekávaný výsledek, rada je v textu hlášky */
-export const STRICT_NEVER_STOP: ReadonlySet<string> = new Set(["handover.pending"]);
+export const STRICT_NEVER_STOP: ReadonlySet<string> = new Set(["handover.pending", "kit.brief-changed" /* kolo 13 (a21j): přepis zadání končí K POTVRZENÍ v předat, hlášení je ve frontě – běh nezastaví */]);
 
 /** kód odpovídá výjimce: přesně, nebo předponou („hole.“ / „hole“ = všechny `hole.*`) */
 export function excepted(code: string | undefined, except: ReadonlySet<string> | readonly string[]): boolean {

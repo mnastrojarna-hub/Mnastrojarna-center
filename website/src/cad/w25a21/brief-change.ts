@@ -14,6 +14,7 @@
 import type { BriefHole, Tok, Tuple } from "./brief-facts";
 import { targetOfSentence, type ChangeTarget } from "../w25a21d/change-target";
 import { extraChanges } from "../w25a21g/brief-general";
+import { samePlace } from "../w25a21j/brief-respot";
 
 export type BriefChange = {
   from: number;
@@ -29,8 +30,8 @@ export type BriefChange = {
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/ø/g, "Ø");
 const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
 const N = String.raw`([Ø⌀]\s*)?(?<![\d.,])(\d+(?:[.,]\d+)?)(?![\d])`;
-/** sloveso / slovo změny ve větě (bez něj „z ØA na ØB“ popisuje tvar – přechod, kužel) */
-const VERB = /\b(?:zmen\w*|zvets\w*|zmens\w*|zvys\w*|sniz\w*|uprav\w*|nahrad\w*|nove|novy|nova|oprav\w*|prodlouz\w*|zkrat\w*|rozsir\w*|zuz\w*|prevrt\w*|pokyn\w*|revize|change\w*|increas\w*|enlarg\w*|reduc\w*|modif\w*|revis\w*|updat\w*|widen\w*|replac\w*|anderung\w*|ander\w*|geander\w*|vergross\w*|verklein\w*|erhoh\w*|ersetz\w*|aufbohr\w*)\b/;
+/** sloveso / slovo změny ve větě (bez něj „z ØA na ØB“ popisuje tvar – přechod, kužel); kolo 13 (a21j): i „Customer request: … from 12 to 15“ (požadavek / pokyn zákazníka) */
+const VERB = /\b(?:zmen\w*|zvets\w*|zmens\w*|zvys\w*|sniz\w*|uprav\w*|nahrad\w*|nove|novy|nova|oprav\w*|prodlouz\w*|zkrat\w*|rozsir\w*|zuz\w*|prevrt\w*|pokyn\w*|pozadav\w*|request\w*|instruction\w*|anweisung\w*|wunsch\w*|revize|change\w*|increas\w*|enlarg\w*|reduc\w*|modif\w*|revis\w*|updat\w*|widen\w*|replac\w*|anderung\w*|ander\w*|geander\w*|vergross\w*|verklein\w*|erhoh\w*|ersetz\w*|aufbohr\w*)\b/;
 const sentences = (t: string) => t.split(/(?<=[.;!?])\s+|\n+/);
 
 /** změny zapsané slovy v jednom textu zadání */
@@ -138,7 +139,10 @@ export function mergeAcross(acc: readonly BriefHole[], later: readonly BriefHole
   for (const h of later) {
     const o = out.find((x) => same(x, h));
     if (!o) {
-      out.push({ ...h, pos: [...h.pos] });
+      // kolo 13 (a21j): pozdější zadání má díru jiného Ø PŘESNĚ v poloze dřívější díry = táž díra přepsaná (w25a21j/brief-respot.ts)
+      const at = add ? -1 : samePlace(out, h);
+      if (at >= 0) out.splice(at, 1, { ...h, pos: [...h.pos], text: `${out[at].text}; ${h.text}` });
+      else out.push({ ...h, pos: [...h.pos] });
       continue;
     }
     if (add) {

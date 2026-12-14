@@ -10,15 +10,16 @@ import { sayKv, type OpCtx } from "../engine/ops/util";
 import { dimSourcesOf, type DimRow } from "../dim-source";
 import type { CadDoc } from "../types";
 import { journalReplayable } from "../provenance";
-import { briefAllowsDiscretion, briefOfLine, briefVerdict, derivedFrom, inBase, journalDims, numbersOf, type BriefVerdict } from "./brief-check";
+import { briefAllowsDiscretion, briefVerdict, parseBriefLine, derivedFrom, inBase, journalDims, numbersOf, type BriefVerdict } from "./brief-check";
 import type { KernelClient } from "../kernel-client";
 import { briefModelCheck } from "../w25a21/brief-model";
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
 
 /** `zadání "…"` – zapíše se do deníku zakázky (řádek skriptu); bez zakázky chyba (deník není) */
-export async function briefOp(ctx: OpCtx, text: string): Promise<void> {
+export async function briefOp(ctx: OpCtx, text: string, amend?: boolean): Promise<void> {
   const job = activeJob(runOf(ctx).doc);
+  if (amend) return (await import("../w25a21j/amend-op")).amendOp(ctx, job, text); // kolo 13 (a21j): doplněk zadání
   const nums = [...new Set(numbersOf(text).filter((v) => v > 0))];
   // bez zakázky (i přehrání deníku v čisté relaci – doklad původu) se zadání jen přečte: deník není, předat bez zakázky nikdy HOTOVO
   if (!job) return sayKv(ctx, kv([["brief", nums.length], ["job", "none"]]), tr('ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mncad start), pak zadání "…"'));
@@ -45,7 +46,7 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   if (!job) return null;
   const all = [...job.journal, ...pending];
   const lines = all.map(lineOf);
-  const briefs = lines.map(briefOfLine).filter((x): x is string => x !== null);
+  const { texts: briefs, origs, amends } = (await import("../w25a21j/brief-amend")).briefsOfLines(lines, parseBriefLine); // kolo 13 (a21j): doplňky zadání
   const built = all.filter((e) => e.result !== "error" && e.result !== "stop" || journalReplayable(e)).map(lineOf); // vlna 25 kolo 6: jako přehrání deníku
   const sourceNums = (doc.refList?.items ?? []).filter((x) => x.kind === "dim" && typeof x.num === "number" && x.read !== "illegible").map((x) => x.num as number);
   const mc = await briefModelCheck({ doc, rows, briefs, sourceNums, kernel });
@@ -59,8 +60,8 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const verdict = briefVerdict({ briefs, sourceNums, extra: mc.extra, model, drawing, geom: mc.geom, deriv: mc.deriv });
   // kolo 10 (a21g, V9-7): změny zadání do předávací zprávy
   const bd = await import("../w25a21g/brief-diff");
-  const log = bd.briefChangeLog(briefs);
-  const changes = bd.changeLogLines(log);
+  const log = bd.briefChangeLog(origs); // kolo 13 (a21j): doplněk není přepis zadání
+  const changes = [...(await import("../w25a21j/brief-amend")).amendLines(amends, bd.changeDiff), ...bd.changeLogLines(log)];
   // kolo 11 (a21h): nepřečtená věta zadání a přepis zadání pozdějším zadáním → K POTVRZENÍ
   const realized = [...(mc.realized ?? []), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
   (await import("../w25a21h/brief-guard")).guardVerdict(verdict, { briefs, realized, log });

@@ -12,6 +12,7 @@
  */
 import type { SetChange, SetWhat } from "../w25a21f/brief-set";
 import { comparativeChanges } from "../w25a21i/brief-compar";
+import { relParts, verbWhat } from "../w25a21j/brief-coord";
 
 const N = String.raw`[Ø⌀]?\s*(\d+(?:[.,]\d+)?)(?![\d])`;
 const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
@@ -37,8 +38,8 @@ const REV = String.raw`revize|revision|revidiert\w*|revised|update[d]?|aktualiza
 /** slovo změny ve větě (pro „make it 12 thick instead“) */
 const CUE = /(?<![\p{L}])(?:instead|statt\w*|anstatt|misto|namisto|make|machen|change\w*|zmen\w*|oprav\w*|revize|revision|update\w*|anderung\w*|ander\w*)(?![\p{L}])/u;
 /** sloveso relativní změny: + zvětšení, − zmenšení */
-const REL_UP = String.raw`navys\w*|zesil\w*|prodlouz\w*|prodlouzen\w*|zvets\w*|zvetsen\w*|rozsir\w*|zvys\w*|zvysen\w*|increas\w*|extend\w*|lengthen\w*|widen\w*|enlarg\w*|rais\w*|verlanger\w*|vergross\w*|verbreiter\w*|erhoh\w*`;
-const REL_DOWN = String.raw`zkrat\w*|zkracen\w*|zmens\w*|zmensen\w*|zuz\w*|sniz\w*|snizen\w*|shorten\w*|reduc\w*|decreas\w*|narrow\w*|lower\w*|verkurz\w*|verklein\w*|verringer\w*|reduzier\w*|verschmaler\w*`;
+const REL_UP = String.raw`navys\w*|zesil\w*|thicken\w*|verstark\w*|prodlouz\w*|prodlouzen\w*|zvets\w*|zvetsen\w*|rozsir\w*|zvys\w*|zvysen\w*|increas\w*|extend\w*|lengthen\w*|widen\w*|enlarg\w*|rais\w*|verlanger\w*|vergross\w*|verbreiter\w*|erhoh\w*`;
+const REL_DOWN = String.raw`zkrat\w*|zeslab\w*|zten[cs]\w*|zkracen\w*|zmens\w*|zmensen\w*|zuz\w*|sniz\w*|snizen\w*|shorten\w*|reduc\w*|decreas\w*|narrow\w*|lower\w*|verkurz\w*|verklein\w*|verringer\w*|reduzier\w*|verschmaler\w*`;
 const BY = String.raw`(?<![\p{L}])(?:o|by|um)\s+${N}\s*(?:mm)?(?![\p{L}\d])`;
 const HOLE = /(?<![\p{L}])(?:dir[auye]?|dirou|otvor\w*|hole\w*|bore\w*|bohrung\w*|loch)(?![\p{L}])/u;
 
@@ -54,12 +55,17 @@ export function extraSetChanges(raw: string, s: string): { at: number; c: SetCha
   // „make it 12 thick instead“, „statt dessen 12 mm dick“
   if (CUE.test(s)) for (const [what, a] of ADJ) for (const m of s.matchAll(new RegExp(String.raw`(?<![\p{L}\d.,])${N}\s*(?:mm\s*)?(?:${a})(?![\p{L}])`, "gu"))) out.push({ at: m.index!, c: { what, to: num(m[1]), text } });
   // relativní změna „prodloužit o 10 mm“, „by 10 mm“, „um 10 mm“
-  const up = new RegExp(String.raw`(?<![\p{L}])(?:${REL_UP})(?![\p{L}])`, "u").test(s);
-  const down = new RegExp(String.raw`(?<![\p{L}])(?:${REL_DOWN})(?![\p{L}])`, "u").test(s);
-  if (up !== down) {
-    const ws = WORDS.filter(([, w]) => new RegExp(String.raw`(?<![\p{L}])(?:${w})`, "u").test(s)).map(([k]) => k);
-    const what: SetWhat = ws.length === 1 ? ws[0] : ws.length === 0 && HOLE.test(s) ? "dia" : "any";
-    for (const m of s.matchAll(new RegExp(BY, "gu"))) out.push({ at: m.index!, c: { what, to: 0, rel: (up ? 1 : -1) * num(m[1]), text } });
+  // kolo 13 (a21j): věta se dvěma změnami („Desku o 3 mm zesílit a díru o 10 mm doprava“) – každá část zvlášť (w25a21j/brief-coord.ts)
+  const isUp = (x: string) => new RegExp(String.raw`(?<![\p{L}])(?:${REL_UP})(?![\p{L}])`, "u").test(x);
+  const isDown = (x: string) => new RegExp(String.raw`(?<![\p{L}])(?:${REL_DOWN})(?![\p{L}])`, "u").test(x);
+  for (const { part: q, at: at0 } of relParts(s)) {
+    const vq = isUp(q) || isDown(q) ? q : s; // část bez vlastního slovesa sdílí sloveso věty
+    const up = isUp(vq);
+    const down = isDown(vq);
+    if (up === down) continue;
+    const ws = WORDS.filter(([, w]) => new RegExp(String.raw`(?<![\p{L}])(?:${w})`, "u").test(q)).map(([k]) => k);
+    const what: SetWhat = ws.length === 1 ? ws[0] : ws.length === 0 && HOLE.test(q) ? "dia" : ws.length === 0 ? verbWhat(q) : "any";
+    for (const m of q.matchAll(new RegExp(BY, "gu"))) out.push({ at: at0 + m.index!, c: { what, to: 0, rel: (up ? 1 : -1) * num(m[1]), text } });
   }
   out.push(...comparativeChanges(raw, s)); // kolo 12 (a21i): „o 5 mm širší“, „5 mm breiter“, „5 mm wider“
   return out;

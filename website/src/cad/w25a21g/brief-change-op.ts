@@ -5,14 +5,14 @@
  */
 import type { JobLogEntry } from "../job";
 import { coded, type OpCtx } from "../engine/ops/util";
-import { briefOfLine } from "../w25gui/brief-check";
+import { parseBriefLine } from "../w25gui/brief-check";
 import { changeDiff } from "./brief-diff";
 
 const lineOf = (e: JobLogEntry) => (e.src ?? e.cmd).trim();
 
 export async function briefChangedNotice(ctx: OpCtx, journal: readonly JobLogEntry[], text: string): Promise<void> {
   const { pendingOf } = await import("../engine/provenance-replay");
-  const earlier = [...journal, ...(await pendingOf(ctx))].map(lineOf).map(briefOfLine).filter((x): x is string => x !== null);
+  const earlier = (await import("../w25a21j/brief-amend")).briefsOfLines([...journal, ...(await pendingOf(ctx))].map(lineOf), parseBriefLine).texts; // kolo 13 (a21j): s doplňky
   if (!earlier.length) return;
   const items = changeDiff(earlier, text);
   if (items.length) coded(ctx, "kit.brief-changed", { args: [items.join("; ")] });

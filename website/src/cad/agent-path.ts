@@ -38,7 +38,7 @@ const W: Record<PathLang, PathWords> = {
     finish: ["díra 8 skrz v 20 20", "výkres z modelu", "předat"],
     head: "## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO",
     intro:
-      "Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání \"…\"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.",
+      "Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání \"…\"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Pokyn zákazníka ke změně zapiš jako doplněk doslova (`zadání doplnit \"…\"` – jen přidává, původní zadání zůstává; splněný doplněk = HOTOVO a jeho znění je ve zprávě v oddílu Změny zadání; druhé `zadání \"…\"` = přepis, K POTVRZENÍ). Přesně tyto ukázky spouští test dokumentace.",
     console: "Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: \"short\" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:",
     cli: "CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):",
     mcp: "MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:",
@@ -56,7 +56,7 @@ const W: Record<PathLang, PathWords> = {
     finish: ["hole 8 through at 20 20", "drawing from model", "deliver"],
     head: "## Recommended path: NATIVE + verified=1 + deliver DONE",
     intro:
-      "Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief \"…\"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.",
+      "Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief \"…\"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). Write a customer's change instruction as an amendment, verbatim (`brief amend \"…\"` – it only adds, the original brief stays; a fulfilled amendment = DONE and its wording is in the message under “Brief changes”; a second `brief \"…\"` = a rewrite, TO CONFIRM). The documentation test runs exactly these examples.",
     console: "Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: \"short\" })` (short protocol with the full J header) – one script:",
     cli: "CLI – scripts and commands (keep the same output folder, later runs via `--resume`):",
     mcp: "MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:",
@@ -74,7 +74,7 @@ const W: Record<PathLang, PathWords> = {
     finish: ["bohrung 8 durch bei 20 20", "zeichnung aus modell", "übergeben"],
     head: "## Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG",
     intro:
-      "Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, gleich danach die Vorgabe des Benutzers wörtlich (`vorgabe \"…\"` – übergeben vergleicht die Maße damit, A21), `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.",
+      "Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, gleich danach die Vorgabe des Benutzers wörtlich (`vorgabe \"…\"` – übergeben vergleicht die Maße damit, A21), `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Eine Änderungsanweisung des Kunden als Ergänzung wörtlich schreiben (`vorgabe ergänzen \"…\"` – fügt nur hinzu, die ursprüngliche Vorgabe bleibt; erfüllte Ergänzung = FERTIG, ihr Wortlaut steht in der Nachricht unter „Änderungen der Vorgabe“; eine zweite `vorgabe \"…\"` = Neufassung, ZU BESTÄTIGEN). Der Dokumentationstest führt genau diese Beispiele aus.",
     console: "Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: \"short\" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:",
     cli: "CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):",
     mcp: "MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:",

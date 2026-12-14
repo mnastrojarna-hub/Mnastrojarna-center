@@ -9,7 +9,8 @@ import type { GeomFinding } from "../w25a21/brief-geom";
 import { materialFindings } from "./brief-material";
 import { tolFindings } from "./brief-tol";
 import { featFindings } from "../w25a21g/brief-feat";
+import { recessFindings } from "../w25a21j/brief-recess";
 
 export function briefExtraFindings(briefs: readonly string[], doc: CadDoc, rows: readonly DimRow[], facts: BriefFacts): GeomFinding[] {
-  return [...materialFindings(briefs, doc), ...tolFindings(briefs, doc, rows), ...featFindings(briefs, doc, rows), ...(facts.setQ ?? []).map((text) => ({ kind: "added" as const, text }))];
+  return [...materialFindings(briefs, doc), ...tolFindings(briefs, doc, rows), ...featFindings(briefs, doc, rows), ...recessFindings(briefs, doc), ...(facts.setQ ?? []).map((text) => ({ kind: "added" as const, text }))];
 }

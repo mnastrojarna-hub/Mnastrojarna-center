@@ -2,6 +2,8 @@
  * Vlna 25 kolo 13 (A21, stopa a21j): ODLOŽENÁ SADA (holdout). Zapsaná PŘED laděním (první commit stopy), při vývoji se
  * nespouštěla a podle ní se nic neladilo; měří se zvlášť (A21J_HOLD=1 v a21j-kernel.test.ts), výsledek jde do poznámek
  * stopy, ne jako cíl. Syntetické desky s neutrálními názvy, žádná data zákazníka.
+ * Měření: naslepo (před opravami podle ní) 22/25 – neprošly h06k, h15k, h17; ty tři byly POTOM opraveny (už viděné, nejsou
+ * slepé), po opravě 25/25. Ostatních 22 zůstává slepých.
  *
  * Třídy (stejné jako nálezy ver12, jiné věty a čísla): prvek určený normou bez rozměrů, dvě změny v jedné větě,
  * „o N hlubší / deeper / tiefer“, změna materiálu bez materiálu v modelu, doplněk zadání (pokyn zákazníka) vs. přepis zadání.

@@ -14,6 +14,9 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
   neupravuj; znovu ji vypíše `npx -y mncad zprava --out mncad-out`.
   Soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`).
 - Existující dokument upravuj v zakázce: `npx -y mncad start --open mncad-out/Deska.mncad --out mncad-out`.
+- Zadání uživatele zapiš doslova hned po `zakázka začít` (`zadání "…"`); pokyn zákazníka ke změně jako doplněk doslova
+  `zadání doplnit "…"` (EN `brief amend`, DE `vorgabe ergänzen`) – nic nemaž; splněný doplněk = HOTOVO, znění je ve
+  zprávě v oddílu „Změny zadání“; druhé `zadání "…"` (přepis) = K POTVRZENÍ.
 - Každou chybu a zádrhel nahlas (`nahlasit` / `mncad report "…"`), i když šlo pokračovat. Výsledek předávej podle
   hlavičky `J` / `P` protokolu MNCADu.
 <!-- MNCAD-KIT:END -->
