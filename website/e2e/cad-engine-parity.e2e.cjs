@@ -13,6 +13,14 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const P = require('./lib/engine-parity.cjs');
+// kolo 14 (stab): hlavička stavu J/P/? a patička hlášení za obsahem běhu – oddělí se a zkontroluje zvlášť
+const SP = require('./lib/engine-parity-state.cjs');
+/** výstup běhu → obsah ke srovnání se zlatým snímkem; porušený stavový blok jde do `bad` */
+const contentOf = (out, i, bad) => {
+  const s = SP.splitState(out);
+  for (const m of s.problems) bad.push(`běh ${i + 1}: ${m}`);
+  return s.content;
+};
 
 const S = (process.argv[2] || '/tmp/e2e-parity').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -34,8 +42,12 @@ async function runScript(browser, sc) {
     await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
     await p.waitForTimeout(500);
     const outs = [];
+    const raw = [];
+    const state = [];
     for (const text of sc.runs) {
-      outs.push(await p.evaluate((t) => window.mncad.run(t), text));
+      const o = await p.evaluate((t) => window.mncad.run(t), text);
+      raw.push(o);
+      outs.push(contentOf(o, outs.length, state));
       await p.waitForTimeout(600);
       // sestava: počkat, až aplikace načte díly komponent (stav s objemem Σ), ať další běh nevidí rozpracovanou mezipaměť
       await p
@@ -46,7 +58,7 @@ async function runScript(browser, sc) {
         }, null, { timeout: 60000, polling: 500 })
         .catch(() => undefined);
     }
-    return { out: P.joinRuns(outs), errs };
+    return { out: P.joinRuns(outs), raw: P.joinRuns(raw), errs, state };
   } finally {
     await ctx.close();
   }
@@ -65,12 +77,13 @@ async function runCross(browser, sc) {
     await p.waitForFunction(() => !!window.mncad && document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 240000 });
     await p.waitForTimeout(500);
     const outs = [];
+    const state = [];
     for (const text of sc.runs) {
-      outs.push(await p.evaluate((t) => window.mncad.run(t), text));
+      outs.push(contentOf(await p.evaluate((t) => window.mncad.run(t), text), outs.length, state));
       await p.waitForTimeout(600);
     }
     const tabs = await p.evaluate(() => window.mncad.tabs().filter((t) => t.kind !== 'drawing').map((t) => t.title));
-    return { out: P.joinCross(outs, tabs), errs };
+    return { out: P.joinCross(outs, tabs), errs, state };
   } finally {
     await ctx.close();
   }
@@ -130,10 +143,11 @@ async function contract(browser) {
         continue;
       }
       const norm = P.normalize(res.out);
-      fs.writeFileSync(path.join(S, sc.name + '.raw.txt'), res.out);
+      fs.writeFileSync(path.join(S, sc.name + '.raw.txt'), res.raw);
       fs.writeFileSync(path.join(S, sc.name + '.txt'), norm + '\n');
       const secs = ((Date.now() - t1) / 1000).toFixed(1);
       if (res.errs.length) ok(false, `${sc.name}: JS chyby ${res.errs.join(' | ')}`);
+      if (res.state.length) ok(false, `${sc.name}: stavový blok J/P/? ${res.state.join(' | ')}`);
       if (MODE === 'capture') {
         P.writeGolden(sc.name, norm);
         ok(true, `${sc.name}: zlatý snímek ${norm.split('\n').length} řádků (${secs} s)`);
@@ -167,6 +181,7 @@ async function contract(browser) {
       const norm = P.normalize(res.out);
       fs.writeFileSync(path.join(S, sc.name + '.cross.txt'), norm + '\n');
       if (res.errs.length) ok(false, `cross ${sc.name}: JS chyby ${res.errs.join(' | ')}`);
+      if (res.state.length) ok(false, `cross ${sc.name}: stavový blok J/P/? ${res.state.join(' | ')}`);
       const g = P.readCrossGolden(sc.name);
       const same = g !== null && g === norm;
       if (same) crossSame++;

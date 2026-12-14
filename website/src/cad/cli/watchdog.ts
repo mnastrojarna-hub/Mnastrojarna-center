@@ -193,6 +193,8 @@ export class JobThread {
   private readyReject!: (e: Error) => void;
   private selftestWait = new Map<number, (r: SelftestResult | Error) => void>();
   private terminating: Interruption | null = null;
+  /** pád vlákna hlášený událostí `error` – uzavře se až na `exit` (po doručení zpráv vlákna) */
+  private fault: { kind: Interruption; detail: string } | null = null;
   /** sdílená paměť s vláknem: [0] = halda WASM v MB (háček `grow`, čte se i během dlouhého volání jádra) */
   private readonly memView = new Int32Array(new SharedArrayBuffer(8));
 
@@ -215,11 +217,13 @@ export class JobThread {
       else st.resume();
     }
     this.worker.on("message", (m: FromJob) => this.onMessage(m));
+    // vlna 25 kolo 14 (stab): událost `error` (nezachycená výjimka vlákna) může přijít DŘÍV než zprávy, které vlákno
+    // poslalo před pádem (jiný kanál – změřeno ~3 % pádů: řádek rozpracované operace pak chyběl, `run.crash` na L-);
+    // `exit` přichází až po doručení všech zpráv vlákna. Pád se proto jen zapamatuje a uzavře na `exit` (w25stab/watchdog-order).
     this.worker.on("error", (e: Error & { code?: string }) => {
-      const kind: Interruption = e.code === "ERR_WORKER_OUT_OF_MEMORY" ? "memory" : "crash";
-      this.die(kind, `${e.name}: ${e.message}`);
+      this.fault ??= { kind: e.code === "ERR_WORKER_OUT_OF_MEMORY" ? "memory" : "crash", detail: `${e.name}: ${e.message}` };
     });
-    this.worker.on("exit", (code) => this.die(this.terminating ?? "crash", `exit code ${code}`));
+    this.worker.on("exit", (code) => this.die(this.terminating ?? this.fault?.kind ?? "crash", this.terminating ? `exit code ${code}` : (this.fault?.detail ?? `exit code ${code}`)));
     // čtení paměti i během dlouhého volání jádra: halda WASM ze sdílené paměti (každé vlákno zvlášť), v `run` i RSS
     this.poll = setInterval(() => this.pollMem(), o.pollMs ?? 200);
     this.poll.unref?.();
