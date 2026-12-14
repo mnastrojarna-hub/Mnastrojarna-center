@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { removeMarkerBackup, writeMarkerBackup } from "../w25jobfix/job-evidence";
 import { sealReport } from "../w25jobfix/job-seal";
+import { markerPaths } from "../w25msg4/marker-home";
 
 export const JOB_MARKER = ".mncad-zakazka.json";
 
@@ -37,6 +38,11 @@ export type JobMarker = {
   version?: string;
   /** vlna 25 kolo 8 (jobfix): podpis snímku `report` (w25jobfix/job-seal.ts) – přepsaný snímek se neuplatní */
   seal?: string;
+  /** vlna 25 kolo 13 (msg4): složka, do které byla značka zapsána – kopie projektu se váže na svou složku (w25msg4/marker-home.ts) */
+  home?: string;
+  /** jen při čtení: značka pochází z jiné složky (cesty přepočteny) / výstupní složka mimo a nepřepočitatelná */
+  moved?: true;
+  foreign?: true;
 };
 
 /** zapíše značku do `cwd` (atomicky); vrací její cestu */
@@ -53,7 +59,10 @@ export function writeJobMarker(cwd: string, m: Omit<JobMarker, "v">): string {
   const version = m.version ?? cliPkgVersion(m.cli);
   // vlna 25 kolo 8 (jobfix): podepsaný snímek hlášení + záloha značky ve výstupní složce (zakázka se pozná i bez značky)
   const seal = m.report ? sealReport(m.job, m.report) : undefined;
-  const full = { v: 1 as const, ...m, ...(cliSha ? { cliSha } : {}), ...(version ? { version } : {}), ...(seal ? { seal } : {}) };
+  const { moved: _m, foreign: _f, ...rest } = m;
+  void _m;
+  void _f;
+  const full = { v: 1 as const, ...rest, home: path.resolve(cwd), ...(cliSha ? { cliSha } : {}), ...(version ? { version } : {}), ...(seal ? { seal } : {}) };
   fs.writeFileSync(tmp, JSON.stringify(full, null, 2) + "\n");
   fs.renameSync(tmp, file);
   writeMarkerBackup(full);
@@ -74,7 +83,7 @@ function cliPkgVersion(cli: string): string | undefined {
 export function readJobMarker(cwd: string): JobMarker | null {
   try {
     const m = JSON.parse(fs.readFileSync(path.join(cwd, JOB_MARKER), "utf8")) as JobMarker;
-    return m && m.v === 1 && typeof m.job === "string" ? m : null;
+    return m && m.v === 1 && typeof m.job === "string" ? markerPaths(cwd, m) : null; // kolo 13 (msg4): váže se na složku
   } catch {
     return null;
   }

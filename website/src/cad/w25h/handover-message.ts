@@ -39,6 +39,8 @@ export type HandoverMsgData = {
   link?: { url: string; verified: boolean; held?: "blocked" | "stale" | "earlier" } | null;
   /** kolo 9 (msg): výchozí údaje razítka z Nastavení firmy, které zadání neuvádí */
   defaults?: import("../w25msg/msg-truth").MsgDefaults;
+  /** kolo 13 (msg4, N2): dřívější selhání sdílení v zakázce, po kterém žádné sdílení neuspělo (w25msg4/share-failure.ts) */
+  linkFail?: string;
   /** kolo 9 (msg): ✗ / ⚠ běhu navíc k bodům předání – doplní konec běhu (agent-state.ts), J open = počet bodů zprávy */
   extra?: string[];
   /** kolo 10 (a21g, V9-7): změny zadání v zakázce – pokyny uvnitř zadání a přepsání pozdějším zadáním (w25a21g/brief-diff.ts) */
@@ -147,7 +149,7 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
     for (const x of miss) L.push(`  ${x}`);
   }
   // kolo 9 (msg): skutečný odkaz a proč se nepředává; výchozí údaje razítka; body = tentýž seznam jako J open
-  L.push(linkLine(d.link));
+  L.push(!d.link?.url && d.linkFail ? tr("Odkaz: žádný – {0}", d.linkFail) : linkLine(d.link));
   L.push(...defaultsLines(d.defaults));
   const open = [...d.open, ...(d.extra ?? [])];
   if (!open.length) L.push(tr("Otevřené body: žádné"));

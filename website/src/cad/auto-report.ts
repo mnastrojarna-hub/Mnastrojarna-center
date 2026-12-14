@@ -15,6 +15,7 @@
  *
  * Modul je izomorfní (žádné DOM ani Node API) – úložiště stavu a odeslání dodá hostitel (`AutoReportStore`, `AutoTransport`).
  */
+import { PROTOCOL_WORDS } from "./w25msg4/report-words";
 import { AGENT_COMMANDS } from "./agent";
 import { stripLineComment } from "./agent-comment";
 import { codeDef } from "./engine/codes";
@@ -104,7 +105,7 @@ let VOCAB: Set<string> | null = null;
 const EXTRA_WORDS = ["nahlasit", "issue", "melden", "report", "vyp", "zap", "stav", "off", "on", "aus", "an", "status", "prisne", "strict", "streng", "kromě", "except", "nastaveni", "settings", "hlaseni"];
 export function commandVocabulary(): Set<string> {
   if (VOCAB) return VOCAB;
-  const v = new Set<string>(EXTRA_WORDS.map(fold));
+  const v = new Set<string>([...EXTRA_WORDS, ...PROTOCOL_WORDS].map(fold)); // kolo 13 (msg4): slova stavů protokolu (w25msg4/report-words.ts)
   for (const c of AGENT_COMMANDS) for (const s of [c.cmd, c.en, c.de]) for (const w of s.match(/\p{L}{2,}/gu) ?? []) v.add(fold(w));
   VOCAB = v;
   return v;

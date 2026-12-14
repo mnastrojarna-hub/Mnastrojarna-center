@@ -27,6 +27,7 @@ import { reportLostRefs } from "./lost-refs";
 import { docMateConflicts, reportMateConflicts } from "./mate-conflicts";
 import { reportMaterialConflicts } from "./bom-notes";
 import { StrictState, type StrictMark } from "./strict";
+import { sheetDimOp } from "../w25msg4/open-point";
 import { RunVerifier, verifyKey } from "./verify";
 import { freshenRunDoc } from "./spring-fresh";
 import { statusKv } from "./kv";
@@ -176,7 +177,8 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
       for (const op of stopOn(rb.entries.slice(b0), 0) ? [] : prog.ops) {
         if (o.signal?.aborted) throw new CadCancelled(); // zrušený běh: další řádky se neprovedou
         // konec bloku příkazů výkresu (jiný příkaz nebo přepnutí listu): nálezy bloku na jeho řádky
-        if (draw.open && (op.k !== "drawingCmd" || op.cmd.k === "sheet") && (await closeBlock())) break;
+        // kolo 13 (msg4): `kóta aN …` blok výkresu neuzavře – stav listu se posoudí po celém bloku (w25msg4/open-point.ts)
+        if (draw.open && (op.k !== "drawingCmd" || op.cmd.k === "sheet") && !sheetDimOp(op) && (await closeBlock())) break;
         const label = opLabel(op);
         const before = rb.entries.length;
         const addedBefore = run.added.length;
@@ -240,7 +242,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         });
         // popis plochy / oblastní úprava v modelu (vlna 23) mění list výkresu a JSON dokument s listy je přináší – list se
         // vyhodnotí jako po příkazu výkresu (pravidla poznámek, R7)
-        if (op.k === "drawingCmd" || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
+        if (op.k === "drawingCmd" || (draw.open && sheetDimOp(op)) || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
         hooks.opEnd?.(op.line, label, now() - t0, { doc: runOf(ctx).doc, tab: runOf(ctx).openNew && !runOf(ctx).tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null) });
         const fresh = rb.entries.slice(before);
         if (stopOn(fresh, op.line)) break;

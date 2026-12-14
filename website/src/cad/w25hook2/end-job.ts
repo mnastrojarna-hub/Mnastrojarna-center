@@ -77,6 +77,13 @@ export async function endJob(io: Io, version: string): Promise<number> {
     return 0;
   }
   const out = m.out ? path.resolve(io.cwd, m.out) : path.join(io.cwd, "mncad-out");
+  // kolo 13 (msg4): značka z jiné složky, jejíž výstupní složku nejde vztáhnout k této – dokumenty jinde se nemění
+  if (m.foreign) {
+    removeJobMarker(io.cwd);
+    io.stdout(tr("✓ zakázka {0} ukončena – hák agent kitu už neomezuje nástroje v této složce", m.job));
+    io.stdout(tr("ℹ značka zakázky pochází z jiné složky (kopie projektu?) a její výstupní složka leží mimo tuto složku – dokumenty jinde se nemění, uzavřena jen značka"));
+    return 0;
+  }
   const scan = scanForeign(out);
   const closed = endJobInDocs({ out, file: m.file || undefined, job: m.job, at: new Date().toISOString() });
   removeJobMarker(io.cwd);
