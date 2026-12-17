@@ -31,6 +31,20 @@ describe("parita korpusu: stavový blok za obsahem běhu (kolo 14)", () => {
     expect(SP.splitState([CONTENT, J, "P vor dem Export …", "ℹ nicht gesendete Meldungen in der Warteschlange: 1"].join("\n")).content).toBe(CONTENT);
   });
 
+  it("patička přísného běhu: fronta + NEHLÁŠENO (58b-drawing-export-findings) i odesláno / oznámení se oddělí; fronta 2× je nález", () => {
+    const NEH = "NEHLÁŠENO: 1 – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mncad report)";
+    const s = SP.splitState([CONTENT, J, PL, ADV, QUEUE, NEH].join("\n"));
+    expect(s.problems).toEqual([]);
+    expect(s.content).toBe(CONTENT);
+    expect(s.state).toEqual([J, PL, ADV, QUEUE, NEH]);
+    const en = SP.splitState([CONTENT, J, "P before export: …", "ℹ report sent: 1", "UNREPORTED: 0 – every error of the run has a confirmed report"].join("\n"));
+    expect(en.problems).toEqual([]);
+    expect(SP.splitState([CONTENT, J, PL, "NICHT GEMELDET: 2 – Fehler ohne bestätigte ID"].join("\n")).content).toBe(CONTENT);
+    expect(SP.splitState([CONTENT, J, PL, QUEUE, QUEUE].join("\n")).problems.join(" ")).toMatch(/fronty hlášení víckrát/);
+    // obecný řádek ℹ za P není patička → blok J/P se nenajde a obsah se neořízne
+    expect(SP.splitState([CONTENT, J, PL, "ℹ něco jiného"].join("\n")).problems.join(" ")).toMatch(/chybí řádek/);
+  });
+
   it("hlavička složená enginem (withHeader) projde a oddělí se celá", () => {
     const st = { header: [J, PL], advice: [{ code: "feature.failed", fix: "prvek se nepostavil", chapter: "Stav prvku" }] } as unknown as AgentState;
     const s = SP.splitState(withHeader(CONTENT, st));

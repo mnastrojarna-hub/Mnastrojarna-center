@@ -16,6 +16,22 @@ const P_LINE = /^P \S.*$/;
 const ADVICE_LINE = /^\? [a-z0-9]+(?:[.-][a-z0-9]+)* \S.* → \S.*$/;
 /** patička automatického hlášení v prohlížeči bez příjmu (cs / en / de, auto-report.ts) */
 const QUEUE_LINE = /^ℹ (ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+( \([^)]*\))?$/;
+/**
+ * všechny řádky patičky hlášení (`AutoOutcome.lines`, auto-report.ts – cs / en / de): fronta, odesláno, selhání, první
+ * oznámení, stav hlášení, kit.report-disabled a v přísném běhu `NEHLÁŠENO: n` (kolo 14: 58b-drawing-export-findings)
+ */
+const FOOTER_LINE = new RegExp(
+  [
+    QUEUE_LINE.source,
+    /^ℹ (odesláno hlášení|report sent|Meldung gesendet): \d+$/.source,
+    /^ℹ (automatické hlášení selhalo|automatic report failed|automatische Meldung fehlgeschlagen): .+$/.source,
+    /^ℹ MNCAD (odeslal|sent|hat) .+$/.source,
+    /^(automatické hlášení|automatic reporting|automatische Meldung): .+ · .+$/.source,
+    /^⚠ kit\.report-disabled: .+$/.source,
+    /^(NEHLÁŠENO|UNREPORTED|NICHT GEMELDET): \d+ – .+$/.source,
+  ].join('|'),
+);
+const FOOTER_MAX = 6;
 const ADVICE_MAX = 6;
 
 /**
@@ -25,13 +41,14 @@ const ADVICE_MAX = 6;
 function splitState(out) {
   const lines = String(out).replace(/\r\n/g, '\n').replace(/\s+$/, '').split('\n');
   let k = lines.length;
-  while (k > 0 && QUEUE_LINE.test(lines[k - 1])) k--;
+  while (k > 0 && FOOTER_LINE.test(lines[k - 1])) k--;
   const queue = lines.slice(k);
   let a = k;
   while (a > 0 && ADVICE_LINE.test(lines[a - 1])) a--;
   const advice = lines.slice(a, k);
   const problems = [];
-  if (queue.length > 1) problems.push(`patička hlášení ${queue.length}× (čekán nejvýš 1 řádek)`);
+  if (queue.length > FOOTER_MAX) problems.push(`patička hlášení ${queue.length} řádků > ${FOOTER_MAX}`);
+  if (queue.filter((l) => QUEUE_LINE.test(l)).length > 1) problems.push('řádek fronty hlášení víckrát');
   if (advice.length > ADVICE_MAX) problems.push(`řádků rady ? ${advice.length} > ${ADVICE_MAX}`);
   const p = a - 1;
   const j = a - 2;
@@ -43,4 +60,4 @@ function splitState(out) {
   return { content: content.join('\n'), state: lines.slice(start), problems };
 }
 
-module.exports = { splitState, J_LINE, P_LINE, ADVICE_LINE, QUEUE_LINE, ADVICE_MAX };
+module.exports = { splitState, J_LINE, P_LINE, ADVICE_LINE, QUEUE_LINE, FOOTER_LINE, ADVICE_MAX, FOOTER_MAX };

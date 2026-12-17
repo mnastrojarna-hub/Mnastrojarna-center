@@ -15,6 +15,8 @@ const path = require('path');
 const P = require('./lib/engine-parity.cjs');
 // kolo 14 (stab): hlavička stavu J/P/? a patička hlášení za obsahem běhu – oddělí se a zkontroluje zvlášť
 const SP = require('./lib/engine-parity-state.cjs');
+// kolo 14 (stab): zlatý snímek cesty runReport (kolize přepočtené závěrem běhu) – engine-parity-report.cjs
+const PR = require('./lib/engine-parity-report.cjs');
 /** výstup běhu → obsah ke srovnání se zlatým snímkem; porušený stavový blok jde do `bad` */
 const contentOf = (out, i, bad) => {
   const s = SP.splitState(out);
@@ -153,7 +155,8 @@ async function contract(browser) {
         ok(true, `${sc.name}: zlatý snímek ${norm.split('\n').length} řádků (${secs} s)`);
         continue;
       }
-      const g = P.readGolden(sc.name);
+      const gr = PR.readReportGolden(sc.name);
+      const g = gr ?? P.readGolden(sc.name);
       if (g === null) {
         ok(false, `${sc.name}: chybí zlatý snímek`);
         continue;
@@ -161,7 +164,7 @@ async function contract(browser) {
       const cmp = P.compare(g, norm);
       if (cmp.ok) same++;
       deltas += cmp.deltas;
-      ok(cmp.ok, `${sc.name}: parita ${cmp.ok ? (g === norm ? 'shoda' : `shoda + ${cmp.deltas} zamýšlený rozdíl stavu sestavy (díly postavené před stavem)`) : 'ROZDÍL'} (${secs} s)` + (cmp.ok ? '' : '\n' + cmp.text));
+      ok(cmp.ok, `${sc.name}: parita ${cmp.ok ? (g === norm ? 'shoda' : `shoda + ${cmp.deltas} zamýšlený rozdíl stavu sestavy (díly postavené před stavem)`) : 'ROZDÍL'}${gr !== null ? ' [snímek cesty runReport: kolize přepočtené závěrem běhu]' : ''} (${secs} s)` + (cmp.ok ? '' : '\n' + cmp.text));
     }
   };
   await Promise.all(Array.from({ length: JOBS }, worker));
