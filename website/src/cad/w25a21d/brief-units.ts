@@ -17,6 +17,7 @@
  */
 
 import { MATERIAL_RES } from "../w25a21f/brief-material";
+import { inIsNotInch } from "../w25a21k/brief-k";
 
 const UNIT = String.raw`(cm|dm|metrech|metr[uyůe]?|meters?|metres?|metern?|m|in|inch(?:es)?|palc\w*|palec|″|"|zoll)`;
 const isMetre = (u: string) => /^(?:m|metr\w*|meters?|metres?|metern?)$/i.test(u);
@@ -79,6 +80,7 @@ export function briefToMm(text: string, o: { /** kolo 8: druhý výklad – čí
     const unitAt = m.index! + m[0].length - m[2].length;
     // „8 in the middle“ / „in der Mitte“ – předložka, ne palce (kolo 8: palec i před českým slovem „Ø0,25 in skrz“)
     if (/^in$/i.test(m[2]) && IN_PREP.test(text.slice(unitAt + 2))) continue;
+    if (/^in$/i.test(m[2]) && inIsNotInch(text.slice(unitAt + 2))) continue; // kolo 14 (a21k): „… in 1.4301“, „in S355“, „in mm“
     // „M“ (velké) je závit / označení, ne metr
     if (m[2] === "M") continue;
     const f = factorOf(m[2]);

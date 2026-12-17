@@ -245,7 +245,7 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
     // hloubka (závit: hloubka závitu / vrtání z prvku – threadFindings)
     if (!bh.thread) for (const h of H) {
       if (bh.through && !h.through) mis(tr("díra {0} je slepá (hloubka {1}), zadání: skrz", name, fmt(h.depth ?? 0)));
-      else if (bh.depth !== undefined && h.through) mis(tr("díra {0} je skrz, zadání: hloubka {1}", name, fmt(bh.depth)));
+      else if (bh.depth !== undefined && h.through && !eq(h.length, bh.depth)) mis(tr("díra {0} je skrz, zadání: hloubka {1}", name, fmt(bh.depth))); // kolo 14 (a21k): hloubka = celá délka díry → skrz je táž díra
       else if (bh.depth !== undefined && h.depth !== undefined && !eq(h.depth, bh.depth) && !changed(c, bh.depth, h.depth)) mis(tr("hloubka díry {0}: model {1}, zadání {2}", name, fmt(h.depth), fmt(bh.depth)));
       else if (!bh.through && bh.depth === undefined && !h.through && h.depth !== undefined && !c.derived(h.depth)) add(tr("hloubka díry {0} = {1} – zadání ji neuvádí", name, fmt(h.depth)));
       else continue;

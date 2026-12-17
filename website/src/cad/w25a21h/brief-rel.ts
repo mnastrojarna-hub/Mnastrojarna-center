@@ -13,6 +13,7 @@
 import type { SetChange, SetWhat } from "../w25a21f/brief-set";
 import { comparativeChanges } from "../w25a21i/brief-compar";
 import { relParts, verbWhat } from "../w25a21j/brief-coord";
+import { kVerbWhat, mulChanges } from "../w25a21k/brief-mul";
 
 const N = String.raw`[Ø⌀]?\s*(\d+(?:[.,]\d+)?)(?![\d])`;
 const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
@@ -64,9 +65,10 @@ export function extraSetChanges(raw: string, s: string): { at: number; c: SetCha
     const down = isDown(vq);
     if (up === down) continue;
     const ws = WORDS.filter(([, w]) => new RegExp(String.raw`(?<![\p{L}])(?:${w})`, "u").test(q)).map(([k]) => k);
-    const what: SetWhat = ws.length === 1 ? ws[0] : ws.length === 0 && HOLE.test(q) ? "dia" : ws.length === 0 ? verbWhat(q) : "any";
+    const what: SetWhat = ws.length === 1 ? ws[0] : ws.length === 0 && HOLE.test(q) ? "dia" : ws.length === 0 ? kVerbWhat(q, verbWhat) : "any";
     for (const m of q.matchAll(new RegExp(BY, "gu"))) out.push({ at: at0 + m.index!, c: { what, to: 0, rel: (up ? 1 : -1) * num(m[1]), text } });
   }
+  out.push(...mulChanges(raw, s)); // kolo 14 (a21k): „twice as deep“, „na polovinu“, „halbieren“
   out.push(...comparativeChanges(raw, s)); // kolo 12 (a21i): „o 5 mm širší“, „5 mm breiter“, „5 mm wider“
   return out;
 }
