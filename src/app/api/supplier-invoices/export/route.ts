@@ -26,6 +26,8 @@ const safe = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
  * Faktury dodavatelů → export pro účetní (majitel 3. 12.): GET /api/supplier-invoices/export?format=zip|csv + stejné
  * parametry jako seznam (stav, dodavatel, zakazka, obdobi=RRRR-MM / mesic / …, od, do, q) = PŘESNĚ to, co je ve
  * filtru vidět. ZIP: originál každé faktury (PDF / fotky) „RRRR-MM-DD_cislo_dodavatel.pdf" + Prehled.csv (+ CHYBI.txt).
+ * &ucetni=1 (majitel 16. 12.) = export jde účetní: exportovaným se zapíše „odesláno účetní" a ZAPLACENÉ se přesunou
+ * do archivu (nezaplacené zůstávají v seznamu).
  * Jen kdo vidí částky faktur (stejné pravidlo jako soubor faktury).
  */
 export async function GET(req: Request) {
@@ -50,9 +52,27 @@ export async function GET(req: Request) {
   const csv = "﻿" + [header, ...rows].map((r) => r.map((v) => cell(String(v))).join(";")).join("\r\n") + "\r\n";
   const db = s.db as unknown as JobsDb;
   const actor = userActor(guard.user);
+  const forAccountant = url.searchParams.get("ucetni") === "1";
+  /** Po úspěšném sestavení exportu: zapsat „odesláno účetní" a zaplacené přesunout do archivu. */
+  const afterExport = async (): Promise<{ exported: number; archived: number }> => {
+    if (!forAccountant || !items.length) return { exported: 0, archived: 0 };
+    const now = new Date().toISOString();
+    let exported = 0, archived = 0;
+    const allIds = items.map((x) => x.id);
+    for (let i = 0; i < allIds.length; i += 200) {
+      const chunk = allIds.slice(i, i + 200);
+      const ex = await s.db.from("supplier_invoices").update({ exported_at: now, exported_by: guard.user.id } as never).in("id", chunk).select("id");
+      exported += ((ex.data ?? []) as unknown[]).length;
+      const ar = await s.db.from("supplier_invoices").update({ archived_at: now, archived_by: guard.user.id } as never)
+        .in("id", chunk).eq("payment_status", "zaplaceno").is("archived_at", null).select("id");
+      archived += ((ar.data ?? []) as unknown[]).length;
+    }
+    return { exported, archived };
+  };
 
   if (format === "csv") {
-    await logAudit({ action: "supplier_invoices_export", entity: "supplier_invoices", diff: { format, count: items.length, filter: parsed.filter }, actor });
+    const done = await afterExport();
+    await logAudit({ action: "supplier_invoices_export", entity: "supplier_invoices", diff: { format, count: items.length, filter: parsed.filter, forAccountant, ...done }, actor });
     return deliver({ db, user: guard.user }, strToU8(csv), { contentType: "text/csv; charset=utf-8", filename: `${base}.csv` });
   }
 
@@ -87,6 +107,8 @@ export async function GET(req: Request) {
   entries.forEach((e, i) => { input[names[i]] = [e.bytes, { mtime: FIXED_MTIME, level: 0 }]; });
   input[`Prehled_${base}.csv`] = [strToU8(csv), { mtime: FIXED_MTIME, level: 6 }];
   if (missing.length) input["CHYBI.txt"] = [strToU8(["Faktury bez souboru v tomto exportu:", "", ...missing, ""].join("\r\n")), { mtime: FIXED_MTIME, level: 6 }];
-  await logAudit({ action: "supplier_invoices_export", entity: "supplier_invoices", diff: { format, count: items.length, files: entries.length, missing: missing.length, filter: parsed.filter }, actor });
-  return deliver({ db, user: guard.user }, zipSync(input), { contentType: "application/zip", filename: `${base}.zip` });
+  const bytes = zipSync(input);
+  const done = await afterExport();
+  await logAudit({ action: "supplier_invoices_export", entity: "supplier_invoices", diff: { format, count: items.length, files: entries.length, missing: missing.length, filter: parsed.filter, forAccountant, ...done }, actor });
+  return deliver({ db, user: guard.user }, bytes, { contentType: "application/zip", filename: `${base}.zip` });
 }

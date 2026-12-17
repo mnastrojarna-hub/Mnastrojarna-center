@@ -173,13 +173,32 @@ describe("CSV pro účetní", () => {
     const csv = invoicesCsv([a, b]);
     expect(csv.startsWith("﻿")).toBe(true);
     const lines = csv.slice(1).split("\r\n");
-    expect(lines[0].split(";")).toHaveLength(18);
+    expect(lines[0].split(";")).toHaveLength(20);
     expect(lines[0]).toMatch(/^Číslo faktury;Datum vystavení;DUZP;Splatnost;/);
-    expect(lines[1]).toBe('FV-2026-001;5.11.2026;5.11.2026;19.11.2026;2026001;"Firma; ""A"" s.r.o.";1;CZ1;Z-2026-001;12500,00;21;2625,00;15125,00;CZK;0,00;15125,00;Nezaplaceno;');
+    expect(lines[1]).toBe('FV-2026-001;5.11.2026;5.11.2026;19.11.2026;2026001;"Firma; ""A"" s.r.o.";1;CZ1;Z-2026-001;12500,00;21;2625,00;15125,00;CZK;0,00;15125,00;Nezaplaceno;;Faktura;');
     expect(lines[2]).toContain("částky odhadnuté z hodnoty zakázky, bez PDF");
     expect(lines[3]).toBe("");
     expect(lines[4]).toMatch(/^Celkem CZK;;;;;2 faktury;;;;12600,50;;2646,11;15246,61;CZK;0,00;15246,61;;$/);
     expect(csv.endsWith("\r\n")).toBe(true);
+  });
+
+  it("dobropis (16. 12.): kladné částky, označený, mimo součty faktur a filtry úhrady", () => {
+    const a = inv({ number: "FV-2026-001", net: 10_000, gross: 12_100, creditNotes: [{ id: "d1", number: "D-FV-2026-001" }] });
+    const d = inv({
+      number: "D-FV-2026-001", net: 2_000, gross: 2_420, creditNoteOf: { id: "FV-2026-001", number: "FV-2026-001" },
+      payment: paymentOf({ net: 2_000, gross: 2_420, dueDate: "2026-11-19", creditNote: true }, [{ paid_on: "2026-11-10", amount: null }], TODAY),
+    });
+    expect(d.payment).toMatchObject({ state: "dobropis", paid: 0, remaining: 0, overdue: false });
+    const t = totalsOf([a, d]);
+    expect(t.count).toBe(1);
+    expect(t.byCurrency[0]).toMatchObject({ count: 1, net: 10_000, gross: 12_100, unpaid: 12_100 });
+    expect(t.credit).toEqual({ count: 1, byCurrency: [{ currency: "CZK", net: 2_000, gross: 2_420 }] });
+    expect(filterInvoices([a, d], "", "nezaplacene").map((x) => x.number)).toEqual(["FV-2026-001"]);
+    expect(filterInvoices([a, d], "", "vse")).toHaveLength(2);
+    const lines = invoicesCsv([a, d]).slice(1).split("\r\n");
+    expect(lines[2]).toMatch(/^D-FV-2026-001;.*;2000,00;21;420,00;2420,00;CZK;0,00;0,00;Dobropis;;Dobropis;FV-2026-001$/);
+    expect(lines.some((l) => /^Dobropisy CZK;.*;2000,00;;420,00;2420,00;CZK/.test(l))).toBe(true);
+    expect(invoiceEntryName(d)).toBe("D-FV-2026-001_Strojmetal_a.s.pdf");
   });
 
   it("prázdný seznam = jen hlavička; formáty", () => {

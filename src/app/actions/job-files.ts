@@ -353,6 +353,13 @@ export async function deleteJobFile(fileId: string): Promise<ActionResult<{ quot
       ? await releaseInvoiceAfterDelete(db, file.job_id, user.id, file.filename)
       : null;
 
+    // dobropis: dokument a záznam ve Fakturách vydaných jsou jedno — smazáním PDF mizí i z evidence
+    if (kind === "dobropis" && file.origin === "generated" && file.storage_path) {
+      const { error: cnErr } = await db.from("invoices").delete().eq("storage_path", file.storage_path).not("credit_note_of", "is", null);
+      if (cnErr) console.error(`[job-files] Smazání dobropisu z evidence selhalo: ${cnErr.message}`);
+      else revalidatePath("/issued-invoices");
+    }
+
     // nabídka ↔ PDF: bez dalšího PDF nabídka zmizí i z Nabídek; jinak jen srovnat odkaz na aktuální PDF
     let quoteDeleted: { id: string; number: string | null } | null = null;
     if (quote) {

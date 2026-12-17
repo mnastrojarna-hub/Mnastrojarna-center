@@ -412,3 +412,25 @@ export async function setSupplierInvoiceVisibility(mode: SupplierInvoiceVisibili
     return fail(err);
   }
 }
+
+/** Archiv Faktur dodavatelů (16. 12.): ručně přesunout zaplacenou fakturu do archivu / vrátit ji zpět do seznamu. */
+export async function setSupplierInvoiceArchived(id: string, archived: boolean): Promise<Ok | Fail> {
+  const c = await begin("view");
+  if ("error" in c) return c;
+  if (!c.perms.amounts) return { ok: false, error: NO_RIGHT };
+  if (!isUuid(id)) return { ok: false, error: NOT_FOUND };
+  try {
+    const { data: cur } = await c.db.from("supplier_invoices").select("id, payment_status, archived_at").eq("id", id).maybeSingle();
+    const row = cur as { id: string; payment_status: string; archived_at: string | null } | null;
+    if (!row) return { ok: false, error: NOT_FOUND };
+    if (archived && row.payment_status !== "zaplaceno") return { ok: false, error: "Do archivu jde jen zaplacená faktura." };
+    const { error } = await c.db.from("supplier_invoices")
+      .update({ archived_at: archived ? new Date().toISOString() : null, archived_by: archived ? c.user.id : null } as never).eq("id", id);
+    if (error) return fail(error);
+    await logAudit({ action: archived ? "supplier_invoice_archived" : "supplier_invoice_unarchived", entity: "supplier_invoices", entityId: id, actor: userActor(c.user) });
+    revalidate(id);
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}

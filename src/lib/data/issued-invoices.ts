@@ -96,7 +96,7 @@ export async function loadIssuedInvoices(db: JobsDb, period: IssuedPeriod, today
   const { from, to } = periodRange(period);
   const { data, error } = await db.from("invoices")
     .select(
-      "id, number, order_id, customer_id, variable_symbol, issue_date, taxable_date, due_date, currency, subtotal, vat_rate, vat_amount, total, status, storage_path, sent_at, " +
+      "id, number, order_id, customer_id, variable_symbol, issue_date, taxable_date, due_date, currency, subtotal, vat_rate, vat_amount, total, status, storage_path, sent_at, credit_note_of, " +
       "customer:customers!customer_id(id, name, ico, dic), job:orders!order_id(id, number, title, paid_at, invoice_number, invoice_sent_at)",
     )
     .gte("issue_date", from).lte("issue_date", to)
@@ -119,6 +119,24 @@ export async function loadIssuedInvoices(db: JobsDb, period: IssuedPeriod, today
     // číslo může být v evidenci s jiným datem vystavení (mimo období) — taková faktura sem nepatří
     const { data: elsewhere } = await db.from("invoices").select("number").in("number", orphans.map((o) => String(o.invoice_number).trim()));
     for (const r of (elsewhere ?? []) as { number: string }[]) known.add(r.number);
+  }
+
+  // dobropisy: číslo původní faktury (i mimo období) a dobropisy vystavené k fakturám v období
+  const originalOf = new Map<string, string>();
+  const creditsOf = new Map<string, { id: string; number: string }[]>();
+  {
+    const origIds = [...new Set(rows.map((r) => str(r.credit_note_of)).filter((x): x is string => Boolean(x)))];
+    const ids = rows.map((r) => String(r.id));
+    for (let i = 0; i < origIds.length; i += 200) {
+      const { data: o } = await db.from("invoices").select("id, number").in("id", origIds.slice(i, i + 200));
+      for (const r of (o ?? []) as { id: string; number: string | null }[]) originalOf.set(r.id, String(r.number ?? ""));
+    }
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: c } = await db.from("invoices").select("id, number, credit_note_of").in("credit_note_of", ids.slice(i, i + 200));
+      for (const r of (c ?? []) as { id: string; number: string | null; credit_note_of: string }[]) {
+        creditsOf.set(r.credit_note_of, [...(creditsOf.get(r.credit_note_of) ?? []), { id: r.id, number: String(r.number ?? "") }]);
+      }
+    }
   }
 
   const jobIds = [...new Set([
@@ -162,10 +180,31 @@ export async function loadIssuedInvoices(db: JobsDb, period: IssuedPeriod, today
     const gross = num(r.total);
     const file = jobId ? pickFile(jobMatches ? filesByJob.get(jobId) ?? [] : (filesByJob.get(jobId) ?? []).filter((f) => f.storage_path === r.storage_path), number, str(r.storage_path)) : null;
     const id = String(r.id);
+    const creditOfId = str(r.credit_note_of);
+    if (creditOfId) {
+      // dobropis: vlastní PDF v úložišti (není dokladem zakázky), neplatí se
+      const path = str(r.storage_path);
+      const filename = `Dobropis-${number}.pdf`;
+      if (path) fileRefs.set(id, { storagePath: path, filename, mimeType: "application/pdf" });
+      items.push({
+        id, number,
+        issueDate: String(r.issue_date ?? "").slice(0, 10), taxableDate: str(r.taxable_date), dueDate: str(r.due_date),
+        variableSymbol: str(r.variable_symbol), currency: (str(r.currency) ?? "CZK").toUpperCase(),
+        net, vat: num(r.vat_amount), gross, vatRate: r.vat_rate === null || r.vat_rate === undefined ? null : num(r.vat_rate),
+        customer: cust ? { id: String(cust.id), name: String(cust.name ?? ""), ico: str(cust.ico), dic: str(cust.dic) } : null,
+        job: jobRaw ? { id: String(jobRaw.id), number: str(jobRaw.number), title: str(jobRaw.title) } : null,
+        file: path ? { id, filename, mimeType: "application/pdf", generated: true, href: `/api/issued-invoices/file/${id}` } : null,
+        payment: paymentOf({ net, gross, dueDate: str(r.due_date), status: str(r.status), creditNote: true }, [], today),
+        sentAt: str(r.sent_at), estimated: false, external: false,
+        creditNoteOf: { id: creditOfId, number: originalOf.get(creditOfId) ?? "" },
+      });
+      continue;
+    }
     addFile(id, file);
     items.push({
       id,
       number,
+      ...(creditsOf.get(id)?.length ? { creditNotes: creditsOf.get(id) } : {}),
       issueDate: String(r.issue_date ?? "").slice(0, 10),
       taxableDate: str(r.taxable_date),
       dueDate: str(r.due_date),

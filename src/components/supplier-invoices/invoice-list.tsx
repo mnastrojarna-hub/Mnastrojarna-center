@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, Copy, Factory, FileArchive, FileSpreadsheet, Filter, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Upload, Wallet, X,
+  AlertTriangle, Archive, ArchiveRestore, Send, CalendarClock, CheckCircle2, Copy, Factory, FileArchive, FileSpreadsheet, Filter, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Upload, Wallet, X,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,8 +17,9 @@ import { VisibilitySwitch } from "@/components/supplier-invoices/visibility-swit
 import { INVOICE_STATUS_META, PAYMENT_STATUS_META, type SupplierInvoiceListItem, type SupplierInvoicePerms, type SupplierInvoiceTotals } from "@/lib/supplier-invoices/types";
 import type { SupplierInvoiceVisibility } from "@/lib/supplier-invoices/access";
 import { cn } from "@/lib/utils";
+import { setSupplierInvoiceArchived } from "@/app/actions/supplier-invoices";
 
-export type ListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "zaplacene" | "po_splatnosti" | "duplicity";
+export type ListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "zaplacene" | "po_splatnosti" | "duplicity" | "neodeslane" | "archiv";
 
 const VIEWS: { key: ListView; label: string; icon: LucideIcon; paid?: boolean }[] = [
   { key: "vse", label: "Vše", icon: ListChecks },
@@ -28,6 +29,8 @@ const VIEWS: { key: ListView; label: string; icon: LucideIcon; paid?: boolean }[
   { key: "po_splatnosti", label: "Po splatnosti", icon: AlertTriangle, paid: true },
   { key: "zaplacene", label: "Zaplacené", icon: Wallet, paid: true },
   { key: "duplicity", label: "Duplicity", icon: Copy },
+  { key: "neodeslane", label: "Nové od exportu", icon: Send },
+  { key: "archiv", label: "Archiv", icon: Archive },
 ];
 
 export interface InvoiceListProps {
@@ -209,21 +212,7 @@ export function InvoiceList({ items, totals, suppliers, perms, filter, visibilit
           </div>
         )}
         {perms.amounts && items.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" data-testid="supplier-invoices-export">
-            <a
-              href={`/api/supplier-invoices/export?format=zip${exportQs ? `&${exportQs}` : ""}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-600/90"
-            >
-              <FileArchive className="h-4 w-4" /> Export pro účetní (ZIP s PDF)
-            </a>
-            <a
-              href={`/api/supplier-invoices/export?format=csv${exportQs ? `&${exportQs}` : ""}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted"
-            >
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Přehled (CSV)
-            </a>
-            <span className="text-xs text-muted-foreground">Stáhne přesně to, co je teď ve filtru ({items.length}). Měsíc vyber v „Období“.</span>
-          </div>
+          <ExportBar exportQs={exportQs} count={items.length} archiveView={filter.view === "archiv"} onDone={() => { setTimeout(() => router.refresh(), 4000); setTimeout(() => router.refresh(), 15000); }} />
         )}
         {active && (
           <button type="button" onClick={() => { setQ(""); go({ supplierId: "", jobId: "", period: "", from: "", to: "", q: "" }); }} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
@@ -239,7 +228,7 @@ export function InvoiceList({ items, totals, suppliers, perms, filter, visibilit
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-2.5 lg:grid-cols-2" data-testid="invoice-list">
-          {items.map((it) => <InvoiceCard key={it.id} it={it} perms={perms} />)}
+          {items.map((it) => <InvoiceCard key={it.id} it={it} perms={perms} onChanged={() => router.refresh()} />)}
         </ul>
       )}
 
@@ -258,8 +247,65 @@ function Tile({ label, value, tone, sub }: { label: string; value: string; tone?
   );
 }
 
-function InvoiceCard({ it, perms }: { it: SupplierInvoiceListItem; perms: SupplierInvoicePerms }) {
+/**
+ * Export (16. 12.): systém se zeptá, jestli export jde účetní. Ano → exportované zaplacené faktury se přesunou
+ * do archivu a všem se zapíše „odesláno účetní"; nezaplacené zůstávají v seznamu. Ne → jen soubor, nic se nemění.
+ */
+function ExportBar({ exportQs, count, archiveView, onDone }: { exportQs: string; count: number; archiveView: boolean; onDone: () => void }) {
+  const [ask, setAsk] = React.useState<"zip" | "csv" | null>(null);
+  const href = (format: "zip" | "csv", accountant: boolean) => `/api/supplier-invoices/export?format=${format}${accountant ? "&ucetni=1" : ""}${exportQs ? `&${exportQs}` : ""}`;
+  return (
+    <div className="space-y-2" data-testid="supplier-invoices-export">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setAsk("zip")} data-testid="supplier-export-zip"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-600/90">
+          <FileArchive className="h-4 w-4" /> Export (ZIP s PDF)
+        </button>
+        <button type="button" onClick={() => setAsk("csv")} data-testid="supplier-export-csv"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted">
+          <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Přehled (CSV)
+        </button>
+        <span className="text-xs text-muted-foreground">Stáhne přesně to, co je teď ve filtru ({count}). Měsíc vyber v „Období“.</span>
+      </div>
+      {ask && (
+        <div className="rounded-xl border bg-muted/40 p-3 text-sm" role="dialog" aria-label="Export faktur" data-testid="supplier-export-ask">
+          <p className="font-medium">Posíláš tento export účetní?</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {archiveView
+              ? "Faktury v archivu už u účetní jsou — stáhne se jen soubor."
+              : "Když ano, zaplacené faktury z exportu se přesunou do archivu a v seznamu už nebudou. Nezaplacené zůstanou vidět, jen se u nich zapíše, že šly účetní."}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {!archiveView && (
+              <a href={href(ask, true)} onClick={() => { setAsk(null); onDone(); }} data-testid="supplier-export-accountant"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 font-medium text-white hover:bg-emerald-600/90">
+                <Archive className="h-4 w-4" /> Ano, pro účetní — zaplacené archivovat
+              </a>
+            )}
+            <a href={href(ask, false)} onClick={() => setAsk(null)} data-testid="supplier-export-plain"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-background px-3 font-medium hover:bg-muted">
+              {archiveView ? "Stáhnout" : "Ne, jen pro mě — nic neměnit"}
+            </a>
+            <button type="button" onClick={() => setAsk(null)} className="inline-flex h-9 items-center px-2 text-muted-foreground hover:text-foreground">Zrušit</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InvoiceCard({ it, perms, onChanged }: { it: SupplierInvoiceListItem; perms: SupplierInvoicePerms; onChanged: () => void }) {
   const st = INVOICE_STATUS_META[it.status];
+  const [busy, setBusy] = React.useState(false);
+  const restore = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setBusy(true);
+    const res = await setSupplierInvoiceArchived(it.id, false);
+    setBusy(false);
+    if (!res.ok) window.alert(res.error);
+    else onChanged();
+  };
   const pay = it.paymentStatus ? PAYMENT_STATUS_META[it.paymentStatus] : null;
   return (
     <li>
@@ -290,6 +336,8 @@ function InvoiceCard({ it, perms }: { it: SupplierInvoiceListItem; perms: Suppli
           {!it.overdue && it.dueDate && perms.paid && it.paymentStatus !== "zaplaceno" && <span className="text-muted-foreground">splatnost {dateText(it.dueDate)}</span>}
           {it.pendingAi > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-fuchsia-100 px-2 py-0.5 font-medium text-fuchsia-800 dark:bg-fuchsia-500/15 dark:text-fuchsia-300"><Sparkles className="h-3 w-3" /> AI návrh čeká</span>}
           {it.duplicateOfId && <span className="rounded-full bg-slate-200 px-2 py-0.5 font-medium text-slate-800 dark:bg-slate-500/20 dark:text-slate-200">duplicita</span>}
+          {it.archivedAt && <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 font-medium text-slate-800 dark:bg-slate-500/20 dark:text-slate-200" data-testid="invoice-archived"><Archive className="h-3 w-3" /> v archivu od {dateText(it.archivedAt.slice(0, 10))}</span>}
+          {!it.archivedAt && it.exportedAt && <span className="text-muted-foreground" data-testid="invoice-exported">účetní {dateText(it.exportedAt.slice(0, 10))}</span>}
           {it.isProforma && <span className="rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">zálohová</span>}
           {perms.amounts && it.missingRate && !it.isProforma && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300" data-testid="invoice-card-norate">chybí kurz</span>}
           {perms.paid && it.paymentStatus === "castecne" && it.paidAmount !== null && (
@@ -307,6 +355,12 @@ function InvoiceCard({ it, perms }: { it: SupplierInvoiceListItem; perms: Suppli
           </div>
         )}
         {it.uploadedByName && <p className="mt-auto text-[11px] text-muted-foreground">nahrál {it.uploadedByName}</p>}
+        {it.archivedAt && perms.amounts && (
+          <button type="button" onClick={restore} disabled={busy} data-testid="invoice-unarchive"
+            className="inline-flex items-center gap-1 self-start rounded-md border bg-background px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-60">
+            <ArchiveRestore className="h-3.5 w-3.5" /> Vrátit z archivu
+          </button>
+        )}
       </Link>
     </li>
   );
