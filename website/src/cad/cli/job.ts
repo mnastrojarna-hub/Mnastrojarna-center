@@ -737,6 +737,14 @@ export async function jobMain(): Promise<void> {
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`
   // – požadavky do ukončení vlákna hned skončí chybou pádu)
   kernel.onRestart((_reason, raw) => post({ t: "fatal", error: loading ? loadError(raw, init.wasm) : raw }));
+  // kolo 14 (integrace, souhra stab × cad-cli): nezachycená výjimka vlákna – Node vlákno neukončí hned, stihne poslat další
+  // zprávy (konec rozpracované operace, další řádky) a hlídač, který pád uzavírá až na `exit`, pak hlásil pád na L-.
+  // Pád se proto ohlásí zprávou na TÉMŽE kanálu hned v okamžiku výjimky (za všemi zprávami poslanými před ní, před všemi
+  // dalšími) a vlákno skončí – hlídač složí protokol přesně ze stavu v okamžiku pádu (w25int14/job-crash-line).
+  process.on("uncaughtException", (e) => {
+    post({ t: "fatal", error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
+    process.exit(1);
+  });
   try {
     await kernel.init();
   } catch (e) {
