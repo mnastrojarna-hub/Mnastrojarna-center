@@ -16,6 +16,7 @@ import { buildInvoiceDoc } from "@/lib/pdf/job-docs";
 import { renderInvoicePdf } from "@/lib/pdf/render";
 import { addDaysIso, computeTotals, todayIso, type DocItem } from "@/lib/pdf/types";
 import { jobFilePath } from "@/lib/jobs/mapping";
+import { registerJobFileCore } from "@/lib/jobs/job-files-store";
 
 /**
  * Faktury vydané — smazání faktury. Stejná cesta jako smazání PDF faktury v Dokumentech: smažou se PDF faktury
@@ -73,6 +74,9 @@ export async function deleteIssuedInvoice(id: string): Promise<ActionResult<Issu
         const { error } = await db.from("invoices").delete().eq("id", invoiceId);
         if (error) return { ok: false, error: translateDbError(error.message) };
         if (typeof inv.storage_path === "string" && inv.storage_path) {
+          // dokument dobropisu u zakázky mizí spolu s ním
+          const { error: jfErr } = await db.from("job_files").delete().eq("storage_path", inv.storage_path).eq("kind", "dobropis" as never);
+          if (jfErr) console.error(`[issued-invoices] Dokument dobropisu se nepodařilo smazat: ${jfErr.message}`);
           try { await db.storage.from("job-files").remove([inv.storage_path]); } catch { /* úklid je best-effort */ }
         }
         await logAudit({ action: "credit_note_deleted", entity: "invoices", entityId: invoiceId, diff: { number, creditNoteOf: inv.credit_note_of }, actor: userActor(user) });
@@ -283,12 +287,20 @@ export async function issueCreditNote(
       invoice_id: id, description: it.description, quantity: it.quantity, unit: it.unit || "ks", unit_price: it.unitPrice, vat_rate: it.vatRate, position: i,
     })) as never);
     if (itErr) console.error(`[issued-invoices] Položky dobropisu se nepodařilo uložit: ${itErr.message}`);
+    // dobropis patří i mezi dokumenty své zakázky (druh „Dobropis" — logiku faktur nespouští)
+    const reg = await registerJobFileCore(db, user.id, {
+      jobId, path, filename: `Dobropis-${number}.pdf`, mimeType: "application/pdf", size: pdf.byteLength,
+      kind: "dobropis", title: `Dobropis ${number} k faktuře ${origNumber}`, note: reason || undefined,
+      origin: "generated", issuer: "my",
+    });
+    if (!reg.ok) console.error(`[issued-invoices] Dobropis ${number} se nepodařilo zařadit do dokumentů zakázky: ${reg.error}`);
     await logAudit({
       action: "credit_note_issued", entity: "invoices", entityId: id,
       diff: { number, invoice: origNumber, jobId, net: totals.subtotal, gross: totals.total, full: full && credited === 0, reason: reason || null },
       actor: userActor(user),
     });
     revalidatePath("/issued-invoices");
+    revalidatePath(`/orders/${jobId}`);
     return { ok: true, id, number, net: totals.subtotal, gross: totals.total };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? translateDbError(err.message) : "Neočekávaná chyba." };
