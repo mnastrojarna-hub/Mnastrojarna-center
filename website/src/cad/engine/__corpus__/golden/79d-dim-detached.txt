@@ -48,7 +48,7 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
   horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
 ⚠ řádek 4: list List 1: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a7 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
-⚠ řádek 4: list List 1: ruční kóty po změně modelu neodpovídají geometrii (2): a7 60 (přední) – přichycena ke změněné geometrii, na listu teď 30; a8 Ø8 (horní) – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů – přichycenou kótu zkontrolujte a potvrďte (výkres upravit a7 odsazení=…); kótu bez geometrie vložte znovu nebo smažte (výkres smazat a8)
+⚠ řádek 4: list List 1: ruční kóty po změně modelu neodpovídají geometrii (2): a7 60 (přední) – přichycena ke změněné geometrii, na listu teď 30; a8 Ø8 (horní) – prvek modelu, ke kterému se kóta váže, byl smazán; kóta se na jiný prvek nepřepojuje (ani na nový na stejném místě) – přichycenou kótu zkontrolujte a potvrďte (výkres upravit a7 odsazení=…); kótu bez geometrie vložte znovu nebo smažte (výkres smazat a8)
 ✓ Kvádr 1 (box) · přidáno 12000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
