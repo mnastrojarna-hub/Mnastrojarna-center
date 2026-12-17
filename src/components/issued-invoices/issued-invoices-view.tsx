@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle, ArrowDown, ArrowUp, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Download, ExternalLink, FileArchive,
-  FileSpreadsheet, FileText, Files, Search, Trash2, X,
+  FileSpreadsheet, FileText, Files, ReceiptText, Search, Trash2, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { NativeSelect } from "@/components/jobs/book/native-select";
 import { PageHero } from "@/components/commissions/page-hero";
 import { ConfirmDialog } from "@/components/jobs/detail/confirm-dialog";
 import { formatMoney, dateText } from "@/components/supplier-invoices/format";
-import { deleteIssuedInvoice } from "@/app/actions/issued-invoices";
+import { deleteIssuedInvoice, issueCreditNote } from "@/app/actions/issued-invoices";
 import {
   byMonth, exportBaseName, filterInvoices, ISSUED_PAY_FILTERS, matchesPayFilter, type IssuedPayFilter, isFuturePeriod, monthName, monthShort, PAYMENT_STATE_META, periodKey, periodLabel,
   periodLabelFrom, shiftPeriod, sortInvoices, totalsOf, DEFAULT_SORT,
@@ -48,6 +48,7 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
   const [pay, setPay] = React.useState<IssuedPayFilter>("vse");
   const [sort, setSort] = React.useState<{ key: IssuedSortKey; dir: "asc" | "desc" }>(DEFAULT_SORT);
   const [toDelete, setToDelete] = React.useState<IssuedInvoice | null>(null);
+  const [toCredit, setToCredit] = React.useState<IssuedInvoice | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const rateOf = React.useCallback((it: IssuedInvoice) => rates[it.id] ?? null, [rates]);
@@ -160,6 +161,12 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
         </div>
       )}
 
+      {totals.credit.count > 0 && (
+        <p className="rounded-xl border border-violet-300/60 bg-violet-50 px-3 py-2 text-sm text-violet-900 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-200" data-testid="issued-credit-summary">
+          V období {totals.credit.count === 1 ? "je 1 dobropis" : `jsou ${totals.credit.count} dobropisy`}: {totals.credit.byCurrency.map((c) => `${formatMoney(c.net, c.currency)} bez DPH (${formatMoney(c.gross, c.currency)} s DPH)`).join(", ")}. V součtech faktur výše započítané nejsou.
+        </p>
+      )}
+
       {items.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtr úhrady" data-testid="issued-pay-filter">
           {ISSUED_PAY_FILTERS.map((f) => (
@@ -224,9 +231,9 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
         <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nic tomu neodpovídá.</div>
       ) : (
         <>
-          <InvoiceTable items={shown} sort={sort} onSort={toggleSort} canDelete={canDelete} onDelete={setToDelete} />
+          <InvoiceTable items={shown} sort={sort} onSort={toggleSort} canDelete={canDelete} onDelete={setToDelete} onCredit={setToCredit} />
           <ul className="space-y-2.5 md:hidden" data-testid="issued-cards">
-            {shown.map((it) => <InvoiceCard key={it.id} it={it} canDelete={canDelete} onDelete={setToDelete} />)}
+            {shown.map((it) => <InvoiceCard key={it.id} it={it} canDelete={canDelete} onDelete={setToDelete} onCredit={setToCredit} />)}
           </ul>
         </>
       )}
@@ -237,14 +244,14 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
           onOpenChange={(o) => !o && setToDelete(null)}
           icon={Trash2}
           tone="bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
-          title={`Smazat fakturu ${toDelete.number}?`}
-          confirmLabel="Smazat fakturu"
+          title={`Smazat ${toDelete.creditNoteOf ? "dobropis" : "fakturu"} ${toDelete.number}?`}
+          confirmLabel={toDelete.creditNoteOf ? "Smazat dobropis" : "Smazat fakturu"}
           confirmVariant="destructive"
           onConfirm={async () => {
             const r = await deleteIssuedInvoice(toDelete.id);
             if (!r.ok) return r.error ?? "Fakturu se nepodařilo smazat.";
             setNotice(
-              `Faktura ${r.number} smazána.` +
+              (toDelete.creditNoteOf ? `Dobropis ${r.number} smazán.` : `Faktura ${r.number} smazána.`) +
               (r.stageReturned ? " Zakázka je zpět ve stavu „Dodáno zákazníkovi“ — můžeš vystavit novou fakturu." : "") +
               (r.numberFree ? ` Číslo ${r.number} je volné, nová faktura ho dostane znovu.` : ""),
             );
@@ -255,6 +262,14 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
         >
           <DeleteText it={toDelete} />
         </ConfirmDialog>
+      )}
+      {toCredit && (
+        <CreditNoteDialog
+          it={toCredit}
+          today={today}
+          onClose={() => setToCredit(null)}
+          onDone={(msg) => { setToCredit(null); setNotice(msg); router.refresh(); }}
+        />
       )}
     </div>
   );
@@ -267,7 +282,9 @@ function DeleteText({ it }: { it: IssuedInvoice }) {
         <strong className="text-foreground">{it.number}</strong>
         {it.customer ? ` · ${it.customer.name}` : ""} · {formatMoney(it.gross, it.currency)} s DPH
       </p>
-      {it.job ? (
+      {it.creditNoteOf ? (
+        <p>Smaže se dobropis a jeho PDF. Faktura {it.creditNoteOf.number} ani zakázka se nezmění.</p>
+      ) : it.job ? (
         <p>
           Smaže se PDF faktury (i starší verze) a záznam v knize faktur. Zakázka{" "}
           <strong className="text-foreground">{it.job.number ?? "bez čísla"}</strong> se vrátí do stavu{" "}
@@ -420,6 +437,16 @@ function StatusBadge({ it }: { it: IssuedInvoice }) {
 function Flags({ it }: { it: IssuedInvoice }) {
   return (
     <>
+      {it.creditNoteOf && (
+        <span className="whitespace-nowrap rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-800 dark:bg-violet-500/15 dark:text-violet-300" data-testid="issued-credit-of">
+          dobropis k {it.creditNoteOf.number || "faktuře"}
+        </span>
+      )}
+      {(it.creditNotes ?? []).map((c) => (
+        <span key={c.id} className="whitespace-nowrap rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-800 dark:bg-violet-500/15 dark:text-violet-300" data-testid="issued-has-credit">
+          dobropisováno {c.number}
+        </span>
+      ))}
       {it.estimated && (
         <span className="whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" title="Faktura je zapsaná jen u zakázky — částka odhadnutá z hodnoty zakázky">
           odhad částky
@@ -436,7 +463,7 @@ function PdfAction({ it, compact }: { it: IssuedInvoice; compact?: boolean }) {
   if (it.file) {
     return (
       <Button asChild variant="outline" size="sm" className="h-8">
-        <a href={`/api/jobs/files/${it.file.id}`} data-filename={it.file.filename} aria-label={`Otevřít ${it.file.filename}`} data-testid="issued-pdf">
+        <a href={it.file.href ?? `/api/jobs/files/${it.file.id}`} data-filename={it.file.filename} aria-label={`Otevřít ${it.file.filename}`} data-testid="issued-pdf">
           <FileText className="h-4 w-4 text-emerald-600" /> {compact ? "PDF" : "Otevřít PDF"}
         </a>
       </Button>
@@ -467,8 +494,8 @@ function SortHead({ label, k, sort, onSort, className }: { label: string; k: Iss
 }
 
 function InvoiceTable({
-  items, sort, onSort, canDelete, onDelete,
-}: { items: IssuedInvoice[]; sort: { key: IssuedSortKey; dir: "asc" | "desc" }; onSort: (k: IssuedSortKey) => void; canDelete: boolean; onDelete: (it: IssuedInvoice) => void }) {
+  items, sort, onSort, canDelete, onDelete, onCredit,
+}: { items: IssuedInvoice[]; sort: { key: IssuedSortKey; dir: "asc" | "desc" }; onSort: (k: IssuedSortKey) => void; canDelete: boolean; onDelete: (it: IssuedInvoice) => void; onCredit: (it: IssuedInvoice) => void }) {
   return (
     <div className="hidden overflow-x-auto rounded-2xl border bg-card shadow-sm md:block">
       <table className="w-full text-sm" data-testid="issued-table">
@@ -514,8 +541,9 @@ function InvoiceTable({
               <td className="px-3 py-2.5">
                 <div className="flex items-center justify-end gap-1.5">
                   <PdfAction it={it} compact />
+                  <CreditButton it={it} onCredit={onCredit} />
                   {canDelete && (
-                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => onDelete(it)} aria-label={`Smazat fakturu ${it.number}`} data-testid="issued-delete">
+                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => onDelete(it)} aria-label={`Smazat ${it.creditNoteOf ? "dobropis" : "fakturu"} ${it.number}`} data-testid="issued-delete">
                       <Trash2 className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   )}
@@ -529,7 +557,7 @@ function InvoiceTable({
   );
 }
 
-function InvoiceCard({ it, canDelete, onDelete }: { it: IssuedInvoice; canDelete: boolean; onDelete: (it: IssuedInvoice) => void }) {
+function InvoiceCard({ it, canDelete, onDelete, onCredit }: { it: IssuedInvoice; canDelete: boolean; onDelete: (it: IssuedInvoice) => void; onCredit: (it: IssuedInvoice) => void }) {
   return (
     <li className="rounded-2xl border bg-card p-3.5 shadow-sm" data-testid="issued-card">
       <div className="flex items-start justify-between gap-2">
@@ -556,8 +584,9 @@ function InvoiceCard({ it, canDelete, onDelete }: { it: IssuedInvoice; canDelete
         )}
         <span className="flex-1" />
         <PdfAction it={it} />
+        <CreditButton it={it} onCredit={onCredit} />
         {canDelete && (
-          <Button type="button" variant="ghost" size="icon-sm" onClick={() => onDelete(it)} aria-label={`Smazat fakturu ${it.number}`}>
+          <Button type="button" variant="ghost" size="icon-sm" onClick={() => onDelete(it)} aria-label={`Smazat ${it.creditNoteOf ? "dobropis" : "fakturu"} ${it.number}`}>
             <Trash2 className="h-4 w-4 text-muted-foreground" />
           </Button>
         )}
@@ -566,3 +595,76 @@ function InvoiceCard({ it, canDelete, onDelete }: { it: IssuedInvoice; canDelete
   );
 }
 
+
+/** Dobropis jde vystavit k faktuře z evidence, která patří zakázce (ne k dobropisu, stornu ani odhadu). */
+function canCredit(it: IssuedInvoice): boolean {
+  return !it.creditNoteOf && !it.estimated && Boolean(it.job) && it.payment.state !== "storno" && it.payment.state !== "dobropis";
+}
+
+function CreditButton({ it, onCredit }: { it: IssuedInvoice; onCredit: (it: IssuedInvoice) => void }) {
+  if (!canCredit(it)) return null;
+  return (
+    <Button type="button" variant="ghost" size="icon-sm" onClick={() => onCredit(it)} aria-label={`Vystavit dobropis k faktuře ${it.number}`} title="Vystavit dobropis" data-testid="issued-credit">
+      <ReceiptText className="h-4 w-4 text-violet-600" />
+    </Button>
+  );
+}
+
+function CreditNoteDialog({ it, today, onClose, onDone }: { it: IssuedInvoice; today: string; onClose: () => void; onDone: (msg: string) => void }) {
+  const [mode, setMode] = React.useState<"full" | "part">("full");
+  const [amount, setAmount] = React.useState("");
+  const [reason, setReason] = React.useState("");
+  const [date, setDate] = React.useState(today);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let amountNet: number | null = null;
+    if (mode === "part") {
+      amountNet = Number(amount.replace(/\s/g, "").replace(",", "."));
+      if (!amount.trim() || !Number.isFinite(amountNet) || amountNet <= 0) { setError("Zadej částku bez DPH."); return; }
+    }
+    setBusy(true);
+    setError(null);
+    const r = await issueCreditNote(it.id, { amountNet, reason, issueDate: date });
+    setBusy(false);
+    if (!r.ok) { setError(r.error ?? "Dobropis se nepodařilo vystavit."); return; }
+    onDone(`Dobropis ${r.number} vystaven (${formatMoney(r.gross, it.currency)} s DPH). Najdeš ho mezi fakturami v měsíci vystavení.`);
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={`Dobropis k faktuře ${it.number}`} data-testid="credit-dialog">
+      <form onSubmit={submit} className="w-full max-w-md space-y-3 rounded-2xl border bg-background p-4 shadow-xl">
+        <div>
+          <h2 className="text-base font-semibold">Dobropis k faktuře {it.number}</h2>
+          <p className="text-xs text-muted-foreground">
+            {it.customer?.name ?? "bez odběratele"} · faktura {formatMoney(it.net, it.currency)} bez DPH ({formatMoney(it.gross, it.currency)} s DPH). Dobropis dostane číslo D-{it.number} a bude mezi fakturami vydanými.
+          </p>
+        </div>
+        <div className="flex gap-2 text-sm">
+          <label className={cn("flex flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2", mode === "full" && "border-violet-500 bg-violet-50 dark:bg-violet-500/10")}>
+            <input type="radio" name="credit-mode" checked={mode === "full"} onChange={() => setMode("full")} /> Celá faktura
+          </label>
+          <label className={cn("flex flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2", mode === "part" && "border-violet-500 bg-violet-50 dark:bg-violet-500/10")}>
+            <input type="radio" name="credit-mode" checked={mode === "part"} onChange={() => setMode("part")} data-testid="credit-part" /> Jen část
+          </label>
+        </div>
+        {mode === "part" && (
+          <label className="block text-xs">Částka dobropisu bez DPH ({it.currency})
+            <Input className="mt-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="např. 1500" autoFocus data-testid="credit-amount" />
+          </label>
+        )}
+        <label className="block text-xs">Důvod (bude na dobropisu)
+          <Input className="mt-1" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="např. reklamace, sleva, chybná fakturace" data-testid="credit-reason" />
+        </label>
+        <label className="block text-xs">Datum vystavení
+          <Input className="mt-1 w-auto" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+        {error && <p className="rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300" role="alert">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>Zrušit</Button>
+          <Button type="submit" disabled={busy} data-testid="credit-submit">{busy ? "Vystavuji…" : "Vystavit dobropis"}</Button>
+        </div>
+      </form>
+    </div>
+  );
+}

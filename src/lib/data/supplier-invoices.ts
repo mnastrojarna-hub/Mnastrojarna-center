@@ -74,7 +74,7 @@ async function profileNames(db: JobsDb, ids: (string | null | undefined)[]): Pro
 }
 
 // ── Seznam ──────────────────────────────────────────────────
-export type InvoiceListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "zaplacene" | "po_splatnosti" | "duplicity";
+export type InvoiceListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "zaplacene" | "po_splatnosti" | "duplicity" | "neodeslane" | "archiv";
 
 export interface InvoiceListFilter {
   view?: InvoiceListView;
@@ -94,7 +94,7 @@ export interface InvoiceListResult {
 }
 
 const LIST_SELECT = "id, number, supplier_id, supplier_name, issue_date, due_date, currency, exchange_rate, total_net, total_gross, status, "
-  + "payment_status, paid_at, paid_amount, is_proforma, duplicate_of_id, source, uploaded_by, created_at, supplier:suppliers!supplier_id(name)";
+  + "payment_status, paid_at, paid_amount, is_proforma, duplicate_of_id, source, uploaded_by, created_at, archived_at, exported_at, supplier:suppliers!supplier_id(name)";
 
 const missingRateOf = (r: Pick<SupplierInvoiceRow, "currency" | "exchange_rate">) => r.currency !== "CZK" && !(n(r.exchange_rate) ?? 0);
 
@@ -141,12 +141,17 @@ export async function listSupplierInvoices(filter: InvoiceListFilter = {}): Prom
         jobs: [...jobs.entries()].map(([id, number]) => ({ id, number })), hasOverhead: al.some((a) => a.target === "rezie"),
         duplicateOfId: r.duplicate_of_id, source: r.source, uploadedByName: r.uploaded_by ? names.get(r.uploaded_by) ?? null : null,
         createdAt: r.created_at, fileCount: (filesBy.get(r.id) ?? []).length,
+        archivedAt: r.archived_at ?? null, exportedAt: r.exported_at ?? null,
       };
     });
     const qn = searchNormalize(filter.q ?? "");
     if (qn) list = list.filter((x) => searchNormalize([x.number, x.supplierName, ...x.jobs.map((j) => j.number)].filter(Boolean).join(" ")).includes(qn));
     const view = filter.view ?? "vse";
     list = list.filter((x) => {
+      // archiv (exportované zaplacené) je jen ve svém pohledu; hledání ho prohledá taky
+      if (view === "archiv") return Boolean(x.archivedAt);
+      if (x.archivedAt && !qn) return false;
+      if (view === "neodeslane") return !x.exportedAt && !x.duplicateOfId && x.status !== "zamitnuto";
       if (view === "duplicity") return Boolean(x.duplicateOfId);
       if (x.duplicateOfId && view !== "vse") return false;
       if (view === "ke_kontrole") return x.status === "ke_kontrole" || x.status === "nahrano" || x.pendingAi > 0;

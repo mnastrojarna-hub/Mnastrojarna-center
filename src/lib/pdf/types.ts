@@ -95,6 +95,8 @@ export interface InvoiceData extends DocRefs {
   payments?: InvoicePayment[];
   /** Zakázka je vyrovnaná („Zaplaceno") → zbývá 0. */
   settled?: boolean;
+  /** Dobropis (opravný daňový doklad) k faktuře — částky jsou kladné = kolik se zákazníkovi vrací. */
+  creditNote?: { ofNumber: string; ofIssueDate?: string; reason?: string };
 }
 
 /** Úhrada odečtená na faktuře (zálohy a platby zakázky). */

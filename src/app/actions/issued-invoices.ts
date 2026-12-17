@@ -11,6 +11,11 @@ import { isInvoiceRelease, releaseJobInvoiceCore } from "@/lib/jobs/invoice-rele
 import { jobOnlyId } from "@/lib/issued-invoices/model";
 import type { ActionResult } from "@/lib/jobs/types";
 import { deleteJobFile } from "./job-files";
+import { getJob } from "@/lib/data/jobs";
+import { buildInvoiceDoc } from "@/lib/pdf/job-docs";
+import { renderInvoicePdf } from "@/lib/pdf/render";
+import { addDaysIso, computeTotals, todayIso, type DocItem } from "@/lib/pdf/types";
+import { jobFilePath } from "@/lib/jobs/mapping";
 
 /**
  * Faktury vydané — smazání faktury. Stejná cesta jako smazání PDF faktury v Dokumentech: smažou se PDF faktury
@@ -58,12 +63,27 @@ export async function deleteIssuedInvoice(id: string): Promise<ActionResult<Issu
       if (!o || !number) return { ok: false, error: NOT_FOUND };
       jobId = jobOnly;
     } else {
-      const { data } = await db.from("invoices").select("id, number, order_id, status").eq("id", id).maybeSingle();
+      const { data } = await db.from("invoices").select("id, number, order_id, status, credit_note_of, storage_path").eq("id", id).maybeSingle();
       const inv = data as Row | null;
       if (!inv) return { ok: false, error: NOT_FOUND };
-      if (inv.status === "uhrazena") return { ok: false, error: PAID };
       number = String(inv.number ?? "").trim();
       invoiceId = String(inv.id);
+      if (inv.credit_note_of) {
+        // dobropis: jen řádek evidence + jeho PDF (zakázky ani číselné řady FV se netýká)
+        const { error } = await db.from("invoices").delete().eq("id", invoiceId);
+        if (error) return { ok: false, error: translateDbError(error.message) };
+        if (typeof inv.storage_path === "string" && inv.storage_path) {
+          try { await db.storage.from("job-files").remove([inv.storage_path]); } catch { /* úklid je best-effort */ }
+        }
+        await logAudit({ action: "credit_note_deleted", entity: "invoices", entityId: invoiceId, diff: { number, creditNoteOf: inv.credit_note_of }, actor: userActor(user) });
+        revalidatePath("/issued-invoices");
+        return { ok: true, number, numberFree: false, stageReturned: false, filesDeleted: 1, jobId: null };
+      }
+      if (inv.status === "uhrazena") return { ok: false, error: PAID };
+      const { data: credits } = await db.from("invoices").select("number").eq("credit_note_of", invoiceId).limit(5);
+      if ((credits ?? []).length) {
+        return { ok: false, error: `Faktura má dobropis ${((credits ?? []) as { number: string }[]).map((c) => c.number).join(", ")} — nejdřív smaž dobropis.` };
+      }
       jobId = typeof inv.order_id === "string" ? inv.order_id : null;
     }
 
@@ -153,4 +173,124 @@ async function freeLastNumber(db: Awaited<ReturnType<typeof createOperatorClient
   const { data } = await db.from("doc_counters").update({ counter: n - 1 } as never)
     .eq("doc_type", "FV").eq("year", year).eq("counter", n).select("doc_type");
   return ((data ?? []) as unknown[]).length > 0;
+}
+
+// ── Dobropis k vydané faktuře (majitel 16. 12.) ──────────────
+
+export interface CreditNoteResult {
+  id: string;
+  number: string;
+  net: number;
+  gross: number;
+}
+
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/**
+ * Vystaví dobropis (opravný daňový doklad) k faktuře z evidence. Číslo = „D-<číslo faktury>" (další k téže
+ * faktuře D2-, D3-…), aby bylo vidět, kterou fakturu opravuje. Bez částky = dobropis na celou fakturu (položky
+ * se převezmou); s částkou bez DPH = částečný dobropis jednou řádkou. Částky se vedou kladně (kolik se vrací),
+ * doklad je všude označený jako dobropis a leží mezi Fakturami vydanými (jde s nimi do exportu pro účetní).
+ * Stavu zakázky, plateb ani číselné řady FV se nedotýká.
+ */
+export async function issueCreditNote(
+  invoiceId: string,
+  input: { amountNet?: number | null; reason?: string | null; issueDate?: string | null } = {},
+): Promise<ActionResult<CreditNoteResult>> {
+  if (!isSupabaseConfigured()) return { ok: false, error: "Supabase není nakonfigurováno." };
+  const access = await checkFeature("issued_invoices");
+  if ("error" in access) return { ok: false, error: access.error };
+  const user = access.user;
+  if (!isUuid(invoiceId)) return { ok: false, error: "Dobropis jde vystavit jen k faktuře z evidence (s částkami)." };
+  const reason = String(input.reason ?? "").trim().slice(0, 500);
+  const issueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(input.issueDate ?? "")) ? String(input.issueDate) : todayIso();
+  try {
+    const db = await createOperatorClient({ actor: userActor(user) });
+    const { data } = await db.from("invoices")
+      .select("id, number, order_id, customer_id, variable_symbol, issue_date, currency, subtotal, vat_rate, vat_amount, total, status, credit_note_of, owner_id")
+      .eq("id", invoiceId).maybeSingle();
+    const inv = data as Row | null;
+    if (!inv) return { ok: false, error: NOT_FOUND };
+    if (inv.credit_note_of) return { ok: false, error: "K dobropisu další dobropis nevzniká." };
+    if (inv.status === "stornovana") return { ok: false, error: "Faktura je stornovaná." };
+    const origNumber = String(inv.number ?? "").trim();
+    const jobId = typeof inv.order_id === "string" ? inv.order_id : null;
+    if (!origNumber || !jobId) return { ok: false, error: "Dobropis jde vystavit jen k faktuře, která patří zakázce." };
+    const job = await getJob(jobId);
+    if (!job) return { ok: false, error: "Zakázka faktury nenalezena." };
+
+    const subtotal = Number(inv.subtotal) || 0;
+    const rate = Number(inv.vat_rate) || 0;
+    const full = input.amountNet === null || input.amountNet === undefined;
+    const amountNet = full ? subtotal : round2(Number(input.amountNet));
+    if (!Number.isFinite(amountNet) || amountNet <= 0) return { ok: false, error: "Zadej částku dobropisu bez DPH (větší než 0)." };
+    // dosud dobropisováno → dohromady nejvýš částka faktury
+    const { data: prev } = await db.from("invoices").select("number, subtotal").eq("credit_note_of", invoiceId);
+    const prevRows = (prev ?? []) as { number: string; subtotal: unknown }[];
+    const credited = round2(prevRows.reduce((n, r) => n + (Number(r.subtotal) || 0), 0));
+    if (round2(credited + amountNet) > subtotal + 0.005) {
+      return { ok: false, error: `Dobropis by přesáhl fakturu: faktura ${subtotal.toFixed(2)} bez DPH, už dobropisováno ${credited.toFixed(2)}.` };
+    }
+
+    let items: DocItem[];
+    if (full && credited === 0) {
+      const { data: its } = await db.from("invoice_items").select("description, quantity, unit, unit_price, vat_rate, position").eq("invoice_id", invoiceId).order("position");
+      items = ((its ?? []) as Row[]).map((it) => ({
+        description: String(it.description ?? ""), quantity: Number(it.quantity) || 0, unit: String(it.unit ?? "ks"),
+        unitPrice: Number(it.unit_price) || 0, vatRate: Number(it.vat_rate) || 0,
+      }));
+      // faktura bez položek v evidenci (mimo systém) nebo položky nesedí na částku → jedna řádka na celou částku
+      if (!items.length || Math.abs(computeTotals(items).subtotal - subtotal) > 0.05) {
+        items = [{ description: `Dobropis faktury č. ${origNumber}`, quantity: 1, unit: "ks", unitPrice: subtotal, vatRate: rate }];
+      }
+    } else {
+      items = [{ description: `${full ? "Dobropis" : "Částečný dobropis"} faktury č. ${origNumber}${reason ? ` — ${reason}` : ""}`.slice(0, 300), quantity: 1, unit: "ks", unitPrice: amountNet, vatRate: rate }];
+    }
+
+    // číslo: D-<faktura>, další D2-<faktura>…
+    const taken = new Set(prevRows.map((r) => r.number));
+    let number = `D-${origNumber}`;
+    for (let i = 2; taken.has(number) && i < 50; i++) number = `D${i}-${origNumber}`;
+    const { data: clash } = await db.from("invoices").select("id").eq("number", number).maybeSingle();
+    if (clash) return { ok: false, error: `Doklad ${number} už existuje — obnov stránku.` };
+
+    const dueDate = addDaysIso(issueDate, 14);
+    const doc = await buildInvoiceDoc(job, { number, issueDate, taxableDate: issueDate, dueDays: 14, preparedBy: (user.fullName || "").trim() || undefined, payments: null });
+    const origIssue = typeof inv.issue_date === "string" ? inv.issue_date.slice(0, 10) : undefined;
+    const pdf = await renderInvoicePdf({
+      ...doc, items, payments: undefined, settled: undefined, note: undefined, deliveryNoteNumber: undefined,
+      variableSymbol: String(inv.variable_symbol ?? doc.variableSymbol),
+      currency: String(inv.currency ?? doc.currency ?? "CZK"),
+      creditNote: { ofNumber: origNumber, ofIssueDate: origIssue, reason: reason || undefined },
+    });
+    const path = jobFilePath(jobId, crypto.randomUUID(), `Dobropis-${number}.pdf`);
+    const { error: upErr } = await db.storage.from("job-files").upload(path, pdf, { contentType: "application/pdf", upsert: false });
+    if (upErr) return { ok: false, error: `PDF dobropisu se nepodařilo uložit: ${upErr.message}` };
+
+    const totals = computeTotals(items);
+    const { data: created, error } = await db.from("invoices").insert({
+      number, order_id: jobId, customer_id: inv.customer_id ?? null, variable_symbol: inv.variable_symbol ?? null,
+      issue_date: issueDate, taxable_date: issueDate, due_date: dueDate, currency: inv.currency ?? "CZK",
+      subtotal: totals.subtotal, vat_rate: rate, vat_amount: totals.vatTotal, total: totals.total, status: "vystavena",
+      note: reason || null, storage_path: path, owner_id: inv.owner_id ?? user.id, credit_note_of: invoiceId, credit_reason: reason || null,
+    } as never).select("id").single();
+    if (error || !created) {
+      try { await db.storage.from("job-files").remove([path]); } catch { /* úklid je best-effort */ }
+      return { ok: false, error: translateDbError(error?.message ?? "Dobropis se nepodařilo zapsat.") };
+    }
+    const id = (created as { id: string }).id;
+    const { error: itErr } = await db.from("invoice_items").insert(items.map((it, i) => ({
+      invoice_id: id, description: it.description, quantity: it.quantity, unit: it.unit || "ks", unit_price: it.unitPrice, vat_rate: it.vatRate, position: i,
+    })) as never);
+    if (itErr) console.error(`[issued-invoices] Položky dobropisu se nepodařilo uložit: ${itErr.message}`);
+    await logAudit({
+      action: "credit_note_issued", entity: "invoices", entityId: id,
+      diff: { number, invoice: origNumber, jobId, net: totals.subtotal, gross: totals.total, full: full && credited === 0, reason: reason || null },
+      actor: userActor(user),
+    });
+    revalidatePath("/issued-invoices");
+    return { ok: true, id, number, net: totals.subtotal, gross: totals.total };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? translateDbError(err.message) : "Neočekávaná chyba." };
+  }
 }

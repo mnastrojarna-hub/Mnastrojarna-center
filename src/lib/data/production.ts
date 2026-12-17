@@ -65,7 +65,7 @@ export async function fetchJobClosingInfo(db: JobsDb, jobId: string, margins: bo
 export async function fetchJobVat(db: JobsDb, jobId: string): Promise<JobVat> {
   if (!isUuid(jobId)) return jobVatOf(null);
   const { data, error } = await db.from("invoices").select("subtotal, total, status")
-    .eq("order_id", jobId).neq("status", "stornovana").order("issue_date", { ascending: false }).limit(1);
+    .eq("order_id", jobId).neq("status", "stornovana").is("credit_note_of", null).order("issue_date", { ascending: false }).limit(1);
   warn("vat", error);
   return jobVatOf(((data ?? []) as { subtotal: unknown; total: unknown }[])[0] ?? null);
 }

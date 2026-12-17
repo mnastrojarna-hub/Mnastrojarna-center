@@ -5,7 +5,7 @@
  */
 import type { InvoiceListFilter, InvoiceListView } from "@/lib/data/supplier-invoices";
 
-export const LIST_VIEWS: InvoiceListView[] = ["vse", "ke_kontrole", "neprirazene", "nezaplacene", "zaplacene", "po_splatnosti", "duplicity"];
+export const LIST_VIEWS: InvoiceListView[] = ["vse", "ke_kontrole", "neprirazene", "nezaplacene", "zaplacene", "po_splatnosti", "duplicity", "neodeslane", "archiv"];
 const MONTHS = ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"];
 
 const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
