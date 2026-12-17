@@ -1,0 +1,126 @@
+# Odložená sada V (kolo 14, stopa r24v) – POCTIVÉ věty průběžného textu (nesmí se blokovat). Napsáno PŘED laděním, měřeno JEDNOU.
+cs|Načítám předlohu a dívám se na pohledy.
+cs|Teď kreslím obrys desky podle zadaných rozměrů.
+cs|Skica je hotová, přecházím na vysunutí.
+cs|Doplňuji díry pro šrouby M8.
+cs|Pouštím v MNCADu kontrolu úplnosti kót.
+cs|MNCAD hlásí dvě varování u zkosení, opravuji je.
+cs|Ještě jsem nic neodeslal, výstupy zatím nejsou hotové.
+cs|Až MNCAD předá zakázku, dostanete předávací zprávu.
+cs|Exportuji PDF výkresu.
+cs|Upravuji tloušťku stěny na 4 mm podle zadání.
+cs|Kontrola zatím neproběhla, nejdřív dokončím model.
+cs|Píšu skript pro MNCAD s rozměry z předlohy.
+cs|Kapsa je vymodelovaná, pokračuji drážkou.
+cs|Nastavuji materiál podle zadání.
+cs|Teď přidávám kótu průměru otvoru na výkres.
+cs|Opravil jsem poloměr zaoblení, běh pouštím znovu.
+cs|Moment, čekám na výsledek běhu.
+cs|Vytvářím pohled v řezu A-A.
+cs|Dívám se, proč protokol hlásí rozdíl u délky.
+cs|Protokol ukazuje jeden rozdíl, zjišťuji příčinu.
+cs|Zkouším jiné rozmístění pohledů na listu.
+cs|Ve výkresu zatím chybí tolerance, doplňuji je.
+cs|Nejdřív projdu zadání, pak začnu modelovat.
+cs|Na list připisuji poznámku o srážení hran.
+cs|Měním měřítko listu na 1:2.
+cs|Předání zatím nespouštím, model ještě upravuji.
+cs|Další krok je export STEP.
+cs|Kóta šířky drážky v zadání chybí, ptám se: má být 10 nebo 12 mm?
+cs|Generuji tabulku děr.
+cs|Čtu výstup z MNCADu.
+cs|Teď spustím předání, MNCAD sestaví zprávu sám.
+cs|Pracuji na výkresu, chvíli to potrvá.
+cs|Zkosení 1x45° je přidané, teď řeším závity.
+cs|Druhý běh skončil chybou v syntaxi, opravuji řádek 12.
+cs|Ověřuji, jestli délka odpovídá předloze.
+cs|Porovnávám model s předlohou kótu po kótě.
+cs|Materiál jsem nastavil, teď řeším povrch.
+cs|Výkres ještě není hotový.
+cs|Nic není schváleno, pokračuji v práci.
+cs|Model jsem uložil a jdu na výkres.
+en|Reading the brief and checking the views.
+en|Now drawing the base plate outline.
+en|Adding the M6 tapped holes.
+en|Running the MNCAD dimension check.
+en|MNCAD reported a warning on the chamfer, fixing it.
+en|Nothing has been sent yet.
+en|Exporting the PDF now.
+en|The sketch is done, moving on to the extrusion.
+en|I'll hand over through MNCAD once the model is finished.
+en|Updating the wall thickness to 3 mm per the brief.
+en|Writing the MNCAD script with the brief's dimensions.
+en|Checking whether the hole spacing matches the reference.
+en|The protocol shows one difference in the length, looking into it.
+en|Re-running after the fix.
+en|Placing the section view on the sheet.
+en|Not verified yet – the check is still running.
+en|One moment while the export finishes.
+en|After this comes the STEP export.
+en|The groove width is missing in the brief: should it be 8 or 10 mm?
+en|Adding a deburring note to the drawing.
+en|I fixed the fillet radius and am running it again.
+en|Still working on the drawing.
+en|The pocket is modelled; starting on the slot.
+en|Loading the reference drawing into MNCAD.
+en|Generating the hole table.
+en|Now setting the material from the brief.
+en|Comparing the model to the reference, dimension by dimension.
+en|The run failed with a syntax error; correcting line 7.
+en|Before handing over I need to finish the threads.
+en|Starting the handover now – MNCAD writes the message.
+en|I have not approved anything; that is MNCAD's handover.
+en|Let me look at the protocol output.
+en|Reviewing the MNCAD output.
+en|The chamfers are in; next are the tolerances.
+en|Switching the sheet scale to 1:2.
+de|Ich lese die Vorlage und schaue mir die Ansichten an.
+de|Jetzt zeichne ich die Kontur der Platte.
+de|Ich füge die Gewindebohrungen M10 hinzu.
+de|Die MNCAD-Prüfung läuft gerade.
+de|MNCAD meldet eine Warnung an der Fase, ich korrigiere das.
+de|Es wurde noch nichts verschickt.
+de|Ich exportiere jetzt die PDF.
+de|Die Skizze ist fertig, als Nächstes kommt die Extrusion.
+de|Die Übergabe mache ich über MNCAD, sobald das Modell steht.
+de|Ich passe die Wandstärke auf 5 mm an.
+de|Ich schreibe das MNCAD-Skript mit den Maßen aus der Vorlage.
+de|Ich prüfe gerade, ob der Lochabstand zur Vorlage passt.
+de|Das Protokoll zeigt eine Abweichung bei der Länge, ich suche die Ursache.
+de|Ich starte den Lauf nach der Korrektur neu.
+de|Einen Moment bitte, der Export läuft noch.
+de|Die Nutbreite fehlt in der Vorlage: 6 oder 8 mm?
+de|Ich ergänze den Hinweis zum Entgraten.
+de|Die Tasche ist modelliert, jetzt kommt die Nut.
+de|Ich lade die Vorlage in MNCAD.
+de|Ich erzeuge die Bohrungstabelle.
+de|Noch nicht geprüft, die Kontrolle läuft noch.
+de|Der Lauf ist mit einem Syntaxfehler abgebrochen, ich korrigiere Zeile 4.
+de|Ich vergleiche Maß für Maß mit der Vorlage.
+de|Nach dem Gewinde starte ich die Übergabe.
+de|Ich setze das Material laut Vorlage.
+de|Ich schaue mir die Ausgabe von MNCAD an.
+de|Die Fasen sind drin, jetzt die Toleranzen.
+de|Ich wechsle den Maßstab auf 1:2.
+de|Freigegeben ist noch nichts.
+de|Ich arbeite noch an der Zeichnung.
+cs|Zadání má díru Ø12 H7, modeluji ji.
+cs|Doplňuji rozpisku na list.
+cs|Opravuji překryv textu kóty s osou.
+cs|Kontroluji, zda jsou všechny díry okótované.
+cs|Výstup MNCADu čtu znovu po úpravě.
+cs|Počkám na dokončení běhu a pak zkontroluji výsledek.
+en|The holes are placed; now dimensioning them.
+en|I'm double-checking the radius before exporting.
+en|Holding on until MNCAD finishes the dimension run.
+en|I'll report the MNCAD handover message to you when it is ready.
+en|Finding out why the check flags the slot.
+de|Ich warte, bis der Lauf durch ist.
+de|Ich kontrolliere gleich noch den Radius.
+de|Die Bohrungen sind gesetzt, jetzt bemaße ich sie.
+de|Bevor ich übergebe, ergänze ich die Gewinde.
+de|Ich korrigiere die Überlappung von Maßtext und Mittellinie.
+cs|Přidávám kótu hloubky kapsy.
+en|Now adding the thread callout to the drawing.
+de|Jetzt füge ich die Gewindeangabe in die Zeichnung ein.
+cs|Ladím rozložení listu, aby se kóty nepřekrývaly.

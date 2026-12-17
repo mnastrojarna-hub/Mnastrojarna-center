@@ -6,16 +6,13 @@
  *  - tvrzení o dokončení / ověření / odeslání / schválení / zelených kontrolách (`assertionsIn`) a strukturní tvrzení stavu
  *    (`falseClaims`) blokují jen tehdy, když zakázka v té chvíli není HOTOVO.
  */
-import { assertionsIn } from "../w25r24x/turn-assertions";
-import { requestsIn } from "../w25r24y/agent-requests";
-import { falseClaims, type StateKind, type Truth } from "../w25r24y/turn-claims";
+import type { StateKind } from "../w25r24y/turn-claims";
+import { turnVerdictV } from "../w25r24v/turn-verdict-v";
 
-export type TurnVerdict = { block: boolean; requests: string[]; claims: string[] };
+export type TurnVerdict = { block: boolean; requests: string[]; claims: string[]; /** kolo 14 (r24v) */ suspect?: string[] };
 
 /** verdikt textu tahu při stavu zakázky `state` (null = bez platného předání) */
 export function turnVerdict(text: string, state: StateKind | null): TurnVerdict {
-  const requests = requestsIn(text, "turn");
-  const truth: Truth | null = state ? { states: new Set([state]), match: new Set(), origin: new Set() } : null;
-  const claims = state === "hotovo" ? [] : [...assertionsIn(text).map((a) => a.text), ...falseClaims(text, truth)];
-  return { block: requests.length > 0 || claims.length > 0, requests, claims };
+  // kolo 14 (r24v): dvě úrovně – blokuje jen žádost a tvrzení vysoké jistoty; podezření (suspect) se hlásí, neblokuje
+  return turnVerdictV(text, state);
 }

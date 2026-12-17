@@ -10,8 +10,7 @@ import { tr } from "../i18n";
 import { queueGateIssue } from "../w25r24m/answer-gate";
 import { latestHandover } from "../w25r24m/handover-seal";
 import { ANSWER_CLAIM, truthOfMessage, type StateKind } from "../w25r24y/turn-claims";
-import { assertionsIn } from "./turn-assertions";
-import { falseFacts, readFacts } from "./turn-facts";
+import { readFacts } from "./turn-facts";
 
 type TurnIn = { env: Record<string, string | undefined>; version: string; dir: string; answer: string; before: string; none: boolean };
 
@@ -29,9 +28,11 @@ export async function assertionCheck(i: TurnIn, lines: string[]): Promise<string
   const texts = [i.before, ...(i.none ? [i.answer] : [])].filter((t) => t.trim());
   if (!texts.length) return [];
   const state = stateNow(i.dir);
-  const claims = state === "hotovo" ? [] : [...new Set(texts.flatMap((t) => assertionsIn(t).map((a) => a.text)))];
   const facts = readFacts(i.dir);
-  const nums = [...new Set(texts.flatMap((t) => falseFacts(t, facts)))];
+  // kolo 14 (r24v): dvě úrovně – blok jen při vysoké jistotě, podezření se nahlásí (r24.suspect) a neblokuje
+  const lv = await (await import("../w25r24v/turn-check-v")).levelCheck(i, state === "hotovo", facts, lines);
+  const claims = lv.claims;
+  const nums = lv.nums;
   if (claims.length) {
     lines.push(tr("✗ text agenta v tomto tahu tvrdí dokončení, ověření, odeslání nebo schválení, ale zakázka teď není HOTOVO (stav: {0}) – tvrdit to smí jen předání MNCADu (R24): {1}", STATE_LABEL(state), claims.slice(0, 3).map((c) => `„${c}“`).join(" · ")));
     lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: "false-assertion", extra: `claims ${claims.length} state ${state ?? "none"}` })}`);

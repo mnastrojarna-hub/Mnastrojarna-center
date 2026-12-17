@@ -4315,6 +4315,8 @@ export const EN: Record<string, string> = {
  "I – bez úpravy (mezera)": "I – square (gap)",
  "ℹ „{0}“ se neobnovuje: {1}": "ℹ “{0}” is not refreshed: {1}",
  "ℹ {0} chybí – vzor je podepsaná zpráva z deníku předání (znovu zapíše: mncad zprava --out {1})": "ℹ {0} is missing – the reference is the signed message from the handover journal (rewrite it: mncad message --out {1})",
+ "ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"": "ℹ {0}: {1} sentence(s) of this turn may claim done / sent / verified (lower confidence, not blocked) – automatic reporting is off, report by hand: mncad report \"{0}\"",
+ "ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – zařazeno k týdennímu ladění detektoru: {2} nových hlášení": "ℹ {0}: {1} sentence(s) of this turn may claim done / sent / verified (lower confidence, not blocked) – queued for the weekly detector tuning: {2} new report(s)",
  "ℹ automatické hlášení selhalo: {0}": "ℹ automatic report failed: {0}",
  "ℹ bez okna 2D výkresu nemá příkaz účinek: {0} – otevřete záložku 2D výkresu v aplikaci": "ℹ without the 2D drawing window the command has no effect: {0} – open the 2D drawing tab in the app",
  "ℹ čára {0} je otevřená – její konce navazují na {1}": "ℹ polyline {0} is open – its ends join {1}",

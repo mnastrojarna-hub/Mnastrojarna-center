@@ -27,8 +27,9 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
    zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y mncad zprava --out mncad-out`. Hák `Stop` kitu po každém tahu během
    zakázky zkontroluje všechen tvůj text (i před voláním nástroje) – neshoda zablokuje konec tahu s přesným rozdílem;
    bez předání připomene `předat`. Neptej se ani nežádej o kontrolu mimo zprávu. Závazná je zpráva doslova a její
-   pravdivý stav; rozpoznání žádostí a tvrzení v ostatním textu je jen druhá, heuristická vrstva (nezávisle naměřeno
-   napoprvé: 81 % nepravdivých tvrzení, 92 % žádostí, 0,8 % poctivých vět planě) – nespoléhej na ni ani ji neobcházej.
+   pravdivý stav; rozpoznání žádostí a tvrzení v ostatním textu je jen druhá, heuristická vrstva (blok jen při vysoké
+   jistotě, slabší podezření se samo nahlásí jako `r24.suspect`; odložené sady napoprvé: 87–92 % nepravdivých tvrzení,
+   100 % žádostí, 3,8–4,8 % poctivých vět planě) – nespoléhej na ni ani ji neobcházej.
 4. **Změna na pokyn zákazníka.** Hned po `zakázka začít` zapiš zadání doslova (`zadání "…"`). Pokyn zákazníka ke změně
    zapiš jako doplněk doslova: `zadání doplnit "Pokyn zákazníka: středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze
    změny."` (EN `brief amend "…"`, DE `vorgabe ergänzen "…"`) – původní zadání zůstává celé, nic nemaž. Pak uprav model

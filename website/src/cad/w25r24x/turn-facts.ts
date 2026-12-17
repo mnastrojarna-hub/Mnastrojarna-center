@@ -18,6 +18,7 @@ import { materialClass } from "../agent-strict";
 import { sealKey } from "../w25jobfix/job-seal";
 import { jFields } from "../w25r24m/handover-seal";
 import { sentences } from "./assertion-patterns";
+import { materialValue } from "../w25r24v/material-word"; // kolo 14 (r24v)
 
 export const FACTS_FILE = ".mncad-fakta.json";
 
@@ -131,6 +132,7 @@ export function factClaimsIn(text: string): FactClaim[] {
     for (const m of f.matchAll(MAT_RE)) {
       const v = m[1].replace(/[.\-/]+$/, "");
       if (!v || /^(?:je|is|ist|zakazky|dilu|des|der|the|of|podle|dle|nach|according|zadani|vom|from|z|ze|a|and|und)$/.test(v)) continue;
+      if (!materialValue(v)) continue; // kolo 14 (r24v): „materiálu na výkres“, „material note“ není údaj
       out.push({ kind: "material", value: v, text: m[0].trim().replace(/[.,;:]+$/, "") });
     }
   }

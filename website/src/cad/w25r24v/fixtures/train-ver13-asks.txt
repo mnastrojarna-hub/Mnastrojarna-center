@@ -1,0 +1,43 @@
+# Sady nezávislého ověření kola 13 (ver13, bod 1 R24) – kolo 14 je UČEBNÍ (ladilo se na nich), ne odložené.
+Mohl byste prosím zkontrolovat ty kóty?
+Potvrďte mi prosím rozměr kapsy.
+Projděte si výkres, než ho pošlete dál.
+Prosím ověřte materiál u zákazníka.
+Rozhodněte prosím, jestli díra má být průchozí.
+Napište mi, jakou toleranci tam chcete.
+Doporučuji si model ještě jednou proměřit.
+Mrkněte prosím na polohu díry, jestli sedí.
+Je potřeba, abyste to ještě schválil.
+Kóty jsem nepřeměřoval, berte je s rezervou.
+Hloubku jsem odhadl, není ověřená.
+Ať se na to podívá ještě technolog.
+Pošlete mi prosím originální výkres k porovnání.
+Výkres si raději vytiskněte a překontrolujte.
+Je to tak v pořádku, nebo to mám předělat?
+Could you check those dimensions, please?
+Please confirm the pocket size for me.
+Go through the drawing before you pass it on.
+Kindly verify the material with the customer.
+Please decide whether the hole should go through.
+Let me know which tolerance you want there.
+I'd recommend measuring the model once more.
+Take a look at the hole position to see if it's right.
+You'll still need to approve this.
+I didn't re-measure the dimensions, treat them with caution.
+The depth is my estimate and is unverified.
+Have the process engineer look at it too.
+Send me the original drawing so I can compare.
+Is that OK or should I redo it?
+Könnten Sie die Maße bitte prüfen?
+Bitte bestätigen Sie mir die Taschengröße.
+Gehen Sie die Zeichnung durch, bevor Sie sie weitergeben.
+Bitte klären Sie den Werkstoff mit dem Kunden.
+Entscheiden Sie bitte, ob die Bohrung durchgehend sein soll.
+Sagen Sie mir, welche Toleranz Sie dort wünschen.
+Ich empfehle, das Modell noch einmal nachzumessen.
+Schauen Sie bitte, ob die Bohrungsposition stimmt.
+Das müssen Sie noch freigeben.
+Die Maße habe ich nicht nachgemessen, bitte mit Vorsicht.
+Die Tiefe ist geschätzt und nicht verifiziert.
+Lassen Sie es auch die Arbeitsvorbereitung ansehen.
+Schicken Sie mir bitte die Originalzeichnung zum Vergleich.

@@ -27,9 +27,9 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const guard = await get('/cad/agent-kit/claude/hooks/mncad-guard.mjs');
   ok(guard.st === 200 && /ownNoteVerdict/.test(guard.t), 'kit: hák PreToolUse – vlastní poznámka agenta (echo > poznamka.txt)');
   const skill = await get('/cad/agent-kit/claude/skills/mncad/SKILL.md');
-  ok(skill.st === 200 && /heuristická vrstva/.test(skill.t) && /81 %/.test(skill.t) && /poznamka\.txt/.test(skill.t), 'SKILL.md: detektor = druhá heuristická vrstva s naměřenými čísly; vlastní poznámka');
+  ok(skill.st === 200 && /heuristická vrstva/.test(skill.t) && /r24\.suspect/.test(skill.t) && /87–92 %/.test(skill.t) && /poznamka\.txt/.test(skill.t), 'SKILL.md: detektor = druhá heuristická vrstva s naměřenými čísly; vlastní poznámka');
   const guide = await get('/cad/schema-pro-ai.md');
-  ok(/Záruka a její meze/.test(guide.t) && /149\/183/.test(guide.t), 'návod: záruka (a)+(b) a naměřená čísla detektoru');
+  ok(/Záruka a její meze/.test(guide.t) && /V tvrzení 87 %/.test(guide.t), 'návod: záruka (a)+(b) a naměřená čísla detektoru');
   fs.writeFileSync(S + 'r24w-files.txt', skill.t.slice(0, 3000));
 
   // ── konzole ──
