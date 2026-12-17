@@ -19,6 +19,7 @@ import { MemoryWorkspace } from "../engine/memory-workspace";
 import { finalizeReport } from "../engine/protocol";
 import { runReport } from "../engine/run-protocol";
 import { forgetLastLink } from "../engine/share-out";
+import { delayFirstCall, stepClock } from "../w25stab/test-clock";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -41,6 +42,16 @@ export const normLine = (l: string): string =>
     .replace(/\d{4}-\d{2}-\d{2}/g, "DATE")
     .replace(/\d+/g, "N");
 
+type Kernel = Parameters<typeof runReport>[2]["kernel"];
+async function runExample(script: string, kernel: Kernel, now: () => number) {
+  forgetLastLink();
+  return finalizeReport(await runReport(new MemoryWorkspace(), script, { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now }));
+}
+const missingLines = (doc: string[], protocol: string): string[] => {
+  const actual = new Set(protocol.split("\n").map(normLine));
+  return doc.filter((l) => !actual.has(normLine(l)));
+};
+
 describe("dokumentace sdílení = skutečný výstup (bod 16)", async () => {
   setLang("cs");
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer, share: { page: PAGE, store: null, linkPage: PAGE } });
@@ -52,13 +63,28 @@ describe("dokumentace sdílení = skutečný výstup (bod 16)", async () => {
   it("každý řádek příkladu v návodu je ve skutečném stručném protokolu (CLI --share-store off)", async () => {
     const ex = guideShareExample(AGENT_GUIDE);
     expect(ex.lines.length).toBeGreaterThanOrEqual(4);
-    forgetLastLink();
-    const r = finalizeReport(await runReport(new MemoryWorkspace(), ex.script, { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.now() }));
+    // vlna 25 kolo 14 (stab): deterministické hodiny – časová pole Σ (`t=`, `slow=`) nejsou obsahem návodu; na nástěnných
+    // hodinách studený start (první příkaz ≥ 0,1 s) přidal `slow=L1:new:0.1` a test padal podle zátěže (w25stab/test-clock.ts)
+    const r = await runExample(ex.script, kernel, stepClock());
     if (process.env.A4_OUT) fs.writeFileSync(path.join(process.env.A4_OUT, "doc-example.short.txt"), r.protocol);
-    const actual = new Set(r.protocol.split("\n").map(normLine));
-    const missing = ex.lines.filter((l) => !actual.has(normLine(l)));
+    const missing = missingLines(ex.lines, r.protocol);
     expect(missing, `chybí ve výstupu:\n${missing.join("\n")}\n--- skutečný výstup:\n${r.protocol}`).toEqual([]);
+    // stejný skript na týchž hodinách = stejný protokol (bez proměnných dat odkazu)
+    const again = await runExample(ex.script, kernel, stepClock());
+    expect(again.protocol.split("\n").map(normLine)).toEqual(r.protocol.split("\n").map(normLine));
   });
+
+  it("kolo 14: porovnání s návodem časová pole nemaskuje a skutečně pomalý příkaz se na skutečných hodinách dál hlásí v Σ `slow=`", async () => {
+    const ex = guideShareExample(AGENT_GUIDE);
+    const r = await runExample(ex.script, kernel, stepClock());
+    // Σ s navíc hlášeným pomalým příkazem (to, co dřív přinesl studený start) se s návodem NEshoduje – pole se nemaskuje
+    const withSlow = r.protocol.replace(/^(Σ .*)$/m, "$1 slow=L1:new:0.1");
+    expect(missingLines(ex.lines, withSlow)).toEqual([ex.lines.find((l) => l.startsWith("Σ "))]);
+    // skutečně pomalý příkaz (jádro na prvním exportu čeká 1,5 s) na nástěnných hodinách → Σ slow=L3:<op>:≥1.5
+    const slow = await runExample('nový díl "Pomalý"\nkvádr 10 10 10\nexport step\n', delayFirstCall(kernel, 1500, ["exportFile"]), () => Date.now());
+    const sigma = slow.protocol.split("\n").find((l) => l.startsWith("Σ ")) ?? "";
+    expect(sigma, slow.protocol).toMatch(/ slow=L3:[a-z-]+:(1\.[5-9]|[2-9]\.\d|\d{2,}\.\d)\b/);
+  }, 30_000);
 
   it("návod i příručka popisují výstup CLI i konzole a uvádějí verzi, kterou popisují", () => {
     expect(AGENT_GUIDE).toMatch(/konzoli prohlížeče na řádku `URL: …`/);
