@@ -120,7 +120,8 @@ function linkOf(r: ReportPart, rec: HandoverRecord | null): LinkVerdict {
   if (iBad >= 0 && iBad > iOk && iBad > iUnv) return "broken";
   if (iUnv >= 0 && iUnv > iOk) return "unverified";
   if (iOk >= 0) return "verified";
-  if (last && rec?.link?.url === last) return rec.link.verified ? "verified" : "broken";
+  // kolo 14 (int14, cizí agent T03): neověřený odkaz zprávy BLOKOVÁNO (w25msg4/blocked-link.ts) = unverified, ne broken
+  if (last && rec?.link?.url === last) return rec.link.verified ? "verified" : rec.link.unverified ? "unverified" : "broken";
   if (!last) return blockedLinkVerdict(rec) ?? "none"; // kolo 13 (msg4): odkaz zprávy BLOKOVÁNO (w25msg4/blocked-link.ts)
   return "unverified";
 }

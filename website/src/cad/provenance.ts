@@ -297,7 +297,7 @@ export const outputOriginOf = (key: string): Origin | null => outputOrigins.get(
  * původ a odkaz, který `předat … odkaz` předal, s výsledkem ověření jako příjemce. Z něj čte hlavička J / P ověření odkazu
  * (engine/agent-state.ts) – protokol předání a hlavička se nerozejdou. Jen v paměti relace, nikdy do souboru.
  */
-export type HandoverRecord = { state: string; origin: OriginKind; link: { url: string; verified: boolean } | null; at: string };
+export type HandoverRecord = { state: string; origin: OriginKind; link: { url: string; verified: boolean; /** kolo 14 (int14): odkaz zprávy BLOKOVÁNO nikdo jako příjemce neověřoval – J link=unverified, ne broken */ unverified?: true } | null; at: string };
 const handovers = new Map<string, HandoverRecord>();
 export function rememberHandover(key: string, h: HandoverRecord): void {
   handovers.set(key, h);

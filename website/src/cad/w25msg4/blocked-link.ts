@@ -15,7 +15,7 @@ export async function syncBlockedLink(doc: CadDoc, link: MsgLink | null): Promis
   const key = outputOriginKey(jobOf(doc)?.id, modelRev(doc));
   const rec = handoverOf(key);
   if (!rec || rec.link) return; // odkaz předání (ověřený branou QR / `předat … odkaz`) má přednost
-  rememberHandover(key, { ...rec, link: { url: link.url, verified: link.verified } });
+  rememberHandover(key, { ...rec, link: { url: link.url, verified: link.verified, ...(link.verified ? {} : { unverified: true as const }) } });
 }
 
 /** J pro BLOKOVÁNO bez odkazu v běhu: odkaz ze záznamu předání (ověřený / neověřený), jinak null = beze změny */
