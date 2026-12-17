@@ -406,6 +406,9 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     });
     hooks.opEnd(null, "out:write", Date.now() - t1);
   }
+  // vlna 25 kolo 14 (drw5, T05): řádek D po zápisu výstupů (soubor přepsaný nynější revizí už není `stale=export`)
+  // a ℹ nabídka revize u nevydaného listu, jehož soubor odešel ze starší revize modelu (w25drw5/drawing-revision.ts)
+  if (p.written) (await import("../w25drw5/drawing-revision")).afterOutputs(docs, items.map((x) => x.doc), p.written(), rb);
   return { docs, ...(share ? { share } : {}) };
 }
 

@@ -7,8 +7,9 @@
  *    k08 (EN změna) HOTOVO; správné protějšky d08 / d15 HOTOVO,
  *  - čísla bez jednotky v zadání s jednotkou = K POTVRZENÍ s otázkou (ne HOTOVO, ne BLOKOVÁNO),
  *  - T04 syntetický kotouč s nábojem, polem 16× Ø8 na Ø216 a čelem se zubením: díra začíná na čele (ne na dně drážky),
- *    pole není „doplněno agentem“, díra vrtaná shora nemá „ze spodní strany“, po smazání a novém vytvoření díry žádná
- *    duplicitní kóta a „?“ zůstane; `kóta aN doplní zákazník poloha` = „?“ jen u polohy,
+ *    pole není „doplněno agentem“, díra vrtaná shora nemá „ze spodní strany“, po smazání a novém vytvoření díry se kóta
+ *    smazané díry na novou NEPŘEPOJÍ (kolo 14, drw5 – osiřelá ⚠, předání ji nevydá); `kóta aN doplní zákazník poloha` =
+ *    „?“ jen u polohy,
  *  - materiál „ČSN 11 523“ (ocel) nemá rho.assumed=1.
  */
 import fs from "node:fs";
@@ -130,15 +131,27 @@ describe("A21 kolo 8 (a21e): jednotky, EN tvary, čelo se zubením, „?“ čá
     expect(x.t).not.toMatch(/ze spodní strany/);
   }, 600_000);
 
-  it("T04: smazat a znovu vytvořit díru po úpravě kóty – žádná duplicita, „?“ zůstane (K POTVRZENÍ)", async () => {
+  // vlna 25 kolo 14 (drw5, bod 2): kóta smazaného prvku se už NEPŘEVAZUJE na nový prvek (ani na stejném místě) – zůstane
+  // osiřelá ⚠ drawing.dim-detached a export ji nevydá (BLOKOVÁNO); kolo 8 tu čekalo „převázána“ + K POTVRZENÍ
+  it("T04: smazat a znovu vytvořit díru po úpravě kóty – kóta se nepřepojí, osiřelá ⚠, předání ji nevydá", async () => {
     const x = await run(T04C);
-    expect(x.state, x.p).toBe("K POTVRZENÍ");
-    expect(x.t).toMatch(/kóta 2× Ø6 patřila smazané díře – převázána/);
-    expect(x.t).not.toMatch(/Duplicity \(|ze spodní strany|bez otazníku/);
+    expect(x.state, x.p).toBe("BLOKOVÁNO");
+    expect(x.t).not.toMatch(/převázána/);
+    expect(x.t).toMatch(/a12 2× Ø6\? H7 \(horní\) – prvek modelu, ke kterému se kóta váže, byl smazán; kóta se na jiný prvek nepřepojuje/);
+    expect(x.t).toMatch(/⚠ řádek \d+: list List 1: ruční kóty po změně modelu neodpovídají geometrii \(2\)/);
+    expect(x.t).toMatch(/export odmítnut – osiřelé kóty \(2\): a9 70 \(horní\), a12 2× Ø6\? H7/);
+    expect(x.t).not.toMatch(/ze spodní strany|bez otazníku/);
   }, 600_000);
 
+  /** správná cesta po smazání: zastaralé kóty smazat a úpravu zadat u nového prvku (rada ⚠ drawing.dim-detached) */
+  const T04D = (mark: string) => {
+    const c = T04C.map((l) => (l === "kóta a12 doplní zákazník" ? "kóta a12 doplní zákazník poloha" : l));
+    const i = c.lastIndexOf("výkres dokótovat");
+    return [...c.slice(0, i + 1), "výkres smazat a9", "výkres smazat a12", "výkres tolerance a14 H7", mark, ...c.slice(i + 1)];
+  };
+
   it("T04: `kóta aN doplní zákazník poloha` – „?“ jen u polohy, výstup PDF projde, K POTVRZENÍ", async () => {
-    const x = await run(T04C.map((l) => (l === "kóta a12 doplní zákazník" ? "kóta a12 doplní zákazník poloha" : l)));
+    const x = await run(T04D("kóta a14 doplní zákazník poloha"));
     expect(x.t).toMatch(/tolerance polohy dodá zákazník \(rozměr zůstává bez „\?“\)/);
     expect(x.state, x.p).toBe("K POTVRZENÍ");
     expect(x.t).toMatch(/poloha\?/);

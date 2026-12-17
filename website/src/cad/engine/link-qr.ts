@@ -9,6 +9,7 @@ import type { Code, CodeEntryInit } from "./codes";
 import { coded, say, type OpCtx } from "./ops/util";
 import { plainName } from "./files";
 import { runOf } from "./run-doc";
+import { linkFailCode } from "../w25drw5/link-unverified";
 
 type Emit = { console(...lines: string[]): void; ok(text: string): void; code(code: Code, o?: CodeEntryInit & { indent?: string }): void };
 type Deliver = (f: { name: string; mime: string; data: Uint8Array; format: string }, what: string, label: string) => Promise<{ name: string } | null>;
@@ -40,7 +41,7 @@ export async function verifyFileLinkCmd(ctx: OpCtx, e: Emit, url: string): Promi
     e.ok(text);
     ctx.report.measure(ctx.line, "link", `ok=1 kind=file name=${JSON.stringify(r.name)} bytes=${r.bytes} mime=${r.mime} pdf=${r.pdf ? 1 : 0} direct=${r.direct ? 1 : 0} sha256=${r.sha256} exp=${exp} url=${r.url}`, { data: r });
   } else {
-    e.code("share.link-broken", { args: [r.reason, r.text] });
+    e.code(linkFailCode(r.reason), { args: [r.reason, r.text] });
     ctx.report.measure(ctx.line, "link", `ok=0 kind=file reason=${r.reason} url=${r.url}`, { data: r });
   }
 }

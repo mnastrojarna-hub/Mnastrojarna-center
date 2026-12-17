@@ -684,7 +684,12 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
   const keys = Object.keys(p) as (keyof AnnPatch)[];
   for (const k of keys) if (!ALLOWED_KEYS[a.type].includes(k)) throw bad(KEY_NAME[k]);
   const opt = (s: string | undefined) => (s === undefined ? undefined : s.trim() ? s : undefined);
-  if (p.shift && "at" in a && a.type !== "callout") {
+  // vlna 25 kolo 14 (drw5): i popis díry (callout) se posouvá – text a koleno odkazu, šipka zůstává na díře; ruční poloha
+  // přežije přegenerování Chytrých kót (keepPlacement)
+  if (p.shift && a.type === "callout") {
+    const d: Vec2 = [p.shift[0] / scale, -p.shift[1] / scale];
+    a = { ...a, at: [a.at[0] + d[0], a.at[1] + d[1]] as Vec2, ...(a.auto ? { placed: "user" as const } : {}) };
+  } else if (p.shift && "at" in a) {
     // posun popisku značky: mm listu (y nahoru) → souřadnice poznámky; drsnost / základna bez odkazu dostane odkaz na původní místo
     const d: Vec2 = [p.shift[0] / scale, -p.shift[1] / scale];
     const moved = { ...a, at: [a.at[0] + d[0], a.at[1] + d[1]] as Vec2 };
@@ -705,7 +710,7 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
       return n;
     }
     case "callout":
-      return { ...a, tol: opt(p.suffix) };
+      return p.suffix !== undefined ? { ...a, tol: opt(p.suffix) } : a;
     case "note":
       return { ...a, text: p.text ?? a.text };
     case "text":
@@ -724,7 +729,7 @@ const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", cal
 const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná" };
 const ALLOWED_KEYS: Record<DrawingAnnotation["type"], (keyof AnnPatch)[]> = {
   dim: ["offset", "text", "suffix", "aux"],
-  callout: ["suffix"],
+  callout: ["suffix", "shift"],
   note: ["text", "shift"],
   text: ["text", "height", "shift"],
   roughness: ["text", "value", "shift"],

@@ -43,7 +43,8 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
     return;
   }
   // stav: zakázka, deník (posledních 10 řádků) a pět verdiktů tohoto běhu do teď
-  const fin = ctx.report.finish();
+  // vlna 25 kolo 14 (drw5): souhrn aktivního dílu do mezistavu – řádek zakázky a J o témž tělese (w25drw5/job-status-solid.ts)
+  const fin = await (await import("../../w25drw5/job-status-solid")).withActiveDoc(ctx.report.finish(), ctx);
   const v = verdictsOf(fin, r.doc, any);
   const last = any.journal.slice(-10).map((e) => `  ${e.at.slice(0, 19).replace("T", " ")} ${e.line === null ? "L-" : `L${e.line}`} ${e.result} ${e.cmd}${e.codes?.length ? ` [${e.codes.join(",")}]` : ""}`);
   sayKv(

@@ -27,7 +27,7 @@ import { reportLostRefs } from "./lost-refs";
 import { docMateConflicts, reportMateConflicts } from "./mate-conflicts";
 import { reportMaterialConflicts } from "./bom-notes";
 import { StrictState, type StrictMark } from "./strict";
-import { sheetDimOp } from "../w25msg4/open-point";
+import { blockNeutralOp, sheetDimOp } from "../w25msg4/open-point";
 import { RunVerifier, verifyKey } from "./verify";
 import { freshenRunDoc } from "./spring-fresh";
 import { statusKv } from "./kv";
@@ -177,8 +177,9 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
       for (const op of stopOn(rb.entries.slice(b0), 0) ? [] : prog.ops) {
         if (o.signal?.aborted) throw new CadCancelled(); // zrušený běh: další řádky se neprovedou
         // konec bloku příkazů výkresu (jiný příkaz nebo přepnutí listu): nálezy bloku na jeho řádky
-        // kolo 13 (msg4): `kóta aN …` blok výkresu neuzavře – stav listu se posoudí po celém bloku (w25msg4/open-point.ts)
-        if (draw.open && (op.k !== "drawingCmd" || op.cmd.k === "sheet") && !sheetDimOp(op) && (await closeBlock())) break;
+        // kolo 13 (msg4): `kóta aN …` blok výkresu neuzavře – stav listu se posoudí po celém bloku (w25msg4/open-point.ts);
+        // kolo 14 (drw5): ani `zadání` / `přísně` – nemění model ani list
+        if (draw.open && (op.k !== "drawingCmd" || op.cmd.k === "sheet") && !sheetDimOp(op) && !blockNeutralOp(op) && (await closeBlock())) break;
         const label = opLabel(op);
         const before = rb.entries.length;
         const addedBefore = run.added.length;

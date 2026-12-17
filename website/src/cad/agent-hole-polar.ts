@@ -5,14 +5,20 @@
  * na roztečné kružnici Ø216 (nebo poloměr: `polárně R108 11,25`, `polárně 108 úhel 11,25`) pod úhlem 11,25° od první
  * osy roviny kolmé na osu díry (osa Z: od +X k +Y), střed v ose dílu. Dřív šlo zadat jen x y – zaokrouhlené souřadnice
  * ze zadání (105,926; 21,070) daly na výkresu roztečnou kružnici Ø216,002. Poloha se teď počítá ze ZADANÉHO průměru,
- * takže kóta roztečné kružnice je přesně zadaná hodnota. Zápis se převede na běžné „v u v“ (každé „polárně“ = jedna díra,
- * jde kombinovat s „v x y“); nic se tiše nezaokrouhluje.
+ * takže kóta roztečné kružnice je přesně zadaná hodnota. Zápis se převede na běžné „v u v“ (každé „polárně“ = jedna díra);
+ * nic se tiše nezaokrouhluje.
+ *
+ * Vlna 25 kolo 14 (drw5, cizí agent kola 13 T04): `díra 6 hloubka 10 polárně Ø60 5 v 0 0 70` přidalo k polární poloze
+ * DRUHOU polohu [0; 0; 70] (agent myslel výšku čela) – výkres pak psal „4× Ø6“. „polárně“ a „v …“ na jednom řádku se teď
+ * odmítnou s radou: polárně určuje polohu sám (díra začíná na povrchu tělesa), další díra = další řádek nebo pole.
  */
 import { tr } from "./i18n";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const POLAR = new Set(["polarne", "polarni", "polarly", "polar", "polaren"]);
 const ANGLE = new Set(["uhel", "angle", "winkel"]);
+/** poloha „v x y [z]“ (EN at, DE bei) – s „polárně“ na jednom řádku se nekombinuje */
+const AT = new Set(["v", "na", "at", "bei", "poloha", "position", "pos"]);
 const NUM = /^[+-]?(\d+[.,]?\d*|[.,]\d+)°?$/;
 const num = (t: string) => Number(t.replace(",", ".").replace(/°$/, ""));
 /** číslo do tokenu bez exponentu (parser čísel agenta exponent nezná) */
@@ -24,6 +30,8 @@ const tok = (v: number) => {
 /** `polárně Ø216 11,25` → `at u v`; `null` = řádek zápis nemá. Chybný zápis = výjimka s ukázkou. */
 export function polarHoleTokens(tokens: readonly string[]): string[] | null {
   if (!tokens.some((t) => POLAR.has(fold(t)))) return null;
+  const at = tokens.findIndex((t) => AT.has(fold(t)));
+  if (at >= 0) throw new Error(tr("díra polárně: „{0}“ by přidalo další polohu díry – „polárně“ polohu určuje sám (díra začíná na povrchu tělesa); nekombinujte ho s „v x y [z]“: díra 6 hloubka 10 polárně Ø60 5 (další díry: pole kruhové N osa Z nebo další řádek)", tokens.slice(at, at + 4).join(" ")));
   const out: string[] = [];
   for (let i = 0; i < tokens.length; i++) {
     if (!POLAR.has(fold(tokens[i]))) {
