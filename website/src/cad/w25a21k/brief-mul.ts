@@ -60,7 +60,7 @@ export function mulChanges(raw: string, s: string): { at: number; c: MulChange }
     }
   if (mul === null || !CHANGE.test(s)) return [];
   const ws = WHAT.filter(([, re]) => re.test(s)).map(([w]) => w);
-  const what: SetWhat = ws.length ? ws[0] : HOLE.test(s) ? "dia" : "any";
+  const what: SetWhat = ws.length ? ws[0] : HOLE.test(s) ? "dia" : kVerbWhat(s, () => "any"); // kolo 15 (a21m): „Desku prodloužit o polovinu“ = délka
   return [{ at, c: { what, to: 0, mul, text: raw.trim() } }];
 }
 

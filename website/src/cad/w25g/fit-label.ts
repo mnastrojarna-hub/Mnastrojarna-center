@@ -8,5 +8,6 @@ export function fitLabel(label: string, code: string): string {
   const c = code.trim();
   if (!c) return l;
   const esc = c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:^|\\s)${esc}$`).test(l) ? l : `${l} ${c}`;
+  // kolo 15 (a21m, cizí agent kola 14 T05): „Ø42H7 skrz“ – značka uprostřed popisu (za průměrem) se už nepřipojuje znovu
+  return new RegExp(`(?:^|\\s|\\d)${esc}(?![\\p{L}\\d])`, "u").test(l) ? l : `${l} ${c}`;
 }
