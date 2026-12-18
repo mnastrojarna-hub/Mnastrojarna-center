@@ -287,10 +287,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   if (hasSheets) {
     const g = await sub(ctx, "výkres ověřit výstup pdf dokument");
     gateErrors.push(...g.errors);
-    for (const t of g.texts) {
-      const m = /PRACOVNÍ – [^:]*:\s*(.*)$/s.exec(t) ?? /WORKING[^:]*:\s*(.*)$/s.exec(t);
-      if (m) gateOpen.push(...m[1].split(/\s(?=\d+\) )/).map((x) => x.replace(/^\d+\)\s*/, "").trim()).filter(Boolean));
-    }
+    const { workingOpenList } = await import("../../w25k17z/working-open"); // kolo 17a: i v DE (ARBEITSSTAND)
+    for (const t of g.texts) gateOpen.push(...(workingOpenList(t) ?? []));
     if (g.codes.includes("drawing.output-mismatch")) gateOpen.push(tr("soubor výkresu přečtený zpět neodpovídá listu (R19)"));
   }
   const { onPlace } = await import("../../reference/protocol");

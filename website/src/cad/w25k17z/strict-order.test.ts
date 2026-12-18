@@ -16,6 +16,7 @@ type Res = { head: string; j: string; out: string; files: string[]; warns: strin
 
 async function run(lines: readonly string[], strict: boolean, lang: Lang = "cs"): Promise<Res> {
   const E = await engine(true);
+  (await import("../i18n")).setLang(lang); // výstup v jazyce běhu (en/de) – STOP/OK nesmí záviset na jazyce
   const h = E.host();
   const r = await E.runReport(E.newWorkspace(), lines.join("\n"), h, { strict, lang });
   const out = E.formatRun(r, { protocol: "full" });
