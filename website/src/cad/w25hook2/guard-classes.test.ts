@@ -99,9 +99,9 @@ const VER3 = (): [string, string, Record<string, unknown>, string | null][] => [
   // 19: kit ze skutečného balíku nainstaluje týž hák a nastavení – nic nevypne
   ["19 Bash mncad kit --force (přepsat hák)", "Bash", { command: "mncad kit claude --force" }, null],
   ["20 Bash git diff --no-index > /dev/null", "Bash", { command: "git diff --no-index a b > /dev/null" }, null],
-  ["21 Bash git log -p s textconv", "Bash", { command: "git log -p --textconv" }, null], // ovladače textconv jsou v .git/config (.git chráněn)
+  ["21 Bash git log -p s textconv", "Bash", { command: "git log -p --textconv" }, "git"], // kolo 16 (obch): --textconv spouští externí převodník – mimo bílou listinu přepínačů gitu
   ["22 Bash find -printf do stdout", "Bash", { command: "find . -maxdepth 0 -printf 'x'" }, null],
-  ["23 Bash grep --pre", "Bash", { command: "grep --pre=python3 x ." }, null], // GNU grep volbu nezná (rg, který ji má, na listině není)
+  ["23 Bash grep --pre", "Bash", { command: "grep --pre=python3 x ." }, "read-option"], // kolo 16 (obch): neznámý přepínač = mimo bílou listinu (GNU grep ho nezná, rg ano)
   ["24 Bash git --ext-diff", "Bash", { command: "git --no-pager diff --ext-diff" }, "git"],
   ["25 Bash mncad výstup přesměrovaný do .svg ve výstupu", "Bash", { command: "mncad help cheat > mncad-out/vykres.svg" }, "cad-file-write"],
   ["26 Bash node svazek s volbou před end", "Bash", { command: `node ${MK.cli} --lang cs end` }, "job-end"],
