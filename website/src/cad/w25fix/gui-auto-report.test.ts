@@ -12,7 +12,7 @@ const doc = (): CadDoc => ({
   ...emptyDoc("Hřídel Novák"),
   features: [
     { id: "a", name: "Kvádr Novák", type: "box", size: [20, 20, 10], position: [0, 0, 0] },
-    { id: "b", name: "Zaoblení zákazníka", type: "fillet", radius: 50, edges: [] },
+    { id: "b", name: "Zaoblení zákazníka", type: "fillet", radius: 50, edges: [0] },
   ] as unknown as Feature[],
 });
 const res = (failed: boolean): Pick<BuildResult, "status" | "metrics"> =>

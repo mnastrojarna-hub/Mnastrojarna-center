@@ -19,6 +19,7 @@ import { codeEntry, featureWarnCode } from "./engine/codes";
 import type { Entry, RunReport } from "./engine/protocol-types";
 import { getLang } from "./i18n";
 import { featureSigs, guiOperation } from "./w25a15/gui-report";
+import { featureMissingInput } from "./w25gui216/missing-input"; // kolo 16 GUI16-08: chybějící výběr uživatele není chyba MNCADu
 
 export type GuiBuildReport = { report: RunReport; script: string };
 
@@ -43,6 +44,8 @@ export function guiBuildReport(
     if (st.suppressed) continue;
     const sig = sigs?.get(st.id);
     if (sig && known?.has(sig)) continue; // prvek z běhu konzole / API – hlásí ho běh
+    const fm = feats.get(st.id);
+    if (st.ok === false && fm && featureMissingInput(fm)) continue; // GUI16-08: rozepsaný prvek bez výběru (OK je zablokované)
     const code = st.ok === false ? "feature.failed" : featureWarnCode(st);
     const key = `${docKey}\u0000${st.id}\u0000${code}`;
     now.add(key);
