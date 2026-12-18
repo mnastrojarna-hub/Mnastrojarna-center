@@ -23,6 +23,7 @@
 import { cadLocale, tr } from "./i18n";
 import type { DText, DrawingMeta, Poly, RevisionItem } from "./drawing";
 import type { Vec2 } from "./types";
+import { sheetDate, sheetDecimals } from "./w25drwm16/sheet-locale";
 
 // ---------------------------------------------------------------- typy
 
@@ -488,7 +489,9 @@ export function fieldValue(k: string, meta: DrawingMeta, ctx: TitleCtx): string 
   const s = (v?: string) => v?.trim() ?? "";
   switch (k) {
     case "name": return meta.name || tr("Bez názvu");
-    case "date": return meta.date ?? new Date().toLocaleDateString(cadLocale());
+    case "date": return sheetDate(meta.date) ?? new Date().toLocaleDateString(cadLocale()); // kolo 16 (drwm, GUI16-04): jazyk listu
+    case "roughness":
+    case "edges": return sheetDecimals(s(meta[k])); // jeden desetinný oddělovač na listu (výchozí „Ra 3,2“ v EN = „Ra 3.2“)
     case "revision": return titleRevision(meta) || "–";
     case "scale": return ctx.scaleLabel;
     case "format": return ctx.sheet;
@@ -647,7 +650,7 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
   const keys = new Set(def.cells.map((c) => c.k as string));
   const req: string[] = [tr("Rozměry v mm")];
   if (!keys.has("tolerance") && g) req.push(tr("Nepředepsané tolerance {0}", generalTolText(g)));
-  if (!keys.has("edges") && meta.edges?.trim()) req.push(tr("Hrany: {0}", meta.edges.trim()));
+  if (!keys.has("edges") && meta.edges?.trim()) req.push(tr("Hrany: {0}", sheetDecimals(meta.edges.trim())));
   for (const k of FOOTER_EXTRA) {
     if (keys.has(k)) continue;
     // úhly / sražení odvozené z ISO 2768 se v patičce neopakují (třída už tam je)
