@@ -3,7 +3,7 @@
  * Mnástrojárna CAD – směrovač MÍSTNÍHO zkušebního serveru úložiště krátkých odkazů (vlna 25 kolo 7).
  *
  * Jen pro vestavěný server PHP (`php -S`), na hostingu nic nedělá (404). Krátký odkaz z místního úložiště vede na
- * `http://127.0.0.1:<port>/s#KÓD` – na webu je `/s` přesměrování na stránku CADu, místní složka ji nemá, a `odkaz ověřit`
+ * `http://127.0.0.1:<port>/s#KÓD` – na webu je `/s` přesměrování na stránku CADu (je-li aplikace ve složce, dělá ho i směrovač), jinak `odkaz ověřit`
  * (příjemce otevře stránku odkazu) by proto vždy hlásil ✗ share.link-broken. Směrovač stránku příjemce `/s`, `/l` (a `/cad`,
  * když ve složce není) obslouží zástupnou stránkou; vše ostatní (úložiště `/cad/share/`, soubory) vrátí server jako dřív.
  * Obsah odkazu dál ověřuje `odkaz ověřit` stažením a dešifrováním z úložiště – směrovač nic nepředstírá o obsahu.
@@ -18,6 +18,18 @@ if (PHP_SAPI !== 'cli-server') {
 }
 $path = (string)parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
 $root = isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : __DIR__ . '/../..';
+// vlna 25 kolo 16 (GUI16-06): je-li ve složce aplikace (statický export: <web>/cad/index.html), obslouží se `/s` a `/l`
+// stejně jako `.htaccess` na hostingu – přesměrováním na stránku CADu (`/s` → `/cad/?kod=1`, `/l` → `/cad/?zive=1`);
+// část za # prohlížeč při přesměrování zachová. Zástupná stránka jen tam, kde aplikace ve složce není.
+if (preg_match('#^/((?:en|de)/)?(s|l)/?$#', $path, $m) === 1) {
+    $cad = '/' . $m[1] . 'cad';
+    $to = is_file($root . $cad . '/index.html') ? $cad . '/' : (is_file($root . $cad . '.html') ? $cad . '.html' : null);
+    if ($to !== null) {
+        header('Cache-Control: no-store');
+        header('Location: ' . $to . '?' . ($m[2] === 's' ? 'kod=1' : 'zive=1'), true, 302);
+        exit;
+    }
+}
 $page = preg_match('#^/(?:(?:en|de)/)?(?:s|l)/?$#', $path) === 1
     || (preg_match('#^/(?:(?:en|de)/)?cad/?$#', $path) === 1 && !is_file($root . rtrim($path, '/') . '/index.html'));
 if (!$page) {

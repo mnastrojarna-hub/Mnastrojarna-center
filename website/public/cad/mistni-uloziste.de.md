@@ -9,7 +9,7 @@ Tests und Agenten außerhalb der Produktion teilen nur in einen **lokalen** Kurz
    php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php
    ```
 
-   Der Router bedient die Empfängerseite `/s` (Kurzlink `http://127.0.0.1:8099/s#CODE`), `/l` und `/cad`; den Speicher
+   Der Router bedient die Empfängerseite `/s` (Kurzlink `http://127.0.0.1:8099/s#CODE`), `/l` und `/cad` (liegt die App `cad/index.html` – statischer Export – im Ordner, leiten `/s` und `/l` wie auf dem Webhosting zum CAD weiter); den Speicher
    `/cad/share/` und alle anderen Dateien liefert der Server unverändert. Auf dem Webhosting tut `router.php` nichts (404).
 3. Mit dem Speicher teilen: `mncad run skript.txt --share-store http://127.0.0.1:8099/cad/share/ --out ausgabe`
    (Meldungen immer an einen lokalen Empfänger: `MNCAD_REPORT_URL=http://127.0.0.1:<port>/`).
