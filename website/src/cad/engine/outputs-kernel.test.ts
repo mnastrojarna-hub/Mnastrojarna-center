@@ -142,8 +142,10 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     // vlna 22, bod 19 (D1): výstup výkresu i kusovníku sestavy shrne výrobní dokumentaci (ℹ bom.docs) a vyráběné díly bez čísla
     // výkresu (⚠ bom.make-incomplete) – Deska a Čep tu číslo nemají; nic jiného (STEP, .mncad) hlášku nepřidá
     const docNotes = [{ code: "bom.docs", args: ["vyráběné 2, normálie 0, nakupované 0"] }, { code: "bom.make-incomplete", args: ["Deska (bez čísla), Čep (bez čísla)"] }];
+    // vlna 25 kolo 16 (CLI16-04, test vědomě upraven): výchozí údaje razítka z Nastavení firmy = ℹ drawing.title-defaults u výstupu listu
     const GATE = new Set(["drawing.output-verified", "drawing.output-working", "drawing.output-ready"]);
-    expect(notes.filter((n) => n.code !== "drawing.warning" && !GATE.has(n.code))).toEqual([...docNotes, ...docNotes]);
+    expect(notes.some((n) => n.code === "drawing.title-defaults")).toBe(true);
+    expect(notes.filter((n) => n.code !== "drawing.warning" && n.code !== "drawing.title-defaults" && !GATE.has(n.code))).toEqual([...docNotes, ...docNotes]);
     // vlna 24 (R19/R21): PDF výkresu projde výstupní branou – ℹ ověřeno zpětným čtením + ℹ HOTOVO (výchozí hlavička stopy t
     // nese nepředepsané tolerance, drsnost i hrany → listy bez otevřených bodů)
     // vlna 24 kolo 6 (R4O1-18, test vědomě upraven): vyráběné díly bez čísla výkresu (⚠ bom.make-incomplete) jsou otevřený bod

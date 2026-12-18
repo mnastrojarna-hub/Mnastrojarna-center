@@ -52,9 +52,13 @@ describe("kolo 16 – CLI", () => {
     expect(run(d, ["start", "model", "Deska", "--out", "o"]).rc).toBe(0);
     write(d, "a.txt", ['zadání "Deska 100 x 60 x 12 mm, díra Ø9 skrz uprostřed, ocel 1.0503."', "kvádr 100 60 12", "díra 9 skrz v 50 30", "materiál 1.0503", "výkres A3 měřítko 1:1 pohledy přední,horní", "výkres nepředepsané ISO 2768-mK", "výkres export pdf", "export step", "předat"]);
     write(d, "b.txt", ['zadání doplnit "Pokyn: díru zvětšit z Ø9 na Ø11, ostatní beze změny."', 'upravit "Díra 1" diameter=11', "předat"]);
-    expect(run(d, ["run", "a.txt", "--open", "o/Deska.mncad", "--out", "o"]).rc).toBe(0);
+    const ra = run(d, ["run", "a.txt", "--open", "o/Deska.mncad", "--out", "o"]);
+    expect(ra.rc).toBe(0);
+    // CLI16-04: výchozí drsnost / hrany z Nastavení – ℹ i ve stručném protokolu (short v registru kódů)
+    expect(ra.out).toMatch(/^\s*ℹ .*drawing\.title-defaults .*Ra 3,2/m);
     expect(fs.existsSync(path.join(d, "o", "Deska.step"))).toBe(true);
-    run(d, ["run", "b.txt", "--resume", "o/session.mncad-ws", "--out", "o"]);
+    const rb = run(d, ["run", "b.txt", "--resume", "o/session.mncad-ws", "--out", "o"]);
+    expect(rb.out).toMatch(/^ℹ .*out\.stale-doc /m); // odsunutí starého výstupu je vidět i ve stručném protokolu
     expect(fs.readFileSync(path.join(d, "o", "predani.txt"), "utf8")).toMatch(/BLOKOVÁNO/);
     const names = fs.readdirSync(path.join(d, "o"));
     expect(names).not.toContain("Deska.step");

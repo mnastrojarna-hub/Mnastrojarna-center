@@ -38,7 +38,7 @@ export const CODES = [
   // vlna 25 kolo 4 (A13 bod 4): soubor dřívějšího běhu – táž revize se přepíše, jiná se odloží pod „(stará revize …)“
   { code: "out.replaced", level: "note", key: "soubor „{0}“ přepsán – táž revize modelu {1}" },
   { code: "out.superseded", level: "note", key: "soubor „{0}“ byl revize {1} – starý přejmenován na „{2}“; „{0}“ je teď revize {3}" },
-  { code: "out.stale-doc", level: "note", key: "výstup „{0}“ (revize {1}) neodpovídá nové revizi dokumentu {3} – přejmenován na „{2}“; tento běh ho znovu nevytvořil" },
+  { code: "out.stale-doc", level: "note", short: true, key: "výstup „{0}“ (revize {1}) neodpovídá nové revizi dokumentu {3} – přejmenován na „{2}“; tento běh ho znovu nevytvořil" },
   // vlna 25 kolo 4: mezikrok zakázky – STEP / PDF vydá až `předat` nebo výslovný export (cli/interim-outputs.ts)
   { code: "out.job-interim", level: "note", short: true, key: "mezikrok zakázky: zapsán jen .mncad a relace – STEP a PDF vydá až předat (nebo výslovně export step / výkres export pdf / --formats step,pdf)" },
   // vlna 25 kolo 7 (qr): BLOKOVÁNO = žádné předávací výstupy (w25g/blocked-outputs.ts)
@@ -291,7 +291,7 @@ export const CODES = [
   { code: "drawing.output-verified", level: "note", short: true, key: "kontrola výstupu: {0}" },
   { code: "drawing.output-working", level: "warn", key: "stav výstupu {0}" },
   { code: "drawing.output-ready", level: "note", short: true, key: "stav výstupu {0}" },
-  { code: "drawing.title-defaults", level: "note", key: "výkres: {0}" },
+  { code: "drawing.title-defaults", level: "note", short: true, key: "výkres: {0}" },
   // vlna 25 kolo 4: jediné otevřené body jsou kóty „?“ (R23) – stav K POTVRZENÍ, přísný režim nezastaví (cad/drawing-confirm.ts)
   { code: "drawing.output-confirm", level: "note", short: true, key: "stav výstupu {0}" },
   { code: "drawing.dim-aux-functional", level: "warn", key: "list {0}: {1}" },
