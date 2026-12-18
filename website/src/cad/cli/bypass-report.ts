@@ -10,9 +10,9 @@
  * výstupní složce (zakázce) se jen započítá.
  */
 import { fingerprint } from "../auto-report";
-import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport } from "../issue-report";
+import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { tr } from "../i18n";
-import { cliReporter, fileStore } from "./auto-report-cli";
+import { cliReporter } from "./auto-report-cli";
 
 export const BYPASS_CODE = "bypass.blocked";
 
@@ -45,7 +45,6 @@ export type BypassResult = { ok: boolean; queued: number; sent: number; repeated
 export async function reportBypass(o: { env: Record<string, string | undefined>; version: string; dir: string; rule: string; tool?: string; uuid: () => string }): Promise<BypassResult> {
   const rep = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" });
   if (!rep) return { ok: false, queued: 0, sent: 0, repeated: false, line: tr("mncad: automatické hlášení je vypnuté – odmítnuté obejití se nezařadilo") };
-  const store = fileStore(o.dir);
   const report = bypassIssue(o.rule, o.tool ?? "-", o.version);
   const fp = fingerprint(BYPASS_CODE, bypassToken(o.tool), o.version, bypassToken(o.rule, "unknown"));
   // stav zapsat přímo (týž tvar jako AutoReporter), pak odeslat frontu přes zpravodaje načteného znovu ze souboru
@@ -56,9 +55,9 @@ export async function reportBypass(o: { env: Record<string, string | undefined>;
     repeated = true;
   } else {
     st.seen[fp] = { count: 1 };
-    st.queue.push({ fp, request: parseCadIssue({ p_request_id: o.uuid(), p_report: report }), tries: 0 });
+    rep.queueInto(st, fp, report, o.uuid());
   }
-  store.save(st);
+  rep.commit(st); // kolo 16 (hlas, HL16-4): sloučení pod zámkem – souběžná hlášení se nepřepíší
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   const queued = fresh.pending;

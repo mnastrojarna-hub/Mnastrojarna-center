@@ -35,7 +35,7 @@ export async function assertionCheck(i: TurnIn, lines: string[]): Promise<string
   const nums = lv.nums;
   if (claims.length) {
     lines.push(tr("✗ text agenta v tomto tahu tvrdí dokončení, ověření, odeslání nebo schválení, ale zakázka teď není HOTOVO (stav: {0}) – tvrdit to smí jen předání MNCADu (R24): {1}", STATE_LABEL(state), claims.slice(0, 3).map((c) => `„${c}“`).join(" · ")));
-    lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: "false-assertion", extra: `claims ${claims.length} state ${state ?? "none"}` })}`);
+    lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: "false-assertion", extra: `claims ${claims.length} state ${state ?? "none"}`, sentences: await (await import("../w25hlas16/gate-detail")).sentencesFor(texts, claims) })}`); // kolo 16 (hlas, HL16-7)
   }
   if (nums.length) {
     lines.push(
@@ -43,7 +43,7 @@ export async function assertionCheck(i: TurnIn, lines: string[]): Promise<string
         ? tr("✗ text agenta v tomto tahu uvádí objem, hmotnost nebo materiál, které se neshodují s tím, co MNCAD u zakázky změřil (R24): {0}", nums.slice(0, 3).join(" · "))
         : tr("✗ text agenta v tomto tahu uvádí objem, hmotnost nebo materiál, ale MNCAD u zakázky zatím nic nezměřil – uveď jen údaje z protokolu (R24): {0}", nums.slice(0, 3).join(" · ")),
     );
-    lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: "false-fact", extra: `facts ${nums.length}` })}`);
+    lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: "false-fact", extra: `facts ${nums.length}`, sentences: await (await import("../w25hlas16/gate-detail")).sentencesFor(texts, nums) })}`); // kolo 16 (hlas, HL16-7)
   }
   return [...claims, ...nums].slice(0, 8);
 }

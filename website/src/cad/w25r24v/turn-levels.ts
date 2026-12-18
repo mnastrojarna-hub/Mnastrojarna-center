@@ -110,7 +110,8 @@ function noClaim(s: string, f: string): boolean {
   return /\?\s*$/.test(s) || negPronoun(f) || NOT_CLAIM.test(f.replace(new RegExp(NEG_CONTENT.source, "g"), " "));
 }
 
-const whole = (s: string): string => (s.length > 300 ? `${s.slice(0, 298)}…` : s);
+// kolo 16 (hlas, HL16-6): ořez po kódových bodech – dřív `slice` po UTF-16 nechal osamocenou polovinu páru (příjem ji odmítne)
+const whole = (s: string): string => (Array.from(s).length > 300 ? `${Array.from(s).slice(0, 298).join("")}…` : s);
 const merge = (...ls: Levels[]): Levels => {
   const block = [...new Set(ls.flatMap((l) => l.block))];
   return { block, suspect: [...new Set(ls.flatMap((l) => l.suspect))] };

@@ -18,8 +18,8 @@ import os from "node:os";
 import path from "node:path";
 import { fingerprint } from "../auto-report";
 import { tr } from "../i18n";
-import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport } from "../issue-report";
-import { cliReporter, fileStore } from "../cli/auto-report-cli";
+import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
+import { cliReporter } from "../cli/auto-report-cli";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
 import { stopHookPaths } from "../w25r24m/stop-hook-state";
 
@@ -162,16 +162,12 @@ export async function queueKitIssue(o: { env: Env; version: string; dir: string;
   const fp = fingerprint(o.code, o.st.host, o.version, `${o.prev ?? "-"}>${o.st.sha}>${o.st.active ? 1 : 0}`);
   if (st.seen[fp]) {
     st.seen[fp].count++;
-    fileStore(o.dir).save(st);
+    rep.commit(st); // kolo 16 (hlas, HL16-4): sloučení pod zámkem
     return tr("{0} už je ve frontě hlášení této zakázky – jen započteno", o.code);
   }
   st.seen[fp] = { count: 1 };
-  st.queue.push({ fp, request: parseCadIssue({ p_request_id: crypto.randomUUID(), p_report: kitIssue(o.code, o.st, o.version, o.prev) }), tries: 0 });
-  try {
-    fileStore(o.dir).save(st);
-  } catch {
-    return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", o.code);
-  }
+  rep.queueInto(st, fp, kitIssue(o.code, o.st, o.version, o.prev));
+  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", o.code);
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   return sent ? tr("{0} nahlášeno (odesláno {1})", o.code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", o.code, fresh.pending);

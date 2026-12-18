@@ -14,6 +14,7 @@ import type { RunReport } from "../engine/protocol-types";
 import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "../issue-report";
 import { tr } from "../i18n";
 import { jobReportLock } from "../w25jobfix/report-lock";
+import { withFileLock } from "../w25hlas16/file-lock";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
 
@@ -34,6 +35,14 @@ export function fileStore(dir: string): AutoReportStore {
       const tmp = `${file}.${process.pid}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(s) + "\n", { mode: 0o600 });
       fs.renameSync(tmp, file);
+    },
+    // kolo 16 (hlas, HL16-4): načíst → sloučit → zapsat pod zámkem souboru (souběžné procesy nad jednou složkou)
+    transact(fn) {
+      return withFileLock(file, () => {
+        const next = fn(this.load());
+        this.save(next);
+        return next;
+      });
     },
   };
 }

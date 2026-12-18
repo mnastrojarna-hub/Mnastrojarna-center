@@ -4,12 +4,11 @@
  * (`<out>/mncad-reports.json`, bez opakování podle otisku, hned pokus o odeslání). Obsah jen kód, počty a přípony –
  * nikdy cesty, názvy souborů, dílů ani zakázek.
  */
-import crypto from "node:crypto";
 import fs from "node:fs";
 import { fingerprint } from "../auto-report";
-import { cliReporter, fileStore } from "../cli/auto-report-cli";
+import { cliReporter } from "../cli/auto-report-cli";
 import { tr } from "../i18n";
-import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport } from "../issue-report";
+import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 
 type Env = Record<string, string | undefined>;
 
@@ -54,18 +53,15 @@ export async function queueIssue(o: { env: Env; version: string; dir: string; is
   }
   const st = rep.snapshot();
   const fp = fingerprint(code, "-", o.version, o.key);
+  // kolo 16 (hlas, HL16-4): zápis se sloučením pod zámkem (commit), hlášení očištěné (queueInto)
   if (st.seen[fp]) {
     st.seen[fp].count++;
-    fileStore(o.dir).save(st);
+    rep.commit(st);
     return tr("{0} už je ve frontě hlášení této zakázky – jen započteno", code);
   }
   st.seen[fp] = { count: 1 };
-  st.queue.push({ fp, request: parseCadIssue({ p_request_id: crypto.randomUUID(), p_report: o.issue }), tries: 0 });
-  try {
-    fileStore(o.dir).save(st);
-  } catch {
-    return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", code);
-  }
+  rep.queueInto(st, fp, o.issue);
+  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", code);
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   return sent ? tr("{0} nahlášeno (odesláno {1})", code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", code, fresh.pending);

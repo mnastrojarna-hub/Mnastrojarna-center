@@ -94,6 +94,24 @@ export async function setStatusToken(projectRef, publishableKey, { id, status, n
   return out;
 }
 
+/**
+ * Vlna 25 kolo 16 (hlas, HL16-8): opakování hlášení tokenem – `cad_agent_report_repeats_token` (migrace kvót). Příjem
+ * stejný otisk (druh, verze, zdroj, kód, příkaz) nad 10 za den jen započte (`suppressed`); páteční úloha tak vidí, kolikrát
+ * se chyba opakovala, i když se další hlášení neuložila. Řádky nesou jen den, první ID otisku a počty – žádný text.
+ */
+export function cleanRepeats(rows) {
+  if (!Array.isArray(rows)) throw new Error("Odpověď opakování musí být pole.");
+  const n = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+  return rows
+    .filter((r) => r && typeof r === "object" && dateValid(r.day) && uuidValid(r.first_report_id) && n(r.stored) !== null && n(r.suppressed) !== null)
+    .map((r) => ({ day: r.day, first_report_id: r.first_report_id, stored: r.stored, suppressed: r.suppressed, ...(timestampValid(r.last_seen) ? { last_seen: r.last_seen } : {}) }));
+}
+
+export async function fetchRepeatsToken(projectRef, publishableKey, day, readerToken, fetcher = fetch) {
+  if (day !== undefined && day !== null && !dateValid(day)) throw new Error("Zadejte platný den ve tvaru RRRR-MM-DD.");
+  return cleanRepeats(parseQueue(await tokenRpc(projectRef, publishableKey, "cad_agent_report_repeats_token", { p_day: day ?? null }, readerToken, fetcher)));
+}
+
 async function tokenRpc(projectRef, publishableKey, fn, body, readerToken, fetcher) {
   if (!/^[a-z0-9]{20}$/.test(projectRef)) throw new Error("Zadejte referenci projektu Supabase v CAD_FEEDBACK_PROJECT_REF.");
   if (typeof publishableKey !== "string" || !publishableKey.startsWith("sb_publishable_")) {
@@ -251,6 +269,8 @@ async function main() {
     "set-status": { type: "string" },
     id: { type: "string" },
     note: { type: "string" },
+    // kolo 16 (hlas, HL16-8): opakování (potlačená hlášení stejného otisku) do repeats.json v soukromé složce
+    repeats: { type: "boolean" },
   } });
   const env = process.env;
   const mode = readMode(env);
@@ -260,6 +280,21 @@ async function main() {
     if (mode !== "token") throw new Error("Změna stavu z tohoto skriptu je jen v režimu tokenu (jinak cad_agent_set_report_status přes psql).");
     const out = await setStatusToken(ref, pub, { id: values.id, status: values["set-status"], note: values.note }, env.CAD_FEEDBACK_READER_TOKEN);
     console.log(`Stav hlášení ${out.id}: ${out.status}.`);
+    return;
+  }
+  if (values.repeats) {
+    if (mode !== "token") throw new Error("Opakování z tohoto skriptu jen v režimu tokenu (jinak cad_agent_report_repeats přes psql).");
+    const rows = await fetchRepeatsToken(ref, pub, values.day, env.CAD_FEEDBACK_READER_TOKEN);
+    const rdir = await privateDirectory(env.CAD_FEEDBACK_DIR);
+    const rtemp = await mkdtemp(path.join(rdir, ".repeats-"));
+    try {
+      const file = path.join(rtemp, "repeats.json");
+      await writeFile(file, `${JSON.stringify({ day: values.day ?? null, repeats: rows }, null, 2)}\n`, { flag: "wx", mode: 0o600 });
+      await rename(file, path.join(rdir, "repeats.json"));
+    } finally {
+      await rm(rtemp, { recursive: true, force: true });
+    }
+    console.log(`Opakování uložena do soukromé složky (repeats.json). Otisků ${rows.length}, potlačeno celkem ${rows.reduce((a, r) => a + r.suppressed, 0)}.`);
     return;
   }
   const query = queueQuery({ day: values.day, status: values.status, limit: values.limit, afterCreatedAt: values["after-created-at"], afterId: values["after-id"] });

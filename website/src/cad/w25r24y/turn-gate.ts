@@ -27,7 +27,7 @@ export async function claimCheck(i: TurnIn, lines: string[]): Promise<string[]> 
       ? tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, který podepsaná předávací zpráva zakázky neuvádí (R24): {0}", bad.slice(0, 3).join(" · "))
       : tr("✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, ale zakázka ještě nebyla předána – stav určuje jen předání MNCADu (R24): {0}", bad.slice(0, 3).join(" · ")),
   );
-  lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: truth ? "false-claim" : "claim-without-handover", extra: `claims ${bad.length}` })}`);
+  lines.push(`ℹ ${await queueGateIssue({ env: i.env, version: i.version, dir: i.dir, code: ANSWER_CLAIM, why: truth ? "false-claim" : "claim-without-handover", extra: `claims ${bad.length}`, sentences: await (await import("../w25hlas16/gate-detail")).sentencesFor(texts, bad) })}`); // kolo 16 (hlas, HL16-7): očištěné věty k reprodukci
   return [...new Set([...bad, ...more])].slice(0, 8);
 }
 
