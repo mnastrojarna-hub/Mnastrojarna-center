@@ -16,7 +16,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 
 | Kdy (UTC) | Agent | Stav | Výchozí commit | Poslední pushnutý commit | Co je rozdělané / další krok |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-17 13:30 | Claude Code | pracuje | 97e5e8ac | 97e5e8ac + tento soubor | Kolo 14 se integruje (viz kap. 4). Hotové stopy zálohované ve větvích `claude/w25-kolo14-{a21k,r24v,drw5}`. |
+| 2026-12-18 01:10 | Claude Code | pracuje | 97e5e8ac | f5b010f5 | Kolo 14 sloučeno a pushnuté (f5b010f5, brána 2× vitest 7938/7938, 52/52 e2e). Cizí agent 5/5 pass. Běží nezávislé ověření kola 14; kap. 4 se aktualizuje po něm. |
 
 ---
 
@@ -76,7 +76,7 @@ se přeskočí (SKIP).
 
 Zdroj: nezávislé ověření kola 13 na commitu `97e5e8ac` a výsledky stop kola 14. Body seřazené podle důležitosti.
 
-### 4.0 Kolo 14 – rozdělaná integrace (udělat jako první, pokud ještě není v hlavní větvi)
+### 4.0 Kolo 14 – integrace HOTOVÁ (18. 12., commit `f5b010f5` v hlavní větvi; tabulka níže jen pro historii)
 
 Zkontroluj: `git log --oneline origin/claude/cnc-sales-os-ai-cbR2f | head`. Pokud tam není commit „kolo 14“ od integrace,
 slouč tyto větve (každá vychází z `97e5e8ac`, konflikty řeš věcně a zachovej obě strany):
@@ -125,7 +125,7 @@ Ověření kola 13: druhý běh celého vitestu spadl na dvou časově závislý
 - `website/src/cad/w22/share-doc-example.test.ts` (Σ řádek dostane `slow=L1:new:0.1` při studeném startu).
 
 Dále `gears-perf`: rozpočty kol jsou 0,15–0,54 skutečného času, takže 2× zpomalení by většina kol nezachytila. E2E
-`cad-engine-parity` padá (konzole tiskne řádky J/P, které referenční snímky nemají). Cíl: celý vitest 3× po sobě zelený
+`cad-engine-parity` padá (konzole tiskne řádky J/P, které referenční snímky nemají). Cíl: celý vitest 2× po sobě zelený
 pod zátěží, každý výkonový test chytí 2× zpomalení svého kola (doložit simulací), `cad-engine-parity` zelené a v bráně.
 
 ### 4.5 Body plánu, které čekají na majitele (agent je neudělá)
@@ -145,7 +145,7 @@ node scripts/cad-i18n-build.mjs --check
 npm run docs:text && git status --porcelain   # nesmí nic změnit
 npx tsc --noEmit -p .
 npm run lint
-npx vitest run            # celý, 3× po sobě zelený
+npx vitest run            # celý, 2× po sobě zelený (pokyn majitele 18. 12.: 2 běhy stačí)
 npm run build:ftp
 npm run build && npx next start -p 4100 &     # pak e2e: každý website/e2e/cad-w25*.e2e.cjs + cad-cli, cad-agent-drawing,
                                               # cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity
