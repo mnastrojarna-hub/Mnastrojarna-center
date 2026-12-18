@@ -523,23 +523,29 @@ export class AutoReporter {
     for (let pass = 0; pass < 2 && budget > 0; pass++) {
       let rejected = false;
       let down = false;
-      for (const q of this.state.queue.slice(0, budget)) {
+      // položky se porovnávají podle p_request_id: souběžný zápis (save → sloučení) nahrazuje objekty fronty kopiemi
+      const rid = (x: QueuedReport) => x.request.p_request_id;
+      const live = (q: QueuedReport) => this.state.queue.find((x) => rid(x) === rid(q));
+      for (const q0 of this.state.queue.slice(0, budget)) {
+        const q = live(q0);
+        if (!q) continue; // mezitím odesláno jinde
         budget--;
         try {
           const r = await t(q.request);
           if (q.dropped) overflowDelivered(this.state, q);
           else (this.state.seen[q.fp] ??= { count: 1 }).id = r.id;
-          this.state.queue = this.state.queue.filter((x) => x !== q);
+          this.state.queue = this.state.queue.filter((x) => rid(x) !== rid(q));
           ok++;
         } catch (e) {
-          q.tries++;
+          const cur = live(q) ?? q;
+          cur.tries++;
           const why = permanentFailure(e);
           if (!why) {
             down = true;
             break; // síť nejde – další pokus příště
           }
           const dead: DeadItem = { fp: q.fp, request: q.request, why };
-          this.state.queue = this.state.queue.filter((x) => x !== q);
+          this.state.queue = this.state.queue.filter((x) => rid(x) !== rid(q));
           this.state.dead = [...(this.state.dead ?? []), dead].slice(-DEAD_MAX);
           if (!q.fp.startsWith("rejected:")) rejected = !!this.queueInto(this.state, `rejected:${q.fp}`, rejectedIssue(dead, this.o.version, this.o.source)) || rejected;
         }
