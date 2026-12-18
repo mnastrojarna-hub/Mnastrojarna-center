@@ -196,7 +196,7 @@ export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["draw
   overlapMemo.set(s.id, { key: sheetKey(doc, s), total: all.total }); // řádek D `overlaps=` = všechny překryvy listu
   // poznámky, jejichž překryv / přesah už ohlásil příkaz výkresu (s id poznámky), se v hlášení listu neopakují
   const ov = withoutKnownTexts(all, knownTexts);
-  const text = overlapIssueText(ov);
+  const text = ov.byKind["text-dim"] ? await (await import("../w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, s.annotations) : overlapIssueText(ov); // kolo 15 (drw6): id listu aN + ověřená oprava
   return text ? { level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text, sheetId: s.id, data: { total: ov.total, byKind: ov.byKind, crossings: ov.crossings, balloons: ov.balloons } } : null;
 }
 
