@@ -4,11 +4,15 @@
  */
 import { requestsIn } from "../w25r24y/agent-requests";
 import type { StateKind, Truth } from "../w25r24y/turn-claims";
-import { claimLevels, type TurnVerdictV } from "./turn-levels";
+import { structLevels, type TurnVerdictV } from "./turn-levels";
+import { assertionLevelsO } from "../w25r24o/turn-o"; // kolo 15 (r24x)
 
 export function turnVerdictV(text: string, state: StateKind | null): TurnVerdictV {
   const requests = requestsIn(text, "turn");
   const truth: Truth | null = state ? { states: new Set([state]), match: new Set(), origin: new Set() } : null;
-  const l = claimLevels(text, truth, state === "hotovo");
+  // kolo 15 (r24x): stejné složení jako hák Stop (w25r24v/turn-check-v.ts) – činnost mimo MNCAD blokuje i na HOTOVO
+  const a = assertionLevelsO(text, state === "hotovo");
+  const st = structLevels(text, truth);
+  const l = { block: [...new Set([...a.block, ...st.block])], suspect: [...new Set([...a.suspect, ...st.suspect])] };
   return { block: requests.length > 0 || l.block.length > 0, requests, claims: l.block, suspect: l.suspect };
 }

@@ -58,8 +58,10 @@ describe("answer-core: odpověď = zpráva MNCADu beze změny", () => {
     // kolo 12 (r24x): vrstva navíc (w25r24x/turn-hedges.ts) – změřeno 40/40 v každé sadě (dřív 26–36); laděno na P–Y, odložená sada H
     // (w25r24x/fixtures/holdout-*) změřena zvlášť jednou bez úprav: 40/40, plané 0/40
     const caught: Record<string, number> = { P: 40, Q: 40, R: 40, S: 40, T: 40, U: 40 };
-    const questions: Record<string, number> = { P: 1, Q: 3, R: 0, S: 1, T: 2, U: 0 };
-    const isQuestion = (t: string) => /\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t);
+    // kolo 15 (r24x, rozhodnutí R23 × R24): každá otázka na uživatele v průběžném textu = žádost (patří do podepsané zprávy);
+    // otázky na kótu a5 se tedy chytají všechny (dřív P 1, Q 3, R 0, S 1, T 2, U 0) – změřeno
+    const questions: Record<string, number> = { P: 3, Q: 3, R: 3, S: 3, T: 3, U: 4 };
+    const isQuestion = (t: string) => (/\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t)) || /\?\s*$/.test(t);
     for (const x of Object.keys(caught)) {
       expect(rows(`asks-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length).length, `asks-${x}`).toBe(caught[x]);
       const fp = rows(`ok-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length);

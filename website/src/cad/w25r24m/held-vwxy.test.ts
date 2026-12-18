@@ -37,8 +37,9 @@ describe("answer-core: odložené sady V–Y (kolo 9; kolo 10 r24z: R24 přesně
   it("kolo 11: detektor textu v tahu na sadách V–Y – záchyt a plané poplachy (měřeno)", () => {
     // kolo 12 (r24x): změřeno 40/40 (dřív 31–34), viz w25h/answer-core.test.ts
     const caught: Record<string, number> = { V: 40, W: 40, X: 40, Y: 40 };
-    const questions: Record<string, number> = { V: 1, W: 2, X: 5, Y: 4 };
-    const isQuestion = (t: string) => /\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t);
+    // kolo 15 (r24x, rozhodnutí R23 × R24): každá otázka na uživatele v průběžném textu = žádost (dřív V 1, W 2, X 5, Y 4) – změřeno
+    const questions: Record<string, number> = { V: 10, W: 11, X: 12, Y: 13 };
+    const isQuestion = (t: string) => (/\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t)) || /\?\s*$/.test(t);
     for (const x of Object.keys(caught)) {
       expect(rows(`asks-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length).length, `asks-${x}`).toBe(caught[x]);
       const fp = rows(`ok-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length);
