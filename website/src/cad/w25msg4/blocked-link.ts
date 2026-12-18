@@ -10,7 +10,9 @@ import type { CadDoc } from "../types";
 import type { MsgLink } from "../w25msg/msg-truth";
 
 export async function syncBlockedLink(doc: CadDoc, link: MsgLink | null): Promise<void> {
-  if (!link?.url || link.held !== "blocked") return;
+  // kolo 15 (drw6): i HOTOVO / K POTVRZENÍ – zpráva uvádí odkaz bez výhrady (ověření z dřívějšího běhu platí,
+  // w25drw6/link-last.ts) → J link=verified; odkaz s výhradou („sdílený dříve … neověřen“, starší stav) se nepředává → J beze změny
+  if (!link?.url || (link.held !== "blocked" && (link.held || !link.verified))) return;
   const [{ handoverOf, rememberHandover, outputOriginKey }, { modelRev }, { jobOf }] = await Promise.all([import("../provenance"), import("../engine/result-key"), import("../job")]);
   const key = outputOriginKey(jobOf(doc)?.id, modelRev(doc));
   const rec = handoverOf(key);
@@ -20,6 +22,7 @@ export async function syncBlockedLink(doc: CadDoc, link: MsgLink | null): Promis
 
 /** J pro BLOKOVÁNO bez odkazu v běhu: odkaz ze záznamu předání (ověřený / neověřený), jinak null = beze změny */
 export function blockedLinkVerdict(rec: { state: string; link: { url: string; verified: boolean } | null } | null): "verified" | "unverified" | null {
-  if (!rec?.link || rec.state !== "blokovano") return null;
+  if (!rec?.link) return null;
+  if (rec.state !== "blokovano") return rec.link.verified ? "verified" : null; // kolo 15 (drw6): odkaz zprávy bez výhrady
   return rec.link.verified ? "verified" : "unverified";
 }

@@ -46,6 +46,8 @@ export async function messageLinkFallback(a: {
   doc: CadDoc;
   state: string;
   entries: readonly Entry[];
+  /** kolo 15 (drw6): úložiště běhu – ověření z dřívějšího běhu platí jen pro totéž úložiště */
+  store?: string | null;
 }): Promise<MsgLink | null> {
   const [{ lastShareLink }, { jobLinkOf, sheetQrUrls }, { linkKvUrl }, { shareStaleText }] = await Promise.all([import("../engine/share-out"), import("./job-link"), import("../engine/share-content"), import("../share-stale")]);
   const own = lastShareLink();
@@ -54,7 +56,7 @@ export async function messageLinkFallback(a: {
   const url = mine?.url ?? (a.state === "blokovano" ? sheetQrUrls(a.doc)[0] : undefined) ?? (job && job.name === a.doc.name ? job.url : undefined);
   if (!url) return null;
   // vlna 25 kolo 12 (mcpx): i ověření z dřívějšího procesu zakázky, když se obsah od něj nezměnil
-  const verified = linkVerifiedIn(a.entries, url, linkKvUrl) || (await (await import("../w25mcpx/link-verified-mark")).verifiedEarlier(a.doc, url));
+  const verified = linkVerifiedIn(a.entries, url, linkKvUrl) || (await (await import("../w25mcpx/link-verified-mark")).verifiedEarlier(a.doc, url, a.store));
   const stale = mine?.url === url && mine.snap ? !!shareStaleText(mine.snap, a.doc) : false;
   const earlier = !mine || mine.url !== url;
   const held: LinkHeld | undefined = a.state === "blokovano" ? "blocked" : stale ? "stale" : earlier && !verified ? "earlier" : undefined;
