@@ -9,7 +9,7 @@ Zkoušky a agenti mimo produkci sdílejí jen do **místního** úložiště kr�
    php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php
    ```
 
-   Směrovač obslouží stránku příjemce `/s` (krátký odkaz `http://127.0.0.1:8099/s#KÓD`), `/l` a `/cad`; úložiště
+   Směrovač obslouží stránku příjemce `/s` (krátký odkaz `http://127.0.0.1:8099/s#KÓD`), `/l` a `/cad` (je-li ve složce aplikace `cad/index.html` – statický export –, přesměruje `/s` a `/l` na CAD jako hosting); úložiště
    `/cad/share/` a ostatní soubory vrací server beze změny. Na hostingu `router.php` nic nedělá (404).
 3. Sdílej s úložištěm: `mncad run skript.txt --share-store http://127.0.0.1:8099/cad/share/ --out výstup`
    (hlášení vždy na místní příjem: `MNCAD_REPORT_URL=http://127.0.0.1:<port>/`).

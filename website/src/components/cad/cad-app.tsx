@@ -133,6 +133,8 @@ import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport, setBrowserJobLock } from "./auto-report-browser";
 import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2): zámek hlášení zakázky v GUI
 import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
+import { featureMissingInput, missingInputOkText } from "@/cad/w25gui216/missing-input"; // kolo 16 GUI16-08: OK bez povinného výběru zablokovat
+import { useCadTheme } from "@/cad/w25gui216/use-cad-theme"; // kolo 16 GUI16-05: tmavý motiv (Nastavení → Zobrazení → Motiv)
 import { reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): chyby exportu a importu z GUI → hlášení path=gui
 import { buildWatch } from "./build-watch";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
@@ -279,6 +281,7 @@ export function CadApp() {
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [panels, setPanels] = useState(false);
   const [prefs, setPrefs] = useState<Settings>(loadSettings);
+  useCadTheme(prefs.theme);
   // QA3-B45: jednotky a desetinná místa z Nastavení platí v celém rozhraní (pole vlastností, skicář, stavový řádek, měření)
   useLayoutEffect(() => setDisplayUnits({ units: prefs.units, decimals: prefs.decimals, angleDecimals: prefs.angleDecimals }), [prefs.units, prefs.decimals, prefs.angleDecimals]);
   const [section, setSection] = useState<Section>(null);
@@ -3125,6 +3128,13 @@ export function CadApp() {
   const okEdit = (waited?: unknown) => {
     const wid = typeof waited === "string" ? waited : undefined; // onClick předá událost – ta se nepočítá
     if (wid !== undefined && wid !== activeId) return; // mezitím jiný formulář
+    // GUI16-08 (kolo 16): bez povinného výběru (hrany, plochy…) OK prvek neuloží – formulář zůstane otevřený s hláškou
+    const missing = active ? featureMissingInput(active) : null;
+    if (missing) {
+      okWaitRef.current = null;
+      setOkWait(null);
+      return flash(missingInputOkText(missing));
+    }
     const flushed = flushPending("ok"); // rozepsaná hodnota pole (< 450 ms, bez opuštění pole) patří k úpravě – zapsat před zavřením
     // model nepřepočítaný po zrušení / pádu jádra (stale): výsledek nepřijde – OK nečeká
     const computing = buildBusy() || (!stale && builtKey.current !== geoKey(buildDocViewRef.current));
@@ -5241,7 +5251,7 @@ export function CadApp() {
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{active ? `${featureLabel(active)} · ${active.name}` : tr("Entita skici")}</p>
                 {active ? (
                   <>
-                    <button type="button" title={okWait === active.id ? tr("OK přijato – čeká na výsledek výpočtu") : tr("OK (Enter)")} data-ok-wait={okWait === active.id ? "1" : undefined} onClick={okEdit} className={cn("grid h-7 w-7 place-items-center rounded bg-[#16a34a] text-white shadow-sm hover:bg-[#15803d]", okWait === active.id && "animate-pulse")}>
+                    <button type="button" title={okWait === active.id ? tr("OK přijato – čeká na výsledek výpočtu") : tr("OK (Enter)")} data-ok-wait={okWait === active.id ? "1" : undefined} aria-disabled={featureMissingInput(active) ? true : undefined} onClick={okEdit} className={cn(featureMissingInput(active) && "opacity-50", "grid h-7 w-7 place-items-center rounded bg-[#16a34a] text-white shadow-sm hover:bg-[#15803d]", okWait === active.id && "animate-pulse")}>
                       <CadIcon name="check" className="h-4 w-4" />
                     </button>
                     <button type="button" title={tr("Storno (Esc)")} onClick={cancelEdit} className="grid h-7 w-7 place-items-center rounded bg-white text-brand ring-1 ring-[#cfd6de] hover:bg-brand/5">
@@ -5257,8 +5267,10 @@ export function CadApp() {
               {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
                   (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
               {active && (
-                <div data-form-status={viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
-                  {statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
+                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
+                  {featureMissingInput(active) ? (
+                    <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active)!)}</p>
+                  ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
                     <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
                     <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {guiAdvice(statusOf(formResult, active.id)!.warning)}</p>
@@ -5296,7 +5308,7 @@ export function CadApp() {
               </div>
               {active && (
                 <div className="flex gap-2 border-t border-[#d5dbe2] p-3">
-                  <button type="button" data-ok-wait={okWait === active.id ? "1" : undefined} className={cn("flex flex-1 items-center justify-center gap-1.5 rounded bg-[#16a34a] py-2 text-[12.5px] font-semibold text-white hover:bg-[#15803d]", okWait === active.id && "animate-pulse")} onClick={okEdit}>
+                  <button type="button" data-ok-wait={okWait === active.id ? "1" : undefined} aria-disabled={featureMissingInput(active) ? true : undefined} className={cn(featureMissingInput(active) && "opacity-50", "flex flex-1 items-center justify-center gap-1.5 rounded bg-[#16a34a] py-2 text-[12.5px] font-semibold text-white hover:bg-[#15803d]", okWait === active.id && "animate-pulse")} onClick={okEdit}>
                     <CadIcon name="check" className="h-4 w-4" /> OK
                   </button>
                   <button type="button" className="rounded border border-[#cfd6de] px-3 text-[12.5px] hover:bg-[#f3f6f9]" onClick={cancelEdit}>
@@ -5606,7 +5618,12 @@ export function CadApp() {
             staleCopies={copiesNow}
             partDrawings={asmStaleNow.partDrawings}
             onRunText={(t) => runAgentRef.current(t)}
-            onPropsChange={(p) => commit({ ...doc, props: p })}
+            onPropsChange={(p, o) => {
+              // GUI16-07 (kolo 16): nad aktuálním dokumentem; beze změny žádný krok; v relaci pole razítka bez nového kroku
+              const fn = (cur: CadDoc): CadDoc => (Object.entries(p).every(([k, v]) => (cur.props as Record<string, unknown> | undefined)?.[k] === v) ? cur : { ...cur, props: { ...cur.props, ...p } });
+              if (o?.record === false) liveWith(fn);
+              else commitWith(fn);
+            }}
             onTitleTemplates={(t) => commitWith((cur) => ({ ...cur, titleTemplates: t?.length ? t : undefined }))}
             onClose={() => {
               const t = docTabs.find((x) => x.id === tabId);

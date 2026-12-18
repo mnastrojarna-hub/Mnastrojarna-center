@@ -2406,8 +2406,8 @@ Ptát se na název při ukládání \`nastavení ptát se ne\`, Šablona razítk
 \`nastavení\` (askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author, sheet, projection,
 tolerance, confirmDelete, autoExtrude, autoConstraints, snapGrid, gridStep, display, ortho, showGrid, bg, mouse, leftDrag,
 microTips, startScreen, showViewCube, showTriad, showChips, edgeWidth, zoomToCursor, invertZoom, showConstraints,
-recentLimit, roughness, edges, titleTemplate, titleTemplateDefault, autoRecompute; neznámý klíč nebo hodnota = chyba).
-Jazyk a úložiště API nemění.
+recentLimit, roughness, edges, titleTemplate, titleTemplateDefault, autoRecompute, theme; neznámý klíč nebo hodnota = chyba).
+Jazyk a úložiště API nemění. Motiv aplikace \`nastavení motiv tmavý\` (podle systému | světlý | tmavý; výkres zůstává na bílém papíře).
 
 **Formařské nástroje a analýzy textem** (díl; směr vyhození \`směr +Z | -X | vx vy vz\`, výchozí +Z):
 

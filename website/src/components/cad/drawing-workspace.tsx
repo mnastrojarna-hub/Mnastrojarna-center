@@ -62,6 +62,7 @@ import { annViewName } from "@/cad/drawing-marks";
 import { loadSettings } from "@/cad/settings";
 import { reportDrawingMessage, reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): ✗ výkresu a chyby exportu → hlášení path=gui
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { FieldSession, isTextField } from "@/cad/w25gui216/field-session"; // kolo 16 GUI16-07: úprava pole razítka = jeden krok Zpět
 
 type Props = {
   doc: CadDoc;
@@ -79,7 +80,7 @@ type Props = {
   /** obálka modelu – pro výchozí polohu řezu */
   bbox?: [Vec3, Vec3];
   /** uložení údajů razítka zpět do dokumentu */
-  onPropsChange?: (p: NonNullable<CadDoc["props"]>) => void;
+  onPropsChange?: (p: NonNullable<CadDoc["props"]>, o?: { record?: boolean }) => void;
   /** pojmenované šablony hlavičky dokumentu (vlna 22, bod 22j) */
   onTitleTemplates?: (t: CadDoc["titleTemplates"]) => void;
   /** výkresy uložené v dokumentu (volby, razítko, kóty a poznámky) */
@@ -332,6 +333,10 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   docKeyRef.current = docKey;
   const dirtyKey = useRef<string | null>(null);
   const barrierOff = useRef<(() => void) | null>(null);
+  /** GUI16-07: relace textového pole razítka (první zápis = krok, další zápisy téže úpravy ho jen upraví) */
+  const fieldSess = useRef(new FieldSession()).current;
+  /** GUI16-07: vlastnosti dokumentu (číslo, autor, revize) se zapíšou při opuštění pole do kroku téže úpravy */
+  const propsPending = useRef(false);
   const unregister = () => {
     barrierOff.current?.();
     barrierOff.current = null;
@@ -468,7 +473,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
     next[sheetIdx] = stampOrigin(saved, sheetDoc(), "user");
     // krok Zpět jen za změnu uživatele; uložení nezměněného listu a samotné sloučení Chytrých kót po výpočtu listu (odvozená
     // data, ne úprava) se zapíšou bez kroku – jinak by Ctrl+Z hned po „+ Výkres“ vrátil jen sloučení kót, ne nový výkres
-    const record = dirty.current && !autoOnly.current;
+    const record = fieldSess.record(dirty.current && !autoOnly.current);
     dirty.current = false;
     autoOnly.current = false;
     unregister();
@@ -505,6 +510,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       () => {
         barrierOff.current = null;
         if (dirty.current) persistRef.current(); // bariéra sama běží ve flushSync
+        fieldSess.cut(); // GUI16-07: po Zpět / přepnutí je další změna téhož pole nový krok
       },
       dirtyKey.current,
       "drawing",
@@ -632,7 +638,19 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
     markDirty();
     setMeta((m) => ({ ...m, ...patch }));
   };
-  const persistProps = () => onPropsChange?.({ ...(doc.props ?? {}), number: meta.number, author: meta.author, revision: meta.revision });
+  // GUI16-07: vlastnosti dokumentu se nezapisují samostatným (prázdným) krokem – až při opuštění pole do kroku téže úpravy
+  const persistProps = () => {
+    propsPending.current = true;
+  };
+  const endField = () => {
+    if (!fieldSess.active) return;
+    if (dirty.current) persistNow();
+    const stepped = fieldSess.end();
+    if (propsPending.current) {
+      propsPending.current = false;
+      onPropsChange?.({ number: meta.number, author: meta.author, revision: meta.revision }, { record: !stepped });
+    }
+  };
 
   const centerOf = (plane: PlaneName) => {
     if (!bbox) return 0;
@@ -1943,7 +1961,9 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
 
           <Section title={tr("Razítko")}>
             {/* šablona, logo, firma, všechna pole a nepředepsané tolerance (drawing-title-panel.tsx – jako výkres razítko …) */}
+            <div className="contents" onFocus={(e) => isTextField(e.target) && fieldSess.begin()} onBlur={(e) => isTextField(e.target) && endField()}>
             <TitleBlockSection meta={meta} setM={setM} persistProps={persistProps} onMaterialChange={onMaterialChange} materialDoc={onMaterialChange && doc.kind !== "assembly" && doc.kind !== "draft" ? doc : undefined} assembly={doc.kind === "assembly"} flash={flash} sheetKey={saved?.id ?? String(sheetIdx)} docTemplates={doc.titleTemplates} onDocTemplates={onTitleTemplates} />
+            </div>
             <Row label={tr("Opracování hran")}>
               <TextInput value={meta.edges ?? ""} onChange={(v) => setM({ edges: v })} placeholder={tr("např. srazit 0,5×45°")} />
             </Row>
