@@ -22,6 +22,7 @@ import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
 import { blockedLinkVerdict } from "../w25msg4/blocked-link";
+import { deliveredInRun, deliveredRule } from "../w25k17z/delivered-rule";
 import { docImports, handoverOf, originOf, outputOriginKey, outputOriginOf, type HandoverRecord } from "../provenance";
 import { linkKvUrl } from "./share-content";
 import { resolvedStaleCount } from "../w25jobfix/resolved-open";
@@ -164,6 +165,7 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   if (r.counts.warnings > 0) return tr("⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový");
   if (v.solid === "unchecked") return tr("platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO");
   if (v.link === "unverified") return tr("odkaz neověřen: odkaz ověřit – teprve pak ho předej");
+  if (deliveredInRun(r.entries)) return deliveredRule(); // kolo 17a (w25k17z/delivered-rule.ts): běh sám předal HOTOVO → „předáno“
   if (v.export !== "none" || v.link === "verified") return tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)") // kolo 13 (msg4): dřív „navíc jen otázky“ – v rozporu s R24;
   return tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
 }
