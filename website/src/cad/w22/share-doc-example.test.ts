@@ -83,7 +83,7 @@ describe("dokumentace sdílení = skutečný výstup (bod 16)", async () => {
     // skutečně pomalý příkaz (jádro na prvním exportu čeká 1,5 s) na nástěnných hodinách → Σ slow=L3:<op>:≥1.5
     const slow = await runExample('nový díl "Pomalý"\nkvádr 10 10 10\nexport step\n', delayFirstCall(kernel, 1500, ["exportFile"]), () => Date.now());
     const sigma = slow.protocol.split("\n").find((l) => l.startsWith("Σ ")) ?? "";
-    expect(sigma, slow.protocol).toMatch(/ slow=L3:[a-z-]+:(1\.[5-9]|[2-9]\.\d|\d{2,}\.\d)\b/);
+    expect(sigma, slow.protocol).toMatch(/ slow=L3:[a-z-]+:(1\.[5-9]|[2-9](\.\d)?|\d{2,}(\.\d)?)(?![\d.])/); // integrace kola 16: fmtNum píše 2,0 s jako „2“ (dřív test padal, když čekání pod zátěží trvalo 1,95–2,05 s)
   }, 30_000);
 
   it("návod i příručka popisují výstup CLI i konzole a uvádějí verzi, kterou popisují", () => {

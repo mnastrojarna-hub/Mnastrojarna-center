@@ -8,15 +8,21 @@ import { tr } from "../i18n";
 
 const QUOTED = /"[^"]*"|„[^“]*“|'[^']*'/g;
 const PURE = /^[+-]?(\d+)(?:\.\d*)?(?:mm)?$/i;
+const DECIMAL_COMMA = /^([+-]?\d+),\d+(?:mm)?$/i;
 
 /** první nereálně velké číslo řádku, nebo null */
 export function hugeNumber(line: string): string | null {
   // údaje razítka a položky kusovníku nejsou rozměry (číslo výkresu „1234567890“ smí být dlouhé)
   if (/\b(razítko|razitko|titleblock|schriftfeld|kusovník|kusovnik|bom|stückliste|stuckliste|zadání|zadani|brief|vorgabe|nahlásit|nahlasit|report|melden)\b/i.test(line)) return null;
   for (const tok of line.replace(QUOTED, " ").split(/\s+/))
-    for (const p of tok.split(/[,;=]/)) {
-      const x = PURE.exec(p);
-      if (x && x[1].replace(/^0+/, "").length >= 10) return p;
+    for (const q of tok.split(/[;=]/)) {
+      // integrace kola 16: „1,5707963267948966“ je desetinná čárka (lidské zadání radiánů, A18 matice), ne dvojice x,y –
+      // čte se jen celá část; dvojice s dlouhou celou částí („12345678901,5“) se dál chytí
+      const dec = DECIMAL_COMMA.exec(q);
+      for (const p of dec ? [dec[1]] : q.split(",")) {
+        const x = PURE.exec(p);
+        if (x && x[1].replace(/^0+/, "").length >= 10) return p;
+      }
     }
   return null;
 }

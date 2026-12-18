@@ -171,6 +171,11 @@ describe("CLI16-09 nereálně velké číslo", () => {
     expect(hugeNumber("kvádr 999999999 60 12")).toBeNull(); // 999 km – ještě číslo, které jde zapsat přesně
     expect(hugeNumber('výkres razítko číslo=1234567890123')).toBeNull();
     expect(hugeNumber('nový díl "Díl 12345678901234"')).toBeNull();
+    // integrace kola 16: desetinná čárka s dlouhým desetinným rozvojem není velké číslo (π/2 rad v lidském zadání)
+    expect(hugeNumber("rotovat 1,5707963267948966 rad")).toBeNull();
+    expect(hugeNumber("pole kruhové 6 úhel 6,283185307179586 rad osa Z")).toBeNull();
+    expect(hugeNumber("otočit o -0,654498469498 rad kolem X")).toBeNull();
+    expect(hugeNumber("kvádr 12345678901,5 60 12")).toBe("12345678901");
     const p = parseAgentText('nový díl "A"\nkvádr 99999999999999999999 60 12');
     expect(p.errors).toHaveLength(1);
     expect(p.errors[0].line).toBe(2);

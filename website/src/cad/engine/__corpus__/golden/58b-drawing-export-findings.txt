@@ -7,6 +7,7 @@
 ✓ výkres PDF: Deska_A_vykres.pdf · 77 kB · výkres PDF – staženo (bez dialogu)
   ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 34/34 · tabulky 1/1 · čáry 64/64
   ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů
+  ℹ výkres: Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · hrany „ISO 13715 -0,3“ – potvrďte nebo změňte výslovně (výkres nepředepsané …, výkres drsnost …, výkres hrany …)
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
@@ -39,6 +40,7 @@ Prvky:
 ✓ výkres PDF: Deska_B_vykres.pdf · 77 kB · výkres PDF – staženo (bez dialogu)
   ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 34/34 · tabulky 1/1 · čáry 64/64
   ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů
+  ℹ výkres: Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): drsnost „Ra 3,2“ · hrany „ISO 13715 -0,3“ – potvrďte nebo změňte výslovně (výkres drsnost …, výkres hrany …)
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska B“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

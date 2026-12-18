@@ -153,7 +153,8 @@ describe("R24 dvě úrovně na kitu", () => {
     expect(sus.length).toBe(1);
     const rep = (JSON.parse(sus[0].body) as { p_report: { actual: string; kind: string; operation: string } }).p_report;
     expect(rep.kind).toBe("friction");
-    expect(rep.actual).toMatch(/^r24\.suspect · job Z\d{8}-[0-9a-f]+ · lang en · ui cs · sentence: All checks are passing\.$/);
+    // kolo 16 (hlas, HL16-7): hlášení nese i podklad k reprodukci – otisk kitu, příkaz a stav zakázky
+    expect(rep.actual).toMatch(/^r24\.suspect · job Z\d{8}-[0-9a-f]+ · lang en · kit k:[0-9a-f]{8} · cmd mncad odpoved --stop · state blokovano · ui cs · sentence: All checks are passing\.$/);
     // zpráva předání ani nic jiného ze zakázky v hlášení není
     expect(sus[0].body).not.toMatch(/Lišta|PŘEDÁVACÍ|náčrt/);
     // opakovaná věta v téže zakázce = jen započtena
