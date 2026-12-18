@@ -29,5 +29,7 @@ describe("drw6 bod 6: dokótovat – poloha děr kruhového pole roztečnou kru�
     expect(a).toMatch(/Úplnost kót po dokótování: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
     expect(a).not.toMatch(/^✗ .*drawing\.dims-incomplete/m);
     expect(/overlaps=(\d+)/.exec(a)?.[1]).toBe("0");
+    // bod 8: díra bez úhlové polohy v zadání („v 30 0“) padne osou do drážky čela – MNCAD to řekne ℹ (hloubka od čela)
+    expect(a).toMatch(/ℹ díra v \[30; 0\] začíná na čele 70 \(obvod díry\) – v ose je povrch níž \(67, drážka \/ prohlubeň\)/);
   }, 600_000);
 });
