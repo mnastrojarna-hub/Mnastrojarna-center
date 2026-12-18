@@ -213,6 +213,8 @@ function parseClause(c: Clause, prev: Inherit, sentenceHole: boolean): ClauseR {
   let f = c.f.replace(POLITE, (m) => " ".repeat(m.length));
   const o = c.o;
   if (!/\p{L}|\d/u.test(f)) return { k: "none" };
+  // „ostatní beze změny (talíř Ø120 …)“, „Bohrung bleibt“ – část jen potvrzuje dřívější údaje
+  if (KEEP.test(f) && !/(?<![\p{L}])(?:na|to|auf)\s+Ø?\s*\d/u.test(f)) return { k: "keep" };
   // závit, rozměry „A × B“, poloha „x; y“ → parser větu nepřebírá
   if (/(?<![\p{L}])m\s?\d/u.test(f) || /\d\s*[×x*]\s*\d/u.test(f) || /\d\s*;\s*\d/u.test(f)) return { k: "unknown" };
   // třída tolerance
@@ -313,7 +315,7 @@ function parseClause(c: Clause, prev: Inherit, sentenceHole: boolean): ClauseR {
     return { k: "change", ch: [{ feat: "hole", prop: "pos", val: { k: "center" }, ...(named ? { holeDia: num(named[1] ?? named[2]) } : {}) }], inh: { ...inh, mode: "move" }, cue: true };
   }
   // POSUN díry
-  if ((feat === "hole" || (!feat && prev.mode === "move")) && dirs.length && (moveVerb || prev.mode === "move")) {
+  if ((feat === "hole" || (!feat && prev.mode === "move")) && dirs.length && (moveVerb || prev.mode === "move" || /\d/.test(f))) {
     let g = named ? cut(f, named.index, named[0].length) : f;
     const ns = [...g.matchAll(new RegExp(String.raw`(?:(?:o|by|um)\s+)?${NUM}\s*(?:mm)?`, "gu"))];
     if (dirs.length !== 1 || ns.length !== 1) return ns.length || dirs.length !== 1 ? { k: "unknown" } : { k: "open", inh };
@@ -322,14 +324,18 @@ function parseClause(c: Clause, prev: Inherit, sentenceHole: boolean): ClauseR {
     const v = dirs[0][0];
     return { k: "change", ch: [{ feat: "hole", prop: "pos", val: { k: "move", by: [v[0] * d, v[1] * d] }, ...(named ? { holeDia: num(named[1] ?? named[2]) } : prev.holeDia !== undefined ? { holeDia: prev.holeDia } : {}) }], inh: { ...inh, feat: "hole", mode: "move", ...(named ? { holeDia: num(named[1] ?? named[2]) } : {}) }, cue: true };
   }
+  // posun na souřadnice („move the hole to 30,25“, „na 50; 30“) čtou dřívější vzory
+  if (feat === "hole" && moveVerb && !dirs.length) return { k: "unknown" };
   if (feat === "hole" && !prop) prop = "dia";
   if (feat === "hole" && dirs.length && !/\d/.test(f)) return cue ? { k: "open", inh } : { k: "none" };
 
   // hodnota: procenta → zlomek → násobek → o N → cíl
   let g = named && (prop === "dia" || feat === "hole") ? cut(f, named.index, named[0].length) : f;
   const holeDia = named ? num(named[1] ?? named[2]) : undefined;
+  // otevřená část jen s předmětem (díra, díl, rozměr); bez něj větu čtou dřívější vzory
+  const openOr = (): ClauseR => (feat || prop ? { k: "open", inh } : { k: "unknown" });
   const mk = (val: Val, toPrep = false): ClauseR => {
-    if (!prop || !feat) return cue || val.k !== "abs" ? { k: "open", inh } : { k: "unknown" };
+    if (!prop || !feat) return cue || val.k !== "abs" ? openOr() : { k: "unknown" };
     const ch: Change = { feat, prop, val, ...(fit ? { fit } : {}), ...(feat === "hole" && center ? { center: true } : {}), ...(holeDia !== undefined ? { holeDia } : {}) };
     if (val.k === "abs" && was !== undefined) val.was = was;
     return { k: "change", ch: [ch], inh: { ...inh, mode: "size", ...(holeDia !== undefined ? { holeDia } : {}) }, cue: cue || toPrep || val.k !== "abs" };
@@ -343,7 +349,7 @@ function parseClause(c: Clause, prev: Inherit, sentenceHole: boolean): ClauseR {
     const p = num(pm[3]) / 100;
     if (pm[1] && /^(?:na|to|auf)$/u.test(pm[1])) return mk({ k: "mul", m: p });
     const sg = pm[2] === "+" || pm[1] === "plus" ? 1 : pm[2] === "-" || pm[1] === "minus" ? -1 : dir;
-    if (!sg) return { k: "open", inh };
+    if (!sg) return openOr();
     return mk({ k: "mul", m: 1 + sg * p });
   }
   // zlomek
@@ -355,7 +361,7 @@ function parseClause(c: Clause, prev: Inherit, sentenceHole: boolean): ClauseR {
     if (rest(g)) return { k: "unknown" };
     const delta = BY_BEFORE.test(before) || (!/(?<![\p{L}])(?:na|to|auf|down\s+to|of|as|so|bude|be|will|wird)\s*$/u.test(before) && ADJ.some(([, d, re]) => d !== 0 && re.test(g)) && !/(?<![\p{L}])(?:as|so|wie|jako)(?![\p{L}])/u.test(g));
     if (delta) {
-      if (!dir) return { k: "open", inh };
+      if (!dir) return openOr();
       return mk({ k: "mul", m: 1 + dir * r });
     }
     return mk({ k: "mul", m: r });
@@ -376,17 +382,17 @@ function parseClause(c: Clause, prev: Inherit, sentenceHole: boolean): ClauseR {
     return mk({ k: "mul", m: k });
   }
   // o N mm / +N / N mm länger / trim N mm off
-  const bm = new RegExp(String.raw`(?:(?<![\p{L}])(?:o|by|um)\s+|([+-])\s*)Ø?\s*${NUM}\s*(?:mm)?(?![\d.,])`, "u").exec(g) ?? new RegExp(String.raw`(?<![\d.,])${NUM}\s*mm\s+(?=(?:off|${CMP_W}))`, "u").exec(g);
+  const bm = new RegExp(String.raw`(?<![\d.,])${NUM}\s*(?:mm\s+)?(?=(?:off|${CMP_W})(?![\p{L}]))`, "u").exec(g) ?? new RegExp(String.raw`(?:(?<![\p{L}])(?:o|by|um)\s+|([+-])\s*)Ø?\s*${NUM}\s*(?:mm)?(?![\d.,])`, "u").exec(g);
   // cíl
   const targets = [...g.matchAll(new RegExp(String.raw`(Ø)?\s*${NUM}\s*(?:mm)?(?![\d.,])`, "gu"))];
   const tgt = targets.find((m) => TO_BEFORE.test(g.slice(0, m.index)) || !!m[1]);
-  if (bm && (!tgt || tgt.index === bm.index)) {
+  if (bm && (!tgt || tgt.index === bm.index || /^\d/.test(bm[0]))) {
     const isSign = bm[0].trim().startsWith("+") || bm[0].trim().startsWith("-");
     const val = isSign ? num(bm[2] ?? bm[1]) : num(bm[1] ?? bm[2]);
     g = cut(g, bm.index, bm[0].length);
     if (rest(g)) return { k: "unknown" };
     const sg = isSign ? (bm[0].trim().startsWith("+") ? 1 : -1) : /(?<![\p{L}])off(?![\p{L}])/u.test(g) ? -1 : dir;
-    if (!sg) return { k: "open", inh };
+    if (!sg) return openOr();
     return mk({ k: "rel", d: sg * val });
   }
   if (tgt || (targets.length === 1 && (prop || feat === "hole"))) {
@@ -408,6 +414,9 @@ function parseClause(c: Clause, prev: Inherit, sentenceHole: boolean): ClauseR {
   return { k: "none" };
 }
 
+/** věta o materiálu, výkresu, termínu nebo počtu kusů – rozměrovou změnou není */
+const NOT_DIM = W(String.raw`material\w*|werkstoff\w*|ocel\w*|steel|stahl|nerez\w*|hlinik\w*|alumin\w*|vykres\w*|drawing\w*|zeichnung\w*|termin\w*|deadline|liefer\w*|dodani|kus\w*|ks|pcs|pieces?|stuck\w*|stk|cena|price|preis|revizi|revision\s+of\s+the\s+drawing`);
+
 /** věta, kterou je třeba číst jako změnu: slovo / znak změny, hlavička nebo výčet „vlastnost hodnota“ */
 const CUE_ANY = /(?:→|->|=>|%|(?<![\p{L}])(?:procent\w*|percent|prozent\w*|misto|namisto|instead|rather|statt|anstatt|drive|puvodne|bisher|vorher|was|previously)(?![\p{L}]))/u;
 
@@ -416,6 +425,7 @@ export function parseSentence(raw: string): ParsedSentence | null {
   const o0 = raw.normalize("NFC");
   const f0 = foldKeep(o0);
   if (/\d\s*[×x*]\s*\d/u.test(f0)) return null; // rozměry „A × B“ – popis dílu
+  if (NOT_DIM.test(f0)) return null; // materiál, výkres, termín, počet kusů – čtou jiné kontroly
   const hm = HEADER.exec(f0);
   const header = !!hm && hm[0].trim().length > 0 && /[:–-]|anderung|prosim|please|bitte/u.test(hm[0]);
   const start = hm ? hm[0].length : 0;
@@ -462,7 +472,7 @@ export function parseSentence(raw: string): ParsedSentence | null {
   // výčet bez slova změny („Length 120, width 70, hole Ø14.“): jen samé části „vlastnost hodnota“, aspoň dvě
   if (!cue) {
     const enumOk = changes.length >= 2 && changes.every((x) => x.val.k === "abs") && rs.every((r) => r.k === "change" || r.k === "keep") && cs.every((c) => /^\s*(?:(?:the|die|der|das)\s+)?\p{L}+\s*:?\s*Ø?\s*\d+(?:[.,]\d+)?\s*(?:mm)?\s*$/u.test(c.f));
-    if (!enumOk) return changes.length || open.length ? { changes: [], cue: false, open: [], complete: false } : null;
+    if (!enumOk) return null;
   }
   if (!changes.length && !open.length) return null;
   return { changes, cue: true, open, complete };

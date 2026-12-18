@@ -1,0 +1,2 @@
+# vlna 25, kolo 16b, stopa a21n – obecný parser změn zadání (src/cad/w25a21n/change-open.ts)
+K POTVRZENÍ (A21): věta zadání má slovo změny, ale MNCAD z ní nepozná hodnotu – „{0}“; o kolik / na kolik se má rozměr změnit, potvrď u uživatele (R23), nebo zadání zapiš s hodnotou	TO CONFIRM (A21): the brief sentence contains a change word, but MNCAD cannot tell the value – “{0}”; confirm with the user by how much / to what the dimension should change (R23), or write the brief with a value

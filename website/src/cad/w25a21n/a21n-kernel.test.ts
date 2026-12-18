@@ -24,6 +24,12 @@ import { handoverDataOf, handoverMessage } from "../w25h/handover-message";
 
 /** sada Y kola 15 (stopa a21m) – případy, které při jejím měření neprošly, jsou od kola 16b trénovací */
 const Y_TRAIN = /^y(07|27|42|44|63)-/;
+/**
+ * c18 („Halve the width and double the thickness.“ na desce 100 × 60 s dírou Ø12 v 30; 30): změnu parser čte správně
+ * (100 × 30 × 24 – a21n-unit.test.ts), ale díra v 30; 30 pak leží NA OKRAJI desky šířky 30 – model má půlkruhový výřez,
+ * ne díru Ø12 skrz. NESHODA „díra Ø12 ze zadání v modelu není“ je pravdivá (z geometrie): zadání je vnitřně rozporné.
+ */
+const WANT: Record<string, Case[2]> = { "v15-c18-en-halve-double": "BLOKOVÁNO" };
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
 const last = (t: string) => t.slice(t.lastIndexOf("PROTOKOL PŘEDÁNÍ"));
@@ -53,7 +59,8 @@ describe("A21 kolo 16b (a21n): obecný parser změn – zlomky, procenta, poměr
   const only = process.env.A21N_ONLY ? new RegExp(process.env.A21N_ONLY) : null;
   const hold = !!process.env.A21N_HOLD;
   const cases: Case[] = hold ? HOLDW : [...VER15, ...HOLDY.filter(([n]) => Y_TRAIN.test(n))];
-  for (const [name, lines, want, why] of cases) {
+  for (const [name, lines, want0, why] of cases) {
+    const want = WANT[name] ?? want0;
     if (only && !only.test(name)) continue;
     // odložená sada: připnutý výsledek jediného měření (ne cíl) – případ, který při měření neprošel, se hlídá jako známý stav
     const pinned = hold ? HOLDW_MEASURED[name] : undefined;
