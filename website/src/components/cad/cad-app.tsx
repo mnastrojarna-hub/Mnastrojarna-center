@@ -5615,7 +5615,12 @@ export function CadApp() {
             staleCopies={copiesNow}
             partDrawings={asmStaleNow.partDrawings}
             onRunText={(t) => runAgentRef.current(t)}
-            onPropsChange={(p) => commit({ ...doc, props: p })}
+            onPropsChange={(p, o) => {
+              // GUI16-07 (kolo 16): nad aktuálním dokumentem; beze změny žádný krok; v relaci pole razítka bez nového kroku
+              const fn = (cur: CadDoc): CadDoc => (Object.entries(p).every(([k, v]) => (cur.props as Record<string, unknown> | undefined)?.[k] === v) ? cur : { ...cur, props: { ...cur.props, ...p } });
+              if (o?.record === false) liveWith(fn);
+              else commitWith(fn);
+            }}
             onTitleTemplates={(t) => commitWith((cur) => ({ ...cur, titleTemplates: t?.length ? t : undefined }))}
             onClose={() => {
               const t = docTabs.find((x) => x.id === tabId);
