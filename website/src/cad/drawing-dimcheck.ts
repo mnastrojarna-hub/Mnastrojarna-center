@@ -21,6 +21,7 @@ import { facesText } from "./dim-brep";
 import { setbackText } from "./dim-freeform";
 import { dimDupRank, dimDuplicates, dimSameMeaning } from "./drawing-dimdup";
 import { tr } from "./i18n";
+import { pcdSuggest } from "./w25drw6/pair-ring";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
 
@@ -304,7 +305,7 @@ export function withGroupCount(item: DimReq, ann: DrawingAnnotation): DrawingAnn
  * z tělesa jako popis s odkazem; `n` = pořadí návrhu téhož druhu v pohledu (odsazení řady). Chybu hlásí výjimkou.
  */
 export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, item: DimReq, dim: DimSuggestion, n: number): DrawingAnnotation {
-  if (dim.kind === "callout") return { id: uid(), view: dim.view, type: "callout", tip: dim.tip, at: dim.at, lines: dim.lines };
+  if (dim.kind === "callout") return { id: uid(), view: dim.view, type: "callout", tip: dim.tip, at: dim.at, lines: dim.lines, ...(dim.circle ? { circle: dim.circle } : {}) };
   if (dim.kind === "angle") {
     // úhel (M1-18): oblouk kóty v poloměru `r` od průsečíku ramen (vrchol kužele mimo díl), jinak 12 mm listu (+ řada)
     const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
@@ -500,8 +501,11 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       }
       // celkový rozměr: konce na vrcholech pohledu (ne ve volném rohu obálky); ostatní: opora o vrcholy, když návrh sám neprojde
       const anchored = anchorSuggestion(res.views, dim0);
-      const tries = anchored ? (item.id.startsWith("overall:") ? [anchored, dim0] : [dim0, anchored]) : [dim0];
-      const dim = tries[0];
+      const tries0 = anchored ? (item.id.startsWith("overall:") ? [anchored, dim0] : [dim0, anchored]) : [dim0];
+      // vlna 25 kolo 15 (drw6 bod 6): poloha díry kruhového pole – nejdřív Ø roztečné kružnice (uzná-li ji kontrola), pak délková
+      const pcdT = item.kind === "pos" ? pcdSuggest(item.pcd, res.views, projQ) : null;
+      const tries: DimSuggestion[] = pcdT ? [pcdT, ...tries0] : tries0;
+      const dim = tries0[0]; // řada a odsazení podle délkového návrhu (beze změny proti dřívějšku)
       const key = `${dim.view}:${dim.kind}`;
       // řada pokračuje za kótami téhož pohledu a směru, které na listu už jsou (nepřekrývat je)
       const base = per.get(key) ?? (LIN.has(dim.kind) ? anns.filter((a) => a.type === "dim" && a.view === dim.view && a.kind === dim.kind && !a.auto).length : 0);

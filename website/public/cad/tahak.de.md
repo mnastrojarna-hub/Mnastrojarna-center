@@ -19,7 +19,7 @@ Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` →
 Prüfen: `status` · `skizze status` · `messen körper` · `messen bohrungen` · `prüfen step`
 
 ## Baugruppe (Registerkarte „Werkzeug“)
-`neues teil "Stift"` · `zylinder 20 30` · `werkstoff 1.0503` · `registerkarte "Werkzeug"` · `einfügen "Platte" bei 0 0 0 fixieren als "D1"` · `einfügen "Stift" bei 25 30 40` · `baugruppe komponente #2 alias "K48" nummer "MN-2"` · `baugruppe komponente "D1" nummer "MN-1"` · `baugruppe` (Komponenten, Anzahl) · `baugruppe flächen "K48"`
+`neues teil "Stift"` · `zylinder 20 30` · `werkstoff 1.0503` · `registerkarte "Werkzeug"` · `einfügen "Platte" bei 0 0 0 fixieren als "D1"` · `einfügen "Stift" bei 25 30 40` · `baugruppe komponente #2 alias "K48" nummer "MN-2"` · `baugruppe komponente "D1" nummer "MN-1"` · `baugruppe` · `baugruppe flächen "K48"`
 `baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21` · `baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20` · `baugruppe verknüpfungen` · `kollision` · `stückliste` · `prüfen baugruppe`. Sonst: `baugruppe verknüpfung kontakt "K48" -Z "D1" oben` · `baugruppe naht "K48" "D1" a3` (Schweißsymbol)
 
 ## Federn und Bewegung
@@ -38,7 +38,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 `2d neu "Profil"` · `2d linie 0,0 100,0 @0,50` · `2d kreis 50,25 20` · `2d exportieren dwg`
 
 ## Prüfen gegen eine Vorlage
-Sonst (--files): `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `vorgabe ergänzen "…"` · `übergeben` (Antwort = predani.txt 1:1) · `zeichnung zeichnungen 1`
+Sonst (--files): `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `maß a2 kunde lage` · `vorgabe ergänzen "…"` · `übergeben` (= predani.txt) · `übergeben blockiert "…"` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
-`streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)
+`streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)

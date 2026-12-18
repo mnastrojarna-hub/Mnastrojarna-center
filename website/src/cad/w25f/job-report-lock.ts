@@ -19,6 +19,7 @@ import path from "node:path";
 import { nodeReportTarget } from "../auto-report";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
 import { sealOk } from "../w25jobfix/job-seal";
+import { extraReportAttempts } from "../w25drw6/report-attempts";
 
 /** snímek nastavení hlášení při startu zakázky (ukládá se do značky – agent ji během zakázky nesmí měnit, hlídá hák) */
 export type ReportSnapshot = {
@@ -93,6 +94,7 @@ export function lockedReportTarget(env: Record<string, string | undefined>, o: T
   if (o.noReport) violations.push("--no-report");
   if (["0", "off", "false", "no", "vyp", "ne"].includes(flag)) violations.push("MNCAD_REPORT=0");
   if ((env.MNCAD_REPORT_URL?.trim() || null) !== snap.ownUrl) violations.push("MNCAD_REPORT_URL");
+  for (const v of extraReportAttempts(env, job)) if (!violations.includes(v)) violations.push(v); // kolo 15 (drw6 bod 5): disabled, MNCAD_NO_REPORT, přepsaná značka
   if (!violations.length && cur.off) violations.push("test-env");
   const target = snap.url === null ? { url: null, reason: snap.reason ?? "queued (job lock)" } : { url: snap.url, ...(snap.reason ? { reason: snap.reason } : {}) };
   return { target, locked: true, violations };

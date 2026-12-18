@@ -11,6 +11,7 @@
 import type { RunReport } from "../engine/protocol-types";
 import { tr } from "../i18n";
 import { jFields, latestHandover } from "../w25r24m/handover-seal";
+import { alignJobStatusWithJ, syncJobStatusValues } from "../w25drw6/status-value-sync";
 
 const field = (j: string, k: string): string | null => new RegExp(`(?:^|\\s)${k}=(\\S+)`).exec(j)?.[1] ?? null;
 const put = (j: string, k: string, v: string): string => j.replace(new RegExp(`((?:^|\\s)${k}=)\\S+`), `$1${v}`);
@@ -25,6 +26,7 @@ const msgJ = (text: string): string | null => /^J job=.*$/m.exec(text)?.[0] ?? n
 export function carryHandoverVerdicts(report: RunReport, outDir: string): boolean {
   const a = report.agent;
   if (!a) return false;
+  alignJobStatusWithJ(report); // kolo 15 (drw6 bod 4): původ ve výpisu stavu = J (táž zakázka a revize)
   const j = a.header[0];
   if (field(j, "export") !== "none" || field(j, "link") !== "none" || field(j, "cmd") !== "ok") return false;
   let last: ReturnType<typeof latestHandover>;
@@ -62,5 +64,6 @@ export function carryHandoverVerdicts(report: RunReport, outDir: string): boolea
   const before = tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
   const p = a.header[1] === `P ${before}` ? `P ${tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného")}` : a.header[1];
   a.header = [nj, p];
+  syncJobStatusValues(report, cur.job, { ...(exOk ? { export: ex } : {}), ...(lnOk ? { link: ln } : {}) }); // kolo 15 (drw6 bod 4): výpis stavu = J
   return true;
 }

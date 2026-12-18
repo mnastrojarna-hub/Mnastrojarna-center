@@ -91,7 +91,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
   });
 
   /** ukázky za „Jinde:“ podle pořadí v taháku (stejné ve všech jazycích) – kontext česky (engine čte cs / en / de v každém běhu) */
-  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, undo: 8, contact: 9, weld: 10, rotary: 11, drawingBom: 12, shareDays: 13, stepLink: 14, compare: 15, reference: 16, refInventory: 17, refControl: 18, refItem: 19, refCheck: 20, refSheets: 21 } as const;
+  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, undo: 8, contact: 9, weld: 10, rotary: 11, drawingBom: 12, shareDays: 13, stepLink: 14, compare: 15, reference: 16, refInventory: 17, refControl: 18, refItem: 19, refPos: 20, refCheck: 21, refSheets: 22 } as const;
 
   it.each(LANGS)(
     "%s: samostatné ukázky za „Jinde:“ fungují ve svém kontextu",

@@ -721,6 +721,7 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
     if (stale) {
       e.console(`ℹ ${text}`);
       e.code("share.stale", { args: [stale] });
+      await (await import("../../w25mcpx/link-verified-mark")).rememberVerifiedLink(ctx, [url, r.url], "stale"); // kolo 15 (drw6): poslední výsledek platí i mezi běhy
     } else {
       e.console(`✓ ${text}`);
       e.ok(text);
@@ -731,7 +732,10 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
       const { sharedHandoverText } = await import("../../share-handover");
       e.code("msg.note", { text: sharedHandoverText(r.handover) });
     }
-  } else e.code((await import("../../w25drw5/link-unverified")).linkFailCode(r.reason), { args: [r.reason, r.text] });
+  } else {
+    e.code((await import("../../w25drw5/link-unverified")).linkFailCode(r.reason), { args: [r.reason, r.text] });
+    await (await import("../../w25mcpx/link-verified-mark")).rememberVerifiedLink(ctx, [url, r.url], r.reason); // kolo 15 (drw6): neúspěch ruší dřívější ověření i mezi běhy
+  }
   ctx.report.measure(ctx.line, "link", verifyKv(r.ok ? { ok: true, url: r.url, mode: r.mode, exp: r.exp, content: r.content, chars: r.chars } : { ok: false, url: r.url, reason: r.reason, chars: r.chars }), { ...(doc ? { doc } : {}), data: r });
 }
 
