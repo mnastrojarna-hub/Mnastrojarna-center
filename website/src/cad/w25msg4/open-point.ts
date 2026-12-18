@@ -21,9 +21,10 @@
 import type { AgentOp } from "../agent";
 import type { Entry } from "../engine/protocol-types";
 import { agentBlockEntry } from "../w25msg3/agent-block";
+import { DRW6_OPEN_POINTS } from "../w25drw6/open-point-audit";
 
 /** ⚠ kódy otevřených bodů k potvrzení (pravidlo 2) – přísný režim je nikdy nezastaví */
-export const OPEN_POINT_CODES: ReadonlySet<string> = new Set(["handover.pending", "handover.unsourced", "kit.brief-changed"]);
+export const OPEN_POINT_CODES: ReadonlySet<string> = new Set(["handover.pending", "handover.unsourced", "kit.brief-changed", ...DRW6_OPEN_POINTS /* kolo 15 (drw6): revize všech kódů K POTVRZENÍ */]);
 
 /** záznam je otevřený bod k potvrzení (ne chyba): kód z `OPEN_POINT_CODES` nebo BLOKOVÁNO agentem */
 export function openPointEntry(e: Pick<Entry, "code" | "data">): boolean {
