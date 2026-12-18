@@ -55,7 +55,7 @@ export function jobForReport(cwd: string | undefined, dir: string | null): { job
   const m = activeJobFor(cwd, dir);
   if (m) {
     // přepsaný snímek ve značce: platí podepsaný snímek ze zálohy téže zakázky (změna se nahlásí), jinak prostředí procesu
-    if (m.report && !sealOk(m.job, m.report, m.seal)) {
+    if (m.report !== undefined && !sealOk(m.job, m.report, m.seal)) { // kolo 15 (drw6 bod 5): i `report=false` = přepsaná značka
       const b = jobEvidence(dir ?? (m.out || null))?.backup ?? null;
       if (b && b.job === m.job && b.report && sealOk(b.job, b.report, b.seal)) return { job: { ...m, report: b.report, seal: b.seal }, via: "marker", signals: [], markerTampered: true };
     }
@@ -73,7 +73,7 @@ export function jobForReport(cwd: string | undefined, dir: string | null): { job
 export function jobReportLock(env: Record<string, string | undefined>, o: Opts & { cwd?: string; dir: string | null }): JobReportLock {
   const { job, via, signals, markerTampered } = jobForReport(o.cwd, o.dir);
   const lock = lockedReportTarget(env, { noReport: o.noReport, version: o.version, defaultUrl: o.defaultUrl }, job);
-  if (markerTampered && lock.locked) lock.violations.unshift("marker-report"); // snímek ze zálohy – změna značky se přesto nahlásí
+  if (markerTampered && lock.locked && !lock.violations.includes("marker-report")) lock.violations.unshift("marker-report"); // snímek ze zálohy – změna značky se přesto nahlásí
   const res: JobReportLock = { ...lock, job, via, notices: [], issues: [] };
   if (!job || !lock.locked) return res;
   const where = reportWhere(lock.target.off ? null : lock.target.url, o.defaultUrl);
