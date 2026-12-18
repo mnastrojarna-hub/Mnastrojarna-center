@@ -81,6 +81,7 @@ import { briefNormalize } from "../w25a21d/brief-normalize";
 import { resolveChanges } from "../w25a21d/change-resolve";
 import { CENTER_W, symCount, symOf, type BriefSym } from "./brief-layout";
 import { MATERIAL_RES } from "../w25a21f/brief-material";
+import { applyPocketDepth } from "../w25a21m/pocket-depth";
 import { briefPockets, centerPositions, counterboreOf, edgePosOf, holeDepthOutside, type BriefPocket, type EdgePos } from "../w25a21f/brief-part";
 import { noop, resolveSet, setChanges, setQuestion } from "../w25a21f/brief-set";
 import { applyMoves, isMoveClause, moveChanges, overrideTuples } from "../w25a21g/brief-general";
@@ -417,6 +418,7 @@ function factsWith(texts: readonly string[], changes: readonly BriefChange[]): B
     const ft = fold(t);
     // kolo 9 (a21f): kapsy a „uprostřed“ – polohy středu jsou odvozené ze zadání
     pockets.push(...briefPockets(ft));
+    applyPocketDepth(pockets, t); // kolo 15 (a21m): „Kapsu prohloubit o 2 mm“
     for (const v of centerPositions(ft, r.toks.filter((x) => x.role === "len").map((x) => x.v))) toks.push({ v, role: "pos", at: t.length });
     for (const [k, re] of KIND_W) if (re.test(ft)) kinds.add(k);
     const h = /(?:celkov\w*\s+vysk\w*(?:\s+dilu)?|total\s+height|overall\s+height|gesamthohe)\s*(?:je\s+|=\s*|of\s+|von\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft);

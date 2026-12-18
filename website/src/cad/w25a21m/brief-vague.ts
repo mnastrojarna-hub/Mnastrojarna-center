@@ -32,6 +32,20 @@ const ELSEWHERE = /(?<![\p{L}])(?:jako\s+minule|jak\s+minule|minule|last\s+time|
 /** neurčitá míra / způsob */
 const HEDGE = /(?<![\p{L}])(?:nejak\w*|somehow|different\w*|irgendwie|anders|bisschen|a\s+bit|trochu)(?![\p{L}])/u;
 
+/** věty; zkratka před tečkou („Rev. B: …“, „Pos.“, „Nr.“, „č.“, „ca.“) větu nekončí */
+function pieces(t: string): string[] {
+  const out: string[] = [];
+  let carry = "";
+  for (const p of t.split(SENT)) {
+    const q = carry ? `${carry} ${p}` : p;
+    if (/^(?:\p{L}{1,4}\.)+$/u.test(p.trim()) || /(?:^|\s)(?:rev|pos|nr|no|č|ca|cca|tj|tzv|bzw|z\.\s?b|e\.\s?g|i\.\s?e|vgl|abs|obr|fig|abb)\.$/iu.test(q.trim())) { carry = q; continue; }
+    out.push(q);
+    carry = "";
+  }
+  if (carry) out.push(carry);
+  return out;
+}
+
 export type VagueSentence = { text: string; why: "amend" | "vague" };
 
 /** změna, kterou MNCAD z věty přečte */
@@ -47,7 +61,7 @@ export function vagueSentences(briefs: readonly string[], amends: readonly strin
   const isAmend = new Set(amends.map((a) => a.replace(/\s+/g, " ").trim()));
   for (const t of briefs) {
     const amend = isAmend.has(t.replace(/\s+/g, " ").trim());
-    for (const raw of t.split(SENT)) {
+    for (const raw of pieces(t)) {
       const s = raw.trim();
       if (!s || /\d/.test(s)) continue;
       const f = fold(s).replace(/[„“”"]/g, "");

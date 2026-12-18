@@ -13,6 +13,7 @@
  *     mimo zadání, kapsa / drážka / výřez, zaoblení, sražení, skořepina, závit, o kterých zadání mlčí.
  * S předlohou (soupis kót) díry a prvky kontroluje protokol předlohy (R12) – zde jen díry, jejichž průměr předloha nemá.
  */
+import { pocketDepthFindings } from "../w25a21m/pocket-depth";
 import { threadByName } from "../defaults";
 import { tr } from "../i18n";
 import type { MeasureCyl } from "../measure";
@@ -282,6 +283,7 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
 
   // kolo 9 (a21f): kapsa ze zadání (půdorys, hloubka, „uprostřed“) proti kvádru odebranému z horní plochy
   if (b.pockets?.length && g.bbox) out.push(...pocketFindings(b.pockets, g.features, g.bbox));
+  if (b.pockets?.length && g.bbox) out.push(...pocketDepthFindings(b.pockets, g.features, g.bbox)); // kolo 15 (a21m): hloubka kapsy vysunutím
 
   // ── prvky, o kterých zadání mlčí (kapsa, zaoblení, sražení, skořepina, závit) – s předlohou je kontroluje protokol R12
   if (!source)

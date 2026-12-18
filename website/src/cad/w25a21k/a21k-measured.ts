@@ -8,5 +8,6 @@
 export const HOLD14_MEASURED: Record<string, string> = {
   // „Bohrung Ø10 … Die Bohrung etwas weiter nach außen verschieben.“ – věta bez rozměru správně K POTVRZENÍ, ale druhé
   // „Bohrung“ se čte jako druhá díra Ø10 → NESHODA „model 1×, zadání 2×“ (zbývající vada, ne tichá HOTOVO)
-  "u03-de-etwas": "BLOKOVÁNO",
+  // kolo 15 (a21m): vada opravena (w25a21m/hole-ref.ts, „weiter“ už není přidání díry) – případ teď dopadá podle očekávání
+  // (K POTVRZENÍ); pin vyřazen záměrně, měření kola 14 výše zůstává zapsané
 };

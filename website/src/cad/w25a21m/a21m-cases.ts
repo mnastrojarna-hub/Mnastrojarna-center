@@ -105,6 +105,7 @@ export const T05W: Case[] = [
 export const REST: Case[] = [
   ["u03-de-etwas", ['zadání "Platte 90 × 60 × 15, Bohrung Ø10 durch bei 45; 30. Die Bohrung etwas weiter nach außen verschieben."', "kvádr 90 60 15", "díra 10 skrz v 45 30", ...T, ...P], "K POTVRZENÍ", /etwas weiter nach außen/],
   ["u03b-de-dieselbe-ok", ['zadání "Platte 90 × 60 × 15, Bohrung Ø10 durch bei 45; 30. Die Bohrung Ø10 wird gerieben."', "kvádr 90 60 15", "díra 10 skrz v 45 30", ...T, ...P], "HOTOVO"],
-  ["c10-cs-kapsa-prohloubit", ['zadání "Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm."', "kvádr 80 50 10", "skica XY: obdélník 30 20 roh 25 15", "vysunout 6 odebrat", ...T, ...P], "K POTVRZENÍ", /hloubk|kaps/],
-  ["e14-cs-kapsa-ne", ['zadání "Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm."', "kvádr 80 50 10", "skica XY: obdélník 30 20 roh 25 15", "vysunout 4 odebrat", ...T, ...P], "NOT"],
+  ["c10-cs-kapsa-prohloubit", ['zadání "Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm."', "kvádr 80 50 10", "skica XY: obdélník 30 20 roh 25 15", "vysunout 6 odebrat", ...T, ...P], "HOTOVO"], // kolo 15: hloubka kapsy z vysunutí obdélníku se čte
+  ["e14-cs-kapsa-ne", ['zadání "Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm."', "kvádr 80 50 10", "skica XY: obdélník 30 20 roh 25 15", "vysunout 4 odebrat", ...T, ...P], "BLOKOVÁNO", /hloubka kapsy 30 × 20: zadání 6, model 4/],
+  ["c10b-cs-kapsa-sym", ['zadání "Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm."', "kvádr 80 50 10", "skica XY: obdélník 30 20 roh 25 15", "vysunout 6 symetricky odebrat", ...T, ...P], "K POTVRZENÍ", /hloubku tedy neověří/],
 ];
