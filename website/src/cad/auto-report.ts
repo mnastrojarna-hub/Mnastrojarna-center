@@ -22,15 +22,17 @@ import { codeDef } from "./engine/codes";
 import { filledTemplate } from "./w25g/report-template";
 import type { DocSummary, Entry, RunReport } from "./engine/protocol-types";
 import { tr } from "./i18n";
-import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport, type CadIssueRequest } from "./issue-report";
+import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./issue-report";
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
+import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
+import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
 export type AutoSource = "cli" | "browser" | "http";
 /** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI, `mncad mcp` (vlna 25 kit) */
 export type AutoPath = "console" | "gui" | "api" | "serve" | "cli" | "mcp";
 
 /** jedno hlášení ve frontě / v otiscích */
-export type QueuedReport = { fp: string; request: CadIssueRequest; tries: number };
+export type QueuedReport = { fp: string; request: CadIssueRequest; tries: number; /** kolo 16 (hlas): souhrn přetečení fronty – zahozené počty podle kódu */ dropped?: Record<string, number> };
 export type SeenReport = { count: number; id?: string };
 
 /** uložený stav relace (CLI: soubor v --out, prohlížeč: localStorage + paměť stránky) */
@@ -49,11 +51,17 @@ export type AutoReportState = {
   /** oznámení o odesílání už bylo ukázáno */
   noticeShown?: boolean;
   runs: number;
+  /** kolo 16 (hlas, HL16-5): zahozeno při přetečení fronty a ještě nenahlášeno (kód → počet) */
+  dropped?: Record<string, number>;
+  /** kolo 16 (hlas, HL16-6): trvale odmítnutá hlášení odložená stranou (neblokují frontu) */
+  dead?: DeadItem[];
 };
 
 export interface AutoReportStore {
   load(): AutoReportState | null;
   save(s: AutoReportState): void;
+  /** kolo 16 (hlas, HL16-4): načíst → sloučit → zapsat pod zámkem (souběžné procesy); bez něj load + save */
+  transact?(fn: (cur: AutoReportState | null) => AutoReportState): AutoReportState;
 }
 export type AutoTransport = (req: CadIssueRequest) => Promise<{ id: string }>;
 
@@ -320,13 +328,15 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
     const key = codeDef(code)?.key;
     // vlna 25 kolo 7 (qr): zástupce {0} vyplněný maskovaným argumentem (w25g/report-template.ts)
     const template = key ? filledTemplate(key, code, e.text, (a) => maskCommand(a, vocab)) : "-";
+    // kolo 16 (hlas, HL16-7): A21 – očištěné zadání (jména dokumentů běhu → <name>), aby šel spor v pátek zopakovat
+    const brief = code.startsWith("handover.") ? briefDetail(e.data, run.docs.map((d) => d.name)) : "";
     const report: CadIssueReport = {
       kind,
       source: info.source,
       version: info.version,
       operation: trunc(`${op} · path=${info.path}`, CAD_ISSUE_LIMITS.operation),
       expected: "auto-report: command completes without ✗/⚠/STOP",
-      actual: trunc(`${SYM[e.level]} ${code}${stopped ? " STOP" : ""} · ${template} · feature=${feature} · ${modelState(run)}${e.count && e.count > 1 ? ` · count=${e.count}` : ""}`, CAD_ISSUE_LIMITS.actual),
+      actual: trunc(`${SYM[e.level]} ${code}${stopped ? " STOP" : ""} · ${template} · feature=${feature} · ${modelState(run)}${e.count && e.count > 1 ? ` · count=${e.count}` : ""}${brief ? ` · ${brief}` : ""}`, CAD_ISSUE_LIMITS.actual),
       code: trunc(code, CAD_ISSUE_LIMITS.code),
       ...(e.line ? { step: Math.min(e.line, CAD_ISSUE_LIMITS.step) } : {}),
       duration_ms: Math.max(0, Math.min(Math.round(run.ms), CAD_ISSUE_LIMITS.duration_ms)),
@@ -365,8 +375,12 @@ export class AutoReporter {
   private state: AutoReportState;
   /** vlna 25 kolo 7 (guard2): zámek zakázky nastavený za běhu (GUI v prohlížeči otevře / zavře zakázku) */
   private lock: { job: string } | null;
+  /** kolo 16 (hlas, HL16-4): stav při posledním načtení / zápisu – základ trojcestného sloučení */
+  private base: AutoReportState | null;
   constructor(private readonly o: AutoReporterInit) {
-    this.state = sane(o.store.load());
+    const loaded = o.store.load();
+    this.state = sane(loaded);
+    this.base = loaded ? sane(JSON.parse(JSON.stringify(loaded)) as AutoReportState) : null;
     this.lock = o.locked ?? null;
     if (this.lock && this.state.disabled) this.state.disabled = false; // zakázka: vypnutí z dřívějška neplatí
   }
@@ -422,19 +436,69 @@ export class AutoReporter {
     return true;
   }
 
-  private save() {
+  private save(): boolean {
     try {
-      this.o.store.save(this.state);
+      // kolo 16 (hlas, HL16-4): sloučit se stavem na disku (jiný proces mezitím zapsal) – nic cizího se nepřepíše
+      const merge = (cur: AutoReportState | null): AutoReportState => {
+        const m = mergeState(this.base, this.state, cur ? sane(cur) : null);
+        capQueue(m, this.o.maxQueue ?? 50, (d) => this.overflowItem(d));
+        return m;
+      };
+      let merged: AutoReportState;
+      if (this.o.store.transact) merged = this.o.store.transact(merge);
+      else {
+        merged = merge(this.o.store.load());
+        this.o.store.save(merged);
+      }
+      // stav na místě (odkazy `st = this.state` v observeInner zůstanou platné)
+      for (const k of Object.keys(this.state) as (keyof AutoReportState)[]) if (!(k in merged)) delete this.state[k];
+      Object.assign(this.state, merged);
+      this.base = JSON.parse(JSON.stringify(merged)) as AutoReportState;
+      return true;
     } catch {
       /* úložiště nedostupné – práce pokračuje, stav zůstane v paměti */
+      return false;
     }
+  }
+
+  /**
+   * Kolo 16 (hlas, HL16-4): zápis stavu upraveného mimo zpravodaje (`snapshot()` → úprava → `commit`) se sloučením pod
+   * zámkem – náhrada `fileStore(dir).save(st)`, které přepsalo souběžně zařazená hlášení. Vrací false, když zápis selhal.
+   */
+  commit(next: AutoReportState): boolean {
+    for (const k of Object.keys(this.state) as (keyof AutoReportState)[]) if (!(k in next)) delete this.state[k];
+    Object.assign(this.state, JSON.parse(JSON.stringify(next)) as AutoReportState);
+    capQueue(this.state, this.o.maxQueue ?? 50, (d) => this.overflowItem(d));
+    return this.save();
+  }
+
+  /** kolo 16 (hlas): zařadí hotové hlášení do stavu `st` (očištěné – nikdy nevyhodí výjimku); null = nejde opravit */
+  queueInto(st: AutoReportState, fp: string, report: CadIssueReport, id?: string): QueuedReport | null {
+    const request = safeRequest(id ?? this.o.uuid(), report);
+    if (!request) return null;
+    const q: QueuedReport = { fp, request, tries: 0 };
+    st.queue.push(q);
+    return q;
+  }
+
+  private overflowItem(dropped: Record<string, number>): QueuedReport | null {
+    const request = safeRequest(this.o.uuid(), overflowIssue(dropped, this.o.version, this.o.source, this.o.maxQueue ?? 50));
+    return request ? { fp: `overflow:${Object.keys(dropped).sort().join(",")}`, request, tries: 0, dropped } : null;
   }
 
   /** stav do konzole: zapnuto / vypnuto, fronta, otisky */
   statusLine(): string {
     const why = this.o.optOut ? tr("vypnuto volbou hostitele (--no-report / MNCAD_REPORT=0)") : this.state.disabled ? tr("vypnuto (nahlásit zap)") : this.o.transport ? tr("zapnuto") : tr("zapnuto, neodesílá se: {0}", this.o.offlineReason ?? "-");
     const sent = Object.values(this.state.seen).filter((x) => x.id).length;
-    return tr("automatické hlášení: {0} · odesláno {1} · ve frontě {2} · otisků {3}", why, sent, this.state.queue.length, Object.keys(this.state.seen).length);
+    const base = tr("automatické hlášení: {0} · odesláno {1} · ve frontě {2} · otisků {3}", why, sent, this.state.queue.length, Object.keys(this.state.seen).length);
+    return base + this.lossNote();
+  }
+
+  /** kolo 16 (hlas): zahozené (přetečení) a odložené (trvale odmítnuté) – nikdy tiše */
+  lossNote(): string {
+    const dropped = Object.values(this.state.dropped ?? {}).reduce((a, b) => a + b, 0);
+    const dead = this.state.dead?.length ?? 0;
+    return (dropped ? tr(" · zahozeno při přetečení {0} (počet se nahlásí: report.queue-overflow)", dropped) : "") + (dead ? tr(" · odloženo (příjem trvale odmítl) {0}", dead) : "");
   }
 
   private flushing: Promise<number> | null = null;
@@ -454,33 +518,49 @@ export class AutoReporter {
     const t = this.o.transport;
     if (!t || !this.enabled) return 0;
     let ok = 0;
-    for (const q of this.state.queue.slice(0, limit)) {
-      try {
-        const r = await t(q.request);
-        (this.state.seen[q.fp] ??= { count: 1 }).id = r.id;
-        this.state.queue = this.state.queue.filter((x) => x !== q);
-        ok++;
-      } catch {
-        q.tries++;
-        break; // síť nejde – další pokus příště
+    let budget = limit;
+    // kolo 16 (hlas, HL16-6): trvale odmítnuté hlášení se odloží stranou a fronta pokračuje; výpadek sítě = konec pokusu
+    for (let pass = 0; pass < 2 && budget > 0; pass++) {
+      let rejected = false;
+      let down = false;
+      // položky se porovnávají podle p_request_id: souběžný zápis (save → sloučení) nahrazuje objekty fronty kopiemi
+      const rid = (x: QueuedReport) => x.request.p_request_id;
+      const live = (q: QueuedReport) => this.state.queue.find((x) => rid(x) === rid(q));
+      for (const q0 of this.state.queue.slice(0, budget)) {
+        const q = live(q0);
+        if (!q) continue; // mezitím odesláno jinde
+        budget--;
+        try {
+          const r = await t(q.request);
+          if (q.dropped) overflowDelivered(this.state, q);
+          else (this.state.seen[q.fp] ??= { count: 1 }).id = r.id;
+          this.state.queue = this.state.queue.filter((x) => rid(x) !== rid(q));
+          ok++;
+        } catch (e) {
+          const cur = live(q) ?? q;
+          cur.tries++;
+          const why = permanentFailure(e);
+          if (!why) {
+            down = true;
+            break; // síť nejde – další pokus příště
+          }
+          const dead: DeadItem = { fp: q.fp, request: q.request, why };
+          this.state.queue = this.state.queue.filter((x) => rid(x) !== rid(q));
+          this.state.dead = [...(this.state.dead ?? []), dead].slice(-DEAD_MAX);
+          if (!q.fp.startsWith("rejected:")) rejected = !!this.queueInto(this.state, `rejected:${q.fp}`, rejectedIssue(dead, this.o.version, this.o.source)) || rejected;
+        }
       }
+      if (down || !rejected) break;
     }
     this.save();
     return ok;
   }
 
   private enqueue(c: Candidate): QueuedReport | null {
-    let request: CadIssueRequest;
-    try {
-      request = parseCadIssue({ p_request_id: this.o.uuid(), p_report: c.report });
-    } catch {
-      return null; // hlášení by příjem odmítl (nemělo by nastat – maskování je přísnější); nic se neodešle
-    }
-    const q: QueuedReport = { fp: c.fp, request, tries: 0 };
-    this.state.queue.push(q);
-    const max = this.o.maxQueue ?? 50;
-    if (this.state.queue.length > max) this.state.queue.splice(0, this.state.queue.length - max);
-    return q;
+    // kolo 16 (hlas, HL16-2/5/6): očištěné hlášení (nikdy výjimka), přetečení se nezahazuje tiše (capQueue při zápisu)
+    const q = this.queueInto(this.state, c.fp, c.report);
+    if (q) capQueue(this.state, this.o.maxQueue ?? 50, (d) => this.overflowItem(d));
+    return q && this.state.queue.includes(q) ? q : null;
   }
 
   /**
@@ -564,6 +644,7 @@ export class AutoReporter {
     }
     // deduplikace a fronta
     const perRun = this.o.perRun ?? 8;
+    const droppedBefore = Object.values(st.dropped ?? {}).reduce((a, b) => a + b, 0);
     let fresh = 0;
     for (const c of all) {
       const seen = st.seen[c.fp];
@@ -573,7 +654,8 @@ export class AutoReporter {
         continue;
       }
       st.seen[c.fp] = { count: 1 };
-      if (fresh >= perRun) continue; // započítáno, ale neodesílá se (záplava z jednoho běhu)
+      // kolo 16 (hlas, HL16-3): každé nové hlášení se zařadí; `perRun` omezuje jen okamžité odeslání (zbytek odejde příště
+      // nebo `mncad report --flush`), dřív se 9. a další jen započítalo a nikdy neodešlo
       fresh++;
       if (this.enqueue(c)) res.queued++;
     }
@@ -594,6 +676,9 @@ export class AutoReporter {
     }
     if (sent) res.lines.push(tr("ℹ odesláno hlášení: {0}", sent));
     if (this.state.queue.length) res.lines.push(tr("ℹ ve frontě neodeslaných hlášení: {0}{1}", this.state.queue.length, this.o.transport ? "" : ` (${this.o.offlineReason ?? "offline"})`));
+    const droppedNow = Object.values(this.state.dropped ?? {}).reduce((a, b) => a + b, 0) - droppedBefore;
+    if (droppedNow > 0) res.lines.push(tr("⚠ fronta hlášení je plná ({0}): {1} starších nebo shodných hlášení sloučeno / zahozeno – jejich počet odejde jako report.queue-overflow", this.o.maxQueue ?? 50, droppedNow));
+    if (fresh > perRun + 2 && this.state.queue.length) res.lines.push(tr("ℹ {0} nových hlášení z běhu: odesláno nejvýš {1} hned, zbytek čeká ve frontě (odejde dalším během nebo mncad report --flush)", fresh, perRun + 2));
     if (statusAsked) res.lines.push(this.statusLine());
     // NEHLÁŠENO: ✗/⚠/STOP/pád běhu, ke kterým není potvrzené ID z fronty
     const problems = all.filter((c) => c.trigger !== "friction");

@@ -411,7 +411,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...(await (await import("../../w25msg/msg-data")).msgExtras(ctx, runOf(ctx).doc, state, outs?.url ? true : !!qr.link)),
   }), L);
   await reportUnjustified(ctx, rows);
-  if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")] });
+  if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")], ...(brief.briefs?.length ? { data: { briefs: brief.briefs } } : {}) }); // kolo 16 (hlas, HL16-7): zadání k reprodukci
   for (const x of qr.open) coded(ctx, "handover.qr-mismatch", { args: [x] }); // vlna 25 kolo 7 (qr, N1)
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
   if (state === "k-potvrzeni") {

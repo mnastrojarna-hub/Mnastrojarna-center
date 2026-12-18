@@ -5,7 +5,7 @@ Příjem hlášení běží v CAD projektu s referencí `qoquknfrhhahlmwznvff`. 
 ## První aktivace
 
 1. V Supabase SQL Editoru otevřete projekt `qoquknfrhhahlmwznvff`. Spusťte jednou [migraci příjmu hlášení](migrations/20261205150000_cad_agent_reports.sql). Použijte databázového správce tohoto projektu. [SQL Editor projektu CAD](https://supabase.com/dashboard/project/qoquknfrhhahlmwznvff/sql/new)
-2. Po obnovení schématu PostgREST ověřte jednou syntetické hlášení podle [specifikace příjmu](../website/public/cad/report-api.md) a použijte nově vygenerované UUID. Rozhraní vrátí totéž UUID. Opakování shodného požadavku potvrdí stejný záznam. Příjem má kapacitu 1 000 nových záznamů za pražský kalendářní den. Opakování přijatého hlášení další položku nezabere.
+2. Po obnovení schématu PostgREST ověřte jednou syntetické hlášení podle [specifikace příjmu](../website/public/cad/report-api.md) a použijte nově vygenerované UUID. Rozhraní vrátí totéž UUID. Opakování shodného požadavku potvrdí stejný záznam. Kapacitu příjmu určují kvóty z [migrace kvót](migrations/20261211150000_cad_agent_report_quota.sql) (za pražský kalendářní den: stejný otisk nejvýš 10× uložen, další jen započteny; jeden zdroj 100; jedna verze 2 000; celkem 5 000 – viz kapitola Kvóty níže). Opakování přijatého hlášení (stejné UUID) další položku nezabere.
 3. Pro záložní úlohu na vlastním stroji nastavte vlastní databázové přihlášení s rolí `cad_agent_report_reader`. Pro změnu stavu použijte oddělené přihlášení s rolí `cad_agent_report_maintainer`. Soukromé údaje patří do chráněné konfigurace provozního účtu. [Provoz a kontrola oprav](../website/docs/cad-report-operations.md)
 
 Pro ověření práv a chování v testovací databázi použijte [regresi příjmu](tests/test_cad_agent_reports.sql). Test vkládá syntetická data v transakci a na konci je vrátí zpět.
@@ -68,7 +68,8 @@ společnou mez (1 000 za den), kterou šlo anonymně vyčerpat a zablokovat tím
 - jedna verze aplikace nejvýš 2 000 za den;
 - společná mez 5 000 za den zůstává jako strop úložiště.
 
-Páteční úloha vidí opakování přes `cad_agent_report_repeats_token` (čtecí token) nebo `cad_agent_report_repeats` (role
-`cad_agent_report_reader`). Regresní zkouška: [test kvót](tests/test_cad_agent_report_quota.sql) (po všech třech
+Páteční úloha vidí opakování přes `cad_agent_report_repeats_token` (čtecí token): `node website/scripts/cad-report-queue.mjs
+--repeats [--day RRRR-MM-DD]` zapíše `repeats.json` (jen den, první ID otisku a počty) do soukromé složky; záložní cesta
+přes `psql` volá `cad_agent_report_repeats` (role `cad_agent_report_reader`). Regresní zkouška: [test kvót](tests/test_cad_agent_report_quota.sql) (po všech třech
 migracích, v transakci, s rollbackem; ověřeno na PostgreSQL 16). Útočník s mnoha adresami dál může vyčerpat společnou mez
 5 000 – proti tomu by pomohla až captcha nebo podpis klienta (mimo tento krok).

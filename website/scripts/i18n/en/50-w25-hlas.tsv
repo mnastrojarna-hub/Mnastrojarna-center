@@ -1,0 +1,8 @@
+ · zahozeno při přetečení {0} (počet se nahlásí: report.queue-overflow)	 · dropped on overflow {0} (the count is reported: report.queue-overflow)
+ · odloženo (příjem trvale odmítl) {0}	 · set aside (rejected for good by the intake) {0}
+⚠ fronta hlášení je plná ({0}): {1} starších nebo shodných hlášení sloučeno / zahozeno – jejich počet odejde jako report.queue-overflow	⚠ the report queue is full ({0}): {1} older or duplicate reports merged / dropped – their count goes out as report.queue-overflow
+ℹ {0} nových hlášení z běhu: odesláno nejvýš {1} hned, zbytek čeká ve frontě (odejde dalším během nebo mncad report --flush)	ℹ {0} new reports from the run: at most {1} sent now, the rest waits in the queue (goes out with the next run or mncad report --flush)
+ℹ pád MNCADu se nenahlásil – automatické hlášení je vypnuté; nahlaste ručně: mncad report "{0} {1}"	ℹ the MNCAD crash was not reported – automatic reporting is off; report it by hand: mncad report "{0} {1}"
+ℹ pád MNCADu nahlášen ({0}, odesláno {1})	ℹ MNCAD crash reported ({0}, sent {1})
+ℹ pád MNCADu je ve frontě hlášení ({0} neodeslaných) – odejde příště nebo mncad report --flush	ℹ the MNCAD crash is in the report queue ({0} unsent) – it goes out next time or with mncad report --flush
+ℹ pád MNCADu se nepodařilo nahlásit: {0}	ℹ the MNCAD crash could not be reported: {0}

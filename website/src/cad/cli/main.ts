@@ -332,7 +332,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   if (a.flush) {
     const before = rep.pending;
     const sent = await rep.flush(50);
-    io.stdout(tr("odesláno {0} z {1} hlášení ve frontě", sent, before));
+    io.stdout(tr("odesláno {0} z {1} hlášení ve frontě", sent, before) + rep.lossNote()); // kolo 16 (hlas): zahozené / odložené nikdy tiše
     return sent === before ? 0 : 1;
   }
   const res = await reportRun(rep, frictionRun(a.text ?? "", a.lang), `nahlásit "${a.text ?? ""}"`, "cli");
@@ -498,6 +498,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
       return 3;
     }
     io.stderr(tr("mncad: neočekávaná chyba: {0}", (e as Error).stack ?? String(e)));
+    // vlna 25 kolo 16 (hlas, HL16-2): pád se vždy nahlásí sám (cli.crash) – dřív o něm fronta nevěděla
+    for (const l of await (await import("../w25hlas16/crash-report")).reportCrash({ argv, cmd: args.cmd, out: (args as { out?: string }).out, cwd: io.cwd, env: io.env, version: cliVersion(io.entry), error: e })) io.stderr(l);
     return 4;
   }
 }

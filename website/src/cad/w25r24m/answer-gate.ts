@@ -11,13 +11,13 @@
  *
  * Výsledek JSON nese `state`: ok | mismatch | forged | stale | none (předání v této složce ještě nebylo) | error.
  */
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fingerprint } from "../auto-report";
 import { tr } from "../i18n";
-import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport } from "../issue-report";
-import { cliReporter, fileStore } from "../cli/auto-report-cli";
+import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
+import { cliReporter } from "../cli/auto-report-cli";
+import { cutCodePoints } from "../w25hlas16/redact";
 import { HANDOVER_FILE } from "../w25h/handover-message";
 import { checkAnswer } from "../w25h/answer-core.mjs";
 import { HANDOVER_LEDGER, latestHandover, sha256, type LatestVerdict } from "./handover-seal";
@@ -34,21 +34,24 @@ const relTo = (cwd: string) => (p: string) => {
   return r && !r.startsWith("..") && !path.isAbsolute(r) ? r : p;
 };
 
-/** hlášení kontroly předání (kind blocker): jen kód, druh a zkrácené otisky – nikdy text zprávy ani odpovědi */
-export function gateIssue(code: string, why: string, version: string, extra = ""): CadIssueReport {
+/**
+ * hlášení kontroly předání (kind blocker): kód, druh a zkrácené otisky – nikdy text zprávy ani odpovědi doslova.
+ * Kolo 16 (hlas, HL16-7): `detail` = podklad k páteční reprodukci (očištěná věta, jazyk, otisk kitu, příkaz, stav zakázky).
+ */
+export function gateIssue(code: string, why: string, version: string, extra = "", detail = ""): CadIssueReport {
   return {
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `handover answer check${code === ANSWER_MISMATCH ? " · agent-kit hook Stop" : ""} · ${why}`.slice(0, CAD_ISSUE_LIMITS.operation),
     expected: "the agent answers the user with the MNCAD handover message signed by MNCAD (predani.txt) unchanged, adding only questions on '?' dimensions",
-    actual: `${code} · ${why}${extra ? ` · ${extra}` : ""}`.slice(0, CAD_ISSUE_LIMITS.actual),
+    actual: cutCodePoints(`${code} · ${why}${extra ? ` · ${extra}` : ""}${detail ? ` · ${detail}` : ""}`, CAD_ISSUE_LIMITS.actual),
     code,
   };
 }
 
 /** zařadí hlášení do fronty `dir` (bez opakování stejného druhu v zakázce) a zkusí odeslat; vrací řádek pro výpis */
-export async function queueGateIssue(o: { env: Record<string, string | undefined>; version: string; dir: string; code: string; why: string; extra?: string }): Promise<string> {
+export async function queueGateIssue(o: { env: Record<string, string | undefined>; version: string; dir: string; code: string; why: string; extra?: string; /** kolo 16 (hlas, HL16-7): očištěné věty (už bez osobních údajů) – jdou do hlášení i do otisku */ sentences?: string[]; cmd?: string }): Promise<string> {
   const rep = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" });
   if (!rep) return tr("automatické hlášení je vypnuté – nahlaste ručně: mncad report \"{0}\"", o.code);
   try {
@@ -57,10 +60,12 @@ export async function queueGateIssue(o: { env: Record<string, string | undefined
     /* níže selže uložení */
   }
   const st = rep.snapshot();
-  const fp = fingerprint(o.code, o.why, o.version, o.extra ?? "-");
+  const { gateDetail } = await import("../w25hlas16/gate-detail");
+  const d = gateDetail({ dir: o.dir, cmd: o.cmd ?? "mncad odpoved --stop", sentences: o.sentences });
+  const fp = fingerprint(o.code, o.why, o.version, `${o.extra ?? "-"}${d.key}`);
   if (st.seen[fp]) {
     st.seen[fp].count++;
-    fileStore(o.dir).save(st);
+    rep.commit(st);
     // kolo 10 (r24z, V9-5): neodeslané hlášení zkusit odeslat znovu (fronta se jinak vyprázdní až s dalším během)
     const again = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
     if (again.pending) {
@@ -70,12 +75,9 @@ export async function queueGateIssue(o: { env: Record<string, string | undefined
     return tr("{0} už je ve frontě hlášení této zakázky – jen započteno", o.code);
   }
   st.seen[fp] = { count: 1 };
-  st.queue.push({ fp, request: parseCadIssue({ p_request_id: crypto.randomUUID(), p_report: gateIssue(o.code, o.why, o.version, o.extra) }), tries: 0 });
-  try {
-    fileStore(o.dir).save(st);
-  } catch {
-    return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", o.code);
-  }
+  // kolo 16 (hlas, HL16-4): zápis se sloučením pod zámkem; hlášení očištěné (nikdy výjimka)
+  rep.queueInto(st, fp, gateIssue(o.code, o.why, o.version, o.extra, d.text));
+  if (!rep.commit(st)) return tr("{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report \"{0}\"", o.code);
   const fresh = cliReporter({ env: o.env, version: o.version, dir: o.dir, source: "cli" })!;
   const sent = await fresh.flush(10);
   return sent ? tr("{0} nahlášeno (odesláno {1})", o.code, sent) : tr("{0} je ve frontě hlášení ({1} neodeslaných)", o.code, fresh.pending);

@@ -97,3 +97,21 @@ test("read mode defaults to the token and never needs a secret key", () => {
   assert.equal(readMode({ CAD_FEEDBACK_SUPABASE_KEY: "k" }), "key");
   assert.equal(readMode({ CAD_FEEDBACK_MODE: "token", CAD_FEEDBACK_SUPABASE_KEY: "k" }), "token");
 });
+
+test("token mode: repeats (kolo 16, HL16-8) read cad_agent_report_repeats_token and keep only counts", async () => {
+  const { fetchRepeatsToken } = await import("./cad-report-queue.mjs");
+  const calls = [];
+  const fetcher = async (url, init) => {
+    calls.push({ url, init });
+    return new Response(JSON.stringify([
+      { day: "2026-12-18", first_report_id: firstId, stored: 10, suppressed: 7, last_seen: at, actual: "hidden text" },
+      { day: "nope", first_report_id: secondId, stored: 1, suppressed: 1 },
+    ]), { status: 200 });
+  };
+  const rows = await fetchRepeatsToken(CAD_PROJECT_REF, CAD_PUBLISHABLE_KEY, "2026-12-18", undefined, fetcher);
+  assert.deepEqual(rows, [{ day: "2026-12-18", first_report_id: firstId, stored: 10, suppressed: 7, last_seen: at }]);
+  assert.equal(calls[0].url, `https://${CAD_PROJECT_REF}.supabase.co/rest/v1/rpc/cad_agent_report_repeats_token`);
+  assert.deepEqual(JSON.parse(calls[0].init.body), { p_day: "2026-12-18" });
+  assert.equal(calls[0].init.headers.apikey, CAD_PUBLISHABLE_KEY);
+  await assert.rejects(fetchRepeatsToken(CAD_PROJECT_REF, CAD_PUBLISHABLE_KEY, "2026-02-31", undefined, fetcher), /platný den/);
+});
