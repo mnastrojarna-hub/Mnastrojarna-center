@@ -21,6 +21,7 @@ import { briefsOfLines } from "../w25a21j/brief-amend";
 import { beforeOf } from "../w25a21j/brief-before";
 import { effectiveBriefs } from "../w25a21k/brief-rewrite";
 import type { JobLogEntry } from "../job";
+import { withFits } from "../w25a21m/fit-log";
 
 const eq = (a: number, b: number) => Math.abs(a - b) <= 0.011;
 const fmt = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
@@ -129,7 +130,7 @@ export function changeDiff(earlier: readonly string[], text: string): string[] {
   const before = [...new Map(earlier.map((t) => [key(t), t])).values()];
   if (before.some((t) => key(t) === key(text))) return [];
   const all = [...before, text];
-  return [...new Set([...factsDiff(briefFacts(before), briefFacts(effectiveBriefs(all, all))), ...textDiff(before, all)])]; // kolo 14 (a21k)
+  return [...new Set([...withFits(factsDiff(briefFacts(before), briefFacts(effectiveBriefs(all, all))), before, text) /* kolo 15 (a21m): „Ø40 → Ø42 H7“ */, ...textDiff(before, all)])]; // kolo 14 (a21k)
 }
 
 /** řádky oddílu „Změny zadání“ předávací zprávy */

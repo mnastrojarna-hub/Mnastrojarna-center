@@ -14,6 +14,7 @@ import type { SetChange, SetWhat } from "../w25a21f/brief-set";
 import { comparativeChanges } from "../w25a21i/brief-compar";
 import { relParts, verbWhat } from "../w25a21j/brief-coord";
 import { kVerbWhat, mulChanges } from "../w25a21k/brief-mul";
+import { fracChanges, PCT } from "../w25a21m/brief-frac";
 
 const N = String.raw`[Ø⌀]?\s*(\d+(?:[.,]\d+)?)(?![\d])`;
 const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
@@ -41,7 +42,7 @@ const CUE = /(?<![\p{L}])(?:instead|statt\w*|anstatt|misto|namisto|make|machen|c
 /** sloveso relativní změny: + zvětšení, − zmenšení */
 const REL_UP = String.raw`navys\w*|zesil\w*|thicken\w*|verstark\w*|prodlouz\w*|prodlouzen\w*|zvets\w*|zvetsen\w*|rozsir\w*|zvys\w*|zvysen\w*|increas\w*|extend\w*|lengthen\w*|widen\w*|enlarg\w*|rais\w*|verlanger\w*|vergross\w*|verbreiter\w*|erhoh\w*`;
 const REL_DOWN = String.raw`zkrat\w*|zeslab\w*|zten[cs]\w*|zkracen\w*|zmens\w*|zmensen\w*|zuz\w*|sniz\w*|snizen\w*|shorten\w*|reduc\w*|decreas\w*|narrow\w*|lower\w*|verkurz\w*|verklein\w*|verringer\w*|reduzier\w*|verschmaler\w*`;
-const BY = String.raw`(?<![\p{L}])(?:o|by|um)\s+${N}\s*(?:mm)?(?![\p{L}\d])`;
+const BY = String.raw`(?<![\p{L}])(?:o|by|um)\s+${N}(?!\s*${PCT})\s*(?:mm)?(?![\p{L}\d])`; // kolo 15 (a21m): „o 25 %“ není „o 25 mm“
 const HOLE = /(?<![\p{L}])(?:dir[auye]?|dirou|otvor\w*|hole\w*|bore\w*|bohrung\w*|loch)(?![\p{L}])/u;
 
 /** relativní změna: rozdíl (+/−) a rozměr (null = věta rozměr neurčuje) */
@@ -68,6 +69,7 @@ export function extraSetChanges(raw: string, s: string): { at: number; c: SetCha
     const what: SetWhat = ws.length === 1 ? ws[0] : ws.length === 0 && HOLE.test(q) ? "dia" : ws.length === 0 ? kVerbWhat(q, verbWhat) : "any";
     for (const m of q.matchAll(new RegExp(BY, "gu"))) out.push({ at: at0 + m.index!, c: { what, to: 0, rel: (up ? 1 : -1) * num(m[1]), text } });
   }
+  out.push(...fracChanges(raw, s)); // kolo 15 (a21m): „o čtvrtinu“, „by 25 %“, „um ein Drittel“
   out.push(...mulChanges(raw, s)); // kolo 14 (a21k): „twice as deep“, „na polovinu“, „halbieren“
   out.push(...comparativeChanges(raw, s)); // kolo 12 (a21i): „o 5 mm širší“, „5 mm breiter“, „5 mm wider“
   return out;

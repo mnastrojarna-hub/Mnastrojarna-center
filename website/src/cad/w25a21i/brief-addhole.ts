@@ -12,8 +12,8 @@
  */
 import type { BriefHole } from "../w25a21/brief-facts";
 
-/** slovo přidání (text bez diakritiky) */
-const ADD = /(?<![\p{L}])(?:pridat|pridej\w*|pridan\w*|doplnit|dals\w*|druh[aouye]\w*|jeste\s+jed\w*|navic|add\w*|another|second|additional|one\s+more|extra|further|weiter\w*|zweit\w*|zusatzlich\w*|noch\s+ein\w*)(?![\p{L}])/u;
+/** slovo přidání (text bez diakritiky); kolo 15 (a21m): „weiter“ / „further“ jako příslovce („etwas weiter nach außen“) přidáním není */
+const ADD = /(?<![\p{L}])(?:pridat|pridej\w*|pridan\w*|doplnit|dals\w*|druh[aouye]\w*|jeste\s+jed\w*|navic|add\w*|another|second|additional|one\s+more|extra|further(?=\s+(?:\p{L}+\s+)?(?:holes?|bores?))|weitere\w*|zweit\w*|zusatzlich\w*|noch\s+ein\w*)(?![\p{L}])/u;
 /** podstatné jméno díry (i 4. pád „díru“) */
 const HOLE = /(?<![\p{L}])(?:dira|diru|diry|dire|dirou|otvor\w*|holes?|bores?|bohrung\w*|loch)(?![\p{L}])/u;
 

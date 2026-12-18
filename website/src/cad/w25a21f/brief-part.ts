@@ -104,7 +104,7 @@ export function edgeFindings(name: string, e: EdgePos, holes: readonly MeasureCy
 
 /* ───────────── 3) kapsa ───────────── */
 
-export type BriefPocket = { a: number; b: number; depth?: number; center: boolean; text: string };
+export type BriefPocket = { a: number; b: number; depth?: number; center: boolean; text: string; /** kolo 15 (a21m): věta, která hloubku změnila (w25a21m/pocket-depth.ts) */ changed?: string };
 const POCKET_RE = new RegExp(String.raw`(?:kaps\w*|vybran\w*|pocket\w*|recess\w*|tasche\w*)\s*(?:[^\d.;]{0,16}?)${N}\s*(?:mm\s*)?[×x*]\s*${N}`, "gu");
 const CENTER = /\b(?:uprostred\w*|(?:ve|na|do)\s+stred\w*|stredov\w*|in\s+the\s+(?:middle|centre|center)|centered|centred|in\s+der\s+mitte|mittig\w*|zentriert\w*)\b/;
 /** kapsy zadání (text složený bez diakritiky) */

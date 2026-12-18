@@ -67,6 +67,8 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   const realized = [...(mc.realized ?? []), ...(await journalDims(live)).flatMap((x) => x.values), ...out.flatMap((r) => (r.value !== undefined ? [r.value] : []))];
   (await import("../w25a21h/brief-guard")).guardVerdict(verdict, { briefs, realized, log });
   (await import("../w25a21k/brief-cue")).cueVerdict(verdict, briefs); // kolo 14 (a21k): věta bez čísla, které kontrola nerozumí
+  (await import("../w25a21m/brief-vague")).vagueVerdict(verdict, briefs, amends.map((a) => a.text)); // kolo 15 (a21m): věta bez rozpoznané změny
+  (await import("../w25a21m/pocket-depth")).dropReadPocketSentences(verdict, briefs); // kolo 15 (a21m): změnu hloubky kapsy nese nález kapsy
   (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
   return { rows: out, verdict, ...(changes.length ? { changes } : {}) };
 }

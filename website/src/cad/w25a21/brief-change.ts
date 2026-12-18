@@ -11,6 +11,7 @@
  *    Počty se přes zadání nesčítají. Výjimka: zadání výslovně přidává („další díra Ø8“, „additional“, „zusätzlich“) – sčítá se.
  *    V jednom zadání se díry téhož Ø sčítají (dvě věty = dvě díry). Čisté funkce bez jádra.
  */
+import { isBackRef } from "../w25a21m/hole-ref";
 import type { BriefHole, Tok, Tuple } from "./brief-facts";
 import { targetOfSentence, type ChangeTarget } from "../w25a21d/change-target";
 import { extraChanges } from "../w25a21g/brief-general";
@@ -108,6 +109,10 @@ export function sumWithin(hs: readonly BriefHole[]): BriefHole[] {
     const o = out.find((x) => same(x, h));
     if (!o) {
       out.push({ ...h, pos: [...h.pos] });
+      continue;
+    }
+    if (isBackRef(o, h)) {
+      o.text += `; ${h.text}`; // kolo 15 (a21m): druhá zmínka téže díry („Die Bohrung Ø10 wird gerieben“) není další díra
       continue;
     }
     if (h.chgRef || o.chgRef) {
