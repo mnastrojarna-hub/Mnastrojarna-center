@@ -45,6 +45,10 @@ import { ShareCta } from "./share-cta";
 import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
 import { AnnFitRev, FitsSection, useViewTools, ViewToolsOverlay, ViewToolsSection } from "./drawing-views-panel";
 import { useDrawingSelection } from "./drawing-select";
+import { NarrowExport, PanelOpenButton } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-02)
+import { movedText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
+import { sheetOverlaps } from "@/cad/drawing-overlaps";
+import { SheetAside } from "./bottom-sheet";
 import { genEditCount } from "@/cad/drawing-boxsel";
 import { TitleBlockSection } from "./drawing-title-panel";
 import { OverlapMarkers, PositionsPanel } from "./drawing-positions-panel";
@@ -224,6 +228,8 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   const hasGears = gearCount > 0;
   const [repeatTool, setRepeatTool] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
+  /** telefon (kolo 16, GUI16-02): panel listu jako spodní list – zavřený = list výkresu přes celou plochu */
+  const [panelOpen, setPanelOpen] = useState(false);
   // panel Kontrola podle předlohy (R12): klik na řádek protokolu vybere kótu kontrolního výkresu (i po přepnutí listu)
   const [refOpen, setRefOpen] = useState(false);
   const refPick = useRef<string | null>(null);
@@ -661,6 +667,8 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   };
   // výsledek včetně uživatelských kót a poznámek
   const out = useMemo(() => (res ? withAnnotations(res, ann) : null), [res, ann]);
+  /** překryvy listu (kolo 16, GUI16-01): stejná kontrola jako `výkres stav` / konec bloku – ⚠ v panelu, stavovém řádku a u exportu */
+  const ovNote = useMemo(() => (out && doc.kind !== "assembly" ? overlapNote(sheetOverlaps(out)) : null), [out, doc.kind]);
   /** stav kót a poznámek vůči aktuální geometrii (ztracená hrana / kružnice, pohled mimo list) */
   const annState = useMemo(() => (res ? annotationStatus(res, ann) : {}), [res, ann]);
   /** ruční kóty přichycené ke změněné geometrii (jiná hodnota, než uživatel zadal – vlna 22, bod 20): ⚠ s potvrzením kliknutím */
@@ -755,6 +763,8 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   };
   /** výsledek výstupní brány posledního exportu (hláška u uložení souboru) */
   const lastGate = useRef<import("@/cad/drawing-outgate").OutGate | null>(null);
+  /** kolo 16 (drwm, GUI16-01): překryv na listu i u uloženého souboru – ne tichý export */
+  const ovExportNote = () => (ovNote ? ` · ⚠ ${ovNote}` : "");
   const gateNote = () => {
     const g = lastGate.current;
     if (!g) return "";
@@ -814,7 +824,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         return new Blob([(await fileOf("pdf")).data as BlobPart], { type: "application/pdf" });
       }, "application/pdf");
       if (saved) {
-        flash(savedText("PDF", saved) + tolNote() + staleNote() + gateNote());
+        flash(savedText("PDF", saved) + tolNote() + staleNote() + gateNote() + ovExportNote());
         noteExport("pdf", saved.name);
       }
     } catch (e) {
@@ -832,7 +842,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         return new Blob([f.data as BlobPart], { type: f.mime });
       }, exportAll ? "application/zip" : "application/acad");
       if (saved) {
-        flash(savedText(`DWG ${dwgVer}`, saved) + tolNote() + staleNote() + gateNote());
+        flash(savedText(`DWG ${dwgVer}`, saved) + tolNote() + staleNote() + gateNote() + ovExportNote());
         noteExport("dwg", saved.name);
       }
     } catch (e) {
@@ -849,7 +859,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         const saved = await saveFile(x.name, new Blob([x.data as BlobPart], { type: x.mime }), x.mime);
         if (!saved) return;
         noteExport(f, saved.name);
-        const note = (f !== "csv" ? tolNote() + staleNote() : "") + gateNote();
+        const note = (f !== "csv" ? tolNote() + staleNote() + ovExportNote() : "") + gateNote();
         if (note) flash(note.replace(/^ · /, ""));
       })
       .catch((e) => {
@@ -1308,12 +1318,20 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   // mikronávody u tlačítek (Nastavení → Mikronávody u ikon); bez nich nativní title
   const tipsOn = microTipsEnabled();
   const WHY_RES = tr("Výkres se ještě počítá – počkejte na pohledy.");
+  // telefon (kolo 16, GUI16-02): DWG / DXF / SVG / kusovník / Tisk z jednoho výběru v hlavičce (tlačítka se nepřekrývají)
+  const narrowExports = [
+    { id: "dwg", label: `DWG (${DWG_VERSIONS.find((v) => v.id === dwgVer)?.label ?? dwgVer})`, disabled: !res, run: () => void exportDwg() },
+    { id: "dxf", label: "DXF", disabled: !res, run: () => void exportText("dxf") },
+    { id: "svg", label: "SVG", disabled: !res, run: () => void exportText("svg") },
+    ...(bom?.length ? [{ id: "csv", label: tr("Kusovník CSV"), run: () => void exportText("csv") }] : []),
+    { id: "print", label: tr("Tisk"), disabled: !res, run: () => (isAutomation() ? void exportPdf() : void printAll()) },
+  ];
 
   return (
     <div data-drawing-workspace className="fixed inset-x-0 bottom-0 top-[76px] z-30 flex flex-col bg-[#4b5058] text-[12.5px] text-ink-700 sm:top-10">
       {/* horní lišta */}
-      <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x]">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-brand" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x] max-sm:gap-1.5 max-sm:px-2">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
           <rect x="3" y="4" width="18" height="16" rx="1" />
           <path d="M3 15h18M13 15v5M6 8h6M6 11h4" />
         </svg>
@@ -1352,7 +1370,8 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         <Btn primary onClick={exportPdf} disabled={!res} title={tr("PDF{0}", sheetsLabel)} tip={{ id: "pdf", label: tr("Export PDF") + sheetsLabel, why: WHY_RES }}>
           PDF
         </Btn>
-        <span className="inline-flex items-stretch overflow-hidden rounded-md border border-ink-700/15 bg-white">
+        <NarrowExport items={narrowExports} />
+        <span className="inline-flex shrink-0 items-stretch overflow-hidden rounded-md border border-ink-700/15 bg-white max-sm:hidden">
           <TipBox tip={dwTip({ id: "dwg", label: tr("Export DWG"), why: WHY_RES }, tr("DWG {0} – přímo do AutoCADu, ZWCADu, BricsCADu", DWG_VERSIONS.find((v) => v.id === dwgVer)?.hint ?? ""), !res)} className="flex">
             <button type="button" onClick={exportDwg} disabled={!res} title={tipsOn ? undefined : tr("DWG {0} – přímo do AutoCADu, ZWCADu, BricsCADu", DWG_VERSIONS.find((v) => v.id === dwgVer)?.hint ?? "")} className="px-3 py-1.5 text-[12.5px] font-medium hover:bg-steel-100 disabled:pointer-events-none disabled:opacity-40">
               DWG
@@ -1380,24 +1399,24 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
             ))}
           </select>
         </span>
-        <Btn onClick={() => exportText("dxf")} disabled={!res} title={tr("DXF (AutoCAD R12, kóty jako objekty DIMENSION – po otevření je jde upravit) – otevře AutoCAD, ZWCAD, DraftSight, LibreCAD")} tip={{ id: "dxf", label: tr("Export DXF"), why: WHY_RES }}>
+        <Btn onClick={() => exportText("dxf")} disabled={!res} title={tr("DXF (AutoCAD R12, kóty jako objekty DIMENSION – po otevření je jde upravit) – otevře AutoCAD, ZWCAD, DraftSight, LibreCAD")} tip={{ id: "dxf", label: tr("Export DXF"), why: WHY_RES }} wide>
           DXF
         </Btn>
-        <Btn onClick={() => exportText("svg")} disabled={!res} tip={{ id: "svg", label: tr("Export SVG"), why: WHY_RES }}>
+        <Btn onClick={() => exportText("svg")} disabled={!res} tip={{ id: "svg", label: tr("Export SVG"), why: WHY_RES }} wide>
           SVG
         </Btn>
         {bom?.length ? (
-          <Btn onClick={() => exportText("csv")} tip={{ id: "bomCsv", label: tr("Kusovník CSV") }}>
+          <Btn onClick={() => exportText("csv")} tip={{ id: "bomCsv", label: tr("Kusovník CSV") }} wide>
             {tr("Kusovník CSV")}
           </Btn>
         ) : null}
         {/* automatizace / AI agent: systémový dialog tisku by ji zablokoval → stejné listy jako PDF bez dialogu */}
-        <Btn onClick={() => (isAutomation() ? void exportPdf() : void printAll())} disabled={!res} tip={{ id: "print", label: tr("Tisk") + sheetsLabel, why: WHY_RES }}>
+        <Btn onClick={() => (isAutomation() ? void exportPdf() : void printAll())} disabled={!res} tip={{ id: "print", label: tr("Tisk") + sheetsLabel, why: WHY_RES }} wide>
           {tr("Tisk")}
         </Btn>
         {onShare && (
           <>
-            <div className="mx-1 h-6 w-px bg-ink-700/10" />
+            <div className="mx-1 h-6 w-px bg-ink-700/10 max-sm:hidden" />
             <TipBox tip={dwTip({ id: "share", label: tr("Sdílet odkazem") }, tr("Sdílet odkazem (WhatsApp, e-mail, Teams…) – příjemci se otevře rovnou výkres"))} className="flex shrink-0">
               <ShareCta
                 compact
@@ -1410,7 +1429,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
             </TipBox>
           </>
         )}
-        <div className="mx-1 h-6 w-px bg-ink-700/10" />
+        <div className="mx-1 h-6 w-px bg-ink-700/10 max-sm:hidden" />
         <Btn onClick={close} title={tr("Zpět do 3D (Esc)")} tip={{ id: "close", label: tr("Zavřít"), kbd: "Esc" }}>
           {tr("Zavřít")}
         </Btn>
@@ -1500,9 +1519,9 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1">
-        {/* nastavení */}
-        <aside className="w-[272px] shrink-0 overflow-y-auto border-r border-black/10 bg-white">
+      <div className="relative flex min-h-0 flex-1">
+        {/* nastavení (kolo 16, GUI16-02: na telefonu spodní list přes celou šířku, list výkresu pod ním přes celou šířku) */}
+        <SheetAside onClose={() => setPanelOpen(false)} active={panelOpen} data-drawing-panel className={cn("w-[272px] shrink-0 overflow-y-auto border-r border-black/10 bg-white", "max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:max-h-[58vh] max-sm:w-auto max-sm:rounded-t-2xl max-sm:border-r-0 max-sm:border-t max-sm:shadow-xl", !panelOpen && "max-sm:hidden")}>
           <Section title={tr("Kóty a poznámky")}>
             <div className="grid grid-cols-3 gap-1">
               {ANN_TOOLS.map((t) => (
@@ -1592,6 +1611,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                   doc={doc}
                   out={out}
                   base={res}
+                  overlap={ovNote}
                   ann={ann}
                   opts={opts}
                   flash={flash}
@@ -1705,7 +1725,10 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                       res={res}
                       revisions={meta.revisions ?? []}
                       onChange={(next) => {
-                        setAnn((l) => l.map((x) => (x.id === a.id ? next : x)));
+                        // kolo 16 (drwm, GUI16-01): delší text (tolerance) se odsune bez překryvu – jako `výkres tolerance`
+                        const r = relayoutEdited(res, ann.map((x) => (x.id === a.id ? next : x)), a.id, opts);
+                        setAnn(r.anns);
+                        if (r.moved) flash(movedText(r.moved));
                         markDirty();
                       }}
                     />
@@ -1980,7 +2003,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
           <p className="px-4 pb-5 text-[11px] leading-relaxed text-ink-700/45">
             {tr("DWG se ukládá přímo v prohlížeči (vrstvy OBRYS/SKRYTE/OSY/KOTY, typy a tloušťky čar, verze AutoCAD 2000–2018+). DXF je ve formátu AutoCAD R12 pro starší a open-source programy (LibreCAD, QCAD).")}
           </p>
-        </aside>
+        </SheetAside>
 
         {/* náhled listu */}
         <main
@@ -2120,8 +2143,9 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
           )}
           {toast && <div className="absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-[13px] text-white shadow-xl">{toast}</div>}
 
+          <PanelOpenButton open={panelOpen} onOpen={() => setPanelOpen(true)} />
           {/* zoom */}
-          <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+          <div data-drawing-zoom className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
             <ZoomBtn tip={dwTip({ id: "zoomOut", label: tr("Oddálit") })} onClick={() => setViewTf((v) => zoomAt(v, 1 / 1.25, canvas.current))}>−</ZoomBtn>
             <span className="w-12 text-center font-mono text-[11px] text-ink-700/70">{Math.round((view.z / 3.78) * 100)} %</span>
             <ZoomBtn tip={dwTip({ id: "zoomIn", label: tr("Přiblížit") })} onClick={() => setViewTf((v) => zoomAt(v, 1.25, canvas.current))}>+</ZoomBtn>
@@ -2133,7 +2157,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
           </div>
 
           {/* stavový řádek */}
-          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-[11px]">
+          <div data-drawing-status className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-[11px] max-sm:bottom-auto max-sm:right-3 max-sm:top-2">
             <span className="rounded-full bg-white/90 px-3 py-1 text-ink-700/70">{busy ? tr("Přepočítávám…") : res ? tr("{0} {1}×{2} mm · {3} · {4} ms", res.sheet.name, res.sheet.w, res.sheet.h, res.scale, ms) : "—"}</span>
             {res?.warnings.map((w) => (
               <span key={w} className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
@@ -2152,6 +2176,11 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                   {tr("Použít {0} {1}", x.sheet, scaleLabel(x.scale))}
                 </button>
               ))}
+            {ovNote && (
+              <span data-drawing-overlap title={ovNote} className="max-w-[60ch] truncate rounded-full bg-amber-100 px-3 py-1 text-amber-900">
+                ⚠ {ovNote}
+              </span>
+            )}
             {flagged > 0 && (
               <span data-ann-flagged className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
                 {tr("Kóty a poznámky bez geometrie: {0} (⚠ v seznamu)", flagged)}
@@ -2483,7 +2512,7 @@ function NumInput({ value, onChange, suffix }: { value: number; onChange: (v: nu
 type DwTip = { id: string; label: string; kbd?: string; why?: string };
 const dwTip = (t: DwTip, hint?: string, disabled?: boolean): TipSpec => ({ ...t, ctx: "drawing-ws", hint, disabled });
 
-function Btn({ children, onClick, primary, disabled, title, tip }: { children: React.ReactNode; onClick: () => void; primary?: boolean; disabled?: boolean; title?: string; tip?: DwTip }) {
+function Btn({ children, onClick, primary, disabled, title, tip, wide }: { children: React.ReactNode; onClick: () => void; primary?: boolean; disabled?: boolean; title?: string; tip?: DwTip; /** jen na širokém displeji (telefon: výběr Export…) */ wide?: boolean }) {
   const on = !!tip && microTipsEnabled();
   const b = (
     <button
@@ -2494,6 +2523,7 @@ function Btn({ children, onClick, primary, disabled, title, tip }: { children: R
       className={cn(
         "shrink-0 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition disabled:opacity-40",
         on && "disabled:pointer-events-none",
+        wide && "max-sm:hidden",
         primary ? "bg-brand text-white hover:bg-brand-600" : "border border-ink-700/12 bg-white text-ink-700 hover:bg-steel-100",
       )}
     >
@@ -2502,7 +2532,7 @@ function Btn({ children, onClick, primary, disabled, title, tip }: { children: R
   );
   if (!tip) return b;
   return (
-    <TipBox tip={dwTip(tip, title, disabled)} className="flex shrink-0">
+    <TipBox tip={dwTip(tip, title, disabled)} className={cn("flex shrink-0", wide && "max-sm:hidden")}>
       {b}
     </TipBox>
   );

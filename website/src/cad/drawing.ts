@@ -4117,7 +4117,7 @@ function revisionTable(W: number, revisions: RevisionItem[], polys: Poly[], text
     const rb = y + (i + 2) * REV_ROW;
     cell(0, rb, r.rev, true);
     if (zones) zoneAt.push({ rev: r.rev, x: colX[1] + 1.5, y: rb - 1.8, w: REV_COLS[1][1] - 2 });
-    cell(1 + k, rb, r.date);
+    cell(1 + k, rb, sheetDate(r.date) ?? ""); // kolo 16 (drwm): datum revize v jazyce listu
     cell(2 + k, rb, r.note);
     cell(3 + k, rb, r.author ?? "");
   });
@@ -4627,6 +4627,7 @@ import type { DetailDimRef } from "./types"; // B07b (kolo 4)
 import { calloutGeometry, calloutLines, symbolsAsGeometry } from "./drawing-symbols";
 import { ordinateGeom } from "./drawing-ordinate";
 import { bindAnchors, followAnchors } from "./drawing-anchors"; // R15b (vlna 24 kolo 6)
+import { sheetDate } from "./w25drwm16/sheet-locale"; // kolo 16 (drwm, GUI16-04)
 
 /** první řádek popisu s tolerancí (popisek do Tabulky uložení) */
 const calloutFirst = (a: Extract<DrawingAnnotation, { type: "callout" }>) => calloutLines(a)[0] ?? "";

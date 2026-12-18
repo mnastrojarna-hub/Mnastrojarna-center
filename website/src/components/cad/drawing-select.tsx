@@ -17,6 +17,7 @@ import { annotationAt, annotationShapes, annotationsInBox, deleteAnnotations, ge
 import type { DrawingResult, GenEdit } from "@/cad/drawing";
 import type { DrawingAnnotation, Vec2 } from "@/cad/types";
 import { BoxSelectSvg, boxLabel } from "./box-select-2d-ui";
+import { useCoarsePointer } from "./w25drwm16-narrow";
 
 type View = { x: number; y: number; z: number };
 type Mods = { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean };
@@ -46,6 +47,7 @@ export function useDrawingSelection(o: {
 }) {
   const { res, ann, setAnn, onSmartOff, onGenEdit, markDirty, view, host, enabled, cancelPan } = o;
   const [sel, setSel] = useState<string[]>([]);
+  const coarse = useCoarsePointer();
   const [g, setG] = useState<Gesture | null>(null);
   const gRef = useRef<Gesture | null>(null);
   const hold = useRef(0);
@@ -246,9 +248,10 @@ export function useDrawingSelection(o: {
       </>
     );
   }
-  const hint = enabled && res ? (
+  // kolo 16 (drwm, GUI16-02): na dotykovém displeji nápověda pro myš (okno, Ctrl/Shift, tlačítka myši) list nezakrývá
+  const hint = enabled && res && !(coarse && !sel.length) ? (
     <div data-ann-hint className="pointer-events-none absolute left-3 top-3 max-w-[min(560px,70%)] rounded-md bg-white/90 px-2 py-1 text-[11px] text-ink-700/70 shadow">
-      {sel.length ? tr("Vybráno {0} · Delete smaže · táhněte = posun · šipky posunou o 1 mm (Shift 10 mm) · Esc zruší výběr", sel.length) : tr("Okno ⇢ celé uvnitř · ⇠ křížení · Ctrl/Shift přidá · Ctrl+Shift odebere · posun listu: prostřední / pravé tlačítko")}
+      {sel.length && coarse ? tr("Vybráno {0} · táhněte = posun", sel.length) : sel.length ? tr("Vybráno {0} · Delete smaže · táhněte = posun · šipky posunou o 1 mm (Shift 10 mm) · Esc zruší výběr", sel.length) : tr("Okno ⇢ celé uvnitř · ⇠ křížení · Ctrl/Shift přidá · Ctrl+Shift odebere · posun listu: prostřední / pravé tlačítko")}
     </div>
   ) : null;
 

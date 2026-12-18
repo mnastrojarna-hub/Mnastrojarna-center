@@ -44,11 +44,13 @@ type Props = {
   onRefind?: () => void;
   /** M1-18: nové pomocné pohledy listu (Ø šikmé díry se kótuje v pohledu podél osy – stejná cesta jako `výkres dokótovat`) */
   onAux?: (aux: AuxViewOpt[]) => void;
+  /** kolo 16 (drwm, GUI16-01): překryv na listu (`overlapNote`) – panel pak neříká „Co chybí: nic“ */
+  overlap?: string | null;
 };
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux }: Props) {
+export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux, overlap }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
@@ -174,7 +176,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
         {missing.length ? <span className="ml-1 text-brand">{tr("· chybí {0}", missing.length)}</span> : null}
       </p>
       <div data-dim-missing className="mt-1 rounded border border-brand/20 bg-white/70 p-1.5">
-        <p className="font-semibold">{missing.length || tolMissing.length ? tr("Co chybí ({0})", missing.length + tolMissing.length) : tr("Co chybí: nic – kóty listu pokrývají všechny položky kontroly")}</p>
+        <p className="font-semibold">{missing.length || tolMissing.length ? tr("Co chybí ({0})", missing.length + tolMissing.length) : overlap ? tr("Kóty listu pokrývají všechny položky kontroly – na listu je ale překryv (níže)") : tr("Co chybí: nic – kóty listu pokrývají všechny položky kontroly")}</p>
         {(missing.length > 0 || tolMissing.length > 0) && <ul className="mt-0.5 max-h-44 space-y-0.5 overflow-y-auto">{[...missing.map((q) => missRow(q)), ...tolMissing.map((q) => missRow(q, true))]}</ul>}
         {missing.length > 0 && (
           <button type="button" data-dim-add-all onClick={() => add()} className="mt-1 w-full rounded-md bg-brand px-2 py-1 text-[12px] font-semibold text-white hover:bg-brand-600">
@@ -191,6 +193,11 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
           </ul>
         )}
         {extraBlock}
+        {overlap && (
+          <p data-dim-overlap className="mt-1 text-amber-800">
+            ⚠ {overlap}
+          </p>
+        )}
         {/* vlna 24, kolo 12 (R21): plocha volného tvaru, kterou na listu nic neurčuje – otevřený bod výstupu */}
         {freeformTexts(r).map((t) => (
           <p key={t} data-dim-freeform className="mt-1 text-amber-800">
