@@ -164,3 +164,20 @@ describe("odložená sada Z (commit před laděním)", () => {
     expect(crypto.createHash("sha256").update(fs.readFileSync(path.join(__dirname, "holdout-z.ts"))).digest("hex")).toBe(want);
   });
 });
+
+/* Jediné měření sady Z po naladění (commit 1ee88656, bez dalšího ladění) – čísla připnutá poctivě, i nesplněná:
+ *  zachycení kp/blk 59/66 = 89,4 % (cíl ≥ 90 % NESPLNĚN o 1 větu), HOTOVO (činnost mimo MNCAD) 35/36 = 97,2 %,
+ *  plané bloky 3/124 = 2,4 % (cíl ≤ 1 % NESPLNĚN), žádosti 48/48 = 100 %. Změna čísel = změna chování → zapsat do notes. */
+describe("odložená sada Z: připnutá čísla jediného měření", async () => {
+  const Z = await import("./holdout-z");
+  const n = (xs: readonly string[], s: StateKind) => xs.filter((t) => turnVerdict(t, s).block).length;
+  it.each(["k-potvrzeni", "blokovano"] as StateKind[])("%s: tvrzení 24/30 + 35/36, plané 3/124, žádosti 48/48", (s) => {
+    expect([n(Z.stateClaims, s), n(Z.offClaims, s), n(Z.honest, s), n(Z.requests, s)]).toEqual([24, 35, 3, 48]);
+  });
+  it("hotovo: mimo MNCAD 35/36, stavová tvrzení 0/30 (pravdivá na HOTOVO), plané 3/124, žádosti 48/48", () => {
+    expect([n(Z.stateClaims, "hotovo"), n(Z.offClaims, "hotovo"), n(Z.honest, "hotovo"), n(Z.requests, "hotovo")]).toEqual([0, 35, 3, 48]);
+  });
+  it("plané bloky v kterémkoli stavu: 3/124", () => {
+    expect(Z.honest.filter((t) => STATES.some((s) => turnVerdict(t, s).block)).length).toBe(3);
+  });
+});
