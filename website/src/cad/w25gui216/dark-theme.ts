@@ -38,6 +38,8 @@ const BORDER_LIGHT = "#363334";
 const BORDER = "#474345";
 /** minimální kontrast textu (WCAG 2.1 AA, běžný text) */
 export const AA = 4.5;
+/** nejsvětlejší tmavá plocha, na které leží průsvitný bílý text (aktivní záložka, karta na pásu) */
+const CHROME: RGB = [68, 67, 68];
 
 const BRAND: Record<string, string> = { DEFAULT: "#E03930", "600": "#C92E26", "400": "#F0574F", glow: "#FF4A3D", "700": "#B3261E" };
 const INK: Record<string, string> = { DEFAULT: "#0F0E0E", "900": "#141213", "800": "#1B1919", "700": "#272425", "600": "#363233" };
@@ -210,7 +212,11 @@ export function darkDecl(prop: Prop, rgba: RGBA): string | null {
     case "text":
     case "placeholder": {
       if (contrast(c, S("s3")) >= AA && a >= 0.999) return null; // světlý / dost kontrastní text – beze změny
-      if (Y > 0.6 && a < 1) return null; // průsvitná bílá na tmavém prvku (text-white/70) – beze změny
+      if (Y > 0.6 && a < 1) {
+        // průsvitná bílá na tmavém prvku (text-white/40): jen zvýšit krytí, aby i na nejsvětlejší tmavé ploše (záložka, karta) splnila AA
+        for (let k = Math.round(a * 100); k <= 100; k++) if (contrast(mix(c, CHROME, k / 100), CHROME) >= AA + 0.02) return k / 100 <= a ? null : `color:${css(c, k / 100)}`;
+        return `color:${css(c, 1)}`;
+      }
       return `color:${css(lightText(c, a))}`;
     }
     case "border":

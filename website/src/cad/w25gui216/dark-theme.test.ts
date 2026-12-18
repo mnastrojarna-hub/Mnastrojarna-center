@@ -110,4 +110,22 @@ describe("tmavý motiv: pravidla tříd CADu", () => {
     expect(contrast(d, rgb(SURF.s3))).toBeGreaterThanOrEqual(AA);
     expect(d[0]).toBeGreaterThan(d[1] + 60);
   });
+  it("průsvitný bílý text (text-white/40 na záložce, stav výpočtu) splní AA i na nejsvětlejší tmavé ploše", () => {
+    const chrome: RGB = [68, 67, 68];
+    const fails: string[] = [];
+    let n = 0;
+    for (const c of used) {
+      const m = /^(?:[a-z-]+:)*text-white\/(\d+)$/.exec(c);
+      if (!m) continue;
+      n++;
+      const d = darkDecl("text", parseColor("white/" + m[1])!);
+      const a = d ? Number(/\/ ([\d.]+)\)/.exec(d)?.[1] ?? 1) : Number(m[1]) / 100;
+      for (const s of [chrome, ...surfaces]) {
+        const eff: RGB = [255 * a + s[0] * (1 - a), 255 * a + s[1] * (1 - a), 255 * a + s[2] * (1 - a)];
+        if (contrast(eff, s) < AA) fails.push(`${c} → ${d} (${contrast(eff, s).toFixed(2)})`);
+      }
+    }
+    expect(n).toBeGreaterThan(2);
+    expect(fails).toEqual([]);
+  });
 });
