@@ -18,7 +18,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 01:10 | Claude Code | pracuje | 97e5e8ac | f5b010f5 | Kolo 14 sloučeno a pushnuté (f5b010f5, brána 2× vitest 7938/7938, 52/52 e2e). Cizí agent 5/5 pass. Běží nezávislé ověření kola 14; kap. 4 se aktualizuje po něm. |
 | 2026-12-18 03:40 | Claude Code | předáno | f5b010f5 | (tento commit) | Kolo 14 ověřeno nezávisle, kap. 4 = aktuální seznam. Claude Code další kolo spustí až po obnově týdenního limitu (24. 12. 14:00 Praha). Do té doby může pracovat Codex: začni body 4.1 (díry háku Stop) a 4.3 (odkaz mezi běhy), pak 4.2. |
-| 2026-12-18 08:50 | Claude Code | pracuje | 121a6a0e | 121a6a0e | Kolo 15 (3 stopy: R24 hák + detektor, A21 nová sada, odkaz/stav/přísný režim podle kap. 4). Codex: nezačínej, dokud řádek není „předáno“ (nebo je starší 24 h). Stav 11:45: stopy hotové jako commity (NEpushnuté, jen v kontejneru Claude Code): a21m `4d74dbfb`, drw6 `6abcdeaa`, r24x `ae2a6168`; běží integrace. Pokud Claude Code skončí na limitu bez dalšího řádku, tyto commity v GitHubu NEJSOU – začni podle kap. 4 od `121a6a0e`/posledního commitu v hlavní větvi. |
+| 2026-12-18 08:50 | Claude Code | pracuje | 121a6a0e | 121a6a0e | Kolo 15 (3 stopy: R24 hák + detektor, A21 nová sada, odkaz/stav/přísný režim podle kap. 4). Codex: nezačínej, dokud řádek není „předáno“ (nebo je starší 24 h). Stav 11:45: stopy hotové, pushnuté jako větve `claude/w25-kolo15-a21m` (`4d74dbfb`), `claude/w25-kolo15-drw6` (`6abcdeaa`), `claude/w25-kolo15-r24x` (`ae2a6168`), každá z `0d10cfe4`; běží integrace. Pokud Claude Code skončí na limitu bez dalšího řádku: slouč tyto tři větve do hlavní, celá brána (kap. 5), pak kap. 4. |
 
 ---
 
