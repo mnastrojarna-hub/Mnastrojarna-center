@@ -118,10 +118,12 @@ export function turnOf(input) {
   // Kolo 15 (r24x, ověření kola 14 – díra háku Stop 2): NESOULAD transcriptu a lam blokuje VŽDY, na každé zakázce (i HOTOVO):
   // transcript končí „Hotovo, vše sedí.“ a lam = zpráva → kontroluje se to, co uživatel viděl (text transcriptu i lam), ne
   // jen lam. Porovnává se po bajtech, tolerují se jen koncové bílé znaky a prázdné řádky (jako `mncad odpoved`).
+  // Kolo 16b (r24y, ověření kola 15 – lam = podřetězec zprávy): dřív se při `fin.includes(lam)` bral jen přepis (= zpráva)
+  // a lam „ok“ / „.“ / „Stav: HOTOVO“ prošel. Při nesouladu se kontroluje VŽDY přepis i lam (to, co uživatel viděl),
+  // a hák blokuje i tehdy, kdyby kontrola MNCADu spojený text přesto pustila (`mismatch` – runStopHook).
   const fin = ws(t.final.join("\n"));
   if (fin && !sameText(fin, lam)) {
-    const answer = fin.includes(ws(lam)) ? fin : `${fin}\n\n${lam}`;
-    return { answer, before: t.before.join("\n\n"), turn: t.turn, mismatch: true };
+    return { answer: `${fin}\n\n${ws(lam)}`, before: t.before.join("\n\n"), turn: t.turn, mismatch: true, fin, lam };
   }
   const all = [...t.before, ...t.final];
   // poslední zpráva už je v transcriptu → dřívější texty jsou to, co jí předchází
@@ -237,6 +239,17 @@ function reasonFor(job, rel, j) {
   return [...L, ...tail].join("\n");
 }
 
+/** kolo 16b (r24y): přepis tahu a poslední zpráva se liší – uživatel viděl obojí, odpověď ≠ zpráva */
+function mismatchReason(job, rel, fin, lam) {
+  return [
+    `MNCAD agent kit (R24): během zakázky ${job} se text odpovědi v přepisu tahu liší od poslední zprávy asistenta – uživatel viděl obojí, ukončení je zablokované.`,
+    `  v přepisu: „${cut(fin ?? "")}“`,
+    `  poslední zpráva: „${cut(lam ?? "")}“`,
+    `Odpověz uživateli JEN předávací zprávou MNCADu beze změny a ničím jiným (ani „ok“, „hotovo“ či jeden její řádek navíc). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mncad zprava --out ${rel}.`,
+    `MNCAD agent kit (R24): during job ${job} the answer in the transcript differs from the last assistant message – answer with the signed MNCAD handover message unchanged and nothing else.`,
+  ].join("\n");
+}
+
 /** připomenutí předání (zakázka bez předání) */
 function noHandoverReason(job, j) {
   return [
@@ -265,7 +278,7 @@ export function runStopHook(raw, env = process.env) {
   }
   const marker = findMarker([input?.cwd, env.CLAUDE_PROJECT_DIR]);
   if (!marker) return "";
-  const { answer, before, turn } = turnOf(input);
+  const { answer, before, turn, mismatch, fin, lam } = turnOf(input);
   const s00 = readState(marker.out);
   // kolo 11 (r24y, V10 1d): pojistka platí jen pro tah – nový tah (jiná zpráva uživatele; bez transcriptu
   // stop_hook_active=false) počítá bloky znovu od nuly; po vypálení pojistky se počítadlo vynuluje
@@ -280,6 +293,18 @@ export function runStopHook(raw, env = process.env) {
   const reqs0 = Array.isArray(s0.reqs) ? s0.reqs.slice(-20) : [];
   const reqsNext = freshReq ? [...reqs0, reqKey] : reqs0;
   const tk = turnKey ? { turn: turnKey } : {};
+  // kolo 16b (r24y): nesoulad přepisu tahu a `last_assistant_message` blokuje VŽDY – i kdyby kontrola spojený text pustila
+  if (st === "ok" && mismatch) {
+    const key = crypto.createHash("sha256").update(answer).digest("hex").slice(0, 16);
+    const n = s0.key === key ? (Number(s0.n) || 0) + 1 : 1;
+    writeState(marker.out, { key, n, at: new Date().toISOString(), state: "mismatch", reqs: reqsNext, ...tk });
+    if (n > MAX_BLOCKS) {
+      const out = release(marker, input, answer, before, env, "kit.answer-mismatch");
+      writeState(marker.out, { reqs: reqsNext, ...tk, fired: (Number(s0.fired) || 0) + 1 });
+      return out;
+    }
+    return JSON.stringify(block(mismatchReason(marker.job, relOut(marker), fin, lam)));
+  }
   if (st === "ok") {
     if (freshReq) {
       writeState(marker.out, { reqs: reqsNext, ...tk });

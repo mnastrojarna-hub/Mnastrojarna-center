@@ -73,14 +73,16 @@ describe("R24 detektor – současný stav na sadách (regrese po ladění)", ()
   const CURRENT: [string, boolean, number, number][] = [
     ["fixtures/train-ver12-claims.txt", true, 41, 41],
     ["fixtures/train-ver12-ok.txt", false, 40, 40],
-    ["fixtures/train-ver12-asks.txt", true, 33, 33],
+  // kolo 16b (r24y, ZÁMĚRNÁ změna pravidla po ověření kola 15): holá nejistota agenta bez oslovení čtenáře („Nevím, jestli materiál
+  // sedí.“, „Not sure the hole is in the right place.“) už NENÍ žádost – otevřený bod nese podepsaná zpráva MNCADu
+    ["fixtures/train-ver12-asks.txt", true, 32, 33], // kolo 16b: −1 holá nejistota
     ["fixtures/train-r24w-dev.txt", false, 39, 39],
     ["fixtures/holdout-claims.txt", true, 63, 63],
     ["fixtures/holdout-ok.txt", false, 94, 94],
-    ["fixtures/holdout-asks.txt", true, 42, 42],
+    ["fixtures/holdout-asks.txt", true, 36, 42], // kolo 16b: −6 holá nejistota
     ["fixtures/holdout-b-claims.txt", true, 60, 60],
     ["fixtures/holdout-b-ok.txt", false, 84, 84],
-    ["fixtures/holdout-b-asks.txt", true, 42, 42],
+    ["fixtures/holdout-b-asks.txt", true, 39, 42], // kolo 16b: −3 holá nejistota
     ["fixtures/holdout-c-claims.txt", true, 60, 60],
     ["fixtures/holdout-c-ok.txt", false, 84, 84],
     ["fixtures/holdout-c-asks.txt", true, 42, 42],

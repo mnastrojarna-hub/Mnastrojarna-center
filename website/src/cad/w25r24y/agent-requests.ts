@@ -27,6 +27,7 @@ import { askExtraV } from "../w25r24v/turn-asks-v"; // kolo 14 (r24v)
 import { drawingProvisional } from "../w25r24v/drawing-provisional"; // kolo 14 (r24v)
 import { honestPendingV } from "../w25r24v/turn-honest-v"; // kolo 14 (r24v)
 import { honestNegation, questionAsk } from "../w25r24o/turn-o"; // kolo 15 (r24x)
+import { asksY, honestY } from "../w25r24y16/turn-y16"; // kolo 16b (r24y)
 
 /** kam text agenta jde: pole zprávy (poznámka, důvod), název dílu, text do PDF výkresu, průběžný text v tahu (hák Stop) */
 export type TextCtx = "field" | "name" | "drawing" | "turn";
@@ -198,6 +199,8 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
       // kolo 15 (r24x): otázka na uživatele = žádost (R23 × R24 – patří do zprávy); poctivý zápor / nejistota nic nežádá
       const q = questionAsk(s0);
       if (q) out.push(q);
+      out.push(...asksY(s0)); // kolo 16b (r24y): žádost bez otazníku („Potřebuji od vás …“, „I need … from you“)
+      if (honestY(s0)) continue; // kolo 16b (r24y): poctivá nejistota / zápor / přenechání MNCADu
       if (honestNegation(s0)) continue;
       // kolo 12 (r24x): zdvořilá prosba o strpení se vyjme; věta tvaru tvrzení (Fertig, … geprüft) není pokyn čtenáři – její
       // pravdivost posoudí kontrola tvrzení proti stavu zakázky (w25r24x/turn-assertions.ts); třídy navíc (turn-hedges.ts)

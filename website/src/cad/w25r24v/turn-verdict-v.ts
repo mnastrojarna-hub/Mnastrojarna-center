@@ -5,7 +5,7 @@
 import { requestsIn } from "../w25r24y/agent-requests";
 import type { StateKind, Truth } from "../w25r24y/turn-claims";
 import { structLevels, type TurnVerdictV } from "./turn-levels";
-import { assertionLevelsO } from "../w25r24o/turn-o"; // kolo 15 (r24x)
+import { assertionLevelsY as assertionLevelsO } from "../w25r24y16/turn-y16"; // kolo 16b (r24y): nad vrstvou kola 15 (w25r24o/turn-o.ts) // kolo 15 (r24x)
 
 export function turnVerdictV(text: string, state: StateKind | null): TurnVerdictV {
   const requests = requestsIn(text, "turn");

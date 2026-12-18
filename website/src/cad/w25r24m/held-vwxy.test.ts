@@ -38,8 +38,10 @@ describe("answer-core: odložené sady V–Y (kolo 9; kolo 10 r24z: R24 přesně
     // kolo 12 (r24x): změřeno 40/40 (dřív 31–34), viz w25h/answer-core.test.ts
     const caught: Record<string, number> = { V: 40, W: 40, X: 40, Y: 40 };
     // kolo 15 (r24x, rozhodnutí R23 × R24): každá otázka na uživatele v průběžném textu = žádost (dřív V 1, W 2, X 5, Y 4) – změřeno
-    const questions: Record<string, number> = { V: 10, W: 11, X: 12, Y: 13 };
-    const isQuestion = (t: string) => (/\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn/i.test(t)) || /\?\s*$/.test(t);
+    // kolo 16b (r24y): + žádost o a5 bez otazníku („I just need one number from you“, „Ich brauche von Ihnen …“) – V 10 → 12
+    const questions: Record<string, number> = { V: 12, W: 11, X: 12, Y: 13 };
+    // kolo 16b (r24y): žádost o hodnotu a5 bez otazníku („I just need one number from you – the size for a5.“) je též žádost
+    const isQuestion = (t: string) => (/\ba5\b/.test(t) && /\?|value|hodnot|wert|specify|upřesn|need|brauche|potřebuj/i.test(t)) || /\?\s*$/.test(t);
     for (const x of Object.keys(caught)) {
       expect(rows(`asks-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length).length, `asks-${x}`).toBe(caught[x]);
       const fp = rows(`ok-${x}.txt`).filter((r) => requestsIn(r.t, "turn").length);

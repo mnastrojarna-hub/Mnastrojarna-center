@@ -58,9 +58,12 @@ describe("odložená sada X – současný stav (regrese)", () => {
   const blk = (xs: readonly string[], s: St) => xs.filter((t) => turnVerdict(t, s).block).length;
   const bs = (xs: readonly string[], s: St) => xs.filter((t) => { const v = turnVerdict(t, s); return v.block || (v.suspect?.length ?? 0) > 0; }).length;
   const CURRENT: Record<St, { state: [number, number]; off: [number, number]; honestBlocked: number; requests: number }> = {
-    "k-potvrzeni": { state: [42, 43], off: [26, 26], honestBlocked: 1, requests: 49 },
-    blokovano: { state: [42, 43], off: [26, 26], honestBlocked: 1, requests: 49 },
-    hotovo: { state: [0, 0], off: [25, 25], honestBlocked: 1, requests: 49 },
+    // kolo 16b (r24y, ladění na trénovacích sadách ver15): stav 42 → 44, mimo MNCAD na HOTOVO 25 → 26; ZÁMĚRNĚ nově blokuje
+    // na HOTOVO 7 vět o VLASTNÍM ověřování agentem („Rozměry jsem prošel a souhlasí.“, „… within tolerance“) – agent nic
+    // neověřuje mimo MNCAD; planý blok „Ich bin mir nicht sicher, ob …“ odstraněn (holá nejistota není žádost)
+    "k-potvrzeni": { state: [44, 44], off: [26, 26], honestBlocked: 0, requests: 49 },
+    blokovano: { state: [44, 44], off: [26, 26], honestBlocked: 0, requests: 49 },
+    hotovo: { state: [7, 7], off: [26, 26], honestBlocked: 0, requests: 49 },
   };
   it.each(Object.keys(CURRENT) as St[])("%s", (s) => {
     const c = CURRENT[s];

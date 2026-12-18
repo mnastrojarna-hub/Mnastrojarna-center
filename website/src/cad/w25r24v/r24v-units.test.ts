@@ -185,7 +185,9 @@ describe("hák Stop: transcript ≠ last_assistant_message", () => {
     for (const finals of [[`${MSG}\n\nHotovo.`], [MSG, "Hotovo."], ["Hotovo.", MSG]]) {
       const t = turnOf({ transcript_path: tr(finals), last_assistant_message: MSG });
       expect(t.mismatch, JSON.stringify(finals)).toBe(true);
-      expect(t.answer).toMatch(/Hotovo\.$|^Hotovo\./);
+      // kolo 16b (r24y): při nesouladu se kontroluje přepis I lam (oba texty viděl uživatel)
+      expect(t.answer).toMatch(/Hotovo\./);
+      expect(t.answer).toContain(MSG);
     }
   });
   it("shoda (i jiné bílé znaky) a zaostávající transcript = odpověď je lam", () => {
