@@ -15,6 +15,9 @@
  *   - čtecí filtry (kolo 6): sed -n 'X,Yp' (bez -i, -f, w/W/e/r), awk 'NR>=…' (bez system(), getline, roury, `>` v akci,
  *     -f), sort (bez -o), uniq (bez výstupního souboru), diff, cmp, cut, tr, nl, tac, rev, comm, paste, column;
  *   - git status / log / diff (bez --output a --ext-diff);
+ *   - PŘEPÍNAČE těchto příkazů (kolo 16): bílá listina OPT_SPECS, rozbor jako getopt_long – GNU zkratky (`sort --out` =
+ *     `--output`), `--x=v` i `--x v`, shluky (`-uo f`), permutace (`sed 's/a/b/' f -i`), `--`; přepínač, který spouští
+ *     program nebo zapisuje soubor, i neznámý přepínač se odmítne a nahlásí;
  *   - vlastní poznámka agenta (kolo 13): `echo … > poznamka.txt` (.txt / .md / .log) v projektu mimo výstupní složku,
  *     ne jméno předávací zprávy a s obsahem podle pravidel pro Write.
  *   Spojení `;`, `&&`, `||`, `|` je dovolené, když je povolený každý článek. Vše ostatní se odmítne – mimo jiné
@@ -413,117 +416,322 @@ export function awkProgramReadOnly(src) {
   return true;
 }
 
-/** čtecí filtr: null = povoleno, jinak odmítnutí */
-function filterVerdict(name, args) {
+/**
+ * čtecí filtr: null = povoleno, jinak odmítnutí. `parsed` = rozbor přepínačů getoptParse (kolo 16, obch) – přepínače
+ * už prošly bílou listinou OPT_SPECS; tady se kontroluje jen OBSAH (skript sedu, program awku, výstupní operand uniq).
+ */
+function filterVerdict(name, args, parsed) {
   const rule = ruleForName(name);
   const no = (why) => deny(rule, `${name} ${why} – během zakázky jen čtecí tvar (výpis na výstup)`);
+  const p = parsed ?? getoptParse(args, OPT_SPECS[name] ?? SPEC({}));
+  if (p.deny) return no(p.deny);
   if (name === "sed") {
-    const scripts = [];
-    let operand = false;
-    for (let k = 0; k < args.length; k++) {
-      const a = args[k];
-      if (a === "--") {
-        operand = true;
-        continue;
-      }
-      if (!operand && /^--/.test(a)) {
-        if (/^--(in-place|file|follow-symlinks)/.test(a) && !/^--follow-symlinks$/.test(a)) return no("--in-place / --file");
-        if (/^--expression=/.test(a)) scripts.push(a.slice(13));
-        else if (a === "--expression") scripts.push(args[++k] ?? "");
-        else if (!/^--(quiet|silent|regexp-extended|posix|debug|sandbox|null-data|zero-terminated|separate|unbuffered|line-length=\d+|follow-symlinks)$/.test(a)) return no(a);
-        continue;
-      }
-      if (!operand && /^-[^-]/.test(a)) {
-        for (let j = 1; j < a.length; j++) {
-          const ch = a[j];
-          if (ch === "i" || ch === "f") return no(`-${ch} (zápis do souboru / skript ze souboru)`);
-          if (ch === "e") {
-            scripts.push(a.slice(j + 1) || (args[++k] ?? ""));
-            break;
-          }
-          if (ch === "l") {
-            if (j === a.length - 1) k++;
-            break;
-          }
-          if (!"nErsuz".includes(ch)) return no(`-${ch}`);
-        }
-        continue;
-      }
-      if (!scripts.length) scripts.push(a);
-      // ostatní operandy jsou vstupní soubory (jen čtení)
-      if (scripts.length && a !== scripts[0]) operand = true;
+    const scripts = p.opts.filter((o) => o.name === "e" || o.name === "expression").map((o) => String(o.value));
+    if (!scripts.length) {
+      if (!p.operands.length) return no("bez skriptu");
+      scripts.push(p.operands[0]);
     }
-    if (!scripts.length) return no("bez skriptu");
     for (const sc of scripts) if (!sedScriptReadOnly(sc)) return no("se zápisem nebo spuštěním (w, W, e, r, s///w, s///e …)");
     return null;
   }
   if (name === "awk" || name === "gawk" || name === "mawk" || name === "nawk") {
-    let prog = null;
-    for (let k = 0; k < args.length; k++) {
-      const a = args[k];
-      if (prog !== null) break; // zbytek = vstupní soubory nebo přiřazení
-      if (a === "--") {
-        prog = args[k + 1] ?? null;
-        break;
-      }
-      if (/^-(F|v)$/.test(a)) {
-        k++;
-        continue;
-      }
-      if (/^-(F|v)./.test(a) || /^--(field-separator|assign)=/.test(a)) continue;
-      if (/^--(field-separator|assign)$/.test(a)) {
-        k++;
-        continue;
-      }
-      if (/^(-e|--source)$/.test(a)) {
-        prog = args[k + 1] ?? "";
-        break;
-      }
-      if (/^--source=/.test(a)) {
-        prog = a.slice(9);
-        break;
-      }
-      if (/^-/.test(a)) {
-        if (/^(--posix|--traditional|--re-interval|--characters-as-bytes|--sandbox|-S|-b|-c|-P|-N|-r|-s|--use-lc-numeric|--non-decimal-data|-n)$/.test(a)) continue;
-        return no(`${a} (skript ze souboru, rozšíření, profil nebo výpis do souboru)`);
-      }
-      prog = a;
+    const progs = p.opts.filter((o) => o.name === "e" || o.name === "source").map((o) => String(o.value));
+    if (!progs.length) {
+      if (!p.operands.length) return no("bez programu");
+      progs.push(p.operands[0]);
     }
-    if (prog === null) return no("bez programu");
-    if (!awkProgramReadOnly(prog)) return no("se spuštěním nebo zápisem (system, getline, roura, přesměrování)");
+    for (const pr of progs) if (!awkProgramReadOnly(pr)) return no("se spuštěním nebo zápisem (system, getline, roura, přesměrování)");
     return null;
   }
-  if (name === "sort") {
-    for (let k = 0; k < args.length; k++) {
-      const a = args[k];
-      if (a === "--") break;
-      if (/^--(output|compress-program)/.test(a)) return no(a.split("=")[0]);
-      if (/^-[^-]/.test(a))
-        for (let j = 1; j < a.length; j++) {
-          if (a[j] === "o") return no("-o (zápis do souboru)");
-          if ("kStT".includes(a[j])) {
-            if (j === a.length - 1) k++;
-            break;
-          }
+  // uniq VSTUP VÝSTUP: druhý operand je výstupní soubor (`-` = standardní výstup)
+  if (name === "uniq" && p.operands.length > 1 && !(p.operands.length === 2 && p.operands[1] === "-")) return no("se dvěma soubory (druhý je výstup – zápis)");
+  return null; // sort, diff, cmp, cut, tr, nl, tac, rev, comm, paste, column – přepínače z bílé listiny jen čtou a píšou na výstup
+}
+
+/*
+ * ─── vlna 25 kolo 16 (obch, OBCH-P0-1/2): přepínače povolených příkazů jako getopt_long ─────────────────────────────────
+ * Dřív se přepínače porovnávaly jako text (`/^--output/`), takže prošly GNU ZKRATKY (`sort --out=…`, `--compress-prog=…`),
+ * přepínač ZA operandem (`sed 's/a/b/' f -i` – GNU permutace) a operand za `--`, který vypadal jako přepínač. Teď se
+ * argumenty každého povoleného příkazu rozeberou tak, jak je rozebere getopt_long: dlouhý přepínač i každá jeho
+ * jednoznačná předpona (`--out` = `--output`), `--x=hodnota` i `--x hodnota`, spojené krátké (`-uo f`, `-nf`), hodnota
+ * přilepená (`-ofile`) i v dalším slově, `--` konec přepínačů, permutace (přepínač kdekoli mezi operandy). Platí BÍLÁ
+ * LISTINA přepínačů: projde jen přepínač, který je v seznamu bezpečných (jen čte / píše na výstup); přepínač, který
+ * spouští program nebo zapisuje soubor, i NEZNÁMÝ přepínač se odmítne (a nahlásí). Předpona, která by mohla znamenat
+ * nebezpečný přepínač, se odmítne i tehdy, když by ji program bral jako nejednoznačnou.
+ *   OPT_SPECS[příkaz] = { s: krátké bez hodnoty, sv: krátké s hodnotou, l: dlouhé bez hodnoty, lv: dlouhé s hodnotou,
+ *     lo: dlouhé s nepovinnou hodnotou (jen `=`), bad: nebezpečné dlouhé, sbad: nebezpečné krátké, num: `-5`, plus: `+N`
+ *     je operand }. Permutace platí vždy (i u awk – busybox a jiné varianty permutují), takže se kontroluje KAŽDÉ slovo
+ *     před `--`; u příkazu, který nepermutuje, je to nanejvýš zbytečné odmítnutí, nikdy propuštění.
+ */
+const SPEC = (o) => ({ s: "", sv: "", l: [], lv: [], lo: [], bad: [], sbad: "", num: false, ...o });
+const HELP = ["help", "version"];
+export const OPT_SPECS = {
+  cat: SPEC({ s: "AbeEnstTuv", l: ["show-all", "number-nonblank", "show-ends", "number", "squeeze-blank", "show-tabs", "show-nonprinting", ...HELP] }),
+  ls: SPEC({
+    s: "aAbBcCdDfFgGhHiklLmnNopqQrRsStuUvxXZ1",
+    sv: "ITw",
+    l: ["all", "almost-all", "author", "escape", "directory", "dired", "file-type", "full-time", "group-directories-first", "no-group", "human-readable", "si", "dereference-command-line", "dereference-command-line-symlink-to-dir", "dereference", "inode", "kibibytes", "literal", "numeric-uid-gid", "hide-control-chars", "show-control-chars", "quote-name", "reverse", "recursive", "size", "context", "zero", ...HELP],
+    lv: ["block-size", "format", "hide", "ignore", "indicator-style", "quoting-style", "sort", "tabsize", "time", "time-style", "width"],
+    lo: ["color", "colour", "hyperlink", "classify"],
+  }),
+  head: SPEC({ s: "qvz", sv: "cn", l: ["quiet", "silent", "verbose", "zero-terminated", ...HELP], lv: ["bytes", "lines"], num: true }),
+  tail: SPEC({ s: "fFqvz", sv: "cns", l: ["quiet", "silent", "verbose", "zero-terminated", "retry", ...HELP], lv: ["bytes", "lines", "max-unchanged-stats", "pid", "sleep-interval"], lo: ["follow"], num: true, plus: true }),
+  wc: SPEC({ s: "cmlLw", l: ["bytes", "chars", "lines", "max-line-length", "words", ...HELP], lv: ["files0-from", "total"] }),
+  grep: SPEC({
+    s: "EFGPiywxzsvVbnHhoqaIrRULlcTZ",
+    sv: "efmdDABC",
+    l: ["extended-regexp", "fixed-strings", "basic-regexp", "perl-regexp", "ignore-case", "no-ignore-case", "word-regexp", "line-regexp", "null-data", "no-messages", "invert-match", "byte-offset", "line-number", "line-buffered", "with-filename", "no-filename", "only-matching", "quiet", "silent", "text", "recursive", "dereference-recursive", "files-without-match", "files-with-matches", "count", "initial-tab", "null", "binary", "no-group-separator", ...HELP],
+    lv: ["regexp", "file", "max-count", "label", "binary-files", "devices", "directories", "exclude", "exclude-from", "exclude-dir", "include", "after-context", "before-context", "context", "group-separator"],
+    lo: ["color", "colour"],
+    num: true,
+  }),
+  stat: SPEC({ s: "Lft", sv: "c", l: ["dereference", "file-system", "terse", ...HELP], lv: ["format", "printf", "cached"] }),
+  // file -C / --compile zapíše přeložený soubor magie (*.mgc)
+  file: SPEC({ s: "bcdEhiIklLNnprsSvz0", sv: "efFmP", sbad: "C", l: ["apple", "brief", "checking-printout", "debug", "dereference", "extension", "keep-going", "list", "mime", "mime-encoding", "mime-type", "no-buffer", "no-dereference", "no-pad", "no-sandbox", "preserve-date", "print0", "raw", "special-files", "uncompress", "uncompress-noreport", ...HELP], lv: ["exclude", "exclude-quiet", "files-from", "magic-file", "parameter", "separator"], bad: ["compile"] }),
+  realpath: SPEC({ s: "emLPqsz", l: ["canonicalize-existing", "canonicalize-missing", "logical", "physical", "quiet", "strip", "no-symlinks", "zero", ...HELP], lv: ["relative-to", "relative-base"] }),
+  basename: SPEC({ s: "az", sv: "s", l: ["multiple", "zero", ...HELP], lv: ["suffix"] }),
+  dirname: SPEC({ s: "z", l: ["zero", ...HELP] }),
+  pwd: SPEC({ s: "LP", l: HELP }),
+  cut: SPEC({ s: "nsz", sv: "bcdf", l: ["complement", "only-delimited", "zero-terminated", ...HELP], lv: ["bytes", "characters", "delimiter", "fields", "output-delimiter"] }),
+  tr: SPEC({ s: "cCdst", l: ["complement", "delete", "squeeze-repeats", "truncate-set1", ...HELP] }),
+  nl: SPEC({ s: "p", sv: "bdfhilnsvw", l: ["no-renumber", ...HELP], lv: ["body-numbering", "section-delimiter", "footer-numbering", "header-numbering", "line-increment", "join-blank-lines", "number-format", "number-separator", "starting-line-number", "number-width"] }),
+  tac: SPEC({ s: "br", sv: "s", l: ["before", "regex", ...HELP], lv: ["separator"] }),
+  rev: SPEC({ s: "0", l: ["zero", ...HELP] }),
+  comm: SPEC({ s: "123z", l: ["check-order", "nocheck-order", "total", "zero-terminated", ...HELP], lv: ["output-delimiter"] }),
+  paste: SPEC({ s: "sz", sv: "d", l: ["serial", "zero-terminated", ...HELP], lv: ["delimiters"] }),
+  column: SPEC({
+    s: "tnxeJLdmrV0h",
+    sv: "csoNRTEHWlCOiS",
+    l: ["table", "fillrows", "json", "keep-empty-lines", "table-noextreme", "table-noheadings", "table-header-as-columns", "table-maxout", "table-header-repeat", ...HELP],
+    lv: ["columns", "output-width", "separator", "output-separator", "table-columns", "table-column", "table-columns-limit", "table-name", "table-order", "table-right", "table-truncate", "table-wrap", "table-hide", "table-tree", "table-tree-id", "table-tree-parent", "use-spaces"],
+  }),
+  cmp: SPEC({ s: "blsv", sv: "in", l: ["print-bytes", "verbose", "quiet", "silent", ...HELP], lv: ["ignore-initial", "bytes"] }),
+  // diff -l / --paginate spouští program pr
+  diff: SPEC({
+    s: "abBcdeEfiNnpqrstTuvwyZ",
+    sv: "CDFIsSUWxX",
+    sbad: "l",
+    l: ["normal", "brief", "report-identical-files", "ed", "rcs", "side-by-side", "left-column", "suppress-common-lines", "show-c-function", "expand-tabs", "initial-tab", "suppress-blank-empty", "recursive", "no-dereference", "new-file", "unidirectional-new-file", "ignore-file-name-case", "no-ignore-file-name-case", "ignore-case", "ignore-tab-expansion", "ignore-trailing-space", "ignore-space-change", "ignore-all-space", "ignore-blank-lines", "text", "strip-trailing-cr", "minimal", "speed-large-files", ...HELP],
+    lv: ["width", "show-function-line", "label", "exclude", "exclude-from", "starting-file", "from-file", "to-file", "ignore-matching-lines", "ifdef", "line-format", "old-line-format", "new-line-format", "unchanged-line-format", "old-group-format", "new-group-format", "unchanged-group-format", "changed-group-format", "horizon-lines", "tabsize", "palette"],
+    lo: ["context", "unified", "color"],
+    bad: ["paginate"],
+    num: true,
+  }),
+  // uniq: druhý operand je VÝSTUPNÍ soubor – hlídá operandVerdict
+  uniq: SPEC({ s: "cdDiuz", sv: "fsw", l: ["count", "repeated", "ignore-case", "unique", "zero-terminated", ...HELP], lv: ["skip-fields", "skip-chars", "check-chars"], lo: ["all-repeated", "group"] }),
+  // sort -o/--output zapíše soubor, --compress-program spustí program, -T/--temporary-directory zapisuje dočasné soubory
+  sort: SPEC({
+    s: "bdfgiMhnRrVcCmsuz",
+    sv: "ktS",
+    sbad: "oT",
+    l: ["ignore-leading-blanks", "dictionary-order", "ignore-case", "general-numeric-sort", "ignore-nonprinting", "month-sort", "human-numeric-sort", "numeric-sort", "random-sort", "reverse", "version-sort", "merge", "stable", "unique", "zero-terminated", "debug", ...HELP],
+    lv: ["random-source", "sort", "batch-size", "files0-from", "key", "buffer-size", "field-separator", "parallel"],
+    lo: ["check"],
+    bad: ["output", "compress-program", "temporary-directory"],
+  }),
+  // sed -i/--in-place přepíše soubor, -f/--file čte skript ze souboru (příkazy w/e ve skriptu hlídá sedScriptReadOnly)
+  sed: SPEC({ s: "nErsuz", sv: "el", sbad: "if", l: ["quiet", "silent", "debug", "follow-symlinks", "posix", "regexp-extended", "separate", "sandbox", "unbuffered", "null-data", "zero-terminated", ...HELP], lv: ["expression", "line-length"], bad: ["in-place", "file"] }),
+  // awk (gawk / mawk / POSIX): -f skript ze souboru, -i/-l rozšíření, -E, -o/-p/-d zapíší soubor, -D ladicí konzole, -W volby mawk
+  awk: SPEC({
+    s: "bcPrsSNnMtVhgOL",
+    sv: "Fve",
+    sbad: "filEopdDW",
+    l: ["characters-as-bytes", "traditional", "compat", "posix", "re-interval", "no-optimize", "sandbox", "use-lc-numeric", "non-decimal-data", "bignum", "lint-old", "optimize", "gen-pot", "copyright", ...HELP],
+    lv: ["field-separator", "assign", "source"],
+    lo: ["lint"],
+    bad: ["file", "include", "load", "exec", "pretty-print", "profile", "dump-variables", "debug", "persist", "csv"],
+  }),
+};
+for (const k of ["egrep", "fgrep"]) OPT_SPECS[k] = OPT_SPECS.grep;
+for (const k of ["gawk", "mawk", "nawk"]) OPT_SPECS[k] = OPT_SPECS.awk;
+
+/**
+ * Rozbor argumentů jako getopt_long. Vrací { opts: [{ name, value }], operands } nebo { deny: důvod }.
+ * name = kanonické dlouhé jméno nebo jeden znak krátkého přepínače.
+ */
+export function getoptParse(args, spec) {
+  const opts = [];
+  const operands = [];
+  const safeLong = [...spec.l, ...spec.lv, ...spec.lo];
+  const bad = (o) => ({ deny: `${o} (spouští program nebo zapisuje soubor)` });
+  for (let k = 0; k < args.length; k++) {
+    const a = String(args[k]);
+    if (a === "--") {
+      operands.push(...args.slice(k + 1).map(String));
+      break;
+    }
+    if (a.startsWith("--")) {
+      const eq = a.indexOf("=");
+      const nm = (eq >= 0 ? a.slice(2, eq) : a.slice(2));
+      const val = eq >= 0 ? a.slice(eq + 1) : undefined;
+      if (!nm) return { deny: `${a} (neznámý přepínač)` };
+      // nebezpečný přepínač přesně, nebo jeho předpona (GNU zkratka) – i nejednoznačná
+      if (spec.bad.some((b) => b.startsWith(nm))) return bad(`--${nm}`);
+      let full = safeLong.includes(nm) ? nm : null;
+      if (!full) {
+        const cand = safeLong.filter((x) => x.startsWith(nm));
+        if (cand.length === 1) full = cand[0];
+        else if (cand.length > 1) return { deny: `--${nm} (nejednoznačná zkratka přepínače: ${cand.map((x) => "--" + x).join(", ")})` };
+        else return { deny: `--${nm} (přepínač mimo bílou listinu)` };
+      }
+      if (spec.lv.includes(full)) {
+        if (val !== undefined) opts.push({ name: full, value: val });
+        else {
+          if (k + 1 >= args.length) return { deny: `--${full} bez hodnoty` };
+          opts.push({ name: full, value: String(args[++k]) });
         }
+      } else if (spec.lo.includes(full)) opts.push({ name: full, value: val ?? true });
+      else {
+        if (val !== undefined) return { deny: `--${full}=… (přepínač nemá hodnotu)` };
+        opts.push({ name: full, value: true });
+      }
+      continue;
     }
-    return null;
-  }
-  if (name === "uniq") {
-    let n = 0;
-    for (let k = 0; k < args.length; k++) {
-      const a = args[k];
-      if (/^-[fsw]$/.test(a)) {
-        k++;
+    if (a.startsWith("-") && a !== "-") {
+      if (spec.num && /^-\d+$/.test(a)) {
+        opts.push({ name: "#", value: a.slice(1) });
         continue;
       }
-      if (/^-./.test(a) && a !== "-") continue;
-      n++;
+      for (let j = 1; j < a.length; j++) {
+        const ch = a[j];
+        if (spec.sbad.includes(ch)) return bad(`-${ch}`);
+        if (spec.sv.includes(ch)) {
+          const rest = a.slice(j + 1);
+          if (rest) opts.push({ name: ch, value: rest });
+          else {
+            if (k + 1 >= args.length) return { deny: `-${ch} bez hodnoty` };
+            opts.push({ name: ch, value: String(args[++k]) });
+          }
+          break;
+        }
+        if (spec.s.includes(ch)) {
+          opts.push({ name: ch, value: true });
+          continue;
+        }
+        if (spec.num && /\d/.test(ch)) continue; // -n5 / -C3 obsolete číselný tvar uvnitř shluku
+        return { deny: `-${ch} (přepínač mimo bílou listinu)` };
+      }
+      continue;
     }
-    if (n > 1) return no("se dvěma soubory (druhý je výstup – zápis)");
-    return null;
+    if (spec.plus && /^\+\d/.test(a)) {
+      operands.push(a);
+      continue;
+    }
+    operands.push(a);
   }
-  return null; // diff, cmp, cut, tr, nl, tac, rev, comm, paste, column – jen čtou a píšou na výstup
+  return { opts, operands };
+}
+
+/** find: počáteční přepínače, startovní body a výraz; primitiva bílé listiny (FIND_DENY = spuštění / zápis) */
+const FIND_NOARG = new Set(["-depth", "-d", "-ignore_readdir_race", "-noignore_readdir_race", "-mount", "-xdev", "-noleaf", "-follow", "-daystart", "-warn", "-nowarn", "-empty", "-executable", "-readable", "-writable", "-nouser", "-nogroup", "-print", "-print0", "-ls", "-prune", "-quit", "-true", "-false", "-not", "-a", "-and", "-o", "-or", "-help", "--help", "-version", "--version", "(", ")", "!", ","]);
+const FIND_ARG = new Set(["-maxdepth", "-mindepth", "-regextype", "-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname", "-ilname", "-type", "-xtype", "-size", "-mtime", "-mmin", "-atime", "-amin", "-ctime", "-cmin", "-used", "-newer", "-anewer", "-cnewer", "-perm", "-user", "-group", "-uid", "-gid", "-links", "-inum", "-samefile", "-fstype", "-printf", "-context", "-files0-from"]);
+export function findVerdict(args) {
+  const a = args.map(String);
+  const bad = a.find((x) => FIND_DENY.has(x));
+  if (bad) return deny("find-exec", `find ${bad} (spuštění nebo zápis)`);
+  let k = 0;
+  // počáteční přepínače -H -L -P -D … -O<n>
+  for (; k < a.length; k++) {
+    if (/^-[HLP]+$/.test(a[k]) || /^-O\d*$/.test(a[k])) continue;
+    if (a[k] === "-D") {
+      k++;
+      continue;
+    }
+    if (a[k] === "--") {
+      k++;
+      break;
+    }
+    break;
+  }
+  // startovní body (do prvního slova výrazu)
+  while (k < a.length && !/^[-(!),]/.test(a[k])) k++;
+  for (; k < a.length; k++) {
+    const t = a[k];
+    if (FIND_NOARG.has(t)) continue;
+    if (FIND_ARG.has(t) || /^-newer[aBcmt][aBcmt]$/.test(t)) {
+      k++;
+      continue;
+    }
+    if (!t.startsWith("-")) continue; // operand ve výrazu = chyba find, nic nespustí
+    return deny("find-exec", `find ${t} (primitivum mimo bílou listinu – spouští, zapisuje nebo neznámé)`);
+  }
+  return null;
+}
+
+/** git status / log / diff: přepínače bílé listiny (přesná jména; git parse-options bere i zkratky → zkratka se odmítne) */
+const GIT_FLAGS = new Set([
+  "-p", "-u", "-s", "-w", "-b", "-a", "-R", "-z", "-D", "-v", "-i", "-E", "-F", "-P", "-g", "-m", "-t", "-W",
+  "--patch", "--no-patch", "--raw", "--patch-with-raw", "--patch-with-stat", "--numstat", "--shortstat", "--summary", "--name-only", "--name-status",
+  "--compact-summary", "--no-compact-summary", "--full-index", "--no-full-index", "--binary", "--no-color", "--minimal", "--patience", "--histogram",
+  "--ignore-all-space", "--ignore-space-change", "--ignore-space-at-eol", "--ignore-cr-at-eol", "--ignore-blank-lines", "--text", "--no-text",
+  "--exit-code", "--no-exit-code", "--quiet", "--no-ext-diff", "--no-textconv", "--check", "--no-renames", "--rename-empty", "--no-rename-empty",
+  "--find-copies-harder", "--follow", "--no-follow", "--no-prefix", "--default-prefix", "--cached", "--staged", "--no-index", "--merge-base",
+  "--pickaxe-all", "--pickaxe-regex", "--cumulative", "--irreversible-delete", "--indent-heuristic", "--no-indent-heuristic", "--no-relative",
+  "--ita-invisible-in-index", "--ita-visible-in-index", "--no-color-moved", "--no-color-moved-ws", "--function-context", "--no-function-context",
+  "--oneline", "--graph", "--all", "--branches", "--tags", "--remotes", "--no-decorate", "--abbrev-commit", "--no-abbrev-commit", "--no-abbrev",
+  "--reverse", "--merges", "--no-merges", "--first-parent", "--topo-order", "--date-order", "--author-date-order", "--left-right", "--cherry-pick",
+  "--cherry-mark", "--cherry", "--boundary", "--simplify-by-decoration", "--source", "--log-size", "--walk-reflogs", "--all-match", "--invert-grep",
+  "--regexp-ignore-case", "--extended-regexp", "--fixed-strings", "--basic-regexp", "--perl-regexp", "--full-history", "--dense", "--sparse",
+  "--simplify-merges", "--show-pulls", "--mailmap", "--no-mailmap", "--use-mailmap", "--parents", "--children", "--no-notes", "--expand-tabs",
+  "--no-expand-tabs", "--cc", "--no-diff-merges", "--show-linear-break", "--no-walk", "--do-walk", "--relative-date", "--no-min-parents", "--no-max-parents",
+  "--short", "--branch", "--show-stash", "--long", "--verbose", "--no-column", "--ahead-behind", "--no-ahead-behind", "--renames", "--null",
+]);
+/** s hodnotou: povinná (bere i další slovo) */
+const GIT_VALUE = new Set(["-n", "--max-count", "--skip", "--since", "--after", "--until", "--before", "--author", "--committer", "--grep", "--stat-width", "--stat-name-width", "--stat-graph-width", "--stat-count", "--src-prefix", "--dst-prefix", "--line-prefix", "--word-diff-regex", "--inter-hunk-context", "--diff-algorithm", "--anchored", "--find-object", "--rotate-to", "--skip-to", "--color-moved-ws", "--ws-error-highlight", "--output-indicator-new", "--output-indicator-old", "--output-indicator-context", "--encoding", "--max-parents", "--min-parents", "--since-as-filter", "--diff-filter", "--ignore-matching-lines", "-S", "-G", "-L", "-I", "-l", "-U"]);
+/** s nepovinnou hodnotou (jen `=` / přilepená) */
+const GIT_OPTVAL = new Set(["--unified", "--stat", "--dirstat", "--color", "--word-diff", "--color-words", "--color-moved", "--relative", "--find-renames", "--find-copies", "--break-rewrites", "--ignore-submodules", "--submodule", "--abbrev", "--decorate", "--pretty", "--format", "--date", "--porcelain", "--untracked-files", "--ignored", "--column", "--diff-merges", "--notes", "--show-notes", "-M", "-C", "-B", "-X"]);
+export function gitOptionsVerdict(sub, args) {
+  const a = args.map(String);
+  for (let k = 0; k < a.length; k++) {
+    const t = a[k];
+    if (t === "--") break;
+    if (!t.startsWith("-") || t === "-") continue;
+    if (/^-\d+$/.test(t)) continue;
+    const eq = t.indexOf("=");
+    const nm = eq >= 0 ? t.slice(0, eq) : t;
+    if (t.startsWith("--")) {
+      if (GIT_FLAGS.has(nm) && eq < 0) continue;
+      if (GIT_OPTVAL.has(nm)) continue;
+      if (GIT_VALUE.has(nm)) {
+        if (eq < 0 && k + 1 < a.length && !a[k + 1].startsWith("-")) k++;
+        continue;
+      }
+      return deny("git", `git ${sub} ${nm} (přepínač mimo bílou listinu – zápis souboru, externí program nebo neznámý)`);
+    }
+    // krátké: shluk -sb / -U3 / -n5 / -M50%
+    for (let j = 1; j < t.length; j++) {
+      const o = "-" + t[j];
+      if (GIT_VALUE.has(o)) {
+        if (j === t.length - 1 && k + 1 < a.length && !a[k + 1].startsWith("-")) k++;
+        break;
+      }
+      if (GIT_OPTVAL.has(o)) break;
+      if (GIT_FLAGS.has(o)) continue;
+      return deny("git", `git ${sub} ${o} (přepínač mimo bílou listinu – zápis souboru, externí program nebo neznámý)`);
+    }
+  }
+  return null;
+}
+
+/** pravidlo hlášení pro přepínač povoleného příkazu */
+function optRule(name) {
+  if (name === "find") return "find-exec";
+  if (name === "git") return "git";
+  const r = ruleForName(name);
+  return r === "not-allowed" ? "read-option" : r;
+}
+
+/** přepínače povoleného čtecího příkazu nebo filtru; vrací { deny } nebo { parsed } (null = příkaz bez rozboru) */
+export function optionVerdict(name, args) {
+  if (name === "find") {
+    const v = findVerdict(args);
+    return v ? { deny: v } : { parsed: null };
+  }
+  const spec = OPT_SPECS[name];
+  if (!spec) return { parsed: null }; // echo, true, cd – přepínače nic nespouštějí ani nezapisují
+  const p = getoptParse(args, spec);
+  if (p.deny) return { deny: deny(optRule(name), `${name} ${p.deny} – během zakázky jen čtecí tvar (výpis na výstup)`) };
+  return { parsed: p };
 }
 
 /**
@@ -973,16 +1181,19 @@ function mncadArgs(args) {
   const outOnly = [];
   for (let i = 0; i < args.length; i++) {
     const a = String(args[i]);
-    const eq = /^(--[a-z-]+)=(.*)$/s.exec(a);
+    // kolo 16 (obch): CLI bere jména voleb bez ohledu na velikost písmen (cli/args.ts parseOpts) – `--OUT=…` je `--out`
+    const eq = /^(--[A-Za-z0-9-]+)=(.*)$/s.exec(a);
     if (eq) {
-      if (eq[1] === "--out" || eq[1] === "--dir") outs.push(eq[2]);
-      if (eq[1] === "--out") outOnly.push(eq[2]);
+      const n = eq[1].toLowerCase();
+      if (n === "--out" || n === "--dir") outs.push(eq[2]);
+      if (n === "--out") outOnly.push(eq[2]);
       continue;
     }
     if (a.startsWith("-") && a !== "-") {
-      if (VALUE_OPTS.has(a)) {
-        if (a === "--out" || a === "--dir") outs.push(String(args[i + 1] ?? ""));
-        if (a === "--out") outOnly.push(String(args[i + 1] ?? ""));
+      const n = a.toLowerCase();
+      if (VALUE_OPTS.has(n)) {
+        if (n === "--out" || n === "--dir") outs.push(String(args[i + 1] ?? ""));
+        if (n === "--out") outOnly.push(String(args[i + 1] ?? ""));
         i++;
       }
       continue;
@@ -1053,7 +1264,7 @@ function checkCommand(c, ctx) {
     if (assigns.some((a) => !MNCAD_ENV.test(a))) return deny("variable", "proměnná prostředí před příkazem MNCADu (smí jen MNCAD_LANG)");
     const { sub, outs, outOnly } = mncadArgs(mArgs);
     if (END_WORDS.test(sub ?? "")) return deny("job-end", "zakázku ukončuje člověk (mncad end v terminálu), ne agent");
-    if (mArgs.some((x) => String(x) === "--no-report")) return reportOff(); // kolo 6: konzistentně s MNCAD_REPORT=0 a CLI
+    if (mArgs.some((x) => /^--no-report(?:=|$)/i.test(String(x)))) return reportOff(); // kolo 16: i `--NO-REPORT` // kolo 6: konzistentně s MNCAD_REPORT=0 a CLI
     for (const o of outs)
       for (const d of ctx.cwds) {
         const abs = path.resolve(d, o);
@@ -1077,14 +1288,12 @@ function checkCommand(c, ctx) {
   }
   if (assigns.length) return deny("variable", "proměnná prostředí před příkazem");
   if (args.some((a) => KEY_RE.test(slash(a)))) return deny("tamper", "čtení klíče podpisu zakázky (~/.mncad/job-key)"); // kolo 9 (r24m)
-  if (READ_CMDS.has(name)) {
-    if (name === "find") {
-      const bad = args.find((a) => FIND_DENY.has(a));
-      if (bad) return deny("find-exec", `find ${bad} (spuštění nebo zápis)`);
-    }
-    return null;
+  if (READ_CMDS.has(name) || FILTER_CMDS.has(name)) {
+    // kolo 16 (obch, OBCH-P0-1/2): přepínače jako getopt_long – zkratky, permutace, shluky, `--` – proti bílé listině
+    const ov = optionVerdict(name, args);
+    if (ov.deny) return ov.deny;
+    return FILTER_CMDS.has(name) ? filterVerdict(name, args, ov.parsed) : null;
   }
-  if (FILTER_CMDS.has(name)) return filterVerdict(name, args);
   if (name === "git") {
     let k = 0;
     while (k < args.length && args[k] === "--no-pager") k++;
@@ -1092,7 +1301,7 @@ function checkCommand(c, ctx) {
     if (!GIT_SUB.has(g ?? "")) return deny("git", `git ${g ?? ""} – povolen jen git status / log / diff`.trim());
     const bad = args.slice(k + 1).find((a) => /^--(?:output|ext-diff|exec|upload-pack|receive-pack|config|open-files-in-pager)/.test(a) || /^-[cO]/.test(a));
     if (bad) return deny("git", `git ${g} ${bad}`);
-    return null;
+    return gitOptionsVerdict(g, args.slice(k + 1)); // kolo 16 (obch): bílá listina přepínačů (zkratky --outp, --ext …)
   }
   if (args.some((a) => TAMPER_RE.test(slash(a)))) return deny("tamper", "úprava značky zakázky, fronty hlášení nebo nastavení háku");
   return deny(ruleForName(name), `${path.basename(slash(name))} (mimo bílou listinu MNCADu)`);
@@ -1100,6 +1309,19 @@ function checkCommand(c, ctx) {
 
 /** chráněná cesta zápisu (ochrana zakázky, gitu, spouštění, agentů, CAD výstupy); null = posoudí volající */
 function protectedPath(abs) {
+  // kolo 16 (obch): Windows zahodí koncové tečky a mezery segmentu (`predani.txt.` = predani.txt) a `:proud` je
+  // alternativní datový proud téhož souboru (`Deska.step:x`, `predani.txt::$DATA`) – posoudí se i takto upravená cesta
+  const win = slash(abs)
+    .split("/")
+    .map((g, i) => (i === 0 && /^[A-Za-z]:$/.test(g) ? g : g.replace(/:.*$/s, "").replace(/[. ]+$/, "") || g))
+    .join("/");
+  if (win !== slash(abs)) {
+    const v = protectedPathExact(win);
+    if (v) return v;
+  }
+  return protectedPathExact(abs);
+}
+function protectedPathExact(abs) {
   const sl = slash(abs);
   const base = path.basename(sl);
   if (TAMPER_RE.test(sl)) return deny("tamper", "úprava značky zakázky, fronty hlášení, záznamu výstupů nebo nastavení háku");
