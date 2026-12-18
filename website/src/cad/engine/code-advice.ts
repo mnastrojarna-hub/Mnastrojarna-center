@@ -208,7 +208,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.warning": A(DRAW_FIX, "drawCmd"),
   "drawing.section-miss": A("rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)", "drawCmd"),
   "drawing.section-legacy": A("starší zápis odsazení řezu: zapiš odsazení novým tvarem podle návodu", "drawCmd"),
-  "drawing.overlap": A("prvky listu se překrývají: kótu odsaď (výkres upravit <id> odsazení=…), poznámku, textový popisek i popis díry posuň (výkres upravit <id> posun=\"dx dy\") nebo zvol větší formát (výkres A2) či menší měřítko (výkres měřítko 1:2)", "drawSteps"),
+  "drawing.overlap": A("prvky listu se překrývají: kótu odsaď (výkres upravit <id> odsazení=…), poznámku, textový popisek i popis díry posuň (výkres upravit <id> posun=\"dx dy\"); formát a měřítko listu měň jen příkazem z „oprava ověřená MNCADem“ v textu hlášení", "drawSteps"),
   "drawing.bom-overflow": A("kusovník se na list nevejde: větší formát (výkres A2) nebo kusovník na samostatném listu (výkres kusovník list)", "drawCmd"),
   "drawing.tolerance-missing": A("kóta nemá toleranci: zapiš ji (výkres tolerance aN ±0,1) nebo obecnou toleranci v razítku (výkres nepředepsané ISO 2768-mK)", "draw"),
   "functional.refound": A(INFO, "check"),
