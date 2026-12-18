@@ -28,7 +28,10 @@ export function carryHandoverVerdicts(report: RunReport, outDir: string): boolea
   if (!a) return false;
   alignJobStatusWithJ(report); // kolo 15 (drw6 bod 4): původ ve výpisu stavu = J (táž zakázka a revize)
   const j = a.header[0];
-  if (field(j, "export") !== "none" || field(j, "link") !== "none" || field(j, "cmd") !== "ok") return false;
+  // kolo 15 (int15): odkaz smí nést poslední vlastní výsledek ověření (drw6 – MCP v témže procesu po `odkaz ověřit`);
+  // export se převezme i tak, odkaz jen když běh žádný výsledek nemá
+  const curLink = field(j, "link");
+  if (field(j, "export") !== "none" || field(j, "cmd") !== "ok") return false;
   let last: ReturnType<typeof latestHandover>;
   try {
     last = latestHandover(outDir);
@@ -44,7 +47,7 @@ export function carryHandoverVerdicts(report: RunReport, outDir: string): boolea
   const ex = field(mj, "export");
   const ln = field(mj, "link");
   const exOk = !!ex && EXPORTS.has(ex);
-  const lnOk = !!ln && LINKS.has(ln);
+  const lnOk = curLink === "none" && !!ln && LINKS.has(ln);
   if (!exOk && !lnOk) return false;
   let nj = j;
   if (exOk) {
@@ -62,7 +65,9 @@ export function carryHandoverVerdicts(report: RunReport, outDir: string): boolea
     nj = put(nj, "verified", verified ? "1" : "0");
   }
   const before = tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
-  const p = a.header[1] === `P ${before}` ? `P ${tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného")}` : a.header[1];
+  const beforeLink = tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)");
+  const sameLink = curLink === "none" || curLink === ln; // kolo 15 (int15): jiný poslední výsledek ověření odkazu = zpráva už neplatí celá
+  const p = sameLink && (a.header[1] === `P ${before}` || a.header[1] === `P ${beforeLink}`) ? `P ${tr("R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného")}` : a.header[1];
   a.header = [nj, p];
   syncJobStatusValues(report, cur.job, { ...(exOk ? { export: ex } : {}), ...(lnOk ? { link: ln } : {}) }); // kolo 15 (drw6 bod 4): výpis stavu = J
   return true;
