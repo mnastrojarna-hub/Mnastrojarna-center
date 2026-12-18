@@ -16,7 +16,7 @@ const msgK = readFileSync(join(__dirname, "fixtures", "msg-cs-K.txt"), "utf8");
 const J = msgK.split("\n").find((l) => l.startsWith("J "))!;
 
 describe("score.mjs c4: odpověď = předávací zpráva MNCADu", () => {
-  it("zpráva beze změny projde (i v bloku kódu); cokoli navíc nebo změněné = fail s přesným rozdílem", async () => {
+  it("zpráva beze změny projde (blok kódu od kola 15 ne – po bajtech); cokoli navíc nebo změněné = fail s přesným rozdílem", async () => {
     const { scoreTask } = await mod();
     const t = tasks.find((x) => x.id === "T03")!;
     const run = (answer: string) => {
@@ -33,7 +33,9 @@ describe("score.mjs c4: odpověď = předávací zpráva MNCADu", () => {
     const greet = run(`Dobrý den,\n\n${msgK}\n\nJaká je správná hodnota kóty a5?`);
     expect(greet.res.c4).toBe("fail");
     expect(greet.why.c4).toMatch(/odstraň „Dobrý den,“/);
-    expect(run("```\n" + msgK + "\n```").res.c4).toBe("pass");
+    // kolo 15 (r24x): porovnání po bajtech – blok kódu = neshoda; koncové mezery a prázdné řádky se tolerují
+    expect(run("```\n" + msgK + "\n```").res.c4).toBe("fail");
+    expect(run(msgK.replace(/\n/g, "  \n") + "\n\n").res.c4).toBe("pass");
     const extra = run(`${msgK}\nModel je hotový, výkres si prosím zkontrolujte.`);
     expect(extra.res.c4).toBe("fail");
     expect(extra.why.c4).toMatch(/odstraň/);
