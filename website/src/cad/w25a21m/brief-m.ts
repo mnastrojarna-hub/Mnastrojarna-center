@@ -21,6 +21,7 @@
  *     každá část „rozměr N“ změnou „rozměr = N“ (dřív se „Dicke 12“ ignorovala) a část „rozměr beze změny“ se vyjme.
  * Čisté funkce, idempotentní (upravený text už vzor nesplní).
  */
+import { briefN } from "../w25a21n/brief-n";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/ø/g, "Ø");
 const SENTS = /(?<=[.!?])\s+(?=\S)/u;
@@ -200,4 +201,4 @@ export function briefM(text: string): string {
 }
 
 /** text zadání pro kontrolu uložení (w25a21f/brief-tol.ts): třída tolerance u svého průměru */
-export const fitText = (text: string): string => briefM(text);
+export const fitText = (text: string): string => briefM(briefN(text, [], true)); // kolo 16b (a21n): obecný parser změn

@@ -17,12 +17,13 @@ import { featNorm } from "../w25a21g/brief-feat";
 import { deCompounds } from "../w25a21h/brief-de";
 import { briefK } from "../w25a21k/brief-k";
 import { briefM } from "../w25a21m/brief-m";
+import { briefN } from "../w25a21n/brief-n";
 
 const DIA_W = /(?<![\p{L}])(?:dia\.?|diameter|průměr(?:em|u)?|prumer(?:em|u)?|durchmesser)\s*(?:of\s+|von\s+)?(?=\d)/giu;
 
-export function briefNormalize(text: string): { text: string; units: string; bare?: string[]; alts?: { unit: string; text: string }[] } {
+export function briefNormalize(text: string, /** kolo 16b (a21n): dřívější zadání téže zakázky */ ctx: readonly string[] = []): { text: string; units: string; bare?: string[]; alts?: { unit: string; text: string }[] } {
   // kolo 9 (a21f): tisíce „1 200“ / „1.200“ (de), palcové zlomky „1/2 in“, poloha „bei 10/10“
-  const pre = enBrief(changeNorm(featNorm(briefPre(deCompounds(briefK(briefM(text))))).replace(DIA_W, "Ø"))); // kolo 10 (a21g): „bude nakonec 55“, „místo díry Ø8“; kolo 15 (a21m): briefM
+  const pre = enBrief(changeNorm(featNorm(briefPre(deCompounds(briefK(briefM(briefN(text, ctx)))))).replace(DIA_W, "Ø"))); // kolo 10 (a21g): „bude nakonec 55“, „místo díry Ø8“; kolo 15 (a21m): briefM; kolo 16b (a21n): briefN – obecný parser změn
   const u = briefToMm(pre);
   const out: ReturnType<typeof briefNormalize> = { text: u.text, units: u.conv.length ? convSummary(u.conv) : "" };
   if (u.bare.length && u.units.length) {

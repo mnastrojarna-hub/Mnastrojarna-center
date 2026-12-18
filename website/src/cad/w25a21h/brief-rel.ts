@@ -42,7 +42,7 @@ const CUE = /(?<![\p{L}])(?:instead|statt\w*|anstatt|misto|namisto|make|machen|c
 /** sloveso relativní změny: + zvětšení, − zmenšení */
 const REL_UP = String.raw`navys\w*|zesil\w*|thicken\w*|verstark\w*|prodlouz\w*|prodlouzen\w*|zvets\w*|zvetsen\w*|rozsir\w*|zvys\w*|zvysen\w*|increas\w*|extend\w*|lengthen\w*|widen\w*|enlarg\w*|rais\w*|verlanger\w*|vergross\w*|verbreiter\w*|erhoh\w*`;
 const REL_DOWN = String.raw`zkrat\w*|zeslab\w*|zten[cs]\w*|zkracen\w*|zmens\w*|zmensen\w*|zuz\w*|sniz\w*|snizen\w*|shorten\w*|reduc\w*|decreas\w*|narrow\w*|lower\w*|verkurz\w*|verklein\w*|verringer\w*|reduzier\w*|verschmaler\w*`;
-const BY = String.raw`(?<![\p{L}])(?:o|by|um)\s+${N}(?!\s*${PCT})\s*(?:mm)?(?![\p{L}\d])`; // kolo 15 (a21m): „o 25 %“ není „o 25 mm“
+const BY = String.raw`(?<![\p{L}])(?:o|by|um)\s+${N}(?![.,]\d)(?!\s*${PCT})\s*(?:mm)?(?![\p{L}\d])`; // kolo 15 (a21m): „o 25 %“ není „o 25 mm“; kolo 16b (a21n): ani „o 33,33 %“ (dřív „o 33“ mm)
 const HOLE = /(?<![\p{L}])(?:dir[auye]?|dirou|otvor\w*|hole\w*|bore\w*|bohrung\w*|loch)(?![\p{L}])/u;
 
 /** relativní změna: rozdíl (+/−) a rozměr (null = věta rozměr neurčuje) */
