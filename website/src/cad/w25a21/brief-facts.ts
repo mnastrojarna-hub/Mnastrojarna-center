@@ -347,7 +347,7 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
  */
 export function briefFacts(texts0: readonly string[]): BriefFacts {
   // kolo 7 (a21d, N2): jednotky (cm, palce) → mm; „dia 8“ / „průměr 8“ → Ø8
-  const norm = texts0.map(briefNormalize);
+  const norm = texts0.map((t, i) => briefNormalize(t, texts0.slice(0, i))); // kolo 16b (a21n): dřívější zadání jako souvislost
   const units = norm.map((x) => x.units).filter(Boolean).join("; ");
   const main = factsOfTexts(norm.map((x) => x.text));
   if (units) main.units = units;
