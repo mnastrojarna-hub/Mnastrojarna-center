@@ -8,6 +8,7 @@
  * Položky, které protokol sám vykáže (C10): parametr modelu sedí, ale kóta chybí; nemodelováno (bod kóty v modelu není);
  * nevyřešeno (předloha si odporuje, čitelnost jen pravděpodobná); ruční položka bez přiřazené kóty.
  */
+import { frameCanon } from "../w25cli16/frame-text";
 import { resolveDim, isRadialDim, type DimAnn, type PlacedView } from "../drawing";
 import { dimValue } from "../drawing-marks";
 import { undeterminedPoints } from "../drawing-dim-attach";
@@ -119,9 +120,9 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     dimAnn.set(it.id, a);
     used.add(a.id);
   }
-  const texts = [...c.texts, ...anns.flatMap((a) => (a.type === "note" || a.type === "text" ? [a.text] : a.type === "callout" ? a.lines : a.type === "datum" ? [a.label] : []))].map(normText).filter(Boolean);
+  const texts = [...c.texts, ...anns.flatMap((a) => (a.type === "note" || a.type === "text" ? [a.text] : a.type === "callout" ? a.lines : a.type === "datum" ? [a.label] : []))].map(normText).filter(Boolean).map((t) => frameCanon(t, normText)); // kolo 16 CLI16-11: rám v jazyce výstupu
   const textHit = (v: string) => {
-    const n = normText(v);
+    const n = frameCanon(normText(v), normText);
     return !!n && texts.some((t) => t.includes(n));
   };
 

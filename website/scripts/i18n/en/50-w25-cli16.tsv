@@ -1,0 +1,36 @@
+# vlna 25 kolo 16, stopa cli – CLI16-01..13: zastaralé výstupy, přerušený běh, velká čísla, zakázka z běhu, rada v en/de
+běh nedokončen – relace uložena po řádku {0}: pokračuj řádky {1}–{2} skriptu s --resume {3} (nic nepředávej, výstupy běhu nejsou hotové); limit zvyš --timeout / --max-mem	run not finished – session saved after line {0}: continue with lines {1}–{2} of the script using --resume {3} (hand nothing over, the run's outputs are not finished); raise the limit with --timeout / --max-mem
+běh nedokončen před prvním dokončeným řádkem – relace se neuložila: spusť skript znovu (zvyš --timeout / --max-mem); nic nepředávej	run not finished before the first completed line – no session was saved: run the script again (raise --timeout / --max-mem); hand nothing over
+běh nedokončen před prvním dokončeným řádkem – relace z --resume zůstala beze změny: spusť skript znovu (zvyš --timeout / --max-mem); nic nepředávej	run not finished before the first completed line – the --resume session is unchanged: run the script again (raise --timeout / --max-mem); hand nothing over
+běh nedokončen v závěru (výstupy) – relace uložena po posledním řádku: spusť prázdný skript s --resume {0}, nebo zvyš --timeout / --max-mem; nic nepředávej	run not finished in its final stage (outputs) – session saved after the last line: run an empty script with --resume {0}, or raise --timeout / --max-mem; hand nothing over
+číslo „{0}“ je nereálně velké (≥ 1 000 000 000 mm = 1 000 km) a nejde zapsat přesně – zapiš skutečný rozměr v mm; MNCAD hodnotu potichu nezaokrouhlí	number “{0}” is unrealistically large (≥ 1,000,000,000 mm = 1,000 km) and cannot be stored exactly – enter the real size in mm; MNCAD does not round the value silently
+ℹ zakázka {0} začatá v tomto běhu – značka {1} zapsána jako po mncad start (hlášení a hák platí); zakázku ukončí jen člověk příkazem mncad end	ℹ job {0} started in this run – marker {1} written as after mncad start (reporting and the hook apply); only a person ends the job with mncad end
+ℹ „{0}“ v tomto běhu už zapsal dokument „{1}“ – výstup dokumentu „{2}“ uložen jako „{3}“	ℹ “{0}” was already written by document “{1}” in this run – the output of document “{2}” saved as “{3}”
+{0} – v návodu „{1}“	{0} – in the guide “{1}”
+#!dynamic – kódy out.stale-doc, out.not-built, rady (src/cad/engine/codes.ts, code-advice.ts) a názvy kapitol návodu v radě
+výstup „{0}“ (revize {1}) neodpovídá nové revizi dokumentu {3} – přejmenován na „{2}“; tento běh ho znovu nevytvořil	output “{0}” (revision {1}) does not match the new document revision {3} – renamed to “{2}”; this run did not create it again
+model se nepostavil (✗ prvek v protokolu) – nezapsáno: {0}	the model did not build (✗ feature in the protocol) – not written: {0}
+starý výstup nepředávej: po opravě exportuj znovu ze zakázky (export step, výkres export pdf, předat) a ověř mncad overit	do not hand over the old output: after the fix export again from the job (export step, drawing export pdf, handover) and verify with mncad overit
+výstupy vzniknou až z modelu, který se postaví: oprav nebo potlač prvek s ✗ (upravit / potlačit) a spusť znovu; nic jiného nepředávej	outputs are created only from a model that builds: fix or suppress the ✗ feature (edit / suppress) and run again; hand over nothing else
+Jeden engine v prohlížeči i bez něj	One engine in the browser and without it
+Žádné tiché změny a přísný režim	No silent changes and strict mode
+Výstupy z konzole bez dialogů	Outputs from the console without dialogs
+Výstupy textem – soubory, PDF všech listů	Outputs by text – files, PDF of all sheets
+Řádkové příkazy	Line commands
+Stav prvku: ✓ / ⚠ / ✗	Feature state: ✓ / ⚠ / ✗
+Úpravy existujícího modelu	Editing an existing model
+Odkazy u rotace, pole, zrcadlení a sražení	References for revolve, pattern, mirror and chamfer
+Sestava textem – plochy, vazby, komponenty	Assembly by text – faces, mates, components
+Pokročilé a mechanické vazby, pohybová studie	Advanced and mechanical mates, motion study
+Kontrola modelu, porovnání s referencí a třídy kolizí	Model check, comparison with a reference and collision classes
+Pružiny z tabulky	Springs from the table
+Pravidla výkresu pro agenty R8–R22	Drawing rules for agents R8–R22
+Výkres strojařsky – razítko, odkazy	Engineering drawing – title block, references
+Překreslení výkresu zákazníka 1 : 1	Redrawing a customer drawing 1 : 1
+Předloha v dokumentu: DWG / DXF / PDF zákazníka	Reference in the document: customer DWG / DXF / PDF
+JSON (formát .mncad)	JSON (.mncad format)
+Zakázka a hlavička stavu	Job and the state header
+Automatické hlášení chyb a zádrhelů	Automatic reporting of errors and friction
+zpět vrací krok historie: v běhu je krokem vše, co běh v dokumentu zatím změnil; dokument z katalogu ani relace --resume historii nemají – jeden prvek oprav přímo: smazat poslední, smazat "Díra 1", upravit "Díra 1" diameter=11 nebo potlačit "Díra 1"	undo reverts one history step: within a run the step is everything the run has changed in the document so far; a document from the catalogue or a --resume session has no history – fix a single feature directly: delete last, delete "Hole 1", edit "Hole 1" diameter=11 or suppress "Hole 1"
+zpět / znovu: {0}	undo / redo: {0}
+výkres: {0}	drawing: {0}

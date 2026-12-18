@@ -7,7 +7,7 @@
  * Úplnost hlídá překladač (`{ [K in Code]: … }`) i test `code-advice.test.ts` (žádná prázdná rada, každá kapitola v návodu
  * existuje, každá rada má překlad). Texty rad se překládají přes `tr(rada)` – klíče jsou v TSV za řádkem `#!dynamic`.
  */
-import { tr } from "../i18n";
+import { getLang, tr } from "../i18n";
 import type { Code } from "./codes";
 
 /** začátky nadpisů kapitol návodu pro AI (agent-guide.ts) */
@@ -71,17 +71,20 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "host.fonts": A("chybí písma: v CLI nastav MNCAD_FONTS na složku s Roboto-Regular.ttf; text nevytvářej jinou cestou", "engine"),
   "ui.no-view": A(INFO, "engine"),
   "session.history": A(INFO, "engine"),
+  "history.empty": A("zpět vrací krok historie: v běhu je krokem vše, co běh v dokumentu zatím změnil; dokument z katalogu ani relace --resume historii nemají – jeden prvek oprav přímo: smazat poslední, smazat \"Díra 1\", upravit \"Díra 1\" diameter=11 nebo potlačit \"Díra 1\"", "edit"),
   "file.missing": A("soubor není mezi vstupy: zadej přesný název ze seznamu dostupných, v CLI --files DIR nebo --open soubor", "out"),
   "out.path": A("název souboru míří mimo výstupní složku: použij jen název bez cesty (uložit \"díl.mncad\")", "out"),
   "out.renamed": A(INFO, "out"),
   "out.replaced": A(INFO, "out"),
   "out.superseded": A(INFO, "out"),
+  "out.stale-doc": A("starý výstup nepředávej: po opravě exportuj znovu ze zakázky (export step, výkres export pdf, předat) a ověř mncad overit", "out"),
   "out.job-interim": A(INFO, "out"),
   "out.handover-blocked": A(INFO, "out"),
   "session.kept": A("STOP nezměnil relaci: oprav řádek se ✗/⚠ a spusť běh znovu s --resume téže relace – nic se nedělá dvakrát", "run"),
   "session.not-saved": A("STOP v prvním běhu: relace nevznikla – oprav řádek a spusť celý skript znovu (bez --resume)", "run"),
   "out.empty": A("dokument je prázdný: nejdřív vymodeluj těleso (kvádr, vysunout …), pak export", "out"),
   "out.no-body": A("díl nemá těleso: z uzavřené skici udělej těleso (vysunout / rotovat), teprve pak STEP / STL", "out"),
+  "out.not-built": A("výstupy vzniknou až z modelu, který se postaví: oprav nebo potlač prvek s ✗ (upravit / potlačit) a spusť znovu; nic jiného nepředávej", "out"),
   "share.rejected": A("úložiště odkaz odmítlo: zkus sdílet znovu (sdílet úložiště dní N); při opakování nahlas, odkaz nevytvářej jinak", "outText"),
   "share.fallback-link": A("krátký odkaz se nepodařil, vznikl dlouhý: ověř ho (odkaz ověřit) a případně zopakuj sdílet úložiště", "outText"),
   "share.uncompressed": A(INFO, "outText"),
@@ -251,6 +254,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.output-verified": A(INFO, "draw"),
   "drawing.output-working": A("výstup je PRACOVNÍ: vyřeš otevřené body (výkres stav) – teprve pak HOTOVO", "draw"),
   "drawing.output-ready": A(INFO, "draw"),
+  "drawing.title-defaults": A(INFO, "draw"),
   "drawing.output-confirm": A("výstup je K POTVRZENÍ (R23): jediné otevřené body jsou kóty „?“ – předej s otázkou pro zákazníka (předat), hodnotu neodhaduj; po odpovědi uprav model (upravit …), výkres přepočítat, kóta aN zadal uživatel „…“; pak export znovu", "draw"),
   "drawing.dim-aux-functional": A("funkční kóta je v závorce (pomocná): zapiš ji jako řádnou kótu", "draw"),
   "drawing.dim-chain-closed": A("řetězec kót je uzavřený: jednu kótu vynech nebo ji dej do závorky", "draw"),
@@ -292,5 +296,6 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
 export function adviceFor(code: string | undefined): { fix: string; chapter: string } | null {
   if (!code) return null;
   const a = (CODE_ADVICE as Record<string, CodeAdvice | undefined>)[code];
-  return a ? { fix: tr(a.fix), chapter: CH[a.ch] } : null;
+  // kolo 16 (CLI16-06): název kapitoly v jazyce běhu; návod je česky – v en/de i původní nadpis, podle kterého kapitolu najde
+  return a ? { fix: tr(a.fix), chapter: getLang() === "cs" ? CH[a.ch] : tr("{0} – v návodu „{1}“", tr(CH[a.ch]), CH[a.ch]) } : null;
 }

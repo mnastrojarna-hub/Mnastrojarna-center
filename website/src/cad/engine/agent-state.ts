@@ -62,6 +62,8 @@ export type AgentState = {
   header: [string, string];
   /** rada ke každému kódu ✗ / ⚠ běhu */
   advice: { code: string; fix: string; chapter: string }[];
+  /** kolo 16 (CLI16-07): kolik rad se vejde za stručný protokol, aby ✗ a ⚠ zůstala vidět (jinak ADVICE_LINES_MAX) */
+  adviceShown?: number;
 };
 
 type ReportPart = Pick<RunReport, "stopped" | "ok" | "counts" | "docs" | "files" | "entries"> & Partial<Pick<RunReport, "share" | "shares">>;

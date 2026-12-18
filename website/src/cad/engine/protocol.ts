@@ -42,7 +42,7 @@ import { tr } from "../i18n";
 import type { DocSummary, Entry, Level, OpTiming, OutFile, Overflow, RunReport, ShareInfo } from "./protocol-types";
 import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
-import { headerLines } from "./agent-header";
+import { shortWithHeader } from "../w25cli16/header-budget";
 
 export const PROTOCOL_HEAD = "MNCAD/1";
 export const OVERFLOW_FILE = "protocol-full.txt";
@@ -746,9 +746,10 @@ export function finalizeReport(r: RunReport, o: FinalizeOptions = {}): RunReport
   const merged: RunReport = { ...rest, entries: withEntryIds(mergeEntries(r.entries)) }; // stabilní id záznamů (vlna 22, bod 15)
   // hlavička stavu J / P / ? (vlna 25) se počítá do téhož tvrdého rozpočtu: stručný protokol dostane rozpočet bez ní
   // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mncad, konzole – jedno místo)
-  const hb = r.agent ? utf8Bytes(headerLines(r.agent).join("\n")) + 1 : 0;
-  const s = shortProtocol(merged, hb ? { ...o, budget: Math.max(512, askedBudget(o.budget) - hb) } : o);
-  const out: RunReport = { ...merged, protocol: s.text };
+  // kolo 16 (CLI16-07): řádků rady jen tolik, aby stručný protokol nesl všechna ✗ (a ⚠) – w25cli16/header-budget.ts
+  const hs = r.agent ? shortWithHeader(merged, r.agent, askedBudget(o.budget), (b) => shortProtocol(merged, { ...o, budget: b })) : null;
+  const s = hs ? (hs.s as ShortProtocol) : shortProtocol(merged, o);
+  const out: RunReport = { ...merged, protocol: s.text, ...(hs && r.agent ? { agent: { ...r.agent, adviceShown: hs.shown } } : {}) };
   if (s.overflow) out.overflow = s.overflow;
   else delete out.overflow;
   if (o.full) out.full = formatFull(merged);

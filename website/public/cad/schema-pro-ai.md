@@ -25,7 +25,7 @@ Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
-Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · `zpět` (celý běh) · těleso otočit o 90
+Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · těleso otočit o 90
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
@@ -42,7 +42,7 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (Y = 30) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ Ra 3,2, hrany ISO 13715 = výchozí z Nastavení, potvrď) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → znovu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
@@ -764,7 +764,7 @@ JSON → `setDocument()`. Prvek se zadává názvem v uvozovkách (`"Díra 1"`),
 | `přejmenovat <prvek> na <název>` (EN `rename … to …`, DE `umbenennen … zu|in …`) | nový název prvku |
 | `přesunout <prvek> před|za <prvek>` · `… nahoru|dolů [N]` · `… na začátek|konec` (EN `move … before|after|up|down`, DE `verschieben … vor|nach|hoch|runter`) | pořadí v historii; skica a jiné použité prvky musí zůstat **před** prvky, které je používají – jinak `✗ … „Vysunutí 1“ používá „Skica 1“ (sketchId)` a nic se nezmění |
 | `duplikovat <prvek> [jako "Název"]` (EN `duplicate … as`, DE `duplizieren … als`) | kopie hned za originálem |
-| `zpět [N]` · `znovu [N]` (EN `undo` / `redo`, DE `rückgängig` / `wiederherstellen`) | **kroky historie** dokumentu jako Ctrl+Z / Ctrl+Y; jeden běh `run` (jeden vstup konzole) = jeden krok. Pozor: dříve `zpět` mazalo poslední prvek – to je teď `smazat poslední` |
+| `zpět [N]` · `znovu [N]` (EN `undo` / `redo`, DE `rückgängig` / `wiederherstellen`) | **kroky historie** dokumentu jako Ctrl+Z / Ctrl+Y; jeden běh `run` (jeden vstup konzole) = jeden krok; dokument z katalogu a relace `--resume` historii nemají (✗ `history.empty` s radou – oprav prvek přímo). Pozor: dříve `zpět` mazalo poslední prvek – to je teď `smazat poslední` |
 | `proměnná d = 20 [poznámka "…"]` · `proměnná h = d*1,5` · `proměnná smazat d` · `proměnné` (EN `variable|var`, `variables`; DE `variable`, `variablen`) | proměnné dílu; chybný výraz (neznámá proměnná, cyklus) se nezapíše; `proměnné` vypíše hodnoty, chyby a vazby parametrů; smazání použité proměnné dosadí do vazeb její poslední hodnotu (model se nezmění) |
 | `proměnná přejmenovat delka L` · `proměnná odvázat "Kvádr 1" size.1` (EN `variable rename`, `variable unbind`; DE `variable umbenennen`, `variable lösen`) | přejmenování přepíše i výrazy, vazby a stavy dílu; odvázání zruší vazbu parametru a ponechá jeho **aktuální** hodnotu (jako panel Proměnné → Zrušit vazbu) |
 | `konfigurace "Krátká" t=10 [potlačit "Díra 1";"Pole 1"]` · `konfigurace aktivní "Krátká"|žádná` · `konfigurace smazat "Krátká"` · `konfigurace` (EN `config … suppress`, `config active`, `config delete`; DE `konfiguration … unterdrücken`, `konfiguration aktiv`, `konfiguration löschen`; také `varianta`) | stavy dílu (varianty): hodnoty proměnných a potlačené prvky; založení konfiguraci neaktivuje |
@@ -2584,9 +2584,11 @@ pixely v 3D okně:
   „Označení materiálu (razítko)“ a pole Materiál v razítku výkresu (ℹ / ⚠ pod polem). Třída zadaná PO označení
   (`materiál nerez` po `materiál ČSN 11 423`) označení nechá, ale odporuje-li mu, je to `→ …` + ⚠ `material.class-conflict`
   (nikdy ✓). V JSON jsou to pole `material` (id třídy) a `materialName`.
-- Výkres **nedoplňuje žádné výrobní požadavky sám**: nepředepsané tolerance (např. ISO 2768-mK) a opracování hran
-  (např. srazit 0,5×45°) se na list dostanou jen vyplněním polí v razítku (každé zvlášť, lze smazat). Výchozí text je
-  jen „Rozměry v mm“.
+- Nový list vyplní razítko **výchozími hodnotami z Nastavení firmy**: nepředepsané tolerance (ISO 2768-mK), hrany
+  (ISO 13715 -0,3) a obecnou drsnost (Ra 3,2) – R9a je vyžaduje, takže export neodmítne. Hodnota z Nastavení je ale jen
+  „výchozí – k potvrzení“: výstup listu ji vypíše ℹ `drawing.title-defaults` a `výkres stav` / `předat` ji tak označí, dokud ji
+  nepotvrdíš nebo nezměníš podle zadání (`výkres nepředepsané …`, `výkres drsnost …`, `výkres hrany …`). Smazaná buňka
+  = ✗ `drawing.title-tolerances-missing` a export se odmítne. Jiný text (srazit 0,5×45° …) se na list dostane jen vyplněním polí.
 - Závitové díry (`díra závit M6 hloubka 12`) se na výkrese kótují popisem `M6 ↧12` (s počtem), ne jako Ø jádra; vrták
   jiný než tabulkový (`jádro`, zadaný průměr) má vlastní řádek `Ø6,647 ↧12`, ploché dno poznámku `(ploché dno)`.
 - Nové výkresy mají **Chytré kóty** (kótování podle prvků, viz další kapitola). Tlačítko **Kontrola kót** ve výkresu
@@ -3834,7 +3836,7 @@ zpět a porovná s listy přehraného modelu. Výstup z jiného nebo změněnéh
 ✗ `origin.mismatch`. Deník lze předat i jako `.mncad` se zakázkou.
 Výstup, který odpovídá deníku, ale ne jeho poslední revizi (deník po něm model změnil), je NATIVNÍ s ⚠ `origin.not-latest`
 „není poslední revize (rN/rM)“ a výpisem `latest=0 revs=rN/rM`; hlavička J relace `mncad overit` nese zakázku a původ ze
-štítku ověřeného výstupu (`job=Z… origin=native`, ne `job=none origin=undetermined`) a `verified=0` u staré revize.
+štítku ověřeného výstupu (`job=Z… origin=native`, ne `job=none origin=undetermined`) a `verified=0` u staré revize; `mncad overit` staré revize končí kódem 1.
 
 Sdílený odkaz z úložiště na webu: server štítek po nahrání podepíše (HMAC-SHA256 nad štítkem a otiskem SHA-256
 uložených bajtů; klíč vznikne na serveru mimo web a nikdy se neposílá). Na stránce odkazu je štítek „uvádí: …“
@@ -4183,7 +4185,8 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
 (`Deska.step`, `Deska_vykres.pdf`). Bez „ (2)“, „ (3)“: v jednom běhu je jeden soubor na název (`předat pdf` i `výkres
 export pdf` i závěr `--formats` zapíší týž soubor, platí poslední stav běhu); soubor z dřívějšího běhu téže revize modelu
 se přepíše (ℹ `out.replaced`), jiné revize se přejmenuje na `Deska (stará revize r-1a2b3c).step` (ℹ `out.superseded`)
-– základní název má vždy poslední revizi; evidence je v `--out/.mncad-out.json`. „ (2)“ dostane jen název obsazený
+– základní název má vždy poslední revizi; zapíše-li běh novou revizi `.mncad` a STEP / PDF téhož dokumentu znovu nevytvoří
+(např. BLOKOVANÉ předání), staré se také přejmenují (ℹ `out.stale-doc`) – exportuj znovu; evidence je v `--out/.mncad-out.json`. „ (2)“ dostane jen název obsazený
 symbolickým odkazem (ℹ `out.renamed`).
 
 - **STEP / BREP** se před zápisem znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem
