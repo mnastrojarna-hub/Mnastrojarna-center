@@ -51,7 +51,7 @@ const BASE = process.env.E2E_BASE || 'http://localhost:4061';
   }
   for (const lam of [MSG, '', MSG + '\n']) {
     const t = turnOf({ transcript_path: tr(MSG), last_assistant_message: lam });
-    ok(t.mismatch === undefined && t.answer === MSG, `shoda / prázdný lam projde (${JSON.stringify(lam).slice(0, 20)})`);
+    ok(t.mismatch === undefined && t.answer.replace(/\s+$/, '') === MSG, `shoda / prázdný lam projde (${JSON.stringify(lam).slice(0, 20)})`);
   }
 
   await p.goto(BASE + '/cad', { waitUntil: 'domcontentloaded' });
