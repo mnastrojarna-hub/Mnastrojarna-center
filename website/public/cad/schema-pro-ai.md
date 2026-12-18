@@ -33,7 +33,7 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 
 ### Sestava (záložka „Nástroj“)
 `nový díl "Čep"` · `válec 20 30` · `materiál 1.0503` · `záložka "Nástroj"` · `vložit "Deska" v 0 0 0 ukotvit jako "D1"` · `vložit "Čep" v 25 30 40` · `sestava komponenta #2 přezdívka "K48" číslo "MN-2"` · `sestava komponenta "D1" číslo "MN-1"` · `sestava` · `sestava plochy "K48"`
-`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní` · `sestava svar "K48" "D1" a3` (značka svaru)
+`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní` · `sestava svar "K48" "D1" a3`
 
 ### Pružiny a pohyb
 `sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` („do děr vzoru“ = do všech děr) · `sestava pružiny`
@@ -54,7 +54,7 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 Jinde (CLI --files): `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `kóta a2 doplní zákazník poloha` · `zadání doplnit "…"` · `předat` (= predani.txt) · `předat blokováno "…"` · `výkres výkresy 1`
 
 ### Přísný režim a nápověda
-`přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nastavení výpis` · `analýza skrýt` · `nahlásit "…"` (✗ ⚠ hlásí MNCAD sám)
+`přísně` (⚠ = STOP) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout` · `nastavení výpis` · `analýza skrýt` · `nahlásit "…"` (✗ ⚠ hlásí MNCAD)
 
 ## Opravy z PR #163
 

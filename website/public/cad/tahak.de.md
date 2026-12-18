@@ -20,7 +20,7 @@ Prüfen: `status` · `skizze status` · `messen körper` · `messen bohrungen` �
 
 ## Baugruppe (Registerkarte „Werkzeug“)
 `neues teil "Stift"` · `zylinder 20 30` · `werkstoff 1.0503` · `registerkarte "Werkzeug"` · `einfügen "Platte" bei 0 0 0 fixieren als "D1"` · `einfügen "Stift" bei 25 30 40` · `baugruppe komponente #2 alias "K48" nummer "MN-2"` · `baugruppe komponente "D1" nummer "MN-1"` · `baugruppe` · `baugruppe flächen "K48"`
-`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21` · `baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20` · `baugruppe verknüpfungen` · `kollision` · `stückliste` · `prüfen baugruppe`. Sonst: `baugruppe verknüpfung kontakt "K48" -Z "D1" oben` · `baugruppe naht "K48" "D1" a3` (Schweißsymbol)
+`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21` · `baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20` · `baugruppe verknüpfungen` · `kollision` · `stückliste` · `prüfen baugruppe`. Sonst: `baugruppe verknüpfung kontakt "K48" -Z "D1" oben` · `baugruppe naht "K48" "D1" a3`
 
 ## Federn und Bewegung
 `baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten` („alle bohrungen“ = jede Bohrung) · `baugruppe federn`
@@ -41,4 +41,4 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 Sonst (--files): `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `maß a2 kunde lage` · `vorgabe ergänzen "…"` · `übergeben` (= predani.txt) · `übergeben blockiert "…"` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
-`streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)
+`streng` (⚠ = STOP) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)

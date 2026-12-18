@@ -120,7 +120,8 @@ describe("provedení s jádrem", () => {
     expect(text).toMatch(/✓ Tabulka uložení: 1 řádků – Ø12H7 skrz H7 \+0,018\/0/);
     expect(text).toMatch(/✓ trojúhelník revize B u: Ø12H7 skrz/);
     expect(text).toMatch(/Řezy lomenou čarou: B–B zalomený \(horní: \[−70; −10\] \[−20; −10\] \[−20; 10\] \[20; 10\] \[20; −10\] \[70; −10\]\) · na listu x/);
-    expect(text).toMatch(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz H7 \+0,018\/0 \(12,000…12,018\)/);
+    // kolo 15 (a21m bod 9): značka uložení se v popisu „Ø12H7 skrz“ už neopakuje (dřív „Ø12H7 skrz H7“)
+    expect(text).toMatch(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz \+0,018\/0 \(12,000…12,018\)/);
     expect(text).toMatch(/Zóny listu: 8 × 6 · trojúhelníky revizí: B: Ø12H7 skrz \([A-F][1-8]\)/);
     const o = doc.drawings![0].options as Partial<DrawingOptions>;
     expect(o.cuts?.[0]).toMatchObject({ label: "B", parent: "top", kind: "stepped" });

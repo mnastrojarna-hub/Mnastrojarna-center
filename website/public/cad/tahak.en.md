@@ -20,7 +20,7 @@ Part check: `status` · `sketch status` · `measure body` · `measure holes` · 
 
 ## Assembly (tab “Tool”)
 `new part "Pin"` · `cylinder 20 30` · `material 1.0503` · `tab "Tool"` · `insert "Plate" at 0 0 0 fixed as "D1"` · `insert "Pin" at 25 30 40` · `assembly component #2 alias "K48" number "MN-2"` · `assembly component "D1" number "MN-1"` · `assembly` · `assembly faces "K48"`
-`assembly mate concentric "K48" Ø20 "D1" Ø21` · `assembly mate distance "K48" -Z "D1" top value 20` · `assembly mates` · `clash` · `bom` · `check assembly`. Elsewhere: `assembly mate contact "K48" -Z "D1" top` · `assembly weld "K48" "D1" a3` (weld symbol)
+`assembly mate concentric "K48" Ø20 "D1" Ø21` · `assembly mate distance "K48" -Z "D1" top value 20` · `assembly mates` · `clash` · `bom` · `check assembly`. Elsewhere: `assembly mate contact "K48" -Z "D1" top` · `assembly weld "K48" "D1" a3`
 
 ## Springs and motion
 `assembly spring new d 2 De 20 L0 35 n 6 between "D1" Ø21 "K48" bottom` (“all holes” at the end = into every hole of the pattern) · `assembly springs`
@@ -41,4 +41,4 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (CLI --files): `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `dim a2 customer position` · `brief amend "…"` · `deliver` (= predani.txt) · `deliver blocked "…"` · `drawing drawings 1`
 
 ## Strict mode and help
-`strict` (every ⚠ stops the run) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `settings list` · `analyze hide` · `issue "…"` (friction; MNCAD reports ✗ ⚠ itself)
+`strict` (⚠ = STOP) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide` · `issue "…"` (friction; MNCAD reports ✗ ⚠ itself)

@@ -34,7 +34,7 @@ Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\`
 
 ## Sestava (záložka „Nástroj“)
 \`nový díl "Čep"\` · \`válec 20 30\` · \`materiál 1.0503\` · \`záložka "Nástroj"\` · \`vložit "Deska" v 0 0 0 ukotvit jako "D1"\` · \`vložit "Čep" v 25 30 40\` · \`sestava komponenta #2 přezdívka "K48" číslo "MN-2"\` · \`sestava komponenta "D1" číslo "MN-1"\` · \`sestava\` · \`sestava plochy "K48"\`
-\`sestava vazba souosost "K48" Ø20 "D1" Ø21\` · \`sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20\` · \`sestava vazby\` · \`kolize\` · \`kusovník\` · \`kontrola sestava\`. Jinde: \`sestava vazba kontakt "K48" -Z "D1" horní\` · \`sestava svar "K48" "D1" a3\` (značka svaru)
+\`sestava vazba souosost "K48" Ø20 "D1" Ø21\` · \`sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20\` · \`sestava vazby\` · \`kolize\` · \`kusovník\` · \`kontrola sestava\`. Jinde: \`sestava vazba kontakt "K48" -Z "D1" horní\` · \`sestava svar "K48" "D1" a3\`
 
 ## Pružiny a pohyb
 \`sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní\` („do děr vzoru“ = do všech děr) · \`sestava pružiny\`
@@ -55,7 +55,7 @@ Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\`
 Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · R24 \`kóta a2 doplní zákazník\` · \`kóta a2 doplní zákazník poloha\` · \`zadání doplnit "…"\` · \`předat\` (= predani.txt) · \`předat blokováno "…"\` · \`výkres výkresy 1\`
 
 ## Přísný režim a nápověda
-\`přísně\` (každé ⚠ zastaví běh) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nastavení výpis\` · \`analýza skrýt\` · \`nahlásit "…"\` (✗ ⚠ hlásí MNCAD sám)
+\`přísně\` (⚠ = STOP) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nápověda hledat oříznout\` · \`nastavení výpis\` · \`analýza skrýt\` · \`nahlásit "…"\` (✗ ⚠ hlásí MNCAD)
 `;
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
@@ -80,7 +80,7 @@ Part check: \`status\` · \`sketch status\` · \`measure body\` · \`measure hol
 
 ## Assembly (tab “Tool”)
 \`new part "Pin"\` · \`cylinder 20 30\` · \`material 1.0503\` · \`tab "Tool"\` · \`insert "Plate" at 0 0 0 fixed as "D1"\` · \`insert "Pin" at 25 30 40\` · \`assembly component #2 alias "K48" number "MN-2"\` · \`assembly component "D1" number "MN-1"\` · \`assembly\` · \`assembly faces "K48"\`
-\`assembly mate concentric "K48" Ø20 "D1" Ø21\` · \`assembly mate distance "K48" -Z "D1" top value 20\` · \`assembly mates\` · \`clash\` · \`bom\` · \`check assembly\`. Elsewhere: \`assembly mate contact "K48" -Z "D1" top\` · \`assembly weld "K48" "D1" a3\` (weld symbol)
+\`assembly mate concentric "K48" Ø20 "D1" Ø21\` · \`assembly mate distance "K48" -Z "D1" top value 20\` · \`assembly mates\` · \`clash\` · \`bom\` · \`check assembly\`. Elsewhere: \`assembly mate contact "K48" -Z "D1" top\` · \`assembly weld "K48" "D1" a3\`
 
 ## Springs and motion
 \`assembly spring new d 2 De 20 L0 35 n 6 between "D1" Ø21 "K48" bottom\` (“all holes” at the end = into every hole of the pattern) · \`assembly springs\`
@@ -101,7 +101,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`dim a2 customer position\` · \`brief amend "…"\` · \`deliver\` (= predani.txt) · \`deliver blocked "…"\` · \`drawing drawings 1\`
 
 ## Strict mode and help
-\`strict\` (every ⚠ stops the run) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`settings list\` · \`analyze hide\` · \`issue "…"\` (friction; MNCAD reports ✗ ⚠ itself)
+\`strict\` (⚠ = STOP) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`help search trim\` · \`settings list\` · \`analyze hide\` · \`issue "…"\` (friction; MNCAD reports ✗ ⚠ itself)
 `;
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
@@ -126,7 +126,7 @@ Prüfen: \`status\` · \`skizze status\` · \`messen körper\` · \`messen bohru
 
 ## Baugruppe (Registerkarte „Werkzeug“)
 \`neues teil "Stift"\` · \`zylinder 20 30\` · \`werkstoff 1.0503\` · \`registerkarte "Werkzeug"\` · \`einfügen "Platte" bei 0 0 0 fixieren als "D1"\` · \`einfügen "Stift" bei 25 30 40\` · \`baugruppe komponente #2 alias "K48" nummer "MN-2"\` · \`baugruppe komponente "D1" nummer "MN-1"\` · \`baugruppe\` · \`baugruppe flächen "K48"\`
-\`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21\` · \`baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20\` · \`baugruppe verknüpfungen\` · \`kollision\` · \`stückliste\` · \`prüfen baugruppe\`. Sonst: \`baugruppe verknüpfung kontakt "K48" -Z "D1" oben\` · \`baugruppe naht "K48" "D1" a3\` (Schweißsymbol)
+\`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21\` · \`baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20\` · \`baugruppe verknüpfungen\` · \`kollision\` · \`stückliste\` · \`prüfen baugruppe\`. Sonst: \`baugruppe verknüpfung kontakt "K48" -Z "D1" oben\` · \`baugruppe naht "K48" "D1" a3\`
 
 ## Federn und Bewegung
 \`baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten\` („alle bohrungen“ = jede Bohrung) · \`baugruppe federn\`
@@ -147,7 +147,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 Sonst (--files): \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`maß a2 kunde lage\` · \`vorgabe ergänzen "…"\` · \`übergeben\` (= predani.txt) · \`übergeben blockiert "…"\` · \`zeichnung zeichnungen 1\`
 
 ## Strenger Modus und Hilfe
-\`streng\` (jede ⚠ stoppt den Lauf) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MNCAD selbst)
+\`streng\` (⚠ = STOP) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MNCAD selbst)
 `;
 
 export const AGENT_CHEATSHEET: Record<CheatLang, string> = { cs: CS, en: EN, de: DE };

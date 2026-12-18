@@ -131,7 +131,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   // ── 8. text: stav (uložení, zóny, revize), natočený řez, dotaz na uložení ──
   const log0b = await run('výkres stav');
   fs.writeFileSync(S + 'w7-drawing-status.txt', log0b);
-  ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz H7 \+0,018\/0/.test(log0b), 'stav: uložení Ø12H7 a Tabulka uložení');
+  ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz \+0,018\/0/.test(log0b), 'stav: uložení Ø12H7 a Tabulka uložení');
   ok(/Zóny listu: 8 × 6 · trojúhelníky revizí: A: Ø12H7 skrz \([A-F]\d\)/.test(log0b), 'stav: zóny a trojúhelník revize A se zónou');
   // export (window.mncad.exportDrawing): DXF, SVG, PDF, DWG obsahují nové prvky
   const ex = (f) => p.evaluate((f) => window.mncad.exportDrawing(f), f);
