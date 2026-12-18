@@ -241,7 +241,7 @@ describe("hák kolo 16: přepínače jako getopt_long (zkratky, permutace, shluk
     expect("deny" in guard.getoptParse(["--r"], sort)).toBe(true); // nejednoznačná: random-source, random-sort, reverse
     expect("deny" in guard.getoptParse(["--reverse=1"], sort)).toBe(true); // přepínač bez hodnoty s hodnotou
   });
-  it("každá nebezpečná dlouhá volba sortu je odmítnuta v každé zkratce (od 2 znaků)", () => {
+  it("každá nebezpečná dlouhá volba sortu je odmítnuta v každé zkratce (od jednoho písmene)", () => {
     const miss: string[] = [];
     for (const full of ["output", "compress-program", "temporary-directory"])
       for (let n = 1; n <= full.length; n++) {
