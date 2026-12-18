@@ -378,6 +378,8 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   if (f && p.gate) {
     const { gateEntries } = await import("../../drawing-outgate");
     for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  " });
+    const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
+    if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
   }
 }
 
@@ -457,6 +459,8 @@ async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "ou
   else if (gate.check.state === "ok") e.code("drawing.output-verified", { args: [src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line] });
   const { outStateCode, outStateLine } = await import("../../drawing-confirm"); // vlna 25 kolo 4: jen kóty „?“ (R23) = ℹ K POTVRZENÍ
   e.code(outStateCode(gate.state), { args: [outStateLine(gate.state, stateText(gate.state))], indent: "  " });
+  const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
+  if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
 }
 
 /**

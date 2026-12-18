@@ -55,6 +55,7 @@ import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
 import { modelRev } from "../engine/result-key";
 import { interimFormats } from "./interim-outputs";
 import { sessionAfterRun } from "./session-atomic";
+import { snapshotter } from "../w25cli16/run-snapshot";
 import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
@@ -132,6 +133,8 @@ export type FromJob =
   /** identita běhu (id + revize vstupu) – hlídač ji dá i do protokolu přerušeného běhu */
   | { t: "run"; id: number; run: RunStamp }
   | { t: "done"; id: number; report: RunReport; files: DoneFile[]; session?: Uint8Array; mem: Mem }
+  /** kolo 16 (CLI16-03): snímek relace po dokončeném řádku – při zásahu hlídače ho CLI uloží (w25cli16/run-snapshot.ts) */
+  | { t: "snap"; id: number; line: number; session: Uint8Array; doc: CadDoc }
   | { t: "failed"; id: number; error: string }
   | { t: "selftest"; id: number; result: SelftestResult }
   | { t: "fatal"; error: string };
@@ -338,7 +341,12 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   const outHost: EngineHost = { ...host, files: p.written ? runAliasSink(outFiles, p.written, p.prior) : outFiles };
   const beforeOut = rb.entries.length;
   for (const it of targets) {
-    if (!built.get(it.id) && !sketchOnly.has(it.id)) continue;
+    if (!built.get(it.id) && !sketchOnly.has(it.id)) {
+      // kolo 16 (CLI16-08): nepostavený model – výstupy se nezapíší, ale nikdy tiše
+      const fmts = formatsFor(it.doc, p.formats);
+      if (fmts.length) rb.code("out.not-built", { doc: it.doc.name, args: [fmts.map((f) => (f === "mncad" ? ".mncad" : f.toUpperCase())).join(", ")], ...(it.id === mainItem?.id ? {} : { level: "note" as const }) });
+      continue;
+    }
     // štítek původu výstupů závěru = přehrání deníku jako u `export step` ve skriptu (out-dedupe.ts `proveForOutputs`)
     if (formatsFor(it.doc, p.formats).length) await proveForOutputs(host, ws, it.doc);
     for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mncad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
@@ -535,6 +543,8 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       return;
     }
   }
+  // kolo 16 (CLI16-03): snímek relace pro přerušení / limit (jen CLI se složkou a relací)
+  const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
@@ -548,6 +558,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       sentEntries = rb.entries.length;
       sentFiles = files.length;
       live?.sync(cur);
+      snap?.(line, cur);
     },
   };
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)
@@ -578,6 +589,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       sink.settle((f) => f.modelRev ?? ((d) => (d ? modelRev(d) : null))(docs.find((x) => x.doc.name === f.doc)?.doc));
       for (const x of sink.replaced) rb.code("out.replaced", { args: [x.name, x.rev ?? "?"] });
       for (const x of sink.superseded) rb.code("out.superseded", { args: [x.name, x.rev ?? "?", x.to, x.newRev ?? "?"] });
+      for (const x of sink.staleDoc) rb.code("out.stale-doc", { args: [x.name, x.rev, x.to, x.newRev] }); // kolo 16 (CLI16-01)
     }
     // pojistka přísného režimu: ⚠/✗ v přísném úseku z jakékoli cesty, kterou smyčka nezastavila, je STOP (hlavička, JSON
     // `stopped`, kód 2) – podle stavu na řádku záznamu jako smyčka enginu (úseky za `přísně vyp` / před `přísně` nevadí)

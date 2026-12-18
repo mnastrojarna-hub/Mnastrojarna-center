@@ -9,6 +9,7 @@
  * Čisté funkce bez prohlížeče (testovatelné v Node). Operace, které potřebují topologii tělesa
  * (výběr hran/ploch pravidlem, poloha díry „na horní ploše“), nechávají doplnění na aplikaci.
  */
+import { hugeNumber, hugeNumberText } from "./w25cli16/huge-number";
 import { featureState, geometryText, levelsText } from "./feature-levels";
 import type { MotionVideoApi } from "./motion-video";
 import { getLang, tr } from "./i18n";
@@ -691,6 +692,9 @@ export function parseAgentText(text: string): AgentProgram {
         if (/[\r\n]/.test(jsonCmd) || !stripLineComment(jsonCmd).trim()) throw new Error(tr("JSON řádek {\"cmd\": \"…\"} nese jeden neprázdný řádek příkazu – víc příkazů pište jako víc řádků (text nebo {\"cmd\": …})"));
         line = stripLineComment(jsonCmd).trim();
       }
+      // kolo 16 (CLI16-09): nereálně velké číslo (≥ 1e9 mm) se tiše nezaokrouhlí – ✗ parse.error (w25cli16/huge-number.ts)
+      const huge = /^[[{]/.test(line) ? null : hugeNumber(line);
+      if (huge) throw new Error(hugeNumberText(huge));
       // JSON na jednom řádku (jeden prvek, pole prvků) lze míchat s textovými příkazy – např. prvek rozšíření bez textového příkazu
       if (/^[[{]/.test(line)) {
         endBlock();

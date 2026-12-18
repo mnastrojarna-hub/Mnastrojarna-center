@@ -8,7 +8,7 @@ import type { AgentState } from "./agent-state";
 export const ADVICE_LINES_MAX = 6;
 
 /** řádky hlavičky (J, P, ?) k připojení za protokol */
-export function headerLines(s: AgentState, max = ADVICE_LINES_MAX): string[] {
+export function headerLines(s: AgentState, max = s.adviceShown ?? ADVICE_LINES_MAX): string[] {
   const adv = s.advice.slice(0, max).map((a) => `? ${a.code} ${a.fix.replace(/[\r\n]+/g, " ")} → ${a.chapter}`);
   return [...s.header, ...adv];
 }

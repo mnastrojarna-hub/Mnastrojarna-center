@@ -38,5 +38,5 @@ export async function cmdVerify(a: VerifyArgs, io: Io, run: (r: RunArgs, io: Io)
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   });
   if (code >= 3) return code;
-  return /verdict["=:]+\s*"?native\b/.test(out) && !/origin\.mismatch/.test(out) ? 0 : 1;
+  return /verdict["=:]+\s*"?native\b/.test(out) && !/origin\.(mismatch|not-latest)/.test(out) ? 0 : 1; // kolo 16 (CLI16-01): stará revize = 1
 }

@@ -236,6 +236,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     ticker = setInterval(() => {
       if (inFlight && Date.now() - inFlight.at >= 5000) io.stderr(`${inFlight.line === null ? "L-" : `L${inFlight.line}`} ${inFlight.op} … ${Math.round((Date.now() - inFlight.at) / 1000)} s`);
     }, 5000);
+  const jm16 = a.verifyOnly ? null : await import("../w25cli16/run-job-marker"); // kolo 16 (CLI16-10)
+  const preJob = jm16 ? jm16.jobBeforeRun(io.cwd, outDir) : null;
   const off = io.onSignal?.(() => void thread.interrupt());
   let outcome: Outcome;
   try {
@@ -250,10 +252,13 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     io.stderr(`mncad: ${outcome.error}`);
     return 3;
   }
+  // kolo 16 (CLI16-10): zakázka začatá tímto během si zapíše značku jako po mncad start (žádný planý kit.marker-missing)
+  const marked = jm16?.markRunStartedJob(io, outDir, preJob, { version: cliVersion(io.entry), defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT });
+  if (marked) io.stderr(marked);
   // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-cli.ts) – nikdy nezmění kód ukončení
   const auto = await autoReportAfterRun(io, a, outDir, outcome.report, script);
   (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, outDir); // kolo 13 (msg4): J stavu po předání
-  io.stdout(finishOutput(outcome, a, sink, io, outcome.kind === "done" ? outcome.session : undefined));
+  io.stdout(finishOutput(outcome, a, sink, io, outcome.session)); // kolo 16 (CLI16-03): i snímek přerušeného běhu
   // vlna 25 kolo 8 (r24s): předávací zprávu sestaví MNCAD (predani.txt + stdout) – agent ji předá beze změny
   const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
   if (hb && !a.json) io.stdout(hb);

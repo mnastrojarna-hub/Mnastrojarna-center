@@ -31,12 +31,14 @@ export const CODES = [
   { code: "host.fonts", level: "error", key: "písma pro PDF a text modelu nejsou k dispozici" },
   { code: "ui.no-view", level: "note", key: "bez 3D okna nemá příkaz účinek: {0}" },
   { code: "session.history", level: "note", key: "historie zpět/znovu se v relaci neukládá" },
+  { code: "history.empty", level: "error", key: "zpět / znovu: {0}" },
   { code: "file.missing", level: "error", key: "soubor „{0}“ není k dispozici – dostupné: {1}" },
   { code: "out.path", level: "error", key: "název souboru „{0}“ míří mimo výstupní složku" },
   { code: "out.renamed", level: "note", key: "soubor „{0}“ už existuje – uloženo jako „{1}“" },
   // vlna 25 kolo 4 (A13 bod 4): soubor dřívějšího běhu – táž revize se přepíše, jiná se odloží pod „(stará revize …)“
   { code: "out.replaced", level: "note", key: "soubor „{0}“ přepsán – táž revize modelu {1}" },
   { code: "out.superseded", level: "note", key: "soubor „{0}“ byl revize {1} – starý přejmenován na „{2}“; „{0}“ je teď revize {3}" },
+  { code: "out.stale-doc", level: "note", key: "výstup „{0}“ (revize {1}) neodpovídá nové revizi dokumentu {3} – přejmenován na „{2}“; tento běh ho znovu nevytvořil" },
   // vlna 25 kolo 4: mezikrok zakázky – STEP / PDF vydá až `předat` nebo výslovný export (cli/interim-outputs.ts)
   { code: "out.job-interim", level: "note", short: true, key: "mezikrok zakázky: zapsán jen .mncad a relace – STEP a PDF vydá až předat (nebo výslovně export step / výkres export pdf / --formats step,pdf)" },
   // vlna 25 kolo 7 (qr): BLOKOVÁNO = žádné předávací výstupy (w25g/blocked-outputs.ts)
@@ -47,6 +49,7 @@ export const CODES = [
   { code: "out.empty", level: "warn", key: "prázdný dokument – nezapsáno: {0}" },
   // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mncad se zapíše, objemové výstupy ne
   { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
+  { code: "out.not-built", level: "warn", key: "model se nepostavil (✗ prvek v protokolu) – nezapsáno: {0}" },
   { code: "share.rejected", level: "error", key: "úložiště odkazů odmítlo zápis: {0}" },
   { code: "share.fallback-link", level: "warn", key: "krátký odkaz se nepodařil – použit dlouhý odkaz" },
   { code: "share.uncompressed", level: "note", key: "odkaz není komprimovaný (prostředí neumí deflate-raw)" },
@@ -288,6 +291,7 @@ export const CODES = [
   { code: "drawing.output-verified", level: "note", short: true, key: "kontrola výstupu: {0}" },
   { code: "drawing.output-working", level: "warn", key: "stav výstupu {0}" },
   { code: "drawing.output-ready", level: "note", short: true, key: "stav výstupu {0}" },
+  { code: "drawing.title-defaults", level: "note", key: "výkres: {0}" },
   // vlna 25 kolo 4: jediné otevřené body jsou kóty „?“ (R23) – stav K POTVRZENÍ, přísný režim nezastaví (cad/drawing-confirm.ts)
   { code: "drawing.output-confirm", level: "note", short: true, key: "stav výstupu {0}" },
   { code: "drawing.dim-aux-functional", level: "warn", key: "list {0}: {1}" },

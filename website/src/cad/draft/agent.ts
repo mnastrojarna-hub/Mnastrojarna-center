@@ -83,7 +83,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
       }
       if (g.loaded.length) log.push(`⚠ ${loadedDraftText(g.loaded)}`);
     }
-    const r0 = await runScriptAsync(model, s, line, { interactive: false });
+    const r0 = await runScriptAsync(model, s, line, { interactive: false, ui: { docName: () => cur.name } }); // kolo 16 (CLI16-02): soubor podle dokumentu
     // co příkaz agenta zapsal nebo změnil, je text agenta (D1)
     const r = r0.model !== model ? { ...r0, model: stampDraftAgent(model, r0.model) } : r0;
     const res = r.results[0];

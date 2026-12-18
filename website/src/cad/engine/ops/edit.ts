@@ -8,7 +8,7 @@ import type { CadDoc } from "../../types";
 import { stampFeature } from "../stamp";
 import { flush, openSketchFor, runOf } from "../run-doc";
 import { acceptLine, needsRebuild } from "../accept";
-import { say, type OpHandler } from "./util";
+import { coded, say, type OpHandler } from "./util";
 
 export const editOp: OpHandler<"edit"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -26,6 +26,8 @@ export const editOp: OpHandler<"edit"> = async (op, ctx) => {
     // zpět / znovu, po kterém se některý prvek přepočítá: přijetí = ℹ, výsledek po stavbě na tomto řádku (22i);
     // krok, který jen odebere poslední prvek (nic dalšího se nepočítá), je hotový hned
     const text = historyText(dir, n, moved, { past: { length: h.undo } as unknown[], future: { length: h.redo } as unknown[] });
+    // kolo 16 (CLI16-05): prázdná historie = ✗ s vlastním kódem a radou (dřív obecné msg.error bez rady)
+    if (!moved) return coded(ctx, "history.empty", { args: [text.replace(/^✗\s*/, "").replace(/^[^:]{1,30}:\s*/, "")] });
     say(ctx, moved && needsRebuild(was, r.doc) ? acceptLine(text) : text);
     return;
   }

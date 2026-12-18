@@ -18,6 +18,7 @@ import { tr } from "../i18n";
 import { recordOutput, sha256 as ledgerSha } from "../w25hook2/out-ledger";
 import { matchInputName, MissingInputError, OutPathError, safeFileName, sha256Hex, uniqueFileName, type FileSink, type FileSource, type OutFile, type OutWrite } from "../engine/host";
 import { OUT_MANIFEST, prevName, readManifest, recoverPrev, staleName, supersedeSiblings, type Manifest } from "./out-revisions";
+import { supersedeOlderDocOutputs, type StaleDocRename } from "../w25cli16/doc-stale";
 
 export { OutPathError, MissingInputError };
 
@@ -59,6 +60,8 @@ export class CliFileSink implements FileSink {
   /** soubory z dřívějšího běhu přepsané touto revizí (ℹ out.replaced) a staré revize odložené pod „(stará revize …)“ (ℹ out.superseded) */
   readonly replaced: { name: string; rev: string | null }[] = [];
   readonly superseded: { name: string; to: string; rev: string | null; newRev: string | null }[] = [];
+  /** kolo 16 (CLI16-01): výstupy dokumentu starší revize než nově zapsaný .mncad – přejmenované (ℹ out.stale-doc) */
+  readonly staleDoc: StaleDocRename[] = [];
   /** evidence výstupů složky (.mncad-out.json) při založení */
   private readonly manifest: Manifest;
   /** název → odložený starý soubor (rozhodne se v `settle`) */
@@ -164,6 +167,7 @@ export class CliFileSink implements FileSink {
     }
     this.prev.clear();
     this.superseded.push(...supersedeSiblings(this.root, man, this.written)); // vlna 25 kolo 5: jen poslední platný výstup
+    this.staleDoc.push(...supersedeOlderDocOutputs(this.root, man, this.written)); // kolo 16 (CLI16-01): STEP/PDF starší revize
     for (const k of Object.keys(man)) if (!fs.existsSync(path.join(this.root, k))) delete man[k];
     try {
       // skrytý název přímo (confinedPath by úvodní tečku odstranil a příští běh by evidenci nenašel)

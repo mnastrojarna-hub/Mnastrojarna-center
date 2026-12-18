@@ -29,6 +29,7 @@
  *
  * Čistý modul bez prohlížeče a bez jádra; stejný dokument a volby dají vždy stejný text.
  */
+import { denoise, denoiseDeep } from "./w25cli16/num-noise";
 import { FEATURE_LABEL, parseAgentText, type AgentOp } from "./agent";
 import { materialClass } from "./agent-strict";
 import { clashRulesScript } from "./agent-clash";
@@ -414,7 +415,7 @@ const MATE_WORDS: Record<string, [string, string, string]> = {
 export function scriptNum(v: number): string {
   if (!Number.isFinite(v)) return "0";
   if (Object.is(v, -0) || v === 0) return "0";
-  const s = String(v);
+  const s = String(denoise(v)); // kolo 16 CLI16-13: bez šumu 12.000000000000002
   // exponent rozepsat číslicemi (String dává nejkratší zápis, který se přečte zpět na totéž číslo)
   const m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/i.exec(s);
   if (!m) return s;
@@ -741,7 +742,7 @@ function canonFeature(f0: Feature, feats: Feature[], dropSigs: boolean): string 
     const arr = o && typeof o === "object" ? (o as Rec)[key] : undefined;
     if (Array.isArray(arr) && arr.every((x) => typeof x === "number")) (o as Rec)[key] = [...(arr as number[])].sort((a, b) => a - b);
   }
-  return stable(f);
+  return stable(denoiseDeep(f)); // kolo 16 CLI16-13: číslo zapsané bez šumu = totéž číslo
 }
 /** prvek s odkazy přepsanými z původních id na id po přečtení skriptu (`ids`) */
 function toReplayIds<T extends Feature>(f0: T, ids: Map<string, string>): T {

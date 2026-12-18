@@ -41,6 +41,8 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
       await deliverFileLink(ctx, { name: f.name, mime: f.mime, data, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" }); // vlna 25 A09: `2d tisk odkaz`
       continue;
     }
-    await ctx.host.files.write({ name: f.name, mime: f.mime, data, doc: r.doc.name, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" });
+    const o = (await import("../../w25cli16/draft-out")).draftOutName(ctx.host.files, f.name, r.doc.name); // kolo 16 (CLI16-02): bez tichého přepisu
+    if (o.note) say(ctx, o.note);
+    await ctx.host.files.write({ name: o.name, mime: f.mime, data, doc: r.doc.name, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" });
   }
 };
