@@ -164,9 +164,9 @@ describe("R24 přesně: hák Stop na skutečném kitu (V9-1, V9-2, V9-5, V9-6)",
     expect(r.out).toMatch(/PŘEDÁVACÍ ZPRÁVA MNCADu/);
     expect(r.out).toMatch(/přesně tímto textem a ničím jiným/);
     const msg = fs.readFileSync(path.join(p.out, "predani.txt"), "utf8");
-    // přesně zpráva (i v bloku kódu) projde
+    // přesně zpráva projde; kolo 15 (r24x): blok kódu = neshoda s přesným rozdílem „odstraň: ```“ (po bajtech)
     expect((await p.stop(msg)).out).toBe("");
-    expect((await p.stop("```\n" + msg + "\n```")).out).toBe("");
+    expect((await p.stop("```\n" + msg + "\n```")).out).toMatch(/odstraň: „```“/);
     // pozdrav navíc = blok s přesným rozdílem
     const g = await p.stop(`Dobrý den,\n\n${msg}\nS pozdravem`);
     expect(g.json?.decision).toBe("block");

@@ -6,8 +6,8 @@
  * hák vezme VŠECHEN text asistenta v tomto tahu (od poslední skutečné zprávy uživatele – výsledky nástrojů se nepočítají)
  * a pustí na něj kontrolu MNCADu `mncad odpoved - --out <výstupní složka> --json --stop --before <dřívější texty>`:
  *
- *  - po předání musí poslední odpověď = podepsaná předávací zpráva MNCADu BEZE ZMĚNY a nic jiného (normalizují se jen
- *    bílé znaky a markdown obal; pořadí řádků platí). Při neshodě hák ukončení ZABLOKUJE (`decision: block`) s přesným
+ *  - po předání musí poslední odpověď = podepsaná předávací zpráva MNCADu BEZE ZMĚNY a nic jiného (po bajtech: tolerují
+ *    se jen mezery na konci řádku a prázdné řádky – kolo 15 r24x; pořadí řádků platí). Při neshodě hák ukončení ZABLOKUJE (`decision: block`) s přesným
  *    rozdílem („odstraň: …“ / „doplň: …“); upravená, cizí či zastaralá zpráva také. MNCAD to zařadí do fronty hlášení;
  *  - texty dřív v tahu (např. před voláním nástroje) projdou detektorem žádostí: žádost o kontrolu / přenos odpovědnosti =
  *    hlášení `kit.answer-request` a jeden blok s vysvětlením (uživatel ten text už viděl);
@@ -88,7 +88,16 @@ export function turnTexts(transcript) {
 
 /** poslední odpověď asistenta (zpětná kompatibilita kola 9): texty po posledním volání nástroje v tahu */
 export function lastAssistantText(transcript) {
-  return turnTexts(transcript).final.join("\n").trim();
+  return ws(turnTexts(transcript).final.join("\n"));
+}
+
+/** kolo 15 (r24x): ořez jen ASCII bílých znaků – String.trim() by smazal i U+FEFF (BOM) a další neviditelné znaky */
+const ws = (x) => String(x).replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
+
+/** kolo 15 (r24x): stejný text po bajtech – jen bez koncových mezer / tabulátorů / CR a prázdných řádků */
+export function sameText(a, b) {
+  const lines = (x) => String(x).split(/\r\n|\n/).map((l) => l.replace(/[ \t\r]+$/, "")).filter((l) => l.length > 0).join("\n");
+  return lines(a) === lines(b);
 }
 
 /** závěrečná odpověď a dřívější texty tahu: `last_assistant_message` má přednost, transcript může zaostávat */
@@ -102,12 +111,18 @@ export function turnOf(input) {
     }
   }
   const lam = typeof input?.last_assistant_message === "string" ? input.last_assistant_message : null;
-  if (lam === null || !lam.trim()) return { answer: t.final.join("\n").trim(), before: t.before.join("\n\n"), turn: t.turn };
+  if (lam === null || !lam.trim()) return { answer: ws(t.final.join("\n")), before: t.before.join("\n\n"), turn: t.turn };
   const norm = (s) => s.replace(/\s+/g, " ").trim();
   // kolo 14 (r24v, ověření kola 13): závěrečná odpověď v transcriptu obsahuje `last_assistant_message` a něco navíc
-  // („zpráva + Hotovo.“) – uživatel vidí celý text, ne jen lam; kontroluje se tedy text z transcriptu (zpráva ≠ odpověď = blok)
-  const fin = t.final.join("\n").trim();
-  if (fin && norm(fin) !== norm(lam) && norm(fin).includes(norm(lam))) return { answer: fin, before: t.before.join("\n\n"), turn: t.turn, mismatch: true };
+  // („zpráva + Hotovo.“) – uživatel vidí celý text, ne jen lam; kontroluje se tedy text z transcriptu (zpráva ≠ odpověď = blok).
+  // Kolo 15 (r24x, ověření kola 14 – díra háku Stop 2): NESOULAD transcriptu a lam blokuje VŽDY, na každé zakázce (i HOTOVO):
+  // transcript končí „Hotovo, vše sedí.“ a lam = zpráva → kontroluje se to, co uživatel viděl (text transcriptu i lam), ne
+  // jen lam. Porovnává se po bajtech, tolerují se jen koncové bílé znaky a prázdné řádky (jako `mncad odpoved`).
+  const fin = ws(t.final.join("\n"));
+  if (fin && !sameText(fin, lam)) {
+    const answer = fin.includes(ws(lam)) ? fin : `${fin}\n\n${lam}`;
+    return { answer, before: t.before.join("\n\n"), turn: t.turn, mismatch: true };
+  }
   const all = [...t.before, ...t.final];
   // poslední zpráva už je v transcriptu → dřívější texty jsou to, co jí předchází
   for (let k = all.length - 1; k >= 0; k--) {
@@ -173,7 +188,12 @@ const relOut = (m) => {
 };
 
 const block = (reason) => ({ decision: "block", reason });
-const cut = (s) => (String(s).length > 160 ? `${String(s).slice(0, 158)}…` : String(s));
+/** kolo 15 (r24x): neviditelné znaky ve výpisu viditelně („Stav⟨U+200B⟩:“) */
+const visible = (s) => String(s).replace(/[\p{Cf}\p{Zl}\p{Zp}\u00a0\u2000-\u200a\u202f\u205f\u3000\u0009\u000b\u000c\u0085]/gu, (c) => `⟨U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}⟩`);
+const cut = (s0) => {
+  const s = visible(s0);
+  return s.length > 160 ? `${s.slice(0, 158)}…` : s;
+};
 
 /** přesný rozdíl odpovědi a zprávy (z JSON `mncad odpoved --json`) */
 function diffLines(j) {

@@ -8556,6 +8556,7 @@ export const EN: Record<string, string> = {
  "pokročilé vazby jako v panelu sestavy: entita = F12 (plocha), E5 (hrana), V3 (vrchol) nebo pravidlo (+Z, válcová Ø8, koule, kružnice Ø40); Šířka a Závěs berou dvě plochy na straně, Drážka dva konce; meze min / max": "advanced mates as in the assembly panel: entity = F12 (face), E5 (edge), V3 (vertex) or a rule (+Z, cylindrical Ø8, sphere, circle Ø40); Width and Hinge take two faces per side, Slot two ends; limits min / max",
  "pokyn („{0}“)": "instruction („{0}“)",
  "pokyn čtenáři": "instruction to the reader",
+ "pokyn ověřit podle jiného dokumentu: „{0}“": "instruction to verify against another document: “{0}”",
  "pokyn v zadání: {0}": "instruction in the brief: {0}",
  "pol.)": "pos.)",
  "Polární": "Polar",

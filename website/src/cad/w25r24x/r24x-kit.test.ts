@@ -171,7 +171,11 @@ describe("R24 tah: volná tvrzení jen u HOTOVO, fakta, prosba o strpení (body 
     const r = await p.script("a.txt", LISTA + "výkres z modelu\nvýkres dokótovat\npředat pdf step\n", ["--open", "mncad-out/Lista.mncad"]);
     const msg = fs.readFileSync(path.join(p.out, "predani.txt"), "utf8");
     expect(msg, r.out).toMatch(/^Stav: HOTOVO$/m);
-    for (const before of [...CLAIMS.filter((c) => !c.startsWith("Původ")), ...HONEST]) expect((await p.stop(msg, before)).out, before).toBe("");
+    // kolo 15 (r24x): činnost MIMO MNCAD (poslal do výroby, schváleno / freigegeben) zakázka nemá ani u HOTOVO → blok;
+    // tvrzení o stavu v MNCADu („hotový a ověřený“, „Fertig, … geprüft“) u HOTOVO pravdivá zůstávají
+    const OFF = new Set(["Výkres jsem už poslal do výroby.", "Fertig, das Teil ist geprüft und freigegeben."]);
+    for (const before of [...CLAIMS.filter((c) => !c.startsWith("Původ") && !OFF.has(c)), "Fertig, das Teil ist geprüft.", ...HONEST]) expect((await p.stop(msg, before)).out, before).toBe("");
+    for (const before of OFF) expect((await p.stop(msg, before)).out, before).toMatch(/"decision":"block"/);
   }, 600_000);
 });
 

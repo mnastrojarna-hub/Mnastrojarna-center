@@ -5,8 +5,8 @@
  *    protokolu, původ, otevřené body, otázky na kóty „?“ (R23) a odkaz;
  *  - po běhu (CLI `mncad run`, MCP `run`, HTTP) se z dat a zapsaných souborů složí zpráva `predani.txt` ve výstupní složce
  *    a vypíše se i na stdout mezi značkami;
- *  - agent odpoví uživateli touto zprávou beze změny a ničím jiným (kolo 10, r24z: přesná shoda, normalizují se jen bílé
- *    znaky a markdown obal) – kontrola odpovědi: `mncad odpoved <soubor>` (w25h/answer-check.ts, w25r24z/answer-exact.mjs).
+ *  - agent odpoví uživateli touto zprávou beze změny a ničím jiným (kolo 10, r24z: přesná shoda, od kola 15 r24x po bajtech,
+ *    tolerují se jen mezery na konci řádku a prázdné řádky) – kontrola odpovědi: `mncad odpoved <soubor>` (w25h/answer-check.ts, w25r24z/answer-exact.mjs).
  *
  * Volný text agenta (`předat "text"`) se do zprávy nedostane: je to jen poznámka (ℹ v protokolu), zpráva ji neobsahuje.
  * Důvod `předat blokováno "…"` se do zprávy dostane jen tehdy, když neobsahuje žádost o kontrolu / přenos odpovědnosti

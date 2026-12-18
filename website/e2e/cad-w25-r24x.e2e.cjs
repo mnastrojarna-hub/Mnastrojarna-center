@@ -4,6 +4,9 @@
 //  - konzole Textové příkazy: poznámka výkresu „Customer to verify all dims before machining“ a materiál
 //    „AlMg3 (to be confirmed)“ = ✗ handover.agent-text a předání BLOKOVÁNO; název „Verify gauge“ s výrobními poznámkami
 //    („Inspect 100 %“, „Break all sharp edges“) ✗ handover.agent-text nedá.
+// Kolo 15 (r24x): hák Stop kitu porovnává po bajtech a neviditelné znaky ukáže (⟨U+200B⟩), nesoulad transcriptu a poslední
+// zprávy blokuje vždy (sameText); poznámka „Verify against the assembly drawing before production“ = ✗ handover.agent-text,
+// BLOKOVÁNO; „Odjehlit a srazit ostré hrany 0,5×45°“ a „Netolerované rozměry ISO 2768-mK“ dopadnou jako EN/DE (bez ✗).
 // Syntetická geometrie, neutrální názvy, žádná síť mimo místní server. Spuštění:
 //   E2E_BASE=http://localhost:3991 node e2e/cad-w25-r24x.e2e.cjs <složka>
 const { chromium } = require('playwright');
@@ -26,6 +29,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const get = async (rel) => { const r = await p.request.get(BASE + rel); return { st: r.status(), t: await r.text() }; };
   const guard = await get('/cad/agent-kit/claude/hooks/mncad-guard.mjs');
   ok(guard.st === 200 && /mncad-fakta/.test(guard.t), 'kit: hák PreToolUse chrání fakta zakázky .mncad-fakta.json');
+
+  const stop = await get('/cad/agent-kit/claude/hooks/mncad-stop.mjs');
+  ok(stop.st === 200 && /export function sameText/.test(stop.t) && /mismatch: true/.test(stop.t) && /U\+/.test(stop.t), 'kit (kolo 15): hák Stop – nesoulad transcriptu a zprávy blokuje vždy, neviditelné znaky vypíše');
+  ok(!/String\(x\)\.trim\(\)|final\.join\("\\n"\)\.trim\(\)/.test(stop.t), 'kit (kolo 15): odpověď se neořezává String.trim (BOM zůstane vidět)');
 
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 });
   const c = p.getByText('Pokračovat v práci');
@@ -63,6 +70,18 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   fs.writeFileSync(S + 'r24x-ok.txt', log);
   ok(!/handover\.agent-text/.test(log) && !/název nepřevzat/.test(log), 'konzole: název „Verify gauge“ a výrobní poznámky bez ✗ handover.agent-text');
   await p.screenshot({ path: S + 'r24x-ok.png' });
+
+  // kolo 15: ověřit podle sestavy = nehotovo
+  log = await run('zakázka začít model "Deska5"\nnový díl "Deska5"\nkvádr 80 50 10\nvýkres A4\nvýkres poznámka "Verify against the assembly drawing before production"\npředat');
+  fs.writeFileSync(S + 'r24x-k15-assy.txt', log);
+  ok(/handover\.agent-text/.test(log) && /Stav: BLOKOVÁNO/.test(block(log)), 'kolo 15: poznámka „Verify against the assembly drawing…“ = ✗ handover.agent-text, BLOKOVÁNO');
+  // kolo 15: běžné výrobní poznámky cs = en/de
+  for (const [name, notes] of [['Deska6', ['Odjehlit a srazit ostré hrany 0,5×45°', 'Netolerované rozměry ISO 2768-mK']], ['Deska7', ['Deburr and break sharp edges 0.5×45°', 'General tolerances ISO 2768-mK']], ['Deska8', ['Entgraten und scharfe Kanten brechen 0,5×45°', 'Nicht tolerierte Maße ISO 2768-mK']]]) {
+    log = await run(`zakázka začít model "${name}"\nnový díl "${name}"\nkvádr 80 50 10\nvýkres A4\n` + notes.map((n) => `výkres poznámka "${n}"\n`).join('') + 'předat');
+    fs.writeFileSync(S + `r24x-k15-${name}.txt`, log);
+    ok(!/note-title-data|handover\.agent-text/.test(log), `kolo 15: ${notes.join(' + ')} bez ✗ note-title-data / agent-text`);
+  }
+  await p.screenshot({ path: S + 'r24x-k15.png' });
 
   ok(!errs.length, 'bez chyb stránky ' + errs.slice(0, 2).join(' | '));
   await b.close();

@@ -10,7 +10,8 @@ import { tr } from "../i18n";
 import type { JobFacts } from "../w25r24x/turn-facts";
 import type { Truth } from "../w25r24y/turn-claims";
 import { queueSuspects, R24_SUSPECT } from "./suspect-report";
-import { assertionLevels, factLevels, structLevels, type Levels } from "./turn-levels";
+import { factLevels, structLevels, type Levels } from "./turn-levels";
+import { assertionLevelsO } from "../w25r24o/turn-o"; // kolo 15 (r24x): činnost mimo MNCAD i na HOTOVO, tvrzení navíc, zápory
 
 type TurnIn = { env: Record<string, string | undefined>; version: string; dir: string; answer: string; before: string; none: boolean };
 
@@ -45,7 +46,7 @@ export async function levelCheck(i: TurnIn, hotovo: boolean, facts: JobFacts | n
   const nums: string[] = [];
   const sus: { where: "before" | "answer"; s: string[] }[] = [];
   for (const p of parts(i)) {
-    const a: Levels = hotovo ? { block: [], suspect: [] } : assertionLevels(p.text);
+    const a: Levels = assertionLevelsO(p.text, hotovo);
     const f = factLevels(p.text, facts);
     claims.push(...a.block);
     nums.push(...f.block);

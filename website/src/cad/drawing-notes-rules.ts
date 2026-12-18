@@ -354,18 +354,28 @@ export function classifyNote(text: string): NoteClass | null {
   }
   if (!any) return null;
   if (edgeCleanNote(parts, rest)) return null; // kolo 14 (r24v): „Gratfrei, öl- und fettfrei“ = výrobní poznámka čistoty
+  // kolo 15 (r24x): samotné hrany delší než buňka razítka („Odjehlit a srazit ostré hrany 0,5×45°“, „Deburr and break sharp
+  // edges 0.5×45°“) = běžná výrobní poznámka na výkrese, stejně ve všech jazycích (heslovitost hlídá noteStyle)
+  if (edgeProductionNote(parts, rest)) return null;
   if (rest.length) mixed = true;
   // věta jako hodnota buňky („Nekótované hrany sražení 0,5x45 stupňů, ostré hrany zbavit otřepů“) = do razítka se nepřesune
   if (parts.some((p) => p.value.length > TITLE_VALUE_MAX)) mixed = true;
   return { parts, rest, mixed, ...(lost.length ? { lost: [...new Set(lost)] } : {}) };
 }
 
+/** jen údaj hran, bez zbytku, a hodnota se do buňky razítka nevejde (kolo 15 r24x) */
+function edgeProductionNote(parts: NoteClass["parts"], rest: string[]): boolean {
+  // jedna heslovitá věta (bez čárky, nejvýš 48 znaků); delší souvětí („Nekótované hrany sražení 0,5x45 stupňů, ostré hrany
+  // zbavit otřepů.“) zůstává smíšeným údajem razítka s radou zkrátit
+  return !rest.length && parts.length === 1 && parts[0].key === "edges" && parts[0].value.length > TITLE_VALUE_MAX && parts[0].value.length <= 48 && !/[,;.]\s/.test(parts[0].value);
+}
+
 /** text poznámky bez pořadového čísla a popisku pole („Tvrdost: 58 HRC“ → „58 HRC“) – hodnota celé buňky v radě */
 export const noteBody = (text: string): string => clean(stripEnum(vis(text).replace(/\s+/g, " ")).replace(LABEL_RE, ""));
 
 /** slova, která přesun smí vynechat: popisky polí („Tvrdost:“, „Hrany:“, „Nepředepsané tolerance“), třída ISO 2768 slovem, druh materiálu */
-const LOSS_OK = [...TOL, ...HARDW, ...ROUGH, ...MATERIAL, ...MATERIAL_FAMILY, "voln", "nekot", "obecn", "allgem", "general", "unspec", "mittel", "fein", "grob", "medium", "fine", "coarse", "stredn", "jemn", "hrub", "velmi", "very", "sehr", "trida", "class", "klasse", "povrch", "surface", "oberfl", "edges", "kanten", "tepeln", "heat", "warmebeh", "waermebeh", "mezn", "uchylk", "abmass", "grenzabm", "deviation", "bez", "ohne", "without", "vsude", "overall", "uberall", "ueberall", "rundum"];
-const lossFold = (s: string) => fold(stripEnum(s)).replace(/[÷–—…]/g, "-").replace(/×/g, "x").replace(/\b2768\s*-\s*[12]\b/g, "2768");
+const LOSS_OK = [...TOL, ...HARDW, ...ROUGH, ...MATERIAL, ...MATERIAL_FAMILY, "voln", "nekot", "obecn", "allgem", "general", "unspec", "mittel", "fein", "grob", "medium", "fine", "coarse", "stredn", "jemn", "hrub", "velmi", "very", "sehr", "trida", "class", "klasse", "povrch", "surface", "oberfl", "edges", "kanten", "tepeln", "heat", "warmebeh", "waermebeh", "mezn", "uchylk", "abmass", "grenzabm", "deviation", "bez", "ohne", "without", "vsude", "overall", "uberall", "ueberall", "rundum", "netoler", "untoler", "tolerier"];
+const lossFold = (s: string) => fold(stripEnum(s)).replace(/\bnicht\s+(?=tolerier)/g, "").replace(/[÷–—…]/g, "-").replace(/×/g, "x").replace(/\b2768\s*-\s*[12]\b/g, "2768");
 /** číselný údaj i s rozsahem / tolerancí („58-62“, „58/60“, „±2“, „0,5x45“, „1.2379/1.2842“) – musí zůstat celý v jedné buňce */
 const NUM_GROUP_RE = /[±+]?\s*\d+(?:[.,]\d+)?(?:\s*(?:[-x/]|\+\s*\/?\s*-?|±|az|to|bis)\s*\d+(?:[.,]\d+)?)*/g;
 /**

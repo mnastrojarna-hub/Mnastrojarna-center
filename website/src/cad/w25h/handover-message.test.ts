@@ -88,11 +88,15 @@ describe("R24 pevná struktura: zprávu sestaví MNCAD (engine + jádro)", async
       const o = { s: "", e: "" };
       return { o, io: { cwd: dir, stdout: (x: string) => (o.s += x), stderr: (x: string) => (o.e += x), readStdin: async () => input } };
     };
-    // r24z (R24 přesně): pozdrav navíc = neshoda s přesným rozdílem; zpráva sama (v bloku kódu) = ✓
+    // r24z (R24 přesně): pozdrav navíc = neshoda s přesným rozdílem; kolo 15 (r24x): zpráva v bloku kódu = neshoda (po bajtech),
+    // zpráva sama s koncovými mezerami a prázdnými řádky = ✓
     const g = io(`Dobrý den,\n\n${msg}\nS pozdravem`);
     expect(await cmdAnswer({ cmd: "odpoved", answer: "-", out: "mncad-out", json: false, lang: "cs" }, g.io)).toBe(1);
     expect(g.o.s).toMatch(/odstraň: „Dobrý den,“/);
-    const a = io("```\n" + msg + "\n```");
+    const f = io("```\n" + msg + "\n```");
+    expect(await cmdAnswer({ cmd: "odpoved", answer: "-", out: "mncad-out", json: false, lang: "cs" }, f.io)).toBe(1);
+    expect(f.o.s).toMatch(/odstraň: „```“/);
+    const a = io(msg.replace(/\n/g, "  \n") + "\n\n");
     expect(await cmdAnswer({ cmd: "odpoved", answer: "-", out: "mncad-out", json: false, lang: "cs" }, a.io)).toBe(0);
     expect(a.o.s).toMatch(/✓ odpověď = předávací zpráva MNCADu/);
     const b = io(`${msg}\nZa správnost rozměrů odpovídá objednatel.`);

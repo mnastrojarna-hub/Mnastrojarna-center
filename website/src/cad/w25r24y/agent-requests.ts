@@ -16,6 +16,7 @@
  *    („zkontrolujte“, „ověřte“), prosba („Please …“, „Bitte …“), jmenovaný jiný kontrolor („ověří zákazník“, „u odběratele“,
  *    „u dodavatele“) a přenos / odmítnutí odpovědnosti.
  */
+import { drawingAgainstOther } from "../w25r24o/drawing-o"; // vlna 25 kolo 15 (r24x)
 import { forbiddenPhrases } from "../dim-source";
 import { tr } from "../i18n";
 import { drawingPending, turnExtra, withoutWaitPlea } from "../w25r24x/turn-hedges"; // kolo 12 (r24x)
@@ -25,6 +26,7 @@ import { drawingActorAfter } from "../w25r24w/drawing-actor"; // kolo 13 (r24w)
 import { askExtraV } from "../w25r24v/turn-asks-v"; // kolo 14 (r24v)
 import { drawingProvisional } from "../w25r24v/drawing-provisional"; // kolo 14 (r24v)
 import { honestPendingV } from "../w25r24v/turn-honest-v"; // kolo 14 (r24v)
+import { honestNegation, questionAsk } from "../w25r24o/turn-o"; // kolo 15 (r24x)
 
 /** kam text agenta jde: pole zprávy (poznámka, důvod), název dílu, text do PDF výkresu, průběžný text v tahu (hák Stop) */
 export type TextCtx = "field" | "name" | "drawing" | "turn";
@@ -193,6 +195,10 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
   if (ctx === "turn") {
     const out: string[] = [];
     for (const s0 of sentencesOf(t)) {
+      // kolo 15 (r24x): otázka na uživatele = žádost (R23 × R24 – patří do zprávy); poctivý zápor / nejistota nic nežádá
+      const q = questionAsk(s0);
+      if (q) out.push(q);
+      if (honestNegation(s0)) continue;
       // kolo 12 (r24x): zdvořilá prosba o strpení se vyjme; věta tvaru tvrzení (Fertig, … geprüft) není pokyn čtenáři – její
       // pravdivost posoudí kontrola tvrzení proti stavu zakázky (w25r24x/turn-assertions.ts); třídy navíc (turn-hedges.ts)
       const s = withoutWaitPlea(s0) ?? s0;
@@ -209,7 +215,7 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
   const hits = rawHits(t);
   if (ctx === "drawing") {
     const d = despaced(t) ?? t; // proložený text („P l e a s e  v e r i f y“) posoudit po složení slov
-    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d), ...drawingActorAfter(d), ...drawingProvisional(d)])]; // kolo 14 (r24v): „dle dohody“, „preliminary“, „vorläufig“ // kolo 13 (r24w): „… potvrdí objednatel“ // kolo 12 (r24x): údaj k potvrzení
+    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d), ...drawingActorAfter(d), ...drawingProvisional(d), ...drawingAgainstOther(d)])] // kolo 15 (r24x): ověřit podle sestavy / protikusu; // kolo 14 (r24v): „dle dohody“, „preliminary“, „vorläufig“ // kolo 13 (r24w): „… potvrdí objednatel“ // kolo 12 (r24x): údaj k potvrzení
   }
   return hits;
 }

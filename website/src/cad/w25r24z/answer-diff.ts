@@ -5,11 +5,15 @@
  */
 import { tr } from "../i18n";
 import type { AnswerCheck } from "../w25h/answer-core.mjs";
+import { visibleLine } from "./answer-exact.mjs"; // kolo 15 (r24x): neviditelné znaky viditelně
 
 /** nejvýš tolik řádků rozdílu ve výpisu (zbytek jako počet) */
 export const DIFF_SHOW = 12;
 
-const cut = (s: string) => (s.length > 160 ? `${s.slice(0, 158)}…` : s);
+const cut = (s0: string) => {
+  const s = visibleLine(s0);
+  return s.length > 160 ? `${s.slice(0, 158)}…` : s;
+};
 
 /** řádky rozdílu: „odstraň: „…““ / „doplň: „…““ */
 export function diffLines(r: Pick<AnswerCheck, "missing" | "extra" | "diff">): string[] {

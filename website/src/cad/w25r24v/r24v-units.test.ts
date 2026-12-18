@@ -191,9 +191,12 @@ describe("hák Stop: transcript ≠ last_assistant_message", () => {
   it("shoda (i jiné bílé znaky) a zaostávající transcript = odpověď je lam", () => {
     expect(turnOf({ transcript_path: tr([MSG]), last_assistant_message: MSG }).mismatch).toBeUndefined();
     expect(turnOf({ transcript_path: tr([MSG.replace("\n", "\r\n")]), last_assistant_message: MSG }).answer).toBe(MSG);
+    // kolo 15 (r24x, díra háku Stop 2): text po posledním nástroji, který se s lam neshoduje („Pracuji.“), uživatel viděl –
+    // nesoulad transcript × lam blokuje vždy (dřív „zaostávající transcript“ = jen lam); zaostává-li transcript celý
+    // (končí výsledkem nástroje), odpověď je lam
     const lag = turnOf({ transcript_path: tr(["Pracuji."]), last_assistant_message: MSG });
-    expect(lag.answer).toBe(MSG);
-    expect(lag.mismatch).toBeUndefined();
+    expect(lag.mismatch).toBe(true);
+    expect(lag.answer).toBe(`Pracuji.\n\n${MSG}`);
   });
 });
 

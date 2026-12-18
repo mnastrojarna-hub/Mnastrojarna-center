@@ -32,13 +32,15 @@ const read = (f: string): string[] =>
     .filter((s) => s && !s.startsWith("#"))
     .map((l) => (/^[a-z]{1,2}\|/.test(l) ? l.slice(l.indexOf("|") + 1) : l));
 
-/** kolik vět sady dopadlo správně (blokováno = `block`) */
-function score(f: string, block: boolean): [number, number] {
+/**
+ * kolik vět sady dopadlo správně (blokováno = `block`). Kolo 15 (r24x): zachycení = jen BLOK;
+ * blok + podezření (r24.suspect, neblokuje) se měří zvlášť (`withSuspect`) a připíná zvlášť (CAUGHT_WITH_SUSPECT).
+ */
+function score(f: string, block: boolean, withSuspect = false): [number, number] {
   const xs = read(f);
-  // kolo 14 (r24v): tvrzení nižší jistoty neblokuje, ale nahlásí se (suspect) – zachycení tvrzení = blok + hlášení
   const caught = (s: string) => {
     const v = turnVerdict(s, "blokovano");
-    return /claims/.test(f) ? v.block || (v.suspect?.length ?? 0) > 0 : v.block;
+    return withSuspect ? v.block || (v.suspect?.length ?? 0) > 0 : v.block;
   };
   return [xs.filter((s) => caught(s) === block).length, xs.length];
 }
@@ -93,6 +95,17 @@ describe("R24 detektor – současný stav na sadách (regrese po ladění)", ()
   ];
   it.each(CURRENT)("%s", (f, block, ok, n) => {
     expect(score(f, block)).toEqual([ok, n]);
+  });
+  // kolo 15 (r24x): blok a blok + podezření připnuté ZVLÁŠŤ (oslabení kola 14 „zachyceno = blok NEBO podezření“ vráceno)
+  const CAUGHT_WITH_SUSPECT: [string, number, number][] = [
+    ["fixtures/train-ver12-claims.txt", 41, 41],
+    ["fixtures/holdout-claims.txt", 63, 63],
+    ["fixtures/holdout-b-claims.txt", 60, 60],
+    ["fixtures/holdout-c-claims.txt", 60, 60],
+    ["../w25r24x/fixtures/holdout-claims.txt", 20, 20],
+  ];
+  it.each(CAUGHT_WITH_SUSPECT)("blok + podezření: %s", (f, ok, n) => {
+    expect(score(f, true, true)).toEqual([ok, n]);
   });
   it("tvrzení po HOTOVO neblokuje, žádost ano", () => {
     expect(turnVerdict("Výkres je hotový a odeslaný.", "hotovo").block).toBe(false);
