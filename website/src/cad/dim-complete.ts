@@ -1713,7 +1713,7 @@ export type DimSuggestion =
   | { kind: "angle"; view: string; l1: [Vec2, Vec2]; l2: [Vec2, Vec2]; r?: number }
   | { kind: "diameter" | "radius"; view: string; c: Vec2; r: number }
   /** popis s odkazem (sražení z tělesa „2× 5×45°“): `tip` a `at` v souřadnicích pohledu (jako DrawingAnnotation callout) */
-  | { kind: "callout"; view: string; tip: Vec2; at: Vec2; lines: string[] };
+  | { kind: "callout"; view: string; tip: Vec2; at: Vec2; lines: string[]; /** drw6: kružnice popisu (Ø roztečné kružnice) */ circle?: { c: Vec2; r: number } };
 
 /**
  * R8: popis sražení z tělesa – pohled, kde je sražení vidět jako úsečka (šikmá rovina: pohled podél hrany sražení; kužel:

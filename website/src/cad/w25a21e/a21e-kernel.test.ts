@@ -138,8 +138,11 @@ describe("A21 kolo 8 (a21e): jednotky, EN tvary, čelo se zubením, „?“ čá
     expect(x.state, x.p).toBe("BLOKOVÁNO");
     expect(x.t).not.toMatch(/převázána/);
     expect(x.t).toMatch(/a12 2× Ø6\? H7 \(horní\) – prvek modelu, ke kterému se kóta váže, byl smazán; kóta se na jiný prvek nepřepojuje/);
-    expect(x.t).toMatch(/⚠ řádek \d+: list List 1: ruční kóty po změně modelu neodpovídají geometrii \(2\)/);
-    expect(x.t).toMatch(/export odmítnut – osiřelé kóty \(2\): a9 70 \(horní\), a12 2× Ø6\? H7/);
+    // kolo 15 (drw6 bod 6 – záměrná změna): poloha díry pole 2× je Ø60 roztečné kružnice (dřív délková „a9 70“ od hrany
+    // díry) – kružnice pole smazáním a novým vytvořením díry nezaniká, osiřelá zůstává jen kóta díry a12
+    expect(x.t).toMatch(/⚠ řádek \d+: list List 1: ruční kóty po změně modelu neodpovídají geometrii \(1\): a12 2× Ø6\? H7/);
+    expect(x.t).toMatch(/export odmítnut – osiřelé kóty \(1\): a12 2× Ø6\? H7/);
+    expect(x.t).toMatch(/a9 Ø60 \(horní\)/);
     expect(x.t).not.toMatch(/ze spodní strany|bez otazníku/);
   }, 600_000);
 
