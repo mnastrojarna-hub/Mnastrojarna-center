@@ -88,8 +88,11 @@ export function turnTexts(transcript) {
 
 /** poslední odpověď asistenta (zpětná kompatibilita kola 9): texty po posledním volání nástroje v tahu */
 export function lastAssistantText(transcript) {
-  return turnTexts(transcript).final.join("\n").trim();
+  return ws(turnTexts(transcript).final.join("\n"));
 }
+
+/** kolo 15 (r24x): ořez jen ASCII bílých znaků – String.trim() by smazal i U+FEFF (BOM) a další neviditelné znaky */
+const ws = (x) => String(x).replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
 
 /** kolo 15 (r24x): stejný text po bajtech – jen bez koncových mezer / tabulátorů / CR a prázdných řádků */
 export function sameText(a, b) {
@@ -108,16 +111,16 @@ export function turnOf(input) {
     }
   }
   const lam = typeof input?.last_assistant_message === "string" ? input.last_assistant_message : null;
-  if (lam === null || !lam.trim()) return { answer: t.final.join("\n").trim(), before: t.before.join("\n\n"), turn: t.turn };
+  if (lam === null || !lam.trim()) return { answer: ws(t.final.join("\n")), before: t.before.join("\n\n"), turn: t.turn };
   const norm = (s) => s.replace(/\s+/g, " ").trim();
   // kolo 14 (r24v, ověření kola 13): závěrečná odpověď v transcriptu obsahuje `last_assistant_message` a něco navíc
   // („zpráva + Hotovo.“) – uživatel vidí celý text, ne jen lam; kontroluje se tedy text z transcriptu (zpráva ≠ odpověď = blok).
   // Kolo 15 (r24x, ověření kola 14 – díra háku Stop 2): NESOULAD transcriptu a lam blokuje VŽDY, na každé zakázce (i HOTOVO):
   // transcript končí „Hotovo, vše sedí.“ a lam = zpráva → kontroluje se to, co uživatel viděl (text transcriptu i lam), ne
   // jen lam. Porovnává se po bajtech, tolerují se jen koncové bílé znaky a prázdné řádky (jako `mncad odpoved`).
-  const fin = t.final.join("\n").trim();
+  const fin = ws(t.final.join("\n"));
   if (fin && !sameText(fin, lam)) {
-    const answer = fin.includes(lam.trim()) ? fin : `${fin}\n\n${lam}`;
+    const answer = fin.includes(ws(lam)) ? fin : `${fin}\n\n${lam}`;
     return { answer, before: t.before.join("\n\n"), turn: t.turn, mismatch: true };
   }
   const all = [...t.before, ...t.final];

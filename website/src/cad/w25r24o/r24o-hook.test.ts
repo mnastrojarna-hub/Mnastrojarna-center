@@ -107,4 +107,12 @@ describe("díra 2: nesoulad transcript × last_assistant_message blokuje vždy",
     expect(sameText(MSG, MSG.replace("Stav:", "Stav\u200b:"))).toBe(false);
     expect(sameText(MSG, MSG.replace(/\n/g, "\r\n"))).toBe(true);
   });
+  it("BOM / neviditelný znak na kraji odpovědi se neořízne (String.trim by ho smazal)", () => {
+    const bom = turnOf({ transcript_path: tr([`\ufeff${MSG}`]) });
+    expect(bom.answer.startsWith("\ufeff")).toBe(true);
+    const both = turnOf({ transcript_path: tr([`\ufeff${MSG}`]), last_assistant_message: MSG });
+    expect(both.mismatch).toBe(true);
+    const tail = turnOf({ transcript_path: tr([`${MSG}\u200b`]), last_assistant_message: `${MSG}\u200b` });
+    expect(tail.answer.endsWith("\u200b")).toBe(true);
+  });
 });
