@@ -1,6 +1,6 @@
 /**
  * Vlna 25 kolo 10 (stopa r24z) – jednotkové testy R24 „přesně“:
- *  - odpověď = podepsaná zpráva BEZE ZMĚNY a nic jiného (jen bílé znaky a markdown obal); obrácené řádky, zpráva 2×,
+ *  - odpověď = podepsaná zpráva BEZE ZMĚNY a nic jiného (od kola 15 r24x po bajtech – jen koncové mezery a prázdné řádky); obrácené řádky, zpráva 2×,
  *    pozdrav = neshoda s přesným rozdílem (V9-6);
  *  - detektor žádostí v textu agenta: důvody blokace „chybí / nemám / neumí“ nejsou žádost (V9-9), přenos odpovědnosti
  *    v názvu dílu ano (V9-3);

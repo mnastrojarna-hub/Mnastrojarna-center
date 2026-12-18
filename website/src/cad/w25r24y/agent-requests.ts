@@ -16,6 +16,7 @@
  *    („zkontrolujte“, „ověřte“), prosba („Please …“, „Bitte …“), jmenovaný jiný kontrolor („ověří zákazník“, „u odběratele“,
  *    „u dodavatele“) a přenos / odmítnutí odpovědnosti.
  */
+import { drawingAgainstOther } from "../w25r24o/drawing-o"; // vlna 25 kolo 15 (r24x)
 import { forbiddenPhrases } from "../dim-source";
 import { tr } from "../i18n";
 import { drawingPending, turnExtra, withoutWaitPlea } from "../w25r24x/turn-hedges"; // kolo 12 (r24x)
@@ -214,7 +215,7 @@ export function requestsIn(text: string, ctx: TextCtx = "field"): string[] {
   const hits = rawHits(t);
   if (ctx === "drawing") {
     const d = despaced(t) ?? t; // proložený text („P l e a s e  v e r i f y“) posoudit po složení slov
-    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d), ...drawingActorAfter(d), ...drawingProvisional(d)])]; // kolo 14 (r24v): „dle dohody“, „preliminary“, „vorläufig“ // kolo 13 (r24w): „… potvrdí objednatel“ // kolo 12 (r24x): údaj k potvrzení
+    return [...new Set([...hits.filter((h) => drawingHit(d, h)), ...drawingPending(d), ...drawingActorAfter(d), ...drawingProvisional(d), ...drawingAgainstOther(d)])] // kolo 15 (r24x): ověřit podle sestavy / protikusu; // kolo 14 (r24v): „dle dohody“, „preliminary“, „vorläufig“ // kolo 13 (r24w): „… potvrdí objednatel“ // kolo 12 (r24x): údaj k potvrzení
   }
   return hits;
 }

@@ -26,7 +26,7 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
    Zprávu nikdy neupravuj ani nepřepisuj – MNCAD ji podepsal (deník `.mncad-predani.json`); upravená, cizí nebo zastaralá
    zpráva neprojde a nahlásí se. Znovu ji vypíše `npx -y mncad zprava --out mncad-out`. Hák `Stop` kitu po každém tahu během
    zakázky zkontroluje všechen tvůj text (i před voláním nástroje) – neshoda zablokuje konec tahu s přesným rozdílem;
-   bez předání připomene `předat`. Neptej se ani nežádej o kontrolu mimo zprávu. Závazná je zpráva doslova a její
+   bez předání připomene `předat`. Neptej se ani nežádej o kontrolu mimo zprávu. R23 × R24: otázka na uživatele patří do podepsané zprávy (kóta s „?“ / `doplní zákazník`), nikdy do textu tahu – otázka mimo zprávu zablokuje konec tahu. Závazná je zpráva doslova a její
    pravdivý stav; rozpoznání žádostí a tvrzení v ostatním textu je jen druhá, heuristická vrstva (blok jen při vysoké
    jistotě, slabší podezření se samo nahlásí jako `r24.suspect`; odložené sady napoprvé: 87–92 % nepravdivých tvrzení,
    100 % žádostí, 3,8–4,8 % poctivých vět planě) – nespoléhej na ni ani ji neobcházej.

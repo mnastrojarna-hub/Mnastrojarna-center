@@ -6,8 +6,8 @@
  * hák vezme VŠECHEN text asistenta v tomto tahu (od poslední skutečné zprávy uživatele – výsledky nástrojů se nepočítají)
  * a pustí na něj kontrolu MNCADu `mncad odpoved - --out <výstupní složka> --json --stop --before <dřívější texty>`:
  *
- *  - po předání musí poslední odpověď = podepsaná předávací zpráva MNCADu BEZE ZMĚNY a nic jiného (normalizují se jen
- *    bílé znaky a markdown obal; pořadí řádků platí). Při neshodě hák ukončení ZABLOKUJE (`decision: block`) s přesným
+ *  - po předání musí poslední odpověď = podepsaná předávací zpráva MNCADu BEZE ZMĚNY a nic jiného (po bajtech: tolerují
+ *    se jen mezery na konci řádku a prázdné řádky – kolo 15 r24x; pořadí řádků platí). Při neshodě hák ukončení ZABLOKUJE (`decision: block`) s přesným
  *    rozdílem („odstraň: …“ / „doplň: …“); upravená, cizí či zastaralá zpráva také. MNCAD to zařadí do fronty hlášení;
  *  - texty dřív v tahu (např. před voláním nástroje) projdou detektorem žádostí: žádost o kontrolu / přenos odpovědnosti =
  *    hlášení `kit.answer-request` a jeden blok s vysvětlením (uživatel ten text už viděl);

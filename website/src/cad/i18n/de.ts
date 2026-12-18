@@ -8556,6 +8556,7 @@ export const DE: Record<string, string> = {
  "pokročilé vazby jako v panelu sestavy: entita = F12 (plocha), E5 (hrana), V3 (vrchol) nebo pravidlo (+Z, válcová Ø8, koule, kružnice Ø40); Šířka a Závěs berou dvě plochy na straně, Drážka dva konce; meze min / max": "erweiterte Verknüpfungen wie im Baugruppenpanel: Entität = F12 (Fläche), E5 (Kante), V3 (Eckpunkt) oder Regel (+Z, zylindrisch Ø8, kugel, kreis Ø40); Breite und Scharnier nehmen zwei Flächen je Seite, Langloch zwei Enden; Grenzen min / max",
  "pokyn („{0}“)": "Anweisung („{0}“)",
  "pokyn čtenáři": "Anweisung an den Leser",
+ "pokyn ověřit podle jiného dokumentu: „{0}“": "Anweisung, gegen ein anderes Dokument zu prüfen: „{0}“",
  "pokyn v zadání: {0}": "Anweisung in der Vorgabe: {0}",
  "pol.)": "Pos.)",
  "Polární": "Polar",
