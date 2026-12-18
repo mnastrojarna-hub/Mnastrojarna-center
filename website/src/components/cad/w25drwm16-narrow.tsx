@@ -25,7 +25,7 @@ export function NarrowExport({ items }: { items: NarrowExportItem[] }) {
         e.target.value = "";
         if (it && !it.disabled) it.run();
       }}
-      className="shrink-0 rounded-md border border-ink-700/15 bg-white px-2 py-1.5 text-[12.5px] font-medium text-ink-700 outline-none sm:hidden"
+      className="w-[96px] shrink-0 rounded-md border border-ink-700/15 bg-white px-2 py-1.5 text-[12.5px] font-medium text-ink-700 outline-none sm:hidden"
     >
       <option value="" disabled>
         {tr("Export…")}

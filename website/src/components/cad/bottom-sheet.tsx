@@ -104,10 +104,10 @@ export function SheetCloseButton({ onClose }: { onClose: () => void }) {
  * Boční panel, na úzkém displeji spodní list (třídy `max-sm:` určuje volající). Záhlaví označte `data-sheet-grip`
  * (a `max-sm:touch-none`), aby šlo list táhnout i za něj.
  */
-export function SheetAside({ onClose, className, children, ...rest }: { onClose: () => void; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
+export function SheetAside({ onClose, className, children, active = true, ...rest }: { onClose: () => void; className?: string; children: React.ReactNode; /** list je na úzkém displeji otevřený (skrytý panel nezabírá Zpět) */ active?: boolean } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
   const narrow = useNarrowSheet();
   const ref = useRef<HTMLElement>(null);
-  useSheetDrag({ enabled: narrow, sheetRef: ref, onClose, esc: false });
+  useSheetDrag({ enabled: narrow && active, sheetRef: ref, onClose, esc: false });
   return (
     <aside ref={ref} data-bottom-sheet={narrow ? "" : undefined} {...rest} className={cn(className, "max-sm:overscroll-contain")}>
       {narrow && <SheetGrip className="bg-[#f7f9fb]" />}

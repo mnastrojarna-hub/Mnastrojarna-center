@@ -1330,8 +1330,8 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   return (
     <div data-drawing-workspace className="fixed inset-x-0 bottom-0 top-[76px] z-30 flex flex-col bg-[#4b5058] text-[12.5px] text-ink-700 sm:top-10">
       {/* horní lišta */}
-      <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x]">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-brand" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x] max-sm:gap-1.5 max-sm:px-2">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
           <rect x="3" y="4" width="18" height="16" rx="1" />
           <path d="M3 15h18M13 15v5M6 8h6M6 11h4" />
         </svg>
@@ -1416,7 +1416,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         </Btn>
         {onShare && (
           <>
-            <div className="mx-1 h-6 w-px bg-ink-700/10" />
+            <div className="mx-1 h-6 w-px bg-ink-700/10 max-sm:hidden" />
             <TipBox tip={dwTip({ id: "share", label: tr("Sdílet odkazem") }, tr("Sdílet odkazem (WhatsApp, e-mail, Teams…) – příjemci se otevře rovnou výkres"))} className="flex shrink-0">
               <ShareCta
                 compact
@@ -1429,7 +1429,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
             </TipBox>
           </>
         )}
-        <div className="mx-1 h-6 w-px bg-ink-700/10" />
+        <div className="mx-1 h-6 w-px bg-ink-700/10 max-sm:hidden" />
         <Btn onClick={close} title={tr("Zpět do 3D (Esc)")} tip={{ id: "close", label: tr("Zavřít"), kbd: "Esc" }}>
           {tr("Zavřít")}
         </Btn>
@@ -1521,7 +1521,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
 
       <div className="relative flex min-h-0 flex-1">
         {/* nastavení (kolo 16, GUI16-02: na telefonu spodní list přes celou šířku, list výkresu pod ním přes celou šířku) */}
-        <SheetAside onClose={() => setPanelOpen(false)} data-drawing-panel className={cn("w-[272px] shrink-0 overflow-y-auto border-r border-black/10 bg-white", "max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:max-h-[58vh] max-sm:w-auto max-sm:rounded-t-2xl max-sm:border-r-0 max-sm:border-t max-sm:shadow-xl", !panelOpen && "max-sm:hidden")}>
+        <SheetAside onClose={() => setPanelOpen(false)} active={panelOpen} data-drawing-panel className={cn("w-[272px] shrink-0 overflow-y-auto border-r border-black/10 bg-white", "max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:max-h-[58vh] max-sm:w-auto max-sm:rounded-t-2xl max-sm:border-r-0 max-sm:border-t max-sm:shadow-xl", !panelOpen && "max-sm:hidden")}>
           <Section title={tr("Kóty a poznámky")}>
             <div className="grid grid-cols-3 gap-1">
               {ANN_TOOLS.map((t) => (
