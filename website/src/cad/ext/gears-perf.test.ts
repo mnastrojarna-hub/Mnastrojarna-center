@@ -30,7 +30,11 @@ const doc = (ext: string, data: GearData): CadDoc => ({ ...emptyDoc(`Výkon ${++
  * Rozpočet je teď 1,5× referenčního normovaného času každého případu (w25stab/gear-perf-ref.ts, nejvýš mez ze zadání),
  * měří se medián 3 stavby a test hlídá i to, že 2× naměřený čas rozpočet překročí. `MNCAD_PERF_SLOWDOWN=2` provede každou
  * měřenou práci 2× a očekává překročení u KAŽDÉHO případu (doklad zkoušky zpomalení).
- * Časový limit testu (it(…, ms)) je druhá, hrubá mez rychlosti; globální testTimeout je jen detektor zaseknutí.
+ * Časový limit testu it(…, 600 s) NENÍ mez rychlosti, jen detektor zaseknutí (pod zátěží souběžných běhů trvá měření
+ * 3× medián s kalibrací minuty). Rychlost hlídá výhradně referenční rozpočet výše: vlna 25 kolo 15 (drw6, bod 10) ověřeno
+ * během `MNCAD_PERF_SLOWDOWN=2 npx vitest run src/cad/ext/gears-perf.test.ts` – 6/6 testů prošlo, tj. každé `within`
+ * (v režimu zpomalení ok = norm ≥ rozpočet) zachytilo 2× zpomalení u KAŽDÉHO případu. Kdo rozpočet uvolní, musí tuto
+ * zkoušku zopakovat; když některý případ zpomalení nezachytí, test v tomto režimu selže.
  */
 const RUNS = 3;
 async function measured(key: string, specMs: number, build: () => Promise<{ status: { ok: boolean }[] }>) {
