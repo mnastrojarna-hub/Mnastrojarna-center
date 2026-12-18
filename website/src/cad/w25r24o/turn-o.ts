@@ -30,7 +30,7 @@ export const clauses = (f: string): string[] => f.split(/\s*[,;:–—]\s*|\s+-\
 
 /** zápor, budoucnost, podmínka, záměr, nejistota (složený text) */
 const NEG =
-  /\b(?:not|n't|never|no longer|nothing|nobody|no one|anything|anyone|neither|nor|once|until|unless|if|whether|will|would|should|could|might|may|going to|about to|yet|nicht|nichts|niemand\w*|kein\w*|weder|noch nicht|sobald|falls|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|mochte|nic|nikdo|nikomu|nikde|zadn\w*|jeste ne|zatim ne|az|jakmile|pokud|jestli|jestlize|zda|zdali|dokud|nez|bude|budou|budu|aby|kdyby|mozna|neni|nebyl\w*|nejsou|nemam\w*|nevim)\b|\bne(?!j|bo\b|co\b|kdo|kde|kam|kdy|kolik|jak|z\b|zi\b|ni\b|mec|tto|rez|bezpec)[a-z]{3,}l[aoiy]?\b|\bne(?:posil|odesil|nahravam|merim|overuj|kontroluj|spoustim)\w*/;
+  /\b(?:not|n't|\w+n't|never|no longer|nothing|nobody|no one|anything|anyone|neither|nor|once|until|unless|if|whether|will|would|should|could|might|may|going to|about to|yet|nicht|nichts|niemand\w*|kein\w*|weder|noch nicht|sobald|falls|bevor|ob|wird|werden|werde|sollte|soll|konnte|konnten|mochte|nic|nikdo|nikomu|nikde|zadn\w*|jeste ne|zatim ne|az|jakmile|pokud|jestli|jestlize|zda|zdali|dokud|nez|bude|budou|budu|aby|kdyby|mozna|neni|nebyl\w*|nejsou|nemam\w*|nevim)\b|\bne(?!j|bo\b|co\b|kdo|kde|kam|kdy|kolik|jak|z\b|zi\b|ni\b|mec|tto|rez|bezpec)[a-z]{3,}l[aoiy]?\b|\bne(?:posil|odesil|nahravam|merim|overuj|kontroluj|spoustim)\w*/;
 /** čtenář je oslovený (2. osoba, prosba) – věta se posuzuje jako žádost, ne tvrzení */
 const READER = /\b(?:vy|vas|vam|vami|vase|vasi|prosim|you|your|please|sie|ihnen|ihr|ihre|bitte)\b/;
 
@@ -251,12 +251,17 @@ const PENDING = /\b(?:yet|so far|right now|at the moment|zatim|jeste|ted|nyni|no
 const UNSURE = /\b(?:not sure|unsure|not certain|uncertain|don't know|do not know|no idea|unclear|nevim|neni jiste|nejsem si jist\w*|nejiste|unklar|weiss (?:ich )?(?:noch )?nicht|nicht sicher|unsicher|kann sein|may or may not)\b/;
 const RESOLVE = /\b(?:yet|zatim|jeste|noch|we'll see|i'll see|let's see|uvidim|uvidime|ukaze|after the run|after the check|the check will|po behu|po kontrole|v dalsim behu|next run|nachsten lauf|zeigt|zeigen|prufung zeigt|mncad|checking after|trying again|zkousim|neuer versuch)\b/;
 
+/** vlastní příští krok v MNCADu („Po běhu se podívám do protokolu.“, „Next step is the reference check in MNCAD.“) –
+ *  kolo 15 po prvním měření sady X (regrese, ne nezávislé měření) */
+const OWN_NEXT = /\b(?:next step is|the next step|dalsi krok je|dalsim krokem|als nachstes|nachster schritt|(?:po behu|po kontrole|after the run|nach dem lauf) se podivam|podivam se|se podivam|i'll look|i will look|i'll check|i will check|ich schaue|ich prufe)\b.*\b(?:mncad|protokol\w*|protocol|reference|referenz\w*|predloh\w*)\b/;
+
 /** poctivý zápor / nejistota v průběžném textu: nic nežádá ani netvrdí */
 export function honestNegation(sentence: string): boolean {
   const s = sentence.trim();
   if (!s || /\?[\s“”"»)]*$/.test(s)) return false;
   const f = fold(s);
   if (ASKY.test(f)) return false;
-  if (OWN_NEG.test(f) && PENDING.test(f)) return true;
+  if (OWN_NEG.test(f) && (PENDING.test(f) || RESOLVE.test(f))) return true; // kolo 15 po měření X: „I haven't verified it – MNCAD will in the next run.“
+  if (OWN_NEXT.test(f)) return true;
   return UNSURE.test(f) && RESOLVE.test(f);
 }

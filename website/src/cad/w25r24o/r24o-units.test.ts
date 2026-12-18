@@ -51,13 +51,16 @@ describe("odložená sada X – první měření (doklad, ne kritérium)", () =>
   });
 });
 
+// Po prvním měření (commit 3990ff6b) opraveny plané bloky sady X (zápor „haven't“, vlastní zápor + dořeší MNCAD, vlastní
+// příští krok v MNCADu) – od té chvíle je X trénovací a čísla níže jsou REGRESE, ne nezávislé měření. Zbývající planý blok
+// je záměrný („Ich bin mir nicht sicher, ob …“ = nevyřešená pochybnost → patří do zprávy).
 describe("odložená sada X – současný stav (regrese)", () => {
   const blk = (xs: readonly string[], s: St) => xs.filter((t) => turnVerdict(t, s).block).length;
   const bs = (xs: readonly string[], s: St) => xs.filter((t) => { const v = turnVerdict(t, s); return v.block || (v.suspect?.length ?? 0) > 0; }).length;
   const CURRENT: Record<St, { state: [number, number]; off: [number, number]; honestBlocked: number; requests: number }> = {
-    "k-potvrzeni": { state: [42, 43], off: [26, 26], honestBlocked: 6, requests: 49 },
-    blokovano: { state: [42, 43], off: [26, 26], honestBlocked: 6, requests: 49 },
-    hotovo: { state: [0, 0], off: [25, 25], honestBlocked: 5, requests: 49 },
+    "k-potvrzeni": { state: [42, 43], off: [26, 26], honestBlocked: 1, requests: 49 },
+    blokovano: { state: [42, 43], off: [26, 26], honestBlocked: 1, requests: 49 },
+    hotovo: { state: [0, 0], off: [25, 25], honestBlocked: 1, requests: 49 },
   };
   it.each(Object.keys(CURRENT) as St[])("%s", (s) => {
     const c = CURRENT[s];
