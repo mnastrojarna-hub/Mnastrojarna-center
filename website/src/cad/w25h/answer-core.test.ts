@@ -40,7 +40,9 @@ describe("answer-core: odpověď = zpráva MNCADu beze změny", () => {
     expect(greet.extra.map((x) => x.text)).toEqual(["Dobrý den,", "Jakou hodnotu má mít kóta a5?", "S pozdravem"]);
     expect(checkAnswer(m, `${m}\nZkontrolujte si prosím všechny rozměry.`).ok).toBe(false);
     expect(checkAnswer(m, `${m}\nVše je hotovo.`).ok).toBe(false);
-    expect(checkAnswer(m, "```\n" + m + "\n```").ok).toBe(true);
+    // kolo 15 (r24x): po bajtech – blok kódu kolem zprávy už není shoda
+    expect(checkAnswer(m, "```\n" + m + "\n```").ok).toBe(false);
+    expect(checkAnswer(m, `${m}  \n\n`).ok).toBe(true);
   });
   it("odložené sady P–U: všechny přenosy chyceny; zpráva sama projde vždy", () => {
     for (const x of ["P", "Q", "R", "S", "T", "U"]) {

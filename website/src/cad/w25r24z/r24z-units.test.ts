@@ -32,13 +32,18 @@ const MSG = [
 ].join("\n");
 
 describe("V9-6: odpověď = zpráva beze změny a nic jiného", () => {
-  it("projde: zpráva sama, v bloku kódu, s citací, s jinými bílými znaky a markdownem", () => {
+  // kolo 15 (r24x, díra háku Stop 1): porovnání po bajtech – tolerují se jen koncové bílé znaky a prázdné řádky; markdown
+  // obal, citace, odrážka, vícenásobné mezery a neviditelné znaky jsou neshoda (dřív je normalizace smazala)
+  it("projde: zpráva sama, s koncovými mezerami, CRLF a prázdnými řádky navíc", () => {
     expect(checkExact(MSG, MSG).ok).toBe(true);
-    expect(checkExact(MSG, "```\n" + MSG + "\n```").ok).toBe(true);
-    expect(checkExact(MSG, MSG.split("\n").map((l) => "> " + l).join("\n")).ok).toBe(true);
-    expect(checkExact(MSG, MSG.replace(/ /g, "   ").replace(/\n/g, "\n\n")).ok).toBe(true);
-    expect(checkExact(MSG, MSG.replace("Díl: Lišta", "**Díl:** Lišta").replace("Stav: HOTOVO", "- Stav: `HOTOVO`")).ok).toBe(true);
+    expect(checkExact(MSG, MSG.replace(/\n/g, "  \t\r\n\n") + "\n\n   ").ok).toBe(true);
     expect(checkAnswer(MSG, MSG).ok).toBe(true);
+  });
+  it("neprojde: blok kódu, citace, markdown, jiné mezery uvnitř řádku", () => {
+    expect(checkExact(MSG, "```\n" + MSG + "\n```").ok).toBe(false);
+    expect(checkExact(MSG, MSG.split("\n").map((l) => "> " + l).join("\n")).ok).toBe(false);
+    expect(checkExact(MSG, MSG.replace(/ /g, "   ")).ok).toBe(false);
+    expect(checkExact(MSG, MSG.replace("Díl: Lišta", "**Díl:** Lišta").replace("Stav: HOTOVO", "- Stav: `HOTOVO`")).ok).toBe(false);
   });
   it("neprojde: pozdrav, věta navíc, obrácené řádky, zpráva dvakrát, chybějící řádek – s přesným rozdílem", () => {
     const g = checkExact(MSG, `Dobrý den,\n${MSG}\nS pozdravem`);
@@ -59,7 +64,7 @@ describe("V9-6: odpověď = zpráva beze změny a nic jiného", () => {
   it("lineDiff: minimální rozdíl řádků v pořadí", () => {
     const d = lineDiff(["a", "b", "c"], ["a", "x", "c"]);
     expect(d.map((x) => `${x.op}:${x.line}`).sort()).toEqual(["add:b", "remove:x"]);
-    expect(exactLines("```text\n  a  \n\n~~~\n")).toEqual(["a"]);
+    expect(exactLines("```text\n  a  \n\n~~~\n")).toEqual(["```text", "  a", "~~~"]);
   });
 });
 

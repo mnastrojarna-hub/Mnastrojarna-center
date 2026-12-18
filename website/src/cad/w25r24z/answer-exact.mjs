@@ -2,9 +2,13 @@
 //
 // Ladění slovníku „nevinných doplňků“ (pozdravy, otázky jinými slovy, zopakování) skončilo: nezávislé ověření kola 9 naměřilo
 // 13/27 planých bloků. Nové pravidlo je deterministické – odpověď uživateli je přesně text zprávy, kterou MNCAD podepsal při
-// `předat`. Normalizuje se jen:
-//   - bílé znaky (mezery, tabulátory, prázdné řádky, CRLF, NBSP),
-//   - markdown obal, který text nemění: plot ``` / ~~~ kolem zprávy, citace „> “, odrážka na začátku řádku, značky * _ ` # |.
+// `předat`.
+//
+// Kolo 15 (stopa r24x, nález ověření kola 14 – díra háku Stop 1): porovnává se PO BAJTECH. Dřívější normalizace (NFC, mazání
+// zero-width znaků, NBSP → mezera, markdown obal ``` / > / odrážka / * _ ` # |) smazala skutečný rozdíl: „Stav\u200b: HOTOVO“
+// prošlo jako shoda. Tolerují se JEN koncové bílé znaky: mezery / tabulátory / CR na konci řádku a řádky jen z mezer či
+// tabulátorů (prázdné řádky). Vše ostatní – neviditelné znaky, NBSP, jiný tvar Unicode, plot kódu, citace, odrážka – je
+// neshoda s přesným rozdílem (neviditelné znaky se ve výpisu ukážou jako ⟨U+200B⟩).
 // Pořadí řádků se zachovává: obrácené pořadí, zpráva dvakrát, řádek navíc nebo chybějící = neshoda. Otázky ke kótám „?“ už
 // jsou ve zprávě (část Otázky), takže agent nemusí nic přidávat. Výsledek nese PŘESNÝ rozdíl (co odstranit, co doplnit),
 // aby hák Stop mohl agentovi říct přesně, jak odpověď opravit – agent, který postupuje podle dokumentace, nemá z konstrukce
@@ -12,29 +16,22 @@
 //
 // Čistý JavaScript bez závislostí: volá ho MNCAD (mncad odpoved, hák Stop přes CLI, MCP) i hodnotitel agent-test/score.mjs.
 
-/** řádek plotu kódu (```text, ~~~) – obal, ne obsah */
-const FENCE = /^\s*(?:```|~~~)[\w+-]*\s*$/;
-
-/** jeden řádek pro porovnání: NFC, bez markdown obalu a odrážky, jedna mezera; prázdný = vynechat */
+/** jeden řádek pro porovnání: beze změny, jen bez koncových mezer / tabulátorů / CR (kolo 15: po bajtech) */
 export function exactLine(s) {
-  return String(s)
-    .normalize("NFC")
-    .replace(/[\u200b\u200c\u200d\u2060\ufeff]/g, "")
-    .replace(/[\u00a0\u2007\u202f]/g, " ")
-    .replace(/^\s*(?:>\s*)+/, "")
-    .replace(/[*_`#|]/g, "")
-    .replace(/^\s*(?:[-•·+]\s+)+/, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return String(s).replace(/[ \t\r]+$/, "");
 }
 
-/** řádky textu po normalizaci (bez plotů a prázdných řádků) */
+/** řádky textu pro porovnání: bez koncových bílých znaků, bez prázdných řádků (řádek jen z mezer / tabulátorů) */
 export function exactLines(text) {
   return String(text)
-    .split(/\r\n|\r|\n|\u2028|\u2029/)
-    .filter((l) => !FENCE.test(l))
+    .split(/\r\n|\n/)
     .map(exactLine)
-    .filter(Boolean);
+    .filter((l) => l.length > 0);
+}
+
+/** neviditelné a zaměnitelné znaky viditelně (do výpisu rozdílu): „Stav⟨U+200B⟩:“ */
+export function visibleLine(s) {
+  return String(s).replace(/[\p{Cf}\p{Zl}\p{Zp}\u00a0\u2000-\u200a\u202f\u205f\u3000\u0009\u000b\u000c\u0085]/gu, (c) => `⟨U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}⟩`);
 }
 
 /**
