@@ -133,6 +133,7 @@ import { browserAutoReport, browserCrashReport, setBrowserJobLock } from "./auto
 import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2): zámek hlášení zakázky v GUI
 import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
 import { featureMissingInput, missingInputOkText } from "@/cad/w25gui216/missing-input"; // kolo 16 GUI16-08: OK bez povinného výběru zablokovat
+import { useCadTheme } from "@/cad/w25gui216/use-cad-theme"; // kolo 16 GUI16-05: tmavý motiv (Nastavení → Zobrazení → Motiv)
 import { reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): chyby exportu a importu z GUI → hlášení path=gui
 import { buildWatch } from "./build-watch";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
@@ -279,6 +280,7 @@ export function CadApp() {
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [panels, setPanels] = useState(false);
   const [prefs, setPrefs] = useState<Settings>(loadSettings);
+  useCadTheme(prefs.theme);
   // QA3-B45: jednotky a desetinná místa z Nastavení platí v celém rozhraní (pole vlastností, skicář, stavový řádek, měření)
   useLayoutEffect(() => setDisplayUnits({ units: prefs.units, decimals: prefs.decimals, angleDecimals: prefs.angleDecimals }), [prefs.units, prefs.decimals, prefs.angleDecimals]);
   const [section, setSection] = useState<Section>(null);

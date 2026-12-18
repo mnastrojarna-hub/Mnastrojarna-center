@@ -160,6 +160,10 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
 
           {tab === "display" && (
             <>
+              {/* kolo 16 GUI16-05: tmavý / světlý motiv panelů, pásu karet a dialogů (výkres zůstává na bílém papíře) */}
+              <Field label={tr("Motiv aplikace")} hint={tr("tmavý motiv: panely, pás karet a dialogy; výkres zůstává na bílém papíře")}>
+                <Segmented value={draft.theme ?? "system"} options={[{ v: "system", l: tr("Podle systému") }, { v: "light", l: tr("Světlý") }, { v: "dark", l: tr("Tmavý") }]} onChange={(v) => set("theme", v)} />
+              </Field>
               <Field label={tr("Výchozí styl zobrazení")}>
                 <select value={draft.display} onChange={(e) => set("display", e.target.value as DisplayMode)} className={selectCls}>
                   <option value="shadedEdges">{tr("Stínovaný s hranami")}</option>

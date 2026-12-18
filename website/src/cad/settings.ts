@@ -8,6 +8,8 @@ export type Settings = {
   /** revize výchozích hodnot (migrace uložených nastavení) */
   rev?: number;
   // zobrazení
+  /** motiv aplikace (vlna 25 kolo 16, GUI16-05): podle systému (výchozí) / světlý / tmavý – w25gui216/dark-theme.ts */
+  theme?: import("./w25gui216/dark-theme").CadTheme;
   display: DisplayMode;
   bg: string;
   ortho: boolean;

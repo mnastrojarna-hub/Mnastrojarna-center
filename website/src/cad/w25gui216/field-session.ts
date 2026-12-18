@@ -47,7 +47,7 @@ export class FieldSession {
 /** textové pole, které otevírá relaci (input text-like, textarea) */
 export function isTextField(t: EventTarget | null): boolean {
   if (!t || typeof (t as { tagName?: unknown }).tagName !== "string") return false;
-  const el = t as { tagName: string; type?: string };
+  const el = t as unknown as { tagName: string; type?: string };
   if (el.tagName === "TEXTAREA") return true;
   if (el.tagName !== "INPUT") return false;
   return !/^(checkbox|radio|file|button|submit|reset|range|color|image|hidden)$/i.test(el.type ?? "text");
