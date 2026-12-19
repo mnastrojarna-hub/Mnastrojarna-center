@@ -6,6 +6,7 @@
  * a stopa bodu komponenty. Výsledek = tabulka poloh a natočení po krocích (CSV).
  * Čisté funkce bez jádra (geometrii ploch dodá volající jako v řešiči vazeb).
  */
+import { yielder } from "./yield-main";
 import type { InterferenceStats } from "./asm-kernel";
 import { clashCsvCell, leafLabel, motionClashSummary } from "./clash-report";
 import { isFault, type MaybeClassified } from "./clash-rules";
@@ -667,7 +668,10 @@ export async function runMotion(
       unguided.set(root, u);
     }
   };
+  // kolo 17f: řešič vazeb běží v prohlížeči na hlavním vlákně – po krocích předá řízení (překreslení, ukazatel průběhu, Zrušit)
+  const breathe = yielder();
   for (let k = 0; k <= n; k++) {
+    await breathe();
     if (opts.cancel?.()) break;
     const t = (duration * k) / n;
     const tStep = now();
