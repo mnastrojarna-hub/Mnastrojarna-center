@@ -19,3 +19,7 @@ svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje 
 svar vynechán na {0} z {1} hran ({2}) – pod ramenem svaru není plocha druhého dílu (svar by visel ve vzduchu)	Naht an {0} von {1} Kanten ausgelassen ({2}) – unter dem Nahtschenkel ist keine Fläche des anderen Teils (die Naht hinge in der Luft)
 vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)	fügt das Teil aus einem geöffneten Tab als Komponente ein (Kopie – Bearbeiten im Kontext ändert sie nur in der Baugruppe)
 Ze souboru… (.mncad, STEP, IGES, STL)	Aus Datei… (.mncad, STEP, IGES, STL)
+# rady ke kódům weld.unsupported / weld.overhang (CODE_ADVICE – překládá se dynamicky)
+#!dynamic
+pod ramenem koutového svaru není na části hran plocha druhého dílu (lícující čelo) – tyto hrany se vynechaly; oprava: jiné hrany (stěna stojí na druhém dílu) nebo upravený svar; dokud bod trvá, stav výstupu je PRACOVNÍ	unter dem Kehlnahtschenkel liegt an einigen Kanten keine Fläche des anderen Teils (bündige Stirnseite) – diese Kanten wurden ausgelassen; Abhilfe: andere Kanten (die Wand steht auf dem anderen Teil) oder eine angepasste Naht; solange der Punkt offen ist, ist der Ausgabestatus ARBEITSSTAND
+rameno koutového svaru přesahuje plochu druhého dílu: kratší úsek nebo jiná hrana; dokud bod trvá, stav výstupu je PRACOVNÍ	der Kehlnahtschenkel steht über die Fläche des anderen Teils hinaus: kürzerer Abschnitt oder andere Kante; solange der Punkt offen ist, ist der Ausgabestatus ARBEITSSTAND

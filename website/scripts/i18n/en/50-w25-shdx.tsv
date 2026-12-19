@@ -19,3 +19,7 @@ svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje 
 svar vynechán na {0} z {1} hran ({2}) – pod ramenem svaru není plocha druhého dílu (svar by visel ve vzduchu)	weld left out on {0} of {1} edges ({2}) – there is no face of the other part under the weld leg (the weld would hang in the air)
 vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)	inserts the part from an open tab as a component (a copy – editing in context changes it only in the assembly)
 Ze souboru… (.mncad, STEP, IGES, STL)	From file… (.mncad, STEP, IGES, STL)
+# rady ke kódům weld.unsupported / weld.overhang (CODE_ADVICE – překládá se dynamicky)
+#!dynamic
+pod ramenem koutového svaru není na části hran plocha druhého dílu (lícující čelo) – tyto hrany se vynechaly; oprava: jiné hrany (stěna stojí na druhém dílu) nebo upravený svar; dokud bod trvá, stav výstupu je PRACOVNÍ	there is no face of the other part under the fillet weld leg on some edges (flush end) – those edges were left out; fix: other edges (where the wall stands on the other part) or an adjusted weld; while the point is open, the output state is WORKING
+rameno koutového svaru přesahuje plochu druhého dílu: kratší úsek nebo jiná hrana; dokud bod trvá, stav výstupu je PRACOVNÍ	the fillet weld leg overhangs the face of the other part: a shorter segment or another edge; while the point is open, the output state is WORKING
