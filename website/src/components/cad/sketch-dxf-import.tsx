@@ -10,6 +10,7 @@ import { DXF_UNIT_MM, dxfForSketch, dxfImportMessage, fmtMm as fmt, type DxfUnit
 import { tr } from "@/cad/i18n";
 import type { SketchEntity } from "@/cad/types";
 import { Btn, Field, Modal, Segmented, Toggle, inputCls } from "./ui";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** Výběr souboru .dxf přímo z kliknutí (bez skrytého pole v aplikaci); null = zrušeno. */
 export function pickDxfFile(): Promise<{ name: string; text: string } | null> {
@@ -66,6 +67,10 @@ export function SketchDxfImportDialog({ file, sketchName, onClose, onImport }: {
       return { r: null, err: e instanceof Error ? e.message : String(e) };
     }
   }, [file.text]);
+  // vlna 25 kolo 4 (A19): nečitelný DXF ukázaný v dialogu → hlášení (jednou na otisk)
+  useEffect(() => {
+    if (info.err) reportGuiError("sketch.dxf");
+  }, [info.err]);
   const layers = info.r?.layers ?? [];
   const used = layers.filter((l) => !off.includes(l.name)).map((l) => l.name);
   const res = useMemo(() => {

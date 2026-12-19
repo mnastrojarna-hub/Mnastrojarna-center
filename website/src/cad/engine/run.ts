@@ -27,6 +27,7 @@ import { reportLostRefs } from "./lost-refs";
 import { docMateConflicts, reportMateConflicts } from "./mate-conflicts";
 import { reportMaterialConflicts } from "./bom-notes";
 import { StrictState, type StrictMark } from "./strict";
+import { blockNeutralOp, sheetDimOp } from "../w25msg4/open-point";
 import { RunVerifier, verifyKey } from "./verify";
 import { freshenRunDoc } from "./spring-fresh";
 import { statusKv } from "./kv";
@@ -39,6 +40,7 @@ import { ReportBuilder } from "./protocol";
 import type { Entry, RunOptions, RunReport } from "./protocol-types";
 import { docKeyOf, flush, runOf, type EngineRun } from "./run-doc";
 import { withValidity } from "./validity-store";
+import { journalRows, jobStartLine, recordRunJournal } from "./job-run";
 import { MAX_DEPTH } from "../assembly";
 import type { Workspace } from "./workspace";
 
@@ -102,6 +104,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   setNotesSiblings(() => ws.listDocs().map((x) => x.doc));
   const hooks = o.hooks ?? {};
   const now = host.now ?? (() => Date.now());
+  const runStartIso = new Date(now()).toISOString();
   const log = new ConsoleLog(rb);
   // prázdný skript za dokumenty otevřenými volajícím (CLI `--open` bez skriptu) není chyba – dokumenty se jen ověří
   const prog = !text.trim() && o.preloaded?.length ? { ops: [], errors: [], warnings: [] } : parseAgentText(text);
@@ -174,7 +177,9 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
       for (const op of stopOn(rb.entries.slice(b0), 0) ? [] : prog.ops) {
         if (o.signal?.aborted) throw new CadCancelled(); // zrušený běh: další řádky se neprovedou
         // konec bloku příkazů výkresu (jiný příkaz nebo přepnutí listu): nálezy bloku na jeho řádky
-        if (draw.open && (op.k !== "drawingCmd" || op.cmd.k === "sheet") && (await closeBlock())) break;
+        // kolo 13 (msg4): `kóta aN …` blok výkresu neuzavře – stav listu se posoudí po celém bloku (w25msg4/open-point.ts);
+        // kolo 14 (drw5): ani `zadání` / `přísně` – nemění model ani list
+        if (draw.open && (op.k !== "drawingCmd" || op.cmd.k === "sheet") && !sheetDimOp(op) && !blockNeutralOp(op) && (await closeBlock())) break;
         const label = opLabel(op);
         const before = rb.entries.length;
         const addedBefore = run.added.length;
@@ -218,13 +223,17 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         // přímo upravené prvky (i ty, které běh sám přidal) a místo v historii, od kterého operace model změnila: výsledek
         // prvku pak jde na řádek poslední operace, která změnila jeho nebo cokoli před ním (22i)
         const touched = run.touched?.length ? run.doc.features.filter((f) => run.touched!.includes(f.id) && !added.some((x) => x.id === f.id)) : [];
-        const sameDoc = verifyKey(ctx) === keyBefore;
+        const key = verifyKey(ctx);
+        const sameDoc = key === keyBefore;
         verify.note([...added, ...touched], op.line, sameDoc ? changedFrom(docBefore, run.doc, { names: false }) : null, sameDoc && sigBefore !== null && modelSig(run.doc) !== sigBefore);
         // dokument, ze kterého běh odešel (nový díl, záložka, normálie), se postaví hned – jeho prvky se neohlásí bez stavby
         // JSON dokument / otevřený soubor: ověří se jako celek (prvky bez ✓) a výsledek jde na řádek načtení
-        if (op.k === "doc" || (op.k === "open" && !failed)) verify.loaded(verifyKey(ctx), run.doc, op.line);
+        const opened = op.k === "open" && !failed;
+        if (op.k === "doc" || opened) verify.loaded(key, run.doc, op.line);
         const left = verify.switched();
         if (left) await verify.verifyDoc(left);
+        // Přísné otevření musí znát výsledek celé stavby včetně platnosti tělesa, než smyčka pustí další příkaz.
+        if (opened && strict.on) await verify.verifyDoc(key, op.line);
         // prvky dílu upraveného v kontextu, které selhaly při `sestava hotovo`: ohlásilo je ověření dílu, jinak řádek operace
         for (const x of run.partFailures?.splice(0) ?? []) if (!verify.hasFailure(x.doc, x.name)) log.coded(op.line, "feature.failed", { doc: x.doc, args: [x.name, x.error] });
         // přísný režim: model se postaví po každé operaci, která ho změnila (bez sítě, přírůstkově) – stop na řádku prvku
@@ -234,7 +243,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         });
         // popis plochy / oblastní úprava v modelu (vlna 23) mění list výkresu a JSON dokument s listy je přináší – list se
         // vyhodnotí jako po příkazu výkresu (pravidla poznámek, R7)
-        if (op.k === "drawingCmd" || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
+        if (op.k === "drawingCmd" || (draw.open && sheetDimOp(op)) || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
         hooks.opEnd?.(op.line, label, now() - t0, { doc: runOf(ctx).doc, tab: runOf(ctx).openNew && !runOf(ctx).tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null) });
         const fresh = rb.entries.slice(before);
         if (stopOn(fresh, op.line)) break;
@@ -245,7 +254,10 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
       // listy, které běh měnil, v konečném stavu (normální režim jednou na konci, přísný doplní změny po bloku)
       if (!rb.stopped) stopOn(await draw.finish((k) => verify.docOf(k)), null);
     }
-    return await finishRun(ctx, featureLine, now, verify, stopOn);
+    const text = await finishRun(ctx, featureLine, now, verify, stopOn);
+    // deník zakázky (vlna 25 – engine/job-run.ts): řádek za každý příkaz běhu do zakázky aktivního dokumentu
+    recordRunJournal(ws.present(), journalRows(prog.ops, rb.entries, srcLines, new Date(now()).toISOString(), rb.stopped ?? null), runStartIso, jobStartLine(prog.ops));
+    return text;
   } catch (e) {
     if (!isCancelled(e)) throw e;
     // zrušeno tlačítkem Zrušit: rozpracovaný dokument se nezapíše; jádro se znovu připraví nad dosavadním dokumentem

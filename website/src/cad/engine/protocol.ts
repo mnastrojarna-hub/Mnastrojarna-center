@@ -42,6 +42,7 @@ import { tr } from "../i18n";
 import type { DocSummary, Entry, Level, OpTiming, OutFile, Overflow, RunReport, ShareInfo } from "./protocol-types";
 import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
+import { shortWithHeader } from "../w25cli16/header-budget";
 
 export const PROTOCOL_HEAD = "MNCAD/1";
 export const OVERFLOW_FILE = "protocol-full.txt";
@@ -63,6 +64,10 @@ export const GRAMMAR = {
   link: /^O (\S+) exp=(\d{4}-\d{2}-\d{2}|none) mode=(store|self|link)$/,
   overflow: /^… \d+ entries \d+B in protocol-full\.txt$/,
   sum: /^Σ (.*)$/,
+  // hlavička stavu za Σ (vlna 25 – engine/agent-state.ts): stav zakázky a pět verdiktů, pravidlo pro další krok, rada ke kódu
+  job: /^J job=\S+(?: [a-z.]+=\S+)*$/,
+  rule: /^P \S.*$/,
+  advice: /^\? ([a-z0-9]+(?:[.-][a-z0-9]+)*) (.*)$/,
 } as const;
 export type GrammarKind = keyof typeof GRAMMAR;
 /** druh řádku podle gramatiky (null = řádek gramatice neodpovídá) */
@@ -739,8 +744,12 @@ export function finalizeReport(r: RunReport, o: FinalizeOptions = {}): RunReport
   const { console: _console, ...rest } = r; // text konzole prohlížeče se do JSON / HTTP nepřenáší
   void _console;
   const merged: RunReport = { ...rest, entries: withEntryIds(mergeEntries(r.entries)) }; // stabilní id záznamů (vlna 22, bod 15)
-  const s = shortProtocol(merged, o);
-  const out: RunReport = { ...merged, protocol: s.text };
+  // hlavička stavu J / P / ? (vlna 25) se počítá do téhož tvrdého rozpočtu: stručný protokol dostane rozpočet bez ní
+  // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mncad, konzole – jedno místo)
+  // kolo 16 (CLI16-07): řádků rady jen tolik, aby stručný protokol nesl všechna ✗ (a ⚠) – w25cli16/header-budget.ts
+  const hs = r.agent ? shortWithHeader(merged, r.agent, askedBudget(o.budget), (b) => shortProtocol(merged, { ...o, budget: b })) : null;
+  const s = hs ? (hs.s as ShortProtocol) : shortProtocol(merged, o);
+  const out: RunReport = { ...merged, protocol: s.text, ...(hs && r.agent ? { agent: { ...r.agent, adviceShown: hs.shown } } : {}) };
   if (s.overflow) out.overflow = s.overflow;
   else delete out.overflow;
   if (o.full) out.full = formatFull(merged);

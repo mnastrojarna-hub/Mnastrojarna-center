@@ -1,0 +1,17 @@
+# vlna 25 kolo 9, stopa a21f – A21: změna „X bude N“, materiál a tolerance ze zadání, zahloubení, kapsa, deska jako část, polohy od hran
+{0}: půdorys modelu {1} × {2}	{0}: model footprint {1} × {2}
+{0}: v modelu není kvádr těchto rozměrů (kvádry: {1})	{0}: the model has no box of these dimensions (boxes: {1})
+díra {0}: zahloubení ze zadání{1} v modelu není	hole {0}: the counterbore from the brief{1} is not in the model
+hloubka kapsy {0}: model {1}, zadání {2}	pocket depth {0}: model {1}, brief {2}
+hloubka zahloubení díry {0}: model {1}, zadání {2}	counterbore depth of hole {0}: model {1}, brief {2}
+kapsa {0} není uprostřed: model střed {1}; {2}, střed plochy {3}; {4}	pocket {0} is not centred: model centre {1}; {2}, face centre {3}; {4}
+kapsa {0} ze zadání v modelu není (odebrané kvádry: {1})	pocket {0} from the brief is not in the model (cut boxes: {1})
+materiál ze zadání {0} – model ho nemá (materiál {1}); doplň: materiál {0}	material from the brief {0} – the model does not have it (material {1}); add: material {0}
+materiál: zadání {0}, model {1}	material: brief {0}, model {1}
+poloha díry {0}: model {1}; {2}, zadání {3}	hole position {0}: model {1}; {2}, brief {3}
+tolerance Ø{0} {1} ze zadání – na výkrese není kóta Ø{0}	tolerance Ø{0} {1} from the brief – the drawing has no Ø{0} dimension
+tolerance Ø{0} {1} ze zadání – výkres není, tolerance se nedá ověřit	tolerance Ø{0} {1} from the brief – there is no drawing, the tolerance cannot be verified
+tolerance Ø{0} {1} ze zadání na výkrese chybí – výkres tolerance aN {1}	tolerance Ø{0} {1} from the brief is missing on the drawing – drawing tolerance aN {1}
+tolerance Ø{0}: zadání {1}, výkres {2}	tolerance Ø{0}: brief {1}, drawing {2}
+zahloubení díry {0}: model Ø{1}, zadání Ø{2}	counterbore of hole {0}: model Ø{1}, brief Ø{2}
+změna „{0}“ ({1} {2}) – MNCAD nepozná, kterého rozměru zadání se týká; potvrď ho u uživatele (R23)	change “{0}” ({1} {2}) – MNCAD cannot tell which dimension of the brief it refers to; confirm it with the user (R23)

@@ -13,6 +13,7 @@
 import { tr } from "./i18n";
 import type { DrawingOptions, ViewKey, ViewRotation } from "./drawing";
 import { isPlaceTop, parseDrawingViews, type ViewsCmd } from "./agent-drawing-views";
+import { parseDrawingQr, type QrCmd } from "./agent-drawing-qr";
 import type { FitShow } from "./drawing-fits";
 import { sectionText } from "./drawing-section";
 import type { GdtSymbol, PlaneName, Vec2 } from "./types";
@@ -67,6 +68,8 @@ export type DrawingCmd =
   | { k: "dimfill"; what: "all" | "size" | "pos"; only?: number[]; full?: true }
   /** pomocné pohledy, řezy lomenou čarou, částečné řezy, přerušení, uložení, značky revizí, zóny (cad/agent-drawing-views.ts) */
   | { k: "views"; cmd: ViewsCmd }
+  /** nativní QR kód odkazu na listu (vlna 25 a15b – cad/agent-drawing-qr.ts, cad/drawing-qr.ts) */
+  | QrCmd
   /** údaje u razítka: poznámka, nepředepsané tolerance, hrany, drsnost */
   | { k: "meta"; field: "note" | "tolerance" | "edges" | "roughness"; value: string }
   /** stav výkresu: aktivní list, zadaný list nebo všechny */
@@ -394,6 +397,8 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   const rt = rawTokens(raw ?? tokens.map((t) => (/\s/.test(t) ? `"${t}"` : t)).join(" "));
   const vw = parseDrawingViews(rt);
   if (vw) return vw.op === "fit-set" ? { k: "tol", target: vw.target, tol: vw.code, fit: true, ...(vw.show ? { show: vw.show } : {}) } : { k: "views", cmd: vw };
+  const qr = parseDrawingQr(rt); // vlna 25 a15b: nativní QR kód odkazu na listu (cad/agent-drawing-qr.ts)
+  if (qr) return qr;
   const more = parseDrawingMore(rt);
   if (more) return more;
   const sub = SUB[fold(tokens[0])];
@@ -680,6 +685,8 @@ function parseDrawingMore(rt: RawTok[]): DrawingCmd | null {
   if (!head || head.q || head.key) return null;
   const sub = SUBS_MORE[fold(head.s)];
   const rest = rt.slice(1);
+  // kolo 13 (int13): DE „zeichnung neu berechnen [alle]“ (tak ho radí hlášky) = přepočet, ne nový výkres „berechnen“
+  if (fold(head.s) === "neu" && rest[0] && !rest[0].q && fold(rest[0].s) === "berechnen" && (rest.length === 1 || (rest.length === 2 && isKw(rest[1], ALL_W)))) return { k: "recompute", ...(rest.length === 2 ? { all: true } : {}) };
   // více výkresů dílu a export (w13): výkres nový ["název"] · výkres výkresy … · výkres export pdf [vše|list N]
   if (isKw(head, NEW_DRAWING_W)) return { k: "drawings", op: "new", ...(rest[0] ? { name: rest.map((t) => t.s).join(" ") } : {}) };
   if (isKw(head, DRAWINGS_W)) return parseDrawings(rest);

@@ -1,0 +1,21 @@
+; místo: {0}	; location: {0}
+„{0}“ je načtené těleso (import) – nemá nástrojové těleso, pole opakuje nástroje prvků, ne celá tělesa. Náhrada: vložte díl „{1}“ do sestavy a použijte pole komponent (sestava pole "{1}" kruhové N), nebo tvar vymodelujte nativně (vysunutí, šablonování…) a opakujte ten prvek	“{0}” is an imported body (import) – it has no tool body; a pattern repeats feature tools, not whole bodies. Alternative: insert part “{1}” into an assembly and use a component pattern (assembly pattern "{1}" circular N), or model the shape natively (extrude, loft…) and repeat that feature
+„{0}“ je potlačený – nestaví se, nástroj nemá	“{0}” is suppressed – it is not built and has no tool
+„{0}“ je skica nebo pomocný prvek bez tělesa – opakujte prvek, který z něj vznikl (vysunutí, rotace…)	“{0}” is a sketch or reference feature without a body – repeat the feature created from it (extrude, revolve…)
+„{0}“ upravuje celé těleso – nemá vlastní nástroj, pole ho opakovat neumí; opakujte prvek, který tvar přidal nebo odebral	“{0}” modifies the whole body – it has no tool of its own, a pattern cannot repeat it; repeat the feature that added or removed the shape
+Hladké šablonování přepočteno tak, aby procházelo všemi profily přesně (odchylka {0} mm): výchozí aproximace se od profilu {1} odchylovala o {2} mm a sjednocení s tělesem neprošlo kontrolou. Sjednocení ověřeno: přesná kontrola platná, přidaný objem {3} mm³.	Smooth loft recomputed to pass exactly through all profiles (deviation {0} mm): the default approximation deviated from profile {1} by {2} mm and the union with the body failed the check. Union verified: exact check valid, added volume {3} mm³.
+hrany E{0}	edges E{0}
+interpolace stupně {0}	interpolation of degree {0}
+jádro nevrátilo těleso	the kernel returned no body
+nástroj mimo těleso {0} mm³ + průnik {1} mm³ ≠ nástroj {2} mm³ (jádro průnik nenašlo celý)	tool outside body {0} mm³ + overlap {1} mm³ ≠ tool {2} mm³ (the kernel did not find the whole overlap)
+objem {0} mm³, očekáváno {1} mm³ (těleso + přidaná část)	volume {0} mm³, expected {1} mm³ (body + added part)
+plocha F{0} u profilu {1} (střed vady [{2}])	face F{0} near profile {1} (defect centre [{2}])
+počet těles {0}	number of bodies {0}
+Pole nejde přidat k tělesu jako jedno platné těleso – vyzkoušeno {0} postupů ({1}). Nejlepší výsledek: {2}{3}. Pole odmítnuto, těleso zůstalo v posledním platném stavu; chybu nahlaste.	The pattern cannot be added to the body as one valid body – {0} methods tried ({1}). Best result: {2}{3}. Pattern rejected, the body stays in its last valid state; please report the error.
+Pole nelze přidat: {0}. Opakovat lze prvky s nástrojovým tělesem: {1}.	Pattern cannot be added: {0}. Features with a tool body can be repeated: {1}.
+Pole opakuje jen prvky s nástrojovým tělesem ({0}).	A pattern repeats only features with a tool body ({0}).
+průnik nástroje s tělesem nejde spočítat	the overlap of the tool with the body cannot be computed
+přesná kontrola: {0} vadných ploch	exact check: {0} faulty faces
+přesný průnik jádra vyšel prázdný, sítě obou dílů se ale protínají (odhad {0} mm³) – NEOVĚŘENO, nahlaste chybu	the exact kernel intersection came out empty, but the meshes of both parts intersect (estimate {0} mm³) – UNVERIFIED, please report the error
+Šablonování nejde přidat k tělesu jako jedno platné těleso – vyzkoušeno {0} postupů ({1}). Nejlepší výsledek: {2}{3}. Prvek odmítnut, těleso zůstalo v posledním platném stavu (vraťte se o krok zpět, nebo upravte profily v uvedeném místě – např. větší přesah kořene do tělesa nebo vzdálenější sousední profily) a chybu nahlaste.	The loft cannot be added to the body as one valid body – {0} methods tried ({1}). Best result: {2}{3}. Feature rejected, the body stays in its last valid state (go back one step, or adjust the profiles at the given location – e.g. more root overlap into the body or adjacent profiles further apart) and report the error.
+vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina	extrude, revolve, hole, primitives (box, cylinder, sphere, cone, tube), sweep, loft, text, thread, spring

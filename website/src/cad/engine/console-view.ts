@@ -24,7 +24,7 @@ const SYM: Record<Level, string> = { ok: "✓", note: "ℹ", warn: "⚠", error:
 export const reportEntries = (r: RunReport): Entry[] => withEntryIds(finalizeReport(r).entries);
 
 /** výchozí souhrn: stručný protokol MNCAD/1 (rozpočet 2 kB) */
-export const summaryText = (r: RunReport): string => finalizeReport(r).protocol;
+export const summaryText = (r: RunReport): string => finalizeReport(r).protocol + (r.autoReport?.lines.length ? `\n${r.autoReport.lines.join("\n")}` : ""); // vlna 25 hl: hlášení, NEHLÁŠENO
 
 /** detail na vyžádání: text konzole (řádky operací, stav dokumentu), jinak plný protokol */
 export const detailText = (r: RunReport): string => r.console ?? formatFull(finalizeReport(r));

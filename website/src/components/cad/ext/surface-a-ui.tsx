@@ -20,6 +20,7 @@ import { setCvGizmo, setSurfOverlay, setSurfPanel } from "../surf-overlay";
 import { registerIcon } from "./icons";
 import { CurvLegend } from "../curv-legend";
 import { registerExtUi, type ExtFormProps } from "./registry";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 // ───────── ikony ─────────
 const I: Record<string, React.ReactNode> = {
@@ -88,6 +89,7 @@ export function SurfAnalysisPanel({ doc, selEdges, surfaceMode, onSurface, curv 
       await fn();
     } catch (e) {
       setErr((e as Error).message);
+      reportGuiError("model.surface", e);
     } finally {
       setBusy(false);
     }
@@ -260,7 +262,7 @@ function CvForm({ f, doc, onChange }: ExtFormProps) {
     let dead = false;
     cad.surfA({ kind: "cv", face, grid }, before).then(
       (r) => !dead && r.kind === "cv" && (setInfo(r.info), setErr(null)),
-      (e) => !dead && (setInfo(null), setErr((e as Error).message)),
+      (e) => !dead && (setInfo(null), setErr((e as Error).message), reportGuiError("model.surface", e)),
     );
     return () => {
       dead = true;

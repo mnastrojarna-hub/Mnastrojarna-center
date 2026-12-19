@@ -7,6 +7,7 @@
  * 0 bez ✗ · 1 ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád vlákna/jádra · 5 časový limit ·
  * 6 limit paměti · 130 přerušeno (SIGINT/SIGTERM).
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,18 +15,20 @@ import { isMainThread, workerData } from "node:worker_threads";
 import { getLang, setLang, tr } from "../i18n";
 import { finalizeReport, formatFull, OVERFLOW_FILE } from "../engine/protocol";
 import type { RunReport } from "../engine/protocol-types";
-import { parseArgs, usageText, UsageError, type CliArgs, type RunArgs, type SelftestArgs } from "./args";
+import { parseArgs, usageText, UsageError, type CliArgs, type ReportArgs, type RunArgs, type SelftestArgs } from "./args";
 import { CliFileSink, prepareOutDir } from "./file-sink";
 import type { JobInit, JobRequest } from "./job";
 import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type ThreadEvent } from "./watchdog";
 import { exportPhaseText } from "../engine/export-phases";
+import { withHeader } from "../engine/agent-header";
+import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 export const SESSION_FILE = "session.mncad-ws";
 
 export type Io = {
   stdout: (s: string) => void;
   stderr: (s: string) => void;
-  readStdin: () => Promise<string>;
+  readStdin: (maxBytes?: number) => Promise<string>;
   cwd: string;
   env: Record<string, string | undefined>;
   /** soubor svazku – vlákno běhu spustí tentýž soubor */
@@ -153,11 +156,13 @@ export function finishOutput(o: Outcome & { report: RunReport }, a: Pick<RunArgs
     }
   }
   if (a.json) return JSON.stringify(fin);
-  return a.full ? (fin.full ?? formatFull(fin)) : fin.protocol;
+  const text = a.full ? (fin.full ?? formatFull(fin)) : fin.protocol;
+  // hlavička stavu za Σ (vlna 25): J (zakázka, pět verdiktů), P (pravidlo pro další krok), ? (rada ke kódu ✗ / ⚠)
+  return fin.agent ? withHeader(text, fin.agent) : text;
 }
 
 async function cmdRun(a: RunArgs, io: Io): Promise<number> {
-  const init = jobInit(io, a.lang, a.shareStore); // dřív než výstupní složka: špatné MNCAD_WASM = kód 3 bez zápisu
+  const init = jobInit(io, a.lang, guardedShareStore(io.env, a.shareStore)); // dřív než výstupní složka: špatné MNCAD_WASM = kód 3 bez zápisu
   let script: string;
   let scriptDir: string | null = null;
   try {
@@ -190,6 +195,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     roots.push(d);
   }
   if (scriptDir) roots.push(scriptDir);
+  if (a.extraRoots) roots.push(...a.extraRoots);
   let resume: Uint8Array | null = null;
   if (a.resume !== undefined) {
     try {
@@ -212,7 +218,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     inputs: { kind: "dirs", roots, explicit: a.open.map((f) => path.resolve(io.cwd, f)) },
     out: { kind: "dir", dir: outDir },
     resume,
-    saveSession: a.resume !== undefined || a.formats !== "none",
+    saveSession: !a.noSession, // vlna 25 kolo 4: i --formats none – další běh --resume relaci potřebuje (T04: ENOENT); kolo 5: overit jen ke čtení
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
   };
@@ -230,6 +236,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     ticker = setInterval(() => {
       if (inFlight && Date.now() - inFlight.at >= 5000) io.stderr(`${inFlight.line === null ? "L-" : `L${inFlight.line}`} ${inFlight.op} … ${Math.round((Date.now() - inFlight.at) / 1000)} s`);
     }, 5000);
+  const jm16 = a.verifyOnly ? null : await import("../w25cli16/run-job-marker"); // kolo 16 (CLI16-10)
+  const preJob = jm16 ? jm16.jobBeforeRun(io.cwd, outDir) : null;
   const off = io.onSignal?.(() => void thread.interrupt());
   let outcome: Outcome;
   try {
@@ -244,12 +252,40 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     io.stderr(`mncad: ${outcome.error}`);
     return 3;
   }
-  io.stdout(finishOutput(outcome, a, sink, io, outcome.kind === "done" ? outcome.session : undefined));
+  // kolo 16 (CLI16-10): zakázka začatá tímto během si zapíše značku jako po mncad start (žádný planý kit.marker-missing)
+  const marked = jm16?.markRunStartedJob(io, outDir, preJob, { version: cliVersion(io.entry), defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT });
+  if (marked) io.stderr(marked);
+  // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-cli.ts) – nikdy nezmění kód ukončení
+  const auto = await autoReportAfterRun(io, a, outDir, outcome.report, script);
+  (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, outDir); // kolo 13 (msg4): J stavu po předání
+  io.stdout(finishOutput(outcome, a, sink, io, outcome.session)); // kolo 16 (CLI16-03): i snímek přerušeného běhu
+  // vlna 25 kolo 8 (r24s): předávací zprávu sestaví MNCAD (predani.txt + stdout) – agent ji předá beze změny
+  const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
+  if (hb && !a.json) io.stdout(hb);
+  for (const l of auto) io.stderr(l);
   return exitCodeFor(outcome);
 }
 
+/**
+ * Automatické hlášení po `mncad run` (vlna 25 hl): modul se načte jen, když běh něco hlásí nebo složka už má stav relace
+ * (podezření na obejití v dalším běhu). Vrací řádky pro stderr.
+ */
+async function autoReportAfterRun(io: Io, a: RunArgs, outDir: string, report: RunReport, script: string): Promise<string[]> {
+  if (a.verifyOnly) return []; // integrace kola 9: `mncad overit` nic neodesílá – dřív vnitřní --no-report v zakázce = planý kit.report-disabled
+  const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
+  if (!hasIssue && !fs.existsSync(path.join(outDir, "mncad-reports.json"))) return [];
+  try {
+    const { cliReporter, reportRun } = await import("./auto-report-cli");
+    const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), noReport: a.noReport, dir: outDir, source: "cli", cwd: io.cwd });
+    const res = await reportRun(rep, report, script, "cli", a.open.map((f) => path.basename(f)));
+    return res?.lines ?? [];
+  } catch (e) {
+    return [tr("ℹ automatické hlášení selhalo: {0}", (e as Error).message)];
+  }
+}
+
 async function cmdSelftest(a: SelftestArgs, io: Io): Promise<number> {
-  const init = jobInit(io, a.lang);
+  const init = jobInit(io, a.lang, guardedShareStore(io.env, undefined));
   const thread = new JobThread({ entry: io.entry, init, maxMemMB: a.maxMem, rssGuard: true });
   const off = io.onSignal?.(() => void thread.interrupt());
   try {
@@ -271,6 +307,102 @@ async function cmdSelftest(a: SelftestArgs, io: Io): Promise<number> {
     off?.();
     await thread.close().catch(() => undefined);
   }
+}
+
+async function readUtf8(input: AsyncIterable<Buffer>, maxBytes = Infinity): Promise<string> {
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  for await (const chunk of input) {
+    bytes += chunk.length;
+    if (bytes > maxBytes) throw new Error(tr("Hlášení musí mít nejvýše {0} bajtů.", maxBytes));
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** `mncad report "…"` / `--flush` / `--status` (vlna 25 hl): týž zpravodaj a stav relace jako `mncad run --out` */
+async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
+  const { cliReporter, frictionRun, reportRun } = await import("./auto-report-cli");
+  const dir = path.resolve(io.cwd, a.out ?? "mncad-out");
+  const useDir = fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? dir : null;
+  const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), dir: useDir, source: "cli", cwd: io.cwd });
+  if (!rep) {
+    io.stderr(tr("mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"));
+    return 1;
+  }
+  if (a.status) {
+    io.stdout(rep.statusLine());
+    return 0;
+  }
+  if (a.flush) {
+    const before = rep.pending;
+    const sent = await rep.flush(50);
+    io.stdout(tr("odesláno {0} z {1} hlášení ve frontě", sent, before) + rep.lossNote()); // kolo 16 (hlas): zahozené / odložené nikdy tiše
+    return sent === before ? 0 : 1;
+  }
+  const res = await reportRun(rep, frictionRun(a.text ?? "", a.lang), `nahlásit "${a.text ?? ""}"`, "cli");
+  for (const l of res?.lines ?? []) io.stderr(l);
+  if (res?.sent) {
+    io.stdout(JSON.stringify({ sent: res.sent }));
+    return 0;
+  }
+  // vlna 25 kolo 8 (jobfix, ver7 P3): hlášení bezpečně ve frontě (soubor složky) = úspěch, kód 0; ≠ 0 jen když se nezařadilo
+  return (await import("../w25jobfix/report-exit")).queuedExit(io, rep, res, useDir);
+}
+
+async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
+  if (a.bypass !== undefined) {
+    // vlna 25 kit: odmítnuté obejití z háku agent kitu → fronta hlášení (cli/bypass-report.ts)
+    const { reportBypass } = await import("./bypass-report");
+    const dir = prepareOutDir(path.resolve(io.cwd, a.out ?? "mncad-out"));
+    const r = await reportBypass({ env: io.env, version: cliVersion(io.entry), dir, rule: a.bypass, tool: a.tool, uuid: () => crypto.randomUUID() });
+    io.stderr(r.line);
+    if (r.ok) io.stdout(JSON.stringify({ queued: r.queued, sent: r.sent, repeated: r.repeated }));
+    return r.ok ? 0 : 1;
+  }
+  if (a.input === undefined) return cmdReportAuto(a, io);
+  const { parseCadIssue, submitCadIssue } = await import("../issue-report");
+  const maxBytes = 32_768;
+  const tooLarge = tr("Hlášení musí mít nejvýše {0} bajtů.", maxBytes);
+  let request: ReturnType<typeof parseCadIssue>;
+  try {
+    let raw: string;
+    if (a.input === "-") {
+      raw = await io.readStdin(maxBytes);
+    } else {
+      const file = path.resolve(io.cwd, a.input);
+      const stat = fs.statSync(file);
+      if (!stat.isFile()) throw new Error(tr("Hlášení musí být soubor JSON."));
+      if (stat.size > maxBytes) throw new Error(tooLarge);
+      raw = await readUtf8(fs.createReadStream(file, { end: maxBytes }), maxBytes);
+    }
+    if (Buffer.byteLength(raw, "utf8") > maxBytes) throw new Error(tooLarge);
+    let json: unknown;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      throw new Error(tr("Hlášení musí být platný JSON."));
+    }
+    request = parseCadIssue(json);
+  } catch (e) {
+    throw new UsageError((e as Error).message);
+  }
+  try {
+    io.stdout(JSON.stringify(await submitCadIssue(request)));
+    return 0;
+  } catch (e) {
+    io.stderr(tr("Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}", request.p_request_id, (e as Error).message));
+    return 1;
+  }
+}
+
+/** značka aktivní zakázky v pracovní složce (vlna 25 kit) */
+async function markJob(io: Io, r: { job: string; kind: string; file: string }, out?: string): Promise<void> {
+  const { cliPath, writeJobMarker } = await import("./job-marker");
+  const file = path.resolve(io.cwd, r.file);
+  // vlna 25 kolo 6: výstupní složka = --out (start --open dokumentu mimo ni nechá dokument na místě; značka i fronta hlášení dřív šly vedle něj)
+  const report = (await import("../w25f/job-report-lock")).reportSnapshot(io.env, { version: cliVersion(io.entry), defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
+  writeJobMarker(io.cwd, { job: r.job, kind: r.kind, out: out !== undefined ? path.resolve(io.cwd, out) : path.dirname(file), file, cli: cliPath(io.entry), node: process.execPath, started: new Date().toISOString(), report });
 }
 
 async function cmdHelp(topic: string[], io: Io): Promise<number> {
@@ -312,16 +444,54 @@ export async function main(argv: string[], io: Io): Promise<number> {
   }
   setLang(args.lang);
   try {
+    // vlna 25 kolo 3 (hook): během zakázky každé volání ověří otisk nastavení Claude Code a háku kitu (w25hook/kit-hook-check.ts)
+    if (!["help", "version", "end", "kit", "start", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
     switch (args.cmd) {
       case "help":
         return await cmdHelp(args.topic, io);
+      case "report":
+        return await cmdReport(args, io);
+      case "start": {
+        // zakázka agenta (vlna 25 – cli/start.ts): dokument se zakázkou, pravidla a text povinných kapitol
+        const { startJobFile, parseStartWords } = await import("./start");
+        parseStartWords(args); // chyba použití dřív než kontrola běžící zakázky
+        // vlna 25 kolo 4 (hook2): běžící zakázku nikdo nepřepíše (kit.marker-overwrite); --open = úprava existujícího dokumentu v zakázce
+        await (await import("../w25hook2/start-guard")).guardStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), out: args.out, via: "cli", open: args.open });
+        const s = args.open !== undefined ? (await import("../w25hook2/start-open")).startOpenFile(args, io.cwd) : startJobFile(args, io.cwd);
+        await markJob(io, s.result, args.out); // vlna 25 kit: značka zakázky pro hák agent kitu (cli/job-marker.ts)
+        // vlna 25 kolo 3 (hook): hák kitu aktivní? otisk nastavení do značky, jinak varování + hlášení kit.hook-missing
+        for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), markerFile: path.join(io.cwd, ".mncad-zakazka.json") })) io.stderr(l);
+        io.stdout(args.json ? JSON.stringify(s.result) : s.text);
+        return 0;
+      }
       case "version":
         io.stdout(args.json ? JSON.stringify({ version: cliVersion(io.entry), node: process.version, platform: `${process.platform}-${process.arch}` }) : `mncad ${cliVersion(io.entry)} (node ${process.version}, ${process.platform}-${process.arch})`);
         return 0;
       case "selftest":
         return await cmdSelftest(args, io);
+      case "overit": {
+        // doklad původu (vlna 25, A10): běh `zakázka ověřit "výstup" "deník"` – kód 0 jen pro NATIVNÍ
+        const { cmdVerify } = await import("./overit");
+        return await cmdVerify(args, io, cmdRun);
+      }
       case "run":
         return await cmdRun(args, io);
+      case "odpoved": // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MNCADu
+        return await (await import("../w25h/answer-check")).cmdAnswer(args, { ...io, version: cliVersion(io.entry) });
+      case "zprava": // vlna 25 kolo 9 (r24m): předávací zprávu znovu zapíše z podepsaného deníku předání
+        return await (await import("../w25r24m/answer-gate")).cmdMessage(args, { ...io, version: cliVersion(io.entry) });
+      case "mcp": {
+        const { mcpMain } = await import("./mcp");
+        return await mcpMain(args, io);
+      }
+      case "end":
+        // vlna 25 kolo 4 (hook2): zakázka se uzavře i v dokumentu (ended=1) a výstupní složka se projde (bypass.suspected)
+        return await (await import("../w25hook2/end-job")).endJob(io, cliVersion(io.entry));
+      case "kit": {
+        const { installKit } = await import("./kit");
+        io.stdout(installKit(args, io));
+        return 0;
+      }
       case "serve": {
         const { serveMain } = await import("./serve");
         return await serveMain(args, io);
@@ -333,6 +503,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
       return 3;
     }
     io.stderr(tr("mncad: neočekávaná chyba: {0}", (e as Error).stack ?? String(e)));
+    // vlna 25 kolo 16 (hlas, HL16-2): pád se vždy nahlásí sám (cli.crash) – dřív o něm fronta nevěděla
+    for (const l of await (await import("../w25hlas16/crash-report")).reportCrash({ argv, cmd: args.cmd, out: (args as { out?: string }).out, cwd: io.cwd, env: io.env, version: cliVersion(io.entry), error: e })) io.stderr(l);
     return 4;
   }
 }
@@ -371,11 +543,7 @@ export async function boot(): Promise<void> {
   const io: Io = {
     stdout: streamWriter(process.stdout),
     stderr: streamWriter(process.stderr),
-    readStdin: async () => {
-      const chunks: Buffer[] = [];
-      for await (const c of process.stdin) chunks.push(c as Buffer);
-      return Buffer.concat(chunks).toString("utf8");
-    },
+    readStdin: (maxBytes) => readUtf8(process.stdin, maxBytes),
     cwd: process.cwd(),
     env: process.env,
     entry: import.meta.url,

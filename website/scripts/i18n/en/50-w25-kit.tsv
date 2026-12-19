@@ -1,0 +1,26 @@
+# vlna 25, stopa kit – MCP server, MNCAD agent kit, hák PreToolUse, mncad end, report --bypass (src/cad/cli/mcp.ts, kit.ts, bypass-report.ts, main.ts, args.ts)
+✓ zádrhel je ve frontě hlášení ({0} neodeslaných) – odešle se příště nebo mncad report --flush	✓ friction is in the report queue ({0} unsent) – it will be sent next time or via mncad report --flush
+✓ zádrhel nahlášen (odesláno {0})	✓ friction reported (sent {0})
+✓ zakázka {0} ukončena – hák agent kitu už neomezuje nástroje v této složce	✓ job {0} ended – the agent kit hook no longer restricts tools in this folder
+aktualizován	updated
+doplněn	extended
+ℹ v této složce neběží žádná zakázka (.mncad-zakazka.json chybí)	ℹ no job is running in this folder (.mncad-zakazka.json is missing)
+MCP server a agent kit (první volba pro agenty): mncad mcp = nástroje start, run, stav, export, nahlasit s pravidly v každé odpovědi; mncad kit = skill, hák a nastavení pro Claude Code (odmítne Python, FreeCAD a ruční CAD soubory během zakázky a nahlásí to); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md	MCP server and agent kit (first choice for agents): mncad mcp = tools start, run, stav, export, nahlasit with the rules in every response; mncad kit = skill, hook and settings for Claude Code (denies Python, FreeCAD and hand-made CAD files during a job and reports it); a human ends the job: mncad end. Guide: https://www.mnastrojarna.cz/cad/agent-kit/README.md
+MNCAD agent kit ({0}) → {1}	MNCAD agent kit ({0}) → {1}
+mncad kit: „{0}“ není platný objekt JSON – opravte ho, nebo ho přejmenujte a spusťte znovu	mncad kit: “{0}” is not a valid JSON object – fix it, or rename it and run again
+mncad kit: složka „{0}“ neexistuje	mncad kit: folder “{0}” does not exist
+mncad kit: složka agent-kit nenalezena vedle mncad.mjs – stáhněte ji z https://www.mnastrojarna.cz/cad/agent-kit/README.md	mncad kit: agent-kit folder not found next to mncad.mjs – download it from https://www.mnastrojarna.cz/cad/agent-kit/README.md
+mncad mcp {0}: MCP server na stdio (výstupní složka {1}) · {2}	mncad mcp {0}: MCP server on stdio (output folder {1}) · {2}
+mncad mcp: neočekávaná chyba: {0}	mncad mcp: unexpected error: {0}
+mncad: automatické hlášení je vypnuté – odmítnuté obejití se nezařadilo	mncad: automatic reporting is off – the denied bypass was not queued
+neznámý nástroj „{0}“ – {1}	unknown tool “{0}” – {1}
+neznámý příkaz „{0}“ – start, run, serve, mcp, end, kit, help, version, selftest, report	unknown command “{0}” – start, run, serve, mcp, end, kit, help, version, selftest, report
+nový	new
+obejití {0} už je ve frontě hlášení této zakázky – jen započteno	bypass {0} is already in this job's report queue – only counted
+odmítnuté obejití {0} je ve frontě hlášení ({1} neodeslaných) – odešle se příště nebo mncad report --flush	denied bypass {0} is in the report queue ({1} unsent) – it will be sent next time or via mncad report --flush
+odmítnuté obejití {0} nahlášeno (odesláno {1})	denied bypass {0} reported (sent {1})
+parametr „{0}“ musí být {1}	parameter “{0}” must be {1}
+ponechán	kept
+Ponechané soubory se liší od kitu – přepsat: mncad kit {0} --force	Kept files differ from the kit – overwrite: mncad kit {0} --force
+začni nástrojem start (zakázka začít) – vrátí pravidla a povinné kapitoly; pak pracuj jen nástroji run, stav, export, nahlasit	start with the start tool (zakázka začít) – it returns the rules and mandatory chapters; then work only with the tools run, stav, export, nahlasit
+Začni: zakázka začít (nástroj MCP start nebo mncad start model "název"); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md	Start: zakázka začít (MCP tool start or mncad start model "name"); a human ends the job: mncad end. Guide: https://www.mnastrojarna.cz/cad/agent-kit/README.md

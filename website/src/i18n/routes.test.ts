@@ -11,7 +11,7 @@ const APP = path.resolve(__dirname, "../app");
 // stránky webu leží ve skupině (site) (hlavička + patička); aplikace CAD je mimo ni
 const fileOf = (l: (typeof LOCALES)[number], p: string, ...rest: string[]) =>
   l === "cs" ? path.join(APP, "(cs)/(site)", p === "/" ? "" : p, ...rest) : path.join(APP, `(${l})`, p.replace(new RegExp(`^/${l}`), `/${l}/(site)`), ...rest);
-const KEYS: PageKey[] = ["home", "services", "cases", "machinery", "quality", "references", "about", "contact", "careers", "privacy", "maintenance"];
+const KEYS: PageKey[] = ["home", "services", "cases", "machinery", "quality", "references", "about", "contact", "careers", "privacy", "maintenance", "cadOverview"];
 
 describe("lokalizované trasy", () => {
   it("každá adresa z tabulky má soubor stránky", () => {

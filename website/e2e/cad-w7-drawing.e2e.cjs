@@ -13,7 +13,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
   const p = await ctx.newPage();
   await p.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
@@ -77,16 +77,18 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   o = await opts();
   ok(o.cuts?.length === 2 && o.cuts[1].kind === 'aligned' && o.cuts[1].pts.length === 3, 'natočený řez uložen (3 body)');
 
-  // ── 4. GUI: přerušení předního pohledu 30…70 (dva kliky) – kóta 100 zůstane ──
+  // ── 4. GUI: přerušení předního pohledu 40…60 (dva kliky) – kóta 100 zůstane ──
+  // přerušení jen v úseku stálého průřezu mezi dírami (ISO 128-30); dřívější 30…70 vedlo přímo osami děr Ø12 (x 30) a Ø8 (x 70)
+  // – kóty poloh k osám v místě přerušení list oprávněně nepřegeneruje
   await busyDone();
   let F = await mapper('front');
   const w0 = F.v.w * F.v.s;
   await p.locator('[data-view-tool="break"]').click();
-  await clickAt(F.at(30, 10));
-  await clickAt(F.at(70, 10));
+  await clickAt(F.at(40, 10));
+  await clickAt(F.at(60, 10));
   await p.waitForTimeout(1500); await busyDone();
   o = await opts();
-  ok(o.breaks?.length === 1 && o.breaks[0].axis === 'x' && Math.abs(o.breaks[0].from - 30) < 1.5 && Math.abs(o.breaks[0].to - 70) < 1.5, `přerušení uloženo (x ${o.breaks?.[0]?.from?.toFixed?.(1)}…${o.breaks?.[0]?.to?.toFixed?.(1)})`);
+  ok(o.breaks?.length === 1 && o.breaks[0].axis === 'x' && Math.abs(o.breaks[0].from - 40) < 1.5 && Math.abs(o.breaks[0].to - 60) < 1.5, `přerušení uloženo (x ${o.breaks?.[0]?.from?.toFixed?.(1)}…${o.breaks?.[0]?.to?.toFixed?.(1)})`);
   F = await mapper('front');
   ok(F.v.w * F.v.s < w0 - 10, `přední pohled je na listu kratší (${(F.v.w * F.v.s).toFixed(1)} < ${w0.toFixed(1)} mm)`);
   ok((await sheetTexts()).includes('100'), 'kóta délky 100 drží skutečnou délku i přes přerušení');
@@ -102,7 +104,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   ok(await p.locator('[data-bo-row="1"]').isVisible() && await p.locator('[data-break-row="1"]').isVisible() && await p.locator('[data-cut-row="C"]').isVisible() && await p.locator('[data-aux-row="B"]').isVisible(), 'seznamy pohledů, řezů, částečných řezů a přerušení v panelu');
 
   // ── 6. GUI: uložení H7 u popisu díry Ø12 (výběr ISO 286) → úchylky na listu ──
-  const row = p.locator('[data-drawing-workspace] li', { hasText: 'Ø12' }).first();
+  const row = p.locator('[data-ann-row]:has([data-fit-open])', { hasText: 'Ø12' }).first();
   await row.locator('[data-fit-open]').click();
   ok(await p.locator('[data-fit-picker]').isVisible(), 'výběr uložení ISO 286 otevřen');
   ok(/12 H7: \+0,018\/0/.test(await p.locator('[data-fit-preview]').textContent()), 'náhled úchylek ve výběru (12 H7: +0,018/0)');
@@ -129,7 +131,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   // ── 8. text: stav (uložení, zóny, revize), natočený řez, dotaz na uložení ──
   const log0b = await run('výkres stav');
   fs.writeFileSync(S + 'w7-drawing-status.txt', log0b);
-  ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz H7 \+0,018\/0/.test(log0b), 'stav: uložení Ø12H7 a Tabulka uložení');
+  ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz \+0,018\/0/.test(log0b), 'stav: uložení Ø12H7 a Tabulka uložení');
   ok(/Zóny listu: 8 × 6 · trojúhelníky revizí: A: Ø12H7 skrz \([A-F]\d\)/.test(log0b), 'stav: zóny a trojúhelník revize A se zónou');
   // export (window.mncad.exportDrawing): DXF, SVG, PDF, DWG obsahují nové prvky
   const ex = (f) => p.evaluate((f) => window.mncad.exportDrawing(f), f);

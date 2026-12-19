@@ -1,0 +1,3 @@
+# vlna 25 kolo 14, stopa r24v – dvě úrovně detektoru textu tahu (w25r24v/turn-check-v.ts)
+ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – automatické hlášení je vypnuté, nahlaste ručně: mncad report "{0}"	ℹ {0}: {1} sentence(s) of this turn may claim done / sent / verified (lower confidence, not blocked) – automatic reporting is off, report by hand: mncad report "{0}"
+ℹ {0}: {1} vět(a) tahu možná tvrdí hotovo / odesláno / ověřeno (nižší jistota, neblokuje) – zařazeno k týdennímu ladění detektoru: {2} nových hlášení	ℹ {0}: {1} sentence(s) of this turn may claim done / sent / verified (lower confidence, not blocked) – queued for the weekly detector tuning: {2} new report(s)

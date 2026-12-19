@@ -43,7 +43,28 @@ function content(doc: CadDoc): CadDoc {
   void _b;
   void _o;
   void _f;
-  return rest as CadDoc;
+  // vlna 25 a15b: QR kód odkazu na listu (`výkres qr`, meta.qr) nese adresu TOHOTO odkazu – odkaz ho mít nemůže, změnou obsahu není
+  // vlna 25 kolo 9 (msg, ver8 P3 „share.stale ×2 po výkres qr“): vyhodnocení listu po `výkres qr` přepočte otisk Chytrých kót
+  // (`options.smartGen`) a sloučené kóty ztratí značku původu `by` – ani jedno příjemce nevidí, obsahem odkazu není
+  const drawings = (rest as CadDoc).drawings?.map((s0) => (s0.meta && "qr" in s0.meta ? { ...s0, meta: Object.fromEntries(Object.entries(s0.meta).filter(([k]) => k !== "qr")) } : s0)).map(bookkeepingOff);
+  // záznam posledního protokolu předání (`předat` po `sdílet` – běžné pořadí) není obsah: stav K POTVRZENÍ odkaz nese v kótách „?“
+  const ds0 = (rest as CadDoc).dimSources;
+  const ds = ds0?.handover ? { ...ds0, handover: undefined } : ds0;
+  // evidence kót bez jediné kóty (vznikla jen kvůli záznamu předání) = žádná evidence – jako před `předat`
+  const dimSources = ds && !Object.keys(ds.entries ?? {}).length && !Object.entries(ds).some(([k, v]) => k !== "v" && k !== "entries" && v !== undefined) ? undefined : ds;
+  // deník zakázky (job) se doplňuje řádky běhu i po sdílení (export, předat) – průběh práce, ne obsah dokumentu v odkazu
+  const { job: _j, ...body } = rest as CadDoc;
+  void _j;
+  return { ...body, ...(drawings ? { drawings } : {}), ...(ds0 ? { dimSources } : {}) } as CadDoc;
+}
+
+/** list bez údajů, které nejsou obsahem (otisk generování Chytrých kót, značka původu poznámek) */
+function bookkeepingOff<S extends { options?: unknown; annotations?: unknown }>(s: S): S {
+  const o = s.options as Record<string, unknown> | undefined;
+  const anns = Array.isArray(s.annotations) ? (s.annotations as Record<string, unknown>[]) : null;
+  const options = o && "smartGen" in o ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== "smartGen")) : o;
+  const annotations = anns?.some((a) => a && typeof a === "object" && "by" in a) ? anns.map((a) => (a && typeof a === "object" && "by" in a ? Object.fromEntries(Object.entries(a).filter(([k]) => k !== "by")) : a)) : s.annotations;
+  return options === o && annotations === s.annotations ? s : { ...s, options, annotations };
 }
 
 /** snímek dokumentu pro odkaz (při sdílení) – a stejně z dokumentu, který odkaz nese (ověření odkazu) */

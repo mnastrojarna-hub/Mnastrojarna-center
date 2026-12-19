@@ -6,6 +6,7 @@ import type { Feature, MeshData } from "@/cad/types";
 import { PlaneDefField } from "../ref-field";
 import { registerIcon } from "./icons";
 import { registerExtUi, type ExtFormProps } from "./registry";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 // ---------- ikony (24×24, stroke currentColor) ----------
 registerIcon("adv-varfillet", <><path d="M4 20V9a5 5 0 0 1 5-5h11" /><path d="M4 20V13a9 9 0 0 1 9-9h7" strokeDasharray="1.5 1.5" /><path d="M4 4h4M4 4v4" strokeDasharray="1 2" /></>);
@@ -161,7 +162,7 @@ registerExtUi("adv.wallThickness", {
     const res = wallThickness(mesh);
     const f = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());
     const ms = Math.round(performance.now() - t0);
-    if (!res.count) return api.flash(tr("Tloušťku se nepodařilo změřit (otevřená síť?)."));
+    if (!res.count) return (reportGuiError("model.wall"), api.flash(tr("Tloušťku se nepodařilo změřit (otevřená síť?).")));
     api.notice(
       tr("Tloušťka stěn"),
       tr("Nejtenčí stěna: {0} mm\nu bodu X {1} · Y {2} · Z {3}\n\nPrůměrná tloušťka vzorků: {4} mm ({5} vzorků, {6} ms)\n\nMetoda: paprsek dovnitř z těžiště trojúhelníků sítě k protější stěně. U velmi hrubé sítě zvyšte kvalitu sítě v Nastavení → Zobrazení.", f(res.min), f(res.at[0]), f(res.at[1]), f(res.at[2]), f(res.avg), res.count, ms),

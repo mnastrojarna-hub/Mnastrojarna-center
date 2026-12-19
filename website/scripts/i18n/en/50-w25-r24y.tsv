@@ -1,0 +1,7 @@
+# vlna 25, stopa r24y – texty výkresu přes detektor, tvrzení stavu v tahu (src/cad/w25r24y)
+{0} „{1}“ žádá o kontrolu nebo přenáší odpovědnost (R24) – text jde do výkresu; oprav ho a předat znovu	{0} “{1}” asks for a check or shifts responsibility (R24) – the text goes into the drawing; fix it and hand over again
+✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, ale zakázka ještě nebyla předána – stav určuje jen předání MNCADu (R24): {0}	✗ the agent's text in this turn claims a state, match or origin, but the job has not been handed over yet – only the MNCAD handover sets the state (R24): {0}
+✗ text agenta v tomto tahu tvrdí stav, shodu nebo původ, který podepsaná předávací zpráva zakázky neuvádí (R24): {0}	✗ the agent's text in this turn claims a state, match or origin that the job's signed handover message does not state (R24): {0}
+popis plochy	face label
+popis revize {0}	revision description {0}
+poznámka výkresu	drawing note

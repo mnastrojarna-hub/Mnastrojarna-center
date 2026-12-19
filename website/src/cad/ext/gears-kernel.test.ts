@@ -390,7 +390,7 @@ describe("záběr soukolí – vazba ve 12 polohách jedné rozteče", () => {
       expect(distance(a, b), `poloha ${k}`).toBeGreaterThan(0.85 * 0.04);
     }
   }, 300_000);
-  it("kuželové soukolí 1 : 1 (z 20/20) bez průniku; hypoidní pár – jen zpráva o mezeře / přesahu (boky nejsou sdružené)", async () => {
+  it("kuželové soukolí 1 : 1 (z 20/20) bez průniku ve dvou polohách", async () => {
     const { res, shapes } = await pairShapes("bevel", { z1: 20, z2: 20, m: 2 });
     for (let k = 0; k < 2; k++) {
       const ph = (360 / 20) * (k / 2);
@@ -398,11 +398,17 @@ describe("záběr soukolí – vazba ve 12 polohách jedné rozteče", () => {
       const b = placed(shapes[1].clone().rotate(-ph, [0, 0, 0], [0, 0, 1]) as Shape, res.placement[1]);
       expect(overlap(a, b), `poloha ${k}`).toBeLessThan(1e-3);
     }
+  }, 300_000);
+
+  it("spirální kuželové soukolí s jmenovitými boky má přesah pod 0,5 mm³", async () => {
     // spirální kuželové soukolí (β_m 35°, pastorek pravý, kolo levý): jmenovité boky, průnik jen v setinách mm³
     const sp = await pairShapes("bevel", { z1: 16, z2: 32, m: 2, betaM: 35 });
     const spOv = overlap(placed(sp.shapes[0], sp.res.placement[0]), placed(sp.shapes[1], sp.res.placement[1]));
     console.info(`spirální kuželové z16/32 β35: přesah ${spOv.toFixed(4)} mm³`);
     expect(spOv).toBeLessThan(0.5);
+  }, 300_000);
+
+  it("hypoidní soukolí s jmenovitými boky vrací měřitelný přesah nebo mezeru", async () => {
     const hy = await pairShapes("hypoid", {});
     const a = placed(hy.shapes[0], hy.res.placement[0]);
     const b = placed(hy.shapes[1], hy.res.placement[1]);

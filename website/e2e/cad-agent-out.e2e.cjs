@@ -104,22 +104,22 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     const f3 = await nextDownload(3);
     const f4 = await nextDownload(4);
     ok(f3 && /\.pdf$/.test(f3.name) && fs.readFileSync(f3.path).subarray(0, 5).toString() === '%PDF-', `výkres export pdf → ${f3 && f3.name} (${f3 && f3.bytes} B, %PDF)`);
-    // kolo 7 (22i, vědomě upraveno): list bez nepředepsaných tolerancí má ⚠ – zápis výkresu s nálezem listu je ℹ „· nálezy níže“, ne ✓
-    // vlna 24 (R9a, stopa t): hlavička má výchozí nepředepsané tolerance ISO 2768-mK z Nastavení firmy → ⚠ „nemá nepředepsané
-    // tolerance“ už nepřijde; nález listu pod zápisem je tu překryv popisu díry s rámem (stejný jako před vlnou 24)
-    ok(/ℹ výkres PDF: \S+\.pdf · [\d,]+ kB · výkres PDF – staženo \(bez dialogu\) · nálezy níže/.test(log) && /^⚠ /m.test(log) && !/Výkres nemá nepředepsané tolerance/.test(log) && !/✓ výkres PDF/.test(log), 'protokol: výkres PDF s názvem a velikostí (zápis ℹ, nález listu pod ním)' + ` – ${(/^.*výkres PDF.*$/m.exec(log) || ['?'])[0]} | ${(/^⚠.*$/m.exec(log) || ['bez ⚠'])[0].slice(0, 120)}`);
+    // R9a: výchozí nepředepsané tolerance ISO 2768-mK dovolují hotový výkres bez nálezů.
+    ok(/✓ výkres PDF: \S+\.pdf · [\d,]+ kB · výkres PDF – staženo \(bez dialogu\)/.test(log) && !/^[⚠✗] /m.test(log), 'protokol: výkres PDF s názvem a velikostí, bez nálezu' + ` – ${(/^.*výkres PDF.*$/m.exec(log) || ['?'])[0]}`);
     ok(f4 && f4.name === 'Skica_1.dxf' && fs.readFileSync(f4.path, 'utf8').includes('SECTION'), `skica export dxf → ${f4 && f4.name}`);
     ok(/✓ skica „Skica 1“: Skica_1\.dxf · [\d,]+ (B|kB) · skica DXF, 1 entit/.test(log), 'protokol: skica DXF');
 
     // ── sdílet + odkaz ──
-    log = await consoleRun('sdílet');
+    // Dlouhé odkazy ověřujeme nezávisle na dostupnosti úložiště. Automatickou volbu krátkého odkazu ověřuje část D.
+    const cadUrl = new URL(p.url());
+    log = await consoleRun('sdílet odkazem');
     const url = (/^URL: (\S+)$/m.exec(log) || [])[1] || '';
-    ok(url.startsWith(CAD + '#s=1d.'), `sdílet → adresa v protokolu (${url.length} znaků)`);
+    ok(url.startsWith(cadUrl.origin + cadUrl.pathname + '#s=1d.'), `sdílet odkazem → adresa v protokolu (${url.length} znaků)`);
     ok(/✓ sdílený odkaz vytvořen – „Konzola“ \(model\), platí do: .+, bez hesla, .+ v odkazu/.test(log), 'protokol: platnost, heslo, velikost');
     ok(/\(zkopírováno do schránky\)|\(schránka není dostupná/.test(log), 'schránka: zkopírováno, nebo jen poznámka (nikdy se nečeká)');
     log = await consoleRun('odkaz');
     ok(log.includes('URL: ' + url) && /✓ poslední sdílený odkaz/.test(log), 'odkaz → vypíše poslední odkaz znovu');
-    log = await consoleRun('sdílet výkres dní 7 heslo tajne');
+    log = await consoleRun('sdílet výkres dní 7 heslo tajne odkazem');
     ok(/#s=1dpk\./.test(log) && /\(výkres\)/.test(log) && /s heslem/.test(log), 'sdílet výkres dní 7 heslo … → odkaz s heslem na výkres');
     await p.screenshot({ path: S + 'out-share-log.png' });
     await p.keyboard.press('Escape');
@@ -487,7 +487,8 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
       await r.goto(url, { waitUntil: 'networkidle', timeout: 300000 });
       await r.waitForFunction(() => !!window.mncad && window.mncad.getDocument().name === 'Konzola', null, { timeout: 240000 }).catch(() => {});
       const shared = await r.evaluate(() => window.mncad.getDocument());
-      ok(new URL(r.url()).pathname === '/cad' && !r.url().includes('#') && new URL(r.url()).search === '' && shared.name === 'Konzola' && shared.features.length === 3, `D: krátký odkaz z protokolu otevře model v nové kartě („${shared.name}“, ${shared.features.length} prvků) na ${new URL(r.url()).pathname}`);
+      const receivedUrl = new URL(r.url());
+      ok(receivedUrl.pathname.replace(/\/$/, '') === '/cad' && !receivedUrl.hash && !receivedUrl.search && shared.name === 'Konzola' && shared.features.length === 3, `D: krátký odkaz z protokolu otevře model v nové kartě („${shared.name}“, ${shared.features.length} prvků) na ${receivedUrl.pathname}`);
       ok(dialogs.length === 0, `D: žádné systémové okno: ${dialogs.join(' | ') || '0'}`);
       ok(errs.length === 0, 'D: bez JS chyb ' + errs.join(' | '));
     } finally {

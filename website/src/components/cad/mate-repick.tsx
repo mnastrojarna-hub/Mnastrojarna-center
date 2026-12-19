@@ -21,6 +21,7 @@ import type { MateFaceInfo } from "@/cad/asm-kernel";
 import { tr } from "@/cad/i18n";
 import type { CadDoc, MateRef } from "@/cad/types";
 import type { Leaf } from "./asm-flatten";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type Side = "a" | "b" | "c" | "d";
 
@@ -100,7 +101,7 @@ export function useMateRepick(o: {
     if (!leaf) return;
     if (leaf.id !== (old.leaf ?? old.compId)) return o.flash(tr("Vyberte hranu / vrchol dílu „{0}“ – na tento díl vazba ukazovala.", compName(old.compId)));
     const info = await o.entInfo(leaf.key, index, ent).catch(() => null);
-    if (!info) return o.flash(tr("Hranu / vrchol se nepodařilo načíst."));
+    if (!info) return (reportGuiError("model.repick-edge"), o.flash(tr("Hranu / vrchol se nepodařilo načíst.")));
     o.geo.set(entKey(leaf.key, { face: index, ent }), info);
     const ref: MateRef = { compId: leaf.topId, ...(leaf.id !== leaf.topId ? { leaf: leaf.id } : {}), face: index, ent };
     const next: CadDoc = { ...o.doc, mates: (o.doc.mates ?? []).map((m) => (m.id === mate.id ? { ...m, [active.side]: ref } : m)) };
@@ -132,7 +133,7 @@ export function useMateRepick(o: {
     if (!leaf) return;
     if (leaf.topId !== old.compId) return o.flash(tr("Vyberte plochu komponenty „{0}“ – tuto komponentu vazba spojuje.", compName(old.compId)));
     const info = await o.faceInfo(leaf.key, face).catch(() => null);
-    if (!info) return o.flash(tr("Plochu se nepodařilo načíst."));
+    if (!info) return (reportGuiError("model.repick-face"), o.flash(tr("Plochu se nepodařilo načíst.")));
     if (need && info.kind !== need) return o.flash(need === "cylinder" ? tr("Ztracená plocha byla válcová – vyberte válcovou plochu.") : tr("Ztracená plocha byla rovinná – vyberte rovinnou plochu."));
     o.geo.set(`${leaf.key}:${face}`, info);
     const ref: MateRef = { compId: leaf.topId, ...(leaf.id !== leaf.topId ? { leaf: leaf.id } : {}), face };

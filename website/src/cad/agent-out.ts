@@ -71,7 +71,7 @@ export type OutOp = { k: "out"; cmd: OutCmd; line: number };
  * `odkaz kopírovat|zpráva|whatsapp|e-mail|zneplatnit` – tlačítka dialogu Sdílet odkazem (Kopírovat odkaz, Kopírovat zprávu
  * s odkazem, WhatsApp, E-mail, Zneplatnit odkaz) nad posledním sdíleným odkazem (vlna 24, kolo 4, 2DSH-011 až 2DSH-018)
  */
-export type LinkAct = "copy" | "message" | "whatsapp" | "email" | "revoke";
+export type LinkAct = "copy" | "message" | "whatsapp" | "email" | "revoke" | "qr";
 
 /* ───────────────────────── slova (CS / EN / DE) ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -88,6 +88,8 @@ const LINK_ACTS: [LinkAct, Set<string>][] = [
   ["whatsapp", W("whatsapp", "wa")],
   ["email", W("e-mail", "email", "mail", "pošta", "posta", "e-mailem")],
   ["revoke", W("zneplatnit", "zrušit", "smazat", "revoke", "invalidate", "delete", "widerrufen", "ungültig", "ungueltig", "löschen", "loeschen")],
+  // vlna 25 A09: nativní QR kód posledního odkazu (sdílet i soubor `… odkaz`) jako SVG
+  ["qr", W("qr", "qr-kód", "qrkód", "qrcode", "qr-code", "qr-kod")],
 ];
 /** `odkaz ověřit` (EN `link verify`, DE `link prüfen`) */
 const VERIFY = W("ověřit", "ověř", "zkontrolovat", "verify", "check", "prüfen", "pruefen", "überprüfen", "ueberpruefen");
@@ -492,6 +494,8 @@ export type ExportCheck = {
   code?: "out.no-solid" | "out.free-surfaces" | "out.check-failed" | "out.reload-invalid" | "geom.exact-invalid";
   /** která kontrola platnosti souboru proběhla (22a): přesná / jen rychlá / žádná */
   validCheck?: "exact" | "fast" | "none";
+  /** Soubor je neplatný nebo ho kontrola nedokázala znovu načíst. */
+  unusable?: true;
 };
 
 /** povolená relativní odchylka objemu (B-rep se přenáší přesně, rozdíl je jen numerický) */
@@ -518,7 +522,8 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
   const solidsOk = model.solids === undefined || file.solids === undefined || model.solids === file.solids;
   const vol = (v: number) => `${num(v, v >= 1000 ? 0 : 2)} mm³`;
   const dims = size(file.bbox).map((v) => num(v, 2)).join(" × ");
-  const base = { volumeDiffPct, bboxDiff, solidsOk };
+  const unusable = file.validExact === false || (file.validExact !== true && file.valid === false);
+  const base = { volumeDiffPct, bboxDiff, solidsOk, ...(unusable ? { unusable: true as const } : {}) };
   // 22c: soubor bez objemového tělesa není objemový export – bez ohledu na to, že odpovídá modelu z ploch
   if (file.solids === 0) {
     const v = solidVerdict(statsOf(file), label, "file", parts)!;
@@ -529,15 +534,17 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
   const freeM = model.free ?? (model.freeShells !== undefined || model.freeFaces !== undefined ? (model.freeShells ?? 0) + (model.freeFaces ?? 0) : undefined);
   const freeF = file.free ?? (file.freeShells !== undefined || file.freeFaces !== undefined ? (file.freeShells ?? 0) + (file.freeFaces ?? 0) : undefined);
   const freeOk = freeM === undefined || freeF === undefined || freeM === freeF;
-  const validOk = file.valid !== false || model.valid === false;
+  if (file.valid === false && file.validExact == null) {
+    const invalid = model.valid === true ? tr("po načtení neplatné (BRepCheck), model platný") : tr("rychlá kontrola: NEPLATNÉ");
+    return { ...base, ok: false, level: "error", code: "out.check-failed", validCheck: "fast", line: `✗ ${tr("kontrola {0}: {1}", label, invalid)}${partsText(parts)}` };
+  }
   const volOk = volumeDiffPct <= CHECK_VOLUME_REL * 100;
   const boxOk = bboxDiff <= bboxTol;
   const solids = file.solids === undefined ? "" : tr("těles: {0}, ", file.solids);
-  if (!(solidsOk && freeOk && validOk && volOk && boxOk)) {
+  if (!(solidsOk && freeOk && volOk && boxOk)) {
     const why: string[] = [];
     if (!solidsOk) why.push(tr("těles {0} (model {1})", file.solids ?? 0, model.solids ?? 0));
     if (!freeOk) why.push(tr("ploch mimo tělesa {0} (model {1})", freeF ?? 0, freeM ?? 0));
-    if (!validOk) why.push(tr("po načtení neplatné (BRepCheck), model platný"));
     if (!volOk) why.push(tr("objem {0} (model {1}, rozdíl {2} %)", vol(file.volume), vol(model.volume), num(volumeDiffPct, 3)));
     if (!boxOk) why.push(tr("obálka {0} mm (model {1} mm, odchylka {2} mm)", dims, size(model.bbox).map((v) => num(v, 2)).join(" × "), num(bboxDiff, 3)));
     return { ...base, ok: false, level: "warn", code: "out.check-failed", line: tr("⚠ kontrola {0}: soubor se od modelu liší – {1}; zkontrolujte prvky s ⚠ / ✗ (stav) a export zopakujte", label, why.join(", ")) + partsText(parts) };
@@ -640,7 +647,7 @@ const statsOf = (s: ShapeStats): SolidStats => ({ solids: s.solids ?? 0, ...(s.f
 
 /** kontrola, kterou nešlo provést (soubor se nenačetl) */
 export function checkFailed(label: string, why: string): ExportCheck {
-  return { ok: false, volumeDiffPct: NaN, bboxDiff: NaN, solidsOk: false, level: "error", code: "out.check-failed", line: tr("✗ kontrola {0}: soubor se nepodařilo znovu načíst – {1}", label, why) };
+  return { ok: false, volumeDiffPct: NaN, bboxDiff: NaN, solidsOk: false, level: "error", code: "out.check-failed", unusable: true, line: tr("✗ kontrola {0}: soubor se nepodařilo znovu načíst – {1}", label, why) };
 }
 
 /* ───────────────────────── window.mncad ───────────────────────── */
@@ -708,6 +715,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     en: "link copy, link message, link whatsapp, link email, link revoke",
     de: "link kopieren, link nachricht, link whatsapp, link email, link widerrufen",
     desc: tr("tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava, 2D výkres): kopírovat = adresa + schránka, zpráva = text zprávy s odkazem + schránka, whatsapp / e-mail = adresa wa.me / mailto s touž zprávou, zneplatnit = smaže krátký odkaz vlastního úložiště; bez aplikace schránka ℹ ui.no-view (adresa i zpráva v protokolu)"),
+  },
+  {
+    cmd: "odkaz qr",
+    en: "link qr",
+    de: "link qr",
+    desc: tr("QR kód posledního odkazu běhu (sdílet i soubor výkres export pdf odkaz) vlastním kodérem jako soubor SVG; výkres export pdf odkaz vypíše i přímý odkaz PDF: … (otevře PDF rovnou), odkaz ověřit ho otevře anonymně jako příjemce"),
   },
   {
     cmd: "výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]",

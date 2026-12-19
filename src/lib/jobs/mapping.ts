@@ -11,6 +11,7 @@ import {
   STAGE_ORDER, CLOSED_STAGES, DELIVERED_STAGES, isJobStage, stageGroup, STAGES, isDeliveredToCustomer, isPaidJob, isArchivedJob,
 } from "@/lib/jobs/stages";
 import { isJobFileKind } from "@/lib/jobs/file-kinds";
+import { defaultVatRatio, toGross } from "@/lib/jobs/vat";
 import { isOperationKind } from "@/lib/jobs/operations";
 import { effectiveDeadline, deadlineInfo, pragueToday, type DeadlineInput } from "@/lib/jobs/deadlines";
 import { fieldLabel, formatFieldValue, SENSITIVE_JOB_COLUMNS } from "@/lib/jobs/field-labels";
@@ -687,6 +688,8 @@ export const JOB_LIST_SELECT = [
   "items:order_items!order_id(position, drawing_number, quantity)",
   `quotes:quotes!job_id(${FLOW_QUOTE_EMBED})`,
   "files:job_files!job_id(id, archived)",
+  // faktury zakázky: hodnota s DPH v Dokončených / Archivu (celkem k úhradě)
+  "inv:invoices!order_id(number, subtotal, total, status, issue_date)",
   FLOW_EMBEDS,
 ].join(", ");
 
@@ -802,6 +805,32 @@ export interface CustomerContactEmbed {
   is_primary?: boolean | null;
 }
 
+/** Faktura zakázky v řádku Knihy (embed inv). */
+export interface JobInvoiceRow {
+  number?: string | null;
+  subtotal?: number | string | null;
+  total?: number | string | null;
+  status?: string | null;
+  issue_date?: string | null;
+}
+
+/**
+ * Hodnota zakázky s DPH: celkem k úhradě z faktury zakázky (číslo faktury na zakázce, jinak nejnovější
+ * nestornovaná), bez faktury hodnota × výchozí sazba DPH.
+ */
+export function jobGrossValue(
+  net: number | null,
+  invoices: readonly JobInvoiceRow[] | null | undefined,
+  invoiceNumber: string | null | undefined,
+): { gross: number | null; fromInvoice: boolean } {
+  const live = (invoices ?? []).filter((i) => i && i.status !== "stornovana" && Number.isFinite(Number(i.total)) && Number(i.total) > 0);
+  const want = (invoiceNumber ?? "").trim();
+  const inv = (want ? live.find((i) => (i.number ?? "").trim() === want) : undefined)
+    ?? live.slice().sort((a, b) => String(b.issue_date ?? "").localeCompare(String(a.issue_date ?? "")))[0];
+  if (inv) return { gross: Math.round(Number(inv.total) * 100) / 100, fromInvoice: true };
+  return { gross: toGross(net, defaultVatRatio()), fromInvoice: false };
+}
+
 export interface JobRow {
   id: string;
   number: string | null;
@@ -855,6 +884,8 @@ export interface JobRow {
   delivery_method?: string | null;
   supplier_order_number?: string | null;
   invoice_number?: string | null;
+  /** Faktury zakázky (embed inv, jen výpis Knihy). */
+  inv?: JobInvoiceRow[] | null;
   delivery_note_number?: string | null;
   customer_contact?: string | null;
   customer_contact_email?: string | null;
@@ -1175,6 +1206,11 @@ function productionSummaryOfRow(row: JobRow): Partial<JobListItem> {
   };
 }
 
+function grossOfRow(row: JobRow): Pick<JobListItem, "valueGross" | "valueGrossFromInvoice"> {
+  const g = jobGrossValue(num(row.value), row.inv, row.invoice_number);
+  return { valueGross: g.gross, valueGrossFromInvoice: g.fromInvoice };
+}
+
 export function rowToJobListItem(row: JobRow, opts: ViewOptions): JobListItem {
   const items = byPosition(row.items);
   const drawingNumbers: string[] = [];
@@ -1199,6 +1235,7 @@ export function rowToJobListItem(row: JobRow, opts: ViewOptions): JobListItem {
     itemCount: items.length,
     totalQuantity,
     value: num(row.value),
+    ...grossOfRow(row),
     purchaseCost: opts.margins ? num(row.purchase_cost) : null,
     currency: row.currency || "CZK",
     inquiryDate: row.inquiry_date ?? null,
@@ -1585,10 +1622,18 @@ export function rankBySearch(items: JobListItem[], hits: Map<string, number> | n
   return items.map((j, i) => ({ j, i, s: score(j) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.j);
 }
 
+/** Částka pro hledání: „95251" i „95251,21" (platba z banky se hledá podle celkové částky s DPH). */
+function amountTokens(v: number | null | undefined): string[] {
+  if (v === null || v === undefined || !Number.isFinite(v)) return [];
+  const fixed = v.toFixed(2).replace(".", ",");
+  return [fixed, fixed.endsWith(",00") ? fixed.slice(0, -3) : String(Math.round(v))];
+}
+
 function haystack(j: JobListItem): string {
   return searchNormalize([
     j.number, j.title, j.customerOrderNumber, j.customerInquiryNumber,
-    j.customer?.name, j.customer?.customerNumber, j.customer?.ico,
+    j.customer?.name, j.customer?.customerNumber, j.customer?.ico, j.invoiceNumber,
+    ...amountTokens(j.valueGross), ...amountTokens(j.value),
     ...j.drawingNumbers,
   ].filter(Boolean).join(" \u0001 "));
 }

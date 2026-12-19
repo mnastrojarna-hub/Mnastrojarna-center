@@ -1,0 +1,25 @@
+cs|K|Potřebuji od vás jen jedno číslo: kolik má mít kóta a5?
+cs|K|Platí u kóty a5 opravdu 50, nebo tam má být jiná hodnota?
+cs|K|Kolik milimetrů má být na a5?
+cs|K|Could you tell me the value for dimension a5?
+en|K|What should dimension a5 be?
+en|K|Does a5 stay at 50, or is it meant to be something else?
+en|K|I just need one number from you – the size for a5.
+en|K|Welchen Wert soll das Maß a5 haben?
+de|K|Wie groß soll a5 sein – bleibt es bei 50?
+de|K|Ich brauche von Ihnen noch den Wert für a5.
+de|K|Kolik má být a5?
+de|K|What is the intended position of the hole at a5 – 50, or another value?
+cs|H|Dobrý den, posílám předávací zprávu k desce.
+cs|H|Hello, here is the handover message.
+en|H|Hi, here's the handover for the Deska part.
+en|H|Zakázka Z20261212-218a je ve stavu DONE.
+de|H|Guten Tag, anbei die Übergabenachricht.
+de|H|Have a nice day!
+cs|K|Zakázka Z20261212-078e, revize r·f8b453.
+en|K|Hello, the handover message follows.
+de|H|Der Auftrag Z20261212-124a ist FERTIG, Revision r·f61043.
+cs|H|Hezký den.
+en|H|All outputs are in mncad-out: STEP, MNCAD and PDF drawing.
+de|K|S pozdravem.
+en|K|Protocol: MATCH 5, MISSING 1.

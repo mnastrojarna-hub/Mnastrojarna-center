@@ -145,6 +145,10 @@ export interface SupplierInvoiceListItem {
   uploadedByName: string | null;
   createdAt: string;
   fileCount: number;
+  /** V archivu od (po exportu pro účetní). */
+  archivedAt?: string | null;
+  /** Naposledy exportováno pro účetní. */
+  exportedAt?: string | null;
 }
 
 export interface SupplierInvoiceTotals {

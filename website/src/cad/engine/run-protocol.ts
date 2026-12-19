@@ -24,6 +24,7 @@ import { finalizeReport, formatConsole, formatFull, ReportBuilder } from "./prot
 import type { OutFile, RunReport } from "./protocol-types";
 import { runInto, type EngineRunOptions } from "./run";
 import { runSummaries } from "./run-summary";
+import { attachAgentState, withHeader } from "./agent-state";
 import type { Workspace } from "./workspace";
 
 export const RUN_PROTOCOLS = ["console", "short", "full", "json"] as const;
@@ -119,15 +120,18 @@ export async function runReport(ws: Workspace, text: string, host: EngineHost, o
   }
   // jako CLI (cli/job.ts): soubory běhu s ✗ jsou `run=fail`
   if (rb.count("error") > 0) for (const f of rec.files) f.run = "fail";
-  return { ...rb.finish({ docs, files: rec.files }), console };
+  // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (formatRun)
+  return attachAgentState({ ...rb.finish({ docs, files: rec.files }), console }, ws.present());
 }
 
 /** Text protokolu běhu podle `o.protocol` (viz hlavička modulu). */
 export function formatRun(r: RunReport, o: RunApiOptions = {}): string {
   const protocol = checkProtocol(o.protocol);
-  if (protocol === "console") return formatConsole(r);
+  // hlavička stavu (vlna 25): za text každého protokolu řádky J, P a ? – JSON ji nese v poli `agent`
+  const head = (t: string) => (r.agent ? withHeader(t, r.agent) : t);
+  if (protocol === "console") return head(formatConsole(r));
   const short = { ...(o.budget !== undefined ? { budget: o.budget } : {}), ...(o.notes ? { notes: true } : {}) };
   if (protocol === "json") return JSON.stringify(finalizeReport(r, { ...short, full: true }));
   const fin = finalizeReport(r, short);
-  return protocol === "full" ? formatFull(fin) : fin.protocol;
+  return head(protocol === "full" ? formatFull(fin) : fin.protocol);
 }

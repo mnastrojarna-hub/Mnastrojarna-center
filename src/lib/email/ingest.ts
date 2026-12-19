@@ -8,7 +8,7 @@ import { getImapConfig, getGraphConfig, getSetting, getAiConfig } from "@/lib/se
 import { getModuleMode } from "@/lib/automation";
 import { sendMail, isSmtpConfigured } from "@/lib/email/send";
 import { matchPartyByEmail, type PartyRef } from "@/lib/email/match";
-import { fetchIncoming, syncIncoming, type MailSyncState } from "@/lib/email/mail-fetch";
+import { fetchIncoming, syncIncoming, MAIL_MAX_MESSAGE_BYTES, type MailSyncState } from "@/lib/email/mail-fetch";
 import { graphError } from "@/lib/email/mail-connect";
 import {
   acquireSyncLock, authBlockedMessage, authLockFor, clearAuthFailure, credentialFingerprint, explainHostLockout, getMailboxStatuses,
@@ -83,6 +83,8 @@ export interface RawEmail {
   source?: Buffer;
   /** Příchozí (INBOX) nebo odchozí (složka Odeslané na serveru). */
   direction?: "in" | "out";
+  /** Zpráva přes limit velikosti (bajty na serveru): stažen jen text, přílohy ne — hláška je v `body`. */
+  oversizeBytes?: number;
 }
 
 export interface SyncResult {
@@ -103,6 +105,8 @@ export interface SyncResult {
   remaining?: number;
   /** Vše stažené (nic nečeká, žádná schránka nepřerušená časovým limitem). */
   done?: boolean;
+  /** Hlášky, které má uživatel vidět vždy (zprávy přes limit velikosti stažené jen jako text). */
+  notices?: string[];
 }
 
 export interface SyncOptions {
@@ -117,6 +121,11 @@ export interface SyncOptions {
    * do `deadline − 60 s` (rezerva na rozběhnutou práci); zbytek se stáhne příště.
    */
   deadline?: number;
+  /**
+   * Rezerva před `deadline` (výchozí SYNC_RESERVE_MS = 60 s). Krátké kolo (plánovač po 2 min, 45 s) ji MUSÍ
+   * zkrátit — s výchozí rezervou delší než celé kolo se nestáhla žádná schránka (2.–8. 12.).
+   */
+  reserveMs?: number;
   /** Automatické stažení (otevření pošty, živé stahování): přeskočí schránky stažené před chvílí. */
   auto?: boolean;
   /** Minimální odstup automatického stažení jedné schránky (výchozí 2 min; živé stahování 45 s). */
@@ -149,6 +158,11 @@ export interface IngestOptions {
   stopAt?: number;
   /** Zásady AI (bez = načtou se z nastavení pro toto volání). */
   ai?: AiPolicy;
+  /**
+   * První nový e-mail zpracovat i po `stopAt` (první dávka běhu). Bez toho se stahování, kterému čas
+   * sebralo připojení nebo stažení dávky, nepohnulo nikdy: příště začalo znovu a zase nestihlo nic.
+   */
+  atLeastOne?: boolean;
 }
 
 export interface IngestProgress {
@@ -156,6 +170,8 @@ export interface IngestProgress {
   processed: number;
   /** Kolik nových e-mailů se uložilo. */
   ingested: number;
+  /** Databáze e-mail neuložila ani ve zkrácené podobě (výpadek) — zpracování se zastavilo PŘED ním, zkusí se znovu. */
+  error?: string;
 }
 
 /** Časový limit jednoho AI volání (kategorizace, návrh odpovědi) — jeden e-mail se vejde do rezervy synchronizace. */
@@ -321,8 +337,22 @@ function clamp(n: unknown, min: number, max: number, fallback: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
+/**
+ * Text bezpečný pro databázi: bez znaku NUL a bez osamocené poloviny znaku (emoji useknuté zkrácením).
+ * PostgreSQL takový text odmítne — e-mail by se neuložil, a přitom by se označil jako stažený.
+ */
+export function dbText(v: string): string;
+export function dbText(v: string | null | undefined): string | null;
+export function dbText(v: string | null | undefined): string | null {
+  if (v === null || v === undefined) return null;
+  return v
+    .replace(/\u0000/g, "")
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "\uFFFD");
+}
+
 const ATTACHMENT_BUCKET = "documents";
-const MAX_STORED_ATTACHMENT = 10 * 1024 * 1024;
+/** Příloha se ukládá do limitu velikosti zprávy (20 MB) — stejný limit má stažení / přeposlání přílohy. */
+const MAX_STORED_ATTACHMENT = MAIL_MAX_MESSAGE_BYTES;
 
 /** Přílohy uloženého e-mailu: metadata (IMAP — obsah se stáhne ze serveru až na požádání), u POP3 i obsah. */
 async function saveAttachments(db: AdminDb, emailId: string, e: RawEmail): Promise<void> {
@@ -377,7 +407,8 @@ export async function ingestEmailsProgress(
   opts: IngestOptions = {},
 ): Promise<IngestProgress> {
   const timeUp = () => opts.stopAt !== undefined && Date.now() > opts.stopAt;
-  if (emails.length && timeUp()) return { processed: 0, ingested: 0 };
+  let force = opts.atLeastOne === true;
+  if (emails.length && timeUp() && !force) return { processed: 0, ingested: 0 };
   if (!isSupabaseConfigured() || !hasServiceKey() || emails.length === 0) return { processed: emails.length, ingested: 0 };
   const useAi = await isMailAiEnabled();
   const policy = opts.ai ?? (await loadAiPolicy());
@@ -417,9 +448,11 @@ export async function ingestEmailsProgress(
   /** Uložené nové e-maily této dávky — 2. fáze (zakázky) proběhne až po uložení všech. */
   const saved: { emailId: string; e: (typeof emails)[number]; direction: string; isSpam: boolean; customerId?: string | null; supplierId?: string | null; category: SavedCategory; analysis: EmailAnalysis | null }[] = [];
   let processedUntil = emails.length;
+  let failure: string | undefined;
   for (let i = 0; i < emails.length; i++) {
     if (!isFresh[i]) continue;
-    if (timeUp()) { processedUntil = i; break; } // zbytek příště (uložené projdou 2. fází níže)
+    if (timeUp() && !force) { processedUntil = i; break; } // zbytek příště (uložené projdou 2. fází níže)
+    force = false;
     const e = emails[i];
     const direction = e.direction ?? "in";
     // majitel 25. 11. („maily strašně pomalu nabíhají"): e-mail se uloží HNED (kategorie z pravidel,
@@ -440,10 +473,7 @@ export async function ingestEmailsProgress(
     const customerId = matchPartyByEmail(party, customers);
     const supplierId = customerId ? undefined : matchPartyByEmail(party, suppliers);
 
-    const { data: inserted, error } = await db
-      .from("emails")
-      .upsert(
-        {
+    const row = {
           mailbox_id: box,
           owner_id: opts.ownerId ?? null,
           direction,
@@ -454,13 +484,13 @@ export async function ingestEmailsProgress(
           message_refs: e.references?.length ? e.references : null,
           // jen když je (Graph) — IMAP/POP3 vkládání nezávisí na novém sloupci
           ...(e.conversationId ? { conversation_id: e.conversationId } : {}),
-          from_name: e.fromName,
-          from_email: e.fromEmail,
-          to_email: e.toEmail ?? null,
-          cc_email: e.ccEmail ?? null,
-          subject: e.subject,
-          body_text: e.body,
-          snippet: e.body.replace(/\s+/g, " ").trim().slice(0, 200),
+          from_name: dbText(e.fromName),
+          from_email: dbText(e.fromEmail),
+          to_email: dbText(e.toEmail),
+          cc_email: dbText(e.ccEmail),
+          subject: dbText(e.subject),
+          body_text: dbText(e.body),
+          snippet: dbText(e.body.replace(/\s+/g, " ").trim().slice(0, 200)),
           category: isSpam ? "spam" : category,
           priority: analysis && isPriorityLevel(analysis.priority) ? analysis.priority : rule?.priority ?? "stredni",
           importance: analysis ? Math.round(clamp(analysis.importance, 0, 100, 50)) : null,
@@ -475,15 +505,29 @@ export async function ingestEmailsProgress(
           imap_uid: e.imapUid ?? null,
           imap_uidvalidity: e.imapUidValidity ?? null,
           received_at: e.receivedAt,
-        } as never,
-        { onConflict: "mailbox_id,message_id", ignoreDuplicates: true },
-      )
+    };
+    const save = (r: typeof row) => db
+      .from("emails")
+      .upsert(r as never, { onConflict: "mailbox_id,message_id", ignoreDuplicates: true })
       .select("id")
       .maybeSingle();
-
+    let { data: inserted, error } = await save(row);
     if (error) {
+      // Databáze zprávu odmítla. Dřív se přeskočila a přitom označila jako stažená — tiše se ztratila.
+      // Teď: uložit aspoň zkráceně (odesílatel, předmět, hláška), ať je v Poště vidět, že přišla …
       console.error(`[mail:ingest] Uložení e-mailu selhalo: ${error.message}`);
-      continue;
+      const plain = (v: string | null) => (v ?? "").replace(/[^\x20-\x7E\u00A0-\uD7FF\uE000-\uFFFD]/g, " ").slice(0, 300);
+      const note = "⚠ Obsah této zprávy se nepodařilo uložit — otevři ji ve webmailu (nebo v Outlooku).";
+      ({ data: inserted, error } = await save({
+        ...row, from_name: plain(row.from_name), subject: plain(row.subject), body_text: note, snippet: note,
+        to_email: null, cc_email: null, in_reply_to: null, message_refs: null,
+      }));
+      if (error) {
+        // … a když nejde ani to (výpadek databáze), zastavit PŘED touto zprávou: stav se neposune, zkusí se znovu
+        failure = `e-mail „${plain(row.subject).slice(0, 80)}“ se nepodařilo uložit (${error.message})`;
+        processedUntil = i;
+        break;
+      }
     }
     if (!inserted) continue; // souběžně už uloženo
     count++;
@@ -567,7 +611,7 @@ export async function ingestEmailsProgress(
       console.error(`[mail:ingest] Návrh odpovědi selhal: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  return { processed: processedUntil, ingested: count };
+  return { processed: processedUntil, ingested: count, ...(failure ? { error: failure } : {}) };
 }
 
 /**
@@ -658,7 +702,7 @@ export async function syncMailbox(opts: SyncOptions | number = {}): Promise<Sync
   // 1) Schránky s vlastní konfigurací — souběžně po 3, s časovým limitem
   const boxes = filterMailboxesForSync(await getActiveMailboxes(), o.mailboxIds);
   const deadline = o.deadline ?? Date.now() + DEFAULT_SYNC_MS;
-  const stopAt = deadline - SYNC_RESERVE_MS; // novou schránku / e-mail začít jen s rezervou
+  const stopAt = deadline - Math.max(0, o.reserveMs ?? SYNC_RESERVE_MS); // novou schránku / e-mail začít jen s rezervou
   const statuses = await getMailboxStatuses(boxes.map((b) => b.id));
   const reports: MailboxSyncReport[] = new Array(boxes.length);
   let next = 0;
@@ -713,6 +757,7 @@ export async function syncMailbox(opts: SyncOptions | number = {}): Promise<Sync
       // „locked" = schránku právě stahuje jiný proces (živá pošta, plánovač) → klient to za chvíli zkusí znovu
       done: remaining === 0 && !reports.some((r) => r.ok && (r.skipped === "deadline" || r.skipped === "locked" || r.partial)),
       message: notes.length ? notes.join(" · ") : undefined,
+      ...(reports.some((r) => r.notices?.length) ? { notices: reports.flatMap((r) => r.notices ?? []) } : {}),
     };
   }
 
@@ -808,6 +853,8 @@ export interface MailboxSyncReport {
   healed?: string;
   /** Blokace po odmítnutém hesle: nejbližší další pokus (ISO). */
   retryAt?: string;
+  /** Zprávy přes limit velikosti stažené v tomto běhu jen jako text (hláška pro uživatele). */
+  notices?: string[];
 }
 
 /** Zpráv na serveru při posledním stažení (mailbox_status.last_sync_total, migrace 20261029100000). */
@@ -837,13 +884,18 @@ export async function ingestInChunks(
   progress: IngestProgress = { processed: 0, ingested: 0 },
   checkpoint?: (processed: number) => Promise<void>,
   ai?: AiPolicy,
+  /** První nový e-mail uložit i po `stopAt` (viz IngestOptions.atLeastOne). */
+  atLeastOne = false,
 ): Promise<IngestProgress> {
   const start = progress.processed;
   for (let i = 0; i < emails.length; i += INGEST_CHUNK) {
     const chunk = emails.slice(i, i + INGEST_CHUNK);
-    const r = await ingestEmailsProgress(chunk, box.id, { ownerId: box.owner_id, actor, stopAt, ...(ai ? { ai } : {}) });
+    const r = await ingestEmailsProgress(chunk, box.id, {
+      ownerId: box.owner_id, actor, stopAt, ...(ai ? { ai } : {}), atLeastOne: atLeastOne && progress.ingested === 0,
+    });
     progress.processed = start + i + r.processed;
     progress.ingested += r.ingested;
+    if (r.error) progress.error = r.error;
     if (r.processed > 0 && checkpoint) await checkpoint(i + r.processed);
     if (r.processed < chunk.length) break; // časový limit — zbytek příště (stav se posune jen o zpracované)
   }
@@ -968,6 +1020,8 @@ async function syncOneMailbox(box: MailboxRow, o: OneOptions): Promise<MailboxSy
   const incoming = resolveIncoming(cfg, box.email)!;
   let lastState: MailSyncState = state;
   let started = false;
+  /** Hlášky o zprávách, které se nestáhly celé (přes limit velikosti). */
+  const notices: string[] = [];
   try {
     const budgetMs = Math.max(5_000, Math.min(CONNECT_BUDGET_MS, o.stopAt - Date.now()));
     const res = await syncIncoming(
@@ -978,12 +1032,18 @@ async function syncOneMailbox(box: MailboxRow, o: OneOptions): Promise<MailboxSy
       async (batch) => {
         started = true;
         const before = progress.processed;
+        // první dávka běhu: aspoň jeden nový e-mail se uloží vždy (i když čas sebralo připojení / stahování)
         await ingestInChunks(batch.emails, box, o.actor, o.stopAt, progress, async (n) => {
           lastState = batch.stateAfter(n);
           await saveSyncProgress(box.id, lastState);
-        }, o.policy);
+        }, o.policy, progress.ingested === 0);
         const n = progress.processed - before;
         lastState = batch.stateAfter(n);
+        for (const e of batch.emails.slice(0, n)) {
+          if (e.oversizeBytes) notices.push(`${box.email}: zpráva „${e.subject.slice(0, 80)}“ od ${e.fromEmail || e.fromName || "?"} má ${Math.round(e.oversizeBytes / 1048576)} MB (limit ${Math.round(MAIL_MAX_MESSAGE_BYTES / 1048576)} MB) — stáhl se jen text, přílohy jsou ve webmailu.`);
+        }
+        // databáze zprávu neuložila → konec běhu s chybou (uložené zůstává, stav se posunul jen o ně)
+        if (progress.error) throw new Error(progress.error);
         return n;
       },
     );
@@ -1001,6 +1061,7 @@ async function syncOneMailbox(box: MailboxRow, o: OneOptions): Promise<MailboxSy
         ? `${box.email}: INBOX na serveru je prázdný. Stahuje-li poštu Outlook přes POP3, zapni v něm „Ponechat kopii zpráv na serveru“ (nebo přepni Outlook na IMAP).`
         : "",
       res.remaining > 0 || !res.complete ? `${box.email}: stahuji dál — zbývá ${res.remaining > 0 ? res.remaining : "část"} zpráv.` : "",
+      ...notices,
     ].filter(Boolean).join(" ");
     await releaseSyncLock(box.id, {
       ...okPatch(), last_sync_fetched: res.fetched, last_sync_new: progress.ingested,
@@ -1010,6 +1071,7 @@ async function syncOneMailbox(box: MailboxRow, o: OneOptions): Promise<MailboxSy
     return {
       ...base, ok: true, source: res.endpoint.protocol === "pop3" ? "pop3" : "imap", fetched: res.fetched, ingested: progress.ingested,
       remaining: res.remaining, total: res.total, partial: !res.complete && res.remaining === 0, healed, aiSorted, note: note || undefined,
+      ...(notices.length ? { notices } : {}),
     };
   } catch (err) {
     const kind = classifyMailError(err);
@@ -1030,7 +1092,10 @@ async function syncOneMailbox(box: MailboxRow, o: OneOptions): Promise<MailboxSy
       last_sync_auth_fp: !started && kind === "auth" ? credentialFingerprint(box.provider, box.email, cfg) : null,
       ...(started ? { sync_state: lastState } : {}),
     });
-    return { ...base, ok: false, source: incoming.protocol === "pop3" ? "pop3" : "imap", fetched: progress.processed, ingested: progress.ingested, error: message };
+    return {
+      ...base, ok: false, source: incoming.protocol === "pop3" ? "pop3" : "imap", fetched: progress.processed, ingested: progress.ingested, error: message,
+      ...(notices.length ? { notices } : {}),
+    };
   }
 }
 

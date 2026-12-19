@@ -52,6 +52,10 @@ export interface SupplierInvoiceRow {
   processed_by: string | null;
   processed_at: string | null;
   created_at: string;
+  /** Přesunuto do archivu (po exportu pro účetní; jen zaplacené). */
+  archived_at?: string | null;
+  /** Naposledy exportováno pro účetní. */
+  exported_at?: string | null;
   updated_at: string;
   /** Generované (jen čtení). */
   number_norm: string;

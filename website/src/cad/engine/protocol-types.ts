@@ -70,6 +70,8 @@ export type DocSummary = {
   sheets?: number;
   /** díl: počet objemových těles (vlna 22 – úroveň „konečné těleso“) */
   solids?: number;
+  /** díl: celkový počet ploch konečného tělesa (B-rep; JSON `faces`, automatické hlášení `faces=` – vlna 25 kolo 2, HL-1) */
+  faces?: number;
   /** díl: plochy mimo objemová tělesa (volné plochy, pláště) – jen když nějaké jsou (řádek D `free=N`) */
   free?: number;
   /** díl: platnost tělesa (BRepCheck); `null` = nezkontrolováno (řádek D `valid=unchecked`) */
@@ -170,6 +172,16 @@ export type RunReport = {
    * vyplní `runScript`; do JSON / HTTP se nepřenáší (`finalizeReport` ho odebere)
    */
   console?: string;
+  /**
+   * automatické hlášení po běhu (vlna 25 hl – auto-report.ts): odesláno, ve frontě, jen započítáno, ✗/⚠/STOP bez potvrzeného
+   * ID (NEHLÁŠENO) a řádky oznámení; chybí, když hlášení je vypnuté nebo běh nic nehlásil
+   */
+  autoReport?: { sent: number; queued: number; repeated: number; unreported: number; lines: string[] };
+  /**
+   * hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): zakázka, ověřeno, otevřené body, chybějící kóty,
+   * verdikty příkazu / tělesa / původu / exportu / odkazu, poslední platná revize, řádky J a P a rady ke kódům ✗ / ⚠
+   */
+  agent?: import("./agent-state").AgentState;
 };
 
 /** volby běhu skriptu (`runScript`, balík B2; CLI a HTTP je předávají beze změny) */

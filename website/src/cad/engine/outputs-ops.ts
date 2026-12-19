@@ -27,6 +27,7 @@ import { clashState, mateStatusState, staleResults } from "./result-key";
 import { motionStateOf, motionStoreOf } from "../motion-cache";
 import { docKeyOf, runOf } from "./run-doc";
 import { drawingMemo, sheetWarningCode } from "./sheet-eval";
+import { revisionHint, staleDrawingFiles } from "../w25drw5/drawing-revision";
 
 /* ───────────────────────── záznamy exportů ───────────────────────── */
 
@@ -34,7 +35,11 @@ import { drawingMemo, sheetWarningCode } from "./sheet-eval";
 export function recordOutput(ctx: OpCtx, e: ExportInput): void {
   const r = runOf(ctx);
   if (r.doc.kind === "draft") return; // 2D výkres nemá revizi modelu 3D
+  // vlna 25 kolo 14 (drw5, T05): nový soubor výkresu nevydaného listu, který už odešel ze starší revize → ℹ nabídka revize
+  const prior = e.what === "drawing" ? staleDrawingFiles(r.doc) : [];
   r.doc = recordExport(r.doc, e).doc;
+  const hint = revisionHint(r.doc, prior);
+  if (hint && !ctx.report.entries.some((x) => x.code === "drawing.revision-suggested" && x.doc === r.doc.name)) ctx.report.code("drawing.revision-suggested", { line: ctx.line, doc: r.doc.name, args: hint });
   r.changed = true;
 }
 

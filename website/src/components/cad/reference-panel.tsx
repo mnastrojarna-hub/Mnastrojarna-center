@@ -18,6 +18,7 @@ import { controlSheetOf } from "@/cad/reference/print";
 import { referenceStore } from "@/cad/reference/store";
 import type { CadDoc } from "@/cad/types";
 import { cn } from "@/lib/cn";
+import { annRef } from "@/cad/w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 type Props = {
   doc: CadDoc;
@@ -291,15 +292,15 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
                 <span className="shrink-0">{tr("Kóta kontrolního výkresu:")}</span>
                 <select
                   data-ref-bind
-                  value={cur.item?.bind ? `a${control.annotations.findIndex((a) => a.id === cur.item!.bind) + 1}` : ""}
+                  value={cur.item?.bind ? annRef(control.annotations, control.annotations.findIndex((a) => a.id === cur.item!.bind)) : ""}
                   disabled={busy || !dims.length}
                   onChange={(e) => e.target.value && void act(`předloha položka ${cur.id} kóta ${e.target.value}`)}
                   className="min-w-0 flex-1 rounded border border-[#cfd6de] bg-white px-1 py-1"
                 >
                   <option value="">{dims.length ? tr("— vyberte kótu —") : tr("na kontrolním výkresu nejsou kóty")}</option>
                   {dims.map(({ a, i }) => (
-                    <option key={a.id} value={`a${i + 1}`}>
-                      {`a${i + 1} · ${a.type === "dim" ? `${a.kind} ${a.view}` : ""}`}
+                    <option key={a.id} value={annRef(control.annotations, i)}>
+                      {`${annRef(control.annotations, i)} · ${a.type === "dim" ? `${a.kind} ${a.view}` : ""}`}
                     </option>
                   ))}
                 </select>

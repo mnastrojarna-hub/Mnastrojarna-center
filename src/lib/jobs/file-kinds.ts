@@ -24,6 +24,7 @@ export const FILE_KINDS: Record<JobFileKind, FileKindMeta> = {
   model_3d: { key: "model_3d", label: "3D model", icon: Box, badge: "bg-purple-100 text-purple-800 dark:bg-purple-500/15 dark:text-purple-300", text: "text-purple-600 dark:text-purple-400" },
   dodaci_list: { key: "dodaci_list", label: "Dodací list", icon: Truck, badge: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300", text: "text-green-600 dark:text-green-400" },
   faktura: { key: "faktura", label: "Faktura", icon: ReceiptText, badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300", text: "text-emerald-700 dark:text-emerald-400" },
+  dobropis: { key: "dobropis", label: "Dobropis", icon: ReceiptText, badge: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300", text: "text-red-600 dark:text-red-400" },
   foto: { key: "foto", label: "Fotka", icon: Camera, badge: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300", text: "text-rose-600 dark:text-rose-400" },
   korespondence: { key: "korespondence", label: "Korespondence", icon: Mail, badge: "bg-cyan-100 text-cyan-800 dark:bg-cyan-500/15 dark:text-cyan-300", text: "text-cyan-600 dark:text-cyan-400" },
   ostatni: { key: "ostatni", label: "Ostatní", icon: Paperclip, badge: "bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300", text: "text-slate-600 dark:text-slate-400" },
@@ -31,7 +32,7 @@ export const FILE_KINDS: Record<JobFileKind, FileKindMeta> = {
 
 export const FILE_KIND_ORDER: JobFileKind[] = [
   "poptavka", "naceneni", "nabidka", "objednavka", "potvrzeni", "objednavka_vydana", "vykres", "model_3d",
-  "dodaci_list", "faktura", "foto", "korespondence", "ostatni",
+  "dodaci_list", "faktura", "dobropis", "foto", "korespondence", "ostatni",
 ];
 
 export function isJobFileKind(value: unknown): value is JobFileKind {

@@ -1,0 +1,9 @@
+# vlna 25 kolo 6, stopa replay – deterministické přehrání deníku, trvalé BLOKOVÁNO, stránka odkazu, průsečnice ploch (src/cad/w25replay/)
+ · nezkontrolováno: průsečnice ploch (díra × kužel …) – {0}, nejsou to oblouky dílu (určují je kóty prvků)	 · not checked: surface intersection curves (hole × cone …) – {0}, they are not arcs of the part (the feature dimensions define them)
+→ BLOKOVÁNO zrušeno (předat odblokovat) – dřívější důvod: {0}	→ BLOCKED cleared (deliver unblock) – previous reason: {0}
+→ zakázka blokovaná nebyla – předat odblokovat nic nemění	→ the job was not blocked – deliver unblock changes nothing
+předat: buď blokováno "důvod", nebo odblokovat – ne obojí	deliver: either blocked "reason" or unblock – not both
+stránka odkazu {0} není dostupná ({1}) – příjemce odkaz neotevře	the link page {0} is not reachable ({1}) – the recipient cannot open the link
+stránka odkazu {0} vrací HTTP {1} – příjemce odkaz neotevře (obsah v úložišti je v pořádku); sdílej se základem webu, který stránku /s má (--share-store …/cad/share/ téhož webu)	the link page {0} returns HTTP {1} – the recipient cannot open the link (the content in the store is fine); share with the base of a website that has the /s page (--share-store …/cad/share/ of the same website)
+zakázka je BLOKOVÁNO agentem ({0}): výsledek nepředávej jako hotový; po vyřešení předat odblokovat, jiný důvod předat blokováno "…"	the job is BLOCKED by the agent ({0}): do not hand over the result as done; once resolved deliver unblock, another reason deliver blocked "…"
+zruší trvalé BLOKOVÁNO zakázky (předat blokováno platí i v dalších bězích, dokud ho agent takto nezmění) a provede běžné předání	clears the persistent BLOCKED state of the job (deliver blocked stays in force in later runs until the agent changes it this way) and performs a normal handover

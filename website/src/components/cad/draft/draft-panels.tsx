@@ -18,6 +18,7 @@ import { parseUnits, UNITS } from "@/cad/draft/units";
 import type { DraftUnits } from "@/cad/draft/model";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 const field = "w-full min-w-0 rounded border border-[#cfd6de] bg-white px-1.5 py-0.5 text-[12px] outline-none focus:border-brand";
 const cellSel = "w-[96px] rounded border border-[#cfd6de] bg-white px-1 py-0.5 text-[11.5px] outline-none focus:border-brand";
@@ -119,6 +120,7 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
       onCommit(fn(model));
     } catch (e) {
       onFlash((e as Error).message);
+      reportGuiError("sketch.draft-edit", e);
     }
   };
   const setCur = (name: string) =>
@@ -285,6 +287,7 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
       onCommit(tx.model);
     } catch (e) {
       onFlash((e as Error).message);
+      reportGuiError("sketch.draft-edit", e);
     }
   };
   const setProp = (k: "color" | "linetype" | "lineweight" | "ltscale" | "transparency", v: unknown) =>

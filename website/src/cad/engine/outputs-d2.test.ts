@@ -106,7 +106,7 @@ describe("bod 20 (výkresy a výstupy) – engine se skutečným jádrem", async
     // .mncad nese záznamy (uložit po exportech)
     const r2 = await runScript(ws, 'záložka "Deska A"\nuložit', host);
     expect(codes(r2, "out.lost-imports")).toEqual([]);
-    const saved = JSON.parse(Buffer.from(host.files.files.get("Deska_A.mncad")!.data).toString("utf8")) as CadDoc;
+    const saved = JSON.parse(Buffer.from(host.files.files.get("Deska A.mncad")!.data).toString("utf8")) as CadDoc;
     expect(saved.outputs?.length).toBe(2);
     const r3 = await runReport(ws, 'záložka "Deska A"\nupravit "Kvádr 1" size=30;40;10\nexporty\nvýstupy zastaralé', host);
     expect(r3.console).toMatch(/Exporty \(2, zastaralých 2\)/);

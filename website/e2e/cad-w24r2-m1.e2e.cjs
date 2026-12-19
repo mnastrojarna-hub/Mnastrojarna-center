@@ -97,7 +97,11 @@ const DOC = {
   ok(/Rozteč lineárního pole je 0/.test(await p.locator('[data-pattern-issue]').innerText().catch(() => '')) && (await p.locator('[data-pattern-create]').isDisabled()), 'B115: nulová rozteč odmítnuta, Vytvořit pole neaktivní');
   await p.getByRole('button', { name: 'Kruhové', exact: true }).click(); await p.waitForTimeout(300);
   ok((await p.locator('[data-pattern-axis-pick]').count()) === 1, 'U148: kruhové pole má Osa a střed z plochy v modelu');
-  ok(/tvar dílu se nezrcadlí/.test(await p.locator('[data-mirror-note]').innerText()), 'U149: text zrcadlení vysvětlí, že jde o umístění');
+  const mirrorNote = p.locator('[data-mirror-note]');
+  ok(/přesný zrcadlový obraz/.test(await mirrorNote.innerText()), 'U149: výchozí režim vysvětlí zrcadlení tvaru');
+  await p.locator('[data-mirror-mode-opt="position"]').click();
+  ok(/tvar dílu se nezrcadlí/.test(await mirrorNote.innerText()), 'U149: režim Jen poloha vysvětlí zrcadlení umístění');
+  await p.locator('[data-mirror-mode-opt="geometry"]').click();
   await p.locator('[data-pattern-axis-pick]').click(); await p.waitForTimeout(300);
   ok(/Klikněte na plochu v modelu/.test(await p.locator('[data-pattern-axis-pick]').innerText()), 'U148: výběr osy z plochy zapnutý');
   // klik na válcovou plochu v modelu: osa a střed pole z plochy (zkouší body pohledu, dokud se střed nezmění)

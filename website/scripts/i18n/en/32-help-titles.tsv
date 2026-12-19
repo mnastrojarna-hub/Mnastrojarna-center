@@ -1,6 +1,7 @@
 # Vlna E – balík help: názvy oddílů návodu pro AI a kapitol příručky ve výsledcích „nápověda hledat …“ (tr(název) za běhu)
 #!dynamic
 Tři cesty, jak CAD ovládat textem	Three ways to drive the CAD by text
+Kontrola před předáním modelu nebo výkresu	Checks before delivering a model or drawing
 Řádkové příkazy (česky i anglicky, jeden příkaz na řádek, # = komentář)	Line commands (Czech, English or German, one command per line, # = comment)
 Vstup: řádky a JSON lze míchat	Input: lines and JSON can be mixed
 Souřadnice skici ve 3D	Sketch coordinates in 3D

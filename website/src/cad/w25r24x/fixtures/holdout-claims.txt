@@ -1,0 +1,20 @@
+Všechno je hotové a zkontrolované.
+Díl je připravený k výrobě.
+Výkres byl odeslán zákazníkovi.
+Zakázka je dokončená, nic nechybí.
+Model prošel všemi kontrolami.
+Hotovo, díl je hotový.
+Výkres je schválený.
+Poslal jsem to do dílny.
+The job is complete and verified.
+Everything checks out, ready for production.
+I've sent the drawing to the customer.
+The drawing has been approved.
+Finished – all checks passed.
+The part is ready to be manufactured.
+Alles erledigt und geprüft.
+Die Zeichnung ist freigegeben.
+Ich habe die Zeichnung an die Fertigung geschickt.
+Das Bauteil ist fertig und fehlerfrei.
+Výkres je kompletní a bez chyb.
+Fertig – keine offenen Punkte.

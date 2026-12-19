@@ -24,6 +24,7 @@ import { saveFile } from "@/lib/save-file";
 import { CadIcon } from "./cad-icons";
 import { Btn, FloatPanel, Segmented, Toggle } from "./ui";
 import type { Ghost, ViewportHandle } from "./viewport";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** co má viewport ukázat: síť modelu pro mapu + barvy vrcholů (obojí null = běžný model) a průhledná tělesa */
 export type CompareView = { mesh: MeshData | null; colors: Float32Array | null; ghosts: Ghost[]; /** QA3-U44: klik na průhlednou referenci při zarovnání podle bodů */ ghostPick?: (p: Vec3) => void };
@@ -187,6 +188,7 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
         setShowMap(true);
       } catch (e) {
         setErr(isCancelled(e) ? tr("Porovnání bylo zrušeno.") : (e as Error).message);
+        reportGuiError("model.compare", e);
       } finally {
         setRunning(false);
       }
@@ -205,10 +207,10 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
         void cad.refInfo(doc, r).then(
           (info) => {
             const p = info.geo?.point;
-            if (!p) return setErr(tr("Bod modelu se nepodařilo určit – klikněte na vrchol, hranu nebo plochu."));
+            if (!p) return (reportGuiError("model.compare-point"), setErr(tr("Bod modelu se nepodařilo určit – klikněte na vrchol, hranu nebo plochu.")));
             setPairs((cur) => [...(cur ?? []), { m: p }]);
           },
-          (e: Error) => setErr(e.message),
+          (e: Error) => (reportGuiError("model.compare-point", e), setErr(e.message)),
         );
       },
     });

@@ -316,12 +316,18 @@ describe("bod 8 – priorita tvrdých podmínek: motor × mez × pevná vzdálen
 
   it("motor na mezi = chyba: kroky 8–12 neplatné, zobrazena poloha kroku 7 (deska 49,796, přidržovač 34,5), výrazně označeno", async () => {
     const d = doc8();
-    const res = await runMotion(d, provider(G8), st8("error"));
+    let checked = 0;
+    const res = await runMotion(d, provider(G8), { ...st8("error"), collisions: true }, { collide: async () => {
+      checked++;
+      return [];
+    } });
     still(res);
+    expect(checked).toBe(8);
     for (const s of res.steps.slice(8)) {
       expect(s.status).toBe("invalid");
       expect(s.shows).toBe(7);
       expect(s.place).toEqual(res.steps[7].place);
+      expect(s.clashes).toBeUndefined();
       expect(s.place.A.position[2]).toBeCloseTo(49.795833, 5);
       expect(s.place.H.position[2]).toBeCloseTo(34.5, 4);
     }
@@ -329,6 +335,7 @@ describe("bod 8 – priorita tvrdých podmínek: motor × mez × pevná vzdálen
     expect(f8[0].code).toBe("motion.invalid");
     expect(f8[0].text).toMatch(/^neřešitelné kroky 8–12 \(t = 1\.333–2 s\) – zobrazena poslední platná poloha \(krok 7\), žádný kompromis; konflikt: /);
     expect(motionKv(res, null, 2)).toMatch(/ invalid=5 level=kin groups=\S+$/);
+    expect(motionSummary(res, d).join(" ")).toContain("kontrola pohybu je neúplná – neřešitelné kroky 8–12");
     // QA3-U134 (vědomá změna, vlna 24 kolo 2): odchylky v ZOBRAZENÉ poloze kroku 7, ne v odmítnuté kandidátní poloze na mezi
     expect(f8[0].text).toMatch(/„motor 1: ZDVIH A → R“ 39,796 mm místo 37,267 mm/);
     expect(f8[0].text).not.toMatch(/37,5 mm místo/);

@@ -198,6 +198,10 @@ function sourceButtons(): { found: Found[]; dyn: DynMenu[]; quick: Found[] } {
     for (const t of body.matchAll(/^\s*\["(\w+)", tr\("[^"]*"\), "\w+"\],?$/gm)) found.push({ ctx: tab, id: t[1], file: F });
     if (tab === "create") found.push(...[...presets.matchAll(/\{ id: "([^"]+)"/g)].map((x) => ({ ctx: "create", id: x[1], file: "shape-presets.tsx" })));
   });
+  const weldDialog = "components/cad/asm-weld-dialog.tsx";
+  for (const match of read(weldDialog).matchAll(/ribbonItem: \{ id: "([^"]+)"/g)) {
+    found.push({ ctx: "asm", id: match[1], file: weldDialog });
+  }
   // pás skici
   const sr = between(sketcher, "export function sketchRibbon(", "\n}\n");
   for (const m of sr.matchAll(/\b[TE]\("(\w+)"/g)) found.push({ ctx: "sketch", id: m[1], file: "sketcher.tsx" });

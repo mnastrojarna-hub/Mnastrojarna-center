@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { syncMailbox } from "@/lib/email/ingest";
 import { cronActor } from "@/lib/supabase/actor-headers";
 import { internalRunAuth } from "@/lib/anonymize/queue";
-import { LIVE_MIN_INTERVAL_MS } from "@/lib/email/live-poll";
+import { LIVE_MIN_INTERVAL_MS, MAIL_TICK_BUDGET_MS, MAIL_TICK_RESERVE_MS } from "@/lib/email/live-poll";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -23,7 +23,8 @@ export async function GET(req: Request) {
     const res = await syncMailbox({
       limit: 50, maxMessages: 100, auto: true, minIntervalMs: LIVE_MIN_INTERVAL_MS,
       // krátké kolo (zámek schránky drží jen krátce — ruční „Přijmout a odeslat" nečeká dlouho)
-      actor: cronActor("mail-tick"), deadline: Date.now() + 45_000,
+      // vlastní (kratší) rezerva: s výchozí 60 s by kolo 45 s skončilo dřív, než začne — nestáhlo by se nic
+      actor: cronActor("mail-tick"), deadline: Date.now() + MAIL_TICK_BUDGET_MS, reserveMs: MAIL_TICK_RESERVE_MS,
     });
     return NextResponse.json({ ok: true, ingested: res.ingested, remaining: res.remaining ?? 0 });
   } catch (err) {

@@ -507,6 +507,11 @@ export default {
     cmd: 'insert "Plate" at 100 0 0',
     note: "An assembly file (.mncad) is not inserted but opened in a new tab.",
   },
+  asmWeld: {
+    what: "Adds an ISO 2553 weld symbol to a joint between two components for the assembly drawing.",
+    when: "Use when a joint needs a drawing symbol without modelling the weld bead.",
+    steps: ["Select the joint edge on component A and then select component B.", "Set the weld type and dimensions and add the symbol."],
+  },
   "asm/library": {
     what: "Opens the standard parts library – screws, nuts, bearings, pins, gears, profiles, mould standard parts.",
     when: "Standard parts into the assembly without drawing them.",

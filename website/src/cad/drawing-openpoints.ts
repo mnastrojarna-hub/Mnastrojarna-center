@@ -94,6 +94,8 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompu
       if (w) out.push(withdrawnTraceText(s.name, w, id));
     }
   }
+  // R23 (vlna 25): kóty k potvrzení zákazníkem (odhad / dodá zákazník) – K POTVRZENÍ, nikdy HOTOVO (cad/dim-source.ts)
+  out.push(...(await import("./dim-source")).dimSourceOpenPoints(doc));
   const { refState, refStateDeep } = await import("./reference/gate");
   const st = deep?.compute ? await refStateDeep(doc, deep.compute, deep.extras) : refState(doc);
   if (st.need && !st.ok) out.push(tr("výkres podle předlohy není ověřený protokolem 1 : 1 (R12, pracovní – neověřeno): {0}", st.why));

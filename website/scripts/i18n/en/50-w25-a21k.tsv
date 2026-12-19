@@ -1,0 +1,5 @@
+# vlna 25 kolo 14, stopa a21k – kontrola zadání (src/cad/w25a21k, w25a21g/brief-diff.ts)
+K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: MNCAD jí nerozumí (změna bez rozměru); potvrď význam u uživatele (R23), nebo zadání zapiš s rozměrem	TO CONFIRM (A21): brief sentence not read – “{0}”: MNCAD does not understand it (a change without a dimension); confirm its meaning with the user (R23), or write the brief with a dimension
+materiál {0} vypuštěn	material {0} dropped
+tolerance Ø{0} {1} vypuštěna	tolerance Ø{0} {1} dropped
+K POTVRZENÍ (A21): {0} – věta zadání mění polohu díry bez rozměru; novou polohu potvrdí uživatel (R23)	TO CONFIRM (A21): {0} – a brief sentence changes the hole position without a dimension; the user confirms the new position (R23)

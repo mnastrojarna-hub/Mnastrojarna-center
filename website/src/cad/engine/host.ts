@@ -89,6 +89,8 @@ export type EngineHost = {
   phase?: (op: string, phase: string) => void;
   limits?: { maxMemMB: number };
   now?: () => number;
+  /** vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (CLI / MCP – w25hook2/out-ledger.ts) */
+  outScan?: () => { foreign: number; exts: string[]; files: string[] };
 };
 
 /* ───────────────────────── názvy souborů ───────────────────────── */
@@ -163,12 +165,14 @@ export type MemoryFiles = FileSink & {
 };
 
 /** FileSink v paměti (`mncad serve`, testy): očištěné a jedinečné názvy, SHA-256, `OutFile` jako v CLI */
-export function memoryFileSink(): MemoryFiles {
+export function memoryFileSink(o: { /** týž název nahradí dřívější soubor (jeden běh = jeden soubor na název, vlna 25 kolo 4) */ replace?: boolean } = {}): MemoryFiles {
   const files = new Map<string, { file: OutFile; data: Uint8Array; mime: string }>();
   return {
     files,
     async write(f: OutWrite): Promise<OutFile> {
-      const name = uniqueFileName(safeFileName(f.name), (n) => files.has(n));
+      const clean = safeFileName(f.name);
+      if (o.replace) files.delete(clean);
+      const name = uniqueFileName(clean, (n) => files.has(n));
       const file: OutFile = { name, format: f.format, bytes: f.data.length, sha256: await sha256Hex(f.data), doc: f.doc };
       files.set(name, { file, data: f.data, mime: f.mime });
       return file;

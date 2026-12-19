@@ -1,6 +1,7 @@
 "use client";
 
-import { tr } from "@/cad/i18n";
+import { agentPolicyInfo } from "@/cad/agent-entry";
+import { getLang, tr } from "@/cad/i18n";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isFinal, runStateText } from "@/cad/engine/run-queue";
 import { appRuns, consoleRuns, type RunRecord } from "./run-host";
@@ -15,6 +16,7 @@ import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Btn, Modal } from "./ui";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** poslední text a protokol přežijí zavření konzole (v rámci karty) */
 let lastText = "";
@@ -41,6 +43,7 @@ const loadShort = () => {
 type ConsoleView = "summary" | "detail" | "entries";
 
 const PLACEHOLDER = `Příkazy (jeden na řádek) nebo JSON dokumentu – například:
+zakázka začít model "Příruba DN50"
 nový díl Příruba DN50
 skica XY: kružnice 165
 vysunout 18
@@ -162,6 +165,8 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
       }
     >
       <div className="grid gap-3 text-[12.5px] text-[#26303b] md:grid-cols-2">
+        {/* vlna 25 (VS-7): první řádek konzole = závazné pravidlo, odkaz a „začni: zakázka začít“ (agent-entry.ts) */}
+        <AgentRulesLine />
         <div className="min-w-0">
           <div className="mb-1 flex items-center justify-between">
             <label htmlFor="agent-input" className="font-semibold">
@@ -439,6 +444,7 @@ function AttachFiles({ flash }: { flash: (m: string) => void }) {
         names.push(f.name);
       } catch (e) {
         flash(tr("Soubor „{0}“ se nepodařilo načíst.", f.name) + (e instanceof Error && e.message ? ` ${e.message}` : ""));
+        reportGuiError("console.attach", e);
       }
     }
     if (names.length) flash(tr("Připojeno: {0} – v příkazech podle názvu, např. výkres razítko logo=\"{1}\"", names.join(", "), names[0]));
@@ -458,6 +464,21 @@ function AttachFiles({ flash }: { flash: (m: string) => void }) {
           </button>
         </span>
       ))}
+    </div>
+  );
+}
+
+/** úvodní řádek konzole (vlna 25): krátká pravidla, odkaz na úplná a první příkaz zakázky */
+function AgentRulesLine() {
+  const p = agentPolicyInfo(getLang());
+  return (
+    <div data-agent-rules={p.stamp} className="rounded border border-[#e6c9c7] bg-[#fdf3f2] px-2 py-1.5 text-[11.5px] leading-snug text-[#3a2a29] md:col-span-2">
+      <span className="font-semibold">{tr("Pravidla pro agenty (závazná):")}</span> {p.short}{" "}
+      <a href={p.url} target="_blank" rel="noreferrer" className="text-brand underline-offset-2 hover:underline">
+        {tr("Úplná pravidla")}
+      </a>
+      {" · "}
+      {tr("začni:")} <code className="font-mono">{p.start}</code> <span className="text-[#6b7785]">{p.stamp}</span>
     </div>
   );
 }

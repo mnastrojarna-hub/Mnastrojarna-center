@@ -10,7 +10,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLang } from "../i18n";
 import { createShareLink, isJsonPrefix, openErrorText, openShareLink, parseShareHash } from "../share";
 import { verifyShareLink } from "../share-verify";
@@ -34,6 +34,14 @@ const asm = (n: number): CadDoc => ({
 const BASE = "https://www.mnastrojarna.cz/cad";
 
 describe("bod 16: useknutý × změněný odkaz, ověření odkazu", () => {
+  // vlna 25 kolo 6 (integrace): odkaz nese platnost v ms od „teď“ – bez pevných hodin byla data odkazu při každém běhu jiná a
+  // změněný znak 30 / 25 míst od konce občas dal platný JSON nebo chybu až na konci proudu (test kolísal i na základu 1fca78c7)
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 1, 12, 0, 0));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it("isJsonPrefix: začátek JSON = true, úplný nebo chybný JSON = false", () => {
     expect(isJsonPrefix('{"v":1,"exp":null,"doc":{"name":"Des')).toBe(true);
     expect(isJsonPrefix('{"v":1,"a":[1,2,')).toBe(true);

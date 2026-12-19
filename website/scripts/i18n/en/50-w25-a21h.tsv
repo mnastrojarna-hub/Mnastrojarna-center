@@ -1,0 +1,6 @@
+# vlna 25 kolo 11, stopa a21h – A21: revize, relativní změna, vypuštění díry, nepřečtená věta zadání, přepis zadání
+K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: rozměr {1} MNCAD nepřiřadil k žádnému údaji modelu; potvrď význam u uživatele (R23), nebo zadání zapiš tak, aby šlo přečíst	TO CONFIRM (A21): brief sentence not read – “{0}”: MNCAD did not assign dimension {1} to any model value; confirm its meaning with the user (R23), or write the brief so it can be read
+K POTVRZENÍ (A21): zadání č. {0} přepsalo dřívější zadání ({1}) – změnu zadání potvrdí zákazník; agent ji sám potvrdit nesmí	TO CONFIRM (A21): brief no. {0} overwrote the earlier brief ({1}) – the customer confirms the brief change; the agent must not confirm it itself
+vypuštění „{0}“ – MNCAD nepozná, kterou díru zadání vypouští; potvrď ji u uživatele (R23)	removal “{0}” – MNCAD cannot tell which hole the brief removes; confirm it with the user (R23)
+díra Ø{0}: zadání ji vypouští („{1}“), model ji má	hole Ø{0}: the brief removes it (“{1}”), the model has it
+rozměr	dimension

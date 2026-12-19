@@ -154,7 +154,7 @@ function itemsOf(m: DraftModel): Item[] {
   return out;
 }
 
-export type DraftNotesFinding = { key: string; text: string; count?: number; by: Origin; code: "drawing.notes-limit" | "drawing.leaders-limit" | "drawing.note-style" | "drawing.note-title-data" };
+export type DraftNotesFinding = { key: string; text: string; count?: number; by: Origin; code: "drawing.notes-limit" | "drawing.leaders-limit" | "drawing.note-style" | "drawing.note-title-data"; /** druh položky (třídění – draft/notes-sort.ts) */ kind?: Item["kind"] };
 
 /** rada, kam s údajem razítka ve 2D */
 const titleHint2d = (keys: TitleDataKey[]) => tr("do razítka rozvržení: 2d upravit-atributy <razítko> {0} (nebo 2d rozvržení nové … {0})", keys.map((k) => `${TECH_TAG[k]}="…"`).join(" "));
@@ -179,7 +179,7 @@ export function draftNotesAudit(m: DraftModel): DraftNotesFinding[] {
   const leaders = items.filter((i) => i.kind === "leader" || (i.kind === "surf" && surfWords(i.text).length > 0));
   if (leaders.length > NOTE_MAX_LEADERS) out.push({ key: "leaders", count: leaders.length, by: mix(leaders.map((i) => i.by)), code: "drawing.leaders-limit", text: tr("2D výkres by měl {0} odkazů s popisem (nejvýš {1}) – slučte popisy stejné úpravy, údaje celého dílu dejte do razítka", leaders.length, NOTE_MAX_LEADERS) });
   for (const i of items) {
-    const f = (code: DraftNotesFinding["code"], text: string) => out.push({ key: i.key, text, by: i.by, code });
+    const f = (code: DraftNotesFinding["code"], text: string) => out.push({ key: i.key, text, by: i.by, code, kind: i.kind });
     if (i.kind === "free") {
       const cls = classifyNote(i.text.replace(/\n/g, "; "));
       if (cls?.parts.length) {

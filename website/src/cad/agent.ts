@@ -9,6 +9,7 @@
  * Čisté funkce bez prohlížeče (testovatelné v Node). Operace, které potřebují topologii tělesa
  * (výběr hran/ploch pravidlem, poloha díry „na horní ploše“), nechávají doplnění na aplikaci.
  */
+import { hugeNumber, hugeNumberText } from "./w25cli16/huge-number";
 import { featureState, geometryText, levelsText } from "./feature-levels";
 import type { MotionVideoApi } from "./motion-video";
 import { getLang, tr } from "./i18n";
@@ -40,6 +41,7 @@ import { emptyDoc, uid, type Axis, type BuildResult, type CadDoc, type Feature, 
 import { parseApiCommand, type ApiOp, type MncadApiExt } from "./agent-api";
 import { parseSettingsCommand } from "./agent-settings";
 import { parseShapesLine, shapesSummary } from "./agent-shapes";
+import { polarHoleTokens } from "./agent-hole-polar";
 import { holeBottomText, holeDirText, holeDrillText, holeFieldRules, holeHeadText, holePointsText, holePositions, holeTextExtras, holeThreadDrill, holeThreadLenText } from "./agent-hole";
 import { applySplineTangents, parseSurfaceLine, splitSplineTangents, type SurfCmd } from "./agent-surfaces";
 import { draftDocStatusText, draftLine, draftUndoLine } from "./draft/prefix";
@@ -57,13 +59,21 @@ import { newDocTail, type NewDocMode } from "./agent-runs";
 import type { RunApiOptions } from "./engine/run-protocol";
 import { parseReferenceLine, REFERENCE_COMMANDS, type RefCmd } from "./reference/parse";
 import { parseOpenLine, type OpenOp } from "./agent-open";
+import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
+import { parseJobLine } from "./job";
+import { HANDOVER_COMMANDS, parseHandoverLine } from "./handover-parse";
 import { designationPatch } from "./material-designation";
 import { literalTokens } from "./agent-quoted";
 import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
+import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
+import { parseXformLine } from "./agent-xform";
+import { splitCutFeature } from "./w25a18/split-cut";
+import { textOddWords } from "./w25a18/text-words";
+import { loftSweepLine, curvePatternLine } from "./agent-loft";
 
 export const AGENT_API_VERSION = 1;
 
@@ -84,12 +94,14 @@ function commandWords(): string[] {
   const add = (w?: string) => {
     if (w && w !== "JSON" && !out.includes(w)) out.push(w);
   };
+  // čárky uvnitř ukázek v uvozovkách („souhlas: kdo, kdy“) nejsou oddělovače příkazů
+  const unq = (s: string) => s.replace(/"[^"]*"/g, '""');
   for (const c of AGENT_COMMANDS) {
     if (lang !== "cs") {
-      for (const w of (lang === "en" ? c.en : c.de).split(/, | \/ /)) add(w.trim());
+      for (const w of unq(lang === "en" ? c.en : c.de).split(/ · |, | \/ /)) add(w.trim());
       continue;
     }
-    for (const part of c.cmd.split(/ · | \/ |, /)) add(part.trim().match(/^(nov[ýá] (díl|sestava)|smazat poslední|pole kruhové|přepočítat vše|výkresy dílů|[^\s[<|{(,]+)/)?.[0]);
+    for (const part of unq(c.cmd).split(/ · | \/ |, /)) add(part.trim().match(/^(nov[ýá] (díl|sestava)|smazat poslední|pole kruhové|přepočítat vše|výkresy dílů|[^\s[<|{(,]+)/)?.[0]);
   }
   return out;
 }
@@ -153,7 +165,13 @@ export type AgentOp =
   /** funkční prvky a základny v modelu: funkční F7 H7, základna A F3 (vlna 22, bod 18 – agent-functional.ts) */
   | { k: "functional"; cmd: FunctionalCmd; line: number }
   /** přísný režim od tohoto řádku: `přísně [vyp] [kromě kód,…]` (agent-strict.ts, engine/strict.ts) */
-  | { k: "strict"; on: boolean; except?: string[]; line: number };
+  | { k: "strict"; on: boolean; except?: string[]; line: number }
+  /** zádrhel od agenta a řízení automatického hlášení: nahlásit "…" / nahlásit vyp (agent-issue.ts, vlna 25 hl) */
+  | IssueOp
+  /** zakázka agenta: zakázka začít [druh] ["název"] · zakázka stav · zakázka konec (vlna 25 – cad/job.ts, engine/ops/job.ts) */
+  | { k: "job"; cmd: import("./job").JobCmd; line: number }
+  /** přesnost a předání: překreslit, vymodelovat podle, výkres z modelu, předat, kóta aN … (vlna 25 r23 – cad/handover-parse.ts) */
+  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
 export type AgentError = { line: number; text: string; message: string; code?: string };
 /** varování rozboru řádku (tichá změna zápisu – CAD-HEADLESS-NAVRH.md 5.2): kód protokolu a argumenty jeho textu */
@@ -347,6 +365,7 @@ syn("origin", "počátek", "pocatek", "ursprung");
 syn("normal", "normála", "normala", "normale");
 syn("xdir", "osax", "směrx", "smerx", "xrichtung");
 syn("splitbodies", "rozdělit", "rozdelit", "teilen", "aufteilen");
+syn("splitcut", "rozříznout", "rozriznout", "rozřízni", "rozrizni", "split", "trennen", "abtrennen"); // Rozříznout = tlačítko Split / Trennen (vlna 25 kolo 9, a18b – w25a18/split-cut.ts)
 syn("copybody", "kopie", "kopírovat", "kopirovat", "copy", "kopieren");
 syn("combine", "spojit", "kombinovat", "kombinieren");
 syn("body", "těleso", "teleso", "tělesa", "telesa", "bodies", "körper", "koerper");
@@ -373,10 +392,17 @@ syn("tab", "záložka", "zalozka", "registerkarte");
 syn("closetab", "zavřít", "zavrit");
 // ── pohybová studie sestavy (agent-motion.ts) ──
 syn("motion", "pohyb", "pohybová", "simulace", "bewegung", "bewegungsstudie", "kinematik");
+syn("axis", "around"); // „circular pattern 6 around Z“ (vlna 25)
+// lidské tvary hlav příkazů (rotuj, zrcadli, vysuň… – vlna 25, agent-human.ts)
+for (const [c, ...alts] of HUMAN_HEADS) syn(c, ...alts);
 export const canon = (t: string) => SYN[fold(t)] ?? fold(t);
+/** všechna slova (bez diakritiky), která znamenají totéž kanonické slovo – matice lidských variant (vlna 25, w25mat) */
+export const synonymsOf = (c: string): string[] => Object.keys(SYN).filter((k) => SYN[k] === c);
 /* názvy tříd materiálu (EN / DE) → id: material-designation.ts `knownMaterialId` (jedno pravidlo s komponentou a GUI) */
 
 const PLANES: Record<string, PlaneName> = { xy: "XY", xz: "XZ", yz: "YZ", "pudorys": "XY", "narys": "XZ", "bokorys": "YZ", top: "XY", front: "XZ", right: "YZ", oben: "XY", draufsicht: "XY", vorne: "XZ", vorderansicht: "XZ", seite: "YZ", seitenansicht: "YZ" };
+/** výplňová slova u `rozdělit` (rozdělit tělesa podle YZ) – vše ostatní bez roviny je ✗ (vlna 25 kolo 8, a18) */
+const SPLIT_FILL = new Set(["telesa", "teleso", "bodies", "body", "korper", "koerper", "podle", "dle", "rovinou", "by", "along", "nach", "entlang"]);
 const AXES: Record<string, Axis> = { x: "X", y: "Y", z: "Z" };
 const DIRS: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const VIEWS: Record<string, string> = { iso: "iso", izo: "iso", izometrie: "iso", front: "front", predni: "front", zadni: "back", back: "back", top: "top", horni: "top", shora: "top", bottom: "bottom", spodni: "bottom", left: "left", levy: "left", zleva: "left", right: "right", pravy: "right", zprava: "right", isometrisch: "iso", vorne: "front", vorder: "front", hinten: "back", oben: "top", unten: "bottom", links: "left", rechts: "right" };
@@ -666,6 +692,9 @@ export function parseAgentText(text: string): AgentProgram {
         if (/[\r\n]/.test(jsonCmd) || !stripLineComment(jsonCmd).trim()) throw new Error(tr("JSON řádek {\"cmd\": \"…\"} nese jeden neprázdný řádek příkazu – víc příkazů pište jako víc řádků (text nebo {\"cmd\": …})"));
         line = stripLineComment(jsonCmd).trim();
       }
+      // kolo 16 (CLI16-09): nereálně velké číslo (≥ 1e9 mm) se tiše nezaokrouhlí – ✗ parse.error (w25cli16/huge-number.ts)
+      const huge = /^[[{]/.test(line) ? null : hugeNumber(line);
+      if (huge) throw new Error(hugeNumberText(huge));
       // JSON na jednom řádku (jeden prvek, pole prvků) lze míchat s textovými příkazy – např. prvek rozšíření bez textového příkazu
       if (/^[[{]/.test(line)) {
         endBlock();
@@ -688,11 +717,32 @@ export function parseAgentText(text: string): AgentProgram {
         } else ops.push({ k: "draft", text: dl, line: no });
         return;
       }
+      // zádrhel a automatické hlášení: nahlásit "…" · nahlásit vyp|zap|stav · nastavení hlášení vyp (agent-issue.ts, vlna 25 hl)
+      const issue = parseIssueLine(line);
+      if (issue) {
+        endBlock();
+        ops.push({ k: "issue", cmd: issue, line: no });
+        return;
+      }
       // přísný režim od tohoto řádku: přísně [vyp] [kromě kód,…] (EN strict, DE streng) – agent-strict.ts, engine/strict.ts
       const strictCmd = parseStrictLine(line);
       if (strictCmd) {
         endBlock();
         ops.push({ k: "strict", ...strictCmd, line: no });
+        return;
+      }
+      // zakázka agenta (vlna 25): zakázka začít model "Příruba" · zakázka stav · zakázka konec (EN job, DE auftrag) – cad/job.ts
+      const jobCmd = parseJobLine(line);
+      if (jobCmd) {
+        endBlock();
+        ops.push({ k: "job", cmd: jobCmd, line: no });
+        return;
+      }
+      // přesnost a předání (vlna 25, R23 / R24): překreslit "x", výkres z modelu, předat "…", kóta aN odhad … – handover-parse.ts
+      const hand = parseHandoverLine(line);
+      if (hand) {
+        endBlock();
+        ops.push({ k: "handover", cmd: hand, line: no });
         return;
       }
       // otevřít "a.mncad" / open "a.step" / öffnen …: dokument ze vstupních souborů hostitele (engine/ops/open.ts)
@@ -732,6 +782,30 @@ export function parseAgentText(text: string): AgentProgram {
       }
       // úpravy existujícího modelu a skici (agent-edit.ts): upravit, potlačit / zapnout, smazat <prvek>, přejmenovat, přesunout,
       // duplikovat, zpět / znovu, proměnná, konfigurace; skica "Skica 1" (cíl bloku), entita e3, smazat e3 / v1 / k1, kóta k1 65, odsadit, promítnout
+      // „kruhové pole 6“ / „circular pattern 6“ = „pole kruhové 6“ (vlna 25, agent-human.ts)
+      {
+        const hm = /^(\S+)(\s+)(\S+)/.exec(line);
+        if (hm && swapPatternHead([hm[1], hm[3]], canon)) line = hm[3] + hm[2] + hm[1] + line.slice(hm[0].length);
+      }
+      // šablonovat "A" "B" / tažení "Profil" po "Dráha" = prvek loft / sweep (vlna 25, agent-loft.ts)
+      {
+        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))));
+        if (ls) line = ls;
+      }
+      // pole po křivce "Skica 1" 5 [rozteč P] [pevně] = prvek pattern kind=curve (vlna 25, agent-loft.ts)
+      {
+        const cp = curvePatternLine(line, canon);
+        if (cp) line = cp;
+      }
+      // otočit / posunout TĚLESO: otoč o 90 kolem X, posunout o 10 0 0 (vlna 25, agent-xform.ts) – entity skici zůstávají nástrojům skici
+      const xf = parseXformLine(tokenize(line), canon);
+      if (xf) {
+        endBlock();
+        const f = { ...xf.feature, name: named("transform") } as Feature;
+        if (xf.body) f.body = bodyName([xf.body]);
+        ops.push({ k: "feature", feature: f, line: no });
+        return;
+      }
       const ed = parseEditLine(line, block !== null, no);
       if (ed) {
         if ("pop" in ed) {
@@ -787,6 +861,8 @@ export function parseAgentText(text: string): AgentProgram {
       if (cmd === "sketch") {
         // RPL-N-SKICA-STAV (kolo 6): neznámé slovo v hlavičce skici se dřív tiše zahodilo („skica stav“ založila prázdnou
         // Skica 2) – `skica stav` = výpis stavu (skici s entitami, vazbami a profilem), jiné slovo = chyba zápisu
+        // vlna 25 A18b: „skica XY odsazení 20 mm:“ – mm za číslem je jen jednotka (dřív ✗ neznámé slovo „mm“)
+        for (let k = headTokens.length - 1; k > 1; k--) if (fold(headTokens[k]) === "mm" && isNum(headTokens[k - 1])) headTokens.splice(k, 1);
         {
           const o0 = parseOpts(headTokens.slice(1));
           const extra = sketchOnSpec(headTokens.slice(1), o0) ? [] : o0.strings.filter((w) => !PLANES[fold(w)] && canon(w) !== "plane"); // „skica rovina XZ“ = základní rovina
@@ -877,9 +953,11 @@ export function parseAgentText(text: string): AgentProgram {
         return;
       }
       // označení závitu s mezerami („m18 x 1,5“, „M18 ×1.5“) = jedno slovo u závitu a díry (vlna 22, bod 22d – thread-spec.ts)
-      const tokens = cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1);
+      // lidské zápisy (kolem osy Z, 90°, 1,5 rad, 4x, R2, 1x45° – vlna 25, agent-human.ts)
+      const tokens = humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon);
       // díra: dno ploché, hrot N, jádro / vrták [N], M8 (agent-hole.ts); hodnota názvu / materiálu… zůstane obecnému parseru
-      const hx = cmd === "hole" ? holeTextExtras(tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
+      // díra polárně Ø216 11,25 = poloha na roztečné kružnici ze zadaného průměru (vlna 25 kolo 4, agent-hole-polar.ts)
+      const hx = cmd === "hole" ? holeTextExtras(polarHoleTokens(tokens) ?? tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
       // sledované volby: co obsluha příkazu nepřečte, je ⚠ parse.unused (5.2 č. 1; jen příkazy čtené z těchto voleb – UNUSED_CHECK)
       const tracked = trackOpts(parseOpts(hx ? hx.rest : cmd === "extrude" ? extrudeOptTokens(tokens) : tokens), (k) => tokens.find((t) => canon(t) === k) ?? k); // vysunout: bez „směr body V1 V5“ / „k tělesu“ (agent-extr.ts)
       const o = tracked.opts;
@@ -945,6 +1023,13 @@ export function parseAgentText(text: string): AgentProgram {
           if (ax && !["x", "y", "z", "sketchx", "sketchy"].includes(ax)) throw new CodedParseError("parse.axis", tr("neznámá osa rotace „{0}“ – osa X | Y | Z (osa skici Y je výchozí; odkazem: osa body V1 V5, osa hrana E3)", o.words.axis!.join(" ")));
           const f: Feature = { id: uid(), name: named("revolve", nm), type: "revolve", sketchId: "$last", angle: ang, axis: ax === "x" || ax === "sketchx" ? "x" : "y", mode: o.flags.has("cut") || o.flags.has("intersect") || o.flags.has("newbody") || o.flags.has("add") ? modeOf(o) : "$auto" as unknown as "add" };
           if (ax === "x" || ax === "y" || ax === "z") f.axisDef = { kind: "global", axis: AXES[ax] };
+          // záporný úhel = opačný smysl (vlna 25, A18): u globální osy = osa opačně (dvěma body), jinak ✗ s radou (jádro bere 0–360°)
+          if (ang < 0) {
+            if (!(ax === "x" || ax === "y" || ax === "z")) throw new Error(tr("rotovat {0}: záporný úhel = opačný smysl – zadejte osu: rotovat {0} osa X|Y|Z (nebo rotovat {1} osa body V5 V1)", ang, -ang));
+            const d: Vec3 = ax === "x" ? [-1, 0, 0] : ax === "y" ? [0, -1, 0] : [0, 0, -1];
+            f.angle = -ang;
+            f.axisDef = { kind: "twoPoints", a: { kind: "xyz", p: [0, 0, 0] }, b: { kind: "xyz", p: d } };
+          }
           ops.push({ k: "feature", feature: f, line: no });
           return;
         }
@@ -1015,6 +1100,8 @@ export function parseAgentText(text: string): AgentProgram {
           if (!(v > 0)) throw new Error(cmd === "fillet" ? tr("zaoblit potřebuje poloměr: zaoblit 2 [hrany svislé]") : tr("srazit potřebuje velikost: srazit 1 [hrany horní]"));
           const rule = (o.words.edges ?? []).map(fold).concat(numRule(o));
           const feature: Feature = cmd === "fillet" ? { id: uid(), name: named("fillet", nm), type: "fillet", radius: v, edges: "all" } : { id: uid(), name: named("chamfer", nm), type: "chamfer", distance: v, edges: "all" };
+          // vlna 25 A18b: „vše“ + neznámé slovo (zaoblit 3 hrany vše setbak 5) dřív tiše všechny hrany – pravidlo se ověří předem
+          if (rule.some((w) => w === "vse" || w === "all")) selectEdges(rule.filter((w) => !NUMBERED.e.test(w)), [], [[0, 0, 0], [1, 1, 1]]);
           if (!rule.length || rule.includes("vse") || rule.includes("all")) ops.push({ k: "feature", feature, line: no });
           else ops.push({ k: "select", feature, rule, line: no });
           return;
@@ -1039,7 +1126,10 @@ export function parseAgentText(text: string): AgentProgram {
           }
           const counts = o.nums.count ?? [];
           const count = o.free[0] ?? counts[0];
-          const sp = o.nums.spacing ?? [];
+          // rozteč má jednu hodnotu na směr; záporná rozteč = opačný směr (vlna 25, A18 – dřív „pole 3 rozteč 20 2 rozteč 15“ tiše jen 3 kusy)
+          if ((o.groups?.spacing ?? []).some((g) => g.length > 1)) throw new Error(tr("pole: rozteč má jednu hodnotu – druhý směr pište za směr prvního: pole 3 rozteč 20 směr X 2 rozteč 15 směr Y"));
+          const spRaw = o.nums.spacing ?? [];
+          const sp = spRaw.map(Math.abs);
           if (!(count >= 2) || !(sp[0] > 0)) throw new Error(tr("pole potřebuje počet a rozteč: pole 4 rozteč 25 [směr X] [počet 3 rozteč 20 směr Y]"));
           const dirs = o.words.direction ?? [];
           const dirList: Vec3[] = [];
@@ -1053,18 +1143,23 @@ export function parseAgentText(text: string): AgentProgram {
               j++;
             }
           }
-          const f: Feature = { id: uid(), name: named("pattern", nm), type: "pattern", featureId: "$last", kind: "linear", count, spacing: sp[0], direction: dirList[0] ?? [1, 0, 0] };
+          const neg = (v: Vec3, s: number | undefined): Vec3 => ((s ?? 0) < 0 ? (v.map((x) => (x ? -x : 0)) as Vec3) : v);
+          const f: Feature = { id: uid(), name: named("pattern", nm), type: "pattern", featureId: "$last", kind: "linear", count, spacing: sp[0], direction: neg(dirList[0] ?? [1, 0, 0], spRaw[0]) };
           const count2 = o.free[1] ?? counts[1];
           if (count2 >= 2 && sp[1] > 0) {
             f.count2 = count2;
             f.spacing2 = sp[1];
-            f.direction2 = dirList[1] ?? [0, 1, 0];
+            f.direction2 = neg(dirList[1] ?? [0, 1, 0], spRaw[1]);
           }
           ops.push({ k: "feature", feature: f, line: no });
           return;
         }
         case "mirror": {
           const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
+          // neznámé slovo (zrcadlit QQ) dřív tiše = YZ (vlna 25, A18)
+          const MIRROR_FILL = new Set(["podle", "dle", "pres", "kolem", "about", "across", "over", "by", "an", "um", "entlang", "nach"]);
+          const odd = o.strings.find((w) => !PLANES[fold(w)] && !MIRROR_FILL.has(fold(w)));
+          if (odd !== undefined) throw new Error(tr("zrcadlit: neznámá rovina „{0}“ – zrcadlit XY|XZ|YZ [odsazení N] · zrcadlit plocha F3 · zrcadlit rovina \"Rovina 1\"", odd));
           ops.push({ k: "feature", feature: { id: uid(), name: named("mirror", nm), type: "mirror", plane: planeWord ? PLANES[planeWord] : "YZ", offset: o.nums.offset?.[0] ?? 0, keepOriginal: true }, line: no });
           return;
         }
@@ -1073,6 +1168,8 @@ export function parseAgentText(text: string): AgentProgram {
           if (!str) throw new Error(tr("text potřebuje nápis v uvozovkách: text \"ABC\" výška 10 hloubka 1 v X Y [Z]"));
           const at = o.nums.at ?? [];
           const planeWord = o.strings.slice(1).map(fold).find((w) => PLANES[w]);
+          // vlna 25 A18b: neznámé slovo (překlep „hlubka“) dřív tiše výchozí hloubka – ✗ s radou (w25a18/text-words.ts)
+          textOddWords(o.strings.slice(1), fold, PLANES, headTokens[0]);
           ops.push({ k: "feature", feature: { id: uid(), name: named("text", nm), type: "text", text: str, height: o.nums.height?.[0] ?? o.free[0] ?? 10, depth: o.nums.depth?.[0] ?? o.free[1] ?? 1, plane: { kind: "base", name: planeWord ? PLANES[planeWord] : "XY", offset: at[2] ?? 0 }, position: [at[0] ?? 0, at[1] ?? 0], angle: o.nums.angle?.[0] ?? 0, mode: o.flags.has("engrave") || o.flags.has("cut") ? "cut" : "add" }, line: no, fillTop: at.length < 3 });
           return;
         }
@@ -1085,11 +1182,18 @@ export function parseAgentText(text: string): AgentProgram {
         case "splitbodies": {
           // rozdělit [tělesa] XY|XZ|YZ [odsazení N] [těleso Zdroj] [jako Název]
           const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
+          // vlna 25 kolo 8 (a18): neznámá rovina (rozdělit ZY) dřív jen ⚠ parse.unused a tiše rovina XY
+          const oddPlane = o.strings.find((w) => !PLANES[fold(w)] && !SPLIT_FILL.has(fold(w)));
+          if (oddPlane !== undefined) throw new Error(tr("rozdělit: neznámá rovina „{0}“ – rozdělit XY|XZ|YZ [odsazení N] [jako Název]", oddPlane));
           const f: Feature = { id: uid(), name: named("splitBodies", nm), type: "splitBodies", plane: planeWord ? PLANES[planeWord] : "XY", offset: o.nums.offset?.[0] ?? o.free[0] ?? 0 };
           if (o.words.as?.length) f.nameB = bodyName(o.words.as);
           ops.push({ k: "feature", feature: f, line: no });
           return;
         }
+        case "splitcut":
+          // rozříznout XY|XZ|YZ [odsazení N] [obráceně] – prvek Rozříznout (w25a18/split-cut.ts)
+          ops.push({ k: "feature", feature: splitCutFeature(o, fold, PLANES, { id: uid(), name: named("split", nm) }), line: no });
+          return;
         case "copybody": {
           // kopie [těleso Zdroj] [posun dx dy dz] [jako Název]
           const t = o.nums.offset ?? o.nums.at ?? [];
@@ -1175,6 +1279,10 @@ export function parseAgentText(text: string): AgentProgram {
           return;
         }
         default:
+          {
+            const hint = typoOf(headTokens[0], Object.keys(SYN));
+            if (hint) throw new Error(tr("neznámý příkaz „{0}“ – myslíte „{1}“? Příkazy: {2}", headTokens[0], hint, commandWords().join(", ")));
+          }
           throw new Error(tr("neznámý příkaz „{0}“ – příkazy: {1}", headTokens[0], commandWords().join(", ")));
       }
       } finally {
@@ -1184,6 +1292,13 @@ export function parseAgentText(text: string): AgentProgram {
         if (switched && ops.length > before && UNUSED_CHECK[cmd]) {
           const skip = new Set([...UNUSED_CHECK[cmd], ...(cmd === "hole" && hasPhrase(tokens, TO_BODY) ? TO_BODY.flat() : [])]);
           const left = tracked.unused().filter((w) => !skip.has(canon(w)) && !skip.has(fold(w)));
+          // překlep klíčového slova (hlubka, kolm, roztc) = ✗ s radou, žádný tiše jiný výsledek (vlna 25, A18)
+          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))] as const).find(([, t]) => t);
+          if (typo) {
+            ops.length = before;
+            // eslint-disable-next-line no-unsafe-finally
+            throw new Error(typoMessage(typo[0], typo[1]!, headTokens[0]));
+          }
           if (left.length) diag("parse.unused", left.join(" "));
         }
       }
@@ -1205,7 +1320,7 @@ export function parseAgentText(text: string): AgentProgram {
  * hodnota = slova bez účinku, která jsou v pořádku (pole „lineární“ je výchozí druh). Ostatní příkazy čtou slova samy
  * (nový díl, normálie, vložit…) nebo mají vlastní kontrolu (primitiva, vysunout – agent-prim.ts, agent-extr.ts).
  */
-const UNUSED_CHECK: Record<string, string[] | undefined> = { revolve: [], hole: [], fillet: [], chamfer: [], shell: [], pattern: ["linear"], mirror: [], text: [], splitbodies: [], copybody: [] };
+const UNUSED_CHECK: Record<string, string[] | undefined> = { revolve: [], hole: [], fillet: [], chamfer: [], shell: [], pattern: ["linear"], mirror: [], text: [], splitbodies: [], splitcut: [], copybody: [] };
 /** víceslovná volba ukončení díry „k tělesu“ (slova se jinak čtou jednotlivě – „body“ / „Körper“ je volba tělesa) */
 const TO_BODY = [["k", "telesu"], ["ke", "telesu"], ["to", "body"], ["tobody"], ["bis", "korper"], ["bis", "koerper"], ["bis", "zum", "korper"], ["bis", "zum", "koerper"]];
 const hasPhrase = (tokens: string[], phrases: string[][]) => {
@@ -1735,6 +1850,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   },
   { cmd: "rotovat [úhel] [osa X|Y|Z] [odebrat|přidat|průnik|nové]", en: "revolve", de: "rotieren", desc: tr("orotuje poslední skicu (výchozí osa Y skici, 360°); „odebrat“ = vysoustružit z tělesa") },
   { cmd: "díra D [hloubka H [dno ploché | hrot 118]|skrz [obousměrně]|k tělesu] v x y [z] [v x2 y2 [z2] …] [osa Z] [směr vx vy vz | sklon úhel] [zahloubení D2 H2 | kuželové D2] [závit M8 [hloubka-závitu T] [jádro | vrták [N]]]", en: "hole … at x y [z] at x2 y2 [z2]", de: "bohrung … bei x y [z] bei x2 y2 [z2]", desc: tr("bez z = začíná na povrchu tělesa v daném místě (podle sítě) a vrtá dolů; „skrz“ vrtá od bodu jen ve směru vrtání, „obousměrně“ na obě strany; šikmá díra: „směr“ = směr vrtání, „sklon“ = odklon od osy; více poloh = více děr – každé „v“ je jedna poloha: 2 čísla = na povrchu tělesa (u osy X jsou to y z, u osy Y x z), 3 čísla = x y z, jiný počet = chyba řádku; závit i s jemným stoupáním (M18×1,5) – jako u příkazu závit") },
+  { cmd: "díra 8 skrz polárně Ø216 11,25 · díra 8 skrz polárně R108 úhel 11,25", en: "hole 8 through polar Ø216 11.25", de: "bohrung 8 durch polar Ø216 11,25", desc: tr("poloha díry na roztečné kružnici: průměr (Ø216) nebo poloměr (R108) a úhel od osy X ve stupních; střed kružnice je počátek; s kruhovým polem pak výkres kótuje roztečnou kružnici přesně zadanou hodnotou (Ø216, ne Ø216,002 ze zaokrouhlených souřadnic)") },
   { cmd: "díra 6,8 skrz v x y zahloubení 20 7 závit M8 · díra závit M8 hloubka 20 kuželové 10 v x y", en: "hole … counterbore 20 7 thread M8", de: "bohrung … senkung 20 7 gewinde M8", desc: tr("závitová díra se zahloubením = zahloubení + vrták + závit (JSON kind tapped + head counterbore | countersink); výkres „M8 skrz“ + „Ø6,8 skrz“ + „⌴ Ø20 ↧7“, stav „M8 skrz (vrták Ø6,8) zahl. Ø20×7“; zahloubení menší než závit = ⚠ ve výsledku stavby; zahloubení i kuželové najednou = chyba; upravit kind=tapped thread=M8 u zahloubené díry zahloubení ponechá (bez něj head=none); starší díra bez head s uloženým zahloubením = ⚠ a poznámka ve stavu") },
   { cmd: "díra závit M8 hloubka 20 [jádro | vrták | vrták 6,7] · díra 6,647 závit M8 … · díra 10 hloubka 12 dno ploché · díra … hrot 120", en: "hole", de: "bohrung", desc: tr("závitová díra: bez průměru = tabulkový vrták (M8 → 6,8, M18×1,5 → 16,5); zadaný průměr má přednost (protokol: vrták zadán ručně); jmenovitý průměr (díra 8 závit M8) = tabulkový vrták s poznámkou; „jádro“ (EN core, DE Kern) = malý průměr D1 podle ISO 965-1 (M8 → 6,647); „vrták N“ (EN drill N, DE Bohrer N) = vlastní vrták. Dno slepé díry: „dno ploché“ (EN flat bottom, DE flacher Grund) – sedlo pružiny, frézované dno – nebo „hrot 118|120|90“ (EN tip, DE Spitze; 60–170°, „hrot 180“ = ploché; také „ploché“, „bez hrotu“, „dno kužel 120“); platí i pro závitovou a zahloubenou díru; volby díry pište před „název“") },
   { cmd: "závit M18×1,5 délka L [v x y z] [osa Z] [vnitřní] [modelovat]", en: "thread", de: "gewinde", desc: tr("závit na válci (vnější) nebo v díře (vnitřní); kosmetický = jen ve výkrese, „modelovat“ = drážky v geometrii") },
@@ -1747,8 +1863,13 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "skořepina T [otevřít +Z|horní|boční…|F3;F5]", en: "shell", de: "schale", desc: tr("vydlabání, otevřené plochy pravidlem") },
   { cmd: "pole N rozteč P [směr X] [N2 rozteč P2 směr Y] · pole kruhové N [úhel 360] [osa Z] [v cx cy cz]", en: "pattern", de: "muster", desc: tr("pole posledního prvku") },
   { cmd: "zrcadlit XY|XZ|YZ [odsazení N]", en: "mirror", de: "spiegeln", desc: tr("zrcadlení tělesa") },
+  { cmd: "otočit [těleso N] o A [kolem X|Y|Z] · posunout [těleso N] o dx dy dz · posunout o 10 směr X", en: "rotate, move", de: "verdrehen, verschieben", desc: tr("otočení / posun celého tělesa (prvek Přesun): střed otočení = počátek, výchozí osa Z; úhel i 90°, 1,5 rad; záporný úhel = opačný smysl; „otoč o 90“, „kolem osy X“ (vlna 25)") },
+  { cmd: "pole po křivce \"Skica 1\" N [rozteč P] [pevně] [prvek \"Válec 1\"]", en: "pattern along curve", de: "muster entlang kurve", desc: tr("pole posledního prvku po křivce skici (úsečka, oblouk, spline, kružnice); bez rozteče rovnoměrně po celé délce, pevně = kopie se nenatáčejí podle tečny; leží-li skica až za opakovaným prvkem, pojmenujte ho (vlna 25)") },
+  { cmd: "šablonovat \"Skica 1\" \"Skica 2\" [\"Skica 3\" …] [uzavřené] [přímkové] [odebrat|nové] · tažení \"Profil\" po \"Dráha\" [odebrat|nové]", en: "loft, sweep", de: "ausformen, ziehen", desc: tr("šablonování průřezů a tažení profilu po dráze = prvek loft / sweep; názvy skic v uvozovkách (vlna 25)") },
+  { cmd: "pole kruhové 6 90° kolem osy Z · pole 4x rozteč 25 mm · zaoblit R2 · srazit 1x45° · rotuj · zrcadli · vysuň · zaobli · sraz", en: "circular pattern, fillet R2, chamfer 1x45", de: "verrunden R2, fase 1x45", desc: tr("lidské zadání se převede na kanonický zápis; překlep klíčového slova (hlubka, kolm) = ✗ s radou, nikdy tiše jiný výsledek; záporný úhel kruhového pole / rotace s osou = opačný smysl (vlna 25, A18)") },
   { cmd: "text \"ABC\" výška H hloubka D v x y [z] [gravírovat]", en: "text", de: "text", desc: tr("nápis vystouplý / gravírovaný") },
   { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
+  { cmd: "rozříznout XY|XZ|YZ [odsazení N] [obráceně]", en: "split YZ offset 15 [reverse]", de: "trennen YZ versatz 15 [umkehren]", desc: tr("prvek Rozříznout (tlačítko Split / Trennen): rovina řízne těleso a ponechá stranu −osy, „obráceně“ stranu +osy; na dvě tělesa = rozdělit (EN splitbodies)") },
   ...SHEET_COMMANDS,
   ...WELD_COMMANDS,
   ...SPRING_COMMANDS,
@@ -1795,6 +1916,8 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "výkres pohled pomocný <rodič> hrana x1 y1 x2 y2 [podél] [otočit] [umístit x y [odshora]] · výkres pohled pomocný [<rodič>] plocha F7 | směr dx dy dz · výkres pohled pomocný smazat B", en: "drawing view auxiliary front edge 40 50 100 15.36 place 330 120 from-top / drawing view auxiliary front edge 40 50 100 15.36 / drawing view auxiliary face F7 / drawing view auxiliary direction 0.5 0 0.87 / drawing view auxiliary delete B", de: "zeichnung ansicht hilfsansicht vorne kante 40 50 100 15,36 platzieren 330 120 von-oben / zeichnung ansicht hilfsansicht vorne kante 40 50 100 15,36 / zeichnung ansicht hilfsansicht fläche F7 / zeichnung ansicht hilfsansicht richtung 0,5 0 0,87 / zeichnung ansicht hilfsansicht löschen B", desc: tr("pomocný pohled (POHLED B, metoda šipky): kolmo na šikmou plochu viděnou jako hrana v rodičovském pohledu (skutečný tvar), podél hrany, podle rovinné plochy F… nebo směru; zarovnaně s rodičem, šipka s písmenem") },
   { cmd: "výkres řez zalomený|natočený <rodič> body x1 y1 x2 y2 … [otočit] [umístit x y [odshora]] · výkres řez smazat B · výkres řez částečný <pohled> body … hloubka 12 [křivka] · výkres řez částečný smazat [N|vše]", en: "drawing section stepped top points -70 10 -20 10 -20 -10 70 -10 / drawing section aligned top points 60 0 0 0 -30 52 / drawing section partial front points -25 5 25 5 25 45 -25 45 depth 30 spline", de: "zeichnung schnitt abgesetzt oben punkte -70 10 -20 10 -20 -10 70 -10 / zeichnung schnitt gedreht oben punkte 60 0 0 0 -30 52 / zeichnung schnitt teilschnitt vorne punkte -25 5 25 5 25 45 -25 45 tiefe 30 kurve", desc: tr("řez lomenou čarou (ŘEZ B–B): zalomený (rovnoběžné úseky se skoky), natočený (rameno otočené do roviny); částečný řez oblastí pohledu do hloubky se šrafováním a hranicí od ruky") },
   { cmd: "výkres přerušení <pohled> x|y od a do b [mezera 8] [vlnovka|cikcak] · výkres přerušení smazat [N|vše]", en: "drawing break front x from 50 to 250 gap 8 wave / drawing break delete all", de: "zeichnung unterbrechung vorne x von 50 bis 250 lücke 8 welle / zeichnung unterbrechung löschen alle", desc: tr("přerušený pohled: dlouhý díl se zkrátí (i v pohledech ve stejné promítací čáře), kóty přes přerušení drží skutečnou délku") },
+  { cmd: "výkres qr [odkaz \"https://…\"] · výkres qr smazat", en: "drawing qr [link \"https://…\"] / drawing qr delete", de: "zeichnung qr [link \"https://…\"] / zeichnung qr löschen", desc: tr("nativní QR kód odkazu na aktivním listu (vlastní kodér, úroveň M, vektorově – jde do PDF, SVG i tisku): bez adresy poslední odkaz běhu (krátký „sdílet výkres úložiště“ nebo PDF „výkres export pdf odkaz“); místo vlevo od razítka mimo pohledy a tabulky, popisek „QR · K POTVRZENÍ“, má-li list kóty „?“; dlouhý odkaz s dokumentem v adrese se nevejde = ✗ s radou") },
+  { cmd: "výkres qr vpravo dole · výkres qr odkaz \"https://…\" vlevo nahoře · výkres qr automaticky", en: "drawing qr bottom right / drawing qr top left", de: "zeichnung qr rechts unten / zeichnung qr links oben", desc: tr("QR do zvoleného rohu listu (vpravo dole = nad razítkem a tabulkami u pravého okraje, vlevo dole, vpravo nahoře, vlevo nahoře; „v pravém dolním rohu“ i „roh“ jde také); obsazený roh = ✗ s radou a QR zůstane, kde byl; „automaticky“ = zpět vlevo od razítka; bez odkazu jen přesune stávající QR") },
   { cmd: "výkres uložení <kóta> H7 [zobrazení odchylky|mezní|značka] · výkres uložení tabulka ano|ne · výkres uložení zobrazení … · výkres uložení dotaz 40 H7/g6", en: "drawing fit Ø40 H7 / drawing fit table yes / drawing fit show limits / drawing fit query 40 H7/g6", de: "zeichnung passung Ø40 H7 / zeichnung passung tabelle ja / zeichnung passung anzeige grenzmaße / zeichnung passung abfrage 40 H7/g6", desc: tr("tolerance uložení ISO 286 (díry A…ZC, hřídele a…zc, IT1…IT18 do 500 mm): úchylky „(+0,025/0)“ nebo mezní rozměry u kóty, Tabulka uložení na listu, dotaz na vůli / přesah") },
   { cmd: "výkres revize značka <znak> na <kóta>[, <kóta>…] · výkres revize značka smazat na <kóta> · výkres revize <znak> značky ano|ne · výkres zóny ano|ne", en: "drawing revision mark B on Ø40 / drawing revision mark delete on Ø40 / drawing revision B marks no / drawing zones yes", de: "zeichnung änderung zeichen B auf Ø40 / zeichnung änderung zeichen löschen auf Ø40 / zeichnung änderung B dreiecke nein / zeichnung zonen ja", desc: tr("trojúhelník revize u změněné kóty (volitelně pro každou revizi), zóny listu ISO 5457 a sloupec Zóna v tabulce revizí") },
   { cmd: "výkres nový [\"název\"] · výkres výkresy [N|přejmenovat|smazat] · výkres export pdf|dxf|dwg|svg|csv|png [vše|list N]", en: "drawing new / drawing drawings 2 / drawing export pdf all", de: "zeichnung neu / zeichnung zeichnungen 2 / zeichnung export pdf alle", desc: tr("další výkres téhož dílu s vlastními listy (Výkres 2…), přepnutí a správa výkresů; export do souboru – vše = všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP), také window.mncad.exportDrawing(\"pdf\", { sheet: \"all\" })") },
@@ -1845,6 +1968,8 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "kolize seznam [skutečné|nevyhodnotitelné|závit|pod hlavou|dotyk|pracovní|závady|vše]", en: "clash list [real|undetermined|thread|underhead|touch|work|faults|all]", de: "kollision liste [echte|unbestimmt|gewinde|unterkopf|berührung|arbeit|fehler|alle]", desc: tr("výpis poslední kontroly kolizí po třídách a skupinách (opakované nálezy jednou s počtem a instancemi [S2] / #4, místo průniku a obálka) s filtrem třídy; pravidla dokumentu se uplatní hned") },
   { cmd: "kolize pravidlo pracovní \"A\" [\"B\"] [kroky 10..20 | pohyb \"ZDVIH\" 30..27] [pozn …] · kolize pravidlo závit \"A\" [\"B\"] · kolize pravidla · kolize pravidlo N smazat", en: "clash rule work \"A\" [\"B\"] [steps 10..20 | motion \"STROKE\" 30..27] · clash rule thread · clash rules · clash rule N delete", de: "kollision regel arbeit \"A\" [\"B\"] [schritte 10..20 | bewegung \"HUB\" 30..27] · kollision regel gewinde · kollision regeln · kollision regel N löschen", desc: tr("pravidla kolizí sestavy: pracovní kontakt nástroj × plech v okně operace (kroky studie / hodnota motoru vazby) = ℹ clash.work, mimo okno ⚠ skutečná kolize; závit = šroub v hladké jádrové díře bez prvku závitu je závitový záběr; díl v podsestavě cestou \"Skupina/Díl\"") },
   { cmd: "kolize tolerance 0,01", en: "clash tolerance 0.01", de: "kollision toleranz 0,01", desc: tr("tolerance dotyku [mm]: průnik tenčí než tolerance (přesah 0,0001 mm) = ℹ clash.touch, ne kolize") },
+  { cmd: "zakázka začít [model|výkres|sestava|překreslení] [\"název\"] · zakázka stav · zakázka konec", en: "job start [model|drawing|assembly|redraw] [\"name\"] · job status · job end", de: "auftrag beginnen [modell|zeichnung|baugruppe|nachzeichnen] [\"name\"] · auftrag status · auftrag ende", desc: tr("zakázka agenta: vrátí ID, závazná pravidla, otisk dokumentace a text kapitol návodu povinných pro druh úlohy; zapíše se do dokumentu a vede deník příkazů; každá odpověď pak končí hlavičkou J / P") },
+  { cmd: "zakázka ověřit [\"výstup\" \"deník\"] · zakázka deník [\"soubor\"]", en: "job verify [\"output\" \"journal\"] · job journal [\"file\"]", de: "auftrag prüfen [\"ausgabe\" \"protokoll\"] · auftrag protokoll [\"datei\"]", desc: tr("doklad původu: deník zakázky se přehraje v čisté relaci a porovná (geometrie, kóty listu) – štítek NATIVNÍ / S IMPORTEM / NEOVĚŘENO; s výstupem a deníkem ověří hotový STEP / PDF / DXF (jako mncad overit); deník = skript zakázky do souboru") },
   { cmd: "přísně [vyp] [kromě kód,kód]", en: "strict [off] [except code,code]", de: "streng [aus] [außer Code,Code]", desc: tr("přísný režim od tohoto řádku: chyba nebo varování rozboru = nic se neprovede, za běhu první ⚠ / ✗ zastaví (model se staví po každé operaci, list výkresu po bloku příkazů výkres); výjimky kódem nebo předponou (hole.); ℹ nezastaví nikdy") },
   { cmd: "sestava · sestava plochy \"<komponenta>\" [rovinné|válcové]", en: "assembly, assembly faces", de: "baugruppe, baugruppe flächen", desc: tr("sestava: výpis komponent (poloha, natočení, ukotvení, viditelnost, vazby); plochy komponenty pro vazby – F-číslo, druh, normála / osa a Ø, střed v souřadnicích sestavy, plocha / délka") },
   { cmd: "sestava vazba kontakt|zarovnat|vystředit|souosost|vzdálenost|úhel|rovnoběžně \"<A>\" <plocha A> \"<B>\" <plocha B> [hodnota N] [obráceně] [název \"…\"] · sestava vazba ukotvit \"<A>\"", en: "assembly mate", de: "baugruppe verknüpfung", desc: tr("trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|spodní|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty") },
@@ -1883,8 +2008,10 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "2d <příkaz 2D výkresu> · 2d nový [název] [mm] · 2d čára 0,0 100,0 @0,50 · 2d hladina nová OSY barva 1 · 2d stav", en: "2d, draft", de: "2d, zeichnen", desc: tr("2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mncad.draft()") },
   ...OUT_COMMANDS,
   ...REFERENCE_COMMANDS,
+  ...HANDOVER_COMMANDS,
   ...CHECK_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
+  { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako anonymizované hlášení se stavem relace (bez názvů a souborů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },
 ];
 
 /** JavaScript API v prohlížeči (`window.mncad`) – pro automatizaci a agenty, kteří umí spustit skript. */
@@ -1905,6 +2032,13 @@ export type MncadApi = MncadApiExt & MncadOutApi & {
   missing: () => string[];
   /** návod pro AI (Markdown) */
   guide: () => string;
+  /**
+   * pravidla pro agenty (vlna 25 – agent-strict-policy.ts): krátká závazná verze, odkaz na úplná pravidla, otisk a jak začít
+   * zakázku – popis agentního API začíná tímto polem
+   */
+  policy: { short: string; url: string; stamp: string; start: string };
+  /** začátek zakázky (`zakázka začít <druh> "<název>"`): vrátí pravidla, otisk dokumentace a kapitoly návodu pro druh úlohy */
+  start: (kind?: "model" | "drawing" | "assembly" | "redraw", title?: string, o?: unknown) => Promise<string>;
   /** seznam textových příkazů */
   commands: () => string[];
   /**

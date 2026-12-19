@@ -11,6 +11,7 @@
  * * Záložky (`záložky`, `záložka`, `zavřít záložku`) přes `ws.tabs` / `ws.activate` / `ws.close`.
  */
 import type { AsmEnv } from "../asm-agent";
+import { sourceKey } from "../assembly";
 import { asmDocOf } from "../derived-part";
 import { motionStoreOf } from "../motion-cache";
 import type { CadDoc, ComponentSource } from "../types";
@@ -42,6 +43,12 @@ export function checkKernelGeneration(ws: Workspace, kernel: Pick<KernelApi, "ge
   // generace 0 = mezipaměti ještě nikdy nepatřily žádnému jádru (nový pracovní prostor) – jen převzít
   const changed = syncKernelGeneration(a, kernel.generation());
   return changed && had;
+}
+
+/** Výsledek poslední stavby téže geometrie dílu v aktuální instanci jádra. */
+export function cachedPartBuild(ws: Workspace, kernel: Pick<KernelApi, "generation">, doc: CadDoc, onRestart?: () => void) {
+  if (checkKernelGeneration(ws, kernel)) onRestart?.();
+  return ws.asm.cache.get(sourceKey({ kind: "part", doc: { ...doc, kind: "part" } }));
 }
 
 const sourceName = (s: ComponentSource | undefined, key: string) => (s?.kind === "part" || s?.kind === "asm" ? s.doc.name : s?.kind === "file" ? s.fileName : key);

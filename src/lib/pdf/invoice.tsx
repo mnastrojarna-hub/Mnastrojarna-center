@@ -30,6 +30,7 @@ function hasPayments(data: InvoiceData): boolean {
  */
 export function invoiceSpd(data: InvoiceData): string | null {
   const cur = data.currency || "CZK";
+  if (data.creditNote) return null; // dobropis se neplatí
   if (!data.bank?.iban || cur.toUpperCase() !== "CZK") return null;
   const { due } = invoiceBalance(data.items, data.payments, data.settled);
   if (!(due > 0)) return null;
@@ -113,7 +114,8 @@ function PaymentBox({ data }: { data: InvoiceData }) {
 
 export function InvoiceDocument({ data }: { data: InvoiceData }) {
   const cur = data.currency || "CZK";
-  const paid = hasPayments(data);
+  const credit = data.creditNote ?? null;
+  const paid = !credit && hasPayments(data);
   const { due } = invoiceBalance(data.items, data.payments, data.settled);
   const deductions = (data.payments ?? []).map((p) => ({
     label: invoicePaymentLabel(p),
@@ -127,15 +129,15 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
   ];
 
   return (
-    <Document title={`Faktura ${data.number}`} author={COMPANY.name} subject="Faktura — daňový doklad">
-      <DocPage label={`Faktura ${data.number}`}>
-        <BrandHeader kicker="Daňový doklad" title="Faktura" number={data.number} />
+    <Document title={`${credit ? "Dobropis" : "Faktura"} ${data.number}`} author={COMPANY.name} subject={credit ? "Dobropis — opravný daňový doklad" : "Faktura — daňový doklad"}>
+      <DocPage label={`${credit ? "Dobropis" : "Faktura"} ${data.number}`}>
+        <BrandHeader kicker={credit ? "Opravný daňový doklad" : "Daňový doklad"} title={credit ? "Dobropis" : "Faktura"} number={data.number} />
 
         <MetaStrip
           items={[
             { label: "Vystaveno", value: d(data.issueDate) },
             { label: "DUZP", value: d(data.taxableDate) },
-            { label: "Splatnost", value: d(data.dueDate), accent: true },
+            credit ? { label: "K faktuře č.", value: credit.ofNumber, accent: true } : { label: "Splatnost", value: d(data.dueDate), accent: true },
             { label: "Var. symbol", value: spdVariableSymbol(data.variableSymbol) ?? data.variableSymbol },
             { label: "Naše zakázka", value: data.jobNumber },
             { label: "Vaše objednávka", value: data.customerOrderNumber },
@@ -160,17 +162,23 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
           {paid ? (
             <TotalsCard items={data.items} currency={cur} deductions={deductions} due={{ label: "Zbývá uhradit", amount: due }} />
           ) : (
-            <TotalsCard items={data.items} currency={cur} grandLabel="K úhradě" />
+            <TotalsCard items={data.items} currency={cur} grandLabel={credit ? "K vrácení" : "K úhradě"} />
           )}
         </View>
 
-        <PaymentBox data={data} />
+        {credit ? (
+          <NoteBox>
+            {`Dobropis k faktuře č. ${credit.ofNumber}${credit.ofIssueDate ? ` ze dne ${czDate(credit.ofIssueDate)}` : ""}. Uvedené částky snižují původní fakturu a vracíme je odběrateli (zápočtem nebo převodem na účet) do ${czDate(data.dueDate)}.${credit.reason ? ` Důvod: ${credit.reason}` : ""}`}
+          </NoteBox>
+        ) : (
+          <PaymentBox data={data} />
+        )}
 
         {data.note ? <NoteBox>{data.note}</NoteBox> : null}
 
         <View wrap={false}>
           <Text style={styles.legal}>
-            Daňový doklad vystavený dle zákona č. 235/2004 Sb., o dani z přidané hodnoty. Evidenční číslo dokladu{" "}
+            {credit ? "Opravný daňový doklad" : "Daňový doklad"} vystavený dle zákona č. 235/2004 Sb., o dani z přidané hodnoty. Evidenční číslo dokladu{" "}
             {data.number}.
             {data.customerOrderNumber
               ? ` Plnění dle Vaší objednávky č. ${data.customerOrderNumber}${data.customerOrderDate ? ` ze dne ${czDate(data.customerOrderDate)}` : ""}.`

@@ -3,6 +3,7 @@
  * Formuláře tažení a šablonování (5. vlna, modul W5-C) – registrace přes `registerFeatureForm`.
  * Stavbu řeší `src/cad/feat/sweep-loft.ts`; popisky zde odpovídají tamním možnostem zadání.
  */
+import { useState } from "react";
 import { tr } from "@/cad/i18n";
 import type { Feature } from "@/cad/types";
 import { Check, Details, Info, Num, Seg, SketchPick, selectCls } from "../props";
@@ -69,6 +70,15 @@ function SweepForm({ f, set, b, sketches, mode }: FeatureFormProps<SweepF>) {
 function LoftForm({ f, set, b, sketches, mode }: FeatureFormProps<LoftF>) {
   const ids = f.sketchIds;
   const setIds = (next: string[]) => set({ sketchIds: next });
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const firstIndex = sketches.findIndex((s) => s.id === first);
+  const lastIndex = sketches.findIndex((s) => s.id === last);
+  const unusedSketches = sketches.filter((s) => !ids.includes(s.id));
+  const applyRange = () => {
+    const range = sketches.slice(Math.min(firstIndex, lastIndex), Math.max(firstIndex, lastIndex) + 1).map((s) => s.id);
+    setIds(firstIndex < lastIndex ? range : range.reverse());
+  };
   const endsOpen = !!(f.startPoint || f.endPoint || (f.startCond && f.startCond !== "none") || (f.endCond && f.endCond !== "none"));
   const curvesOpen = !!(f.centerlineId || f.guideIds?.length || f.thin);
   const condBlock = (side: "start" | "end") => {
@@ -98,11 +108,11 @@ function LoftForm({ f, set, b, sketches, mode }: FeatureFormProps<LoftF>) {
     <>
       <div>
         <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Profily (v pořadí)")}</p>
-        <ol className="space-y-1.5">
+        <ol aria-label={tr("Profily (v pořadí)")} className="space-y-1.5">
           {ids.map((id, k) => (
             <li key={k} className="flex items-center gap-1.5">
               <span className="w-5 text-center font-mono text-[11px] text-ink-700/45">{k + 1}</span>
-              <select className={selectCls} value={id} onChange={(e) => setIds(ids.map((x, j) => (j === k ? e.target.value : x)))}>
+              <select className={selectCls} aria-label={`${tr("Profil")} ${k + 1}`} value={id} onChange={(e) => setIds(ids.map((x, j) => (j === k ? e.target.value : x)))}>
                 <option value="">{tr("— vyberte skicu —")}</option>
                 {sketches.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -110,18 +120,30 @@ function LoftForm({ f, set, b, sketches, mode }: FeatureFormProps<LoftF>) {
                   </option>
                 ))}
               </select>
-              <button type="button" title={tr("Posunout nahoru")} disabled={!k} className="rounded px-1 text-ink-700/50 hover:text-ink-700 disabled:opacity-25" onClick={() => setIds(ids.map((x, j) => (j === k - 1 ? ids[k] : j === k ? ids[k - 1] : x)))}>
+              <button type="button" title={tr("Posunout nahoru")} aria-label={tr("Posunout nahoru")} disabled={!k} className="rounded px-1 text-ink-700/50 hover:text-ink-700 disabled:opacity-25" onClick={() => setIds(ids.map((x, j) => (j === k - 1 ? ids[k] : j === k ? ids[k - 1] : x)))}>
                 ↑
               </button>
-              <button type="button" title={tr("Odebrat")} disabled={ids.length <= 1} className="rounded px-1 text-ink-700/50 hover:text-brand disabled:opacity-25" onClick={() => setIds(ids.filter((_, j) => j !== k))}>
+              <button type="button" title={tr("Odebrat")} aria-label={tr("Odebrat")} disabled={ids.length <= 1} className="rounded px-1 text-ink-700/50 hover:text-brand disabled:opacity-25" onClick={() => setIds(ids.filter((_, j) => j !== k))}>
                 ×
               </button>
             </li>
           ))}
         </ol>
-        <button type="button" className="mt-1.5 text-[12px] font-medium text-brand hover:underline" onClick={() => setIds([...ids, sketches.find((s) => !ids.includes(s.id))?.id ?? ""])}>
-          {tr("+ Přidat profil")}
-        </button>
+        <div className="mt-2 space-y-2">
+          <select className={selectCls} aria-label={tr("+ Přidat profil")} value="" disabled={!unusedSketches.length} onChange={(e) => e.target.value && setIds([...ids, e.target.value])}>
+            <option value="">{tr("+ Přidat profil")}</option>
+            {unusedSketches.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+          {sketches.length >= 2 && (
+            <Details summary={tr("Souvislý rozsah profilů")}>
+              <SketchPick label={tr("První profil")} value={first} sketches={sketches} onChange={setFirst} />
+              <SketchPick label={tr("Poslední profil")} value={last} sketches={sketches} onChange={setLast} />
+              <button type="button" disabled={firstIndex < 0 || lastIndex < 0 || firstIndex === lastIndex} className="rounded border border-ink-700/15 px-2.5 py-1 text-[12px] hover:bg-steel-100 disabled:opacity-40" onClick={applyRange}>
+                {tr("Použít")}
+              </button>
+            </Details>
+          )}
+        </div>
       </div>
       <div className="flex flex-wrap gap-4">
         <Check label={tr("Přímkové plochy (bez vyhlazení)")} value={f.ruled} onChange={(v) => set({ ruled: v })} />
@@ -155,4 +177,4 @@ function LoftForm({ f, set, b, sketches, mode }: FeatureFormProps<LoftF>) {
 }
 
 registerFeatureForm("sweep", (p) => <SweepForm {...p} />);
-registerFeatureForm("loft", (p) => <LoftForm {...p} />);
+registerFeatureForm("loft", (p) => <LoftForm key={p.f.id} {...p} />);

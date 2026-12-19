@@ -3,7 +3,6 @@
  * objem = objem drátu (průřez × délka střednice, u broušených konců numericky jen část drátu mezi rovinami) do 1 %,
  * doba stavby (n ≤ 20 pod 2 s), stlačený tvar, natočení do osy, tažná / zkrutná / talířová, starý prvek Pružina beze změny.
  */
-import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
@@ -85,17 +84,19 @@ function meshVol(sh: r.Shape3D): number {
 const planeFacesAt = (body: r.Shape3D, z: number) => body.faces.filter((f) => f.geomType === "PLANE" && Math.abs(f.center.z - z) < 1e-6);
 
 describe("tlačná pružina – tvar, který měří jako skutečná", () => {
-  it("broušené konce: platné těleso, délka = L0, Ø = De, rovinné dosedací plochy v 0 a L0, objem = drát do 1 %, n = 8 / 20 pod 2 s", async () => {
+  it("broušené konce: platné těleso, délka = L0, Ø = De, rovinné dosedací plochy v 0 a L0, objem = drát do 1 %, n = 8 / 20 pod 2 s CPU", async () => {
     for (const n of [8, 20]) {
       const L0 = 50 + (n - 8) * 4;
       const t0 = Date.now();
-      const { body, status } = await buildShape(doc(spring("spring.compression", { d: 2, De: 20, L0, n, ends: "ground", material: "SH" })));
+      const usage = process.threadCpuUsage ?? process.cpuUsage;
+      const cpuStart = usage();
+      const { body } = await buildShape(doc(spring("spring.compression", { d: 2, De: 20, L0, n, ends: "ground", material: "SH" })));
       const ms = Date.now() - t0;
-      // doba prvku (tažení + broušení + kontrola platnosti) – bez sítě pro zobrazení
-      // sdílený stroj: při zátěži nad počet jader se limit 2 s úměrně zvětší (čísla jdou do protokolu testu)
-      const load = Math.max(1, os.loadavg()[0] / os.cpus().length);
-      console.log(`tlačná n ${n}, L0 ${L0}: prvek ${status[0].ms} ms, buildShape celkem ${ms} ms, zátěž ×${load.toFixed(2)}`);
-      expect(status[0].ms).toBeLessThan(2000 * load);
+      const { user, system } = usage(cpuStart);
+      const cpuMs = (user + system) / 1000;
+      // Rozpočet jádra bez sítě pro zobrazení. Čas CPU nezahrnuje čekání na volné jádro sdíleného stroje.
+      console.log(`tlačná n ${n}, L0 ${L0}: buildShape celkem ${ms} ms, CPU ${Math.round(cpuMs)} ms`);
+      expect(cpuMs).toBeLessThan(2000);
       expect(body).toBeTruthy();
       expect(isValidShape(body!)).toBe(true);
       const [[x0, y0, z0], [x1, y1, z1]] = body!.boundingBox.bounds;
@@ -121,7 +122,7 @@ describe("tlačná pružina – tvar, který měří jako skutečná", () => {
       expect(Math.abs(vol - want) / want, `objem ${vol} vs drát ${want}`).toBeLessThan(0.01);
       expect(Math.abs(ratioMesh - ratioWire), "poměr objemů").toBeLessThan(0.001);
     }
-  }, 60_000);
+  }, 240_000);
   it("obálka broušené pružiny d ≥ 5 = 0…L0 a De (dřív kvádr jádra −0,75·d pod dosedací rovinou – nález 2)", async () => {
     // d 5 De 30 a d 6 De 40: BRepBndLib.AddOptimal počítal ořezanou plochu broušeného konce přes celý obdélník parametrů
     // (stav „Rozměry 30 × 30 × 103,7 mm“, „měřit těleso“ obálka 103,745) – rychlý kvádr (fastbox.ts) krajní bod ověří

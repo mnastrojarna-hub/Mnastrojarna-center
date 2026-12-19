@@ -24,6 +24,9 @@
 import { tr } from "./i18n";
 import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
+import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
+import { edgeCellProcessWords, INSPECTION_TOOL } from "./w25r24w/note-classes"; // vlna 25 kolo 13 (r24w)
+import { edgeCleanNote } from "./w25r24v/drawing-provisional"; // vlna 25 kolo 14 (r24v)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -161,8 +164,9 @@ export function normHardness(v: string): string {
 }
 
 /** druhy údajů razítka v části textu (slova, tvrdost, ISO 2768, Ra, materiál, povlak …) a slova, která žádnému druhu nepatří */
-function segKinds(seg: string): SegKinds {
+function segKinds(seg0: string): SegKinds {
   const kinds = new Set<TitleDataKey>();
+  const seg = seg0.replace(INSPECTION_TOOL, " "); // kolo 13 (r24w): „surface plate“ = měřidlo, ne povrchová úprava
   let rest = seg;
   const take = (re: RegExp): string | undefined => {
     const m = re.exec(rest);
@@ -349,18 +353,29 @@ export function classifyNote(text: string): NoteClass | null {
     }
   }
   if (!any) return null;
+  if (edgeCleanNote(parts, rest)) return null; // kolo 14 (r24v): „Gratfrei, öl- und fettfrei“ = výrobní poznámka čistoty
+  // kolo 15 (r24x): samotné hrany delší než buňka razítka („Odjehlit a srazit ostré hrany 0,5×45°“, „Deburr and break sharp
+  // edges 0.5×45°“) = běžná výrobní poznámka na výkrese, stejně ve všech jazycích (heslovitost hlídá noteStyle)
+  if (edgeProductionNote(parts, rest)) return null;
   if (rest.length) mixed = true;
   // věta jako hodnota buňky („Nekótované hrany sražení 0,5x45 stupňů, ostré hrany zbavit otřepů“) = do razítka se nepřesune
   if (parts.some((p) => p.value.length > TITLE_VALUE_MAX)) mixed = true;
   return { parts, rest, mixed, ...(lost.length ? { lost: [...new Set(lost)] } : {}) };
 }
 
+/** jen údaj hran, bez zbytku, a hodnota se do buňky razítka nevejde (kolo 15 r24x) */
+function edgeProductionNote(parts: NoteClass["parts"], rest: string[]): boolean {
+  // jedna heslovitá věta (bez čárky, nejvýš 48 znaků); delší souvětí („Nekótované hrany sražení 0,5x45 stupňů, ostré hrany
+  // zbavit otřepů.“) zůstává smíšeným údajem razítka s radou zkrátit
+  return !rest.length && parts.length === 1 && parts[0].key === "edges" && parts[0].value.length > TITLE_VALUE_MAX && parts[0].value.length <= 48 && !/[,;.]\s/.test(parts[0].value);
+}
+
 /** text poznámky bez pořadového čísla a popisku pole („Tvrdost: 58 HRC“ → „58 HRC“) – hodnota celé buňky v radě */
 export const noteBody = (text: string): string => clean(stripEnum(vis(text).replace(/\s+/g, " ")).replace(LABEL_RE, ""));
 
 /** slova, která přesun smí vynechat: popisky polí („Tvrdost:“, „Hrany:“, „Nepředepsané tolerance“), třída ISO 2768 slovem, druh materiálu */
-const LOSS_OK = [...TOL, ...HARDW, ...ROUGH, ...MATERIAL, ...MATERIAL_FAMILY, "voln", "nekot", "obecn", "allgem", "general", "unspec", "mittel", "fein", "grob", "medium", "fine", "coarse", "stredn", "jemn", "hrub", "velmi", "very", "sehr", "trida", "class", "klasse", "povrch", "surface", "oberfl", "edges", "kanten", "tepeln", "heat", "warmebeh", "waermebeh", "mezn", "uchylk", "abmass", "grenzabm", "deviation", "bez", "ohne", "without", "vsude", "overall", "uberall", "ueberall", "rundum"];
-const lossFold = (s: string) => fold(stripEnum(s)).replace(/[÷–—…]/g, "-").replace(/×/g, "x").replace(/\b2768\s*-\s*[12]\b/g, "2768");
+const LOSS_OK = [...TOL, ...HARDW, ...ROUGH, ...MATERIAL, ...MATERIAL_FAMILY, "voln", "nekot", "obecn", "allgem", "general", "unspec", "mittel", "fein", "grob", "medium", "fine", "coarse", "stredn", "jemn", "hrub", "velmi", "very", "sehr", "trida", "class", "klasse", "povrch", "surface", "oberfl", "edges", "kanten", "tepeln", "heat", "warmebeh", "waermebeh", "mezn", "uchylk", "abmass", "grenzabm", "deviation", "bez", "ohne", "without", "vsude", "overall", "uberall", "ueberall", "rundum", "netoler", "untoler", "tolerier"];
+const lossFold = (s: string) => fold(stripEnum(s)).replace(/\bnicht\s+(?=tolerier)/g, "").replace(/[÷–—…]/g, "-").replace(/×/g, "x").replace(/\b2768\s*-\s*[12]\b/g, "2768");
 /** číselný údaj i s rozsahem / tolerancí („58-62“, „58/60“, „±2“, „0,5x45“, „1.2379/1.2842“) – musí zůstat celý v jedné buňce */
 const NUM_GROUP_RE = /[±+]?\s*\d+(?:[.,]\d+)?(?:\s*(?:[-x/]|\+\s*\/?\s*-?|±|az|to|bis)\s*\d+(?:[.,]\d+)?)*/g;
 /**
@@ -412,6 +427,8 @@ const SENTENCE_W = new Set([
 ]);
 
 /** zkratky s tečkou, které větu nekončí (tituly, „max.“, „cca.“, „pozn.“ …) */
+/** vlna 25 kolo 8 (a21e): „?“ kóty k potvrzení (R23) na konci textu – „Ø6?“, „H7?“, „±?“, „(poloha?)“ – není konec věty */
+const R23_Q_END = /(?:[\d±]|\b\p{L}{1,2}\d{1,2})\?\)?$|\((?:poloha|position|Lage)\?\)$/u;
 const ABBR = new Set(["chem", "galv", "techn", "mech", "elektr", "tepl", "pov", "mat", "tol", "ing", "mgr", "bca", "doc", "prof", "phd", "tel", "apod", "atd", "tzv", "max", "min", "cca", "resp", "napr", "pozn", "obr", "str", "viz", "dipl", "nr", "art", "ref", "inc", "ltd", "gmbh", "dir", "rev", "pos", "poz"]);
 
 /**
@@ -431,7 +448,7 @@ export function noteStyle(text: string, max = NOTE_MAX_CHARS, maxWords = NOTE_MA
   // víc vět = konec věty (slovo aspoň 3 písmen, ne zkratka „Ing.“, „s.r.o.“, „max.“) a za ním další slovo
   if ([...t.matchAll(/(\p{L}+)[.!?]\s+\p{L}/gu)].some((m) => m[1].length >= 3 && !ABBR.has(fold(m[1])))) return tr("víc vět na řádku");
   // tečka za zkratkou („pozn.“, „max.“, „W.Nr.“) není věta – věta = aspoň tři slova a tečka / ! / ? na konci
-  if (ws.length >= 3 && (/[!?]$/.test(t) || (/\.$/.test(t) && !/\b(?:ap|atd|tzv|max|min|cca|resp|tj|tl|č|st|ks|pozn|W\.Nr|s\.r\.o|spol|a\.s|k\.s|v\.o\.s|inc|ltd|co|corp|gmbh|ag|kg|ing|bc|mgr|dr)\.$/i.test(t)))) return tr("věta s tečkou na konci");
+  if (ws.length >= 3 && ((/[!?]$/.test(t) && !R23_Q_END.test(t)) || (/\.$/.test(t) && !/\b(?:ap|atd|tzv|max|min|cca|resp|tj|tl|č|st|ks|pozn|W\.Nr|s\.r\.o|spol|a\.s|k\.s|v\.o\.s|inc|ltd|co|corp|gmbh|ag|kg|ing|bc|mgr|dr)\.$/i.test(t)))) return tr("věta s tečkou na konci");
   if ((t.match(/,\s+(?=\D)/g) ?? []).length > 2) return tr("víc než dvě čárky (souvětí)");
   // věta rozdělená na řádky („Po obrobení díl očistit,“ / „a odeslat zákazníkovi“) – řádek končí čárkou nebo začíná spojkou
   if (ws.length >= 2 && /[,;]$/.test(t)) return tr("řádek pokračuje na dalším (věta rozdělená na řádky)");
@@ -568,7 +585,7 @@ const sheetSig = (s: DrawingDoc): string => {
  * bypass-F2): poznámky k plechu, popisy ploch z modelu, kusovník, pozice, svary, tabulky pružin a kol, závity, hmotnost,
  * legenda úprav, revize modelu, číslo listu. Jinak by JSON řádek / `--open` nesl volný text mimo všechny kontroly.
  */
-export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "gears", "springs", "massKg", "threads", "zoneLegend", "modelRev", "sheetIndex", "sheetCount", "material", "springPart"] as const;
+export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "gears", "springs", "massKg", "threads", "zoneLegend", "dimLegend", "modelRev", "sheetIndex", "sheetCount", "material", "springPart"] as const;
 /** meta listu bez údajů generátoru (vrací kopii; nic ke smazání = tentýž objekt) */
 export function withoutGenerated<M extends Record<string, unknown>>(m: M): M {
   if (!GENERATED_META.some((k) => k in m)) return m;
@@ -654,6 +671,8 @@ const CALLOUT_WORDS = new Set([
   "skrz", "thru", "through", "durch", "pruchozi", "zavit", "zavitu", "thread", "gewinde", "zahloubeni", "kuzelove", "licovana", "licovany", "ploche", "dno", "flat", "bottom", "flacher", "ebener", "boden", "grund",
   "hl", "hloubka", "depth", "tief", "tiefe", "dira", "diry", "der", "otvor", "otvory", "hole", "holes", "bohrung", "bohrungen", "ks", "pcs", "stk", "typ", "max", "min", "ref", "lh", "rh", "unc", "unf", "npt", "bsp", "bspp", "bspt", "tr", "rd",
   "srazeni", "sraz", "chamfer", "fase", "counterbore", "countersink", "senkung", "zylindersenkung", "kegelsenkung", "spotface", "vrtat", "vystruzit", "drill", "ream", "bohren", "reiben", "pres", "via", "oba", "both", "beidseitig", "oboustranne",
+  // vlna 24, kolo 12 (INT3-SETBACK-LIST): parametr zaoblení se setbackem v popisu zaoblení („12× R3, setback 6“)
+  "setback",
 ]);
 /**
  * Řádek popisu s odkazem je technický údaj (vlna 23, kolo 4 – bod 3): po odebrání tokenů s číslicí („Ø9“, „M8×1,25“, „↧16“,
@@ -774,7 +793,7 @@ export function freeTextLines(doc: Pick<CadDoc, "drawings">, sheets?: number[], 
       if (!text.trim()) return;
       // vysoké písmo zabere víc řádků (výška 3,5 mm = 1 řádek)
       const tall = a.type === "text" && a.size > TEXT_MAX_H ? Math.ceil(a.size / 3.5) : 1;
-      out.push({ sheet: si, pos, ref: `a${i + 1}`, key: `ann:${a.id}`, kind: a.type === "text" ? "text" : "note", text, lines: lineCount(text) * tall, by: a.by ?? "user" });
+      out.push({ sheet: si, pos, ref: annRef(s.annotations, i), key: `ann:${a.id}`, kind: a.type === "text" ? "text" : "note", text, lines: lineCount(text) * tall, by: a.by ?? "user" });
     });
     // popis s odkazem (callout), jehož řádky nejsou technický údaj díry / závitu / sražení (D2: „Brousit jemně“ = volný text)
     // kolo 5 (bypass-F3): i popis s příznakem „auto“ – příznak z JSON dokladem generátoru není; generátor píše jen technické
@@ -782,13 +801,13 @@ export function freeTextLines(doc: Pick<CadDoc, "drawings">, sheets?: number[], 
     s.annotations.forEach((a, i) => {
       if (a.type !== "callout") return;
       const free = calloutFreeLines(a.lines);
-      if (free.length) out.push({ sheet: si, pos, ref: `a${i + 1}`, key: `ann:${a.id}`, kind: "callout", text: free.join("\n"), lines: free.reduce((n, l) => n + lineCount(l), 0), by: a.by ?? "user" });
+      if (free.length) out.push({ sheet: si, pos, ref: annRef(s.annotations, i), key: `ann:${a.id}`, kind: "callout", text: free.join("\n"), lines: free.reduce((n, l) => n + lineCount(l), 0), by: a.by ?? "user" });
     });
     // kóta, jejíž text / předpona / přípona nese slova (D2): jeden řádek volného textu
     s.annotations.forEach((a, i) => {
       if (a.type !== "dim") return;
       const ws = dimFreeWords(a);
-      if (ws.length) out.push({ sheet: si, pos, ref: `a${i + 1}`, key: `ann:${a.id}`, kind: "dim", text: [a.prefix, a.text, a.suffix].map((v) => (v ?? "").trim()).filter(Boolean).join(" "), lines: 1, by: a.by ?? "user" });
+      if (ws.length) out.push({ sheet: si, pos, ref: annRef(s.annotations, i), key: `ann:${a.id}`, kind: "dim", text: [a.prefix, a.text, a.suffix].map((v) => (v ?? "").trim()).filter(Boolean).join(" "), lines: 1, by: a.by ?? "user" });
     });
     if (si === main) {
       (extra.legend ?? []).forEach((l0, n) => {
@@ -872,7 +891,7 @@ const STOCK_RE = /\d|\b(?:ty[čc]|plech|p[řr]í[řr]ez|prirez|kulatina|kul|prof
 export function cellValueProblem(key: string, value: string): string | null {
   const v = vis(value).replace(/\s+/g, " ").trim();
   if (!v || CELL_NONE_RE.test(v)) return null;
-  const pw = processWords(v);
+  const pw = edgeCellProcessWords(key, v, processWords(v)); // kolo 13 (r24w): „Deburr and clean“ = stav hran
   if (pw.length) return tr("„{0}“ je pokyn („{1}“), ne hodnota buňky – pokyny pro výrobu a expedici na výkres nepatří", v, pw[0]);
   const c = classifyNote(v);
   const has = (k: TitleDataKey) => !!c?.parts.some((p) => p.key === k);
@@ -1252,10 +1271,10 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
   const leaders: { by: Origin; text: string; where: string }[] = marks.filter((m) => m.kind === "note").map((m) => ({ by: m.by ?? "user", text: m.text!, where: tr("model {0}", m.face?.index !== undefined ? `F${m.face.index + 1}` : "F?") }));
   ds.forEach((s, si) =>
     s.annotations.forEach((a, i) => {
-      if (a.type === "callout" && calloutFreeLines(a.lines).length) leaders.push({ by: a.by ?? "user", text: calloutFreeLines(a.lines).join(" "), where: `${names(si)} a${i + 1}` });
-      if (a.type === "roughness" && roughWords(a.ra ?? "").length) leaders.push({ by: a.by ?? "user", text: a.ra, where: `${names(si)} a${i + 1}` });
+      if (a.type === "callout" && calloutFreeLines(a.lines).length) leaders.push({ by: a.by ?? "user", text: calloutFreeLines(a.lines).join(" "), where: `${names(si)} ${annRef(s.annotations, i)}` });
+      if (a.type === "roughness" && roughWords(a.ra ?? "").length) leaders.push({ by: a.by ?? "user", text: a.ra, where: `${names(si)} ${annRef(s.annotations, i)}` });
       if (a.type !== "note" || isFreeAnn(a)) return;
-      leaders.push({ by: a.by ?? "user", text: a.text, where: `${names(si)} a${i + 1}` });
+      leaders.push({ by: a.by ?? "user", text: a.text, where: `${names(si)} ${annRef(s.annotations, i)}` });
       const by = a.by ?? "user";
       const why = noteStyle(a.text, LEADER_MAX_CHARS, 5);
       if (why) push({ code: "drawing.note-style", by, sheet: si, key: `ann:${a.id}`, item: a.text, text: tr("a{0} „{1}“ u odkazu není heslovitý: {2} – popis u plochy krátce (např. „Brousit“)", i + 1, cut(a.text), why) });
@@ -1284,7 +1303,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
   ds.forEach((s, si) =>
     s.annotations.forEach((a, i) => {
       const by = a.by ?? "user";
-      const ref = `a${i + 1}`;
+      const ref = annRef(s.annotations, i);
       const chk = (what: string, v: string | undefined, max: number, maxWords: number, allow: TitleDataKey[] = []) => {
         const t = (v ?? "").trim();
         if (!t) return;

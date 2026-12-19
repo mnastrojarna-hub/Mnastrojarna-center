@@ -134,7 +134,7 @@ describe("kolo 3: zrušení běhu, revize ve STEP, záznam úlohy exportu", asyn
     const r = await runScript(ws, 'nový díl "Deska A"\nkvádr 20 10 10\nexport step\nexporty', hostOf());
     const rec = ws.present().outputs?.at(-1);
     expect(rec?.job).toMatchObject({ state: "done", check: { ok: true } });
-    expect(rec?.job?.phases?.map((p) => p.phase)).toEqual(["model", "convert", "write", "verify"]);
+    expect(rec?.job?.phases?.map((p) => p.phase)).toEqual(["model", "convert", "verify", "write"]);
     expect(typeof rec?.job?.ms).toBe("number");
     expect(r.console).toMatch(/STEP „Deska_A\.step“ · z modelu r·[0-9a-f]{6} \([^)]*\) · úloha: dokončeno ⏱ [\d,]+ s · kontrola ✓ – odpovídá modelu/);
   });

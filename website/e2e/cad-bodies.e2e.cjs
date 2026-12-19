@@ -37,7 +37,7 @@ stav`);
   ok(Math.abs(vol(log) - (v2 - Math.PI * 25 * 20 / 1000)) < 0.02, `díra jde do Tělesa 1 (objem ${vol(log)} cm³)`);
   ok(/Čep 28,27 cm³/.test(log), 'těleso Čep zůstalo beze změny (28,27 cm³)');
   log = await run('těleso 7');
-  ok(/těleso „Těleso 7“ v dílu není – tělesa: Těleso 1, Čep/.test(log), 'neexistující těleso → chyba se seznamem těles');
+  ok(/těleso „Těleso 7“ v dílu není – tělesa: 1 „Těleso 1“, 2 „Čep“/.test(log), 'neexistující těleso → chyba se seznamem těles');
 
   // ── správce: seznam těles, aktivace kliknutím ──
   await idle(); await p.waitForTimeout(600);
@@ -115,8 +115,9 @@ stav`);
   log = await run('vložit "Neexistuje"');
   ok(/díl „Neexistuje“ není mezi otevřenými záložkami – otevřené díly: /.test(log), 'vložit neexistující záložku → chyba se seznamem otevřených dílů');
   n = await tabs();
-  await run('výkres'); await p.waitForTimeout(2500);
-  ok((await tabs()) === n + 1 && await p.locator('[data-sheet]').first().isVisible().catch(() => false), 'příkaz „výkres“ otevře výkres v záložce');
+  await run('výkres');
+  const sheetOpened = await p.locator('[data-sheet]').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false);
+  ok(sheetOpened && (await tabs()) === n + 1, 'příkaz „výkres“ otevře výkres v záložce');
 
   // ── anglicky ──
   const en = await ctx.newPage();

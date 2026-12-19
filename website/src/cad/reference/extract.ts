@@ -3,6 +3,7 @@
  * poloha, změřená hodnota geometrie → rozpory „text ≠ geometrie“), díry (i normálie AutoCAD Mechanical STDPART2D),
  * kusovník, pozice, razítka, poznámky, drsnost, tolerance tvaru, základny, řezy a rozpory mezi nimi.
  */
+import { concentricRadii, pickRadius } from "../w25cli16/callout-circle";
 import { tr } from "../i18n";
 // druhy entit 2D modelu (křivky, obálky vložení…) – v aplikaci se jinak registrují až s otevřením 2D výkresu
 import "../draft/index";
@@ -18,7 +19,7 @@ import { layerVisible } from "../draft/layers";
 import type { DraftEntity, DraftModel, Vec2 } from "../draft/model";
 import { bomRows, findTable, tableFromTexts, type TText } from "./bom";
 import { flatten, insertXf, isConstruction, mtextToPlain, type GeomItem, type TextItem } from "./geom";
-import { findSheets, sheetAt, titleOf } from "./sheets";
+import { findSheets, parseScale, sheetAt, titleOf } from "./sheets";
 import type { RefBalloon, RefBom, RefBox, RefContradiction, RefDim, RefExtract, RefFormat, RefHole, RefHoleKind, RefNote, RefSheet, RefSymbol, RefTitle, RefView } from "./types";
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
@@ -350,6 +351,49 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
     if (best && bd <= 25 * u && !best.label) best.label = sym.text.replace(/\s+/g, "");
   }
 
+  // ── razítka ──
+  // kolo 4 (REG-1-4, K2-2a): razítko bez atributů (export MN CAD, PDF, rozložený blok) – popisek pole a hodnota pod ním;
+  // popisky razítka nejsou položkami soupisu, hodnoty údajů razítka (název, číslo, materiál, hmotnost…) jsou položkami razítka
+  const titleTexts = new Set<TextItem>();
+  for (const sh of sheets) {
+    if (sh.title) continue;
+    const st = texts.filter((t) => !t.acm && !t.attrib && !tableTexts.has(t) && sheetOf(t.p) === sh.n);
+    const fields: Record<string, string> = {};
+    const labels: TextItem[] = [];
+    const used: TextItem[] = [];
+    for (const lab of st) {
+      if (!TITLE_LABEL.test(lab.s.trim())) continue;
+      labels.push(lab);
+      let val: TextItem | undefined;
+      let bd = Infinity;
+      for (const t of st) {
+        if (t === lab || TITLE_LABEL.test(t.s.trim())) continue;
+        const dy = lab.p[1] - t.p[1];
+        const dx = Math.abs(t.p[0] - lab.p[0]);
+        if (dy <= 0 || dy > Math.max(3 * lab.h, 8) || dx > Math.max(2 * lab.h, 3)) continue;
+        if (dy + dx < bd) {
+          bd = dy + dx;
+          val = t;
+        }
+      }
+      if (!val) continue;
+      const tag = lab.s.trim().replace(/[.:]$/, "").replace(/\s+/g, "-");
+      fields[tag] = val.s.trim();
+      if (TITLE_DATA_LABEL.test(lab.s.trim())) used.push(val);
+    }
+    if (labels.length < 3 || Object.keys(fields).length < 1) continue;
+    sh.title = titleOf({ attribs: Object.entries(fields).map(([tag, value]) => ({ tag, value })) } as never, sh.n);
+    // Rozložené razítko DXF určuje měřítko ještě před přepočtem geometrie kót a pohledů.
+    const scale = sh.title.scale;
+    const scaleValue = parseScale(scale);
+    if (sh.scaleValue === undefined && scale && scaleValue !== undefined) {
+      sh.scale = scale;
+      sh.scaleValue = scaleValue;
+    }
+    for (const t of [...labels, ...used]) titleTexts.add(t);
+  }
+  const titles: RefTitle[] = sheets.filter((s) => s.title).map((s) => s.title!);
+
   // ── kóty ──
   const countTexts = texts.filter((t) => !t.attrib && !t.acm && /^\d+\s*[x×*]$/i.test(t.s.trim()));
   const usedCount = new Set<TextItem>();
@@ -415,9 +459,9 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
       const sh = sheetN(d.sheet);
       const rs = dims.filter((x) => x.sheet === d.sheet && (x.kind === "linear" || x.kind === "aligned") && x.raw && x.measured).map((x) => x.raw! / x.measured!).sort((p, q) => p - q);
       const k = sh?.scaleValue !== undefined ? sh.scaleValue * sh.unitPerMm : rs.length ? rs[Math.floor(rs.length / 2)] : undefined;
-      const { _r, ...c } = d;
-      void _r;
+      const { _r, _rs, ...c } = d;
       if (k) {
+        if (_rs) c.raw = r6(2 * pickRadius(_rs, k, c.value!, _r)); // kolo 16 CLI16-12: soustředné kružnice zahloubení
         c.measured = r6(c.raw! / k);
         c.check = checkDimText({ text: `Ø${c.value}`, value: c.value, decimals: c.decimals }, c.measured);
       }
@@ -494,42 +538,6 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
     }
   }
   for (const gr of groups.values()) holes.push({ sheet: gr.sheet, view: gr.view, kind: "circle", center: [r6(gr.c[0]), r6(gr.c[1])], dias: [...gr.rs].sort((a, b) => a - b) });
-
-  // ── razítka ──
-  // kolo 4 (REG-1-4, K2-2a): razítko bez atributů (export MN CAD, PDF, rozložený blok) – popisek pole a hodnota pod ním;
-  // popisky razítka nejsou položkami soupisu, hodnoty údajů razítka (název, číslo, materiál, hmotnost…) jsou položkami razítka
-  const titleTexts = new Set<TextItem>();
-  for (const sh of sheets) {
-    if (sh.title) continue;
-    const st = texts.filter((t) => !t.acm && !t.attrib && !tableTexts.has(t) && sheetOf(t.p) === sh.n);
-    const fields: Record<string, string> = {};
-    const labels: TextItem[] = [];
-    const used: TextItem[] = [];
-    for (const lab of st) {
-      if (!TITLE_LABEL.test(lab.s.trim())) continue;
-      labels.push(lab);
-      let val: TextItem | undefined;
-      let bd = Infinity;
-      for (const t of st) {
-        if (t === lab || TITLE_LABEL.test(t.s.trim())) continue;
-        const dy = lab.p[1] - t.p[1];
-        const dx = Math.abs(t.p[0] - lab.p[0]);
-        if (dy <= 0 || dy > Math.max(3 * lab.h, 8) || dx > Math.max(2 * lab.h, 3)) continue;
-        if (dy + dx < bd) {
-          bd = dy + dx;
-          val = t;
-        }
-      }
-      if (!val) continue;
-      const tag = lab.s.trim().replace(/[.:]$/, "").replace(/\s+/g, "-");
-      fields[tag] = val.s.trim();
-      if (TITLE_DATA_LABEL.test(lab.s.trim())) used.push(val);
-    }
-    if (labels.length < 3 || Object.keys(fields).length < 1) continue;
-    sh.title = titleOf({ attribs: Object.entries(fields).map(([tag, value]) => ({ tag, value })) } as never, sh.n);
-    for (const t of [...labels, ...used]) titleTexts.add(t);
-  }
-  const titles: RefTitle[] = sheets.filter((s) => s.title).map((s) => s.title!);
 
   // ── poznámky ──
   const notes: RefNote[] = [];
@@ -655,13 +663,14 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
       if (v) d.view = v;
     }
     for (const d of callouts.filter((x) => x.sheet === sh.n)) {
+      if (d._rs) d.raw = r6(2 * pickRadius(d._rs, k, d.value!, d._r)); // kolo 16 CLI16-12: soustředné kružnice zahloubení
       d.measured = r6(d.raw! / k);
       d.check = checkDimText({ text: `Ø${d.value}`, value: d.value, decimals: d.decimals }, d.measured);
       const v = viewOf(d.center!, d.sheet);
       if (v) d.view = v;
     }
   }
-  return [...out.map(({ _ratio, ...d }) => (void _ratio, d)), ...callouts.map(({ _r, ...d }) => (void _r, d))];
+  return [...out.map(({ _ratio, ...d }) => (void _ratio, d)), ...callouts.map(({ _r, _rs, ...d }) => (void _r, void _rs, d))];
 }
 
 /**
@@ -669,12 +678,12 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
  * MN CAD od kola 4 píše kóty jako DIMENSION, popis díry zůstává textem s odkazovou čarou). `raw` = průměr kružnice v
  * jednotkách listu; měřítko doplní volající.
  */
-function holeCallouts(texts: TextItem[], geom: GeomItem[], sheetOf: (p: Vec2) => number, skipText: (t: TextItem) => boolean, taken: (id: string) => boolean): (RefDim & { _r: number })[] {
+function holeCallouts(texts: TextItem[], geom: GeomItem[], sheetOf: (p: Vec2) => number, skipText: (t: TextItem) => boolean, taken: (id: string) => boolean): (RefDim & { _r: number; _rs?: number[] })[] {
   const lines = geom.filter((g) => g.curve.k === "line" && g.lt !== "center").map((g) => g.curve as { k: "line"; a: Vec2; b: Vec2 });
   // kolo 4 (REG-1-4, K2-2a): popis díry s odkazem („2× Ø10 skrz“, „Ø8 H7“, „4× Ø6,6 ⌴Ø11“) = kóta průměru s počtem kusů –
   // střed = kružnice, na kterou míří odkazová čára (jinak nejbližší celá kružnice); hodnota se porovná s modelem (R13)
   const circles = geom.filter((g) => g.curve.k === "arc" && Math.abs(g.curve.sweep) >= 2 * Math.PI - 1e-6 && g.lt !== "hidden" && g.lt !== "center").map((g) => g.curve as { k: "arc"; c: Vec2; r: number });
-  const callouts: (RefDim & { _r: number })[] = [];
+  const callouts: (RefDim & { _r: number; _rs?: number[] })[] = [];
   for (const t of texts) {
     if (t.attrib || t.acm || skipText(t)) continue;
     const s = t.s.trim();
@@ -706,7 +715,8 @@ function holeCallouts(texts: TextItem[], geom: GeomItem[], sheetOf: (p: Vec2) =>
     if (!hit) continue;
     const sheet = sheetOf(t.p);
     const count = m[1] ? parseInt(m[1], 10) : undefined;
-    callouts.push({ id: t.top, sheet, kind: "diameter", text: s, value, decimals: (m[2].split(/[.,]/)[1] ?? "").length, raw: r6(2 * hit.r), dia: true, ...(count && count > 1 ? { count } : {}), at: t.p, center: hit.c, p2: [hit.c[0] + hit.r, hit.c[1]], check: "none", _r: hit.r });
+    const rs = concentricRadii(hit, circles);
+    callouts.push({ id: t.top, sheet, kind: "diameter", text: s, value, decimals: (m[2].split(/[.,]/)[1] ?? "").length, raw: r6(2 * hit.r), dia: true, ...(count && count > 1 ? { count } : {}), at: t.p, center: hit.c, p2: [hit.c[0] + hit.r, hit.c[1]], check: "none", _r: hit.r, ...(rs.length > 1 ? { _rs: rs } : {}) });
   }
   return callouts;
 }

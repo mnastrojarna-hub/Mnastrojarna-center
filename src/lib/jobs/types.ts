@@ -41,6 +41,13 @@ export interface JobListItem {
   totalQuantity: number;
   /** Prodejní hodnota bez DPH. */
   value: number | null;
+  /**
+   * Hodnota s DPH (majitel 8. 12.: platbu dohledává podle celkové částky). Z vystavené faktury zakázky
+   * (celkem k úhradě), bez faktury dopočet výchozí sazbou. null = bez ceny.
+   */
+  valueGross?: number | null;
+  /** valueGross je přesná částka z faktury (ne dopočet). */
+  valueGrossFromInvoice?: boolean;
   /** Nákupní náklady — null, pokud uživatel nemá právo vidět marže. */
   purchaseCost: number | null;
   currency: string;

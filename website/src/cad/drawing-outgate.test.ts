@@ -149,6 +149,22 @@ describe("R21 – stav výstupu pracovní / hotovo", () => {
 });
 
 describe("R19 – výkres ověřit výstup \"soubor\"", () => {
+  it("PDF s přesnou kružnicí R45 projde zpětným čtením, chybějící část oblouku export zablokuje", async () => {
+    const base = await fixtureCompute(plateDoc(), { name: "Deska", material: "Ocel" }, { dimensions: "none" });
+    const circle = (da: number) => ({
+      layer: "visible" as const,
+      arc: { c: [180, 90] as Vec2, r: 45, a0: 0, da },
+      pts: Array.from({ length: 69 }, (_, i): Vec2 => [180 + 45 * Math.cos(da * i / 68), 90 + 45 * Math.sin(da * i / 68)]),
+    });
+    const out = { ...base, polys: [...base.polys, circle(2 * Math.PI)] };
+    const sheets = [{ out, name: "List 1" }];
+    const pdf = (d: typeof out) => drawingFile(d, "pdf", { base: "t", title: "D" });
+    const good = await verifyFile(sheets, "pdf", (await pdf(out)).data);
+    expect(good.check.state).toBe("ok");
+    const broken = () => pdf({ ...out, polys: [...base.polys, circle(1.8 * Math.PI)] });
+    await expect(gateOutput(sheets, "pdf", broken, { agent: true })).rejects.toMatchObject({ code: "drawing.output-mismatch" });
+  });
+
   it("soubor shodný s listem = ok; soubor bez razítka u listu s otevřenými body = pracovní s radou; poškozený = mismatch", async () => {
     const base = await fixtureCompute(plateDoc(), { name: "Deska", material: "Ocel" }, { dimensions: "none" });
     const out = withAnnotations(base, [dim("x1", [-50, 0], [50, 0])]);

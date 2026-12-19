@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Btn, Modal } from "./ui";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** otevře sdílený dokument podle zadaného kódu / odkazu; null = otevřeno (nebo se ptá na heslo), jinak text chyby */
 export type OpenShareInput = (text: string) => Promise<string | null>;
@@ -47,7 +48,7 @@ export function ShareCodeField({
     if (!text || busy) return;
     setBusy(true);
     setErr(null);
-    const e = await onOpen(text).catch(() => tr("Sdílený dokument se nepodařilo otevřít. Zkuste to znovu."));
+    const e = await onOpen(text).catch((x: unknown) => (reportGuiError("open.share-code", x), tr("Sdílený dokument se nepodařilo otevřít. Zkuste to znovu.")));
     if (!live.current) return;
     setBusy(false);
     setErr(e);

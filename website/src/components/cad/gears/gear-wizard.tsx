@@ -32,6 +32,7 @@ import { RefPickContext } from "../ref-field";
 import type { Ref } from "@/cad/refs";
 import { GearTable } from "./gear-table";
 import { currentData, currentPair, evaluate, gearLine, gearName, initState, isPart, loadLast, partHasBody, planCreate, planPair, PREVIEW_BUILD, previewDoc, protocolErrors, saveLast, wizardReducer, type Op, type OutMode, type Target } from "./wizard-state";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** co průvodce potřebuje od aplikace (podmnožina ExtActionApi) */
 export type GearWizardApi = {
@@ -354,7 +355,7 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
         setErr(bad ? (bad.error ?? tr("Chyba stavby")) : null);
         setBuilt(want);
       } catch (e) {
-        if (alive) setErr((e as Error).message);
+        if (alive) (setErr((e as Error).message), reportGuiError("model.gear", e));
       } finally {
         if (alive) setBusy(false);
       }

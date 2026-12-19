@@ -8,6 +8,7 @@
  * Položky, které protokol sám vykáže (C10): parametr modelu sedí, ale kóta chybí; nemodelováno (bod kóty v modelu není);
  * nevyřešeno (předloha si odporuje, čitelnost jen pravděpodobná); ruční položka bez přiřazené kóty.
  */
+import { frameCanon } from "../w25cli16/frame-text";
 import { resolveDim, isRadialDim, type DimAnn, type PlacedView } from "../drawing";
 import { dimValue } from "../drawing-marks";
 import { undeterminedPoints } from "../drawing-dim-attach";
@@ -16,6 +17,7 @@ import { dimTolDeviations, dimTolOf, fmtDimTol, type DimTol } from "../dim-tol";
 import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
 import { kindName, readName, statusName, titleKeyName, type RefInventory, type RefItem, type RefProtocol, type RefProtocolClass, type RefProtocolRow, type RefProtocolStatus } from "./inventory";
+import { annRef } from "../w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 export type ProtoBomRow = { pos: string; qty: number; name: string; material?: string };
 export type ProtoCtx = {
@@ -118,13 +120,13 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     dimAnn.set(it.id, a);
     used.add(a.id);
   }
-  const texts = [...c.texts, ...anns.flatMap((a) => (a.type === "note" || a.type === "text" ? [a.text] : a.type === "callout" ? a.lines : a.type === "datum" ? [a.label] : []))].map(normText).filter(Boolean);
+  const texts = [...c.texts, ...anns.flatMap((a) => (a.type === "note" || a.type === "text" ? [a.text] : a.type === "callout" ? a.lines : a.type === "datum" ? [a.label] : []))].map(normText).filter(Boolean).map((t) => frameCanon(t, normText)); // kolo 16 CLI16-11: rám v jazyce výstupu
   const textHit = (v: string) => {
-    const n = normText(v);
+    const n = frameCanon(normText(v), normText);
     return !!n && texts.some((t) => t.includes(n));
   };
 
-  const label = new Map(anns.map((a, i) => [a.id, `a${i + 1}`]));
+  const label = new Map(anns.map((a, i) => [a.id, annRef(anns, i)]));
   const rows: RefProtocolRow[] = items.map((it): RefProtocolRow => {
     const base = { id: it.id, kind: it.kind, value: it.value, read: it.read };
     const row = (status: RefProtocolStatus, o: { actual?: string; note?: string; ann?: string; cls?: RefProtocolClass } = {}): RefProtocolRow => {

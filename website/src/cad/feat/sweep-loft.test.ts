@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "../build";
+import { isValidShape } from "../check";
+import { getFeatureBuilder, registerFeatureBuilder } from "./registry";
 import { emptyDoc, type CadDoc, type Feature, type SketchPlane, type Vec3 } from "../types";
 
 beforeAll(async () => {
@@ -182,6 +184,43 @@ describe("šablonování – základ", () => {
     const v = await vol([...base, circle("a", 10), loft({ sketchIds: ["a"], endPoint: { kind: "xyz", p: [0, 0, 40] }, mode: "add" })]);
     expect(body).toBeTruthy();
     expect(v).toBeCloseTo(20 * 20 * 10 + (Math.PI * 100 * 40) / 3, 0);
+  });
+  it("odmítne vadné sjednocení, zachová platné těleso a nedovolí opakovat vadný prvek", async () => {
+    const nativeLoft = getFeatureBuilder("loft")!;
+    registerFeatureBuilder("loft", (f, ctx) => {
+      const tool = r.makeBox([0, 0, 0], [1, 1, 1]);
+      ctx.tools.set(f.id, { tool, mode: f.mode });
+      // Simuluje porušený výstup FUSE bez zákaznických profilů: jeden solid s otevřeným pláštěm.
+      const oc = r.getOC();
+      const builder = new oc.TopoDS_Builder();
+      const shell = new oc.TopoDS_Shell();
+      const solid = new oc.TopoDS_Solid();
+      const faces = tool.faces;
+      try {
+        builder.MakeShell(shell);
+        builder.Add(shell, faces[0].wrapped);
+        builder.MakeSolid(solid);
+        builder.Add(solid, shell);
+        return r.cast(solid) as r.Solid;
+      } finally {
+        faces.forEach((face) => face.delete());
+        solid.delete();
+        shell.delete();
+        builder.delete();
+      }
+    });
+    try {
+      const base: Feature = { id: "base", name: "Základ", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "new" };
+      const pattern: Feature = { id: "pat", name: "Pole", type: "pattern", kind: "linear", featureId: "lf", count: 2, spacing: 10, direction: [1, 0, 0] };
+      const result = await build([base, loft({ mode: "add" }), pattern]);
+      expect(result.bad.map((status) => status.id)).toEqual(["lf", "pat"]);
+      expect(result.bad[0].error).toMatch(/Sjednocení šablonování.*neplatnou geometrii/);
+      expect(result.bad[1].error).toMatch(/Prvek.*nelze opakovat/);
+      expect(result.v).toBeCloseTo(1000, 6);
+      expect(isValidShape(result.body!, true)).toBe(true);
+    } finally {
+      registerFeatureBuilder("loft", nativeLoft);
+    }
   });
   it("tenká stěna: dvě kružnice → trubka", async () => {
     const v = await vol([circle("a", 10), circle("b", 10, XY(50)), loft({ thin: { side: "in", t1: 2 } })]);

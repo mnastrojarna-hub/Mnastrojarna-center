@@ -31,4 +31,6 @@ export const newOp: OpHandler<"new"> = async (op, ctx) => {
   st.report();
   // D5: název dílu je údaj razítka – krátce, bez vět, bez údajů razítka a pokynů (✗; dokument vznikne, export ho odmítne)
   if (ni) coded(ctx, ni.code, { text: scopedText(ni.code, tr("název dílu"), ni.text) });
+  // vlna 25 kolo 10 (r24z, V9-3): název jde do předávací zprávy – žádost o kontrolu v něm = ✗ při zadání (a nahlášení)
+  if (op.name !== dflt) (await import("../../w25r24z/handover-agent-text")).flagAgentText(ctx, "name", name, true);
 };

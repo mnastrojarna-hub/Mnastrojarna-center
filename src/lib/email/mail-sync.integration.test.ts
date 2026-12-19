@@ -182,6 +182,10 @@ describe.skipIf(!LOCAL_ENABLED)("stahování pošty ↔ lokální Supabase + tes
     }
     const { count } = await svc.from("emails").select("id", { count: "exact", head: true }).in("mailbox_id", [a, b]);
     expect(count).toBe(0);
+    // krátké kolo plánovače (45 s) s vlastní kratší rezervou stahuje (s výchozí rezervou 60 s nestáhlo nikdy nic)
+    const tick = await ingest.syncMailbox({ mailboxIds: [b], deadline: Date.now() + 45_000, reserveMs: 20_000 });
+    expect(tick.boxes?.[0]).toMatchObject({ ok: true, ingested: 4 });
+    expect(tick.boxes?.[0].skipped).toBeUndefined();
     // s dostatkem času se stáhne normálně
     const ok = await ingest.syncMailbox({ mailboxIds: [a], deadline: Date.now() + ingest.SYNC_RESERVE_MS + 60_000 });
     expect(ok.boxes?.[0]).toMatchObject({ ok: true, ingested: 4 });

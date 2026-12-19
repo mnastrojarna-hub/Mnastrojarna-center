@@ -1,0 +1,62 @@
+# vlna 25, stopa prov – doklad původu: deník zakázky, přehrání, štítek NATIVNÍ / S IMPORTEM / NEOVĚŘENO, mncad overit, podpis store.php (src/cad/provenance.ts, engine/provenance-*.ts, cli/overit.ts, share-origin.ts)
+  geometrie {0} = přehrání {1}{2}	  Geometrie {0} = Wiedergabe {1}{2}
+ · kóty listu {0}	 · Blattmaße {0}
+„{0}“ nemá zakázku – deník chybí (zakázka začít)	„{0}“ hat keinen Auftrag – kein Protokoll (auftrag beginnen)
+✓ deník zakázky {0} zapsán: {1} – ověření u příjemce: mncad overit <výstup> {1}	✓ Protokoll des Auftrags {0} geschrieben: {1} – Prüfung beim Empfänger: mncad overit <Ausgabe> {1}
+deník je neúplný – {0} nejstarších řádků vypuštěno nad limit	Protokoll unvollständig – {0} älteste Zeilen über dem Limit verworfen
+deník je neúplný – nejstarší řádky vypuštěny nad limit	Protokoll unvollständig – älteste Zeilen über dem Limit verworfen
+deník ještě nebyl přehrán pro revizi {0} – zakázka ověřit	Protokoll für Revision {0} noch nicht wiedergegeben – auftrag prüfen
+deník ve výstupu není zadaný deník – historie byla změněna	das Protokoll in der Ausgabe ist nicht das angegebene – Verlauf wurde geändert
+doklad původu: deník zakázky se přehraje v čisté relaci a porovná (geometrie, kóty listu) – štítek NATIVNÍ / S IMPORTEM / NEOVĚŘENO; s výstupem a deníkem ověří hotový STEP / PDF / DXF (jako mncad overit); deník = skript zakázky do souboru	Herkunftsnachweis: das Auftragsprotokoll wird in einer sauberen Sitzung wiedergegeben und verglichen (Geometrie, Blattmaße) – Etikett NATIV / MIT IMPORT / UNGEPRÜFT; mit Ausgabe und Protokoll prüft es fertige STEP / PDF / DXF (wie mncad overit); Protokoll = Auftragsskript in eine Datei
+Doklad původu: mncad overit přehraje deník zakázky v čisté relaci a porovná výstup; kód 0 jen pro NATIVNÍ – ověřeno přehráním, 1 pro S IMPORTEM / NEOVĚŘENO / nesoulad.	Herkunftsnachweis: mncad overit gibt das Auftragsprotokoll in einer sauberen Sitzung wieder und vergleicht die Ausgabe; Code 0 nur für NATIV – durch Wiedergabe geprüft, 1 für MIT IMPORT / UNGEPRÜFT / Abweichung.
+dokument nemá zakázku – deník k přehrání chybí	Dokument hat keinen Auftrag – kein Protokoll zum Wiedergeben
+dokument nemá zakázku (zakázka začít) – není deník k přehrání	Dokument hat keinen Auftrag (auftrag beginnen) – kein Protokoll zum Wiedergeben
+geometrie přehrání se liší: {0}	Geometrie der Wiedergabe weicht ab: {0}
+geometrie výstupu se liší od přehraného deníku: {0}	Geometrie der Ausgabe weicht vom wiedergegebenen Protokoll ab: {0}
+hran {0} × {1}	Kanten {0} × {1}
+importované těleso	importierter Körper
+kóty výkresu přehrání se liší ({0} × {1} kót)	Zeichnungsmaße der Wiedergabe weichen ab ({0} × {1} Maße)
+list výstupu neodpovídá přehranému modelu: {0}	Ausgabeblatt entspricht nicht dem wiedergegebenen Modell: {0}
+mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník	mncad overit <ausgabe.step|pdf|dxf|mncad> <protokoll.txt|.mncad> – Ausgabe oder Protokoll fehlt
+mncad: soubor „{0}“ neexistuje	mncad: Datei „{0}“ existiert nicht
+model obsahuje import: {0}	Modell enthält einen Import: {0}
+NATIVNÍ – ověřeno přehráním	NATIV – durch Wiedergabe geprüft
+NEOVĚŘENO	UNGEPRÜFT
+obálka {0} × {1}	Hüllquader {0} × {1}
+objem {0} × {1} mm³	Volumen {0} × {1} mm³
+ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF a .mncad	Herkunft prüfen: Format „{0}“ – prüfbar sind STEP, PDF, DXF und .mncad
+Ověřuji…	Prüfe…
+ploch {0} × {1}	Flächen {0} × {1}
+podklad skici převedený na entity	Skizzenunterlage in Elemente umgewandelt
+podpis serveru NEPLATÍ ({0})	Serversignatur UNGÜLTIG ({0})
+podpis serveru platí	Serversignatur gültig
+povrch {0} × {1} mm²	Oberfläche {0} × {1} mm²
+přehraje deník zakázky v čisté relaci a porovná model; ověří podpis serveru	gibt das Auftragsprotokoll in einer sauberen Sitzung wieder und vergleicht das Modell; prüft die Serversignatur
+přehrání deníku hlásí ✗: {0}	Wiedergabe des Protokolls meldet ✗: {0}
+přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)	Wiedergabe des Protokolls erzeugte kein Dokument „{0}“ – ein Teil des Modells entstand außerhalb des Protokolls (GUI, Datei, anderes Dokument)
+přehrání: těleso {0} × {1}	Wiedergabe: Körper {0} × {1}
+přehraný model nemá list výkresu – výstup {0} z tohoto deníku nevznikl	das wiedergegebene Modell hat kein Zeichnungsblatt – Ausgabe {0} stammt nicht aus diesem Protokoll
+Původ „{0}“: {1} – deník {2} ({3} řádků, {4} běhů) přehrán v čisté relaci	Herkunft „{0}“: {1} – Protokoll {2} ({3} Zeilen, {4} Läufe) in sauberer Sitzung wiedergegeben
+Původ MNCAD	MNCAD-Herkunft
+Původ výstupu „{0}“: {1}	Herkunft der Ausgabe „{0}“: {1}
+S IMPORTEM: {0}	MIT IMPORT: {0}
+štítek uvádí odesílatel – platí až po ověření přehráním	Etikett laut Absender – gilt erst nach Prüfung durch Wiedergabe
+štítek výstupu patří jinému deníku nebo byla historie změněna ({0} × {1})	das Etikett der Ausgabe gehört zu einem anderen Protokoll oder der Verlauf wurde geändert ({0} × {1})
+štítek výstupu patří zakázce {0}, deník zakázce {1}	das Etikett der Ausgabe gehört zu Auftrag {0}, das Protokoll zu Auftrag {1}
+štítek výstupu uvádí {0} řádků deníku, deník jich má {1}	das Etikett der Ausgabe nennt {0} Protokollzeilen, das Protokoll hat {1}
+těles {0} × {1}	Körper {0} × {1}
+uvádí: {0}	angegeben: {0}
+výstup .mncad nemá zakázku	die .mncad-Ausgabe hat keinen Auftrag
+výstup nenese štítek původu (exportováno bez zakázky nebo mimo MNCAD)	die Ausgabe trägt kein Herkunftsetikett (ohne Auftrag oder außerhalb von MNCAD exportiert)
+výstup tvrdí NATIVNÍ, deník ale obsahuje import	die Ausgabe behauptet NATIV, das Protokoll enthält aber einen Import
+zakázka ověřit "výstup" "deník" – chybí deník (soubor .mncad se zakázkou nebo deník z příkazu zakázka deník)	auftrag prüfen "ausgabe" "protokoll" – Protokoll fehlt (.mncad-Datei mit Auftrag oder Protokoll aus auftrag protokoll)
+zakázka začít [model|výkres|sestava|překreslení] ["název"] · zakázka stav · zakázka konec · zakázka ověřit ["výstup"] ["deník"] · zakázka deník ["soubor"]	auftrag beginnen [modell|zeichnung|baugruppe|nachzeichnen] ["name"] · auftrag status · auftrag ende · auftrag prüfen ["ausgabe"] ["protokoll"] · auftrag protokoll ["datei"]
+# kódy hlášek, rady a kapitola návodu (engine/codes.ts, engine/code-advice.ts) – překládají se dynamicky
+#!dynamic
+původ S IMPORTEM – výstup nikdy nedostane štítek NATIVNÍ: {0}	Herkunft MIT IMPORT – die Ausgabe erhält nie das Etikett NATIV: {0}
+původ NEOVĚŘENO: {0}	Herkunft UNGEPRÜFT: {0}
+doklad původu nesedí – výstup neodpovídá přehranému deníku: {0}	Herkunftsnachweis stimmt nicht – die Ausgabe entspricht nicht dem wiedergegebenen Protokoll: {0}
+import cizí geometrie (STEP, DXF, podklad) štítek NATIVNÍ nikdy nedostane: postav díl nativními příkazy MNCADu v zakázce; neumí-li to MNCAD, označ BLOKOVÁNO a nahlas	ein Import fremder Geometrie (STEP, DXF, Unterlage) erhält nie das Etikett NATIV: baue das Teil mit nativen MNCAD-Befehlen im Auftrag; kann MNCAD das nicht, markiere BLOCKIERT und melde es
+bez přehrání deníku je výstup NEOVĚŘENO: pracuj v zakázce (zakázka začít), model jen textem MNCADu a před exportem zakázka ověřit	ohne Wiedergabe des Protokolls ist die Ausgabe UNGEPRÜFT: arbeite im Auftrag (auftrag beginnen), modelliere nur mit MNCAD-Text und führe vor dem Export auftrag prüfen aus
+výstup nevznikl z tohoto deníku (jiná geometrie / kóty, změněný soubor nebo historie): exportuj znovu ze zakázky a ověř zakázka ověřit; nic neupravuj mimo MNCAD	die Ausgabe stammt nicht aus diesem Protokoll (andere Geometrie / Maße, geänderte Datei oder Verlauf): erneut aus dem Auftrag exportieren und mit auftrag prüfen prüfen; nichts außerhalb von MNCAD ändern
+Doklad původu – štítek NATIVNÍ	Herkunftsnachweis – Etikett NATIV

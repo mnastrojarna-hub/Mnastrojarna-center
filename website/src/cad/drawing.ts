@@ -18,6 +18,9 @@ import { zoneLegendOf } from "./pmi-marks";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
 import type { PartGeom } from "./drawing-dims-geom";
+import { placeLegendTable } from "./w25msg2/legend-table";
+import { cutLetterAt } from "./w25drw/cut-letter"; // vlna 25 kolo 11 (drw): písmeno řezu mimo vynášecí čáry
+import { placeSheetQr } from "./drawing-qr";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
 import type { GearTable } from "./gears/data";
@@ -61,7 +64,7 @@ export type DText = {
  * = zarovnaná, `dia` / `rad` = průměr / poloměr; `p1`/`p2` = počátky vynášecích čar (u `dia` protilehlý bod a bod
  * kružnice, u `rad` střed a bod kružnice), `line` = bod kótovací čáry, `at` = střed textu, `text` = popisek.
  */
-export type DxfDimDef = { kind: "lin" | "aligned" | "dia" | "rad"; p1: Vec2; p2: Vec2; line: Vec2; at: Vec2; text: string; rot?: number };
+export type DxfDimDef = { kind: "lin" | "aligned" | "dia" | "rad"; p1: Vec2; p2: Vec2; line: Vec2; at: Vec2; text: string; lfac: number; rot?: number };
 
 export type DrawingMeta = {
   name: string;
@@ -85,6 +88,10 @@ export type DrawingMeta = {
   pmi?: PmiMark[];
   /** legenda oblastních úprav („Z1 tepelná: 58+2 HRC“) v patičce – řádky se počítají do limitu poznámek (R4) */
   zoneLegend?: string[];
+  /** R23 (vlna 25): legenda „? = rozměr nedodán, nutno potvrdit“ a tabulka kót k potvrzení zákazníkem – cad/dim-source.ts */
+  dimLegend?: string[];
+  /** nativní QR kód odkazu na listu (vlna 25 a15b – `výkres qr`, cad/drawing-qr.ts) */
+  qr?: import("./drawing-qr").SheetQr;
   /** opracování hran (např. „srazit 0,5×45°“); prázdné = neuvádí se */
   edges?: string;
   /** závitové díry: poloměr jádrového vrtání → popis (např. „M6 hl. 12“) – místo Ø jádra se kótuje označení závitu */
@@ -357,11 +364,13 @@ export type DrawingResult = {
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
   balloonInfo?: { lost: number; crossings: number; missingView: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
-  tables?: { kind: "title" | "bom" | "holes" | "springs" | "revisions"; x: number; y: number; w: number; h: number }[];
+  tables?: { kind: "title" | "bom" | "holes" | "springs" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
   /** vnitřní obdélník rámu listu */
   frameRect?: { x: number; y: number; w: number; h: number };
   /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
   isoRect?: { x: number; y: number; w: number; h: number };
+  /** QR kód odkazu na listu (vlna 25 a15b – cad/drawing-qr.ts): obdélník i s popiskem, verze, moduly, strana kódu [mm] */
+  qr?: { x: number; y: number; w: number; h: number; version: number; modules: number; mm: number };
   /**
    * měřítko listu je menší, než by dovolil list bez pásu razítka a tabulek (vysoké razítko – nástrojářská šablona): Chytré
    * kóty pak zkusí ještě rozvržení s místem pro kóty jen tam, kde kóty jsou (vlna 22, bod 19, kolo 6)
@@ -743,7 +752,7 @@ function arcToPointsN(p0: Vec2, p1: Vec2, rx: number, ry: number, phiDeg: number
  */
 export type ViewEnt =
   | { t: "line"; a: Vec2; b: Vec2; hidden?: boolean }
-  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean; /** oblouk proložený body křivky (obrys anuloidu, zaoblení), ne kruhová hrana */ fit?: true };
+  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean; /** oblouk proložený body křivky (obrys anuloidu, zaoblení), ne kruhová hrana */ fit?: true; /** proložený oblouk obrysu plochy volného tvaru – žádná analytická plocha ho nevysvětlí (drawing-free-arcs.ts), R16 ho nekontroluje */ free?: true; /** vlna 25 kolo 6: proložený oblouk průsečnice analytických ploch (w25replay/curve-arcs.ts) – s `free` */ xcurve?: true };
 
 const dist2 = (a: Vec2, b: Vec2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 /** dovolená odchylka od přímky (výstup projekce je zaokrouhlen na 5 desetinných míst) */
@@ -2631,7 +2640,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // rám, centrovací značky, zóny, razítko
   const marks = frame(SW, SH, polys);
   const zones = opts.zones ? zoneGrid(SW, SH, polys, texts) : undefined;
-  const tbInfo = titleBlock(SW, SH, sheet, scale, opts.projection, tbMeta, polys, texts, tablesH, bomPlan.h0);
+  // kolo 10 (msg2, T04-3): tabulka R23 „Kóty k potvrzení zákazníkem“ je samostatná tabulka (w25msg2/legend-table.ts), ne patička razítka
+  const tbInfo = titleBlock(SW, SH, sheet, scale, opts.projection, meta.dimLegend?.length ? { ...tbMeta, dimLegend: undefined } : tbMeta, polys, texts, tablesH, bomPlan.h0);
   let yTop = SH - M - TB.h;
   const tables: NonNullable<DrawingResult["tables"]> = [{ kind: "title", x: SW - M - TB.w, y: SH - M - TB.h, w: TB.w, h: TB.h }];
   if (bomPlan.mode === "above" || bomPlan.mode === "columns") {
@@ -2687,7 +2697,23 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   if (meta.revisions?.length) tables.push({ kind: "revisions", x: SW - M - 124, y: M, w: 124, h: 6 + (meta.revisions.length + 1) * 6 });
   // vlna 24, kolo 6 (vd1 – RPL-QA-FULL-14-TAB-RAM): centrovací značka rámu končí na rámu i u tabulky ozubení (pravý horní roh
   // sahá na A4 na šířku přes polovinu výšky listu – značka vedla přes hodnotu „36“ v tabulce: ⚠ text × rám)
+  if (meta.dimLegend?.length) {
+    const lg = placeLegendTable(meta.dimLegend, { title: tables[0], frame: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M }, busy: [...[...placed.values()].map((q) => ({ x: q.px, y: q.py, w: q.w * q.s, h: q.h * q.s })), ...tables.slice(1), ...(gearBox ? [gearBox] : []), ...(isoRect ? [isoRect] : [])], shift: (opts as { legendShift?: [number, number] }).legendShift ?? null }, polys, texts);
+    tables.push({ kind: "r23", ...lg.rect });
+    if (!lg.fits) {
+      const t = tr("tabulka „Kóty k potvrzení zákazníkem“ (r23) přesahuje rám nebo překrývá pohled / tabulku – posuňte ji: výkres upravit r23 posun=\"dx dy\" (y nahoru)");
+      warnings.push(t);
+      issues.push({ level: "warn", code: "drawing.warning", kind: "legend-table", text: t, data: { x: Math.round(lg.rect.x), y: Math.round(lg.rect.y) } });
+    }
+  }
   trimCentringMarks(marks, gearBox ? [...tables, gearBox] : tables, SW, SH);
+  // vlna 25 a15b: nativní QR kód odkazu (cad/drawing-qr.ts) – volné místo mimo pohledy a tabulky
+  const qrOut = meta.qr?.url ? placeSheetQr(meta.qr, { title: tables[0], frame: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M }, busy: [...[...placed.values()].map((q) => ({ x: q.px, y: q.py, w: q.w * q.s, h: q.h * q.s })), ...tables.slice(1), ...(gearBox ? [gearBox] : []), ...(isoRect ? [isoRect] : [])], pending: !!meta.dimLegend?.length }, polys as never, texts as never) : null;
+  if (qrOut && "err" in qrOut) {
+    const t = tr("QR kód odkazu: {0}", qrOut.err);
+    warnings.push(t);
+    issues.push({ level: "warn", code: "drawing.warning", kind: "qr", text: t, data: {} });
+  }
 
   return {
     sheet: { name: sheet, w: SW, h: SH },
@@ -2709,6 +2735,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     tables,
     frameRect: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M },
     ...(isoRect ? { isoRect } : {}),
+    ...(qrOut && !("err" in qrOut) ? { qr: { ...qrOut.rect, version: qrOut.version, modules: qrOut.modules, mm: qrOut.mm } } : {}),
     ...(tbLimited ? { tbLimited } : {}),
     ...(bomRows.length ? { bomLayout: { mode: bomPlan.mode === "none" ? "above" : bomPlan.mode, cols: bomPlan.cols.filter((c) => c.length).length, rows: bomRows.length, hidden: bomPlan.hidden } } : {}),
     generated: generated.length ? generated : undefined,
@@ -3197,16 +3224,19 @@ function linearDim(polys: Poly[], texts: DText[], p1: Vec2, p2: Vec2, n: Vec2, o
   const ny = -Math.cos(rad);
   texts.push({ x: (a[0] + b[0]) / 2 + nx * 1, y: (a[1] + b[1]) / 2 + ny * 1, s: label ?? prefix + fmt(value), size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 1e-6 ? 0 : ang, layer: "dim" });
   const t = texts[texts.length - 1];
-  t.dd = linDef(p1, p2, a, b, [t.x, t.y], t.s);
+  t.dd = linDef(p1, p2, a, b, [t.x, t.y], t.s, value);
 }
 
 /** definice lineární kóty pro DXF (TXT-08): kótovací čára `l0`→`line` vodorovná / svislá = otočená (0 / 90°), jinak zarovnaná */
-function linDef(p1: Vec2, p2: Vec2, l0: Vec2, line: Vec2, at: Vec2, text: string): DxfDimDef {
+function linDef(p1: Vec2, p2: Vec2, l0: Vec2, line: Vec2, at: Vec2, text: string, value: number): DxfDimDef {
   const dx = Math.abs(line[0] - l0[0]);
   const dy = Math.abs(line[1] - l0[1]);
-  if (dy < 1e-6 && dx > 1e-6) return { kind: "lin", p1, p2, line, at, text, rot: 0 };
-  if (dx < 1e-6 && dy > 1e-6) return { kind: "lin", p1, p2, line, at, text, rot: 90 };
-  return { kind: "aligned", p1, p2, line, at, text };
+  const horizontal = dy < 1e-6 && dx > 1e-6;
+  const vertical = dx < 1e-6 && dy > 1e-6;
+  const paperLength = horizontal ? dx : vertical ? dy : Math.hypot(dx, dy);
+  const lfac = paperLength > 0 && value > 0 ? value / paperLength : 1;
+  if (horizontal || vertical) return { kind: "lin", p1, p2, line, at, text, lfac, rot: horizontal ? 0 : 90 };
+  return { kind: "aligned", p1, p2, line, at, text, lfac };
 }
 
 function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }, teeth = false, weld: readonly { c: Vec2; r: number }[] = []) {
@@ -3627,7 +3657,10 @@ function cuttingPlane(plane: PlaneName, offset: number, placed: Map<string, Plac
     const tip: Vec2 = [e[0] + ax * 8, e[1] + ay * 8];
     polys.push({ layer: "cut", width: 0.35, pts: [e, tip] });
     arrow(polys, tip[0], tip[1], -ax, -ay);
-    texts.push({ x: tip[0] + ax * 2.5 + (ux === 0 ? 2.5 : 0), y: tip[1] + ay * 2.5 + 2, s: "A", size: 5, anchor: "middle", bold: true, layer: "text" });
+    // vlna 25 kolo 11 (drw, A18): písmeno mimo vynášecí čáry kót (w25drw/cut-letter.ts)
+    const out: Vec2 = e === a || Math.hypot(e[0] - a[0], e[1] - a[1]) < 3.5 ? [-ux, -uy] : [ux, uy];
+    const lp = cutLetterAt(e, [ax, ay], out, [tip[0] + ax * 2.5 + (ux === 0 ? 2.5 : 0), tip[1] + ay * 2.5 + 2], parent.ents, (q) => toSheet(parent, q));
+    texts.push({ x: lp[0], y: lp[1], s: "A", size: 5, anchor: "middle", bold: true, layer: "text" });
   }
 }
 
@@ -4084,7 +4117,7 @@ function revisionTable(W: number, revisions: RevisionItem[], polys: Poly[], text
     const rb = y + (i + 2) * REV_ROW;
     cell(0, rb, r.rev, true);
     if (zones) zoneAt.push({ rev: r.rev, x: colX[1] + 1.5, y: rb - 1.8, w: REV_COLS[1][1] - 2 });
-    cell(1 + k, rb, r.date);
+    cell(1 + k, rb, sheetDate(r.date) ?? ""); // kolo 16 (drwm): datum revize v jazyce listu
     cell(2 + k, rb, r.note);
     cell(3 + k, rb, r.author ?? "");
   });
@@ -4425,6 +4458,9 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
   add(0, "TABLE", 2, "STYLE", 70, 1);
   add(0, "STYLE", 2, "ISO", 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 3.5, 3, "isocp.shx", 4, "");
   add(0, "ENDTAB");
+  if (texts.some((t) => t.dd && Math.abs(t.dd.lfac - 1) > 1e-6)) {
+    add(0, "TABLE", 2, "APPID", 70, 1, 0, "APPID", 2, "ACAD", 70, 0, 0, "ENDTAB");
+  }
   add(0, "ENDSEC");
   // TXT-08 (kolo 4): kóta s definicí (popisek nese `dd`, jednotka listu `u`) = entita DIMENSION s anonymním blokem *Dn její
   // geometrie (čáry, šipky, text) – AutoCAD / ZWCAD / LibreCAD ji zobrazí jako kótu a po otevření ji jde upravit; ostatní
@@ -4444,8 +4480,12 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
       if (rs.length) continue;
     }
     if (p.fill && p.pts.length >= 3) {
+      // čtyřúhelník (moduly QR) jako jeden SOLID se 4 rohy (pořadí 1-2-4-3), ne trojúhelník z prvních tří bodů –
+      // jinak by QR v DXF/DWG nešel naskenovat (vlna 25 kolo 7, N1); trojúhelník (šipka) beze změny
+      const q = p.pts.filter((v, n) => n === 0 || Math.hypot(v[0] - p.pts[0][0], v[1] - p.pts[0][1]) > 1e-9);
       const [a, b, c] = p.pts;
-      add(0, "SOLID", 8, layer, 10, f(a[0]), 20, f(H - a[1]), 30, 0, 11, f(b[0]), 21, f(H - b[1]), 31, 0, 12, f(c[0]), 22, f(H - c[1]), 32, 0, 13, f(c[0]), 23, f(H - c[1]), 33, 0);
+      const d = q.length === 4 ? q[3] : c;
+      add(0, "SOLID", 8, layer, 10, f(a[0]), 20, f(H - a[1]), 30, 0, 11, f(b[0]), 21, f(H - b[1]), 31, 0, 12, f(d[0]), 22, f(H - d[1]), 32, 0, 13, f(c[0]), 23, f(H - c[1]), 33, 0);
       continue;
     }
     if (p.pts.length < 2) continue;
@@ -4513,6 +4553,8 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
       P(d.p2, 14);
       if (d.kind === "lin") add(50, d.rot ?? 0);
     } else P(d.p2, 15);
+    // DIMLFAC kóty převádí vzdálenost na listu na skutečnou délku i v detailu s jiným měřítkem.
+    if (Math.abs(d.lfac - 1) > 1e-6) add(1001, "ACAD", 1000, "DSTYLE", 1002, "{", 1070, 144, 1040, d.lfac, 1002, "}");
   });
   add(0, "ENDSEC", 0, "EOF");
   return o.join("\n") + "\n";
@@ -4585,6 +4627,7 @@ import type { DetailDimRef } from "./types"; // B07b (kolo 4)
 import { calloutGeometry, calloutLines, symbolsAsGeometry } from "./drawing-symbols";
 import { ordinateGeom } from "./drawing-ordinate";
 import { bindAnchors, followAnchors } from "./drawing-anchors"; // R15b (vlna 24 kolo 6)
+import { sheetDate } from "./w25drwm16/sheet-locale"; // kolo 16 (drwm, GUI16-04)
 
 /** první řádek popisu s tolerancí (popisek do Tabulky uložení) */
 const calloutFirst = (a: Extract<DrawingAnnotation, { type: "callout" }>) => calloutLines(a)[0] ?? "";
@@ -5053,7 +5096,7 @@ function radialDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Radial
   texts.push({ x: K[0] + (right ? 1 : -1) - (right ? 0 : dw), y: K[1] - 1, s: label, size: 3.5, anchor: right ? "start" : "end", layer: "dim" });
   // DXF DIMENSION (TXT-08): průměr = protilehlý bod a bod kružnice, poloměr = střed a bod kružnice
   const far: Vec2 = [C[0] - (E[0] - C[0]), C[1] - (E[1] - C[1])];
-  texts[texts.length - 1].dd = a.kind === "diameter" ? { kind: "dia", p1: far, p2: E, line: K, at: K, text: label } : { kind: "rad", p1: C, p2: E, line: K, at: K, text: label };
+  texts[texts.length - 1].dd = { kind: a.kind === "diameter" ? "dia" : "rad", p1: a.kind === "diameter" ? far : C, p2: E, line: K, at: K, text: label, lfac: 1 / v.s };
 }
 
 /** výška písma úchylek uložení za kótou */
@@ -5326,7 +5369,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
           if (t + half > span) polys.push({ layer: "dim", pts: [B2, along(t + half)] });
           if (t - half < 0) polys.push({ layer: "dim", pts: [A2, along(t - half)] });
         }
-        texts.push({ x: mid[0], y: mid[1], s: label, size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 0.01 ? undefined : ang, layer: "dim", dd: linDef(A, B, A2, B2, mid, label) });
+        texts.push({ x: mid[0], y: mid[1], s: label, size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 0.01 ? undefined : ang, layer: "dim", dd: linDef(A, B, A2, B2, mid, label, value) });
         // úchylky (menší písmo) za popiskem ve směru textu
         const dev = fitDev(dm, value, label);
         if (dev) pushDev(texts[texts.length - 1], dev);

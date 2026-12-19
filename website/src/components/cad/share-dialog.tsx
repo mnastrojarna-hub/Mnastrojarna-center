@@ -11,6 +11,8 @@ import { CadIcon } from "./cad-icons";
 import { ShareQr } from "./share-qr";
 import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { rememberQrTarget } from "@/cad/share-file-verify"; // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
 
@@ -25,11 +27,12 @@ const SHORT_CHARS = 200;
  * s výchozí platností; změna voleb ho přegeneruje. Dokument se nikdy neposílá na server v čitelné podobě.
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
-export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void }) {
+export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
   /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
   const onLive = useShareLive();
   const [days, setDays] = useState<number | null>(SHARE_DEFAULT_DAYS);
   const [password, setPassword] = useState("");
+  const [qrPos, setQrPos] = useState(""); // roh listu pro „QR na list výkresu“ („“ = u razítka)
   const [from, setFrom] = useState(() => {
     try {
       return localStorage.getItem(FROM_KEY) ?? "";
@@ -103,6 +106,7 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
         if (seq.current !== id) return;
         setRes(null);
         setErr((e as Error).message);
+        reportGuiError("share.create", e);
       } finally {
         if (seq.current === id) setBusy(false);
       }
@@ -141,6 +145,7 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
       setRevoked(true);
       setCopied(null);
     }
+    if (!ok) reportGuiError("share.revoke");
     onFlash(ok ? tr("Odkaz zneplatněn – šifrovaný dokument byl ze serveru smazán.") : tr("Zneplatnění se nezdařilo (síť) – zkuste to znovu."));
   };
   const native = async () => {
@@ -336,6 +341,34 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
           <div>
             <p className="mb-1 font-semibold">{tr("QR kód")}</p>
             <ShareQr url={res.url} name={doc.name} onUsed={used} />
+            {onQrSheet && !!doc.drawings?.length && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {/* vlna 25 kolo 4: roh listu pro QR (výkres qr … vpravo dole) – výběrem, bez psaní */}
+                <label className="inline-flex items-center gap-1 text-[12px] text-[#4b5563]">
+                  {tr("Umístění:")}
+                  <select data-testid="qr-sheet-pos" value={qrPos} onChange={(e) => setQrPos(e.target.value)} className="rounded border border-[#d5dbe3] bg-white px-1.5 py-0.5 text-[12px] text-[#26303b]">
+                    <option value="">{tr("u razítka (automaticky)")}</option>
+                    <option value="vpravo dole">{tr("vpravo dole")}</option>
+                    <option value="vlevo dole">{tr("vlevo dole")}</option>
+                    <option value="vpravo nahoře">{tr("vpravo nahoře")}</option>
+                    <option value="vlevo nahoře">{tr("vlevo nahoře")}</option>
+                  </select>
+                </label>
+                <Btn
+                  onClick={() => {
+                    // QR na listu = odkaz opustil dialog (jde do PDF a tisku): už se nesmí smazat; dialog se zavře, jinak by změna
+                    // listu vytvořila nový odkaz a ten, který QR nese, by jako nepoužitý zneplatnila
+                    used();
+                    // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu (sdílený model / výkres) – výkres qr odkaz "…" ho převezme
+                    rememberQrTarget({ url: res.url, name: doc.name, kind: "doc", view });
+                    onQrSheet(res.url, qrPos || undefined);
+                    onClose();
+                  }}
+                  title={tr("Vloží QR kód tohoto odkazu na aktivní list výkresu (vektorově, jde do PDF i tisku) – výkres qr odkaz \"…\"")}>
+                  {tr("QR na list výkresu")}
+                </Btn>
+              </div>
+            )}
           </div>
         )}
 

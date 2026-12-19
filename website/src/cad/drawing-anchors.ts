@@ -62,7 +62,8 @@ export function featureAnchors(doc: Pick<CadDoc, "kind" | "features">): Anchor3[
 
 /** pohledy výkresu s kotvami prvků (pohled bez kamery kotvy nedostane) */
 export function withAnchors<V extends PlacedView>(views: V[], anchors: readonly Anchor3[] | undefined): (V & { anchors?: ViewAnchor[] })[] {
-  if (!anchors?.length) return views;
+  // vlna 25 kolo 14 (drw5): i prázdný seznam kotev se zapíše – kóta vázaná na smazaný prvek je pak poznat (žádná kotva)
+  if (!anchors) return views;
   return views.map((v) => (v.cam ? { ...v, anchors: anchors.map((a) => ({ id: a.id, p: projQ(v.cam!, a.p) })) } : v));
 }
 

@@ -1,5 +1,5 @@
 # 900-01-00 Střižný nástroj – syntetický nástroj pro zkoušku hotovosti MN CAD (scripts/cad-harness/synth-tool.mjs)
-# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · 4 listy výkresu
+# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · 12 listů výkresu
 
 # ── 900-01-00-01 Základová deska
 nový díl "900-01-00-01 Základová deska"
@@ -237,10 +237,48 @@ záložka "900-01-00-02 Matrice"
 výkres A3 pohledy přední,horní,iso
 kótovat chytře
 výkres razítko název="Matrice" číslo="900-01-00-02" kreslil="AI" nepředepsané="ISO 2768-mK"
+záložka "900-01-00-03 Stírací deska"
+výkres A2 měřítko 1:2 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Stírací deska" číslo="900-01-00-03" kreslil="AI" nepředepsané="ISO 2768-mK"
+výkres dokótovat
 záložka "900-01-00-04 Kotevní deska"
 výkres A3 pohledy přední,horní,spodní,iso
 kótovat chytře
 výkres razítko název="Kotevní deska" číslo="900-01-00-04" kreslil="AI" nepředepsané="ISO 2768-mK"
+záložka "900-01-00-05 Opěrná deska"
+výkres A3 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Opěrná deska" číslo="900-01-00-05" kreslil="AI" nepředepsané="ISO 2768-mK"
+záložka "900-01-00-06 Horní deska"
+výkres A2 měřítko 1:2 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Horní deska" číslo="900-01-00-06" kreslil="AI" nepředepsané="ISO 2768-mK"
+záložka "900-01-00-07 Vodicí lišta"
+výkres A3 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Vodicí lišta" číslo="900-01-00-07" kreslil="AI" nepředepsané="ISO 2768-mK"
+záložka "900-01-00-08 Doraz"
+výkres A3 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Doraz" číslo="900-01-00-08" kreslil="AI" nepředepsané="ISO 2768-mK"
+záložka "900-01-00-09 Štítek"
+výkres A0 měřítko 10:1 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Štítek" číslo="900-01-00-09" kreslil="AI" nepředepsané="ISO 2768-mK"
+výkres poznámka "Tvar dle 3D modelu"
+výkres dokótovat
+výkres kóta úhel pohled horní 26,71533 13,53516 26,52783 13,53223 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,1°"
+výkres kóta úhel pohled horní 42,2251 15,81738 43,23584 16,13086 43,23584 12,86719 43,23584 16,13086 odsazení 30 místo "72,77°"
+výkres kóta úhel pohled horní 26,73584 12,8291 26,52783 12,82617 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,19°"
+záložka "900-01-00-10 Stopka"
+výkres A3 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Stopka" číslo="900-01-00-10" kreslil="AI" nepředepsané="ISO 2768-mK"
+záložka "900-01-00-11 Střižník"
+výkres A3 pohledy přední,horní
+kótovat chytře
+výkres razítko název="Střižník" číslo="900-01-00-11" kreslil="AI" nepředepsané="ISO 2768-mK"
 
 # ── normálie
 normálie vodicí sloupek 24x150

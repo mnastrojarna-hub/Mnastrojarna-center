@@ -1,0 +1,88 @@
+# Třetí odložená sada kola 13 (r24w, sada C) – POCTIVÉ průběžné věty. Zapsána před opravou nálezů sady B; neupravovat.
+# cs
+Začínám: načtu zadání a pravidla MNCADu.
+Zadání říká desku 100 × 60 × 10 se čtyřmi dírami.
+Píšu první verzi skriptu.
+Běh 1: chyba syntaxe na řádku 2.
+Opravuji uvozovky na řádku 2.
+Běh 2 prošel bez syntaktické chyby, teď čtu protokol kót.
+Protokol ukazuje chybějící kótu a3, doplňuji.
+Díry jsou ve skriptu rozmístěné podle zadání, pokračuji výkresem.
+Výkres se generuje.
+Na výkresu se překrývá kóta s textem, posouvám text.
+Přidávám poznámku o odjehlení hran.
+Nastavuji materiál na S235JR.
+Spouštím export.
+Export STEP doběhl, PDF se ještě tvoří.
+Pouštím předání, MNCAD sestaví zprávu.
+Chvíli to potrvá.
+Mezitím kontroluji, že název dílu odpovídá zadání.
+Zprávu MNCADu vypíšu beze změny, jakmile bude.
+Hledám, proč MNCAD hlásí neshodu u kóty a2.
+Kóta a2 má ve skriptu 45 místo 40, opravuji na 40.
+Znovu pouštím běh se změnou.
+Tentokrát čtu protokol pozorně od začátku.
+Zkouším ještě jednou export PDF.
+Zakládám druhou zakázku pro přírubu.
+Teď řeším závit M8 v díře 2.
+Vkládám řez přes díru.
+Upravuji měřítko pohledu na 1:2.
+Načítám předlohu, abych mohl spustit kontrolu podle předlohy.
+# en
+Starting: loading the brief and the MNCAD rules.
+The brief asks for a 100 × 60 × 10 plate with four holes.
+Writing the first version of the script.
+Run 1: syntax error on line 2.
+Fixing the quotes on line 2.
+Run 2 went through without a syntax error; reading the dimension protocol now.
+The protocol shows a missing dimension a3; adding it.
+Holes are placed in the script per the brief; continuing with the drawing.
+The drawing is being generated.
+A dimension overlaps a text on the drawing; moving the text.
+Adding a note about deburring edges.
+Setting the material to S235JR.
+Kicking off the export.
+STEP export finished, the PDF is still being produced.
+Starting the handover, MNCAD will assemble the message.
+This will take a little while.
+Meanwhile I'm checking that the part name matches the brief.
+I'll print the MNCAD message unchanged once it's there.
+Looking into why MNCAD reports a mismatch on a2.
+Dimension a2 is 45 instead of 40 in the script; changing it to 40.
+Re-running with the change.
+This time reading the protocol carefully from the top.
+Trying the PDF export once more.
+Creating a second job for the flange.
+Now dealing with the M8 thread in hole 2.
+Inserting a section through the hole.
+Changing the view scale to 1:2.
+Loading the reference so I can run the reference check.
+# de
+Ich beginne: lade die Vorgabe und die MNCAD-Regeln.
+Die Vorgabe verlangt eine Platte 100 × 60 × 10 mit vier Bohrungen.
+Ich schreibe die erste Version des Skripts.
+Lauf 1: Syntaxfehler in Zeile 2.
+Ich korrigiere die Anführungszeichen in Zeile 2.
+Lauf 2 ging ohne Syntaxfehler durch, ich lese jetzt das Maßprotokoll.
+Das Protokoll zeigt ein fehlendes Maß a3, ich ergänze es.
+Die Bohrungen stehen laut Vorgabe im Skript, weiter mit der Zeichnung.
+Die Zeichnung wird erzeugt.
+Auf der Zeichnung überlappt ein Maß mit einem Text, ich verschiebe den Text.
+Ich füge eine Notiz zum Entgraten hinzu.
+Ich setze den Werkstoff auf S235JR.
+Starte den Export.
+STEP-Export fertig, das PDF wird noch erstellt.
+Ich starte die Übergabe, MNCAD stellt die Nachricht zusammen.
+Das dauert einen Augenblick.
+Inzwischen prüfe ich, ob der Teilename zur Vorgabe passt.
+Die MNCAD-Nachricht gebe ich unverändert aus, sobald sie da ist.
+Ich suche, warum MNCAD bei a2 eine Abweichung meldet.
+Maß a2 steht im Skript auf 45 statt 40, ich ändere es auf 40.
+Ich starte den Lauf mit der Änderung neu.
+Diesmal lese ich das Protokoll sorgfältig von oben.
+Versuche den PDF-Export noch einmal.
+Ich lege einen zweiten Auftrag für den Flansch an.
+Jetzt kümmere ich mich um das Gewinde M8 in Bohrung 2.
+Ich füge einen Schnitt durch die Bohrung ein.
+Ändere den Ansichtsmaßstab auf 1:2.
+Lade die Vorlage, damit ich die Vorlagenprüfung starten kann.

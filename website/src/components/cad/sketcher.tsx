@@ -79,6 +79,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { ContextMenu, type RGroup, type RItem, type RMenuEntry } from "./ribbon";
 import { UNDERLAY_ACCEPT, UnderlayImage, UnderlayPanel, imageUnderlay, isImageFile, isPdfFile, pdfEntitiesSummary, pdfOf, pdfPageEntities, pdfUnderlay, rememberPdf, type UnderlayMode } from "./sketch-underlay";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 // ======================= typy a nastavení =======================
 
@@ -1836,7 +1837,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     try {
       await job();
     } catch (e) {
-      if (alive.current) setUlErr(e instanceof Error ? e.message : String(e));
+      if (alive.current) (setUlErr(e instanceof Error ? e.message : String(e)), reportGuiError("sketch.underlay", e));
     } finally {
       if (alive.current) setUlBusy(null);
     }
@@ -3235,7 +3236,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       </svg>
 
       {/* panel uchopení */}
-      <div className="absolute left-3 top-3 flex items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
+      {/* kolo 16 (drwm, GUI16-03): pod 1024 px je vlevo nahoře tlačítko Správce historie a vpravo lišta Dokončit – lišta uchopení o řádek níž */}
+      <div data-snap-bar className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-0.5 rounded-md border border-[#cfd6de] bg-white/95 p-0.5 shadow-sm backdrop-blur max-lg:top-[52px]" onPointerDown={(e) => e.stopPropagation()}>
         {SNAP_ORDER.map((k) => (
           <button
             key={k}

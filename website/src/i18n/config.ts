@@ -15,7 +15,7 @@ export const LOCALE_META: Record<Locale, { label: string; short: string; hreflan
   de: { label: "Deutsch", short: "DE", hreflang: "de", og: "de_DE" },
 };
 
-export type PageKey = "home" | "services" | "service" | "cases" | "case" | "machinery" | "quality" | "references" | "about" | "contact" | "careers" | "privacy" | "maintenance";
+export type PageKey = "home" | "services" | "service" | "cases" | "case" | "machinery" | "quality" | "references" | "about" | "contact" | "careers" | "privacy" | "maintenance" | "cadOverview";
 type StaticKey = Exclude<PageKey, "service" | "case">;
 
 const PATHS: Record<Locale, Record<StaticKey, string>> = {
@@ -31,6 +31,7 @@ const PATHS: Record<Locale, Record<StaticKey, string>> = {
     careers: "/kariera",
     privacy: "/ochrana-osobnich-udaju",
     maintenance: "/pro-udrzbu",
+    cadOverview: "/online-cad",
   },
   en: {
     home: "/en",
@@ -44,6 +45,7 @@ const PATHS: Record<Locale, Record<StaticKey, string>> = {
     careers: "/en/careers",
     privacy: "/en/privacy-policy",
     maintenance: "/en/for-maintenance",
+    cadOverview: "/en/online-cad",
   },
   de: {
     home: "/de",
@@ -57,6 +59,7 @@ const PATHS: Record<Locale, Record<StaticKey, string>> = {
     careers: "/de/karriere",
     privacy: "/de/datenschutz",
     maintenance: "/de/fuer-instandhaltung",
+    cadOverview: "/de/online-cad",
   },
 };
 

@@ -4,6 +4,8 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
+import { markFreeArcs } from "./drawing-free-arcs";
+import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
@@ -409,7 +411,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         const b = await shapeOfDoc(m.doc);
         if (!b) throw new Error(tr("Model je prázdný."));
         // průběh uvnitř převodu STEP (bod 22h kolo 7): kroky přenos / zápis / čtení jako průběh operace export
-        let buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+        let buf: ArrayBuffer;
+        try {
+          buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+        } finally {
+          b.delete();
+        }
         // Q-B07 (vlna 24): STEP sestavy nese názvy sestavy a komponent ve stromu výrobků (dřív „Open CASCADE STEP translator …“)
         if (m.format === "step" && m.doc.kind === "assembly") {
           const named = nameStepProducts(new Uint8Array(buf), await assemblyStepNames(m.doc));
@@ -478,7 +485,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         }
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
-        const out = { ...out0, views: withAnchors(out0.views, featureAnchors(m.doc)) };
+        // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
+        const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch
         reply(post, m, brep ? { ...out, brep } : out);
         break;
       }

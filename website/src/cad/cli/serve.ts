@@ -32,10 +32,11 @@
  * Vstupy jen z `body.files` (FileSource v paměti) – server nečte disk; výstupy do paměti (base64) nebo s `--out` do
  * `<out>/<relace|běh>/` přes FileSink CLI (cesta vždy uvnitř `--out`).
  */
+import { agentPolicyInfo } from "../agent-entry";
 import crypto from "node:crypto";
 import http from "node:http";
 import path from "node:path";
-import { CAD_LANGS, setLang, tr, type CadLang } from "../i18n";
+import { CAD_LANGS, getLang, setLang, tr, type CadLang } from "../i18n";
 import { finalizeReport, formatFull, OVERFLOW_FILE, ReportBuilder } from "../engine/protocol";
 import { safeFileName, sha256Hex } from "../engine/host";
 import type { OutFile, RunReport } from "../engine/protocol-types";
@@ -47,6 +48,8 @@ import { cliVersion, jobInit } from "./main";
 import { BODY_MAX, checkBody, checkRequest, loadOrCreateToken, validateBind, type SecurityConfig } from "./serve-security";
 import { httpStatusFor, JobThread, scriptLines, type Outcome } from "./watchdog";
 import { isFinal, RunTracker } from "../engine/run-queue";
+import { cliReporter, reportRun } from "./auto-report-cli";
+import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** první neprázdný řádek skriptu (popis úlohy v `GET /runs`) */
 const firstLine = (s: string) => (s.split(/\r?\n/).find((l) => l.trim()) ?? "").trim().slice(0, 80);
@@ -201,7 +204,7 @@ export type ServerHandle = { url: string; port: number; tokenFile: string; close
 /** Spustí server; vrací ovladač (testy) – `serveMain` na něm čeká do SIGINT/SIGTERM. */
 export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   validateBind(a.host, a.allowRemote, a.tokenFile);
-  const init0 = jobInit(io, "cs"); // jednou při startu: špatné MNCAD_WASM = chyba použití (kód 3), ne pád každého požadavku
+  const init0 = jobInit(io, "cs", guardedShareStore(io.env, undefined)); // jednou při startu: špatné MNCAD_WASM = chyba použití (kód 3), ne pád každého požadavku
   const tok = loadOrCreateToken(a.tokenFile, io.env);
   if (tok.created) io.stderr(tr("mncad serve: vygenerován token do „{0}“ (práva 0600)", tok.file));
   const outRoot = a.out !== undefined ? prepareOutDir(path.resolve(io.cwd, a.out)) : null;
@@ -211,6 +214,8 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   let inflight = 0;
   let running = 0;
   const version = cliVersion(io.entry);
+  // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu úloh HTTP (source http, cesta serve); stav relace serveru v --out, jinak v paměti
+  const reporter = cliReporter({ env: io.env, version, noReport: a.noReport, dir: outRoot, source: "http", cwd: io.cwd });
   const cfg: SecurityConfig = { token: tok.token, port: a.port, bind: a.host, ...(a.allowRemote ? { remote: { bind: a.host, hosts: a.allowHosts } } : {}) };
   let closing = false;
   const handlers = new Set<Promise<unknown>>();
@@ -390,6 +395,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       const { outcome, outDir } = got;
       setLang(lang);
       if (outcome.kind === "failed") return fail(res, 400, "bad-request", outcome.error);
+      await reportRun(reporter, outcome.report, body.script, "serve", (body.open ?? []).map(String));
       const fin = finalizeReport(outcome.report, { budget: body.budget, notes: body.notes, full: body.full });
       const outFiles: (OutFile & { mime?: string })[] = [];
       const doneFiles = outcome.kind === "done" ? outcome.files : outcome.report.files.map((file) => ({ file, data: undefined as Uint8Array | undefined }));
@@ -411,7 +417,9 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
         outFiles.push(o);
       }
       const report: RunReport = { ...fin, files: outFiles };
-      send(res, httpStatusFor(outcome), report, runHeader);
+      // vlna 25 kolo 9 (r24m): text předávací zprávy MNCADu (jako predani.txt v CLI a odpověď MCP run)
+      const handover = (await import("../w25r24m/serve-handover")).serveHandover(outcome.report, outDir, outRoot ?? null);
+      send(res, httpStatusFor(outcome), handover ? { ...report, handover } : report, runHeader);
     } finally {
       inflight--;
       jobs.delete(job.id);
@@ -448,7 +456,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       if (p === "/health") {
         if (req.method !== "GET") return fail(res, 405, "method", tr("metoda {0} není povolená", req.method ?? "?"), { allow: "GET" });
         const live = slots.filter((s) => !s.thread.dead);
-        return send(res, 200, { ok: true, version, node: process.version, threads: live.length, busy: live.filter((s) => s.busy).length, jobs: a.jobs, queue: Math.max(0, inflight - running), sessions: sessions.size, memMB: Math.round(process.memoryUsage().rss / 1048576) });
+        return send(res, 200, { ok: true, version, node: process.version, threads: live.length, busy: live.filter((s) => s.busy).length, jobs: a.jobs, queue: Math.max(0, inflight - running), sessions: sessions.size, memMB: Math.round(process.memoryUsage().rss / 1048576), policy: agentPolicyInfo(getLang()) }); // vlna 25: pravidla pro agenta
       }
       if (p === "/help") {
         if (req.method !== "GET") return fail(res, 405, "method", tr("metoda {0} není povolená", req.method ?? "?"), { allow: "GET" });

@@ -15,6 +15,7 @@ import { DEFAULT_DECIMALS, generalTolFields, generalTolOf, templateLabel, titleB
 import { encodePng, prepareLogo, rasterInBrowser, toDataUrl } from "@/cad/title-logo";
 import { cn } from "@/lib/cn";
 import { MaterialNoteLine } from "./material-note";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type Props = {
   meta: DrawingMeta;
@@ -88,6 +89,7 @@ export function TitleBlockSection({ meta, setM, persistProps, onMaterialChange, 
       flash([tr("Logo „{0}“ {1}×{2} px vloženo do razítka", f.name, logo.w, logo.h), ...warnings].join(" · "));
     } catch (e) {
       flash(tr("Logo se nepodařilo načíst: {0}", (e as Error).message));
+      reportGuiError("drawing.logo", e);
     } finally {
       setBusy(false);
       if (file.current) file.current.value = "";

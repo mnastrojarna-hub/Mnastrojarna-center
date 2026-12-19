@@ -4,7 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { probeEndpoint, diagnoseEndpoint, detectMailSettings, connectWithFallback, imapLogin } from "./mail-connect";
-import { fetchIncoming } from "./mail-fetch";
+import { fetchIncoming, syncIncoming, MAIL_MAX_MESSAGE_BYTES, type FetchBatch, type MailSyncState } from "./mail-fetch";
+import { ingestInChunks, type IngestProgress } from "./ingest";
 import { Pop3Client } from "./pop3";
 import type { MailEndpoint } from "./mail-config";
 
@@ -26,8 +27,8 @@ const hasOpenssl = (() => {
 type Srv = {
   ports: Record<string, number>;
   caFile: string;
-  events: { type: string; proto?: string; user?: string; secure?: boolean }[];
-  addMessage: (user: string, m: { subject: string }) => number;
+  events: { type: string; proto?: string; user?: string; secure?: boolean; n?: number; size?: number }[];
+  addMessage: (user: string, m: { subject: string; body?: string; from?: string; attachments?: { filename: string; content: Buffer; contentType?: string }[] }) => number;
   close: () => Promise<void>;
 };
 
@@ -265,6 +266,97 @@ describe.skipIf(!hasOpenssl)("pošta — skutečný IMAP/POP3/SMTP server", () =
     const fresh = await fetchIncoming(inc, user, st, 20, { ca, timeoutMs: 20_000 });
     expect(fresh.emails.map((e) => e.subject)).toEqual(["Po archivu"]);
   }, 90_000);
+
+  it("POP3: stahování, kterému došel čas, se NEzasekne — každý běh uloží aspoň jednu zprávu a schránka se dotáhne celá", async () => {
+    // 8. 12. (Šponer: od 26. 11. nepřišla žádná zpráva, na serveru jich bylo 270): dávka se nejdřív celá stáhla
+    // a až pak ukládala; když stahování (velké přílohy) přetáhlo limit, neuložilo se NIC, stav se neposunul
+    // a další běh začal znovu od začátku — navždy, bez chybové hlášky.
+    const user = "dilna22@nastrojarstvi.test";
+    for (let i = 0; i < 6; i++) srv.addMessage(user, { subject: `Limit ${i}` });
+    const inc = { ...ep("pop3", "127.0.0.1", P("pop3s"), "tls"), user, password: "Dilna22-Heslo-1" };
+    const box = { id: "box", owner_id: null };
+    let state: MailSyncState = {};
+    const subjects: string[] = [];
+    let runs = 0;
+    for (; runs < 30; runs++) {
+      const stopAt = Date.now() - 1; // čas vypršel už před stažením (pomalé připojení / velká dávka)
+      const progress: IngestProgress = { processed: 0, ingested: 0 };
+      const res = await syncIncoming(inc, user, state, { chunk: 50, stopAt, ca }, async (batch: FetchBatch) => {
+        // po čase se další zprávy nestahují „do zásoby" — dávka = jedna zpráva
+        expect(batch.emails).toHaveLength(1);
+        const before = progress.processed;
+        // stejně jako syncOneMailbox: první zpráva běhu se uloží i po čase
+        await ingestInChunks(batch.emails, box, undefined, stopAt, progress, undefined, undefined, progress.ingested === 0);
+        const n = progress.processed - before;
+        subjects.push(...batch.emails.slice(0, n).map((e) => e.subject));
+        return n;
+      });
+      expect(progress.processed).toBeGreaterThan(0); // dřív: zpracováno 0 a stav beze změny — navždy
+      state = res.state;
+      if (res.complete) break;
+      expect(res.remaining).toBeGreaterThan(0);
+    }
+    expect(runs).toBeLessThan(30);
+    expect(subjects.slice(0, 6)).toEqual(["Limit 5", "Limit 4", "Limit 3", "Limit 2", "Limit 1", "Limit 0"]); // od nejnovější
+    expect(new Set(subjects).size).toBe(subjects.length); // žádná dvakrát
+    expect(state.pop3?.seen).toHaveLength(9);
+    const again = await fetchIncoming(inc, user, state, 20, { ca });
+    expect(again.emails).toHaveLength(0);
+  }, 60_000);
+
+  it("POP3: spojení přežije dlouhé ukládání dávky — další dávka se stáhne v témže běhu (dřív „Spojení je zavřené“)", async () => {
+    const user = "obchod22@nastrojarstvi.test";
+    for (let i = 0; i < 4; i++) srv.addMessage(user, { subject: `Dávka ${i}` });
+    const inc = { ...ep("pop3", "127.0.0.1", P("pop3s"), "tls"), user, password: "Obchod22-Heslo-1" };
+    const got: string[] = [];
+    // limit nečinnosti 400 ms; „ukládání" dávky trvá 900 ms — klient si dřív spojení po limitu sám zavřel
+    const res = await syncIncoming(inc, user, {}, { chunk: 3, stopAt: Date.now() + 60_000, ca, timeoutMs: 400 }, async (batch) => {
+      await new Promise((r) => setTimeout(r, 900));
+      got.push(...batch.emails.map((e) => e.subject));
+      return batch.emails.length;
+    });
+    expect(res.complete).toBe(true);
+    expect(res.remaining).toBe(0);
+    expect(got).toHaveLength(7);
+    expect(got.slice(0, 4)).toEqual(["Dávka 3", "Dávka 2", "Dávka 1", "Dávka 0"]);
+  }, 30_000);
+
+  it("POP3: zpráva do 20 MB se stáhne celá i s přílohou; zpráva přes 20 MB jen jako text s hláškou (TOP, nestahuje se celá)", async () => {
+    const user = "zamek@nastrojarstvi.test";
+    const small = Buffer.alloc(3 * 1024 * 1024, 7);
+    srv.addMessage(user, { subject: "Model 3 MB", body: "Model v příloze.", attachments: [{ filename: "dil.step", content: small }] });
+    srv.addMessage(user, { subject: "Sestava 22 MB", body: "Sestava v příloze.", from: "Konstrukce <konstrukce@zakaznik.test>", attachments: [{ filename: "sestava.step", content: Buffer.alloc(22 * 1024 * 1024, 9) }] });
+    srv.addMessage(user, { subject: "Po sestavě" });
+    const inc = { ...ep("pop3", "127.0.0.1", P("pop3s"), "tls"), user, password: "Zamek-Heslo-1" };
+    const emails: FetchBatch["emails"] = [];
+    const t0 = Date.now();
+    const res = await syncIncoming(inc, user, {}, { chunk: 50, stopAt: Date.now() + 60_000, ca, timeoutMs: 20_000 }, async (batch) => {
+      emails.push(...batch.emails);
+      return batch.emails.length;
+    });
+    expect(res.complete).toBe(true);
+    expect(emails.map((e) => e.subject).slice(0, 3)).toEqual(["Po sestavě", "Sestava 22 MB", "Model 3 MB"]);
+    expect(emails).toHaveLength(6);
+    expect(Date.now() - t0).toBeLessThan(15_000);
+
+    const big = emails[1];
+    expect(big.oversizeBytes).toBeGreaterThan(MAIL_MAX_MESSAGE_BYTES);
+    expect(big.body).toMatch(/^⚠ Tato zpráva má \d+ MB a překračuje limit 20 MB — do systému se stáhl jen text, přílohy NE\./);
+    expect(big.body).toMatch(/Sestava v příloze\./);
+    expect(big.fromEmail).toBe("konstrukce@zakaznik.test");
+    expect(big.attachments?.map((a) => a.filename)).toEqual(["sestava.step"]); // příloha je vidět (jménem), obsah ne
+    expect(big.source).toBeUndefined();
+    // velká zpráva se ze serveru NEstahovala celá
+    const mine = srv.events.filter((e) => e.user === user);
+    expect(mine.filter((e) => e.type === "pop3-top").map((e) => e.size! > MAIL_MAX_MESSAGE_BYTES)).toEqual([true]);
+    expect(mine.filter((e) => e.type === "pop3-retr").every((e) => e.size! <= MAIL_MAX_MESSAGE_BYTES)).toBe(true);
+
+    const model = emails[2];
+    expect(model.oversizeBytes).toBeUndefined();
+    expect(model.body).toBe("Model v příloze.");
+    expect(model.attachments).toMatchObject([{ filename: "dil.step", size: small.length }]);
+    expect(model.source!.length).toBeGreaterThan(4 * 1024 * 1024); // celý zdroj → příloha se uloží
+  }, 120_000);
 
   it("samooprava: uložený server s nesedícím certifikátem → ověřený server poskytovatele", async () => {
     const stored = { ...ep("imap", "mail.nastrojarstvi.invalid", 993, "tls"), user: USER, password: PASS };

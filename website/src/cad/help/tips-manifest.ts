@@ -150,6 +150,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["quick/df", "Odstranit plochu", "rychlá lišta u výběru ()"],
     ["ins", "Vložit díl / model", "Sestava › Vložit"],
     ["asm/library", "Knihovna normálií", "Sestava › Vložit"],
+    ["asmWeld", "Značka svaru", "Sestava › Svary"],
     ["newpart", "Nový díl", "Sestava › Vložit"],
     ["screw", "Šroub ISO 4762", "Sestava › Normálie"],
     ["pillar", "Vodicí sloupek", "Sestava › Normálie"],

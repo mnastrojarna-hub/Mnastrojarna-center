@@ -20,6 +20,7 @@ import { protocolCsv, protocolLines, protocolOk } from "./protocol";
 import { controlSheetOf } from "./print";
 import { refSource, refState } from "./gate";
 import type { RefCompare, RefDimCheck, RefDocInfo, RefView } from "./types";
+import { annIndexOf, annRef } from "../w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 type DrawingLike = { views: { key: string; ents?: ModelEnt[] }[] };
 export type RefEnv = {
@@ -430,8 +431,8 @@ function itemCmd(cmd: Extract<RefCmd, { kind: "item" }>, doc: CadDoc, env: RefEn
     const s = controlSheetOf(doc);
     if (!s) throw new Error(tr("kontrolní výkres zatím není – předloha kontrolní výkres (pak kóty přidejte příkazem výkres kóta … a přiřaďte)"));
     const m = /^a(\d+)$/i.exec(cmd.ann);
-    const ann = m ? s.annotations[Number(m[1]) - 1] : s.annotations.find((a) => a.id === cmd.ann);
-    if (!ann || ann.type !== "dim") throw new Error(tr("kóta {0} na kontrolním výkresu „{1}“ není – kóty: {2}", cmd.ann, s.name, s.annotations.map((a, i) => (a.type === "dim" ? `a${i + 1}` : "")).filter(Boolean).join(", ") || "—"));
+    const ann = m ? s.annotations[annIndexOf(s.annotations, cmd.ann)] : s.annotations.find((a) => a.id === cmd.ann);
+    if (!ann || ann.type !== "dim") throw new Error(tr("kóta {0} na kontrolním výkresu „{1}“ není – kóty: {2}", cmd.ann, s.name, s.annotations.map((a, i) => (a.type === "dim" ? annRef(s.annotations, i) : "")).filter(Boolean).join(", ") || "—"));
     // kolo 4 (OPP2-7): jedna kóta = jedna položka předlohy
     const other = inv.items.find((y) => y.id !== it.id && y.bind === ann.id);
     if (other) throw new Error(tr("kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu (přidejte kótu: výkres kóta …)", cmd.ann, other.id));

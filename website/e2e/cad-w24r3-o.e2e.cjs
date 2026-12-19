@@ -44,6 +44,8 @@ const PLATE = [
   'výkres kóta vodorovně pohled horní 0 45 80 45', 'výkres kóta svisle pohled horní 80 0 80 45',
   'výkres kóta průměr pohled horní střed 20 15 r 4', 'výkres kóta průměr pohled horní střed 80 45 r 4',
   'výkres kóta vodorovně pohled přední 0 0 100 0', 'výkres kóta vodorovně pohled přední 0 20 20 20', 'výkres kóta vodorovně pohled přední 0 20 80 20',
+  // Stejné délky v nárysu jsou pomocné, aby neduplikovaly určující kóty v půdorysu (R18d).
+  'výkres upravit a10 pomocná=ano', 'výkres upravit a11 pomocná=ano', 'výkres upravit a12 pomocná=ano',
   'výkres ověřit výstup pdf', 'výkres ověřit výstup dxf',
 ].join('\n');
 
@@ -90,7 +92,7 @@ const PLATE = [
   // ── R18b / R21: uzavřený řetězec → ⚠ a stav PRACOVNÍ se seznamem ──
   log = String(await run('výkres kóta vodorovně pohled horní 20 15 80 15\nvýkres ověřit výstup pdf'));
   await idle();
-  ok(/⚠[^\n]*uzavřený řetězec kót bez pomocné kóty v závorce \(R18b\)/.test(log), 'R18b: kóta rozteče děr uzavře řetězec → ⚠ s radou (výkres upravit … pomocná=ano)');
+  ok(/⚠[^\n]*uzavřený řetězec kót bez pomocné kóty v závorce \(R18b\)[^\n]*výkres upravit a13 pomocná=ano/.test(log), 'R18b: text navrhne rozteč a13 jako pomocnou a zachová kóty polohy od základny');
   ok(/PRACOVNÍ – otevřené body \(1\): 1\) uzavřený řetězec/.test(log), 'R21: stav PRACOVNÍ se seznamem otevřených bodů');
   const pw = await exp('pdf');
   ok(pw.ok && pw.state.state === 'pracovní' && pw.state.open.length === 1 && /uzavřený řetězec/.test(pw.state.open[0]) && pw.check.state === 'ok', `exportDrawing: stav pracovní, ${pw.state && pw.state.open.length} bod, soubor ověřen i s razítkem (${pw.check && pw.check.line})`);
@@ -104,7 +106,7 @@ const PLATE = [
   await rules.waitFor({ timeout: 30000 }).catch(() => {});
   ok((await rules.getAttribute('data-dim-rules').catch(() => '')) === '1' && (await p.locator('[data-dim-rule="drawing.dim-chain-closed"]').count()) === 1, 'GUI: blok Řetězce a závorky kót – 1 nález (uzavřený řetězec)');
   const fix = p.locator('[data-dim-rule-fix]').first();
-  ok(/Udělat pomocnou: a\d+ do závorky/.test(await fix.innerText().catch(() => '')), `GUI: výrazné tlačítko „${await fix.innerText().catch(() => '')}“`);
+  ok(/Udělat pomocnou: a13 do závorky/.test(await fix.innerText().catch(() => '')), `GUI: správná kóta rozteče v tlačítku „${await fix.innerText().catch(() => '')}“`);
   await p.screenshot({ path: S + 'o-dim-rules.png' });
   await fix.click().catch(() => {});
   await p.waitForFunction(() => document.querySelector('[data-dim-rules]')?.getAttribute('data-dim-rules') === '0', null, { timeout: 15000 }).catch(() => {});

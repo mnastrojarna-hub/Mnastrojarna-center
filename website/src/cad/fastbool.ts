@@ -12,7 +12,8 @@ import * as r from "replicad";
 import { setSizeHint, sizeOf } from "./fastbox";
 
 type Shape = r.Shape3D;
-type BoolOpts = { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean };
+type ExactBoolOpts = { nonDestructive?: boolean; useOBB?: boolean };
+type BoolOpts = ExactBoolOpts & { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean };
 type OC = any;
 
 /** od kolika ploch se těleso před operací síťuje (malá tělesa problém s obálkami nemají) */
@@ -132,8 +133,8 @@ function run(kind: BoolKind, a: Shape, b: Shape | Shape[], opts?: BoolOpts): Sha
 }
 
 /** Jedna operace bez kontroly výsledku (ověřovací průnik tělesa s nástroji v shape-health.ts); `fuzzy` = tolerance v mm, 0 = přesně. */
-export function booleanOnce(kind: BoolKind, a: Shape, tools: Shape[], fuzzy = 0): Shape {
-  return runOnce(kind, a, tools, { simplify: false }, fuzzy);
+export function booleanOnce(kind: BoolKind, a: Shape, tools: Shape[], fuzzy = 0, opts: ExactBoolOpts = {}): Shape {
+  return runOnce(kind, a, tools, { ...opts, simplify: false }, fuzzy);
 }
 
 /** do kolika ploch výsledku se po sjednocení ploch porovná objem (QA3-B11) */
@@ -246,6 +247,8 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
   let u: { SetSafeInputMode(b: boolean): void; SetAngularTolerance(t: number): void; SetLinearTolerance(t: number): void; Build(): void; Shape(): unknown; delete(): void } | null = null;
   let copy: { Shape(): unknown; delete(): void } | null = null;
   let trsf: { delete(): void } | null = null;
+  let copied: { delete(): void } | null = null;
+  let simple: Shape | null = null;
   try {
     // malý výsledek: objem předem a sjednocení nad nezávislou kopií (jádro mění plochy sdílené se vstupem i v bezpečném režimu)
     const v0 = small ? r.measureVolume(out) : NaN;
@@ -254,6 +257,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
       trsf = new oc.gp_Trsf();
       copy = new oc.BRepBuilderAPI_Transform(out.wrapped, trsf, true);
       work = copy!.Shape() as typeof work;
+      copied = work;
     }
     const unify = (concat: boolean) => {
       u?.delete();
@@ -262,31 +266,40 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
       u!.SetAngularTolerance(0.001);
       if (fuzzy > 0) u!.SetLinearTolerance(fuzzy);
       u!.Build();
-      return r.cast(u!.Shape() as never) as unknown as Shape;
+      const raw = u!.Shape() as { delete(): void };
+      try {
+        return r.cast(raw as never) as unknown as Shape;
+      } finally {
+        raw.delete();
+      }
     };
-    let simple = unify(true);
+    simple = unify(true);
     // Q-B03 (vlna 24 kolo 3): spojování hran do jedné B-spline (ConcatBSplines) u průsečnic válec × válec (drážka pro pero
     // s půlkruhovými konci na hřídeli) dá křivku hrany vzdálenou od ploch víc, než je tolerance hrany → přesně neplatné plochy.
     // U malého výsledku se B-spline hrany ověří vzorkováním; odchylka nad tolerancí → sjednocení bez spojování B-spline.
     if (small && bsplineEdgesOff(simple)) {
-      const prev = simple;
+      simple.delete();
+      simple = null;
       simple = unify(false);
-      (prev as unknown as { delete?: () => void }).delete?.();
     }
     if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
-    return simple;
+    const result = simple;
+    simple = null;
+    return result;
   } catch {
     return out;
   } finally {
+    simple?.delete();
     (u as { delete(): void } | null)?.delete();
+    copied?.delete();
     copy?.delete();
     trsf?.delete();
   }
 }
 
-function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true }: BoolOpts = {}, fuzzy = 0): Shape {
+function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true, nonDestructive = false, useOBB = false }: BoolOpts = {}, fuzzy = 0): Shape {
   const oc: OC = r.getOC();
   const list = Array.isArray(b) ? b : [b];
   premesh(a);
@@ -294,11 +307,14 @@ function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = 
   const builder = new oc[`BRepAlgoAPI_${kind}`]();
   const args = new oc.NCollection_List_TopoDS_Shape();
   const tools = new oc.NCollection_List_TopoDS_Shape();
+  let out: Shape;
   try {
     args.Append(a.wrapped);
     for (const t of list) tools.Append(t.wrapped);
     builder.SetArguments(args);
     builder.SetTools(tools);
+    if (nonDestructive) builder.SetNonDestructive(true);
+    if (useOBB) builder.SetUseOBB(true);
     if (kind !== "Common") {
       if (optimisation === "commonFace") builder.SetGlue(oc.BOPAlgo_GlueEnum.BOPAlgo_GlueShift);
       if (optimisation === "sameFace") builder.SetGlue(oc.BOPAlgo_GlueEnum.BOPAlgo_GlueFull);
@@ -306,17 +322,28 @@ function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = 
     // tolerance jen u opakované operace: plochy a hrany bližší než tato hodnota se berou jako totožné
     if (fuzzy > 0) builder.SetFuzzyValue(fuzzy);
     builder.Build();
-    let out = r.cast(builder.Shape()) as unknown as Shape;
-    if (simplify) out = unifySafe(out, fuzzy);
-    if (!(out instanceof (r as unknown as { _3DShape: new () => unknown })._3DShape)) throw new Error(kind === "Cut" ? "Could not cut as a 3d shape" : kind === "Fuse" ? "Could not fuse as a 3d shape" : "Could not intersect as a 3d shape");
-    // výsledek odebrání / průniku není větší než původní těleso → další operace nemusí velikost počítat znovu
-    if (kind !== "Fuse") setSizeHint(out, sizeOf(a));
-    return out;
+    const raw = builder.Shape();
+    try {
+      out = r.cast(raw) as unknown as Shape;
+    } finally {
+      raw.delete();
+    }
   } finally {
+    // OCCT uvolní data průniku a historii v Clear() před smazáním obalu.
+    builder.Clear();
     builder.delete();
     args.delete();
     tools.delete();
   }
+  if (simplify) {
+    const simple = unifySafe(out, fuzzy);
+    if (simple !== out) out.delete();
+    out = simple;
+  }
+  if (!(out instanceof (r as unknown as { _3DShape: new () => unknown })._3DShape)) throw new Error(kind === "Cut" ? "Could not cut as a 3d shape" : kind === "Fuse" ? "Could not fuse as a 3d shape" : "Could not intersect as a 3d shape");
+  // výsledek odebrání / průniku není větší než původní těleso → další operace nemusí velikost počítat znovu
+  if (kind !== "Fuse") setSizeHint(out, sizeOf(a));
+  return out;
 }
 
 /**

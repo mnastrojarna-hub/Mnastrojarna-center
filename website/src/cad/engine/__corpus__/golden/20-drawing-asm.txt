@@ -36,7 +36,8 @@ Razítko: název Stojan · číslo — · kreslil — · revize — · datum ?.?
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
 Další pole razítka: drsnost „Ra 3,2“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ (výchozí z Nastavení firmy – k potvrzení) · nepředepsané „ISO 2768-mK“ (výchozí z Nastavení firmy – k potvrzení) · drsnost „Ra 3,2“ (výchozí z Nastavení firmy – k potvrzení) · technický pás razítka +10 mm (3 polí)
+Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · hrany „ISO 13715 -0,3“ – potvrďte nebo změňte výslovně (výkres nepředepsané …, výkres drsnost …, výkres hrany …)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8

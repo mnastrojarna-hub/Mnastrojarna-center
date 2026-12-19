@@ -121,9 +121,10 @@ const obliqueCone = (d, alpha, theta) => { const k = Math.cos(alpha) ** 2 - Math
     ok(within(v4, total), `1+3+4: objem střižnice ${f3(v4)} mm³, analyticky ${f3(total)} (odchylka ${pct(v4, total)})`);
 
     // ── 5. výkres: popisy děr se skutečným vrtákem, závitem a plochým dnem ──
-    // vlna 24 (R8): list agenta musí být dokótovaný celý – celkovou šířku 80 Chytré kóty na A3 1:1 neumístí („nevešlo se čistě
-    // na list“, stejně jako před vlnou 24, tehdy jen ⚠), proto „výkres doplnit kóty“ jako v návodu; popis závitu nese třídu „-6H“
-    const c5 = 'výkres A3 na šířku pohledy horní,přední\nkótovat\nvýkres doplnit kóty\nvýkres stav';
+    // vlna 24 (R8): list agenta musí být dokótovaný celý – „výkres doplnit kóty“ jako v návodu; popis závitu nese třídu „-6H“.
+    // Vlna 25 (fix 1): úkos 2° stěn průchozího otvoru a kužely jeho rohů jsou v horním i předním pohledu jen skryté hrany – úhel
+    // úkosu je skutečně vidět jen v řezu, proto list A2 s řezem XZ (pravý pohled). Přísné kontroly (bez ✗, kóty n/n) zůstávají.
+    const c5 = 'výkres A2 na šířku pohledy horní,přední,pravý řez XZ odsazení -40\nkótovat\nvýkres doplnit kóty\nvýkres stav';
     log = await run(c5);
     await idle();
     fs.writeFileSync(S + 'w12-parts-vykres.txt', log);

@@ -38,6 +38,6 @@ export async function validityOfDoc(doc: CadDoc, o: { maxFaces?: number } = {}):
     const c = exactCheck(body);
     return { method: "exact", valid: c.valid, faces, solids, badFaces: c.badFaces, ms: Date.now() - t0, ...ids(c) };
   } finally {
-    if (doc.kind === "assembly") free(body); // složené těleso sestavy vzniká pro každé volání; těleso dílu patří mezipaměti stavby
+    free(body);
   }
 }

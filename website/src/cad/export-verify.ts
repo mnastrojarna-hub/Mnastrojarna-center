@@ -90,7 +90,9 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false): KernelSh
   } catch {
     volume = 0;
   }
-  const b = (s as r.Shape3D).boundingBox.bounds as [Vec3, Vec3];
+  const box = (s as r.Shape3D).boundingBox;
+  const b = box.bounds as [Vec3, Vec3];
+  box.delete();
   const c = solidComposition(s);
   const free = compositionOf(s).free;
   const valid = full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
@@ -267,6 +269,6 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     return { model: modelStats, file: fileStats };
   } finally {
     free(file);
-    if (doc.kind === "assembly") free(body); // složené těleso sestavy vzniká pro každé volání; těleso dílu patří mezipaměti stavby
+    free(body);
   }
 }

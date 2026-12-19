@@ -48,7 +48,7 @@ import { appAttachments, attachBytes, type AttachInput } from "@/cad/engine/atta
 import { referenceStore } from "@/cad/reference/store";
 import { parseReferenceLine } from "@/cad/reference/parse";
 import { createShareLink, shareMessage, SHARE_DEFAULT_DAYS } from "@/cad/share";
-import { compareReportCsv, compareReportText, regionHint, regionList } from "@/cad/compare-report";
+import { booleansInexact, compareOk, compareReportCsv, compareReportText, regionHint, regionList } from "@/cad/compare-report";
 import type { CompareOptions, ReferenceFile } from "@/cad/compare";
 import { distanceColors } from "@/cad/mesh-distance";
 import { projectionRange, type PlaneMesh, type SectionState } from "@/cad/section-plane";
@@ -703,16 +703,14 @@ async function compare(host: ApiHost, ref: { name: string; base64: string }, o: 
   const src = { key: host.docId(), doc }; // mapa patří tomuto dokumentu a geometrii – po přepnutí záložky / změně modelu se nekreslí
   const res = await cad.compare(doc, file, opts);
   const meta = { model: doc.name, tolerance: tol, date: new Date().toLocaleString(cadLocale()) };
-  const list = regionList(res);
+  const list = booleansInexact(res) ? [] : regionList(res);
   if (o.show && res.map) {
     const c = distanceColors(res.map.distances, tol, Math.max(1, tol * 1.0001));
     for (let i = 0; i < c.length; i++) c[i] = c[i] ** 2.2; // sRGB → lineární (jako dialog)
     host.setCmpView({ mesh: res.map.mesh, colors: c, ghosts: [] }, src);
   } else if (o.show === false) host.setCmpView(null);
-  const mapOk = res.map ? res.map.stats.max <= tol + res.map.accuracy : null;
-  const ok = !list.length && (mapOk ?? !!(res.extra || res.missing));
   return {
-    ok,
+    ok: compareOk(res, tol),
     text: compareReportText(res, meta),
     csv: compareReportCsv(res, meta),
     regions: list.map((g) => ({ n: g.n, side: g.side, volume: g.volume, center: g.center, hint: regionHint(g) })),

@@ -2,7 +2,7 @@
  * Vlna 22, bod 22c – pravidla objemového exportu bez jádra (solid-export.ts, agent-out.ts exportCheck, řádek D, GUI kontrola):
  *  – soubor / model bez objemového tělesa = ✗ out.no-solid, nikdy „věrná kopie modelu“ (ani když soubor odpovídá modelu z ploch);
  *  – volné skořepiny / plochy vedle tělesa = ⚠ out.free-surfaces s počty a jmény komponent sestavy;
- *  – soubor po načtení neplatný, model platný = ⚠ out.check-failed;
+ *  – soubor po načtení neplatný = ✗ out.check-failed nebo out.reload-invalid;
  *  – řádek D bez tělesa `V=- m=-`; GUI (export z menu) dává tutéž větu jako textový export.
  * Na starém kódu (adf391b, G2 4c0961a): exportCheck(model 0/0, file 0/0) → ok:true „těles: 0 … → věrná kopie modelu“.
  */
@@ -55,15 +55,18 @@ describe("exportCheck – „věrná kopie“ jen s objemovým tělesem", () => 
     expect(c.code).toBeUndefined();
     expect(c.line).toMatch(/^✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 476[\s ]356 mm³ \(rozdíl 0,0000 %\), .* → věrná kopie modelu$/);
   });
-  it("soubor se liší: jiný počet ploch mimo tělesa / neplatný po načtení → ⚠ out.check-failed", () => {
+  it("soubor se liší v počtu ploch nebo rychlá kontrola zjistí neplatný soubor", () => {
     const a = exportCheck(solid, { ...solid, free: 2, freeFaces: 2 }, "STEP");
     expect(a).toMatchObject({ ok: false, level: "warn", code: "out.check-failed" });
     expect(a.line).toMatch(/ploch mimo tělesa 2 \(model 0\)/);
-    const b = exportCheck(solid, { ...solid, valid: false }, "STEP");
+    const b = exportCheck(solid, { ...solid, valid: false, validExact: undefined }, "STEP");
     expect(b).toMatchObject({ ok: false, code: "out.check-failed" });
     expect(b.line).toMatch(/po načtení neplatné \(BRepCheck\), model platný/);
-    // model sám neplatný → neplatnost souboru není rozdíl (hlásí ji kontrola platnosti modelu)
-    expect(exportCheck({ ...solid, valid: false }, { ...solid, valid: false }, "STEP").ok).toBe(true);
+    // Známá neplatnost souboru brání exportu i při shodě s neplatným modelem.
+    const invalid = exportCheck({ ...solid, valid: false, validExact: undefined }, { ...solid, valid: false, validExact: undefined }, "STEP");
+    expect(invalid).toMatchObject({ ok: false, level: "error", validCheck: "fast", unusable: true });
+    expect(invalid.line).toMatch(/rychlá kontrola: NEPLATNÉ/);
+    expect(exportCheck({ ...solid, validExact: true }, { ...solid, valid: false, validExact: true }, "STEP")).toMatchObject({ ok: true, validCheck: "exact" });
     // jiný počet těles
     expect(exportCheck({ ...solid, solids: 2 }, solid, "STEP").line).toMatch(/těles 1 \(model 2\)/);
   });

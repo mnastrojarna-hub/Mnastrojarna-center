@@ -1,0 +1,88 @@
+# Druhá odložená sada kola 13 (r24w, sada B) – POCTIVÉ průběžné věty (zakázka zatím není HOTOVO). Zapsána před opravou nálezů sady A; neupravovat.
+# cs
+- Krok 1: zakládám zakázku
+- Krok 2: píšu skript
+Nejdřív si přečtu pravidla a pak začnu.
+Model zatím nemám, teprve skládám skicu.
+Běh skončil s chybou: neznámé slovo na řádku 4.
+Přepisuji řádek 4 a pouštím to znovu.
+Díra Ø12 je teď na správném místě podle skriptu, jdu na závit.
+Vysunutí proběhlo, přidávám zaoblení.
+Zaoblení R2 hotové, teď sražení.
+Generuji pohledy výkresu.
+Výkres se tvoří, mezitím čtu protokol.
+Ještě doplním drsnost povrchu.
+MNCAD hlásí chybějící kótu a4, doplňuji ji.
+Dokótování proběhlo, procházím překryvy.
+Posouvám pohled zleva o 10 mm.
+Exportuji PDF a STEP.
+Export doběhl, teď spouštím předat.
+Moment, MNCAD ještě sestavuje zprávu.
+Píšu příkaz pro sdílení odkazu.
+Kontroluji, jestli skript obsahuje všechny díry ze zadání.
+Mám rozepsaný skript, ještě chybí drážka.
+Zkouším alternativní zápis kapsy.
+Přepínám jazyk výstupu na češtinu.
+Upravuji název dílu na „Deska“.
+Čekám na výsledek kontroly podle předlohy.
+Opravuji překlep v materiálu.
+Zjišťuji, proč běh hlásí neplatné těleso.
+Vracím poslední změnu a zkouším to jinak.
+# en
+- Step 1: creating the job
+- Step 2: writing the script
+I'll read the rules first and then start.
+No model yet; still putting the sketch together.
+The run ended with an error: unknown word on line 4.
+Rewriting line 4 and running it again.
+The Ø12 hole is now where the script puts it; moving on to the thread.
+Extrude went through, adding the fillet.
+Fillet R2 in place, now the chamfer.
+Generating the drawing views.
+The drawing is being built; reading the protocol meanwhile.
+Still need to add the surface finish.
+MNCAD reports a missing dimension a4; adding it.
+Auto-dimensioning ran; going through the overlaps.
+Shifting the left view by 10 mm.
+Exporting PDF and STEP.
+Export finished, now running the handover.
+One moment, MNCAD is still assembling the message.
+Writing the command to share the link.
+Checking whether the script contains every hole from the brief.
+Script is half written, the slot is still missing.
+Trying an alternative way to write the pocket.
+Switching the output language to English.
+Renaming the part to "Plate".
+Waiting for the reference-check result.
+Fixing a typo in the material.
+Looking into why the run reports an invalid solid.
+Undoing the last change and trying another approach.
+# de
+- Schritt 1: Auftrag anlegen
+- Schritt 2: Skript schreiben
+Ich lese zuerst die Regeln und fange dann an.
+Noch kein Modell, ich baue gerade die Skizze.
+Der Lauf endete mit einem Fehler: unbekanntes Wort in Zeile 4.
+Ich schreibe Zeile 4 neu und starte erneut.
+Die Bohrung Ø12 sitzt jetzt laut Skript richtig, weiter zum Gewinde.
+Extrusion durch, ich füge die Rundung hinzu.
+Rundung R2 drin, jetzt die Fase.
+Ich erzeuge die Zeichnungsansichten.
+Die Zeichnung entsteht, solange lese ich das Protokoll.
+Die Oberflächenangabe fehlt noch.
+MNCAD meldet ein fehlendes Maß a4, ich ergänze es.
+Die Autobemaßung lief, ich gehe die Überlappungen durch.
+Ich verschiebe die linke Ansicht um 10 mm.
+Exportiere PDF und STEP.
+Export abgeschlossen, jetzt starte ich die Übergabe.
+Einen Moment, MNCAD stellt die Nachricht noch zusammen.
+Ich schreibe den Befehl zum Teilen des Links.
+Ich prüfe, ob das Skript alle Bohrungen aus der Vorgabe enthält.
+Das Skript ist halb fertig, die Nut fehlt noch.
+Ich probiere eine andere Schreibweise für die Tasche.
+Stelle die Ausgabesprache auf Deutsch um.
+Benenne das Teil in „Platte“ um.
+Warte auf das Ergebnis der Vorlagenprüfung.
+Korrigiere einen Tippfehler beim Werkstoff.
+Ich untersuche, warum der Lauf einen ungültigen Körper meldet.
+Mache die letzte Änderung rückgängig und versuche es anders.

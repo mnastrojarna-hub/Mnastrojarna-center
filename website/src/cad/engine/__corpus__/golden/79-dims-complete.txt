@@ -24,7 +24,8 @@ Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
 Další pole razítka: drsnost „Ra 3,2“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ (výchozí z Nastavení firmy – k potvrzení) · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ (výchozí z Nastavení firmy – k potvrzení) · technický pás razítka +10 mm (3 polí)
+Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): drsnost „Ra 3,2“ · hrany „ISO 13715 -0,3“ – potvrďte nebo změňte výslovně (výkres drsnost …, výkres hrany …)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
@@ -51,7 +52,7 @@ Prvky:
  4. Díra 1 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [15; 15; 20], osa Z
  5. Díra 2 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [85; 45; 20], osa Z
 === run 2 ===
-→ smazáno 10: a1 osa souměrnosti, a2 osa souměrnosti, a3 20, a4 30, a5 30, a6 70, a7 2× Ø8 skrz, a8 100, a9 60, a10 20 – id dalších poznámek se posunula (výkres stav) – výsledek po vyhodnocení listu níže
+→ smazáno 10: a1 osa souměrnosti, a2 osa souměrnosti, a3 20, a4 30, a5 30, a6 70, a7 2× Ø8 skrz, a8 100, a9 60, a10 20 – id ostatních poznámek se nemění – výsledek po vyhodnocení listu níže
 → kóta 100 (horní, vodorovně, hrana) · a1 – výsledek po vyhodnocení listu níže
 → kóta 60 (horní, svisle, hrana) · a2 – výsledek po vyhodnocení listu níže
 → kóta 20 (přední, svisle, hrana) · a3 – výsledek po vyhodnocení listu níže
@@ -72,7 +73,8 @@ Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
 Další pole razítka: drsnost „Ra 3,2“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ (výchozí z Nastavení firmy – k potvrzení) · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ (výchozí z Nastavení firmy – k potvrzení) · technický pás razítka +10 mm (3 polí)
+Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): drsnost „Ra 3,2“ · hrany „ISO 13715 -0,3“ – potvrďte nebo změňte výslovně (výkres drsnost …, výkres hrany …)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8

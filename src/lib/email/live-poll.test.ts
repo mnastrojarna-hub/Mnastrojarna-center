@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { LIVE_INTERVAL_MS, LIVE_MAX_BACKOFF_MS, mailChanged, nextDelay, nextFailures, releaseLease, shouldPoll, tryLease, type LeaseStorage } from "./live-poll";
+import fs from "node:fs";
+import path from "node:path";
+import { LIVE_INTERVAL_MS, LIVE_MAX_BACKOFF_MS, MAIL_TICK_BUDGET_MS, MAIL_TICK_RESERVE_MS, mailChanged, nextDelay, nextFailures, releaseLease, shouldPoll, tryLease, type LeaseStorage } from "./live-poll";
 
 function memory(): LeaseStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -60,5 +62,14 @@ describe("živá pošta — jedna karta za všechny (single-flight)", () => {
     expect(nextFailures(1, { httpOk: true, allFailed: true })).toBe(2);
     expect(nextFailures(2, { httpOk: false })).toBe(3);
     expect(nextDelay(nextFailures(5, { httpOk: true, allFailed: false }))).toBe(LIVE_INTERVAL_MS);
+  });
+});
+
+describe("plánovač pošty v databázi (mail-tick, každé 2 min)", () => {
+  it("kolo je delší než jeho rezerva — jinak se nezačne stahovat žádná schránka", () => {
+    // 2.–8. 12.: kolo zkrácené na 45 s, rezerva zůstala výchozích 60 s → plánovač nestáhl nikdy nic
+    expect(MAIL_TICK_BUDGET_MS - MAIL_TICK_RESERVE_MS).toBeGreaterThanOrEqual(20_000);
+    const route = fs.readFileSync(path.resolve(__dirname, "../../app/api/cron/mail-tick/route.ts"), "utf8");
+    expect(route).toMatch(/deadline: Date\.now\(\) \+ MAIL_TICK_BUDGET_MS, reserveMs: MAIL_TICK_RESERVE_MS/);
   });
 });

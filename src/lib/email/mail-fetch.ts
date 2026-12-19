@@ -70,7 +70,22 @@ export interface FetchSummary {
 }
 
 const MAX_SOURCE_BYTES = 512 * 1024;
-const MAX_POP3_BYTES = 2 * 1024 * 1024;
+/**
+ * Limit velikosti jedné zprávy (majitel 8. 12.): do 20 MB se přes POP3 stáhne celá i s přílohami, větší
+ * jen text (hlavičky + začátek těla) s viditelnou hláškou u zprávy — přílohy zůstávají ve webmailu.
+ */
+export const MAIL_MAX_MESSAGE_BYTES = 20 * 1024 * 1024;
+/** Zpráva přes limit: hlavičky a tolik řádků těla (TOP) — stačí na text zprávy a jména prvních příloh. */
+const POP3_TOP_LINES = 4000;
+/** … a z toho se zpracuje nejvýš tolik bajtů. */
+const POP3_OVERSIZE_BYTES = 512 * 1024;
+/**
+ * Jedna dávka POP3 stahuje nejvýš tolik bajtů / tak dlouho — pak se stažené zprávy hned uloží a pokračuje
+ * další dávka. Dřív se nejdřív stáhla celá dávka (50 zpráv i s velkými přílohami) a až pak se ukládalo:
+ * když stahování přetáhlo časový limit, neuložilo se NIC a příště se začalo znovu od začátku (8. 12.).
+ */
+const POP3_BATCH_BYTES = 24 * 1024 * 1024;
+const POP3_BATCH_MS = 8_000;
 const MAX_BODY = 12000;
 
 // ── Plánovače (čisté funkce, testy v mail-fetch.test.ts) ───
@@ -142,6 +157,12 @@ export function planPop3(list: { n: number; uid: string }[], state: MailSyncStat
   const fresh = sorted.filter((m) => !seen.has(m.uid)).reverse();
   const pick = fresh.slice(0, Math.max(0, limit));
   return { pick, baseSeen: kept, remaining: fresh.length - pick.length };
+}
+
+/** Hláška u zprávy přes limit velikosti (začátek textu zprávy — je vidět v seznamu i v detailu). */
+export function oversizeNotice(bytes: number): string {
+  const mb = (n: number) => Math.round(n / (1024 * 1024));
+  return `⚠ Tato zpráva má ${mb(bytes)} MB a překračuje limit ${mb(MAIL_MAX_MESSAGE_BYTES)} MB — do systému se stáhl jen text, přílohy NE. Celou zprávu i s přílohami najdeš ve webmailu (nebo v Outlooku).`;
 }
 
 /** Hlavička v 8bitovém UTF-8 přečtená jako latin1 („novÃ¡") → správné znaky. */
@@ -244,39 +265,80 @@ async function fetchImapChunk(
   }
 }
 
-async function pop3Chunk(client: Pop3Client, state: MailSyncState, limit: number): Promise<{ batch: FetchBatch }> {
-  const { count: total } = await client.stat();
-  let list: { n: number; uid: string }[];
+/**
+ * Stažená zpráva POP3 → e-mail k uložení. Zprávu, kterou se nepodaří rozebrat, uloží aspoň jako prázdnou
+ * (jedna poškozená zpráva nesmí zastavit stahování celé schránky — jinak by se na ní zaseklo navždy).
+ */
+export function pop3Email(uid: string, src: Buffer, truncated: boolean, oversizeBytes?: number): RawEmail {
+  const notice = oversizeBytes ? `${oversizeNotice(oversizeBytes)}\n\n` : "";
   try {
-    list = await client.uidl();
-  } catch {
-    list = Array.from({ length: total }, (_, i) => ({ n: i + 1, uid: `n${i + 1}` })); // bez UIDL: duplicity hlídá Message-ID
-  }
-  const { pick, baseSeen, remaining } = planPop3(list, state, limit);
-  const emails: RawEmail[] = [];
-  for (const m of pick) {
-    const raw = await client.retr(m.n);
-    const truncated = raw.length > MAX_POP3_BYTES;
-    const src = truncated ? raw.subarray(0, MAX_POP3_BYTES) : raw;
-    const { parsed } = bodyOf(src, `pop3-${m.uid}.eml`);
+    const { parsed } = bodyOf(src, `pop3-${uid}.eml`);
     const hasId = /^message-id:/im.test(src.subarray(0, 64 * 1024).toString("latin1"));
     const h = readHeaders(src);
-    emails.push({
+    return {
       // tvar Message-ID beze změny (bez <>) — jinak by se dřív stažené zprávy uložily podruhé
-      messageId: parsed && hasId ? parsed.messageId : `pop3-${m.uid}`,
+      messageId: parsed && hasId ? parsed.messageId : `pop3-${uid}`,
       fromName: fixUtf8Mojibake(parsed?.fromName ?? ""),
       fromEmail: parsed?.fromEmail ?? "",
       subject: fixUtf8Mojibake(parsed?.subject ?? ""),
-      body: (parsed?.body ?? "").slice(0, MAX_BODY),
+      body: `${notice}${parsed?.body ?? ""}`.slice(0, MAX_BODY),
       receivedAt: parsed?.receivedAt ?? new Date().toISOString(),
       toEmail: (h["to"] ?? "").match(/[^\s<>",;]+@[^\s<>",;]+/g)?.join(", ") || undefined,
       ...headerExtras(src),
       attachments: listAttachments(src, truncated),
       source: truncated ? undefined : src,
       direction: "in",
-    });
+      ...(oversizeBytes ? { oversizeBytes } : {}),
+    };
+  } catch (err) {
+    console.error(`[mail:pop3] Zprávu ${uid} se nepodařilo rozebrat: ${err instanceof Error ? err.message : String(err)}`);
+    return {
+      messageId: `pop3-${uid}`, fromName: "", fromEmail: "", subject: "(zprávu se nepodařilo přečíst)",
+      body: `${notice}⚠ Tuto zprávu se nepodařilo přečíst (poškozený formát) — otevři ji ve webmailu.`,
+      receivedAt: new Date().toISOString(), direction: "in", ...(oversizeBytes ? { oversizeBytes } : {}),
+    };
+  }
+}
+
+async function pop3Chunk(client: Pop3Client, state: MailSyncState, limit: number, stopAt?: number): Promise<{ batch: FetchBatch }> {
+  const { count: total } = await client.stat();
+  let list: { n: number; uid: string }[];
+  try {
+    list = await client.uidl();
+  } catch (err) {
+    if ((err as { code?: string }).code !== "PROTOCOL") throw err; // výpadek spojení není „server nezná UIDL"
+    list = Array.from({ length: total }, (_, i) => ({ n: i + 1, uid: `n${i + 1}` })); // bez UIDL: duplicity hlídá Message-ID
+  }
+  const { pick: planned, baseSeen, remaining: beyond } = planPop3(list, state, limit);
+  // velikosti zpráv (LIST) — zpráva přes limit se nestahuje celá; bez LIST se velikost pozná až po stažení
+  let sizes = new Map<number, number>();
+  if (planned.length) {
+    try {
+      sizes = await client.list();
+    } catch (err) {
+      if ((err as { code?: string }).code !== "PROTOCOL") throw err;
+    }
+  }
+  const fetchUntil = Math.min(stopAt ?? Infinity, Date.now() + POP3_BATCH_MS);
+  let bytes = 0;
+  const pick: typeof planned = [];
+  const emails: RawEmail[] = [];
+  for (const m of planned) {
+    // aspoň jedna zpráva vždy (jinak by se stahování nepohnulo); další jen do limitu času a objemu dávky
+    if (pick.length && (Date.now() > fetchUntil || bytes >= POP3_BATCH_BYTES)) break;
+    // zpráva přes limit se nestahuje celá (TOP; server bez TOP → celá a zkrátí se až tady)
+    const size = sizes.get(m.n) ?? 0;
+    const head = size > MAIL_MAX_MESSAGE_BYTES ? await client.top(m.n, POP3_TOP_LINES) : null;
+    const raw = head ?? (await client.retr(m.n));
+    bytes += raw.length;
+    pick.push(m);
+    const over = head !== null || raw.length > MAIL_MAX_MESSAGE_BYTES;
+    emails.push(over
+      ? pop3Email(m.uid, raw.subarray(0, POP3_OVERSIZE_BYTES), true, Math.max(size, raw.length))
+      : pop3Email(m.uid, raw, false));
   }
   const seenAfter = (n: number) => [...baseSeen, ...pick.slice(0, Math.max(0, n)).map((m) => m.uid)];
+  const remaining = beyond + (planned.length - pick.length);
   return {
     batch: {
       folder: "INBOX",
@@ -331,8 +393,16 @@ export async function syncIncoming(
     let total = 0;
     let remaining = 0;
     try {
-      for (;;) {
-        const { batch } = await pop3Chunk(result.client, cur, Math.min(opts.chunk, left()));
+      for (let round = 0; ; round++) {
+        let batch: FetchBatch;
+        try {
+          ({ batch } = await pop3Chunk(result.client, cur, Math.min(opts.chunk, left()), opts.stopAt));
+        } catch (err) {
+          // spojení spadlo až po uložené dávce → není to chyba stahování: uložené zůstává, zbytek příště
+          if (round === 0) throw err;
+          complete = false;
+          break;
+        }
         total = batch.total;
         remaining = batch.remaining + batch.emails.length;
         if (!batch.emails.length) { remaining = batch.remaining; break; }

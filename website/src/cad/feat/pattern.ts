@@ -18,13 +18,16 @@ import { axisVec, resolveAxis, resolveDirection, resolvePlaneDef, sketchTo3D, V,
 import { findLoops, loopPolygon, nestLoops, pointInPolygon } from "../sketch";
 import type { BoolMode, Feature, SketchPlane, Vec2, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
+import { joinCopies, JOIN_VERIFY_FACES } from "./loft-join";
+import { countSub } from "../check";
+import { registerPatternTool } from "./pattern-tool";
 
 type Shape = r.Shape3D;
 type PatternF = Extract<Feature, { type: "pattern" }>;
 type ShellF = Extract<Feature, { type: "shell" }>;
 type DraftF = Extract<Feature, { type: "draft" }>;
 type SketchF = Extract<Feature, { type: "sketch" }>;
-type Tool = { tool: Shape; mode: BoolMode };
+type Tool = { tool: Shape; mode: BoolMode; verified?: boolean; joinMethod?: number };
 /** Umístění jedné kopie: transformace klonu nástroje. */
 type Xf = (s: Shape) => Shape;
 /** Instance pole: index (0 = zdroj, ten se znovu nestaví) + transformace. */
@@ -104,8 +107,9 @@ function circularInstances(f: Extract<PatternF, { kind: "circular" }>, ctx: Feat
   const sym = !!f.symmetric;
   checkCount(sym ? 2 * n - 1 : n);
   const ax = f.axisDef ? resolveAxis(rc(ctx), f.axisDef, null) : { origin: f.center, dir: unit(axisVec(f.axis), tr("Osa pole")) };
-  const angle = Math.abs(f.angle) || 360;
-  const equal = f.equalSpacing ?? angle >= 360;
+  // záporný úhel = opačný smysl otáčení (vlna 25, A18: dřív Math.abs – „úhel -90“ tiše = +90)
+  const angle = f.angle || 360;
+  const equal = f.equalSpacing ?? Math.abs(angle) >= 360;
   const step = n > 1 ? (equal ? angle / n : angle / (n - 1)) : 0;
   const skip = skipSet(f);
   const center = f.radial === false ? bboxCenter(tools.map((t) => t.tool)) : null;
@@ -351,9 +355,14 @@ function applyInstances(body: Shape, tools: Tool[], inst: Inst[], geometryOnly: 
   // Všechny kopie nástroje se odeberou / přidají JEDNOU booleovskou operací se seznamem nástrojů (dřív N operací nad celým
   // tělesem – u 36 drážek na tělese se stovkami ploch minuty). Výsledek má stejné plochy i hrany jako postupné operace.
   // Průnik zůstává po jedné kopii (průnik se všemi naráz by byl průnikem všech kopií).
-  for (const { tool, mode } of tools) {
+  for (const { tool, mode, verified, joinMethod } of tools) {
     if (!inst.length) continue;
     const copies = inst.map(({ xf }) => xf(tool.clone()));
+    // vlna 25 (A02): nástroj přidaný ověřeným sjednocením (šablonování k tělesu) se opakuje také ověřeně – loft-join.ts
+    if (verified && mode === "add" && countSub(acc, "FACE") <= JOIN_VERIFY_FACES) {
+      acc = joinCopies(acc, copies, joinMethod);
+      continue;
+    }
     if (mode === "intersect") {
       for (const c of copies) acc = applyMode(acc, c, mode);
       continue;
@@ -389,7 +398,9 @@ registerFeatureBuilder("pattern", (f, ctx) => {
   const tools = sourceTools(f, ctx);
   const inst = patternInstances(f, ctx, tools);
   if (!inst.length) return null;
-  return applyInstances(ctx.body, tools, inst, !!f.geometryOnly);
+  const out = applyInstances(ctx.body, tools, inst, !!f.geometryOnly);
+  registerPatternTool(f.id, ctx, tools, inst.map((x) => x.xf)); // MAT-O1: pole z pole (feat/pattern-tool.ts)
+  return out;
 });
 
 // ---------------- skořepina ----------------

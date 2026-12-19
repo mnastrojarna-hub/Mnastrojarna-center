@@ -24,14 +24,17 @@ import type { ComponentSource, CadDoc, Feature, Vec3 } from "../types";
 import { validityText, type ValidityResult } from "../validity";
 import { noteValidity } from "./validity-store";
 import { MATERIALS } from "@/lib/mesh-metrics";
+import { densityConfirmed } from "../material-designation";
 import { asmStatus } from "./asm-status";
 import { IDENT } from "./asm-box";
+import { holeEntryPlane } from "../w25a21g/hole-entry";
 import { kv, matesCount, num, springsCount, vec } from "./kv";
 import { quote } from "./protocol";
 import { docKeyOf, runOf } from "./run-doc";
 import { asmHooks, coded, sayKv, sayKvAs, type OpCtx, type OpHandler } from "./ops/util";
 import { checkClashes, clashFindings, ctxOut } from "./ops/clash";
-import { modelBytes, verifyExport } from "./files";
+import { modelBytes, stampStepRev, verifyExport } from "./files";
+import { exportModelRev } from "./export-job";
 import { modelSolids } from "./solid-check";
 import { conflictText, reportMateConflicts } from "./mate-conflicts";
 
@@ -160,7 +163,7 @@ function orientThrough(h: CheckHole, f: HoleF | ThreadF, pts: Vec3[] | null): vo
  * Sloučí souosé navazující úseky děr z jádra (zahloubení + vrtání = jedna díra; P4) a spojí je s prvky díry a vnitřního
  * závitu podle osy a polohy (polohy odkazem / polem: podle průměru vrtáku). Vrací díry a prvky děr bez díry v geometrii.
  */
-export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[]): { holes: CheckHole[]; missing: { feature: string; missing: number; expected: number | null }[] } {
+export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[], bbox?: [Vec3, Vec3]): { holes: CheckHole[]; missing: { feature: string; missing: number; expected: number | null }[] } {
   // sjednocení souosých úseků (rovnoběžná osa, tatáž přímka, navazující nebo překrývající se rozsah)
   const parent = cyls.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -229,6 +232,8 @@ export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[]): { holes: Ch
     h.feature = f.name;
     used.set(f.id, (used.get(f.id) ?? 0) + 1);
     if (h.through && !h.cbore) orientThrough(h, f, pts.get(f.id) ?? null);
+    // slepá díra v čele odebraném pozdějším prvkem: hloubka od roviny vstupu prvku (w25a21g/hole-entry.ts)
+    if (bbox && f.type === "hole") holeEntryPlane(doc, h, bbox);
     if (f.type === "thread") {
       h.thread = f.designation;
       h.threadDepth = r3(f.length);
@@ -335,7 +340,9 @@ function holeRowText(r: CheckHoleRow, positions: boolean): string {
 
 const densityOf = (mat?: string) => MATERIALS.find((x) => x.id === mat)?.density ?? 7.85;
 /** hustota je jen předpokládaná: materiál zadaný označením (razítko), třída zůstala výchozí ocel (5.2 č. 37) */
-const assumedDensity = (d: CadDoc | null) => !!d?.materialName?.trim() && (d.material ?? "ocel") === "ocel";
+// vlna 25 kolo 8 (a21e, cizí T05): předpoklad jen tam, kde označení třídu hustoty NEPOTVRDÍ (Hardox 400, jiná třída) –
+// „ČSN 11 523“ je ocel → hustota oceli je daná materiálem ze zadání (dřív rho.assumed=1 u každého označení na oceli)
+const assumedDensity = (d: CadDoc | null) => !!d?.materialName?.trim() && !densityConfirmed({ material: d.material ?? "ocel", materialName: d.materialName });
 const bboxKv = (b: [Vec3, Vec3]) => `${vec(b[0])}..${vec(b[1])}`;
 const bboxText = (b: [Vec3, Vec3]) => {
   const s = [0, 1, 2].map((i) => loc(b[1][i] - b[0][i], 3));
@@ -375,7 +382,7 @@ async function measurePart(ctx: OpCtx, o: { label: string; doc: CadDoc | null; s
   let missing: ReturnType<typeof holeTable>["missing"] = [];
   if (o.holes) {
     const rh = await k.measure({ kind: "holes", src, label: o.label }, extra);
-    if (rh.kind === "holes") ({ holes, missing } = holeTable(o.doc ?? { features: [] } as unknown as CadDoc, rh.holes));
+    if (rh.kind === "holes") ({ holes, missing } = holeTable(o.doc ?? { features: [] } as unknown as CadDoc, rh.holes, o.doc ? rb.body.bbox : undefined));
   }
   const b = rb.body;
   return { body: b, holes, missing, check: { part: o.label, volume_mm3: b.volume, mass_kg: b.mass, density, densityAssumed: assumedDensity(o.doc), bbox: b.bbox, solids: b.solids, valid: o.valid, holes: holeRows(holes) } };
@@ -454,7 +461,7 @@ async function checkPart(ctx: OpCtx, d: CadDoc, cmd: CheckCmd, label = d.name): 
 async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<void> {
   const k = ctx.host.kernel;
   const ms = await modelSolids(k, ctx.ws, d, asmHooks(ctx));
-  const data = await modelBytes(k, d, "step");
+  const data = stampStepRev(await modelBytes(k, d, "step"), exportModelRev(d));
   const c = await verifyExport(k, d, data, "step", ms?.parts);
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
   if (c.ok && c.level === "note") return coded(ctx, "msg.note", { text, doc: label });
@@ -463,7 +470,7 @@ async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<vo
     ctx.report.ok(ctx.line, text, label);
     return;
   }
-  coded(ctx, c.code ?? "out.check-failed", { text, doc: label, level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
+  coded(ctx, c.code ?? "out.check-failed", { text, doc: label, level: c.unusable || c.level === "error" ? "error" : "warn" });
 }
 
 // dotyk a pracovní kontakt (vlna 22, bod 5 – pravidla dokumentu) jen nenulové na konci

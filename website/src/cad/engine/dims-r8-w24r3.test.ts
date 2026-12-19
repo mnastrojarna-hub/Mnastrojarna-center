@@ -34,6 +34,8 @@ const BLOCK = ['nový díl "Blok"', "kvádr 80 50 20", "zaoblit 5 hrany svislé"
 const PIN = ['nový díl "Cep"', "skica XY: čára 0 0 0 20 30 20 30 17 34 17 34 20 60 20 60 0", "rotovat osa X", "výkres A3 na šířku pohledy přední,pravý", ...HEAD];
 /** korpus: díly, u kterých Chytré kóty nestačí (drážka pera, kapsa) */
 const SHAFT = ['nový díl "Hridel"', "skica XY: čára 0 0 0 15 40 15 40 10 100 10 100 0", "rotovat osa X", "kvádr 20 6 4,5 v 60 -3 6,5 odebrat", "výkres A3 na šířku pohledy přední,horní,pravý", ...HEAD];
+/** kolo 10: smazat hloubku kapsy ↧8 (a5), jinak jsou kóty po `kótovat` úplné */
+const POCKET_CUT = ["výkres smazat a5"];
 const POCKET = ['nový díl "Kapsa"', "kvádr 100 60 20", "kvádr 40 20 8 v 30 20 12 odebrat", "výkres A3 na šířku pohledy přední,horní", ...HEAD];
 
 describe("R8 / K1 – kontrola úplnosti kót z výsledného tělesa (engine + jádro)", async () => {
@@ -64,12 +66,15 @@ describe("R8 / K1 – kontrola úplnosti kót z výsledného tělesa (engine + j
     expect(txt).toMatch(/→ \d+\. \d+× 1×45°/);
   }, 240_000);
 
+  // vlna 25 kolo 10 (msg2): `kótovat` kapsy shora dá hloubku ↧8 v horním pohledu (pohled, ke kterému se kapsa otevírá) –
+  // kóty kapsy jsou tím úplné; neúplnost se proto zkouší smazáním té kóty (a5 = ↧8; test ověří, že chybí právě poloha dna kapsy Z 12)
   it.each([
-    ["hřídel s osazením a drážkou pera", SHAFT],
-    ["kapsa", POCKET],
-  ])("%s: neúplné kóty → ✗ drawing.dims-incomplete, export odmítnut, chybějící s plochou F… a pohledem", async (_n, lines) => {
+    ["hřídel s osazením a drážkou pera", SHAFT, [] as string[]],
+    ["kapsa", POCKET, POCKET_CUT],
+  ])("%s: neúplné kóty → ✗ drawing.dims-incomplete, export odmítnut, chybějící s plochou F… a pohledem", async (_n, lines, cut) => {
     const host = hostOf();
-    const r = await runScript(new MemoryWorkspace(), [...lines, "kótovat", "výkres kontrola kót", "výkres export pdf"].join("\n"), host);
+    const r = await runScript(new MemoryWorkspace(), [...lines, "kótovat", ...cut, "výkres kontrola kót", "výkres export pdf"].join("\n"), host);
+    if (cut.length) expect(formatConsole(r)).toMatch(/chybí: .*poloha plochy F\d+ – Z 12/); // smazaná a5 byla hloubka kapsy
     const e = codes(r, "drawing.dims-incomplete");
     expect(e.some((x) => x.level === "error" && /export odmítnut/.test(x.text))).toBe(true);
     expect(pdfs(host.files)).toEqual([]);
@@ -80,11 +85,11 @@ describe("R8 / K1 – kontrola úplnosti kót z výsledného tělesa (engine + j
   }, 240_000);
 
   it.each([
-    ["hřídel", SHAFT, /poloha plochy F\d+ – Z 6,5/],
-    ["kapsa", POCKET, /poloha plochy F\d+ – Z 12/],
-  ])("%s: výkres doplnit kóty doplní polohy rovin tělesa → n/n a export projde", async (_n, lines, re) => {
+    ["hřídel", SHAFT, /poloha plochy F\d+ – Z 6,5/, [] as string[]],
+    ["kapsa", POCKET, /poloha plochy F\d+ – Z 12/, POCKET_CUT],
+  ])("%s: výkres doplnit kóty doplní polohy rovin tělesa → n/n a export projde", async (_n, lines, re, cut) => {
     const host = hostOf();
-    const r = await runScript(new MemoryWorkspace(), [...lines, "kótovat", "výkres doplnit kóty", "výkres kontrola kót", "výkres export pdf"].join("\n"), host);
+    const r = await runScript(new MemoryWorkspace(), [...lines, "kótovat", ...cut, "výkres doplnit kóty", "výkres kontrola kót", "výkres export pdf"].join("\n"), host);
     expect(formatConsole(r)).toMatch(/doplněno kót: \d+ – /);
     expect(formatConsole(r)).toMatch(re as RegExp);
     expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);

@@ -5,7 +5,7 @@
 - Aplikace: https://www.mnastrojarna.cz/cad
 - Webová dokumentace: https://www.mnastrojarna.cz/cad/dokumentace
 - Příručka PDF: https://www.mnastrojarna.cz/cad/mnastrojarna-cad-prirucka.pdf
-- Verze: 24. vlna (prosinec 2026), aktualizováno 2026-12-03
+- Verze: 24. vlna (prosinec 2026), aktualizováno 2026-12-05
 - Jazyk: čeština · Licence: zdarma, bez registrace · Vydavatel: Mnástrojárna s.r.o., https://www.mnastrojarna.cz
 
 ## Hlavní funkce
@@ -23,7 +23,7 @@
 - Formařské nástroje: analýza úkosů, zebra, křivost, tloušťka stěn, smrštění, vyhazovače, chlazení
 - Proměnné, rovnice a stavy (konfigurace), paleta příkazů, nastavitelné klávesové zkratky, dotykové ovládání, mikronávody u každé ikony (česky, anglicky, německy)
 - Sdílení krátkým odkazem mnastrojarna.cz/s#KÓD: díl, sestava i výkres jedním tlačítkem (WhatsApp, e-mail, Teams, SMS), platnost 1–90 dní, volitelné heslo, zneplatnění; dokument se šifruje v prohlížeči, na serveru je jen šifrovaný obsah
-- Rozhraní pro AI agenty a automatizaci: konzole Textové příkazy (česky/anglicky/německy), JSON formát dokumentu se schématem, JavaScript API window.mncad, výběr hran a ploch pravidlem, textová zpětná vazba, výstupy bez dialogů, převod dokumentu na textový skript, příkazová řádka mncad bez prohlížeče pro stavbu a převod hotových dokumentů
+- Rozhraní pro AI agenty a automatizaci: konzole Textové příkazy (česky/anglicky/německy), JSON formát dokumentu se schématem, JavaScript API window.mncad, výběr hran a ploch pravidlem, textová zpětná vazba, výstupy bez dialogů, převod dokumentu na textový skript, příkazová řádka mncad pro textové modelování a výstupy bez prohlížeče
 
 ## Obsah
 
@@ -184,7 +184,7 @@ Trvá-li výpočet déle než vteřinu, objeví se u spodního okraje ukazatel �
 
 Běhy a čekání na dokončení. Textové příkazy (konzole, automatizace) i exporty běží jeden po druhém ve frontě; každý běh má číslo (r12) a stav čeká – počítá – dokončeno – zrušeno – chyba. Konzole ukazuje stav běhu, během běhu nikdy neukáže starý protokol (předchozí je jen sbalený pod nadpisem Předchozí běh) a tlačítkem Zrušit běh běh zastaví i po zavření a novém otevření konzole. Uložit, Export a Sdílet pracují s dokončeným stavem: hodnota napsaná do pole (i bez opuštění pole) a rozpracovaná změna výkresu se nejdřív zapíšou do svého dokumentu, a běží-li výpočet, objeví se „Čekám na dokončení výpočtu…“ s tlačítkem Zrušit. Uložený soubor .mncad nese revizi modelu (r·a1b2c3).
 
-Export 3D jako úloha. Po volbě Soubor → Export 3D se nejdřív zeptá na místo uložení, pak úloha ve frontě projde fázemi přestavba modelu → převod → kontrola zpětným načtením (STEP, BREP) → zápis souboru. Malý seznam Exporty vpravo dole ukazuje fázi a čas běhu a po konci stav, soubor, velikost, výsledek kontroly a revizi modelu – zůstane, dokud ho nezavřete. Export jde zrušit; soubor, který už založil dialog „Uložit jako“, se po zrušení odstraní (kde to prohlížeč neumí, seznam napíše „soubor nebyl zapsán (0 B)“).
+Export 3D jako úloha. Po volbě Soubor → Export 3D se nejdřív zeptá na místo uložení, pak úloha ve frontě projde fázemi přestavba modelu → převod → kontrola zpětným načtením (STEP, BREP) → zápis souboru. Malý seznam Exporty vpravo dole ukazuje fázi a čas běhu a po konci stav, soubor, velikost, výsledek kontroly a revizi modelu – zůstane, dokud ho nezavřete. Pokud zpětná kontrola zjistí neplatný STEP nebo BREP, úloha skončí chybou a data nevydá. Po zrušení exportu zůstane existující soubor vybraný v dialogu zachovaný.
 
 ### Paleta příkazů
 
@@ -675,6 +675,10 @@ Vyberte komponentu a zvolte typ vazby (karta Sestava nebo panel komponenty). Pan
 
 ### Pokročilé a mechanické vazby, pohybová studie
 
+Soukolí s uložením: v průvodci Soukolí zapněte Uložení. Čep nebo ložisko je ukotvené a s kolem spojené vazbou Závěs. Rotační motor pak zadáte přímo na kolo nebo šnek. Příklad soukolí šnek m 2 q 8 z1 4 z2 28 uložení připraví šnekové soukolí; pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12 kolize spustí zkoušku jeho pohybu.
+
+Automatické zjemnění: v panelu Vůle a spojitost kontroly zapněte kolize mezi kroky a ponechte volbu Zjemnění automaticky. Konzole vrátí automatiku příkazem pohyb vůle zjemnit auto. Výsledek platí pro zkontrolované polohy a potvrzené úseky. U částečné kontroly si přečtěte důvod a rozsah nepotvrzených úseků, například dosažený časový limit. Příkaz pohyb kolize diskrétně zkontroluje jednotlivé polohy kroků.
+
 Pokročilé a mechanické vazby a pohybová studie. Sestava má 23 druhů trvalých vazeb: k sedmi základním (Kontakt, Zarovnat, Souosost, Vzdálenost, Úhel, Rovnoběžně, Ukotvit) přibyly pokročilé – Kolmo, Tečně (rovina, válec, koule; vnitřní dotyk), Shodně (vrchol, střed koule nebo kružnice, osa, rovina), Symetricky (podle roviny souměrnosti libovolné komponenty), Šířka (jazýček uprostřed drážky), Dráha (bod po hraně – úsečce, kružnici nebo křivce), Drážka (čep mezi dvěma konci drážky), Závěs (souosost a dosedací roviny), Zámek (dvě komponenty jako celek), Mez vzdálenosti a Mez úhlu (rozsah min–max) – a mechanické: Ozubená kola (převodový poměr nebo počty zubů, vnitřní ozubení), Hřeben a pastorek (posuv na otáčku, modul a zuby), Šroub (stoupání, levý závit), Vačka (zdvihátko s rovinou, válečkem, koulí nebo hrotem zůstává v dotyku s plochou vačky) a Kardan. Vybertě komponentu, v panelu komponenty rozbalte Pokročilé vazby nebo Mechanické vazby (případně pás karet Sestava ▸ Vazby ▸ Pokročilé / Mechanické) a zvolte druh. Průvodce ukáže kroky vazby: entity se vybírají ze seznamů ploch, hran a vrcholů (plochy i kliknutím v modelu), nepovinné kroky lze přeskočit; hodnoty jsou předvyplněné z geometrie (poměr z poloměrů os, posuv 2π·r, hrubé stoupání ISO, meze kolem aktuální hodnoty). Poměr, stoupání a meze lze později změnit v seznamu Vazby pod stromem. Mechanické vazby si pamatují výchozí natočení a posuv a drží vztah jejich změn. Pohybová studie (Sestava ▸ Pohyb ▸ Pohybová studie) přidá motory – rotační na vazbě Závěs, Souosost nebo Šroub (rozsah ve stupních nebo otáčky za minutu), lineární na vazbě Vzdálenost, Drážka, Dráha nebo Souosost (rozsah v mm nebo rychlost) – a zadáte délku a počet kroků. Po Vypočítat pohyb řešič spočítá polohy všech komponent v každém kroku se všemi vazbami včetně převodů a mezí; časová osa má přehrávání, pauzu, posuvník a smyčku, volitelně se v každém kroku kontrolují kolize (souhrn uvede první kolizi – krok, čas a dvojici) a kreslí stopa zvoleného bodu komponenty. Výsledek lze uložit jako tabulku CSV (poloha a natočení každé komponenty v každém kroku), snímky PNG (ZIP) nebo video WebM. Studie se ukládá do sestavy. Textem: sestava vazba ozubení "Kolo1" "Kolo2" poměr 2, sestava vazba šroub "Matice" "Šroub" stoupání 1,5, sestava vazba vačka "Zdvihátko" -Y "Vačka" F3, pohyb motor rotační "Klika" 0..360 krok 5 kolize, pohyb stav | krok 12 | přehrát | export csv; přes API window.mncad.motion(). Výchozí studie je kinematická (polohy z vazeb a motorů); síly, gravitace a pružiny počítá Dynamika – viz níže.
 
 Kontrola kolizí v pohybové studii je přírůstková: v každém kroku se znovu počítají jen dvojice dílů, které se vůči sobě pohnuly, a díly spojené vazbou Zámek se berou jako jeden tuhý celek – zvládne tak i delší studie větších sestav. Textový souhrn (pohyb stav) uvádí první kolizi i vazby, které pohyb v některém kroku porušuje.
@@ -779,6 +783,8 @@ Zapnutí řezu nemění formát listu: když se pohledy vejdou, řez se položí
 Sekce Další modely na listu přidá na tentýž list pohled jiného modelu: u sestavy libovolnou komponentu, u dílu i sestavy jiný dokument ze souboru .mncad. Každý model má vlastní pohled a měřítko v popisku, např. „Čep (1:1)“. Pohledy se promítají jen jednou pro každý směr – zapnutí řezu, skrytých hran, otočení nebo změna razítka a kót projekci znovu nespouští.
 
 ### Chytré kóty
+
+Kapsy, výřezy a osazení: ověřte velikost i polohu prvku. U slepé kapsy zkontrolujte také hloubku. Chytré kóty zpracují i obrysy z úseček a oblouků; u elips, spline a mnohoúhelníků počítejte s ručními kótami. Souměrné osazení může mít polohu vyjádřenou osou souměrnosti. Pokud položka chybí, otevřete Kontrolu kót a použijte Doplnit vše nebo výkres dokótovat.
 
 Nový výkres se kótuje automaticky podle prvků modelu, ne podle každé promítnuté čáry. Každý funkční rozměr je na listu jen jednou, kóty stojí v úhledných řadách mimo obrys (první 8 mm od obrysu, další po 7 mm, kratší blíž dílu) a texty se čtou zdola nebo zprava. Co se na list čistě nevejde, se nekreslí přes sebe, ale ohlásí se ve stavu výkresu.
 
@@ -1135,10 +1141,16 @@ U krátkého odkazu se dokument zašifruje už ve vašem prohlížeči (AES-256-
 | Citlivá dokumentace | Heslo + nejkratší možná platnost (1 den); heslo pošlete jiným kanálem než odkaz |
 | Nechci na server posílat ani zašifrovaná data | Volba „jen v odkazu (bez serveru)“ – dlouhý odkaz, nebo soubor .mncad jako příloha |
 | Úložiště není dostupné | Odkaz vznikne sám v dlouhém tvaru a dialog řekne proč |
-| Živá porada nad modelem | Všichni otevřou týž odkaz; změny pošlete jako nový odkaz nebo sdílejte obrazovku |
+| Živá porada nad modelem | V dialogu Sdílet odkazem zvolte Živě a pošlete pozvánku k nahlížení nebo k úpravám. |
 | Skript nebo AI agent | Příkaz sdílet v konzoli nebo window.mncad.share() (kapitola 22) |
 
-> Odkaz je snímek: kdo ho má, otevře dokument do konce platnosti. Pro citlivé díly použijte heslo a kratší platnost.
+> Odkaz typu snímek otevře dokument ve stavu z okamžiku sdílení. Pro citlivé díly použijte heslo a kratší platnost.
+
+### Živá relace s kolegy
+
+1. V aplikaci zvolte Sdílet odkazem → Živě. Panel relace ukáže samostatné pozvánky K úpravám a Jen k nahlížení. Odkaz má tvar mnastrojarna.cz/l#KÓD.
+2. Příjemce otevře pozvánku a zadá jméno. Ve stejné relaci se zobrazují sdílené záložky a jejich změny. Pozvánka k nahlížení dovolí sledovat model a výkres; pozvánka k úpravám umožní měnit sdílené dokumenty. Relace podporuje až 10 účastníků.
+3. Panel ukazuje účastníky a stav spojení. Zakladatel může pozvánku zneplatnit nebo zvolit Ukončit pro všechny. Po ukončení si účastníci mohou uložit své místní kopie jako .mncad.
 
 ## 19. Nastavení
 
@@ -1306,8 +1318,8 @@ Opačný směr k textovým příkazům: otevřený díl, sestavu nebo 2D výkres
 - Čísla hran a ploch: po úpravě historie (prvek přesunutý nebo vložený před výběr) se čísla hran a ploch mění. Program je před zápisem ověří jádrem podle otisků a zapíše platná; protokol uvede, kolik prvků ověřil a kolik dostalo jiná čísla.
 - Odkazy na dřívější prvky se píší názvem (zrcadlit rovina "Rovina 1", rotovat 90 osa "Osa 1"); potlačení, vazby parametrů a přejmenování míří na poslední prvek (potlačit poslední, upravit poslední size.2==t).
 - Jazyk: bez volby se klíčová slova píší v jazyce rozhraní; export skript en nebo de píše klíčová slova anglicky či německy a výslovně uvede každý název prvku, který by rozhraní toho jazyka pojmenovalo jinak – model má pak po přečtení v anglickém nebo německém rozhraní stejné názvy. Český skript přečtený v jiném jazyce rozhraní dá stejnou geometrii, vazby i konfigurace – liší se jen automatické názvy prvků, na které se nic neodkazuje.
-- Co se nepřenáší (protokol to vypíše řádky ℹ): ruční kóty a značky výkresu a ruční úpravy vygenerovaných kót (tolerance) – vygenerované kóty vzniknou znovu příkazem kótovat chytře a kóty, které jste smazali, skript smaže znovu; pomocné pohledy, detaily, zalomené a částečné řezy, přerušení a tabulka revizí; komponenty z importovaných souborů a podsestavy; barvy těles a ploch; podklady skic. 2D výkres se zapíše jako jeden řádek JSON.
-- Zatím nepřenáší novější údaje z vlny 15 – a protokol exportu na ně zatím neupozorní: šablonu a další pole razítka (logo, zákazník, polotovar…), tabulku nepředepsaných tolerancí podle desetinných míst, funkční rozměry, volbu Polohy děr (zapnutá tabulka děr se přenese), přezdívky komponent a pružiny mezi komponentami. Nepředepsané tolerance zadané třídou ISO 2768 se přenesou.
+- Přehrání výkresu: skript přenáší údaje razítka, tabulku revizí, nepředepsané tolerance, funkční rozměry a volbu Polohy děr. První list obnoví hlavičku ze skriptu. Příkaz výkres hlavička žádná před razítkem odebere šablonu převzatou z nastavení příjemce. Další listy zapisují vlastní rozdíly.
+- Položky k doplnění po přehrání: v protokolu a komentářích skriptu vyhledejte řádky ℹ. Týkají se například ručních kót, značek, tolerancí vygenerovaných kót, podkladů skic, barev ploch, importovaných komponent a podsestav. Chytré kóty vzniknou znovu; skript zachovává smazání těch, které dokáže znovu přiřadit. 2D výkres se zapíše jako jeden řádek JSON.
 - Doporučená kontrola: po přečtení porovnejte měřit těleso a stav v obou záložkách – objem a obálka každého dílu, počet komponent a splněné vazby musí být stejné.
 
 ### Automatizační režim prohlížeče
@@ -1397,11 +1409,11 @@ Cílem je plnohodnotný CAD pro díly, sestavy a výkresy v prohlížeči. Zde j
 | Knihovna | 103 rodin normálií textem | větší katalogy (Toolbox, Content Center), výrobci |
 | Kontrola podle výkresu zákazníka | předloha DWG / DXF / vektorové PDF: výtah kót, děr, kusovníku a razítka, rozpory v předloze, porovnání pohledů s pokrytím v %, kontrola kót předlohy proti modelu – zatím textovými příkazy | obvykle ruční překrytí podkladu nebo samostatný kontrolní software |
 | Sdílení | krátký odkaz s desetimístným kódem, šifrování už v prohlížeči, platnost 1–90 dní, heslo, zneplatnění; příjemce bez instalace a účtu | správa dat s účty, verzemi a právy (PDM, cloudové projekty), společné úpravy v reálném čase |
-| Automatizace | textové příkazy česky / anglicky / německy pro celý CAD, JSON dokumentu, API window.mncad, výstupy bez dialogů, převod dokumentu na textový skript a zpět, režim pro automatizovaný prohlížeč; příkazová řádka mncad bez prohlížeče zatím jen pro stavbu a převod hotových dokumentů | makra a API s plným modelováním bez grafického rozhraní, dávkové úlohy na serveru |
+| Automatizace | textové příkazy česky / anglicky / německy pro celý CAD, JSON dokumentu, API window.mncad, výstupy bez dialogů, převod dokumentu na textový skript a zpět, režim pro automatizovaný prohlížeč; příkazová řádka mncad pro textové modelování, kontroly a exporty bez prohlížeče | makra a API s plným modelováním bez grafického rozhraní, dávkové úlohy na serveru |
 | Výkon | díly a sestavy desítek až stovek komponent v prohlížeči | velké sestavy tisíců dílů |
 | Cena a instalace | zdarma, bez instalace, data v prohlížeči | licence v řádu desítek až stovek tisíc Kč ročně |
 
-Známá omezení: setback zaoblení je přesné jen u rohů z rovinných ploch a přímých hran (jinde výchozí roh s ⚠); eliptické zaoblení obecných hran a úkos s nerovinnou dělicí křivkou jsou přiblížení; přechodová plocha a prodloužení G2 jsou přesné ve vzorkovacích bodech a ověřené analýzou návaznosti; úprava řídicích bodů jen u volných neořezaných ploch. Pohybová studie je kinematická (bez sil a dynamiky), vačka se počítá přes síť plochy (±0,002 mm). Tvářecí nástroje nemodelují ztenčení materiálu a nejde přidat vlastní nástroj z dílu. Natočený řez má jedno šikmé rameno, uložení ISO 286 pokrývá rozměry do 500 mm. Okrajové podmínky šablonování se aproximují pomocným řezem. Výkresy z DWG byly ověřeny zápisem a zpětným čtením; u exotických verzí AutoCADu doporučujeme kontrolu. 2D výkres pracuje jen ve světovém souřadném systému, nemá trasování uchopení ani externí reference a písma SHX kreslí nejbližším webovým písmem. Tupý svar s úpravou hran funguje jen po rovné spáře a bodové svary jsou jen značky. Krátký sdílený odkaz chrání desetimístný kód – pro citlivou dokumentaci přidejte heslo. Příkazová řádka mncad neprovádí formařské analýzy, obrázek výkresu PNG, video pohybu ani předlohu z PDF – ty zůstávají v aplikaci v prohlížeči (CLI to vždy ohlásí). Předloha zákazníka se ovládá jen textovými příkazy a soubor se do dokumentu neukládá. Textový skript dokumentu nepřenáší ruční kóty, komponenty z importovaných souborů, podsestavy a novější údaje razítka a sestavy (kapitola 22). U nástrojů téměř tečných k plochám tělesa může zůstat ⚠ – pomůže jasný přesah aspoň 0,01 mm (kapitola 6).
+Známá omezení: setback zaoblení je přesné jen u rohů z rovinných ploch a přímých hran (jinde výchozí roh s ⚠); eliptické zaoblení obecných hran a úkos s nerovinnou dělicí křivkou jsou přiblížení; přechodová plocha a prodloužení G2 jsou přesné ve vzorkovacích bodech a ověřené analýzou návaznosti; úprava řídicích bodů jen u volných neořezaných ploch. Kinematickou pohybovou studii použijte pro polohy z vazeb. Pro síly a hmotnosti je k dispozici režim Dynamika. Vačka se počítá přes síť plochy (±0,002 mm). Tvářecí nástroje nemodelují ztenčení materiálu a nejde přidat vlastní nástroj z dílu. Natočený řez má jedno šikmé rameno, uložení ISO 286 pokrývá rozměry do 500 mm. Okrajové podmínky šablonování se aproximují pomocným řezem. Výkresy z DWG byly ověřeny zápisem a zpětným čtením; u exotických verzí AutoCADu doporučujeme kontrolu. 2D výkres pracuje jen ve světovém souřadném systému, nemá trasování uchopení ani externí reference a písma SHX kreslí nejbližším webovým písmem. Tupý svar s úpravou hran funguje jen po rovné spáře a bodové svary jsou jen značky. Krátký sdílený odkaz chrání desetimístný kód – pro citlivou dokumentaci přidejte heslo. Formařské analýzy, obrázek výkresu PNG a předloha z PDF zůstávají v prohlížeči. Pro video pohybové studie ukládá příkazová řádka mncad animované PNG (APNG). Předloha zákazníka se ovládá jen textovými příkazy a soubor se do dokumentu neukládá. Textový skript dokumentu přenáší parametry razítka; ruční kóty, importované komponenty a podsestavy doplňte po přehrání podle poznámek v protokolu (kapitola 22). U nástrojů téměř tečných k plochám tělesa může zůstat ⚠ – pomůže jasný přesah aspoň 0,01 mm (kapitola 6).
 
 ## 24. Vaše data a soukromí
 
@@ -1454,6 +1466,14 @@ Známá omezení: setback zaoblení je přesné jen u rohů z rovinných ploch a
 | Textový skript dokumentu | model zapsaný textovými příkazy (.mncad.txt); vložením do konzole vznikne znovu. |
 
 ## 26. Historie verzí
+
+### Opravy z týdne 28. 11.–5. 12. 2026
+
+- Výrobní listy: kontrola velikosti a polohy kapes, výřezů, osazení a zapuštěných prvků. Chytré kóty používají osy souměrnosti, kde určují polohu; patní kružnice ozubení se automaticky nekótuje.
+- STEP a sestavy: přesnější zápis rotačních ploch a hran zvyšuje platnost STEP po načtení. Soukolí s uložením je připravené pro rotační motor. Automatické zjemnění kontroluje kolize mezi kroky a výsledek uvádí rozsah potvrzené kontroly. Konfliktní vazba se při otevření sestavy hlásí s důvodem.
+- Skripty a sdílení: výkres se přehraje se svou hlavičkou i při odlišném nastavení příjemce. Sdílet odkazem → Živě otevře společnou relaci s pozvánkami k úpravám a k nahlížení.
+
+> Opravy z PR #163: hodnota setbacku na výrobním listu, blokování souboru při zjištěné vadě STEP i v běžném režimu a opravy údajů o vůli mezi kroky v CSV. Dostupnost těchto oprav závisí na nasazené verzi.
 
 | Vlna | Obsah |
 | --- | --- |
@@ -1598,7 +1618,7 @@ Na serveru je jen dokument zašifrovaný už ve vašem prohlížeči (AES-256). 
 
 **Jde CAD spustit bez prohlížeče – ze skriptu nebo na serveru?**
 
-Zčásti. Příkazová řádka mncad (Node.js 22 nebo novější, balík na /cad/cli/) dnes bez prohlížeče otevře hotový dokument .mncad, postaví ho ve stejném jádře a zapíše STEP, STL a výkresy PDF, DXF, DWG a SVG; vypíše stručný protokol s objemem a hmotností a vrátí kód ukončení – hodí se pro dávkové převody a kontrolu v CI. Provádět textové příkazy (modelovat skriptem) zatím umí jen aplikace v prohlížeči; tu lze řídit automatizací (Playwright, Selenium) i bez grafické karty a výstupy z ní dostat bez dialogů. Podrobnosti v kapitole 22 dokumentace.
+Ano. Příkazová řádka mncad pro Node.js 22 nebo novější provádí textové příkazy nad stejným jádrem jako prohlížeč. Příkaz mncad run skript.txt --out vystupy postaví model, provede kontroly a uloží požadované exporty. Hotový dokument .mncad načtete pomocí --open. Pro automatizaci lze využít JSON protokol a návratový kód. Předlohu z PDF, obrázek listu PNG a formařské analýzy zpracujte v prohlížeči. Balíček je na /cad/cli/ a příklady v kapitole 22.
 
 **Co jsou bubliny u ikon a dají se vypnout?**
 

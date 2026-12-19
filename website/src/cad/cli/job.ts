@@ -17,6 +17,7 @@
  * `engine/files.ts` (`writeDocFormat`: STEP s kontrolou znovunačtením, jedno PDF všech listů včetně výkresů dílů
  * z komponent sestavy, .mncad), odkaz `--share` `engine/share-out.ts` (stejná pravidla jako text `sdílet`).
  */
+import { attachAgentState } from "../engine/agent-state";
 import fs from "node:fs";
 import path from "node:path";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -41,7 +42,7 @@ import { verifyKeyOf } from "../engine/verify";
 import { hostAssets, setHostAssets } from "../host-assets";
 import { selfStoreBase } from "../share";
 import { asmDocNotes, hasDrawings, sheetCacheScope, writeDocFormat } from "../engine/files";
-import { sameSheetFinding } from "../engine/sheet-eval";
+import { drawingMemoScope, sameSheetFinding } from "../engine/sheet-eval";
 import { shareInfo, shareWithPolicy } from "../engine/share-out";
 import { shareContent, shareLinkKv } from "../engine/share-content";
 import type { DocSummary, Entry, OutFile, RunReport, ShareInfo } from "../engine/protocol-types";
@@ -49,6 +50,12 @@ import type { Workspace } from "../engine/workspace";
 import { inputRevOf, type RunStamp } from "../engine/run-queue";
 import type { Formats, OutFormat, ShareView, StrictOpt } from "./args";
 import { CliFileSink, CliFileSource } from "./file-sink";
+import { outScanOf } from "../w25hook2/out-ledger";
+import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
+import { modelRev } from "../engine/result-key";
+import { interimFormats } from "./interim-outputs";
+import { sessionAfterRun } from "./session-atomic";
+import { snapshotter } from "../w25cli16/run-snapshot";
 import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
@@ -109,6 +116,10 @@ export type JobRequest = {
   runId?: string;
   /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
   live?: LiveRunRequest;
+  /** vlna 25 kolo 8 (jobfix): MCP `run` – v aktivní zakázce výstupy jako `mncad run --formats auto` (w25jobfix/mcp-job.ts) */
+  jobOutputs?: boolean;
+  /** vlna 25 kolo 8 (jobfix): závěr běhu zapíše PDF / STEP / .mncad pod názvem platným ve složce z dřívějšího běhu (MCP `export`) */
+  aliasPrior?: boolean;
 };
 
 export type ToJob = { t: "run"; id: number; req: JobRequest } | { t: "selftest"; id: number } | { t: "close" };
@@ -122,6 +133,8 @@ export type FromJob =
   /** identita běhu (id + revize vstupu) – hlídač ji dá i do protokolu přerušeného běhu */
   | { t: "run"; id: number; run: RunStamp }
   | { t: "done"; id: number; report: RunReport; files: DoneFile[]; session?: Uint8Array; mem: Mem }
+  /** kolo 16 (CLI16-03): snímek relace po dokončeném řádku – při zásahu hlídače ho CLI uloží (w25cli16/run-snapshot.ts) */
+  | { t: "snap"; id: number; line: number; session: Uint8Array; doc: CadDoc }
   | { t: "failed"; id: number; error: string }
   | { t: "selftest"; id: number; result: SelftestResult }
   | { t: "fatal"; error: string };
@@ -190,6 +203,8 @@ export const engineRun: JobRunner = async (ws, text, host, rb, o, hooks) => {
     if (!o.open.length && !o.allowEmpty) rb.code("parse.error", { args: [tr("Prázdný vstup.")] });
     return;
   }
+  // kolo 11 (msg3, Z5): tentýž skript podruhé na `--open` dokument by tiše zdvojil prvky – nic neprovést, ✗ s návodem
+  if (preloaded.length && text.trim() && (await import("../w25msg3/repeat-run")).refuseRepeat(preloaded, text, rb)) return;
   // přísný režim (volba i řádky `přísně` ve skriptu) zastavuje smyčka enginu sama (engine/strict.ts) – i v prohlížeči;
   // samotné `--open` bez skriptu = prázdný skript: otevřené dokumenty se i tak ověří stavbou
   await runInto(ws, text, host, rb, {
@@ -218,7 +233,7 @@ export function formatsFor(d: CadDoc, f: Formats): OutFormat[] {
 const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 
 
-export type OutputPolicy = { formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt };
+export type OutputPolicy = { formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt; /** soubory zapsané skriptem tohoto běhu (out-dedupe.ts) */ written?: () => readonly OutFile[]; /** vlna 25 kolo 8: platné výstupy dřívějších běhů (jednotný název) */ prior?: () => readonly { name: string; doc: string; format: string }[] };
 
 /**
  * Zápis výstupů přísného běhu nanečisto (kap. 3.1, 5.3): soubory se drží v paměti, dokud všechny výstupy nevzniknou bez
@@ -279,6 +294,18 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   // (rozhodnutí 15.2 – STOP = žádné výstupy); záznamy závěru bez řádku posoudí stav přísného režimu na konci skriptu
   if (main === "missing") rb.code("op.failed", { args: [tr("dokument „{0}“ (--doc) není otevřený – otevřené: {1}", p.doc, items.map((x) => x.doc.name).join(", ") || "—")] });
   const mainItem = main === "missing" ? null : main;
+  // vlna 25 kolo 4: mezikrok aktivní zakázky (běh bez `předat`) – z `--formats auto` jen .mncad (cli/interim-outputs.ts)
+  const im = interimFormats(mainItem && docHasContent(mainItem.doc) ? mainItem.doc : null, p.formats, rb.entries);
+  if (im.interim) {
+    p = { ...p, formats: im.formats };
+    rb.code("out.job-interim", { doc: mainItem!.doc.name });
+  }
+  // vlna 25 kolo 7 (qr): předání BLOKOVÁNO = žádné STEP / PDF ze závěru běhu, jen .mncad (w25g/blocked-outputs.ts)
+  const bo = (await import("../w25g/blocked-outputs")).blockedFormats(mainItem && docHasContent(mainItem.doc) ? mainItem.doc : null, p.formats, rb.entries);
+  if (bo.blocked) {
+    p = { ...p, formats: bo.formats };
+    rb.code("out.handover-blocked", { doc: mainItem!.doc.name });
+  }
   const wanted = p.allDocs ? items : mainItem ? [mainItem] : [];
   const targets = wanted.filter((x) => docHasContent(x.doc));
   const targetIds = new Set(targets.map((x) => x.id));
@@ -309,11 +336,20 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   if (strictStop(rb, rb.entries, strict)) return { docs };
   if (p.noOutputOnError && rb.count("error") > 0) return { docs };
   const staging = strict ? new StagingSink(host.files) : null;
-  const outHost: EngineHost = staging ? { ...host, files: staging } : host;
+  const outFiles: FileSink = staging ?? host.files;
+  // závěr zapíše PDF / STEP / .mncad pod názvem, který běh už použil – jeden soubor, ne druhá kopie (out-dedupe.ts)
+  const outHost: EngineHost = { ...host, files: p.written ? runAliasSink(outFiles, p.written, p.prior) : outFiles };
   const beforeOut = rb.entries.length;
   for (const it of targets) {
-    if (!built.get(it.id) && !sketchOnly.has(it.id)) continue;
-    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => !sketchOnly.has(it.id) || f === "mncad")) {
+    if (!built.get(it.id) && !sketchOnly.has(it.id)) {
+      // kolo 16 (CLI16-08): nepostavený model – výstupy se nezapíší, ale nikdy tiše
+      const fmts = formatsFor(it.doc, p.formats);
+      if (fmts.length) rb.code("out.not-built", { doc: it.doc.name, args: [fmts.map((f) => (f === "mncad" ? ".mncad" : f.toUpperCase())).join(", ")], ...(it.id === mainItem?.id ? {} : { level: "note" as const }) });
+      continue;
+    }
+    // štítek původu výstupů závěru = přehrání deníku jako u `export step` ve skriptu (out-dedupe.ts `proveForOutputs`)
+    if (formatsFor(it.doc, p.formats).length) await proveForOutputs(host, ws, it.doc);
+    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mncad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
       const t1 = Date.now();
       hooks.opStart(null, `out:${fmt}`);
       try {
@@ -378,6 +414,9 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     });
     hooks.opEnd(null, "out:write", Date.now() - t1);
   }
+  // vlna 25 kolo 14 (drw5, T05): řádek D po zápisu výstupů (soubor přepsaný nynější revizí už není `stale=export`)
+  // a ℹ nabídka revize u nevydaného listu, jehož soubor odešel ze starší revize modelu (w25drw5/drawing-revision.ts)
+  if (p.written) (await import("../w25drw5/drawing-revision")).afterOutputs(docs, items.map((x) => x.doc), p.written(), rb);
   return { docs, ...(share ? { share } : {}) };
 }
 
@@ -476,7 +515,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   let mem: MemoryFiles | null = null;
   try {
     if (req.out.kind === "dir") sink = CliFileSink.create(req.out.dir);
-    else sink = mem = memoryFileSink();
+    else sink = mem = memoryFileSink({ replace: true }); // jeden běh = jeden soubor na název (vlna 25 kolo 4)
   } catch (e) {
     post({ t: "failed", id, error: tr("výstupní složku „{0}“ nelze použít: {1}", req.out.kind === "dir" ? req.out.dir : "-", errText(e)) });
     return;
@@ -485,6 +524,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const inputs = req.inputs.kind === "dirs" ? new CliFileSource(req.inputs.roots, req.inputs.explicit) : memoryFileSource(req.inputs.files);
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) };
+  if (req.out.kind === "dir") host.outScan = outScanOf(req.out.dir); // vlna 25 kolo 4 (hook2): druhá linie proti obejití
   const rb = new ReportBuilder({ lang: req.lang, lines: scriptLines(req.script), strict: !!req.strict });
   // identita běhu (vlna 22, bod 12): id + revize vstupu (klíč dokumentu a revize modelu před během – relace / --resume)
   const run: RunStamp = { id: req.runId ?? "r1", inputRev: inputRevOf(ws.docKey(), ws.present()) };
@@ -503,6 +543,8 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       return;
     }
   }
+  // kolo 16 (CLI16-03): snímek relace pro přerušení / limit (jen CLI se složkou a relací)
+  const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
@@ -516,6 +558,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       sentEntries = rb.entries.length;
       sentFiles = files.length;
       live?.sync(cur);
+      snap?.(line, cur);
     },
   };
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)
@@ -525,12 +568,29 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   });
   // listy výkresů spočítané v běhu (`výkres export pdf dokument`) převezme `--formats pdf` téhož dokumentu (jen v tomto běhu)
   const closeSheets = sheetCacheScope();
+  const closeDrawingMemo = drawingMemoScope();
+  // kolo 11 (msg3, bod 6): platné výstupy dřívějších běhů ve složce – snímek PŘED během (soubory tohoto běhu se nesjednocují)
+  const priorSnap = req.out.kind === "dir" && !req.aliasPrior ? (await import("../w25jobfix/mcp-job")).priorOutputs(req.out.dir) : null;
   try {
     await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
     if (live) await live.finish();
     live = null;
-    const fin = await finishRun(ws, host, rb, { formats: req.formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict }, hooks);
-    if (sink instanceof CliFileSink) for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
+    // vlna 25 kolo 8 (jobfix): MCP `run` v zakázce zapíše .mncad / výstupy předání jako CLI; `export` jedno jméno na výstup
+    const jf = req.jobOutputs || req.aliasPrior ? await import("../w25jobfix/mcp-job") : null;
+    const formats = jf && req.jobOutputs ? jf.jobRunFormats(ws.present(), req.formats) : req.formats;
+    // kolo 11 (msg3, bod 6): i CLI `--resume` / `--open` do téže složky – závěr běhu převezme jediný platný název DŘÍVĚJŠÍHO
+    // běhu („Lista_vykres.pdf“ z `výkres export pdf`), místo aby vedle něj zapsal „Lista výkres.pdf“ (snímek před během)
+    const prior = jf && req.aliasPrior && req.out.kind === "dir" ? ((d: string) => () => jf.priorOutputs(d))(req.out.dir) : priorSnap ? () => priorSnap : undefined;
+    const fin = await finishRun(ws, host, rb, { formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, written: writtenList, ...(prior ? { prior } : {}) }, hooks);
+    if (sink instanceof CliFileSink) {
+      for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
+      // soubory dřívějších běhů: táž revize = přepsáno, jiná = „(stará revize …)“ (cli/out-revisions.ts)
+      const docs = ws.listDocs();
+      sink.settle((f) => f.modelRev ?? ((d) => (d ? modelRev(d) : null))(docs.find((x) => x.doc.name === f.doc)?.doc));
+      for (const x of sink.replaced) rb.code("out.replaced", { args: [x.name, x.rev ?? "?"] });
+      for (const x of sink.superseded) rb.code("out.superseded", { args: [x.name, x.rev ?? "?", x.to, x.newRev ?? "?"] });
+      for (const x of sink.staleDoc) rb.code("out.stale-doc", { args: [x.name, x.rev, x.to, x.newRev] }); // kolo 16 (CLI16-01)
+    }
     // pojistka přísného režimu: ⚠/✗ v přísném úseku z jakékoli cesty, kterou smyčka nezastavila, je STOP (hlavička, JSON
     // `stopped`, kód 2) – podle stavu na řádku záznamu jako smyčka enginu (úseky za `přísně vyp` / před `přísně` nevadí)
     strictStop(rb, rb.entries, req.strict);
@@ -539,12 +599,15 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     const m = memorySample();
     rb.memory(Math.max(m.rssMB, m.heapMB));
     rb.run = { ...run, state: "done" };
-    const report = rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) });
+    // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (main.ts finishOutput)
+    // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
+    const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save());
+    const report = attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present());
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
-    const session = req.saveSession ? ws.save() : undefined;
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {
     if (live) await live.finish().catch(() => undefined);
+    closeDrawingMemo();
     closeSheets();
     stopProgress();
   }
@@ -561,7 +624,8 @@ export function agentExamples(): { src: string; text: string }[] {
   AGENT_COMMANDS.forEach((c, i) => {
     for (const part of c.cmd.split(" · ")) if (part.trim()) out.push({ src: `AGENT_COMMANDS[${i}]`, text: part.trim() });
   });
-  const re = /```[^\n]*\n([\s\S]*?)```/g;
+  // bloky `mncad-cli` / `mncad-mcp` / `mncad-file` (cad/agent-path.ts) nejsou příkazy MNCADu – provádí je test dokumentace
+  const re = /```(?!mncad-)[^\n]*\n([\s\S]*?)```/g;
   let m: RegExpExecArray | null;
   let n = 0;
   while ((m = re.exec(AGENT_GUIDE))) {
@@ -685,6 +749,14 @@ export async function jobMain(): Promise<void> {
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`
   // – požadavky do ukončení vlákna hned skončí chybou pádu)
   kernel.onRestart((_reason, raw) => post({ t: "fatal", error: loading ? loadError(raw, init.wasm) : raw }));
+  // kolo 14 (integrace, souhra stab × cad-cli): nezachycená výjimka vlákna – Node vlákno neukončí hned, stihne poslat další
+  // zprávy (konec rozpracované operace, další řádky) a hlídač, který pád uzavírá až na `exit`, pak hlásil pád na L-.
+  // Pád se proto ohlásí zprávou na TÉMŽE kanálu hned v okamžiku výjimky (za všemi zprávami poslanými před ní, před všemi
+  // dalšími) a vlákno skončí – hlídač složí protokol přesně ze stavu v okamžiku pádu (w25int14/job-crash-line).
+  process.on("uncaughtException", (e) => {
+    post({ t: "fatal", error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
+    process.exit(1);
+  });
   try {
     await kernel.init();
   } catch (e) {

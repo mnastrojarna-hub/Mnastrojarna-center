@@ -161,7 +161,7 @@ describe("regrese: 2D výkres a rozsah „vše“", () => {
 describe("kontrola exportu (kernel.exportStats)", () => {
   const box = { solids: 1, volume: 6000, bbox: [[0, 0, 0], [30, 20, 10]] as [[number, number, number], [number, number, number]] };
   beforeEach(() => resetExportChecks());
-  it("věrná kopie; opakovaný export nezměněného modelu z paměti; změna modelu / jiný formát = nová kontrola; neúspěch se nepamatuje", async () => {
+  it("věrná kopie; opakovaný export stejného souboru z paměti; změna modelu, formátu nebo dat = nová kontrola", async () => {
     // soubor s rychlou kontrolou platnosti (valid: true) – bez ní je kontrola od 22c kolo 7 jen ℹ „nezkontrolována“, ne ✓
     const exportStats = vi.fn(async () => ({ model: box, file: { ...box, volume: 6000.000001, valid: true } }));
     const k = { exportStats };
@@ -170,16 +170,19 @@ describe("kontrola exportu (kernel.exportStats)", () => {
     expect(a.ok).toBe(true);
     // jen rychlá kontrola (přesná neproběhla) = ℹ „PŘESNĚ NEOVĚŘENO“, ne ✓ (vlna 24, Q-B06)
     expect(a.line).toMatch(/^ℹ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 6[\s ]000 mm³.*PŘESNĚ NEOVĚŘENO/);
-    const b = await verifyExport(k as never, { ...d, name: "Jiný název" }, new Uint8Array(2), "step");
+    const b = await verifyExport(k as never, { ...d, name: "Jiný název" }, new Uint8Array(1), "step");
     expect(b.line).toMatch(/\(model od minulé kontroly beze změny\)$/);
     expect(exportStats).toHaveBeenCalledTimes(1);
     // záznam exportu v dokumentu (vlna 22 D2 – `outputs` se mění po každém exportu) model nemění → stále z paměti
-    const rec = await verifyExport(k as never, { ...d, outputs: [{ format: "step", file: "Deska.step", modelRev: "r·000000", sig: "x", at: "2026-11-20T10:00:00Z" }] } as never, new Uint8Array(3), "step");
+    const rec = await verifyExport(k as never, { ...d, outputs: [{ format: "step", file: "Deska.step", modelRev: "r·000000", sig: "x", at: "2026-11-20T10:00:00Z" }] } as never, new Uint8Array(1), "step");
     expect(rec.line).toMatch(/\(model od minulé kontroly beze změny\)$/);
     expect(exportStats).toHaveBeenCalledTimes(1);
     await verifyExport(k as never, part("Deska", 31), new Uint8Array(1), "step");
     await verifyExport(k as never, d, new Uint8Array(1), "brep");
     expect(exportStats).toHaveBeenCalledTimes(3);
+    exportStats.mockResolvedValueOnce({ model: box, file: { ...box, volume: 5000, valid: false } });
+    expect(await verifyExport(k as never, d, new Uint8Array([1]), "step")).toMatchObject({ ok: false, unusable: true });
+    expect(exportStats).toHaveBeenCalledTimes(4);
     const bad = vi.fn(async () => ({ model: box, file: { ...box, volume: 5000 } }));
     const c = await verifyExport({ exportStats: bad } as never, part("Jiná", 40), new Uint8Array(1), "step");
     expect(c.ok).toBe(false);

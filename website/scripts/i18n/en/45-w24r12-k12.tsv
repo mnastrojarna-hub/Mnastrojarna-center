@@ -1,0 +1,8 @@
+# vlna 24 kolo 12 – stopa k12: položka setbacku (R8) a plocha volného tvaru bez určení (R21) – INT3-SETBACK-LIST
+{0} · plochy přechodů {1} – určeno parametrem setback	{0} · transition faces {1} – defined by the setback parameter
+{0} (rohové přechody {1})	{0} (corner transitions {1})
+hodnota setbacku na listu není – popis zaoblení „{0}, {1}“ nebo poznámka (výkres dokótovat ji doplní)	the setback value is not on the sheet – fillet callout “{0}, {1}” or a note (drawing autodimension adds it)
+oblouk zaoblení {0} není v žádném pohledu vidět – hodnotu setbacku doplňte poznámkou: výkres poznámka "Rohové přechody {1}"	the fillet arc {0} is not visible in any view – add the setback value as a note: drawing note "Corner transitions {1}"
+označení závitu	thread designation
+plochy volného tvaru {0} ({1} mm²) na listu nic neurčuje (kóty, tabulka ani parametr) – tvar okótujte, nebo doplňte poznámku „tvar dle 3D modelu“ (výkres poznámka "Tvar dle 3D modelu")	free-form faces {0} ({1} mm²) are not defined by anything on the sheet (dimensions, table or parameter) – dimension the shape, or add the note “shape per 3D model” (drawing note "Shape per 3D model")
+pružina / šroubovice – tabulka pružiny	spring / helix – spring table

@@ -5,10 +5,11 @@
  * ℹ `drawing.tol-nonfunctional` (přesná tolerance na rozměru, který není funkční). Stejné pro `výkres stav`, vyhodnocení
  * listu na konci bloku / běhu, export a okno výkresu.
  */
+import { axSkipCovered, type AxSkip } from "./w25e/ax-skip";
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
 import type { AuxViewOpt } from "./drawing-views";
 import { nextViewLetter } from "./drawing-views-agent";
-import { agentToView, makeManualDim, viewToAgent } from "./drawing-marks";
+import { agentToView, makeManualDim, patchAnn, viewToAgent } from "./drawing-marks";
 import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { isAuxDim } from "./dim-tol";
 import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
@@ -16,8 +17,11 @@ import { annToSheet, dimLabel } from "./drawing";
 import { centerCheck } from "./drawing-centers";
 import { dimRuleIssues } from "./drawing-dimrules";
 import { clearDims, type ClearMove } from "./drawing-dims-clear";
+import { facesText } from "./dim-brep";
+import { setbackText } from "./dim-freeform";
 import { dimDupRank, dimDuplicates, dimSameMeaning } from "./drawing-dimdup";
 import { tr } from "./i18n";
+import { pcdSuggest } from "./w25drw6/pair-ring";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
 
@@ -50,6 +54,21 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
   const hid = hiddenDims(res.views, anns);
   if (hid.length) r.hidden = hid;
   return r;
+}
+
+/** Ověření jedné navržené pomocné kóty bez přepočtu geometrie listu. */
+export function dimAuxGuard(doc: CadDoc, res: DrawingResult, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, baseline?: DimCompleteResult | null): (a: DrawingAnnotation) => boolean {
+  let required: Set<string> | undefined;
+  let centers: number | undefined;
+  return (a) => {
+    const aux = patchAnn(a, { aux: true });
+    const next = anns.map((item) => (item === a ? aux : item));
+    required ??= new Set((baseline === undefined ? sheetDimCheck(doc, res, anns, o) : baseline)?.items.filter((q) => !isMissing(q)).map((q) => q.id));
+    const candidate = sheetDimCheck(doc, res, next, o);
+    if (candidate?.items.some((q) => isMissing(q) && required!.has(q.id))) return false;
+    centers ??= centerCheck(res.views, anns, o).ok;
+    return centerCheck(res.views, next, o).ok >= centers;
+  };
 }
 
 /**
@@ -113,6 +132,16 @@ export function hiddenDimTexts(r: DimCompleteResult | null): string[] {
 
 const itemShort = itemText;
 
+/**
+ * vlna 24, kolo 12 (INT3-SETBACK-LIST, R21): obecné plochy volného tvaru, které na listu nic neurčuje (kóty, tabulka ani
+ * parametr) a list nemá poznámku „tvar dle 3D modelu“ – ⚠ otevřený bod výstupu (stav PRACOVNÍ, export, výkres stav)
+ */
+export function freeformTexts(r: DimCompleteResult | null): string[] {
+  const f = r?.freeform;
+  if (!f || f.noted || !f.faces.length) return [];
+  return [tr("plochy volného tvaru {0} ({1} mm²) na listu nic neurčuje (kóty, tabulka ani parametr) – tvar okótujte, nebo doplňte poznámku „tvar dle 3D modelu“ (výkres poznámka \"Tvar dle 3D modelu\")", facesText(f.faces), Math.round(f.area).toString())];
+}
+
 /** text hlášení neúplných kót: počet a seznam (nejvýš 6) */
 export function incompleteText(r: DimCompleteResult): string {
   const miss = missingItems(r);
@@ -129,7 +158,7 @@ export const incompleteWarning = (r: DimCompleteResult) => tr(DIMS_INCOMPLETE_KE
 /** varování listu pro export (cad/drawing-export.ts `renderSheet`): neúplné kóty a funkční prvky bez tolerance */
 export function dimExportWarnings(r: DimCompleteResult | null): string[] {
   if (!r) return [];
-  return [...(dimsIncomplete(r) ? [incompleteWarning(r)] : []), ...dimCheckIssues(r, { withTol: true }).filter((i) => i.kind === "tolerance-missing").map((i) => i.text), ...overdetTexts(r), ...hiddenDimTexts(r)];
+  return [...(dimsIncomplete(r) ? [incompleteWarning(r)] : []), ...dimCheckIssues(r, { withTol: true }).filter((i) => i.kind === "tolerance-missing").map((i) => i.text), ...overdetTexts(r), ...hiddenDimTexts(r), ...freeformTexts(r)];
 }
 
 /**
@@ -165,6 +194,7 @@ export function dimCheckIssues(r: DimCompleteResult | null, o: { sheetId?: strin
     out.push({ level: "warn", code: "drawing.tolerance-missing", kind: "tolerance-missing", text: tr("funkční prvky a základny označené na starší revizi modelu ({0}) se nekontrolují – označte je znovu (funkční F… / základna A F…)", r.tol.stale), data: data({ functional: true, stale: r.tol.stale }), ...base });
   for (const [i, t] of overdetTexts(r).entries()) out.push({ level: "warn", code: "drawing.dim-chain-closed", kind: "other", text: t, data: data({ ids: [r.overdet![i].ann], item: r.overdet![i].item }), ...base });
   for (const [i, t] of hiddenDimTexts(r).entries()) out.push({ level: "warn", code: "drawing.warning", kind: "other", text: t, data: data({ ids: [r.hidden![i].ann], view: r.hidden![i].view, alt: r.hidden![i].alt }), ...base });
+  for (const t of freeformTexts(r)) out.push({ level: "warn", code: "drawing.warning", kind: "other", text: t, data: data({ faces: r.freeform!.faces, area: Math.round(r.freeform!.area), freeform: true }), ...base });
   if (r.tol.over.length) out.push({ level: "note", code: "drawing.tol-nonfunctional", kind: "tol-nonfunctional", text: r.tol.over.map((x) => `${x.label} ${x.tol}`).join(", "), data: data({ anns: r.tol.over.map((x) => x.ann) }), ...base });
   return out;
 }
@@ -230,8 +260,8 @@ export const needsHoleAux = (q: DimReq, views: readonly PlacedView[]) =>
  * pohled, řez) a kontrola kót (R8) nepostrádá její Ø ani úhel osy; kužel – úhly kuželů (R8) jsou okótované a průměry konců
  * kuželů jsou na listu jako kóta Ø. Bez kontroly (sestava) nic. Texty hlášení „vynecháno“, které odpadnou.
  */
-export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[] } | undefined, views: readonly PlacedView[], anns: readonly DrawingAnnotation[], dc: DimCompleteResult | null): Set<string> {
-  const out = new Set<string>();
+export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[]; axSkipped?: AxSkip[] } | undefined, views: readonly PlacedView[], anns: readonly DrawingAnnotation[], dc: DimCompleteResult | null): Set<string> {
+  const out = axSkipCovered(rep?.axSkipped, dc);
   if (!dc || !rep?.angSkipped?.length) return out;
   const miss = missingItems(dc);
   for (const sk of rep.angSkipped) {
@@ -275,7 +305,7 @@ export function withGroupCount(item: DimReq, ann: DrawingAnnotation): DrawingAnn
  * z tělesa jako popis s odkazem; `n` = pořadí návrhu téhož druhu v pohledu (odsazení řady). Chybu hlásí výjimkou.
  */
 export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, item: DimReq, dim: DimSuggestion, n: number): DrawingAnnotation {
-  if (dim.kind === "callout") return { id: uid(), view: dim.view, type: "callout", tip: dim.tip, at: dim.at, lines: dim.lines };
+  if (dim.kind === "callout") return { id: uid(), view: dim.view, type: "callout", tip: dim.tip, at: dim.at, lines: dim.lines, ...(dim.circle ? { circle: dim.circle } : {}) };
   if (dim.kind === "angle") {
     // úhel (M1-18): oblouk kóty v poloměru `r` od průsečíku ramen (vrchol kužele mimo díl), jinak 12 mm listu (+ řada)
     const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
@@ -471,8 +501,11 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       }
       // celkový rozměr: konce na vrcholech pohledu (ne ve volném rohu obálky); ostatní: opora o vrcholy, když návrh sám neprojde
       const anchored = anchorSuggestion(res.views, dim0);
-      const tries = anchored ? (item.id.startsWith("overall:") ? [anchored, dim0] : [dim0, anchored]) : [dim0];
-      const dim = tries[0];
+      const tries0 = anchored ? (item.id.startsWith("overall:") ? [anchored, dim0] : [dim0, anchored]) : [dim0];
+      // vlna 25 kolo 15 (drw6 bod 6): poloha díry kruhového pole – nejdřív Ø roztečné kružnice (uzná-li ji kontrola), pak délková
+      const pcdT = item.kind === "pos" ? pcdSuggest(item.pcd, res.views, projQ) : null;
+      const tries: DimSuggestion[] = pcdT ? [pcdT, ...tries0] : tries0;
+      const dim = tries0[0]; // řada a odsazení podle délkového návrhu (beze změny proti dřívějšku)
       const key = `${dim.view}:${dim.kind}`;
       // řada pokračuje za kótami téhož pohledu a směru, které na listu už jsou (nepřekrývat je)
       const base = per.get(key) ?? (LIN.has(dim.kind) ? anns.filter((a) => a.type === "dim" && a.view === dim.view && a.kind === dim.kind && !a.auto).length : 0);
@@ -651,6 +684,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
 
 /** proč kontrola pro položku kótu nenavrhla (Q-X6 – u každé položky důvod) */
 function noSuggestionWhy(q: DimReq): string {
+  if (q.setback) return tr("oblouk zaoblení {0} není v žádném pohledu vidět – hodnotu setbacku doplňte poznámkou: výkres poznámka \"Rohové přechody {1}\"", q.setback.radii.map((r) => `R${String(r).replace(".", ",")}`).join(", "), setbackText(q.setback));
   if (q.ang) return q.why ?? tr("úhel nejde okótovat automaticky – v pohledu, kde je vidět skutečně, chybí hrana nebo osa pro rameno kóty; zadejte ho ručně: výkres kóta úhel pohled <pohled> x1 y1 x2 y2 x3 y3 x4 y4");
   if (q.byValue) return tr("rozměr je známý jen hodnotou z historie modelu (bez geometrie na listu)");
   if (q.entity?.t === "round" && q.brepGeom?.tori?.length && !q.brepGeom.cyls?.length) return tr("poloměr anuloidu (toroidní drážka, zaoblení rotační hrany) se kótuje v pohledu kolmém na osu, kde je obrys průřezu oblouk – na listu takový pohled není; přidejte ho, nebo kótujte ručně: výkres kóta poloměr pohled <pohled> střed x y r R");

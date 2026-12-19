@@ -19,6 +19,11 @@
  *                                                 zneplatnil (revoked) | 403 dotaz z cizí stránky | 429 příliš mnoho
  *                                                 neúspěšných dotazů
  *   DELETE ?id=<id>                    (hlavička X-Delete-Token nebo ?del=) → {"ok":true}
+ *   GET    ?origin=<id>                           → {"ok":true,"signed":false} | {"ok":true,"signed":true,"valid",
+ *                                                 "origin","sha","at"[,"why"]} – podpis štítku původu (vlna 25, A10):
+ *                                                 POST nového sdílení s hlavičkou X-MNCAD-Origin (strojový štítek) se
+ *                                                 po dokončení podepíše HMAC-SHA256 (štítek + SHA-256 uložených bajtů);
+ *                                                 klíč .origin-key vznikne v datové složce při prvním použití
  *
  * Data: přednostně MIMO webový kořen (o úroveň výš: <rodič DOCUMENT_ROOT>/cad-share-data), jinak složka „data“ vedle
  * tohoto skriptu chráněná .htaccess (Require all denied / Deny from all) + index.html. Soubory nikdy nejsou spustitelné
@@ -420,6 +425,56 @@ function mn_secret()
     }
     return $s;
 }
+/**
+ * Podpis štítku původu (vlna 25, A10): klíč HMAC vznikne na serveru při prvním použití (náhodných 32 bajtů – openssl,
+ * mn_random_bytes) v datové složce chráněné .htaccess (mn_protect); v repozitáři ani v odpovědích nikdy není.
+ */
+function mn_origin_key()
+{
+    $f = mn_data_dir() . '/.origin-key';
+    $s = @file_get_contents($f);
+    if ($s === false || strlen($s) < 64) {
+        $s = bin2hex(mn_random_bytes(32));
+        $fh = @fopen($f, 'x');
+        if ($fh) {
+            fwrite($fh, $s);
+            fclose($fh);
+            @chmod($f, 0600);
+        } else {
+            // souběh dvou prvních nahrání: platí klíč, který se zapsal první
+            $t = @file_get_contents($f);
+            if ($t !== false && strlen($t) >= 64) $s = $t;
+            else @file_put_contents($f, $s, LOCK_EX);
+        }
+    }
+    return $s;
+}
+/** štítek z hlavičky X-MNCAD-Origin: jen strojový tvar `origin=… job=… journal=… …` v ASCII, nejvýš 600 znaků */
+function mn_origin_header()
+{
+    $o = trim((string)(isset($_SERVER['HTTP_X_MNCAD_ORIGIN']) ? $_SERVER['HTTP_X_MNCAD_ORIGIN'] : ''));
+    if ($o === '' || strlen($o) > 600) return '';
+    if (!preg_match('/^origin=(native|imported|undetermined) job=\S+ journal=\S+ n=\d+ geo=\S+ dims=\S+ rev=\S+ imports=[\x21-\x7e]+$/D', $o)) return '';
+    return $o;
+}
+/** podpis: id záznamu, štítek, SHA-256 uložených bajtů a čas podpisu */
+function mn_origin_mac($id, $origin, $sha, $at)
+{
+    return hash_hmac('sha256', "mncad-origin-v1\n" . $id . "\n" . $origin . "\n" . $sha . "\n" . $at, mn_origin_key());
+}
+/** po dokončení nahrávání: podepíše štítek s otiskem uložených bajtů (záznam bez štítku zůstane beze změny) */
+function mn_origin_seal(array $m, $id, $bin)
+{
+    if (empty($m['origin'])) return $m;
+    $sha = hash_file('sha256', $bin);
+    if ($sha === false) return $m;
+    $at = time();
+    $m['osha'] = $sha;
+    $m['oat'] = $at;
+    $m['osig'] = mn_origin_mac($id, (string)$m['origin'], $sha, $at);
+    return $m;
+}
+
 /**
  * Klíč klienta pro počítadla: IPv4 celá adresa; IPv6 jen předpona /64 – jedna přípojka (domácí linka, VPS) má celou
  * síť /64, tedy 2^64 adres, a s limitem na adresu by žádný limit neměla. IPv4 zapsaná jako IPv6 (::ffff:a.b.c.d) se
@@ -987,6 +1042,26 @@ if ($method === 'GET' && isset($_GET['ping'])) {
     mn_json(200, ['ok' => true, 'v' => 2, 'max_bytes' => mn_max_bytes(), 'chunk_bytes' => mn_chunk_bytes(), 'max_days' => MN_MAX_DAYS]);
 }
 
+// ověření podpisu štítku původu (vlna 25, A10): platí jen s nezměněnými uloženými bajty a nezměněným štítkem
+if ($method === 'GET' && isset($_GET['origin'])) {
+    $id = mn_str_param('origin');
+    if (!mn_valid_id($id)) mn_fail(400, 'invalid_id');
+    if (!mn_same_origin()) mn_fail(403, 'cross_origin');
+    if (($retry = mn_miss(false)) !== null) mn_miss_fail($retry);
+    $p = mn_paths($id);
+    $m = mn_read_meta($p['meta']);
+    if (!$m || empty($m['done']) || !is_file($p['bin'])) mn_miss_reply(404, 'not_found');
+    if ((int)$m['exp'] < time()) mn_fail(410, 'expired');
+    if (empty($m['origin']) || empty($m['osig'])) mn_json(200, ['ok' => true, 'signed' => false]);
+    $sha = hash_file('sha256', $p['bin']);
+    $why = '';
+    if ($sha !== (string)$m['osha']) $why = 'content_changed';
+    elseif (!hash_equals((string)$m['osig'], mn_origin_mac($id, (string)$m['origin'], (string)$sha, (int)$m['oat']))) $why = 'signature_invalid';
+    $out = ['ok' => true, 'signed' => true, 'valid' => $why === '', 'origin' => (string)$m['origin'], 'sha' => (string)$sha, 'at' => (int)$m['oat']];
+    if ($why !== '') $out['why'] = $why;
+    mn_json(200, $out);
+}
+
 if ($method === 'GET') {
     $id = mn_str_param('id');
     if (!mn_valid_id($id)) mn_fail(400, 'invalid_id');
@@ -1072,6 +1147,7 @@ if ($method === 'POST') {
         if ($done) {
             @rename($p['part'], $p['bin']);
             $m['done'] = true;
+            $m = mn_origin_seal($m, $id, $p['bin']);
             mn_write_meta($p['meta'], $m);
         }
         mn_json(200, ['id' => $id, 'size' => $size, 'done' => $done]);
@@ -1096,6 +1172,8 @@ if ($method === 'POST') {
     $tok = mn_rand62(24);
     $now = time();
     $m = ['v' => 1, 'exp' => $now + $days * 86400, 'del' => hash('sha256', $tok), 'total' => $total, 'created' => $now, 'done' => false];
+    $origin = mn_origin_header();
+    if ($origin !== '') $m['origin'] = $origin;
     if ($clientId !== '') {
         // id od prohlížeče: záznam se založí výhradně (fopen „x“) – existující id se nikdy nepřepíše. Dotaz se počítá
         // do limitu nových sdílení (výše), takže se tudy nedá levně zjišťovat, která id existují.
@@ -1139,6 +1217,7 @@ if ($method === 'POST') {
     if ($done) {
         @rename($p['part'], $p['bin']);
         $m['done'] = true;
+        $m = mn_origin_seal($m, $id, $p['bin']);
         mn_write_meta($p['meta'], $m);
     }
     @file_put_contents("$d/.usage", (string)($usage + $total), LOCK_EX);

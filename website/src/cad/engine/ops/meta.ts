@@ -48,6 +48,7 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
   if (moved.length) coded(ctx, "drawing.note-to-title", { text: scopedText("drawing.note-to-title", tr("materiál"), tr("„{0}“ → materiál „{1}“, {2} (údaje razítka se do označení materiálu nepíšou)", op.patch.materialName ?? "", patch.materialName ?? "", moved.join(", "))) });
   const nameBad = typeof patch.name === "string" ? docNameIssue(patch.name) : null;
   if (nameBad) coded(ctx, nameBad.code, { text: scopedText(nameBad.code, tr("název dílu"), nameBad.text) });
+  if (typeof patch.name === "string") (await import("../../w25r24z/handover-agent-text")).flagAgentText(ctx, "name", patch.name, true); // kolo 10 (r24z, V9-3; včasná kontrola – plná při předat)
   r.changed = true;
   const d = r.doc;
   if (patch.materialName !== undefined) {

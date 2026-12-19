@@ -6,6 +6,7 @@
 import { gearTableReport } from "@/cad/agent-gears-table";
 import { tr } from "@/cad/i18n";
 import { registerExtUi } from "./registry";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 registerExtUi("gear.table", {
   action: (api) => {
@@ -13,6 +14,7 @@ registerExtUi("gear.table", {
       api.notice(tr("Tabulka ozubení"), gearTableReport(api.doc, "*").join("\n"));
     } catch (e) {
       api.flash((e as Error).message);
+      reportGuiError("model.gear-table", e);
     }
   },
 });

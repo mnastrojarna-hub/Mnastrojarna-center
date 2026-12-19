@@ -5,9 +5,10 @@
  * přes `writeSaved`); zde zůstává jen to, co volá API aplikace mimo textové příkazy.
  */
 import { tr } from "@/cad/i18n";
-import { fileLogLine, formatLabel, FORMAT_EXT, outFileName, type OutFileInfo } from "@/cad/agent-out";
+import { fileLogLine, formatLabel, type OutFileInfo } from "@/cad/agent-out";
 import { codeText } from "@/cad/engine/codes";
-import { plainName, projectFile } from "@/cad/engine/files";
+import { projectFile } from "@/cad/engine/files";
+import { projectFileName } from "@/cad/w25g/project-name";
 import type { CadDoc } from "@/cad/types";
 import { writeSaved } from "@/lib/save-file";
 
@@ -21,7 +22,7 @@ export type OutHost = {
 
 /** projekt .mncad do Stažených bez dialogu (`window.mncad.save`); kontrola: soubor jde zpět přečíst jako projekt */
 export async function saveProjectFile(d: CadDoc, name: string | undefined, host?: OutHost, what = tr("uloženo")): Promise<OutFileInfo> {
-  const p = projectFile(d, outFileName(name, plainName(d.name), FORMAT_EXT.mncad));
+  const p = projectFile(d, projectFileName(name, d.name));
   await writeSaved({ name: p.name, handle: null }, p.data as BlobPart, p.mime);
   host?.markSaved?.(d);
   const log = [fileLogLine(what, p.name, p.data.length, formatLabel("mncad")), tr("  ✓ kontrola: projekt jde znovu otevřít – „{0}“, {1} {2}", p.docName, p.count, p.asm ? tr("komponent") : tr("prvků"))];

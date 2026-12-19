@@ -21,6 +21,7 @@ import { countCrossings, segmentHitsCircle, segmentsCross } from "./drawing-ball
 import { tr } from "./i18n";
 import type { Vec2 } from "./types";
 import { dimTextCrossings } from "./drawing-overlaps-dim";
+import { textOverlapTip } from "./w25mcpx/overlap-tip";
 
 export type OverlapKind = "balloon-balloon" | "balloon-text" | "balloon-table" | "balloon-frame" | "balloon-geometry" | "leader-balloon" | "leader-anchor" | "leader-dim" | "text-text" | "text-geometry" | "text-axis" | "table-geometry" | "text-frame" | "table-frame" | "text-dim";
 export const OVERLAP_KINDS: OverlapKind[] = ["balloon-balloon", "balloon-text", "balloon-table", "balloon-frame", "balloon-geometry", "leader-balloon", "leader-anchor", "leader-dim", "text-text", "text-geometry", "text-axis", "table-geometry", "text-frame", "table-frame", "text-dim"];
@@ -276,7 +277,7 @@ export function overlapKindText(k: OverlapKind): string {
 
 /** název tabulky listu do hlášení (VYK-V13): kód druhu → „tabulka revizí“, „kusovník“ … */
 const tableName = (kind: string): string =>
-  kind === "bom" ? tr("kusovník") : kind === "revisions" ? tr("tabulka revizí") : kind === "holes" ? tr("tabulka děr") : kind === "springs" ? tr("tabulka údajů pružiny") : kind === "title" ? tr("razítko") : kind;
+  kind === "bom" ? tr("kusovník") : kind === "revisions" ? tr("tabulka revizí") : kind === "holes" ? tr("tabulka děr") : kind === "springs" ? tr("tabulka údajů pružiny") : kind === "title" ? tr("razítko") : kind === "r23" ? tr("tabulka kót k potvrzení (r23)") : kind;
 
 /** rada k překryvu jiné tabulky než kusovníku (VYK-V13): `view` = přes pohled, jinak přes značku rámu */
 function tableTip(kind: string, view: boolean): string {
@@ -299,7 +300,7 @@ export function overlapAdvice(o: SheetOverlaps): string {
   if (k["table-frame"] && (tf.has("bom") || !tf.size)) tips.push(tr("tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list) nebo jiný formát"));
   if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list) nebo větší formát"));
   for (const t of new Set([...tf, ...tg])) if (t !== "bom") tips.push(tableTip(t, tg.has(t)));
-  if (k["text-text"] || k["text-geometry"] || k["text-axis"] || k["text-frame"] || k["text-dim"]) tips.push(tr("posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)"));
+  if (k["text-text"] || k["text-geometry"] || k["text-axis"] || k["text-frame"] || k["text-dim"]) tips.push(textOverlapTip()); // vlna 25 kolo 12 (mcpx): jen úpravy, které výkres upravit u daného druhu přijme
   return tips.join("; ");
 }
 

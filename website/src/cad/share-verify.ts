@@ -9,6 +9,7 @@
  * Úložiště pro odkaz s kódem / `#q=` = `<origin odkazu>/cad/share/` (odkaz z jiného webu se ověří u svého webu), u samotného
  * kódu úložiště hostitele (`selfStoreBase`).
  */
+import { sharedHandover, type SharedHandover } from "./share-handover";
 import { tr } from "./i18n";
 import { openErrorText, openShareLink, parseShareInput, SELF_STORE_PATH, shareCodeProblem, type OpenResult, type ParsedShare, type ShareDamage, type ShareMode, type ShareView } from "./share";
 import { shareContent, type ShareContent } from "./engine/share-content";
@@ -16,7 +17,7 @@ import { shareSnap, type ShareSnap } from "./share-stale";
 
 export type VerifyReason = Extract<OpenResult, { ok: false }>["reason"] | ShareDamage | "unrecognized";
 export type VerifyResult =
-  | { ok: true; url: string; chars: number; kind: ParsedShare["kind"]; mode: ShareMode; exp: string | null; view: ShareView; from?: string; content: ShareContent; /** snímek dokumentu v odkazu (R20 – share-stale.ts) */ snap?: ShareSnap }
+  | { ok: true; url: string; chars: number; kind: ParsedShare["kind"]; mode: ShareMode; exp: string | null; view: ShareView; from?: string; content: ShareContent; /** snímek dokumentu v odkazu (R20 – share-stale.ts) */ snap?: ShareSnap; /** stav předání (A21 – share-handover.ts) */ handover?: SharedHandover }
   | { ok: false; url: string; chars: number; kind?: ParsedShare["kind"]; reason: VerifyReason; text: string; exp?: string | null };
 
 const isoDay = (t: number | null | undefined) => (t ? new Date(t).toISOString().slice(0, 10) : null);
@@ -33,7 +34,7 @@ export function storeForLink(text: string): string | undefined {
 }
 
 /** Ověří odkaz (viz záhlaví). `password` = heslo odkazu; `store` = vynucené úložiště (testy). */
-export async function verifyShareLink(text: string, o: { password?: string; store?: string | null } = {}): Promise<VerifyResult> {
+export async function verifyShareLink(text: string, o: { password?: string; store?: string | null; /** false = bez kontroly stránky odkazu (w25replay/link-page.ts) */ page?: false } = {}): Promise<VerifyResult> {
   const url = String(text ?? "").trim();
   const parsed = parseShareInput(url);
   if (!parsed) {
@@ -46,8 +47,13 @@ export async function verifyShareLink(text: string, o: { password?: string; stor
   const store = o.store !== undefined ? o.store : storeForLink(url);
   const r = await openShareLink(parsed, o.password, store !== undefined ? { store } : {});
   if (r.ok) {
+    // vlna 25 kolo 6: i stránka odkazu, kterou příjemce otevře (w25replay/link-page.ts)
+    if ((parsed.kind === "code" || parsed.kind === "self") && o.page !== false) {
+      const pg = await (await import("./w25replay/link-page")).checkLinkPage(url);
+      if (pg && !pg.ok) return { ok: false, url, chars: url.length, kind: parsed.kind, reason: "notfound", text: pg.text };
+    }
     const p = r.payload;
-    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), snap: shareSnap(p.doc) };
+    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), snap: shareSnap(p.doc), ...(sharedHandover(p.doc) ? { handover: sharedHandover(p.doc)! } : {}) };
   }
   const reason: VerifyReason = r.reason === "invalid" && r.damage ? r.damage : r.reason;
   const t = r.reason === "password" && !o.password ? tr("Odkaz je chráněný heslem – ověřte ho s heslem: odkaz ověřit <odkaz> heslo <heslo>.") : openErrorText(r.reason, r.exp, parsed.kind, r);

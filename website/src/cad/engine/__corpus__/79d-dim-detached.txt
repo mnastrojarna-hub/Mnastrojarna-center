@@ -14,6 +14,7 @@ upravit "Kvádr 1" size=30;40;10
 smazat "Díra 1"
 výkres stav
 #--- run
-výkres upravit a1 odsazení=10
-výkres smazat a2
+# vlna 25 kolo 5 (job): id kót jsou stálá – ruční kóty mají i po přegenerování Chytrých kót svá id z běhu 1 (a7, a8)
+výkres upravit a7 odsazení=10
+výkres smazat a8
 výkres stav

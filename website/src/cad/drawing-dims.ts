@@ -30,7 +30,11 @@ import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
+import { setbackFaces, setbackFeatures, setbackPatches, setbackText } from "./dim-freeform";
+import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
+import { smartLangTag } from "./w25drwm16/sheet-locale";
+import { drilledFromViewer } from "./w25a21e/hole-side"; // vlna 25 kolo 8: díra shora do čela se zubením
 
 export type SmartReport = {
   /** druh dílu podle geometrie */
@@ -57,6 +61,8 @@ export type SmartReport = {
    * „vynecháno“ odpadne (cad/drawing-dimcheck.ts `skipCovered`)
    */
   angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[];
+  /** rozměr kvádru bez viditelných hran v pohledech (text v `skipped`): kryje-li ho ruční kóta (R8 – cad/w25e/ax-skip.ts), hlášení odpadne */
+  axSkipped?: { featureId: string; axis: 0 | 1 | 2; lo: number; hi: number; text: string }[];
   /** pohledy, ve kterých se nevešly ani souřadnicové kóty (automatika přejde na tabulku děr) */
   ordFailed?: string[];
   /** pohled tabulky děr (polohy děr v tabulce na listu, ne kótami) */
@@ -77,7 +83,7 @@ export const ORDINATE_MIN = 12;
  * po prvním průchodu přešla na souřadnicové kóty / tabulku děr; `tableOnly` = pohled jediné tabulky děr listu (ostatní pohledy
  * v režimu tabulky dostanou souřadnicové kóty – tabulka na listu je jen jedna).
  */
-export type SmartOptions = { style?: "chain" | "baseline"; rotation?: ViewRotation; functional?: number[]; holes?: HoleDimMode; forceOrd?: string[]; forceTable?: string[]; tableOnly?: string };
+export type SmartOptions = { style?: "chain" | "baseline"; rotation?: ViewRotation; functional?: number[]; holes?: HoleDimMode; forceOrd?: string[]; forceTable?: string[]; tableOnly?: string; /** vlna 25 kolo 11 (drw): popisy mimo prodloužení hran pohledů (místo pro celkové kóty) */ corridors?: boolean };
 
 type PV = PlacedView & { cam: Cam };
 type HoleF = Extract<Feature, { type: "hole" }>;
@@ -123,7 +129,7 @@ export function smartGenKey(doc: CadDoc, views: Pick<PlacedView, "key" | "px" | 
   const lay = views.map((v) => `${v.key}:${v.px.toFixed(2)}:${v.py.toFixed(2)}:${v.s}`).join("|");
   // w15: kóty na tisíciny, funkční rozměry a kótování děr (jiné volby = přegenerovat)
   const w15 = `#w15r2${opts.functional?.length ? `#f${opts.functional.join(";")}` : ""}${opts.holes && opts.holes !== "auto" ? `#h${opts.holes}` : ""}`;
-  return hashText(`${model}#${lay}#${opts.style ?? "chain"}${w15}`);
+  return hashText(`${model}#${lay}#${opts.style ?? "chain"}${w15}${smartLangTag()}`); // kolo 16 (drwm, GUI16-04): jazyk listu
 }
 
 /** Bod skici (u; v) ve 3D (stejně jako replicad makePlane: XY → (u; v; d), XZ → (u; −d; v), YZ → (d; u; v)). */
@@ -279,6 +285,7 @@ type Ctx = {
   dropped: string[];
   ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
   angSkipped?: NonNullable<SmartReport["angSkipped"]>;
+  axSkipped?: NonNullable<SmartReport["axSkipped"]>;
   rot: ViewRotation;
   /** rotační díl: osa a čela (poloha příčných děr podél osy se kótuje od čela, ne od počátku modelu) */
   turn: { ax: GAxis; tMin: number; tMax: number; rMin: number; rMax: number } | null;
@@ -454,7 +461,9 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   // pomocné pohledy a řezy lomenou čarou (`aux:` / `cut:`) se kótují ručně
   const views = d.views.filter((v): v is PV => !!v.cam && !v.key.startsWith("m:") && !/^(aux|cut):/.test(v.key)).sort(byOrder);
   const size = Math.max(1e-6, ...g.bbox[1].map((v, i) => v - g.bbox[0][i]));
-  const c: Ctx = { doc, g, views, lay: new DimLayout(d), style: opts.style ?? "chain", skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
+  const lay = new DimLayout(d);
+  if (opts.corridors) lay.corridors = true; // vlna 25 kolo 11 (drw): w25drw/overall-corridor.ts
+  const c: Ctx = { doc, g, views, lay, style: opts.style ?? "chain", skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
   const turned = turnedAxis(g);
   const holeAxes: GAxis[] = [];
   if (turned) turnedDims(c, turned.ax, turned.R);
@@ -480,7 +489,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
     gen: smartGenKey(doc, d.views, opts),
     annotations,
     report: {
-      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}),
+      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}), ...(c.axSkipped?.length ? { axSkipped: c.axSkipped } : {}),
       ...(Object.keys(c.holeMode).length ? { holeMode: c.holeMode } : {}),
       ...(posSkipped.length ? { posSkipped } : {}),
       ...(c.ordFailed.length ? { ordFailed: c.ordFailed } : {}),
@@ -517,7 +526,8 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
   };
   // polohy děr (B12): nevešly se kóty od hran → souřadnicové kóty; nevešly se ani ty → tabulka děr (list s tabulkou)
   const auto = (so.holes ?? "auto") === "auto";
-  const run = (room: Partial<DrawingOptions>): Res => {
+  const run = (room: Partial<DrawingOptions>, so0: SmartOptions = so): Res => {
+    const so = so0;
     let x = once(room, so);
     if (auto) {
       const failed = new Set(x.smart.report.ordFailed ?? []);
@@ -535,6 +545,11 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
       const n = x.smart.report.holeN ?? {};
       const tv = sheetTable && tables.includes(sheetTable) ? sheetTable : [...tables].sort((a, b) => (n[b] ?? 0) - (n[a] ?? 0))[0];
       x = once({ ...room, holeTable: true, holeTableView: tv as ViewKey }, { ...so, forceTable: [tv], tableOnly: tv });
+    }
+    // vlna 25 kolo 11 (drw, A18): celková kóta vypadla – znovu s popisy mimo prodloužení hran pohledů (w25drw/overall-corridor.ts)
+    if (x.smart.report.ovSkipped?.length && !so.corridors) {
+      const y = run(room, { ...so, corridors: true });
+      if (y.smart.report.noRoom < x.smart.report.noRoom) x = y;
     }
     return x;
   };
@@ -993,7 +1008,8 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       // díra z protější strany (zespodu) a pohled z té strany na listu není: popis a polohy na skrytých kružnicích
       // s poznámkou strany („ze spodní strany“) – místo vynechání (závity zespodu desky bez pohledu spodní)
       fv = hiddenView;
-      side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
+      // vlna 25 kolo 8 (a21e): díra vrtaná od pozorovatele (čelo se zubením – vstup bez celé kružnice) není „ze spodní strany“
+      if (!drilledFromViewer(grp.f, hiddenView.cam.d)) side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
     }
     if (!fv) {
       // pohledy ve směru osy díry, které na listu nejsou; šikmá díra (osa mimo směry pohledů) → pomocný pohled
@@ -1028,6 +1044,10 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
         if (!equal) {
           const minGap = Math.min(...gaps);
           pcdLines.push(`${fmtDim(Math.round(((minGap * 180) / Math.PI) * 100) / 100)}°`);
+        } else {
+          // vlna 25 kolo 5 (A15): natočené pole – úhel první díry od osy pohledu místo kót X / Y (w25a21/pcd-angle.ts)
+          const a0 = startAngleDeg(angs, n);
+          if (a0 !== null) pcdLines.push(`${fmtDim(a0)}°`);
         }
         callQ(c, { key: pcdKey, view: fv.key, tip: circ.c, lines: pcdLines, circle: { c: circ.c, r: circ.r }, ring: { c: circ.c, r: circ.r } }, pcdLines[0]);
       }
@@ -1592,14 +1612,24 @@ function boxDims(c: Ctx) {
         used = true;
       }
       // hloubka odebrání ve směru pohledu (není-li skrz): popis „↧ h“ u obdélníku
-      if (used && f.mode === "cut" && need.has(kd)) {
+      // kolo 10 (msg2, cizí agent T02): jen když odebrání ústí do plochy, kterou pohled vidí (cam.d míří k pozorovateli) – kapsa
+      // shora v předním pohledu dřív dostala „↧20“ = šířku kapsy v Y se značkou hloubky; ta patří jako délka do horního pohledu
+      if (used && f.mode === "cut" && need.has(kd) && opensToward(v.cam.d, kd, lo, hi, blo, bhi, eps)) {
         const depth = hi[kd] - lo[kd];
         callQ(c, { key: `box:${f.id}:d`, view: v.key, tip: [(x0 + x1) / 2, y0], lines: [`↧${fmtDim(depth)}`], prefer: [0.7, -0.7] }, `${f.name} ↧${fmtDim(depth)}`);
         need.delete(kd);
       }
     }
-    for (const k of need) c.skipped.push(tr("{0}: rozměr {1} ({2}) není v žádném pohledu vidět viditelnými hranami – kótujte ručně", f.name, fmtDim(hi[k] - lo[k]), "XYZ"[k]));
+    for (const k of need) {
+      const text = tr("{0}: rozměr {1} ({2}) není v žádném pohledu vidět viditelnými hranami – kótujte ručně", f.name, fmtDim(hi[k] - lo[k]), "XYZ"[k]);
+      c.skipped.push(text);
+      (c.axSkipped ??= []).push({ featureId: f.id, axis: k as 0 | 1 | 2, lo: lo[k], hi: hi[k], text });
+    }
   }
+}
+/** odebraný kvádr ústí do plochy obálky dílu na straně pozorovatele pohledu (cam.d míří k pozorovateli) */
+function opensToward(d: Vec3, kd: number, lo: readonly number[], hi: readonly number[], blo: readonly number[], bhi: readonly number[], eps: number): boolean {
+  return d[kd] > 0 ? hi[kd] >= bhi[kd] - eps : lo[kd] <= blo[kd] + eps;
 }
 /** osa modelu (0 X, 1 Y, 2 Z), se kterou je směr rovnoběžný (jinak −1) */
 const axisOf = (d: Vec3) => [0, 1, 2].find((k) => Math.abs(Math.abs(d[k]) - 1) < 1e-6) ?? -1;
@@ -1622,7 +1652,11 @@ function edgeFeatureDims(c: Ctx) {
     }
     const cnt = n > 1 ? `${n}× ` : "";
     if (f.type === "fillet") {
-      const lines = [`${cnt}R${fmtDim(f.radius)}`];
+      // zaoblení se setbackem (vlna 24, kolo 12 – INT3-SETBACK-LIST): tvar rohových přechodů určuje parametr setback – patří
+      // do popisu zaoblení („12× R3, setback 6“), jinak R8 hlásí položku setbacku jako chybějící
+      const sb = setbackFeatures({ features: [f] })[0];
+      const sbOn = !!sb && (c.g.others ? setbackFaces(c.g, sb).length > 0 : setbackPatches(sb));
+      const lines = [`${cnt}R${fmtDim(f.radius)}${sbOn ? `, ${setbackText(sb)}` : ""}`];
       let placed = false;
       for (const v of c.views) {
         const arc = (v.ents ?? []).find((e) => e.t === "arc" && !e.hidden && Math.abs(e.r - f.radius) < 0.02 + 0.01 * f.radius && Math.abs(e.da) < Math.PI + 1e-6);

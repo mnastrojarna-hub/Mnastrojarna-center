@@ -21,7 +21,7 @@ export type GapParse = { parse: (t: string[]) => OptsLike; canon: (t: string) =>
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const set = (...w: string[]) => new Set(w.map(fold));
 const ENT = /^([efv])(\d+)$/i;
-const AXISW = set("osa", "osou", "kolem", "axis", "achse", "um");
+const AXISW = set("osa", "osou", "kolem", "axis", "around", "achse", "um");
 const DIRW = set("směr", "smer", "podél", "podel", "direction", "dir", "along", "richtung", "entlang");
 const FACE = set("plocha", "plochy", "plochu", "ploše", "plose", "face", "fläche", "flaeche");
 const PLANE = set("rovina", "rovinu", "rovině", "rovine", "plane", "ebene", "datum");
@@ -139,6 +139,8 @@ function parseGap(cmd: string, tk: string[], opts: GapParse, named: (type: Featu
       if (fi < 0 && pi < 0) return null;
       const rest = tk.filter((_, i) => !(fi >= 0 && (i === fi || (FACE.has(w[fi]) && i === fi + 1))) && !(pi >= 0 && (i === pi || i === pi + 1)));
       const o = opts.parse(rest);
+      // vlna 25 A18b: neznámé slovo („zrcadlit plocha F1 foo“, „zrcadlit ploch F1“) dřív tiše zrcadlilo podle F1
+      if (o.strings.length) throw new Error(tr("zrcadlit: neznámé slovo „{0}“ – zrcadlit plocha F3 [odsazení N] · zrcadlit rovina \"Rovina 1\" [odsazení N]", o.strings.join(" ")));
       const off = o.nums.offset?.[0] ?? 0;
       let planeDef: PlaneDef;
       if (fi >= 0) {

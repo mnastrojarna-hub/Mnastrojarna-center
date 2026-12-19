@@ -27,11 +27,6 @@ export function regionList(res: Pick<CompareResult, "extra" | "missing">): Numbe
 }
 
 /**
- * Booleovské operace porovnání jsou na tomto páru nepřesné: objem navíc − objem chybí se nerovná rozdílu objemů (stejný práh
- * jako upozornění compare.ts). Bývá to u složeného tělesa sestavy, jehož tělesa se navzájem překrývají (šroub v závitové
- * díře) – rozdílové oblasti pak nejsou skutečné rozdíly a o shodě rozhodne objem a mapa odchylek.
- */
-/**
  * QA3-B40: objem strany pro text / CSV – při nesedící kontrole rozdílů z bilance přes společnou část („přes společnou část“),
  * když ani ta nesouhlasí, „výsledek nespolehlivý“ místo čísla; jinak objem rozdílového tělesa. `null` = strana nespočítaná.
  */
@@ -43,8 +38,22 @@ export function sideVolumeText(res: Pick<CompareResult, "extra" | "missing" | "b
   return f(s.volume);
 }
 
+/** Práh numerického šumu při kontrole objemové bilance. */
+export const compareVolumeNoise = (res: Pick<CompareResult, "model">) => Math.max(1, 1e-5 * Math.abs(res.model.volume));
+
+/** Nesoulad objemu navíc − objemu chybějícího se změřeným rozdílem objemů. */
 export function booleansInexact(res: Pick<CompareResult, "residual" | "model">): boolean {
-  return res.residual != null && Math.abs(res.residual) > Math.max(1, 1e-5 * Math.abs(res.model.volume));
+  return res.residual != null && Math.abs(res.residual) > compareVolumeNoise(res);
+}
+
+/** Shodu při nespolehlivých rozdílových oblastech určí objem a dostupná mapa odchylek. */
+export function compareOk(res: CompareResult, tolerance: number): boolean {
+  const mapOk = res.map ? res.map.stats.max <= tolerance + res.map.accuracy : null;
+  const volumeOk = Math.abs(res.volumeDiff) <= compareVolumeNoise(res);
+  if (booleansInexact(res)) return volumeOk && mapOk !== false;
+  if (regionList(res).length) return false;
+  if (!res.booleansSkipped && (!res.extra || !res.missing)) return volumeOk && mapOk === true;
+  return mapOk ?? !!(res.extra && res.missing);
 }
 
 const num = (v: number, digits: number, comma: boolean) => {

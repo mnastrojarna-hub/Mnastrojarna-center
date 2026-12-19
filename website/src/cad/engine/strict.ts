@@ -12,6 +12,7 @@
  * nezastaví) stejně v konzoli prohlížeče i v CLI. Záznamy posouzené dřív, než skript začal (`--open`), jsou `settled`.
  */
 import type { Entry } from "./protocol-types";
+import { OPEN_POINT_CODES, openPointEntry } from "../w25msg4/open-point";
 
 /** volba přísného režimu: vyp / zap / zap s výjimkami (kódy nebo předpony končící tečkou) */
 export type StrictOpt = boolean | { except: string[] };
@@ -21,8 +22,13 @@ export type StrictCmd = { on: boolean; except?: string[] };
 /** řádek `přísně …` skriptu (pro stav přísného režimu na libovolném řádku) */
 export type StrictMark = StrictCmd & { line: number };
 
+/** ⚠ kódy, které přísný režim nikdy nezastaví: otevřené body k potvrzení (K POTVRZENÍ R23/A21, změna zadání) – w25msg4/open-point.ts */
+export const STRICT_NEVER_STOP: ReadonlySet<string> = OPEN_POINT_CODES;
+
 /** kód odpovídá výjimce: přesně, nebo předponou („hole.“ / „hole“ = všechny `hole.*`) */
 export function excepted(code: string | undefined, except: ReadonlySet<string> | readonly string[]): boolean {
+  // vlna 25 kolo 4 (T02): předání K POTVRZENÍ (R23 – kóty „?“) je správný konec práce, ne chyba – přísný režim na něm nestaví
+  if (code !== undefined && STRICT_NEVER_STOP.has(code)) return true;
   const list = [...except];
   if (!code || !list.length) return false;
   for (const x of list) if (code === x || code.startsWith(x.endsWith(".") ? x : `${x}.`)) return true;
@@ -31,7 +37,7 @@ export function excepted(code: string | undefined, except: ReadonlySet<string> |
 
 /** první záznam, na kterém přísný režim zastaví (⚠ / ✗ mimo výjimky); ℹ, ✓ a výpisy nikdy */
 export function stopEntry(entries: readonly Entry[], except: ReadonlySet<string> | readonly string[]): Entry | undefined {
-  return entries.find((e) => (e.level === "error" || e.level === "warn") && !excepted(e.code, except));
+  return entries.find((e) => (e.level === "error" || e.level === "warn") && !excepted(e.code, except) && !openPointEntry(e));
 }
 
 export class StrictState {
@@ -87,7 +93,7 @@ export class StrictState {
       return s;
     };
     return entries.find((e) => {
-      if (this.settled.has(e) || (e.level !== "error" && e.level !== "warn")) return false;
+      if (this.settled.has(e) || (e.level !== "error" && e.level !== "warn") || openPointEntry(e)) return false; // kolo 11 (msg3, Z4), kolo 13 (msg4): otevřený bod ≠ chyba
       const s = at(e.line ?? fallback);
       return s.on && !excepted(e.code, s.except);
     });

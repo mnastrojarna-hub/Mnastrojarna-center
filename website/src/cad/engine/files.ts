@@ -30,7 +30,7 @@ import type { AsmComponent, CadDoc, ExportFormat, Feature } from "../types";
 import type { AsmEnvOptions } from "./asm-env";
 import { drawExtras, partInfo } from "./asm-status";
 import { drawingMemo, issueArgs, sheetLabel, sheetWarningCode } from "./sheet-eval";
-import type { EngineHost, FileSink } from "./host";
+import { sha256Hex, type EngineHost, type FileSink } from "./host";
 import type { KernelApi } from "./kernel";
 import type { OutFile } from "./protocol-types";
 import { projectJson } from "./project-json";
@@ -126,8 +126,7 @@ export function projectFile(d: CadDoc, name: string): Produced & { count: number
 /* ───────────────────────── 3D model a kontrola ───────────────────────── */
 
 /**
- * Poslední kontroly podle stavu dokumentu a formátu: opakovaný export nezměněného modelu (STEP má v hlavičce čas, bajty
- * se liší, těleso ne) kontrolu nepočítá znovu. Jen pár položek – nic dalšího se nedrží.
+ * Poslední kontroly podle modelu, formátu a otisku souboru. Jiný obsah musí projít kontrolou i u nezměněného modelu.
  */
 const checks = new Map<string, ExportCheck>();
 const CHECKS_MAX = 4;
@@ -140,8 +139,9 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
   const label = format === "step" ? "STEP" : "BREP";
   // záznamy exportů (`outputs`, vlna 22 D2) mění dokument po každém exportu, model ne – do klíče nepatří (jinak by se
   // kontrola nezměněného modelu nikdy nepřevzala)
-  const key = `${format}${full ? ":full" : ""}:${JSON.stringify({ ...d, name: "", outputs: undefined })}`;
-  const hit = checks.get(key);
+  const hash = globalThis.crypto?.subtle ? await sha256Hex(bytes) : null;
+  const key = hash && `${format}${full ? ":full" : ""}:${hash}:${JSON.stringify({ ...d, name: "", outputs: undefined })}`;
+  const hit = key && checks.get(key);
   if (hit) return { ...hit, line: `${hit.line}${tr(" (model od minulé kontroly beze změny)")}` };
   try {
     // `full` (přísný režim, 22c kolo 7): rychlá kontrola platnosti souboru i nad mezí ploch
@@ -149,7 +149,7 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
     // soubor bez jediné plochy = nic se nenačetlo; soubor jen s plochami / skořepinami posoudí exportCheck (✗ out.no-solid, 22c)
     if (!file.solids && !(file.freeShells > 0) && !(file.freeFaces > 0) && !(file.volume > 0)) return checkFailed(label, tr("jádro v souboru nenašlo těleso ani plochy"));
     const c = exportCheck(model, file, label, parts);
-    if (c.ok) {
+    if (key && c.ok && !c.unusable) {
       checks.delete(key);
       checks.set(key, c);
       while (checks.size > CHECKS_MAX) checks.delete(checks.keys().next().value!);
@@ -459,13 +459,15 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   const { gateOutput } = await import("../drawing-outgate");
   const gs = sheets.map((s, i) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, i }));
   const extra = [...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open];
+  // štítek původu (vlna 25, 4a.3 – engine/provenance-replay.ts): jen dokument se zakázkou nebo importem
+  const origin = (await import("./provenance-replay")).exportOriginFor(d);
   if (format === "pdf") {
     const fonts = await hostPdfFonts(env.fonts);
-    const { file, gate } = await gateOutput(gs, format, async (ss) => ({ data: await drawingsToPdf(ss.map((x, i) => ({ out: x.out, rev: sheets[i].rev })), fonts, d.name, modelId(d).rev) }), { agent: true, extra, ...(fonts ? { fonts } : {}) });
+    const { file, gate } = await gateOutput(gs, format, async (ss) => ({ data: await drawingsToPdf(ss.map((x, i) => ({ out: x.out, rev: sheets[i].rev })), fonts, d.name, modelId(d).rev) }), { agent: true, extra, ...(fonts ? { fonts } : {}), ...(origin ? { origin } : {}) });
     return { name: `${base}.pdf`, mime: OUT_MIME.pdf, data: file.data, format, sheets: sheets.length, warnings, gate };
   }
   const { drawingFileSheets } = await import("../drawing-export");
-  const { file: f, gate } = await gateOutput(gs, format, (ss) => drawingFileSheets([...ss], format, { base, title: d.name, modelRev: modelId(d).rev }), { agent: true, extra });
+  const { file: f, gate } = await gateOutput(gs, format, (ss) => drawingFileSheets([...ss], format, { base, title: d.name, modelRev: modelId(d).rev }), { agent: true, extra, ...(origin ? { origin } : {}) });
   // název jako u PDF (`Deska_vykresy.pdf`): jeden list `<základ>.<přípona>`, víc listů `<základ>_<formát>.zip`
   // (drawingFileSheets by k základu přidal „_vykres…“ – „Deska_vykresy_vykres.dxf“)
   const name = f.files ? `${base}_${format}.zip` : `${base}${f.name.slice(f.name.lastIndexOf("."))}`;
@@ -544,7 +546,7 @@ export type DocFormat = "step" | "stl" | "mncad" | "pdf" | "dxf" | "dwg" | "svg"
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
 
 /** hláška pro protokol: kód, argumenty / text, dokument */
-export type OutNote = { code: "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note" };
+export type OutNote = { code: "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note" };
 
 /**
  * Úplnost výrobní dokumentace sestavy pro výstupy (vlna 22, bod 19): ℹ souhrn „vyráběné 2 (bez výkresu 1), normálie 2,
@@ -593,12 +595,17 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     // export jako úloha s fázemi (vlna 22, bod 22h): přestavba, převod, zápis, kontrola STEP zpětným načtením; přísný běh
     // (`o.strict`) kontroluje platnost souboru bez meze ploch jako výslovný `export step` (22c kolo 7 – oponentura: dřív jen tam)
     const { runExportJob } = await import("./export-job");
-    const job = await runExportJob(d, fmt, { kernel: host.kernel, phase, write: (data) => write(`${base}.${fmt}`, OUT_MIME[fmt], data, fmt) }, { check: fmt === "step", verifyFirst: false, fullCheck: o.strict === true, ...(ms?.parts ? { parts: ms.parts } : {}) });
+    const job = await runExportJob(d, fmt, { kernel: host.kernel, phase, write: (data) => write(`${base}.${fmt}`, OUT_MIME[fmt], data, fmt) }, { check: fmt === "step", fullCheck: o.strict === true, ...(ms?.parts ? { parts: ms.parts } : {}) });
+    if (pre && pre.level === "warn") note({ code: "geom.exact-invalid", args: [d.name, pre.text] });
+    else if (pre && pre.level === "note") note({ code: "msg.note", text: pre.text, level: "note" });
+    if (!job.data) {
+      const { check: c } = job;
+      note({ code: c.code ?? "out.check-failed", text: `${c.line.replace(/^[✓⚠✗ℹ]\s*/, "")} – ${tr("soubor nebyl zapsán")}`, level: "error" });
+      return [];
+    }
     const f = job.out;
     f.modelRev = job.modelRev;
     f.phases = job.phases;
-    if (pre && pre.level === "warn") note({ code: "geom.exact-invalid", args: [d.name, pre.text] });
-    else if (pre && pre.level === "note") note({ code: "msg.note", text: pre.text, level: "note" });
     if (job.check) {
       const c = job.check;
       f.check = { ok: c.ok, text: c.line.replace(/^[✓⚠✗ℹ]\s*/, ""), ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };
@@ -609,6 +616,14 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
       if (v) {
         f.check = { ok: false, text: v.text };
         note({ code: v.code, text: v.text, level: v.level });
+      }
+    }
+    // vlna 25 kolo 8 (jobfix, ver7 P3): STL zpětným čtením proti modelu (w25jobfix/stl-readback.ts)
+    if (fmt === "stl" && !f.check && job.data) {
+      const sc = await (await import("../w25jobfix/stl-readback")).stlFileCheck(host.kernel, d, job.data);
+      if (sc) {
+        f.check = sc;
+        if (!sc.ok) note({ code: "out.check-failed", text: sc.text, level: "warn" });
       }
     }
     return [f];
@@ -622,7 +637,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
         note({ code: "drawing.notes-limit", args: [d.name, tr("export odmítnut – {0}{1}", g.bad[0].text, g.bad.length > 1 ? tr(" (a dalších {0} nálezů – 2d stav)", g.bad.length - 1) : "")], level: "error" });
         return [];
       }
-      if (g.loaded.length) note({ code: "drawing.notes-loaded", args: [d.name, tr("text 2D výkresu ze souboru otevřeného z disku porušuje pravidla pro agenty ({0} nálezů) – agent ho nezměnil, export je povolen. První: {1}", g.loaded.length, g.loaded[0].text)], level: "warn" });
+      if (g.loaded.length) note({ code: "drawing.notes-loaded", args: [d.name, (await import("../draft/notes-sort")).loadedDraftText(g.loaded)], level: "warn" });
       const f = await (await import("../draft/io")).draftExport(d.draft, fmt, { name: base });
       for (const w of f.warnings.slice(0, 5)) note({ code: "drawing.warning", text: w, level: "warn" });
       return [await write(`${base}.${fmt}`, f.mime, f.data, fmt)];
@@ -688,10 +703,13 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   const { gateOutput, gateEntries } = await import("../drawing-outgate");
   // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12) – stav výstupu „pracovní“
   const docOpen = await docExtraOpen(env, d);
+  const origin = (await import("./provenance-replay")).exportOriginFor(d);
   const gated = async <F extends { data: Uint8Array }>(gs: GateIn[], w: (ss: readonly GateIn[]) => Promise<F>): Promise<{ file: F; gate: OutGateT } | null> => {
     try {
-      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, extra: docOpen, ...(fonts ? { fonts } : {}) });
+      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, extra: docOpen, ...(fonts ? { fonts } : {}), ...(origin ? { origin } : {}) });
       for (const n of gateEntries(r.gate)) note(n);
+      const tdn = (await import("../w25cli16/title-defaults-note")).titleDefaultsNote(d); // kolo 16 (CLI16-04)
+      if (tdn) note({ code: "drawing.title-defaults", args: [tdn] });
       return r;
     } catch (e) {
       if (!(e instanceof CodedError)) throw e;

@@ -28,6 +28,9 @@ const G = [
   /^F ([a-z0-9]+) "((?:[^"\\]|\\.)*)" (\d+)B(?: (.*))?$/,
   /^O (\S+) exp=(\d{4}-\d{2}-\d{2}|none) mode=(store|self|link)$/,
   /^… \d+ entries \d+B in protocol-full\.txt$/, /^Σ (.*)$/,
+  // hlavička stavu (vlna 25, engine/agent-state.ts): J (zakázka, pět verdiktů), P (pravidlo dalšího kroku), ? (rada ke kódu)
+  /^J job=(none|Z\d{8}-[0-9a-f]{4}) verified=[01] open=\d+ missing=\d+ cmd=(ok|fail|stop) solid=(valid|invalid|unchecked|none) origin=\w+ export=(ok|fail|unchecked|none) link=(verified|broken|unverified|none) rev=\S+$/,
+  /^P \S.*$/, /^\? [a-z0-9]+(?:[.-][a-z0-9]+)* \S.* → \S.*$/,
 ];
 const grammarOk = (text) => text.trim().split('\n').every((l) => G.some((re) => re.test(l)));
 // vlna 22 (bod 12): Σ nese id běhu (prohlížeč r<n>, CLI r1) – liší se jako čas, proto se porovnává bez něj

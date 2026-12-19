@@ -1,0 +1,26 @@
+# vlna 25, stopa kit – MCP server, MNCAD agent kit, hák PreToolUse, mncad end, report --bypass (src/cad/cli/mcp.ts, kit.ts, bypass-report.ts, main.ts, args.ts)
+✓ zádrhel je ve frontě hlášení ({0} neodeslaných) – odešle se příště nebo mncad report --flush	✓ Hindernis liegt in der Meldewarteschlange ({0} nicht gesendet) – wird beim nächsten Mal oder mit mncad report --flush gesendet
+✓ zádrhel nahlášen (odesláno {0})	✓ Hindernis gemeldet (gesendet {0})
+✓ zakázka {0} ukončena – hák agent kitu už neomezuje nástroje v této složce	✓ Auftrag {0} beendet – der Hook des Agent-Kits schränkt die Werkzeuge in diesem Ordner nicht mehr ein
+aktualizován	aktualisiert
+doplněn	ergänzt
+ℹ v této složce neběží žádná zakázka (.mncad-zakazka.json chybí)	ℹ in diesem Ordner läuft kein Auftrag (.mncad-zakazka.json fehlt)
+MCP server a agent kit (první volba pro agenty): mncad mcp = nástroje start, run, stav, export, nahlasit s pravidly v každé odpovědi; mncad kit = skill, hák a nastavení pro Claude Code (odmítne Python, FreeCAD a ruční CAD soubory během zakázky a nahlásí to); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md	MCP-Server und Agent-Kit (erste Wahl für Agenten): mncad mcp = Werkzeuge start, run, stav, export, nahlasit mit den Regeln in jeder Antwort; mncad kit = Skill, Hook und Einstellungen für Claude Code (lehnt Python, FreeCAD und manuell erstellte CAD-Dateien während eines Auftrags ab und meldet es); den Auftrag beendet ein Mensch: mncad end. Anleitung: https://www.mnastrojarna.cz/cad/agent-kit/README.md
+MNCAD agent kit ({0}) → {1}	MNCAD-Agent-Kit ({0}) → {1}
+mncad kit: „{0}“ není platný objekt JSON – opravte ho, nebo ho přejmenujte a spusťte znovu	mncad kit: „{0}“ ist kein gültiges JSON-Objekt – korrigieren oder umbenennen und erneut ausführen
+mncad kit: složka „{0}“ neexistuje	mncad kit: Ordner „{0}“ existiert nicht
+mncad kit: složka agent-kit nenalezena vedle mncad.mjs – stáhněte ji z https://www.mnastrojarna.cz/cad/agent-kit/README.md	mncad kit: Ordner agent-kit neben mncad.mjs nicht gefunden – herunterladen von https://www.mnastrojarna.cz/cad/agent-kit/README.md
+mncad mcp {0}: MCP server na stdio (výstupní složka {1}) · {2}	mncad mcp {0}: MCP-Server auf stdio (Ausgabeordner {1}) · {2}
+mncad mcp: neočekávaná chyba: {0}	mncad mcp: unerwarteter Fehler: {0}
+mncad: automatické hlášení je vypnuté – odmítnuté obejití se nezařadilo	mncad: automatische Meldung ist aus – die abgelehnte Umgehung wurde nicht eingereiht
+neznámý nástroj „{0}“ – {1}	unbekanntes Werkzeug „{0}“ – {1}
+neznámý příkaz „{0}“ – start, run, serve, mcp, end, kit, help, version, selftest, report	unbekannter Befehl „{0}“ – start, run, serve, mcp, end, kit, help, version, selftest, report
+nový	neu
+obejití {0} už je ve frontě hlášení této zakázky – jen započteno	Umgehung {0} liegt bereits in der Meldewarteschlange dieses Auftrags – nur gezählt
+odmítnuté obejití {0} je ve frontě hlášení ({1} neodeslaných) – odešle se příště nebo mncad report --flush	abgelehnte Umgehung {0} liegt in der Meldewarteschlange ({1} nicht gesendet) – wird beim nächsten Mal oder mit mncad report --flush gesendet
+odmítnuté obejití {0} nahlášeno (odesláno {1})	abgelehnte Umgehung {0} gemeldet (gesendet {1})
+parametr „{0}“ musí být {1}	Parameter „{0}“ muss {1} sein
+ponechán	beibehalten
+Ponechané soubory se liší od kitu – přepsat: mncad kit {0} --force	Beibehaltene Dateien weichen vom Kit ab – überschreiben: mncad kit {0} --force
+začni nástrojem start (zakázka začít) – vrátí pravidla a povinné kapitoly; pak pracuj jen nástroji run, stav, export, nahlasit	beginne mit dem Werkzeug start (zakázka začít) – es liefert die Regeln und Pflichtkapitel; danach nur mit den Werkzeugen run, stav, export, nahlasit arbeiten
+Začni: zakázka začít (nástroj MCP start nebo mncad start model "název"); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md	Beginne: zakázka začít (MCP-Werkzeug start oder mncad start model "Name"); den Auftrag beendet ein Mensch: mncad end. Anleitung: https://www.mnastrojarna.cz/cad/agent-kit/README.md

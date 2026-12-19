@@ -23,7 +23,9 @@ export type JobFileKind =
   | "poptavka" | "naceneni" | "nabidka" | "objednavka" | "potvrzeni" | "vykres" | "model_3d"
   | "dodaci_list" | "faktura" | "foto" | "korespondence" | "ostatni"
   /** Naše objednávka vydaná dodavateli (migrace 0020). */
-  | "objednavka_vydana";
+  | "objednavka_vydana"
+  /** Dobropis (opravný daňový doklad) k naší vydané faktuře. */
+  | "dobropis";
 export type PurchaseOrderStatus = "navrh" | "vystavena" | "odeslana" | "potvrzena" | "dodana" | "zrusena";
 export type CommissionStatus = "predbezna" | "k_vyplate" | "vyplaceno";
 export type JobSource = "manual" | "foto" | "email" | "import" | "ai";

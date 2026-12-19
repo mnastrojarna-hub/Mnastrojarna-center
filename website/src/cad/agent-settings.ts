@@ -82,6 +82,7 @@ const KEY_WORDS: Record<AgentSettingsKey, string[]> = {
   titleTemplateDefault: ["hlavicka", "sablonahlavicky", "vychozihlavicka", "titletemplateheader", "kopfvorlage"],
   askWhereToSave: ["ptatse", "ptatseukladani", "dotaznaulozeni", "askonsave", "speicherortfragen", "nachfragen"],
   recentLimit: ["nedavne", "pocetnedavnych", "recent", "zuletzt", "zuletztgeoffnet"],
+  theme: ["motiv", "motivaplikace", "barevnymotiv", "tmavyrezim", "theme", "colortheme", "colorscheme", "darkmode", "thema", "farbschema", "dunkelmodus"],
 };
 
 /** popisek klíče = text volby v okně Nastavení (už přeložený) */
@@ -122,6 +123,7 @@ const KEY_LABEL: Record<AgentSettingsKey, string> = {
   titleTemplate: "Šablona razítka nových listů",
   titleTemplateDefault: "Výchozí šablona hlavičky nových listů",
   autoRecompute: "Přepočítávat výkres automaticky po změně modelu",
+  theme: "Motiv aplikace",
 };
 
 /** volby, které mají účinek i bez aplikace (CLI): nový díl, nový list výkresu; ostatní řídí okno a myš */
@@ -129,6 +131,7 @@ export const SETTINGS_IN_ENGINE = new Set<AgentSettingsKey>(["defaultMaterial", 
 
 /** slova hodnot výčtů (cs / en / de) → hodnota nastavení */
 const VALUE_WORDS: Partial<Record<AgentSettingsKey, Record<string, string | number>>> = {
+  theme: { system: "system", podlesystemu: "system", systemovy: "system", auto: "system", automaticky: "system", os: "system", light: "light", svetly: "light", svetle: "light", hell: "light", dark: "dark", tmavy: "dark", tmave: "dark", dunkel: "dark" },
   units: { mm: "mm", milimetry: "mm", millimeter: "mm", millimetre: "mm", metric: "mm", metricky: "mm", inch: "inch", in: "inch", palce: "inch", palec: "inch", inches: "inch", zoll: "inch", imperial: "inch" },
   meshQuality: { draft: "draft", hruba: "draft", hrube: "draft", coarse: "draft", grob: "draft", normal: "normal", normalni: "normal", stredni: "normal", fine: "fine", jemna: "fine", jemne: "fine", fein: "fine" },
   display: { shadededges: "shadedEdges", hrany: "shadedEdges", shrany: "shadedEdges", stinovanyshranami: "shadedEdges", edges: "shadedEdges", kanten: "shadedEdges", shaded: "shaded", stinovany: "shaded", schattiert: "shaded", wireframe: "wireframe", dratovy: "wireframe", drahtmodell: "wireframe", hiddenline: "hiddenLine", skryte: "hiddenLine", skrytehrany: "hiddenLine", hidden: "hiddenLine", verdeckt: "hiddenLine", xray: "xray", pruhledny: "xray", rentgen: "xray", transparent: "xray", rontgen: "xray" },

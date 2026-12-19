@@ -1,0 +1,8 @@
+# vlna 24 kolo 12 – stopa k12: položka setbacku (R8) a plocha volného tvaru bez určení (R21) – INT3-SETBACK-LIST
+{0} · plochy přechodů {1} – určeno parametrem setback	{0} · Übergangsflächen {1} – durch den Setback-Parameter bestimmt
+{0} (rohové přechody {1})	{0} (Eckübergänge {1})
+hodnota setbacku na listu není – popis zaoblení „{0}, {1}“ nebo poznámka (výkres dokótovat ji doplní)	der Setback-Wert steht nicht auf dem Blatt – Rundungsbeschriftung „{0}, {1}“ oder eine Notiz (zeichnung vollbemaßen ergänzt ihn)
+oblouk zaoblení {0} není v žádném pohledu vidět – hodnotu setbacku doplňte poznámkou: výkres poznámka "Rohové přechody {1}"	der Rundungsbogen {0} ist in keiner Ansicht sichtbar – Setback-Wert als Notiz ergänzen: zeichnung notiz "Eckübergänge {1}"
+označení závitu	Gewindebezeichnung
+plochy volného tvaru {0} ({1} mm²) na listu nic neurčuje (kóty, tabulka ani parametr) – tvar okótujte, nebo doplňte poznámku „tvar dle 3D modelu“ (výkres poznámka "Tvar dle 3D modelu")	Freiformflächen {0} ({1} mm²) sind auf dem Blatt durch nichts bestimmt (Maße, Tabelle oder Parameter) – Form bemaßen oder die Notiz „Form nach 3D-Modell“ ergänzen (zeichnung notiz "Form nach 3D-Modell")
+pružina / šroubovice – tabulka pružiny	Feder / Schraubenlinie – Federtabelle

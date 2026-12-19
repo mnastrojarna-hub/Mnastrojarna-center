@@ -4,7 +4,7 @@
  * co list: každou čáru, plošku (šipku) a text na svém místě.
  *
  * Porovnání je úplné a jde z geometrie:
- *  - každá čára listu: všechny vrcholy a středy úseků leží na čarách souboru (tolerance 0,02 mm),
+ *  - každá čára listu: vrcholy a středy úseků lomené čáry nebo body přesného oblouku leží na čarách souboru (tolerance 0,02 mm),
  *  - každá ploška (šipka, trojúhelník základny…): vrcholy, které formát zapisuje (SVG všechny, PDF / DXF první tři, DWG první
  *    čtyři), leží na plošce souboru,
  *  - každý text: stejný řetězec ve stejném bodě kotvy, velikosti a otočení (PDF: začátek + změřená šířka písma).
@@ -16,6 +16,7 @@
  * navíc – otevřený bod (stav „pracovní“, R21); ℹ = formát nejde přečíst zpět (PNG).
  */
 import type { DText, DrawingResult, Poly } from "./drawing";
+import { arcSamples, polyArcOk } from "./drawing-arcs";
 import { readDrawingFile, type RbPage, type RbText, type ReadFormat } from "./drawing-readback";
 import { textWidth } from "./drawing-symbols";
 import { unitKind } from "./drawing-units";
@@ -101,7 +102,13 @@ export function isArrow(pts: readonly Vec2[]): boolean {
 }
 
 /** vrcholy plošky, které formát zapisuje (PDF / DXF: trojúhelník z prvních tří, DWG: SOLID ze čtyř, SVG: mnohoúhelník) */
-const fillPts = (p: Poly, format: ReadFormat): Vec2[] => uniq(format === "svg" ? p.pts : p.pts.slice(0, format === "dwg" ? 4 : 3));
+// PDF kreslí celý polygon, DXF/DWG SOLID nejvýš 4 rohy (vlna 25 kolo 7, N1 – dřív PDF i DXF jen první tři body)
+// DXF/DWG: přesně jako zápis v drawing.ts – čtyřúhelník (4 různé body) = 4 rohy, jinak trojúhelník z prvních tří bodů
+const fillPts = (p: Poly, format: ReadFormat): Vec2[] => {
+  if (format === "svg" || format === "pdf") return uniq(p.pts);
+  const q = p.pts.filter((v, n) => n === 0 || dist(v, p.pts[0]) > 1e-9);
+  return uniq(q.length === 4 ? q : p.pts.slice(0, 3));
+};
 
 /* ───────────── prostorový index ───────────── */
 
@@ -232,6 +239,14 @@ export function compareSheet(name: string, out: Pick<DrawingResult, "sheet" | "p
   const lineOk = new Map<number, boolean>();
   out.polys.forEach((p, i) => {
     if (p.img || p.fill || p.pts.length < 2) return;
+    const dxfPolyline = format === "dxf" && (p.layer === "chain" || (p.layer === "cut" && p.width != null));
+    const arc = dxfPolyline ? null : polyArcOk(p);
+    if (arc) {
+      // Zapisovač uloží přesný oblouk. Středy tětiv z náhledu se od něj při zvětšení vzdálí.
+      const start: Vec2 = [arc.c[0] + arc.r * Math.cos(arc.a0), arc.c[1] + arc.r * Math.sin(arc.a0)];
+      lineOk.set(i, seg.near(start, tolL) && arcSamples(arc).every((point) => seg.near(point, tolL)));
+      return;
+    }
     let ok = true;
     for (let k = 0; k < p.pts.length && ok; k++) {
       if (!seg.near(p.pts[k], tolL)) ok = false;

@@ -19,7 +19,7 @@ const docShapes = new Map<string, Promise<r.Shape3D | null>>();
 const MAX_DOCS = 12;
 
 /** klíč obsahu dokumentu, který mění geometrii (stejné údaje jako mezipaměť tělesa výkresu ve workeru) */
-export const docGeometryKey = (d: CadDoc) => JSON.stringify({ f: d.features, v: d.variables, c: d.configs, a: d.activeConfig, b: d.bodies, k: d.kind, comp: d.components, mates: d.mates });
+export const docGeometryKey = (d: CadDoc) => JSON.stringify({ f: d.features, v: d.variables, bindings: d.bindings, c: d.configs, a: d.activeConfig, b: d.bodies, k: d.kind ?? "part", comp: d.components, mates: d.mates });
 
 function docShape(doc: CadDoc, used: Set<string>, springs: SpringDraw): Promise<r.Shape3D | null> {
   const dd = drawingDoc(doc, springs);

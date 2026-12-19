@@ -31,7 +31,7 @@ describe("čísla a uvozovky", () => {
     expect(scriptNum(-0)).toBe("0");
     expect(scriptNum(1e-7)).toBe("0.0000001");
     expect(scriptNum(1e21)).toBe("1000000000000000000000");
-    expect(scriptNum(0.1 + 0.2)).toBe("0.30000000000000004");
+    expect(scriptNum(0.1 + 0.2)).toBe("0.3"); // kolo 16 (CLI16-13): šum výpočtu pod 12 platných číslic se zaokrouhlí
     expect(scriptNum(-12.5)).toBe("-12.5");
     for (const v of [1 / 3, 2.5e-9, 123456.789, 5e-324]) expect(Number(scriptNum(v))).toBe(v);
   });

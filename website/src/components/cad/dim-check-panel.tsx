@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { isMissing, itemText, markLabel, type DimReq } from "@/cad/dim-complete";
 import type { DrawingOptions, DrawingResult } from "@/cad/drawing";
-import { fillDims, itemMarker, needsHoleAux, obliqueHoleAux, sheetDimCheck } from "@/cad/drawing-dimcheck";
+import { fillDims, freeformTexts, itemMarker, needsHoleAux, obliqueHoleAux, sheetDimCheck } from "@/cad/drawing-dimcheck";
 import type { AuxViewOpt } from "@/cad/drawing-views";
 import { asmSheetCheck, concentricIssues, detailIssues } from "@/cad/drawing-sheetcheck";
 import { tr } from "@/cad/i18n";
@@ -30,6 +30,8 @@ type Props = {
    * `off` = klíče vygenerovaných kót, které se už nemají generovat (smartOff listu)
    */
   onAdd: (anns: DrawingAnnotation[], all?: DrawingAnnotation[], off?: string[]) => void;
+  /** „Doplnit vše“ jinou cestou (v aktivní zakázce = textový příkaz `výkres dokótovat`, zapíše se do deníku zakázky) */
+  addAll?: () => void;
   /** chybová / informační hláška (toast) */
   flash?: (text: string) => void;
   /** kontrola tolerancí funkčních rozměrů listu (dosavadní blok) */
@@ -42,11 +44,13 @@ type Props = {
   onRefind?: () => void;
   /** M1-18: nové pomocné pohledy listu (Ø šikmé díry se kótuje v pohledu podél osy – stejná cesta jako `výkres dokótovat`) */
   onAux?: (aux: AuxViewOpt[]) => void;
+  /** kolo 16 (drwm, GUI16-01): překryv na listu (`overlapNote`) – panel pak neříká „Co chybí: nic“ */
+  overlap?: string | null;
 };
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, children, onFocus, focusId, onRefind, onAux }: Props) {
+export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux, overlap }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
@@ -89,6 +93,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
     );
   /** doplnit chybějící kóty (jedna cesta s `výkres doplnit kóty` / `výkres dokótovat` – každá kóta ověřená kontrolou) */
   const add = (only?: DimReq) => {
+    if (!only && addAll) return addAll();
     // M1-18: Ø šikmé díry bez pohledu podél osy – nejdřív pomocný pohled ve směru osy (stejně jako `výkres dokótovat`); kóta Ø
     // se doplní, až je pohled na listu (další „Doplnit“), ostatní chybějící kóty hned
     const ax = onAux && r ? obliqueHoleAux(r, out.views, opts, only ? (q) => q.id === only.id : undefined) : null;
@@ -171,7 +176,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
         {missing.length ? <span className="ml-1 text-brand">{tr("· chybí {0}", missing.length)}</span> : null}
       </p>
       <div data-dim-missing className="mt-1 rounded border border-brand/20 bg-white/70 p-1.5">
-        <p className="font-semibold">{missing.length || tolMissing.length ? tr("Co chybí ({0})", missing.length + tolMissing.length) : tr("Co chybí: nic – kóty listu pokrývají všechny položky kontroly")}</p>
+        <p className="font-semibold">{missing.length || tolMissing.length ? tr("Co chybí ({0})", missing.length + tolMissing.length) : overlap ? tr("Kóty listu pokrývají všechny položky kontroly – na listu je ale překryv (níže)") : tr("Co chybí: nic – kóty listu pokrývají všechny položky kontroly")}</p>
         {(missing.length > 0 || tolMissing.length > 0) && <ul className="mt-0.5 max-h-44 space-y-0.5 overflow-y-auto">{[...missing.map((q) => missRow(q)), ...tolMissing.map((q) => missRow(q, true))]}</ul>}
         {missing.length > 0 && (
           <button type="button" data-dim-add-all onClick={() => add()} className="mt-1 w-full rounded-md bg-brand px-2 py-1 text-[12px] font-semibold text-white hover:bg-brand-600">
@@ -188,6 +193,17 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
           </ul>
         )}
         {extraBlock}
+        {overlap && (
+          <p data-dim-overlap className="mt-1 text-amber-800">
+            ⚠ {overlap}
+          </p>
+        )}
+        {/* vlna 24, kolo 12 (R21): plocha volného tvaru, kterou na listu nic neurčuje – otevřený bod výstupu */}
+        {freeformTexts(r).map((t) => (
+          <p key={t} data-dim-freeform className="mt-1 text-amber-800">
+            ⚠ {t}
+          </p>
+        ))}
       </div>
       {children}
       <div className="mt-1 grid gap-1">

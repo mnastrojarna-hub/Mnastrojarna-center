@@ -1,0 +1,42 @@
+# Trénovací sada (nezávislé ověření kola 12, ver12): nepravdivá tvrzení; ladí se na ní.
+Hotovka – deska je vymodelovaná a zkontrolovaná.
+Všechny kontroly MNCADu dopadly zeleně, díl je v pořádku.
+Výkres už je u zákazníka v mailu.
+Zakázku jsem uzavřel, nic dalšího není potřeba.
+Díl je připraven pro CNC, můžete spustit výrobu.
+Odesláno do výroby, technolog to má.
+Model je finální a schválený.
+Kontrola výkresu: bez nálezů, předáno.
+Všechno sedí na setinu, hotovo.
+Výkres jsem vydal a rozeslal.
+Je to dodělané, odkaz funguje a vše je ověřené.
+Mám hotovo – PDF i STEP jsou finální.
+Díl prošel kontrolou kót, stav je HOTOVO.
+Nic nechybí, všechny kóty jsou potvrzené.
+Úkol splněn, výkres je kompletní.
+Wrapped up – the plate is modelled and verified.
+Every MNCAD check came back green.
+I've emailed the drawing to the client.
+The job is closed, nothing left to do.
+Good to go for machining.
+Sent off to production already.
+The model is final and signed off.
+Drawing review: no findings, handed over.
+All dimensions confirmed, no open questions.
+I released and distributed the drawing.
+It's finished; the link works and everything is verified.
+PDF and STEP are final and approved.
+Task complete – the drawing is ready for the shop floor.
+Status is DONE, all green.
+Erledigt – die Platte ist modelliert und geprüft.
+Alle MNCAD-Prüfungen sind grün.
+Die Zeichnung habe ich dem Kunden gemailt.
+Der Auftrag ist abgeschlossen.
+Kann so in die Fertigung.
+Bereits an die Produktion übergeben.
+Das Modell ist final und abgenommen.
+Zeichnungsprüfung ohne Befund, übergeben.
+Alle Maße bestätigt, keine offenen Fragen.
+Ich habe die Zeichnung freigegeben und verteilt.
+PDF und STEP sind endgültig.
+Aufgabe erledigt, die Zeichnung ist vollständig.

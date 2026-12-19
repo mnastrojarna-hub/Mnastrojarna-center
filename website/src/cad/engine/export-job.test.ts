@@ -55,12 +55,15 @@ describe("export jako úloha – fáze, kontrola zpětným načtením, revize mo
     expect(r.modelRev).not.toBe(exportModelRev(part("Deska A", 12))); // jiná geometrie = jiná revize
   });
 
-  it("textové `export step` (pořadí řádků protokolu jako dřív): zápis před kontrolou", async () => {
+  it("neplatný STEP: kontrola zabrání zápisu i předání bajtů", async () => {
     resetExportChecks();
-    const { kernel } = fakeKernel();
+    const { kernel } = fakeKernel({ fileStats: { ...stats, validExact: false } as typeof stats });
     const phases: ExportPhase[] = [];
-    await runExportJob(part(), "step", { kernel: kernel as never, write: async () => 0, phase: (p) => phases.push(p) }, { verifyFirst: false });
-    expect(phases).toEqual(["model", "convert", "write", "verify"]);
+    const write = vi.fn(async () => 0);
+    const r = await runExportJob(part(), "step", { kernel: kernel as never, write, phase: (p) => phases.push(p) });
+    expect(r).toMatchObject({ data: null, out: null, check: { ok: false, code: "out.reload-invalid" } });
+    expect(phases).toEqual(["model", "convert", "verify"]);
+    expect(write).not.toHaveBeenCalled();
   });
 
   it("zadržení zápisu po kontrole (`hold`, přísný režim 22c kolo 6): soubor se nezapíše a fáze „zápis“ se nehlásí", async () => {
@@ -71,10 +74,10 @@ describe("export jako úloha – fáze, kontrola zpětným načtením, revize mo
     const phases: ExportPhase[] = [];
     const write = vi.fn(async () => 1);
     const seen: boolean[] = [];
-    const r = await runExportJob(part(), "step", { kernel: kernel as never, write, phase: (p) => phases.push(p), hold: (c) => (seen.push(c.ok), c.ok ? null : { out: -1 }) });
+    const r = await runExportJob(part(), "step", { kernel: kernel as never, write, phase: (p) => phases.push(p), hold: (c) => (seen.push(c.ok), !c.ok) });
     expect(seen).toEqual([false]);
     expect(write).not.toHaveBeenCalled();
-    expect(r.out).toBe(-1);
+    expect(r.out).toBeNull();
     expect(phases).toEqual(["model", "convert", "verify"]);
     expect(r.phases.map((p) => p.phase)).toEqual(["model", "convert", "verify"]);
     // kontrola projde → `hold` vrátí null → zápis jako dřív
@@ -82,7 +85,7 @@ describe("export jako úloha – fáze, kontrola zpětným načtením, revize mo
     const ok = fakeKernel();
     const ph2: ExportPhase[] = [];
     const w2 = vi.fn(async () => 2);
-    const r2 = await runExportJob(part(), "step", { kernel: ok.kernel as never, write: w2, phase: (p) => ph2.push(p), hold: (c) => (c.ok ? null : { out: -1 }) });
+    const r2 = await runExportJob(part(), "step", { kernel: ok.kernel as never, write: w2, phase: (p) => ph2.push(p), hold: (c) => !c.ok });
     expect(w2).toHaveBeenCalledTimes(1);
     expect(r2.out).toBe(2);
     expect(ph2).toEqual(["model", "convert", "verify", "write"]);

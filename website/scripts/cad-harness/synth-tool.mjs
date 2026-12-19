@@ -124,8 +124,8 @@ async function verify(lb, session, faces) {
       else report.assemblySheet = { ...sum, warnings: warn };
     }
     // a part sheet shows the part only (no assembly projection) and carries generated Chytré kóty
-    const want = ["přední", "horní", "izometrie"];
-    check("part sheets: part views only, Chytré kóty > 0", parts.every((p) => p.dims > 0 && JSON.stringify(p.views) === JSON.stringify(want)), { parts });
+    const viewsByPart = new Map(spec.PART_SHEETS.map((k) => [spec.NAMES[k], spec.partSheetViews(k).map((v) => v === "iso" ? "izometrie" : v)]));
+    check("part sheets: part views only, Chytré kóty > 0", parts.every((p) => p.dims > 0 && JSON.stringify(p.views) === JSON.stringify(viewsByPart.get(p.part))), { parts });
     // a strict run evaluates the sheets after every block of `výkres` lines and stops on their ⚠ / ! (design 5.3)
     const sheetWarn = [...parts.flatMap((p) => p.warnings.map((w) => `${p.part}: ${w}`)), ...(report.assemblySheet?.warnings ?? []).map((w) => `${exp.assembly}: ${w}`)];
     check("sheets evaluate without ⚠ / !", sheetWarn.length === 0, { warnings: sheetWarn.slice(0, 8) });

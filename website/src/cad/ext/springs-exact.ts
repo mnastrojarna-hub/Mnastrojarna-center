@@ -10,7 +10,7 @@
  * Oprava v modelu (stejný postup jako záplata setbacku, feat/fillet-shapes exactOrRetol):
  *  1. hranám na rovinných plochách (dosedací plochy, čela drátu) se uloží p-křivka na rovině – booleovská operace ji
  *     neukládá (dopočítá se za běhu), a zpřesnění průsečnice pak nemá co vyměnit;
- *  2. `refinePcurves(…, { tolSkip: 0 })` (formats/step-pcurves, beze změny) dá průsečnicím novou 3D křivku z přesných bodů
+ *  2. `refinePcurves` nejprve projde hrany s vyšší tolerancí a podle potřeby ověří všechny hrany. Průsečnicím dá novou 3D křivku z přesných bodů
  *     průsečnice a obě p-křivky, ostatním hranám p-křivku z průmětu 3D křivky;
  *  3. hustá kontrola (1 000 bodů na hranu a plochu) – největší odchylka 3D křivky od plochy přes p-křivku musí být pod
  *     mezí, kterou čtečka STEP spolehlivě pokryje (8e-8 mm; čtečka dá nejméně 1e-7). Výsledek se vrací s touto odchylkou,
@@ -110,6 +110,14 @@ export function maxEdgeDeviation(shape: r.AnyShape, samples = 1000): number {
 export function exactSpringEdges(solid: Shape): { shape: Shape; dev: number } {
   try {
     storePlanePcurves(solid);
+    const usual = refinePcurves(solid);
+    if (usual) {
+      if (exactCheck(usual.shape).valid) {
+        const dev = maxEdgeDeviation(usual.shape);
+        if (dev <= SPRING_EDGE_DEV) return { shape: usual.shape as Shape, dev };
+      }
+      usual.shape.delete();
+    }
     const ref = refinePcurves(solid, undefined, { tolSkip: 0 });
     if (ref) {
       if (exactCheck(ref.shape).valid) return { shape: ref.shape as Shape, dev: maxEdgeDeviation(ref.shape) };

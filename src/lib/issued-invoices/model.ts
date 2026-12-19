@@ -80,7 +80,7 @@ export function isFuturePeriod(p: IssuedPeriod, today: string): boolean {
 
 // ── Úhrada ───────────────────────────────────────────────────
 
-export type IssuedPaymentState = "zaplaceno" | "castecne" | "nezaplaceno" | "po_splatnosti" | "storno";
+export type IssuedPaymentState = "zaplaceno" | "castecne" | "nezaplaceno" | "po_splatnosti" | "storno" | "dobropis";
 
 export const PAYMENT_STATE_META: Record<IssuedPaymentState, { label: string; tone: string }> = {
   zaplaceno: { label: "Zaplaceno", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" },
@@ -88,6 +88,7 @@ export const PAYMENT_STATE_META: Record<IssuedPaymentState, { label: string; ton
   nezaplaceno: { label: "Nezaplaceno", tone: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300" },
   po_splatnosti: { label: "Po splatnosti", tone: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300" },
   storno: { label: "Stornováno", tone: "bg-muted text-muted-foreground line-through" },
+  dobropis: { label: "Dobropis", tone: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300" },
 };
 
 export interface PaymentRowInput {
@@ -117,12 +118,14 @@ const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
  * „Zaplaceno" (paid_at nebo platba, která ji vyrovnává) = zaplaceno celé.
  */
 export function paymentOf(
-  inv: { net: number; gross: number; dueDate: string | null; status?: string | null; jobPaidAt?: string | null },
+  inv: { net: number; gross: number; dueDate: string | null; status?: string | null; jobPaidAt?: string | null; creditNote?: boolean },
   payments: readonly PaymentRowInput[] | null | undefined,
   today: string,
 ): IssuedPayment {
   const gross = round2(inv.gross || 0);
   if (inv.status === "stornovana") return { state: "storno", paid: 0, remaining: 0, overdue: false, paidOn: null };
+  // dobropis se neplatí (vrací se zákazníkovi) — úhrady zakázky se ho netýkají
+  if (inv.creditNote) return { state: "dobropis", paid: 0, remaining: 0, overdue: false, paidOn: null };
   const ratio = inv.net > 0 ? gross / inv.net : 1;
   const rows = [...(payments ?? [])]
     .filter((r) => typeof r?.paid_on === "string" && r.paid_on)
@@ -171,8 +174,12 @@ export interface IssuedInvoice {
   vatRate: number | null;
   customer: { id: string; name: string; ico: string | null; dic: string | null } | null;
   job: { id: string; number: string | null; title: string | null } | null;
-  /** PDF (nebo sken) faktury v dokumentech zakázky. */
-  file: { id: string; filename: string; mimeType: string | null; generated: boolean } | null;
+  /** PDF (nebo sken) faktury v dokumentech zakázky; `href` = vlastní adresa souboru (dobropis). */
+  file: { id: string; filename: string; mimeType: string | null; generated: boolean; href?: string } | null;
+  /** Dobropis: ke které faktuře patří (částky jsou kladné = vrací se zákazníkovi). */
+  creditNoteOf?: { id: string; number: string } | null;
+  /** Dobropisy vystavené k této faktuře. */
+  creditNotes?: { id: string; number: string }[];
   payment: IssuedPayment;
   /** Odeslána zákazníkovi (čas). */
   sentAt: string | null;
@@ -208,6 +215,8 @@ export interface IssuedTotals {
   byCurrency: CurrencyTotals[];
   /** Vše přepočtené na Kč (kurz ČNB k DUZP); null = některé cizí měně chybí kurz. */
   czk: { net: number; gross: number; unpaid: number; converted: boolean } | null;
+  /** Dobropisy (mimo součty faktur), po měnách. */
+  credit: { count: number; byCurrency: { currency: string; net: number; gross: number }[] };
   /** Počty zaplaceno / nezaplaceno. */
   paidCount: number;
   unpaidCount: number;
@@ -227,9 +236,20 @@ export function totalsOf(items: readonly IssuedInvoice[], rateOf?: (it: IssuedIn
   let czkUnpaid = 0;
   let missingRate = false;
   let converted = false;
+  const credit = new Map<string, { currency: string; net: number; gross: number }>();
+  let creditCount = 0;
   for (const it of items) {
     if (it.payment.state === "storno") {
       storno++;
+      continue;
+    }
+    if (it.creditNoteOf || it.payment.state === "dobropis") {
+      creditCount++;
+      const c = (it.currency || "CZK").toUpperCase();
+      const t = credit.get(c) ?? { currency: c, net: 0, gross: 0 };
+      t.net = round2(t.net + it.net);
+      t.gross = round2(t.gross + it.gross);
+      credit.set(c, t);
       continue;
     }
     if (!it.file) withoutPdf++;
@@ -258,8 +278,9 @@ export function totalsOf(items: readonly IssuedInvoice[], rateOf?: (it: IssuedIn
   }
   const byCurrency = [...map.values()].sort((a, b) => (a.currency === "CZK" ? -1 : b.currency === "CZK" ? 1 : a.currency.localeCompare(b.currency)));
   return {
-    count: items.length - storno,
+    count: items.length - storno - creditCount,
     storno,
+    credit: { count: creditCount, byCurrency: [...credit.values()] },
     withoutPdf,
     byCurrency,
     czk: missingRate ? null : { net: round2(czkNet), gross: round2(czkGross), unpaid: round2(czkUnpaid), converted },
@@ -298,6 +319,7 @@ export function parsePayFilter(v: unknown): IssuedPayFilter {
 }
 export function matchesPayFilter(it: Pick<IssuedInvoice, "payment">, f: IssuedPayFilter): boolean {
   const s = it.payment.state;
+  if (s === "dobropis") return f === "vse";
   if (f === "zaplacene") return s === "zaplaceno";
   if (f === "nezaplacene") return s === "nezaplaceno" || s === "castecne" || s === "po_splatnosti";
   if (f === "po_splatnosti") return s === "po_splatnosti";
@@ -395,7 +417,7 @@ function csvCell(v: string): string {
 
 export const CSV_HEADER = [
   "Číslo faktury", "Datum vystavení", "DUZP", "Splatnost", "Variabilní symbol", "Odběratel", "IČ", "DIČ", "Zakázka",
-  "Základ bez DPH", "Sazba DPH %", "DPH", "Celkem s DPH", "Měna", "Uhrazeno", "Zbývá uhradit", "Stav", "Poznámka",
+  "Základ bez DPH", "Sazba DPH %", "DPH", "Celkem s DPH", "Měna", "Uhrazeno", "Zbývá uhradit", "Stav", "Poznámka", "Typ dokladu", "Dobropis k faktuře",
 ];
 
 /**
@@ -411,6 +433,7 @@ export function invoicesCsv(items: readonly IssuedInvoice[]): string {
       it.customer?.name ?? "", it.customer?.ico ?? "", it.customer?.dic ?? "", it.job?.number ?? "",
       csvNumber(it.net), it.vatRate === null ? "" : csvNumber(it.vatRate).replace(/,00$/, ""), csvNumber(it.vat), csvNumber(it.gross),
       it.currency, csvNumber(it.payment.paid), csvNumber(it.payment.remaining), PAYMENT_STATE_META[it.payment.state].label, note,
+      it.creditNoteOf ? "Dobropis" : "Faktura", it.creditNoteOf?.number ?? "",
     ]);
   }
   const totals = totalsOf(items);
@@ -422,6 +445,11 @@ export function invoicesCsv(items: readonly IssuedInvoice[]): string {
         csvNumber(t.net), "", csvNumber(t.vat), csvNumber(t.gross), t.currency, csvNumber(t.paid), csvNumber(t.unpaid), "", "",
       ]);
     }
+  }
+  // dobropisy zvlášť (v součtech faktur nejsou) — částky kladné = vráceno zákazníkům
+  for (const c of totals.credit.byCurrency) {
+    if (!totals.byCurrency.length && c === totals.credit.byCurrency[0]) rows.push([]);
+    rows.push([`Dobropisy ${c.currency}`, "", "", "", "", "", "", "", "", csvNumber(c.net), "", csvNumber(c.gross - c.net), csvNumber(c.gross), c.currency, "", "", "", ""]);
   }
   return "﻿" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n") + "\r\n";
 }

@@ -280,7 +280,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       {/* ================= CAD pás ================= */}
       <div className="border-y border-ink-700/10 bg-white py-8">
         <div className="container flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
-          <Link href={cadAppHref(locale)} className="group flex items-center gap-4 font-display text-2xl font-bold uppercase text-ink-700 md:text-3xl" data-cursor="CAD">
+          <Link href={href(locale, "cadOverview")} className="group flex items-center gap-4 font-display text-2xl font-bold uppercase text-ink-700 md:text-3xl" data-cursor="CAD">
             <span className="rounded-full bg-brand px-3 py-1 font-mono text-[11px] tracking-widest text-white">{t.nav.cadBadge}</span>
             Mnástrojárna CAD
             <Icon name="arrow" className="h-6 w-6 text-brand transition-transform duration-500 group-hover:translate-x-2" />

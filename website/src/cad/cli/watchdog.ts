@@ -25,6 +25,7 @@ import { tr } from "../i18n";
 import { EXPORT_PHASES, exportPhaseText } from "../engine/export-phases";
 import type { DoneFile, FromJob, JobInit, JobRequest, Mem, SelftestResult, ToJob } from "./job";
 import type { RunStamp } from "../engine/run-queue";
+import { interruptedState, type RunSnap } from "../w25cli16/run-snapshot";
 
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
 export const scriptLines = (text: string): number => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/).length : 0);
@@ -36,7 +37,7 @@ export const JOB_TAG: JobInit["mncad"] = "mncad-job";
 export type Interruption = "timeout" | "memory" | "crash" | "interrupted" | "cancelled";
 export type Outcome =
   | { kind: "done"; report: RunReport; files: DoneFile[]; session?: Uint8Array }
-  | { kind: Interruption; report: RunReport; detail: string }
+  | { kind: Interruption; report: RunReport; detail: string; session?: Uint8Array }
   /** vlákno požadavek odmítlo (neplatná relace, nepoužitelná výstupní složka) – chyba souboru, kód 3 */
   | { kind: "failed"; error: string };
 
@@ -142,6 +143,8 @@ export type Current = {
   t0: number;
   /** identita běhu z vlákna (id + revize vstupu) – i do protokolu přerušeného běhu */
   run?: RunStamp;
+  /** kolo 16 (CLI16-03): poslední snímek relace z vlákna (po dokončeném řádku) */
+  snap?: RunSnap;
   settle: (o: Outcome) => void;
   timer?: ReturnType<typeof setTimeout>;
 };
@@ -193,6 +196,8 @@ export class JobThread {
   private readyReject!: (e: Error) => void;
   private selftestWait = new Map<number, (r: SelftestResult | Error) => void>();
   private terminating: Interruption | null = null;
+  /** pád vlákna hlášený událostí `error` – uzavře se až na `exit` (po doručení zpráv vlákna) */
+  private fault: { kind: Interruption; detail: string } | null = null;
   /** sdílená paměť s vláknem: [0] = halda WASM v MB (háček `grow`, čte se i během dlouhého volání jádra) */
   private readonly memView = new Int32Array(new SharedArrayBuffer(8));
 
@@ -215,11 +220,13 @@ export class JobThread {
       else st.resume();
     }
     this.worker.on("message", (m: FromJob) => this.onMessage(m));
+    // vlna 25 kolo 14 (stab): událost `error` (nezachycená výjimka vlákna) může přijít DŘÍV než zprávy, které vlákno
+    // poslalo před pádem (jiný kanál – změřeno ~3 % pádů: řádek rozpracované operace pak chyběl, `run.crash` na L-);
+    // `exit` přichází až po doručení všech zpráv vlákna. Pád se proto jen zapamatuje a uzavře na `exit` (w25stab/watchdog-order).
     this.worker.on("error", (e: Error & { code?: string }) => {
-      const kind: Interruption = e.code === "ERR_WORKER_OUT_OF_MEMORY" ? "memory" : "crash";
-      this.die(kind, `${e.name}: ${e.message}`);
+      this.fault ??= { kind: e.code === "ERR_WORKER_OUT_OF_MEMORY" ? "memory" : "crash", detail: `${e.name}: ${e.message}` };
     });
-    this.worker.on("exit", (code) => this.die(this.terminating ?? "crash", `exit code ${code}`));
+    this.worker.on("exit", (code) => this.die(this.terminating ?? this.fault?.kind ?? "crash", this.terminating ? `exit code ${code}` : (this.fault?.detail ?? `exit code ${code}`)));
     // čtení paměti i během dlouhého volání jádra: halda WASM ze sdílené paměti (každé vlákno zvlášť), v `run` i RSS
     this.poll = setInterval(() => this.pollMem(), o.pollMs ?? 200);
     this.poll.unref?.();
@@ -292,6 +299,9 @@ export class JobThread {
         trackProgress(c, m);
         this.o.onEvent?.({ t: "progress", op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase ? { phase: m.phase } : {}) });
         break;
+      case "snap":
+        c.snap = { line: m.line, session: m.session, doc: m.doc };
+        break;
       case "run":
         c.run = m.run;
         break;
@@ -344,7 +354,10 @@ export class JobThread {
     const runId = c.run?.id ?? c.req.runId;
     if (runId) rb.run = { id: runId, inputRev: c.run?.inputRev ?? "-", state: kind === "cancelled" || kind === "interrupted" ? "cancelled" : "error" };
     const files = c.files.map((f) => ({ ...f, run: "fail" as const }));
-    return rb.finish({ files, ms: Date.now() - c.t0 });
+    // kolo 16 (CLI16-03): J a P i po zásahu (dokument ze snímku), Σ docs = dokument snímku, P = jak pokračovat (--resume)
+    const docs = c.snap ? [{ ref: "d0", name: c.snap.doc.name, kind: c.snap.doc.kind ?? "part", main: true }] : [];
+    const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mncad-ws` : "session.mncad-ws";
+    return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess);
   }
 
   /** zásah hlídače: ukončí vlákno (přeruší i běžící volání WASM) a uzavře běžící požadavek */
@@ -352,7 +365,7 @@ export class JobThread {
     if (this.dead || this.terminating) return;
     this.terminating = kind;
     const report = this.compose(kind, detail);
-    if (report) this.finish({ kind, report, detail });
+    if (report) this.finish({ kind, report, detail, ...(this.cur?.snap && this.cur.req.out.kind === "dir" ? { session: this.cur.snap.session } : {}) });
     this.readyReject(new Error(`${INTERRUPTION_CODE[kind]}: ${detail}`));
     // čekající selftest se dozví důvod zásahu (ne „exit code 1“ z terminate)
     for (const w of this.selftestWait.values()) w(new Error(`${INTERRUPTION_CODE[kind]}: ${detail}`));
@@ -366,7 +379,7 @@ export class JobThread {
     this.deadReason = detail;
     if (this.poll) clearInterval(this.poll);
     const report = this.compose(kind, detail);
-    if (report) this.finish({ kind, report, detail });
+    if (report) this.finish({ kind, report, detail, ...(this.cur?.snap && this.cur.req.out.kind === "dir" ? { session: this.cur.snap.session } : {}) });
     this.readyReject(new Error(detail));
     for (const w of this.selftestWait.values()) w(new Error(detail));
     this.selftestWait.clear();

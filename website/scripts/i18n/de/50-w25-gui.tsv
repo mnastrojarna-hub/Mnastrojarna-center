@@ -1,0 +1,22 @@
+# vlna 25, kolo 4, stopa gui – A21 zadání a rozměry bez zdroje (src/cad/w25gui/brief-check.ts, brief-op.ts, handover-parse.ts, engine/ops/handover.ts, engine/codes.ts, engine/code-advice.ts)
+ (zadání: rozměry dle uvážení)	 (Vorgabe: Maße nach Ermessen)
+ a další {0}	 und {0} weitere
+{0} (model)	{0} (Modell)
+✓ zadání zapsáno do deníku zakázky {0} – rozměry v zadání: {1}	✓ Vorgabe ins Journal des Auftrags {0} geschrieben – Maße in der Vorgabe: {1}
+BEZ ZDROJE {0}	OHNE QUELLE {0}
+ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mncad start), pak zadání "…"	ℹ eine Vorgabe ohne Auftrag wird mit nichts verglichen – sie gehört in den Auftrag (Journal): auftrag beginnen modell "Name" (CLI mncad start), dann vorgabe "…"
+K POTVRZENÍ (A21): doplněno agentem (není v zadání): {0} – zeptej se uživatele (R23), nebo ho zapiš do zadání, když ho uživatel zadal	ZU BESTÄTIGEN (A21): vom Agenten ergänzt (nicht in der Vorgabe): {0} – frage den Benutzer (R23) oder schreibe es in die Vorgabe, wenn der Benutzer es angegeben hat
+K POTVRZENÍ (A21): rozměr bez zdroje (není v předloze ani v zadání): {0} – zeptej se uživatele (R23) nebo oprav model podle předlohy	ZU BESTÄTIGEN (A21): Maß ohne Quelle (weder in der Vorlage noch in der Vorgabe): {0} – frage den Benutzer (R23) oder korrigiere das Modell nach der Vorlage
+K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu	ZU BESTÄTIGEN (A21): keine Vorgabe erfasst – MNCAD kann die Maße mit nichts vergleichen; schreibe die Vorgabe des Benutzers wörtlich: vorgabe "…" und erneut übergeben
+ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}	SCHÄTZUNG {0}, FEHLT {1}, OHNE QUELLE {2}
+Předat porovná každý rozměr modelu a výkresu se zadáním (a s předlohou): rozměr, který v nich není, je „doplněno agentem“ / „rozměr bez zdroje“ → K POTVRZENÍ (A21). Rozměr, který chybí, nedoplňuj potichu – zeptej se (R23).	Übergeben vergleicht jedes Maß von Modell und Zeichnung mit der Vorgabe (und mit der Vorlage): ein Maß, das dort nicht steht, ist „vom Agenten ergänzt“ / „Maß ohne Quelle“ → ZU BESTÄTIGEN (A21). Ein fehlendes Maß nicht stillschweigend ergänzen – fragen (R23).
+Rozměry proti předloze a zadání: bez zdroje {0}	Maße gegen Vorlage und Vorgabe: ohne Quelle {0}
+Rozměry proti zadání: doplněno agentem {0}{1}	Maße gegen die Vorgabe: vom Agenten ergänzt {0}{1}
+Zadání dovoluje rozměry dle uvážení: předat je jen vypíše jako „doplněno agentem“.	Die Vorgabe erlaubt Maße nach Ermessen: Übergeben listet sie nur als „vom Agenten ergänzt“ auf.
+zadání uživatele doslova do deníku zakázky (A21), hned po zakázka začít; předat s ním (a s předlohou) porovná každý rozměr modelu a výkresu – rozměr, který v zadání není, je „doplněno agentem“ → K POTVRZENÍ; zakázka bez zadání i předlohy nikdy HOTOVO; „rozměry dle uvážení“ v zadání je dovolí	die Vorgabe des Benutzers wörtlich ins Auftragsjournal (A21), gleich nach auftrag beginnen; übergeben vergleicht damit (und mit der Vorlage) jedes Maß von Modell und Zeichnung – ein Maß, das nicht in der Vorgabe steht, ist „vom Agenten ergänzt“ → ZU BESTÄTIGEN; ein Auftrag ohne Vorgabe und ohne Vorlage ist nie FERTIG; „Maße nach Ermessen“ in der Vorgabe erlaubt sie
+zadání v deníku zakázky	Vorgabe im Auftragsjournal
+Zadání: nezapsáno – rozměry nelze porovnat (A21)	Vorgabe: nicht erfasst – Maße nicht vergleichbar (A21)
+zadání: text zadání patří do uvozovek, doslova jak ho napsal uživatel – zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"	vorgabe: der Vorgabetext gehört in Anführungszeichen, wörtlich wie der Benutzer ihn schrieb – vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
+#!dynamic – text kódu handover.unsourced (engine/codes.ts, tr(def.key)) a rada ke kódu (engine/code-advice.ts, tr(rada))
+předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání "…" do deníku zakázky), nikdy HOTOVO	Übergabe ZU BESTÄTIGEN (A21): {0} – ein Maß ohne Quelle / vom Agenten ergänzt bestätigt der Benutzer (vorgabe "…" ins Auftragsjournal), nie FERTIG
+rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání "…"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem	ein Maß, das weder in der Vorlage noch in der Vorgabe steht, nicht stillschweigend ergänzen: schreibe die Vorgabe des Benutzers wörtlich (vorgabe "…"), frage nach dem fehlenden Maß (R23) oder korrigiere das Modell; übergib ZU BESTÄTIGEN mit der Liste

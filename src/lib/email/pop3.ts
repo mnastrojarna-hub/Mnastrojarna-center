@@ -56,10 +56,18 @@ type Waiter = { multi: boolean; resolve: (r: { line: string; body?: Buffer }) =>
 
 export class Pop3Client {
   private socket: net.Socket | tls.TLSSocket;
+  /** Přijatá, ještě nezpracovaná data: zásobník s rezervou (zdvojuje se) — `len` bajtů platných. */
   private buf = Buffer.alloc(0);
+  private len = 0;
+  /** Konec prvního řádku rozpracované odpovědi (−1 = ještě nepřišel). */
+  private eol = -1;
+  /** Odkud hledat dál (už prohledaná data se neprocházejí znovu). */
+  private scan = 0;
   private waiters: Waiter[] = [];
   private closed = false;
   private timeoutMs: number;
+  /** Server nezná TOP (volitelný příkaz) — dál se už nezkouší. */
+  private noTop = false;
   secure = false;
 
   private constructor(socket: net.Socket | tls.TLSSocket, timeoutMs: number) {
@@ -75,10 +83,18 @@ export class Pop3Client {
       this.fail(new Pop3Error("Server ukončil spojení.", "ECONNRESET"));
       this.closed = true;
     });
-    socket.setTimeout(this.timeoutMs, () => {
+    // Časový limit hlídá jen ČEKÁNÍ na odpověď (viz watch) — mezi příkazy (ukládání stažené dávky do
+    // databáze trvá i desítky sekund) se spojení nezavírá; dřív ho klient po 8 s nečinnosti sám zrušil.
+    socket.on("timeout", () => {
+      if (!this.waiters.length) return;
       this.fail(new Pop3Error(`Server neodpověděl do ${Math.round(this.timeoutMs / 1000)} s (časový limit).`, "TIMEOUT"));
       socket.destroy();
     });
+  }
+
+  /** Limit nečinnosti zapnout, jen když se čeká na odpověď. */
+  private watch() {
+    if (!this.closed) this.socket.setTimeout(this.waiters.length ? this.timeoutMs : 0);
   }
 
   private fail(err: Error) {
@@ -87,38 +103,64 @@ export class Pop3Client {
     for (const x of w) x.reject(err);
   }
 
+  /** Přidá data do zásobníku — bez kopírování všeho při každém paketu (u 20MB zprávy to dřív trvalo sekundy). */
+  private append(d: Buffer) {
+    if (!d.length) return;
+    if (this.len + d.length > this.buf.length) {
+      const next = Buffer.allocUnsafe(Math.max(this.buf.length * 2, this.len + d.length, 4096));
+      this.buf.copy(next, 0, 0, this.len);
+      this.buf = next;
+    }
+    d.copy(this.buf, this.len);
+    this.len += d.length;
+  }
+
+  /** Zahodí prvních n bajtů (zpracovaná odpověď); velký zásobník po velké zprávě uvolní. */
+  private consume(n: number) {
+    const rest = this.len - n;
+    if (this.buf.length > 256 * 1024 && rest < 64 * 1024) {
+      const next = Buffer.allocUnsafe(Math.max(4096, rest));
+      this.buf.copy(next, 0, n, this.len);
+      this.buf = next;
+    } else if (rest > 0) this.buf.copy(this.buf, 0, n, this.len);
+    this.len = rest;
+    this.eol = -1;
+    this.scan = 0;
+  }
+
   private onData(d: Buffer) {
-    this.buf = Buffer.concat([this.buf, d]);
+    this.append(d);
     while (this.waiters.length) {
       const w = this.waiters[0];
-      const eol = this.buf.indexOf("\r\n");
-      if (eol < 0) return;
-      const line = this.buf.subarray(0, eol).toString("utf8");
+      const data = this.buf.subarray(0, this.len);
+      if (this.eol < 0) {
+        this.eol = data.indexOf("\r\n", Math.max(0, this.scan - 1));
+        if (this.eol < 0) { this.scan = this.len; return; }
+        this.scan = this.eol;
+      }
+      const line = data.subarray(0, this.eol).toString("utf8");
       if (!w.multi || !line.startsWith("+OK")) {
-        this.buf = this.buf.subarray(eol + 2);
+        this.consume(this.eol + 2);
         this.waiters.shift();
+        this.watch();
         w.resolve({ line });
         continue;
       }
-      // víceřádková odpověď končí „\r\n.\r\n"
-      const rest = this.buf.subarray(eol + 2);
-      let end = -1;
-      if (rest.subarray(0, 3).toString("latin1") === ".\r\n") end = 0;
-      else {
-        const i = rest.indexOf("\r\n.\r\n");
-        if (i >= 0) end = i + 2;
-      }
-      if (end < 0) return;
-      const body = rest.subarray(0, end === 0 ? 0 : end - 2);
-      this.buf = rest.subarray(end + 3);
+      // víceřádková odpověď končí „\r\n.\r\n" (prázdná: „.\r\n" hned za prvním řádkem) — hledá se jen v nových datech
+      const end = data.indexOf("\r\n.\r\n", this.scan);
+      if (end < 0) { this.scan = Math.max(this.eol, this.len - 4); return; }
+      const body = end === this.eol ? Buffer.alloc(0) : unstuffLines(data.subarray(this.eol + 2, end));
+      this.consume(end + 5);
       this.waiters.shift();
-      w.resolve({ line, body: unstuffLines(body) });
+      this.watch();
+      w.resolve({ line, body });
     }
   }
 
   private read(multi: boolean): Promise<{ line: string; body?: Buffer }> {
     return new Promise((resolve, reject) => {
       this.waiters.push({ multi, resolve, reject });
+      this.watch();
       this.onData(Buffer.alloc(0));
     });
   }
@@ -190,6 +232,9 @@ export class Pop3Client {
       s.once("error", reject);
     });
     this.buf = Buffer.alloc(0);
+    this.len = 0;
+    this.eol = -1;
+    this.scan = 0;
     this.socket = secure;
     this.secure = true;
     this.bind(secure);
@@ -214,6 +259,32 @@ export class Pop3Client {
     const r = await this.cmd("UIDL", true);
     if (!r.line.startsWith("+OK")) throw new Pop3Error("Server nepodporuje UIDL.", "PROTOCOL", r.line);
     return parseUidl(r.body?.toString("latin1") ?? "");
+  }
+
+  /** Velikosti zpráv v bajtech (LIST): číslo zprávy → velikost. */
+  async list(): Promise<Map<number, number>> {
+    const r = await this.cmd("LIST", true);
+    if (!r.line.startsWith("+OK")) throw new Pop3Error("Server neposlal seznam zpráv (LIST).", "PROTOCOL", r.line);
+    const out = new Map<number, number>();
+    for (const l of (r.body?.toString("latin1") ?? "").split(/\r?\n/)) {
+      const m = /^\s*(\d+)\s+(\d+)/.exec(l);
+      if (m) out.set(Number(m[1]), Number(m[2]));
+    }
+    return out;
+  }
+
+  /**
+   * Hlavičky + prvních `lines` řádků těla (TOP) — velká zpráva se nestahuje celá. TOP je volitelný
+   * příkaz: když ho server nezná, vrací null (volající stáhne zprávu celou).
+   */
+  async top(n: number, lines: number): Promise<Buffer | null> {
+    if (this.noTop) return null;
+    const r = await this.cmd(`TOP ${n} ${Math.max(0, Math.floor(lines))}`, true);
+    if (!r.line.startsWith("+OK")) {
+      this.noTop = true;
+      return null;
+    }
+    return r.body ?? Buffer.alloc(0);
   }
 
   /** Celá zpráva (RFC 822). Nic nemaže. */

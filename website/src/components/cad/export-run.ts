@@ -4,8 +4,8 @@
  *  * úloha se řadí do téže fronty jako textové běhy (run-host.ts `appRuns`) – nikdy neexportuje rozpracovaný stav běhu;
  *  * fáze (engine/export-job.ts): přestavba modelu → převod → kontrola zpětným načtením (STEP / BREP – stejná kontrola jako
  *    textové `export step`) → zápis / stažení; čas, průběh po prvcích, výsledek a revize modelu zůstanou v seznamu Exporty;
- *  * zrušení (čekající i běžící úlohy, i po dialogu „Uložit jako“ File System Access API): soubor, který dialog už založil,
- *    se odstraní (`handle.remove()`); kde to prohlížeč neumí, záznam řekne „soubor nebyl zapsán (0 B)“.
+ *  * zrušená nebo odmítnutá úloha cílový soubor nezapíše; prázdný soubor (0 B), který založil dialog, se odstraní, existující
+ *    soubor s daty zůstane beze změny (export-discard.ts, vlna 25 kolo 2).
  *
  * Bez Reactu – závislosti (jádro, zápis, dialog) dodá aplikace, testy dodají náhrady (export-run.test.ts).
  */
@@ -15,6 +15,7 @@ import type { KernelApi } from "@/cad/engine/kernel";
 import { inputRevOf, isRunCancelled, type RunHandle, type RunSource, type RunTracker } from "@/cad/engine/run-queue";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import type { CadDoc, ExportRecord } from "@/cad/types";
+import { discardEmptyTarget, discardNote } from "./export-discard";
 
 /** cíl zápisu z dialogu „Uložit jako“ (`handle` = File System Access API, null = stažení do složky Stažené) */
 export type ExportTarget = { name: string; handle: unknown | null };
@@ -31,20 +32,6 @@ export type ExportRunDeps = {
   /** odběr průběhu jádra (prvek k z n) po dobu úlohy */
   onProgress?(fn: (p: { index: number; total: number; name?: string } | null) => void): () => void;
 };
-
-/** odstraní prázdný soubor, který založil dialog „Uložit jako“ (FS Access `handle.remove()`; Chrome 110+) */
-export async function discardTarget(t: ExportTarget | null): Promise<boolean> {
-  const h = t?.handle as { remove?: () => Promise<void> } | null | undefined;
-  if (!h || typeof h.remove !== "function") return false;
-  try {
-    await h.remove();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const notWritten = (t: ExportTarget | null, removed: boolean) => (!t ? tr("soubor nebyl zapsán") : t.handle ? (removed ? tr("prázdný soubor z dialogu odstraněn") : tr("soubor nebyl zapsán (0 B) – prázdný soubor z dialogu smažte ručně")) : tr("soubor nebyl zapsán ani stažen"));
 
 /**
  * Úloha exportu ve frontě. `target` = cíl z dialogu (vybraný PŘED zařazením – uživatelské gesto), null = data jen volajícímu
@@ -66,21 +53,26 @@ export function exportRun(tracker: RunTracker, o: { format: ExportFormat3d; labe
           return data.length;
         },
       });
-      ctl.set({ result: { ok: !r.check || r.check.ok, bytes: r.data.length, modelRev: r.modelRev, written: true, ...(r.check ? { check: { ok: r.check.ok, text: r.check.line.replace(/^[✓⚠✗ℹ]\s*/, ""), ...(r.check.level === "note" ? { note: true } : {}) } } : {}) } });
+      const written = r.data !== null;
+      ctl.set({ result: { ok: written && (!r.check || r.check.ok), bytes: r.data?.length ?? 0, modelRev: r.modelRev, written, ...(!written ? { note: tr("soubor nebyl zapsán") } : {}), ...(r.check ? { check: { ok: r.check.ok, text: r.check.line.replace(/^[✓⚠✗ℹ]\s*/, ""), ...(r.check.level === "note" ? { note: true } : {}) } } : {}) } });
+      if (!written) {
+        const how = await discardEmptyTarget(o.target);
+        ctl.set({ result: { note: discardNote(how), ...(how === "removed" ? { removed: true } : {}) } });
+        ctl.finish("error");
+      }
       return r;
     } catch (e) {
-      const removed = await discardTarget(o.target);
-      ctl.set({ result: { ok: false, written: false, removed, note: notWritten(o.target, removed) } });
+      const how = await discardEmptyTarget(o.target);
+      ctl.set({ result: { ok: false, written: false, note: discardNote(how), ...(how === "removed" ? { removed: true } : {}) } });
       throw e;
     } finally {
       off?.();
     }
   });
-  // zrušeno dřív, než úloha začala: cíl z dialogu už existuje (prázdný) – odstranit
-  h.done.catch(async (e) => {
+  // Úloha zrušená ve frontě nedostala možnost zapsat výsledek.
+  h.done.catch((e) => {
     if (!isRunCancelled(e) || h.entry.startedAt !== undefined) return;
-    const removed = await discardTarget(o.target);
-    tracker.update(h.id, { result: { ok: false, written: false, removed, note: notWritten(o.target, removed) } });
+    void discardEmptyTarget(o.target).then((how) => tracker.update(h.id, { result: { ok: false, written: false, note: discardNote(how), ...(how === "removed" ? { removed: true } : {}) } }));
   });
   return h;
 }

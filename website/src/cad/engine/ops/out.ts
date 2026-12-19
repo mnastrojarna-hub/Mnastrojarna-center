@@ -1,15 +1,15 @@
 /**
  * Výstupy textového skriptu (balík B3; dřív jen v aplikaci – agent-out-host.ts): `uložit`, `export`, `výkres export`,
  * `skica export dxf`, `sdílet`, `odkaz` – stejně v prohlížeči, v CLI i v `mncad serve`. Soubor jde vždy hostiteli
- * (`host.files`, FileSink: prohlížeč = stažení bez dialogu, CLI = `--out`, serve = paměť relace); STEP / BREP se po zápisu
- * znovu načte jádrem a porovná s modelem (řádek F `check=ok|fail`, ⚠/✗ `out.check-failed`); odkaz = řádek O
+ * (`host.files`, FileSink: prohlížeč = stažení bez dialogu, CLI = `--out`, serve = paměť relace); STEP / BREP se před
+ * doručením znovu načte jádrem a porovná s modelem. Neplatný soubor se nedoručí; odkaz = řádek O
  * s `mode=self|store|link` podle skutečného výsledku (engine/share-out.ts). `… base64` = soubor se nezapíše, jeho obsah
  * jde do protokolu (konzole `BASE64 "<soubor>" <bajty>B <data>`, záznam `= … file` s daty v `detail`); `… odkaz` = soubor
  * zašifrovaný v úložišti odkazů, protokol vypíše odkaz na stránku ke stažení (`= … file … url=`, share-file.ts).
  *
  * Konzole prohlížeče dostane tytéž řádky jako dřív (w11, e2e cad-agent-out); stručný protokol záznamy s kódem.
  */
-import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type ExportCheck, type OutCmd, type OutDelivery, type OutDrawingFormat } from "../../agent-out";
+import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type OutCmd, type OutDelivery, type OutDrawingFormat } from "../../agent-out";
 import { cadLocale, tr } from "../../i18n";
 import { materialConflictLines } from "../../material-designation";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
@@ -34,6 +34,8 @@ import { shareContent, shareContentText, shareLinkKv, verifyKv, type ShareConten
 import { modelId, sameModel } from "../../doc-outputs";
 import { issueArgs, sameSheetFinding, sheetIssueText, sheetLabel, sheetWarningCode } from "../sheet-eval";
 import { staleCopies, staleCopyText } from "../../asm-refresh";
+import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
+import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -87,9 +89,13 @@ async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string,
       const r = await shareFile(f, hs ? { store: hs.store } : {});
       const exp = new Date(r.exp);
       e.console(sym(tr("✓ {0}: {1} · {2} · {3} – v úložišti, odkaz ke stažení platí do {4}", what, f.name, fmtBytes(f.data.length), label, exp.toLocaleDateString(cadLocale(), { day: "numeric", month: "numeric", year: "numeric" }))), `URL: ${r.url}`);
+      // vlna 25 A09: přímý odkaz na PDF (stránka ho po dešifrování rovnou otevře) a cíl pro `odkaz qr`
+      const pdf = f.mime === "application/pdf";
+      if (pdf) e.console(`PDF: ${directFileUrl(r.url)}`);
+      rememberQrTarget({ url: pdf ? directFileUrl(r.url) : r.url, name: f.name.replace(/\.[^.]+$/, ""), kind: "file", mime: f.mime });
       done(okText(what, f.name, f.data.length, label));
       const sha256 = await sha256Hex(f.data);
-      ctx.report.measure(ctx.line, "file", `name=${quote(f.name)} format=${f.format} bytes=${f.data.length} sha256=${sha256} url=${r.url} exp=${exp.toISOString().slice(0, 10)}`, { doc, data: { name: f.name, mime: f.mime, bytes: f.data.length, sha256, url: r.url, exp: r.exp } });
+      ctx.report.measure(ctx.line, "file", `name=${quote(f.name)} format=${f.format} bytes=${f.data.length} sha256=${sha256} url=${r.url}${pdf ? ` pdf=${directFileUrl(r.url)}` : ""} exp=${exp.toISOString().slice(0, 10)}`, { doc, data: { name: f.name, mime: f.mime, bytes: f.data.length, sha256, url: r.url, exp: r.exp, ...(pdf ? { pdf: directFileUrl(r.url) } : {}) } });
       return { name: f.name, format: f.format, bytes: f.data.length, sha256, doc, url: r.url };
     } catch (err) {
       if (!(err instanceof FileStoreError)) throw err;
@@ -120,7 +126,7 @@ async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string,
 
 async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: OutDelivery }, what: string): Promise<void> {
   const d = runOf(ctx).doc;
-  const p = projectFile(d, outFileName(cmd.name, plainName(d.name), FORMAT_EXT.mncad));
+  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name));
   const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
@@ -170,7 +176,6 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
     return;
   }
   const strictCheck = checked && !!ctx.strict?.at(ctx.line).on;
-  const hold: { check?: ExportCheck } = {};
   // export jako úloha s fázemi (vlna 22, bod 22h – engine/export-job.ts): přestavba modelu, převod, zápis, kontrola
   // zpětným načtením; pořadí řádků protokolu jako dřív (soubor, pak kontrola); fáze hlásí hostitel (CLI --progress, běh v GUI)
   const t0 = Date.now();
@@ -181,15 +186,11 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
       kernel: ctx.host.kernel,
       phase,
       // nález kontroly zpětným načtením, který zastaví přísný běh: soubor se nezapíše a fáze „zápis“ se neohlásí
-      hold: (check) => {
-        if (check.ok || !stops(check.code ?? "out.check-failed")) return null;
-        hold.check = check;
-        return { out: null };
-      },
+      hold: (check) => !check.ok && stops(check.code ?? "out.check-failed"),
       write: (data) => deliver(ctx, e, { name, mime: OUT_MIME[fmt], data, format: fmt }, tr("export {0}", fmt.toUpperCase()), formatLabel(fmt), cmd.deliver ?? "file", weak),
     },
     // přísný režim: platnost souboru i nad mezí ploch (22c kolo 7 – dřív nad 3000 ploch nezkontrolována ani v přísném běhu)
-    { check: cmd.check !== false, verifyFirst: strictCheck, fullCheck: strictCheck, ...(ms?.parts ? { parts: ms.parts } : {}) },
+    { check: cmd.check !== false, fullCheck: strictCheck, ...(ms?.parts ? { parts: ms.parts } : {}) },
   ).catch((err: unknown) => {
     // neúspěšný / zrušený export zůstane v dokumentu (bod 22h kolo 7 – cad/export-failures.ts): fáze, chyba, revize, čas
     const r = runOf(ctx);
@@ -212,10 +213,16 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
     } else if (pre.level === "warn") e.code("geom.exact-invalid", { args: [d.name, pre.text], indent: "  " });
     else e.code("msg.note", { text: pre.text, indent: "  " });
   };
-  if (hold.check) {
-    const c = hold.check;
+  if (!job.data) {
+    const c = job.check;
+    const code = c.code ?? "out.check-failed";
+    const detail = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
+    const text = stops(code) ? unwritten(detail) : `${detail} – ${tr("soubor nebyl zapsán")}`;
+    const r = runOf(ctx);
+    r.doc = recordExportFailure(r.doc, { format: fmt, file: name, state: "error", phase: "verify", error: failText(text), modelRev: job.modelRev, ms: Date.now() - t0 });
+    r.changed = true;
     prePrint();
-    e.code(c.code ?? "out.check-failed", { text: unwritten(c.line.replace(/^[✓⚠✗ℹ]\s*/, "")), level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
+    e.code(code, { text, level: c.unusable || c.level === "error" ? "error" : "warn" });
     return;
   }
   if (!f) return;
@@ -235,6 +242,17 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
       e.code(v.code, { text: v.text, indent: "  ", level: v.level });
       f.check = { ok: false, text: v.text };
       note(f.check);
+    } else if (fmt === "stl" && cmd.check !== false && job.data) {
+      // vlna 25 kolo 8 (jobfix, ver7 P3): STL zpětným čtením (počet trojúhelníků, objem, obálka proti modelu) – J export=ok
+      const sc = await (await import("../../w25jobfix/stl-readback")).stlFileCheck(ctx.host.kernel, d, job.data);
+      if (sc) {
+        f.check = sc;
+        note(f.check);
+        if (sc.ok) {
+          e.console(`  ✓ ${sc.text}`);
+          e.ok(sc.text);
+        } else e.code("out.check-failed", { text: sc.text, indent: "  ", level: "warn" });
+      }
     }
     return;
   }
@@ -360,6 +378,8 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   if (f && p.gate) {
     const { gateEntries } = await import("../../drawing-outgate");
     for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  " });
+    const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
+    if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
   }
 }
 
@@ -437,7 +457,10 @@ async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "ou
     e.ok(line);
   }
   else if (gate.check.state === "ok") e.code("drawing.output-verified", { args: [src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line] });
-  e.code(gate.state.state === "hotovo" ? "drawing.output-ready" : "drawing.output-working", { args: [stateText(gate.state)], indent: "  " });
+  const { outStateCode, outStateLine } = await import("../../drawing-confirm"); // vlna 25 kolo 4: jen kóty „?“ (R23) = ℹ K POTVRZENÍ
+  e.code(outStateCode(gate.state), { args: [outStateLine(gate.state, stateText(gate.state))], indent: "  " });
+  const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
+  if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
 }
 
 /**
@@ -506,6 +529,9 @@ async function exportScript(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
   const data = new TextEncoder().encode(r.text);
   const f = await deliver(ctx, e, { name, mime: "text/plain", data, format: "script" }, tr("textový skript"), tr("textové příkazy, {0} řádků", r.stats.lines), cmd.deliver ?? "file");
   if (!f) return;
+  // vlna 25 kolo 7 (qr, ver6 P3): skript se ověří zpětným čtením (rozbor textu) – soubor má kontrolu jako STEP / PDF,
+  // hlavička J pak nemá export=unchecked, zatímco předat řekne HOTOVO (w25g/script-readback.ts)
+  await (await import("../../w25g/script-readback")).checkScriptFile(e, f, r.text);
   e.console(`  ${scriptCoverageText(r.stats)}`);
   if (r.fresh?.checked) e.console(`  ${tr("čísla vybraných hran a ploch ověřena jádrem podle otisků: {0} prvků, z toho {1} s jinými čísly než uloženými", r.fresh.checked, r.fresh.renumbered)}`);
   for (const note of r.notes) e.code("msg.note", { text: note, indent: "  " });
@@ -561,6 +587,8 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const { shareSnap } = await import("../../share-stale");
   const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
+  // vlna 25 kolo 9 (msg): odkaz a zvolená platnost do zakázky – další proces je zná (w25msg/job-link.ts)
+  (await import("../../w25msg/job-link")).rememberJobLink(ctx, { url: r.url, days: cmd.days === undefined ? SHARE_DEFAULT_DAYS : cmd.days, view, name: d.name });
   reportLink(ctx, l);
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
   e.console(...lines);
@@ -580,6 +608,7 @@ function reportLink(ctx: OpCtx, l: LastLink): void {
 
 async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" }>): Promise<void> {
   if (cmd.verify) return verifyLinkCmd(ctx, e, cmd.verify);
+  if (cmd.act === "qr") return qrLinkCmd(ctx, e, (f, what, label) => deliver(ctx, e, f, what, label, "file")); // vlna 25 A09
   const l = lastShareLink();
   if (!l) throw new Error(tr("zatím žádný sdílený odkaz – vytvořte ho příkazem „sdílet“"));
   if (cmd.act) return linkActCmd(ctx, e, l, cmd.act);
@@ -675,8 +704,12 @@ async function staleLinkText(ctx: OpCtx, l: Pick<LastLink, "snap" | "name">, o: 
  * nenalezen / síť). Vždy výpis `= L<n> link url=… ok=1|0 …`. Bez adresy = poslední odkaz („sdílet“ v tomtéž běhu).
  */
 async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: string }): Promise<void> {
-  const url = v.url ?? lastShareLink()?.url;
+  // vlna 25 kolo 9 (msg, ver8 P3): bez adresy i v novém procesu – odkaz zakázky / QR listu (w25msg/job-link.ts)
+  const url = v.url ?? lastShareLink()?.url ?? (await import("../../w25msg/job-link")).persistedLinkUrl(runOf(ctx).doc);
   if (!url) throw new Error(tr("odkaz ověřit: chybí odkaz – zadejte odkaz nebo kód (odkaz ověřit https://…/s#KÓD), nebo nejdřív „sdílet“"));
+  // integrace kola 12: s vypnutým úložištěm (ukázky selftestu, --share-store off, zkoušky) se odkaz mimo tento počítač přes síť neověřuje
+  if ((await import("../../w25int12/link-offline")).verifyOffline(ctx.host.share, url)) throw new Error(tr("odkaz ověřit: úložiště odkazů je v tomto běhu vypnuté (--share-store off, zkouška) – odkaz mimo tento počítač se přes síť neověřuje; ověřte ho v běhu s úložištěm (--share-store <URL>)"));
+  if (isFileLink(url)) return verifyFileLinkCmd(ctx, e, url); // vlna 25 A09: odkaz na soubor (PDF) jako příjemce
   const { verifyShareLink } = await import("../../share-verify");
   const r = await verifyShareLink(url, v.password ? { password: v.password } : {});
   const doc = r.ok ? r.content.doc : undefined;
@@ -692,11 +725,21 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
     if (stale) {
       e.console(`ℹ ${text}`);
       e.code("share.stale", { args: [stale] });
+      await (await import("../../w25mcpx/link-verified-mark")).rememberVerifiedLink(ctx, [url, r.url], "stale"); // kolo 15 (drw6): poslední výsledek platí i mezi běhy
     } else {
       e.console(`✓ ${text}`);
       e.ok(text);
+      await (await import("../../w25mcpx/link-verified-mark")).rememberVerifiedLink(ctx, [url, r.url]); // vlna 25 kolo 12 (mcpx): ověření přežije proces
     }
-  } else e.code("share.link-broken", { args: [r.reason, r.text] });
+    // vlna 25 a15b (A21): stav předání jde s odkazem – K POTVRZENÍ / BLOKOVÁNO vidí i příjemce
+    if (r.handover) {
+      const { sharedHandoverText } = await import("../../share-handover");
+      e.code("msg.note", { text: sharedHandoverText(r.handover) });
+    }
+  } else {
+    e.code((await import("../../w25drw5/link-unverified")).linkFailCode(r.reason), { args: [r.reason, r.text] });
+    await (await import("../../w25mcpx/link-verified-mark")).rememberVerifiedLink(ctx, [url, r.url], r.reason); // kolo 15 (drw6): neúspěch ruší dřívější ověření i mezi běhy
+  }
   ctx.report.measure(ctx.line, "link", verifyKv(r.ok ? { ok: true, url: r.url, mode: r.mode, exp: r.exp, content: r.content, chars: r.chars } : { ok: false, url: r.url, reason: r.reason, chars: r.chars }), { ...(doc ? { doc } : {}), data: r });
 }
 
@@ -705,6 +748,8 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
 export const outOp: OpHandler<"out"> = async (op, ctx) => {
   const e = emitter(ctx);
   const cmd = op.cmd;
+  // doklad původu (vlna 25, A10): dokument se zakázkou se před výstupem přehraje, výstup pak nese štítek podle skutečnosti
+  if (cmd.kind === "export" || cmd.kind === "drawing" || cmd.kind === "share") await (await import("../provenance-replay")).ensureForOutput(ctx);
   switch (cmd.kind) {
     // exporty · výstupy [zastaralé] · přepočítat vše (vlna 22, bod 20 – engine/outputs-ops.ts)
     case "exports":

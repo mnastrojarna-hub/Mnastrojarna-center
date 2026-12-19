@@ -1,0 +1,4009 @@
+{
+ "generated": "A18_WRITE=1 npx vitest run src/cad/w25a18/a18-inventory.test.ts",
+ "commands": {
+  "nový díl": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nová sestava": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "název": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kvádr": {
+   "cat": "model",
+   "scenarios": [
+    "kvadr"
+   ],
+   "rows": 2
+  },
+  "válec": {
+   "cat": "model",
+   "scenarios": [
+    "valec"
+   ],
+   "rows": 2
+  },
+  "koule": {
+   "cat": "model",
+   "scenarios": [
+    "koule"
+   ],
+   "rows": 2
+  },
+  "kužel": {
+   "cat": "model",
+   "scenarios": [
+    "kuzel"
+   ],
+   "rows": 2
+  },
+  "trubka": {
+   "cat": "model",
+   "scenarios": [
+    "trubka"
+   ],
+   "rows": 2
+  },
+  "pružina": {
+   "cat": "model-speciální",
+   "scenarios": [
+    "pruzina"
+   ],
+   "rows": 2
+  },
+  "závit": {
+   "cat": "model",
+   "scenarios": [
+    "zavit"
+   ],
+   "rows": 3
+  },
+  "skica": {
+   "cat": "skica",
+   "scenarios": [
+    "skica-vysunout",
+    "datum",
+    "skica-xz",
+    "skica-yz",
+    "skica-xyo",
+    "skica-xzo",
+    "skica-yzo",
+    "skica-plocha",
+    "skica-plocha-odsazeni",
+    "skica-stredni"
+   ],
+   "rows": 2
+  },
+  "skica počátek": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "obdélník": {
+   "cat": "skica",
+   "scenarios": [
+    "skica-vysunout"
+   ],
+   "rows": 1
+  },
+  "kružnice": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 2
+  },
+  "mnohoúhelník": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "drážka": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "úsečka": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 2
+  },
+  "čára": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 2
+  },
+  "oblouk": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "spline": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "bod": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "elipsa": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "skica plocha": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "skica rovina": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vazba": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kóta": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 4
+  },
+  "vysunout": {
+   "cat": "model",
+   "scenarios": [
+    "skica-vysunout",
+    "odebrat"
+   ],
+   "rows": 1
+  },
+  "rotovat": {
+   "cat": "model",
+   "scenarios": [
+    "rotovat"
+   ],
+   "rows": 2
+  },
+  "díra": {
+   "cat": "model",
+   "scenarios": [
+    "dira"
+   ],
+   "rows": 4
+  },
+  "díra závit": {
+   "cat": "model",
+   "scenarios": [
+    "dira-zavit"
+   ],
+   "rows": 2
+  },
+  "prvek": {
+   "cat": "model",
+   "scenarios": [
+    "zebro",
+    "pushpull",
+    "offsetface",
+    "deleteface",
+    "thicken",
+    "datum",
+    "osa",
+    "bod",
+    "csys",
+    "adv-chainfillet",
+    "adv-partingdraft",
+    "adv-mirrorfeatures",
+    "adv-scaleabout",
+    "adv-combinetool",
+    "adv-twist",
+    "adv-dome",
+    "adv-textoncyl",
+    "adv-lipgroove",
+    "gear-spur"
+   ],
+   "rows": 2
+  },
+  "zaoblit": {
+   "cat": "model",
+   "scenarios": [
+    "zaoblit",
+    "zaoblit-setback"
+   ],
+   "rows": 4
+  },
+  "zaoblit eliptické": {
+   "cat": "model",
+   "scenarios": [
+    "zaoblit-elipticke"
+   ],
+   "rows": 1
+  },
+  "úkos": {
+   "cat": "model",
+   "scenarios": [
+    "ukos",
+    "ukos-delici"
+   ],
+   "rows": 1
+  },
+  "srazit": {
+   "cat": "model",
+   "scenarios": [
+    "srazit"
+   ],
+   "rows": 3
+  },
+  "skořepina": {
+   "cat": "model",
+   "scenarios": [
+    "skorepina"
+   ],
+   "rows": 2
+  },
+  "pole": {
+   "cat": "model",
+   "scenarios": [
+    "pole-linearni",
+    "pole-krivka"
+   ],
+   "rows": 5
+  },
+  "pole kruhové": {
+   "cat": "model",
+   "scenarios": [
+    "pole-kruhove"
+   ],
+   "rows": 3
+  },
+  "zrcadlit": {
+   "cat": "model",
+   "scenarios": [
+    "zrcadlit"
+   ],
+   "rows": 2
+  },
+  "otočit": {
+   "cat": "model",
+   "scenarios": [
+    "otocit"
+   ],
+   "rows": 2
+  },
+  "posunout": {
+   "cat": "model",
+   "scenarios": [
+    "posunout"
+   ],
+   "rows": 1
+  },
+  "šablonovat": {
+   "cat": "model",
+   "scenarios": [
+    "sablonovat"
+   ],
+   "rows": 1
+  },
+  "tažení": {
+   "cat": "model",
+   "scenarios": [
+    "tazeni"
+   ],
+   "rows": 1
+  },
+  "rotuj": {
+   "cat": "model",
+   "scenarios": [
+    "rotovat"
+   ],
+   "rows": 1
+  },
+  "zrcadli": {
+   "cat": "model",
+   "scenarios": [
+    "zrcadlit"
+   ],
+   "rows": 1
+  },
+  "vysuň": {
+   "cat": "model",
+   "scenarios": [
+    "skica-vysunout"
+   ],
+   "rows": 1
+  },
+  "zaobli": {
+   "cat": "model",
+   "scenarios": [
+    "zaoblit"
+   ],
+   "rows": 1
+  },
+  "sraz": {
+   "cat": "model",
+   "scenarios": [
+    "srazit"
+   ],
+   "rows": 1
+  },
+  "text": {
+   "cat": "model",
+   "scenarios": [
+    "text"
+   ],
+   "rows": 1
+  },
+  "těleso": {
+   "cat": "model",
+   "scenarios": [
+    "teleso"
+   ],
+   "rows": 1
+  },
+  "rozdělit": {
+   "cat": "model",
+   "scenarios": [
+    "rozdelit"
+   ],
+   "rows": 2
+  },
+  "kopie": {
+   "cat": "model",
+   "scenarios": [
+    "kopie"
+   ],
+   "rows": 1
+  },
+  "sloučit": {
+   "cat": "model",
+   "scenarios": [
+    "slouceni"
+   ],
+   "rows": 1
+  },
+  "rozříznout": {
+   "cat": "model",
+   "scenarios": [
+    "rozriznout"
+   ],
+   "rows": 1
+  },
+  "plech": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "plech žebro": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "plech křížový": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "svar koutový": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "svar tupý": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "svar děrový": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "svar žlábkový": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "svar bodový": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "svar tabulka": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pružina tlačná": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pružina tažná": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pružina zkrutná": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pružina talířová": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pružina tabulka": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pružina nápověda": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo čelní": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo šikmé": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo hřeben": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo řetězové": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo cykloidní": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo hypoidní": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "soukolí čelní": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "soukolí šnek": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "soukolí cyklodisk": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo tabulka": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolo nápověda": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "soukolí nápověda": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zrcadlit plocha": {
+   "cat": "model",
+   "scenarios": [
+    "zrcadlit-plocha"
+   ],
+   "rows": 1
+  },
+  "prvek nápověda": {
+   "cat": "model",
+   "scenarios": [
+    "prvek-napoveda"
+   ],
+   "rows": 1
+  },
+  "nápověda": {
+   "cat": "nápověda",
+   "scenarios": [],
+   "rows": 2
+  },
+  "nápověda hledat": {
+   "cat": "nápověda",
+   "scenarios": [],
+   "rows": 2
+  },
+  "nápověda tahák": {
+   "cat": "nápověda",
+   "scenarios": [],
+   "rows": 1
+  },
+  "normálie": {
+   "cat": "model-speciální",
+   "scenarios": [
+    "normalie"
+   ],
+   "rows": 1
+  },
+  "otevřít": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vložit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 5
+  },
+  "kótovat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 3
+  },
+  "výkres tolerance": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres poznámka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres nepředepsané": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres razítko": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 4
+  },
+  "výkres hrany": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres drsnost": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "poznámka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "úprava": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "poznámka zrušit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "úprava zrušit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres list": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres listy": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres revize": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres vydat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres ověřit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "předloha soupis": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "předloha položka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "předloha kontrolní": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "předloha protokol": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres dokótovat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres kontrola": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 3
+  },
+  "výkres přepočítat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres kóta": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres doplnit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "funkční": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "funkční profil": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "základna": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "funkční dohledat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "funkční zrušit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kótovat funkční": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres otočení": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres řez": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 3
+  },
+  "výkres kusovník": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres balónky": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kótovat základní": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres pružiny": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres značka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres skryté": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres upravit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres smazat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres vygenerované": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres pozice": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres hlavička": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
+  },
+  "výkres detail": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres model": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres pohled": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres přerušení": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres uložení": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres zóny": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres nový": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres výkresy": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres export": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 3
+  },
+  "výkres zavřít": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres stav": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "měřit": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "měřit těleso": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "měřit díry": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "měřit válce": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "měřit pomocné": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "smazat poslední": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "stav": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 3
+  },
+  "zobraz": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 3
+  },
+  "upravit": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "potlačit": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zapnout": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "smazat": {
+   "cat": "úpravy",
+   "scenarios": [
+    "smazat"
+   ],
+   "rows": 2
+  },
+  "přejmenovat": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "přesunout": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 2
+  },
+  "duplikovat": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zpět": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "znovu": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proměnná": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proměnná smazat": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proměnná přejmenovat": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proměnná odvázat": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proměnné": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "konfigurace": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "konfigurace aktivní": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "konfigurace smazat": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "skica stav": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "entita": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "odsadit": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "promítnout hrany": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "oříznout": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "prodloužit": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zaoblit roh": {
+   "cat": "model",
+   "scenarios": [
+    "zaoblit-roh"
+   ],
+   "rows": 1
+  },
+  "srazit roh": {
+   "cat": "model",
+   "scenarios": [
+    "srazit-roh"
+   ],
+   "rows": 1
+  },
+  "rozložit": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kopírovat": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "měřítko": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kružnice body": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "obdélník body": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "oblouk středem": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "oblouk tečně": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "drážka oblouk": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "body": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "měřit skica": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "skica import": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "skica dokončit": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "skica zavřít": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "uchopení": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nastavení": {
+   "cat": "nastavení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nastavení výchozí": {
+   "cat": "nastavení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nastavení export": {
+   "cat": "nastavení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nastavení import": {
+   "cat": "nastavení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nastavení zkratky": {
+   "cat": "nastavení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nastavení zkratka": {
+   "cat": "nastavení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vyber": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vyber nic": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "řez": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "řez vyp": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "barva plochy": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zobraz pozadí": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zobraz myš": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "filtr": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "filtr skryté": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "smazat výběr": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "katalog hledat": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "katalog kategorie": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "katalog oblíbené": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "katalog nedávné": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad kalibrovat": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad posun": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad střed": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad šířka": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad natočení": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad krytí": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad odebrat": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad převést": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podklad strana": {
+   "cat": "podklad",
+   "scenarios": [],
+   "rows": 1
+  },
+  "akce": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "ukázka": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "program": {
+   "cat": "zobrazení",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výplň": {
+   "cat": "plochy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "přechod": {
+   "cat": "plochy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "prodloužit plochu": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "plocha": {
+   "cat": "plochy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza návaznosti": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza hřebenu": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza skrýt": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza úkosů": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza tloušťky": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza křivosti": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza zebra": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "analýza vyp": {
+   "cat": "analýza",
+   "scenarios": [],
+   "rows": 1
+  },
+  "dělicí rovina": {
+   "cat": "forma",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vyhazovače": {
+   "cat": "forma",
+   "scenarios": [],
+   "rows": 1
+  },
+  "chlazení": {
+   "cat": "forma",
+   "scenarios": [],
+   "rows": 1
+  },
+  "smrštění": {
+   "cat": "forma",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolize": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolize seznam": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolize pravidlo": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolize pravidla": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolize tolerance": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zakázka začít": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zakázka stav": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zakázka konec": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zakázka ověřit": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zakázka deník": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "přísně": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 2
+  },
+  "sestava plochy": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava vazba": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 6
+  },
+  "sestava vazby": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 2
+  },
+  "sestava rozložit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava složit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb motor": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 7
+  },
+  "pohyb": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 2
+  },
+  "pohyb kinematika": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 2
+  },
+  "pohyb proces": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb vůle": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 2
+  },
+  "pohyb kolize": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb panel": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb zavřít": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb graf": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb export": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 2
+  },
+  "pohyb přejít": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb fáze": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb detail": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb stav": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb dynamika": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb hmotnost": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb pohled": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb pohledy": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb video": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb anotace": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava komponenta": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 2
+  },
+  "sestava zobrazit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava pružina": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 2
+  },
+  "sestava pružiny": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava pole": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava zrcadlit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava odvozený": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava svar": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava svary": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava šroub": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava podsestava": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava rozpustit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava upravit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava otevřít": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "druh nakupovaný": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sestava obnovit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kusovník": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rám formy": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "záložky": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "záložka": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zavřít záložku": {
+   "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "2d": {
+   "cat": "2d",
+   "scenarios": [],
+   "rows": 1
+  },
+  "2d nový": {
+   "cat": "2d",
+   "scenarios": [],
+   "rows": 1
+  },
+  "2d čára": {
+   "cat": "2d",
+   "scenarios": [],
+   "rows": 1
+  },
+  "2d hladina": {
+   "cat": "2d",
+   "scenarios": [],
+   "rows": 1
+  },
+  "2d stav": {
+   "cat": "2d",
+   "scenarios": [],
+   "rows": 1
+  },
+  "uložit": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "export": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "export skript": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "skica export": {
+   "cat": "skica",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sdílet": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "odkaz": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 2
+  },
+  "odkaz ověřit": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "odkaz kopírovat": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "export step": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sdílet úložiště": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "exporty": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výstupy": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "přepočítat vše": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkresy dílů": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předloha": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předloha stav": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předloha výtah": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "porovnat předloha": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předloha kontrola": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kontrola kót": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "překreslit": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vymodelovat podle": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kóty zdroje": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předat blokováno": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předat odblokovat": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zadání": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zadání doplnit": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "předat": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kontrola": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kontrola přesně": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "kontrola sestava": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 2
+  },
+  "porovnat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "nahlásit": {
+   "cat": "zakázka",
+   "scenarios": [],
+   "rows": 1
+  }
+ },
+ "draftCommands": [
+  "ALIGN",
+  "ARC",
+  "AREA",
+  "ARRAY",
+  "ARRAYPATH",
+  "ARRAYPOLAR",
+  "ARRAYRECT",
+  "ATTDEF",
+  "ATTEDIT",
+  "ATTEXT",
+  "BCLOSE",
+  "BEDIT",
+  "BLOCK",
+  "BREAK",
+  "BREAKATPOINT",
+  "CENTERMARK",
+  "CHAMFER",
+  "CIRCLE",
+  "COPY",
+  "DIM",
+  "DIMALIGNED",
+  "DIMANGULAR",
+  "DIMARC",
+  "DIMBASELINE",
+  "DIMCONTINUE",
+  "DIMDIAMETER",
+  "DIMLINEAR",
+  "DIMORDINATE",
+  "DIMRADIUS",
+  "DIMSTYLE",
+  "DIST",
+  "DIVIDE",
+  "DRAWORDER",
+  "DSETTINGS",
+  "ELLIPSE",
+  "ERASE",
+  "EXPLODE",
+  "EXPORT",
+  "EXPORTPDF",
+  "EXTEND",
+  "EXTENTS",
+  "FILLET",
+  "GRIPEDIT",
+  "HATCH",
+  "HATCHEDIT",
+  "HELP",
+  "HISTORY",
+  "ID",
+  "IMPORT",
+  "INSERT",
+  "JOIN",
+  "LAYER",
+  "LAYFRZ",
+  "LAYLCK",
+  "LAYMCUR",
+  "LAYOFF",
+  "LAYOUT",
+  "LENGTHEN",
+  "LINE",
+  "LINETYPE",
+  "LIST",
+  "LTSCALE",
+  "LWDISPLAY",
+  "MATCHPROP",
+  "MEASURE",
+  "MIRROR",
+  "MLEADER",
+  "MOVE",
+  "MSPACE",
+  "MTEXT",
+  "MVIEW",
+  "OFFSET",
+  "OVERKILL",
+  "PAGESETUP",
+  "PANEL",
+  "PEDIT",
+  "PLINE",
+  "PLOT",
+  "POINT",
+  "POLYGON",
+  "PROPERTIES",
+  "PSPACE",
+  "PURGE",
+  "RAY",
+  "RECTANG",
+  "REVCLOUD",
+  "REVERSE",
+  "ROTATE",
+  "SCALE",
+  "SELECT",
+  "SETGEOM",
+  "SETVAR",
+  "SPLINE",
+  "SPLINEDIT",
+  "STATUS",
+  "STRETCH",
+  "STYLE",
+  "SURFSYM",
+  "TEXT",
+  "TEXTEDIT",
+  "TOLERANCE",
+  "TRIM",
+  "UNITS",
+  "VPLAYER",
+  "WBLOCK",
+  "XLINE",
+  "ZOOM"
+ ],
+ "controls": {
+  "sketch": {
+   "cat": "model",
+   "where": "Tvorba › Skica",
+   "cmd": "skica XY: obdélník 60 40",
+   "scenarios": [
+    "skica-vysunout"
+   ]
+  },
+  "extrude": {
+   "cat": "model",
+   "where": "Tvorba › Tvar",
+   "cmd": "vysunout 10",
+   "scenarios": [
+    "skica-vysunout",
+    "odebrat"
+   ]
+  },
+  "revolve": {
+   "cat": "model",
+   "where": "Tvorba › Tvar",
+   "cmd": "rotovat 360",
+   "scenarios": [
+    "rotovat"
+   ]
+  },
+  "sweep": {
+   "cat": "model",
+   "where": "Tvorba › Tvar",
+   "cmd": "prvek sweep profileId=\"Skica 1\" pathId=$last",
+   "scenarios": [
+    "tazeni"
+   ]
+  },
+  "loft": {
+   "cat": "model",
+   "where": "Tvorba › Tvar",
+   "scenarios": [
+    "sablonovat"
+   ]
+  },
+  "text": {
+   "cat": "model",
+   "where": "Tvorba › Tvar",
+   "cmd": "text \"ABC\" výška 10 hloubka 1 v 0 0",
+   "scenarios": [
+    "text",
+    "adv-textoncyl"
+   ]
+  },
+  "box": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "kvádr 100 60 20",
+   "scenarios": [
+    "kvadr"
+   ]
+  },
+  "cylinder": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "válec 40 60",
+   "scenarios": [
+    "valec"
+   ]
+  },
+  "tube": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "trubka 40 30 100",
+   "scenarios": [
+    "trubka"
+   ]
+  },
+  "cone": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "kužel 40 20 30",
+   "scenarios": [
+    "kuzel"
+   ]
+  },
+  "sphere": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "koule 30",
+   "scenarios": [
+    "koule"
+   ]
+  },
+  "hole": {
+   "cat": "model",
+   "where": "Tvorba › Konstrukční prvky",
+   "cmd": "díra 8,5 skrz v 20 30",
+   "scenarios": [
+    "dira",
+    "dira-zavit"
+   ]
+  },
+  "thread": {
+   "cat": "model",
+   "where": "Tvorba › Konstrukční prvky",
+   "cmd": "závit M8 délka 20",
+   "scenarios": [
+    "zavit"
+   ]
+  },
+  "split": {
+   "cat": "model",
+   "where": "Tvorba › Konstrukční prvky",
+   "cmd": "prvek split plane=XY offset=10",
+   "scenarios": [
+    "rozriznout"
+   ]
+  },
+  "rib": {
+   "cat": "model",
+   "where": "Tvorba › Konstrukční prvky",
+   "cmd": "prvek rib sketchId=$last thickness=3 direction=normal",
+   "scenarios": [
+    "zebro"
+   ]
+  },
+  "spring": {
+   "cat": "model",
+   "where": "Tvorba › Konstrukční prvky",
+   "cmd": "pružina tlačná d 2 De 20 L0 50 n 8 L2 30",
+   "scenarios": [
+    "pruzina"
+   ]
+  },
+  "fillet": {
+   "cat": "model",
+   "where": "Tvorba › Úpravy",
+   "cmd": "zaoblit 2 hrany svislé",
+   "scenarios": [
+    "zaoblit",
+    "teleso"
+   ]
+  },
+  "chamfer": {
+   "cat": "model",
+   "where": "Tvorba › Úpravy",
+   "cmd": "srazit 1 hrany horní",
+   "scenarios": [
+    "srazit"
+   ]
+  },
+  "draft": {
+   "cat": "model",
+   "where": "Tvorba › Úpravy",
+   "cmd": "úkos 3 plochy boční",
+   "scenarios": [
+    "ukos"
+   ]
+  },
+  "shell": {
+   "cat": "model",
+   "where": "Tvorba › Úpravy",
+   "cmd": "skořepina 2 otevřít horní",
+   "scenarios": [
+    "skorepina"
+   ]
+  },
+  "filletSetback": {
+   "cat": "model",
+   "where": "Tvorba › Úpravy",
+   "cmd": "zaoblit 3 hrany svislé setback 6",
+   "scenarios": [
+    "zaoblit-setback"
+   ]
+  },
+  "filletConic": {
+   "cat": "model",
+   "where": "Tvorba › Úpravy",
+   "cmd": "zaoblit eliptické 4 2 hrany horní",
+   "scenarios": [
+    "zaoblit-elipticke"
+   ]
+  },
+  "draftParting": {
+   "cat": "model",
+   "where": "Tvorba › Úpravy",
+   "cmd": "úkos 3 plochy boční dělicí \"Skica 1\"",
+   "scenarios": [
+    "ukos-delici"
+   ]
+  },
+  "pushPull": {
+   "cat": "model",
+   "where": "Tvorba › Přímé úpravy",
+   "cmd": "prvek pushPull distance=5 faces=horní",
+   "scenarios": [
+    "pushpull"
+   ]
+  },
+  "offsetFace": {
+   "cat": "model",
+   "where": "Tvorba › Přímé úpravy",
+   "cmd": "prvek offsetFace distance=0,5 faces=válcové",
+   "scenarios": [
+    "offsetface"
+   ]
+  },
+  "deleteFace": {
+   "cat": "model",
+   "where": "Tvorba › Přímé úpravy",
+   "cmd": "prvek deleteFace faces=válcové",
+   "scenarios": [
+    "deleteface"
+   ]
+  },
+  "thicken": {
+   "cat": "model",
+   "where": "Tvorba › Přímé úpravy",
+   "cmd": "prvek thicken thickness=2 faces=horní",
+   "scenarios": [
+    "thicken"
+   ]
+  },
+  "faceColor": {
+   "cat": "model",
+   "where": "Tvorba › Přímé úpravy",
+   "cmd": "barva plochy horní #e03930",
+   "gap": "barva plochy – jen vzhled bez geometrie, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC"
+  },
+  "pattern": {
+   "cat": "model",
+   "where": "Tvorba › Základní editace",
+   "cmd": "pole 4 rozteč 25 směr X",
+   "scenarios": [
+    "pole-linearni",
+    "pole-kruhove",
+    "pole-krivka"
+   ]
+  },
+  "mirror": {
+   "cat": "model",
+   "where": "Tvorba › Základní editace",
+   "cmd": "zrcadlit YZ",
+   "scenarios": [
+    "zrcadlit",
+    "zrcadlit-plocha"
+   ]
+  },
+  "transform": {
+   "cat": "model",
+   "where": "Tvorba › Základní editace",
+   "cmd": "prvek transform translate=10;0;0",
+   "scenarios": [
+    "otocit",
+    "posunout"
+   ]
+  },
+  "splitBodies": {
+   "cat": "model",
+   "where": "Tvorba › Tělesa",
+   "cmd": "rozdělit XY odsazení 10",
+   "scenarios": [
+    "rozdelit"
+   ]
+  },
+  "copyBody": {
+   "cat": "model",
+   "where": "Tvorba › Tělesa",
+   "cmd": "kopie posun 50 0 0",
+   "scenarios": [
+    "kopie"
+   ]
+  },
+  "combine": {
+   "cat": "model",
+   "where": "Tvorba › Tělesa",
+   "cmd": "sloučit 1 2",
+   "scenarios": [
+    "slouceni"
+   ]
+  },
+  "delete": {
+   "cat": "model",
+   "where": "Tvorba › Mazání",
+   "cmd": "smazat poslední",
+   "scenarios": [
+    "smazat"
+   ]
+  },
+  "datum": {
+   "cat": "model",
+   "where": "Tvorba › Reference",
+   "cmd": "prvek datum",
+   "scenarios": [
+    "datum"
+   ]
+  },
+  "datumAxis": {
+   "cat": "model",
+   "where": "Tvorba › Reference",
+   "cmd": "prvek datumAxis",
+   "scenarios": [
+    "osa"
+   ]
+  },
+  "datumPoint": {
+   "cat": "model",
+   "where": "Tvorba › Reference",
+   "cmd": "prvek datumPoint",
+   "scenarios": [
+    "bod"
+   ]
+  },
+  "csys": {
+   "cat": "model",
+   "where": "Tvorba › Reference",
+   "cmd": "prvek csys",
+   "scenarios": [
+    "csys"
+   ]
+  },
+  "library": {
+   "cat": "model",
+   "where": "Tvorba › Knihovna",
+   "cmd": "normálie M8x30",
+   "scenarios": [
+    "normalie"
+   ]
+  },
+  "menu:sketch/xy": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "cmd": "skica XY: kružnice 50",
+   "scenarios": [
+    "skica-vysunout"
+   ]
+  },
+  "menu:sketch/xz": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "cmd": "skica XZ: kružnice 50",
+   "scenarios": [
+    "skica-xz"
+   ]
+  },
+  "menu:sketch/yz": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "cmd": "skica YZ: kružnice 50",
+   "scenarios": [
+    "skica-yz"
+   ]
+  },
+  "menu:sketch/face": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "cmd": "skica plocha horní: kružnice 20",
+   "scenarios": [
+    "skica-plocha"
+   ]
+  },
+  "menu:sketch/xyo": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "cmd": "skica XY odsazení 20: kružnice 30",
+   "scenarios": [
+    "skica-xyo"
+   ]
+  },
+  "menu:sketch/xzo": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "cmd": "skica XZ odsazení 20: kružnice 30",
+   "scenarios": [
+    "skica-xzo"
+   ]
+  },
+  "menu:sketch/yzo": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "cmd": "skica YZ odsazení 20: kružnice 30",
+   "scenarios": [
+    "skica-yzo"
+   ]
+  },
+  "menu:sketch/faceOff": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "scenarios": [
+    "skica-plocha-odsazeni"
+   ]
+  },
+  "menu:sketch/mid": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "scenarios": [
+    "skica-stredni"
+   ]
+  },
+  "menu:sketch/pts": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "gap": "rovina ze 3 vybraných vrcholů – textový jazyk nemá hlavu pro rovinu třemi body (skica bere XY|XZ|YZ, plochu nebo pomocnou rovinu), takže parita text = GUI není definovaná; stejná rovina je dosažitelná přes `pomocná rovina` + `skica rovina \"…\"` (scénář datum)"
+  },
+  "menu:faceColor/*": {
+   "cat": "model",
+   "where": "Tvorba › Přímé úpravy › Barva plochy ▼",
+   "cmd": "barva plochy horní #e03930",
+   "gap": "položky palety Barva plochy – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC (● Červená)"
+  },
+  "menu:faceColor/reset": {
+   "cat": "model",
+   "where": "Tvorba › Přímé úpravy › Barva plochy ▼",
+   "cmd": "barva plochy horní výchozí",
+   "gap": "Výchozí barva – jen vzhled, CLI app-only; GUI = window.mncad ověřuje e2e cad-w25-a18 blok FC-reset"
+  },
+  "menu:sketch/*": {
+   "cat": "model",
+   "where": "Tvorba › Skica › Skica ▼",
+   "gap": "nabídka Skica je jen rozcestník – sama nic nevytváří; každá její položka má vlastní řádek výše"
+  },
+  "tools/measure": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "měřit F3 F7"
+  },
+  "inspect": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "měřit F3"
+  },
+  "filter": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza"
+  },
+  "mass": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "měřit těleso"
+  },
+  "section": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "řez Z 10"
+  },
+  "compare": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza"
+  },
+  "vars": {
+   "cat": "kontrola",
+   "where": "Nástroje › Parametrizace",
+   "cmd": "proměnná d = 20"
+  },
+  "cfg": {
+   "cat": "kontrola",
+   "where": "Nástroje › Parametrizace",
+   "cmd": "konfigurace \"Krátká\" t=10"
+  },
+  "moldtools": {
+   "cat": "kontrola",
+   "where": "Nástroje › Formy",
+   "cmd": "analýza úkosů směr +Z min 1 zobrazit"
+  },
+  "menu:filter/all": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "menu:filter/feature": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "menu:filter/face": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "menu:filter/edge": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "menu:filter/vertex": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "menu:filter/body": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "iso": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Pohledy",
+   "cmd": "zobraz iso"
+  },
+  "front": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Pohledy",
+   "cmd": "zobraz přední"
+  },
+  "top": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Pohledy",
+   "cmd": "zobraz horní"
+  },
+  "right": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Pohledy",
+   "cmd": "zobraz pravý"
+  },
+  "back": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Pohledy",
+   "cmd": "zobraz zadní"
+  },
+  "bottom": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Pohledy",
+   "cmd": "zobraz spodní"
+  },
+  "left": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Pohledy",
+   "cmd": "zobraz levý"
+  },
+  "shadedEdges": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Styl zobrazení",
+   "cmd": "zobraz hrany"
+  },
+  "shaded": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Styl zobrazení",
+   "cmd": "zobraz stínovaný"
+  },
+  "wireframe": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Styl zobrazení",
+   "cmd": "zobraz drátový"
+  },
+  "hiddenLine": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Styl zobrazení",
+   "cmd": "zobraz skryté"
+  },
+  "xray": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Styl zobrazení",
+   "cmd": "zobraz průhledný"
+  },
+  "fit": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Kamera",
+   "cmd": "zobraz přizpůsobit"
+  },
+  "persp": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Kamera"
+  },
+  "ortho": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Kamera"
+  },
+  "view/grid": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Kamera"
+  },
+  "color": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled",
+   "cmd": "barva #b9c2cc"
+  },
+  "bg": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled"
+  },
+  "mouse": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled"
+  },
+  "menu:color/*": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled › Barva tělesa ▼",
+   "cmd": "barva #b9c2cc"
+  },
+  "menu:bg/*": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled › Pozadí ▼"
+  },
+  "menu:mouse/zw3d": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled › Ovládání myši ▼"
+  },
+  "menu:mouse/solidworks": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled › Ovládání myši ▼"
+  },
+  "menu:mouse/simple": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Vzhled › Ovládání myši ▼"
+  },
+  "settings": {
+   "cat": "soubor",
+   "where": "Data › Program"
+  },
+  "palette": {
+   "cat": "soubor",
+   "where": "Data › Program"
+  },
+  "start": {
+   "cat": "soubor",
+   "where": "Data › Program"
+  },
+  "open": {
+   "cat": "soubor",
+   "where": "Data › Soubor"
+  },
+  "importAsm": {
+   "cat": "soubor",
+   "where": "Data › Soubor (jen v sestavě)",
+   "cmd": "vložit \"Deska\" v 100 0 0"
+  },
+  "save": {
+   "cat": "soubor",
+   "where": "Data › Soubor"
+  },
+  "saveAs": {
+   "cat": "soubor",
+   "where": "Data › Soubor"
+  },
+  "export": {
+   "cat": "soubor",
+   "where": "Data › Export 3D"
+  },
+  "asm": {
+   "cat": "soubor",
+   "where": "Data › Sestava",
+   "cmd": "nová sestava"
+  },
+  "ex": {
+   "cat": "soubor",
+   "where": "Data › Ukázky"
+  },
+  "menu:export/step": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼"
+  },
+  "menu:export/brep": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼"
+  },
+  "menu:export/stl": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼"
+  },
+  "menu:export/3mf": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼"
+  },
+  "menu:export/obj": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼"
+  },
+  "menu:export/glb": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼"
+  },
+  "menu:export/wrl": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼"
+  },
+  "menu:export/script": {
+   "cat": "soubor",
+   "where": "Data › Export 3D › Export ▼",
+   "cmd": "export skript"
+  },
+  "menu:asm/na": {
+   "cat": "soubor",
+   "where": "Data › Sestava › Sestava ▼",
+   "cmd": "nová sestava Forma"
+  },
+  "menu:asm/nc": {
+   "cat": "soubor",
+   "where": "Data › Sestava › Sestava ▼"
+  },
+  "menu:asm/mold": {
+   "cat": "soubor",
+   "where": "Data › Sestava › Sestava ▼",
+   "cmd": "rám formy 246 296"
+  },
+  "menu:ex/*": {
+   "cat": "soubor",
+   "where": "Data › Ukázky › Ukázkové díly ▼"
+  },
+  "quick/sk": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru ()",
+   "cmd": "skica plocha horní: kružnice 20"
+  },
+  "quick/pp": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru ()",
+   "cmd": "prvek pushPull distance=5 faces=horní"
+  },
+  "quick/of": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru ()",
+   "cmd": "prvek offsetFace distance=0,5 faces=válcové"
+  },
+  "quick/df": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru ()",
+   "cmd": "prvek deleteFace faces=válcové"
+  },
+  "ins": {
+   "cat": "sestava",
+   "where": "Sestava › Vložit",
+   "cmd": "vložit \"Deska\" v 100 0 0"
+  },
+  "asm/library": {
+   "cat": "sestava",
+   "where": "Sestava › Vložit",
+   "cmd": "normálie M8x30"
+  },
+  "asmWeld": {
+   "cat": "sestava",
+   "where": "Sestava › Svary"
+  },
+  "newpart": {
+   "cat": "sestava",
+   "where": "Sestava › Vložit"
+  },
+  "screw": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie",
+   "cmd": "normálie M8x40"
+  },
+  "pillar": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie",
+   "cmd": "normálie vodicí sloupek 20x100"
+  },
+  "bush": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie",
+   "cmd": "normálie vodicí pouzdro 20x40"
+  },
+  "pin": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie",
+   "cmd": "normálie vyhazovač 6x150"
+  },
+  "ring": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie",
+   "cmd": "normálie středicí kroužek 100"
+  },
+  "gz": {
+   "cat": "sestava",
+   "where": "Sestava › Přesun",
+   "cmd": "sestava komponenta \"Čep\" posun 10 0 0"
+  },
+  "asm/delete": {
+   "cat": "sestava",
+   "where": "Sestava › Přesun",
+   "cmd": "sestava odebrat \"Čep\""
+  },
+  "sub": {
+   "cat": "sestava",
+   "where": "Sestava › Přesun",
+   "cmd": "sestava podsestava \"A\" \"B\" jako \"Vedení\""
+  },
+  "mold": {
+   "cat": "sestava",
+   "where": "Sestava › Formy",
+   "cmd": "rám formy 246 296"
+  },
+  "derive": {
+   "cat": "sestava",
+   "where": "Sestava › Díl ze sestavy",
+   "cmd": "sestava odvozený díl"
+  },
+  "menu:screw/*": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie › Šroub ISO 4762 ▼",
+   "cmd": "normálie M8x40"
+  },
+  "menu:pillar/*": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie › Vodicí sloupek ▼",
+   "cmd": "normálie vodicí sloupek 20x100"
+  },
+  "menu:bush/*": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie › Vodicí pouzdro ▼",
+   "cmd": "normálie vodicí pouzdro 20x40"
+  },
+  "menu:pin/*": {
+   "cat": "sestava",
+   "where": "Sestava › Normálie › Vyhazovač ▼",
+   "cmd": "normálie vyhazovač 6x150"
+  },
+  "menu:sub/mk": {
+   "cat": "sestava",
+   "where": "Sestava › Přesun › Podsestava ▼",
+   "cmd": "sestava podsestava \"A\" \"B\""
+  },
+  "menu:sub/dis": {
+   "cat": "sestava",
+   "where": "Sestava › Přesun › Podsestava ▼",
+   "cmd": "sestava rozpustit \"Vedení\""
+  },
+  "menu:sub/open": {
+   "cat": "sestava",
+   "where": "Sestava › Přesun › Podsestava ▼",
+   "cmd": "sestava otevřít \"Vedení\""
+  },
+  "menu:sub/edit": {
+   "cat": "sestava",
+   "where": "Sestava › Přesun › Podsestava ▼",
+   "cmd": "sestava upravit \"Vedení\""
+  },
+  "menu:filter/component": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "menu:filter/subasm": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "menu:filter/through": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza › Filtr: Komponenta ▼"
+  },
+  "quick/fi": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (hrana)",
+   "cmd": "zaoblit 2 hrany svislé"
+  },
+  "quick/ch": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (hrana)",
+   "cmd": "srazit 1 hrany horní"
+  },
+  "quick/meas": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (hrana, vrchol, těleso, plocha v sestavě)",
+   "cmd": "měřit E5 F3"
+  },
+  "quick/props": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (hrana, vrchol)",
+   "cmd": "měřit E5"
+  },
+  "quick/co": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (vrchol)",
+   "cmd": "měřit V2"
+  },
+  "quick/mv": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (těleso)",
+   "cmd": "prvek transform translate=10;0;0"
+  },
+  "quick/hd": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (těleso)"
+  },
+  "quick/tr": {
+   "cat": "úpravy",
+   "where": "rychlá lišta u výběru (těleso)"
+  },
+  "drw": {
+   "cat": "výkres",
+   "where": "Výkres › Výkresová dokumentace",
+   "cmd": "výkres nový"
+  },
+  "drwOpen": {
+   "cat": "výkres",
+   "where": "Výkres › Výkresová dokumentace",
+   "cmd": "výkres výkresy 1"
+  },
+  "menu:drwOpen/*": {
+   "cat": "výkres",
+   "where": "Výkres › Výkresová dokumentace › Otevřít výkres ▼",
+   "cmd": "výkres výkresy 2"
+  },
+  "select": {
+   "cat": "skica",
+   "where": "Skica › Kreslení"
+  },
+  "line": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: úsečka 0 0 50 0"
+  },
+  "rect": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: obdélník 60 40 roh 0 0"
+  },
+  "circle": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: kružnice 50"
+  },
+  "arc": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: oblouk 0 0 20 10 40 0"
+  },
+  "polyline": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: čára 0 0 40 0 40 30 uzavřít"
+  },
+  "centerline": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: pomocná úsečka 0 -30 0 30"
+  },
+  "point": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: bod 10 20"
+  },
+  "rectCenter": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: obdélník 60 40"
+  },
+  "circle3": {
+   "cat": "skica",
+   "where": "Skica › Kreslení"
+  },
+  "polygon": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: mnohoúhelník 6 40"
+  },
+  "arcCenter": {
+   "cat": "skica",
+   "where": "Skica › Kreslení"
+  },
+  "arcTangent": {
+   "cat": "skica",
+   "where": "Skica › Kreslení"
+  },
+  "slot": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: drážka 40 10"
+  },
+  "ellipse": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: elipsa 30 15"
+  },
+  "spline": {
+   "cat": "skica",
+   "where": "Skica › Kreslení",
+   "cmd": "skica XY: spline 0 0 20 10 40 0"
+  },
+  "rect3": {
+   "cat": "skica",
+   "where": "Skica › Kreslení"
+  },
+  "circle2": {
+   "cat": "skica",
+   "where": "Skica › Kreslení"
+  },
+  "slotArc": {
+   "cat": "skica",
+   "where": "Skica › Kreslení"
+  },
+  "con-horizontal": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba vodorovně e1"
+  },
+  "con-vertical": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba svisle e2"
+  },
+  "con-coincident": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba shodně e1.b e2.a"
+  },
+  "con-parallel": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba rovnoběžně e1 e3"
+  },
+  "con-perpendicular": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba kolmo e1 e2"
+  },
+  "con-tangent": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba tečně e1 e2"
+  },
+  "con-equal": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba stejně e1 e3"
+  },
+  "con-concentric": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba soustředně e1 e2"
+  },
+  "con-midpoint": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba středem e2.a e1"
+  },
+  "con-pointOnCurve": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba na křivce e2.a e1"
+  },
+  "con-symmetric": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba symetricky e1.a e2.a e3"
+  },
+  "con-collinear": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba kolineárně e1 e2"
+  },
+  "con-fixed": {
+   "cat": "skica",
+   "where": "Skica › Vazby",
+   "cmd": "vazba pevně e1.a 10 20"
+  },
+  "dimension": {
+   "cat": "skica",
+   "where": "Skica › Kóty",
+   "cmd": "kóta délka e1 50"
+  },
+  "trim": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "offset": {
+   "cat": "skica",
+   "where": "Skica › Úpravy",
+   "cmd": "odsadit e1 5 ven řetězec"
+  },
+  "extend": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "sketch/split": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "project": {
+   "cat": "skica",
+   "where": "Skica › Úpravy",
+   "cmd": "promítnout hrany vše pomocné"
+  },
+  "sketch/fillet": {
+   "cat": "skica",
+   "where": "Skica › Úpravy",
+   "cmd": "skica XY: čára 0 0 40 0 r 5 40 30"
+  },
+  "sketch/chamfer": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "move": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "copy": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "rotate": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "sketch/mirror": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "scale": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "patternLinear": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "patternCircular": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "explode": {
+   "cat": "skica",
+   "where": "Skica › Úpravy"
+  },
+  "construction": {
+   "cat": "skica",
+   "where": "Skica › Úpravy",
+   "cmd": "entita e3 pomocná=ano"
+  },
+  "sketch/measure": {
+   "cat": "skica",
+   "where": "Skica › Nástroje"
+  },
+  "sketch/grid": {
+   "cat": "skica",
+   "where": "Skica › Nástroje"
+  },
+  "dxf": {
+   "cat": "skica",
+   "where": "Skica › Nástroje",
+   "cmd": "akce skica dxf"
+  },
+  "imp": {
+   "cat": "skica",
+   "where": "Skica › Nástroje"
+  },
+  "coords": {
+   "cat": "skica",
+   "where": "Skica › Nástroje"
+  },
+  "underlay": {
+   "cat": "skica",
+   "where": "Skica › Nástroje"
+  },
+  "snap-end": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-mid": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-center": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-quad": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-int": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-near": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-perp": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-tan": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-origin": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-infer": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "snap-auto": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "drawing-ws/pdf": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres export pdf vše"
+  },
+  "drawing-ws/dwg": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/dxf": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/svg": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/print": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/share": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/close": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/sheetAdd": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres list nový"
+  },
+  "drawing-ws/exportSheets": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres export dxf vše"
+  },
+  "drawing-ws/drawingSel": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres výkresy 2"
+  },
+  "drawing-ws/drawingAdd": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres nový"
+  },
+  "drawing-ws/ann-dim": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres kóta vodorovně pohled přední -50 20 50 20"
+  },
+  "drawing-ws/ann-note": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "poznámka F7 \"Lapovat\""
+  },
+  "drawing-ws/ann-roughness": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka drsnost Ra 1,6 na Ø40"
+  },
+  "drawing-ws/ann-gdt": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka tolerance kolmost 0,02 A na Ø40"
+  },
+  "drawing-ws/ann-datum": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka základna A pohled horní v -50 0"
+  },
+  "drawing-ws/ann-text": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka text \"Odmastit\" v 20 30"
+  },
+  "drawing-ws/ann-detail": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres detail přední v 45 10 poloměr 5 měřítko 2:1"
+  },
+  "drawing-ws/ann-cmark": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka středu pohled horní střed 40 0"
+  },
+  "drawing-ws/vt-aux": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled pomocný přední hrana 40 50 100 15"
+  },
+  "drawing-ws/vt-stepped": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez zalomený horní body -50 5 0 5 0 -5 50 -5"
+  },
+  "drawing-ws/vt-aligned": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez natočený horní body 60 0 0 0 -30 52"
+  },
+  "drawing-ws/vt-bo": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez částečný přední body 0 0 9 0 9 9 hloubka 5"
+  },
+  "drawing-ws/vt-bo1": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez částečný přední body 0 0 9 0 9 9 hloubka 5"
+  },
+  "drawing-ws/vt-break": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres přerušení přední x od 50 do 250"
+  },
+  "drawing-ws/zoomOut": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/zoomIn": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/fitSheet": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu"
+  },
+  "drawing-ws/bomCsv": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "kusovník csv"
+  },
+  "adv.chainFillet": {
+   "cat": "model",
+   "where": "Tvorba › Pokročilé úpravy",
+   "cmd": "prvek adv.chainFillet edges=horní radius=2",
+   "scenarios": [
+    "adv-chainfillet"
+   ]
+  },
+  "adv.partingDraft": {
+   "cat": "model",
+   "where": "Tvorba › Pokročilé úpravy",
+   "cmd": "prvek adv.partingDraft angle=2 plane=XY",
+   "scenarios": [
+    "adv-partingdraft"
+   ]
+  },
+  "adv.mirrorFeatures": {
+   "cat": "model",
+   "where": "Tvorba › Pole a kopie",
+   "cmd": "prvek adv.mirrorFeatures all=ano plane=YZ",
+   "scenarios": [
+    "adv-mirrorfeatures"
+   ]
+  },
+  "adv.scaleAbout": {
+   "cat": "model",
+   "where": "Tvorba › Pole a kopie",
+   "cmd": "prvek adv.scaleAbout factor=1,005",
+   "scenarios": [
+    "adv-scaleabout"
+   ]
+  },
+  "adv.combineTool": {
+   "cat": "model",
+   "where": "Tvorba › Pole a kopie",
+   "cmd": "prvek adv.combineTool feature=$last mode=cut",
+   "scenarios": [
+    "adv-combinetool"
+   ]
+  },
+  "adv.twist": {
+   "cat": "model",
+   "where": "Tvorba › Pokročilé tvary",
+   "cmd": "prvek adv.twist sketch=$last height=30 angle=45",
+   "scenarios": [
+    "adv-twist"
+   ]
+  },
+  "adv.dome": {
+   "cat": "model",
+   "where": "Tvorba › Pokročilé tvary",
+   "cmd": "prvek adv.dome faces=horní height=8",
+   "scenarios": [
+    "adv-dome"
+   ]
+  },
+  "adv.textOnCyl": {
+   "cat": "model",
+   "where": "Tvorba › Pokročilé tvary",
+   "cmd": "prvek adv.textOnCyl faces=válcové text=\"A1\" size=5",
+   "scenarios": [
+    "adv-textoncyl"
+   ]
+  },
+  "adv.lipGroove": {
+   "cat": "model",
+   "where": "Tvorba › Pokročilé tvary",
+   "cmd": "prvek adv.lipGroove faces=horní kind=groove width=3",
+   "scenarios": [
+    "adv-lipgroove"
+   ]
+  },
+  "gear.wizard": {
+   "cat": "model",
+   "where": "Tvorba › Kola a ozubení",
+   "cmd": "prvek gear.spur m=2 z=24 b=20 bore=20",
+   "scenarios": [
+    "gear-spur"
+   ]
+  },
+  "gear.pair": {
+   "cat": "model",
+   "where": "Tvorba › Kola a ozubení",
+   "gap": "soukolí vytváří dvě nové záložky dílů a sestavu – výsledkem není jeden díl s měřitelným objemem v aktivní záložce, takže metriky matice nejsou srovnatelné; soukolí kryje agent-gears.test.ts a scénář gear-spur (stejný generátor kola)"
+  },
+  "surf.extrude": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy",
+   "cmd": "prvek surf.extrude sketchId=$last distance=20"
+  },
+  "surf.revolve": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy",
+   "cmd": "prvek surf.revolve sketchId=$last angle=360"
+  },
+  "surf.sweep": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy",
+   "cmd": "prvek surf.sweep profileId=\"Skica 1\" pathId=$last"
+  },
+  "surf.planar": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy",
+   "cmd": "prvek surf.planar sketchId=$last"
+  },
+  "surf.loft": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy",
+   "cmd": "prvek surf.loft sketchIds=\"Skica 1;Skica 2\""
+  },
+  "surf.offset": {
+   "cat": "plochy",
+   "where": "Plochy › Úpravy ploch",
+   "cmd": "prvek surf.offset distance=5"
+  },
+  "surf.extend": {
+   "cat": "plochy",
+   "where": "Plochy › Úpravy ploch"
+  },
+  "surf.trimPlane": {
+   "cat": "plochy",
+   "where": "Plochy › Úpravy ploch",
+   "cmd": "prvek surf.trimPlane plane=XY offset=10 keep=negative"
+  },
+  "surf.trimSketch": {
+   "cat": "plochy",
+   "where": "Plochy › Úpravy ploch",
+   "cmd": "prvek surf.trimSketch sketchId=$last keep=inside"
+  },
+  "surf.sew": {
+   "cat": "plochy",
+   "where": "Plochy › Úpravy ploch",
+   "cmd": "prvek surf.sew tolerance=0,01"
+  },
+  "surf.patch": {
+   "cat": "plochy",
+   "where": "Plochy › Úpravy ploch"
+  },
+  "surf.close": {
+   "cat": "plochy",
+   "where": "Plochy › Těleso ↔ plocha",
+   "cmd": "prvek surf.close tolerance=0,01"
+  },
+  "surf.thicken": {
+   "cat": "plochy",
+   "where": "Plochy › Těleso ↔ plocha",
+   "cmd": "prvek surf.thicken thickness=2"
+  },
+  "surf.split": {
+   "cat": "plochy",
+   "where": "Plochy › Těleso ↔ plocha",
+   "cmd": "prvek surf.split plane=XZ keep=both"
+  },
+  "surf.replaceFace": {
+   "cat": "plochy",
+   "where": "Plochy › Těleso ↔ plocha",
+   "cmd": "prvek surf.replaceFace faces=horní distance=3"
+  },
+  "surf.section": {
+   "cat": "plochy",
+   "where": "Plochy › Křivky",
+   "cmd": "prvek surf.section plane=XY offset=15"
+  },
+  "surf.project": {
+   "cat": "plochy",
+   "where": "Plochy › Křivky",
+   "cmd": "prvek surf.project sketchId=$last faces=horní"
+  },
+  "surf.helix": {
+   "cat": "plochy",
+   "where": "Plochy › Křivky",
+   "cmd": "prvek surf.helix radius=10 pitch=5 turns=4"
+  },
+  "surf.helixSweep": {
+   "cat": "plochy",
+   "where": "Plochy › Křivky",
+   "cmd": "prvek surf.helixSweep radius=10 pitch=5 turns=4 wire=2"
+  },
+  "surf.fill": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy třídy A",
+   "cmd": "výplň E3 E4 E5 G1"
+  },
+  "surf.blend": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy třídy A",
+   "cmd": "přechod E3 E7 G2"
+  },
+  "surf.extendEdge": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy třídy A",
+   "cmd": "prodloužit plochu E5 10 G2"
+  },
+  "surf.cv": {
+   "cat": "plochy",
+   "where": "Plochy › Plochy třídy A",
+   "cmd": "plocha F3 cv"
+  },
+  "surf.analysis": {
+   "cat": "plochy",
+   "where": "Plochy › Analýza ploch",
+   "cmd": "analýza návaznosti zobrazit"
+  },
+  "sheet.base": {
+   "cat": "model-speciální",
+   "where": "Plech › Plech",
+   "cmd": "prvek sheet.base sketchId=$last t=1,5 r=1"
+  },
+  "sheet.params": {
+   "cat": "model-speciální",
+   "where": "Plech › Plech",
+   "cmd": "prvek sheet.params t=2 r=2 k=0,44"
+  },
+  "sheet.cut": {
+   "cat": "model-speciální",
+   "where": "Plech › Plech",
+   "cmd": "prvek sheet.cut sketchId=$last"
+  },
+  "sheet.relief": {
+   "cat": "model-speciální",
+   "where": "Plech › Plech",
+   "cmd": "prvek sheet.relief point=100;50;0 size=4"
+  },
+  "sheet.rib": {
+   "cat": "model-speciální",
+   "where": "Plech › Plech",
+   "cmd": "prvek sheet.rib sketchId=$last width=6 height=2"
+  },
+  "sheet.flange": {
+   "cat": "model-speciální",
+   "where": "Plech › Ohyby"
+  },
+  "sheet.hem": {
+   "cat": "model-speciální",
+   "where": "Plech › Ohyby"
+  },
+  "sheet.bend": {
+   "cat": "model-speciální",
+   "where": "Plech › Ohyby",
+   "cmd": "prvek sheet.bend sketchId=$last angle=90"
+  },
+  "sheet.unfold": {
+   "cat": "model-speciální",
+   "where": "Plech › Rozvin",
+   "cmd": "prvek sheet.unfold"
+  },
+  "sheet.dxf": {
+   "cat": "model-speciální",
+   "where": "Plech › Rozvin",
+   "cmd": "akce sheet.dxf"
+  },
+  "sheet.svg": {
+   "cat": "model-speciální",
+   "where": "Plech › Rozvin",
+   "cmd": "akce sheet.svg"
+  },
+  "sheet.table": {
+   "cat": "model-speciální",
+   "where": "Plech › Rozvin",
+   "cmd": "akce tabulka ohybů"
+  },
+  "sheet.louvre": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech žaluzie 40 8 4 v 0 0"
+  },
+  "sheet.dimple": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech prolis 12 2 v 45 -15"
+  },
+  "sheet.bead": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech žebro 6 2 skica $last"
+  },
+  "sheet.lance": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech výstřih 20 10 3 v 0 0"
+  },
+  "sheet.bridge": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech můstek 30 8 3 v 0 0"
+  },
+  "sheet.collar": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech lem díry 8 3 v 0 0"
+  },
+  "sheet.cardguide": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech vodítko 25 6 mezera 1,6 v 0 0"
+  },
+  "sheet.crossbreak": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvarování",
+   "cmd": "plech křížový zlom úhel 1,5"
+  },
+  "weld.member": {
+   "cat": "model-speciální",
+   "where": "Svařence › Konstrukce",
+   "cmd": "prvek weld.member sketchId=$last family=shs w=40 t=3"
+  },
+  "weld.frame": {
+   "cat": "model-speciální",
+   "where": "Svařence › Konstrukce",
+   "cmd": "prvek weld.frame width=600 depth=400 height=800"
+  },
+  "weld.plate": {
+   "cat": "model-speciální",
+   "where": "Svařence › Konstrukce",
+   "cmd": "prvek weld.plate w=200 h=150 t=10 nx=2 ny=2"
+  },
+  "weld.endCap": {
+   "cat": "model-speciální",
+   "where": "Svařence › Spoje",
+   "cmd": "prvek weld.endCap faces=horní t=4"
+  },
+  "weld.gusset": {
+   "cat": "model-speciální",
+   "where": "Svařence › Spoje"
+  },
+  "weld.trim": {
+   "cat": "model-speciální",
+   "where": "Svařence › Spoje",
+   "cmd": "prvek weld.trim plane=XY offset=0 keep=+"
+  },
+  "weld.bead": {
+   "cat": "model-speciální",
+   "where": "Svařence › Svary",
+   "cmd": "svar koutový a5 hrany svislé oboustranně"
+  },
+  "weld.groove": {
+   "cat": "model-speciální",
+   "where": "Svařence › Svary",
+   "cmd": "svar tupý V 60 otupení 1 mezera 2 hrana E7"
+  },
+  "weld.plug": {
+   "cat": "model-speciální",
+   "where": "Svařence › Svary",
+   "cmd": "svar děrový Ø12 počet 2 rozteč 60 plocha F3"
+  },
+  "weld.spot": {
+   "cat": "model-speciální",
+   "where": "Svařence › Svary",
+   "cmd": "svar bodový Ø6 rozteč 40 počet 5 plocha F3"
+  },
+  "weld.symbol": {
+   "cat": "model-speciální",
+   "where": "Svařence › Svary",
+   "cmd": "prvek weld.symbol kind=fillet size=4 length=200"
+  },
+  "weld.cutList": {
+   "cat": "model-speciální",
+   "where": "Svařence › Výstupy",
+   "cmd": "akce kusovník řezů"
+  },
+  "weld.weldTable": {
+   "cat": "model-speciální",
+   "where": "Svařence › Výstupy",
+   "cmd": "akce tabulka svarů"
+  },
+  "adv.check": {
+   "cat": "kontrola",
+   "where": "Nástroje › Geometrie",
+   "cmd": "prvek adv.check"
+  },
+  "adv.simplify": {
+   "cat": "kontrola",
+   "where": "Nástroje › Geometrie",
+   "cmd": "prvek adv.simplify"
+  },
+  "adv.wallThickness": {
+   "cat": "kontrola",
+   "where": "Nástroje › Geometrie",
+   "cmd": "akce tloušťka stěn"
+  },
+  "m1": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby",
+   "cmd": "sestava vazba kontakt \"Deska\" F6 \"Blok\" F1"
+  },
+  "m2": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby",
+   "cmd": "sestava vazba zarovnat \"Deska\" F2 \"Blok\" F2"
+  },
+  "m3": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby",
+   "cmd": "sestava vazba vystředit \"Deska\" F6 \"Blok\" F1"
+  },
+  "mAdv": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby"
+  },
+  "mMech": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby"
+  },
+  "motion": {
+   "cat": "sestava",
+   "where": "Sestava › Pohyb",
+   "cmd": "pohyb motor rotační \"Klika\" 0..360 krok 5"
+  },
+  "springBetween": {
+   "cat": "sestava",
+   "where": "Sestava › Pohyb",
+   "cmd": "sestava pružina nová mezi #1 Ø21 #2 horní do děr vzoru"
+  },
+  "clash": {
+   "cat": "sestava",
+   "where": "Sestava › Analýza",
+   "cmd": "kolize"
+  },
+  "bom": {
+   "cat": "sestava",
+   "where": "Sestava › Analýza",
+   "cmd": "kusovník"
+  },
+  "exp": {
+   "cat": "sestava",
+   "where": "Sestava › Analýza"
+  },
+  "menu:mAdv/perpendicular": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba kolmo \"Deska\" F3 \"Blok\" F1"
+  },
+  "menu:mAdv/tangent": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba tečně \"Válec\" F1 \"Deska\" F6"
+  },
+  "menu:mAdv/coincident": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba shodně \"Čep\" V1 \"Deska\" F6"
+  },
+  "menu:mAdv/symmetric": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba symetricky \"A\" F1 \"B\" F1 rovina \"C\" F3"
+  },
+  "menu:mAdv/width": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba šířka \"Pero\" F2 F4 \"Hřídel\" F7 F9"
+  },
+  "menu:mAdv/path": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba dráha \"Jezdec\" V1 \"Vedení\" E4"
+  },
+  "menu:mAdv/slot": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba drážka \"Čep\" F1 \"Kulisa\" F5 F6"
+  },
+  "menu:mAdv/hinge": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba závěs \"Víko\" F3 \"Skříň\" F8"
+  },
+  "menu:mAdv/lock": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba zámek \"Držák\" \"Rám\""
+  },
+  "menu:mAdv/limitDistance": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba mez vzdálenosti \"Jezdec\" F2 \"Rám\" F5 max 50"
+  },
+  "menu:mAdv/limitAngle": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Pokročilé ▼",
+   "cmd": "sestava vazba mez úhlu \"Víko\" F2 \"Skříň\" F4 min 0 max 110"
+  },
+  "menu:mMech/gear": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Mechanické ▼",
+   "cmd": "sestava vazba ozubení \"Kolo 1\" \"Kolo 2\" zuby 20 40"
+  },
+  "menu:mMech/rack": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Mechanické ▼",
+   "cmd": "sestava vazba hřeben \"Pastorek\" \"Hřeben\" modul 2 zuby 20"
+  },
+  "menu:mMech/screw": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Mechanické ▼",
+   "cmd": "sestava vazba šroub \"Matice\" \"Šroub\" stoupání 1,5"
+  },
+  "menu:mMech/cam": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Mechanické ▼",
+   "cmd": "sestava vazba vačka \"Zdvihátko\" F1 \"Vačka\" F3"
+  },
+  "menu:mMech/universal": {
+   "cat": "sestava",
+   "where": "Sestava › Vazby › Mechanické ▼",
+   "cmd": "sestava vazba kardan \"Hřídel 1\" \"Hřídel 2\""
+  },
+  "kbd:view.iso": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.front": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.top": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.right": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.back": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.bottom": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.left": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.fit": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:view.ortho": {
+   "cat": "zobrazení",
+   "where": "klávesa (model)"
+  },
+  "kbd:tool.measure": {
+   "cat": "klávesa",
+   "where": "klávesa (model)"
+  },
+  "kbd:tool.section": {
+   "cat": "klávesa",
+   "where": "klávesa (model)"
+  },
+  "kbd:feature.extrude": {
+   "cat": "klávesa",
+   "where": "klávesa (model)"
+  },
+  "kbd:feature.hole": {
+   "cat": "klávesa",
+   "where": "klávesa (model)"
+  },
+  "kbd:feature.fillet": {
+   "cat": "klávesa",
+   "where": "klávesa (model)"
+  },
+  "kbd:feature.chamfer": {
+   "cat": "klávesa",
+   "where": "klávesa (model)"
+  },
+  "kbd:sketch.new": {
+   "cat": "skica",
+   "where": "klávesa (model)"
+  },
+  "kbd:palette": {
+   "cat": "klávesa",
+   "where": "klávesa (model)"
+  },
+  "kbd:file.save": {
+   "cat": "soubor",
+   "where": "klávesa (model)"
+  },
+  "kbd:file.open": {
+   "cat": "soubor",
+   "where": "klávesa (model)"
+  },
+  "kbd:edit.undo": {
+   "cat": "úpravy",
+   "where": "klávesa (model)"
+  },
+  "kbd:edit.redo": {
+   "cat": "úpravy",
+   "where": "klávesa (model)"
+  },
+  "kbd:sketch.select": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.line": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.polyline": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.centerline": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.rect": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.circle": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.arc": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.ellipse": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.spline": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.point": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.polygon": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.slot": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.trim": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.offset": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.dimension": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.measure": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.horizontal": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.fit": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  },
+  "kbd:sketch.grid": {
+   "cat": "skica",
+   "where": "klávesa (sketch)"
+  }
+ },
+ "draftRibbon": [
+  "align",
+  "all",
+  "an-annoscale",
+  "an-centermark",
+  "an-curdim",
+  "an-dim",
+  "an-dimaligned",
+  "an-dimangular",
+  "an-dimarc",
+  "an-dimbaseline",
+  "an-dimcontinue",
+  "an-dimdiameter",
+  "an-dimlinear",
+  "an-dimordinate",
+  "an-dimradius",
+  "an-hatch",
+  "an-hatchedit",
+  "an-mleader",
+  "an-mtext",
+  "an-revcloud",
+  "an-styles",
+  "an-surfsym",
+  "an-textedit",
+  "an-textstyle",
+  "an-tolerance",
+  "arc",
+  "area",
+  "arraypath",
+  "arraypolar",
+  "arrayrect",
+  "break",
+  "chamfer",
+  "circle",
+  "copy",
+  "cur",
+  "dist",
+  "divide",
+  "draworder",
+  "ellipse",
+  "erase",
+  "explode",
+  "extend",
+  "fillet",
+  "id",
+  "io-export",
+  "io-insert",
+  "io-open",
+  "io-panel",
+  "join",
+  "lall",
+  "lengthen",
+  "lfrz",
+  "line",
+  "list",
+  "llck",
+  "lm",
+  "lo-attdef",
+  "lo-attedit",
+  "lo-attext",
+  "lo-bclose",
+  "lo-bedit",
+  "lo-block",
+  "lo-blocks",
+  "lo-exportpdf",
+  "lo-insert",
+  "lo-mspace",
+  "lo-mview",
+  "lo-new",
+  "lo-pagesetup",
+  "lo-plot",
+  "lo-png",
+  "lo-pspace",
+  "lo-purge",
+  "lo-svg",
+  "lo-vplayer",
+  "lo-vplock",
+  "lo-vpscale",
+  "lo-wblock",
+  "loff",
+  "ltload",
+  "lts",
+  "lunl",
+  "lwt",
+  "matchprop",
+  "mcur",
+  "measure",
+  "mirror",
+  "move",
+  "none",
+  "offset",
+  "overkill",
+  "pedit",
+  "pline",
+  "point",
+  "polygon",
+  "props",
+  "ray",
+  "rect",
+  "reverse",
+  "rotate",
+  "save",
+  "scale",
+  "share",
+  "spline",
+  "splinedit",
+  "stretch",
+  "text",
+  "text2",
+  "trim",
+  "xline"
+ ]
+}

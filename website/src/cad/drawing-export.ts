@@ -14,7 +14,7 @@ import { writeZip } from "./formats/zip";
 import { tr } from "./i18n";
 import { generalTolOf } from "./title-block";
 import type { CadDoc } from "./types";
-import { agentSheet, dimExportWarnings, dimsGate, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
+import { agentSheet, dimAuxGuard, dimExportWarnings, dimsGate, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
 import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
 import { refGate, refSource, refStateDeep } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
@@ -188,7 +188,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   if (opts.agent) centerGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), cc);
   const ccl = has && cc?.items.length ? centerLine(cc) : null;
   // R18 (vlna 24): funkční kóta v závorce, uzavřený / rozporný řetězec kót – list agenta s ✗ se nezapíše, ⚠ = otevřený bod
-  const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined) && !ctl, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) });
+  const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined) && !ctl, functional: o.dimFunctional, canMakeAux: dimAuxGuard(doc, out, anns, o, dc) });
   if (opts.agent) dimRulesGate(s.name || tr("list {0}", idx + 1), rules);
   // R22 (vlna 24, kolo 4 – OPP1-11, OPP1-12): list sestavy bez kusovníku / pozic, díl s ozubením bez tabulky ozubení – list
   // agenta se nezapíše (✗ drawing.asm-incomplete / drawing.gear-table-missing), u člověka otevřený bod
@@ -295,8 +295,9 @@ export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, op
   const base = drawingBase(meta.name || doc.name, doc, sheet0 ? drawingKey(sheet0) : "");
   // výstupní brána (R19–R21): otevřené body → razítko „PRACOVNÍ“ → zápis → zpětné čtení a porovnání s listem (rozdíl = ✗)
   const { gateOutput } = await import("./drawing-outgate");
+  const origin = (await import("./engine/provenance-replay")).exportOriginFor(doc);
   const fo = { base, title: meta.name, dwgVersion: opts.dwgVersion, bom: meta.bom, width: opts.width, modelRev: meta.modelRev, rev: meta.revision || undefined };
-  const { file: f, gate } = await gateOutput(sheets, format, (ss) => drawingFileSheets(ss as SheetOut[], format, fo), { agent: true, extra: [...generalTolWarnings(doc, sheets), ...(await docOpenPoints(doc, { compute, ...(extras ? { extras } : {}) })), ...(opts.open ?? [])], ...(meta.bom ? { bomRows: meta.bom.length } : {}) });
+  const { file: f, gate } = await gateOutput(sheets, format, (ss) => drawingFileSheets(ss as SheetOut[], format, fo), { agent: true, extra: [...generalTolWarnings(doc, sheets), ...(await docOpenPoints(doc, { compute, ...(extras ? { extras } : {}) })), ...(opts.open ?? [])], ...(meta.bom ? { bomRows: meta.bom.length } : {}), ...(origin ? { origin } : {}) });
   const multi = sheets.length > 1;
   const lost = sheets.reduce((n, x) => n + x.lost, 0);
   const warnings = [...sheets.flatMap((x) => x.warnings.map((w) => (multi ? `${x.name}: ${w}` : w))), ...(lost ? [tr("Kóty a poznámky bez geometrie: {0}", lost)] : []), ...generalTolWarnings(doc, sheets)];

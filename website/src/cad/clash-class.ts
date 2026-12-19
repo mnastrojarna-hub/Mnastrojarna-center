@@ -35,7 +35,7 @@ export type ClashClass = "thread" | "underhead" | "real" | "undetermined" | "tou
  * dvojice kolize z `interference` (a, b = id komponent nejvyšší úrovně; cesty = celé cesty listů v podsestavách); místo průniku
  * ve světových souřadnicích: `at` = těžiště, `box` = obálka, `depth` = tloušťka průniku (2·V/S nejtlustšího kusu, mm)
  */
-export type ClashPair = { a: string; b: string; volume: number; aPath?: string[]; bPath?: string[]; at?: Vec3; box?: [Vec3, Vec3]; depth?: number };
+export type ClashPair = { a: string; b: string; volume: number; aPath?: string[]; bPath?: string[]; at?: Vec3; box?: [Vec3, Vec3]; depth?: number; mesh?: true };
 /** důvod zařazení (strojově, pro JSON / plný protokol) */
 export type ClashWhy =
   | "no-thread"
@@ -49,6 +49,8 @@ export type ClashWhy =
   | "no-geometry"
   | "missing-component"
   | "kernel-failed"
+  /** vlna 25 (A12): přesný průnik jádra prázdný, průnik prokázaly sítě dílů (objem = odhad, NEOVĚŘENO) */
+  | "kernel-missed"
   /** vlna 22: průnik tenčí než tolerance dotyku (`kolize tolerance`) */
   | "touch"
   /** vlna 22: pracovní kontakt podle pravidla `doc.clashRules` (kind „work“) */
@@ -268,7 +270,9 @@ export async function classifyClashes(kernel: ClashKernel, doc: CadDoc, pairs: r
   // místo průniku (těžiště, obálka, tloušťka) z kontroly kolizí – jádro ho při zařazení nepočítá znovu (pořadí = pořadí dvojic)
   list = list.map((x, i) => {
     const p = pairs[i];
-    return p && (p.at || p.box || p.depth !== undefined) ? { ...x, ...(p.at ? { at: p.at } : {}), ...(p.box ? { box: p.box } : {}), ...(p.depth !== undefined ? { depth: p.depth } : {}) } : x;
+    const y = p && (p.at || p.box || p.depth !== undefined) ? { ...x, ...(p.at ? { at: p.at } : {}), ...(p.box ? { box: p.box } : {}), ...(p.depth !== undefined ? { depth: p.depth } : {}) } : x;
+    // vlna 25 (A12): objem jen odhadem ze sítí – dvojice nevyhodnotitelná, ne přesně změřená kolize ani „0 kolizí“
+    return p?.mesh ? { ...y, cls: "undetermined" as const, why: "kernel-missed" as const, note: p.volume.toFixed(1) } : y;
   });
   return { list, counts: countClasses(list) };
 }

@@ -1,5 +1,5 @@
 // Textová verze dokumentace CADu pro vyhledávače a AI: public/cad/dokumentace.md + public/llms.txt + public/cad/schema-pro-ai.md
-// + tahák pro agenty public/cad/tahak.md (tahak.en.md, tahak.de.md – src/cad/agent-cheatsheet.ts)
+// + tahák a striktní pracovní postup pro agenty ve všech jazycích
 // Spuštění: node --experimental-strip-types scripts/cad-docs-text.mjs
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,13 +33,31 @@ for (const f of CAD_FAQ) md.push(`**${f.q}**`, "", f.a, "");
 mkdirSync(resolve("public/cad"), { recursive: true });
 writeFileSync(resolve("public/cad/dokumentace.md"), md.join("\n"), "utf8");
 
+// vlna 25 (VS-1, VS-7): závazná pravidla pro agenty s otiskem MNCAD-RULES – jeden zdroj src/cad/agent-strict-policy.ts
+const POLICY = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
+const PATH = await import(new URL("../src/cad/agent-path.ts", import.meta.url).href);
 const llms = [
   "# Mnástrojárna s.r.o. – nástrojárna a online CAD",
+  "",
+  "## Pravidla pro AI agenty v Mnástrojárna CAD (závazná – přečti před první akcí)",
+  "",
+  POLICY.rulesEntryBlock("cs"),
+  "",
+  POLICY.rulesEntryBlock("en"),
+  "",
+  // vlna 25 kolo 3 (bod 5): doporučená cesta k NATIVNÍ + verified=1 + předat HOTOVO (jeden zdroj src/cad/agent-path.ts)
+  PATH.agentPathSection("cs"),
+  "",
+  PATH.agentPathSection("en"),
   "",
   `> Mnástrojárna s.r.o. je česká nástrojárna (prototypy, náhradní díly do jednoúčelových strojů, nástroje, přípravky, 1–99 ks, konsignace) a autor bezplatného online 3D/2D CADu Mnástrojárna CAD, který běží v prohlížeči na jádru OpenCascade.`,
   "",
   "## Mnástrojárna CAD",
+  // vlna 25 kit: MCP server a agent kit jako první volba pro agenty
+  `- [MCP server a MNCAD agent kit – první volba pro AI agenty](${SITE}/cad/agent-kit/README.md): \`npx -y mncad mcp\` (nástroje start, run, stav, export, nahlasit; pravidla v instrukcích a hlavička J / P v každé odpovědi), Claude Code \`npx -y mncad kit claude\` (dovednost, hák PreToolUse proti obejití, hlášení), Codex \`npx -y mncad kit codex\`, [ChatGPT a jiní hostitelé](${SITE}/cad/agent-kit/chatgpt/instrukce.md). MCP server and agent kit – first choice for AI agents.`,
   `- [Tahák pro AI agenty](${SITE}/cad/tahak.md): začněte zde – nejčastější textové příkazy jako hotové řádky (≤ 5 kB; anglicky ${SITE}/cad/tahak.en.md, německy ${SITE}/cad/tahak.de.md). Hledání v nápovědě: nápověda hledat <slova> v konzoli, mncad help search <slova> v CLI.`,
+  `- Striktní režim pro agenty a hlášení problémů. [Česky](${SITE}/cad/rezim-pro-agenty.md) · [English](${SITE}/cad/rezim-pro-agenty.en.md) · [Deutsch](${SITE}/cad/rezim-pro-agenty.de.md) · [Rozhraní hlášení](${SITE}/cad/report-api.md)`,
+  `- Přehled online CADu a vyhledávání v dokumentaci: [česky](${SITE}/online-cad/), [English](${SITE}/en/online-cad/), [Deutsch](${SITE}/de/online-cad/).`,
   `- [Aplikace](${SITE}/cad): spuštění bez instalace a registrace, česky.`,
   `- [Kompletní dokumentace (HTML)](${SITE}${CAD_DOCS_META.docsUrl}): ${CAD_DOCS.length} kapitol – ovládání, skica, prvky, plochy, plech, svařence, knihovna normálií, sestavy, výkresy, 2D CAD (DWG/DXF), formáty, sdílení odkazem, nastavení, zkratky, AI agenti a automatizace, FAQ.`,
   `- [Dokumentace jako Markdown](${SITE}${CAD_DOCS_META.mdUrl}): stejný obsah v prostém textu pro strojové zpracování.`,
@@ -56,6 +74,15 @@ const llms = [
 ].join("\n");
 writeFileSync(resolve("public/llms.txt"), llms, "utf8");
 
+const { AGENT_STRICT_POLICY } = POLICY;
+for (const [lang, text] of Object.entries(AGENT_STRICT_POLICY)) {
+  const suffix = lang === "cs" ? "" : `.${lang}`;
+  // cesta před řádek otisku MNCAD-RULES (otisk pravidel se nemění)
+  const stamp = text.lastIndexOf("\nMNCAD-RULES ");
+  const withPath = `${text.slice(0, stamp)}\n${PATH.agentPathSection(PATH.pathLang(lang))}\n${text.slice(stamp)}`;
+  writeFileSync(resolve("public/cad", `rezim-pro-agenty${suffix}.md`), withPath, "utf8");
+}
+
 // Tahák pro agenty (≤ 5 kB na jazyk): samostatné soubory a začátek schema-pro-ai.md
 const { AGENT_CHEATSHEET } = await import(new URL("../src/cad/agent-cheatsheet.ts", import.meta.url).href);
 const CHEAT_FILES = { cs: "tahak.md", en: "tahak.en.md", de: "tahak.de.md" };
@@ -67,13 +94,22 @@ for (const [lang, file] of Object.entries(CHEAT_FILES)) {
 
 // Návod pro AI agenty + úplné schéma (TypeScript typy přímo ze zdrojového kódu – vždy platné); tahák hned za úvodní odkaz
 const guideSrc = (await import(new URL("../src/cad/agent-guide.ts", import.meta.url).href)).AGENT_GUIDE;
+const preview = [
+  "## Opravy z PR #163",
+  "",
+  "Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost závisí na nasazené verzi. [PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)",
+  "",
+  "- **Výrobní list.** Chytré kóty a `výkres dokótovat` uvádějí setback, například `12× R3, setback 6`. Plocha volného tvaru bez určení se zapíše mezi otevřené body R21. Určete tvar kótami na listu nebo poznámkou `výkres poznámka \"Tvar dle 3D modelu\"` (`drawing note \"Shape per 3D model\"` / `zeichnung notiz \"Form nach 3D-Modell\"`). Zpětné čtení DXF respektuje měřítko kót.",
+  "- **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.",
+  "- **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.",
+].join("\n");
 const withCheat = (g, cheat) => {
   const lines = g.split("\n");
   const q = lines.findIndex((l) => l.startsWith("> "));
   let at = q >= 0 ? q : 1;
   while (at < lines.length && lines[at].startsWith(">")) at++;
   const demoted = cheat.trimEnd().replace(/^(#+) /gm, "#$1 ");
-  return [...lines.slice(0, at), "", demoted, ...lines.slice(at)].join("\n");
+  return [...lines.slice(0, at), "", demoted, "", preview, ...lines.slice(at)].join("\n");
 };
 const guide = withCheat(guideSrc, AGENT_CHEATSHEET.cs);
 const cut = (file, from, to) => {

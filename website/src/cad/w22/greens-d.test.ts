@@ -214,7 +214,8 @@ describe("greens D2 – vydání listu a zastaralé výstupy (bod 20)", async ()
     clean(r);
     expect(txt(r)).not.toMatch(/vyhodnocen bez nálezů/);
     expect(txt(r)).not.toMatch(/přední: 60 \*/); // výpis ukazuje, co je na listu, ne uloženou hodnotu
-    expect(txt(r)).toMatch(/přední: 30 \(zadáno 60\) \* ⚠/);
+    // vlna 25 kolo 5 (job): stálá id – výpis jde v pořadí id, ruční kóta (a7) je za přegenerovanými Chytrými kótami
+    expect(txt(r)).toMatch(/přední: [^\n]*30 \(zadáno 60\) \* ⚠/);
     const det = r.entries.filter((e) => e.code === "drawing.dim-detached");
     expect(det.length).toBe(1);
     expect(det[0].text).toMatch(/a\d+ 60 \(přední\) – přichycena ke změněné geometrii, na listu teď 30/);

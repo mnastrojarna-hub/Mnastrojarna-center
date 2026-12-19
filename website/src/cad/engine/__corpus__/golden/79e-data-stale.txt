@@ -15,6 +15,7 @@
 ✓ výkres PDF: Deska_A_vykres.pdf · 78 kB · výkres PDF – staženo (bez dialogu)
   ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 41/41 · tabulky 2/2 · čáry 69/69
   ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů
+  ℹ výkres: Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): drsnost „Ra 3,2“ · hrany „ISO 13715 -0,3“ – potvrďte nebo změňte výslovně (výkres drsnost …, výkres hrany …)
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
@@ -41,7 +42,8 @@ Razítko: název Deska A · číslo — · kreslil — · revize A · datum ?.?.
 Revize (1): A ?.?.???? „první vydání“
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
 Další pole razítka: drsnost „Ra 3,2“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ (výchozí z Nastavení firmy – k potvrzení) · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ (výchozí z Nastavení firmy – k potvrzení) · technický pás razítka +10 mm (3 polí)
+Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): drsnost „Ra 3,2“ · hrany „ISO 13715 -0,3“ – potvrďte nebo změňte výslovně (výkres drsnost …, výkres hrany …)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8

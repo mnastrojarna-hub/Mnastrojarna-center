@@ -10,7 +10,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import { parseCheckLine } from "../agent-check";
 import { exportCheck } from "../agent-out";
-import { memoryFileSource, type EngineHost, type MemoryFiles } from "../engine/host";
+import { writeDocFormat } from "../engine/files";
+import { memoryFileSink, memoryFileSource, type EngineHost, type MemoryFiles } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { finalizeReport } from "../engine/protocol";
 import { runReport } from "../engine/run-protocol";
@@ -103,9 +104,18 @@ describe("TG2-PRESNA-KONTROLA: jedna brána – soubor, jak ho načte příjemce
     const fa = a.r.full ?? "";
     expect(fa).toMatch(/✗ L\d+ out\.reload-invalid /);
     expect(fa).not.toMatch(/→ věrná kopie modelu/);
-    expect(a.r.protocol).toMatch(/check=fail/);
+    expect(a.r.protocol).toMatch(/files=0/);
     expect(fa).toMatch(/valid=1 vcheck=exact/); // model přesně platný – vadný je soubor
-    const file = [...a.out.values()].find((f) => /\.step$/i.test(f.file.name));
+    expect(a.out.size).toBe(0);
+    // Stejná brána pro souhrnný výstup --formats step.
+    const files = memoryFileSink();
+    const notes: string[] = [];
+    expect(await writeDocFormat({ ...a.h, files }, a.ws, a.ws.present(), "step", (n) => notes.push(n.code))).toEqual([]);
+    expect(files.files.size).toBe(0);
+    expect(notes).toContain("out.reload-invalid");
+    // Výslovný režim bez kontroly dovolí získat vzorek pro ověření v cílovém CADu.
+    const probe = await run(`${DAMAGED}\nexport step "kz" bez kontroly`, {}, true);
+    const file = [...probe.out.values()].find((f) => /\.step$/i.test(f.file.name));
     expect(file, fa).toBeTruthy();
     const b = await run('otevřít "kz.step"\nkontrola přesně', { "kz.step": file!.data });
     expect(b.r.full ?? "").toMatch(/valid=0 vcheck=exact/);

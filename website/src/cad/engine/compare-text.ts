@@ -12,7 +12,7 @@ import type { CompareCmd } from "../agent-check";
 import { flattenLeaves } from "../asm-flatten";
 import { dataBytes } from "../blobs";
 import type { CompareOptions, CompareResult, ReferenceFile } from "../compare";
-import { booleansInexact, compareReportText, regionHint, regionList } from "../compare-report";
+import { booleansInexact, compareOk, compareReportText, compareVolumeNoise, regionHint, regionList } from "../compare-report";
 import { prepareImportWith } from "../formats/import-core";
 import { cadLocale, tr } from "../i18n";
 import { leafByRef } from "../leaf-ref";
@@ -53,21 +53,6 @@ async function referenceFile(ctx: OpCtx, name: string): Promise<ReferenceFile> {
   if (r.kind === "unsupported") throw new Error(r.message);
   if (r.kind !== "body") throw new Error(tr("{0}: soubor obsahuje jen 2D výkres – jako referenci použijte 3D model (STEP).", base));
   return { data: dataBytes(r.data, base), format: r.format, fileName: base };
-}
-
-/** rozdíl objemů v mezích numerického šumu (stejný práh jako kontrola booleovských operací v compare.ts) */
-const volumeNoise = (res: CompareResult) => Math.max(1, 1e-5 * Math.abs(res.model.volume));
-
-/**
- * Výsledek je shoda: žádné rozdílové oblasti nad prahem šumu a mapa odchylek v toleranci (jako `window.mncad.compare`).
- * Nesedí-li kontrola booleovských operací (`booleansInexact` – složené těleso sestavy s tělesy, která se překrývají, např.
- * šroub v závitové díře), rozdílové oblasti nejsou skutečné rozdíly: shodu pak určí rozdíl objemů v mezích šumu a mapa
- * odchylek v toleranci (bez mapy jen objem).
- */
-export function compareOk(res: CompareResult, tolerance: number): boolean {
-  const mapOk = res.map ? res.map.stats.max <= tolerance + res.map.accuracy : null;
-  if (booleansInexact(res)) return Math.abs(res.volumeDiff) <= volumeNoise(res) && mapOk !== false;
-  return !regionList(res).length && (mapOk ?? !!(res.extra || res.missing));
 }
 
 const regionsVolume = (s: CompareResult["extra"]) => (s ? s.regions.reduce((a, g) => a + g.volume, 0) + s.more.volume : 0);
@@ -128,7 +113,7 @@ export const compareOp: OpHandler<"compare"> = async (op, ctx) => {
   const parts = list.map((g) => tr("{0} {1} cm³ u [{2}] – {3}", g.side === "extra" ? tr("navíc") : tr("chybí"), loc(g.volume / 1000, 3), g.center.map((v) => loc(v, 2)).join("; "), regionHint(g)));
   const mapText = () => tr("odchylka povrchu až {0} mm (tolerance {1} mm)", loc(res.map!.stats.max, 3), loc(cmd.tolerance, 3));
   if (inexact) {
-    if (Math.abs(res.volumeDiff) > volumeNoise(res)) parts.push(tr("rozdíl objemů {0} mm³", loc(res.volumeDiff, 3)));
+    if (Math.abs(res.volumeDiff) > compareVolumeNoise(res)) parts.push(tr("rozdíl objemů {0} mm³", loc(res.volumeDiff, 3)));
     if (res.map && res.map.stats.max > cmd.tolerance + res.map.accuracy) parts.push(mapText());
   } else if (!parts.length && res.map) parts.push(mapText());
   const more = inexact ? 0 : regionList(res).length - list.length;

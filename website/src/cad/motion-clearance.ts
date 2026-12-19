@@ -94,6 +94,8 @@ export type ClearanceResult = {
 /** spojitost kontroly kolizí: continuous = všechny úseky dokázány; partial = některé nepotvrzeny; discrete = jen v polohách */
 export type SweepInfo = {
   mode: "continuous" | "partial" | "discrete";
+  /** Neřešitelné polohy, které nebylo možné zkontrolovat. */
+  invalid?: number;
   /** proč diskrétně: vypnuto (`kolize diskrétně`), jádro bez operace */
   why?: "off" | "no-kernel";
   /** kontrolované polohy (kroky / snímky s kontrolou) a polohy navíc ze zjemnění */
@@ -980,7 +982,8 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
 
   return {
     async step(row, prev, poseAt) {
-      if (o.cancel?.()) return;
+      if (o.cancel?.() || row.status === "invalid") return;
+      if (prev?.status === "invalid") prev = null;
       const s1 = sampleOf(row);
       info.poses++;
       clrPoses++;
@@ -1079,7 +1082,9 @@ export async function clearancePost<R extends MotionResult>(res: R, tracker: Cle
           return { place: f.place, motors: f.motors, t: f.t };
         }
       : undefined;
-    await tracker.step(s, p, poseAt);
+    // Přes neřešitelný snímek nelze ověřit souvislou dráhu ani interpolací okolních snímků.
+    const gap = inside.some((f) => f.status === "invalid");
+    await tracker.step(s, gap ? null : p, gap ? undefined : poseAt);
     prev = s;
   }
   const out = tracker.finish(res);
