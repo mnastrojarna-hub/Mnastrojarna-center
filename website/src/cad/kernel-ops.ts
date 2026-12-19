@@ -203,6 +203,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           break;
         }
         perfMark("kernel.step.split", Date.now() - t0, { index: split.ms.index, tree: split.ms.tree, extract: split.ms.extract, parts: split.parts.length, instances: split.leafInstances });
+        // kolo 17f: celý soubor už není potřeba (díly jsou samostatné kopie) – uvolnit ho dřív, než vzniknou kopie pro UI
+        // (u souborů o stovkách MB to snižuje špičku paměti workeru o velikost souboru)
+        (m as { bytes: Uint8Array | null }).bytes = null;
         const t: Transferable[] = [];
         const parts = split.parts.map((p) => {
           const id = blobId(p.bytes);

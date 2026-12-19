@@ -1,7 +1,7 @@
 "use client";
 
 import { tr } from "@/cad/i18n";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
 import { defaultMoldBase, MOLD_SIZES, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
@@ -114,7 +114,7 @@ export function AsmTree({
           </button>
           {!closed[g] &&
             list.map((c) => (
-              <div key={c.id}>
+              <div key={c.id} style={ROW_CV}>
               <div
                 onClick={(e) => {
                   const add = e.ctrlKey || e.metaKey || e.shiftKey;
@@ -352,11 +352,15 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
 }
 
 /** Vnořené komponenty podsestavy (jen pro čtení – úpravy přes „Otevřít podsestavu“). */
-function SubTree({ comps, depth }: { comps: AsmComponent[]; depth: number }) {
+/**
+ * Podsestava ve stromu (jen pro čtení). Kolo 17f: `memo` – výběr komponenty nepřekresluje tisíce řádků podsestav velké
+ * sestavy STEP; řádky mimo viditelnou část se nevykreslují (`content-visibility`).
+ */
+const SubTree = memo(function SubTree({ comps, depth }: { comps: AsmComponent[]; depth: number }) {
   return (
     <div className="ml-4 border-l border-dotted border-[#cdd5de]">
       {comps.map((c) => (
-        <div key={c.id}>
+        <div key={c.id} style={ROW_CV}>
           <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
             {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
@@ -366,7 +370,9 @@ function SubTree({ comps, depth }: { comps: AsmComponent[]; depth: number }) {
       ))}
     </div>
   );
-}
+});
+/** řádek stromu mimo viditelnou část se nevykresluje (velké sestavy – tisíce řádků) */
+const ROW_CV: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "auto 22px" };
 
 // ---------------- zadávání vazby: výzva, zvýraznění, seznamy ploch ----------------
 
