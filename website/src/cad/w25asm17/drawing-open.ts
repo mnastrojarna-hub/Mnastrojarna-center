@@ -24,3 +24,15 @@ export function asmDrawingOpenPoints(ws: Workspace, key: string, d: CadDoc): str
   if (stale.length) out.push(tr("komponenta je starší kopie dílu (geometrie): {0} – sestava obnovit", stale.map((s) => s.comp.alias ?? s.comp.name).join(", ")));
   return out;
 }
+
+/**
+ * Integrace kola 17: totéž pro výstup bez kontextu příkazu (soubory na konci běhu `--full` / `--formats`, `výkres ověřit
+ * výstup`, „vše“ = listy celého dokumentu) – klíč stavu kolizí podle záložky téhož dokumentu (stejný objekt, jinak stejný
+ * název sestavy). Bez záložky jen zastaralá kopie (kontrola kolizí bez klíče není k dispozici).
+ */
+export function asmDrawingOpenPointsOf(ws: Workspace, d: CadDoc): string[] {
+  if (d.kind !== "assembly" || !d.components?.length) return [];
+  const tabs = ws.tabs();
+  const tab = tabs.find((t) => ws.docOf?.(t.id) === d) ?? (tabs.filter((t) => t.title === d.name && t.kind === "assembly").length === 1 ? tabs.find((t) => t.title === d.name && t.kind === "assembly") : undefined);
+  return asmDrawingOpenPoints(ws, tab ? ws.docKey(tab.id) : "", d);
+}
