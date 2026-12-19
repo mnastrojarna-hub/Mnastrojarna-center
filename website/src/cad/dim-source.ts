@@ -23,6 +23,7 @@
 import { askForCheck, type AskOpts } from "./handover-ask";
 import { readerDirected } from "./w25r24c/handover-sentence";
 import { tr } from "./i18n";
+import { isConfirmOpen } from "./w25k17z/confirm-open"; // kolo 17a
 import type { CadDoc, DrawingAnnotation } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 import { partOf } from "./w25a21e/dim-part"; // vlna 25 kolo 8: „?“ jen u části kóty
@@ -388,7 +389,7 @@ export function handoverState(i: HandoverInput): { state: HandoverState; counts:
     unjustified: n("unjustified") + n("unmarked"),
     ...(i.added ? { added: i.added } : {}),
   };
-  const otherOpen = i.open.filter((x) => !x.startsWith(tr("K POTVRZENÍ"))).length;
+  const otherOpen = i.open.filter((x) => !isConfirmOpen(x)).length; // kolo 17a (w25k17z/confirm-open.ts): i EN „TO CONFIRM (A21)“
   const blocked = i.errors > 0 || i.solid === "invalid" || i.solid === "unchecked" || counts.unjustified > 0 || counts.mismatch > 0 || (rc.missing ?? 0) > 0 || (i.ref.need && !i.ref.ok) || i.detached.length > 0 || otherOpen > 0;
   const state: HandoverState = blocked ? "blokovano" : counts.estimate + counts.missing + (counts.added ?? 0) > 0 ? "k-potvrzeni" : "hotovo";
   return { state, counts };
