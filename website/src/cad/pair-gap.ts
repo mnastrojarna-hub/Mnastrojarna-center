@@ -28,7 +28,7 @@ const MAX_FACES = 20 * BIG_FACES;
 /** nejvýš tolik trojúhelníků jedné sítě L1 (odhad z L0); víc → přesný výpočet */
 const MAX_TRIS = 1_500_000;
 /** součet trojúhelníků sítí v mezipaměti (LRU) */
-const CACHE_TRIS = 4_000_000;
+const CACHE_TRIS = 8_000_000; // kolo 17f: 4 M u sestav se stovkami dílů nestačilo (sítě se v krocích pohybu počítaly znovu); ~70 B / trojúhelník
 
 /** `free` = plochy volného tvaru (B-spline, Bézier, rotační / tažené / ekvidistantní plochy) – 0 = jen analytické plochy */
 type Info = { faces: number; free: number; solid: boolean; tol: number; diag: number };
@@ -323,6 +323,11 @@ export function clearPairGapCache(): void {
  * aspoň jeden díl má plochy volného tvaru (u dvou analytických těles přesný průnik jádra nechybuje a síť by jen zdržela);
  * null = díl síť nemá (není čisté těleso, příliš mnoho ploch nebo trojúhelníků). `fresh: false` = jen sítě z mezipaměti.
  */
+/** má aspoň jeden z dílů plochy volného tvaru? (jen tam přesný průnik jádra někdy mine – pair-overlap.ts) */
+export function pairHasFree(ka: string, a: Shape, kb: string, b: Shape): boolean {
+  return !!(infoOf(ka, a).free || infoOf(kb, b).free);
+}
+
 export function pairMeshes(ka: string, a: Shape, kb: string, b: Shape, fresh = true): [PairMesh, PairMesh] | null {
   if (!infoOf(ka, a).free && !infoOf(kb, b).free) return null;
   const a1 = meshOf(ka, a, 1, fresh) ?? meshOf(ka, a, 0, fresh);
