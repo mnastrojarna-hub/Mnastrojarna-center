@@ -8,7 +8,7 @@ import { tr } from "../../i18n";
 import { springDocMaterial } from "../../springs";
 import { springMaterialNote } from "../../springs/material-check";
 import { MATERIALS } from "@/lib/mesh-metrics";
-import { buildDoc, prepare, runOf } from "../run-doc";
+import { buildDoc, prepare, runOf, topology } from "../run-doc";
 import { kv, vec } from "../kv";
 import { fmtNum } from "../protocol";
 import { coded, say, sayKv, type OpHandler, type OpCtx } from "./util";
@@ -74,6 +74,12 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
       const h = f.plane.name === "XY" ? topAt(res.mesh, "Z", f.position[0], f.position[1]) : null;
       f.plane.offset = h ?? res.metrics.bbox[1][f.plane.name === "XY" ? 2 : f.plane.name === "XZ" ? 1 : 0];
     }
+  }
+  // vlna 25 kolo 17 (S17-09): ohyb z hrany / lem bez hran = výchozí rovné hrany obrysu horní plochy (zapsané čísly)
+  if (f.type === "ext" && (f.ext === "sheet.flange" || f.ext === "sheet.hem") && !(f.data?.edges as unknown[] | undefined)?.length) {
+    const { fillDefaultSheetEdges } = await import("../../w25shdx17/sheet-edges");
+    const note = fillDefaultSheetEdges(r.doc, f, await topology(ctx, f.body).catch(() => null));
+    if (note) say(ctx, note);
   }
   // RPL-SPRING-01: prázdný díl s první pružinou převezme její materiál (třída + označení do razítka) – jako průvodce pružin
   const springMat = springDocMaterial(r.doc, f);

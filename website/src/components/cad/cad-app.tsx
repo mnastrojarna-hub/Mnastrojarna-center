@@ -194,6 +194,7 @@ import { rebaseHist } from "@/cad/live/workspace";
 import { rebaseDoc } from "@/cad/live/workspace";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
+import { insertOpenPartMenu } from "./w25shdx17/insert-open-part"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -4128,7 +4129,7 @@ export function CadApp() {
         label: tr("Vložit"),
         big: 3,
         items: [
-          { id: "ins", label: tr("Vložit díl / model"), icon: "open", tone: "file", onClick: () => insertInput.current?.click(), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
+          { id: "ins", label: tr("Vložit díl / model"), icon: "open", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
           { id: "library", label: tr("Knihovna normálií"), icon: "table", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
           { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],

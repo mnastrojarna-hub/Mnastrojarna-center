@@ -9,6 +9,7 @@
  * Čisté funkce bez prohlížeče (testovatelné v Node). Operace, které potřebují topologii tělesa
  * (výběr hran/ploch pravidlem, poloha díry „na horní ploše“), nechávají doplnění na aplikaci.
  */
+import { sheetAllEdges } from "./w25shdx17/sheet-all";
 import { hugeNumber, hugeNumberText } from "./w25cli16/huge-number";
 import { featureState, geometryText, levelsText } from "./feature-levels";
 import type { MotionVideoApi } from "./motion-video";
@@ -601,7 +602,8 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
       const key = prm?.key ?? (k in data || k.includes(".") ? k : undefined);
       if (!key) throw new Error(tr("prvek {0}: neznámý parametr „{1}“ – parametry: {2}", ext.ext, k, [...new Set([...params.map((x) => x.key), ...Object.keys(data)])].join(", ")));
       let v = parseValue(raw);
-      if (prm?.kind === "faces" || prm?.kind === "edges") v = pick(`data.${key}`, prm.kind, v);
+      if (prm?.kind === "edges") v = sheetAllEdges(ext.ext, key, v); // kolo 17 (S17-09): all u ohybu = hrany obrysu horní plochy
+      if ((prm?.kind === "faces" || prm?.kind === "edges") && !(Array.isArray(v) && !v.length)) v = pick(`data.${key}`, prm.kind, v);
       else if (prm?.kind === "enum" && typeof v === "string") {
         const opt = prm.options.find((x) => fold(x.v) === fold(v as string) || fold(x.l) === fold(v as string));
         if (!opt) throw new Error(tr("prvek {0}: parametr „{1}“ má hodnoty {2}", ext.ext, key, prm.options.map((x) => x.v).join(" | ")));

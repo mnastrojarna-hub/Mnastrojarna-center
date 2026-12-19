@@ -1,9 +1,10 @@
 /**
  * Import DXF (ASCII, R12–2018) do entit skici: LINE, CIRCLE, ARC, LWPOLYLINE (vč. oblouků „bulge“),
  * POLYLINE/VERTEX, ELLIPSE a SPLINE (aproximace lomenou čarou). Jednotky dle $INSUNITS → mm.
- * Bloky (INSERT), texty a kóty se přeskakují.
+ * Bloky (INSERT) se rozloží na entity bloku (w25shdx17/dxf-insert.ts, kolo 17 S17-03); texty a kóty se přeskakují.
  */
 import { tr } from "../i18n";
+import { insertAffine, transformEntity } from "../w25shdx17/dxf-insert";
 import { uid, type SketchEntity, type Vec2 } from "../types";
 
 const UNITS: Record<number, number> = { 0: 1, 1: 25.4, 2: 304.8, 3: 1609344, 4: 1, 5: 10, 6: 1000, 7: 1e6, 8: 0.0000254, 9: 0.0254, 10: 914.4, 13: 0.001, 14: 100 };
@@ -68,9 +69,39 @@ export function parseDXF(text: string): DxfResult {
       ents.push({ type: p.value, g: [] });
     } else ents[ents.length - 1]?.g.push(p);
   }
+  // sekce BLOCKS (kolo 17 S17-03): definice bloků pro INSERT
+  const blocks = new Map<string, { base: [number, number]; ents: Ent[] }>();
+  for (let i = 0; i + 1 < P.length; i++) {
+    if (!(P[i].code === 0 && P[i].value === "SECTION" && P[i + 1].code === 2 && P[i + 1].value === "BLOCKS")) continue;
+    let cur: { name: string; base: [number, number]; ents: Ent[] } | null = null;
+    let head: Ent | null = null;
+    for (let j = i + 2; j < P.length; j++) {
+      const p = P[j];
+      if (p.code === 0) {
+        if (p.value === "ENDSEC") break;
+        if (p.value === "BLOCK") {
+          head = { type: "BLOCK", g: [] };
+          cur = null;
+        } else if (p.value === "ENDBLK") {
+          if (head) blocks.set(head.g.find((x) => x.code === 2)?.value ?? "", { base: [num(head, 10), num(head, 20)], ents: [] }); // blok bez entit
+          if (cur) blocks.set(cur.name, { base: cur.base, ents: cur.ents });
+          cur = null;
+          head = null;
+        } else {
+          if (head) {
+            cur = { name: head.g.find((x) => x.code === 2)?.value ?? "", base: [num(head, 10), num(head, 20)], ents: [] };
+            head = null;
+          }
+          cur?.ents.push({ type: p.value, g: [] });
+        }
+      } else if (head) head.g.push(p);
+      else cur?.ents[cur.ents.length - 1]?.g.push(p);
+    }
+    break;
+  }
 
   const S = (v: number) => v * scale;
-  const out: SketchEntity[] = [];
+  let out: SketchEntity[] = [];
   const skipped: Record<string, number> = {};
   const ocsFlip = (e: Ent) => num(e, 230, 1) < 0; // extruze (0,0,-1) → zrcadlení X
   const pt = (x: number, y: number, flip = false): Vec2 => [S(flip ? -x : x), S(y)];
@@ -110,7 +141,8 @@ export function parseDXF(text: string): DxfResult {
     }
   };
 
-  const layers: string[] = [];
+  let layers: string[] = [];
+  const convert = (ents: Ent[], depth: number) => {
   for (let k = 0; k < ents.length; k++) {
     const e = ents[k];
     const flip = ocsFlip(e);
@@ -205,6 +237,40 @@ export function parseDXF(text: string): DxfResult {
         out.push({ id: uid(), type: "polyline", points: pts.map(([x, y]) => pt(x, y, flip)), closed });
         break;
       }
+      case "INSERT": {
+        // kolo 17 (S17-03): blok se rozloží jako ve 2D importu – entity bloku přenesené vložením (pole, měřítko, natočení)
+        while (ents[k + 1]?.type === "ATTRIB") {
+          k++;
+          skipped.ATTRIB = (skipped.ATTRIB ?? 0) + 1;
+        }
+        if (ents[k + 1]?.type === "SEQEND") k++;
+        const name = e.g.find((x) => x.code === 2)?.value ?? "";
+        const blk = blocks.get(name);
+        if (!blk || depth > 8) {
+          skipped[blk ? "INSERT (vnoření)" : "INSERT"] = (skipped[blk ? "INSERT (vnoření)" : "INSERT"] ?? 0) + 1;
+          break;
+        }
+        const keepOut = out;
+        const keepLayers = layers;
+        out = [];
+        layers = [];
+        convert(blk.ents, depth + 1);
+        const part = out;
+        const partLayers = layers;
+        out = keepOut;
+        layers = keepLayers;
+        const cols = Math.max(1, Math.round(num(e, 70, 1)));
+        const rows = Math.max(1, Math.round(num(e, 71, 1)));
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++) {
+            const m = insertAffine({ base: [S(blk.base[0]), S(blk.base[1])], ins: [S(num(e, 10)), S(num(e, 20))], sx: num(e, 41, 1), sy: num(e, 42, 1), rotDeg: num(e, 50), offset: [S(c * num(e, 44)), S(r * num(e, 45))], flipX: flip });
+            part.forEach((x, i) => {
+              out.push(transformEntity(x, m));
+              layers.push(partLayers[i] === "0" ? layer : partLayers[i]); // entity bloku v hladině 0 dědí hladinu vložení
+            });
+          }
+        break;
+      }
       case "SEQEND":
       case "VERTEX":
         break;
@@ -213,6 +279,8 @@ export function parseDXF(text: string): DxfResult {
     }
     while (layers.length < out.length) layers.push(layer); // hladina každé nové entity (LWPOLYLINE s oblouky = více entit)
   }
+  };
+  convert(ents, 0);
   return { entities: out, skipped, unitScale: scale, layers, units };
 }
 

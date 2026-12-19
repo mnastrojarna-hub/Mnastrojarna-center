@@ -123,7 +123,7 @@ function extHelp(d: ExtDef): string[] {
   }
   const extra = Object.keys(data).filter((k) => !params.some((p) => p.key === k));
   if (extra.length) out.push(tr(" • další klíče dat: {0}", extra.map((k) => `${k}=${show(data[k])}`).join(", ")));
-  if (!params.length) out.push(tr("parametry nemá popsané – klíče podle výchozích dat výše"));
+  if (!params.length) out.push(extra.length ? tr("parametry nemá popsané – klíče podle výchozích dat výše") : tr("bez parametrů – stačí „prvek {0}“ ({1})", d.ext, d.hint ?? d.label)); // kolo 17 (shdx): sheet.unfold nemá data
   return out;
 }
 
