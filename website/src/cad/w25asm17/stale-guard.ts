@@ -10,6 +10,8 @@
 import { staleCopies, staleCopyText } from "../asm-refresh";
 import type { AgentOp } from "../agent";
 import { tr } from "../i18n";
+import type { CadDoc } from "../types";
+import { emptyPartNames } from "./empty-part";
 import type { OpCtx } from "../engine/ops/registry";
 import { runOf } from "../engine/run-doc";
 import { coded } from "../engine/ops/util";
@@ -29,6 +31,7 @@ export function staleGuardWhat(op: AgentOp): ((copy: string) => string) | null {
 export function staleGuard(op: AgentOp, ctx: OpCtx): void {
   const d = runOf(ctx).doc;
   if (d.kind !== "assembly" || !d.components?.length) return;
+  emptyGuard(op, ctx, d);
   const what = staleGuardWhat(op);
   if (!what) return;
   ctx.line = op.line;
@@ -36,4 +39,14 @@ export function staleGuard(op: AgentOp, ctx: OpCtx): void {
     if (!s.stale.includes("geometry") && op.k !== "out") continue; // kolize a vazby závisí jen na geometrii
     coded(ctx, "asm.stale-copy", { text: what(staleCopyText(s)) });
   }
+}
+
+/** S17-07: kusovník a kolize sestavy s prázdnou komponentou (díl bez tělesa) = ⚠ asm.empty-part na řádku příkazu */
+function emptyGuard(op: AgentOp, ctx: OpCtx, d: CadDoc): void {
+  const bom = op.k === "asm" && op.cmd.k === "bom";
+  if (!bom && op.k !== "clash") return;
+  const names = emptyPartNames(d);
+  if (!names.length) return;
+  ctx.line = op.line;
+  for (const n of names) coded(ctx, "asm.empty-part", { args: [n], text: bom ? tr("díl „{0}“ nemá těleso (žádný prvek) – v kusovníku je bez objemu a hmotnosti; postav díl a pak sestava obnovit \"{0}\", nebo komponentu odeber", n) : tr("díl „{0}“ nemá těleso (žádný prvek) – kolize s ním nepočítá", n) });
 }
