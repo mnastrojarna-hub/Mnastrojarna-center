@@ -9,7 +9,7 @@ import { perfMark } from "../perf-log";
 import type { CadDoc, KernelImportFormat, SketchEntity } from "../types";
 import { parseDXF } from "./dxf";
 import { parse3MF, parseGLTF, parseOBJ, parseOFF, parsePLY, parseSTL, triangleCount, writeBinarySTL, type TriMesh } from "./mesh-io";
-import { ASSEMBLY_MIN_BYTES, assemblyDocFromSplit, leafCount, type StepSplit } from "./step-assembly";
+import { assemblyDocFromSplit, leafCount, type StepSplit } from "./step-assembly";
 import { stepHasAssembly, stepHasHeader, stepIsComplete, truncatedStepText } from "./step-check";
 
 /**
@@ -94,13 +94,15 @@ function meshBody(m: TriMesh, fileName: string, extra?: string): ImportResult {
 export type StepSplitter = (bytes: Uint8Array, fileName: string) => Promise<(Omit<StepSplit, "parts"> & { parts: (StepSplit["parts"][number] & { id?: string })[] }) | null>;
 
 /**
- * STEP: kontrola hlavičky a úplnosti; velká sestava (strom výrobku, ≥ 1 MB) se rozdělí na díly a otevře jako sestava,
- * jinak (jeden díl, malá sestava) jako prvek Import v dílu – jako dřív.
+ * STEP: kontrola hlavičky a úplnosti; sestava (strom výrobku s ≥ 2 výskyty dílů) se rozdělí na díly a otevře jako sestava,
+ * jinak (jeden díl) jako prvek Import v dílu.
  */
 async function prepareStep(buf: Uint8Array, fileName: string, splitter: StepSplitter): Promise<ImportResult> {
   if (!stepHasHeader(buf)) throw new Error(tr("Soubor nevypadá jako STEP (chybí hlavička ISO-10303-21)."));
   if (!stepIsComplete(buf)) return { kind: "unsupported", message: truncatedStepText(fileName), title: tr("Soubor {0} se nepodařilo otevřít", fileName) };
-  if (buf.length >= ASSEMBLY_MIN_BYTES && stepHasAssembly(buf)) {
+  // kolo 17 (asm, S17-04): sestava podle stromu výrobku (≥ 2 výskyty dílů – splitStepAssembly), ne podle velikosti souboru;
+  // dřív se sestava pod 1 MB (i vlastní export sestavy MNCADu) otevřela jako díl se ztracenými názvy výrobků
+  if (stepHasAssembly(buf)) {
     const split = await splitter(buf, fileName);
     if (split) {
       const ids = new Map(split.parts.map((p) => [p.pd, p.id ? BLOB_PREFIX + p.id : putBlob(p.bytes)]));
