@@ -28,6 +28,7 @@ import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updat
 import { getListHint, subscribeListHint } from "./list-hint";
 import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
+import { enableBvhRaycast } from "./ray-bvh";
 
 /** A5 (w24r4): bod kliknutí na referenční síť přichycený k vrcholu zasaženého trojúhelníku (měření nad trojúhelníky) */
 function refMeshPoint(h: THREE.Intersection): Vec3 {
@@ -579,6 +580,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let lastMoveAt = 0;
     let ema = 0;
     let prevMoved = false;
+    /** práh skrytí drobných dílů během pohybu (0 = vše vidět) */
+    let cullPx = 0;
+    let cullAge = 0;
     /** tlačítko myši / prst drží otáčení – plná kvalita až po uvolnění a zastavení */
     let interacting = false;
     controls.addEventListener("start", () => void (interacting = true));
@@ -599,11 +603,23 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
             renderer.setPixelRatio(curPr);
             ema = 0;
           } else if (ema > 34 && S.current?.batch.showEdges(false)) ema = 0;
+          else if (ema > 34 && S.current && cullPx < 12) {
+            // ani bez hran to nestačí (desetitisíce dílů): během pohybu se nekreslí drobné díly (nejdřív < 3 px, pak < 12 px)
+            cullPx = cullPx ? 12 : 3;
+            S.current.batch.cullSmall(S.current.camera, el.clientHeight || 600, cullPx);
+            ema = 0;
+            cullAge = 0;
+          }
         }
+        // přiblížení / oddálení během pohybu mění velikost dílů na obrazovce – výběr skrytých se občas obnoví
+        if (cullPx && S.current && ++cullAge % 20 === 0) S.current.batch.cullSmall(S.current.camera, el.clientHeight || 600, cullPx);
       }
       prevMoved = moved;
-      if (!moved && !interacting && now - lastMoveAt > 300 && (curPr !== fullPr || S.current?.batch.showEdges(true))) {
+      if (!moved && !interacting && now - lastMoveAt > 300 && (curPr !== fullPr || S.current?.batch.showEdges(true) || S.current?.batch.uncull())) {
         // kamera stojí: plná kvalita
+        cullPx = 0;
+        S.current?.batch.uncull();
+        S.current?.batch.showEdges(true);
         if (curPr !== fullPr) {
           curPr = fullPr;
           renderer.setPixelRatio(curPr);
@@ -1896,6 +1912,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const mesh = new THREE.Mesh(gi.geo, mats);
       mesh.userData.colorIdx = new Map(colors.map((c, i) => [c, i + 3]));
       mesh.visible = !props.bodyHidden;
+      enableBvhRaycast(mesh); // velký díl: najetí myší a výběr plochy přes BVH
       s.model.add(mesh);
       s.mesh = mesh;
       if (props.section && display !== "wireframe") {
@@ -1910,6 +1927,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         new THREE.LineBasicMaterial({ color: edgeColor, transparent: true, opacity: display === "shaded" ? 0 : 0.9, clippingPlanes: props.section ? [s.clip] : [], depthTest: display !== "wireframe" }),
       );
       edges.visible = display !== "shaded" && !props.bodyHidden;
+      enableBvhRaycast(edges);
       s.model.add(edges);
       s.edges = edges;
       if (props.edgeWidth === 2 && edges.visible) {
@@ -2197,12 +2215,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(mtx);
       mesh.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key, selected: c.selected };
+      enableBvhRaycast(mesh); // najetí myší / výběr přes BVH sdílené geometrie (miliony trojúhelníků bez záseku)
       s.asmGroup.add(mesh);
       const e = new THREE.LineSegments(g.edges, new THREE.LineBasicMaterial({ color: c.selected ? 0xe03930 : 0x1b2430, transparent: true, opacity: display === "shaded" ? 0 : c.dim ? 0.25 : c.selected ? 1 : 0.75, clippingPlanes: clipping }));
       e.matrixAutoUpdate = false;
       e.matrix.copy(mtx);
       e.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key };
       if ((e.material as THREE.LineBasicMaterial).opacity === 0) e.layers.set(PROXY_LAYER); // neviditelné hrany (Stínovaný) jen pro výběr – bez draw callu
+      enableBvhRaycast(e);
       s.asmGroup.add(e);
       if (useBatch && !c.selected)
         items.push({

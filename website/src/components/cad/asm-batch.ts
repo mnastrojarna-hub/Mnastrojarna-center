@@ -54,6 +54,12 @@ export class AsmBatcher {
   private inst = new Map<THREE.Object3D, { bm: THREE.BatchedMesh; id: number }>();
   /** hrany se během pohybu kamery dočasně nekreslí (velmi velké sestavy) */
   private edgesHidden = false;
+  /** obálky instancí těles ve světě (pro dočasné skrytí drobných dílů během pohybu kamery) */
+  private spheres: { bm: THREE.BatchedMesh; id: number; proxy: THREE.Object3D; c: THREE.Vector3; r: number }[] = [];
+  /** instance skryté jako drobné během pohybu */
+  private culled = new Set<number>();
+  /** práh v px, se kterým se naposledy skrývalo (0 = nic skryto) */
+  cullPx = 0;
   stats = { instances: 0, geometries: 0, vertices: 0 };
 
   constructor() {
@@ -143,6 +149,9 @@ export class AsmBatcher {
    */
   update(items: BatchItem[], style: BatchStyle) {
     this.inst.clear();
+    this.spheres = [];
+    this.culled.clear();
+    this.cullPx = 0;
     const kinds: Record<string, BatchItem[]> = { "faces:o": [], "faces:t": [], edges: [] };
     for (const it of items) {
       if (it.faceColor && it.faceProxy && vCount(it.geo) && isIndexed(it.geo)) kinds[it.faceAlpha < 1 ? "faces:t" : "faces:o"].push(it);
@@ -178,6 +187,11 @@ export class AsmBatcher {
         const proxy = lines ? it.edgeProxy! : it.faceProxy!;
         proxy.layers.set(PROXY_LAYER);
         this.inst.set(proxy, { bm, id });
+        if (!lines) {
+          if (!g.boundingSphere) g.computeBoundingSphere();
+          const sp = g.boundingSphere!.clone().applyMatrix4(it.matrix);
+          this.spheres.push({ bm, id, proxy, c: sp.center, r: sp.radius });
+        }
       }
       if (lines) bm.visible = !this.edgesHidden;
       vertices += geos.reduce((a, g) => a + vCount(g), 0);
@@ -214,6 +228,45 @@ export class AsmBatcher {
     const s = this.slots.get("edges");
     if (s) s.bm.visible = on;
     return !!s;
+  }
+
+  /**
+   * Velmi velká sestava a pomalé snímky i bez hran: během pohybu kamery se dočasně nekreslí tělesa, která na obrazovce
+   * mají poloměr menší než `minPx` (šrouby, podložky… v celkovém pohledu) – po zastavení kamery `uncull()` vše vrátí.
+   * Vrací počet skrytých instancí.
+   */
+  cullSmall(camera: THREE.Camera, heightPx: number, minPx: number): number {
+    const persp = (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? (camera as THREE.PerspectiveCamera) : null;
+    const ortho = (camera as THREE.OrthographicCamera).isOrthographicCamera ? (camera as THREE.OrthographicCamera) : null;
+    if (!persp && !ortho) return this.culled.size;
+    const k = persp ? heightPx / 2 / Math.tan(THREE.MathUtils.degToRad(persp.fov) / 2) : (heightPx * ortho!.zoom) / (ortho!.top - ortho!.bottom);
+    const eye = camera.getWorldPosition(new THREE.Vector3());
+    for (let i = 0; i < this.spheres.length; i++) {
+      const sp = this.spheres[i];
+      if (sp.proxy.layers.isEnabled(0)) continue; // vyjmutá (vybraná / tažená) komponenta – vždy vidět
+      const d = persp ? Math.max(1e-6, sp.c.distanceTo(eye) - sp.r) : 1;
+      const px = (sp.r / d) * k;
+      const small = px < minPx && !(persp && sp.c.distanceTo(eye) <= sp.r);
+      if (small !== this.culled.has(i)) {
+        sp.bm.setVisibleAt(sp.id, !small);
+        if (small) this.culled.add(i);
+        else this.culled.delete(i);
+      }
+    }
+    this.cullPx = this.culled.size ? minPx : 0;
+    return this.culled.size;
+  }
+
+  /** zpět všechna dočasně skrytá drobná tělesa; true = něco se změnilo */
+  uncull(): boolean {
+    if (!this.culled.size) return false;
+    for (const i of this.culled) {
+      const sp = this.spheres[i];
+      if (!sp.proxy.layers.isEnabled(0)) sp.bm.setVisibleAt(sp.id, true);
+    }
+    this.culled.clear();
+    this.cullPx = 0;
+    return true;
   }
 
   /** počet čar hran v dávce (odhad zátěže pro pohyb) */

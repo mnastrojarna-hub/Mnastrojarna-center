@@ -33,6 +33,32 @@ function items(n: number, shapes: { geo: THREE.BufferGeometry; edges: THREE.Buff
 const batches = (b: AsmBatcher) => b.group.children as THREE.BatchedMesh[];
 
 describe("asm-batch", () => {
+  it("během pohybu se dočasně skryjí jen drobné díly (ne vyjmuté), po zastavení se vrátí", () => {
+    const b = new AsmBatcher();
+    const big = { geo: new THREE.BoxGeometry(400, 400, 400), edges: box().edges };
+    const tiny = { geo: new THREE.BoxGeometry(1, 1, 1), edges: box().edges };
+    const list = items(20, [big, tiny]);
+    b.update(list, { display: "shadedEdges", clipping: [] });
+    b.solo(list[3].faceProxy!, true); // vybraný drobný díl
+    const cam = new THREE.PerspectiveCamera(45, 1, 1, 1e6);
+    cam.position.set(200, 0, 3000);
+    cam.updateMatrixWorld(true);
+    const faces = batches(b).find((m) => m.isMesh)!;
+    const visible = () => Array.from({ length: 20 }, (_, i) => faces.getVisibleAt(i));
+    expect(b.cullSmall(cam, 800, 3)).toBe(9);
+    expect(visible().filter((v, i) => i % 2 === 0 && v).length).toBe(10);
+    expect(visible()[3]).toBe(false); // vyjmutý se kreslí zvlášť (jeho kopie zůstává skrytá)
+    expect(visible().filter(Boolean).length).toBe(10);
+    // přiblížení: drobné díly blízko kamery se zase kreslí
+    cam.position.set(0, 0, 10);
+    cam.updateMatrixWorld(true);
+    expect(b.cullSmall(cam, 800, 3)).toBeLessThan(9);
+    expect(b.uncull()).toBe(true);
+    expect(visible().filter(Boolean).length).toBe(19);
+    expect(b.uncull()).toBe(false);
+    b.dispose();
+  });
+
   it("500 komponent ze 3 dílů = 2 dávky (tělesa + hrany), geometrie každého dílu jen jednou", () => {
     const b = new AsmBatcher();
     const shapes = [box(), box(), box()];
