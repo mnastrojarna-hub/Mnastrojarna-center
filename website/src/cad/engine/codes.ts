@@ -94,6 +94,8 @@ export const CODES = [
   // závity (vlna 22, body 22a a 22d): ⚠ prvku s vlastním kódem místo feature.warning – přísný režim je umí vynechat jmenovitě
   // (`přísně kromě thread.pitch-nonstandard`); text = hláška prvku (feat/thread-helix.ts, thread-spec.ts)
   { code: "thread.tip-tangent", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "weld.unsupported", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "weld.overhang", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.no-reach", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.wrong-side", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.pitch-nonstandard", level: "warn", key: "prvek „{0}“: {1}" },

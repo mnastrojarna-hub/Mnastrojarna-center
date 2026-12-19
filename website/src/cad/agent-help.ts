@@ -30,7 +30,7 @@ const ALIAS: Record<string, FeatureType> = { pruzina: "spring", feder: "spring",
 /** Kontext z agent.ts (bez cyklického importu): typy prvků, české popisky, kanonický tvar slova, výchozí hodnoty příkazu `prvek`. */
 export type HelpCtx = { types: readonly string[]; labels: Record<string, string>; canon: (t: string) => string; defaults: (type: string) => Record<string, unknown> | null };
 
-const show = (v: unknown): string => (v === "" ? "—" : typeof v === "string" ? v : typeof v === "boolean" ? (v ? tr("ano") : tr("ne")) : Array.isArray(v) && v.every((x) => typeof x === "number") ? v.join(";") : JSON.stringify(v));
+const show = (v: unknown): string => (v === "" || (Array.isArray(v) && !v.length) ? "—" : typeof v === "string" ? v : typeof v === "boolean" ? (v ? tr("ano") : tr("ne")) : Array.isArray(v) && v.every((x) => typeof x === "number") ? v.join(";") : JSON.stringify(v));
 
 /**
  * Řádek `prvek nápověda …` / `nápověda …`: `cmd` = kanonický příkaz z agent.ts, `rest` = text za příkazem.
