@@ -9,6 +9,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { asmEnvelope, asmOpBegin, clearPartCache, interference, partCacheStats, setHeapProbe, setPartBudget } from "./asm-kernel";
+import { clearance } from "./clearance-kernel";
 import { isFatalKernelError } from "./kernel-errors";
 import type { CadDoc } from "./types";
 import "./ext/index";
@@ -54,6 +55,26 @@ describe("GW-01 – mezipaměť dílů velké sestavy", () => {
     expect(partCacheStats().evicted).toBe(0);
     expect(partCacheStats().entries).toBe(450);
   }, 240_000);
+
+  it("pohyb 450 různých dílů s kolizemi: diskrétně (kolize v každém kroku) i spojitě (dráha mezi kroky) bez přestavby dílů", async () => {
+    const doc = asm(450);
+    const heap = () => { const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } }; return oc.HEAPU8?.length ?? oc.wasmMemory!.buffer.byteLength; };
+    // komponenta c0 jede po ose X k sousedovi c1 (rozteč 30 mm, šířka 10 mm): 22 kroků po 1 mm, v krocích 21–22 se překrývají
+    const at = (k: number) => ({ ...doc, components: doc.components!.map((c, i) => (i ? c : { ...c, placement: { position: [k, 0, 0], rotation: [0, 0, 0] } })) }) as CadDoc;
+    let h2 = 0;
+    for (let k = 1; k <= 22; k++) {
+      asmOpBegin();
+      const hits = await interference(at(k));
+      expect(hits.length).toBe(k > 20 ? 1 : 0); // c0 [k, k+10] zajede do c1 [30, 40] od kroku 21
+      asmOpBegin();
+      const res = await clearance({ doc: at(k - 1), poses: [{ c0: { position: [k, 0, 0], rotation: [0, 0, 0] } }], sweep: [{ a: "c0", b: "c1", from: 0, to: 1, cutoff: 50 }] });
+      expect(res.sweep?.[0]).toBeTruthy();
+      if (k === 2) h2 = heap();
+    }
+    expect(partCacheStats().builds).toBe(450);
+    expect(partCacheStats().evicted).toBe(0);
+    expect(heap() - h2).toBeLessThan(64 * 1048576); // halda mezi krokem 2 a 22 neroste s počtem kroků
+  }, 300_000);
 
   it("4 000 různých dílů: opakované průchody nestaví znovu a halda jádra mezi průchody neroste", async () => {
     const doc = asm(4000);
