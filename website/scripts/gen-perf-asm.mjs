@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+/**
+ * Generátor syntetické strojní sestavy STEP pro výkonnostní zkoušky 3D okna (otáčení, výběr, otevření velkých sestav).
+ *
+ * Na rozdíl od `gen-big-step.mjs` (málo složitých dílů z ploch B-spline) vytváří MNOHO běžných strojních dílů: desky
+ * s dírami a zaoblenými rohy, hřídele s osazením a sražením, úhelníky s dírami, šrouby, matice a podložky. Opakované díly
+ * (šrouby, matice, podložky, úhelníky) jsou v sestavě vloženy vícekrát (instance jednoho výrobku). Geometrie je zcela
+ * neutrální (žádná zákaznická data).
+ *
+ * Velké sestavy se skládají z dávek po nejvýš `--batch` různých dílech: každá dávka je samostatná sestava (vlastní kořen,
+ * posunutá v prostoru); dávky se spojí na úrovni textu STEP s přečíslováním entit (#n → #n+posun). Výsledek má více
+ * kořenových výrobků – to STEP i dělení sestavy v MNCADu podporují.
+ *
+ *   node scripts/gen-perf-asm.mjs --parts 300 --out /tmp/mn-perf-300.step     (~300 různých dílů, ~450 výskytů, ~4 000 ploch)
+ *   node scripts/gen-perf-asm.mjs --parts 3000 --out /tmp/mn-perf-3000.step   (10× větší – 5 dávek spojených v textu STEP)
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+
+async function loadOC() {
+  const r = await import("replicad");
+  const wasm = require.resolve("replicad-opencascadejs/wasm", { paths: [path.join(here, "..")] });
+  const factory = (await import("replicad-opencascadejs")).default;
+  const oc = await factory({ locateFile: () => wasm, print: () => undefined, printErr: () => undefined });
+  r.setOC(oc);
+  return { r, oc };
+}
+
+function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13;
+    s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+function makers(r, rand) {
+  const between = (a, b) => a + (b - a) * rand();
+  return {
+    /** deska: zaoblený obdélník s mřížkou děr a velkým otvorem (2D booleovské operace – rychlé) */
+    plate() {
+      const L = between(160, 320);
+      const W = between(100, 200);
+      const T = between(10, 25);
+      let d = r.drawRoundedRectangle(L, W, between(5, 15));
+      const nx = 3 + Math.floor(rand() * 5);
+      const ny = 2 + Math.floor(rand() * 3);
+      const hr = between(3, 6);
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < ny; j++) d = d.cut(r.drawCircle(hr).translate(-L * 0.36 + (i * L * 0.72) / (nx - 1), -W * 0.32 + (j * W * 0.64) / (ny - 1)));
+      d = d.cut(r.drawCircle(between(12, 25)).translate(between(-10, 10), between(-8, 8)));
+      return d.sketchOnPlane("XY").extrude(T);
+    },
+    /** hřídel s osazením a sražením */
+    shaft() {
+      const r1 = between(8, 15);
+      const r2 = r1 * between(1.3, 1.8);
+      const l1 = between(40, 90);
+      const l2 = between(15, 40);
+      let s = r.makeCylinder(r1, l1, [0, 0, 0], [0, 0, 1]).fuse(r.makeCylinder(r2, l2, [0, 0, l1], [0, 0, 1])).fuse(r.makeCylinder(r1 * 0.9, l1 * 0.6, [0, 0, l1 + l2], [0, 0, 1]));
+      try {
+        s = s.chamfer(r1 * 0.1);
+      } catch {
+        /* bez sražení */
+      }
+      return s;
+    },
+    /** úhelník L se zaobleným vnitřním rohem a dírami */
+    bracket() {
+      const a = between(40, 80);
+      const t = between(5, 10);
+      const w = between(30, 60);
+      const prof = r.draw([0, 0]).hLine(a).vLine(t).hLine(-(a - t)).vLine(a - t).hLine(-t).close();
+      let s = prof.sketchOnPlane("XZ").extrude(w);
+      try {
+        s = s.fillet(t * 0.8, (e) => e.inDirection("Y"));
+      } catch {
+        /* bez zaoblení */
+      }
+      try {
+        s = s.cut(r.makeCylinder(between(3, 5), t * 4, [a * 0.6, -w / 2, -t], [0, 0, 1]));
+        s = s.cut(r.makeCylinder(between(3, 5), t * 4, [-t, -w / 2, a * 0.6], [1, 0, 0]));
+      } catch {
+        /* bez děr */
+      }
+      return s;
+    },
+    /** šroub se šestihrannou hlavou */
+    bolt(d) {
+      const head = r.drawPolysides(d * 0.95, 6).sketchOnPlane("XY", -d * 0.7).extrude(d * 0.7);
+      let s = r.makeCylinder(d / 2, d * 3.5, [0, 0, 0], [0, 0, 1]).fuse(head);
+      try {
+        s = s.chamfer(d * 0.08, (e) => e.inPlane("XY", d * 3.5));
+      } catch {
+        /* bez sražení */
+      }
+      return s;
+    },
+    nut(d) {
+      return r.drawPolysides(d * 0.95, 6).cut(r.drawCircle(d / 2)).sketchOnPlane("XY").extrude(d * 0.8);
+    },
+    washer(d) {
+      return r.drawCircle(d).cut(r.drawCircle(d * 0.55)).sketchOnPlane("XY").extrude(d * 0.18);
+    },
+  };
+}
+
+/** Jedna dávka (samostatná sestava STEP s vlastním kořenem). Vrací bajty a statistiky. */
+async function genBatch({ stations: nSt, seed, offset, tag }) {
+  const { r, oc } = await loadOC(); // každá dávka v čerstvé instanci jádra (paměť WASM se neuvolňuje)
+  const rand = rng(seed);
+  const mk = makers(r, rand);
+  const doc = new oc.TDocStd_Document(new oc.TCollection_ExtendedString("XmlOcaf", true));
+  oc.XCAFDoc_ShapeTool.SetAutoNaming(false);
+  const tool = oc.XCAFDoc_DocumentTool.ShapeTool(doc.Main());
+  const ctool = oc.XCAFDoc_DocumentTool.ColorTool(doc.Main());
+  const name = (label, s) => oc.TDataStd_Name.Set(label, new oc.TCollection_ExtendedString(s, true));
+  const color = (label, rgb) => ctool.SetColor(label, new oc.Quantity_ColorRGBA(rgb[0], rgb[1], rgb[2], 1), oc.XCAFDoc_ColorType.XCAFDoc_ColorSurf);
+  const loc = (pos, rotZ = 0, rotX = 0) => {
+    const t = new oc.gp_Trsf();
+    const t2 = new oc.gp_Trsf();
+    t.SetRotation(new oc.gp_Ax1(new oc.gp_Pnt(0, 0, 0), new oc.gp_Dir(0, 0, 1)), (rotZ * Math.PI) / 180);
+    t2.SetRotation(new oc.gp_Ax1(new oc.gp_Pnt(0, 0, 0), new oc.gp_Dir(1, 0, 0)), (rotX * Math.PI) / 180);
+    const t3 = new oc.gp_Trsf();
+    t3.SetTranslation(new oc.gp_Vec(pos[0], pos[1], pos[2]));
+    return new oc.TopLoc_Location(t3.Multiplied(t.Multiplied(t2)));
+  };
+  const root = tool.NewShape();
+  name(root, `Linka_${tag}`);
+  const add = (make, nm, rgb) => {
+    let shape;
+    try {
+      shape = make();
+    } catch {
+      shape = r.makeBaseBox(60, 40, 12); // náhradní kvádr (výjimečně selže booleovská operace)
+    }
+    const l = tool.AddShape(shape.wrapped, false, false);
+    name(l, nm);
+    color(l, rgb);
+    return l;
+  };
+  // normálie (sdílené výrobky – mnoho instancí)
+  const fasteners = [6, 8, 10, 12].map((d) => ({ bolt: add(() => mk.bolt(d), `Sroub_M${d}_${tag}`, [0.55, 0.57, 0.6]), nut: add(() => mk.nut(d), `Matice_M${d}_${tag}`, [0.6, 0.6, 0.55]), washer: add(() => mk.washer(d), `Podlozka_M${d}_${tag}`, [0.7, 0.7, 0.7]) }));
+  let products = 12;
+  let instances = 0;
+  let station = 0;
+  const writeDoc = () => {
+    const session = new oc.XSControl_WorkSession();
+    const w = new oc.STEPCAFControl_Writer(session, false);
+    w.SetColorMode(true);
+    w.SetNameMode(true);
+    oc.Interface_Static.SetIVal("write.step.assembly", 1);
+    oc.Interface_Static.SetIVal("write.step.schema", 3);
+    oc.Interface_Static.SetCVal("write.step.unit", "MM");
+    const f = `/b_${Date.now()}_${Math.random().toString(36).slice(2)}.step`;
+    if (!w.Perform(doc, f, new oc.Message_ProgressRange())) throw new Error("STEP se nepodařilo zapsat");
+    const data = oc.FS.readFile(f);
+    oc.FS.unlink(f);
+    w.delete();
+    session.delete();
+    return data;
+  };
+  for (;;) {
+    const st = tool.NewShape();
+    name(st, `Modul_${tag}_${String(station + 1).padStart(3, "0")}`);
+    const rgb = [0.35 + 0.5 * rand(), 0.35 + 0.4 * rand(), 0.3 + 0.5 * rand()];
+    for (let i = 0; i < 2; i++) {
+      tool.AddComponent(st, add(() => mk.plate(), `Deska_${tag}_${station}_${i}`, rgb), loc([0, 0, i * 160]));
+      products++;
+      instances++;
+    }
+    for (let i = 0; i < 2; i++) {
+      tool.AddComponent(st, add(() => mk.shaft(), `Hridel_${tag}_${station}_${i}`, [0.8, 0.8, 0.82]), loc([-60 + i * 120, 0, 25]));
+      products++;
+      instances++;
+    }
+    for (let i = 0; i < 4; i++) {
+      const b = add(() => mk.bracket(), `Uhelnik_${tag}_${station}_${i}`, [0.3, 0.45, 0.7]);
+      products++;
+      tool.AddComponent(st, b, loc([-120 + i * 70, i % 2 ? 70 : -70, 25], (i % 2) * 180));
+      instances++;
+    }
+    // normálie: 2 šrouby + podložka + matice (sdílené výrobky, ~1,5 výskytu na různý díl jako u běžných sestav)
+    const f = fasteners[station % fasteners.length];
+    for (let i = 0; i < 2; i++) {
+      const x = -130 + i * 260;
+      tool.AddComponent(st, f.bolt, loc([x, -80, 40], 0, 180));
+      tool.AddComponent(st, f.nut, loc([x, -80, -10]));
+      instances += 2;
+    }
+    const col = station % 8;
+    const row = Math.floor(station / 8);
+    tool.AddComponent(root, st, loc([offset[0] + col * 420, offset[1] + row * 300, offset[2]], (station % 4) * 90));
+    products++;
+    station++;
+    if (station >= nSt) break;
+  }
+  tool.UpdateAssemblies();
+  const data = writeDoc();
+  doc.delete();
+  return { data, products, instances, stations: station };
+}
+
+/** spojí dávky STEP do jednoho souboru: hlavička z první dávky, DATA všech s přečíslovanými entitami */
+function mergeStep(parts) {
+  const dec = new TextDecoder();
+  const out = [];
+  let header = "";
+  let off = 0;
+  for (const [i, p] of parts.entries()) {
+    const txt = dec.decode(p);
+    const a = txt.indexOf("DATA;");
+    const b = txt.lastIndexOf("ENDSEC;");
+    if (i === 0) header = txt.slice(0, a + 5);
+    let max = 0;
+    out.push(
+      txt.slice(a + 5, b).replace(/#(\d+)/g, (_, n) => {
+        const v = +n;
+        if (v > max) max = v;
+        return "#" + (v + off);
+      }),
+    );
+    off += max;
+  }
+  return Buffer.from(header + out.join("") + "ENDSEC;\nEND-ISO-10303-21;\n");
+}
+
+/**
+ * `parts` = přibližný počet různých dílů (8 na modul + 12 normálií na dávku); výskytů je ~1,5× víc. Dávka má nejvýš
+ * `batch` různých dílů (velké sestavy = více dávek spojených v textu STEP).
+ */
+export async function generatePerfAsm({ parts = 300, out, batch = 600, seed = 11, log = () => undefined } = {}) {
+  const t0 = Date.now();
+  const n = Math.max(1, Math.ceil(parts / batch));
+  const per = Math.max(1, Math.round(parts / n / 8));
+  const chunks = [];
+  let products = 0;
+  let instances = 0;
+  for (let i = 0; i < n; i++) {
+    const b = await genBatch({ stations: per, seed: seed + i * 101, offset: [0, i * 3200, 0], tag: `B${i + 1}` });
+    chunks.push(b.data);
+    products += b.products;
+    instances += b.instances;
+    log(`  dávka ${i + 1}/${n}: ${(b.data.length / 1048576).toFixed(1)} MB, ${b.products} výrobků, ${b.instances} instancí (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  }
+  const data = chunks.length === 1 ? Buffer.from(chunks[0]) : mergeStep(chunks);
+  if (out) {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, data);
+  }
+  return { bytes: data.length, products, instances, ms: Date.now() - t0 };
+}
+
+/** cesta k vygenerovanému souboru v dočasné složce (vytvoří ho jen jednou) */
+export async function ensurePerfAsm({ parts = 300, dir = os.tmpdir(), log } = {}) {
+  const file = path.join(dir, `mn-perf-${parts}.step`);
+  if (fs.existsSync(file) && fs.statSync(file).size > 1000) return file;
+  await generatePerfAsm({ parts, out: file, log });
+  return file;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const arg = (k, d) => {
+    const i = process.argv.indexOf(`--${k}`);
+    return i > 0 ? process.argv[i + 1] : d;
+  };
+  const parts = Number(arg("parts", "300"));
+  const out = arg("out", path.join(os.tmpdir(), `mn-perf-${parts}.step`));
+  const res = await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), log: (s) => console.log(s) });
+  console.log(`${out}: ${(res.bytes / 1048576).toFixed(1)} MB, ${res.products} výrobků, ${res.instances} instancí, ${(res.ms / 1000).toFixed(0)} s`);
+}
