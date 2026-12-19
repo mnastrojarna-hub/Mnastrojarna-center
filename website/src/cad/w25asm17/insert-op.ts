@@ -14,6 +14,7 @@ type InsertOp = Extract<AgentOp, { k: "insert" }>;
 /** vloží otevřenou sestavu `op.tab` jako podsestavu; false = taková sestava otevřená není */
 export function insertSubassembly(op: InsertOp, ctx: OpCtx): boolean {
   const r = runOf(ctx);
+  if (op.tab.trim().toLowerCase() === r.doc.name.trim().toLowerCase()) throw new Error(tr("sestavu „{0}“ nelze vložit do sestavy „{1}“ – obsahuje ji (cyklus podsestav)", r.doc.name, r.doc.name));
   const sub = findOpenAssembly(ctx.ws, op.tab);
   if (!sub) return false;
   if (containsAsm(sub, r.doc.name)) throw new Error(tr("sestavu „{0}“ nelze vložit do sestavy „{1}“ – obsahuje ji (cyklus podsestav)", sub.name, r.doc.name));
