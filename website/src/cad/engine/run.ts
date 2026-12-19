@@ -28,6 +28,7 @@ import { docMateConflicts, reportMateConflicts } from "./mate-conflicts";
 import { reportMaterialConflicts } from "./bom-notes";
 import { StrictState, type StrictMark } from "./strict";
 import { blockNeutralOp, sheetDimOp } from "../w25msg4/open-point";
+import { deferredSheetIssue, laterSheetEdit } from "../w25k17z/strict-defer";
 import { RunVerifier, verifyKey } from "./verify";
 import { freshenRunDoc } from "./spring-fresh";
 import { statusKv } from "./kv";
@@ -143,7 +144,8 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   /** konec bloku příkazů výkresu: nálezy na řádky bloku; true = přísný režim zastavil */
   const closeBlock = async (): Promise<boolean> => {
     const line = draw.lastLine;
-    const fresh = await draw.close(strict.at(line).on);
+    // kolo 17a (w25k17z/strict-defer.ts): R9c bez „?“ neposoudit uprostřed skriptu, pokud pozdější řádek list ještě upravuje
+    const fresh = await draw.close(strict.at(line).on, laterSheetEdit(prog.ops, line) ? deferredSheetIssue : undefined);
     return stopOn(fresh, line);
   };
   /**
