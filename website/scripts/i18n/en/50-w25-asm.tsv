@@ -14,6 +14,6 @@ sestava „{0}“ je prázdná – nejdřív do ní vložte díly	assembly “{0
 sestava má skutečnou kolizi ({0}) – oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu	the assembly has a real interference ({0}) – fix the position or geometry of the part, or record a working contact (interference rule …); then interference again
 sestavu „{0}“ nelze vložit do sestavy „{1}“ – obsahuje ji (cyklus podsestav)	assembly “{0}” cannot be inserted into assembly “{1}” – it contains it (subassembly cycle)
 vazby se řeší na kopii dílu: {0}	mates are solved on a copy of the part: {0}
- · otevřená sestava se vloží jako podsestava (kopie)	 · an open assembly is inserted as a subassembly (a copy)
 #!dynamic
 díl „{0}“ nemá těleso – komponenta je prázdná	part “{0}” has no solid – the component is empty
+díl je prázdný: nejdřív v něm postav těleso (záložka dílu, prvky), pak sestava obnovit; nebo komponentu odeber	the part is empty: first build a solid in it (part tab, features), then sestava obnovit; or remove the component
