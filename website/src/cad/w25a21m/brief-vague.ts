@@ -20,6 +20,7 @@ import { setChanges } from "../w25a21f/brief-set";
 import { moveChanges } from "../w25a21g/brief-general";
 import { holeDrops } from "../w25a21h/brief-drop";
 import { briefMaterials } from "../w25a21f/brief-material";
+import { refersOutside } from "../w25verd17/vague-ref"; // kolo 17 (verd): odkaz na náčrt / přílohu / poradu
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const SENT = /(?<=[.!?])\s+|;\s+(?=\p{L})|\n+/u;
@@ -55,7 +56,7 @@ function readsChange(s: string): boolean {
 }
 
 /** věty bez čísla bez rozpoznané změny: v doplňcích každá, v zadání jen s odkazem mimo zadání / neurčitou mírou */
-export function vagueSentences(briefs: readonly string[], amends: readonly string[]): VagueSentence[] {
+export function vagueSentences(briefs: readonly string[], amends: readonly string[], /** kolo 17 (verd): dokument má předlohu – odkaz na přílohu podklad má */ attached = false): VagueSentence[] {
   const out: VagueSentence[] = [];
   const seen = new Set<string>();
   const isAmend = new Set(amends.map((a) => a.replace(/\s+/g, " ").trim()));
@@ -67,7 +68,7 @@ export function vagueSentences(briefs: readonly string[], amends: readonly strin
       const f = fold(s).replace(/[„“”"]/g, "");
       const core = f.replace(/^[\p{L}\s]{1,30}:\s*/u, ""); // „Pokyn zákazníka: …“
       if (!/\p{L}{2}/u.test(core) || COURTESY.test(core.trim()) || (NEG.test(core) && !ELSEWHERE.test(core) && !HEDGE.test(core.replace(NEG, " ")))) continue;
-      const vague = ELSEWHERE.test(core) || HEDGE.test(core);
+      const vague = ELSEWHERE.test(core) || HEDGE.test(core) || refersOutside(core, attached);
       if (!vague && !amend) continue;
       if (readsChange(s)) continue;
       if (seen.has(s)) continue;
@@ -79,8 +80,8 @@ export function vagueSentences(briefs: readonly string[], amends: readonly strin
 }
 
 /** otevřené body K POTVRZENÍ do verdiktu A21 (bez NESHODY) – věta, kterou už cituje jiný otevřený bod, jen jednou */
-export function vagueVerdict(v: BriefVerdict, briefs: readonly string[], amends: readonly string[]): void {
-  for (const u of vagueSentences(briefs, amends)) {
+export function vagueVerdict(v: BriefVerdict, briefs: readonly string[], amends: readonly string[], attached = false): void {
+  for (const u of vagueSentences(briefs, amends, attached)) {
     if (v.open.some((o) => o.includes(`„${u.text}“`))) continue;
     v.open.push(
       u.why === "vague"

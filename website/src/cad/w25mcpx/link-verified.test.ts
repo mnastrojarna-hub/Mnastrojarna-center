@@ -45,7 +45,7 @@ describe("ověření odkazu přežije proces (zakázka)", () => {
 });
 
 describe.skipIf(!PHP_OK)("BLOKOVÁNO po obnovení – odkaz ověřený dřív (jádro, místní úložiště)", () => {
-  it("ověřeno v procesu 1, předat blokováno v procesu 2 → „ověřen jako příjemce“; po změně obsahu → „neověřen“", async () => {
+  it("ověřeno v procesu 1, předat blokováno v procesu 2 → „ověřen jako příjemce“; po změně obsahu → „neověřen“; bez ověření agentem přeověří předat blokováno", async () => {
     const a = await run([...DESKA, "sdílet výkres úložiště", "výkres qr vpravo dole", "odkaz ověřit", "uložit"]);
     expect(a.out).toMatch(/^= L\d+ link .*\bok=1\b/m);
     const b = await run(['předat blokováno "MKP neumí"'], a.bytes);
@@ -53,9 +53,13 @@ describe.skipIf(!PHP_OK)("BLOKOVÁNO po obnovení – odkaz ověřený dřív (j
     // obsah se od ověření změnil → odkaz ukazuje starší stav, ověření neplatí
     const c = await run(["díra 5 skrz v 10 10", 'předat blokováno "MKP neumí"'], a.bytes);
     expect(c.msg, c.out).toMatch(/^Odkaz: \S+ – neověřen jako příjemce/m);
-    // bez ověření v žádném procesu → „neověřen“ (kontrola citlivosti)
+    // bez ověření agentem v žádném procesu: od kola 17a `předat blokováno` přeověří odkaz QR samo jako `předat`
+    // (a3106d37, w25k17z) – „ověřen“ jen díky ověření v TOMTO běhu (výpis link ok=1 na řádku předání); kontrola
+    // citlivosti na změnu obsahu je případ c) výše (integrace kola 17 sladila tento starší test s kolem 17a)
     const d0 = await run([...DESKA, "sdílet výkres úložiště", "výkres qr vpravo dole", "uložit"]);
+    expect(d0.out).not.toMatch(/^= L\d+ link .*\bok=1\b/m);
     const d = await run(['předat blokováno "MKP neumí"'], d0.bytes);
-    expect(d.msg, d.out).toMatch(/^Odkaz: \S+ – neověřen jako příjemce/m);
+    expect(d.out).toMatch(/^= L1 link .*\bok=1\b/m);
+    expect(d.msg, d.out).toMatch(/^Odkaz: \S+ – ověřen jako příjemce, ukazuje pracovní stav; k předání neuvolněn \(stav BLOKOVÁNO\)$/m);
   }, 600_000);
 });

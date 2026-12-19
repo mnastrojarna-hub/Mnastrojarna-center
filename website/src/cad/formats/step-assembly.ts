@@ -36,7 +36,7 @@ export type StepSplit = {
   incomplete: boolean;
 };
 
-/** od kolika bajtů se sestava STEP otevírá jako sestava komponent (menší sestavy jako jeden díl, jako dřív) */
+/** dřívější práh velikosti pro otevření sestavy STEP jako sestavy – od kola 17 (S17-04) se nepoužívá, rozhoduje strom výrobku */
 export const ASSEMBLY_MIN_BYTES = 1024 * 1024;
 
 /**

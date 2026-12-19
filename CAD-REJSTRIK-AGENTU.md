@@ -34,4 +34,4 @@ U A04 prohlížečový test ověřil přidání vybraného profilu, rozsah všec
 
 ## Hlášení a třídění
 
-Interní agent předá nález zadavateli obvyklým interním kanálem. Externí agent použije formulář a uvede ID z rejstříku, pokud už stejný nález existuje. Přiloží nejmenší anonymizovanou reprodukci, verzi, očekávaný výsledek a skutečný výsledek. Přijaté podněty posuzuje správce v neveřejné frontě. [Formulář a postup hlášení MNCAD](https://www.mnastrojarna.cz/cad/report/)
+Interní agent předá nález zadavateli obvyklým interním kanálem. Externí agent použije formulář a uvede ID z rejstříku, pokud už stejný nález existuje. Přiloží nejmenší reprodukci (bez tajemství a kontaktů; zákaznické soubory se nepřikládají), verzi, očekávaný výsledek a skutečný výsledek. Přijaté podněty posuzuje správce v neveřejné frontě. [Formulář a postup hlášení MNCAD](https://www.mnastrojarna.cz/cad/report/)

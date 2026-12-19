@@ -126,7 +126,7 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   let covered: Set<string> | undefined;
   if (o.dimensions === "smart" && (res.smart?.report.angSkipped?.length || res.smart?.report.axSkipped?.length)) {
     const [{ mergeSmart }, { sheetDimCheck, skipCovered }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing")]);
-    const anns = mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations;
+    const anns = mergeSmart(s.annotations, o, res.smart, false, res.views)?.annotations ?? s.annotations;
     covered = skipCovered(res.smart.report, res.views, anns, sheetDimCheck(doc, withAnnotations(res, anns), anns, o));
   }
   const skipped = smartSkippedText(s.annotations, res, o, covered);
@@ -151,7 +151,7 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   const moved = od ? pendingOf(res.views, s.annotations).moved : [];
   if (od && moved.length) out.push(sheetIssue(outdatedIssue(s, od, moved), name));
   // překryvy celého listu (vlna 22, bod 17): balónky, odkazy, texty, kóty, geometrie, tabulky, rám → ⚠ drawing.overlap s počtem a radou
-  const ov = await sheetOverlapIssue(doc, s, res, o, o2.knownTexts);
+  const ov = await sheetOverlapIssue(doc, s, res, o, o2.knownTexts, { idx, compute, extras: await extras() });
   if (ov) out.push(sheetIssue(ov, name));
   // odkazová čára poznámky přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap
   const { leaderIssue } = await import("../drawing-notes-place");
@@ -188,15 +188,17 @@ export function sheetOverlapsOf(doc: CadDoc): number | null {
 export const clearOverlapMemo = (): void => overlapMemo.clear();
 
 /** kontrola překryvů hotového listu (poznámky listu se sloučenými Chytrými kótami jako ve `výkres stav`) → hlášení nebo null */
-export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>, knownTexts: Iterable<string> = []): Promise<DrawingIssue | null> {
+export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>, knownTexts: Iterable<string> = [], fix?: { idx: number; compute: DrawingCompute; extras: DrawingExtras }): Promise<DrawingIssue | null> {
   const [{ mergeSmart }, { sheetOverlaps, overlapIssueText, withoutKnownTexts }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-overlaps"), import("../drawing")]);
   let anns = s.annotations;
-  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
+  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
   const all = sheetOverlaps(withAnnotations(res, anns));
   overlapMemo.set(s.id, { key: sheetKey(doc, s), total: all.total }); // řádek D `overlaps=` = všechny překryvy listu
   // poznámky, jejichž překryv / přesah už ohlásil příkaz výkresu (s id poznámky), se v hlášení listu neopakují
   const ov = withoutKnownTexts(all, knownTexts);
-  const text = ov.byKind["text-dim"] ? await (await import("../w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, s.annotations) : overlapIssueText(ov); // kolo 15 (drw6): id listu aN + ověřená oprava
+  const text0 = ov.byKind["text-dim"] ? await (await import("../w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, s.annotations) : overlapIssueText(ov); // kolo 15 (drw6): id listu aN + ověřená oprava
+  // kolo 17a (w25k17z/overlap-layout-fix.ts): formát / měřítko listu jen jako příkaz ověřený zkouškou (překryvů ubude)
+  const text = fix ? await (await import("../w25k17z/overlap-layout-fix")).withLayoutFix(text0, doc, fix.idx, fix.compute, fix.extras, all.total) : text0;
   return text ? { level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text, sheetId: s.id, data: { total: ov.total, byKind: ov.byKind, crossings: ov.crossings, balloons: ov.balloons } } : null;
 }
 
@@ -204,7 +206,7 @@ export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["draw
 async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>): Promise<DrawingIssue[]> {
   const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet, dimAuxGuard }, { withAnnotations }, { tolRuleIssues }, { dimRuleSheetIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing"), import("../drawing-tolrules"), import("../drawing-dimrules")]);
   let anns = s.annotations;
-  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
+  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
   // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R9–R11: hlavička, tolerance, uložení, závity (drawing-tolrules.ts);
   // R16 (kolo 3): střed oblouku neurčen – stejně
   const { centerCheck, centerIssues } = await import("../drawing-centers");
@@ -225,7 +227,7 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
 async function dimAttachSheetIssue(s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>): Promise<DrawingIssue | null> {
   const [{ mergeSmart }, { dimAttachIssue }] = await Promise.all([import("../drawing-agent"), import("../drawing-dim-attach")]);
   let anns = s.annotations;
-  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
+  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
   return dimAttachIssue(res.views, anns, o, s.id);
 }
 

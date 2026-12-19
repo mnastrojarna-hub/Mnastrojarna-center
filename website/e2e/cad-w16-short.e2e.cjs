@@ -254,7 +254,7 @@ let prod = null;
 
   // ── servery ──
   const php = await startPhp(SCRIPT, { MN_SHARE_RATE: '1000' });
-  ok((await (await fetch(php.origin + '/cad/share/?ping')).json()).v === 2, `PHP úložiště běží (${php.origin}, ?ping v = 2)`);
+  ok((await (await fetch(php.origin + '/cad/share/?ping')).json()).v === 3, `PHP úložiště běží (${php.origin}, ?ping v = 3)`);
   let oldScript = null;
   try { oldScript = execFileSync('git', ['show', 'bf91b0b:website/public/cad/share/index.php'], { cwd: WEB, maxBuffer: 1 << 22 }); } catch { /* bez gitu */ }
   // starší skript (bf91b0b) potřeboval PHP 7.0+ – na PHP 5.6 se ta část přeskočí
@@ -292,7 +292,7 @@ let prod = null;
   ok(await p.evaluate(() => location.origin === 'https://www.mnastrojarna.cz' && isSecureContext && !!crypto.subtle), `odesílatel: stránka běží na ${await p.evaluate(() => location.href)} (zabezpečený kontext)`);
 
   const ping = await p.evaluate(() => fetch('/cad/share/?ping', { cache: 'no-store' }).then(async (res) => `${res.status} ${res.headers.get('content-type')} ${(await res.text()).slice(0, 120)}`, (e) => 'ERR ' + e.message));
-  ok(/^200 application\/json.*"v":2/.test(ping) && prod.stats.tunnels > 0, `stránku i úložiště /cad/share/ obsluhuje místní napodobenina produkce (${prod.stats.tunnels} spojení přes místní proxy; ${ping})`);
+  ok(/^200 application\/json.*"v":3/.test(ping) && prod.stats.tunnels > 0, `stránku i úložiště /cad/share/ obsluhuje místní napodobenina produkce (${prod.stats.tunnels} spojení přes místní proxy; ${ping})`);
   if (!/^200 /.test(ping) || !prod.stats.tunnels) throw new Error('prohlížeč nejede přes místní napodobeninu – dál nemá smysl pokračovat');
 
   if (SHORT) {

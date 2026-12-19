@@ -8,16 +8,21 @@ import { copyOrigin } from "../../asm-refresh";
 import { tr } from "../../i18n";
 import type { CadDoc } from "../../types";
 import { runOf } from "../run-doc";
-import { say, type OpHandler } from "./util";
+import { isEmptyPart } from "../../w25asm17/empty-part";
+import { coded, say, type OpHandler } from "./util";
 
 export const insertOp: OpHandler<"insert"> = async (op, ctx) => {
   const r = runOf(ctx);
   if (r.doc.kind !== "assembly") throw new Error(tr("vložit: otevřený dokument není sestava – nejdřív „nová sestava“"));
   const src = ctx.ws.findPart(op.tab);
+  // kolo 17 (asm, S17-06): otevřená sestava = podsestava (w25asm17/insert-asm.ts)
+  if (!src && (await import("../../w25asm17/insert-op")).insertSubassembly(op, ctx)) return;
   if (!src || src.kind === "assembly") throw new Error(tr("díl „{0}“ není mezi otevřenými záložkami – otevřené díly: {1}", op.tab, ctx.ws.partNames().join(", ") || "—"));
   // otisk dílu v okamžiku vložení: pozdější změna dílu v záložce (číslo, materiál, geometrie) = ⚠ kopie starší než díl (asm-refresh.ts)
   r.doc = { ...r.doc, components: [...(r.doc.components ?? []), partComponent(JSON.parse(JSON.stringify(src)) as CadDoc, { position: op.at, rotation: op.rotation }, { ...insertExtras(r.doc, op), origin: copyOrigin(src) })] };
   r.changed = true;
   (r.inserted ??= new Map()).set(src.name.trim().toLowerCase(), { line: op.line, origin: copyOrigin(src) }); // komponenta = kopie dílu (5.2 č. 19)
-  say(ctx, tr("✓ komponenta „{0}“ vložena do sestavy{1}", src.name, insertNote(op)));
+  // kolo 17 (asm, S17-07): prázdný díl = ⚠ asm.empty-part, ne ✓ (w25asm17/empty-part.ts)
+  if (isEmptyPart(src)) coded(ctx, "asm.empty-part", { args: [src.name], text: tr("komponenta „{0}“ vložena do sestavy{1}, ale díl „{0}“ nemá těleso (žádný prvek) – kusovník a kolize s ní nepočítají; postav díl a pak sestava obnovit \"{0}\"", src.name, insertNote(op)) });
+  else say(ctx, tr("✓ komponenta „{0}“ vložena do sestavy{1}", src.name, insertNote(op)));
 };

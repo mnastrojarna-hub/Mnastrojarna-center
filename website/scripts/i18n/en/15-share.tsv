@@ -1,6 +1,5 @@
 # 8. vlna – krátký sdílený odkaz (šifrované úložiště na vlastním webu /cad/share/)
 {0} znaků	{0} characters
-Bez omezení platnosti nemůže být dokument v úložišti – celý je proto v odkazu. Pro krátký odkaz zvolte platnost 1–90 dní.	Without an expiry the document cannot be kept in the storage – the whole document is therefore in the link. For a short link choose a validity of 1–90 days.
 Celý dokument je proto v odkazu (dlouhý odkaz).	The whole document is therefore in the link (long link).
 krátký odkaz (automaticky)	short link (automatic)
 Krátký odkaz není k dispozici: úložiště sdílení na serveru ({0}) neodpovídá.	No short link available: the sharing storage on the server ({0}) does not respond.
@@ -17,6 +16,5 @@ Smaže šifrovaný dokument ze serveru – odkaz přestane fungovat i těm, kdo 
 Úložiště sdílení není dostupné (síť).	The sharing storage is unavailable (network).
 Úložiště sdílení odmítlo nahrání ({0}).	The sharing storage rejected the upload ({0}).
 Úložiště sdílení vrátilo neplatnou odpověď.	The sharing storage returned an invalid response.
-V úložišti musí mít odkaz omezenou platnost (max. {0} dní).	A link in the storage must have a limited validity (max. {0} days).
 Zneplatnění se nezdařilo (síť) – zkuste to znovu.	Revoking failed (network) – please try again.
 Zneplatnit odkaz	Revoke link

@@ -30,7 +30,7 @@ const ALIAS: Record<string, FeatureType> = { pruzina: "spring", feder: "spring",
 /** Kontext z agent.ts (bez cyklického importu): typy prvků, české popisky, kanonický tvar slova, výchozí hodnoty příkazu `prvek`. */
 export type HelpCtx = { types: readonly string[]; labels: Record<string, string>; canon: (t: string) => string; defaults: (type: string) => Record<string, unknown> | null };
 
-const show = (v: unknown): string => (v === "" ? "—" : typeof v === "string" ? v : typeof v === "boolean" ? (v ? tr("ano") : tr("ne")) : Array.isArray(v) && v.every((x) => typeof x === "number") ? v.join(";") : JSON.stringify(v));
+const show = (v: unknown): string => (v === "" || (Array.isArray(v) && !v.length) ? "—" : typeof v === "string" ? v : typeof v === "boolean" ? (v ? tr("ano") : tr("ne")) : Array.isArray(v) && v.every((x) => typeof x === "number") ? v.join(";") : JSON.stringify(v));
 
 /**
  * Řádek `prvek nápověda …` / `nápověda …`: `cmd` = kanonický příkaz z agent.ts, `rest` = text za příkazem.
@@ -123,7 +123,7 @@ function extHelp(d: ExtDef): string[] {
   }
   const extra = Object.keys(data).filter((k) => !params.some((p) => p.key === k));
   if (extra.length) out.push(tr(" • další klíče dat: {0}", extra.map((k) => `${k}=${show(data[k])}`).join(", ")));
-  if (!params.length) out.push(tr("parametry nemá popsané – klíče podle výchozích dat výše"));
+  if (!params.length) out.push(extra.length ? tr("parametry nemá popsané – klíče podle výchozích dat výše") : tr("bez parametrů – stačí „prvek {0}“ ({1})", d.ext, d.hint ?? d.label)); // kolo 17 (shdx): sheet.unfold nemá data
   return out;
 }
 

@@ -5,7 +5,7 @@ description: Modelování, výkresy, překreslení a kontrola dílů v MNCADu (M
 
 # MNCAD – práce agenta (závazné)
 
-PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
+PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
 Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
 
 ## Postup
@@ -61,5 +61,5 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 Soubor CADu / výkresu ve výstupní složce, který nezapsal MNCAD, dá `předat` **BLOKOVÁNO** (`bypass.suspected`) – i bez háku.
 
 Když MNCAD něco neumí nebo selže: ulož poslední platnou revizi (`uložit`), výstup označ **BLOKOVÁNO**, nahlas to
-(`nahlasit` / `mncad report "…"`) s nejmenší anonymní reprodukcí textovým příkazem a počkej na pokyn uživatele.
-Do hlášení nikdy zákaznické soubory, výkresy, názvy, čísla zakázek, osobní údaje ani tajemství.
+(`nahlasit` / `mncad report "…"`) s nejmenší reprodukcí textovým příkazem a počkej na pokyn uživatele.
+Do hlášení nikdy zákaznické soubory, zdrojové výkresy ani celé protokoly; tajemství a kontakty MNCAD z textu zamaskuje, technický text nechá.

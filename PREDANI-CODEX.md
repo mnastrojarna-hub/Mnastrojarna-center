@@ -4,7 +4,7 @@ Na MNCADu (`website/`) pracují střídavě dva agenti: **Claude Code** a **Code
 práci tam, kde první skončil. Tento soubor je jediné místo, kde se předávka zapisuje. Je závazný pro oba.
 
 Cíl celé práce (majitel): MNCAD dokončit podle `CAD-PLAN-VLNA-25.md`. Agenti nikdy nesmí MNCAD obejít. Každá chyba a
-každé obejití se samo hlásí do Supabase. Každý pátek dopoledne je naplánovaná úloha vyzvedne a opraví.
+každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Praha) je naplánovaná úloha vyzvedne a opraví.
 
 ---
 
@@ -21,6 +21,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 | 2026-12-18 08:50 | Claude Code | pracuje | 121a6a0e | 121a6a0e | Kolo 15 (3 stopy: R24 hák + detektor, A21 nová sada, odkaz/stav/přísný režim podle kap. 4). Codex: nezačínej, dokud řádek není „předáno“ (nebo je starší 24 h). Stav 11:45: stopy hotové, pushnuté jako větve `claude/w25-kolo15-a21m` (`4d74dbfb`), `claude/w25-kolo15-drw6` (`6abcdeaa`), `claude/w25-kolo15-r24x` (`ae2a6168`), každá z `0d10cfe4`; běží integrace. Pokud Claude Code skončí na limitu bez dalšího řádku: slouč tyto tři větve do hlavní, celá brána (kap. 5), pak kap. 4. |
 | 2026-12-18 16:00 | Claude Code | pracuje | ddee7ec0 | ddee7ec0 | Kolo 15 sloučené a pushnuté (ddee7ec0), běží jeho nezávislé ověření (out15/ver15-report.md). Průzkum kola 16 našel 31 nových chyb (scratchpad out16/disc-*.md; 2× P0 obcházení háku přes `sort --compress-prog` / `sort --out`). Běží kolo 16 (5 stop: obch, hlas, drwm, gui2, cli → větve claude/w25-kolo16-*). Codex: nezačínej; pokud Claude Code skončí na limitu bez dalšího řádku: nejdřív P0 obcházení háku (allowlist přepínačů v mncad-guard.mjs), pak slouč pushnuté větve claude/w25-kolo16-*, celá brána (kap. 5). |
 | 2026-12-19 06:10 | Claude Code | pracuje | c8637950 | c8637950 | Kolo 16 + 16b sloučené a pushnuté (c8637950; brána: vitest 2× zelený, build:ftp, e2e 61/61). Běží nezávislé ověření kola 16 (out16/ver16-report.md). Kolo 17a hotové na větvi claude/w25-kolo17a-zbytky (99520f69, nesloučeno). Průzkum 17 našel 25 nálezů (out17/disc-agent.md, disc-sestava.md). Běží kolo 17 (4 stopy: verd, mcpd, asm, shdx → větve claude/w25-kolo17-*; každá stojí na c8637950 + 17a). Codex: nezačínej; pokud Claude Code skončí na limitu bez dalšího řádku: slouč 17a a pushnuté větve claude/w25-kolo17-*, celá brána (kap. 5). |
+| 2026-12-19 23:40 | Claude Code | pracuje | c8637950 | (tento commit) | Kolo 17 + 17a–e sloučené (brána: tsc, lint, vitest 8519 + 4 výkonové samostatně, build, e2e 67/67). Další krok: sloučit `claude/w25-kolo18-rollback` (posuvník ve stromu) a `claude/w25-kolo17f-perf` (velké sestavy), každý s plnou bránou; pak kolo 18 z fronty hlášení (vzorce v číselných polích všude, 2d text, PDF v CLI, export PDF při předat, dokótovat úhel šikmé plochy, materiály 12.9/VDSiCr, pohyb, verze GUI vs. nasazená, stabilní číslování npm). Codex: nezačínej; pokud Claude Code skončí na limitu bez dalšího řádku: slouč ty dvě větve, celá brána (kap. 5). |
 
 ---
 
@@ -260,6 +261,79 @@ a integrace.
   (WCAG 1.4.11) v tmavém motivu neměřen; průsvitný bílý text na tmavé liště i ve světlém motivu pod AA (dřívější stav).
 - Nezávislé ověření kola 16 (P1): vlastní nové útoky na hák (jiné nástroje a přepínače), souběh hlášení na skutečném
   souborovém systému víc procesů, GUI telefon a tmavý motiv na skutečném zařízení, T01–T05 s novým cizím agentem.
+
+### 4.3e Kolo 17 a 17a (integrace int17, 19. 12. 2026)
+
+Zdroj: větev `claude/w25-kolo17a-zbytky` (17a) a stopy verd `ea54c01f`, mcpd `c2d654c1`, asm `65ec7e98`, shdx `f0ed41ad`
+sloučené na `origin/claude/cnc-sales-os-ai-cbR2f` (`c53a859a`); jediný textový konflikt `engine/ops/handover.ts` (17a × kolo 16
+– ponechány oba řádky: `handover.brief-mismatch` s daty zadání i `handover.qr-mismatch`). Repro průzkumu kola 17
+(`S/w25/out17/agent`, `S/w25/out17/sestava`) přehrány na CLI sloučeného stavu 2×. Claims a poznámky stop:
+`S/w25/out17/<stopa>-claims.json`, `-notes.md`. Nezávislé ověření kola 17 ještě neproběhlo – čísla jsou měření stop a integrace.
+
+**Kolo 17a (zbytky) uzavřelo (opraveno, testy `w25k17z/*` v bráně):**
+- přísný režim nezávislý na pořadí řádků (odložení R9c), rada `drawing.overlap` jen s formátem/měřítkem ověřeným MNCADem (`28bccbec`, zlatý snímek 79b `99520f69`);
+- `předat blokováno` přeověří QR/odkaz jako příjemce stejně jako `předat`; řádek P běhu, který předal HOTOVO = „předáno“ (`a3106d37`, `blocked-reverify`, `delivered-p`);
+- `score.mjs` c5: doručené hlášení = úspěch; otevřené body K POTVRZENÍ v EN/DE (`b6227456`).
+
+**Kolo 17 uzavřelo (opraveno, test viděný bez opravy padat a s opravou projít – měření stop, v bráně integrace zelené):**
+- **verd (A21/A22):** AG17-01 body K POTVRZENÍ v dokumentu → PDF PRACOVNÍ a STEP s poznámkou R23 i při pozdějším exportu; AG17-02
+  „materiál dodá zákazník / TBD / folgt“ = doplněno agentem; AG17-08 doplněk zadání vydá revizi (ZMĚNA = max); AG17-10 rozměr a
+  přidání v jedné větě rozděleny; AG17-11 `ok=1` s ⚠ share.stale téhož ověření není ověření (J i zpráva z jednoho zdroje);
+  R16b nejasný odkaz (porada, dřívější zakázka, příloha bez předlohy) → K POTVRZENÍ – `w25verd17/*` (verd17-kernel 15/15).
+- **mcpd (MCP, R23/R24):** AG17-04 bez duplicitních auto popisů a kót, rada nenavrhne smazat tolerovanou kótu; AG17-05 MCP `start`
+  v téže výstupní složce zakázku převezme; AG17-06 `run full` / `protocol-full.txt`; AG17-09 vlastní otázka agenta během zakázky =
+  blok háku Stop, otázka jen předávací zprávou – `w25mcpd17/mcpd17`. AG17-03 **není chyba** (ℹ R9c se v `předat` bez uložení
+  neopakuje; s uložením a H7 dál ⚠ + BLOKOVÁNO). AG17-07 ověřeno přehráním T01–T05 (oprava byla v 17a).
+- **asm (sestava):** S17-01 zastaralá kopie dílu ⚠ v kolize/vazby/export; S17-02 kolize = otevřený bod výkresu sestavy; S17-04 malá
+  sestava STEP podle stromu výrobku; S17-05 číslo dílu pro všechny výskyty; S17-06 vložení otevřené sestavy = podsestava; S17-07
+  prázdný díl ⚠ `asm.empty-part`; S17-08 konflikt vazeb v polohách dokumentu s rozlišením vazeb – `w25asm17/asm17` 7/7, e2e `cad-w25-asm`.
+- **shdx (plech, DXF, svary, i18n):** S17-03 DXF BLOCK/INSERT rekurzivně; S17-09 výchozí hrany plechu; S17-10 rozvin DXF/SVG a
+  tabulka ohybů/svarů v CLI; S17-11 svar bez opory ⚠ `weld.unsupported`; S17-12 popisky tabulek a materiálů v jazyce kreslení; S17-13
+  graf polohy komponent; S17-14 nabídka Otevřené díly (e2e); nápověda `sheet.unfold` – `w25shdx17/shdx17`, e2e `cad-w25-shdx`.
+
+**Opravy integrace (souhra, každá s regresním testem viděným bez opravy padat):**
+- **S17-02 × konec běhu:** výkres sestavy se skutečnou kolizí měl PRACOVNÍ jen v protokolu, PDF konce běhu (3 listy) říkalo HOTOVO →
+  `engine/files.ts` + `w25asm17/drawing-open.ts` (`asmDrawingOpenPointsOf`) – `w25int17/asm-clash-final-output` 2/2; CLI 2×: PDF PRACOVNÍ na 3 listech.
+- **mcpd × drw5 (A21):** osiřelá kóta smazané díry kryla v `dropSmartDupes` kótu nové díry („chybí … 2× Ø6 hl. 10“) → mrtvé kóty se
+  nepočítají (`w25mcpd17/smart-dup.ts`) – `w25a21e/a21e-kernel` T04 znovu zelený.
+- **shdx S17-12 × protokol předlohy:** razítko kontrolního výkresu v EN „Steel“ × předloha „Ocel“ = NESHODA jen kvůli jazyku rozhraní
+  (CLI16-10: cs 18/12/1/5 × en 18/11/2/5) → týž materiál knihovny napříč jazyky (`w25int17/material-alias`) – CLI16-10 cs = en.
+- **asm S17-04 × w24r8 xa/xb:** vícetělesový DÍL (export s tělesem a plochou, dvě tělesa průniku) se po STEP otevíral jako sestava,
+  `kontrola přesně` přestala dávat `valid=1 vcheck=exact` → sestava jen s pojmenovaným stromem nebo ≥ 1 MB (`namedStepTree`) –
+  `w25int17/step-small-tree`, xa „průnik kuželů“ a xb „otevřít plochu …“ znovu zelené; S17-04 (`asm17`) dál zelený.
+- **verd AG17-01 × brána QR (17a/kolo 16):** body K POTVRZENÍ (`dimSources.held`), které `předat` ukládá do dokumentu, bral snímek
+  sdílení (`share-stale.ts`) jako obsah → odkaz sdílený těsně před `předat` sám zastaral, QR NEOVĚŘEN a stav BLOKOVÁNO (e2e
+  `cad-w25-qr` 2 řádky) → `held` je evidence téhož předání, ne obsah – `w25int17/qr-held-stale` (jednotka + místní `php -S`) 2/2.
+- **rada `asm.empty-part`:** závorka s nepříkazem v EN/DE (advice-parse) → text s pomlčkami, EN/DE přeložené příkazy.
+- Starší testy sladěné se ZÁMĚRNOU změnou chování (žádné oslabení – ověřují nové chování výslovně): `w25mcpx/link-verified` a
+  `w25int14/blocked-link-j` (předat blokováno přeověří odkaz, výpis `link ok=1` v témže běhu – 17a), `w25state/link-verdict`
+  (⚠ share.stale téhož řádku ≠ ověření, dřívější řádek + nové ověření = ověřeno – verd AG17-11), `engine/ops/doc-actions`
+  (sheet.svg už CLI umí – shdx S17-10; app-only je `weld.cutList`).
+
+**Souhra 17a × verd × mcpd × asm/shdx (balík sloučeného stavu, čistá instalace z tarballu, každý krok přes hák PreToolUse i Stop,
+hlášení jen 127.0.0.1:9 / místní příjem, sdílení jen `php -S` 127.0.0.1:8417):** CLI cs/en/de i MCP cs/en/de = HOTOVO NATIVNÍ,
+QR = odkaz, odpověď projde hákem Stop; negativní kontrola („Hotovo, vše sedí.“ ≠ zpráva) blokuje cs/en/de. Přehrání kroků T01–T05
+kola 14 přes hák + balík 5/5, 0 odmítnutí; plány agenta kola 17 s místním příjmem hlášení (`score.mjs`) 5/5, 10 hlášení doručeno místně,
+netguard prázdný.
+
+**Brána po poslední změně kódu (`2dd69d22`; pak jen dokumenty a CI z hlavní větve):** i18n --check, docs:text čisté (0 změn), tsc,
+lint zelené; celý vitest 8448 ok / 1 pád z 8469 (742 souborů ok, 19 přeskočeno) – jediný pád `w24r4/x3a-coons` „setback 6 na všech
+hranách“ = limit 300 s pod zátěží stroje (load 9–10 cizími běhy; 323–377 s), samostatně zelený, týž pád už v bráně kola 16 (int16
+gate-C 338 s) → prostředí, ne regrese (test neoslaben); druhý celý běh vitestu zastaven zvenčí (19:59, nahrazen bránou finální větve),
+předchozí běh na `1a7c4cd7` 8447 ok + 1 ENOSPC (plný disk, samostatně zelený). build:ftp, build, e2e **65/65** na jednom buildu
+(127.0.0.1:4060: všech 56 cad-w25* vč. `cad-w25-qr` 11/0 a `cad-w25-gui216` 31/0 – dřívější pád GUI16-05 byl čas pod zátěží,
+nereprodukováno – + cad-cli, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity,
+cad-w13-ui); strážce sítě jen fonts.googleapis.com (odmítnuto). Poctivá cesta MCP cs/en/de znovu na CLI finálního kódu
+(`0.1.0-0dee88bd`): HOTOVO NATIVNÍ, QR = odkaz, hák Stop PASS, negativní kontrola blokuje. Doklady `S/w25/out17/int17/` (gate-D/E/F, mcp).
+
+**Kolo 17 neuzavřelo / zbývá:**
+- S17-07: řádek kusovníku prázdného dílu dál ukazuje „— (třída Ocel)“ (varování ⚠ na řádku je; P2).
+- AG17-03 není chyba – případně zvážit, zda `předat` má ℹ R9c zopakovat kvůli čitelnosti (P2).
+- Popisek dokumentu `L-` u řádků výstupu výkresu sestavy (hlášení bez čísla řádku skriptu) – kosmetické, P2.
+- Ruční export výkresu v GUI s ⚠ svaru – pokryto propem `open`, v prohlížeči ověřen jen e2e stopy shdx.
+- 4.1 R24: pro verzi 1 uzavřeno rozhodnutím majitele (85 %/3 %); dlouhodobý cíl 99 % otevřený. 4.2 A21 dál Částečně.
+- Nezávislé ověření kola 17 (P1): nové věty doplňků a materiálu, sestava STEP z jiného CADu (pojmenované i nepojmenované stromy),
+  MCP `start` ve sdílené složce, protokol předlohy s materiálem mimo knihovnu v EN/DE.
 
 ### 4.4 Body plánu, které čekají na majitele (agent je neudělá)
 - **A20:** zveřejnit balík `mncad` na npm (`npx -y mncad` dnes vrací E404).

@@ -7,6 +7,7 @@
  */
 import { tr } from "./i18n";
 import type { OutState } from "./drawing-outgate";
+import { isHeldPoint } from "./w25verd17/held";
 
 export type OutStateCode = "drawing.output-ready" | "drawing.output-confirm" | "drawing.output-working";
 
@@ -20,7 +21,8 @@ function r23Prefix(): string {
 export function onlyPendingDims(open: readonly string[]): boolean {
   const p = r23Prefix();
   // více listů: bod může mít předponu „List 1: “
-  return open.length > 0 && !!p && open.every((x) => x.startsWith(p) || x.includes(`: ${p}`));
+  // kolo 17 (verd, AG17-01): body předání K POTVRZENÍ (A21) – stejně jako kóty „?“
+  return open.length > 0 && !!p && open.every((x) => x.startsWith(p) || x.includes(`: ${p}`) || isHeldPoint(x));
 }
 
 /** kód stavu výstupu výkresu pro protokol (R21 + R23) */
@@ -32,5 +34,7 @@ export function outStateCode(s: OutState): OutStateCode {
 /** text stavu K POTVRZENÍ pro protokol (u ostatních stavů vrací `fallback` – stateText z drawing-outgate.ts) */
 export function outStateLine(s: OutState, fallback: string): string {
   if (outStateCode(s) !== "drawing.output-confirm") return fallback;
+  // kolo 17 (verd, AG17-01): body předání K POTVRZENÍ (A21) – doplněný rozměr, materiál, nepřečtená věta zadání
+  if (s.open.some(isHeldPoint)) return tr("K POTVRZENÍ – otevřené body jsou body předání K POTVRZENÍ (A21) nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}", s.open.join(" "));
   return tr("K POTVRZENÍ – jediné otevřené body jsou kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}", s.open.join(" "));
 }

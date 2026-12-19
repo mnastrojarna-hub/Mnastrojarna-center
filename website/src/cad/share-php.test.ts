@@ -16,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { blobOf, putBlob } from "./blobs";
+import { encodeQr } from "./qr";
 import { createShareLink, deriveShareCode, openErrorText, openShareLink, parseShareHash, resetShareProbe, revokeShare } from "./share";
 import { emptyDoc, type CadDoc } from "./types";
 
@@ -121,7 +122,7 @@ describe.skipIf(!PHP_OK)("PHP úložiště /cad/share/ (php -S)", () => {
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
     expect(res.headers.get("x-powered-by")).toBeNull();
     // v = 2: server přijme id odvozené prohlížečem z kódu odkazu (POST …&id=)
-    expect(await res.json()).toEqual({ ok: true, v: 2, max_bytes: 600000, chunk_bytes: 200000, max_days: 90 });
+    expect(await res.json()).toEqual({ ok: true, v: 3, max_bytes: 600000, chunk_bytes: 200000, max_days: 90, perm: true });
   });
 
   it("?diag: verze zkoušeného PHP (i 5.6 – hosting), silný zdroj náhody, data mimo web, nic nezakázáno", async () => {
@@ -257,7 +258,7 @@ describe.skipIf(!PHP_OK)("PHP úložiště /cad/share/ (php -S)", () => {
     const chunk = await create(A, rnd(250_000), 10, 300_000);
     expect(chunk.res.status).toBe(413);
     expect(chunk.j.error).toBe("chunk_too_large");
-    for (const d of ["0", "91", "abc", "-1", "1.5"]) expect((await post(`${A.base}?days=${d}&total=10`, rnd(10))).status).toBe(400);
+    for (const d of ["91", "abc", "-1", "1.5"]) expect((await post(`${A.base}?days=${d}&total=10`, rnd(10))).status).toBe(400);
     expect((await post(`${A.base}?days=1`, rnd(10))).status).toBe(400);
     expect((await post(`${A.base}?days=1&total=10`, new Uint8Array())).status).toBe(400);
     expect(blobs()).toBe(before);
@@ -1003,4 +1004,107 @@ describe.skipIf(!PHP_OK)("hosting se zakázanými funkcemi PHP (disable_function
     expect(await r.json()).toEqual({ ok: false, error: "random_unavailable" });
     expect(fs.readdirSync(s.data).filter((f) => f.endsWith(".json") || f === ".secret")).toEqual([]);
   }, T);
+});
+
+/**
+ * Vlna 25, kolo 17e (majitel: „odkaz musí být super krátký, vejít se na řádek, sdílet se přes QR a vždy se načíst bez ohledu
+ * na velikost“): platnost „bez omezení“ = trvalé uložení (days=0), starší skript úložiště → nejdelší platnost s poznámkou,
+ * velký dokument (≥ 30 MB) po částech a jeho otevření při malém memory_limit PHP (čtení proudem).
+ */
+/** skript úložiště před kolem 17e (?ping v = 2, bez trvalého uložení) – z gitu; bez historie null */
+const PRE_PERM_STORE = (() => {
+  const r = spawnSync("git", ["show", "c53a859a:website/public/cad/share/store.php"], { cwd: __dirname, maxBuffer: 1 << 23 });
+  return r.status === 0 && r.stdout.length > 1000 ? r.stdout : null;
+})();
+
+describe.skipIf(!PHP_OK)("kolo 17e: krátký odkaz vždy – trvalé uložení, starší server, velký dokument", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetShareProbe();
+  });
+  const doc = (): CadDoc => ({
+    ...emptyDoc("Sestava velká"),
+    features: [{ id: "s1", name: "Skica 1", type: "sketch", plane: "XY", entities: [{ kind: "circle", center: [0, 0], r: 40 }] } as unknown as CadDoc["features"][number]],
+  });
+
+  it("days=0: trvalé uložení – exp 0 / perm, otevře se, úklid ho nesmaže ani po letech, zneplatnění tokenem funguje", async () => {
+    const P = await startPhp();
+    const { res, j } = await create(P, rnd(5000), 0);
+    expect(res.status).toBe(201);
+    expect(j.exp).toBe(0);
+    const meta = JSON.parse(fs.readFileSync(metaFile(P, j.id), "utf8")) as { exp: number; perm?: boolean };
+    expect(meta).toMatchObject({ exp: 0, perm: true });
+    const get = await fetch(`${P.base}?id=${j.id}`);
+    expect(get.status).toBe(200);
+    expect(get.headers.get("x-share-expires")).toBe("0");
+    expect((await get.arrayBuffer()).byteLength).toBe(5000);
+    // úklid (vynucený: razítko .gc staré) – trvalé sdílení zůstane; vypršelé omezené vedle něj zmizí
+    const lim = (await create(P, rnd(100), 1)).j;
+    editMeta(P, lim.id, { exp: Math.floor(Date.now() / 1000) - 5 });
+    editMeta(P, j.id, { created: Math.floor(Date.now() / 1000) - 5 * 365 * 86400 });
+    const old = new Date(Date.now() - 3600_000);
+    fs.utimesSync(path.join(P.data, ".gc"), old, old);
+    await fetch(P.base + "?ping");
+    expect(fs.existsSync(metaFile(P, lim.id))).toBe(false);
+    expect(fs.existsSync(metaFile(P, j.id))).toBe(true);
+    expect((await fetch(`${P.base}?id=${j.id}`)).status).toBe(200);
+    // zneplatnění
+    const del = await fetch(`${P.base}?id=${j.id}`, { method: "DELETE", headers: { "X-Delete-Token": j.del } });
+    expect(del.status).toBe(200);
+    expect(((await (await fetch(`${P.base}?id=${j.id}`)).json()) as { error: string }).error).toBe("revoked");
+  }, T);
+
+  it("klient: bez omezení → krátký odkaz s kódem (≤ 40 znaků, vejde se do QR), trvale uložený, otevře se", async () => {
+    const P = await startPhp();
+    vi.stubGlobal("location", { origin: P.origin, pathname: "/cad" });
+    const r = await createShareLink(doc(), { days: null });
+    expect(r.mode).toBe("self");
+    expect(r.exp).toBeNull();
+    expect(r.note).toBeUndefined();
+    expect(r.url).toMatch(/\/s#[1-9A-HJ-NP-Za-km-z]{10}$/);
+    expect(r.url.length).toBeLessThanOrEqual(40);
+    // produkční tvar https://mnastrojarna.cz/s#<10> má 36 znaků; QR verze 3 (29×29 modulů)
+    expect(encodeQr(r.url, "M").version).toBeLessThanOrEqual(3);
+    expect(JSON.parse(fs.readFileSync(metaFile(P, r.id!), "utf8"))).toMatchObject({ exp: 0, perm: true });
+    const o = await openShareLink(parseShareHash(r.url.slice(r.url.indexOf("#")))!);
+    expect(o.ok && o.payload.doc.name).toBe("Sestava velká");
+    expect(o.ok && o.payload.exp).toBeNull();
+  }, T);
+
+  it.skipIf(!PRE_PERM_STORE)("starší store.php na webu (bez trvalého uložení): bez omezení → krátký odkaz na max_days (90) + pravdivá poznámka", async () => {
+    const P = await startPhp();
+    fs.writeFileSync(path.join(P.docroot, "cad", "share", "store.php"), PRE_PERM_STORE!);
+    vi.stubGlobal("location", { origin: P.origin, pathname: "/cad" });
+    const r = await createShareLink(doc(), { days: null });
+    expect(r.mode).toBe("self");
+    expect(r.url.length).toBeLessThanOrEqual(40);
+    expect(Math.round((r.exp! - Date.now()) / 86_400_000)).toBe(90);
+    expect(r.note).toMatch(/starší verze a trvalé uložení neumí – odkaz platí 90 dní/);
+    const o = await openShareLink(parseShareHash(r.url.slice(r.url.indexOf("#")))!);
+    expect(o.ok).toBe(true);
+  }, T);
+
+  it("velký dokument 32 MB (nestlačitelný import): nahrání po částech a otevření i při memory_limit 24M (čtení proudem)", async () => {
+    const P = await startPhp({ MN_SHARE_CHUNK: String(4 * 1024 * 1024) }, undefined, false, ["-d", "memory_limit=24M", "-d", "post_max_size=8M"]);
+    const ping = (await (await fetch(P.base + "?ping")).json()) as { max_bytes: number; chunk_bytes: number };
+    expect(ping.max_bytes).toBe(200 * 1024 * 1024);
+    vi.stubGlobal("location", { origin: P.origin, pathname: "/cad" });
+    const big = rnd(32 * 1024 * 1024);
+    const d = doc();
+    d.features.push({ id: "imp", name: "Import", type: "import", fileName: "sestava.step", format: "step", data: putBlob(big) } as CadDoc["features"][number]);
+    const parts: number[] = [];
+    const r = await createShareLink(d, { days: null, onProgress: (sent) => parts.push(sent) });
+    expect(r.mode).toBe("self");
+    expect(r.url.length).toBeLessThanOrEqual(40);
+    expect(r.bytes).toBeGreaterThan(32 * 1024 * 1024);
+    expect(new Set(parts).size).toBeGreaterThanOrEqual(9); // ≥ 8 částí po 4 MB + začátek/konec
+    expect(fs.statSync(path.join(P.data, `${r.id}.bin`)).size).toBe(r.bytes);
+    resetShareProbe();
+    const o = await openShareLink(parseShareHash(r.url.slice(r.url.indexOf("#")))!);
+    expect(o.ok).toBe(true);
+    if (o.ok) {
+      const f = o.payload.doc.features.find((x) => x.type === "import") as { data: string };
+      expect(Buffer.from(blobOf(f.data)!).equals(Buffer.from(big))).toBe(true);
+    }
+  }, 180_000);
 });

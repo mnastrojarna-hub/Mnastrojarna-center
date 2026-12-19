@@ -46,7 +46,7 @@ export async function docProtocol(doc: CadDoc, draw: ProtoDraw, extras: ProtoExt
     const meta = sheetMeta(doc, s, idx, extras as never);
     const res = (await draw(doc, meta as never, o as Record<string, unknown>)) as import("../drawing-agent").SmartResult;
     let anns = s.annotations;
-    if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
+    if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
     const out = withAnnotations(res, anns);
     control = { views: res.views, anns };
     sheetOut = out;

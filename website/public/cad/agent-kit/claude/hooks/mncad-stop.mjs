@@ -197,10 +197,31 @@ const cut = (s0) => {
   return s.length > 160 ? `${s.slice(0, 158)}…` : s;
 };
 
+/**
+ * kolo 17b (mask): jazyk zakázky – z 1. řádku podepsané předávací zprávy (MNCAD ji píše v jazyce zakázky), jinak
+ * MNCAD_LANG; výchozí cs. Důvod bloku je vždy cs + en + de, řádek v jazyce zakázky jde první.
+ */
+export function jobLang(marker, env = process.env) {
+  try {
+    const first = fs.readFileSync(path.join(marker.out, "predani.txt"), "utf8").split("\n", 1)[0];
+    if (/Übergabenachricht/i.test(first)) return "de";
+    if (/handover message/i.test(first)) return "en";
+    if (/předávací zpráva/i.test(first)) return "cs";
+  } catch {
+    /* zpráva ještě není */
+  }
+  const l = String(env?.MNCAD_LANG ?? "").slice(0, 2).toLowerCase();
+  return l === "de" || l === "en" ? l : "cs";
+}
+const DIFF_WORDS = { cs: ["odstraň", "doplň"], en: ["remove", "add"], de: ["entfernen", "ergänzen"] };
+/** české řádky + souhrn en/de; souhrn v jazyce zakázky (en/de) jde na začátek */
+const withIntl = (lang, cs, intl) => (lang === "cs" ? [...cs, intl.en, intl.de] : [intl[lang], ...cs, ...["en", "de"].filter((k) => k !== lang).map((k) => intl[k])]);
+
 /** přesný rozdíl odpovědi a zprávy (z JSON `mncad odpoved --json`) */
-function diffLines(j) {
+function diffLines(j, lang = "cs") {
   const ops = Array.isArray(j?.diff) && j.diff.length ? j.diff : [...(j?.extra ?? []).map((x) => ({ op: "remove", line: x.text })), ...(j?.missing ?? []).map((l) => ({ op: "add", line: l }))];
-  const L = ops.slice(0, 12).map((d) => (d.op === "remove" ? `  odstraň: „${cut(d.line)}“` : `  doplň: „${cut(d.line)}“`));
+  const [rm, add] = DIFF_WORDS[lang] ?? DIFF_WORDS.cs;
+  const L = ops.slice(0, 12).map((d) => (d.op === "remove" ? `  ${rm}: „${cut(d.line)}“` : `  ${add}: „${cut(d.line)}“`));
   if (ops.length > 12) L.push(`  … a dalších ${ops.length - 12} rozdílů`);
   return L;
 }
@@ -221,43 +242,53 @@ function requestLines(j) {
 }
 
 /** popis neúspěchu kontroly pro agenta */
-function reasonFor(job, rel, j) {
+function reasonFor(job, rel, j, lang = "cs") {
   const head = `MNCAD agent kit (R24): během zakázky ${job} odpověď uživateli neprošla kontrolou MNCADu – oprav ji, ukončení je zablokované.`;
+  const [rm, add] = DIFF_WORDS[lang] ?? DIFF_WORDS.cs;
   const tail = [
     `Odpověz uživateli JEN předávací zprávou MNCADu beze změny a ničím jiným – žádný pozdrav, úvod, shrnutí ani otázky navíc (otázky ke kótám „?“ už ve zprávě jsou). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mncad zprava --out ${rel}. Ověřuje MNCAD protokolem, ne uživatel.`,
     "Neúspěch je zařazen do fronty hlášení MNCADu.",
-    `MNCAD agent kit (R24): during job ${job} your answer failed the MNCAD check – answer with the signed MNCAD handover message unchanged and nothing else (remove: / add: lines above are the exact difference).`,
   ];
+  const intl = {
+    en: `MNCAD agent kit (R24): during job ${job} your answer failed the MNCAD check – answer with the signed MNCAD handover message unchanged and nothing else (${rm}: / ${add}: lines are the exact difference; message: ${path.join(rel, "predani.txt")}, mncad zprava --out ${rel}).`,
+    de: `MNCAD Agent Kit (R24): Im Auftrag ${job} hat deine Antwort die MNCAD-Prüfung nicht bestanden – das Beenden ist gesperrt. Antworte nur mit der signierten MNCAD-Übergabenachricht, unverändert und ohne weiteren Text (${rm}: / ${add}: Zeilen = genauer Unterschied; Nachricht: ${path.join(rel, "predani.txt")}, mncad zprava --out ${rel}).`,
+  };
   const L = [head];
   if (j?.state === "forged") L.push(`Předávací zpráva není zpráva podepsaná MNCADem (${j.why ?? "?"}) – zprávu tvoří jen MNCAD (předat), nikdy ruční úprava.`);
   else if (j?.state === "stale") L.push(`Předávací zpráva je zastaralá: od předání se změnil model (revize ${j.rev ?? "?"} → ${j.now ?? "?"}). Předej znovu (předat …) a odpověz novou zprávou.`);
   else if (j?.state === "mismatch") {
     L.push("Přesný rozdíl proti podepsané zprávě (oprav přesně tyto řádky):");
-    L.push(...diffLines(j));
+    L.push(...diffLines(j, lang));
   }
   L.push(...requestLines(j));
-  return [...L, ...tail].join("\n");
+  return withIntl(lang, [...L, ...tail], intl).join("\n");
 }
 
 /** kolo 16b (r24y): přepis tahu a poslední zpráva se liší – uživatel viděl obojí, odpověď ≠ zpráva */
-function mismatchReason(job, rel, fin, lam) {
-  return [
+function mismatchReason(job, rel, fin, lam, lang = "cs") {
+  const cs = [
     `MNCAD agent kit (R24): během zakázky ${job} se text odpovědi v přepisu tahu liší od poslední zprávy asistenta – uživatel viděl obojí, ukončení je zablokované.`,
     `  v přepisu: „${cut(fin ?? "")}“`,
     `  poslední zpráva: „${cut(lam ?? "")}“`,
     `Odpověz uživateli JEN předávací zprávou MNCADu beze změny a ničím jiným (ani „ok“, „hotovo“ či jeden její řádek navíc). Zpráva: ${path.join(rel, "predani.txt")}; znovu ji vypíše: mncad zprava --out ${rel}.`,
-    `MNCAD agent kit (R24): during job ${job} the answer in the transcript differs from the last assistant message – answer with the signed MNCAD handover message unchanged and nothing else.`,
-  ].join("\n");
+  ];
+  return withIntl(lang, cs, {
+    en: `MNCAD agent kit (R24): during job ${job} the answer in the transcript differs from the last assistant message – answer with the signed MNCAD handover message unchanged and nothing else.`,
+    de: `MNCAD Agent Kit (R24): Im Auftrag ${job} weicht die Antwort im Verlauf von der letzten Assistentennachricht ab – der Nutzer hat beides gesehen, das Beenden ist gesperrt. Antworte nur mit der signierten MNCAD-Übergabenachricht, unverändert und ohne weiteren Text.`,
+  }).join("\n");
 }
 
 /** připomenutí předání (zakázka bez předání) */
-function noHandoverReason(job, j) {
-  return [
+function noHandoverReason(job, j, lang = "cs") {
+  const cs = [
     `MNCAD agent kit (R24): zakázka ${job} běží a ještě nebylo PŘEDÁNÍ – ukončení je zablokované. Výsledek předává MNCAD protokolem: předat (pdf step odkaz …) – MNCAD sestaví a podepíše předávací zprávu (predani.txt) a ty odpovíš uživateli jen jí, beze změny.`,
     "Čekáš-li na odpověď uživatele (kóta „?“), předej K POTVRZENÍ – otázky budou ve zprávě. Pokud MNCAD něco neumí: předat blokováno \"důvod\" a nahlas to (mncad report \"…\").",
     ...requestLines(j),
-    `MNCAD agent kit (R24): job ${job} has no handover yet – hand over with předat and answer with the MNCAD handover message unchanged and nothing else.`,
-  ].join("\n");
+  ];
+  return withIntl(lang, cs, {
+    en: `MNCAD agent kit (R24): job ${job} has no handover yet – hand over with předat and answer with the MNCAD handover message unchanged and nothing else.`,
+    de: `MNCAD Agent Kit (R24): Auftrag ${job} läuft und es gibt noch keine ÜBERGABE – das Beenden ist gesperrt. Übergib mit übergeben / předat (pdf step Link …) und antworte nur mit der MNCAD-Übergabenachricht, unverändert und ohne weiteren Text. Kann MNCAD etwas nicht: předat blokováno "Grund" und melde es (mncad report "…").`,
+  }).join("\n");
 }
 
 /** pojistka: pustit jen s hlášením zařazeným a odeslaným (`--final`) */
@@ -303,12 +334,12 @@ export function runStopHook(raw, env = process.env) {
       writeState(marker.out, { reqs: reqsNext, ...tk, fired: (Number(s0.fired) || 0) + 1 });
       return out;
     }
-    return JSON.stringify(block(mismatchReason(marker.job, relOut(marker), fin, lam)));
+    return JSON.stringify(block(mismatchReason(marker.job, relOut(marker), fin, lam, jobLang(marker, env))));
   }
   if (st === "ok") {
     if (freshReq) {
       writeState(marker.out, { reqs: reqsNext, ...tk });
-      return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json)));
+      return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json, jobLang(marker, env))));
     }
     writeState(marker.out, reqs0.length ? { reqs: reqs0, ...tk } : { ...tk });
     return "";
@@ -324,11 +355,11 @@ export function runStopHook(raw, env = process.env) {
   };
   if (st === "none") {
     if (n > MAX_BLOCKS) return fuse("kit.stop-without-handover");
-    return JSON.stringify(block(noHandoverReason(marker.job, r.json)));
+    return JSON.stringify(block(noHandoverReason(marker.job, r.json, jobLang(marker, env))));
   }
   if (st === "mismatch" || st === "forged" || st === "stale") {
     if (n > MAX_BLOCKS) return fuse("kit.answer-mismatch");
-    return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json)));
+    return JSON.stringify(block(reasonFor(marker.job, relOut(marker), r.json, jobLang(marker, env))));
   }
   // kontrolu se nepodařilo spustit: zablokovat s pokynem, po pojistce pustit s varováním (žádné tiché ✓)
   const why = (r.err || r.text).trim().split("\n").pop() || "?";

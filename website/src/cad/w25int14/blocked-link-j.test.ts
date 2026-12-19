@@ -13,7 +13,7 @@ afterAll(() => stores.forEach((s) => s.stop()));
 const jOf = (out: string) => [...out.matchAll(/^J .*$/gm)].map((m) => m[0]).pop() ?? "";
 
 describe.skipIf(!PHP_OK)("J link u BLOKOVÁNO s neověřeným odkazem", () => {
-  it("sdílet + předat blokováno = link=unverified (ne broken), zpráva „neověřen“; odkaz ověřit = verified", async () => {
+  it("sdílet + předat blokováno = odkaz přeověřen v témže běhu (ne broken); odkaz ověřit = verified", async () => {
     const st = (await localStore())!;
     stores.push(st);
     const E = await engine(true);
@@ -24,7 +24,11 @@ describe.skipIf(!PHP_OK)("J link u BLOKOVÁNO s neověřeným odkazem", () => {
     expect(out1).toMatch(/state=blokovano/);
     expect(out1).not.toMatch(/share\.link-broken/);
     const j1 = jOf(out1);
-    expect(j1, out1).toMatch(/ link=unverified /);
+    // od kola 17a `předat blokováno` přeověří QR jako příjemce stejně jako `předat` (a3106d37, w25g/handover-qr.ts): odkaz
+    // se otevře → link=verified z ověření v TOMTO běhu (výpis link ok=1), nikdy broken (integrace kola 17 sladila test)
+    expect(out1).toMatch(/^= L\d+ link .*\bok=1\b/m);
+    expect(j1, out1).toMatch(/ link=verified /);
+    expect(j1).not.toMatch(/ link=broken /);
     expect(j1).toMatch(/ verified=0 /);
     const out2 = E.formatRun(await E.runReport(ws, "odkaz ověřit\npředat", h), { protocol: "full" });
     expect(jOf(out2), out2).toMatch(/ link=verified /);

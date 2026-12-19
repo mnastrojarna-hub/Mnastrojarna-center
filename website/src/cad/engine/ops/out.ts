@@ -487,6 +487,7 @@ async function hostOpenPoints(ctx: OpCtx, d: CadDoc, ids: readonly string[]): Pr
     const s = d.drawings?.find((x) => x.id === sid);
     if (s?.issued && !sameModel(s.issued, mid)) out.push(tr("list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)", s.name));
   }
+  out.push(...(await import("../../w25asm17/drawing-open")).asmDrawingOpenPoints(ctx.ws, docKeyOf(ctx), d)); // kolo 17 (asm, S17-02)
   return out;
 }
 

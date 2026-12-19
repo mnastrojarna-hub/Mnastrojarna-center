@@ -49,7 +49,9 @@ function content(doc: CadDoc): CadDoc {
   const drawings = (rest as CadDoc).drawings?.map((s0) => (s0.meta && "qr" in s0.meta ? { ...s0, meta: Object.fromEntries(Object.entries(s0.meta).filter(([k]) => k !== "qr")) } : s0)).map(bookkeepingOff);
   // záznam posledního protokolu předání (`předat` po `sdílet` – běžné pořadí) není obsah: stav K POTVRZENÍ odkaz nese v kótách „?“
   const ds0 = (rest as CadDoc).dimSources;
-  const ds = ds0?.handover ? { ...ds0, handover: undefined } : ds0;
+  // integrace kola 17 (verd AG17-01 × brána QR): body předání K POTVRZENÍ (`held`) jsou evidence téhož `předat` – ne obsah;
+  // jinak `předat` bez zadání sám zastará odkaz sdílený těsně před ním (QR NEOVĚŘEN, BLOKOVÁNO), w25int17/qr-held-stale
+  const ds = ds0?.handover || ds0?.held ? { ...ds0, handover: undefined, held: undefined } : ds0;
   // evidence kót bez jediné kóty (vznikla jen kvůli záznamu předání) = žádná evidence – jako před `předat`
   const dimSources = ds && !Object.keys(ds.entries ?? {}).length && !Object.entries(ds).some(([k, v]) => k !== "v" && k !== "entries" && v !== undefined) ? undefined : ds;
   // deník zakázky (job) se doplňuje řádky běhu i po sdílení (export, předat) – průběh práce, ne obsah dokumentu v odkazu

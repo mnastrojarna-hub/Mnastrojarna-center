@@ -62,7 +62,7 @@ export const CODES = [
   { code: "share.store-unavailable", level: "error", key: "úložiště krátkých odkazů není dostupné: {0}" },
   { code: "share.long-link", level: "warn", key: "odkaz má {0} znaků – prohlížeč agenta v cloudu přijme nejvýš 4096; krátký odkaz dá „sdílet úložiště“" },
   { code: "share.days-clamped", level: "warn", key: "platnost odkazu zkrácena na {0} dní – úložiště dovolí nejvýš {0} (zadáno {1})" },
-  { code: "share.days-unlimited", level: "error", key: "odkaz v úložišti musí mít omezenou platnost 1–{0} dní – zadejte „dní N“, nebo dlouhý odkaz „sdílet odkazem bez omezení“" },
+  { code: "share.days-unlimited", level: "warn", key: "úložiště trvalé uložení neumí (starší skript na webu nebo Supabase) – odkaz platí {0} dní; pro odkaz bez omezení nahrajte na web aktuální složku cad/share/" },
   { code: "out.check-failed", level: "warn", key: "kontrola souboru: {0}" },
   // vlna 22, bod 22a (fáze 2): soubor STEP / BREP po zpětném načtení neprojde přesnou kontrolou platnosti; od vlny 24 kola 4
   // (TG2-PRESNA-KONTROLA) ✗ – vadný výstup se nevydá jako ✓ ani jako ⚠ „k ověření“
@@ -94,6 +94,8 @@ export const CODES = [
   // závity (vlna 22, body 22a a 22d): ⚠ prvku s vlastním kódem místo feature.warning – přísný režim je umí vynechat jmenovitě
   // (`přísně kromě thread.pitch-nonstandard`); text = hláška prvku (feat/thread-helix.ts, thread-spec.ts)
   { code: "thread.tip-tangent", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "weld.unsupported", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "weld.overhang", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.no-reach", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.wrong-side", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.pitch-nonstandard", level: "warn", key: "prvek „{0}“: {1}" },
@@ -145,6 +147,8 @@ export const CODES = [
   { code: "mate.renumbered", level: "note", key: "vazba {0}: {1} po úpravě dílu ({2})" },
   { code: "mate.restored", level: "note", key: "vazba {0}: ztracená reference {1} znovu nalezena jako {2} – vazba se zase řeší" },
   { code: "asm.instance-duplicate", level: "warn", key: "instance „{0}“ už v sestavě je" },
+  // kolo 17 (asm, S17-07 – w25asm17/empty-part.ts): komponenta z dílu bez tělesa (žádný prvek) – vložení ani kusovník nejsou ✓
+  { code: "asm.empty-part", level: "warn", key: "díl „{0}“ nemá těleso – komponenta je prázdná" },
   // vlna 24, kolo 6 (R4O2-5, R4O2-6 – cad/asm-weld-check.ts): značka svaru sestavy porušuje pravidla zápisu textem (data
   // z JSON / souboru) nebo komponenty spoje se po změně polohy nedotýkají – výstup výkresu je PRACOVNÍ, ne HOTOVO
   { code: "asm.weld-invalid", level: "warn", key: "značka svaru {0}: {1}" },
@@ -302,9 +306,9 @@ export const CODES = [
   // sdílený odkaz (vlna 24, R20 – engine/share-out.ts): snímek v odkazu je starší než dokument
   { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── automatické hlášení a zádrhel od agenta (vlna 25 hl – agent-issue.ts, auto-report.ts) ──
-  { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako anonymizované hlášení: {0}", short: true },
+  { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako hlášení bez tajemství a kontaktů: {0}", short: true },
   { code: "report.off", level: "note", key: "vypnutí automatického hlášení chyb: mimo zakázku platí do „nahlásit zap“, během zakázky se neuplatní (kit.report-disabled)", short: true },
-  { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde anonymizovaně (vypnout: nahlásit vyp)", short: true },
+  { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde bez tajemství a kontaktů (vypnout: nahlásit vyp)", short: true },
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
   { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },

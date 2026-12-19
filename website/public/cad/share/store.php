@@ -7,8 +7,10 @@
  * prohlížeč z kódu pomalým výpočtem (PBKDF2, 1 200 000 iterací) odvodí i id, pod kterým blob uloží – server zná jen
  * id, z něhož kód ani klíč rychle zjistit nejde.
  *
- *   GET    ?ping                                  → {"ok":true,"v":2,"max_bytes":…,"chunk_bytes":…,"max_days":90}
- *   POST   ?days=1..90&total=<bajtů>[&id=<id>]  (tělo = blob nebo jeho 1. část, Content-Type: application/octet-stream)
+ *   GET    ?ping                                  → {"ok":true,"v":3,"max_bytes":…,"chunk_bytes":…,"max_days":90,"perm":true}
+ *   POST   ?days=0..90&total=<bajtů>[&id=<id>]  (tělo = blob nebo jeho 1. část, Content-Type: application/octet-stream)
+ *                                                 days=0 = trvalé uložení (bez vypršení; v = 3, "perm":true) – meta
+ *                                                 exp = 0, perm = true; úklid ho nemaže, zneplatnit jde tokenem smazání
  *                                                 → 201 {"id","del","exp","size","done"}
  *                                                 id = 11 znaků base58 odvozených prohlížečem z kódu; 409 id_taken, když
  *                                                 už existuje NEBO kdykoli dřív existovalo (prohlížeč vylosuje nový kód).
@@ -187,11 +189,11 @@ function mn_random_bytes($n, $secret = true)
 @ini_set('zlib.output_compression', '0'); // délka odpovědi = velikost obsahu (Content-Length)
 
 // ───────── nastavení ─────────
-const MN_MAX_BYTES = 25 * 1024 * 1024;   // největší sdílený (šifrovaný) dokument
-const MN_MAX_DAYS = 90;                  // nejdelší platnost
+const MN_MAX_BYTES = 200 * 1024 * 1024;  // největší sdílený (šifrovaný) dokument (env MN_SHARE_MAX_BYTES)
+const MN_MAX_DAYS = 90;                  // nejdelší omezená platnost (days=0 = trvale, bez vypršení)
 const MN_CHUNK_MAX = 8 * 1024 * 1024;    // největší část jednoho požadavku (menší, je-li post_max_size menší)
 const MN_RATE_COUNT = 40;                // nových sdílení za hodinu z jedné IP
-const MN_RATE_BYTES = 300 * 1024 * 1024; // nahraných bajtů za hodinu z jedné IP
+const MN_RATE_BYTES = 500 * 1024 * 1024; // nahraných bajtů za hodinu z jedné IP
 const MN_RATE_WINDOW = 3600;
 const MN_MISS_COUNT = 120;               // dotazů na neexistující id za hodinu z jedné IP (hádání odkazů)
 const MN_QUOTA_BYTES = 3 * 1024 * 1024 * 1024; // celkem uložených dat
@@ -215,6 +217,13 @@ function mn_max_bytes() { return mn_env_int('MN_SHARE_MAX_BYTES', MN_MAX_BYTES);
 function mn_rate_count() { return mn_env_int('MN_SHARE_RATE', MN_RATE_COUNT); }
 function mn_miss_count() { return mn_env_int('MN_SHARE_MISS', MN_MISS_COUNT); }
 function mn_quota() { return mn_env_int('MN_SHARE_QUOTA', MN_QUOTA_BYTES); }
+/** Vypršel záznam? Trvalé sdílení (days=0: perm, exp 0) nevyprší nikdy – zmizí jen zneplatněním tokenem smazání. */
+function mn_expired($m, $now)
+{
+    if (!\is_array($m)) return true;
+    if (!empty($m['perm'])) return false;
+    return (int)(isset($m['exp']) ? $m['exp'] : 0) < $now;
+}
 
 // ───────── odpovědi ─────────
 function mn_json($status, array $data, array $extra = [])
@@ -387,7 +396,7 @@ function mn_gc($force = false)
             $m = mn_read_meta("$d/$f");
             // právě zakládaný záznam (soubor už existuje, obsah se teprve zapisuje) není poškozený – nechat být
             if (!$m && ($t = @filemtime("$d/$f")) !== false && $now - $t < 60) continue;
-            $dead = !$m || (isset($m['exp']) ? $m['exp'] : 0) < $now || (empty($m['done']) && (isset($m['created']) ? $m['created'] : 0) + MN_PARTIAL_TTL < $now);
+            $dead = !$m || mn_expired($m, $now) || (empty($m['done']) && (isset($m['created']) ? $m['created'] : 0) + MN_PARTIAL_TTL < $now);
             // hotový obsah po vypršení → náhrobek „vypršel“; poškozený záznam s obsahem → „zneplatněn“; nedokončené bez náhrobku
             if ($dead) mn_remove($id, $m ? (!empty($m['done']) ? 'x' : '') : (is_file("$d/$id.bin") ? 'r' : ''), (int)(isset($m['exp']) ? $m['exp'] : 0));
             else $usage += (int)(isset($m['total']) ? $m['total'] : 0);
@@ -1023,7 +1032,7 @@ if ($method === 'GET' && isset($_GET['diag'])) {
     @\unlink($probe);
     mn_json(200, [
         'ok' => $writable && $rnd[0] !== 'weak',
-        'v' => 2,
+        'v' => 3,
         'php' => \PHP_VERSION,
         'sapi' => \PHP_SAPI,
         'storage' => $where,
@@ -1039,7 +1048,8 @@ if ($method === 'GET' && isset($_GET['ping'])) {
     mn_data_dir();
     mn_gc();
     // v = 2: POST přijme id odvozené prohlížečem z kódu odkazu (?id=, 11 znaků base58)
-    mn_json(200, ['ok' => true, 'v' => 2, 'max_bytes' => mn_max_bytes(), 'chunk_bytes' => mn_chunk_bytes(), 'max_days' => MN_MAX_DAYS]);
+    // v = 3: days=0 = trvalé uložení bez vypršení (perm)
+    mn_json(200, ['ok' => true, 'v' => 3, 'max_bytes' => mn_max_bytes(), 'chunk_bytes' => mn_chunk_bytes(), 'max_days' => MN_MAX_DAYS, 'perm' => true]);
 }
 
 // ověření podpisu štítku původu (vlna 25, A10): platí jen s nezměněnými uloženými bajty a nezměněným štítkem
@@ -1051,7 +1061,7 @@ if ($method === 'GET' && isset($_GET['origin'])) {
     $p = mn_paths($id);
     $m = mn_read_meta($p['meta']);
     if (!$m || empty($m['done']) || !is_file($p['bin'])) mn_miss_reply(404, 'not_found');
-    if ((int)$m['exp'] < time()) mn_fail(410, 'expired');
+    if (mn_expired($m, time())) mn_fail(410, 'expired');
     if (empty($m['origin']) || empty($m['osig'])) mn_json(200, ['ok' => true, 'signed' => false]);
     $sha = hash_file('sha256', $p['bin']);
     $why = '';
@@ -1080,7 +1090,7 @@ if ($method === 'GET') {
         mn_miss_reply(404, 'not_found');
     }
     $now = time();
-    if ((int)$m['exp'] < $now) {
+    if (mn_expired($m, $now)) {
         mn_remove($id, 'x', (int)$m['exp']);
         mn_fail(410, 'expired', ['exp' => (int)$m['exp']]);
     }
@@ -1089,9 +1099,15 @@ if ($method === 'GET') {
     header('Content-Type: application/octet-stream');
     header('Content-Length: ' . $size);
     header('Content-Disposition: attachment; filename="mncad-share.bin"');
-    header('Cache-Control: private, max-age=' . max(0, min(3600, (int)$m['exp'] - $now)));
-    header('X-Share-Expires: ' . (int)$m['exp']);
+    header('Cache-Control: private, max-age=' . (!empty($m['perm']) ? 3600 : max(0, min(3600, (int)$m['exp'] - $now))));
+    header('X-Share-Expires: ' . (!empty($m['perm']) ? 0 : (int)$m['exp']));
     header("Content-Security-Policy: default-src 'none'; sandbox");
+    // velký obsah (stovky MB) se posílá proudem po částech – žádná vyrovnávací paměť výstupu, žádný časový limit skriptu;
+    // readfile soubor do paměti PHP nenačítá (memory_limit hostingu stačí i na 200 MB)
+    if (\function_exists('ob_get_level')) {
+        while (\ob_get_level() > 0) @\ob_end_clean();
+    }
+    if (\function_exists('set_time_limit')) @\set_time_limit(0);
     readfile($p['bin']);
     exit;
 }
@@ -1157,7 +1173,7 @@ if ($method === 'POST') {
     if ($clientId !== '' && !mn_valid_client_id($clientId)) mn_fail(400, 'invalid_id');
     $days = mn_int_param('days');
     $total = mn_int_param('total');
-    if ($days === null || $days < 1 || $days > MN_MAX_DAYS) mn_fail(400, 'invalid_days', ['max_days' => MN_MAX_DAYS]);
+    if ($days === null || $days < 0 || $days > MN_MAX_DAYS) mn_fail(400, 'invalid_days', ['max_days' => MN_MAX_DAYS]);
     if ($total === null || $total < 1) mn_fail(400, 'invalid_total');
     if ($total > mn_max_bytes()) mn_fail(413, 'too_large', ['max_bytes' => mn_max_bytes()]);
     if ($len > $total) mn_fail(413, 'too_large', ['max_bytes' => mn_max_bytes()]);
@@ -1171,7 +1187,8 @@ if ($method === 'POST') {
     if (($retry = mn_rate(max(0, $len), true)) !== null) mn_fail(429, 'rate_limited', [], ['Retry-After: ' . $retry]);
     $tok = mn_rand62(24);
     $now = time();
-    $m = ['v' => 1, 'exp' => $now + $days * 86400, 'del' => hash('sha256', $tok), 'total' => $total, 'created' => $now, 'done' => false];
+    $m = ['v' => 1, 'exp' => $days === 0 ? 0 : $now + $days * 86400, 'del' => hash('sha256', $tok), 'total' => $total, 'created' => $now, 'done' => false];
+    if ($days === 0) $m['perm'] = true; // trvale: bez vypršení, úklid ho nemaže
     $origin = mn_origin_header();
     if ($origin !== '') $m['origin'] = $origin;
     if ($clientId !== '') {

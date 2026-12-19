@@ -265,7 +265,7 @@ describe("sdílení – cesta podle volby (engine/share-out.ts)", () => {
     expect(calls).toEqual([]);
   });
 
-  it("regrese: platnost nad limit úložiště → ⚠ share.days-clamped (odkaz platí 90 dní); úložiště bez omezení → ✗ bez dotazu na úložiště", async () => {
+  it("regrese: platnost nad limit úložiště → ⚠ share.days-clamped (odkaz platí 90 dní); bez omezení u starého úložiště → krátký odkaz na 90 dní s ⚠ share.days-unlimited (kolo 17e)", async () => {
     let calls = fakeStore({ ping: true });
     const r = await shareWithPolicy(d, { days: 200, view: "model", want: "store", base: BASE, store: STORE }, note);
     expect(r).toMatchObject({ mode: "self" });
@@ -277,15 +277,17 @@ describe("sdílení – cesta podle volby (engine/share-out.ts)", () => {
     expect(notes.map((n) => n.code)).toEqual(["share.days-clamped"]);
     notes.length = 0;
     resetShareProbe();
-    calls = fakeStore({ ping: true });
-    expect(await shareWithPolicy(d, { days: null, view: "model", want: "store", base: BASE, store: STORE }, note)).toBeNull();
+    calls = fakeStore({ ping: true }); // starší skript úložiště (?ping v = 1, bez trvalého uložení)
+    const u = await shareWithPolicy(d, { days: null, view: "model", want: "store", base: BASE, store: STORE }, note);
+    expect(u?.mode).toBe("self");
+    expect(Math.round((u!.exp! - Date.now()) / 86_400_000)).toBe(90);
     expect(notes).toEqual([{ code: "share.days-unlimited", args: [90] }]);
-    expect(calls).toEqual([]); // rozhodnuto bez sítě – nejde o odmítnutí serverem
+    expect(new URL(calls.find((c) => c.method === "POST")!.url).searchParams.get("days")).toBe("90");
     notes.length = 0;
-    const l = await shareWithPolicy(d, { days: null, view: "model", want: "store", orLink: true, base: BASE, store: STORE }, note);
-    expect(l?.mode).toBe("link");
-    expect(notes.map((n) => n.code)).toEqual(["share.fallback-link"]);
-    expect(notes[0].text).toMatch(/bez omezení platnosti nemůže být odkaz v úložišti/);
+    // výchozí sdílet bez omezení: totéž – krátký odkaz přes úložiště, ne celý dokument v odkazu
+    const a = await shareWithPolicy(d, { days: null, view: "model", want: "auto", base: BASE, store: STORE }, note);
+    expect(a?.mode).toBe("self");
+    expect(notes.map((n) => n.code)).toEqual(["share.days-unlimited"]);
   });
 
   it("regrese: text nedostupného úložiště uvádí adresu, na kterou se šlo (CLI --share-store), ne /cad/share/", async () => {

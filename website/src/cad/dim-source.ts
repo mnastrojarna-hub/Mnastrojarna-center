@@ -21,8 +21,10 @@
  * Čisté funkce bez jádra – výpočet listů (pohledy pro hodnoty kót) dělá obsluha `engine/ops/handover.ts`.
  */
 import { askForCheck, type AskOpts } from "./handover-ask";
+import { heldOf, heldStepNote } from "./w25verd17/held";
 import { readerDirected } from "./w25r24c/handover-sentence";
 import { tr } from "./i18n";
+import { isConfirmOpen } from "./w25k17z/confirm-open"; // kolo 17a
 import type { CadDoc, DrawingAnnotation } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 import { partOf } from "./w25a21e/dim-part"; // vlna 25 kolo 8: „?“ jen u části kóty
@@ -49,7 +51,7 @@ export type HandoverState = "hotovo" | "k-potvrzeni" | "blokovano";
 export type HandoverCounts = { match: number; mismatch: number; missing: number; illegible: number; estimate: number; change: number; unjustified: number; /** vlna 25 kolo 4 (A21, w25gui/brief-check.ts): rozměry bez zdroje / doplněné agentem */ added?: number };
 export type HandoverRecord = { at: string; state: HandoverState; counts: HandoverCounts; open: number; job?: string };
 /** údaje v dokumentu (`CadDoc.dimSources`): zapsané zdroje kót (klíč `listId|kóta`) a poslední předání */
-export type DimSourceDoc = { v: 1; entries: Record<string, DimSrcEntry>; handover?: HandoverRecord };
+export type DimSourceDoc = { v: 1; entries: Record<string, DimSrcEntry>; handover?: HandoverRecord; /** kolo 17 (verd): body předání K POTVRZENÍ (A21) pro stav výstupu – w25verd17/held.ts */ held?: string[] };
 
 /** stav řádku kóty v protokolu předání */
 export type DimRowStatus = "ok" | "estimate" | "customer" | "change" | "unjustified" | "unmarked";
@@ -144,7 +146,9 @@ export function dimLegendLines(doc: Pick<CadDoc, "dimSources" | "drawings">, she
 /** text upozornění do hlavičky STEP (ASCII) – null = žádná kóta k potvrzení */
 export function stepNotice(doc: Pick<CadDoc, "dimSources" | "drawings">): string | null {
   const n = pendingDims(doc).length;
-  return n ? `MNCAD R23 TO BE CONFIRMED: ${n} dimension(s) marked ? (estimate or supplied by customer)` : null;
+  const h = doc.dimSources?.held?.length ?? 0; // kolo 17 (verd, AG17-01): body předání K POTVRZENÍ
+  if (!n && !h) return null;
+  return `MNCAD R23 TO BE CONFIRMED: ${[...(n ? [`${n} dimension(s) marked ? (estimate or supplied by customer)`] : []), ...(h ? [heldStepNote(h)] : [])].join("; ")}`;
 }
 
 /** STEP s upozorněním R23 v FILE_DESCRIPTION (jako revize modelu – engine/files.ts stampStepRev); bez kót k potvrzení beze změny */
@@ -168,7 +172,7 @@ export function stampStepR23(bytes: Uint8Array, doc: Pick<CadDoc, "dimSources" |
 /** otevřené body výstupu výkresu (R21) z R23: kóty k potvrzení a kóty, které otazník ztratily */
 export function dimSourceOpenPoints(doc: CadDoc): string[] {
   const rows = pendingDims(doc);
-  if (!rows.length) return [];
+  if (!rows.length) return heldOf(doc); // kolo 17 (verd, AG17-01): body předání K POTVRZENÍ (w25verd17/held.ts)
   const out = [tr("K POTVRZENÍ (R23): {0} kót s „?“ (odhad / dodá zákazník) – výkres není HOTOVO, dokud je zákazník nepotvrdí: {1}", rows.length, rows.map(([, e]) => askedText(e)).join(", "))];
   for (const s of doc.drawings ?? []) {
     const lost = rows.filter(([k]) => k.startsWith(`${s.id}|`)).filter(([k]) => {
@@ -177,6 +181,7 @@ export function dimSourceOpenPoints(doc: CadDoc): string[] {
     });
     if (lost.length) out.push(tr("R23: kóta k potvrzení bez otazníku na listu „{0}“: {1} – kóta aN odhad / doplní zákazník ji označí znovu", s.name, lost.map(([, e]) => e.label ?? "?").join(", ")));
   }
+  out.push(...heldOf(doc));
   return out;
 }
 
@@ -388,7 +393,7 @@ export function handoverState(i: HandoverInput): { state: HandoverState; counts:
     unjustified: n("unjustified") + n("unmarked"),
     ...(i.added ? { added: i.added } : {}),
   };
-  const otherOpen = i.open.filter((x) => !x.startsWith(tr("K POTVRZENÍ"))).length;
+  const otherOpen = i.open.filter((x) => !isConfirmOpen(x)).length; // kolo 17a (w25k17z/confirm-open.ts): i EN „TO CONFIRM (A21)“
   const blocked = i.errors > 0 || i.solid === "invalid" || i.solid === "unchecked" || counts.unjustified > 0 || counts.mismatch > 0 || (rc.missing ?? 0) > 0 || (i.ref.need && !i.ref.ok) || i.detached.length > 0 || otherOpen > 0;
   const state: HandoverState = blocked ? "blokovano" : counts.estimate + counts.missing + (counts.added ?? 0) > 0 ? "k-potvrzeni" : "hotovo";
   return { state, counts };

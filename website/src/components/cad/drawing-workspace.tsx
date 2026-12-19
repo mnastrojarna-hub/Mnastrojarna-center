@@ -69,6 +69,8 @@ type Props = {
   massKg?: number;
   /** prvky historie, které se nepostavily – otevřený bod výstupu (R21, kolo 6 R4O1-17) */
   failed?: { name: string; error: string }[];
+  /** otevřené body z ⚠ prvků (kolo 17 S17-11) */
+  open?: string[];
   materialLabel: string;
   onClose: () => void;
   /** sdílení odkazem (dialog otevírá aplikace) */
@@ -204,7 +206,7 @@ function loadOpts(): DrawingOptions {
   return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
 }
 
-export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText }: Props) {
+export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
   const mid = useMemo(() => (doc.kind !== "draft" ? modelId(doc) : null), [doc]);
   const [opts, setOpts] = useState<DrawingOptions>(NEW_DRAWING_OPTIONS);
@@ -663,7 +665,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   useEffect(() => {
     if (!res) return;
     if (opts.dimensions === "smart" && smart) {
-      const m = mergeSmart(ann, opts, smart);
+      const m = mergeSmart(ann, opts, smart, false, res.views);
       if (!m) return;
       setAnn(m.annotations);
       setOpts((o) => ({ ...o, smartGen: m.gen }));
@@ -677,7 +679,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   }, [res]);
   const regenSmart = () => {
     if (!smart) return;
-    const m = mergeSmart(ann, opts, smart, true)!;
+    const m = mergeSmart(ann, opts, smart, true, res?.views)!;
     setAnn(m.annotations);
     setOpts((o) => ({ ...o, smartGen: m.gen, smartOff: [] }));
     markDirty();
@@ -772,7 +774,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
     // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12), prvky, které se nepostavily
     // (kolo 6, R4O1-17) – stav výstupu „pracovní“; značky svarů sestavy: pravidla dat + dotyk komponent spoje v jádře (vlna 24,
     // kolo 6 – R4O2-5, R4O2-6); zastaralé kopie dílů v sestavě (údaje z vložení) – jako textová cesta (int3)
-    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, { extras: { ...(failed?.length ? { failed } : {}) } }, { clearance: (req) => cad.clearance(req) })), ...(staleCopies ?? []).map((c) => c.why)];
+    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, { extras: { ...(failed?.length ? { failed } : {}), ...(open?.length ? { open } : {}) } }, { clearance: (req) => cad.clearance(req) })), ...(staleCopies ?? []).map((c) => c.why)];
     // štítek původu (vlna 25, 4a.3): dokument se zakázkou nebo importem – razítko NATIVNÍ / S IMPORTEM / NEOVĚŘENO
     const origin = (await import("@/cad/engine/provenance-replay")).exportOriginFor(doc);
     const r = await gateOutput(list, f, (ss) => (!exportAll || f === "csv" ? drawingFile(ss[0].out, f, fo) : drawingFileSheets([...ss], f, fo)), { agent: false, extra: [...tol, ...docOpen], ...(bom?.length ? { bomRows: bom.length } : {}), ...(origin ? { origin } : {}) });

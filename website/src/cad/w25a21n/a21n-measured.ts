@@ -9,6 +9,6 @@
 //  · odchylky 40/40 ne HOTOVO (39 BLOKOVÁNO, 1 K POTVRZENÍ),
 //  · správné modely 48/48 HOTOVO (100 %, z toho T05 12/12), 0 BLOKOVÁNO,
 //  · nesrozumitelné 6/7 K POTVRZENÍ; wu1 (odkaz na náčrt z porady bez slova změny rozměru) dopadl HOTOVO – nalezená mezera, neladěno.
-export const HOLDW_MEASURED: Record<string, string> = {
-  "wu1-cs-nacrt": "HOTOVO",
-};
+// Kolo 17 (stopa verd): wu1 opraveno (w25verd17/vague-ref.ts – odkaz na náčrt / přílohu / poradu bez podkladu = K POTVRZENÍ);
+// tím se z wu1 stal viděný případ – pin odebrán, případ hlídá w25verd17/verd17-kernel.test.ts a vague-ref.test.ts.
+export const HOLDW_MEASURED: Record<string, string> = {};

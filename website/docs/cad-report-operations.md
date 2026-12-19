@@ -1,6 +1,6 @@
 # Provoz hlášení a páteční opravy MNCADu
 
-Uživatel nebo agent odešle anonymizovaný problém přes [formulář](https://www.mnastrojarna.cz/cad/report/) nebo `mncad report --input report.json`. Fronta v Supabase je soukromá. Týdenní nasazení zůstává samostatný krok správce.
+Uživatel nebo agent odešle problém (bez tajemství a kontaktů; zákaznické soubory se nepřikládají) přes [formulář](https://www.mnastrojarna.cz/cad/report/) nebo `mncad report --input report.json`. Fronta v Supabase je soukromá. Týdenní nasazení zůstává samostatný krok správce.
 
 ## Hlavní cesta: páteční naplánovaná úloha (od 11. 12. 2026)
 
@@ -31,7 +31,7 @@ Výsledný `queue.json` má oprávnění 0600. Při chybě čtení nebo neplatn�
 
 ## Záložní cesta: vytvoření návrhu na vlastním stroji
 
-Databázové čtení spouštějte pod samostatným účtem. Asistenta provozujte pod vyhrazeným účtem nebo v kontejneru s vlastní kopií repozitáře, omezenou anonymizovanou dávkou a přihlášením do služby asistenta. Provozní tajemství, privátní pracovní adresáře a přístup ke GitHubu nebo Supabase držte mimo pracovníka. Důvěryhodný krok občerství místní `origin/main` a předá pouze omezený soubor fronty. `CAD_FEEDBACK_ASSISTANT` nastavte na `codex` nebo `claude`.
+Databázové čtení spouštějte pod samostatným účtem. Asistenta provozujte pod vyhrazeným účtem nebo v kontejneru s vlastní kopií repozitáře, omezenou dávkou hlášení a přihlášením do služby asistenta. Provozní tajemství, privátní pracovní adresáře a přístup ke GitHubu nebo Supabase držte mimo pracovníka. Důvěryhodný krok občerství místní `origin/main` a předá pouze omezený soubor fronty. `CAD_FEEDBACK_ASSISTANT` nastavte na `codex` nebo `claude`.
 
 Spouštěč připraví jednu pracovní kopii pro pražský den a drží zámek proti souběhu. K přezkoumání zůstává kopie a soukromé závěrečné shrnutí asistenta. `CAD_FEEDBACK_DIR` určuje soukromou pracovní složku asistenta a `CAD_FEEDBACK_QUEUE_FILE` vstupní soubor z důvěryhodného kroku. Spouštěč čeká na lokální, již připravenou dávku.
 
@@ -106,7 +106,7 @@ Je-li fronta prázdná, pracovní kopie nevznikne. Selže-li asistent po založe
 
 ## Kontrola návrhu a týdenní vydání
 
-1. Porovnejte změny na větvi `repair/cad-feedback-YYYY-MM-DD` s načteným základem. Prověřte obsah proti anonymizované reprodukci a spusťte cílené zkoušky i příslušnou širší kontrolu. U exportu znovu načtěte výstup v MNCADu.
+1. Porovnejte změny na větvi `repair/cad-feedback-YYYY-MM-DD` s načteným základem. Prověřte obsah proti reprodukci z hlášení a spusťte cílené zkoušky i příslušnou širší kontrolu. U exportu znovu načtěte výstup v MNCADu.
 2. Otevřete návrh PR s popisem opravy a výsledkem zkoušek. Do souborů, popisu PR ani výpisů CI nevkládejte frontu, původní texty, interní ID, pracovní cesty, zákaznická data ani tajemství. Syntetickou reprodukci lze přiložit po kontrole obsahu.
 3. V soukromé frontě označte přijatý případ `triaged`: hlavní cesta (páteční úloha) tokenem `node website/scripts/cad-report-queue.mjs --set-status triaged --id <uuid>`, záložní cesta přes `psql` funkcí `cad_agent_set_report_status` s oddělenou rolí `cad_agent_report_maintainer`. Stav `resolved` patří ověřené přijaté opravě, `dismissed` posouzenému nerelevantnímu případu nebo duplikátu. Odůvodnění uchovávejte v soukromé frontě. Neověřený případ ponechte `new`.
 4. Správce při týdenním vydání schválí a sloučí ověřené PR. Sestaví a publikuje web standardním postupem. Migraci zavádí samostatně podle [postupu projektu CAD](../../supabase-cad/README.md). Časovač nastaví po potvrzení migrace, soukromého čtení a přihlášení asistenta.

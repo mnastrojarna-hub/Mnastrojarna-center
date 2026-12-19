@@ -1,7 +1,7 @@
 /**
  * Vlna 25 kolo 7 (qr, ver5 bod 10, cizí agent T02): pole `actual` automatického hlášení neslo šablonu kódu se zástupci
  * „{0}“ (handover.pending, op.failed …) – hlášení tak ztrácelo obsah. Zástupce se vyplní argumentem vytaženým z textu záznamu
- * (engine/codes.ts `codeArgs`), maskovaným jako příkaz (`maskCommand`: názvy, uvozovky, soubory, cesty a dlouhá čísla → *);
+ * (engine/codes.ts `codeArgs`), očištěným jako příkaz (`maskCommand` → `redactSecrets`: jen tajemství a kontakty, kolo 17c);
  * argument, který z textu vytáhnout nejde, je „*“. Žádná zákaznická data, žádný nevyplněný zástupce.
  */
 import { codeArgs } from "../engine/codes";

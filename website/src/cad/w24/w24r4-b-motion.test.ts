@@ -143,12 +143,13 @@ describe("se skutečným jádrem", async () => {
     sigs.length = 0;
     const r = await runScript(new MemoryWorkspace(), `${PASS}\npohyb graf\npohyb graf vůle\npohyb graf síla`, hostOf(true));
     const out = formatConsole(r);
-    expect(out).toMatch(/Grafy studie: vůle \(Vůle, mm\)/);
+    // vlna 25 kolo 17 (S17-13): kinematika má i graf polohy komponent (první v seznamu)
+    expect(out).toMatch(/Grafy studie: poloha \(Poloha komponent, mm\) · vůle \(Vůle, mm\)/);
     // vlna 24 kolo 6 (REG4-3-2): graf má i zjemněné minimum mezi kroky (0 mm v t = 0,5 s) – dřív jen 40; 10; 110
     expect(out).toMatch(/Graf „Vůle“ \[mm\] – 4 hodnot, t 0–2 s:/);
     expect(out).toMatch(/„Deska“ × „Kolík“: min 0 \(t = 0,5 s\) · max 110 \(t = 2 s\) · začátek 40 · konec 110/);
     expect(out).toMatch(/ {4}40; 0 \(t = 0,5 s, zjemněno mezi kroky 0 a 1\); 10; 110/);
-    expect(out).toMatch(/✗ .*graf „síla“ má jen dynamická studie \(pohyb dynamika\) – grafy této studie: vůle/);
+    expect(out).toMatch(/✗ .*graf „síla“ má jen dynamická studie \(pohyb dynamika\) – grafy této studie: poloha, vůle/);
     expect(sigs).toContainEqual({ open: true, graph: "clearance" });
   }, 240_000);
 

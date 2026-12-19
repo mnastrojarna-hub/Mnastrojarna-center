@@ -55,7 +55,8 @@ describe("pružina tabulka v enginu (bez aplikace)", () => {
     expect(docAction("spring.table")).not.toBeNull();
     expect(docAction("weld.weldTable")).toBeNull();
     const ws = new MemoryWorkspace();
-    const r = await runScript(ws, "nový díl P\nkvádr 10 10 10\nakce sheet.svg", cli());
+    // integrace kola 17: sheet.svg a svar tabulka umí od kola 17 i CLI (shdx S17-10, w25shdx17/cli-actions.ts) – akce jen aplikace je kusovník řezů
+    const r = await runScript(ws, "nový díl P\nkvádr 10 10 10\nakce weld.cutList", cli());
     expect(r.entries.some((e) => e.code === "host.app-only")).toBe(true);
   });
 });

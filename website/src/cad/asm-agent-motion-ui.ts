@@ -11,6 +11,7 @@ import { tr } from "./i18n";
 import type { MotionResult } from "./motion";
 import { clearanceOf, clearancePoints, type ClearancePoint } from "./motion-clearance";
 import { dynCharts, isDyn } from "./motion-dynamic-report";
+import { kinCharts } from "./w25shdx17/kin-graph";
 import { betweenHits, betweenLabel, bestMinPair, clashMid, jumpStep, minMid } from "./motion-goto";
 import type { CadDoc, Placement } from "./types";
 
@@ -28,7 +29,8 @@ const graphWord = (k: MotionGraphKey): string => ({ pos: tr("poloha"), vel: tr("
 
 /** řady grafu studie: dynamika (poloha těžiště, rychlost, zrychlení, síly pružin) a sledovaná vůle */
 function graphs(res: MotionResult, doc: CadDoc): { key: MotionGraphKey; label: string; unit: string; t: number[]; series: { name: string; values: (number | null)[]; pts?: ClearancePoint[] }[] }[] {
-  const out: ReturnType<typeof graphs> = isDyn(res) ? dynCharts(res, doc).map((c) => ({ key: c.key, label: c.label, unit: c.unit, t: c.t, series: c.series.map((s) => ({ name: s.name, values: s.values })) })) : [];
+  // kolo 17 (S17-13): kinematika má graf polohy komponent (w25shdx17/kin-graph.ts)
+  const out: ReturnType<typeof graphs> = (isDyn(res) ? dynCharts(res, doc) : kinCharts(res, doc)).map((c) => ({ key: c.key, label: c.label, unit: c.unit, t: c.t, series: c.series.map((s) => ({ name: s.name, values: s.values })) }));
   const c = clearanceOf(res).clearance;
   const name = (id: string) => doc.components?.find((x) => x.id === id)?.name ?? id;
   const pairs = (c?.pairs ?? []).filter((p) => p.series.some((v) => v !== null && v !== undefined));
@@ -55,7 +57,7 @@ export function motionUiCmd(d: CadDoc, cmd: MotionUiCmd, res: MotionResult | nul
     case "graph": {
       const list = graphs(res!, d);
       if (!cmd.key) {
-        if (!list.length) throw new Error(tr("studie nemá graf veličiny – grafy má dynamická studie (pohyb dynamika: poloha, rychlost, zrychlení, síla pružin) a sledovaná vůle (pohyb vůle \"A\" \"B\")"));
+        if (!list.length) throw new Error(tr("studie nemá graf veličiny – nic se v ní nepohybuje; grafy má poloha komponent (kinematika i dynamika), dynamická studie (pohyb dynamika: rychlost, zrychlení, síla pružin) a sledovaná vůle (pohyb vůle \"A\" \"B\")"));
         log.push(tr("Grafy studie: {0}", list.map((g) => `${graphWord(g.key)} (${g.label}, ${g.unit})`).join(" · ")), tr("zápis: pohyb graf {0}", graphWord(list[0].key)));
         return {};
       }

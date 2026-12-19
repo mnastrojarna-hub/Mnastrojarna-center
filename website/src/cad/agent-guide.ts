@@ -10,8 +10,8 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 > v tabulce příkazů a v příručce:** \`nápověda hledat záložky\` (EN \`help search tabs\`, DE \`hilfe suchen registerkarten\`;
 > také \`nápověda <slova>\`), v CLI \`mncad help search <slova>\` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
-> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z \`předat\` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 1ca1f9c6
+> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z \`předat\` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 5599b4e1
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -626,7 +626,9 @@ spring…) i prvek rozšíření (\`prvek sheet.bend …\`, \`prvek "Zkrut" …\
   a 12 hran …, bez vady.“); model jen z ploch (objem 0) se neodmítá – řádek uvede zkontrolované plochy a hrany.
 - \`prvek sheet.hem edges=… kind=teardrop radius=1 closeAngle=30\` = lem Kapka (ohyb 180° + úhel, rameno šikmo k plechu,
   délka ramene se dopočítá); \`sheet.flange relief=rect|obround reliefWidth=… reliefDepth=…\` platí pro obě polohy materiálu,
-  \`reliefDepth=0\` = tloušťka plechu. \`surf.offset faces=… keepOriginal=ne\` vybrané volné plochy nahradí odsazenými.
+  \`reliefDepth=0\` = tloušťka plechu. \`sheet.flange\` / \`sheet.hem\` bez \`edges\` (nebo \`edges=all\`) = rovné hrany obrysu
+  **horní** plochy plechu (zapíšou se do prvku, protokol je vypíše „hrany nezadány – výchozí …“); hrana tloušťky nebo horní
+  i spodní strana téže hrany = ✗ s vysvětlením. \`surf.offset faces=… keepOriginal=ne\` vybrané volné plochy nahradí odsazenými.
 - \`adv.mirrorFeatures features="Zkrut"\` (název, id nebo \`$last\`; více prvků \`features=["Zkrut","Díra 1"]\`) zrcadlí i prvky
   rozšíření s nástrojovým tělesem (\`adv.twist\`, \`adv.dome\`, \`adv.textOnCyl\`, \`adv.lipGroove\`, \`adv.holesAtPoints\`,
   \`surf.helixSweep\`, \`weld.member\` bez \`separate\`); rovina \`plane=XY|XZ|YZ offset=…\` nebo odkazem \`planeDef={…}\` (má
@@ -784,7 +786,7 @@ tutéž entitu. Entity se zadávají id (\`e1\`), body souřadnicemi nebo odkaze
 | \`měřit skica e1 [e2]\` · \`měřit e1.a e2.b\` (EN \`measure sketch\`) | tytéž řádky jako panel Měřit (délka, vzdálenost, úhel, mezera); skica se nemění |
 | \`kružnice body 0 0 20 0 10 10\` · \`kružnice 2 body 0 0 20 0\` · \`obdélník body 0 0 40 0 10 20\` · \`oblouk středem 0 0 10 0 0 10\` · \`oblouk tečně e1.b 30 10\` · \`drážka oblouk 0 0 20 0 0 20 šířka 8\` | kreslicí nástroje skicáře: kružnice 3 / 2 body, obdélník 3 body (i natočený), oblouk středem (proti směru hodin), tečný oblouk z konce úsečky / oblouku, drážka obloukem (střed, začátek a konec osy, šířka) |
 | \`body ze seznamu [čára / spline / úsečky] [volně] 0 0 10 5 20 0\` (EN \`points from list\`) | seznam souřadnic jako dialog Body ze seznamu (body ukotvené vazbou Pevně, \`volně\` bez ní) |
-| \`skica import "obrys.dxf" [posun 10 0] [hladiny A;B]\` · \`skica import "plan.png" šířka 100 [střed 50 25]\` | DXF do entit skici, obrázek PNG / JPEG jako podklad skici (vstupní soubor: CLI \`--files\`, příloha konzole) |
+| \`skica import "obrys.dxf" [posun 10 0] [hladiny A;B]\` · \`skica import "plan.png" šířka 100 [střed 50 25]\` | DXF do entit skici (vložené bloky INSERT se rozloží – měřítko, natočení, pole; hladina 0 v bloku převezme hladinu vložení), obrázek PNG / JPEG jako podklad skici (vstupní soubor: CLI \`--files\`, příloha konzole) |
 | \`skica dokončit\` · \`skica zavřít\` (EN \`sketch finish / close\`) | ukončí blok skici a zavře editor (jako tlačítka Dokončit / Zavřít); \`zavřít\` prázdnou skicu smaže |
 | \`skica stav\` (EN \`sketch status\`) | výpis stavu dílu se skicami (entity, vazby, st. volnosti, profil) – skicu nezakládá; jiné neznámé slovo za \`skica\` = ✗ \`parse.error\` (nikdy tichá prázdná skica) |
 
@@ -920,6 +922,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    samy nepromítnou – kusovník, list sestavy a \`stav\` to hlásí ⚠ \`asm.stale-copy\` s příkazem \`sestava obnovit "Deska A"\` (\`vše\`,
    \`údaje\` = jen číslo, materiál a druh). Obnova zachová polohu, vazby (čísla ploch se převedou podle geometrie) a přezdívku; číslo
    zadané na komponentě zůstane. GUI: panel komponenty → „Obnovit z dílu“, Kusovník → „Obnovit z dílů“ (týž příkaz).
+   Zastaralou kopii (i po \`upravit\` prvku dílu) hlásí ⚠ \`asm.stale-copy\` také \`kolize\`, \`sestava vazby\` a \`export step\` sestavy
+   (výsledek je pak otevřený bod, J open ≥ 1); skutečná kolize je otevřený bod výkresu sestavy (výstup PRACOVNÍ). \`vložit "Sestava B"\`
+   vloží otevřenou sestavu jako podsestavu (kopii); prázdný díl bez tělesa = ⚠ \`asm.empty-part\`. \`sestava komponenta "K1" číslo "…"\`
+   dá číslo i dalším výskytům téhož dílu (číslo patří dílu, kusovník má jeden řádek).
 10. \`rám formy 296 346 [deska-a 56] [deska-b 56] [upínací 27] [opěrná 36] [rozpěrky 96] [šířka-rozpěrek 56] [vyhazovací 22]
     [kotevní 17] [sloupky 24] [dutina 140 180 30 | bez dutiny] [materiál 1.2311]\` – rám formy v nové záložce.
     Šrouby M12 (upínací → opěrná deska) leží v ose rozpěrek ve čtvrtinách délky; padla-li by čtvrtina do díry vodicího sloupku
@@ -1537,7 +1543,10 @@ jako svar; u housenky volba \`sloučit\` = připojit k dílu jako dřív) a do s
 **hmotnost svarového kovu** (hustota materiálu dílu, jinak 7,85 g/cm³) a **odhad přídavného materiálu** = hmotnost / účinnost
 navaření (135 MAG / 131 MIG 0,9; 111 obalená elektroda 0,6; 136 0,85; 141 TIG 0,98; 121 0,99; \`účinnost 0,8\` přepíše).
 \`stav\` vypíše výsledek pod prvkem (\`→ tupý V s10 · délka 200 mm · průřez 74,56 mm² · … · svarový kov 0,117 kg …\`),
-\`svar tabulka\` (= \`akce tabulka svarů\`) vypíše tabulku všech svarů se součty. Kusovník řezů svary nemění.
+\`svar tabulka\` (= \`akce tabulka svarů\`) vypíše tabulku všech svarů se součty (v CLI i soubor \`<díl>_tabulka_svaru.csv\`).
+Kusovník řezů svary nemění. Rameno koutového svaru musí ležet na druhém dílu: hrana, pod jejímž ramenem plocha druhého dílu
+není (lícující čelo stojiny s okrajem desky, i druhá strana u \`oboustranně\`), se vynechá s ⚠ \`weld.unsupported\` (rameno jen
+zčásti na ploše = ⚠ \`weld.overhang\`); obojí je otevřený bod a výkres dílu je PRACOVNÍ, ne HOTOVO.
 
 **Spoj se zadává** (indexy = popisky F1 / E1 zobrazeného modelu přes všechna tělesa, aktivní těleso první –
 \`window.mncad.hints()\`; nebo pravidlem jako u zaoblení na aktivním tělese; nebo **bodem** \`hrana u x y z\` / \`plocha u x y z\`
@@ -2359,7 +2368,9 @@ jen viditelné entity (volba filtru „Okno vybírá i skryté“ i zakryté); v
 **Výstupy.** \`await window.mncad.action("sheet.dxf")\` spustí akci rozšíření (tlačítko bez prvku v historii) a vrátí
 \`{ log, files: [{ name, mime, bytes, base64 }] }\` – Rozvin → DXF / SVG, Tabulka ohybů, Kusovník řezů (+ CSV), Tabulka
 svarů, Tloušťka stěn, \`sketch.dxf\`. Textem \`akce tabulka ohybů\` (EN \`action bend table\`, DE \`aktion biegetabelle\`)
-– text okna jde do protokolu. \`prvek sheet.dxf\` skončí chybou s odkazem na \`akce\`.
+– text okna jde do protokolu. \`prvek sheet.dxf\` skončí chybou s odkazem na \`akce\`. Bez okna (CLI, \`--out\`) zapíše
+\`akce sheet.dxf\` / \`sheet.svg\` soubor \`<díl>_rozvin.dxf|svg\` (✓ rozvin DXF: … – N ohybů, Š × V mm), \`akce tabulka ohybů\` a
+\`svar tabulka\` vypíšou tabulku do protokolu.
 \`await window.mncad.share({ days: 10, password, from, view: "model" | "drawing", mode: "link" | "store" | "self" })\`
 vytvoří sdílený odkaz (jako tlačítko Sdílet odkazem) a vrátí \`{ url, mode, bytes, exp, message, chars, code?, note? }\`.
 Výchozí je **nejkratší odkaz** \`https://mnastrojarna.cz/s#Ab3kZ9xQ2m\` (\`mode: "self"\`, \`chars\` 36; \`/en/s\`, \`/de/s\`
@@ -2367,11 +2378,12 @@ pro další jazyky): za \`#\` je jen desetimístný kód (\`code\`; base58 bez 0
 Dokument se v prohlížeči zašifruje (AES-256-GCM) a nahraje do úložiště na webu (\`/cad/share/\`); id v úložišti i klíč se
 z kódu odvodí pomalým výpočtem (PBKDF2, 1 200 000 iterací, ~0,3–1 s), kód se na server nikdy neposílá. S heslem se klíč
 odvodí z kódu + hesla – odkaz zůstává stejně krátký a samotný kód dokument neotevře. Platnost 1–90 dní, po ní se obsah
-smaže. Odkaz, který přestal platit (vypršel, odesílatel ho zneplatnil), už pod stejným kódem nikdy neožije – ani s jiným
+smaže; \`days: null\` (bez omezení) = uloženo trvale, dokud se odkaz nezneplatní (úložiště v ≥ 3, \`?ping\` \`"perm":true\`;
+starší skript úložiště → nejdelší platnost 90 dní a \`note\`). Odkaz, který přestal platit (vypršel, odesílatel ho zneplatnil), už pod stejným kódem nikdy neožije – ani s jiným
 obsahem. Sdílení potřebuje stránku na \`https://\` (na \`http://\` prohlížeč šifrování nedovolí; stránka se sdíleným
 odkazem na https přejde sama). \`mode: "store"\` = Supabase (je-li nastavené), \`"link"\` = celý dokument v odkazu
-(dlouhý, bez serveru). Když úložiště neodpovídá nebo je \`days: null\`, vrátí se \`mode: "link"\` a \`note\` říká proč.
-Velké modely (importovaný STEP) do 25 MB po kompresi; nad limit = výjimka s velikostí a limitem. **Tvary odkazu** (všechny
+(dlouhý, bez serveru). Přednost má vlastní úložiště webu (nejkratší odkaz), Supabase je záloha; když žádné úložiště
+neodpovídá, vrátí se \`mode: "link"\` a \`note\` říká proč. Velké modely (importovaný STEP) do 200 MB po kompresi (po částech); nad limit = výjimka s velikostí a limitem. **Tvary odkazu** (všechny
 otevřete \`page.goto(url)\`): \`/s#<KÓD>\` nebo \`/cad#<KÓD>\` (kód; \`/s\` jen přesměruje na \`/cad?kod=1\` a parametr
 z adresy hned zmizí), starší \`/cad#q=<id>.<klíč>\` (úložiště, klíč v odkazu – otevírá se dál), \`/cad#s=1d.…\` (dokument
 v odkazu), \`/cad#r=…\` (Supabase). Znaky přilepené za odkaz (tečka, závorka, uvozovky…) nevadí. Kód lze zadat i ručně:
@@ -3265,14 +3277,17 @@ chyby jsou nepřesnost (zaokrouhlení, záměna průměru a poloměru, posunutá
 
 ### 2. Chybí kóta? Zeptejte se
 
-- Rozměr nevymýšlejte. Zastavte se a zeptejte se zadavatele, například:
+- Rozměr nevymýšlejte. Zeptejte se zadavatele – před \`start\` (mimo zakázku) normálně, například:
   „Na výkrese chybí šířka drážky na Ø40 (přední pohled). Mám ji odhadnout z měřítka výkresu (1:2 → asi 6 mm,
-  přesnost asi ±0,5 mm), nebo ji doplníte?“
+  přesnost asi ±0,5 mm), nebo ji doplníte?“ Během zakázky jen předávací zprávou MNCADu (R24): kótu označte
+  \`kóta aN doplní zákazník\`, \`předat\` – otázku na kótu vloží do zprávy MNCAD (Otázky) a odpověď = zpráva beze změny;
+  vlastní otázka v textu tahu neprojde hákem Stop.
 - Odhad z měřítka jen se zapsaným souhlasem (R23): změřte ho na předloze v měřítku listu (u podkladu ve skice nejdřív
   **Kalibrovat měřítko**) a zapište \`kóta aN odhad "souhlas: uživatel, datum"\` – kóta dostane „?“, výkres je K POTVRZENÍ.
 - Běžíte-li bez člověka a zeptat se nejde: **žádný odhad**. Rozměr modelujte jen jako zástupnou hodnotu tvaru, kótu hned
   označte \`kóta aN doplní zákazník\` („?“ na výkresu, \`missing=\` v hlavičce J), předejte \`předat pdf step\` – výsledek
-  **K POTVRZENÍ** (ne BLOKOVÁNO), STEP s upozorněním R23 – a v odpovědi položte otázku na chybějící rozměr. Mezikroky
+  **K POTVRZENÍ** (ne BLOKOVÁNO), STEP s upozorněním R23 – a odpovězte jen předávací zprávou: otázku na chybějící rozměr
+  v ní už položil MNCAD, vlastní nepřidávejte. Mezikroky
   zakázky (\`mncad run\` bez \`předat\`) STEP ani PDF nevydávají (ℹ \`out.job-interim\`), takže hodnota bez „?“ na disk nejde.
 
 ### 3. Po dokončení – kontrola 1:1 (vždy, i když vše hlásí ✓)
@@ -3443,6 +3458,7 @@ třídí. Nejčastější:
 | \`material.class-conflict\` ⚠ | označení materiálu patří jiné třídě, než podle které se počítá hustota (\`materiál nerez\` po \`materiál ČSN 11 423\`, nabídka Materiál v GUI); označení se samo nemaže | opravit označení, nebo \`materiál <třída označení>\` |
 | \`material.density-assumed\` ⚠ / \`material.class\` ℹ | \`materiál X\` jen označením: hustota zůstává / třída z označení (EN AW-* → hliník, 1.4xxx → nerez, 1.0xxx–1.3xxx, ČSN 1x xxx, S235, C45 → ocel, CuZn → mosaz) | \`materiál hlinik\` + označení |
 | \`asm.stale-copy\` ⚠ | díl změněný po \`vložit\` (prvek, číslo, materiál, druh, výkres) – komponenta je kopie, změna se do sestavy sama nepromítne; hlásí se na řádku změny i u \`kusovník\`, listu sestavy a \`stav\` | \`sestava obnovit "X"\` (\`vše\`, \`údaje\`) |
+| \`asm.empty-part\` ⚠ | komponenta z dílu bez tělesa (žádný prvek) – při \`vložit\`, \`kusovník\` a \`kolize\` (kolo 17) | postavit díl, \`sestava obnovit "X"\`, nebo komponentu odebrat |
 | \`mate.lost\` ✗ / ⚠ | plocha / hrana vazby po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení, komponenta stojí (✗ u kroku, který ji ztratil; ⚠ při \`stav\` a na konci běhu nad otevřeným dokumentem se ztracenou referencí – přísný režim zastaví) | \`sestava vazba N plocha b <plocha>\` / \`sestava vazba N smazat\` |
 | \`mate.in-conflict\` ⚠ | vazba sestavy v konfliktu s důvodem (např. uložená Drážka, jejíž oba konce jsou tatáž plocha) – při \`stav\`, \`kontrola sestava\` a na konci běhu nad načteným dokumentem (\`otevřít\`, \`--open\`, JSON řádek dokumentu); řádek „Vazby:“ stavu i text kontroly uvedou týž důvod jako \`sestava vazby\` | \`sestava vazba N potlačit\` / \`… smazat\`, nebo vazbu zadat znovu se správnými plochami |
 | \`spring.material-mismatch\` ⚠ | pružina z tabulky v dílu, který už má jiné prvky, je z materiálu jiné třídy než díl (\`pružina … materiál 1.4310\` v ocelovém dílu) – hmotnost i razítko dílu počítají s materiálem dílu | pružinu jako samostatný díl (\`nový díl\` + \`pružina …\` – prázdný díl materiál převezme), nebo \`materiál nerez\` |
@@ -3530,14 +3546,14 @@ díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5
 
 ## Automatické hlášení chyb a zádrhelů (\`nahlásit\`, EN \`issue\`, DE \`melden\`)
 
-Každé ✗, ⚠, STOP, pád výpočtu, překročení času i zrušení výpočtu MNCAD **sám** anonymizovaně nahlásí – v konzoli, v CLI
+Každé ✗, ⚠, STOP, pád výpočtu, překročení času i zrušení výpočtu MNCAD **sám** nahlásí (bez tajemství a kontaktů; zákaznické soubory se nepřikládají) – v konzoli, v CLI
 (\`mncad run\`, \`mncad serve\`) i přes \`window.mncad.run\` stejně (jedno místo: src/cad/auto-report.ts). Agent nic nepíše;
 obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STEP / BREP / STL / IGES) nebo převzatý list
 (DXF / PDF), MNCAD pozná a odešle blokaci \`bypass.suspected\` s kódem selhané operace.
 
 | Příkaz | Co dělá |
 | --- | --- |
-| \`nahlásit "popis zádrhele"\` (EN \`issue "…"\` / \`report "…"\`, DE \`melden "…"\`) | zádrh při obsluze → hlášení \`friction\` se stavem relace (počty těles a ploch, poslední kódy); bez názvů a čísel zakázek |
+| \`nahlásit "popis zádrhele"\` (EN \`issue "…"\` / \`report "…"\`, DE \`melden "…"\`) | zádrh při obsluze → hlášení \`friction\` se stavem relace (počty těles a ploch, poslední kódy); text beze změny, MNCAD zamaskuje jen tajemství a kontakty (tokeny, hesla, tajné části odkazů, e-maily, telefony, domovskou složku) |
 | \`nahlásit vyp\` · \`nahlásit zap\` · \`nahlásit stav\` | vypne / zapne / vypíše automatické hlášení (totéž \`nastavení hlášení vyp\`, GUI Nastavení → „Automaticky hlásit chyby MNCADu“) – vypnutí jen mimo zakázku, v zakázce odejde jako \`kit.report-disabled\` |
 | \`mncad run … --no-report\` · \`MNCAD_REPORT=0\` | vypnutí v CLI a \`mncad serve\` – jen mimo zakázku; během zakázky (po \`mncad start\`) se vypnutí ani změna \`MNCAD_REPORT_URL\` neuplatní a pokus odejde jako \`kit.report-disabled\` (platí nastavení ze startu); zakázku MNCAD pozná i bez značky \`.mncad-zakazka.json\` (záloha ve výstupní složce, deník, evidence výstupů, fronta) – smazaná značka odejde jako \`kit.marker-missing\` a vypínače dál neplatí |
 | \`mncad report "popis"\` · \`mncad report --flush\` · \`mncad report --status\` | zádrhel z příkazové řádky / odeslat frontu / stav (výchozí složka \`--out\`, jinak ./mncad-out); kód 0 i tehdy, když hlášení zůstalo bezpečně ve frontě (odejde příště), 1 jen když se zařadit nedá |
@@ -3545,8 +3561,8 @@ obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STE
 | \`mncad zprava [--out DIR] [--json]\` | R24 (kolo 9): znovu zapíše \`predani.txt\` z podepsaného deníku předání \`.mncad-predani.json\` (stejný otisk); upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme (✗ + hlášení \`kit.handover-forged\`), zastaralou (model se od předání změnil) také ne – předej znovu; \`--stop\` volá hák Stop kitu (neúspěch = \`kit.answer-mismatch\`) |
 
 Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI), typ prvku, počty těles a volných ploch a
-příkaz s maskovanými názvy a řetězci (\`nový díl "*"\`, čísla zůstávají). **Nikdy** soubory, geometrii, názvy, odkazy,
-cesty ani osobní údaje. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
+řádek příkazu tak, jak byl napsán (\`poznámka "kalit na 54 HRC"\` zůstane celý). **Nikdy** soubory, geometrii ani celé
+protokoly; tajemství a kontakty (tokeny, hesla, tajné části odkazů, e-maily, telefony, domovskou složku) MNCAD zamaskuje. Volný text zádrhele (\`nahlásit "…"\`, \`mncad report "…"\`, MCP \`nahlasit\`, \`--input\`, formulář) odejde, jak ho agent napsal – technické údaje (materiály, úpravy, tolerance) i názvy zůstanou, maskují se jen tajemství a kontakty. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
 Neodeslané čeká ve frontě (CLI \`--out/mncad-reports.json\`, prohlížeč localStorage) a odejde příště. První odeslání
 vypíše ℹ oznámení; přísný běh končí řádkem \`NEHLÁŠENO: n\` – nula znamená, že každá chyba má potvrzené ID.
 V testech, CI, vývojových sestaveních a při \`npm run mncad\` ze zdrojového stromu se na skutečnou adresu nic neodesílá (jen fronta; vědomě odeslat \`MNCAD_REPORT=1\`). Formát: /cad/report-api.md.
@@ -3720,7 +3736,7 @@ MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
 
 Výsledek: řádek předání \`state=hotovo … origin=native\`, hlavička \`J … verified=1 … origin=native export=ok\`, STEP se štítkem NATIVNÍ; \`mncad overit <STEP> <.mncad>\` vrátí \`verdict=native\`.
 
-Úprava existujícího dokumentu jde také v zakázce: \`mncad start --open mncad-out/Deska.mncad --out mncad-out\` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → \`mncad run … --open mncad-out/Deska.mncad\`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`). \`npx mncad\` musí spustit skutečný balík \`mncad\` – hák kitu odmítne podvržený \`package.json\`, \`.npmrc\` nebo \`node_modules/.bin\`. Zakázku ukončí člověk: \`mncad end\` (uzavře ji i v dokumentu). Předávací zprávu \`predani.txt\` MNCAD podepíše (deník \`.mncad-predani.json\`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme a nahlásí, \`mncad zprava\` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda).
+Úprava existujícího dokumentu jde také v zakázce: \`mncad start --open mncad-out/Deska.mncad --out mncad-out\` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → \`mncad run … --open mncad-out/Deska.mncad\`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`). \`npx mncad\` musí spustit skutečný balík \`mncad\` – hák kitu odmítne podvržený \`package.json\`, \`.npmrc\` nebo \`node_modules/.bin\`. Zakázku ukončí člověk: \`mncad end\` (uzavře ji i v dokumentu). Předávací zprávu \`predani.txt\` MNCAD podepíše (deník \`.mncad-predani.json\`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme a nahlásí, \`mncad zprava\` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda). MCP: \`start\` ve složce s běžící zakázkou v ní pokračuje (značku nepřepíše, nic nehlásí); výpisy s id kót aN (\`kóty zdroje\`, \`výkres stav vše\`) celé vrátí \`run\` s \`"full": true\`, plný protokol s výpisy (a přebytek stručného) MCP zapíše do \`protocol-full.txt\` výstupní složky.
 
 Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`auftrag beginnen zeichnung "Platte"\`,
 \`auftrag status\`, \`auftrag ende\`. Neznámé slovo nebo název bez uvozovek je chyba s nápovědou – nic se netipuje.
@@ -4200,8 +4216,8 @@ symbolickým odkazem (ℹ \`out.renamed\`).
   - \`sdílet odkazem\` = celý dokument v adrese; delší než **4096 znaků** → ⚠ \`share.long-link\` – prohlížeč agenta
     v cloudu delší adresu odmítne, použijte \`sdílet úložiště\`.
   - Platnost: výchozí 10 dní; v úložišti nejvýš **90 dní** – \`sdílet 200 dní\` dá krátký odkaz s platností 90 dní a
-    ⚠ \`share.days-clamped\`. \`sdílet úložiště bez omezení\` = ✗ \`share.days-unlimited\` (bez dotazu na úložiště); bez
-    omezení jen \`sdílet odkazem bez omezení\` (nebo \`sdílet úložiště nebo odkaz bez omezení\` = dlouhý odkaz s ⚠).
+    ⚠ \`share.days-clamped\`. \`sdílet bez omezení\` / \`sdílet úložiště bez omezení\` = krátký odkaz uložený trvale
+    (dokud se nezneplatní); starší skript úložiště trvalé uložení neumí → platnost 90 dní a ⚠ \`share.days-unlimited\`.
     Úložiště, které při nahrávání přestane odpovídat (časový limit jako u \`… odkaz\`), je nedostupné úložiště: u
     \`sdílet úložiště\` ✗ \`share.store-unavailable\`, u výchozího \`sdílet\` dlouhý odkaz s ⚠ \`share.fallback-link\`.
   - Řádek \`O <url> exp=<YYYY-MM-DD|none> mode=self|store|link\` – režim podle skutečného výsledku: \`self\` = vlastní úložiště

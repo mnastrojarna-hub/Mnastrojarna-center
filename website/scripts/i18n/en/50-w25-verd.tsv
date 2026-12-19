@@ -1,0 +1,6 @@
+# vlna 25 kolo 17 (stopa verd) – pravdivé verdikty předání: body A21 na výstupu, materiál nedán, revize po doplňku zadání
+K POTVRZENÍ – otevřené body jsou body předání K POTVRZENÍ (A21) nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}	TO CONFIRM – the open points are handover points TO CONFIRM (A21) or dimensions marked “?” (R23), the file carries the WORKING stamp: {0}
+Revize výkresu: list „{0}“ vydán jako rev. {1} – {2} (ZÁMĚRNÁ ZMĚNA podle doplňku zadání)	Drawing revision: sheet “{0}” issued as rev. {1} – {2} (INTENDED CHANGE per the brief amendment)
+Revize výkresu: list „{0}“ – novou revizi nešlo vydat ({1}); výkres vydat …	Drawing revision: sheet “{0}” – the new revision could not be issued ({1}); výkres vydat …
+doplněk zadání č. {0}: {1}	brief amendment no. {0}: {1}
+zadání říká, že materiál není dán („{0}“) – razítko a hmotnost počítají s materiálem „{1}“, který je jen předpoklad: zeptej se uživatele na materiál (R23), nebo ho zapiš do zadání, když ho uživatel zadal	the brief says the material is not given (“{0}”) – the title block and the mass use the material “{1}”, which is only an assumption: ask the user for the material (R23), or write it into the brief if the user gave it
