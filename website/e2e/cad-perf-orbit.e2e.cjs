@@ -3,7 +3,7 @@
 // výběr dílu kliknutím a posun stromu sestavy. Vypíše tabulku a JSON; s prahy (E2E_PERF_GATE=1) hlídá, aby se výkon nevrátil.
 //
 //   E2E_BASE=http://127.0.0.1:4091 node e2e/cad-perf-orbit.e2e.cjs [soubor.step …]
-//   bez souborů: vygeneruje syntetickou sestavu (scripts/gen-perf-asm.mjs) – E2E_PERF_MB (výchozí 20), složka E2E_BIG_DIR
+//   bez souborů: vygeneruje syntetickou sestavu (scripts/gen-perf-asm.mjs) – E2E_PERF_PARTS (výchozí 300 dílů ≈ 24 MB; 3000 ≈ 250 MB), složka E2E_BIG_DIR
 //   E2E_PERF_JSON=<cesta>  zapíše naměřené hodnoty; E2E_PERF_GATE=1 kontroluje prahy (draw cally, ms/snímek, dlouhé úlohy)
 // Prohlížeč běží se softwarovým WebGL (SwiftShader) – absolutní snímky/s jsou nízké, porovnávají se hlavně poměry a počty.
 const { chromium } = require('playwright');
@@ -17,11 +17,11 @@ const DIR = process.env.E2E_BIG_DIR || os.tmpdir();
 const GATE = process.env.E2E_PERF_GATE === '1';
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 
-function fixture(mb) {
-  const file = path.join(DIR, `mn-perf-${mb}.step`);
+function fixture(parts) {
+  const file = path.join(DIR, `mn-perf-${parts}.step`);
   if (!fs.existsSync(file) || fs.statSync(file).size < 1000) {
     console.log(`… generuji ${path.basename(file)} (jen poprvé)`);
-    execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-asm.mjs'), '--mb', String(mb), '--out', file], { stdio: 'inherit', timeout: 3600000 });
+    execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-asm.mjs'), '--parts', String(parts), '--out', file], { stdio: 'inherit', timeout: 3600000 });
   }
   return file;
 }
@@ -95,43 +95,48 @@ async function measure(browser, file) {
   const cy = box.y + box.height / 2;
 
   // ── otáčení (pravé tlačítko = schéma ZW3D) ──
-  await p.mouse.move(cx, cy);
-  await p.evaluate(() => {
-    window.__mncadRender && window.__mncadRender.reset();
-    window.__raf = [];
-    const loop = (t) => { window.__raf.push(t); if (window.__rafOn) requestAnimationFrame(loop); };
-    window.__rafOn = true;
-    requestAnimationFrame(loop);
-  });
-  const lt1 = await now(p);
-  const tOrbit = Date.now();
-  await p.mouse.down({ button: 'right' });
-  for (let i = 0; i < 90; i++) {
-    await p.mouse.move(cx + Math.sin(i / 9) * 260, cy + Math.cos(i / 13) * 120);
-    await p.waitForTimeout(16);
-  }
-  await p.mouse.up({ button: 'right' });
-  const orbitWall = Date.now() - tOrbit;
-  await p.waitForTimeout(800);
-  const raf = await p.evaluate(() => { window.__rafOn = false; return window.__raf; });
-  const st1 = await rstats(p);
-  res.orbit = {
-    wallMs: orbitWall,
-    frames: st1 ? st1.frames : 0,
-    jsMsPerFrame: st1 && st1.frames ? +(st1.totalMs / st1.frames).toFixed(2) : null,
-    jsMaxMs: st1 ? Math.round(st1.maxMs) : null,
-    calls: st1 && st1.calls,
-    lowFrames: st1 && st1.lowFrames,
-    fps: null,
-    worstFrameMs: null,
-    lt: await longTasks(p, lt1),
+  const orbit = async () => {
+    await p.mouse.move(cx, cy);
+    await p.evaluate(() => {
+      window.__mncadRender && window.__mncadRender.reset();
+      window.__raf = [];
+      const loop = (t) => { window.__raf.push(t); if (window.__rafOn) requestAnimationFrame(loop); };
+      window.__rafOn = true;
+      requestAnimationFrame(loop);
+    });
+    const lt1 = await now(p);
+    const tOrbit = Date.now();
+    await p.mouse.down({ button: 'right' });
+    for (let i = 0; i < 90; i++) {
+      await p.mouse.move(cx + Math.sin(i / 9) * 260, cy + Math.cos(i / 13) * 120);
+      await p.waitForTimeout(16);
+    }
+    await p.mouse.up({ button: 'right' });
+    const orbitWall = Date.now() - tOrbit;
+    await p.waitForTimeout(800);
+    const raf = await p.evaluate(() => { window.__rafOn = false; return window.__raf; });
+    const st1 = await rstats(p);
+    res.orbit = {
+      wallMs: orbitWall,
+      frames: st1 ? st1.frames : 0,
+      jsMsPerFrame: st1 && st1.frames ? +(st1.totalMs / st1.frames).toFixed(2) : null,
+      jsMaxMs: st1 ? Math.round(st1.maxMs) : null,
+      calls: st1 && st1.calls,
+      lowFrames: st1 && st1.lowFrames,
+      fps: null,
+      worstFrameMs: null,
+      lt: await longTasks(p, lt1),
+    };
+    if (raf.length > 2) {
+      const d = raf.slice(1).map((t, i) => t - raf[i]);
+      const span = raf[raf.length - 1] - raf[0];
+      res.orbit.fps = +((raf.length - 1) / (span / 1000)).toFixed(1);
+      res.orbit.worstFrameMs = Math.round(Math.max(...d));
+    }
   };
-  if (raf.length > 2) {
-    const d = raf.slice(1).map((t, i) => t - raf[i]);
-    const span = raf[raf.length - 1] - raf[0];
-    res.orbit.fps = +((raf.length - 1) / (span / 1000)).toFixed(1);
-    res.orbit.worstFrameMs = Math.round(Math.max(...d));
-  }
+  await orbit();
+  // první otáčení po otevření může spadnout do dokreslování posledních dílů – pak se změří znovu
+  if (!res.orbit.frames) { await p.waitForTimeout(1500); await orbit(); }
 
   // ── najetí myší (bez tlačítka – zvýraznění pod kurzorem) ──
   const lt2 = await now(p);
@@ -165,11 +170,20 @@ async function measure(browser, file) {
 }
 
 (async () => {
-  const files = process.argv.slice(2).length ? process.argv.slice(2) : [fixture(Number(process.env.E2E_PERF_MB || 20))];
+  const files = process.argv.slice(2).length ? process.argv.slice(2) : [fixture(Number(process.env.E2E_PERF_PARTS || 300))];
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--max-old-space-size=8192'] });
   const all = [];
   for (const f of files) {
-    const r = await measure(b, f);
+    let r;
+    try {
+      r = await measure(b, f);
+    } catch (e) {
+      // pád karty prohlížeče (nedostatek paměti) je výsledek měření, ne chyba skriptu
+      console.log(`\n${path.basename(f)}: měření selhalo – ${String(e && e.message || e).split('\n')[0]}`);
+      all.push({ file: path.basename(f), mb: +(fs.statSync(f).size / 1048576).toFixed(1), failed: String(e && e.message || e).split('\n')[0] });
+      ok(false, `${path.basename(f)}: sestava otevřena a změřena`);
+      continue;
+    }
     all.push(r);
     console.log(`\n${r.file} (${r.mb} MB): otevření ${r.openMs} ms, paměť JS ${r.heapMB} MB (+${r.heapDeltaMB}), dlouhé úlohy ${r.openLT.n}× Σ${r.openLT.total} ms max ${r.openLT.max} ms`);
     console.log(`   ${r.status}`);
