@@ -15,6 +15,7 @@ import { dofValue, kinResidual, pivotOf, placementOf, poseOf, rigidGroups, type 
 import { devOk, devText, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
 import { getLang, tr } from "./i18n";
 import type { AsmComponent, CadDoc, Mate, Placement } from "./types";
+import { distinctMateNames } from "./w25asm17/mate-names";
 
 /** Konflikt statického přepočtu: vazby, které si odporují, jejich odchylky a u upravené vazby nejbližší dosažitelná hodnota. */
 export type StaticConflict = {
@@ -77,7 +78,9 @@ export function explainConflict(doc: CadDoc, geo: GeoProvider, mates: Mate[], co
   }));
   if (!seeds.size) return null;
   const { groups, vars } = clusterVars(doc, active, seeds, isFixed, ctx);
-  const nm = (id: string) => comps.find((c) => c.id === id)?.name ?? id;
+  const nm0 = (id: string) => comps.find((c) => c.id === id)?.name ?? id;
+  // kolo 17 (asm, S17-08): dvě vazby téhož druhu mezi týmiž komponentami se v hlášení rozliší číslem vazby a plochou
+  const nm = distinctMateNames(mates, active, nm0);
   const byId = new Map(active.map((m) => [m.id, m] as const));
   const hardOf = (m: Mate): number[] => {
     if (m !== focus || m.type === "angle") return m === focus ? [] : (kinResidual(m, ctx) ?? []);
@@ -93,7 +96,7 @@ export function explainConflict(doc: CadDoc, geo: GeoProvider, mates: Mate[], co
     const out: MateDev[] = [];
     for (const id of [...short, ...ids.filter((x) => !short.includes(x))]) {
       const m = byId.get(id);
-      if (m) out.push(mateDev(m, ctx, mateName(m, nm)));
+      if (m) out.push(mateDev(m, ctx, nm.label(m)));
       else if (id.startsWith("spring:")) {
         const s = springs.find((x) => `spring:${x.id}` === id);
         if (s) out.push(springDev(s, s.name));
@@ -104,13 +107,19 @@ export function explainConflict(doc: CadDoc, geo: GeoProvider, mates: Mate[], co
   // U127 (vlna 24): odchylky vazeb v konfliktu v polohách DOKUMENTU (před pokusem řešiče) – hlášení jmenuje skutečně nesplněné vazby
   const ctx0 = kinCtx(new Map((doc.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const)), g);
   // (s upravenou vazbou `focus` platí odchylky v dosažené poloze – „brání: …“ – jako dřív)
-  const docDevs = focus ? [] : conflictIds.flatMap((id) => {
+  const docDevs: MateDev[] = focus ? [] : conflictIds.flatMap((id) => {
     const m = byId.get(id);
-    return m ? [mateDev(m, ctx0, mateName(m, nm))] : [];
+    return m ? [mateDev(m, ctx0, nm.label(m))] : [];
   });
   const out = solveStep(poses, vars, { hard, drive, soft: [] }, { groups, atLimit: "stop", maxIter: 80, describe });
   if (out.status === "ok") return null;
   const ids = [...new Set([...(focus ? [] : conflictIds.filter((id) => byId.has(id))), ...out.short, ...out.blocking])];
+  // kolo 17 (asm, S17-08): polohy se nemění → odchylka každé vazby konfliktu v polohách DOKUMENTU (dřív u vazby, kterou řešič
+  // neoznačil, odchylka v jeho kompromisní poloze: tatáž odchylka 25 mm na řádku vazby a 50 mm ve výpisu vazeb)
+  if (!focus) for (const id of ids) {
+    const m = byId.get(id);
+    if (m && !docDevs.some((x) => x.id === id)) docDevs.push(mateDev(m, ctx0, nm.label(m)));
+  }
   const solverDevs = ((out.info as MateDev[] | undefined) ?? []).filter((d) => !docDevs.some((x) => x.id === d.id));
   const conflict: StaticConflict = { ids, devs: [...docDevs.filter((d) => !devOk(d)), ...solverDevs, ...docDevs.filter(devOk)], cause: out.cause ?? "mates" };
   if (out.status === "stopped" && focus) {

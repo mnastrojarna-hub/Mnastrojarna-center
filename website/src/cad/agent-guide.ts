@@ -920,6 +920,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    samy nepromítnou – kusovník, list sestavy a \`stav\` to hlásí ⚠ \`asm.stale-copy\` s příkazem \`sestava obnovit "Deska A"\` (\`vše\`,
    \`údaje\` = jen číslo, materiál a druh). Obnova zachová polohu, vazby (čísla ploch se převedou podle geometrie) a přezdívku; číslo
    zadané na komponentě zůstane. GUI: panel komponenty → „Obnovit z dílu“, Kusovník → „Obnovit z dílů“ (týž příkaz).
+   Zastaralou kopii (i po \`upravit\` prvku dílu) hlásí ⚠ \`asm.stale-copy\` také \`kolize\`, \`sestava vazby\` a \`export step\` sestavy
+   (výsledek je pak otevřený bod, J open ≥ 1); skutečná kolize je otevřený bod výkresu sestavy (výstup PRACOVNÍ). \`vložit "Sestava B"\`
+   vloží otevřenou sestavu jako podsestavu (kopii); prázdný díl bez tělesa = ⚠ \`asm.empty-part\`. \`sestava komponenta "K1" číslo "…"\`
+   dá číslo i dalším výskytům téhož dílu (číslo patří dílu, kusovník má jeden řádek).
 10. \`rám formy 296 346 [deska-a 56] [deska-b 56] [upínací 27] [opěrná 36] [rozpěrky 96] [šířka-rozpěrek 56] [vyhazovací 22]
     [kotevní 17] [sloupky 24] [dutina 140 180 30 | bez dutiny] [materiál 1.2311]\` – rám formy v nové záložce.
     Šrouby M12 (upínací → opěrná deska) leží v ose rozpěrek ve čtvrtinách délky; padla-li by čtvrtina do díry vodicího sloupku
@@ -3446,6 +3450,7 @@ třídí. Nejčastější:
 | \`material.class-conflict\` ⚠ | označení materiálu patří jiné třídě, než podle které se počítá hustota (\`materiál nerez\` po \`materiál ČSN 11 423\`, nabídka Materiál v GUI); označení se samo nemaže | opravit označení, nebo \`materiál <třída označení>\` |
 | \`material.density-assumed\` ⚠ / \`material.class\` ℹ | \`materiál X\` jen označením: hustota zůstává / třída z označení (EN AW-* → hliník, 1.4xxx → nerez, 1.0xxx–1.3xxx, ČSN 1x xxx, S235, C45 → ocel, CuZn → mosaz) | \`materiál hlinik\` + označení |
 | \`asm.stale-copy\` ⚠ | díl změněný po \`vložit\` (prvek, číslo, materiál, druh, výkres) – komponenta je kopie, změna se do sestavy sama nepromítne; hlásí se na řádku změny i u \`kusovník\`, listu sestavy a \`stav\` | \`sestava obnovit "X"\` (\`vše\`, \`údaje\`) |
+| \`asm.empty-part\` ⚠ | komponenta z dílu bez tělesa (žádný prvek) – při \`vložit\`, \`kusovník\` a \`kolize\` (kolo 17) | postavit díl, \`sestava obnovit "X"\`, nebo komponentu odebrat |
 | \`mate.lost\` ✗ / ⚠ | plocha / hrana vazby po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení, komponenta stojí (✗ u kroku, který ji ztratil; ⚠ při \`stav\` a na konci běhu nad otevřeným dokumentem se ztracenou referencí – přísný režim zastaví) | \`sestava vazba N plocha b <plocha>\` / \`sestava vazba N smazat\` |
 | \`mate.in-conflict\` ⚠ | vazba sestavy v konfliktu s důvodem (např. uložená Drážka, jejíž oba konce jsou tatáž plocha) – při \`stav\`, \`kontrola sestava\` a na konci běhu nad načteným dokumentem (\`otevřít\`, \`--open\`, JSON řádek dokumentu); řádek „Vazby:“ stavu i text kontroly uvedou týž důvod jako \`sestava vazby\` | \`sestava vazba N potlačit\` / \`… smazat\`, nebo vazbu zadat znovu se správnými plochami |
 | \`spring.material-mismatch\` ⚠ | pružina z tabulky v dílu, který už má jiné prvky, je z materiálu jiné třídy než díl (\`pružina … materiál 1.4310\` v ocelovém dílu) – hmotnost i razítko dílu počítají s materiálem dílu | pružinu jako samostatný díl (\`nový díl\` + \`pružina …\` – prázdný díl materiál převezme), nebo \`materiál nerez\` |

@@ -41,7 +41,7 @@ přezdívku „{0}“ už má komponenta „{1}“ – zvolte jinou	component �
 sestava pružina: {0} musí být kladná	assembly spring: {0} must be positive
 sestava pružina: délka na doraz {0} mm musí být menší než volná délka {1} mm	assembly spring: the solid length {0} mm must be smaller than the free length {1} mm
 sestava pružina: neznámá volba „{0}“ – {1}	assembly spring: unknown option “{0}” – {1}
-sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá	assembly: inserts a part from an open tab as a component (mates by text: assembly mate …, see below); “as "K48"” = instance alias – reference in mates instead of #k, shown in [ ] in the tree, not used by the BOM
+sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie)	assembly: inserts a part from an open tab as a component (mates by text: assembly mate …, see below); “as "K48"” = instance alias – reference in mates instead of #k, shown in [ ] in the tree, not used by the BOM · an open assembly is inserted as a subassembly (a copy)
 síla {0} N (c {1} N/mm)	force {0} N (c {1} N/mm)
 síla {0} N (max {1} N)	force {0} N (max {1} N)
 stlačena pod délku na doraz Ln {0} mm (vzdálenost ploch {1} mm, chybí {2} mm)	compressed below the solid length Ln {0} mm (face distance {1} mm, {2} mm short)

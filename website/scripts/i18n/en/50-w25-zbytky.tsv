@@ -9,4 +9,5 @@ tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / n
 tabulka revizí (vpravo nahoře) přes pohled: starší revize lze z tabulky smazat (výkres revize smazat A)	revision table (top right) over a view: older revisions can be deleted from the table (drawing revision delete A)
 větší formát ani menší měřítko listu překryvy nesníží (MNCAD zkusil: {0})	neither a larger sheet size nor a smaller sheet scale reduces the overlaps (MNCAD tried: {0})
 výkres měřítko {0}	drawing scale {0}
+#!dynamic – rada ke kódu drawing.overlap (engine/code-advice.ts, tr(rada))
 prvky listu se překrývají: kótu odsaď (výkres upravit <id> odsazení=…), poznámku, textový popisek i popis díry posuň (výkres upravit <id> posun="dx dy"); formát a měřítko listu měň jen příkazem z „oprava ověřená MNCADem“ v textu hlášení	sheet items overlap: offset the dimension (drawing edit <id> offset=…), shift the note, text or hole callout (drawing edit <id> shift="dx dy"); change the sheet size and scale only with the command from “fix verified by MNCAD” in the report text
