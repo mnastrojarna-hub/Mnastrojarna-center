@@ -1690,18 +1690,23 @@ export function CadApp() {
     setAsmLoading((n) => n + 1);
     // po dávkách: obraz se objeví po první dávce a přibývá (velké sestavy STEP)
     // kolo 17f: překreslení sestavy nejvýš ~3× za sekundu (dávky dílů z více jader by jinak překreslovaly celé okno pořád)
+    // u obří sestavy (tisíce komponent) trvá jedno překreslení i stovky ms – interval se pak prodlouží na 5× jeho dobu,
+    // aby hlavní vlákno při načítání většinu času zůstalo volné (strom, posun, zrušení)
     let tmr: ReturnType<typeof setTimeout> | null = null;
     let first = true;
+    let gap = 300;
     const bump = () => {
       tmr = null;
+      const t0 = performance.now();
       setAsmVer((v) => v + 1);
+      setTimeout(() => void (gap = Math.min(5000, Math.max(300, (performance.now() - t0) * 5))), 0);
     };
     loadAsmParts(need, (res) => {
       for (const r of res) asmCache.current.set(r.key, r.result);
       if (first) {
         first = false;
         bump();
-      } else tmr ??= setTimeout(bump, 300);
+      } else tmr ??= setTimeout(bump, gap);
     })
       .catch((e) => {
         flash((e as Error).message);
