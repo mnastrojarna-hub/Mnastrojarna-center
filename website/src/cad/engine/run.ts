@@ -34,6 +34,7 @@ import { freshenRunDoc } from "./spring-fresh";
 import { statusKv } from "./kv";
 import { ConsoleLog } from "./console";
 import { changedFrom, modelSig } from "./accept";
+import { staleGuard } from "../w25asm17/stale-guard";
 import { MissingInputError, OutPathError, type EngineHost } from "./host";
 import "./ops";
 import { runEngineOp, type OpCtx } from "./ops/registry";
@@ -192,6 +193,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         run.touched = [];
         hooks.opStart?.(op.line, label);
         const t0 = now();
+        staleGuard(op, ctx); // kolo 17 (asm, S17-01): kolize / vazby / export sestavy ze zastaralé kopie dílu = ⚠ na řádku příkazu
         let failed = false;
         try {
           if (!(await runEngineOp(op, ctx))) {
@@ -213,8 +215,11 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         const ins0 = run.inserted?.get(run.doc.name.trim().toLowerCase());
         const ins = ins0 && !ownedElsewhere(ws, run.doc.name, ins0.origin, self) ? ins0.line : undefined;
         const metaChanged = docBefore === run.doc ? [] : partMetaChange(docBefore, run.doc);
-        if ((added.length || metaChanged.length) && run.doc.kind !== "assembly" && run.doc.kind !== "draft" && !ws.asm.stack.length) {
-          const what = [...(added.length ? [tr("geometrie")] : []), ...metaChanged].join(", ");
+        // kolo 17 (asm, S17-01): úprava existujícího prvku (`upravit "Díra 1" diameter=15`) je změna geometrie, i když prvek
+        // přidal tentýž běh (není v `added` znovu)
+        const geoEdit = !added.length && sigBefore !== null && verifyKey(ctx) === keyBefore && modelSig(run.doc) !== sigBefore;
+        if ((added.length || geoEdit || metaChanged.length) && run.doc.kind !== "assembly" && run.doc.kind !== "draft" && !ws.asm.stack.length) {
+          const what = [...(added.length || geoEdit ? [tr("geometrie")] : []), ...metaChanged].join(", ");
           // vložený tímto během (řádek vložení), jinak díl, jehož kopie je v otevřené sestavě (dřívější běh, konzole, --resume)
           const asmName = ins === undefined ? asmWithCopy(ws, run.doc.name, self) : undefined;
           const once = !rb.entries.some((e) => e.code === "asm.stale-copy" && e.doc === run.doc.name);
