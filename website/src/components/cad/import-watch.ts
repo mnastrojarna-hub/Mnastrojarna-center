@@ -88,16 +88,63 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onChunk: 
   for (const p of parts) inflight.add(p.key);
   const t0 = Date.now();
   let done = 0;
+  const queue = chunkParts(parts);
+  const helpers = typeof Worker === "undefined" ? 0 : helperCount(parts.length);
+  const pool: { asmParts: typeof cad.asmParts; shutdown: () => void }[] = [];
+  if (helpers) {
+    const { makeMeshHelper } = await import("@/cad/client");
+    for (let i = 0; i < helpers; i++) pool.push(makeMeshHelper());
+  }
+  /** díly postavené v pomocném jádře – hlavní jádro dostane jejich zdroje (postaví je, až je bude potřebovat) */
+  const elsewhere: { key: string; source: ComponentSource }[] = [];
+  const finish = (ch: typeof parts, res: { key: string; result: BuildResult }[]) => {
+    done += ch.length;
+    for (const p of ch) inflight.delete(p.key);
+    onChunk(res);
+    if (done === ch.length) perfMark("ui.asm.firstChunk", Date.now() - t0, { parts: ch.length });
+  };
   try {
-    for (const ch of chunkParts(parts)) {
-      const res = await cad.asmParts(ch, done, parts.length);
-      done += ch.length;
-      for (const p of ch) inflight.delete(p.key);
-      onChunk(res);
-      if (done === ch.length) perfMark("ui.asm.firstChunk", Date.now() - t0, { parts: ch.length });
-    }
-    perfMark("ui.asm.all", Date.now() - t0, { parts: parts.length });
+    // hlavní jádro bere dávky z fronty; pomocná jádra (kolo 17f: sítě dílů paralelně na více jádrech procesoru) také –
+    // selže-li pomocné jádro (paměť), jeho dávka se vrátí do fronty hlavnímu
+    const worker = async (k: (typeof pool)[number] | null) => {
+      for (;;) {
+        const ch = queue.shift();
+        if (!ch) return;
+        if (!k) {
+          finish(ch, await cad.asmParts(ch, done, parts.length));
+          continue;
+        }
+        let res: { key: string; result: BuildResult }[];
+        try {
+          res = await k.asmParts(ch);
+        } catch {
+          queue.unshift(ch);
+          k.shutdown();
+          return;
+        }
+        elsewhere.push(...ch);
+        finish(ch, res);
+      }
+    };
+    await Promise.all([worker(null), ...pool.map((k) => worker(k))]);
+    // fronta mohla po pádu pomocného jádra dostat dávku zpět, když hlavní jádro už skončilo
+    await worker(null);
+    if (elsewhere.length) void cad.asmKnow(elsewhere).catch(() => undefined);
+    perfMark("ui.asm.all", Date.now() - t0, { parts: parts.length, helpers });
+  } catch (e) {
+    for (const k of pool) k.shutdown();
+    throw e;
   } finally {
+    for (const k of pool) k.shutdown();
     for (const p of parts) inflight.delete(p.key);
   }
+}
+
+/**
+ * Počet pomocných jader pro načtení sestavy: od 24 různých dílů, podle počtu jader procesoru (nejvýš 3 – každé jádro má
+ * vlastní WASM paměť OCCT), na zařízeních s malou pamětí (deviceMemory < 4 GB) žádné.
+ */
+export function helperCount(parts: number, cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 2 : 2, memGB = typeof navigator !== "undefined" ? ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) : 8): number {
+  if (parts < 24 || memGB < 4) return 0;
+  return Math.max(0, Math.min(3, cores - 1, Math.floor(parts / 12)));
 }

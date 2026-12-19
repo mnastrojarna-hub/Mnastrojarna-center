@@ -19,7 +19,7 @@ import { makeSmartDrawing } from "./drawing-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
-import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { asmEnvelope, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -236,7 +236,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, out, t, Date.now());
         break;
       }
+      case "asmKnow":
+        for (const p of m.parts) knowSource(p.key, p.source);
+        reply(post, m, true);
+        break;
       case "asmFace": {
+        await ensureBody(m.key);
         const b = cachedBody(m.key);
         reply(post, m, b ? faceInfo(b, m.index) : null);
         break;
@@ -309,6 +314,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "inspect": {
+        if (m.src.kind === "comp") await ensureBody(m.src.key);
         const sh = shapeFor(m.src, body, cachedBody);
         if (!sh) throw new Error(tr("Těleso není k dispozici."));
         const info = entityInfo(sh, m.ref, m.density);
@@ -330,6 +336,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "measureEnt": {
+        if (m.a.src.kind === "comp") await ensureBody(m.a.src.key);
+        if (m.b?.src.kind === "comp") await ensureBody(m.b.src.key);
         const sa = shapeFor(m.a.src, body, cachedBody);
         const sb = m.b ? shapeFor(m.b.src, body, cachedBody) : null;
         if (!sa) throw new Error(tr("Těleso není k dispozici."));
@@ -398,13 +406,16 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "mateFace":
+        await ensureBody(m.key);
         reply(post, m, mateFaceInfo(m.key, m.index));
         break;
       case "mateEnt":
         // hrana / vrchol / jemná síť plochy pro pokročilé vazby sestavy (Dráha, Shodně, Vačka)
+        await ensureBody(m.key);
         reply(post, m, m.ent === "edge" ? mateEdgeInfo(m.key, m.index) : m.ent === "vertex" ? mateVertexInfo(m.key, m.index) : mateFaceMesh(m.key, m.index));
         break;
       case "cylFace":
+        await ensureBody(m.key);
         reply(post, m, findCylFace(m.key, m.radius));
         break;
       case "export": {

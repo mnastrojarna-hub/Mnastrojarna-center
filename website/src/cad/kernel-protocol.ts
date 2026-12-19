@@ -42,6 +42,8 @@ export type KernelReq =
   /** `offset`/`total` = pořadí dávky v celém načítání sestavy (průběh „díl k z n“) */
   | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number }
   | { id: number; op: "asmFace"; key: string; index: number }
+  /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
+  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource }[] }
   | { id: number; op: "lang"; lang: CadLang }
   | { id: number; op: "interference"; doc: CadDoc }
   /** přesná obálka sestavy z těles listových dílů (stav sestavy) */
@@ -100,6 +102,7 @@ export interface KernelResults {
   validity: ValidityResult;
   asmParts: { key: string; result: BuildResult }[];
   asmFace: FaceInfo | null;
+  asmKnow: boolean;
   interference: Interference[];
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };
   clashDetail: ClashDetail[];

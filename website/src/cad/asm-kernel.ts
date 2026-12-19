@@ -19,6 +19,19 @@ type Shape = r.Shape3D;
 type Entry = { body: Shape | null; result: BuildResult; used: number };
 
 const cache = new Map<string, Entry>();
+/**
+ * Zdroje dílů, které jádro zná (dostalo je v `asmParts` nebo v `asmKnow`): díl postavený v pomocném jádře při paralelním
+ * načítání sestavy (import-watch.ts) nebo vypadlý z mezipaměti se tak dá postavit znovu, když ho chce vazba, měření nebo
+ * Vlastnosti (`ensureBody`).
+ */
+const known = new Map<string, ComponentSource>();
+export const knowSource = (key: string, s: ComponentSource) => void known.set(key, s);
+/** zajistí těleso dílu v mezipaměti (postaví ho ze známého zdroje, když chybí) */
+export async function ensureBody(key: string | undefined): Promise<void> {
+  if (!key || cache.has(key)) return;
+  const s = known.get(key);
+  if (s) await partEntry(key, s);
+}
 let tick = 0;
 const MAX = 400;
 
@@ -37,6 +50,7 @@ function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
 }
 
 export async function partEntry(key: string, s: ComponentSource, depth = 0): Promise<Entry> {
+  known.set(key, s);
   const hit = cache.get(key);
   if (hit) {
     hit.used = ++tick;
@@ -603,6 +617,7 @@ export function cachedBody(key: string): Shape | null {
  */
 export function clearPartCache(): void {
   cache.clear();
+  known.clear();
 }
 
 // ---------------- geometrie ploch pro vazby ----------------

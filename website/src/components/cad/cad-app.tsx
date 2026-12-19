@@ -1689,16 +1689,32 @@ export function CadApp() {
     if (!need.size) return;
     setAsmLoading((n) => n + 1);
     // po dávkách: obraz se objeví po první dávce a přibývá (velké sestavy STEP)
+    // kolo 17f: překreslení sestavy nejvýš ~3× za sekundu (dávky dílů z více jader by jinak překreslovaly celé okno pořád)
+    let tmr: ReturnType<typeof setTimeout> | null = null;
+    let first = true;
+    const bump = () => {
+      tmr = null;
+      setAsmVer((v) => v + 1);
+    };
     loadAsmParts(need, (res) => {
       for (const r of res) asmCache.current.set(r.key, r.result);
-      setAsmVer((v) => v + 1);
+      if (first) {
+        first = false;
+        bump();
+      } else tmr ??= setTimeout(bump, 300);
     })
       .catch((e) => {
         flash((e as Error).message);
         reportGuiError("open.asm-parts", e);
         settleImportRef.current(null, null, e);
       })
-      .finally(() => setAsmLoading((n) => n - 1));
+      .finally(() => {
+        if (tmr) {
+          clearTimeout(tmr);
+          bump();
+        }
+        setAsmLoading((n) => n - 1);
+      });
   }, [leaves, core, isAsm, asmReload]);
   // otevřená sestava: všechny díly načtené → ohlásit výsledek (úspěch / díly, které se nenačetly)
   useEffect(() => {
