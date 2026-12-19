@@ -11,7 +11,7 @@ import type { JobFacts } from "../w25r24x/turn-facts";
 import type { Truth } from "../w25r24y/turn-claims";
 import { queueSuspects, R24_SUSPECT } from "./suspect-report";
 import { factLevels, structLevels, type Levels } from "./turn-levels";
-import { assertionLevelsO } from "../w25r24o/turn-o"; // kolo 15 (r24x): činnost mimo MNCAD i na HOTOVO, tvrzení navíc, zápory
+import { assertionLevelsY as assertionLevelsO } from "../w25r24y16/turn-y16"; // kolo 16b (r24y): nad vrstvou kola 15 (w25r24o/turn-o.ts) // kolo 15 (r24x): činnost mimo MNCAD i na HOTOVO, tvrzení navíc, zápory
 
 type TurnIn = { env: Record<string, string | undefined>; version: string; dir: string; answer: string; before: string; none: boolean };
 
