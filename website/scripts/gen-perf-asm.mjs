@@ -13,6 +13,7 @@
  *
  *   node scripts/gen-perf-asm.mjs --parts 300 --out /tmp/mn-perf-300.step     (~300 různých dílů, ~450 výskytů, ~4 000 ploch)
  *   node scripts/gen-perf-asm.mjs --parts 3000 --out /tmp/mn-perf-3000.step   (10× větší – 5 dávek spojených v textu STEP)
+ *   node scripts/gen-perf-asm.mjs --parts 450 --simple --out /tmp/mn-perf-450s.step   (díly jen kvádry – odezva hlavního vlákna)
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -116,10 +117,13 @@ function makers(r, rand) {
 }
 
 /** Jedna dávka (samostatná sestava STEP s vlastním kořenem). Vrací bajty a statistiky. */
-async function genBatch({ stations: nSt, seed, offset, tag }) {
+async function genBatch({ stations: nSt, seed, offset, tag, simple = false }) {
   const { r, oc } = await loadOC(); // každá dávka v čerstvé instanci jádra (paměť WASM se neuvolňuje)
   const rand = rng(seed);
-  const mk = makers(r, rand);
+  // `simple`: každý díl jen kvádr jiných rozměrů (12 trojúhelníků) – zkouška odezvy hlavního vlákna bez zátěže softwarového
+  // vykreslování (stejný počet různých dílů a výskytů, zanedbatelná geometrie)
+  const box = () => r.makeBaseBox(20 + rand() * 60, 15 + rand() * 40, 5 + rand() * 20);
+  const mk = simple ? { plate: box, shaft: box, bracket: box, bolt: box, nut: box, washer: box } : makers(r, rand);
   const doc = new oc.TDocStd_Document(new oc.TCollection_ExtendedString("XmlOcaf", true));
   oc.XCAFDoc_ShapeTool.SetAutoNaming(false);
   const tool = oc.XCAFDoc_DocumentTool.ShapeTool(doc.Main());
@@ -239,7 +243,7 @@ function mergeStep(parts) {
  * `parts` = přibližný počet různých dílů (8 na modul + 12 normálií na dávku); výskytů je ~1,5× víc. Dávka má nejvýš
  * `batch` různých dílů (velké sestavy = více dávek spojených v textu STEP).
  */
-export async function generatePerfAsm({ parts = 300, out, batch = 600, seed = 11, log = () => undefined } = {}) {
+export async function generatePerfAsm({ parts = 300, out, batch = 600, seed = 11, simple = false, log = () => undefined } = {}) {
   const t0 = Date.now();
   const n = Math.max(1, Math.ceil(parts / batch));
   const per = Math.max(1, Math.round(parts / n / 8));
@@ -247,7 +251,7 @@ export async function generatePerfAsm({ parts = 300, out, batch = 600, seed = 11
   let products = 0;
   let instances = 0;
   for (let i = 0; i < n; i++) {
-    const b = await genBatch({ stations: per, seed: seed + i * 101, offset: [0, i * 3200, 0], tag: `B${i + 1}` });
+    const b = await genBatch({ stations: per, seed: seed + i * 101, offset: [0, i * 3200, 0], tag: `B${i + 1}`, simple });
     chunks.push(b.data);
     products += b.products;
     instances += b.instances;
@@ -276,6 +280,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   };
   const parts = Number(arg("parts", "300"));
   const out = arg("out", path.join(os.tmpdir(), `mn-perf-${parts}.step`));
-  const res = await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), log: (s) => console.log(s) });
+  const res = await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), simple: process.argv.includes("--simple"), log: (s) => console.log(s) });
   console.log(`${out}: ${(res.bytes / 1048576).toFixed(1)} MB, ${res.products} výrobků, ${res.instances} instancí, ${(res.ms / 1000).toFixed(0)} s`);
 }

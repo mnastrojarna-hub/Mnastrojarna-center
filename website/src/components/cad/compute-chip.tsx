@@ -1,14 +1,15 @@
 "use client";
 /**
  * Ukazatel běžícího výpočtu jádra: který prvek se právě počítá (k z n), uplynulý čas a tlačítko Zrušit.
- * Krátké výpočty (pod 0,8 s) se neukazují. Zrušení ukončí jádro – dokument se vrací do stavu před výpočtem (řeší aplikace).
+ * Krátké výpočty (pod 0,3 s) se neukazují. U operací s počtem kroků (díl k z n) i procenta, pruh a odhad zbývajícího času. Zrušení ukončí jádro – dokument se vrací do stavu před výpočtem (řeší aplikace).
  */
 import { useEffect, useState } from "react";
 import { cad, type CadProgress } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import { buildWatchNow } from "./build-watch";
 
-const SHOW_AFTER_MS = 800;
+/** kolo 17f (majitel: „vždy nějaký loading, ať to nevypadá jako seklé“): ukazatel už po 0,3 s */
+const SHOW_AFTER_MS = 300;
 /** krok jednoho prvku delší než toto = ukazatel ukáže „bez průběhu N s“ */
 const STALL_MS = 5_000;
 
@@ -48,17 +49,30 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
   if (total < SHOW_AFTER_MS) return null;
   const feat = Math.max(0, now - p.featureAt);
   const bw = buildWatchNow()?.state(now);
+  // průběh v krocích: procenta a odhad zbývajícího času (od 2. kroku a po 1,5 s – dřív je odhad nespolehlivý)
+  const done = p.phase === "feature" && p.total > 0 ? Math.min(p.total, Math.max(0, p.index + 1)) : 0;
+  const pct = p.phase === "feature" && p.total > 0 ? Math.round((done / p.total) * 100) : null;
+  const eta = pct != null && done >= 2 && total > 1500 && done < p.total ? ((total / done) * (p.total - done)) : null;
   return (
     <div
       role="status"
       aria-live="polite"
       data-compute={p.phase}
+      data-compute-pct={pct ?? undefined}
       className="pointer-events-auto fixed bottom-12 left-1/2 z-[70] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
     >
       <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
       <span className="min-w-0 truncate" data-compute-label>
         {progressLabel(p)}
       </span>
+      {pct != null ? (
+        <span className="flex shrink-0 items-center gap-1.5 font-mono tabular-nums text-[#6b7785]">
+          <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-[#e3e8ee]" aria-hidden>
+            <span className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-200" style={{ width: `${pct}%` }} />
+          </span>
+          {pct} %{eta != null ? ` · ${tr("zbývá ~{0} s", secs(eta))}` : ""}
+        </span>
+      ) : null}
       <span className="shrink-0 font-mono tabular-nums text-[#6b7785]" title={tr("čas tohoto kroku · celkový čas výpočtu")}>
         {p.phase === "feature" && total - feat > 500 ? `${secs(feat)} s · ` : ""}
         {tr("celkem {0} s", secs(total))}
