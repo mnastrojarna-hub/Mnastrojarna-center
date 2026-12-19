@@ -77,9 +77,12 @@ describe.skipIf(!PHP_OK)("odkaz mezi běhy (jádro, místní úložiště)", () 
     const same = await run(['předat blokováno "MKP mimo možnosti"'], a.bytes, s1!.base);
     expect(same.msg, same.out).toMatch(/^Odkaz: \S+ – ověřen jako příjemce, ukazuje pracovní stav/m);
     expect(link(same.j)).toBe("verified");
+    // vlna 25 kolo 17a (w25k17z/blocked-reverify.test.ts): `předat blokováno` QR přeověří jako příjemce stejně jako `předat` –
+    // ověření z A se už nepřenáší naslepo; odkaz QR (úložiště s1 běží) se otevře → verdikt shodný s `předat` v téže situaci
     const other = await run(['předat blokováno "MKP mimo možnosti"'], a.bytes, s2!.base);
-    expect(other.msg, other.out).toMatch(/^Odkaz: \S+ – neověřen jako příjemce/m);
-    expect(link(other.j)).toBe("unverified");
+    const otherPlain = await run(["předat"], a.bytes, s2!.base);
+    expect(link(other.j), other.out).toBe(link(otherPlain.j));
+    expect(other.out).toMatch(/odkaz se otevře/);
   }, 600_000);
 
   it("HOTOVO: `předat pdf step odkaz`, pak v dalším běhu `předat` → zpráva „Odkaz: <url>“ = J link=verified", async () => {
