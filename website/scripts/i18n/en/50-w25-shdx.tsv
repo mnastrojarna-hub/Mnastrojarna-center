@@ -1,0 +1,21 @@
+# vlna 25 kolo 17 (stopa shdx) – INSERT v DXF, výchozí hrany plechu, rozvin/tabulky v CLI, svar bez opory, graf polohy, vložení otevřeného dílu
+{0} tvářených prvků je v rozvinu jen jako značky ve vrstvě FORM – jejich tvar ani protažení materiálu rozvin nezahrnuje	{0} formed features appear in the flat pattern only as markers on the FORM layer – the flat pattern includes neither their shape nor the material stretch
+→ {0}: hrany nezadány – výchozí rovné hrany obrysu horní plochy plechu: {1}	→ {0}: no edges given – default straight outline edges of the top sheet face: {1}
+✓ rozvin {0}: {1} – {2} ohybů, {3} × {4} mm	✓ flat pattern {0}: {1} – {2} bends, {3} × {4} mm
+✓ Tabulka ohybů	✓ Bend table
+✓ Tabulka svarů	✓ Weld table
+akce {0}: otevřený dokument není díl – otevřete plechový / svařovaný díl	action {0}: the open document is not a part – open a sheet-metal / welded part
+bez parametrů – stačí „prvek {0}“ ({1})	no parameters – just “feature {0}” ({1})
+druhá strana E{0}	other side of E{0}
+Hrana E{0} není rovná hrana obrysu plechu (je to tloušťková hrana nebo hrana mimo plochu plechu) – vyberte hranu na ploše plechu, nebo nechte hrany prázdné (= rovné hrany horní plochy).	Edge E{0} is not a straight outline edge of the sheet (it is a thickness edge or an edge off the sheet face) – pick an edge on the sheet face, or leave the edges empty (= straight edges of the top face).
+Hrany E{0} a E{1} jsou horní a spodní strana téže hrany obrysu – příruba by šla nahoru i dolů; vyberte jen jednu stranu (hrany=horní, nebo Ohnout na opačnou stranu).	Edges E{0} and E{1} are the top and bottom side of the same outline edge – the flange would go both up and down; pick only one side (edges=top, or Bend to the opposite side).
+Otevřené díly	Open parts
+Otevřený díl: {0}	Open part: {0}
+Pod ramenem svaru není na žádné vybrané hraně plocha druhého dílu ({0}) – vyberte hranu, kde stěna stojí na druhém dílu.	No selected edge has a face of the other part under the weld leg ({0}) – pick an edge where the wall stands on the other part.
+Poloha komponent	Component position
+rovné hrany obrysu plechu; prázdné nebo all = všechny rovné hrany horní plochy	straight outline edges of the sheet; empty or all = all straight edges of the top face
+studie nemá graf veličiny – nic se v ní nepohybuje; grafy má poloha komponent (kinematika i dynamika), dynamická studie (pohyb dynamika: rychlost, zrychlení, síla pružin) a sledovaná vůle (pohyb vůle "A" "B")	the study has no quantity chart – nothing moves in it; charts exist for component position (kinematics and dynamics), a dynamic study (motion dynamics: velocity, acceleration, spring force) and a tracked clearance (motion clearance "A" "B")
+svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje jeho plochu; zkraťte svar nebo vyberte jinou hranu	the weld on edges {0} lies only partly on the other part – the leg overhangs its face; shorten the weld or pick another edge
+svar vynechán na {0} z {1} hran ({2}) – pod ramenem svaru není plocha druhého dílu (svar by visel ve vzduchu)	weld left out on {0} of {1} edges ({2}) – there is no face of the other part under the weld leg (the weld would hang in the air)
+vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)	inserts the part from an open tab as a component (a copy – editing in context changes it only in the assembly)
+Ze souboru… (.mncad, STEP, IGES, STL)	From file… (.mncad, STEP, IGES, STL)

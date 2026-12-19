@@ -626,7 +626,9 @@ spring…) i prvek rozšíření (\`prvek sheet.bend …\`, \`prvek "Zkrut" …\
   a 12 hran …, bez vady.“); model jen z ploch (objem 0) se neodmítá – řádek uvede zkontrolované plochy a hrany.
 - \`prvek sheet.hem edges=… kind=teardrop radius=1 closeAngle=30\` = lem Kapka (ohyb 180° + úhel, rameno šikmo k plechu,
   délka ramene se dopočítá); \`sheet.flange relief=rect|obround reliefWidth=… reliefDepth=…\` platí pro obě polohy materiálu,
-  \`reliefDepth=0\` = tloušťka plechu. \`surf.offset faces=… keepOriginal=ne\` vybrané volné plochy nahradí odsazenými.
+  \`reliefDepth=0\` = tloušťka plechu. \`sheet.flange\` / \`sheet.hem\` bez \`edges\` (nebo \`edges=all\`) = rovné hrany obrysu
+  **horní** plochy plechu (zapíšou se do prvku, protokol je vypíše „hrany nezadány – výchozí …“); hrana tloušťky nebo horní
+  i spodní strana téže hrany = ✗ s vysvětlením. \`surf.offset faces=… keepOriginal=ne\` vybrané volné plochy nahradí odsazenými.
 - \`adv.mirrorFeatures features="Zkrut"\` (název, id nebo \`$last\`; více prvků \`features=["Zkrut","Díra 1"]\`) zrcadlí i prvky
   rozšíření s nástrojovým tělesem (\`adv.twist\`, \`adv.dome\`, \`adv.textOnCyl\`, \`adv.lipGroove\`, \`adv.holesAtPoints\`,
   \`surf.helixSweep\`, \`weld.member\` bez \`separate\`); rovina \`plane=XY|XZ|YZ offset=…\` nebo odkazem \`planeDef={…}\` (má
@@ -784,7 +786,7 @@ tutéž entitu. Entity se zadávají id (\`e1\`), body souřadnicemi nebo odkaze
 | \`měřit skica e1 [e2]\` · \`měřit e1.a e2.b\` (EN \`measure sketch\`) | tytéž řádky jako panel Měřit (délka, vzdálenost, úhel, mezera); skica se nemění |
 | \`kružnice body 0 0 20 0 10 10\` · \`kružnice 2 body 0 0 20 0\` · \`obdélník body 0 0 40 0 10 20\` · \`oblouk středem 0 0 10 0 0 10\` · \`oblouk tečně e1.b 30 10\` · \`drážka oblouk 0 0 20 0 0 20 šířka 8\` | kreslicí nástroje skicáře: kružnice 3 / 2 body, obdélník 3 body (i natočený), oblouk středem (proti směru hodin), tečný oblouk z konce úsečky / oblouku, drážka obloukem (střed, začátek a konec osy, šířka) |
 | \`body ze seznamu [čára / spline / úsečky] [volně] 0 0 10 5 20 0\` (EN \`points from list\`) | seznam souřadnic jako dialog Body ze seznamu (body ukotvené vazbou Pevně, \`volně\` bez ní) |
-| \`skica import "obrys.dxf" [posun 10 0] [hladiny A;B]\` · \`skica import "plan.png" šířka 100 [střed 50 25]\` | DXF do entit skici, obrázek PNG / JPEG jako podklad skici (vstupní soubor: CLI \`--files\`, příloha konzole) |
+| \`skica import "obrys.dxf" [posun 10 0] [hladiny A;B]\` · \`skica import "plan.png" šířka 100 [střed 50 25]\` | DXF do entit skici (vložené bloky INSERT se rozloží – měřítko, natočení, pole; hladina 0 v bloku převezme hladinu vložení), obrázek PNG / JPEG jako podklad skici (vstupní soubor: CLI \`--files\`, příloha konzole) |
 | \`skica dokončit\` · \`skica zavřít\` (EN \`sketch finish / close\`) | ukončí blok skici a zavře editor (jako tlačítka Dokončit / Zavřít); \`zavřít\` prázdnou skicu smaže |
 | \`skica stav\` (EN \`sketch status\`) | výpis stavu dílu se skicami (entity, vazby, st. volnosti, profil) – skicu nezakládá; jiné neznámé slovo za \`skica\` = ✗ \`parse.error\` (nikdy tichá prázdná skica) |
 
@@ -1537,7 +1539,10 @@ jako svar; u housenky volba \`sloučit\` = připojit k dílu jako dřív) a do s
 **hmotnost svarového kovu** (hustota materiálu dílu, jinak 7,85 g/cm³) a **odhad přídavného materiálu** = hmotnost / účinnost
 navaření (135 MAG / 131 MIG 0,9; 111 obalená elektroda 0,6; 136 0,85; 141 TIG 0,98; 121 0,99; \`účinnost 0,8\` přepíše).
 \`stav\` vypíše výsledek pod prvkem (\`→ tupý V s10 · délka 200 mm · průřez 74,56 mm² · … · svarový kov 0,117 kg …\`),
-\`svar tabulka\` (= \`akce tabulka svarů\`) vypíše tabulku všech svarů se součty. Kusovník řezů svary nemění.
+\`svar tabulka\` (= \`akce tabulka svarů\`) vypíše tabulku všech svarů se součty (v CLI i soubor \`<díl>_tabulka_svaru.csv\`).
+Kusovník řezů svary nemění. Rameno koutového svaru musí ležet na druhém dílu: hrana, pod jejímž ramenem plocha druhého dílu
+není (lícující čelo stojiny s okrajem desky, i druhá strana u \`oboustranně\`), se vynechá s ⚠ \`weld.unsupported\` (rameno jen
+zčásti na ploše = ⚠ \`weld.overhang\`); obojí je otevřený bod a výkres dílu je PRACOVNÍ, ne HOTOVO.
 
 **Spoj se zadává** (indexy = popisky F1 / E1 zobrazeného modelu přes všechna tělesa, aktivní těleso první –
 \`window.mncad.hints()\`; nebo pravidlem jako u zaoblení na aktivním tělese; nebo **bodem** \`hrana u x y z\` / \`plocha u x y z\`
@@ -2359,7 +2364,9 @@ jen viditelné entity (volba filtru „Okno vybírá i skryté“ i zakryté); v
 **Výstupy.** \`await window.mncad.action("sheet.dxf")\` spustí akci rozšíření (tlačítko bez prvku v historii) a vrátí
 \`{ log, files: [{ name, mime, bytes, base64 }] }\` – Rozvin → DXF / SVG, Tabulka ohybů, Kusovník řezů (+ CSV), Tabulka
 svarů, Tloušťka stěn, \`sketch.dxf\`. Textem \`akce tabulka ohybů\` (EN \`action bend table\`, DE \`aktion biegetabelle\`)
-– text okna jde do protokolu. \`prvek sheet.dxf\` skončí chybou s odkazem na \`akce\`.
+– text okna jde do protokolu. \`prvek sheet.dxf\` skončí chybou s odkazem na \`akce\`. Bez okna (CLI, \`--out\`) zapíše
+\`akce sheet.dxf\` / \`sheet.svg\` soubor \`<díl>_rozvin.dxf|svg\` (✓ rozvin DXF: … – N ohybů, Š × V mm), \`akce tabulka ohybů\` a
+\`svar tabulka\` vypíšou tabulku do protokolu.
 \`await window.mncad.share({ days: 10, password, from, view: "model" | "drawing", mode: "link" | "store" | "self" })\`
 vytvoří sdílený odkaz (jako tlačítko Sdílet odkazem) a vrátí \`{ url, mode, bytes, exp, message, chars, code?, note? }\`.
 Výchozí je **nejkratší odkaz** \`https://mnastrojarna.cz/s#Ab3kZ9xQ2m\` (\`mode: "self"\`, \`chars\` 36; \`/en/s\`, \`/de/s\`
