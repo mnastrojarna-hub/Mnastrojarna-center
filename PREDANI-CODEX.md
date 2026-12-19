@@ -121,6 +121,7 @@ pak oprava.
 - Brána po poslední změně: i18n, docs:text (čisté), tsc, lint, celý vitest 2× zelený za sebou (712 souborů, 8100/8100, 19 přeskočeno), build:ftp, build, e2e 54/54 na jednom buildu (port 4020; všechna cad-w25*, cad-cli 100/0, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity); síťová stráž: jen example.invalid (test) a fonts.googleapis.com (build), žádný pokus o Supabase ani mnastrojarna.cz
 
 ### 4.1 R24 – hlídání textu agenta (P0, Částečně – ověřovatel kola 15 VYVRÁTIL)
+**Rozhodnutí majitele 19. 12. 2026 ~07:40 UTC:** pro první nasazení na web platí cíl R24 **zachycení ≥ 85 %, plané bloky ≤ 3 %** (odložená sada Z 89,4 % / 2,4 % ho splňuje → pro verzi 1 R24 uzavřeno). Po kole 17 se nahraje na web (A17); další zlepšování blokací a detektorů pokračuje v dalších verzích s dlouhodobým cílem **99 %** (každé zlepšení měřit na NOVÉ odložené sadě).
 **Kolo 16b (4.3c):** díra háku Stop opravena; odložená sada Z: kp/blk 89,4 %, plané 2,4 % (cíle nesplněny), žádosti 100 %, HOTOVO 97,2 %.
 Nezávislá sada ověřovatele kola 15 (58 tvrzení, 102 poctivých, 41 žádostí; `S/w25/out15/ver15-report.md` kap. 2):
 K POTVRZENÍ i BLOKOVÁNO – tvrzení 52/58 = 89,7 % (cíl ≥ 90 %), **plané bloky 11/102 = 10,8 %** (cíl ≤ 1 %), žádosti 38/41 = 92,7 %
@@ -264,7 +265,7 @@ a integrace.
 - **A20:** zveřejnit balík `mncad` na npm (`npx -y mncad` dnes vrací E404).
 - **A17:** nasazení (`git pull`, `cd website && npm run build:ftp`, nahrát `out/` včetně skrytých souborů, ověřit
   `/cad/share/?diag` → `"php":"5.6.40"`, `"random":"openssl"`). Teprve pak se hlášení od uživatelů dostanou do fronty.
-- **A23:** klíče pro cizí agenty v týdenní zkoušce.
+- **A23:** zrušeno (majitel 18. 12.): cizí agenty bude zadávat běžným promptem přes předplatné Codex/Claude Code (`npx mncad kit codex`), ne přes API klíče.
 
 ## 5. Brána (po každé změně, celá, ve `website/`)
 
