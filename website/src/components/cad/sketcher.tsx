@@ -163,6 +163,8 @@ export type SketcherHandle = {
   hintList: () => SketchHint[];
   /** „klikne“ na bod podle štítku stejnou cestou jako myš (pohyb, stisk a uvolnění levého tlačítka na plátně); additive = Ctrl */
   clickHint: (id: string, additive?: boolean) => boolean;
+  /** kolo 17b (mask): Zobrazit vše – předvolba pohledu skici pro tlačítko v liště skici na telefonu */
+  fit?: () => void;
 };
 
 /** Druhy uchopení (OSNAP) jako v ZW3D. */
@@ -1026,8 +1028,9 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         send("pointerup", { button: 0, buttons: 0 });
         return true;
       },
+      fit: () => fit(), // kolo 17b (mask): Zobrazit vše z lišty skici (telefon)
     }),
-    [buildHints],
+    [buildHints, fit],
   );
   const gridStep = sketchGridStep(fixedGrid, niceStep(24 / view.scale));
   const drawStep = gridDrawStep(gridStep, view.scale);

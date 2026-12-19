@@ -76,6 +76,7 @@ import { rfqMail } from "@/cad/rfq";
 import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
+import { sketchViewCube } from "./w25drwm16-narrow"; // kolo 17b (mask): krychle pohledů ve skice
 import { pickSaveTarget, type SavedFile, setDirectDownload, writeSaved } from "@/lib/save-file";
 import { savedText as savedFileText } from "@/cad/save-text";
 import { saveFile } from "@/lib/save-file";
@@ -4909,7 +4910,7 @@ export function CadApp() {
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
                   showTriad={prefs.showTriad}
-                  showViewCube={prefs.showViewCube}
+                  showViewCube={sketchViewCube(prefs.showViewCube, !!sketch)}
                   edgeWidth={prefs.edgeWidth}
                   zoomToCursor={prefs.zoomToCursor}
                   invertZoom={prefs.invertZoom}
@@ -4933,7 +4934,7 @@ export function CadApp() {
             {sketch && (
               <>
                 <Sketcher ref={sk} key={sketch.id} underlay={doc.underlays?.[sketch.id]} hints={hintsOn} sketch={sketch} onChange={setSketchPatch} selected={sketchSel} onSelect={setSketchSel} tool={tool} setTool={setTool} snapGrid={snapGrid} setSnapGrid={snapGridPref} gridStep={prefs.gridStep} showConstraints={prefs.showConstraints} showGrid={showGrid} onFinish={finishSketch} modelLines={result?.mesh?.lines ?? null} />
-                <SketchBadgeBar label={`${tr("Skica ·")} ${planeLabel(sketch.plane)}`} finishLabel={offeredExtrude(doc, sketch.id, prefs.autoExtrude) ? tr("Dokončit skicu a vysunout") : tr("Dokončit skicu")} onClose={cancelSketch} onFinish={finishSketch} hidden={panels} />
+                <SketchBadgeBar label={`${tr("Skica ·")} ${planeLabel(sketch.plane)}`} finishLabel={offeredExtrude(doc, sketch.id, prefs.autoExtrude) ? tr("Dokončit skicu a vysunout") : tr("Dokončit skicu")} onClose={cancelSketch} onFinish={finishSketch} hidden={panels} onFit={() => sk.current?.fit?.()} />
               </>
             )}
 
