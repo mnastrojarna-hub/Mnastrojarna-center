@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { redactPersonal } from "@/cad/w25mask17/redact-personal";
 import { CAD_ISSUE_LIMITS, parseCadIssue, submitCadIssue, type CadIssueReport, type CadIssueRequest } from "@/cad/issue-report";
 import { cadAppHref } from "@/content/cad-links";
 import type { Locale } from "@/i18n/config";
@@ -207,7 +208,8 @@ export function CadIssueForm() {
       const request = parseCadIssue({
         p_request_id: requestId.current,
         p_report: {
-          source: "browser", kind, version: version.trim() || "unknown", operation, expected, actual,
+          // kolo 17b (mask, VER16-HL-A): osoby, firmy, adresy, telefony a IČ → zástupci (stejné jádro jako hlášení agenta)
+          source: "browser", kind, version: version.trim() || "unknown", operation: redactPersonal(operation), expected: redactPersonal(expected), actual: redactPersonal(actual),
           ...(code.trim() ? { code } : {}),
           ...(step !== "" ? { step: Number(step) } : {}),
           ...(duration_ms !== "" ? { duration_ms: Number(duration_ms) } : {}),

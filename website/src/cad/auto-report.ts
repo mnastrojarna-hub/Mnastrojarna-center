@@ -24,6 +24,7 @@ import type { DocSummary, Entry, RunReport } from "./engine/protocol-types";
 import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./issue-report";
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
+import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -304,7 +305,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   const stopCode = run.stopped?.code;
   for (const e of run.entries) {
     if (e.code === "report.friction") {
-      const text = maskProse(String((e.data as { text?: unknown } | undefined)?.text ?? e.text));
+      // kolo 17b (mask, VER16-HL-A): stejné očištění jako věta R24/A21/gate (osoby, firmy, adresy, telefony, IČ, díly → zástupci)
+      const text = redactSentence(String((e.data as { text?: unknown } | undefined)?.text ?? e.text), run.docs.map((d) => d.name), CAD_ISSUE_LIMITS.expected);
       const report: CadIssueReport = {
         kind: "friction",
         source: info.source,

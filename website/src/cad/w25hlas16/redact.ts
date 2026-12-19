@@ -16,6 +16,7 @@
  * kontrolu odpovědi (HL16-2).
  */
 import { maskProse } from "../auto-report";
+import { redactPersonal } from "../w25mask17/redact-personal";
 
 /** osamocené poloviny náhradního páru → U+FFFD (well-formed UTF-16) */
 export function wellFormed(s: string): string {
@@ -29,26 +30,6 @@ export function cutCodePoints(s: string, n: number): string {
 }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** slova, která na začátku dvojice velkých písmen nejsou jméno (člen, zájmeno, začátek věty) */
-const NOT_NAME = new Set(
-  [
-    // en
-    "the", "a", "an", "this", "that", "these", "those", "i", "we", "you", "it", "our", "my", "your", "all", "every", "each", "checked", "verified", "passed", "job", "order", "drawing", "model", "part",
-    // de
-    "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "ich", "wir", "sie", "er", "es", "mit", "im", "beim", "am", "zum", "zur", "alle", "sämtliche", "samtliche", "unser", "unsere", "mein", "meine", "auftrag", "zeichnung", "modell", "teil",
-    // cs
-    "já", "my", "ten", "ta", "to", "tento", "tato", "toto", "vše", "všechno", "výkres", "model", "díl", "zakázka", "zakázku", "deska", "desku",
-  ].map((w) => w.toLowerCase()),
-);
-/** zkratky výkresu a stavu, které nejsou jméno ani firma */
-const KEEP_UPPER = /^(?:STEP|STP|PDF|DXF|DWG|SVG|STL|IGES|MNCAD|CAD|HOTOVO|BLOKOVÁNO|BLOKOVANO|OK|ISO|DIN|ČSN|CSN|EN|R\d{1,2}|A\d{1,2}|K|POTVRZENÍ)$/u;
-
-const COMPANY_SUFFIX = String.raw`(?:s\.\s?r\.\s?o\.|spol\.\s?s\s?r\.\s?o\.|a\.\s?s\.|v\.\s?o\.\s?s\.|GmbH|AG|KG|SE|Ltd|Limited|Inc|Corp|Corporation|LLC|plc|Co|S\.A\.|s\.p\.a\.)`;
-const CAP = String.raw`\p{Lu}[\p{L}\p{M}&'’-]*`;
-const COMPANY_RE = new RegExp(String.raw`(?:${CAP}[ \t]+){0,3}${CAP},?[ \t]+${COMPANY_SUFFIX}(?![\p{L}])`, "gu");
-const TITLE_RE = new RegExp(String.raw`\b(?:Herrn?|Frau|Hr\.|Fr\.|pan|paní|pana|panu|panem|Mr\.?|Mrs\.?|Ms\.?|Dr\.?|Ing\.?|Mgr\.?|Bc\.?|Dipl\.-Ing\.?)[ \t]+${CAP}(?:[ \t]+${CAP})?`, "gu");
-const PAIR_RE = new RegExp(String.raw`(?<![\p{L}\d])(${CAP})([ \t]+)(${CAP})(?![\p{L}\d])`, "gu");
 
 const SECRET_RES: [RegExp, string][] = [
   [/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]*/gi, "<url>"],
@@ -80,13 +61,8 @@ export function redactSentence(text: string, names: readonly string[] = [], max 
   for (const n of [...new Set(names.map((x) => x.trim()).filter((x) => Array.from(x).length >= 2))].sort((a, b) => b.length - a.length)) {
     s = s.replace(new RegExp(`(?<![\\p{L}\\d])${esc(n)}(?![\\p{L}\\d])`, "giu"), "<name>");
   }
-  // 3) firmy, tituly + jméno, dvojice slov s velkým písmenem (jméno a příjmení)
-  s = s.replace(COMPANY_RE, "<company>");
-  s = s.replace(TITLE_RE, "<person>");
-  s = s.replace(PAIR_RE, (m, a: string, _sp: string, b: string) => {
-    if (NOT_NAME.has(a.toLowerCase()) || KEEP_UPPER.test(a) || KEEP_UPPER.test(b) || /^\p{Lu}+$/u.test(b) || /^\p{Lu}+$/u.test(a)) return m;
-    return "<person>";
-  });
+  // 3) IČ/DIČ, telefony, adresy, firmy, tituly + jméno, řady jmen (kolo 17b, VER16-HL-A: w25mask17/redact-personal.ts)
+  s = redactPersonal(s);
   // 4) označení dílu / výkresu / zakázky: písmena a aspoň 3 číslice v jednom slově (ABC-12345, Z2024A15, DWG-0042)
   s = s.replace(/[\p{L}\d]+(?:[-_/][\p{L}\d]+)*/gu, (w) => {
     const letters = w.match(/\p{L}/gu)?.length ?? 0;
