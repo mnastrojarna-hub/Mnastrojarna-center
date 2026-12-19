@@ -457,6 +457,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (!probe.ok) throw new Error(probe.reason ?? tr("WebGL není dostupné"));
       // šablona (stencil) pro čela řezu sestavy – čelo jen tam, kde je rovina řezu uvnitř tělesa (section-cap-gl `capMeshes`)
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true });
+      // kolo 17f: kontrola chyb shaderů čte logy překladu synchronně (stovky ms při otevření sestavy) – jen ve vývoji
+      renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     } catch (e) {
       propsRef.current.onRenderError?.({ error: e instanceof Error ? e : new Error(String(e)), probe });
       return;

@@ -32,7 +32,15 @@ export function progressLabel(p: CadProgress): string {
   return tr("Počítám model…");
 }
 
-const secs = (ms: number) => (ms / 1000).toLocaleString(cadLocale(), { minimumFractionDigits: ms < 10_000 ? 1 : 0, maximumFractionDigits: ms < 10_000 ? 1 : 0 });
+// kolo 17f: Intl.NumberFormat se staví jednou na jazyk a přesnost (toLocaleString s volbami ho stavěl při každém překreslení – stovky ms)
+const fmts = new Map<string, Intl.NumberFormat>();
+const secs = (ms: number) => {
+  const d = ms < 10_000 ? 1 : 0;
+  const k = `${cadLocale()}|${d}`;
+  let f = fmts.get(k);
+  if (!f) fmts.set(k, (f = new Intl.NumberFormat(cadLocale(), { minimumFractionDigits: d, maximumFractionDigits: d })));
+  return f.format(ms / 1000);
+};
 
 export function ComputeChip({ onCancel }: { onCancel: () => void }) {
   const [p, setP] = useState<CadProgress | null>(() => cad.progress());
