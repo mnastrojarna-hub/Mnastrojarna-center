@@ -159,7 +159,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   let anns = s.annotations;
   let userLost = 0;
   if (o.dimensions === "smart" && res.smart) {
-    const m = mergeSmart(anns, o, res.smart);
+    const m = mergeSmart(anns, o, res.smart, false, res.views);
     if (m) anns = m.annotations;
     userLost = m?.userLost ?? 0;
   }

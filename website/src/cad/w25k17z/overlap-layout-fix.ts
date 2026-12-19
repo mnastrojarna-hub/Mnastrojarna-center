@@ -68,7 +68,7 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
       if (!s2) continue;
       const o2 = da.sheetOptions(s2);
       const res = await compute(doc2, da.sheetMeta(doc2, s2, idx, extras), o2);
-      const anns = o2.dimensions === "smart" && res.smart ? (da.mergeSmart(s2.annotations, o2, res.smart)?.annotations ?? s2.annotations) : s2.annotations;
+      const anns = o2.dimensions === "smart" && res.smart ? (da.mergeSmart(s2.annotations, o2, res.smart, false, res.views)?.annotations ?? s2.annotations) : s2.annotations;
       const after = sheetOverlaps(withAnnotations(res, anns)).total;
       if (after < before && (!best || after < best.after)) best = { say: c.say, before, after };
       if (best?.after === 0) break;

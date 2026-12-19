@@ -80,7 +80,7 @@ async function sheetsOf(ctx: OpCtx, only?: number): Promise<{ doc: CadDoc; sheet
     const off = !!(mid && s.basis && s.basis.sig !== mid.sig);
     // list ze starší revize modelu se jen čte (VAZBA ODPOJENA) – Chytré kóty do něj zapíše až `výkres přepočítat`
     if (!off && o.dimensions === "smart" && res.smart) {
-      const m = mergeSmart(s.annotations, o, res.smart as never);
+      const m = mergeSmart(s.annotations, o, res.smart as never, false, res.views);
       if (m) {
         s = { ...s, options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: m.annotations };
         const drawings = [...(doc.drawings ?? [])];

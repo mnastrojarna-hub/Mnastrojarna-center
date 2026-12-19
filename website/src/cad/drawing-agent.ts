@@ -64,6 +64,7 @@ import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, 
 import { asmWeldIssues } from "./asm-weld-check";
 import { confirmTitleKeys, prefDefaultKeys } from "./w25g/title-defaults";
 import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
+import { dropSmartDupes } from "./w25mcpd17/smart-dup"; // kolo 17 (mcpd, AG17-04)
 
 export { annLabel, dimValue, findDims } from "./drawing-marks";
 
@@ -317,12 +318,12 @@ export function splitSuffix(a: { prefix?: string; suffix?: string }): { head: st
  * `userLost` = vygenerované kóty s úpravou uživatele (tolerance, uložení, přípona, revize), jejichž klíč nová generace nezná
  * a které se nezachovaly – úprava zmizí (zkouška 959: díly vložené do sestavy mají nová id prvků); volající ji ohlásí ⚠.
  */
-export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOptions>, smart: SmartDims, force = false): { annotations: DrawingAnnotation[]; gen: string; userLost?: number } | null {
+export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOptions>, smart: SmartDims, force = false, /** kolo 17 (mcpd, AG17-04): pohledy listu – nová generace nezdvojí vlastní kótu */ views?: readonly PlacedView[]): { annotations: DrawingAnnotation[]; gen: string; userLost?: number } | null {
   if (!force && opts.smartGen === smart.gen) return null;
   const off = new Set(force ? [] : (opts.smartOff ?? []));
   const old = new Map(ann.filter((a) => a.auto).map((a) => [a.auto!, a]));
   const user = ann.filter((a) => !a.auto);
-  const gen = smart.annotations
+  let gen = smart.annotations
     .filter((a) => !off.has(a.auto!))
     .map((a) => {
       const o = old.get(a.auto!);
@@ -357,6 +358,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
       if (o.tolShow) keep.tolShow = o.tolShow;
       return carryQ(o, keep); // vlna 25 kolo 11 (drw): „?“ R23 popisu (doplní zákazník / odhad) zůstane
     });
+  gen = dropSmartDupes(gen, user, new Set(old.keys()), views); // kolo 17 (mcpd, AG17-04): w25mcpd17/smart-dup.ts
   // vygenerovaná kóta s úpravou uživatele (tolerance, revize), která se tentokrát nevešla, zůstane (souřadnice pohledu jdou s ním)
   const dropped = new Set(smart.report.dropped ?? []);
   const have = new Set(gen.map((a) => a.auto));
@@ -893,7 +895,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     const o = sheetOptions(sheet());
     const res = await compute(doc, sheetMeta(doc, sheet(), idx, extras), o);
     if (res.smart && o.dimensions === "smart") {
-      const m = mergeSmart(sheet().annotations, o, res.smart);
+      const m = mergeSmart(sheet().annotations, o, res.smart, false, res.views);
       if (m) put({ ...sheet(), options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: m.annotations });
     }
     return res;
@@ -979,7 +981,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       } else if (cmd.holes === "table") o = { ...o, holeTable: true };
       let res = await compute(doc, sheetMeta(doc, sheet(), idx, extras), o);
       if (!res.smart) throw new Error(tr("jádro nevrátilo Chytré kóty"));
-      let m = mergeSmart(sheet().annotations, o, res.smart, true)!;
+      let m = mergeSmart(sheet().annotations, o, res.smart, true, res.views)!;
       // B8: pomocná kóta s tolerancí = řetěz přeurčený funkčními rozměry → pomocnou bude funkční rozměr bez tolerance
       const tolRef = m.annotations.find((a): a is DimA => isChainDim(a) && a.prefix === "(" && (!!a.tolerance || !!splitSuffix(a).user.trim()));
       let overNote = "";
@@ -991,7 +993,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           const r2 = await compute(doc, sheetMeta(doc, sheet(), idx, extras), o);
           if (r2.smart) {
             res = r2;
-            m = mergeSmart(sheet().annotations, o, r2.smart, true)!;
+            m = mergeSmart(sheet().annotations, o, r2.smart, true, r2.views)!;
             overNote = tr("! řetěz byl přeurčený (funkční byly všechny jeho rozměry) – pomocnou kótou je funkční rozměr bez tolerance {0}, tolerovaný {1} zůstává funkční", fmtN3(od.drop), fmtN3(value));
           }
         } else overNote = tr("! pomocná kóta {0} nese toleranci – řetěz je přeurčený (všechny jeho rozměry jsou funkční a tolerované); zrušte funkčnost jednoho rozměru (kótovat … funkční …)", annLabel(res.views, tolRef));
@@ -1178,7 +1180,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const drop = od && "drop" in od ? od.drop : null;
         const o2: DrawingOptions = { ...so, dimFunctional: [...(so.dimFunctional ?? []).filter((v) => !sameSize(v, value) && !(drop !== null && sameSize(v, drop))), Math.round(value * 1000) / 1000] };
         const r2 = await compute(doc, sheetMeta(doc, sheet(), idx, extras), o2);
-        const m2 = r2.smart ? mergeSmart(anns, o2, r2.smart) : null;
+        const m2 = r2.smart ? mergeSmart(anns, o2, r2.smart, false, r2.views) : null;
         const same = m2?.annotations.find((a) => a.auto === ref.auto);
         if (m2 && same && !isRef(same)) {
           // ruční duplicity převedené kóty pryč
@@ -1848,7 +1850,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   let anns = s.annotations;
   let changed = false;
   if (o.dimensions === "smart" && res.smart) {
-    const m = mergeSmart(anns, o, res.smart);
+    const m = mergeSmart(anns, o, res.smart, false, res.views);
     if (m) {
       anns = m.annotations;
       doc.drawings![idx] = { ...s, options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: anns };

@@ -126,7 +126,7 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   let covered: Set<string> | undefined;
   if (o.dimensions === "smart" && (res.smart?.report.angSkipped?.length || res.smart?.report.axSkipped?.length)) {
     const [{ mergeSmart }, { sheetDimCheck, skipCovered }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing")]);
-    const anns = mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations;
+    const anns = mergeSmart(s.annotations, o, res.smart, false, res.views)?.annotations ?? s.annotations;
     covered = skipCovered(res.smart.report, res.views, anns, sheetDimCheck(doc, withAnnotations(res, anns), anns, o));
   }
   const skipped = smartSkippedText(s.annotations, res, o, covered);
@@ -191,7 +191,7 @@ export const clearOverlapMemo = (): void => overlapMemo.clear();
 export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>, knownTexts: Iterable<string> = [], fix?: { idx: number; compute: DrawingCompute; extras: DrawingExtras }): Promise<DrawingIssue | null> {
   const [{ mergeSmart }, { sheetOverlaps, overlapIssueText, withoutKnownTexts }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-overlaps"), import("../drawing")]);
   let anns = s.annotations;
-  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
+  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
   const all = sheetOverlaps(withAnnotations(res, anns));
   overlapMemo.set(s.id, { key: sheetKey(doc, s), total: all.total }); // řádek D `overlaps=` = všechny překryvy listu
   // poznámky, jejichž překryv / přesah už ohlásil příkaz výkresu (s id poznámky), se v hlášení listu neopakují
@@ -206,7 +206,7 @@ export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["draw
 async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>): Promise<DrawingIssue[]> {
   const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet, dimAuxGuard }, { withAnnotations }, { tolRuleIssues }, { dimRuleSheetIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing"), import("../drawing-tolrules"), import("../drawing-dimrules")]);
   let anns = s.annotations;
-  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
+  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
   // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R9–R11: hlavička, tolerance, uložení, závity (drawing-tolrules.ts);
   // R16 (kolo 3): střed oblouku neurčen – stejně
   const { centerCheck, centerIssues } = await import("../drawing-centers");
@@ -227,7 +227,7 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
 async function dimAttachSheetIssue(s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>): Promise<DrawingIssue | null> {
   const [{ mergeSmart }, { dimAttachIssue }] = await Promise.all([import("../drawing-agent"), import("../drawing-dim-attach")]);
   let anns = s.annotations;
-  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
+  if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart, false, res.views)?.annotations ?? anns;
   return dimAttachIssue(res.views, anns, o, s.id);
 }
 
