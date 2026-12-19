@@ -100,4 +100,29 @@ describe("kolo 17 (verd): pravdivé verdikty předání", async () => {
     const x = await run(R10(TWO, ["díra 6 skrz v 80 30"]));
     expect(x.state, x.p).not.toBe("HOTOVO");
   }, 300_000);
+
+  const FLANGE = [
+    'zadání "Talíř Ø120 × 12 (spodní plocha v Z = 0). Náboj Ø60 nad talířem, celková výška dílu 32. Středový otvor Ø40 skrz. 4× Ø10 skrz rovnoměrně na roztečné kružnici Ø90. Materiál: ocel 11 523. Výrobní výkres A3 (kótovaný, PDF). Obecné tolerance ISO 2768-mK."',
+    "válec 120 12",
+    "válec 60 20 v 0 0 12",
+    "díra 40 skrz v 0 0",
+    "díra 10 skrz v 45 0",
+    "pole kruhové 4 osa Z v 0 0 0",
+    "materiál 11 523",
+    "výkres A3 měřítko 1:1 pohledy přední,horní",
+    "výkres nepředepsané ISO 2768-mK",
+    "výkres dokótovat",
+  ];
+  it("AG17-08: provedený doplněk zadání → souhrn ZMĚNA 1 a list vydán jako rev. A (původní předání bez revize)", async () => {
+    const x = await run([...FLANGE, "předat", "výkres stav", 'zadání doplnit "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny."', 'upravit "Díra 1" diameter=42', "výkres přepočítat", "výkres tolerance Ø42 H7", "předat", "výkres stav"], "Priruba");
+    const first = x.t.slice(0, x.t.lastIndexOf("PROTOKOL PŘEDÁNÍ"));
+    expect(first, first).toMatch(/ZMĚNA 0/);
+    expect(x.state, x.p).toBe("HOTOVO");
+    expect(x.p).toMatch(/Souhrn: .*ZMĚNA 1/);
+    expect(x.p).toMatch(/Revize výkresu: list „[^“]+“ vydán jako rev\. A – doplněk zadání č\. 1: díra Ø40 → Ø42 H7/);
+    expect(x.msg).toMatch(/ZMĚNA 1/);
+    expect(x.msg).toMatch(/Změny zadání \(1\)/);
+    // výkres stav po předání: list vydán jako rev. A z nynějšího modelu
+    expect(x.t.slice(x.t.lastIndexOf("PROTOKOL PŘEDÁNÍ"))).toMatch(/rev\. A/);
+  }, 300_000);
 });

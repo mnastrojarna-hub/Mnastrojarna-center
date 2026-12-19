@@ -331,11 +331,15 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
   if (brief?.verdict.mismatch.length) counts.mismatch += brief.verdict.mismatch.length; // kolo 5 (A21): výslovně zadaný rozměr jinak = NESHODA
+  const av = await import("../../w25verd17/amend-revision"); // kolo 17 (verd, AG17-08): provedený doplněk = ZMĚNA a nová revize výkresu
+  counts.change = av.changeCount(counts.change, brief?.changeSum);
   const job = activeJob(doc);
   const now = new Date(ctx.host.now ? ctx.host.now() : Date.now()).toISOString();
   const cur = dimSourcesOf(doc);
   r.doc = { ...doc, dimSources: { ...cur, handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
   r.changed = true;
+  const revised = state !== "blokovano" ? av.amendRevision(r.doc, brief?.changeSum, now) : null;
+  if (revised) r.doc = revised.doc;
   const multi = sheets.length > 1;
   const bad = rows.filter((x) => x.status !== "ok");
   // vlna 25 a15b (A21): výstupy předání (předat pdf step odkaz) – stávající příkazy, odkaz jen s úložištěm krátkých odkazů;
@@ -384,6 +388,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     tr("Souhrn: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", counts.match, counts.mismatch, counts.missing, counts.illegible, counts.estimate, counts.change, counts.unjustified),
     tr("Původ: {0} ({1})", originLabel(og), og.kind),
     ...(brief ? briefLines(brief.verdict) : []),
+    ...(revised?.lines ?? []),
     ...(bad.length ? [tr("Kóty mimo SHODA ({0}):", bad.length), ...bad.slice(0, 20).map((x) => dimRowLine(x, multi))] : []),
     ...detached.map((x) => `  ${x}`),
     ...(listed.length ? [tr("Otevřené body ({0}):", listed.length), ...listed.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),

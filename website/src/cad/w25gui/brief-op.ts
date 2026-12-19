@@ -41,7 +41,7 @@ const lineOf = (e: JobLogEntry) => (e.src ?? e.cmd).trim();
  * Krok A21 v `předat`: vrátí upravené řádky kót (kóta listu bez předlohy, ale ze zadání = zadal uživatel) a verdikt.
  * null = dokument nemá zakázku (bez deníku se nic neporovnává). `kernel` = měření děr a obálky tělesa (kolo 5, body 1 a 3).
  */
-export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: readonly JobLogEntry[], /** dokument má výrobní list (ne jen kontrolní výkres předlohy) */ _prodSheet: boolean, kernel?: Pick<KernelClient, "measure">): Promise<{ rows: DimRow[]; verdict: BriefVerdict; changes?: string[]; /** kolo 16 (hlas, HL16-7): texty zadání pro hlášení A21 (očistí auto-report) */ briefs?: string[] } | null> {
+export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: readonly JobLogEntry[], /** dokument má výrobní list (ne jen kontrolní výkres předlohy) */ _prodSheet: boolean, kernel?: Pick<KernelClient, "measure">): Promise<{ rows: DimRow[]; verdict: BriefVerdict; changes?: string[]; /** kolo 16 (hlas, HL16-7): texty zadání pro hlášení A21 (očistí auto-report) */ briefs?: string[]; /** kolo 17 (verd, AG17-08): provedené změny zadání (souhrn ZMĚNA, revize výkresu) */ changeSum?: import("../w25verd17/amend-revision").AmendSummary } | null> {
   const job = activeJob(doc);
   if (!job) return null;
   const all = [...job.journal, ...pending];
@@ -71,5 +71,6 @@ export async function briefForDeliver(doc: CadDoc, rows: DimRow[], pending: read
   (await import("../w25a21n/change-open")).openChangeVerdict(verdict, briefs); // kolo 16b (a21n): slovo změny bez rozpoznané hodnoty
   (await import("../w25a21m/pocket-depth")).dropReadPocketSentences(verdict, briefs); // kolo 15 (a21m): změnu hloubky kapsy nese nález kapsy
   (await import("../w25a21i/brief-named")).namedVerdict(verdict, briefs); // kolo 12 (a21i): Hirth, drážkování, rýhování… = K POTVRZENÍ
-  return { rows: out, verdict, ...(changes.length ? { changes } : {}), briefs };
+  const changeSum = (await import("../w25verd17/amend-revision")).amendSummary(amends, bd.changeDiff, log?.later.length ?? 0); // kolo 17 (verd, AG17-08)
+  return { rows: out, verdict, ...(changes.length ? { changes } : {}), briefs, ...(changeSum.n ? { changeSum } : {}) };
 }
