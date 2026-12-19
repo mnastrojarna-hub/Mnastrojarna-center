@@ -14,6 +14,7 @@
  *     jednou – jako otázka; A21 ho už nevypíše znovu jako „doplněno agentem“.
  */
 import { tr } from "../i18n";
+import { linkOkAt } from "../w25verd17/link-ok";
 import type { Entry } from "../engine/protocol-types";
 import type { CadDoc } from "../types";
 import { coveredByOpen } from "../w25msg2/open-dedup";
@@ -32,7 +33,7 @@ export function linkVerifiedIn(entries: readonly Entry[], url: string, kvUrl: (u
   let ok = -1;
   let bad = -1;
   entries.forEach((e, i) => {
-    if (e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && re.test(e.text)) ok = i;
+    if (e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && re.test(e.text) && linkOkAt(entries, i)) ok = i; // kolo 17 (verd, AG17-11)
     if (e.code === "share.link-broken" || e.code === "share.stale" || e.code === "share.link-unverified") bad = i;
   });
   return ok >= 0 && ok > bad;
