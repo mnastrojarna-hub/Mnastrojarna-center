@@ -54,7 +54,7 @@ export class DrawingTracker {
    * Konec bloku: překryvy poznámek, které pořád trvají (na řádku příkazu, který je způsobil), v přísném režimu (`strict`)
    * i varování aktivního listu na řádku posledního příkazu bloku. Vrací nové záznamy (k rozhodnutí přísného režimu).
    */
-  async close(strict: boolean): Promise<Entry[]> {
+  async close(strict: boolean, defer?: (x: SheetIssue) => boolean): Promise<Entry[]> {
     const ctx = this.ctx;
     const rb = ctx.report;
     const before = rb.entries.length;
@@ -84,7 +84,8 @@ export class DrawingTracker {
         this.touched.set(`${verifyKey(ctx)}\u0000${sheet.id}`, { key: verifyKey(ctx), sheetId: sheet.id, lines, docName: d.name });
         // list jen s kusovníkem (`výkres kusovník list`, vlna 22 bod 17) se mění s listem sestavy – vyhodnotí se na konci běhu taky
         for (const s of d.drawings ?? []) if ((s.options as { bomOnly?: boolean } | undefined)?.bomOnly && s.id !== sheet.id) this.touched.set(`${verifyKey(ctx)}\u0000${s.id}`, { key: verifyKey(ctx), sheetId: s.id, lines, docName: d.name });
-        if (strict) for (const x of await evaluateSheet(d, idx, compute, extras, { knownTexts: this.known.get(sheet.id) ?? [] })) this.addSheet(line, x, d.name, lines);
+        // kolo 17a (w25k17z/strict-defer.ts): `defer` = nález, který pozdější řádek skriptu ještě může převést na „?“ – posoudí ho další blok / konec běhu
+        if (strict) for (const x of await evaluateSheet(d, idx, compute, extras, { knownTexts: this.known.get(sheet.id) ?? [] })) if (!defer?.(x)) this.addSheet(line, x, d.name, lines);
         else {
           // R12 (kolo 4, OPP2-23): stav ověření předlohy v okamžiku konce bloku (ne až ze stavu na konci běhu – protokol může
           // vzniknout později a hláška řádku bloku by popisovala budoucí stav); levné, bez jádra

@@ -1976,7 +1976,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // pravidla poznámek (vlna 23, R1/R4/R5/R7) → ⚠ / ℹ na řádku `výkres stav`
   issues.push(...notesSheetIssues(doc, idx, res));
   // překryvy na listu → ⚠ drawing.overlap s počtem a radou na řádku `výkres stav` (bod 17)
-  const ovText = ov.byKind["text-dim"] ? await (await import("./w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, sh.annotations) : overlapIssueText(ov); // kolo 15 (drw6): id listu aN + ověřená oprava
+  const ovText0 = ov.byKind["text-dim"] ? await (await import("./w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, sh.annotations) : overlapIssueText(ov); // kolo 15 (drw6): id listu aN + ověřená oprava
+  const ovText = await (await import("./w25k17z/overlap-layout-fix")).withLayoutFix(ovText0, doc, idx, compute, extras, ov.total); // kolo 17a: formát / měřítko jen ověřené zkouškou
   if (ovText) issues.push({ level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text: ovText, sheetId: sh.id, data: { total: ov.total, byKind: ov.byKind, crossings: ov.crossings } });
   // odkazová čára přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap s radou
   const li = leaderIssue(out, anns, sh.id);

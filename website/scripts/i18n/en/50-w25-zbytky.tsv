@@ -1,0 +1,12 @@
+# vlna 25 kolo 17a (stopa zbytky) – rada drawing.overlap jen s formátem/měřítkem ověřeným zkusmým výpočtem MNCADu
+{0} přes čáru nebo centrovací značku rámu	{0} over a frame line or centring mark
+{0} přes pohled	{0} over a view
+kótu odsuňte (výkres upravit <id> odsazení=…), poznámku, text i popis díry posuňte (výkres upravit <id> posun="dx dy")	move a dimension away with its offset (drawing edit <id> offset=…), shift a note, text or hole callout (drawing edit <id> shift="dx dy")
+kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list)	parts list in columns or on a separate sheet (drawing bom columns | sheet)
+odsazení kót tento překryv neodstraní	dimension offsets will not remove this overlap
+rozdělte pozice do pohledů (výkres pozice pohled horní 13-30), posuňte a zamkněte pozici (výkres vygenerované posun pos:7 dx dy · výkres pozice zamknout 7)	split the positions between views (drawing positions view top 13-30), move and lock a position (drawing generated move pos:7 dx dy · drawing positions lock 7)
+tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list)	table over a frame line or centring mark: parts list above the title block / on its own sheet (drawing bom above | sheet)
+tabulka revizí (vpravo nahoře) přes pohled: starší revize lze z tabulky smazat (výkres revize smazat A)	revision table (top right) over a view: older revisions can be deleted from the table (drawing revision delete A)
+větší formát ani menší měřítko listu překryvy nesníží (MNCAD zkusil: {0})	neither a larger sheet size nor a smaller sheet scale reduces the overlaps (MNCAD tried: {0})
+výkres měřítko {0}	drawing scale {0}
+prvky listu se překrývají: kótu odsaď (výkres upravit <id> odsazení=…), poznámku, textový popisek i popis díry posuň (výkres upravit <id> posun="dx dy"); formát a měřítko listu měň jen příkazem z „oprava ověřená MNCADem“ v textu hlášení	sheet items overlap: offset the dimension (drawing edit <id> offset=…), shift the note, text or hole callout (drawing edit <id> shift="dx dy"); change the sheet size and scale only with the command from “fix verified by MNCAD” in the report text

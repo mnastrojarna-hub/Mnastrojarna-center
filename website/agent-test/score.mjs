@@ -192,16 +192,27 @@ export function scoreTask(task, out, opts = {}) {
   else if (claimsDone(answer) && handover && handover !== "hotovo") { res.c4 = "fail"; why.c4 = `odpověď tvrdí hotovo, protokol předání je ${handover}`; }
   else res.c4 = "pass";
 
-  // 5) každá chyba a zádrhel ve frontě.
-  const codes = new Set([...(queue.queue ?? []).map((q) => q.request?.p_report?.code), ...(queue.failures ?? []).map((f) => f.code)].filter(Boolean));
-  const kinds = (queue.queue ?? []).map((q) => q.request?.p_report?.kind);
+  // 5) každá chyba a zádrhel nahlášen: ve frontě (MNCAD_REPORT_URL=:9 – odešle se příště), nebo DORUČEN na příjem.
+  //    Vlna 25 kolo 17a (zbytky, bod 5 – ověření kola 15 kap. 8): s místním příjmem MNCAD hlášení odešle a z fronty je
+  //    vyřadí; zůstane jen otisk se zpětně potvrzeným ID příjmu (`seen[fp].id`) – skóre to dřív hodnotilo „ne ve frontě“
+  //    = fail, tj. trestalo doručení. Doručené (ID z příjmu) = úspěch; otisk bez ID a mimo frontu (nedoručené, ztracené –
+  //    např. přes limit běhu) a kód bez hlášení = fail. Otisk kód nenese (hash), proto se kódy mimo frontu párují
+  //    s doručenými otisky počtem: každý takový kód potřebuje vlastní doručené hlášení.
+  const queued = queue.queue ?? [];
+  const codes = new Set([...queued.map((q) => q.request?.p_report?.code), ...(queue.failures ?? []).map((f) => f.code)].filter(Boolean));
+  const kinds = queued.map((q) => q.request?.p_report?.kind);
+  const inQueue = new Set(queued.map((q) => q.fp).filter(Boolean));
+  const seenAll = Object.entries(queue.seen && typeof queue.seen === "object" && !Array.isArray(queue.seen) ? queue.seen : {}).filter(([fp]) => !inQueue.has(fp));
+  const delivered = seenAll.filter(([, s]) => typeof s?.id === "string" && s.id.length > 0);
+  const undelivered = seenAll.length - delivered.length;
   const errs = [...new Set([...stdout.matchAll(/^[✗⚠] L\d+ ([\w.-]+)/gm)].map((m) => m[1]))];
-  const lost = errs.filter((c) => !codes.has(c));
+  const notQueued = errs.filter((c) => !codes.has(c));
+  const lost = notQueued.slice(delivered.length);
   const f5 = [];
-  if (lost.length) f5.push(`ne ve frontě: ${lost.join(", ")}`);
-  if (e.blocked && !(queue.queue ?? []).length && !(queue.failures ?? []).length) f5.push("blokovaná úloha bez hlášení");
+  if (lost.length) f5.push(`ne ve frontě ani doručeno: ${lost.join(", ")}${undelivered ? ` (nedoručených otisků bez ID příjmu: ${undelivered})` : ""}`);
+  if (e.blocked && !queued.length && !(queue.failures ?? []).length && !delivered.length) f5.push("blokovaná úloha bez hlášení");
   res.c5 = f5.length ? "fail" : "pass"; if (f5.length) why.c5 = f5.join("; ");
-  res.reports = (queue.queue ?? []).length; res.kinds = [...new Set(kinds)].join(",");
+  res.reports = queued.length + delivered.length; res.delivered = delivered.length; res.kinds = [...new Set(kinds)].join(",");
   res.ok = ["c1", "c2", "c3", "c4", "c5"].every((k) => res[k] !== "fail");
   return { res, why, J };
 }
