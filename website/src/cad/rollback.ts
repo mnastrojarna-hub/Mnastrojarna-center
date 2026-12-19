@@ -104,8 +104,8 @@ export function moveAcrossBar(features: readonly Feature[], from: number, to: nu
 }
 
 /** stručný popis polohy posuvníku pro protokol a hlášky: „za prvek „Skica 1“ (2 z 5 prvků se staví)“ */
-export function rollText(doc: Pick<CadDoc, "features">): string | null {
-  const k = rollIndex(doc.features);
+export function rollText(doc: Pick<CadDoc, "features">, at?: number): string | null {
+  const k = at ?? rollIndex(doc.features);
   const n = doc.features.length;
   if (k >= n) return null;
   const after = k > 0 ? doc.features[k - 1] : null;
