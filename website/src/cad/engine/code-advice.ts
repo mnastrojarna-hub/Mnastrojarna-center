@@ -158,7 +158,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "mate.renumbered": A(INFO, "asm"),
   "mate.restored": A(INFO, "asm"),
   "asm.instance-duplicate": A("instance už v sestavě je: použij jiný alias nebo vlož kopii výslovně", "asm"),
-  "asm.empty-part": A("díl je prázdný: nejdřív v něm postav těleso (záložka dílu, prvky), pak sestava obnovit; nebo komponentu odeber", "asm"),
+  "asm.empty-part": A("díl je prázdný: nejdřív v něm postav těleso – záložka dílu, prvky – pak sestava obnovit; nebo komponentu odeber", "asm"),
   "asm.weld-invalid": A("značka svaru neodpovídá spoji: oprav zápis svaru nebo polohu komponent (sestava svar …)", "asm"),
   "clash.real": A(CLASH_FIX, "check"),
   "clash.thread": A(INFO, "check"),

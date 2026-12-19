@@ -16,4 +16,4 @@ sestavu „{0}“ nelze vložit do sestavy „{1}“ – obsahuje ji (cyklus pod
 vazby se řeší na kopii dílu: {0}	mates are solved on a copy of the part: {0}
 #!dynamic
 díl „{0}“ nemá těleso – komponenta je prázdná	part “{0}” has no solid – the component is empty
-díl je prázdný: nejdřív v něm postav těleso (záložka dílu, prvky), pak sestava obnovit; nebo komponentu odeber	the part is empty: first build a solid in it (part tab, features), then sestava obnovit; or remove the component
+díl je prázdný: nejdřív v něm postav těleso – záložka dílu, prvky – pak sestava obnovit; nebo komponentu odeber	the part is empty: first build a solid in it – part tab, features – then assembly refresh; or remove the component

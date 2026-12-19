@@ -3171,7 +3171,7 @@ export const DE: Record<string, string> = {
  "díl „{0}“: {1}": "Teil „{0}“: {1}",
  "Díl {0} vložen do sestavy.": "Teil {0} in die Baugruppe eingefügt.",
  "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …": "Teil ohne Körper (nur Skizzen / Hilfsgeometrie) – nicht geschrieben: {0}; Körper: extrudieren / rotieren …",
- "díl je prázdný: nejdřív v něm postav těleso (záložka dílu, prvky), pak sestava obnovit; nebo komponentu odeber": "das Teil ist leer: zuerst darin einen Körper aufbauen (Teil-Reiter, Features), dann sestava obnovit; oder die Komponente entfernen",
+ "díl je prázdný: nejdřív v něm postav těleso – záložka dílu, prvky – pak sestava obnovit; nebo komponentu odeber": "das Teil ist leer: zuerst darin einen Körper aufbauen – Teil-Reiter, Features – dann baugruppe aktualisieren; oder die Komponente entfernen",
  "díl jen z importu": "Teil nur aus Import",
  "díl má příliš mnoho ploch pro vazby: vazbu veď na jednodušší referenci (osa, rovina)": "das Teil hat zu viele Flächen für Verknüpfungen: Verknüpfung an eine einfachere Referenz hängen (Achse, Ebene)",
  "Díl má zatím jedno těleso. Druhé vznikne operací „Nové těleso“ u vysunutí či primitiva, rozdělením (Rozdělit na tělesa) nebo kopií (Kopie tělesa).": "Das Teil hat bisher einen Körper. Ein zweiter entsteht durch die Operation „Neuer Körper“ bei Extrusion oder Grundkörper, durch Teilen (In Körper teilen) oder durch Kopieren (Körper kopieren).",

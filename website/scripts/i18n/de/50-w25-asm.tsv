@@ -16,4 +16,4 @@ sestavu „{0}“ nelze vložit do sestavy „{1}“ – obsahuje ji (cyklus pod
 vazby se řeší na kopii dílu: {0}	Verknüpfungen werden an einer Kopie des Teils gelöst: {0}
 #!dynamic
 díl „{0}“ nemá těleso – komponenta je prázdná	Teil „{0}“ hat keinen Körper – die Komponente ist leer
-díl je prázdný: nejdřív v něm postav těleso (záložka dílu, prvky), pak sestava obnovit; nebo komponentu odeber	das Teil ist leer: zuerst darin einen Körper aufbauen (Teil-Reiter, Features), dann sestava obnovit; oder die Komponente entfernen
+díl je prázdný: nejdřív v něm postav těleso – záložka dílu, prvky – pak sestava obnovit; nebo komponentu odeber	das Teil ist leer: zuerst darin einen Körper aufbauen – Teil-Reiter, Features – dann baugruppe aktualisieren; oder die Komponente entfernen

@@ -3171,7 +3171,7 @@ export const EN: Record<string, string> = {
  "díl „{0}“: {1}": "part “{0}”: {1}",
  "Díl {0} vložen do sestavy.": "Part {0} inserted into the assembly.",
  "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …": "part without a body (sketches / reference geometry only) – not written: {0}; body: extrude / revolve …",
- "díl je prázdný: nejdřív v něm postav těleso (záložka dílu, prvky), pak sestava obnovit; nebo komponentu odeber": "the part is empty: first build a solid in it (part tab, features), then sestava obnovit; or remove the component",
+ "díl je prázdný: nejdřív v něm postav těleso – záložka dílu, prvky – pak sestava obnovit; nebo komponentu odeber": "the part is empty: first build a solid in it – part tab, features – then assembly refresh; or remove the component",
  "díl jen z importu": "part from an import only",
  "díl má příliš mnoho ploch pro vazby: vazbu veď na jednodušší referenci (osa, rovina)": "the part has too many faces for mates: attach the mate to a simpler reference (axis, plane)",
  "Díl má zatím jedno těleso. Druhé vznikne operací „Nové těleso“ u vysunutí či primitiva, rozdělením (Rozdělit na tělesa) nebo kopií (Kopie tělesa).": "The part has one body so far. A second one is created by the operation “New body” of an extrusion or primitive, by splitting (Split into bodies) or by copying (Copy body).",
