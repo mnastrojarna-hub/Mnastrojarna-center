@@ -212,7 +212,7 @@ Sady ověřovatele kola 15 (`ver15/r24`, `a21`, `t05`, `strict`) jsou od kola 16
 ### 4.3d Kolo 16 (integrace int16, 18.–19. 12. 2026)
 
 Zdroj: stopy obch `c3b15539`, hlas `8701d87f`, drwm `8529095d`, gui2 `16d2e52b`, cli `f475aee1` (základ `ddee7ec0`) sloučené
-na commitu `abc2e877`. Textové konflikty žádné. Doklady integrace: `S/w25/out16/int16/` (S = scratchpad Claude Code), stop
+na commitu `abc2e877` (textové konflikty žádné; brána D na `abc2e877`: i18n --check, docs:text čisté, tsc, lint, celý vitest 2× po sobě 8199/8199 (722 souborů, 19 přeskočeno), build:ftp, build, e2e 59/59 na jednom buildu (127.0.0.1:4040: všech 52 cad-w25* + cad-cli 100/0, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity 139/0), síť jen example.invalid a fonts.googleapis.com (odmítnuto strážcem sítě)). Před pushem přibylo na hlavní větvi kolo 16b (r24y, a21n) – sloučeno `543844e2` (konflikty jen v dokumentech a v testu `share-doc-example`, převzat silnější test 16b), souhra a brána znovu na sloučeném stavu. Doklady integrace: `S/w25/out16/int16/` (S = scratchpad Claude Code), stop
 `S/w25/out16/<stopa>-claims.json` a `-notes.md`. Nezávislé ověření kola 16 ještě neproběhlo – čísla jsou měření stop
 a integrace.
 
@@ -244,12 +244,13 @@ a integrace.
   místně, sdílení jen `php -S` 127.0.0.1:8399):** CLI cs/en/de i MCP cs/en/de = HOTOVO NATIVNÍ, QR = odkaz, odpověď
   projde hákem Stop; negativní kontrola (lam „Hotovo, vše sedí.“ ≠ zpráva) blokuje cs/en/de. T01–T05 přirozenou cestou
   (kroky cizího agenta kola 14, `score.mjs`) 5/5 pass, 0 odmítnutí háku.
-- Brána po poslední změně: i18n --check, docs:text čisté, tsc, lint, celý vitest 2× po sobě 8199/8199 (722 souborů, 19 přeskočeno), build:ftp, build, e2e 59/59 na jednom buildu (127.0.0.1:4040: všech 52 cad-w25* + cad-cli 100/0, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity 139/0), síť jen example.invalid a fonts.googleapis.com (odmítnuto strážcem sítě); po bráně se měnily jen tyto dokumenty (.md v kořeni)
+- **Souhra s kolem 16b (integrace, balík `0.1.0-e8fa747a` ze stavu `543844e2`, čistá instalace, každý krok přes hák PreToolUse (obch) i Stop (r24y), hlášení jen 127.0.0.1:9, sdílení jen `php -S` 127.0.0.1:8399):** CLI cs/en/de i MCP cs/en/de = HOTOVO NATIVNÍ, QR = Odkaz, odpověď projde hákem Stop (vyprávění + zpráva; lam = zpráva); negativní kontrola „vyprávění + zpráva, lam = ok“ teď BLOKUJE cs/en/de (na samotném kole 16 procházela – díru zavřelo 16b). T01–T05 přirozenou cestou (`score.mjs`) 5/5 pass, 0 odmítnutí háku. Doklady `S/w25/out16/int16/cizi/` (`T-summary.txt`, `clif-*.log`), `mcp/mcp-*-final/log.txt`.
+- Brána po poslední změně kódu (`543844e2`): i18n --check, docs:text čisté, tsc, lint, celý vitest 2× po sobě 8302/8302 (726 souborů, 19 přeskočeno), build:ftp, build, e2e 61/61 na jednom buildu (127.0.0.1:4040: všech 54 cad-w25* vč. cad-w25-obch16, -hlas, -cli, -drwm16, -gui216, -r24y16, -a21n + cad-cli 100/0, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity 139/0), síť jen example.invalid a fonts.googleapis.com (odmítnuto strážcem sítě); po bráně se měnily jen dokumenty .md v kořeni
 
 **Kolo 16 neuzavřelo / zbývá:**
-- 4.1 R24 a 4.2 A21 (P0, Částečně) – kolo 16 na ně nesahalo; běží zvlášť (16b: r24y, a21n).
-- Negativní kontrola háku Stop s `last_assistant_message`, který je podřetězcem zprávy (např. „ok“ ⊂ „Protokol“), na
-  základu kola 16 projde – řeší stopa r24y kola 16b (nesoulad přepisu × lam blokuje vždy); po sloučení 16b ověřit.
+- 4.1 R24 a 4.2 A21 (P0, Částečně) – kolo 16 na ně nesahalo; stav po kole 16b viz 4.3c (dál Částečně).
+- Hláška bloku háku Stop („MNCAD agent kit (R24): během zakázky …“) je česky i při `MNCAD_LANG=en/de` (pozorováno v souhře,
+  stejné už v kole 15; P2, nepřeloženo).
 - `git show` a `du`/`tree`/`less` hák odmítá i na základu (záměr dřívějších kol, ne regrese) – kdyby agenti v praxi
   narazili, doplnit do bílé listiny podle hlášení `bypass.blocked`.
 - Rizika souhry ze stop: `run-job-marker` (cli) zapisuje značku do cwd jen v CLI, ne v MCP/serve; tahák má rezervu 2 B
