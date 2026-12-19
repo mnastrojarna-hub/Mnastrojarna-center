@@ -1,0 +1,35 @@
+# vlna 25 kolo 18 – posuvník stromu (rollback bar, vzor ZW3D): rollback.ts, agent-edit.ts strom, manager.tsx
+  ━━━ posuvník stromu ━━━ (na konci – staví se všechny prvky)	  ━━━ rollback bar ━━━ (at the end – all features are built)
+  ━━━ posuvník stromu ━━━ (prvky níže jsou vrácené – nestaví se)	  ━━━ rollback bar ━━━ (features below are rolled back – not built)
+„{0}“ je pod posuvníkem stromu – úpravu uložíte, výsledek se ukáže po posunu posuvníku pod prvek (pravé tlačítko › Vrátit za prvek, nebo Na konec).	“{0}” is below the rollback bar – your edit is saved, the result shows once the bar is moved below the feature (right-click › Roll back after feature, or To the end).
+(potlačen)	(suppressed)
+(vrácen – pod posuvníkem stromu)	(rolled back – below the rollback bar)
+(vrácen)	(rolled back)
+✓ posuvník stromu na konci – dopočítáno {0} vrácených prvků	✓ rollback bar at the end – {0} rolled-back features recomputed
+✓ posuvník stromu už je na konci	✓ the rollback bar is already at the end
+✓ posuvník stromu už stojí {0}	✓ the rollback bar already stands {0}
+✓ posuvník stromu vrácen {0} – prvky pod ním se nestaví (nejsou smazané); výstupy a předání čekají na strom na konec	✓ rollback bar moved {0} – features below it are not built (not deleted); outputs and handover wait for tree end
+ℹ posuvník stromu je na konci – staví se všech {0} prvků	ℹ the rollback bar is at the end – all {0} features are built
+ℹ posuvník stromu je vrácen {0} – strom na konec dopočítá zbývající prvky	ℹ the rollback bar is rolled back {0} – tree end recomputes the remaining features
+Model je vrácen {0} – prvky pod červenou čarou se nestaví.	The model is rolled back {0} – features below the red line are not built.
+model je vrácen posuvníkem stromu {0} – výstup ani předání z něj nevydávej: strom na konec, ověř výsledek, teprve pak export / předat	the model is rolled back by the rollback bar {0} – do not issue outputs or a handover from it: tree end, verify the result, only then export / handover
+model je vrácen posuvníkem stromu {0} – výstup by nebyl úplný; posuňte posuvník na konec (strom na konec)	the model is rolled back by the rollback bar {0} – the output would be incomplete; move the bar to the end (tree end)
+na konci – staví se všechny prvky	at the end – all features are built
+Na konec	To the end
+nad prvním prvkem (0 z {0} prvků se staví)	above the first feature (0 of {0} features are built)
+Posuvník na konec (dopočítat vše)	Rollback bar to the end (recompute all)
+Posuvník stromu – model se staví jen po tuto čáru	Rollback bar – the model is built only up to this line
+posuvník stromu (vzor ZW3D): model se staví jen po posuvník, prvky pod ním jsou vrácené (nesmazané, nepotlačené); nový prvek se vloží na místo posuvníku; strom na konec dopočítá zbytek – export s vráceným posuvníkem ⚠ out.rolled-back, předat BLOKOVÁNO	rollback bar (ZW3D style): the model is built only up to the bar, features below it are rolled back (not deleted, not suppressed); a new feature is inserted at the bar; tree end recomputes the rest – export with the bar rolled back ⚠ out.rolled-back, handover BLOCKED
+posuvník stromu má jen díl (historie prvků) – v sestavě a 2D výkresu není	only a part (feature history) has a rollback bar – not an assembly or a 2D drawing
+Posuvník stromu: přetažením vrátíte model do dřívějšího stavu (prvky pod čárou se nestaví, nejsou smazané). Šipky ↑ ↓, Home, End.	Rollback bar: drag it to roll the model back to an earlier state (features below the line are not built, not deleted). Arrows ↑ ↓, Home, End.
+Posuvník stromu: vrácen {0} – model je stav v čase posuvníku, prvky pod ním se nestaví; výstupy a předání: nejdřív strom na konec	Rollback bar: rolled back {0} – the model is the state at the bar, features below it are not built; outputs and handover: first tree end
+Prvek je pod posuvníkem stromu – vrácen, nestaví se (není smazaný ani potlačený). Posuňte posuvník pod něj.	The feature is below the rollback bar – rolled back, not built (neither deleted nor suppressed). Move the bar below it.
+strom potřebuje: strom (výpis s posuvníkem) · strom vrátit za "Skica 1" · strom vrátit před "Díra 1" · strom vrátit na začátek · strom na konec	tree needs: tree (listing with the bar) · tree rollback after "Sketch 1" · tree rollback before "Hole 1" · tree rollback start · tree end
+vrácen pod posuvník stromu – nestaví se	rolled back below the rollback bar – not built
+vráceno	rolled back
+Vrátit sem (posuvník nad prvek)	Roll back here (bar above the feature)
+Vrátit za prvek (posuvník pod prvek)	Roll back after feature (bar below the feature)
+za prvek „{0}“ ({1} z {2} prvků se staví)	after feature “{0}” ({1} of {2} features are built)
+#!dynamic – kód out.rolled-back (engine/codes.ts, tr(def.key)) a jeho rada (engine/code-advice.ts, tr(rada))
+model je vrácen posuvníkem stromu {0} – výstup „{1}“ nese jen prvky nad posuvníkem; posuňte posuvník na konec (strom na konec)	the model is rolled back by the rollback bar {0} – output “{1}” carries only the features above the bar; move the bar to the end (tree end)
+posuvník stromu je vrácen – model ve výstupu není úplný: strom na konec, ověř výsledek (stav) a výstup vytvoř znovu; vrácený model nepředávej	the rollback bar is rolled back – the model in the output is incomplete: tree end, verify the result (status) and create the output again; do not hand over a rolled-back model

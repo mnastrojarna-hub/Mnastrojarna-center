@@ -624,7 +624,7 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
   }
   const obj: Record<string, unknown> = { type: base, ...(name ? { name } : {}) };
   // klíč mimo pole typu (tabulka feature-fields.ts svázaná s types.ts) = chyba, ne tiché pole navíc; velikost písmen se opraví
-  const keys = [...COMMON_FIELDS, ...fieldsOf(base!).map(([k]) => k)];
+  const keys = [...COMMON_FIELDS.filter((x) => x !== "rolled"), ...fieldsOf(base!).map(([k]) => k)]; // rolled = stav posuvníku stromu, ne zadávané pole
   for (const pr of pairs) {
     const [top, ...sub] = pr[0].split(".");
     const key = keys.find((x) => x === top) ?? keys.find((x) => x.toLowerCase() === top.toLowerCase());

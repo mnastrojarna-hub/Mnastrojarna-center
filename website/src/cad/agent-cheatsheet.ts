@@ -20,13 +20,13 @@ Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru
 Spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
 ## Dokumenty a záložky
-\`nový díl "Deska"\` · \`nová sestava "Nástroj"\` · \`záložky\` · \`záložka "Deska"\` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: \`zavřít záložku\`
+\`nový díl "Deska"\` · \`nová sestava "Nástroj"\` · \`záložky\` · \`záložka "Deska"\` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (vložení = instance). Jinde: \`zavřít záložku\`
 Velká sestava: díly jako bloky \`nový díl "…"\`, pak \`vložit "…" v 100 0 0\` za instanci.
 
 ## Díl (záložka „Deska“)
 \`kvádr 100 60 12\` · \`skica XY: obdélník 30 18 roh 60 36\` · \`vazba pevně e1.c0\` · \`kóta délka e1.s0 30\` → \`vysunout 4 odebrat\`
 \`zaoblit 2 hrany svislé\` · \`srazit 1 hrany horní\` · \`materiál 1.2379\` · \`proměnná t = 12\` · úpravy: \`upravit "Zaoblení 1" radius=3\` · \`potlačit "Sražení 1"\` · \`smazat poslední\`
-Jinde: \`válec 20 30 v 50 30 12\` · \`skica XZ: obdélník 10 30 roh 0 0\` → \`rotovat 360 osa Z\` · \`pole kruhové 6 osa Z v 50 30 0\` · \`zrcadlit YZ\` · \`normálie M8x30\` · \`pružina tlačná d 2 De 20 L0 50 n 8\` · těleso otočit o 90
+Jinde: \`válec 20 30 v 50 30 12\` · \`skica XZ: obdélník 10 30 roh 0 0\` → \`rotovat 360 osa Z\` · \`pole kruhové 6 osa Z v 50 30 0\` · \`zrcadlit YZ\` · \`normálie M8x30\` · \`pružina tlačná d 2 De 20 L0 50 n 8\` · těleso otočit o 90 · \`strom na konec\`
 
 ## Díry a závity
 \`díra 21 hloubka 8 dno ploché v 25 30\` · \`díra 9 skrz v 50 10\` · \`díra závit M8 hloubka 10 v 50 50\` · \`díra 6,8 skrz v 10 10 zahloubení 11 6,5\` · \`pole 2 rozteč 80 směr X\` · \`díra 16,5 skrz v 75 20\` · \`závit M18×1,5 délka 12 v 75 20 12 vnitřní\`
@@ -43,7 +43,7 @@ Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\`
 
 ## Výkres (záložka dílu)
 \`záložka "Deska"\` · \`výkres A3 měřítko 1:1 pohledy přední,horní,iso\` · \`výkres řez XZ odsazení -30\` (Y = 30) · \`kótovat chytře funkční 100\` · \`výkres tolerance 100 ±0,05\` · \`výkres tolerance Ø21 H7\`
-\`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ Ra 3,2, hrany ISO 13715 = výchozí z Nastavení, potvrď) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
+\`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ Ra 3,2, hrany ISO 13715 z Nastavení, potvrď) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
 
 ## Výstupy a odkazy
 \`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → znovu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
@@ -72,7 +72,7 @@ Large assembly: parts as blocks \`new part "…"\`, then \`insert "…" at 100 0
 ## Part (tab “Plate”)
 \`box 100 60 12\` · \`sketch XY: rect 30 18 corner 60 36\` · \`constraint fixed e1.c0\` · \`dim length e1.s0 30\` → \`extrude 4 cut\`
 \`fillet 2 edges vertical\` · \`chamfer 1 edges top\` · \`material 1.2379\` · \`variable t = 12\` · edits: \`edit "Fillet 1" radius=3\` · \`suppress "Chamfer 1"\` · \`delete last\`
-Elsewhere: \`cylinder 20 30 at 50 30 12\` · \`sketch XZ: rect 10 30 corner 0 0\` → \`revolve 360 axis Z\` · \`pattern circular 6 axis Z at 50 30 0\` · \`mirror YZ\` · \`library M8x30\` · \`spring compression d 2 De 20 L0 50 n 8\` · body: rotate by 90 around X
+Elsewhere: \`cylinder 20 30 at 50 30 12\` · \`sketch XZ: rect 10 30 corner 0 0\` → \`revolve 360 axis Z\` · \`pattern circular 6 axis Z at 50 30 0\` · \`mirror YZ\` · \`library M8x30\` · \`spring compression d 2 De 20 L0 50 n 8\` · body: rotate by 90 around X · \`tree end\`
 
 ## Holes and threads
 \`hole 21 depth 8 flat bottom at 25 30\` · \`hole 9 through at 50 10\` · \`hole thread M8 depth 10 at 50 50\` · \`hole 6.8 through at 10 10 counterbore 11 6.5\` · \`pattern 2 spacing 80 direction X\` · \`hole 16.5 through at 75 20\` · \`thread M18x1.5 length 12 at 75 20 12 internal\`
@@ -112,13 +112,13 @@ Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, \
 Befehle als ein Skript starten. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen dazu) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: \`registerkarte schließen\`
+\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen dazu) – Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: \`registerkarte schließen\`
 Große Baugruppe: Teile als Block \`neues teil "…"\`, dann \`einfügen "…" bei 100 0 0\` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
 \`quader 100 60 12\` · \`skizze XY: rechteck 30 18 ecke 60 36\` · \`bedingung fest e1.c0\` · \`bemaßung länge e1.s0 30\` → \`extrudieren 4 abziehen\`
 \`verrunden 2 kanten senkrecht\` · \`fase 1 kanten oben\` · \`werkstoff 1.2379\` · \`variable t = 12\` · Änderungen: \`bearbeiten "Verrundung 1" radius=3\` · \`unterdrücken "Fase 1"\` · \`löschen letzte\`
-Sonst: \`zylinder 20 30 bei 50 30 12\` · \`skizze XZ: rechteck 10 30 ecke 0 0\` → \`drehen 360 achse Z\` · \`muster kreisförmig 6 achse Z bei 50 30 0\` · \`spiegeln YZ\` · \`normteil M8x30\` · \`feder druck d 2 De 20 L0 50 n 8\` · Körper: verdrehen um 90 achse X
+Sonst: \`zylinder 20 30 bei 50 30 12\` · \`skizze XZ: rechteck 10 30 ecke 0 0\` → \`drehen 360 achse Z\` · \`muster kreisförmig 6 achse Z bei 50 30 0\` · \`spiegeln YZ\` · \`normteil M8x30\` · \`feder druck d 2 De 20 L0 50 n 8\` · Körper: verdrehen um 90 achse X · \`baum ans ende\`
 
 ## Bohrungen und Gewinde
 \`bohrung 21 tiefe 8 flacher grund bei 25 30\` · \`bohrung 9 durch bei 50 10\` · \`bohrung gewinde M8 tiefe 10 bei 50 50\` · \`bohrung 6,8 durch bei 10 10 senkung 11 6,5\` · \`muster 2 abstand 80 richtung X\` · \`bohrung 16,5 durch bei 75 20\` · \`gewinde M18×1,5 länge 12 bei 75 20 12 innen\`
@@ -135,7 +135,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 
 ## Zeichnung (Registerkarte des Teils)
 \`registerkarte "Platte"\` · \`zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso\` · \`zeichnung schnitt XZ versatz -30\` (Y=30) · \`bemaßen intelligent funktional 100\` · \`zeichnung toleranz 100 ±0,05\` · \`zeichnung toleranz Ø21 H7\`
-\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` (+ Ra 3,2, Kanten ISO 13715: Vorgabe, bestätigen) · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
+\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` (+ Ra 3,2, Kanten ISO 13715 bestätigen) · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
 
 ## Ausgaben und Links
 \`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
@@ -147,7 +147,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 Sonst (--files): \`vergleichen "ref.step"\` · R12 \`nachzeichnen "k.dxf"\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · R24 \`maß a2 kunde\` · \`maß a2 kunde lage\` · \`vorgabe ergänzen "…"\` · \`übergeben\` (= predani.txt) · \`übergeben blockiert "…"\` · \`zeichnung zeichnungen 1\`
 
 ## Strenger Modus und Hilfe
-\`streng\` (⚠ = STOP) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MNCAD selbst)
+\`streng\` (⚠ = STOP) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\` · \`melden "…"\` (✗ ⚠ meldet MNCAD)
 `;
 
 export const AGENT_CHEATSHEET: Record<CheatLang, string> = { cs: CS, en: EN, de: DE };

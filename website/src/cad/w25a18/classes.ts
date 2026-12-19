@@ -89,7 +89,7 @@ export const FIRST_WORD: Record<string, Cat> = {
   // úpravy stromu
   smazat: "úpravy", upravit: "úpravy", potlačit: "úpravy", zapnout: "úpravy", přejmenovat: "úpravy", přesunout: "úpravy",
   duplikovat: "úpravy", zpět: "úpravy", znovu: "úpravy", proměnná: "úpravy", proměnné: "úpravy", konfigurace: "úpravy",
-  vyber: "úpravy", akce: "úpravy",
+  vyber: "úpravy", akce: "úpravy", strom: "úpravy",
   // zobrazení
   zobraz: "zobrazení", řez: "zobrazení", barva: "zobrazení", filtr: "zobrazení", ukázka: "zobrazení", program: "zobrazení",
   // ostatní
