@@ -3785,7 +3785,7 @@ const bomCols = (): [string, number][] => [
   [tr("Název"), 46],
   [tr("Číslo výkresu / normy"), 38],
   [tr("Rozměr / kat. č."), 26],
-  ["Ks", 10],
+  [tr("Ks"), 10], // kolo 17 (S17-12): EN „Qty“, DE „Stk“
   [tr("Materiál"), 28],
   [tr("Hmotnost"), 22],
 ];
@@ -3897,12 +3897,13 @@ function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], te
 // ---------------------------------------------------------------- tabulka děr
 
 const HOLE_ROW = 5.5;
-const HOLE_COLS: [string, number][] = [
+/** záhlaví tabulky děr v jazyce v okamžiku kreslení (kolo 17 S17-12: dřív konstanta modulu → v CLI česky „Ks“) */
+const holeCols = (): [string, number][] => [
   [tr("Značka"), 24],
   ["X", 40],
   ["Y", 40],
   ["Ø", 40],
-  ["Ks", 36],
+  [tr("Ks"), 36],
 ];
 const holeTableHeight = (rows: HoleRow[]) => (rows.length ? (rows.length + 1) * HOLE_ROW + 4 : 0);
 
@@ -4009,7 +4010,7 @@ function holeTable(x: number, yBottom: number, rows: HoleRow[], polys: Poly[], t
     rect(polys, gx, y0, gw, h, "frame", 0.7);
     for (let i = 1; i <= part.length; i++) polys.push({ layer: "title", width: i === 1 ? 0.5 : undefined, pts: [[gx, y0 + i * HOLE_ROW], [gx + gw, y0 + i * HOLE_ROW]] });
     // ve dvou sloupcích užší sloupec značky a počtu, širší popis
-    const widths = cols.length > 1 ? [12, 20, 20, 26, 12] : HOLE_COLS.map(([, w]) => w * k);
+    const widths = cols.length > 1 ? [12, 20, 20, 26, 12] : holeCols().map(([, w]) => w * k);
     let cx = gx;
     const colX: number[] = [];
     for (const w of widths) {
@@ -4019,7 +4020,7 @@ function holeTable(x: number, yBottom: number, rows: HoleRow[], polys: Poly[], t
     }
     const cell = (col: number, rowBottom: number, s: string, bold = false) => texts.push({ x: colX[col] + widths[col] / 2, y: rowBottom - 1.6, s, size: 2.6, bold, anchor: "middle", layer: "text" });
     // ve dvou sloupcích je název tabulky nad ní (do úzkého sloupce značky se nevejde)
-    HOLE_COLS.forEach(([label], i) => cell(i, y0 + HOLE_ROW, i === 0 ? (cols.length > 1 ? tr("Zn.") : tr("Tabulka děr")) : label, true));
+    holeCols().forEach(([label], i) => cell(i, y0 + HOLE_ROW, i === 0 ? (cols.length > 1 ? tr("Zn.") : tr("Tabulka děr")) : label, true));
     if (cols.length > 1 && g === 0) texts.push({ x: gx + 1, y: y0 - 1.2, s: tr("Tabulka děr"), size: 2.6, bold: true, anchor: "start", layer: "text" });
     part.forEach((r, i) => {
       const rb = y0 + (i + 2) * HOLE_ROW;
@@ -4074,14 +4075,14 @@ export function zoneOf(z: NonNullable<DrawingResult["zones"]>, q: Vec2): string 
 
 // ---------------------------------------------------------------- tabulka revizí
 
-const REV_COLS_PLAIN: [string, number][] = [
+const revColsPlain = (): [string, number][] => [
   [tr("Rev."), 12],
   [tr("Datum"), 24],
   [tr("Popis změny"), 66],
   [tr("Kreslil"), 22],
 ];
 /** sloupce se zónami (celková šířka stejná – místo vyhrazené v rozvržení se nemění) */
-const REV_COLS_Z: [string, number][] = [
+const revColsZ = (): [string, number][] => [
   [tr("Rev."), 12],
   [tr("Zóna"), 16],
   [tr("Datum"), 22],
@@ -4092,7 +4093,7 @@ const REV_ROW = 6;
 
 /** Tabulka revizí v pravém horním rohu listu; se zónami vrátí buňky sloupce Zóna (doplní je `withAnnotations`). */
 function revisionTable(W: number, revisions: RevisionItem[], polys: Poly[], texts: DText[], zones = false): NonNullable<DrawingResult["revZoneAt"]> {
-  const REV_COLS = zones ? REV_COLS_Z : REV_COLS_PLAIN;
+  const REV_COLS = zones ? revColsZ() : revColsPlain(); // kolo 17 (S17-12): popisky v jazyce kreslení
   const w = REV_COLS.reduce((a, [, c]) => a + c, 0);
   const x = W - M - w;
   const y = M + 6;
@@ -4563,7 +4564,7 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
 // ---------------- tabulka uložení (ISO 286) ----------------
 
 const FIT_ROW = 5.5;
-const FIT_COLS: [string, number][] = [
+const fitCols = (): [string, number][] => [
   [tr("Kóta"), 30],
   [tr("Pole"), 16],
   [tr("Horní úchylka"), 22],
@@ -4576,6 +4577,7 @@ const FIT_COLS: [string, number][] = [
 function fitTable(d: DrawingResult, rows: ReturnType<typeof fitRows>, polys: Poly[], texts: DText[]): string | null {
   const W = d.sheet.w;
   const H = d.sheet.h;
+  const FIT_COLS = fitCols(); // kolo 17 (S17-12): popisky v jazyce kreslení
   const tw = FIT_COLS.reduce((a, [, c]) => a + c, 0);
   const th = (rows.length + 2) * FIT_ROW;
   const occ = new Occupancy();

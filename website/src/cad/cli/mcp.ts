@@ -42,7 +42,7 @@ export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const
 export const MCP_TOOLS = ["start", "run", "stav", "export", "nahlasit"] as const;
 export type McpToolName = (typeof MCP_TOOLS)[number];
 
-export type ToolResult = { text: string; isError?: boolean; agent?: AgentState | null };
+export type ToolResult = { text: string; isError?: boolean; agent?: AgentState | null; /** kolo 17 (mcpd, AG17-05): řádek P bez stavu zakázky */ pLine?: string };
 
 /** výpočetní strana serveru (skutečná = vlákno jádra; testy dodají náhradu) */
 export interface McpEngine {
@@ -57,7 +57,7 @@ export interface McpEngine {
 
 type Json = Record<string, unknown>;
 /** volby běhu nástroje (vlna 25 kolo 8: `jobOutputs` = run v zakázce zapíše .mncad jako CLI, `aliasPrior` = export jedno jméno) */
-export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean };
+export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean; /** kolo 17 (mcpd, AG17-06): plný protokol = CLI --full */ full?: boolean };
 type RpcId = string | number | null;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
 const policyLang = (l: CadLang): PolicyLang => (l === "en" || l === "de" ? l : "cs");
@@ -97,7 +97,7 @@ export function mcpToolDefs(): Json[] {
       name: "run",
       title: "příkazy MNCADu / run commands",
       description: "Provede textové příkazy MNCADu (jeden na řádek, česky, anglicky nebo německy) na dokumentu zakázky a vrátí protokol MNCAD/1 s hlavičkou J / P. Výchozí je přísný režim: první ✗ nebo ⚠ zastaví běh (STOP). Seznam příkazů: řádek `nápověda příkazy`.",
-      inputSchema: { type: "object", properties: { script: str("textové příkazy MNCADu, jeden na řádek"), strict: { type: "boolean", description: "přísný režim (výchozí true)" } }, required: ["script"], additionalProperties: false },
+      inputSchema: { type: "object", properties: { script: str("textové příkazy MNCADu, jeden na řádek"), strict: { type: "boolean", description: "přísný režim (výchozí true)" }, full: { type: "boolean", description: "plný protokol jako CLI --full: celé výpisy s id kót aN (kóty zdroje, výkres stav vše); výchozí false = stručný protokol, přebytek v protocol-full.txt výstupní složky" } }, required: ["script"], additionalProperties: false },
     },
     {
       name: "stav",
@@ -131,7 +131,7 @@ export class McpServer {
   /** text odpovědi nástroje s hlavičkou J / P a řádkem otisku pravidel */
   private finish(r: ToolResult): { content: { type: "text"; text: string }[]; isError?: boolean } {
     if (r.agent) this.header = headerLines(r.agent);
-    const head = this.header ?? NO_JOB_HEADER();
+    const head = this.header ?? (r.pLine ? [NO_JOB_HEADER()[0], r.pLine] : NO_JOB_HEADER());
     const text = `${r.text.replace(/\n+$/, "")}\n${head.join("\n")}\n${rulesLine(this.lang)}`;
     return { content: [{ type: "text", text }], ...(r.isError ? { isError: true } : {}) };
   }
@@ -151,7 +151,8 @@ export class McpServer {
         const script = s("script");
         if (typeof script !== "string") return bad("script", "string");
         if (args.strict !== undefined && typeof args.strict !== "boolean") return bad("strict", "boolean");
-        return this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false, jobOutputs: true });
+        if (args.full !== undefined && typeof args.full !== "boolean") return bad("full", "boolean");
+        return this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false, jobOutputs: true, ...(args.full === true ? { full: true } : {}) });
       }
       case "stav":
         return this.engine.exec("zakázka stav", { strict: false, formats: "none", share: false });
@@ -257,12 +258,24 @@ export class NodeMcpEngine implements McpEngine {
     const { startJobFile } = await import("./start");
     const words = [...(kind ? [kind] : []), ...(title ? [title] : [])];
     let s: ReturnType<typeof startJobFile>;
+    // kolo 17 (mcpd, AG17-05): běžící zakázka s touž výstupní složkou = pokračování, ne chyba (w25mcpd17/mcp-continue.ts)
+    const mc = await import("../w25mcpd17/mcp-continue");
+    const cont = mc.mcpContinueJob(this.io.cwd, this.outDir);
+    if (cont) {
+      await this.thread?.close().catch(() => undefined);
+      this.thread = null;
+      this.saved = null;
+      this.pendingOpen = null;
+      this.bound = false;
+      const st = await this.exec("", { strict: false, formats: "none", share: false });
+      return { text: `${mc.mcpContinueText(cont, { kind, title }, policyLang(this.a.lang))}\n\n${st.text}`, isError: st.isError, agent: st.agent };
+    }
     try {
       // vlna 25 kolo 4 (hook2): běžící zakázku nikdo nepřepíše (kit.marker-overwrite)
       await (await import("../w25hook2/start-guard")).guardStart({ cwd: this.io.cwd, env: this.io.env, version: this.version, out: this.outDir, via: "mcp" });
       s = startJobFile({ cmd: "start", words, out: this.outDir, json: false, lang: this.a.lang }, this.io.cwd);
     } catch (e) {
-      return { text: e instanceof UsageError ? e.message : String(e), isError: true };
+      return { text: e instanceof UsageError ? e.message : String(e), isError: true, ...(mc.mcpBlockedStartP(this.io.cwd) ? { pLine: mc.mcpBlockedStartP(this.io.cwd)! } : {}) };
     }
     const file = path.resolve(this.io.cwd, s.result.file);
     const report = (await import("../w25f/job-report-lock")).reportSnapshot(this.io.env, { noReport: this.a.noReport, version: this.version, defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
@@ -324,14 +337,15 @@ export class NodeMcpEngine implements McpEngine {
     }
     const lines = await this.autoReport(outcome.report, script, open);
     (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, this.outDir); // kolo 13 (msg4): J stavu po předání
-    const fin = finalizeReport(outcome.report, { budget: 2048 });
+    const fin = finalizeReport(outcome.report, { budget: 2048, ...(o.full ? { full: true } : {}) });
+    const over = (await import("../w25mcpd17/mcp-full")).mcpOverflowLines(fin, this.outDir, !!o.full); // kolo 17 (mcpd, AG17-06)
     // vlna 25 kolo 8 (r24s): předávací zpráva MNCADu (predani.txt) i v odpovědi nástroje run
     const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, null, this.outDir, this.io.cwd);
-    const text = [...(bound ? [bound] : []), fin.protocol.replace(/\n+$/, ""), ...lines, ...(hb ? [hb] : [])].join("\n");
+    const text = [...(bound ? [bound] : []), (o.full ? (fin.full ?? fin.protocol) : fin.protocol).replace(/\n+$/, ""), ...over, ...lines, ...(hb ? [hb] : [])].join("\n");
     return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null };
   }
 
-  private bound = false;
+  private bound = false; // kolo 17 (mcpd): start s pokračováním ho nuluje – naváže relaci zakázky
   /** první běh procesu bez `start`: zakázka ze značky / zálohy se shodnou výstupní složkou → relace nebo dokument zakázky */
   private bindJob(): string | null {
     if (this.bound) return null;

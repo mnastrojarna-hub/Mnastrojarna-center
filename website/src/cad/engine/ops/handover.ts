@@ -80,7 +80,7 @@ async function sheetsOf(ctx: OpCtx, only?: number): Promise<{ doc: CadDoc; sheet
     const off = !!(mid && s.basis && s.basis.sig !== mid.sig);
     // list ze starší revize modelu se jen čte (VAZBA ODPOJENA) – Chytré kóty do něj zapíše až `výkres přepočítat`
     if (!off && o.dimensions === "smart" && res.smart) {
-      const m = mergeSmart(s.annotations, o, res.smart as never);
+      const m = mergeSmart(s.annotations, o, res.smart as never, false, res.views);
       if (m) {
         s = { ...s, options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: m.annotations };
         const drawings = [...(doc.drawings ?? [])];
@@ -277,22 +277,13 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // vlna 25 kolo 8 (r24s): volný text předání je jen poznámka – do předávací zprávy MNCADu se nedostane (w25h/handover-message.ts)
   if (cmd.msg) (await import("../../w25h/handover-message")).noteIgnored(ctx);
   const r = runOf(ctx);
+  const hv = await import("../../w25verd17/held"); // kolo 17 (verd, AG17-01): body předání minulého `předat` neplatí – spočítají se znovu
+  r.doc = hv.withHeld(r.doc, []);
   // vlna 25 kolo 6: BLOKOVÁNO trvá v zakázce, dokud ho agent nezmění (předat blokováno "jiný" / předat odblokovat)
   const blocked = await (await import("../../w25replay/blocked-deliver")).deliverBlocked(ctx, cmd);
   const doc0 = r.doc;
   const hasSheets = !!doc0.drawings?.length;
   // R19 / R21: list(y) přečtené zpět a stav výstupu – stejná brána jako export
-  const gateOpen: string[] = [];
-  const gateErrors: string[] = [];
-  if (hasSheets) {
-    const g = await sub(ctx, "výkres ověřit výstup pdf dokument");
-    gateErrors.push(...g.errors);
-    for (const t of g.texts) {
-      const m = /PRACOVNÍ – [^:]*:\s*(.*)$/s.exec(t) ?? /WORKING[^:]*:\s*(.*)$/s.exec(t);
-      if (m) gateOpen.push(...m[1].split(/\s(?=\d+\) )/).map((x) => x.replace(/^\d+\)\s*/, "").trim()).filter(Boolean));
-    }
-    if (g.codes.includes("drawing.output-mismatch")) gateOpen.push(tr("soubor výkresu přečtený zpět neodpovídá listu (R19)"));
-  }
   const { onPlace } = await import("../../reference/protocol");
   const { refState } = await import("../../reference/gate");
   const { docOpenPoints } = await import("../../drawing-openpoints");
@@ -301,6 +292,18 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // A21 (kolo 4): rozměry modelu a výkresu proti zadání v deníku a předloze – bez zdroje = K POTVRZENÍ
   const brief = await briefForDeliver(doc, dimRows(doc, sheets, onPlace), pend, sheets.some((x) => !x.control), ctx.host.kernel);
   if (brief) brief.verdict = (await import("../../w25msg/msg-truth")).withoutQuestioned(brief.verdict, brief.rows); // kolo 9 (msg): zástupná hodnota s otázkou jen jednou
+  // kolo 17 (verd, AG17-01): body K POTVRZENÍ (A21) platí i pro soubory výstupu – PRACOVNÍ, STEP s R23; brána je vidí
+  const held = hv.heldFromOpen(brief?.verdict.open ?? []);
+  if (held.length) r.doc = hv.withHeld(r.doc, held);
+  const gateOpen: string[] = [];
+  const gateErrors: string[] = [];
+  if (hasSheets) {
+    const g = await sub(ctx, "výkres ověřit výstup pdf dokument");
+    gateErrors.push(...g.errors);
+    const { workingOpenList } = await import("../../w25k17z/working-open"); // kolo 17a: i v DE (ARBEITSSTAND)
+    for (const t of g.texts) gateOpen.push(...(workingOpenList(held.reduce((a, x) => a.split(x).join(""), t)) ?? []).filter((x) => !hv.isHeldPoint(x))); // kolo 17 (verd): bod A21 je v open jednou (z brief.verdict.open)
+    if (g.codes.includes("drawing.output-mismatch")) gateOpen.push(tr("soubor výkresu přečtený zpět neodpovídá listu (R19)"));
+  }
   const rows = brief?.rows ?? dimRows(doc, sheets, onPlace);
   const ref = refState(doc);
   const pc = doc.refList?.protocol?.counts;
@@ -333,19 +336,26 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
   if (brief?.verdict.mismatch.length) counts.mismatch += brief.verdict.mismatch.length; // kolo 5 (A21): výslovně zadaný rozměr jinak = NESHODA
+  const av = await import("../../w25verd17/amend-revision"); // kolo 17 (verd, AG17-08): provedený doplněk = ZMĚNA a nová revize výkresu
+  counts.change = av.changeCount(counts.change, brief?.changeSum);
   const job = activeJob(doc);
   const now = new Date(ctx.host.now ? ctx.host.now() : Date.now()).toISOString();
   const cur = dimSourcesOf(doc);
   r.doc = { ...doc, dimSources: { ...cur, handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
   r.changed = true;
+  if (held.length) r.doc = hv.withHeld(r.doc, held); // kolo 17 (verd, AG17-01)
+  const revised = state !== "blokovano" ? av.amendRevision(r.doc, brief?.changeSum, now) : null;
+  if (revised) r.doc = revised.doc;
   const multi = sheets.length > 1;
   const bad = rows.filter((x) => x.status !== "ok");
   // vlna 25 a15b (A21): výstupy předání (předat pdf step odkaz) – stávající příkazy, odkaz jen s úložištěm krátkých odkazů;
   // kolo 4 (A13 1–2): jeden odkaz (platný dřívější se použije), ověřený jako příjemce, QR na listu = tento odkaz
   // vlna 25 kolo 7 (qr, N1): každý QR na listu se dekóduje a ověří jako příjemce – i bez `odkaz` (w25g/sheet-qr-gate.ts)
   const qr = await (await import("../../w25g/handover-qr")).handoverQrGate(ctx, state, (t) => sub(ctx, t));
-  if (!cmd.out?.link) await qr.run(null);
+  const blockedBefore = state === "blokovano"; // kolo 17a (zbytky, bod 3): BLOKOVÁNO z jiného důvodu – QR se přeověří, ale ✗ qr-mismatch nepřidá
+  if (!cmd.out?.link || blockedBefore) await qr.run(null);
   const outs = cmd.out ? await deliverOutputs(cmd.out, { state: qr.open.length ? "blokovano" : state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx), ...(cmd.out.link ? { gate: qr.run } : {}), days: (await import("../../w25msg/job-link")).jobLinkOf(doc)?.days }) : null;
+  if (qr.open.length && blockedBefore) open.push(...qr.open.filter((x) => !open.includes(x))); // kolo 17a: neověřený QR je bod i u BLOKOVÁNO
   if (qr.open.length && state !== "blokovano") {
     state = "blokovano";
     open.push(...qr.open);
@@ -384,6 +394,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     tr("Souhrn: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", counts.match, counts.mismatch, counts.missing, counts.illegible, counts.estimate, counts.change, counts.unjustified),
     tr("Původ: {0} ({1})", originLabel(og), og.kind),
     ...(brief ? briefLines(brief.verdict) : []),
+    ...(revised?.lines ?? []),
     ...(bad.length ? [tr("Kóty mimo SHODA ({0}):", bad.length), ...bad.slice(0, 20).map((x) => dimRowLine(x, multi))] : []),
     ...detached.map((x) => `  ${x}`),
     ...(listed.length ? [tr("Otevřené body ({0}):", listed.length), ...listed.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
@@ -404,7 +415,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     mncadHandover: 1, state: state as "hotovo" | "k-potvrzeni" | "blokovano", doc: doc.name, ...(job ? { job: job.id } : {}), rev: (await import("../result-key")).modelRev(runOf(ctx).doc),
     counts: { match: counts.match, mismatch: counts.mismatch, missing: counts.missing, illegible: counts.illegible, estimate: counts.estimate, change: counts.change, unjustified: counts.unjustified },
     origin: og.kind, open: await hm.checkedOpen([...detached, ...listed], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: askLabel(x.label, x.src, cur.entries[x.key]?.part), ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
-    link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
+    link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : qr.link && blockedBefore ? { ...qr.link, held: "blocked" as const } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
     ...(brief?.changes?.length ? { briefChanges: brief.changes } : {}), // kolo 10 (a21g, V9-7): oddíl Změny zadání
     ...(outs?.missing?.length ? { missingOut: outs.missing } : {}),
     // vlna 25 kolo 9 (msg): skutečný odkaz i u BLOKOVÁNO / bez `odkaz`, výchozí údaje razítka (w25msg/msg-truth.ts)
@@ -412,7 +423,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   }), L);
   await reportUnjustified(ctx, rows);
   if (brief?.verdict.mismatch.length) coded(ctx, "handover.brief-mismatch", { args: [brief.verdict.mismatch.slice(0, 3).join("; ")], ...(brief.briefs?.length ? { data: { briefs: brief.briefs } } : {}) }); // kolo 16 (hlas, HL16-7): zadání k reprodukci
-  for (const x of qr.open) coded(ctx, "handover.qr-mismatch", { args: [x] }); // vlna 25 kolo 7 (qr, N1)
+  if (!blockedBefore) for (const x of qr.open) coded(ctx, "handover.qr-mismatch", { args: [x] }); // vlna 25 kolo 7 (qr, N1); kolo 17a: BLOKOVÁNO už bylo
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
   if (state === "k-potvrzeni") {
     if (counts.estimate + counts.missing > 0) coded(ctx, "handover.pending", { args: [counts.added ? tr("ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}", counts.estimate, counts.missing, counts.added) : tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });

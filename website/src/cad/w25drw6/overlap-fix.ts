@@ -93,7 +93,7 @@ export async function overlapFixCommand(res: DrawingResult, anns: readonly Ann[]
 /** doplněk hlášení: konkrétní oprava, nebo poctivě „odsazení nepomůže“ (jen když překryv text × kóta je) */
 export function fixNote(fix: Awaited<ReturnType<typeof overlapFixCommand>>, hasTextDim: boolean): string {
   if (fix) return tr("oprava ověřená MNCADem: {0} (překryvů na listu {1} → {2})", fix.cmd, fix.before, fix.after);
-  return hasTextDim ? tr("odsazení kót tento překryv neodstraní – zvolte větší formát nebo menší měřítko listu") : "";
+  return hasTextDim ? tr("odsazení kót tento překryv neodstraní") : ""; // kolo 17a: formát / měřítko jen ověřené (w25k17z/overlap-layout-fix.ts)
 }
 
 /** napojení z engine/sheet-eval.ts: id listu v nálezech + ověřená oprava překryvu text × kóta v textu hlášení */

@@ -1,7 +1,8 @@
 /**
  * Vlna 25 kolo 7 (stopa qr, N1): napojení brány QR (sheet-qr-gate.ts) do `předat` – jeden objekt pro handover.ts.
  * `run(verified)` se volá jednou: bez `odkaz` hned (před výstupy), s `odkaz` z deliverOutputs po ověření a převodu QR
- * na odkaz předání, ale před zápisem PDF / STEP. Předání už BLOKOVANÉ z jiného důvodu QR neověřuje (výstupy nevzniknou).
+ * na odkaz předání, ale před zápisem PDF / STEP. Kolo 17a: i předání BLOKOVANÉ z jiného důvodu QR přeověří (odkaz zprávy a J),
+ * výstupy nevzniknou.
  */
 import { runOf } from "../engine/run-doc";
 import type { OpCtx } from "../engine/ops/util";
@@ -12,7 +13,9 @@ export async function handoverQrGate(ctx: OpCtx, state: string, sub: QrSub) {
   const self = {
     open: [] as string[],
     async run(verified: string | null): Promise<string[]> {
-      if (g || state === "blokovano") return self.open;
+      // kolo 17a (zbytky, bod 3): i BLOKOVÁNO (`předat blokováno "…"`) QR přeověří jako příjemce stejně jako `předat` –
+      // dřív zpráva i J převzaly ověření z dřívějšího běhu („ověřen jako příjemce“, link=verified) bez přeověření
+      if (g) return self.open;
       g = await qrGate(ctx, runOf(ctx).doc, sub, verified);
       self.open = g.open;
       return self.open;

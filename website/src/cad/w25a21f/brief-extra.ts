@@ -12,7 +12,8 @@ import { featFindings } from "../w25a21g/brief-feat";
 import { recessFindings } from "../w25a21j/brief-recess";
 import { missingDeclaredFindings } from "../w25int13/brief-missing";
 import { fitText } from "../w25a21m/brief-m";
+import { materialMissingFindings } from "../w25verd17/material-missing";
 
 export function briefExtraFindings(briefs: readonly string[], doc: CadDoc, rows: readonly DimRow[], facts: BriefFacts): GeomFinding[] {
-  return [...materialFindings(briefs, doc), ...tolFindings(briefs.map(fitText) /* kolo 15 (a21m): třída tolerance u svého průměru */, doc, rows), ...featFindings(briefs, doc, rows), ...recessFindings(briefs, doc), ...missingDeclaredFindings(briefs, rows) /* kolo 13 (int13): zadání říká, že rozměr chybí */, ...(facts.setQ ?? []).map((text) => ({ kind: "added" as const, text }))];
+  return [...materialFindings(briefs, doc), ...tolFindings(briefs.map(fitText) /* kolo 15 (a21m): třída tolerance u svého průměru */, doc, rows), ...featFindings(briefs, doc, rows), ...recessFindings(briefs, doc), ...missingDeclaredFindings(briefs, rows) /* kolo 13 (int13): zadání říká, že rozměr chybí */, ...materialMissingFindings(briefs, doc) /* kolo 17 (verd, AG17-02): materiál dodá zákazník */, ...(facts.setQ ?? []).map((text) => ({ kind: "added" as const, text }))];
 }

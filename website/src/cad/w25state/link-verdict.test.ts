@@ -10,7 +10,7 @@ import type { Entry, ShareInfo } from "../engine/protocol-types";
 import { clearProofs, handoverOf, rememberHandover } from "../provenance";
 
 const share = (url: string): ShareInfo => ({ url, mode: "store", bytes: 1, exp: null }) as ShareInfo;
-const e = (level: Entry["level"], code: string, text: string): Entry => ({ level, code, text, line: 1 }) as Entry;
+const e = (level: Entry["level"], code: string, text: string, line = 1): Entry => ({ level, code, text, line }) as Entry;
 const rep = (urls: string[], entries: Entry[]) => ({ ok: true, counts: { ok: 0, note: 0, warn: 0, error: 0 }, docs: [], files: [], entries, shares: urls.map(share), share: urls.length ? share(urls[urls.length - 1]) : undefined }) as unknown as Parameters<typeof verdictsOf>[0];
 const A = "http://127.0.0.1:1/cad/share/#s=AAA";
 const B = "http://127.0.0.1:1/cad/share/#s=BBB";
@@ -29,7 +29,10 @@ describe("link= z posledního odkazu běhu a ze záznamu předání", () => {
   });
   it("✗ odkazu po ✓ = broken; ✓ po ✗ = verified", () => {
     expect(verdictsOf(rep([A], [e("measure", "link", `url=${A} ok=1`), e("error", "share.link-broken", "x")]), null).link).toBe("broken");
-    expect(verdictsOf(rep([A], [e("warn", "share.stale", "x"), e("measure", "link", `url=${A} ok=1`)]), null).link).toBe("verified");
+    // ⚠ z dřívějšího řádku a pozdější nové ověření = ověřeno; ⚠ share.stale TÉHOŽ ověření (týž řádek) ověřením není
+    // (kolo 17 verd AG17-11, w25verd17/link-ok.ts – integrace kola 17 sladila tento starší test s pravidlem)
+    expect(verdictsOf(rep([A], [e("warn", "share.stale", "x", 1), e("measure", "link", `url=${A} ok=1`, 2)]), null).link).toBe("verified");
+    expect(verdictsOf(rep([A], [e("warn", "share.stale", "x", 2), e("measure", "link", `url=${A} ok=1`, 2)]), null).link).toBe("broken");
   });
   it("záznam předání: týž odkaz ověřený → verified, neověřený → broken, jiný odkaz → nerozhoduje", () => {
     const key = "Z20260101-abcd|r·123456";

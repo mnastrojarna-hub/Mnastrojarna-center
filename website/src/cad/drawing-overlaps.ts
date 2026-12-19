@@ -282,9 +282,10 @@ const tableName = (kind: string): string =>
 /** rada k překryvu jiné tabulky než kusovníku (VYK-V13): `view` = přes pohled, jinak přes značku rámu */
 function tableTip(kind: string, view: boolean): string {
   const name = tableName(kind);
-  if (!view) return tr("{0} přes čáru nebo centrovací značku rámu: jiný formát nebo orientace listu", name);
-  if (kind === "revisions") return tr("tabulka revizí (vpravo nahoře) přes pohled: menší měřítko nebo větší formát listu, starší revize lze z tabulky smazat (výkres revize smazat A)");
-  return tr("{0} přes pohled: menší měřítko nebo větší formát listu", name);
+  // kolo 17a (w25k17z/overlap-layout-fix.ts): formát / měřítko listu radí jen ověřená zkouška v textu hlášení – obecná rada pryč
+  if (!view) return tr("{0} přes čáru nebo centrovací značku rámu", name);
+  if (kind === "revisions") return tr("tabulka revizí (vpravo nahoře) přes pohled: starší revize lze z tabulky smazat (výkres revize smazat A)");
+  return tr("{0} přes pohled", name);
 }
 
 /** rada podle druhů překryvů */
@@ -292,13 +293,13 @@ export function overlapAdvice(o: SheetOverlaps): string {
   const k = o.byKind;
   const tips: string[] = [];
   if (k["balloon-balloon"] || k["balloon-text"] || k["balloon-geometry"] || k["leader-balloon"] || k["leader-anchor"] || k["leader-dim"] || k["balloon-table"] || k["balloon-frame"])
-    tips.push(tr("rozdělte pozice do pohledů (výkres pozice pohled horní 13-30), posuňte a zamkněte pozici (výkres vygenerované posun pos:7 dx dy · výkres pozice zamknout 7) nebo zvolte větší formát"));
+    tips.push(tr("rozdělte pozice do pohledů (výkres pozice pohled horní 13-30), posuňte a zamkněte pozici (výkres vygenerované posun pos:7 dx dy · výkres pozice zamknout 7)"));
   // VYK-V13 (kolo 4): rada podle tabulky, která skutečně koliduje – u tabulky revizí, děr, pružiny či razítka ne „rozdělte kusovník“
   const hitTables = (kind: OverlapKind) => new Set(o.hits.filter((h) => h.kind === kind).map((h) => h.what.split(" ")[0]));
   const tf = hitTables("table-frame");
   const tg = hitTables("table-geometry");
-  if (k["table-frame"] && (tf.has("bom") || !tf.size)) tips.push(tr("tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list) nebo jiný formát"));
-  if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list) nebo větší formát"));
+  if (k["table-frame"] && (tf.has("bom") || !tf.size)) tips.push(tr("tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list)"));
+  if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list)"));
   for (const t of new Set([...tf, ...tg])) if (t !== "bom") tips.push(tableTip(t, tg.has(t)));
   if (k["text-text"] || k["text-geometry"] || k["text-axis"] || k["text-frame"] || k["text-dim"]) tips.push(textOverlapTip()); // vlna 25 kolo 12 (mcpx): jen úpravy, které výkres upravit u daného druhu přijme
   return tips.join("; ");

@@ -413,7 +413,8 @@ const weldClr = (k: KernelApi): { clearance?: import("../asm-weld-check").WeldCl
 async function docExtraOpen(env: DrawEnv, d: CadDoc): Promise<string[]> {
   const { docOpenPoints } = await import("../drawing-openpoints");
   const extras = d.kind === "draft" ? undefined : await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
-  return docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) }, weldClr(env.kernel));
+  const asm = (await import("../w25asm17/drawing-open")).asmDrawingOpenPointsOf(env.ws, d); // integrace kola 17 (S17-02): kolize sestavy i v souborech konce běhu
+  return [...new Set([...(await docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) }, weldClr(env.kernel))), ...asm])];
 }
 
 /**
@@ -435,7 +436,8 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
   const bom = ss[0]?.meta.bom;
   // otevřené body dokumentu (kolo 4, R21): označení materiálu jiné třídy, neověřená předloha (R12) – jako `výkres export`
   const { docOpenPoints } = await import("../drawing-openpoints");
-  return { sheets: ss, extra: [...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }, weldClr(env.kernel)))], ...(bom ? { bomRows: bom.length } : {}) };
+  const asm = (await import("../w25asm17/drawing-open")).asmDrawingOpenPointsOf(env.ws, d); // integrace kola 17 (S17-02)
+  return { sheets: ss, extra: [...new Set([...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }, weldClr(env.kernel))), ...asm])], ...(bom ? { bomRows: bom.length } : {}) };
 }
 
 /**
@@ -458,7 +460,7 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
   const { gateOutput } = await import("../drawing-outgate");
   const gs = sheets.map((s, i) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, i }));
-  const extra = [...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open];
+  const extra = [...new Set([...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open])]; // kolo 17: bod z příkazu i z dokumentu jen jednou
   // štítek původu (vlna 25, 4a.3 – engine/provenance-replay.ts): jen dokument se zakázkou nebo importem
   const origin = (await import("./provenance-replay")).exportOriginFor(d);
   if (format === "pdf") {

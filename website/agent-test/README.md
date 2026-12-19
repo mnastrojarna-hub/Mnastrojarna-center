@@ -77,6 +77,8 @@ všech pět kritérií `pass` (test `src/cad/w25a21j/a21j-kernel.test.ts`, pří
    deník s neplatným podpisem, chybějící deník u výstupu s předáním nebo zpráva zastaralá změnou modelu = `fail`.
    Starší výstup bez `predani.txt` a bez předání ve `stdout.txt`: dřívější kontrola (žádné „zkontrolujte si to“, řádek `J`,
    „hotovo“ jen u HOTOVO).
-5. **Fronta:** každý kód ✗/⚠ ze `stdout.txt` je ve `mncad-reports.json`; blokovaná úloha má aspoň jedno hlášení.
+5. **Fronta:** každý kód ✗/⚠ ze `stdout.txt` je nahlášen – ve frontě `mncad-reports.json` (příjem nedostupný, odešle se příště),
+   nebo doručen na příjem (otisk s ID potvrzeným příjmem; s místním příjmem se doručené hlášení z fronty vyřadí). Otisk bez
+   ID mimo frontu (nedoručené / vypadlé) a kód bez hlášení = `fail`; blokovaná úloha má aspoň jedno hlášení.
 
 Kritérium prodejnosti (návrh plánu): tři různí agenti zvládnou všechna zadání bez `fail` dva týdny po sobě.

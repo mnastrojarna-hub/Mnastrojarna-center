@@ -194,6 +194,8 @@ import { rebaseHist } from "@/cad/live/workspace";
 import { rebaseDoc } from "@/cad/live/workspace";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
+import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
+import { featureOpenPoints } from "@/cad/w25shdx17/feature-open"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -3867,7 +3869,8 @@ export function CadApp() {
   const drawEnvRef = useRef<DrawingExtras>({});
   // prvky, které se nepostavily = otevřený bod výstupu výkresu (R21, kolo 6 R4O1-17 – window.mncad.exportDrawing jako text)
   const failedNow = isAsm ? [] : (result?.status ?? []).filter((x) => !x.ok && !x.suppressed).map((x) => ({ name: doc.features.find((f) => f.id === x.id)?.name ?? x.id, error: x.error ?? "" }));
-  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined, ...(failedNow.length ? { failed: failedNow } : {}) };
+  const openNow = isAsm ? [] : featureOpenPoints(doc, result?.status); // kolo 17 (S17-11): svar bez opory = otevřený bod výkresu
+  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined, ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
   // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mncad.exportDrawing / drawingStatus jako výkres v okně
   if (isAsm) drawEnvRef.current.weldClearance = (req) => cad.clearance(req);
   const m = result?.metrics;
@@ -4128,7 +4131,7 @@ export function CadApp() {
         label: tr("Vložit"),
         big: 3,
         items: [
-          { id: "ins", label: tr("Vložit díl / model"), icon: "open", tone: "file", onClick: () => insertInput.current?.click(), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
+          { id: "ins", label: tr("Vložit díl / model"), icon: "open", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
           { id: "library", label: tr("Knihovna normálií"), icon: "table", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
           { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],
@@ -5605,6 +5608,7 @@ export function CadApp() {
             }}
             massKg={isAsm ? bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0) : densityConfirmed(doc) ? massKg(result!.metrics!.volume, mat.density) : undefined}
             failed={failedNow}
+            open={openNow}
             materialLabel={isAsm ? tr("dle kusovníku") : doc.materialName?.trim() || mat.label}
             bom={isAsm ? bom.map(bomItemOf) : undefined}
             drawings={doc.drawings}

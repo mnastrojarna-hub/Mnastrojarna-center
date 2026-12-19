@@ -69,6 +69,7 @@ const REQUIRED: Record<string, "error" | "warn" | "note"> = {
   "compare.mismatch": "warn",
   "motion.conflict": "warn",
   "asm.instance-duplicate": "warn",
+  "asm.empty-part": "warn",
   "drawing.tolerance-missing": "warn",
   "reference.mismatch": "warn",
   "file.missing": "error",

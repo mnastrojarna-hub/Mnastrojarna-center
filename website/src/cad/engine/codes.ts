@@ -94,6 +94,8 @@ export const CODES = [
   // závity (vlna 22, body 22a a 22d): ⚠ prvku s vlastním kódem místo feature.warning – přísný režim je umí vynechat jmenovitě
   // (`přísně kromě thread.pitch-nonstandard`); text = hláška prvku (feat/thread-helix.ts, thread-spec.ts)
   { code: "thread.tip-tangent", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "weld.unsupported", level: "warn", key: "prvek „{0}“: {1}" },
+  { code: "weld.overhang", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.no-reach", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.wrong-side", level: "warn", key: "prvek „{0}“: {1}" },
   { code: "thread.pitch-nonstandard", level: "warn", key: "prvek „{0}“: {1}" },
@@ -145,6 +147,8 @@ export const CODES = [
   { code: "mate.renumbered", level: "note", key: "vazba {0}: {1} po úpravě dílu ({2})" },
   { code: "mate.restored", level: "note", key: "vazba {0}: ztracená reference {1} znovu nalezena jako {2} – vazba se zase řeší" },
   { code: "asm.instance-duplicate", level: "warn", key: "instance „{0}“ už v sestavě je" },
+  // kolo 17 (asm, S17-07 – w25asm17/empty-part.ts): komponenta z dílu bez tělesa (žádný prvek) – vložení ani kusovník nejsou ✓
+  { code: "asm.empty-part", level: "warn", key: "díl „{0}“ nemá těleso – komponenta je prázdná" },
   // vlna 24, kolo 6 (R4O2-5, R4O2-6 – cad/asm-weld-check.ts): značka svaru sestavy porušuje pravidla zápisu textem (data
   // z JSON / souboru) nebo komponenty spoje se po změně polohy nedotýkají – výstup výkresu je PRACOVNÍ, ne HOTOVO
   { code: "asm.weld-invalid", level: "warn", key: "značka svaru {0}: {1}" },

@@ -18,6 +18,7 @@ import { tr } from "../i18n";
 import type { DrawingAnnotation, Vec2 } from "../types";
 import { kindName, readName, statusName, titleKeyName, type RefInventory, type RefItem, type RefProtocol, type RefProtocolClass, type RefProtocolRow, type RefProtocolStatus } from "./inventory";
 import { annRef } from "../w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
+import { sameLibraryMaterial } from "../w25int17/material-alias"; // integrace kola 17
 
 export type ProtoBomRow = { pos: string; qty: number; name: string; material?: string };
 export type ProtoCtx = {
@@ -191,7 +192,10 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
         const k = (it.key ?? "name") as "name" | "number" | "material";
         const have = c.title[k];
         if (!have?.trim()) return row("missing", { note: tr("pole razítka „{0}“ je prázdné", titleKeyName(k)) });
-        return normText(have).includes(normText(it.value)) ? row("match", { actual: have }) : row("mismatch", { actual: have });
+        if (normText(have).includes(normText(it.value))) return row("match", { actual: have });
+        // integrace kola 17: týž materiál knihovny v jiném jazyce rozhraní (Ocel = Steel = Stahl) není NESHODA
+        if (k === "material" && sameLibraryMaterial(have, it.value)) return row("match", { actual: have });
+        return row("mismatch", { actual: have });
       }
       case "bom":
         return bomRow(it, c, row);
@@ -280,7 +284,7 @@ function bomRow(it: RefItem, c: ProtoCtx, row: RowFn): RefProtocolRow {
   const bad: string[] = [];
   if (b.qty !== undefined && b.qty !== 1) bad.push(tr("počet {0} × 1", b.qty));
   if (b.name && !normText(c.title.name ?? "").includes(normText(b.name))) bad.push(tr("název „{0}“ × „{1}“", b.name, c.title.name ?? ""));
-  if (b.material && !normText(c.title.material ?? "").includes(normText(b.material))) bad.push(tr("materiál {0} × {1}", b.material, c.title.material ?? "—"));
+  if (b.material && !normText(c.title.material ?? "").includes(normText(b.material)) && !sameLibraryMaterial(c.title.material, b.material)) bad.push(tr("materiál {0} × {1}", b.material, c.title.material ?? "—"));
   return bad.length ? row("mismatch", { actual, note: bad.join("; ") }) : row("match", { actual, note: tr("díl – řádek kusovníku proti razítku") });
 }
 

@@ -1,0 +1,19 @@
+# vlna 25 kolo 17 (stopa asm) – sestava: zastaralá kopie, kolize na výkrese, podsestava, prázdný díl, číslo dílu, konflikt vazeb
+  číslo patří dílu – i další výskyty „{0}“: {1}	  the number belongs to the part – also the other occurrences of “{0}”: {1}
+{0} (vazba {1}, {2})	{0} (mate {1}, {2})
+{0} (vazba {1})	{0} (mate {1})
+⚠ výskyty dílu „{0}“ mají různá čísla ({1} ponechány) – v kusovníku jsou jako různé položky	⚠ occurrences of part “{0}” have different numbers ({1} kept) – the BOM lists them as different items
+✓ sestava „{0}“ vložena jako podsestava ({1} komponent){2} – kopie: pozdější změny sestavy „{0}“ se nepromítnou	✓ assembly “{0}” inserted as a subassembly ({1} components){2} – a copy: later changes of assembly “{0}” are not carried over
+díl „{0}“ nemá těleso (žádný prvek) – kolize s ním nepočítá	part “{0}” has no solid (no feature) – the interference check does not include it
+díl „{0}“ nemá těleso (žádný prvek) – v kusovníku je bez objemu a hmotnosti; postav díl a pak sestava obnovit "{0}", nebo komponentu odeber	part “{0}” has no solid (no feature) – it is in the BOM without volume and mass; build the part and then assembly refresh "{0}", or remove the component
+kolize se počítá z kopie dílu: {0}	interference is computed from a copy of the part: {0}
+kolize sestavy nevyhodnocena ({0} dvojic) – kolize znovu	assembly interference not evaluated ({0} pairs) – run interference again
+komponenta „{0}“ vložena do sestavy{1}, ale díl „{0}“ nemá těleso (žádný prvek) – kusovník a kolize s ní nepočítají; postav díl a pak sestava obnovit "{0}"	component “{0}” inserted into the assembly{1}, but part “{0}” has no solid (no feature) – BOM and interference do not count it; build the part and then assembly refresh "{0}"
+komponenta je starší kopie dílu (geometrie): {0} – sestava obnovit	the component is an older copy of the part (geometry): {0} – assembly refresh
+sestava „{0}“ je prázdná – nejdřív do ní vložte díly	assembly “{0}” is empty – insert parts into it first
+sestava má skutečnou kolizi ({0}) – oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu	the assembly has a real interference ({0}) – fix the position or geometry of the part, or record a working contact (interference rule …); then interference again
+sestavu „{0}“ nelze vložit do sestavy „{1}“ – obsahuje ji (cyklus podsestav)	assembly “{0}” cannot be inserted into assembly “{1}” – it contains it (subassembly cycle)
+vazby se řeší na kopii dílu: {0}	mates are solved on a copy of the part: {0}
+#!dynamic
+díl „{0}“ nemá těleso – komponenta je prázdná	part “{0}” has no solid – the component is empty
+díl je prázdný: nejdřív v něm postav těleso – záložka dílu, prvky – pak sestava obnovit; nebo komponentu odeber	the part is empty: first build a solid in it – part tab, features – then assembly refresh; or remove the component

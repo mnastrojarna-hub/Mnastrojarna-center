@@ -14,6 +14,7 @@
  */
 import { parseSentence, type Change, type Prop } from "./change-grammar";
 import { briefFacts } from "../w25a21/brief-facts";
+import { compoundRewrite } from "../w25verd17/compound-split"; // kolo 17 (verd, AG17-10): „zkrátit na 90 a přidat díru …“
 
 const SENTS = /(?<=[.!?])\s+(?=\S)/u;
 /** zkratka před tečkou („Rev. B:“, „Nr.“, „č.“) větu nekončí */
@@ -109,7 +110,8 @@ export function briefN(text: string, ctx: readonly string[] = [], fitMode = fals
   const ps = pieces(text);
   let changed = false;
   const out = ps.map((s, i) => {
-    const r = rewriteSentence(s, fitMode, () => [...ctx, ps.slice(0, i).join(" ")]);
+    const before = () => [...ctx, ps.slice(0, i).join(" ")];
+    const r = rewriteSentence(s, fitMode, before) ?? compoundRewrite(s, (part) => rewriteSentence(part, fitMode, before));
     if (r === null) return s;
     changed = true;
     return r;
