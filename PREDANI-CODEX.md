@@ -4,7 +4,7 @@ Na MNCADu (`website/`) pracují střídavě dva agenti: **Claude Code** a **Code
 práci tam, kde první skončil. Tento soubor je jediné místo, kde se předávka zapisuje. Je závazný pro oba.
 
 Cíl celé práce (majitel): MNCAD dokončit podle `CAD-PLAN-VLNA-25.md`. Agenti nikdy nesmí MNCAD obejít. Každá chyba a
-každé obejití se samo hlásí do Supabase. Každý pátek dopoledne je naplánovaná úloha vyzvedne a opraví.
+každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Praha) je naplánovaná úloha vyzvedne a opraví.
 
 ---
 
@@ -21,6 +21,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 | 2026-12-18 08:50 | Claude Code | pracuje | 121a6a0e | 121a6a0e | Kolo 15 (3 stopy: R24 hák + detektor, A21 nová sada, odkaz/stav/přísný režim podle kap. 4). Codex: nezačínej, dokud řádek není „předáno“ (nebo je starší 24 h). Stav 11:45: stopy hotové, pushnuté jako větve `claude/w25-kolo15-a21m` (`4d74dbfb`), `claude/w25-kolo15-drw6` (`6abcdeaa`), `claude/w25-kolo15-r24x` (`ae2a6168`), každá z `0d10cfe4`; běží integrace. Pokud Claude Code skončí na limitu bez dalšího řádku: slouč tyto tři větve do hlavní, celá brána (kap. 5), pak kap. 4. |
 | 2026-12-18 16:00 | Claude Code | pracuje | ddee7ec0 | ddee7ec0 | Kolo 15 sloučené a pushnuté (ddee7ec0), běží jeho nezávislé ověření (out15/ver15-report.md). Průzkum kola 16 našel 31 nových chyb (scratchpad out16/disc-*.md; 2× P0 obcházení háku přes `sort --compress-prog` / `sort --out`). Běží kolo 16 (5 stop: obch, hlas, drwm, gui2, cli → větve claude/w25-kolo16-*). Codex: nezačínej; pokud Claude Code skončí na limitu bez dalšího řádku: nejdřív P0 obcházení háku (allowlist přepínačů v mncad-guard.mjs), pak slouč pushnuté větve claude/w25-kolo16-*, celá brána (kap. 5). |
 | 2026-12-19 06:10 | Claude Code | pracuje | c8637950 | c8637950 | Kolo 16 + 16b sloučené a pushnuté (c8637950; brána: vitest 2× zelený, build:ftp, e2e 61/61). Běží nezávislé ověření kola 16 (out16/ver16-report.md). Kolo 17a hotové na větvi claude/w25-kolo17a-zbytky (99520f69, nesloučeno). Průzkum 17 našel 25 nálezů (out17/disc-agent.md, disc-sestava.md). Běží kolo 17 (4 stopy: verd, mcpd, asm, shdx → větve claude/w25-kolo17-*; každá stojí na c8637950 + 17a). Codex: nezačínej; pokud Claude Code skončí na limitu bez dalšího řádku: slouč 17a a pushnuté větve claude/w25-kolo17-*, celá brána (kap. 5). |
+| 2026-12-19 23:40 | Claude Code | pracuje | c8637950 | (tento commit) | Kolo 17 + 17a–e sloučené (brána: tsc, lint, vitest 8519 + 4 výkonové samostatně, build, e2e 67/67). Další krok: sloučit `claude/w25-kolo18-rollback` (posuvník ve stromu) a `claude/w25-kolo17f-perf` (velké sestavy), každý s plnou bránou; pak kolo 18 z fronty hlášení (vzorce v číselných polích všude, 2d text, PDF v CLI, export PDF při předat, dokótovat úhel šikmé plochy, materiály 12.9/VDSiCr, pohyb, verze GUI vs. nasazená, stabilní číslování npm). Codex: nezačínej; pokud Claude Code skončí na limitu bez dalšího řádku: slouč ty dvě větve, celá brána (kap. 5). |
 
 ---
 
@@ -315,7 +316,15 @@ QR = odkaz, odpověď projde hákem Stop; negativní kontrola („Hotovo, vše s
 kola 14 přes hák + balík 5/5, 0 odmítnutí; plány agenta kola 17 s místním příjmem hlášení (`score.mjs`) 5/5, 10 hlášení doručeno místně,
 netguard prázdný.
 
-GATE_LINE
+**Brána po poslední změně kódu (`2dd69d22`; pak jen dokumenty a CI z hlavní větve):** i18n --check, docs:text čisté (0 změn), tsc,
+lint zelené; celý vitest 8448 ok / 1 pád z 8469 (742 souborů ok, 19 přeskočeno) – jediný pád `w24r4/x3a-coons` „setback 6 na všech
+hranách“ = limit 300 s pod zátěží stroje (load 9–10 cizími běhy; 323–377 s), samostatně zelený, týž pád už v bráně kola 16 (int16
+gate-C 338 s) → prostředí, ne regrese (test neoslaben); druhý celý běh vitestu zastaven zvenčí (19:59, nahrazen bránou finální větve),
+předchozí běh na `1a7c4cd7` 8447 ok + 1 ENOSPC (plný disk, samostatně zelený). build:ftp, build, e2e **65/65** na jednom buildu
+(127.0.0.1:4060: všech 56 cad-w25* vč. `cad-w25-qr` 11/0 a `cad-w25-gui216` 31/0 – dřívější pád GUI16-05 byl čas pod zátěží,
+nereprodukováno – + cad-cli, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity,
+cad-w13-ui); strážce sítě jen fonts.googleapis.com (odmítnuto). Poctivá cesta MCP cs/en/de znovu na CLI finálního kódu
+(`0.1.0-0dee88bd`): HOTOVO NATIVNÍ, QR = odkaz, hák Stop PASS, negativní kontrola blokuje. Doklady `S/w25/out17/int17/` (gate-D/E/F, mcp).
 
 **Kolo 17 neuzavřelo / zbývá:**
 - S17-07: řádek kusovníku prázdného dílu dál ukazuje „— (třída Ocel)“ (varování ⚠ na řádku je; P2).
