@@ -9,7 +9,7 @@ import { perfMark } from "../perf-log";
 import type { CadDoc, KernelImportFormat, SketchEntity } from "../types";
 import { parseDXF } from "./dxf";
 import { parse3MF, parseGLTF, parseOBJ, parseOFF, parsePLY, parseSTL, triangleCount, writeBinarySTL, type TriMesh } from "./mesh-io";
-import { assemblyDocFromSplit, leafCount, type StepSplit } from "./step-assembly";
+import { ASSEMBLY_MIN_BYTES, assemblyDocFromSplit, leafCount, type StepSplit } from "./step-assembly";
 import { stepHasAssembly, stepHasHeader, stepIsComplete, truncatedStepText } from "./step-check";
 
 /**
@@ -97,6 +97,12 @@ export type StepSplitter = (bytes: Uint8Array, fileName: string) => Promise<(Omi
  * STEP: kontrola hlavičky a úplnosti; sestava (strom výrobku s ≥ 2 výskyty dílů) se rozdělí na díly a otevře jako sestava,
  * jinak (jeden díl) jako prvek Import v dílu.
  */
+/** výchozí název výrobku zapisovače OCCT (nepojmenovaný tvar compoundu) */
+const OCCT_DEFAULT_PRODUCT = /^Open CASCADE STEP translator \d+(?:\.\d+)*(?: \d+(?:\.\d+)*)?$/;
+/** strom výrobku nese aspoň jeden skutečný název (ne výchozí název zapisovače OCCT) */
+export const namedStepTree = (split: { parts: readonly { name: string }[]; nodes: readonly { name: string }[] }): boolean =>
+  [...split.parts.map((p) => p.name), ...split.nodes.map((n) => n.name)].some((n) => !!n?.trim() && !OCCT_DEFAULT_PRODUCT.test(n.trim()));
+
 async function prepareStep(buf: Uint8Array, fileName: string, splitter: StepSplitter): Promise<ImportResult> {
   if (!stepHasHeader(buf)) throw new Error(tr("Soubor nevypadá jako STEP (chybí hlavička ISO-10303-21)."));
   if (!stepIsComplete(buf)) return { kind: "unsupported", message: truncatedStepText(fileName), title: tr("Soubor {0} se nepodařilo otevřít", fileName) };
@@ -104,7 +110,10 @@ async function prepareStep(buf: Uint8Array, fileName: string, splitter: StepSpli
   // dřív se sestava pod 1 MB (i vlastní export sestavy MNCADu) otevřela jako díl se ztracenými názvy výrobků
   if (stepHasAssembly(buf)) {
     const split = await splitter(buf, fileName);
-    if (split) {
+    // integrace kola 17: malý strom jen s výchozími názvy zapisovače OCCT = vícetělesový DÍL (export dílu MNCADu s tělesem
+    // a plochou, dvě tělesa průniku) – otevírá se jako díl jako dřív; sestava = pojmenované výrobky (export sestavy MNCADu,
+    // jiný CAD) nebo velký soubor
+    if (split && (buf.length >= ASSEMBLY_MIN_BYTES || namedStepTree(split))) {
       const ids = new Map(split.parts.map((p) => [p.pd, p.id ? BLOB_PREFIX + p.id : putBlob(p.bytes)]));
       const doc = assemblyDocFromSplit({ ...split, parts: split.parts }, fileName, (pd) => ids.get(pd)!);
       const n = leafCount(doc);
