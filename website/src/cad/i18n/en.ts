@@ -714,6 +714,7 @@ export const EN: Record<string, string> = {
  "„dovnitř“ / „ven“ patří k úkosu: vysunout 20 úkos 2 ven": "“in” / “out” belong to the draft: extrude 20 draft 2 out",
  "„k +X“ určuje směr sklonu – patří za sklon: vysunout 20 sklon 25 k +X": "“toward +X” sets the tilt direction – it belongs after tilt: extrude 20 tilt 25 toward +X",
  "„obráceně“ jde jen s osou X|Y|Z, vektorem nebo dvěma body – směr hranou / plochou otočte zápisem osa body … nebo vektorem": "“reverse” works only with an X|Y|Z axis, a vector or two points – reverse an edge / face direction by writing axis points … or a vector",
+ "„rolled“ je stav posuvníku stromu, ne parametr prvku – strom vrátit za|před <prvek> · strom na konec": "“rolled” is the state of the rollback bar, not a feature parameter – tree rollback after|before <feature> · tree end",
  "„skrz“ na obě strany od bodu": "“through” to both sides of the point",
  "„střed“ (ztotožnit středy ploch) jde jen u vazby Kontakt": "„center“ (coincident face centres) only works with the Contact mate",
  "„Ze seznamu…“ ve formuláři prvku – plochy a hrany podle čísla a popisu": "“From list…” in the feature form – faces and edges by number and description",

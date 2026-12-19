@@ -30,6 +30,7 @@ vráceno	rolled back
 Vrátit sem (posuvník nad prvek)	Roll back here (bar above the feature)
 Vrátit za prvek (posuvník pod prvek)	Roll back after feature (bar below the feature)
 za prvek „{0}“ ({1} z {2} prvků se staví)	after feature “{0}” ({1} of {2} features are built)
+„rolled“ je stav posuvníku stromu, ne parametr prvku – strom vrátit za|před <prvek> · strom na konec	“rolled” is the state of the rollback bar, not a feature parameter – tree rollback after|before <feature> · tree end
 #!dynamic – kód out.rolled-back (engine/codes.ts, tr(def.key)) a jeho rada (engine/code-advice.ts, tr(rada))
 model je vrácen posuvníkem stromu {0} – výstup „{1}“ nese jen prvky nad posuvníkem; posuňte posuvník na konec (strom na konec)	the model is rolled back by the rollback bar {0} – output “{1}” carries only the features above the bar; move the bar to the end (tree end)
 posuvník stromu je vrácen – model ve výstupu není úplný: strom na konec, ověř výsledek (stav) a výstup vytvoř znovu; vrácený model nepředávej	the rollback bar is rolled back – the model in the output is incomplete: tree end, verify the result (status) and create the output again; do not hand over a rolled-back model

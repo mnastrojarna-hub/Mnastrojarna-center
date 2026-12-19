@@ -30,6 +30,7 @@ vráceno	zurückgeführt
 Vrátit sem (posuvník nad prvek)	Hierher zurückführen (Leiste über dem Feature)
 Vrátit za prvek (posuvník pod prvek)	Nach Feature zurückführen (Leiste unter dem Feature)
 za prvek „{0}“ ({1} z {2} prvků se staví)	nach Feature „{0}“ ({1} von {2} Features werden aufgebaut)
+„rolled“ je stav posuvníku stromu, ne parametr prvku – strom vrátit za|před <prvek> · strom na konec	„rolled“ ist der Zustand der Rückführungsleiste, kein Feature-Parameter – baum zurück nach|vor <Feature> · baum ans ende
 #!dynamic – kód out.rolled-back (engine/codes.ts, tr(def.key)) a jeho rada (engine/code-advice.ts, tr(rada))
 model je vrácen posuvníkem stromu {0} – výstup „{1}“ nese jen prvky nad posuvníkem; posuňte posuvník na konec (strom na konec)	das Modell ist durch die Rückführungsleiste {0} zurückgeführt – Ausgabe „{1}“ enthält nur Features über der Leiste; Leiste ans Ende schieben (baum ans ende)
 posuvník stromu je vrácen – model ve výstupu není úplný: strom na konec, ověř výsledek (stav) a výstup vytvoř znovu; vrácený model nepředávej	die Rückführungsleiste ist zurückgeführt – das Modell in der Ausgabe ist unvollständig: baum ans ende, Ergebnis prüfen (status) und Ausgabe neu erstellen; kein zurückgeführtes Modell übergeben

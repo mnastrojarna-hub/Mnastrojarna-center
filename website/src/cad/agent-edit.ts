@@ -734,6 +734,8 @@ for (const k of ["draftLand", "draftCorners", "normalHeight"]) OPTIONAL_KEYS.add
 OPTIONAL_KEYS.add("head");
 // vlna 24 kolo 3 (R11, stopa t): toleranční třída závitu ISO 965 – upravit "Díra 1" threadClass=6G · upravit "Závit 1" cls=6h
 for (const k of ["threadClass", "cls"]) OPTIONAL_KEYS.add(k);
+// vlna 25 kolo 18 (rollback.ts): příznak posuvníku stromu – volitelné pole typu, ale upravit ho odmítne (jen strom vrátit / strom na konec)
+OPTIONAL_KEYS.add("rolled");
 const SKETCH_KEYS = new Set(["sketchId", "profileId", "pathId", "guideId", "partingSketchId", "centerlineId"]);
 const SKETCH_LISTS = new Set(["sketchIds", "profileIds", "guideIds"]);
 const MODE_WORDS: [string, Set<string>][] = [
@@ -850,6 +852,7 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     } else {
       path = key0.split(".");
       const alias = FIELD_ALIAS[fold(path[0])];
+      if (path[0] === "rolled") throw new Error(tr("„rolled“ je stav posuvníku stromu, ne parametr prvku – strom vrátit za|před <prvek> · strom na konec"));
       if (!(path[0] in rec) && alias && (alias in rec || OPTIONAL_KEYS.has(alias))) path[0] = alias;
       if (!(path[0] in rec) && !OPTIONAL_KEYS.has(path[0])) throw new Error(tr("„{0}“ není parametr prvku „{1}“ ({2}) – parametry: {3}", key0, f.name, f.type, Object.keys(rec).filter((k) => !["id", "name", "type"].includes(k) && !/Sigs\d?$/.test(k)).join(", ")));
     }

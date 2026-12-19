@@ -714,6 +714,7 @@ export const DE: Record<string, string> = {
  "„dovnitř“ / „ven“ patří k úkosu: vysunout 20 úkos 2 ven": "„innen“ / „außen“ gehören zur Schräge: extrudieren 20 schräge 2 außen",
  "„k +X“ určuje směr sklonu – patří za sklon: vysunout 20 sklon 25 k +X": "„nach +X“ legt die Neigungsrichtung fest – gehört hinter neigung: extrudieren 20 neigung 25 nach +X",
  "„obráceně“ jde jen s osou X|Y|Z, vektorem nebo dvěma body – směr hranou / plochou otočte zápisem osa body … nebo vektorem": "„umkehren“ geht nur mit Achse X|Y|Z, Vektor oder zwei Punkten – eine Richtung über Kante / Fläche drehen Sie mit achse punkte … oder einem Vektor um",
+ "„rolled“ je stav posuvníku stromu, ne parametr prvku – strom vrátit za|před <prvek> · strom na konec": "„rolled“ ist der Zustand der Rückführungsleiste, kein Feature-Parameter – baum zurück nach|vor <Feature> · baum ans ende",
  "„skrz“ na obě strany od bodu": "„durch“ zu beiden Seiten des Punkts",
  "„střed“ (ztotožnit středy ploch) jde jen u vazby Kontakt": "„mitte“ (Flächenmitten zusammenlegen) geht nur bei der Verknüpfung Kontakt",
  "„Ze seznamu…“ ve formuláři prvku – plochy a hrany podle čísla a popisu": "„Aus Liste…“ im Formular des Elements – Flächen und Kanten nach Nummer und Beschreibung",

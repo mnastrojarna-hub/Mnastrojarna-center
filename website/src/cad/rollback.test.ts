@@ -161,6 +161,12 @@ describe("posuvník stromu – textové příkazy", () => {
     expect(ids(r.doc)).toBe("eabcd");
     expect(flags(r.doc)).toEqual([0, 0, 0, 1, 1]);
   });
+  it("příznak rolled nejde nastavit přes upravit ani prvek – jen příkazy strom", async () => {
+    const d = setRollIndex(doc5(), 2);
+    const p = parseEditLine('upravit "Díra 1" rolled=ano');
+    await expect(applyEdit(d, (p as { cmd: Parameters<typeof applyEdit>[1] }).cmd)).rejects.toThrow(/stav posuvníku stromu/);
+    expect(parseAgentText("prvek hole rolled=ano").errors[0]?.message).toMatch(/neznámý klíč „rolled“/);
+  });
 });
 
 describe("posuvník stromu – skript dokumentu", () => {
