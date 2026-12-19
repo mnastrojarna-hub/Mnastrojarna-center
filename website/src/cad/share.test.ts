@@ -178,12 +178,16 @@ describe("sdílení přes úložiště (Supabase Storage, šifrováno – klíč
     expect(ok.ok && ok.payload.doc.name).toBe("Příruba DN50");
   });
 
-  it("smazaný / vypršelý soubor v úložišti → notfound; bez omezení platnosti nelze do úložiště", async () => {
+  it("smazaný / vypršelý soubor v úložišti → notfound; bez omezení platnosti → Supabase na nejdelší platnost (90 dní) s poznámkou", async () => {
     const { objects } = setup();
     const r = await createShareLink(sample(), { days: 1, base: BASE, mode: "store" });
     objects.clear();
     const o = await openShareLink(parseShareHash(hashOf(r.url))!);
     expect(!o.ok && o.reason).toBe("notfound");
-    await expect(createShareLink(sample(), { days: null, base: BASE, mode: "store" })).rejects.toThrow(/platnost/);
+    const n = await createShareLink(sample(), { days: null, base: BASE, mode: "store" });
+    expect(n.mode).toBe("store");
+    expect(n.url).toContain("#r=d90~");
+    expect(Math.round((n.exp! - Date.now()) / 86_400_000)).toBe(90);
+    expect(n.note).toMatch(/trvalé uložení neumí – odkaz platí 90 dní/);
   });
 });

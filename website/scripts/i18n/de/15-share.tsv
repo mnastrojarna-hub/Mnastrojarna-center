@@ -1,6 +1,5 @@
 # 8. Welle – kurzer Freigabelink (verschlüsselter Speicher auf der eigenen Website /cad/share/)
 {0} znaků	{0} Zeichen
-Bez omezení platnosti nemůže být dokument v úložišti – celý je proto v odkazu. Pro krátký odkaz zvolte platnost 1–90 dní.	Ohne Ablaufdatum kann das Dokument nicht im Speicher liegen – es steht daher vollständig im Link. Für einen kurzen Link eine Gültigkeit von 1–90 Tagen wählen.
 Celý dokument je proto v odkazu (dlouhý odkaz).	Das ganze Dokument steht daher im Link (langer Link).
 krátký odkaz (automaticky)	kurzer Link (automatisch)
 Krátký odkaz není k dispozici: úložiště sdílení na serveru ({0}) neodpovídá.	Kein kurzer Link verfügbar: der Freigabespeicher auf dem Server ({0}) antwortet nicht.
@@ -17,6 +16,5 @@ Smaže šifrovaný dokument ze serveru – odkaz přestane fungovat i těm, kdo 
 Úložiště sdílení není dostupné (síť).	Der Freigabespeicher ist nicht erreichbar (Netzwerk).
 Úložiště sdílení odmítlo nahrání ({0}).	Der Freigabespeicher hat den Upload abgelehnt ({0}).
 Úložiště sdílení vrátilo neplatnou odpověď.	Der Freigabespeicher hat eine ungültige Antwort geliefert.
-V úložišti musí mít odkaz omezenou platnost (max. {0} dní).	Im Speicher muss der Link eine begrenzte Gültigkeit haben (max. {0} Tage).
 Zneplatnění se nezdařilo (síť) – zkuste to znovu.	Ungültig machen fehlgeschlagen (Netzwerk) – bitte erneut versuchen.
 Zneplatnit odkaz	Link ungültig machen

@@ -160,9 +160,9 @@ describe("úložiště sdílení: zdroj bez syntaxe a funkcí PHP 7+ (hosting s 
         return r.stdout;
       };
       // bez varování (PHP 5.6 E_DEPRECATED / E_NOTICE by se vypsalo před JSON) – výstup je čistý JSON
-      expect(JSON.parse(run("ping"))).toEqual({ ok: true, v: 2, max_bytes: 25 * 1024 * 1024, chunk_bytes: expect.any(Number), max_days: 90 });
+      expect(JSON.parse(run("ping"))).toEqual({ ok: true, v: 3, max_bytes: 200 * 1024 * 1024, chunk_bytes: expect.any(Number), max_days: 90, perm: true });
       const diag = JSON.parse(run("diag"));
-      expect(diag).toMatchObject({ ok: true, v: 2, writable: true, random: "openssl", storage: "env", disabled: [] });
+      expect(diag).toMatchObject({ ok: true, v: 3, writable: true, random: "openssl", storage: "env", disabled: [] });
       expect(diag.php).toMatch(/^5\.6\./);
     } finally {
       fs.rmSync(data, { recursive: true, force: true });

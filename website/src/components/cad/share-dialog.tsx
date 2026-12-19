@@ -21,6 +21,8 @@ const kb = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024)
 
 /** do této délky se odkaz ukáže na jednom řádku (odkaz s kódem má na produkci 36 znaků, starší #q= ~70) */
 const SHORT_CHARS = 200;
+/** nejkratší odkaz `https://mnastrojarna.cz/s#Ab3kZ9xQ2m` (36 znaků) – do této délky vždy na jednom řádku */
+const ONE_LINE_CHARS = 40;
 
 /**
  * Dialog „Sdílet odkazem“: jeden odkaz pro WhatsApp, e-mail, Teams… Odkaz se vytvoří hned po otevření
@@ -159,6 +161,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
   };
   const longLink = !!res && res.mode === "link" && res.url.length > LINK_WARN_CHARS;
   const short = !!res && res.url.length <= SHORT_CHARS;
+  /** odkaz s kódem (≤ 40 znaků) – vždy na jeden řádek, i na telefonu */
+  const oneLine = !busy && !revoked && !hold && !!res && res.url.length <= ONE_LINE_CHARS;
   const shown = hold ? tr("Odkaz se vytvoří po potvrzení výše.") : busy ? (progress !== null ? tr("Šifruji a nahrávám… {0} %", progress) : tr("Připravuji odkaz…")) : revoked ? tr("Odkaz byl zneplatněn – změňte volby pro nový.") : (res?.url ?? "");
   const off = !res || revoked || hold;
 
@@ -214,7 +218,7 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[11.5px] text-[#6b7785]">{tr("Po vypršení se odkaz neotevře; stačí dokument sdílet znovu.")}</p>
+            <p className="mt-1 text-[11.5px] text-[#6b7785]">{days === null ? tr("Bez omezení: dokument zůstane v úložišti, dokud odkaz nezneplatníte.") : tr("Po vypršení se odkaz neotevře; stačí dokument sdílet znovu.")}</p>
           </div>
           <div className="space-y-2">
             <label className="block">
@@ -274,12 +278,12 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
             {res && !busy && (
               <p className="text-[11.5px] text-[#6b7785]" data-share-info>
                 <strong className={short ? "text-[#1f7a3d]" : "text-[#8a6d1f]"}>{tr("{0} znaků", res.url.length)}</strong> · {kb(res.bytes)} ·{" "}
-                {res.mode === "link" ? tr("dokument je uložený jen v odkazu, na server se nic neposílá") : tr("zašifrováno v úložišti do {0}, klíč je jen v odkazu", fmtDate(res.exp))}
+                {res.mode === "link" ? tr("dokument je uložený jen v odkazu, na server se nic neposílá") : res.exp ? tr("zašifrováno v úložišti do {0}, klíč je jen v odkazu", fmtDate(res.exp)) : tr("zašifrováno v úložišti bez omezení platnosti, klíč je jen v odkazu")}
               </p>
             )}
           </div>
           {busy || short || revoked || hold ? (
-            // krátký odkaz: jeden řádek (na úzkém mobilu se zalomí, aby byl vidět celý)
+            // krátký odkaz: jeden řádek; odkaz s kódem (36 znaků) se vejde na řádek i na telefonu (390 px), delší se zalomí
             <textarea
               readOnly
               value={shown}
@@ -290,7 +294,9 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
               data-share-mode={busy ? "" : res?.mode}
               data-share-short={busy || revoked || hold ? undefined : "1"}
               className={cn(
-                "block h-[4.1rem] w-full resize-none overflow-hidden break-all rounded-md border-2 border-brand/40 bg-white px-3 py-2 font-mono text-[13.5px] font-semibold leading-snug text-[#26303b] outline-none focus:border-brand sm:h-[2.7rem]",
+                "block w-full resize-none overflow-hidden break-all rounded-md border-2 border-brand/40 bg-white py-2 font-mono font-semibold leading-snug text-[#26303b] outline-none focus:border-brand sm:h-[2.7rem] sm:px-3",
+                // odkaz s kódem: písmo podle šířky okna, aby se i 40 znaků (/en/s#…) vešlo na řádek telefonu (≥ 320 px)
+                oneLine ? "h-[2.7rem] whitespace-nowrap px-2 text-[length:clamp(9px,calc((100vw_-_90px)/24),13.5px)] sm:text-[13.5px]" : "h-[4.1rem] px-3 text-[13.5px]",
                 (busy || revoked || hold) && "border-[#cfd6de] font-normal text-[#8a95a3]",
               )}
             />

@@ -1,6 +1,6 @@
 // Vlna 25, stopa prov (A10, kap. 4a.3) – doklad původu v prohlížeči (WebGL swiftshader), syntetický díl s neutrálním názvem:
 //  a) text v zakázce (zakázka začít → díl → zakázka ověřit) – `= … verdict=native`, hlavička J origin=native;
-//  b) sdílet bez omezení (odkaz s dokumentem – žádné úložiště, nic nejde ven) → nová karta (čistá relace) otevře odkaz:
+//  b) sdílet odkazem bez omezení (odkaz s dokumentem – žádné úložiště, nic nejde ven) → nová karta (čistá relace) otevře odkaz:
 //     pruh sdíleného dokumentu ukazuje štítek „uvádí: NATIVNÍ – ověřeno přehráním“, tlačítko Ověřit přehraje deník
 //     v prohlížeči → štítek „NATIVNÍ – ověřeno přehráním“ (data-origin=native);
 //  c) úprava mimo deník (smazání prvku myší v Historii – díra zmizí, deník ji má) → sdílet → příjemce: Ověřit = NEOVĚŘENO;
@@ -45,7 +45,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   ok(/\nJ job=Z\S+ .*origin=native/.test(out), `hlavička J origin=native: ${(out.match(/\nJ [^\n]*/) || [''])[0].trim()}`);
 
   // ═══ b) sdílet (odkaz s dokumentem) → příjemce v čisté relaci → Ověřit ═══
-  const sh = await run('sdílet bez omezení');
+  const sh = await run('sdílet odkazem bez omezení');
   fs.writeFileSync(S + 'b-share.txt', sh);
   const url = (sh.match(/https?:\/\/\S+#s=\S+/) || [''])[0];
   ok(!!url, `odkaz vznikl (${url.length} znaků)`);
@@ -75,7 +75,7 @@ const SCRIPT = ['zakázka začít model "Zkouška původu"', 'nový díl "Deska"
   const st = String(await p.evaluate(() => window.mncad.status()));
   const holeGone = /prvků 1 /.test(st) && !/Díra 1 \[hole/.test(st);
   ok(holeGone, `smazání díry myší v GUI (${(st.match(/prvků \d+[^\n]*/) || [''])[0]})`);
-  const sh2 = await run('sdílet bez omezení');
+  const sh2 = await run('sdílet odkazem bez omezení');
   const url2 = (sh2.match(/https?:\/\/\S+#s=\S+/) || [''])[0];
   fs.writeFileSync(S + 'c-share.txt', `${st}\n---\n${sh2}`);
   const r = await page();

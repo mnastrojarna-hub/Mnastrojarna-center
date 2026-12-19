@@ -21,8 +21,7 @@ projekt odkazuje na importované soubory bez dat: {0} – tyto prvky se nepostav
 dokument zatím nemá výkres – exportuje se výchozí list (vlastní list: „výkres A3 …“ a „kótovat“)	das Dokument hat noch keine Zeichnung – das Standardblatt wird exportiert (eigenes Blatt: „zeichnung A3 …“ und „bemaßen“)
 # B3 – opravy po recenzi
 platnost odkazu zkrácena na {0} dní – úložiště dovolí nejvýš {0} (zadáno {1})	Gültigkeit des Links auf {0} Tage gekürzt – der Speicher erlaubt höchstens {0} (angefordert {1})
-odkaz v úložišti musí mít omezenou platnost 1–{0} dní – zadejte „dní N“, nebo dlouhý odkaz „sdílet odkazem bez omezení“	ein Link im Speicher braucht eine begrenzte Gültigkeit von 1–{0} Tagen – „tage N“ angeben, oder ein langer Link „freigeben inline unbegrenzt“
+úložiště trvalé uložení neumí (starší skript na webu nebo Supabase) – odkaz platí {0} dní; pro odkaz bez omezení nahrajte na web aktuální složku cad/share/	der Speicher kann Links nicht dauerhaft aufbewahren (älteres Skript auf der Website oder Supabase) – der Link gilt {0} Tage; für einen Link ohne Ablauf den aktuellen Ordner cad/share/ auf die Website hochladen
 Úložiště sdílení neodpovídá – nahrávání nedoběhlo do {0} s.	Der Freigabespeicher antwortet nicht – der Upload wurde nicht innerhalb von {0} s abgeschlossen.
-bez omezení platnosti nemůže být odkaz v úložišti	ein Link ohne Gültigkeitsgrenze kann nicht im Speicher liegen
 výkres export: „{0}“ je 2D výkres – exportuje se příkazem „2d export dxf“ nebo „2d export dwg“	Zeichnung Export: „{0}“ ist eine 2D-Zeichnung – Export mit „2d export dxf“ oder „2d export dwg“
 . Data opouštějí prohlížeč jen u „sdílet“ a výstupů „… odkaz“: dokument nebo soubor se v prohlížeči zašifruje a nahraje do úložiště odkazů, klíč je jen v odkazu.	. Daten verlassen den Browser nur bei „freigeben“ und Ausgaben „… link“: Dokument oder Datei werden im Browser verschlüsselt und in den Link-Speicher hochgeladen; der Schlüssel steht nur im Link.

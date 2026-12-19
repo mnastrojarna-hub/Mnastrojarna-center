@@ -94,7 +94,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "share.store-unavailable": A("úložiště odkazů není dostupné: zopakuj později nebo použij sdílet odkazem; stav nahlas, odkaz nevytvářej externě", "outText"),
   "share.long-link": A("dlouhý odkaz cizí prohlížeč nemusí přijmout: použij sdílet úložiště dní N a ověř odkaz ověřit", "outText"),
   "share.days-clamped": A("platnost zkrácena na maximum úložiště: zadej dní v rozsahu 1–90", "outText"),
-  "share.days-unlimited": A("odkaz v úložišti musí mít platnost: sdílet úložiště dní N, nebo dlouhý odkaz sdílet odkazem bez omezení", "outText"),
+  "share.days-unlimited": A("trvalé uložení úložiště neumí: nahraj na web aktuální cad/share/ (store.php v3); do té doby platí nejdelší možnou dobu", "outText"),
   "out.check-failed": A("kontrola zapsaného souboru neprošla: oprav model (kontrola přesně) a export zopakuj; soubor nevydávej", "outText"),
   "out.reload-invalid": A("soubor po zpětném načtení není platný: najdi vadný prvek (kontrola přesně, stav), oprav ho ve stromu a exportuj znovu", "outText"),
   "out.no-solid": A("objemový export bez tělesa: vytvoř těleso (vysunout / sešít plochy) nebo exportuj plochy formátem, který je nese", "outText"),

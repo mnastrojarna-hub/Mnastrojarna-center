@@ -2367,11 +2367,12 @@ pro další jazyky): za \`#\` je jen desetimístný kód (\`code\`; base58 bez 0
 Dokument se v prohlížeči zašifruje (AES-256-GCM) a nahraje do úložiště na webu (\`/cad/share/\`); id v úložišti i klíč se
 z kódu odvodí pomalým výpočtem (PBKDF2, 1 200 000 iterací, ~0,3–1 s), kód se na server nikdy neposílá. S heslem se klíč
 odvodí z kódu + hesla – odkaz zůstává stejně krátký a samotný kód dokument neotevře. Platnost 1–90 dní, po ní se obsah
-smaže. Odkaz, který přestal platit (vypršel, odesílatel ho zneplatnil), už pod stejným kódem nikdy neožije – ani s jiným
+smaže; \`days: null\` (bez omezení) = uloženo trvale, dokud se odkaz nezneplatní (úložiště v ≥ 3, \`?ping\` \`"perm":true\`;
+starší skript úložiště → nejdelší platnost 90 dní a \`note\`). Odkaz, který přestal platit (vypršel, odesílatel ho zneplatnil), už pod stejným kódem nikdy neožije – ani s jiným
 obsahem. Sdílení potřebuje stránku na \`https://\` (na \`http://\` prohlížeč šifrování nedovolí; stránka se sdíleným
 odkazem na https přejde sama). \`mode: "store"\` = Supabase (je-li nastavené), \`"link"\` = celý dokument v odkazu
-(dlouhý, bez serveru). Když úložiště neodpovídá nebo je \`days: null\`, vrátí se \`mode: "link"\` a \`note\` říká proč.
-Velké modely (importovaný STEP) do 25 MB po kompresi; nad limit = výjimka s velikostí a limitem. **Tvary odkazu** (všechny
+(dlouhý, bez serveru). Přednost má vlastní úložiště webu (nejkratší odkaz), Supabase je záloha; když žádné úložiště
+neodpovídá, vrátí se \`mode: "link"\` a \`note\` říká proč. Velké modely (importovaný STEP) do 200 MB po kompresi (po částech); nad limit = výjimka s velikostí a limitem. **Tvary odkazu** (všechny
 otevřete \`page.goto(url)\`): \`/s#<KÓD>\` nebo \`/cad#<KÓD>\` (kód; \`/s\` jen přesměruje na \`/cad?kod=1\` a parametr
 z adresy hned zmizí), starší \`/cad#q=<id>.<klíč>\` (úložiště, klíč v odkazu – otevírá se dál), \`/cad#s=1d.…\` (dokument
 v odkazu), \`/cad#r=…\` (Supabase). Znaky přilepené za odkaz (tečka, závorka, uvozovky…) nevadí. Kód lze zadat i ručně:
@@ -4200,8 +4201,8 @@ symbolickým odkazem (ℹ \`out.renamed\`).
   - \`sdílet odkazem\` = celý dokument v adrese; delší než **4096 znaků** → ⚠ \`share.long-link\` – prohlížeč agenta
     v cloudu delší adresu odmítne, použijte \`sdílet úložiště\`.
   - Platnost: výchozí 10 dní; v úložišti nejvýš **90 dní** – \`sdílet 200 dní\` dá krátký odkaz s platností 90 dní a
-    ⚠ \`share.days-clamped\`. \`sdílet úložiště bez omezení\` = ✗ \`share.days-unlimited\` (bez dotazu na úložiště); bez
-    omezení jen \`sdílet odkazem bez omezení\` (nebo \`sdílet úložiště nebo odkaz bez omezení\` = dlouhý odkaz s ⚠).
+    ⚠ \`share.days-clamped\`. \`sdílet bez omezení\` / \`sdílet úložiště bez omezení\` = krátký odkaz uložený trvale
+    (dokud se nezneplatní); starší skript úložiště trvalé uložení neumí → platnost 90 dní a ⚠ \`share.days-unlimited\`.
     Úložiště, které při nahrávání přestane odpovídat (časový limit jako u \`… odkaz\`), je nedostupné úložiště: u
     \`sdílet úložiště\` ✗ \`share.store-unavailable\`, u výchozího \`sdílet\` dlouhý odkaz s ⚠ \`share.fallback-link\`.
   - Řádek \`O <url> exp=<YYYY-MM-DD|none> mode=self|store|link\` – režim podle skutečného výsledku: \`self\` = vlastní úložiště
