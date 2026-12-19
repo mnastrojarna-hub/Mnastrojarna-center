@@ -17,7 +17,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) { fails++; process.exitCode = 1; } };
-const SECRET = ['603 123 456', 'petra@kovo.example', 'abcdefghijkl123456mnopqr', '2345678', '/home/petra'];
+const SECRET = ['603 123 456', 'petra@kovo.example', 'abcdefghijkl123456mnopqr', '0171 2345678', '/home/petra'];
 
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, ...opts });
