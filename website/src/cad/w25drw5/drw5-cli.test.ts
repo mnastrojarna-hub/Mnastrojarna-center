@@ -158,8 +158,9 @@ describe("bod 4: změna modelu po vydaném souboru výkresu (T05)", () => {
     const d = /^D .*$/m.exec(out)?.[0] ?? "";
     expect(d).toMatch(/rev=r·/);
     expect(d, out).not.toMatch(/stale=\S*export/);
-    expect(out).toMatch(/drawing\.revision-suggested/);
-    expect(out).toMatch(/výkres vydat A/);
+    // kolo 17 (verd, AG17-08): provedený doplněk zadání vydá list jako rev. A sám (předat) – dřív jen rada „výkres vydat A“
+    expect(out).toMatch(/drawing\.revision-suggested|vydán jako rev\. A – doplněk zadání č\. 1/);
+    expect(out).toMatch(/výkres vydat A|vydán jako rev\. A/);
     expect(jLine(out)).toMatch(/export=ok/);
   }, 600_000);
 });
