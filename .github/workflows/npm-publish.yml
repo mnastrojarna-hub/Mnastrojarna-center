@@ -1,0 +1,47 @@
+# Zveřejnění CLI MNCADu na npm (balíček mncad) přes npm Trusted Publishing – bez tokenu.
+# Spustí se, když do výchozí větve přijde nová verze CLI (website/public/cad/cli/latest.json).
+# Verzi, která už na npm je, přeskočí. Balíček se nestaví znovu: zveřejní se přesně ten .tgz,
+# který prošel bránou a je v repozitáři (kontrola SHA256SUMS).
+name: npm publish (mncad)
+
+on:
+  push:
+    branches: [claude/cnc-sales-os-ai-cbR2f]
+    paths:
+      - website/public/cad/cli/latest.json
+      - .github/workflows/npm-publish.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: npm s podporou Trusted Publishing
+        run: npm install -g npm@11 && npm --version
+      - name: Zveřejnit novou verzi
+        working-directory: website/public/cad/cli
+        run: |
+          set -euo pipefail
+          V=$(node -p "require('./latest.json').version")
+          echo "Verze v gitu: $V"
+          if npm view "mncad@$V" version >/dev/null 2>&1; then
+            echo "mncad@$V už na npm je – nic nezveřejňuji."
+            exit 0
+          fi
+          cd "$V"
+          sha256sum -c SHA256SUMS
+          npm publish "mncad-$V.tgz" --access public --tag latest
+          echo "Zveřejněno: mncad@$V"
