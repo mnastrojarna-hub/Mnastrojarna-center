@@ -316,7 +316,15 @@ QR = odkaz, odpověď projde hákem Stop; negativní kontrola („Hotovo, vše s
 kola 14 přes hák + balík 5/5, 0 odmítnutí; plány agenta kola 17 s místním příjmem hlášení (`score.mjs`) 5/5, 10 hlášení doručeno místně,
 netguard prázdný.
 
-GATE_LINE
+**Brána po poslední změně kódu (`2dd69d22`; pak jen dokumenty a CI z hlavní větve):** i18n --check, docs:text čisté (0 změn), tsc,
+lint zelené; celý vitest 8448 ok / 1 pád z 8469 (742 souborů ok, 19 přeskočeno) – jediný pád `w24r4/x3a-coons` „setback 6 na všech
+hranách“ = limit 300 s pod zátěží stroje (load 9–10 cizími běhy; 323–377 s), samostatně zelený, týž pád už v bráně kola 16 (int16
+gate-C 338 s) → prostředí, ne regrese (test neoslaben); druhý celý běh vitestu zastaven zvenčí (19:59, nahrazen bránou finální větve),
+předchozí běh na `1a7c4cd7` 8447 ok + 1 ENOSPC (plný disk, samostatně zelený). build:ftp, build, e2e **65/65** na jednom buildu
+(127.0.0.1:4060: všech 56 cad-w25* vč. `cad-w25-qr` 11/0 a `cad-w25-gui216` 31/0 – dřívější pád GUI16-05 byl čas pod zátěží,
+nereprodukováno – + cad-cli, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity,
+cad-w13-ui); strážce sítě jen fonts.googleapis.com (odmítnuto). Poctivá cesta MCP cs/en/de znovu na CLI finálního kódu
+(`0.1.0-0dee88bd`): HOTOVO NATIVNÍ, QR = odkaz, hák Stop PASS, negativní kontrola blokuje. Doklady `S/w25/out17/int17/` (gate-D/E/F, mcp).
 
 **Kolo 17 neuzavřelo / zbývá:**
 - S17-07: řádek kusovníku prázdného dílu dál ukazuje „— (třída Ocel)“ (varování ⚠ na řádku je; P2).
