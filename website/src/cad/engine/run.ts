@@ -35,6 +35,7 @@ import { statusKv } from "./kv";
 import { ConsoleLog } from "./console";
 import { changedFrom, modelSig } from "./accept";
 import { staleGuard } from "../w25asm17/stale-guard";
+import { geoCopyDiffers } from "../w25asm17/geo-edit";
 import { MissingInputError, OutPathError, type EngineHost } from "./host";
 import "./ops";
 import { runEngineOp, type OpCtx } from "./ops/registry";
@@ -217,7 +218,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         const metaChanged = docBefore === run.doc ? [] : partMetaChange(docBefore, run.doc);
         // kolo 17 (asm, S17-01): úprava existujícího prvku (`upravit "Díra 1" diameter=15`) je změna geometrie, i když prvek
         // přidal tentýž běh (není v `added` znovu)
-        const geoEdit = !added.length && sigBefore !== null && verifyKey(ctx) === keyBefore && modelSig(run.doc) !== sigBefore;
+        const geoEdit = !added.length && sigBefore !== null && verifyKey(ctx) === keyBefore && modelSig(run.doc) !== sigBefore && geoCopyDiffers(ws, run.doc);
         if ((added.length || geoEdit || metaChanged.length) && run.doc.kind !== "assembly" && run.doc.kind !== "draft" && !ws.asm.stack.length) {
           const what = [...(added.length || geoEdit ? [tr("geometrie")] : []), ...metaChanged].join(", ");
           // vložený tímto během (řádek vložení), jinak díl, jehož kopie je v otevřené sestavě (dřívější běh, konzole, --resume)
