@@ -186,8 +186,9 @@ function bodyTextOf(b: BodyCheck | undefined): string {
 }
 
 /** úrovně prvku jedním řádkem za stavem: „úběr 352,1 mm³ (99 % nástroje) · těleso platné“ (prázdné u prvku bez tělesa) */
-export function levelsText(s: Pick<FeatureStatus, "ok" | "effect" | "body" | "suppressed"> | undefined | null): string {
+export function levelsText(s: (Pick<FeatureStatus, "ok" | "effect" | "body" | "suppressed"> & { rolled?: boolean }) | undefined | null): string {
   if (!s || s.ok === false) return "";
+  if (s.rolled) return tr("vrácen pod posuvník stromu – nestaví se");
   if (s.suppressed) return tr("potlačen – nestaví se");
   return [effectText(s.effect), bodyText(s.body)].filter(Boolean).join(" · ");
 }
@@ -208,13 +209,15 @@ export type LevelsData = {
   built: boolean;
   /** potlačený prvek (nestavěl se) */
   suppressed?: true;
+  /** prvek pod posuvníkem stromu (vrácen, nestavěl se – rollback.ts) */
+  rolled?: true;
   effect?: { op: EffectOp; level: EffectLevel; dV_mm3: number; tool_mm3?: number; expected_mm3?: number };
   body?: { solids: number; free: number; valid: boolean | "unchecked"; why?: BodyUnchecked };
 };
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 /** strojová podoba úrovní prvku (JSON `entries[].data.levels`, stejná v cs/en/de) */
-export function levelsData(s: Pick<FeatureStatus, "ok" | "effect" | "body" | "suppressed">): LevelsData {
-  if (s.suppressed && s.ok !== false) return { built: false, suppressed: true };
+export function levelsData(s: Pick<FeatureStatus, "ok" | "effect" | "body" | "suppressed"> & { rolled?: boolean }): LevelsData {
+  if (s.suppressed && s.ok !== false) return { built: false, suppressed: true, ...(s.rolled ? { rolled: true as const } : {}) };
   const out: LevelsData = { built: s.ok !== false };
   if (s.ok === false) return out;
   if (s.effect) out.effect = { op: s.effect.op, level: s.effect.level, dV_mm3: r4(s.effect.dV), ...(s.effect.tool !== undefined ? { tool_mm3: r4(s.effect.tool) } : {}), ...(s.effect.expected !== undefined ? { expected_mm3: r4(s.effect.expected) } : {}) };

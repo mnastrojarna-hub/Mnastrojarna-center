@@ -9,6 +9,7 @@
  *
  * Čisté funkce bez prohlížeče (testovatelné v Node); `cad-app.tsx` volá jen `applySketchOp` a `sketchOnPlane`.
  */
+import { rollIndex } from "./rollback";
 import { tangentSummary } from "./spline-tangent";
 import type { FaceLite } from "./agent";
 import { getLang, tr } from "./i18n";
@@ -526,6 +527,8 @@ export function targetSketch(features: Feature[], target?: SketchTarget, openId?
   }
   const open = openId ? features.findIndex((f) => f.id === openId && f.type === "sketch") : -1;
   if (open >= 0) return open;
+  // posuvník stromu (rollback.ts): poslední skica NAD posuvníkem, jinak poslední skica historie
+  for (let i = rollIndex(features) - 1; i >= 0; i--) if (features[i].type === "sketch") return i;
   for (let i = features.length - 1; i >= 0; i--) if (features[i].type === "sketch") return i;
   throw new Error(tr("není žádná skica – nejdřív „skica XY: …“"));
 }

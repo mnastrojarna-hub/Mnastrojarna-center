@@ -50,6 +50,8 @@ export const CODES = [
   // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mncad se zapíše, objemové výstupy ne
   { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
   { code: "out.not-built", level: "warn", key: "model se nepostavil (✗ prvek v protokolu) – nezapsáno: {0}" },
+  // kolo 18 (rollback.ts): výstup z modelu s vráceným posuvníkem stromu nesmí tiše vyjít jako úplný
+  { code: "out.rolled-back", level: "warn", key: "model je vrácen posuvníkem stromu {0} – výstup „{1}“ nese jen prvky nad posuvníkem; posuňte posuvník na konec (strom na konec)" },
   { code: "share.rejected", level: "error", key: "úložiště odkazů odmítlo zápis: {0}" },
   { code: "share.fallback-link", level: "warn", key: "krátký odkaz se nepodařil – použit dlouhý odkaz" },
   { code: "share.uncompressed", level: "note", key: "odkaz není komprimovaný (prostředí neumí deflate-raw)" },

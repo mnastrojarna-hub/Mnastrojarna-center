@@ -19,6 +19,7 @@ import type { Code, CodeEntryInit } from "../codes";
 import { assertDrawable, bytesToBase64, drawingGateSheets, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
 import { sha256Hex } from "../host";
 import { quote } from "../protocol";
+import { rollText } from "../../rollback";
 import type { OutFile } from "../protocol-types";
 import { docKeyOf, runOf } from "../run-doc";
 import { exactBeforeExport } from "../validity-store";
@@ -751,6 +752,11 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
   const cmd = op.cmd;
   // doklad původu (vlna 25, A10): dokument se zakázkou se před výstupem přehraje, výstup pak nese štítek podle skutečnosti
   if (cmd.kind === "export" || cmd.kind === "drawing" || cmd.kind === "share") await (await import("../provenance-replay")).ensureForOutput(ctx);
+  // posuvník stromu (kolo 18, rollback.ts): výstup z vráceného modelu nikdy tiše jako úplný – ⚠ out.rolled-back (předat = BLOKOVÁNO)
+  if ((cmd.kind === "export" && cmd.format !== "mncad") || cmd.kind === "drawing" || cmd.kind === "share") {
+    const roll = rollText(runOf(ctx).doc);
+    if (roll && (runOf(ctx).doc.kind ?? "part") === "part") coded(ctx, "out.rolled-back", { args: [roll, cmd.kind === "export" ? cmd.format.toUpperCase() : cmd.kind === "drawing" ? tr("výkres {0}", cmd.format.toUpperCase()) : tr("odkaz")] });
+  }
   switch (cmd.kind) {
     // exporty · výstupy [zastaralé] · přepočítat vše (vlna 22, bod 20 – engine/outputs-ops.ts)
     case "exports":
