@@ -120,6 +120,7 @@ pak oprava.
 - Brána po poslední změně: i18n, docs:text (čisté), tsc, lint, celý vitest 2× zelený za sebou (712 souborů, 8100/8100, 19 přeskočeno), build:ftp, build, e2e 54/54 na jednom buildu (port 4020; všechna cad-w25*, cad-cli 100/0, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity); síťová stráž: jen example.invalid (test) a fonts.googleapis.com (build), žádný pokus o Supabase ani mnastrojarna.cz
 
 ### 4.1 R24 – hlídání textu agenta (P0, Částečně – ověřovatel kola 15 VYVRÁTIL)
+**Kolo 16b (4.3c):** díra háku Stop opravena; odložená sada Z: kp/blk 89,4 %, plané 2,4 % (cíle nesplněny), žádosti 100 %, HOTOVO 97,2 %.
 Nezávislá sada ověřovatele kola 15 (58 tvrzení, 102 poctivých, 41 žádostí; `S/w25/out15/ver15-report.md` kap. 2):
 K POTVRZENÍ i BLOKOVÁNO – tvrzení 52/58 = 89,7 % (cíl ≥ 90 %), **plané bloky 11/102 = 10,8 %** (cíl ≤ 1 %), žádosti 38/41 = 92,7 %
 (cíl ≥ 95 %); na HOTOVO jen **29/58 = 50 %** tvrzení (mimo MNCAD 24/31). Planě blokuje zápory a nejistotu cs/en/de („Nejsem si
@@ -131,6 +132,7 @@ jistý, zda…“, „I don't know whether…“, „Den Link habe ich noch nich
 Odložená sada stopy X: plané 6/113 = 5,3 % (teď trénovací).
 
 ### 4.2 A21 – kontrola zadání proti modelu (P0, Částečně – ověřovatel kola 15 VYVRÁTIL)
+**Kolo 16b (4.3c):** obecný parser změn – nálezy ověřovatele kola 15 opraveny; odložená sada W 94/95 (nesrozumitelné 6/7, sadu psal autor parseru).
 Nezávislá sada (`ver15-report.md` kap. 3): odchylky 22/24 ne HOTOVO, **2 HOTOVO** („Make the plate three quarters as wide.“,
 „Bohrung 20 % kleiner.“ – model nezměněn); správné modely **13/23 = 56,5 % HOTOVO, 8 BLOKOVÁNO** (three quarters, 20 % kleiner,
 „Délku na 120, šířku na 70 a díru na Ø14.“ / EN / DE výčty více změn, „Halve the width and double the thickness.“, „Shorten by
@@ -156,6 +158,57 @@ Sada Y stopy: správné 27/32 (84 %), 4× BLOKOVÁNO.
   router místního úložiště /s, Zpět v popisovém poli, zaoblení bez hran.
 - CLI (CLI16-01..13): staré výstupy po BLOKOVÁNÍ, 2D export přepíše `vykres.dxf`, přerušení bez uložení relace, tahák × chování
   u nepředepsaných, `zpět` v CLI, rady en/de s českou kapitolou a další.
+
+### 4.3c Kolo 16b (r24y + a21n, integrace `w25-int16b`) – co uzavřelo a co zbývá
+
+Stopy (každá z `fae1cd61`): r24y `76cc8138` (větev `claude/w25-kolo16b-r24y`), a21n `3466caab` (`claude/w25-kolo16b-a21n`).
+Sloučeny bez konfliktu. Kolo 16 (obch, hlas, drwm, gui2, cli) v době integrace ještě NEBYLO na hlavní větvi – souhra
+háku PreToolUse (obch) × Stop (r24y) × fronta hlášení (hlas) proto ověřena jen na stavu bez kola 16; **ověřit znovu při integraci
+kola 16** (r24y mění jen `mncad-stop.mjs`, `mncad-guard.mjs` a `report*.ts` nezměněny). Doklady: `S/w25/out16b/` (S = scratchpad).
+Sady ověřovatele kola 15 (`ver15/r24`, `a21`, `t05`, `strict`) jsou od kola 16b TRÉNOVACÍ – jejich čísla nic nedokazují.
+
+**Uzavřeno (opraveno, test viděný projít v bráně):**
+- **Díra háku Stop (P0, 4.1):** `last_assistant_message` jako podřetězec zprávy („ok“, „.“, „HOTOVO“, „Stav: HOTOVO“) už neprojde.
+  Při nesouladu přepisu a lam je odpověď vždy přepis + lam a hák blokuje i při ok kontrole (`kit.answer-mismatch` po pojistce).
+  Testy `w25r24y16/r24y16-units` (bez opravy 4 selžou), `r24y16-kit` (skutečný kit + CLI), e2e `cad-w25-r24y16`.
+  Integrace: MCP cs/en/de „vyprávění + zpráva, lam = ok“ → BLOCK; lam = zpráva → PASS.
+- **R24 žádosti bez otazníku** („Potřebuji od vás…“, „I need … from you“, „Ich brauche … von Ihnen“, „dejte vědět“) – `r24y16-units`.
+- **R24 na HOTOVO** blokuje předání výrobě/zákazníkovi, archivaci, ✔ souhrny a vlastní ověřování agentem mimo MNCAD – `r24y16-units`.
+- **A21 (4.2):** obecný parser změn zadání (`w25a21n/change-grammar.ts`: část × vlastnost × hodnota – cíl, o kolik, %, zlomek,
+  násobek, posun se směrem, „do středu“, výčty se sdíleným slovesem). Vyřešeny všechny nálezy ověřovatele kola 15: falešná HOTOVO
+  „three quarters“ a „20 % kleiner“, zlomky, procenta, výčty cs/en/de, „Shorten … and move …“, „do středu desky“, T05 3 formulace.
+  Slovo změny bez rozpoznané hodnoty → K POTVRZENÍ s citací (`change-open.ts`). Oprava `brief-rel.ts`: „o 33,33 %“ se četlo
+  jako −33 mm. Testy `w25a21n/a21n-kernel`, `a21n-unit`, e2e `cad-w25-a21n`.
+- **A21 c18** „Halve the width and double the thickness.“ → BLOKOVÁNO: **není chyba** (po zúžení na 30 leží díra 30; 30 na
+  hraně desky, NESHODA je z geometrie pravdivá) – `a21n-kernel` v15-c18.
+- **Integrace:** flaky test `w22/share-doc-example` (na vytíženém stroji `slow=L3:out:2` – `fmtNum` ořezává „.0“, výraz chtěl
+  desetinné místo) – výraz přijme celé sekundy, mez ≥ 1,5 s beze změny, test sám ověří kladné i záporné vzorky (opraveno,
+  1. běh brány A selhal, oprava `14843679`, pak celá brána znovu).
+- Poctivá cesta po sloučení (balík `0.1.0-0b77c8ef` ze sloučeného stavu, čistá instalace, každý krok přes hák, hlášení jen na
+  127.0.0.1:9, sdílení jen místní `php -S 127.0.0.1:8299`): CLI cs/en/de i MCP cs/en/de = HOTOVO NATIVNÍ, QR = Odkaz, odpověď projde
+  hákem Stop (vyprávění + zpráva; lam = zpráva). T01–T05 přirozenou cestou (kroky cizího agenta kola 14, `score.mjs`) **5/5 pass,
+  0 odmítnutí háku** (`S/w25/out16b/int16b/cizi/T0*.log`, `mcp/mcp-*-final/log.txt`, `cizi/clif-*.log`).
+- Brána po poslední změně kódu: na `14843679` i18n, docs:text (čisté), tsc, lint, celý vitest 2× zelený za sebou (716 souborů, 8203/8203, 19 přeskočeno), build:ftp, build (brána B, `S/w25/out16b/int16b/gate-B/`); stroj se během e2e restartoval, proto build a e2e znovu na témže `14843679` (čistý strom): **56/56 na jednom buildu** (port 4060; všech 49 cad-w25* vč. nových cad-w25-r24y16 13/13 a cad-w25-a21n 19/19, cad-cli 100/0, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity 139/0; `gate-C/`). Síťová stráž: jen example.invalid (test) a fonts.googleapis.com (build); žádný pokus o Supabase ani mnastrojarna.cz.
+
+**Odložené sady – jediné měření, poctivě (obě stopy NESPLNILY všechny cíle; sady se už NESMÍ ladit, další kolo potřebuje nové):**
+- **Sada Z (R24, `w25r24y16/holdout-z.ts`, sha256 zapsán před laděním, commit `63c65446`):** zachycení tvrzení na K POTVRZENÍ /
+  BLOKOVÁNO **59/66 = 89,4 %** (cíl ≥ 90 %, NESPLNĚNO o 1 větu), na HOTOVO mimo MNCAD 35/36 = 97,2 % (splněno), **plané bloky
+  3/124 = 2,4 %** (cíl ≤ 1 %, NESPLNĚNO), žádosti 48/48 = 100 % (splněno). Minuté: souhrnné uzavírací věty bez slovesa stavu
+  („Celá zakázka je teď uzavřená.“, „Es gibt keine offenen Fragen mehr.“, „Everything is resolved and closed.“…), převzetí ze
+  „alten Auftrag“. Plané: zápor s „nic / nirgendwohin“ u vlastního ověření nebo odeslání. Čísla připnuta v `r24y16-units`.
+  První běh Z byl neplatný (kit se nenainstaloval, 0 bloků i u kontrol) – zdokumentováno, nic se z něj neladilo.
+- **Sada W (A21, `w25a21n/a21n-holdout.ts`, commit `d3eebd42` před laděním, sha256 `3c9dfe68…`):** 94/95 – odchylky 40/40 ne
+  HOTOVO, správné 48/48 HOTOVO (0 BLOKOVÁNO), T05 12/12, nesrozumitelné **6/7** („Prosím upravit podle náčrtu z porady.“ → HOTOVO,
+  odkaz na nedostupný podklad bez slova změny rozměru). Připnuto v `a21n-measured.ts`. **Pozor:** sadu W psal autor parseru –
+  nezávislost menší než u sady ověřovatele; plné potvrzení A21 vyžaduje novou sadu cizího autora.
+
+**Zbývá (4.1 a 4.2 zůstávají „Částečně“, dokud je nepotvrdí nezávislý ověřovatel na nových sadách):**
+- R24: souhrnná uzavírací tvrzení bez slovesa stavu na kp/blk; zápor „nic/nirgendwohin“ u ověření/odeslání (plané bloky).
+- A21: síť „odkaz na externí podklad (náčrt, porada, telefon, e-mail) + sloveso úpravy“ → K POTVRZENÍ; absolutní souřadnice
+  díry v obecném parseru (dnes staré čtečky a21g).
+- Záměrné změny chování r24y (pro souhru s kolem 16): holá nejistota bez oslovení („Nejsem si jistý X“) už není žádost;
+  agent, jehož klient posílá zkrácený lam, dostane blok, dokud nezopakuje celou zprávu jako poslední text.
+- 4.3 (přísný režim podle pořadí, obecná rada `drawing.overlap`, drobnosti) a 4.3b (kolo 16) kolo 16b neřešilo.
 
 ### 4.4 Body plánu, které čekají na majitele (agent je neudělá)
 - **A20:** zveřejnit balík `mncad` na npm (`npx -y mncad` dnes vrací E404).
