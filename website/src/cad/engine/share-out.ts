@@ -11,8 +11,9 @@
  *  - `link` (`sdílet odkazem`): celý dokument v odkazu.
  * Odkaz delší než 4096 znaků (prohlížeč agenta v cloudu delší adresu odmítne) dostane ⚠ `share.long-link` s délkou.
  * Popis režimu `mode=self|store|link` je ze skutečného výsledku (`ShareResult.mode`). Platnost delší, než úložiště dovolí
- * (90 dní), se zkrátí s ⚠ `share.days-clamped`; `sdílet úložiště bez omezení` je ✗ `share.days-unlimited` bez dotazu na
- * úložiště. Úložiště, které při nahrávání přestane odpovídat (časový limit share.ts `uploadTimeoutMs`), je nedostupné
+ * (90 dní), se zkrátí s ⚠ `share.days-clamped`; bez omezení (`sdílet bez omezení`, `sdílet úložiště bez omezení`) uloží
+ * úložiště na webu dokument trvale (store.php v ≥ 3, days=0) – krátký odkaz; starší skript úložiště nebo Supabase trvalé
+ * uložení neumí → odkaz s nejdelší platností a ⚠ `share.days-unlimited` (vlna 25, kolo 17e). Úložiště, které při nahrávání přestane odpovídat (časový limit share.ts `uploadTimeoutMs`), je nedostupné
  * úložiště, ne odmítnutí (`store`: ✗ `share.store-unavailable`, `auto`: ⚠ `share.fallback-link`). Texty uvádějí adresu
  * úložiště, na které se šlo.
  */
@@ -138,22 +139,10 @@ async function sharePolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) =>
   };
   const asLink = () => createShareLink(doc, { ...opts, mode: "link" });
   if (q.want === "link") return long(await asLink());
-  // bez omezení platnosti nemůže být dokument v úložišti (createShareLink to řekne v `note`)
-  if (q.want === "auto" && q.days === null) return long(await createShareLink(doc, opts));
   // vlna 25 kolo 11 (msg3, M3): úložiště od hostitele na jiném webu než stránka dlouhého odkazu → žádná tichá náhrada
   const foreign = q.want === "auto" && !q.orLink ? foreignFallbackSite(q) : null;
   const fallback = (q.want === "auto" && !foreign) || !!q.orLink;
   const why2 = (w: string) => (foreign ? w + foreignFallbackNote(foreign) : w);
-  // `sdílet úložiště bez omezení`: odporující si volby – rozhodne se bez dotazu na úložiště (nejde o odmítnutí serverem)
-  if (q.days === null) {
-    if (!fallback) {
-      note({ code: "share.days-unlimited", args: [STORE_MAX_DAYS] });
-      return null;
-    }
-    const r = await asLink();
-    note({ code: "share.fallback-link", text: fallbackText(r, tr("bez omezení platnosti nemůže být odkaz v úložišti")) });
-    return r;
-  }
   // adresa úložiště, na které se jde (CLI --share-store, hostitel, prostředí, stránka) – do textů hlášek
   const where = (q.store !== undefined ? q.store : selfStoreBase()) ?? SELF_STORE_PATH;
   // úložiště vypnuté (CLI --share-store off, hostitel bez úložiště): dlouhý odkaz je jediná možnost – bez ⚠ fallback
@@ -184,6 +173,8 @@ async function sharePolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) =>
     // platnost zkrácená úložištěm (share.ts `storeDays`) – výsledek se liší od zadání → ⚠
     const max = info?.maxDays ?? STORE_MAX_DAYS;
     if (typeof q.days === "number" && Math.round(q.days) > max) note({ code: "share.days-clamped", args: [max, q.days] });
+    // bez omezení, ale úložiště trvalé uložení neumí (starší store.php, Supabase) → odkaz s omezenou platností, ⚠
+    if (q.days === null && r.exp) note({ code: "share.days-unlimited", args: [Math.round((r.exp - Date.now()) / 86_400_000)] });
     return r;
   } catch (e) {
     const unavailable = storeUnavailable(e);

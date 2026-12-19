@@ -21,8 +21,7 @@ projekt odkazuje na importované soubory bez dat: {0} – tyto prvky se nepostav
 dokument zatím nemá výkres – exportuje se výchozí list (vlastní list: „výkres A3 …“ a „kótovat“)	the document has no drawing yet – the default sheet is exported (your own sheet: “drawing A3 …” and “dimension”)
 # B3 – opravy po recenzi
 platnost odkazu zkrácena na {0} dní – úložiště dovolí nejvýš {0} (zadáno {1})	link validity shortened to {0} days – the store allows at most {0} (requested {1})
-odkaz v úložišti musí mít omezenou platnost 1–{0} dní – zadejte „dní N“, nebo dlouhý odkaz „sdílet odkazem bez omezení“	a link in the store needs a limited validity of 1–{0} days – give “days N”, or a long link “share inline unlimited”
+úložiště trvalé uložení neumí (starší skript na webu nebo Supabase) – odkaz platí {0} dní; pro odkaz bez omezení nahrajte na web aktuální složku cad/share/	the store cannot keep links permanently (older script on the website or Supabase) – the link is valid for {0} days; for a link without expiry upload the current cad/share/ folder to the website
 Úložiště sdílení neodpovídá – nahrávání nedoběhlo do {0} s.	The share store does not respond – the upload did not finish within {0} s.
-bez omezení platnosti nemůže být odkaz v úložišti	a link without a validity limit cannot be kept in the store
 výkres export: „{0}“ je 2D výkres – exportuje se příkazem „2d export dxf“ nebo „2d export dwg“	drawing export: “{0}” is a 2D drawing – export it with “2d export dxf” or “2d export dwg”
 . Data opouštějí prohlížeč jen u „sdílet“ a výstupů „… odkaz“: dokument nebo soubor se v prohlížeči zašifruje a nahraje do úložiště odkazů, klíč je jen v odkazu.	. Data leave this browser only with “share” and “… link” outputs: the document or file is encrypted in the browser and uploaded to the link store; the key is only in the link.

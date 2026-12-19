@@ -199,7 +199,7 @@ describe.skipIf(!PHP_OK)("smluvní test: php -S s public/cad/share/index.php", (
     expect(blob.length).toBeLessThan(data.length); // deflate před šifrováním
   }, T);
 
-  it("regrese: sdílet úložiště 200 dní → odkaz platí 90 dní (max_days serveru) s ⚠ share.days-clamped; bez omezení → ✗ bez zápisu", async () => {
+  it("regrese: sdílet úložiště 200 dní → odkaz platí 90 dní (max_days serveru) s ⚠ share.days-clamped; bez omezení → trvale uložený krátký odkaz bez hlášek (kolo 17e)", async () => {
     const s = await startPhp();
     restore = installNodeShims({ fontsDir: null, version: VERSION, shareStore: s.base }).restore;
     const notes: ShareNote[] = [];
@@ -208,8 +208,11 @@ describe.skipIf(!PHP_OK)("smluvní test: php -S s public/cad/share/index.php", (
     expect(Math.round((r!.exp! - Date.now()) / 86_400_000)).toBe(90);
     expect(notes).toEqual([{ code: "share.days-clamped", args: [90, 200] }]);
     notes.length = 0;
-    expect(await shareWithPolicy(part("Deska", 80), { days: null, view: "model", want: "store", base: s.page, store: s.base }, (n) => notes.push(n))).toBeNull();
-    expect(notes.map((n) => n.code)).toEqual(["share.days-unlimited"]);
+    const u = await shareWithPolicy(part("Deska", 80), { days: null, view: "model", want: "store", base: s.page, store: s.base }, (n) => notes.push(n));
+    expect(u?.mode).toBe("self");
+    expect(u?.exp).toBeNull();
+    expect(u!.url).toMatch(/\/s#[1-9A-HJ-NP-Za-km-z]{10}$/);
+    expect(notes).toEqual([]);
   }, T);
 
   it("server zápis odmítne (požadavek s cizím Origin) → ✗ share.rejected s důvodem + ⚠ share.fallback-link a dlouhý odkaz", async () => {

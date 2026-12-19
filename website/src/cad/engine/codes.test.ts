@@ -60,7 +60,7 @@ const REQUIRED: Record<string, "error" | "warn" | "note"> = {
   "share.store-unavailable": "error",
   "share.long-link": "warn",
   "share.days-clamped": "warn",
-  "share.days-unlimited": "error",
+  "share.days-unlimited": "warn",
   "session.history": "note",
   "clash.thread": "note",
   "clash.underhead": "note",

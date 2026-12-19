@@ -22,7 +22,7 @@
 - Import STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, OFF, DXF, DWG; export STEP, BREP, STL, 3MF, OBJ, GLB, VRML, DXF, DWG
 - Formařské nástroje: analýza úkosů, zebra, křivost, tloušťka stěn, smrštění, vyhazovače, chlazení
 - Proměnné, rovnice a stavy (konfigurace), paleta příkazů, nastavitelné klávesové zkratky, dotykové ovládání, mikronávody u každé ikony (česky, anglicky, německy)
-- Sdílení krátkým odkazem mnastrojarna.cz/s#KÓD: díl, sestava i výkres jedním tlačítkem (WhatsApp, e-mail, Teams, SMS), platnost 1–90 dní, volitelné heslo, zneplatnění; dokument se šifruje v prohlížeči, na serveru je jen šifrovaný obsah
+- Sdílení krátkým odkazem mnastrojarna.cz/s#KÓD: díl, sestava i výkres jedním tlačítkem (WhatsApp, e-mail, Teams, SMS), platnost 1–90 dní nebo bez omezení, volitelné heslo, zneplatnění; dokument se šifruje v prohlížeči, na serveru je jen šifrovaný obsah
 - Rozhraní pro AI agenty a automatizaci: konzole Textové příkazy (česky/anglicky/německy), JSON formát dokumentu se schématem, JavaScript API window.mncad, výběr hran a ploch pravidlem, textová zpětná vazba, výstupy bez dialogů, převod dokumentu na textový skript, příkazová řádka mncad pro textové modelování a výstupy bez prohlížeče
 
 ## Obsah
@@ -1127,17 +1127,18 @@ U krátkého odkazu se dokument zašifruje už ve vašem prohlížeči (AES-256-
 
 ### Kdy je odkaz dlouhý
 
-- Když úložiště sdílení není dostupné (výpadek sítě, web bez úložiště), zvolíte platnost bez omezení nebo v dialogu volbu jen v odkazu (bez serveru), vloží se celý zkomprimovaný dokument přímo do odkazu – do části za #. Na server se pak neposílá vůbec nic; dialog řekne, proč je odkaz dlouhý – i se skutečným důvodem od serveru (např. „HTTP 500: chyba PHP …“ nebo „hosting zakázal funkce PHP …“).
-- Pro správce webu: úložiště je skript /cad/share/index.php (zavaděč) a /cad/share/store.php (logika) – při nasazení nahrajte oba. Funguje na PHP 5.6 až 8.x (i na starém hostingu s PHP 5.6) i se zakázanými volitelnými funkcemi hostingu. Kontrola: adresa …/cad/share/?ping musí vrátit {"ok":true,"v":2,…}; …/cad/share/?diag ukáže verzi PHP, kam se data ukládají, zda jde zapisovat a které funkce hosting zakázal. Když PHP selže, obě adresy vrátí JSON s důvodem (php_too_old, php_functions_disabled, php_fatal s místem chyby).
+- Krátký odkaz vznikne vždy, když úložiště sdílení funguje – bez ohledu na velikost dílu nebo sestavy i na platnost: bez omezení znamená, že dokument zůstane v úložišti trvale, dokud odkaz nezneplatníte (u starší verze skriptu úložiště na webu platí odkaz nejdelší povolenou dobu, 90 dní, a dialog to řekne).
+- Když úložiště sdílení není dostupné (výpadek sítě, web bez úložiště) nebo v dialogu zvolíte jen v odkazu (bez serveru), vloží se celý zkomprimovaný dokument přímo do odkazu – do části za #. Na server se pak neposílá vůbec nic; dialog řekne, proč je odkaz dlouhý – i se skutečným důvodem od serveru (např. „HTTP 500: chyba PHP …“ nebo „hosting zakázal funkce PHP …“).
+- Pro správce webu: úložiště je skript /cad/share/index.php (zavaděč) a /cad/share/store.php (logika) – při nasazení nahrajte oba. Funguje na PHP 5.6 až 8.x (i na starém hostingu s PHP 5.6) i se zakázanými volitelnými funkcemi hostingu. Kontrola: adresa …/cad/share/?ping musí vrátit {"ok":true,"v":3,…,"perm":true} (v 3 = umí trvalé uložení „bez omezení“); …/cad/share/?diag ukáže verzi PHP, kam se data ukládají, zda jde zapisovat a které funkce hosting zakázal. Když PHP selže, obě adresy vrátí JSON s důvodem (php_too_old, php_functions_disabled, php_fatal s místem chyby).
 - Dlouhý odkaz může mít tisíce znaků: WhatsApp, e-mail, Teams a Slack ho přenesou, SMS ne (dialog na to od 8 000 znaků upozorní). U e-mailu raději použijte Kopírovat odkaz a vložte ho do zprávy.
-- Do odkazu se vejde jen menší dokument (do 250 000 znaků). Modely s importovanou geometrií potřebují úložiště; to přijme dokument do 25 MB po kompresi a zašifrování. Větší model pošlete jako soubor .mncad nebo STEP.
+- Do odkazu se vejde jen menší dokument (do 250 000 znaků). Modely s importovanou geometrií potřebují úložiště; to přijme dokument do 200 MB po kompresi a zašifrování (nahrává se po částech). Větší model pošlete jako soubor .mncad nebo STEP.
 - Starší odkazy fungují dál: dřívější krátký tvar …/cad#q=… (67 znaků) i odkazy s dokumentem uvnitř se otevírají stejně jako dřív, do konce své platnosti.
 
 | Situace | Doporučení |
 | --- | --- |
 | Díl, sestava, výkres nebo 2D výkres | Krátký odkaz – WhatsApp, e-mail, Teams, Slack, SMS |
 | Příjemce nemůže na odkaz kliknout | Nadiktujte kód; příjemce otevře mnastrojarna.cz/s a kód napíše |
-| Importovaný STEP, velká sestava | Krátký odkaz (do 25 MB po kompresi); větší model jako soubor .mncad / STEP |
+| Importovaný STEP, velká sestava | Krátký odkaz (do 200 MB po kompresi), i bez omezení platnosti; větší model jako soubor .mncad / STEP |
 | Citlivá dokumentace | Heslo + nejkratší možná platnost (1 den); heslo pošlete jiným kanálem než odkaz |
 | Nechci na server posílat ani zašifrovaná data | Volba „jen v odkazu (bez serveru)“ – dlouhý odkaz, nebo soubor .mncad jako příloha |
 | Úložiště není dostupné | Odkaz vznikne sám v dlouhém tvaru a dialog řekne proč |
@@ -1408,7 +1409,7 @@ Cílem je plnohodnotný CAD pro díly, sestavy a výkresy v prohlížeči. Zde j
 | Formáty | STEP, IGES, BREP, STL, 3MF, OBJ, glTF, PLY, OFF; DXF (R12–R2018) a DWG (R2000–R2018) pro čtení i zápis | navíc nativní formáty konkurence (přes překladače) |
 | Knihovna | 103 rodin normálií textem | větší katalogy (Toolbox, Content Center), výrobci |
 | Kontrola podle výkresu zákazníka | předloha DWG / DXF / vektorové PDF: výtah kót, děr, kusovníku a razítka, rozpory v předloze, porovnání pohledů s pokrytím v %, kontrola kót předlohy proti modelu – zatím textovými příkazy | obvykle ruční překrytí podkladu nebo samostatný kontrolní software |
-| Sdílení | krátký odkaz s desetimístným kódem, šifrování už v prohlížeči, platnost 1–90 dní, heslo, zneplatnění; příjemce bez instalace a účtu | správa dat s účty, verzemi a právy (PDM, cloudové projekty), společné úpravy v reálném čase |
+| Sdílení | krátký odkaz s desetimístným kódem, šifrování už v prohlížeči, platnost 1–90 dní nebo bez omezení, heslo, zneplatnění; příjemce bez instalace a účtu | správa dat s účty, verzemi a právy (PDM, cloudové projekty), společné úpravy v reálném čase |
 | Automatizace | textové příkazy česky / anglicky / německy pro celý CAD, JSON dokumentu, API window.mncad, výstupy bez dialogů, převod dokumentu na textový skript a zpět, režim pro automatizovaný prohlížeč; příkazová řádka mncad pro textové modelování, kontroly a exporty bez prohlížeče | makra a API s plným modelováním bez grafického rozhraní, dávkové úlohy na serveru |
 | Výkon | díly a sestavy desítek až stovek komponent v prohlížeči | velké sestavy tisíců dílů |
 | Cena a instalace | zdarma, bez instalace, data v prohlížeči | licence v řádu desítek až stovek tisíc Kč ročně |
@@ -1574,7 +1575,7 @@ Klikněte na prvek v historii – pod ním je česká hláška, co je špatně (
 
 **Jak pošlu díl kolegovi nebo zákazníkovi, aby se na něj jen podíval?**
 
-Tlačítko Sdílet (horní lišta) → Kopírovat odkaz, nebo rovnou WhatsApp / E-mail. Příjemce odkaz otevře v prohlížeči bez instalace – vidí snímek dílu, sestavy i výkresů, může měřit, řezat a uložit si kopii. Platnost nastavíte na 1–90 dní (výchozí 10), volitelně s heslem. Odkaz je krátký (mnastrojarna.cz/s# a deset znaků), dá se i nadiktovat. Dokument se zašifruje už v prohlížeči a na server jde jen šifrovaný obsah – klíč je v části odkazu za #, kterou prohlížeč na server neposílá. Modely nad 25 MB pošlete jako přílohu .mncad nebo STEP.
+Tlačítko Sdílet (horní lišta) → Kopírovat odkaz, nebo rovnou WhatsApp / E-mail. Příjemce odkaz otevře v prohlížeči bez instalace – vidí snímek dílu, sestavy i výkresů, může měřit, řezat a uložit si kopii. Platnost nastavíte na 1–90 dní (výchozí 10) nebo bez omezení, volitelně s heslem. Odkaz je krátký (mnastrojarna.cz/s# a deset znaků), dá se i nadiktovat. Dokument se zašifruje už v prohlížeči a na server jde jen šifrovaný obsah – klíč je v části odkazu za #, kterou prohlížeč na server neposílá. Krátký odkaz a QR kód vzniknou i u velkých dílů a sestav (do 200 MB po kompresi); větší pošlete jako přílohu .mncad nebo STEP.
 
 **Program hlásí „3D okno nelze spustit“ – co s tím?**
 
@@ -1614,7 +1615,7 @@ Ano. Soubor DWG (R2000–R2018) nebo DXF (R12–R2018) přetáhněte do okna neb
 
 **Je krátký sdílený odkaz bezpečný? Co je uloženo na serveru?**
 
-Na serveru je jen dokument zašifrovaný už ve vašem prohlížeči (AES-256). Klíč se odvozuje z desetimístného kódu, který je v odkazu za znakem # – tu část adresy prohlížeč na server nikdy neposílá, takže server obsah nepřečte; po vypršení platnosti (1–90 dní) nebo po zneplatnění ho smaže. Kód má přibližně 4 × 10^17 kombinací, jeho zkoušení brzdí záměrně pomalý výpočet a limit dotazů. Platí ale, že kdo má odkaz, dokument otevře: pro citlivou dokumentaci přidejte heslo, pošlete ho jinou cestou a zvolte krátkou platnost. Kdo nechce na server posílat ani šifrovaná data, zvolí v dialogu „jen v odkazu (bez serveru)“.
+Na serveru je jen dokument zašifrovaný už ve vašem prohlížeči (AES-256). Klíč se odvozuje z desetimístného kódu, který je v odkazu za znakem # – tu část adresy prohlížeč na server nikdy neposílá, takže server obsah nepřečte; po vypršení platnosti (1–90 dní) nebo po zneplatnění ho smaže; s platností bez omezení ho drží, dokud odkaz nezneplatníte. Kód má přibližně 4 × 10^17 kombinací, jeho zkoušení brzdí záměrně pomalý výpočet a limit dotazů. Platí ale, že kdo má odkaz, dokument otevře: pro citlivou dokumentaci přidejte heslo, pošlete ho jinou cestou a zvolte krátkou platnost. Kdo nechce na server posílat ani šifrovaná data, zvolí v dialogu „jen v odkazu (bez serveru)“.
 
 **Jde CAD spustit bez prohlížeče – ze skriptu nebo na serveru?**
 

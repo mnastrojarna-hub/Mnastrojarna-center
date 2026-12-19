@@ -1183,7 +1183,6 @@ Nesprávné heslo.	Wrong password.
 Odkaz není platný sdílený dokument Mnástrojárna CAD (zkontrolujte, zda se zkopíroval celý).	The link is not a valid shared Mnástrojárna CAD document (check that it was copied completely).
 Platnost sdíleného odkazu vypršela{0}. Požádejte odesílatele o nové sdílení.	The shared link has expired{0}. Ask the sender to share it again.
 Sdílený dokument už v úložišti není (platnost vypršela nebo byl smazán). Požádejte odesílatele o nové sdílení.	The shared document is no longer in storage (it expired or was deleted). Ask the sender to share it again.
-V úložišti musí mít odkaz omezenou platnost (max. 90 dní).	A link in storage must have a limited validity (max. 90 days).
 Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mncad.	The sharing storage is unavailable (network). Try again or send the .mncad file.
 Úložiště sdílení není dostupné. Zkuste to znovu později.	The sharing storage is unavailable. Try again later.
 Úložiště sdílení není nastavené (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).	The sharing storage is not configured (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).
