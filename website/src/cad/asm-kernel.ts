@@ -530,49 +530,80 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
  */
 export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?: boolean } = {}): Promise<Interference[] & { stats: InterferenceStats }> {
   const st: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
-  const items: { key: string; path: string[]; body: Shape; m: Rt; box: [Vec3, Vec3] }[] = [];
-  // vlastní odkaz na tělesa dílů po dobu kontroly: LRU mezipaměti dílů (400) by je jinak mohla smazat uprostřed
+  type Item = { key: string; source: ComponentSource; path: string[]; body: Shape | null; m: Rt; box: [Vec3, Vec3] };
+  const items: Item[] = [];
+  // vlastní odkaz na tělesa dílů po dobu kontroly (mezipaměť dílů by je jinak mohla uvolnit uprostřed)
   const held = new Map<string, Shape>();
   const out = [] as unknown as Interference[] & { stats: InterferenceStats };
+  /** těleso dílu – jen pro dvojice s překrytými obálkami (kolo 17f: obří sestava nedrží B-rep všech dílů) */
+  const bodyOf = async (it: Item): Promise<Shape | null> => {
+    if (it.body) return it.body;
+    let b = held.get(it.key);
+    if (!b) {
+      const e = await partEntry(it.key, it.source);
+      if (!e.body) return null;
+      b = e.body.clone() as Shape;
+      held.set(it.key, b);
+    }
+    it.body = b;
+    return b;
+  };
   try {
     for (const f of flattenAssembly(doc)) {
       if (f.hidden) continue;
-      let body = held.get(f.key);
-      if (!body) {
+      let lb = boxCache.get(f.key);
+      if (!lb) {
         const e = await partEntry(f.key, f.comp.source);
         if (!e.body) continue;
-        body = e.body.clone() as Shape;
-        held.set(f.key, body);
+        lb = localBox(f.key, e.body);
       }
       const m = rtOf(f.placement);
-      items.push({ key: f.key, path: f.path, body, m, box: worldBox(localBox(f.key, body), m) });
+      items.push({ key: f.key, source: f.comp.source, path: f.path, body: null, m, box: worldBox(lb, m) });
     }
     const EPS = 1e-6;
-    for (let i = 0; i < items.length; i++)
-      for (let j = i + 1; j < items.length; j++) {
-        st.pairs++;
-        const [a0, a1] = items[i].box;
-        const [b0, b1] = items[j].box;
-        if (a1[0] + EPS < b0[0] || b1[0] + EPS < a0[0] || a1[1] + EPS < b0[1] || b1[1] + EPS < a0[1] || a1[2] + EPS < b0[2] || b1[2] + EPS < a0[2]) {
-          st.culled++;
-          continue;
-        }
+    // hrubá fáze řazením a průchodem po ose X (sweep and prune): u 20 000 listů 2·10⁸ dvojic → jen dvojice s překrytím v X;
+    // dvojice se pak zpracují ve stejném pořadí (i < j) jako dřív – výsledky i počty `pairs` / `culled` beze změny
+    const n = items.length;
+    st.pairs = (n * (n - 1)) / 2;
+    const order = items.map((_, k) => k).sort((a, b) => items[a].box[0][0] - items[b].box[0][0]);
+    const cand: number[] = [];
+    for (let x = 0; x < n; x++) {
+      const ia = order[x];
+      const [a0, a1] = items[ia].box;
+      for (let y = x + 1; y < n; y++) {
+        const ib = order[y];
+        const [b0, b1] = items[ib].box;
+        if (b0[0] > a1[0] + EPS) break;
+        if (a1[1] + EPS < b0[1] || b1[1] + EPS < a0[1] || a1[2] + EPS < b0[2] || b1[2] + EPS < a0[2] || b1[0] + EPS < a0[0]) continue;
+        cand.push(Math.min(ia, ib) * n + Math.max(ia, ib));
+      }
+    }
+    cand.sort((a, b) => a - b);
+    st.culled = st.pairs - cand.length;
+    for (const c of cand) {
+      const i = Math.floor(c / n);
+      const j = c - i * n;
+      {
         const rel = relOf(items[i].m, items[j].m);
         const key = `${items[i].key}|${items[j].key}|${rel.key}`;
         let hit = opts.full ? undefined : pairCache.get(key);
-        if (hit === undefined && !opts.full && pairGap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m)?.separated) {
+        // tělesa jen pro dvojici, kterou je opravdu třeba spočítat (spočtená vzájemná poloha se vezme z mezipaměti bez B-rep)
+        const A = hit === undefined ? await bodyOf(items[i]) : null;
+        const B = hit === undefined ? await bodyOf(items[j]) : null;
+        if (hit === undefined && (!A || !B)) continue;
+        if (hit === undefined && !opts.full && pairGap(items[i].key, A!, items[j].key, B!, rel.m)?.separated) {
           // hrubá fáze (RES8-XB-VYKON): sítě s mezí odchylky prokázaly prázdný průnik – přesný průnik se nepočítá
           hit = { v: 0 };
           st.meshed = (st.meshed ?? 0) + 1;
           if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
           pairCache.set(key, hit);
         } else if (hit === undefined) {
-          hit = pairVolume(items[i].body, items[j].body, rel.m, tolerance);
+          hit = pairVolume(A!, B!, rel.m, tolerance);
           if (pairVolumeHook) hit = pairVolumeHook(hit);
           st.exact++;
           // vlna 25 (A12): prázdný přesný průnik u překrytých obálek ověřit sítěmi (jádro průnik ploch volného tvaru někdy mine)
           if (!(hit.v > tolerance) && !Number.isNaN(hit.v)) {
-            const x = missedOverlap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m, tolerance);
+            const x = missedOverlap(items[i].key, A!, items[j].key, B!, rel.m, tolerance);
             if (x) {
               hit = x;
               st.missed = (st.missed ?? 0) + 1;
@@ -597,6 +628,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
             ...(hit.mesh ? { mesh: true as const } : {}),
           });
       }
+    }
   } finally {
     for (const b of held.values()) b.delete();
   }
