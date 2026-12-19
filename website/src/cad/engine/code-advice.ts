@@ -115,6 +115,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "build.failed": A("model se nepostavil: najdi první ✗ prvku (stav), oprav jeho parametr (upravit prvek …) nebo ho potlač; jinak nahlas", "feat"),
   "feature.failed": A("prvek se nepostavil: uprav jeho parametr (upravit prvek <id> …) nebo pořadí ve stromu; když to MNCAD neumí, " + REPORT, "feat"),
   "feature.warning": A("prvek vznikl s výhradou: oprav parametr podle hlášky (upravit prvek …); ⚠ je otevřený bod, ne hotovo", "feat"),
+  "weld.unsupported": A("pod ramenem koutového svaru není na části hran plocha druhého dílu (lícující čelo) – tyto hrany se vynechaly; oprava: jiné hrany (stěna stojí na druhém dílu) nebo upravený svar; dokud bod trvá, stav výstupu je PRACOVNÍ", "feat"),
+  "weld.overhang": A("rameno koutového svaru přesahuje plochu druhého dílu: kratší úsek nebo jiná hrana; dokud bod trvá, stav výstupu je PRACOVNÍ", "feat"),
   "thread.tip-tangent": A("konec závitu se dotýká hrany: zkrať závit nebo přidej zápich / sražení", "thread"),
   "thread.no-reach": A("závit nedosáhne zadané délky: uprav délku nebo hloubku díry", "thread"),
   "thread.wrong-side": A("závit je na nesprávné straně plochy: vnitřní závit v díře zapiš s volbou vnitřní, vnější na válci bez ní (závit M8 délka 10 vnitřní v 0 0 10)", "thread"),

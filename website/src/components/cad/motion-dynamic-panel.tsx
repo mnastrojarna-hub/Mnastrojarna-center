@@ -15,6 +15,7 @@ import { MATE_LABEL } from "@/cad/mates";
 import { defaultDyn } from "@/cad/motion-dynamic";
 import { modeHelp, studyMode } from "@/cad/motion-mode";
 import { dynCharts, isDyn, valueRuns } from "@/cad/motion-dynamic-report";
+import { kinCharts } from "@/cad/w25shdx17/kin-graph";
 import type { MotionResult } from "@/cad/motion";
 import type { CadDoc, MotionDynamic, MotionStudy, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -212,7 +213,7 @@ const COLORS = ["#E03930", "#2563eb", "#16a34a", "#9333ea", "#ea580c", "#0891b2"
 
 /** Graf výsledku dynamiky s výběrem veličiny a ukazatelem aktuálního kroku. */
 export function DynChart({ res, doc, step, want }: { res: MotionResult; doc: CadDoc; step: number; /** `pohyb graf <veličina>` (vlna 24, kolo 4 – AS-458) */ want?: { key: string; n: number } | null }) {
-  const charts = useMemo(() => (isDyn(res) ? dynCharts(res, doc) : []), [res, doc]);
+  const charts = useMemo(() => (isDyn(res) ? dynCharts(res, doc) : kinCharts(res, doc)), [res, doc]); // kolo 17 (S17-13): kinematika – poloha komponent
   const [key, setKey] = useState<string>("pos");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {

@@ -107,6 +107,8 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   // a2 (kolo 4, CAT-002…006): katalog normálií čte jen knihovnu – engine ho provede sám v aplikaci i v CLI
   if (op.cmd.kind === "catalog") return say(ctx, ...runCatalog(op.cmd.cmd));
   const ui = ctx.host.ui?.api;
+  // vlna 25 kolo 17 (S17-10): rozvin plechu DXF/SVG, tabulka ohybů a svarů i bez aplikace (w25shdx17/cli-actions.ts)
+  if (!ui && op.cmd.kind === "action" && (await (await import("../../w25shdx17/cli-actions")).cliAction(op.cmd.id, ctx))) return;
   // TXT-09: analýzy nad sítí (úkosy, tloušťka, křivost) počítá engine i bez aplikace – text shodný s aplikací
   // (analysis-report.ts); barevná mapa („zobrazit“) je jen ve 3D okně → ℹ ui.no-view
   if (!ui && isMeshAnalyze(op.cmd)) {

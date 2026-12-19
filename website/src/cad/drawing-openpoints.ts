@@ -75,6 +75,7 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompu
   const out: string[] = [];
   const ff = failedFeaturesText(deep?.extras?.failed);
   if (ff) out.push(ff);
+  out.push(...(deep?.extras?.open ?? [])); // kolo 17 (S17-11)
   const mi = makeIncompleteText(doc, deep?.extras?.partOf);
   if (mi) out.push(mi);
   if (doc.kind !== "draft") for (const x of materialConflictLines(doc)) out.push(x.text);

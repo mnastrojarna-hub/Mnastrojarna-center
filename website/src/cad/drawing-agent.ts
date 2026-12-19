@@ -84,6 +84,8 @@ export type DrawingExtras = {
   partDrawings?: string[];
   staleCopies?: string[];
   failed?: { name: string; error: string }[];
+  /** další otevřené body z ⚠ prvků (kolo 17 S17-11 – svar bez opory; w25shdx17/feature-open.ts) */
+  open?: string[];
   /** díl v záložce podle názvu (rada `sestava obnovit` u zastaralé kopie v otevřených bodech sestavy) */
   partOf?: import("./asm-refresh").PartLookup;
   /** nálezy značek svarů sestavy včetně dotyku v jádře (vlna 24, kolo 6 – asm-weld-check.ts) – otevřené body výstupu */
