@@ -15,7 +15,7 @@ export function AutoReportToggle() {
   return (
     <div data-auto-report-toggle>
       <Toggle
-        label={tr("Automaticky hlásit chyby MNCADu (anonymizovaně)")}
+        label={tr("Automaticky hlásit chyby MNCADu (bez tajemství a kontaktů)")}
         hint={`${tr("Při ✗, ⚠, STOP a pádu odešle verzi, kód a příkaz bez názvů a řetězců – žádné soubory, geometrii ani názvy. Platí hned.")} ${rep.statusLine()}`}
         checked={on}
         onChange={(v) => {

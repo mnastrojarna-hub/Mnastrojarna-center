@@ -1,8 +1,8 @@
 // Vlna 25, stopa hl – automatické hlášení chyb v prohlížeči (plán kap. 4a.2; HL-1 … HL-5):
-//  a) syntetická chyba v konzoli (zaoblení R50 na kvádru 40×30×10) → MNCAD sám odešle anonymizované hlášení; požadavek se
+//  a) syntetická chyba v konzoli (zaoblení R50 na kvádru 40×30×10) → MNCAD sám odešle hlášení (bez tajemství a kontaktů); požadavek se
 //     zachytí na místní náhradě příjmu (localStorage `mncad.report.url` → route interception): správný tvar
 //     (p_request_id UUID, p_report kind/source=browser/version/operation/expected/actual/code/step), path=console,
-//     žádný název dílu, žádná cesta ani odkaz; konzole vypíše ℹ oznámení o prvním odeslání;
+//     bez tajemství a kontaktů (kolo 17c: názvy zůstat smí); konzole vypíše ℹ oznámení o prvním odeslání;
 //  b) stejná chyba podruhé → žádný nový požadavek (otisk jednou za relaci);
 //  c) window.mncad.run `nahlásit "…"` → friction (path=api); import hotového tělesa po selhání → blocker bypass.suspected;
 //  d) Nastavení (Ctrl+,) → přepínač „Automaticky hlásit chyby MNCADu“ vypnout → další chyba nic neodešle;
@@ -66,14 +66,15 @@ const consoleRun = async (p, text) => {
     ok(UUID.test(r.p_request_id || ''), `a) p_request_id je UUID v4 (${r.p_request_id})`);
     ok(['bug', 'blocker'].includes(rep.kind) && rep.source === 'browser' && rep.code === 'feature.failed' && rep.step === 3, `a) tvar: kind=${rep.kind} source=${rep.source} code=${rep.code} step=${rep.step}`);
     ok(typeof rep.version === 'string' && rep.version.length > 0 && typeof rep.expected === 'string' && /feature=zaoblit/.test(rep.actual || ''), `a) verze ${rep.version}, actual: ${(rep.actual || '').slice(0, 120)}`);
-    ok(/^zaoblit 50 hrany svislé · path=console$/.test(rep.operation || ''), `a) operation = maskovaný příkaz s cestou: ${rep.operation}`);
+    ok(/^zaoblit 50 hrany svislé · path=console$/.test(rep.operation || ''), `a) operation = řádek příkazu s cestou: ${rep.operation}`);
     const keys = Object.keys(rep).sort().join(',');
     ok(/^(actual,code,(duration_ms,)?expected,kind,operation,source,step,version)$/.test(keys), `a) jen povolená pole: ${keys}`);
-    ok(!reqs[0].body.includes('Neutralni') && !reqs[0].body.includes('Gama') && !/https?:\/\/|\/home\/|C:\\\\/.test(JSON.stringify(rep)), 'a) žádný název dílu, cesta ani odkaz v těle požadavku');
+    // kolo 17c (rozhodnutí majitele): názvy zůstat smí, maskují se jen tajemství a kontakty
+    ok(!/https?:\/\/|\/home\/(?!<user>)|C:\\\\Users\\\\(?!<user>)/.test(JSON.stringify(rep)), 'a) žádná domovská složka ani odkaz v těle požadavku');
   }
   const out = String(await p.evaluate(() => document.querySelector('[data-agent-output]')?.textContent || ''));
   const summary = String(await p.locator('[data-console-summary]').innerText().catch(() => ''));
-  ok(/MNCAD odeslal anonymizované hlášení/.test(out + summary) && /odesláno hlášení: 1/.test(out + summary), 'a) konzole vypíše ℹ oznámení o prvním odeslání a počet odeslaných');
+  ok(/MNCAD odeslal hlášení chyby/.test(out + summary) && /odesláno hlášení: 1/.test(out + summary), 'a) konzole vypíše ℹ oznámení o prvním odeslání a počet odeslaných');
   await p.screenshot({ path: S + 'w25-hl-console.png' });
 
   // ═══ b) stejná chyba znovu → bez nového požadavku ═══
@@ -92,7 +93,7 @@ const consoleRun = async (p, text) => {
   await waitReqs(4);
   // v prohlížeči soubor není ve vstupech (✗ file.missing u řádku importu se hlásí zvlášť) – pokus o import se počítá
   const bp = reqs.map((r) => JSON.parse(r.body).p_report).find((x) => x.code === 'bypass.suspected') || {};
-  ok(bp.kind === 'blocker' && bp.code === 'bypass.suspected' && /failed=feature\.failed/.test(bp.actual || '') && !/Hotovy|blok/.test(JSON.stringify(bp)), `c) import hotového tělesa po selhání → blocker bypass.suspected (${bp.code}; ${(bp.operation || '')})`);
+  ok(bp.kind === 'blocker' && bp.code === 'bypass.suspected' && /failed=feature\.failed/.test(bp.actual || '') && /otevřít "Hotovy blok\.step"/.test(bp.operation || ''), `c) import hotového tělesa po selhání → blocker bypass.suspected, řádek příkazu celý (kolo 17c) (${bp.code}; ${(bp.operation || '')})`);
 
   // ═══ d) vypnutí v Nastavení ═══
   await p.keyboard.press('Escape');

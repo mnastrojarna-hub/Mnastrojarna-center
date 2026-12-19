@@ -1,7 +1,7 @@
 /**
  * Hlášení zádrhele a řízení automatického hlášení textem (vlna 25, stopa hl – plán kap. 4a.2, HL-5):
  *
- *   nahlásit "popis zádrhele"        zádrhel od agenta → anonymizované hlášení `friction` se stavem relace (auto-report.ts)
+ *   nahlásit "popis zádrhele"        zádrhel od agenta → hlášení `friction` (bez tajemství a kontaktů) se stavem relace (auto-report.ts)
  *   nahlásit vyp | zap | stav        vypnout / zapnout / vypsat automatické hlášení chyb
  *   nastavení hlášení vyp | zap      totéž přes příkaz nastavení
  *

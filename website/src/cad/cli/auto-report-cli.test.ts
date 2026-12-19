@@ -86,12 +86,13 @@ describe("cliReporter + místní náhrada příjmu", () => {
     expect(lines.join("\n")).toContain("ve frontě 0");
   });
 
-  it("mncad report \"…\" = zádrhel friction, maskovaný", async () => {
+  it("mncad report \"…\" = zádrhel friction, text beze změny (kolo 17b)", async () => {
     const io: Io = { stdout: () => undefined, stderr: () => undefined, readStdin: async () => "", cwd: dir, env: env(), entry: pathToFileURL(path.join(dir, "mncad.mjs")).href };
     expect(await main(["report", 'výběr profilů je zdlouhavý, díl "Hřídel Novák"', "--out", dir], io)).toBe(0);
     expect(got[0].p_report).toMatchObject({ kind: "friction", code: "report.friction", source: "cli" });
     expect(got[0].p_report.expected).toContain("výběr profilů je zdlouhavý");
-    expect(JSON.stringify(got[0])).not.toMatch(/Hřídel|Novák/);
+    // kolo 17b – rozhodnutí majitele: text zůstane (název dílu i jméno), maskují se jen tajemství a kontakty
+    expect(got[0].p_report.expected).toBe('výběr profilů je zdlouhavý, díl "Hřídel Novák"');
   });
 
   it("vypnutí: --no-report, MNCAD_REPORT=0 a test bez místní náhrady nic nesestaví ani neuloží", async () => {

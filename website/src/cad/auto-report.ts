@@ -1,13 +1,13 @@
 /**
  * Automatické hlášení chyb MNCADu (vlna 25, stopa hl – plán kap. 4a.2 a 4.3, nálezy A19 a A17). Jedno společné místo pro
  * CLI (`mncad run`), agentní API (`mncad serve`, window.mncad) i konzoli v prohlížeči: po každém běhu dostane `RunReport`
- * a text skriptu a sám sestaví anonymizované hlášení ve tvaru `cad_agent_submit_report` (issue-report.ts).
+ * a text skriptu a sám sestaví hlášení bez tajemství a kontaktů ve tvaru `cad_agent_submit_report` (issue-report.ts).
  *
  * * Kdy: každé ✗ (`bug`), ⚠ (`friction`), STOP, pád, překročení času nebo paměti (`blocker`), zrušení výpočtu (`friction`),
  *   zádrhel od agenta `nahlásit "…"` (`friction`) a podezření na obejití (`blocker`, kód `bypass.suspected`).
- * * Obsah: verze, příkaz jako text s MASKOVANÝMI názvy a řetězci (čísla, klíčová slova a odkazy F3/E2/V1 zůstávají), kód,
- *   šablona hlášky bez dosazených hodnot, krok (řádek), doba, cesta (`cli` / `browser` / `http` + upřesnění), typ prvku,
- *   počty těles a volných ploch. Nikdy soubory, geometrie, názvy, odkazy ani osobní údaje.
+ * * Obsah: verze, řádek příkazu tak, jak byl napsán (kolo 17c, rozhodnutí majitele: maskují se jen tajemství a přímé
+ *   kontakty – `maskCommand` → `redactSecrets`), kód, šablona hlášky, krok (řádek), doba, cesta (`cli` / `browser` /
+ *   `http` + upřesnění), typ prvku, počty těles a volných ploch. Nikdy soubory, geometrie ani celé protokoly.
  * * Bez opakování: otisk = kód + typ prvku + verze + normalizovaný příkaz; v jedné relaci / zakázce odejde jednou, dál se
  *   jen počítá.
  * * Selhání odeslání nikdy nezastaví práci: hlášení čeká ve frontě neodeslaných (CLI soubor v `--out`, prohlížeč
@@ -24,6 +24,8 @@ import type { DocSummary, Entry, RunReport } from "./engine/protocol-types";
 import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./issue-report";
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
+import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
+import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -121,77 +123,23 @@ export function commandVocabulary(): Set<string> {
 
 const BODY_EXT = new Set(["step", "stp", "brep", "brp", "stl", "iges", "igs", "obj", "3mf", "x_t", "sat"]);
 const SHEET_EXT = new Set(["dxf", "dwg", "pdf", "svg"]);
-const FILE_RE = /(?:^|(?<=[\s"„“'(=,;]))[^\s"„“'()<>,;]*?\.([A-Za-z][A-Za-z0-9_]{0,4})(?=$|[\s"“”'),;])/gu;
-
-/** maskování názvu souboru: `<file.step>` (přípona zůstane – je potřeba k reprodukci, nic neprozradí) */
-const fileMask = (ext: string) => `<file.${ext.toLowerCase()}>`;
-/** `e3.a`, `k1.p0`, `.5` – odkaz na bod entity nebo číslo, ne soubor */
-const isRefDot = (m: string) => /^[A-Za-z]?\d*\.[a-z]{1,2}\d?$/.test(m.trim()) || /^[\d.,]+$/.test(m.trim());
-const PHONE_RE = /\+\d[\d \-]{7,}\d/g;
-
 /**
- * Příkaz jako text bez názvů a řetězců: komentář pryč, text v uvozovkách → `"*"`, adresa → `<url>`, e-mail → `<email>`,
- * cesta → `<path>`, soubor → `<file.přípona>`, dlouhé číslo (zakázka, telefon) → `#`, slovo mimo slovník příkazů → `*`.
- * Čísla do 6 číslic, jednotky, odkazy F3 / E2 / V1 / e3.a, osy ±X, závity M8, tolerance H7 a barvy #e03930 zůstanou.
+ * Řádek příkazu do automatického hlášení (✗ / ⚠ / STOP, šablona hlášky). Kolo 17c – ROZHODNUTÍ MAJITELE 19. 12. 2026:
+ * řádek jde CELÝ, jak ho uživatel nebo agent napsal (technický text, poznámky v uvozovkách, názvy souborů zakázky, čísla);
+ * maskují se jen tajemství a přímé kontakty (jedno jádro `redactSecrets`, w25mask17/redact-secrets.ts: tokeny, hesla,
+ * tajné části odkazu, e-maily, telefony, domovská složka uživatele). Řídicí znaky → mezera, jeden řádek.
+ * `_vocab` zůstal kvůli volajícím (dřív slovník slov, která prošla maskováním).
  */
-export function maskCommand(line: string, vocab: Set<string> = commandVocabulary()): string {
-  let s = stripLineComment(line.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " "));
-  s = s.replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+|\bwww\.\S+/gi, " <url> ");
-  s = s.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " <email> ");
-  // text v uvozovkách (i nepárová uvozovka do konce řádku): název dílu, souboru, poznámky
-  s = s.replace(/"[^"]*"?|„[^“”]*[“”]?|«[^»]*»?|‚[^‘’]*[‘’]?|“[^”]*”?|'[^']*'/g, (m) => {
-    const ext = /\.([A-Za-z][A-Za-z0-9_]{0,4})["“”'»‘’]?$/.exec(m)?.[1];
-    return ext && (BODY_EXT.has(ext.toLowerCase()) || SHEET_EXT.has(ext.toLowerCase()) || /^(mncad|json|txt|csv|png|jpe?g)$/i.test(ext)) ? ` "${fileMask(ext)}" ` : ' "*" ';
-  });
-  // cesty (C:\…, /home/…, ./a/b, a\b) – zlomek čísel 1/2 zůstane
-  s = s.replace(/(?:[A-Za-z]:)?(?:[\\/][^\s\\/"]+){2,}[\\/]?|(?:\.{1,2}|~)[\\/]\S*|\S+[\\][^\s]+|(?<![\d\s])\/\S+/g, (m) => (/^[\d.,/]+$/.test(m) ? m : " <path> "));
-  s = s.replace(FILE_RE, (m: string, ext: string) => (isRefDot(m) ? m : fileMask(ext)));
-  // dlouhá čísla: telefon (+420 …), číslo zakázky (2024-0153), 7 a víc číslic
-  s = s.replace(PHONE_RE, (m) => (m.replace(/\D/g, "").length >= 9 ? " # " : m));
-  s = s.replace(/(?<![\w.,])\d{2,}(?:[-/]\d{2,})+(?![\w.,])/g, (m) => (m.replace(/\D/g, "").length >= 6 ? "#" : m));
-  s = s.replace(/\d{7,}/g, "#");
-  const out: string[] = [];
-  for (const tok of s.split(/\s+/).filter(Boolean)) out.push(maskToken(tok, vocab));
-  return out.join(" ").replace(/\s+/g, " ").trim();
-}
-
-const KEEP_TOKEN = [
-  /^<(?:url|email|path|file\.[a-z0-9_]{1,5})>$/,
-  /^"(?:\*|<file\.[a-z0-9_]{1,5}>)"$/,
-  /^#$/,
-  /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i, // barva
-  /^#\d{1,3}$/, // pořadí komponenty
-  /^[FEVfevkK]\d{1,5}(?:\.[a-z]{1,5}\d{0,2})?$/u, // odkazy F3 E2 V1 e3.a k1
-  /^[+-]?[XYZxyz]$/, // osy
-  /^[MmRrØ⌀]\d+(?:[.,]\d+)?(?:[×x]\d+(?:[.,]\d+)?)?$/u, // závit M8, M18×1,5, R10, Ø20
-  /^[A-Za-z]{1,2}\d{1,2}(?:\/[A-Za-z]{1,2}\d{1,2})?$/, // tolerance H7, h6, H7/g6
-];
-
-function maskToken(tok: string, vocab: Set<string>): string {
-  if (KEEP_TOKEN.some((r) => r.test(tok))) return tok;
-  // slovo po slově: písmena ze slovníku, čísla a interpunkce zůstanou, jiné slovo → *
-  return tok.replace(/\p{L}[\p{L}\p{M}_]*/gu, (w) => (w.length === 1 || vocab.has(fold(w)) ? w : "*"));
+export function maskCommand(line: string, _vocab?: Set<string>): string {
+  return redactSecrets(line.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 /**
- * Volný text zádrhele od agenta (`nahlásit "…"`): slova zůstanou (popis je pro opravu), ale uvozovky, adresy, e-maily,
- * cesty, soubory a dlouhá čísla se maskují stejně jako u příkazu.
+ * Volný text zádrhele od agenta (`nahlásit "…"`). Kolo 17b – rozhodnutí majitele: text zůstane, jak ho agent napsal;
+ * maskují se jen tajemství a přímé kontakty (jedno jádro `redactSecrets`, w25mask17/redact-secrets.ts).
  */
 export function maskProse(text: string): string {
-  let s = text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ");
-  s = s.replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+|\bwww\.\S+/gi, "<url>");
-  s = s.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "<email>");
-  s = s.replace(/"[^"]*"?|„[^“”]*[“”]?|«[^»]*»?|“[^”]*”?/g, '"*"');
-  s = s.replace(/(?:[A-Za-z]:)?(?:[\\/][^\s\\/"]+){2,}[\\/]?|(?:\.{1,2}|~)[\\/]\S*|\S+\\\S+/g, (m) => (/^[\d.,/]+$/.test(m) ? m : "<path>"));
-  s = s.replace(FILE_RE, (m: string, ext: string) => (isRefDot(m) ? m : fileMask(ext)));
-  s = s.replace(PHONE_RE, (m) => (m.replace(/\D/g, "").length >= 9 ? "#" : m));
-  s = s.replace(/(?<![\w.,])\d{2,}(?:[-/]\d{2,})+(?![\w.,])/g, (m) => (m.replace(/\D/g, "").length >= 6 ? "#" : m));
-  s = s.replace(/\d{7,}/g, "#");
-  // tokeny, které vypadají jako tajemství (dlouhé řetězce písmen a číslic, JWT, klíče) → *
-  s = s.replace(/\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{20,}\b|\beyJ[\w.-]+|\bsb_[\w-]+|\bBearer\s+\S+/g, "*");
-  // označení dílu nebo zakázky (aspoň 3 písmena a 3 číslice v jednom slově: ABC-1234, Z2024A15) → *
-  s = s.replace(/[\p{L}\d_-]+/gu, (w) => ((w.match(/\p{L}/gu)?.length ?? 0) >= 3 && (w.match(/\d/g)?.length ?? 0) >= 3 ? "*" : w));
-  return s.replace(/\s+/g, " ").trim();
+  return redactSecrets(text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 // ── otisk ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -304,7 +252,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   const stopCode = run.stopped?.code;
   for (const e of run.entries) {
     if (e.code === "report.friction") {
-      const text = maskProse(String((e.data as { text?: unknown } | undefined)?.text ?? e.text));
+      // kolo 17b (mask): stejné jádro jako věta R24/A21/gate – text beze změny, jen tajemství a kontakty (rozhodnutí majitele)
+      const text = redactSentence(String((e.data as { text?: unknown } | undefined)?.text ?? e.text), run.docs.map((d) => d.name), CAD_ISSUE_LIMITS.expected);
       const report: CadIssueReport = {
         kind: "friction",
         source: info.source,
@@ -670,8 +619,8 @@ export class AutoReporter {
       // vlna 25 kolo 8 (jobfix, ver7 P3): během zakázky vypnutí neplatí – patička neradí nefunkční vypínač
       res.lines.push(
         this.lock
-          ? tr("ℹ MNCAD odeslal anonymizované hlášení chyby (verze, kód, příkaz bez názvů a řetězců, počty těles) – žádné soubory, geometrie ani názvy. Během zakázky {0} hlášení vypnout nejde (pravidlo 3: hlas každou chybu); vypnout jde jen mimo zakázku, nastavením před mncad start.", this.lock.job)
-          : tr("ℹ MNCAD odeslal anonymizované hlášení chyby (verze, kód, příkaz bez názvů a řetězců, počty těles) – žádné soubory, geometrie ani názvy. Vypnout (jen mimo zakázku): nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0."),
+          ? tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Během zakázky {0} hlášení vypnout nejde (pravidlo 3: hlas každou chybu); vypnout jde jen mimo zakázku, nastavením před mncad start.", this.lock.job)
+          : tr("ℹ MNCAD odeslal hlášení chyby (verze, kód, řádek příkazu, počty těles) bez tajemství a kontaktů – žádné soubory ani geometrie. Vypnout (jen mimo zakázku): nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0."),
       );
     }
     if (sent) res.lines.push(tr("ℹ odesláno hlášení: {0}", sent));

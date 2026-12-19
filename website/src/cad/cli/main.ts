@@ -384,6 +384,7 @@ async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
       throw new Error(tr("Hlášení musí být platný JSON."));
     }
     request = parseCadIssue(json);
+    request = (await import("../w25mask17/issue-input")).redactIssueRequest(request); // kolo 17b (mask): jedno očištění volného textu
   } catch (e) {
     throw new UsageError((e as Error).message);
   }

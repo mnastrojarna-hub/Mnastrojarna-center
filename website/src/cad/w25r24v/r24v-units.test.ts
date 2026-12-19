@@ -202,12 +202,12 @@ describe("hák Stop: transcript ≠ last_assistant_message", () => {
   });
 });
 
-describe("msg4: slova protokolu v maskování hlášení nepropustí data zákazníka", () => {
-  it("jména, čísla zakázek, soubory a text v uvozovkách zůstanou maskované i vedle krátkých slov protokolu", () => {
-    const m = maskCommand('poznámka Kunde Meier GmbH mit Zeichnung 4711234 to be delivered by Friday "Firma Novák s.r.o."');
-    expect(m).not.toMatch(/Meier|GmbH|Friday|delivered|4711234|Novák/);
-    expect(m).toMatch(/mit/);
-    expect(maskCommand("nahlásit Novák Brno with Svoboda by Dvořák")).toBe("nahlásit * * with * by *");
+describe("msg4 → kolo 17c: řádek příkazu v hlášení jde celý (rozhodnutí majitele), jen tajemství a kontakty pryč", () => {
+  it("jména, čísla zakázek a text v uvozovkách zůstanou; e-mail a telefon se maskují", () => {
+    const line = 'poznámka Kunde Meier GmbH mit Zeichnung 4711234 to be delivered by Friday "Firma Novák s.r.o."';
+    expect(maskCommand(line)).toBe(line);
+    expect(maskCommand("nahlásit Novák Brno with Svoboda by Dvořák")).toBe("nahlásit Novák Brno with Svoboda by Dvořák");
+    expect(maskCommand("nahlásit Meier meier@example.de Handy +49 170 1234567")).toBe("nahlásit Meier <email> Handy <phone>");
   });
 });
 
