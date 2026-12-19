@@ -578,13 +578,19 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let lastFrameAt = 0;
     let lastMoveAt = 0;
     let ema = 0;
+    let prevMoved = false;
+    /** tlačítko myši / prst drží otáčení – plná kvalita až po uvolnění a zastavení */
+    let interacting = false;
+    controls.addEventListener("start", () => void (interacting = true));
+    controls.addEventListener("end", () => void (interacting = false));
     const loop = () => {
       raf = requestAnimationFrame(loop);
       const moved = controls.update();
       const now = performance.now();
       if (moved) {
         const dt = now - lastFrameAt;
-        if (now - lastMoveAt < 120 && dt < 1000) ema = ema ? ema * 0.7 + dt * 0.3 : dt;
+        // doba snímku jen mezi dvěma po sobě jdoucími snímky pohybu (i pomalými – ty se mají právě zachytit)
+        if (prevMoved && dt < 2000) ema = ema ? ema * 0.7 + dt * 0.3 : dt;
         lastMoveAt = now;
         if (S.current) S.current.movingAt = now;
         if (ema > 26) {
@@ -594,7 +600,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
             ema = 0;
           } else if (ema > 34 && S.current?.batch.showEdges(false)) ema = 0;
         }
-      } else if (now - lastMoveAt > 250 && (curPr !== fullPr || S.current?.batch.showEdges(true))) {
+      }
+      prevMoved = moved;
+      if (!moved && !interacting && now - lastMoveAt > 300 && (curPr !== fullPr || S.current?.batch.showEdges(true))) {
         // kamera stojí: plná kvalita
         if (curPr !== fullPr) {
           curPr = fullPr;
