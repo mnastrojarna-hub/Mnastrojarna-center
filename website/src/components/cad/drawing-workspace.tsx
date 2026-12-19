@@ -663,7 +663,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   useEffect(() => {
     if (!res) return;
     if (opts.dimensions === "smart" && smart) {
-      const m = mergeSmart(ann, opts, smart);
+      const m = mergeSmart(ann, opts, smart, false, res.views);
       if (!m) return;
       setAnn(m.annotations);
       setOpts((o) => ({ ...o, smartGen: m.gen }));
@@ -677,7 +677,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   }, [res]);
   const regenSmart = () => {
     if (!smart) return;
-    const m = mergeSmart(ann, opts, smart, true)!;
+    const m = mergeSmart(ann, opts, smart, true, res?.views)!;
     setAnn(m.annotations);
     setOpts((o) => ({ ...o, smartGen: m.gen, smartOff: [] }));
     markDirty();

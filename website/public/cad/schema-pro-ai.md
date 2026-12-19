@@ -6,7 +6,7 @@
 > také `nápověda <slova>`), v CLI `mncad help search <slova>` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
 > PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 1ca1f9c6
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 9f57f3c8
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -3313,14 +3313,17 @@ chyby jsou nepřesnost (zaokrouhlení, záměna průměru a poloměru, posunutá
 
 ### 2. Chybí kóta? Zeptejte se
 
-- Rozměr nevymýšlejte. Zastavte se a zeptejte se zadavatele, například:
+- Rozměr nevymýšlejte. Zeptejte se zadavatele – před `start` (mimo zakázku) normálně, například:
   „Na výkrese chybí šířka drážky na Ø40 (přední pohled). Mám ji odhadnout z měřítka výkresu (1:2 → asi 6 mm,
-  přesnost asi ±0,5 mm), nebo ji doplníte?“
+  přesnost asi ±0,5 mm), nebo ji doplníte?“ Během zakázky jen předávací zprávou MNCADu (R24): kótu označte
+  `kóta aN doplní zákazník`, `předat` – otázku na kótu vloží do zprávy MNCAD (Otázky) a odpověď = zpráva beze změny;
+  vlastní otázka v textu tahu neprojde hákem Stop.
 - Odhad z měřítka jen se zapsaným souhlasem (R23): změřte ho na předloze v měřítku listu (u podkladu ve skice nejdřív
   **Kalibrovat měřítko**) a zapište `kóta aN odhad "souhlas: uživatel, datum"` – kóta dostane „?“, výkres je K POTVRZENÍ.
 - Běžíte-li bez člověka a zeptat se nejde: **žádný odhad**. Rozměr modelujte jen jako zástupnou hodnotu tvaru, kótu hned
   označte `kóta aN doplní zákazník` („?“ na výkresu, `missing=` v hlavičce J), předejte `předat pdf step` – výsledek
-  **K POTVRZENÍ** (ne BLOKOVÁNO), STEP s upozorněním R23 – a v odpovědi položte otázku na chybějící rozměr. Mezikroky
+  **K POTVRZENÍ** (ne BLOKOVÁNO), STEP s upozorněním R23 – a odpovězte jen předávací zprávou: otázku na chybějící rozměr
+  v ní už položil MNCAD, vlastní nepřidávejte. Mezikroky
   zakázky (`mncad run` bez `předat`) STEP ani PDF nevydávají (ℹ `out.job-interim`), takže hodnota bez „?“ na disk nejde.
 
 ### 3. Po dokončení – kontrola 1:1 (vždy, i když vše hlásí ✓)
@@ -3768,7 +3771,7 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.
 
-Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu). Předávací zprávu `predani.txt` MNCAD podepíše (deník `.mncad-predani.json`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu `mncad odpoved` nepřijme a nahlásí, `mncad zprava` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda).
+Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu). Předávací zprávu `predani.txt` MNCAD podepíše (deník `.mncad-predani.json`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu `mncad odpoved` nepřijme a nahlásí, `mncad zprava` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda). MCP: `start` ve složce s běžící zakázkou v ní pokračuje (značku nepřepíše, nic nehlásí); výpisy s id kót aN (`kóty zdroje`, `výkres stav vše`) celé vrátí `run` s `"full": true`, plný protokol s výpisy (a přebytek stručného) MCP zapíše do `protocol-full.txt` výstupní složky.
 
 Anglicky `job start drawing "Plate"`, `job status`, `job end`; německy `auftrag beginnen zeichnung "Platte"`,
 `auftrag status`, `auftrag ende`. Neznámé slovo nebo název bez uvozovek je chyba s nápovědou – nic se netipuje.

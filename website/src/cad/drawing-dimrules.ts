@@ -23,6 +23,7 @@ import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DUP_KEY, type DrawingIssue } from "./drawing-issues";
 import { dimDupRank, dimDuplicates } from "./drawing-dimdup";
+import { dupTolerated, dupVictim } from "./w25mcpd17/smart-dup";
 import type { DrawingAnnotation, DrawingDoc } from "./types";
 
 type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
@@ -240,9 +241,10 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
     const show = (a: DrawingAnnotation) => (a.type === "dim" ? label(views, a, id) : a.type === "callout" ? `${id(a)} ${a.lines.join(" ")}` : id(a));
     const rank = (a: DrawingAnnotation) => dimDupRank(a, (x) => x.type === "dim" && (!!dimTolOf(x) || (x.kind !== "diameter" && x.kind !== "radius" && x.kind !== "angle" && isFunctional(value(views, x), o.functional ?? []))));
     // nadbytečná = nejsnáze postradatelná (prostá délková > Ø / R > tolerovaná / funkční > popis), při shodě pozdější
-    const victim = real.reduce((m, a) => (rank(a) >= rank(m) ? a : m));
-    const fix = victim.type === "dim" ? tr("nadbytečnou kótu smažte (výkres smazat {0}) nebo ji dejte do závorky (výkres upravit {0} pomocná=ano)", id(victim)) : tr("nadbytečný popis smažte (výkres smazat {0}) nebo smažte druhou kótu", id(victim));
-    out.push({ code: "drawing.dim-duplicate", level: "warn", text: tr(DIM_DUP_KEY, real.map(show).join(" = "), fix), ids: real.map((a) => a.id), ...(victim.type === "dim" ? { fix: { id: victim.id, aux: true } } : {}) });
+    // kolo 17 (mcpd, AG17-04): tolerovaná kóta (H7, ±, úchylky) se ke smazání nenavrhuje – w25mcpd17/smart-dup.ts
+    const victim = dupVictim(real, rank);
+    const fix = !victim ? tr("všechny kóty skupiny nesou toleranci – ponechte jednu a toleranci ostatních do ní přeneste (výkres tolerance aN …), pak nadbytečnou smažte") : victim.type === "dim" ? tr("nadbytečnou kótu smažte (výkres smazat {0}) nebo ji dejte do závorky (výkres upravit {0} pomocná=ano)", id(victim)) : real.some((a) => a !== victim && dupTolerated(a)) ? tr("nadbytečný popis smažte (výkres smazat {0}) – tolerance zůstává na druhé kótě", id(victim)) : tr("nadbytečný popis smažte (výkres smazat {0}) nebo smažte druhou kótu", id(victim));
+    out.push({ code: "drawing.dim-duplicate", level: "warn", text: tr(DIM_DUP_KEY, real.map(show).join(" = "), fix), ids: real.map((a) => a.id), ...(victim?.type === "dim" ? { fix: { id: victim.id, aux: true } } : {}) });
   }
   return out;
 }
