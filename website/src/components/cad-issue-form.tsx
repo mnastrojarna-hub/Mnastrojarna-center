@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { redactPersonal } from "@/cad/w25mask17/redact-personal";
+import { redactSecrets } from "@/cad/w25mask17/redact-secrets";
 import { CAD_ISSUE_LIMITS, parseCadIssue, submitCadIssue, type CadIssueReport, type CadIssueRequest } from "@/cad/issue-report";
 import { cadAppHref } from "@/content/cad-links";
 import type { Locale } from "@/i18n/config";
@@ -205,11 +205,13 @@ export function CadIssueForm() {
     try {
       const { kind, version, operation, expected, actual, code, step, duration_ms } = fields;
       requestId.current ??= crypto.randomUUID();
+      const keep = { keepFragments: true };
       const request = parseCadIssue({
         p_request_id: requestId.current,
         p_report: {
-          // kolo 17b (mask, VER16-HL-A): osoby, firmy, adresy, telefony a IČ → zástupci (stejné jádro jako hlášení agenta)
-          source: "browser", kind, version: version.trim() || "unknown", operation: redactPersonal(operation), expected: redactPersonal(expected), actual: redactPersonal(actual),
+          // kolo 17b (mask, rozhodnutí majitele): text beze změny, jen tajemství a kontakty (stejné jádro jako hlášení agenta);
+          // soukromý odkaz s # nechá, aby ho kontrola parseCadIssue odmítla a člověk ho viděl a smazal
+          source: "browser", kind, version: version.trim() || "unknown", operation: redactSecrets(operation, keep), expected: redactSecrets(expected, keep), actual: redactSecrets(actual, keep),
           ...(code.trim() ? { code } : {}),
           ...(step !== "" ? { step: Number(step) } : {}),
           ...(duration_ms !== "" ? { duration_ms: Number(duration_ms) } : {}),

@@ -1,8 +1,9 @@
 /**
- * Vlna 25 kolo 17b (mask, VER16-HL-A): volný text uživatele / agenta jde do hlášení vždy očištěný – osoby, firmy, adresy,
- * telefony, IČ a označení dílů nikdy doslova; technické údaje (Ø20 H7, M8, Ra 3,2, 2×) zůstanou čitelné.
+ * Vlna 25 kolo 17b (mask) – ROZHODNUTÍ MAJITELE 19. 12. 2026: text hlášení zůstává tak, jak ho uživatel / agent napsal.
+ * Jména, firmy, adresy, označení dílů a výkresů ani technický text se NEMASKUJÍ; maskují se jen tajemství (tokeny, hesla,
+ * tajné části odkazu) a přímé kontakty (e-maily, telefony, domovská složka uživatele).
  * Cesty: `nahlásit "…"` ve skriptu (CLI / konzole / window.mncad – candidatesFromRun), `mncad report "…"`, nástroj MCP
- * `nahlasit`, `mncad report --input`, věta R24 / A21 / gate / pád (redactSentence) a ruční formulář (redactPersonal).
+ * `nahlasit`, `mncad report --input`, věta R24 / A21 / gate / pád (redactSentence) a ruční formulář (redactSecrets).
  * Příjem je jen místní server 127.0.0.1 nebo podvržený fetch – nikdy skutečný Supabase.
  */
 import fs from "node:fs";
@@ -11,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { candidatesFromRun } from "../auto-report";
+import { candidatesFromRun, maskProse } from "../auto-report";
 import type { RunReport } from "../engine/protocol-types";
 import { parseCadIssue, type CadIssueRequest } from "../issue-report";
 import { parseArgs, type McpArgs } from "../cli/args";
@@ -19,37 +20,85 @@ import { main, type Io } from "../cli/main";
 import { NodeMcpEngine } from "../cli/mcp";
 import { redactSentence } from "../w25hlas16/redact";
 import { redactIssueRequest } from "./issue-input";
-import { redactPersonal } from "./redact-personal";
-import { MASK_CASES, TECH_CASES, type MaskCase } from "./sentences";
+import { redactSecrets } from "./redact-secrets";
+import { KEEP_CASES, MIXED_CASES, SECRET_CASES, TECH_SENTENCES } from "./sentences";
 
 const leaks = (out: string, c: { secret: string[] }) => c.secret.filter((s) => out.includes(s));
-const lost = (out: string, c: { keep: string[] }) => c.keep.filter((k) => !out.includes(k));
+/** všechna jádra a obaly, kterými jde volný text do hlášení */
+const ALL: [string, (t: string) => string][] = [
+  ["redactSecrets", (t) => redactSecrets(t)],
+  ["redactSecrets(formulář)", (t) => redactSecrets(t, { keepFragments: true })],
+  ["redactSentence", (t) => redactSentence(t, ["Lista", "Konzola"], 2000)],
+  ["maskProse", (t) => maskProse(t)],
+];
+const ok = (t: string) => expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: { kind: "friction", source: "cli", version: "1", operation: "-", expected: t, actual: "-" } })).not.toThrow();
 
-describe("VER16-HL-A: sada vět cs / en / de", () => {
-  it("aspoň 30 vět ve třech jazycích, každá s osobním nebo obchodním údajem", () => {
-    expect(MASK_CASES.length).toBeGreaterThanOrEqual(30);
-    for (const l of ["cs", "en", "de"] as const) expect(MASK_CASES.filter((c) => c.lang === l).length).toBeGreaterThanOrEqual(9);
-    for (const c of MASK_CASES) expect(c.secret.length).toBeGreaterThan(0);
+describe("(a) technické věty cs / en / de: ÚPLNĚ beze změny", () => {
+  it("aspoň 300 vět, každý jazyk aspoň 80", () => {
+    expect(TECH_SENTENCES.length).toBeGreaterThanOrEqual(300);
+    for (const l of ["cs", "en", "de"] as const) expect(TECH_SENTENCES.filter((c) => c.lang === l).length).toBeGreaterThanOrEqual(80);
   });
-
-  it.each(MASK_CASES.map((c, i) => [i, c] as [number, MaskCase]))("redactSentence #%i: nic osobního neprojde, tvar věty zůstane", (_i, c) => {
-    const out = redactSentence(c.text);
-    expect(leaks(out, c), out).toEqual([]);
-    expect(lost(out, c), out).toEqual([]);
+  it("každá věta projde všemi cestami beze změny (materiály, úpravy, normy, závity, tolerance, GD&T, značení)", () => {
+    const bad: string[] = [];
+    for (const { text } of TECH_SENTENCES) for (const [n, f] of ALL) if (f(text) !== text) bad.push(`${n}: ${text} → ${f(text)}`);
+    expect(bad).toEqual([]);
   });
-
-  it.each(TECH_CASES.map((c, i) => [i, c] as [number, (typeof TECH_CASES)[number]]))("technická věta #%i se nezmění v podstatném", (_i, c) => {
-    expect(lost(redactSentence(c.text), c), redactSentence(c.text)).toEqual([]);
-    expect(redactPersonal(c.text)).toBe(c.text);
-  });
-
-  it("ruční formulář (redactPersonal): osoby, firmy, adresy, telefony a IČ pryč", () => {
-    // jen jádro osobních údajů (jména, firmy, ulice, obce); odkazy a tajemství formulář dál odmítne kontrolou parseCadIssue
-    for (const c of MASK_CASES) {
-      const out = redactPersonal(c.text);
-      const words = c.secret.filter((x) => (/^[\p{L} .'&-]+$/u.test(x) && !/\.(?:cz|de|org)/.test(x)) || x.endsWith("@"));
-      expect(words.filter((x) => out.includes(x)), out).toEqual([]);
+  it("sonda majitele (techprobe): materiály, normy, závity, obchodní značky, zinkování", () => {
+    for (const t of ["X153CrMoV12", "42CrMo4", "S235JR", "ISO 2768-mK", "M10×1,25-6H", "Toolox 44, Hardox 450, Vanadis 23, Böhler K340", "Fe/Zn8/A", "ISO 5817-B", "CuZn39Pb3 (CW614N)", "4711-02", "KL-123", "EN AW-6082 T6", "16MnCr5", "X5CrNi18-10"]) {
+      const s = `Údaj ${t} v textu.`;
+      for (const [n, f] of ALL) expect(f(s), n).toBe(s);
     }
+  });
+  it("pravidla telefonu a cesty nezasáhnou technické údaje", () => {
+    const s = "Fe/Zn8/A, 0,8–1,2, 58-60 HRC, ČSN 11 373, 1.2379, H7/g6, 30° ±0°30′, +0,05/-0,02, 60+2 HRC, Ø40 H7/k6, 1:10, Tr 20×4";
+    for (const [n, f] of ALL) expect(f(s), n).toBe(s);
+  });
+});
+
+describe("(b) jména osob, firmy, adresy, čísla výkresů: záměrně beze změny (rozhodnutí majitele)", () => {
+  it("aspoň 30 vět ve třech jazycích", () => {
+    expect(KEEP_CASES.length).toBeGreaterThanOrEqual(30);
+    for (const l of ["cs", "en", "de"] as const) expect(KEEP_CASES.filter((c) => c.lang === l).length).toBeGreaterThanOrEqual(9);
+  });
+  it.each(KEEP_CASES.map((c, i) => [i, c.text] as [number, string]))("#%i beze změny: %s", (_i, text) => {
+    for (const [n, f] of ALL) expect(f(text), n).toBe(text);
+  });
+});
+
+describe("(c) tokeny, hesla, e-maily, telefony, tajné odkazy, domovské složky: maskované 100 %", () => {
+  it("aspoň 30 vět ve třech jazycích", () => {
+    expect(SECRET_CASES.length).toBeGreaterThanOrEqual(30);
+    for (const l of ["cs", "en", "de"] as const) expect(SECRET_CASES.filter((c) => c.lang === l).length).toBeGreaterThanOrEqual(9);
+  });
+  it.each(SECRET_CASES.map((c, i) => [i, c] as [number, (typeof SECRET_CASES)[number]]))("#%i nic tajného neprojde", (_i, c) => {
+    for (const [n, f] of ALL) {
+      if (n === "redactSecrets(formulář)" && /#/.test(c.placeholder)) continue; // formulář #fragment záměrně nechá a odmítne (níže)
+      const out = f(c.text);
+      expect(leaks(out, c), `${n}: ${out}`).toEqual([]);
+      expect(out, n).toContain(c.placeholder);
+      ok(out);
+    }
+  });
+  it("formulář: soukromý odkaz s #fragmentem nechá, aby ho kontrola příjmu odmítla (e2e cad-w25-ver)", () => {
+    const out = redactSecrets("https://mnastrojarna.cz/s#Ab3kZ9xQ2m", { keepFragments: true });
+    expect(out).toBe("https://mnastrojarna.cz/s#Ab3kZ9xQ2m");
+    expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: { kind: "friction", source: "browser", version: "1", operation: "-", expected: out, actual: "-" } })).toThrow(/private link/);
+  });
+  it("idempotentní: druhé očištění nic nezmění", () => {
+    for (const c of [...SECRET_CASES, ...MIXED_CASES]) {
+      const once = redactSentence(c.text, [], 2000);
+      expect(redactSentence(once, [], 2000)).toBe(once);
+    }
+  });
+});
+
+describe("(d) smíšené: zmizí jen tajemství / kontakt, technika zůstane přesně", () => {
+  it("aspoň 20 vět", () => expect(MIXED_CASES.length).toBeGreaterThanOrEqual(20));
+  it.each(MIXED_CASES.map((c, i) => [i, c] as [number, (typeof MIXED_CASES)[number]]))("#%i", (_i, c) => {
+    expect(redactSecrets(c.text)).toBe(c.expect);
+    expect(redactSentence(c.text, [], 2000)).toBe(c.expect);
+    expect(maskProse(c.text)).toBe(c.expect);
+    ok(c.expect);
   });
 });
 
@@ -96,43 +145,43 @@ function frictionRun(texts: string[], docs: string[] = []): RunReport {
 }
 
 describe("VER16-HL-A: všechny cesty volného textu do hlášení", () => {
-  it("nahlásit \"…\" ve skriptu (CLI, konzole, window.mncad): pole expected je očištěné, technika zůstane", () => {
-    const run = frictionRun(MASK_CASES.map((c) => c.text), ["Konzola Alfa"]);
-    const cands = candidatesFromRun(run, { script: "kvádr 10 10 10", path: "cli", source: "cli", version: "1.0.0" } as Parameters<typeof candidatesFromRun>[1]);
-    expect(cands).toHaveLength(MASK_CASES.length);
-    cands.forEach((c, i) => {
-      expect(leaks(c.report.expected, MASK_CASES[i]), c.report.expected).toEqual([]);
-      expect(lost(c.report.expected, MASK_CASES[i]), c.report.expected).toEqual([]);
-    });
-    // jméno dílu z této zakázky → <name>
+  it("nahlásit \"…\" ve skriptu (CLI, konzole, window.mncad): text beze změny, jen tajemství a kontakty pryč", () => {
+    const texts = [...TECH_SENTENCES.slice(0, 40).map((c) => c.text), ...KEEP_CASES.map((c) => c.text), ...MIXED_CASES.map((c) => c.text)];
+    const want = [...TECH_SENTENCES.slice(0, 40).map((c) => c.text), ...KEEP_CASES.map((c) => c.text), ...MIXED_CASES.map((c) => c.expect)];
+    const cands = candidatesFromRun(frictionRun(texts, ["Konzola Alfa"]), { script: "kvádr 10 10 10", path: "cli", source: "cli", version: "1.0.0" } as Parameters<typeof candidatesFromRun>[1]);
+    expect(cands.map((c) => c.report.expected)).toEqual(want);
+    const sec = candidatesFromRun(frictionRun(SECRET_CASES.map((c) => c.text)), { script: "x", path: "cli", source: "cli", version: "1" } as Parameters<typeof candidatesFromRun>[1]);
+    sec.forEach((c, i) => expect(leaks(c.report.expected, SECRET_CASES[i]), c.report.expected).toEqual([]));
+    // jméno dílu z této zakázky zůstane (rozhodnutí majitele)
     const named = candidatesFromRun(frictionRun(["díl Konzola Alfa se neuložil"], ["Konzola Alfa"]), { script: "x", path: "cli", source: "cli", version: "1" } as Parameters<typeof candidatesFromRun>[1]);
-    expect(named[0].report.expected).toBe("díl <name> se neuložil");
+    expect(named[0].report.expected).toBe("díl Konzola Alfa se neuložil");
   });
 
-  it("mncad report \"…\" (doklad ověřovatele v1-expected) i nástroj MCP nahlasit: na příjem nic osobního", async () => {
+  it("mncad report \"…\" (doklad ověřovatele v1-expected) i nástroj MCP nahlasit: text beze změny, tajemství a kontakty pryč", async () => {
     const v1 = [
       "Ing. Petra Dvořáková z firmy Strojírna Kovo s.r.o., tel. +420 603 123 456, IČ 12345678 chce výkres 4711-02 do pátku",
       "pošli to na petra.dvorakova@kovo.cz nebo www.kovo.cz/zakazky?id=99 a ulice Dlouhá 12, Brno",
       "otvor pro Jana Nováka nesedí, viz https://example.test/s#abc a token sb_secret_abcdef123456",
       "Zákazník Karel Svoboda (karel@firma.example) – díl HX-2000/B, heslo Abc123xyz!",
+      "Materiál 1.2379 (X153CrMoV12), kalit na 54 HRC, nitridovat, popsat laserem, |⌖|Ø0,05 Ⓜ|A|B|, ISO 2768-mK",
     ];
     for (const t of v1) expect(await main(["report", t, "--out", dir], io())).toBe(0);
-    expect(got).toHaveLength(4);
+    expect(got).toHaveLength(5);
     const sent = got.map(all).join("\n");
-    for (const s of ["Petra", "Dvořáková", "Kovo", "Dlouhá", "Brno", "Jana", "Nováka", "Karel", "Svoboda", "HX-2000", "sb_secret", "#abc", "603 123", "12345678"]) expect(sent).not.toContain(s);
-    expect(sent).toContain("chce výkres # do pátku");
-    expect(sent).toContain("Zákazník <person>");
+    for (const s of ["petra.dvorakova", "id=99", "#abc", "sb_secret", "603 123", "karel@", "Abc123xyz"]) expect(sent).not.toContain(s);
+    expect(sent).toContain("Ing. Petra Dvořáková z firmy Strojírna Kovo s.r.o., tel. <phone>, IČ 12345678 chce výkres 4711-02 do pátku");
+    expect(sent).toContain("pošli to na <email> nebo www.kovo.cz/zakazky?<secret> a ulice Dlouhá 12, Brno");
+    expect(sent).toContain("otvor pro Jana Nováka nesedí, viz https://example.test/s#<secret> a token <token>");
+    expect(sent).toContain("Zákazník Karel Svoboda (<email>) – díl HX-2000/B, heslo <secret>");
+    expect(sent).toContain(v1[4]);
 
     got = [];
     const a = parseArgs(["mcp", "--out", "mcp-out"]) as McpArgs;
     const eng = new NodeMcpEngine(io(), a);
-    for (const c of MASK_CASES.slice(0, 12)) expect((await eng.report(c.text)).isError).toBeFalsy();
-    expect(got.length).toBe(12);
-    got.forEach((r, i) => {
-      expect(r.p_report.expected.length).toBeGreaterThan(0);
-      expect(leaks(all(r), MASK_CASES[i]), all(r)).toEqual([]);
-      expect(lost(r.p_report.expected, MASK_CASES[i]), r.p_report.expected).toEqual([]);
-    });
+    const mcp = [...KEEP_CASES.slice(0, 4).map((c) => [c.text, c.text]), ...MIXED_CASES.slice(0, 4).map((c) => [c.text, c.expect]), [TECH_SENTENCES[5].text, TECH_SENTENCES[5].text]];
+    for (const [t] of mcp) expect((await eng.report(t)).isError).toBeFalsy();
+    expect(got.length).toBe(mcp.length);
+    got.forEach((r, i) => expect(r.p_report.expected).toBe(mcp[i][1]));
   });
 
   it("mncad report --input: hotové hlášení agenta se očistí před odesláním (podvržený fetch, žádná síť)", async () => {
@@ -143,13 +192,15 @@ describe("VER16-HL-A: všechny cesty volného textu do hlášení", () => {
       return new Response(JSON.stringify({ id: b.p_request_id }), { status: 200, headers: { "content-type": "application/json" } });
     });
     const f = path.join(dir, "r.json");
-    const c = MASK_CASES[21]; // de: Herr Dipl.-Ing. Hans Müller …
-    fs.writeFileSync(f, JSON.stringify({ p_request_id: "4e3b2a1c-51f0-424a-a232-03e741404b82", p_report: { kind: "friction", source: "cli", version: "1.0", operation: "Bohrung Ø20 H7 für Klaus Weber", expected: c.text, actual: "Tel. 089 12345678, Hauptstraße 5, 80331 München", code: "user.friction", step: 3 } }));
+    const c = MIXED_CASES[16]; // de: Toleranzrahmen … Tel. …
+    fs.writeFileSync(f, JSON.stringify({ p_request_id: "4e3b2a1c-51f0-424a-a232-03e741404b82", p_report: { kind: "friction", source: "cli", version: "1.0", operation: "Bohrung Ø20 H7 für Klaus Weber", expected: c.text, actual: "Tel. 089 12345678, Hauptstraße 5, 80331 München\nWerkstoff 1.2379, härten auf 54 HRC", code: "user.friction", step: 3 } }));
     expect(await main(["report", "--input", f], io())).toBe(0);
     expect(sentBodies).toHaveLength(1);
-    const s = all(sentBodies[0]);
-    for (const x of [...c.secret, "Klaus", "Weber", "089 12345678", "Hauptstraße", "München"]) expect(s).not.toContain(x);
-    expect(sentBodies[0].p_report).toMatchObject({ kind: "friction", code: "user.friction", step: 3, operation: "Bohrung Ø20 H7 für <person>" });
+    expect(all(sentBodies[0])).not.toContain("12345678");
+    expect(sentBodies[0].p_report).toMatchObject({
+      kind: "friction", code: "user.friction", step: 3, operation: "Bohrung Ø20 H7 für Klaus Weber", expected: c.expect,
+      actual: "Tel. <phone>, Hauptstraße 5, 80331 München\nWerkstoff 1.2379, härten auf 54 HRC",
+    });
     expect(redactIssueRequest(sentBodies[0])).toEqual(sentBodies[0]); // idempotentní
   });
 });

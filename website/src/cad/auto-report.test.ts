@@ -85,11 +85,9 @@ describe("maskCommand – záludné vstupy", () => {
     expect(maskCommand('otevřít "a.step"')).toBe('otevřít "<file.step>"');
   });
 
-  it("volný text zádrhele: slova zůstanou, názvy v uvozovkách, cesty, e-maily a označení dílů ne", () => {
+  it("volný text zádrhele: text zůstane (rozhodnutí majitele, kolo 17b), jen e-mail a domovská složka pryč", () => {
     const m = maskProse('pole kolem osy nejde vybrat u dílu "Hřídel Novák" ze souboru /home/jan/x/kolo.step, jan@firma.example, díl ABC-12345');
-    noSecrets(m);
-    expect(m).toContain("pole kolem osy nejde vybrat");
-    expect(m).not.toContain("ABC-12345");
+    expect(m).toBe('pole kolem osy nejde vybrat u dílu "Hřídel Novák" ze souboru /home/<user>/x/kolo.step, <email>, díl ABC-12345');
   });
 
   it("typ prvku a import", () => {
@@ -227,7 +225,7 @@ describe("AutoReporter", () => {
     expect(t3.calls).toHaveLength(0);
   });
 
-  it("zádrhel od agenta: friction se stavem relace, maskovaný text", async () => {
+  it("zádrhel od agenta: friction se stavem relace, text beze změny (kolo 17b)", async () => {
     const t = fakeTransport();
     const r = new AutoReporter({ source: "browser", version: "1", store: memoryStore(), transport: t, uuid: ids() });
     const cmd = parseIssueLine('nahlásit "výběr profilů u dílu \\"Hřídel\\" je zdlouhavý"');
@@ -236,7 +234,8 @@ describe("AutoReporter", () => {
     expect(t.calls[0].p_report).toMatchObject({ kind: "friction", code: "report.friction" });
     expect(t.calls[0].p_report.expected).toContain("výběr profilů");
     expect(t.calls[0].p_report.actual).toContain("solids=1");
-    noSecrets(JSON.stringify(t.calls[0]));
+    // kolo 17b – rozhodnutí majitele: text zádrhele zůstane, jak ho agent napsal (název dílu se nemaskuje)
+    expect(t.calls[0].p_report.expected).toBe('výběr profilů u dílu "Hřídel" je zdlouhavý');
   });
 });
 

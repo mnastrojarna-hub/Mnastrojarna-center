@@ -25,6 +25,7 @@ import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./issue-report";
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
 import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
+import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -175,24 +176,11 @@ function maskToken(tok: string, vocab: Set<string>): string {
 }
 
 /**
- * Volný text zádrhele od agenta (`nahlásit "…"`): slova zůstanou (popis je pro opravu), ale uvozovky, adresy, e-maily,
- * cesty, soubory a dlouhá čísla se maskují stejně jako u příkazu.
+ * Volný text zádrhele od agenta (`nahlásit "…"`). Kolo 17b – rozhodnutí majitele: text zůstane, jak ho agent napsal;
+ * maskují se jen tajemství a přímé kontakty (jedno jádro `redactSecrets`, w25mask17/redact-secrets.ts).
  */
 export function maskProse(text: string): string {
-  let s = text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ");
-  s = s.replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+|\bwww\.\S+/gi, "<url>");
-  s = s.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "<email>");
-  s = s.replace(/"[^"]*"?|„[^“”]*[“”]?|«[^»]*»?|“[^”]*”?/g, '"*"');
-  s = s.replace(/(?:[A-Za-z]:)?(?:[\\/][^\s\\/"]+){2,}[\\/]?|(?:\.{1,2}|~)[\\/]\S*|\S+\\\S+/g, (m) => (/^[\d.,/]+$/.test(m) ? m : "<path>"));
-  s = s.replace(FILE_RE, (m: string, ext: string) => (isRefDot(m) ? m : fileMask(ext)));
-  s = s.replace(PHONE_RE, (m) => (m.replace(/\D/g, "").length >= 9 ? "#" : m));
-  s = s.replace(/(?<![\w.,])\d{2,}(?:[-/]\d{2,})+(?![\w.,])/g, (m) => (m.replace(/\D/g, "").length >= 6 ? "#" : m));
-  s = s.replace(/\d{7,}/g, "#");
-  // tokeny, které vypadají jako tajemství (dlouhé řetězce písmen a číslic, JWT, klíče) → *
-  s = s.replace(/\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{20,}\b|\beyJ[\w.-]+|\bsb_[\w-]+|\bBearer\s+\S+/g, "*");
-  // označení dílu nebo zakázky (aspoň 3 písmena a 3 číslice v jednom slově: ABC-1234, Z2024A15) → *
-  s = s.replace(/[\p{L}\d_-]+/gu, (w) => ((w.match(/\p{L}/gu)?.length ?? 0) >= 3 && (w.match(/\d/g)?.length ?? 0) >= 3 ? "*" : w));
-  return s.replace(/\s+/g, " ").trim();
+  return redactSecrets(text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 // ── otisk ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -305,7 +293,7 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   const stopCode = run.stopped?.code;
   for (const e of run.entries) {
     if (e.code === "report.friction") {
-      // kolo 17b (mask, VER16-HL-A): stejné očištění jako věta R24/A21/gate (osoby, firmy, adresy, telefony, IČ, díly → zástupci)
+      // kolo 17b (mask): stejné jádro jako věta R24/A21/gate – text beze změny, jen tajemství a kontakty (rozhodnutí majitele)
       const text = redactSentence(String((e.data as { text?: unknown } | undefined)?.text ?? e.text), run.docs.map((d) => d.name), CAD_ISSUE_LIMITS.expected);
       const report: CadIssueReport = {
         kind: "friction",

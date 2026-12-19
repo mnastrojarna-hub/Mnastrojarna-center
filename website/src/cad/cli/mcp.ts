@@ -114,8 +114,8 @@ export function mcpToolDefs(): Json[] {
     {
       name: "nahlasit",
       title: "nahlásit / report",
-      description: "Nahlásí zádrhel nebo chybu MNCADu do fronty hlášení (anonymně: bez souborů, geometrie, názvů a zákaznických údajů). Hlas každou chybu i zádrhel, i ten, který šel obejít.",
-      inputSchema: { type: "object", properties: { text: str("co nešlo / co chybí, nejmenší anonymní reprodukce textovým příkazem") }, required: ["text"], additionalProperties: false },
+      description: "Nahlásí zádrhel nebo chybu MNCADu do fronty hlášení (bez souborů a geometrie; z textu MNCAD zamaskuje jen tajemství a kontakty, technický text nechá). Hlas každou chybu i zádrhel, i ten, který šel obejít.",
+      inputSchema: { type: "object", properties: { text: str("co nešlo / co chybí, nejmenší reprodukce textovým příkazem") }, required: ["text"], additionalProperties: false },
     },
   ];
 }

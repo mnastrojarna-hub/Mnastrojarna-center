@@ -1,7 +1,9 @@
 // Vlna 25, kolo 17b, stopa mask – ověření kola 16 (VER16-HL-A a P3 z GUI16-03).
-//  01  /cad/report (ruční formulář): jméno s titulem, firma, adresa, telefon a IČ odejdou jako <person>/<company>/<address>/#;
-//      technické údaje (Ø20 H7, M8, Ra 3,2) zůstanou; potvrzené hlášení ukazuje očištěný text
-//  02  konzole GUI: nahlásit "…" s osobou a firmou → na místní příjem odejde očištěná věta (stejné jádro jako CLI / MCP)
+//  ROZHODNUTÍ MAJITELE 19. 12. 2026: text hlášení zůstane, jak ho uživatel / agent napsal (jména, firmy, adresy, díly
+//  i technika beze změny); maskují se jen tajemství a přímé kontakty (tokeny, hesla, e-maily, telefony, domovská složka).
+//  01  /cad/report (ruční formulář): jméno, firma, adresa, IČ, materiál, kalení a GD&T odejdou beze změny; telefon, e-mail
+//      a token → <phone>/<email>/<token>; potvrzené hlášení ukazuje odeslaný text
+//  02  konzole GUI: nahlásit "…" s osobou, firmou, telefonem a technikou → beze změny kromě telefonu (stejné jádro jako CLI / MCP)
 //  03  telefon 390×844, skica XY: krychle pohledů („Pohled: …“) není schovaná pod lištou skici (ve skice skrytá a nezaměřitelná),
 //      Zobrazit vše je v liště skici vidět, netrefí ho jiný prvek a mění pohled skici; po Zavřít je krychle zpět a dotyk ji trefí
 // Hlášení jen na místní příjem (localStorage mncad.report.url / podvržená trasa), požadavky mimo 127.0.0.1 / localhost se ruší.
@@ -15,7 +17,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) { fails++; process.exitCode = 1; } };
-const SECRET = ['Petra', 'Dvořáková', 'Kovo', 'Dlouhá', 'Brno', '603 123 456', '12345678', 'Hans', 'Müller', 'Muster'];
+const SECRET = ['603 123 456', 'petra@kovo.example', 'abcdefghijkl123456mnopqr', '2345678', '/home/petra'];
 
 async function ctxOf(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, ...opts });
@@ -62,16 +64,19 @@ async function step(name, fn) {
       p.errs = []; p.on('pageerror', (e) => p.errs.push(String(e)));
       await p.goto(BASE + '/cad/report', { waitUntil: 'networkidle', timeout: 240000 });
       await p.locator('input[name=operation]').fill('díra Ø20 H7 pro Ing. Petra Dvořáková');
-      await p.locator('textarea[name=expected]').fill('Strojírna Kovo s.r.o., tel. 603 123 456, IČ 12345678 chce závit M8 a Ra 3,2');
-      await p.locator('textarea[name=actual]').fill('adresa Dlouhá 12, Brno – díra chybí');
+      await p.locator('textarea[name=expected]').fill('Strojírna Kovo s.r.o., tel. 603 123 456, petra@kovo.example, IČ 12345678 chce závit M8 a Ra 3,2; 1.2379 (X153CrMoV12) kalit na 54 HRC, |⌖|Ø0,05 Ⓜ|A|B|');
+      await p.locator('textarea[name=actual]').fill('adresa Dlouhá 12, Brno – díra chybí; Bearer abcdefghijkl123456mnopqr, soubor /home/petra/díl.step');
       await p.getByRole('button', { name: 'Odeslat hlášení' }).click();
       await p.getByText('Hlášení bylo přijato. ID hlášení').waitFor({ timeout: 20000 });
       const sent = ctx.reports.join('\n');
       ok(ctx.reports.length === 1, `01: jedno hlášení na podvržený příjem (${ctx.reports.length})`);
-      ok(SECRET.every((x) => !sent.includes(x)), `01: nic osobního neodešlo: ${sent.slice(0, 400)}`);
-      ok(/Ø20 H7/.test(sent) && /M8/.test(sent) && /Ra 3,2/.test(sent) && /<person>/.test(sent) && /<company>/.test(sent) && /<address>/.test(sent), '01: technické údaje zůstaly, osoby/firmy/adresy → zástupci');
-      const shown = await p.locator('main').innerText();
-      ok(!/Dvořáková|Kovo|Dlouhá/.test(shown), '01: potvrzené hlášení na stránce ukazuje očištěný text');
+      ok(SECRET.every((x) => !sent.includes(x)), `01: telefon, e-mail, token a domovská složka neodešly: ${sent.slice(0, 400)}`);
+      const rep = JSON.parse(ctx.reports[0] || '{}').p_report || {};
+      ok(rep.operation === 'díra Ø20 H7 pro Ing. Petra Dvořáková'
+        && rep.expected === 'Strojírna Kovo s.r.o., tel. <phone>, <email>, IČ 12345678 chce závit M8 a Ra 3,2; 1.2379 (X153CrMoV12) kalit na 54 HRC, |⌖|Ø0,05 Ⓜ|A|B|'
+        && rep.actual === 'adresa Dlouhá 12, Brno – díra chybí; Bearer <token>, soubor /home/<user>/díl.step', `01: text beze změny kromě tajemství a kontaktů: ${JSON.stringify(rep).slice(0, 500)}`);
+      const shown = await p.locator('textarea[name=expected]').inputValue().catch(() => '');
+      ok(shown === rep.expected, `01: potvrzené hlášení na stránce ukazuje odeslaný text (${shown.slice(0, 120)})`);
       ok(ctx.blocked.length === 0 && p.errs.length === 0, `01: bez vnějších požadavků a chyb (${ctx.blocked.join(',')} ${p.errs.join('|')})`);
       await p.screenshot({ path: S + '01-form.png', fullPage: true });
       await ctx.close();
@@ -81,14 +86,14 @@ async function step(name, fn) {
     await step('02-console', async () => {
       const ctx = await ctxOf(b);
       const p = await openCad(ctx);
-      await p.evaluate((t) => window.mncad.run(t), 'kvádr 10 10 10\nnahlásit "Herr Dipl.-Ing. Hans Müller von der Muster Maschinenbau GmbH, Tel. 0171 2345678: Bohrung Ø20 H7 fehlt"');
+      await p.evaluate((t) => window.mncad.run(t), 'kvádr 10 10 10\nnahlásit "Herr Dipl.-Ing. Hans Müller von der Muster Maschinenbau GmbH, Tel. 0171 2345678: Bohrung Ø20 H7 fehlt, 42CrMo4 nitrieren 0,3 mm"');
       await idle(p);
       await p.waitForFunction((n) => true, null).catch(() => {});
       for (let i = 0; i < 30 && !ctx.reports.some((x) => /report\.friction/.test(x)); i++) await p.waitForTimeout(500);
       const fr = ctx.reports.filter((x) => /report\.friction/.test(x)).join('\n');
       ok(!!fr, `02: zádrhel odešel na místní příjem (${ctx.reports.length} hlášení)`);
-      ok(SECRET.every((x) => !fr.includes(x)) && !/2345678/.test(fr), `02: bez osob, firem a telefonu: ${fr.slice(0, 400)}`);
-      ok(/Bohrung Ø20 H7 fehlt/.test(fr) && /<person>/.test(fr) && /<company>/.test(fr), '02: tvar věty a technika zůstaly');
+      ok(SECRET.every((x) => !fr.includes(x)), `02: bez telefonu: ${fr.slice(0, 400)}`);
+      ok(fr.includes('Herr Dipl.-Ing. Hans Müller von der Muster Maschinenbau GmbH, Tel. <phone>: Bohrung Ø20 H7 fehlt, 42CrMo4 nitrieren 0,3 mm'), '02: věta beze změny kromě telefonu (jména, firma, technika zůstaly)');
       ok(ctx.blocked.length === 0 && p.errs.length === 0, `02: bez vnějších požadavků a chyb (${ctx.blocked.join(',')} ${p.errs.join('|')})`);
       await ctx.close();
     });

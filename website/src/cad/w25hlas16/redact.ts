@@ -1,22 +1,17 @@
 /**
- * Vlna 25 kolo 16 (stopa hlas, HL16-1 / HL16-2 / HL16-7): očištění VĚTY AGENTA nebo VĚTY ZADÁNÍ pro hlášení do fronty.
+ * Vlna 25 kolo 16 (stopa hlas, HL16-1 / HL16-2 / HL16-7): věta agenta nebo zadání pro hlášení do fronty.
  *
- * Detektory R24 (`r24.suspect`, `kit.answer-claim`) a A21 (`handover.brief-mismatch`) potřebují pro páteční reprodukci
- * TVAR věty (slovesa, časy, zápory, „o polovinu“, čísla rozměrů) – ne osobní údaje. Proto se věta neposílá doslova ani se
- * nemaskuje celá na `* *`, ale:
- *
- *  * jména dílů a zakázek z této zakázky → `<name>` (předané volajícím: název dokumentu, zakázky),
- *  * odkazy (i s `#fragmentem`) → `<url>`, e-maily → `<email>`, `Bearer …`, JWT, `sb_…` a dlouhé tokeny → `<token>`,
- *  * firmy (Acme Corp, Firma s.r.o., Muster GmbH …) → `<company>`, osoby (Jan Novák, Herr Müller, Mr. Smith) → `<person>`,
- *  * telefony, čísla zakázek, výkresů a dílů (ABC-12345, Z2024A15), cesty a soubory → `#` / `<id>` / `<path>` / `<file.ext>`
- *    (společné `maskProse` z auto-report.ts),
- *  * osamocená polovina UTF-16 → U+FFFD (příjem v PostgreSQL by hlášení trvale odmítl – HL16-6).
+ * Kolo 17b – ROZHODNUTÍ MAJITELE 19. 12. 2026: text hlášení zůstává tak, jak ho uživatel / agent napsal (jména, firmy,
+ * adresy, označení dílů a výkresů i veškerý technický text beze změny). Maskují se JEN tajemství a přímé kontakty –
+ * jedno jádro `redactSecrets` (w25mask17/redact-secrets.ts): tokeny, hesla, tajné části odkazu (?query, #fragment),
+ * e-maily, telefony v jednoznačném tvaru a domovská složka uživatele. Navíc:
+ *  * osamocená polovina UTF-16 → U+FFFD (příjem v PostgreSQL by hlášení trvale odmítl – HL16-6),
+ *  * řídicí znaky → mezera, věta na jeden řádek, ořez po kódových bodech.
  *
  * Výsledek vždy projde kontrolou tajemství příjmu (`parseCadIssue`) – věta s odkazem nebo tokenem už nikdy neshodí
  * kontrolu odpovědi (HL16-2).
  */
-import { maskProse } from "../auto-report";
-import { redactPersonal } from "../w25mask17/redact-personal";
+import { redactSecrets } from "../w25mask17/redact-secrets";
 
 /** osamocené poloviny náhradního páru → U+FFFD (well-formed UTF-16) */
 export function wellFormed(s: string): string {
@@ -29,18 +24,6 @@ export function cutCodePoints(s: string, n: number): string {
   return a.length > n ? `${a.slice(0, Math.max(0, n - 1)).join("")}…` : a.join("");
 }
 
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const SECRET_RES: [RegExp, string][] = [
-  [/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]*/gi, "<url>"],
-  [/\bwww\.[^\s"'<>]+/gi, "<url>"],
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "<email>"],
-  [/\bBearer[ \t]+\S+/gi, "<bearer-token>"],
-  [/\beyJ[\w-]*(?:\.[\w-]*){0,2}/g, "<token>"],
-  [/\bsb_[\w-]+/g, "<token>"],
-  [/\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{20,}\b/g, "<token>"],
-];
-
 /** stejný vzor tajemství jako příjem (issue-report.ts / migrace normalize_report) – pojistka po všech náhradách */
 const SENSITIVE = /\b(?:sb_secret_[\w-]+|Bearer[ \t]+[\w.-]{12,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})\b|https?:\/\/[^\s"'<>]+#[^\s"'<>]+/gi;
 
@@ -50,26 +33,11 @@ export function scrubSensitive(s: string): string {
 }
 
 /**
- * Očištěná věta: tvar věty zůstane, osobní a obchodní údaje ne. `names` = jména dílů / zakázek / souborů této zakázky
- * (nahradí se `<name>` bez ohledu na velikost písmen). Délka nejvýš `max` kódových bodů.
+ * Věta pro hlášení: beze změny kromě tajemství a přímých kontaktů (`redactSecrets`). Délka nejvýš `max` kódových bodů.
+ * `_names` (jména dílů / zakázky) se od kola 17b záměrně nepoužívá – označení dílů se nemaskují (rozhodnutí majitele);
+ * parametr zůstává kvůli volajícím.
  */
-export function redactSentence(text: string, names: readonly string[] = [], max = 600): string {
-  let s = wellFormed(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim();
-  // 1) tajemství a odkazy dřív než cokoli jiného (odkaz s #fragmentem jinak shodí parseCadIssue)
-  for (const [re, to] of SECRET_RES) s = s.replace(re, to);
-  // 2) jména z této zakázky (díl, dokument, zakázka) – nejdelší první
-  for (const n of [...new Set(names.map((x) => x.trim()).filter((x) => Array.from(x).length >= 2))].sort((a, b) => b.length - a.length)) {
-    s = s.replace(new RegExp(`(?<![\\p{L}\\d])${esc(n)}(?![\\p{L}\\d])`, "giu"), "<name>");
-  }
-  // 3) IČ/DIČ, telefony, adresy, firmy, tituly + jméno, řady jmen (kolo 17b, VER16-HL-A: w25mask17/redact-personal.ts)
-  s = redactPersonal(s);
-  // 4) označení dílu / výkresu / zakázky: písmena a aspoň 3 číslice v jednom slově (ABC-12345, Z2024A15, DWG-0042)
-  s = s.replace(/[\p{L}\d]+(?:[-_/][\p{L}\d]+)*/gu, (w) => {
-    const letters = w.match(/\p{L}/gu)?.length ?? 0;
-    const digits = w.match(/\d/g)?.length ?? 0;
-    return letters >= 1 && digits >= 3 && (/[-_/]/.test(w) || letters >= 2) ? "<id>" : w;
-  });
-  // 5) společné maskování volného textu (uvozovky, cesty, soubory, telefony, dlouhá čísla)
-  s = maskProse(s);
-  return cutCodePoints(scrubSensitive(s), max);
+export function redactSentence(text: string, _names: readonly string[] = [], max = 600): string {
+  const s = wellFormed(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim();
+  return cutCodePoints(scrubSensitive(redactSecrets(s)), max);
 }
