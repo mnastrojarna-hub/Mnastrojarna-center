@@ -30,6 +30,7 @@ import { handoverOpenCount } from "../w25msg/open-sync";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { LINK_UNVERIFIED } from "../w25drw5/link-unverified";
+import { linkOkAt } from "../w25verd17/link-ok";
 import { pendingDims } from "../dim-source";
 import { jobBriefChanges } from "../w25a21g/brief-diff";
 import { runStatus } from "./protocol";
@@ -117,7 +118,7 @@ function linkOf(r: ReportPart, rec: HandoverRecord | null): LinkVerdict {
   const last = urls[urls.length - 1] ?? null;
   const lastIdx = (pred: (e: Entry) => boolean) => r.entries.reduce((n, e, i) => (pred(e) ? i : n), -1);
   const iBad = lastIdx((e) => e.code === "share.link-broken" || e.code === "share.stale");
-  const iOk = lastIdx((e) => e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && (!last || e.text.includes(`url=${linkKvUrl(last)}`)));
+  const iOk = lastIdx((e) => e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && (!last || e.text.includes(`url=${linkKvUrl(last)}`)) && linkOkAt(r.entries, r.entries.indexOf(e))); // kolo 17 (verd, AG17-11): ok=1 se ⚠ share.stale téhož ověření není ověření
   // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště = neověřeno, ne „broken“ (obsah nesedí jen u ✗ share.link-broken / ⚠ share.stale)
   const iUnv = lastIdx((e) => e.code === LINK_UNVERIFIED);
   if (iBad >= 0 && iBad > iOk && iBad > iUnv) return "broken";
