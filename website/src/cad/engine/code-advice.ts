@@ -283,7 +283,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "handover.qr-mismatch": A("QR na listu musí vést na ověřený odkaz předání téhož dokumentu: předat odkaz (sdílí, ověří jako příjemce a QR převede), nebo výkres qr smazat; cizí ani neověřený odkaz na list nepatří", "handover"),
   "handover.ready": A(INFO, "handover"),
   "bypass.suspected": A("výstupy CADu a výkresu tvoří jen MNCAD: soubory bez záznamu MNCADu smaž, vytvoř je příkazy MNCADu (export, výkres export, předat pdf step) a předat znovu; co MNCAD neumí, je BLOKOVÁNO a nahlas (mncad report)", "handover"),
-  "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu", "report"),
+  "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se po běhu bez tajemství a kontaktů", "report"),
   "report.off": A("mimo zakázku je hlášení vypnuté (vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně – mncad report); během zakázky se vypnutí neuplatní a hlášení jde dál", "report"),
   "report.on": A(INFO, "report"),
   "report.status": A(INFO, "report"),

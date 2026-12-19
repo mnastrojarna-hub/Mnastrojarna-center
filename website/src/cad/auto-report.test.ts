@@ -8,28 +8,30 @@ import { CAD_ISSUE_ENDPOINT, parseCadIssue, type CadIssueRequest } from "./issue
 /** syntetické tajné údaje – žádný z nich se nesmí objevit v hlášení */
 const SECRET_WORDS = ["Hřídel", "Novák", "Novak", "Firma", "Zakazky", "vykres", "kolo", "Kryt", "Gehäuse", "Müller", "jan", "abcdefghijklmnop", "Tajné", "PROJ", "secretpart", "example"];
 
-const TRICKY: [string, string[]][] = [
-  ['nový díl "Hřídel 2024-A"', ['"*"']],
-  ['otevřít "C:\\Zakazky\\Firma s.r.o\\vykres.step"', ["<file.step>"]],
-  ["otevřít /home/jan/zak/kolo.stp", ["<path>"]],
-  ["kvádr 100 50 20 těleso „Víko Novák“", ["100 50 20", '"*"']],
-  ["nový díl Novak_Kolo", ["*"]],
-  ["sdílet https://example.test/cad/s#abc123", ["<url>"]],
-  ["poznámka jan.novak@firma.example", ["<email>"]],
-  ["poznámka volat +420 777 123 456", ["#"]],
-  ["poznámka zakázka 2024-001537", ["#"]],
-  ["díra 6,8 skrz v 10 20 závit M8", ["6,8", "10 20", "M8"]],
-  ["vysunout 20 k ploše F3", ["F3", "20"]],
-  ["kvádr 10 10 10 # díl pro Firma XY", ["10 10 10"]],
-  ['název "Tajné', ['"*"']],
-  ["vazba shodně e3.a e4.b", ["e3.a", "e4.b"]],
-  ["barva #e03930", ["#e03930"]],
-  ["poznámka Bearer abcdefghijklmnop123", []],
-  ['{"type":"box","name":"Kryt Novák","w":10}', ["10"]],
-  ['new part "Gehäuse Müller"', ['"*"']],
-  ["otevřít PROJ-secretpart.dxf", ["<file.dxf>"]],
-  ["tolerance H7/g6 Ø20 R10 M18×1,5", ["H7/g6", "Ø20", "R10", "M18×1,5"]],
-  ["skica XY: obdélník 40 20 v 0 0", ["XY", "40 20", "0 0"]],
+/**
+ * Kolo 17c – ROZHODNUTÍ MAJITELE 19. 12. 2026: řádek příkazu jde do hlášení CELÝ; maskují se jen tajemství a přímé
+ * kontakty (redactSecrets). [vstup, očekávaný výstup]
+ */
+const TRICKY: [string, string][] = [
+  ['nový díl "Hřídel 2024-A"', 'nový díl "Hřídel 2024-A"'],
+  ['otevřít "C:\\Zakazky\\Firma s.r.o\\vykres.step"', 'otevřít "C:\\Zakazky\\Firma s.r.o\\vykres.step"'],
+  ["otevřít /home/jan/zak/kolo.stp", "otevřít /home/<user>/zak/kolo.stp"],
+  ['otevřít "C:\\Users\\Petr\\x.step"', 'otevřít "C:\\Users\\<user>\\x.step"'],
+  ["kvádr 100 50 20 těleso „Víko Novák“", "kvádr 100 50 20 těleso „Víko Novák“"],
+  ["sdílet https://example.test/cad/s#abc123", "sdílet https://example.test/cad/s#<secret>"],
+  ["poznámka jan.novak@firma.example", "poznámka <email>"],
+  ["poznámka volat +420 777 123 456", "poznámka volat <phone>"],
+  ["poznámka zakázka 2024-001537", "poznámka zakázka 2024-001537"],
+  ["díra 6,8 skrz v 10 20 závit M8", "díra 6,8 skrz v 10 20 závit M8"],
+  ["kvádr 10 10 10 # díl pro Firma XY", "kvádr 10 10 10 # díl pro Firma XY"],
+  ["vazba shodně e3.a e4.b", "vazba shodně e3.a e4.b"],
+  ["barva #e03930", "barva #e03930"],
+  ["poznámka Bearer abcdefghijklmnop123", "poznámka Bearer <token>"],
+  ['{"type":"box","name":"Kryt Novák","w":10}', '{"type":"box","name":"Kryt Novák","w":10}'],
+  ['new part "Gehäuse Müller"', 'new part "Gehäuse Müller"'],
+  ["otevřít PROJ-secretpart.dxf", "otevřít PROJ-secretpart.dxf"],
+  ["tolerance H7/g6 Ø20 R10 M18×1,5", "tolerance H7/g6 Ø20 R10 M18×1,5"],
+  ["skica XY: obdélník 40 20 v 0 0", "skica XY: obdélník 40 20 v 0 0"],
 ];
 
 function run(entries: Partial<Entry>[], o: Partial<RunReport> = {}): RunReport {
@@ -71,18 +73,17 @@ const noSecrets = (s: string) => {
   for (const w of SECRET_WORDS) expect(s.toLowerCase(), `„${w}“ v „${s}“`).not.toContain(w.toLowerCase());
 };
 
-describe("maskCommand – záludné vstupy", () => {
-  it.each(TRICKY)("%s", (input, keep) => {
+describe("maskCommand – řádek celý, jen tajemství a kontakty (kolo 17c)", () => {
+  it.each(TRICKY)("%s", (input, want) => {
     const m = maskCommand(input);
-    noSecrets(m);
-    for (const k of keep) expect(m).toContain(k);
+    expect(m).toBe(want);
     // každý výsledek projde přísnou kontrolou příjmu (bez řídicích znaků, tajemství, odkazů s #)
     expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: { kind: "bug", source: "cli", version: "1", operation: m || "-", expected: "a", actual: "b" } })).not.toThrow();
   });
 
-  it("čísla a klíčová slova zůstanou, název souboru jen s příponou", () => {
+  it("čísla, klíčová slova i název souboru zůstanou", () => {
     expect(maskCommand("rotovat 360 osa Y odebrat")).toBe("rotovat 360 osa Y odebrat");
-    expect(maskCommand('otevřít "a.step"')).toBe('otevřít "<file.step>"');
+    expect(maskCommand('otevřít "a.step"')).toBe('otevřít "a.step"');
   });
 
   it("volný text zádrhele: text zůstane (rozhodnutí majitele, kolo 17b), jen e-mail a domovská složka pryč", () => {
@@ -137,11 +138,11 @@ describe("AutoReporter", () => {
     const r = new AutoReporter({ source: "cli", version: "1", store, transport: t, uuid: ids() });
     const a = await r.observe(bad(), { script, path: "cli" });
     expect(a.sent).toBe(1);
-    expect(a.lines.join("\n")).toContain("MNCAD odeslal anonymizované hlášení");
+    expect(a.lines.join("\n")).toContain("MNCAD odeslal hlášení chyby");
     const b = await r.observe(bad(), { script: script.replace("360", "180"), path: "cli" });
     expect(b.sent).toBe(0);
     expect(b.repeated).toBe(1);
-    expect(b.lines.join("\n")).not.toContain("MNCAD odeslal anonymizované hlášení");
+    expect(b.lines.join("\n")).not.toContain("MNCAD odeslal hlášení chyby");
     expect(t.calls).toHaveLength(1);
     expect(store.data!.seen[Object.keys(store.data!.seen)[0]].count).toBe(2);
   });
@@ -211,8 +212,8 @@ describe("AutoReporter", () => {
     const bypass = t.calls.find((c) => c.p_report.code === "bypass.suspected");
     expect(bypass?.p_report.kind).toBe("blocker");
     expect(bypass?.p_report.actual).toContain("failed=feature.failed");
-    expect(bypass?.p_report.operation).toContain("<file.step>");
-    expect(JSON.stringify(bypass)).not.toContain("hotove");
+    // kolo 17c (rozhodnutí majitele): název souboru zakázky v řádku příkazu zůstane
+    expect(bypass?.p_report.operation).toContain('otevřít "hotove-kolo.step"');
     // jeden běh: selhání na ř. 1, převzatý list na ř. 2
     const t2 = fakeTransport();
     const r2 = new AutoReporter({ source: "http", version: "1", store: memoryStore(), transport: t2, uuid: ids() });

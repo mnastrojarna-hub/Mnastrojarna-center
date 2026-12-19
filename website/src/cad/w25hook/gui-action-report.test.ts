@@ -42,8 +42,8 @@ describe("hlášení chyb akcí GUI", () => {
       expect(s.p_report.kind).toBe("bug");
       expect(s.p_report.source).toBe("browser");
     }
-    // fáze mimo slovník příkazů se maskuje „*“ jako u textového příkazu
-    expect(sent[0].p_report.operation).toBe("export step * · path=gui");
+    // kolo 17c (rozhodnutí majitele): řádek příkazu jde celý, fáze zůstane
+    expect(sent[0].p_report.operation).toBe("export step overeni · path=gui");
     expect(sent[1].p_report.operation).toBe("import step nacteni · path=gui");
     expect(sent[2].p_report.operation).toBe("výkres zprava · path=gui");
     const body = JSON.stringify(sent);

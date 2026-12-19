@@ -3593,8 +3593,8 @@ obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STE
 | `mncad zprava [--out DIR] [--json]` | R24 (kolo 9): znovu zapíše `predani.txt` z podepsaného deníku předání `.mncad-predani.json` (stejný otisk); upravenou nebo cizí zprávu `mncad odpoved` nepřijme (✗ + hlášení `kit.handover-forged`), zastaralou (model se od předání změnil) také ne – předej znovu; `--stop` volá hák Stop kitu (neúspěch = `kit.answer-mismatch`) |
 
 Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI), typ prvku, počty těles a volných ploch a
-příkaz s maskovanými názvy a řetězci (`nový díl "*"`, čísla zůstávají). **Nikdy** soubory, geometrii, názvy, odkazy,
-cesty ani osobní údaje. Volný text zádrhele (`nahlásit "…"`, `mncad report "…"`, MCP `nahlasit`, `--input`, formulář) odejde, jak ho agent napsal – technické údaje (materiály, úpravy, tolerance) i názvy zůstanou, maskují se jen tajemství a kontakty. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
+řádek příkazu tak, jak byl napsán (`poznámka "kalit na 54 HRC"` zůstane celý). **Nikdy** soubory, geometrii ani celé
+protokoly; tajemství a kontakty (tokeny, hesla, tajné části odkazů, e-maily, telefony, domovskou složku) MNCAD zamaskuje. Volný text zádrhele (`nahlásit "…"`, `mncad report "…"`, MCP `nahlasit`, `--input`, formulář) odejde, jak ho agent napsal – technické údaje (materiály, úpravy, tolerance) i názvy zůstanou, maskují se jen tajemství a kontakty. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
 Neodeslané čeká ve frontě (CLI `--out/mncad-reports.json`, prohlížeč localStorage) a odejde příště. První odeslání
 vypíše ℹ oznámení; přísný běh končí řádkem `NEHLÁŠENO: n` – nula znamená, že každá chyba má potvrzené ID.
 V testech, CI, vývojových sestaveních a při `npm run mncad` ze zdrojového stromu se na skutečnou adresu nic neodesílá (jen fronta; vědomě odeslat `MNCAD_REPORT=1`). Formát: /cad/report-api.md.
