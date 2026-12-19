@@ -16,7 +16,7 @@ import { missedOverlap } from "./pair-overlap";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 
 type Shape = r.Shape3D;
-type Entry = { body: Shape | null; result: BuildResult; used: number };
+type Entry = { body: Shape | null; result: BuildResult; used: number; bytes: number };
 
 const cache = new Map<string, Entry>();
 /**
@@ -33,15 +33,97 @@ export async function ensureBody(key: string | undefined): Promise<void> {
   if (s) await partEntry(key, s);
 }
 let tick = 0;
-const MAX = 400;
+/**
+ * Mezipaměť těles dílů – rozpočet podle paměti, ne podle počtu (audit GW-01, P0). Dřív to byla LRU na 400 položek: sestava
+ * s víc než 400 různými díly (R10: 421) při každém průchodu (přestavba, krok pohybu s kolizemi, obálka) vyřadila právě díly,
+ * které za chvíli potřebovala → každý krok stavěl celou sestavu znovu, halda WASM rostla až ke stropu 4 GB a jádro spadlo
+ * („TopAbs_SHAPE“, „table index is out of bounds“); vyřazený díl navíc ztratil geometrii vazby.
+ * Teď: (1) odhad velikosti každého tělesa (plochy, hrany, síť) a rozpočet v bajtech; (2) díly použité v právě běžící operaci
+ * jádra (`asmOpBegin`) se nevyřazují; (3) vyřazuje se dávkově na 80 % rozpočtu; (4) hlídání haldy WASM – blízko stropu se
+ * nejdřív uvolní vše nepoužívané, a když to nestačí, operace skončí srozumitelnou chybou o paměti (jádro se spustí znovu)
+ * místo pádu s poškozenou haldou. Stejné díly (stejný obsah = stejný klíč) sdílejí jedno těleso.
+ */
+export const PART_BUDGET = 1536 * 1048576;
+let budget = PART_BUDGET;
+let cacheBytes = 0;
+/** tick, od kterého jsou díly „používané běžící operací“ (Infinity = žádná operace, nic není chráněno) */
+let opStart = Infinity;
+/** začátek operace jádra: díly, které operace použije, se do jejího konce nevyřadí */
+export function asmOpBegin(): void {
+  opStart = tick + 1;
+  trim(); // díly minulé operace už nejsou chráněné – mezipaměť zpět do rozpočtu
+}
+/** testy: jiný rozpočet (bajty); bez argumentu výchozí */
+export function setPartBudget(bytes = PART_BUDGET): void {
+  budget = bytes;
+  trim();
+}
+export const partCacheStats = () => ({ entries: cache.size, bytes: cacheBytes, budget, builds, evicted });
+let builds = 0;
+let evicted = 0;
+
+/** odhad paměti tělesa v jádře + jeho sítě (B-rep: plochy, hrany, triangulace v OCCT; síť ve workeru) */
+function entryBytes(res: BuildResult): number {
+  const m = res.mesh;
+  const mesh = m ? m.vertices.byteLength + m.normals.byteLength + m.triangles.byteLength + m.faceGroups.byteLength + m.lines.byteLength + m.edgeGroups.byteLength : 0;
+  return 65536 + (res.metrics?.faces ?? 0) * 8192 + (res.metrics?.edges ?? 0) * 2048 + mesh * 2;
+}
+
+function evict(k: string, e: Entry) {
+  e.body?.delete?.();
+  cache.delete(k);
+  cacheBytes -= e.bytes;
+  evicted++;
+}
+
+/** vyřadí nejdéle nepoužité díly mimo běžící operaci, až je obsazeno nejvýš `target` bajtů */
+function evictTo(target: number) {
+  if (cacheBytes <= target) return;
+  const old = [...cache.entries()].filter(([, e]) => e.used < opStart).sort((a, b) => a[1].used - b[1].used);
+  for (const [k, e] of old) {
+    if (cacheBytes <= target) break;
+    evict(k, e);
+  }
+}
 
 function trim() {
-  if (cache.size <= MAX) return;
-  const old = [...cache.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, cache.size - MAX);
-  for (const [k, e] of old) {
-    e.body?.delete?.();
-    cache.delete(k);
+  if (cacheBytes > budget) evictTo(budget * 0.8);
+}
+
+/** halda WASM (bajty) – roste, nikdy se nezmenšuje; strop wasm32 = 4 GB */
+function wasmHeap(): number {
+  try {
+    const oc = r.getOC() as unknown as { HEAPU8?: Uint8Array; wasmMemory?: { buffer: ArrayBuffer } } | undefined;
+    return oc?.HEAPU8?.length ?? oc?.wasmMemory?.buffer.byteLength ?? 0;
+  } catch {
+    return 0;
   }
+}
+const HEAP_SOFT = 3.2 * 1073741824;
+const HEAP_HARD = 3.9 * 1073741824;
+let heapAtFlush = 0;
+let heapProbe: (() => number) | null = null;
+/** testy: náhrada měření haldy */
+export const setHeapProbe = (f: (() => number) | null) => void (heapProbe = f);
+
+/**
+ * Před stavbou dalšího dílu: halda blízko stropu → uvolnit všechny díly mimo běžící operaci (a mezipaměti dvojic kolizí);
+ * roste-li i potom dál a není co uvolnit, skončit chybou „out of memory“ (jádro se spustí znovu se srozumitelnou hláškou)
+ * dřív, než OCCT dostane z `malloc` nulu a poškodí haldu.
+ */
+function heapGuard() {
+  const h = heapProbe ? heapProbe() : wasmHeap();
+  if (h < HEAP_SOFT) return;
+  if (h <= heapAtFlush + 64 * 1048576 && h < HEAP_HARD) return; // od posledního uvolnění halda nevyrostla – uvolněné místo se znovu používá
+  const before = cache.size;
+  evictTo(0);
+  pairCache.clear();
+  boxCache.clear();
+  heapAtFlush = h;
+  if (h >= HEAP_HARD && cache.size === before)
+    throw new Error(`out of memory: CAD kernel heap ${Math.round(h / 1048576)} MB of 4096 MB (${cache.size} parts in use by this operation)`);
+  // rozpočet se zmenší, aby se halda dál nezvětšovala (hrubší režim: díly se častěji staví znovu, ale jádro nespadne)
+  budget = Math.max(64 * 1048576, Math.min(budget, cacheBytes || budget) * 0.5);
 }
 
 function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
@@ -58,12 +140,17 @@ export async function partEntry(key: string, s: ComponentSource, depth = 0): Pro
   }
   // podsestava = složené těleso z jejích komponent (jedna tuhá síť)
   // importované soubory = lehké komponenty (hrubší síť, objem ze sítě) – díly velkých sestav STEP se tak zobrazí rychle
+  heapGuard();
   const res = s.kind === "asm" ? shapeResult(await assemblyShape(s.doc, depth + 1)) : await buildDoc(sourceDoc(s), { light: s.kind === "file" });
+  builds++;
   const { body, ...result } = res;
-  const e: Entry = { body, result, used: ++tick };
+  const e: Entry = { body, result, used: ++tick, bytes: entryBytes(result) };
   // bez dat importu (dorazí s dalším požadavkem) se selhaný díl nezapamatuje
   if (missingBlobs(s.kind === "asm" ? s.doc : sourceDoc(s)).length) return e;
+  const prev = cache.get(key); // souběžná stavba stejného dílu – starší kopii může ještě používat volající, jen se zapomene
+  if (prev) cacheBytes -= prev.bytes;
   cache.set(key, e);
+  cacheBytes += e.bytes;
   trim();
   return e;
 }
@@ -618,6 +705,12 @@ export function cachedBody(key: string): Shape | null {
 export function clearPartCache(): void {
   cache.clear();
   known.clear();
+  cacheBytes = 0;
+  budget = PART_BUDGET;
+  heapAtFlush = 0;
+  opStart = Infinity;
+  builds = 0;
+  evicted = 0;
 }
 
 // ---------------- geometrie ploch pro vazby ----------------

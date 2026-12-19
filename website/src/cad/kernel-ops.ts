@@ -19,7 +19,7 @@ import { makeSmartDrawing } from "./drawing-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
-import { asmEnvelope, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -123,6 +123,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
   try {
     await init();
+    asmOpBegin(); // díly sestavy použité touto operací se do jejího konce z mezipaměti nevyřadí (GW-01)
     switch (m.op) {
       case "init":
         reply(post, m, undefined);
