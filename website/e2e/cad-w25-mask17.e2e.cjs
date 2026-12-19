@@ -105,9 +105,10 @@ async function step(name, fn) {
           const r = x.getBoundingClientRect();
           if (!x.offsetParent || r.width === 0) continue;
           res.visible++;
-          // přední stěna krychle (natočená k divákovi) – střed tlačítka musí trefit ji samu
+          // střed stěny musí trefit krychli samu (stěnu nebo její 3D kontejner), ne překryv skici
           const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          if (top && (x === top || x.contains(top))) res.hit++;
+          const root = x.closest('[data-viewcube]');
+          if (top && (x === top || x.contains(top) || (root && root.contains(top)))) res.hit++;
           else res.hidden.push((x.title || '') + ' ← ' + (top ? (top.getAttribute('data-sketch-narrow-bar') !== null ? 'lišta skici' : top.tagName + '.' + String(top.className).slice(0, 30)) : '-'));
         }
         return res;
