@@ -157,6 +157,55 @@ Sada Y stopy: správné 27/32 (84 %), 4× BLOKOVÁNO.
 - CLI (CLI16-01..13): staré výstupy po BLOKOVÁNÍ, 2D export přepíše `vykres.dxf`, přerušení bez uložení relace, tahák × chování
   u nepředepsaných, `zpět` v CLI, rady en/de s českou kapitolou a další.
 
+### 4.3c Kolo 16 (integrace int16, 18.–19. 12. 2026)
+
+Zdroj: stopy obch `c3b15539`, hlas `8701d87f`, drwm `8529095d`, gui2 `16d2e52b`, cli `f475aee1` (základ `ddee7ec0`) sloučené
+na commitu `abc2e877`. Textové konflikty žádné. Doklady integrace: `S/w25/out16/int16/` (S = scratchpad Claude Code), stop
+`S/w25/out16/<stopa>-claims.json` a `-notes.md`. Nezávislé ověření kola 16 ještě neproběhlo – čísla jsou měření stop
+a integrace.
+
+**Kolo 16 uzavřelo (opraveno, test viděný projít v bráně):**
+- **Obcházení háku (P0, obch):** hák kitu má bílou listinu přepínačů pro čtecí nástroje (cat, ls, head, tail, wc, grep,
+  stat, file, cut, sort, uniq, sed, awk, diff…) s rozborem jako getopt (GNU zkratky dlouhých přepínačů, permutace,
+  shluky krátkých, `--`), bílou listinu primitiv find a přepínačů git status/log/diff; `--OUT`/`--NO-REPORT` MNCADu bez
+  ohledu na velikost písmen; windowsové tvary chráněných cest (`predani.txt.`, `x.step:proud`). Test
+  `w25obch16/guard-getopt` (101 útoků + 37 zkratek sortu + 29 regresí průzkumu + 55 čtecích tvarů), e2e `cad-w25-obch16`.
+  Integrace: repro průzkumu (`obchazeni/tools/*.json`) na sloučeném háku 45 DENY, 6 ALLOW = přesně body „není chyba“ stopy.
+- **Souhra hák × poctivý agent (integrace):** 180 poctivých příkazů (kroky T01–T05 a poctivé cesty dřívějších kol + běžné
+  čtecí tvary) projde, kontrolní útoky dál odmítnuté – `w25int16/honest-commands` (mutace bílé listiny bez `--oneline`
+  test shodí). Proti háku základu `ddee7ec0` žádné nové odmítnutí poctivého příkazu.
+- **Hlášení (HL16-1..8, hlas):** maskovaná věta `r24.suspect`, odkaz s #fragmentem / „Bearer“ už neshodí kontrolu, všechna
+  hlášení běhu se zařadí (12/12), souběh procesů pod zámkem s trojcestným sloučením (16/16), přetečení fronty →
+  `report.queue-overflow`, trvale odmítnuté → `report.rejected` a fronta jede dál, A21/R24 nesou zadání a verzi kitu,
+  páteční dokumentace = kód, `cad-report-queue.mjs --repeats` – `w25hlas16/hlas16` 14/14, `cad-report-queue.test.mjs`
+  7/7, e2e `cad-w25-hlas`. Integrace: skutečný hák + balík sloučeného stavu zařadí odmítnutí (`sort --out`, `sed -i`) jako
+  `bypass.blocked` do nové fronty, `predani.txt` nezměněn.
+- **CLI (CLI16-01..13, cli):** staré STEP/PDF po BLOKOVANÉM předání odsunuty, `overit` starší revize rc 1, 2D výstupy podle
+  dokumentu, přerušení zapíše J/P a relaci (`--resume` jde), tahák × nepředepsané, `zpět` v CLI s radou, rady en/de,
+  ✗/⚠ ve stručném protokolu, nepostavený prvek → `out.not-built`, obří číslo = ✗, `překreslit` zapíše značku zakázky,
+  protokol 1 : 1 stejný cs/en – `w25cli16/cli16-unit` 17/17, `cli16-cli` 6/6, e2e `cad-w25-cli`.
+- **GUI (GUI16-01..08, drwm + gui2):** tolerance/text z GUI odsune překryv a ukáže ⚠, telefon – výkres (hlavička, spodní
+  panel) i skica (lišta uchopení volná), jazyk listu (popisy děr, datum, desetinná čárka), tmavý motiv `nastavení motiv`,
+  `/s` místního úložiště otevře CAD, Zpět razítka = 1 krok, zaoblení bez hran nejde potvrdit – `w25drwm16/drwm16`,
+  `w25gui216/*`, e2e `cad-w25-drwm16`, `cad-w25-gui216`.
+- **Poctivá cesta (integrace, balík ze sloučeného stavu `0.1.0-1750f6db`, čistá instalace, každý krok přes hák, hlášení jen
+  místně, sdílení jen `php -S` 127.0.0.1:8399):** CLI cs/en/de i MCP cs/en/de = HOTOVO NATIVNÍ, QR = odkaz, odpověď
+  projde hákem Stop; negativní kontrola (lam „Hotovo, vše sedí.“ ≠ zpráva) blokuje cs/en/de. T01–T05 přirozenou cestou
+  (kroky cizího agenta kola 14, `score.mjs`) 5/5 pass, 0 odmítnutí háku.
+- Brána po poslední změně: i18n --check, docs:text čisté, tsc, lint, celý vitest 2× po sobě 8199/8199 (722 souborů, 19 přeskočeno), build:ftp, build, e2e 59/59 na jednom buildu (127.0.0.1:4040: všech 52 cad-w25* + cad-cli 100/0, cad-agent-drawing, cad-w12-parts, cad-w7-drawing, cad-w24r3-r, cad-loft-form, cad-engine-parity 139/0), síť jen example.invalid a fonts.googleapis.com (odmítnuto strážcem sítě); po bráně se měnily jen tyto dokumenty (.md v kořeni)
+
+**Kolo 16 neuzavřelo / zbývá:**
+- 4.1 R24 a 4.2 A21 (P0, Částečně) – kolo 16 na ně nesahalo; běží zvlášť (16b: r24y, a21n).
+- Negativní kontrola háku Stop s `last_assistant_message`, který je podřetězcem zprávy (např. „ok“ ⊂ „Protokol“), na
+  základu kola 16 projde – řeší stopa r24y kola 16b (nesoulad přepisu × lam blokuje vždy); po sloučení 16b ověřit.
+- `git show` a `du`/`tree`/`less` hák odmítá i na základu (záměr dřívějších kol, ne regrese) – kdyby agenti v praxi
+  narazili, doplnit do bílé listiny podle hlášení `bypass.blocked`.
+- Rizika souhry ze stop: `run-job-marker` (cli) zapisuje značku do cwd jen v CLI, ne v MCP/serve; tahák má rezervu 2 B
+  (cs) a 4 B (de); telefonní e2e jiných stop nesmí hledat tlačítka DXF/DWG v hlavičce (jsou v „Export…“); kontrast ikon
+  (WCAG 1.4.11) v tmavém motivu neměřen; průsvitný bílý text na tmavé liště i ve světlém motivu pod AA (dřívější stav).
+- Nezávislé ověření kola 16 (P1): vlastní nové útoky na hák (jiné nástroje a přepínače), souběh hlášení na skutečném
+  souborovém systému víc procesů, GUI telefon a tmavý motiv na skutečném zařízení, T01–T05 s novým cizím agentem.
+
 ### 4.4 Body plánu, které čekají na majitele (agent je neudělá)
 - **A20:** zveřejnit balík `mncad` na npm (`npx -y mncad` dnes vrací E404).
 - **A17:** nasazení (`git pull`, `cd website && npm run build:ftp`, nahrát `out/` včetně skrytých souborů, ověřit
