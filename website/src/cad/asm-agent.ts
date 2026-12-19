@@ -6,6 +6,7 @@
  * takže ho lze testovat v Node s náhradním jádrem. Geometrie ploch a řešič vazeb jsou stejné jako v panelu sestavy
  * (seznam ploch: `faceRow` / `sortFaceRows`, vazby: `mateFromPending`, `measureMateIn`, `solveMates`).
  */
+import { shareNumber } from "./w25asm17/bom-number";
 import { copiesText } from "./asm-bulk-text";
 import {
   apply3,
@@ -975,6 +976,9 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       }
       if (textSet) (c as AsmComponent & { textBy?: string }).textBy = "agent";
       doc = { ...doc, components: (doc.components ?? []).map((x) => (x.id === c.id ? c : x)) };
+      // kolo 17 (asm, S17-05): číslo patří dílu – i další výskyty téhož dílu (w25asm17/bom-number.ts)
+      const numShare = p.number !== undefined ? shareNumber(doc, c.id, c0.number, p.number || undefined) : null;
+      if (numShare) doc = numShare.doc;
       let st: Record<string, MateStatus> | undefined;
       let movedOthers: string[] = [];
       let conflict: StaticConflict | undefined;
@@ -988,6 +992,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       } else if (moved) doc = await refreshSprings(doc, env); // bez vazeb: délka pružin podle nové polohy dosedací komponenty
       if (what.length) log.push(tr("✓ komponenta „{0}“: {1}", c0.name, what.join(" · ")));
       if (assumed) log.push(assumed);
+      if (numShare?.shared.length) log.push(tr("  číslo patří dílu – i další výskyty „{0}“: {1}", c0.name, numShare.shared.join(", ")));
+      if (numShare?.kept.length) log.push(tr("⚠ výskyty dílu „{0}“ mají různá čísla ({1} ponechány) – v kusovníku jsou jako různé položky", c0.name, numShare.kept.join(", ")));
       if (movedOthers.length) log.push(tr("  vazby pohnuly: {0}", movedText(doc, movedOthers)));
       if (st && Object.values(st).some((x) => x === "conflict")) log.push(tr("⚠ v sestavě je konflikt vazeb – sestava vazby"));
       const codes = [...matCodes, ...(conflict ? [conflictCode(conflict)] : [])];

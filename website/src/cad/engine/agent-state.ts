@@ -22,6 +22,7 @@ import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
 import { blockedLinkVerdict } from "../w25msg4/blocked-link";
+import { deliveredInRun, deliveredRule } from "../w25k17z/delivered-rule";
 import { docImports, handoverOf, originOf, outputOriginKey, outputOriginOf, type HandoverRecord } from "../provenance";
 import { linkKvUrl } from "./share-content";
 import { resolvedStaleCount } from "../w25jobfix/resolved-open";
@@ -29,6 +30,7 @@ import { handoverOpenCount } from "../w25msg/open-sync";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { LINK_UNVERIFIED } from "../w25drw5/link-unverified";
+import { linkOkAt } from "../w25verd17/link-ok";
 import { pendingDims } from "../dim-source";
 import { jobBriefChanges } from "../w25a21g/brief-diff";
 import { runStatus } from "./protocol";
@@ -116,7 +118,7 @@ function linkOf(r: ReportPart, rec: HandoverRecord | null): LinkVerdict {
   const last = urls[urls.length - 1] ?? null;
   const lastIdx = (pred: (e: Entry) => boolean) => r.entries.reduce((n, e, i) => (pred(e) ? i : n), -1);
   const iBad = lastIdx((e) => e.code === "share.link-broken" || e.code === "share.stale");
-  const iOk = lastIdx((e) => e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && (!last || e.text.includes(`url=${linkKvUrl(last)}`)));
+  const iOk = lastIdx((e) => e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && (!last || e.text.includes(`url=${linkKvUrl(last)}`)) && linkOkAt(r.entries, r.entries.indexOf(e))); // kolo 17 (verd, AG17-11): ok=1 se ⚠ share.stale téhož ověření není ověření
   // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště = neověřeno, ne „broken“ (obsah nesedí jen u ✗ share.link-broken / ⚠ share.stale)
   const iUnv = lastIdx((e) => e.code === LINK_UNVERIFIED);
   if (iBad >= 0 && iBad > iOk && iBad > iUnv) return "broken";
@@ -166,6 +168,7 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   if (r.counts.warnings > 0) return tr("⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový");
   if (v.solid === "unchecked") return tr("platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO");
   if (v.link === "unverified") return tr("odkaz neověřen: odkaz ověřit – teprve pak ho předej");
+  if (deliveredInRun(r.entries)) return deliveredRule(); // kolo 17a (w25k17z/delivered-rule.ts): běh sám předal HOTOVO → „předáno“
   if (v.export !== "none" || v.link === "verified") return tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)") // kolo 13 (msg4): dřív „navíc jen otázky“ – v rozporu s R24;
   return tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
 }

@@ -178,7 +178,7 @@ registerExt({
 });
 
 const FLANGE_PARAMS = [
-  { key: "edges", label: tr("Hrany ohybu"), kind: "edges" as const, hint: tr("rovné hrany obrysu plechu") },
+  { key: "edges", label: tr("Hrany ohybu"), kind: "edges" as const, hint: tr("rovné hrany obrysu plechu; prázdné nebo all = všechny rovné hrany horní plochy") },
   { key: "length", label: tr("Délka příruby"), kind: "number" as const, min: 0.1 },
   { key: "angle", label: tr("Úhel ohybu"), kind: "number" as const, min: 1, max: 180, unit: "°" },
   { key: "radius", label: tr("Vnitřní poloměr"), kind: "number" as const, min: 0, step: 0.5, hint: tr("0 = dle parametrů plechu") },
@@ -235,6 +235,9 @@ async function buildFlange(d: Record<string, unknown>, ctx: ExtBuildCtx, hem: bo
   const t = p.t;
   const edges = (d.edges as number[] | undefined) ?? [];
   if (!edges.length) throw new Error(tr("Vyberte hranu plechu, ze které se má ohyb vytvořit."));
+  // kolo 17 (S17-09): tloušťková hrana / obě strany téže hrany obrysu = ✗ s radou (výchozí hrany doplní engine – w25shdx17/sheet-edges.ts)
+  const bad = (await import("../w25shdx17/sheet-edges")).flangeEdgeProblem(r, ctx.body, edges, t);
+  if (bad) throw new Error(bad);
   const { angle, R, length } = flangeGeometry(d, p, hem);
   if (!(angle > 0 && angle <= (hem ? 270 : 180))) throw new Error(tr("Úhel ohybu musí být 1–180°."));
   if (!(length > 0) && !(hem && d.kind === "teardrop")) throw new Error(tr("Délka příruby musí být kladná."));
@@ -315,7 +318,7 @@ registerExt({
   rollback: true,
   make: (_doc, extra) => ({ edges: (extra?.edges as number[]) ?? [], length: 8, kind: "open", radius: 0, closeAngle: 30, flip: false, position: "bendOutside" }),
   params: [
-    { key: "edges", label: tr("Hrany lemu"), kind: "edges" },
+    { key: "edges", label: tr("Hrany lemu"), kind: "edges", hint: tr("rovné hrany obrysu plechu; prázdné nebo all = všechny rovné hrany horní plochy") },
     { key: "length", label: tr("Délka lemu"), kind: "number", min: 0.1 },
     { key: "kind", label: tr("Typ lemu"), kind: "enum", options: [{ v: "open", l: tr("Otevřený") }, { v: "closed", l: tr("Uzavřený") }, { v: "teardrop", l: tr("Kapka") }] },
     { key: "radius", label: tr("Vnitřní poloměr (otevřený, kapka)"), kind: "number", min: 0, step: 0.5, hint: tr("0 = dle parametrů plechu") },

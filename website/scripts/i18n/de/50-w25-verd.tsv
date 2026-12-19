@@ -1,0 +1,6 @@
+# vlna 25 kolo 17 (stopa verd) – pravdivé verdikty předání: body A21 na výstupu, materiál nedán, revize po doplňku zadání
+K POTVRZENÍ – otevřené body jsou body předání K POTVRZENÍ (A21) nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}	ZU BESTÄTIGEN – die offenen Punkte sind Übergabepunkte ZU BESTÄTIGEN (A21) oder mit „?“ markierte Maße (R23), die Datei trägt den Stempel ARBEITSSTAND: {0}
+Revize výkresu: list „{0}“ vydán jako rev. {1} – {2} (ZÁMĚRNÁ ZMĚNA podle doplňku zadání)	Zeichnungsrevision: Blatt „{0}“ als Rev. {1} herausgegeben – {2} (BEABSICHTIGTE ÄNDERUNG laut Vorgabenachtrag)
+Revize výkresu: list „{0}“ – novou revizi nešlo vydat ({1}); výkres vydat …	Zeichnungsrevision: Blatt „{0}“ – die neue Revision ließ sich nicht herausgeben ({1}); výkres vydat …
+doplněk zadání č. {0}: {1}	Vorgabenachtrag Nr. {0}: {1}
+zadání říká, že materiál není dán („{0}“) – razítko a hmotnost počítají s materiálem „{1}“, který je jen předpoklad: zeptej se uživatele na materiál (R23), nebo ho zapiš do zadání, když ho uživatel zadal	die Vorgabe sagt, dass der Werkstoff nicht angegeben ist („{0}“) – Schriftfeld und Masse rechnen mit dem Werkstoff „{1}“, der nur eine Annahme ist: frage den Benutzer nach dem Werkstoff (R23), oder schreibe ihn in die Vorgabe, wenn der Benutzer ihn angegeben hat

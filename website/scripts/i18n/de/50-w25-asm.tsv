@@ -1,0 +1,19 @@
+# vlna 25 kolo 17 (stopa asm) – sestava: zastaralá kopie, kolize na výkrese, podsestava, prázdný díl, číslo dílu, konflikt vazeb
+  číslo patří dílu – i další výskyty „{0}“: {1}	  die Nummer gehört zum Teil – auch die weiteren Vorkommen von „{0}“: {1}
+{0} (vazba {1}, {2})	{0} (Verknüpfung {1}, {2})
+{0} (vazba {1})	{0} (Verknüpfung {1})
+⚠ výskyty dílu „{0}“ mají různá čísla ({1} ponechány) – v kusovníku jsou jako různé položky	⚠ Vorkommen des Teils „{0}“ haben verschiedene Nummern ({1} beibehalten) – die Stückliste führt sie als verschiedene Positionen
+✓ sestava „{0}“ vložena jako podsestava ({1} komponent){2} – kopie: pozdější změny sestavy „{0}“ se nepromítnou	✓ Baugruppe „{0}“ als Unterbaugruppe eingefügt ({1} Komponenten){2} – Kopie: spätere Änderungen der Baugruppe „{0}“ werden nicht übernommen
+díl „{0}“ nemá těleso (žádný prvek) – kolize s ním nepočítá	Teil „{0}“ hat keinen Körper (kein Feature) – die Kollisionsprüfung berücksichtigt es nicht
+díl „{0}“ nemá těleso (žádný prvek) – v kusovníku je bez objemu a hmotnosti; postav díl a pak sestava obnovit "{0}", nebo komponentu odeber	Teil „{0}“ hat keinen Körper (kein Feature) – in der Stückliste ohne Volumen und Masse; Teil aufbauen und dann baugruppe aktualisieren "{0}", oder die Komponente entfernen
+kolize se počítá z kopie dílu: {0}	Kollision wird aus einer Kopie des Teils berechnet: {0}
+kolize sestavy nevyhodnocena ({0} dvojic) – kolize znovu	Kollision der Baugruppe nicht ausgewertet ({0} Paare) – Kollision erneut
+komponenta „{0}“ vložena do sestavy{1}, ale díl „{0}“ nemá těleso (žádný prvek) – kusovník a kolize s ní nepočítají; postav díl a pak sestava obnovit "{0}"	Komponente „{0}“ in die Baugruppe eingefügt{1}, aber Teil „{0}“ hat keinen Körper (kein Feature) – Stückliste und Kollision berücksichtigen sie nicht; Teil aufbauen und dann baugruppe aktualisieren "{0}"
+komponenta je starší kopie dílu (geometrie): {0} – sestava obnovit	die Komponente ist eine ältere Kopie des Teils (Geometrie): {0} – baugruppe aktualisieren
+sestava „{0}“ je prázdná – nejdřív do ní vložte díly	Baugruppe „{0}“ ist leer – zuerst Teile einfügen
+sestava má skutečnou kolizi ({0}) – oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu	die Baugruppe hat eine echte Kollision ({0}) – Lage oder Geometrie des Teils korrigieren oder einen Arbeitskontakt erfassen (kollision regel …); dann Kollision erneut
+sestavu „{0}“ nelze vložit do sestavy „{1}“ – obsahuje ji (cyklus podsestav)	Baugruppe „{0}“ kann nicht in Baugruppe „{1}“ eingefügt werden – sie enthält sie (Zyklus von Unterbaugruppen)
+vazby se řeší na kopii dílu: {0}	Verknüpfungen werden an einer Kopie des Teils gelöst: {0}
+#!dynamic
+díl „{0}“ nemá těleso – komponenta je prázdná	Teil „{0}“ hat keinen Körper – die Komponente ist leer
+díl je prázdný: nejdřív v něm postav těleso – záložka dílu, prvky – pak sestava obnovit; nebo komponentu odeber	das Teil ist leer: zuerst darin einen Körper aufbauen – Teil-Reiter, Features – dann baugruppe aktualisieren; oder die Komponente entfernen

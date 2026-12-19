@@ -386,6 +386,9 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     await clickTab(p, 'Sestava');
     fc = p.waitForEvent('filechooser', { timeout: 15000 });
     await clickRibbon(p, 'Vložit díl / model');
+    // vlna 25 kolo 17 (S17-14): s jiným otevřeným dílem je to nabídka (Otevřené díly · Ze souboru…)
+    const fromFile = p.getByRole('button', { name: /Ze souboru…/ }).first();
+    if (await fromFile.isVisible({ timeout: 1500 }).catch(() => false)) await fromFile.click();
     await (await fc).setFiles(file);
     await p.waitForTimeout(2500);
     ok((await doc(p)).components.length === c0 + 2, '#8 Vložit díl / model (karta Sestava) vkládá dál');

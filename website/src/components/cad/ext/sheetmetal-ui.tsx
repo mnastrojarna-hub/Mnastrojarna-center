@@ -6,10 +6,11 @@
  */
 import { tr } from "@/cad/i18n";
 import { useEffect } from "react";
-import { cad, type TopologyResult } from "@/cad/client";
+import { cad } from "@/cad/client";
+import { sheetLayout } from "@/cad/w25shdx17/sheet-layout";
 import { getExt, type ExtParam } from "@/cad/ext/registry";
 import { flangeFieldState } from "@/cad/ext/sheetmetal";
-import { bendTable, flangeNumber, flatLayout, flatToDxf, flatToSvg, sheetParamsAt, type EdgeGeom, type EdgeResolver, type FaceResolver } from "@/cad/ext/sheetmetal-flat";
+import { bendTable, flangeNumber, flatToDxf, flatToSvg, sheetParamsAt, type EdgeGeom } from "@/cad/ext/sheetmetal-flat";
 import type { CadDoc, Vec3 } from "@/cad/types";
 import { Num, Seg } from "../props";
 import { registerIcon } from "./icons";
@@ -119,33 +120,7 @@ registerExtUi("sheet.hem", { Form: FlangeForm });
  * (prvek zadaný textem nebo JSON), dopočte je jádro z tělesa před prvkem (`cad.topology`) a pak obnoví model celého dílu.
  */
 async function layoutFromDoc(doc: CadDoc) {
-  const topo = new Map<number, Promise<TopologyResult | null>>();
-  const topoAt = (fi: number) => {
-    if (!topo.has(fi)) topo.set(fi, cad.topology({ ...doc, features: doc.features.slice(0, fi) }).catch(() => null));
-    return topo.get(fi)!;
-  };
-  const resolve: EdgeResolver = async (fi, ei) => {
-    const f = doc.features[fi];
-    if (!f || f.type !== "ext") return null;
-    const edges = (f.data.edges as number[] | undefined) ?? [];
-    const geom = (f.data.edgeGeom as (EdgeGeom | null)[] | undefined) ?? [];
-    const stored = geom[edges.indexOf(ei)];
-    if (stored) return stored;
-    const e = (await topoAt(fi))?.edges[ei];
-    if (!e?.center || !e.dir || !e.length || (e.curve && !/line/i.test(e.curve))) return null;
-    const h = e.length / 2;
-    return { a: [e.center[0] - e.dir[0] * h, e.center[1] - e.dir[1] * h, e.center[2] - e.dir[2] * h], b: [e.center[0] + e.dir[0] * h, e.center[1] + e.dir[1] * h, e.center[2] + e.dir[2] * h] };
-  };
-  const resolveFace: FaceResolver = async (fi, fx) => {
-    const fc = (await topoAt(fi))?.faces[fx];
-    return fc?.planar && fc.center && fc.normal ? { origin: fc.center, normal: fc.normal } : null;
-  };
-  try {
-    return await flatLayout(doc, resolve, doc.features.length, resolveFace);
-  } finally {
-    // jádro po dopočtu drží těleso zkrácené historie – vrátit model celého dílu (výběr ploch, měření)
-    if (topo.size) await cad.build(doc).catch(() => null);
-  }
+  return sheetLayout(doc, cad); // vlna 25 kolo 17 (S17-10): společné s CLI (w25shdx17/sheet-layout.ts)
 }
 
 const safe = (s: string) => (s || "rozvin").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);

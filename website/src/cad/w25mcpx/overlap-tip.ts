@@ -9,5 +9,6 @@ import { tr } from "../i18n";
 
 export function textOverlapTip(): string {
   // vlna 25 kolo 14 (drw5): popis díry jde posunout (`posun="dx dy"`) – dřív rada vedla na neexistující „výkres pohled … poloha …“
-  return tr("kótu odsuňte (výkres upravit <id> odsazení=…), poznámku, text i popis díry posuňte (výkres upravit <id> posun=\"dx dy\"), nebo zvolte větší formát (výkres A2)");
+  // kolo 17a (w25k17z/overlap-layout-fix.ts): formát / měřítko jen jako příkaz ověřený zkouškou – obecné „(výkres A2)“ pryč
+  return tr("kótu odsuňte (výkres upravit <id> odsazení=…), poznámku, text i popis díry posuňte (výkres upravit <id> posun=\"dx dy\")");
 }

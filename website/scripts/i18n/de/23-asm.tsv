@@ -41,7 +41,7 @@ přezdívku „{0}“ už má komponenta „{1}“ – zvolte jinou	die Komponen
 sestava pružina: {0} musí být kladná	baugruppe feder: {0} muss positiv sein
 sestava pružina: délka na doraz {0} mm musí být menší než volná délka {1} mm	baugruppe feder: die Blocklänge {0} mm muss kleiner als die freie Länge {1} mm sein
 sestava pružina: neznámá volba „{0}“ – {1}	baugruppe feder: unbekannte Option „{0}“ – {1}
-sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá	Baugruppe: fügt ein Teil aus einer geöffneten Registerkarte als Komponente ein (Verknüpfungen per Text: baugruppe verknüpfung …, siehe unten); „als "K48"“ = Instanz-Alias – Verweis in Verknüpfungen statt #k, im Baum in [ ], die Stückliste verwendet ihn nicht
+sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie)	Baugruppe: fügt ein Teil aus einer geöffneten Registerkarte als Komponente ein (Verknüpfungen per Text: baugruppe verknüpfung …, siehe unten); „als "K48"“ = Instanz-Alias – Verweis in Verknüpfungen statt #k, im Baum in [ ], die Stückliste verwendet ihn nicht · eine offene Baugruppe wird als Unterbaugruppe eingefügt (Kopie)
 síla {0} N (c {1} N/mm)	Kraft {0} N (c {1} N/mm)
 síla {0} N (max {1} N)	Kraft {0} N (max. {1} N)
 stlačena pod délku na doraz Ln {0} mm (vzdálenost ploch {1} mm, chybí {2} mm)	unter die Blocklänge Ln {0} mm zusammengedrückt (Flächenabstand {1} mm, es fehlen {2} mm)
