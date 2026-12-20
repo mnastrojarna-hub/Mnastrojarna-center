@@ -36,6 +36,7 @@ writeFileSync(resolve("public/cad/dokumentace.md"), md.join("\n"), "utf8");
 // vlna 25 (VS-1, VS-7): závazná pravidla pro agenty s otiskem MNCAD-RULES – jeden zdroj src/cad/agent-strict-policy.ts
 const POLICY = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
 const PATH = await import(new URL("../src/cad/agent-path.ts", import.meta.url).href);
+const REPORT19 = await import(new URL("../src/cad/w25hlaseni19/report-docs.ts", import.meta.url).href); // kolo 19 hlaseni
 const llms = [
   "# Mnástrojárna s.r.o. – nástrojárna a online CAD",
   "",
@@ -81,7 +82,7 @@ for (const [lang, text] of Object.entries(AGENT_STRICT_POLICY)) {
   const suffix = lang === "cs" ? "" : `.${lang}`;
   // cesta před řádek otisku MNCAD-RULES (otisk pravidel se nemění)
   const stamp = text.lastIndexOf("\nMNCAD-RULES ");
-  const withPath = `${text.slice(0, stamp)}\n${PATH.agentPathSection(PATH.pathLang(lang))}\n${text.slice(stamp)}`;
+  const withPath = `${text.slice(0, stamp)}\n${PATH.agentPathSection(PATH.pathLang(lang))}\n${REPORT19.REPORT_DOCS_SECTION[lang] ?? ""}${text.slice(stamp)}`; // kolo 19 hlaseni: oddíl o hlášení mimo otisk pravidel
   writeFileSync(resolve("public/cad", `rezim-pro-agenty${suffix}.md`), withPath, "utf8");
 }
 

@@ -73,6 +73,11 @@ a `claude/mcp.json` jako `.mcp.json` do kořene projektu.
   výstup zachytí sám ze záznamu nástrojů / odpovědi MCP.
 - **Hlášení při zkoušce:** hostitel nastaví `MNCAD_REPORT_URL=http://127.0.0.1:9/` (nebo místní příjem) – fronta
   zůstane v `mncad-out/mncad-reports.json` a nic neodejde do skutečného úložiště hlášení.
+- **Háky z vývojové kopie (kolo 19):** hák `mncad-stop.mjs` / `mncad-guard.mjs` a CLI spuštěné z checkoutu zdrojového
+  repozitáře MNCADu (nebo pod vitestem) na skutečný příjem nikdy nepošlou – ani bez `MNCAD_REPORT_URL`, ani s jiným HOME
+  než při `mncad start`; hlášení zůstane ve frontě s důvodem „vývojová kopie: skutečný příjem vypnut, nastav
+  MNCAD_REPORT_URL“. Při vývoji spouštěj každý příkaz zkoušky, hák i smyčku přes `website/scripts/zkouska.sh <příkaz>`.
+  Kit nainstalovaný z `npx -y mncad` se chová beze změny.
 
 ## 2. Codex
 
