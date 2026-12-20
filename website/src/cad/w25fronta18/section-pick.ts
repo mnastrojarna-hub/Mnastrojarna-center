@@ -5,8 +5,8 @@
  * Řez jde osou rotačního prvku (válec / trubka: rovina, která osu obsahuje), jinak středem obálky tělesa. Rovina mimo
  * obálku se nikdy nevybere: když osa leží mimo těleso (např. jen díra), řez jde středem obálky.
  */
-import type { Vec3 } from "../types";
-import { SECTION_AXIS, sectionAt, type PlaneName } from "../drawing-section";
+import type { PlaneName, Vec3 } from "../types";
+import { SECTION_AXIS, sectionAt } from "../drawing-section";
 
 type Feat = { type: string; axis?: unknown; position?: Vec3; mode?: string };
 export type SectionPick = { plane: PlaneName; offset: number; coord: number; by: "axis" | "center" };
@@ -14,8 +14,9 @@ export type SectionPick = { plane: PlaneName; offset: number; coord: number; by:
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /** rovina a odsazení (konvence skici) výchozího řezu pro díl s obálkou `bbox` */
-export function pickSection(features: readonly Feat[], bbox: [Vec3, Vec3] | null | undefined, plane0: PlaneName = "XZ"): SectionPick | null {
+export function pickSection(features0: readonly unknown[], bbox: [Vec3, Vec3] | null | undefined, plane0: PlaneName = "XZ"): SectionPick | null {
   if (!bbox) return null;
+  const features = features0 as readonly Feat[];
   const inside = (pl: PlaneName, c: number) => c > bbox[0][SECTION_AXIS[pl]] + 1e-6 && c < bbox[1][SECTION_AXIS[pl]] - 1e-6;
   const rot = features.find((f) => (f.type === "cylinder" || f.type === "tube") && f.mode !== "cut" && f.position && typeof f.axis === "string");
   if (rot) {

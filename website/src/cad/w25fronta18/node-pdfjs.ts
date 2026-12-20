@@ -12,6 +12,7 @@ let cached: Promise<{ lib: PdfJs; docOptions: Record<string, unknown> }> | null 
 export function nodePdfJs(): Promise<{ lib: PdfJs; docOptions: Record<string, unknown> }> {
   cached ??= (async () => {
     const g = globalThis as { pdfjsWorker?: unknown };
+    // @ts-expect-error – pdfjs-dist nemá k workeru deklarace typů (modul se jen předá pdf.js jako falešný worker)
     if (!g.pdfjsWorker) g.pdfjsWorker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
     const lib = (await import("pdfjs-dist/legacy/build/pdf.mjs")) as unknown as PdfJs;
     return { lib, docOptions: { verbosity: 0, disableFontFace: true, useSystemFonts: false, isEvalSupported: false } };
