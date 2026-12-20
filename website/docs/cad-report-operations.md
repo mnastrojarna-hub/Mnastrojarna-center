@@ -117,3 +117,10 @@ Je-li fronta prázdná, pracovní kopie nevznikne. Selže-li asistent po založe
 2. Otevřete návrh PR s popisem opravy a výsledkem zkoušek. Do souborů, popisu PR ani výpisů CI nevkládejte frontu, původní texty, interní ID, pracovní cesty, zákaznická data ani tajemství. Syntetickou reprodukci lze přiložit po kontrole obsahu.
 3. V soukromé frontě označte přijatý případ `triaged`: hlavní cesta (čtvrteční noční úloha) tokenem `node website/scripts/cad-report-queue.mjs --set-status triaged --id <uuid>`, záložní cesta přes `psql` funkcí `cad_agent_set_report_status` s oddělenou rolí `cad_agent_report_maintainer`. Stav `resolved` patří ověřené přijaté opravě, `dismissed` posouzenému nerelevantnímu případu nebo duplikátu. Odůvodnění uchovávejte v soukromé frontě. Neověřený případ ponechte `new`.
 4. Správce při týdenním vydání schválí a sloučí ověřené PR. Sestaví a publikuje web standardním postupem. Migraci zavádí samostatně podle [postupu projektu CAD](../../supabase-cad/README.md). Časovač nastaví po potvrzení migrace, soukromého čtení a přihlášení asistenta.
+
+## Třídění podle oprav kola 19 (stopa vstup)
+
+- `motion.video-format` (⚠ „CLI neumí kódovat WebM – uloženo animované PNG“) z verzí do kola 18: ověřená náhrada už je ℹ a nehlásí se; starší hlášení s úplným počtem snímků označte `triaged` → `dismissed` „není chyba – ověřená náhrada APNG, od kola 19 ℹ“. Hlášení s „obraz se nemění“ zůstává skutečným nálezem.
+- `asm.faces-truncated` a navazující `op.failed` „nic neodpovídá Ø…“ u vazby / pohybu: od kola 19 sestava čte plochy dílu celé – po ověření syntetickou reprodukcí `resolved`.
+- `host.app-only` + `op.failed` „připojte soubor … --files“ u PDF předlohy: od kola 19 jen jedna chyba s přechodem do prohlížeče; chybějící soubor `file.missing`, jiný formát `reference.unsupported` (nový kód).
+- `drawing.output-mismatch` „znaky, které vložené písmo nemá … □ / ⌑“ a `drawing.note-title-data` „C11–C13 obsahuje materiál“: od kola 19 projdou.

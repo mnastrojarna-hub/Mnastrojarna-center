@@ -111,7 +111,7 @@ async function writeMotionVideo(ctx: Parameters<OpHandler<"asm">>[1], d: CadDoc,
     return;
   }
   const f = await ctx.host.files.write({ name: out.file.name, mime: out.file.mime, data: out.file.data, doc: d.name, format: out.file.format });
-  if (out.level === "warn" && kind === "webm") coded(ctx, "motion.video-format", { args: [out.text.replace(/^⚠\s*/, "")] });
+  if (out.level === "warn" && kind === "webm") coded(ctx, "motion.video-format", (await import("../../w25vstup19/video-substitute")).videoFormatEntry(out)); // N19-11: ověřená náhrada = ℹ
   else say(ctx, out.text);
   // RPL-POH-media: soubor v textu odpovědi jako v aplikaci (název, velikost, počet snímků, SHA-256 – týž kód motion.export a
   // tatáž data jako záznam běhu z panelu Pohyb, components/cad/run-host.ts `mediaIntoRun`); dřív jen řádek F (název, B)

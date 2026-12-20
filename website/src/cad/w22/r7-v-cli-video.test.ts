@@ -66,6 +66,11 @@ describe("bod 13: video a snímky pohybové studie v CLI (bez prohlížeče)", a
     const codes = r.entries.map((e) => e.code);
     expect(codes).not.toContain("host.app-only");
     expect(codes).toContain("motion.video-format");
+    // kolo 19 (N19-11): ověřená úplná náhrada není zádrhel – ℹ (dřív ⚠ s radou „nic neopravuj“, automaticky hlášené) + nabídka formátů
+    const vf = r.entries.find((e) => e.code === "motion.video-format")!;
+    expect(vf.level).toBe("note");
+    expect(vf.text).toMatch(/pohyb export png/);
+    expect(vf.text).toMatch(/MP4/);
     const f = host.files.files.get("Studie V-pohyb-video.png");
     expect(f?.file).toMatchObject({ format: "apng", doc: "Studie V" });
     const a = readApng(f!.data);

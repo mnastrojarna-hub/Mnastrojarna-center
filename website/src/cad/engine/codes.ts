@@ -290,6 +290,8 @@ export const CODES = [
   { code: "drawing.ref-unverified", level: "warn", key: "list {0}: {1}" },
   // protokol 1 : 1 s položkami NESHODA / CHYBÍ (pracovní – neověřeno)
   { code: "reference.unverified", level: "warn", key: "předloha: {0}" },
+  // kolo 19 (N19-18, w25vstup19/reference-input.ts): soubor předlohy je jiný formát než výkres / fotografie
+  { code: "reference.unsupported", level: "error", key: "předloha „{0}“: formát {1} předloha nečte – podporuje výkres DWG, DXF, PDF a fotografii / sken (PNG, JPG, WebP, GIF)" },
   // výstupní brána výkresu (vlna 24, R18–R21 – cad/drawing-outgate.ts, drawing-outcheck.ts, drawing-dimrules.ts): soubor
   // přečtený zpět neodpovídá listu (✗, export agenta odmítnut), ověřeno (ℹ), stav výstupu pracovní (⚠) / hotovo (ℹ);
   // funkční kóta v závorce a uzavřený / rozporný řetězec kót (agent ✗, člověk ⚠ – úroveň u záznamu)

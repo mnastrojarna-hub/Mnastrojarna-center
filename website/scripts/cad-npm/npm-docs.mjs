@@ -175,6 +175,8 @@ export function readmeMd(version) {
     "",
     "Exit codes: 0 OK · 1 ✗ · 2 strict STOP · 3 usage/file · 4 crash · 5 timeout · 6 memory · 130 interrupted.",
     "",
+    "Inputs: a PDF / DWG / DXF original goes in with `--files DIR` (a missing file = `file.missing` with the list of inputs, another format = `reference.unsupported`). `motion export webm` writes a verified animated PNG (ℹ `motion.video-format`; MP4 / GIF are not made by the CLI, `motion export png` gives a timed PNG sequence).",
+    "",
     "## Licenses",
     "",
     "- **Program** (`mncad.mjs`, `agent-kit/`): `LICENSE.txt` – free for personal and commercial use, redistribution unmodified, © Mnástrojárna s.r.o.",

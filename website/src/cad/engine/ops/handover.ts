@@ -199,7 +199,14 @@ async function redraw(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "redraw" }>): 
   if (runOf(ctx).doc.reference?.name !== cmd.file) {
     await sub(ctx, `předloha "${cmd.file}"`);
     // rozpor uvnitř předlohy (kusovník × razítko) hlásí načtení jako ✗, ale předloha je připojená – rozhoduje, zda je v dokumentu
-    if (!runOf(ctx).doc.reference) throw new Error(tr("{0}: předlohu „{1}“ se nepodařilo načíst – připojte soubor (konzole → Připojit soubor…, CLI --files) a zopakujte {0} \"{1}\"", head, cmd.file));
+    if (!runOf(ctx).doc.reference) {
+      // kolo 19 (N19-18): chybějící soubor, nepodporovaný formát a PDF bez pdf.js už má řádek výše jedinou chybu s radou –
+      // žádné druhé ✗ „připojte soubor“ (u host.app-only by bylo v rozporu: připojení funkci prohlížeče nezpřístupní)
+      const { refInputIssue } = await import("../../w25vstup19/reference-input");
+      const { inputFile } = await import("./reference");
+      if (refInputIssue(cmd.file, await inputFile(ctx.host.inputs, cmd.file), ctx.host.inputs.list(), !!ctx.host.pdfjs)) return;
+      throw new Error(tr("{0}: předlohu „{1}“ se nepodařilo přečíst (důvod v řádku výše) – opravte nebo vyměňte soubor a zopakujte {0} \"{1}\"", head, cmd.file));
+    }
   }
   if (!runOf(ctx).doc.refList?.items?.length) await sub(ctx, "předloha soupis");
   const doc = runOf(ctx).doc;

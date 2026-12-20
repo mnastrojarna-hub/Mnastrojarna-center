@@ -62,6 +62,16 @@ footer and in Help → About (a page older than the deployed web is flagged).
   overwrites the general tolerances of the title block.
 - `--max-mem` above the machine / cgroup memory (also `0`) is lowered to 85 % of it (stderr note): out of memory is
   ✗ `run.memory`, not exit code 137; `run.killed` reports carry the process memory (`rss=…MB`).
+- Assemblies read every face of a part for mates (was the first 400): a cylinder Ø42 beyond face 400 is found, the hinge and
+  the following motion work; edges and general faces are read lazily, and a failed pick says "only part of the part was
+  searched (400 of N edges)" or "searched the whole part (N faces)". ⚠ `asm.faces-truncated` only above 20 000 faces.
+- Originals (`předloha`, `vymodelovat podle`, `překreslit`): one error with one advice – missing file ✗ `file.missing`,
+  unsupported format ✗ `reference.unsupported` (new code), PDF in a host without pdf.js ✗ `host.app-only` with the way to
+  the browser with the same job; no second "attach the file via --files" error.
+- `motion export webm` in the CLI: the verified animated PNG is ℹ `motion.video-format` with the format offer (was ⚠ and
+  was reported as friction); ⚠ only when frames do not move.
+- Legitimate input: the square signs □ ⌑ are drawn with lines in PDF (was ✗ "font has no glyph"), a position range
+  "C11–C13" is no longer taken for steel C11; typographic dashes and full coordinate precision pass unchanged.
 
 ## 2026-12 (wave 25, round 18)
 
