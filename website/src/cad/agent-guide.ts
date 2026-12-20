@@ -1482,6 +1482,16 @@ ukazuje \`window.mncad.exports()\`. CLI \`--progress\` vypisuje fáze jménem (\
 r\\X\\B7a1b2c3'),…)\`). Záznam exportu v dokumentu (\`exporty\`, panel Výstupy) nese úlohu – stav, čas \`⏱ 0,4 s\`, fáze a
 kontrolu (\`kontrola ✓\` jen s provedenou kontrolou) – a revizi EXPORTOVANÉHO modelu: změní-li se model během exportu,
 záznam je hned zastaralý. Selhání převodu řekne fázi, zprávu jádra a stav modelu (těleso, prvky s chybou).
+**Export bez zbytečné práce (vlna 25 kolo 19):** přehrání deníku zakázky před exportem (štítek NATIVNÍ) díl podruhé
+nestaví – prvky přehrání shodné s modelem převezmou jeho stavbu (dřív dvě sekvence \`build 1/N … N/N\`). Přesná kontrola
+téže geometrie (otisk BREP + verze jádra + metoda) se nepočítá znovu – řádek pak končí „· výsledek z mezipaměti (stejná
+geometrie, jádro i metoda)“; jiná geometrie = nový výpočet. Výsledek kontroly souboru nese otisk souboru: JSON
+\`files[].check.sha256\` = \`files[].sha256\` (jiný soubor = jiná kontrola). Dojde-li jádru paměť (halda WASM u stropu 4096 MB,
+i průvodní „table index is out of bounds“ / „Unsupported topology type“), ✗ \`run.crash\` řekne „out of memory – jádru CAD
+došla paměť (halda … MB z 4096 MB); nejde o vadu topologie modelu“ s postupem: export po podsestavách nebo dílech, zavřít
+ostatní dokumenty. Zápis STEP ořízne p-křivku sdílenou dvěma hranami na rozsah hrany (šikmý otvor přes zaoblení – soubor
+po načtení přesně platný bez navýšení tolerance). Neplatné těleso jen z importu: ✗ \`solid.invalid\` řekne, že vadu má
+vstupní soubor (\`data.source\` = \`import\`), ne prvek stromu.
 
 ### Plech – tvářecí nástroje a křížový zlom (\`plech …\`, EN \`sheet …\`, DE \`blech …\`)
 
