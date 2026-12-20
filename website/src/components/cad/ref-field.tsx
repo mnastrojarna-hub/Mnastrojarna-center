@@ -7,6 +7,7 @@
  *  – zvolit z nabídky pravého tlačítka / tlačítka ⋯ (střed hrany, střed kružnice, mezi dvěma body, průsečík…).
  * Výběr v 3D směruje aplikace přes `RefPickContext`.
  */
+import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { askNumber } from "./ask-dialog";
 import { tr } from "@/cad/i18n";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -284,19 +285,13 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
 
 const selectCls = "w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px] outline-none focus:border-brand";
 
-function NumIn({ label, value, onChange, suffix = "mm", min, step = 1 }: { label: string; value: number; onChange: (v: number) => void; suffix?: string; min?: number; step?: number }) {
-  const [t, setT] = useState(String(value).replace(".", ","));
-  useEffect(() => setT(String(Math.round(value * 1e4) / 1e4).replace(".", ",")), [value]);
-  const commit = () => {
-    const v = Number(t.replace(",", "."));
-    if (Number.isFinite(v)) onChange(min != null ? Math.max(min, v) : v);
-    else setT(String(value));
-  };
+function NumIn({ label, value, onChange, suffix = "mm", min }: { label: string; value: number; onChange: (v: number) => void; suffix?: string; min?: number; step?: number }) {
+  // kolo 18 gui: společné pole NumField – vzorce, chyba u pole (dřív se pod mezí tiše dosadila mez / neplatné tiše vrátilo)
   return (
     <label className="block">
       <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
       <span className="flex items-center rounded-lg border border-ink-700/12 bg-white pr-2 focus-within:border-brand">
-        <input className="w-full bg-transparent px-2 py-1.5 text-[13px] outline-none" value={t} step={step} onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
+        <NumField className="w-full bg-transparent px-2 py-1.5 text-[13px] outline-none" aria-label={label} value={value} min={min} live={false} format={(v) => String(Math.round(v * 1e4) / 1e4).replace(".", ",")} onValue={onChange} />
         <span className="text-[11px] text-ink-700/45">{suffix}</span>
       </span>
     </label>

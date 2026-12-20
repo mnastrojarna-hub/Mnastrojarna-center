@@ -4,6 +4,7 @@
  * Výkresové prostředí (jako list výkresu v ZW3D / Inventoru): vlevo nastavení listu, pohledů, řezu,
  * kót a razítka; uprostřed živý náhled listu (kolečko = zoom, tažení = posun); nahoře export PDF / DWG / DXF / SVG / tisk.
  */
+import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { cadLocale, tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice"; // B10d: upozornění listu radí tlačítka / panely místo textových příkazů
 import { saveFile } from "@/lib/save-file";
@@ -136,10 +137,9 @@ const OPTS_KEY_V1 = "mn-cad-drawing-opts-v1";
 
 // ---------- kóty: čísla a odsazení ----------
 const fmtN = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());
+// kolo 18 gui: i vzorec (15-5, 2*12,5, (40-2)/2, proměnné modelu)
 const parseNum = (t: string): number | null => {
-  const x = t.trim().replace(",", ".");
-  if (!x) return null;
-  const n = Number(x);
+  const n = numText(t);
   return Number.isFinite(n) ? n : null;
 };
 const fmtOffset = (n: number) => (Math.round(n * 10) / 10).toLocaleString(cadLocale(), { useGrouping: false });
@@ -1201,7 +1201,12 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       case "text": {
         const v = await ask("text", e);
         if (!v?.text) return setAnnPts([]);
-        const size = Number(v.size) || 3.5;
+        const sz = numText(v.size ?? ""); // kolo 18 gui: i vzorec; neplatné zadání se tiše nenahradí výchozí výškou
+        if (v.size?.trim() && !(sz > 0)) {
+          flash(tr("Výška písma „{0}“ není kladné číslo ani platný vzorec – text nevložen.", v.size));
+          return setAnnPts([]);
+        }
+        const size = sz > 0 ? sz : 3.5;
         // C2: volný text patří do bloku nad razítkem (R4) – výchozí umístění; „kam jsem klikl“ jen na výslovné přání
         const at = v.here === "1" ? raw : notesBlockAt(res, ann, size);
         if (v.here !== "1") flash(tr("Text vložen do bloku nad razítkem (výchozí umístění poznámek) – posunout ho můžete výběrem a tažením."));
@@ -2276,7 +2281,7 @@ function DimBox({ x, y, title, suffix, offset, offsetLabel, onChange, onOk, onCa
       </label>
       <label className="block">
         <span className={cap}>{offsetLabel}</span>
-        <input data-dim-offset value={offset} inputMode="decimal" onChange={(e) => onChange({ offset: e.target.value })} onKeyDown={onKey} className={cn(inputCls, "font-mono")} />
+        <input data-dim-offset value={offset} inputMode="decimal" onChange={(e) => onChange({ offset: e.target.value })} onBlur={formulaCommitProps(offset, (t) => onChange({ offset: t })).onBlur} onKeyDown={onKey} className={cn(inputCls, "font-mono")} />
       </label>
       <p className="text-[10.5px] leading-snug text-ink-700/50">{tr("Další klik do výkresu pokračuje (hodnoty zůstanou) · Enter potvrdí · Esc ponechá výchozí · později lze upravit v seznamu")}</p>
     </div>
@@ -2290,8 +2295,10 @@ function OffsetInput({ value, title, onCommit }: { value: number; title: string;
   useEffect(() => setT(shown), [shown]);
   const commit = () => {
     const n = parseNum(t);
-    if (n != null && t !== shown) onCommit(n);
-    else setT(shown);
+    if (n != null && t !== shown) {
+      onCommit(n);
+      setT(fmtOffset(n));
+    } else setT(shown);
   };
   return <input data-dim-list-offset value={t} inputMode="decimal" title={title} aria-label={tr("Odsazení kóty")} onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className="w-10 shrink-0 rounded border border-ink-700/15 px-1 py-0.5 text-right font-mono text-[10.5px]" />;
 }
@@ -2514,17 +2521,11 @@ function TextInput({ value, onChange, onBlur, placeholder }: { value: string; on
   return <input className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />;
 }
 
+// kolo 18 gui: společné pole NumField – vzorce, chyba u pole (dřív se neplatné zadání tiše vrátilo)
 function NumInput({ value, onChange, suffix }: { value: number; onChange: (v: number) => void; suffix?: string }) {
-  const [t, setT] = useState(String(value));
-  useEffect(() => setT(String(value)), [value]);
-  const commit = () => {
-    const n = Number(t.replace(",", "."));
-    if (Number.isFinite(n)) onChange(n);
-    else setT(String(value));
-  };
   return (
     <span className="flex items-center rounded-md border border-ink-700/15 focus-within:border-brand">
-      <input className="w-full min-w-0 bg-transparent px-2 py-1 font-mono text-[12.5px] outline-none" value={t} inputMode="decimal" onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
+      <NumField className="w-full min-w-0 bg-transparent px-2 py-1 font-mono text-[12.5px] outline-none" value={value} live={false} onValue={onChange} />
       {suffix && <span className="pr-2 font-mono text-[11px] text-ink-700/40">{suffix}</span>}
     </span>
   );

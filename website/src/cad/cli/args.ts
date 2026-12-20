@@ -10,7 +10,7 @@
  *             [--allow-host jméno,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de]
  * mncad report --input <report.json|-> [--lang cs|en|de]
  * mncad report "popis zádrhele" [--out DIR] · mncad report --flush [--out DIR] · mncad report --status [--out DIR]
- * mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json] [--lang cs|en|de]
+ * mncad help · mncad help guide · mncad help commands · mncad help cheat · mncad help search <slova> · mncad version · mncad selftest [--json] [--lang cs|en|de]
  * ```
  *
  * Volby jsou anglicky (zvyk příkazové řádky), texty chyb v jazyce `--lang` (jinak `MNCAD_LANG`, jinak čeština). Chyba použití
@@ -452,7 +452,8 @@ export function usageText(): string {
     "  mncad zprava [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',
-    "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
+    "  mncad help · mncad help guide · mncad help commands · mncad help cheat · mncad help search <slova>", // kolo 18 gui (NPM-04): nápověda jako samostatné příkazy
+    "  mncad version · mncad selftest [--json]",
     "  mncad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] · mncad kit [claude|codex|all] [--dir DIR] [--force] · mncad end",
     '  mncad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]',
     "",

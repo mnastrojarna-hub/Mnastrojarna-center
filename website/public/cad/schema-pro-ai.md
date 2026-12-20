@@ -1,5 +1,9 @@
 # Mnástrojárna CAD – rozhraní pro AI agenty a automatizaci
 
+> **První cesta: `npx -y mncad`** – balík npm https://www.npmjs.com/package/mncad, bez instalace:
+> `npx -y mncad start model "Deska" --out mncad-out` → `npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out`;
+> MCP server `npx -y mncad mcp`; nápověda `npx -y mncad help`, `help guide`, `help commands`, `help cheat`, `help search <slova>`.
+>
 > **Začněte tahákem (≤ 5 kB):** https://www.mnastrojarna.cz/cad/tahak.md (EN tahak.en.md, DE tahak.de.md), v konzoli
 > `nápověda tahák` (EN `help cheatsheet`, DE `hilfe spickzettel`), v CLI `mncad help cheat`. **Hledání v tomto návodu,
 > v tabulce příkazů a v příručce:** `nápověda hledat záložky` (EN `help search tabs`, DE `hilfe suchen registerkarten`;
@@ -3807,6 +3811,37 @@ v JSON `agent.advice`). JSON (`--json`, `{ protocol: "json" }`) nese totéž v p
 V běhu s `předat` je `open=` přesně počet „Otevřené body (N)“ předávací zprávy (tentýž seznam); běh, který zapsal jen uložený projekt `.mncad`, má `export=none` (projekt není výrobní výstup).
 
 Nový proces MCP serveru (restart klienta) se při prvním nástroji naváže na zakázku ve výstupní složce sám (ℹ „MCP: navázáno na zakázku …“) – `start` znovu nevolej.
+
+## Stav práce krok za krokem a zdroj každé kóty (NATIVNÍ + K POTVRZENÍ)
+
+Pět stavů jde po sobě a **žádný nezaručuje další** – `cmd=ok solid=valid export=ok` může být pořád K POTVRZENÍ:
+
+| Stav | Kde ho poznáš | Co znamená a co ne |
+| --- | --- | --- |
+| příkaz proběhl | J `cmd=ok` (`fail` = ✗ na řádku, `stop` = přísný režim zastavil) | všechny řádky se provedly; o tělese nic neříká |
+| platné těleso | J `solid=valid`, řádek D `valid=1` | jádro těleso zkontrolovalo; o souboru ani rozměrech nic neříká |
+| ověřený STEP | řádek F `step … check=ok`, J `export=ok` | STEP se zapsal, znovu načetl a prošel kontrolou; o výkresu ani zadání nic neříká |
+| výkres – ověřený výstup | ℹ `drawing.output-verified`, stav výstupu HOTOVO / PRACOVNÍ | PDF zpětně přečteno (kóty, šipky, texty); **schválení** výkresu je věc člověka – MNCAD nic neschvaluje, list s otevřeným bodem nese razítko PRACOVNÍ |
+| předání | `předat` → Stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO, J `verified=1 open=0` | jen HOTOVO je hotová práce; odpověď uživateli = `predani.txt` beze změny |
+
+**Proč se soubor uloží i při STOP / chybě.** Přísný STOP je atomický: výstupy `--formats` ani odkaz se nezapíšou
+a relace se nezmění (ℹ `session.not-saved` / `session.kept`) – `.mncad` ve výstupní složce tak zůstane **poslední
+platná revize** (z `mncad start` nebo z posledního běhu bez STOP). Zapíše se ale fronta hlášení
+`mncad-reports.json` a záloha zakázky: chyba se nesmí ztratit a zakázka musí jít poznat i po pádu – přesně to žádá
+pravidlo 2 (ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas). Běh bez přísného režimu s ✗ zapíše relaci
+`session.mncad-ws` (další běh pokračuje `--resume`), ale výrobní výstupy ne (⚠ `out.not-built`). Uložený soubor
+tedy znamená „je z čeho pokračovat“, nikdy „hotovo“.
+
+**Nativní díl → nový strom → zdroj každé kóty (A21).** Díl postavený příkazy MNCADu v zakázce má nový strom bez importu
+a po přehrání deníku štítek **NATIVNÍ**. Původ a zdroj kót jsou ale dvě různé osy: NATIVNÍ říká, **kde** geometrie
+vznikla (postavil ji MNCAD, ověřeno přehráním); zdroj kóty říká, **odkud je číslo**. `kóty zdroje` vypíše u každé
+kóty aN zdroj – `model` znamená „přečteno z nativního stromu“ (výkres = model), ne „to chtěl uživatel“. Číslo, které
+agent napsal do příkazu (`kvádr 120 60 8`) a které není v zadání ani v předloze, je v nativním stromu, ale bez zdroje:
+`předat` ho vypíše jako „doplněno agentem“ / „rozměr bez zdroje“ a stav je **NATIVNÍ + K POTVRZENÍ** = geometrie
+poctivě z MNCADu, rozměry ještě nepotvrdil uživatel. **Čísla z nativního stromu nikdy nepřepisuj do tvrzení uživatele**
+jen proto, aby vyšlo HOTOVO – žádné `zadání "…"` s čísly, která uživatel neřekl, žádné `kóta aN zadal uživatel "…"`
+bez skutečného pokynu. Zadání se zapisuje doslova; seznam K POTVRZENÍ jde uživateli v podepsané zprávě a ten ho potvrdí
+(pak `zadání doplnit "…"` doslova jeho slovy).
 
 ## Doklad původu – štítek NATIVNÍ – `zakázka ověřit`, `zakázka deník`, `mncad overit`
 

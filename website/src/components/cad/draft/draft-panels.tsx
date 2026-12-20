@@ -4,6 +4,7 @@
  * Panely 2D výkresu: správce hladin (jako AutoCAD LAYER) a panel vlastností (společné vlastnosti výběru +
  * geometrie entity; bez výběru aktuální vlastnosti nových entit a nastavení výkresu). Výběr barvy ACI / pravé barvy.
  */
+import { numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -445,7 +446,7 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
 }
 
 function NumInput({ value, onCommit }: { value: number | null; onCommit: (v: number) => void }) {
-  return <TextInput key={String(value)} value={value === null ? "" : String(value)} mono onCommit={(raw) => { const v = Number(raw.replace(",", ".")); if (Number.isFinite(v)) onCommit(v); }} />;
+  return <TextInput key={String(value)} value={value === null ? "" : String(value)} mono onCommit={(raw) => { const v = numText(raw); if (Number.isFinite(v)) onCommit(v); }} />;
 }
 
 function TextInput({ value, onCommit, mono, ...rest }: { value: string; onCommit: (v: string) => void; mono?: boolean; "data-field"?: string }) {

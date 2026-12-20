@@ -1,5 +1,6 @@
 "use client";
 
+import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
@@ -40,7 +41,11 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   // a platí poslední platný krok; `base` = krok, ke kterému zápis patří (Obnovit výchozí / Import ho přepíšou)
   const [gridRaw, setGridRaw] = useState<{ text: string; base: number } | null>(null);
   const gridShown = gridRaw && gridRaw.base === draft.gridStep ? gridRaw.text : String(draft.gridStep);
-  const gridParse = (t: string) => (/^\s*\d+(?:[.,]\d+)?\s*$/.test(t) ? Number(t.replace(",", ".")) : NaN);
+  // kolo 18 gui: i vzorec (10/4, 2*1,25); záporné nebo neplatné = NaN (hláška u pole)
+  const gridParse = (t: string) => {
+    const v = numText(t);
+    return v >= 0 ? v : NaN;
+  };
   const gridBad = !(gridParse(gridShown) <= 1000);
   const apply = () => {
     onChange(draft);
@@ -234,6 +239,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                   data-settings-grid-step
                   value={gridShown}
                   aria-invalid={gridBad}
+                  {...formulaCommitProps(gridShown, (t) => setGridRaw({ text: t, base: draft.gridStep }))}
                   onChange={(e) => {
                     const t = e.target.value;
                     const v = gridParse(t);
@@ -324,7 +330,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               />
               <StorageSettings />
               <Field label={tr("Počet nedávných souborů")}>
-                <input type="number" min={1} max={30} step={1} data-settings-recent-limit value={draft.recentLimit} onChange={(e) => set("recentLimit", Number(e.target.value))} aria-invalid={recentLimitOf(draft.recentLimit) !== draft.recentLimit} className={inputCls} />
+                <NumField min={1} max={30} integer data-settings-recent-limit value={draft.recentLimit} onValue={(v) => set("recentLimit", v)} aria-invalid={recentLimitOf(draft.recentLimit) !== draft.recentLimit} className={inputCls} />
                 {recentLimitOf(draft.recentLimit) !== draft.recentLimit && <p data-settings-recent-invalid className="mt-1 text-[11.5px] text-brand">{tr("Zadejte celé číslo 1–30 – jinak platí výchozích 12.")}</p>}
               </Field>
               <p className="mt-4 rounded bg-[#eef2f6] p-3 text-[12px] leading-relaxed text-[#4a5664]">

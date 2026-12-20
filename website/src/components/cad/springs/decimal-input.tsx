@@ -8,6 +8,10 @@
  */
 import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { getLang } from "@/cad/i18n";
+import { isFormulaText } from "@/cad/w25gui18/num-expr";
+import { numText } from "../w25gui18/num-field";
+
+const numOrNull = (v: number) => (Number.isFinite(v) ? v : null);
 
 const NUM = /^[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/;
 /** text → číslo (čárka i tečka); null = není (zatím) platné číslo */
@@ -27,7 +31,8 @@ export function DecimalInput({ value, onValue, valid, empty, onBadText, ...rest 
   const [text, setText] = useState(() => show(value));
   // neplatný zápis (−1, 0 u kladné hodnoty, „abc“) se po opuštění pole NEVRACÍ potichu na předchozí hodnotu (QA3-U138, B110):
   // zůstane v poli červeně a volající ho ohlásí / zakáže potvrzení
-  const parsed = parseDecimal(text);
+  // kolo 18 gui: i vzorec (15-5, 2*12,5, (40-2)/2, proměnné modelu) – po Enter / opuštění pole se ukáže výsledek
+  const parsed = parseDecimal(text) ?? (isFormulaText(text) ? numOrNull(numText(text)) : null);
   const bad = !!text.trim() && (parsed === null || (!!valid && !valid(parsed)));
   const badRef = useRef(false);
   useEffect(() => {
@@ -60,14 +65,18 @@ export function DecimalInput({ value, onValue, valid, empty, onBadText, ...rest 
           }
           return;
         }
-        const v = parseDecimal(t);
+        const v = parseDecimal(t) ?? numOrNull(numText(t));
         if (v === null || (valid && !valid(v))) return;
         sent.current = v;
         onValue(v);
       }}
       onBlur={(e) => {
-        if (!bad) setText(show(value));
+        if (!bad) setText(show(parsed ?? value));
         rest.onBlur?.(e);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !bad && parsed !== null && isFormulaText(text)) setText(show(parsed));
+        rest.onKeyDown?.(e);
       }}
     />
   );

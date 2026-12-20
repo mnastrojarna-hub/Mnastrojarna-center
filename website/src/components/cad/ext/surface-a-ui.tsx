@@ -5,6 +5,7 @@
  * křivosti, zebra a mapa křivosti) a formulář řídicích bodů (CV) se sítí bodů v 3D okně, výběrem bodu, posunem
  * čísly i gizmem. Výpočty běží ve workeru (cad.surfA → surf-query.ts).
  */
+import { NumField } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { cad } from "@/cad/client";
@@ -133,7 +134,7 @@ export function SurfAnalysisPanel({ doc, selEdges, surfaceMode, onSurface, curv 
           </button>
           <label className="flex items-center gap-1 text-[11px] text-[#6b7785]">
             {tr("Měřítko")}
-            <input type="number" min={0} step={10} value={scale} onChange={(e) => setScale(Math.max(0, Number(e.target.value) || 0))} className="h-6 w-16 rounded border border-[#cfd6de] px-1 text-right font-mono text-[11px]" title={tr("0 = automaticky")} />
+            <NumField min={0} value={scale} onValue={setScale} className="h-6 w-16 rounded border border-[#cfd6de] px-1 text-right font-mono text-[11px]" title={tr("0 = automaticky")} />
           </label>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -217,14 +218,10 @@ function VecInputs({ value, onChange, label }: { value: Vec3; onChange: (v: Vec3
       {(["X", "Y", "Z"] as const).map((ax, k) => (
         <label key={ax} className="flex items-center gap-0.5 text-[10.5px] text-[#6b7785]">
           {ax}
-          <input
-            type="number"
-            step={0.5}
+          <NumField
             data-cv-vec={ax}
             value={value[k]}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              if (!Number.isFinite(n)) return;
+            onValue={(n) => {
               const next = [...value] as Vec3;
               next[k] = n;
               onChange(next);
@@ -327,9 +324,9 @@ function CvForm({ f, doc, onChange }: ExtFormProps) {
       </div>
       <Field label={tr("Síť řídicích bodů (u × v, 0 = původní)")}>
         <div className="flex items-center gap-1.5">
-          <input type="number" min={0} max={40} data-cv-grid="u" value={gridU} onChange={(e) => onChange({ gridU: Math.max(0, Math.min(40, Math.round(Number(e.target.value) || 0))) })} className={num} />
+          <NumField min={0} max={40} integer data-cv-grid="u" value={gridU} onValue={(v) => onChange({ gridU: v })} className={num} />
           <span>×</span>
-          <input type="number" min={0} max={40} data-cv-grid="v" value={gridV} onChange={(e) => onChange({ gridV: Math.max(0, Math.min(40, Math.round(Number(e.target.value) || 0))) })} className={num} />
+          <NumField min={0} max={40} integer data-cv-grid="v" value={gridV} onValue={(v) => onChange({ gridV: v })} className={num} />
           <span className="text-[11px] text-[#6b7785]">{tr("zjemnění je přesné (stupeň 3, vložení uzlů)")}</span>
         </div>
       </Field>
@@ -377,7 +374,7 @@ function CvForm({ f, doc, onChange }: ExtFormProps) {
             <option value="u">u</option>
             <option value="v">v</option>
           </select>
-          <input type="number" min={1} value={row.index} onChange={(e) => setRow({ ...row, index: Math.max(1, Math.round(Number(e.target.value) || 1)) })} className={num} aria-label={tr("Číslo řady")} />
+          <NumField min={1} integer value={row.index} onValue={(v) => setRow({ ...row, index: v })} className={num} aria-label={tr("Číslo řady")} />
           <VecInputs label={tr("Posun řady")} value={row.d} onChange={(v) => setRow({ ...row, d: v })} />
           <button type="button" data-cv-addrow className="rounded border border-[#cfd6de] px-2 py-0.5 text-[11px] hover:bg-[#eef2f6]" onClick={() => onChange({ rows: [...rows, row] })}>
             {tr("Přidat")}

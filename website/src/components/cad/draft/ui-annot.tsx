@@ -6,6 +6,7 @@
  * měřítko poznámek ve stavovém řádku a přepočet mezipaměti geometrie po změně stylů (i po zpět / znovu).
  * Smlouva: website/CAD-2D-NAVRH.md, kap. 11 „Balík 2 – annot“.
  */
+import { numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -32,6 +33,12 @@ import type { DraftUiApi, DraftUiExt, RGroup, RMenuEntry } from "./ui-ext";
 import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 const TEXT_TYPES = new Set(["text", "mtext", "dimension", "leader", "tolerance", "surfsym"]);
+
+/** kolo 18 gui: vzorec v poli → číslo pro příkaz (neplatný text jde beze změny, příkaz ho ohlásí) */
+const numArg = (t: string) => {
+  const v = numText(t);
+  return Number.isFinite(v) ? String(+v.toFixed(6)) : t.replace(",", ".");
+};
 const q = (s: string) => quoteArg(s) ?? `"${s.replace(/"/g, "")}"`;
 
 /** poslední rozhraní pracovní plochy (editor a poklepání pracují s aktuálním modelem) */
@@ -489,7 +496,7 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
               ["oblique", tr("Sklon [°]"), ts.oblique, "sklon"],
             ] as [string, string, number, string][]
           ).map(([k, l, v, w]) =>
-            row(l, <input key={`${k}${ts.name}${v}`} defaultValue={String(v)} onBlur={(e) => e.target.value !== String(v) && runText(`styl-textu upravit ${q(ts.name)} ${w} ${e.target.value.replace(",", ".")}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, "font-mono")} data-textstyle-var={k} />, k),
+            row(l, <input key={`${k}${ts.name}${v}`} defaultValue={String(v)} onBlur={(e) => e.target.value !== String(v) && runText(`styl-textu upravit ${q(ts.name)} ${w} ${numArg(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, "font-mono")} data-textstyle-var={k} />, k),
           )}
           {row(tr("Anotativní"), <input type="checkbox" checked={!!ts.annotative} onChange={(e) => runText(`styl-textu upravit ${q(ts.name)} anotativní ${e.target.checked ? "ano" : "ne"}`)} />)}
         </>

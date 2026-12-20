@@ -174,6 +174,8 @@ Záložka Historie ukazuje strom prvků v pořadí stavby: kliknutím prvek vybe
 
 Každý prvek má formulář s názvem, parametry a tlačítky OK (Enter) a Storno (Esc). Během úprav se model živě přepočítává; u prvků pracujících s plochami nebo hranami se zobrazuje stav před prvkem, aby šlo pohodlně vybírat. Číselná pole přijímají výrazy (25/2, 10+5*2) i proměnné (=d*3, viz kapitola 16). Pokročilé volby vysunutí jsou sbalené v sekci „Začátek, směr, tenká stěna, úkos, kroucení…“.
 
+Vzorce v každém číselném poli: kterékoli číselné pole programu – rozměry prvků, polohy komponent, nastavení (krok mřížky, počet nedávných souborů), skicář (počet stran mnohoúhelníku), výkres (výška písma, odsazení kót, tolerance), sestava, kolize, pohyb (hmotnost), pružiny, ozubení, plech – přijme vzorec a po Enter nebo opuštění pole ho vyhodnotí: 15-5 → 10, 2*12,5 → 25 (desetinná čárka), (40-2)/2 → 19, proměnné modelu (t*2) i funkce ve stupních (sin(30)*10); znaky ×, ÷ a − se čtou jako *, / a -. Při chybě se u pole objeví hláška (např. „Vzorec „15-“ nelze vyhodnotit“) a zadaný text zůstane k opravě – nic se tiše nesmaže ani nepřepíše. Meze pole (kladné číslo, celé číslo, rozsah) hlásí totéž místo. Navázání na proměnnou (=d*3, kapitola 16) funguje dál.
+
 ### Řádek výzev a stavový řádek (dole)
 
 Vlevo program říká, co očekává („Zaoblení: klikáním vyberte hrany v modelu (vybráno 3) · nebo „Ze seznamu / pravidlem…“ ve formuláři · Enter = OK“), vpravo je filtr výběru, počet vybraných entit, souřadnice kurzoru, jednotky a schéma myši.
@@ -1356,6 +1358,8 @@ Prohlížeč bez grafické akcelerace (například headless Chrome bez grafické
 
 ### Běh bez prohlížeče: příkazová řádka mncad
 
+Nejrychlejší cesta: npx -y mncad – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mncad-out → npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mncad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
+
 Stejné jádro a stejné textové příkazy, které běží v prohlížeči, běží i v Node.js – bez prohlížeče, na serveru nebo v dávce. Skript pro konzoli prohlížeče (window.mncad.run) projde v příkazové řádce beze změny; příkazy, které jen mění zobrazení, se přeskočí s ℹ. Balík se publikuje spolu s webem na adrese /cad/cli/ ve složce pojmenované číslem verze (soubory mncad.mjs, replicad_single.wasm, písma, balíček .tgz pro npx a kontrolní součty SHA256SUMS); aktuální verzi a cesty uvádí /cad/cli/latest.json. Potřebuje Node.js 22 nebo novější.
 
 | Příkaz / volba | Význam |
@@ -1368,7 +1372,9 @@ Stejné jádro a stejné textové příkazy, které běží v prohlížeči, bě
 | --share[=model\|drawing] · --share-days N | po běhu vytvoří sdílený odkaz hlavního dokumentu (řádek O protokolu) |
 | --lang cs\|en\|de | jazyk hlášek |
 | mncad serve [--port 8787] | místní HTTP rozhraní (POST /run se skriptem a soubory v těle požadavku); naslouchá jen na 127.0.0.1 a vyžaduje token |
-| mncad selftest · mncad help [guide\|commands] · mncad version | kontrola instalace · nápověda, celý návod pro AI a seznam příkazů · verze |
+| mncad selftest · mncad version | kontrola instalace · verze (0.1.0-<otisk>, stejná jako v patičce aplikace a v nabídce Nápověda → O aplikaci) |
+| mncad help · mncad help guide · mncad help commands · mncad help cheat · mncad help search <slova> | přehled voleb · celý návod pro AI · seznam textových příkazů · tahák (≤ 5 kB) · hledání v návodu, příkazech a příručce |
+| mncad report --status · mncad report --flush | stav automatického hlášení (zapnuto/vypnuto a proč, odesláno, ve frontě, otisků = jedinečných vad – opakovaná událost téže vady jen zvýší počet) · odeslat frontu hned (kód 0 = vše odesláno, 1 = něco zůstalo ve frontě) |
 
 Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno.
 

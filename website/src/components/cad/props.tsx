@@ -1,5 +1,6 @@
 "use client";
 
+import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
 import { EntityMultiPick, describeEdge, describeFace, docBefore, useTopology } from "./entity-multi-pick";
 import type { PlaneDef, Ref } from "@/cad/refs";
 import { basePlanePosition } from "@/cad/refs";
@@ -207,7 +208,7 @@ export function Num({
       return;
     }
     try {
-      const v = evalExpr(t) * k;
+      const v = evalExpr(t, ctx?.values ?? getNumScope()) * k; // kolo 18 gui: proměnné modelu i bez vazby (hodnota, ne vazba)
       // QA2-07 / A4: hodnotu pod mezí odmítnout s vysvětlením, ne tiše nahradit mezí
       if (min != null && v < min) {
         setErr(tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", round4(v / k), round4(min / k)));
@@ -228,8 +229,9 @@ export function Num({
       if (stored != null && ctx && bind) ctx.setBinding(bind, null);
       onChange(v);
     } catch (x) {
-      setErr(ctx ? (x as Error).message : null);
-      if (!ctx) setText(shown(value));
+      // kolo 18 gui (vzorce všude): chybný vzorec = hláška u pole a zadání v poli zůstane (dřív bez kontextu proměnných
+      // tiše vrácená hodnota); hodnota modelu se nemění
+      setErr(tr("Vzorec „{0}“ nelze vyhodnotit: {1}", t.trim(), (x as Error).message));
     }
   };
   commitRef.current = commit;
@@ -302,7 +304,7 @@ export function Num({
           </span>
         )}
       </span>
-      {err && <span className="mt-1 block text-[11px] text-brand-600">{err}</span>}
+      {err && <span role="alert" data-num-error className="mt-1 block text-[11px] text-brand-600">{err}</span>}
     </label>
   );
 }

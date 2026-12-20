@@ -5,6 +5,7 @@
  * do OTEVŘENÉ skici jedním krokem historie (cad/sketch-dxf-import.ts). Otevření DXF jako nového dílu zůstává
  * v Data › Otevřít.
  */
+import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DXF_UNIT_MM, dxfForSketch, dxfImportMessage, fmtMm as fmt, type DxfUnit } from "@/cad/sketch-dxf-import";
 import { tr } from "@/cad/i18n";
@@ -35,16 +36,11 @@ export function pickDxfFile(): Promise<{ name: string; text: string } | null> {
   });
 }
 
-const num = (s: string) => {
-  const n = Number(s.trim().replace(",", "."));
-  return Number.isFinite(n) ? n : 0;
-};
-
 export function SketchDxfImportDialog({ file, sketchName, onClose, onImport }: { file: { name: string; text: string }; sketchName: string; onClose: () => void; onImport: (entities: SketchEntity[], message: string) => void }) {
   const [unit, setUnit] = useState<DxfUnit>("file");
   const [toOrigin, setToOrigin] = useState(false);
-  const [dx, setDx] = useState("0");
-  const [dy, setDy] = useState("0");
+  const [dx, setDx] = useState(0); // kolo 18 gui: číslo z pole NumField (i vzorec; neplatné už není tiše 0)
+  const [dy, setDy] = useState(0);
   const [off, setOff] = useState<string[]>([]);
   // Esc zavře dialog hned prvním stiskem a nedojde ke skice pod ním (ta by zrušila nástroj / výběr): zachycení na okně
   // ještě před posluchači skici, jeden stálý posluchač (onClose je při každém vykreslení nová funkce)
@@ -76,7 +72,7 @@ export function SketchDxfImportDialog({ file, sketchName, onClose, onImport }: {
   const res = useMemo(() => {
     if (!info.r) return null;
     try {
-      return dxfForSketch(file.text, { unit, toOrigin, offset: [num(dx), num(dy)], layers: used });
+      return dxfForSketch(file.text, { unit, toOrigin, offset: [dx, dy], layers: used });
     } catch {
       return null;
     }
@@ -120,10 +116,10 @@ export function SketchDxfImportDialog({ file, sketchName, onClose, onImport }: {
             <Toggle label={tr("Levý dolní roh do počátku skici")} checked={toOrigin} onChange={setToOrigin} hint={tr("jinak zůstanou souřadnice ze souboru")} />
             <div className="grid grid-cols-2 gap-2">
               <Field label={tr("Posun X [mm]")}>
-                <input className={inputCls} inputMode="decimal" value={dx} onChange={(e) => setDx(e.target.value)} data-dxf-dx />
+                <NumField className={inputCls} value={dx} onValue={setDx} data-dxf-dx />
               </Field>
               <Field label={tr("Posun Y [mm]")}>
-                <input className={inputCls} inputMode="decimal" value={dy} onChange={(e) => setDy(e.target.value)} data-dxf-dy />
+                <NumField className={inputCls} value={dy} onValue={setDy} data-dxf-dy />
               </Field>
             </div>
             {layers.length > 1 && (
