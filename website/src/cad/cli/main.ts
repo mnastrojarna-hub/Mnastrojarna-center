@@ -484,7 +484,8 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         await markJob(io, s.result, args.out); // vlna 25 kit: značka zakázky pro hák agent kitu (cli/job-marker.ts)
         // vlna 25 kolo 3 (hook): hák kitu aktivní? otisk nastavení do značky, jinak varování + hlášení kit.hook-missing
         for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), markerFile: path.join(io.cwd, ".mncad-zakazka.json") })) io.stderr(l);
-        io.stdout(args.json ? JSON.stringify(s.result) : s.text);
+        // kolo 19 (N19-23): krátká odpověď, plný text kapitol do <out>/zakazka-start.txt, --full = vše
+        io.stdout(args.json ? JSON.stringify(s.result) : (await import("../w25pravda19/start-short")).startOutput(s.text, s.result.kind as import("../job").JobKind, args, io.cwd).text);
         return 0;
       }
       case "version":
