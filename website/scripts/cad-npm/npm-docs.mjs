@@ -15,7 +15,7 @@ export const SITE = "https://www.mnastrojarna.cz";
 /** první spustitelný příklad (README.md) – neutrální deska; test ho spouští doslova */
 export const FIRST_EXAMPLE = {
   script: [
-    'zadání "Plate 120 × 60 × 8, 4 holes Ø8.5 through at 15; 15, 105; 15, 15; 45, 105; 45"',
+    'zadání "Plate 120 × 60 × 8, 4 holes Ø8.5 through at 15; 15, 105; 15, 15; 45, 105; 45, material steel"',
     "kvádr 120 60 8",
     "díra 8,5 skrz v 15 15",
     "díra 8,5 skrz v 105 15",
