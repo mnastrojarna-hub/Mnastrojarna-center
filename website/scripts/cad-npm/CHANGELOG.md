@@ -49,6 +49,19 @@ footer and in Help → About (a page older than the deployed web is flagged).
   file (`data.stall` in JSON); `--progress` prints phase, feature number and time since the last progress every 5 s.
 - `mncad start` answers briefly (job, rules, chapter list, next step); the full chapter text goes to
   `<out>/zakazka-start.txt`, `mncad start … --full` prints everything.
+- PDF print of a 2D drawing (`2d tisk`, `export-pdf`) in the CLI / `mncad serve` / MCP embeds the Roboto font: Czech
+  diacritics are kept in texts and in the title block (before: Helvetica without diacritics). If the font cannot be
+  loaded the print says so (⚠ "písmo Roboto se nenačetlo") instead of silently replacing it.
+- `2d tisk` from model space of a document with a saved layout warns: active space, paper size, scale (Fit = not a
+  standard scale) and the command `tisk rozvržení X`; `data.plot[].space` = `model` / `layout`.
+- Parts list names (component name, alias, group) are noun phrases, not notes: up to 100 characters / 14 words
+  (before: false ✗ `drawing.note-style` from 7 words). Sentences, instructions and title-block data are still ✗.
+- "Bez rysek a vrubů" (no scratches / notches) is a technical condition of a surface, not a surface treatment: it stays a
+  note; the title-block surface cell and `úprava F… povrchová` reject it with the advice `poznámka F3 "…"`.
+- A local tolerance of named dimensions without a nominal value ("d a t ±0,1") stays a local note and no longer
+  overwrites the general tolerances of the title block.
+- `--max-mem` above the machine / cgroup memory (also `0`) is lowered to 85 % of it (stderr note): out of memory is
+  ✗ `run.memory`, not exit code 137; `run.killed` reports carry the process memory (`rss=…MB`).
 
 ## 2026-12 (wave 25, round 18)
 

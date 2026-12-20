@@ -39,7 +39,7 @@ export type VaultItem = {
   endOnly?: true;
 };
 
-export type VaultRun = { pid: number; started: string; at: string; line: number | null; op: string; errors: { code: string; line: number | null }[]; friction: { text: string; line: number | null }[]; out: string };
+export type VaultRun = { pid: number; started: string; at: string; line: number | null; op: string; errors: { code: string; line: number | null }[]; friction: { text: string; line: number | null }[]; out: string; /** kolo 19 (N19-04): nejvyšší RSS procesu (MB) */ rssMB?: number };
 
 export type Vault = {
   v: 1;

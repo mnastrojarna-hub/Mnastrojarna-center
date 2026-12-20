@@ -137,6 +137,7 @@ export function readmeMd(version) {
     "- **`export=unchecked` is not done:** a STEP above 400 faces is written without the exact file check (ℹ „PŘESNĚ NEOVĚŘENO“) – the `P` line then says `check exact step` (exact check of the re-read file up to 5000 faces), never hand over; advice lines and `agent.advice[].scope` tell the solid (`těleso:`) from the file (`soubor:`).",
     "- **Short start:** `mncad start` prints the job, the binding rules, the list of mandatory chapters and the next step; the full chapter text goes to `mncad-out/zakazka-start.txt` (read it all), `--full` prints everything.",
     "- **Limits and recovery:** `mncad overit` takes `--timeout` / `--max-mem` like `run` and after a limit prints the command to repeat; ✗ `run.timeout` names the last operation, its time, the time since the last progress and the last usable file (session for `--resume`). `stav` after `měřit těleso` shows the exact dimensions of the same revision (`V.src=exact:…`, mesh estimate `V.src=mesh:…`).",
+    "- **Memory:** `--max-mem` (default 2048 MB) above the memory of the machine / container (also `--max-mem 0`) is lowered to 85 % of it and the CLI says so – a too large sheet (assembly summary sheet A0) ends with ✗ `run.memory` instead of the process being killed (exit code 137). A run killed from outside is reported by the next `mncad` call as `run.killed` with the last operation and memory. Split the sheet or export sheet by sheet.",
     "",
     "## Help (separate commands)",
     "",
