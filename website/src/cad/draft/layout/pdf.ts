@@ -6,6 +6,7 @@
  */
 import type { PathCmd, PlotItem, PlotPage, RGB } from "./plot";
 import { parseTtf, type TtfFont } from "./ttf";
+import { hostPdfFontBytes } from "../../w25vykres19/plot-font";
 
 const PT = 72 / 25.4;
 
@@ -29,6 +30,9 @@ export function setPdfFont(bytes: Uint8Array | null) {
 /** písmo Roboto z /fonts (prohlížeč); null = nedostupné */
 export function loadPdfFont(): Promise<TtfFont | null> {
   if (fontOverride) return Promise.resolve(fontOverride);
+  // vlna 25 kolo 19 (N19-19c): písmo od hostitele enginu (CLI / serve / MCP) – dřív v Node null = Helvetica bez diakritiky
+  const host = hostPdfFontBytes();
+  if (host) return host.then((b) => (b ? parseTtf(b) : null));
   if (!fontPromise) {
     fontPromise =
       typeof fetch === "undefined" || typeof window === "undefined"

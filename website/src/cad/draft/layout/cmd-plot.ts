@@ -7,7 +7,8 @@ import { tr } from "../../i18n";
 import { registerCommand, type CmdCtx } from "../commands";
 import type { DraftModel, Vec2 } from "../model";
 import { currentLayout } from "./cmd-layout";
-import { pagesToPdf } from "./pdf";
+import { loadPdfFont, pagesToPdf } from "./pdf";
+import { fallbackFontWarning } from "../../w25vykres19/plot-font";
 import { plotLayoutObj, plotModel, type PlotOpts, type PlotPage, type PlotStyle } from "./plot";
 import { pageToPng, pageToSvg } from "./raster";
 import { findLayout, layoutsOf, parseSheet } from "./sheets";
@@ -97,13 +98,17 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   const pages = plotPages(m, req);
   const base = safe(req.name ?? `${c.ui?.docName?.() ?? tr("výkres")}${pages.length === 1 ? `-${pages[0].name}` : ""}`);
   let file: { name: string; mime: string; data: Uint8Array | string };
-  if (req.format === "pdf") file = { name: `${base}.pdf`, mime: "application/pdf", data: await pagesToPdf(pages, { title: req.name ?? pages.map((p) => p.name).join(", ") }) };
+  const pdfFont = req.format === "pdf" ? await loadPdfFont() : undefined;
+  if (req.format === "pdf") file = { name: `${base}.pdf`, mime: "application/pdf", data: await pagesToPdf(pages, { title: req.name ?? pages.map((p) => p.name).join(", "), font: pdfFont ?? null }) };
   else if (req.format === "svg") file = { name: `${base}.svg`, mime: "image/svg+xml", data: pageToSvg(pages[0], pages[0].name) };
   else file = { name: `${base}.png`, mime: "image/png", data: await pageToPng(pages[0], req.dpi ?? 150) };
   const bytes = typeof file.data === "string" ? new TextEncoder().encode(file.data).length : file.data.length;
   c.out("plot", pages.map((p) => ({ name: p.name, w: p.w, h: p.h, scale: p.scale, ratio: p.ratio, items: p.items.length })));
   c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }), ...(req.link ? { link: true } : {}) });
   c.ui?.download?.(file.name, file.data, file.mime);
+  // N19-19c: náhradní písmo bez diakritiky nikdy potichu (w25vykres19/plot-font.ts)
+  const fw = req.format === "pdf" && !pdfFont ? fallbackFontWarning(pages.flatMap((pg) => pg.items.flatMap((it) => (it.k === "text" ? [it.s] : [])))) : null;
+  if (fw) c.log(fw);
   const p0 = pages[0];
   for (const pg of pages) if (pg.outside) c.log(tr("⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír", pg.name, pg.outside, pg.ratio));
   c.log(tr("✓ {0}: {1} stran, {2}×{3} mm, měřítko {4} ({5} kB)", file.name, pages.length, Math.round(p0.w * 10) / 10, Math.round(p0.h * 10) / 10, p0.ratio, Math.max(1, Math.round(bytes / 1024))));
