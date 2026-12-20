@@ -8,10 +8,14 @@ const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const CAD = (process.env.E2E_BASE || 'http://localhost:4082') + '/cad';
-const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 180000 });
+// jádro připravené: window.mncad a žádné „Načítám jádro“ (štítek OCCT na telefonu ve stavovém řádku není – jako cad-w25-drwm16)
+const coreReady = (page) => page.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro|Loading|Lade/.test(document.body.innerText), null, { timeout: 240000 });
 
 const NO_THICK = ['zakázka konec', 'nový díl "Destička"', 'zakázka začít model "Destička"', 'zadání "Destička 80 × 40, otvor Ø8 skrz v 15; 20. Materiál S235JR."', 'kvádr 80 40 6', 'díra 8 skrz v 15 20', 'materiál S235JR', 'výkres A4 měřítko 1:2 pohledy přední,horní', 'výkres dokótovat', 'předat'].join('\n');
 const FULL = ['zakázka konec', 'nový díl "Destička"', 'zakázka začít model "Destička"', 'zadání "Destička 80 × 40 × 6, otvor Ø8 skrz se středem v 15; 20. Materiál S235JR. Výkres A4."', 'kvádr 80 40 6', 'díra 8 skrz v 15 20', 'materiál S235JR', 'výkres A4 měřítko 1:2 pohledy přední,horní', 'výkres dokótovat', 'předat'].join('\n');
+const FILLREP = ['zakázka konec', 'nový díl "Deska"', 'kvádr 100 60 20', 'díra 8 skrz v 15 15 20', 'materiál S235', 'výkres A3 na šířku pohledy přední', 'výkres nepředepsané ISO 2768-mK', 'výkres smazat vše', 'výkres dokótovat', 'výkres dokótovat'].join('\n');
+const ANGLE = ['zakázka konec', 'nový díl "Klin"', 'kvádr 100 50 30', 'skica XY: obdélník 40 20 v 50 25', 'vysunout 30 sklon 30 k +X odebrat', 'materiál S235', 'výkres A4 měřítko 1:2 pohledy přední,horní,levý', 'výkres dokótovat', 'výkres kontrola úplnosti'].join('\n');
+const TITLE = ['zakázka konec', 'nový díl "Pouzdro Ø14/10"', 'válec 7 20', 'materiál S235', 'výkres A4 měřítko 2:1 pohledy přední,horní', 'výkres dokótovat', 'výkres stav vše'].join('\n');
 const OVL = ['zakázka konec', 'nový díl "Kolik"', 'válec 10 47', 'válec 13 4 v 0 0 43', 'materiál 1.2379', 'výkres A4 měřítko 2:1 pohledy přední,horní', 'výkres dokótovat', 'výkres tolerance Ø10 h6', 'výkres značka drsnost Ra 0,4 na Ø10', 'výkres stav vše'].join('\n');
 
 async function session(b, name, ctxOpts) {
@@ -41,6 +45,17 @@ async function session(b, name, ctxOpts) {
   t = await run(OVL);
   fs.writeFileSync(S + `pravda-${name}-ovl.txt`, t);
   ok(/Překryvy na listu: [1-9]/.test(t), `${name}: úchylka h6 × vynášecí čára a značka Ra × kóta = překryv listu`);
+
+  // kolo 18: AG1-02 neúčinné opakování dokótovat, úhel šikmé plochy, AG1-05 „Ø14/10“ v názvu není číslo listu
+  t = await run(FILLREP);
+  fs.writeFileSync(S + `pravda-${name}-fillrep.txt`, t);
+  ok(/dokótovat znovu beze změny – chybí tytéž položky/.test(t), `${name}: druhé dokótovat beze změny → ⚠ drawing.fill-repeat s radou`);
+  t = await run(ANGLE);
+  fs.writeFileSync(S + `pravda-${name}-angle.txt`, t);
+  ok(/\b30°/.test(t) && !/úhel nejde okótovat automaticky/.test(t), `${name}: dokótovat doplní úhel šikmé plochy 30°`);
+  t = await run(TITLE);
+  fs.writeFileSync(S + `pravda-${name}-title.txt`, t);
+  ok(!/díl \/ výkres poznámek nebo požadavků/.test(t), `${name}: „Pouzdro Ø14/10“ – rozměr v názvu není číslo listu`);
 
   // konzole v GUI: otázka pro uživatele ve zprávě předání (stejný text jako soubor predani.txt)
   await p.keyboard.press('Control+Shift+K'); await p.waitForTimeout(600);
