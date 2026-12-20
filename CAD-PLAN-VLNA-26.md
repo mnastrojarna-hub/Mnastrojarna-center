@@ -64,6 +64,15 @@ Server připravit, jen když po fázi B platí aspoň jedno z následujícího (
 
 Pak udělat C2 jako samostatnou službu pro CLI s frontou úloh. Web zůstává lokální a server je jen volitelný.
 
+### 2.4 Rozhodnutí majitele (20. 12. 2026)
+
+**Velké sestavy jsou hlavní cíl vlny 26.** Musí být snadno a produktivně použitelné, včetně gigabajtových. Postup podle majitele:
+1. **Nejdřív kódem** (fáze A a B). Dokud se cíle dají splnit kódem, žádný přesun ani placený hosting.
+2. **Až když kód nestačí** (brána 2.3), přejít na další stupeň: Supabase jako sdílená mezipaměť a úložiště velkých souborů (C1), potom vlastní výpočetní server (C2).
+3. **Lepší hosting sám nepomůže.** Výpočet běží v prohlížeči a CLI uživatele, Hosting90 jen posílá soubory. Větší hosting by pomohl jen s úložištěm sdílených souborů nad 200 MB (M26-05). To vyřeší i Supabase Storage.
+
+Proto stopy výkonu (A0–A9, B1–B5) běží **od začátku vlny souběžně** s dotestováním kola 19 a mají přednost před ostatními novými body. Kdo přebírá, nezačíná drobnostmi, dokud výkon nemá svého agenta.
+
 ---
 
 ## 3. Fáze A – ve webu, bez sekání (cíl A)
@@ -203,7 +212,7 @@ Kontrola všech dřívějších požadavků proti kódu a plánům. Hotové věc
 | 1 | Testy nasazené verze (6.3) + opravná verze | ověření 26 | 1–2 dny |
 | 1a | Rychlé dokumentační body M26-03, M26-07 a oprava kroku verze M26-02 | dokumentace | 0,5 dne |
 | 1b | Nové nálezy z fronty a agenta 4 (6.5): P0 N20-01, N20-02; P1 N20-03, 04, 07, 08 (N20-05 jde do výkonu A6/A8) | předloha + hlášení | 2–3 dny |
-| 2 | A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
+| 2 | **HNED, souběžně s krokem 1:** A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
 | 3 | A1 + A2 + A3 (mezipaměť, odlehčený režim, instance) | výkon-b | 1 týden |
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
 | 5 | A5 + A7 + A8 (stream STEP, kolize nad sítěmi, víc jader; dokončí N19-02/04) | výkon-d | 1–1,5 týdne |
