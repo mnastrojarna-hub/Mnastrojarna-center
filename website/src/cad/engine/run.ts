@@ -135,6 +135,8 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   for (const op of prog.ops) for (const d of lintOp(op, stripLineComment(srcLines[op.line - 1] ?? ""))) log.coded(op.line, d.code, { args: d.args });
   const run: EngineRun = { doc: JSON.parse(JSON.stringify(ws.present())) as CadDoc, changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
+  // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
+  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now });
   /** řádek, na kterém prvek vznikl (záznamy ze stavby nesou řádek prvku – kap. 4.1) */
   const featureLine = new Map<string, number>();
   const verify = new RunVerifier(ctx);

@@ -125,7 +125,8 @@ async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string,
 /* ───────────────────────── uložit, export ───────────────────────── */
 
 async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: OutDelivery }, what: string): Promise<void> {
-  const d = runOf(ctx).doc;
+  // kolo 19 (pravda, N19-17): deník zakázky v souboru až po tento řádek (w25pravda19/save-journal.ts) – ne starší než model
+  const d = (await import("../../w25pravda19/save-journal")).docWithRunJournal(ctx.report, runOf(ctx).doc, ctx.line ?? null);
   const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name));
   const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
   if (!f) return;
