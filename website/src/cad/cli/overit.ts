@@ -24,7 +24,8 @@ export async function cmdVerify(a: VerifyArgs, io: Io, run: (r: RunArgs, io: Io)
   const q = (f: string) => `"${path.basename(f).replace(/"/g, "")}"`;
   const script = `zakázka ověřit ${q(files[0])} ${q(files[1])}\n`;
   const tmp = a.out ? null : fs.mkdtempSync(path.join(os.tmpdir(), "mncad-overit-"));
-  const r = parseArgs(["run", "-", "--out", tmp ?? a.out, "--formats", "none", "--lang", a.lang, ...(a.json ? ["--json"] : [])]) as RunArgs;
+  const lim = ["--timeout", String(a.timeout ?? 300), "--max-mem", String(a.maxMem ?? 2048)]; // kolo 19 (N19-22): limity do běhu
+  const r = parseArgs(["run", "-", "--out", tmp ?? a.out, "--formats", "none", "--lang", a.lang, ...lim, ...(a.json ? ["--json"] : [])]) as RunArgs;
   const roots = [...new Set(files.map((f) => path.dirname(f)))];
   let out = "";
   const code = await run({ ...r, extraRoots: roots, noSession: true, verifyOnly: true }, {
@@ -37,6 +38,8 @@ export async function cmdVerify(a: VerifyArgs, io: Io, run: (r: RunArgs, io: Io)
   }).finally(() => {
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   });
+  const rec = (await import("../w25pravda19/timeout-detail")).verifyRecovery(code, r.timeout, r.maxMem, a.output, a.journal); // N19-22: postup obnovy
+  if (rec) io.stderr(rec);
   if (code >= 3) return code;
   // kolo 18 (obejit, OB18-07): nesoulad původu = podezření na obejití → hlášení
   const rl = await (await import("../w25obejit18/verify-report")).reportVerify({ cwd: io.cwd, env: io.env, version: (await import("./main")).cliVersion(io.entry), output: files[0], text: out });

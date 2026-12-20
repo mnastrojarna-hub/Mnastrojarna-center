@@ -20,7 +20,7 @@ Die bereitgestellten Originale darfst du lesen und im erlaubten Umfang importier
 
 ## 3. Prüfung
 
-Vor einem riskanten Schritt eine geprüfte Revision speichern und den strengen Modus einschalten (`streng`, CLI `--strict`, HTTP `strict: true`). Nach der Berechnung Feature, erwartete Änderung, Körperzahl und Gültigkeit prüfen. Bei STOP oder `valid=0` abhängige Arbeit anhalten, bei `valid=unchecked` die genaue Prüfung anfordern und den Stand als UNGEPRÜFT kennzeichnen. Den eigenen Export in MNCAD erneut öffnen, Link und QR-Code als Empfänger prüfen. Befehlsergebnis, Körpergültigkeit, Herkunft, Export und Linkprüfung getrennt ausweisen.
+Vor einem riskanten Schritt eine geprüfte Revision speichern und den strengen Modus einschalten (`streng`, CLI `--strict`, HTTP `strict: true`). Nach der Berechnung Feature, erwartete Änderung, Körperzahl und Gültigkeit prüfen. Bei STOP oder `valid=0` abhängige Arbeit anhalten, bei `valid=unchecked` die genaue Prüfung anfordern und den Stand als UNGEPRÜFT kennzeichnen. Bei `export=unchecked` nicht übergeben: zuerst `prüfen genau step` (exakte Prüfung der Datei), bei einer Zeichnung `zeichnung prüfen ausgabe` – die Körpergültigkeit sagt nichts über die Datei. Maße aus der exakten Messung derselben Revision (`V.src=exact`) vertrauen, nicht der Netzschätzung (`V.src=mesh`). Den eigenen Export in MNCAD erneut öffnen, Link und QR-Code als Empfänger prüfen. Befehlsergebnis, Körpergültigkeit, Herkunft, Export und Linkprüfung getrennt ausweisen.
 
 ## 4. Jeden Fehler und jedes Hindernis melden
 
@@ -102,4 +102,4 @@ Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad 
 - Folgefehler ✗ mit demselben Element gehen in die Meldung der ersten Ursache (`cause=L… follow-ups=…`), 3+ ✗ eines Codes und Elementtyps sind eine Meldung (`group count=…`), die erste spätere erfolgreiche Zeile desselben Typs ist der Ausweichweg (`retry-ok=L…`). Jede Meldung trägt `phase=`, `scope=`, `change=`. Wiederholte ⚠ `material.density-assumed` und `handover.unsourced` = eine Zeile `×N` und eine Meldung pro Auftrag.
 - Entwicklungskopie: MNCAD aus einem Checkout des Quell-Repositorys oder unter vitest sendet nie an den echten Empfang (Warteschlange mit dem Grund „Entwicklungskopie“); Testläufe über `website/scripts/zkouska.sh`.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 9fab4c46

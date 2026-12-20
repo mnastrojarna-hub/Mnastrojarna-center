@@ -102,9 +102,9 @@ export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number;
 export type EndArgs = { cmd: "end"; lang: CadLang };
 export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "all"; force: boolean; lang: CadLang };
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
-export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang };
-/** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json]` – zakázka agenta (vlna 25, cli/start.ts) */
-export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string };
+export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang; /** kolo 19 (N19-22): limity jako u `run` */ timeout?: number; maxMem?: number };
+/** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json] [--full]` – zakázka agenta (vlna 25, cli/start.ts) */
+export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string; /** kolo 19 (N19-23): celý text kapitol na stdout */ full?: boolean };
 
 /** Chyba použití (neznámá volba, chybějící hodnota, neplatné číslo…) → kód ukončení 3. */
 export class UsageError extends Error {
@@ -319,9 +319,9 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "report", ...(text ? { text } : {}), ...(p.opts.has("flush") ? { flush: true } : {}), ...(p.opts.has("status") ? { status: true } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
   }
   if (cmd === "start" || cmd === "začít" || cmd === "zacit" || cmd === "beginnen") {
-    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, open: { kind: "value" } }, "start");
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, open: { kind: "value" }, full: { kind: "flag" } }, "start");
     if (p.pos.length > 2) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[2]));
-    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}) };
+    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}), ...(p.opts.has("full") ? { full: true } : {}) };
   }
   // vlna 25 kit: MCP server, konec zakázky, instalace agent kitu
   if (cmd === "mcp") {
@@ -344,9 +344,9 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "kit", dir: p.opts.has("dir") ? String(p.opts.get("dir")) : ".", target: t, force: p.opts.has("force"), lang: langOpt(p) };
   }
   if (cmd === "overit" || cmd === "ověřit" || cmd === "verify" || cmd === "prüfen" || cmd === "pruefen") {
-    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "overit");
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" } }, "overit"); // kolo 19 (N19-22): --timeout / --max-mem jako run
     if (p.pos.length !== 2) throw new UsageError(p.pos.length > 2 ? tr("nadbytečný argument „{0}“", p.pos[2]) : tr("mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník"));
-    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
+    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
   }
   if (cmd === "odpoved" || cmd === "odpověď" || cmd === "odpoveď" || cmd === "answer" || cmd === "antwort") {
     const p = parseOpts(rest, { zprava: { kind: "value" }, message: { kind: "value" }, nachricht: { kind: "value" }, out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, stop: { kind: "flag" }, before: { kind: "value" }, final: { kind: "flag" } }, "odpoved");
@@ -439,7 +439,7 @@ export function usageText(): string {
     tr("MN CAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven."),
     "",
     tr("Použití:"),
-    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--lang cs|en|de]",
+    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--full] [--lang cs|en|de]",
     "  mncad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mncad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",
@@ -447,7 +447,7 @@ export function usageText(): string {
     "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
-    "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--lang cs|en|de]",
+    "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",
     "  mncad odpoved <odpověď.txt|-> [--zprava predani.txt] [--out DIR] [--json] [--stop [--before F] [--final]] [--lang cs|en|de]",
     "  mncad zprava [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",

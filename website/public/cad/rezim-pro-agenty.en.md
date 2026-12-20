@@ -20,7 +20,7 @@ You may read the supplied originals and import them when the job permits it. Cre
 
 ## 3. Verification
 
-Before a risky operation save a verified revision and enable strict mode (`strict`, CLI `--strict`, HTTP `strict: true`). After computation verify the feature, the expected change, the solid count and validity. On STOP or `valid=0` stop dependent work; on `valid=unchecked` request the exact check and mark the state UNVERIFIED. Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
+Before a risky operation save a verified revision and enable strict mode (`strict`, CLI `--strict`, HTTP `strict: true`). After computation verify the feature, the expected change, the solid count and validity. On STOP or `valid=0` stop dependent work; on `valid=unchecked` request the exact check and mark the state UNVERIFIED. On `export=unchecked` do not hand over: first `check exact step` (exact check of the file), for a drawing `drawing verify output` – solid validity says nothing about the file. Trust dimensions from the exact measurement of the same revision (`V.src=exact`), not from the mesh estimate (`V.src=mesh`). Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
 
 ## 4. Report every bug and obstacle
 
@@ -102,4 +102,4 @@ Editing an existing document also happens inside a job: `mncad start --open mnca
 - Follow-up ✗ naming the same item go into the report of the first cause (`cause=L… follow-ups=…`), 3+ ✗ of one code and feature type are one report (`group count=…`), the first later successful line of the same feature type is the workaround (`retry-ok=L…`). Every report carries `phase=`, `scope=`, `change=`. Repeated ⚠ `material.density-assumed` and `handover.unsourced` = one `×N` line and one report per job.
 - Development copy: MNCAD started from a checkout of the source repository or under vitest never sends to the real intake (queue with the reason “development copy”); trial runs via `website/scripts/zkouska.sh`.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 9fab4c46

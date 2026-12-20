@@ -10,7 +10,7 @@
 > také `nápověda <slova>`), v CLI `mncad help search <slova>` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
 > PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 5599b4e1
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 9fab4c46
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -138,6 +138,14 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
   načtený STEP bez zápisu souboru. Vyřešte `geom.exact-invalid`, `out.reload-invalid` a další nálezy. Hlášení
   „PŘESNĚ NEOVĚŘENO“ znamená, že přesná kontrola nepokryla celý tvar. Pro předání z CLI použijte `--strict`,
   zkontrolujte výstupní kód a řádek `F` v protokolu nebo `files` v JSON.
+  Příklad složitého dílu (nad 400 ploch): `export step Hridel` zapíše soubor, ale přesnou kontrolu souboru vynechá
+  (ℹ „PŘESNĚ NEOVĚŘENO“) → `J … verified=0 … export=unchecked`, `P export=unchecked: soubor „Hridel.step“ není přesně
+  ověřen (kontrola tělesa soubor nepokrývá) – nejdřív kontrola přesně step …` a řádek rady
+  `? msg.note soubor: přesná kontrola souboru „Hridel.step“ vynechána …` (totéž v JSON `agent.advice` se
+  `scope: "file"`). Nepředávejte: spusťte `kontrola přesně step` (přesná kontrola znovu načteného souboru až do
+  5000 ploch); po ✓ „věrná kopie“ se export téže revize počítá jako ověřený (`export=ok`) a teprve pak `předat`.
+  `předat step` bez této kontroly nechá soubor otevřený bod (NEOVĚŘENO). Platnost tělesa (`kontrola přesně`) o souboru
+  nic neříká – rady proto začínají „těleso:“ nebo „soubor:“.
 - **Výkres.** Po změně modelu spusťte `výkres přepočítat`, potom `výkres dokótovat` a `výkres stav vše`.
   Na listu sestavy zkontrolujte celkové rozměry, kusovník, pozice a výkresy vyráběných dílů (R22). Po exportu
   ověřte soubor požadovaným formátem, například `výkres ověřit výstup pdf`. Stav **HOTOVO pro výrobu** vyžaduje
@@ -3819,6 +3827,11 @@ Za nimi je pro každý kód ✗ / ⚠ běhu řádek rady `? <kód> <proč a opra
 v JSON `agent.advice`). JSON (`--json`, `{ protocol: "json" }`) nese totéž v poli `agent` (`job`, `verified`,
 `open`, `missing`, `verdicts`, `header`, `advice`); stávající pole `protocol` a `full` se nemění.
 
+Při `export=unchecked` řádek P **nikdy neradí `předat`**: u STEP / BREP bez přesné kontroly souboru doporučí nejdřív
+`kontrola přesně step`, u výkresu `výkres ověřit výstup <formát>`. Vynechaná přesná kontrola (soubor nad 400 ploch, těleso
+exportu jen rychlou kontrolou) je vlastní rada `? msg.note …` i bez ✗ / ⚠. Každá rada ke kontrole nese rozsah – v textu
+předponu „těleso:“ / „soubor:“, v JSON `agent.advice[].scope` = `"solid"` / `"file"`; text i JSON jsou z jednoho zdroje.
+
 V běhu s `předat` je `open=` přesně počet „Otevřené body (N)“ předávací zprávy (tentýž seznam); běh, který zapsal jen uložený projekt `.mncad`, má `export=none` (projekt není výrobní výstup).
 
 Nový proces MCP serveru (restart klienta) se při prvním nástroji naváže na zakázku ve výstupní složce sám (ℹ „MCP: navázáno na zakázku …“) – `start` znovu nevolej.
@@ -3853,6 +3866,29 @@ poctivě z MNCADu, rozměry ještě nepotvrdil uživatel. **Čísla z nativního
 jen proto, aby vyšlo HOTOVO – žádné `zadání "…"` s čísly, která uživatel neřekl, žádné `kóta aN zadal uživatel "…"`
 bez skutečného pokynu. Zadání se zapisuje doslova; seznam K POTVRZENÍ jde uživateli v podepsané zprávě a ten ho potvrdí
 (pak `zadání doplnit "…"` doslova jeho slovy).
+
+## Přesné měření, uložení v běhu, limity a krátký start (`stav`, `uložit`, `mncad overit --timeout`, `mncad start --full`)
+
+- **Přesné měření má přednost.** `měřit těleso` (díl) si zapamatuje změřenou obálku, objem a plochu k revizi geometrie.
+  `stav` téže revize pak ukáže přesné hodnoty a strojově metodu a revizi každé veličiny: `V.src=exact:r·… bbox.src=exact:r·…`
+  (text „Rozměry a objem: přesné měření (měřit těleso) revize …“). Odhad ze sítě velkého tělesa má vlastní značku
+  `V.src=mesh:r·… bbox.src=mesh:r·…` („odhad ze sítě – přesně: měřit těleso“). `vcheck=exact` patří k platnosti tělesa,
+  ne k rozměrům. Změna geometrie měření zneplatní (`measure.stale=1`, zpět na hodnoty ze stavby) – změř znovu.
+- **`uložit` v běhu.** `uložit` / `export mncad` uprostřed skriptu zapíše model i deník zakázky až po svůj řádek včetně –
+  model, deník a export jsou téže revize a `mncad overit <výstup> <uložený.mncad>` (i `zakázka ověřit`) ověří výstup
+  přímo z uloženého projektu.
+- **Limity jednotně.** `mncad overit` přijímá `--timeout <s>` (výchozí 300, 0 = bez limitu) a `--max-mem <MB>` (výchozí
+  2048) jako `mncad run`. Po vypršení (kód 5 / 6) vypíše postup obnovy: výstup zůstává NEOVĚŘENO, nic nepředávej,
+  a hotový příkaz k opakování s vyšším limitem.
+- **✗ `run.timeout` / `run.memory` řekne, kde to stálo.** Hláška nese poslední operaci (řádek + operace), jak dlouho
+  běžela, čas od posledního posunu průběhu a poslední použitelný soubor (relace `session.mncad-ws` po posledním dokončeném
+  řádku – pokračuj `--resume` – jinak poslední zapsaný výstup); JSON totéž v `data.stall` (`line`, `op`, `inOpSec`,
+  `sinceProgressSec`, `lastFile`). `mncad run --progress` každých 5 s vypíše operaci, fázi, číslo prvku a čas od
+  posledního posunu (např. „L3 export:step … 9 s (ve fázi: přestavba modelu, 2/3), od posledního posunu 7 s“) – rostoucí
+  čas od posunu = výpočet stojí.
+- **Krátký start.** `mncad start` vypíše jen zakázku, závazná pravidla, otisky, seznam povinných kapitol, cestu k plnému
+  textu a další krok; plný text kapitol zapíše do `<out>/zakazka-start.txt` (přečti ho celý, než začneš modelovat).
+  `mncad start … --full` vypíše vše jako dřív; `--json` se nemění.
 
 ## Doklad původu – štítek NATIVNÍ – `zakázka ověřit`, `zakázka deník`, `mncad overit`
 

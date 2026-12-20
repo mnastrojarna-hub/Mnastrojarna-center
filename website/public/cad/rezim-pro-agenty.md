@@ -20,7 +20,7 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 
 ## 3. Ověření
 
-Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (`přísně`, CLI `--strict`, HTTP `strict: true`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo `valid=0` zastav závislou práci, při `valid=unchecked` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
+Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (`přísně`, CLI `--strict`, HTTP `strict: true`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo `valid=0` zastav závislou práci, při `valid=unchecked` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Při `export=unchecked` nepředávej: nejdřív `kontrola přesně step` (přesná kontrola souboru), u výkresu `výkres ověřit výstup` – platnost tělesa o souboru nic neříká. Rozměrům věř z přesného měření téže revize (`V.src=exact`), ne z odhadu ze sítě (`V.src=mesh`). Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
 
 ## 4. Hlášení každé chyby a zádrhele
 
@@ -102,4 +102,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 - Navazující ✗ se stejnou položkou jdou do hlášení první příčiny (`cause=L… follow-ups=…`), 3 a víc ✗ jednoho kódu a typu prvku jsou jedno hlášení (`group count=…`), první pozdější úspěšný řádek téhož typu je náhradní cesta (`retry-ok=L…`). Každé hlášení nese `phase=`, `scope=`, `change=`. Opakované ⚠ `material.density-assumed` a `handover.unsourced` = jeden řádek `×N` a jedno hlášení na zakázku.
 - Vývojová kopie: MNCAD spuštěný z checkoutu zdrojového repozitáře nebo pod vitestem na skutečný příjem nikdy nepošle (fronta s důvodem „vývojová kopie“); zkoušky přes `website/scripts/zkouska.sh`.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 9fab4c46

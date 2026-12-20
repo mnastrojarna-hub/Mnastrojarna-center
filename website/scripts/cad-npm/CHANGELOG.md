@@ -32,6 +32,23 @@ footer and in Help → About (a page older than the deployed web is flagged).
   exactly valid after re-import without raising tolerance.
 - `solid.invalid` for a body that comes only from an imported file says so (`data.source = "import"`, `data.files`): the
   defect is in the input file, not in an MNCAD feature.
+- `export=unchecked`: the `P` line and `agent.advice` recommend the exact check of the re-read file first
+  (`kontrola přesně step`, for a drawing `výkres ověřit výstup`) – never `předat`. A skipped exact check (file above
+  400 faces, export solid checked fast only) becomes its own advice line `? msg.note …`, also without ✗ / ⚠. Advice on
+  checks carries its scope: text prefix `těleso:` / `soubor:`, JSON `agent.advice[].scope` = `solid` / `file`.
+- `kontrola přesně step` checks the re-read STEP exactly up to 5000 faces; a ✓ is remembered for the geometry revision,
+  so the next `export step` of the same revision is verified (`export=ok`) and `předat step` accepts it.
+- `stav` after `měřit těleso` of the same revision shows the exact bounding box, volume and mass instead of the mesh
+  estimate, with method and revision per quantity (`V.src=exact:r·… bbox.src=exact:r·…`, mesh `V.src=mesh:r·…`); a
+  geometry change invalidates the measurement (`measure.stale=1`).
+- `uložit` / `export mncad` in the middle of a run writes the job journal up to its own line – model, journal and export
+  are the same revision and `mncad overit` verifies directly from the saved project.
+- `mncad overit --timeout <s> --max-mem <MB>` (defaults 300 / 2048, as `run`); after a limit it prints the recovery
+  (output stays UNVERIFIED, command to repeat with a higher limit).
+- ✗ `run.timeout` / `run.memory` name the last operation, its time, the time since the last progress and the last usable
+  file (`data.stall` in JSON); `--progress` prints phase, feature number and time since the last progress every 5 s.
+- `mncad start` answers briefly (job, rules, chapter list, next step); the full chapter text goes to
+  `<out>/zakazka-start.txt`, `mncad start … --full` prints everything.
 
 ## 2026-12 (wave 25, round 18)
 
