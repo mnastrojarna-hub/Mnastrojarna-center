@@ -132,7 +132,7 @@ function overview(ctx: HelpCtx): string[] {
   const out = [tr("prvek nápověda <typ> vypíše všechna pole typu pro „prvek <typ> klíč=hodnota“ (typ i slovem příkazu: díra, kužel, pružina; rozšíření id nebo popiskem). Přehled – textový příkaz · pole jen přes prvek / upravit / JSON:")];
   for (const g of textGaps()) out.push(` • ${g.type} (${tr(ctx.labels[g.type] ?? g.type)}): ${g.cmd ? tr("text ✓") : tr("bez textového příkazu")} · ${g.missing.length ? tr("jen prvek: {0}", g.missing.join(", ")) : tr("vše textem")}`);
   out.push(tr("rozšíření ({0}): prvek nápověda <id> – např. prvek nápověda sheet.bend", allExt().filter((d) => !d.action).length));
-  out.push(tr("společná pole všech prvků: {0}", COMMON_FIELDS.filter((x) => x !== "id" && x !== "type").join(", ")));
+  out.push(tr("společná pole všech prvků: {0}", COMMON_FIELDS.filter((x) => x !== "id" && x !== "type" && x !== "rolled").join(", ")));
   out.push(tr("hledání v návodu, příkazech a příručce: nápověda hledat <slova> (např. nápověda hledat záložky) · tahák pro agenty: nápověda tahák"));
   return out;
 }

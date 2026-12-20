@@ -6,6 +6,8 @@ práci tam, kde první skončil. Tento soubor je jediné místo, kde se předáv
 Cíl celé práce (majitel): MNCAD dokončit podle `CAD-PLAN-VLNA-25.md`. Agenti nikdy nesmí MNCAD obejít. Každá chyba a
 každé obejití se samo hlásí do Supabase. Každý čtvrtek v noci (23:17 Praha) je naplánovaná úloha vyzvedne a opraví.
 
+> **20. 12. 2026 – rozdělaná práce kol 18 a 19 je v [CAD-VLNA25-KOLO18-19.md](CAD-VLNA25-KOLO18-19.md)** (zadání stop kola 18, průzkum OB18/NS18, všechny nové chyby N19-01..24 od agentů a z fronty, přejímací testy, rozdělení do stop). Kdo přebírá, pokračuje podle něj.
+
 ---
 
 ## 1. Štafeta – kdo právě pracuje
@@ -334,6 +336,23 @@ cad-w13-ui); strážce sítě jen fonts.googleapis.com (odmítnuto). Poctivá ce
 - 4.1 R24: pro verzi 1 uzavřeno rozhodnutím majitele (85 %/3 %); dlouhodobý cíl 99 % otevřený. 4.2 A21 dál Částečně.
 - Nezávislé ověření kola 17 (P1): nové věty doplňků a materiálu, sestava STEP z jiného CADu (pojmenované i nepojmenované stromy),
   MCP `start` ve sdílené složce, protokol předlohy s materiálem mimo knihovnu v EN/DE.
+
+### 4.3f Kolo 18 – posuvník stromu (rollback bar, vzor ZW3D; větev `claude/w25-kolo18-rollback`, 19. 12. 2026)
+
+Hotovo:
+- Červená čára ve stromu Historie (`manager.tsx`): tažení myší i prstem, šipky ↑ ↓ / Home / End, nabídka prvku
+  (Vrátit sem · Vrátit za prvek · Posuvník na konec). Prvky pod čarou jsou zašedlé ℹ „vrácen“: nestaví se, ale nejsou smazané ani potlačené.
+- Stav je příznak `rolled` u souvislého konce `features` (`src/cad/rollback.ts`), proto ho klíče mezipaměti, .mncad i Zpět/Znovu vidí bez dalšího pole.
+  Stavbu omezuje `build.ts`. Nové prvky se vkládají na místo čáry (`insertAtBar`) a `settleRoll` je zapojený v commitu `cad-app.tsx`.
+- Text (cs/en/de) `strom` · `strom vrátit za|před <prvek>` · `strom vrátit na začátek` · `strom na konec`:
+  - stav posuvníku je v hlavičce `J … roll=k/n`, v řádku P a ve `stav`;
+  - docToScript končí řádkem `strom vrátit před @k`;
+  - `upravit … rolled=` se odmítne.
+- Výstupy z vráceného modelu: export / výkres / odkaz = ⚠ `out.rolled-back` (kód má radu), výkres zůstane PRACOVNÍ (`docOpenPoints`) a `předat` je BLOKOVÁNO.
+- Testy: `rollback.test.ts` (unit), `rollback-kernel.test.ts` (skutečné jádro) a e2e `e2e/cad-w25-kolo18-rollback.e2e.cjs` (PC + telefon, longtask ≤ 200 ms).
+  Pravidla `agent-strict-policy.ts` beze změny, takže otisk MNCAD-RULES zůstává.
+Zbývá: plná brána (celý vitest, build:ftp, e2e cad-cli + cad-engine-parity proti buildu) až po sloučení 95444fe9 do hlavní větve.
+Případně později dopsat ruční přepočet „po krocích“ (posouvání čáry po jednom prvku s náhledem) jako ZW3D Step.
 
 ### 4.4 Body plánu, které čekají na majitele (agent je neudělá)
 - **A20:** zveřejnit balík `mncad` na npm (`npx -y mncad` dnes vrací E404).

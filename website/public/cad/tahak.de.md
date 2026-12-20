@@ -6,13 +6,13 @@ Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, `
 Befehle als ein Skript starten. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen dazu) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: `registerkarte schließen`
+`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen dazu) – Teil = Registerkarte; Baugruppe fügt nur offene ein. Sonst: `registerkarte schließen`
 Große Baugruppe: Teile als Block `neues teil "…"`, dann `einfügen "…" bei 100 0 0` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
 `quader 100 60 12` · `skizze XY: rechteck 30 18 ecke 60 36` · `bedingung fest e1.c0` · `bemaßung länge e1.s0 30` → `extrudieren 4 abziehen`
 `verrunden 2 kanten senkrecht` · `fase 1 kanten oben` · `werkstoff 1.2379` · `variable t = 12` · Änderungen: `bearbeiten "Verrundung 1" radius=3` · `unterdrücken "Fase 1"` · `löschen letzte`
-Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` → `drehen 360 achse Z` · `muster kreisförmig 6 achse Z bei 50 30 0` · `spiegeln YZ` · `normteil M8x30` · `feder druck d 2 De 20 L0 50 n 8` · Körper: verdrehen um 90 achse X
+Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` → `drehen 360 achse Z` · `muster kreisförmig 6 achse Z bei 50 30 0` · `spiegeln YZ` · `normteil M8x30` · `feder druck d 2 De 20 L0 50 n 8` · Körper: verdrehen um 90 achse X · `baum ans ende`
 
 ## Bohrungen und Gewinde
 `bohrung 21 tiefe 8 flacher grund bei 25 30` · `bohrung 9 durch bei 50 10` · `bohrung gewinde M8 tiefe 10 bei 50 50` · `bohrung 6,8 durch bei 10 10 senkung 11 6,5` · `muster 2 abstand 80 richtung X` · `bohrung 16,5 durch bei 75 20` · `gewinde M18×1,5 länge 12 bei 75 20 12 innen`
@@ -29,7 +29,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 
 ## Zeichnung (Registerkarte des Teils)
 `registerkarte "Platte"` · `zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso` · `zeichnung schnitt XZ versatz -30` (Y=30) · `bemaßen intelligent funktional 100` · `zeichnung toleranz 100 ±0,05` · `zeichnung toleranz Ø21 H7`
-`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` (+ Ra 3,2, Kanten ISO 13715: Vorgabe, bestätigen) · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): `zeichnung stückliste ja`
+`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` (+ Ra 3,2, Kanten ISO 13715 bestätigen) · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): `zeichnung stückliste ja`
 
 ## Ausgaben und Links
 `speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`
@@ -41,4 +41,4 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 Sonst (--files): `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `maß a2 kunde lage` · `vorgabe ergänzen "…"` · `übergeben` (= predani.txt) · `übergeben blockiert "…"` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
-`streng` (⚠ = STOP) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)
+`streng` (⚠ = STOP) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD)

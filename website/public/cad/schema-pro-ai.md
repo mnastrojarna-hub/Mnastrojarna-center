@@ -29,7 +29,7 @@ Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
-Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · těleso otočit o 90
+Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · těleso otočit o 90 · `strom na konec`
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
@@ -41,12 +41,12 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 
 ### Pružiny a pohyb
 `sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` („do děr vzoru“ = do všech děr) · `sestava pružiny`
-`pohyb motor lineární vazba 2 20..12 krok 4 kolize` (vazba 2 = Vzdálenost; motor nejde na Kontakt) · `pohyb stav` · `pohyb dynamika čas 0,1 gravitace -Z` · `pohyb hmotnost "K48" 2,5` · `pohyb kinematika`
-Šroub do díry až po dynamice (volný díl by spadl): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
+`pohyb motor lineární vazba 2 20..12 krok 4 kolize` (vazba 2 = Vzdálenost; ne Kontakt) · `pohyb stav` · `pohyb dynamika čas 0,1 gravitace -Z` · `pohyb hmotnost "K48" 2,5` · `pohyb kinematika`
+Šroub do díry až po dynamice (volný díl spadne): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
 
 ### Výkres (záložka dílu)
-`záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (Y = 30) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ Ra 3,2, hrany ISO 13715 = výchozí z Nastavení, potvrď) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
+`záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (Y=30) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ Ra 3,2, hrany ISO 13715 = výchozí z Nastavení, potvrď) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO/PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → znovu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
@@ -769,6 +769,7 @@ JSON → `setDocument()`. Prvek se zadává názvem v uvozovkách (`"Díra 1"`),
 | `smazat <prvek> […]` (EN `delete` / `remove`, DE `löschen` / `entfernen`) | smaže konkrétní prvky; protokol vypíše prvky, které na ně odkazovaly (`⚠ na smazané odkazují: Pole 1 (featureId)`), a po výpočtu jejich ✗; `smazat` / `smazat poslední` = poslední prvek |
 | `přejmenovat <prvek> na <název>` (EN `rename … to …`, DE `umbenennen … zu|in …`) | nový název prvku |
 | `přesunout <prvek> před|za <prvek>` · `… nahoru|dolů [N]` · `… na začátek|konec` (EN `move … before|after|up|down`, DE `verschieben … vor|nach|hoch|runter`) | pořadí v historii; skica a jiné použité prvky musí zůstat **před** prvky, které je používají – jinak `✗ … „Vysunutí 1“ používá „Skica 1“ (sketchId)` a nic se nezmění |
+| `strom` · `strom vrátit za "Skica 1"` · `strom vrátit před "Díra 1"` · `strom vrátit na začátek` · `strom na konec` (EN `tree`, `tree rollback after|before …`, `tree end`; DE `baum`, `baum zurück nach|vor …`, `baum ans ende`) | **posuvník stromu** (červená čára v Historii, vzor ZW3D): model se staví jen po posuvník, prvky pod ním jsou vrácené (nesmazané, nepotlačené, ℹ `vrácen`); úpravy i nové prvky jdou na místo posuvníku a `strom na konec` dopočítá zbytek. Poloha se ukládá do .mncad, je v hlavičce `J … roll=k/n` a ve `stav`; export s vráceným posuvníkem = ⚠ `out.rolled-back`, výkres PRACOVNÍ, `předat` BLOKOVÁNO – před výstupem vždy `strom na konec` |
 | `duplikovat <prvek> [jako "Název"]` (EN `duplicate … as`, DE `duplizieren … als`) | kopie hned za originálem |
 | `zpět [N]` · `znovu [N]` (EN `undo` / `redo`, DE `rückgängig` / `wiederherstellen`) | **kroky historie** dokumentu jako Ctrl+Z / Ctrl+Y; jeden běh `run` (jeden vstup konzole) = jeden krok; dokument z katalogu a relace `--resume` historii nemají (✗ `history.empty` s radou – oprav prvek přímo). Pozor: dříve `zpět` mazalo poslední prvek – to je teď `smazat poslední` |
 | `proměnná d = 20 [poznámka "…"]` · `proměnná h = d*1,5` · `proměnná smazat d` · `proměnné` (EN `variable|var`, `variables`; DE `variable`, `variablen`) | proměnné dílu; chybný výraz (neznámá proměnná, cyklus) se nezapíše; `proměnné` vypíše hodnoty, chyby a vazby parametrů; smazání použité proměnné dosadí do vazeb její poslední hodnotu (model se nezmění) |
@@ -4662,7 +4663,8 @@ export type KernelImportFormat = "step" | "brep" | "stl";
 export type ExportFormat = "step" | "stl" | "brep" | "obj" | "glb" | "3mf" | "wrl";
 
 /** Cílové těleso prvku (`body`): název tělesa v dílu; chybí-li, použije se aktivní (naposledy vytvořené/upravené) těleso. */
-export type Feature = { id: string; name: string; suppressed?: boolean; body?: string } & (
+/** `rolled` = prvek je pod posuvníkem stromu (vrácen – nestaví se, v historii zůstává; cad/rollback.ts, kolo 18). */
+export type Feature = { id: string; name: string; suppressed?: boolean; rolled?: boolean; body?: string } & (
   /** `planeDef` = asociativní definice roviny (15 způsobů); `plane` je její poslední vyřešená podoba (pro UI a stavbu bez tělesa). */
   | { type: "sketch"; plane: SketchPlane; entities: SketchEntity[]; constraints?: SketchConstraint[]; dims?: SketchDim[]; planeDef?: PlaneDef }
   /**

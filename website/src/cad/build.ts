@@ -2,6 +2,7 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { rollIndex } from "./rollback";
 import { cadLocale, tr } from "./i18n";
 import { hostFont } from "./host-assets";
 import * as r from "replicad";
@@ -910,7 +911,7 @@ const docKeyOf = (d: CadDoc) => JSON.stringify([d.variables ?? null, d.bindings 
 export function cachedSteps(input: CadDoc): { n: number; shapes: Shape[]; status: FeatureStatus[] }[] {
   const { doc } = resolveDoc(input);
   const docKey = docKeyOf(doc);
-  const keys = doc.features.map((f) => JSON.stringify(f));
+  const keys = doc.features.slice(0, rollIndex(doc.features)).map((f) => JSON.stringify(f)); // posuvník stromu: jen prvky nad ním (rollback.ts)
   const c = chains.find((x) => x.docKey === docKey && x.keys.length === keys.length && x.keys.every((k, i) => k === keys[i]));
   return (c?.points ?? []).map((p) => ({ n: p.n, shapes: [p.body, ...p.others.map(([, s]) => s)].filter((s): s is Shape => !!s), status: p.status }));
 }
@@ -934,6 +935,10 @@ function legacyDatumDef(f: SketchF, features: Feature[], i: number): PlaneDef | 
 
 export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { preferActive?: boolean; onProgress?: BuildProgressFn; noCache?: boolean } = {}): Promise<{ body: Shape | null; status: FeatureStatus[]; paramErrors: string[]; resolved: Resolved; bodies: NamedBody[] }> {
   const { doc, errors: paramErrors } = resolveDoc(input);
+  // posuvník stromu (kolo 18, rollback.ts): prvky pod ním se nestaví – stavba končí před prvním vráceným prvkem
+  const roll = rollIndex(doc.features);
+  const wantAll = untilIndex >= doc.features.length - 1;
+  if (roll < doc.features.length) untilIndex = Math.min(untilIndex, roll - 1);
   // chybějící data importu (dorazí s dalším požadavkem) – selhaný import se nesmí zapamatovat pro tentýž dokument
   if (missingBlobs(input).length) opts = { ...opts, noCache: true };
   const sketches = new Map<string, SketchF>();
@@ -1486,6 +1491,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       if (dt >= CHECKPOINT_MIN_MS || i === count - 1) checkpoint(i + 1, dt);
     }
   }
+  // vrácené prvky (pod posuvníkem): stav ℹ „vrácen“ – nestavěly se, nikdy ✓ ani ✗ (feature-levels.ts)
+  if (wantAll) for (let i = roll; i < doc.features.length; i++) status.push({ id: doc.features[i].id, ok: true, suppressed: true, rolled: true });
   if (opts.preferActive && input.activeBody && input.activeBody !== activeName && others.has(input.activeBody)) activate(input.activeBody);
   const bodies: NamedBody[] = [...(body ? [{ name: activeName, shape: body as Shape }] : []), ...[...others].map(([name, shape]) => ({ name, shape }))];
   const all = bodies.length > 1 ? compoundOf(bodies.map((b) => b.shape)) : (bodies[0]?.shape ?? null);

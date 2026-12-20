@@ -92,7 +92,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
 
   /** kolo 16 (CLI16-06): ukázka „zpět“ z taháku vypadla (zpět vrací celý běh, agenta mátla)
    *  ukázky za „Jinde:“ podle pořadí v taháku (stejné ve všech jazycích) – kontext česky (engine čte cs / en / de v každém běhu) */
-  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, contact: 8, weld: 9, rotary: 10, drawingBom: 11, shareDays: 12, stepLink: 13, compare: 14, reference: 15, refInventory: 16, refControl: 17, refItem: 18, refPos: 19, refCheck: 20, refSheets: 21 } as const;
+  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, treeEnd: 8, contact: 9, weld: 10, rotary: 11, drawingBom: 12, shareDays: 13, stepLink: 14, compare: 15, reference: 16, refInventory: 17, refControl: 18, refItem: 19, refPos: 20, refCheck: 21, refSheets: 22 } as const;
 
   it.each(LANGS)(
     "%s: samostatné ukázky za „Jinde:“ fungují ve svém kontextu",
@@ -111,6 +111,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         e[SAMPLE.revolve],
         "stav",
         e[SAMPLE.library],
+        e[SAMPLE.treeEnd], // kolo 18: posuvník stromu na konci = ℹ, žádná změna
         'nový díl "Pružina"',
         e[SAMPLE.spring],
         'nový díl "Deska"',

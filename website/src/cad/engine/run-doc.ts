@@ -3,6 +3,7 @@
  * chování): zápis rozpracovaného dokumentu (`flush`), příprava prvku (`prepare` – výchozí název, odkazy názvem a `$last`,
  * tělesa, režim, duplicitní id), stavba a topologie přes jádro hostitele.
  */
+import { activeDoc } from "../rollback";
 import { activeJob } from "../job";
 import { dropResults } from "./result-key";
 import { docSig } from "./doc-sig";
@@ -135,11 +136,13 @@ export function refId(d: CadDoc, v: unknown, what: "sketch" | "feature"): unknow
  */
 export function prepare(ctx: OpCtx, f0: Feature, keepName = false): Feature {
   const r = runOf(ctx);
-  const d = r.doc;
+  // posuvník stromu (kolo 18, rollback.ts): nový prvek vzniká NA MÍSTĚ posuvníku – odkazy ($last, názvem), tělesa a režim se
+  // řeší jen nad prvky nad posuvníkem; volný název a jedinečné id podle celé historie
+  const d = activeDoc(r.doc);
   const f = { ...f0 } as Feature;
   if (!keepName) {
     const given = f.name;
-    f.name = freeName(d.features, f); // „Skica 1“ z dřívějšího běhu už v dílu je → „Skica 2“ (odkazy názvem jednoznačné)
+    f.name = freeName(r.doc.features, f); // „Skica 1“ z dřívějšího běhu už v dílu je → „Skica 2“ (odkazy názvem jednoznačné)
     // 5.2 č. 15: obsazený název nikdy tiše – výslovný název ⚠ name.renamed, výchozí ℹ name.renamed-auto
     if (f.name !== given) note(ctx, isDefaultName(f, given) ? "name.renamed-auto" : "name.renamed", { args: isDefaultName(f, given) ? [f.name] : [given, f.name] });
   }
@@ -202,7 +205,7 @@ export function prepare(ctx: OpCtx, f0: Feature, keepName = false): Feature {
   // 5.2 č. 16: výslovné „přidat“ (slovo na řádku) bez tělesa = nové těleso (ℹ mode.new-body); výchozí režim primitiv se nehlásí
   if (g.mode === "add" && !hasSolid(d) && SOLID.has(g.type) && explicitAdd(ctx)) note(ctx, "mode.new-body", {});
   if (g.mode === "$auto" || (g.mode === "add" && !hasSolid(d))) g.mode = hasSolid(d) ? "add" : "new";
-  if (d.features.some((x) => x.id === g.id)) {
+  if (r.doc.features.some((x) => x.id === g.id)) {
     // 5.2 č. 17: duplicitní id z JSON → nové id (odkazy jiných prvků na původní id míří na dřívější prvek)
     note(ctx, "json.id-renewed", { args: [g.id] });
     g.id = uid();

@@ -4,14 +4,14 @@
  *
  * Tabulka je svázaná s `types.ts`: typ `FieldTable` vyžaduje pro každý typ prvku právě všechna jeho pole (chybějící i navíc
  * = chyba překladu TypeScriptu); test feature-fields.test.ts navíc čte zdrojový text `types.ts` a hlídá i volitelnost polí.
- * Společná pole (`id`, `name`, `type`, `suppressed`, `body`) jsou popsaná zvlášť. Čisté funkce bez jádra.
+ * Společná pole (`id`, `name`, `type`, `suppressed`, `rolled` – posuvník stromu, `body`) jsou popsaná zvlášť. Čisté funkce bez jádra.
  */
 import { tr } from "./i18n";
 import type { Feature, FeatureType } from "./types";
 
 type KeysOfUnion<T> = T extends unknown ? keyof T : never;
 /** pole společná všem prvkům */
-export const COMMON_FIELDS = ["id", "name", "type", "suppressed", "body"] as const;
+export const COMMON_FIELDS = ["id", "name", "type", "suppressed", "rolled", "body"] as const;
 type Common = (typeof COMMON_FIELDS)[number];
 export type FieldsOf<T extends FeatureType> = Exclude<KeysOfUnion<Extract<Feature, { type: T }>>, Common>;
 

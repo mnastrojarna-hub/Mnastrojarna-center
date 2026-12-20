@@ -29,6 +29,7 @@
  *
  * Čistý modul bez prohlížeče a bez jádra; stejný dokument a volby dají vždy stejný text.
  */
+import { rollIndex } from "./rollback";
 import { denoise, denoiseDeep } from "./w25cli16/num-noise";
 import { FEATURE_LABEL, parseAgentText, type AgentOp } from "./agent";
 import { materialClass } from "./agent-strict";
@@ -207,6 +208,10 @@ const WORDS = {
   yes: ["ano", "yes", "ja"],
   no: ["ne", "no", "nein"],
   suppress: ["potlačit", "suppress", "unterdrücken"],
+  // posuvník stromu (kolo 18, rollback.ts): `strom vrátit před @k`
+  tree: ["strom", "tree", "baum"],
+  rollBack: ["vrátit", "rollback", "zurück"],
+  rollBefore: ["před", "before", "vor"],
   variable: ["proměnná", "variable", "variable"],
   note: ["poznámka", "note", "notiz"],
   edit: ["upravit", "edit", "bearbeiten"],
@@ -1861,6 +1866,9 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
   if (isDefaultDocName(name, "Nový díl")) c.line(`${c.w("docName")} ${q}`);
   emitDocMeta(c, doc);
   emitVariables(c, doc);
+  // posuvník stromu (kolo 18): prvky se zapíší bez příznaku `rolled`, poloha posuvníku jedním řádkem za konfiguracemi
+  const roll = rollIndex(doc.features);
+  if (roll < doc.features.length) doc = { ...doc, features: doc.features.map((f) => (f.rolled ? (({ rolled: _r, ...rest }) => rest as Feature)(f) : f)) };
   const p: PartCtx = { c, feats: [], replay: [], ids: new Map(), doc, ...planRefs(doc) };
   const texts = doc.features.map((f) => JSON.stringify(f));
   doc.features.forEach((f, i) => {
@@ -1889,6 +1897,7 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
   if (doc.faceColors && Object.keys(doc.faceColors).length) c.note(tr("barvy ploch dílu „{0}“ se do skriptu nepřenášejí", doc.name));
   if (doc.underlays && Object.keys(doc.underlays).length) c.note(tr("podklady skic (obrázky / PDF) dílu „{0}“ se do skriptu nepřenášejí", doc.name));
   emitDrawings(c, doc, name);
+  if (roll < doc.features.length) c.line(`${c.w("tree")} ${c.w("rollBack")} ${c.w("rollBefore")} @${roll + 1}`);
 }
 
 /** funkční prvky a základny (vlna 22, bod 18): `funkční F7 H7` · `funkční "Díra 1" H7` · `funkční základna A F3` – plocha se při čtení změří znovu */

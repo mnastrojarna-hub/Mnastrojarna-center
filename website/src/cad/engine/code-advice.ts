@@ -84,6 +84,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "session.not-saved": A("STOP v prvním běhu: relace nevznikla – oprav řádek a spusť celý skript znovu (bez --resume)", "run"),
   "out.empty": A("dokument je prázdný: nejdřív vymodeluj těleso (kvádr, vysunout …), pak export", "out"),
   "out.no-body": A("díl nemá těleso: z uzavřené skici udělej těleso (vysunout / rotovat), teprve pak STEP / STL", "out"),
+  "out.rolled-back": A("posuvník stromu je vrácen – model ve výstupu není úplný: strom na konec, ověř výsledek (stav) a výstup vytvoř znovu; vrácený model nepředávej", "edit"),
   "out.not-built": A("výstupy vzniknou až z modelu, který se postaví: oprav nebo potlač prvek s ✗ (upravit / potlačit) a spusť znovu; nic jiného nepředávej", "out"),
   "share.rejected": A("úložiště odkaz odmítlo: zkus sdílet znovu (sdílet úložiště dní N); při opakování nahlas, odkaz nevytvářej jinak", "outText"),
   "share.fallback-link": A("krátký odkaz se nepodařil, vznikl dlouhý: ověř ho (odkaz ověřit) a případně zopakuj sdílet úložiště", "outText"),
