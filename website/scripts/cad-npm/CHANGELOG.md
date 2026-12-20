@@ -5,7 +5,9 @@ Version format: `0.1.0-<hash>` – `0.1.0` plus the first 8 hex characters of th
 https://www.mnastrojarna.cz/cad/cli/ and `latest.json` names the current one. The web app shows the same version in its
 footer and in Help → About (a page older than the deployed web is flagged).
 
-## 2026-12 (wave 25, round 19)
+## 2026-12 (wave 25, rounds 18 + 19 – one release)
+
+### Round 19
 
 - Development copies never send reports to the real intake: the CLI, the MCP server and the kit hooks started from a
   checkout of the source repository (or under vitest) keep every report in the queue with the reason
@@ -73,7 +75,7 @@ footer and in Help → About (a page older than the deployed web is flagged).
 - Legitimate input: the square signs □ ⌑ are drawn with lines in PDF (was ✗ "font has no glyph"), a position range
   "C11–C13" is no longer taken for steel C11; typographic dashes and full coordinate precision pass unchanged.
 
-## 2026-12 (wave 25, round 18)
+### Round 18
 
 - README: a first runnable example (script, 3 commands, expected files, the `J` line to check), minimal MCP config,
   the procedure after STOP, the job marker, `--resume`, report `--status` / `--flush`.
