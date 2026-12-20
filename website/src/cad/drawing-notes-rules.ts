@@ -22,6 +22,7 @@
  *   tolerance, obecná drsnost) mimo razítko.
  */
 import { tr } from "./i18n";
+import { withoutPosRanges } from "./w25vstup19/pos-range";
 import { endsWithSheetNumber } from "./w25pravda18/title-context";
 import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
@@ -871,6 +872,7 @@ const WORD_KEYS = new Set<TitleDataKey>(["heatTreatment", "surfaceTreatment", "e
  * `allow` = pole, která v tomto kanálu smí být; `words: false` = i tepelné / povrch / hrany jen hodnotou (popis změny v revizi).
  */
 export function titleDataIn(text: string, allow: TitleDataKey[] = [], words = true): NoteClass["parts"] {
+  text = withoutPosRanges(text); // kolo 19 (N19-07): „C11–C13“ = rozsah pozic, ne ocel C11
   const c = classifyNote(text);
   return c ? c.parts.filter((p) => !allow.includes(p.key) && ((words && WORD_KEYS.has(p.key)) || (STRONG[p.key] ?? []).some((re) => re.test(text)))) : [];
 }

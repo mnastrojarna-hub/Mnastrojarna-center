@@ -18,8 +18,8 @@ const GLYPH_RE = /[↧⌴⌵]/;
  * Další značky, které písmo PDF (Roboto) nemá – kreslí se čarami jen tam, kde je písmo opravdu nemá (`fontSafe`, Q-B05 / B04):
  * trojúhelníky svaru, ⌀, šipka, ✓ ✗ a ⚠. Jiný chybějící znak se nahradí ⚠ – nikdy se tiše nevypustí.
  */
-export const FALLBACK_GLYPHS = "◺▲△◣⊿▼▽⌀→✓✗⚠";
-const ANY_GLYPH_RE = /[↧⌴⌵◺▲△◣⊿▼▽⌀→✓✗⚠]/;
+export const FALLBACK_GLYPHS = "◺▲△◣⊿▼▽⌀→✓✗⚠□⌑"; // □ ⌑ čtyřhran (kolo 19, N19-07)
+const ANY_GLYPH_RE = /[↧⌴⌵◺▲△◣⊿▼▽⌀→✓✗⚠□⌑]/;
 /** šířka značky (em) včetně okrajů */
 const GW = 0.92;
 
@@ -81,6 +81,10 @@ function glyphLines(ch: string): Vec2[][] {
       return [[[0.16, -0.34], [0.38, -0.04], [0.78, -0.7]]];
     case "✗":
       return [[[0.2, -0.66], [0.72, 0]], [[0.72, -0.66], [0.2, 0]]];
+    case "□": // čtyřhran (ISO 129-1) – kolo 19 (N19-07): dřív v PDF ✗ „písmo nemá“ a agent musel značku přepsat
+      return [[[0.16, -0.66], [0.76, -0.66], [0.76, 0], [0.16, 0], [0.16, -0.66]]];
+    case "⌑": // čtyřhran (square lozenge): čtverec s prohnutými stranami
+      return [[[0.16, -0.66], [0.46, -0.56], [0.76, -0.66], [0.66, -0.33], [0.76, 0], [0.46, -0.1], [0.16, 0], [0.26, -0.33], [0.16, -0.66]]];
     case "⚠": // trojúhelník s vykřičníkem
       return [[[0.1, 0], [0.46, -0.72], [0.82, 0], [0.1, 0]], [[0.46, -0.5], [0.46, -0.2]], [[0.46, -0.11], [0.46, -0.07]]];
     default:

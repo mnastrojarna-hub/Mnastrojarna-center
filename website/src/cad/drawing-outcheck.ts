@@ -70,7 +70,7 @@ const LABEL: Record<CountKey, string> = {
 export const countLabel = (k: CountKey) => tr(LABEL[k]);
 
 /** počet čar jedné značky kreslené čarami (cad/drawing-symbols.ts glyphLines) */
-const GLYPH_POLYS: Record<string, number> = { "↧": 3, "⌴": 1, "⌵": 1, "⌀": 2, "→": 2, "✓": 1, "✗": 2, "⚠": 3, "◺": 1, "◣": 1, "⊿": 1, "▲": 1, "△": 1, "▼": 1, "▽": 1 };
+const GLYPH_POLYS: Record<string, number> = { "↧": 3, "⌴": 1, "⌵": 1, "⌀": 2, "→": 2, "✓": 1, "✗": 2, "⚠": 3, "◺": 1, "◣": 1, "⊿": 1, "▲": 1, "△": 1, "▼": 1, "▽": 1, "□": 1, "⌑": 1 }; // □ ⌑ kolo 19 (N19-07)
 
 const norm = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
