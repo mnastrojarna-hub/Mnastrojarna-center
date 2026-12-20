@@ -3890,7 +3890,7 @@ bez skutečného pokynu. Zadání se zapisuje doslova; seznam K POTVRZENÍ jde u
   `V.src=mesh:r·… bbox.src=mesh:r·…` („odhad ze sítě – přesně: měřit těleso“). `vcheck=exact` patří k platnosti tělesa,
   ne k rozměrům. Změna geometrie měření zneplatní (`measure.stale=1`, zpět na hodnoty ze stavby) – změř znovu.
 - **`uložit` v běhu.** `uložit` / `export mncad` uprostřed skriptu zapíše model i deník zakázky až po svůj řádek včetně –
-  model, deník a export jsou téže revize a `mncad overit <výstup> <uložený.mncad>` (i `zakázka ověřit`) ověří výstup
+  model, deník a export jsou téže revize a `mncad overit Deska.step Deska.mncad` (výstup a uložený projekt; i `zakázka ověřit`) ověří výstup
   přímo z uloženého projektu.
 - **Limity jednotně.** `mncad overit` přijímá `--timeout 300` (sekundy, výchozí; 0 = bez limitu) a `--max-mem 2048` (MB,
   výchozí) jako `mncad run`. Po vypršení (kód 5 / 6) vypíše postup obnovy: výstup zůstává NEOVĚŘENO, nic nepředávej,
