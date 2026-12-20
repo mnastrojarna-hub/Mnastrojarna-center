@@ -54,12 +54,12 @@ const SCRIPTS = {
     const cam = await run('camera');
     ok(!/parse\.error|chyba zápisu/.test(cam), `${T} F5 pohyb pohled uložit … kamera směr/cíl: bez chyby zápisu`);
     const sec = await run('section');
-    ok(!/section-miss|neprotíná|op\.failed/.test(sec) && /HOTOVO|output-ready/.test(sec), `${T} F4 výkres z modelu: řez osou válce mimo Y=0 – bez section-miss, HOTOVO`);
+    ok(/řez XZ odsazení -10,5/.test(sec) && !/section-miss|neprotíná|^✗/m.test(sec), `${T} F4 výkres z modelu: řez osou válce (XZ odsazení -10,5 = rovina Y 10,5), ne Y=0, bez ✗`);
     const lib = await run('library');
-    ok(!/ISO 4762 – M8×10/.test(lib) && !/knihovna nezná/.test(lib) && !/✗/.test(lib), `${T} NS18-06 ISO 4026 ≠ ISO 4762, DIN 912 známá`);
+    ok(/ISO 4026 – M8×10/.test(lib) && /ISO 4762 – M6×20/.test(lib) && !/knihovna nezná/.test(lib) && !/^✗/m.test(lib), `${T} NS18-06 ISO 4026 = stavěcí, DIN 912 = ISO 4762`);
     ok(!/solid\.invalid|neplatnou geometrii/.test(lib), `${T} NS18-01 Z01 platné těleso`);
     const bom = await run('bom');
-    const rows = bom.split('\n').filter((l) => /M8×30 ISO 4762/.test(l));
+    const rows = bom.split('\n').filter((l) => /^\s*\d+ \| .*M8×30 ISO 4762/.test(l));
     ok(rows.length === 1 && /\| 3 \|/.test(rows[0]), `${T} NS18-04 kusovník: šrouby M8×30 jeden řádek, 3 ks (${rows.length} ř.)`);
     ok(/DIN 2095/.test(bom) && !/vyráběné díly bez označení materiálu \(jen třída\): [^\n]*Pruzina/.test(bom), `${T} NS18-05 pružina = normálie DIN 2095`);
     const st = await run('stale');
