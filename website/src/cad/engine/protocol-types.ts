@@ -105,7 +105,8 @@ export type OutFile = {
   url?: string;
   sheets?: number;
   /** kontrola souboru; `unchecked` = soubor odpovídá modelu, ale jeho platnost se nezkontrolovala (řádek F `check=unchecked`, 22c kolo 7) */
-  check?: { ok: boolean; text: string; unchecked?: boolean };
+  /** `sha256` (N19-21) = otisk souboru, ke kterému výsledek kontroly patří (jiný soubor = jiná kontrola) */
+  check?: { ok: boolean; text: string; unchecked?: boolean; sha256?: string };
   run?: "fail";
   /** revize modelu, ze které soubor vznikl (`r·a1b2c3` – řádek F `rev=`; vlna 22, bod 12) */
   modelRev?: string;

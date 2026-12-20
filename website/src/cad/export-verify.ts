@@ -9,6 +9,7 @@
 import * as r from "replicad";
 import { tr } from "./i18n";
 import { shapeOfDoc } from "./asm-kernel";
+import { cachedExact } from "./w25step19/exact-cache";
 import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
 import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
@@ -97,8 +98,9 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false): KernelSh
   const free = compositionOf(s).free;
   const valid = full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
   // Q-B06: nad EXACT_AUTO_FACES ploch přesná kontrola po tělesech (každé do EXACT_AUTO_FACES ploch, celkem do EXACT_MAX_FACES)
-  const big = exact && c.faces > EXACT_AUTO_FACES && c.faces <= EXACT_MAX_FACES && c.solids > 1 ? exactCheckBySolid(s, EXACT_AUTO_FACES) : null;
-  const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= EXACT_AUTO_FACES ? exactCheck(s) : null);
+  // N19-21: přesná kontrola téže geometrie (otisk BREP + verze jádra + metoda) z mezipaměti – w25step19/exact-cache.ts
+  const big = exact && c.faces > EXACT_AUTO_FACES && c.faces <= EXACT_MAX_FACES && c.solids > 1 ? cachedExact(s, c.faces, `solid:${EXACT_AUTO_FACES}`, () => exactCheckBySolid(s, EXACT_AUTO_FACES)) : null;
+  const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= EXACT_AUTO_FACES ? cachedExact(s, c.faces, "exact", () => exactCheck(s)) : null);
   const part = big ? { exactChecked: big.checked, exactSkipped: big.skipped } : {};
   const ids = x && x.valid === false ? { ...(x.badFaceIds?.length ? { badFaceIds: x.badFaceIds } : {}), ...(x.badEdgeIds?.length ? { badEdgeIds: x.badEdgeIds } : {}) } : {};
   const vx = x ? x.valid : null;
