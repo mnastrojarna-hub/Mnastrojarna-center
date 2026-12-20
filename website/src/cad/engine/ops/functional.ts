@@ -7,6 +7,7 @@
 import { functionalUsage, pmiUsage, type FunctionalCmd } from "../../agent-functional";
 import { classifyNote, leaderCount, LEADER_MAX_CHARS, NOTE_MAX_LEADERS, noteStyle, processWords, titleDataLabel, titleHint } from "../../drawing-notes-rules";
 import { treatmentWord } from "../../pmi-marks";
+import { defectProhibition, defectTreatmentHint } from "../../w25vykres19/tech-cond"; // vlna 25 kolo 19 (N19-19a)
 import { scopedError } from "../codes";
 import { acceptLine, sheetTail } from "../accept";
 import { runMeasure } from "../../agent-measure-run";
@@ -66,7 +67,11 @@ function checkPmiText(kind: "note" | "treatment", text: string): void {
   // kolo 4 (F10): pokyn pro výrobu / expedici („Odmastit“, „Zabalit do VCI“) do modelu nepatří – ✗ hned u příkazu, ne až na listu
   const pw = processWords(text);
   if (pw.length) throw scopedError("drawing.note-style", tr("model"), tr("„{0}“ je pokyn pro výrobu / expedici („{1}“) – popis plochy nese technický údaj (např. „Brousit“, „Lapovat“), pokyny do modelu ani na výkres nepatří", text, pw[0]));
-  if (kind === "treatment") return;
+  if (kind === "treatment") {
+    // N19-19a: zákaz vad („Bez rysek a vrubů“) není úprava plochy, ale popis / technická podmínka plochy (w25vykres19/tech-cond.ts)
+    if (defectProhibition(text)) throw scopedError("drawing.note-style", tr("model"), defectTreatmentHint(text));
+    return;
+  }
   const cls = classifyNote(text);
   const bad = cls?.parts.filter((p) => p.key !== "edges" && p.key !== "roughness") ?? [];
   if (bad.length) {

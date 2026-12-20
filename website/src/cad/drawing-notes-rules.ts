@@ -29,6 +29,8 @@ import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
 import { edgeCellProcessWords, INSPECTION_TOOL } from "./w25r24w/note-classes"; // vlna 25 kolo 13 (r24w)
 import { edgeCleanNote } from "./w25r24v/drawing-provisional"; // vlna 25 kolo 14 (r24v)
 import { bomCellLimits } from "./w25vykres19/bom-name"; // vlna 25 kolo 19 (N19-06)
+import { localTolRef } from "./w25vykres19/local-tol"; // vlna 25 kolo 19 (N19-19b)
+import { defectCellHint, defectProhibition } from "./w25vykres19/tech-cond"; // vlna 25 kolo 19 (N19-19a)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -251,7 +253,7 @@ function segKinds(seg0: string): SegKinds {
     }
   }
   // obecná tolerance hodnotou („Tol. ±0,1“, „Obecně ±0,2“, „±0,1“) – ± kdekoli v poznámce je tolerance (D3)
-  if (PM_RE.test(rest)) {
+  if (PM_RE.test(rest) && !localTolRef(rest)) { // N19-19b: „d a t ±0,1“ = lokální tolerance (w25vykres19/local-tol.ts)
     // kolo 5 (correct-F4): „±“ u jiného údaje (tvrdost, povlak, drsnost) není obecná tolerance – takový text se nepřesune
     if ([...kinds].some((k) => k !== "tolerance")) incomplete = true;
     kinds.add("tolerance");
@@ -316,7 +318,7 @@ export function classifyNote(text: string): NoteClass | null {
   const lost: string[] = [];
   for (const seg of segs) {
     const k = segKinds(seg);
-    if (!k.kinds.size) {
+    if (!k.kinds.size || defectProhibition(seg)) { // N19-19a: zákaz vad = technická podmínka (w25vykres19/tech-cond.ts)
       rest.push(seg);
       continue;
     }
@@ -901,6 +903,7 @@ export function cellValueProblem(key: string, value: string): string | null {
     case "heatTreatment":
       return has("heatTreatment") || has("hardness") ? null : tr("„{0}“ není tepelné zpracování (např. „kalit a popustit“, „cementovat CHT 0,8“, „nitridovat“, „zušlechtit“)", v);
     case "surfaceTreatment":
+      if (defectProhibition(v)) return defectCellHint(v); // N19-19a
       return has("surfaceTreatment") ? null : tr("„{0}“ není povrchová úprava (např. „černit“, „Zn 8 µm“, „RAL 9005“, „eloxovat“, „bez úpravy“)", v);
     case "edges":
       return has("edges") ? null : tr("„{0}“ není stav hran (např. „ISO 13715 -0,3“, „srazit 0,5×45°“, „otupit“)", v);
