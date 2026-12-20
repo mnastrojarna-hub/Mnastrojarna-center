@@ -11,10 +11,15 @@
  */
 import type { ReportBuilder } from "./protocol";
 import type { DocSummary } from "./protocol-types";
+import type { CadDoc } from "../types";
+import { importInvalidText, importOnlySources } from "../w25step19/import-invalid";
 
 /** ✗ `solid.invalid` pro díl s neplatným konečným tělesem, pokud ho protokol ještě nemá jako ✗ */
-export function reportInvalidSolid(s: DocSummary, rb: ReportBuilder): void {
+export function reportInvalidSolid(s: DocSummary, rb: ReportBuilder, doc?: CadDoc): void {
   if ((s.kind ?? "part") !== "part" || s.valid !== false) return;
   if (rb.entries.some((e) => e.level === "error" && e.doc === s.name)) return;
-  rb.code("solid.invalid", { doc: s.name, args: [s.name, s.validCheck === "exact" ? "exact" : "fast"] });
+  const check = s.validCheck === "exact" ? "exact" : "fast";
+  // N19-10: těleso jen z importu – vadu má vstupní soubor, ne prvek stromu (w25step19/import-invalid.ts)
+  const files = importOnlySources(doc);
+  rb.code("solid.invalid", { doc: s.name, args: [s.name, check], ...(files ? { text: importInvalidText(s.name, check, files), data: { source: "import", files } } : {}) });
 }
