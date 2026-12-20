@@ -8,7 +8,7 @@ import type { BomField } from "../drawing-notes-rules";
 
 /** buňky kusovníku, které nesou název (jmenná fráze) */
 export const BOM_NAME_FIELDS: ReadonlySet<BomField> = new Set<BomField>(["name", "alias", "group"]);
-/** mez délky názvu položky kusovníku (znaky, slova s písmeny) – sloupec Název se zalomí, ne zkrátí */
+/** mez délky názvu položky kusovníku (znaky, slova s písmeny) */
 export const BOM_NAME_MAX_CHARS = 100;
 export const BOM_NAME_MAX_WORDS = 14;
 
