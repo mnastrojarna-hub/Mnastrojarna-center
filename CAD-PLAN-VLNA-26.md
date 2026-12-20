@@ -205,13 +205,49 @@ Kontrola všech dřívějších požadavků proti kódu a plánům. Hotové věc
 | M26-08 | **A15, A18, A21, A22 z vlny 25 a cíl R24 99 %.** | Částečně (stav v `CAD-PLAN-VLNA-25.md`), plán 26 je nevypisoval. | Převzít otevřené podbody do stopy „ověření 26“. | P2 |
 | M26-09 | **Automatická oprava hlášení (čtvrtek).** | Úloha běží. Celá cesta jednoho syntetického hlášení (odeslání → fronta → noční úloha → oprava → resolved) nebyla ověřena. | Jednou projít syntetické hlášení s kódem `test.synthetic` a ověřit každý krok. | P2 |
 
+### 6.7 Fronta Supabase: kolo 16 (391 hlášení, `e8fa747a`) proti kolu 19 (350 hlášení, `ed4bb94c`)
+
+Rozbor 20. 12. 2026. Stará hlášení jsou označená `triaged`. Nová (20. 12. 23:08–23:41 UTC) čekají jako `new`, opraví je čtvrteční úloha podle tohoto seznamu.
+
+**Zabralo (hlídat regresí):**
+- `out.reload-invalid` 7 → 0 (N19-03);
+- `material.density-assumed` 30 → 3;
+- `op.failed` u vazby závěsu a pohybu zmizelo (N19-08/24);
+- chyby u `2d text` zmizely;
+- blok u názvu v kusovníku (N19-06), razítko (AG1-05);
+- zmizely i drobné kódy (pružina, marker, check/solid.invalid, faces-truncated, video, out.empty, run.crash, timeout…).
+
+**Přetrvává nebo přibylo (oprava nezabrala):**
+
+| ID | Kód | staré → nové | Co a kde | Co udělat |
+|---|---|---|---|---|
+| Q26-01 | drawing.warning (dokótovat: „navržená kóta položku nesplnila“, „bod mimo pohled“, úhel šikmé plochy / osy díry) | 13 → 23 | AG1-02/03 nezabralo. Stejné položky (skupina malých otvorů) v obou verzích. `drawing-dimcheck.ts:573-580` | Přesunout z „ověřit“ do „opravit“. Zkoušet další kandidáty kót u skupin otvorů a šikmých ploch. Reprodukce je na malých dílech. |
+| Q26-02 | drawing.overlap | 13 → 32 | Detektor z kola 18 (`drawing-overlaps.ts:239`, `text-ext`) teď najde překryvy, které vyrobí samo automatické kótování: text přes vlastní vynášecí čáru, úhlová kóta přes geometrii, i u dílů s 11–56 plochami. **Tím se reprodukuje N19-16.** | Po rozmístění kót překryvy odstranit (posun textu, otočení, jiná strana). Test: malé syntetické díly → 0 overlap. |
+| Q26-03 | drawing.dia-concentric, drawing.arc-center | 12 → 15 | Stejné hodnoty u stejných dílů. | Opravit (AG1). |
+| Q26-04 | drawing.note-title-data | 6 → 1 | Přetrvává u načtení JSON sestavy o 6 komponentách. Text je „*“ (Q26-05), příčina nejde dohledat. | Po Q26-05 dohledat z nového hlášení. |
+
+**Nové chyby, nejsou jinde v plánu:**
+
+| ID | Problém | Místo | Co udělat a test | Priorita |
+|---|---|---|---|---|
+| Q26-05 | **Hlášení ztrácejí obsah:** asi polovina má místo textu „*“. Šablona doplňuje `{0}` regexem a vlastní text se jí nepodobá. | `w25g/report-template.ts:9-16`, `engine/codes.ts:409`, `engine/console.ts:58,61`, `meta.ts:35-40`, `drawing-cmd.ts:84`, `w25vykres19/plot-check.ts:27` | Když `codeArgs` selže, vzít jako `{0}` celý zamaskovaný text (u `msg.*` vždy). Varování tisku dostane vlastní kód (`draft.plot-space-mismatch`). Test: hlášení z `✗ něco` obsahuje „něco“. | **P0** (bez toho nejde opravovat) |
+| Q26-06 | `výkres kontrola kót` vyrobí N falešných ✗ (30× `msg.error` vedle jednoho `drawing.dims-incomplete`). Řádky výpisu „  ✗ N. položka“ konzole bere jako chyby. | `dim-complete.ts:1694,1700`, `engine/console.ts:50-61` | Odsazené řádky výpisu nebrat jako chyby, nebo použít jinou značku. Test: list s chybějícími kótami → 0 `msg.error`, příkaz neselže. | P1 |
+| Q26-07 | Rozpor stavu: PDF i CSV sestavy `drawing.output-verified` (HOTOVO), ale `J export=unchecked`. CSV kusovníku není mezi formáty výkresu a `e.doc` × `f.doc` nesedí u listů dílů v sestavě. Otevřené body dílů se nepřenesou do předání sestavy. | `engine/agent-state.ts:97-103` | Přidat CSV, porovnávat dokument správně, přenést otevřené body. Souvisí s N20-04. | P1 |
+| Q26-08 | Vlastní PDF neprojde vlastním zpětným čtením (u kóty chybí 2 čáry a šipka). Už i ve staré verzi. | `drawing-outcheck.ts:330-360` + zapisovač PDF | Podezření: kótovací čára splývá s hranou pohledu, nebo leží mimo list. Test: syntetický díl s kótovací čárou na hraně → export → zpětné čtení 5/5. | P1 |
+| Q26-09 | **Šum ve frontě:** `handover.unsourced` (193, jedno na zakázku), `handover.blocked`, `job.active`, `drawing.asm-incomplete` jsou stavy verdiktu, ne závady. | `auto-report.ts:290` | Kódy verdiktu posílat jen jako souhrn za zakázku nebo den (typ `stat`), nebo je noční úloha rovnou zamítne. | P1 |
+| Q26-10 | 2D překreslení předlohy: limit odkazů počítá i odkazy, které nesou jen kótu (R3, Ø…). Atributy rozvržení (NAZEV=, titulní řádek) dostanou falešný ✗ note-style a agent ho obchází. | `draft/agent-notes.ts:124-126` | Text tvaru kóty brát jako kótu, atributy nekontrolovat stylem poznámky. Volný text s číslem a jednotkou → rada „použij 2d kóta“. Režim „přepis předlohy“ dá ⚠, ne ✗. | P2 |
+| Q26-11 | `sestava vazby` dá ⚠ bez kódu a bez velikosti odchylky, takže `msg.warn` STOP. | `asm-agent.ts:619-622` | Kód a velikost posunu. | P2 |
+| Q26-12 | Úhel ve 2D se tiše zaokrouhlí (22,5° → 23°). | `draft/annot/dimstyle.ts:31` (`dimadec: 0`), `:180` | Varovat při změně hodnoty, nebo vzít výchozí z `dimdec`. | P2 |
+| Q26-13 | U velké sestavy přišel STOP kvůli názvům a razítku až po 1 880 s výpočtu. | výkres sestavy | Názvy a razítko kontrolovat před výpočtem geometrie. | P2 |
+| Q26-14 | Drobnosti: lícování m6 (kolíky) hlášeno jako nepřednostní, v přísném režimu STOP (`drawing-tolrules.ts:147`); `řez ano` nefunguje (`agent-drawing.ts:237`, má dát řez středem nebo osou); zápis `řez XZ Y=-7` (`drawing-agent.ts:920-935`, section-legacy); materiál HSS-E-PM chybí v databázi; razítko s materiálem „?“ dá ⚠ (`material-designation.ts:69`); bod mimo pohled → rada „myslel jste opačné znaménko Y?“; `job.active` → rada „jedna zakázka na `--out`“. | viz text | Každá je malá oprava s jedním testem. | P3 |
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
 |---|---|---|---|
 | 1 | Testy nasazené verze (6.3) + opravná verze | ověření 26 | 1–2 dny |
 | 1a | Rychlé dokumentační body M26-03, M26-07 a oprava kroku verze M26-02 | dokumentace | 0,5 dne |
-| 1b | Nové nálezy z fronty a agenta 4 (6.5): P0 N20-01, N20-02; P1 N20-03, 04, 07, 08 (N20-05 jde do výkonu A6/A8) | předloha + hlášení | 2–3 dny |
+| 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, N20-03, 04, 07, 08 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 4–5 dní |
 | 2 | **HNED, souběžně s krokem 1:** A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
 | 3 | A1 + A2 + A3 (mezipaměť, odlehčený režim, instance) | výkon-b | 1 týden |
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
