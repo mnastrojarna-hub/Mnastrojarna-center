@@ -13,6 +13,7 @@
  *   panel Atributy, na blok bez atributů = úprava bloku;
  * - panely Bloky, Atributy, Vzhled stránky (formát, styl tisku, výřezy: měřítko, zámek, zmrazené hladiny; razítko) a Tisk.
  */
+import { formulaCommitProps, numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { isDoubleClick } from "@/cad/box-select-2d";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
@@ -767,7 +768,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
   const [pgInfo, setPgInfo] = useState<{ w: number; h: number; outside: number } | null>(null);
   // U110 / U111: DPI jako text – neplatné zadání zůstane viditelné s vysvětlením (žádná tichá náhrada) + odhad px a max. DPI papíru
   const [dpiTxt, setDpiTxt] = useState(String(p.dpi));
-  const dpiNum = Number(dpiTxt.replace(",", "."));
+  const dpiNum = numText(dpiTxt); // kolo 18 gui: i vzorec (150*2)
   const lim = pgInfo ? pngSize(pgInfo.w, pgInfo.h, Number.isFinite(dpiNum) ? dpiNum : p.dpi) : null;
   const dpiErr =
     p.format !== "png"
@@ -835,7 +836,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
       {p.format === "png" && (
         <label className="flex items-center gap-1">
           <span className="w-20 shrink-0 text-[#6b7785]">DPI</span>
-          <input inputMode="numeric" className={cn(field, dpiErr && "border-[#dc2626] bg-[#fef2f2]")} value={dpiTxt} aria-invalid={!!dpiErr} data-plot-dpi onChange={(e) => { setDpiTxt(e.target.value); const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v >= 30 && v <= 1200) set({ dpi: v }); }} />
+          <input inputMode="numeric" className={cn(field, dpiErr && "border-[#dc2626] bg-[#fef2f2]")} value={dpiTxt} aria-invalid={!!dpiErr} data-plot-dpi {...formulaCommitProps(dpiTxt, setDpiTxt)} onChange={(e) => { setDpiTxt(e.target.value); const v = numText(e.target.value); if (Number.isFinite(v) && v >= 30 && v <= 1200) set({ dpi: v }); }} />
         </label>
       )}
       {p.format === "png" && (

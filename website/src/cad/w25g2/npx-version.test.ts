@@ -76,7 +76,7 @@ describe("hák: npx mncad@<verze> jen ve verzi zakázky", () => {
       const out = guard.runHook(JSON.stringify({ tool_name: "Bash", tool_input: { command: "npx -y mncad@0.0.1 run s.txt --out mncad-out" }, cwd: P }), { PATH: process.env.PATH, HOME, MNCAD_REPORT_URL: "http://127.0.0.1:9/" });
       expect(JSON.parse(out).hookSpecificOutput.permissionDecision).toBe("deny");
       expect(out).toMatch(/npx-version/);
-      expect(fs.readFileSync(path.join(P, "calls.txt"), "utf8")).toMatch(/^report --bypass npx-version --tool Bash --out /m);
+      expect(fs.readFileSync(path.join(P, "calls.txt"), "utf8")).toMatch(/^report --bypass npx-version --tool Bash --target cmd-npx --out /m);
     } finally {
       fs.rmSync(path.join(P, ".mncad-zakazka.json"), { force: true });
     }

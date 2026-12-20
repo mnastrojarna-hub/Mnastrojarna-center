@@ -105,7 +105,7 @@ const msg = (P: string) => fs.readFileSync(path.join(P, "o", "predani.txt"), "ut
 
 /* ───────────── (1) přísný režim: matice pořadí ───────────── */
 
-const BRIEF_POS = 'zadání "Deska 100 × 60 × 10, 2× díra Ø6 H7 skrz v 20; 30 a 80; 30, polohu děr doplní zákazník"';
+const BRIEF_POS = 'zadání "Deska 100 × 60 × 10, 2× díra Ø6 H7 skrz v 20; 30 a 80; 30, polohu děr doplní zákazník. Materiál ocel."';
 const BASE = ["kvádr 100 60 10", "díra 6 skrz v 20 30", "díra 6 skrz v 80 30", "výkres z modelu", "výkres dokótovat"];
 const TOL = "výkres tolerance a4 H7";
 const MARK = "kóta a4 doplní zákazník poloha";
@@ -140,14 +140,14 @@ describe("msg4 (1): otevřený bod k potvrzení ≠ chyba – matice pořadí", 
 
   it("skutečná chyba dál zastaví: ±5 na funkční kótě (--strict) → STOP před předáním", () => {
     const P = job("err2");
-    const r = run(P, ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat", "výkres tolerance a3 ±5", "předat pdf step"], ["--strict"]);
+    const r = run(P, ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat", "výkres tolerance a3 ±5", "předat pdf step"], ["--strict"]);
     expect(r.status).toBe(2);
     expect(kv(jLine(r.out), "cmd")).toBe("stop");
   });
 
   it("R23 kóta „?“ (handover.pending) i A21 rozměr bez zdroje (handover.unsourced) pod --strict: bez STOP, K POTVRZENÍ", () => {
     const P = job("unsrc");
-    const r = run(P, ['zadání "Deska 100 × 60 × 10"', "kvádr 100 60 10", "díra 6 skrz v 20 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"], ["--strict"]);
+    const r = run(P, ['zadání "Deska 100 × 60 × 10. Materiál ocel."', "kvádr 100 60 10", "díra 6 skrz v 20 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"], ["--strict"]);
     expect(r.status, r.out.slice(-3000)).toBe(0);
     expect(r.out).toMatch(/⚠ L\d+ handover\.(?:unsourced|pending)/);
     expect(kv(jLine(r.out), "cmd")).toBe("ok");
@@ -157,8 +157,8 @@ describe("msg4 (1): otevřený bod k potvrzení ≠ chyba – matice pořadí", 
 
   it("nové zadání za řádkem `přísně` (⚠ kit.brief-changed) běh nezastaví; předání K POTVRZENÍ se změnou zadání", () => {
     const P = job("brief");
-    expect(run(P, ['zadání "Deska 100 × 60 × 10"', "kvádr 100 60 10", "výkres z modelu", "výkres dokótovat", "předat pdf step"]).status).toBe(0);
-    const r = run(P, ["přísně", 'zadání "Deska 100 × 60 × 12"', 'upravit "Kvádr 1" size.2=12', "výkres přepočítat", "předat pdf step"], [], false);
+    expect(run(P, ['zadání "Deska 100 × 60 × 10. Materiál ocel."', "kvádr 100 60 10", "výkres z modelu", "výkres dokótovat", "předat pdf step"]).status).toBe(0);
+    const r = run(P, ["přísně", 'zadání "Deska 100 × 60 × 12. Materiál ocel."', 'upravit "Kvádr 1" size.2=12', "výkres přepočítat", "předat pdf step"], [], false);
     expect(r.out).toMatch(/⚠ L\d+ kit\.brief-changed/);
     expect(r.out).not.toMatch(/stop=L/);
     expect(r.status, r.out.slice(-3000)).toBe(0);
@@ -171,7 +171,7 @@ describe("msg4 (1): otevřený bod k potvrzení ≠ chyba – matice pořadí", 
 describe("msg4 (2)+(5): řádek P po HOTOVO a J nástroje stav po předání", () => {
   it("HOTOVO: P = zpráva beze změny a nic jiného; `zakázka stav` pak J export=ok, po změně modelu export=none", () => {
     const P = job("hotovo");
-    const r = run(P, ['zadání "Deska 100 × 60 × 10, díra Ø10 skrz v 50; 30"', "kvádr 100 60 10", "díra 10 skrz v 50 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"]);
+    const r = run(P, ['zadání "Deska 100 × 60 × 10, díra Ø10 skrz v 50; 30. Materiál ocel."', "kvádr 100 60 10", "díra 10 skrz v 50 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"]);
     expect(r.status, r.out.slice(-3000)).toBe(0);
     expect(msg(P)).toMatch(/^Stav: HOTOVO$/m);
     expect(pLine(r.out)).toMatch(/beze změny a nic jiného/);
@@ -232,7 +232,7 @@ describe("msg4 (6): zpráva nezapomene selhání sdílení; BLOKOVÁNO s odkazem
   it("N2: sdílení na mrtvé úložiště v běhu 1, `předat pdf step` v běhu 2 → „Odkaz: žádný – sdílení v zakázce selhalo …“", () => {
     const P = job("n2");
     const store0 = `${dead}/cad/share/`;
-    const a = run(P, ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat", "sdílet výkres"], ["--share-store", store0]);
+    const a = run(P, ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat", "sdílet výkres"], ["--share-store", store0]);
     expect(a.out).toMatch(/✗ L6 share\./);
     const b = run(P, ["předat pdf step"], ["--share-store", store0], false);
     expect(b.status, b.out.slice(-3000)).toBe(0);
@@ -241,7 +241,7 @@ describe("msg4 (6): zpráva nezapomene selhání sdílení; BLOKOVÁNO s odkazem
 
   it.skipIf(!PHP_OK)("Z7: ověřený odkaz, pak `předat … blokováno` v dalším běhu → zpráva „ověřen jako příjemce“ a J link=verified", () => {
     const P = job("z7");
-    const a = run(P, ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat", "sdílet výkres", "výkres qr vpravo dole", "odkaz ověřit"], ["--share-store", store]);
+    const a = run(P, ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat", "sdílet výkres", "výkres qr vpravo dole", "odkaz ověřit"], ["--share-store", store]);
     expect(kv(jLine(a.out), "link"), a.out.slice(-3000)).toBe("verified");
     const b = run(P, ['předat pdf step odkaz blokováno "chybí výpočet pevnosti"'], ["--share-store", store], false);
     const m = msg(P);

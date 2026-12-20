@@ -1,7 +1,7 @@
 # Práce agenta v MNCADu
 
 PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 5599b4e1
+Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES c6996a60
 
 Práci začni řádkem `zakázka začít model|výkres|sestava|překreslení "název"` (CLI `mncad start`, API `window.mncad.start`): vrátí ID zakázky, pravidla, otisk dokumentace a text povinných kapitol návodu. Každá odpověď MNCADu končí hlavičkou `J` (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a `P` (pravidlo pro další krok); chyba nese radu `?` s opravou a kapitolou.
 
@@ -19,7 +19,9 @@ První volba pro agenty: MCP server `npx -y mncad mcp` (pravidla v instrukcích,
 
 Při opravě aplikace pracuj se zdrojovým kódem a regresními testy v repozitáři. Diagnostické modely a testy vývoje nepoužívej jako výstup ani důkaz nativního původu zakázky. Přejímku uživatelských postupů proveď v MNCADu podle pokynů výše.
 
-- MNCAD hlásí každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu sám do fronty v Supabase (bez tajemství a kontaktů; zákaznické soubory se nepřikládají); zádrhel, který sám nepozná, nahlas `nahlásit "popis"` nebo `mncad report "popis"`. Frontu vyzvedává **každý pátek dopoledne** naplánovaná úloha „MNCAD páteční oprava hlášení“ (nové sezení Claude Code, push na `claude/cnc-sales-os-ai-cbR2f` po zelené bráně); čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Postup: [website/docs/cad-report-operations.md](website/docs/cad-report-operations.md).
+- MNCAD hlásí každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu sám do fronty v Supabase (bez tajemství a kontaktů; zákaznické soubory se nepřikládají); zádrhel, který sám nepozná, nahlas `nahlásit "popis"` nebo `mncad report "popis"`. Frontu vyzvedává **každý čtvrtek v noci (23:17 Praha)** naplánovaná úloha „MNCAD noční oprava hlášení (čt → pá)“ (nové sezení Claude Code, push na `claude/cnc-sales-os-ai-cbR2f` po zelené bráně); čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Postup: [website/docs/cad-report-operations.md](website/docs/cad-report-operations.md).
+
+- **Zkoušky a testy nikdy nehlásí do skutečné Supabase (N19-01):** každý příkaz zkoušky – i hák (`mncad-stop.mjs`, `mncad-guard.mjs`), smyčka a jednorázový příkaz mimo skript – spouštěj jen přes jeden obal `website/scripts/zkouska.sh <příkaz>` (nebo `eval "$(website/scripts/zkouska.sh --env)"` na začátku shellu); obal nastaví `MNCAD_REPORT_URL` na loopback a netguard. Pojistka v kódu navíc: CLI/MCP/hák spuštěný z checkoutu repozitáře nebo pod vitestem na výchozí příjem nikdy nepošle (hlášení zůstane ve frontě s důvodem „vývojová kopie“).
 
 Úplný postup, bezpečné hlášení a pokyny pro hostitele jsou v publikovaném návodu. [Striktní režim pro agenty](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md)
 

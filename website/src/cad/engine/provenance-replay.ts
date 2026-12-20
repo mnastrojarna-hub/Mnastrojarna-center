@@ -20,6 +20,7 @@ import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
 import { parseGenesis } from "../job-genesis";
 import { MemoryWorkspace } from "./memory-workspace";
 import { modelRev } from "./result-key";
+import { alignedKernel } from "../w25step19/replay-reuse";
 import type { Workspace } from "./workspace";
 
 /** nejvíc řádků deníku, které se přehrají automaticky před exportem (větší deník = jen příkazem `zakázka ověřit`) */
@@ -62,11 +63,13 @@ function replayDocFor(ws: MemoryWorkspace, name: string, kind: CadDoc["kind"]): 
 export type ReplayOutcome = { ws: MemoryWorkspace; doc: CadDoc | null; errors: string[]; lines: number; runs: number };
 
 /** přehraje běhy deníku v čisté relaci; `name` / `kind` = dokument, který se má porovnat */
-export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], name: string, kind: CadDoc["kind"]): Promise<ReplayOutcome> {
+export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], name: string, kind: CadDoc["kind"], align?: CadDoc): Promise<ReplayOutcome> {
   let runs = runs0;
   const { runScript } = await import("./run");
   const ws = new MemoryWorkspace();
-  const h = replayHost(host);
+  // N19-21: id prvků přehrání sladěná s modelem → mezipaměť stavby díl podruhé nestaví (w25step19/replay-reuse.ts)
+  const h0 = replayHost(host);
+  const h = align ? { ...h0, kernel: alignedKernel(h0.kernel, align) } : h0;
   const errors: string[] = [];
   let lines = 0;
   // počátek deníku (cad/job-genesis.ts): prázdný dokument téhož názvu přímo – `nový díl "Nový díl"` by v čisté relaci
@@ -111,11 +114,11 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
   const dims = await dimsOf(host, ws, doc).catch(() => null);
   let replayGeo: GeoPrint | null = null;
   let replayDims: { fp: string } | null = null;
-  const rp = await replayRuns(host, s.runs, doc.name, doc.kind);
+  const rp = await replayRuns(host, s.runs, doc.name, doc.kind, doc);
   if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")));
   if (!rp.doc) reasons.push(tr("přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)", doc.name));
   else {
-    replayGeo = await geoOf(host.kernel, rp.doc);
+    replayGeo = await geoOf(alignedKernel(host.kernel, doc), rp.doc);
     // historie mimo deník (obsah dokumentu před začátkem zakázky, GUI bez deníku) – i když nemá těleso (skica, pomocná rovina)
     if (doc.features.length !== rp.doc.features.length) reasons.push(tr("přehrání: prvků ve stromu {0} × {1} – část historie vznikla mimo deník zakázky", doc.features.length, rp.doc.features.length));
     if (geo || replayGeo) {
@@ -126,7 +129,7 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
       }
     }
     if (hasSheets(doc) || hasSheets(rp.doc)) {
-      replayDims = await dimsOf(host, rp.ws, rp.doc).catch(() => null);
+      replayDims = await dimsOf({ ...host, kernel: alignedKernel(host.kernel, doc) }, rp.ws, rp.doc).catch(() => null);
       if ((dims?.fp ?? "-") !== (replayDims?.fp ?? "-")) reasons.push(tr("kóty výkresu přehrání se liší ({0} × {1} kót)", dims?.n ?? 0, (replayDims as { n?: number } | null)?.n ?? 0));
     }
   }

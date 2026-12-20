@@ -18,3 +18,4 @@ Prvky:
  2. Pole 1 [pattern, id #] ℹ přidáno 1432 mm³ (celý nástroj) · 180 těles, platnost nezkontrolována (velké těleso, 1085 ploch – měřeno ze sítě, platnost se nekontroluje) – lineární 180× po 4
  3. Kvádr 2 [box, id #] ℹ úběr 0,5 mm³ (50 % nástroje) · 180 těles, platnost nezkontrolována (velké těleso, 1085 ploch – měřeno ze sítě, platnost se nekontroluje) – 1 × 1 × 1 mm, cut, roh [0,5; 0,5; 1,5]
  4. Kvádr 3 [box, id #] ⚠ Prvek těleso nezměnil (objem i počet ploch zůstaly stejné) – nástroj se s tělesem nepřekrývá, leží mimo něj, nebo operace v jádře selhala. Zkontrolujte polohu a rozměry. – 1 × 1 × 1 mm, cut, roh [2,5; 0,5; 1,5]
+Rozměry a objem: odhad ze sítě (revize r·?) – přesně: měřit těleso

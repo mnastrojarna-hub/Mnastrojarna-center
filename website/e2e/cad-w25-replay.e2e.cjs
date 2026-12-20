@@ -53,7 +53,7 @@ const forward = async (route) => {
 
 const PLATE = [
   'zakázka začít model "Deska R"',
-  'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"',
+  'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."',
   'nový díl "Deska R"',
   'kvádr 80 50 10',
   'díra 8 skrz v 20 20',

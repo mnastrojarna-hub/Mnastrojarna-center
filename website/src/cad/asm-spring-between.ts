@@ -23,6 +23,7 @@ import { springGeom, springWorldAxis } from "./asm-spring-geom";
 import { applySpringCmd } from "./asm-spring-agent";
 import { springCheck, wireOfSpec } from "./asm-spring-check";
 import { calcCompression, materialLabel, SPRING_MATERIALS, WIRE_MATERIALS } from "./springs";
+import { springSupplyProps } from "./w25fronta18/spring-supply"; // kolo 18 NS18-05
 import { tr } from "./i18n";
 import { emptyDoc, uid, type AsmComponent, type CadDoc, type Mate, type Placement, type Vec3 } from "./types";
 
@@ -107,7 +108,7 @@ export function springDefaults(seat: number, holeD?: number): SpringSpec {
  */
 export function springPartDoc(s: SpringSpec, name: string): CadDoc {
   const material = s.material === "1.4310" ? "nerez" : "ocel";
-  return { ...emptyDoc(name), material, features: [{ id: uid(), name: tr("Tlačná pružina"), type: "ext", ext: "spring.compression", data: { d: s.d, De: s.De, L0: s.L0, n: s.n, ends: "ground", material: s.material ?? "SH", at: [0, 0, 0], axis: "Z", mode: "new" } }] };
+  return { ...emptyDoc(name), material, ...springSupplyProps(s), features: [{ id: uid(), name: tr("Tlačná pružina"), type: "ext", ext: "spring.compression", data: { d: s.d, De: s.De, L0: s.L0, n: s.n, ends: "ground", material: s.material ?? "SH", at: [0, 0, 0], axis: "Z", mode: "new" } }] };
 }
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

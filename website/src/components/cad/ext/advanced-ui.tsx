@@ -1,4 +1,5 @@
 /** UI pokročilého modelování: ikony, vlastní formulář zrcadlení více prvků, akce „Tloušťka stěn“ (vzorkování sítě). */
+import { NumField } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { cadLocale, tr } from "@/cad/i18n";
 import { mirrorAllPreview, mirrorCandidates } from "@/cad/ext/advanced";
 import type { PlaneDef } from "@/cad/refs";
@@ -84,7 +85,7 @@ function MirrorForm({ f, doc, onChange }: ExtFormProps) {
       </div>
       <label className="block">
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Odsazení roviny [mm]")}</span>
-        <input type="number" step={1} value={offset} onChange={(e) => onChange({ offset: Number(e.target.value) || 0 })} className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" />
+        <NumField value={offset} onValue={(v) => onChange({ offset: v })} className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" />
       </label>
     </div>
   );

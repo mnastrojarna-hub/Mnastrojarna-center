@@ -9,6 +9,7 @@
 import * as r from "replicad";
 import { tr } from "./i18n";
 import { shapeOfDoc } from "./asm-kernel";
+import { cachedExact } from "./w25step19/exact-cache";
 import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
 import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
@@ -83,7 +84,7 @@ const free = (s: unknown) => {
  * ploch); `full` = rychlá kontrola platnosti bez meze `EXPORT_VALID_FACES` (přísný režim – 22c kolo 7: nad mezí trvá sekundy až
  * desítky sekund, deska s 3000 otvory ~10 s)
  */
-export function shapeStats(s: r.AnyShape, exact = false, full = false): KernelShapeStats {
+export function shapeStats(s: r.AnyShape, exact = false, full = false, exactMax = EXACT_AUTO_FACES): KernelShapeStats {
   let volume = 0;
   try {
     volume = solidsVolume(s); // jen tělesa – skořepina / plocha objem nemá
@@ -97,8 +98,10 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false): KernelSh
   const free = compositionOf(s).free;
   const valid = full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
   // Q-B06: nad EXACT_AUTO_FACES ploch přesná kontrola po tělesech (každé do EXACT_AUTO_FACES ploch, celkem do EXACT_MAX_FACES)
-  const big = exact && c.faces > EXACT_AUTO_FACES && c.faces <= EXACT_MAX_FACES && c.solids > 1 ? exactCheckBySolid(s, EXACT_AUTO_FACES) : null;
-  const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= EXACT_AUTO_FACES ? exactCheck(s) : null);
+  // N19-21: přesná kontrola téže geometrie (otisk BREP + verze jádra + metoda) z mezipaměti – w25step19/exact-cache.ts
+  // kolo 19 (pravda, N19-14): `kontrola přesně step` posune mez na EXACT_MAX_FACES (`exactMax`) – soubor nad 400 ploch jde přesně ověřit
+  const big = exact && c.faces > exactMax && c.faces <= EXACT_MAX_FACES && c.solids > 1 ? cachedExact(s, c.faces, `solid:${exactMax}`, () => exactCheckBySolid(s, exactMax)) : null;
+  const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= exactMax ? cachedExact(s, c.faces, "exact", () => exactCheck(s)) : null);
   const part = big ? { exactChecked: big.checked, exactSkipped: big.skipped } : {};
   const ids = x && x.valid === false ? { ...(x.badFaceIds?.length ? { badFaceIds: x.badFaceIds } : {}), ...(x.badEdgeIds?.length ? { badEdgeIds: x.badEdgeIds } : {}) } : {};
   const vx = x ? x.valid : null;
@@ -236,14 +239,25 @@ function retolExact(s: r.AnyShape): { valid: boolean; badFaces: number; maxTol: 
  * kontroluje i přesnou metodou (do `EXACT_AUTO_FACES` ploch, 22a); model přesně jen tehdy, když soubor přesnou kontrolou
  * neprojde (aby hláška rozlišila „vadu přinesl soubor“ od „model je vadný už sám“) – u platného souboru se čas neplýtvá.
  */
-export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step" | "brep", full = false): Promise<{ model: KernelShapeStats; file: KernelShapeStats }> {
-  const body = await shapeOfDoc(doc);
+export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step" | "brep", full = false, exactMax = EXACT_AUTO_FACES): Promise<{ model: KernelShapeStats; file: KernelShapeStats }> {
+  // N19-02: nejdřív míry modelu, pak se těleso modelu uvolní a teprve potom se načte soubor – v paměti jádra nikdy nejsou
+  // obě velká tělesa najednou (velká sestava: model + znovu načtený STEP vyčerpaly haldu 4 GB)
+  let body: r.AnyShape | null = await shapeOfDoc(doc);
   if (!body) throw new Error(tr("Model je prázdný."));
+  // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
+  const modelStats = shapeStats(body, true, full, exactMax);
+  try {
+    modelStats.maxTol = maxTolerance(body);
+  } catch {
+    /* bez meze tolerancí hláška příčinu netvrdí */
+  }
+  free(body);
+  body = null;
   let file: r.AnyShape | null = null;
   try {
     file = format === "step" ? await r.importSTEP(new Blob([bytes as BlobPart])) : importBREP(new TextDecoder().decode(bytes));
     if (!file || (file as { isNull?: boolean }).isNull) throw new Error(tr("soubor neobsahuje žádný tvar"));
-    const fileStats = shapeStats(file, true, full);
+    const fileStats = shapeStats(file, true, full, exactMax);
     if (format === "step") {
       // vlna 24 kolo 4 (x2): zpřesnění p-křivek při zápisu a přesnost uvedená v souboru – do řádku kontroly
       const rf = readStepRefine(bytes);
@@ -255,17 +269,19 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     const rt = fileStats.validExact === false ? retolExact(file) : null;
     if (rt) Object.assign(fileStats, { retolValid: rt.valid, retolMaxTol: rt.maxTol }, rt.valid ? {} : { retolBadFaces: rt.badFaces });
     if (rt?.dev) Object.assign(fileStats, { devMax: rt.dev.max, devOver: rt.dev.over, devSamples: rt.dev.n });
-    // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
-    const modelStats = shapeStats(body, true, full);
     if (fileStats.validExact === false) {
-      // mez pro tolerance po přepočtu a srovnání odchylky křivek: tytéž míry modelu (tvar modelu se jen čte)
+      // mez pro tolerance po přepočtu a srovnání odchylky křivek: tytéž míry modelu (tvar modelu se jen čte; z mezipaměti stavby)
       try {
-        modelStats.maxTol = maxTolerance(body);
-        if (rt?.dev) Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+        if (rt?.dev) {
+          free(file);
+          file = null;
+          body = await shapeOfDoc(doc);
+          if (body) Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+        }
       } catch {
         /* bez měr modelu hláška příčinu netvrdí */
       }
-    }
+    } else delete modelStats.maxTol;
     return { model: modelStats, file: fileStats };
   } finally {
     free(file);

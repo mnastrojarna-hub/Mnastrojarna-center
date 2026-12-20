@@ -1,0 +1,22 @@
+# vlna 25 kolo 18 (gui) – vzorce v číselných polích (NumField), verze MNCADu v patičce a O aplikaci
+„{0}“ není číslo ani platný vzorec – bod se nezměnil.	“{0}” is not a number or a valid formula – the point was not changed.
+⚠ jiná verze webu: nasazeno {0} / stránka {1}	⚠ different web version: deployed {0} / this page {1}
+Hmotnost musí být kladná.	The mass must be positive.
+Hodnota {0} musí být celé číslo.	The value {0} must be a whole number.
+MNCAD {0} (tato stránka)	MNCAD {0} (this page)
+Nasazená verze se zjišťuje…	Checking the deployed version…
+Nasazeno na webu: {0}	Deployed on the web: {0}
+Nasazenou verzi se nepodařilo zjistit: {0}	Could not determine the deployed version: {0}
+neplatný latest.json	invalid latest.json
+O aplikaci – verze {0}	About – version {0}
+O aplikaci MNCAD	About MNCAD
+platí dál {0}.	{0} still applies.
+POZOR: web běží jinou verzí – nasazeno {0}, tato stránka {1}. Obnovte stránku (Ctrl+F5); hlášení se odešlou s verzí této stránky.	WARNING: the web runs a different version – deployed {0}, this page {1}. Reload the page (Ctrl+F5); reports are sent with this page's version.
+Stránka běží nasazenou verzí – stejnou jako CLI (npx -y mncad version).	This page runs the deployed version – the same as the CLI (npx -y mncad version).
+verze MNCADu (stejná jako CLI), nasazená verze webu	MNCAD version (same as the CLI), deployed web version
+Výška písma „{0}“ není kladné číslo ani platný vzorec – text nevložen.	Text height “{0}” is not a positive number or a valid formula – text not inserted.
+Vývojové sestavení – verze se doplní při sestavení webu (next build).	Development build – the version is filled in when the web is built (next build).
+Vzorec „{0}“ nelze vyhodnotit: {1}	The formula “{0}” cannot be evaluated: {1}
+Zadejte číslo nebo vzorec (např. 15-5, 2*12,5, (40-2)/2).	Enter a number or a formula (e.g. 15-5, 2*12,5, (40-2)/2).
+#!dynamic – název oddílu návodu (agent-guide.ts, překlad nadpisu přes tr) – integrace kola 18
+Stav práce krok za krokem a zdroj každé kóty (NATIVNÍ + K POTVRZENÍ)	Work status step by step and the source of every dimension (NATIVNÍ + K POTVRZENÍ)

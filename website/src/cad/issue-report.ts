@@ -1,5 +1,6 @@
 /** Public intake for sanitized MNCAD issues. This module contains no queue or admin credential. */
 import { LIVE_DEFAULT_KEY, LIVE_DEFAULT_URL } from "./live/config";
+import { devCopyBlock, DEV_COPY_REASON } from "./w25hlaseni19/dev-copy-state";
 
 export const CAD_ISSUE_PROJECT = LIVE_DEFAULT_URL;
 export const CAD_ISSUE_PUBLISHABLE_KEY = LIVE_DEFAULT_KEY;
@@ -92,6 +93,8 @@ export type CadIssueTransport = { endpoint?: string; fetch?: typeof fetch; timeo
 export async function submitCadIssue(input: CadIssueRequest, via: CadIssueTransport = {}): Promise<{ id: string }> {
   const request = parseCadIssue(input);
   const fetcher = via.fetch ?? fetch;
+  // kolo 19 (hlaseni, N19-01): poslední pojistka – vývojová kopie (checkout, vitest se skutečným fetch) nikdy na výchozí příjem
+  if (!via.fetch && (via.endpoint ?? CAD_ISSUE_ENDPOINT) === CAD_ISSUE_ENDPOINT && devCopyBlock()) throw new Error(`MNCAD ${DEV_COPY_REASON}`);
   const response = await fetcher(via.endpoint ?? CAD_ISSUE_ENDPOINT, {
     method: "POST",
     redirect: "error",

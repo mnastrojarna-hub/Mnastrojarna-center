@@ -149,6 +149,8 @@ function viewArgs(c: AsmCursor, out: Extract<MotionViewCmd, { k: "save" }>) {
   while (!c.done) {
     if (c.is(K.camera)) {
       c.i++;
+      // kolo 18 (fronta): „kamera směr 1 -1 2 cíl … výška …“ – vlastní kamera bez předvoleného pohledu (dřív parse.error)
+      if (c.is(K.dir) || c.is(K.target) || c.is(K.height)) continue;
       const v = VIEWS[c.word()];
       if (!v) throw new Error(tr("kamera: iso | přední | zadní | horní | spodní | levý | pravý"));
       c.i++;

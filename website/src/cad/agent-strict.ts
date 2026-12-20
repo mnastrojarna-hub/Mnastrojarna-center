@@ -71,6 +71,9 @@ export function materialClass(designation: string): "ocel" | "nerez" | "hlinik" 
   if (/^1\.[0-35-8]\d{3}$/.test(c)) return "ocel";
   // ČSN 41 xxxx / 1x xxx (11 523, 12 050, 19 312, 14 220.3) – oceli třídy 10–19
   if (/^(41)?1\d \d{3}(\.\d+)?$/.test(s) || /^(41)?1\d{4}(\.\d+)?$/.test(c)) return "ocel";
+  // kolo 18 (pravda): plech DC01…DC06 / DD11 / DX51D, třída pevnosti šroubu 4.6…12.9, pružinový drát VDSiCr / FDSiCr / TDCrV, A2-70 / A4-80
+  if (/^d[cdx]\d{2}[a-z]?(\+\w+)?$/.test(c) || /^(4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9)$/.test(c) || /^(vd|fd|td)(si)?(cr|crv|simn|sicrv|sicr)\w*$/.test(c) || /^en10270/.test(c)) return "ocel";
+  if (/^a[245](50|70|80)$/.test(c)) return "nerez";
   if (/^(s|e|p)\d{3}[a-z0-9+]*$/.test(c) || /^c\d{2}[a-z]?\w*$/.test(c) || /^\d{2}(cr|mn|ni|mo|si|v|crmo|nicr|mncr)\w*$/.test(c) || /^x\d+cr\w*$/.test(c) || /^(hs|hss)\d/.test(c) || /^(11ssmn|9smn)/.test(c)) return "ocel";
   return null;
 }

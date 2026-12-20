@@ -60,6 +60,7 @@ import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
+import { memRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
 
 export { strictStopper, opLabel };
 // souhrny dokumentů (řádky D) jsou od vlny E v enginu – sdílí je prohlížeč (engine/run-summary.ts)
@@ -114,6 +115,8 @@ export type JobRequest = {
   allowEmpty?: boolean;
   /** id běhu (vlna 22, bod 12): `mncad run` = `r1`, `mncad serve` = id úlohy `j<n>` – `RunReport.run.id`, Σ `run=` */
   runId?: string;
+  /** kolo 18 (obejit, OB18-05): zakázka ze značky pracovní složky (`host.agentJob`) */
+  agentJob?: string;
   /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
   live?: LiveRunRequest;
   /** vlna 25 kolo 8 (jobfix): MCP `run` – v aktivní zakázce výstupy jako `mncad run --formats auto` (w25jobfix/mcp-job.ts) */
@@ -523,8 +526,9 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const writtenList = () => (mem ? [...mem.files.values()].map((x) => x.file) : ((sink as CliFileSink).written ?? []));
   const inputs = req.inputs.kind === "dirs" ? new CliFileSource(req.inputs.roots, req.inputs.explicit) : memoryFileSource(req.inputs.files);
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
-  const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) };
+  const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }; // kolo 18: předloha PDF i v CLI
   if (req.out.kind === "dir") host.outScan = outScanOf(req.out.dir); // vlna 25 kolo 4 (hook2): druhá linie proti obejití
+  if (req.agentJob) host.agentJob = req.agentJob; // kolo 18 (obejit, OB18-05)
   const rb = new ReportBuilder({ lang: req.lang, lines: scriptLines(req.script), strict: !!req.strict });
   // identita běhu (vlna 22, bod 12): id + revize vstupu (klíč dokumentu a revize modelu před během – relace / --resume)
   const run: RunStamp = { id: req.runId ?? "r1", inputRev: inputRevOf(ws.docKey(), ws.present()) };
@@ -545,6 +549,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   }
   // kolo 16 (CLI16-03): snímek relace pro přerušení / limit (jen CLI se složkou a relací)
   const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
+  const relief = memRelief(); // kolo 18 gui (bod 4): úklid V8 po růstu haldy WASM – replicad pak smaže mrtvé objekty OCCT
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
@@ -553,6 +558,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     opEnd(line, op, ms, cur) {
       const files = writtenList();
       const mem = memorySample();
+      relief.afterOp(mem.heapMB, op);
       publishWasmHeap(st.init.memSab, mem.heapMB);
       post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: files.slice(sentFiles), mem });
       sentEntries = rb.entries.length;

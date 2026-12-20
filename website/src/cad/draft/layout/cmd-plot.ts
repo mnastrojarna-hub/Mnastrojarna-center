@@ -7,7 +7,9 @@ import { tr } from "../../i18n";
 import { registerCommand, type CmdCtx } from "../commands";
 import type { DraftModel, Vec2 } from "../model";
 import { currentLayout } from "./cmd-layout";
-import { pagesToPdf } from "./pdf";
+import { loadPdfFont, pagesToPdf } from "./pdf";
+import { fallbackFontWarning } from "../../w25vykres19/plot-font";
+import { plotSpaceLines } from "../../w25vykres19/plot-check";
 import { plotLayoutObj, plotModel, type PlotOpts, type PlotPage, type PlotStyle } from "./plot";
 import { pageToPng, pageToSvg } from "./raster";
 import { findLayout, layoutsOf, parseSheet } from "./sheets";
@@ -21,7 +23,7 @@ const toB64 = (u8: Uint8Array) => {
 };
 const safe = (s: string) => (s || "vykres").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 80);
 
-export type PlotRequest = PlotOpts & { target: { kind: "layout"; id: string } | { kind: "model" } | { kind: "all" }; format: "pdf" | "png" | "svg"; dpi?: number; name?: string; /** vlna 25 A09: soubor do úložiště odkazů – přímý odkaz na PDF (doručí engine/ops/draft.ts) */ link?: boolean };
+export type PlotRequest = PlotOpts & { /** kolo 19 (N19-20): prostor modelu zvolen výslovně (model / okno / rozsah) */ explicitModel?: boolean; target: { kind: "layout"; id: string } | { kind: "model" } | { kind: "all" }; format: "pdf" | "png" | "svg"; dpi?: number; name?: string; /** vlna 25 A09: soubor do úložiště odkazů – přímý odkaz na PDF (doručí engine/ops/draft.ts) */ link?: boolean };
 
 /** styl tisku z tabulky stylů rozvržení */
 export const styleFromTable = (t: string | undefined): PlotStyle => (/mono/i.test(t ?? "") ? "mono" : /gray|grey|šed/i.test(t ?? "") ? "gray" : "color");
@@ -39,7 +41,10 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
       const l = findLayout(m, a[++i] ?? "");
       if (!l) throw new Error(tr("rozvržení „{0}“ neexistuje – rozvržení: {1}", a[i] ?? "", layoutsOf(m).map((x) => x.name).join(", ") || "—"));
       req.target = { kind: "layout", id: l.id };
-    } else if (isW(t, "model", "modell")) req.target = { kind: "model" };
+    } else if (isW(t, "model", "modell")) {
+      req.target = { kind: "model" };
+      req.explicitModel = true;
+    }
     else if (isW(t, "vše", "vse", "all", "alle", "alles")) req.target = { kind: "all" };
     else if (isW(t, "aktuální", "aktualni", "current", "aktuell")) req.target = cur ? { kind: "layout", id: cur.id } : { kind: "model" };
     else if (["pdf", "png", "svg"].includes(f)) req.format = f as PlotRequest["format"];
@@ -60,10 +65,12 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
       if (!p || !q) throw new Error(tr("okno x,y x,y"));
       req.window = [p, q] as [Vec2, Vec2];
       req.target = { kind: "model" };
+      req.explicitModel = true;
       i += 2;
     } else if (isW(t, "rozsah", "extents", "grenzen")) {
       req.window = undefined;
       req.target = { kind: "model" };
+      req.explicitModel = true;
     } else if (isW(t, "dpi")) {
       const v = Number(a[++i]);
       if (!(v >= 30 && v <= 1200)) throw new Error(tr("DPI 30–1200"));
@@ -97,13 +104,19 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   const pages = plotPages(m, req);
   const base = safe(req.name ?? `${c.ui?.docName?.() ?? tr("výkres")}${pages.length === 1 ? `-${pages[0].name}` : ""}`);
   let file: { name: string; mime: string; data: Uint8Array | string };
-  if (req.format === "pdf") file = { name: `${base}.pdf`, mime: "application/pdf", data: await pagesToPdf(pages, { title: req.name ?? pages.map((p) => p.name).join(", ") }) };
+  const pdfFont = req.format === "pdf" ? await loadPdfFont() : undefined;
+  if (req.format === "pdf") file = { name: `${base}.pdf`, mime: "application/pdf", data: await pagesToPdf(pages, { title: req.name ?? pages.map((p) => p.name).join(", "), font: pdfFont ?? null }) };
   else if (req.format === "svg") file = { name: `${base}.svg`, mime: "image/svg+xml", data: pageToSvg(pages[0], pages[0].name) };
   else file = { name: `${base}.png`, mime: "image/png", data: await pageToPng(pages[0], req.dpi ?? 150) };
   const bytes = typeof file.data === "string" ? new TextEncoder().encode(file.data).length : file.data.length;
-  c.out("plot", pages.map((p) => ({ name: p.name, w: p.w, h: p.h, scale: p.scale, ratio: p.ratio, items: p.items.length })));
+  const space = req.target.kind === "model" ? "model" : "layout"; // kolo 19 (N19-20)
+  c.out("plot", pages.map((p) => ({ name: p.name, w: p.w, h: p.h, scale: p.scale, ratio: p.ratio, items: p.items.length, space })));
+  for (const l of plotSpaceLines(m, { target: req.target, explicitModel: !!req.explicitModel }, pages)) c.log(l);
   c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }), ...(req.link ? { link: true } : {}) });
   c.ui?.download?.(file.name, file.data, file.mime);
+  // N19-19c: náhradní písmo bez diakritiky nikdy potichu (w25vykres19/plot-font.ts)
+  const fw = req.format === "pdf" && !pdfFont ? fallbackFontWarning(pages.flatMap((pg) => pg.items.flatMap((it) => (it.k === "text" ? [it.s] : [])))) : null;
+  if (fw) c.log(fw);
   const p0 = pages[0];
   for (const pg of pages) if (pg.outside) c.log(tr("⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír", pg.name, pg.outside, pg.ratio));
   c.log(tr("✓ {0}: {1} stran, {2}×{3} mm, měřítko {4} ({5} kB)", file.name, pages.length, Math.round(p0.w * 10) / 10, Math.round(p0.h * 10) / 10, p0.ratio, Math.max(1, Math.round(bytes / 1024))));

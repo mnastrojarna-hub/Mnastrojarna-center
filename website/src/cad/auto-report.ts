@@ -26,6 +26,9 @@ import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./i
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
 import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
 import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
+import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
+import { devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
+import { chainRun } from "./w25hlaseni19/report-chain"; // kolo 19 (hlaseni, N19-24/N19-12): vazby hlášení běhu
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -292,7 +295,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
     };
     out.push({ fp: fingerprint(code, feature, info.version, op), report, trigger: interrupt ? "interrupt" : stopped ? "stop" : e.level === "error" ? "error" : "warn" });
   }
-  return out;
+  // kolo 18 (obejit, AG1-17): opakované ⚠ téhož kódu v jednom běhu = jedno hlášení s počtem a všemi odlišnými popisy
+  return groupRepeatedWarnings(out, (code, steps) => fingerprint(code, "run-group", info.version, `${code} ${steps}`));
 }
 
 /** selhání nativní operace v běhu (podklad podezření na obejití): ✗ a STOP mimo zápis skriptu a hlášení */
@@ -545,7 +549,9 @@ export class AutoReporter {
     // ✗ bez řádku na konci běhu (stav otevřeného dokumentu) jen opakuje selhání, které relace už zná nebo které tento běh
     // hlásí u řádku – nové hlášení by bylo šumem (otisk „(api)“ / „(cli)“ místo příkazu)
     const known = new Set([...this.state.failures.map((f) => f.code), ...nativeFailures(run, info.script).filter((f) => f.line > 0).map((f) => f.code)]);
-    const all = candidatesFromRun(run, meta).filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
+    const all0 = candidatesFromRun(run, meta).filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
+    // kolo 19 (hlaseni, N19-24 + N19-12): příčina × následek, seskupení klíče, náhradní cesta, fáze/rozsah/změna; ⚠ předpokladů na zakázku
+    const all: Candidate[] = chainRun(all0, { run, script: info.script, version: this.o.version, source: this.o.source, job: this.lock?.job ?? null, earlierFailures: [...this.state.failures] }, { featureOf: (l) => featureOf(l), maskCommand: (l) => maskCommand(l), fingerprint });
     // podezření na obejití: selhání dřív v relaci / dřív v běhu, potom import hotového tělesa nebo převzatého listu
     const lines = info.script.split(/\r?\n/);
     const fails = nativeFailures(run, info.script);
@@ -664,6 +670,7 @@ export function nodeReportTarget(env: Record<string, string | undefined>, o: { n
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
   // běh ze zdrojového stromu (`npm run mncad`, scripts/cad-cli-build.mjs): jen fronta, odeslat vědomě MNCAD_REPORT=1
   if (env.MNCAD_REPORT_CHECKOUT === "1" && !["1", "on", "true", "yes", "zap", "ano"].includes(flag)) return { url: null, reason: "source checkout (MNCAD_REPORT=1 sends)" };
+  if (devCopyBlock()) return { url: null, reason: tr("vývojová kopie: skutečný příjem vypnut, nastav MNCAD_REPORT_URL") }; // kolo 19 (N19-01): checkout repozitáře / vitest
   return { url: o.defaultUrl };
 }
 

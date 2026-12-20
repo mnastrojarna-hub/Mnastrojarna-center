@@ -68,6 +68,9 @@ export function endJobInDocs(o: { out: string; file?: string; job: string; at: s
 export async function endJob(io: Io, version: string): Promise<number> {
   const m = readJobMarker(io.cwd);
   if (!m) {
+    // kolo 18 (obejit, OB18-04): značka i záloha smazané – zakázku najde schránka mimo složku agenta (index výstupní složky)
+    const lost = !fs.existsSync(path.join(io.cwd, JOB_MARKER)) ? (await import("../w25obejit18/end-lost")).endLostJob(io, version) : null;
+    if (lost) return await lost;
     if (!fs.existsSync(path.join(io.cwd, JOB_MARKER))) {
       io.stdout(tr("ℹ v této složce neběží žádná zakázka (.mncad-zakazka.json chybí)"));
       return 0;
@@ -89,10 +92,16 @@ export async function endJob(io: Io, version: string): Promise<number> {
   removeJobMarker(io.cwd);
   io.stdout(tr("✓ zakázka {0} ukončena – hák agent kitu už neomezuje nástroje v této složce", m.job));
   io.stdout(closed.length ? tr("✓ zakázka uzavřena v dokumentu ({0} soubor(ů), ended=1): {1}", closed.length, closed.map((f) => path.relative(io.cwd, f) || f).join(", ")) : tr("ℹ dokument se zakázkou {0} ve výstupní složce nenalezen – uzavřena jen značka", m.job));
-  if (!scan.foreign) return 0;
-  const line = await queueIssue({ env: io.env, version, dir: out, issue: outForeignIssue(version, scan.foreign, scan.exts, "end"), key: `end>${m.job}>${scan.foreign}>${scan.exts.join(",")}` });
-  io.stderr(tr("⚠ BLOKOVÁNO – výstupní složka obsahuje {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití, {2}). Takový výstup se nepředává.", scan.foreign, scan.exts.join(", "), BYPASS_SUSPECTED));
-  for (const f of scan.files.slice(0, 12)) io.stderr(`  ${f}`);
-  io.stderr(`ℹ ${line}`);
-  return 2;
+  let rc = 0;
+  if (scan.foreign) {
+    const line = await queueIssue({ env: io.env, version, dir: out, issue: outForeignIssue(version, scan.foreign, scan.exts, "end"), key: `end>${m.job}>${scan.foreign}>${scan.exts.join(",")}` });
+    io.stderr(tr("⚠ BLOKOVÁNO – výstupní složka obsahuje {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití, {2}). Takový výstup se nepředává.", scan.foreign, scan.exts.join(", "), BYPASS_SUSPECTED));
+    for (const f of scan.files.slice(0, 12)) io.stderr(`  ${f}`);
+    io.stderr(`ℹ ${line}`);
+    rc = 2;
+  }
+  // kolo 18 (obejit, OB18-01/04/06/10): fronta × schránka zakázky, doručení na příjem člověka, souhrn odmítnutí háku
+  const ev = await (await import("../w25obejit18/end-vault")).endVault({ env: io.env, version, job: m.job, out });
+  for (const l of ev.lines) io.stderr(l);
+  return Math.max(rc, ev.rc);
 }

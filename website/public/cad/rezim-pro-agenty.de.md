@@ -16,11 +16,11 @@ Die bereitgestellten Originale darfst du lesen und im erlaubten Umfang importier
 3. **Melden** (Abschnitt 4).
 4. Nur in MNCAD weiterarbeiten – auf einer Kopie, nach einer belegten Änderung.
 
-„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen.
+„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Legitime Angaben nicht MNCAD zuliebe ändern (typografische Striche „C01–C03“, volle Zahlengenauigkeit, die Zeichen □ ⌑, ein Name aus der Vorlage) – lehnt MNCAD sie ab, als MNCAD-Fehler melden. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen. Endet ein Lauf mit ✗ `run.memory` oder wird der Prozess beendet (Exit-Code 137, `run.killed`), dasselbe große Blatt nicht wiederholen – in kleinere Blätter teilen oder blattweise exportieren und melden.
 
 ## 3. Prüfung
 
-Vor einem riskanten Schritt eine geprüfte Revision speichern und den strengen Modus einschalten (`streng`, CLI `--strict`, HTTP `strict: true`). Nach der Berechnung Feature, erwartete Änderung, Körperzahl und Gültigkeit prüfen. Bei STOP oder `valid=0` abhängige Arbeit anhalten, bei `valid=unchecked` die genaue Prüfung anfordern und den Stand als UNGEPRÜFT kennzeichnen. Den eigenen Export in MNCAD erneut öffnen, Link und QR-Code als Empfänger prüfen. Befehlsergebnis, Körpergültigkeit, Herkunft, Export und Linkprüfung getrennt ausweisen.
+Vor einem riskanten Schritt eine geprüfte Revision speichern und den strengen Modus einschalten (`streng`, CLI `--strict`, HTTP `strict: true`). Nach der Berechnung Feature, erwartete Änderung, Körperzahl und Gültigkeit prüfen. Bei STOP oder `valid=0` abhängige Arbeit anhalten, bei `valid=unchecked` die genaue Prüfung anfordern und den Stand als UNGEPRÜFT kennzeichnen. Bei `export=unchecked` nicht übergeben: zuerst `prüfen genau step` (exakte Prüfung der Datei), bei einer Zeichnung `zeichnung prüfen ausgabe` – die Körpergültigkeit sagt nichts über die Datei. Maße aus der exakten Messung derselben Revision (`V.src=exact`) vertrauen, nicht der Netzschätzung (`V.src=mesh`). Den eigenen Export in MNCAD erneut öffnen, Link und QR-Code als Empfänger prüfen. Befehlsergebnis, Körpergültigkeit, Herkunft, Export und Linkprüfung getrennt ausweisen.
 
 ## 4. Jeden Fehler und jedes Hindernis melden
 
@@ -58,7 +58,7 @@ Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: "short"
 
 ```mncad
 auftrag beginnen modell "Platte"
-vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
+vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20. Werkstoff Stahl."
 quader 80 50 10
 bohrung 8 durch bei 20 20
 zeichnung aus modell
@@ -68,7 +68,7 @@ zeichnung aus modell
 CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):
 
 ```mncad-file a.txt
-vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
+vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20. Werkstoff Stahl."
 quader 80 50 10
 ```
 
@@ -88,7 +88,7 @@ MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Platte"}}
-{"name":"run","arguments":{"script":"vorgabe \"Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20\"\nquader 80 50 10"}}
+{"name":"run","arguments":{"script":"vorgabe \"Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20. Werkstoff Stahl.\"\nquader 80 50 10"}}
 {"name":"run","arguments":{"script":"bohrung 8 durch bei 20 20\nzeichnung aus modell\nübergeben"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```
@@ -96,5 +96,10 @@ MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.
 
 Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad start --open mncad-out/Platte.mncad --out mncad-out` (öffnet einen beendeten Auftrag wieder, ein Dokument ohne Auftrag bekommt einen neuen) → `mncad run … --open mncad-out/Platte.mncad`. CAD- und Zeichnungsausgaben erzeugt nur MNCAD: eine CAD- / Zeichnungsdatei im Ausgabeordner ohne MNCAD-Eintrag macht `übergeben` BLOCKIERT (`bypass.suspected`). `npx mncad` muss das echte Paket `mncad` starten – der Kit-Hook lehnt ein untergeschobenes `package.json`, `.npmrc` oder `node_modules/.bin` ab. Den Auftrag beendet ein Mensch: `mncad end` (schließt ihn auch im Dokument). Die Übergabenachricht `predani.txt` signiert MNCAD (Journal `.mncad-predani.json`): deine Antwort an den Nutzer = diese Nachricht unverändert und nichts anderes; `mncad antwort` lehnt eine geänderte oder fremde Nachricht ab und meldet sie, `mncad nachricht` gibt sie erneut aus. In Claude Code startet der Stop-Hook des Kits die Prüfung nach jeder Antwort während eines Auftrags (aller Text des Zugs, exakte Übereinstimmung). MCP: `start` in einem Ordner mit laufendem Auftrag setzt ihn fort (überschreibt die Markierung nicht, meldet nichts); Listen mit Maß-IDs aN (`kóty zdroje`, `výkres stav vše`) liefert `run` mit `"full": true` vollständig, das volle Protokoll mit Listen (und den Überhang des Kurzprotokolls) schreibt MCP nach `protocol-full.txt` im Ausgabeordner.
+## Status und Verknüpfung von Meldungen
 
-MNCAD-RULES 5599b4e1
+- Status: in der Warteschlange (geht beim nächsten Lauf oder mit `mncad report --flush`) → angenommen (der Empfang hat die ID bestätigt; eine Wiederholung mit derselben ID erzeugt kein Duplikat) → übernommen / behoben (nur für den Betreuer sichtbar). `mncad report --status` zeigt die Zahlen und Ereignisse neben verschiedenen Fehlern.
+- Folgefehler ✗ mit demselben Element gehen in die Meldung der ersten Ursache (`cause=L… follow-ups=…`), 3+ ✗ eines Codes und Elementtyps sind eine Meldung (`group count=…`), die erste spätere erfolgreiche Zeile desselben Typs ist der Ausweichweg (`retry-ok=L…`). Jede Meldung trägt `phase=`, `scope=`, `change=`. Wiederholte ⚠ `material.density-assumed` und `handover.unsourced` = eine Zeile `×N` und eine Meldung pro Auftrag.
+- Entwicklungskopie: MNCAD aus einem Checkout des Quell-Repositorys oder unter vitest sendet nie an den echten Empfang (Warteschlange mit dem Grund „Entwicklungskopie“); Testläufe über `website/scripts/zkouska.sh`.
+
+MNCAD-RULES c6996a60

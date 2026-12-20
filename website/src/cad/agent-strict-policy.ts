@@ -45,11 +45,11 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 3. **Nahlas to** (kap. 4).
 4. Pokračuj jen v MNCADu – v kopii, po doložené změně.
 
-„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
+„Hotový soubor jinou cestou“ je porušení, ne řešení. Legitimní údaje kvůli MNCADu neměň (typografické pomlčky „C01–C03“, plná přesnost čísel, znaky □ ⌑, název z předlohy) – odmítne-li je, nahlas to jako chybu MNCADu. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení. Skončí-li běh ✗ \`run.memory\` nebo zabitím procesu (kód 137, \`run.killed\`), neopakuj stejný velký list – rozděl ho na menší listy nebo exportuj po listech a nahlas to.
 
 ## 3. Ověření
 
-Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (\`přísně\`, CLI \`--strict\`, HTTP \`strict: true\`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo \`valid=0\` zastav závislou práci, při \`valid=unchecked\` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
+Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (\`přísně\`, CLI \`--strict\`, HTTP \`strict: true\`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo \`valid=0\` zastav závislou práci, při \`valid=unchecked\` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Při \`export=unchecked\` nepředávej: nejdřív \`kontrola přesně step\` (přesná kontrola souboru), u výkresu \`výkres ověřit výstup\` – platnost tělesa o souboru nic neříká. Rozměrům věř z přesného měření téže revize (\`V.src=exact\`), ne z odhadu ze sítě (\`V.src=mesh\`). Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
 
 ## 4. Hlášení každé chyby a zádrhele
 
@@ -94,11 +94,11 @@ You may read the supplied originals and import them when the job permits it. Cre
 3. **Report it** (section 4).
 4. Continue only in MNCAD – on a copy, after a documented change.
 
-“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
+“A finished file made another way” is a violation, not a solution. Do not change legitimate data to suit MNCAD (typographic dashes “C01–C03”, full number precision, the signs □ ⌑, a name from the original) – if MNCAD rejects them, report it as an MNCAD bug. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel. If a run ends with ✗ \`run.memory\` or the process is killed (exit code 137, \`run.killed\`), do not repeat the same large sheet – split it into smaller sheets or export sheet by sheet, and report it.
 
 ## 3. Verification
 
-Before a risky operation save a verified revision and enable strict mode (\`strict\`, CLI \`--strict\`, HTTP \`strict: true\`). After computation verify the feature, the expected change, the solid count and validity. On STOP or \`valid=0\` stop dependent work; on \`valid=unchecked\` request the exact check and mark the state UNVERIFIED. Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
+Before a risky operation save a verified revision and enable strict mode (\`strict\`, CLI \`--strict\`, HTTP \`strict: true\`). After computation verify the feature, the expected change, the solid count and validity. On STOP or \`valid=0\` stop dependent work; on \`valid=unchecked\` request the exact check and mark the state UNVERIFIED. On \`export=unchecked\` do not hand over: first \`check exact step\` (exact check of the file), for a drawing \`drawing verify output\` – solid validity says nothing about the file. Trust dimensions from the exact measurement of the same revision (\`V.src=exact\`), not from the mesh estimate (\`V.src=mesh\`). Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
 
 ## 4. Report every bug and obstacle
 
@@ -143,11 +143,11 @@ Die bereitgestellten Originale darfst du lesen und im erlaubten Umfang importier
 3. **Melden** (Abschnitt 4).
 4. Nur in MNCAD weiterarbeiten – auf einer Kopie, nach einer belegten Änderung.
 
-„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen.
+„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Legitime Angaben nicht MNCAD zuliebe ändern (typografische Striche „C01–C03“, volle Zahlengenauigkeit, die Zeichen □ ⌑, ein Name aus der Vorlage) – lehnt MNCAD sie ab, als MNCAD-Fehler melden. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen. Endet ein Lauf mit ✗ \`run.memory\` oder wird der Prozess beendet (Exit-Code 137, \`run.killed\`), dasselbe große Blatt nicht wiederholen – in kleinere Blätter teilen oder blattweise exportieren und melden.
 
 ## 3. Prüfung
 
-Vor einem riskanten Schritt eine geprüfte Revision speichern und den strengen Modus einschalten (\`streng\`, CLI \`--strict\`, HTTP \`strict: true\`). Nach der Berechnung Feature, erwartete Änderung, Körperzahl und Gültigkeit prüfen. Bei STOP oder \`valid=0\` abhängige Arbeit anhalten, bei \`valid=unchecked\` die genaue Prüfung anfordern und den Stand als UNGEPRÜFT kennzeichnen. Den eigenen Export in MNCAD erneut öffnen, Link und QR-Code als Empfänger prüfen. Befehlsergebnis, Körpergültigkeit, Herkunft, Export und Linkprüfung getrennt ausweisen.
+Vor einem riskanten Schritt eine geprüfte Revision speichern und den strengen Modus einschalten (\`streng\`, CLI \`--strict\`, HTTP \`strict: true\`). Nach der Berechnung Feature, erwartete Änderung, Körperzahl und Gültigkeit prüfen. Bei STOP oder \`valid=0\` abhängige Arbeit anhalten, bei \`valid=unchecked\` die genaue Prüfung anfordern und den Stand als UNGEPRÜFT kennzeichnen. Bei \`export=unchecked\` nicht übergeben: zuerst \`prüfen genau step\` (exakte Prüfung der Datei), bei einer Zeichnung \`zeichnung prüfen ausgabe\` – die Körpergültigkeit sagt nichts über die Datei. Maße aus der exakten Messung derselben Revision (\`V.src=exact\`) vertrauen, nicht der Netzschätzung (\`V.src=mesh\`). Den eigenen Export in MNCAD erneut öffnen, Link und QR-Code als Empfänger prüfen. Befehlsergebnis, Körpergültigkeit, Herkunft, Export und Linkprüfung getrennt ausweisen.
 
 ## 4. Jeden Fehler und jedes Hindernis melden
 

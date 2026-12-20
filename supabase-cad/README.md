@@ -12,7 +12,7 @@ Pro ověření práv a chování v testovací databázi použijte [regresi pří
 
 ## Úzké čtení fronty čtecím tokenem (vlna 25)
 
-Páteční úloha „MNCAD páteční oprava hlášení“ (každý pátek dopoledne, Claude Code v cloudu; záložně Codex) čte frontu a posouvá stav hlášení **bez tajného (service) klíče a bez hesla
+Týdenní úloha „MNCAD noční oprava hlášení (čt → pá)“ (každý čtvrtek v noci, 23:17 Praha; do 19. 12. 2026 pátek dopoledne; Claude Code v cloudu; záložně Codex) čte frontu a posouvá stav hlášení **bez tajného (service) klíče a bez hesla
 k databázi**. Stačí veřejný (publishable) klíč projektu a čtecí token v hlavičce `x-cad-reader-token`. V databázi je jen
 SHA-256 otisk tokenu. Token neumí nic jiného než číst frontu (`cad_agent_report_queue_token`) a posouvat stav hlášení
 dopředu `new → triaged → resolved | dismissed` (`cad_agent_set_report_status_token`).
@@ -34,7 +34,7 @@ Postup pro majitele (jednou):
    insert into cad_agent_private.reader_tokens (token_sha256, label) values (decode('OTISK', 'hex'), 'denni-uloha');
    ```
 
-4. Token uložte v nastavení prostředí Claude Code jako síťové tajemství prostředí páteční úlohy: hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička
+4. Token uložte v nastavení prostředí Claude Code jako síťové tajemství prostředí týdenní (čtvrteční noční) úlohy: hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička
    `x-cad-reader-token`, bez předpony (v Claude Code formulář `request_credential`; agent hodnotu nikdy neuvidí). Proxy ji
    pak doplní ke každému požadavku na projekt. Skript [`cad-report-queue.mjs`](../website/scripts/cad-report-queue.mjs)
    v tomto režimu (výchozí, nebo `CAD_FEEDBACK_MODE=token`) posílá jen veřejný klíč; hlavičku přidá sám jen tehdy, když

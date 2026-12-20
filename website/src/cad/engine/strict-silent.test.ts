@@ -212,11 +212,13 @@ describe("soupis 5.2 – stavba, sestava, měření, výkres, materiál (č. 24�
     }
     has(await runFake(JSON.stringify(d)), null, "warn", "asm.depth");
   });
-  it("30 asm.faces-truncated ⚠: díl s víc než 400 plochami (plochy pro vazby)", async () => {
+  it("30 asm.faces-truncated ⚠: díl nad pojistkou ploch pro vazby (N19-09: dřív 400, teď celý díl do 20 000)", async () => {
     const seen: string[] = [];
     const env = { faceLists: new Map(), geo: new Map(), mateFace: async () => null, onFacesTruncated: (key: string, n: number) => seen.push(`${key}:${n}`) } as unknown as AsmEnv;
     await partFaces(env, "k1", { metrics: { faces: 450 } } as unknown as BuildResult);
-    expect(seen).toEqual(["k1:400"]);
+    expect(seen).toEqual([]);
+    await partFaces(env, "k2", { metrics: { faces: 20001 } } as unknown as BuildResult);
+    expect(seen).toEqual(["k2:20000"]);
   });
   it("31 measure.truncated ℹ: měření pravidlem vypíše nejvýš 200 entit", async () => {
     const faces = Array.from({ length: 250 }, (_, i) => ({ index: i, planar: true, normal: [0, 0, 1], center: [0, 0, 10] }));

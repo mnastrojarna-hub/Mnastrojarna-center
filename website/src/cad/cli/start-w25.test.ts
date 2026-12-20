@@ -41,7 +41,9 @@ describe("mncad start (VS-2)", () => {
     expect(text).toContain(rulesStamp());
     expect(text).toContain(AGENT_RULES_SHORT.cs);
     expect(text).toContain(docsFingerprint());
-    expect(text).toContain("## Kontrola před předáním modelu nebo výkresu");
+    // kolo 19 (N19-23): text kapitol v out/zakazka-start.txt (stdout jen odkaz), --full vypíše vše
+    expect(text).toContain("  2. Kontrola před předáním modelu nebo výkresu");
+    expect(fs.readFileSync(path.join(cwd, "out", "zakazka-start.txt"), "utf8")).toContain("## Kontrola před předáním modelu nebo výkresu");
     expect(text).toMatch(/Pokračuj: mncad run skript\.txt --open "out\/Zkušební deska\.mncad"/);
     const doc = JSON.parse(fs.readFileSync(path.join(cwd, "out", "Zkušební deska.mncad"), "utf8")) as { name: string; job: CadJob };
     expect(doc.name).toBe("Zkušební deska");

@@ -44,10 +44,10 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4062').replace(/\/$/, ''
   const BD = 'Platte 100 × 60 × 12, Bohrung Ø12 durchgehend bei 30; 30.';
   const plate = (L, W, H, hole) => [`kvádr ${L} ${W} ${H}`, hole || 'díra 12 skrz v 30 30'];
   const pair = async (key, z, good, bad) => {
-    const t1 = await job(key + 'a', [...start(key + 'a'), `zadání "${z}"`, ...good, ...TAIL]);
+    const t1 = await job(key + 'a', [...start(key + 'a'), `zadání "${z}. Materiál ocel."`, ...good, ...TAIL]);
     fs.writeFileSync(S + key + '-ok.txt', t1);
     ok(stateOf(t1) === 'HOTOVO', `${key}: správný model → HOTOVO (je ${stateOf(t1)})`);
-    const t2 = await job(key + 'b', [...start(key + 'b'), `zadání "${z}"`, ...bad, ...TAIL]);
+    const t2 = await job(key + 'b', [...start(key + 'b'), `zadání "${z}. Materiál ocel."`, ...bad, ...TAIL]);
     fs.writeFileSync(S + key + '-ne.txt', t2);
     ok(stateOf(t2) !== 'HOTOVO', `${key}: odchylka → ne HOTOVO (je ${stateOf(t2)})`);
   };
@@ -55,12 +55,12 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4062').replace(/\/$/, ''
   await step('pct-kleiner', () => pair('N2', `${BD} Bohrung 20 % kleiner.`, plate(100, 60, 12, 'díra 9,6 skrz v 30 30'), plate(100, 60, 12)));
   await step('enum', () => pair('N3', `${B} Délku na 120, šířku na 70 a díru na Ø14.`, plate(120, 70, 12, 'díra 14 skrz v 30 30'), plate(120, 60, 12, 'díra 14 skrz v 30 30')));
   await step('shorten-move', async () => {
-    const t = await job('N4', [...start('N4'), `zadání "${BE} Shorten by 15 mm and move the hole 5 mm to the right."`, ...plate(85, 60, 12, 'díra 12 skrz v 35 30'), ...TAIL]);
+    const t = await job('N4', [...start('N4'), `zadání "${BE} Shorten by 15 mm and move the hole 5 mm to the right. Materiál ocel."`, ...plate(85, 60, 12, 'díra 12 skrz v 35 30'), ...TAIL]);
     fs.writeFileSync(S + 'n4.txt', t);
     ok(stateOf(t) === 'HOTOVO', `zkrátit o 15 a díru o 5 doprava → HOTOVO (je ${stateOf(t)})`);
   });
   await step('no-value', async () => {
-    const t = await job('N5', [...start('N5'), `zadání "${BE} Make the hole bigger."`, ...plate(100, 60, 12), ...TAIL]);
+    const t = await job('N5', [...start('N5'), `zadání "${BE} Make the hole bigger. Materiál ocel."`, ...plate(100, 60, 12), ...TAIL]);
     fs.writeFileSync(S + 'n5.txt', t);
     ok(stateOf(t) === 'K POTVRZENÍ' && /Make the hole bigger/.test(t), `slovo změny bez hodnoty → K POTVRZENÍ s citací (je ${stateOf(t)})`);
   });

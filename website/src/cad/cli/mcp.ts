@@ -36,6 +36,7 @@ import { cliVersion, SESSION_FILE } from "./main";
 import { mcpJobInit } from "../w25mcpx/mcp-init"; // kolo 12 (mcpx): pojistka úložiště odkazů jako CLI
 import { JobThread } from "./watchdog";
 import { mcpBoundJob, mcpResume } from "../w25jobfix/mcp-job";
+import { effectiveMaxMem } from "../w25vykres19/mem-budget"; // kolo 19 (N19-04)
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -249,7 +250,7 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private spawn(): JobThread {
-    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: this.a.maxMem, rssGuard: true });
+    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.maxMem).mb, rssGuard: true }); // kolo 19 (N19-04)
     void t.ready.catch(() => undefined);
     return t;
   }
@@ -315,6 +316,7 @@ export class NodeMcpEngine implements McpEngine {
       saveSession: true,
       allowEmpty: true,
       runId: `m${++this.runs}`,
+      ...(await import("../w25obejit18/agent-job")).agentJobReq(this.io.cwd), // kolo 18 (OB18-05): zakázka ze značky
       ...(o.jobOutputs ? { jobOutputs: true } : {}),
       ...(o.aliasPrior ? { aliasPrior: true } : {}),
     };

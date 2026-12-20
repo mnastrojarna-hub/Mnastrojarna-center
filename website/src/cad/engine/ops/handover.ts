@@ -18,7 +18,7 @@ import { tr } from "../../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "../../types";
 import { CodedError } from "../codes";
 import { kv } from "../kv";
-import { runOf } from "../run-doc";
+import { docKeyOf, runOf } from "../run-doc";
 import { verdictsOf } from "../agent-state";
 import { runEngineOp } from "./registry";
 import { deliverOutputs } from "../../handover-outputs";
@@ -46,7 +46,8 @@ async function sub(ctx: OpCtx, text: string): Promise<{ ok: boolean; codes: stri
     for (const op of prog.ops) await runEngineOp({ ...op, line } as typeof op, ctx);
   } catch (e) {
     ok = false;
-    coded(ctx, "op.failed", { args: [`${text}: ${e instanceof Error ? e.message : String(e)}`] });
+    const x = (await import("../../w25fronta18/sub-error")).subErrorEntry(text, e); // kolo 18: CodedError pod vlastním kódem
+    coded(ctx, x.code, x.init);
   } finally {
     ctx.line = line;
     ctx.kind = kind;
@@ -198,7 +199,14 @@ async function redraw(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "redraw" }>): 
   if (runOf(ctx).doc.reference?.name !== cmd.file) {
     await sub(ctx, `předloha "${cmd.file}"`);
     // rozpor uvnitř předlohy (kusovník × razítko) hlásí načtení jako ✗, ale předloha je připojená – rozhoduje, zda je v dokumentu
-    if (!runOf(ctx).doc.reference) throw new Error(tr("{0}: předlohu „{1}“ se nepodařilo načíst – připojte soubor (konzole → Připojit soubor…, CLI --files) a zopakujte {0} \"{1}\"", head, cmd.file));
+    if (!runOf(ctx).doc.reference) {
+      // kolo 19 (N19-18): chybějící soubor, nepodporovaný formát a PDF bez pdf.js už má řádek výše jedinou chybu s radou –
+      // žádné druhé ✗ „připojte soubor“ (u host.app-only by bylo v rozporu: připojení funkci prohlížeče nezpřístupní)
+      const { refInputIssue } = await import("../../w25vstup19/reference-input");
+      const { inputFile } = await import("./reference");
+      if (refInputIssue(cmd.file, await inputFile(ctx.host.inputs, cmd.file), ctx.host.inputs.list(), !!ctx.host.pdfjs)) return;
+      throw new Error(tr("{0}: předlohu „{1}“ se nepodařilo přečíst (důvod v řádku výše) – opravte nebo vyměňte soubor a zopakujte {0} \"{1}\"", head, cmd.file));
+    }
   }
   if (!runOf(ctx).doc.refList?.items?.length) await sub(ctx, "předloha soupis");
   const doc = runOf(ctx).doc;
@@ -256,7 +264,9 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
   }
   const rot = r.doc.features.some((f) => f.type === "cylinder" || f.type === "revolve" || f.type === "tube");
   const section = cmd.section ?? rot;
-  const parts = [`výkres ${cmd.sheet ?? "A3"} pohledy přední,horní${rot ? "" : ",levý"}`, section ? "řez XZ" : "řez ne", "osy ano"];
+  // kolo 18 (fronta, AG1-04): řez osou rotačního prvku / středem tělesa, ne vždy Y = 0 (dřív ✗ drawing.section-miss a STOP)
+  const pick = section ? (await import("../../w25fronta18/section-pick")).pickSection(r.doc.features, (await ctx.host.kernel.build(r.doc).catch(() => null))?.metrics?.bbox) : null;
+  const parts = [`výkres ${cmd.sheet ?? "A3"} pohledy přední,horní${rot ? "" : ",levý"}`, section ? (pick ? (await import("../../w25fronta18/section-pick")).sectionPart(pick) : "řez XZ") : "řez ne", "osy ano"];
   const steps = [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
   for (const s of steps) {
     const x = await sub(ctx, s);
@@ -334,7 +344,15 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // kolo 18 (rollback.ts): model s vráceným posuvníkem stromu není úplný – otevřený bod = BLOKOVÁNO, dokud strom na konec
   const rollOpen = (await import("../../rollback")).rollOpenPoint(doc);
   const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...(rollOpen ? [rollOpen] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
-  const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...(brief?.verdict.pending ? { added: brief.verdict.pending } : {}) });
+  // kolo 18 (pravda, SOUHRA-honest-path): hustota bez zdroje (stav dílu, ne ⚠ běhu) je bodem K POTVRZENÍ už tady (PDF PRACOVNÍ)
+  const runWarn = (await import("../../w25pravda18/run-warn")).stateWarnOpen(doc, open);
+  if (runWarn.length) {
+    open.push(...runWarn);
+    r.doc = hv.withHeld(r.doc, [...held, ...runWarn]);
+  }
+  // kolo 19 (pravda, N19-14): `předat step` nevydá soubor dílu nad 400 ploch bez přesné kontroly souboru (w25pravda19/file-exact.ts)
+  if (cmd.out?.step) open.push(...(await (await import("../../w25pravda19/file-exact")).stepHandoverOpen(ctx.host.kernel, ctx.ws, docKeyOf(ctx), doc)));
+  const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...((brief?.verdict.pending ?? 0) + runWarn.length ? { added: (brief?.verdict.pending ?? 0) + runWarn.length } : {}) });
   let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
   if (brief?.verdict.mismatch.length) counts.mismatch += brief.verdict.mismatch.length; // kolo 5 (A21): výslovně zadaný rozměr jinak = NESHODA
@@ -345,7 +363,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const cur = dimSourcesOf(doc);
   r.doc = { ...doc, dimSources: { ...cur, handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
   r.changed = true;
-  if (held.length) r.doc = hv.withHeld(r.doc, held); // kolo 17 (verd, AG17-01)
+  if (held.length || runWarn.length) r.doc = hv.withHeld(r.doc, [...held, ...runWarn]); // kolo 17 (verd, AG17-01); kolo 18 (pravda): i ⚠ běhu
   const revised = state !== "blokovano" ? av.amendRevision(r.doc, brief?.changeSum, now) : null;
   if (revised) r.doc = revised.doc;
   const multi = sheets.length > 1;
@@ -419,6 +437,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     origin: og.kind, open: await hm.checkedOpen([...detached, ...listed], blocked), questions: rows.filter((x) => x.src === "estimate" || x.src === "customer").map((x) => ({ ann: x.ann, label: askLabel(x.label, x.src, cur.entries[x.key]?.part), ...(cur.entries[x.key]?.part ? { part: cur.entries[x.key]!.part } : {}) })), // kolo 8 souhra r24s × a21e: otázka jen na chybějící část kóty
     link: outs?.url ? { url: outs.url, verified: outs.linkOk === true && !qr.open.length } : qr.link && blockedBefore ? { ...qr.link, held: "blocked" as const } : (qr.link ?? null), ...(cmd.msg ? { note: true } : {}),
     ...(brief?.changes?.length ? { briefChanges: brief.changes } : {}), // kolo 10 (a21g, V9-7): oddíl Změny zadání
+    ...(brief?.verdict.asks?.length ? { asks: brief.verdict.asks } : {}), // kolo 18 (pravda): otázky k hodnotám bez zdroje
     ...(outs?.missing?.length ? { missingOut: outs.missing } : {}),
     // vlna 25 kolo 9 (msg): skutečný odkaz i u BLOKOVÁNO / bez `odkaz`, výchozí údaje razítka (w25msg/msg-truth.ts)
     ...(await (await import("../../w25msg/msg-data")).msgExtras(ctx, runOf(ctx).doc, state, outs?.url ? true : !!qr.link)),

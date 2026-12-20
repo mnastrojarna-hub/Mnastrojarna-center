@@ -44,7 +44,7 @@ let b = null;
     return (await out.textContent()) || '';
   };
 
-  const job = (n, brief, model) => ['zakázka konec', `zakázka začít model "${n}"`, `zadání "${brief}"`, `nový díl "${n}"`, ...model, 'výkres z modelu', 'předat'].join('\n');
+  const job = (n, brief, model) => ['zakázka konec', `zakázka začít model "${n}"`, `zadání "${brief}. Materiál ocel."`, `nový díl "${n}"`, ...model, 'výkres z modelu', 'předat'].join('\n');
 
   // 1) jednotka m
   let log = await run(job('Deska M1', 'Deska 0,2 × 0,1 × 0,01 m', ['kvádr 0,2 0,1 0,01']));
@@ -65,7 +65,7 @@ let b = null;
   ok(stateOf(log) === 'HOTOVO', `EN dvě Ø6,6, správný model: stav ${stateOf(log)}`);
 
   // 3) díra R4 přes window.mncad.run
-  const t1 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Deska R"', 'zadání "Deska 80 × 50 × 10, díra R4 skrz v 20; 20"', 'nový díl "Deska R"', 'kvádr 80 50 10', 'díra 4 skrz v 20 20', 'výkres z modelu', 'předat'].join('\n'))).then(String);
+  const t1 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Deska R"', 'zadání "Deska 80 × 50 × 10, díra R4 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska R"', 'kvádr 80 50 10', 'díra 4 skrz v 20 20', 'výkres z modelu', 'předat'].join('\n'))).then(String);
   fs.writeFileSync(S + 'a21e-r4.txt', t1);
   ok(stateOf(t1) === 'BLOKOVÁNO' && /NESHODA [1-9]/.test(proto(t1)), `window.mncad.run díra R4, model Ø4: stav ${stateOf(t1)}`);
 
@@ -75,7 +75,7 @@ let b = null;
   ok(stateOf(log) === 'K POTVRZENÍ' && /čísla bez jednotky v zadání s jednotkou cm/.test(proto(log)), `smíšené jednotky: stav ${stateOf(log)}, otázka mm / cm`);
 
   // 5) „?“ jen u polohy
-  log = await run(['zakázka konec', 'zakázka začít model "Deska Q"', 'zadání "Deska 160 × 100 × 10, 2× Ø6 H7 skrz v 40; 50 a 120; 50, tolerance polohy nezadána"', 'nový díl "Deska Q"', 'kvádr 160 100 10', 'díra 6 skrz v 40 50', 'díra 6 skrz v 120 50', 'výkres z modelu', 'výkres stav'].join('\n'), /(^|\n)J job=/);
+  log = await run(['zakázka konec', 'zakázka začít model "Deska Q"', 'zadání "Deska 160 × 100 × 10, 2× Ø6 H7 skrz v 40; 50 a 120; 50, tolerance polohy nezadána. Materiál ocel."', 'nový díl "Deska Q"', 'kvádr 160 100 10', 'díra 6 skrz v 40 50', 'díra 6 skrz v 120 50', 'výkres z modelu', 'výkres stav'].join('\n'), /(^|\n)J job=/);
   fs.writeFileSync(S + 'a21e-q-stav.txt', log);
   const id = (/\b(a\d+) 2× Ø6/.exec(log) || /\b(a\d+) Ø6/.exec(log) || [])[1];
   ok(!!id, `id kóty Ø6 ve výpisu (${id})`);

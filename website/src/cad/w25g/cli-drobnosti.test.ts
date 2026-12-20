@@ -65,7 +65,7 @@ describe("CLI: BLOKOVÁNO bez výstupů, export skript a J, název projektu (sto
   }, 900_000);
 
   it("(4) export skript: F check=ok, J export=ok; předat HOTOVO = J verified=1 (shoda)", () => {
-    const p = project("skr", { "a.txt": 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\nexport skript\n', "b.txt": "předat pdf step\n" });
+    const p = project("skr", { "a.txt": 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\nexport skript\n', "b.txt": "předat pdf step\n" });
     expect(mncad(p, "start", "model", "Deska", "--out", "o").code).toBe(0);
     const r1 = mncad(p, "run", "a.txt", "--open", "o/Deska.mncad", "--out", "o", "--full");
     expect(r1.out).toMatch(/kontrola skriptu: soubor přečten zpět – \d+ řádků, \d+ příkazů, bez chyb rozboru/);

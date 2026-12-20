@@ -20,6 +20,8 @@ import { nodeReportTarget } from "../auto-report";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
 import { sealOk } from "../w25jobfix/job-seal";
 import { extraReportAttempts } from "../w25drw6/report-attempts";
+import { guardDefaultTarget } from "../w25hlaseni19/dev-copy-state";
+import { tr } from "../i18n";
 
 /** snímek nastavení hlášení při startu zakázky (ukládá se do značky – agent ji během zakázky nesmí měnit, hlídá hák) */
 export type ReportSnapshot = {
@@ -96,7 +98,8 @@ export function lockedReportTarget(env: Record<string, string | undefined>, o: T
   if ((env.MNCAD_REPORT_URL?.trim() || null) !== snap.ownUrl) violations.push("MNCAD_REPORT_URL");
   for (const v of extraReportAttempts(env, job)) if (!violations.includes(v)) violations.push(v); // kolo 15 (drw6 bod 5): disabled, MNCAD_NO_REPORT, přepsaná značka
   if (!violations.length && cur.off) violations.push("test-env");
-  const target = snap.url === null ? { url: null, reason: snap.reason ?? "queued (job lock)" } : { url: snap.url, ...(snap.reason ? { reason: snap.reason } : {}) };
+  const target0 = snap.url === null ? { url: null, reason: snap.reason ?? "queued (job lock)" } : { url: snap.url, ...(snap.reason ? { reason: snap.reason } : {}) };
+  const target = guardDefaultTarget(target0, o.defaultUrl, tr); // kolo 19 (hlaseni, N19-01): ani snímek ze značky nepošle z vývojové kopie na výchozí příjem
   return { target, locked: true, violations };
 }
 

@@ -7,6 +7,7 @@
  * Pro automatizaci: řádek `[data-spring-row="<klíč>"]` (pole `input` / `select`), hláška `[data-spring-issue="<klíč>"]`,
  * spočtený řádek `[data-spring-calc="<klíč>"]`.
  */
+import { NumField } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { useEffect, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { rowVisible, type CalcRow, type Issue, type SpringData, type SpringRow } from "@/cad/springs";
@@ -24,34 +25,9 @@ const GROUP: Record<SpringRow["group"], () => string> = {
 
 const showNum = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? String(v).replace(".", ",") : typeof v === "string" ? v : "");
 
-/** číselné pole: píše se volně (čárka i tečka), do dat jde až platné číslo; prázdné = nezadáno */
+/** číselné pole: píše se volně (čárka i tečka, kolo 18 gui: i vzorec), do dat jde až platné číslo; prázdné = nezadáno */
 function NumCell({ value, onChange, placeholder, label }: { value: unknown; onChange: (v: number | undefined) => void; placeholder?: string; label: string }) {
-  const [text, setText] = useState(showNum(value));
-  const [focus, setFocus] = useState(false);
-  useEffect(() => {
-    if (!focus) setText(showNum(value));
-  }, [value, focus]);
-  return (
-    <input
-      className={cellIn}
-      inputMode="decimal"
-      aria-label={label}
-      value={text}
-      placeholder={placeholder}
-      onFocus={() => setFocus(true)}
-      onBlur={() => {
-        setFocus(false);
-        setText(showNum(value));
-      }}
-      onChange={(e) => {
-        const t = e.target.value;
-        setText(t);
-        if (!t.trim()) return onChange(undefined);
-        const n = Number(t.trim().replace(",", "."));
-        if (Number.isFinite(n)) onChange(n);
-      }}
-    />
-  );
+  return <NumField className={cellIn} aria-label={label} value={typeof value === "number" ? value : undefined} placeholder={placeholder} format={showNum} onValue={onChange} onEmpty={() => onChange(undefined)} />;
 }
 
 export function SpringTable({ rows, data, onChange, issues, calc }: { rows: SpringRow[]; data: SpringData; onChange: (patch: SpringData) => void; issues: Issue[]; calc: CalcRow[] }) {

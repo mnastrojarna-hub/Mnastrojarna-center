@@ -6,6 +6,7 @@
  * vazbách a graf výsledku (poloha, rychlost, zrychlení těles v hlavní ose, síly pružin) s ukazatelem aktuálního kroku.
  * Výpočet je v cad/motion-dynamic.ts, panel jen upravuje `doc.motion` (mode, dyn) jako ostatní pole studie.
  */
+import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/cad/agent-asm";
 import type { AsmEnv } from "@/cad/asm-agent";
@@ -144,20 +145,19 @@ export function DynamicSettings({ doc, study, onStudy, env }: { doc: CadDoc; stu
                   <span className="min-w-0 flex-1 truncate" title={c.name}>
                     {c.name}
                   </span>
-                  <input
-                    key={`${c.id}:${kg ?? ""}`}
+                  <NumField
                     data-motion-mass={c.name}
                     aria-label={tr("Hmotnost {0} [kg]", c.name)}
-                    defaultValue={kg !== undefined ? String(kg) : ""}
+                    value={kg}
                     placeholder={a !== undefined ? fmt(a, 3) : tr("z objemu")}
-                    onBlur={(e) => {
-                      const v = Number(e.target.value.replace(",", "."));
+                    live={false}
+                    check={(v) => (v > 0 ? null : tr("Hmotnost musí být kladná."))}
+                    onValue={(v) => setDyn({ masses: { ...(D.masses ?? {}), [c.id]: v } })}
+                    onEmpty={() => {
                       const masses = { ...(D.masses ?? {}) };
-                      if (e.target.value.trim() && v > 0) masses[c.id] = v;
-                      else delete masses[c.id];
+                      delete masses[c.id];
                       setDyn({ masses });
                     }}
-                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                     className={cn("w-20 rounded border px-1.5 py-0.5 text-right font-mono text-[11.5px]", kg !== undefined ? "border-brand/60" : "border-[#cfd6de]")}
                   />
                   <span className="text-[10.5px] text-[#6b7785]">kg</span>

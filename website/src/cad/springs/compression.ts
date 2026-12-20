@@ -19,6 +19,7 @@
  *   délka drátu, hmotnost l = π · D · nt, m = ρ · π · d² / 4 · l
  *   zvětšení De při Ln    ΔDe = 0,1 · (m² − 0,8 · m · d − 0,2 · d²) / D, m = stoupání činných závitů
  */
+import { strokeHint, type SpringHintCtx } from "../w25fronta18/spring-hint";
 import { tr } from "../i18n";
 import { materialLabel, rmOf, springMaterial } from "./materials";
 import { compressionSpec, type Ends } from "./path";
@@ -148,7 +149,7 @@ export function calcCompression(data: SpringData): SpringCalc {
   for (const [p, key] of [[p1, "1"], [p2, "2"]] as const) {
     if (p.L === undefined) continue;
     if (p.L > L0) is.err(tr("pracovní délka L{0} {1} mm je delší než volná délka L0 – tlačná pružina by nebyla stlačena", key, fmt(p.L)), `L${key}`);
-    else if (p.L < Ln) is.err(tr("pracovní délka L{0} {1} mm je kratší než délka na doraz Ln {2} mm – pružinu nelze tolik stlačit", key, fmt(p.L), fmt(Ln)), `L${key}`);
+    else if (p.L < Ln) is.err(tr("pracovní délka L{0} {1} mm je kratší než délka na doraz Ln {2} mm – pružinu nelze tolik stlačit", key, fmt(p.L), fmt(Ln)) + strokeHint({ d, D, L0, n, dead, ln: (t) => solidLength(d, t, i.ends), sk: (l) => bucklingDeflection({ L0: l, D, G, E, nu: i.nu }) }, L0 - p.L, false), `L${key}`);
     else if (p.L < Lmin) is.warn(tr("pracovní délka L{0} {1} mm je pod nejmenší přípustnou Ln + Sa = {2} mm – závity se budou dotýkat", key, fmt(p.L), fmt(Lmin)), `L${key}`);
   }
   // i bez pracovního bodu: volná délka pod Ln + Sa = žádný přípustný zdvih
@@ -179,7 +180,9 @@ export function calcCompression(data: SpringData): SpringCalc {
   else if (v.tauk2 !== undefined && v.tauk2 > tauzul) is.warn(tr("při stlačení na L2 je napětí s korekcí k {0} % dovoleného (τk2 = {1} MPa) – staticky vyhoví (τ2 {2} %), při opakovaném zatížení (stírače, vyhazovače) volte silnější drát, víc závitů nebo menší zdvih", pct(v.tauk2, tauzul), fmt(v.tauk2, 0), pct(v.tau2, tauzul)), "L2");
   if (taun > tauzul) is.warn(tr("při stlačení na doraz Ln je napětí {0} % dovoleného – pružina by sedla; omezte zdvih dorazem nad Ln", pct(taun, tauzul)), "Ln");
   const sMax = v.s2 ?? L0 - Ln;
-  if (Number.isFinite(sK) && sMax > sK) is.warn(tr("pružina se vybočí – kritický zdvih sK = {0} mm je menší než zdvih {1} mm; použijte trn nebo vedení (pouzdro)", fmt(sK, 1), fmt(sMax, 1)), "nu");
+  // kolo 18 (fronta): hláška nabídne L0 / n, se kterými požadovaný zdvih projde (w25fronta18/spring-hint.ts)
+  const hintCtx: SpringHintCtx = { d, D, L0, n, dead, ln: (t) => solidLength(d, t, i.ends), sk: (l) => bucklingDeflection({ L0: l, D, G, E, nu: i.nu }) };
+  if (Number.isFinite(sK) && sMax > sK) is.warn(tr("pružina se vybočí – kritický zdvih sK = {0} mm je menší než zdvih {1} mm; použijte trn nebo vedení (pouzdro)", fmt(sK, 1), fmt(sMax, 1)) + (v.s2 !== undefined ? strokeHint(hintCtx, sMax, true) : ""), "nu");
   // řádky (pořadí = tabulka)
   const lvl = (bad: boolean, warn = false): CalcRow["level"] => (bad ? "error" : warn ? "warn" : "ok");
   rows.push(row("D", tr("střední průměr D"), D, "mm", { symbol: "D", drawing: true }));

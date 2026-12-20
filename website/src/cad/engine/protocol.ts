@@ -42,6 +42,7 @@ import { tr } from "../i18n";
 import type { DocSummary, Entry, Level, OpTiming, OutFile, Overflow, RunReport, ShareInfo } from "./protocol-types";
 import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
+import { groupAssumed } from "../w25hlaseni19/group-assumed";
 import { shortWithHeader } from "../w25cli16/header-budget";
 
 export const PROTOCOL_HEAD = "MNCAD/1";
@@ -581,7 +582,7 @@ function candidates(r: RunReport, notes: boolean): Item[] {
     items.push(it);
     return it;
   };
-  const merged = mergeSimilar(mergeEntries(r.entries));
+  const merged = groupAssumed(mergeSimilar(mergeEntries(r.entries))); // kolo 19 (N19-12): opakované ⚠ předpokladů jedním řádkem
   const entries = notes ? merged : mergeTakeovers(merged); // převzetí záložek jedním řádkem (s `notes` každá hláška zvlášť)
   const seq = new Map(entries.map((e, i) => [e, i]));
   const sorted = [...entries].sort((a, b) => lineKey(a) - lineKey(b) || seq.get(a)! - seq.get(b)!);

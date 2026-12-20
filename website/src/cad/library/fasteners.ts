@@ -51,7 +51,7 @@ export const socketCap: Family = {
   params: [sizeParam(Object.keys(ISO4762)), lenParam(30), gradeParam(["8.8", "10.9", "12.9", "A2-70", "A4-80"], "12.9")],
   sizes: { key: "size", columns: [{ key: "d", label: "d" }, { key: "p", label: "P" }, { key: "dk", label: "dk" }, { key: "k", label: "k" }, { key: "s", label: "s" }], rows: Object.entries(ISO4762).map(([k, v]) => ({ size: k, d: METRIC[k].d, p: METRIC[k].p, ...v })) },
   parse: (q) => {
-    if (has(q, "sestihran", "hex", "6hr", "pulkulat", "button", "zapust", "countersunk", "stavec", "cerv", "matice", "nut", "podloz", "washer", "tyc", "rod", "kolik", "pin", "kolo", "ozub", "gear", "lozisk", "pruzin", "retez", "pero", "sloupek", "vyhazov", "kulickov", "sfu", "ocko", "oko", "okem", "eye", "nyt", "rivet", "samorez", "tapping", "kriz", "phillips", "pozi", "zavrtn", "stud", "pan head", "931", "933", "4014", "4017", "din 9")) return null;
+    if (has(q, "sestihran", "hex", "6hr", "pulkulat", "button", "zapust", "countersunk", "stavec", "cerv", "matice", "nut", "podloz", "washer", "tyc", "rod", "kolik", "pin", "kolo", "ozub", "gear", "lozisk", "pruzin", "retez", "pero", "sloupek", "vyhazov", "kulickov", "sfu", "ocko", "oko", "okem", "eye", "nyt", "rivet", "samorez", "tapping", "kriz", "phillips", "pozi", "zavrtn", "stud", "pan head", "931", "933", "4014", "4017", "din 913", "din 914", "din 915", "din 916", "din 93", "din 96", "din 7991")) return null;
     return parseScrew(q, ["imbus", "inbus", "valcov", "912", "4762", "socket", "sroub", "screw", "bolt", "z31", "z33", "e1200"], 0.45);
   },
   describe: (v) => `ISO 4762 – ${v.size}×${fmt(num(v.l))} – ${v.grade}`,

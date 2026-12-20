@@ -18,6 +18,7 @@ import { T01, T05, type Case } from "../w25a21g/a21g-cases";
 import { GEN13, VER12 } from "./a21j-cases";
 import { HOLD13 } from "./a21j-holdout";
 import { handoverDataOf, handoverMessage } from "../w25h/handover-message";
+import { withMaterial } from "../w25pravda18/test-material";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -30,7 +31,8 @@ describe("A21 kolo 13 (a21j): prvek dle normy, dvě změny v jedné větě, hlub
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
   await kernel.init();
-  const run = async (lines: string[]) => {
+  const run = async (lines0: string[]) => {
+    const lines = withMaterial(lines0); // kolo 18 (pravda): materiál výrobního listu bez zdroje = R23 – zkouška jiné věci ho doplní (w25pravda18/test-material.ts)
     setLang("cs");
     clearProofs();
     const h: EngineHost = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.parse("2026-12-14T10:00:00Z") };

@@ -19,8 +19,11 @@ export const statusOp: OpHandler<"status"> = async (op, ctx) => {
   // obálka sestavy přesně (engine/asm-box.ts) – stejně jako řádek D a `kontrola sestava`
   const asm = await asmStatus(ctx.ws, ctx.host.kernel, r.doc, { ...asmHooks(ctx), key: docKeyOf(ctx) });
   const stale = staleNotes(ctx.ws, r.doc, docKeyOf(ctx)); // měření / porovnání z dřívější revize dokumentu (engine/result-key.ts)
-  const shown = withValidity(ctx.ws, docKeyOf(ctx), r.doc, res); // přesná kontrola téže geometrie (kontrola přesně / export)
-  sayKv(ctx, statusKv(r.doc, shown, asm, stale), docStatusText(r.doc, shown, asm, stale));
+  const valid = withValidity(ctx.ws, docKeyOf(ctx), r.doc, res); // přesná kontrola téže geometrie (kontrola přesně / export)
+  // kolo 19 (pravda, N19-15): přesné měření téže revize má přednost před odhadem ze sítě; metoda a revize veličin (w25pravda19/exact-measure.ts)
+  const em = await import("../../w25pravda19/exact-measure");
+  const { res: shown, src } = em.withExactMeasure(ctx.ws, docKeyOf(ctx), r.doc, valid);
+  sayKv(ctx, [statusKv(r.doc, shown, asm, stale), em.measureSrcKv(src)].filter(Boolean).join(" "), ...[docStatusText(r.doc, shown, asm, stale), em.measureSrcText(src)].filter(Boolean));
   reportStaleCopies(ctx, r.doc); // kopie dílu starší než díl v záložce – ⚠ s příkazem obnovy (bod 22g)
   reportMaterialConflicts(ctx, r.doc); // označení v razítku jiné třídy než hustota – ⚠ material.class-conflict (22g, kolo 7b)
   reportStaleSheets(ctx, r.doc); // vydaný list ze starší revize modelu – ⚠ drawing.stale (bod 20)

@@ -16,11 +16,11 @@ You may read the supplied originals and import them when the job permits it. Cre
 3. **Report it** (section 4).
 4. Continue only in MNCAD – on a copy, after a documented change.
 
-“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
+“A finished file made another way” is a violation, not a solution. Do not change legitimate data to suit MNCAD (typographic dashes “C01–C03”, full number precision, the signs □ ⌑, a name from the original) – if MNCAD rejects them, report it as an MNCAD bug. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel. If a run ends with ✗ `run.memory` or the process is killed (exit code 137, `run.killed`), do not repeat the same large sheet – split it into smaller sheets or export sheet by sheet, and report it.
 
 ## 3. Verification
 
-Before a risky operation save a verified revision and enable strict mode (`strict`, CLI `--strict`, HTTP `strict: true`). After computation verify the feature, the expected change, the solid count and validity. On STOP or `valid=0` stop dependent work; on `valid=unchecked` request the exact check and mark the state UNVERIFIED. Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
+Before a risky operation save a verified revision and enable strict mode (`strict`, CLI `--strict`, HTTP `strict: true`). After computation verify the feature, the expected change, the solid count and validity. On STOP or `valid=0` stop dependent work; on `valid=unchecked` request the exact check and mark the state UNVERIFIED. On `export=unchecked` do not hand over: first `check exact step` (exact check of the file), for a drawing `drawing verify output` – solid validity says nothing about the file. Trust dimensions from the exact measurement of the same revision (`V.src=exact`), not from the mesh estimate (`V.src=mesh`). Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
 
 ## 4. Report every bug and obstacle
 
@@ -58,7 +58,7 @@ Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: "short" })` 
 
 ```mncad
 job start model "Plate"
-brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel."
 box 80 50 10
 hole 8 through at 20 20
 drawing from model
@@ -68,7 +68,7 @@ deliver
 CLI – scripts and commands (keep the same output folder, later runs via `--resume`):
 
 ```mncad-file a.txt
-brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel."
 box 80 50 10
 ```
 
@@ -88,7 +88,7 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Plate"}}
-{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20\"\nbox 80 50 10"}}
+{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel.\"\nbox 80 50 10"}}
 {"name":"run","arguments":{"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```
@@ -96,5 +96,10 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.
 
 Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document). MNCAD signs the handover message `predani.txt` (journal `.mncad-predani.json`): your answer to the user = this message unchanged and nothing else; `mncad answer` rejects and reports an edited or foreign message, `mncad message` prints it again. In Claude Code the kit's Stop hook runs the check after every answer during a job (all text of the turn, exact match). MCP: `start` in a folder with a running job continues it (does not overwrite the marker, reports nothing); listings with dimension ids aN (`kóty zdroje`, `výkres stav vše`) come back in full from `run` with `"full": true`, MCP writes the full protocol with listings (and any overflow of the short one) to `protocol-full.txt` in the output folder.
+## Report states and links
 
-MNCAD-RULES 5599b4e1
+- States: queued (sent on the next run or with `mncad report --flush`) → accepted (the intake confirmed the ID; a retry with the same ID never duplicates) → triaged / resolved (maintainer only). `mncad report --status` shows the counts and events versus distinct defects.
+- Follow-up ✗ naming the same item go into the report of the first cause (`cause=L… follow-ups=…`), 3+ ✗ of one code and feature type are one report (`group count=…`), the first later successful line of the same feature type is the workaround (`retry-ok=L…`). Every report carries `phase=`, `scope=`, `change=`. Repeated ⚠ `material.density-assumed` and `handover.unsourced` = one `×N` line and one report per job.
+- Development copy: MNCAD started from a checkout of the source repository or under vitest never sends to the real intake (queue with the reason “development copy”); trial runs via `website/scripts/zkouska.sh`.
+
+MNCAD-RULES c6996a60

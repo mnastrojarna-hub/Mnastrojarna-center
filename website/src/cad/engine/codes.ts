@@ -290,6 +290,8 @@ export const CODES = [
   { code: "drawing.ref-unverified", level: "warn", key: "list {0}: {1}" },
   // protokol 1 : 1 s položkami NESHODA / CHYBÍ (pracovní – neověřeno)
   { code: "reference.unverified", level: "warn", key: "předloha: {0}" },
+  // kolo 19 (N19-18, w25vstup19/reference-input.ts): soubor předlohy je jiný formát než výkres / fotografie
+  { code: "reference.unsupported", level: "error", key: "předloha „{0}“: formát {1} předloha nečte – podporuje výkres DWG, DXF, PDF a fotografii / sken (PNG, JPG, WebP, GIF)" },
   // výstupní brána výkresu (vlna 24, R18–R21 – cad/drawing-outgate.ts, drawing-outcheck.ts, drawing-dimrules.ts): soubor
   // přečtený zpět neodpovídá listu (✗, export agenta odmítnut), ověřeno (ℹ), stav výstupu pracovní (⚠) / hotovo (ℹ);
   // funkční kóta v závorce a uzavřený / rozporný řetězec kót (agent ✗, člověk ⚠ – úroveň u záznamu)
@@ -302,6 +304,7 @@ export const CODES = [
   { code: "drawing.output-confirm", level: "note", short: true, key: "stav výstupu {0}" },
   { code: "drawing.dim-aux-functional", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.dim-chain-closed", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.fill-repeat", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.dim-chain-conflict", level: "warn", key: "list {0}: {1}" },
   // týž rozměr kótovaný dvakrát (vlna 24, kolo 6 – cad/drawing-dimdup.ts): Ø52 i 52 téže kružnice, R popisu i ruční R …
   { code: "drawing.dim-duplicate", level: "warn", key: "list {0}: {1}" },
@@ -314,6 +317,8 @@ export const CODES = [
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
   { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },
+  // kolo 18 (obejit, OB18-05): zakázku se značkou ukončuje jen člověk (mncad end), ne řádek skriptu
+  { code: "job.end-agent", level: "error", key: "zakázku {0} ukončuje jen člověk příkazem mncad end – řádek zakázka konec ve skriptu se neprovedl a je nahlášen" },
   // kolo 11 (msg3, Z5 – w25msg3/repeat-script.ts): tentýž skript podruhé na `--open` dokument
   { code: "job.script-repeated", level: "error", key: "skript už v dokumentu proběhl (běh {0}, {1} řádků) – znovu by zdvojil prvky; nic neprovedeno: pokračuj --resume jen s novými řádky, nebo spusť skript bez --open" },
   { code: "job.none", level: "warn", key: "dokument nemá zakázku – zakázka začít model|výkres|sestava|překreslení \"název\"" },

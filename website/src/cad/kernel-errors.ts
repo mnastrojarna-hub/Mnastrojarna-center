@@ -18,6 +18,8 @@ export const isOutOfMemory = (msg: string) => /out of memory|\bOOM\b|Cannot enla
 
 /** Srozumitelná zpráva pro uživatele po pádu jádra (jádro se spouští znovu). */
 export function fatalKernelText(raw: string): string {
+  // N19-02: pravdivý text o paměti z jádra (halda, postup – w25step19/kernel-memory.ts) se předá beze změny
+  if (/^out of memory – /.test(raw)) return raw.replace(/^out of memory – /, "");
   return isOutOfMemory(raw)
     ? tr("Jádru CAD došla paměť – model je pro prohlížeč příliš velký. Jádro bylo spuštěno znovu. Velkou sestavu STEP otevřete jako sestavu (díly se čtou zvlášť), zavřete ostatní záložky nebo skryjte část komponent.")
     : tr("Jádro CAD spadlo ({0}) a bylo spuštěno znovu. Zkuste operaci zopakovat; pokud se pád opakuje, model je pravděpodobně poškozený nebo příliš velký.", raw.slice(0, 120));

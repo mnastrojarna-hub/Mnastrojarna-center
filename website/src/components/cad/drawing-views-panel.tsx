@@ -6,6 +6,7 @@
  * tolerance u kóty), trojúhelníky revizí a zóny listu. Stav listu drží výkresové prostředí (drawing-workspace.tsx) –
  * tady jsou jen nástroje a ovládací prvky; jádro je v cad/drawing-views.ts a cad/drawing-fits.ts.
  */
+import { NumField, formulaCommitProps } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { annToSheet, pickViewEnt, sheetToAnn, VIEW_LABEL, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type RevisionItem, type ViewKey } from "@/cad/drawing";
@@ -214,15 +215,9 @@ export function ViewToolsOverlay({ vt, res, tf }: { vt: ViewTools; res: DrawingR
 }
 
 const inputCls = "w-full rounded-md border border-ink-700/15 bg-white px-2 py-1 text-[12.5px] outline-none focus:border-brand";
+// kolo 18 gui: vzorce (15-5, 2*12,5, proměnné modelu) – společné pole NumField; neplatné zadání se už tiše nevrací
 function Num({ value, onChange, title, w = "w-14" }: { value: number; onChange: (n: number) => void; title?: string; w?: string }) {
-  const [t, setT] = useState(fmt(value));
-  useEffect(() => setT(fmt(value)), [value]);
-  const commit = () => {
-    const n = Number(t.replace(",", "."));
-    if (Number.isFinite(n)) onChange(n);
-    else setT(fmt(value));
-  };
-  return <input title={title} aria-label={title} className={cn("rounded border border-ink-700/15 px-1 py-0.5 font-mono text-[11px]", w)} value={t} inputMode="decimal" onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />;
+  return <NumField title={title} aria-label={title} className={cn("rounded border border-ink-700/15 px-1 py-0.5 font-mono text-[11px]", w)} value={value} live={false} format={fmt} onValue={onChange} />;
 }
 function Tick({ checked, onChange, children, title }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; title?: string }) {
   return (
@@ -609,12 +604,12 @@ function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, onApply, 
         <div className="mb-2 flex items-center gap-2">
           <label className="flex items-center gap-1">
             <span className="text-ink-700/55">{kind === "sym" ? "±" : kind === "dev" ? tr("horní") : tr("max")}</span>
-            <input data-tol-a1 inputMode="decimal" aria-label={kind === "sym" ? tr("Souměrná úchylka ±") : kind === "dev" ? tr("Horní úchylka") : tr("Největší rozměr")} className={num} value={a1} onChange={(e) => setA1(e.target.value)} />
+            <input data-tol-a1 inputMode="decimal" aria-label={kind === "sym" ? tr("Souměrná úchylka ±") : kind === "dev" ? tr("Horní úchylka") : tr("Největší rozměr")} className={num} value={a1} {...formulaCommitProps(a1, setA1)} onChange={(e) => setA1(e.target.value)} />
           </label>
           {kind !== "sym" && (
             <label className="flex items-center gap-1">
               <span className="text-ink-700/55">{kind === "dev" ? tr("dolní") : tr("min")}</span>
-              <input data-tol-a2 inputMode="decimal" aria-label={kind === "dev" ? tr("Dolní úchylka") : tr("Nejmenší rozměr")} className={num} value={a2} onChange={(e) => setA2(e.target.value)} />
+              <input data-tol-a2 inputMode="decimal" aria-label={kind === "dev" ? tr("Dolní úchylka") : tr("Nejmenší rozměr")} className={num} value={a2} {...formulaCommitProps(a2, setA2)} onChange={(e) => setA2(e.target.value)} />
             </label>
           )}
         </div>

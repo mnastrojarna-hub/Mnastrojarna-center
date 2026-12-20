@@ -22,6 +22,7 @@ import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { cliReporter } from "../cli/auto-report-cli";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
 import { stopHookPaths } from "../w25r24m/stop-hook-state";
+import { codexProject, hookIntegrity } from "../w25obejit18/kit-integrity";
 
 export const KIT_HOOK_MISSING = "kit.hook-missing";
 export const KIT_SETTINGS_CHANGED = "kit.settings-changed";
@@ -29,8 +30,8 @@ export const KIT_SETTINGS_CHANGED = "kit.settings-changed";
 export type KitHookState = {
   /** hák je v nastavení, soubor háku existuje a háky nejsou vypnuté */
   active: boolean;
-  /** hostitel: Claude Code (podle prostředí nebo složky .claude / .mcp.json projektu), jinak jiný */
-  host: "claude" | "other";
+  /** hostitel: Claude Code (podle prostředí nebo složky .claude / .mcp.json projektu), Codex (kit Codex, kolo 18), jinak jiný */
+  host: "claude" | "codex" | "other";
   /** otisk nastavení a háku (16 hex) */
   sha: string;
   /** proč neaktivní (krátké tokeny bez cest) */
@@ -38,7 +39,7 @@ export type KitHookState = {
 };
 
 /** otisk zapsaný do značky zakázky */
-export type KitMarkerField = { hook: boolean; sha: string; host: "claude" | "other"; at: string };
+export type KitMarkerField = { hook: boolean; sha: string; host: "claude" | "codex" | "other"; at: string };
 
 type Env = Record<string, string | undefined>;
 
@@ -132,8 +133,11 @@ export function kitHookState(cwd: string, env: Env, home: string = env.HOME || o
   else if (!present.length) why.push("hook-file-missing");
   else if (!stops.some((g) => readText(g) !== null)) why.push("stop-hook-missing");
   if (disabled) why.push("hooks-disabled");
-  const host: KitHookState["host"] = env.CLAUDECODE || env.CLAUDE_PROJECT_DIR || fs.existsSync(path.join(proj, ".claude")) || fs.existsSync(path.join(proj, ".mcp.json")) ? "claude" : "other";
-  return { active: present.length > 0 && !disabled && !why.includes("settings-invalid") && !why.includes("stop-hook-missing"), host, sha: h.digest("hex").slice(0, 16), why };
+  // kolo 18 (obejit, OB18-03): hák musí mít obsah kitu přibaleného k CLI (podvržený `process.exit(0)` není aktivní hák)
+  const changed = present.length ? hookIntegrity(present, stops.filter((g) => readText(g) !== null)) : [];
+  why.push(...changed);
+  const host: KitHookState["host"] = codexProject(proj, env) ? "codex" : env.CLAUDECODE || env.CLAUDE_PROJECT_DIR || fs.existsSync(path.join(proj, ".claude")) || fs.existsSync(path.join(proj, ".mcp.json")) ? "claude" : "other";
+  return { active: present.length > 0 && !disabled && !why.includes("settings-invalid") && !why.includes("stop-hook-missing") && !changed.length, host, sha: h.digest("hex").slice(0, 16), why };
 }
 
 /** hlášení kitu (kind blocker): jen kód, hostitel, důvod a zkrácené otisky – žádné cesty a názvy */
@@ -213,10 +217,14 @@ export async function kitCheckOnStart(o: { cwd: string; env: Env; version: strin
     fs.renameSync(tmp, o.markerFile);
   }
   if (st.active) return [];
+  // kolo 18 (obejit, OB18-12): kit Codex – hák tu neexistuje, hlídá MNCAD sám (schránka zakázky, záznam výstupů, mncad odpoved)
+  if (st.host === "codex") return [tr("ℹ projekt s kitem Codex: hák tu není – MNCAD hlídá sám (trvalá schránka zakázky mimo projekt, záznam výstupů, kontrola odpovědi mncad odpoved); zakázku ukončí člověk: mncad end")];
   if (st.host !== "claude") return [tr("ℹ hák MNCAD agent kitu tu není (hostitel mimo Claude Code) – technickou zábranu má jen Claude Code: npx -y mncad kit claude")];
   const line = await queueKitIssue({ env: o.env, version: o.version, dir: m?.out || path.dirname(o.markerFile), code: KIT_HOOK_MISSING, st });
   return [
-    tr("⚠ hák MNCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y mncad kit claude (pak restart relace Claude Code).", st.why.join(", ") || "-"),
+    st.why.some((w) => /hook-changed$/.test(w))
+      ? tr("⚠ hák MNCAD agent kitu NENÍ aktivní ({0}): obsah háku se liší od kitu MNCADu (podvržený nebo upravený hák) – zakázka běží bez technické zábrany a zásah je nahlášen. Obnovte ho: npx -y mncad kit claude --force (pak restart relace Claude Code).", st.why.join(", "))
+      : tr("⚠ hák MNCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y mncad kit claude (pak restart relace Claude Code).", st.why.join(", ") || "-"),
     `ℹ ${line}`,
   ];
 }

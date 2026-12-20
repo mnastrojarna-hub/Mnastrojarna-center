@@ -40,7 +40,8 @@ export const guidePillarZ01: Family = {
     const d = num(v.d, 24);
     const l = num(v.l, 150);
     const fit = Math.min(l * 0.3, 1.5 * d);
-    return part(tr("Vodicí sloupek Z01 Ø{0}×{1}", fmt(d), fmt(l)), "1.7131", [cyl(tr("Lisovací část"), d + 4, fit, 0, "new"), cyl(tr("Vodicí část"), d, l - fit, fit, "add"), chamferAll(Math.min(1.5, d * 0.08)), tube(tr("Zápich"), d + 1, d - 1.5, 1.5, fit - 1.5, "cut")], tr("Z01 / {0} × {1}", fmt(d), fmt(l)), "#d6d9dd");
+    // kolo 18 NS18-01: osazení je radiálně jen 2 mm – sražení 1,5 mm na obou jeho hranách se překrylo (neplatné těleso)
+    return part(tr("Vodicí sloupek Z01 Ø{0}×{1}", fmt(d), fmt(l)), "1.7131", [cyl(tr("Lisovací část"), d + 4, fit, 0, "new"), cyl(tr("Vodicí část"), d, l - fit, fit, "add"), chamferAll(Math.min(0.8, d * 0.05)), tube(tr("Zápich"), d + 1, d - 1.5, 1.5, fit - 1.5, "cut")], tr("Z01 / {0} × {1}", fmt(d), fmt(l)), "#d6d9dd");
   },
 };
 

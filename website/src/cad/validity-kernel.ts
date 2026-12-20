@@ -7,6 +7,7 @@ import { shapeOfDoc } from "./asm-kernel";
 import { countSub, exactCheck, exactCheckBySolid } from "./check";
 import type { CadDoc } from "./types";
 import { EXACT_MAX_FACES, type ValidityResult } from "./validity";
+import { cachedExact } from "./w25step19/exact-cache";
 
 const free = (s: unknown) => {
   try {
@@ -29,14 +30,15 @@ export async function validityOfDoc(doc: CadDoc, o: { maxFaces?: number } = {}):
       // Q-B06: velký model (sestava, více těles) – přesná kontrola po tělesech s limitem na těleso, celkem do EXACT_MAX_FACES;
       // přeskočené těleso = „přesně neověřeno“ (method none + skipped), nikdy ✓
       if (solids < 2 || faces > EXACT_MAX_FACES) return { method: "none", valid: null, faces, solids, badFaces: 0, ms: Date.now() - t0, why: "faces" };
-      const c = exactCheckBySolid(body, max);
-      const part = { checked: c.checked, skipped: c.skipped };
+      const c = cachedExact(body, faces, `solid:${max}`, () => exactCheckBySolid(body, max));
+      const part = { checked: c.checked, skipped: c.skipped, ...(c.cached ? { cached: true as const } : {}) };
       if (c.valid === false) return { method: "exact", valid: false, faces, solids, badFaces: c.badFaces, ms: Date.now() - t0, ...part, ...ids(c) };
       if (c.skipped) return { method: "none", valid: null, faces, solids, badFaces: 0, ms: Date.now() - t0, why: "faces", ...part };
       return { method: "exact", valid: true, faces, solids, badFaces: 0, ms: Date.now() - t0, ...part };
     }
-    const c = exactCheck(body);
-    return { method: "exact", valid: c.valid, faces, solids, badFaces: c.badFaces, ms: Date.now() - t0, ...ids(c) };
+    // N19-21: výsledek pro tutéž geometrii, jádro a metodu z mezipaměti (w25step19/exact-cache.ts)
+    const c = cachedExact(body, faces, "exact", () => exactCheck(body));
+    return { method: "exact", valid: c.valid, faces, solids, badFaces: c.badFaces, ms: Date.now() - t0, ...ids(c), ...(c.cached ? { cached: true as const } : {}) };
   } finally {
     free(body);
   }

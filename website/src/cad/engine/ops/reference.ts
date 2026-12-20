@@ -16,8 +16,6 @@ import { startRunDoc, type RunDocStart } from "../runs";
 import { drawExtras } from "../asm-status";
 import { asmHooks, coded, say, type OpHandler } from "./util";
 
-const isPdfName = (n: string) => /\.pdf$/i.test(n);
-const isPdfBytes = (u8: Uint8Array) => u8.length > 4 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
 
 /** soubor vstupů hostitele podle názvu (přesně, bez přípony, začátkem názvu – jako logo razítka), jen jednoznačná shoda */
 export async function inputFile(inputs: FileSource, name: string): Promise<{ name: string; bytes: Uint8Array } | null> {
@@ -40,12 +38,18 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
   const want = [...(cmd.kind === "load" && !cmd.data ? [cmd.name] : []), ...(r.doc.reference?.name ? [r.doc.reference.name] : [])];
   const files = new Map<string, { name: string; bytes: Uint8Array } | null>();
   for (const n of want) if (!files.has(n)) files.set(n, await inputFile(host.inputs, n));
-  if (!host.pdfjs && cmd.kind === "load") {
-    const f = cmd.data ? null : files.get(cmd.name);
-    if (isPdfName(f?.name ?? cmd.name) || (f && isPdfBytes(f.bytes)) || (cmd.data && /^data:application\/pdf/i.test(cmd.data))) {
-      coded(ctx, "host.app-only", { args: [tr("předloha PDF (pdf.js) – DWG / DXF předlohu lze připojit i bez prohlížeče")] });
-      return;
-    }
+  // kolo 19 (N19-18): chybí soubor → nepodporovaný formát → PDF bez pdf.js; vždy jen jedna chyba (w25vstup19/reference-input.ts)
+  if (cmd.kind === "load" && !cmd.data) {
+    const { refInputIssue, pdfAppOnlyArg, unsupportedArgs } = await import("../../w25vstup19/reference-input");
+    const issue = refInputIssue(cmd.name, files.get(cmd.name) ?? null, host.inputs.list(), !!host.pdfjs);
+    if (issue?.kind === "missing") return void coded(ctx, "file.missing", { args: [issue.name, issue.available] });
+    if (issue?.kind === "unsupported") return void coded(ctx, "reference.unsupported", { args: unsupportedArgs(issue) });
+    if (issue?.kind === "app-only") return void coded(ctx, "host.app-only", { args: [pdfAppOnlyArg(issue.name)] });
+  }
+  if (!host.pdfjs && cmd.kind === "load" && cmd.data && /^data:application\/pdf/i.test(cmd.data)) {
+    const { pdfAppOnlyArg } = await import("../../w25vstup19/reference-input");
+    coded(ctx, "host.app-only", { args: [pdfAppOnlyArg(cmd.name)] });
+    return;
   }
   const [{ runReferenceCmd }, { activeSheet }] = await Promise.all([import("../../reference/run"), import("../../drawing-agent")]);
   const res = await runReferenceCmd(cmd, r.doc, {

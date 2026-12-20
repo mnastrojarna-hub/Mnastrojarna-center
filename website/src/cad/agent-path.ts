@@ -34,7 +34,7 @@ const W: Record<PathLang, PathWords> = {
   cs: {
     name: "Deska",
     start: 'zakázka začít model "Deska"',
-    model: ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', "kvádr 80 50 10"],
+    model: ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', "kvádr 80 50 10"],
     finish: ["díra 8 skrz v 20 20", "výkres z modelu", "předat"],
     head: "## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO",
     intro:
@@ -52,7 +52,7 @@ const W: Record<PathLang, PathWords> = {
   en: {
     name: "Plate",
     start: 'job start model "Plate"',
-    model: ['brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"', "box 80 50 10"],
+    model: ['brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel."', "box 80 50 10"],
     finish: ["hole 8 through at 20 20", "drawing from model", "deliver"],
     head: "## Recommended path: NATIVE + verified=1 + deliver DONE",
     intro:
@@ -70,7 +70,7 @@ const W: Record<PathLang, PathWords> = {
   de: {
     name: "Platte",
     start: 'auftrag beginnen modell "Platte"',
-    model: ['vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"', "quader 80 50 10"],
+    model: ['vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20. Werkstoff Stahl."', "quader 80 50 10"],
     finish: ["bohrung 8 durch bei 20 20", "zeichnung aus modell", "übergeben"],
     head: "## Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG",
     intro:

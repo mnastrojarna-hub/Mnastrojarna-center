@@ -33,6 +33,7 @@ import type { PartGeom } from "./drawing-dims-geom";
 import { circularRings, ringMatch, ringSuggest, type RingProfile } from "./dim-pattern";
 import { visibleBoxSpan } from "./dim-visible";
 import { labelHasAngle, pcdAngled } from "./w25a21/pcd-angle";
+import { reliefPositions } from "./w25pravda18/open-relief";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
@@ -1492,6 +1493,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
     hostFrom(reqs, inp.brep, bbox);
     reqs = [...reqs, ...b.reqs];
+    reqs = reliefPositions(reqs, inp.brep); // kolo 18 (AG1-03): otevřené odlehčení – poloha od osy dílu
     unchecked.push(...b.unchecked);
     floorLabels(doc, reqs, bbox);
   } else {

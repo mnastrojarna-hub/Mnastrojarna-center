@@ -44,7 +44,7 @@ let b = null;
     return (await out.textContent()) || '';
   };
 
-  const job = (n, brief, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, `zadání "${brief}"`, `nový díl "${n}"`, ...model, ...tail].join('\n');
+  const job = (n, brief, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, `zadání "${brief}. Materiál ocel."`, `nový díl "${n}"`, ...model, ...tail].join('\n');
   const C = [
     ['Deska T1', 'Deska 70 × 70 × 10. Oprava od zákazníka: tloušťka bude 12.', ['kvádr 70 70 10'], 'BLOKOVÁNO', /12 ≠ 10/],
     ['Deska T2', 'Deska 70 × 70 × 10. Oprava od zákazníka: tloušťka bude 12.', ['kvádr 70 70 12'], 'HOTOVO'],
@@ -66,10 +66,10 @@ let b = null;
   await p.screenshot({ path: S + 'a21f-konzole.png' }).catch(() => {});
 
   // DE „bei 10/10“ přes window.mncad.run (agentní API)
-  const t1 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Platte"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10"', 'nový díl "Platte"', 'kvádr 90 45 8', 'díra 6 skrz v 10 10', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
+  const t1 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Platte"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10. Materiál ocel."', 'nový díl "Platte"', 'kvádr 90 45 8', 'díra 6 skrz v 10 10', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
   fs.writeFileSync(S + 'a21f-bei.txt', t1);
   ok(stateOf(t1) === 'HOTOVO', `window.mncad.run „bei 10/10“, model 10; 10: stav ${stateOf(t1)}`);
-  const t2 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Platte 2"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10"', 'nový díl "Platte 2"', 'kvádr 90 45 8', 'díra 6 skrz v 10 12', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
+  const t2 = await p.evaluate(() => window.mncad.run(['zakázka konec', 'zakázka začít model "Platte 2"', 'zadání "Platte 90 x 45 x 8 mm, Bohrung Ø 6 durchgehend bei 10/10. Materiál ocel."', 'nový díl "Platte 2"', 'kvádr 90 45 8', 'díra 6 skrz v 10 12', 'výkres z modelu', 'výkres dokótovat', 'předat'].join('\n'))).then(String);
   ok(stateOf(t2) === 'BLOKOVÁNO' && /NESHODA [1-9]/.test(proto(t2)), `window.mncad.run „bei 10/10“, model 10; 12: stav ${stateOf(t2)}`);
 
   ok(real.length === 0, `žádný požadavek na skutečný příjem (${real.length})`);

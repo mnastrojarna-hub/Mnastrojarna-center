@@ -22,11 +22,16 @@
  *   tolerance, obecná drsnost) mimo razítko.
  */
 import { tr } from "./i18n";
+import { withoutPosRanges } from "./w25vstup19/pos-range";
+import { endsWithSheetNumber } from "./w25pravda18/title-context";
 import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
 import { edgeCellProcessWords, INSPECTION_TOOL } from "./w25r24w/note-classes"; // vlna 25 kolo 13 (r24w)
 import { edgeCleanNote } from "./w25r24v/drawing-provisional"; // vlna 25 kolo 14 (r24v)
+import { bomCellLimits } from "./w25vykres19/bom-name"; // vlna 25 kolo 19 (N19-06)
+import { localTolRef } from "./w25vykres19/local-tol"; // vlna 25 kolo 19 (N19-19b)
+import { defectCellHint, defectProhibition } from "./w25vykres19/tech-cond"; // vlna 25 kolo 19 (N19-19a)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -124,8 +129,8 @@ const WNR_RE = /\b1\.\d{4}\b/;
 /** materiál: ČSN (19 436, 11 523.1), EN (C45, S235JR, 42CrMo4, X153CrMoV12, EN AW-6082, AlMgSi1, CuZn39Pb3) */
 const CSN_RE = /\b1[0-9]\s?\d{3}(?:\.\d{1,2})?\b/;
 /** ČSN ocel bez slova materiálu: třída 11–19 a mezera („11 523“, „19 436.4“) – ne počet kusů („15 000 ks“) */
-const CSN_BARE_RE = /\b1[1-9]\s\d{3}(?:\.\d{1,2})?\b(?!\s*(?:ks|kus|pcs|stk|stück|x|×|mm|m\b|kg|nm|h\b|min|%|,-|kč|eur))/i;
-const EN_STEEL_RE = /\b(?:C\d{2,3}E?|DC0[1-7]|DD1[1-4]|DX5[1-7]D?|Ms\s?\d{2}|CW\d{3}[A-Z]|Ck\d{2,3}|AISI\s?\d{3}[A-Z]?|EN[-\s]?GJ[LSM][A-Z]?-?\d{2,4}(?:-\d{1,2})?|GGG?-?\d{2,3}|Hardox\s?\d{0,3}|Toolox\s?\d{0,2}|Weldox\s?\d{0,4}|Strenx\s?\d{0,4}|Domex\s?\d{0,4}|PA\s?\d{1,2}(?:\.\d)?|POM(?:-[CH])?|PEEK|PTFE|PE-?(?:HD|LD|UHMW|\d{3,4})|PVC|PMMA|ABS|S\d{3}(?:JR|J0|J2|MC)?|\d{2,3}(?:Cr|Mn|Ni|Mo|Si|V|W){1,4}\d{1,2}(?:-\d{1,2})*|X\d{1,3}(?:Cr|Mo|Ni|V|W|Mn|Co|Si|Ti|N){1,5}\d{0,2}(?:-\d{1,2})*|EN\s?AW-?\d{4}|Al(?:Mg|Si|Cu|Zn)\w*|CuZn\d\w*|CuSn\d\w*|100Cr6|S[tT]\s?\d{2}(?:-\d)?|Al\s?[2-7]\d{3}(?:\s?-?\s?T\d{1,4})?|[2-7]\d{3}\s?-?\s?T\d{1,4}|HSS(?:-?E)?(?:-?PM)?|(?:K(?:100|105|107|110|190|294|305|340|353|360|390|460|490|600|720|890)|M(?:200|201|238|261|268|300|303|310|314|333|340|368|390|398)|S(?:290|390|393|500|600|690|700|705)|W(?:300|302|303|320|360|400|500))(?:\s?(?:ISOPLAST|ISODISC|MICROCLEAN|AMPO))?|(?:Tvrdokov|Hartmetall|Carbide|Karbid)\s?[KPMN]\d{2})\b/;
+const CSN_BARE_RE = /\b1[1-9]\s\d{3}(?:\.\d{1,2})?\b(?!\s*(?:ks|kus|pcs|stk|stück|x|×|mm|m\b|kg|nm|h\b|min|%|,-|kč|eur|ot\b|ot\.|ot\/|otáč|rpm|u\/min|1\/min|min-1|min⁻¹|v\b|kv\b|w\b|kw\b|hz\b|n\b|pa\b|kpa\b|mpa\b|bar\b|l\b|°))/i;
+const EN_STEEL_RE = /\b(?:C[1-9]\d{1,2}E?|DC0[1-7]|DD1[1-4]|DX5[1-7]D?|Ms\s?\d{2}|CW\d{3}[A-Z]|Ck\d{2,3}|AISI\s?\d{3}[A-Z]?|EN[-\s]?GJ[LSM][A-Z]?-?\d{2,4}(?:-\d{1,2})?|GGG?-?\d{2,3}|Hardox\s?\d{0,3}|Toolox\s?\d{0,2}|Weldox\s?\d{0,4}|Strenx\s?\d{0,4}|Domex\s?\d{0,4}|PA\s?\d{1,2}(?:\.\d)?|POM(?:-[CH])?|PEEK|PTFE|PE-?(?:HD|LD|UHMW|\d{3,4})|PVC|PMMA|ABS|S\d{3}(?:JR|J0|J2|MC)?|\d{2,3}(?:Cr|Mn|Ni|Mo|Si|V|W){1,4}\d{1,2}(?:-\d{1,2})*|X\d{1,3}(?:Cr|Mo|Ni|V|W|Mn|Co|Si|Ti|N){1,5}\d{0,2}(?:-\d{1,2})*|EN\s?AW-?\d{4}|Al(?:Mg|Si|Cu|Zn)\w*|CuZn\d\w*|CuSn\d\w*|100Cr6|S[tT]\s?\d{2}(?:-\d)?|Al\s?[2-7]\d{3}(?:\s?-?\s?T\d{1,4})?|[2-7]\d{3}\s?-?\s?T\d{1,4}|HSS(?:-?E)?(?:-?PM)?|(?:K(?:100|105|107|110|190|294|305|340|353|360|390|460|490|600|720|890)|M(?:200|201|238|261|268|300|303|310|314|333|340|368|390|398)|S(?:290|390|393|500|600|690|700|705)|W(?:300|302|303|320|360|400|500))(?:\s?(?:ISOPLAST|ISODISC|MICROCLEAN|AMPO))?|(?:Tvrdokov|Hartmetall|Carbide|Karbid)\s?[KPMN]\d{2})\b/;
 /** nástrojové oceli obchodním názvem (Uddeholm, Böhler, PM oceli, JIS) – v nástrojárně běžné označení materiálu (kolo 4, bod 9) */
 const TOOL_STEEL_RE = /\b(?:(?:Vanadis|Sverker|Elmax|Calmax|Caldie|Vancron|Vanax|Uddeholm|Orvar|Stavax|Rigor|Impax|Nimax|Dievar|Unimax|Mirrax|Corrax|Ramax|Sleipner|Formvar|Holdax|Polmax|Thyrodur|Thyroplast|Thyrotherm|Cryodur|Toolox|Hardox)(?:\s?(?:ESR|SuperClean|Supreme|HH|Extra))?(?:\s?\d{1,4})?|(?:Böhler|Bohler|Boehler)(?:\s?[A-Z]\d{3})?|CPM\s?\d{1,2}V|CPM\s?[A-Z]\d{1,2}V?|ASP\s?\d{2}|SKD\s?\d{1,2}|SKH\s?\d{1,2}|(?:AISI|tool\s+steel|ocel)\s+(?:D2|D3|O1|A2|M2|H13|S7|P20))\b/i;
 const EDGE_ISO_RE = /ISO\s*13715\b/i;
@@ -249,7 +254,7 @@ function segKinds(seg0: string): SegKinds {
     }
   }
   // obecná tolerance hodnotou („Tol. ±0,1“, „Obecně ±0,2“, „±0,1“) – ± kdekoli v poznámce je tolerance (D3)
-  if (PM_RE.test(rest)) {
+  if (PM_RE.test(rest) && !localTolRef(rest)) { // N19-19b: „d a t ±0,1“ = lokální tolerance (w25vykres19/local-tol.ts)
     // kolo 5 (correct-F4): „±“ u jiného údaje (tvrdost, povlak, drsnost) není obecná tolerance – takový text se nepřesune
     if ([...kinds].some((k) => k !== "tolerance")) incomplete = true;
     kinds.add("tolerance");
@@ -314,7 +319,7 @@ export function classifyNote(text: string): NoteClass | null {
   const lost: string[] = [];
   for (const seg of segs) {
     const k = segKinds(seg);
-    if (!k.kinds.size) {
+    if (!k.kinds.size || defectProhibition(seg)) { // N19-19a: zákaz vad = technická podmínka (w25vykres19/tech-cond.ts)
       rest.push(seg);
       continue;
     }
@@ -870,6 +875,7 @@ const WORD_KEYS = new Set<TitleDataKey>(["heatTreatment", "surfaceTreatment", "e
  * `allow` = pole, která v tomto kanálu smí být; `words: false` = i tepelné / povrch / hrany jen hodnotou (popis změny v revizi).
  */
 export function titleDataIn(text: string, allow: TitleDataKey[] = [], words = true): NoteClass["parts"] {
+  text = withoutPosRanges(text); // kolo 19 (N19-07): „C11–C13“ = rozsah pozic, ne ocel C11
   const c = classifyNote(text);
   return c ? c.parts.filter((p) => !allow.includes(p.key) && ((words && WORD_KEYS.has(p.key)) || (STRONG[p.key] ?? []).some((re) => re.test(text)))) : [];
 }
@@ -899,6 +905,7 @@ export function cellValueProblem(key: string, value: string): string | null {
     case "heatTreatment":
       return has("heatTreatment") || has("hardness") ? null : tr("„{0}“ není tepelné zpracování (např. „kalit a popustit“, „cementovat CHT 0,8“, „nitridovat“, „zušlechtit“)", v);
     case "surfaceTreatment":
+      if (defectProhibition(v)) return defectCellHint(v); // N19-19a
       return has("surfaceTreatment") ? null : tr("„{0}“ není povrchová úprava (např. „černit“, „Zn 8 µm“, „RAL 9005“, „eloxovat“, „bez úpravy“)", v);
     case "edges":
       return has("edges") ? null : tr("„{0}“ není stav hran (např. „ISO 13715 -0,3“, „srazit 0,5×45°“, „otupit“)", v);
@@ -961,7 +968,7 @@ export function dimTextHidesValue(a: DrawingAnnotation): boolean {
 }
 
 /** název / číslo výkresu, který odkazuje na jiný díl nebo na poznámky (D4: „…/2“, „Technické požadavky“, „Poznámky“, „notes“) */
-const NOTES_TITLE_RE = /\/\s*\d{1,3}\s*$|požadav|pozadav|poznámk|poznamk|pokyny|\bnotes?\b|requirement|hinweis|anforderung|anmerkung|bemerkung|technische\s+angaben/i;
+const NOTES_TITLE_RE = /požadav|pozadav|poznámk|poznamk|pokyny|\bnotes?\b|requirement|hinweis|anforderung|anmerkung|bemerkung|technische\s+angaben/i;
 /**
  * dokument je jen „nosič textu“ (D4, kolo 4 – bod 6, kolo 5 – bypass-F5 / correct-F1): výkres dílu nese volný text a buď
  * nemá jedinou kótu, nebo má kót mnohem méně než řádků textu (3 × méně), nebo je těleso drobné (do 10 mm) a řádků je víc
@@ -1124,7 +1131,7 @@ export function docNameIssue(name: string): { code: "drawing.note-style" | "draw
   const t = name.trim();
   if (!t) return null;
   // D4: díl „MN-1 poznámky“ / „Technické požadavky“ = nosič poznámek k jinému dílu
-  if (NOTES_TITLE_RE.test(t)) return { code: "drawing.notes-sheet", text: tr("název dílu „{0}“ – díl / výkres poznámek nebo požadavků k jinému dílu nevzniká: požadavky patří do razítka a k ploše na výkres dílu", cut(t)) };
+  if (NOTES_TITLE_RE.test(t) || endsWithSheetNumber(t)) return { code: "drawing.notes-sheet", text: tr("název dílu „{0}“ – díl / výkres poznámek nebo požadavků k jinému dílu nevzniká: požadavky patří do razítka a k ploše na výkres dílu", cut(t)) };
   const ni = nameIssue(t);
   if (!ni) return null;
   if (ni.why) return { code: "drawing.note-style", text: tr("název dílu „{0}“: {1} – název krátce (např. „Deska“, „Razník 12“), údaje razítka do razítka, pokyny nikam", cut(t), ni.why) };
@@ -1144,7 +1151,7 @@ export type BomField = "name" | "number" | "group" | "material" | "alias" | "cat
 export function bomCellIssue(field: BomField, value: string): { code: "drawing.note-style" | "drawing.note-title-data"; text: string } | null {
   const v = vis(value).replace(/\s+/g, " ").trim();
   if (!v || CELL_NONE_RE.test(v)) return null;
-  const why = noteStyle(v, TITLE_FREE_MAX, 6);
+  const why = noteStyle(v, ...bomCellLimits(field, TITLE_FREE_MAX)); // N19-06: název položky není poznámka (w25vykres19/bom-name.ts)
   if (why) return { code: "drawing.note-style", text: tr("„{0}“: {1} – buňka kusovníku nese krátký údaj (název, číslo, označení)", cut(v), why) };
   const pw = processWords(v);
   const iw = instructionWord(v);
@@ -1244,7 +1251,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
     const m = s.meta as Record<string, unknown>;
     for (const [k, v] of [["name", str(m.name)], ["number", str(m.number)], ["sheetName", s.name ?? ""], ["drawingName", s.drawing ?? ""]] as const) {
       const t = v.trim();
-      if (!t || !NOTES_TITLE_RE.test(t)) continue;
+      if (!t || !(NOTES_TITLE_RE.test(t) || endsWithSheetNumber(t))) continue;
       push({ code: "drawing.notes-sheet", by: metaBy(m, k), sheet: si, key: `meta:${k}`, item: t, text: tr("{0} „{1}“ – výkres poznámek / požadavků k jinému dílu (číslo „…/2“) nevzniká: požadavky patří do razítka a k ploše na výkres dílu", k === "number" ? tr("číslo výkresu") : k === "name" ? tr("název v razítku") : k === "sheetName" ? tr("název listu") : tr("název výkresu"), cut(t)), data: { field: k } });
     }
   });

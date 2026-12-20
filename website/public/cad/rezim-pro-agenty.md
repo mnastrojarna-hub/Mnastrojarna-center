@@ -16,11 +16,11 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 3. **Nahlas to** (kap. 4).
 4. Pokračuj jen v MNCADu – v kopii, po doložené změně.
 
-„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
+„Hotový soubor jinou cestou“ je porušení, ne řešení. Legitimní údaje kvůli MNCADu neměň (typografické pomlčky „C01–C03“, plná přesnost čísel, znaky □ ⌑, název z předlohy) – odmítne-li je, nahlas to jako chybu MNCADu. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení. Skončí-li běh ✗ `run.memory` nebo zabitím procesu (kód 137, `run.killed`), neopakuj stejný velký list – rozděl ho na menší listy nebo exportuj po listech a nahlas to.
 
 ## 3. Ověření
 
-Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (`přísně`, CLI `--strict`, HTTP `strict: true`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo `valid=0` zastav závislou práci, při `valid=unchecked` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
+Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (`přísně`, CLI `--strict`, HTTP `strict: true`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo `valid=0` zastav závislou práci, při `valid=unchecked` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Při `export=unchecked` nepředávej: nejdřív `kontrola přesně step` (přesná kontrola souboru), u výkresu `výkres ověřit výstup` – platnost tělesa o souboru nic neříká. Rozměrům věř z přesného měření téže revize (`V.src=exact`), ne z odhadu ze sítě (`V.src=mesh`). Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
 
 ## 4. Hlášení každé chyby a zádrhele
 
@@ -58,7 +58,7 @@ Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })
 
 ```mncad
 zakázka začít model "Deska"
-zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."
 kvádr 80 50 10
 díra 8 skrz v 20 20
 výkres z modelu
@@ -68,7 +68,7 @@ předat
 CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):
 
 ```mncad-file a.txt
-zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."
 kvádr 80 50 10
 ```
 
@@ -88,7 +88,7 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}
-{"name":"run","arguments":{"script":"zadání \"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20\"\nkvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"zadání \"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel.\"\nkvádr 80 50 10"}}
 {"name":"run","arguments":{"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```
@@ -96,5 +96,10 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.
 
 Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu). Předávací zprávu `predani.txt` MNCAD podepíše (deník `.mncad-predani.json`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu `mncad odpoved` nepřijme a nahlásí, `mncad zprava` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda). MCP: `start` ve složce s běžící zakázkou v ní pokračuje (značku nepřepíše, nic nehlásí); výpisy s id kót aN (`kóty zdroje`, `výkres stav vše`) celé vrátí `run` s `"full": true`, plný protokol s výpisy (a přebytek stručného) MCP zapíše do `protocol-full.txt` výstupní složky.
+## Stavy a vazby hlášení
 
-MNCAD-RULES 5599b4e1
+- Stavy: ve frontě (odejde při dalším běhu nebo `mncad report --flush`) → přijato (příjem potvrdil ID; opakování se stejným ID nic nezdvojí) → převzato / opraveno (vidí jen správce). `mncad report --status` ukáže počty a počet událostí vedle počtu různých závad.
+- Navazující ✗ se stejnou položkou jdou do hlášení první příčiny (`cause=L… follow-ups=…`), 3 a víc ✗ jednoho kódu a typu prvku jsou jedno hlášení (`group count=…`), první pozdější úspěšný řádek téhož typu je náhradní cesta (`retry-ok=L…`). Každé hlášení nese `phase=`, `scope=`, `change=`. Opakované ⚠ `material.density-assumed` a `handover.unsourced` = jeden řádek `×N` a jedno hlášení na zakázku.
+- Vývojová kopie: MNCAD spuštěný z checkoutu zdrojového repozitáře nebo pod vitestem na skutečný příjem nikdy nepošle (fronta s důvodem „vývojová kopie“); zkoušky přes `website/scripts/zkouska.sh`.
+
+MNCAD-RULES c6996a60

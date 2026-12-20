@@ -10,7 +10,7 @@
  *             [--allow-host jméno,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de]
  * mncad report --input <report.json|-> [--lang cs|en|de]
  * mncad report "popis zádrhele" [--out DIR] · mncad report --flush [--out DIR] · mncad report --status [--out DIR]
- * mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json] [--lang cs|en|de]
+ * mncad help · mncad help guide · mncad help commands · mncad help cheat · mncad help search <slova> · mncad version · mncad selftest [--json] [--lang cs|en|de]
  * ```
  *
  * Volby jsou anglicky (zvyk příkazové řádky), texty chyb v jazyce `--lang` (jinak `MNCAD_LANG`, jinak čeština). Chyba použití
@@ -91,7 +91,7 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
  * `mncad report`: `input` = hotové hlášení JSON (soubor nebo `-`); `text` = zádrhel od agenta (jako řádek `nahlásit "…"`);
  * `flush` = odeslat frontu neodeslaných hlášení z `--out`; `status` = stav automatického hlášení (vlna 25 hl)
  */
-export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string };
+export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string; /** kolo 18 (OB18-10): třída cíle odmítnutí háku */ target?: string };
 export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs;
 /** vlna 25 kolo 8 (r24s): `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MNCADu (w25h/answer-check.ts) */
 export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
@@ -102,9 +102,9 @@ export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number;
 export type EndArgs = { cmd: "end"; lang: CadLang };
 export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "all"; force: boolean; lang: CadLang };
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
-export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang };
-/** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json]` – zakázka agenta (vlna 25, cli/start.ts) */
-export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string };
+export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang; /** kolo 19 (N19-22): limity jako u `run` */ timeout?: number; maxMem?: number };
+/** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json] [--full]` – zakázka agenta (vlna 25, cli/start.ts) */
+export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string; /** kolo 19 (N19-23): celý text kapitol na stdout */ full?: boolean };
 
 /** Chyba použití (neznámá volba, chybějící hodnota, neplatné číslo…) → kód ukončení 3. */
 export class UsageError extends Error {
@@ -303,15 +303,15 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "version", json: p.opts.has("json"), lang: langOpt(p) };
   }
   if (cmd === "report") {
-    const p = parseOpts(rest, { input: { kind: "value" }, lang: { kind: "value" }, out: { kind: "value" }, flush: { kind: "flag" }, status: { kind: "flag" }, bypass: { kind: "value" }, tool: { kind: "value" } }, "report");
-    const usage = 'mncad report --input <report.json|-> · mncad report "…" [--out DIR] · mncad report --flush|--status [--out DIR] · mncad report --bypass <pravidlo> [--tool <nástroj>] [--out DIR]';
+    const p = parseOpts(rest, { input: { kind: "value" }, lang: { kind: "value" }, out: { kind: "value" }, flush: { kind: "flag" }, status: { kind: "flag" }, bypass: { kind: "value" }, tool: { kind: "value" }, target: { kind: "value" } }, "report");
+    const usage = 'mncad report --input <report.json|-> · mncad report "…" [--out DIR] · mncad report --flush|--status [--out DIR] · mncad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]';
     const input = p.opts.get("input");
     const out = p.opts.has("out") ? String(p.opts.get("out")) : undefined;
     const text = p.pos.join(" ").trim();
     const modes = [input !== undefined, !!text, p.opts.has("flush"), p.opts.has("status"), p.opts.has("bypass")].filter(Boolean).length;
     if (modes !== 1) throw new UsageError(usage);
     // vlna 25 kit: odmítnuté obejití z háku agent kitu (cli/bypass-report.ts)
-    if (p.opts.has("bypass")) return { cmd: "report", bypass: String(p.opts.get("bypass")), ...(p.opts.has("tool") ? { tool: String(p.opts.get("tool")) } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
+    if (p.opts.has("bypass")) return { cmd: "report", bypass: String(p.opts.get("bypass")), ...(p.opts.has("tool") ? { tool: String(p.opts.get("tool")) } : {}), ...(p.opts.has("target") ? { target: String(p.opts.get("target")) } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
     if (input !== undefined) {
       if (typeof input !== "string" || !input.trim()) throw new UsageError(usage);
       return { cmd: "report", input, lang: langOpt(p) };
@@ -319,9 +319,9 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "report", ...(text ? { text } : {}), ...(p.opts.has("flush") ? { flush: true } : {}), ...(p.opts.has("status") ? { status: true } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
   }
   if (cmd === "start" || cmd === "začít" || cmd === "zacit" || cmd === "beginnen") {
-    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, open: { kind: "value" } }, "start");
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, open: { kind: "value" }, full: { kind: "flag" } }, "start");
     if (p.pos.length > 2) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[2]));
-    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}) };
+    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}), ...(p.opts.has("full") ? { full: true } : {}) };
   }
   // vlna 25 kit: MCP server, konec zakázky, instalace agent kitu
   if (cmd === "mcp") {
@@ -344,9 +344,9 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "kit", dir: p.opts.has("dir") ? String(p.opts.get("dir")) : ".", target: t, force: p.opts.has("force"), lang: langOpt(p) };
   }
   if (cmd === "overit" || cmd === "ověřit" || cmd === "verify" || cmd === "prüfen" || cmd === "pruefen") {
-    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "overit");
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" } }, "overit"); // kolo 19 (N19-22): --timeout / --max-mem jako run
     if (p.pos.length !== 2) throw new UsageError(p.pos.length > 2 ? tr("nadbytečný argument „{0}“", p.pos[2]) : tr("mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník"));
-    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
+    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
   }
   if (cmd === "odpoved" || cmd === "odpověď" || cmd === "odpoveď" || cmd === "answer" || cmd === "antwort") {
     const p = parseOpts(rest, { zprava: { kind: "value" }, message: { kind: "value" }, nachricht: { kind: "value" }, out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, stop: { kind: "flag" }, before: { kind: "value" }, final: { kind: "flag" } }, "odpoved");
@@ -439,7 +439,7 @@ export function usageText(): string {
     tr("MN CAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven."),
     "",
     tr("Použití:"),
-    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--lang cs|en|de]",
+    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--full] [--lang cs|en|de]",
     "  mncad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mncad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",
@@ -447,14 +447,15 @@ export function usageText(): string {
     "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
-    "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--lang cs|en|de]",
+    "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",
     "  mncad odpoved <odpověď.txt|-> [--zprava predani.txt] [--out DIR] [--json] [--stop [--before F] [--final]] [--lang cs|en|de]",
     "  mncad zprava [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',
-    "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
+    "  mncad help · mncad help guide · mncad help commands · mncad help cheat · mncad help search <slova>", // kolo 18 gui (NPM-04): nápověda jako samostatné příkazy
+    "  mncad version · mncad selftest [--json]",
     "  mncad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] · mncad kit [claude|codex|all] [--dir DIR] [--force] · mncad end",
-    '  mncad report --bypass <pravidlo> [--tool <nástroj>] [--out DIR]',
+    '  mncad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]',
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),
     tr("Výstupy: --out (výchozí ./mncad-out); --formats auto = STEP + .mncad hlavního dokumentu a PDF listů výkresu."),

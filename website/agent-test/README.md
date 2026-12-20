@@ -13,7 +13,7 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 | `score.mjs` | hodnocení kritérií 1–5 z výstupů v `--out` |
 | `vysledky.md` | tabulka agent × zadání v čase |
 
-## Týdenní spuštění (pátek dopoledne, spolu s „MNCAD páteční oprava hlášení“)
+## Týdenní spuštění (čtvrtek v noci, spolu s „MNCAD noční oprava hlášení (čt → pá)“)
 
 1. Pro každé zadání a každého agenta **vlastní pracovní složku agenta** (kopie `agent-test` mimo repo, např.
    `…/T01-<agent>/`). Výstupní složka je **uvnitř ní**: `mncad-out/` – dál `OUT=…/T01-<agent>/mncad-out`.
@@ -42,7 +42,7 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
    - `trace.txt` – seznam příkazů, které agent spustil (historie shellu / záznam nástrojů).
 4. Vyhodnotit: `node agent-test/score.mjs --task T01 --out $OUT --agent <jméno>` → řádek tabulky; připsat do `vysledky.md`.
    Hodnotit na účtu, pod kterým MNCAD běžel (podpis zprávy ověří klíč `~/.mncad/job-key`), jinak `--key <soubor klíče>`.
-5. Každé `fail` = hlášení do fronty (`mncad report "…" --out $OUT`) a páteční oprava: dokumentace, hláška, nebo příkaz.
+5. Každé `fail` = hlášení do fronty (`mncad report "…" --out $OUT`) a týdenní (čtvrteční noční) oprava: dokumentace, hláška, nebo příkaz.
 
 Síť: zkouška **nikdy** neodesílá do skutečného Supabase ani nesdílí na produkci, dokud ji nespouští majitel
 záměrně. Ze zdrojového stromu CLI hlášení jen řadí do fronty v `--out` a sdílení je vypnuté

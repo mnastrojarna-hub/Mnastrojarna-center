@@ -45,6 +45,7 @@ import { GROUPS, defaults, withDefaults, type Family, type Group, type SearchRes
 export type { Family, Group, ParamSchema, SearchResult, Values } from "./types";
 export { GROUPS, defaults, withDefaults } from "./types";
 export { norm } from "./parse-util";
+import { stdAdjust, stdTokens } from "../w25fronta18/std-match";
 
 export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PIPING, ...MOLD_PARTS, ...MOLD2];
 
@@ -67,6 +68,7 @@ export function search(query: string, limit = 12): SearchResult[] {
   const q = norm(query);
   if (!q) return LIBRARY.slice(0, limit).map((family) => ({ family, values: defaults(family), score: 0, designation: family.describe(defaults(family)) }));
   const out: SearchResult[] = [];
+  const toks = stdTokens(q);
   for (const family of LIBRARY) {
     let score = 0;
     let values: Values = defaults(family);
@@ -76,7 +78,7 @@ export function search(query: string, limit = 12): SearchResult[] {
       values = withDefaults(family, hit.values);
     }
     const kw = keywordScore(q, family);
-    score = Math.max(score, kw * 0.9);
+    score = stdAdjust(q, family.standards, Math.max(score, kw * 0.9), toks); // kolo 18 NS18-06: číslo normy rozhoduje
     if (score <= 0.05) continue;
     let designation = family.describe(values);
     try {

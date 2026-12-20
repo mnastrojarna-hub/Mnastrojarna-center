@@ -22,7 +22,7 @@ import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
-import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
+import { dimCheckDetail, dimCheckLine, isMissing, itemText, missingItems, type DimReq } from "./dim-complete";
 import { agentSheet, dimAuxGuard, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
 import { asmOverallCheck, asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
@@ -1139,6 +1139,18 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
       if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k, f.anns)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
+      // kolo 18 (pravda, AG1-02): jeden seznam s kontrolou úplnosti (nic mlčky vynechaného) + neúčinné opakování dokótovat
+      {
+        const fr = (await import("./w25pravda18/fill-repeat")).fillRepeat((sheet().options as { fillTried?: string }).fillTried, f.failed.map((x) => x.item.label), (f.after?.items ?? []).filter((q) => isMissing(q)).map((q) => q.label), added.length > 0 || dropped.length > 0 || auxMade || hidMade);
+        if (fr.silent.length) issue("other", tr("! kontrola úplnosti chce i položky, které dokótovat nedoplnil: {0} – zadejte kótu sami (výkres kóta …)", fr.silent.join("; ")));
+        if (fr.repeat) {
+          const t = tr("dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno \"důvod\" a nahlaste (mncad report)", fr.key);
+          log.push(`! ${t}`);
+          issues.push({ level: "warn", code: "drawing.fill-repeat", kind: "other", text: t, sheetId: sheet().id });
+        }
+        const prevTried = (sheet().options as { fillTried?: string }).fillTried;
+        if ((fr.key || prevTried !== undefined) && prevTried !== fr.key) put({ ...sheet(), options: { ...sheet().options, fillTried: fr.key } as Record<string, unknown> });
+      }
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
       return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade });
     }

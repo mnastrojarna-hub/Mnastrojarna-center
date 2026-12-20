@@ -1,0 +1,173 @@
+/**
+ * Vlna 25 kolo 18 (stopa obejit, OB18-09): tvrdě ukončený běh (SIGKILL, OOM, časový limit hostitele) už neztratí ✗ ani
+ * zádrhel. `mncad run` průběžně zapisuje rozběhnutý běh (PID, poslední řádek a operaci, kódy ✗ a texty `nahlásit`) –
+ * v zakázce do schránky mimo složku agenta (`vault.ts` → `runs`), mimo zakázku do `<out>/.mncad-beh.json`. Řádný konec
+ * záznam smaže. Další volání `mncad` (run, report, end, overit…) najde záznam s mrtvým procesem a zařadí `run.killed`
+ * (poslední řádek, operace, kódy ✗) a zádrhele jako `report.friction` – stejnou frontou jako ostatní hlášení.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fingerprint } from "../auto-report";
+import { tr } from "../i18n";
+import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
+import { redactSentence } from "../w25hlas16/redact";
+import { fpKey, jobForOut, readVault, updateVault, type VaultRun } from "./vault";
+import { killedMemoryHint } from "../w25vykres19/mem-budget"; // kolo 19 (N19-04)
+
+export const RUN_KILLED = "run.killed";
+export const RUN_FILE = ".mncad-beh.json";
+
+type Ev = { t: string; line?: number | null; op?: string; entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] };
+
+const alive = (pid: number): boolean => {
+  if (pid === process.pid) return true;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+function readLocal(out: string): Record<string, VaultRun> {
+  try {
+    const v = JSON.parse(fs.readFileSync(path.join(out, RUN_FILE), "utf8")) as Record<string, VaultRun>;
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+}
+function writeLocal(out: string, runs: Record<string, VaultRun>): void {
+  try {
+    const f = path.join(out, RUN_FILE);
+    if (!Object.keys(runs).length) return void fs.rmSync(f, { force: true });
+    const tmp = `${f}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(runs) + "\n");
+    fs.renameSync(tmp, f);
+  } catch {
+    /* záznam běhu je pojistka */
+  }
+}
+
+export type RunRecorder = { event(e: Ev): void; end(): void };
+
+/** záznam rozběhnutého běhu do výstupní složky `out` */
+export function runBegin(out: string): RunRecorder {
+  const job = jobForOut(out);
+  const pid = String(process.pid);
+  const rec: VaultRun = { pid: process.pid, started: new Date().toISOString(), at: new Date().toISOString(), line: null, op: "start", errors: [], friction: [], out: path.resolve(out) };
+  let last = 0;
+  const flush = () => {
+    rec.at = new Date().toISOString();
+    rec.rssMB = Math.max(rec.rssMB ?? 0, Math.round(process.memoryUsage().rss / 1048576)); // kolo 19 (N19-04)
+    if (job) updateVault(job, (v) => void (v.runs[pid] = { ...rec, errors: rec.errors.slice(-20), friction: rec.friction.slice(-10) }));
+    else {
+      const all = readLocal(out);
+      all[pid] = rec;
+      writeLocal(out, all);
+    }
+    last = Date.now();
+  };
+  flush();
+  return {
+    event(e) {
+      let now = false;
+      if (e.t === "op-start" || e.t === "op-end") {
+        rec.line = e.line ?? rec.line;
+        rec.op = String(e.op ?? rec.op).slice(0, 40);
+      }
+      for (const x of e.entries ?? []) {
+        if (x.level === "error") {
+          rec.errors.push({ code: String(x.code ?? "msg.error").slice(0, 60), line: x.line });
+          now = true;
+        } else if (x.code === "report.friction") {
+          rec.friction.push({ text: String((x.data as { text?: unknown } | undefined)?.text ?? x.text).slice(0, 400), line: x.line });
+          now = true;
+        }
+      }
+      if (now || Date.now() - last > 1000) flush();
+    },
+    end() {
+      if (job) updateVault(job, (v) => void delete v.runs[pid]);
+      const all = readLocal(out);
+      if (all[pid]) {
+        delete all[pid];
+        writeLocal(out, all);
+      }
+    },
+  };
+}
+
+export function killedIssue(r: VaultRun, version: string): CadIssueReport {
+  const codes = [...new Set(r.errors.map((e) => `${e.code}@L${e.line ?? "-"}`))].slice(0, 8).join(",") || "-";
+  return {
+    kind: "blocker",
+    source: "cli",
+    version: version.slice(0, CAD_ISSUE_LIMITS.version),
+    operation: `mncad run killed · last op=${r.op.replace(/[^\p{L}\p{N}:._-]+/gu, "-")} · L${r.line ?? "-"}`,
+    expected: "a run ends with a protocol (or ✗ run.timeout / run.interrupted) and its reports reach the queue",
+    actual: `${RUN_KILLED} · process ended without a protocol (SIGKILL / OOM / host timeout) · errors=${r.errors.length} ${codes} · friction=${r.friction.length}${r.rssMB ? ` · rss=${r.rssMB}MB` : ""}`.slice(0, CAD_ISSUE_LIMITS.actual),
+    code: RUN_KILLED,
+    ...(r.line ? { step: Math.min(r.line, CAD_ISSUE_LIMITS.step) } : {}),
+  };
+}
+
+function frictionIssue(f: { text: string; line: number | null }, version: string): CadIssueReport {
+  const text = redactSentence(f.text, [], CAD_ISSUE_LIMITS.expected) || "-";
+  return {
+    kind: "friction",
+    source: "cli",
+    version: version.slice(0, CAD_ISSUE_LIMITS.version),
+    operation: "nahlásit · path=cli · run killed",
+    expected: text,
+    actual: "agent friction · recovered after the run was killed",
+    code: "report.friction",
+    ...(f.line ? { step: Math.min(f.line, CAD_ISSUE_LIMITS.step) } : {}),
+  };
+}
+
+/** mrtvé běhy ve výstupních složkách `outs` (záznamy se odeberou) */
+export function takeKilledRuns(outs: string[]): VaultRun[] {
+  const found: VaultRun[] = [];
+  for (const out of [...new Set(outs.map((o) => path.resolve(o)))]) {
+    const job = jobForOut(out);
+    if (job && Object.values(readVault(job)?.runs ?? {}).some((r) => !alive(r.pid)))
+      updateVault(job, (v) => {
+        for (const [k, r] of Object.entries(v.runs))
+          if (!alive(r.pid)) {
+            found.push(r);
+            delete v.runs[k];
+          }
+      });
+    const local = readLocal(out);
+    let changed = false;
+    for (const [k, r] of Object.entries(local))
+      if (!alive(r.pid)) {
+        found.push(r);
+        delete local[k];
+        changed = true;
+      }
+    if (changed) writeLocal(out, local);
+  }
+  return found;
+}
+
+/** po tvrdém ukončení: hlášení do fronty složky běhu; vrací řádky pro stderr */
+export async function reportKilledRuns(o: { env: Record<string, string | undefined>; version: string; cwd: string; outs: string[] }): Promise<string[]> {
+  const runs = takeKilledRuns(o.outs);
+  if (!runs.length) return [];
+  const { cliReporter } = await import("../cli/auto-report-cli");
+  const lines: string[] = [];
+  for (const r of runs) {
+    const rep = cliReporter({ env: o.env, version: o.version, dir: r.out, source: "cli", cwd: o.cwd });
+    if (!rep) {
+      lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"", RUN_KILLED, r.pid, r.line ?? "-"));
+      continue;
+    }
+    rep.note(fingerprint(RUN_KILLED, r.op, o.version, fpKey(`${r.pid}>${r.started}`)), killedIssue(r, o.version));
+    for (const f of r.friction) rep.note(fingerprint("report.friction", "-", o.version, fpKey(`${r.pid}>${r.started}>${f.line}>${f.text}`)), frictionIssue(f, o.version));
+    const sent = await rep.flush(10);
+    lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – {4} ✗ a {5} zádrhel(ů) z něj je nahlášeno (odesláno {6}, ve frontě {7})", RUN_KILLED, r.pid, r.line ?? "-", r.op, r.errors.length, r.friction.length, sent, rep.pending) + killedMemoryHint(r.rssMB)); // kolo 19 (N19-04): paměť
+  }
+  return lines;
+}

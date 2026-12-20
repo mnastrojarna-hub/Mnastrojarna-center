@@ -37,7 +37,7 @@ describe("int13: DE „zeichnung neu berechnen“ = výkres přepočítat", asyn
   });
   const base = [
     'auftrag beginnen modell "Platte"',
-    'vorgabe "Platte 100 × 60 × 10, eine Durchgangsbohrung Ø20 bei 50; 30"',
+    'vorgabe "Platte 100 × 60 × 10, eine Durchgangsbohrung Ø20 bei 50; 30. Werkstoff Stahl."',
     "quader 100 60 10",
     "bohrung 20 durch bei 50 30",
     "zeichnung aus modell",

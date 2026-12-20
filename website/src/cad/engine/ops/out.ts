@@ -126,7 +126,8 @@ async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string,
 /* ───────────────────────── uložit, export ───────────────────────── */
 
 async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: OutDelivery }, what: string): Promise<void> {
-  const d = runOf(ctx).doc;
+  // kolo 19 (pravda, N19-17): deník zakázky v souboru až po tento řádek (w25pravda19/save-journal.ts) – ne starší než model
+  const d = (await import("../../w25pravda19/save-journal")).docWithRunJournal(ctx.report, runOf(ctx).doc, ctx.line ?? null);
   const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name));
   const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
   if (!f) return;
@@ -230,7 +231,7 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
   // záznam exportu s revizí modelu (bod 20) a záznamem úlohy (22h: stav, čas, fáze, kontrola – trvale v dokumentu); kontrola
   // zpětným načtením se doplní níže, až je známá (záznam téhož formátu a souboru se přepíše)
   const jobMs = job.phases.reduce((a, p) => a + p.ms, 0);
-  const note = (check?: { ok: boolean; text: string; unchecked?: boolean }) => recordOutput(ctx, { what: "model", format: fmt, file: f.name, job: { state: "done", ms: jobMs, phases: job.phases, ...(check ? { check } : {}) } });
+  const note = (check?: { ok: boolean; text: string; unchecked?: boolean; sha256?: string }) => recordOutput(ctx, { what: "model", format: fmt, file: f.name, job: { state: "done", ms: jobMs, phases: job.phases, ...(check ? { check } : {}) } });
   note();
   f.modelRev = job.modelRev;
   f.phases = job.phases;
@@ -257,9 +258,10 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
     }
     return;
   }
-  const c = job.check!;
+  const c = (await import("../../w25pravda19/file-exact")).withFileExact(ctx.ws, docKeyOf(ctx), d, job.check!, fmt); // kolo 19 (pravda, N19-14)
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
-  f.check = { ok: c.ok, text, ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };
+  // N19-21: výsledek kontroly patří k otisku zkontrolovaného souboru (JSON files[].check.sha256, záznam výstupu zakázky)
+  f.check = { ok: c.ok, text, ...(c.ok && c.level === "note" ? { unchecked: true } : {}), ...(f.sha256 ? { sha256: f.sha256 } : {}) };
   note(f.check);
   if (c.ok && c.level === "note") e.code("msg.note", { text, indent: "  " }); // platnost souboru nezkontrolována – ℹ, ne ✓
   else if (c.ok) {

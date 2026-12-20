@@ -7,6 +7,8 @@
  * Mapa odchylek se zobrazuje existujícím mechanismem barev vrcholů viewportu: dialog předá aplikaci síť modelu pro mapu
  * (jemnější než zobrazovací, stejné plochy) a k ní barvy vrcholů (`onView`).
  */
+import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v číselných polích
+import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cad, isCancelled } from "@/cad/client";
 import type { CompareAlign, CompareOptions, CompareResult, ReferenceFile } from "@/cad/compare";
@@ -54,11 +56,14 @@ function NumIn({ value, onChange, label, min, className }: { value: number; onCh
     setErr(null);
   }, [value]);
   const commit = () => {
-    const v = Number(text.replace(",", ".").replace(/\s/g, ""));
+    // kolo 18 gui: i vzorec (15-5, 2*12,5, proměnné modelu) – vyhodnotí se zde, v poli pak zůstane výsledek
+    const r = evalNumText(text.replace(/(\d)\s+(?=\d)/g, "$1"), getNumScope());
+    const v = r.ok ? r.value : NaN;
     if (text.trim() !== "" && Number.isFinite(v) && (min == null || v >= min)) {
       setErr(null);
+      setText(showNum(+v.toFixed(6)));
       onChange(v);
-    } else setErr(text.trim() === "" || !Number.isFinite(v) ? tr("Zadejte číslo – platí dál {0}.", showNum(value)) : tr("Hodnota musí být kladná (nejméně {0}) – platí dál {1}.", showNum(min ?? 0), showNum(value)));
+    } else setErr(text.trim() === "" ? tr("Zadejte číslo – platí dál {0}.", showNum(value)) : !r.ok ? `${r.error} – ${tr("platí dál {0}.", showNum(value))}` : tr("Hodnota musí být kladná (nejméně {0}) – platí dál {1}.", showNum(min ?? 0), showNum(value)));
   };
   return (
     <span className="block">

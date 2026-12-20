@@ -26,6 +26,7 @@ import { EXPORT_PHASES, exportPhaseText } from "../engine/export-phases";
 import type { DoneFile, FromJob, JobInit, JobRequest, Mem, SelftestResult, ToJob } from "./job";
 import type { RunStamp } from "../engine/run-queue";
 import { interruptedState, type RunSnap } from "../w25cli16/run-snapshot";
+import { stallDetail } from "../w25pravda19/timeout-detail";
 
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
 export const scriptLines = (text: string): number => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/).length : 0);
@@ -94,7 +95,7 @@ export function httpStatusFor(o: Outcome): number {
 export type ThreadEvent =
   | { t: "ready"; ms: number; mem: Mem }
   | { t: "op-start"; line: number | null; op: string; at: number }
-  | { t: "op-end"; line: number | null; op: string; ms: number; mem: Mem }
+  | { t: "op-end"; line: number | null; op: string; ms: number; mem: Mem; /** kolo 18 (obejit, OB18-09): nové záznamy operace – průběžný zápis běhu */ entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] }
   | { t: "progress"; op: string; index?: number; total?: number; name?: string; phase?: string }
   | { t: "dead"; reason: string };
 
@@ -139,6 +140,8 @@ export type Current = {
    */
   phase?: { op: string; phase: string };
   progress?: { op: string; index?: number; total?: number; name?: string; mesh?: boolean };
+  /** kolo 19 (N19-05): čas posledního posunu průběhu – do ✗ zásahu „od posledního posunu průběhu N s“ */
+  progressAt?: number;
   peak: number;
   t0: number;
   /** identita běhu z vlákna (id + revize vstupu) – i do protokolu přerušeného běhu */
@@ -283,6 +286,7 @@ export class JobThread {
         c.inFlight = { line: m.line, op: m.op, at: Date.now() };
         c.phase = undefined;
         c.progress = undefined;
+        c.progressAt = undefined;
         this.o.onEvent?.({ t: "op-start", line: m.line, op: m.op, at: c.inFlight.at });
         break;
       case "op-end":
@@ -292,11 +296,12 @@ export class JobThread {
         c.inFlight = null;
         this.lastMem = m.mem;
         c.peak = Math.max(c.peak, m.mem.rssMB, m.mem.heapMB);
-        this.o.onEvent?.({ t: "op-end", line: m.line, op: m.op, ms: m.ms, mem: m.mem });
+        this.o.onEvent?.({ t: "op-end", line: m.line, op: m.op, ms: m.ms, mem: m.mem, entries: m.entries });
         this.checkMem(m.mem);
         break;
       case "progress":
         trackProgress(c, m);
+        c.progressAt = Date.now();
         this.o.onEvent?.({ t: "progress", op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase ? { phase: m.phase } : {}) });
         break;
       case "snap":
@@ -343,11 +348,14 @@ export class JobThread {
     // poslední fáze a průběh rozpracované operace: „časový limit 10 s vypršel (ve fázi: přestavba modelu, 2/2)“ + data.phase /
     // data.progress (vlna 22 kolo 6, bod 22h – dřív jen op a detail, nebylo vidět, co běželo)
     const where = phaseInfo(c);
+    const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mncad-ws` : "session.mncad-ws";
+    // kolo 19 (N19-05): poslední operace, čas v ní, od posledního posunu, poslední použitelný soubor
+    const stall = kind === "crash" ? null : stallDetail(c, Date.now(), sess);
     rb.code(INTERRUPTION_CODE[kind], {
       line,
       args,
-      ...(where ? { text: `${codeText(INTERRUPTION_CODE[kind], ...args)}${where.text}` } : {}),
-      data: { op: c.inFlight?.op ?? null, detail, ...(where ? { phase: where.phase, ...(where.progress ? { progress: where.progress } : {}) } : {}) },
+      ...(where || stall ? { text: `${codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${stall?.text ?? ""}` } : {}),
+      data: { op: c.inFlight?.op ?? null, detail, ...(where ? { phase: where.phase, ...(where.progress ? { progress: where.progress } : {}) } : {}), ...(stall ? { stall: stall.data } : {}) },
     });
     rb.memory(c.peak);
     // identita běhu: zrušený / přerušený běh = „zrušeno“, limit / pád = „chyba“ (vlna 22, bod 12)
@@ -356,7 +364,6 @@ export class JobThread {
     const files = c.files.map((f) => ({ ...f, run: "fail" as const }));
     // kolo 16 (CLI16-03): J a P i po zásahu (dokument ze snímku), Σ docs = dokument snímku, P = jak pokračovat (--resume)
     const docs = c.snap ? [{ ref: "d0", name: c.snap.doc.name, kind: c.snap.doc.kind ?? "part", main: true }] : [];
-    const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mncad-ws` : "session.mncad-ws";
     return interruptedState(rb.finish({ docs, files, ms: Date.now() - c.t0 }), c.snap, c.req.script, !!c.req.resume, sess);
   }
 

@@ -64,7 +64,8 @@ describe("revize – kusovník s pružinami v různé délce", () => {
     const d = T2();
     // dřívější bomOf(flat): komponenty z flattenLeaves → zdroj pružiny nahrazen dílem v aktuální délce → jiný sourceKey
     const old = computeBom({ ...d, components: d.components!.map((c) => springEffective(c)) }, () => ({ massKg: 1 }));
-    expect(old.length).toBe(4);
+    // kolo 18 (NS18-04): normálie se stejným označením je v computeBom jedna položka i po nahrazení zdroje – dřív 4 řádky
+    expect(old.length).toBe(3);
     // mezipaměť aplikace zná jen tělesa v sestavě (pružina v aktuální délce)
     const cache = new Map(d.components!.map((c) => [sourceKey(springEffective(c).source), 0.011]));
     const info = (c: AsmComponent) => ({ material: "Ocel", massKg: cache.get(sourceKey(c.source)) });

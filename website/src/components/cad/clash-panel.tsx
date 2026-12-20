@@ -28,6 +28,7 @@ import { tr } from "@/cad/i18n";
 import type { CadDoc, ClashRule, Vec3 } from "@/cad/types";
 import { clashHeader, clashNote, clashTitleClasses, type ClashPanelEntry } from "./clash-view";
 import { FloatPanel } from "./ui";
+import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 
 /** pravidlo bez id (id přidělí dokument) */
 export type ClashRuleDraft = Omit<ClashRule, "id">;
@@ -168,16 +169,12 @@ export function ClashPanel({
                 {onTol && (
                   <label className="mt-1 flex items-center gap-1.5">
                     {tr("Tolerance dotyku [mm]")}
-                    <input
-                      type="number"
+                    <NumField
                       data-clash-tol
                       min={0}
-                      step={0.001}
-                      defaultValue={touchTol(doc)}
-                      onBlur={(e) => {
-                        const v = Number(e.currentTarget.value.replace(",", "."));
-                        if (Number.isFinite(v) && v >= 0 && v !== touchTol(doc)) onTol(v);
-                      }}
+                      live={false}
+                      value={touchTol(doc)}
+                      onValue={(v) => v !== touchTol(doc) && onTol(v)}
                       className="w-20 rounded border border-[#cfd6de] px-1 py-0.5"
                     />
                   </label>
@@ -265,7 +262,6 @@ function WorkRuleForm({ g, doc, onCancel, onSave }: { g: ClashGroup; doc: CadDoc
   const mo = motors.find((m) => m.mate === mate);
   const [v0, setV0] = useState(mo?.from ?? 0);
   const [v1, setV1] = useState(mo?.to ?? 0);
-  const num = (s: string) => Number(s.replace(",", "."));
   return (
     <div data-clash-rule-form className="mt-1 space-y-1 rounded border border-[#d5dbe2] bg-white p-1.5 text-[11px]">
       <p className="leading-snug text-[#4a5664]">{tr("Pracovní kontakt {0} – mimo okno zůstane skutečnou kolizí.", groupPairText(g))}</p>
@@ -276,8 +272,8 @@ function WorkRuleForm({ g, doc, onCancel, onSave }: { g: ClashGroup; doc: CadDoc
       </select>
       {mode === "steps" && (
         <div className="flex items-center gap-1">
-          <input type="number" data-clash-rule-k0 value={k0} onChange={(e) => setK0(Math.round(num(e.target.value)))} className="w-16 rounded border border-[#cfd6de] px-1" />–
-          <input type="number" data-clash-rule-k1 value={k1} onChange={(e) => setK1(Math.round(num(e.target.value)))} className="w-16 rounded border border-[#cfd6de] px-1" />
+          <NumField data-clash-rule-k0 integer value={k0} onValue={setK0} className="w-16 rounded border border-[#cfd6de] px-1" />–
+          <NumField data-clash-rule-k1 integer value={k1} onValue={setK1} className="w-16 rounded border border-[#cfd6de] px-1" />
         </div>
       )}
       {mode === "mate" && (
@@ -290,8 +286,8 @@ function WorkRuleForm({ g, doc, onCancel, onSave }: { g: ClashGroup; doc: CadDoc
             ))}
           </select>
           <div className="flex items-center gap-1">
-            <input type="number" data-clash-rule-v0 value={v0} onChange={(e) => setV0(num(e.target.value))} className="w-20 rounded border border-[#cfd6de] px-1" />–
-            <input type="number" data-clash-rule-v1 value={v1} onChange={(e) => setV1(num(e.target.value))} className="w-20 rounded border border-[#cfd6de] px-1" />
+            <NumField data-clash-rule-v0 value={v0} onValue={setV0} className="w-20 rounded border border-[#cfd6de] px-1" />–
+            <NumField data-clash-rule-v1 value={v1} onValue={setV1} className="w-20 rounded border border-[#cfd6de] px-1" />
           </div>
         </div>
       )}

@@ -18,7 +18,7 @@ const stateOf = (t) => (/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav ([^\n]+)/.
 
 const T01 = 'zadání "Talíř Ø120 × 12 (spodní plocha v Z = 0). Náboj Ø60 nad talířem, celková výška dílu 32. Středový otvor Ø40 skrz. 4× Ø10 skrz rovnoměrně na roztečné kružnici Ø90. Materiál: ocel 11 523. Výrobní výkres A3."';
 const T01M = ['válec 120 12', 'válec 60 20 v 0 0 12', 'díra 40 skrz v 0 0', 'díra 10 skrz v 45 0', 'pole kruhové 4 osa Z v 0 0 0', 'materiál ČSN 11 523', 'výkres z modelu A3'];
-const T05 = 'zadání "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny. Výchozí stav: příruba T01 (talíř Ø120 × 12, náboj Ø60, výška 32, 4× Ø10 skrz na Ø90)."';
+const T05 = 'zadání "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny. Výchozí stav: příruba T01 (talíř Ø120 × 12, náboj Ø60, výška 32, 4× Ø10 skrz na Ø90). Materiál ocel."';
 
 let b = null;
 (async () => {
@@ -62,18 +62,18 @@ let b = null;
   await p.screenshot({ path: S + 'a21c-t05.png' }).catch(() => {});
 
   // 2) změna zapsaná, model se starým Ø40 → NESHODA
-  log = await run(['zakázka konec', 'zakázka začít model "Priruba B"', 'zadání "Příruba Ø120 × 12, středový otvor Ø40 skrz."', 'zadání "Změna: středový otvor zvětšit z Ø40 na Ø42."', 'nový díl "Priruba B"', 'válec 120 12', 'díra 40 skrz v 0 0', 'výkres z modelu', 'předat'].join('\n'));
+  log = await run(['zakázka konec', 'zakázka začít model "Priruba B"', 'zadání "Příruba Ø120 × 12, středový otvor Ø40 skrz. Materiál ocel."', 'zadání "Změna: středový otvor zvětšit z Ø40 na Ø42. Materiál ocel."', 'nový díl "Priruba B"', 'válec 120 12', 'díra 40 skrz v 0 0', 'výkres z modelu', 'předat'].join('\n'));
   fs.writeFileSync(S + 'a21c-stary.txt', log);
   ok(stateOf(log) === 'BLOKOVÁNO' && /NESHODA \(A21\)[^\n]*díra Ø42 ze zadání/.test(proto(log)), `změna zapsaná, model Ø40: stav ${stateOf(log)}, NESHODA Ø42`);
 
   // 3) souměrně ke středu → HOTOVO
-  log = await run(['zakázka konec', 'zakázka začít model "Deska S"', 'zadání "Deska 100 × 60 × 10, 4× Ø8 skrz, rozteč 80 × 40 souměrně ke středu desky"', 'nový díl "Deska S"', 'kvádr 100 60 10', 'díra 8 skrz v 10 10', 'pole 2 rozteč 80 směr X 2 rozteč 40 směr Y', 'výkres z modelu', 'předat'].join('\n'));
+  log = await run(['zakázka konec', 'zakázka začít model "Deska S"', 'zadání "Deska 100 × 60 × 10, 4× Ø8 skrz, rozteč 80 × 40 souměrně ke středu desky. Materiál ocel."', 'nový díl "Deska S"', 'kvádr 100 60 10', 'díra 8 skrz v 10 10', 'pole 2 rozteč 80 směr X 2 rozteč 40 směr Y', 'výkres z modelu', 'předat'].join('\n'));
   fs.writeFileSync(S + 'a21c-soumerne.txt', log);
   ok(stateOf(log) === 'HOTOVO' && /Rozměry proti zadání: doplněno agentem 0/.test(proto(log)) && !/zadání ji neuvádí/.test(proto(log)), `souměrně ke středu: stav ${stateOf(log)}, doplněno agentem 0`);
 
   // 4) window.mncad.run: ver5 c01 tloušťka 12 → BLOKOVÁNO
   const c01 = await p.evaluate(() => window.mncad.run([
-    'zakázka konec', 'zakázka začít model "Deska C"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', 'nový díl "Deska C"', 'kvádr 80 50 12', 'díra 8 skrz v 20 20', 'výkres z modelu', 'předat',
+    'zakázka konec', 'zakázka začít model "Deska C"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska C"', 'kvádr 80 50 12', 'díra 8 skrz v 20 20', 'výkres z modelu', 'předat',
   ].join('\n'))).then(String);
   fs.writeFileSync(S + 'a21c-c01.txt', c01);
   ok(stateOf(c01) === 'BLOKOVÁNO' && /10 ≠ 12/.test(proto(c01)), `window.mncad.run c01: stav ${stateOf(c01)}`);

@@ -113,6 +113,7 @@ import { materialClass } from "./agent-strict";
 import type { ClashDetail, ClashPair } from "./clash-class";
 import type { ClrReq, ClrRes } from "./clearance-types";
 import type { ProcReq, ProcRes } from "./process-types";
+import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT } from "./w25vstup19/face-scan";
 
 /** Seznam ploch jednoho dílu (souřadnice dílu) – jako seznam ploch v panelu vazby. */
 export type PartFaces = { faces: { face: number; info: PartFace; area?: number; box?: [Vec3, Vec3] }[]; truncated: boolean };
@@ -230,8 +231,8 @@ export function sameFace(old: PartFace, faces: PartFaces["faces"], _tol = 1e-4, 
   return m.state === "lost" ? null : m.face;
 }
 
-/** nejvýš tolik ploch jednoho dílu se načte (jako seznam ploch v panelu) */
-const FACE_LIMIT = 400;
+/** nejvýš tolik ploch jednoho dílu se načte – N19-09 (kolo 19): celý díl až do pojistky (dřív 400 jako seznam v panelu) */
+const FACE_LIMIT = FACE_SCAN_LIMIT;
 
 /** Plochy dílu použitelné pro vazby (rovinné, válcové, kuželové) v souřadnicích dílu. */
 export async function partFaces(env: AsmEnv, key: string, result: BuildResult | null | undefined): Promise<PartFaces> {
@@ -320,7 +321,7 @@ async function entInfo(env: AsmEnv, key: string, index: number, ent: "edge" | "v
 /** hrany / vrcholy dílu po úpravě (jen když je potřebuje odkaz vazby) – nejvýš FACE_LIMIT, vrcholů nejvýš 2× hran */
 async function entList(env: AsmEnv, key: string, res: BuildResult | null | undefined, ent: "edge" | "vertex"): Promise<EntCand[]> {
   const edges = res?.metrics?.edges ?? 0;
-  const n = Math.min(FACE_LIMIT, ent === "edge" ? edges : edges * 2);
+  const n = Math.min(ENT_FIRST_LIMIT, ent === "edge" ? edges : edges * 2);
   const out: EntCand[] = [];
   for (let start = 0; start < n; start += 25) {
     const idx = Array.from({ length: Math.min(25, n - start) }, (_, k) => start + k);

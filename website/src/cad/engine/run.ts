@@ -135,6 +135,8 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   for (const op of prog.ops) for (const d of lintOp(op, stripLineComment(srcLines[op.line - 1] ?? ""))) log.coded(op.line, d.code, { args: d.args });
   const run: EngineRun = { doc: JSON.parse(JSON.stringify(ws.present())) as CadDoc, changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
+  // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
+  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now });
   /** řádek, na kterém prvek vznikl (záznamy ze stavby nesou řádek prvku – kap. 4.1) */
   const featureLine = new Map<string, number>();
   const verify = new RunVerifier(ctx);
@@ -204,7 +206,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         } catch (e) {
           if (isCancelled(e)) throw e;
           failed = true;
-          log.error(op.line, errMessage(e), { code: errorCode(e), doc: runOf(ctx).doc.name, ...(e instanceof CodedError && e.level ? { level: e.level } : {}) });
+          log.error(op.line, errMessage(e), { code: errorCode(e), ...(op.k === "library" && runOf(ctx).doc.kind !== "assembly" ? {} : { doc: runOf(ctx).doc.name }), ...(e instanceof CodedError && e.level ? { level: e.level } : {}) });
         }
         const added = run.added.slice(addedBefore);
         for (const f of added) if (!featureLine.has(f.id)) featureLine.set(f.id, op.line);
@@ -455,12 +457,15 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   // obálka sestavy přesně (engine/asm-box.ts) – stejně jako `stav` uprostřed skriptu a řádek D v CLI
   const asm = await asmStatus(ws, host.kernel, d, { key: docKeyOf(ctx), onRestart: restarted, onParts: () => host.ui?.partsLoaded?.() });
   const stale = staleNotes(ws, d, docKeyOf(ctx)); // měření / porovnání z dřívější revize dokumentu (engine/result-key.ts)
-  const shown = withValidity(ws, docKeyOf(ctx), d, res); // přesná kontrola téže geometrie (kontrola přesně / export – 22a)
-  const status = docStatusText(d, shown, asm, stale);
+  const valid = withValidity(ws, docKeyOf(ctx), d, res); // přesná kontrola téže geometrie (kontrola přesně / export – 22a)
+  // kolo 19 (pravda, N19-15): přesné měření téže revize má přednost před odhadem ze sítě (w25pravda19/exact-measure.ts)
+  const em = await import("../w25pravda19/exact-measure");
+  const { res: shown, src } = em.withExactMeasure(ws, docKeyOf(ctx), d, valid);
+  const status = [docStatusText(d, shown, asm, stale), em.measureSrcText(src)].filter(Boolean).join("\n");
   log.tailLine("", status);
   // „stav“ jako poslední příkaz: vyžádaný výpis = závěrečný stav (strojová část stejná v cs/en/de, text v `detail`);
   // po STOP přísného režimu se poslední řádek neprovedl – výpis „=“ se nepíše (konzole stav dokumentu ukáže dál)
-  if (r.lastOp?.k === "status" && ranAll) rb.measure(r.lastOp.line, "status", statusKv(d, shown, asm, stale), { doc: d.name, detail: status });
+  if (r.lastOp?.k === "status" && ranAll) rb.measure(r.lastOp.line, "status", [statusKv(d, shown, asm, stale), em.measureSrcKv(src)].filter(Boolean).join(" "), { doc: d.name, detail: status });
   return log.text();
 }
 
