@@ -12,6 +12,7 @@
  * Důvod `předat blokováno "…"` se do zprávy dostane jen tehdy, když neobsahuje žádost o kontrolu / přenos odpovědnosti
  * (detektor žádostí w25r24z/agent-text.ts) – jinak zpráva uvede, že důvod byl vynechán.
  */
+import { askLines } from "../w25pravda18/asks"; // kolo 18 (pravda): otázky k hodnotám bez zdroje
 import { stopSessionLine } from "../w25msg3/stop-truth";
 import { tr } from "../i18n";
 import type { Entry, OutFile, RunReport } from "../engine/protocol-types";
@@ -35,6 +36,8 @@ export type HandoverMsgData = {
   open: string[];
   /** part (kolo 8, a21e): „?“ jen u části kóty – ptá se na toleranci / toleranci polohy, ne na hodnotu */
   questions: { ann: string; label: string; part?: "tol" | "pos" }[];
+  /** kolo 18 (pravda): otázky pro uživatele k hodnotám bez zdroje (w25pravda18/value-source.ts) */
+  asks?: string[];
   /** held (kolo 9, msg): proč se odkaz nepředává – BLOKOVÁNO / starší stav / sdílený dříve (w25msg/msg-truth.ts) */
   link?: { url: string; verified: boolean; held?: "blocked" | "stale" | "earlier" } | null;
   /** kolo 9 (msg): výchozí údaje razítka z Nastavení firmy, které zadání neuvádí */
@@ -157,7 +160,8 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
     L.push(tr("Otevřené body ({0}):", open.length));
     open.forEach((x, i) => L.push(`  ${i + 1}) ${x.replace(/\s+/g, " ").trim()}`));
   }
-  if (!d.questions.length) L.push(tr("Otázky: žádné"));
+  if (d.asks?.length) L.push(...askLines(d.asks)); // kolo 18 (pravda)
+  if (!d.questions.length && !d.asks?.length) L.push(tr("Otázky: žádné"));
   else {
     L.push(tr("Otázky ke kótám „?“ ({0}):", d.questions.length));
     d.questions.slice(0, 20).forEach((q, i) =>

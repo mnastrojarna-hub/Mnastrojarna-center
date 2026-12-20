@@ -271,6 +271,13 @@ function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
       // … a hloubka („…, hloubka díry 14“) – u závitové díry hloubka závitu / vrtání zvlášť
       const dd = /(?:hloubk\w*|depth|tief\w*)\s+(?:(diry|otvoru|vrtani|hole|drill|bohrung)|(zavit\w*|thread|gewinde))?\s*(?:je\s+|=\s*|of\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft);
       const posOk = prev && !prev.pos.length && prev.pcr === undefined && cp.length && (prev.n === null || prev.n === cp.length || prev.nImplicit);
+      // kolo 18 (pravda): „díra Ø14 skrz, střed díry 30 mm od levé hrany a 40 mm od spodní hrany“ – poloha od hran ve vlastní větě
+      const ce = prev && !cp.length && !prev.pos.length && !prev.edge && prev.pcr === undefined && !prev.sym ? edgePosOf(ft, t) : null;
+      if (prev && ce) {
+        prev.edge = ce;
+        prev.text += `, ${t.trim()}`;
+        continue;
+      }
       if (prev && (posOk || (dd && !cp.length))) {
         if (posOk) {
           prev.pos = cp;
