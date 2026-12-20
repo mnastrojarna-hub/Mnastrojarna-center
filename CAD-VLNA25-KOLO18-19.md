@@ -4,6 +4,8 @@ Stav k 20. 12. 2026. Tento soubor je **závazný seznam rozdělané práce**. Kd
 
 Pravidla beze změny: AGENTS.md (původ, ověření, hlášení), testy jen na syntetické geometrii, nic zákaznického do repa, testy a zkoušky nikdy nehlásí do skutečné Supabase (`MNCAD_REPORT_URL=http://127.0.0.1:9/` + `NODE_OPTIONS="--import <abs>/website/scripts/netguard.mjs"` **v každém příkazu, i v hácích a smyčkách mimo skript** – viz N19-01).
 
+**Dokumentace je součást každé opravy (požadavek majitele):** každá změna chování, nová hláška, kód, volba příkazu nebo rada se zapíše do `website/src/cad/agent-guide.ts` (úvodní návod a tahák), `website/public/cad/dokumentace.md`, `rezim-pro-agenty.md` + `.en.md` + `.de.md`, `schema-pro-ai.md`, `report-api.md`, README sady pro agenty, `website/scripts/cad-npm/README.md` + `CHANGELOG.md` a `website/docs/cad-report-operations.md`; potom `npm run docs:text`. Bez zápisu do dokumentace bod není hotový.
+
 ## 0. Kde co je (20. 12.)
 
 | Co | Stav | Kde |
