@@ -126,4 +126,19 @@ describe("NS18-03 – překryvy na všech prvcích listu", () => {
     const touch = allElementOverlaps({ polys: [...polys.slice(0, 6), { pts: [[92, 60], [95, 55], [101, 65]], layer: "dim", u: "roughness:t" }], texts: [] });
     expect(touch).toEqual([]);
   });
+  it("značka postavená NA kótu (hrot v prodloužení její kótovací čáry) – rameno přes vlastní vynášecí čáru není překryv, čára jiné kóty ano", () => {
+    // parita 86-w23-round3: „výkres značka drsnost … na 100“ – hrot 2 mm za koncem kótovací čáry, rameno přes vynášecí čáru téže kóty
+    const host: Poly[] = [
+      { pts: [[44, 141], [44, 149.5]], layer: "dim", u: "dim:h" },
+      { pts: [[144, 141], [144, 149.5]], layer: "dim", u: "dim:h" },
+      { pts: [[44, 148], [144, 148]], layer: "dim", u: "dim:h" },
+      { pts: [[144, 148], [141, 148.8], [141, 147.2], [144, 148]], layer: "dim", u: "dim:h", fill: true },
+      { pts: [[143.1, 143], [146, 148], [151.8, 138]], layer: "dim", u: "roughness:h" },
+      { pts: [[151.8, 138], [163.8, 138]], layer: "dim", u: "roughness:h" },
+    ];
+    expect(allElementOverlaps({ polys: host, texts: [] })).toEqual([]);
+    const other = allElementOverlaps({ polys: [...host, { pts: [[148, 130], [148, 150]], layer: "dim", u: "dim:o" }], texts: [] });
+    expect(other.map((x) => x.kind)).toEqual(["mark-dim"]);
+    expect(other[0].what).toMatch(/čára kóty o/);
+  });
 });

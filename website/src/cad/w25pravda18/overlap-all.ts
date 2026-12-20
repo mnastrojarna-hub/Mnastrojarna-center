@@ -157,11 +157,36 @@ export function allElementOverlaps(res: { polys: readonly Poly[]; texts: readonl
   }
   if (!markSegs.length && !markFills.length && !markTexts.length) return out;
   const mname = (u: string) => `${tr("drsnosti")} ${unitId(u)}`;
+  // kóta, NA KTEROU je značka postavená (`výkres značka drsnost … na <kóta>`: hrot značky v prodloužení kótovací / vynášecí
+  // čáry, ≤ 3 mm za jejím koncem – drawing-marks.ts dimAnchorDir). Rameno značky přes čáru této kóty je umístění u kóty, ne
+  // překryv (parita 86-w23-round3); čára / šipka / text JINÉ kóty se hlásí dál.
+  const hostOf = (mu: string): Set<string> => {
+    const tips = markSegs.filter((m) => m.u === mu).flatMap((m) => [m.a, m.b]);
+    const host = new Set<string>();
+    for (const g of dimSegs) {
+      const d: Vec2 = [g.b[0] - g.a[0], g.b[1] - g.a[1]];
+      const L = Math.hypot(d[0], d[1]);
+      if (L < 1e-9) continue;
+      for (const q of tips) {
+        const w: Vec2 = [q[0] - g.a[0], q[1] - g.a[1]];
+        const along = (w[0] * d[0] + w[1] * d[1]) / L;
+        const perp = Math.abs(w[0] * d[1] - w[1] * d[0]) / L;
+        if (perp < 0.3 && along > -3 && along < L + 3) host.add(g.u);
+      }
+    }
+    return host;
+  };
+  const hosts = new Map<string, Set<string>>();
+  const isHost = (mu: string, du: string) => {
+    if (!hosts.has(mu)) hosts.set(mu, hostOf(mu));
+    return hosts.get(mu)!.has(du);
+  };
   // (b) značka × kóta
   for (const m of markSegs) {
     for (const g of dimSegs)
-      if (crossInside(m.a, m.b, g.a, g.b)) add(`m|${m.u}|${g.u}`, { kind: "mark-dim", at: bboxOf([m.a, m.b, g.a, g.b]), what: tr("značka {0} × čára kóty {1}", mname(m.u), unitId(g.u)) });
+      if (!isHost(m.u, g.u) && crossInside(m.a, m.b, g.a, g.b)) add(`m|${m.u}|${g.u}`, { kind: "mark-dim", at: bboxOf([m.a, m.b, g.a, g.b]), what: tr("značka {0} × čára kóty {1}", mname(m.u), unitId(g.u)) });
     for (const f of dimFills) {
+      if (isHost(m.u, f.u)) continue;
       const L = f.pts;
       if (L.some((p, i) => crossInside(m.a, m.b, p, L[(i + 1) % L.length], 0.05)) || inPoly(m.a, L) || inPoly(m.b, L))
         add(`m|${m.u}|${f.u}`, { kind: "mark-dim", at: bboxOf([m.a, m.b, ...L]), what: tr("značka {0} × šipka kóty {1}", mname(m.u), unitId(f.u)) });
