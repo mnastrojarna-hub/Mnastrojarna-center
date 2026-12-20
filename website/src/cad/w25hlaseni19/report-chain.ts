@@ -28,7 +28,7 @@ export type ChainHelpers = {
 export type ChainCtx = { run: RunReport; script: string; version: string; source: CadIssueReport["source"]; job: string | null; earlierFailures: readonly { code: string; feature: string }[] };
 
 const MAX = CAD_ISSUE_LIMITS.actual;
-const cut = (s: string, n = MAX) => (Array.from(s).length > n ? `${Array.from(s).slice(0, n - 1).join("")}…` : s);
+const cut = (s: string, n: number = MAX) => (Array.from(s).length > n ? `${Array.from(s).slice(0, n - 1).join("")}…` : s);
 const failing = (t: Trigger) => t === "error" || t === "stop";
 
 /** fáze podle kódu */

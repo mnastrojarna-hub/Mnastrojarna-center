@@ -110,7 +110,7 @@ describe("N19-01a pojistka v cíli a v odeslání", () => {
   it("submitCadIssue z vývojové kopie se skutečným fetch: odmítne dřív, než otevře spojení; injektovaný fetch projde", async () => {
     const seen: unknown[] = [];
     const orig = net.Socket.prototype.connect;
-    net.Socket.prototype.connect = function (...a: unknown[]) {
+    net.Socket.prototype.connect = function (this: net.Socket, ...a: unknown[]) {
       seen.push(a[0]);
       return (orig as (...x: unknown[]) => net.Socket).apply(this, a);
     } as typeof orig;
