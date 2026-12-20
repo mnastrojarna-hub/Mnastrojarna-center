@@ -15,6 +15,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { signOutput, trustedOutputs, vaultRecordOutput } from "../w25obejit18/out-trust"; // kolo 18 (obejit, OB18-02)
 
 export const LEDGER_FILE = ".mncad-vystupy.json";
 
@@ -57,7 +58,7 @@ export function sniffCad(head: Uint8Array | string): string | null {
 
 export const sha256 = (data: Uint8Array | string): string => crypto.createHash("sha256").update(data).digest("hex");
 
-type Ledger = { v: 1; files: Record<string, string> };
+type Ledger = { v: 1; files: Record<string, string>; /** kolo 18 (OB18-02): podpis HMAC položek */ sig?: Record<string, string> };
 
 function readLedger(dir: string): Ledger {
   try {
@@ -77,6 +78,9 @@ export function recordOutput(dir: string, name: string, sha: string): void {
   try {
     const l = readLedger(dir);
     l.files[sha] = path.basename(name);
+    const sig = signOutput(sha, name); // kolo 18 (obejit, OB18-02): podepsaná položka; schránka zakázky mimo složku agenta
+    if (sig) (l.sig ??= {})[sha] = sig;
+    vaultRecordOutput(dir, sha, name);
     const f = path.join(dir, LEDGER_FILE);
     const tmp = path.join(dir, `.${LEDGER_FILE}.${process.pid}.${Date.now().toString(36)}.tmp`);
     fs.writeFileSync(tmp, JSON.stringify(l) + "\n", { mode: 0o644 });
@@ -106,7 +110,8 @@ export function scanForeign(dir: string): ForeignScan {
   } catch {
     return res;
   }
-  const known = new Set(Object.keys(readLedger(root).files));
+  // kolo 18 (obejit, OB18-02): během zakázky platí jen otisky ze schránky zakázky (dopsaný otisk v záznamu nestačí)
+  const known = trustedOutputs(root) ?? new Set(Object.keys(readLedger(root).files));
   const exts = new Set<string>();
   const walk = (d: string, depth: number) => {
     let list: fs.Dirent[];

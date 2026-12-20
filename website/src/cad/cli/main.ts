@@ -219,12 +219,15 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     out: { kind: "dir", dir: outDir },
     resume,
     saveSession: !a.noSession, // vlna 25 kolo 4: i --formats none – další běh --resume relaci potřebuje (T04: ENOENT); kolo 5: overit jen ke čtení
+    ...(a.verifyOnly ? {} : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd)), // kolo 18 (OB18-05): zakázka ze značky
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
   };
   let ticker: ReturnType<typeof setInterval> | undefined;
   let inFlight: { line: number | null; op: string; at: number } | null = null;
+  const runRec = a.verifyOnly ? null : (await import("../w25obejit18/run-record")).runBegin(outDir); // kolo 18 (OB18-09): průběžný zápis běhu
   const onEvent = (e: ThreadEvent) => {
+    runRec?.event(e);
     if (e.t === "op-start") inFlight = { line: e.line, op: e.op, at: e.at };
     if (e.t === "op-end") inFlight = null;
     if (!a.progress) return;
@@ -249,6 +252,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   await thread.close(); // vlákno po zásahu hlídače už neběží; jinak řádný konec (i po odmítnutém požadavku)
   setLang(a.lang);
   if (outcome.kind === "failed") {
+    runRec?.end();
     io.stderr(`mncad: ${outcome.error}`);
     return 3;
   }
@@ -263,6 +267,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
   if (hb && !a.json) io.stdout(hb);
   for (const l of auto) io.stderr(l);
+  runRec?.end();
   return exitCodeFor(outcome);
 }
 
@@ -338,6 +343,9 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
     const before = rep.pending;
     const sent = await rep.flush(50);
     io.stdout(tr("odesláno {0} z {1} hlášení ve frontě", sent, before) + rep.lossNote()); // kolo 16 (hlas): zahozené / odložené nikdy tiše
+    // kolo 18 (obejit, OB18-01/04): i trvalé schránky zakázek mimo projekt
+    const fv = await (await import("../w25obejit18/report-vault")).flushVaults(io.env, cliVersion(io.entry));
+    if (fv.sent || fv.pending) io.stdout(tr("trvalá schránka zakázek: odesláno {0}, nedoručeno {1}", fv.sent, fv.pending));
     return sent === before ? 0 : 1;
   }
   const res = await reportRun(rep, frictionRun(a.text ?? "", a.lang), `nahlásit "${a.text ?? ""}"`, "cli");
@@ -355,7 +363,7 @@ async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
     // vlna 25 kit: odmítnuté obejití z háku agent kitu → fronta hlášení (cli/bypass-report.ts)
     const { reportBypass } = await import("./bypass-report");
     const dir = prepareOutDir(path.resolve(io.cwd, a.out ?? "mncad-out"));
-    const r = await reportBypass({ env: io.env, version: cliVersion(io.entry), dir, rule: a.bypass, tool: a.tool, uuid: () => crypto.randomUUID() });
+    const r = await reportBypass({ env: io.env, version: cliVersion(io.entry), dir, rule: a.bypass, tool: a.tool, ...(a.target !== undefined ? { target: a.target } : {}), uuid: () => crypto.randomUUID() });
     io.stderr(r.line);
     if (r.ok) io.stdout(JSON.stringify({ queued: r.queued, sent: r.sent, repeated: r.repeated }));
     return r.ok ? 0 : 1;
@@ -404,6 +412,7 @@ async function markJob(io: Io, r: { job: string; kind: string; file: string }, o
   // vlna 25 kolo 6: výstupní složka = --out (start --open dokumentu mimo ni nechá dokument na místě; značka i fronta hlášení dřív šly vedle něj)
   const report = (await import("../w25f/job-report-lock")).reportSnapshot(io.env, { version: cliVersion(io.entry), defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
   writeJobMarker(io.cwd, { job: r.job, kind: r.kind, out: out !== undefined ? path.resolve(io.cwd, out) : path.dirname(file), file, cli: cliPath(io.entry), node: process.execPath, started: new Date().toISOString(), report });
+  if (report.ownUrl) io.stderr((await import("../w25obejit18/start-vault")).ownUrlNotice(r.job)); // kolo 18 (OB18-01)
 }
 
 async function cmdHelp(topic: string[], io: Io): Promise<number> {
@@ -432,6 +441,17 @@ async function cmdHelp(topic: string[], io: Io): Promise<number> {
 
 /** Celý příkaz `mncad …`; vrací kód ukončení (volající ho nastaví do `process.exitCode`). */
 export async function main(argv: string[], io: Io): Promise<number> {
+  const code = await mainInner(argv, io);
+  // kolo 18 (obejit, OB18-11): chyba použití (kód 3) během zakázky se nahlásí (start hlásí kit.marker-overwrite sám)
+  if (code === 3 && !["start", "help", "version", "kit", "mcp", "serve"].includes(argv[0] ?? "")) {
+    const i = argv.findIndex((x) => x === "--out" || x.startsWith("--out="));
+    const out = i < 0 ? undefined : argv[i].includes("=") ? argv[i].slice(6) : argv[i + 1];
+    for (const l of await (await import("../w25obejit18/on-call")).usageOnCall(io, argv, cliVersion(io.entry), out)) io.stderr(l);
+  }
+  return code;
+}
+
+async function mainInner(argv: string[], io: Io): Promise<number> {
   let args: CliArgs;
   setLang((io.env.MNCAD_LANG as JobInit["lang"]) ?? "cs");
   try {
@@ -447,6 +467,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
   try {
     // vlna 25 kolo 3 (hook): během zakázky každé volání ověří otisk nastavení Claude Code a háku kitu (w25hook/kit-hook-check.ts)
     if (!["help", "version", "end", "kit", "start", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
+    // kolo 18 (obejit, OB18-09): běh ukončený bez protokolu (SIGKILL) dohledá další volání
+    if (!["help", "version", "kit", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25obejit18/on-call")).killedOnCall(io, args as { out?: unknown }, cliVersion(io.entry))) io.stderr(l);
     switch (args.cmd) {
       case "help":
         return await cmdHelp(args.topic, io);

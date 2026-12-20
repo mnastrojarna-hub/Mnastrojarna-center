@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { removeMarkerBackup, writeMarkerBackup } from "../w25jobfix/job-evidence";
 import { sealReport } from "../w25jobfix/job-seal";
 import { markerPaths } from "../w25msg4/marker-home";
+import { startVault } from "../w25obejit18/start-vault";
 
 export const JOB_MARKER = ".mncad-zakazka.json";
 
@@ -66,6 +67,7 @@ export function writeJobMarker(cwd: string, m: Omit<JobMarker, "v">): string {
   fs.writeFileSync(tmp, JSON.stringify(full, null, 2) + "\n");
   fs.renameSync(tmp, file);
   writeMarkerBackup(full);
+  startVault(full); // kolo 18 (obejit): trvalá schránka zakázky mimo složku agenta (w25obejit18/vault.ts)
   return file;
 }
 

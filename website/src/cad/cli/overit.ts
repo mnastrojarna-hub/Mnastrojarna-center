@@ -38,5 +38,8 @@ export async function cmdVerify(a: VerifyArgs, io: Io, run: (r: RunArgs, io: Io)
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   });
   if (code >= 3) return code;
+  // kolo 18 (obejit, OB18-07): nesoulad původu = podezření na obejití → hlášení
+  const rl = await (await import("../w25obejit18/verify-report")).reportVerify({ cwd: io.cwd, env: io.env, version: (await import("./main")).cliVersion(io.entry), output: files[0], text: out });
+  if (rl) io.stderr(rl);
   return /verdict["=:]+\s*"?native\b/.test(out) && !/origin\.(mismatch|not-latest)/.test(out) ? 0 : 1; // kolo 16 (CLI16-01): stará revize = 1
 }

@@ -13,6 +13,7 @@ import type { JobMarker } from "../cli/job-marker";
 import { activeJobFor, lockedReportTarget, REPORT_DISABLED_CODE, reportDisabledIssue, type LockedTarget } from "../w25f/job-report-lock";
 import { jobEvidence } from "./job-evidence";
 import { sealOk } from "./job-seal";
+import { jobForOut } from "../w25obejit18/vault";
 
 export const MARKER_MISSING_CODE = "kit.marker-missing";
 
@@ -62,7 +63,11 @@ export function jobForReport(cwd: string | undefined, dir: string | null): { job
     return { job: m, via: "marker", signals: [] };
   }
   const ev = jobEvidence(dir);
-  if (!ev) return { job: null, via: null, signals: [] };
+  if (!ev) {
+    // kolo 18 (obejit, OB18-04): značka, záloha i deník pryč – zakázku zná schránka mimo složku agenta
+    const vj = jobForOut(dir);
+    return vj ? { job: { v: 1, job: vj, kind: "?", out: dir ?? "", file: "", cli: "", node: "", started: "" }, via: "evidence", signals: ["job-vault"] } : { job: null, via: null, signals: [] };
+  }
   if (ev.backup) return { job: ev.backup, via: "backup", signals: ev.signals };
   // jen deník: zakázka bez snímku hlášení – jako značka starší verze (snímek = prostředí bez vypínačů)
   const synth: JobMarker = { v: 1, job: ev.job, kind: "?", out: dir ?? "", file: "", cli: "", node: "", started: "" };

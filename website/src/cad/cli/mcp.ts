@@ -315,6 +315,7 @@ export class NodeMcpEngine implements McpEngine {
       saveSession: true,
       allowEmpty: true,
       runId: `m${++this.runs}`,
+      ...(await import("../w25obejit18/agent-job")).agentJobReq(this.io.cwd), // kolo 18 (OB18-05): zakázka ze značky
       ...(o.jobOutputs ? { jobOutputs: true } : {}),
       ...(o.aliasPrior ? { aliasPrior: true } : {}),
     };

@@ -26,6 +26,7 @@ import { CAD_ISSUE_LIMITS, type CadIssueReport, type CadIssueRequest } from "./i
 import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
 import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
 import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
+import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -292,7 +293,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
     };
     out.push({ fp: fingerprint(code, feature, info.version, op), report, trigger: interrupt ? "interrupt" : stopped ? "stop" : e.level === "error" ? "error" : "warn" });
   }
-  return out;
+  // kolo 18 (obejit, AG1-17): opakované ⚠ téhož kódu v jednom běhu = jedno hlášení s počtem a všemi odlišnými popisy
+  return groupRepeatedWarnings(out, (code, steps) => fingerprint(code, "run-group", info.version, `${code} ${steps}`));
 }
 
 /** selhání nativní operace v běhu (podklad podezření na obejití): ✗ a STOP mimo zápis skriptu a hlášení */

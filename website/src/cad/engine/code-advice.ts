@@ -265,6 +265,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.dim-duplicate": A("týž rozměr je kótovaný dvakrát: jednu kótu smaž", "draw"),
   "share.stale": A("odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)", "outText"),
   "job.active": A("zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec", "job"),
+  "job.end-agent": A("zakázku ukončí člověk (mncad end): smaž řádek zakázka konec ze skriptu, předej výsledek (předat) a čekej", "job"),
   "job.script-repeated": A("opakovaný skript na otevřeném dokumentu by zdvojil prvky: navaž --resume a pošli jen nové řádky, nebo celý skript spusť bez --open do nového dokumentu", "job"),
   "job.none": A("bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení \"název\"", "job"),
   "origin.imported": A("import cizí geometrie (STEP, DXF, podklad) štítek NATIVNÍ nikdy nedostane: postav díl nativními příkazy MNCADu v zakázce; neumí-li to MNCAD, označ BLOKOVÁNO a nahlas", "origin"),
