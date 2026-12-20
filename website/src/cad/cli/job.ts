@@ -114,6 +114,8 @@ export type JobRequest = {
   allowEmpty?: boolean;
   /** id běhu (vlna 22, bod 12): `mncad run` = `r1`, `mncad serve` = id úlohy `j<n>` – `RunReport.run.id`, Σ `run=` */
   runId?: string;
+  /** kolo 18 (obejit, OB18-05): zakázka ze značky pracovní složky (`host.agentJob`) */
+  agentJob?: string;
   /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
   live?: LiveRunRequest;
   /** vlna 25 kolo 8 (jobfix): MCP `run` – v aktivní zakázce výstupy jako `mncad run --formats auto` (w25jobfix/mcp-job.ts) */
@@ -525,6 +527,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) };
   if (req.out.kind === "dir") host.outScan = outScanOf(req.out.dir); // vlna 25 kolo 4 (hook2): druhá linie proti obejití
+  if (req.agentJob) host.agentJob = req.agentJob; // kolo 18 (obejit, OB18-05)
   const rb = new ReportBuilder({ lang: req.lang, lines: scriptLines(req.script), strict: !!req.strict });
   // identita běhu (vlna 22, bod 12): id + revize vstupu (klíč dokumentu a revize modelu před během – relace / --resume)
   const run: RunStamp = { id: req.runId ?? "r1", inputRev: inputRevOf(ws.docKey(), ws.present()) };

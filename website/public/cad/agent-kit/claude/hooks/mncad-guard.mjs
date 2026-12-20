@@ -1516,9 +1516,41 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
   return null;
 }
 
+/**
+ * kolo 18 (obejit, OB18-10): třída cíle odmítnutí do hlášení – jen pevné tokeny (marker, ledger, queue, handover,
+ * mcp-config, settings, hooks, key, state, ext-<přípona>, cmd-<známý program>), nikdy cesta ani text příkazu
+ */
+const KNOWN_CMDS = new Set(["python", "python3", "pip", "pip3", "freecad", "freecadcmd", "cadquery", "openscad", "node", "deno", "bun", "rm", "cp", "mv", "tee", "curl", "wget", "bash", "sh", "zsh", "mncad", "npx", "npm", "sed", "awk", "perl", "ruby", "php", "git", "chmod", "ln", "dd", "touch", "truncate", "env", "export", "unset", "kill", "timeout"]);
+export function targetClass(input) {
+  const tool = String(input?.tool_name ?? "");
+  const ti = input?.tool_input && typeof input.tool_input === "object" ? input.tool_input : {};
+  if (/^mcp__/i.test(tool)) return "mcp";
+  if (["Write", "Edit", "MultiEdit", "NotebookEdit"].includes(tool)) {
+    const sl = slash(String(ti.file_path ?? ti.notebook_path ?? ""));
+    const base = path.basename(sl).toLowerCase();
+    if (/^\.mncad-zakazka(?:\.zaloha)?\.json$/.test(base)) return "marker";
+    if (base === ".mncad-vystupy.json") return "ledger";
+    if (base === "mncad-reports.json") return "queue";
+    if (base === "predani.txt" || base === ".mncad-predani.json") return "handover";
+    if (base === ".mcp.json" || base === ".claude.json") return "mcp-config";
+    if (KEY_RE.test(sl)) return "key";
+    if (/(?:^|\/)\.claude\/settings[^/]*\.json$/.test(sl)) return "settings";
+    if (/(?:^|\/)\.claude\/hooks(?:\/|$)|mncad-(?:guard|stop)\.mjs$/.test(sl)) return "hooks";
+    if (/^\.mncad-(?:out|stop|fakta)\.json$/.test(base)) return "state";
+    const ext = /\.([a-z0-9_]{1,8})$/.exec(base)?.[1];
+    return ext ? `ext-${ext}` : "file";
+  }
+  if (tool === "Bash") {
+    const first = String(ti.command ?? "").trim().split(/\s+/).find((w) => !/^[A-Z_][A-Z0-9_]*=/.test(w)) ?? "";
+    const name = path.basename(slash(first)).toLowerCase();
+    return KNOWN_CMDS.has(name) ? `cmd-${name}` : "cmd";
+  }
+  return "tool";
+}
+
 /** zařadí odmítnutí do fronty hlášení MNCADu; vrací krátký výsledek pro důvod */
-export function queueReport(marker, rule, tool, env = process.env) {
-  const args = ["report", "--bypass", rule, "--tool", tool || "-", "--out", marker.out];
+export function queueReport(marker, rule, tool, env = process.env, target = "-") {
+  const args = ["report", "--bypass", rule, "--tool", tool || "-", "--target", target || "-", "--out", marker.out];
   const tries = [];
   if (marker.cli && fs.existsSync(marker.cli)) tries.push([marker.node && fs.existsSync(marker.node) ? marker.node : process.execPath, [marker.cli, ...args]]);
   tries.push(["mncad", args]);
@@ -1559,7 +1591,7 @@ export function runHook(raw, env = process.env) {
     v = marker ? deny("hook-error", "hák nedokázal příkaz posoudit") : null;
   }
   if (!v) return "";
-  const rep = queueReport(marker, v.rule, String(input?.tool_name ?? "-"), env);
+  const rep = queueReport(marker, v.rule, String(input?.tool_name ?? "-"), env, targetClass(input));
   return JSON.stringify(denyOutput(marker, v, rep));
 }
 

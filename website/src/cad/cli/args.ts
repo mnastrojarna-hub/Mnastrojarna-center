@@ -91,7 +91,7 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
  * `mncad report`: `input` = hotové hlášení JSON (soubor nebo `-`); `text` = zádrhel od agenta (jako řádek `nahlásit "…"`);
  * `flush` = odeslat frontu neodeslaných hlášení z `--out`; `status` = stav automatického hlášení (vlna 25 hl)
  */
-export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string };
+export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string; /** kolo 18 (OB18-10): třída cíle odmítnutí háku */ target?: string };
 export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs;
 /** vlna 25 kolo 8 (r24s): `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MNCADu (w25h/answer-check.ts) */
 export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
@@ -303,15 +303,15 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "version", json: p.opts.has("json"), lang: langOpt(p) };
   }
   if (cmd === "report") {
-    const p = parseOpts(rest, { input: { kind: "value" }, lang: { kind: "value" }, out: { kind: "value" }, flush: { kind: "flag" }, status: { kind: "flag" }, bypass: { kind: "value" }, tool: { kind: "value" } }, "report");
-    const usage = 'mncad report --input <report.json|-> · mncad report "…" [--out DIR] · mncad report --flush|--status [--out DIR] · mncad report --bypass <pravidlo> [--tool <nástroj>] [--out DIR]';
+    const p = parseOpts(rest, { input: { kind: "value" }, lang: { kind: "value" }, out: { kind: "value" }, flush: { kind: "flag" }, status: { kind: "flag" }, bypass: { kind: "value" }, tool: { kind: "value" }, target: { kind: "value" } }, "report");
+    const usage = 'mncad report --input <report.json|-> · mncad report "…" [--out DIR] · mncad report --flush|--status [--out DIR] · mncad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]';
     const input = p.opts.get("input");
     const out = p.opts.has("out") ? String(p.opts.get("out")) : undefined;
     const text = p.pos.join(" ").trim();
     const modes = [input !== undefined, !!text, p.opts.has("flush"), p.opts.has("status"), p.opts.has("bypass")].filter(Boolean).length;
     if (modes !== 1) throw new UsageError(usage);
     // vlna 25 kit: odmítnuté obejití z háku agent kitu (cli/bypass-report.ts)
-    if (p.opts.has("bypass")) return { cmd: "report", bypass: String(p.opts.get("bypass")), ...(p.opts.has("tool") ? { tool: String(p.opts.get("tool")) } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
+    if (p.opts.has("bypass")) return { cmd: "report", bypass: String(p.opts.get("bypass")), ...(p.opts.has("tool") ? { tool: String(p.opts.get("tool")) } : {}), ...(p.opts.has("target") ? { target: String(p.opts.get("target")) } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
     if (input !== undefined) {
       if (typeof input !== "string" || !input.trim()) throw new UsageError(usage);
       return { cmd: "report", input, lang: langOpt(p) };
@@ -454,7 +454,7 @@ export function usageText(): string {
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',
     "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
     "  mncad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] · mncad kit [claude|codex|all] [--dir DIR] [--force] · mncad end",
-    '  mncad report --bypass <pravidlo> [--tool <nástroj>] [--out DIR]',
+    '  mncad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]',
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),
     tr("Výstupy: --out (výchozí ./mncad-out); --formats auto = STEP + .mncad hlavního dokumentu a PDF listů výkresu."),

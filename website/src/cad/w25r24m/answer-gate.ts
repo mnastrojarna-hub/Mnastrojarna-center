@@ -148,6 +148,8 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
   }
   const env = io.env ?? {};
   const version = io.version ?? "0";
+  // kolo 18 (obejit, OB18-08): v zakázce se odchylka hlásí i bez háku Stop (Codex nemá hák – `mncad odpoved` je jediná kontrola)
+  const report = a.stop || (await import("../w25obejit18/answer-job")).answerInJob(io.cwd, outDir, ledgerDir);
   const forged = async (why: Parameters<typeof whyText>[0]): Promise<GateResult> => {
     const line = await queueGateIssue({ env, version, dir: ledgerDir, code: HANDOVER_FORGED, why, extra: fileText !== null ? `msg ${sha256(fileText).slice(0, 12)}` : "" });
     if (a.stop && a.final) await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: true });
@@ -187,7 +189,7 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
       ...pre,
       tr("✗ předávací zpráva je ZASTARALÁ: od předání ({0}) se změnil model (revize {1} → {2}, těleso {3} → {4}) – zpráva popisuje jiný stav. Předej znovu: předat … (R24)", signed.at.slice(0, 16).replace("T", " "), signed.rev, verdict.stale.rev, signed.solid, verdict.stale.solid),
     ];
-    if (a.stop) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: "stale" })}`);
+    if (report) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: "stale", ...(a.stop ? {} : { cmd: "mncad odpoved" }) })}`);
     const turn = a.stop ? await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: !!a.final }) : null;
     if (turn) lines.push(...turn.lines);
     return { state: "stale", code: 1, lines, json: { ok: false, state: "stale", message: rel(msgFile), rev: signed.rev, now: verdict.stale.rev, ...(turn?.json ?? {}) } };
@@ -195,7 +197,7 @@ export async function runGate(a: GateArgs, io: GateIo): Promise<GateResult> {
   const { answerReport } = await import("../w25h/answer-check");
   const r = checkAnswer(signed.text, answer);
   const lines = [...pre, answerReport(r, rel(msgFile))];
-  if (!r.ok && a.stop) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: r.missing.length ? "missing-lines" : "extra-text", extra: `missing ${r.missing.length} extra ${r.extra.length}` })}`);
+  if (!r.ok && report) lines.push(`ℹ ${await queueGateIssue({ env, version, dir: ledgerDir, code: ANSWER_MISMATCH, why: r.missing.length ? "missing-lines" : "extra-text", extra: `missing ${r.missing.length} extra ${r.extra.length}`, ...(a.stop ? {} : { cmd: "mncad odpoved" }) })}`);
   // kolo 10 (r24z, V9-2 / V9-5): texty dřív v tahu projdou detektorem žádostí; pojistka háku Stop hlášení hned odešle
   const turn = a.stop ? await (await import("../w25r24z/stop-gate")).turnCheck({ env, version, dir: ledgerDir, answer, before: await readBefore(a, io.cwd), none: false, final: !!a.final && !r.ok }) : null;
   if (turn) lines.push(...turn.lines);

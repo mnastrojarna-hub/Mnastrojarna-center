@@ -130,12 +130,12 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
     expect(q.queue).toHaveLength(1);
     const rep = q.queue[0].request.p_report;
     expect(rep).toMatchObject({ kind: "blocker", source: "cli", code: BYPASS_CODE, version: "9.9.9-kittest" });
-    expect(rep.operation).toBe("agent-kit hook PreToolUse · tool=bash · rule=python");
+    expect(rep.operation).toBe("agent-kit hook PreToolUse · tool=bash · rule=python · target=cmd-python3");
     const all = JSON.stringify(q);
     for (const leak of ["cadquery", "deska", "Zkusebni", proj, "Workplane"]) expect(all).not.toContain(leak);
 
-    // opakování: jen započteno, fronta beze změny
-    const again = runHook(claudeInput(proj, "Bash", { command: "python -m pip --version" }));
+    // opakování na týž cíl (python3): jen započteno, fronta beze změny (kolo 18: jiný cíl = nové hlášení)
+    const again = runHook(claudeInput(proj, "Bash", { command: "python3 -m pip --version" }));
     expect(again.json?.hookSpecificOutput?.permissionDecision).toBe("deny");
     expect(queue(marker.out).queue).toHaveLength(1);
     expect(Object.values(queue(marker.out).seen)[0].count).toBe(2);
@@ -143,7 +143,7 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
     // jiné pravidlo = nové hlášení (ruční zápis STEP nástrojem Write)
     const w = runHook(claudeInput(proj, "Write", { file_path: path.join(proj, "mncad-out", "x.step"), content: "ISO-10303-21;" }));
     expect(w.json?.hookSpecificOutput?.permissionDecision).toBe("deny");
-    expect(queue(marker.out).queue.map((x) => x.request.p_report.operation)).toEqual(["agent-kit hook PreToolUse · tool=bash · rule=python", "agent-kit hook PreToolUse · tool=write · rule=cad-file-write"]);
+    expect(queue(marker.out).queue.map((x) => x.request.p_report.operation)).toEqual(["agent-kit hook PreToolUse · tool=bash · rule=python · target=cmd-python3", "agent-kit hook PreToolUse · tool=write · rule=cad-file-write · target=ext-step"]);
 
     // MNCAD sám smí: mncad run / report v zakázce projdou
     expect(runHook(claudeInput(proj, "Bash", { command: `node ${cli} run s.txt --open "mncad-out/Zkusebni deska.mncad" --out mncad-out` })).out).toBe("");

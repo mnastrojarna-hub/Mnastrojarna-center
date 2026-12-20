@@ -22,6 +22,7 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
   const now = ctx.host.now ? ctx.host.now() : Date.now();
   if (op.cmd.op === "start") {
     if (cur) throw new CodedError("job.active", [cur.id]);
+    if (ctx.host.agentJob) throw new CodedError("job.active", [ctx.host.agentJob]); // kolo 18 (OB18-05): značka zakázky ve složce agenta
     // první řádek deníku = nativní založení dokumentu, na kterém zakázka začíná (cad/job-genesis.ts – přehrání ho postaví)
     const job = withGenesis(newJob(op.cmd.kind, op.cmd.title, now), r.doc);
     r.doc = { ...r.doc, job };
@@ -36,6 +37,7 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
   const any = jobOf(r.doc);
   if (!any) throw new CodedError("job.none");
   if (op.cmd.op === "end") {
+    if (ctx.host.agentJob) throw new CodedError("job.end-agent", [ctx.host.agentJob]); // kolo 18 (OB18-05): konec jen člověk (mncad end)
     if (!cur) throw new CodedError("job.none");
     r.doc = { ...r.doc, job: { ...cur, ended: new Date(now).toISOString() } };
     r.changed = true;

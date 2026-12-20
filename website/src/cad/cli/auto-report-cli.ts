@@ -15,11 +15,12 @@ import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "../issue-report";
 import { tr } from "../i18n";
 import { jobReportLock } from "../w25jobfix/report-lock";
 import { withFileLock } from "../w25hlas16/file-lock";
+import { mirrorQueue } from "../w25obejit18/report-vault";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
 
 /** stav relace v souboru složky (zápis přes dočasný soubor a přejmenování, práva 0600) */
-export function fileStore(dir: string): AutoReportStore {
+export function fileStore(dir: string, mirror?: { url: string | null }): AutoReportStore {
   const file = path.join(dir, REPORT_STATE_FILE);
   return {
     load() {
@@ -35,6 +36,7 @@ export function fileStore(dir: string): AutoReportStore {
       const tmp = `${file}.${process.pid}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(s) + "\n", { mode: 0o600 });
       fs.renameSync(tmp, file);
+      if (mirror) mirrorQueue(dir, s, mirror.url); // kolo 18 (obejit, OB18-04): kopie fronty ve schránce zakázky mimo složku agenta
     },
     // kolo 16 (hlas, HL16-4): načíst → sloučit → zapsat pod zámkem souboru (souběžné procesy nad jednou složkou)
     transact(fn) {
@@ -70,7 +72,7 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
   const rep = new AutoReporter({
     source: o.source,
     version: o.version,
-    store: o.dir ? fileStore(o.dir) : memoryStore(),
+    store: o.dir ? fileStore(o.dir, { url }) : memoryStore(),
     transport: url ? (req) => submitCadIssue(req, { endpoint: url, timeoutMs: 8_000 }) : null,
     ...(target.reason ? { offlineReason: target.reason } : {}),
     uuid: () => crypto.randomUUID(),
