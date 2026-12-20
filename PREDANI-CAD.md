@@ -1,5 +1,7 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **20. 12. 2026 – další plán (vlna 26: rychlost a velké sestavy až GB, web × Supabase × server, testy, co zbývá z kola 19) je v [CAD-PLAN-VLNA-26.md](CAD-PLAN-VLNA-26.md).** První krok: dotestovat nasazenou verzi kola 19.
+>
 > **20. 12. 2026 – rozdělaná práce kol 18 a 19 je v [CAD-VLNA25-KOLO18-19.md](CAD-VLNA25-KOLO18-19.md)** (zadání stop kola 18, průzkum OB18/NS18, všechny nové chyby N19-01..24 od agentů a z fronty, přejímací testy, rozdělení do stop). Kdo přebírá, pokračuje podle něj.
 
 Tento soubor je **závazný plán pro pokračování**. Pracuj přesně podle něj, krok po kroku, v uvedeném pořadí.
