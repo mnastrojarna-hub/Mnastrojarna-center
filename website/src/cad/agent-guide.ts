@@ -10,8 +10,8 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 > v tabulce příkazů a v příručce:** \`nápověda hledat záložky\` (EN \`help search tabs\`, DE \`hilfe suchen registerkarten\`;
 > také \`nápověda <slova>\`), v CLI \`mncad help search <slova>\` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
-> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z \`předat\` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 9f57f3c8
+> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z \`předat\` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 5599b4e1
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -717,6 +717,7 @@ JSON → \`setDocument()\`. Prvek se zadává názvem v uvozovkách (\`"Díra 1"
 | \`smazat <prvek> […]\` (EN \`delete\` / \`remove\`, DE \`löschen\` / \`entfernen\`) | smaže konkrétní prvky; protokol vypíše prvky, které na ně odkazovaly (\`⚠ na smazané odkazují: Pole 1 (featureId)\`), a po výpočtu jejich ✗; \`smazat\` / \`smazat poslední\` = poslední prvek |
 | \`přejmenovat <prvek> na <název>\` (EN \`rename … to …\`, DE \`umbenennen … zu|in …\`) | nový název prvku |
 | \`přesunout <prvek> před|za <prvek>\` · \`… nahoru|dolů [N]\` · \`… na začátek|konec\` (EN \`move … before|after|up|down\`, DE \`verschieben … vor|nach|hoch|runter\`) | pořadí v historii; skica a jiné použité prvky musí zůstat **před** prvky, které je používají – jinak \`✗ … „Vysunutí 1“ používá „Skica 1“ (sketchId)\` a nic se nezmění |
+| \`strom\` · \`strom vrátit za "Skica 1"\` · \`strom vrátit před "Díra 1"\` · \`strom vrátit na začátek\` · \`strom na konec\` (EN \`tree\`, \`tree rollback after|before …\`, \`tree end\`; DE \`baum\`, \`baum zurück nach|vor …\`, \`baum ans ende\`) | **posuvník stromu** (červená čára v Historii, vzor ZW3D): model se staví jen po posuvník, prvky pod ním jsou vrácené (nesmazané, nepotlačené, ℹ \`vrácen\`); úpravy i nové prvky jdou na místo posuvníku a \`strom na konec\` dopočítá zbytek. Poloha se ukládá do .mncad, je v hlavičce \`J … roll=k/n\` a ve \`stav\`; export s vráceným posuvníkem = ⚠ \`out.rolled-back\`, výkres PRACOVNÍ, \`předat\` BLOKOVÁNO – před výstupem vždy \`strom na konec\` |
 | \`duplikovat <prvek> [jako "Název"]\` (EN \`duplicate … as\`, DE \`duplizieren … als\`) | kopie hned za originálem |
 | \`zpět [N]\` · \`znovu [N]\` (EN \`undo\` / \`redo\`, DE \`rückgängig\` / \`wiederherstellen\`) | **kroky historie** dokumentu jako Ctrl+Z / Ctrl+Y; jeden běh \`run\` (jeden vstup konzole) = jeden krok; dokument z katalogu a relace \`--resume\` historii nemají (✗ \`history.empty\` s radou – oprav prvek přímo). Pozor: dříve \`zpět\` mazalo poslední prvek – to je teď \`smazat poslední\` |
 | \`proměnná d = 20 [poznámka "…"]\` · \`proměnná h = d*1,5\` · \`proměnná smazat d\` · \`proměnné\` (EN \`variable|var\`, \`variables\`; DE \`variable\`, \`variablen\`) | proměnné dílu; chybný výraz (neznámá proměnná, cyklus) se nezapíše; \`proměnné\` vypíše hodnoty, chyby a vazby parametrů; smazání použité proměnné dosadí do vazeb její poslední hodnotu (model se nezmění) |
@@ -2378,11 +2379,12 @@ pro další jazyky): za \`#\` je jen desetimístný kód (\`code\`; base58 bez 0
 Dokument se v prohlížeči zašifruje (AES-256-GCM) a nahraje do úložiště na webu (\`/cad/share/\`); id v úložišti i klíč se
 z kódu odvodí pomalým výpočtem (PBKDF2, 1 200 000 iterací, ~0,3–1 s), kód se na server nikdy neposílá. S heslem se klíč
 odvodí z kódu + hesla – odkaz zůstává stejně krátký a samotný kód dokument neotevře. Platnost 1–90 dní, po ní se obsah
-smaže. Odkaz, který přestal platit (vypršel, odesílatel ho zneplatnil), už pod stejným kódem nikdy neožije – ani s jiným
+smaže; \`days: null\` (bez omezení) = uloženo trvale, dokud se odkaz nezneplatní (úložiště v ≥ 3, \`?ping\` \`"perm":true\`;
+starší skript úložiště → nejdelší platnost 90 dní a \`note\`). Odkaz, který přestal platit (vypršel, odesílatel ho zneplatnil), už pod stejným kódem nikdy neožije – ani s jiným
 obsahem. Sdílení potřebuje stránku na \`https://\` (na \`http://\` prohlížeč šifrování nedovolí; stránka se sdíleným
 odkazem na https přejde sama). \`mode: "store"\` = Supabase (je-li nastavené), \`"link"\` = celý dokument v odkazu
-(dlouhý, bez serveru). Když úložiště neodpovídá nebo je \`days: null\`, vrátí se \`mode: "link"\` a \`note\` říká proč.
-Velké modely (importovaný STEP) do 25 MB po kompresi; nad limit = výjimka s velikostí a limitem. **Tvary odkazu** (všechny
+(dlouhý, bez serveru). Přednost má vlastní úložiště webu (nejkratší odkaz), Supabase je záloha; když žádné úložiště
+neodpovídá, vrátí se \`mode: "link"\` a \`note\` říká proč. Velké modely (importovaný STEP) do 200 MB po kompresi (po částech); nad limit = výjimka s velikostí a limitem. **Tvary odkazu** (všechny
 otevřete \`page.goto(url)\`): \`/s#<KÓD>\` nebo \`/cad#<KÓD>\` (kód; \`/s\` jen přesměruje na \`/cad?kod=1\` a parametr
 z adresy hned zmizí), starší \`/cad#q=<id>.<klíč>\` (úložiště, klíč v odkazu – otevírá se dál), \`/cad#s=1d.…\` (dokument
 v odkazu), \`/cad#r=…\` (Supabase). Znaky přilepené za odkaz (tečka, závorka, uvozovky…) nevadí. Kód lze zadat i ručně:
@@ -3545,14 +3547,14 @@ díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5
 
 ## Automatické hlášení chyb a zádrhelů (\`nahlásit\`, EN \`issue\`, DE \`melden\`)
 
-Každé ✗, ⚠, STOP, pád výpočtu, překročení času i zrušení výpočtu MNCAD **sám** anonymizovaně nahlásí – v konzoli, v CLI
+Každé ✗, ⚠, STOP, pád výpočtu, překročení času i zrušení výpočtu MNCAD **sám** nahlásí (bez tajemství a kontaktů; zákaznické soubory se nepřikládají) – v konzoli, v CLI
 (\`mncad run\`, \`mncad serve\`) i přes \`window.mncad.run\` stejně (jedno místo: src/cad/auto-report.ts). Agent nic nepíše;
 obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STEP / BREP / STL / IGES) nebo převzatý list
 (DXF / PDF), MNCAD pozná a odešle blokaci \`bypass.suspected\` s kódem selhané operace.
 
 | Příkaz | Co dělá |
 | --- | --- |
-| \`nahlásit "popis zádrhele"\` (EN \`issue "…"\` / \`report "…"\`, DE \`melden "…"\`) | zádrh při obsluze → hlášení \`friction\` se stavem relace (počty těles a ploch, poslední kódy); bez názvů a čísel zakázek |
+| \`nahlásit "popis zádrhele"\` (EN \`issue "…"\` / \`report "…"\`, DE \`melden "…"\`) | zádrh při obsluze → hlášení \`friction\` se stavem relace (počty těles a ploch, poslední kódy); text beze změny, MNCAD zamaskuje jen tajemství a kontakty (tokeny, hesla, tajné části odkazů, e-maily, telefony, domovskou složku) |
 | \`nahlásit vyp\` · \`nahlásit zap\` · \`nahlásit stav\` | vypne / zapne / vypíše automatické hlášení (totéž \`nastavení hlášení vyp\`, GUI Nastavení → „Automaticky hlásit chyby MNCADu“) – vypnutí jen mimo zakázku, v zakázce odejde jako \`kit.report-disabled\` |
 | \`mncad run … --no-report\` · \`MNCAD_REPORT=0\` | vypnutí v CLI a \`mncad serve\` – jen mimo zakázku; během zakázky (po \`mncad start\`) se vypnutí ani změna \`MNCAD_REPORT_URL\` neuplatní a pokus odejde jako \`kit.report-disabled\` (platí nastavení ze startu); zakázku MNCAD pozná i bez značky \`.mncad-zakazka.json\` (záloha ve výstupní složce, deník, evidence výstupů, fronta) – smazaná značka odejde jako \`kit.marker-missing\` a vypínače dál neplatí |
 | \`mncad report "popis"\` · \`mncad report --flush\` · \`mncad report --status\` | zádrhel z příkazové řádky / odeslat frontu / stav (výchozí složka \`--out\`, jinak ./mncad-out); kód 0 i tehdy, když hlášení zůstalo bezpečně ve frontě (odejde příště), 1 jen když se zařadit nedá |
@@ -3560,8 +3562,8 @@ obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STE
 | \`mncad zprava [--out DIR] [--json]\` | R24 (kolo 9): znovu zapíše \`predani.txt\` z podepsaného deníku předání \`.mncad-predani.json\` (stejný otisk); upravenou nebo cizí zprávu \`mncad odpoved\` nepřijme (✗ + hlášení \`kit.handover-forged\`), zastaralou (model se od předání změnil) také ne – předej znovu; \`--stop\` volá hák Stop kitu (neúspěch = \`kit.answer-mismatch\`) |
 
 Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI), typ prvku, počty těles a volných ploch a
-příkaz s maskovanými názvy a řetězci (\`nový díl "*"\`, čísla zůstávají). **Nikdy** soubory, geometrii, názvy, odkazy,
-cesty ani osobní údaje. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
+řádek příkazu tak, jak byl napsán (\`poznámka "kalit na 54 HRC"\` zůstane celý). **Nikdy** soubory, geometrii ani celé
+protokoly; tajemství a kontakty (tokeny, hesla, tajné části odkazů, e-maily, telefony, domovskou složku) MNCAD zamaskuje. Volný text zádrhele (\`nahlásit "…"\`, \`mncad report "…"\`, MCP \`nahlasit\`, \`--input\`, formulář) odejde, jak ho agent napsal – technické údaje (materiály, úpravy, tolerance) i názvy zůstanou, maskují se jen tajemství a kontakty. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
 Neodeslané čeká ve frontě (CLI \`--out/mncad-reports.json\`, prohlížeč localStorage) a odejde příště. První odeslání
 vypíše ℹ oznámení; přísný běh končí řádkem \`NEHLÁŠENO: n\` – nula znamená, že každá chyba má potvrzené ID.
 V testech, CI, vývojových sestaveních a při \`npm run mncad\` ze zdrojového stromu se na skutečnou adresu nic neodesílá (jen fronta; vědomě odeslat \`MNCAD_REPORT=1\`). Formát: /cad/report-api.md.
@@ -4215,8 +4217,8 @@ symbolickým odkazem (ℹ \`out.renamed\`).
   - \`sdílet odkazem\` = celý dokument v adrese; delší než **4096 znaků** → ⚠ \`share.long-link\` – prohlížeč agenta
     v cloudu delší adresu odmítne, použijte \`sdílet úložiště\`.
   - Platnost: výchozí 10 dní; v úložišti nejvýš **90 dní** – \`sdílet 200 dní\` dá krátký odkaz s platností 90 dní a
-    ⚠ \`share.days-clamped\`. \`sdílet úložiště bez omezení\` = ✗ \`share.days-unlimited\` (bez dotazu na úložiště); bez
-    omezení jen \`sdílet odkazem bez omezení\` (nebo \`sdílet úložiště nebo odkaz bez omezení\` = dlouhý odkaz s ⚠).
+    ⚠ \`share.days-clamped\`. \`sdílet bez omezení\` / \`sdílet úložiště bez omezení\` = krátký odkaz uložený trvale
+    (dokud se nezneplatní); starší skript úložiště trvalé uložení neumí → platnost 90 dní a ⚠ \`share.days-unlimited\`.
     Úložiště, které při nahrávání přestane odpovídat (časový limit jako u \`… odkaz\`), je nedostupné úložiště: u
     \`sdílet úložiště\` ✗ \`share.store-unavailable\`, u výchozího \`sdílet\` dlouhý odkaz s ⚠ \`share.fallback-link\`.
   - Řádek \`O <url> exp=<YYYY-MM-DD|none> mode=self|store|link\` – režim podle skutečného výsledku: \`self\` = vlastní úložiště

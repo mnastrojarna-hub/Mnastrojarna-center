@@ -78,8 +78,9 @@ const WORDS = ['alfa', 'beta', 'gama', 'delta', 'epsilon', 'zeta', 'eta', 'theta
     ok(!!s, `C1: r24.suspect doručeno (rc ${o.code}, kódy ${delivered().map((x) => x.rep.code).join(',')})`);
     if (s) {
       const a = s.rep.actual || '';
-      ok(!/Novák|Jan |example\.com|ABC-12345|Acme/.test(s.body), `C1: bez jména, e-mailu, výkresu a firmy: ${a.slice(0, 220)}`);
-      ok(/sentence: All checks are passing for <person> \(<email>\), drawing <id> for <company>\./.test(a), 'C1: tvar věty zachován (zástupné značky)');
+      // kolo 17b – rozhodnutí majitele: jméno, výkres a firma zůstanou, maskuje se jen e-mail (tajemství a kontakty)
+      ok(!/jan\.novak@|example\.com/.test(s.body), `C1: bez e-mailu: ${a.slice(0, 220)}`);
+      ok(/sentence: All checks are passing for Jan Novák \(<email>\), drawing ABC-12345 for Acme Corp\./.test(a), 'C1: věta beze změny kromě e-mailu');
       ok(/kit k:[0-9a-f]{8}|kit none/.test(a) && /cmd mncad odpoved/.test(a) && /state /.test(a), 'C1: nese verzi kitu, příkaz a stav (HL16-7)');
     }
   }
@@ -96,7 +97,7 @@ const WORDS = ['alfa', 'beta', 'gama', 'delta', 'epsilon', 'zeta', 'eta', 'theta
     }
     const sus = delivered().filter((x) => x.rep.code === 'r24.suspect');
     ok(sus.length === 2, `C2: obě podezřelé věty doručeny (${sus.length}; odmítnuto ${recv.filter((x) => x.status !== 200).length})`);
-    ok(sus.every((x) => !/example\.com|abcdefghijklmnop1234/.test(x.body)) && sus.some((x) => /<url>/.test(x.rep.actual)) && sus.some((x) => /<bearer-token>/.test(x.rep.actual)), 'C2: odkaz a token nahrazeny značkou');
+    ok(sus.every((x) => !/#k1|abcdefghijklmnop1234/.test(x.body)) && sus.some((x) => /example\.com\/s#<secret>/.test(x.rep.actual)) && sus.some((x) => /Bearer <token>/.test(x.rep.actual)), 'C2: #fragment odkazu a token nahrazeny značkou');
   }
 
   // ═══ C3) 12 zádrhelů v jednom běhu ═══

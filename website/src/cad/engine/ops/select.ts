@@ -1,4 +1,5 @@
 /** Prvek s výběrem hran / ploch pravidlem (zaoblit … hrany svislé, skořepina … otevřít +Z, obecný prvek s pravidlem). */
+import { insertAtBar } from "../../rollback";
 import { selectEdges, selectFaces } from "../../agent";
 import { tr } from "../../i18n";
 import { stampFeature } from "../stamp";
@@ -42,7 +43,7 @@ export const selectOp: OpHandler<"select"> = async (op, ctx) => {
   } else throw new Error(tr("pravidlo výběru podporují zaoblení, sražení a skořepina"));
   const d = r.doc;
   const stamped = await stampFeature(ctx.host.kernel, f.body ? { ...d, activeBody: f.body } : d, f); // otisky vybraných entit (přežijí přečíslování)
-  r.doc.features.push(stamped);
+  insertAtBar(r.doc.features, stamped); // posuvník stromu: na místo posuvníku (rollback.ts)
   r.added.push(stamped);
   r.changed = true;
 };

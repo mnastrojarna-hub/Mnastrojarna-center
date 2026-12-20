@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { blobOf, embedBlobs, putBlob } from "./blobs";
 import { createShareLink, deflate, deriveShareCode, openErrorText, openShareLink, parseShareHash, probeSelfStore, resetShareProbe, revokeShare, selfStoreProbeError, shareCryptoOk, shareMessage } from "./share";
 import { emptyDoc, type CadDoc } from "./types";
+import { encodeQr } from "./qr";
 
 /**
  * Krátký odkaz přes vlastní úložiště na webu (/cad/share/, PHP) – klient proti napodobenému serveru (stejný protokol jako
@@ -29,7 +30,7 @@ const randomBytes = (n: number) => {
 
 type Entry = { data: Uint8Array; total: number; exp: number; del: string; done: boolean };
 /** napodobený PHP server: ping, nahrání po částech, stažení, 404/410, mazání tokenem, náhrobky (jednou použité id se nepřidělí znovu) */
-function mockServer(opts: { maxBytes?: number; chunkBytes?: number; down?: boolean; status?: number; /** starší skript: ?ping v = 1, id přiděluje server */ legacy?: boolean; /** kolik prvních založení s id od klienta skončí 409 */ taken?: number } = {}) {
+function mockServer(opts: { maxBytes?: number; chunkBytes?: number; down?: boolean; status?: number; /** starší skript: ?ping v = 1, id přiděluje server */ legacy?: boolean; /** kolik prvních založení s id od klienta skončí 409 */ taken?: number; /** skript v2 bez trvalého uložení (days=0 → 400) */ noPerm?: boolean } = {}) {
   const maxBytes = opts.maxBytes ?? 25 * 1024 * 1024;
   const chunkBytes = opts.chunkBytes ?? 8 * 1024 * 1024;
   const db = new Map<string, Entry>();
@@ -48,19 +49,20 @@ function mockServer(opts: { maxBytes?: number; chunkBytes?: number; down?: boole
     if (opts.down) throw new TypeError("fetch failed");
     if (!String(input).startsWith(STORE)) return new Response("not found", { status: 404, headers: { "content-type": "text/html" } });
     const q = url.searchParams;
-    if (method === "GET" && q.has("ping")) return json(200, { ok: true, v: opts.legacy ? 1 : 2, max_bytes: maxBytes, chunk_bytes: chunkBytes, max_days: 90 });
+    if (method === "GET" && q.has("ping")) return json(200, { ok: true, v: opts.legacy ? 1 : opts.noPerm ? 2 : 3, max_bytes: maxBytes, chunk_bytes: chunkBytes, max_days: 90, ...(opts.legacy || opts.noPerm ? {} : { perm: true }) });
     if (opts.status) return json(opts.status, { ok: false, error: "x" });
     if (method === "POST" && (!q.has("id") || (!q.has("offset") && q.has("days") && !opts.legacy))) {
       expect(headers["Content-Type"]).toBe("application/octet-stream");
       const total = Number(q.get("total"));
       const days = Number(q.get("days"));
-      if (!(days >= 1 && days <= 90)) return json(400, { error: "invalid_days" });
+      const perm = days === 0 && !opts.legacy && !opts.noPerm;
+      if (!perm && !(days >= 1 && days <= 90)) return json(400, { error: "invalid_days" });
       if (total > maxBytes || body.length > chunkBytes) return json(413, { error: "too_large", max_bytes: maxBytes });
       const given = q.get("id");
       if (given !== null && !/^[1-9A-HJ-NP-Za-km-z]{11}$/.test(given)) return json(400, { error: "invalid_id" });
       if (given !== null && (db.has(given) || dead.has(given) || taken-- > 0)) return json(409, { error: "id_taken" });
       const id = given ?? "Ab" + String(++n).padStart(8, "0");
-      const e: Entry = { data: body, total, exp: Math.floor(Date.now() / 1000) + days * 86400, del: "tok" + "x".repeat(20) + n, done: body.length === total };
+      const e: Entry = { data: body, total, exp: perm ? 0 : Math.floor(Date.now() / 1000) + days * 86400, del: "tok" + "x".repeat(20) + n, done: body.length === total };
       db.set(id, e);
       return json(201, { id, del: e.del, exp: e.exp, size: body.length, done: e.done });
     }
@@ -83,7 +85,7 @@ function mockServer(opts: { maxBytes?: number; chunkBytes?: number; down?: boole
       const e = db.get(id);
       if (!e && dead.has(id)) return dead.get(id) === null ? json(410, { error: "revoked" }) : json(410, { error: "expired", exp: dead.get(id) });
       if (!e || !e.done) return json(404, { error: "not_found" });
-      if (e.exp * 1000 < Date.now()) {
+      if (e.exp && e.exp * 1000 < Date.now()) {
         db.delete(id);
         dead.set(id, e.exp);
         return json(410, { error: "expired", exp: e.exp });
@@ -505,16 +507,43 @@ describe("výběr úložiště a návrat k odkazu", () => {
     expect(selfStoreProbeError()).toBe("");
   });
 
-  it("síťová chyba nebo limit požadavků při nahrání → odkaz s důvodem; bez omezení platnosti → odkaz s důvodem", async () => {
+  it("síťová chyba nebo limit požadavků při nahrání → odkaz s důvodem", async () => {
     mockServer({ status: 429 });
     const r = await createShareLink(sample(), { days: 10, base: BASE });
     expect(r.mode).toBe("link");
     expect(r.note).toMatch(/limit za hodinu/);
-    resetShareProbe();
-    mockServer();
+  });
+
+  it("kolo 17e: bez omezení platnosti → krátký odkaz s kódem, uložený trvale (days=0); otevře se, zneplatnit jde", async () => {
+    const { calls, db } = mockServer();
     const n = await createShareLink(sample(), { days: null, base: BASE });
-    expect(n.mode).toBe("link");
-    expect(n.note).toMatch(/Bez omezení platnosti/);
+    expect(n.mode).toBe("self");
+    expect(n.exp).toBeNull();
+    expect(n.note).toBeUndefined();
+    expect(n.url).toMatch(SHORT_RE);
+    expect(n.url.length).toBeLessThanOrEqual(40);
+    expect(encodeQr(n.url, "M").version).toBeLessThanOrEqual(3);
+    const up = calls.find((c) => c.method === "POST")!;
+    expect(new URL(up.url).searchParams.get("days")).toBe("0");
+    expect(db.get(n.id!)!.exp).toBe(0);
+    const o = await openShareLink(parseShareHash(n.url.slice(n.url.indexOf("#")))!);
+    expect(o.ok && o.payload.doc.name).toBe("Příruba DN50");
+    expect(o.ok && o.payload.exp).toBeNull();
+    expect(await revokeShare(n)).toBe(true);
+    resetShareProbe();
+    const gone = await openShareLink(parseShareHash(n.url.slice(n.url.indexOf("#")))!);
+    expect(gone.ok ? "ok" : gone.reason).toBe("revoked");
+  });
+
+  it("kolo 17e: starší skript úložiště bez trvalého uložení → krátký odkaz na max_days a pravdivá poznámka (ne dokument v odkazu)", async () => {
+    const { calls } = mockServer({ noPerm: true });
+    const n = await createShareLink(sample(), { days: null, base: BASE });
+    expect(n.mode).toBe("self");
+    expect(n.url.length).toBeLessThanOrEqual(40);
+    expect(Math.round((n.exp! - Date.now()) / 86_400_000)).toBe(90);
+    expect(new URL(calls.find((c) => c.method === "POST")!.url).searchParams.get("days")).toBe("90");
+    expect(n.note).toMatch(/starší verze a trvalé uložení neumí – odkaz platí 90 dní/);
+    expect(n.note).not.toMatch(/celý|odkazu \(dlouhý/);
   });
 
   it("vynucený režim: self bez serveru = chyba; store bez Supabase = vlastní úložiště; link = v odkazu", async () => {
@@ -526,7 +555,7 @@ describe("výběr úložiště a návrat k odkazu", () => {
     expect((await createShareLink(sample(), { days: 10, base: BASE, mode: "link" })).mode).toBe("link");
   });
 
-  it("Supabase má přednost; když selže, použije se vlastní úložiště", async () => {
+  it("kolo 17e: vlastní úložiště má přednost (nejkratší odkaz); Supabase je jen záloha, když vlastní nejde", async () => {
     process.env.NEXT_PUBLIC_CAD_SHARE_URL = "https://abc.supabase.co";
     process.env.NEXT_PUBLIC_CAD_SHARE_KEY = "anon";
     try {
@@ -541,11 +570,27 @@ describe("výběr úložiště a návrat k odkazu", () => {
         return inner(input, init);
       });
       const r1 = await createShareLink(sample(), { days: 10, base: BASE });
-      expect(r1.mode).toBe("store");
+      expect(r1.mode).toBe("self");
+      expect(r1.url.length).toBeLessThanOrEqual(40);
+      expect(supa.length).toBe(0);
+      // vlastní úložiště zápis odmítá (limit za hodinu) → Supabase, s pravdivým důvodem
+      fetchMock.mockImplementation(async (input: string, init?: RequestInit) => {
+        if (String(input).includes("supabase.co")) {
+          supa.push(String(input));
+          return new Response("{}", { status: 200 });
+        }
+        if ((init?.method ?? "GET").toUpperCase() === "POST") return new Response(JSON.stringify({ ok: false, error: "rate_limited" }), { status: 429, headers: { "content-type": "application/json" } });
+        return inner(input, init);
+      });
+      const r2 = await createShareLink(sample(), { days: null, base: BASE });
+      expect(r2.mode).toBe("store");
       expect(supa.length).toBe(1);
-      fetchMock.mockImplementation(async (input: string, init?: RequestInit) => (String(input).includes("supabase.co") ? new Response("{}", { status: 500 }) : inner(input, init)));
-      const r2 = await createShareLink(sample(), { days: 10, base: BASE });
-      expect(r2.mode).toBe("self");
+      expect(r2.note).toMatch(/limit za hodinu/);
+      expect(r2.note).toMatch(/Záložní úložiště trvalé uložení neumí – odkaz platí 90 dní/);
+      // vlastní úložiště neodpovídá vůbec → Supabase
+      resetShareProbe();
+      fetchMock.mockImplementation(async (input: string) => (String(input).includes("supabase.co") ? new Response("{}", { status: 200 }) : new Response("x", { status: 404, headers: { "content-type": "text/html" } })));
+      expect((await createShareLink(sample(), { days: 10, base: BASE })).mode).toBe("store");
     } finally {
       delete process.env.NEXT_PUBLIC_CAD_SHARE_URL;
       delete process.env.NEXT_PUBLIC_CAD_SHARE_KEY;

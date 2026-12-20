@@ -9,7 +9,8 @@ describe("msg4 (3): anonymizace nenahradí slovo CHYBÍ hvězdičkou", () => {
     expect(maskCommand("SCHÄTZUNG 0, FEHLT 1, OHNE QUELLE 1")).toBe("SCHÄTZUNG 0, FEHLT 1, OHNE QUELLE 1");
     expect(maskCommand("Stav: K POTVRZENÍ")).toBe("Stav: K POTVRZENÍ");
   });
-  it("jména a slova mimo slovník se dál maskují", () => {
-    expect(maskCommand('CHYBÍ Novák Zelenková "Tajný díl"')).toBe('CHYBÍ * * "*"');
+  it("kolo 17c (rozhodnutí majitele): jména a text v uvozovkách zůstanou, maskují se jen tajemství a kontakty", () => {
+    expect(maskCommand('CHYBÍ Novák Zelenková "Tajný díl"')).toBe('CHYBÍ Novák Zelenková "Tajný díl"');
+    expect(maskCommand('CHYBÍ novak@example.cz "Tajný díl"')).toBe('CHYBÍ <email> "Tajný díl"');
   });
 });

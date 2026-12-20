@@ -50,6 +50,8 @@ export const CODES = [
   // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mncad se zapíše, objemové výstupy ne
   { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
   { code: "out.not-built", level: "warn", key: "model se nepostavil (✗ prvek v protokolu) – nezapsáno: {0}" },
+  // kolo 18 (rollback.ts): výstup z modelu s vráceným posuvníkem stromu nesmí tiše vyjít jako úplný
+  { code: "out.rolled-back", level: "warn", key: "model je vrácen posuvníkem stromu {0} – výstup „{1}“ nese jen prvky nad posuvníkem; posuňte posuvník na konec (strom na konec)" },
   { code: "share.rejected", level: "error", key: "úložiště odkazů odmítlo zápis: {0}" },
   { code: "share.fallback-link", level: "warn", key: "krátký odkaz se nepodařil – použit dlouhý odkaz" },
   { code: "share.uncompressed", level: "note", key: "odkaz není komprimovaný (prostředí neumí deflate-raw)" },
@@ -62,7 +64,7 @@ export const CODES = [
   { code: "share.store-unavailable", level: "error", key: "úložiště krátkých odkazů není dostupné: {0}" },
   { code: "share.long-link", level: "warn", key: "odkaz má {0} znaků – prohlížeč agenta v cloudu přijme nejvýš 4096; krátký odkaz dá „sdílet úložiště“" },
   { code: "share.days-clamped", level: "warn", key: "platnost odkazu zkrácena na {0} dní – úložiště dovolí nejvýš {0} (zadáno {1})" },
-  { code: "share.days-unlimited", level: "error", key: "odkaz v úložišti musí mít omezenou platnost 1–{0} dní – zadejte „dní N“, nebo dlouhý odkaz „sdílet odkazem bez omezení“" },
+  { code: "share.days-unlimited", level: "warn", key: "úložiště trvalé uložení neumí (starší skript na webu nebo Supabase) – odkaz platí {0} dní; pro odkaz bez omezení nahrajte na web aktuální složku cad/share/" },
   { code: "out.check-failed", level: "warn", key: "kontrola souboru: {0}" },
   // vlna 22, bod 22a (fáze 2): soubor STEP / BREP po zpětném načtení neprojde přesnou kontrolou platnosti; od vlny 24 kola 4
   // (TG2-PRESNA-KONTROLA) ✗ – vadný výstup se nevydá jako ✓ ani jako ⚠ „k ověření“
@@ -306,9 +308,9 @@ export const CODES = [
   // sdílený odkaz (vlna 24, R20 – engine/share-out.ts): snímek v odkazu je starší než dokument
   { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── automatické hlášení a zádrhel od agenta (vlna 25 hl – agent-issue.ts, auto-report.ts) ──
-  { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako anonymizované hlášení: {0}", short: true },
+  { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako hlášení bez tajemství a kontaktů: {0}", short: true },
   { code: "report.off", level: "note", key: "vypnutí automatického hlášení chyb: mimo zakázku platí do „nahlásit zap“, během zakázky se neuplatní (kit.report-disabled)", short: true },
-  { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde anonymizovaně (vypnout: nahlásit vyp)", short: true },
+  { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde bez tajemství a kontaktů (vypnout: nahlásit vyp)", short: true },
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
   { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },

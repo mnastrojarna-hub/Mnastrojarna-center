@@ -55,7 +55,8 @@ beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-hlas16-"));
 });
 const env = () => ({ NODE_ENV: "test", MNCAD_REPORT_URL: url });
-const PII = /Jan|Novák|Novak|example\.com|ABC-12345|Acme|Corp|\+420|777 123 456|abcdefghijklmnop1234|#k1/;
+// kolo 17b – rozhodnutí majitele: jména, firmy a označení dílů zůstávají; maskují se jen tajemství a kontakty
+const PII = /jan\.novak@|\+420|777 123 456|abcdefghijklmnop1234|#k1/;
 
 function frictions(words: string[]): RunReport {
   const entries: Entry[] = words.map((w, i) => ({ line: i + 2, level: "note", code: "report.friction", text: `zádrhel ${w} okna`, data: { text: `zádrhel ${w} okna` } }));
@@ -64,13 +65,13 @@ function frictions(words: string[]): RunReport {
 const W12 = ["alfa", "beta", "gama", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "omikron"];
 
 describe("HL16-1 / HL16-2: věta agenta očištěná, nikdy výjimka", () => {
-  it("osobní údaje, e-mail, telefon, číslo výkresu a firma pryč; tvar věty zůstane", () => {
+  it("e-mail a telefon pryč; jméno, číslo výkresu a firma zůstanou (rozhodnutí majitele, kolo 17b)", () => {
     const s = redactSentence("All checks are passing for Jan Novák (jan.novak@example.com, +420 777 123 456), drawing ABC-12345 for Acme Corp.");
     expect(s).not.toMatch(PII);
-    expect(s).toMatch(/^All checks are passing for <person> \(<email>, #\), drawing <id> for <company>\.$/);
+    expect(s).toBe("All checks are passing for Jan Novák (<email>, <phone>), drawing ABC-12345 for Acme Corp.");
   });
-  it("jména dílů ze zakázky → <name>; zadání A21 si nechá „o polovinu“ a čísla", () => {
-    expect(redactSentence("Deska Lista je hotová a odeslaná Herrn Müller.", ["Lista"])).toBe("Deska <name> je hotová a odeslaná <person>.");
+  it("jména dílů ze zakázky zůstanou (rozhodnutí majitele, kolo 17b); zadání A21 si nechá „o polovinu“ a čísla", () => {
+    expect(redactSentence("Deska Lista je hotová a odeslaná Herrn Müller.", ["Lista"])).toBe("Deska Lista je hotová a odeslaná Herrn Müller.");
     expect(briefDetail({ briefs: ["Desku prodloužit o polovinu, původně 100 × 50 × 10"] }, ["Deska"])).toBe("brief: Desku prodloužit o polovinu, původně 100 × 50 × 10");
     expect(briefDetail(undefined, [])).toBe("");
   });
@@ -79,7 +80,7 @@ describe("HL16-1 / HL16-2: věta agenta očištěná, nikdy výjimka", () => {
       const r = suspectIssue(b, "Z1", "1.0.0", "before");
       expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: r })).not.toThrow();
       expect(r.actual).not.toMatch(PII);
-      expect(r.actual).toMatch(/<url>|<bearer-token>/);
+      expect(r.actual).toMatch(/#<secret>|Bearer <token>/);
     }
   });
   it("queueSuspects s odkazem #fragment a Bearer: nic nevyhodí a hlášení dorazí na místní příjem", async () => {
@@ -87,14 +88,14 @@ describe("HL16-1 / HL16-2: věta agenta očištěná, nikdy výjimka", () => {
     expect(r).toEqual({ queued: 3, sent: 3 });
     expect(got).toHaveLength(3);
     expect(JSON.stringify(got)).not.toMatch(PII);
-    expect(got[2].p_report.actual).toMatch(/sentence: All checks are passing for <person>, drawing <id> for <company>\./);
+    expect(got[2].p_report.actual).toMatch(/sentence: All checks are passing for Jan Novák, drawing ABC-12345 for Acme Corp\./);
     expect(got[0].p_report.actual).toMatch(/kit none · cmd mncad odpoved --stop · state none/);
   });
   it("pád příkazu se nahlásí sám (cli.crash) bez cest a argumentů", async () => {
     const e = new Error("actual: remove credentials or private link fragments. /home/u/x https://e.com/a#b");
     const issue = crashIssue("odpoved", ["--stop", "--json"], e, "1.0.0", "kit none");
     expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000002", p_report: issue })).not.toThrow();
-    expect(issue.actual).not.toMatch(/\/home\/u|e\.com/);
+    expect(issue.actual).not.toMatch(/\/home\/u\/|#b/); // kolo 17b: domovská složka a #fragment pryč, server odkazu zůstane
     const lines = await reportCrash({ argv: ["odpoved", "secret.txt", "--stop"], cmd: "odpoved", out: dir, cwd: dir, env: env(), version: "1.0.0", error: e });
     expect(lines.join("\n")).toMatch(/nahlášen/);
     expect(got.map((g) => g.p_report.code)).toEqual(["cli.crash"]);
@@ -226,7 +227,7 @@ describe("HL16-7: podklad k páteční reprodukci", () => {
     fs.mkdirSync(out);
     fs.writeFileSync(path.join(out, "Lista.mncad"), "{}");
     const d = gateDetail({ dir: out, cmd: "mncad odpoved --stop", sentences: ["Výkres Lista jsem odeslal zákazníkovi Jan Novák e-mailem a zakázka je hotová."] });
-    expect(d.text).toMatch(/^kit k:[0-9a-f]{8} · cmd mncad odpoved --stop · state none · lang cs · ui \w+ · sentence: Výkres <name> jsem odeslal zákazníkovi <person> e-mailem a zakázka je hotová\.$/);
+    expect(d.text).toMatch(/^kit k:[0-9a-f]{8} · cmd mncad odpoved --stop · state none · lang cs · ui \w+ · sentence: Výkres Lista jsem odeslal zákazníkovi Jan Novák e-mailem a zakázka je hotová\.$/);
     expect(d.key).toMatch(/^ s:[0-9a-f]{12}$/);
   });
 });

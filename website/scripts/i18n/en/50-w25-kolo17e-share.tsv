@@ -1,0 +1,5 @@
+# vlna 25, kolo 17e: krátký odkaz vždy (trvalé uložení „bez omezení“)
+Bez omezení: dokument zůstane v úložišti, dokud odkaz nezneplatníte.	No expiry: the document stays in the store until you revoke the link.
+Úložiště na webu je starší verze a trvalé uložení neumí – odkaz platí {0} dní. Pro odkaz bez omezení nahrajte na web aktuální složku cad/share/.	The store on the website is an older version and cannot keep links permanently – the link is valid for {0} days. For a link without expiry, upload the current cad/share/ folder to the website.
+Záložní úložiště trvalé uložení neumí – odkaz platí {0} dní.	The backup store cannot keep links permanently – the link is valid for {0} days.
+zašifrováno v úložišti bez omezení platnosti, klíč je jen v odkazu	encrypted in the store with no expiry, the key is only in the link

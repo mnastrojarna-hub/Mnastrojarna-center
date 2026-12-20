@@ -72,7 +72,7 @@ export function useCoarsePointer(): boolean {
  * Štítek roviny skici a na úzkém displeji (< 1024 px, kde je tlačítko Správce historie vlevo nahoře) plovoucí lišta
  * Zavřít / Dokončit skicu vpravo nahoře – lišta uchopení je o řádek níž (sketcher.tsx), nic se nepřekrývá.
  */
-export function SketchBadgeBar({ label, finishLabel, onClose, onFinish, hidden }: { label: string; finishLabel: string; onClose: () => void; onFinish: () => void; hidden?: boolean }) {
+export function SketchBadgeBar({ label, finishLabel, onClose, onFinish, hidden, onFit }: { label: string; finishLabel: string; onClose: () => void; onFinish: () => void; hidden?: boolean; /** kolo 17b (mask): Zobrazit vše skicy */ onFit?: () => void }) {
   return (
     <>
       <div data-sketch-badge className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded bg-[#2563eb] px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white shadow-lg max-lg:hidden">
@@ -80,6 +80,12 @@ export function SketchBadgeBar({ label, finishLabel, onClose, onFinish, hidden }
       </div>
       <div data-sketch-narrow-bar className={cn("absolute right-3 top-3 z-30 flex items-center gap-1.5 lg:hidden", hidden && "hidden")} onPointerDown={(e) => e.stopPropagation()}>
         <span className="pointer-events-none rounded bg-[#2563eb] px-2 py-1 font-mono text-[10.5px] uppercase tracking-wider text-white shadow">{label}</span>
+        {/* kolo 17b (mask): předvolba pohledu skici na telefonu – 3D krychle pohledů je pod skicou skrytá (sketchViewCube) */}
+        {onFit && (
+          <button type="button" onClick={onFit} data-sketch-fit-narrow title={tr("Zobrazit vše")} aria-label={tr("Zobrazit vše")} className="grid h-[30px] w-[30px] place-items-center rounded border border-[#cfd6de] bg-white text-[14px] leading-none shadow-sm">
+            ⤢
+          </button>
+        )}
         <button type="button" onClick={onClose} data-sketch-close-narrow className="rounded border border-[#cfd6de] bg-white px-2.5 py-1.5 text-[12px] shadow-sm">
           {tr("Zavřít")}
         </button>
@@ -90,3 +96,11 @@ export function SketchBadgeBar({ label, finishLabel, onClose, onFinish, hidden }
     </>
   );
 }
+
+/**
+ * Kolo 17b (mask, P3 z ověření kola 16): ve skice leží přes 3D okno neprůhledný skicář, takže krychle pohledů („Pohled:
+ * Přední…“) pod ním nic neukazuje a na telefonu byla navíc schovaná pod lištou skici (dotyk ji netrefil, čtečka ji
+ * nabízela). Ve skice se krychle skryje (není vidět, není zaměřitelná) a pohled skici ovládá Zobrazit vše v liště skici;
+ * po Zavřít / Dokončit je krychle zpět a dosažitelná.
+ */
+export const sketchViewCube = (show: boolean | undefined, sketching: boolean): boolean => show !== false && !sketching;

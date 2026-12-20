@@ -13,6 +13,7 @@
  * Čisté funkce bez prohlížeče (testovatelné v Node); co potřebuje jádro (topologie pro pravidla, otisky výběru, hrany modelu),
  * dostanou jako rozhraní `EditKernel`. Slova příkazů platí česky, anglicky i německy bez ohledu na jazyk rozhraní.
  */
+import { moveAcrossBar, rollIndex, rollText, setRollIndex } from "./rollback";
 import { addWithAutoClose } from "./poly-close";
 import { SELECTION_WORDS } from "./agent-select";
 import { UNDERLAY_HEADS, applyUnderlay, parseUnderlay, type UnderlayCmd } from "./agent-underlay";
@@ -47,6 +48,11 @@ export type EditCmd =
   | { kind: "rename"; target: string; name: string }
   | { kind: "move"; target: string; where: MoveWhere }
   | { kind: "duplicate"; target: string; name?: string }
+  /**
+   * posuvník stromu (kolo 18, rollback.ts): `strom` (výpis), `strom vrátit za|před <prvek>`, `strom vrátit na začátek`,
+   * `strom na konec` – model se staví jen po posuvník, prvky pod ním jsou vrácené (ne smazané ani potlačené)
+   */
+  | { kind: "rollback"; to: { kind: "after" | "before"; ref: string } | { kind: "start" } | { kind: "end" } | { kind: "show" } }
   /** skutečná historie dokumentu (provádí aplikace přes `histStep`) */
   | { kind: "undo" | "redo"; n: number }
   | { kind: "var"; name: string; expr: string; note?: string }
@@ -209,6 +215,10 @@ const DOWN = W("dolů", "dolu", "níž", "niz", "níže", "nize", "down", "runte
 const START = W("začátek", "zacatek", "na začátek", "na zacatek", "start", "to start", "anfang", "an anfang", "an den anfang");
 const END = W("konec", "na konec", "end", "to end", "ende", "ans ende", "an das ende");
 
+const TREE = W("strom", "tree", "baum", "featuretree", "historie-strom");
+const ROLL = W("vrátit", "vratit", "vrať", "vrat", "rollback", "roll", "zurück", "zurueck", "zurücksetzen", "zuruecksetzen", "zurückrollen", "zurueckrollen");
+const TREE_END = W("konec", "na konec", "end", "to end", "ende", "ans ende", "an das ende", "dokončit", "dokoncit", "vše", "vse", "all", "alle");
+
 /** položka skici v příkazu smazat: entita e3, vazba v1, kóta k2 */
 const SKETCH_ITEM = /^(e\d+|v\d+|k\d+)$/i;
 
@@ -235,6 +245,7 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
     return { cmd: { kind: "openSketch", name, target: { id: "", line: lineNo } }, block: "open", ...(q[3]?.trim() ? { entities: q[3].trim() } : {}) };
   }
   if (EDIT.has(w)) return { cmd: parseEdit(rest), block: "end" };
+  if (TREE.has(w)) return { cmd: parseTree(tk), block: "end" };
   if (SUPPRESS.has(w) || UNSUPPRESS.has(w)) {
     if (!tk.length) throw new Error(SUPPRESS.has(w) ? tr("potlačit potřebuje prvek: potlačit \"Díra 1\" [\"Pole 1\" …]") : tr("zapnout potřebuje prvek: zapnout \"Díra 1\" [\"Pole 1\" …]"));
     return { cmd: { kind: "suppress", targets: tk, on: SUPPRESS.has(w) }, block: "end" };
@@ -309,6 +320,24 @@ function parseEdit(rest: string): EditCmd {
     return { kind: "edit", target, pairs: [], patch: patch as Record<string, unknown> };
   }
   return { kind: "edit", target, pairs: keyValues(tail) };
+}
+
+/** `strom` · `strom vrátit za|před <prvek>` · `strom vrátit na začátek` · `strom na konec` (cs / en / de – rollback.ts) */
+function parseTree(tk: string[]): EditCmd {
+  const usage = tr("strom potřebuje: strom (výpis s posuvníkem) · strom vrátit za \"Skica 1\" · strom vrátit před \"Díra 1\" · strom vrátit na začátek · strom na konec");
+  if (!tk.length) return { kind: "rollback", to: { kind: "show" } };
+  const all = fold(tk.join(" "));
+  if (TREE_END.has(all) || (tk.length === 2 && fold(tk[0]) === "na" && TREE_END.has(fold(tk[1])))) return { kind: "rollback", to: { kind: "end" } };
+  if (!ROLL.has(fold(tk[0]))) throw new Error(usage);
+  const rest = tk.slice(1);
+  if (!rest.length) throw new Error(usage);
+  const r0 = fold(rest.join(" "));
+  if (START.has(r0)) return { kind: "rollback", to: { kind: "start" } };
+  if (END.has(r0) || TREE_END.has(r0)) return { kind: "rollback", to: { kind: "end" } };
+  const w0 = fold(rest[0]);
+  const ref = rest.slice(1).join(" ").trim();
+  if ((AFTER.has(w0) || BEFORE.has(w0)) && ref) return { kind: "rollback", to: { kind: AFTER.has(w0) ? "after" : "before", ref } };
+  throw new Error(usage);
 }
 
 function parseMove(tk: string[]): EditCmd {
@@ -476,7 +505,7 @@ export function findFeature(doc: CadDoc, text: string): Feature | null {
   const q = text.trim();
   if (!q) return null;
   const fq = fold(q);
-  if (LAST.has(fq)) return doc.features[doc.features.length - 1] ?? null;
+  if (LAST.has(fq)) return doc.features[rollIndex(doc.features) - 1] ?? null; // posuvník stromu: poslední NAD posuvníkem
   const h = /^@(\d+)$/.exec(q);
   if (h) return doc.features[Number(h[1]) - 1] ?? null;
   const byId = doc.features.find((f) => f.id === q);
@@ -627,6 +656,8 @@ export async function applyEdit(doc0: CadDoc, cmd: EditCmd, ctx: EditCtx = {}, s
     }
     case "move":
       return moveFeature(res, cmd.target, cmd.where);
+    case "rollback":
+      return rollbackTree(res, cmd.to);
     case "duplicate": {
       const f = oneFeature(doc, cmd.target);
       const i = doc.features.indexOf(f);
@@ -703,6 +734,8 @@ for (const k of ["draftLand", "draftCorners", "normalHeight"]) OPTIONAL_KEYS.add
 OPTIONAL_KEYS.add("head");
 // vlna 24 kolo 3 (R11, stopa t): toleranční třída závitu ISO 965 – upravit "Díra 1" threadClass=6G · upravit "Závit 1" cls=6h
 for (const k of ["threadClass", "cls"]) OPTIONAL_KEYS.add(k);
+// vlna 25 kolo 18 (rollback.ts): příznak posuvníku stromu – volitelné pole typu, ale upravit ho odmítne (jen strom vrátit / strom na konec)
+OPTIONAL_KEYS.add("rolled");
 const SKETCH_KEYS = new Set(["sketchId", "profileId", "pathId", "guideId", "partingSketchId", "centerlineId"]);
 const SKETCH_LISTS = new Set(["sketchIds", "profileIds", "guideIds"]);
 const MODE_WORDS: [string, Set<string>][] = [
@@ -819,6 +852,7 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     } else {
       path = key0.split(".");
       const alias = FIELD_ALIAS[fold(path[0])];
+      if (path[0] === "rolled") throw new Error(tr("„rolled“ je stav posuvníku stromu, ne parametr prvku – strom vrátit za|před <prvek> · strom na konec"));
       if (!(path[0] in rec) && alias && (alias in rec || OPTIONAL_KEYS.has(alias))) path[0] = alias;
       if (!(path[0] in rec) && !OPTIONAL_KEYS.has(path[0])) throw new Error(tr("„{0}“ není parametr prvku „{1}“ ({2}) – parametry: {3}", key0, f.name, f.type, Object.keys(rec).filter((k) => !["id", "name", "type"].includes(k) && !/Sigs\d?$/.test(k)).join(", ")));
     }
@@ -1051,8 +1085,7 @@ function moveFeature(res: EditResult, target: string, where: MoveWhere): EditRes
     to = rest.indexOf(ref) + (where.kind === "after" ? 1 : 0);
   } else if (where.kind === "start" || where.kind === "end") to = where.kind === "start" ? 0 : rest.length;
   else to = Math.max(0, Math.min(rest.length, from + (where.kind === "up" ? -where.n : where.n)));
-  const next = [...rest];
-  next.splice(to, 0, f);
+  const next = moveAcrossBar(doc.features, from, to); // posuvník stromu zůstane mezi ostatními prvky (rollback.ts)
   if (to === from) {
     res.log.push(tr("✓ „{0}“ už je na pozici {1}", f.name, from + 1));
     return res;
@@ -1067,6 +1100,51 @@ function moveFeature(res: EditResult, target: string, where: MoveWhere): EditRes
   res.touched = next.slice(lo, hi + 1).map((x) => x.id);
   const place = ref ? (where.kind === "before" ? tr("před „{0}“", ref.name) : tr("za „{0}“", ref.name)) : "";
   res.log.push(tr("✓ „{0}“ přesunut {1}(pozice {2} → {3})", f.name, place ? place + " " : "", from + 1, to + 1));
+  return res;
+}
+
+/* ───────────────────────── posuvník stromu (kolo 18) ───────────────────────── */
+/** řádky výpisu stromu s posuvníkem (`strom`): prvky s pořadím, čára posuvníku na svém místě, vrácené prvky označené */
+export function treeLines(doc: CadDoc): string[] {
+  const k = rollIndex(doc.features);
+  const out: string[] = [];
+  doc.features.forEach((f, i) => {
+    if (i === k) out.push(tr("  ━━━ posuvník stromu ━━━ (prvky níže jsou vrácené – nestaví se)"));
+    out.push(`  ${i + 1}. ${f.name} [${f.type}]${i >= k ? ` ${tr("(vrácen)")}` : f.suppressed ? ` ${tr("(potlačen)")}` : ""}`);
+  });
+  if (k >= doc.features.length) out.push(tr("  ━━━ posuvník stromu ━━━ (na konci – staví se všechny prvky)"));
+  return out;
+}
+
+function rollbackTree(res: EditResult, to: Extract<EditCmd, { kind: "rollback" }>["to"]): EditResult {
+  const doc = res.doc;
+  if ((doc.kind ?? "part") !== "part") throw new Error(tr("posuvník stromu má jen díl (historie prvků) – v sestavě a 2D výkresu není"));
+  const before = rollIndex(doc.features);
+  const n = doc.features.length;
+  if (to.kind === "show") {
+    const t = rollText(doc);
+    res.log.push(t ? tr("ℹ posuvník stromu je vrácen {0} – strom na konec dopočítá zbývající prvky", t) : tr("ℹ posuvník stromu je na konci – staví se všech {0} prvků", n), ...treeLines(doc));
+    return res;
+  }
+  let k: number;
+  if (to.kind === "end") k = n;
+  else if (to.kind === "start") k = 0;
+  else {
+    const f = oneFeature(doc, to.ref);
+    const i = doc.features.indexOf(f);
+    k = to.kind === "after" ? i + 1 : i;
+  }
+  const next = setRollIndex(doc, k);
+  if (next === doc) {
+    res.log.push(k >= n ? tr("✓ posuvník stromu už je na konci") : tr("✓ posuvník stromu už stojí {0}", rollText(doc) ?? ""));
+    return res;
+  }
+  res.doc = next;
+  res.changed = true;
+  // prvky, které se znovu dopočítají (posun dolů), se ověří a ohlásí na řádku tohoto příkazu
+  res.touched = k > before ? next.features.slice(before, k).map((f) => f.id) : [];
+  const t = rollText(next);
+  res.log.push(t ? tr("✓ posuvník stromu vrácen {0} – prvky pod ním se nestaví (nejsou smazané); výstupy a předání čekají na strom na konec", t) : tr("✓ posuvník stromu na konci – dopočítáno {0} vrácených prvků", n - before));
   return res;
 }
 

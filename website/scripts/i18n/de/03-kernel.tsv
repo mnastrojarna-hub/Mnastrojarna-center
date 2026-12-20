@@ -1183,7 +1183,6 @@ Nesprávné heslo.	Falsches Passwort.
 Odkaz není platný sdílený dokument Mnástrojárna CAD (zkontrolujte, zda se zkopíroval celý).	Der Link ist kein gültiges geteiltes Mnástrojárna-CAD-Dokument (prüfen Sie, ob er vollständig kopiert wurde).
 Platnost sdíleného odkazu vypršela{0}. Požádejte odesílatele o nové sdílení.	Der geteilte Link ist abgelaufen{0}. Bitten Sie den Absender, ihn erneut zu teilen.
 Sdílený dokument už v úložišti není (platnost vypršela nebo byl smazán). Požádejte odesílatele o nové sdílení.	Das geteilte Dokument ist nicht mehr im Speicher (abgelaufen oder gelöscht). Bitten Sie den Absender, es erneut zu teilen.
-V úložišti musí mít odkaz omezenou platnost (max. 90 dní).	Im Speicher muss der Link eine begrenzte Gültigkeit haben (max. 90 Tage).
 Úložiště sdílení není dostupné (síť). Zkuste to znovu nebo pošlete soubor .mncad.	Der Freigabespeicher ist nicht erreichbar (Netzwerk). Versuchen Sie es erneut oder senden Sie die .mncad-Datei.
 Úložiště sdílení není dostupné. Zkuste to znovu později.	Der Freigabespeicher ist nicht erreichbar. Versuchen Sie es später erneut.
 Úložiště sdílení není nastavené (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).	Der Freigabespeicher ist nicht konfiguriert (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY).

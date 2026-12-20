@@ -1,6 +1,6 @@
 /**
  * Automatické hlášení v prohlížeči (vlna 25 hl – HL-1, HL-2): konzole a window.mncad volají po každém běhu enginu
- * `browserAutoReport` – společný modul `cad/auto-report.ts` sestaví anonymizované hlášení a odešle ho.
+ * `browserAutoReport` – společný modul `cad/auto-report.ts` sestaví hlášení bez tajemství a kontaktů a odešle ho.
  *
  * * Relace = otevřená stránka (otisky a selhání v paměti); fronta neodeslaných, vypnutí a oznámení v localStorage.
  * * Skutečný příjem jen na mnastrojarna.cz a mimo automatizovaný prohlížeč (navigator.webdriver); místní stránka a e2e

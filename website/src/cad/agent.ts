@@ -9,6 +9,7 @@
  * Čisté funkce bez prohlížeče (testovatelné v Node). Operace, které potřebují topologii tělesa
  * (výběr hran/ploch pravidlem, poloha díry „na horní ploše“), nechávají doplnění na aplikaci.
  */
+import { rollText } from "./rollback";
 import { sheetAllEdges } from "./w25shdx17/sheet-all";
 import { hugeNumber, hugeNumberText } from "./w25cli16/huge-number";
 import { featureState, geometryText, levelsText } from "./feature-levels";
@@ -623,7 +624,7 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
   }
   const obj: Record<string, unknown> = { type: base, ...(name ? { name } : {}) };
   // klíč mimo pole typu (tabulka feature-fields.ts svázaná s types.ts) = chyba, ne tiché pole navíc; velikost písmen se opraví
-  const keys = [...COMMON_FIELDS, ...fieldsOf(base!).map(([k]) => k)];
+  const keys = [...COMMON_FIELDS.filter((x) => x !== "rolled"), ...fieldsOf(base!).map(([k]) => k)]; // rolled = stav posuvníku stromu, ne zadávané pole
   for (const pr of pairs) {
     const [top, ...sub] = pr[0].split(".");
     const key = keys.find((x) => x === top) ?? keys.find((x) => x.toLowerCase() === top.toLowerCase());
@@ -1772,10 +1773,14 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
   const uncheckedCount = doc.features.filter((f) => featureState(st.get(f.id)) === "unchecked").length;
   // potlačené prvky (přímo i konfigurací) se nestavěly – nejsou ✓, ale ℹ potlačeno
   const offCount = doc.features.filter((f) => featureState(st.get(f.id)) === "off").length;
+  // posuvník stromu (kolo 18, rollback.ts): vrácené prvky pod posuvníkem – ℹ vrácen (počítají se mezi „off“, text zvlášť)
+  const rolledCount = doc.features.filter((f) => st.get(f.id)?.rolled || (!st.get(f.id) && f.rolled)).length;
   const lines: string[] = [];
   const matClass = MATERIALS.find((x) => x.id === doc.material);
   const matText = doc.materialName?.trim() ? tr("{0} (hustota podle: {1})", doc.materialName.trim(), matClass?.label ?? doc.material) : (matClass ? `${matClass.label} (${matClass.density} g/cm³)` : doc.material || "–");
-  lines.push(tr("Dokument: „{0}“ · {1} · materiál {2} · prvků {3} ({4} ✓{5}, {6} ✗){7}", doc.name, doc.kind === "assembly" ? tr("sestava") : tr("díl"), matText, doc.features.length, okCount - warnCount - uncheckedCount - offCount, `${uncheckedCount ? `, ${uncheckedCount} ℹ ${tr("nezkontrolováno")}` : ""}${offCount ? `, ${offCount} ℹ ${tr("potlačeno")}` : ""}${warnCount ? `, ${warnCount} ⚠` : ""}`, doc.features.length - okCount, res?.bodies && res.bodies.length > 1 ? tr(" · těles {0}", res.bodies.length) : ""));
+  lines.push(tr("Dokument: „{0}“ · {1} · materiál {2} · prvků {3} ({4} ✓{5}, {6} ✗){7}", doc.name, doc.kind === "assembly" ? tr("sestava") : tr("díl"), matText, doc.features.length, okCount - warnCount - uncheckedCount - offCount, `${uncheckedCount ? `, ${uncheckedCount} ℹ ${tr("nezkontrolováno")}` : ""}${offCount - rolledCount > 0 ? `, ${offCount - rolledCount} ℹ ${tr("potlačeno")}` : ""}${rolledCount ? `, ${rolledCount} ℹ ${tr("vráceno")}` : ""}${warnCount ? `, ${warnCount} ⚠` : ""}`, doc.features.length - okCount, res?.bodies && res.bodies.length > 1 ? tr(" · těles {0}", res.bodies.length) : ""));
+  const roll = doc.kind === "assembly" ? null : rollText(doc);
+  if (roll) lines.push(tr("Posuvník stromu: vrácen {0} – model je stav v čase posuvníku, prvky pod ním se nestaví; výstupy a předání: nejdřív strom na konec", roll));
   if (res?.bodies && res.bodies.length > 1) lines.push(tr("Tělesa: {0}", res.bodies.map((b) => `${b.name}${b.active ? tr(" (aktivní)") : ""} ${fmt(b.volume / 1000, 2)} cm³`).join(" · ")));
   // popisy a oblastní úpravy ploch v modelu (vlna 23, R2 / D7 – jeden zdroj s výkresem, jako ve stromu prvků)
   const pmi = doc.kind === "assembly" ? [] : (doc.functional ?? []).filter((m) => (m.kind === "note" || m.kind === "treatment") && m.text);
@@ -1812,7 +1817,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
     lines.push(tr("Prvky:"));
     doc.features.forEach((f, i) => {
       const s = st.get(f.id);
-      lines.push(tr(" {0}. {1} [{2}, id {3}] {4}{5} – {6}", i + 1, f.name, f.type, f.id, s?.ok === false ? "✗ " + (s.error ?? tr("chyba")) : s?.warning ? "⚠ " + s.warning : [featureState(s) === "unchecked" || featureState(s) === "off" ? "ℹ" : "✓", featureState(s) === "off" ? "" : levelsText(s)].filter(Boolean).join(" "), f.suppressed || featureState(s) === "off" ? " (potlačen)" : "", featureSummary(f, doc)));
+      lines.push(tr(" {0}. {1} [{2}, id {3}] {4}{5} – {6}", i + 1, f.name, f.type, f.id, s?.ok === false ? "✗ " + (s.error ?? tr("chyba")) : s?.warning ? "⚠ " + s.warning : [featureState(s) === "unchecked" || featureState(s) === "off" ? "ℹ" : "✓", featureState(s) === "off" ? "" : levelsText(s)].filter(Boolean).join(" "), s?.rolled || f.rolled ? ` ${tr("(vrácen – pod posuvníkem stromu)")}` : f.suppressed || featureState(s) === "off" ? " (potlačen)" : "", featureSummary(f, doc)));
       if (s?.ok !== false && s?.info) lines.push(`    → ${s.info}`); // výsledek prvku (svarový kov…)
       if (f.type === "sketch") lines.push(...sketchStatusLines(f)); // entity s id (e1, e2…) pro vazby a kóty textem, stav určenosti
     });
@@ -1934,6 +1939,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "smazat <prvek> [<prvek> …]", en: "delete, remove", de: "löschen, entfernen", desc: tr("smaže konkrétní prvky; protokol vypíše prvky, které na ně odkazovaly (po výpočtu jejich ✗); „smazat“ bez prvku = poslední prvek") },
   { cmd: "přejmenovat <prvek> na <nový název>", en: "rename … to …", de: "umbenennen … zu|in …", desc: tr("přejmenuje prvek historie") },
   { cmd: "přesunout <prvek> před|za <prvek> · přesunout <prvek> nahoru|dolů [N] · přesunout <prvek> na začátek|konec", en: "move … before|after … / move … up|down [N]", de: "verschieben … vor|nach … / verschieben … hoch|runter [N]", desc: tr("změní pořadí v historii; skica (použitý prvek) musí zůstat před prvky, které ji používají – jinak ✗ s důvodem") },
+  { cmd: "strom · strom vrátit za|před <prvek> · strom vrátit na začátek · strom na konec", en: "tree, tree rollback after|before …, tree rollback start, tree end", de: "baum, baum zurück nach|vor …, baum zurück an den anfang, baum ans ende", desc: tr("posuvník stromu (vzor ZW3D): model se staví jen po posuvník, prvky pod ním jsou vrácené (nesmazané, nepotlačené); nový prvek se vloží na místo posuvníku; strom na konec dopočítá zbytek – export s vráceným posuvníkem ⚠ out.rolled-back, předat BLOKOVÁNO") },
   { cmd: "duplikovat <prvek> [jako \"Název\"]", en: "duplicate … as …", de: "duplizieren … als …", desc: tr("kopie prvku hned za originálem") },
   { cmd: "zpět [N] · znovu [N]", en: "undo [N], redo [N]", de: "rückgängig [N], wiederherstellen [N]", desc: tr("kroky historie dokumentu jako Ctrl+Z / Ctrl+Y (jeden běh příkazů = jeden krok); také window.mncad.undo(n) / redo(n) / history()") },
   { cmd: "proměnná <název> = <výraz> [poznámka \"…\"] · proměnná smazat <název> · proměnná přejmenovat <starý> <nový> · proměnná odvázat \"<prvek>\" <parametr> · proměnné", en: "variable, var, variables", de: "variable, variablen", desc: tr("proměnné dílu (rovnice): přidat / změnit výraz, smazat, výpis s hodnotami a chybami; parametr na ni navážete: upravit \"Vysunutí 1\" distance==h*2") },
@@ -2013,7 +2019,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...HANDOVER_COMMANDS,
   ...CHECK_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
-  { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako anonymizované hlášení se stavem relace (bez názvů a souborů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },
+  { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },
 ];
 
 /** JavaScript API v prohlížeči (`window.mncad`) – pro automatizaci a agenty, kteří umí spustit skript. */

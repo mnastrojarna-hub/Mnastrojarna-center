@@ -75,7 +75,11 @@ describe("A19 / HL-1: inventář chyb GUI", () => {
     const bad: string[] = [];
     for (const [id, site] of Object.entries(GUI_ERROR_SITES)) {
       const masked = maskCommand(site.line, vocab);
-      if (masked.includes("*")) bad.push(`${id}: „${site.line}“ → „${masked}“ (slovo mimo slovník)`);
+      // kolo 17c: maskCommand už slova nemaskuje (rozhodnutí majitele) – slovník se kontroluje přímo
+      const fold = (w: string) => w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
+      const outside = (site.line.match(/\p{L}[\p{L}\p{M}_]*/gu) ?? []).filter((w) => w.length > 1 && !vocab.has(fold(w)));
+      if (outside.length) bad.push(`${id}: „${site.line}“ – slova mimo slovník: ${outside.join(", ")}`);
+      expect(masked, id).toBe(site.line);
       const key = `${GUI_AREA_CODE[site.area]}|${normalizeCommand(masked)}`;
       if (seen.has(key)) bad.push(`${id} má týž otisk jako ${seen.get(key)}`);
       seen.set(key, id);

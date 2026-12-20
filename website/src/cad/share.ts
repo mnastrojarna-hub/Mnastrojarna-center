@@ -311,7 +311,16 @@ export function selfStoreBase(): string | null {
 }
 /** dočte (zahodí) tělo odpovědi, která se dál nepoužije – spojení se hned uvolní a požadavek nezůstane viset rozpracovaný */
 const drain = (res: Response): Promise<void> => res.arrayBuffer().then(() => undefined).catch(() => undefined);
-export type SelfStoreInfo = { base: string; maxBytes: number; chunkBytes: number; maxDays: number; /** server přijme id odvozené z kódu (`?ping` v ≥ 2) → nejkratší odkaz */ clientId?: boolean };
+export type SelfStoreInfo = {
+  base: string;
+  maxBytes: number;
+  chunkBytes: number;
+  maxDays: number;
+  /** server přijme id odvozené z kódu (`?ping` v ≥ 2) → nejkratší odkaz */
+  clientId?: boolean;
+  /** server umí trvalé uložení bez vypršení (`days=0`; `?ping` v ≥ 3, `"perm":true`) – platnost „bez omezení“ */
+  perm?: boolean;
+};
 let probeCache: { base: string; until: number; p: Promise<SelfStoreInfo | null> } | null = null;
 /** proč poslední `?ping` selhal (text pro uživatele – stav HTTP a chyba hlášená serverem), `""` = neselhal */
 let probeError = "";
@@ -374,13 +383,13 @@ export function probeSelfStore(force = false, store?: string | null): Promise<Se
         await drain(res); // např. stránka 404 hostingu bez PHP nebo prázdná chyba 500
         throw new Error(res.status === 404 ? tr("HTTP 404: na serveru chybí skript úložiště (/cad/share/index.php nebyl nahrán)") : storeErrorText(res.status, null));
       }
-      const j = (await res.json().catch(() => null)) as { ok?: unknown; v?: unknown; max_bytes?: unknown; chunk_bytes?: unknown; max_days?: unknown; error?: unknown } | null;
+      const j = (await res.json().catch(() => null)) as { ok?: unknown; v?: unknown; max_bytes?: unknown; chunk_bytes?: unknown; max_days?: unknown; perm?: unknown; error?: unknown } | null;
       const max = Number(j?.max_bytes);
       if (!res.ok || !j || j.ok !== true || !(max > 0)) throw new Error(storeErrorText(res.status, j));
       const chunk = Number(j.chunk_bytes);
       probeError = "";
       probeStatus = 0;
-      return { base, maxBytes: max, chunkBytes: chunk >= 65_536 ? chunk : max, maxDays: Number(j.max_days) > 0 ? Number(j.max_days) : 90, clientId: Number(j.v) >= 2 };
+      return { base, maxBytes: max, chunkBytes: chunk >= 65_536 ? chunk : max, maxDays: Number(j.max_days) > 0 ? Number(j.max_days) : 90, clientId: Number(j.v) >= 2, perm: Number(j.v) >= 3 && j.perm === true };
     } catch (e) {
       probeError = e instanceof Error && e.message ? e.message : storeErrorText(0, null);
       probeStatus = status;
@@ -408,13 +417,13 @@ export async function shareStores(): Promise<{ supabase: boolean; self: SelfStor
 
 /* ───────── vytvoření odkazu ───────── */
 export type ShareOptions = {
-  /** platnost ve dnech; null = bez omezení (jen režim „v odkazu“) */
+  /** platnost ve dnech; null = bez omezení (vlastní úložiště uloží trvale; starší server / Supabase na nejdelší platnost) */
   days: number | null;
   password?: string;
   view?: ShareView;
   /** jméno / firma odesílatele (zobrazí se příjemci) */
   from?: string;
-  /** vynutit způsob; výchozí: krátký odkaz přes úložiště (Supabase → vlastní), jinak dokument v odkazu. „store“ = libovolné úložiště */
+  /** vynutit způsob; výchozí: krátký odkaz přes úložiště (vlastní na webu → Supabase), jinak dokument v odkazu. „store“ = libovolné úložiště */
   mode?: ShareMode;
   /** základ adresy (výchozí: aktuální stránka bez #) */
   base?: string;
@@ -483,6 +492,14 @@ export const timeoutSignal = (ms: number): AbortSignal | undefined => (typeof Ab
 const mb = (n: number) => (n / 1024 / 1024).toLocaleString(cadLocale(), { maximumFractionDigits: 1 }) + " MB";
 const tooBig = (bytes: number, max: number) =>
   tr("Model je pro sdílení odkazem příliš velký: {0} po kompresi a zašifrování, limit úložiště je {1}. Uložte .mncad nebo STEP a pošlete soubor (např. přes úschovnu).", mb(bytes), mb(max));
+/**
+ * Poznámka k platnosti „bez omezení“, kterou úložiště neumí (starší skript úložiště na webu bez trvalého uložení,
+ * Supabase): odkaz je krátký, ale platí `days` dní – pravdivě a krátce, i co s tím.
+ */
+const permFallbackText = (days: number, self: boolean) =>
+  self
+    ? tr("Úložiště na webu je starší verze a trvalé uložení neumí – odkaz platí {0} dní. Pro odkaz bez omezení nahrajte na web aktuální složku cad/share/.", days)
+    : tr("Záložní úložiště trvalé uložení neumí – odkaz platí {0} dní.", days);
 
 /** id odvozené z kódu už v úložišti je (409) – vylosuje se nový kód */
 class ShareIdTaken extends Error {}
@@ -629,8 +646,9 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
   // Supabase Storage (šifrováno náhodným klíčem; data importů jako base64 v JSON – starší formát #r=)
   const asStore = async (): Promise<ShareResult> => {
     if (!store) throw new ShareStoreError(tr("Úložiště sdílení není nastavené (NEXT_PUBLIC_CAD_SHARE_URL / NEXT_PUBLIC_CAD_SHARE_KEY)."), true);
-    const days = storeDays(90);
-    if (!days) throw new Error(tr("V úložišti musí mít odkaz omezenou platnost (max. 90 dní)."));
+    // Supabase trvalé uložení neumí (úklid podle předpony d<dní>/) – bez omezení = nejdelší platnost s poznámkou
+    const days = storeDays(90) ?? 90;
+    const permNote = o.days ? undefined : permFallbackText(days, false);
     const exp = expOf(days);
     const json = enc.encode(JSON.stringify({ v: 1, exp, from, view: o.view, doc: embedBlobs(doc), ...(origin ? { origin } : {}) } satisfies SharePayload));
     const packed = (await deflate(json)) ?? json;
@@ -656,15 +674,16 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
     }
     if (!res.ok) throw new ShareStoreError(tr("Úložiště sdílení odmítlo nahrání ({0}). Zkontrolujte nastavení bucketu „cad-share“.", res.status), res.status !== 413);
     const url = `${base}#r=${path.replace("/", "~").replace(/\.bin$/, "")}.${b64u(raw)}${salt ? ".p" + b64u(salt) : ""}`;
-    return { url, mode: "store", bytes: body.length, exp, password: !!password };
+    return { url, mode: "store", bytes: body.length, exp, password: !!password, ...(permNote ? { note: permNote } : {}) };
   };
 
   // vlastní úložiště na webu (/cad/share/): nejkratší odkaz <základ>/s#<KÓD> – id i klíč se odvodí z kódu
   const asSelf = async (info: SelfStoreInfo | null): Promise<ShareResult> => {
     if (!info) throw new ShareStoreError(withReason(tr("Úložiště sdílení na serveru ({0}) neodpovídá.", SELF_STORE_PATH)), true);
-    const days = storeDays(info.maxDays);
-    if (!days) throw new Error(tr("V úložišti musí mít odkaz omezenou platnost (max. {0} dní).", info.maxDays));
-    const exp = expOf(days);
+    // bez omezení: trvale (days=0), umí-li to server; starší skript úložiště → nejdelší platnost, kterou dovolí, s poznámkou
+    const days = o.days ? storeDays(info.maxDays)! : info.perm ? 0 : info.maxDays;
+    const permNote = o.days || info.perm ? undefined : permFallbackText(days, true);
+    const exp = days ? expOf(days) : null;
     const plain = packContainer({ v: 1, exp, from, view: o.view, doc, ...(origin ? { origin } : {}) });
     const z = await deflate(plain);
     const body = z ?? plain;
@@ -678,7 +697,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
       const blob = concat(header, await encrypt(key, body, header));
       if (blob.length > info.maxBytes) throw new ShareStoreError(tooBig(blob.length, info.maxBytes), false);
       const up = await uploadSelf(info, blob, days, o.onProgress, undefined, origin ?? undefined);
-      const note = tr("Úložiště sdílení na serveru je starší verze (bez krátkých kódů) – odkaz má proto delší tvar. Nahrajte na web aktuální soubor cad/share/index.php.");
+      const note = [tr("Úložiště sdílení na serveru je starší verze (bez krátkých kódů) – odkaz má proto delší tvar. Nahrajte na web aktuální soubor cad/share/index.php."), permNote].filter(Boolean).join(" ");
       return { url: `${base}#q=${up.id}.${b64u(raw)}`, mode: "self", bytes: blob.length, exp, password: !!password, note, id: up.id, del: up.del };
     }
     const header = concat(MAGIC2, [flags]);
@@ -691,7 +710,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
       const blob = concat(header, await encrypt(key, body, header));
       try {
         const up = await uploadSelf(info, blob, days, o.onProgress, d.id, origin ?? undefined);
-        return { url: `${shareShortBase(base)}#${code}`, mode: "self", bytes: blob.length, exp, password: !!password, id: up.id, del: up.del, code };
+        return { url: `${shareShortBase(base)}#${code}`, mode: "self", bytes: blob.length, exp, password: !!password, id: up.id, del: up.del, code, ...(permNote ? { note: permNote } : {}) };
       } catch (e) {
         // id už existuje (prakticky jen souběh nebo zkouška): nový kód, nejvýš 3 pokusy
         if (!(e instanceof ShareIdTaken)) throw e;
@@ -702,29 +721,41 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
 
   if (o.mode === "link") return linkOrThrow(undefined, async () => (store || (await probeSelfStore(false, o.store)) ? tr("Zvolte úložiště.") : undefined));
   if (o.mode === "self") return asSelf(await probeSelfStore(false, o.store));
-  if (o.mode === "store") return store ? asStore() : asSelf(await probeSelfStore(false, o.store));
-
-  // automaticky: krátký odkaz přes úložiště (Supabase → vlastní na webu); jinak celý dokument v odkazu s vysvětlením
-  if (!o.days) return linkOrThrow(tr("Bez omezení platnosti nemůže být dokument v úložišti – celý je proto v odkazu. Pro krátký odkaz zvolte platnost 1–90 dní."), async () => tr("Zvolte omezenou platnost a úložiště."));
-  const why: string[] = [];
-  if (store) {
-    try {
-      return await asStore();
-    } catch (e) {
-      if (e instanceof ShareStoreError && !e.fallback) throw e;
-      why.push((e as Error).message);
-    }
+  if (o.mode === "store") {
+    // libovolné úložiště: přednost má vlastní na webu (nejkratší odkaz, trvalé uložení), Supabase jen bez něj
+    const info = await probeSelfStore(false, o.store);
+    if (info || !store) return asSelf(info);
+    return asStore();
   }
+
+  // automaticky: krátký odkaz přes úložiště – vlastní na webu (nejkratší odkaz <základ>/s#KÓD, i trvale „bez omezení“)
+  // → Supabase jako záloha → celý dokument v odkazu jen jako poslední nouze, s pravdivým důvodem
+  const why: string[] = [];
+  let tooBigFor: ShareStoreError | null = null;
   const info = await probeSelfStore(false, o.store);
   if (info) {
     try {
       return await asSelf(info);
     } catch (e) {
-      if (e instanceof ShareStoreError && !e.fallback) throw e;
       if (!(e instanceof ShareStoreError)) throw e;
+      // příliš velký pro vlastní úložiště: zkusit Supabase; jinak (bez další možnosti) tuto chybu
+      if (!e.fallback) tooBigFor = e;
       why.push(e.message);
     }
-  } else if (!store) why.push(withReason(tr("Krátký odkaz není k dispozici: úložiště sdílení na serveru ({0}) neodpovídá.", SELF_STORE_PATH)));
+  } else why.push(withReason(tr("Krátký odkaz není k dispozici: úložiště sdílení na serveru ({0}) neodpovídá.", SELF_STORE_PATH)));
+  if (store) {
+    try {
+      const r = await asStore();
+      // vlastní úložiště nešlo – Supabase je záloha: proč (pravdivě) + případná poznámka o platnosti
+      const lead = info ? why.join(" ") : "";
+      const note = [lead, r.note].filter(Boolean).join(" ");
+      return note ? { ...r, note } : r;
+    } catch (e) {
+      if (e instanceof ShareStoreError && !e.fallback && !tooBigFor) throw e;
+      why.push((e as Error).message);
+    }
+  }
+  if (tooBigFor) throw tooBigFor;
   return linkOrThrow(`${why.join(" ")} ${tr("Celý dokument je proto v odkazu (dlouhý odkaz).")}`);
 }
 
