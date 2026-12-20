@@ -152,7 +152,7 @@ Hladiny (1), aktuální: 0
   ✓ 0 — barva 7 (bílá), Continuous, Výchozí, zapnutá, entit 3
 Poznámky nad razítkem: 3/5 řádků · odkazy s popisem 0/8
 === run 6 ===
-✗ INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
+✗ řádek 1: INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
 
 2D výkres „Deska2D“ · jednotky mm · přesnost 4 · LTSCALE 1 · prostor model
 Entit: 2 (Křivka 1, Vložení bloku 1)
@@ -161,7 +161,7 @@ Hladiny (1), aktuální: 0
   ✓ 0 — barva 7 (bílá), Continuous, Výchozí, zapnutá, entit 3
 Poznámky nad razítkem: 3/5 řádků · odkazy s popisem 0/8
 === run 7 ===
-✗ INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
+✗ řádek 1: INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
 
 2D výkres „Deska2D“ · jednotky mm · přesnost 4 · LTSCALE 1 · prostor model
 Entit: 2 (Křivka 1, Vložení bloku 1)
@@ -170,7 +170,7 @@ Hladiny (1), aktuální: 0
   ✓ 0 — barva 7 (bílá), Continuous, Výchozí, zapnutá, entit 3
 Poznámky nad razítkem: 3/5 řádků · odkazy s popisem 0/8
 === run 8 ===
-✗ TOLERANCE: pravidla výkresu pro agenty – geometrická tolerance „Kalit a popustit 58 HRC | Černit“ obsahuje údaj razítka (tvrdost, tepelné zpracování, povrchová úprava) – do razítka rozvržení: 2d upravit-atributy <razítko> TVRDOST="…" TEPELNE="…" POVRCH="…" (nebo 2d rozvržení nové … TVRDOST="…" TEPELNE="…" POVRCH="…")
+✗ řádek 1: TOLERANCE: pravidla výkresu pro agenty – geometrická tolerance „Kalit a popustit 58 HRC | Černit“ obsahuje údaj razítka (tvrdost, tepelné zpracování, povrchová úprava) – do razítka rozvržení: 2d upravit-atributy <razítko> TVRDOST="…" TEPELNE="…" POVRCH="…" (nebo 2d rozvržení nové … TVRDOST="…" TEPELNE="…" POVRCH="…")
 
 2D výkres „Deska2D“ · jednotky mm · přesnost 4 · LTSCALE 1 · prostor model
 Entit: 2 (Křivka 1, Vložení bloku 1)
@@ -179,7 +179,7 @@ Hladiny (1), aktuální: 0
   ✓ 0 — barva 7 (bílá), Continuous, Výchozí, zapnutá, entit 3
 Poznámky nad razítkem: 3/5 řádků · odkazy s popisem 0/8
 === run 9 ===
-✗ SURFSYM: pravidla výkresu pro agenty – značka drsnosti „Odmastit a konzervovat olejem“ je pokyn („odmastit“) – značka nese hodnotu Ra / Rz a nanejvýš jedno slovo způsobu výroby
+✗ řádek 1: SURFSYM: pravidla výkresu pro agenty – značka drsnosti „Odmastit a konzervovat olejem“ je pokyn („odmastit“) – značka nese hodnotu Ra / Rz a nanejvýš jedno slovo způsobu výroby
 
 2D výkres „Deska2D“ · jednotky mm · přesnost 4 · LTSCALE 1 · prostor model
 Entit: 2 (Křivka 1, Vložení bloku 1)

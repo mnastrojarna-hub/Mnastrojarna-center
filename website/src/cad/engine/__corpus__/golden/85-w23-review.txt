@@ -73,7 +73,7 @@ Hladiny (1), aktuální: 0
   ✓ 0 — barva 7 (bílá), Continuous, Výchozí, zapnutá, entit 0
 Poznámky nad razítkem: 0/5 řádků · odkazy s popisem 0/8
 === run 3 ===
-✗ MTEXT: pravidla výkresu pro agenty – „1. Kalit a popouštět na 58-60 HRC, pokud není uvedeno jinak.“ obsahuje údaj razítka (tvrdost, tepelné zpracování, hrany) – do razítka rozvržení: 2d upravit-atributy <razítko> TVRDOST="…" TEPELNE="…" HRANY="…" (nebo 2d rozvržení nové … TVRDOST="…" TEPELNE="…" HRANY="…")
+✗ řádek 1: MTEXT: pravidla výkresu pro agenty – „1. Kalit a popouštět na 58-60 HRC, pokud není uvedeno jinak.“ obsahuje údaj razítka (tvrdost, tepelné zpracování, hrany) – do razítka rozvržení: 2d upravit-atributy <razítko> TVRDOST="…" TEPELNE="…" HRANY="…" (nebo 2d rozvržení nové … TVRDOST="…" TEPELNE="…" HRANY="…")
 
 2D výkres „Deska2D“ · jednotky mm · přesnost 4 · LTSCALE 1 · prostor model
 Entit: 0
