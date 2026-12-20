@@ -138,7 +138,7 @@ describe("poctivá cesta přes hák kitu = HOTOVO NATIVNÍ, odpověď = zpráva 
     const P = path.join(tmp, "cli");
     fs.mkdirSync(P);
     expect(await main(["kit", "claude"], io(P))).toBe(0);
-    const a = 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"\nkvádr 80 50 10\n';
+    const a = 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."\nkvádr 80 50 10\n';
     const b = "díra 8 skrz v 20 20\nvýkres z modelu\npředat pdf step\n";
     for (const [tool, input] of [
       ["Bash", { command: 'npx -y mncad start model "Deska" --out mncad-out' }],

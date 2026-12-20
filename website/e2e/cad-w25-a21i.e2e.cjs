@@ -44,7 +44,7 @@ let b = null;
     return (await out.textContent()) || '';
   };
 
-  const job = (n, briefs, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, ...briefs.map((x) => `zadání "${x}"`), `nový díl "${n}"`, ...model, ...tail].join('\n');
+  const job = (n, briefs, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, ...briefs.map((x) => `zadání "${x}. Materiál ocel."`), `nový díl "${n}"`, ...model, ...tail].join('\n');
   // [název, zadání, model, čekaný stav ('NOT' = cokoli kromě HOTOVO), vzor v protokolu]
   const C = [
     ['Deska P1', ['Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Díru posunout o 10 mm doprava.'], ['kvádr 80 50 10', 'díra 8 skrz v 20 20'], 'BLOKOVÁNO'],
@@ -69,7 +69,7 @@ let b = null;
   await p.screenshot({ path: S + 'a21i-konzole.png' }).catch(() => {});
 
   // totéž přes window.mncad.run: relativní posun doleva (správný model HOTOVO)
-  const api = ['zakázka konec', 'zakázka začít model "Deska API"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 30; 20. Díru posunout o 10 mm doleva."', 'nový díl "Deska API"', 'kvádr 80 50 10', 'díra 8 skrz v 20 20', 'výkres z modelu', 'výkres dokótovat', 'předat'];
+  const api = ['zakázka konec', 'zakázka začít model "Deska API"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 30; 20. Díru posunout o 10 mm doleva. Materiál ocel."', 'nový díl "Deska API"', 'kvádr 80 50 10', 'díra 8 skrz v 20 20', 'výkres z modelu', 'výkres dokótovat', 'předat'];
   const t = await p.evaluate((s) => window.mncad.run(s), api.join('\n')).then(String);
   fs.writeFileSync(S + 'a21i-api.txt', t);
   ok(stateOf(t) === 'HOTOVO', `window.mncad.run posun doleva: stav ${stateOf(t)}`);

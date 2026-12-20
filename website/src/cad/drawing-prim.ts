@@ -13,6 +13,7 @@ import type { GAxis, GCyl, PartGeom } from "./drawing-dims-geom";
 import { tr } from "./i18n";
 import { placementOf } from "./placements";
 import type { CadDoc, Feature, Vec3 } from "./types";
+import { isClosedBore } from "./w25pravda18/open-relief";
 
 type HoleF = Extract<Feature, { type: "hole" }>;
 type CylF = Extract<Feature, { type: "cylinder" }>;
@@ -65,6 +66,7 @@ function boreOf(g: PartGeom, at: Vec3, dir: Vec3, r: number, tol: number): { dep
   const T = Math.max(tol, 0.01);
   const c = g.cyls.find((x) => !x.ext && Math.abs(x.r - r) < 1e-3 && parallel(x.dir, dir) && radOf(x, at) < T);
   if (!c) return null;
+  if (!isClosedBore(g, c)) return null; // kolo 18 (AG1-03): otevřené odlehčení přes okraj = oblouk R, ne díra
   const ends = [c.t0, c.t1];
   const closed = ends.map((t) => closedAt(g, c, t, T));
   let depth = closed.some(Boolean) ? c.t1 - c.t0 : 0;

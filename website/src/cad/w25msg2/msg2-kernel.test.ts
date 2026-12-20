@@ -22,7 +22,7 @@ async function run(lines: string[]) {
   return { out, r, msg, j };
 }
 
-const DESKA = ['zakázka začít model "Deska"', 'zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15."', 'nový díl "Deska"', "kvádr 50 30 8", "díra 6 skrz v 10 15"];
+const DESKA = ['zakázka začít model "Deska"', 'zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15. Materiál ocel."', 'nový díl "Deska"', "kvádr 50 30 8", "díra 6 skrz v 10 15"];
 
 describe("w25 msg2 – stav zprávy vychází z J (jádro)", () => {
   it("V9-8: ✗ parse.error a pak předat pdf step → ne HOTOVO, výstupy = zapsané soubory, J cmd=fail, bez rozporu", async () => {

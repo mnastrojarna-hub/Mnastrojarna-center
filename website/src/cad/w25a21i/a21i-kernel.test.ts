@@ -17,6 +17,7 @@ import { clearProofs } from "../provenance";
 import { T01, T05, type Case } from "../w25a21g/a21g-cases";
 import { GEN12, VER11 } from "./a21i-cases";
 import { HOLD12 } from "./a21i-holdout";
+import { withMaterial } from "../w25pravda18/test-material";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -29,7 +30,8 @@ describe("A21 kolo 12 (a21i): relativní posun se směrem, další díra, změna
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
   await kernel.init();
-  const run = async (lines: string[]) => {
+  const run = async (lines0: string[]) => {
+    const lines = withMaterial(lines0); // kolo 18 (pravda): materiál výrobního listu bez zdroje = R23 – zkouška jiné věci ho doplní (w25pravda18/test-material.ts)
     setLang("cs");
     clearProofs();
     const h: EngineHost = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.parse("2026-12-13T10:00:00Z") };

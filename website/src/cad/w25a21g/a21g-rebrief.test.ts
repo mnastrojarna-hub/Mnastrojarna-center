@@ -22,8 +22,8 @@ async function run(lines: string[], ws?: Uint8Array) {
   return { out, r, msg, j, cand, bytes: w.save() };
 }
 const START = ['zakázka začít model "Deska"'];
-const A = 'zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15."';
-const B = 'zadání "Deska 50 × 30 × 12, díra Ø6 skrz v 10; 15."';
+const A = 'zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15. Materiál ocel."';
+const B = 'zadání "Deska 50 × 30 × 12, díra Ø6 skrz v 10; 15. Materiál ocel."';
 const MODEL = (t: number) => [`kvádr 50 30 ${t}`, "díra 6 skrz v 10 15"];
 const TAIL = ["výkres z modelu", "výkres dokótovat", "předat"];
 const state = (msg: string) => /^Stav: (.+)$/m.exec(msg)?.[1];
@@ -77,7 +77,7 @@ describe("A21 kolo 10 (a21g, V9-7): změna zadání v zakázce", () => {
   // kolo 11 (a21h, záměrná změna): pokyn ve DRUHÉM zadání = přepis zadání → K POTVRZENÍ; v jednom zadání HOTOVO (test výše)
   it("T05 ve dvou zadáních (T01 + pokyn Ø42 H7): K POTVRZENÍ (změnu zadání potvrdí zákazník), změna ve zprávě, ⚠ kit.brief-changed, J verified=0", async () => {
     const first = 'zadání "Výchozí stav: příruba podle T01 – talíř Ø120 × 12, náboj Ø60, celková výška 32, středový otvor Ø40 skrz, 4× Ø10 skrz na roztečné kružnici Ø90, ocel 11 523, ISO 2768-mK, výkres A3."';
-    const second = 'zadání "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny."';
+    const second = 'zadání "Pokyn zákazníka: Středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze změny. Materiál ocel."';
     const body = T05.slice(1);
     const a = await run([...START, first, ...body.slice(0, body.indexOf('upravit "Díra 1" diameter=42')), second, ...body.slice(body.indexOf('upravit "Díra 1" diameter=42'))]);
     expect(state(a.msg), a.out).toBe("K POTVRZENÍ");

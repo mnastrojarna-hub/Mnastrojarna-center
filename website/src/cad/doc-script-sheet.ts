@@ -163,6 +163,8 @@ const SHEET_KNOWN = new Set([
   ...["balloonViews", "bomPlace", "bomOnly"],
   // vnitřní (zapíše je výpočet listu): otisk generování Chytrých kót, místo pro kóty po pohledech, měřítko mezery přerušení, pohled tabulky děr
   ...["smartGen", "dimPads", "breakScale", "holeTableView"],
+  // vnitřní (kolo 18, AG1-02): otisk chybějících položek po posledním `výkres dokótovat` (w25pravda18/fill-repeat.ts)
+  "fillTried",
 ]);
 /** nastavené volby listu, které skript nepřenese (jen JSON nebo neznámé) */
 export const sheetUnwritable = (o: Rec): string[] => Object.keys(o).filter((k) => o[k] !== undefined && !(Array.isArray(o[k]) && !(o[k] as unknown[]).length) && (SHEET_JSON_ONLY.includes(k) || !SHEET_KNOWN.has(k)));

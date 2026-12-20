@@ -2,7 +2,7 @@
 //  1. zakázka → zadání desky s dírou Ø8 → `zadání doplnit "… z Ø8 na Ø10 …"` → model s Ø10 → předat = HOTOVO,
 //     předávací zpráva (konzole) má oddíl „Změny zadání“ s doslovným doplňkem;
 //  2. tentýž postup, model bez změny z doplňku → BLOKOVÁNO (NESHODA);
-//  3. druhé `zadání "…"` (přepis) za řádkem `přísně` → běh nezastaví, stav K POTVRZENÍ;
+//  3. druhé `zadání "…. Materiál ocel."` (přepis) za řádkem `přísně` → běh nezastaví, stav K POTVRZENÍ;
 //  4. deska „s drážkou pro pero dle DIN 6885“ bez drážky v modelu → BLOKOVÁNO;
 //  5. nápověda hledat „pokyn zákazníka“ najde `zadání doplnit`.
 // Spuštění: E2E_BASE=http://localhost:4002 node e2e/cad-w25-a21j.e2e.cjs <složka>
@@ -38,7 +38,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4002').replace(/\/$/, ''
   const stateOf = (t) => (/PROTOKOL PŘEDÁNÍ \(R24\) · \S+ – stav ([^\n]+)/.exec(t.slice(t.lastIndexOf('PROTOKOL PŘEDÁNÍ'))) || [])[1] || '?';
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const TAIL = ['výkres z modelu', 'výkres dokótovat', 'výkres stav vše', 'předat'];
-  const BRIEF = 'zadání "Deska 70 × 40 × 12, díra Ø8 skrz v 35; 20"';
+  const BRIEF = 'zadání "Deska 70 × 40 × 12, díra Ø8 skrz v 35; 20. Materiál ocel."';
   const AMEND = 'zadání doplnit "Pokyn zákazníka: díru zvětšit z Ø8 na Ø10, ostatní beze změny."';
 
   await step('doplnek-hotovo', async () => {
@@ -54,7 +54,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4002').replace(/\/$/, ''
     ok(stateOf(t) === 'BLOKOVÁNO' && /NESHODA [1-9]/.test(t), `model bez změny z doplňku → BLOKOVÁNO (je ${stateOf(t)})`);
   });
   await step('prepis-prisne', async () => {
-    const t = await job('A3', ['nový díl "A3"', 'zakázka začít model "A3"', BRIEF, 'přísně', 'zadání "Deska 70 × 40 × 12, díra Ø10 skrz v 35; 20"', 'kvádr 70 40 12', 'díra 10 skrz v 35 20', ...TAIL]);
+    const t = await job('A3', ['nový díl "A3"', 'zakázka začít model "A3"', BRIEF, 'přísně', 'zadání "Deska 70 × 40 × 12, díra Ø10 skrz v 35; 20. Materiál ocel."', 'kvádr 70 40 12', 'díra 10 skrz v 35 20', ...TAIL]);
     fs.writeFileSync(S + 'a3.txt', t);
     ok(stateOf(t) === 'K POTVRZENÍ', `přepis zadání za „přísně“ → běh doběhne, K POTVRZENÍ (je ${stateOf(t)})`);
   });

@@ -17,6 +17,7 @@
 import { tr } from "./i18n";
 import type { CheckView, DimReq, DimSuggestion } from "./dim-complete";
 import type { DrawingAnnotation, Vec2, Vec3 } from "./types";
+import { angleArmsFallback } from "./w25pravda18/angle-fallback";
 
 /** úhlová položka: osa díry (body vstupu, směr vrtání), šikmá rovina (bod, normála), kužel (osa, rozsah a poloměry na koncích) */
 export type AngReq =
@@ -285,7 +286,10 @@ export function angSuggest(q: AngReq, views: readonly GeoView[]): (DimSuggestion
       return { kind: "angle", view: v.key, l1: seg(P, out, -5, 1), l2: seg(foot, w, a2, b2) };
     }
     if (q.kind === "plane") {
-      const own = fl.lines.flatMap((F) => along(F)).sort((x, y) => Math.hypot(y.b[0] - y.a[0], y.b[1] - y.a[1]) - Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]))[0];
+      const byLen = (x: { a: Vec2; b: Vec2 }, y: { a: Vec2; b: Vec2 }) => Math.hypot(y.b[0] - y.a[0], y.b[1] - y.a[1]) - Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]);
+      // kolo 18 (pravda): šikmá stěna uvnitř materiálu (kapsa) má v pohledu jen skrytou hranu – náhradní výběr níž
+      const allLines = (v.ents ?? []).flatMap((e) => (e.t === "line" ? [e] : []));
+      const own = fl.lines.flatMap((F) => along(F)).sort(byLen)[0] ?? fl.lines.flatMap((F) => allLines.filter((e) => onLine([e.a, e.b], F, 0.02))).sort(byLen)[0];
       if (!own) continue;
       // druhé rameno: hrana rovnoběžná s osou modelu se společným koncem (roh, kde šikmá plocha začíná); přednost má osa, od které
       // je úhel položky (26,57° od osy X – vodorovná hrana), aby kóta ukázala tutéž hodnotu jako výpis
@@ -301,7 +305,11 @@ export function angSuggest(q: AngReq, views: readonly GeoView[]): (DimSuggestion
           if (V) pick = { e, V };
         }
       }
-      if (!pick) continue;
+      if (!pick) {
+        const fb = angleArmsFallback(own, allLines, pa.map((x) => x.w));
+        if (!fb) continue;
+        return { kind: "angle", view: v.key, l1: [ag(fb[0][0]), ag(fb[0][1])], l2: [ag(fb[1][0]), ag(fb[1][1])] };
+      }
       const far = (s: { a: Vec2; b: Vec2 }, V: Vec2): [Vec2, Vec2] => (Math.hypot(s.a[0] - V[0], s.a[1] - V[1]) < 1e-3 ? [s.a, s.b] : [s.b, s.a]);
       const [o1, o2] = far(own, pick.V);
       const [e1, e2] = far(pick.e, pick.V);

@@ -84,7 +84,7 @@ for (const k of ['VITEST', 'CLAUDE_PROJECT_DIR']) delete ENV[k];
   fs.mkdirSync(Q);
   run(['start', 'model', 'Deska', '--out', 'mncad-out'], Q);
   // integrace kola 4 (A21): zadání do deníku zakázky – bez něj je předání K POTVRZENÍ
-  fs.writeFileSync(path.join(Q, 'a.txt'), 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\npředat\n');
+  fs.writeFileSync(path.join(Q, 'a.txt'), 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\npředat\n');
   const r2 = run(['run', 'a.txt', '--open', 'mncad-out/Deska.mncad', '--out', 'mncad-out'], Q);
   const h2 = /^= L\d+ value "[^"]*" state=(\S+) .* origin=(\S+)$/m.exec(r2.stdout);
   ok(h2 && h2[1] === 'hotovo' && h2[2] === 'native' && !/bypass\.suspected/.test(r2.stdout), `čistá cesta: state=${h2 && h2[1]} origin=${h2 && h2[2]}`);
@@ -107,7 +107,7 @@ for (const k of ['VITEST', 'CLAUDE_PROJECT_DIR']) delete ENV[k];
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
   await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 });
   const out = await p.evaluate(async () => {
-    const r = await window.mncad.run('zakázka začít model "Deska"\nzadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\npředat', { protocol: 'short' });
+    const r = await window.mncad.run('zakázka začít model "Deska"\nzadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nvýkres z modelu\npředat', { protocol: 'short' });
     return typeof r === 'string' ? r : (r && (r.text || r.protocol)) || JSON.stringify(r);
   });
   const h3 = /state=(\S+) .* origin=(\S+)/m.exec(out);

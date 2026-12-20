@@ -30,7 +30,7 @@ const FONTS = path.join(WEB, "public", "fonts");
 
 /** nativní práce rozdělená do dvou běhů (model, pak díra + výkres + předání) */
 // vlna 25 kolo 4 (A21): zadání uživatele doslova hned v prvním běhu zakázky – předat s ním porovná rozměry
-export const RUN1 = ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', "kvádr 80 50 10"].join("\n");
+export const RUN1 = ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', "kvádr 80 50 10"].join("\n");
 export const RUN2 = ["díra 8 skrz v 20 20", "výkres z modelu", "předat"].join("\n");
 
 let tmp: string;

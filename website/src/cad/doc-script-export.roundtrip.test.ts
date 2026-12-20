@@ -35,7 +35,7 @@ const round = (v: unknown): unknown => (v === undefined ? undefined : JSON.parse
 function sheetCanon(d: CadDoc, i = 0): Rec {
   const s = d.drawings![i];
   const o = { ...(s.options as Rec) };
-  for (const k of ["smartGen", "dimPads", "breakScale"]) delete o[k];
+  for (const k of ["smartGen", "dimPads", "breakScale", "fillTried"]) delete o[k];
   // `kótovat chytře` při přečtení zapíše prázdný seznam smazaných kót – stejné jako žádný
   if (Array.isArray(o.smartOff) && !o.smartOff.length) delete o.smartOff;
   for (const k of ["aux", "cuts", "details", "brokenOut", "breaks", "models"])

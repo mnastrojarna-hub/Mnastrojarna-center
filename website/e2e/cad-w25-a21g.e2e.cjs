@@ -44,7 +44,7 @@ let b = null;
     return (await out.textContent()) || '';
   };
 
-  const job = (n, briefs, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, ...briefs.map((x) => `zadání "${x}"`), `nový díl "${n}"`, ...model, ...tail].join('\n');
+  const job = (n, briefs, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, ...briefs.map((x) => `zadání "${x}. Materiál ocel."`), `nový díl "${n}"`, ...model, ...tail].join('\n');
   const C = [
     ['Deska S1', ['Deska 80 × 50 × 10. Pozor, šířka bude nakonec 55.'], ['kvádr 80 50 10'], 'BLOKOVÁNO'],
     ['Deska S2', ['Deska 80 × 50 × 10. Pozor, šířka bude nakonec 55.'], ['kvádr 80 55 10'], 'HOTOVO'],
@@ -62,7 +62,7 @@ let b = null;
     ok(stateOf(log) === want, `${n} „${briefs.join(' | ')}“: stav ${stateOf(log)} (čeká se ${want})`);
   }
   // V9-7: druhé zadání v téže zakázce
-  const rb = await run(job('Deska Z', ['Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15.'], ['kvádr 50 30 12', 'díra 6 skrz v 10 15', 'zadání "Deska 50 × 30 × 12, díra Ø6 skrz v 10; 15."']));
+  const rb = await run(job('Deska Z', ['Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15.'], ['kvádr 50 30 12', 'díra 6 skrz v 10 15', 'zadání "Deska 50 × 30 × 12, díra Ø6 skrz v 10; 15. Materiál ocel."']));
   fs.writeFileSync(S + 'a21g-rebrief.txt', rb);
   ok(/⚠ [^\n]*zadání změněno proti dřívějšímu zadání zakázky: tloušťka 8 → 12/.test(rb) && /kit\.brief-changed/.test(rb), 'druhé zadání: ⚠ kit.brief-changed „tloušťka 8 → 12“');
   ok(/Změny zadání \(1\):\s*1\) zadání č\. 2 přepsalo: tloušťka 8 → 12/.test(rb), 'zpráva: oddíl Změny zadání');
@@ -72,7 +72,7 @@ let b = null;
   await p.screenshot({ path: S + 'a21g-konzole.png' }).catch(() => {});
 
   // T04 (syntetický náboj) přes window.mncad.run: hloubka díry od roviny vstupu, odsazení skici řezu pomocné
-  const hub = ['zakázka konec', 'zakázka začít model "Naboj"', 'zadání "Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje. 2× Ø6 hloubka 10 na roztečné kružnici Ø60."', 'nový díl "Naboj"', 'skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít', 'rotovat 360 osa Z', 'skica YZ odsazení 19: čára -3 70 3 70 0 67 uzavřít', 'vysunout 22 odebrat', 'pole kruhové 36 osa Z', 'díra 6 hloubka 10 v 30 0 70', 'pole kruhové 2 osa Z', 'měřit díry', 'výkres z modelu', 'výkres dokótovat', 'předat'];
+  const hub = ['zakázka konec', 'zakázka začít model "Naboj"', 'zadání "Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. Hirth: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje. 2× Ø6 hloubka 10 na roztečné kružnici Ø60. Materiál ocel."', 'nový díl "Naboj"', 'skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít', 'rotovat 360 osa Z', 'skica YZ odsazení 19: čára -3 70 3 70 0 67 uzavřít', 'vysunout 22 odebrat', 'pole kruhové 36 osa Z', 'díra 6 hloubka 10 v 30 0 70', 'pole kruhové 2 osa Z', 'měřit díry', 'výkres z modelu', 'výkres dokótovat', 'předat'];
   const t = await p.evaluate((s) => window.mncad.run(s), hub.join('\n')).then(String);
   fs.writeFileSync(S + 'a21g-naboj.txt', t);
   ok(/D2 Ø 6 mm: vstup \[30; 0; 70\] · slepá, hloubka 10 mm/.test(t) && !/hloubka 9,733/.test(t), 'měřit díry: hloubka 10 od roviny vstupu (ne 9,733)');

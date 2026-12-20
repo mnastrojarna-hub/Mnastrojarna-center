@@ -16,7 +16,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 const proto = (t) => { const i = t.lastIndexOf('PROTOKOL PŘEDÁNÍ'); return i < 0 ? '' : t.slice(i); };
 const stateOf = (t) => (/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav ([^\n]+)/.exec(proto(t)) || [])[1] || '?';
 
-const ONE = 'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44. Změna: otvor zvětšit z Ø20 na Ø22."';
+const ONE = 'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44. Změna: otvor zvětšit z Ø20 na Ø22. Materiál ocel."';
 const flange = (n, d) => ['zakázka konec', `zakázka začít model "${n}"`, ONE, `nový díl "${n}"`, 'válec 60 12', `díra ${d} skrz v 0 0 12`, 'díra 6 skrz v 22 0 12', 'pole kruhové 6', 'výkres z modelu', 'předat'];
 
 let b = null;
@@ -57,7 +57,7 @@ let b = null;
   ok(stateOf(log) === 'BLOKOVÁNO' && /díra Ø22 ze zadání/.test(proto(log)), `jedno zadání se změnou, model Ø20: stav ${stateOf(log)}, NESHODA Ø22`);
 
   // 2) N2: cm
-  const CM = 'zadání "Deska 8 × 5 × 1 cm, díra Ø0,8 cm skrz v 2; 2 cm"';
+  const CM = 'zadání "Deska 8 × 5 × 1 cm, díra Ø0,8 cm skrz v 2; 2 cm. Materiál ocel."';
   log = await run(['zakázka konec', 'zakázka začít model "Deska U"', CM, 'nový díl "Deska U"', 'kvádr 8 5 1', 'díra 0,8 skrz v 2 2', 'výkres z modelu', 'předat'].join('\n'));
   fs.writeFileSync(S + 'a21d-cm-mm.txt', log);
   ok(stateOf(log) === 'BLOKOVÁNO' && /zadání 80 × 50 × 10/.test(proto(log)), `cm × model mm stejných čísel: stav ${stateOf(log)}`);
@@ -66,7 +66,7 @@ let b = null;
   ok(stateOf(log) === 'HOTOVO' && /jednotky převedeny na mm/.test(log), `cm × správný model: stav ${stateOf(log)}, převod vypsán`);
 
   // 3) P2 přes window.mncad.run: závit
-  const thr = (d) => p.evaluate((x) => window.mncad.run(['zakázka konec', 'zakázka začít model "Deska E"', 'zadání "Deska 80 × 50 × 10, závit M8 hloubka 10 v 40; 25"', 'nový díl "Deska E"', 'kvádr 80 50 10', x, 'výkres z modelu', 'předat'].join('\n')), d).then(String);
+  const thr = (d) => p.evaluate((x) => window.mncad.run(['zakázka konec', 'zakázka začít model "Deska E"', 'zadání "Deska 80 × 50 × 10, závit M8 hloubka 10 v 40; 25. Materiál ocel."', 'nový díl "Deska E"', 'kvádr 80 50 10', x, 'výkres z modelu', 'předat'].join('\n')), d).then(String);
   const t1 = await thr('díra závit M8 hloubka 10 v 40 25');
   fs.writeFileSync(S + 'a21d-m8.txt', t1);
   ok(stateOf(t1) === 'HOTOVO', `window.mncad.run závit M8: stav ${stateOf(t1)}`);
@@ -75,7 +75,7 @@ let b = null;
   ok(stateOf(t2) === 'BLOKOVÁNO' && /závit M8 ze zadání: model má M10/.test(proto(t2)), `window.mncad.run závit M10: stav ${stateOf(t2)}`);
 
   // 4) bod 4: nejednoznačná změna bez Ø → K POTVRZENÍ
-  log = await run(['zakázka konec', 'zakázka začít model "Deska A"', 'zadání "Deska 100 × 40 × 10, díra Ø8 skrz v 40; 20. Změna: místo 40 bude 42."', 'nový díl "Deska A"', 'kvádr 100 42 10', 'díra 8 skrz v 40 20', 'výkres z modelu', 'předat'].join('\n'));
+  log = await run(['zakázka konec', 'zakázka začít model "Deska A"', 'zadání "Deska 100 × 40 × 10, díra Ø8 skrz v 40; 20. Změna: místo 40 bude 42. Materiál ocel."', 'nový díl "Deska A"', 'kvádr 100 42 10', 'díra 8 skrz v 40 20', 'výkres z modelu', 'předat'].join('\n'));
   fs.writeFileSync(S + 'a21d-ambig.txt', log);
   ok(stateOf(log) === 'K POTVRZENÍ' && /neuvádí, kterého rozměru se týká/.test(proto(log)), `místo 40 bude 42 (nejednoznačné): stav ${stateOf(log)}`);
 

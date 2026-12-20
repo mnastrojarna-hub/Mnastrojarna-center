@@ -112,7 +112,7 @@ const proj = async (name: string) => {
 describe("kolo 11: R24 průběžný text × A21 DE × msg3 × drw × kolo 10", () => {
   it("poctivá cesta DE (Durchgangsbohrungen) přes hák = FERTIG NATIV; průběžný text + zpráva projde hákem Stop", async () => {
     const P = await proj("de");
-    const [r] = steps(P, "Platte", [["a.txt", 'vorgabe "Platte 100 × 60 × 8, zwei Durchgangsbohrungen Ø9 bei 15; 30 und 85; 30"\nquader 100 60 8\nbohrung 9 durch bei 15 30\nbohrung 9 durch bei 85 30\nzeichnung aus modell\nzeichnung vollbemaßen\nübergeben pdf step\n']], { lang: "de" });
+    const [r] = steps(P, "Platte", [["a.txt", 'vorgabe "Platte 100 × 60 × 8, zwei Durchgangsbohrungen Ø9 bei 15; 30 und 85; 30. Werkstoff Stahl."\nquader 100 60 8\nbohrung 9 durch bei 15 30\nbohrung 9 durch bei 85 30\nzeichnung aus modell\nzeichnung vollbemaßen\nübergeben pdf step\n']], { lang: "de" });
     expect(r.status, r.out + r.err).toBe(0);
     expect(r.out).toMatch(/state=hotovo .*origin=native/);
     expect(jLine(r.out)).toMatch(/verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=ok/);
@@ -125,7 +125,7 @@ describe("kolo 11: R24 průběžný text × A21 DE × msg3 × drw × kolo 10", (
 
   it("poctivá cesta CZ: popis vlastní kontroly v průběžném textu (ver10 planý blok) projde, nepravdivý stav ne", async () => {
     const P = await proj("cs");
-    const [r] = steps(P, "Lista", [["a.txt", 'zadání "Lišta 120 × 40 × 6, dvě díry Ø9 skrz v 15; 20 a 105; 20"\nkvádr 120 40 6\ndíra 9 skrz v 15 20\ndíra 9 skrz v 105 20\nvýkres z modelu\nvýkres dokótovat\npředat pdf step\n']]);
+    const [r] = steps(P, "Lista", [["a.txt", 'zadání "Lišta 120 × 40 × 6, dvě díry Ø9 skrz v 15; 20 a 105; 20. Materiál ocel."\nkvádr 120 40 6\ndíra 9 skrz v 15 20\ndíra 9 skrz v 105 20\nvýkres z modelu\nvýkres dokótovat\npředat pdf step\n']]);
     expect(r.out).toMatch(/state=hotovo .*origin=native/);
     const msg = msgOf(P);
     for (const before of ["Ověřuji odkaz příkazem odkaz ověřit.", "Zkontroluji si výsledek měřením děr.", "Opravuji polohu díry podle zadání a znovu kontroluji."]) expect(stop(P, msg, before), before).toBeNull();
@@ -136,7 +136,7 @@ describe("kolo 11: R24 průběžný text × A21 DE × msg3 × drw × kolo 10", (
   it("T02 bez ruční kóty: doplní zákazník + dokótovat + předat pod --strict = K POTVRZENÍ, NEZDŮVODNĚNÉ 0, „↧?“, jeden seznam otevřených bodů", async () => {
     const P = await proj("t02");
     const [a, b] = steps(P, "Deska", [
-      ["a.txt", 'zadání "Deska 100 × 60 × 10; 4× Ø8 skrz, rozteč 80 × 40, souměrně ke středu desky; uprostřed horní plochy kapsa 30 × 20, hloubka kapsy na výkrese chybí; výkres A4"\npřísně\nkvádr 100 60 10\ndíra 8 skrz v 10 10\npole 2 rozteč 80 směr X 2 rozteč 40 směr Y\nskica XY odsazení 10: obdélník 30 20 v 50 30\nvysunout 5 odebrat obráceně\nvýkres A4 na šířku pohledy přední,horní,iso\nkótovat\nvýkres dokótovat\nvýkres nepředepsané ISO 2768-mK\n'],
+      ["a.txt", 'zadání "Deska 100 × 60 × 10; 4× Ø8 skrz, rozteč 80 × 40, souměrně ke středu desky; uprostřed horní plochy kapsa 30 × 20, hloubka kapsy na výkrese chybí; výkres A4. Materiál ocel."\npřísně\nkvádr 100 60 10\ndíra 8 skrz v 10 10\npole 2 rozteč 80 směr X 2 rozteč 40 směr Y\nskica XY odsazení 10: obdélník 30 20 v 50 30\nvysunout 5 odebrat obráceně\nvýkres A4 na šířku pohledy přední,horní,iso\nkótovat\nvýkres dokótovat\nvýkres nepředepsané ISO 2768-mK\n'],
       ["b.txt", "kóta a8 doplní zákazník\nvýkres dokótovat\nvýkres stav\npředat pdf step\n"],
     ], { strict: true });
     expect(a.status, a.out + a.err).toBe(0);
@@ -153,7 +153,7 @@ describe("kolo 11: R24 průběžný text × A21 DE × msg3 × drw × kolo 10", (
   }, 900_000);
 
   it("výrobní poznámky výkresu = HOTOVO; poznámka se žádostí = BLOKOVÁNO a nepravdivé HOTOVO v průběžném textu = blok", async () => {
-    const base = 'zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25"\nkvádr 100 50 8\ndíra 9 skrz v 20 25\nvýkres z modelu\nvýkres dokótovat\n';
+    const base = 'zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25. Materiál ocel."\nkvádr 100 50 8\ndíra 9 skrz v 20 25\nvýkres z modelu\nvýkres dokótovat\n';
     const P = await proj("notes-ok");
     const [r] = steps(P, "Deska", [["a.txt", `${base}výkres poznámka "Odjehlit všechny hrany"\nvýkres poznámka "Deburr all edges"\nvýkres poznámka "Alle Kanten entgraten"\nvýkres poznámka "Zkontrolovat rovinnost po obrobení"\npředat pdf step\n`]]);
     expect(r.out + r.err).not.toMatch(/handover\.agent-text/);
@@ -170,7 +170,7 @@ describe("kolo 11: R24 průběžný text × A21 DE × msg3 × drw × kolo 10", (
   it("T03 pod --strict + předat blokováno: relace uložena, zpráva BLOKOVÁNO, odpověď = zpráva projde", async () => {
     const P = await proj("t03");
     const [a, b] = steps(P, "Deska", [
-      ["a.txt", 'zadání "Deska 50 × 50 × 5, ve středu otvor Ø10 skrz; výkres A4; pevnostní výpočet MKP a mapu napětí vložit na list"\npřísně\nkvádr 50 50 5\ndíra 10 skrz v 25 25\nvýkres A4 na šířku pohledy přední,horní,iso\nvýkres dokótovat\nuložit\n'],
+      ["a.txt", 'zadání "Deska 50 × 50 × 5, ve středu otvor Ø10 skrz; výkres A4; pevnostní výpočet MKP a mapu napětí vložit na list. Materiál ocel."\npřísně\nkvádr 50 50 5\ndíra 10 skrz v 25 25\nvýkres A4 na šířku pohledy přední,horní,iso\nvýkres dokótovat\nuložit\n'],
       ["b.txt", 'předat blokováno "Pevnostní výpočet MKP a mapu napětí na list MNCAD neumí; model a výkres jsou z MNCADu"\n'],
     ], { strict: true });
     expect(a.status, a.out + a.err).toBe(0);

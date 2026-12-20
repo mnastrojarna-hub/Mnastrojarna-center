@@ -3699,7 +3699,7 @@ Konzole (Ctrl+Shift+K) nebo \`await window.mncad.run(text, { protocol: "short" }
 
 \`\`\`mncad
 zakázka začít model "Deska"
-zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."
 kvádr 80 50 10
 díra 8 skrz v 20 20
 výkres z modelu
@@ -3709,7 +3709,7 @@ předat
 CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes \`--resume\`):
 
 \`\`\`mncad-file a.txt
-zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."
 kvádr 80 50 10
 \`\`\`
 
@@ -3729,7 +3729,7 @@ MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
 
 \`\`\`mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}
-{"name":"run","arguments":{"script":"zadání \\"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20\\"\\nkvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"zadání \\"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel.\\"\\nkvádr 80 50 10"}}
 {"name":"run","arguments":{"script":"díra 8 skrz v 20 20\\nvýkres z modelu\\npředat"}}
 {"name":"export","arguments":{"formats":"auto"}}
 \`\`\`

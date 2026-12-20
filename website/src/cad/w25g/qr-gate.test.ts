@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { localStore, PHP_OK, type LocalStore } from "../w25state/local-store";
 import { engine } from "../w25replay/fresh-session";
 
-const BASE = (name: string) => [`zakázka začít model "${name}"`, 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', `nový díl "${name}"`, "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu"];
+const BASE = (name: string) => [`zakázka začít model "${name}"`, 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', `nový díl "${name}"`, "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu"];
 
 let store: LocalStore | null = null;
 let bare: LocalStore | null = null;

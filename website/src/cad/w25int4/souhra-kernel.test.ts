@@ -21,6 +21,7 @@ import type { RunReport } from "../engine/protocol-types";
 import { runScript } from "../engine/run";
 import { clearDrawingMemo } from "../engine/sheet-eval";
 import { clearProofs } from "../provenance";
+import { withMaterial } from "../w25pravda18/test-material";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -33,7 +34,8 @@ describe("souhra kola 4 – jádro", async () => {
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
   await kernel.init();
-  const run = async (lines: string[]) => {
+  const run = async (lines0: string[]) => {
+    const lines = withMaterial(lines0); // kolo 18 (pravda): materiál výrobního listu bez zdroje = R23 – zkouška jiné věci ho doplní (w25pravda18/test-material.ts)
     setLang("cs");
     clearProofs();
     const h: EngineHost = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.parse("2026-12-11T10:00:00Z") };
@@ -80,7 +82,7 @@ describe("souhra kola 4 – jádro", async () => {
     const full =
       'zadání "Syntetické oběžné kolo Ø240 × 70: náboj otvor Ø40, výška 70, čelo 12, kužel do r 40 ve výšce 50; 16 lopatek šablonováním 4 průřezů v r 45, 70, 95 a 117: ' +
       "(−4; 44, 0; 44, −1; 70, −5; 70), (−2; 32, 2; 32, 0; 58, −4; 58), (0; 20, 4; 20, 2; 46, −2; 46), (1; 10, 4; 10, 3; 34, 0; 34); " +
-      '16 otvorů Ø8 skrz na r 108, první pod úhlem 11,25°; Hirth 36 zubů (zjednodušeně drážkami) r 25–60, šířka 6, hloubka 3; 2 díry Ø6 H7 hloubka 10 na r 30; poloha děr 0,1 a 0,05"';
+      '16 otvorů Ø8 skrz na r 108, první pod úhlem 11,25°; Hirth 36 zubů (zjednodušeně drážkami) r 25–60, šířka 6, hloubka 3; 2 díry Ø6 H7 hloubka 10 na r 30; poloha děr 0,1 a 0,05; materiál S235JR"'; // kolo 18 (pravda): materiál výrobního listu potřebuje zdroj (R23)
     expect(kolo.some((l) => /^zadání "/.test(l))).toBe(true);
     // jen model a výkres, bez sdílení / QR (to ověřuje kolo-text.test proti místnímu úložišti)
     const base = kolo.filter((l) => l.trim() && !l.startsWith("#") && !/^(sdílet|odkaz ověřit|výkres qr)/.test(l)).map((l) => (/^zadání "/.test(l) ? full : l));

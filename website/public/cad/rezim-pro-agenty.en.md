@@ -58,7 +58,7 @@ Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: "short" })` 
 
 ```mncad
 job start model "Plate"
-brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel."
 box 80 50 10
 hole 8 through at 20 20
 drawing from model
@@ -68,7 +68,7 @@ deliver
 CLI – scripts and commands (keep the same output folder, later runs via `--resume`):
 
 ```mncad-file a.txt
-brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel."
 box 80 50 10
 ```
 
@@ -88,7 +88,7 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Plate"}}
-{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20\"\nbox 80 50 10"}}
+{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel.\"\nbox 80 50 10"}}
 {"name":"run","arguments":{"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```

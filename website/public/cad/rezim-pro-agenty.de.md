@@ -58,7 +58,7 @@ Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: "short"
 
 ```mncad
 auftrag beginnen modell "Platte"
-vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
+vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20. Werkstoff Stahl."
 quader 80 50 10
 bohrung 8 durch bei 20 20
 zeichnung aus modell
@@ -68,7 +68,7 @@ zeichnung aus modell
 CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):
 
 ```mncad-file a.txt
-vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
+vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20. Werkstoff Stahl."
 quader 80 50 10
 ```
 
@@ -88,7 +88,7 @@ MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Platte"}}
-{"name":"run","arguments":{"script":"vorgabe \"Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20\"\nquader 80 50 10"}}
+{"name":"run","arguments":{"script":"vorgabe \"Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20. Werkstoff Stahl.\"\nquader 80 50 10"}}
 {"name":"run","arguments":{"script":"bohrung 8 durch bei 20 20\nzeichnung aus modell\nübergeben"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```

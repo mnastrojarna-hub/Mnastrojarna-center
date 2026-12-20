@@ -138,6 +138,8 @@ export type BriefVerdict = {
   open: string[];
   /** kolo 7 (a21d, N2): převod jednotek zadání na mm (cm, palce) – vypíše se v protokolu */
   units?: string;
+  /** kolo 18 (pravda): otázky pro uživatele k hodnotám bez zdroje (w25pravda18/value-source.ts) */
+  asks?: string[];
 };
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
