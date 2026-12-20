@@ -18,8 +18,9 @@ async function scenario(b, name, viewport, mobile) {
   const real = [];
   const got = [];
   await ctx.route('**/__mncad_report', async (route) => {
-    try { const j = JSON.parse(route.request().postData() || '{}'); got.push({ code: j.p_report && j.p_report.code, actual: (j.p_report && j.p_report.actual) || '' }); } catch { got.push({ code: '?' }); }
-    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' });
+    let j = {};
+    try { j = JSON.parse(route.request().postData() || '{}'); got.push({ code: j.p_report && j.p_report.code, actual: (j.p_report && j.p_report.actual) || '' }); } catch { got.push({ code: '?' }); }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: j.p_request_id || null }) });
   });
   await ctx.route(/supabase\.co|mnastrojarna\.cz/, async (route) => { real.push(route.request().url()); await route.abort(); });
   const p = await ctx.newPage();
@@ -34,15 +35,15 @@ async function scenario(b, name, viewport, mobile) {
   const N = 6;
   const lines = ['nový díl "Deska Q"'];
   lines.push('kvádr 40 30 6');
-  for (let i = 0; i < N; i++) lines.push(`zaoblit 0.5 navic${i}`);
+  for (let i = 0; i < N; i++) lines.push(`díra 3 skrz v ${5 + 5 * i} 10 navic${i}`);
   lines.push('upravit "Neexistuje" radius=3');
   const n0 = got.length;
   const t = String(await p.evaluate((s) => window.mncad.run(s), lines.join('\n')));
   fs.writeFileSync(S + `${name}-ag117.txt`, t);
-  const warns = (t.match(/parse\.unused/g) || []).length;
+  const warns = (t.match(/^⚠ řádek \d+: nevyužitá slova/gm) || []).length;
   ok(warns >= N, `${name} AG1-17: protokol má ${N}× ⚠ parse.unused (${warns})`);
   const t0 = Date.now();
-  while (Date.now() - t0 < 20000 && !got.slice(n0).some((g) => g.code === 'parse.unused')) await p.waitForTimeout(300);
+  while (Date.now() - t0 < 60000 && !(got.slice(n0).some((g) => g.code === 'parse.unused') && got.slice(n0).some((g) => g.code !== 'parse.unused'))) await p.waitForTimeout(300);
   await p.waitForTimeout(1500);
   const pu = got.slice(n0).filter((g) => g.code === 'parse.unused');
   ok(pu.length === 1, `${name} AG1-17: jedno hlášení parse.unused (${pu.length})`);
