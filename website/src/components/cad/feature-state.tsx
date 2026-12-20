@@ -30,6 +30,12 @@ export function FeatureStateBadge({ st }: { st: FeatureStatus | undefined }) {
         !
       </span>
     );
+  if (state === "off" && st.rolled)
+    return (
+      <span data-feature-rolled-badge className="grid h-4 w-4 shrink-0 place-items-center rounded-full border border-brand/50 text-[9px] font-bold text-brand" title={tr("Prvek je pod posuvníkem stromu – vrácen, nestaví se (není smazaný ani potlačený). Posuňte posuvník pod něj.")}>
+        ↩
+      </span>
+    );
   if (state === "off")
     return (
       <span data-feature-off className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#c3cad2] text-[10px] font-bold text-white" title={tr("Prvek je potlačený – nestaví se a nemá výsledek.")}>

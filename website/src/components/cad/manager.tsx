@@ -3,7 +3,8 @@
 import { withDesignation } from "@/cad/material-designation";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { moveAcrossBar, rollIndex, rollText } from "@/cad/rollback";
 import { deleteAllowed } from "@/cad/settings";
 import { askConfirm } from "./ask-dialog";
 import { featureIcon, featureTone } from "@/cad/defaults";
@@ -72,8 +73,17 @@ export function Manager({
   bodyHidden,
   onToggleBody,
   onMarkProfile,
+  onRoll,
+  busy,
 }: {
   doc: CadDoc;
+  /**
+   * posuvník stromu (kolo 18, cad/rollback.ts): nová poloha posuvníku = počet prvků nad ním (0 = nad prvním, délka = na konci).
+   * Bez obsluhy se posuvník nekreslí (sestava, 2D výkres).
+   */
+  onRoll?: (k: number, viaKeys?: boolean) => void;
+  /** model se právě přepočítává (posuvník ukáže průběh) */
+  busy?: boolean;
   /** „Označit profil jako funkční“ u skici / prvku ze skici (vlna 22, bod 18 – kolo 7b): text `funkční profil "…"` přes engine */
   onMarkProfile?: (f: Feature) => void;
   /** řízená záložka (bez ní si ji správce drží sám) */
@@ -109,10 +119,108 @@ export function Manager({
     const i = doc.features.findIndex((f) => f.id === id);
     const j = i + d;
     if (i < 0 || j < 0 || j >= doc.features.length) return;
-    const next = [...doc.features];
-    [next[i], next[j]] = [next[j], next[i]];
-    setFeatures(next);
+    setFeatures(moveAcrossBar(doc.features, i, j)); // posuvník stromu zůstane mezi ostatními prvky (rollback.ts)
   };
+  // ── posuvník stromu (kolo 18): poloha, přetažení myší / prstem, klávesnice ──
+  const roll = rollIndex(doc.features);
+  const nFeat = doc.features.length;
+  const listRef = useRef<HTMLDivElement>(null);
+  /**
+   * poloha posuvníku během přetažení (náhled; model se přepočítá až po puštění). Posuvník sám během tažení stojí na místě
+   * (přesun prvku DOM by zrušil zachycení ukazatele) – cílovou mezeru ukazuje čárkovaná čára `data-rollbar-ghost`.
+   */
+  const [dragRoll, setDragRoll] = useState<number | null>(null);
+  const dragRef = useRef<number | null>(null);
+  const shownRoll = dragRoll ?? roll;
+  /** svislá poloha mezery `k` v kontejneru stromu (pro čáru náhledu) */
+  const gapTop = (k: number): number | null => {
+    const box = listRef.current;
+    if (!box) return null;
+    const rows = [...box.querySelectorAll<HTMLElement>("[data-feature-row]")];
+    if (!rows.length) return null;
+    const top = box.getBoundingClientRect().top;
+    const r = rows.map((x) => x.getBoundingClientRect());
+    const y = k <= 0 ? r[0].top - 1 : k >= r.length ? r[r.length - 1].bottom + 1 : (r[k - 1].bottom + r[k].top) / 2;
+    return y - top;
+  };
+  const beginDrag = () => {
+    dragRef.current = roll;
+    setDragRoll(roll);
+    const move = (e: PointerEvent) => {
+      const k = rollAt(e.clientY);
+      if (k !== dragRef.current) {
+        dragRef.current = k;
+        setDragRoll(k);
+      }
+    };
+    const end = (e: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      const k = e.type === "pointercancel" ? null : rollAt(e.clientY);
+      dragRef.current = null;
+      setDragRoll(null);
+      if (k !== null && k !== roll) onRoll?.(k);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+  /** index posuvníku podle svislé polohy ukazatele: počet řádků prvků, jejichž střed je nad ukazatelem */
+  const rollAt = (clientY: number): number => {
+    const rows = listRef.current ? [...listRef.current.querySelectorAll<HTMLElement>("[data-feature-row]")] : [];
+    let k = 0;
+    for (const r of rows) {
+      const b = r.getBoundingClientRect();
+      if (clientY > b.top + b.height / 2) k++;
+    }
+    return Math.max(0, Math.min(nFeat, k));
+  };
+  const rollMenu = (i: number): RMenuEntry[] =>
+    onRoll
+      ? [
+          { divider: true },
+          { id: "rollHere", label: tr("Vrátit sem (posuvník nad prvek)"), icon: "undo", onClick: () => onRoll(i) },
+          { id: "rollAfter", label: tr("Vrátit za prvek (posuvník pod prvek)"), icon: "undo", onClick: () => onRoll(i + 1) },
+          ...(roll < nFeat ? [{ id: "rollEnd", label: tr("Posuvník na konec (dopočítat vše)"), icon: "redo" as const, onClick: () => onRoll(nFeat) }] : []),
+        ]
+      : [];
+  const rollBar = onRoll ? (
+    <div
+      key="__rollbar"
+      data-rollbar={roll}
+      data-rollbar-target={dragRoll ?? undefined}
+      data-rollbar-dragging={dragRoll !== null || undefined}
+      data-rollbar-busy={busy || undefined}
+      role="slider"
+      tabIndex={0}
+      aria-label={tr("Posuvník stromu – model se staví jen po tuto čáru")}
+      aria-orientation="vertical"
+      aria-valuemin={0}
+      aria-valuemax={nFeat}
+      aria-valuenow={shownRoll}
+      aria-valuetext={shownRoll >= nFeat ? tr("na konci – staví se všechny prvky") : (rollText(doc, shownRoll) ?? "")}
+      title={tr("Posuvník stromu: přetažením vrátíte model do dřívějšího stavu (prvky pod čárou se nestaví, nejsou smazané). Šipky ↑ ↓, Home, End.")}
+      className={cn("group/roll relative my-[3px] flex h-3 cursor-ns-resize touch-none select-none items-center outline-none", dragRoll !== null && "z-10")}
+      onPointerDown={(e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        e.preventDefault();
+        e.stopPropagation();
+        (e.currentTarget as HTMLElement).focus();
+        beginDrag();
+      }}
+      onKeyDown={(e) => {
+        const k = e.key === "ArrowUp" ? roll - 1 : e.key === "ArrowDown" ? roll + 1 : e.key === "Home" ? 0 : e.key === "End" ? nFeat : null;
+        if (k === null) return;
+        e.preventDefault();
+        const t = Math.max(0, Math.min(nFeat, k));
+        if (t !== roll) onRoll(t, true); // šipky: souvislé posuny = jeden krok Zpět
+      }}
+    >
+      <span className={cn("h-[3px] flex-1 rounded-full bg-brand shadow-[0_0_0_1px_rgba(224,57,48,0.15)] group-focus-visible/roll:shadow-[0_0_0_3px_rgba(224,57,48,0.35)]", busy && "animate-pulse")} />
+      <span aria-hidden className="absolute left-0 grid h-3 w-5 place-items-center rounded-sm bg-brand text-[8px] leading-none text-white">≡</span>
+    </div>
+  ) : null;
   const featureMenu = (f: Feature): RMenuEntry[] => [
     { id: "edit", label: f.type === "sketch" ? tr("Upravit skicu") : tr("Upravit parametry"), icon: "edit", onClick: () => onSelect(f) },
     { id: "rename", label: tr("Přejmenovat"), icon: "text", onClick: () => setRenaming(f.id) },
@@ -130,6 +238,7 @@ export function Manager({
     { id: "down", label: tr("Posunout níž"), icon: "down", onClick: () => move(f.id, 1) },
     { divider: true },
     { id: "del", label: tr("Smazat"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => void deleteAllowed((m) => askConfirm(m, { danger: true }), tr("Smazat prvek „{0}“?", f.name)).then((ok) => ok && setFeatures(doc.features.filter((x) => x.id !== f.id))) },
+    ...rollMenu(doc.features.findIndex((x) => x.id === f.id)),
   ];
 
   return (
@@ -172,7 +281,15 @@ export function Manager({
               </button>
             )}
           </div>
-          <div className="ml-5 border-l border-dashed border-[#cdd5de] pl-1">
+          {onRoll && roll < nFeat && (
+            <div data-rollbar-note className="mx-2 mb-1 flex items-center gap-2 rounded border border-brand/30 bg-brand/5 px-2 py-1 text-[11px] text-brand-600">
+              <span className="min-w-0 flex-1">{tr("Model je vrácen {0} – prvky pod červenou čarou se nestaví.", rollText(doc) ?? "")}</span>
+              <button type="button" data-rollbar-end onClick={() => onRoll(nFeat)} className="shrink-0 rounded bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-600">
+                {tr("Na konec")}
+              </button>
+            </div>
+          )}
+          <div ref={listRef} className="relative ml-5 border-l border-dashed border-[#cdd5de] pl-1">
             {[
               ["XY", tr("Rovina XY")],
               ["XZ", tr("Rovina XZ")],
@@ -205,19 +322,22 @@ export function Manager({
               </div>
             )}
             {doc.features.length === 0 && <p className="m-2 rounded border border-dashed border-[#cdd5de] p-3 text-[11.5px] leading-relaxed text-[#6b7785]">{tr("Historie je prázdná. Začněte skicou (karta Tvorba → Skica) nebo vložte primitivum.")}</p>}
-            {doc.features.map((f) => {
+            {doc.features.map((f, fi) => {
               const st = status?.find((s) => s.id === f.id);
+              const rolledRow = fi >= shownRoll;
               const isActive = f.id === activeId || f.id === sketchId;
               const picked = !isActive && !!selectedIds?.includes(f.id);
               const off = f.suppressed || suppressedByConfig.has(f.id);
               return (
                 <div key={f.id}>
+                  {fi === roll && rollBar}
                   <div
                     data-feature-row={f.id}
+                    data-feature-rolled={rolledRow || undefined}
                     data-feature-name={f.name}
                     {...featureStateAttrs(st)}
                     data-picked={picked || undefined}
-                    className={cn("group flex cursor-default items-center gap-2 rounded px-2 py-[3px] text-[12.5px]", isActive ? "bg-[#dbe7f5] text-[#0b1f33]" : picked ? "bg-[#eaf2fb] text-[#0b1f33] ring-1 ring-inset ring-[#8fb3dc]" : "text-[#26303b] hover:bg-[#edf2f7]", off && "opacity-45")}
+                    className={cn("group flex cursor-default items-center gap-2 rounded px-2 py-[3px] text-[12.5px]", isActive ? "bg-[#dbe7f5] text-[#0b1f33]" : picked ? "bg-[#eaf2fb] text-[#0b1f33] ring-1 ring-inset ring-[#8fb3dc]" : "text-[#26303b] hover:bg-[#edf2f7]", (off || rolledRow) && "opacity-45", rolledRow && "italic")}
                     onClick={() => onSelect(f)}
                     onDoubleClick={() => setRenaming(f.id)}
                     onContextMenu={(e) => {
@@ -264,6 +384,10 @@ export function Manager({
                 </div>
               );
             })}
+            {nFeat > 0 && roll >= nFeat && rollBar}
+            {dragRoll !== null && dragRoll !== roll && gapTop(dragRoll) !== null && (
+              <div data-rollbar-ghost={dragRoll} aria-hidden className="pointer-events-none absolute left-1 right-0 z-10 border-t-2 border-dashed border-brand" style={{ top: gapTop(dragRoll)! }} />
+            )}
             {(() => {
               // popisy a oblastní úpravy ploch v modelu (vlna 23, R2 / D7 – jeden zdroj: výkres je přebírá odkazem / čerchovanou čarou)
               const pmi = (doc.functional ?? []).filter((m) => (m.kind === "note" || m.kind === "treatment") && m.text);

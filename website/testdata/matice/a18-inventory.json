@@ -909,6 +909,16 @@
    "scenarios": [],
    "rows": 2
   },
+  "strom": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
+  "strom vrátit": {
+   "cat": "úpravy",
+   "scenarios": [],
+   "rows": 1
+  },
   "duplikovat": {
    "cat": "úpravy",
    "scenarios": [],

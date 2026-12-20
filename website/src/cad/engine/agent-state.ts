@@ -16,6 +16,7 @@
  *
  * Pět verdiktů (A13) je zvlášť: výsledek příkazu, platnost tělesa, původ (doklad původu, kap. 4a.3 – cad/provenance.ts), výsledek exportu, ověření odkazu; plus číslo poslední platné revize modelu.
  */
+import { rollKv, rollText } from "../rollback";
 import { blockedOf, blockedRule } from "../w25replay/blocked-state";
 import { AGENT_START } from "../agent-strict-policy";
 import { modelRev } from "./result-key";
@@ -64,6 +65,8 @@ export type AgentState = {
   header: [string, string];
   /** rada ke každému kódu ✗ / ⚠ běhu */
   advice: { code: string; fix: string; chapter: string }[];
+  /** posuvník stromu vrácen (kolo 18): `k/n` = staví se k z n prvků; chybí = posuvník na konci */
+  roll?: string;
   /** kolo 16 (CLI16-07): kolik rad se vejde za stručný protokol, aby ✗ a ⚠ zůstala vidět (jinak ADVICE_LINES_MAX) */
   adviceShown?: number;
 };
@@ -203,7 +206,9 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   const blocked = job ? blockedOf(doc) : null;
   // vlna 25 kolo 9 (msg): běh s předáním – open = body předávací zprávy (tentýž seznam, w25msg/open-sync.ts)
   const msgOpen = handoverOpenCount(r, resolved, doc?.refList?.protocol?.counts?.mismatch ?? 0);
-  const open = msgOpen ?? r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0) + (blocked ? 1 : 0);
+  // posuvník stromu (kolo 18, rollback.ts): vrácený model je otevřený bod – verified=0, J nese `roll=k/n`, P radí strom na konec
+  const roll = rollKv(doc);
+  const open = msgOpen ?? r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0) + (blocked ? 1 : 0) + (roll ? 1 : 0);
   // vlna 25 kolo 14 (drw5, bod 6): prázdný běh (bez tělesa a bez dokladu původu – první J po `mncad start`) nic neověřil:
   // verified=1 smí jen tam, kde je co ověřit (platné těleso nebo doklad původu výstupu)
   // (i v prohlížeči, kde souhrn běhu nese i těla jiných záložek: prázdný aktivní díl bez dokladu původu nic neověřil)
@@ -213,10 +218,11 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   // `mncad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
   const fv = any ? null : fileVerdictOf(r);
   const jobTok = any ? (job ? any.id : `${any.id}:ended`) : (fv?.job ?? "none");
-  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}${briefTok(any)}`;
+  const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}${roll ? ` roll=${roll}` : ""}${briefTok(any)}`;
   let p = nextRule(r, v, missing);
   if (fv) p = fileVerdictRule(r, fv);
   else if (blocked) p = blockedRule(blocked.reason);
+  else if (roll && !(r.stopped || r.counts.errors > 0)) p = tr("model je vrácen posuvníkem stromu {0} – výstup ani předání z něj nevydávej: strom na konec, ověř výsledek, teprve pak export / předat", rollText(doc!) ?? roll);
   else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
   const codes = [...new Set(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.code ?? (e.level === "error" ? "msg.error" : "msg.warn")))];
   const advice = codes.flatMap((code) => {
@@ -231,6 +237,7 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
     verdicts: v,
     header: [j, `P ${p.replace(/[\r\n]+/g, " ")}`],
     advice,
+    ...(roll ? { roll } : {}),
   };
 }
 

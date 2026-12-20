@@ -12,6 +12,7 @@
  *    výstup nesmí být „HOTOVO – audit bez ✗“; seznam z výsledku stavby (`DrawingExtras.failed` – jádro hostitele i GUI);
  *  - **vyráběný díl sestavy bez výkresu nebo bez čísla výkresu** (⚠ bom.make-incomplete – kolo 6, R4O1-18): kusovník listu
  *    by měl prázdný sloupec „Číslo výkresu“ – u každého listu sestavy, nejen u výstupu celého dokumentu;
+ *  - **posuvník stromu vrácen** (kolo 18, rollback.ts) – model nese jen prvky nad posuvníkem, list není z úplného modelu;
  *  - **značka svaru sestavy** mimo pravidla zápisu textem nebo bez dotyku komponent spoje (vlna 24, kolo 6 – asm-weld-check.ts).
  *
  * Výstupní brána (cad/drawing-outgate.ts) je přidá k bodům listu: razítko „PRACOVNÍ“ a stav „pracovní“ se seznamem.
@@ -24,6 +25,7 @@ import { asmWeldAllIssues, asmWeldIssueText, type WeldClearance } from "./asm-we
 import type { DrawingOptions, DrawingResult } from "./drawing";
 import { dimValue } from "./drawing-marks";
 import { tr } from "./i18n";
+import { rollOpenPoint } from "./rollback";
 import { materialConflictLines } from "./material-designation";
 import type { CadDoc, DrawingAnnotation, FeatureStatus } from "./types";
 
@@ -73,6 +75,9 @@ export function makeIncompleteText(doc: CadDoc, partOf?: PartLookup): string | n
  */
 export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompute; extras?: DrawingExtras }, /** vzdálenost těles v jádře – dotyk komponent spoje u značek svarů sestavy (R4O2-6) */ o: { clearance?: WeldClearance } = {}): Promise<string[]> {
   const out: string[] = [];
+  // posuvník stromu vrácen (kolo 18, rollback.ts): list z neúplného modelu je PRACOVNÍ s bodem „posuňte posuvník na konec“
+  const roll = rollOpenPoint(doc);
+  if (roll) out.push(roll);
   const ff = failedFeaturesText(deep?.extras?.failed);
   if (ff) out.push(ff);
   out.push(...(deep?.extras?.open ?? [])); // kolo 17 (S17-11)

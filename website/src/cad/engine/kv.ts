@@ -7,6 +7,7 @@
  * Výpisy bez strojových údajů (nápověda, seznam záložek, kusovník…) mají v prvním řádku jen `lines=<n>` a jejich řádky
  * jsou pokračovací řádky výpisu (volný text v jazyce běhu, jako text za kódem u ✗/⚠).
  */
+import { rollKv } from "../rollback";
 import type { AsmStatus, StaleNote } from "../agent";
 import { outputsKv } from "../doc-outputs";
 import { clashCountsKv } from "../clash-report";
@@ -218,7 +219,8 @@ export function statusKv(doc: CadDoc, res: BuildResult | null, asm?: AsmStatus, 
   // uložené výsledky z jiné revize dokumentu (engine/result-key.ts): `mates.stale=1`, `measure.stale=1`, `compare.stale=1`
   const old = kv([["mates.stale", asm?.matesStale ? true : undefined], ...[...new Set(stale.map((n) => n.kind))].map((k): [string, true] => [`${k}.stale`, true])]);
   // vydané listy a záznamy exportů ze starší revize modelu: `drawing.stale=N export.stale=N` (vlna 22, bod 20)
-  const tail = [old, outputsKv(doc)].filter(Boolean).map((x) => ` ${x}`).join("");
+  // posuvník stromu (kolo 18, rollback.ts): `roll=k/n` = staví se k z n prvků (bez vráceného posuvníku nic)
+  const tail = [old, outputsKv(doc), kv([["roll", rollKv(doc) ?? undefined]])].filter(Boolean).map((x) => ` ${x}`).join("");
   // obálku sestavy má už řádek D (`docKv`); bez obálky `bbox=-`
   // třídy kolizí jako v řádku D (`clash=5(thread=3,real=2)`, vlna 22 bod 5) – bez uvozovek, stejný tvar pro parser
   const clashTok = asm?.clash?.classes?.total ? `clash=${clashCountsKv(asm.clash.classes)}` : kv([["clash", asm?.clash ? asm.clash.count : "-"]]);

@@ -196,6 +196,7 @@ import { rebaseDoc } from "@/cad/live/workspace";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
 import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
+import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
@@ -515,15 +516,17 @@ export function CadApp() {
   useEffect(() => {
     void import("@/cad/job-gui").then((m) => (jobGui.current = m));
   }, []);
+  // posuvník stromu (kolo 18, cad/rollback.ts): nový prvek přidaný kteroukoli cestou GUI (`[...features, f]`) se při vráceném
+  // posuvníku srovná na místo posuvníku – jedno místo pro všechny dialogy a nástroje (settleRoll)
   const commitRaw = useCallback((next: CadDoc) => {
     dirty.current = true;
     lastStep.current = { key: null, at: Date.now() };
-    setHist((h) => ({ past: [...h.past.slice(-80), h.present], present: next, future: [] }));
+    setHist((h) => ({ past: [...h.past.slice(-80), h.present], present: settleRoll(next), future: [] }));
   }, []);
   const commit = useCallback((next: CadDoc) => {
     dirty.current = true;
     lastStep.current = { key: null, at: Date.now() };
-    setHist((h) => ({ past: [...h.past.slice(-80), h.present], present: guiJournalOf(h.present, next), future: [] }));
+    setHist((h) => ({ past: [...h.past.slice(-80), h.present], present: guiJournalOf(h.present, settleRoll(next)), future: [] }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- guiJournalOf čte jen ref a setHist
   }, []);
   useEffect(() => {
@@ -540,14 +543,14 @@ export function CadApp() {
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);
   }, []);
-  const live = useCallback((next: CadDoc) => setHist((h) => ({ ...h, present: next })), []);
+  const live = useCallback((next: CadDoc) => setHist((h) => ({ ...h, present: settleRoll(next) })), []);
   /** změna nad aktuálním stavem (funkčně) – bezpečné i pro dvě změny v jednom tiku (formulář: hloubka, hned nato název) */
   /** `merge` = klíč slučování: souvislé změny téhož pole do 1,5 s = jeden krok Zpět (jedno pravidlo – `historyRule`) */
   const commitWith = useCallback((fn: (d: CadDoc) => CadDoc, merge?: string) => {
     const prev = lastStep.current;
     const now = Date.now();
     setHist((h) => {
-      const fresh = fn(h.present);
+      const fresh = settleRoll(fn(h.present));
       if (fresh === h.present) return h;
       const next = guiJournalOf(h.present, fresh);
       const rule = historyRule({ changed: true, key: merge ?? null, lastKey: prev.key, lastAt: prev.at, now });
@@ -556,7 +559,7 @@ export function CadApp() {
     dirty.current = true;
     lastStep.current = { key: merge ?? null, at: now };
   }, []);
-  const liveWith = useCallback((fn: (d: CadDoc) => CadDoc) => setHist((h) => ({ ...h, present: fn(h.present) })), []);
+  const liveWith = useCallback((fn: (d: CadDoc) => CadDoc) => setHist((h) => ({ ...h, present: settleRoll(fn(h.present)) })), []);
   /** záznam exportu po doběhnutí úlohy (mimo krok historie): do současného stavu i do stavů Znovu (cad/history-outputs.ts) */
   const recordOutput = useCallback((fn: (d: CadDoc) => CadDoc) => setHist((h) => recordOutsideHistory(h, fn)), []);
   const undo = () => {
@@ -587,6 +590,15 @@ export function CadApp() {
     setHist((h) => (h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h));
   };
 
+  /**
+   * Posuvník stromu (kolo 18, cad/rollback.ts): přetažení, šipky nebo nabídka prvku. Poloha je v dokumentu (krok Zpět, .mncad);
+   * souvislé posuny šipkami do 1,5 s = jeden krok Zpět (přetažení a nabídka = vždy vlastní krok). Přepočet běží ve workeru jako
+   * každá stavba (stavový řádek ukáže průběh).
+   */
+  const rollTo = (k: number, viaKeys?: boolean) => {
+    flushPending("rollbar");
+    commitWith((d) => setRollIndex(d, k), viaKeys ? "rollbar" : undefined);
+  };
   const updateFeature = (id: string, patch: FeaturePatch, record = true) => {
     // funkčně nad aktuálním dokumentem: změna hloubky těsně následovaná změnou názvu se nepřepíše zastaralou kopií dokumentu;
     // psaní názvu prvku po znacích = jeden krok Zpět (klíč slučování)
@@ -1406,7 +1418,9 @@ export function CadApp() {
         const name = `${safeName(d.name)}.${meta.ext}`;
         const h = exportRun(appRuns, { format: meta.f as ExportFormat3d, label: `${meta.label} · ${name}`, source: "api", target: null }, exportDepsRef.current());
         const r = await h.done;
-        return { name, mime: meta.mime, bytes: r.data?.byteLength ?? 0, base64: r.data ? toB64(r.data) : "", modelRev: r.modelRev, ...(r.check ? { check: { ok: r.check.ok, text: r.check.line.replace(/^[✓⚠✗ℹ]\s*/, "") } } : {}), ...(r.check && !r.check.ok ? { warning: r.check.line } : {}), job: appRuns.snapshot(h.entry) };
+        const rolled = rollOpenPoint(r.doc); // posuvník stromu vrácen (kolo 18): ⚠ i pro window.mncad.exportFile
+        const warning = [rolled ? `⚠ ${rolled}` : "", r.check && !r.check.ok ? r.check.line : ""].filter(Boolean).join(" · ");
+        return { name, mime: meta.mime, bytes: r.data?.byteLength ?? 0, base64: r.data ? toB64(r.data) : "", modelRev: r.modelRev, ...(r.check ? { check: { ok: r.check.ok, text: r.check.line.replace(/^[✓⚠✗ℹ]\s*/, "") } } : {}), ...(warning ? { warning } : {}), job: appRuns.snapshot(h.entry) };
       },
     }, () => apiHostRef.current);
     // každé volání nejdřív zapíše rozepsané změny (22e, 22f); výstupy počkají na dokončený stav (12) – run-host.ts guardApi
@@ -3116,6 +3130,8 @@ export function CadApp() {
       setTab("sketch");
     } else if (f.id === activeId) setActiveId(null);
     else beginEdit(f.id, doc);
+    // prvek pod posuvníkem stromu (kolo 18): úprava jde, výsledek se ukáže až po posunu posuvníku pod něj
+    if (f.rolled) flash(tr("„{0}“ je pod posuvníkem stromu – úpravu uložíte, výsledek se ukáže po posunu posuvníku pod prvek (pravé tlačítko › Vrátit za prvek, nebo Na konec).", f.name));
   };
   /** QA3-U09: první OK nad prvkem s chybou formulář nezavře – ukáže důvod; druhé OK na stejnou chybu ho zavře (záměrné uložení) */
   const okBlocked = useRef<string | null>(null);
@@ -3350,8 +3366,10 @@ export function CadApp() {
       const rec = { format, file: target.name, job: r, id: h.id, ms: appRuns.get(h.id)?.ms };
       const changed = recordExportJob(histRef.current.present, rec).changed;
       recordOutput((cur) => recordExportJob(cur, rec).doc);
-      setExportChk(changed ? null : chk);
-      flash(savedFileText(tr("Export {0}", meta.label), target) + ` (${bytes >= 1024 ? `${Math.round(bytes / 1024)} kB` : `${bytes} B`})` + check + (changed ? " · " + tr("⚠ model se během exportu změnil – soubor odpovídá revizi {0}, ne nynějšímu modelu", r.modelRev) : ""));
+      // posuvník stromu vrácen (kolo 18): soubor nese jen prvky nad posuvníkem – ⚠ s hláškou, nikdy tiše jako úplný model
+      const rolled = rollOpenPoint(r.doc);
+      setExportChk(changed ? null : rolled ? { level: "warn", text: `⚠ ${rolled}`, format } : chk);
+      flash((rolled ? `⚠ ${rolled} · ` : "") + savedFileText(tr("Export {0}", meta.label), target) + ` (${bytes >= 1024 ? `${Math.round(bytes / 1024)} kB` : `${bytes} B`})` + check + (changed ? " · " + tr("⚠ model se během exportu změnil – soubor odpovídá revizi {0}, ne nynějšímu modelu", r.modelRev) : ""));
       track("cad_export", { format });
     } catch (e) {
       // neúspěšný / zrušený export zůstane v dokumentu (bod 22h kolo 7 – cad/export-failures.ts): fáze, chyba, revize, čas
@@ -4841,7 +4859,7 @@ export function CadApp() {
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
-              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
+              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
             )}
           </aside>
 

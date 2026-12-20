@@ -2,6 +2,7 @@
  * Prvek z textového příkazu (kvádr, vysunout, díra, prvek …): odkazy, tělesa a režim (`prepare`), díra / text bez
  * souřadnice z na povrch tělesa podle sítě (`fillTop`), poznámka parseru, upozornění na vybrané hrany v aplikaci.
  */
+import { insertAtBar } from "../../rollback";
 import { topAt } from "../../agent";
 import { fillHoleTops } from "../../agent-hole";
 import { tr } from "../../i18n";
@@ -83,7 +84,7 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
   }
   // RPL-SPRING-01: prázdný díl s první pružinou převezme její materiál (třída + označení do razítka) – jako průvodce pružin
   const springMat = springDocMaterial(r.doc, f);
-  r.doc.features.push(f);
+  insertAtBar(r.doc.features, f); // posuvník stromu: na místo posuvníku (rollback.ts)
   r.added.push(f);
   r.changed = true;
   say(ctx, tr("→ {0} ({1}) přidán – výsledek po výpočtu níže", f.name, f.type));

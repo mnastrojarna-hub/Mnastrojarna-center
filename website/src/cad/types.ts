@@ -88,7 +88,8 @@ export type KernelImportFormat = "step" | "brep" | "stl";
 export type ExportFormat = "step" | "stl" | "brep" | "obj" | "glb" | "3mf" | "wrl";
 
 /** Cílové těleso prvku (`body`): název tělesa v dílu; chybí-li, použije se aktivní (naposledy vytvořené/upravené) těleso. */
-export type Feature = { id: string; name: string; suppressed?: boolean; body?: string } & (
+/** `rolled` = prvek je pod posuvníkem stromu (vrácen – nestaví se, v historii zůstává; cad/rollback.ts, kolo 18). */
+export type Feature = { id: string; name: string; suppressed?: boolean; rolled?: boolean; body?: string } & (
   /** `planeDef` = asociativní definice roviny (15 způsobů); `plane` je její poslední vyřešená podoba (pro UI a stavbu bez tělesa). */
   | { type: "sketch"; plane: SketchPlane; entities: SketchEntity[]; constraints?: SketchConstraint[]; dims?: SketchDim[]; planeDef?: PlaneDef }
   /**
@@ -444,7 +445,7 @@ export type SpringDef = {
  * Úrovně stavu (vlna 22, feature-levels.ts): `ok` = prvek vznikl · `effect` = účinek booleovské operace (změna objemu proti
  * nástroji) · `body` = konečné těleso po prvku (počet těles, volné plochy, platnost; `valid: null` = nezkontrolováno).
  */
-export type FeatureStatus = { id: string; ok: boolean; error?: string; warning?: string; ms?: number; /** výsledek prvku pro stav (např. svarový kov) */ info?: string; /** strojově čitelný výsledek prvku (např. `weld`) */ data?: Record<string, unknown>; effect?: import("./feature-levels").FeatureEffect; body?: import("./feature-levels").BodyCheck; /** prvek je potlačený (přímo nebo aktivní konfigurací) – nestavěl se, nemá výsledek (vlna 22: nikdy ✓) */ suppressed?: boolean; /** kód ⚠ prvku pro protokol místo obecného `feature.warning` (např. `thread.tip-tangent`, vlna 22 bod 22a) */ warnCode?: string };
+export type FeatureStatus = { id: string; ok: boolean; error?: string; warning?: string; ms?: number; /** výsledek prvku pro stav (např. svarový kov) */ info?: string; /** strojově čitelný výsledek prvku (např. `weld`) */ data?: Record<string, unknown>; effect?: import("./feature-levels").FeatureEffect; body?: import("./feature-levels").BodyCheck; /** prvek je potlačený (přímo nebo aktivní konfigurací) – nestavěl se, nemá výsledek (vlna 22: nikdy ✓) */ suppressed?: boolean; /** prvek je pod posuvníkem stromu (vrácen, nestavěl se – cad/rollback.ts); vždy spolu se `suppressed` */ rolled?: boolean; /** kód ⚠ prvku pro protokol místo obecného `feature.warning` (např. `thread.tip-tangent`, vlna 22 bod 22a) */ warnCode?: string };
 
 export type MeshData = {
   vertices: Float32Array;
