@@ -16,7 +16,7 @@ You may read the supplied originals and import them when the job permits it. Cre
 3. **Report it** (section 4).
 4. Continue only in MNCAD – on a copy, after a documented change.
 
-“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
+“A finished file made another way” is a violation, not a solution. Do not change legitimate data to suit MNCAD (typographic dashes “C01–C03”, full number precision, the signs □ ⌑, a name from the original) – if MNCAD rejects them, report it as an MNCAD bug. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel. If a run ends with ✗ `run.memory` or the process is killed (exit code 137, `run.killed`), do not repeat the same large sheet – split it into smaller sheets or export sheet by sheet, and report it.
 
 ## 3. Verification
 
@@ -102,4 +102,4 @@ Editing an existing document also happens inside a job: `mncad start --open mnca
 - Follow-up ✗ naming the same item go into the report of the first cause (`cause=L… follow-ups=…`), 3+ ✗ of one code and feature type are one report (`group count=…`), the first later successful line of the same feature type is the workaround (`retry-ok=L…`). Every report carries `phase=`, `scope=`, `change=`. Repeated ⚠ `material.density-assumed` and `handover.unsourced` = one `×N` line and one report per job.
 - Development copy: MNCAD started from a checkout of the source repository or under vitest never sends to the real intake (queue with the reason “development copy”); trial runs via `website/scripts/zkouska.sh`.
 
-MNCAD-RULES 9fab4c46
+MNCAD-RULES c6996a60

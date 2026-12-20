@@ -16,7 +16,7 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 3. **Nahlas to** (kap. 4).
 4. Pokračuj jen v MNCADu – v kopii, po doložené změně.
 
-„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
+„Hotový soubor jinou cestou“ je porušení, ne řešení. Legitimní údaje kvůli MNCADu neměň (typografické pomlčky „C01–C03“, plná přesnost čísel, znaky □ ⌑, název z předlohy) – odmítne-li je, nahlas to jako chybu MNCADu. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení. Skončí-li běh ✗ `run.memory` nebo zabitím procesu (kód 137, `run.killed`), neopakuj stejný velký list – rozděl ho na menší listy nebo exportuj po listech a nahlas to.
 
 ## 3. Ověření
 
@@ -102,4 +102,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 - Navazující ✗ se stejnou položkou jdou do hlášení první příčiny (`cause=L… follow-ups=…`), 3 a víc ✗ jednoho kódu a typu prvku jsou jedno hlášení (`group count=…`), první pozdější úspěšný řádek téhož typu je náhradní cesta (`retry-ok=L…`). Každé hlášení nese `phase=`, `scope=`, `change=`. Opakované ⚠ `material.density-assumed` a `handover.unsourced` = jeden řádek `×N` a jedno hlášení na zakázku.
 - Vývojová kopie: MNCAD spuštěný z checkoutu zdrojového repozitáře nebo pod vitestem na skutečný příjem nikdy nepošle (fronta s důvodem „vývojová kopie“); zkoušky přes `website/scripts/zkouska.sh`.
 
-MNCAD-RULES 9fab4c46
+MNCAD-RULES c6996a60
