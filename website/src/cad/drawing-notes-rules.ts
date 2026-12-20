@@ -28,6 +28,7 @@ import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } f
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
 import { edgeCellProcessWords, INSPECTION_TOOL } from "./w25r24w/note-classes"; // vlna 25 kolo 13 (r24w)
 import { edgeCleanNote } from "./w25r24v/drawing-provisional"; // vlna 25 kolo 14 (r24v)
+import { bomCellLimits } from "./w25vykres19/bom-name"; // vlna 25 kolo 19 (N19-06)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -1145,7 +1146,7 @@ export type BomField = "name" | "number" | "group" | "material" | "alias" | "cat
 export function bomCellIssue(field: BomField, value: string): { code: "drawing.note-style" | "drawing.note-title-data"; text: string } | null {
   const v = vis(value).replace(/\s+/g, " ").trim();
   if (!v || CELL_NONE_RE.test(v)) return null;
-  const why = noteStyle(v, TITLE_FREE_MAX, 6);
+  const why = noteStyle(v, ...bomCellLimits(field, TITLE_FREE_MAX)); // N19-06: název položky není poznámka (w25vykres19/bom-name.ts)
   if (why) return { code: "drawing.note-style", text: tr("„{0}“: {1} – buňka kusovníku nese krátký údaj (název, číslo, označení)", cut(v), why) };
   const pw = processWords(v);
   const iw = instructionWord(v);
