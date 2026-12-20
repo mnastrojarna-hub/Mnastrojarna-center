@@ -12,7 +12,7 @@ import { emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "./doc";
 import { pruneSelection, sessionFor, type DraftCmdResult } from "./session";
 import { draftStatus, draftStatusText, type DraftStatus } from "./status";
 import { parseUnits } from "./units";
-import { draftExportGuard, draftNotesGuard, stampDraftAgent } from "./agent-notes";
+import { draftExportGuard, draftNotesGuard, stampDraftAgent, type DraftNotesFinding } from "./agent-notes";
 import { loadedDraftText } from "./notes-sort";
 import type { DraftModel, DraftUnits } from "./model";
 
@@ -31,7 +31,7 @@ let collectorChanged = false;
  * `logSrc[i]` = index řádku vstupního textu (dělení „\n“), ze kterého je `log[i]` – dávka navazujících řádků `2d …`
  * je jedna operace enginu, ale protokol ukazuje skutečný řádek skriptu (TXT-04).
  */
-export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; log: string[]; logSrc: number[]; results: DraftCmdResult[] };
+export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; log: string[]; logSrc: number[]; results: DraftCmdResult[]; logCode?: Record<number, DraftNotesFinding["code"]> };
 
 /**
  * Provede text 2D příkazů nad dokumentem (bez GUI). `2d nový [název] [mm|cm|m|in]` založí nový výkres (newDoc –
@@ -41,6 +41,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
   const log: string[] = [];
   const logSrc: number[] = [];
   const results: DraftCmdResult[] = [];
+  const logCode: Record<number, DraftNotesFinding["code"]> = {}; // kolo 18 (fronta): ✗ pravidel textu nese vlastní kód (drawing.note-*), ne msg.error
   let cur = doc;
   let newDoc: CadDoc | undefined;
   let changed = false;
@@ -93,6 +94,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
       if (bad.length) {
         const msg = `${bad[0].text}${bad.length > 1 ? tr(" (a dalších {0})", bad.length - 1) : ""}`;
         log.push(`✗ ${res.cmd}: ${tr("pravidla výkresu pro agenty – {0}", msg)}`);
+        logCode[log.length - 1] = bad[0].code;
         results.push({ ...res, ok: false, error: msg, created: [], changed: [], deleted: [] });
         continue;
       }
@@ -121,7 +123,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
     collector.push(...results);
     collectorChanged = collectorChanged || changed || !!newDoc;
   }
-  return { doc: newDoc ? doc : cur, changed, newDoc, log, logSrc, results };
+  return { doc: newDoc ? doc : cur, changed, newDoc, log, logSrc, results, ...(Object.keys(logCode).length ? { logCode } : {}) };
 }
 
 /** výsledek window.mncad.draft */

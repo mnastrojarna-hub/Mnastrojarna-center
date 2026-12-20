@@ -256,7 +256,9 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
   }
   const rot = r.doc.features.some((f) => f.type === "cylinder" || f.type === "revolve" || f.type === "tube");
   const section = cmd.section ?? rot;
-  const parts = [`výkres ${cmd.sheet ?? "A3"} pohledy přední,horní${rot ? "" : ",levý"}`, section ? "řez XZ" : "řez ne", "osy ano"];
+  // kolo 18 (fronta, AG1-04): řez osou rotačního prvku / středem tělesa, ne vždy Y = 0 (dřív ✗ drawing.section-miss a STOP)
+  const pick = section ? (await import("../../w25fronta18/section-pick")).pickSection(r.doc.features, (await ctx.host.kernel.build(r.doc).catch(() => null))?.metrics?.bbox) : null;
+  const parts = [`výkres ${cmd.sheet ?? "A3"} pohledy přední,horní${rot ? "" : ",levý"}`, section ? (pick ? (await import("../../w25fronta18/section-pick")).sectionPart(pick) : "řez XZ") : "řez ne", "osy ano"];
   const steps = [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
   for (const s of steps) {
     const x = await sub(ctx, s);

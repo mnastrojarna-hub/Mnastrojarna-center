@@ -2,7 +2,7 @@
 import { b64ToBytes } from "../../blobs";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
-import { say, type OpHandler } from "./util";
+import { coded, say, type OpHandler } from "./util";
 import { deliverFileLink } from "../link-qr";
 
 /** soubor příkazu 2D výkresu (`2d export dwg|dxf`, `2d tisk`, `2d wblock`, `2d atrext` …) z `results[].data.file` */
@@ -26,7 +26,18 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     let e = k + 1;
     while (e < res.log.length && at(e) === at(k)) e++;
     ctx.line = at(k);
-    say(ctx, ...res.log.slice(k, e));
+    for (let i = k; i < e; ) {
+      const c = res.logCode?.[i];
+      if (c) {
+        coded(ctx, c, { text: res.log[i].replace(/^✗\s*/, "") }); // kolo 18 (fronta): ✗ s kódem pravidla textu
+        i++;
+        continue;
+      }
+      let j = i + 1;
+      while (j < e && !res.logCode?.[j]) j++;
+      say(ctx, ...res.log.slice(i, j));
+      i = j;
+    }
     k = e;
   }
   ctx.line = op.line;
