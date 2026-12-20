@@ -7,6 +7,9 @@ import { parseMotionText, type MotionCmd } from "../agent-motion";
 import type { MotionViewCmd } from "../agent-motion-view";
 import { pickSection, sectionPart } from "./section-pick";
 import type { Vec3 } from "../types";
+import "../draft/index";
+import { applyDraftText } from "../draft/agent";
+import { emptyDraftDoc } from "../draft/doc";
 
 const keys = (t: string) => titleDataIn(t).map((p) => p.key);
 
@@ -78,5 +81,20 @@ describe("F12 pružina – zdvih větší, než dá: hláška nabídne L0 / n", 
     const s = sugg(e.text)!;
     const q = calcCompression({ ...base, L0: s.L0, n: s.n, L2: s.L0 - 30 } as never);
     expect(q.issues.filter((i) => i.level === "error" || /vybočí|Ln \+ Sa/.test(i.text))).toEqual([]);
+  });
+});
+
+describe("F1 2D příkazy z fronty: křivka s opakovaným režimem, text s údajem, kód pravidla", () => {
+  it("křivka: oblouk za obloukem, úsečka za úsečkou, uzavřít – jedna entita", async () => {
+    const r = await applyDraftText(emptyDraftDoc("T"), "křivka 0,0 10,0 úsečka 20,0 oblouk druhý 25,5 20,10 oblouk druhý 15,15 10,10 úsečka 0,10 uzavřít; šrafa vzor ANSI31 měřítko 1.4 úhel 0 5,5");
+    expect(r.results.map((x) => [x.ok, x.error ?? ""])).toEqual([[true, ""], [true, ""]]);
+    const pl = r.doc.draft!.entities.find((e) => e.type === "polyline") as { pts: unknown[]; closed?: boolean };
+    expect(pl.pts).toHaveLength(6);
+    expect(pl.closed).toBe(true);
+  });
+  it("text s otáčkami / identifikátorem projde, skutečný materiál ne – a nese kód pravidla", async () => {
+    const r = await applyDraftText(emptyDraftDoc("T"), 'text 10,10 3 0 "Provoz 12 345 ot/min"; text 10,20 3 0 "Poloha C01"; text 10,30 3 0 "Ocel 11 523"');
+    expect(r.results.map((x) => x.ok)).toEqual([true, true, false]);
+    expect(Object.values(r.logCode ?? {})).toEqual(["drawing.note-title-data"]);
   });
 });

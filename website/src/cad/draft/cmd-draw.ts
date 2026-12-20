@@ -153,7 +153,8 @@ registerCommand({
     };
     for (;;) {
       const prev = pts[pts.length - 1];
-      const kws = arcMode ? [K.line, K.second, K.close, K.width, K.undo] : [K.arc, K.close, K.width, K.halfwidth, K.undo];
+      // kolo 18 (fronta): „oblouk … oblouk …“ / „úsečka … úsečka …“ za sebou – opakovaný režim je platný (dřív „neplatný bod“)
+      const kws = arcMode ? [K.line, K.second, K.close, K.width, K.undo, K.arc] : [K.arc, K.close, K.width, K.halfwidth, K.undo, K.line];
       const inp = yield { k: "point", msg: arcMode ? tr("Zadejte koncový bod oblouku") : tr("Zadejte další bod"), base: prev, kw: pts.length >= 2 ? kws : kws.filter((k) => k.id !== "close"), none: true, preview };
       if (inp.k === "none") break;
       if (inp.k === "kw") {
