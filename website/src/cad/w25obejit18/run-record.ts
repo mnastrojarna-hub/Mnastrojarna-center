@@ -12,6 +12,7 @@ import { tr } from "../i18n";
 import { CAD_ISSUE_LIMITS, type CadIssueReport } from "../issue-report";
 import { redactSentence } from "../w25hlas16/redact";
 import { fpKey, jobForOut, readVault, updateVault, type VaultRun } from "./vault";
+import { killedMemoryHint } from "../w25vykres19/mem-budget"; // kolo 19 (N19-04)
 
 export const RUN_KILLED = "run.killed";
 export const RUN_FILE = ".mncad-beh.json";
@@ -58,6 +59,7 @@ export function runBegin(out: string): RunRecorder {
   let last = 0;
   const flush = () => {
     rec.at = new Date().toISOString();
+    rec.rssMB = Math.max(rec.rssMB ?? 0, Math.round(process.memoryUsage().rss / 1048576)); // kolo 19 (N19-04)
     if (job) updateVault(job, (v) => void (v.runs[pid] = { ...rec, errors: rec.errors.slice(-20), friction: rec.friction.slice(-10) }));
     else {
       const all = readLocal(out);
@@ -104,7 +106,7 @@ export function killedIssue(r: VaultRun, version: string): CadIssueReport {
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `mncad run killed · last op=${r.op.replace(/[^\p{L}\p{N}:._-]+/gu, "-")} · L${r.line ?? "-"}`,
     expected: "a run ends with a protocol (or ✗ run.timeout / run.interrupted) and its reports reach the queue",
-    actual: `${RUN_KILLED} · process ended without a protocol (SIGKILL / OOM / host timeout) · errors=${r.errors.length} ${codes} · friction=${r.friction.length}`.slice(0, CAD_ISSUE_LIMITS.actual),
+    actual: `${RUN_KILLED} · process ended without a protocol (SIGKILL / OOM / host timeout) · errors=${r.errors.length} ${codes} · friction=${r.friction.length}${r.rssMB ? ` · rss=${r.rssMB}MB` : ""}`.slice(0, CAD_ISSUE_LIMITS.actual),
     code: RUN_KILLED,
     ...(r.line ? { step: Math.min(r.line, CAD_ISSUE_LIMITS.step) } : {}),
   };
@@ -165,7 +167,7 @@ export async function reportKilledRuns(o: { env: Record<string, string | undefin
     rep.note(fingerprint(RUN_KILLED, r.op, o.version, fpKey(`${r.pid}>${r.started}`)), killedIssue(r, o.version));
     for (const f of r.friction) rep.note(fingerprint("report.friction", "-", o.version, fpKey(`${r.pid}>${r.started}>${f.line}>${f.text}`)), frictionIssue(f, o.version));
     const sent = await rep.flush(10);
-    lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – {4} ✗ a {5} zádrhel(ů) z něj je nahlášeno (odesláno {6}, ve frontě {7})", RUN_KILLED, r.pid, r.line ?? "-", r.op, r.errors.length, r.friction.length, sent, rep.pending));
+    lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – {4} ✗ a {5} zádrhel(ů) z něj je nahlášeno (odesláno {6}, ve frontě {7})", RUN_KILLED, r.pid, r.line ?? "-", r.op, r.errors.length, r.friction.length, sent, rep.pending) + killedMemoryHint(r.rssMB)); // kolo 19 (N19-04): paměť
   }
   return lines;
 }

@@ -234,7 +234,9 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     const s = fmtEvent(e);
     if (s) io.stderr(s);
   };
-  const thread = new JobThread({ entry: io.entry, init, maxMemMB: a.maxMem, rssGuard: true, onEvent, ...(a.progress ? { onConsole: (t: string) => io.stderr(t.replace(/\n$/, "")) } : {}) });
+  const mb19 = (await import("../w25vykres19/mem-budget")).effectiveMaxMem(a.maxMem); // kolo 19 (N19-04): mez pod pamětí stroje
+  if (mb19.note) io.stderr(mb19.note);
+  const thread = new JobThread({ entry: io.entry, init, maxMemMB: mb19.mb, rssGuard: true, onEvent, ...(a.progress ? { onConsole: (t: string) => io.stderr(t.replace(/\n$/, "")) } : {}) });
   if (a.progress)
     ticker = setInterval(() => {
       if (inFlight && Date.now() - inFlight.at >= 5000) io.stderr(`${inFlight.line === null ? "L-" : `L${inFlight.line}`} ${inFlight.op} … ${Math.round((Date.now() - inFlight.at) / 1000)} s`);
