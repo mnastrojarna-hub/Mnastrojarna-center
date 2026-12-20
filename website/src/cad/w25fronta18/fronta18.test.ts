@@ -55,3 +55,28 @@ describe("F4 výkres z modelu – výchozí řez tělesem", () => {
     expect(pickSection([{ type: "cylinder", axis: "z", position: [0, 0, 0], mode: "cut" }], bb([0, 5, 0], [10, 9, 4]))).toMatchObject({ coord: 7, by: "center" });
   });
 });
+
+describe("F12 pružina – zdvih větší, než dá: hláška nabídne L0 / n", () => {
+  const base = { d: 2.5, De: 18, ends: "ground", material: "SH", nu: "0.5" };
+  const sugg = (t: string) => {
+    const m = /L0 ([\d,]+) mm, n ([\d,]+)/.exec(t);
+    return m ? { L0: Number(m[1].replace(",", ".")), n: Number(m[2].replace(",", ".")) } : null;
+  };
+  it("vzpěr: návrh je ověřený výpočtem (zdvih bez vzpěru a nad Ln + Sa)", async () => {
+    const { calcCompression } = await import("../springs/compression");
+    const r = calcCompression({ ...base, L0: 120, n: 20, L1: 110, L2: 80 } as never);
+    const w = r.issues.find((i) => /vybočí/.test(i.text))!;
+    const s = sugg(w.text)!;
+    expect(s).not.toBeNull();
+    const q = calcCompression({ ...base, L0: s.L0, n: s.n, L2: s.L0 - 40 } as never);
+    expect(q.issues.filter((i) => /vybočí|doraz|Ln \+ Sa/.test(i.text))).toEqual([]);
+  });
+  it("pracovní délka pod Ln: návrh dá požadovaný zdvih", async () => {
+    const { calcCompression } = await import("../springs/compression");
+    const r = calcCompression({ ...base, L0: 60, n: 15, L2: 30 } as never);
+    const e = r.issues.find((i) => /kratší než délka na doraz/.test(i.text))!;
+    const s = sugg(e.text)!;
+    const q = calcCompression({ ...base, L0: s.L0, n: s.n, L2: s.L0 - 30 } as never);
+    expect(q.issues.filter((i) => i.level === "error" || /vybočí|Ln \+ Sa/.test(i.text))).toEqual([]);
+  });
+});
