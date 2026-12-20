@@ -22,3 +22,5 @@ značka {0}	Symbol {0}
 značka {0} × čára kóty {1}	Symbol {0} × Linie von Maß {1}
 značka {0} × šipka kóty {1}	Symbol {0} × Pfeil von Maß {1}
 značka × kóta	Symbol × Maß
+! kontrola úplnosti chce i položky, které dokótovat nedoplnil: {0} – zadejte kótu sami (výkres kóta …)	! die Vollständigkeitsprüfung verlangt auch Positionen, die dokótovat nicht ergänzt hat: {0} – Maß selbst eintragen (výkres kóta …)
+dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno "důvod" a nahlaste (mncad report)	dokótovat erneut ohne Änderung – es fehlen dieselben Positionen wie nach dem letzten dokótovat ({0}); weitere Wiederholungen ändern nichts: Maß manuell eintragen (výkres kóta …) oder předat blokováno "Grund" und melden (mncad report)

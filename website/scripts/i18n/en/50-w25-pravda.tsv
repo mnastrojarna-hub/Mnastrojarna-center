@@ -22,3 +22,5 @@ značka {0}	mark {0}
 značka {0} × čára kóty {1}	mark {0} × line of dimension {1}
 značka {0} × šipka kóty {1}	mark {0} × arrow of dimension {1}
 značka × kóta	mark × dimension
+! kontrola úplnosti chce i položky, které dokótovat nedoplnil: {0} – zadejte kótu sami (výkres kóta …)	! the completeness check also wants items that dokótovat did not add: {0} – enter the dimension yourself (výkres kóta …)
+dokótovat znovu beze změny – chybí tytéž položky jako po minulém dokótování ({0}); další opakování nic nezmění: kótu zadejte ručně (výkres kóta …), nebo předat blokováno "důvod" a nahlaste (mncad report)	dokótovat again without change – the same items are missing as after the previous dokótovat ({0}); repeating it will change nothing: enter the dimension manually (výkres kóta …), or předat blokováno "reason" and report it (mncad report)
