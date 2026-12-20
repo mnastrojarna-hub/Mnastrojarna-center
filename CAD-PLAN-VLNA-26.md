@@ -1,6 +1,6 @@
 # Plán vlny 26 – rychlost a velké sestavy (200 MB až GB), dokončení kola 19, testy
 
-Stav k 20. 12. 2026. Nasazená cílová verze: kolo 18 + 19 (`153fc303`, npm `mncad@0.1.0-ed4bb94c`), prošla jen základními testy.
+Stav k 20. 12. 2026 (doplněno hlášením agenta 4 ke kolu 19). Nasazená cílová verze: kolo 18 + 19 (`153fc303`, npm `mncad@0.1.0-ed4bb94c`), prošla jen základními testy.
 Navazuje na `CAD-VLNA25-KOLO18-19.md` (backlog a sekce 5 „Co Codex dotestuje“) a `PREDANI-CAD.md`.
 Kdo pokračuje (Claude Code nebo Codex), jede podle pořadí v kapitole 7 a hotové body odškrtává přímo tady.
 
@@ -149,11 +149,43 @@ AG1-01 … AG1-19, 2d text msg.error, op.failed bod mimo pohled, drawing.note-ti
 
 ---
 
+### 6.5 Hlášení agenta 4 – zkouška verze kola 19 (`0.1.0-ed4bb94c`, 20. 12. 2026)
+
+Zdroj: ZIP od majitele (rekonstrukce rotačního dílu s lopatkami z poptávkového PDF; zákaznická data zůstávají jen lokálně, sem jde neutrální popis). Agent pracoval přes CLI i web, 22 prvků, 427 ploch, 7 listů 2D, 172 kót.
+
+**Potvrzeno, že funguje (zachovat, hlídat regresními testy):**
+- šikmé průchozí otvory už STEP nepoškodí: 16 vadných ploch → 0 (oprava kola 18/19 zabrala);
+- web, CLI i znovu otevřený STEP dávají stejnou obálku, objem, plochy a hrany, otisk revize sedí;
+- zkoušky směru řezu A, B, 33, 34 prošly oběma směry;
+- ověření původu z projektu i z deníku: nativní, 24/24 řádků, bez rozdílu;
+- 7 dvojic tisku PDF z uložených rozvržení je bajtově shodných; čeština v razítku OK; varování při tisku z prostoru modelu (A3) funguje;
+- souosost našla plochu F185, pohyb vytvořil 60 snímků APNG;
+- hlášení: 7 potvrzených ID, nic nečeká ve frontě.
+
+**Nové nálezy:**
+
+| ID | Problém | Co udělat a čím to otestovat | Priorita |
+|---|---|---|---|
+| N20-01 | Předloha z PDF: **čísla zón rámečku** (1–12 po okraji listu) rozpozná jako délkové kóty. Výsledek: 219 domnělých kót, 198 falešných rozporů. Agent by podle nich mohl měnit geometrii. | Před hledáním kót rozpoznat rámeček a zóny (poloha u okraje, opakování 1…n, pravidelná rozteč, písmena A…). Čísla zón nepočítat jako kóty a neblokovat jimi rekonstrukci. U nejisté vazby ukázat výřez. Test: syntetický list A0 s rámečkem a zónami → 0 rozporů ze zón. | P0 |
+| N20-02 | Předloha z **vlastního** PDF MNCADu: hodnotu z rámečku geometrické tolerance (házení 0,01 vůči A) porovná s délkou jako kótu. Import dal 24 položek z 29 kót. | Rámečky geometrických tolerancí zpracovat dřív než délkové kóty: uložit druh, hodnotu a základnu. Zpětné čtení vlastního listu musí dát všech 29 kót a žádný rozpor z tolerance. Test: list s kótami a rámečky tolerancí → tisk → předloha → 0 rozporů, počet sedí. | P0 |
+| N20-03 | Po tisku samostatného 2D dokumentu MNCAD doporučí `výkres ověřit výstup pdf`. Ten příkaz pak 2D dokument odmítne a nabídne jen DXF/DWG. Doporučení vede do slepé uličky. | Doporučení podle typu dokumentu. Doplnit ověření 2D PDF: počet listů, rozměr papíru, měřítko, české znaky, shoda s uloženým rozvržením. Navazuje na N19-20 (původ 2D). Test: 2D dokument → tisk → doporučený příkaz projde. | P1 |
+| N20-04 | **Uložení deníku shodí ověření**: ověřený STEP (`verified=1`) po přidání řádku s uložením deníku přejde na `verified=0` a MNCAD nabídne geometrickou kontrolu textového souboru. STEP má dál `check=ok`. | Oddělit tři stavy: geometrie, ověření souboru a přítomnost doprovodných souborů. Deník ověřit čtením a porovnáním revize, ne geometrickou kontrolou. Test: válec Ø40×20 s uložením deníku i bez něj → oba `verified=1`. | P1 |
+| N20-05 | **Web: pád karty**, když se celý model (22 prvků) vloží najednou. Rozdělený do 4 dávek projde. Softwarové zobrazení bez WebGL, souběh jiných výpočtů. | Patří do výkonu (A6 nic těžkého na hlavním vlákně, A8 paměť jader). Měřit paměť při dlouhé dávce, mezi operacemi uvolňovat, dlouhou dávku zpracovat po částech s průběhem. Test: e2e – syntetická dávka 22+ prvků (pole, šroubovice, pole zubů) najednou projde v swiftshaderu. | P1 |
+| N20-06 | Po chybě nejde **pokračovat od poslední dokončené operace**. | Kontrolní body dávky (souvisí s N19-22 a B5): po chybě nabídnout „pokračovat od řádku N“ v GUI i CLI. Test: dávka s chybou na řádku 15 → oprava → pokračování bez přepočtu 1–14. | P2 |
+| N20-07 | **Falešné hlášení „běh ukončen“** (`run.killed`): dotaz na stav běžící kontroly z jiné relace ji prohlásil za ukončenou, i když doběhla. Ve frontě jsou 4 taková hlášení. | Před prohlášením za ukončené ověřit kromě PID i čerstvost časové značky (heartbeat) běhu. Test: dva procesy, jeden běží, druhý se ptá na stav → žádné `run.killed`. | P1 |
+| N20-08 | **Průběh přesné kontroly**: přes 3 minuty stojí „síť modelu“, nejde poznat výpočet od zaseknutí. | Ukazovat počet prověřených ploch / celkem a čas poslední dokončené dílčí kontroly (A9). Test: `--progress` u dílu s 400+ plochami hlásí rostoucí počet aspoň každých 5 s. | P1 |
+| N20-09 | Při souběhu výpočtů prostředí ukončilo 3 procesy kódem 137 (nedostatek paměti). Po opakování doběhly. | MNCAD při startu odhadne paměť a při blízkém limitu varuje. Po kódu 137 hlásit pravděpodobnou příčinu a doporučit `--max-mem` / postupný běh (souvisí s N19-02). Test: simulované ukončení → čitelná hláška a hlášení s kódem. | P2 |
+| N20-10 | Samostatné 2D listy se po změně modelu **neaktualizují**, musí se upravit ručně. | Zvážit asociativní výkres z modelu, nebo aspoň upozornění „list je starší než model“ s porovnáním revize. Rozhodnutí patří majiteli; zatím upozornění. | P2 |
+| N20-11 | Hmotnost v razítku převzatá z předlohy (38,66 kg) se liší od vypočtené (39,71 kg při předpokládané hustotě). | Při rozdílu nad 1 % ukázat upozornění a poznamenat, že hustota je předpokládaná (`material.density-assumed`). | P3 |
+
+**Neotestováno agentem, doplnit do testů:** výběr plochy za 400. plochou v GUI, automatické kótování celé součásti (souvisí s N19-16), ověření původu 2D PDF.
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
 |---|---|---|---|
 | 1 | Testy nasazené verze (6.3) + opravná verze | ověření 26 | 1–2 dny |
+| 1b | Nové nálezy z fronty a agenta 4 (6.5): P0 N20-01, N20-02; P1 N20-03, 04, 07, 08 (N20-05 jde do výkonu A6/A8) | předloha + hlášení | 2–3 dny |
 | 2 | A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
 | 3 | A1 + A2 + A3 (mezipaměť, odlehčený režim, instance) | výkon-b | 1 týden |
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
