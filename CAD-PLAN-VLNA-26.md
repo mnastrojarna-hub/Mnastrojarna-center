@@ -180,17 +180,35 @@ Zdroj: ZIP od majitele (rekonstrukce rotačního dílu s lopatkami z poptávkov�
 
 **Neotestováno agentem, doplnit do testů:** výběr plochy za 400. plochou v GUI, automatické kótování celé součásti (souvisí s N19-16), ověření původu 2D PDF.
 
+### 6.6 Požadavky majitele, které se ztratily z plánu (audit 20. 12. 2026)
+
+Kontrola všech dřívějších požadavků proti kódu a plánům. Hotové věci tu nejsou, jen co chybí nebo je rozdělané a nebylo v žádném plánu.
+
+| ID | Požadavek | Stav a co chybí | Co udělat | Priorita |
+|---|---|---|---|---|
+| M26-01 | **Živé sdílení s agentem:** agent kreslí a majitel to živě sleduje přes odkaz. | Funguje jen obráceně: majitel založí relaci v prohlížeči a pozvánku dá agentovi (`mncad run … --live`). Agent relaci sám nezaloží. `--live` chybí v MCP serveru i v kitu pro agenty (SKILL.md, AGENTS-mncad.md, `rezim-pro-agenty.md`). Každý `mncad run` se připojí a odpojí zvlášť. E2e `cad-w24r5-live*` nejsou v sadě testů. | `mncad live start` → agent založí relaci a vypíše odkaz s QR k nahlížení. Relace drží přes víc běhů (`--live` u `start`/zakázky). `--live` přidat do MCP a kitu. E2e: CLI založí relaci → prohlížeč se připojí → vidí operace živě. | P1 |
+| M26-02 | **Nasazená verze vs. git/npm.** | GUI porovnává jen stránku s nasazeným `latest.json`, neukáže novější git ani npm. Krok noční úlohy „verze v gitu“ čte `website/public/cad/cli/latest.json`, který je v `.gitignore`, takže v čistém klonu chybí. | Verzi gitu počítat stejně jako build (otisk balíku) nebo ji commitovat do sledovaného souboru. V GUI ukázat i „novější verze existuje (npm)“. Opravit krok noční úlohy. | P1 |
+| M26-03 | **U každého hlášení projít i cestu v GUI/UX.** | Pravidlo je jen v promptu noční úlohy, ne v repu (`website/docs/cad-report-operations.md`, `cad-report-repair-task.md`). | Zapsat do obou dokumentů a do AGENTS.md, aby se podle nich řídil i Codex. | P1 (jen dokumentace) |
+| M26-04 | **Vzorce v každém číselném poli.** | Bez vzorce zůstávají: funkční rozměry v Chytrých kótách (`drawing-smart-extra.tsx`), číslo plochy v řezu (`section-panel.tsx`), číselná pole formuláře hlášení (`cad-issue-form.tsx`). Chybí test, který hlídá všechna pole. | Doplnit tři pole. Přidat test, který projde všechny `input type=number`/číselná pole a vyžaduje `NumField` nebo `formulaCommitProps`. | P2 |
+| M26-05 | **Krátký odkaz vždy s QR.** | Do 200 MB ano. Nad 200 MB (velké sestavy) jde záloha přes Supabase nebo dlouhý odkaz a QR není zaručené. | Krátký odkaz na úložiště v Supabase (nebo po částech na hostingu) i nad 200 MB, vždy s QR. Navazuje na C1. | P2 |
+| M26-06 | **M1 – 24 bodů z 19. 11.** | Podle `CAD-M1-OPRAVY.md` 14 bodů částečně (2, 3, 4, 6, 8, 10, 16, 17, 18, 19, 20, 22a, 22g, 22h). Od 4. 12. nikdo neotevřel. | Projít každý bod proti současnému kódu, uzavřené odškrtnout, zbytek převést do stop vlny 26. | P2 |
+| M26-07 | **Agent nesmí nic obcházet.** | 13 cest uzavřeno (OB18). Obejití nástrojem mimo hák jde jen nahlásit, ne mu zabránit (záměrná mez prostředí). | Zapsat mez do AGENTS.md. Při každém novém hlášení obejití přidat detektor. Zkoušku obejití přidat do sady (P0–01…). | trvalé |
+| M26-08 | **A15, A18, A21, A22 z vlny 25 a cíl R24 99 %.** | Částečně (stav v `CAD-PLAN-VLNA-25.md`), plán 26 je nevypisoval. | Převzít otevřené podbody do stopy „ověření 26“. | P2 |
+| M26-09 | **Automatická oprava hlášení (čtvrtek).** | Úloha běží. Celá cesta jednoho syntetického hlášení (odeslání → fronta → noční úloha → oprava → resolved) nebyla ověřena. | Jednou projít syntetické hlášení s kódem `test.synthetic` a ověřit každý krok. | P2 |
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
 |---|---|---|---|
 | 1 | Testy nasazené verze (6.3) + opravná verze | ověření 26 | 1–2 dny |
+| 1a | Rychlé dokumentační body M26-03, M26-07 a oprava kroku verze M26-02 | dokumentace | 0,5 dne |
 | 1b | Nové nálezy z fronty a agenta 4 (6.5): P0 N20-01, N20-02; P1 N20-03, 04, 07, 08 (N20-05 jde do výkonu A6/A8) | předloha + hlášení | 2–3 dny |
 | 2 | A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
 | 3 | A1 + A2 + A3 (mezipaměť, odlehčený režim, instance) | výkon-b | 1 týden |
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
 | 5 | A5 + A7 + A8 (stream STEP, kolize nad sítěmi, víc jader; dokončí N19-02/04) | výkon-d | 1–1,5 týdne |
 | 6 | výkres 26 (N19-16, 19a, 20) + AG1 zbytky | výkres | souběžně s 3–5 |
+| 6b | M26-01 živé sdílení s agentem, M26-04 vzorce, M26-05 QR nad 200 MB, M26-06 M1, M26-08, M26-09 | agent-live + drobnosti | souběžně s 3–5, 1 týden |
 | 7 | B1 Memory64 průzkum → stavba | jádro | souběžně od kroku 3, 1–2 týdny |
 | 8 | B2–B5 GB sestavy | výkon-e | 1,5 týdne po kroku 5 |
 | 9 | C1 sdílená mezipaměť v Supabase | supabase | 3–4 dny po A1+A2 |
