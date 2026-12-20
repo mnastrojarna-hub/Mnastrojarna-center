@@ -239,8 +239,19 @@ function retolExact(s: r.AnyShape): { valid: boolean; badFaces: number; maxTol: 
  * neprojde (aby hláška rozlišila „vadu přinesl soubor“ od „model je vadný už sám“) – u platného souboru se čas neplýtvá.
  */
 export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step" | "brep", full = false): Promise<{ model: KernelShapeStats; file: KernelShapeStats }> {
-  const body = await shapeOfDoc(doc);
+  // N19-02: nejdřív míry modelu, pak se těleso modelu uvolní a teprve potom se načte soubor – v paměti jádra nikdy nejsou
+  // obě velká tělesa najednou (velká sestava: model + znovu načtený STEP vyčerpaly haldu 4 GB)
+  let body: r.AnyShape | null = await shapeOfDoc(doc);
   if (!body) throw new Error(tr("Model je prázdný."));
+  // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
+  const modelStats = shapeStats(body, true, full);
+  try {
+    modelStats.maxTol = maxTolerance(body);
+  } catch {
+    /* bez meze tolerancí hláška příčinu netvrdí */
+  }
+  free(body);
+  body = null;
   let file: r.AnyShape | null = null;
   try {
     file = format === "step" ? await r.importSTEP(new Blob([bytes as BlobPart])) : importBREP(new TextDecoder().decode(bytes));
@@ -257,17 +268,19 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     const rt = fileStats.validExact === false ? retolExact(file) : null;
     if (rt) Object.assign(fileStats, { retolValid: rt.valid, retolMaxTol: rt.maxTol }, rt.valid ? {} : { retolBadFaces: rt.badFaces });
     if (rt?.dev) Object.assign(fileStats, { devMax: rt.dev.max, devOver: rt.dev.over, devSamples: rt.dev.n });
-    // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
-    const modelStats = shapeStats(body, true, full);
     if (fileStats.validExact === false) {
-      // mez pro tolerance po přepočtu a srovnání odchylky křivek: tytéž míry modelu (tvar modelu se jen čte)
+      // mez pro tolerance po přepočtu a srovnání odchylky křivek: tytéž míry modelu (tvar modelu se jen čte; z mezipaměti stavby)
       try {
-        modelStats.maxTol = maxTolerance(body);
-        if (rt?.dev) Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+        if (rt?.dev) {
+          free(file);
+          file = null;
+          body = await shapeOfDoc(doc);
+          if (body) Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+        }
       } catch {
         /* bez měr modelu hláška příčinu netvrdí */
       }
-    }
+    } else delete modelStats.maxTol;
     return { model: modelStats, file: fileStats };
   } finally {
     free(file);
