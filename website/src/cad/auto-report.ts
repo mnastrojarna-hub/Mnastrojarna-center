@@ -27,6 +27,7 @@ import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disable
 import { redactSentence } from "./w25hlas16/redact"; // kolo 17b (mask): jedno očištění volného textu pro všechny cesty
 import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): jen tajemství a kontakty (rozhodnutí majitele)
 import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
+import { devCopyBlock, DEV_COPY_REASON } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -666,6 +667,7 @@ export function nodeReportTarget(env: Record<string, string | undefined>, o: { n
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
   // běh ze zdrojového stromu (`npm run mncad`, scripts/cad-cli-build.mjs): jen fronta, odeslat vědomě MNCAD_REPORT=1
   if (env.MNCAD_REPORT_CHECKOUT === "1" && !["1", "on", "true", "yes", "zap", "ano"].includes(flag)) return { url: null, reason: "source checkout (MNCAD_REPORT=1 sends)" };
+  if (devCopyBlock()) return { url: null, reason: tr(DEV_COPY_REASON) }; // kolo 19 (N19-01): checkout repozitáře / vitest
   return { url: o.defaultUrl };
 }
 

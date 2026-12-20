@@ -397,7 +397,7 @@ async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
     throw new UsageError((e as Error).message);
   }
   try {
-    io.stdout(JSON.stringify(await submitCadIssue(request)));
+    io.stdout(JSON.stringify(await submitCadIssue(request, (await import("../w25hlaseni19/report-input")).inputTransport(io.env)))); // kolo 19: MNCAD_REPORT_URL (loopback)
     return 0;
   } catch (e) {
     io.stderr(tr("Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}", request.p_request_id, (e as Error).message));
@@ -441,6 +441,8 @@ async function cmdHelp(topic: string[], io: Io): Promise<number> {
 
 /** Celý příkaz `mncad …`; vrací kód ukončení (volající ho nastaví do `process.exitCode`). */
 export async function main(argv: string[], io: Io): Promise<number> {
+  // kolo 19 (hlaseni, N19-01): CLI / MCP / hák z checkoutu repozitáře nebo pod vitestem nikdy na výchozí příjem
+  (await import("../w25hlaseni19/dev-copy-state")).setDevCopy((await import("../w25hlaseni19/dev-copy")).detectDevCopy(io.entry));
   const code = await mainInner(argv, io);
   // kolo 18 (obejit, OB18-11): chyba použití (kód 3) během zakázky se nahlásí (start hlásí kit.marker-overwrite sám)
   if (code === 3 && !["start", "help", "version", "kit", "mcp", "serve"].includes(argv[0] ?? "")) {
