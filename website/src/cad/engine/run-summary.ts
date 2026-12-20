@@ -255,7 +255,7 @@ export async function docSummaries(ws: Workspace, kernel: EngineHost["kernel"], 
     if (it.id === main?.id) o.summary.main = true;
     built.set(it.id, o.built);
     if (o.sketchOnly) sketchOnly.add(it.id);
-    reportInvalidSolid(o.summary, rb); // A03: valid=0 → ✗ solid.invalid (engine/solid-verdict.ts)
+    reportInvalidSolid(o.summary, rb, it.doc); // A03: valid=0 → ✗ solid.invalid (engine/solid-verdict.ts)
     docs.push(o.summary);
   }
   return { docs, built, sketchOnly };

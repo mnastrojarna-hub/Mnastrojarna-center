@@ -43,6 +43,7 @@ import { isSpringExt } from "./springs/registry";
 import { drawingGearTables } from "./gears/data";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
+import { memoryFailure } from "./w25step19/kernel-memory";
 import { exportStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
@@ -498,8 +499,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
     }
   } catch (err) {
     // pád WASM (nedostatek paměti, abort, přístup mimo paměť): jádro je nepoužitelné – klient ho ukončí a spustí nové
-    if (isFatalKernelError(err)) {
-      fatal = err instanceof Error ? err.message : String(err);
+    // N19-02: vyčerpaná paměť jádra (i průvodní „table index is out of bounds“ / „Unsupported topology type“ při plné haldě)
+    const mem = memoryFailure(err);
+    if (mem || isFatalKernelError(err)) {
+      fatal = mem?.message ?? (err instanceof Error ? err.message : String(err));
       return post({ id: m.id, ok: false, error: fatal, fatal: true });
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });

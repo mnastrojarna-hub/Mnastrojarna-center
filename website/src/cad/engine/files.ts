@@ -610,7 +610,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     f.phases = job.phases;
     if (job.check) {
       const c = job.check;
-      f.check = { ok: c.ok, text: c.line.replace(/^[✓⚠✗ℹ]\s*/, ""), ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };
+      f.check = { ok: c.ok, text: c.line.replace(/^[✓⚠✗ℹ]\s*/, ""), ...(c.ok && c.level === "note" ? { unchecked: true } : {}) }; // N19-21: otisk souboru
       if (!c.ok) note({ code: c.code ?? "out.check-failed", text: f.check.text, level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
       else if (c.level === "note") note({ code: "msg.note", text: f.check.text, level: "note" }); // platnost souboru nezkontrolována (22c kolo 7)
     } else if (ms) {

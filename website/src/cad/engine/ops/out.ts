@@ -230,7 +230,7 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
   // záznam exportu s revizí modelu (bod 20) a záznamem úlohy (22h: stav, čas, fáze, kontrola – trvale v dokumentu); kontrola
   // zpětným načtením se doplní níže, až je známá (záznam téhož formátu a souboru se přepíše)
   const jobMs = job.phases.reduce((a, p) => a + p.ms, 0);
-  const note = (check?: { ok: boolean; text: string; unchecked?: boolean }) => recordOutput(ctx, { what: "model", format: fmt, file: f.name, job: { state: "done", ms: jobMs, phases: job.phases, ...(check ? { check } : {}) } });
+  const note = (check?: { ok: boolean; text: string; unchecked?: boolean; sha256?: string }) => recordOutput(ctx, { what: "model", format: fmt, file: f.name, job: { state: "done", ms: jobMs, phases: job.phases, ...(check ? { check } : {}) } });
   note();
   f.modelRev = job.modelRev;
   f.phases = job.phases;
@@ -259,7 +259,8 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
   }
   const c = job.check!;
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
-  f.check = { ok: c.ok, text, ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };
+  // N19-21: výsledek kontroly patří k otisku zkontrolovaného souboru (JSON files[].check.sha256, záznam výstupu zakázky)
+  f.check = { ok: c.ok, text, ...(c.ok && c.level === "note" ? { unchecked: true } : {}), ...(f.sha256 ? { sha256: f.sha256 } : {}) };
   note(f.check);
   if (c.ok && c.level === "note") e.code("msg.note", { text, indent: "  " }); // platnost souboru nezkontrolována – ℹ, ne ✓
   else if (c.ok) {

@@ -30,6 +30,8 @@ export type ValidityResult = {
   /** kontrola po tělesech (Q-B06): těles zkontrolovaných a přeskočených (nad limit ploch na těleso) */
   checked?: number;
   skipped?: number;
+  /** N19-21: výsledek z mezipaměti – tatáž geometrie (otisk BREP), verze jádra a metoda už přesně zkontrolovaná */
+  cached?: true;
 };
 
 /** do kolika ploch se přesná kontrola spustí sama před exportem objemového formátu (STEP, BREP) */
@@ -55,8 +57,10 @@ export function validityText(v: ValidityResult, fast?: boolean | null, limit = E
   const ids = badIdsText(v);
   const bySolid = v.checked !== undefined && (v.checked > 1 || (v.skipped ?? 0) > 0) ? " " + tr("(po tělesech: zkontrolováno {0}, přeskočeno {1})", v.checked, v.skipped ?? 0) : "";
   if (v.method === "exact") {
-    if (v.valid) return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch {0} · {1} s", v.faces, secs(v.ms)) + bySolid;
-    return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – NEPLATNÉ: {0} z {1} ploch má vadu (křivka hrany mimo plochu v toleranci, drát nebo orientace) – jiný CAD může těleso odmítnout; opravte prvek, po kterém vada vznikla", v.badFaces, v.faces) + bySolid + (ids ? ` [${ids}]` : "");
+    // N19-21: výsledek z mezipaměti – řádek to řekne (čas je čas načtení, ne výpočtu)
+    const cached = v.cached ? " · " + tr("výsledek z mezipaměti (stejná geometrie, jádro i metoda)") : "";
+    if (v.valid) return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch {0} · {1} s", v.faces, secs(v.ms)) + bySolid + cached;
+    return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – NEPLATNÉ: {0} z {1} ploch má vadu (křivka hrany mimo plochu v toleranci, drát nebo orientace) – jiný CAD může těleso odmítnout; opravte prvek, po kterém vada vznikla", v.badFaces, v.faces) + bySolid + (ids ? ` [${ids}]` : "") + cached;
   }
   if (v.why === "empty") return tr("přesná kontrola platnosti neprovedena – model nemá těleso");
   // Q-B06: část těles přeskočena (nad limit ploch na těleso), zkontrolovaná platná → „přesně neověřeno“, ne ✓
