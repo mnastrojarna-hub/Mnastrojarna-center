@@ -98,3 +98,37 @@ describe("F1 2D příkazy z fronty: křivka s opakovaným režimem, text s údaj
     expect(Object.values(r.logCode ?? {})).toEqual(["drawing.note-title-data"]);
   });
 });
+
+describe("F2 předloha PDF bez prohlížeče (CLI)", () => {
+  /** nejmenší PDF: jedna úsečka a text „AB 12“ (pdf.js toleruje přibližnou tabulku xref) */
+  const tinyPdf = () => {
+    const stream = "BT /F1 12 Tf 20 20 Td (AB 12) Tj ET 10 10 m 100 10 l S";
+    const objs = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ];
+    let out = "%PDF-1.4\n";
+    const offs: number[] = [];
+    objs.forEach((o, i) => {
+      offs.push(out.length);
+      out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    });
+    const x = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+    return new TextEncoder().encode(out);
+  };
+  it("nodePdfJs načte pdf.js v Node a přečte text i vektory", async () => {
+    const { nodePdfJs } = await import("./node-pdfjs");
+    const { lib, docOptions } = await nodePdfJs();
+    const doc = await lib.getDocument({ data: tinyPdf(), ...docOptions }).promise;
+    const page = await doc.getPage(1);
+    const tc = await page.getTextContent();
+    expect(tc.items.map((i) => ("str" in i ? i.str : "")).join("")).toContain("AB 12");
+    const ops = await page.getOperatorList();
+    expect(ops.fnArray.length).toBeGreaterThan(3);
+    await doc.cleanup();
+  });
+});
