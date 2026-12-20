@@ -34,6 +34,7 @@ import { linkOkAt } from "../w25verd17/link-ok";
 import { pendingDims } from "../dim-source";
 import { jobBriefChanges } from "../w25a21g/brief-diff";
 import { runStatus } from "./protocol";
+import { skippedAdvice, uncheckedExportRule, withScope, type AdviceScope } from "../w25pravda19/exact-scope";
 import type { Entry, RunReport } from "./protocol-types";
 export { ADVICE_LINES_MAX, headerLines, withHeader } from "./agent-header";
 
@@ -63,7 +64,7 @@ export type AgentState = {
   /** řádek J a řádek P */
   header: [string, string];
   /** rada ke každému kódu ✗ / ⚠ běhu */
-  advice: { code: string; fix: string; chapter: string }[];
+  advice: { code: string; fix: string; chapter: string; /** kolo 19 (N19-14): rozsah rady – těleso modelu × soubor výstupu */ scope?: AdviceScope }[];
   /** kolo 16 (CLI16-07): kolik rad se vejde za stručný protokol, aby ✗ a ⚠ zůstala vidět (jinak ADVICE_LINES_MAX) */
   adviceShown?: number;
 };
@@ -168,6 +169,8 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   if (r.counts.warnings > 0) return tr("⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový");
   if (v.solid === "unchecked") return tr("platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO");
   if (v.link === "unverified") return tr("odkaz neověřen: odkaz ověřit – teprve pak ho předej");
+  const unchecked = uncheckedExportRule(r, v.export); // kolo 19 (pravda, N19-14): neověřený soubor → nejdřív přesná kontrola souboru, ne předat
+  if (unchecked) return unchecked;
   if (deliveredInRun(r.entries)) return deliveredRule(); // kolo 17a (w25k17z/delivered-rule.ts): běh sám předal HOTOVO → „předáno“
   if (v.export !== "none" || v.link === "verified") return tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)") // kolo 13 (msg4): dřív „navíc jen otázky“ – v rozporu s R24;
   return tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
@@ -219,10 +222,14 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   else if (blocked) p = blockedRule(blocked.reason);
   else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
   const codes = [...new Set(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.code ?? (e.level === "error" ? "msg.error" : "msg.warn")))];
-  const advice = codes.flatMap((code) => {
-    const a = adviceFor(code);
-    return a ? [{ code, ...a }] : [];
-  });
+  // kolo 19 (pravda, N19-14): vynechaná přesná kontrola (souboru / tělesa) je rada s rozsahem; rady kódů kontroly nesou rozsah
+  const advice = [
+    ...skippedAdvice(r),
+    ...codes.flatMap((code) => {
+      const a = adviceFor(code);
+      return a ? [withScope({ code, ...a })] : [];
+    }),
+  ];
   return {
     job: any ? { id: any.id, kind: any.kind, ...(any.title ? { title: any.title } : {}), ended: !job } : null,
     verified,

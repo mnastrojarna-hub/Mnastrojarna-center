@@ -135,17 +135,18 @@ const CHECKS_MAX = 4;
  * Exportovaný soubor znovu načte jádrem a porovná s modelem (tělesa, objem, obálka) – `kernel.exportStats`, bez sítě a
  * bez úložiště importů. Jen úspěšná kontrola se pamatuje (další export nezměněného modelu ji převezme s poznámkou).
  */
-export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: CadDoc, bytes: Uint8Array, format: "step" | "brep", parts?: SolidParts, full = false): Promise<ExportCheck> {
+export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: CadDoc, bytes: Uint8Array, format: "step" | "brep", parts?: SolidParts, full = false, exactMax?: number): Promise<ExportCheck> {
   const label = format === "step" ? "STEP" : "BREP";
   // záznamy exportů (`outputs`, vlna 22 D2) mění dokument po každém exportu, model ne – do klíče nepatří (jinak by se
   // kontrola nezměněného modelu nikdy nepřevzala)
   const hash = globalThis.crypto?.subtle ? await sha256Hex(bytes) : null;
-  const key = hash && `${format}${full ? ":full" : ""}:${hash}:${JSON.stringify({ ...d, name: "", outputs: undefined })}`;
+  const key = hash && `${format}${full ? ":full" : ""}${exactMax ? `:x${exactMax}` : ""}:${hash}:${JSON.stringify({ ...d, name: "", outputs: undefined })}`;
   const hit = key && checks.get(key);
   if (hit) return { ...hit, line: `${hit.line}${tr(" (model od minulé kontroly beze změny)")}` };
   try {
     // `full` (přísný režim, 22c kolo 7): rychlá kontrola platnosti souboru i nad mezí ploch
-    const { model, file } = await (full ? kernel.exportStats(d, bytes, format, true) : kernel.exportStats(d, bytes, format));
+    // kolo 19 (pravda, N19-14): `kontrola přesně step` – přesná kontrola souboru do EXACT_MAX_FACES ploch (w25pravda19/file-exact.ts)
+    const { model, file } = await (exactMax ? kernel.exportStats(d, bytes, format, full, exactMax) : full ? kernel.exportStats(d, bytes, format, true) : kernel.exportStats(d, bytes, format));
     // soubor bez jediné plochy = nic se nenačetlo; soubor jen s plochami / skořepinami posoudí exportCheck (✗ out.no-solid, 22c)
     if (!file.solids && !(file.freeShells > 0) && !(file.freeFaces > 0) && !(file.volume > 0)) return checkFailed(label, tr("jádro v souboru nenašlo těleso ani plochy"));
     const c = exportCheck(model, file, label, parts);

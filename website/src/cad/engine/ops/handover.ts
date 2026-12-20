@@ -18,7 +18,7 @@ import { tr } from "../../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "../../types";
 import { CodedError } from "../codes";
 import { kv } from "../kv";
-import { runOf } from "../run-doc";
+import { docKeyOf, runOf } from "../run-doc";
 import { verdictsOf } from "../agent-state";
 import { runEngineOp } from "./registry";
 import { deliverOutputs } from "../../handover-outputs";
@@ -341,6 +341,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     open.push(...runWarn);
     r.doc = hv.withHeld(r.doc, [...held, ...runWarn]);
   }
+  // kolo 19 (pravda, N19-14): `předat step` nevydá soubor dílu nad 400 ploch bez přesné kontroly souboru (w25pravda19/file-exact.ts)
+  if (cmd.out?.step) open.push(...(await (await import("../../w25pravda19/file-exact")).stepHandoverOpen(ctx.host.kernel, ctx.ws, docKeyOf(ctx), doc)));
   const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...((brief?.verdict.pending ?? 0) + runWarn.length ? { added: (brief?.verdict.pending ?? 0) + runWarn.length } : {}) });
   let state = blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;

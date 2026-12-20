@@ -21,7 +21,7 @@ import { threadsOfFeatures } from "../thread-spec";
 import { leafByRef } from "../leaf-ref";
 import type { MeasureBody, MeasureCyl } from "../measure";
 import type { ComponentSource, CadDoc, Feature, Vec3 } from "../types";
-import { validityText, type ValidityResult } from "../validity";
+import { EXACT_MAX_FACES, validityText, type ValidityResult } from "../validity";
 import { noteValidity } from "./validity-store";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { densityConfirmed } from "../material-designation";
@@ -462,7 +462,8 @@ async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<vo
   const k = ctx.host.kernel;
   const ms = await modelSolids(k, ctx.ws, d, asmHooks(ctx));
   const data = stampStepRev(await modelBytes(k, d, "step"), exportModelRev(d));
-  const c = await verifyExport(k, d, data, "step", ms?.parts);
+  const c = await verifyExport(k, d, data, "step", ms?.parts, false, EXACT_MAX_FACES); // kolo 19 (pravda, N19-14): soubor přesně i nad 400 ploch
+  if (d === runOf(ctx).doc) (await import("../w25pravda19/file-exact")).noteFileExact(ctx.ws, docKeyOf(ctx), d, c);
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
   if (c.ok && c.level === "note") return coded(ctx, "msg.note", { text, doc: label });
   if (c.ok) {

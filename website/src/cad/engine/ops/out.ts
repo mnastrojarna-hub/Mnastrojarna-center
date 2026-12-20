@@ -256,7 +256,7 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
     }
     return;
   }
-  const c = job.check!;
+  const c = (await import("../../w25pravda19/file-exact")).withFileExact(ctx.ws, docKeyOf(ctx), d, job.check!, fmt); // kolo 19 (pravda, N19-14)
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
   f.check = { ok: c.ok, text, ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };
   note(f.check);
