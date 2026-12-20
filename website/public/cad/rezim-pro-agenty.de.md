@@ -16,7 +16,7 @@ Die bereitgestellten Originale darfst du lesen und im erlaubten Umfang importier
 3. **Melden** (Abschnitt 4).
 4. Nur in MNCAD weiterarbeiten – auf einer Kopie, nach einer belegten Änderung.
 
-„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen.
+„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen. Endet ein Lauf mit ✗ `run.memory` oder wird der Prozess beendet (Exit-Code 137, `run.killed`), dasselbe große Blatt nicht wiederholen – in kleinere Blätter teilen oder blattweise exportieren und melden.
 
 ## 3. Prüfung
 
@@ -97,4 +97,4 @@ Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=
 
 Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad start --open mncad-out/Platte.mncad --out mncad-out` (öffnet einen beendeten Auftrag wieder, ein Dokument ohne Auftrag bekommt einen neuen) → `mncad run … --open mncad-out/Platte.mncad`. CAD- und Zeichnungsausgaben erzeugt nur MNCAD: eine CAD- / Zeichnungsdatei im Ausgabeordner ohne MNCAD-Eintrag macht `übergeben` BLOCKIERT (`bypass.suspected`). `npx mncad` muss das echte Paket `mncad` starten – der Kit-Hook lehnt ein untergeschobenes `package.json`, `.npmrc` oder `node_modules/.bin` ab. Den Auftrag beendet ein Mensch: `mncad end` (schließt ihn auch im Dokument). Die Übergabenachricht `predani.txt` signiert MNCAD (Journal `.mncad-predani.json`): deine Antwort an den Nutzer = diese Nachricht unverändert und nichts anderes; `mncad antwort` lehnt eine geänderte oder fremde Nachricht ab und meldet sie, `mncad nachricht` gibt sie erneut aus. In Claude Code startet der Stop-Hook des Kits die Prüfung nach jeder Antwort während eines Auftrags (aller Text des Zugs, exakte Übereinstimmung). MCP: `start` in einem Ordner mit laufendem Auftrag setzt ihn fort (überschreibt die Markierung nicht, meldet nichts); Listen mit Maß-IDs aN (`kóty zdroje`, `výkres stav vše`) liefert `run` mit `"full": true` vollständig, das volle Protokoll mit Listen (und den Überhang des Kurzprotokolls) schreibt MCP nach `protocol-full.txt` im Ausgabeordner.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 13bc75c9

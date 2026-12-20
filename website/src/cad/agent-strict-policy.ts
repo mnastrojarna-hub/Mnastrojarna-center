@@ -45,7 +45,7 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 3. **Nahlas to** (kap. 4).
 4. Pokračuj jen v MNCADu – v kopii, po doložené změně.
 
-„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
+„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení. Skončí-li běh ✗ \`run.memory\` nebo zabitím procesu (kód 137, \`run.killed\`), neopakuj stejný velký list – rozděl ho na menší listy nebo exportuj po listech a nahlas to.
 
 ## 3. Ověření
 
@@ -94,7 +94,7 @@ You may read the supplied originals and import them when the job permits it. Cre
 3. **Report it** (section 4).
 4. Continue only in MNCAD – on a copy, after a documented change.
 
-“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
+“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel. If a run ends with ✗ \`run.memory\` or the process is killed (exit code 137, \`run.killed\`), do not repeat the same large sheet – split it into smaller sheets or export sheet by sheet, and report it.
 
 ## 3. Verification
 
@@ -143,7 +143,7 @@ Die bereitgestellten Originale darfst du lesen und im erlaubten Umfang importier
 3. **Melden** (Abschnitt 4).
 4. Nur in MNCAD weiterarbeiten – auf einer Kopie, nach einer belegten Änderung.
 
-„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen.
+„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen. Endet ein Lauf mit ✗ \`run.memory\` oder wird der Prozess beendet (Exit-Code 137, \`run.killed\`), dasselbe große Blatt nicht wiederholen – in kleinere Blätter teilen oder blattweise exportieren und melden.
 
 ## 3. Prüfung
 

@@ -10,7 +10,7 @@
 > také `nápověda <slova>`), v CLI `mncad help search <slova>` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
 > PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 5599b4e1
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 13bc75c9
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -1526,7 +1526,10 @@ už založil dialog „Uložit jako“, se odstraní. `window.mncad.exportFile` 
 ukazuje `window.mncad.exports()`. CLI `--progress` vypisuje fáze jménem (`  export:step: převod do STEP`,
 `  build: síť modelu`; „přestavba modelu“ před řádky `build i/n`). Zásah hlídače (✗ `run.timeout` / `run.memory` /
 `run.cancelled`) nese poslední fázi a průběh: „časový limit 10 s vypršel (ve fázi: přestavba modelu, 2/2)“, `data.phase`
-(model | convert | verify | write), `data.progress` (`build 2/2 …`). Soubor STEP nese revizi v hlavičce (`FILE_DESCRIPTION(('Open CASCADE Model','MNCAD model revision
+(model | convert | verify | write), `data.progress` (`build 2/2 …`). **Mez paměti (kolo 19):** `--max-mem` nad pamětí
+stroje / kontejneru (i `--max-mem 0`) CLI sníží na 85 % paměti stroje (stderr „ℹ mez paměti běhu snížena na … MB“) – velký
+list (souhrnný list A0 sestavy) pak skončí ✗ `run.memory`, ne zabitím procesu (kód 137, žádné PDF); proces zabitý zvenku
+ohlásí další volání `mncad` jako `run.killed` s poslední operací a pamětí procesu (`rss=…MB`). Soubor STEP nese revizi v hlavičce (`FILE_DESCRIPTION(('Open CASCADE Model','MNCAD model revision
 r\X\B7a1b2c3'),…)`). Záznam exportu v dokumentu (`exporty`, panel Výstupy) nese úlohu – stav, čas `⏱ 0,4 s`, fáze a
 kontrolu (`kontrola ✓` jen s provedenou kontrolou) – a revizi EXPORTOVANÉHO modelu: změní-li se model během exportu,
 záznam je hned zastaralý. Selhání převodu řekne fázi, zprávu jádra a stav modelu (těleso, prvky s chybou).
@@ -2019,7 +2022,7 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | výřez · mview (MV) | v rozvržení: `2d výřez 25,60 405,282 1:5` (rohy na papíře, měřítko; `vejít` = model přesně) · `výřez vejít 1:10` (kreslicí plocha listu) · `výřez dva svisle vejít 1:2` · `tři` / `čtyři` · `mnohoúhelník p1 p2 p3 "" 1:5` · `objekt e3 1:5` · `výřez měřítko e7 1:20` · `výřez střed e7 120,40` (střed pohledu = bod modelu, i `@10,0` od středu; v GUI klik do výřezu) · hladina výřezu řídí jen rám (vypnutá / zmrazená = výřez bez rámu, obsah zůstane) · `zamknout` / `odemknout` / `zapnout` / `vypnout e7` · také `2d nastavit e7 scale=1:50 locked=1` |
 | modelový-prostor · mspace (MS), papírový-prostor · pspace (PS) | `2d modelový-prostor [e7]` = další příkazy kreslí v modelu přes výřez (souřadnice modelu) · `2d papírový-prostor` zpět na list |
 | hladiny-výřezu · vplayer | `2d hladiny-výřezu zmrazit KÓTY,OSY výřez e7` (jen v tomto výřezu; `*` = vše, `vše` = všechny výřezy) · `rozmrazit …` · `reset výřez e7` · `seznam` |
-| tisk · plot (Ctrl+P), export-pdf | `2d tisk` (aktuální rozvržení 1:1 do PDF – vektorově, tloušťky v mm, přesné měřítko) · `2d tisk odkaz` (PDF do úložiště odkazů: řádky `URL:` a přímý odkaz `PDF: …&open`; `odkaz qr` z něj udělá QR, `odkaz ověřit` ho otevře anonymně) · `tisk rozvržení Výroba mono` · `tisk model okno 0,0 200,100 A4 měřítko 1:2` · `tisk png dpi 300` · `tisk svg` · `2d export-pdf [mono]` = všechna rozvržení, jedno PDF · soubor v `data.file` (`base64` / `text`), stránky v `data.plot` (`w`, `h`, `ratio`) |
+| tisk · plot (Ctrl+P), export-pdf | `2d tisk` (aktuální rozvržení 1:1 do PDF – vektorově, tloušťky v mm, přesné měřítko) · `2d tisk odkaz` (PDF do úložiště odkazů: řádky `URL:` a přímý odkaz `PDF: …&open`; `odkaz qr` z něj udělá QR, `odkaz ověřit` ho otevře anonymně) · `tisk rozvržení Výroba mono` · `tisk model okno 0,0 200,100 A4 měřítko 1:2` · `tisk png dpi 300` · `tisk svg` · `2d export-pdf [mono]` = všechna rozvržení, jedno PDF · soubor v `data.file` (`base64` / `text`), stránky v `data.plot` (`w`, `h`, `ratio`, `space` model/layout) · **kolo 19:** tisk z prostoru modelu u dokumentu s rozvržením = ⚠ „tisk: prostor MODELU, 420×297 mm, měřítko 1:2,17 (Vejít …) – dokument má uložené rozvržení „Hlavni“ A0 …“ s příkazem `tisk rozvržení Hlavni` (výslovné `tisk model` jen ℹ); PDF tisku má vložené Roboto s diakritikou i v CLI, bez písma ⚠ „písmo Roboto se nenačetlo“ |
 | export · dxfout (DWG / DXF) | `2d export dxf verze R12` (jen DXF; elipsy / splajny jako POLYLINE s odchylkou ≤ 0,005 mm, MTEXT jako TEXT, šrafy rozložené, názvy velkými písmeny bez diakritiky – kolize se přejmenují s varováním) · `export dxf verze R2000 binární` · `export dwg verze R2018 název "Deska"` – verze R2000, R2004, R2007, R2010, R2013, R2018 (také AC1015…AC1032); soubor v `results[].data.file` = `{ name, mime, bytes, version, text | base64, warnings? }` |
 | SVG / PNG / PDF výkresu | zapisuje tisk: `2d tisk svg` · `2d tisk png` · `2d tisk` (PDF) – `2d export svg|png|pdf` = ✗ s touto radou (export umí jen DXF a DWG) |
 | import · dxfin (DWG / DXF) | `2d import "deska.dwg" <base64>` = nová záložka; přehled v `results[].data.import` (`format, version, entities, layers, blocks, layouts, converted, kept, skipped, warnings`) · `2d import "rám.dxf" <base64> sloučit` (en `merge`, de `einfügen`) = obsah do otevřeného výkresu: nová id, chybějící hladiny / styly / bloky se doplní, jiné jednotky (INSUNITS) se převedou měřítkem, anonymní bloky (*D, *U…) se stejným názvem se přejmenují, vložené entity jsou vybrané (kromě zamčených / zmrazených / vypnutých hladin), `data.merge` |
@@ -3206,7 +3209,11 @@ i v běhu, který skončil ✗), zůstane agentův: `uložit` + `otevřít` ani 
    hrany“, „Leštit čela“, „Kalení 58“). Volná buňka nese hodnotu svého druhu: počet kusů číslo („4 ks“), datum číslicemi,
    revize krátké označení; jména, projekt a zákazník bez pokynů („Lapovat F3“, „Brousit na čisto“ = ✗). Totéž platí pro
    **kusovník sestavy** (`sestava komponenta … název / materiál / katalog / výrobce / rozměr / třída / přezdívka`): pokyn
-   nebo věta = ✗, v materiálu jen označení (tepelné zpracování a tvrdost do razítka výkresu dílu). **Popisek pohledu**
+   nebo věta = ✗, v materiálu jen označení (tepelné zpracování a tvrdost do razítka výkresu dílu); název, přezdívka
+   a skupina jsou jmenná fráze, ne poznámka – až 100 znaků / 14 slov (kolo 19: „Rám s kladkami a dvěma válci posuvu“
+   projde, nezkracujte). **Zákaz vad** („Bez rysek a vrubů“) je technická podmínka plochy, ne povrchová úprava:
+   `poznámka F3 "Bez rysek a vrubů"` (buňka povrch i `úprava F… povrchová` ji odmítnou). **Lokální tolerance**
+   označených rozměrů („d a t ±0,1“) zůstane poznámkou a nepřepíše nepředepsané tolerance razítka. **Popisek pohledu**
    (detail, pomocný pohled, řez) je jen písmeno („B“, „A-A“, „Detail C“), název pohledu jiného modelu jmenná fráze.
    Revize smí popsat změnu tepelného zpracování / povrchu / hran („doplněno kalit a popustit“) jen, když údaj je v razítku.
    V JSON dokumentu se údaje generátoru (`meta.formNotes`, `meta.pmi`, `meta.bom`, svary, tabulky …) neberou – list je

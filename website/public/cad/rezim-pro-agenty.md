@@ -16,7 +16,7 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 3. **Nahlas to** (kap. 4).
 4. Pokračuj jen v MNCADu – v kopii, po doložené změně.
 
-„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
+„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení. Skončí-li běh ✗ `run.memory` nebo zabitím procesu (kód 137, `run.killed`), neopakuj stejný velký list – rozděl ho na menší listy nebo exportuj po listech a nahlas to.
 
 ## 3. Ověření
 
@@ -97,4 +97,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu). Předávací zprávu `predani.txt` MNCAD podepíše (deník `.mncad-predani.json`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu `mncad odpoved` nepřijme a nahlásí, `mncad zprava` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda). MCP: `start` ve složce s běžící zakázkou v ní pokračuje (značku nepřepíše, nic nehlásí); výpisy s id kót aN (`kóty zdroje`, `výkres stav vše`) celé vrátí `run` s `"full": true`, plný protokol s výpisy (a přebytek stručného) MCP zapíše do `protocol-full.txt` výstupní složky.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 13bc75c9

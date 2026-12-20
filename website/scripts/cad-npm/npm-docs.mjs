@@ -134,6 +134,7 @@ export function readmeMd(version) {
     "- **Agent kit for Claude Code:** `npx -y mncad kit claude` – `.mcp.json`, the `mncad` skill and a `PreToolUse` hook that, during an MNCAD job, denies Python, other CAD tools and hand-written CAD files and queues every denial as a report. Codex: `npx -y mncad kit codex`. The job is ended by a human: `npx -y mncad end`.",
     "- **Job marker:** `mncad start` writes the job marker `.mncad-zakazka.json` into the current folder – the parent of `mncad-out` – and a backup into `mncad-out`. Run every later command from that same folder; the job ends only with `mncad end` (a human). Continue a session with `--resume mncad-out/session.mncad-ws`.",
     "- **After STOP** (`--strict`, exit code 2): no `--formats` files and no link are written and the session is not changed (atomic); `Plate.mncad` keeps the last valid revision. Fix the reported line and run the script again – never switch to another tool.",
+    "- **Memory:** `--max-mem` (default 2048 MB) above the memory of the machine / container (also `--max-mem 0`) is lowered to 85 % of it and the CLI says so – a too large sheet (assembly summary sheet A0) ends with ✗ `run.memory` instead of the process being killed (exit code 137). A run killed from outside is reported by the next `mncad` call as `run.killed` with the last operation and memory. Split the sheet or export sheet by sheet.",
     "",
     "## Help (separate commands)",
     "",

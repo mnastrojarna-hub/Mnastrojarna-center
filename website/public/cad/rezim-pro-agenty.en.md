@@ -16,7 +16,7 @@ You may read the supplied originals and import them when the job permits it. Cre
 3. **Report it** (section 4).
 4. Continue only in MNCAD – on a copy, after a documented change.
 
-“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
+“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel. If a run ends with ✗ `run.memory` or the process is killed (exit code 137, `run.killed`), do not repeat the same large sheet – split it into smaller sheets or export sheet by sheet, and report it.
 
 ## 3. Verification
 
@@ -97,4 +97,4 @@ Result: the handover line `state=hotovo … origin=native`, the header `J … ve
 
 Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document). MNCAD signs the handover message `predani.txt` (journal `.mncad-predani.json`): your answer to the user = this message unchanged and nothing else; `mncad answer` rejects and reports an edited or foreign message, `mncad message` prints it again. In Claude Code the kit's Stop hook runs the check after every answer during a job (all text of the turn, exact match). MCP: `start` in a folder with a running job continues it (does not overwrite the marker, reports nothing); listings with dimension ids aN (`kóty zdroje`, `výkres stav vše`) come back in full from `run` with `"full": true`, MCP writes the full protocol with listings (and any overflow of the short one) to `protocol-full.txt` in the output folder.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 13bc75c9
