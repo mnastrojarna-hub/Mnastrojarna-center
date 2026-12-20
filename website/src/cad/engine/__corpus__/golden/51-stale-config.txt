@@ -17,6 +17,7 @@ Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 24000 mm³ · těleso platné – 60 × 40 × 10 mm, new, roh [0; 0; 0]
  2. Kvádr 2 [box, id #] ℹ (potlačen) – 10 × 10 × 30 mm, add, roh [40; 10; 10]
 Konfigurace: Bez výstupku (aktivní)
+Rozměry a objem: přesné měření (měřit těleso) revize r·? – má přednost před odhadem ze sítě
 === run 2 ===
 ✓ nový díl „Přidržovač“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže

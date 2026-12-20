@@ -231,7 +231,9 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     expect(out).toMatch(new RegExp(`ℹ L7 motion\\.export "TX4_84_otisk": export snímků / videa: soubor ${esc(zip.file.name)} \\(${zip.data.length} B, 2 snímků, SHA-256 ${await sha(zip.data)}\\)`));
     expect(out).toMatch(new RegExp(`ℹ L8 motion\\.export "TX4_84_otisk": export snímků / videa: soubor ${esc(apng.file.name)} \\(${apng.data.length} B, 2 snímků, SHA-256 ${await sha(apng.data)}\\)`));
-    expect(out).toMatch(/⚠ L8 motion\.video-format/);
+    // kolo 19 (vstup, N19-11): ověřená náhrada APNG s měnícím se obrazem = ℹ (⚠ jen u nehybných snímků)
+    expect(out).toMatch(/ℹ L8 motion\.video-format .*obraz se mění/);
+    expect(out).not.toMatch(/⚠ L8 motion\.video-format/);
   }, 300_000);
 
   it("REG4-3-6: ukázka příruba dvakrát – druhá záložka „Příruba DN50 (2)“, záložka \"…\" rozhodne; opakovaný běh obě převezme", async () => {

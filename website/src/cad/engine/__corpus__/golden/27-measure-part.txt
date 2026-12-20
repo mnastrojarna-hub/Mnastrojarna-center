@@ -34,3 +34,4 @@ Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 48000 mm³ · těleso platné – 60 × 40 × 20 mm, new, roh [0; 0; 0]
  2. Díra 1 [hole, id #] ✓ úběr 1021,1 mm³ (72 % nástroje) · těleso platné – Ø10 hloubka 12 v [15; 20; 20], osa Z
  3. Díra 2 [hole, id #] ✓ úběr 1005,3 mm³ (10 % nástroje) · těleso platné – Ø8 skrz v [45; 20; 20], osa Z
+Rozměry a objem: přesné měření (měřit těleso) revize r·? – má přednost před odhadem ze sítě
