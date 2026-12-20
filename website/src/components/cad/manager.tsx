@@ -1,5 +1,6 @@
 "use client";
 
+import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { withDesignation } from "@/cad/material-designation";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
@@ -523,14 +524,14 @@ function Configs({ doc, values, onCommit }: { doc: CadDoc; values: Record<string
               {vars.map((v) => (
                 <label key={v.name} className="flex items-center gap-2">
                   <span className="w-20 truncate font-mono">{v.name}</span>
-                  <input
-                    defaultValue={c.values[v.name] ?? ""}
+                  <NumField
+                    value={c.values[v.name]}
                     placeholder={fmt(values[v.name])}
-                    onBlur={(e) => {
-                      const n = Number(e.target.value.replace(",", "."));
+                    live={false}
+                    onValue={(n) => set(configs.map((x) => (x.id === c.id ? { ...x, values: { ...x.values, [v.name]: n } } : x)))}
+                    onEmpty={() => {
                       const vals = { ...c.values };
-                      if (e.target.value.trim() === "" || !Number.isFinite(n)) delete vals[v.name];
-                      else vals[v.name] = n;
+                      delete vals[v.name];
                       set(configs.map((x) => (x.id === c.id ? { ...x, values: vals } : x)));
                     }}
                     className="w-full rounded border border-[#cfd6de] px-1.5 py-0.5 font-mono focus:border-brand focus:outline-none"

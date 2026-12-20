@@ -53,6 +53,8 @@ const llms = [
   `> Mnástrojárna s.r.o. je česká nástrojárna (prototypy, náhradní díly do jednoúčelových strojů, nástroje, přípravky, 1–99 ks, konsignace) a autor bezplatného online 3D/2D CADu Mnástrojárna CAD, který běží v prohlížeči na jádru OpenCascade.`,
   "",
   "## Mnástrojárna CAD",
+  // vlna 25 kolo 18 (gui): npx -y mncad jako první cesta + odkaz na balík npm
+  `- [Balík npm mncad – první cesta: \`npx -y mncad\`](https://www.npmjs.com/package/mncad): bez instalace \`npx -y mncad start model "Deska" --out mncad-out\` → \`npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out\`; MCP \`npx -y mncad mcp\`, nápověda \`npx -y mncad help\` · \`help guide\` · \`help commands\` · \`help cheat\` · \`help search <slova>\`. npm package mncad – first path, nothing to install.`,
   // vlna 25 kit: MCP server a agent kit jako první volba pro agenty
   `- [MCP server a MNCAD agent kit – první volba pro AI agenty](${SITE}/cad/agent-kit/README.md): \`npx -y mncad mcp\` (nástroje start, run, stav, export, nahlasit; pravidla v instrukcích a hlavička J / P v každé odpovědi), Claude Code \`npx -y mncad kit claude\` (dovednost, hák PreToolUse proti obejití, hlášení), Codex \`npx -y mncad kit codex\`, [ChatGPT a jiní hostitelé](${SITE}/cad/agent-kit/chatgpt/instrukce.md). MCP server and agent kit – first choice for AI agents.`,
   `- [Tahák pro AI agenty](${SITE}/cad/tahak.md): začněte zde – nejčastější textové příkazy jako hotové řádky (≤ 5 kB; anglicky ${SITE}/cad/tahak.en.md, německy ${SITE}/cad/tahak.de.md). Hledání v nápovědě: nápověda hledat <slova> v konzoli, mncad help search <slova> v CLI.`,

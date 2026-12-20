@@ -28,6 +28,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import zlib from "node:zlib";
+import * as NPM_DOCS from "./cad-npm/npm-docs.mjs"; // kolo 18 gui: README, LICENSE, CHANGELOG, metadata balíku
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
@@ -170,28 +171,9 @@ function licenseText(moduleIds) {
   return parts.join("\n");
 }
 
+/** README.txt – kolo 18 gui: text v scripts/cad-npm/npm-docs.mjs (npx -y mncad první, odkaz na npm) */
 function readme(version) {
-  return [
-    `mncad ${version} – MN CAD bez prohlížeče / MN CAD without a browser`,
-    "",
-    "Požadavky: Node.js 22 nebo novější. Requirements: Node.js 22 or newer.",
-    "",
-    "Spuštění / Run:",
-    `  npx -y https://www.mnastrojarna.cz/cad/cli/${version}/mncad-${version}.tgz run skript.txt --out out`,
-    "  nebo stáhněte mncad.mjs, replicad_single.wasm a fonts/ do jedné složky / or download them into one folder:",
-    "  node mncad.mjs run skript.txt --out out [--strict] [--share] [--formats step,pdf] [--json]",
-    "  node mncad.mjs serve        (místní HTTP API / local HTTP API, token v ~/.config/mncad/token)",
-    "  node mncad.mjs help · node mncad.mjs help guide · node mncad.mjs selftest",
-    "",
-    "Jádro jinde / kernel elsewhere: MNCAD_WASM=/cesta/replicad_single.wasm node mncad.mjs run …",
-    "  (vedle mncad.mjs smí mít WASM i obsahový hash v názvu / a content-hashed name next to mncad.mjs also works:",
-    "  replicad_single.<hash>.wasm)",
-    "",
-    "Kódy ukončení / exit codes: 0 OK · 1 ✗ · 2 strict STOP · 3 usage/file · 4 crash · 5 timeout · 6 memory · 130 interrupted",
-    "Ověření / verify: sha256sum -c SHA256SUMS",
-    "Licence / licenses: THIRD_PARTY_LICENSES.txt (OpenCascade LGPL-2.1 jako samostatný soubor WASM).",
-    "",
-  ].join("\n");
+  return NPM_DOCS.readmeTxt(version);
 }
 
 /** soubory MNCAD agent kitu (public/cad/agent-kit, bez vygenerovaného archivu) – [relativní název, obsah] */
@@ -209,32 +191,9 @@ export function agentKitFiles(dir = path.join(ROOT, "public", "cad", "agent-kit"
   return out;
 }
 
-/** README.md balíku npm (vlna 25 kit): MCP, kit, CLI */
+/** README.md balíku npm (vlna 25 kit; kolo 18 gui: první spustitelný příklad, licence, hlášení – scripts/cad-npm/npm-docs.mjs) */
 export function readmeMd(version) {
-  return [
-    `# mncad ${version}`,
-    "",
-    "MNCAD (Mnástrojárna CAD) without a browser – parametric 3D/2D CAD on OpenCascade, driven by text commands. CLI, local HTTP API and an MCP server for AI agents.",
-    "",
-    "## AI agents (first choice)",
-    "",
-    "- **MCP server:** `npx -y mncad mcp` – tools `start` (job start: binding rules + mandatory guide chapters), `run` (MNCAD text commands), `stav` (job status), `export` (STEP/PDF/DXF/.mncad), `nahlasit` (report). The rules are sent as MCP `instructions` and every tool answer ends with the state header J / P and the `MNCAD-RULES` fingerprint.",
-    "- **Agent kit for Claude Code:** `npx -y mncad kit claude` – `.mcp.json`, the `mncad` skill and a `PreToolUse` hook that, during an MNCAD job, denies Python, other CAD tools and hand-written CAD files and queues every denial as a report. Codex: `npx -y mncad kit codex`. The job is ended by a human: `npx -y mncad end`.",
-    "",
-    "## CLI",
-    "",
-    "```",
-    "npx -y mncad start model \"Plate\" --out mncad-out",
-    "npx -y mncad run script.txt --open mncad-out/Plate.mncad --out mncad-out --strict",
-    "npx -y mncad report \"what did not work\" --out mncad-out",
-    "npx -y mncad help guide | commands | cheat | search <words>",
-    "```",
-    "",
-    "Requirements: Node.js 22+. Errors (✗ / ⚠ / STOP / crash) are reported anonymised (no files, geometry or names); turn off with `--no-report` or `MNCAD_REPORT=0`.",
-    "",
-    "Rules for agents: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · Guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · Licenses: THIRD_PARTY_LICENSES.txt (OpenCascade LGPL-2.1 as the separate replicad_single.wasm).",
-    "",
-  ].join("\n");
+  return NPM_DOCS.readmeMd(version);
 }
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
@@ -264,7 +223,7 @@ export function currentBuild(outRoot) {
     const file = path.join(outRoot, latest.version, "mncad.mjs");
     if (!fs.existsSync(file)) return null;
     const built = fs.statSync(file).mtimeMs;
-    if (newestMtime([SRC, path.join(ROOT, "package-lock.json"), fileURLToPath(import.meta.url)]) > built) return null;
+    if (newestMtime([SRC, path.join(ROOT, "package-lock.json"), path.join(ROOT, "scripts", "cad-npm"), fileURLToPath(import.meta.url)]) > built) return null;
     return { version: latest.version, file };
   } catch {
     return null;
@@ -294,16 +253,18 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
     const pkg = {
       name: "mncad",
       version,
-      description: "MN CAD without a browser: text script in; errors with line numbers, measurements, files and a link out.",
+      description: NPM_DOCS.PKG_DESCRIPTION,
       type: "module",
       bin: { mncad: "mncad.mjs" },
       engines: { node: ">=22" },
-      license: "SEE LICENSE IN THIRD_PARTY_LICENSES.txt",
+      license: "SEE LICENSE IN LICENSE.txt",
       homepage: "https://www.mnastrojarna.cz/cad",
-      keywords: ["cad", "mcp", "mcp-server", "step", "opencascade", "ai-agent", "drawing"],
-      files: ["mncad.mjs", "replicad_single.wasm", "fonts/", "agent-kit/", "THIRD_PARTY_LICENSES.txt", "README.txt", "README.md"],
+      keywords: NPM_DOCS.PKG_KEYWORDS,
+      files: ["mncad.mjs", "replicad_single.wasm", "fonts/", "agent-kit/", "LICENSE.txt", "THIRD_PARTY_LICENSES.txt", "README.txt", "README.md", "CHANGELOG.md"],
     };
     files.set("package.json", { data: Buffer.from(JSON.stringify(pkg, null, 2) + "\n") });
+    files.set("LICENSE.txt", { data: Buffer.from(NPM_DOCS.licenseTxt()) }); // kolo 18 gui: licence programu zvlášť od knihoven
+    files.set("CHANGELOG.md", { data: Buffer.from(NPM_DOCS.changelogMd()) });
     files.set("THIRD_PARTY_LICENSES.txt", { data: Buffer.from(licenseText(b.moduleIds)) });
     files.set("README.txt", { data: Buffer.from(readme(version)) });
     const tgzName = `mncad-${version}.tgz`;

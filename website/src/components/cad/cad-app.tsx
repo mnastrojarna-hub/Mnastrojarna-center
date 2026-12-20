@@ -76,6 +76,9 @@ import { rfqMail } from "@/cad/rfq";
 import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
+import { setNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui: vzorce v číselných polích
+import { VersionBadge, aboutVersionText } from "./w25gui18/version-badge"; // kolo 18 gui: verze MNCADu
+import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { sketchViewCube } from "./w25drwm16-narrow"; // kolo 17b (mask): krychle pohledů ve skice
 import { pickSaveTarget, type SavedFile, setDirectDownload, writeSaved } from "@/lib/save-file";
 import { savedText as savedFileText } from "@/cad/save-text";
@@ -4470,6 +4473,7 @@ export function CadApp() {
     setCtx({ x, y, entries });
   };
 
+  setNumScope(resolved.values); // kolo 18 gui: proměnné aktivního modelu pro vzorce ve všech číselných polích
   const paramCtx = useMemo(
     () => ({
       bindings: doc.bindings ?? {},
@@ -4685,6 +4689,7 @@ export function CadApp() {
                     { id: "hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), icon: "filterSel", kbd: "Ctrl+Shift+L", active: hintsOn, hint: tr("štítky na plochách, hranách a vrcholech: klik na štítek = klik na entitu; pro AI agenty, automatizaci a dotyk"), onClick: () => setHintsOn((v) => !v) },
                     { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "palette", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad"), onClick: () => setAgentOpen(true) },
                     { id: "report", label: tr("Nahlásit chybu nebo obtíž"), icon: "info", onClick: () => window.open(cadReportHref(getLang()), "_blank", "noopener") },
+                    { id: "about", label: tr("O aplikaci – verze {0}", MNCAD_VERSION), icon: "info", hint: tr("verze MNCADu (stejná jako CLI), nasazená verze webu"), onClick: () => setNotice({ title: tr("O aplikaci MNCAD"), body: aboutVersionText() }) },
                     { id: "diag", label: tr("Zkopírovat diagnostiku (bez dat dokumentu)"), icon: "info", hint: tr("verze programu, prohlížeč, WebGL, jádro, chyba – pro e-mail podpoře"), onClick: () => void copyDiagnostics() },
                     { id: "web", label: tr("Zpět na web mnastrojarna.cz"), icon: "home", onClick: () => window.location.assign("/") },
                   ]}
@@ -5350,6 +5355,7 @@ export function CadApp() {
           {/* skutečná projekce: softwarový náhled (bez WebGL) kreslí VŽDY pravoúhle – nastavená perspektiva platí jen ve WebGL (vlna 22 kolo 6, bod 21) */}
           <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden font-mono text-[10.5px] text-[#5b6776] sm:inline"><span data-status-unit>{duUnit(prefs)}</span>{" ·"}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
           <span className="hidden text-[10.5px] text-[#5b6776] lg:inline" data-mouse-hint title={boxHelpText()}>{mouseHint(prefs.mouse, prefs.leftDrag)}</span>
+          <VersionBadge />
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}

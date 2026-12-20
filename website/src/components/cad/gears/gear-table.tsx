@@ -9,6 +9,7 @@
  * Automatizace: tabulka `[data-gear-table]`, řádek `[data-gear-row="<klíč>"]` (uvnitř `input` / `select`), hláška
  * `[data-gear-issue="<klíč>"]`, spočtený řádek `[data-gear-calc="<klíč>"]`, skupina `[data-gear-group="body"]`.
  */
+import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { getLang, tr } from "@/cad/i18n";
 import { evalExpr, exprRefs, isExpression } from "@/cad/params";
@@ -36,7 +37,7 @@ export function parseNum(t: string): number | null {
     return Number.isFinite(v) ? v : null;
   }
   try {
-    const v = evalExpr(s.replace(/(\d),(\d)/g, "$1.$2"));
+    const v = evalExpr(s.replace(/(\d),(\d)/g, "$1.$2"), getNumScope()); // kolo 18 gui: proměnné aktivního modelu
     return Number.isFinite(v) ? v : null;
   } catch {
     return null;

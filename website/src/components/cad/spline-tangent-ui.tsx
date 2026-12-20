@@ -4,6 +4,7 @@
  * Skicář: tečny splinu (7. vlna). Úchyty tečen (čára od bodu + kroužek, tažením se zadá úhel a váha) a panel vlastností
  * vybraného splinu: u každého bodu tečna zapnuto/vypnuto, úhel (°) a váha (1 = přirozená). Matematika: cad/spline-tangent.ts.
  */
+import { numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
 import { splinePoints } from "@/cad/sketch";
 import { curveAngleAt, setTangent, tangentAt, tangentHandles, weightAt, type SplineEnt } from "@/cad/spline-tangent";
@@ -29,8 +30,9 @@ export function SplineTangentHandles({ e, toPx }: { e: SplineEnt; toPx: (p: Vec2
 }
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100).replace(".", ",");
+// kolo 18 gui: i vzorec (15-5, 2*12,5, proměnné modelu)
 const parse = (s: string) => {
-  const v = parseFloat(s.replace(",", "."));
+  const v = numText(s);
   return Number.isFinite(v) ? v : null;
 };
 

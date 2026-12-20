@@ -13,6 +13,7 @@
  * Dokud je dotaz otevřený nebo čeká ve frontě, `askBusy()` vrací true – klávesové zkratky aplikace se pak neprovedou
  * (jako u systémového okna, které stránku blokuje): druhé rychlé Delete tak nepoloží druhé potvrzení.
  */
+import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { evalExpr } from "@/cad/params";
@@ -52,7 +53,7 @@ export const askBusy = () => unanswered > 0;
 const parseNumber = (text: string, scope?: Record<string, number>): number => {
   const t = text.trim().replace(/^=\s*/, "");
   if (/^-?\d+(?:[.,]\d+)?$/.test(t)) return parseFloat(t.replace(",", "."));
-  return evalExpr(t.replace(/(\d),(\d)/g, "$1.$2"), scope ?? {});
+  return evalExpr(t.replace(/(\d),(\d)/g, "$1.$2"), scope ?? getNumScope()); // kolo 18 gui: proměnné aktivního modelu
 };
 
 /** odpověď „zrušeno“ (dotaz bez stránky – Node, vykreslení na serveru) */

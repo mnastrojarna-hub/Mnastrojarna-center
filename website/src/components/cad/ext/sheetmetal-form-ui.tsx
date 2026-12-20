@@ -4,6 +4,7 @@
  * UI tvářecích nástrojů plechu a křížového zlomu: ikony, formuláře (plocha, body umístění klikem i číselně, parametry
  * s živou kontrolou rozměrů), klik do modelu = plocha + bod umístění, výzva v řádku příkazů.
  */
+import { numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { cad } from "@/cad/client";
@@ -61,8 +62,9 @@ function PointsEditor({ value, onChange }: { value: number[][]; onChange: (v: nu
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const set = (i: number, k: number, v: string) => {
-    const n = Number(v.replace(",", "."));
-    if (!Number.isFinite(n)) return;
+    const n = numText(v); // kolo 18 gui: i vzorec; neplatné zadání se ohlásí, ne tiše zahodí
+    if (!Number.isFinite(n)) return setErr(tr("„{0}“ není číslo ani platný vzorec – bod se nezměnil.", v));
+    setErr(null);
     onChange(value.map((p, j) => (j === i ? p.map((x, kk) => (kk === k ? n : x)) : p)));
   };
   const applyText = () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v číselných polích
+import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
@@ -27,7 +29,6 @@ import {
   type PartFace,
   type PendingMate,
 } from "@/cad/mates";
-import { evalExpr } from "@/cad/params";
 import { uid, type AsmComponent, type CadDoc, type ComponentSource, type Mate, type MateRef, type PlaneName, type Vec3 } from "@/cad/types";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
@@ -647,11 +648,9 @@ function MatePicker({
           onKeyDown={(e) => {
             // Enter v poli hodnotu rovnou potvrdí a vazbu vytvoří (text pole se vyhodnotí tady – stav se ještě nestihl propsat)
             if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
-            try {
-              onConfirm(evalExpr(e.target.value));
-            } catch {
-              /* neplatný výraz – pole si chybu ohlásí samo */
-            }
+            // kolo 18 gui: společné vyhodnocení (desetinná čárka, proměnné modelu); neplatný výraz – pole si chybu ohlásí samo
+            const r = evalNumText(e.target.value, getNumScope());
+            if (r.ok) onConfirm(r.value);
           }}
         >
           <p className={stepCls}>{angle ? tr("3 · Úhel mezi plochami") : tr("3 · Vzdálenost ploch")}</p>

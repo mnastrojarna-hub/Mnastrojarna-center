@@ -60,6 +60,7 @@ import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
+import { memRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
 
 export { strictStopper, opLabel };
 // souhrny dokumentů (řádky D) jsou od vlny E v enginu – sdílí je prohlížeč (engine/run-summary.ts)
@@ -545,6 +546,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   }
   // kolo 16 (CLI16-03): snímek relace pro přerušení / limit (jen CLI se složkou a relací)
   const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
+  const relief = memRelief(); // kolo 18 gui (bod 4): úklid V8 po růstu haldy WASM – replicad pak smaže mrtvé objekty OCCT
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
@@ -553,6 +555,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     opEnd(line, op, ms, cur) {
       const files = writtenList();
       const mem = memorySample();
+      relief.afterOp(mem.heapMB, op);
       publishWasmHeap(st.init.memSab, mem.heapMB);
       post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: files.slice(sentFiles), mem });
       sentEntries = rb.entries.length;

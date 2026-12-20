@@ -1,5 +1,6 @@
 "use client";
 
+import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { redactSecrets } from "@/cad/w25mask17/redact-secrets";
 import { CAD_ISSUE_LIMITS, parseCadIssue, submitCadIssue, type CadIssueReport, type CadIssueRequest } from "@/cad/issue-report";
@@ -104,7 +105,8 @@ const kinds = ["bug", "blocker", "friction"] as const;
 const textFields = ["version", "operation", "expected", "actual", "code"] as const;
 const numberFields = ["step", "duration_ms"] as const;
 type Fields = Pick<CadIssueReport, "kind"> & Record<(typeof textFields)[number] | (typeof numberFields)[number], string>;
-const empty: Fields = { kind: "bug", version: "", operation: "", expected: "", actual: "", code: "", step: "", duration_ms: "" };
+// kolo 18 gui: verze MNCADu této stránky předvyplněná (hlášení nesou version; uživatel ji může přepsat)
+const empty: Fields = { kind: "bug", version: MNCAD_VERSION, operation: "", expected: "", actual: "", code: "", step: "", duration_ms: "" };
 
 type Delivery =
   | { state: "sending" | "pending" | "failed"; request: CadIssueRequest }

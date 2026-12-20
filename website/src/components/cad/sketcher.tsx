@@ -1,12 +1,14 @@
 "use client";
 
+import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
+import { evalNumText } from "@/cad/w25gui18/num-expr";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { displayUnits, lenScale, lenUnit } from "@/cad/display-units";
 import { fmtResultText } from "@/cad/settings";
 import { useDisplayUnits } from "./use-display-units";
 import { cadLocale, tr } from "@/cad/i18n";
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { flushSync } from "react-dom";
-import { evalExpr } from "@/cad/params";
 import { currentShortcuts, gridDrawStep, keyCombo, loadSettings, shortcutOf, sketchGridStep, sketchShortcutAction } from "@/cad/settings";
 import { arcGeom, circleFrom3, entityPath, findLoops, keyPoints, loopPolygon, prims, splinePoints, type Prim } from "@/cad/sketch";
 import { applyTangentHandle, tangentHandles, tangentIndex } from "@/cad/spline-tangent";
@@ -3274,13 +3276,14 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
             <Tgl on title={tr("Vepsaný: bod = vrchol (poloměr opsané kružnice) · Opsaný: bod = střed strany (poloměr vepsané kružnice)")} onClick={() => setOpt("circumscribed", !opts.circumscribed)} className="bg-[#ede9fe] text-[#6d28d9]">
               {opts.circumscribed ? tr("Opsaný") : tr("Vepsaný")}
             </Tgl>
-            <input
-              type="number"
+            <NumField
               min={3}
               max={64}
+              integer
               value={opts.sides}
               title={tr("Počet stran")}
-              onChange={(e) => setOpt("sides", Math.max(3, Math.min(64, Math.round(Number(e.target.value) || 6))))}
+              aria-label={tr("Počet stran")}
+              onValue={(v) => setOpt("sides", v)}
               className="h-5 w-10 rounded border border-[#cfd6de] px-1 text-[10.5px]"
             />
           </>
@@ -3695,12 +3698,14 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
     return () => clearTimeout(t);
   }, []);
   const ok = () => {
-    let n = NaN;
-    try {
-      n = evalExpr(v.replace(/,/g, "."));
-    } catch {
-      n = Number(v.replace(",", "."));
+    // kolo 18 gui: společné vyhodnocení vzorce (desetinná čárka, proměnné modelu); chyba = hláška u pole, zadání zůstane
+    const r = evalNumText(v, getNumScope());
+    if (!r.ok) {
+      setErr(r.error);
+      inp.current?.select();
+      return;
     }
+    const n = r.value;
     if (Number.isFinite(n)) {
       // R4O2-10/11: neplatná hodnota (např. počet kusů pole) – hláška u pole, dialog zůstává otevřený
       const e = ask.check?.(n * k) ?? null;
