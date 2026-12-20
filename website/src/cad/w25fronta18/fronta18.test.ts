@@ -186,3 +186,16 @@ describe("NS18-04/05 kusovník: stejné normálie = 1 řádek, pružina sestavy 
     expect(supplyOf(partComponent(d)).kind).toBe("standard");
   });
 });
+
+describe("NS18-02 otisk dílu po přidání prvku na místě", () => {
+  it("copyOrigin vidí prvek přidaný do téhož pole (mezipaměť podle objektu nesmí vrátit starý otisk)", async () => {
+    const { copyOrigin } = await import("../asm-refresh");
+    const { emptyDoc, uid } = await import("../types");
+    const d = { ...emptyDoc("D"), features: [{ id: uid(), name: "K", type: "box", size: [10, 10, 10], position: [0, 0, 0], mode: "new" }] } as unknown as import("../types").CadDoc;
+    const a = copyOrigin(d).sig;
+    (d.features as unknown[]).push({ id: uid(), name: "V", type: "box", size: [5, 5, 5], position: [0, 0, 10], mode: "add" });
+    const b = copyOrigin(d).sig;
+    expect(b).not.toBe(a);
+    expect(b).toBe(copyOrigin(JSON.parse(JSON.stringify(d))).sig);
+  });
+});

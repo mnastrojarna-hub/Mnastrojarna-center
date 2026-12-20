@@ -25,11 +25,16 @@ export const copyFieldLabel = (f: CopyField): string =>
   f === "geometry" ? tr("geometrie") : f === "number" ? tr("číslo") : f === "material" ? tr("materiál") : f === "kind" ? tr("druh") : tr("výkres");
 export const copyFieldsText = (fs: readonly CopyField[]): string => fs.map(copyFieldLabel).join(", ");
 
-const sigMemo = new WeakMap<CadDoc, string>();
-/** otisk geometrie dílu (`sourceKey`) – v mezipaměti podle objektu dokumentu (kusovník se počítá při každém překreslení) */
+const sigMemo = new WeakMap<CadDoc, { f: CadDoc["features"]; n: number; s: string }>();
+/**
+ * otisk geometrie dílu (`sourceKey`) – v mezipaměti podle objektu dokumentu (kusovník se počítá při každém překreslení);
+ * kolo 18 (NS18-02): platí jen pro totéž pole prvků téže délky – prvek přidaný do pole na místě otisk obnoví
+ */
 const geoSig = (d: CadDoc): string => {
-  let s = sigMemo.get(d);
-  if (s === undefined) sigMemo.set(d, (s = sourceKey({ kind: "part", doc: d })));
+  const m = sigMemo.get(d);
+  if (m && m.f === d.features && m.n === d.features.length) return m.s;
+  const s = sourceKey({ kind: "part", doc: d });
+  sigMemo.set(d, { f: d.features, n: d.features.length, s });
   return s;
 };
 const drwMemo = new WeakMap<CadDoc, string>();
