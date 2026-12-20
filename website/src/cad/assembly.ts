@@ -242,7 +242,8 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     const mat = c.source.kind === "part" ? `${c.source.doc.material ?? ""}/${c.source.doc.materialName ?? ""}` : (c.material ?? "");
     // druh položky a údaje normálie / nákupu (bom-model.ts) – jiný druh nebo katalog = jiná položka
     const s = supplyOf(c);
-    const key = `${sourceKey(c.source)}|${sourceName(c.source)}|${mat}|${number ?? ""}|${s.kind}|${s.catalog ?? ""}|${s.vendor ?? ""}`;
+    // kolo 18 (NS18-04): normálie s označením = jedna položka (každé `normálie M8x30` je nový dokument s jinými id prvků)
+    const key = `${s.kind === "standard" && number && c.source.kind === "part" ? `std:${number}` : sourceKey(c.source)}|${sourceName(c.source)}|${mat}|${number ?? ""}|${s.kind}|${s.catalog ?? ""}|${s.vendor ?? ""}`;
     const r = rows.get(key);
     if (r) {
       r.qty += n;

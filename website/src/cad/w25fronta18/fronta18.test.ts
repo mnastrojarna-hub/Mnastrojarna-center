@@ -145,3 +145,44 @@ describe("F3 předat: výjimka podpříkazu pod vlastním kódem", () => {
     expect(String(b.init.args?.[0])).toBe("x: boom");
   });
 });
+
+describe("NS18-06 číslo normy v dotazu knihovny", () => {
+  it("ISO 4026 = stavěcí šroub, DIN 912 = ISO 4762, DIN 913 = stavěcí, ISO 4762 beze změny", async () => {
+    const { search, makeFromText } = await import("../library");
+    expect(search("ISO 4026 M8x10", 1)[0].family.id).toBe("iso4026");
+    expect(search("ISO 4026 M8x10", 1)[0].designation).toContain("M8×10");
+    expect(makeFromText("DIN 912 M6x20")?.result.family.id).toBe("iso4762");
+    expect(makeFromText("DIN 912 M6x20")?.result.designation).toContain("M6×20");
+    expect(search("DIN 913 M8x10", 1)[0].family.id).toBe("iso4026");
+    expect(search("ISO 4762 M8x30", 1)[0].family.id).toBe("iso4762");
+    expect(search("M8x30", 1)[0].family.id).toBe("iso4762");
+  });
+});
+
+describe("NS18-04/05 kusovník: stejné normálie = 1 řádek, pružina sestavy = normálie", () => {
+  it("4× normálie M8x30 → jeden řádek 4 ks; vlastní díl 2× → 2 ks", async () => {
+    const { makeFromText } = await import("../library");
+    const { computeBom, partComponent } = await import("../assembly");
+    const { emptyDoc } = await import("../types");
+    const comps = [1, 2, 3, 4].map((i) => {
+      const m = makeFromText("M8x30")!;
+      return partComponent(m.doc, { position: [i * 20, 0, 0] }, { group: "Normálie", number: m.doc.props?.number });
+    });
+    const own = { ...emptyDoc("Deska"), features: [] };
+    const asm = { ...emptyDoc("S"), kind: "assembly" as const, components: [...comps, partComponent(own), partComponent(own, { position: [0, 50, 0] })] };
+    const rows = computeBom(asm, () => ({}));
+    const screws = rows.filter((r) => /M8×30/.test(r.name));
+    expect(screws.map((r) => r.qty)).toEqual([4]);
+    expect(rows.find((r) => r.name === "Deska")?.qty).toBe(2);
+  });
+  it("springPartDoc: druh normálie, DIN 2095, materiál = drát", async () => {
+    const { springPartDoc } = await import("../asm-spring-between");
+    const { supplyOf } = await import("../bom-model");
+    const { partComponent } = await import("../assembly");
+    const d = springPartDoc({ d: 2, De: 16, L0: 25, n: 6 }, "P");
+    expect(d.supply?.kind).toBe("standard");
+    expect(d.props?.number).toMatch(/^DIN 2095 – 2×16×25 n 6/);
+    expect(d.materialName).toMatch(/SH/);
+    expect(supplyOf(partComponent(d)).kind).toBe("standard");
+  });
+});

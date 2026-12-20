@@ -204,7 +204,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         } catch (e) {
           if (isCancelled(e)) throw e;
           failed = true;
-          log.error(op.line, errMessage(e), { code: errorCode(e), doc: runOf(ctx).doc.name, ...(e instanceof CodedError && e.level ? { level: e.level } : {}) });
+          log.error(op.line, errMessage(e), { code: errorCode(e), ...(op.k === "library" && runOf(ctx).doc.kind !== "assembly" ? {} : { doc: runOf(ctx).doc.name }), ...(e instanceof CodedError && e.level ? { level: e.level } : {}) });
         }
         const added = run.added.slice(addedBefore);
         for (const f of added) if (!featureLine.has(f.id)) featureLine.set(f.id, op.line);
