@@ -261,7 +261,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.output-confirm": A("výstup je K POTVRZENÍ (R23): jediné otevřené body jsou kóty „?“ – předej s otázkou pro zákazníka (předat), hodnotu neodhaduj; po odpovědi uprav model (upravit …), výkres přepočítat, kóta aN zadal uživatel „…“; pak export znovu", "draw"),
   "drawing.dim-aux-functional": A("funkční kóta je v závorce (pomocná): zapiš ji jako řádnou kótu", "draw"),
   "drawing.dim-chain-closed": A("řetězec kót je uzavřený: jednu kótu vynech nebo ji dej do závorky", "draw"),
-  "drawing.fill-repeat": A("dokótovat opakovaně beze změny: chybějící kótu zadej ručně (výkres kóta …), nebo předat blokováno a nahlas – další opakování nic nezmění", "draw"),
+  "drawing.fill-repeat": A("dokótovat opakovaně beze změny: chybějící kótu zadej ručně příkazem výkres kóta, nebo předat blokováno a nahlas – další opakování nic nezmění", "draw"),
   "drawing.dim-chain-conflict": A("řetězec kót si odporuje: oprav hodnoty podle modelu (kóty z modelu, ne ručně)", "draw"),
   "drawing.dim-duplicate": A("týž rozměr je kótovaný dvakrát: jednu kótu smaž", "draw"),
   "share.stale": A("odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)", "outText"),

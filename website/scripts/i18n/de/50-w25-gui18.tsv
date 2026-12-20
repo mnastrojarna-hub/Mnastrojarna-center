@@ -18,3 +18,5 @@ Výška písma „{0}“ není kladné číslo ani platný vzorec – text nevlo
 Vývojové sestavení – verze se doplní při sestavení webu (next build).	Entwicklungs-Build – die Version wird beim Bauen der Website eingesetzt (next build).
 Vzorec „{0}“ nelze vyhodnotit: {1}	Die Formel „{0}“ kann nicht ausgewertet werden: {1}
 Zadejte číslo nebo vzorec (např. 15-5, 2*12,5, (40-2)/2).	Geben Sie eine Zahl oder eine Formel ein (z. B. 15-5, 2*12,5, (40-2)/2).
+#!dynamic – název oddílu návodu (agent-guide.ts, překlad nadpisu přes tr) – integrace kola 18
+Stav práce krok za krokem a zdroj každé kóty (NATIVNÍ + K POTVRZENÍ)	Arbeitsstand Schritt für Schritt und die Quelle jedes Maßes (NATIVNÍ + K POTVRZENÍ)
