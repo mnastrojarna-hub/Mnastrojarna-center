@@ -20,7 +20,7 @@ You may read the supplied originals and import them when the job permits it. Cre
 
 ## 3. Verification
 
-Before a risky operation save a verified revision and enable strict mode (`strict`, CLI `--strict`, HTTP `strict: true`). After computation verify the feature, the expected change, the solid count and validity. On STOP or `valid=0` stop dependent work; on `valid=unchecked` request the exact check and mark the state UNVERIFIED. Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
+Before a risky operation save a verified revision and enable strict mode (`strict`, CLI `--strict`, HTTP `strict: true`). After computation verify the feature, the expected change, the solid count and validity. On STOP or `valid=0` stop dependent work; on `valid=unchecked` request the exact check and mark the state UNVERIFIED. On `export=unchecked` do not hand over: first `check exact step` (exact check of the file), for a drawing `drawing verify output` – solid validity says nothing about the file. Trust dimensions from the exact measurement of the same revision (`V.src=exact`), not from the mesh estimate (`V.src=mesh`). Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
 
 ## 4. Report every bug and obstacle
 
@@ -97,4 +97,4 @@ Result: the handover line `state=hotovo … origin=native`, the header `J … ve
 
 Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document). MNCAD signs the handover message `predani.txt` (journal `.mncad-predani.json`): your answer to the user = this message unchanged and nothing else; `mncad answer` rejects and reports an edited or foreign message, `mncad message` prints it again. In Claude Code the kit's Stop hook runs the check after every answer during a job (all text of the turn, exact match). MCP: `start` in a folder with a running job continues it (does not overwrite the marker, reports nothing); listings with dimension ids aN (`kóty zdroje`, `výkres stav vše`) come back in full from `run` with `"full": true`, MCP writes the full protocol with listings (and any overflow of the short one) to `protocol-full.txt` in the output folder.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 9fab4c46

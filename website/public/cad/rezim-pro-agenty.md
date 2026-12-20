@@ -20,7 +20,7 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 
 ## 3. Ověření
 
-Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (`přísně`, CLI `--strict`, HTTP `strict: true`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo `valid=0` zastav závislou práci, při `valid=unchecked` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
+Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (`přísně`, CLI `--strict`, HTTP `strict: true`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo `valid=0` zastav závislou práci, při `valid=unchecked` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Při `export=unchecked` nepředávej: nejdřív `kontrola přesně step` (přesná kontrola souboru), u výkresu `výkres ověřit výstup` – platnost tělesa o souboru nic neříká. Rozměrům věř z přesného měření téže revize (`V.src=exact`), ne z odhadu ze sítě (`V.src=mesh`). Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
 
 ## 4. Hlášení každé chyby a zádrhele
 
@@ -97,4 +97,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu). Předávací zprávu `predani.txt` MNCAD podepíše (deník `.mncad-predani.json`): odpověď uživateli = tato zpráva beze změny a nic jiného, upravenou nebo cizí zprávu `mncad odpoved` nepřijme a nahlásí, `mncad zprava` ji vypíše znovu. V Claude Code kontrolu po každé odpovědi během zakázky spustí hák Stop kitu (všechen text v tahu, přesná shoda). MCP: `start` ve složce s běžící zakázkou v ní pokračuje (značku nepřepíše, nic nehlásí); výpisy s id kót aN (`kóty zdroje`, `výkres stav vše`) celé vrátí `run` s `"full": true`, plný protokol s výpisy (a přebytek stručného) MCP zapíše do `protocol-full.txt` výstupní složky.
 
-MNCAD-RULES 5599b4e1
+MNCAD-RULES 9fab4c46
