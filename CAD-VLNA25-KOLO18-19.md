@@ -14,7 +14,7 @@ Pravidla beze změny: AGENTS.md (původ, ověření, hlášení), testy jen na s
 | Web www.mnastrojarna.cz | běží kolo 16 (`0.1.0-e8fa747a`) – **nenasazeno** | majitel nahraje `website/out/` po `npm run build:ftp` |
 | Kolo 18 (4 stopy: obejit, pravda, fronta, gui) | stopy hotové, **integrace běží** (lokální worktree `w25-int18`, ~10 commitů nad 87957ba6); po zelené bráně push na výchozí větev | pokud integrace na výchozí větvi chybí: stopy jsou v sekci 2, udělat znovu |
 | Výkon velkých sestav (větev `claude/w25-kolo17f-perf`) | brána běží; perf gate orbit 300 dílů exit 1 – prověřit | větev na originu (head 9c58d864) |
-| Kolo 19 | zadání níže (sekce 3) | – |
+| Kolo 19 | **sloučeno s kolem 18, nasazeno se základními testy** (20. 12.); stav bodů v sekci 3, co zbývá v sekci 5 | výchozí větev |
 
 Postup po kole 18: PR výchozí → `main`, `npm publish` (ručně, viz PREDANI-CAD), majitel nasadí web. Kolo 19: stopy souběžně, pak jedna integrace a brána (tsc, lint, vitest 2×, i18n --check, docs:text, build:ftp, build, e2e).
 
@@ -321,3 +321,20 @@ Spuštění: `mncad run A.txt --out A --formats mncad --full`. Kontrolní dvojic
 - **vykres19**: N19-04 (A0), N19-06, N19-16, N19-19 (diakritika!), N19-20.
 - **vstup19**: N19-07, N19-08, N19-09, N19-11, N19-18.
 Každá stopa: reprodukce neutrálně, oprava příčiny, regresní test (před opravou padá), GUI cesta (vzorce v polích, srozumitelné hlášky), cs/en/de.
+
+## 5. Co Codex dotestuje (kolo 19 nasazeno v rychlém režimu se základními testy)
+
+Integrace kola 19 (stopy hlaseni, step, pravda, vykres, vstup + lokální hlava integrace kola 18) prošla jen **základní branou**: tsc, lint, i18n `--check`, `docs:text`, jeden celý průchod vitest, `build:ftp`, `build` a e2e `cad-cli` + `cad-w25-gui` na jednom buildu. Výsledky (20. 12. 2026): tsc 0 chyb, lint 0 chyb, i18n chybí 0, `docs:text` beze změny; vitest 1× celý 790 souborů / 8822 testů – 10 selhání, všechna vysvětlena záměrnými změnami stop a opravena (zlaté snímky korpusu 27, 51, 59 = nový řádek zdroje rozměrů ve `stav` N19-15; `w24r6-sa` RPL-POH-media = ℹ `motion.video-format` N19-11; `help/search` = překlad nadpisu kapitoly a výchozí hodnoty limitů; `w25int3/docs-hook` = ukázka `mncad overit` bez `<…>`), dotčených 26 souborů / 459 testů znovu zeleně; `build:ftp` OK (CLI `0.1.0-ed4bb94c`), `build` OK, e2e `cad-cli` (vše ok) a `cad-w25-gui` (exit 0, žádný požadavek na skutečný příjem). Podrobnosti `PREDANI-CODEX.md` kap. 4.3g. Přesný seznam, co zbývá (vše s `MNCAD_REPORT_URL=http://127.0.0.1:9/` a `NODE_OPTIONS="--import <abs>/website/scripts/netguard.mjs"` v **každém** příkazu, nejlépe přes `website/scripts/zkouska.sh`):
+
+0. **Kolo 18:** integrace kola 18 nebyla do 60 min pushnutá – sloučena její lokální commitnutá hlava `842f7bdd` (worktree `w25-int18`, obsahuje `0acaec36`). Pokud integrace kola 18 později pushne další commity, sluč je a pusť bránu znovu.
+1. **Druhý celý průchod vitest** (`npx vitest run`, výkonové testy padající jen zátěží zopakovat samostatně `--maxWorkers=1`). Zvlášť sledovat zlaté snímky korpusu / paritu CLI: stopa hlaseni slučuje opakovaná ⚠ předpokladů do jednoho řádku ×N a navazující ✗ do hlášení první příčiny, stopa step mění text `solid.invalid` u importu a řádek platnosti „výsledek z mezipaměti“, stopa pravda mění `P`/`stav` u `export=unchecked` a přesného měření – změna snímku je záměrná jen tehdy, když odpovídá těmto bodům.
+2. **Všechna e2e** proti jednomu buildu (`npm run build`, `next start`, server zastavit podle PID, smazat `.next`): všechny `e2e/cad-w25*.e2e.cjs` + `cad-agent-drawing` + `cad-w12-parts` + `cad-w7-drawing` + `cad-w24r3-r` + `cad-engine-parity` + `cad-w13-ui` (Chromium s `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`).
+3. **Nezávislé ověření každého N19** přejímacím testem ze sekce 3 (P0–01 … P1–06) – jiný agent než stopa, na syntetické geometrii; uzavřeno jen jako opraveno / není chyba / nereprodukováno s dokladem. Hlavně: P0–01 (A, B, osa ±0,3 přes CLI `mncad run A.txt --out A --formats mncad --full`), P0–02 (399/400/401/427 ploch), P0–03, P0–04 (neověřený STEP, PDF předloha v CLI), P1–01 (`uložit` v běhu → `mncad overit` z projektu), P1–03 (diakritika v PDF z CLI, tisk z prostoru modelu), P1–05 (Ø42 za 400. plochou), P1–06.
+4. **Body, které stopy výslovně neotestovaly** (`S/w25/out19/<stopa>-notes.md`):
+   - hlaseni: CLI end-to-end druhého řádku `mncad report --status`; obal `website/scripts/zkouska.sh` v reálné smyčce háku Stop; `mncad mcp` spuštěný z checkoutu (pojistka vývojové kopie); testy, které počítají hlášení z jednoho běhu (chainRun slučuje navazující ✗ a ≥ 3 ✗ jednoho klíče).
+   - step: skutečné vyčerpání haldy jádra 4 GB (N19-02 – zpětná kontrola v čerstvém jádru / po tělesech, nejmenší selhávající kombinace zbývá), CLI svazek ručně.
+   - pravda: `--progress` na živém dlouhém běhu; smoke v konzoli prohlížeče (`export step` na dílu > 400 ploch → P `kontrola přesně step`; `měřit těleso` + `stav`).
+   - vykres: panel Tisk v GUI (PC i telefon) – varování nesouladu prostoru se v GUI neukazuje; skutečný A0 souhrnný list sestavy (N19-04); vlastní kontrola původu čistě 2D dokumentu (N19-20); strukturované technické podmínky (N19-19a); N19-16 celé (nereprodukováno neutrálně).
+   - vstup: výkon čtení všech ploch dílu (~5000 ploch) při prvním dotazu vazby; GUI vazba závěs kliknutím na válec za 400. plochou; razítko „□20 ⌑14“ → PDF v aplikaci; kusovník „C11–C13“; přehrání `vymodelovat podle "x.pdf"` přes sestavený `mncad`; hrany nad 400 (líné dočtení) bez jaderného testu.
+5. **Výkonová větev `claude/w25-kolo17f-perf`** (NESLOUČENA): perf gate „orbit 300 dílů“ končí exit 1 – prověřit příčinu, opravit, pak teprve sloučit (souhra se stopou vstup: plochy dílu se teď čtou celé).
+6. Ověřit po kole 18 body „Už v plánu“ ze sekce 3 (AG1-01 … AG1-19, 2d text msg.error, op.failed bod mimo pohled, drawing.note-title-data, drawing.arc-center, dia-concentric) – v rychlém režimu neověřeno.

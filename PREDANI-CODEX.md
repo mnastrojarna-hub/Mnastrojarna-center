@@ -354,6 +354,23 @@ Hotovo:
 Zbývá: plná brána (celý vitest, build:ftp, e2e cad-cli + cad-engine-parity proti buildu) až po sloučení 95444fe9 do hlavní větve.
 Případně později dopsat ruční přepočet „po krocích“ (posouvání čáry po jednom prvku s náhledem) jako ZW3D Step.
 
+### 4.3g Kolo 19 (vlna 25, 20. 12. 2026 – rychlý režim, nasazeno se základními testy)
+
+Integrace kola 19 sloučila stopy hlaseni (`a6f95ff1`), step (`73b564c1`), pravda (`c3679752`), vykres (`412976e6`) a vstup
+(`04d17fc9`) na lokální hlavu integrace kola 18 (`842f7bdd`, ta na výchozí větvi do 60 min nebyla). Větev
+`claude/w25-kolo17f-perf` NEsloučena. Otisk pravidel po sloučení MNCAD-RULES c6996a60, CLI `0.1.0-ed4bb94c`, npm CHANGELOG
+má jednu verzi „rounds 18 + 19“.
+
+- Uzavřeno (stopou, test viděn bez opravy selhat): N19-01, 03, 05, 06, 07, 08, 09, 11, 12, 13, 14, 15, 17, 18, 19b, 19c,
+  21, 22, 23, 24; nereprodukováno N19-10; částečně N19-02, 04, 19a, 20; odloženo N19-16 – stav a commit u každého bodu
+  v `CAD-VLNA25-KOLO18-19.md` sekce 3.
+- Brána integrace (jednou, po poslední změně kódu): tsc, lint, i18n `--check`, `docs:text`, vitest 1× (790 souborů,
+  8822 testů; 10 selhání = záměrné změny stop: zlaté snímky 27/51/59, RPL-POH-media, help/search, docs-hook – opraveno,
+  26 dotčených souborů znovu zeleně), `build:ftp`, `build`, e2e `cad-cli` a `cad-w25-gui` zeleně.
+- **Co zbývá dotestovat: `CAD-VLNA25-KOLO18-19.md` sekce 5 „Co Codex dotestuje“** (druhý vitest, všechna e2e cad-w25*
+  + cad-agent-drawing + cad-w12-parts + cad-w7-drawing + cad-w24r3-r + cad-engine-parity + cad-w13-ui, nezávislé ověření
+  každého N19 přejímacím testem, body „neotestováno“ ze stop, perf větev – orbit 300 dílů exit 1).
+
 ### 4.4 Body plánu, které čekají na majitele (agent je neudělá)
 - **A20:** zveřejnit balík `mncad` na npm (`npx -y mncad` dnes vrací E404).
 - **A17:** nasazení (`git pull`, `cd website && npm run build:ftp`, nahrát `out/` včetně skrytých souborů, ověřit
