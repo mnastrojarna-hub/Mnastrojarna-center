@@ -10072,6 +10072,7 @@ export const EN: Record<string, string> = {
  "přesná kontrola souboru: věrná kopie (kontrola přesně step téže revize {0})": "exact file check: faithful copy (check exact step of the same revision {0})",
  "přesná kontrola: {0} vadných ploch": "exact check: {0} faulty faces",
  "přesná kontrola: {0} z {1} ploch s vadou": "exact check: {0} of {1} faces defective",
+ "Přesné měření, uložení v běhu, limity a krátký start (stav, uložit, mncad overit --timeout, mncad start --full)": "Exact measurement, saving during a run, limits and the short start (stav, uložit, mncad overit --timeout, mncad start --full)",
  "PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla": "NOT EXACTLY VERIFIED – file validity by the fast check only – the exact check did not run",
  "PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla ({0} ploch > {1})": "NOT EXACTLY VERIFIED – file validity by the fast check only – the exact check did not run ({0} faces > {1})",
  "PŘESNĚ NEOVĚŘENO – přesná kontrola po tělesech: zkontrolováno {0} těles bez vady, přeskočeno {1} (nad {2} ploch na těleso)": "NOT EXACTLY VERIFIED – exact check per solid: {0} solids checked without defects, {1} skipped (over {2} faces per solid)",

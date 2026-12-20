@@ -10072,6 +10072,7 @@ export const DE: Record<string, string> = {
  "přesná kontrola souboru: věrná kopie (kontrola přesně step téže revize {0})": "exakte Dateiprüfung: originalgetreue Kopie (prüfen genau step derselben Revision {0})",
  "přesná kontrola: {0} vadných ploch": "exakte Prüfung: {0} fehlerhafte Flächen",
  "přesná kontrola: {0} z {1} ploch s vadou": "genaue Prüfung: {0} von {1} Flächen fehlerhaft",
+ "Přesné měření, uložení v běhu, limity a krátký start (stav, uložit, mncad overit --timeout, mncad start --full)": "Exakte Messung, Speichern während des Laufs, Limits und kurzer Start (stav, uložit, mncad overit --timeout, mncad start --full)",
  "PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla": "NICHT EXAKT GEPRÜFT – Gültigkeit der Datei nur mit der schnellen Prüfung – die exakte Prüfung lief nicht",
  "PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla ({0} ploch > {1})": "NICHT EXAKT GEPRÜFT – Gültigkeit der Datei nur mit der schnellen Prüfung – die exakte Prüfung lief nicht ({0} Flächen > {1})",
  "PŘESNĚ NEOVĚŘENO – přesná kontrola po tělesech: zkontrolováno {0} těles bez vady, přeskočeno {1} (nad {2} ploch na těleso)": "NICHT EXAKT GEPRÜFT – exakte Prüfung je Körper: {0} Körper ohne Fehler geprüft, {1} übersprungen (über {2} Flächen je Körper)",

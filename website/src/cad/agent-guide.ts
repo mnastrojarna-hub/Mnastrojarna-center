@@ -3844,8 +3844,8 @@ bez skutečného pokynu. Zadání se zapisuje doslova; seznam K POTVRZENÍ jde u
 - **\`uložit\` v běhu.** \`uložit\` / \`export mncad\` uprostřed skriptu zapíše model i deník zakázky až po svůj řádek včetně –
   model, deník a export jsou téže revize a \`mncad overit <výstup> <uložený.mncad>\` (i \`zakázka ověřit\`) ověří výstup
   přímo z uloženého projektu.
-- **Limity jednotně.** \`mncad overit\` přijímá \`--timeout <s>\` (výchozí 300, 0 = bez limitu) a \`--max-mem <MB>\` (výchozí
-  2048) jako \`mncad run\`. Po vypršení (kód 5 / 6) vypíše postup obnovy: výstup zůstává NEOVĚŘENO, nic nepředávej,
+- **Limity jednotně.** \`mncad overit\` přijímá \`--timeout 300\` (sekundy, výchozí; 0 = bez limitu) a \`--max-mem 2048\` (MB,
+  výchozí) jako \`mncad run\`. Po vypršení (kód 5 / 6) vypíše postup obnovy: výstup zůstává NEOVĚŘENO, nic nepředávej,
   a hotový příkaz k opakování s vyšším limitem.
 - **✗ \`run.timeout\` / \`run.memory\` řekne, kde to stálo.** Hláška nese poslední operaci (řádek + operace), jak dlouho
   běžela, čas od posledního posunu průběhu a poslední použitelný soubor (relace \`session.mncad-ws\` po posledním dokončeném
