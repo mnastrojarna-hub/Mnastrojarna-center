@@ -874,7 +874,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
 1. Díly jako záložky (`nový díl Deska` …), pak `nová sestava` a `vložit "Deska" ukotvit`, `vložit "Čep" v 100 0 0`.
 2. `sestava plochy "Čep" [rovinné|válcové]` vypíše plochy komponenty v **souřadnicích sestavy**: `F3 · rovinná · normála −Z ·
    střed [40; 30; 10] · 122,5 mm²`, `F2 · válcová Ø10 · osa Z · střed osy […] · délka 30 mm` (u dílu v podsestavě `Díl › F3`,
-   odkaz `F3@Díl`). Číslo F je stejné jako u popisků pro výběr (F1 = první plocha dílu).
+   odkaz `F3@Díl`). Číslo F je stejné jako u popisků pro výběr (F1 = první plocha dílu). Plochy dílu se pro vazby čtou
+   **celé** (kolo 19 – dřív jen prvních 400, válcová Ø42 za nimi „neexistovala“; ⚠ `asm.faces-truncated` až nad 20 000 ploch);
+   hrany a obecné plochy nejdřív 400, zbytek dílu se dočte, když výběr v první části nic nenajde – chyba pak řekne
+   „prohledána jen část dílu (400 z N hran)“ nebo „prohledán celý díl (N ploch)“.
 3. `sestava vazba <druh> "A" <plocha A> "B" <plocha B> [hodnota N] [obráceně] [název "…"]` – druh `kontakt`, `zarovnat`,
    `vystředit` (kontakt + středy, také `kontakt … střed`), `souosost` (válcové plochy), `vzdálenost`, `úhel`, `rovnoběžně`;
    `sestava vazba ukotvit "A"`. Plocha = `F12` nebo pravidlo: `+Z|-X|…`, `horní|spodní` (= ±Z) – rovinná plocha s touto
@@ -1183,7 +1186,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
 - `pohyb` / `pohyb stav` – definice a souhrn (pohyb tuhých skupin, kolize po třídách – první skutečná, nesplněné vazby); `pohyb krok 12` – polohy
   v kroku; `pohyb export csv` – tabulka (krok; čas; motory; X Y Z RX RY RZ každé komponenty; stopa; kolize) přímo v protokolu;
   `pohyb přehrát [smyčka]`, `pohyb zastavit`, `pohyb export png|webm` (snímky ZIP / video; prohlížeč bez kodéru WebM = animované PNG se
-  stejným časováním a ⚠; v CLI/HTTP softwarovým vykreslovačem: PNG = ZIP, WebM = animované PNG ⚠ `motion.video-format`);
+  stejným časováním a ⚠; v CLI/HTTP softwarovým vykreslovačem: PNG = ZIP, WebM = ověřené animované PNG ℹ `motion.video-format` s nabídkou
+  formátů – MP4 / GIF CLI nevyrábí, ⚠ jen když se obraz v části snímků nemění);
   `pohyb kroky 48 čas 2 kolize vyp`, `pohyb motor smazat 1`, `pohyb smazat`.
 - **Panel studie textem (vlna 24, kolo 4):** `pohyb panel ukotvit | plovoucí | sbalit | rozbalit | zavřít` (EN `motion panel dock | float |
   collapse | expand | close`, DE `bewegung panel andocken | schwebend | einklappen | ausklappen | schließen`) = tlačítka panelu (ukotvit
@@ -1336,7 +1340,9 @@ ostatní snímky `pohyb krok` / CSV označí „nekontrolováno“. Kinematická
   sloupci dynamiky a STEP sestavy obsahuje pružiny jako skutečná tělesa v aktuální délce. Jen v aplikaci zůstává panel s grafem,
   přehrání (`pohyb přehrát` ℹ `ui.no-view`). `pohyb export png|webm` v CLI/HTTP vykreslí snímky softwarovým vykreslovačem
   (stejný plán, polohy, pohledy a řez jako aplikace; bez anotace v obraze): PNG = ZIP `<sestava>-pohyb-snimky.zip`, WebM =
-  animované PNG `<sestava>-pohyb-video.png` se stejným časováním a ⚠ `motion.video-format` (kodér WebM má jen prohlížeč);
+  animované PNG `<sestava>-pohyb-video.png` se stejným časováním a ℹ `motion.video-format` (kodér WebM má jen prohlížeč; kolo 19:
+  ověřená úplná náhrada není zádrhel – ℹ s nabídkou: WebM v aplikaci, PNG sekvence `pohyb export png` s příkazem ffmpeg v
+  casovani.txt; ⚠ zůstává jen u snímků, ve kterých se obraz nemění);
   nehybný nebo neodpovídající soubor = ✗ `motion.video-failed`, nic se nezapíše.
 - Pohledy studie a video s pevným časováním (vlna 22): `pohyb pohled uložit "Řez pružinami" řez Y 50 kamera přední` uloží do studie
   pohled (kamera: pojmenovaný pohled, nebo `směr dx dy dz cíl x y z výška H`; řez osou, `řez normála …`, nebo `bez řezu`),
@@ -2791,7 +2797,8 @@ pixely v 3D okně:
      kóty 12/12 · šipky 24/24 · …“. **Rozdíl = ✗ `drawing.output-mismatch`** s výpisem („chybí kóta a7 „100““, „šipky:
      v souboru 23, na listu 24“) a soubor agenta se nedoručí; PNG se zpět přečíst nedá (otevřený bod „neověřeno“).
      Text se znakem, který vložené písmo PDF nemá (`０`, `٠`, `⌖` v poznámce – kreslil by se náhradní značkou ⚠), je
-     také ✗ `drawing.output-mismatch` („znaky, které vložené písmo nemá … ０ U+FF10“).
+     také ✗ `drawing.output-mismatch` („znaky, které vložené písmo nemá … ０ U+FF10“). Značky čtyřhranu □ a ⌑ (kolo 19) se
+     v PDF kreslí čarami jako ⌀ nebo ⌴ – projdou; rozsah pozic „C11–C13“ (pomlčka, en dash i em dash) není označení materiálu.
      Čte se jen to, co je **vidět**: PDF uplatní CropBox, ořezové cesty, bílé výplně přes obsah, neviditelný / bílý /
      průhledný text (Tr 3) a vypnuté vrstvy; useknutý konec PDF (bez startxref / %%EOF) = ✗. DXF / DWG nečte entity na
      zmrazených a vypnutých hladinách ani neviditelné entity – takový soubor je ✗, ne „ověřeno“;
@@ -3538,6 +3545,7 @@ třídí. Nejčastější:
 | `drawing.bom-overflow` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); `drawing.overlap` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, `výkres kusovník list`, `výkres pozice pohled …`, `výkres pozice zamknout …` |
 | `drawing.ref-unverified` ⚠ / ✗ | dokument s předlohou (výkres zákazníka, soupis, podklad skici) nemá platný úplný protokol 1 : 1 (R12) – bez soupisu, bez protokolu, protokol zastaralý (model / soupis / kontrolní výkres se změnil) nebo s NESHODA / CHYBÍ; list agenta = ✗ a export odmítnut, list člověka = ⚠ | `předloha soupis` / `předloha položka …`, `předloha kontrolní výkres`, opravit, `předloha protokol` |
 | `reference.unverified` ⚠ | `předloha protokol` s NESHODA / CHYBÍ – výstup je „pracovní – neověřeno“ | řádky ≠ v protokolu opravit a protokol zopakovat |
+| `reference.unsupported` ✗ | `předloha "x"` / `vymodelovat podle` / `překreslit` se souborem, který předloha nečte (STEP, STL, DOCX …) – podporuje DWG, DXF, PDF a fotografii / sken (kolo 19) | předlohu jako DWG / DXF / PDF; 3D model `porovnat "ref.step"` |
 | `drawing.dims-incomplete` ⚠ / ✗ | kontrola kót (bod 18, R8): na listu chybí velikost nebo poloha prvku výsledného tělesa (díra, skupina děr s počtem, zaoblení, sražení, Ø, poloha plochy F…, kapsa / okno) nebo kóta s přepsaným textem – `výkres stav`, konec běhu, export listu; list agenta = ✗ a export odmítnut, list člověka / ze souboru = ⚠ | `výkres dokótovat`, `výkres doplnit kóty`, `výkres kóta …`, podrobně `výkres kontrola úplnosti` / `výkres kontrola kót` |
 | `drawing.detail-without-dims` ⚠ | detail na listu nemá jedinou kótu ani popis (vlna 24, C1) | `výkres kóta … pohled detail A …`, nebo detail odeberte |
 | `drawing.dia-concentric` ⚠ | dva a více Ø na soustředných kružnicích téhož pohledu (vlna 24, C4) | Ø rotačních ploch v podélném pohledu / řezu (`výkres dokótovat` je tam dá sám) |
@@ -3916,7 +3924,10 @@ předat
   kóty, podle kterých se modeluje. Po vymodelování týž příkaz udělá kontrolní výkres a protokol 1 : 1, vypíše **změnu
   proti minulému protokolu** (oprava, která rozbije jinou kótu, je hned vidět) a u každé NESHODY radu opravy přes strom,
   např. `upravit "Díra 1" diameter=20` – nic se nekreslí znovu. `vymodelovat podle "předloha.pdf"` totéž bez
-  kontrolního výkresu (`předloha kontrola kót`).
+  kontrolního výkresu (`předloha kontrola kót`). Když předlohu nejde připojit, přijde **jedna** chyba s radou (kolo 19):
+  soubor není mezi vstupy = ✗ `file.missing` se seznamem dostupných (CLI `--files`), jiný formát = ✗ `reference.unsupported`,
+  PDF v hostiteli bez pdf.js = ✗ `host.app-only` s přechodem do prohlížeče se stejnou zakázkou (uložený .mncad otevřít v aplikaci,
+  připojit tentýž PDF, zopakovat) – bez druhé chyby „připojte soubor přes --files“. CLI `mncad` PDF čte samo (kolo 18).
 - `výkres z modelu [A3] [řez ano|ne]` – výrobní list (vedle kontrolního výkresu, nikdy přes něj): pohledy, řez
   rotačního dílu, osy, Chytré kóty z geometrie, obecné tolerance ISO 2768-mK, vazba na revizi modelu. Po změně modelu
   (`upravit "Válec 1" radius=70`, `upravit "Pole 1" count=8`) je list ze starší revize **VAZBA NA MODEL ODPOJENA**

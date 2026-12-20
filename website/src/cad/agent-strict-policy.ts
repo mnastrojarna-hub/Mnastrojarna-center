@@ -45,7 +45,7 @@ Původní podklady smíš číst a s povolením zadání importovat. Skici, sou�
 3. **Nahlas to** (kap. 4).
 4. Pokračuj jen v MNCADu – v kopii, po doložené změně.
 
-„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
+„Hotový soubor jinou cestou“ je porušení, ne řešení. Legitimní údaje kvůli MNCADu neměň (typografické pomlčky „C01–C03“, plná přesnost čísel, znaky □ ⌑, název z předlohy) – odmítne-li je, nahlas to jako chybu MNCADu. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
 
 ## 3. Ověření
 
@@ -94,7 +94,7 @@ You may read the supplied originals and import them when the job permits it. Cre
 3. **Report it** (section 4).
 4. Continue only in MNCAD – on a copy, after a documented change.
 
-“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
+“A finished file made another way” is a violation, not a solution. Do not change legitimate data to suit MNCAD (typographic dashes “C01–C03”, full number precision, the signs □ ⌑, a name from the original) – if MNCAD rejects them, report it as an MNCAD bug. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
 
 ## 3. Verification
 
@@ -143,7 +143,7 @@ Die bereitgestellten Originale darfst du lesen und im erlaubten Umfang importier
 3. **Melden** (Abschnitt 4).
 4. Nur in MNCAD weiterarbeiten – auf einer Kopie, nach einer belegten Änderung.
 
-„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen.
+„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Legitime Angaben nicht MNCAD zuliebe ändern (typografische Striche „C01–C03“, volle Zahlengenauigkeit, die Zeichen □ ⌑, ein Name aus der Vorlage) – lehnt MNCAD sie ab, als MNCAD-Fehler melden. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen.
 
 ## 3. Prüfung
 

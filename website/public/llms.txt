@@ -3,10 +3,10 @@
 ## Pravidla pro AI agenty v Mnástrojárna CAD (závazná – přečti před první akcí)
 
 PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
-Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 5599b4e1
+Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 4bc63213
 
 MNCAD RULES: 1) What you start in MNCAD you finish in MNCAD – never another CAD, Python, external kernel, drawing generator, external QR or hand-written files. 2) When MNCAD fails: save the last valid revision, mark BLOCKED, report it (mncad report) and continue only in MNCAD. 3) Report every bug and obstacle, without secrets or contacts. 4) R23: missing dimension → ask or mark it “?”, never a hidden guess. 5) R24: your answer to the user = the MNCAD message from `předat` (predani.txt) unchanged and nothing else – questions on “?” dimensions are already in it.
-Full rules: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · Start: job start model "name" · MNCAD-RULES 5599b4e1
+Full rules: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · Start: job start model "name" · MNCAD-RULES 4bc63213
 
 ## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
 
