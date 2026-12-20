@@ -224,12 +224,11 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
   };
   let ticker: ReturnType<typeof setInterval> | undefined;
-  let inFlight: { line: number | null; op: string; at: number } | null = null;
+  const tick = new (await import("../w25pravda19/timeout-detail")).ProgressTicker(); // kolo 19 (N19-05): fáze, prvek, od posledního posunu
   const runRec = a.verifyOnly ? null : (await import("../w25obejit18/run-record")).runBegin(outDir); // kolo 18 (OB18-09): průběžný zápis běhu
   const onEvent = (e: ThreadEvent) => {
     runRec?.event(e);
-    if (e.t === "op-start") inFlight = { line: e.line, op: e.op, at: e.at };
-    if (e.t === "op-end") inFlight = null;
+    tick.event(e, Date.now());
     if (!a.progress) return;
     const s = fmtEvent(e);
     if (s) io.stderr(s);
@@ -237,7 +236,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const thread = new JobThread({ entry: io.entry, init, maxMemMB: a.maxMem, rssGuard: true, onEvent, ...(a.progress ? { onConsole: (t: string) => io.stderr(t.replace(/\n$/, "")) } : {}) });
   if (a.progress)
     ticker = setInterval(() => {
-      if (inFlight && Date.now() - inFlight.at >= 5000) io.stderr(`${inFlight.line === null ? "L-" : `L${inFlight.line}`} ${inFlight.op} … ${Math.round((Date.now() - inFlight.at) / 1000)} s`);
+      const s = tick.line(Date.now());
+      if (s) io.stderr(s);
     }, 5000);
   const jm16 = a.verifyOnly ? null : await import("../w25cli16/run-job-marker"); // kolo 16 (CLI16-10)
   const preJob = jm16 ? jm16.jobBeforeRun(io.cwd, outDir) : null;

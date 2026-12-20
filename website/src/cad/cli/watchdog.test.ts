@@ -67,7 +67,8 @@ describe("hlídač vlákna běhu", () => {
       [3, "select.ambiguous"],
       [7, "run.timeout"],
     ]);
-    expect(r.entries[1].text).toBe("časový limit 7 s vypršel");
+    // kolo 19 (N19-05): poslední operace, čas v ní, od posledního posunu, poslední použitelný soubor
+    expect(r.entries[1].text).toMatch(/^časový limit 7 s vypršel – poslední operace L7 clash běžela \d+ s, od posledního posunu průběhu \d+ s; poslední použitelný soubor: a\.step$/);
     expect(r.counts).toMatchObject({ lines: 7, ops: 1, errors: 1, warnings: 1 });
     expect(r.files).toEqual([expect.objectContaining({ name: "a.step", run: "fail" })]);
     expect(exitCodeFor(o)).toBe(5);
@@ -83,7 +84,7 @@ describe("hlídač vlákna běhu", () => {
     const t = thread("noready");
     const o = await t.run(req(), { deadline: Date.now() + 200, timeoutSec: 1, lang: "en" });
     expect(o.kind).toBe("timeout");
-    expect(report(o).entries).toEqual([expect.objectContaining({ line: null, code: "run.timeout", data: { op: "init", detail: "1 s" } })]);
+    expect(report(o).entries).toEqual([expect.objectContaining({ line: null, code: "run.timeout", data: expect.objectContaining({ op: "init", detail: "1 s", stall: expect.objectContaining({ op: "init", lastFile: null }) }) })]);
   });
   it("pád vlákna (výjimka) → run.crash, kód 4", async () => {
     const o = await thread("throw").run(req(), { deadline: null, timeoutSec: 0, lang: "cs" });
@@ -101,7 +102,7 @@ describe("hlídač vlákna běhu", () => {
   it("paměť hlášená po operaci (WASM + JS vlákna) nad limit → run.memory, kód 6", async () => {
     const o = await thread("mem", 500).run(req(), { deadline: null, timeoutSec: 0, lang: "cs" });
     expect(o.kind).toBe("memory");
-    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: "překročen limit paměti 500 MB" });
+    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: "překročen limit paměti 500 MB – poslední použitelný soubor: a.step" }); // kolo 19 (N19-05)
     expect(report(o).peakMB).toBeGreaterThanOrEqual(900);
     expect(exitCodeFor(o)).toBe(6);
     expect(httpStatusFor(o)).toBe(507);
