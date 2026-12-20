@@ -8,6 +8,7 @@ import { exactStepSurfaces } from "./step-surfaces";
 import { reseamSpheres } from "./step-seams";
 import { conditionCusps } from "./step-cusps";
 import { exactFilletTori } from "./step-tori";
+import { trimEdgePcurves } from "../w25step19/step-pcurve-trim";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -118,6 +119,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   let seam: ReturnType<typeof reseamSpheres> = null;
   let cusp: ReturnType<typeof conditionCusps> = null;
   let tori: ReturnType<typeof exactFilletTori> = null;
+  let trim: ReturnType<typeof trimEdgePcurves> = null;
   if (opts.refine !== false) {
     try {
       surf = exactStepSurfaces(shape);
@@ -145,11 +147,18 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     } catch {
       cusp = null;
     }
+    try {
+      // N19-03 (vlna 25 kolo 19): sdílená p-křivka delší než hrana → oříznout, jinak ji čtečka nahradí hrubým průmětem
+      trim = trimEdgePcurves(cusp?.shape ?? seam?.shape ?? ref?.shape ?? base);
+    } catch {
+      trim = null;
+    }
   }
   try {
-    const bytes = writeStepRaw(oc, shape, cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
+    const bytes = writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
     return ref ? markStepRefine(bytes, ref) : bytes;
   } finally {
+    (trim?.shape as { delete?: () => void } | undefined)?.delete?.();
     (cusp?.shape as { delete?: () => void } | undefined)?.delete?.();
     (seam?.shape as { delete?: () => void } | undefined)?.delete?.();
     (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
