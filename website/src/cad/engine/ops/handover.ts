@@ -46,7 +46,8 @@ async function sub(ctx: OpCtx, text: string): Promise<{ ok: boolean; codes: stri
     for (const op of prog.ops) await runEngineOp({ ...op, line } as typeof op, ctx);
   } catch (e) {
     ok = false;
-    coded(ctx, "op.failed", { args: [`${text}: ${e instanceof Error ? e.message : String(e)}`] });
+    const x = (await import("../../w25fronta18/sub-error")).subErrorEntry(text, e); // kolo 18: CodedError pod vlastním kódem
+    coded(ctx, x.code, x.init);
   } finally {
     ctx.line = line;
     ctx.kind = kind;

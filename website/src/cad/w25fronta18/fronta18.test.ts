@@ -132,3 +132,16 @@ describe("F2 předloha PDF bez prohlížeče (CLI)", () => {
     await doc.cleanup();
   });
 });
+
+describe("F3 předat: výjimka podpříkazu pod vlastním kódem", () => {
+  it("CodedError drawing.output-mismatch zůstane drawing.output-mismatch (ne op.failed), jiná výjimka = op.failed", async () => {
+    const { subErrorEntry } = await import("./sub-error");
+    const { CodedError } = await import("../engine/codes");
+    const a = subErrorEntry("výkres ověřit výstup pdf", new CodedError("drawing.output-mismatch", ["PDF", "text chybí"]));
+    expect(a.code).toBe("drawing.output-mismatch");
+    expect(a.init.text).toContain("text chybí");
+    const b = subErrorEntry("x", new Error("boom"));
+    expect(b.code).toBe("op.failed");
+    expect(String(b.init.args?.[0])).toBe("x: boom");
+  });
+});
