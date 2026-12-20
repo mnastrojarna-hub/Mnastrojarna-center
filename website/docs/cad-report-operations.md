@@ -1,10 +1,10 @@
-# Provoz hlášení a páteční opravy MNCADu
+# Provoz hlášení a týdenní (noční) opravy MNCADu
 
 Uživatel nebo agent odešle problém (bez tajemství a kontaktů; zákaznické soubory se nepřikládají) přes [formulář](https://www.mnastrojarna.cz/cad/report/) nebo `mncad report --input report.json`. Fronta v Supabase je soukromá. Týdenní nasazení zůstává samostatný krok správce.
 
-## Hlavní cesta: páteční naplánovaná úloha (od 11. 12. 2026)
+## Hlavní cesta: týdenní naplánovaná úloha (od 20. 12. 2026 každý čtvrtek v noci; 11.–19. 12. 2026 pátek dopoledne)
 
-Frontu vyzvedává **každý pátek dopoledne** naplánovaná úloha **„MNCAD páteční oprava hlášení“**: nové sezení Claude Code v cloudu na větvi `claude/cnc-sales-os-ai-cbR2f`. Úloha přečte nová hlášení (`node website/scripts/cad-report-queue.mjs`, režim tokenu) a opakování potlačená kvótou příjmu (`--repeats`, soubor `repeats.json`: jen den, první ID otisku a počty), sloučí duplicity, každé reprodukuje syntetickým vstupem, opraví s regresním testem a po zelené bráně (i18n, typová kontrola, lint, celý vitest, dotčené e2e, build:ftp) **pushne na `claude/cnc-sales-os-ai-cbR2f`**; stav hlášení posune na `triaged` (`--set-status`). Co bránou neprojde, čeká na majitele.
+Frontu vyzvedává **každý čtvrtek v noci (23:17 Praha, ze čtvrtka na pátek)** naplánovaná úloha **„MNCAD noční oprava hlášení (čt → pá)“**: nové sezení Claude Code v cloudu na větvi `claude/cnc-sales-os-ai-cbR2f`. Úloha přečte nová hlášení (`node website/scripts/cad-report-queue.mjs`, režim tokenu) a opakování potlačená kvótou příjmu (`--repeats`, soubor `repeats.json`: jen den, první ID otisku a počty), sloučí duplicity, každé reprodukuje syntetickým vstupem, opraví s regresním testem a po zelené bráně (i18n, typová kontrola, lint, celý vitest, dotčené e2e, build:ftp) **pushne na `claude/cnc-sales-os-ai-cbR2f`**; stav hlášení posune na `triaged` (`--set-status`). Co bránou neprojde, čeká na majitele.
 
 Přístup: čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Tajný (service) klíč ani heslo databáze úloha nepoužívá. Postup založení tokenu je v [README projektu CAD](../../supabase-cad/README.md).
 
@@ -108,5 +108,5 @@ Je-li fronta prázdná, pracovní kopie nevznikne. Selže-li asistent po založe
 
 1. Porovnejte změny na větvi `repair/cad-feedback-YYYY-MM-DD` s načteným základem. Prověřte obsah proti reprodukci z hlášení a spusťte cílené zkoušky i příslušnou širší kontrolu. U exportu znovu načtěte výstup v MNCADu.
 2. Otevřete návrh PR s popisem opravy a výsledkem zkoušek. Do souborů, popisu PR ani výpisů CI nevkládejte frontu, původní texty, interní ID, pracovní cesty, zákaznická data ani tajemství. Syntetickou reprodukci lze přiložit po kontrole obsahu.
-3. V soukromé frontě označte přijatý případ `triaged`: hlavní cesta (páteční úloha) tokenem `node website/scripts/cad-report-queue.mjs --set-status triaged --id <uuid>`, záložní cesta přes `psql` funkcí `cad_agent_set_report_status` s oddělenou rolí `cad_agent_report_maintainer`. Stav `resolved` patří ověřené přijaté opravě, `dismissed` posouzenému nerelevantnímu případu nebo duplikátu. Odůvodnění uchovávejte v soukromé frontě. Neověřený případ ponechte `new`.
+3. V soukromé frontě označte přijatý případ `triaged`: hlavní cesta (čtvrteční noční úloha) tokenem `node website/scripts/cad-report-queue.mjs --set-status triaged --id <uuid>`, záložní cesta přes `psql` funkcí `cad_agent_set_report_status` s oddělenou rolí `cad_agent_report_maintainer`. Stav `resolved` patří ověřené přijaté opravě, `dismissed` posouzenému nerelevantnímu případu nebo duplikátu. Odůvodnění uchovávejte v soukromé frontě. Neověřený případ ponechte `new`.
 4. Správce při týdenním vydání schválí a sloučí ověřené PR. Sestaví a publikuje web standardním postupem. Migraci zavádí samostatně podle [postupu projektu CAD](../../supabase-cad/README.md). Časovač nastaví po potvrzení migrace, soukromého čtení a přihlášení asistenta.

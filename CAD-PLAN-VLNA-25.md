@@ -553,13 +553,13 @@ obrázku). Kliknutím se to dá zkontrolovat.
 - Aktivaci dělá **majitel**: jednou spustí SQL v SQL Editoru projektu. Heslo k databázi ani tajný klíč nikdy nedává
   do chatu ani do repa.
 
-### 5.2 Páteční vyzvedávání a oprava (změna 20. 12. 2026: každý čtvrtek v noci, 23:17 Praha; dřív pátek dopoledne)
+### 5.2 Týdenní vyzvedávání a oprava (změna 20. 12. 2026: každý čtvrtek v noci, 23:17 Praha; dřív pátek dopoledne)
 
 Codexův návrh v PR #168 počítá s vlastním linuxovým serverem (systemd, `psql`). Ten majitel nemá: web běží na
 Hosting90 přes FTP. Proto:
 
-- **Hlavní cesta: každý pátek dopoledne naplánovaná úloha „MNCAD páteční oprava hlášení“** (Claude Code v cloudu, mimo
-  špičku; změna 11. 12. 2026 – dřív jednou denně). Každý běh je **nové sezení Claude Code** na `claude/cnc-sales-os-ai-cbR2f`
+- **Hlavní cesta: každý čtvrtek v noci (23:17 Praha) naplánovaná úloha „MNCAD noční oprava hlášení (čt → pá)“** (Claude Code v cloudu, mimo
+  špičku; změna 20. 12. 2026 – 11.–19. 12. pátek dopoledne, dřív jednou denně). Každý běh je **nové sezení Claude Code** na `claude/cnc-sales-os-ai-cbR2f`
   a opravy po zelené bráně **pushne na `claude/cnc-sales-os-ai-cbR2f`**:
   1. přečte nová hlášení z fronty;
   2. sloučí duplicity a přiřadí je k ID v rejstříku (A01–…);
@@ -649,8 +649,8 @@ Hosting90 přes FTP. Proto:
 
 - **Jednou spustit SQL migrace** v SQL Editoru projektu CAD v Supabase. Přesný odkaz a postup bude v
   `supabase-cad/README.md` po sloučení PR #168. Nikdy neposílat heslo databáze ani tajný klíč do chatu.
-- **Uložit čtecí token** pro páteční úlohu: čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Agent si o něj řekne, hodnotu nikdy neuvidí, do repa ani chatu nejde.
-- **Povolit naplánovanou úlohu** „MNCAD páteční oprava hlášení“ (každý pátek dopoledne, nové sezení Claude Code, push na
+- **Uložit čtecí token** pro týdenní (čtvrteční noční) úlohu: čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Agent si o něj řekne, hodnotu nikdy neuvidí, do repa ani chatu nejde.
+- **Povolit naplánovanou úlohu** „MNCAD noční oprava hlášení (čt → pá)“ (každý čtvrtek v noci, 23:17 Praha; nové sezení Claude Code, push na
   `claude/cnc-sales-os-ai-cbR2f` po zelené bráně) a **automatické sloučení oprav, které projdou bránou** (5.2).
   Jinak slučovat větve `repair/…` ručně.
 - **Potvrdit výchozí automatické hlášení chyb z aplikace** (4a.2).
