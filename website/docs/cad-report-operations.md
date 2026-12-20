@@ -12,6 +12,13 @@ Proxy: token doplňuje proxy prostředí, proto `cad-report-queue.mjs` při nast
 
 Níže popsaný postup se `systemd` a `psql` je **záložní cesta** (Codex nebo vlastní server).
 
+## Čtení hlášení z kola 19: vazby a stavy
+
+- **Vazby v jednom hlášení:** `cause=L<n> follow-ups=<k> steps=… codes=…` = navazující ✗ jedné příčiny (oprav jen příčinu); `group count=<n> steps=…` = jeden klíč (kód + typ prvku) mnohokrát v jednom běhu; `retry-ok=L<n> via="…"` = náhradní cesta, kterou agent obešel selhání (samostatně jako `report.retry-ok` z dalšího běhu); `phase=` (build, check, export, drawing, assembly, handover, run, agent), `scope=` (feature, solid, file, drawing, assembly) a `change=` (add, edit, delete, none) třídí hlášení bez reprodukce.
+- **⚠ předpokladů** `material.density-assumed` a `handover.unsourced` přichází jedno na zakázku (počet a seznam v textu, další výskyty jen v počtu opakování).
+- **Stavy:** ve frontě klienta → přijato (potvrzené `p_request_id`) → `triaged` → `resolved` | `dismissed`. Agent vidí jen první dva (`mncad report --status`).
+- **Vývojová kopie:** CLI/MCP/hák z checkoutu repozitáře nebo pod vitestem na skutečný příjem nepošle (důvod ve frontě „vývojová kopie“). Testovací hlášení, která přesto přijdou (verze z checkoutu, zakázky ze zkoušek), označ `dismissed` s poznámkou „test z integrace“.
+
 ## Přístup ke čtení
 
 Samostatná [migrace CAD](../../supabase-cad/README.md) vytváří funkci `cad_agent_report_queue` a role. Pro pravidelný běh dejte přihlašovací databázové roli úlohy pouze členství v `cad_agent_report_reader`. Připojení uložte do soukromého profilu `psql` a použijte `CAD_FEEDBACK_PGSERVICE`. Použijte ověřené TLS připojení (`sslmode=verify-full`) a soukromé soubory `PGSERVICEFILE` a `PGPASSFILE`, jsou-li potřeba.

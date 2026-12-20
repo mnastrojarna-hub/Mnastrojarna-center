@@ -21,6 +21,8 @@ Při opravě aplikace pracuj se zdrojovým kódem a regresními testy v repozit�
 
 - MNCAD hlásí každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu sám do fronty v Supabase (bez tajemství a kontaktů; zákaznické soubory se nepřikládají); zádrhel, který sám nepozná, nahlas `nahlásit "popis"` nebo `mncad report "popis"`. Frontu vyzvedává **každý pátek dopoledne** naplánovaná úloha „MNCAD páteční oprava hlášení“ (nové sezení Claude Code, push na `claude/cnc-sales-os-ai-cbR2f` po zelené bráně); čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Postup: [website/docs/cad-report-operations.md](website/docs/cad-report-operations.md).
 
+- **Zkoušky a testy nikdy nehlásí do skutečné Supabase (N19-01):** každý příkaz zkoušky – i hák (`mncad-stop.mjs`, `mncad-guard.mjs`), smyčka a jednorázový příkaz mimo skript – spouštěj jen přes jeden obal `website/scripts/zkouska.sh <příkaz>` (nebo `eval "$(website/scripts/zkouska.sh --env)"` na začátku shellu); obal nastaví `MNCAD_REPORT_URL` na loopback a netguard. Pojistka v kódu navíc: CLI/MCP/hák spuštěný z checkoutu repozitáře nebo pod vitestem na výchozí příjem nikdy nepošle (hlášení zůstane ve frontě s důvodem „vývojová kopie“).
+
 Úplný postup, bezpečné hlášení a pokyny pro hostitele jsou v publikovaném návodu. [Striktní režim pro agenty](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md)
 
 ## Střídání Claude Code a Codexu na vývoji MNCADu

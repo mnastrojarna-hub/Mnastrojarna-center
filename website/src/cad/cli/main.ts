@@ -337,6 +337,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   }
   if (a.status) {
     io.stdout(rep.statusLine());
+    io.stdout((await import("../w25hlaseni19/report-states")).statesLine(rep.snapshot())); // kolo 19 (N19-13): stavy a dedup
     return 0;
   }
   if (a.flush) {

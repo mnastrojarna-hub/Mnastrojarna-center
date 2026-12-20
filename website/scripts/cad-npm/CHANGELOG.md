@@ -5,6 +5,22 @@ Version format: `0.1.0-<hash>` – `0.1.0` plus the first 8 hex characters of th
 https://www.mnastrojarna.cz/cad/cli/ and `latest.json` names the current one. The web app shows the same version in its
 footer and in Help → About (a page older than the deployed web is flagged).
 
+## 2026-12 (wave 25, round 19)
+
+- Development copies never send reports to the real intake: the CLI, the MCP server and the kit hooks started from a
+  checkout of the source repository (or under vitest) keep every report in the queue with the reason
+  `development copy: real intake disabled, set MNCAD_REPORT_URL`; a loopback `MNCAD_REPORT_URL` still works.
+  `npx mncad` and a downloaded `mncad.mjs` are unchanged. `scripts/netguard.mjs` also refuses an HTTP CONNECT proxy
+  tunnel to a non-loopback host; trial runs use `website/scripts/zkouska.sh`.
+- `mncad report --status` prints a second line with report states (queued → accepted → triaged / resolved, the latter
+  visible to the maintainer only) and events versus distinct defects.
+- Report links within a run: follow-up errors naming the same item go into the report of the first cause
+  (`cause=L… follow-ups=…`), 3+ errors of one code and feature type are one report (`group count=…`), the first later
+  successful line of the same feature type is linked as the workaround (`retry-ok=L…`, across runs `report.retry-ok`);
+  every report carries `phase=`, `scope=`, `change=`.
+- Repeated assumption warnings (`material.density-assumed`, `handover.unsourced`) are one `×N` line with a list in the
+  short protocol and one report per job.
+
 ## 2026-12 (wave 25, round 18)
 
 - README: a first runnable example (script, 3 commands, expected files, the `J` line to check), minimal MCP config,
