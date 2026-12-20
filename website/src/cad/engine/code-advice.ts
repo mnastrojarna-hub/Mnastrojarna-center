@@ -252,6 +252,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.outdated": A("list je ze starší revize modelu: výkres přepočítat", "draw"),
   "reference.mismatch": A("model se liší od předlohy: oprav prvek ve stromu (upravit prvek …) a porovnat znovu; rozdíl nikdy neschovávej", "refCheck"),
   "drawing.ref-unverified": A("výkres podle předlohy nemá zelený protokol 1 : 1: předloha protokol; R24 – bez něj žádné „hotovo“", "ref"),
+  "reference.unsupported": A("předlohu dodej jako DWG, DXF nebo PDF (fotografie / sken PNG či JPG jen k ručnímu soupisu); 3D model porovnej příkazem porovnat \"ref.step\"", "ref"),
   "reference.unverified": A("protokol 1 : 1 má NESHODA / CHYBÍ: oprav model nebo kóty; chybějící kótu podle R23 zeptej se nebo označ „?“", "ref"),
   "drawing.output-mismatch": A("soubor přečtený zpět neodpovídá listu: oprav list a exportuj znovu; soubor nevydávej", "draw"),
   "drawing.output-verified": A(INFO, "draw"),
