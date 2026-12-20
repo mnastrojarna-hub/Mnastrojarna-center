@@ -44,6 +44,7 @@ import { processCodes, processKv, processLines, processRun, productLines, type M
 // kinematická studie beze změny (cad/motion.ts), dynamická navíc s řádky / sloupci dynamiky (vlna 21)
 import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "./motion-dynamic-report";
 import type { DynMotionStep } from "./motion-dynamic";
+import { ENT_FIRST_LIMIT, FACE_SCAN_LIMIT, isPartial, markPartial, scanNote } from "./w25vstup19/face-scan";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
@@ -53,10 +54,11 @@ export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; ste
 
 /** Entita komponenty ve světových souřadnicích: plocha / hrana / vrchol listového dílu. */
 export type EntRow = { leafId: string; part?: string; index: number; ent?: "edge" | "vertex"; kind: EntKind; g: FaceGeo; size: number };
-const LIMIT = 400;
+const LIMIT = ENT_FIRST_LIMIT; // N19-09: první dávka hran / obecných ploch, zbytek dílu líně (`full`)
 
 /** Entity komponenty nejvyšší úrovně (u podsestavy všech jejích dílů): plochy (i obecné), hrany a vrcholy podle potřeby. */
-export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want: { face?: boolean; anyFace?: boolean; edge?: boolean; vertex?: boolean }): Promise<EntRow[]> {
+export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want: { face?: boolean; anyFace?: boolean; edge?: boolean; vertex?: boolean }, full = false): Promise<EntRow[]> {
+  const lim = full ? FACE_SCAN_LIMIT : LIMIT;
   const leaves = flattenAssembly(doc).filter((l) => l.path[0] === compId);
   const built = await ensureBuilt(env, leaves);
   const rows: EntRow[] = [];
@@ -73,7 +75,8 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
       }
       if (want.anyFace) {
         const areas = r?.mesh ? faceAreas(r.mesh) : [];
-        for (let i = 0; i < Math.min(r?.metrics?.faces ?? 0, LIMIT); i++) {
+        markPartial(rows, { scanned: Math.min(r?.metrics?.faces ?? 0, lim), total: r?.metrics?.faces ?? 0, what: "plochy" });
+        for (let i = 0; i < Math.min(r?.metrics?.faces ?? 0, lim); i++) {
           if (seen.has(i)) continue;
           const info = await faceInfo(env, l.key, i);
           if (info) rows.push({ ...base, index: i, kind: "face", g: worldGeo(l.placement, info), size: areas[i] ?? 0 });
@@ -81,7 +84,8 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
       }
     }
     if (want.edge && env.mateEnt) {
-      for (let i = 0; i < Math.min(r?.metrics?.edges ?? 0, LIMIT); i++) {
+      markPartial(rows, { scanned: Math.min(r?.metrics?.edges ?? 0, lim), total: r?.metrics?.edges ?? 0, what: "hrany" });
+      for (let i = 0; i < Math.min(r?.metrics?.edges ?? 0, lim); i++) {
         const k = entKey(l.key, { face: i, ent: "edge" });
         let info = env.geo.get(k) ?? null;
         if (!info) {
@@ -93,7 +97,7 @@ export async function compEntRows(doc: CadDoc, compId: string, env: AsmEnv, want
     }
     if (want.vertex && r?.vertices) {
       const v = r.vertices;
-      for (let i = 0; i * 3 + 2 < v.length && i < LIMIT; i++)
+      for (let i = 0; i * 3 + 2 < v.length && i < lim; i++)
         rows.push({ ...base, index: i, ent: "vertex", kind: "vertex", g: { kind: "point", origin: transformPoint(l.placement, [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), normal: [0, 0, 1] }, size: 0 });
     }
   }
@@ -206,7 +210,21 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
       const ck = `${comp.id}:${JSON.stringify(want)}`;
       if (!cache.has(ck)) cache.set(ck, await compEntRows(d, comp.id, env, want));
       const axes = axisOf(comp.id);
-      const row = pickEnt(fs, cache.get(ck)!, s.kinds, comp.name, `${tr(s.label)}: `, (r) => axes.has(`${r.leafId}:${r.index}`));
+      const pick = (rows: EntRow[]) => pickEnt(fs, rows, s.kinds, comp.name, `${tr(s.label)}: `, (r) => axes.has(`${r.leafId}:${r.index}`));
+      let row: EntRow;
+      try {
+        row = pick(cache.get(ck)!);
+      } catch (e) {
+        // N19-09: v první dávce nic – přečíst zbytek dílu (líně) a vybrat znovu; „nenalezeno“ až po celém dílu
+        if (!isPartial(cache.get(ck)!)) throw e;
+        const all = await compEntRows(d, comp.id, env, want, true);
+        cache.set(ck, all);
+        try {
+          row = pick(all);
+        } catch (e2) {
+          throw new Error((e2 as Error).message + scanNote(all));
+        }
+      }
       const ref: MateRef = { compId: comp.id, ...(row.leafId !== comp.id ? { leaf: row.leafId } : {}), face: row.index, ...(row.ent ? { ent: row.ent } : {}) };
       m[s.key] = ref;
       geos[s.key] = row.g;
