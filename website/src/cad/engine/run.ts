@@ -455,12 +455,15 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   // obálka sestavy přesně (engine/asm-box.ts) – stejně jako `stav` uprostřed skriptu a řádek D v CLI
   const asm = await asmStatus(ws, host.kernel, d, { key: docKeyOf(ctx), onRestart: restarted, onParts: () => host.ui?.partsLoaded?.() });
   const stale = staleNotes(ws, d, docKeyOf(ctx)); // měření / porovnání z dřívější revize dokumentu (engine/result-key.ts)
-  const shown = withValidity(ws, docKeyOf(ctx), d, res); // přesná kontrola téže geometrie (kontrola přesně / export – 22a)
-  const status = docStatusText(d, shown, asm, stale);
+  const valid = withValidity(ws, docKeyOf(ctx), d, res); // přesná kontrola téže geometrie (kontrola přesně / export – 22a)
+  // kolo 19 (pravda, N19-15): přesné měření téže revize má přednost před odhadem ze sítě (w25pravda19/exact-measure.ts)
+  const em = await import("../w25pravda19/exact-measure");
+  const { res: shown, src } = em.withExactMeasure(ws, docKeyOf(ctx), d, valid);
+  const status = [docStatusText(d, shown, asm, stale), em.measureSrcText(src)].filter(Boolean).join("\n");
   log.tailLine("", status);
   // „stav“ jako poslední příkaz: vyžádaný výpis = závěrečný stav (strojová část stejná v cs/en/de, text v `detail`);
   // po STOP přísného režimu se poslední řádek neprovedl – výpis „=“ se nepíše (konzole stav dokumentu ukáže dál)
-  if (r.lastOp?.k === "status" && ranAll) rb.measure(r.lastOp.line, "status", statusKv(d, shown, asm, stale), { doc: d.name, detail: status });
+  if (r.lastOp?.k === "status" && ranAll) rb.measure(r.lastOp.line, "status", [statusKv(d, shown, asm, stale), em.measureSrcKv(src)].filter(Boolean).join(" "), { doc: d.name, detail: status });
   return log.text();
 }
 
