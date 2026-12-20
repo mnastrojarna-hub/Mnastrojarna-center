@@ -36,8 +36,8 @@ async function open(ctx) {
   const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String((e && e.message) || e).split('\n')[0].slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const msgOf = (r) => { const i = r.lastIndexOf('MNCAD – předávací zpráva'); return i < 0 ? '' : r.slice(i); };
-  const DESKA = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, `zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15."`, 'kvádr 50 30 8', 'díra 6 skrz v 10 15', 'výkres z modelu', 'výkres dokótovat'];
-  const POS = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, 'zadání "Deska 100 × 60 × 10, 2× díra Ø6 H7 skrz v 20; 30 a 80; 30, polohu děr doplní zákazník"', 'kvádr 100 60 10', 'díra 6 skrz v 20 30', 'díra 6 skrz v 80 30', 'výkres z modelu', 'výkres dokótovat'];
+  const DESKA = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, `zadání "Deska 50 × 30 × 8, díra Ø6 skrz v 10; 15. Materiál ocel."`, 'kvádr 50 30 8', 'díra 6 skrz v 10 15', 'výkres z modelu', 'výkres dokótovat'];
+  const POS = (n) => [`nový díl "${n}"`, `zakázka začít model "${n}"`, 'zadání "Deska 100 × 60 × 10, 2× díra Ø6 H7 skrz v 20; 30 a 80; 30, polohu děr doplní zákazník. Materiál ocel."', 'kvádr 100 60 10', 'díra 6 skrz v 20 30', 'díra 6 skrz v 80 30', 'výkres z modelu', 'výkres dokótovat'];
   const pOf = (r) => { const m = /^P (.*)$/m.exec(r.slice(r.lastIndexOf('\nJ ') + 1)); return m ? m[1] : ''; };
 
   // bod 1: otevřený bod k potvrzení (kóta „doplní zákazník“) není chyba – v přísném režimu nezastaví běh v žádném pořadí

@@ -44,7 +44,7 @@ let b = null;
     return (await out.textContent()) || '';
   };
 
-  const job = (n, briefs, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, ...briefs.map((x) => `zadání "${x}"`), `nový díl "${n}"`, ...model, ...tail].join('\n');
+  const job = (n, briefs, model, tail = ['výkres z modelu', 'výkres dokótovat', 'předat']) => ['zakázka konec', `zakázka začít model "${n}"`, ...briefs.map((x) => `zadání "${x}. Materiál ocel."`), `nový díl "${n}"`, ...model, ...tail].join('\n');
   // [název, zadání, model, čekaný stav ('NOT' = cokoli kromě HOTOVO), vzor v protokolu]
   const C = [
     ['Deska R1', ['Deska 80 × 50 × 10 s dírou Ø8 skrz v 20; 25. Revize: tloušťka 12.'], ['kvádr 80 50 10', 'díra 8 skrz v 20 25'], 'BLOKOVÁNO'],
@@ -71,7 +71,7 @@ let b = null;
   await p.screenshot({ path: S + 'a21h-konzole.png' }).catch(() => {});
 
   // Z3 přes window.mncad.run: přepsaná úprava polohy (17,7 → 20) se nehlásí jako doplněná agentem
-  const z3 = ['zakázka konec', 'zakázka začít model "Deska Z3"', 'zadání "Deska 80 × 50 × 20, díra Ø8 skrz v 20; 25"', 'nový díl "Deska Z3"', 'kvádr 80 50 20', 'díra 8 skrz v 20 25', 'upravit "Díra 1" position=20;25;17,7', 'upravit "Díra 1" position=20;25;20', 'výkres z modelu', 'výkres dokótovat', 'předat'];
+  const z3 = ['zakázka konec', 'zakázka začít model "Deska Z3"', 'zadání "Deska 80 × 50 × 20, díra Ø8 skrz v 20; 25. Materiál ocel."', 'nový díl "Deska Z3"', 'kvádr 80 50 20', 'díra 8 skrz v 20 25', 'upravit "Díra 1" position=20;25;17,7', 'upravit "Díra 1" position=20;25;20', 'výkres z modelu', 'výkres dokótovat', 'předat'];
   const t = await p.evaluate((s) => window.mncad.run(s), z3.join('\n')).then(String);
   fs.writeFileSync(S + 'a21h-z3.txt', t);
   ok(stateOf(t) === 'HOTOVO' && !/17,7/.test(proto(t)), `Z3: stav ${stateOf(t)}, 17,7 v protokolu ${/17,7/.test(proto(t))}`);

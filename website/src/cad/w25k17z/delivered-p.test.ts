@@ -25,9 +25,9 @@ type Lang = (typeof LANGS)[number];
 const DELIVERED: Record<Lang, RegExp> = { cs: /^P R24: předáno /, en: /^P R24: delivered /, de: /^P R24: übergeben / };
 const NOT_YET = /předej příkazem předat|deliver with předat|mit předat übergeben/;
 
-const HOTOVO = ['zadání "Deska 100 × 60 × 10, díra Ø10 skrz v 50; 30"', "kvádr 100 60 10", "díra 10 skrz v 50 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"];
+const HOTOVO = ['zadání "Deska 100 × 60 × 10, díra Ø10 skrz v 50; 30. Materiál ocel."', "kvádr 100 60 10", "díra 10 skrz v 50 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"];
 /* bez zdroje polohy díry → K POTVRZENÍ (otevřený bod), ne HOTOVO */
-const KPOTVRZENI = ['zadání "Deska 100 × 60 × 10"', "kvádr 100 60 10", "díra 6 skrz v 20 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"];
+const KPOTVRZENI = ['zadání "Deska 100 × 60 × 10. Materiál ocel."', "kvádr 100 60 10", "díra 6 skrz v 20 30", "výkres z modelu", "výkres dokótovat", "předat pdf step"];
 
 let tmp = "";
 let cli = "";

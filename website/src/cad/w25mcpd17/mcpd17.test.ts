@@ -160,7 +160,7 @@ describe("AG17-05 MCP start ve složce s běžící zakázkou", () => {
 describe("AG17-06 MCP run: id kót aN", () => {
   it("přebytek stručného protokolu je v protocol-full.txt výstupní složky; run s full=true vrátí výpis s id", async () => {
     const P = dir("ag06");
-    const model = 'zadání "Deska 80 × 50 × 12, díra Ø10 skrz v 40; 25. Výkres A4."\nkvádr 80 50 12\ndíra 10 skrz v 40 25\nvýkres A4 měřítko 1:1 pohledy přední,horní\nvýkres dokótovat';
+    const model = 'zadání "Deska 80 × 50 × 12, díra Ø10 skrz v 40; 25. Výkres A4. Materiál ocel."\nkvádr 80 50 12\ndíra 10 skrz v 40 25\nvýkres A4 měřítko 1:1 pohledy přední,horní\nvýkres dokótovat';
     const [, , short, full, bad] = await mcp(P, [
       { name: "start", arguments: { kind: "model", title: "Deska" } },
       { name: "run", arguments: { script: model } },
@@ -185,7 +185,7 @@ describe("AG17-06 MCP run: id kót aN", () => {
 /* ───────────────────────── AG17-04 ───────────────────────── */
 
 const T04_A = [
-  'zadání "Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. 16× Ø8 skrz rovnoměrně na roztečné kružnici Ø216 (poloha prvního 105,926; 21,070). Drážky: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje. 2× Ø6 H7 hloubka 10 na roztečné kružnici Ø60. Výkres A0."',
+  'zadání "Náboj rotací profilu v rovině XZ: (20,0) (120,0) (120,12) (40,50) (40,70) (20,70), osa Z. 16× Ø8 skrz rovnoměrně na roztečné kružnici Ø216 (poloha prvního 105,926; 21,070). Drážky: 36 drážek, profil trojúhelník šířky 6 a hloubky 3 na čele náboje. 2× Ø6 H7 hloubka 10 na roztečné kružnici Ø60. Výkres A0. Materiál ocel."',
   "skica XZ: lomená 20 0 120 0 120 12 40 50 40 70 20 70 20 0",
   "rotovat 360 osa Z",
   "díra 8 skrz v 105,926 21,070",
@@ -246,7 +246,7 @@ describe("AG17-04 rada ⚠ dim-duplicate: tolerovaná kóta se ke smazání nena
 /* ───────────────────────── AG17-03 ───────────────────────── */
 
 const PRIRUBA = (fit: boolean) => [
-  'zadání "Příruba Ø140 × 20, 8× Ø9 skrz na roztečné kružnici Ø120, 2× Ø6 hloubka 10 na roztečné kružnici Ø60. Výkres A3."',
+  'zadání "Příruba Ø140 × 20, 8× Ø9 skrz na roztečné kružnici Ø120, 2× Ø6 hloubka 10 na roztečné kružnici Ø60. Výkres A3. Materiál ocel."',
   "válec 140 20",
   "díra 9 skrz v 60 0",
   "pole kruhové 8 osa Z v 0 0 0",
@@ -319,7 +319,7 @@ describe("AG17-09 dokumentace R23 se shoduje s hákem Stop", () => {
     const P = dir("ag09");
     expect(mncad(P, ["kit", "claude"]).status).toBe(0);
     expect(mncad(P, ["start", "model", "Deska", "--out", "mncad-out"]).status).toBe(0);
-    script(P, "a.txt", ['zadání "Deska 100 × 60 × 10, uprostřed kapsa 30 × 20, hloubka kapsy chybí. Výkres A4."', "kvádr 100 60 10", "skica XY: obdélník 30 20 roh 35 20", "vysunout 5 odebrat", "výkres A4 měřítko 1:1 pohledy přední,horní", "výkres dokótovat", "kóty zdroje"]);
+    script(P, "a.txt", ['zadání "Deska 100 × 60 × 10, uprostřed kapsa 30 × 20, hloubka kapsy chybí. Výkres A4. Materiál ocel."', "kvádr 100 60 10", "skica XY: obdélník 30 20 roh 35 20", "vysunout 5 odebrat", "výkres A4 měřítko 1:1 pohledy přední,horní", "výkres dokótovat", "kóty zdroje"]);
     const a = mncad(P, ["run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out", "--full"]);
     const id = /^ {2}(a\d+) ↧5\b/m.exec(a.out)?.[1];
     expect(id, a.out.slice(-3000)).toBeTruthy();

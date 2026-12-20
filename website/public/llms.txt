@@ -16,7 +16,7 @@ Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })
 
 ```mncad
 zakázka začít model "Deska"
-zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."
 kvádr 80 50 10
 díra 8 skrz v 20 20
 výkres z modelu
@@ -26,7 +26,7 @@ předat
 CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):
 
 ```mncad-file a.txt
-zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."
 kvádr 80 50 10
 ```
 
@@ -46,7 +46,7 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}
-{"name":"run","arguments":{"script":"zadání \"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20\"\nkvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"zadání \"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel.\"\nkvádr 80 50 10"}}
 {"name":"run","arguments":{"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```
@@ -63,7 +63,7 @@ Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: "short" })` 
 
 ```mncad
 job start model "Plate"
-brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel."
 box 80 50 10
 hole 8 through at 20 20
 drawing from model
@@ -73,7 +73,7 @@ deliver
 CLI – scripts and commands (keep the same output folder, later runs via `--resume`):
 
 ```mncad-file a.txt
-brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel."
 box 80 50 10
 ```
 
@@ -93,7 +93,7 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Plate"}}
-{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20\"\nbox 80 50 10"}}
+{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20. Material steel.\"\nbox 80 50 10"}}
 {"name":"run","arguments":{"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```

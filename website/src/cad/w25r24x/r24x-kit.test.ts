@@ -128,7 +128,7 @@ afterAll(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-const LISTA = 'zadání "Lišta 120 × 40 × 6, dvě díry Ø9 skrz v 15; 20 a 105; 20"\nkvádr 120 40 6\ndíra 9 skrz v 15 20\ndíra 9 skrz v 105 20\nmateriál ocel\n';
+const LISTA = 'zadání "Lišta 120 × 40 × 6, dvě díry Ø9 skrz v 15; 20 a 105; 20. Materiál ocel."\nkvádr 120 40 6\ndíra 9 skrz v 15 20\ndíra 9 skrz v 105 20\nmateriál ocel\n';
 const count = (p: Proj, code: string) => sent().filter((c) => c === code).length + p.queued().filter((c) => c === code).length;
 
 /** tvrzení ověření kola 11 (R24 1b) */
@@ -190,7 +190,7 @@ describe("R24: text do výkresu čekající na potvrzení (bod 4), název „Ver
       const p = new Proj(`vykres-${name}`);
       expect(await main(["kit", "claude"], io(p.dir))).toBe(0);
       expect((await p.mncad(["start", "model", "Deska", "--out", "mncad-out"])).status).toBe(0);
-      const r = await p.script("v.txt", `zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25"\n${PART}${line}\nvýkres dokótovat\npředat step pdf\n`, ["--open", "mncad-out/Deska.mncad"]);
+      const r = await p.script("v.txt", `zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25. Materiál ocel."\n${PART}${line}\nvýkres dokótovat\npředat step pdf\n`, ["--open", "mncad-out/Deska.mncad"]);
       expect(r.out, name).toMatch(/handover\.agent-text/);
       expect(r.out, name).toMatch(needle);
       const msg = fs.readFileSync(path.join(p.out, "predani.txt"), "utf8");
@@ -206,7 +206,7 @@ describe("R24: text do výkresu čekající na potvrzení (bod 4), název „Ver
     const notes = ["Customer drawing rev. A", "Inspect 100 %", "Break all sharp edges"];
     const r = await p.script(
       "v.txt",
-      `zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25"\n${PART}materiál ocel\n${notes.map((n) => `výkres poznámka "${n}"`).join("\n")}\nvýkres dokótovat\npředat step pdf\n`,
+      `zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25. Materiál ocel."\n${PART}materiál ocel\n${notes.map((n) => `výkres poznámka "${n}"`).join("\n")}\nvýkres dokótovat\npředat step pdf\n`,
       ["--open", "mncad-out/Verify gauge.mncad"],
     );
     expect(r.out).not.toMatch(/handover\.agent-text/);

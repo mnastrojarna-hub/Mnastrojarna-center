@@ -14,7 +14,7 @@ import { expect, vi } from "vitest";
 import { engine, type Engine } from "./fresh-session";
 import { rowExamples, type RowExample } from "./command-examples";
 
-export const BASE = ['zakázka začít model "Deska"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', 'nový díl "Deska"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat"].join("\n");
+export const BASE = ['zakázka začít model "Deska"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu", "výkres dokótovat"].join("\n");
 
 /** verdikt předání: stav, původ a počet otevřených bodů z řádku `= L… value … state=… open=… origin=…`, původ v J, štítek STEP */
 export type Verdict = { state: string; origin: string; open: string; jOrigin: string; step: string };

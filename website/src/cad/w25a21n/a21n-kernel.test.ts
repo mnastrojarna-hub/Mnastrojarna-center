@@ -13,6 +13,7 @@ import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/hos
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { formatConsole } from "../engine/protocol";
 import { runScript } from "../engine/run";
+import { withMaterial } from "../w25pravda18/test-material";
 import { clearDrawingMemo } from "../engine/sheet-eval";
 import { clearProofs } from "../provenance";
 import type { Case } from "../w25a21g/a21g-cases";
@@ -65,7 +66,7 @@ describe("A21 kolo 16b (a21n): obecný parser změn – zlomky, procenta, poměr
     // odložená sada: připnutý výsledek jediného měření (ne cíl) – případ, který při měření neprošel, se hlídá jako známý stav
     const pinned = hold ? HOLDW_MEASURED[name] : undefined;
     it(`${name} → ${want === "NOT" ? "ne HOTOVO" : want}${pinned && pinned !== "ok" ? ` (měření: ${pinned})` : ""}`, async () => {
-      const x = await run(lines);
+      const x = await run(withMaterial(lines)); // kolo 18 (pravda): materiál výrobního listu bez zdroje = R23 – zkouška A21 ho doplní (w25pravda18/test-material.ts)
       if (process.env.A21N_DUMP) fs.appendFileSync(process.env.A21N_DUMP, `\n===== ${name} [${x.state}] want ${want}\n${x.t.split("\n").filter((l) => /^[✗⚠]/.test(l)).join("\n")}\n${x.p}`);
       if (pinned && pinned !== "ok") {
         expect(x.state, `${name}\n${x.p}`).toBe(pinned);

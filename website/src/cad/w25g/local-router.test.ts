@@ -10,7 +10,7 @@ import { engine } from "../w25replay/fresh-session";
 import { routerStore } from "./router-store";
 
 const PHP_OK = spawnSync("php", ["-v"], { stdio: "ignore" }).status === 0;
-const BASE = ['zakázka začít model "Deska R"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', 'nový díl "Deska R"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu"];
+const BASE = ['zakázka začít model "Deska R"', 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', 'nový díl "Deska R"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu"];
 
 let withR: Awaited<ReturnType<typeof routerStore>> = null;
 let noR: Awaited<ReturnType<typeof routerStore>> = null;

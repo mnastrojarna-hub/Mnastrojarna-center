@@ -332,8 +332,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // vlna 25 kolo 10 (r24z, V9-3): název dílu a poznámka od agenta projdou detektorem žádostí – zachycené do zprávy nejdou
   const agentText = (await import("../../w25r24z/handover-agent-text")).deliverAgentText(ctx, doc.name, cmd.msg, cmd.blocked ?? null, (await import("../../w25r24y/doc-texts")).flagDocTexts(ctx, doc)); // kolo 11 (r24y): i texty výkresu a materiál
   const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
-  // kolo 18 (pravda, SOUHRA-honest-path): ⚠ běhu, které by zpráva přidala navíc, jsou bodem K POTVRZENÍ už tady (PDF PRACOVNÍ)
-  const runWarn = (await import("../../w25pravda18/run-warn")).runWarnOpen(ctx.report.entries, open);
+  // kolo 18 (pravda, SOUHRA-honest-path): hustota bez zdroje (stav dílu, ne ⚠ běhu) je bodem K POTVRZENÍ už tady (PDF PRACOVNÍ)
+  const runWarn = (await import("../../w25pravda18/run-warn")).stateWarnOpen(doc, open);
   if (runWarn.length) {
     open.push(...runWarn);
     r.doc = hv.withHeld(r.doc, [...held, ...runWarn]);

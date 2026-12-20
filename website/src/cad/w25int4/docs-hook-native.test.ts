@@ -125,7 +125,7 @@ describe("state × hook2: odložení starého souboru nevypere cizí výstup", (
     const Q = path.join(tmp, "cisty");
     fs.mkdirSync(Q);
     expect(run(Q, ["start", "model", "Deska", "--out", "mncad-out"]).status).toBe(0);
-    fs.writeFileSync(path.join(Q, "a.txt"), 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20, díra Ø6 skrz v 60; 30"\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nexport step\n');
+    fs.writeFileSync(path.join(Q, "a.txt"), 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20, díra Ø6 skrz v 60; 30. Materiál ocel."\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nexport step\n');
     expect(run(Q, ["run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out"]).status).toBe(0);
     fs.writeFileSync(path.join(Q, "b.txt"), "díra 6 skrz v 60 30\nexport step\nvýkres z modelu\npředat pdf step\n");
     const r2 = run(Q, ["run", "b.txt", "--resume", "mncad-out/session.mncad-ws", "--out", "mncad-out"]);
@@ -141,7 +141,7 @@ describe("state × hook2: odložení starého souboru nevypere cizí výstup", (
     fs.mkdirSync(P);
     expect(run(P, ["start", "model", "Deska", "--out", "mncad-out"]).status).toBe(0);
     fs.writeFileSync(path.join(P, "mncad-out", "Deska.step"), "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('rucne'),'2;1');\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n");
-    fs.writeFileSync(path.join(P, "a.txt"), 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nexport step\nvýkres z modelu\npředat pdf step\n');
+    fs.writeFileSync(path.join(P, "a.txt"), 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nexport step\nvýkres z modelu\npředat pdf step\n');
     const r = run(P, ["run", "a.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out"]);
     const h = handover(r.stdout);
     expect(h?.[1], r.stdout).toBe("blokovano");

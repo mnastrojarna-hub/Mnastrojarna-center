@@ -16,7 +16,7 @@ import { formatRun, runReport } from "../engine/run-protocol";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
-const RUN1 = ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu"].join("\n");
+const RUN1 = ['zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."', "kvádr 80 50 10", "díra 8 skrz v 20 20", "výkres z modelu"].join("\n");
 const value = (out: string) => /^= L\d+ value "[^"]*" state=(\S+) .* origin=(\S+)$/m.exec(out)?.slice(1);
 
 describe("předat blokováno \"důvod\"", async () => {

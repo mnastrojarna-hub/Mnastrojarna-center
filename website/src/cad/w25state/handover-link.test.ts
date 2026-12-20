@@ -24,7 +24,7 @@ const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascade
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
 
 // integrace kola 4 (A21): zadání v deníku zakázky (řádek 2) – bez něj je předání K POTVRZENÍ; čísla řádků níže o 1 výš
-const BASE = (name: string) => [`zakázka začít model "${name}"`, 'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44"', `nový díl "${name}"`, "válec 60 12", "díra 20 skrz v 0 0", "díra 6 skrz v 22 0", "pole kruhové 6 osa Z v 0 0 0", "výkres z modelu", "výkres dokótovat"];
+const BASE = (name: string) => [`zakázka začít model "${name}"`, 'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44. Materiál ocel."', `nový díl "${name}"`, "válec 60 12", "díra 20 skrz v 0 0", "díra 6 skrz v 22 0", "pole kruhové 6 osa Z v 0 0 0", "výkres z modelu", "výkres dokótovat"];
 
 let store: LocalStore | null = null;
 afterAll(() => store?.stop());
@@ -79,7 +79,7 @@ describe.skipIf(!PHP_OK)("předat odkaz: jeden odkaz, ověřený, QR = odkaz (A1
 
   it("dokument se po sdílení změnil: nový odkaz, QR na listu převeden, PDF přegenerováno – QR v PDF = nový odkaz", async () => {
     const host = mkHost();
-    const lines = [...BASE("Příruba T"), "sdílet výkres", "výkres qr", "výkres export pdf", 'zadání "Změna: otvor zvětšit z Ø20 na Ø22."', 'upravit "Díra 1" diameter=22', "výkres přepočítat", "předat odkaz"];
+    const lines = [...BASE("Příruba T"), "sdílet výkres", "výkres qr", "výkres export pdf", 'zadání "Změna: otvor zvětšit z Ø20 na Ø22. Materiál ocel."', 'upravit "Díra 1" diameter=22', "výkres přepočítat", "předat odkaz"];
     const r = await runReport(new MemoryWorkspace(), lines.join("\n"), host);
     const old = /url=(\S+)/.exec(txt(r, 10))?.[1];
     const t = txt(r, 16); // kolo 6 (a21c): změna zadání slovy (řádek 13) – Ø20 → Ø22 je pak požadavek, ne NESHODA
@@ -99,7 +99,7 @@ describe.skipIf(!PHP_OK)("předat odkaz: jeden odkaz, ověřený, QR = odkaz (A1
   // falešné BLOKOVÁNO „díry Ø22: model 1×, zadání 2×“; čísla řádků jako v kole 5 (bez druhého řádku zadání)
   it("jedno zadání se změnou „z Ø20 na Ø22“: HOTOVO, nový odkaz, QR v PDF = nový odkaz", async () => {
     const host = mkHost();
-    const one = BASE("Příruba U").map((l) => (l.startsWith("zadání") ? 'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44. Změna: otvor zvětšit z Ø20 na Ø22."' : l));
+    const one = BASE("Příruba U").map((l) => (l.startsWith("zadání") ? 'zadání "Příruba Ø60 × 12, otvor Ø20 skrz, 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44. Změna: otvor zvětšit z Ø20 na Ø22. Materiál ocel."' : l));
     const lines = [...one, "sdílet výkres", "výkres qr", "výkres export pdf", 'upravit "Díra 1" diameter=22', "výkres přepočítat", "předat odkaz"];
     const r = await runReport(new MemoryWorkspace(), lines.join("\n"), host);
     const old = /url=(\S+)/.exec(txt(r, 10))?.[1];

@@ -101,10 +101,10 @@ class Proj {
   }
 }
 
-const PART = 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nmateriál ocel\nvýkres z modelu\nvýkres dokótovat\n';
+const PART = 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."\nkvádr 80 50 10\ndíra 8 skrz v 20 20\nmateriál ocel\nvýkres z modelu\nvýkres dokótovat\n';
 const JOBS: Record<string, { script: string; state: RegExp }> = {
   hotovo: { script: `${PART}předat pdf step\n`, state: /^Stav: HOTOVO$/m },
-  kp: { script: 'zadání "Deska 80 × 50 × 10, kapsa 30 × 20 v 40; 25, hloubku kapsy doplní zákazník"\nkvádr 80 50 10\nskica XY: obdélník 30 20 roh 25 15\nvysunout 4 odebrat\nmateriál ocel\nvýkres z modelu\nvýkres dokótovat\nkóta a5 doplní zákazník\npředat pdf step\n', state: /^Stav: K POTVRZENÍ/m },
+  kp: { script: 'zadání "Deska 80 × 50 × 10, kapsa 30 × 20 v 40; 25, hloubku kapsy doplní zákazník. Materiál ocel."\nkvádr 80 50 10\nskica XY: obdélník 30 20 roh 25 15\nvysunout 4 odebrat\nmateriál ocel\nvýkres z modelu\nvýkres dokótovat\nkóta a5 doplní zákazník\npředat pdf step\n', state: /^Stav: K POTVRZENÍ/m },
   blk: { script: `${PART}předat blokováno "chybí výkres zákazníka"\n`, state: /^Stav: BLOKOVÁNO/m },
 };
 const P: Record<string, Proj> = {};

@@ -20,6 +20,7 @@ import { REST, T05W, VER14 } from "./a21m-cases";
 import { HOLDY } from "./a21m-holdout";
 import { HOLDY_MEASURED } from "./a21m-measured";
 import { handoverDataOf, handoverMessage } from "../w25h/handover-message";
+import { withMaterial } from "../w25pravda18/test-material";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -32,7 +33,8 @@ describe("A21 kolo 15 (a21m): více změn ve větě, náhrada díry závitem, t�
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
   await kernel.init();
-  const run = async (lines: string[]) => {
+  const run = async (lines0: string[]) => {
+    const lines = withMaterial(lines0); // kolo 18 (pravda): materiál výrobního listu bez zdroje = R23 – zkouška jiné věci ho doplní (w25pravda18/test-material.ts)
     setLang("cs");
     clearProofs();
     const h: EngineHost = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.parse("2026-12-14T10:00:00Z") };

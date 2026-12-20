@@ -83,7 +83,7 @@ async function open(ctx) {
   const PART = ['kvádr 80 50 10', 'díra 8 skrz v 40 25', 'výkres z modelu'];
 
   await step('blokovano', async () => {
-    const r = await run(['nový díl "Deska MA"', 'zakázka začít model "Deska MA"', 'zadání "Deska 80 × 50 × 10, otvor Ø8 skrz ve středu."', ...PART, 'sdílet výkres dní 14', 'výkres qr vpravo dole', 'odkaz ověřit', 'předat blokováno "pevnostní výpočet chybí"'].join('\n'));
+    const r = await run(['nový díl "Deska MA"', 'zakázka začít model "Deska MA"', 'zadání "Deska 80 × 50 × 10, otvor Ø8 skrz ve středu. Materiál ocel."', ...PART, 'sdílet výkres dní 14', 'výkres qr vpravo dole', 'odkaz ověřit', 'předat blokováno "pevnostní výpočet chybí"'].join('\n'));
     fs.writeFileSync(S + 'blokovano.txt', r);
     const m = msgOf(r);
     ok(!!m, 'zpráva předání je na konci běhu');
@@ -95,7 +95,7 @@ async function open(ctx) {
   });
 
   await step('hotovo-razitko', async () => {
-    const r = await run(['zakázka konec', 'nový díl "Deska MB"', 'zakázka začít model "Deska MB"', 'zadání "Deska 80 × 50 × 10, otvor Ø8 skrz v 40;25."', ...PART, 'výkres dokótovat', 'výkres nepředepsané ISO 2768-mK', 'předat pdf'].join('\n'));
+    const r = await run(['zakázka konec', 'nový díl "Deska MB"', 'zakázka začít model "Deska MB"', 'zadání "Deska 80 × 50 × 10, otvor Ø8 skrz v 40;25. Materiál ocel."', ...PART, 'výkres dokótovat', 'výkres nepředepsané ISO 2768-mK', 'předat pdf'].join('\n'));
     fs.writeFileSync(S + 'hotovo-razitko.txt', r);
     const m = msgOf(r);
     ok(/^Razítko: drsnost „[^“]+“ · hrany „[^“]+“ – výchozí hodnoty z Nastavení firmy \(zadání je neuvádí\)$/m.test(m), 'zpráva vypíše výchozí razítko výslovně');
@@ -104,7 +104,7 @@ async function open(ctx) {
   });
 
   await step('zastupna-hloubka', async () => {
-    const r = await run(['zakázka konec', 'nový díl "Deska MC"', 'zakázka začít model "Deska MC"', 'zadání "Deska 100 × 60 × 10. Uprostřed horní plochy kapsa 30 × 20, hloubka kapsy chybí."', 'kvádr 100 60 10', 'skica XY odsazení 10: obdélník 30 20 v 50 30', 'vysunout 5 odebrat obráceně', 'výkres z modelu A4', 'výkres dokótovat', 'výkres stav vše'].join('\n'));
+    const r = await run(['zakázka konec', 'nový díl "Deska MC"', 'zakázka začít model "Deska MC"', 'zadání "Deska 100 × 60 × 10. Uprostřed horní plochy kapsa 30 × 20, hloubka kapsy chybí. Materiál ocel."', 'kvádr 100 60 10', 'skica XY odsazení 10: obdélník 30 20 v 50 30', 'vysunout 5 odebrat obráceně', 'výkres z modelu A4', 'výkres dokótovat', 'výkres stav vše'].join('\n'));
     const id = (/\b(a\d+) ↧5\b/.exec(r) || [])[1];
     ok(!!id, `kóta hloubky kapsy ${id}`);
     const r2 = await run([`kóta ${id} doplní zákazník`, 'předat pdf'].join('\n'));

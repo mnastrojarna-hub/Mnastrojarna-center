@@ -20,6 +20,7 @@ import { runScript } from "../engine/run";
 import { clearDrawingMemo } from "../engine/sheet-eval";
 import { draftToDxfFile } from "../draft/io/files";
 import { protocolReference } from "../reference/__fixtures__/protocol-ref";
+import { withMaterial } from "../w25pravda18/test-material";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -45,7 +46,8 @@ describe("A21: rozměr bez zadání / předlohy → K POTVRZENÍ, nikdy HOTOVO (
     clearDrawingMemo();
     setLang(lang0);
   });
-  const run = async (lines: string[]) => {
+  const run = async (lines0: string[]) => {
+    const lines = withMaterial(lines0); // kolo 18 (pravda): materiál výrobního listu bez zdroje = R23 – zkouška jiné věci ho doplní (w25pravda18/test-material.ts)
     setLang("cs");
     const ws = new MemoryWorkspace();
     const r = await runScript(ws, lines.join("\n"), hostOf());

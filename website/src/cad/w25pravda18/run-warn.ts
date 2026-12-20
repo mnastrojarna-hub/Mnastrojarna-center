@@ -1,19 +1,22 @@
 /**
- * Vlna 25 kolo 18 (stopa pravda, SOUHRA-honest-path – ověření kola 17, H15): ⚠ BĚHU, KTERÉ PŘEDÁNÍ NESHRNUJE, JE OTEVŘENÝ BOD
- * UŽ V `předat`, NE AŽ VE ZPRÁVĚ.
+ * Vlna 25 kolo 18 (stopa pravda, SOUHRA-honest-path – ověření kola 17, H15): HUSTOTA BEZ ZDROJE JE OTEVŘENÝ BOD UŽ
+ * V `předat`, NE AŽ VE ZPRÁVĚ – A ZE STAVU DOKUMENTU, NE Z ⚠ BĚHU.
  *
  * Dřív: ⚠ `material.density-assumed` z řádku `materiál …` se do bodů předání nedostal – `předat` řekl HOTOVO a PDF vyšlo jako
- * „HOTOVO pro výrobu“ bez razítka PRACOVNÍ, zatímco zpráva (hlavička J open=1) uvedla K POTVRZENÍ. Teď `předat` vezme
- * tytéž ⚠ běhu, které by zpráva přidala navíc (w25msg/msg-truth.ts extraOpenItems – jeden zdroj), jako body K POTVRZENÍ
- * (A21): předání, PDF (PRACOVNÍ), STEP (R23) i zpráva mají stejný stav. ✗ běhu tu nejsou – ty nesou BLOKOVÁNO / STOP jinde.
+ * „HOTOVO pro výrobu“, zatímco zpráva uvedla K POTVRZENÍ. Bod se odvozuje ze stavu (označení materiálu bez třídy = hmotnost
+ * v razítku a kusovníku z předpokládané hustoty), takže přehrání deníku (jen `předat`) dá týž verdikt jako běh s příkazem
+ * (test w25replay – stav, ne přechodné ⚠ jednoho běhu).
  */
 import { tr } from "../i18n";
-import type { Entry } from "../engine/protocol-types";
-import { extraOpenItems } from "../w25msg/msg-truth";
+import { designationNote } from "../material-designation";
 
-/** body K POTVRZENÍ (A21) za ⚠ běhu, které otevřené body předání `open` nezmiňují */
-export function runWarnOpen(entries: readonly Entry[], open: readonly string[]): string[] {
-  return extraOpenItems(entries, open)
-    .filter((x) => x.startsWith("⚠"))
-    .map((x) => tr("K POTVRZENÍ (A21): upozornění běhu, které předání jinak neshrnuje – {0}; vyřeš ho, nebo ho potvrď u uživatele (R23)", x));
+/** body K POTVRZENÍ (A21) ze stavu dílu, které otevřené body předání `open` nezmiňují */
+export function stateWarnOpen(doc: { kind?: string; material?: string; materialName?: string }, open: readonly string[]): string[] {
+  if (doc.kind && doc.kind !== "part") return [];
+  const name = doc.materialName?.trim();
+  if (!name || !doc.material) return [];
+  const note = designationNote(name, doc.material);
+  if (note?.code !== "material.density-assumed") return [];
+  if (open.some((o) => o.includes(`„${name}“`) && /hustot|density|dichte/i.test(o))) return [];
+  return [tr("K POTVRZENÍ (A21): materiál „{0}“ – třída z označení nepoznána, hustota (hmotnost v razítku) je předpoklad; zadej třídu (materiál ocel / nerez / hlinik …), nebo ji potvrď u uživatele (R23)", name)];
 }

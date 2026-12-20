@@ -43,7 +43,7 @@ let b = null;
     await p.waitForTimeout(300);
     return (await out.textContent()) || '';
   };
-  const DESKA = 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"';
+  const DESKA = 'zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20. Materiál ocel."';
   // každý případ je vlastní zakázka: běžící zakázku nejdřív ukončit (druhé „zakázka začít“ na běžící zakázce je ✗ job.active)
   const job = (n) => (n === 'A' ? '' : 'zakázka konec\n') + `zakázka začít model "Deska ${n}"`;
 

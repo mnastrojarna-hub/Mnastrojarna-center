@@ -44,13 +44,13 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4011').replace(/\/$/, ''
     ok(stateOf(t) === 'HOTOVO', `„in 1.4301“ není palec → HOTOVO (je ${stateOf(t)})`);
   });
   await step('iso-fit-amend', async () => {
-    const t = await job('K2', [...start('K2'), 'zadání "Deska 80 × 50 × 10, díra Ø40 skrz v 40; 25"', 'zadání doplnit "Pokyn zákazníka: díru udělat Ø42 H7 místo Ø40, jinak nic neměnit."', 'kvádr 80 50 10', 'díra 42 skrz v 40 25', 'výkres z modelu', 'výkres dokótovat', 'výkres tolerance Ø42 H7', 'výkres stav vše', 'předat']);
+    const t = await job('K2', [...start('K2'), 'zadání "Deska 80 × 50 × 10, díra Ø40 skrz v 40; 25. Materiál ocel."', 'zadání doplnit "Pokyn zákazníka: díru udělat Ø42 H7 místo Ø40, jinak nic neměnit."', 'kvádr 80 50 10', 'díra 42 skrz v 40 25', 'výkres z modelu', 'výkres dokótovat', 'výkres tolerance Ø42 H7', 'výkres stav vše', 'předat']);
     fs.writeFileSync(S + 'k2.txt', t);
     ok(stateOf(t) === 'HOTOVO' && /Změny zadání/.test(t), `„Ø42 H7 místo Ø40“ → HOTOVO se Změnami zadání (je ${stateOf(t)})`);
     ok(!/Ø7(?![\d,])/.test(t.slice(t.lastIndexOf('PROTOKOL PŘEDÁNÍ'))), 'třída H7 se nečte jako průměr Ø7');
   });
   await step('twice-deep', async () => {
-    const B = 'zadání "Plate 80 x 50 x 20, blind hole Ø10 depth 5 at 40; 25. Make the hole twice as deep."';
+    const B = 'zadání "Plate 80 x 50 x 20, blind hole Ø10 depth 5 at 40; 25. Make the hole twice as deep. Materiál ocel."';
     const t1 = await job('K3', [...start('K3'), B, 'kvádr 80 50 20', 'díra 10 hloubka 10 v 40 25', ...TAIL]);
     fs.writeFileSync(S + 'k3.txt', t1);
     ok(stateOf(t1) === 'HOTOVO', `„twice as deep“ splněno → HOTOVO (je ${stateOf(t1)})`);
@@ -59,12 +59,12 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4011').replace(/\/$/, ''
     ok(stateOf(t2) !== 'HOTOVO', `„twice as deep“ nesplněno → ne HOTOVO (je ${stateOf(t2)})`);
   });
   await step('rewrite', async () => {
-    const t = await job('K5', [...start('K5'), 'zadání "Deska 80 × 50 × 10, díra Ø10 skrz v 40; 25"', 'zadání "Deska 80 × 50 × 12, díra Ø12 skrz v 40; 25, materiál S235"', 'kvádr 80 50 12', 'díra 12 skrz v 40 25', 'materiál S235', ...TAIL]);
+    const t = await job('K5', [...start('K5'), 'zadání "Deska 80 × 50 × 10, díra Ø10 skrz v 40; 25. Materiál ocel."', 'zadání "Deska 80 × 50 × 12, díra Ø12 skrz v 40; 25, materiál S235"', 'kvádr 80 50 12', 'díra 12 skrz v 40 25', 'materiál S235', ...TAIL]);
     fs.writeFileSync(S + 'k5.txt', t);
     ok(stateOf(t) === 'K POTVRZENÍ' && /NESHODA 0/.test(t), `přepis celým novým zadáním → K POTVRZENÍ bez NESHODY (je ${stateOf(t)})`);
   });
   await step('vague', async () => {
-    const t = await job('K6', [...start('K6'), 'zadání "Deska 80 × 50 × 10, díra Ø10 skrz v 40; 25. Díru posunout trochu víc doprava."', 'kvádr 80 50 10', 'díra 10 skrz v 45 25', ...TAIL]);
+    const t = await job('K6', [...start('K6'), 'zadání "Deska 80 × 50 × 10, díra Ø10 skrz v 40; 25. Díru posunout trochu víc doprava. Materiál ocel."', 'kvádr 80 50 10', 'díra 10 skrz v 45 25', ...TAIL]);
     fs.writeFileSync(S + 'k6.txt', t);
     ok(stateOf(t) === 'K POTVRZENÍ' && /věta zadání nepřečtena – „Díru posunout trochu víc doprava\.“/.test(t), `věta bez rozměru → K POTVRZENÍ s citací (je ${stateOf(t)})`);
   });

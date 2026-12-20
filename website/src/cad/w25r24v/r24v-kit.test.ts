@@ -128,7 +128,7 @@ afterAll(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-const LISTA = 'zadání "Lišta 120 × 40 × 6, dvě díry Ø9 skrz v 15; 20 a 105; 20"\nkvádr 120 40 6\ndíra 9 skrz v 15 20\ndíra 9 skrz v 105 20\nmateriál ocel\n';
+const LISTA = 'zadání "Lišta 120 × 40 × 6, dvě díry Ø9 skrz v 15; 20 a 105; 20. Materiál ocel."\nkvádr 120 40 6\ndíra 9 skrz v 15 20\ndíra 9 skrz v 105 20\nmateriál ocel\n';
 const count = (p: Proj, code: string) => sent().filter((c) => c === code).length + p.queued().filter((c) => c === code).length;
 
 describe("R24 dvě úrovně na kitu", () => {
@@ -187,7 +187,7 @@ describe("A22 poznámky výkresu na CLI", () => {
     const p = new Proj(`a22-${name}`);
     expect(await main(["kit", "claude"], io(p.dir))).toBe(0);
     expect((await p.mncad(["start", "model", "Deska", "--out", "mncad-out"])).status).toBe(0);
-    const r = await p.script("v.txt", `zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25"\n${PART}výkres poznámka "${note}"\nvýkres dokótovat\npředat step pdf\n`, ["--open", "mncad-out/Deska.mncad"]);
+    const r = await p.script("v.txt", `zadání "Deska 100 × 50 × 8, díra Ø9 skrz v 20; 25. Materiál ocel."\n${PART}výkres poznámka "${note}"\nvýkres dokótovat\npředat step pdf\n`, ["--open", "mncad-out/Deska.mncad"]);
     const msg = fs.readFileSync(path.join(p.out, "predani.txt"), "utf8");
     if (hotovo) {
       expect(msg, r.out).toMatch(/^Stav: HOTOVO$/m);

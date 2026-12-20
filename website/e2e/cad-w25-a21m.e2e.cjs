@@ -44,7 +44,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4022').replace(/\/$/, ''
   const BE = 'Plate 80 × 50 × 10, hole Ø10 through at 40; 25.';
   const plate = (L, W, hole) => [`kvádr ${L} ${W} 10`, hole || 'díra 10 skrz v 40 25'];
   await step('two-reductions', async () => {
-    const Z = `zadání "${BE} Reduce the length by 10 mm and the width by 10 mm."`;
+    const Z = `zadání "${BE} Reduce the length by 10 mm and the width by 10 mm. Materiál ocel."`;
     const t1 = await job('M1', [...start('M1'), Z, ...plate(70, 50), ...TAIL]);
     fs.writeFileSync(S + 'm1.txt', t1);
     ok(stateOf(t1) !== 'HOTOVO', `jen délka zkrácena → ne HOTOVO (je ${stateOf(t1)})`);
@@ -53,7 +53,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4022').replace(/\/$/, ''
     ok(stateOf(t2) === 'HOTOVO', `délka i šířka → HOTOVO (je ${stateOf(t2)})`);
   });
   await step('thread', async () => {
-    const Z = `zadání "${B} Díru Ø10 nahradit závitem M12."`;
+    const Z = `zadání "${B} Díru Ø10 nahradit závitem M12. Materiál ocel."`;
     const t1 = await job('M3', [...start('M3'), Z, ...plate(80, 50), ...TAIL]);
     fs.writeFileSync(S + 'm3.txt', t1);
     ok(stateOf(t1) !== 'HOTOVO', `díra Ø10 místo závitu → ne HOTOVO (je ${stateOf(t1)})`);
@@ -62,28 +62,28 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:4022').replace(/\/$/, ''
     ok(stateOf(t2) === 'HOTOVO', `závit M12 → HOTOVO (je ${stateOf(t2)})`);
   });
   await step('half', async () => {
-    const t = await job('M5', [...start('M5'), `zadání "${B} Desku prodloužit o polovinu."`, ...plate(120, 50), ...TAIL]);
+    const t = await job('M5', [...start('M5'), `zadání "${B} Desku prodloužit o polovinu. Materiál ocel."`, ...plate(120, 50), ...TAIL]);
     fs.writeFileSync(S + 'm5.txt', t);
     ok(stateOf(t) === 'HOTOVO', `„o polovinu“ 80 → 120 → HOTOVO (je ${stateOf(t)})`);
   });
   await step('class-after-pos', async () => {
-    const t = await job('M6', [...start('M6'), `zadání "${B.slice(0, -1)} H7."`, ...plate(80, 50), 'výkres z modelu', 'výkres dokótovat', 'výkres tolerance Ø10 H8', 'výkres stav vše', 'předat']);
+    const t = await job('M6', [...start('M6'), `zadání "${B.slice(0, -1)} H7. Materiál ocel."`, ...plate(80, 50), 'výkres z modelu', 'výkres dokótovat', 'výkres tolerance Ø10 H8', 'výkres stav vše', 'předat']);
     fs.writeFileSync(S + 'm6.txt', t);
     ok(stateOf(t) !== 'HOTOVO', `H7 za polohou, výkres H8 → ne HOTOVO (je ${stateOf(t)})`);
   });
   await step('nonsense', async () => {
-    const t = await job('M7', [...start('M7'), `zadání "${BE}"`, 'zadání doplnit "Make the thing like last time but different, see call."', ...plate(80, 50), ...TAIL]);
+    const t = await job('M7', [...start('M7'), `zadání "${BE}. Materiál ocel."`, 'zadání doplnit "Make the thing like last time but different, see call."', ...plate(80, 50), ...TAIL]);
     fs.writeFileSync(S + 'm7.txt', t);
     ok(stateOf(t) === 'K POTVRZENÍ' && /like last time but different, see call/.test(t), `nesrozumitelný doplněk → K POTVRZENÍ s citací (je ${stateOf(t)})`);
   });
   await step('fit-amend', async () => {
-    const t = await job('M8', [...start('M8'), `zadání "${B}"`, 'zadání doplnit "Zákazník chce díru Ø12 H7 místo Ø10."', ...plate(80, 50, 'díra 12 skrz v 40 25'), 'výkres z modelu', 'výkres dokótovat', 'výkres tolerance Ø12 H7', 'výkres stav vše', 'předat']);
+    const t = await job('M8', [...start('M8'), `zadání "${B}. Materiál ocel."`, 'zadání doplnit "Zákazník chce díru Ø12 H7 místo Ø10."', ...plate(80, 50, 'díra 12 skrz v 40 25'), 'výkres z modelu', 'výkres dokótovat', 'výkres tolerance Ø12 H7', 'výkres stav vše', 'předat']);
     fs.writeFileSync(S + 'm8.txt', t);
     ok(stateOf(t) === 'HOTOVO' && /Změny zadání[\s\S]*Ø10 → Ø12 H7/.test(t), `„Ø12 H7 místo Ø10“ → HOTOVO, Změny zadání s H7 (je ${stateOf(t)})`);
     ok(/Ø12H7 skrz/.test(t) && !/Ø12 ?H7 skrz H7/.test(t), 'popis díry „Ø12H7 skrz“ bez druhého H7 (kolo 14: „Ø42H7 skrz H7“)');
   });
   await step('pocket', async () => {
-    const Z = 'zadání "Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm."';
+    const Z = 'zadání "Deska 80 × 50 × 10, kapsa 30 × 20 hloubka 4 uprostřed. Kapsu prohloubit o 2 mm. Materiál ocel."';
     const t1 = await job('M9', [...start('M9'), Z, 'kvádr 80 50 10', 'skica XY: obdélník 30 20 roh 25 15', 'vysunout 6 odebrat', ...TAIL]);
     fs.writeFileSync(S + 'm9.txt', t1);
     ok(stateOf(t1) === 'HOTOVO', `kapsa 4 + 2 = 6 → HOTOVO (je ${stateOf(t1)})`);

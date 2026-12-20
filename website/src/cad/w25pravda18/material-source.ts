@@ -36,6 +36,8 @@ export function materialSource(briefs: readonly string[]): MaterialSource {
       if (!d || NOT_DESIG.test(fold(d.split(/\s/)[0]))) continue;
       if (given.some((g) => sameMaterial(g, d) || fold(d).startsWith(fold(g)))) continue;
       if (!/\d/.test(d) && d.length < 3) continue;
+      // druh („Werkstoff Stahl“, „Material Aluminium“) není označení – zdrojem je jako druh (kind níž)
+      if (!/\d/.test(d) && (STEEL.test(fold(d)) || briefMaterialKind([d]))) continue;
       if (!loose.some((x) => fold(x) === fold(d))) loose.push(d);
     }
   const folded = fold(briefs.join(" "));
