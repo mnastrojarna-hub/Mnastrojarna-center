@@ -298,11 +298,45 @@ Zdroj: zpráva a dva reporty od majitele + fronta Supabase. Sestava 422 výskyt�
 | N22-14 | **Obnovitelný dávkový příkaz:** jedna dávka přes mnoho dílů; při chybě položku izoluje, pokračuje další a vrátí soupis vyrobených dokumentů, nesplněných podmínek a ID hlášení. Rozhodnutí o výrobě zůstává zvlášť. | `mncad davka` (nebo `run --each`) s kontrolními body. Rozšiřuje N20-06 a B5. | P1 |
 | N22-15 | **Návod na npm:** chybí malý příklad od sestavy přes výkresy po protokol; řez XZ s fyzickou souřadnicí; soustředné oblouky s poloměrem; pokračování po `--open` (agent zakládal už aktivní zakázku → `job.active`); připojení další poznámky (druhá nahradí první); rozdíl uložení × ověření exportu × kontrola tolerancí × výrobní schválení; otevření stromu podkladů bez přepisování cest. Poznámka o 61 znacích dostane ✗ `note-style` – zvážit limit délky řádku. | Doplnit návod a příklady (testované testem dokumentace). | P2 |
 
+### 6.10 Strojařský výkres „top gold“ (požadavek majitele 21. 12. 2026)
+
+Majitel: výkresy se výrazně zlepšily, ale pořád nejsou dost strojařské. Když agent dostane pokyn „použij MNCAD“, musí být výstup **vždy** strojařský, bez ohledu na šikovnost agenta. Tedy správné výchozí chování, ne jen kontroly a varování.
+
+| ID | Požadavek | Co udělat | Hotovo, když (test) | Priorita |
+|---|---|---|---|---|
+| V26-01 | **Formát a měřítko.** MNCAD volí velké formáty (A2, A0). Nejběžnější je A4. | Výchozí volba: nejmenší formát z řady A4 → A3 → A2…, na který se díl vejde v **normalizovaném měřítku** (ISO 5455: 1:1, 1:2, 1:5, 1:10, 2:1, 5:1, 10:1…) s čitelnými kótami. Přednost má A4 a A3. Velký formát jen když se jinak čitelně nevejde, s uvedeným důvodem v protokolu. Žádná nenormalizovaná měřítka (1:1,37). | Sada 30 syntetických dílů (hřídel, deska, příruba, pouzdro, drobný díl, dlouhý díl): ≥ 80 % na A4/A3, všechna měřítka z řady, 0 překryvů. | **P0** |
+| V26-02 | **Detaily.** Malé prvky mají být v detailu ve zvětšeném měřítku, ne zvětšením celého listu. | Automaticky navrhnout detail (kružnice s písmenem, „DETAIL A 5:1“) pro prvky, jejichž kóty se v hlavním měřítku nevejdou (zápichy, drážky, malé rádiusy, závity). Kóty prvku přesunout do detailu. | Hřídel se zápichem 1,1 mm na A4 1:1 → detail 5:1 s kótami zápichu, hlavní pohled bez nahuštěných kót. | **P0** |
+| V26-03 | **Měřítka pohledů na jednom listu.** Různé pohledy mohou mít různé měřítko. | Hlavní měřítko v razítku; pohled s jiným měřítkem má vlastní popis („A–A 2:1“, „DETAIL B 5:1“). **Izometrický náhled menší** (např. 1:2) v rohu listu s popisem měřítka, bez kót. | Popisy měřítek odpovídají skutečnému zobrazení (kontrola zpětným čtením). | P1 |
+| V26-04 | **Promítání – vždy správně.** | Evropské promítání (1. kvadrant, ISO 5456-2) jako výchozí, **značka promítání v razítku**. Pohledy přesně zarovnané v průmětu (půdorys pod nárysem, bokorys vedle). Hlavní pohled = pracovní / nejvíc vypovídající poloha (rotační díl osou vodorovně). Jen nutný počet pohledů. Řezy místo skrytých hran, čára řezu se šipkami a písmeny. Pohled mimo průmět (otočený, pootočený) jen s označením: šipka + písmeno, u pootočení značka otočení a úhel. | Kontrola `výkres kontrola` hlídá: zarovnání pohledů, značku promítání, popis každého řezu, detailu a otočeného pohledu. Test na sadě dílů: 0 porušení. | **P0** |
+| V26-05 | **Povrch – na každém výkrese.** | Drsnost podle ISO 21920-1 / ISO 1302: **obecná drsnost u razítka** (např. Ra 3,2 v závorce se značkou „ostatní“) vždy; funkční plochy (lícované průměry, dosedací plochy, těsnicí plochy) vlastní značku na ploše nebo na vynášecí čáře. Výchozí návrh podle tolerance (H7/h6 → Ra 0,8–1,6; volné → Ra 3,2–6,3), agent může přepsat. Bez údaje o povrchu výkres není HOTOVO. Totéž povrchová úprava / tepelné zpracování, když je zadané. | Každý výkres dílu má obecnou drsnost; každá lícovaná plocha má značku. Kontrola to hlídá. | **P0** |
+| V26-06 | **Úplnost razítka a obecných údajů.** | Vždy: obecné tolerance (ISO 2768-mK nebo ISO 22081), materiál s normou, hmotnost, měřítko, formát, značka promítání, „hrany srazit / ISO 13715“, číslo výkresu, revize, list x/y. Chybějící údaj = „?“ a stav K POTVRZENÍ (R23), ne prázdné pole. | Zpětné čtení razítka: všechna pole vyplněná nebo „?“. | P1 |
+| V26-07 | **Strojařské kótování.** | Kóty od základen (funkční a technologické), ne nahodilé řetězce. Průměry kótovat v řezu nebo podélném pohledu, ne na kružnicích (mimo roztečné). Otvory tabulkou nebo „4× Ø6,6“ u jednoho. Závity, sražení („2×45°“), zápichy podle norem (DIN 509, DIN 76). Žádné kóty na skryté hrany. Tolerované rozměry s úchylkami. Navazuje na Q26-01, Q26-02, Q26-03, N22-07, N22-10. | Etalonová sada (viz V26-09). | P1 |
+| V26-08 | **Čáry, písmo, osy.** | Tloušťky čar podle ISO 128 (obrys tlustě, kóty/osy/šrafy tence, poměr 2:1), osy a středové kříže u všech rotačních prvků a děr, šrafy 45° s různým směrem u sousedních dílů v sestavě, písmo ISO 3098 jedné výšky (3,5 mm kóty, 5 mm popisy pohledů). | Kontrola stylu při zpětném čtení PDF. | P2 |
+| V26-09 | **Etalon a měřítko „gold“.** | Sada 10–15 vzorových výkresů typických dílů nástrojárny (syntetické: hřídel, pouzdro, příruba, deska s dírami, střižník, střižnice, vodicí sloupek, ozubené kolo, svařenec, sestava) nakreslených MNCADem **jedním příkazem** (`výkres auto`). Bodovací kontrola „strojařskost“ (formát, měřítko, promítání, povrch, razítko, detaily, překryvy, kótování od základen) → skóre 0–100. Majitel vzory jednou schválí; pak jsou to zlaté snímky. | `výkres auto` na etalonové sadě ≥ 95 bodů u každého dílu; pod 90 = test spadne. Agent bez znalostí kreslení dostane stejný výsledek. | **P0** |
+| V26-10 | **Výchozí chování pro agenta.** | `výkres auto` (a `předat`) provede vše výše bez dalších parametrů. Návod agentům: jeden příkaz, potom jen opravit, co kontrola vypíše. Kontrola vrací konkrétní příkaz opravy. | Zkouška: agent s pokynem „udělej výkres v MNCADu“ → skóre ≥ 95 bez ručních zásahů. | P1 |
+
+Souvisí: N19-16 (automatické kótování rotačního dílu), N19-19a (technické podmínky), N22-08 (list sestavy), N20-10 (asociativita listů).
+
+### 6.11 Staré testy – co se musí znovu projet (majitel: „chybí tam ty staré testy“)
+
+V rychlém režimu kola 19 běžela jen část testů. Od vlny 24 navíc několik závěrečných kroků stop nikdy nedoběhlo. Vše níže se pouští na **jednom buildu aktuální verze**, výsledky do tabulky v `PREDANI-CAD.md` (test → prošel / spadl / přeskočen + důvod). Nic se nesmí vypínat ani přeskakovat, aby bylo zeleno.
+
+1. **Celý vitest 2×** (790 souborů, 8 822 testů) – druhý průchod kvůli nestálým testům.
+2. **Všechna e2e** (`website/e2e/*.cjs`, 100+ skriptů), ne jen `cad-cli` a `cad-w25-gui`: `cad-w24*` (vlna 24 kola r3–r11, ux, live), `cad-w25*`, `cad-agent-drawing`, `cad-w12-parts`, `cad-w7-drawing`, `cad-w13-ui`, `cad-engine-parity`, sdílení (`share*`), živá relace `cad-w24r5-live*` (3 prohlížeče), mobil.
+3. **Akceptace** `scripts/cad-acceptance.mjs` (GitHub `acceptance`) a test dokumentace (ukázky v návodu se opravdu spouštějí).
+4. **Parita web × CLI** a zlaté snímky korpusu výkresů a exportů; přehrání sad `xv` (STEP koule/kužel/torus, pružina, šnekové soukolí).
+5. **Rejstříky vlny 24** (QA3 293, W24 464, TEXT/GUI 261 řádků „uzavřeno“): namátkově 10 % přehrát, zda uzavření drží po kolech 16–19.
+6. **Nedoběhlé závěry stop** (v seznamu úkolů zůstaly rozdělané): int4 a int5 (e2e všech skriptů + konečný vitest), k9 (sedlo/osazení/obrys/okna), k12, K13 (L9 klíče epochy, L3 panely, OPP-1…14 bezpečnost živé relace, live-opp store.php a prohlížeč), vr/vr2 (R8 šikmá díra/kužel, tolerance R9–R11, R18), x3a (Coonsova záplata, G0 výplň), ux2 (U1, U7, U12 značka svaru), o/p (R19 zpětné čtení, R18 závorky, R21/R20, panel Kontrola podle předlohy), qr7, závity M100 + vlastní, strukturovaná tolerance C8, audit R9–R11 + brána exportu, GUI nabídka uložení. U každého ověřit proti kódu: hotovo (odškrtnout) / zbývá (převést do stopy vlny 26).
+7. **Přejímací testy agentů** P0–01 … P1–06 (kolo 19), M1 (24 bodů, M26-06), AG1-01…19.
+8. **Syntetická A/B a regrese z balíků agentů 3–6** (STEP A/B/33/34, šikmé otvory R2, řešič 30/104 kroků, šrafa po zrcadlení, zóny rámečku) – převést na trvalé testy v repu se syntetickými daty.
+9. **Brána výkonu** (kap. 5) včetně `cad-perf-orbit` 300 dílů.
+10. **Ostrý web**: po každém nasazení kouřový test na `www.mnastrojarna.cz/cad` (verze, `?ping`, otevření ukázky, krátký odkaz + QR, živá relace, odeslání zkušebního hlášení `test.synthetic` → M26-09).
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
 |---|---|---|---|
-| 1 | Testy nasazené verze (6.3) + opravná verze | ověření 26 | 1–2 dny |
+| 1 | Testy nasazené verze (6.3) a **všechny staré testy (6.11)** + opravná verze | ověření 26 | 2–4 dny |
 | 1a | Rychlé dokumentační body M26-03, M26-07 a oprava kroku verze M26-02 | dokumentace | 0,5 dne |
 | 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02, N21-01, N22-01; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, N20-03, 04, 07, 08, N21-02, 03, 05; P2 N21-04 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 5–7 dní |
 | 2 | **HNED, souběžně s krokem 1:** A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
@@ -310,6 +344,7 @@ Zdroj: zpráva a dva reporty od majitele + fronta Supabase. Sestava 422 výskyt�
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
 | 5 | A5 + A7 + A8 (stream STEP, kolize nad sítěmi, víc jader; dokončí N19-02/04) + N22-03 (kolize všech dvojic, průběžné výsledky), N22-13, N22-14 (hlídač pádu, obnovitelná dávka). **Přejímka: syntetická sestava 422 výskytů / 266 vazeb / 24 pohonů projde pohybem, kolizemi, jedním STEP i listem A0 bez kódu 137.** | výkon-d | 1,5–2 týdny |
 | 6 | výkres 26 (N19-16, 19a, 20) + AG1 zbytky | výkres | souběžně s 3–5 |
+| 6 | **Strojařský výkres „top gold“ (6.10):** P0 V26-01, 02, 04, 05, 09; P1 V26-03, 06, 07, 10; P2 V26-08. Spojit s Q26-01..03 a N19-16. | výkres-gold | souběžně s výkonem, 1,5–2 týdny |
 | 6a | Pohyb a tolerance z 6.9: N22-02, 04, 05, 06, 07, 08; P2 N22-09..12, 15 | pohyb + výkres sestavy | souběžně, 1 týden |
 | 6b | M26-01 živé sdílení s agentem, M26-04 vzorce, M26-05 QR nad 200 MB, M26-06 M1, M26-08, M26-09 | agent-live + drobnosti | souběžně s 3–5, 1 týden |
 | 7 | B1 Memory64 průzkum → stavba | jádro | souběžně od kroku 3, 1–2 týdny |
