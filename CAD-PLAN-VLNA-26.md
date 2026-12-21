@@ -241,13 +241,35 @@ Rozbor 20. 12. 2026. Stará hlášení jsou označená `triaged`. Nová (20. 12.
 | Q26-13 | U velké sestavy přišel STOP kvůli názvům a razítku až po 1 880 s výpočtu. | výkres sestavy | Názvy a razítko kontrolovat před výpočtem geometrie. | P2 |
 | Q26-14 | Drobnosti: lícování m6 (kolíky) hlášeno jako nepřednostní, v přísném režimu STOP (`drawing-tolrules.ts:147`); `řez ano` nefunguje (`agent-drawing.ts:237`, má dát řez středem nebo osou); zápis `řez XZ Y=-7` (`drawing-agent.ts:920-935`, section-legacy); materiál HSS-E-PM chybí v databázi; razítko s materiálem „?“ dá ⚠ (`material-designation.ts:69`); bod mimo pohled → rada „myslel jste opačné znaménko Y?“; `job.active` → rada „jedna zakázka na `--out`“. | viz text | Každá je malá oprava s jedním testem. | P3 |
 
+### 6.8 Hlášení agenta 5 – kontrolní výkresy 1:1 ke stejnému dílu (`0.1.0-ed4bb94c`, 20. 12. 2026)
+
+Zdroj: ZIP od majitele (7 listů 2D, 176 kót porovnaných s modelem; zákaznická data jen lokálně). Agent ručně potvrdil 133 kót měřením a 11 výpočtem, 9 rozdílů, 21 otevřených. Vestavěná automatika ale selhala.
+
+**Duplicity s plánem (nic nového, jen další doklad):**
+- čísla zón rámečku jako kóty (P1–P44, 198 rozporů) = **N20-01**;
+- tolerance z rámečku jako délka = **N20-02**;
+- `export=unchecked` doporučí `výkres ověřit výstup pdf`, který 2D odmítne = **N20-03**;
+- listy 2D se po změně modelu nepřepočítají = **N20-10**;
+- popisek malého úhlu těsně mezi čarami = **Q26-02** (překryvy);
+- místní poznámka s tolerancí odmítnutá jako údaj razítka = **Q26-04 / Q26-10**.
+
+**Nové nálezy:**
+
+| ID | Problém | Co udělat a test | Priorita |
+|---|---|---|---|
+| N21-01 | **Kontrolní výkres z předlohy nevznikne:** MNCAD nespáruje žádný pohled předlohy s modelem nad 50 %. Protokol pak má 0 shod a 341 „chybějících“ položek. Přední pohled pokrytí 11,9 %. Řezy a detaily mají vlastní měřítko a výběr, automatika je páruje jako celé pohledy. | Párovat pohledy po jednom: detekce rámečku pohledu, vlastní měřítko (z popisu „M 2:1“ nebo odhadem), řez proti řezu modelu, detail proti výřezu. Když spárování selže, protokol nesmí tvrdit „341 chybí“: výsledek „nespárováno“ s nabídkou ručního přiřazení pohledu (`předloha pohled 1.2 = řez A-A`). Test: syntetická předloha s pohledem, řezem a detailem 2:1 → všechny spárované nad 80 %. | **P0** |
+| N21-02 | **Skupiny otvorů nesedí:** kóta uvádí 16× Ø13, kontrola pracuje se skupinou 15× Ø13 a jednu plochu (F138) bez vysvětlení vynechá. Prvky neviditelné v pohledu se míchají s viditelnými. Navazuje na Q26-01. | U skupiny vypsat zahrnuté plochy a důvod vynechání každé. Neviditelné prvky oddělit. Počet v kótě = počet ve skupině. Test: 16 šikmých otvorů na kružnici → kóta i kontrola 16×. | P1 |
+| N21-03 | **Poznámky a odkazy se počítají za celý projekt**, ne po listech. Limit (5 poznámek, 8 popsaných odkazů) pak blokuje projekt se 7 listy. | Počítat po listech / rozvrženích. Do návodu příklad projektu s více formáty. Test: 7 rozvržení po 3 poznámkách → bez limitu. Souvisí s Q26-10. | P1 |
+| N21-04 | **Popisek poloměru nesouhlasí se skutečným obloukem:** oblouk třemi body dal R6,1881, odkaz psal R6, MNCAD neupozornil. | Kontrola výkresu: text odkazu R/Ø porovnat se skutečnou geometrií oblouku a při rozdílu nad zaokrouhlení varovat. Návod: jak ověřit oblouk po rozložení kopie křivky. Test: oblouk R6,19 s odkazem „R6“ → varování. | P2 |
+| N21-05 | **Šrafa se ztratí po zrcadlení a přesunu:** u řezů na třech listech po přesunu zrcadlené šrafy do společného projektu zmizelo šrafování dolní poloviny. Opakovaný tisk chybu zopakoval (je tedy v datech, ne v tisku). | Zrcadlení a přesun šrafy musí přenést hranice i vzor (orientace smyček po zrcadlení!). Test: šrafa → zrcadlit → přesunout do jiného dokumentu → plocha šrafy stejná, tisk ji obsahuje. | **P1** |
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
 |---|---|---|---|
 | 1 | Testy nasazené verze (6.3) + opravná verze | ověření 26 | 1–2 dny |
 | 1a | Rychlé dokumentační body M26-03, M26-07 a oprava kroku verze M26-02 | dokumentace | 0,5 dne |
-| 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, N20-03, 04, 07, 08 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 4–5 dní |
+| 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02, N21-01; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, N20-03, 04, 07, 08, N21-02, 03, 05; P2 N21-04 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 5–7 dní |
 | 2 | **HNED, souběžně s krokem 1:** A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
 | 3 | A1 + A2 + A3 (mezipaměť, odlehčený režim, instance) | výkon-b | 1 týden |
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
