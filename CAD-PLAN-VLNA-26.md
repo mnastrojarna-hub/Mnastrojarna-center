@@ -355,6 +355,21 @@ Cíl: uživatel si MNCAD přidá do svého AI asistenta jedním klikem nebo jedn
 
 **Poznámka k ověření:** pravidla obchodů a formáty pluginů (Claude, ChatGPT, Gemini) se rychle mění. Před implementací každého bodu ověřit aktuální dokumentaci výrobce; podle ní upravit formát manifestu a postup zařazení do adresáře. Zveřejnění v cizím obchodě je krok navenek → vždy se souhlasem majitele (účet, název, popis, podmínky).
 
+### 6.13 Grafika tlačítek a vzhled aplikace (požadavek majitele 21. 12. 2026)
+
+Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000. Každé tlačítko má mít špičkovou 3D ikonu, která ukazuje, co funkce dělá, s barvami.
+
+| ID | Co | Jak | Hotovo, když | Priorita |
+|---|---|---|---|---|
+| UI26-01 | **Inventura a návrh stylu** | Soupis všech tlačítek a ikon CADu (pásy nástrojů, panely, kontextová menu, mobil; odhad 300–500). Návrh jednotného stylu ve 3 variantách na 12 vzorových ikonách (vysunutí, rotace, díra, zaoblení, pole, skica-úsečka, kóta, řez, vazba souosost, měření, export, výkres): izometrické 3D těleso s jemným stínem a přechodem, **výsledek operace zvýrazněný barvou** (přidaný materiál zeleně, odebraný červeně – korporátní `#E03930`, reference modře, základ šedě/antracit `#272425`). Čitelné v 20, 24, 32 a 48 px, ve světlém i tmavém režimu. | Majitel vybere jednu variantu z náhledu (stránka se všemi 12 ikonami ve všech velikostech a režimech). | **P1** (rozhodnutí majitele) |
+| UI26-02 | **Sada ikon** | Všechny ikony ve vybraném stylu jako SVG (vektor, ostré na každém displeji, malá velikost, bez licenčních omezení – vlastní tvorba). Jednotná mřížka, úhel pohledu, směr světla a paleta. Ikona ukazuje „před → po“ tam, kde to pomáhá (zaoblení hrany, skořepina, zrcadlení). Barevné rodiny podle skupin: modelování, skica, sestava, výkres, měření a kontrola, soubory. | 100 % tlačítek má novou ikonu; žádná stará ani obecná náhradní ikona. Test v CI: každý příkaz v registru má ikonu ze sady. | P1 |
+| UI26-03 | **Tlačítka a pásy** | Nový vzhled tlačítek: velká ikona + popisek u hlavních funkcí, malé u vedlejších; stavy (najetí, stisk, aktivní nástroj, nedostupné) s jemnou animací; skupiny s nadpisy; rozbalovací varianty funkce. Bohatá nápověda po najetí: název, zkratka, jedna věta a **malý animovaný náhled** toho, co funkce udělá. | Pás nástrojů vypadá jako současný profesionální CAD; e2e snímky světlý/tmavý, PC/mobil. | P1 |
+| UI26-04 | **Celkový vzhled** | Sjednotit barvy, zaoblení, stíny, písmo (Roboto), odstupy podle logomanuálu a designu SaaS (Linear, Raycast). Strom prvků, panely vlastností, dialogy, stavový řádek, pohledová kostka a 3D scéna (pozadí s přechodem, kvalitní stínování modelu, hrany, okolní stín). | Kontrola kontrastu (WCAG AA), jednotné komponenty; snímky před/po schválí majitel. | P2 |
+| UI26-05 | **Výkon a přístupnost** | Ikony v jednom sprite / komponentách, žádné zpomalení načtení (cíl: sada ≤ 300 kB komprimovaně). Popisky pro čtečky, ovládání klávesnicí beze změny. Dotykové cíle ≥ 44 px na mobilu. | Čas načtení se nezhorší (brána výkonu), testy přístupnosti zelené. | P2 |
+| UI26-06 | **Dokumentace** | Ikony použít i v návodu, taháku a na stránce pro asistenty (PL26-08), aby uživatel funkci poznal. | Návod generuje ikony ze stejné sady. | P3 |
+
+**Postup:** nejdřív UI26-01 (pár dní, 3 varianty na 12 ikonách) → majitel vybere → teprve pak celá sada. Tím se nevyrobí 400 ikon ve stylu, který se nelíbí. Funkce a rozložení se nemění, mění se jen vzhled; e2e testy hledají prvky podle popisků, ne podle obrázků.
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
@@ -369,6 +384,7 @@ Cíl: uživatel si MNCAD přidá do svého AI asistenta jedním klikem nebo jedn
 | 6 | výkres 26 (N19-16, 19a, 20) + AG1 zbytky | výkres | souběžně s 3–5 |
 | 6 | **Strojařský výkres „top gold“ (6.10):** P0 V26-01, 02, 04, 05, 09; P1 V26-03, 06, 07, 10; P2 V26-08. Spojit s Q26-01..03 a N19-16. | výkres-gold | souběžně s výkonem, 1,5–2 týdny |
 | 6c | **Pluginy do asistentů (6.12):** P1 PL26-05 (sjednocený MCP), PL26-01 (Claude Code), PL26-02 (Claude Desktop), PL26-03 (Codex/ChatGPT místně); P2 PL26-04 (Gemini CLI), PL26-06, 08; P3 PL26-07 po C2 | pluginy | souběžně, 1 týden (P1), další týden (P2) |
+| 6d | **Grafika tlačítek (6.13):** UI26-01 návrh 3 variant → výběr majitele → UI26-02, 03 celá sada a pásy; P2 UI26-04, 05 | grafika | návrh 2–3 dny, po výběru 1,5–2 týdny souběžně |
 | 6a | Pohyb a tolerance z 6.9: N22-02, 04, 05, 06, 07, 08; P2 N22-09..12, 15 | pohyb + výkres sestavy | souběžně, 1 týden |
 | 6b | M26-01 živé sdílení s agentem, M26-04 vzorce, M26-05 QR nad 200 MB, M26-06 M1, M26-08, M26-09 | agent-live + drobnosti | souběžně s 3–5, 1 týden |
 | 7 | B1 Memory64 průzkum → stavba | jádro | souběžně od kroku 3, 1–2 týdny |
