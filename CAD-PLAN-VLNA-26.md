@@ -263,18 +263,54 @@ Zdroj: ZIP od majitele (7 listů 2D, 176 kót porovnaných s modelem; zákaznick
 | N21-04 | **Popisek poloměru nesouhlasí se skutečným obloukem:** oblouk třemi body dal R6,1881, odkaz psal R6, MNCAD neupozornil. | Kontrola výkresu: text odkazu R/Ø porovnat se skutečnou geometrií oblouku a při rozdílu nad zaokrouhlení varovat. Návod: jak ověřit oblouk po rozložení kopie křivky. Test: oblouk R6,19 s odkazem „R6“ → varování. | P2 |
 | N21-05 | **Šrafa se ztratí po zrcadlení a přesunu:** u řezů na třech listech po přesunu zrcadlené šrafy do společného projektu zmizelo šrafování dolní poloviny. Opakovaný tisk chybu zopakoval (je tedy v datech, ne v tisku). | Zrcadlení a přesun šrafy musí přenést hranice i vzor (orientace smyček po zrcadlení!). Test: šrafa → zrcadlit → přesunout do jiného dokumentu → plocha šrafy stejná, tisk ji obsahuje. | **P1** |
 
+### 6.9 Hlášení agenta 6 – velká sestava nástroje, revize 11 (`0.1.0-ed4bb94c`, 20.–21. 12. 2026)
+
+Zdroj: zpráva a dva reporty od majitele + fronta Supabase. Sestava 422 výskytů, 266 vazeb, 24 pohonů, 203 dílů, 210 stran výkresů. Zákaznická data jen lokálně. Agent potvrdil 412 ID hlášení; ve frontě je z této verze 431 hlášení `new` (350 z 6.7 + 81 nových do 21. 12. 00:12 UTC, stejné typy, navíc `motion.motor-limit` 4×).
+
+**Závěr agenta (shodný s rozhodnutím majitele 2.4):** nejvíc práce dnes stojí (1) stabilita velkých sestav, (2) automatické dokončování výkresů, (3) pokračování po chybě od posledního ověřeného výsledku.
+
+**Duplicity s plánem (další doklad, zvyšuje prioritu):**
+- kód 137 u celé sestavy (pohyb, STEP, kolize, list A0) = **N19-02, N19-04, N20-09, A8, B5**. Nově potvrzeno i u **statického** exportu 422 výskytů (459 s, z toho 228 s převod do STEP); 14 podsestav zvlášť projde;
+- `export=unchecked` po ověřených výstupech (382/382 kót, 105/105 řádků) = **Q26-07**;
+- překryvy kót, soustředné průměry, střed oblouku, doplnění kót = **Q26-01, 02, 03**;
+- `řez ano`, znaménko řezu XZ, m6 mimo přednostní uložení = **Q26-14**;
+- limit poznámek na společném listu = **N21-03 / Q26-10**;
+- pokračování po chybě = **N20-06**;
+- označení pozice typu „C01“ spustí posouzení materiálu = pravděpodobná příčina **Q26-04** (klasifikátor má rozlišit pozici kusovníku a materiál).
+
+**Nové nálezy:**
+
+| ID | Problém | Co udělat a test | Priorita |
+|---|---|---|---|
+| N22-01 | **Pohybový řešič selže, když se motor otočí o víc než 180° za krok.** Stejná sestava (89 výskytů, 55 vazeb, 11 pohonů): 30–103 kroků dá 20–40 konfliktů vazeb a `motion.motor-limit`, od 104 kroků 0. Hranice přesně odpovídá 180°/krok. Hypotéza: volba větve úhlu / interpolace. | Úhel pohonu vést spojitě (rozbalený), ne modulo. Automatické mezikroky podle úhlové rychlosti (nejvýš např. 90°/krok). Test: syntetický motor 3 888°/s s vazbou souososti, 30 kroků → 0 konfliktů, stejné polohy jako u 240 kroků. | **P0** |
+| N22-02 | **Extrémy zdvihu se nevzorkují:** při 104 krocích vyjde zdvih 79,739 místo 80 mm. | Do časové osy vždy přidat okamžiky extrémů každého pohonu (maxima, minima, zlomy profilu). Test: zdvih 80 mm při libovolném počtu kroků → hlášeno 80. | P1 |
+| N22-03 | **Kolize velké sestavy bez výsledku:** běh skončí po ~410 s bez verdiktu; v částečném režimu 402 neprokázaných úseků; z 88 831 dvojic má doloženou kontrolu jen 29 342. | Výsledky ukládat průběžně. Export tabulky: dvojice, čas od–do, nejmenší mezera, důvod ukončení. Pokračovat jen v neurčených úsecích. Rozlišit technologický kontakt, kolizi a nevyhodnocenou dvojici. Vypsat nepokryté dvojice a pokrytí v %. Navazuje na A7 (kolize nad sítěmi) – cíl: všech 88 831 dvojic v jednom běhu. | **P0** (součást výkonu) |
+| N22-04 | **Výběr pohybové skupiny:** při rozdělení sestavy na skupiny se ztratí vazby působící opačným směrem (valení); díl pak stojí a kontrola je neplatná. | Výběr skupiny uzavřít obousměrně podle typu vazby. Před kontrolou porovnat trajektorii každého tělesa skupiny s celou sestavou a při rozdílu varovat. | P1 |
+| N22-05 | **Kontrola tolerancí tvrdí „nemá funkční rozměry“**, i když kóta má ručně přidanou toleranci (h6). Prázdný rozsah vypadá jako úspěch. | Vypsat počty: tolerované, funkční, převzaté, skutečně kontrolované. Prázdný rozsah = varování. U dvojic (střižník × střižnice) min/max vůle včetně polohy. | P1 |
+| N22-06 | **Pravidlo R10 zamítá číselnou toleranci na průměru** (Ø5,4 ±0,005 u střižného otvoru, Ø6 +0,012/+0,004). Pro průstřih je číselná tolerance správně. | Rozlišit funkci otvoru: průstřih, vedení, uložení. Doložená výjimka u konkrétní kóty s viditelným stavem (platí i pro m6). | P1 |
+| N22-07 | **Poloha souosého vývrtu v řezu se hlásí jako duplicita** vnějšího průměru (stejné číslo, jiný význam). Naopak u jiného dílu vznikla skutečná duplicita řetězce po doplnění. | Odlišit souosost prvku od číselné rovnosti délky. Doplnění kót ověřit na kopii, než se nabídne. Test: díl se souosými dutinami → 0 falešných duplicit. | P1 |
+| N22-08 | **Celkový list A0 sestavy:** po 586 s skončí na 28 nepřipojených výkresech a 21 překryvech (čára přes balónek 15×, přes kotvu pozice 6×). | Automaticky připojit aktuální listy dílů s kontrolou geometrické shody. Pozice rozdělit podle podsestav a pohledů před vykreslením. Balónky rozmístit bez křížení. Při `drawing.asm-incomplete` nabídnout označený náhled „jen pro kontrolu“ se seznamem chybějících dílů; výrobní vydání dál zakázat. | P1 |
+| N22-09 | **Stejný díl ve více polohách** (12 montážních poloh, zrcadlení): výkres v souřadnicích sestavy má vzdálený střed oblouku; chybí vazba všech pozic na jeden výkres. | Rozpoznat stejný díl při otočení, zrcadlený hlásit zvlášť, kreslit v lokální orientaci, všechny pozice navázat na jeden list. | P2 |
+| N22-10 | **Rezerva pro mezní úchylky:** tolerance se nevejdou, pomůže až větší formát (A1, A0). | Místo pro text tolerance počítat už při prvním rozmístění; formát navrhnout automaticky. | P2 |
+| N22-11 | **Diagramy pohybu:** popis os a legenda se počítají do limitu poznámek. Chybí volba kanálů z pohybového CSV, rozbalení úhlu a společný kurzor. | Popisy grafu oddělit od poznámek. Příkaz `pohyb diagram kanály …`. | P2 |
+| N22-12 | **Porovnání s modelem dodavatele** funguje (odhalilo +25 % a −15 % objemu). Chybí jako povinná kontrola nakupovaných dílů. | Kontrola nakupovaného dílu: revize, kód, odkaz, orientace, rozdíl připojovacích ploch (objem sám nestačí). | P2 |
+| N22-13 | **Hlášení pádu 137:** proces je zabit dřív, než odešle frontu. | Samostatný hlásicí proces (hlídač), který po zmizení hlavního procesu odešle hlášení s poslední fází, výskytem a pamětí WASM i procesu. Souvisí s N20-07, N20-09. | P1 |
+| N22-14 | **Obnovitelný dávkový příkaz:** jedna dávka přes mnoho dílů; při chybě položku izoluje, pokračuje další a vrátí soupis vyrobených dokumentů, nesplněných podmínek a ID hlášení. Rozhodnutí o výrobě zůstává zvlášť. | `mncad davka` (nebo `run --each`) s kontrolními body. Rozšiřuje N20-06 a B5. | P1 |
+| N22-15 | **Návod na npm:** chybí malý příklad od sestavy přes výkresy po protokol; řez XZ s fyzickou souřadnicí; soustředné oblouky s poloměrem; pokračování po `--open` (agent zakládal už aktivní zakázku → `job.active`); připojení další poznámky (druhá nahradí první); rozdíl uložení × ověření exportu × kontrola tolerancí × výrobní schválení; otevření stromu podkladů bez přepisování cest. Poznámka o 61 znacích dostane ✗ `note-style` – zvážit limit délky řádku. | Doplnit návod a příklady (testované testem dokumentace). | P2 |
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
 |---|---|---|---|
 | 1 | Testy nasazené verze (6.3) + opravná verze | ověření 26 | 1–2 dny |
 | 1a | Rychlé dokumentační body M26-03, M26-07 a oprava kroku verze M26-02 | dokumentace | 0,5 dne |
-| 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02, N21-01; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, N20-03, 04, 07, 08, N21-02, 03, 05; P2 N21-04 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 5–7 dní |
+| 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02, N21-01, N22-01; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, N20-03, 04, 07, 08, N21-02, 03, 05; P2 N21-04 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 5–7 dní |
 | 2 | **HNED, souběžně s krokem 1:** A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
 | 3 | A1 + A2 + A3 (mezipaměť, odlehčený režim, instance) | výkon-b | 1 týden |
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
-| 5 | A5 + A7 + A8 (stream STEP, kolize nad sítěmi, víc jader; dokončí N19-02/04) | výkon-d | 1–1,5 týdne |
+| 5 | A5 + A7 + A8 (stream STEP, kolize nad sítěmi, víc jader; dokončí N19-02/04) + N22-03 (kolize všech dvojic, průběžné výsledky), N22-13, N22-14 (hlídač pádu, obnovitelná dávka). **Přejímka: syntetická sestava 422 výskytů / 266 vazeb / 24 pohonů projde pohybem, kolizemi, jedním STEP i listem A0 bez kódu 137.** | výkon-d | 1,5–2 týdny |
 | 6 | výkres 26 (N19-16, 19a, 20) + AG1 zbytky | výkres | souběžně s 3–5 |
+| 6a | Pohyb a tolerance z 6.9: N22-02, 04, 05, 06, 07, 08; P2 N22-09..12, 15 | pohyb + výkres sestavy | souběžně, 1 týden |
 | 6b | M26-01 živé sdílení s agentem, M26-04 vzorce, M26-05 QR nad 200 MB, M26-06 M1, M26-08, M26-09 | agent-live + drobnosti | souběžně s 3–5, 1 týden |
 | 7 | B1 Memory64 průzkum → stavba | jádro | souběžně od kroku 3, 1–2 týdny |
 | 8 | B2–B5 GB sestavy | výkon-e | 1,5 týdne po kroku 5 |
