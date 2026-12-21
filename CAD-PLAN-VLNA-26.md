@@ -332,6 +332,29 @@ V rychlém režimu kola 19 běžela jen část testů. Od vlny 24 navíc několi
 9. **Brána výkonu** (kap. 5) včetně `cad-perf-orbit` 300 dílů.
 10. **Ostrý web**: po každém nasazení kouřový test na `www.mnastrojarna.cz/cad` (verze, `?ping`, otevření ukázky, krátký odkaz + QR, živá relace, odeslání zkušebního hlášení `test.synthetic` → M26-09).
 
+### 6.12 Pluginy MNCADu do Claude, ChatGPT a Gemini (požadavek majitele 21. 12. 2026)
+
+Cíl: uživatel si MNCAD přidá do svého AI asistenta jedním klikem nebo jedním příkazem a pak jen napíše „nakresli v MNCADu…“. Žádné ruční stahování kitu, kopírování návodů ani zipů.
+
+**Co už existuje:** balík `mncad` na npm (CLI + MCP server `mncad mcp`), kit pro agenty ve `website/public/cad/agent-kit/` (claude, chatgpt, codex: návody, háky, skill), `llms.txt`, `schema-pro-ai.md`. Chybí zabalení do podoby, kterou obchody a aplikace asistentů umějí nainstalovat.
+
+**Zásadní rozdíl dvou cest:**
+- **Místní plugin** (asistent běží na počítači uživatele nebo ve vlastním sandboxu a spustí `npx mncad`): výpočet běží u uživatele, nic nestojí, jde hned. Hodí se pro Claude Code, Claude Desktop, Codex, Gemini CLI.
+- **Vzdálený plugin** (asistent v prohlížeči nebo mobilu volá náš server přes internet): potřebuje veřejný server MCP/HTTPS, který umí počítat geometrii. To Hosting90 ani Supabase Edge Functions neumějí → vyžaduje výpočetní server (C2) nebo lehkou variantu bez geometrie. Hodí se pro ChatGPT (aplikace/konektory), claude.ai v prohlížeči, Gemini v prohlížeči.
+
+| ID | Co | Jak | Hotovo, když | Priorita |
+|---|---|---|---|---|
+| PL26-01 | **Plugin pro Claude Code** | Zabalit kit jako plugin (manifest, skill „mncad“, háky Stop/zakázka, MCP server `npx -y mncad mcp`, příkazy `/mncad-start`, `/mncad-predat`). Vlastní marketplace v repu (`.claude-plugin/marketplace.json`), instalace jedním příkazem. | Čistý počítač: přidat marketplace → nainstalovat plugin → „nakresli desku 100×60×10 s dírou Ø8 a udělej výkres“ → HOTOVO s odkazem a QR, háky aktivní. E2e test instalace v CI. | **P1** |
+| PL26-02 | **Rozšíření pro Claude Desktop** | Balíček rozšíření pro Desktop (místní MCP server z npm, bez ručního JSON). Podepsaný, s ikonou a popisem; později žádost o zařazení do adresáře rozšíření. | Dvojklik → nainstalováno → nástroje MNCADu v chatu, stejný příklad projde. | P1 |
+| PL26-03 | **Codex a ChatGPT místně** | Codex: `AGENTS-mncad.md` + skill + MCP v konfiguraci, instalační příkaz `npx mncad kit install codex`. ChatGPT agent / sandbox: návod „nainstaluj `mncad` z npm“ + jeden soubor s pravidly (dnes to agenti dělají ručně ze zipu). | `npx mncad kit install <claude|codex|gemini>` nastaví vše a vypíše kontrolu. | P1 |
+| PL26-04 | **Gemini CLI** | Rozšíření pro Gemini CLI (manifest s MCP serverem `npx -y mncad mcp` + kontextový soubor s pravidly). Doplnit složku `agent-kit/gemini`. | Stejný příklad projde v Gemini CLI. | P2 |
+| PL26-05 | **Sjednocený MCP server** | Aby všechny pluginy dělaly totéž: MCP nástroje pokrývají celou zakázku (start, zadání, run, výkres auto, kontrola, předat, sdílet + QR, odpověď, report, **live** – M26-01). Popisy nástrojů krátké a jednoznačné, výstupy strukturované. Pravidla (R23, R24, zákaz obcházení) vynucuje server, ne text návodu. | Test: tentýž scénář přes MCP v Claude, Codexu a Gemini dá stejný protokol. | **P1** (základ pro vše ostatní) |
+| PL26-06 | **Vzdálený MCP – lehká varianta** | Veřejný MCP server bez geometrie (např. Supabase Edge Function): dokumentace a tahák, kontrola zápisu skriptu, stav zakázky, sdílené odkazy, hlášení. Geometrii dál počítá uživatel v prohlížeči: server vrátí odkaz „otevřít a přepočítat v MNCADu“ se skriptem. | claude.ai i ChatGPT (konektor) umí připravit skript a vrátit odkaz, který se v prohlížeči sám přepočítá a zobrazí. | P2 |
+| PL26-07 | **Vzdálený MCP – plná varianta** | Server s nativním výpočtem (C2): asistent v prohlížeči nebo mobilu vymodeluje, udělá výkres a vrátí PDF/STEP a odkaz. Přihlášení (OAuth), limity, mazání dat. Až potom žádost o zařazení do adresáře aplikací ChatGPT a konektorů Claude; Gemini podle toho, co bude v té době nabízet. | Jen po rozhodnutí o serveru (brána 2.3) a souhlasu s náklady. | P3 (závisí na C2) |
+| PL26-08 | **Viditelnost a údržba** | Stránka „MNCAD pro AI asistenty“ na webu (tlačítka instalace pro každý asistent, QR), odkazy v `llms.txt` a README na npm. Verze pluginů = verze `mncad` (vydává stejný krok jako npm). Test instalace každého pluginu v CI při vydání. | Po vydání nové verze se pluginy aktualizují samy nebo jedním příkazem; stránka ukazuje aktuální verzi. | P2 |
+
+**Poznámka k ověření:** pravidla obchodů a formáty pluginů (Claude, ChatGPT, Gemini) se rychle mění. Před implementací každého bodu ověřit aktuální dokumentaci výrobce; podle ní upravit formát manifestu a postup zařazení do adresáře. Zveřejnění v cizím obchodě je krok navenek → vždy se souhlasem majitele (účet, název, popis, podmínky).
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |
@@ -345,6 +368,7 @@ V rychlém režimu kola 19 běžela jen část testů. Od vlny 24 navíc několi
 | 5 | A5 + A7 + A8 (stream STEP, kolize nad sítěmi, víc jader; dokončí N19-02/04) + N22-03 (kolize všech dvojic, průběžné výsledky), N22-13, N22-14 (hlídač pádu, obnovitelná dávka). **Přejímka: syntetická sestava 422 výskytů / 266 vazeb / 24 pohonů projde pohybem, kolizemi, jedním STEP i listem A0 bez kódu 137.** | výkon-d | 1,5–2 týdny |
 | 6 | výkres 26 (N19-16, 19a, 20) + AG1 zbytky | výkres | souběžně s 3–5 |
 | 6 | **Strojařský výkres „top gold“ (6.10):** P0 V26-01, 02, 04, 05, 09; P1 V26-03, 06, 07, 10; P2 V26-08. Spojit s Q26-01..03 a N19-16. | výkres-gold | souběžně s výkonem, 1,5–2 týdny |
+| 6c | **Pluginy do asistentů (6.12):** P1 PL26-05 (sjednocený MCP), PL26-01 (Claude Code), PL26-02 (Claude Desktop), PL26-03 (Codex/ChatGPT místně); P2 PL26-04 (Gemini CLI), PL26-06, 08; P3 PL26-07 po C2 | pluginy | souběžně, 1 týden (P1), další týden (P2) |
 | 6a | Pohyb a tolerance z 6.9: N22-02, 04, 05, 06, 07, 08; P2 N22-09..12, 15 | pohyb + výkres sestavy | souběžně, 1 týden |
 | 6b | M26-01 živé sdílení s agentem, M26-04 vzorce, M26-05 QR nad 200 MB, M26-06 M1, M26-08, M26-09 | agent-live + drobnosti | souběžně s 3–5, 1 týden |
 | 7 | B1 Memory64 průzkum → stavba | jádro | souběžně od kroku 3, 1–2 týdny |
