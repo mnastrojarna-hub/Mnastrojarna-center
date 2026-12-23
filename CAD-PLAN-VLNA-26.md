@@ -207,7 +207,7 @@ Kontrola všech dřívějších požadavků proti kódu a plánům. Hotové věc
 
 ### 6.7 Fronta Supabase: kolo 16 (391 hlášení, `e8fa747a`) proti kolu 19 (350 hlášení, `ed4bb94c`)
 
-Rozbor 20. 12. 2026. Stará hlášení jsou označená `triaged`. Nová (20. 12. 23:08–23:41 UTC) čekají jako `new`, opraví je čtvrteční úloha podle tohoto seznamu.
+Rozbor 20. 12. 2026. Stará hlášení jsou označená `triaged`. Nová (20. 12. 23:08–23:41 UTC) čekají jako `new`, opraví je čtvrteční úloha podle tohoto seznamu. **Stav fronty 23. 12.: 434 hlášení `new` z `ed4bb94c` (431 z CLI do 21. 12. 00:12 UTC, 3 z prohlížeče 21. 12. večer – Q26-15). Od 21. 12. 22:40 UTC nic nového.**
 
 **Zabralo (hlídat regresí):**
 - `out.reload-invalid` 7 → 0 (N19-03);
@@ -240,6 +240,7 @@ Rozbor 20. 12. 2026. Stará hlášení jsou označená `triaged`. Nová (20. 12.
 | Q26-12 | Úhel ve 2D se tiše zaokrouhlí (22,5° → 23°). | `draft/annot/dimstyle.ts:31` (`dimadec: 0`), `:180` | Varovat při změně hodnoty, nebo vzít výchozí z `dimdec`. | P2 |
 | Q26-13 | U velké sestavy přišel STOP kvůli názvům a razítku až po 1 880 s výpočtu. | výkres sestavy | Názvy a razítko kontrolovat před výpočtem geometrie. | P2 |
 | Q26-14 | Drobnosti: lícování m6 (kolíky) hlášeno jako nepřednostní, v přísném režimu STOP (`drawing-tolrules.ts:147`); `řez ano` nefunguje (`agent-drawing.ts:237`, má dát řez středem nebo osou); zápis `řez XZ Y=-7` (`drawing-agent.ts:920-935`, section-legacy); materiál HSS-E-PM chybí v databázi; razítko s materiálem „?“ dá ⚠ (`material-designation.ts:69`); bod mimo pohled → rada „myslel jste opačné znaménko Y?“; `job.active` → rada „jedna zakázka na `--out`“. | viz text | Každá je malá oprava s jedním testem. | P3 |
+| Q26-15 | **První hlášení z prohlížeče (21. 12. 22:31–22:39 UTC, 3×):** uživatel v GUI přidal pomocnou rovinu, pomocnou osu a pomocný bod (`prvek datum size=100`, `prvek datumAxis length=100`, `prvek datumPoint`) a každý prvek se hned nepostavil (`feature.failed`, 1–3 ms). Důvod v hlášení chybí („*“, viz Q26-05). Podezření: GUI vloží pomocný prvek s výchozími hodnotami bez vybraného odkazu a stavba selže, místo aby se prvek vložil až po výběru. | `ref-resolve.ts:244,264,348-355,529-547`, GUI vložení pomocných prvků | Reprodukovat v GUI (nový díl → Rovina / Osa / Bod bez výběru i s výběrem). Tlačítko má nejdřív otevřít panel s výběrem odkazu a náhledem; prvek vložit až po platném výběru, nebo nabídnout výchozí (základní rovina XY, osa Z, počátek). Chybu hlásit srozumitelně. E2e: každá varianta pomocné roviny, osy a bodu z GUI se postaví. | **P1** (běžný uživatel na webu) |
 
 ### 6.8 Hlášení agenta 5 – kontrolní výkresy 1:1 ke stejnému dílu (`0.1.0-ed4bb94c`, 20. 12. 2026)
 
@@ -378,7 +379,7 @@ Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000
 |---|---|---|---|
 | 1 | Testy nasazené verze (6.3) a **všechny staré testy (6.11)** + opravná verze | ověření 26 | 2–4 dny |
 | 1a | Rychlé dokumentační body M26-03, M26-07 a oprava kroku verze M26-02 | dokumentace | 0,5 dne |
-| 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02, N21-01, N22-01; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, N20-03, 04, 07, 08, N21-02, 03, 05; P2 N21-04 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 5–7 dní |
+| 1b | Nové nálezy z fronty a agenta 4 (6.5, 6.7): P0 Q26-05, N20-01, N20-02, N21-01, N22-01; P1 Q26-01, 02 (+N19-16), 06, 07, 08, 09, 15, N20-03, 04, 07, 08, N21-02, 03, 05; P2 N21-04 (N20-05 jde do výkonu A6/A8); P2–P3 Q26-10..14 | předloha + výkres + hlášení | 5–7 dní |
 | 2 | **HNED, souběžně s krokem 1:** A0 sloučit perf větev + brána výkonu (kap. 5, generátory, e2e měření) | výkon-a | 2–3 dny |
 | 3 | A1 + A2 + A3 (mezipaměť, odlehčený režim, instance) | výkon-b | 1 týden |
 | 4 | A4 + A6 + A9 (LOD, nic na hlavním vlákně, průběh) | výkon-c | 1 týden |
