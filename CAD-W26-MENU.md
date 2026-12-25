@@ -38,3 +38,15 @@ na 70 % výšky. Panel nic nepočítá: každé tlačítko pošle tentýž texto
 - `mncad run` na Linuxu běží s jednou arénou paměti (`MALLOC_ARENA_MAX=1`, stejné PID); špička paměti normálního běhu akceptace klesla z 1796 na 1545 MB (limit 1638).
 - Export, ověření výstupu i předání listu, na kterém byl příkaz zamítnut (✗), jsou PRACOVNÍ a jmenují ten příkaz.
 - Hláška v okně aplikace radí tlačítko nebo cestu v menu; CLI, konzole a protokol mají dál přesný příkaz.
+
+## Zkoušky na sestavené aplikaci
+
+- `cad-w26-menu.e2e.cjs`: 93 ok, 0 FAIL (PC 1440 × 900, telefon 390 × 844, panel v en a de).
+- `cad-w24r4-ux.e2e.cjs`: 112 ok, 0 FAIL. `cad-w25-gui18.e2e.cjs`: 42 ok, 0 FAIL.
+- `cad-tips.e2e.cjs`: 361 z 363. Zbývají dva nálezy mimo tuto stopu: nabídka Vložit díl nemá návod u položek otevřeného dokumentu a souboru; kontrast bubliny na tmavém pozadí.
+
+## Pro integraci
+
+- Kolize se stopou `gui` je jen v generovaných slovnících `src/cad/i18n/{en,de}.ts`: vzít kteroukoli stranu a spustit `node scripts/cad-i18n-build.mjs`.
+- Po sloučení může `command-paths.test.ts` ohlásit nový příkaz nebo přejmenované tlačítko jiné stopy: doplnit řádek v `command-paths.ts`.
+- Zakázka založená až po modelování nedoloží původ dřívějších kroků (chování enginu); panel na to před začátkem upozorní.
