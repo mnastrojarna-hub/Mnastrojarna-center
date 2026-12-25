@@ -104,6 +104,9 @@ export function sheetIssueText(x: Pick<SheetIssue, "code" | "sheet" | "text">): 
 export const sameSheetFinding = (a: { code?: string; doc?: string; text: string }, b: { code?: string; doc?: string; text: string }): boolean =>
   a.code === b.code && a.doc === b.doc && (a.text === b.text || a.text.startsWith(`${b.text} – `) || b.text.startsWith(`${a.text} – `));
 
+/** od kolika komponent se ✗ pravidel textu listu sestavy hlásí před výpočtem geometrie (Q26-13) – malé sestavy beze změny */
+export const EARLY_TEXT_CHECK_COMPONENTS = 30;
+
 /**
  * Spočítá list `idx` dokumentu (s kusovníkem a pozicemi sestavy – `extras`) a vrátí jeho hlášení jako záznamy s kódem:
  * strukturovaná hlášení jádra (cad/drawing-issues.ts: řez mimo těleso, pohledy se nevejdou, ztracený pohled, tabulka děr
@@ -113,10 +116,21 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   if (doc.kind === "draft" || !doc.drawings?.length) return [];
   const s = doc.drawings[idx];
   if (!s) return [];
-  const { sheetMeta, sheetOptions } = await import("../drawing-agent");
+  const { sheetMeta, sheetOptions, notesSheetIssues: textIssues } = await import("../drawing-agent");
   const o = sheetOptions(s);
-  const res = await compute(doc, sheetMeta(doc, s, idx, await extras()), o);
   const name = sheetLabel(doc, idx);
+  // Q26-13: pravidla textu (názvy, razítko, buňky kusovníku, poznámky) geometrii nepotřebují – u velké sestavy se jejich ✗
+  // ohlásí PŘED stavbou kusovníku a výpočtem pohledů (dřív STOP až po desítkách minut výpočtu listu, který se pak zahodil)
+  const comps = doc.kind === "assembly" ? (doc.components?.length ?? 0) : 0;
+  if (comps >= EARLY_TEXT_CHECK_COMPONENTS) {
+    const pre = textIssues(doc, idx).filter((i) => i.level === "error");
+    if (pre.length) {
+      const out = pre.map((i) => sheetIssue(i, name));
+      out[0] = { ...out[0], text: tr("{0} – geometrie listu sestavy ({1} komponent) se kvůli tomu nepočítala; po opravě textu se list vyhodnotí celý", out[0].text, comps) };
+      return out;
+    }
+  }
+  const res = await compute(doc, sheetMeta(doc, s, idx, await extras()), o);
   const out: SheetIssue[] = issuesOf(res).map((i) => sheetIssue(i, name));
   // celkový rozměr, který Chytré kóty neumístily, ale list ho má jako vlastní kótu (výkres doplnit kóty / ruční): ne „vynecháno“
   // (týž text jde do otevřených bodů výstupu – cad/drawing-openpoints.ts)

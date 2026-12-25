@@ -4,7 +4,8 @@
  * v cad-app.tsx (`log.push(…)`); každý řádek se zapíše do konzole beze změny a zároveň jako záznam reportu:
  *
  *   „✓ …“ → ✓ · „⚠ …“, „! …“ → ⚠ (`msg.warn`) · „✗ …“ → ✗ (`msg.error`) · „→ …“, odsazená poznámka → ℹ (`msg.note`)
- *   ostatní souvislé řádky (výpisy: stav, měření, kusovník, nápověda) → jeden vyžádaný výpis `=` druhu operace.
+ *   ostatní souvislé řádky (výpisy: stav, měření, kusovník, nápověda) → jeden vyžádaný výpis `=` druhu operace;
+ *   odsazená číslovaná položka výpisu se stavem („  ✗ 3. …“, „  ✓ 1. …“) je řádek výpisu (vlna 26, Q26-06).
  *
  * Výpis `=` má strojovou část stejnou v cs/en/de (kap. 4.2): obsluha, která má údaje (měření, stav, výkres), ji předá
  * (`kv`, engine/kv.ts) a lokalizovaný text výpisu jde do `Entry.detail` (plný protokol, JSON); bez ní je první řádek
@@ -32,8 +33,9 @@ export class ConsoleLog {
   /**
    * Řádky operace `kind` na řádku `line` (texty jako dřív v `log.push`); `doc` = dokument operace pro záznamy ⚠/✗;
    * `kv` = strojová část prvního výpisu (jinak `lines=<n>`). Prázdný řádek se do konzole zapíše, do reportu ne.
+   * `lineCodes` = kódy řádků ⚠ podle přesného textu řádku (příkaz sestavy / pohybu – `AsmResult.lineCodes`).
    */
-  push(line: number, kind: string, texts: readonly string[], doc?: string, kv?: string): void {
+  push(line: number, kind: string, texts: readonly string[], doc?: string, kv?: string, lineCodes?: Readonly<Record<string, Code>>): void {
     let listing: string[] = [];
     const k = LISTING[kind] ?? "value";
     const o = doc !== undefined ? { doc } : {};
@@ -50,15 +52,25 @@ export class ConsoleLog {
       const s = t.trimStart();
       const lead = s.slice(0, 1);
       if (!s) continue;
+      // vlna 26 (Q26-06): odsazená číslovaná položka výpisu se stavovou značkou („  ✗ 3. poloha …“, `výkres kontrola kót`)
+      // je řádek výpisu, ne chyba – verdikt nese hlášení s kódem (drawing.dims-incomplete); dřív N falešných ✗ msg.error
+      if (t !== s && /^[✓✗]\s+\d+\.\s/.test(s)) {
+        listing.push(t);
+        continue;
+      }
       if (lead === "✓") {
         flushListing();
         this.rb.ok(line, s.slice(1).trim(), doc);
       } else if (lead === "⚠" || lead === "!") {
         flushListing();
-        this.rb.code("msg.warn", { line, text: s.slice(1).trim(), ...(doc !== undefined ? { doc } : {}) });
+        // Q26-11: řádek ⚠, ke kterému příkaz dodal kód (`lineCodes` – přesný text řádku), nese ten kód, ne obecné msg.warn
+        // (řádek ` ⚠ motion.conflict text` má kód i v textu – do záznamu jde jen text)
+        const lc = lineCodes?.[t];
+        const body = s.slice(1).trim();
+        this.rb.code(lc ?? "msg.warn", { line, text: lc && body.startsWith(`${lc} `) ? body.slice(lc.length + 1) : body, ...(doc !== undefined ? { doc } : {}) });
       } else if (lead === "✗") {
         flushListing();
-        this.rb.code("msg.error", { line, text: s.slice(1).trim(), ...(doc !== undefined ? { doc } : {}) });
+        this.rb.code(lineCodes?.[t] ?? "msg.error", { line, text: s.slice(1).trim(), ...(doc !== undefined ? { doc } : {}) }); // řádek výpisu s vlastním kódem (rozpor v předloze = ⚠)
       } else if (lead === "→" || (t.startsWith("  ") && !listing.length)) {
         flushListing();
         // „→ … – výsledek po výpočtu níže“ = přijetí příkazu (ℹ op.accepted), jiná „→“ / odsazená poznámka = ℹ msg.note

@@ -150,8 +150,13 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     // nese nepředepsané tolerance, drsnost i hrany → listy bez otevřených bodů)
     // vlna 24 kolo 6 (R4O1-18, test vědomě upraven): vyráběné díly bez čísla výkresu (⚠ bom.make-incomplete) jsou otevřený bod
     // výstupu → PRACOVNÍ, ne HOTOVO
-    expect(notes.filter((n) => GATE.has(n.code)).map((n) => n.code)).toEqual(["drawing.output-verified", "drawing.output-working"]);
+    // vlna 26 (Q26-07, test vědomě rozšířen): i kusovník CSV závěru běhu se přečte zpět – třetí záznam je ℹ ověření CSV
+    // s formátem v datech (dřív CSV bez ověření → J export=unchecked vedle ověřeného PDF)
+    expect(notes.filter((n) => GATE.has(n.code)).map((n) => n.code)).toEqual(["drawing.output-verified", "drawing.output-working", "drawing.output-verified"]);
     expect(String(notes.find((n) => n.code === "drawing.output-verified")?.args?.[0])).toMatch(/^PDF ověřeno zpětným čtením: kóty (\d+)\/\1 · šipky (\d+)\/\2/);
+    const csvNote = notes.filter((n) => n.code === "drawing.output-verified")[1];
+    expect(String(csvNote.args?.[0])).toMatch(/^CSV ověřeno zpětným čtením: řádky kusovníku (\d+)\/\1$/);
+    expect(csvNote.data).toEqual({ format: "csv" });
     // opakovaný STEP sestavy: stejné bajty
     const again = await writeDocFormat({ kernel, files: sink }, ws, asm, "step", () => undefined);
     if (process.env.MNCAD_PROBE_DIR) {

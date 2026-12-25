@@ -25,7 +25,7 @@ import { reportMaterialConflicts, reportStaleCopies } from "../bom-notes";
 import { modelId } from "../../doc-outputs";
 import { staleData } from "../outputs-ops";
 import { inputFile } from "./reference";
-import { designationNote } from "../../material-designation";
+import { designationNote, materialOpen, materialOpenLine } from "../../material-designation";
 import { recordDrawingLine } from "../../w25replay/resolve-drawing";
 
 export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
@@ -73,6 +73,7 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   if (op.cmd.k === "title" && op.cmd.fields.material !== undefined && r.doc.kind !== "assembly") {
     const note = designationNote(r.doc.materialName, r.doc.material);
     if (note) coded(ctx, note.code, { args: note.args });
+    else if (materialOpen(r.doc.materialName)) sayKv(ctx, drawingKv(r.doc, activeSheetIndex(r.doc)), materialOpenLine()); // Q26-14d
   }
   for (const x of issues) {
     if (deferredIssue(x)) {

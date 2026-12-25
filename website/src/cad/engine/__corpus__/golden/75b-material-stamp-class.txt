@@ -21,7 +21,7 @@ Prvky:
 ℹ řádek 3: materiál „ČSN 11 423“ zařazen jako Ocel (7.85 g/cm³)
 → materiál = Nerez (7.95 g/cm³) · označení „ČSN 11 423“ v razítku zůstává
 ⚠ řádek 4: materiál „ČSN 11 423“ je třídy Ocel, hustota se ale počítá podle třídy Nerez (7.95 g/cm³) – označení v razítku a třída si odporují: opravte označení, nebo zvolte třídu Ocel
-→ materiál „Hardox 400“ uložen jako označení do razítka – třída se z něj nepoznala, hustota zůstává podle třídy „Nerez“ (7.95 g/cm³); pro jinou hustotu zadejte: materiál ocel|nerez|hlinik|mosaz|med|titan|pom|1.2311|1.2343|1.2738|1.1730|1.7131|1.2516
+→ materiál „Hardox 400“ uložen jako označení do razítka – třída se z něj nepoznala, hustota zůstává podle třídy „Nerez“ (7.95 g/cm³); pro jinou hustotu zadejte: materiál ocel|nerez|hlinik|mosaz|med|titan|pom|1.2311|1.2343|1.2738|1.1730|1.7131|1.2516|hss
 ⚠ řádek 5: materiál „Hardox 400“ zadán jen označením – hustota 7.95 g/cm³ (Nerez)
 ✓ materiál = Ocel (7.85 g/cm³) · označení „Hardox 400“ v razítku zůstává
 ✓ Kvádr 1 (box) · přidáno 12000 mm³ · těleso platné

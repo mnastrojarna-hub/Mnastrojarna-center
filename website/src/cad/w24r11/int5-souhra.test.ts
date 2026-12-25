@@ -105,7 +105,8 @@ describe("int5 souhra s10 × výpis vazeb: vazba v konfliktu jednou za běh", ()
   it("po výpisu `sestava vazby` konec běhu ⚠ nezopakuje", { timeout: 300_000 }, async () => {
     const r = await run(RIG.join("\n"));
     expect(conflictWarns(r), r.r.full).toHaveLength(1);
-    expect(r.r.entries.some((e) => e.code === "mate.in-conflict")).toBe(false);
+    // Q26-11: ⚠ výpisu teď nese kód mate.in-conflict (dřív msg.warn) – jediný záznam je ten z řádku výpisu, konec běhu ho nezopakuje
+    expect(r.r.entries.filter((e) => e.code === "mate.in-conflict").map((e) => e.line)).toEqual([RIG.length]);
   });
   it("`stav` za výpisem: týž konflikt jednou, řádek „Vazby:“ stavu důvod uvede", { timeout: 300_000 }, async () => {
     const r = await run([...RIG, "stav"].join("\n"));

@@ -99,7 +99,8 @@ Editing an existing document also happens inside a job: `mncad start --open mnca
 ## Report states and links
 
 - States: queued (sent on the next run or with `mncad report --flush`) → accepted (the intake confirmed the ID; a retry with the same ID never duplicates) → triaged / resolved (maintainer only). `mncad report --status` shows the counts and events versus distinct defects.
-- Follow-up ✗ naming the same item go into the report of the first cause (`cause=L… follow-ups=…`), 3+ ✗ of one code and feature type are one report (`group count=…`), the first later successful line of the same feature type is the workaround (`retry-ok=L…`). Every report carries `phase=`, `scope=`, `change=`. Repeated ⚠ `material.density-assumed` and `handover.unsourced` = one `×N` line and one report per job.
+- Follow-up ✗ naming the same item go into the report of the first cause (`cause=L… follow-ups=…`), 3+ ✗ of one code and feature type are one report (`group count=…`), the first later successful line of the same feature type is the workaround (`retry-ok=L…`). Every report carries `phase=`, `scope=`, `change=`. Repeated ⚠ `material.density-assumed` and `handover.unsourced` = one `×N` line; `material.density-assumed` is one report per job.
+- Verdict states of a job (`handover.unsourced`, `handover.blocked`, `job.active`, `drawing.asm-incomplete`) are not MNCAD defects: they are not filed one by one but as a single daily summary with counts, `report.verdict-summary`. Bypass, every other ✗ / ⚠ / STOP and crashes are still reported one by one.
 - Development copy: MNCAD started from a checkout of the source repository or under vitest never sends to the real intake (queue with the reason “development copy”); trial runs via `website/scripts/zkouska.sh`.
 
 MNCAD-RULES c6996a60

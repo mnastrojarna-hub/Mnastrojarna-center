@@ -72,7 +72,19 @@ const titleLabels = (): Set<string> => {
 /** atributy, které razítko rozvržení definuje (hodnoty nesou vložení – kontroluje je atribut vložení) */
 const TITLE_ATTDEF_TAGS = new Set(["POZNAMKA", "LIST"]);
 
-type Item = { key: string; text: string; kind: "free" | "leader" | "attr" | "dim" | "gdt" | "surf"; tag?: string; lines: number; by: Origin; measurement?: number; value?: boolean };
+type Item = { key: string; text: string; kind: "free" | "leader" | "attr" | "dim" | "gdt" | "surf"; tag?: string; lines: number; by: Origin; measurement?: number; value?: boolean; /** Q26-10: text má tvar kóty („R3“, „Ø12 H7“, „-76,9 mm“) */ dimForm?: boolean };
+
+/**
+ * Q26-10: text, který je celý kótou – počet, značka (R, SR, Ø, M, □), číslo, „×“ druhý rozměr / úhel, jednotka a krátká
+ * tolerance: „R3“, „2× Ø5“, „M8×1,25“, „2×45°“, „Ø20 H7“, „12,5 ±0,1“, „-76,9 mm“. Takový odkaz není místní POPIS (do limitu
+ * odkazů s popisem se nepočítá a styl poznámky se na něj nevztahuje) a takový volný text není poznámka nad razítkem.
+ * Slova („R3 všude“, „Brousit Ø20“) kótou nejsou.
+ */
+const DIM_FORM_RE = /^(?:\d{1,3}\s*[×x]\s*)?(?:(?:SR|SØ|R|Ø|⌀|M|□)\s*)?[+\-−]?\d+(?:[.,]\d+)?(?:\s*[×x]\s*\d+(?:[.,]\d+)?)?\s*(?:mm|°)?(?:\s*(?:[A-Za-z]{1,2}\d{1,2}|-\s*\d[A-Za-z]|±\s*\d+(?:[.,]\d+)?°?|[+\-−]\d+(?:[.,]\d+)?\s*\/\s*[+\-−]\d+(?:[.,]\d+)?))?$/;
+export const isDimFormText = (t: string): boolean => {
+  const v = t.replace(/%%c/gi, "Ø").replace(/%%d/gi, "°").replace(/%%p/gi, "±").replace(/\s+/g, " ").trim();
+  return v.length <= DIM_TEXT_MAX && /\d/.test(v) && DIM_FORM_RE.test(v);
+};
 
 const byOf = (e: { by?: Origin }): Origin => e.by ?? "user";
 type X = DraftEntity & { s?: string; w?: number; h?: number; text?: string; attribs?: { tag: string; value: string }[]; block?: string; def?: string; tag?: string; measurement?: number; kind?: string };
@@ -117,14 +129,14 @@ function itemsOf(m: DraftModel): Item[] {
       if (title && e.type === "attdef" && (TECH_TAGS.has(x.tag ?? "") || FREE_TAGS.has(x.tag ?? "") || TITLE_ATTDEF_TAGS.has(x.tag ?? ""))) continue;
       if (e.type === "text" || e.type === "mtext") {
         const t = textItem(x);
-        if (t && mult > 0) out.push({ key, text: t.text, kind: "free", lines: t.lines * mult, by });
+        if (t && mult > 0) out.push({ key, text: t.text, kind: "free", lines: t.lines * mult, by, ...(isDimFormText(t.text) ? { dimForm: true } : {}) });
       } else if (e.type === "attdef") {
         // definice atributu: výchozí hodnota se ukáže v každém vložení (v modelu je vidět sama)
         const v = String(x.def ?? "").trim();
         if (v && !isLabel(v) && (mult > 0 || !space.startsWith("block:"))) out.push({ key, text: v, kind: TECH_TAGS.has(x.tag ?? "") || FREE_TAGS.has(x.tag ?? "") ? "attr" : "free", tag: x.tag, lines: lineCount(v) * Math.max(1, mult), by });
       } else if (e.type === "leader" && x.text) {
         const text = mtextLines(x.text).join(" ");
-        if (text && mult > 0) out.push({ key, text, kind: "leader", lines: 0, by });
+        if (text && mult > 0) out.push({ key, text, kind: "leader", lines: 0, by, ...(isDimFormText(text) ? { dimForm: true } : {}) });
       } else if (e.type === "tolerance") {
         // rámeček geometrické tolerance (kolo 4, bod 5 / F6): buňky = značka, hodnota, základny – slova jsou poznámka
         const cells = toleranceCells(String((x as { s?: string }).s ?? ""));
@@ -168,18 +180,35 @@ function dimHides(text: string, measurement?: number): boolean {
   return measurement !== undefined && !nums.some((n) => Math.abs(n - measurement) <= Math.max(0.051, measurement * 1e-3));
 }
 
+/** položka počítaná do limitu řádků volného textu / do limitu odkazů s popisem (Q26-10: bez textů tvaru kóty) */
+const isNoteItem = (i: Item) => i.kind === "free" && !i.dimForm;
+const isLeaderNote = (i: Item) => (i.kind === "leader" && !i.dimForm) || (i.kind === "surf" && surfWords(i.text).length > 0);
+
+/**
+ * Q26-10: rada k novým / změněným volným textům tvaru kóty („-76,9 mm“) – text se do limitu poznámek nepočítá, ale rozměr
+ * z geometrie patří do asociativní kóty (hodnota se pak měří, text ji jen tvrdí). Jen řádek „→“ (ℹ), příkaz se přijme.
+ */
+export function draftDimTextHints(before: DraftModel, after: DraftModel): string[] {
+  const old = new Set(itemsOf(before).filter((i) => i.kind === "free" && i.dimForm).map((i) => `${i.key}|${i.text}`));
+  const fresh = itemsOf(after).filter((i) => i.kind === "free" && i.dimForm && !old.has(`${i.key}|${i.text}`));
+  if (!fresh.length) return [];
+  return [tr("→ text „{0}“ má tvar kóty – do limitu poznámek se nepočítá; rozměr z geometrie kótujte asociativně (hodnotu pak měří výkres): kóta-lineární 0,0 100,0 50,-15 · kóta-průměr e3 60,40 · kóta-poloměr e3 40,30", fresh[0].text.slice(0, 24)) + (fresh.length > 1 ? tr(" (a dalších {0})", fresh.length - 1) : "")];
+}
+
 /** nálezy pravidel textu 2D výkresu (klíč položky; `count` = limit řádků / popisů; `by` = původ) */
 export function draftNotesAudit(m: DraftModel): DraftNotesFinding[] {
   const items = itemsOf(m);
   const out: DraftNotesFinding[] = [];
-  const free = items.filter((i) => i.kind === "free");
+  // Q26-10: text tvaru kóty („-76,9 mm“, „R3“) není poznámka nad razítkem a odkaz jen s kótou není místní popis
+  const free = items.filter(isNoteItem);
   const total = free.reduce((n, i) => n + i.lines, 0);
   if (total > NOTE_MAX_LINES) out.push({ key: "limit", count: total, by: mix(free.map((i) => i.by)), code: "drawing.notes-limit", text: tr("2D výkres by měl {0} řádků volného textu (nejvýš {1}): {2} – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte", total, NOTE_MAX_LINES, free.slice(0, 6).map((i) => `„${i.text.replace(/\s+/g, " ").slice(0, 28)}“`).join(" · ")) });
   // místní popisy (D2): odkazy s popisem + značky drsnosti se slovy (limit 8 platí i pro ně)
-  const leaders = items.filter((i) => i.kind === "leader" || (i.kind === "surf" && surfWords(i.text).length > 0));
+  const leaders = items.filter(isLeaderNote);
   if (leaders.length > NOTE_MAX_LEADERS) out.push({ key: "leaders", count: leaders.length, by: mix(leaders.map((i) => i.by)), code: "drawing.leaders-limit", text: tr("2D výkres by měl {0} odkazů s popisem (nejvýš {1}) – slučte popisy stejné úpravy, údaje celého dílu dejte do razítka", leaders.length, NOTE_MAX_LEADERS) });
   for (const i of items) {
     const f = (code: DraftNotesFinding["code"], text: string) => out.push({ key: i.key, text, by: i.by, code, kind: i.kind });
+    if (i.dimForm) continue; // Q26-10: kóta zapsaná textem / odkazem – ne poznámka (rada „kótujte asociativně“: draftDimTextHints)
     if (i.kind === "free") {
       const cls = classifyNote(i.text.replace(/\n/g, "; "));
       if (cls?.parts.length) {
@@ -223,7 +252,9 @@ export function draftNotesAudit(m: DraftModel): DraftNotesFinding[] {
       const tech = TECH_TAGS.has(i.tag!);
       const why = noteStyle(i.text, tech ? TITLE_VALUE_MAX : TITLE_FREE_MAX, tech ? 5 : 8);
       const bad = !tech ? titleDataIn(i.text) : [];
-      const pw = !tech ? processWords(i.text) : [];
+      // Q26-10: název výkresu (NAZEV) je jmenná fráze – podstatné jméno „kontrola“ („Kolo / kontrola“, „Kontrola házení“) není
+      // pokyn; sloveso („zkontrolovat“, „kontrolovat 100 %“) a ostatní pokyny se hlídají dál
+      const pw = !tech ? processWords(i.text).filter((w) => !(i.tag === "NAZEV" && /^kontrol[aeyu]$/.test(w))) : [];
       const cp = tech ? cellValueProblem(TAG_KEY[i.tag!] ?? "", i.text) : null;
       if (why) f("drawing.note-style", tr("atribut razítka {0} „{1}“: {2} – hodnota buňky heslovitě", i.tag!, i.text.slice(0, 40), why));
       else if (cp) f("drawing.note-title-data", tr("atribut razítka {0}: {1}", i.tag!, cp));
@@ -299,5 +330,5 @@ export function draftNotesLine(m: DraftModel): string {
   const ag = all.filter((f) => f.by === "agent").length;
   const ld = all.filter((f) => f.by === "loaded").length;
   const tail = [ag ? tr("✗ porušení agenta {0}", ag) : "", ld ? tr("⚠ ze souboru {0}", ld) : ""].filter(Boolean).join(", ");
-  return tr("Poznámky nad razítkem: {0}/{1} řádků · odkazy s popisem {2}/{3}", items.filter((i) => i.kind === "free").reduce((n, i) => n + i.lines, 0), NOTE_MAX_LINES, items.filter((i) => i.kind === "leader" || (i.kind === "surf" && surfWords(i.text).length > 0)).length, NOTE_MAX_LEADERS) + (tail ? ` · ${tail}` : "");
+  return tr("Poznámky nad razítkem: {0}/{1} řádků · odkazy s popisem {2}/{3}", items.filter(isNoteItem).reduce((n, i) => n + i.lines, 0), NOTE_MAX_LINES, items.filter(isLeaderNote).length, NOTE_MAX_LEADERS) + (tail ? ` · ${tail}` : "");
 }

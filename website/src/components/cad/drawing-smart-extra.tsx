@@ -9,21 +9,34 @@ import { tr } from "@/cad/i18n";
 import type { DrawingOptions, PlacedView } from "@/cad/drawing";
 import { tolCheckLines } from "@/cad/drawing-agent";
 import type { DrawingAnnotation } from "@/cad/types";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
+import { parseFunctionalList } from "@/cad/w26gui/num-lists"; // M26-04: položky seznamu i vzorcem
 import { cn } from "@/lib/cn";
 
 type HoleMode = NonNullable<DrawingOptions["dimHoles"]>;
 const fmt = (n: number) => String(n).replace(".", ",");
-/** „26,5; 74,175“ → [26.5, 74.175] (oddělovač středník nebo mezera – čárka je desetinná) */
-export const parseFunctional = (t: string): number[] => t.split(/[;\s]+/).map((x) => Number(x.replace(",", "."))).filter((n) => Number.isFinite(n) && n > 0);
+/** „26,5; 74,175“ → [26.5, 74.175] (oddělovač středník nebo mezera – čárka je desetinná); položka smí být vzorec (M26-04) */
+export const parseFunctional = (t: string): number[] => {
+  const r = parseFunctionalList(t, getNumScope());
+  return r.ok ? r.list : [];
+};
 
 export function SmartDimsExtra({ opts, set }: { opts: Pick<DrawingOptions, "dimFunctional" | "dimHoles" | "holeTable">; set: <K extends "dimFunctional" | "dimHoles" | "holeTable">(k: K, v: DrawingOptions[K]) => void }) {
   const text = (opts.dimFunctional ?? []).map(fmt).join("; ");
   const [t, setT] = useState(text);
-  useEffect(() => setT(text), [text]);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setT(text);
+    setErr(null);
+  }, [text]);
+  // M26-04: každá položka seznamu smí být vzorec (15-5; 2*12,5); chybná položka = hláška u pole, zadání zůstane a seznam
+  // se nezmění (dřív se neplatná položka mlčky vypustila)
   const commit = () => {
-    const list = parseFunctional(t);
-    set("dimFunctional", list.length ? list : undefined);
-    setT(list.map(fmt).join("; "));
+    const r = parseFunctionalList(t, getNumScope());
+    if (!r.ok) return setErr(r.error);
+    setErr(null);
+    set("dimFunctional", r.list.length ? r.list : undefined);
+    setT(r.list.map(fmt).join("; "));
   };
   const modes: { v: HoleMode; l: string }[] = [
     { v: "auto", l: tr("auto") },
@@ -41,11 +54,27 @@ export function SmartDimsExtra({ opts, set }: { opts: Pick<DrawingOptions, "dimF
           className="w-full rounded-md border border-ink-700/15 px-2 py-1 font-mono text-[12px] outline-none focus:border-brand"
           value={t}
           placeholder={tr("např. 26,5; 74,175")}
-          inputMode="decimal"
-          onChange={(e) => setT(e.target.value)}
+          aria-invalid={err ? true : undefined}
+          style={err ? { borderColor: "#E03930", background: "#fdecea" } : undefined}
+          onChange={(e) => {
+            setT(e.target.value);
+            if (err) setErr(null);
+          }}
           onBlur={commit}
-          onKeyDown={(e) => e.key === "Enter" && commit()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            else if (e.key === "Escape" && err) {
+              e.stopPropagation();
+              setT(text);
+              setErr(null);
+            }
+          }}
         />
+        {err && (
+          <span role="alert" data-functional-error className="mt-0.5 block text-[11px] leading-snug text-[#b3261e]">
+            {err}
+          </span>
+        )}
       </label>
       <div>
         <span className="mb-0.5 block text-[11px] text-ink-700/55">{tr("Polohy děr")}</span>

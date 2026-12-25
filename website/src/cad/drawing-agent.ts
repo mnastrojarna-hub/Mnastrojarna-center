@@ -51,6 +51,7 @@ import { drawingKey, drawingLabel, drawingSets, drawingsLine, inDrawing, nextDra
 import type { DrawingExportResult } from "./drawing-export";
 import { issueLine, issuesOf, warningIssue, type DrawingIssue } from "./drawing-issues";
 import { SECTION_AXIS, sectionAt, sectionCoord, sectionStatusText, sectionText } from "./drawing-section";
+import { pickSection } from "./w25fronta18/section-pick";
 import { pmiMarksOf, zoneLegendLines } from "./pmi-marks";
 import { dimLegendLines } from "./dim-source";
 import { calloutMarked, carryQ } from "./w25drw/carry-q"; // vlna 25 kolo 11 (drw): „?“ R23 přežije přegenerování
@@ -431,8 +432,15 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
     return [];
   });
   const rows = toleranceCheck(dims, o.dimFunctional ?? [], ref);
-  if (!rows.length) return { lines: [tr("✓ kontrola tolerancí: list nemá funkční rozměry (kótovat … funkční …) ani tolerované kóty předlohy – není co kontrolovat")], issues: [] };
   const at = (d: TolDim) => `${d.id} ${d.label} (${VIEW_NAME(d.view, o)})`;
+  if (!rows.length) {
+    // N22-05 (vlna 26): prázdný rozsah není úspěch – list s tolerovanými kótami, které nejsou označené jako funkční, dřív
+    // dostal „✓ … není co kontrolovat“ a vypadalo to, že tolerance prošly kontrolou. Teď ℹ s počty a id tolerovaných kót.
+    const tol = dims.filter((d) => !d.reference && d.tolerance);
+    if (tol.length)
+      return { lines: [tr("ℹ kontrola tolerancí: rozsah kontroly je prázdný – funkčních rozměrů 0, tolerovaných kót na listu {0}: {1}; tyto kóty se NEKONTROLOVALY (nejsou označené jako funkční – kótovat … funkční …) a tolerované kóty předlohy nejsou připojené", tol.length, tol.slice(0, 12).map(at).join(", ") + (tol.length > 12 ? " …" : ""))], issues: [] };
+    return { lines: [tr("✓ kontrola tolerancí: list nemá funkční rozměry (kótovat … funkční …) ani tolerované kóty předlohy – není co kontrolovat")], issues: [] };
+  }
   const issues: DrawingIssue[] = [];
   const body = rows.map((r) => {
     const what = r.kind === "functional" ? tr("funkční") : tr("předloha {0}", r.expect ?? "");
@@ -914,15 +922,46 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   switch (cmd.k) {
     case "set": {
       const o = { ...sheetOptions(sheet()), ...cmd.opts };
+      let summary = cmd.summary;
+      if (cmd.opts.section?.auto) {
+        // Q26-14a: `řez ano` – rovina řezu z geometrie (osa rotačního prvku, jinak střed obálky); protokol řekne, kterou vzal
+        const kind = cmd.opts.section.kind;
+        put({ ...sheet(), options: { ...o, section: null } as unknown as Record<string, unknown> });
+        // díl: obálka z výtahu tělesa; sestava výtah nemá – zkusí se rovina Y = 0 a když těleso mine, vezme se střed rozsahu
+        const bbox = (await computeSheet()).brep?.bbox;
+        const pick = bbox ? pickSection(doc.features, bbox) : null;
+        let sec: DrawingOptions["section"] = pick ? sectionAt(pick.plane, pick.coord, kind) : bbox ? null : sectionAt("XZ", 0, kind);
+        let by: "axis" | "center" = pick?.by ?? "axis";
+        if (sec && !bbox) {
+          put({ ...sheet(), options: { ...o, section: sec } as unknown as Record<string, unknown> });
+          const range = ((await computeSheet()).issues ?? []).find((i) => i.kind === "section-miss")?.data?.offsetRange as [number, number] | undefined;
+          if (range) {
+            sec = range[1] - range[0] > 1e-6 ? { plane: "XZ", offset: Math.round(((range[0] + range[1]) / 2) * 1000) / 1000, normal: true, ...(kind ? { kind } : {}) } : null;
+            by = "center";
+          }
+        }
+        o.section = sec;
+        const what = sec
+          ? tr("řez {0} – {1}", sectionText(sec), by === "axis" ? tr("osou dílu (řez ano)") : tr("středem dílu (řez ano)"))
+          : tr("bez řezu – „řez ano“ nenašel těleso; zadejte rovinu: výkres řez XZ odsazení 0");
+        summary = summary.map((x) => (x.startsWith(tr("řez osou nebo středem dílu")) ? what + x.slice(tr("řez osou nebo středem dílu").length) : x));
+      }
+      // Q26-14b: `řez XZ Y=-7` – souřadnice zadaná výslovně; příznak je jen v příkazu (do listu se neukládá)
+      const exact = !!cmd.opts.section?.exact;
+      if (o.section?.exact) {
+        const { exact: _e, ...rest } = o.section;
+        void _e;
+        o.section = rest;
+      }
       put({ ...sheet(), options: o as unknown as Record<string, unknown> });
-      log.push(tr("✓ výkres: {0}", cmd.summary.join(", ") || tr("beze změny voleb")));
+      log.push(tr("✓ výkres: {0}", summary.join(", ") || tr("beze změny voleb")));
       // výpočet listu: řez mimo těleso a „pohledy se nevejdou“ jdou do protokolu (✗ / ⚠) a do `issues`
       const res = await computeSheet();
       // Starší zápis (skripty před vlnou 15 psaly odsazení řezu jako souřadnici na ose: `řez XZ odsazení -57` = rovina Y = −57).
       // Číslo, které v dnešní konvenci (jako u skici) těleso mine, ale jako souřadnice ho protne, se vyloží postaru – řez
       // se uloží v dnešní konvenci a protokol to řekne řádkem ⚠ i s dnešním zápisem (žádná tichá změna vstupu).
       const sec = cmd.opts.section;
-      const range = sec?.normal ? ((res.issues ?? []).find((i) => i.kind === "section-miss")?.data?.offsetRange as [number, number] | undefined) : undefined;
+      const range = sec?.normal && !exact && !sec.auto ? ((res.issues ?? []).find((i) => i.kind === "section-miss")?.data?.offsetRange as [number, number] | undefined) : undefined;
       if (sec && range) {
         const legacy = sectionAt(sec.plane, sec.offset, sec.kind);
         if (legacy.offset > range[0] + 1e-9 && legacy.offset < range[1] - 1e-9) {
@@ -930,7 +969,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           log[log.length - 1] = log[log.length - 1].replace(sectionText(sec), sectionText(legacy));
           await computeSheet();
           const ax = (["X", "Y", "Z"] as const)[SECTION_AXIS[sec.plane]];
-          const text = tr("řez {0} odsazení {1}: rovina {2} = {3} těleso míjí – číslo vyloženo postaru jako souřadnice {2} = {1} (zápis před sjednocením znaménka se skicou); dnes pište: výkres řez {0} odsazení {4}", sec.plane, fmtN3L(sec.offset), ax, fmtN3L(sectionCoord(sec)), fmtN3L(legacy.offset));
+          const text = tr("řez {0} odsazení {1} – dnes pište: výkres řez {0} odsazení {4} (nebo souřadnicí: výkres řez {0} {2}={1}); rovina {2} = {3} těleso míjí, číslo vyloženo postaru jako souřadnice {2} = {1} (zápis před sjednocením znaménka se skicou)", sec.plane, fmtN3L(sec.offset), ax, fmtN3L(sectionCoord(sec)), fmtN3L(legacy.offset));
           return done({ changed: true, open: true, issues: [{ level: "warn", code: "drawing.warning", kind: "section-legacy", text, data: { plane: sec.plane, typed: sec.offset, offset: legacy.offset, coord: sectionCoord(legacy) } }] });
         }
       }

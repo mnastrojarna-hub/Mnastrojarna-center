@@ -7,6 +7,8 @@
  * tady jsou jen nástroje a ovládací prvky; jádro je v cad/drawing-views.ts a cad/drawing-fits.ts.
  */
 import { NumField, formulaCommitProps } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
+import { evalNumText } from "@/cad/w25gui18/num-expr";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { annToSheet, pickViewEnt, sheetToAnn, VIEW_LABEL, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type RevisionItem, type ViewKey } from "@/cad/drawing";
@@ -340,7 +342,9 @@ export function FitsSection({ opts, set, meta, setMeta }: { opts: DrawingOptions
   const [q, setQ] = useState({ size: "40", code: "H7/g6" });
   let info = "";
   try {
-    info = describeFit(Number(q.size.replace(",", ".")), q.code);
+    // M26-04: jmenovitý rozměr i vzorcem (40-2, 2*12,5); chybný vzorec = hláška místo výsledku, zadání zůstane
+    const size = evalNumText(q.size, getNumScope());
+    info = size.ok ? describeFit(size.value, q.code) : size.error;
   } catch (e) {
     info = (e as Error).message;
   }
@@ -379,7 +383,7 @@ export function FitsSection({ opts, set, meta, setMeta }: { opts: DrawingOptions
       <div className="rounded-md bg-steel-100/60 p-2">
         <span className="mb-1 block text-[11px] text-ink-700/55">{tr("Dotaz na uložení")}</span>
         <div className="flex gap-1">
-          <input aria-label={tr("Jmenovitý rozměr [mm]")} className={cn(inputCls, "w-16 font-mono")} value={q.size} onChange={(e) => setQ({ ...q, size: e.target.value })} />
+          <input data-fit-size aria-label={tr("Jmenovitý rozměr [mm]")} className={cn(inputCls, "w-16 font-mono")} value={q.size} {...formulaCommitProps(q.size, (size) => setQ({ ...q, size }))} onChange={(e) => setQ({ ...q, size: e.target.value })} />
           <input aria-label={tr("Uložení (H7/g6)")} className={cn(inputCls, "font-mono")} value={q.code} onChange={(e) => setQ({ ...q, code: e.target.value })} />
         </div>
         <p data-fit-info className="mt-1 text-[10.5px] leading-snug text-ink-700/70">{info}</p>

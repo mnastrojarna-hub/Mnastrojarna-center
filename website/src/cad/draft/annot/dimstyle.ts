@@ -194,6 +194,21 @@ export function fmtDimAng(deg: number, st: DimStyleVars): string {
   return `${zeroSuppress(s, zin, st.dimdsep || ".")}°`;
 }
 
+/**
+ * Q26-12: úhlová kóta, jejíž zobrazená hodnota po zaokrouhlení stylem (DIMADEC) neodpovídá naměřenému úhlu (22,5° → „23°“):
+ * vrátí zobrazený text a nejmenší počet desetinných míst, který hodnotu ukáže (odchylka do 0,005°); null = zobrazení sedí
+ * nebo styl kótuje ve stupních / minutách (DIMAUNIT 1).
+ */
+export function angleRounding(deg: number, st: DimStyleVars): { shown: string; exact: string; dec: number } | null {
+  if (st.dimaunit === 1 || !Number.isFinite(deg)) return null;
+  const off = (dec: number) => Math.abs(Math.round(deg * 10 ** dec) / 10 ** dec - deg);
+  const cur = Math.max(0, Math.min(8, Math.round(st.dimadec < 0 ? st.dimdec : st.dimadec)));
+  if (off(cur) <= 0.005) return null;
+  let dec = cur + 1;
+  while (dec < 4 && off(dec) > 0.005) dec++;
+  return { shown: fmtDimAng(deg, st), exact: fmtDimAng(deg, { ...st, dimadec: dec, dimazin: st.dimazin | 2 }), dec };
+}
+
 /** tolerance jako MTEXT (stoh \S nebo ±), výška DIMTFAC (stoh v MTEXT má 70 % výšky) */
 function tolText(value: number, st: DimStyleVars, angular: boolean): { main: string; tol: string } {
   const f = (v: number) => (angular ? fmtDimAng(v, st).replace("°", "") : fmtDimLen(v, st, { dec: st.dimtdec, zin: st.dimtzin, lfac: false }));

@@ -229,12 +229,25 @@ function snapKeep(v: PlacedView, q: Vec2, m: 0 | 1 | null): ReturnType<typeof sn
   return best ? { q: best, what: "point" } : s;
 }
 
+/** bod kóty / značky leží mimo pohled (Q26-01: `výkres dokótovat` z toho pozná prvek, který leží mimo obrys dílu) */
+export class OutOfViewError extends Error {}
+
 /** bod pohledu musí ležet v pohledu (s okrajem 10 % a aspoň 2 mm) */
 function inView(v: PlacedView, q: Vec2, name: string) {
   const m = Math.max(2, 0.1 * Math.max(v.w, v.h));
-  if (q[0] < v.x0 - m || q[0] > v.x0 + v.w + m || q[1] < v.y0 - m || q[1] > v.y0 + v.h + m) {
+  const out = (p: Vec2, k: number) => p[0] < v.x0 - k || p[0] > v.x0 + v.w + k || p[1] < v.y0 - k || p[1] > v.y0 + v.h + k;
+  if (out(q, m)) {
     const b = viewBox(v);
-    throw new Error(tr("bod {0} je mimo pohled {1} (x {2}…{3}, y {4}…{5} mm) – rozsahy ukáže výkres stav", fmtP(viewToAgent(q)), name, fmtN(b.x0), fmtN(b.x1), fmtN(b.y0), fmtN(b.y1)));
+    // Q26-01: bod s opačným znaménkem souřadnice v pohledu leží → nejčastěji překlep ve znaménku (y pohledu je kladné nahoru,
+    // skica XZ má normálu −Y); rada jen když to z geometrie plyne (zrcadlený bod uvnitř obrysu pohledu, bez okraje)
+    const flips: [Vec2, string][] = [
+      [[q[0], -q[1]], "y"],
+      [[-q[0], q[1]], "x"],
+      [[-q[0], -q[1]], tr("x i y")],
+    ];
+    const f = flips.find(([p, ax]) => !out(p, 0) && (ax !== "y" || Math.abs(q[1]) > 1e-6) && (ax !== "x" || Math.abs(q[0]) > 1e-6));
+    const hint = f ? tr(" – myslel jste {0}? (opačné znaménko {1})", fmtP(viewToAgent(f[0])), f[1]) : "";
+    throw new OutOfViewError(tr("bod {0} je mimo pohled {1} (x {2}…{3}, y {4}…{5} mm) – rozsahy ukáže výkres stav", fmtP(viewToAgent(q)), name, fmtN(b.x0), fmtN(b.x1), fmtN(b.y0), fmtN(b.y1)) + hint);
   }
 }
 

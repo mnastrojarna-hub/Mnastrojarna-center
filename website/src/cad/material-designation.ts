@@ -54,6 +54,14 @@ export function designationPatch(text: string, known: string | null = knownMater
   return cls ? { materialName: q, material: cls } : { materialName: q };
 }
 
+/**
+ * Q26-14d: „?“ v poli materiálu je otevřená otázka (R23 – materiál dodá zákazník), ne označení materiálu: hustotu z něj nikdo
+ * neodvozoval, proto žádné ⚠ `material.density-assumed`; hmotnost zůstává nepotvrzená a bod jde do K POTVRZENÍ.
+ */
+export const materialOpen = (name: string | undefined): boolean => /^\?+$/.test((name ?? "").trim());
+/** řádek protokolu k materiálu „?“ (příkaz `materiál ?`, `výkres razítko materiál="?"`) */
+export const materialOpenLine = (): string => tr("→ materiál „?“ = otevřená otázka (R23): hmotnost se neuvádí a bod zůstává K POTVRZENÍ, dokud materiál nedoplníte – materiál 1.2311 (třída z nabídky) nebo materiál \"C45\" (označení do razítka)");
+
 export type MaterialNote = { code: "material.class" | "material.class-family" | "material.density-assumed" | "material.class-conflict"; args: (string | number)[] };
 
 /**
@@ -68,7 +76,7 @@ export const materialFamily = (id: string): string => (MATERIALS.some((x) => x.i
  */
 export function designationNote(materialName: string | undefined, material: string | undefined): MaterialNote | null {
   const n = materialName?.trim();
-  if (!n) return null;
+  if (!n || materialOpen(n)) return null;
   const cls = MATERIALS.find((x) => x.id === material) ?? MATERIALS[0];
   const of = materialClass(n);
   if (of === cls.id) return { code: "material.class", args: [n, `${cls.label} (${cls.density} g/cm³)`] };
@@ -86,6 +94,7 @@ export function designationNote(materialName: string | undefined, material: stri
  * („NEURČEN“, neznámé označení) nebo označení jiné třídy = hustota je jen předpoklad → výkres hmotnost neuvádí (pomlčka).
  */
 export function densityConfirmed(doc: { material: string; materialName?: string }): boolean {
+  if (materialOpen(doc.materialName)) return false;
   const n = designationNote(doc.materialName, doc.material);
   return !n || n.code === "material.class";
 }

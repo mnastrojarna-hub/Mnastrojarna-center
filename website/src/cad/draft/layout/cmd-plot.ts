@@ -111,7 +111,10 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   const bytes = typeof file.data === "string" ? new TextEncoder().encode(file.data).length : file.data.length;
   const space = req.target.kind === "model" ? "model" : "layout"; // kolo 19 (N19-20)
   c.out("plot", pages.map((p) => ({ name: p.name, w: p.w, h: p.h, scale: p.scale, ratio: p.ratio, items: p.items.length, space })));
-  for (const l of plotSpaceLines(m, { target: req.target, explicitModel: !!req.explicitModel }, pages)) c.log(l);
+  for (const l of plotSpaceLines(m, { target: req.target, explicitModel: !!req.explicitModel }, pages)) {
+    c.log(l);
+    if (l.startsWith("⚠")) c.out("plotSpaceWarn", l); // vlna 26 (Q26-05): řádek ⚠ dostane v protokolu vlastní kód (draft/agent.ts logCode)
+  }
   c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }), ...(req.link ? { link: true } : {}) });
   c.ui?.download?.(file.name, file.data, file.mime);
   // N19-19c: náhradní písmo bez diakritiky nikdy potichu (w25vykres19/plot-font.ts)

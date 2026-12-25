@@ -13,6 +13,8 @@
  *
  * Svařenec kreslený jedním listem je díl (svary jsou prvky dílu) – kontroluje ho kontrola kót dílu z výsledného tělesa.
  */
+import { offSheetIssues } from "./drawing-outcheck";
+import { annRef } from "./w25e/ann-ids";
 import { docSupply } from "./bom-model";
 import { sourceKey, transformPoint } from "./assembly";
 import { presentDims, type DimKind } from "./dim-check";
@@ -324,7 +326,17 @@ export function gearTableIssues(doc: CadDoc, s: Pick<DrawingDoc, "id"> | undefin
 
 /** Všechny kontroly listu stopy d (C1, C4, B08) a R22a pro vyhodnocení listu / `výkres stav`. */
 export function sheetExtraIssues(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean; parts?: boolean } = {}): DrawingIssue[] {
-  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id, doc), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? []), ...gearTableIssues(doc, s, o, opt)];
+  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id, doc), ...offSheetAnnIssues(res, anns, s?.id), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? []), ...gearTableIssues(doc, s, o, opt)];
+}
+
+/**
+ * Q26-08: kóta / popis / značka zčásti ZA HRANOU LISTU → ⚠ drawing.overlap se jménem (krátké id) a přesahem už ve
+ * `výkres stav` a po vyhodnocení listu – dřív to řekl až export jako ✗ „chybí čáry 2, šipky 1“ bez příčiny (text kóty
+ * uvnitř rámu kontrola překryvů nehlásí, i když její čáry a šipka list opustily).
+ */
+export function offSheetAnnIssues(res: Pick<DrawingResult, "texts"> & Partial<Pick<DrawingResult, "sheet" | "polys">>, anns: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
+  if (!res.sheet || !res.polys) return []; // list bez geometrie (dílčí výsledek) – není co měřit
+  return offSheetIssues({ sheet: res.sheet, polys: res.polys, texts: res.texts, annRefs: Object.fromEntries(anns.map((a, i) => [a.id, annRef(anns, i)])) }).map((text) => ({ level: "warn" as const, code: "drawing.overlap", kind: "other" as const, text, ...(sheetId ? { sheetId } : {}) }));
 }
 
 /**

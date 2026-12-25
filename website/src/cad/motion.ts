@@ -960,6 +960,28 @@ export function stepsWord(n: number): string {
   return a === 1 ? tr("{0} krok", n) : a >= 2 && a <= 4 ? tr("{0} kroky", n) : tr("{0} kroků", n);
 }
 
+/**
+ * Souhrnný řádek o vazbách studie a jeho kód (Q26-11): ⚠ řádek dřív neměl kód (v protokolu `msg.warn`, přísný režim STOP bez
+ * možnosti výjimky, hlášení bez textu). „Vazby splněny“ jen tam, kde vazby polohu určují: díl volný v mezi = ⚠, ne výsledek.
+ */
+function constraintLine(res: MotionResult, doc: CadDoc): { text: string; code?: "motion.conflict-steps" | "motion.undetermined" | "motion.start-jump" } {
+  const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
+  if (res.conflictSteps) return { code: "motion.conflict-steps", text: tr("⚠ nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)", res.conflictSteps) };
+  if (res.undetermined?.length || res.unguided?.length)
+    return { code: "motion.undetermined", text: tr("⚠ vazby splněny ve všech krocích, ale polohu {0} neurčují – zobrazená poloha není fyzikální výsledek (motion.undetermined)", [...new Set([...(res.undetermined ?? []), ...(res.unguided ?? [])].map((u) => `„${nm(u.comp)}“`))].join(", ")) };
+  // krok 0 jinde než sestava: vazby výsledku splněné jsou, ale pro jinou výchozí polohu, než ukazuje sestava (kolo 6)
+  if (res.start0?.length) return { code: "motion.start-jump", text: tr("⚠ vazby splněny ve všech krocích, ale krok 0 je jinde než poloha v sestavě ({0}) – motion.start-jump", res.start0.map((u) => `„${nm(u.comp)}“`).join(", ")) };
+  return { text: tr("Vazby splněny ve všech krocích") };
+}
+/** Q26-11: kódy řádků ⚠ souhrnu studie (přesný text řádku → kód) – souhrn vazeb a řádky ` ⚠ motion.conflict …` */
+export function motionSummaryLineCodes(res: MotionResult, doc: CadDoc): Record<string, string> {
+  const out: Record<string, string> = {};
+  const c = constraintLine(res, doc);
+  if (c.code) out[c.text] = c.code;
+  for (const x of motionIssues(res, doc).slice(0, 4)) out[` ⚠ ${x.code} ${x.text}`] = x.code;
+  return out;
+}
+
 /** „v 1 kroku“ / „v 4 krocích“ (6. pád; dřív „v 1 krocích“ v řádku stavu, kolo 7) – EN „in 1 step“ / „in 4 steps“ */
 export function inStepsWord(n: number): string {
   return Math.abs(n) === 1 ? tr("v {0} kroku", n) : tr("v {0} krocích", n);
@@ -999,16 +1021,7 @@ export function motionSummary(res: MotionResult, doc: CadDoc, o: { collisionLine
   // „Vazby splněny“ jen tam, kde vazby polohu určují: díl volný v mezi (kinematika ho nechává, kde byl) = ⚠, ne výsledek (bod 2)
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
   out.push(...clearanceSummaryLines(res, doc)); // vůle sledovaných dvojic (vlna 22, bod 6 – clearance-report.ts)
-  out.push(
-    res.conflictSteps
-      ? tr("⚠ nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)", res.conflictSteps)
-      : res.undetermined?.length || res.unguided?.length
-        ? tr("⚠ vazby splněny ve všech krocích, ale polohu {0} neurčují – zobrazená poloha není fyzikální výsledek (motion.undetermined)", [...new Set([...(res.undetermined ?? []), ...(res.unguided ?? [])].map((u) => `„${nm(u.comp)}“`))].join(", "))
-        : res.start0?.length
-          ? // krok 0 jinde než sestava: vazby výsledku splněné jsou, ale pro jinou výchozí polohu, než ukazuje sestava (kolo 6)
-            tr("⚠ vazby splněny ve všech krocích, ale krok 0 je jinde než poloha v sestavě ({0}) – motion.start-jump", res.start0.map((u) => `„${nm(u.comp)}“`).join(", "))
-          : tr("Vazby splněny ve všech krocích"),
-  );
+  out.push(constraintLine(res, doc).text);
   if (res.steps.some((s) => s.springs)) out.push(...springMotionLines(doc, res.steps).map((l) => ` ${l}`)); // pružiny: délka, síla, doraz
   const issues = motionIssues(res, doc);
   for (const x of issues.slice(0, 4)) out.push(` ⚠ ${x.code} ${x.text}`);

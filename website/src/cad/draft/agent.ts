@@ -12,7 +12,7 @@ import { emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "./doc";
 import { pruneSelection, sessionFor, type DraftCmdResult } from "./session";
 import { draftStatus, draftStatusText, type DraftStatus } from "./status";
 import { parseUnits } from "./units";
-import { draftExportGuard, draftNotesGuard, stampDraftAgent, type DraftNotesFinding } from "./agent-notes";
+import { draftDimTextHints, draftExportGuard, draftNotesGuard, stampDraftAgent, type DraftNotesFinding } from "./agent-notes";
 import { loadedDraftText } from "./notes-sort";
 import type { DraftModel, DraftUnits } from "./model";
 
@@ -31,7 +31,9 @@ let collectorChanged = false;
  * `logSrc[i]` = index řádku vstupního textu (dělení „\n“), ze kterého je `log[i]` – dávka navazujících řádků `2d …`
  * je jedna operace enginu, ale protokol ukazuje skutečný řádek skriptu (TXT-04).
  */
-export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; log: string[]; logSrc: number[]; results: DraftCmdResult[]; logCode?: Record<number, DraftNotesFinding["code"]> };
+/** kód záznamu protokolu pro řádek výpisu 2D příkazu (jinak msg.error / msg.warn podle značky) */
+export type DraftLogCode = string;
+export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; log: string[]; logSrc: number[]; results: DraftCmdResult[]; logCode?: Record<number, DraftLogCode> };
 
 /**
  * Provede text 2D příkazů nad dokumentem (bez GUI). `2d nový [název] [mm|cm|m|in]` založí nový výkres (newDoc –
@@ -41,7 +43,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
   const log: string[] = [];
   const logSrc: number[] = [];
   const results: DraftCmdResult[] = [];
-  const logCode: Record<number, DraftNotesFinding["code"]> = {}; // kolo 18 (fronta): ✗ pravidel textu nese vlastní kód (drawing.note-*), ne msg.error
+  const logCode: Record<number, DraftLogCode> = {}; // kolo 18 (fronta): ✗ pravidel textu nese vlastní kód (drawing.note-*), ne msg.error
   let cur = doc;
   let newDoc: CadDoc | undefined;
   let changed = false;
@@ -101,8 +103,18 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
     }
     results.push(...r.results);
     if (res) {
-      if (res.ok) log.push(...(res.log.length ? res.log : [tr("✓ {0}", res.cmd)]));
+      if (res.ok) {
+        // Q26-12: ⚠ příkazu s vlastním kódem (`data.logCodes`: text řádku → kód) – ne msg.warn bez kódu
+        const lc = res.data?.logCodes as Record<string, string> | undefined;
+        for (const l of res.log.length ? res.log : [tr("✓ {0}", res.cmd)]) {
+          log.push(l);
+          if (lc?.[l]) logCode[log.length - 1] = lc[l];
+        }
+      }
       else log.push(`✗ ${res.cmd}: ${res.error}`);
+      // vlna 26 (Q26-05): varování tisku z prostoru modelu nese vlastní kód (dřív msg.warn – v hlášení „varování: *“)
+      const pw = res.ok ? res.log.indexOf(String(res.data?.plotSpaceWarn ?? "\u0000")) : -1;
+      if (pw >= 0) logCode[log.length - res.log.length + pw] = "draft.plot-space-mismatch";
       const nm = res.data?.newModel as DraftModel | undefined;
       if (nm) {
         newDoc = normalizeDraftDoc({ ...emptyDraftDoc(String(res.data?.name ?? tr("Výkres"))), draft: nm });
@@ -111,6 +123,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
         continue;
       }
     }
+    if (res?.ok && r.model !== model) log.push(...draftDimTextHints(model, r.model)); // Q26-10: text tvaru kóty → rada „kótujte“
     if (r.model !== model) {
       cur = { ...cur, draft: r.model };
       if (!newDoc) changed = true;

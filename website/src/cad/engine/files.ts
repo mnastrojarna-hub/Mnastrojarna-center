@@ -383,12 +383,12 @@ const sheetWarnings = (sheets: DocSheet[]): Produced["warnings"] => {
 };
 
 /** kusovník sestavy jako CSV (jako tlačítko Kusovník CSV); díl / sestava bez komponent → null */
-async function bomCsv(env: DrawEnv, d: CadDoc): Promise<Uint8Array | null> {
+async function bomCsv(env: DrawEnv, d: CadDoc): Promise<{ csv: Uint8Array; /** řádků kusovníku (pro zpětné čtení souboru – Q26-07) */ rows: number } | null> {
   if (d.kind !== "assembly" || !d.components?.length) return null;
   const x = await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
   if (!x.bom?.length) return null;
   const { bomToCsv } = await import("../drawing");
-  return new TextEncoder().encode(bomToCsv(x.bom));
+  return { csv: new TextEncoder().encode(bomToCsv(x.bom)), rows: x.bom.length };
 }
 
 /** písma hostitele (CLI: složka fonts/ vedle svazku); bez nich si pdf.ts písma načte samo (prohlížeč z webu) */
@@ -448,9 +448,14 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
 export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, base: string, open: readonly string[] = []): Promise<Produced> {
   assertDrawable(d);
   if (format === "csv") {
-    const csv = await bomCsv(env, d);
-    if (!csv) throw new Error(tr("Kusovník CSV je jen u sestavy s komponentami – díl kusovník nemá."));
-    return { name: `${base}_kusovnik.csv`, mime: OUT_MIME.csv, data: csv, format, warnings: [] };
+    const b = await bomCsv(env, d);
+    if (!b) throw new Error(tr("Kusovník CSV je jen u sestavy s komponentami – díl kusovník nemá."));
+    // Q26-07: i kusovník celého dokumentu projde výstupní branou (zpětné čtení řádků, otevřené body dokumentu) – dřív
+    // se zapsal bez ověření a J hlásilo export=unchecked
+    const { gateOutput } = await import("../drawing-outgate");
+    const miss = missText(env, d);
+    const { file, gate } = await gateOutput([], format, async () => ({ data: b.csv }), { agent: true, extra: [...new Set([...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open])], bomRows: b.rows });
+    return { name: `${base}_kusovnik.csv`, mime: OUT_MIME.csv, data: file.data, format, warnings: [], gate };
   }
   // listy s porušením pravidel textu agenta se neexportují (vlna 23 – jako exportDrawing; všechny výkresy dokumentu)
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál se tisknou v razítku)
@@ -549,7 +554,7 @@ export type DocFormat = "step" | "stl" | "mncad" | "pdf" | "dxf" | "dwg" | "svg"
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
 
 /** hláška pro protokol: kód, argumenty / text, dokument */
-export type OutNote = { code: "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note" };
+export type OutNote = { code: "drawing.title-defaults" | "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-confirm" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note"; /** strojová data záznamu (Q26-07: formát ověřeného výstupu) */ data?: unknown };
 
 /**
  * Úplnost výrobní dokumentace sestavy pro výstupy (vlna 22, bod 19): ℹ souhrn „vyráběné 2 (bez výkresu 1), normálie 2,
@@ -657,13 +662,22 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   // 22g (kolo 7b): razítko / kusovník s označením materiálu jiné třídy, než podle které je hmotnost – soubor to řekne
   for (const x of materialConflictLines(d)) note({ code: "material.class-conflict", text: tr("{0}: {1}", fmt.toUpperCase(), x.text), level: "warn" });
   if (fmt === "csv") {
-    const csv = await bomCsv(env, d);
-    if (!csv) {
+    const b = await bomCsv(env, d);
+    if (!b) {
       // `--formats csv` je vždy výslovná volba (auto ho neobsahuje) → ✗
       note({ code: "out.unsupported", args: ["CSV", tr("Kusovník CSV je jen u sestavy s komponentami – díl kusovník nemá.")], level: "error" });
       return [];
     }
-    return [await write(tr("{0} kusovník", base) + ".csv", OUT_MIME.csv, csv, "csv")];
+    // Q26-07: kusovník závěru běhu se přečte zpět jako u `výkres export csv` (řádky souboru = řádky kusovníku); rozdíl = ✗
+    // a soubor se nezapíše, shoda = ℹ drawing.output-verified s formátem (verdikt `export=` ho pak zná jako ověřený)
+    const { verifyDrawingOutput } = await import("../drawing-outcheck");
+    const chk = await verifyDrawingOutput([], "csv", b.csv, { bomRows: b.rows });
+    if (chk.state !== "ok") {
+      note({ code: "drawing.output-mismatch", args: ["CSV", chk.errors.join("; ")], level: "error" });
+      return [];
+    }
+    note({ code: "drawing.output-verified", args: [chk.line], data: { format: "csv" } });
+    return [await write(tr("{0} kusovník", base) + ".csv", OUT_MIME.csv, b.csv, "csv")];
   }
   // dokument bez výkresu: výchozí list – jako `výkres export` (⚠ drawing.default-sheet, přísný režim ho zastaví)
   if (!hasDrawings(d)) note({ code: "drawing.default-sheet" });
@@ -710,7 +724,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   const gated = async <F extends { data: Uint8Array }>(gs: GateIn[], w: (ss: readonly GateIn[]) => Promise<F>): Promise<{ file: F; gate: OutGateT } | null> => {
     try {
       const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, extra: docOpen, ...(fonts ? { fonts } : {}), ...(origin ? { origin } : {}) });
-      for (const n of gateEntries(r.gate)) note(n);
+      for (const n of gateEntries(r.gate)) note(n.code === "drawing.output-verified" ? { ...n, data: { format: fmt } } : n); // Q26-07: formát ověřeného výstupu
       const tdn = (await import("../w25cli16/title-defaults-note")).titleDefaultsNote(d); // kolo 16 (CLI16-04)
       if (tdn) note({ code: "drawing.title-defaults", args: [tdn] });
       return r;

@@ -10,9 +10,11 @@
 import { annotationGeometry, placeDevs, type DrawingResult, type DText, type PlacedView } from "./drawing";
 import { OverlapProbe, segInBox } from "./drawing-overlaps";
 import { dimTextCrossings } from "./drawing-overlaps-dim";
+import { allElementOverlaps } from "./w25pravda18/overlap-all";
 import { textBox } from "./drawing";
 import { segmentsCross } from "./drawing-balloons";
 import { annToSheet } from "./drawing";
+import { symbolsAsGeometry } from "./drawing-symbols";
 import type { DrawingAnnotation, Vec2 } from "./types";
 
 type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
@@ -30,7 +32,7 @@ const ROW = 7;
 function dimSegs(polys: ReturnType<typeof annotationGeometry>["polys"]): Seg[] {
   const out: Seg[] = [];
   for (const p of polys) {
-    if (p.layer !== "dim" || p.fill || p.img) continue;
+    if (p.layer !== "dim" || p.fill || p.img || p.sym) continue; // značky ↧ ⌴ ⌵ kreslené čarami patří k textu, nejsou čára kóty
     for (let i = 0; i + 1 < p.pts.length; i++) out.push([p.pts[i], p.pts[i + 1]]);
   }
   return out;
@@ -114,14 +116,22 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
     // VER6-PROLIS-TEXT: hodnota se mezi vynášecí čáry nevejde (tloušťka plechu 1,5 ve 2:1 = 3 mm, text 6 mm) – text uprostřed
     // pak leží přes obě měřené hrany (text × geometrie) a v řadě mimo obrys ho kříží vynášecí čáry sousedních kót (text × kóta).
     // Kandidáti i s hodnotou za šipkou na prodloužené kótovací čáře (ISO 129-1), na obě strany, v každé poloze čáry.
-    const t = annotationGeometry(base, [{ ...a, jog: undefined }]).texts[0];
+    // Q26-02: s úchylkou uložení za popiskem („Ø40 h6 (0/−0,016)“) se počítá šířka popisku i úchylky – jinak úchylka zůstala
+    // přes vlastní vynášecí čáru; druhý kandidát posune text o šířku úchylky dál (úchylka za popiskem směrem ke kótě)
+    const ts = annotationGeometry(base, [{ ...a, jog: undefined }]).texts;
+    const t = ts[0];
     if (t) {
       const b = textBox(t);
       const w = k === 1 ? b[2] - b[0] : b[3] - b[1];
+      const devW = ts.slice(1).reduce((m, x) => {
+        const d = textBox(x);
+        return Math.max(m, k === 1 ? d[2] - d[0] : d[3] - d[1]);
+      }, 0);
       const span = Math.abs(B[1 - k] - A[1 - k]);
-      if (span < w + 2) {
+      if (span < w + (devW ? devW + 1 : 0) + 2) {
         const j = span / 2 + (span > 8 ? 1 : 3.5) + w / 2;
-        for (const c of [...out]) for (const s of [-1, 1]) push({ ...c, jog: Math.round(s * j * 100) / 100 } as DimA);
+        const js = devW ? [j, j + devW + 1] : [j];
+        for (const c of [...out]) for (const s of [-1, 1]) for (const q of js) push({ ...c, jog: Math.round(s * q * 100) / 100 } as DimA);
       }
     }
     return out;
@@ -142,6 +152,8 @@ function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movabl
   }
   if (a.kind === "angle") {
     for (const o of [8, 12, 16, 22, 28, 35]) push({ ...a, offset: o });
+    // Q26-02: tentýž úhel ve vrcholovém (protilehlém) sektoru – hodnota se nemění, oblouk a text jsou na druhé straně vrcholu
+    for (const o of [8, 12, 16, 22, 28, 35]) push({ ...a, ang: a.ang + 180 > 180 ? a.ang - 180 : a.ang + 180, offset: o });
     return out;
   }
   // šikmá kóta: odsazení po normále na obě strany
@@ -200,15 +212,19 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     const a = anns[i];
     if (!a || (a.type !== "dim" && a.type !== "callout") || (a.type === "dim" && a.text)) continue;
     const others = anns.filter((_, k) => k !== i);
-    const agO = annotationGeometry(base, others);
-    const ctxTexts: DText[] = [...base.texts, ...placeDevs(base.texts, agO)];
+    // Q26-02: texty jako na listu – značky ↧ ⌴ ⌵ se kreslí čarami a text popisu se tím rozdělí a posune (`symbolsAsGeometry`
+    // jako `withAnnotations`); sonda dřív měřila nerozdělený text a kontrola listu pak hlásila překryv, který sonda neviděla
+    const agO0 = annotationGeometry(base, others);
+    const agO = symbolsAsGeometry({ ...agO0, texts: placeDevs(base.texts, agO0) });
+    const ctxTexts: DText[] = [...base.texts, ...agO.texts];
     // čáry ostatních poznámek v sondě jako v kontrole listu: kóty (text kóty přes cizí kótu je překryv – R4O1-12) i tenké
     // čáry poznámek (osy, značky středů), přes které by přesunutý text jinak padl
     const probe = new OverlapProbe({ polys: [...base.polys, ...agO.polys], texts: ctxTexts, balloons: base.balloons, tables: base.tables, frameRect: base.frameRect });
     const ctxDims: Seg[] = [...dimSegs(base.polys), ...dimSegs(agO.polys)];
     const score = (c: Movable): [number, number, number] => {
-      const g = annotationGeometry(base, [c]);
-      const t = placeDevs(ctxTexts, g);
+      const g0 = annotationGeometry(base, [c]);
+      const g = symbolsAsGeometry({ ...g0, texts: placeDevs(ctxTexts, g0) });
+      const t = g.texts;
       const segs = dimSegs(g.polys);
       let cross = probe.lineHits(segs);
       // kótovací čára na cizí kótovací čáře (jen úsečky ve směru kóty – pomocné čáry z téže hrany se kryjí běžně)
@@ -223,7 +239,14 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       }
       // čára / šipka této kóty přes tělo textu jiné kóty – stejné kritérium jako kontrola listu (R4O1-12)
       const over = dimTextCrossings({ polys: g.polys, texts: ctxTexts }).length;
-      return [probe.textHits(t) + over, cross, spread(base, c)];
+      // Q26-02: text / úchylka kóty přeťatá VLASTNÍ vynášecí čarou (krátká kóta, úhel s malým obloukem, úchylka za popiskem) –
+      // kontrola listu to hlásí jako „text kóty × vlastní vynášecí čára“, rozmístění to dřív nevidělo a kótu nechalo být
+      const own = allElementOverlaps({ polys: g.polys, texts: t }).filter((h) => h.kind === "text-ext").length;
+      // … a texty téže poznámky přes sebe (popis díry přes značku své skupiny děr „A“ u kružnice)
+      let self = 0;
+      const tb = t.filter((x) => x.s.trim()).map((x) => textBox(x));
+      for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) if (tb[p][0] + 0.25 < tb[q][2] - 0.25 && tb[q][0] + 0.25 < tb[p][2] - 0.25 && tb[p][1] + 0.25 < tb[q][3] - 0.25 && tb[q][1] + 0.25 < tb[p][3] - 0.25) self++;
+      return [probe.textHits(t) + over + own + self, cross, spread(base, c)];
     };
     const better = (x: [number, number, number], y: [number, number, number]) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2] - 1e-6;
     const now = score(a);

@@ -359,7 +359,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
         // STEP s kontrolou znovunačtením, PDF všech listů (i výkresy dílů z komponent) s kusovníkem, balónky a hmotností;
         // varování listu, které běh už ohlásil (vyhodnocení listu na řádku bloku – engine/drawing-track.ts), se neopakuje
         await writeDocFormat(outHost, ws, it.doc, fmt, (n) => {
-          const e = codeEntry(n.code, { doc: it.doc.name, ...(n.args ? { args: n.args } : {}), ...(n.text ? { text: n.text } : {}), ...(n.level ? { level: n.level } : {}) });
+          const e = codeEntry(n.code, { doc: it.doc.name, ...(n.args ? { args: n.args } : {}), ...(n.text ? { text: n.text } : {}), ...(n.level ? { level: n.level } : {}), ...(n.data !== undefined ? { data: n.data } : {}) });
           // týž nález listu i s upřesněným důvodem (řez mimo těleso z řádku příkazu: „… : List 1 – rovina řezu Y = …“) – 22i kolo 6
           if (!rb.entries.some((x) => sameSheetFinding(x, e))) rb.add(e);
           // přísný běh: platnost souboru STEP bez meze ploch (22c kolo 7 – dřív jen výslovný `export step`)

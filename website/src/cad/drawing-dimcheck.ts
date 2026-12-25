@@ -9,7 +9,7 @@ import { axSkipCovered, type AxSkip } from "./w25e/ax-skip";
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
 import type { AuxViewOpt } from "./drawing-views";
 import { nextViewLetter } from "./drawing-views-agent";
-import { agentToView, makeManualDim, patchAnn, viewToAgent } from "./drawing-marks";
+import { agentToView, makeManualDim, OutOfViewError, patchAnn, viewToAgent } from "./drawing-marks";
 import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { isAuxDim } from "./dim-tol";
 import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
@@ -17,6 +17,7 @@ import { annToSheet, dimLabel } from "./drawing";
 import { centerCheck } from "./drawing-centers";
 import { dimRuleIssues } from "./drawing-dimrules";
 import { clearDims, type ClearMove } from "./drawing-dims-clear";
+import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
 import { facesText } from "./dim-brep";
 import { setbackText } from "./dim-freeform";
 import { dimDupRank, dimDuplicates, dimSameMeaning } from "./drawing-dimdup";
@@ -320,6 +321,60 @@ export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, it
   return ann;
 }
 
+/**
+ * Q26-03: navržená kóta průměru vnitřního válce (díra, vybrání – plocha tělesa s materiálem vně), která by v pohledu sdílela
+ * střed s jinou kótou průměru, se zapíše jako popis s odkazem na kružnici (šipka pod 45°, text „Ø21“ / „2× Ø21“). Průměr
+ * vnější rotační plochy (čep, hřídel) zůstává kótou – ten patří do podélného pohledu a kontrola listu ho hlásí právem.
+ */
+function concentricAsCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], item: DimReq, ann: DrawingAnnotation): DrawingAnnotation {
+  if (ann.type !== "dim" || ann.kind !== "diameter" || ann.text) return ann;
+  const cyls = item.brepGeom?.cyls ?? [];
+  if (!item.holes && !(cyls.length && cyls.every((c) => !c.ext))) return ann;
+  const { c, r, view } = ann;
+  const twin = anns.some((b) => b.type === "dim" && b.kind === "diameter" && b.view === view && Math.hypot(b.c[0] - c[0], b.c[1] - c[1]) < 0.01 && Math.abs(b.r - r) > 1e-3);
+  if (!twin) return ann;
+  const s = res.views.find((v) => v.key === view)?.s ?? 1;
+  const k = Math.SQRT1_2;
+  const tip: Vec2 = [c[0] + r * k, c[1] - r * k];
+  const off = 8 / s;
+  return { id: ann.id, view, type: "callout", tip, at: [tip[0] + off, tip[1] - off], lines: [dimLabel(ann, 2 * r)], ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
+}
+
+/**
+ * Q26-01: navržený Ø skupiny aspoň tří děr rozmístěných rovnoměrně po kružnici souosé s kruhovým obrysem dílu v pohledu
+ * (vývrty příruby modelované vysunutím v kruhovém poli, díry z importu) se zapíše popisem „5× Ø4 rovnoměrně“ jako u prvku
+ * díra v Chytrých kótách. S roztečnou kružnicí pak polohy všech děr určuje popis (ISO 129-1) – dřív dokótovat přidával
+ * souřadnice od krajů kruhového obrysu a u natočených děr skončil „navržená kóta položku nesplnila“.
+ */
+function eqsAsCallout(res: DrawingResult, item: DimReq, ann: DrawingAnnotation): DrawingAnnotation {
+  if (ann.type !== "dim" || ann.kind !== "diameter" || ann.text) return ann;
+  const n = Number(/^\s*(\d+)×/.exec(ann.prefix ?? "")?.[1] ?? 1);
+  if (n < 3) return ann;
+  const v = res.views.find((x) => x.key === ann.view);
+  if (!v?.cam || !v.ents?.length) return ann;
+  const cam = v.cam;
+  const P: Vec2[] = [];
+  for (const p of item.holes?.centers ?? (item.brepGeom?.cyls ?? []).map((c) => c.p)) {
+    const q = projQ(cam, p);
+    if (!P.some((x) => Math.hypot(x[0] - q[0], x[1] - q[1]) < 0.01)) P.push(q);
+  }
+  if (P.length !== n) return ann;
+  const C: Vec2 = [P.reduce((sum, q) => sum + q[0], 0) / n, P.reduce((sum, q) => sum + q[1], 0) / n];
+  const R = Math.hypot(P[0][0] - C[0], P[0][1] - C[1]);
+  const tol = Math.max(0.02, 1e-4 * R);
+  if (R < 1e-3 || P.some((q) => Math.abs(Math.hypot(q[0] - C[0], q[1] - C[1]) - R) > tol)) return ann;
+  const angs = P.map((q) => Math.atan2(q[1] - C[1], q[0] - C[0])).sort((a, b) => a - b);
+  const step = (2 * Math.PI) / n;
+  if (angs.some((a, i) => Math.abs((i + 1 < n ? angs[i + 1] - a : angs[0] + 2 * Math.PI - a) - step) > 1e-3)) return ann;
+  // kruhový obrys dílu souosý s polem (příruba, kotouč) – jinak zůstává kóta průměru a polohy souřadnicemi
+  const env = v.ents.some((e) => e.t === "arc" && !e.hidden && Math.abs(e.da) >= 2 * Math.PI - 1e-6 && Math.hypot(e.c[0] - C[0], e.c[1] - C[1]) <= tol && e.r > R + ann.r);
+  if (!env) return ann;
+  const k = Math.SQRT1_2;
+  const tip: Vec2 = [ann.c[0] + ann.r * k, ann.c[1] - ann.r * k];
+  const off = 8 / (v.s || 1);
+  return { id: ann.id, view: ann.view, type: "callout", tip, at: [tip[0] + off, tip[1] - off], lines: [`${dimLabel(ann, 2 * ann.r)} ${tr("rovnoměrně")}`], ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
+}
+
 /** výsledek doplnění kót (`výkres doplnit kóty`, `výkres dokótovat`, GUI „Doplnit“ / „Doplnit vše“) */
 export type FillResult = {
   /** poznámky listu po doplnění */
@@ -341,6 +396,7 @@ export type FillResult = {
 };
 
 const LIN = new Set(["horizontal", "vertical"]);
+const fmtR = (x: number) => String(Math.round(x * 1000) / 1000).replace(".", ",");
 /**
  * `cand` je táž kóta kružnice jako `b`, jen s počtem kusů navíc („Ø8“ → „2× Ø8“, vd1): stejný pohled, druh (Ø / R),
  * kružnice a předpona bez počtu; `b` bez přepsaného textu a bez počtu
@@ -521,9 +577,17 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
         try {
           ann = suggestionAnn(res, o, item, t, n);
         } catch (e) {
-          err ||= e instanceof Error ? e.message : String(e);
+          // Q26-01: bod polohy prvku leží mimo pohled = prvek (kružnice skici, díra) je mimo obrys dílu a těleso tam nemění –
+          // řekne se to přímo (dřív jen „bod … je mimo pohled“, ze kterého nebylo poznat, že chyba je v poloze prvku v modelu)
+          const msg = e instanceof Error ? e.message : String(e);
+          err ||= e instanceof OutOfViewError && item.kind === "pos" ? tr("prvek leží mimo obrys dílu (těleso tam nemění, poloha nemá kam vést) – zkontrolujte polohu a znaménka souřadnic prvku v modelu ({0}); {1}", item.source, msg) : msg;
           continue;
         }
+        // Q26-03: Ø vnitřního válce (osazený vývrt vysoustružený / odebraný jinak než prvkem díra) na kružnici souosé s jiným
+        // Ø téhož pohledu → popis s odkazem jako u děr z Chytrých kót („Ø21“), ne druhá kóta průměru přes tutéž osu – tu
+        // kontrola listu vzápětí hlásí jako „průměry na soustředných kružnicích“ (drawing.dia-concentric)
+        ann = concentricAsCallout(res, anns, item, ann);
+        ann = eqsAsCallout(res, item, ann);
         // týž rozměr v témže pohledu a směru už na listu je (duplicita – `výkres stav` „Duplicity“): nepřidá se; vygenerovaná
         // celková kóta bez „Ø“ na místě navrženého Ø (hlavová kružnice kola „52“ → „Ø52“, OPP1-23) se nahradí – rozměr jednou
         const cand = ann;
@@ -657,6 +721,47 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     }
     if (!done) break;
   }
+  // Q26-03 (R16): střed oříznutého / koncového oblouku bez polohy v ose pohledu („střed oblouku neurčen – chybí poloha středu
+  // svisle“) – kontrola úplnosti ho po dokótování hlásila ✗ drawing.arc-center, ačkoli kótu do středu jde doplnit stejně jako
+  // polohu díry: délková kóta od kraje obrysu pohledu do středu oblouku. Přijme se jen kóta, po které středů přibude a která
+  // nezhorší úplnost kót, nezdvojí rozměr a neuzavře řetězec.
+  if (r && (opt.which ?? "all") !== "size" && !opt.only) {
+    const chainN = (l: readonly DrawingAnnotation[]) => dimRuleIssues(res.views, l, { agent: true, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).filter((q) => q.code === "drawing.dim-chain-closed").length;
+    const tried = new Set<string>();
+    for (let guard = 0; guard < 12 && r; guard++) {
+      const cc = centerCheck(res.views, anns, o);
+      const it = cc.items.find((x) => x.missing.some((m) => m !== "mark" && !tried.has(`${x.view}:${x.c[0].toFixed(3)}:${x.c[1].toFixed(3)}:${x.r.toFixed(3)}:${m}`)));
+      if (!it) break;
+      const m = it.missing.find((q) => q !== "mark" && !tried.has(`${it.view}:${it.c[0].toFixed(3)}:${it.c[1].toFixed(3)}:${it.r.toFixed(3)}:${q}`)) as "x" | "y";
+      tried.add(`${it.view}:${it.c[0].toFixed(3)}:${it.c[1].toFixed(3)}:${it.r.toFixed(3)}:${m}`);
+      const v = res.views.find((x) => x.key === it.view);
+      if (!v) continue;
+      const k = m === "x" ? 0 : 1;
+      // kraje obrysu pohledu v souřadnicích agenta (y nahoru); bližší kraj napřed
+      const edges = (k === 0 ? [v.x0, v.x0 + v.w] : [-(v.y0 + v.h), -v.y0]).filter((e) => Math.abs(e - it.c[k]) > 1e-3).sort((a, b) => Math.abs(a - it.c[k]) - Math.abs(b - it.c[k]));
+      const kind = k === 0 ? "horizontal" : "vertical";
+      const n = anns.filter((a) => a.type === "dim" && a.view === it.view && a.kind === kind && !a.auto).length;
+      const c0 = chainN(anns);
+      for (const e of edges) {
+        const sug: DimSuggestion = { kind, view: it.view, p1: k === 0 ? [e, it.c[1]] : [it.c[0], e], p2: it.c };
+        let ann: DrawingAnnotation;
+        try {
+          ann = makeManualDim(res, o, sug, 10 + 7 * n).ann;
+        } catch {
+          continue;
+        }
+        if (anns.some((b) => sameLinDim(b, ann)) || dimSameMeaning(res.views, anns, ann).some((b) => !isAuxDim(b))) continue;
+        const next = [...anns, ann];
+        const r2 = sheetDimCheck(doc, res, next, o);
+        if (!r2 || missingItems(r2).length > missingItems(r).length || r2.size.ok < r.size.ok || r2.pos.ok < r.pos.ok) continue;
+        if (centerCheck(res.views, next, o).ok <= cc.ok || chainN(next) > c0) continue;
+        anns = next;
+        r = r2;
+        added.push({ item: { id: `center:${it.view}:${it.c[0].toFixed(3)}:${it.c[1].toFixed(3)}:${m}`, kind: "pos", status: "ok", label: tr("střed oblouku R{0} – poloha {1}", fmtR(it.r), k === 0 ? tr("vodorovně") : tr("svisle")), source: tr("středy oblouků"), dim: "lin", value: Math.abs(e - it.c[k]) }, ann });
+        break;
+      }
+    }
+  }
   // OPP1-23: doplněná kóta, jejíž text překrývá obrys / jiný text / tabulku, se odsune do volné řady mimo obrys (Ø / R odkazem
   // ven z obrysu) – měřené body zůstanou; přesun nesmí zhoršit úplnost kót ani určení středů oblouků
   let moved: ClearMove[] = [];
@@ -674,6 +779,16 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       anns = cl.anns;
       r = sheetDimCheck(doc, res, anns, o);
       moved = cl.moved;
+    }
+    // Q26-02 (w26koty/auto-clear.ts): co po rozmístění dál hlásí kontrola listu (text doplněné kóty přes čáru jiné kóty, přes
+    // jiný text, přes vlastní vynášecí čáru) – ještě jednou podle skutečné kontroly listu; přijme se jen úbytek překryvů
+    const ac = clearAutoOverlaps(opt.base, anns, o, added.map((x) => x.ann.id), guard);
+    if (ac.moved.length) {
+      const byId = new Map(ac.anns.map((a) => [a.id, a]));
+      for (const x of added) x.ann = byId.get(x.ann.id) ?? x.ann;
+      anns = ac.anns;
+      r = sheetDimCheck(doc, res, anns, o);
+      moved = [...moved.filter((m) => !ac.moved.some((x) => x.id === m.id)), ...ac.moved];
     }
   }
   // položka, kterou později splnila jiná kóta (řetěz), už nechybí

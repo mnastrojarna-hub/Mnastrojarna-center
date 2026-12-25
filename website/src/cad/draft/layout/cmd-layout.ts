@@ -47,7 +47,8 @@ export function currentLayout(c: CmdCtx): DraftLayout | null {
 const layoutNames = (m: DraftModel) => layoutsOf(m).map((l) => l.name).join(", ") || "—";
 const needLayout = (m: DraftModel, key: string) => {
   const l = findLayout(m, key);
-  if (!l) throw new Error(tr("rozvržení „{0}“ neexistuje – rozvržení: {1}", key, layoutNames(m)));
+  // fronta 24. 12. (`2d rozvržení nastavit K01` po odmítnutém založení): bez rozvržení hláška radí, jak ho založit
+  if (!l) throw new Error(tr("rozvržení „{0}“ neexistuje – rozvržení: {1}", key, layoutNames(m)) + (layoutsOf(m).length ? "" : tr(" – výkres zatím žádné nemá, založte je: rozvržení nové {0} A3", /\s/.test(key) ? `"${key}"` : key)));
   return l;
 };
 

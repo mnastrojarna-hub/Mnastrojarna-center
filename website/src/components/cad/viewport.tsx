@@ -12,6 +12,7 @@ import { toWorld } from "@/cad/defaults";
 import { sectionKey, sectionPlane, type SectionState } from "@/cad/section-plane";
 import { entityPath } from "@/cad/sketch";
 import type { Feature, MeshData, Vec3 } from "@/cad/types";
+import { fitDistance } from "@/cad/w26gui/fit-distance"; // přizpůsobení i na displeji na výšku
 import { entityCandidates, findOnScreen, type ProbeHit, type ProbeQuery } from "@/cad/screen-probe"; // testovací háček screenOf (bod 20, kolo 7)
 import { SNAP_LABEL, sameSel, selKey, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { CandCycle, candTip, isDense, mergeCands, type PickCand } from "./pick-cands";
@@ -2222,7 +2223,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const s = S.current;
     if (!s) return;
     const dir = s.camera.position.clone().sub(s.controls.target).normalize();
-    const dist = (s.radius / Math.sin((s.persp.fov * Math.PI) / 360)) * 1.12;
+    const dist = fitDistance(s.radius, s.persp.fov, s.persp.aspect); // na výšku rozhoduje vodorovný úhel (w26gui/fit-distance.ts)
     s.persp.position.copy(s.center).addScaledVector(dir, dist);
     s.orthoCam.position.copy(s.persp.position);
     s.orthoCam.zoom = 1;
@@ -2247,7 +2248,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       left: [-1, 0, 0],
     };
     const d = new THREE.Vector3(...dirs[v]).normalize();
-    const dist = (s.radius / Math.sin((s.persp.fov * Math.PI) / 360)) * 1.12;
+    const dist = fitDistance(s.radius, s.persp.fov, s.persp.aspect); // na výšku rozhoduje vodorovný úhel (w26gui/fit-distance.ts)
     s.persp.position.copy(s.center).addScaledVector(d, dist);
     s.persp.near = dist / 500;
     s.persp.far = dist * 50;
@@ -2396,7 +2397,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (!s) return;
       const c = new THREE.Vector3(...center);
       const dir = s.camera.position.clone().sub(s.controls.target).normalize();
-      const dist = (Math.max(radius, s.radius / 100) / Math.sin((s.persp.fov * Math.PI) / 360)) * 1.12;
+      const dist = fitDistance(Math.max(radius, s.radius / 100), s.persp.fov, s.persp.aspect);
       s.persp.position.copy(c).addScaledVector(dir, dist);
       s.persp.near = dist / 500;
       s.persp.far = Math.max(dist * 50, s.radius * 100);

@@ -204,7 +204,11 @@ export type ViewRotation = 0 | 90 | 180 | 270;
  * `normal: true` = `offset` se měří podél normály roviny jako u skici (`skica XZ odsazení N`: XY → z = N, XZ → y = −N,
  * YZ → x = N); bez příznaku (starší dokumenty) je `offset` souřadnice na ose kolmé k rovině – cad/drawing-section.ts
  */
-export type SectionOpt = { plane: PlaneName; offset: number; kind?: "full" | "half"; normal?: boolean };
+/**
+ * `auto` (Q26-14a, `řez ano`) a `exact` (Q26-14b, `řez XZ Y=-7` – souřadnice zadaná výslovně, nikdy se nevykládá postaru)
+ * jsou jen v příkazu: rovinu dosadí `výkres …` a do listu se neukládají.
+ */
+export type SectionOpt = { plane: PlaneName; offset: number; kind?: "full" | "half"; normal?: boolean; auto?: boolean; exact?: boolean };
 /** zdroj dalšího modelu na listu: komponenta sestavy (podle id), nebo dokument vložený do definice výkresu (kopie) */
 export type ModelSource = { kind: "component"; compId: string } | { kind: "doc"; doc: CadDoc };
 /** pohled jiného modelu na témže listu – vlastní měřítko s popiskem pod pohledem; klíč pohledu pro kóty = `m:<id>` */
@@ -337,6 +341,8 @@ export type DrawingResult = {
   warnings: string[];
   /** strukturovaná hlášení (kód, úroveň, data) k varováním, která to potřebují – řez mimo těleso, nevejde se (cad/drawing-issues.ts) */
   issues?: DrawingIssue[];
+  /** krátká id poznámek listu (vnitřní id → „a4“) – hlášky kontroly výstupu jimi jmenují kótu tak, jak ji přijme `výkres upravit` (Q26-08) */
+  annRefs?: Record<string, string>;
   /** řádky tabulky děr (je-li zapnutá) */
   holes?: HoleRow[];
   /**
@@ -4630,6 +4636,7 @@ import { calloutGeometry, calloutLines, symbolsAsGeometry } from "./drawing-symb
 import { ordinateGeom } from "./drawing-ordinate";
 import { bindAnchors, followAnchors } from "./drawing-anchors"; // R15b (vlna 24 kolo 6)
 import { sheetDate } from "./w25drwm16/sheet-locale"; // kolo 16 (drwm, GUI16-04)
+import { allElementOverlaps } from "./w25pravda18/overlap-all"; // Q26-02: úchylka mimo vlastní vynášecí čáru
 
 /** první řádek popisu s tolerancí (popisek do Tabulky uložení) */
 const calloutFirst = (a: Extract<DrawingAnnotation, { type: "callout" }>) => calloutLines(a)[0] ?? "";
@@ -5113,6 +5120,7 @@ function angularDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Extra
   ];
   const g = angleGeom(lines[0][0], lines[0][1], lines[1][0], lines[1][1], a.ang);
   if (!g) return;
+  const p0 = polys.length;
   const R = Math.max(1, a.offset);
   const X = g.X;
   const n = Math.max(2, Math.ceil(g.angle / 5));
@@ -5143,7 +5151,15 @@ function angularDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Extra
   const mid = g.t1 + g.sweep / 2;
   const mx = Math.cos(mid);
   const my = Math.sin(mid);
-  texts.push({ x: X[0] + mx * (R + 2), y: X[1] + my * (R + 2.6) + 1.2, s: dimLabel(a, g.angle), size: 3.5, anchor: mx > 0.5 ? "start" : mx < -0.5 ? "end" : "middle", layer: "dim" });
+  // Q26-02: hodnota úhlu leží vně oblouku v ose úhlu; u malého úhlu / krátkého oblouku je text širší než rozevření ramen
+  // a vynášecí čáry (ramena končí 1,5 mm za obloukem) ho přetnou – text se pak odsune po ose úhlu dál, až je čistý
+  // (stejné kritérium jako kontrola listu „text kóty × vlastní vynášecí čára“). Čistý text zůstává, kde byl.
+  const label = dimLabel(a, g.angle);
+  const own = polys.slice(p0).filter((p) => !p.fill).map((p) => ({ ...p, u: "dim:_" }));
+  const at = (k: number): DText => ({ x: X[0] + mx * (R + 2 + k), y: X[1] + my * (R + 2.6 + k) + 1.2, s: label, size: 3.5, anchor: mx > 0.5 ? "start" : mx < -0.5 ? "end" : "middle", layer: "dim" });
+  const clear = (t: DText) => !allElementOverlaps({ polys: own, texts: [{ ...t, u: "dim:_" }] }).some((h) => h.kind === "text-ext");
+  const k = [0, 1, 2, 3, 4, 5, 6].find((q) => clear(at(q))) ?? 0;
+  texts.push(at(k));
 }
 
 /** Geometrie poznámek a kót: čáry, texty, trojúhelníky revizí (`marks`, místo na listu) a kóty s polem tolerance (`fits`). */
@@ -5522,7 +5538,13 @@ export function placeDevs(sheetTexts: DText[], ag: AnnGeometry): DText[] {
   const boxes = [...sheetTexts, ...ag.texts.filter((_, i) => !idx.has(i))].map((t) => shrink(textBox(t)));
   const chosen = new Map<number, DText[]>();
   for (const dv of ag.devs) {
-    const pick = dv.alts.find((alt) => alt.every((t) => !boxes.some((b) => overlaps(shrink(textBox(t)), b)))) ?? dv.alts[0];
+    // Q26-02: úchylka nesmí ležet ani přes VLASTNÍ vynášecí čáru kóty („(0/−0,016)“ za „Ø40 h6“ mezi vynášecími čarami
+    // 20 mm – kontrola listu „text kóty × vlastní vynášecí čára“); přednost má poloha bez obojího, pak bez překryvu textů
+    const u = ag.texts[dv.at]?.u;
+    const own = u ? ag.polys.filter((p) => p.u === u && !p.fill && !p.img) : [];
+    const clearText = (alt: DText[]) => alt.every((t) => !boxes.some((b) => overlaps(shrink(textBox(t)), b)));
+    const clearOwn = (alt: DText[]) => !own.length || !allElementOverlaps({ polys: own, texts: alt }).some((h) => h.kind === "text-ext");
+    const pick = dv.alts.find((alt) => clearText(alt) && clearOwn(alt)) ?? dv.alts.find(clearText) ?? dv.alts[0];
     chosen.set(dv.at, pick);
     boxes.push(...pick.map((t) => shrink(textBox(t))));
   }

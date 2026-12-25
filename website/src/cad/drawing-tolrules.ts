@@ -144,7 +144,9 @@ const TITLE_CMD: Record<TitleTolKey, string> = { lin: "výkres nepředepsané IS
 
 /** přednostní uložení ISO 286 (R10): díry a hřídele */
 export const PREFERRED_HOLE = ["H7", "H8", "H11", "G7", "F8", "D10", "K7", "N7", "P7"];
-export const PREFERRED_SHAFT = ["f7", "g6", "h6", "h7", "h9", "h11", "k6", "n6", "p6", "s6"];
+// Q26-14c: m6 je pole předepsané výrobkovou normou kolíků (ISO 2338, ISO 8734) a uložení H7/m6 je běžná dílenská praxe –
+// kolík s m6 nesmí dostat ⚠ „nepřednostní“ (v přísném režimu STOP) a číselné úchylky m6 se nesmějí „opravovat“ na k6 / n6
+export const PREFERRED_SHAFT = ["f7", "g6", "h6", "h7", "h9", "h11", "k6", "m6", "n6", "p6", "s6"];
 /** přednostní pole drážek pro pero (šířka drážky – ISO 286 / DIN 6885) */
 export const PREFERRED_KEYWAY = ["P9", "N9", "JS9", "D10"];
 

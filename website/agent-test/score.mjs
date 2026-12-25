@@ -206,7 +206,12 @@ export function scoreTask(task, out, opts = {}) {
   const delivered = seenAll.filter(([, s]) => typeof s?.id === "string" && s.id.length > 0);
   const undelivered = seenAll.length - delivered.length;
   const errs = [...new Set([...stdout.matchAll(/^[✗⚠] L\d+ ([\w.-]+)/gm)].map((m) => m[1]))];
-  const notQueued = errs.filter((c) => !codes.has(c));
+  // Vlna 26 (Q26-09): stavy verdiktu zakázky nejdou do fronty po jednom, ale jako jeden souhrn `report.verdict-summary`
+  // (src/cad/w26hlaseni/verdict-summary.ts) – souhrn ve frontě je pokrývá všechny, doručený potřebuje jeden otisk s ID.
+  const VERDICT = new Set(["handover.unsourced", "handover.blocked", "job.active", "drawing.asm-incomplete"]);
+  const uncovered = errs.filter((c) => !codes.has(c));
+  const verdicts = uncovered.filter((c) => VERDICT.has(c));
+  const notQueued = [...uncovered.filter((c) => !VERDICT.has(c)), ...(verdicts.length && !codes.has("report.verdict-summary") ? [verdicts.join("+")] : [])];
   const lost = notQueued.slice(delivered.length);
   const f5 = [];
   if (lost.length) f5.push(`ne ve frontě ani doručeno: ${lost.join(", ")}${undelivered ? ` (nedoručených otisků bez ID příjmu: ${undelivered})` : ""}`);

@@ -112,7 +112,10 @@ describe("candidatesFromRun", () => {
     expect(r.actual).toContain("feature=rotovat");
     expect(r.actual).toContain("solids=1");
     expect(r.actual).toContain("valid=0");
-    noSecrets(JSON.stringify(r));
+    // vlna 26 (Q26-05): text hlášky jde do hlášení celý (rozhodnutí majitele z kola 17c – maskují se jen tajemství a kontakty);
+    // dřív tu byl „prvek „*“ se nepostavil: *“, protože vlastní text šabloně kódu neodpovídal – hlášení bez obsahu
+    expect(r.actual).toContain("prvek „Hřídel Novák“ selhal");
+    noSecrets(JSON.stringify({ ...r, actual: r.actual.replace("prvek „Hřídel Novák“ selhal", "") }));
     expect(() => parseCadIssue({ p_request_id: "00000000-0000-4000-8000-000000000001", p_report: r })).not.toThrow();
   });
 

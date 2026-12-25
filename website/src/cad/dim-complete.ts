@@ -806,7 +806,17 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
           if (e.construction) continue;
           if (e.type === "circle") {
             const p = sketchPt(sk.plane, e.cx, e.cy)!;
-            for (const k of axes) if (interior(bbox, k, p[k] - e.r, p[k] + e.r)) addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", `${f.name} Ø${fmt(2 * e.r)}`, AXN[k], fmt(p[k])), source: f.name, featureId: f.id, dim: "lin", value: p[k], axis: k, at: [p[k]], point: p });
+            // Q26-01: kružnice vysunutí opakovaná kruhovým polem kolem osy kolmé na skicu (vývrty na roztečné kružnici modelované
+            // vysunutím místo prvkem díra) – polohu určuje roztečná kružnice stejně jako u díry (dřív jen kóty od krajů obrysu:
+            // na kruhovém dílu „navržená kóta by byla duplicitní“ a list ✗)
+            const ka = ([0, 1, 2] as const).find((j) => !axes.includes(j));
+            const ring0 = ka !== undefined && (f.mode === "cut" || cutTool) ? circularOf(doc, f, ka) : null;
+            const ring = ring0 && bbox && ka !== undefined ? { ...ring0, partAxis: ([0, 1, 2] as const).every((j) => j === ka || eq(ring0.center[j], (bbox[0][j] + bbox[1][j]) / 2)) } : ring0;
+            for (const k of axes) {
+              if (!interior(bbox, k, p[k] - e.r, p[k] + e.r)) continue;
+              const pcd = ring && ka !== undefined ? pcdFor(ring, p, k, ka) : null;
+              addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", `${f.name} Ø${fmt(2 * e.r)}`, AXN[k], fmt(p[k])), source: f.name, featureId: f.id, dim: "lin", value: p[k], axis: k, at: [p[k]], point: p, ...(pcd && ka !== undefined ? { pcd, hole: { ka, r: e.r, lo: bbox ? bbox[0][ka] : -Infinity, hi: bbox ? bbox[1][ka] : Infinity } } : {}) });
+            }
           } else if (e.type === "rect" || e.type === "slot") {
             const p = sketchPt(sk.plane, e.cx, e.cy)!;
             const ang = e.type === "slot" ? e.angle : (e as { angle?: number }).angle ?? 0;

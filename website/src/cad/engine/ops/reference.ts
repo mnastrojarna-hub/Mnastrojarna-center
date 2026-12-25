@@ -14,7 +14,7 @@ import type { FileSource } from "../host";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { drawExtras } from "../asm-status";
-import { asmHooks, coded, say, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayCoded, type OpHandler } from "./util";
 
 
 /** soubor vstupů hostitele podle názvu (přesně, bez přípony, začátkem názvu – jako logo razítka), jen jednoznačná shoda */
@@ -75,7 +75,10 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
     r.doc = res.doc;
     r.changed = true;
   }
-  say(ctx, ...res.log);
+  // rozpor uvnitř předlohy (text kóty ≠ geometrie …) je vlastnost výkresu zákazníka: ⚠ reference.source-conflict, ne ✗ msg.error
+  const src = cmd.kind === "load" || cmd.kind === "status" || cmd.kind === "extract" ? (await import("../../reference/text")).refSourceLineCodes(cmd.kind, res.log) : {};
+  if (Object.keys(src).length) sayCoded(ctx, undefined, res.log, src);
+  else say(ctx, ...res.log);
   // protokol s NESHODA / CHYBÍ: ⚠ v protokolu běhu (výstup je „pracovní – neověřeno“; export listu agenta odmítne brána)
   if (res.warn) coded(ctx, "reference.unverified", { args: [res.warn] });
   st?.report();

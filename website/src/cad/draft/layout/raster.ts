@@ -2,6 +2,7 @@
  * BALÍK 3 (layout) – stránka tisku jako SVG (vektorově, mm) a na Canvas 2D (náhled tisku v GUI a export PNG).
  * Obojí kreslí stejné prvky jako PDF (plot.ts), takže náhled odpovídá výstupu.
  */
+import { tr } from "../../i18n";
 import type { PathCmd, PlotPage, RGB } from "./plot";
 import { pn } from "./pdf";
 
@@ -125,7 +126,8 @@ export function pngSize(wMm: number, hMm: number, dpi: number): { w: number; h: 
 
 /** PNG stránky v daném rozlišení (jen v prohlížeči) */
 export async function pageToPng(p: PlotPage, dpi = 150): Promise<Uint8Array> {
-  if (typeof document === "undefined") throw new Error("PNG: canvas není k dispozici");
+  // fronta 24. 12. (`2d tisk … png` v CLI): hláška říká, co udělat – PNG kreslí canvas prohlížeče, bez něj jde PDF a SVG
+  if (typeof document === "undefined") throw new Error(tr("PNG kreslí jen aplikace v prohlížeči (canvas) – bez prohlížeče tiskněte vektorově: tisk pdf nebo tisk svg (stejné volby, např. tisk svg mono)"));
   const k = dpi / 25.4;
   const w = Math.max(1, Math.round(p.w * k));
   const h = Math.max(1, Math.round(p.h * k));
