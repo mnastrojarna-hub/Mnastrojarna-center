@@ -154,6 +154,7 @@ import { bomItemOf, presentStatusText } from "@/cad/engine/asm-status";
 import type { EngineHost } from "@/cad/engine/host";
 import type { Workspace } from "@/cad/engine/workspace";
 import { isAutomation } from "@/lib/automation";
+import { browserPoint, browserPoints, firstErrorLine, prefixOf, takeBrowserPoint } from "@/cad/w26pohyb/continue-run";
 import { ComputeChip, progressLabel } from "./compute-chip";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
@@ -1041,13 +1042,15 @@ export function CadApp() {
    * Textové rozhraní (AI agenti, automatizace): provede příkazy / JSON nad otevřeným dokumentem a vrátí protokol
    * + textový stav – smyčka je engine (cad/engine/run.ts), stejná jako v CLI `mncad` a `mncad serve`.
    */
-  const runAgentText = async (text: string, opts: { inPlace?: boolean; source?: "console" | "api"; onQueued?: (id: string) => void } & RunApiOptions = {}): Promise<string> => {
+  const runAgentText = async (text: string, opts: { inPlace?: boolean; source?: "console" | "api"; onQueued?: (id: string) => void; /** vlna 26 N20-06: pokračovat od chyby minulého běhu */ resume?: boolean } & RunApiOptions = {}): Promise<string> => {
     flushPending("run"); // rozepsané pole / list výkresu patří do dokumentu PŘED během (22e, 22f)
     // L5 (K13): živá relace textem – `živě připojit <odkaz> jako "Jméno"`, `živě stav`, `živě odejít`, `živě založit`, `živě ukončit`
     const liveCmds = parseLiveScript(text);
     if (liveCmds) return liveTextRef.current(liveCmds);
     const { ws, host } = engineRef.current!;
     const protocol = checkProtocol(opts.protocol);
+    // vlna 26 N20-06: pokračování od chyby – řádky před kontrolním bodem se znovu neprovedou (w26pohyb/continue-run.ts)
+    const resumed = opts.resume ? takeBrowserPoint(text) : null;
     // fronta běhů (vlna 22, bod 12 – run-host.ts): nikdy dva běhy enginu najednou, každý má id a revizi vstupu, jde zrušit
     return textRun(appRuns, text, { source: opts.source ?? "api", ...(opts.signal ? { signal: opts.signal } : {}), ...(opts.onQueued ? { onQueued: opts.onQueued } : {}), format: opts, lang: getLang() }, {
       docKey: () => ws.docKey(),
@@ -1063,7 +1066,11 @@ export function CadApp() {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
           // vlna 25 kolo 4 (A13 bod 5): i `window.mncad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
-          r = await runReport(ws, text, host, { inPlace: opts.inPlace, signal });
+          const points = browserPoints(text, resumed?.point);
+          r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, ...(resumed ? { resumeAt: resumed.point.state } : {}) });
+          const errorLine = firstErrorLine(r.entries, r.stopped);
+          const at = await points.finish(errorLine);
+          browserPoint.set(at ? { ...at, runId: stamp.id, prefix: prefixOf(text, at.next), errorLine: errorLine! } : null);
           cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
           r.run = { ...stamp, state: cancelled ? "cancelled" : "done" };
         } catch (e) {

@@ -174,6 +174,8 @@ export const CODES = [
   // priorita tvrdých podmínek, motor na mezi, neplatné kroky, neurčená poloha, statický konflikt (vlna 22, body 2 a 8) – cad/motion-quasi.ts
   // Q26-12: úhlová kóta 2D výkresu, kterou styl zaokrouhlí na jinou hodnotu (22,5° → „23°“)
   { code: "draft.dim-angle-rounded", level: "warn", key: "úhlová kóta zobrazuje zaokrouhlenou hodnotu: {0}" },
+  // vlna 26 N21-04: odkaz „R6“ se šipkou na oblouku R6,19
+  { code: "draft.radius-label", level: "warn", key: "popisek poloměru neodpovídá oblouku pod šipkou: {0}" },
   // Q26-11: souhrn studie „nesplněné vazby v N krocích“ a výpis vazeb nad nepřepočtenou sestavou – dřív ⚠ bez kódu (msg.warn)
   { code: "motion.conflict-steps", level: "warn", key: "nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)" },
   { code: "asm.unsolved", level: "warn", key: "polohy v dokumentu vazbám neodpovídají – přepočet by komponenty posunul: {0}" },

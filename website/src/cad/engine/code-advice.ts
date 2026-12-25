@@ -177,6 +177,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "motion.conflict": A(MOTION_FIX, "motion"),
   "motion.motor-limit": A(MOTION_FIX, "motion"),
   "draft.dim-angle-rounded": A("úhlová kóta ukazuje zaokrouhlenou hodnotu: přidej desetinná místa úhlu u kóty (2d nastavit e5 dimadec 1) nebo ve stylu (2d kótovací-styl upravit ISO-25 dimadec 1)", "drawText"),
+  "draft.radius-label": A("popisek odkazu (R / Ø) říká jiný poloměr, než má oblouk pod šipkou: změř ho (2d výpis <entita>), pak oprav popisek nebo oblouk; po rozložení kopie křivky má každý oblouk vlastní poloměr – kóta-poloměr <entita> píše vždy skutečný", "drawText"),
   "motion.conflict-steps": A("v některých krocích studie vazby neplatí: příčinu jmenují záznamy motion.conflict / motion.motor-limit téhož příkazu – uprav rozsah motoru (pohyb motor …) nebo vazbu potlač (sestava vazba N potlačit) a spusť pohyb spustit znovu", "motion"),
   "asm.unsolved": A("polohy sestavy neodpovídají vazbám (velikost posunu je v hlášce): přepočítej je (sestava vazby přepočítat) a výpis zopakuj (sestava vazby)", "asm"),
   "motion.invalid": A(MOTION_FIX, "motion"),

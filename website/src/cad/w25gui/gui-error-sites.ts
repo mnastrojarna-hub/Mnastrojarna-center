@@ -93,6 +93,7 @@ export const GUI_ERROR_SITES = {
   // tisk
   "print.sheets": { area: "print", file: "drawing-workspace.tsx", line: "výkres pdf" },
   "print.draft-plot": { area: "print", file: "draft/ui-layout.tsx", line: "2d pdf" },
+  "print.draft-verify": { area: "print", file: "draft/ui-layout.tsx", line: "2d ověřit-pdf" },
   // konzole
   "console.attach": { area: "console", file: "agent-console.tsx", line: "soubor vložit" },
 } as const satisfies Record<string, GuiErrorSite>;

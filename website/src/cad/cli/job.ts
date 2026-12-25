@@ -56,7 +56,7 @@ import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
 import { modelRev } from "../engine/result-key";
 import { interimFormats } from "./interim-outputs";
 import { sessionAfterRun } from "./session-atomic";
-import { snapshotter } from "../w25cli16/run-snapshot";
+import { snapshotSession, snapshotter } from "../w25cli16/run-snapshot";
 import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
@@ -110,6 +110,8 @@ export type JobRequest = {
   out: JobOut;
   /** relace k obnovení (`--resume`, obnova relace `serve` v novém vlákně) */
   resume?: Uint8Array | null;
+  /** vlna 26 N20-06: pokračování od chyby – celý text skriptu a bod, ze kterého se pokračuje (`resume` = jeho relace) */
+  cont?: { text: string; line: number; next: number };
   /** vrátit relaci (`ws.save()`) po běhu */
   saveSession: boolean;
   /** prázdný skript není chyba (pokračování relace: `--resume`, HTTP `session`) */
@@ -551,6 +553,8 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   }
   // kolo 16 (CLI16-03): snímek relace pro přerušení / limit (jen CLI se složkou a relací)
   const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
+  // vlna 26 N20-06: kontrolní body pro `--continue` (stav před chybným řádkem)
+  const cont = snap && req.out.kind === "dir" ? await runPoints(req, ws, rb, req.out.dir) : null;
   const relief = memRelief(); // kolo 18 gui (bod 4): úklid V8 po růstu haldy WASM – replicad pak smaže mrtvé objekty OCCT
   const hooks: RunHooks = {
     opStart(line, op) {
@@ -567,6 +571,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       sentFiles = files.length;
       live?.sync(cur);
       snap?.(line, cur);
+      cont?.opEnd(line, cur);
     },
   };
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)
@@ -609,6 +614,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     rb.run = { ...run, state: "done" };
     // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (main.ts finishOutput)
     // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
+    await cont?.done();
     const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save());
     const report = attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present());
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
@@ -619,6 +625,34 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     closeSheets();
     stopProgress();
   }
+}
+
+async function runPoints(req: JobRequest, ws: MemoryWorkspace, rb: ReportBuilder, dir: string) {
+  const { RunPoints, firstErrorLine } = await import("../w26pohyb/continue-run");
+  const { clearPoint, savePoint } = await import("../w26pohyb/continue-store");
+  const text = req.cont?.text ?? req.script;
+  const startedAt = new Date().toISOString();
+  const points = new RunPoints<Uint8Array>(
+    text,
+    (cur, done) => snapshotSession(ws, cur, done, rb.entries, text, startedAt).then((x) => x.session),
+    req.cont && req.resume ? { line: req.cont.line, next: req.cont.next, state: req.resume } : undefined,
+  );
+  let saved = Date.now();
+  return {
+    opEnd(line: number | null, cur?: { doc: CadDoc; tab: string | null; hold?: boolean }) {
+      points.opEnd(line, cur);
+      if (Date.now() - saved < 5000) return;
+      saved = Date.now();
+      // dlouhý běh: bod i pro případ, že proces někdo ukončí (limit, kód 137)
+      void points.finish(Infinity).then((p) => p && savePoint(dir, text, p, null));
+    },
+    async done() {
+      const at = firstErrorLine(rb.entries, rb.stopped);
+      const p = await points.finish(at);
+      if (p) savePoint(dir, text, p, at);
+      else clearPoint(dir);
+    },
+  };
 }
 
 /* ───────────────────────── selftest ───────────────────────── */

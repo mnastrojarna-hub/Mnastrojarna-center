@@ -206,8 +206,24 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
       return 3;
     }
   }
+  // vlna 26 N20-06: pokračování od chyby minulého běhu v téže složce
+  const cs = await import("../w26pohyb/continue-store");
+  let cont: JobRequest["cont"];
+  let runText = script;
+  if (a.cont) {
+    const c = cs.loadPoint(outDir, script);
+    if ("error" in c) {
+      io.stderr(`mncad: ${c.error}`);
+      return 3;
+    }
+    cont = { text: script, line: c.point.line, next: c.point.next };
+    runText = c.script;
+    resume = c.point.state;
+    io.stderr(tr("pokračuji od řádku {0} – řádky 1–{1} jsou hotové z minulého běhu", c.point.next, c.point.next - 1));
+  }
   const req: JobRequest = {
-    script,
+    ...(cont ? { cont } : {}),
+    script: runText,
     lang: a.lang,
     strict: a.strict,
     open: a.open,
@@ -237,6 +253,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   };
   const mb19 = (await import("../w25vykres19/mem-budget")).effectiveMaxMem(a.maxMem); // kolo 19 (N19-04): mez pod pamětí stroje
   if (mb19.note) io.stderr(mb19.note);
+  const low = (await import("../w26pohyb/mem-start")).lowMemoryNote(mb19.mb); // vlna 26 (N20-09)
+  if (low) io.stderr(low);
   const thread = new JobThread({ entry: io.entry, init, maxMemMB: mb19.mb, rssGuard: true, onEvent, ...(a.progress ? { onConsole: (t: string) => io.stderr(t.replace(/\n$/, "")) } : {}) });
   if (a.progress)
     ticker = setInterval(() => {
@@ -276,6 +294,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
   if (hb && !a.json) io.stdout(hb);
   for (const l of auto) io.stderr(l);
+  const hint = a.verifyOnly || a.noSession ? null : cs.continueHint(outDir, a.script);
+  if (hint) io.stderr(hint);
   runRec?.end();
   watchdog();
   return exitCodeFor(outcome);
@@ -518,6 +538,8 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
       }
       case "run":
         return await cmdRun(args, io);
+      case "davka": // vlna 26 N22-14: dávka přes mnoho skriptů, položky izolovaně
+        return await (await import("../w26pohyb/batch")).cmdBatch(args, { ...io, entry: String(io.entry) });
       case "odpoved": // vlna 25 kolo 8 (r24s): odpověď agenta = předávací zpráva MNCADu
         return await (await import("../w25h/answer-check")).cmdAnswer(args, { ...io, version: cliVersion(io.entry) });
       case "zprava": // vlna 25 kolo 9 (r24m): předávací zprávu znovu zapíše z podepsaného deníku předání
