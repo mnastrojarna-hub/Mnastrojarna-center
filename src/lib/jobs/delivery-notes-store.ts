@@ -208,6 +208,12 @@ export async function reserveDeliveryNote(
  * až po úspěchu. catchUp = DL na zboží dodané dřív bez DL (zakázka už jiné DL má) → vlastní označení.
  * Chyba → DeliveryNoteError s rezervovaným číslem (opakování ho použije).
  */
+/** Popis řádku dodacího listu v evidenci (snímek) — název položky, případně s číslem výkresu. */
+export function snapshotDescription(it: { name?: string | null; description?: string | null; drawingNumber?: string | null }): string {
+  const main = (it.name ?? "").trim() || (it.description ?? "").trim() || (it.drawingNumber ? `Díl dle výkresu ${it.drawingNumber}` : "Položka");
+  return (it.drawingNumber && !main.includes(it.drawingNumber) ? `${main} (výkres ${it.drawingNumber})` : main).slice(0, 500);
+}
+
 export async function issueDeliveryNote(
   db: JobsDb,
   userId: string,
@@ -239,10 +245,9 @@ export async function issueDeliveryNote(
     if (delErr) throw new Error(delErr.message);
     const snapshot = lines.map((l, idx) => {
       const it = job.items.find((i) => i.id === l.itemId)!;
-      const main = (it.name ?? "").trim() || (it.description ?? "").trim() || (it.drawingNumber ? `Díl dle výkresu ${it.drawingNumber}` : "Položka");
       return {
         delivery_note_id: row.id,
-        description: (it.drawingNumber && !main.includes(it.drawingNumber) ? `${main} (výkres ${it.drawingNumber})` : main).slice(0, 500),
+        description: snapshotDescription(it),
         quantity: l.quantity,
         unit: (it.unit || "ks").slice(0, 20),
         position: idx,

@@ -354,7 +354,15 @@ export async function deleteJobFile(fileId: string): Promise<ActionResult<{ quot
       : null;
 
     // dobropis: dokument a záznam ve Fakturách vydaných jsou jedno — smazáním PDF mizí i z evidence
-    if (kind === "dobropis" && file.origin === "generated" && file.storage_path) {
+    if (kind === "dobropis" && file.origin === "generated" && file.storage_path && prevIds.length) {
+      // smazána jen poslední verze (po úpravě dobropisu) → evidence ukáže na předchozí PDF
+      const { data: back } = await db.from("job_files").select("storage_path").in("id", prevIds).limit(1);
+      const prevPath = ((back ?? []) as { storage_path: string | null }[])[0]?.storage_path ?? null;
+      if (prevPath) {
+        const { error: cnErr } = await db.from("invoices").update({ storage_path: prevPath } as never).eq("storage_path", file.storage_path).not("credit_note_of", "is", null);
+        if (cnErr) console.error(`[job-files] Odkaz dobropisu na předchozí PDF se nesrovnal: ${cnErr.message}`);
+      }
+    } else if (kind === "dobropis" && file.origin === "generated" && file.storage_path) {
       const { error: cnErr } = await db.from("invoices").delete().eq("storage_path", file.storage_path).not("credit_note_of", "is", null);
       if (cnErr) console.error(`[job-files] Smazání dobropisu z evidence selhalo: ${cnErr.message}`);
       else revalidatePath("/issued-invoices");
