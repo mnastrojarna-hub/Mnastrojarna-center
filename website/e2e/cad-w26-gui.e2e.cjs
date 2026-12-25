@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   const errs = [];
   const open = async (o, { theme = 'light', url = '/cad', ctx } = {}) => {
     const c = ctx ?? (await b.newContext(o));
-    if (!ctx) await c.addInitScript((t) => { const k = 'mn-cad-settings-v2'; const s = JSON.parse(localStorage.getItem(k) || '{}'); s.theme ??= t; s.startScreen = false; localStorage.setItem(k, JSON.stringify(s)); }, theme);
+    await c.addInitScript((t) => { const k = 'mn-cad-settings-v2'; const s = JSON.parse(localStorage.getItem(k) || '{}'); s.theme ??= t; s.startScreen = false; localStorage.setItem(k, JSON.stringify(s)); }, theme);
     const p = await c.newPage();
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('dialog', (d) => d.dismiss().catch(() => {}));
