@@ -392,6 +392,10 @@ Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000
 
 **Rozhodnutí majitele 25. 12. 2026 (ikony):** styl **B – Ilustrace**. Ikony musí být velké (hlavní 48 px, vedlejší nejméně 32 px, na telefonu dotyk nejméně 48 px), protože mnoho lidí špatně vidí; raději lišta posuvná zleva doprava než nahuštěné malé ikony. Obrázek musí přesně odpovídat funkci (úhlová × šikmá × vodorovná kóta zvlášť), nesmí zavádět; různé příkazy nesdílejí kresbu.
 
+**Doplněk majitele 25. 12. 2026 večer (UI26-09, P1, stopa `start`):** úvodní stránka CADu není hezká: hodně textu, málo ikon a malé. Přepracovat na „top gold“: velké ikony stylu B, výrazná grafika, minimum textu, náhledy ukázkových modelů, jasné hlavní akce, PC i telefon, světlý i tmavý režim.
+
+**Rozhodnutí majitele:** repozitář zatím zůstává veřejný.
+
 ### 6.14 Úplný audit požadavků majitele (25. 12. 2026)
 
 319 řádků (požadavky majitele, body plánů, hlášení agentů): 124 hotovo s testem, 82 částečně, 76 chybí, 37 nešlo ověřit. „Hotovo“ = kód ve výchozí větvi a existující test; testy se při auditu znovu nepouštěly.
