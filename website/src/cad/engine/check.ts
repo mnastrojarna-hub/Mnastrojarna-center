@@ -515,7 +515,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   }
   const box = st?.bbox ?? null;
   // kolize po třídách (šroub × závit geometricky); objem sjednocení = Σ − průniky dvojic
-  const { res, list, counts } = await checkClashes(ctx.ws, k, d, key, ctx.line);
+  const { res, list, counts } = await checkClashes(ctx.ws, k, d, key, ctx.line, { pairs: ctx.host.pairs });
   const cls = { list, counts };
   clashFindings(ctxOut(ctx), d, list, res);
   // značky svarů sestavy (vlna 24, kolo 6 – R4O2-5, R4O2-6): pravidla zápisu textem nad daty a dotyk komponent spoje v poloze

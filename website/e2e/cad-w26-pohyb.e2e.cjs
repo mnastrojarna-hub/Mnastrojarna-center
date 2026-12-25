@@ -1,6 +1,9 @@
 // Vlna 26, stopa pohyb – každý bod stopy skutečným klikáním v menu, PC (1440×900) i telefon (390×844):
 //   predloha   N21-01 panel Kontrola podle předlohy: připojit PDF, soupis, ruční přiřazení nespárovaného pohledu, protokol
 //   carka      AU26-02 konzole: „obdélník 40 20, kružnice 8 v 5 5“ → deska s dírou; nepřečtený zbytek = hláška
+//   kolize     N22-03 limit, pokrytí, Pokračovat v kontrole, CSV · pohyb N22-04 skupina, N22-11 diagram kanálů, CSV
+//   kresleni   N21-05 šrafa po zrcadlení, N21-04 popisek poloměru, N20-03 tisk a Ověřit PDF
+//   pokracovani N20-06 Pokračovat od řádku N · nakup N22-12 připojovací plochy proti modelu dodavatele
 //   desetinna  AU26-15 čárka i tečka v polích (prvek, nastavení, výkres, kolize, pohyb, web), AU26-08 klávesy vzorce na telefonu
 // Syntetická geometrie, žádný požadavek mimo testovaný server.
 // Spuštění: scripts/zkouska.sh env E2E_BASE=http://localhost:3461 node e2e/cad-w26-pohyb.e2e.cjs <složka>   (ONLY=tel-predloha)
@@ -187,6 +190,139 @@ async function desetinna(p, name) {
   await p.locator('[data-clash-rules] summary').first().click(); await p.waitForTimeout(300);
   await obe(p, `${name} kolize (tolerance dotyku)`, p.locator('[data-clash-tol]'), async () => (await getDoc(p)).clashTol);
 }
+/** uloží stažený soubor po kliknutí a vrátí jeho text */
+async function stahni(p, sel, name) {
+  const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.locator(sel).first().click()]);
+  const f = S + name + '-' + d.suggestedFilename(); await d.saveAs(f);
+  return fs.readFileSync(f, 'utf8');
+}
+/** N22-03: časový limit z konzole → panel Kolize ukáže pokrytí, Pokračovat dopočítá zbytek, tabulka CSV */
+async function kolize(p, name) {
+  const rows = ['', 'nový díl "Kolo"', 'kolo čelní modul 2 zubů 40 šířka 20 díra 20', 'nová sestava "Mnoho kol"'];
+  for (let i = 0; i < 12; i++) rows.push(`vložit "Kolo" v ${i * 9} ${(i % 3) * 7} ${(i % 4) * 3}${i ? '' : ' ukotvit'}`);
+  await run(p, rows.slice(1).join('\n'));
+  const out = await konzole(p, 'kolize limit 1');
+  ok(/zkontrolovány jen z|bez výsledku/.test(out), `${name}: limit = ⚠ neúplná kontrola (${out.split('\n').filter((l) => /⚠/.test(l)).join(' ').slice(0, 160)})`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  if (!(await p.locator('[data-clash-panel]').first().isVisible().catch(() => false))) await p.getByRole('button', { name: /Kolize/ }).first().click();
+  await p.locator('[data-clash-coverage]').waitFor();
+  const n0 = Number(await p.locator('[data-clash-coverage]').getAttribute('data-clash-open'));
+  ok(n0 > 0 && /není „bez kolizí“/.test(await p.locator('[data-clash-coverage]').innerText()), `${name}: panel hlásí ${n0} dvojic bez výsledku`);
+  ok(await reachable(p, '[data-clash-resume]'), `${name}: tlačítko Pokračovat v kontrole je v okně`);
+  await p.screenshot({ path: S + name + '-neuplna.png' });
+  await p.locator('[data-clash-resume]').click();
+  await p.waitForFunction(() => { const e = document.querySelector('[data-clash-coverage]'); return e && e.getAttribute('data-clash-open') === '0'; }, null, { timeout: 300000 });
+  await idle(p);
+  ok(/100/.test(await p.locator('[data-clash-coverage]').getAttribute('data-clash-coverage')), `${name}: po Pokračovat pokrytí 100 %`);
+  const csv = await stahni(p, '[data-clash-csv]', name);
+  ok(csv.split('\n').filter((l) => /Kolo/.test(l)).length >= 5, `${name}: tabulka CSV má řádky dvojic (${csv.split('\n').length} řádků)`);
+}
+/** N22-04, N22-11, N22-03: skupina dílů, studie, diagram kanálů, tabulka kolizí studie */
+async function pohyb(p, name) {
+  await run(p, ['nový díl "Deska"', 'kvádr 200 80 10', 'nový díl "Čep"', 'válec 10 30', 'nový díl "Rameno"', 'kvádr 60 12 6 v -6 -6 0', 'díra 10 skrz v 0 0', 'nová sestava "Mechanismus"', 'vložit "Deska" v 0 0 0 ukotvit', 'vložit "Čep" v 100 40 10 ukotvit', 'vložit "Rameno" v 100 40 12',
+    'sestava vazba souosost "Rameno" Ø10 "Čep" Ø10', 'sestava vazba vzdálenost "Rameno" -Z "Deska" +Z hodnota=2', 'pohyb motor rotační "Rameno" 0..400 kroky 20', 'pohyb kolize'].join('\n'));
+  await run(p, 'pohyb');
+  await p.locator('[data-motion-panel]').waitFor();
+  const g = p.locator('[data-motion-group-on]');
+  if (!(await g.isVisible().catch(() => false))) { const c = p.locator('[data-motion-collisions]').first(); await c.scrollIntoViewIfNeeded(); if (await c.evaluate((e) => e.type === 'checkbox' && !e.checked)) await c.click(); }
+  await g.scrollIntoViewIfNeeded(); await g.click();
+  await p.locator('[data-motion-group-comp="Rameno"]').click();
+  ok(/Deska|Čep|mimo skupinu/.test((await p.locator('[data-motion-group]').innerText())), `${name}: skupina vypíše doplněné díly a co je mimo`);
+  await p.locator('[data-motion-run]').first().click(); await idle(p);
+  await p.locator('[data-motion-result]').first().waitFor({ timeout: 120000 });
+  const d = p.locator('[data-motion-diagram]'); await d.scrollIntoViewIfNeeded();
+  if (!(await p.locator('[data-diagram-channel]').first().isVisible().catch(() => false))) await d.locator('summary, button').first().click();
+  await p.waitForTimeout(300);
+  const chans = await p.locator('[data-diagram-channel]').evaluateAll((els) => els.map((e) => e.getAttribute('data-diagram-channel')));
+  ok(chans.length > 0, `${name}: seznam kanálů diagramu (${chans.slice(0, 5).join(' · ')})`);
+  if (!(await p.locator('[data-diagram-plot] svg, svg[data-diagram-plot]').first().isVisible().catch(() => false))) await p.locator('[data-diagram-channel]').first().click();
+  ok(await p.locator('[data-diagram-plot]').first().isVisible(), `${name}: diagram je nakreslený`);
+  await p.locator('[data-diagram-plot]').first().scrollIntoViewIfNeeded(); await p.screenshot({ path: S + name + '-diagram.png' });
+  const svg = await stahni(p, '[data-diagram-svg]', name);
+  ok(/<svg/.test(svg) && /<(polyline|path)/.test(svg), `${name}: SVG diagramu staženo (${svg.length} B)`);
+  const csv = await stahni(p, '[data-motion-clash-csv]', name);
+  ok(csv.length > 20, `${name}: CSV kolizí studie staženo (${csv.split('\n')[0].slice(0, 80)})`);
+}
+/** N21-05 šrafa po zrcadlení myší / dotykem · N21-04 popisek poloměru · N20-03 tisk a Ověřit PDF */
+async function kresleni(p, name) {
+  await run(p, '2d nový "Řez" mm\n2d obdélník 0,0 60,20\n2d šrafa ANSI31 e1');
+  await p.locator('[data-draft-canvas]').waitFor(); await p.waitForTimeout(800);
+  await run(p, '2d zoom okno -20,-40 80,40');
+  const ents = async () => (await getDoc(p)).draft.entities;
+  const h0 = (await ents()).find((e) => /HATCH/i.test(e.type));
+  ok(!!h0, `${name}: šrafa založená (${(await ents()).map((e) => e.type).join()})`);
+  await run(p, '2d vyber vše');
+  const btn = p.getByRole('button', { name: /^Zrcadlit/ });
+  let hit = false;
+  for (let i = 0; i < (await btn.count()); i++) if (await btn.nth(i).isVisible()) { await btn.nth(i).click(); hit = true; break; }
+  if (!hit && p.phone) { await p.getByRole('button', { name: /Nástroje|Úpravy|Menu/ }).first().click().catch(() => {}); await p.waitForTimeout(400); for (let i = 0; i < (await btn.count()); i++) if (await btn.nth(i).isVisible()) { await btn.nth(i).click(); hit = true; break; } }
+  ok(hit, `${name}: tlačítko Zrcadlit nalezeno v nabídce 2D`);
+  await p.waitForTimeout(400);
+  const box = await p.locator('[data-draft-canvas]').boundingBox();
+  const scr = async (X, Y) => { const v = JSON.parse(await p.getAttribute('[data-draft-canvas]', 'data-view')); return [box.x + (X - v.cx) * v.scale + v.w / 2, box.y + v.h / 2 - (Y - v.cy) * v.scale]; };
+  for (const [X, Y] of [[0, 0], [60, 0]]) { const [x, y] = await scr(X, Y); if (p.phone) await p.touchscreen.tap(x, y); else { await p.mouse.move(x - 3, y + 3); await p.mouse.move(x, y); await p.mouse.click(x, y); } await p.waitForTimeout(500); }
+  const ne = p.locator('[data-draft-choices] button', { hasText: /^Ne/ }).first();
+  if (await ne.isVisible().catch(() => false)) await ne.click(); else await p.keyboard.press('Enter');
+  await p.waitForTimeout(500);
+  const hs = (await ents()).filter((e) => /HATCH/i.test(e.type));
+  ok(hs.length === 2, `${name}: po zrcadlení dvě šrafy (${hs.length}; ${await p.locator('[data-draft-prompt]').first().innerText().catch(() => '')})`);
+  const ys = await p.evaluate(() => String(window.mncad.draft('výpis vše').log ?? JSON.stringify(window.mncad.draft('výpis vše'))));
+  ok(/Plocha: 1200/.test(ys) || (ys.match(/1200/g) || []).length >= 2, `${name}: obě šrafy mají plochu 1200 mm² (${(ys.match(/Plocha[^\n]{0,30}/g) || []).join(' | ').slice(0, 160)})`);
+  // popisek poloměru, který nesedí k oblouku
+  const o = await konzole(p, '2d kružnice 40,60 10\n2d odkaz 50,60 70,75 "R12"');
+  ok(/R12|poloměr/i.test(o) && /⚠/.test(o), `${name}: popisek R12 na kružnici R10 = ⚠ (${o.split('\n').filter((l) => /⚠/.test(l)).join(' ').slice(0, 160)})`);
+  await run(p, '2d odstranit poslední'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  // tisk a ověření PDF z panelu
+  await run(p, '2d nový "Příruba" mm\n2d kružnice 0,0 40\n2d text 0,50 5 "Příruba Ø80 – čelo"');
+  await p.locator('[data-draft-canvas]').waitFor(); await p.waitForTimeout(500);
+  if (p.phone) { const t = p.getByRole('button', { name: /Tisk/ }); let done = false; for (let i = 0; i < (await t.count()); i++) if (await t.nth(i).isVisible()) { await t.nth(i).click(); done = true; break; } if (!done) await p.keyboard.press('Control+p'); } else await p.keyboard.press('Control+p');
+  await p.locator('[data-plot-panel]').first().waitFor();
+  ok(await reachable(p, '[data-plot-verify]'), `${name}: tlačítko Ověřit PDF je v okně`);
+  await p.locator('[data-plot-verify]').click();
+  await p.locator('[data-plot-verified]').waitFor({ timeout: 120000 });
+  const v = await p.locator('[data-plot-verified]').innerText();
+  ok(/ověřeno zpětným čtením|v pořádku/.test(v), `${name}: Ověřit PDF (${v.slice(0, 160).replace(/\n/g, ' ')})`);
+}
+/** N20-06: chyba ve skriptu → oprava řádku → Pokračovat od řádku N */
+async function pokracovani(p, name) {
+  const o = await konzole(p, 'nový díl "Deska"\nkvádr 100 60 12\ndíra 10 skrs v 20 20\nzaoblit 3 hrany svislé');
+  ok(/✗/.test(o), `${name}: chyba na řádku 3 (${o.split('\n').filter((l) => /✗/.test(l))[0]?.slice(0, 120)})`);
+  const c = p.locator('[data-run-continue]');
+  if (!(await c.count())) { // chyba zápisu zastaví celý skript předem – chyba výpočtu nechá bod pro pokračování
+    await konzole(p, 'nový díl "Deska 2"\nkvádr 100 60 12\nzaoblit 80 hrany svislé\nsrazit 1 hrany horní');
+  }
+  await c.waitFor({ timeout: 30000 });
+  const n = Number(await c.getAttribute('data-run-continue'));
+  const tabs = await p.evaluate(() => (window.mncad.documents ? window.mncad.documents().length : -1));
+  const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
+  await ta.fill((await ta.inputValue()).replace('skrs', 'skrz').replace('zaoblit 80', 'zaoblit 5'));
+  ok(await reachable(p, '[data-run-continue]'), `${name}: tlačítko Pokračovat od řádku ${n} je v okně`);
+  await p.screenshot({ path: S + name + '-tlacitko.png' });
+  await c.click(); await idle(p);
+  const o2 = await p.locator('[data-agent-output]').innerText();
+  ok(!/✗/.test(o2), `${name}: pokračování bez chyby (${o2.slice(0, 160).replace(/\n/g, ' ')})`);
+  const f = (await getDoc(p)).features.map((x) => x.type);
+  ok(f.filter((t) => t === 'box').length === 1 && f.includes('fillet'), `${name}: řádky před chybou se neopakovaly (${f.join()})`);
+  ok(tabs < 0 || (await p.evaluate(() => window.mncad.documents().length)) === tabs, `${name}: žádná záložka navíc`);
+}
+/** N22-12: nakupovaný díl – druh, revize a odkaz v poli, připojovací plochy v Porovnat s referencí */
+async function nakup(p, name) {
+  await run(p, 'nový díl "Motor"\nkvádr 60 60 40\ndíra 6 skrz v 10 10\ndíra 6 skrz v 50 50');
+  const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), run(p, 'export step')]);
+  const f = S + name + '-ref.step'; await d.saveAs(f);
+  // model s jednou dírou jinde
+  await run(p, 'nový díl "Motor B"\nkvádr 60 60 40\ndíra 6 skrz v 10 10\ndíra 6 skrz v 45 50\ndruh nakupovaný katalog "M-60"');
+  await run(p, 'porovnat');
+  const dlg = p.locator('[data-compare-dialog]');
+  if (!(await dlg.isVisible().catch(() => false))) { await p.keyboard.press('Escape'); await p.getByRole('button', { name: /Porovnat/ }).first().click(); }
+  await dlg.waitFor();
+  await p.locator('[data-compare-file]').setInputFiles(f).catch(async () => { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-compare-file]').click()]); await fc.setFiles(f); });
+  await p.waitForTimeout(1500); await idle(p);
+  await p.locator('[data-compare-run]').first().click();
+  await p.locator('[data-compare-attach]').waitFor({ timeout: 120000 });
+  const a = p.locator('[data-compare-attach]'); await a.scrollIntoViewIfNeeded();
+  ok((await a.getAttribute('data-compare-attach')) === 'bad' && /Ø6/.test(await a.innerText()), `${name}: posunutá připojovací díra je vidět (${(await a.innerText()).slice(0, 200).replace(/\n/g, ' ')})`);
+}
 async function web(p, name) {
   await p.goto(BASE + '/strojovy-park', { waitUntil: 'networkidle', timeout: 180000 });
   const f = p.locator('input[inputmode="decimal"]').first();
@@ -199,6 +335,11 @@ async function web(p, name) {
     await step(`${pre}-predloha`, b, opts, (p) => predloha(p, `${pre}-predloha`));
     await step(`${pre}-carka`, b, opts, (p) => carka(p, `${pre}-carka`));
     await step(`${pre}-desetinna`, b, opts, (p) => desetinna(p, `${pre}-desetinna`));
+    await step(`${pre}-kolize`, b, opts, (p) => kolize(p, `${pre}-kolize`));
+    await step(`${pre}-pohyb`, b, opts, (p) => pohyb(p, `${pre}-pohyb`));
+    await step(`${pre}-kresleni`, b, opts, (p) => kresleni(p, `${pre}-kresleni`));
+    await step(`${pre}-pokracovani`, b, opts, (p) => pokracovani(p, `${pre}-pokracovani`));
+    await step(`${pre}-nakup`, b, opts, (p) => nakup(p, `${pre}-nakup`));
     await step(`${pre}-web`, b, opts, (p) => web(p, `${pre}-web`));
   }
   ok(net.supabase === 0, 'žádný požadavek na Supabase');
