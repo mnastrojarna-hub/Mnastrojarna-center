@@ -60,7 +60,7 @@ const PAGE = () => {
 async function inVariants(loc) {
   const p = loc.page();
   const esc = async () => ((await p.locator('[data-cad-menu]').count()) ? p.keyboard.press('Escape') : null); // bez nabídky by Esc zrušil výběr
-  const sel = loc._selector.startsWith('[data-cad-menu]') ? loc._selector : loc._selector.includes('[data-ribbon]') ? loc._selector.replace('[data-draft-workspace] ', '').replace('[data-ribbon]', '[data-cad-menu]') : `[data-cad-menu] >> ${loc._selector}`;
+  const sel = loc._selector.startsWith('[data-cad-menu]') ? loc._selector : loc._selector.startsWith('[data-draft-workspace] >> ') ? loc._selector.replace('[data-draft-workspace]', '[data-cad-menu]') : loc._selector.includes('[data-ribbon]') ? loc._selector.replace('[data-draft-workspace] ', '').replace('[data-ribbon]', '[data-cad-menu]') : `[data-cad-menu] >> ${loc._selector}`;
   for (const key of await p.locator('[data-ribbon] [data-variants-open]').evaluateAll((l) => l.filter((x) => { x.scrollIntoView({ block: 'nearest', inline: 'center' }); const r = x.getBoundingClientRect(); return x.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).map((x) => x.getAttribute('data-variants-open')))) {
     await esc();
     if (!(await p.locator(`[data-variants-open="${key}"]`).click({ timeout: 1500 }).then(() => true, () => false))) return null;
@@ -95,7 +95,7 @@ function patch(loc) {
         return r;
       }
       if (id && m === 'boundingBox') await this.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); // pás je od vlny 26 posuvný
-      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^((?:\[data-draft-workspace\] )?\[data-ribbon\] ?(?! *\[data-variants-open)\S|\[data-cad-menu\]|internal:role=button)/.test(this._selector ?? '')) {
+      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^((?:\[data-draft-workspace\] >> )internal:role=button|(?:\[data-draft-workspace\] )?\[data-ribbon\] ?(?! *\[data-variants-open)\S|\[data-cad-menu\]|internal:role=button)/.test(this._selector ?? '')) {
         await this.waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
         const v = (await this.count()) ? null : await inVariants(this);
         if (v === 'heading') return m === 'isDisabled' ? false : undefined;

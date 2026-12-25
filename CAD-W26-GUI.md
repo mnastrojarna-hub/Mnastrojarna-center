@@ -36,5 +36,8 @@ Stav k 25. 12. 2026. Hotovo = kód i test v této větvi. Nic není zveřejněn�
 - Pás se při úzkém okně nezmenšuje ani nezalamuje, posouvá se. Podobné příkazy jsou pod jedním tlačítkem se šipkou.
 - Desetinná čárka v psaných souřadnicích: ve skice je `30,20` číslo 30,2. Dvojice se píše `30;20`, `30 20`, `30, 20` nebo `30.5,20`. Ve 2D výkresu je `10,5,20,25` bod 10,5 / 20,25.
 - Esc v rozbalené nabídce pásu zavře jen nabídku; výběr a rozdělaný příkaz zůstanou.
+- Esc zavře úvodní obrazovku (jak slibuje tlačítko „Pokračovat v práci“); ve 2D výkresu Esc v nabídce pásu nechá výběr. e2e `cad-w26-gui` G, `cad-w24r4-d2`.
+- Text `výkres` ve stejném běhu jako nový díl výkres opravdu otevře (dřív hlásil ✓ a neotevřel nic). e2e `cad-w26-gui` G, `cad-w25-gui`.
+- Uchopení ve skice je jedna nabídka se zaškrtávacími políčky.
 - `mncad kit codex` píše `.codex/config.toml` do projektu (dřív profil k ručnímu vložení).
 - Starší e2e otevírají skupiny pásu přes `website/e2e/lib/ribbon.cjs`.

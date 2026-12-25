@@ -488,7 +488,8 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       return (await p.getByLabel('Název', { exact: true }).first().inputValue().catch(() => '')) === name;
     };
     const ribbonBtn = async (group) => {
-      const btn = p.locator(`[data-ribbon-group="${group}"] button`).first();
+      // Značka svaru sestavy je od vlny 26 ve skupině Svařenec / odvozený díl ▼
+      const btn = p.locator(group === 'Svary' ? '[data-ribbon] [data-tip-id="asmWeld"] button' : `[data-ribbon-group="${group}"] button`).first();
       if (!(await btn.isVisible().catch(() => false))) await p.getByRole('button', { name: 'Sestava', exact: true }).first().click().catch(() => {});
       await p.waitForTimeout(300);
       await btn.scrollIntoViewIfNeeded().catch(() => {});
@@ -728,7 +729,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       const cov1 = await cover();
       ok(cov1 === 'CANVAS', `telefon U12: model volný ke klepnutí (${cov0} → ${cov1})`);
       await idle(); await run('zobraz přizpůsobit'); await p.waitForTimeout(2500);
-      let btn = p.locator('[data-ribbon-group="Svary"] button').first();
+      let btn = p.locator('[data-ribbon] [data-tip-id="asmWeld"] button').first();
       if (!(await btn.isVisible().catch(() => false))) { await p.getByRole('button', { name: 'Sestava', exact: true }).first().tap().catch(() => {}); await p.waitForTimeout(400); }
       await btn.scrollIntoViewIfNeeded().catch(() => {});
       await btn.tap(); await p.waitForTimeout(600);

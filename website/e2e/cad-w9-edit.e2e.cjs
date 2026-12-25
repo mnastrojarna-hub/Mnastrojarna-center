@@ -46,7 +46,8 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.waitForTimeout(300);
   const rb = (t) => p.locator('[data-draft-workspace] [data-ribbon] button').filter({ hasText: t }).first();
   const vis = [];
-  for (const t of ['Posun', 'Kopie', 'Otočit', 'Zrcadlit', 'Oříznout', 'Zaoblit', 'Ekvidistanta', 'Obdélníkové', 'Polární', 'Přenést vlastnosti']) if (await rb(t).count()) vis.push(t);
+  const vse = await p.evaluate(() => window.__ribLabels()); // od vlny 26 i příkazy ve skupinách variant
+  for (const t of ['Posun', 'Kopie', 'Otočit', 'Zrcadlit', 'Oříznout', 'Zaoblit', 'Ekvidistanta', 'Obdélníkové', 'Polární', 'Přenést vlastnosti']) if ((await rb(t).count()) || vse.some((l) => l.includes(t))) vis.push(t);
   ok(vis.length === 10, `karta Úpravy: skupiny Upravit, Pole, Uspořádat (${vis.join(', ')})`);
   await p.screenshot({ path: S + 'w9-edit-ribbon.png' });
 
