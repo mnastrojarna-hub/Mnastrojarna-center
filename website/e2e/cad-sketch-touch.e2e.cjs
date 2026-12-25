@@ -2,7 +2,7 @@
 // štítky skici pro automatizaci (window.mncad.hints() / clickHint() při otevřené skice) a nastavitelné zkratky nástrojů skici
 // (Nastavení → Klávesové zkratky → Skica). Dotyk se posílá přes CDP (Input.dispatchTouchEvent) – skutečné vícedotykové události.
 // Spuštění: E2E_BASE=http://localhost:3201 node e2e/cad-sketch-touch.e2e.cjs <složka>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -105,7 +105,7 @@ export type MessageArgs = { cmd: "zprava"; out: string; json: boolean; lang: Cad
 /** vlna 25 kit: `mncad mcp` (cli/mcp.ts), `mncad end` (konec zakázky – značka job-marker.ts), `mncad kit` (cli/kit.ts) */
 export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number; maxMem: number; noReport?: boolean; /** kolo 12 (mcpx): úložiště odkazů jako `run --share-store` */ shareStore?: string };
 export type EndArgs = { cmd: "end"; lang: CadLang };
-export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "all"; force: boolean; lang: CadLang };
+export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "gemini" | "all"; force: boolean; lang: CadLang };
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
 export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang; /** kolo 19 (N19-22): limity jako u `run` */ timeout?: number; maxMem?: number };
 /** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json] [--full]` – zakázka agenta (vlna 25, cli/start.ts) */
@@ -354,9 +354,10 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   if (cmd === "kit") {
     const p = parseOpts(rest, { dir: { kind: "value" }, force: { kind: "flag" }, lang: { kind: "value" } }, "kit");
+    if (/^(install|nainstalovat|installieren)$/i.test(p.pos[0] ?? "")) p.pos.shift(); // vlna 26 (PL26-03): `mncad kit install codex` = `mncad kit codex`
     if (p.pos.length > 1) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[1]));
     const t = (p.pos[0] ?? "claude").toLowerCase();
-    if (t !== "claude" && t !== "codex" && t !== "all") throw new UsageError("mncad kit [claude|codex|all] [--dir DIR] [--force]");
+    if (t !== "claude" && t !== "codex" && t !== "gemini" && t !== "all") throw new UsageError("mncad kit [install] [claude|codex|gemini|all] [--dir DIR] [--force]");
     return { cmd: "kit", dir: p.opts.has("dir") ? String(p.opts.get("dir")) : ".", target: t, force: p.opts.has("force"), lang: langOpt(p) };
   }
   if (cmd === "overit" || cmd === "ověřit" || cmd === "verify" || cmd === "prüfen" || cmd === "pruefen") {
@@ -473,7 +474,7 @@ export function usageText(): string {
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',
     "  mncad help · mncad help guide · mncad help commands · mncad help cheat · mncad help search <slova>", // kolo 18 gui (NPM-04): nápověda jako samostatné příkazy
     "  mncad version · mncad selftest [--json]",
-    "  mncad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] · mncad kit [claude|codex|all] [--dir DIR] [--force] · mncad end",
+    "  mncad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] · mncad kit install [claude|codex|gemini|all] [--dir DIR] [--force] · mncad end",
     '  mncad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]',
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),

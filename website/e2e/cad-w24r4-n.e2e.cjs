@@ -20,7 +20,7 @@
 //  NAB-157         výkres export pdf dokument · export step base64 · export step odkaz (php úložiště → stránka ke stažení,
 //                  SHA-256 = base64) · sdílet úložiště / nebo odkaz
 // Spuštění: E2E_BASE=http://localhost:3810 node e2e/cad-w24r4-n.e2e.cjs <složka>  (E2E_ONLY=B49,SURF = jen vybrané oddíly)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const os = require('os');
 const net = require('net');

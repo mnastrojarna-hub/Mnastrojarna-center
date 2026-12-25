@@ -5,7 +5,7 @@
 //  SK-068          `skica dokončit` → editor skici se zavře, skica zůstane
 //  SK-069          `skica zavřít` → prázdná skica se smaže, editor se zavře
 // Spuštění: E2E_BASE=http://localhost:3807 node e2e/cad-w24r4-a.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

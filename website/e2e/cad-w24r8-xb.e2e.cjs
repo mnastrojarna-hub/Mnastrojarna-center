@@ -7,7 +7,7 @@
 //                        0 → 90°, 4 kroky, Kolize zapnout, spojitě vypnout, Spočítat → žádný průnik v 5 polohách, šnek 90°,
 //                        kolo 12,857° (jedna rozteč)
 // Spuštění: E2E_BASE=http://localhost:3791 node e2e/cad-w24r8-xb.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r8-xb').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

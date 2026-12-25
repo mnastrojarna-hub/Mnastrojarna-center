@@ -6,7 +6,7 @@
 //  NFC-01 / NFC-03         Formařské nástroje → Chlazení: kanály mimo díl odmítnuty; Vložit do sestavy = nová sestava s dílem
 //  QA3-U77 / V76           2D polární pole Asociativní = jedno vložení s parametry v panelu vlastností; Esc v kontextové nabídce
 // Spuštění: E2E_BASE=http://localhost:3804 node e2e/cad-w24r4-m.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 let sharp = null;
 try { sharp = require('sharp'); } catch { /* bez sharp porovná PNG po bajtech */ }

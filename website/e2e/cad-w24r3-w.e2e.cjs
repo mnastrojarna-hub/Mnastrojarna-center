@@ -5,7 +5,7 @@
 //  výrobního výkresu · MOT-UI-003 stopa bodu komponenty · SITE-UI-001 poptat výrobu · GEAR-UI-001 3D náhled před vložením
 //  7b-d: strom → „Označit profil jako funkční“, kontrola kót → „Dohledat podle geometrie“
 // Spuštění: E2E_BASE=http://localhost:3751 node e2e/cad-w24r3-w.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

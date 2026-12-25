@@ -2,7 +2,7 @@
 // Ručně (pás karet Plech → formulář → klik na plochu / body číselně → OK) i textem (window.mncad.run: CS / EN / DE,
 // obecný příkaz „prvek“, stav), rozvin DXF / tabulka (vrstva FORM) a poznámka KŘÍŽOVÝ ZLOM na výkrese.
 // Spuštění (server na E2E_BASE, výchozí :3335): node e2e/cad-w7-sheet.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w7-sheet').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

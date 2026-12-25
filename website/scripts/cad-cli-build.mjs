@@ -336,6 +336,8 @@ async function cli(argv) {
   if (!file) {
     const res = await buildDist({ outRoot: o.outRoot, keep: o.keep, tgz: o.tgz, log: o.quiet || o.run ? () => undefined : console.log });
     file = path.join(res.dir, "mncad.mjs");
+    // vlna 26 (PL26-02): rozšíření pro Claude Desktop vedle distribuce – stálá adresa /cad/cli/mncad.mcpb
+    if (!o.run) (await import("./cad-mcpb-build.mjs")).buildMcpb({ dist: res.dir, out: path.join(o.outRoot, "mncad.mcpb"), log: o.quiet ? () => undefined : console.log });
   }
   if (!o.run) return 0;
   // npm run mncad -- …: spustit sestavený svazek; Ctrl+C dostane i potomek (stejná skupina procesů), rodič jen čeká

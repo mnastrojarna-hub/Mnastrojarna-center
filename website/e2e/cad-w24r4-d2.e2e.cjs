@@ -8,7 +8,7 @@
 //  2DTS-004 (B58) Text: Standard ▾ jiný styl → starý text beze změny
 //  2DMF-001 (B59) editor odstavcového textu: výběr + B → kód {\f<písmo stylu>|b1;…}
 // Spuštění: E2E_BASE=http://localhost:3806 node e2e/cad-w24r4-d2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r4-d2').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

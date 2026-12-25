@@ -5,7 +5,7 @@
 //  GUI16-08  Zaoblit bez hran: OK nic neuloží (formulář zůstane otevřený s hláškou), žádné hlášení kind=bug feature.failed
 // Hlášení jdou na podvržený místní příjem (localStorage mncad.report.url → route), vše mimo localhost/127.0.0.1 se zruší.
 // Spuštění: E2E_BASE=http://127.0.0.1:4044 node e2e/cad-w25-gui216.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-gui216').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -5,7 +5,7 @@
 // prodlevy, fokus klávesnicí, vypnutí v Nastavení (nativní title zpět), dlouhý stisk na dotyku (bez spuštění příkazu),
 // angličtina a němčina (líně načtené balíky), snímky ve světlém a tmavém prostředí.
 // Spuštění: E2E_BASE=http://localhost:3100 node e2e/cad-tips.e2e.cjs <složka>   (PHASE=a|b|c pro jen část)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -222,11 +222,11 @@ async function hoverKey(p, sel) {
     await p.mouse.click(mi.it.x, mi.it.y); await p.waitForTimeout(1500);
     const sk = await sweep(p, '[data-ribbon] [data-tip-id]', { menus: true, place: 'díl › Skica' });
     report('díl › karta Skica (sketch)', sk);
-    // nejvyšší hustota pásu (malá tlačítka jen ikonou) v užším okně
+    // užší okno: od vlny 26 (UI26-02) se tlačítka nezmenšují ani neztrácejí popisek, pás se posouvá (dřív hustota 2 = jen ikony)
     await p.setViewportSize({ width: 1024, height: 760 }); await p.waitForTimeout(800);
-    const dens = await p.evaluate(() => document.querySelector('[data-ribbon]').getAttribute('data-ribbon-density'));
+    const dens = await p.evaluate(() => { const s = document.querySelector('[data-ribbon-strip]'); return s.scrollWidth > s.clientWidth && [...s.querySelectorAll('[data-tip-id] button')].every((b) => b.textContent.trim()); });
     const small = await hoverKey(p, '[data-ribbon] [data-tip-id="con-perpendicular"]');
-    ok(dens === '2' && small.info && small.info.kind === 'full' && inside(small.info) && !overlap(small.info.rect, small.it.rect), `malé tlačítko jen s ikonou při hustotě ${dens}: návod v okně, tlačítko nezakrývá`);
+    ok(dens && small.info && small.info.kind === 'full' && inside(small.info) && !overlap(small.info.rect, small.it.rect), `tlačítko v posuvném pásu: návod v okně, tlačítko nezakrývá`);
     await p.screenshot({ path: S + 'tips-small-icon.png' });
     const edge = await hoverKey(p, '[data-ribbon] [data-tip-id="snap-auto"]');
     ok(edge.info && inside(edge.info) && !overlap(edge.info.rect, edge.it.rect), 'tlačítko u pravého okraje: bublina přitažená do okna');

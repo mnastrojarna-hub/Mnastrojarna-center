@@ -2,7 +2,7 @@
 // zkratky B / N / S s výběrem, zkratky prvků rozšíření, samozhušťovací pás karet, číslování záložek, nápověda,
 // zrcadlení vybraných prvků, rovina odkazem u prvků rozšíření, seznam příkazů v konzoli.
 // Spuštění (server na :3100): node e2e/cad-forms.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -32,7 +32,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   await idle();
   const ribbonFits = async () => p.evaluate(() => {
     const r = document.querySelector('[data-ribbon]'); const s = r.firstElementChild;
-    return { density: r.getAttribute('data-ribbon-density'), overflow: s.scrollWidth - s.clientWidth, arrows: document.querySelectorAll('[data-ribbon-scroll]').length, scrollbar: getComputedStyle(s).scrollbarWidth };
+    return { overflow: s.scrollWidth - s.clientWidth, arrows: document.querySelectorAll('[data-ribbon-scroll]').length, scrollbar: getComputedStyle(s).scrollbarWidth };
   });
   let rb = await ribbonFits();
   ok(rb.scrollbar === 'none' && (rb.overflow <= 1 || rb.arrows > 0), `karta Tvorba při 1430 px: bez posuvníku, vejde se nebo má šipky (${JSON.stringify(rb)})`);
@@ -42,7 +42,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok((await last()).type === 'sketch' && (await last()).plane.name === 'XZ', 'výběr z nabídky založí skicu na rovině XZ');
   rb = await ribbonFits();
   const groups = await p.evaluate(() => [...document.querySelectorAll('[data-ribbon-group]')].map((g) => ({ label: g.getAttribute('data-ribbon-group'), right: Math.round(g.getBoundingClientRect().right) })));
-  ok(rb.scrollbar === 'none' && (rb.overflow <= 1 || rb.arrows > 0), `karta Skica při 1430 px: bez posuvníku, hustota ${rb.density}, přesah ${rb.overflow} px, šipky ${rb.arrows}`);
+  ok(rb.scrollbar === 'none' && (rb.overflow <= 1 || rb.arrows > 0), `karta Skica při 1430 px: bez posuvníku, přesah ${rb.overflow} px, šipky ${rb.arrows}`);
   const koty = groups.find((g) => /Kóty/.test(g.label));
   if (koty && koty.right > 1430) {
     await p.locator('[data-ribbon-scroll="right"]').click(); await p.waitForTimeout(600);

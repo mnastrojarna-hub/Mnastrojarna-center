@@ -3,7 +3,7 @@
 // jedno hlášení na otisk (stejná chyba podruhé se jen započte), bez názvů souborů, dílů a textu chyby.
 // Nic na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3935 node e2e/cad-w25-gui.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-gui').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -2,7 +2,7 @@
 // drsnosti, kótovací styly v panelu, měřítko poznámek, poklepání = úprava textu, textové příkazy `2d …` a
 // window.mncad.draft (strukturované výsledky), zpět / znovu.
 // Spuštění (server na :3382): E2E_BASE=http://localhost:3382 node e2e/cad-w9-annot.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

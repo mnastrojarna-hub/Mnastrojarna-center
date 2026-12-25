@@ -33,7 +33,7 @@ function layers(name: string): Layer[] {
 const IconB = memo(function IconB({ name, className }: { name: string; className: string }) {
   const uid = useId();
   return (
-    <svg viewBox="0 0 48 48" className={className} data-icon={name} aria-hidden>
+    <svg viewBox="0 0 48 48" className={className} data-icon={name} data-icon-set="b" aria-hidden>
       {layers(name).map((l, i) =>
         l.stroke ? (
           <path key={i} d={l.d} fill="none" stroke={l.stroke} strokeWidth={l.w} strokeDasharray={l.dash} strokeLinecap="round" strokeLinejoin="round" />

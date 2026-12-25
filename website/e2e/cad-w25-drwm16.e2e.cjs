@@ -12,7 +12,7 @@
 //       Dokončit → vysunutí
 // Hlášení jen na místní příjem (localStorage mncad.report.url), požadavky mimo 127.0.0.1 / localhost se ruší.
 // Spuštění: E2E_BASE=http://127.0.0.1:4043 node e2e/cad-w25-drwm16.e2e.cjs <složka>   (ONLY=regex omezí kroky)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-drwm16').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

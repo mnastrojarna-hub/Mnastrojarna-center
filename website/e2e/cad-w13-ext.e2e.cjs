@@ -13,7 +13,7 @@
 //  K6 prvek adv.mirrorFeatures features="Zkrut" (název) projde a uloží id
 //  K7 kopule Průnik na ploše s dírou uprostřed vyklene plochu (ne celá vrstva)
 // Spuštění: E2E_BASE=http://localhost:3403 node e2e/cad-w13-ext.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -6,7 +6,7 @@
 //  - window.mncad.importFile(…, { as: "draft" | "auto" | "sketch" })
 // Spuštění: E2E_BASE=http://localhost:3384 [E2E_BIG_DXF=…/big-10mb.dxf] [E2E_BIG_DWG=…/big-20mb.dwg] node e2e/cad-w9-io.e2e.cjs <složka>
 // (velké soubory vytvoří: IO_PERF_OUT=<složka> npx vitest run src/cad/draft/io/io-perf.test.ts)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -7,7 +7,7 @@
 //                    `pohyb stav` – clash.steps=0/13 real=0, bez kolize mezi polohami; neprokázané úseky poctivě ⚠ clash.uncertain;
 //                 c) Kolize i mezi kroky vypnout → Spočítat → diskrétně 13 poloh bez průniku.
 // Spuštění: E2E_BASE=http://localhost:3794 node e2e/cad-w24r9-xd.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r9-xd').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

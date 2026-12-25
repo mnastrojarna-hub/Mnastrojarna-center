@@ -147,6 +147,7 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
           const el = ref.current;
           if (el && el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) el.scrollLeft += e.deltaY;
         }}
+        data-ribbon-strip
         className="flex items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#d5dbe2] bg-gradient-to-b from-[#fbfcfd] to-[#eef2f6] px-1 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
       >
         {groups.map((g) => {
@@ -281,7 +282,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
   useEffect(() => stop, []);
   const moreLabel = sp ? tr("Další varianty: {0}", sp.label) : "";
   return (
-    <div ref={m.ref} data-variants={sp?.key} data-cmd={sp?.key ?? it.id} className={cn("relative flex [-webkit-touch-callout:none]", sp && "rounded-md hover:bg-[#e3e9f0]/60")}>
+    <div ref={m.ref} data-variants={sp?.key} data-variant-ids={sp?.entries.map((e) => ("divider" in e ? "" : (e.vkey ?? e.id))).filter(Boolean).join(" ")} data-cmd={sp?.key ?? it.id} className={cn("relative flex [-webkit-touch-callout:none]", sp && "rounded-md hover:bg-[#e3e9f0]/60")}>
       <div className="min-w-0 flex-1" {...wrap}>
         <button
           type="button"
@@ -328,7 +329,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
           title={moreLabel}
           disabled={allOff}
           onClick={(e) => (m.open ? m.setOpen(false) : openMenu(e.detail === 0))}
-          className="flex w-5 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-9"
+          className="flex w-5 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-12"
         >
           ▼
         </button>
@@ -379,7 +380,7 @@ function MenuEntry({ e, close, tipCtx, describe }: { e: RItem; close: () => void
         close();
         e.onClick?.();
       }}
-      className={cn("flex min-h-[40px] w-full items-center gap-2.5 px-3 py-1 text-left text-[13.5px] text-[#26303b] hover:bg-[#e3ebf4] disabled:opacity-40", t.on && "disabled:pointer-events-none", e.active && "font-semibold text-brand")}
+      className={cn("flex min-h-[40px] w-full items-center gap-2.5 px-3 py-1 [@media(pointer:coarse)]:min-h-[52px] text-left text-[13.5px] text-[#26303b] hover:bg-[#e3ebf4] disabled:opacity-40", t.on && "disabled:pointer-events-none", e.active && "font-semibold text-brand")}
     >
       {e.swatch ? <span aria-hidden className="h-[var(--ri-small)] w-[var(--ri-small)] shrink-0 rounded-md border border-[#8a95a3]" style={{ background: e.swatch }} /> : <CadIcon name={e.icon} tone={e.tone} className="h-[var(--ri-small)] w-[var(--ri-small)] shrink-0" />}
       <span className="min-w-0 flex-1">
@@ -459,7 +460,7 @@ function Floating({ anchor, close, children, focusFirst }: { anchor: HTMLElement
     // spodní list: táhnout dolů za úchyt nebo za obsah posunutý nahoře, klepnout na podklad, Zpět, Esc (bottom-sheet.tsx)
     return createPortal(
       <BottomSheet sheetRef={ref} onClose={close} data-cad-menu role="menu" footer={<SheetCloseButton onClose={close} />}>
-        <div onKeyDown={onKey} className="py-1 [&_button]:min-h-[44px] [&_button]:text-[14px]">{children}</div>
+        <div onKeyDown={onKey} className="py-1 [&_button]:min-h-[52px] [&_button]:text-[14px]">{children}</div>
       </BottomSheet>,
       document.body,
     );

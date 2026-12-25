@@ -2,7 +2,7 @@
 // přesun / otočení entit zadaných souřadnicemi (vazba „Pevně“ jde s nimi), „@“ psané přes AltGr, textová vazba jde do
 // skici otevřené ve skicáři, podklad smazané skici se neuloží, pole šířky podkladu v němčině bez oddělovače tisíců.
 // Spuštění: E2E_BASE=http://localhost:3302 node e2e/cad-sketch-fixes.e2e.cjs <složka>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

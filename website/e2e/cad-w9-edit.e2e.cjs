@@ -3,7 +3,7 @@
 // zpět = jeden krok, táhnutí úchopu s uchopením na koncový bod, klik na úchop → ÚCHOP (mezera = další režim),
 // Esc zruší táhnutí, textové příkazy přes window.mncad.draft (pole, ekvidistanta, zamčená hladina, EN / DE názvy).
 // Spuštění (server na :3381): E2E_BASE=http://localhost:3381 node e2e/cad-w9-edit.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

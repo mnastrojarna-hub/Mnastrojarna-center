@@ -22,6 +22,7 @@ export function setIconSet(id: string) {
 }
 /** Velikost z třídy Tailwindu: h-3 … h-5 = do 20 px (malá předloha), větší = velká. */
 export const isSmallIcon = (className: string) => {
+  if (/(?:^|\s)h-\[var\(--ri-/.test(className)) return false; // pás karet: 32 px a víc
   const m = /(?:^|\s)h-(\d+(?:\.\d+)?)/.exec(className);
   return m ? Number(m[1]) <= 5 : true;
 };

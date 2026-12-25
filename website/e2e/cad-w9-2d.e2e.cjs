@@ -9,7 +9,7 @@
 //  6. export DWG a DXF z příkazového řádku (stažení) a znovu Ctrl+O – stejné počty entit
 //  7. stejný výkres jen textem pro agenty (`2d …` přes window.mncad.draft) – stejné entity, kóty, plocha šrafy, PDF, DWG / DXF
 // Spuštění: E2E_BASE=http://localhost:3385 node e2e/cad-w9-2d.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const zlib = require('zlib');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

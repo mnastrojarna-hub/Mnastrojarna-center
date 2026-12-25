@@ -5,7 +5,7 @@
 //  8 Otevřít v sestavě = nová záložka, Import do sestavy = komponenta, 9 skryté těleso jde znovu zobrazit (3 cesty),
 //  10 Souřadnice otevře skrytý panel Vlastnosti, 11 skupiny uložené česky a ve stromu přeložené / sloučené, 12 G nepřesune ukotvenou komponentu.
 // Spuštění: E2E_BASE=http://localhost:3401 node e2e/cad-w13-ui.e2e.cjs [složka]   (ONLY=1,2,… jen vybrané)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

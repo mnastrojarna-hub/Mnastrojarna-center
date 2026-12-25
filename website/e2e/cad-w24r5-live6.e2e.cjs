@@ -7,7 +7,7 @@
 //   (3) rámeček u řádku kóty výkresu ([data-ann-row]): Petr vybere kótu → čárkovaný rámeček „Petr“ u Jany; klikne do přípony →
 //       plný rámeček, píše „H7“ → u rámečku „Petr · Přípona kóty: H7▍“.
 // Spuštění: E2E_BASE=http://localhost:3796 node e2e/cad-w24r5-live6.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const sharp = require('sharp');
 

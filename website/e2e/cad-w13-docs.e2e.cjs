@@ -11,7 +11,7 @@
 //     (v automatizaci = PDF všech listů ke stažení, bez dialogu tisku); text `výkres export pdf vše` (protokol výstupů
 //     konzole) a window.mncad.exportDrawing("pdf", { sheet: "all" }); název souboru s názvem výkresu.
 // Spuštění: E2E_BASE=http://localhost:3402 node e2e/cad-w13-docs.e2e.cjs <složka> [soubor.dxf]   (ONLY=13,13b,14,15,15a,16,17)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

@@ -1,7 +1,7 @@
 // E2E: směr a osa u prvků rozšíření (parametry „direction“ / „axis“), skryté starší duplicitní prvky a směr vyhození
 // ve formařských nástrojích zadaný vektorem nebo odkazem.
 // Spuštění (server na :3100 nebo E2E_BASE): node e2e/cad-ext-forms.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
