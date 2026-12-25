@@ -3493,20 +3493,23 @@ export function CadApp() {
     tabId: () => tabIdRef.current,
     activeEntry: () => docEntryId(docTabsRef.current.length ? docTabsRef.current : fallbackTabs(), tabIdRef.current),
     present: () => histRef.current.present,
-    apply: (r) => {
-      setDocTabs(r.tabs as DocTab[]);
-      if (r.tabId) activateTab(r.tabId, r.tabs as DocTab[]);
-      else if (r.rebase) {
-        // L11: kolegova změna i do kroků Zpět/Znovu – Ctrl+Z vrátí jen můj krok
-        const { prev, next } = r.rebase;
-        setHist((h) => rebaseHist(h, prev, next));
-        setEditBase((b) => (b ? rebaseDoc(b, prev, next) : b)); // Storno rozpracované úpravy kolegovu změnu nevrátí
-      } else if (r.present) {
-        const next = r.present;
-        setHist((h) => ({ ...h, present: next }));
-      }
-    },
-    activate: (id) => activateTab(id),
+    // Změna i přepnutí záložky se vykreslí hned (flushSync): když agent pošle změnu a vzápětí přepnutí záložky, přepnutí
+    // dřív vzalo záložky z minulého vykreslení a poslední změna sledujícímu zmizela (vlna 26, M26-01)
+    apply: (r) =>
+      flushSync(() => {
+        setDocTabs(r.tabs as DocTab[]);
+        if (r.tabId) activateTab(r.tabId, r.tabs as DocTab[]);
+        else if (r.rebase) {
+          // L11: kolegova změna i do kroků Zpět/Znovu – Ctrl+Z vrátí jen můj krok
+          const { prev, next } = r.rebase;
+          setHist((h) => rebaseHist(h, prev, next));
+          setEditBase((b) => (b ? rebaseDoc(b, prev, next) : b)); // Storno rozpracované úpravy kolegovu změnu nevrátí
+        } else if (r.present) {
+          const next = r.present;
+          setHist((h) => ({ ...h, present: next }));
+        }
+      }),
+    activate: (id) => flushSync(() => activateTab(id)),
     camera: () => vp.current?.viewState?.() ?? null,
     setCamera: (c) => {
       if (c && typeof c === "object") vp.current?.setViewState?.(c as Parameters<NonNullable<ViewportHandle["setViewState"]>>[0]);

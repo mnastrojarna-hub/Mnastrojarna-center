@@ -38,6 +38,7 @@ Stav k 25. 12. 2026. Hotovo = kód i test v této větvi. Nic není zveřejněn�
 - Esc v rozbalené nabídce pásu zavře jen nabídku; výběr a rozdělaný příkaz zůstanou.
 - Esc zavře úvodní obrazovku (jak slibuje tlačítko „Pokračovat v práci“); ve 2D výkresu Esc v nabídce pásu nechá výběr. e2e `cad-w26-gui` G, `cad-w24r4-d2`.
 - Text `výkres` ve stejném běhu jako nový díl výkres opravdu otevře (dřív hlásil ✓ a neotevřel nic). e2e `cad-w26-gui` G, `cad-w25-gui`.
+- Živá relace: poslední změna agenta se sledujícímu neztratí, když hned po ní přijde přepnutí záložky (dřív asi v polovině zkoušek po pádu držitele). e2e `cad-w26-live` 3.
 - Uchopení ve skice je jedna nabídka se zaškrtávacími políčky.
 - `mncad kit codex` píše `.codex/config.toml` do projektu (dřív profil k ručnímu vložení).
 - Starší e2e otevírají skupiny pásu přes `website/e2e/lib/ribbon.cjs`.
