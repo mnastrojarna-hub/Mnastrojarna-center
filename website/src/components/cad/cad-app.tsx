@@ -2993,7 +2993,7 @@ export function CadApp() {
     });
   };
 
-  const addFeature = (type: AddType) => {
+  const addFeature = (type: AddType, extra: Partial<Feature> = {}) => {
     if (isAsm) return flash(tr("V sestavě se prvky nepřidávají – otevřete díl (pravé tlačítko → Upravit díl)."));
     if ((type === "extrude" || type === "revolve") && !doc.features.some((f) => f.type === "sketch")) {
       flash(tr("Nejdřív nakreslete skicu (profil)."));
@@ -3005,7 +3005,7 @@ export function CadApp() {
       return;
     }
     // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
-    const f = withCenteredSplit(newFeature(doc, type), result?.metrics?.bbox);
+    const f = withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox);
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);
@@ -4078,7 +4078,9 @@ export function CadApp() {
         big: 2,
         items: [
           { id: "extrude", label: tr("Vysunout"), icon: "extrude", tone: "create", kbd: "E", onClick: () => addFeature("extrude") },
+          { id: "extrudeCut", label: tr("Vyříznout"), icon: "extrudeCut", tone: "cut", disabled: !hasBody, why: WHY_BODY, onClick: () => addFeature("extrude", { mode: "cut" } as Partial<Feature>), hint: tr("odebere materiál podle skici") },
           { id: "revolve", label: tr("Rotovat"), icon: "revolve", tone: "create", onClick: () => addFeature("revolve") },
+          { id: "revolveCut", label: tr("Rotací vyříznout"), icon: "revolveCut", tone: "cut", disabled: !hasBody, why: WHY_BODY, onClick: () => addFeature("revolve", { mode: "cut" } as Partial<Feature>), hint: tr("odebere materiál rotací skici kolem osy") },
           { id: "sweep", label: tr("Tažení"), icon: "sweep", tone: "create", onClick: () => addFeature("sweep"), hint: tr("profil po dráze") },
           { id: "loft", label: tr("Šablonovat"), icon: "loft", tone: "create", onClick: () => addFeature("loft"), hint: tr("přechod mezi profily") },
           { id: "text", label: tr("Text"), icon: "text", tone: "create", onClick: () => addFeature("text"), hint: tr("gravírování / reliéf") },

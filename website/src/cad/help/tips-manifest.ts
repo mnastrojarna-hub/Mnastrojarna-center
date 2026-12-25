@@ -30,7 +30,9 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
   create: [
     ["sketch", "Skica", "Tvorba › Skica"],
     ["extrude", "Vysunout", "Tvorba › Tvar"],
+    ["extrudeCut", "Vyříznout", "Tvorba › Tvar"],
     ["revolve", "Rotovat", "Tvorba › Tvar"],
+    ["revolveCut", "Rotací vyříznout", "Tvorba › Tvar"],
     ["sweep", "Tažení", "Tvorba › Tvar"],
     ["loft", "Šablonovat", "Tvorba › Tvar"],
     ["text", "Text", "Tvorba › Tvar"],

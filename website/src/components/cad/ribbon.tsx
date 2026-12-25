@@ -1,11 +1,13 @@
 "use client";
 
 import { tr } from "@/cad/i18n";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import { BottomSheet, SheetCloseButton } from "./bottom-sheet";
+import { collapseGroups, lastVariants, onVariants, rememberVariant, type Split } from "@/cad/w26gui/variants";
+import { lookupTip } from "@/cad/help/tips";
 import { MicroTipLayer, hideTip, nativeTitle, useMicroTip, type TipSpec } from "./micro-tip";
 
 export type RItem = {
@@ -22,13 +24,22 @@ export type RItem = {
   why?: string;
   /** rozbalovací nabídka */
   menu?: RMenuEntry[];
+  /** nabídka zůstane po kliknutí otevřená (přepínače) */
+  keepOpen?: boolean;
+  /** kontext mikronávodu položky, liší-li se od kontextu nabídky; `tipParent` = návod nadřazeného tlačítka, když vlastní chybí */
+  tipCtx?: string;
+  tipParent?: string;
+  /** skupina podobných funkcí (UI26-07): tlačítko spustí tuto variantu, šipka rozbalí ostatní */
+  split?: Split;
+  /** klíč varianty ve skupině */
+  vkey?: string;
 };
 export type RMenuEntry = RItem | { divider: true; label?: string };
 /** Skupina pásu: první `big` položek jsou velká tlačítka, zbytek malá ve sloupcích po třech. */
 export type RGroup = { label: string; big?: number; items: RItem[] };
 
 /** Údaje mikronávodu tlačítka (src/cad/help/tips.ts) v daném kontextu. */
-const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => ({ id: it.id, ctx, label: it.label, kbd: it.kbd, hint: it.hint, disabled: it.disabled, why: it.why, place });
+const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => ({ id: it.id, ctx: it.tipCtx ?? ctx, parent: it.tipParent, label: it.label, kbd: it.kbd, hint: it.hint, disabled: it.disabled, why: it.why, place });
 
 /**
  * Pás karet (ribbon) – velká a malá tlačítka, rozbalovací nabídky, popisky skupin.
@@ -39,7 +50,9 @@ const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => 
  *
  * `ctx` = karta pásu (create, sketch, asm…) – kontext mikronávodů u tlačítek (viz micro-tip.tsx).
  */
-export function Ribbon({ groups, right, ctx }: { groups: RGroup[]; right?: React.ReactNode; ctx?: string }) {
+export function Ribbon({ groups: source, right, ctx, families }: { groups: RGroup[]; right?: React.ReactNode; ctx?: string; /** tabulka skupin (variants.ts), jinak podle `ctx` */ families?: string }) {
+  const last = useSyncExternalStore(onVariants, lastVariants, lastVariants);
+  const groups = useMemo(() => collapseGroups(source, families ?? ctx, last), [source, families, ctx, last]);
   const ref = useRef<HTMLDivElement>(null);
   /** hustota: 0 = plná, 1 = malá tlačítka bez pevné šířky, 2 = malá tlačítka jen ikonou */
   const [level, setLevel] = useState<0 | 1 | 2>(0);
@@ -77,7 +90,7 @@ export function Ribbon({ groups, right, ctx }: { groups: RGroup[]; right?: React
   }, []);
   const scrollBy = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, ref.current.clientWidth * 0.6), behavior: "smooth" });
   return (
-    <div className="relative shrink-0" data-ribbon data-ribbon-density={level}>
+    <div className="relative shrink-0" data-ribbon data-ribbon-density={level} data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
       <div
         ref={ref}
         onScroll={measureEdges}
@@ -97,12 +110,12 @@ export function Ribbon({ groups, right, ctx }: { groups: RGroup[]; right?: React
             <div key={g.label} data-ribbon-group={g.label} className="flex shrink-0 flex-col border-r border-[#d5dbe2] px-1.5 pt-1.5 last:border-r-0">
               <div className="flex flex-1 items-start gap-0.5">
                 {big.map((it) => (
-                  <BigBtn key={it.id} it={it} ctx={ctx} />
+                  <RibbonBtn key={it.split?.key ?? it.id} it={it} ctx={ctx} big />
                 ))}
                 {cols.map((c, i) => (
                   <div key={i} className="flex flex-col gap-px">
                     {c.map((it) => (
-                      <SmallBtn key={it.id} it={it} level={level} ctx={ctx} />
+                      <RibbonBtn key={it.split?.key ?? it.id} it={it} level={level} ctx={ctx} />
                     ))}
                   </div>
                 ))}
@@ -149,57 +162,123 @@ function useMenu() {
 
 const tip = nativeTitle;
 
-function BigBtn({ it, ctx }: { it: RItem; ctx?: string }) {
-  const m = useMenu();
-  const t = useMicroTip(tipSpec(it, ctx));
-  return (
-    <div ref={m.ref} className="relative [-webkit-touch-callout:none]" {...t.wrap}>
-      <button
-        type="button"
-        disabled={it.disabled}
-        title={t.on ? undefined : tip(it)}
-        aria-keyshortcuts={it.kbd || undefined}
-        onClick={() => (it.menu ? m.setOpen(!m.open) : it.onClick?.())}
-        className={cn(
-          "flex h-[70px] w-[72px] flex-col items-center justify-start gap-1 rounded-md px-1 pt-1.5 text-[12.5px] font-medium leading-[1.15] text-[#26303b] transition disabled:pointer-events-none disabled:opacity-35",
-          it.active ? "bg-[#fde3e1] ring-1 ring-brand/40" : "hover:bg-[#e3e9f0]",
-        )}
-      >
-        <CadIcon name={it.icon} tone={it.tone} className="h-7 w-7" />
-        <span className="line-clamp-2 text-center">
-          {it.label}
-          {it.menu && <span className="ml-0.5 inline-block text-[8px] text-[#6b7785]">▼</span>}
-        </span>
-      </button>
-      {it.menu && m.open && <Dropdown entries={it.menu} close={() => m.setOpen(false)} anchor={m.ref.current} tipCtx={`menu:${it.id}`} />}
-    </div>
-  );
-}
+/** podržení tlačítka skupiny (myš i dotyk) rozbalí varianty */
+const HOLD = 500;
 
-function SmallBtn({ it, level = 0, ctx }: { it: RItem; level?: 0 | 1 | 2; ctx?: string }) {
+/**
+ * Tlačítko pásu (velké / malé). U skupiny podobných funkcí (`it.split`) spustí klik naposledy použitou variantu; ostatní
+ * rozbalí šipka, podržení, pravé tlačítko, na klávesnici šipka dolů (nebo Alt+šipka dolů).
+ */
+function RibbonBtn({ it, level = 0, ctx, big }: { it: RItem; level?: 0 | 1 | 2; ctx?: string; big?: boolean }) {
   const m = useMenu();
+  const [byKey, setByKey] = useState(false);
   const t = useMicroTip(tipSpec(it, ctx));
+  const sp = it.split;
+  const menu = sp?.entries ?? it.menu;
+  const hold = useRef<{ t?: ReturnType<typeof setTimeout>; fired: boolean; x: number; y: number }>({ fired: false, x: 0, y: 0 });
+  const openMenu = (key = false) => {
+    hideTip();
+    setByKey(key);
+    m.setOpen(true);
+  };
+  const stop = () => clearTimeout(hold.current.t);
+  const run = (e: RItem) => {
+    if (sp && e.vkey) rememberVariant(sp.key, e.vkey);
+    e.onClick?.();
+  };
+  const allOff = !!sp && sp.entries.every((e) => "divider" in e || e.disabled);
+  // podržení skupiny = rozbalení (mikronávod mají na dotyku položky nabídky); ostatní tlačítka beze změny
+  const wrap = sp
+    ? {
+        ...t.wrap,
+        onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+          if (!e.currentTarget.contains(e.target as Node) || e.button !== 0) return;
+          if (e.pointerType !== "touch") t.wrap.onPointerDown?.(e);
+          stop();
+          hold.current = { fired: false, x: e.clientX, y: e.clientY };
+          if (!allOff)
+            hold.current.t = setTimeout(() => {
+              hold.current.fired = true;
+              openMenu();
+            }, HOLD);
+        },
+        onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+          if (Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) stop();
+        },
+        onPointerUp: stop,
+        onPointerCancel: stop,
+        onClickCapture: (e: React.MouseEvent<HTMLElement>) => {
+          if (!hold.current.fired || !e.currentTarget.contains(e.target as Node)) return;
+          hold.current.fired = false; // klepnutí jen ukončilo podržení – příkaz se nespouští
+          e.preventDefault();
+          e.stopPropagation();
+        },
+        onContextMenu: (e: React.MouseEvent<HTMLElement>) => {
+          if (!e.currentTarget.contains(e.target as Node)) return;
+          e.preventDefault();
+          if (!allOff) openMenu();
+        },
+      }
+    : t.wrap;
+  useEffect(() => stop, []);
+  const moreLabel = sp ? tr("Další varianty: {0}", sp.label) : "";
   return (
-    <div ref={m.ref} className="relative [-webkit-touch-callout:none]" {...t.wrap}>
-      <button
-        type="button"
-        disabled={it.disabled}
-        title={t.on ? undefined : tip(it)}
-        aria-keyshortcuts={it.kbd || undefined}
-        onClick={() => (it.menu ? m.setOpen(!m.open) : it.onClick?.())}
-        className={cn(
-          "flex h-[23px] w-full items-center gap-1.5 whitespace-nowrap rounded px-1.5 text-left text-[12.5px] text-[#26303b] transition disabled:pointer-events-none disabled:opacity-35",
-          level === 0 ? "min-w-[110px]" : "min-w-0",
-          it.active ? "bg-[#fde3e1] ring-1 ring-brand/40" : "hover:bg-[#e3e9f0]",
-        )}
-        aria-label={it.label}
-      >
-        <CadIcon name={it.icon} tone={it.tone} className="h-4 w-4 shrink-0" />
-        {/* při nejvyšší hustotě zůstává jen ikona; název je v bublině a pro čtečky obrazovky */}
-        <span className={level === 2 ? "sr-only" : "flex-1"}>{it.label}</span>
-        {it.menu && <span className="text-[8px] text-[#6b7785]">▼</span>}
-      </button>
-      {it.menu && m.open && <Dropdown entries={it.menu} close={() => m.setOpen(false)} anchor={m.ref.current} tipCtx={`menu:${it.id}`} />}
+    <div ref={m.ref} data-variants={sp?.key} className={cn("relative flex [-webkit-touch-callout:none]", sp && "rounded-md hover:bg-[#e3e9f0]/60")}>
+      <div className="min-w-0 flex-1" {...wrap}>
+        <button
+          type="button"
+          disabled={it.disabled}
+          title={t.on ? undefined : tip(it)}
+          aria-keyshortcuts={it.kbd || undefined}
+          aria-label={big ? undefined : it.label}
+          onClick={() => (it.menu && !sp ? (m.open ? m.setOpen(false) : openMenu()) : run(it))}
+          onKeyDown={(e) => {
+            if (menu && e.key === "ArrowDown") {
+              e.preventDefault();
+              openMenu(true);
+            }
+          }}
+          className={cn(
+            "transition disabled:pointer-events-none disabled:opacity-35",
+            big
+              ? cn("flex h-[70px] flex-col items-center justify-start gap-1 rounded-md px-1 pt-1.5 text-[12.5px] font-medium leading-[1.15] text-[#26303b]", sp ? "w-[64px]" : "w-[72px]")
+              : cn("flex h-[23px] w-full items-center gap-1.5 whitespace-nowrap rounded px-1.5 text-left text-[12.5px] text-[#26303b]", level === 0 ? "min-w-[110px]" : "min-w-0"),
+            it.active ? "bg-[#fde3e1] ring-1 ring-brand/40" : "hover:bg-[#e3e9f0]",
+          )}
+        >
+          <CadIcon name={it.icon} tone={it.tone} className={big ? "h-7 w-7" : "h-4 w-4 shrink-0"} />
+          {big ? (
+            <span className="line-clamp-2 max-w-full text-center">
+              {it.label}
+              {it.menu && !sp && <span className="ml-0.5 inline-block text-[8px] text-[#6b7785]">▼</span>}
+            </span>
+          ) : (
+            <>
+              {/* při nejvyšší hustotě zůstává jen ikona; název je v bublině a pro čtečky obrazovky */}
+              <span className={level === 2 ? "sr-only" : "flex-1"}>{it.label}</span>
+              {it.menu && !sp && <span className="text-[8px] text-[#6b7785]">▼</span>}
+            </>
+          )}
+        </button>
+      </div>
+      {sp && (
+        <button
+          type="button"
+          data-variants-open={sp.key}
+          aria-haspopup="menu"
+          aria-expanded={m.open}
+          aria-label={moreLabel}
+          title={moreLabel}
+          disabled={allOff}
+          onClick={(e) => (m.open ? m.setOpen(false) : openMenu(e.detail === 0))}
+          className={cn("flex shrink-0 items-center justify-center rounded text-[8px] text-[#6b7785] hover:bg-[#d3dce6] hover:text-[#26303b] disabled:opacity-35 [@media(pointer:coarse)]:w-7", big ? "h-[70px] w-[14px]" : "h-[23px] w-[14px]")}
+        >
+          ▼
+        </button>
+      )}
+      {menu && m.open && (
+        <Dropdown entries={menu.map((e) => (sp && !("divider" in e) ? { ...e, onClick: () => run(e) } : e))} close={() => m.setOpen(false)} anchor={m.ref.current} tipCtx={sp ? ctx : `menu:${it.id}`} describe={!!sp} focusFirst={byKey} keepOpen={it.keepOpen} />
+      )}
     </div>
   );
 }
@@ -208,33 +287,36 @@ function SmallBtn({ it, level = 0, ctx }: { it: RItem; level?: 0 | 1 | 2; ctx?: 
  * Rozbalovací nabídka. `tipCtx` (např. „menu:color“ u nabídky tlačítka pásu) zapne u položek mikronávody;
  * bez něj (kontextové nabídky) mají položky jen nativní `title` s krátkou nápovědou jako dřív.
  */
-export function Dropdown({ entries, close, className, anchor, tipCtx }: { entries: RMenuEntry[]; close: () => void; className?: string; anchor?: HTMLElement | null; tipCtx?: string }) {
+export function Dropdown({ entries, close, className, anchor, tipCtx, describe, focusFirst, keepOpen }: { entries: RMenuEntry[]; close: () => void; className?: string; anchor?: HTMLElement | null; tipCtx?: string; /** pod názvem položky jedna věta, co dělá */ describe?: boolean; focusFirst?: boolean; keepOpen?: boolean }) {
   const list = entries.map((e, i) =>
     "divider" in e ? (
       <div key={i} className="my-1 border-t border-[#e6eaef]">
         {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6b7785]">{e.label}</p>}
       </div>
     ) : (
-      <MenuEntry key={e.id} e={e} close={close} tipCtx={tipCtx} />
+      <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} />
     ),
   );
   if (!anchor) {
     return <div className={cn("absolute left-0 top-full z-50 mt-0.5 min-w-[220px] rounded-md border border-[#cfd6de] bg-white py-1 shadow-[0_12px_32px_-8px_rgba(15,23,42,.35)]", className)}>{list}</div>;
   }
   return (
-    <Floating anchor={anchor} close={close}>
+    <Floating anchor={anchor} close={close} focusFirst={focusFirst}>
       {list}
     </Floating>
   );
 }
 
 /** Položka rozbalovací nabídky (s mikronávodem vedle nabídky, je-li zadán kontext). */
-function MenuEntry({ e, close, tipCtx }: { e: RItem; close: () => void; tipCtx?: string }) {
+function MenuEntry({ e, close, tipCtx, describe }: { e: RItem; close: () => void; tipCtx?: string; describe?: boolean }) {
   const t = useMicroTip(tipSpec(e, tipCtx, "side"), !!tipCtx);
+  const what = describe ? ((lookupTip(e.id, e.tipCtx ?? tipCtx) ?? undefined)?.what ?? e.hint) : undefined;
   const btn = (
     <button
       type="button"
       disabled={e.disabled}
+      data-variant={e.vkey}
+      aria-label={what ? e.label : undefined}
       title={t.on ? undefined : e.hint}
       onClick={() => {
         close();
@@ -242,8 +324,11 @@ function MenuEntry({ e, close, tipCtx }: { e: RItem; close: () => void; tipCtx?:
       }}
       className={cn("flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[12.5px] text-[#26303b] hover:bg-[#eaf0f6] disabled:opacity-40", t.on && "disabled:pointer-events-none", e.active && "font-semibold text-brand")}
     >
-      <CadIcon name={e.icon} tone={e.tone} className="h-4 w-4 shrink-0" />
-      <span className="flex-1">{e.label}</span>
+      <CadIcon name={e.icon} tone={e.tone} className={cn("shrink-0", what ? "h-5 w-5" : "h-4 w-4")} />
+      <span className="min-w-0 flex-1">
+        <span className="block">{e.label}</span>
+        {what && <span className="block max-w-[300px] truncate text-[11px] font-normal text-[#6b7785]">{what}</span>}
+      </span>
       {e.kbd && <span className="font-mono text-[10px] text-[#8a95a3]">{e.kbd}</span>}
     </button>
   );
@@ -257,11 +342,29 @@ function MenuEntry({ e, close, tipCtx }: { e: RItem; close: () => void; tipCtx?:
 
 /** Plovoucí nabídka v portálu (mimo posuvný/oříznutý pás): na počítači pod tlačítkem a vždy uvnitř okna,
  *  na úzkém displeji (mobil) jako spodní list přes celou šířku s velkými cíli pro dotyk. */
-function Floating({ anchor, close, children }: { anchor: HTMLElement; close: () => void; children: React.ReactNode }) {
+function Floating({ anchor, close, children, focusFirst }: { anchor: HTMLElement; close: () => void; children: React.ReactNode; focusFirst?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
   closeRef.current = close;
   const [pos, setPos] = useState<{ left: number; top: number } | "sheet" | null>(null);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focusFirst || !pos || focused.current) return;
+    focused.current = true;
+    ref.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ focusVisible: true } as FocusOptions);
+  }, [focusFirst, pos]);
+  // klávesnice v nabídce: šipky, Home, End; Esc zavře a vrátí fokus na tlačítko
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") return void anchor.querySelector<HTMLElement>("button")?.focus();
+    const step = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity }[e.key];
+    if (step === undefined) return;
+    const l = [...(ref.current?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+    if (!l.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = l.indexOf(document.activeElement as HTMLElement);
+    l[step === -Infinity ? 0 : step === Infinity ? l.length - 1 : (i + step + l.length) % l.length].focus();
+  };
   useLayoutEffect(() => {
     const place = () => {
       if (window.innerWidth < 640) return setPos("sheet");
@@ -299,7 +402,7 @@ function Floating({ anchor, close, children }: { anchor: HTMLElement; close: () 
     // spodní list: táhnout dolů za úchyt nebo za obsah posunutý nahoře, klepnout na podklad, Zpět, Esc (bottom-sheet.tsx)
     return createPortal(
       <BottomSheet sheetRef={ref} onClose={close} data-cad-menu role="menu" footer={<SheetCloseButton onClose={close} />}>
-        <div className="py-1 [&_button]:min-h-[44px] [&_button]:text-[14px]">{children}</div>
+        <div onKeyDown={onKey} className="py-1 [&_button]:min-h-[44px] [&_button]:text-[14px]">{children}</div>
       </BottomSheet>,
       document.body,
     );
@@ -309,6 +412,7 @@ function Floating({ anchor, close, children }: { anchor: HTMLElement; close: () 
       ref={ref}
       data-cad-menu
       role="menu"
+      onKeyDown={onKey}
       className="fixed z-[95] max-h-[calc(100vh-16px)] min-w-[220px] overflow-y-auto rounded-md border border-[#cfd6de] bg-white py-1 shadow-[0_12px_32px_-8px_rgba(15,23,42,.35)]"
       style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
     >

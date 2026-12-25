@@ -97,6 +97,22 @@ export default {
     cmd: "rotieren 360",
     note: "Das Profil darf die Rotationsachse nicht kreuzen.",
   },
+  extrudeCut: {
+    what: "Trägt Material nach einer geschlossenen Skizze ab – Tasche, Ausschnitt oder Durchbruch beliebiger Form.",
+    when: "Taschen, Fenster und Nuten, die nicht rund sind (für runde Formen: Bohrung).",
+    select: "Skizze mit geschlossener Kontur auf einer Fläche oder Ebene des Körpers.",
+    steps: ["Auf Ausschneiden klicken; die letzte Skizze wird gewählt.", "Tiefe eingeben; Richtung umkehren schneidet zur anderen Seite.", "Rote Vorschau prüfen und bestätigen."],
+    cmd: "vysunout 5 odebrat",
+    note: "Der Schnitt muss den Körper treffen – sonst die Gegenrichtung versuchen.",
+  },
+  revolveCut: {
+    what: "Trägt Material durch Drehen einer Skizze um eine Achse ab – Einstich, Kegelfase oder Formnut an der Welle.",
+    when: "Einstiche, Ringnuten und Formaussparungen an Drehteilen.",
+    select: "Skizze mit geschlossener Kontur auf einer Seite der Achse.",
+    steps: ["Auf Rotationsschnitt klicken; die letzte Skizze wird gewählt.", "Achse und Winkel wählen (360° = rundum).", "Vorschau prüfen und bestätigen."],
+    cmd: "rotovat 360 osa x odebrat",
+    note: "Die Kontur darf die Achse nicht kreuzen.",
+  },
   sweep: {
     what: "Zieht ein Profil entlang eines Pfads – gebogenes Rohr, Griff, Leiste entlang einer Kurve.",
     when: "Konstanter Querschnitt auf gekrümmtem Pfad: Rohr, Draht, Dichtungsnut.",

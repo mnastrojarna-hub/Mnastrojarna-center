@@ -34,6 +34,8 @@ export type TipSpec = {
   disabled?: boolean;
   /** proč je tlačítko neaktivní (ukáže se jen u neaktivního) */
   why?: string;
+  /** id nadřazeného tlačítka: jeho návod se ukáže, když položka vlastní nemá */
+  parent?: string;
   /** umístění: pod tlačítko (pás, lišty) nebo vedle nabídky (položky rozbalovací nabídky) */
   place?: "below" | "side";
 };
@@ -306,7 +308,7 @@ export function MicroTipLayer() {
     return null;
   }
   const spec = a.get();
-  const tip = lookupTip(spec.id, spec.ctx);
+  const tip = lookupTip(spec.id, spec.ctx) ?? (spec.parent ? lookupTip(spec.parent, spec.ctx) : null);
   const why = spec.disabled ? spec.why : undefined;
   return createPortal(
     <div
