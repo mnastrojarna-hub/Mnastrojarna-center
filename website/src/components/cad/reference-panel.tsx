@@ -18,6 +18,7 @@ import { controlSheetOf } from "@/cad/reference/print";
 import { referenceStore } from "@/cad/reference/store";
 import type { CadDoc } from "@/cad/types";
 import { cn } from "@/lib/cn";
+import { RefPairs } from "./w26pohyb/ref-pairs"; // vlna 26 N21-01
 import { annRef } from "@/cad/w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 type Props = {
@@ -34,7 +35,7 @@ type Filter = "all" | "bad" | "open";
 
 const q = (s: string) => `"${s.replace(/"/g, "''").trim()}"`;
 const n3 = (v: number) => String(Math.round(v * 1000) / 1000);
-const STATUS_CLS: Record<RefProtocolStatus, string> = { match: "bg-emerald-50 text-emerald-800", mismatch: "bg-brand/10 text-brand", missing: "bg-brand/10 text-brand", illegible: "bg-steel-100 text-ink-700/70" };
+const STATUS_CLS: Record<RefProtocolStatus, string> = { match: "bg-emerald-50 text-emerald-800", mismatch: "bg-brand/10 text-brand", missing: "bg-brand/10 text-brand", illegible: "bg-steel-100 text-ink-700/70", unpaired: "bg-amber-50 text-amber-800" };
 const TITLE_KEYS: { v: string; l: () => string }[] = [
   { v: "název", l: () => tr("název") },
   { v: "číslo", l: () => tr("číslo výkresu") },
@@ -87,8 +88,8 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
       return { id: it.id, kind: it.kind, value: it.value, read: it.read, item: byId.get(it.id), ...(r ? { status: r.status, actual: r.actual, ann: r.ann, annId: r.annId, note: r.note } : {}) };
     });
   }, [inv, p]);
-  const bad = rows.filter((r) => r.status === "mismatch" || r.status === "missing");
-  const open = rows.filter((r) => !r.status || r.status === "mismatch" || r.status === "missing");
+  const bad = rows.filter((r) => r.status === "mismatch" || r.status === "missing" || r.status === "unpaired");
+  const open = rows.filter((r) => !r.status || r.status === "mismatch" || r.status === "missing" || r.status === "unpaired");
   const shown = filter === "bad" ? bad : filter === "open" ? open : rows;
   const cur = rows.find((r) => r.id === sel) ?? null;
   useEffect(() => setEdit(cur?.value ?? ""), [cur?.id, cur?.value]);
@@ -193,6 +194,7 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
           </div>
         )}
 
+        {doc.reference && doc.kind !== "draft" && <RefPairs doc={doc} busy={busy} act={act} />}
         <RefImage doc={doc} rows={rows} sel={cur} onPlace={place} />
 
         {/* tabulka položek: stav protokolu, klik = kóta na kontrolním výkresu + místo v předloze */}

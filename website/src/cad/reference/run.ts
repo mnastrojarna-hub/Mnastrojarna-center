@@ -20,6 +20,7 @@ import { protocolCsv, protocolLines, protocolOk } from "./protocol";
 import { controlSheetOf } from "./print";
 import { refSource, refState } from "./gate";
 import type { RefCompare, RefDimCheck, RefDocInfo, RefView } from "./types";
+import { docSection, pairName, unpairedLine, ViewPairer, type PairView, type Unpaired, type ViewPair } from "../w26pohyb/view-pairs"; // vlna 26 N21-01
 import { annIndexOf, annRef } from "../w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 type DrawingLike = { views: { key: string; ents?: ModelEnt[] }[] };
@@ -156,23 +157,34 @@ function bestMatch(st: RefState, mod: Geo, view: ModelViewKey, cands: RefView[],
  * Kontrola kót předlohy proti modelu (`předloha kontrola kót`, kontrolní výkres): každý pohled předlohy s kótami → nejlépe
  * odpovídající pohled modelu, u výkresu více dílů jen list, který modelu odpovídá nejlépe.
  */
-async function dimChecks(st: RefState, doc: CadDoc, env: RefEnv, cmd: { view?: ModelViewKey; refView?: string; sheet?: number; tol?: number; scale?: number }) {
+async function dimChecks(st: RefState, doc: CadDoc, env: RefEnv, cmd: { view?: ModelViewKey; refView?: string; sheet?: number; tol?: number; scale?: number; /** nic nespárované = prázdný výsledek, ne chyba (kontrolní výkres, protokol) */ soft?: boolean }) {
   const tol = cmd.tol ?? 0.06;
   const keys: ModelViewKey[] = cmd.view ? [cmd.view] : ["front", "top", "left", "right", "back", "bottom"];
   const mvs = await modelViews(doc, env, keys, true, tol);
   const cands = refViews(st, cmd);
   // každý pohled předlohy s kótami → nejlépe odpovídající pohled modelu (pokrytí aspoň 50 %)
-  const found: { view: ModelViewKey; rv: RefView; cmp: RefCompare; mod: Geo }[] = [];
+  const found: ViewPair[] = [];
+  const lost: Unpaired[] = [];
+  // vlna 26 N21-01: řez proti řezu modelu, detail proti výřezu, ruční přiřazení (jen bez výslovně zadaného pohledu modelu)
+  const manual = docRef(doc)?.pairs ?? {};
+  const pairer = new ViewPairer(st, doc, env.drawing, mvs, tol);
   for (const rv of cands) {
     if (!st.extract.dims.some((d) => d.view === rv.id)) continue;
-    let pick: { view: ModelViewKey; rv: RefView; cmp: RefCompare; mod: Geo } | null = null;
+    let pick: ViewPair | null = null;
     for (const [k, g] of mvs) {
       const b = bestMatch(st, g, k, [rv], tol, undefined, undefined, { forced: !!cmd.refView, scale: cmd.scale });
       if (b && b.cmp.coverage >= 50 && (!pick || b.cmp.coverage > pick.cmp.coverage)) pick = { view: k, rv: b.rv, cmp: b.cmp, mod: b.mod };
     }
+    let seen = pick?.cmp.coverage ?? 0;
+    if (!cmd.view && !cmd.scale && (manual[rv.id] || !pick || pick.cmp.coverage < 80 || /^(?:[A-Z]$|[A-Z]-[A-Z]$|DETAIL|EINZELHEIT|ŘEZ|REZ|SECTION|SCHNITT)/i.test(rv.label ?? ""))) {
+      const r = await pairer.pair(rv, pick, manual[rv.id]);
+      pick = r.pair;
+      seen = r.coverage;
+    }
     if (pick) found.push(pick);
+    else if (!manual[rv.id]?.none) lost.push({ rv, coverage: seen });
   }
-  if (!found.length) throw new Error(tr("žádný pohled předlohy s kótami neodpovídá pohledům modelu (pokrytí pod 50 %) – porovnat předloha pohled přední ukáže, co nesedí"));
+  if (!found.length && !cmd.soft) throw new Error(tr("žádný pohled předlohy s kótami neodpovídá pohledům modelu (pokrytí pod 50 %) – porovnat předloha pohled přední ukáže, co nesedí") + (lost.length ? `\n${unpairedLine(lost)}` : ""));
   // výkres s více díly: jen list, který modelu odpovídá nejlépe (nejlepší pohled oběma směry; shoda názvu v razítku
   // rozhoduje při shodě) – kóty jiných dílů by daly falešné ✗ i ✓; jiný list: kontrola kót list N
   const sheetsOf = [...new Set(found.map((p) => p.rv.sheet))];
@@ -193,13 +205,13 @@ async function dimChecks(st: RefState, doc: CadDoc, env: RefEnv, cmd: { view?: M
     })[0];
   }
   const pairs = sheet === undefined ? found : found.filter((p) => p.rv.sheet === sheet);
-  const results: { view: ModelViewKey; rv: RefView; rows: RefDimCheck[] }[] = [];
+  const results: { view: PairView; pair: ViewPair; rv: RefView; rows: RefDimCheck[] }[] = [];
   for (const p of pairs) {
     // body kót i na skrytých hranách modelu (řez předlohy ukazuje zahloubení, které je v pohledu modelu skryté)
-    const rows = checkDims(st.extract.dims.filter((d) => d.view === p.rv.id), p.rv, mvs.get(p.view) ?? p.mod, { rot: p.cmp.align.rot, mirror: p.cmp.align.mirror, dx: p.cmp.align.dx, dy: p.cmp.align.dy }, { tol });
-    results.push({ view: p.view, rv: p.rv, rows });
+    const rows = checkDims(st.extract.dims.filter((d) => d.view === p.rv.id), p.rv, (p.section || p.partial ? undefined : mvs.get(p.view as ModelViewKey)) ?? p.mod, { rot: p.cmp.align.rot, mirror: p.cmp.align.mirror, dx: p.cmp.align.dx, dy: p.cmp.align.dy }, { tol });
+    results.push({ view: p.view, pair: p, rv: p.rv, rows });
   }
-  return { results, sheet, sheetsOf };
+  return { results, sheet, sheetsOf, unpaired: lost.filter((x) => sheet === undefined || x.rv.sheet === sheet) };
 }
 
 const stamp = () => new Date().toISOString().slice(0, 19).replace("T", " ");
@@ -213,7 +225,7 @@ export async function runReferenceCmd(cmd: RefCmd, doc: CadDoc, env: RefEnv): Pr
       const mime = imageMime(bytes);
       if (mime) return photoLoad(doc, name, bytes, mime);
       const st = referenceStore.put(await loadReference(name, bytes, env.load));
-      const info: RefDocInfo = { ...st.info, ...(docRef(doc)?.id === st.info.id && docRef(doc)?.checks ? { checks: docRef(doc)!.checks } : {}) };
+      const info: RefDocInfo = { ...st.info, ...(docRef(doc)?.id === st.info.id && docRef(doc)?.checks ? { checks: docRef(doc)!.checks } : {}), ...(docRef(doc)?.id === st.info.id && docRef(doc)?.pairs ? { pairs: docRef(doc)!.pairs } : {}) };
       st.info = info;
       referenceStore.setLast({ kind: "status", info, extract: st.extract });
       const log = statusLines(st);
@@ -281,13 +293,13 @@ export async function runReferenceCmd(cmd: RefCmd, doc: CadDoc, env: RefEnv): Pr
     }
     case "checkDims": {
       const st = await current(doc, env, true);
-      const { results, sheet, sheetsOf } = await dimChecks(st, doc, env, cmd);
+      const { results, sheet, sheetsOf, unpaired } = await dimChecks(st, doc, env, cmd);
       const pairs = results;
       const log: string[] = [];
       const all: RefDimCheck[] = [];
       for (const p of pairs) {
         all.push(...p.rows);
-        log.push(...dimCheckLines(viewName(p.view), p.rv.id + (p.rv.label ? ` ${p.rv.label}` : ""), p.rows));
+        log.push(...dimCheckLines(pairName(p.pair), p.rv.id + (p.rv.label ? ` ${p.rv.label}` : ""), p.rows));
       }
       const ok = all.filter((r) => r.ok).length;
       const bad = all.filter((r) => !r.ok && r.how !== "none" && r.how !== "unchecked").length;
@@ -302,9 +314,38 @@ export async function runReferenceCmd(cmd: RefCmd, doc: CadDoc, env: RefEnv): Pr
       if (pairs.length > 1) log.push(tr("{0} celkem: {1} ✓, {2} ✗, {3} bez bodu v modelu, {4} nekontrolováno ({5} pohledů)", mark, ok, bad, skipped, unchecked, pairs.length));
       const others = sheetsOf.filter((n) => n !== sheet);
       if (sheet !== undefined && cmd.sheet === undefined && others.length) log.push(tr("· kontrolován list {0} (odpovídá modelu nejlépe); kóty listů {1} se nekontrolovaly – kontrola kót list N", sheet, others.join(", ")));
+      if (unpaired.length && !cmd.refView && !cmd.view) log.push(unpairedLine(unpaired));
       return { log, doc: withRef(doc, info), data: referenceStore.last() };
     }
+    case "assign":
+      return assignCmd(cmd, doc, env);
   }
+}
+
+/** `předloha pohled 1.2 = řez A-A` – ruční přiřazení pohledu předlohy (vlna 26 N21-01) */
+async function assignCmd(cmd: Extract<RefCmd, { kind: "assign" }>, doc: CadDoc, env: RefEnv): Promise<RefResult> {
+  const st = await current(doc, env);
+  const rv = refViews(st, { refView: cmd.refView })[0];
+  const info: RefDocInfo = { ...(docRef(doc) ?? st.info) };
+  const target = { ...cmd.to };
+  if (cmd.docSection) {
+    const sec = docSection(doc);
+    if (!sec) throw new Error(tr("předloha pohled {0} = řez {1}: na výkresech modelu řez není – zadejte rovinu (řez XZ Y=…) nebo ho založte (výkres řez XZ …)", rv.id, cmd.docSection));
+    target.section = sec;
+  }
+  const keep = { ...info.pairs };
+  if (cmd.auto) delete keep[rv.id];
+  else keep[rv.id] = target;
+  info.pairs = keep;
+  if (cmd.auto || target.none) {
+    st.info = info;
+    return { log: [cmd.auto ? tr("✓ pohled předlohy {0}: ruční přiřazení zrušeno", rv.id) : tr("✓ pohled předlohy {0} se s modelem neporovnává (přiřazeno: nic)", rv.id)], doc: withRef(doc, info) };
+  }
+  const mvs = await modelViews(doc, env, ["front", "top", "left", "right", "back", "bottom"], true, 0.06);
+  const { pair } = await new ViewPairer(st, doc, env.drawing, mvs, 0.06).pair(rv, null, target);
+  if (!pair) throw new Error(tr("pohled předlohy {0} se s modelem nepodařilo sesouhlasit – zkontrolujte rovinu řezu a měřítko (předloha pohled {0} = … 2:1)", rv.id));
+  st.info = info;
+  return { log: [tr("✓ pohled předlohy {0} = {1}: předloha pokryta modelem {2} %, model předlohou {3} % – dál předloha kontrola kót, předloha kontrolní výkres", rv.id, pairName(pair), pair.cmp.coverage, pair.cmp.modelCoverage), ...(pair.cmp.coverage < 50 ? [tr("⚠ shoda je pod 50 % – pohled a model si neodpovídají, nebo má pohled jiné měřítko")] : [])], doc: withRef(doc, info), data: pair.cmp };
 }
 
 // ---------------------------------------------------------------- soupis, kontrolní výkres, protokol (vlna 24, R12)
@@ -458,6 +499,19 @@ function itemCmd(cmd: Extract<RefCmd, { kind: "item" }>, doc: CadDoc, env: RefEn
   return { log: [tr("✓ položka {0}: {1}", it.id, notes.join(", ")), `  ${itemLine(x)}`], doc: { ...doc, refList: next }, data: x };
 }
 
+/** položky nespárovaných pohledů předlohy (protokol je vykáže jako NESPÁROVÁNO, ne CHYBÍ) */
+function markUnpaired(inv: RefInventory, un: Unpaired[]): RefInventory {
+  const ids = new Set(un.map((x) => x.rv.id));
+  return {
+    ...inv,
+    items: inv.items.map((x) => {
+      const { unpaired: _u, ...rest } = x;
+      void _u;
+      return x.src === "auto" && (x.kind === "dim" || x.of) && x.view && ids.has(x.view) ? { ...rest, unpaired: true } : rest;
+    }),
+  };
+}
+
 async function controlCmd(cmd: Extract<RefCmd, { kind: "control" }>, doc: CadDoc, env: RefEnv): Promise<RefResult> {
   if (doc.kind === "draft") throw new Error(tr("kontrolní výkres potřebuje 3D díl nebo sestavu (otevřený dokument je 2D výkres)"));
   if (!doc.features.length && !doc.components?.length) throw new Error(tr("model je prázdný – nejdřív vymodelujte díl podle předlohy"));
@@ -473,13 +527,24 @@ async function controlCmd(cmd: Extract<RefCmd, { kind: "control" }>, doc: CadDoc
   }
   if (!inv) throw new Error(tr("soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken)"));
   const listOf = inv.items.find((x) => x.sheet !== undefined)?.sheet;
-  const checks = st && inv.items.some((x) => x.kind === "dim" && x.refDim) ? (await dimChecks(st, doc, env, { sheet: cmd.sheet ?? listOf })).results.map((r) => ({ view: r.view, refView: r.rv.id, rows: r.rows })) : [];
+  const dc = st && inv.items.some((x) => x.kind === "dim" && x.refDim) ? await dimChecks(st, doc, env, { sheet: cmd.sheet ?? listOf, soft: true }) : null;
+  const checks = (dc?.results ?? []).map((r) => ({ view: r.view, refView: r.rv.id, rows: r.rows, ...(r.pair.section ? { section: r.pair.section } : {}) }));
+  inv = markUnpaired(inv, dc?.unpaired ?? []);
+  if (dc?.unpaired.length) pre.push(unpairedLine(dc.unpaired));
   const r = await buildControlSheet(doc, inv, checks, (d, meta, opts) => env.drawing(d, meta as never, opts as Record<string, unknown>) as never, { by: env.by ?? "agent" });
   env.activate?.(r.sheet.id);
   return { log: [...pre, ...controlLines(r)], doc: r.doc, data: { sheet: r.sheet.id, placed: r.placed.map((x) => x.id), nomodel: r.nomodel.map((x) => x.id), unplaced: r.unplaced.map((x) => x.id) } };
 }
 
-async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc: CadDoc, env: RefEnv): Promise<RefResult> {
+async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc0: CadDoc, env: RefEnv): Promise<RefResult> {
+  let doc = doc0;
+  // vlna 26 N21-01: protokol bez kontrolního výkresu – nejdřív párování pohledů, ať nespárovaný pohled není „chybí“
+  const auto = doc.refList?.items.filter((x) => x.src === "auto" && x.kind === "dim" && x.refDim) ?? [];
+  if (docRef(doc) && doc.kind !== "draft" && doc.features.length && auto.length && auto.every((x) => !x.bind && !x.mview && !x.unpaired)) {
+    const st = await current(doc, env).catch(() => null);
+    const un = st ? await dimChecks(st, doc, env, { sheet: auto[0].sheet, soft: true }).catch(() => null) : null;
+    if (un) doc = { ...doc, refList: markUnpaired(doc.refList!, un.unpaired) };
+  }
   const inv0 = doc.refList;
   if (!inv0?.items.length) throw new Error(tr("soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken); pak předloha kontrolní výkres"));
   const s = controlSheetOf(doc);
@@ -490,6 +555,7 @@ async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc: CadD
   const inv: RefInventory = { ...inv0, protocol: p };
   const nextDoc: CadDoc = { ...doc, refList: inv };
   const log = protocolLines(p, { source: inv.source, sheet: s?.name, all: cmd.all });
+  if (p.counts.unpaired) log.splice(1, 0, tr("⚠ NESPÁROVÁNO {0} kót: jejich pohled předlohy nemá protějšek v modelu (pohledy {1}) – přiřaďte ho: předloha pohled N.M = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic, pak předloha kontrolní výkres", p.counts.unpaired, [...new Set(inv.items.filter((x) => x.unpaired).map((x) => x.view))].join(", ")));
   if (!s) log.splice(1, 0, tr("⚠ kontrolní výkres zatím není – kóty se porovnaly jen s modelem (předloha kontrolní výkres)"));
   if (cmd.format && env.download) {
     const base = safe(`${doc.name}_protokol_1-1`);
@@ -504,5 +570,5 @@ async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc: CadD
   }
   const ok = protocolOk(p);
   if (ok && refState(nextDoc).ok) log.push(tr("· výkres podle předlohy je ověřený – export jako hotový je povolen (do další změny modelu, soupisu nebo kontrolního výkresu)"));
-  return { log, doc: nextDoc, data: p, ...(ok ? {} : { warn: tr("protokol 1 : 1 – NESHODA {0}, CHYBÍ {1}: pracovní – neověřeno", p.counts.mismatch, p.counts.missing) }) };
+  return { log, doc: nextDoc, data: p, ...(ok ? {} : { warn: tr("protokol 1 : 1 – NESHODA {0}, CHYBÍ {1}: pracovní – neověřeno", p.counts.mismatch, p.counts.missing) + (p.counts.unpaired ? tr(" (NESPÁROVÁNO {0})", p.counts.unpaired) : "") }) };
 }

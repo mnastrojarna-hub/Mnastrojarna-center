@@ -109,7 +109,7 @@ export function extractLines(ex: RefExtract, what: RefExtractWhat, o: { sheet?: 
   }
   if (what === "views") {
     const vs = ex.views.filter((v) => (o.sheet === undefined || v.sheet === o.sheet) && (o.view === undefined || v.id === o.view));
-    const from = (f?: string) => ({ dims: tr("z kót"), "sheet-dims": tr("z kót listu"), sheet: tr("z měřítka listu"), default: tr("výchozí – bez kót a měřítka; porovnat … měřítko 1:N") })[f ?? "default"] ?? "";
+    const from = (f?: string) => ({ view: tr("vlastní měřítko pohledu"), dims: tr("z kót"), "sheet-dims": tr("z kót listu"), sheet: tr("z měřítka listu"), default: tr("výchozí – bez kót a měřítka; porovnat … měřítko 1:N") })[f ?? "default"] ?? "";
     for (const v of vs.slice(0, lim)) out.push(tr("pohled {0}{1}: {2} × {3} mm (geometrie {4}:1 {5}), vlevo dole [{6}], {7} entit", v.id, v.label ? ` ${v.label}` : "", nf(v.w / v.geomScale, 2), nf(v.h / v.geomScale, 2), nf(v.geomScale, 4), from(v.scaleFrom), pt([v.box.x0, v.box.y0]), v.count));
     out.push(...more(vs.length, tr("předloha výtah pohledy")));
     return out;
@@ -193,6 +193,7 @@ export function compareLines(c: RefCompare, svgName?: string): string[] {
     tr("{0} porovnání pohled {1} × předloha {2} (tolerance {3} mm): předloha pokryta modelem {4} %, model pokryt předlohou {5} % (délky {6} / {7} mm; sesouhlasení otočení {8}°{9}, posun {10})", compareMark(c), c.view, c.refView, nf(c.tolerance), nf(c.coverage, 1), nf(c.modelCoverage, 1), nf(c.refLength, 1), nf(c.modelLength, 1), c.align.rot, c.align.mirror ? tr(", zrcadleně") : "", `${nf(c.align.dx, 3)}; ${nf(c.align.dy, 3)}`),
   ];
   if (c.scale !== undefined) out.push(tr("· měřítko geometrie pohledu předlohy zadané příkazem: {0} jednotek výkresu na 1 mm", nf(c.scale, 4)));
+  if (c.partial) out.push(tr("· detail / výřez předlohy – model se posuzuje jen uvnitř výřezu"));
   if (c.forced) out.push(tr("· pohled předlohy zadaný ručně – bez kontroly velikosti"));
   if (c.visibleOnly) out.push(tr("· pohled předlohy nemá skryté hrany – porovnány jen viditelné hrany modelu (se skrytými: porovnat … se skrytými)"));
   if (c.threadLength) out.push(tr("· závity normálií: {0} mm předlohy (jádro d1) se shoduje s vrtákem modelu jen v toleranci {1} mm", nf(c.threadLength, 1), nf(c.threadTol ?? 0.15)));
