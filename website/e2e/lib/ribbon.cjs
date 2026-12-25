@@ -10,11 +10,12 @@ const ID = /\[data-ribbon\]\s*\[data-tip-id="([^"]+)"\]/;
 async function openVariants(p, id) {
   const key = await p.evaluate((id) => {
     if (document.querySelector(`[data-ribbon] [data-tip-id="${id}"]`)) return null;
+    if (/^snap-/.test(id) && document.querySelector('[data-ribbon] [data-tip-id="var-snaps"]')) return 'var-snaps';
     for (const f of document.querySelectorAll('[data-ribbon] [data-variants]')) if ((f.getAttribute('data-variant-ids') ?? '').split(' ').some((x) => x === id || x.startsWith(id + '/') || x.endsWith('/' + id))) return f.getAttribute('data-variants');
     return null;
   }, id);
   if (!key) return false;
-  if (!(await p.locator(`[data-cad-menu] [data-variant]`).count())) await p.locator(`[data-variants-open="${key}"]`).click();
+  if (!(await p.locator(`[data-cad-menu] [data-variant]`).count())) await p.locator(key === 'var-snaps' ? '[data-ribbon] [data-tip-id="var-snaps"] button' : `[data-variants-open="${key}"]`).click();
   await p.waitForSelector('[data-cad-menu] [data-variant]');
   return true;
 }
@@ -33,7 +34,8 @@ const PAGE = () => {
   window.__rib = async (l) => {
     let b = find('[data-ribbon] button', l) || find('[data-cad-menu] button[data-variant]', l);
     if (b) return b;
-    for (const o of document.querySelectorAll('[data-ribbon] [data-variants-open]')) {
+    const top = [...document.querySelectorAll('[data-ribbon]')].filter((r) => { const q = r.getBoundingClientRect(); return r.contains(document.elementFromPoint(q.left + q.width / 2, q.top + 8)); });
+    for (const o of (top.length ? top : [document]).flatMap((r) => [...r.querySelectorAll('[data-variants-open], [data-tip-id^="var-"] button')])) {
       await window.__ribClose();
       o.click();
       await tick(80);
@@ -47,14 +49,15 @@ const PAGE = () => {
   };
 };
 
+// (jen v pásu, který je vidět – ne pod oknem nebo plochou 2D výkresu)
 /** Obecný výběr v pásu (podle popisku, aria-label…), který na liště není: totéž ve variantách. */
 async function inVariants(loc) {
   const p = loc.page();
   const esc = async () => ((await p.locator('[data-cad-menu]').count()) ? p.keyboard.press('Escape') : null); // bez nabídky by Esc zrušil výběr
   const sel = loc._selector.includes('[data-ribbon]') ? loc._selector.replace('[data-ribbon]', '[data-cad-menu]') : `[data-cad-menu] >> ${loc._selector}`;
-  for (const key of await p.locator('[data-ribbon] [data-variants-open]').evaluateAll((l) => l.map((x) => x.getAttribute('data-variants-open')))) {
+  for (const key of await p.locator('[data-ribbon] [data-variants-open]').evaluateAll((l) => l.filter((x) => { x.scrollIntoView({ block: 'nearest', inline: 'center' }); const r = x.getBoundingClientRect(); return x.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).map((x) => x.getAttribute('data-variants-open')))) {
     await esc();
-    await p.locator(`[data-variants-open="${key}"]`).click();
+    if (!(await p.locator(`[data-variants-open="${key}"]`).click({ timeout: 1500 }).then(() => true, () => false))) return null;
     await p.waitForTimeout(80);
     if (await p.locator(sel).count()) return p.locator(sel).first();
   }
@@ -67,7 +70,7 @@ function patch(loc) {
   if (patched) return;
   patched = true;
   const proto = Object.getPrototypeOf(loc);
-  for (const m of ['click', 'tap', 'hover', 'isVisible', 'isDisabled', 'isEnabled', 'textContent', 'innerText', 'waitFor']) {
+  for (const m of ['click', 'tap', 'hover', 'isVisible', 'isDisabled', 'isEnabled', 'textContent', 'innerText', 'getAttribute', 'boundingBox', 'waitFor']) {
     const orig = proto[m];
     proto[m] = async function (...a) {
       const id = ID.exec(this._selector ?? '')?.[1];
@@ -76,7 +79,7 @@ function patch(loc) {
         // příkaz, který míval vlastní nabídku, ji má rozbalenou rovnou ve skupině
         if (!(await menu.count())) return m === 'click' || m === 'tap' || m === 'waitFor' ? undefined : orig.apply(this.page().locator(`[data-cad-menu] [data-variant^="${id}/"]`).first(), a);
         const r = await orig.apply(menu, a);
-        if (!['click', 'tap', 'hover'].includes(m)) await this.page().keyboard.press('Escape');
+        if (!['click', 'tap', 'hover', 'boundingBox'].includes(m)) await this.page().keyboard.press('Escape');
         return r;
       }
       if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^(\[data-ribbon\] ?(?! *\[data-variants-open)\S|internal:role=button)/.test(this._selector ?? '')) {

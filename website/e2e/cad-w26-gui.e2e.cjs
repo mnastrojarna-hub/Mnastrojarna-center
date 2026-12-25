@@ -217,7 +217,12 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     for (const theme of ['light', 'dark']) {
       const { p, c } = await open(PC, { theme });
       await p.evaluate(() => window.mncad.run('nový díl\nkvádr 60 40 20')); await p.waitForTimeout(1500);
+      await p.waitForSelector('[data-validity]', { timeout: 20000 });
       await p.screenshot({ path: path.join(S, `pc-${theme}.png`) });
+      const chip = await p.evaluate(() => { const v = document.querySelector('[data-validity]'); const g = (x) => { const c = getComputedStyle(x); return [c.backgroundColor, c.color, c.borderTopColor].join(' '); }; return [g(v), g([...v.parentElement.querySelectorAll('.backdrop-blur')].find((x) => x !== v))]; });
+      ok(chip[0] === chip[1], `${theme}: štítek platnosti má stejný podklad i písmo jako sousední (${chip.join(' | ')})`);
+      const arrow = await p.evaluate(() => { const x = document.querySelector('[data-ribbon-scroll="right"]'); return x && getComputedStyle(x).backgroundColor; });
+      ok(/^rgb\(/.test(arrow || ''), `${theme}: šipka posunu je neprůhledná, nic pod ní neprosvítá (${arrow})`);
       await c.close();
       const t = await open({ ...devices['Pixel 7'] }, { theme });
       await t.p.screenshot({ path: path.join(S, `telefon-${theme}.png`) });

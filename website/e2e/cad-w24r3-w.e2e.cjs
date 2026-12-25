@@ -388,7 +388,8 @@ async function open(b, o = {}) {
       await openFiles();
       const rl = p.locator('[data-settings-recent-limit]');
       await rl.fill('0');
-      const inval = await p.locator('[data-settings-recent-invalid]').isVisible().catch(() => false);
+      await rl.press('Tab'); // od vlny 25 kola 18 (vzorce v polích) hlásí chybu samo pole po potvrzení; dřív věta pod ním už při psaní
+      const inval = (await rl.getAttribute('aria-invalid')) === 'true';
       await rl.fill('3');
       await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(1500);
       const keys3 = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mn-cad-doc-') && k !== 'mn-cad-doc-v1').length);

@@ -41,7 +41,8 @@ const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   const cmd = async (t) => { const i = input(); await i.click(); await i.fill(t); await i.press('Enter'); await p.waitForTimeout(300); };
   const tab = async (t) => { await p.locator(`[data-draft-tab="${t}"]`).click(); await p.waitForTimeout(250); };
   const btn = (label) => p.locator('[data-draft-workspace] [data-ribbon]').getByRole('button', { name: new RegExp('^' + label + '\\s*▼?$') }).first();
-  const menu = async (label, item) => { await btn(label).click(); await p.waitForTimeout(200); await p.locator('[data-cad-menu] button').filter({ hasText: item }).first().click(); await p.waitForTimeout(350); };
+  // od vlny 26 je příkaz s nabídkou ve skupině variant: položka se hledá v rozbalené nabídce skupiny (▼)
+  const menu = async (label, item) => { const own = btn(label); if (await own.count() && /▼/.test(await own.innerText())) { await own.click(); await p.waitForTimeout(200); await p.locator('[data-cad-menu] button').filter({ hasText: item }).first().click(); } else await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('položka ' + l); b.click(); }, item); await p.waitForTimeout(350); };
   const count = () => p.locator('[data-draft-count]').innerText();
   const prompt = () => p.locator('[data-draft-prompt]').innerText().catch(() => '');
   const esc = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(200); };

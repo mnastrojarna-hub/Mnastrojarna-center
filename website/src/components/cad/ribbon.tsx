@@ -178,12 +178,12 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
         {right}
       </div>
       {edge.left && (
-        <button type="button" data-ribbon-scroll="left" aria-label={tr("Posunout pás karet doleva")} title={tr("Posunout pás karet doleva")} onClick={() => scrollBy(-1)} className="absolute inset-y-0 left-0 z-10 flex w-10 items-center justify-center border-r border-[#b9c4d0] bg-[#e6ecf3]/95 text-[34px] leading-none text-[#26303b] shadow-[0_0_14px_rgba(15,23,42,.28)] transition hover:bg-white hover:text-brand active:scale-95 [@media(pointer:coarse)]:w-12">
+        <button type="button" data-ribbon-scroll="left" aria-label={tr("Posunout pás karet doleva")} title={tr("Posunout pás karet doleva")} onClick={() => scrollBy(-1)} className="absolute inset-y-0 left-0 z-10 flex w-10 items-center justify-center border-r border-[#b9c4d0] bg-[#e6ecf3] text-[34px] leading-none text-[#26303b] shadow-[0_0_4px_rgba(15,23,42,.25)] transition hover:bg-white hover:text-brand active:scale-95 [@media(pointer:coarse)]:w-12">
           ‹
         </button>
       )}
       {edge.right && (
-        <button type="button" data-ribbon-scroll="right" aria-label={tr("Posunout pás karet doprava")} title={tr("Posunout pás karet doprava")} onClick={() => scrollBy(1)} className="absolute inset-y-0 right-0 z-10 flex w-10 items-center justify-center border-l border-[#b9c4d0] bg-[#e6ecf3]/95 text-[34px] leading-none text-[#26303b] shadow-[0_0_14px_rgba(15,23,42,.28)] transition hover:bg-white hover:text-brand active:scale-95 [@media(pointer:coarse)]:w-12">
+        <button type="button" data-ribbon-scroll="right" aria-label={tr("Posunout pás karet doprava")} title={tr("Posunout pás karet doprava")} onClick={() => scrollBy(1)} className="absolute inset-y-0 right-0 z-10 flex w-10 items-center justify-center border-l border-[#b9c4d0] bg-[#e6ecf3] text-[34px] leading-none text-[#26303b] shadow-[0_0_4px_rgba(15,23,42,.25)] transition hover:bg-white hover:text-brand active:scale-95 [@media(pointer:coarse)]:w-12">
           ›
         </button>
       )}
@@ -350,7 +350,7 @@ export function Dropdown({ entries, close, className, anchor, tipCtx, describe, 
         {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#5b6776]">{e.label}</p>}
       </div>
     ) : (
-      <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} />
+      <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} check={keepOpen} />
     ),
   );
   if (!anchor) {
@@ -364,7 +364,7 @@ export function Dropdown({ entries, close, className, anchor, tipCtx, describe, 
 }
 
 /** Položka rozbalovací nabídky (s mikronávodem vedle nabídky, je-li zadán kontext). */
-function MenuEntry({ e, close, tipCtx, describe }: { e: RItem; close: () => void; tipCtx?: string; describe?: boolean }) {
+function MenuEntry({ e, close, tipCtx, describe, check }: { e: RItem; close: () => void; tipCtx?: string; describe?: boolean; /** položka je přepínač – ukáže zaškrtnutí */ check?: boolean }) {
   const t = useMicroTip(tipSpec(e, tipCtx, "side"), !!tipCtx);
   const what = describe ? ((lookupTip(e.id, e.tipCtx ?? tipCtx) ?? undefined)?.what ?? e.hint) : undefined;
   const btn = (
@@ -372,6 +372,8 @@ function MenuEntry({ e, close, tipCtx, describe }: { e: RItem; close: () => void
       type="button"
       disabled={e.disabled}
       data-variant={e.vkey}
+      role={check ? "menuitemcheckbox" : undefined}
+      aria-checked={check ? !!e.active : undefined}
       aria-label={what ? e.label : undefined}
       title={t.on ? undefined : e.hint}
       onClick={() => {
@@ -380,6 +382,7 @@ function MenuEntry({ e, close, tipCtx, describe }: { e: RItem; close: () => void
       }}
       className={cn("flex min-h-[40px] w-full items-center gap-2.5 px-3 py-1 [@media(pointer:coarse)]:min-h-[52px] text-left text-[13.5px] text-[#26303b] hover:bg-[#e3ebf4] disabled:opacity-40", t.on && "disabled:pointer-events-none", e.active && "font-semibold text-brand")}
     >
+      {check && <span aria-hidden className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 text-[16px] font-bold leading-none", e.active ? "border-brand bg-brand text-white" : "border-[#8a95a3] bg-white text-transparent")}>✓</span>}
       {e.swatch ? <span aria-hidden className="h-[var(--ri-small)] w-[var(--ri-small)] shrink-0 rounded-md border border-[#8a95a3]" style={{ background: e.swatch }} /> : <CadIcon name={e.icon} tone={e.tone} className="h-[var(--ri-small)] w-[var(--ri-small)] shrink-0" />}
       <span className="min-w-0 flex-1">
         <span className="block">{e.label}</span>
