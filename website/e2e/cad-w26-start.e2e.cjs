@@ -58,8 +58,27 @@ const layout = (p) => p.evaluate((sel) => {
   const pic = (e) => e.querySelector('img').getBoundingClientRect().width;
   const main = act.slice(0, 5), box = main.map((e) => e.getBoundingClientRect());
   const small = [...root.querySelectorAll('button, input:not([type=checkbox]), [role=button]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5); }).map((e) => (e.textContent || e.tagName).slice(0, 25));
-  return { over, cut, main: Math.min(...main.map(pic)), other: Math.min(...act.slice(5).map(pic)), right: Math.max(...box.map((r) => r.right)), left: Math.min(...box.map((r) => r.left)), lastRight: box[4].right, small, n: act.length };
+  // slovo rozlomené doprostřed („Dokumentac/e“) – spojovníkem dělí jen jazyky se slovníkem (de), čeština lámat nesmí
+  const split = [];
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let t; (t = tw.nextNode()); ) for (const m of t.data.matchAll(/[\p{L}\d]{3,}/gu)) {
+    const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+    if (new Set([...r.getClientRects()].filter((x) => x.width).map((x) => Math.round(x.top))).size > 1) split.push(m[0]);
+  }
+  return { over, cut, split, main: Math.min(...main.map(pic)), other: Math.min(...act.slice(5).map(pic)), right: Math.max(...box.map((r) => r.right)), left: Math.min(...box.map((r) => r.left)), lastRight: box[4].right, small, n: act.length };
 }, R);
+
+/** šifrované úložiště zapnuté a odemčené v této kartě (stejný formát jako vault.ts; klíč v sessionStorage) */
+const enableVault = (p) => p.evaluate(async () => {
+  const b64 = (a) => btoa(String.fromCharCode(...new Uint8Array(a)));
+  const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode('mnastrojarna-cad'));
+  localStorage.setItem('mn-cad-vault-salt-v1', b64(crypto.getRandomValues(new Uint8Array(16))));
+  localStorage.setItem('mn-cad-vault-check-v1', `v1.${b64(iv)}.${b64(ct)}`);
+  localStorage.setItem('mn-cad-persist-v1', 'encrypted');
+  sessionStorage.setItem('mn-cad-vault-key', b64(await crypto.subtle.exportKey('raw', k)));
+});
 
 (async () => {
   // každá část má vlastní prohlížeč (paměť); ONLY=pc|akce|klavesy|preklad|… jen část
@@ -83,6 +102,7 @@ const layout = (p) => p.evaluate((sel) => {
     await p.waitForTimeout(400);
     const L = await layout(p), T = `${name} ${colorScheme}`;
     ok(L.n === 13 && !L.over.length && !L.cut.length, `${T}: 13 akcí, nic nepřetéká ani se neořezává (${[...L.over, ...L.cut].slice(0, 3).join(' | ')})`);
+    ok(!L.split.length, `${T}: žádné slovo se neláme uprostřed (${L.split.slice(0, 3).join(" | ")})`);
     ok(Math.abs(L.lastRight - L.right) < 2, `${T}: hlavní akce vyplní celou šířku, poslední karta není osamělá`);
     ok(L.main >= 96 && L.other >= 48, `${T}: ilustrace hlavních akcí ≥ 96 px (${Math.round(L.main)}), vedlejších ≥ 48 px (${Math.round(L.other)})`);
     ok(!L.small.length, `${T}: cíle ≥ 44 px (${L.small.slice(0, 3).join(' | ')})`);
@@ -164,6 +184,50 @@ const layout = (p) => p.evaluate((sel) => {
     await reopen(p);
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     ok((await p.locator(R).count()) === 0, 'Esc obrazovku zavře (Pokračovat v práci)');
+    await b.close();
+  }
+  // ── nedávné soubory s náhledem, zamčené úložiště, kód sdíleného dokumentu ──
+  for (const colorScheme of ['light', 'dark']) {
+    if (ONLY && !ONLY.test('nedavne')) continue;
+    const b = await launch();
+    const p = await open(b, { colorScheme, viewport: { width: 1366, height: 1100 } });
+    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    const f = p.getByLabel('Kód sdíleného dokumentu');
+    await f.fill('nesmysl'); await f.press('Escape'); await p.waitForTimeout(200);
+    ok(await p.locator(R).isVisible(), 'Esc v rozepsaném poli obrazovku nezavře');
+    await f.press('Enter');
+    ok(await p.locator('[data-share-code-error]').waitFor({ timeout: 5000 }).then(() => true, () => false), 'neplatný kód: hláška u pole');
+    await f.fill('');
+    await enableVault(p);
+    for (const id of ['bracket', 'flange']) {
+      await p.evaluate(() => sessionStorage.removeItem('mn-cad-started'));
+      await p.reload({ waitUntil: 'load' }); await p.locator(R).waitFor({ timeout: 120000 });
+      await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+      await p.locator(`[data-start-example="${id}"]`).click();
+      await p.waitForFunction(() => window.mncad.getDocument().features?.length > 2 && !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {});
+      await p.waitForFunction(() => document.body.innerText.includes("OCCT"), null, { timeout: 120000 });
+      await p.waitForTimeout(7000); // stavba + náhled 1,5 s po ní
+    }
+    await p.evaluate(() => sessionStorage.removeItem('mn-cad-started'));
+    await p.reload({ waitUntil: 'load' }); await p.locator(R).waitFor({ timeout: 120000 }); await p.waitForTimeout(1500);
+    const list = p.locator(`${R} aside li button[title="Odebrat ze seznamu"]`);
+    const n = await list.count();
+    // náhled musí ukazovat model, ne prázdné okno: počet různých odstínů v obrázku
+    const thumbs = await p.locator(`${R} aside img[src^="data:image"]`).evaluateAll((imgs) => imgs.map((i) => {
+      const c = document.createElement('canvas'); c.width = 80; c.height = 60;
+      const g = c.getContext('2d'); g.drawImage(i, 0, 0, 80, 60);
+      const d = g.getImageData(0, 0, 80, 60).data, set = new Set();
+      for (let k = 0; k < d.length; k += 4) set.add(((d[k] >> 4) << 8) | ((d[k + 1] >> 4) << 4) | (d[k + 2] >> 4));
+      return set.size;
+    }));
+    ok(n >= 2 && thumbs.length >= 2 && thumbs.every((x) => x >= 6), `nedávné soubory: ${n} položek, náhledy ukazují model (odstínů ${thumbs.join(', ')})`);
+    const L = await layout(p), bad = await contrast(p);
+    ok(!L.over.length && !L.small.length && !bad.length, `nedávné ${colorScheme}: rozvržení a kontrast (${[...L.over, ...L.small, ...bad].slice(0, 3).join(' | ')})`);
+    await p.screenshot({ path: `${S}nedavne-${colorScheme}.png` });
+    await list.first().click(); await p.waitForTimeout(600);
+    ok((await list.count()) === n - 1, 'položku jde ze seznamu odebrat');
+    await p.locator(`${R} aside li button`).first().click();
+    ok(await p.locator(R).waitFor({ state: 'detached', timeout: 20000 }).then(() => true, () => false), 'klik na nedávný soubor ho otevře');
     await b.close();
   }
   // ── překlad ──

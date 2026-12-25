@@ -1470,13 +1470,7 @@ export function CadApp() {
           void storeRecentDoc(docId.current, json);
           const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
           const limit = recentLimitOf(loadSettings().recentLimit);
-          // náhled nejvýš jednou za 10 s (snímek 3D okna zmenšený na 160×120)
-          if (Date.now() - lastThumb.current > 10_000 && vp.current) {
-            lastThumb.current = Date.now();
-            const snap = vp.current.snapshot();
-            if (snap) thumbnail(snap).then((thumb) => pushRecent({ ...entry, thumb }, limit)).catch(() => pushRecent(entry, limit));
-            else void pushRecent(entry, limit);
-          } else void pushRecent(entry, limit);
+          void pushRecent(entry, limit); // náhled doplní efekt níže, až se model postaví a vykreslí
         }
       } catch {
         /* příliš velké / soukromý režim */
@@ -1484,6 +1478,25 @@ export function CadApp() {
     }, 600);
     return () => clearTimeout(t);
   }, [doc]);
+  // UI26-09: náhled do nedávných souborů až z hotového modelu (dřív se fotilo prázdné okno 0,6 s po otevření), nejvýš 1× za 10 s
+  useEffect(() => {
+    if (!loaded.current || busy || core !== "ready" || !docHasContent(doc)) return;
+    const t = setTimeout(
+      () => {
+        // díl: v okně musí být výsledek právě tohoto dokumentu (sestava a 2D výkres se kreslí bez něj)
+        const shown = resultFor.current;
+        if (docTabKind(doc) === "part" && (shown?.key !== docId.current || shown.geo !== geoKey(doc))) return;
+        if (persistMode() !== "encrypted" || !isUnlocked()) return;
+        const snap = vp.current?.snapshot();
+        if (!snap) return;
+        lastThumb.current = Date.now();
+        const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
+        void thumbnail(snap).then((thumb) => pushRecent({ ...entry, thumb }, recentLimitOf(loadSettings().recentLimit))).catch(() => undefined);
+      },
+      Math.max(1500, 10_000 - (Date.now() - lastThumb.current)),
+    );
+    return () => clearTimeout(t);
+  }, [doc, busy, core, result]);
 
   // ---------- přestavba modelu ----------
   const active = doc.features.find((f) => f.id === activeId) ?? null;

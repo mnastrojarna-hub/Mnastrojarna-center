@@ -538,11 +538,11 @@
   .tool {
     flex-direction: row;
     gap: 8px;
-    padding: 6px 4px;
+    padding: 6px 2px;
     text-align: left;
   }
   .toolPic {
-    width: 64px;
+    width: 56px;
     flex: none;
   }
   .examples {

@@ -7,7 +7,7 @@
 import { cadLocale, langMeta, tr } from "@/cad/i18n";
 import { useEffect, useRef, useState } from "react";
 import { loadRecent, loadSettings, removeRecent, type RecentDoc } from "@/cad/settings";
-import { isUnlocked, notifyVault, persistMode, unlock, VAULT_EVENT } from "@/cad/vault";
+import { isUnlocked, notifyVault, persistMode, restoreSession, unlock, VAULT_EVENT } from "@/cad/vault";
 import { startArt, type StartArt } from "@/cad/w26start/art";
 import { useResolvedTheme } from "@/cad/w25gui216/use-cad-theme";
 import { CAD_LINKS } from "@/content/cad-links";
@@ -68,6 +68,8 @@ export function StartScreen({
       void loadRecent().then(setRecent);
     };
     refresh();
+    // po F5 v téže kartě je klíč v relaci – bez obnovení by se tu odemčené úložiště hlásilo jako zamčené
+    if (persistMode() === "encrypted" && !isUnlocked()) void restoreSession().then((k) => k && refresh());
     window.addEventListener(VAULT_EVENT, refresh);
     return () => window.removeEventListener(VAULT_EVENT, refresh);
   }, []);
