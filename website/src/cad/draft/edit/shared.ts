@@ -10,6 +10,7 @@ import { kindLabel, kindOf, type KindCtx } from "../kinds";
 import { findLayer } from "../layers";
 import { entityById, spaceEntities, withSpaceEntities, type DraftEntity, type NewEntity } from "../model";
 import { setSelection, type DraftSession } from "../session";
+import { relink, unlinkIfAlone } from "../../w26pohyb/hatch-links";
 
 /** klíčová slova voleb upravovacích příkazů */
 export const EK = {
@@ -302,6 +303,8 @@ export function xfEntity(c: CmdCtx, e: DraftEntity, m: Affine): DraftEntity | nu
 export function transformIds(c: CmdCtx, ids: string[], m: Affine, copy: boolean): string[] {
   const out: string[] = [];
   const bad: string[] = [];
+  const map = new Map<string, string>(); // N21-05: kopie šrafy ukazuje na kopii své hranice, ne na originál
+  const moved = new Set(ids);
   for (const id of ids) {
     const e = c.tx.get(id);
     if (!e) continue;
@@ -310,12 +313,20 @@ export function transformIds(c: CmdCtx, ids: string[], m: Affine, copy: boolean)
       bad.push(`${id} (${kindLabel(e.type)})`);
       continue;
     }
-    if (copy) out.push(addExact(c, asNew(n)));
-    else {
-      c.tx.put({ ...n, id: e.id, layer: e.layer } as DraftEntity);
+    if (copy) {
+      const nid = addExact(c, asNew(n));
+      map.set(id, nid);
+      out.push(nid);
+    } else {
+      c.tx.put({ ...unlinkIfAlone(n, moved), id: e.id, layer: e.layer } as DraftEntity);
       out.push(id);
     }
   }
+  if (copy)
+    for (const id of out) {
+      const h = c.tx.get(id);
+      if (h?.type === "hatch" && (h as { boundary?: string[] }).boundary) c.tx.put(relink(h, map));
+    }
   if (bad.length) c.log(tr("⚠ nelze transformovat: {0}", bad.join(", ")));
   return out;
 }

@@ -65,6 +65,8 @@ import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
+import { ambiguousPairs } from "./w26pohyb/decimal-text"; // vlna 26 AU26-15
+import { splitEntities, unreadTokens } from "./w26pohyb/unread"; // vlna 26 AU26-02
 import { parseJobLine } from "./job";
 import { HANDOVER_COMMANDS, parseHandoverLine } from "./handover-parse";
 import { designationPatch } from "./material-designation";
@@ -648,7 +650,7 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
 }
 
 /* ───────────────────────── parser ───────────────────────── */
-export function parseAgentText(text: string): AgentProgram {
+export function parseAgentText(text: string, o: { /** false = bez společné kontroly nepřečteného zbytku (vnořené čtení z ní samé) */ unread?: boolean } = {}): AgentProgram {
   const trimmed = text.trim();
   if (!trimmed) return { ops: [], errors: [{ line: 0, text: "", message: tr("Prázdný vstup.") }] };
   // Celý vstup je JSON jen tehdy, když jde jako celek přečíst (dokument, pole prvků, víceřádkový prvek). JSON na PRVNÍM řádku,
@@ -686,6 +688,7 @@ export function parseAgentText(text: string): AgentProgram {
     const no = idx + 1;
     const mine: Omit<AgentDiag, "line">[] = [];
     let failed = false;
+    const inBlock = block !== null;
     lineDiags = mine;
     try {
       // R4O2-3 (vlna 24, kolo 6): JSON řádek {"cmd": "…"} = tentýž textový řádek (návod ho uvádí vedle konzole, CLI a HTTP);
@@ -822,7 +825,7 @@ export function parseAgentText(text: string): AgentProgram {
         if (blk) blk.last = undefined;
         ops.push({ k: "edit", cmd: ed.cmd, line: no, ...(blk?.sketch ? { sketch: blk.sketch } : {}) });
         if (blk && ed.entities) {
-          const op: Extract<AgentOp, { k: "entities" }> = { k: "entities", entities: ed.entities.split(";").map((s) => s.trim()).filter(Boolean).flatMap((s) => parseEntities(tokenize(s))), line: no, ...(blk.sketch ? { sketch: blk.sketch } : {}) };
+          const op: Extract<AgentOp, { k: "entities" }> = { k: "entities", entities: splitEntities(ed.entities, isEntityWord).flatMap((s) => parseEntities(tokenize(s))), line: no, ...(blk.sketch ? { sketch: blk.sketch } : {}) };
           ops.push(op);
           blk.last = op;
         }
@@ -880,12 +883,7 @@ export function parseAgentText(text: string): AgentProgram {
         // REG-2-4: entity za dvojtečkou se přečtou PŘED založením skici (i před číslem názvu) – odmítnutý řádek (✗ parse.error) nesmí nechat prázdnou skicu
         const ents =
           colon >= 0
-            ? line
-                .slice(colon + 1)
-                .split(";")
-                .map((s) => s.trim())
-                .filter(Boolean)
-                .flatMap((s) => parseEntities(tokenize(s)))
+            ? splitEntities(line.slice(colon + 1), isEntityWord).flatMap((s) => parseEntities(tokenize(s)))
             : [];
         const o = parseOpts(headTokens.slice(1));
         const on = sketchOnSpec(headTokens.slice(1), o);
@@ -913,11 +911,7 @@ export function parseAgentText(text: string): AgentProgram {
       }
       if (isEntity) {
         const blk = (block ??= {});
-        const ents = line
-          .split(";")
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .flatMap((s) => parseEntities(tokenize(s)));
+        const ents = splitEntities(line, isEntityWord).flatMap((s) => parseEntities(tokenize(s)));
         const op: Extract<AgentOp, { k: "entities" }> = { k: "entities", entities: ents, line: no, ...(blk.sketch ? { sketch: blk.sketch } : {}) };
         ops.push(op);
         blk.last = op;
@@ -1310,6 +1304,11 @@ export function parseAgentText(text: string): AgentProgram {
       errors.push({ line: no, text: line, message: (e as Error).message, ...(e instanceof CodedParseError ? { code: e.code } : {}) });
     } finally {
       lineDiags = outerDiags;
+      // AU26-02: co příkaz nepřečetl a ani neohlásil, je ⚠ parse.unused – platí pro každý příkaz (w26pohyb/unread.ts)
+      if (!failed && !mine.length && o.unread !== false && !/^[[{]/.test(line) && (draftLine(line) === null || draftUndoLine(draftLine(line)!))) {
+        const left = unreadTokens(line, (l) => parseAgentText(inBlock ? `skica XY\n${l}` : l, { unread: false }));
+        if (left.length) mine.push({ code: "parse.unused", args: [left.join(" ")] } as Omit<AgentDiag, "line">);
+      }
       // varování řádku jen u přečteného řádku (chybný řádek hlásí svou chybu)
       if (!failed) for (const d of mine) warnings.push({ line: no, ...d });
     }
@@ -1339,6 +1338,7 @@ const numRule = (o: Opts): string[] => {
   return r;
 };
 
+const isEntityWord = (w: string) => ENTITY.has(canon(w)) || canon(w) === "construction";
 const ENTITY = new Set(["rect", "circle", "polygon", "slot", "line", "polyline", "point", "ellipse", "arc", "spline"]);
 
 /**
@@ -1438,7 +1438,17 @@ export function parseEntity(tokens: string[]): SketchEntity {
   if (variant) return variant;
   const tg = t === "spline" ? splitSplineTangents(tokens.slice(1)) : null; // tečny splinu (agent-surfaces.ts)
   const pc = t === "polyline" ? takeCloseWords(tokens.slice(1)) : null; // uzavřít / otevřená (poly-close.ts)
-  const o = parseOpts(tg ? tg.rest : pc ? pc.rest : tokens.slice(1));
+  const tr0 = trackOpts(parseOpts(tg ? tg.rest : pc ? pc.rest : tokens.slice(1)), (k) => tokens.find((x) => canon(x) === k) ?? k);
+  const amb = ambiguousPairs(t, tokens.slice(1), tr0.opts.nums.at); // AU26-15: „10,10“ jako dvojice souřadnic = ✗, ne 10,1
+  if (amb) throw new Error(`${tokens[0]}: ${amb}`);
+  const ent = entityOf(t, tokens[0], tr0.opts, construction, pc?.close ?? null, tg?.specs ?? []);
+  // AU26-02: co entita nepřečte, je ✗ – dřív se zbytek řádku tiše zahodil a díl vyšel bez díry
+  const left = tr0.unused().filter((w) => !/^(?:mm|=|-|–)$/i.test(w));
+  if (left.length) throw new Error(tr("{0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5", tokens[0], left.join(" ")));
+  return ent;
+}
+/** entita z přečtených voleb (`t` = kanonické slovo, `said` = napsané) */
+function entityOf(t: string, said: string, o: Opts, construction: boolean, close: Parameters<typeof polylineClose>[1], specs: Parameters<typeof applySplineTangents>[1]): SketchEntity {
   const at = o.nums.at ?? [];
   const cx = at[0] ?? 0;
   const cy = at[1] ?? 0;
@@ -1480,7 +1490,7 @@ export function parseEntity(tokens: string[]): SketchEntity {
       if (o.free.length < 4 || o.free.length % 2) throw new Error(tr("čára potřebuje body po dvojicích: čára x1 y1 x2 y2 x3 y3 … [uzavřít]"));
       const points: [number, number][] = [];
       for (let i = 0; i < o.free.length; i += 2) points.push([o.free[i], o.free[i + 1]]);
-      return { ...base, type: "polyline", ...polylineClose(points, pc?.close ?? null) };
+      return { ...base, type: "polyline", ...polylineClose(points, close) };
     }
     case "arc": {
       // oblouk třemi body: začátek, bod na oblouku, konec
@@ -1493,7 +1503,7 @@ export function parseEntity(tokens: string[]): SketchEntity {
       if (o.free.length < 4 || o.free.length % 2) throw new Error(tr("spline potřebuje aspoň dva body po dvojicích: spline x1 y1 x2 y2 x3 y3 … [uzavřít]"));
       const points: [number, number][] = [];
       for (let i = 0; i < o.free.length; i += 2) points.push([o.free[i], o.free[i + 1]]);
-      return applySplineTangents({ ...base, type: "spline", points, closed: o.flags.has("closed") }, tg?.specs ?? []);
+      return applySplineTangents({ ...base, type: "spline", points, closed: o.flags.has("closed") }, specs);
     }
     case "point":
       return { ...base, type: "point", p: [o.free[0] ?? cx, o.free[1] ?? cy] };
@@ -1503,7 +1513,7 @@ export function parseEntity(tokens: string[]): SketchEntity {
       return { ...base, type: "ellipse", cx, cy, rx, ry, angle: o.nums.angle?.[0] ?? 0 };
     }
     default:
-      throw new Error(tr("neznámá entita skici „{0}“ – obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, oblouk, spline, bod, elipsa", tokens[0]));
+      throw new Error(tr("neznámá entita skici „{0}“ – obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, oblouk, spline, bod, elipsa", said));
   }
 }
 

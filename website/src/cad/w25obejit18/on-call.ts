@@ -24,9 +24,10 @@ function outsFor(io: Io, out: string | undefined): string[] {
   return outs;
 }
 
-export async function killedOnCall(io: Io, args: { out?: unknown }, version: string): Promise<string[]> {
+export async function killedOnCall(io: Io, args: { out?: unknown }, version: string, watchdog = false): Promise<string[]> {
   try {
-    return await reportKilledRuns({ env: io.env, version, cwd: io.cwd, outs: outsFor(io, typeof args.out === "string" ? args.out : undefined) });
+    const outs = watchdog && typeof args.out === "string" ? [args.out] : outsFor(io, typeof args.out === "string" ? args.out : undefined);
+    return await reportKilledRuns({ env: io.env, version, cwd: io.cwd, outs, watchdog });
   } catch {
     return [];
   }

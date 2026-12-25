@@ -21,6 +21,7 @@ import type { JobInit, JobRequest } from "./job";
 import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type ThreadEvent } from "./watchdog";
 import { exportPhaseText } from "../engine/export-phases";
 import { withHeader } from "../engine/agent-header";
+import { KILLED_CMD, startWatchdog } from "../w26pohyb/run-watchdog"; // vlna 26 (N22-13)
 import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 export const SESSION_FILE = "session.mncad-ws";
@@ -226,6 +227,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   let ticker: ReturnType<typeof setInterval> | undefined;
   const tick = new (await import("../w25pravda19/timeout-detail")).ProgressTicker(); // kolo 19 (N19-05): fáze, prvek, od posledního posunu
   const runRec = a.verifyOnly ? null : (await import("../w25obejit18/run-record")).runBegin(outDir); // kolo 18 (OB18-09): průběžný zápis běhu
+  const watchdog = runRec ? startWatchdog({ entry: String(io.entry), out: outDir, env: io.env }) : () => {}; // vlna 26 (N22-13)
   const onEvent = (e: ThreadEvent) => {
     runRec?.event(e);
     tick.event(e, Date.now());
@@ -259,6 +261,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   setLang(a.lang);
   if (outcome.kind === "failed") {
     runRec?.end();
+    watchdog();
     io.stderr(`mncad: ${outcome.error}`);
     return 3;
   }
@@ -274,6 +277,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   if (hb && !a.json) io.stdout(hb);
   for (const l of auto) io.stderr(l);
   runRec?.end();
+  watchdog();
   return exitCodeFor(outcome);
 }
 
@@ -463,6 +467,11 @@ export async function main(argv: string[], io: Io): Promise<number> {
 async function mainInner(argv: string[], io: Io): Promise<number> {
   let args: CliArgs;
   setLang((io.env.MNCAD_LANG as JobInit["lang"]) ?? "cs");
+  if (argv[0] === KILLED_CMD) {
+    // vlna 26 (N22-13): hlídač zjistil, že běh zmizel – zařadit a odeslat run.killed (bez výpisu)
+    await (await import("../w25obejit18/on-call")).killedOnCall(io, { out: argv[2] }, cliVersion(io.entry), true);
+    return 0;
+  }
   try {
     args = parseArgs(argv);
   } catch (e) {

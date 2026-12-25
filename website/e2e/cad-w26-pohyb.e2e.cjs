@@ -1,5 +1,7 @@
 // Vlna 26, stopa pohyb – každý bod stopy skutečným klikáním v menu, PC (1440×900) i telefon (390×844):
 //   predloha   N21-01 panel Kontrola podle předlohy: připojit PDF, soupis, ruční přiřazení nespárovaného pohledu, protokol
+//   carka      AU26-02 konzole: „obdélník 40 20, kružnice 8 v 5 5“ → deska s dírou; nepřečtený zbytek = hláška
+//   desetinna  AU26-15 čárka i tečka v polích (prvek, nastavení, výkres, kolize, pohyb, web), AU26-08 klávesy vzorce na telefonu
 // Syntetická geometrie, žádný požadavek mimo testovaný server.
 // Spuštění: scripts/zkouska.sh env E2E_BASE=http://localhost:3461 node e2e/cad-w26-pohyb.e2e.cjs <složka>   (ONLY=tel-predloha)
 const { chromium } = require('playwright');
@@ -103,10 +105,101 @@ async function predloha(p, name) {
   ok(un2 < un, `${name}: po přiřazení ubylo nespárovaných (${un} → ${un2})`);
 }
 
+/** příkaz vepsaný do konzole a tlačítko Provést (cesta člověka, ne API) */
+async function konzole(p, text) {
+  await p.evaluate(() => window.mncad.openConsole()); await p.waitForTimeout(400);
+  const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
+  await ta.fill(text);
+  await p.getByRole('button', { name: 'Provést', exact: true }).click(); await idle(p);
+  return p.locator('[data-agent-output]').innerText();
+}
+async function carka(p, name) {
+  await run(p, 'nový díl "Deska"');
+  const out = await konzole(p, 'skica XY: obdélník 40 20, kružnice 8 v 5 5');
+  const sk = (await getDoc(p)).features.filter((f) => f.type === 'sketch').pop();
+  ok(sk && sk.entities.map((e) => e.type).join() === 'rect,circle', `${name}: čárka mezi entitami = obě entity (${sk && sk.entities.map((e) => e.type).join()})`);
+  ok(!/^\s*✗/m.test(out), `${name}: bez chyby (${out.split("\n").filter((l) => l.includes("✗")).join(" ").slice(0, 300)})`);
+  const o2 = await konzole(p, 'skica XY: obdélník 40 20 zaoblit rohy 5 5');
+  ok(/nepřečtený zbytek|✗|⚠/.test(o2), `${name}: nepřečtený zbytek se hlásí (${o2.slice(-160).replace(/\n/g, ' ')})`);
+}
+
+/** napíše text po znacích z klávesnice a vrátí, co bylo v poli po „23,“ / „23.“ */
+async function pis(p, f, text) {
+  await f.click(); await f.press('Control+a');
+  await f.pressSequentially(text.slice(0, 3), { delay: 25 });
+  const half = await f.inputValue();
+  await f.pressSequentially(text.slice(3), { delay: 25 });
+  await f.press('Enter'); await p.waitForTimeout(700);
+  return half;
+}
+/** obě podoby čísla v poli dají stejný výsledek `read()` = 23,5 a nedopsané „23,“ zůstane */
+async function obe(p, name, f, read, want = 23.5) {
+  await f.scrollIntoViewIfNeeded();
+  for (const t of ['23,5', '23.5']) {
+    await pis(p, f, '71').catch(() => {});
+    const half = await pis(p, f, t);
+    await idle(p);
+    const v = await read();
+    ok(half === t.slice(0, 3) && Math.abs(v - want) < 1e-9, `${name}: „${t}“ → ${v} (po třech znacích v poli „${half}“)`);
+  }
+}
+const mark = (p, sel, value, tag) => p.evaluate(([sel, value, tag]) => {
+  document.querySelectorAll(`[data-e2e="${tag}"]`).forEach((e) => e.removeAttribute('data-e2e'));
+  const el = [...document.querySelectorAll(sel)].find((x) => (value === null || x.value === value) && x.getBoundingClientRect().width > 0);
+  if (el) el.setAttribute('data-e2e', tag);
+  return !!el;
+}, [sel, value, tag]);
+async function desetinna(p, name) {
+  // prvek ve stromu
+  await run(p, 'nový díl "Deska"\nkvádr 100 60 10');
+  const box = (await getDoc(p)).features.find((f) => f.type === 'box');
+  const row = p.locator(`[data-feature-row="${box.id}"]`).first();
+  if (!(await row.isVisible().catch(() => false))) { await p.getByRole('button', { name: 'Správce historie', exact: true }).first().click(); await p.waitForTimeout(500); }
+  await row.click(); await p.waitForTimeout(800);
+  if (!(await mark(p, 'input', '100', 'len'))) { await row.click({ button: 'right' }); await p.getByRole('button', { name: /^Upravit/ }).first().click(); await p.waitForTimeout(800); await mark(p, 'input', '100', 'len'); }
+  const len = p.locator('[data-e2e="len"]');
+  await obe(p, `${name} prvek (kvádr)`, len, async () => { const s = JSON.stringify((await getDoc(p)).features.find((f) => f.id === box.id)); return /23\.5/.test(s) ? 23.5 : s; });
+  if (p.phone) {
+    // AU26-08: klávesy + − × ÷ ( ) nad klávesnicí telefonu
+    await len.tap(); await len.press('Control+a'); await len.pressSequentially('50');
+    ok(await reachable(p, '[data-num-keys]'), `${name}: lišta kláves pro vzorec je v okně`);
+    const h = await p.locator('[data-num-key="*"]').boundingBox();
+    ok(h.height >= 44 && h.width >= 44, `${name}: klávesy jsou velké (${Math.round(h.width)}×${Math.round(h.height)} px)`);
+    await p.locator('[data-num-key="*"]').tap();
+    await len.pressSequentially('2');
+    ok((await len.inputValue()) === '50*2', `${name}: klávesa × vepsala operátor („${await len.inputValue()}“)`);
+    await p.locator('[data-num-key="-"]').tap(); await len.pressSequentially('10'); await len.press('Enter'); await idle(p);
+    ok(/[[:,]90[,}\]]/.test(JSON.stringify((await getDoc(p)).features.find((f) => f.id === box.id))), `${name}: vzorec z telefonu 50*2-10 → ${await len.inputValue()}`);
+  }
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  // výkres: mezera přerušení
+  await run(p, 'nový díl "Hřídel"\nválec 20 80\nvýkres z modelu A4\nvýkres');
+  await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 }); await p.waitForTimeout(2500);
+  await p.locator('[data-drawing-workspace] [data-view-tool="break"]').first().click(); await p.waitForTimeout(500);
+  await mark(p, '[data-drawing-workspace] [data-num-field]', null, 'drw');
+  const drw = p.locator('[data-e2e="drw"]');
+  await obe(p, `${name} výkres (mezera přerušení)`, drw, async () => Number((await drw.inputValue()).replace(',', '.')));
+  await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).first().click().catch(() => {});
+  await p.waitForTimeout(500);
+  // sestava: pohybová studie a tolerance kolizí
+  await run(p, ['nový díl "Blok"', 'kvádr 40 40 20', 'nový díl "Čep"', 'válec 8 30', 'nová sestava "Celek"', 'vložit "Blok" v 0 0 0 ukotvit', 'vložit "Čep" v 20 20 20', 'kolize'].join('\n'));
+  await p.waitForSelector('[data-clash-panel]', { timeout: 60000 });
+  await p.locator('[data-clash-rules] summary').first().click(); await p.waitForTimeout(300);
+  await obe(p, `${name} kolize (tolerance dotyku)`, p.locator('[data-clash-tol]'), async () => (await getDoc(p)).clashTol);
+}
+async function web(p, name) {
+  await p.goto(BASE + '/strojovy-park', { waitUntil: 'networkidle', timeout: 180000 });
+  const f = p.locator('input[inputmode="decimal"]').first();
+  await obe(p, `${name} web „Vejde se váš díl?“`, f, async () => { const t = decodeURIComponent((await p.locator('a[href^="mailto:"][href*="23"]').first().getAttribute('href').catch(() => '')) || ''); return /23[.,]5/.test(t) ? 23.5 : t.slice(0, 200) || 'odkaz bez hodnoty'; });
+}
+
 (async () => {
   const b = await chromium.launch({ args: GL });
   for (const [pre, opts] of [['pc', PC], ['tel', PHONE]]) {
     await step(`${pre}-predloha`, b, opts, (p) => predloha(p, `${pre}-predloha`));
+    await step(`${pre}-carka`, b, opts, (p) => carka(p, `${pre}-carka`));
+    await step(`${pre}-desetinna`, b, opts, (p) => desetinna(p, `${pre}-desetinna`));
+    await step(`${pre}-web`, b, opts, (p) => web(p, `${pre}-web`));
   }
   ok(net.supabase === 0, 'žádný požadavek na Supabase');
   await b.close();

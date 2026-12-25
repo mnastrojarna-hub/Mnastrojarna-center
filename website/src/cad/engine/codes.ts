@@ -166,6 +166,8 @@ export const CODES = [
   { code: "clash.uncertain", level: "warn", key: "kolize mezi polohami nepotvrzeny v {0} úsecích – tam jen v polohách" },
   { code: "clash.discrete", level: "note", key: "kolize kontrolovány jen v {0} polohách (diskrétně) – mezi polohami nekontrolováno" },
   { code: "clash.stale", level: "warn", key: "výpis kolizí platí pro dřívější stav sestavy (zkontrolováno {0}) – spusťte „kolize“ znovu" },
+  // vlna 26 (N22-03): kontrola kolizí skončila na časovém limitu – pokrytí není 100 %, výsledek není „bez kolizí“
+  { code: "clash.incomplete", level: "warn", key: "kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“" },
   { code: "clash.hidden", level: "note", key: "skryté komponenty se nekontrolují ({0})" },
   { code: "clash.rechecked", level: "note", key: "kolize přepočítány pro konečný stav sestavy – sestava se po kontrole kolizí ({0}) změnila" },
   { code: "motion.conflict", level: "warn", key: "pohyb porušuje vazbu „{0}“ v kroku {1}" },

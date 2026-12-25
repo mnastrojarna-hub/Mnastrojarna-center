@@ -126,7 +126,8 @@ const RA_ALL_RE = /\b(R[az]|Rmax)\s*[=:]?\s*(\d+(?:[.,]\d+)?)(\s*(?:max|min)\b\.
 const ISO8015_RE = /\b(?:(?:ČSN|CSN|DIN)\s+)?(?:EN\s+)?ISO\s*8015\b/i;
 /** třída drsnosti N1–N12 (ISO 1302) */
 const NCLASS_RE = /\bN(?:1[0-2]|[1-9])\b/;
-const WNR_RE = /\b1\.\d{4}\b/;
+/** W.Nr. (1.4301) – ne konec data „1.1.2027“, „11. 1.2027“ ani „datum 1.2027“ (vlna 26 AU26-04) */
+const WNR_RE = /(?<!\d\s?[.,/]\s?)(?<!(?:datum|date|dne|vydáno|platnost)[^\d]{0,6})\b1\.\d{4}\b/i;
 /** materiál: ČSN (19 436, 11 523.1), EN (C45, S235JR, 42CrMo4, X153CrMoV12, EN AW-6082, AlMgSi1, CuZn39Pb3) */
 const CSN_RE = /\b1[0-9]\s?\d{3}(?:\.\d{1,2})?\b/;
 /** ČSN ocel bez slova materiálu: třída 11–19 a mezera („11 523“, „19 436.4“) – ne počet kusů („15 000 ks“) */
@@ -146,7 +147,7 @@ const isNum = (w: string) => /^\d/.test(w);
 /** jedna část poznámky (oddělovače „;“, „·“, „, “ před slovem – desetinná čárka „0,5“ zůstane) */
 const segmentsOf = (t: string) => t.split(/\s*[;·]\s*|,\s+(?=\D)/).map((s) => s.trim()).filter(Boolean);
 /** pořadové číslo / odrážka na začátku řádku („1.“, „2)“, „–“, „•“) */
-export const stripEnum = (t: string) => t.replace(/^\s*(?:\d{1,2}\s*[.)]|[-–•*])\s+/, "").trim();
+export const stripEnum = (t: string) => t.replace(/^\s*(?:\d{1,2}\s*[.)](?!\s*\d{1,2}\.\s?\d{4}\b)|[-–•*])\s+/, "").trim();
 const clean = (s: string) => s.replace(/^[\s:–-]+|[\s.,;:–-]+$/g, "").replace(/\s{2,}/g, " ");
 
 export type NoteClass = {

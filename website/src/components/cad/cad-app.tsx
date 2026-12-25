@@ -128,6 +128,7 @@ import { MotionDockSlot, useMotionDock } from "./motion-dock";
 import { MotionLiveViews } from "./motion-live-views"; // živé pohledy studie (kolo 7b, bod 14)
 import { findView as findStudyView } from "@/cad/motion-views";
 import { processView, useProcessMeshVer } from "./process-meshes"; // procesní vrstva: obrobek po střihu / otisku a odpad v kroku (vlna 22, bod 4)
+import { coverageText } from "@/cad/w26pohyb/clash-run";
 import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle pohybové studie (vlna 22, bod 6)
 import { useSpringBetween } from "./springs/spring-between";
 import { useAsmWeld } from "./asm-weld-dialog";
@@ -2882,6 +2883,8 @@ export function CadApp() {
     ];
   };
 
+  const clashStop = useRef(false);
+  const [clashProgress, setClashProgress] = useState("");
   const runInterference = async () => {
     const target = shownAsmRef.current; // zobrazený stav: dokument, při zobrazeném kroku pohybové studie dokument v poloze kroku
     if (!target) return;
@@ -2897,7 +2900,15 @@ export function CadApp() {
     flash(tr("Kontroluji kolize…"));
     const run = computeBegin("clash", key, target); // id výpočtu a revize vstupu (bod 12, compute-runs.ts)
     try {
-      const res = await cad.interference(target);
+      // vlna 26 (N22-03): po úsecích – panel ukazuje průběh a „Přerušit“ nechá částečný výsledek s pokrytím; hotové dvojice drží
+      // jádro v paměti, takže „Pokračovat“ počítá jen zbytek
+      clashStop.current = false;
+      let res = await cad.interference(target, { ms: 1500 });
+      while (res.stats?.openCount && !clashStop.current && ticket.current()) {
+        setClashProgress(tr("Zkontrolováno {0} – zbývá dvojic {1}", coverageText(res.stats), res.stats.openCount));
+        res = await cad.interference(target, { ms: 1500 });
+      }
+      setClashProgress("");
       if (!ticket.current()) return run.end("superseded"); // mezitím spuštěna novější kontrola – tento výsledek je nahrazen
       // třídy dvojic geometricky v jádře jako příkaz „kolize“ (vlna 22, bod 5): šroub v závitu / pod hlavou / skutečná… – panel,
       // zvýraznění i stav pak čtou zařazený seznam, ne surové průniky
@@ -2910,7 +2921,7 @@ export function CadApp() {
       // potvrzení jen když výsledek patří tomu, co je právě vidět; jinak bez ✓ a s názvem sestavy (nic zeleného nad jiným dokumentem)
       const shown = shownAsmRef.current;
       const here = docId.current === key && !!shown && clashSig(shown) === sig;
-      flash(!here ? tr("Kontrola kolizí sestavy „{0}“ doběhla – výsledek je uložen u ní; zobrazený stav zkontrolován není.", name) : res.length ? tr("Kolize: {0}", countsText(classes)) : tr("Bez průniku těles (vůle nekontrolována) – výsledek je v panelu Kolize i ve stavu dokumentu"));
+      flash(!here ? tr("Kontrola kolizí sestavy „{0}“ doběhla – výsledek je uložen u ní; zobrazený stav zkontrolován není.", name) : res.stats?.openCount ? tr("Kontrola kolizí přerušena – pokrytí {0}, zbývá dvojic {1} (Pokračovat v kontrole v panelu Kolize)", coverageText(res.stats), res.stats.openCount) : res.length ? tr("Kolize: {0}", countsText(classes)) : tr("Bez průniku těles (vůle nekontrolována) – výsledek je v panelu Kolize i ve stavu dokumentu"));
       run.end("done");
     } catch (e) {
       run.end(isCancelled(e) ? "cancelled" : "error", (e as Error)?.message);
@@ -5160,7 +5171,7 @@ export function CadApp() {
               </FloatPanel>
             )}
             {isAsm && clashOpen && (
-              <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
+              <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} progress={clashProgress} onStop={() => (clashStop.current = true)} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
             )}
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
             {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}

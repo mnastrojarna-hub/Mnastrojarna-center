@@ -2,6 +2,8 @@
  * Příkaz `kolize …` textem (vlna 22, bod 5 – čistý parser a úpravy dokumentu; provedení engine/ops/clash.ts):
  *
  * - `kolize` – kontrola kolizí sestavy (průniky v jádře, třídy, místo, seskupení opakovaných nálezů);
+ * - `kolize limit 120` – kontrola nejvýš 120 s; dvojice bez výsledku ⚠ `clash.incomplete` s pokrytím v %; `kolize pokračovat [120]`
+ *   dopočítá jen je (hotové dvojice jsou uložené i mezi běhy); `kolize export ["kolize.csv"]` – tabulka dvojic;
  * - `kolize seznam [skutečné|nevyhodnotitelné|závit|pod hlavou|dotyk|pracovní|vše]` – výpis poslední kontroly po skupinách
  *   (filtr třídy; bez filtru vše); EN `clash list [real|undetermined|thread|underhead|touch|work|all]`, DE `kollision liste …`;
  * - `kolize pravidlo pracovní "A" ["B"] [kroky K0..K1 | pohyb "VAZBA" V0..V1] [pozn "…"]` – pracovní kontakt operace
@@ -22,13 +24,17 @@ import type { CadDoc, ClashRule } from "./types";
 
 export type ClashListFilter = ClashClass | "faults" | "all";
 export type ClashCmd =
-  | { op: "check" }
+  | { op: "check"; /** vlna 26 (N22-03): nejvýš tolik sekund, zbytek dvojic zůstane nevyhodnocený */ limit?: number; /** `kolize pokračovat` */ resume?: true }
+  | { op: "export"; file?: string }
   | { op: "list"; filter: ClashListFilter }
   | { op: "rule"; kind: "work" | "thread"; a: string; b?: string; steps?: [number, number]; mate?: string; from?: number; to?: number; note?: string }
   | { op: "rules" }
   | { op: "ruleDel"; n: number | "all" }
   | { op: "tol"; value: number };
 
+const LIMIT = W("limit", "čas", "cas", "do", "zeit");
+const RESUME = W("pokračovat", "pokracovat", "dál", "dal", "continue", "resume", "fortsetzen", "weiter");
+const EXPORT = W("export", "tabulka", "csv", "table", "tabelle", "exportieren");
 const LIST = W("seznam", "výpis", "vypis", "list", "liste", "auflisten");
 const RULE = W("pravidlo", "rule", "regel");
 const RULES = W("pravidla", "rules", "regeln");
@@ -52,7 +58,7 @@ const CLASS_WORDS: [ClashListFilter, Set<string>][] = [
 ];
 
 export const CLASH_USAGE = (): string =>
-  tr("kolize [seznam [skutečné|závit|dotyk|pracovní|vše]] · kolize pravidlo pracovní \"A\" \"B\" [kroky 10..20 | pohyb \"ZDVIH\" 30..27] · kolize pravidlo závit \"A\" [\"B\"] · kolize pravidla · kolize pravidlo N smazat · kolize tolerance 0,01");
+  tr("kolize [limit 120 | pokračovat] · kolize export \"kolize.csv\" · kolize [seznam [skutečné|závit|dotyk|pracovní|vše]] · kolize pravidlo pracovní \"A\" \"B\" [kroky 10..20 | pohyb \"ZDVIH\" 30..27] · kolize pravidlo závit \"A\" [\"B\"] · kolize pravidla · kolize pravidlo N smazat · kolize tolerance 0,01");
 
 /** rozsah „10..20“, „30..27“, „10,5..12“ (desetinná čárka) */
 function range(t: string | undefined, what: string): [number, number] {
@@ -73,6 +79,20 @@ export function parseClashText(rest: string): ClashCmd {
     const hit = CLASS_WORDS.find(([, set]) => set.has(t));
     if (!hit) throw new Error(tr("kolize seznam: neznámá třída „{0}“ – skutečné, nevyhodnotitelné, závit, pod hlavou, dotyk, pracovní, závady, vše", t));
     return { op: "list", filter: hit[0] };
+  }
+  if (LIMIT.has(w0) || RESUME.has(w0)) {
+    const resume = RESUME.has(w0) || undefined;
+    let i = resume ? 1 : 0;
+    if (LIMIT.has(word(i))) i++;
+    const t = tk[i]?.t.replace(/\s*s$/i, "");
+    if (tk[i] === undefined && resume) return { op: "check", resume };
+    if (!t || !asmIsNum(t) || !(asmNum(t) > 0) || tk.length > i + 1 + (/^(s|sec|sek)$/i.test(tk[i + 1]?.t ?? "") ? 1 : 0)) throw new Error(tr("kolize limit: čekám čas v sekundách (např. kolize limit 120, kolize pokračovat 120)"));
+    return { op: "check", limit: asmNum(t), ...(resume ? { resume } : {}) };
+  }
+  if (EXPORT.has(w0)) {
+    const names = tk.slice(1).filter((x) => x.q || !EXPORT.has(fold(x.t)));
+    if (names.length > 1) throw new Error(tr("kolize export: jeden název souboru v uvozovkách (např. kolize export \"kolize.csv\")"));
+    return { op: "export", ...(names[0] ? { file: names[0].t.trim() } : {}) };
   }
   if (TOL.has(w0)) {
     const t = tk[1]?.t;

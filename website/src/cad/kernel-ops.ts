@@ -371,7 +371,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "interference":
-        reply(post, m, await interference(m.doc));
+        reply(
+          post,
+          m,
+          // vlna 26 (N22-03): průběh po dvojicích, částečný výsledek po `opts.ms`
+          await interference(m.doc, undefined, { ...m.opts, onProgress: (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }) }),
+        );
         break;
       case "asmEnvelope":
         reply(post, m, await asmEnvelope(m.doc));

@@ -261,6 +261,7 @@ const WORDS = {
   rpm: ["ot/min", "rpm", "u/min"],
   speed: ["rychlost", "speed", "geschwindigkeit"],
   motorFrom: ["od", "from", "von"],
+  motionGroup: ["skupina", "group", "gruppe"],
   // dynamika pohybové studie (vlna 21, cad/agent-motion-dyn.ts)
   back: ["tam a zpět", "there and back", "hin und zurück"],
   dynamics: ["dynamika", "dynamics", "dynamik"],
@@ -2225,6 +2226,10 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     });
     if (ranged) c.line(`${c.w("motion")} ${c.w("time")} ${n(mo.duration)}`);
     for (const l of phaseLater) c.line(l);
+    if (mo.group?.length) {
+      const nos = mo.group.map((id) => idx.get(id)).filter((k): k is number => k !== undefined);
+      if (nos.length) c.line(`${c.w("motion")} ${c.w("motionGroup")} ${nos.map((k) => `#${k}`).join(" ")}`);
+    }
     if (mo.loop) c.note(tr("přehrávání pohybové studie ve smyčce se do skriptu nepřenáší"));
   }
   // vlna 22, bod 2: preferované strany mezí a režim studie (kinematika / kvazistatika) bez nastavení dynamiky

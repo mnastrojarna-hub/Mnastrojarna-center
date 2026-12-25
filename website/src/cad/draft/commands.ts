@@ -211,6 +211,12 @@ export type FeedOpts = {
   dir?: Vec2 | null;
 };
 
+/**
+ * AU26-15 (vlna 26): „23,5“ u výzvy na vzdálenost nebo úhel je číslo 23,5. Dřív se četlo jako bod (23; 5) a kružnice dostala
+ * poloměr 24,04 bez hlášky. Bod se u takové výzvy píše #23,5 (absolutně), @23,5 (relativně).
+ */
+const DECIMAL_COMMA = /^[+-]?\d+,\d+$/;
+
 /** převod textového zadání na vstup výzvy (chyba = InputError s důvodem) */
 export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedOpts = {}): Input {
   const t = tok.trim();
@@ -251,6 +257,7 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
         if (p.min !== undefined && v < p.min) throw new InputError(tr("hodnota musí být alespoň {0}", p.min));
         return { k: "num", v };
       }
+      if (DECIMAL_COMMA.test(t)) return tokenToInput(t.replace(",", "."), p, cctx, opts);
       const pt = safePoint(t, { ...cctx, base: p.base ?? cctx.base });
       if (!pt) throw new InputError(tr("očekávám vzdálenost nebo bod, ne „{0}“", tok));
       if (p.pt) return { k: "point", p: pt };
@@ -258,6 +265,7 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
       return { k: "num", v: dist(p.base, pt) };
     }
     case "angle": {
+      if (DECIMAL_COMMA.test(t)) return tokenToInput(t.replace(",", "."), p, cctx, opts);
       if (isNum || /^-?[\d.]+°$/.test(t)) return { k: "num", v: evalNumber(t.replace("°", "")) };
       const pt = safePoint(t, { ...cctx, base: p.base ?? cctx.base });
       if (!pt) throw new InputError(tr("očekávám úhel ve stupních nebo bod, ne „{0}“", tok));

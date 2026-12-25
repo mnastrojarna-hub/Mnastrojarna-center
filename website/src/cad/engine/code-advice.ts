@@ -171,6 +171,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "clash.uncertain": A("kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) a spusť znovu", "motion"),
   "clash.discrete": A(INFO, "motion"),
   "clash.stale": A("výpis kolizí je starý: spusť kolize znovu", "check"),
+  "clash.incomplete": A("kolize nejsou zkontrolované celé: spusť kolize pokračovat (počítá jen zbývající dvojice, hotové jsou uložené); do té doby výsledek uveď jako NEOVĚŘENO s pokrytím v %", "check"),
   "clash.hidden": A(INFO, "check"),
   "clash.rechecked": A(INFO, "check"),
   "motion.conflict": A(MOTION_FIX, "motion"),

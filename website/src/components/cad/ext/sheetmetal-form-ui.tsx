@@ -6,6 +6,7 @@
  */
 import { numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
+import { parseCoords } from "@/cad/w26pohyb/decimal-text";
 import { useEffect, useMemo, useState } from "react";
 import { cad } from "@/cad/client";
 import { getExt, type ExtParam } from "@/cad/ext/registry";
@@ -68,12 +69,14 @@ function PointsEditor({ value, onChange }: { value: number[][]; onChange: (v: nu
     onChange(value.map((p, j) => (j === i ? p.map((x, kk) => (kk === k ? n : x)) : p)));
   };
   const applyText = () => {
-    const pts = text
+    const read = text
       .split(/[;\n]/)
       .map((s) => s.trim())
       .filter(Boolean)
-      .map((s) => s.split(/[\s,]+(?=[-+\d.])/).map((x) => Number(x.replace(",", "."))));
-    // „10,5 20“ = desetinná čárka; čísla oddělená mezerou
+      .map((s) => parseCoords(s)); // AU26-15: „10,5 20“ = desetinná čárka (dřív se rozdělila na 10 · 5 · 20)
+    const wrong = read.find((r) => !r.ok);
+    if (wrong && !wrong.ok) return setErr(wrong.error);
+    const pts = read.map((r) => (r.ok ? r.v : []));
     const ok = pts.every((p) => (p.length === 2 || p.length === 3) && p.every(Number.isFinite));
     if (!pts.length || !ok) return setErr(tr("Zadejte body jako „x y; x y“ nebo „x y z; …“ (mm)."));
     setErr(null);
