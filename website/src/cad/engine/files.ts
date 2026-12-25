@@ -36,6 +36,7 @@ import type { OutFile } from "./protocol-types";
 import { projectJson } from "./project-json";
 import type { Workspace } from "./workspace";
 import { exactBeforeExport } from "./validity-store";
+import { refusedSheetPoints } from "../w26menu/refused-sheet";
 
 /* ───────────────────────── formáty a názvy ───────────────────────── */
 
@@ -415,7 +416,7 @@ async function docExtraOpen(env: DrawEnv, d: CadDoc): Promise<string[]> {
   const { docOpenPoints } = await import("../drawing-openpoints");
   const extras = d.kind === "draft" ? undefined : await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
   const asm = (await import("../w25asm17/drawing-open")).asmDrawingOpenPointsOf(env.ws, d); // integrace kola 17 (S17-02): kolize sestavy i v souborech konce běhu
-  return [...new Set([...(await docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) }, weldClr(env.kernel))), ...asm])];
+  return [...new Set([...(await docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) }, weldClr(env.kernel))), ...asm, ...refusedSheetPoints(env.ws, d)])];
 }
 
 /**
@@ -430,7 +431,7 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
     const miss = missText(env, d);
     return { sheets: sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost })), extra: [...(miss ? [miss] : []), ...(await docExtraOpen(env, d))] };
   }
-  const { drawingSheetsOut, generalTolWarnings } = await import("../drawing-export");
+  const { drawingSheetsOut, generalTolWarnings, exportSheets } = await import("../drawing-export");
   const compute: DrawingCompute = drawingMemo(env.kernel);
   const extras = await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
   const ss = await drawingSheetsOut(d, sheet, compute, extras, { agent: true });
@@ -438,7 +439,7 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
   // otevřené body dokumentu (kolo 4, R21): označení materiálu jiné třídy, neověřená předloha (R12) – jako `výkres export`
   const { docOpenPoints } = await import("../drawing-openpoints");
   const asm = (await import("../w25asm17/drawing-open")).asmDrawingOpenPointsOf(env.ws, d); // integrace kola 17 (S17-02)
-  return { sheets: ss, extra: [...new Set([...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }, weldClr(env.kernel))), ...asm])], ...(bom ? { bomRows: bom.length } : {}) };
+  return { sheets: ss, extra: [...new Set([...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }, weldClr(env.kernel))), ...asm, ...refusedSheetPoints(env.ws, d, d.drawings?.length ? exportSheets(d, sheet).map((i) => d.drawings![i].id) : [])])], ...(bom ? { bomRows: bom.length } : {}) };
 }
 
 /**

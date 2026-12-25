@@ -794,6 +794,12 @@ export function exportGuard(doc: CadDoc, sheets: number[]): AuditFinding[] {
   throw new CodedError(f.code, [f.sheet >= 0 ? sheetTitle(doc, f.sheet) : sheetTitle(doc, sheets[0] ?? 0), tr("export odmítnut – {0}{1}", f.text, bad.length > 1 ? tr(" (a dalších {0} nálezů – výkres stav)", bad.length - 1) : "")]);
 }
 
+/** AU26-03: nálezy auditu textu úrovně ✗ jako otevřené body výstupu (`ids` = exportované listy, jinak všechny) */
+export function auditErrorPoints(doc: CadDoc, ids?: readonly string[]): string[] {
+  const on = (i: number) => i < 0 || !ids?.length || ids.includes(doc.drawings?.[i]?.id ?? "");
+  return auditOf(doc).filter((f) => findingLevel(f) === "error" && on(f.sheet)).map((f) => tr("✗ audit výkresu ({0}): {1}", f.sheet >= 0 ? sheetTitle(doc, f.sheet) : tr("celý výkres"), f.text));
+}
+
 /** příkazy, u kterých protokol ukáže hlášení výpočtu listu řádkem ✗ / ⚠ (ostatní je vrací jen v `issues`) */
 const ISSUE_LINES = new Set<DrawingCmd["k"]>(["set", "dim", "views"]);
 /** kola dílu pro stav výkresu (sestava = žádná) */

@@ -37,6 +37,7 @@ import { issueArgs, sameSheetFinding, sheetIssueText, sheetLabel, sheetWarningCo
 import { staleCopies, staleCopyText } from "../../asm-refresh";
 import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
 import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
+import { refusedSheetPoints } from "../../w26menu/refused-sheet"; // AU26-03
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -492,6 +493,7 @@ async function hostOpenPoints(ctx: OpCtx, d: CadDoc, ids: readonly string[]): Pr
     if (s?.issued && !sameModel(s.issued, mid)) out.push(tr("list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)", s.name));
   }
   out.push(...(await import("../../w25asm17/drawing-open")).asmDrawingOpenPoints(ctx.ws, docKeyOf(ctx), d)); // kolo 17 (asm, S17-02)
+  out.push(...refusedSheetPoints(ctx.ws, d, ids)); // AU26-03: zamítnutá změna listu v tomto běhu
   return out;
 }
 

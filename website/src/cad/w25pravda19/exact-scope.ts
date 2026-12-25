@@ -68,6 +68,12 @@ export function uncheckedExportRule(r: ReportPart, exportVerdict: string, /** Q2
   );
 }
 
+/**
+ * Výčet názvů v obecné radě nejvýš 3 + počet zbylých (AU26-05): rada s 19 díly měla ~800 B a ze stručného protokolu (2 048 B)
+ * vytlačila výsledky příkazů (řádek pohybové studie, kolize). Úplný seznam nesou řádky D a `docs[].validCheck`.
+ */
+const names = (list: readonly string[]): string => list.slice(0, 3).map((x) => `„${x}“`).join(", ") + (list.length > 3 ? tr(" a dalších {0}", list.length - 3) : "");
+
 /** rady k vynechaným přesným kontrolám (vstupují do řádků `?` i `agent.advice`) */
 export function skippedAdvice(r: ReportPart): ScopedAdvice[] {
   const out: ScopedAdvice[] = [];
@@ -76,7 +82,7 @@ export function skippedAdvice(r: ReportPart): ScopedAdvice[] {
     out.push({
       code: "msg.note",
       scope: "file",
-      fix: tr("soubor: přesná kontrola souboru {0} vynechána (nad {1} ploch jen rychlá) – spusť kontrola přesně step; předání do té doby soubor nepotvrdí", files.map((f) => `„${f}“`).join(", "), EXACT_AUTO_FACES),
+      fix: tr("soubor: přesná kontrola souboru {0} vynechána (nad {1} ploch jen rychlá) – spusť kontrola přesně step; předání do té doby soubor nepotvrdí", names(files), EXACT_AUTO_FACES),
       chapter: CH.handover,
     });
   const parts = fastOnlyParts(r);
@@ -84,7 +90,7 @@ export function skippedAdvice(r: ReportPart): ScopedAdvice[] {
     out.push({
       code: "msg.note",
       scope: "solid",
-      fix: tr("těleso: přesná kontrola tělesa {0} před exportem vynechána (nad {1} ploch) – kontrola přesně; platnost tělesa neříká nic o souboru", parts.map((p) => `„${p}“`).join(", "), EXACT_AUTO_FACES),
+      fix: tr("těleso: přesná kontrola tělesa {0} před exportem vynechána (nad {1} ploch) – kontrola přesně; platnost tělesa neříká nic o souboru", names(parts), EXACT_AUTO_FACES),
       chapter: CH.feat,
     });
   return out;
