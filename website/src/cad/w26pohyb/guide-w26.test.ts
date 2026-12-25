@@ -31,7 +31,7 @@ describe("návod vlny 26", () => {
     const ws = new MemoryWorkspace();
     const r = await runReal('kvádr 40 30 10\nvýkres z modelu\nvýkres poznámka "Lapovat"\nvýkres poznámka přidat "Bez rysek"\nvýkres poznámka přidat "Bez rysek"', {}, ws);
     expect(r.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
-    expect(JSON.stringify(ws.active())).toContain("Lapovat\\\\nBez rysek".replace("\\\\", "\\"));
+    expect(JSON.stringify(ws.present())).toContain("Lapovat\\\\nBez rysek".replace("\\\\", "\\"));
     const r2 = await runReal('výkres poznámka "Rovnat"', {}, ws);
     expect(texts(r2).join("\n")).toMatch(/nahrazuje „Lapovat \/ Bez rysek“/);
     const long = `Rovnat ${"a".repeat(54)}`;

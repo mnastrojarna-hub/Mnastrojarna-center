@@ -223,11 +223,12 @@ zápis: pohyb diagram kanály "{0}" ["další"] [rozbalit]	syntax: motion diagra
 zatím bez průniku	no intersection so far
 závit – vlastní položka	thread – own item
 Zkontrolováno {0} – zbývá dvojic {1}	Checked {0} – {1} pairs left
-kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“	clashes checked only to {0}: {1} pairs without a result – “clash continue” computes them
-popisek poloměru neodpovídá oblouku pod šipkou: {0}	the radius label does not match the arc under the arrow: {0}
-nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}	purchased part “{0}” does not match the supplier model: {1}
-nakupovanému dílu „{0}“ chybí: {1}	purchased part “{0}” lacks: {1}
 ✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat "…")	✓ note: {0} (replaces “{1}”; keep both: drawing note add "…")
 ✓ poznámka přidána: {0} (řádků {1})	✓ note added: {0} ({1} lines)
 velká sestava: kontrola po částech – časový limit [s] s pokrytím, dopočet zbylých dvojic, tabulka CSV; neúplná kontrola není „bez kolizí“ (⚠ clash.incomplete)	large assembly: check in parts – time limit [s] with coverage, computing the remaining pairs, CSV table; an incomplete check is not “no clashes” (⚠ clash.incomplete)
 pohybová studie: kolize jen ve skupině dílů, dopočet nepotvrzených úseků mezi polohami, diagram kanálů do SVG (bez jmen = výpis kanálů)	motion study: clashes only within a group of parts, computing unconfirmed intervals between positions, channel diagram to SVG (no names = list of channels)
+#!dynamic klíče registru kódů (engine/codes.ts)
+kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“	clashes checked only to {0}: {1} pairs without a result – “clash continue” computes them
+popisek poloměru neodpovídá oblouku pod šipkou: {0}	the radius label does not match the arc under the arrow: {0}
+nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}	purchased part “{0}” does not match the supplier model: {1}
+nakupovanému dílu „{0}“ chybí: {1}	purchased part “{0}” lacks: {1}

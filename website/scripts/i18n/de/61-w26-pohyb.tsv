@@ -223,11 +223,12 @@ zápis: pohyb diagram kanály "{0}" ["další"] [rozbalit]	Schreibweise: bewegun
 zatím bez průniku	bisher ohne Durchdringung
 závit – vlastní položka	Gewinde – eigener Eintrag
 Zkontrolováno {0} – zbývá dvojic {1}	Geprüft {0} – noch {1} Paare
-kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“	Kollisionen nur zu {0} geprüft: {1} Paare ohne Ergebnis – „kollision fortsetzen“ berechnet sie
-popisek poloměru neodpovídá oblouku pod šipkou: {0}	die Radiusbeschriftung passt nicht zum Bogen unter dem Pfeil: {0}
-nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}	Zukaufteil „{0}“ passt nicht zum Lieferantenmodell: {1}
-nakupovanému dílu „{0}“ chybí: {1}	dem Zukaufteil „{0}“ fehlt: {1}
 ✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat "…")	✓ Hinweis: {0} (ersetzt „{1}“; beide behalten: zeichnung notiz hinzufügen "…")
 ✓ poznámka přidána: {0} (řádků {1})	✓ Hinweis hinzugefügt: {0} ({1} Zeilen)
 velká sestava: kontrola po částech – časový limit [s] s pokrytím, dopočet zbylých dvojic, tabulka CSV; neúplná kontrola není „bez kolizí“ (⚠ clash.incomplete)	große Baugruppe: Prüfung in Teilen – Zeitlimit [s] mit Abdeckung, Nachrechnen der übrigen Paare, CSV-Tabelle; eine unvollständige Prüfung ist nicht „kollisionsfrei“ (⚠ clash.incomplete)
 pohybová studie: kolize jen ve skupině dílů, dopočet nepotvrzených úseků mezi polohami, diagram kanálů do SVG (bez jmen = výpis kanálů)	Bewegungsstudie: Kollisionen nur in einer Teilegruppe, Nachrechnen unbestätigter Abschnitte zwischen den Lagen, Kanaldiagramm als SVG (ohne Namen = Kanalliste)
+#!dynamic klíče registru kódů (engine/codes.ts)
+kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“	Kollisionen nur zu {0} geprüft: {1} Paare ohne Ergebnis – „kollision fortsetzen“ berechnet sie
+popisek poloměru neodpovídá oblouku pod šipkou: {0}	die Radiusbeschriftung passt nicht zum Bogen unter dem Pfeil: {0}
+nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}	Zukaufteil „{0}“ passt nicht zum Lieferantenmodell: {1}
+nakupovanému dílu „{0}“ chybí: {1}	dem Zukaufteil „{0}“ fehlt: {1}
