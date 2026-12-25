@@ -323,7 +323,11 @@ function factLabel(a: DrawingAnnotation, value: number): string {
 /** Fakta kót listu: délkové kóty (osa modelu + souřadnice konců), kružnice a popisy (střed v pohledu), osy souměrnosti, tabulka děr. */
 export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAnnotation[], holeRows: readonly CheckHoleRow[] = [], bakedTexts: readonly { s: string; layer?: string }[] = []): Facts {
   const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [], cham: [], overridden: [], depth: [], ang: [] };
-  anns.forEach((a, i) => {
+  anns.forEach((a0, i) => {
+    // kóta v detailu je kóta dílu: měří se body v pohledu, ze kterého je detail (vlna 26, V26-02) – jinak by se rozměr
+    // přesunutý do detailu hlásil jako chybějící a „dokótovat“ by ho přidalo do nahuštěného pohledu znovu
+    const det = a0.type === "dim" && "a" in a0 && (a0.kind === "horizontal" || a0.kind === "vertical") ? (a0 as { det?: { view: string; p1: Vec2; p2: Vec2 } }).det : undefined;
+    const a = det ? ({ ...a0, view: det.view, a: det.p1, b: det.p2 } as DrawingAnnotation) : a0;
     const v = views.find((x) => x.key === a.view);
     const cam = v?.cam;
     if (!cam) return;

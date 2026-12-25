@@ -127,7 +127,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   if (!saidS) lose("scale", 6, tr("v razítku chybí hlavní měřítko"), "výkres měřítko auto");
   else if (!isStd(saidS)) lose("scale", 8, tr("měřítko {0} není z řady ISO 5455", said!), "výkres auto");
   if (saidS && scale && Math.abs(scale - saidS) > 0.02 * saidS) lose("scale", 6, tr("na papíře změřeno měřítko {0}, razítko uvádí {1}", scale, said!), "výkres přepočítat");
-  else if (!scale && !x.assembly) lose("scale", 3, tr("měřítko nejde na papíře ověřit – žádná délková kóta"), "výkres kótovat chytře");
+  else if (!scale && !x.assembly) lose("scale", 3, tr("měřítko nejde na papíře ověřit – žádná délková kóta"), "kótovat chytře");
 
   // --- promítání: značka v buňce, popisy řezů a detailů odpovídají čarám řezu
   const pl = p.texts.find((t) => t.s.trim() === fieldLabel("projection") && t.size < 2.6);
@@ -157,9 +157,9 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   if (fits.size && marks < fits.size) lose("surface", 5, tr("lícovaný průměr bez vlastní drsnosti: {0} z {1}", fits.size - marks, fits.size), "výkres auto");
 
   // --- razítko: žádná povinná buňka prázdná („?“ = přiznaně chybí)
-  for (const [k, fix] of [["name", 'dokument název "…"'], ["number", 'výkres razítko číslo="…"'], ["material", "materiál …"], ["mass", "výkres přepočítat"], ["date", "výkres razítko datum=…"], ["revision", "výkres revize A"], ["author", 'výkres razítko kreslil="…"'], ["tolerance", "výkres nepředepsané ISO 2768-mK"], ["edges", "výkres hrany ISO 13715 -0,3"]] as const) {
+  for (const [k, fix] of [["name", 'výkres razítko název="…"'], ["number", 'výkres razítko číslo="…"'], ["material", "materiál …"], ["mass", "výkres přepočítat"], ["date", "výkres razítko datum=…"], ["revision", "výkres revize A"], ["author", 'výkres razítko kreslil="…"'], ["tolerance", "výkres nepředepsané ISO 2768-mK"], ["edges", "výkres hrany ISO 13715 -0,3"]] as const) {
     const v = cell(p, k);
-    if (v === null) lose("title", 2, tr("razítko nemá buňku „{0}“", fieldLabel(k)), "výkres razítko šablona iso7200");
+    if (v === null) lose("title", 2, tr("razítko nemá buňku „{0}“", fieldLabel(k)), "výkres razítko šablona=iso7200");
     else if (!v || v === "—") lose("title", 3, tr("prázdná buňka razítka „{0}“", fieldLabel(k)), fix);
   }
 
@@ -173,13 +173,13 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   let tt = 0;
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i].b[0] + 0.3 < B[j].b[2] - 0.3 && B[j].b[0] + 0.3 < B[i].b[2] - 0.3 && B[i].b[1] + 0.3 < B[j].b[3] - 0.3 && B[j].b[1] + 0.3 < B[i].b[3] - 0.3) tt++;
   const ov = Math.max(tt, x.overlaps ?? 0);
-  if (ov) lose("overlaps", 4 * ov, tr("překryvy na listu: {0}", ov), "výkres uspořádat");
+  if (ov) lose("overlaps", 4 * ov, tr("překryvy na listu: {0}", ov), "výkres auto");
 
   if (x.mismatch?.length) lose("overlaps", 12, tr("soubor neodpovídá listu: {0}", x.mismatch.slice(0, 3).join("; ")), "výkres ověřit výstup");
 
   // --- kótování
   if (x.missing) lose("dims", 3 * x.missing, tr("chybí {0} rozměrů dílu", x.missing), "výkres dokótovat");
-  if (!dims.length && !x.assembly) lose("dims", 10, tr("list nemá délkové kóty"), "výkres kótovat chytře");
+  if (!dims.length && !x.assembly) lose("dims", 10, tr("list nemá délkové kóty"), "kótovat chytře");
 
   // --- dlouhý díl podélně (AU26-12)
   const hv = (d: "h" | "v") => Math.max(0, ...dims.filter((q) => q.dir === d && !q.dia && Math.abs(q.len / q.value - main) < 0.05 * main).map((q) => q.value));

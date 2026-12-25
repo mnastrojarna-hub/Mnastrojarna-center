@@ -2442,8 +2442,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const arr = arrange(sheet, scale, true)!;
   const [SW, SH] = [arr.W, arr.H];
 
-  // bez izometrie se celé rozvržení vystředí do volné plochy listu (s izometrií zůstává vlevo nahoře a izometrie dostane zbytek)
-  if (!iso) {
+  // bez izometrie se celé rozvržení vystředí do volné plochy listu (s izometrií zůstává vlevo nahoře a izometrie dostane zbytek; s náhledem na zadaném místě se střed nemění)
+  if (!iso || opts.isoAt) {
     const foot = (it: Item) => inflate(it.rect, it.grid ? atLeast(it.pad, DIM_ROOM + arr.room) : it.pad);
     const bb = boundsOf(arr.items.map(foot));
     const dx = Math.max(0, (arr.area.w - bb.w) / 2) - (bb.x - arr.area.x);

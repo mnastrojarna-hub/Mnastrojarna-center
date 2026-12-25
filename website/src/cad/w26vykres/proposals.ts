@@ -81,7 +81,7 @@ export function proposalPoints(doc: CadDoc): string[] {
     const m = s.meta as Record<string, unknown> | undefined;
     const has = (v: unknown) => typeof v === "string" && v.trim() !== "";
     const miss = ASK_KEYS.filter((k) => !has(m?.[k]) && !has(k === "material" ? doc.material : (doc.props as Record<string, unknown> | undefined)?.[k]));
-    if (miss.length) out.push(tr("{0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko … nebo dokument číslo / kreslil", at, miss.map((k) => ASK[k]()).join(", ")));
+    if (miss.length) out.push(tr("{0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo=\"…\" kreslil=\"…\" materiál=\"…\"", at, miss.map((k) => ASK[k]()).join(", ")));
   }
   return out;
 }

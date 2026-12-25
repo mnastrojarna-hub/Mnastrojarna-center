@@ -100,4 +100,43 @@ describe("vlna 26 – výkres: body a nálezy", async () => {
     expect(x.r.entries.filter((e) => e.code === "drawing.dim-duplicate")).toEqual([]);
     expect(total(x)).toBeGreaterThanOrEqual(95);
   }, 240_000);
+
+  it("N19-16: složitý hřídel se třemi zápichy – detaily s kótami místo nahuštění, úplné kóty, 0 překryvů", async () => {
+    const x = await run([
+      'nový díl "Hřídel složitá"',
+      "skica XZ: čára 0 0 0 9 18 9 18 7.5 20 7.5 20 12.5 42 12.5 42 11.9 43.3 11.9 43.3 12.5 45 12.5 45 15 75 15 75 14 76.6 14 76.6 15 80 15 80 20 95 20 95 15 120 15 120 10 160 10 160 0 0 0",
+      "rotovat 360 osa X",
+      "materiál 1.7131",
+      "srazit 1 hrany kruhové -X",
+      "výkres auto",
+      "výkres export pdf",
+    ]);
+    expect(x.errors.map((e) => e.text)).toEqual([]);
+    const o = sheetOptions(x.doc.drawings![0]);
+    expect(o.details).toHaveLength(3);
+    // kóty zápichů jen v detailech; součtové kóty 20 / 43,3 / 45 / 76,6 se vedle nich nedoplňují
+    const T = (await pageOf(x)).texts.map((t) => t.s.trim());
+    for (const t of ["1,3", "1,6", "1,7", "3,4", "2"]) expect(T, t).toContain(t);
+    for (const t of ["43,3", "45", "76,6"]) expect(T, t).not.toContain(t);
+    expect(x.r.entries.filter((e) => e.code === "drawing.overlap" || e.code === "drawing.dims-incomplete")).toEqual([]);
+    expect(total(x)).toBeGreaterThanOrEqual(95);
+  }, 240_000);
+
+  it("N22-10: po zadání tolerancí `výkres auto` rozmístí kóty podle délky textu – bez překryvů, tolerance zůstanou", async () => {
+    const x = await run([
+      'nový díl "Hřídel s uložením"',
+      "skica XZ: čára 0 0 0 10 30 10 30 15 70 15 70 20 85 20 85 15 125 15 125 9 160 9 160 0 0 0",
+      "rotovat 360 osa X",
+      "materiál 1.7131",
+      "výkres auto",
+      "výkres tolerance Ø20 k6",
+      "výkres tolerance Ø40 h11",
+      "výkres tolerance Ø18 úchylky +0,012 +0,004",
+      "výkres auto",
+    ]);
+    expect(x.errors.map((e) => e.text)).toEqual([]);
+    expect(anns(x).filter((a) => a.type === "dim" && a.tolerance).length).toBe(3);
+    const after = x.r.entries.filter((e) => e.line === 9);
+    expect(after.filter((e) => e.code === "drawing.overlap")).toEqual([]);
+  }, 240_000);
 });

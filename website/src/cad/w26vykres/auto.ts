@@ -12,8 +12,9 @@
 import { featureNames } from "../dim-brep";
 import { isMissing, type DimCompleteResult } from "../dim-complete";
 import { mergeSmart, sheetMeta, sheetOptions, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
-import { scaleLabel, STANDARD_SCALES, withAnnotations, type DrawingOptions, type DrawingResult, type SheetName, type ViewKey } from "../drawing";
+import { annotationGeometry, textBox, scaleLabel, STANDARD_SCALES, withAnnotations, type DrawingOptions, type DrawingResult, type SheetName, type ViewKey } from "../drawing";
 import { fillDims, sheetDimCheck } from "../drawing-dimcheck";
+import { clearDims } from "../drawing-dims-clear";
 import { sheetOverlaps } from "../drawing-overlaps";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
@@ -76,6 +77,16 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
     anns = connectionDims(doc, res, sheetOptions(sheet), anns).anns;
     sheet = { ...sheet, annotations: anns };
   }
+  // zbylé překryvy (delší text s tolerancí mezi vynášecími čarami, N22-10): kóty se přesunou do volných poloh
+  if (fill && sheetOverlaps(withAnnotations(res, anns)).total) {
+    anns = textBeyond(res, anns);
+    sheet = { ...sheet, annotations: anns };
+    const c = clearDims(res, anns, anns.filter((a) => a.type === "dim" && a.view !== "sheet" && a.placed !== "user").map((a) => a.id));
+    if (c.moved.length) {
+      anns = c.anns;
+      sheet = { ...sheet, annotations: anns };
+    }
+  }
   const lost = (res.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost" || x.kind === "gear-table-overlap");
   return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: sheetOverlaps(withAnnotations(res, anns)).total, skipped: res.smart?.report.noRoom ?? 0, lost };
 }
@@ -104,6 +115,34 @@ const nearFrame = (e: Eval): number => {
   return withAnnotations(e.res, e.anns).polys.filter((p) => p.layer === "dim" && p.pts.some(out)).length;
 };
 
+/**
+ * Text s tolerancí delší než kótovací čára („Ø18 +0,012/+0,004“ přes 18 mm) patří za šipku na prodlouženou kótovací čáru
+ * (ISO 129-1) – kóta zůstane u svého průměru; teprve když to nepomůže, hledá se jiná poloha celé kóty.
+ */
+export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
+  let anns = anns0;
+  let n = sheetOverlaps(withAnnotations(res, anns)).total;
+  for (const a of anns0) {
+    if (!n) break;
+    if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical") || a.view === "sheet" || a.placed === "user") continue;
+    const [t, ...dev] = annotationGeometry(res, [{ ...a, jog: undefined }]).texts;
+    const v = res.views.find((x) => x.key === a.view);
+    if (!t || !v) continue;
+    const wide = (q: typeof t) => ((b) => (a.kind === "horizontal" ? b[2] - b[0] : b[3] - b[1]))(textBox(q));
+    const w = wide(t);
+    const dw = dev.length ? Math.max(...dev.map(wide)) + 1 : 0; // úchylky uložení za popiskem
+    const span = Math.abs(a.kind === "horizontal" ? a.a[0] - a.b[0] : a.a[1] - a.b[1]) * v.s;
+    if (span >= w + dw + 2) continue;
+    const j = Math.round((span / 2 + (span > 8 ? 1 : 3.5) + w / 2) * 100) / 100;
+    for (const jog of dw ? [-j, j, -j - dw, j + dw] : [-j, j]) {
+      const next = anns.map((x) => (x.id === a.id ? ({ ...a, jog } as DrawingAnnotation) : x));
+      const m = sheetOverlaps(withAnnotations(res, next)).total;
+      if (m < n) [anns, n] = [next, m];
+    }
+  }
+  return anns;
+}
+
 const bad = (e: Eval) => (e.lost ? 1000 : 0) + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
 export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): Promise<AutoSheetResult> {
@@ -111,7 +150,12 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
   const s0 = c.doc.drawings![c.idx];
   const o0 = sheetOptions(s0);
   // vlastní poznámky uživatele zůstávají; vygenerované a doplněné kóty se rozmístí znovu
-  const own = s0.annotations.filter((a) => !(a as { filled?: true }).filled && !isProposal(a));
+  const own = s0.annotations.filter((a) => !(a as { filled?: true }).filled && !isProposal(a)).map((a) => {
+    if (!a.auto || !a.placed) return a;
+    const { placed: _p, ...q } = a; // poloha patří ke starému rozmístění; tolerance a text kóty zůstávají
+    void _p;
+    return q as DrawingAnnotation;
+  });
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
     isoNote: true, dimPads: undefined, smartGen: undefined, sectionIn: undefined,
@@ -138,13 +182,64 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     }
     if (!e.missing) break;
   }
+  /** 3. detaily drobných prvků: kóty, které se nevejdou mezi šipky, do detailu ve větším měřítku na volné místo listu */
+  const withDetails = async (e: Eval): Promise<{ e: Eval; left: number; notes: string[] }> => {
+    let e0 = e;
+    const notes: string[] = [];
+    const pd = brep && !asm ? planDetails(e0.res, e0.o, e0.anns, brep) : { details: [], moves: [] };
+    let left = pd.moves.length;
+    if (pd.moves.length) {
+      const drop = new Set(pd.moves.flatMap((m) => m.anns.map((a) => a.id)));
+      const placed: typeof pd.details = [];
+      const taken: { x: number; y: number; w: number; h: number }[] = [];
+      const full = withAnnotations(e0.res, e0.anns.filter((a) => !drop.has(a.id)));
+      for (const d of pd.details) {
+        const v = e0.res.views.find((x) => x.key === d.view);
+        if (d.at || !v) {
+          placed.push(d);
+          continue;
+        }
+        const at = toSheet2(v, [d.cx, d.cy]);
+        const size = 2 * d.r * d.scale;
+        // nadpis nad kruhem + řady kót pod ním
+        const hh = size + 19 + 7 * (pd.moves.find((m) => m.label === d.label)?.anns.length ?? 1);
+        const occ = occupancy({ ...full, polys: [...full.polys, ...taken.map((r) => ({ layer: "thin" as const, pts: box(r) }))] }, 2);
+        const spot = freeSpot(occ, size + 20, hh, at);
+        const p: Vec2 = spot ? [spot[0] + 10, spot[1] + 13] : [NaN, NaN];
+        if (!spot) continue;
+        taken.push({ x: spot[0], y: spot[1], w: size + 20, h: hh });
+        placed.push({ ...d, at: p });
+      }
+      const moves = pd.moves.filter((m) => placed.some((d) => d.label === m.label));
+      if (moves.length) {
+        const e1 = await evalSheet(c, s0, { ...e0.sheet.options, scale: e0.res.scaleValue, details: placed } as Partial<DrawingOptions>, e0.anns, false);
+        const mv = moveDims(e1.res, e1.o, e1.anns, moves);
+        const e2 = await evalSheet(c, s0, { ...e1.sheet.options, smartOff: [...new Set([...(e1.o.smartOff ?? []), ...mv.off])] } as Partial<DrawingOptions>, mv.anns);
+        if (bad(e2) <= bad(e0)) {
+          e0 = e2;
+          left -= moves.length;
+          for (const m of moves) notes.push(tr("  detail {0} ({1}): kóty drobného prvku – {2}", m.label, scaleLabel(placed.find((d) => d.label === m.label)!.scale), m.anns.length));
+        }
+      }
+    }
+    return { e: e0, left, notes };
+  };
   // 2. formát a měřítko
   const tiers = want.sheet ? [{ n: want.sheet, min: 0 }] : TIERS;
   const cap = maxScale(plans.size);
   let best: Eval | null = null;
+  let detailed: { e: Eval; left: number; notes: string[] } | null = null;
   const why: string[] = [];
   const seen = new Map<string, Eval>();
   for (const t of tiers) {
+    if (detailed) {
+      // A4 vyšel, jen se na něj nevešly detaily: A3 ve stejném měřítku dá místo jim, ne většímu pohledu s nahuštěnými kótami
+      const now: { e: Eval; left: number; notes: string[] } = detailed;
+      const e = await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation: "landscape", scale: now.e.res.scaleValue }), own);
+      const d = e.lost || bad(e) > bad(now.e) ? null : await withDetails(e);
+      if (d && d.left < now.left) detailed = d;
+      break;
+    }
     const cands: Eval[] = [];
     for (const orientation of t.n === "A4" ? (["landscape", "portrait"] as const) : (["landscape"] as const)) {
       const k = `${t.n}|${orientation}`;
@@ -164,45 +259,22 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     }
     const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
     if (ok.length) {
-      best = ok[0];
+      const d = await withDetails(ok[0]);
+      detailed = d;
+      if (d.left && t.n === "A4" && !want.sheet) {
+        why.push(tr("{0}: detaily drobných prvků se nevejdou ({1})", t.n, d.left));
+        continue;
+      }
+      best = detailed.e;
       break;
     }
     if (cands.length) why.push(tr("{0}: {1} překryvů, chybí {2} kót", t.n, Math.min(...cands.map((e) => e.overlaps)), Math.min(...cands.map((e) => e.missing))));
   }
   best ??= [...seen.values()].sort((a, b) => bad(a) - bad(b))[0];
-  // 3. detaily drobných prvků: kóty, které se nevejdou mezi šipky, do detailu ve větším měřítku na volné místo listu
-  const pd = brep && !asm ? planDetails(best.res, best.o, best.anns, brep) : { details: [], moves: [] };
-  if (pd.moves.length) {
-    const drop = new Set(pd.moves.flatMap((m) => m.anns.map((a) => a.id)));
-    const placed: typeof pd.details = [];
-    const taken: { x: number; y: number; w: number; h: number }[] = [];
-    const full = withAnnotations(best.res, best.anns.filter((a) => !drop.has(a.id)));
-    for (const d of pd.details) {
-      const v = best.res.views.find((x) => x.key === d.view);
-      if (d.at || !v) {
-        placed.push(d);
-        continue;
-      }
-      const at = toSheet2(v, [d.cx, d.cy]);
-      const size = 2 * d.r * d.scale;
-      const occ = occupancy({ ...full, polys: [...full.polys, ...taken.map((r) => ({ layer: "thin" as const, pts: box(r) }))] }, 2);
-      const spot = freeSpot(occ, size + 20, size + 26, at);
-      const p: Vec2 = spot ? [spot[0] + 10, spot[1] + 13] : [NaN, NaN];
-      if (!spot) continue;
-      taken.push({ x: spot[0], y: spot[1], w: size + 20, h: size + 26 });
-      placed.push({ ...d, at: p });
-    }
-    const moves = pd.moves.filter((m) => placed.some((d) => d.label === m.label));
-    if (moves.length) {
-      const e1 = await evalSheet(c, s0, { ...best.sheet.options, scale: best.res.scaleValue, details: placed } as Partial<DrawingOptions>, best.anns, false);
-      const mv = moveDims(e1.res, e1.o, e1.anns, moves);
-      const e2 = await evalSheet(c, s0, { ...e1.sheet.options, smartOff: [...new Set([...(e1.o.smartOff ?? []), ...mv.off])] } as Partial<DrawingOptions>, mv.anns);
-      if (bad(e2) <= bad(best)) {
-        best = e2;
-        for (const m of moves) log.push(tr("  detail {0} ({1}): kóty drobného prvku – {2}", m.label, scaleLabel(placed.find((d) => d.label === m.label)!.scale), m.anns.length));
-      }
-    }
-  }
+  // 3. detaily (na A4, kam se nevešly všechny, má přednost A3 – jinak zůstanou nahuštěné kóty)
+  if (!detailed) detailed = await withDetails(best);
+  best = detailed.e;
+  log.push(...detailed.notes);
   // 4. izometrie v rohu: nejvýš poloviční normalizované měřítko, jen na skutečně volné místo (kóty nesmí zakrýt)
   const probe = await evalSheet(c, s0, { ...best.sheet.options, scale: best.res.scaleValue, views: { ...best.o.views, iso: true }, isoAt: { x: 20, y: 20, scale: 0.01 } } as Partial<DrawingOptions>, best.anns, false);
   const ir = probe.res.isoRect;
@@ -215,7 +287,8 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
       const spot = freeSpot(occ, w + 4, h + 12, [W, 0]);
       if (!spot) continue;
       const e = await evalSheet(c, s0, { ...probe.sheet.options, isoAt: { x: spot[0] + 2, y: spot[1] + 2, scale: k } } as Partial<DrawingOptions>, best.anns, false);
-      if (bad(e) <= bad(best)) best = e;
+      if (bad(e) > bad(best)) continue;
+      best = e;
       break;
     }
   }

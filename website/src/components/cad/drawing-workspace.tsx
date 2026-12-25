@@ -1986,6 +1986,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           <ModelsSection doc={doc} models={opts.models ?? []} onChange={(m) => set("models", m)} flash={flash} />
 
           <Section title={tr("Razítko")}>
+            <span data-title-block hidden />
             {/* šablona, logo, firma, všechna pole a nepředepsané tolerance (drawing-title-panel.tsx – jako výkres razítko …) */}
             <div className="contents" onFocus={(e) => isTextField(e.target) && fieldSess.begin()} onBlur={(e) => isTextField(e.target) && endField()}>
             <TitleBlockSection meta={meta} setM={setM} persistProps={persistProps} onMaterialChange={onMaterialChange} materialDoc={onMaterialChange && doc.kind !== "assembly" && doc.kind !== "draft" ? doc : undefined} assembly={doc.kind === "assembly"} flash={flash} sheetKey={saved?.id ?? String(sheetIdx)} docTemplates={doc.titleTemplates} onDocTemplates={onTitleTemplates} />

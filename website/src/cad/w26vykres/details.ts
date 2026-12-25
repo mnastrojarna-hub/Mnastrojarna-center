@@ -37,6 +37,12 @@ export function tightDims(res: Pick<DrawingResult, "views">, anns: readonly Draw
     const near = cyl ? g.cyls.filter((c) => c.ext && c !== cyl && (Math.abs(c.t1 - cyl.t0) < 1e-3 || Math.abs(c.t0 - cyl.t1) < 1e-3)).map((c) => Math.abs(c.r - cyl.r)) : [];
     const depth = near.length ? Math.min(...near.filter((d) => d > 1e-3), size) : L;
     const c: Vec2 = [(a.a[0] + a.b[0]) / 2, (a.a[1] + a.b[1]) / 2];
+    // rotační díl: kóta téhož zápichu smí vycházet z horní i spodní površky – shluk se tvoří na jedné straně osy
+    const o = 1 - k;
+    const mid = o ? v.y0 + v.h / 2 : v.x0 + v.w / 2;
+    const turned = g.cyls.some((q) => q.ext && Math.abs(2 * q.r - (o ? v.h : v.w)) < 1e-3);
+    const side = turned ? out.find((q) => q.view === a.view && (q.c[o] - mid) * (c[o] - mid) < 0 && Math.abs(q.c[k] - c[k]) < 3 * (q.min + L)) : undefined;
+    if (side) c[o] = 2 * mid - c[o];
     const r = Math.min(Math.max(1.5 * L, depth * 1.6, 1) + 0.6 * L + 0.5, size / 4);
     const hit = out.find((q) => q.view === a.view && Math.hypot(q.c[0] - c[0], q.c[1] - c[1]) < q.r + r && q.min < 4 * L && L < 4 * q.min);
     if (hit) {
@@ -70,10 +76,28 @@ export function moveDims(res: DrawingResult, o: DrawingOptions, anns: readonly D
   let out = [...anns];
   const off: string[] = [];
   for (const m of moves) {
-    if (!res.details?.some((d) => d.label === m.label)) continue;
-    for (const a of m.anns) {
+    const at = res.details?.find((d) => d.label === m.label);
+    if (!at) continue;
+    // vodorovné kóty pod kruhem (nad ním je nadpis), svislé vlevo; krátké řetězové kóty každá ve své řadě
+    const row = { horizontal: 0, vertical: 0 };
+    for (const a of [...m.anns].sort((p, q) => len(p) - len(q))) {
       try {
-        const { ann } = makeManualDim(res, o, { kind: a.kind as "horizontal" | "vertical", view: `detail:${m.label}` as "front", p1: viewToAgent(a.a), p2: viewToAgent(a.b) });
+        // bod na druhé površce rotačního dílu se zrcadlí do kruhu detailu
+        const dv = o.details?.find((d) => d.label === m.label);
+        const v = res.views.find((x) => x.key === a.view);
+        const k = a.kind === "horizontal" ? 1 : 0;
+        const inC = (p: Vec2) => {
+          if (!dv || !v || Math.hypot(p[0] - dv.cx, p[1] - dv.cy) <= dv.r) return p;
+          const q: Vec2 = [...p];
+          q[k] = 2 * (k ? v.y0 + v.h / 2 : v.x0 + v.w / 2) - p[k];
+          return Math.hypot(q[0] - dv.cx, q[1] - dv.cy) <= dv.r ? q : p;
+        };
+        const { ann } = makeManualDim(res, o, { kind: a.kind as "horizontal" | "vertical", view: `detail:${m.label}` as "front", p1: viewToAgent(inC(a.a)), p2: viewToAgent(inC(a.b)) });
+        if ("a" in ann && (ann.kind === "horizontal" || ann.kind === "vertical")) {
+          const n = row[ann.kind]++;
+          const line = ann.kind === "horizontal" ? at.y + at.h + 6 + 7 * n - ann.a[1] : at.x - 6 - 7 * n - ann.a[0];
+          ann.offset = r2(line);
+        }
         const keep = { ...ann, ...(a.tolerance ? { tolerance: a.tolerance } : {}), ...(a.suffix && a.prefix !== "(" ? { suffix: a.suffix } : {}), filled: true, by: "agent" } as DrawingAnnotation;
         out = out.map((x) => (x.id === a.id ? keep : x));
         if (a.auto) off.push(a.auto);
