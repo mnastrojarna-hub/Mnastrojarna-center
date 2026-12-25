@@ -20,7 +20,15 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Přečte `name` ze vstupů hostitele a vrátí dokument. Chybějící soubor = `MissingInputError` (✗ `file.missing`). */
 export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, name: string): Promise<OpenedDoc> {
+  // vlna 26 (M26-01 doplněk): sdílený odkaz / kód, nebo obrázek s QR kódem odkazu (w26gui/open-share.ts)
+  const sh = await import("../w26gui/open-share");
+  const shared = async (link: string, file: string): Promise<OpenedDoc> => {
+    const s = await sh.openSharedDoc(link);
+    return { doc: stampAgentNotes(internBlobs(stripModelRev(s.doc)), "loaded"), file, note: sh.sharedNote(s) };
+  };
+  if (sh.looksLikeLink(name)) return shared(name, tr("sdílený odkaz"));
   const f = await host.inputs.read(name);
+  if (sh.IMAGE_RE.test(f.name) && sh.isImage(f.data)) return shared(await sh.linkFromImage(f.data, f.name), f.name);
   const ext = (/\.([^.]+)$/.exec(f.name)?.[1] ?? "").toLowerCase();
   const base = f.name.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "") || f.name;
   if (ext === "mncad" || ext === "json") {

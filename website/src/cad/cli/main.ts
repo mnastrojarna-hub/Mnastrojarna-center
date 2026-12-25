@@ -272,6 +272,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   // vlna 25 kolo 8 (r24s): předávací zprávu sestaví MNCAD (predani.txt + stdout) – agent ji předá beze změny
   const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
   if (hb && !a.json) io.stdout(hb);
+  // vlna 26 (M26-01 doplněk): ke každému krátkému odkazu běhu obrázek QR do výstupní složky
+  if (outcome.report.shares?.length || outcome.report.share) for (const l of (await (await import("../w26gui/share-qr-out")).shareQrs(outcome.report, outDir, io.cwd)).lines) (a.json ? io.stderr : io.stdout)(l);
   for (const l of auto) io.stderr(l);
   runRec?.end();
   return exitCodeFor(outcome);
@@ -489,6 +491,7 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         parseStartWords(args); // chyba použití dřív než kontrola běžící zakázky
         // vlna 25 kolo 4 (hook2): běžící zakázku nikdo nepřepíše (kit.marker-overwrite); --open = úprava existujícího dokumentu v zakázce
         await (await import("../w25hook2/start-guard")).guardStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), out: args.out, via: "cli", open: args.open });
+        if (args.open !== undefined) args.open = await (await import("../w26gui/open-share-file")).materializeShare(args.open, io, args.out); // vlna 26: odkaz / kód / obrázek QR
         const s = args.open !== undefined ? (await import("../w25hook2/start-open")).startOpenFile(args, io.cwd) : startJobFile(args, io.cwd);
         await markJob(io, s.result, args.out); // vlna 25 kit: značka zakázky pro hák agent kitu (cli/job-marker.ts)
         // vlna 25 kolo 3 (hook): hák kitu aktivní? otisk nastavení do značky, jinak varování + hlášení kit.hook-missing
