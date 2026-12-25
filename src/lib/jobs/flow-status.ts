@@ -648,7 +648,7 @@ export function transitionFeature(phase: ReasonPhase, to: string, from?: string 
 
 /**
  * Smí uživatel ručně přesunout zakázku do stavu `to` (Korekce stavu, kniha, náhled; server moveJobStage)?
- * Právo přechodu (transitionFeature), nebo 9. 11. „Smí ručně měnit stav zakázky" (stage_any — zaměstnanec Šponer):
+ * Právo přechodu (transitionFeature), nebo 9. 11. „Smí ručně měnit stav zakázky" (stage_any — zaměstnanec Špejbl):
  * kterýkoli stav dopředu i dozadu včetně koncových. Důvod u uzavření (reasonRequired) platí dál pro všechny.
  */
 export function canMoveJobStage(can: (f: Feature) => boolean, to: string): boolean {
@@ -1832,7 +1832,7 @@ export const QUOTE_PENDING_LABEL = "Neschválená — čeká na schválení supe
 export interface QuoteApprover { id: string; name: string }
 
 /**
- * Kdo nabídku autora schválí (texty „čeká na schválení …"): „V. Volný nebo super admin" — schvalovatelé
+ * Kdo nabídku autora schválí (texty „čeká na schválení …"): „V. Vzorný nebo super admin" — schvalovatelé
  * z dat (bez autora — vlastní nabídku nikdo neschvaluje), super admin vždy. null = jen super admin.
  */
 export function quoteApproverWho(approvers: readonly QuoteApprover[] | null | undefined, authorId?: string | null): string | null {
@@ -1842,12 +1842,12 @@ export function quoteApproverWho(approvers: readonly QuoteApprover[] | null | un
   return `${all.slice(0, -1).join(", ")} nebo ${all[all.length - 1]}`;
 }
 
-/** „čeká na schválení (V. Volný nebo super admin)“ / „čeká na schválení super admina“. */
+/** „čeká na schválení (V. Vzorný nebo super admin)“ / „čeká na schválení super admina“. */
 export function quoteAwaitsText(who: string | null | undefined): string {
   return who ? `čeká na schválení (${who})` : "čeká na schválení super admina";
 }
 
-/** „Odeslat půjde po schválení (V. Volný nebo super admin).“ / „Odeslat půjde po schválení super adminem.“ */
+/** „Odeslat půjde po schválení (V. Vzorný nebo super admin).“ / „Odeslat půjde po schválení super adminem.“ */
 export function quoteSendAfterText(who: string | null | undefined): string {
   return who ? `Odeslat půjde po schválení (${who}).` : "Odeslat půjde po schválení super adminem.";
 }
@@ -1977,7 +1977,7 @@ function czDay(at: string | null | undefined): string | null {
   return isNaN(d.getTime()) ? null : CZ_DAY.format(d).replace(/\s+/g, " ");
 }
 
-/** „Připravil(a) P. Obchodník · Schválil J. Semorád · 23. 10. 2026“ (autor vynechán, když schválil sám). */
+/** „Připravil(a) P. Obchodník · Schválil J. Příkladný · 23. 10. 2026“ (autor vynechán, když schválil sám). */
 export function approvedStampText(author: string | null, approver: string | null, at: string | null): string {
   const parts: string[] = [];
   const a = author?.trim() || null;
@@ -1996,7 +1996,7 @@ export function approvedStampText(author: string | null, approver: string | null
 export function quoteApprovalFlag(
   quotes: readonly QuoteFacts[],
   people?: { author: string | null; approver: string | null; at: string | null } | null,
-  /** 31. 10.: schvalovatelé (ne super admin) — text „čeká na schválení (V. Volný nebo super admin)“. */
+  /** 31. 10.: schvalovatelé (ne super admin) — text „čeká na schválení (V. Vzorný nebo super admin)“. */
   approvers?: readonly QuoteApprover[] | null,
 ): QuoteApprovalFlag | null {
   const open = quotes.filter((q) => quoteAwaitsApproval(q));

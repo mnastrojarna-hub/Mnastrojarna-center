@@ -5,6 +5,9 @@
  */
 import { concentricRadii, pickRadius } from "../w25cli16/callout-circle";
 import { tr } from "../i18n";
+import { leaderDims } from "../w26pohyb/ref-callouts";
+import { labelName, ownViewScales, VIEW_LABEL } from "../w26pohyb/ref-views";
+import { frameZoneTexts, toleranceFrames } from "../w26pohyb/ref-frames";
 // druhy entit 2D modelu (křivky, obálky vložení…) – v aplikaci se jinak registrují až s otevřením 2D výkresu
 import "../draft/index";
 import { cBox } from "../draft/curves";
@@ -152,6 +155,9 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
       for (const u of tab.used) tableTexts.add((u as unknown as { __t: TextItem }).__t);
     }
   }
+  // vlna 26 N20-01: čísla a písmena zón rámečku nejsou kóty, počty ani pozice
+  const zones = frameZoneTexts(texts, geom, sheets);
+  for (const t of zones) tableTexts.add(t);
   const inTable = (p: Vec2) => tableBoxes.some((b) => inBox(p, b, 0.5));
 
   // ── pozice (balónky): ACMBALLOON + značky dílu ACMPARTREF; obecně kružnice s číslem uvnitř ──
@@ -332,9 +338,20 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
       .trim();
     symbols.push({ kind: "fcf", sheet: sheetOf(x.p), text, at: x.p });
   }
-  const labelRe = /^([A-Z])\s*[-–—]\s*\1$|^(POHLED|ŘEZ|REZ|DETAIL|VIEW|SECTION|ANSICHT|SCHNITT|PŮDORYS|NÁRYS|BOKORYS)\b/i;
+  // vlna 26 N20-02: rámečky tolerancí a základny kreslené čarami (PDF, rozložené DXF) – dřív než délkové kóty
+  const boxed = toleranceFrames(texts, geom, (t) => tableTexts.has(t) || inTable(t.p));
+  for (const f of boxed.frames) {
+    symbols.push({ kind: "fcf", sheet: sheetOf(f.at), text: f.text, at: f.at });
+    for (const t of f.texts) tableTexts.add(t);
+  }
+  for (const d of boxed.datums) {
+    symbols.push({ kind: "datum", sheet: sheetOf(d.at), text: d.text, at: d.at });
+    tableTexts.add(d.t);
+  }
+  const labelRe = VIEW_LABEL;
   for (const t of texts) if (!t.acm && !t.attrib && labelRe.test(t.s.trim())) symbols.push({ kind: "label", sheet: sheetOf(t.p), text: t.s.trim(), at: t.p });
   for (const t of texts) if (!t.acm && /^R[az]\s*\d+(?:[.,]\d+)?$/i.test(t.s.trim())) symbols.push({ kind: "roughness", sheet: sheetOf(t.p), text: t.s.trim().replace(/^R[az]\s*/i, ""), at: t.p });
+  const viewLabels: { sheet: number; text: string; at: Vec2; view?: string }[] = [];
   for (const sym of symbols) {
     if (sym.kind !== "label") continue;
     let best: RefView | undefined;
@@ -348,7 +365,10 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
       }
     }
     const u = sheetN(sym.sheet)?.unitPerMm ?? 1;
-    if (best && bd <= 25 * u && !best.label) best.label = sym.text.replace(/\s+/g, "");
+    if (best && bd <= 25 * u && !best.label) {
+      best.label = labelName(sym.text) || sym.text.replace(/\s+/g, "");
+      viewLabels.push({ sheet: sym.sheet, text: sym.text, at: sym.at, view: best.id });
+    }
   }
 
   // ── razítka ──
@@ -449,7 +469,7 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
   }
   // výkres bez entit kót (PDF, rozložené kóty): číselné texty u rovnoběžné kótovací čáry → kóta s délkou čáry;
   // měřítko listu = medián poměru délka / text, rozpor = text, který s tímto měřítkem nesedí
-  const skipDimText = (t: TextItem) => tableTexts.has(t) || inTable(t.p) || labelRe.test(t.s.trim());
+  const skipDimText = (t: TextItem) => tableTexts.has(t) || titleTexts.has(t) || inTable(t.p) || labelRe.test(t.s.trim());
   if (!dims.length) dims.push(...textDims(texts, geom, sheets, sheetOf, viewOf, skipDimText));
   else {
     // výkres s entitami DIMENSION (vlna 24 kolo 4 – i export MN CAD): popisy děr s odkazem jsou dál texty → kóty průměru;
@@ -462,8 +482,10 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
       const { _r, _rs, ...c } = d;
       if (k) {
         if (_rs) c.raw = r6(2 * pickRadius(_rs, k, c.value!, _r)); // kolo 16 CLI16-12: soustředné kružnice zahloubení
-        c.measured = r6(c.raw! / k);
-        c.check = checkDimText({ text: `Ø${c.value}`, value: c.value, decimals: c.decimals }, c.measured);
+        if (!c.thread) {
+          c.measured = r6(c.raw! / k);
+          c.check = checkDimText({ text: `Ø${c.value}`, value: c.value, decimals: c.decimals }, c.measured);
+        }
       }
       const v = viewOf(c.center!, c.sheet);
       if (v) c.view = v;
@@ -515,6 +537,9 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
     } else v.scaleFrom = "default";
   }
 
+  // vlna 26 N21-01: řez / detail s vlastním měřítkem (PDF – kóty DWG / DXF nesou měřítko samy)
+  if (!model.entities.some((e) => e.type === "dimension")) ownViewScales(views, dims, sheets, texts, viewLabels);
+
   // ── díry: normálie STDPART2D (druh, norma, označení, pohled) a kružnice pohledů ──
   const holes: RefHole[] = [];
   for (const a of acm.filter((x) => x.cls === "STDPART2D")) {
@@ -553,7 +578,7 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
 
   // ── rozpory ──
   const contradictions: RefContradiction[] = [];
-  for (const d of dims) if (d.check === "mismatch") contradictions.push({ kind: "dim-text", sheet: d.sheet, text: tr("kóta {0} ukazuje {1}, geometrie {2}", d.id, d.text, d.measured ?? "?"), at: d.at });
+  for (const d of dims) if (d.check === "mismatch" && !d.uncertain) contradictions.push({ kind: "dim-text", sheet: d.sheet, text: tr("kóta {0} ukazuje {1}, geometrie {2}", d.id, d.text, d.measured ?? "?"), at: d.at });
   const norm = (s?: string) => (s ?? "").replace(/[Ø∅]|%%c/gi, "D").replace(/\s+/g, "").replace(/,/g, ".").replace(/[x×]/gi, "*").toUpperCase();
   const nums = (s?: string) => (norm(s).match(/\d+(?:\.\d+)?/g) ?? []).map(Number).sort((a, b) => a - b).join("*");
   const allRows = boms.flatMap((b) => b.rows);
@@ -604,15 +629,18 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
     for (let i = 0; i + 1 < a.strs.length; i++) if (KEYS.test(a.strs[i]) && !KEYS.test(a.strs[i + 1]) && !/^_/.test(a.strs[i + 1])) attrs[a.strs[i]] = a.strs[i + 1];
     if (Object.keys(attrs).length) bomData.push({ h: a.h, attrs });
   }
-  return { name: o.name, format: o.format, ...(o.version ? { version: o.version } : {}), sheets, views, dims, holes, boms, balloons, titles, notes, symbols, contradictions, bomData, skipped: o.skipped ?? {}, ms: Date.now() - t0 };
+  return { name: o.name, format: o.format, ...(o.version ? { version: o.version } : {}), sheets, views, dims, holes, boms, balloons, titles, notes, symbols, contradictions, bomData, ...(zones.size ? { zones: zones.size } : {}), skipped: o.skipped ?? {}, ms: Date.now() - t0 };
 }
 
 /** kóty z textů (výkres bez entit kót – PDF): text s číslem u rovnoběžné čáry, změřeno = délka čáry / měřítko listu */
 function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheetOf: (p: Vec2) => number, viewOf: (p: Vec2, sheet: number) => string | undefined, skipText: (t: TextItem) => boolean): RefDim[] {
   const lines = geom.filter((g) => g.curve.k === "line" && g.lt !== "center").map((g) => g.curve as { k: "line"; a: Vec2; b: Vec2 });
-  const out: (RefDim & { _ratio?: number })[] = [];
+  const out: (RefDim & { _ratio?: number; _loose?: boolean })[] = [];
+  // vlna 26 N20-02: poloměr s odkazem, úhel a sražení – dřív než hledání rovnoběžné kótovací čáry
+  const led = leaderDims(texts, geom, sheetOf, skipText);
+  const ledIds = new Set(led.map((x) => x.dim.id));
   for (const t of texts) {
-    if (t.attrib || t.acm || skipText(t)) continue;
+    if (t.attrib || t.acm || skipText(t) || ledIds.has(t.top)) continue;
     const s = t.s.trim();
     // jen text, který vypadá jako kóta (ne měřítko 1:2, datum, číslo výkresu)
     if (s.length > 28 || !/^(\d+\s*[x×*]\s*)?\(?\s*[ØR∅]?\s*\d+(?:[.,]\d+)?\s*(?:[A-Za-z]{1,2}\d{1,2}(?:\/[a-z]{1,2}\d{1,2})?|±\s*[\d.,]+|[+-]\s*[\d.,]+(?:\s*[+-]\s*[\d.,]+)?|°)?\s*\)?$/.test(s)) continue;
@@ -624,6 +652,11 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     const wlen = 0.6 * t.h * s.length;
     const c: Vec2 = [t.p[0] + u[0] * wlen * 0.5 + nrm[0] * t.h * 0.5, t.p[1] + u[1] * wlen * 0.5 + nrm[1] * t.h * 0.5];
     let best: { a: Vec2; b: Vec2; d: number; L: number } | null = null;
+    // vlna 26 N21-01: čára s vynášecími čarami na obou koncích a s délkou podle textu (měřítko listu) má přednost před
+    // nahodilou bližší čárou (středová značka, police popisu vedle čísla)
+    let exact: { a: Vec2; b: Vec2; d: number; L: number } | null = null;
+    const shT = sheets.find((x) => x.n === sheetOf(t.p));
+    const kT = shT?.scaleValue !== undefined ? shT.scaleValue * shT.unitPerMm : undefined;
     for (const l of lines) {
       const dx = l.b[0] - l.a[0];
       const dy = l.b[1] - l.a[1];
@@ -635,20 +668,23 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
       const d = Math.abs((c[0] - l.a[0]) * (dy / L) - (c[1] - l.a[1]) * (dx / L));
       if (d > 2.5 * t.h) continue;
       if (!best || d < best.d) best = { a: l.a, b: l.b, d, L };
+      if (kT && Math.abs(L / kT - info.value) <= 0.005 * info.value + 1e-3 && (!exact || d < exact.d) && extOrigin(l.a, l.b, lines) !== l.a && extOrigin(l.b, l.a, lines) !== l.b) exact = { a: l.a, b: l.b, d, L };
     }
+    if (exact) best = exact;
     if (!best) continue;
     const sheet = sheetOf(t.p);
     // kolo 4 (REG-1-4, K2-3): body kóty = začátky vynášecích čar (rozložená kóta – export MN CAD, PDF), ne konce kótovací
     // čáry – jinak se body předlohy v modelu nenajdou (rozteč děr „nemodelováno“, celková délka „bod mimo pohled“)
     const p1 = extOrigin(best.a, best.b, lines);
     const p2 = extOrigin(best.b, best.a, lines);
-    out.push({ id: t.top, sheet, kind: "text", text: info.text, value: info.value, decimals: info.decimals, raw: r6(best.L), ...(info.tol ? { tol: info.tol } : {}), ...(info.fit ? { fit: info.fit } : {}), ...(info.reference ? { reference: true } : {}), ...(info.dia ? { dia: true } : {}), ...(info.radius ? { radius: true } : {}), ...(info.count ? { count: info.count } : {}), at: t.p, p1, p2, dirDeg: (Math.atan2(best.b[1] - best.a[1], best.b[0] - best.a[0]) * 180) / Math.PI, check: "none", _ratio: best.L / info.value });
+    out.push({ id: t.top, sheet, kind: "text", text: info.text, value: info.value, decimals: info.decimals, raw: r6(best.L), ...(info.tol ? { tol: info.tol } : {}), ...(info.fit ? { fit: info.fit } : {}), ...(info.reference ? { reference: true } : {}), ...(info.dia ? { dia: true } : {}), ...(info.radius ? { radius: true } : {}), ...(info.count ? { count: info.count } : {}), at: t.p, p1, p2, dirDeg: (Math.atan2(best.b[1] - best.a[1], best.b[0] - best.a[0]) * 180) / Math.PI, check: "none", _ratio: best.L / info.value, _loose: p1 === best.a && p2 === best.b });
   }
   const callouts = holeCallouts(texts, geom, sheetOf, skipText, (id) => out.some((d) => d.id === id));
   for (const sh of sheets) {
     const ds = out.filter((d) => d.sheet === sh.n && d._ratio! > 0);
     if (!ds.length) continue;
-    const rs = ds.map((d) => d._ratio!).sort((a, b) => a - b);
+    const firm = ds.filter((d) => !d._loose);
+    const rs = (firm.length >= 3 ? firm : ds).map((d) => d._ratio!).sort((a, b) => a - b);
     // k = jednotky výkresu na 1 mm skutečné velikosti (měřítko listu × jednotky listu), jinak medián poměrů
     const k = sh.scaleValue !== undefined ? sh.scaleValue * sh.unitPerMm : rs[Math.floor(rs.length / 2)];
     if (sh.scaleValue === undefined && rs.length >= 3) {
@@ -659,18 +695,36 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     for (const d of ds) {
       d.measured = r6(d.raw! / k);
       d.check = checkDimText({ text: d.text, value: d.value, decimals: d.decimals }, d.measured);
+      // N20-01: rovnoběžná čára bez vynášecích čar (ani jeden konec) a s jinou délkou není doložená kótovací čára – ne rozpor
+      if (d.check === "mismatch" && d._loose) {
+        d.uncertain = true;
+        d.check = "none";
+        delete d.measured;
+      }
       const v = viewOf(d.p1!, d.sheet);
       if (v) d.view = v;
     }
     for (const d of callouts.filter((x) => x.sheet === sh.n)) {
       if (d._rs) d.raw = r6(2 * pickRadius(d._rs, k, d.value!, d._r)); // kolo 16 CLI16-12: soustředné kružnice zahloubení
-      d.measured = r6(d.raw! / k);
-      d.check = checkDimText({ text: `Ø${d.value}`, value: d.value, decimals: d.decimals }, d.measured);
+      if (!d.thread) {
+        d.measured = r6(d.raw! / k);
+        d.check = checkDimText({ text: `Ø${d.value}`, value: d.value, decimals: d.decimals }, d.measured);
+      }
       const v = viewOf(d.center!, d.sheet);
       if (v) d.view = v;
     }
   }
-  return [...out.map(({ _ratio, ...d }) => (void _ratio, d)), ...callouts.map(({ _r, _rs, ...d }) => (void _r, void _rs, d))];
+  for (const { dim: d, r } of led) {
+    const sh = sheets.find((x) => x.n === d.sheet);
+    const k = sh?.scaleValue !== undefined ? sh.scaleValue * sh.unitPerMm : undefined;
+    if (r !== undefined && k) {
+      d.measured = r6(r / k);
+      d.check = checkDimText({ text: d.text, value: d.value, decimals: d.decimals }, d.measured);
+    }
+    const v = viewOf(d.center ?? d.at, d.sheet);
+    if (v) d.view = v;
+  }
+  return [...led.map((x) => x.dim), ...out.map(({ _ratio, _loose, ...d }) => (void _ratio, void _loose, d)), ...callouts.map(({ _r, _rs, ...d }) => (void _r, void _rs, d))];
 }
 
 /**
@@ -687,10 +741,14 @@ function holeCallouts(texts: TextItem[], geom: GeomItem[], sheetOf: (p: Vec2) =>
   for (const t of texts) {
     if (t.attrib || t.acm || skipText(t)) continue;
     const s = t.s.trim();
-    const m = /^(?:(\d+)\s*[x×*]\s*)?[Ø∅⌀]\s*(\d+(?:[.,]\d+)?)(?:\s+(?:skrz|thru|durch|H\d{1,2}|[A-Za-z]{1,2}\d{1,2}|↧\s*[\d.,]+|[⌴⌵].*|hl(?:\.|oubka)?\s*[\d.,]+))*\s*$/i.exec(s);
+    // vlna 26 N20-02: i uložení a úchylky bez mezery („Ø16H7 skrz“, „Ø8 ±0,02“) a závit („2× M8-6H skrz“)
+    const m = CALLOUT.exec(s);
     if (!m || taken(t.top)) continue;
-    const value = parseFloat(m[2].replace(",", "."));
+    const size = m[2] ?? m[3];
+    const value = parseFloat(size.replace(",", "."));
     if (!(value > 0)) continue;
+    const thread = m[2] === undefined ? `M${m[3].replace(",", ".")}${m[4] ? `x${m[4].replace(",", ".")}` : ""}` : undefined;
+    const info = thread ? undefined : parseDimText(s.replace(/\s*(?:skrz|thru|through|durch|[⌴⌵↧]).*$/i, ""));
     const box = { x0: t.p[0] - t.h, x1: t.p[0] + 0.7 * t.h * s.length + t.h, y0: t.p[1] - t.h, y1: t.p[1] + 2 * t.h };
     const nearBox = (p: Vec2) => p[0] >= box.x0 && p[0] <= box.x1 && p[1] >= box.y0 && p[1] <= box.y1;
     let hit: { c: Vec2; r: number } | undefined;
@@ -716,7 +774,7 @@ function holeCallouts(texts: TextItem[], geom: GeomItem[], sheetOf: (p: Vec2) =>
     const sheet = sheetOf(t.p);
     const count = m[1] ? parseInt(m[1], 10) : undefined;
     const rs = concentricRadii(hit, circles);
-    callouts.push({ id: t.top, sheet, kind: "diameter", text: s, value, decimals: (m[2].split(/[.,]/)[1] ?? "").length, raw: r6(2 * hit.r), dia: true, ...(count && count > 1 ? { count } : {}), at: t.p, center: hit.c, p2: [hit.c[0] + hit.r, hit.c[1]], check: "none", _r: hit.r, ...(rs.length > 1 ? { _rs: rs } : {}) });
+    callouts.push({ id: t.top, sheet, kind: "diameter", text: s, value, decimals: (size.split(/[.,]/)[1] ?? "").length, raw: r6(2 * hit.r), ...(thread ? { thread } : { dia: true }), ...(info?.fit ? { fit: info.fit } : {}), ...(info?.tol ? { tol: info.tol } : {}), ...(count && count > 1 ? { count } : {}), at: t.p, center: hit.c, p2: [hit.c[0] + hit.r, hit.c[1]], check: "none", _r: hit.r, ...(rs.length > 1 ? { _rs: rs } : {}) });
   }
   return callouts;
 }
@@ -730,6 +788,8 @@ function extOrigin(e: Vec2, o: Vec2, lines: { a: Vec2; b: Vec2 }[]): Vec2 {
   const L = Math.hypot(o[0] - e[0], o[1] - e[1]) || 1;
   const u: Vec2 = [(o[0] - e[0]) / L, (o[1] - e[1]) / L];
   let best: { p: Vec2; len: number } | null = null;
+  // vlna 26 N21-01: vynášecí čáry více kót nad sebou leží v jedné přímce – vlastní je ta, která končí přesahem u kótovací čáry
+  let own: { p: Vec2; len: number } | null = null;
   for (const l of lines) {
     const dx = l.b[0] - l.a[0];
     const dy = l.b[1] - l.a[1];
@@ -746,9 +806,13 @@ function extOrigin(e: Vec2, o: Vec2, lines: { a: Vec2; b: Vec2 }[]): Vec2 {
     const len = Math.max(da, db);
     if (len < 1) continue;
     if (!best || len > best.len) best = { p: far, len };
+    if (Math.min(da, db) <= 3.5 && len > Math.min(da, db) + 0.2 && (!own || len > own.len)) own = { p: far, len };
   }
-  return best ? best.p : e;
+  return own?.p ?? best?.p ?? e;
 }
+
+/** popis díry: [počet×] Ø číslo / M závit[×stoupání], za ním uložení, úchylky, třída závitu, skrz, hloubka, zahloubení */
+const CALLOUT = /^(?:(\d+)\s*[x×*]\s*)?(?:[Ø∅⌀]\s*(\d+(?:[.,]\d+)?)|M(\d+(?:[.,]\d+)?)(?:\s*[x×]\s*(\d+(?:[.,]\d+)?))?)(?:\s*(?:skrz|thru|through|durch|LH|-?\s*\d[gGhH](?:\s*\d[gGhH])?|[A-Za-z]{1,2}\d{1,2}|±\s*[\d.,]+|[+−-]\s*[\d.,]+(?:\s*\/?\s*[+−-]?\s*[\d.,]+)?|\([^()]*\)|↧\s*[\d.,]+|[⌴⌵].*|hl(?:\.|oubka)?\s*[\d.,]+))*\s*$/i;
 
 /** popisky polí razítka (cs / en / de) – text razítka bez atributů (export MN CAD, PDF) */
 const TITLE_LABEL = /^(?:Název|Nazev|Title|Benennung|Číslo výkresu|Cislo vykresu|Drawing No\.?|Zeichnungsnummer|Materiál|Material|Werkstoff|Hmotnost|Mass|Weight|Gewicht|Měřítko|Meritko|Scale|Maßstab|Formát|Format|Kreslil|Drawn|Gezeichnet|Datum|Date|Rev\.?|Revize|Revision|Schválil|Approved|Kontroloval|Checked|Polotovar|Stock|Počet|Qty|Hrany|Edges|Nepředepsané tolerance|General tolerances?|Obecná drsnost|General roughness|Tepelné zpracování|Heat treatment|Tvrdost|Hardness|Povrchová úprava|Surface treatment|Zákazník|Customer|Projekt|Project|Promítání|Projection)\s*:?$/i;

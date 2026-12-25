@@ -16,7 +16,7 @@ import type { BatchSortModel } from "@/lib/jobs/capture-batch-types";
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 
 function loadEnv(): Record<string, string> {
   const file = path.resolve(process.cwd(), ".local-supabase/env");
@@ -129,7 +129,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky 2 ↔ lokální Supabase (termín z n
     const env = loadEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
     const { data: profiles } = await db.from("profiles").select("id, email");
     const by = (email: string) => (profiles ?? []).find((p) => p.email === email)!;
@@ -149,7 +149,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky 2 ↔ lokální Supabase (termín z n
       await db.from("orders").delete().in("id", ids);
     }
     await db.from("quotes").delete().like("number", "NAB-ITD-9%").gte("created_at", startedAt);
-    await db.from("drawings").delete().in("drawing_number", ["ITD-916-A", "F00N603W84"]).gte("created_at", startedAt);
+    await db.from("drawings").delete().in("drawing_number", ["ITD-916-A", "X00N900W84"]).gte("created_at", startedAt);
     for (const [entity, col] of [["orders", "number"]] as const) {
       const { data } = await db.from("audit_log").select("id").eq("entity", entity).like(`diff->row->>${col}`, `${TAG}%`).limit(1000);
       const aid = ((data ?? []) as { id: number }[]).map((r) => r.id);
@@ -167,13 +167,13 @@ describe.skipIf(!ENABLED)("Pravidla dávky 2 ↔ lokální Supabase (termín z n
   it("jednodokladový tok: objednávka bez termínu k zakázce s naší nabídkou v systému (4 týdny) → termín z nabídky", async () => {
     h.user = admin;
     const { data: job, error } = await db.from("orders").insert({
-      number: `${TAG}-Q1`, title: `${TAG} Q1`, status: "nabidka", customer_id: STROJMETAL,
+      number: `${TAG}-Q1`, title: `${TAG} Q1`, status: "nabidka", customer_id: FIKTOMETAL,
     } as never).select("id").single();
     if (error || !job) throw new Error(error?.message ?? "insert");
     const jobId = (job as { id: string }).id;
     jobIds.add(jobId);
     const { error: qe } = await db.from("quotes").insert({
-      number: "NAB-ITD-915", job_id: jobId, customer_id: STROJMETAL, status: "odeslano", delivery_terms: "Dodací lhůta 4 týdny od objednávky",
+      number: "NAB-ITD-915", job_id: jobId, customer_id: FIKTOMETAL, status: "odeslano", delivery_terms: "Dodací lhůta 4 týdny od objednávky",
     } as never);
     if (qe) throw new Error(qe.message);
     const res = await s.analyzeCapture({ files: [await upload(`${TAG}__objednavka_zakaznik-g15.png`, png(21), "image/png")] });
@@ -212,15 +212,15 @@ describe.skipIf(!ENABLED)("Pravidla dávky 2 ↔ lokální Supabase (termín z n
   it("dávka: zakázka jen s DOKLADEM naší nabídky (5 týdnů od potvrzení) + objednávka „ks dle výkresu“ + výkres → termín, počet i název", async () => {
     h.user = admin;
     const { data: job, error } = await db.from("orders").insert({
-      number: `${TAG}-Q2`, title: `${TAG} Q2`, status: "nabidka", customer_id: STROJMETAL,
+      number: `${TAG}-Q2`, title: `${TAG} Q2`, status: "nabidka", customer_id: FIKTOMETAL,
     } as never).select("id").single();
     if (error || !job) throw new Error(error?.message ?? "insert");
     const jobId = (job as { id: string }).id;
     jobIds.add(jobId);
     await db.from("order_items").insert({ order_id: jobId, position: 0, drawing_number: "ITD-916-A", name: "Pouzdro", quantity: 1, unit: "ks" } as never);
     const { error: fe } = await db.from("job_files").insert({
-      job_id: jobId, kind: "nabidka", filename: "nabidka-137.pdf", storage_path: `zakazky/${jobId}/nabidka-137.pdf`, title: "Nabídka 137/026",
-      ai_extracted: { docKind: "nabidka", issuer: "my", documentNumber: "137/026", deliveryTerms: "dodací lhůta 5 týdnů od potvrzení objednávky", items: [] },
+      job_id: jobId, kind: "nabidka", filename: "nabidka-837.pdf", storage_path: `zakazky/${jobId}/nabidka-837.pdf`, title: "Nabídka 837/026",
+      ai_extracted: { docKind: "nabidka", issuer: "my", documentNumber: "837/026", deliveryTerms: "dodací lhůta 5 týdnů od potvrzení objednávky", items: [] },
     } as never);
     if (fe) throw new Error(fe.message);
     const batch = await analyze([
@@ -232,11 +232,11 @@ describe.skipIf(!ENABLED)("Pravidla dávky 2 ↔ lokální Supabase (termín z n
     if (!r.ok) throw new Error(r.error);
     expect(r.review.groups).toHaveLength(1);
     const g = r.review.initial.groups[0];
-    // číslo vyfocené nabídky (doklad zakázky) páruje objednávku „dle nabídky 137/026"
+    // číslo vyfocené nabídky (doklad zakázky) páruje objednávku „dle nabídky 837/026"
     expect(g.job.targetKey).toBe(jobId);
     expect(g.job.fields.customerRequiredDate).toBe("2026-11-25");
     expect(g.job.fields.dueDate).toBe("2026-11-25");
-    expect(r.review.groups[0].fieldSources.customerRequiredDate?.label).toBe("z nabídky 137/026 v systému (5 týdnů od potvrzení objednávky → 25. 11. 2026)");
+    expect(r.review.groups[0].fieldSources.customerRequiredDate?.label).toBe("z nabídky 837/026 v systému (5 týdnů od potvrzení objednávky → 25. 11. 2026)");
     // „ks dle výkresu" → položka zakázky i výkres 14 ks, název výkresu = název položky
     expect(g.job.merges.find((m) => m.drawingNumber === "ITD-916-A")).toMatchObject({ patch: { quantity: "14" }, override: ["quantity"] });
     const vk = batch.sort.docs.find((d) => d.type === "vykres")!;
@@ -256,13 +256,13 @@ describe.skipIf(!ENABLED)("Pravidla dávky 2 ↔ lokální Supabase (termín z n
     expect(arch).toEqual({ quantity: 14, title: "Pouzdro" });
   }, 120_000);
 
-  it("produkční případ: objednávka 8000060875/GPO84339 + výkres + STEP + fotka + naše nabídka 136/026 → JEDNA zakázka", async () => {
+  it("produkční případ: objednávka 8099990875/VZO90339 + výkres + STEP + fotka + naše nabídka 836/026 → JEDNA zakázka", async () => {
     h.user = admin;
-    const step = Buffer.from("ISO-10303-21;\nHEADER;\nFILE_NAME('EM72231CJ0000.stp');\nENDSEC;\nDATA;\n#1=PRODUCT('EM72231CJ0000','EM72231CJ0000','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n");
+    const step = Buffer.from("ISO-10303-21;\nHEADER;\nFILE_NAME('XM90001CJ0000.stp');\nENDSEC;\nDATA;\n#1=PRODUCT('XM90001CJ0000','XM90001CJ0000','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n");
     const batch = await analyze([
       await upload(`${TAG}__objednavka_zakaznik-g11.png`, png(31), "image/png"),
       await upload(`${TAG}__vykres-g11.png`, png(32), "image/png"),
-      await upload(`${TAG}-EM72231CJ0000.step`, step, "application/step"),
+      await upload(`${TAG}-XM90001CJ0000.step`, step, "application/step"),
       await upload(`${TAG}__foto.png`, png(33), "image/png"),
       await upload(`${TAG}__nabidka_my-g11.png`, png(34), "image/png"),
     ]);
@@ -281,22 +281,22 @@ describe.skipIf(!ENABLED)("Pravidla dávky 2 ↔ lokální Supabase (termín z n
     expect(res.groups).toHaveLength(1);
     const jobId = res.groups[0].jobId!;
     const { data: row } = await db.from("orders").select("status, customer_id, customer_order_number, customer_required_date").eq("id", jobId).single();
-    expect(row).toMatchObject({ status: "objednavka", customer_id: STROJMETAL, customer_order_number: "8000060875/GPO84339", customer_required_date: "2026-11-17" });
+    expect(row).toMatchObject({ status: "objednavka", customer_id: FIKTOMETAL, customer_order_number: "8099990875/VZO90339", customer_required_date: "2026-11-17" });
     const { data: files } = await db.from("job_files").select("kind, title, ai_extracted").eq("job_id", jobId);
     const kinds = ((files ?? []) as { kind: string }[]).map((f) => f.kind).sort();
     expect(kinds).toEqual(["foto", "model_3d", "nabidka", "objednavka", "vykres"]);
     const quoteFile = ((files ?? []) as { kind: string; ai_extracted: { documentNumber?: string } | null }[]).find((f) => f.kind === "nabidka");
-    expect(quoteFile?.ai_extracted?.documentNumber).toBe("136/026");
-    // číslo naší nabídky je k zakázce: další doklad „dle nabídky 136/026" se k ní spáruje
+    expect(quoteFile?.ai_extracted?.documentNumber).toBe("836/026");
+    // číslo naší nabídky je k zakázce: další doklad „dle nabídky 836/026" se k ní spáruje
     const { getMatchingCandidates } = await import("@/lib/data/jobs");
     const cand = (await getMatchingCandidates()).jobs.find((j) => j.id === jobId);
-    expect(cand?.quoteNumbers).toContain("136/026");
+    expect(cand?.quoteNumbers).toContain("836/026");
     const vk = ((files ?? []) as { kind: string; title: string; ai_extracted: { quantity: number; title: string } }[]).find((f) => f.kind === "vykres")!;
     expect(vk.ai_extracted).toMatchObject({ quantity: 120, title: "Těleso ventilu" });
     const { data: items } = await db.from("order_items").select("drawing_number, name, quantity").eq("order_id", jobId);
-    expect(items).toEqual([{ drawing_number: "F00N603W84", name: "Těleso ventilu", quantity: 120 }]);
+    expect(items).toEqual([{ drawing_number: "X00N900W84", name: "Těleso ventilu", quantity: 120 }]);
     // žádná druhá zakázka z té nabídky
-    const { count } = await db.from("job_files").select("id", { count: "exact", head: true }).eq("ai_extracted->>documentNumber", "136/026").neq("job_id", jobId);
+    const { count } = await db.from("job_files").select("id", { count: "exact", head: true }).eq("ai_extracted->>documentNumber", "836/026").neq("job_id", jobId);
     expect(count).toBe(0);
   }, 180_000);
 });

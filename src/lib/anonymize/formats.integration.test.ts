@@ -81,9 +81,9 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace — všechny formáty ↔ lokální
     salesId = await profileId(svc, DEMO.sales.email);
     runner = await import("./runner");
     share = await import("./share");
-    pdf = (await makeVectorDrawing({ company: "Strojmetal a.s." })).pdf;
+    pdf = (await makeVectorDrawing({ company: "Fiktometal a.s." })).pdf;
     localSql("update automation_settings set mode = 'full', enabled = true where module = 'drawing_anonymize'");
-    const { data: c, error: ce } = await svc.from("customers").insert({ name: `E2E-FMT ${STAMP} Strojmetal a.s.`, email: "jan.dvorak@strojmetal.cz", contact_person: "Ing. Jan Dvořák" }).select("id").single();
+    const { data: c, error: ce } = await svc.from("customers").insert({ name: `E2E-FMT ${STAMP} Fiktometal a.s.`, email: "jan.dvorak@fiktometal.test", contact_person: "Ing. Jan Dvořák" }).select("id").single();
     if (ce) throw new Error(ce.message);
     customerId = (c as { id: string }).id;
     const { data: j, error } = await svc.from("orders").insert({ number: `Z-E2E-FMT-${STAMP}`, title: "E2E formáty", source: "manual", status: "poptavka", customer_id: customerId }).select("id").single();
@@ -147,9 +147,9 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace — všechny formáty ↔ lokální
   });
 
   it("ZIP: rozbalí se do souborů zakázky, výkresy se anonymizují ve stejném běhu; 3D model ne; DWG uvnitř „nelze“; opakování nic nezdvojí", async () => {
-    const step = strToU8("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((''),'2;1');\nFILE_NAME('D-1.stp','2026-10-29',('Jan Dvorak'),('Strojmetal a.s.'),'x','y','');\nFILE_SCHEMA(('AP214'));\nENDSEC;\nDATA;\n#1=PRODUCT('D-1','Strojmetal hridel','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n");
-    const zip = zipSync({ "Strojmetal/D-1.pdf": pdf, "Strojmetal/D-1.step": step, "Strojmetal/D-1.dwg": new Uint8Array([0x41, 0x43, 1, 2]), "__MACOSX/._D-1.pdf": new Uint8Array([1]) });
-    const z = await addFile("vykresy-strojmetal.zip", zip, "application/zip", { kind: "ostatni" });
+    const step = strToU8("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((''),'2;1');\nFILE_NAME('D-1.stp','2026-10-29',('Jan Dvorak'),('Fiktometal a.s.'),'x','y','');\nFILE_SCHEMA(('AP214'));\nENDSEC;\nDATA;\n#1=PRODUCT('D-1','Fiktometal hridel','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n");
+    const zip = zipSync({ "Fiktometal/D-1.pdf": pdf, "Fiktometal/D-1.step": step, "Fiktometal/D-1.dwg": new Uint8Array([0x41, 0x43, 1, 2]), "__MACOSX/._D-1.pdf": new Uint8Array([1]) });
+    const z = await addFile("vykresy-fiktometal.zip", zip, "application/zip", { kind: "ostatni" });
     expect(z.anon_status).toBe("pending");
     const o = await runQueue([z.id as string]);
     const parent = o.results.find((r) => r.id === z.id)!;
@@ -168,7 +168,7 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace — všechny formáty ↔ lokální
     for (const k of kids) {
       expect(k.origin).toBe("email");
       expect(k.issuer).toBe("zakaznik");
-      expect(String(k.note)).toContain("vykresy-strojmetal.zip");
+      expect(String(k.note)).toContain("vykresy-fiktometal.zip");
     }
     // archiv sám nikdy k dodavateli
     expect(share.pickShareFile((await row(z.id as string)) as never)).toMatchObject({ ok: false, reason: "unsupported" });
@@ -176,7 +176,7 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace — všechny formáty ↔ lokální
     await svc.from("job_files").update({ anon_status: "pending", anon_attempts: 0 }).eq("id", z.id as string);
     const o2 = await runQueue([z.id as string]);
     expect(o2.results.find((r) => r.id === z.id)!.spawned!.sort()).toEqual([...parent.spawned!].sort());
-    const { count } = await svc.from("job_files").select("id", { count: "exact", head: true }).eq("job_id", jobId).ilike("note", "%vykresy-strojmetal.zip%");
+    const { count } = await svc.from("job_files").select("id", { count: "exact", head: true }).eq("job_id", jobId).ilike("note", "%vykresy-fiktometal.zip%");
     expect(count).toBe(3);
   }, 240_000);
 
@@ -184,7 +184,7 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace — všechny formáty ↔ lokální
     const boundary = "b1";
     const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64").replace(/.{76}/g, "$&\r\n");
     const eml = [
-      "From: Ing. Jan Dvořák <jan.dvorak@strojmetal.cz>", "To: info@mnastrojarna.cz", "Subject: Poptavka", "MIME-Version: 1.0",
+      "From: Ing. Jan Dvořák <jan.dvorak@fiktometal.test>", "To: info@mnastrojarna.cz", "Subject: Poptavka", "MIME-Version: 1.0",
       `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=utf-8", "", "Dobry den, posilam vykres.", "",
       `--${boundary}`, "Content-Type: image/png", "Content-Disposition: inline", "Content-ID: <logo>", "Content-Transfer-Encoding: base64", "", b64(new Uint8Array(200).fill(7)), "",
       `--${boundary}`, "Content-Type: application/pdf", 'Content-Disposition: attachment; filename="D-2.pdf"', "Content-Transfer-Encoding: base64", "", b64(pdf), "",
@@ -202,15 +202,15 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace — všechny formáty ↔ lokální
 
   it("HEIC z iPhonu: dekóduje se na serveru, výstup JPEG bez EXIF / GPS; STL a IGES (3D) se neanonymizují; binární DXF projde", async () => {
     const heic = await addFile("IMG_0042.HEIC", new Uint8Array(Buffer.from(HEIC_SAMPLE_B64, "base64")), "image/heic", { kind: "vykres" });
-    const stl = await addFile("Strojmetal_D-1.stl", strToU8("solid Strojmetal_D-1_JDvorak\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n   vertex 1 0 0\n   vertex 0 1 0\n  endloop\n endfacet\nendsolid Strojmetal_D-1_JDvorak\n"), "model/stl", { kind: "model_3d" });
+    const stl = await addFile("Fiktometal_D-1.stl", strToU8("solid Fiktometal_D-1_JDvorak\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n   vertex 1 0 0\n   vertex 0 1 0\n  endloop\n endfacet\nendsolid Fiktometal_D-1_JDvorak\n"), "model/stl", { kind: "model_3d" });
     const line = (d: string, s: string, n: number) => `${d.padEnd(72).slice(0, 72)}${s}${String(n).padStart(7)}`;
-    const iges = [line("Strojmetal a.s. - Jan Dvorak", "S", 1), line("1H,,1H;,4HD-1 ,7HD-1.igs,2HSW,2HSW,32,38,6,308,15,3HD-1,1.,2,2HMM,1,", "G", 1),
-      line("0.01,13H20261029.1012,1E-06,500.,10HJan Dvorak,15HStrojmetal a.s.,11,0;", "G", 2),
+    const iges = [line("Fiktometal a.s. - Jan Dvorak", "S", 1), line("1H,,1H;,4HD-1 ,7HD-1.igs,2HSW,2HSW,32,38,6,308,15,3HD-1,1.,2,2HMM,1,", "G", 1),
+      line("0.01,13H20261029.1012,1E-06,500.,10HJan Dvorak,15HFiktometal a.s.,11,0;", "G", 2),
       line("     116       1       0       0       0       0       0       000000000", "D", 1), line("     116       0       0       1       0                               0", "D", 2),
       `${"116,0.,0.,0.,0,0,0;".padEnd(64)}${"1".padStart(8)}P${"1".padStart(7)}`, line("S      1G      2D      2P      1", "T", 1)].join("\n") + "\n";
     const igs = await addFile("D-1.igs", strToU8(iges), null, { kind: "model_3d" });
     const binDxf = new Uint8Array([...strToU8("AutoCAD Binary DXF\r\n\x1a\0"), 0, 0, ...strToU8("SECTION"), 0, 2, 0, ...strToU8("ENTITIES"), 0,
-      0, 0, ...strToU8("TEXT"), 0, 1, 0, ...strToU8("Strojmetal a.s."), 0, 0, 0, ...strToU8("ENDSEC"), 0, 0, 0, ...strToU8("EOF"), 0]);
+      0, 0, ...strToU8("TEXT"), 0, 1, 0, ...strToU8("Fiktometal a.s."), 0, 0, 0, ...strToU8("ENDSEC"), 0, 0, 0, ...strToU8("EOF"), 0]);
     const dxf = await addFile("D-1.dxf", binDxf, null);
     // 3D modely (STL, IGES) nejsou kandidáti — žádný stav
     expect(stl.anon_status).toBeNull();
@@ -233,7 +233,7 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace — všechny formáty ↔ lokální
 
     const d = await row(dxf.id as string);
     expect(d.anon_status).toBe("done");
-    expect(latin(await output(d))).not.toMatch(/strojmetal/i);
+    expect(latin(await output(d))).not.toMatch(/fiktometal/i);
   }, 240_000);
 
   it("jednorázové zařazení po migraci proběhlo (značka)", () => {

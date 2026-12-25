@@ -101,7 +101,7 @@ Legenda: ✅ splněno a ověřeno · 🟡 částečně / čeká na podklady · �
 | 2 | Slogan „Váš partner ve strojírenství“ | ✅ | všude vč. razítka výkresu |
 | 3 | Logo zachovat, oživit (glow/animace) | ✅ | `components/logo.tsx` – animace pásů štítu |
 | 4 | Obsah fakticky z původního webu, ale NE kopírovat (strojový park, služby přepsat) | ✅ | přepsáno; fráze „od polotovaru k protokolu“ se v textech už nevyskytuje (0×) |
-| 5 | Noví kolegové Šponer (technolog) a Volný (obchod) | ✅ | Volný = primární kontakt, Semorád odstraněn |
+| 5 | Noví kolegové Šponer (technolog) a Volný (obchod) | ✅ | Volný = primární kontakt, dřívější kontakt odstraněn |
 | 6 | Jen B2B, min. 50 000 Kč, bez telefonátů obchodníků/důchodců | ✅ | štítek min. zakázky, texty cílí na firmy; formulář zrušen (e-mail Volnému) |
 | 7 | Top SEO | 🟡 | metadata, JSON-LD, sitemap, hreflang ✅; SEO analýza + zacílení (údržba/vývoj/konsignace) ✅; Lighthouse: SEO 100, desktop 99, mobil úvod 72 (LCP = obrázek fotostěny přes `/_next/image` bez CDN – na Vercelu rychlejší). Zbývá: Google Business Profile, Search Console po nasazení, případovky s čísly |
 | 8 | Ambice „největší nástrojárna v ČR“ v tónu webu | ✅ | manifest, claim „Vyrobíme, co ostatní odmítli“ – **čeká na vaše potvrzení claimu** |
@@ -115,7 +115,7 @@ Legenda: ✅ splněno a ověřeno · 🟡 částečně / čeká na podklady · �
 | 16 | Reálné popisy reálných zakázek | 🟡 | struktura připravena (`cases.ts`: brief/solution/result), **0 z 10 vyplněno – potřebuji vaše texty** |
 | 17 | Fotky týmu | 🟡 | `public/team/` prázdné – **potřebuji fotky Volný, Šponer** |
 | 18 | Potvrzení: jména klientů v hero (Bosch Powertrain, Rimowa, Valeo, Edscha), „platíte až při odběru“ u konsignace | 🟡 | **čeká na vaše ANO/NE** |
-| 19 | Zrušit formulář, Volný primární kontakt, Semorád pryč, push | ✅ | |
+| 19 | Zrušit formulář, Volný primární kontakt, dřívější pryč, push | ✅ | |
 | 20 | Náhled webu bez nasazení | ✅ | videa + snímky poslány; lokální spuštění popsáno |
 
 ### Mnástrojárna CAD

@@ -27,11 +27,11 @@ async function drawingPdf(no) {
   const tbx = W - 540, tby = 20;
   p.drawRectangle({ x: tbx, y: tby, width: 520, height: 170, borderColor: rgb(0, 0, 0), borderWidth: 1 });
   const t = (s, x, y, size = 8, f = helv) => p.drawText(s, { x, y, size, font: f, color: rgb(0, 0, 0) });
-  t("STROJMETAL a.s.", tbx + 50, tby + 150, 12, bold);
+  t("FIKTOMETAL a.s.", tbx + 50, tby + 150, 12, bold);
   t("Kreslil:", tbx + 5, tby + 122, 7); t("J. Novak", tbx + 50, tby + 122);
   t("Material:", tbx + 265, tby + 92, 7); t("1.4301", tbx + 305, tby + 92);
   t("Cislo vykresu:", tbx + 5, tby + 30, 7); t(no, tbx + 135, tby + 28, 14, bold);
-  t("C:\\Projekty\\Strojmetal\\" + no + ".dwg", 30, 26, 6);
+  t("C:\\Projekty\\Fiktometal\\" + no + ".dwg", 30, 26, 6);
   p.drawRectangle({ x: 200, y: 360, width: 420, height: 120, borderColor: rgb(0, 0, 0), borderWidth: 0.7 });
   t("420 ±0,1", 390, 334, 9);
   return new Uint8Array(await doc.save());

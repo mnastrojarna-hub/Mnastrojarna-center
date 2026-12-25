@@ -122,7 +122,7 @@ describe("výjimky v toku — akce", () => {
 describe("výjimky v toku — párování objednávky k zakázce vyráběné bez ní", () => {
   it("objednávka téhož zákazníka se přiřadí zakázce, která na ni čeká (bez čísla objednávky)", () => {
     const base = {
-      title: "", createdAt: "2026-09-01T00:00:00Z", customerName: "Strojmetal", customerIco: null, customerDic: null, customerEmails: [],
+      title: "", createdAt: "2026-09-01T00:00:00Z", customerName: "Fiktometal", customerIco: null, customerDic: null, customerEmails: [],
       customerInquiryNumber: null, quoteNumbers: [], drawingNumbers: [],
     };
     const jobs: JobMatchCandidateExt[] = [
@@ -156,12 +156,12 @@ describe("výjimky v toku — Kniha a oprava", () => {
 
   it("oprava zakázky: rozdíl množství, ceny a termínu", () => {
     const changes = correctionDiff(
-      { items: [{ id: "a", label: "F0N603W88", quantity: 120, unitPrice: 10 }], dueDate: "2026-11-12" },
+      { items: [{ id: "a", label: "X0N900W88", quantity: 120, unitPrice: 10 }], dueDate: "2026-11-12" },
       { items: [{ id: "a", quantity: 150, unitPrice: 9.5 }], dueDate: "2026-11-20", deliveryNote: "Hala B" },
       { prices: true },
     );
     expect(changes.map((c) => c.field)).toEqual(["item:a:quantity", "item:a:unit_price", "due_date", "delivery_address"]);
-    expect(correctionSummary(changes)).toContain("F0N603W88 — množství: 120 → 150");
+    expect(correctionSummary(changes)).toContain("X0N900W88 — množství: 120 → 150");
     expect(correctionSummary(changes)).toContain("Termín dodání: 12. 11. → 20. 11.");
     // bez práva na ceny se cena nemění
     expect(correctionDiff({ items: [{ id: "a", label: "x", quantity: 1, unitPrice: 10 }], dueDate: null }, { items: [{ id: "a", quantity: 1, unitPrice: 1 }], dueDate: null }, { prices: false })).toEqual([]);

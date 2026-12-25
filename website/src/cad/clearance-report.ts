@@ -12,6 +12,10 @@ import { betweenSteps, fmtPt, leafLabel, nf, stepHasFault } from "./clash-report
 import { tr } from "./i18n";
 import { clearanceOf, stepTravel, type ClearancePair, type SweepInfo } from "./motion-clearance";
 import type { CadDoc, Placement, Vec3 } from "./types";
+import { sweepCoverage } from "./w26pohyb/motion-open";
+
+/** podíl v % – 100 jen při úplném pokrytí */
+const pctText = (c: number) => `${nf(c >= 1 ? 100 : Math.min(99.9, Math.floor(c * 1000) / 10), 1)} %`;
 
 /** výsledek studie, jak ho výstupy potřebují (MotionResult s rozšířením) */
 type Res = { steps: readonly { i: number; t: number; motors: readonly number[]; place?: Record<string, Placement>; clashes?: readonly unknown[]; status?: "stopped" | "invalid" }[]; collisionsChecked: boolean };
@@ -88,6 +92,10 @@ function travelText(s: SweepInfo): string {
  * v polohách s největším posunem mezi nimi a výslovně „mezi polohami nekontrolováno“.
  */
 export function sweepLabel(res: Res): string {
+  const g = (res as { group?: { n: number; out: number } }).group;
+  return sweepText(res) + (g?.out ? tr(" – jen ve skupině {0} dílů, s {1} díly mimo skupinu nekontrolováno", g.n, g.out) : "");
+}
+function sweepText(res: Res): string {
   const s = sweepOf(res);
   if (s.invalid) return motionCoverageWarning(invalidMotionSteps(res));
   if (s.mode === "continuous") {
@@ -104,7 +112,7 @@ export function sweepLabel(res: Res): string {
     ]
       .filter(Boolean)
       .join(", ");
-    return tr("spojitě jen částečně: {0} poloh + {1} mezipoloh, mezi polohami nepotvrzeno v {2} úsecích (od kroku {3}; {4}) – tam jen v polohách", s.poses, s.refined, s.unproven, s.unprovenAt.join(", "), why);
+    return tr("spojitě jen částečně: {0} poloh + {1} mezipoloh, mezi polohami nepotvrzeno v {2} úsecích (od kroku {3}; {4}) – tam jen v polohách", s.poses, s.refined, s.unproven, s.unprovenAt.join(", "), why) + tr(" · dokázáno {0} úseků", pctText(sweepCoverage(s)));
   }
   const why = s.why === "off" ? tr(" (spojitá kontrola vypnuta – pohyb kolize spojitě)") : s.why === "no-kernel" ? tr(" (jádro bez kontroly mezi polohami)") : "";
   return tr("kontrolováno jen v {0} polohách (diskrétně, {1}) – mezi polohami nekontrolováno{2}", s.poses, travelText(s), why);
@@ -114,7 +122,9 @@ export function sweepLabel(res: Res): string {
 export function sweepKv(res: Res): string[] {
   const s = sweepOf(res);
   const n = (v: number) => fmtNum(v, 3);
-  return [`clash.mode=${s.mode}`, `clash.poses=${s.poses}`, `clash.refined=${s.refined}`, `clash.maxstep=${n(s.maxStep)}mm`, ...(s.unproven ? [`clash.unproven=${s.unproven}`] : []), ...(s.invalid ? [`clash.invalid=${s.invalid}`] : [])];
+  const cov = s.unproven && s.open ? [`clash.coverage=${(Math.floor(sweepCoverage(s) * 1000) / 10).toFixed(1)}%`] : [];
+  const g = (res as { group?: { n: number; out: number } }).group;
+  return [`clash.mode=${s.mode}`, `clash.poses=${s.poses}`, `clash.refined=${s.refined}`, `clash.maxstep=${n(s.maxStep)}mm`, ...(s.unproven ? [`clash.unproven=${s.unproven}`] : []), ...cov, ...(s.invalid ? [`clash.invalid=${s.invalid}`] : []), ...(g?.out ? [`clash.group=${g.n}`, `clash.outside=${g.out}`] : [])];
 }
 
 /* ───────────────────────── sledovaná vůle ───────────────────────── */

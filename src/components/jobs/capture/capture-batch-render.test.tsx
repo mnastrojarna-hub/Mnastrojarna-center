@@ -156,7 +156,7 @@ describe("Kontrola dávky", () => {
       />,
     );
     expect(html).toContain("Údaje zakázky");
-    expect(html).toContain("Strojmetal");
+    expect(html).toContain("Fiktometal");
     expect(html).toContain('aria-label="Vybrat jinou zakázku"');
     // embedded formulář — bez druhu dokladu a bez sekce stavu
     expect(html).not.toContain("Co je to za doklad?");
@@ -173,7 +173,7 @@ describe("Kontrola dávky", () => {
     expect(withAccess).toContain("1.2379");
     expect(withAccess).toContain("Založit novou položku");
     // firma z razítka = kdo kreslil, jen informace (ne zákazník)
-    expect(withAccess).toMatch(/Kreslil \(z razítka\): Strojmetal a\.s\. — jen informace/);
+    expect(withAccess).toMatch(/Kreslil \(z razítka\): Fiktometal a\.s\. — jen informace/);
     const noAccess = renderToString(<CaptureDrawingForm doc={dr} state={st} onChange={noop} itemOptions={[]} drawingsAccess={false} idPrefix="t" />);
     expect(noAccess).not.toContain("Zapsat do archivu výkresů");
 

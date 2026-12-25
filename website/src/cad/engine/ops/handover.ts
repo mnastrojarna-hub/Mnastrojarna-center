@@ -366,7 +366,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const agentText = (await import("../../w25r24z/handover-agent-text")).deliverAgentText(ctx, doc.name, cmd.msg, cmd.blocked ?? null, (await import("../../w25r24y/doc-texts")).flagDocTexts(ctx, doc)); // kolo 11 (r24y): i texty výkresu a materiál
   // kolo 18 (rollback.ts): model s vráceným posuvníkem stromu není úplný – otevřený bod = BLOKOVÁNO, dokud strom na konec
   const rollOpen = (await import("../../rollback")).rollOpenPoint(doc);
-  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...(rollOpen ? [rollOpen] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...deadOpen, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
+  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...(rollOpen ? [rollOpen] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...deadOpen, ...(hasSheets ? [] : await docOpenPoints(doc)), ...(await (await import("../../w26pohyb/part-open")).partOpenPoints(doc, (n, w) => ctx.ws.findPart(n, w))), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
   // kolo 18 (pravda, SOUHRA-honest-path): hustota bez zdroje (stav dílu, ne ⚠ běhu) je bodem K POTVRZENÍ už tady (PDF PRACOVNÍ)
   const runWarn = (await import("../../w25pravda18/run-warn")).stateWarnOpen(doc, open);
   if (runWarn.length) {

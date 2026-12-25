@@ -4,7 +4,7 @@ import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * 9. 11. Šponer bez super admina: „Smí řešit frontu ke schválení" (profiles.can_resolve_queue → approval_queue) a
+ * 9. 11. Špejbl bez super admina: „Smí řešit frontu ke schválení" (profiles.can_resolve_queue → approval_queue) a
  * „Vidí nákupní ceny a marže" (profiles.can_see_margins → margins) proti lokálnímu Supabase — vyřízení fronty
  * (resolveApproval, updateApprovalBody, getApprovalQueue), nákupní ceny (getPurchaseOrder, REST politiky),
  * pojistka rozhodnutí (app_actor_may_decide), profiles_guard a správa uživatelů (updateUser).
@@ -16,7 +16,7 @@ const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const TAG = Date.now().toString(36);
 const PREFIX = `Z-E2E-QM-${TAG}`;
 
-type Who = "admin" | "sales" | "plain" | "sponer";
+type Who = "admin" | "sales" | "plain" | "spejbl";
 const who = vi.hoisted(() => ({
   users: {} as Record<string, {
     id: string; email: string; fullName: string; role: "super_admin" | "obchodnik" | "zamestnanec";
@@ -95,7 +95,7 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
   const id = (u: Who) => who.users[u].id;
   const password = (key: string) => `Qm-${TAG}-${key}-1!`;
 
-  async function makeUser(key: "plain" | "sponer", flags: boolean): Promise<void> {
+  async function makeUser(key: "plain" | "spejbl", flags: boolean): Promise<void> {
     const email = `e2e-qm-${TAG}-${key}@local.test`;
     const { data, error } = await svc.auth.admin.createUser({
       email, password: password(key), email_confirm: true, user_metadata: { full_name: `QM ${key} ${TAG}` },
@@ -146,7 +146,7 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
     }
     expect(Object.keys(who.users).sort()).toEqual(["admin", "sales"]);
     await makeUser("plain", false);
-    await makeUser("sponer", true);
+    await makeUser("spejbl", true);
     jobId = await newJob();
     const { data: po, error } = await svc.from("purchase_orders").insert({
       job_id: jobId, status: "vystavena", total: 12345.5, currency: "CZK",
@@ -207,13 +207,13 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
     expect((await queries.getBadgeCounts()).approvals).toBe(0);
   }, 60_000);
 
-  it("Šponer (s příznakem): vidí frontu bez AI návrhů nabídek, potvrdí, upraví, odešle a zamítne — autor vyřízení je on", async () => {
+  it("Špejbl (s příznakem): vidí frontu bez AI návrhů nabídek, potvrdí, upraví, odešle a zamítne — autor vyřízení je on", async () => {
     const cat = await queueRow("categorization");
     const reply = await queueRow("email_reply");
     const quoteRow = await queueRow("quote");
     const rej = await queueRow("order_match");
     const inv = await queueRow("supplier_invoice", { payload: { invoiceId: null } });
-    as("sponer");
+    as("spejbl");
     const items = await queries.getApprovalQueue();
     const ids = items.map((i) => i.id);
     expect(ids).toEqual(expect.arrayContaining([cat, reply, rej]));
@@ -223,7 +223,7 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
 
     // potvrzení uvnitř systému
     expect(await approvals.resolveApproval(cat, "approved")).toEqual({ ok: true });
-    expect(await status(cat)).toEqual({ status: "approved", resolved_by: id("sponer") });
+    expect(await status(cat)).toEqual({ status: "approved", resolved_by: id("spejbl") });
     // úprava textu a odeslání odchozí odpovědi (e-mail opravdu odejde — sendMail)
     expect(await approvals.updateApprovalBody({
       id: reply, body: `Upravený text ${TAG}`, agentKey: "email", originalBody: `Dobrý den, email_reply ${TAG}.`, context: "test",
@@ -231,10 +231,10 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
     who.sent.length = 0;
     expect(await approvals.resolveApproval(reply, "approved")).toEqual({ ok: true, sent: true });
     expect(who.sent).toEqual([{ to: "zakaznik@local.test", subject: `QM email_reply ${TAG}` }]);
-    expect(await status(reply)).toEqual({ status: "approved", resolved_by: id("sponer") });
+    expect(await status(reply)).toEqual({ status: "approved", resolved_by: id("spejbl") });
     // zamítnutí
     expect(await approvals.resolveApproval(rej, "rejected")).toEqual({ ok: true });
-    expect(await status(rej)).toEqual({ status: "rejected", resolved_by: id("sponer") });
+    expect(await status(rej)).toEqual({ status: "rejected", resolved_by: id("spejbl") });
     // AI návrh nabídky a rozdělení faktury dodavatele dál ne
     expect(await approvals.resolveApproval(quoteRow, "approved")).toEqual({ ok: false, error: "K této akci nemáš oprávnění." });
     expect(await approvals.resolveApproval(quoteRow, "rejected")).toEqual({ ok: false, error: "K této akci nemáš oprávnění." });
@@ -245,21 +245,21 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
     expect(recent.map((r) => r.id)).toEqual(expect.arrayContaining([cat, reply, rej]));
   }, 60_000);
 
-  it("Šponer: objednávku dodavateli ve frontě (cizí zakázka) zamítne; zaměstnanec bez příznaku ne", async () => {
+  it("Špejbl: objednávku dodavateli ve frontě (cizí zakázka) zamítne; zaměstnanec bez příznaku ne", async () => {
     const qid = await queueRow("purchase_order", { purchase_order_id: poId, payload: { kind: "issue", subject: `OV ${TAG}` } });
     as("plain");
     expect(await approvals.resolveApproval(qid, "rejected")).toEqual({ ok: false, error: "K této akci nemáš oprávnění." });
-    as("sponer");
+    as("spejbl");
     expect(await approvals.resolveApproval(qid, "rejected")).toEqual({ ok: true });
-    expect(await status(qid)).toEqual({ status: "rejected", resolved_by: id("sponer") });
+    expect(await status(qid)).toEqual({ status: "rejected", resolved_by: id("spejbl") });
     expect(((await svc.from("purchase_orders").select("status").eq("id", poId).single()).data as { status: string }).status).toBe("vystavena");
   }, 60_000);
 
-  it("Šponer vidí nákupní ceny (aplikace i REST) a rozhodne konec toku; bez příznaku ne", async () => {
-    as("sponer");
+  it("Špejbl vidí nákupní ceny (aplikace i REST) a rozhodne konec toku; bez příznaku ne", async () => {
+    as("spejbl");
     expect(await purchasing.getPurchaseOrder(poId)).toMatchObject({ id: poId });
     const local = await import("@/test/local-supabase");
-    const sp = await local.localSession(who.users.sponer.email, password("sponer"));
+    const sp = await local.localSession(who.users.spejbl.email, password("spejbl"));
     expect(((await sp.from("purchase_orders").select("id, total").eq("id", poId)).data ?? [])).toEqual([{ id: poId, total: 12345.5 }]);
     const pl = await local.localSession(who.users.plain.email, password("plain"));
     expect(((await pl.from("purchase_orders").select("id, total").eq("id", poId)).data ?? [])).toEqual([]);
@@ -268,8 +268,8 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
     expect(selfErr?.message).toContain("jen super admin");
     const { error: selfQ } = await pl.from("profiles").update({ can_resolve_queue: true } as never).eq("id", id("plain"));
     expect(selfQ?.message).toContain("jen super admin");
-    // ani Šponer si příznak nevypne / nezmění sám
-    const { error: selfOff } = await sp.from("profiles").update({ can_resolve_queue: false } as never).eq("id", id("sponer"));
+    // ani Špejbl si příznak nevypne / nezmění sám
+    const { error: selfOff } = await sp.from("profiles").update({ can_resolve_queue: false } as never).eq("id", id("spejbl"));
     expect(selfOff?.message).toContain("jen super admin");
 
     // pojistka rozhodnutí (app_actor_may_decide = právo margins): storno objednávky přímým zápisem s autorem
@@ -278,7 +278,7 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
     const plainDb = local.localAdmin(userActor({ id: id("plain") }));
     const { error: plainErr } = await plainDb.from("orders").update({ order_status: "stornovana" } as never).eq("id", j1);
     expect(plainErr?.message).toContain("smí obchodník nebo admin");
-    const spDb = local.localAdmin(userActor({ id: id("sponer") }));
+    const spDb = local.localAdmin(userActor({ id: id("spejbl") }));
     expect((await spDb.from("orders").update({ order_status: "stornovana" } as never).eq("id", j1)).error).toBeNull();
   }, 60_000);
 
@@ -286,7 +286,7 @@ describe.skipIf(!ENABLED)("9. 11. fronta ke schválení a nákupní ceny / marž
     as("plain");
     expect((await users.updateUser(id("plain"), { canResolveQueue: true })).ok).toBe(false);
     expect((await users.updateUser(id("plain"), { canSeeMargins: true })).ok).toBe(false);
-    as("sponer");
+    as("spejbl");
     expect((await users.updateUser(id("plain"), { canSeeMargins: true })).ok).toBe(false);
     as("admin");
     expect(await users.updateUser(id("plain"), { canResolveQueue: "ano" as never })).toEqual({ ok: false, error: "Neplatné nastavení „Smí řešit frontu ke schválení“." });

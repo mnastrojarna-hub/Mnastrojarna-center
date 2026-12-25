@@ -69,12 +69,12 @@ const CUST = sql(`insert into customers (name, country, owner_id, email) values 
 function supplier(name, tech, email) {
   return sql(`insert into suppliers (name, email, technologies) values (${lit(`${P}${name} ${TAG} s.r.o.`)}, ${lit(email)}, ${lit(`{${tech}}`)}::text[]) returning id`).split("\n")[0];
 }
-const HRUBY = supplier("Kovoobrábění Hrubý", "soustruzeni", `e2e14-${tl}-hruby@local.test`);
-const NOVAK = supplier("Frézy Novák", "frezovani_3osy", `e2e14-${tl}-novak@local.test`);
+const CVICNY = supplier("Kovoobrábění Cvičný", "soustruzeni", `e2e14-${tl}-cvicny@local.test`);
+const NOVAK = supplier("Frézy Fikták", "frezovani_3osy", `e2e14-${tl}-novak@local.test`);
 const LEVNA = supplier("Levná Fréza", "frezovani_3osy", `e2e14-${tl}-levna@local.test`);
-const TEPKAL = supplier("TepKal", "tepelne_zpracovani", `e2e14-${tl}-tepkal@local.test`);
-const SUP_NAME = Object.fromEntries([[HRUBY, "Kovoobrábění Hrubý"], [NOVAK, "Frézy Novák"], [LEVNA, "Levná Fréza"], [TEPKAL, "TepKal"]].map(([k, v]) => [k, `${P}${v} ${TAG} s.r.o.`]));
-const MAIL = { novak: `e2e14-${tl}-novak@local.test`, tepkal: `e2e14-${tl}-tepkal@local.test`, hruby: `e2e14-${tl}-hruby@local.test` };
+const TEPVZOR = supplier("TepVzor", "tepelne_zpracovani", `e2e14-${tl}-tepvzor@local.test`);
+const SUP_NAME = Object.fromEntries([[CVICNY, "Kovoobrábění Cvičný"], [NOVAK, "Frézy Fikták"], [LEVNA, "Levná Fréza"], [TEPVZOR, "TepVzor"]].map(([k, v]) => [k, `${P}${v} ${TAG} s.r.o.`]));
+const MAIL = { novak: `e2e14-${tl}-novak@local.test`, tepvzor: `e2e14-${tl}-tepvzor@local.test`, cvicny: `e2e14-${tl}-cvicny@local.test` };
 
 let seq = 0;
 /**
@@ -105,13 +105,13 @@ function quote(j, sup, prices, { lead = 14, kinds = null, selected = false, vali
   return id;
 }
 
-// A: hlavní zakázka (Hrubý komplet 15 000 vybraný v Nákupu, Novák obrábění 12 200, prošlá levnější, TepKal kalení 2 100)
+// A: hlavní zakázka (Cvičný komplet 15 000 vybraný v Nákupu, Novák obrábění 12 200, prošlá levnější, TepVzor kalení 2 100)
 const A = job("hlavní");
-quote(A, HRUBY, [5000, 5000], { kinds: "kompletni_dodavka", selected: true, lead: 25 });
+quote(A, CVICNY, [5000, 5000], { kinds: "kompletni_dodavka", selected: true, lead: 25 });
 quote(A, NOVAK, [4000, 4200], { lead: 21, note: "frézování" });
 quote(A, LEVNA, [3000, 3000], { lead: 10, valid: -10, note: "frézování" });
 const qTep = sql(`insert into supplier_quotes (job_id, supplier_id, number, currency, lead_time_days, source, total, valid_until, operation_kinds, note)
-  values (${lit(A.id)}, ${lit(TEPKAL)}, ${lit(`NAB-${TAG}-tep`)}, 'CZK', 5, 'manual', 2100, current_date + 30, '{tepelne_zpracovani}'::text[], 'kalení') returning id`).split("\n")[0];
+  values (${lit(A.id)}, ${lit(TEPVZOR)}, ${lit(`NAB-${TAG}-tep`)}, 'CZK', 5, 'manual', 2100, current_date + 30, '{tepelne_zpracovani}'::text[], 'kalení') returning id`).split("\n")[0];
 sql(`insert into supplier_quote_items (supplier_quote_id, position, drawing_number, name, quantity, unit, unit_price) values (${lit(qTep)}, 0, ${lit(A.dn[0])}, 'Příruba — kalení', 2, 'ks', 1050)`);
 // B: pro zaměstnance
 const B = job("zaměstnanec");
@@ -198,7 +198,7 @@ await T("2–4 · nejlevnější nabídka primárně (i proti vybrané v Nákupu
   await openHandoffFromNext(page);
   const t = await dialogText(page);
   expect(t.includes("Nejlevnější postup:") && t.includes("14 300 Kč") && t.includes("15 000 Kč"), `banner postupu (${t.slice(0, 400)})`);
-  expect(t.includes(`Nejlevnější nabídka: ${SUP_NAME[NOVAK]} — 12 200 Kč, termín 3 týdny`), "primárně Novák (nejlevnější), i když je v Nákupu vybraný Hrubý");
+  expect(t.includes(`Nejlevnější nabídka: ${SUP_NAME[NOVAK]} — 12 200 Kč, termín 3 týdny`), "primárně Novák (nejlevnější), i když je v Nákupu vybraný Cvičný");
   expect(t.includes("Předvyplnila AI"), "„Předvyplnila AI“");
   expect(t.includes("Mezitermín · odhad — zatím nedohodnuto"), "mezitermín, odhad");
   expect(t.includes("Konečný termín (zákazník)") && t.includes("dohodnuto se zákazníkem"), "konečný termín zákazníka nahoře");
@@ -218,12 +218,12 @@ await T("2–4 · nejlevnější nabídka primárně (i proti vybrané v Nákupu
   await waitResult(page);
   const r = await dialogText(page);
   expect(r.includes("Předáno do výroby ✓"), "výsledek „Předáno do výroby ✓“");
-  expect(/OV\S+ · .*Frézy Novák.* · PDF ✓ · čeká na odeslání/.test(r), `řádek objednávky v výsledku (${r.slice(0, 300)})`);
+  expect(/OV\S+ · .*Frézy Fikták.* · PDF ✓ · čeká na odeslání/.test(r), `řádek objednávky v výsledku (${r.slice(0, 300)})`);
   await shot(page, S("3-result"));
   const o = ops(A);
   expect(o.length === 2, `2 kroky (${o.length})`);
   expect(o[0].status === "probiha" && o[0].supplier_id === NOVAK && o[0].deadline_state === "odhad", "krok 1 Novák běží, termín odhad");
-  expect(o[1].kind === "tepelne_zpracovani" && o[1].status === "ceka" && o[1].supplier_id === TEPKAL && (o[1].order_item_ids ?? []).length === 1, "krok 2 kalení TepKal jen 1 díl");
+  expect(o[1].kind === "tepelne_zpracovani" && o[1].status === "ceka" && o[1].supplier_id === TEPVZOR && (o[1].order_item_ids ?? []).length === 1, "krok 2 kalení TepVzor jen 1 díl");
   const p = pos(A);
   expect(p.length === 1, `právě jedna objednávka i po dvojkliku (${p.length})`);
   poA = p[0];
@@ -250,7 +250,7 @@ await T("5 · Kniha: „Krok 1/2 · Výroba 1 · … · do …“ s tečkou „O
   const line = page.locator('[data-testid="production-line"]:visible').first();
   await line.waitFor({ timeout: 20_000 });
   const lt = norm(await line.innerText());
-  expect(/Krok 1\/2 · Výroba 1 · E2E-14-Frézy Novák .* · do \d+\. \d+\./.test(lt), `řádek knihy (${lt})`);
+  expect(/Krok 1\/2 · Výroba 1 · E2E-14-Frézy Fikták .* · do \d+\. \d+\./.test(lt), `řádek knihy (${lt})`);
   expect(await page.locator('[aria-label="Objednávka neodeslána"]').count() > 0, "oranžová tečka „Objednávka neodeslána“");
   await page.goto(`${BASE}/orders?q=${encodeURIComponent(A.number)}&view=tabule`);
   await page.locator('[data-testid="board-step-group"]').first().waitFor({ timeout: 20_000 });
@@ -305,7 +305,7 @@ await T("7 · postup končí po konečném termínu → varování a „Vím o t
 });
 
 // ── 8. Posunout dál s částečným převzetím ────────────────────
-await T("8 · „Hotovo — posunout dál…“: převzato 1 z 2 ks → „Poslat dál i bez zbytku“, objednávka TepKal na 1 ks", async (ctx) => {
+await T("8 · „Hotovo — posunout dál…“: převzato 1 z 2 ks → „Poslat dál i bez zbytku“, objednávka TepVzor na 1 ks", async (ctx) => {
   const page = await ctx.newPage();
   await login(page, USERS.obchod);
   await openJob(page, A, "?tab=vyroba");
@@ -324,10 +324,10 @@ await T("8 · „Hotovo — posunout dál…“: převzato 1 z 2 ks → „Posla
   const o = ops(A);
   expect(o[0].status === "hotovo" && o[1].status === "probiha", "krok 1 hotový, kalení běží");
   const p = pos(A);
-  const tep = p.find((x) => x.supplier_id === TEPKAL);
-  expect(tep, "objednávka TepKal vystavená");
+  const tep = p.find((x) => x.supplier_id === TEPVZOR);
+  expect(tep, "objednávka TepVzor vystavená");
   const tq = one(`select quantity from purchase_order_items where purchase_order_id = ${lit(tep.id)}`);
-  expect(Number(tq) === 1, `TepKal objednávka na převzatý 1 ks (${tq})`);
+  expect(Number(tq) === 1, `TepVzor objednávka na převzatý 1 ks (${tq})`);
   expect(pos(A).find((x) => x.id === poA.id).status !== "dodana", "objednávka Novák zůstává otevřená (zbytek)");
   const ev = json(`select json_agg(message)::text from job_events where job_id = ${lit(A.id)}`);
   expect(ev.some((m) => /Převzato od .*1\/2 ks/.test(m)), "historie: převzato 1/2 ks");
@@ -338,7 +338,7 @@ await T("9 · super admin schválí objednávku v AI přehledu → bez volby z j
   const page = await ctx.newPage();
   await login(page, USERS.admin);
   await page.goto(`${BASE}/dashboard`);
-  const tep = pos(A).find((x) => x.supplier_id === TEPKAL);
+  const tep = pos(A).find((x) => x.supplier_id === TEPVZOR);
   // řádek fronty = nejbližší rámeček kolem titulku objednávky
   const row = page.getByText(`Objednávka ${tep.number}`, { exact: false }).first()
     .locator('xpath=ancestor::div[contains(@class,"rounded-lg") and contains(@class,"border") and contains(@class,"bg-card")][1]');
@@ -360,7 +360,7 @@ await T("9 · super admin schválí objednávku v AI přehledu → bez volby z j
   }
   const t0 = Date.now();
   await row.getByRole("button", { name: "Odeslat objednávku" }).click();
-  const mail = await waitMail(MAIL.tepkal, (m) => m.subject.includes(tep.number) && Date.parse(m.receivedAt) >= t0 - 5000, 30_000);
+  const mail = await waitMail(MAIL.tepvzor, (m) => m.subject.includes(tep.number) && Date.parse(m.receivedAt) >= t0 - 5000, 30_000);
   expect(mail, "e-mail dodavateli dorazil");
   expect(mail.attachments?.some((a) => a.contentType === "application/pdf"), "PDF v příloze");
   expect(!ownerBox || String(mail.envelopeFrom ?? mail.from).includes(ownerBox), `odesláno ze zvolené schránky obchodníka (${mail.from} / ${mail.envelopeFrom})`);
@@ -527,14 +527,14 @@ await T("17 · Technologie: postup / kompletně zadáno / poznámka pro dodavate
   await cards.nth(0).locator('[data-testid="tech-save"]').click();
   await eventually(async () => expect(one(`select supplier_note from order_items where id = ${lit(TJ.items[0])}`) === "pozor popsat na čele", "poznámka uložená k položce"));
   await cards.nth(1).getByRole("radio", { name: "Kompletně zadáno" }).click();
-  await cards.nth(1).getByLabel("Bez technologie — kompletně zadáno firmě").fill("Frézy Novák");
+  await cards.nth(1).getByLabel("Bez technologie — kompletně zadáno firmě").fill("Frézy Fikták");
   await cards.nth(1).locator('[data-testid="tech-save"]').click();
-  await eventually(async () => expect(one(`select tech_complete::text || '|' || coalesce(tech_complete_by, '') from order_items where id = ${lit(TJ.items[1])}`) === "true|Frézy Novák", "kompletně zadáno uložené"));
+  await eventually(async () => expect(one(`select tech_complete::text || '|' || coalesce(tech_complete_by, '') from order_items where id = ${lit(TJ.items[1])}`) === "true|Frézy Fikták", "kompletně zadáno uložené"));
   await page.reload();
   const section = page.locator('main [role=tabpanel][data-state=active] [data-testid="technology-section"]');
   await section.waitFor({ timeout: 20_000 });
   const sec = norm(await section.innerText());
-  expect(sec.includes("Technologický postup (2 řádky)") && sec.includes("Bez technologie — kompletně zadáno Frézy Novák"), `stav technologie (${sec.slice(0, 300)})`);
+  expect(sec.includes("Technologický postup (2 řádky)") && sec.includes("Bez technologie — kompletně zadáno Frézy Fikták"), `stav technologie (${sec.slice(0, 300)})`);
   await shot(page, S("17-technologie"));
   // předání: poznámka je vidět u kroku a jde upravit
   await page.locator('main section[aria-label="Zakázka"]').getByRole("button", { name: "Předat do výroby…", exact: true }).first().click();
@@ -606,7 +606,7 @@ await T("18 · „Nabídka telefonem…“: nová firma, cena, lhůta → nabíd
 const RJ = job("tři kroky", { due: 60 });
 const qRJ = quote(RJ, NOVAK, [4000, 4200], { lead: 21, note: "frézování" });
 const qRJt = sql(`insert into supplier_quotes (job_id, supplier_id, number, currency, lead_time_days, source, total, valid_until, operation_kinds, note)
-  values (${lit(RJ.id)}, ${lit(TEPKAL)}, ${lit(`NAB-${TAG}-rjt`)}, 'CZK', 5, 'manual', 2100, current_date + 30, '{tepelne_zpracovani}'::text[], 'kalení') returning id`).split("\n")[0];
+  values (${lit(RJ.id)}, ${lit(TEPVZOR)}, ${lit(`NAB-${TAG}-rjt`)}, 'CZK', 5, 'manual', 2100, current_date + 30, '{tepelne_zpracovani}'::text[], 'kalení') returning id`).split("\n")[0];
 sql(`insert into supplier_quote_items (supplier_quote_id, position, drawing_number, name, quantity, unit, unit_price) values (${lit(qRJt)}, 0, ${lit(RJ.dn[0])}, 'Příruba — kalení', 2, 'ks', 1050)`);
 await T("19 · Výroba → Tepelné zpracování → Výroba u stejné firmy: druhé obrábění bez nabídky Výroby 1 („stejná firma — cena dle nové nabídky“)", async (ctx) => {
   const page = await ctx.newPage();
@@ -645,7 +645,7 @@ await T("20 · „Nabídka telefonem…“ u kroku se 2 díly: cena za kus u ka�
   await openHandoffFromNext(page);
   await dialog(page).locator('[data-testid="handoff-phone-open"]').first().click();
   const form = dialog(page).locator('[data-testid="handoff-phone-form"]');
-  await form.getByLabel("Firma *").fill(SUP_NAME[HRUBY]);
+  await form.getByLabel("Firma *").fill(SUP_NAME[CVICNY]);
   const parts = form.locator('[data-testid="handoff-phone-part-prices"]');
   await parts.waitFor({ timeout: 10_000 });
   expect(await form.getByLabel("Cena bez DPH (díly kroku)").count() === 0, "u víc dílů není jedna celková cena");
@@ -711,8 +711,8 @@ await T("21b · Technologie na mobilu 390 px: „Celá zakázka kompletně zadá
 const VJ = job("dodání ve výrobě", { status: "ve_vyrobe" });
 sql(`insert into job_operations (job_id, kind, status, position, in_house, planned_end, started_at) values (${lit(VJ.id)}, 'vyroba', 'probiha', 0, true, current_date + 5, now())`);
 const PO_V = sql(`insert into purchase_orders (job_id, supplier_id, number, status, order_date, required_date, currency, total, created_by)
-  values (${lit(VJ.id)}, ${lit(TEPKAL)}, ${lit(`OV-E2E14V-${TAG}`)}, 'vystavena', current_date, current_date + 12, 'CZK', 2100, ${lit(ID.obchod)}) returning id`).split("\n")[0];
-sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id, planned_end, purchase_order_id) values (${lit(VJ.id)}, 'tepelne_zpracovani', 'ceka', 1, false, ${lit(TEPKAL)}, current_date + 12, ${lit(PO_V)})`);
+  values (${lit(VJ.id)}, ${lit(TEPVZOR)}, ${lit(`OV-E2E14V-${TAG}`)}, 'vystavena', current_date, current_date + 12, 'CZK', 2100, ${lit(ID.obchod)}) returning id`).split("\n")[0];
+sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id, planned_end, purchase_order_id) values (${lit(VJ.id)}, 'tepelne_zpracovani', 'ceka', 1, false, ${lit(TEPVZOR)}, current_date + 12, ${lit(PO_V)})`);
 await T("22 · „Zapsat dodání“ ve výrobě s otevřenými kroky → nejdřív „Ukončit výrobu“ (zbylý krok přeskočen, neodeslaná objednávka zrušena), pak dodání", async (ctx) => {
   const page = await ctx.newPage();
   await login(page, USERS.obchod);
@@ -740,7 +740,7 @@ const SJ = job("doplnění");
 quote(SJ, NOVAK, [4000, 4200], { lead: 21, note: "frézování" });
 const WJ = job("čekající krok", { status: "ve_vyrobe" });
 sql(`insert into job_operations (job_id, kind, status, position, in_house, finished_at) values (${lit(WJ.id)}, 'vyroba', 'hotovo', 0, true, now())`);
-sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id, planned_end) values (${lit(WJ.id)}, 'tepelne_zpracovani', 'ceka', 1, false, ${lit(TEPKAL)}, current_date + 9)`);
+sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id, planned_end) values (${lit(WJ.id)}, 'tepelne_zpracovani', 'ceka', 1, false, ${lit(TEPVZOR)}, current_date + 9)`);
 await T("23 · po „Přesunout bez…“: v hlavičce jen jedno „Doplnit kdo a termín…“, jeden dialog spustí krok + vystaví objednávku; Kniha = detail („Předat do kroku…“)", async (ctx) => {
   const page = await ctx.newPage();
   await login(page, USERS.obchod);
@@ -796,14 +796,14 @@ async function addVyroba2(page) {
   return dialog(page).locator('section[aria-label^="Krok 3/3"]');
 }
 
-// 24. Krok 1 z nabídky + „Výroba 2": kompletní dodávka (Hrubý 15 000, vybraná v Nákupu) se nikdy nepředvyplní
+// 24. Krok 1 z nabídky + „Výroba 2": kompletní dodávka (Cvičný 15 000, vybraná v Nákupu) se nikdy nepředvyplní
 const KJ = job("komplet a výroba 2", { due: 60 });
-const qKJ = quote(KJ, HRUBY, [5000, 5000], { kinds: "kompletni_dodavka", selected: true, lead: 25 });
+const qKJ = quote(KJ, CVICNY, [5000, 5000], { kinds: "kompletni_dodavka", selected: true, lead: 25 });
 const qKJn = quote(KJ, NOVAK, [4000, 4200], { lead: 21, note: "frézování" });
 const qKJt = sql(`insert into supplier_quotes (job_id, supplier_id, number, currency, lead_time_days, source, total, valid_until, operation_kinds, note)
-  values (${lit(KJ.id)}, ${lit(TEPKAL)}, ${lit(`NAB-${TAG}-kjt`)}, 'CZK', 5, 'manual', 2100, current_date + 30, '{tepelne_zpracovani}'::text[], 'kalení') returning id`).split("\n")[0];
+  values (${lit(KJ.id)}, ${lit(TEPVZOR)}, ${lit(`NAB-${TAG}-kjt`)}, 'CZK', 5, 'manual', 2100, current_date + 30, '{tepelne_zpracovani}'::text[], 'kalení') returning id`).split("\n")[0];
 sql(`insert into supplier_quote_items (supplier_quote_id, position, drawing_number, name, quantity, unit, unit_price) values (${lit(qKJt)}, 0, ${lit(KJ.dn[0])}, 'Příruba — kalení', 2, 'ks', 1050)`);
-await T("24a · zaměstnanec 390 px: krok 1 z nabídky Nováka + „Výroba 2“ → žádná „Jediná nabídka: Hrubý“, kdo prázdný s nápovědou, žádné „Kč“", async (ctx) => {
+await T("24a · zaměstnanec 390 px: krok 1 z nabídky Nováka + „Výroba 2“ → žádná „Jediná nabídka: Cvičný“, kdo prázdný s nápovědou, žádné „Kč“", async (ctx) => {
   const page = await ctx.newPage();
   await login(page, USERS.dilna);
   await openJob(page, KJ);
@@ -812,7 +812,7 @@ await T("24a · zaměstnanec 390 px: krok 1 z nabídky Nováka + „Výroba 2“
   const card3 = await addVyroba2(page);
   const k3 = norm(await card3.innerText());
   expect(k3.includes("Díly už dělá krok 1 (Výroba 1)"), `nápověda u prázdného kdo (${k3.slice(0, 400)})`);
-  expect(!k3.includes(SUP_NAME[HRUBY]) && !/Jediná nabídka|Doporučeno podle nabídek|nejlevnější/.test(k3), `kompletní dodávka není návrh (${k3.slice(0, 400)})`);
+  expect(!k3.includes(SUP_NAME[CVICNY]) && !/Jediná nabídka|Doporučeno podle nabídek|nejlevnější/.test(k3), `kompletní dodávka není návrh (${k3.slice(0, 400)})`);
   expect(!(await dialogText(page)).includes("Kč"), "zaměstnanec nevidí ceny");
   await card3.locator('[data-testid="handoff-who-hint"]').scrollIntoViewIfNeeded();
   await expectNoOverflow(page, "dialog předání 390 px");
@@ -824,7 +824,7 @@ await T("24a · zaměstnanec 390 px: krok 1 z nabídky Nováka + „Výroba 2“
   expect(ops(KJ).length === 0 && pos(KJ).length === 0, "nic nevzniklo");
 }, { mobile: true });
 
-await T("24b · obchodník: „Výroba 2“ bez kompletní dodávky; ručně Hrubý → varování „má nabídku na kompletní dodávku“; předání nepřipíše nabídku Hrubého", async (ctx) => {
+await T("24b · obchodník: „Výroba 2“ bez kompletní dodávky; ručně Cvičný → varování „má nabídku na kompletní dodávku“; předání nepřipíše nabídku Cvičného", async (ctx) => {
   const page = await ctx.newPage();
   await login(page, USERS.obchod);
   await openJob(page, KJ);
@@ -834,8 +834,8 @@ await T("24b · obchodník: „Výroba 2“ bez kompletní dodávky; ručně Hru
   expect(k3.includes("Díly už dělá krok 1 (Výroba 1)") && !k3.includes("15 000") && !k3.includes("Jediná nabídka"), `bez kompletní dodávky (${k3.slice(0, 400)})`);
   // ručně firma s kompletní nabídkou → varování (bez cen)
   await card3.getByRole("button", { name: "Jiná firma…" }).click();
-  await card3.getByPlaceholder("Hledej dodavatele, nebo napiš název firmy…").fill("Kovoobrábění Hrubý");
-  await card3.getByRole("option").filter({ hasText: SUP_NAME[HRUBY] }).first().getByRole("button").click();
+  await card3.getByPlaceholder("Hledej dodavatele, nebo napiš název firmy…").fill("Kovoobrábění Cvičný");
+  await card3.getByRole("option").filter({ hasText: SUP_NAME[CVICNY] }).first().getByRole("button").click();
   const warn = card3.locator('[data-testid="handoff-overlap-warning"]');
   await warn.waitFor({ timeout: 10_000 });
   const w = norm(await warn.innerText());
@@ -845,8 +845,8 @@ await T("24b · obchodník: „Výroba 2“ bez kompletní dodávky; ručně Hru
   await submit(page).click();
   await waitResult(page);
   const o = ops(KJ);
-  expect(o.length === 3 && o[0].supplier_quote_id === qKJn && o[2].supplier_id === HRUBY && o[2].supplier_quote_id === null,
-    `krok 3 Hrubý bez kompletní nabídky (${o.map((x) => `${x.kind}:${x.supplier_quote_id}`).join(", ")})`);
+  expect(o.length === 3 && o[0].supplier_quote_id === qKJn && o[2].supplier_id === CVICNY && o[2].supplier_quote_id === null,
+    `krok 3 Cvičný bez kompletní nabídky (${o.map((x) => `${x.kind}:${x.supplier_quote_id}`).join(", ")})`);
   expect(!o.some((x) => x.supplier_quote_id === qKJ), "kompletní nabídka u žádného kroku");
   expect(pos(KJ).length === 1 && Number(pos(KJ)[0].total) === 12200, "jen objednávka kroku 1 (12 200)");
 });
@@ -897,7 +897,7 @@ await T("25 · „Vrátit předání“ vrací do stavu před předáním: z men
 // 26. Mobil 390 px, světlý + tmavý: karta kroku (celé jméno, role pod ním), Ukončit výrobu (bez červené chyby předem), Technologie po přesunu bez předání
 const FJ = job("mobil ukončení", { status: "ve_vyrobe" });
 sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id, planned_end, started_at) values (${lit(FJ.id)}, 'vyroba', 'probiha', 0, false, ${lit(NOVAK)}, current_date + 9, now())`);
-sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id, planned_end) values (${lit(FJ.id)}, 'tepelne_zpracovani', 'ceka', 1, false, ${lit(TEPKAL)}, current_date + 14)`);
+sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id, planned_end) values (${lit(FJ.id)}, 'tepelne_zpracovani', 'ceka', 1, false, ${lit(TEPVZOR)}, current_date + 14)`);
 await T("26 · 390 px světlý + tmavý: karta kroku s celým jménem firmy, „Ukončit výrobu“ bez červené chyby předem, Technologie po přesunu bez předání jen s bannerem", async (ctx) => {
   const page = await ctx.newPage();
   await login(page, USERS.obchod);
@@ -945,7 +945,7 @@ await T("26 · 390 px světlý + tmavý: karta kroku s celým jménem firmy, „
 // kdo je dělá, stav kroku (čeká na nabídku / ve výrobě + objednávka), termín a jeden další krok na správné místo
 const OVQ = job("přehled nacenění", { status: "naceneni" });
 quote(OVQ, NOVAK, [4000, 4200], { lead: 21, kinds: "frezovani" });
-quote(OVQ, TEPKAL, [null, undefined], { lead: 5, kinds: "tepelne_zpracovani" });
+quote(OVQ, TEPVZOR, [null, undefined], { lead: 5, kinds: "tepelne_zpracovani" });
 sql(`update order_items set supplier_note = 'pozor popsat na čele' where id = ${lit(OVQ.items[0])}`);
 sql(`insert into job_operations (job_id, kind, status, position, in_house, supplier_id) values (${lit(OVQ.id)}, 'frezovani', 'ceka', 0, false, ${lit(NOVAK)})`);
 sql(`insert into job_operations (job_id, kind, status, position, in_house) values (${lit(OVQ.id)}, 'tepelne_zpracovani', 'ceka', 1, false)`);
@@ -960,7 +960,7 @@ const techCard = (page) => page.locator('main [role=tabpanel][data-state=active]
 await T("27 · Přehled → karta Technologie: kroky v pořadí, kdo, stav (čeká na nabídku / ve výrobě + objednávka), termín, další krok vede na správné místo; zaměstnanec bez cen", async (ctx) => {
   const page = await ctx.newPage();
   await login(page, USERS.obchod);
-  // nacenění: frézování u Nováka (nabídka s cenou), kalení — firma nevybraná, TepKal ještě neposlal cenu
+  // nacenění: frézování u Nováka (nabídka s cenou), kalení — firma nevybraná, TepVzor ještě neposlal cenu
   await openJob(page, OVQ);
   const card = techCard(page);
   await card.waitFor({ timeout: 20_000 });
@@ -969,8 +969,8 @@ await T("27 · Přehled → karta Technologie: kroky v pořadí, kdo, stav (ček
   const s1 = norm(await steps.nth(0).innerText());
   const s2 = norm(await steps.nth(1).innerText());
   expect(s1.includes("1. Frézování") && s1.includes(SUP_NAME[NOVAK]) && s1.includes("Nabídka s cenou") && s1.includes("12 200 Kč"), `krok 1: firma, stav, cena z nabídky (${s1})`);
-  expect(s2.includes("2. Tepelné zpracování") && s2.includes(`Poptáno: ${SUP_NAME[TEPKAL]}`) && s2.includes("Čeká na nabídku dodavatele") && !s2.includes("Nevybráno"),
-    `krok 2: čeká na nabídku TepKal, ne „bez dodavatele“ (${s2})`);
+  expect(s2.includes("2. Tepelné zpracování") && s2.includes(`Poptáno: ${SUP_NAME[TEPVZOR]}`) && s2.includes("Čeká na nabídku dodavatele") && !s2.includes("Nevybráno"),
+    `krok 2: čeká na nabídku TepVzor, ne „bez dodavatele“ (${s2})`);
   expect(norm(await card.innerText()).includes("Pro dodavatele: pozor popsat na čele"), "poznámka pro dodavatele u položky");
   expect(await page.locator('[data-testid="step-suppliers"]').count() === 1, "Dodavatel & peníze: firmy kroků místo „Vyrábíme sami“");
   await card.scrollIntoViewIfNeeded();

@@ -37,6 +37,7 @@ import { issueArgs, sameSheetFinding, sheetIssueText, sheetLabel, sheetWarningCo
 import { staleCopies, staleCopyText } from "../../asm-refresh";
 import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
 import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
+import { refusedSheetPoints } from "../../w26menu/refused-sheet"; // AU26-03
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -422,6 +423,19 @@ async function zipFormat(data: Uint8Array): Promise<OutDrawingFormat> {
   throw new Error(tr("výkres ověřit výstup: ZIP neobsahuje listy výkresu (DXF / DWG / SVG) – „{0}“", first || "—"));
 }
 
+/** N20-03: 2D dokument – vytištěné PDF zpětným čtením, DXF / DWG zpětným otevřením (dřív příkaz 2D dokument odmítl) */
+async function draftOutCheckCmd(ctx: OpCtx, e: Emit, doc: string, model: import("../../draft/model").DraftModel, cmd: Extract<OutCmd, { kind: "outcheck" }>): Promise<void> {
+  const { lastPrint, verifyDraftPrint } = await import("../../w26pohyb/draft-outcheck");
+  const format = cmd.format ?? (cmd.file ? (cmd.file.split(".").pop()?.toLowerCase() as OutDrawingFormat) : "pdf");
+  if (format !== "pdf") throw new Error(tr("výkres ověřit výstup: u 2D dokumentu se ověřuje tisk PDF – 2d tisk, pak výkres ověřit výstup pdf (soubor DXF / DWG zkontroluje jeho otevření: --open soubor)"));
+  let src: { name: string; data: Uint8Array; req?: import("../../draft/layout/cmd-plot").PlotRequest } | null = cmd.file ? lastPrint(cmd.file) : lastPrint();
+  if (!src && cmd.file) src = await outCheckSource(ctx, cmd.file);
+  if (!src) throw new Error(tr("výkres ověřit výstup: z dokumentu „{0}“ se zatím nic nevytisklo – 2d tisk (nebo 2d export-pdf), pak výkres ověřit výstup pdf", doc));
+  const r = await verifyDraftPrint(model, src);
+  if (r.ok) e.code("drawing.output-verified", { args: [r.line], data: { format: "pdf" } });
+  else e.code("drawing.output-mismatch", { text: r.line });
+}
+
 /**
  * `výkres ověřit výstup [formát] [list N|vše|dokument] ["soubor"]` (R19): soubor exportu se přečte ZPĚT a porovná s listem;
  * bez souboru se list vyexportuje do paměti stejnou branou jako `výkres export` (rozdíl = ✗ drawing.output-mismatch).
@@ -429,6 +443,7 @@ async function zipFormat(data: Uint8Array): Promise<OutDrawingFormat> {
  */
 async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "outcheck" }>): Promise<void> {
   const d = runOf(ctx).doc;
+  if (d.kind === "draft" && d.draft) return draftOutCheckCmd(ctx, e, d.name, d.draft, cmd); // vlna 26 (N20-03)
   assertDrawable(d);
   const env: DrawEnv = { kernel: ctx.host.kernel, ws: ctx.ws, flat: ctx.host.ui?.bomFlat?.() ?? true, hooks: asmHooks(ctx), ...(ctx.host.fonts ? { fonts: ctx.host.fonts } : {}) };
   const src = cmd.file ? await outCheckSource(ctx, cmd.file) : null;
@@ -492,6 +507,7 @@ async function hostOpenPoints(ctx: OpCtx, d: CadDoc, ids: readonly string[]): Pr
     if (s?.issued && !sameModel(s.issued, mid)) out.push(tr("list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)", s.name));
   }
   out.push(...(await import("../../w25asm17/drawing-open")).asmDrawingOpenPoints(ctx.ws, docKeyOf(ctx), d)); // kolo 17 (asm, S17-02)
+  out.push(...refusedSheetPoints(ctx.ws, d, ids)); // AU26-03: zamítnutá změna listu v tomto běhu
   return out;
 }
 

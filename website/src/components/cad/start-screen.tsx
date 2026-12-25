@@ -1,19 +1,40 @@
 "use client";
-
+/**
+ * Úvodní obrazovka CADu (vlna 26, UI26-09): velké ilustrace ve stylu B, skutečné náhledy ukázkových modelů, minimum textu.
+ * Obrázky vyrábí scripts/cad-start-thumbs.mjs z jádra (public/cad/start: světlá a tmavá sada, načte se jen jedna).
+ * Delší vysvětlení každé akce je ve vysvětlivce (title + popis pro čtečky).
+ */
 import { cadLocale, langMeta, tr } from "@/cad/i18n";
-import { useEffect, useState } from "react";
-import { loadRecent, removeRecent, type RecentDoc } from "@/cad/settings";
-import { isUnlocked, notifyVault, persistMode, unlock, VAULT_EVENT } from "@/cad/vault";
+import { useEffect, useRef, useState } from "react";
+import { loadRecent, loadSettings, removeRecent, type RecentDoc } from "@/cad/settings";
+import { isUnlocked, notifyVault, persistMode, restoreSession, unlock, VAULT_EVENT } from "@/cad/vault";
+import { startArt, type StartArt } from "@/cad/w26start/art";
+import { useResolvedTheme } from "@/cad/w25gui216/use-cad-theme";
 import { CAD_LINKS } from "@/content/cad-links";
 import { cn } from "@/lib/cn";
 import { LogoMark } from "../logo";
-import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
+import { CadIcon } from "./cad-icons";
 import { ShareCodeField, type OpenShareInput } from "./share-code-dialog";
+import s from "./start-screen.module.css";
 import { Kbd } from "./ui";
 
-type Action = { id: string; label: string; desc: string; icon: CadIconName; tone: Tone; run: () => void; kbd?: string };
+export type StartAction = {
+  id: string;
+  label: string;
+  /** celé vysvětlení (vysvětlivka) */
+  desc: string;
+  /** nejvýš pár slov pod názvem (hlavní akce) */
+  short?: string;
+  art: StartArt;
+  run: () => void;
+  kbd?: string;
+};
 
-/** Úvodní obrazovka (jako Start Page v ZW3D / Inventoru): šablony, nedávné soubory, ukázky. */
+function Pic({ name, dark, w, h, lazy, className }: { name: StartArt; dark: boolean; w: number; h: number; lazy?: boolean; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- malé hotové obrázky (webp), bez optimalizátoru i ve statickém exportu
+  return <img src={startArt(name, dark)} alt="" width={w} height={h} decoding="async" loading={lazy ? "lazy" : undefined} draggable={false} className={className} />;
+}
+
 export function StartScreen({
   actions,
   secondary = [],
@@ -23,17 +44,18 @@ export function StartScreen({
   onClose,
   onDisable,
 }: {
-  /** hlavní šablony (díl, sestava, výkres) – velké karty */
-  actions: Action[];
-  /** další akce (otevřít, knihovna, paleta, nastavení, dokumentace) – kompaktní řádek */
-  secondary?: Action[];
-  examples: { id: string; label: string; run: () => void }[];
+  /** hlavní akce – první je největší karta */
+  actions: StartAction[];
+  /** další akce (ozubení, knihovna, paleta, nastavení, dokumentace…) – řada velkých ikon */
+  secondary?: StartAction[];
+  examples: { id: string; label: string; art: StartArt; run: () => void }[];
   onOpenRecent: (r: RecentDoc) => void;
   /** otevře sdílený dokument podle ručně zadaného kódu (nebo vloženého odkazu); null = otevřeno, jinak text chyby */
   onOpenShare?: OpenShareInput;
   onClose: () => void;
   onDisable: () => void;
 }) {
+  const dark = useResolvedTheme(loadSettings().theme) === "dark";
   const [recent, setRecent] = useState<RecentDoc[]>([]);
   const [mode, setMode] = useState<"none" | "encrypted">("none");
   const [unlocked, setUnlocked] = useState(false);
@@ -46,8 +68,27 @@ export function StartScreen({
       void loadRecent().then(setRecent);
     };
     refresh();
+    // po F5 v téže kartě je klíč v relaci – bez obnovení by se tu odemčené úložiště hlásilo jako zamčené
+    if (persistMode() === "encrypted" && !isUnlocked()) void restoreSession().then((k) => k && refresh());
     window.addEventListener(VAULT_EVENT, refresh);
     return () => window.removeEventListener(VAULT_EVENT, refresh);
+  }, []);
+  // Esc = Pokračovat v práci (dřív jen napsané na tlačítku); rozepsané pole ani otevřený dialog nad obrazovkou neruší
+  const root = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || (t && t !== document.body && !root.current?.contains(t))) return;
+      if (t instanceof HTMLInputElement && t.value && t.type !== "checkbox") return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close.current();
+    };
+    window.addEventListener("keydown", on, true);
+    return () => window.removeEventListener("keydown", on, true);
   }, []);
   const tryUnlock = async () => {
     if (await unlock(pass)) {
@@ -57,151 +98,178 @@ export function StartScreen({
     } else setPassErr(tr("Nesprávné heslo."));
   };
   return (
-    <div className="fixed inset-0 z-[65] flex flex-col bg-[#eef1f5] text-[#1f2933]">
-      <header className="flex h-12 shrink-0 items-center gap-3 bg-gradient-to-b from-[#262b31] to-[#1c2025] px-5 text-white">
-        <LogoMark className="h-7 w-7" />
-        <span className="font-display text-[15px] font-bold uppercase tracking-tight">
-          {tr("Mnástrojárna")}{" "}<span className="text-brand">CAD</span>
+    <div className={cn("fixed inset-0 z-[65]", s.root)} data-start-screen ref={root} data-theme={dark ? "dark" : "light"}>
+      <header className={s.head}>
+        <LogoMark className={s.logo} />
+        <span className={s.brand}>
+          {tr("Mnástrojárna")} <b>CAD</b>
         </span>
-        <span className="hidden text-[12px] text-white/50 sm:inline">{tr("· parametrický 3D/2D CAD · díly · sestavy · výkresy · formy")}</span>
-        <span className="flex-1" />
-        <a href={langMeta().docs} target="_blank" rel="noopener" title={tr("Dokumentace a návod k obsluze (otevře se v nové záložce)")} className="hidden items-center gap-1.5 rounded border border-white/20 px-3 py-1 text-[12px] hover:bg-white/10 sm:inline-flex">
-          <CadIcon name="info" className="h-4 w-4" />
+        <span className={s.grow} />
+        <a href={langMeta().docs} target="_blank" rel="noopener" title={tr("Dokumentace a návod k obsluze (otevře se v nové záložce)")} className={s.headLink}>
           {tr("Návod a dokumentace")}
         </a>
-        <a href={CAD_LINKS.pdf} download title={tr("Příručka PDF ke stažení")} className="hidden items-center gap-1.5 rounded border border-white/20 px-3 py-1 text-[12px] hover:bg-white/10 md:inline-flex">
-          <CadIcon name="drawing" className="h-4 w-4" />
+        <a href={CAD_LINKS.pdf} download title={tr("Příručka PDF ke stažení")} className={cn(s.headLink, s.wide)}>
           {tr("Příručka PDF")}
         </a>
-        <button type="button" onClick={onClose} className="rounded border border-white/20 px-3 py-1 text-[12px] hover:bg-white/10">
-          {tr("Pokračovat v práci")}{" "}<Kbd k={tr("Esc")} />
+        <button type="button" onClick={onClose} title={tr("Esc")} className={s.cont}>
+          {tr("Pokračovat v práci")}
         </button>
       </header>
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 overflow-y-auto p-6 lg:grid-cols-[1fr_380px] lg:p-10">
-        <section>
-          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6b7785]">{tr("Začít")}</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {actions.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={a.run}
-                className="group flex items-start gap-3 rounded-lg border border-[#d5dbe2] bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md"
-              >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-[#f3f6f9] group-hover:bg-brand/10">
-                  <CadIcon name={a.icon} tone={a.tone} className="h-7 w-7" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13.5px] font-semibold">{a.label}</span>
-                  <span className="block text-[11.5px] leading-snug text-[#6b7785]">{a.desc}</span>
-                  {a.kbd && (
-                    <span className="mt-1 block">
-                      <Kbd k={a.kbd} />
-                    </span>
-                  )}
+      <div className={s.scroll}>
+        <main className={s.page}>
+          <section aria-label={tr("Začít")} className={s.main}>
+            {actions.map((a, i) => (
+              <button key={a.id} type="button" onClick={a.run} title={a.kbd ? `${a.desc} (${a.kbd})` : a.desc} data-start-action={a.id} className={cn(s.card, i === 0 && s.hero)}>
+                <Pic name={a.art} dark={dark || i === 0} w={640} h={440} className={s.cardPic} />
+                <span className={s.cardText}>
+                  <span className={s.cardName}>{a.label}</span>
+                  {a.short && <span className={s.cardShort}>{a.short}</span>}
                 </span>
               </button>
             ))}
-          </div>
+          </section>
 
           {secondary.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <section aria-label={tr("Nástroje a nápověda")} className={s.tools}>
               {secondary.map((a) => (
-                <button key={a.id} type="button" onClick={a.run} title={a.desc} className="inline-flex items-center gap-1.5 rounded-md border border-[#d5dbe2] bg-white px-3 py-1.5 text-[12.5px] text-[#26303b] hover:border-brand/50 hover:text-brand">
-                  <CadIcon name={a.icon} tone={a.tone} className="h-4 w-4" />
-                  {a.label}
-                  {a.kbd && <Kbd k={a.kbd} />}
+                <button key={a.id} type="button" onClick={a.run} title={a.kbd ? `${a.desc} (${a.kbd})` : a.desc} data-start-action={a.id} className={s.tool}>
+                  <Pic name={a.art} dark={dark} w={176} h={144} className={s.toolPic} />
+                  <span className={s.toolName}>{a.label}</span>
                 </button>
               ))}
-            </div>
+            </section>
           )}
 
-          {onOpenShare && <ShareCodeField onOpen={onOpenShare} label={tr("Máte kód sdíleného dokumentu?")} className="mt-4" />}
+          <div className={s.lower} data-recent={recent.length > 0 || undefined}>
+            <section aria-labelledby="mn-start-ex">
+              <h2 id="mn-start-ex" className={s.h2}>
+                {tr("Ukázkové modely")}
+              </h2>
+              <div className={s.examples}>
+                {examples.map((e) => (
+                  <button key={e.id} type="button" onClick={e.run} data-start-example={e.id} className={s.example}>
+                    <Pic name={e.art} dark={dark} w={480} h={320} lazy className={s.examplePic} />
+                    <span className={s.exampleName}>{e.label}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
 
-          <h2 className="mb-3 mt-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6b7785]">{tr("Ukázkové modely")}</h2>
-          <div className="flex flex-wrap gap-2">
-            {examples.map((e) => (
-              <button key={e.id} type="button" onClick={e.run} className="rounded-full border border-[#d5dbe2] bg-white px-3.5 py-1.5 text-[12.5px] hover:border-brand hover:text-brand">
-                {e.label}
-              </button>
-            ))}
+            <aside>
+              <h2 className={s.h2}>{tr("Nedávné")}</h2>
+              {mode === "encrypted" && !unlocked && (
+                <div className={s.panel}>
+                  <Pic name="recent" dark={dark} w={220} h={160} className={s.panelPic} />
+                  <div className={s.panelBody}>
+                    <p>{tr("Rozpracovaná práce je uložená šifrovaně. Zadejte heslo úložiště:")}</p>
+                    <div className={s.unlock}>
+                      <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void tryUnlock()} placeholder={tr("Heslo úložiště")} aria-label={tr("Heslo úložiště")} aria-invalid={!!passErr} className={s.input} />
+                      <button type="button" onClick={() => void tryUnlock()} className={s.primary}>
+                        {tr("Odemknout")}
+                      </button>
+                    </div>
+                    {passErr && (
+                      <p role="alert" className={s.error}>
+                        {passErr}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+              {mode === "encrypted" && unlocked && recent.length === 0 && (
+                <div className={s.panel}>
+                  <Pic name="recent" dark={dark} w={220} h={160} className={s.panelPic} />
+                  <p className={s.panelBody}>{tr("Zatím žádné soubory. Vše, co uložíte nebo otevřete, se objeví tady (šifrovaně, jen pro vás).")}</p>
+                </div>
+              )}
+              {recent.length > 0 && (
+                <ul className={s.recents}>
+                  {recent.map((r) => (
+                    <li key={r.id} className={s.recent}>
+                      <button type="button" onClick={() => onOpenRecent(r)} className={s.recentOpen}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- data URL náhledu z canvasu */}
+                        {r.thumb ? <img src={r.thumb} alt="" width={160} height={120} className={s.recentPic} /> : <Pic name={r.kind === "assembly" ? "asm" : r.kind === "draft" ? "draft" : "part"} dark={dark} w={640} h={440} className={cn(s.recentPic, s.recentArt)} />}
+                        <span className={s.recentText}>
+                          <span className={s.recentName}>{r.name}</span>
+                          <span className={s.recentMeta}>
+                            {r.kind === "assembly" ? tr("Sestava") : r.kind === "draft" ? tr("2D výkres") : tr("Díl")}, {r.features} {r.kind === "assembly" ? "komp." : r.kind === "draft" ? tr("entit") : tr("prvků")}
+                          </span>
+                          <span className={s.recentMeta}>{new Date(r.at).toLocaleString(cadLocale(), { dateStyle: "short", timeStyle: "short" })}</span>
+                        </span>
+                      </button>
+                      <button type="button" title={tr("Odebrat ze seznamu")} aria-label={tr("Odebrat ze seznamu")} onClick={() => void removeRecent(r.id).then(loadRecent).then(setRecent)} className={s.recentDel}>
+                        <CadIcon name="x" className="h-5 w-5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {mode === "none" && (
+                <div className={s.panel} data-start-privacy>
+                  <Pic name="recent" dark={dark} w={220} h={160} className={s.panelPic} />
+                  <div className={s.panelBody}>
+                    <strong>{tr("Ochrana dokumentace:")}</strong> {tr("prohlížeč nic neukládá. Po zavření karty zůstanou jen soubory, které si uložíte.")}
+                    <details className={s.more}>
+                      <summary>{tr("Víc o ochraně")}</summary>
+                      {tr("Rozpracovaná práce žije jen v této kartě a v souborech ve vašem počítači (.mncad, STEP). Seznam nedávných souborů zapnete v Nastavení → Soubory: šifrované úložiště s heslem.")}
+                    </details>
+                  </div>
+                </div>
+              )}
+              {onOpenShare && (
+                <div className={cn(s.panel, s.share)}>
+                  <Pic name="share" dark={dark} w={176} h={144} className={s.panelPic} />
+                  <div className={s.panelBody}>
+                    <label htmlFor="mn-share-code">
+                      <strong>{tr("Máte kód sdíleného dokumentu?")}</strong>
+                    </label>
+                    <ShareCodeField onOpen={onOpenShare} className={s.shareForm} />
+                  </div>
+                </div>
+              )}
+              <section aria-labelledby="mn-start-help" className={s.help}>
+                <h2 id="mn-start-help" className={s.h2}>
+                  {tr("Nápověda a tipy")}
+                </h2>
+                <ul className={s.tips}>
+                  <li title={tr("otevře paletu příkazů – napište „díra“, „výkres“, „zaoblit“…")}>
+                    <Pic name="keys" dark={dark} w={176} h={144} lazy />
+                    <span>{tr("Najde každý příkaz")}</span>
+                  </li>
+                  <li title={tr("Pravé tlačítko na plochu, hranu, bod nebo komponentu otevře nabídku s úpravami pro danou entitu.")}>
+                    <Pic name="mouse" dark={dark} w={176} h={144} lazy />
+                    <span>{tr("Pravé tlačítko = úpravy")}</span>
+                  </li>
+                  <li title={tr("Do každého číselného pole lze psát výrazy (25/2) i vazby na proměnné (=d1*2).")}>
+                    <Pic name="fx" dark={dark} w={176} h={144} lazy />
+                    <span>{tr("Výrazy v každém poli")}</span>
+                  </li>
+                  <li title={tr("Výkres z modelu: karta Výkres → Nový výkres. Kusovník se přidá automaticky u sestav.")}>
+                    <Pic name="sheet" dark={dark} w={176} h={144} lazy />
+                    <span>{tr("Výkres: karta Výkres")}</span>
+                  </li>
+                </ul>
+              </section>
+            </aside>
           </div>
 
-          <h2 className="mb-3 mt-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6b7785]">{tr("Nápověda a tipy")}</h2>
-          <ul className="grid gap-2 text-[12.5px] text-[#3c4856] sm:grid-cols-2">
-            <li className="rounded-md border border-brand/30 bg-[#fff7f6] p-3 sm:col-span-2">
-              <strong className="text-[#1f2933]">{tr("Nevíte si rady?")}</strong>{" "}
-              <a href={langMeta().docs} target="_blank" rel="noopener" className="font-medium text-brand underline-offset-2 hover:underline">
+          <p className={s.foot}>
+            <span>
+              <strong>{tr("Nevíte si rady?")}</strong>{" "}
+              <a href={langMeta().docs} target="_blank" rel="noopener">
                 {tr("Dokumentace a návod k obsluze")}
-              </a>{" "}
-              {tr("(24 kapitol, postupy krok za krokem, FAQ) ·")}{" "}
-              <a href={CAD_LINKS.pdf} download className="font-medium text-brand underline-offset-2 hover:underline">
+              </a>
+              {", "}
+              <a href={CAD_LINKS.pdf} download>
                 {tr("příručka PDF ke stažení")}
-              </a>{" "}
-              {tr("· v programu tlačítko")}{" "}<strong>{tr("Nápověda")}</strong> {tr("vpravo nahoře.")}
-            </li>
-            <li className="rounded-md border border-[#e3e8ee] bg-white p-3">
-              <Kbd k="Ctrl+K" /> {tr("otevře paletu příkazů – napište „díra“, „výkres“, „zaoblit“…")}
-            </li>
-            <li className="rounded-md border border-[#e3e8ee] bg-white p-3">{tr("Pravé tlačítko na plochu, hranu, bod nebo komponentu otevře nabídku s úpravami pro danou entitu.")}</li>
-            <li className="rounded-md border border-[#e3e8ee] bg-white p-3">{tr("Do každého číselného pole lze psát výrazy (")}<code>25/2</code>{tr(") i vazby na proměnné (")}<code>=d1*2</code>).</li>
-            <li className="rounded-md border border-[#e3e8ee] bg-white p-3">{tr("Výkres z modelu: karta Výkres → Nový výkres. Kusovník se přidá automaticky u sestav.")}</li>
-          </ul>
-        </section>
-
-        <aside>
-          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6b7785]">{tr("Nedávné")}</h2>
-          {mode === "none" && (
-            <p className="rounded-md border border-dashed border-[#cdd5de] bg-white/60 p-4 text-[12.5px] leading-relaxed text-[#6b7785]">
-              <strong className="text-[#1f2933]">{tr("Ochrana dokumentace:")}</strong> {tr("v prohlížeči se nic neukládá – rozpracovaná práce žije jen v této kartě a v souborech, které si uložíte do svého počítače (")}<code>.mncad</code>{tr(", STEP). Po zavření karty nic nezůstane. Šifrované úložiště s heslem lze zapnout v Nastavení → Soubory.")}
-            </p>
-          )}
-          {mode === "encrypted" && !unlocked && (
-            <div className="rounded-md border border-[#d5dbe2] bg-white p-4">
-              <p className="text-[12.5px] text-[#3c4856]">{tr("Rozpracovaná práce je uložená šifrovaně. Zadejte heslo úložiště:")}</p>
-              <div className="mt-2 flex gap-2">
-                <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void tryUnlock()} placeholder={tr("Heslo úložiště")} aria-label={tr("Heslo úložiště")} className="min-w-0 flex-1 rounded border border-[#cfd6de] px-2 py-1.5 text-[13px] outline-none focus:border-brand" />
-                <button type="button" onClick={() => void tryUnlock()} className="rounded bg-brand px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-brand-600">
-                  {tr("Odemknout")}
-                </button>
-              </div>
-              {passErr && <p className="mt-1 text-[12px] text-brand">{passErr}</p>}
-            </div>
-          )}
-          {mode === "encrypted" && unlocked && recent.length === 0 && <p className="rounded-md border border-dashed border-[#cdd5de] bg-white/60 p-4 text-[12.5px] text-[#6b7785]">{tr("Zatím žádné soubory. Vše, co uložíte nebo otevřete, se objeví tady (šifrovaně, jen pro vás).")}</p>}
-          <ul className="space-y-1.5">
-            {recent.map((r) => (
-              <li key={r.id} className="group flex items-center gap-3 rounded-md border border-[#e3e8ee] bg-white p-2 hover:border-brand/40">
-                <button type="button" onClick={() => onOpenRecent(r)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                  <span className="grid h-10 w-12 shrink-0 place-items-center overflow-hidden rounded bg-[#f3f6f9]">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- data URL náhledu z canvasu */}
-                    {r.thumb ? <img src={r.thumb} alt="" className="h-full w-full object-cover" /> : <CadIcon name={r.kind === "assembly" ? "layers" : r.kind === "draft" ? "polyline" : "cube"} tone="create" className="h-5 w-5" />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-medium">{r.name}</span>
-                    <span className="block text-[11px] text-[#8a95a3]">
-                      {r.kind === "assembly" ? tr("Sestava") : r.kind === "draft" ? tr("2D výkres") : tr("Díl")} · {r.features} {r.kind === "assembly" ? "komp." : r.kind === "draft" ? tr("entit") : tr("prvků")} · {new Date(r.at).toLocaleString(cadLocale(), { dateStyle: "short", timeStyle: "short" })}
-                    </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  title={tr("Odebrat ze seznamu")}
-                  onClick={() => {
-                    void removeRecent(r.id).then(loadRecent).then(setRecent);
-                  }}
-                  className="hidden rounded p-1 text-[#8a95a3] hover:text-brand group-hover:block"
-                >
-                  <CadIcon name="x" className="h-3.5 w-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <label className={cn("mt-6 flex cursor-pointer items-center gap-2 text-[12px] text-[#6b7785]")}>
-            <input type="checkbox" className="accent-[#E03930]" onChange={(e) => e.target.checked && onDisable()} />
-            {tr("Nezobrazovat při spuštění (lze zapnout v Nastavení)")}
-          </label>
-        </aside>
+              </a>
+            </span>
+            <label className={s.never}>
+              <input type="checkbox" onChange={(e) => e.target.checked && onDisable()} />
+              {tr("Nezobrazovat při spuštění (lze zapnout v Nastavení)")}
+            </label>
+          </p>
+        </main>
       </div>
     </div>
   );

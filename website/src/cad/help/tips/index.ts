@@ -13,12 +13,13 @@ import type { MicroTip } from "../tips";
 import create from "./create.cs";
 import edit from "./edit.cs";
 import ext from "./ext.cs";
+import job from "./job.cs"; // vlna 26 (AU26-06)
 import sketchdraw from "./sketchdraw.cs";
 
-export const TIP_PACKAGES = ["create", "edit", "sketchdraw", "ext"] as const;
+export const TIP_PACKAGES = ["create", "edit", "sketchdraw", "ext", "job"] as const;
 export type TipPackage = (typeof TIP_PACKAGES)[number];
 
-export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext };
+export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext, job };
 
 type Mod = Promise<{ default: Record<string, MicroTip> }>;
 const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
@@ -27,12 +28,14 @@ const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
     edit: () => import("./edit.en"),
     sketchdraw: () => import("./sketchdraw.en"),
     ext: () => import("./ext.en"),
+    job: () => import("./job.en"),
   },
   de: {
     create: () => import("./create.de"),
     edit: () => import("./edit.de"),
     sketchdraw: () => import("./sketchdraw.de"),
     ext: () => import("./ext.de"),
+    job: () => import("./job.de"),
   },
 };
 

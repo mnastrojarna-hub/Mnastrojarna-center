@@ -56,7 +56,7 @@ drop policy if exists "customer_rebate_periods_select" on customer_rebate_period
 create policy "customer_rebate_periods_select" on customer_rebate_periods for select using (customer_rebates_readable());
 -- zápis jen servisní role (aplikace)
 
--- Kdo vidí: převzít seznam z původního nastavení, jinak výchozí Vít Volný. Jen když nové nastavení ještě není.
+-- Kdo vidí: převzít seznam z původního nastavení, jinak výchozí obchodník. Jen když nové nastavení ještě není.
 insert into integration_settings (key, value)
 select 'customer_rebates_viewers', coalesce(
          (select value from integration_settings where key = 'supplier_rebates_viewers'),

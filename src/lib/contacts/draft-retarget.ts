@@ -37,7 +37,7 @@ export function addressWord(address: AddressForm): string {
   return address === "ty" ? "tykání" : "vykání";
 }
 
-/** „Oslovení upraveno pro Natálie Vojčíková (vykání)." */
+/** „Oslovení upraveno pro Natálie Zkoušková (vykání)." */
 export function recipientNote(who: string, address: AddressForm): string {
   return `Oslovení upraveno pro ${who} (${addressWord(address)}).`;
 }

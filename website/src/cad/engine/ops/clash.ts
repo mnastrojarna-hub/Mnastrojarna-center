@@ -14,11 +14,14 @@ import { applyClashDocCmd, type ClashCmd } from "../../agent-clash";
 import { cadLocale, tr } from "../../i18n";
 import { ensureLeaves } from "../asm-status";
 import type { Code, CodeEntryInit } from "../codes";
+import type { PairStore } from "../host";
 import type { KernelApi } from "../kernel";
+import { clashCsv, coverage, coverageText, motionRows, openOf, SLICE_MS, staticRows } from "../../w26pohyb/clash-run";
 import { docKeyOf, runOf } from "../run-doc";
 import type { Workspace } from "../workspace";
-import type { Interference } from "../../asm-kernel";
+import type { Interference, InterferenceStats } from "../../asm-kernel";
 import type { CadDoc } from "../../types";
+import { motionStateOf, motionStoreOf } from "../../motion-cache";
 import { asmHooks, coded, say, sayKv, type OpCtx, type OpHandler } from "./util";
 
 /**
@@ -67,7 +70,9 @@ export function clashFindings(out: ClashOut, d: CadDoc, list: readonly ClashDeta
     else if (g.cls === "work") out.coded("clash.work", { doc: d.name, args: [a, b], text, data });
     else out.quiet(g.cls === "thread" ? "clash.thread" : g.cls === "underhead" ? "clash.underhead" : "clash.touch", { doc: d.name, args: [a, b], text, data });
   }
-  const und = (res as { stats?: { undetermined?: number } }).stats?.undetermined ?? 0;
+  const st = (res as { stats?: InterferenceStats }).stats;
+  if (st && openOf(st) - (st.undetermined ?? 0) > 0 && st.openCount) out.coded("clash.incomplete", { doc: d.name, args: [coverageText(st), st.openCount], data: { coverage: coverage(st), pairs: st.pairs, open: st.openCount } });
+  const und = st?.undetermined ?? 0;
   if (und > 0) out.coded("clash.undetermined", { doc: d.name, text: tr("{0} dvojic komponent nelze vyhodnotit – booleovská operace jádra selhala (dvojice se nehlásí jako kolize)", und) });
 }
 
@@ -77,8 +82,18 @@ export function clashFindings(out: ClashOut, d: CadDoc, list: readonly ClashDeta
  * Záznam nese geometrické zařazení `list` (pravidla dokumentu se nad ním uplatní živě – clash-report.ts `entryClashes`)
  * a počty tříd po pravidlech v době kontroly (`classes`).
  */
-export async function checkClashes(ws: Workspace, kernel: KernelApi, d: CadDoc, key: string, line: number | null): Promise<{ res: Interference[]; list: ClashDetail[]; counts: ClashCounts }> {
-  const res = await kernel.interference(d);
+export async function checkClashes(ws: Workspace, kernel: KernelApi, d: CadDoc, key: string, line: number | null, o: { /** čas celkem [ms] */ limit?: number; pairs?: PairStore } = {}): Promise<{ res: Interference[] & { stats?: InterferenceStats }; list: ClashDetail[]; counts: ClashCounts }> {
+  // vlna 26 (N22-03): po úsecích – po každém se nové dvojice uloží, takže ukončený běh naváže; limit = částečný výsledek
+  const t0 = Date.now();
+  const left = () => (o.limit === undefined ? Infinity : o.limit - (Date.now() - t0));
+  const plain = !o.pairs && o.limit === undefined;
+  let res: Interference[] & { stats?: InterferenceStats } = await kernel.interference(d, ...(plain ? [] : [{ ms: Math.max(1, Math.min(SLICE_MS, left())), fresh: !!o.pairs, ...(o.pairs ? { seed: o.pairs.load() } : {}) }]));
+  if (res.stats?.fresh) o.pairs?.save(res.stats.fresh);
+  while ((res.stats?.openCount ?? 0) > 0 && left() > 0) {
+    res = await kernel.interference(d, { ms: Math.max(1, Math.min(SLICE_MS, left())), fresh: !!o.pairs });
+    if (res.stats?.fresh) o.pairs?.save(res.stats.fresh);
+  }
+  if (res.stats) delete res.stats.fresh;
   const { list } = await classifyClashes(kernel, d, res);
   const counts = countClasses(applyClashPolicy(list, d, staticRuleCtx(d)));
   // záznam s razítkem, pro co platí (dokument, revize, počet komponent, poloha z dokumentu) – panel Kolize a `stav` (result-key.ts)
@@ -112,6 +127,24 @@ function listCmd(ctx: OpCtx, d: CadDoc, filter: Extract<ClashCmd, { op: "list" }
   sayKv(ctx, `${clashKv(c)} shown=${groups.length} filter=${filter}`, ...lines);
 }
 
+/** platný výsledek pohybové studie dokumentu (bez výpočtu) */
+const motionOf = (ctx: OpCtx, d: CadDoc) => {
+  const st = motionStateOf(motionStoreOf(ctx.ws.asm), docKeyOf(ctx), d);
+  return st.state === "ok" ? st.entry.res : null;
+};
+
+/** `kolize export ["soubor.csv"]`: tabulka poslední kontroly (dvojice, výsledek, objem, hloubka, důvod) i s nevyhodnocenými */
+async function exportCmd(ctx: OpCtx, d: CadDoc, file?: string): Promise<void> {
+  const entry = ctx.ws.asm.clash.get(docKeyOf(ctx));
+  const rows = [...(entry ? staticRows(d, entryClashes(entry, d), (entry.res as { stats?: InterferenceStats }).stats) : []), ...motionRows(d, motionOf(ctx, d))];
+  if (!entry && !rows.length) throw new Error(tr("kolize export: sestava ještě nebyla zkontrolována – nejdřív „kolize“ nebo pohybová studie s kolizemi"));
+  if (entry?.sig && entry.sig !== clashSig(d)) coded(ctx, "clash.stale", { args: [entry.at] });
+  const name = (file || `${d.name}-kolize.csv`).replace(/^.*[\\/]/, "").replace(/(?:\.csv)?$/i, ".csv");
+  const f = await ctx.host.files.write({ name, mime: "text/csv", data: new TextEncoder().encode(clashCsv(rows)), doc: d.name, format: "csv" });
+  f.check = { ok: true, text: tr("tabulka kolizí – {0} řádků", rows.length) };
+  sayKv(ctx, `file="${f.name}" rows=${rows.length}`, tr("✓ tabulka kolizí uložena: {0} ({1} řádků)", f.name, rows.length));
+}
+
 export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
   const r = runOf(ctx);
   const d = r.doc;
@@ -123,7 +156,8 @@ export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
     say(ctx, rules.length ? tr("Pravidla kolizí ({0}) · tolerance dotyku {1} mm:", rules.length, nf(touchTol(d), 6)) : tr("Pravidla kolizí: žádná · tolerance dotyku {0} mm – kolize pravidlo pracovní \"A\" \"B\" [kroky 10..20]", nf(touchTol(d), 6)), ...rules.map((x, i) => ` ${i + 1}. ${ruleText(d, x)}`));
     return;
   }
-  const changed = applyClashDocCmd(d, cmd);
+  if (cmd.op === "export") return exportCmd(ctx, d, cmd.file);
+  const changed = cmd.op === "check" ? null : applyClashDocCmd(d, cmd);
   if (changed) {
     r.doc = changed.doc;
     r.changed = true;
@@ -135,10 +169,14 @@ export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
     if (entry && (!entry.sig || entry.sig === clashSig(changed.doc))) sayKv(ctx, clashKv(countClasses(entryClashes(entry, changed.doc))), tr("kolize po pravidlech: {0}", countsText(countClasses(entryClashes(entry, changed.doc)))));
     return;
   }
+  if (cmd.op !== "check") return;
   const leaves = await ensureLeaves(ctx.ws, ctx.host.kernel, d, asmHooks(ctx)); // díly postavené i pro stav sestavy a souhrn
-  const { res, list, counts } = await checkClashes(ctx.ws, ctx.host.kernel, d, docKeyOf(ctx), ctx.line);
+  const { res, list, counts } = await checkClashes(ctx.ws, ctx.host.kernel, d, docKeyOf(ctx), ctx.line, { ...(cmd.limit ? { limit: cmd.limit * 1000 } : {}), pairs: ctx.host.pairs });
   const comps = (d.components ?? []).length;
-  sayKv(ctx, clashKv(counts), clashSummaryText(res.length, comps, counts));
+  const part = !!res.stats?.openCount;
+  const more = part || cmd.limit || cmd.resume ? ` coverage=${coverageText(res.stats).replace(/[  ]?%$/, "%").replace(",", ".")} pairs=${res.stats?.pairs ?? 0} open=${res.stats?.openCount ?? 0}` : "";
+  // neúplná kontrola nikdy neřekne „žádný průnik“ bez pokrytí
+  sayKv(ctx, clashKv(counts) + more, clashSummaryText(res.length, comps, counts) + (more ? tr(" · pokrytí {0} ({1} dvojic, bez výsledku {2})", coverageText(res.stats), res.stats?.pairs ?? 0, res.stats?.openCount ?? 0) : ""));
   clashFindings(ctxOut(ctx), d, list, res);
   const hidden = leaves.filter((l) => l.hidden).length;
   if (hidden) coded(ctx, "clash.hidden", { args: [hidden] });

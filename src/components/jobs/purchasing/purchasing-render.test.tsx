@@ -55,7 +55,7 @@ const NO_STAMPS = { created: null, status: null, sent: null, confirmed: null, de
 function job(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: "j1", number: "Z-2026-105", title: "Vodicí lišty", stage: "potvrzeno", priority: "stredni",
-    customer: { id: "c1", name: "StrojMetal s.r.o.", customerNumber: null, ico: null },
+    customer: { id: "c1", name: "FiktoMetal s.r.o.", customerNumber: null, ico: null },
     customerOrderNumber: null, customerInquiryNumber: null, drawingNumbers: ["VL-12"], itemCount: 1, totalQuantity: 12,
     value: 48_000, purchaseCost: null, currency: "CZK", inquiryDate: null, orderDate: "2026-10-01", customerRequiredDate: null,
     dueDate: "2026-11-02", expectedDeliveryDate: null, supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null,
@@ -73,9 +73,9 @@ function job(over: Partial<JobDetail> = {}): JobDetail {
 }
 
 const options: JobFormOptions = {
-  users: [{ id: "u1", name: "Petr Obchodník", role: "obchodnik" }, { id: "u2", name: "Vít Volný", role: "obchodnik" }],
+  users: [{ id: "u1", name: "Petr Obchodník", role: "obchodnik" }, { id: "u2", name: "Vít Vzorný", role: "obchodnik" }],
   customers: [],
-  suppliers: [{ id: "s1", name: "Kalírna Brno" }, { id: "s2", name: "Frézy Hrubý" }],
+  suppliers: [{ id: "s1", name: "Kalírna Brno" }, { id: "s2", name: "Frézy Cvičný" }],
 };
 
 const supplierRef = (id: string, name: string) => ({ id, name, email: null, phone: null, ico: null, dic: null, address: null, contactPerson: null, country: null });
@@ -96,7 +96,7 @@ function order(over: Partial<PurchaseOrderView> = {}): PurchaseOrderView {
     id: "po1", jobId: "j1", number: "OV-2026-004", status: "odeslana", supplier: supplierRef("s1", "Kalírna Brno"),
     supplierQuote: { id: "q1", number: "NAB-77", quoteDate: "2026-10-02" }, orderDate: "2026-10-05", requiredDate: "2099-10-25",
     confirmedDate: null, currency: "CZK", total: 30_000, deliveryTerms: null, paymentTerms: null, deliveryAddress: null, note: null,
-    supplierReference: null, fileId: "f9", sentAt: "2026-10-05T10:00:00Z", createdBy: person("u2", "Vít Volný"),
+    supplierReference: null, fileId: "f9", sentAt: "2026-10-05T10:00:00Z", createdBy: person("u2", "Vít Vzorný"),
     createdAt: "2026-10-05T09:00:00Z", updatedAt: "2026-10-05T10:00:00Z",
     items: [{ id: "y1", position: 0, drawingNumber: "VL-12", name: "Vodicí lišta", material: null, quantity: 12, unit: "ks", unitPrice: 2500, note: null }],
     ...over,
@@ -156,8 +156,8 @@ describe("Nákup & marže — render", () => {
   it("nabídky s vítězem: zelený odznak, srovnání, nejlevnější, kdo vybral (ze sloupce selected_by)", () => {
     const html = render(job(), data({
       supplierQuotes: [
-        quote({ id: "q1", selected: true, selectedStamp: stamp("Vít Volný", "2026-10-03T08:00:00Z") }),
-        quote({ id: "q2", supplier: supplierRef("s2", "Frézy Hrubý"), supplierName: "Frézy Hrubý", number: "H-9", total: 27_500, deliveryDate: "2026-11-05" }),
+        quote({ id: "q1", selected: true, selectedStamp: stamp("Vít Vzorný", "2026-10-03T08:00:00Z") }),
+        quote({ id: "q2", supplier: supplierRef("s2", "Frézy Cvičný"), supplierName: "Frézy Cvičný", number: "H-9", total: 27_500, deliveryDate: "2026-11-05" }),
       ],
       totals: { revenue: 48_000, purchaseOrdersTotal: 0, plannedCost: 30_000, cost: 30_000, costSource: "odhad", profit: 18_000, margin: 0.375 },
       commission: commission(),
@@ -168,7 +168,7 @@ describe("Nákup & marže — render", () => {
     expect(html).toContain("+2 500 Kč");
     expect(html).toContain("Vybrat jako vítěznou");
     expect(html).toContain("Zrušit výběr");
-    expect(html).toContain("Vítězná · Vít Volný");
+    expect(html).toContain("Vítězná · Vít Vzorný");
     expect(html).toContain("Zapsána · Admin");
     expect(html).not.toMatch(/Zadal|Vybral/);
     expect(html).toContain("Vítěz");
@@ -183,7 +183,7 @@ describe("Nákup & marže — render", () => {
   it("objednávky dodavatelům: stav, akce dle stavu, kdo vystavil, odeslal a zrušil (ze sloupců)", () => {
     const html = render(job(), data({
       purchaseOrders: [
-        order({ stamps: { ...NO_STAMPS, created: stamp("Vít Volný", "2026-10-05T09:00:00Z"), sent: stamp("Petr Obchodník", "2026-10-05T10:00:00Z") } }),
+        order({ stamps: { ...NO_STAMPS, created: stamp("Vít Vzorný", "2026-10-05T09:00:00Z"), sent: stamp("Petr Obchodník", "2026-10-05T10:00:00Z") } }),
         order({
           id: "po2", number: "OV-2026-003", status: "zrusena", sentAt: null, cancelReason: "Objednáno jinde",
           stamps: { ...NO_STAMPS, created: stamp(null, "2026-10-04T09:00:00Z"), cancelled: stamp("Petr Obchodník", "2026-10-06T09:00:00Z") },
@@ -197,7 +197,7 @@ describe("Nákup & marže — render", () => {
     expect(html).toContain("Zrušena");
     expect(html).toContain("Dodavatel potvrdil");
     expect(html).toContain("/api/jobs/files/f9");
-    expect(html).toContain("Vystavena · V. Volný");
+    expect(html).toContain("Vystavena · V. Vzorný");
     expect(html).toContain("Odeslána · P. Obchodník");
     expect(html).toContain("Zrušena — Objednáno jinde · P. Obchodník");
     expect(html.replace(/<[^>]+>/g, "")).toContain("Vystavena · Systém ·"); // jméno a čas jsou zvlášť (zkracuje se jméno)
@@ -220,8 +220,8 @@ describe("Nákup & marže — render", () => {
       <SupplierNoticeDialog open onOpenChange={() => {}} jobId="j1" kind="cancel"
         purchaseOrders={[
           { id: "a", number: "OV-2026-004", status: "odeslana", supplierName: "Kalírna Brno" },
-          { id: "b", number: "OV-2026-005", status: "vystavena", supplierName: "Frézy Hrubý" },
-          { id: "c", number: "OV-2026-006", status: "dodana", supplierName: "Frézy Hrubý" },
+          { id: "b", number: "OV-2026-005", status: "vystavena", supplierName: "Frézy Cvičný" },
+          { id: "c", number: "OV-2026-006", status: "dodana", supplierName: "Frézy Cvičný" },
         ]} />,
     ).replace(/<!-- -->/g, "");
     expect(notice).toContain("Stornovat u dodavatelů");
@@ -261,7 +261,7 @@ describe("Nákup & marže — render", () => {
 });
 
 describe("Nabídky z focení čekající na Nákup", () => {
-  const pending = [{ fileId: "f7", title: "Nabídka dodavatele NAB-552", supplierName: "Kovoobrábění Hrubý", createdAt: "2026-10-22T08:00:00Z" }];
+  const pending = [{ fileId: "f7", title: "Nabídka dodavatele NAB-552", supplierName: "Kovoobrábění Cvičný", createdAt: "2026-10-22T08:00:00Z" }];
   const section = (quotes: SupplierQuoteView[]) => renderToString(
     <JobDetailProvider jobId="j1" perms={PERMS} options={options}>
       <SupplierQuotesSection quotes={quotes} today="2026-10-22" onAdd={() => {}} onEdit={() => {}} pendingCaptured={pending} />
@@ -271,7 +271,7 @@ describe("Nabídky z focení čekající na Nákup", () => {
   it("pruh s tlačítkem Zapsat i bez zapsaných nabídek", () => {
     const html = section([]);
     expect(html).toContain("Nabídky z focení čekají na zapsání (1)");
-    expect(html).toContain("Kovoobrábění Hrubý");
+    expect(html).toContain("Kovoobrábění Cvičný");
     expect(html).toContain("Zapsat");
     expect(html).toContain("/api/jobs/files/f7");
     expect(html).toContain("Zatím žádná nabídka dodavatele");
@@ -331,9 +331,9 @@ describe("Objednávky dodavatelům — převzetí a stavy navíc", () => {
 
 describe("Objednávky dodavatelům — přehled", () => {
   const item = (over: Partial<PurchaseOrderListItem> = {}): PurchaseOrderListItem => {
-    const rest = order({ stamps: { ...NO_STAMPS, created: stamp("Vít Volný", "2026-10-05T09:00:00Z") } });
+    const rest = order({ stamps: { ...NO_STAMPS, created: stamp("Vít Vzorný", "2026-10-05T09:00:00Z") } });
     return {
-      ...rest, job: { id: "j1", number: "Z-2026-105", title: "Vodicí lišty", stage: "ve_vyrobe" }, customer: { id: "c1", name: "StrojMetal s.r.o." },
+      ...rest, job: { id: "j1", number: "Z-2026-105", title: "Vodicí lišty", stage: "ve_vyrobe" }, customer: { id: "c1", name: "FiktoMetal s.r.o." },
       itemCount: 1, drawingNumbers: ["VL-12"], ...over,
     };
   };
@@ -350,9 +350,9 @@ describe("Objednávky dodavatelům — přehled", () => {
     expect(html).toContain("OV-2026-005");
     expect(html).toContain("Po termínu");
     expect(html).toContain("/orders/j1?tab=nakup");
-    expect(html).toContain("StrojMetal s.r.o.");
+    expect(html).toContain("FiktoMetal s.r.o.");
     expect(html).toContain("Poslat e-mailem");
-    expect(html).toContain("Vystavena · V. Volný");
+    expect(html).toContain("Vystavena · V. Vzorný");
     expect(html).toContain("60 000 Kč");
 
     const empty = renderToString(<PurchaseOrdersBoard items={[]} today="2026-10-22" />).replace(/<!-- -->/g, "");
@@ -371,7 +371,7 @@ describe("Objednávky dodavatelům — přehled", () => {
     expect(html).not.toContain("/api/pdf/purchase-order");
     expect(html).not.toContain("tab=nakup");
     expect(html).toContain("/orders/j1?tab=vyroba");
-    expect(html).toContain("Vystavena · V. Volný");
+    expect(html).toContain("Vystavena · V. Vzorný");
     // místo částky tichý zámek „cena skrytá“ (ne osamělá tučná pomlčka)
     expect(html.match(/data-price-hidden/g)?.length).toBe(2);
     expect(html).toContain("cena skrytá");

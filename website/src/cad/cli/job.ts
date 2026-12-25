@@ -17,6 +17,7 @@
  * `engine/files.ts` (`writeDocFormat`: STEP s kontrolou znovunačtením, jedno PDF všech listů včetně výkresů dílů
  * z komponent sestavy, .mncad), odkaz `--share` `engine/share-out.ts` (stejná pravidla jako text `sdílet`).
  */
+import { pairStoreIn } from "../w26pohyb/pair-store";
 import { attachAgentState } from "../engine/agent-state";
 import fs from "node:fs";
 import path from "node:path";
@@ -55,12 +56,12 @@ import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
 import { modelRev } from "../engine/result-key";
 import { interimFormats } from "./interim-outputs";
 import { sessionAfterRun } from "./session-atomic";
-import { snapshotter } from "../w25cli16/run-snapshot";
+import { snapshotSession, snapshotter } from "../w25cli16/run-snapshot";
 import { scriptLines, strictStopper } from "./watchdog";
-import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
+import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims, wasmHeapMB } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
-import { memRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
+import { memRelief, type MemRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
 
 export { strictStopper, opLabel };
 // souhrny dokumentů (řádky D) jsou od vlny E v enginu – sdílí je prohlížeč (engine/run-summary.ts)
@@ -109,6 +110,8 @@ export type JobRequest = {
   out: JobOut;
   /** relace k obnovení (`--resume`, obnova relace `serve` v novém vlákně) */
   resume?: Uint8Array | null;
+  /** vlna 26 N20-06: pokračování od chyby – celý text skriptu a bod, ze kterého se pokračuje (`resume` = jeho relace) */
+  cont?: { text: string; line: number; next: number };
   /** vrátit relaci (`ws.save()`) po běhu */
   saveSession: boolean;
   /** prázdný skript není chyba (pokračování relace: `--resume`, HTTP `session`) */
@@ -353,6 +356,11 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     // štítek původu výstupů závěru = přehrání deníku jako u `export step` ve skriptu (out-dedupe.ts `proveForOutputs`)
     if (formatsFor(it.doc, p.formats).length) await proveForOutputs(host, ws, it.doc);
     for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mncad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
+      // vlna 26 AU26-09: --all-docs --formats csv = kusovníky sestav; díl kusovník nemá a sadu kvůli tomu neshodí
+      if (fmt === "csv" && it.doc.kind !== "assembly" && targets.some((x) => x.doc.kind === "assembly")) {
+        rb.add(codeEntry("msg.note", { doc: it.doc.name, text: tr("CSV: „{0}“ není sestava, kusovník nemá – vynecháno (kusovníky sestav sady se zapisují)", it.doc.name) }));
+        continue;
+      }
       const t1 = Date.now();
       hooks.opStart(null, `out:${fmt}`);
       try {
@@ -468,7 +476,7 @@ function hostFonts(): Pick<EngineHost, "fonts" | "textFont"> {
 
 /* ───────────────────────── vlákno ───────────────────────── */
 
-type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit };
+type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit; relief: MemRelief };
 
 function post(m: FromJob, transfer?: ArrayBuffer[]) {
   parentPort!.postMessage(m, transfer);
@@ -528,6 +536,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }; // kolo 18: předloha PDF i v CLI
   if (req.out.kind === "dir") host.outScan = outScanOf(req.out.dir); // vlna 25 kolo 4 (hook2): druhá linie proti obejití
+  if (req.out.kind === "dir") host.pairs = pairStoreIn(req.out.dir); // vlna 26 (N22-03): hotové dvojice kolizí přežijí ukončený běh
   if (req.agentJob) host.agentJob = req.agentJob; // kolo 18 (obejit, OB18-05)
   const rb = new ReportBuilder({ lang: req.lang, lines: scriptLines(req.script), strict: !!req.strict });
   // identita běhu (vlna 22, bod 12): id + revize vstupu (klíč dokumentu a revize modelu před během – relace / --resume)
@@ -549,7 +558,9 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   }
   // kolo 16 (CLI16-03): snímek relace pro přerušení / limit (jen CLI se složkou a relací)
   const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
-  const relief = memRelief(); // kolo 18 gui (bod 4): úklid V8 po růstu haldy WASM – replicad pak smaže mrtvé objekty OCCT
+  const relief = st.relief; // kolo 18 gui (bod 4): úklid V8 po růstu haldy WASM – replicad pak smaže mrtvé objekty OCCT
+  // vlna 26 N20-06: kontrolní body pro `--continue` (stav před chybným řádkem)
+  const cont = snap && req.out.kind === "dir" ? await runPoints(req, ws, rb, req.out.dir) : null;
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
@@ -558,13 +569,14 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     opEnd(line, op, ms, cur) {
       const files = writtenList();
       const mem = memorySample();
-      relief.afterOp(mem.heapMB, op);
+      relief.afterOp(mem.heapMB, op, mem.jsMB);
       publishWasmHeap(st.init.memSab, mem.heapMB);
       post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: files.slice(sentFiles), mem });
       sentEntries = rb.entries.length;
       sentFiles = files.length;
       live?.sync(cur);
       snap?.(line, cur);
+      cont?.opEnd(line, cur);
     },
   };
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)
@@ -607,6 +619,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     rb.run = { ...run, state: "done" };
     // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (main.ts finishOutput)
     // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
+    await cont?.done();
     const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save());
     const report = attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present());
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
@@ -617,6 +630,34 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     closeSheets();
     stopProgress();
   }
+}
+
+async function runPoints(req: JobRequest, ws: MemoryWorkspace, rb: ReportBuilder, dir: string) {
+  const { RunPoints, firstErrorLine } = await import("../w26pohyb/continue-run");
+  const { clearPoint, savePoint } = await import("../w26pohyb/continue-store");
+  const text = req.cont?.text ?? req.script;
+  const startedAt = new Date().toISOString();
+  const points = new RunPoints<Uint8Array>(
+    text,
+    (cur, done) => snapshotSession(ws, cur, done, rb.entries, text, startedAt).then((x) => x.session),
+    req.cont && req.resume ? { line: req.cont.line, next: req.cont.next, state: req.resume } : undefined,
+  );
+  let saved = Date.now();
+  return {
+    opEnd(line: number | null, cur?: { doc: CadDoc; tab: string | null; hold?: boolean }) {
+      points.opEnd(line, cur);
+      if (Date.now() - saved < 5000) return;
+      saved = Date.now();
+      // dlouhý běh: bod i pro případ, že proces někdo ukončí (limit, kód 137)
+      void points.finish(Infinity).then((p) => p && savePoint(dir, text, p, null));
+    },
+    async done() {
+      const at = firstErrorLine(rb.entries, rb.stopped);
+      const p = await points.finish(at);
+      if (p) savePoint(dir, text, p, at);
+      else clearPoint(dir);
+    },
+  };
 }
 
 /* ───────────────────────── selftest ───────────────────────── */
@@ -748,9 +789,10 @@ export async function jobMain(): Promise<void> {
   const shims = installNodeShims({ origin: init.origin, fontsDir: init.fontsDir, version: init.version, shareStore: init.shareStore });
   installHostAssets(shims);
   installWasmGrowHook(init.memSab);
-  const transport = inProcessTransport({ ...(init.wasm ? { locateFile: wasmLocator(init.wasm) } : {}), restart: false });
+  const relief = memRelief(); // vlna 26 (AU26-05): i před převodem a kontrolou souboru, nejen mezi operacemi
+  const transport = inProcessTransport({ ...(init.wasm ? { locateFile: wasmLocator(init.wasm) } : {}), restart: false, beforeRequest: (op) => relief.beforeRequest(wasmHeapMB(), op) });
   const kernel = makeKernelClient(transport);
-  const st: JobState = { kernel, transport, shims, ws: null, init };
+  const st: JobState = { kernel, transport, shims, ws: null, init, relief };
   let loading = true;
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`
   // – požadavky do ukončení vlákna hned skončí chybou pádu)

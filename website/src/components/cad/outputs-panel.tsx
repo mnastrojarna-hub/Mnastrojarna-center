@@ -6,6 +6,7 @@
  * vydání listů, záznamy exportů a tlačítko „Přepočítat vše“ = text `přepočítat vše` přes engine (stejný běh jako konzole a CLI).
  * Bez zastaralých položek je odznak neutrální („Výstupy · model r·…“) – nikdy zelený.
  */
+import { fixAdvice } from "@/cad/w26menu/gui-advice-job"; // vlna 26 (AU26-07)
 import { useMemo, useState } from "react";
 import { exportLine, exportState, fmtDate, fmtTime, modelId, sheetIssueLine, staleOutputs } from "@/cad/doc-outputs";
 import { tr } from "@/cad/i18n";
@@ -68,7 +69,7 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, bottom = 40 }
                 ⚠ <strong>{x.label}</strong> – {x.why}
               </div>
               <div className="font-mono text-[11px] text-ink-700/70">
-                → {x.fix}
+                → {fixAdvice(x.fix)}
                 {x.auto ? ` · ${tr("přepočítá „Přepočítat vše“")}` : ` · ${tr("ručně")}`}
               </div>
             </div>

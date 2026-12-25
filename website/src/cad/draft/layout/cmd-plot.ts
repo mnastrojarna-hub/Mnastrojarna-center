@@ -9,6 +9,7 @@ import type { DraftModel, Vec2 } from "../model";
 import { currentLayout } from "./cmd-layout";
 import { loadPdfFont, pagesToPdf } from "./pdf";
 import { fallbackFontWarning } from "../../w25vykres19/plot-font";
+import { checkDraftPdf, lastPrint, rememberPrint, verifyDraftPrint } from "../../w26pohyb/draft-outcheck";
 import { plotSpaceLines } from "../../w25vykres19/plot-check";
 import { plotLayoutObj, plotModel, type PlotOpts, type PlotPage, type PlotStyle } from "./plot";
 import { pageToPng, pageToSvg } from "./raster";
@@ -116,6 +117,7 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
     if (l.startsWith("⚠")) c.out("plotSpaceWarn", l); // vlna 26 (Q26-05): řádek ⚠ dostane v protokolu vlastní kód (draft/agent.ts logCode)
   }
   c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }), ...(req.link ? { link: true } : {}) });
+  if (req.format === "pdf" && typeof file.data !== "string") rememberPrint({ name: file.name, data: file.data, req }); // N20-03: `ověřit-pdf`
   c.ui?.download?.(file.name, file.data, file.mime);
   // N19-19c: náhradní písmo bez diakritiky nikdy potichu (w25vykres19/plot-font.ts)
   const fw = req.format === "pdf" && !pdfFont ? fallbackFontWarning(pages.flatMap((pg) => pg.items.flatMap((it) => (it.k === "text" ? [it.s] : [])))) : null;
@@ -138,6 +140,33 @@ registerCommand({
       return c.log(tr("panel Tisk – nastavte a stiskněte Tisk PDF"));
     }
     await runPlot(c, parsePlotArgs(c, a));
+  },
+});
+
+/** N20-03: vytištěné PDF se přečte zpět a porovná s dokumentem; bez předchozího tisku se zkontroluje tisk do paměti */
+registerCommand({
+  id: "VERIFYPDF",
+  names: { cs: ["ověřit-pdf"], en: ["verifypdf"], de: ["pdfprüfen"] },
+  group: "output",
+  readonly: true,
+  desc: () => tr("vytištěné PDF přečte zpět a porovná s dokumentem: počet stran, rozměr papíru, měřítko, texty s diakritikou; bez zadání poslední tisk, s volbami tisku nový tisk do paměti"),
+  usage: () => tr("ověřit-pdf | ověřit-pdf vše | ověřit-pdf rozvržení Výroba | ověřit-pdf soubor vykres.pdf"),
+  async: async (c, a) => {
+    const file = a.length === 2 && isW(a[0], "soubor", "file", "datei") ? a[1] : undefined;
+    const kept = !a.length || file ? lastPrint(file) : null;
+    if (file && !kept) throw new Error(tr("soubor „{0}“ se v této relaci netiskl – z příloh: výkres ověřit výstup pdf \"{0}\"", file));
+    let r;
+    if (kept) r = await verifyDraftPrint(c.tx.model, kept);
+    else {
+      const req = parsePlotArgs(c, a, !a.length);
+      const pages = plotPages(c.tx.model, req);
+      r = await checkDraftPdf("PDF", await pagesToPdf(pages, { font: (await loadPdfFont()) ?? null }), pages);
+    }
+    c.out("verify", r);
+    if (!r.ok) throw new Error(r.line);
+    const line = `✓ ${r.line}`;
+    c.out("logCodes", { [line]: "drawing.output-verified" });
+    c.log(line);
   },
 });
 

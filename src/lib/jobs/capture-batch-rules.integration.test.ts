@@ -17,7 +17,7 @@ import type { BatchSortModel } from "@/lib/jobs/capture-batch-types";
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 
 function loadEnv(): Record<string, string> {
   const file = path.resolve(process.cwd(), ".local-supabase/env");
@@ -128,7 +128,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky ↔ lokální Supabase", () => {
 
   async function insertJob(letter: string, drawingNumber: string): Promise<{ id: string; itemId: string }> {
     const { data, error } = await db.from("orders").insert({
-      number: `${TAG}-${letter}`, title: `${TAG} ${letter}`, status: "objednavka", customer_id: STROJMETAL,
+      number: `${TAG}-${letter}`, title: `${TAG} ${letter}`, status: "objednavka", customer_id: FIKTOMETAL,
     } as never).select("id").single();
     if (error || !data) throw new Error(error?.message ?? "insert");
     const id = (data as { id: string }).id;
@@ -144,7 +144,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky ↔ lokální Supabase", () => {
     const env = loadEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
     const { data: profiles } = await db.from("profiles").select("id, email");
     const by = (email: string) => (profiles ?? []).find((p) => p.email === email)!;
@@ -206,7 +206,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky ↔ lokální Supabase", () => {
     expect(jf).toEqual([{ kind: "vykres", order_item_id: job.itemId }]);
     // archiv výkresů: zákazník zakázky, ne projekce z razítka
     const { data: arch } = await db.from("drawings").select("customer_id, job_id").eq("drawing_number", "IT-VK-9402").maybeSingle();
-    expect(arch).toMatchObject({ customer_id: STROJMETAL, job_id: job.id });
+    expect(arch).toMatchObject({ customer_id: FIKTOMETAL, job_id: job.id });
   }, 120_000);
 
   it("víc otevřených zakázek se stejným číslem → bez silné shody, návrh + upozornění, cíl vybere člověk", async () => {
@@ -225,7 +225,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky ↔ lokální Supabase", () => {
   it("objednávka k zakázce z naší nabídky (40 ks) bez objednávky → položka 50 ks (platí objednávka)", async () => {
     h.user = admin;
     const { data: job, error } = await db.from("orders").insert({
-      number: `${TAG}-Q`, title: `${TAG} Q`, status: "nabidka", customer_id: STROJMETAL,
+      number: `${TAG}-Q`, title: `${TAG} Q`, status: "nabidka", customer_id: FIKTOMETAL,
     } as never).select("id").single();
     if (error || !job) throw new Error(error?.message ?? "insert");
     const jobId = (job as { id: string }).id;
@@ -234,7 +234,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky ↔ lokální Supabase", () => {
       { order_id: jobId, position: 0, drawing_number: "ITR-901-A", name: "Upínací deska", quantity: 40, unit: "ks" },
       { order_id: jobId, position: 1, drawing_number: "ITR-901-B", name: "Vodicí lišta", quantity: 20, unit: "ks" },
     ] as never);
-    const { error: qe } = await db.from("quotes").insert({ number: "NAB-ITR-901", job_id: jobId, customer_id: STROJMETAL } as never);
+    const { error: qe } = await db.from("quotes").insert({ number: "NAB-ITR-901", job_id: jobId, customer_id: FIKTOMETAL } as never);
     if (qe) throw new Error(qe.message);
     const batch = await analyze([
       await upload(`${TAG}__objednavka_zakaznik-g8.png`, png(11), "image/png"),
@@ -273,7 +273,7 @@ describe.skipIf(!ENABLED)("Pravidla dávky ↔ lokální Supabase", () => {
     expect(items).toEqual([{ drawing_number: "ITR-902-H", quantity: 50, unit_price: 200 }]);
   }, 120_000);
 
-  it("samostatná objednávka jiného zákazníka + ZIP Strojmetalu (poptávka bez zákazníka + nabídka) → 2 skupiny", async () => {
+  it("samostatná objednávka jiného zákazníka + ZIP Fiktometalu (poptávka bez zákazníka + nabídka) → 2 skupiny", async () => {
     h.user = admin;
     const zip = Buffer.from(zipSync({
       "a__poptavka_zakaznik-g10.png": new Uint8Array(png(15)),
@@ -294,6 +294,6 @@ describe.skipIf(!ENABLED)("Pravidla dávky ↔ lokální Supabase", () => {
     const zipGroup = groupOf(byType("nabidka_my"));
     expect(zipGroup.docIds.sort()).toEqual([byType("poptavka_zakaznik"), byType("nabidka_my")].sort());
     expect(zipGroup.customerConfirmed).toBe(true);
-    expect(r.review.groups.find((x) => x.key === zipGroup.key)!.model.docCustomer.name).toMatch(/STROJMETAL/i);
+    expect(r.review.groups.find((x) => x.key === zipGroup.key)!.model.docCustomer.name).toMatch(/FIKTOMETAL/i);
   }, 120_000);
 });

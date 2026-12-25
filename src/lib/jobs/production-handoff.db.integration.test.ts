@@ -29,7 +29,7 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
   const suppliers: string[] = [];
   let n = 0;
   let novak = "";
-  let tepkal = "";
+  let tepvzor = "";
 
   async function newSupplier(name: string, email: string | null = null): Promise<string> {
     const { data, error } = await svc.from("suppliers").insert({ name: `${SUP_PREFIX} ${name}`, email, technologies: [] }).select("id").single();
@@ -123,14 +123,14 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     };
   }
 
-  /** Standardní předání: výroba u Nováka (objednávka teď, start) → kalení v TepKal (objednávka až při předání, konečný termín). */
+  /** Standardní předání: výroba u Nováka (objednávka teď, start) → kalení v TepVzor (objednávka až při předání, konečný termín). */
   function handoffPayload(items: string[], quoteId: string | null, prices: [number | null, number | null] = [40, 42]): ProductionApplyPayload {
     return {
-      summary: "Předáno do výroby: 1) Výroba 1 · Novák → 2) Tepelné zpracování · TepKal",
+      summary: "Předáno do výroby: 1) Výroba 1 · Novák → 2) Tepelné zpracování · TepVzor",
       purchaseOrders: [poOf("g1", novak, items, prices, { supplierQuoteId: quoteId })],
       steps: [
         step({ supplierId: novak, supplierQuoteId: quoteId, poGroup: "g1", start: true }),
-        step({ index: 2, kind: "tepelne_zpracovani", supplierId: tepkal, plannedEnd: "2026-11-20", endsAtCustomerDate: true, orderItemIds: [items[0]], poMode: "pri_predani", whoSource: "nabidka" }),
+        step({ index: 2, kind: "tepelne_zpracovani", supplierId: tepvzor, plannedEnd: "2026-11-20", endsAtCustomerDate: true, orderItemIds: [items[0]], poMode: "pri_predani", whoSource: "nabidka" }),
       ],
     };
   }
@@ -139,8 +139,8 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     svc = localAdmin();
     sales = await profileId(svc, DEMO.sales.email);
     app = localAdmin(userActor({ id: sales }));
-    novak = await newSupplier("Frézy Novák s.r.o.", "novak@example.cz");
-    tepkal = await newSupplier("TepKal s.r.o.", "tepkal@example.cz");
+    novak = await newSupplier("Frézy Fikták s.r.o.", "novak@example.cz");
+    tepvzor = await newSupplier("TepVzor s.r.o.", "tepvzor@example.cz");
   }, 60_000);
 
   afterAll(async () => {
@@ -210,7 +210,7 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
       status: "ve_vyrobe", supplier_id: novak, supplier_order_number: po.number,
       production_step: "vyroba", production_step_no: 1, production_step_kind_no: 1, production_total: 2, production_due: "2026-11-13",
       production_due_final: false, production_due_state: "odhad", production_po_status: "vystavena",
-      production_end: "2026-11-20", production_final_end: "2026-11-20", production_location: `${SUP_PREFIX} Frézy Novák s.r.o.`,
+      production_end: "2026-11-20", production_final_end: "2026-11-20", production_location: `${SUP_PREFIX} Frézy Fikták s.r.o.`,
     });
 
     const [o1, o2] = await ops(A.id);
@@ -220,7 +220,7 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
 
     const ev = await events(A.id);
     const summary = ev.find((e) => (e.data as Row)?.production === "predani");
-    expect(summary).toMatchObject({ actor_id: sales, actor_kind: "user", via: "rucne", entity: "job", message: "Předáno do výroby: 1) Výroba 1 · Novák → 2) Tepelné zpracování · TepKal" });
+    expect(summary).toMatchObject({ actor_id: sales, actor_kind: "user", via: "rucne", entity: "job", message: "Předáno do výroby: 1) Výroba 1 · Novák → 2) Tepelné zpracování · TepVzor" });
     expect((summary?.data as Row).handoffId).toBe(r.handoffId);
     const issued = ev.find((e) => String(e.message).startsWith(`Vystavena objednávka ${po.number} dodavateli`));
     expect(issued).toMatchObject({ actor_id: sales, entity: "purchase_order", entity_id: po.id });
@@ -298,10 +298,10 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     expect((await ops(C.id))[0]).toMatchObject({ supplier_id: created, status: "probiha" });
     expect((await events(C.id)).some((e) => e.message === `Nový dodavatel v adresáři: ${SUP_PREFIX} Kalírna Atom (při předání do výroby)`)).toBe(true);
     // druhá objednávka u stejného dodavatele (nenavázaná) se odmítne
-    const extra = await svc.from("purchase_orders").insert({ job_id: C.id, supplier_id: tepkal, number: `OV-E2E-${STAMP}-1`, status: "vystavena", total: 0 }).select("id").single();
+    const extra = await svc.from("purchase_orders").insert({ job_id: C.id, supplier_id: tepvzor, number: `OV-E2E-${STAMP}-1`, status: "vystavena", total: 0 }).select("id").single();
     expect(extra.error).toBeNull();
-    const dup = await apply(app, C.id, "plan", { purchaseOrders: [poOf("g9", tepkal, C.items, [1, 1])], steps: [step({ supplierId: tepkal, poGroup: "g9", poMode: "vystavit", plannedEnd: "2026-11-18" })] });
-    expect(dup.error?.message).toBe(`${SUP_PREFIX} TepKal s.r.o. už má k zakázce objednávku OV-E2E-${STAMP}-1 — použij ji, nebo ji nejdřív zruš.`);
+    const dup = await apply(app, C.id, "plan", { purchaseOrders: [poOf("g9", tepvzor, C.items, [1, 1])], steps: [step({ supplierId: tepvzor, poGroup: "g9", poMode: "vystavit", plannedEnd: "2026-11-18" })] });
+    expect(dup.error?.message).toBe(`${SUP_PREFIX} TepVzor s.r.o. už má k zakázce objednávku OV-E2E-${STAMP}-1 — použij ji, nebo ji nejdřív zruš.`);
   });
 
   it("zámky: jiný stav → STAGE_CHANGED, jiná verze postupu → STEP_CHANGED; dva souběžné „posunout dál“ → jeden uspěje", async () => {
@@ -312,10 +312,10 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
 
     const [o1, o2] = await ops(A.id);
     const next: ProductionApplyPayload = {
-      complete: { operationId: String(o1.id), nextText: "Tepelné zpracování · TepKal · konečný termín 20. 11." },
-      purchaseOrders: [poOf("g2", tepkal, A.items, [10.5, null], { requiredDate: "2026-11-20",
+      complete: { operationId: String(o1.id), nextText: "Tepelné zpracování · TepVzor · konečný termín 20. 11." },
+      purchaseOrders: [poOf("g2", tepvzor, A.items, [10.5, null], { requiredDate: "2026-11-20",
         items: [{ position: 0, drawing_number: "PR-7075-20", name: "Příruba — tepelné zpracování", material: "1.2379", quantity: 240, unit: "kg", unit_price: 8.75, note: "200 ks", order_item_id: A.items[0] }] })],
-      steps: [step({ index: 2, operationId: String(o2.id), kind: "tepelne_zpracovani", supplierId: tepkal, plannedEnd: "2026-11-20", endsAtCustomerDate: true, orderItemIds: [A.items[0]], poGroup: "g2", start: true })],
+      steps: [step({ index: 2, operationId: String(o2.id), kind: "tepelne_zpracovani", supplierId: tepvzor, plannedEnd: "2026-11-20", endsAtCustomerDate: true, orderItemIds: [A.items[0]], poGroup: "g2", start: true })],
     };
     const r = await route(A.id);
     const [x, y] = await Promise.all([
@@ -328,7 +328,7 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     const after = await ops(A.id);
     expect(after.map((o) => o.status)).toEqual(["hotovo", "probiha"]);
     expect(await pos(A.id)).toHaveLength(2);
-    expect((await events(A.id)).some((e) => e.message === "Výroba: Výroba 1 → Hotovo · díl jde dál: Tepelné zpracování · TepKal · konečný termín 20. 11.")).toBe(true);
+    expect((await events(A.id)).some((e) => e.message === "Výroba: Výroba 1 → Hotovo · díl jde dál: Tepelné zpracování · TepVzor · konečný termín 20. 11.")).toBe(true);
     expect(await job(A.id)).toMatchObject({ status: "ve_vyrobe", production_step: "tepelne_zpracovani", production_step_no: 2, production_due_final: true });
   });
 
@@ -418,15 +418,15 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
   });
 
   it("ukončení výroby: převzetí, přeskočení zbylých kroků, zrušení jejich objednávky, sdílená objednávka se jen odpojí", async () => {
-    // A: krok 1 hotovo (Novák), krok 2 kalení běží (TepKal, PO2). Naplánuj krok 3 (TepKal, sdílí PO2) a krok 4 (Novák, nová PO3).
+    // A: krok 1 hotovo (Novák), krok 2 kalení běží (TepVzor, PO2). Naplánuj krok 3 (TepVzor, sdílí PO2) a krok 4 (Novák, nová PO3).
     const [, o2] = await ops(A.id);
     const allPos = await pos(A.id);
-    const po2 = allPos.find((p) => p.supplier_id === tepkal) as Row;
+    const po2 = allPos.find((p) => p.supplier_id === tepvzor) as Row;
     const plan = await apply(app, A.id, "plan", {
       resetFinal: true,
       purchaseOrders: [poOf("g3", novak, A.items, [5, 5], { requiredDate: "2026-11-27" })],
       steps: [
-        step({ index: 3, kind: "kontrola", supplierId: tepkal, plannedEnd: "2026-11-24", poMode: "existujici", existingPurchaseOrderId: String(po2.id), position: 2 }),
+        step({ index: 3, kind: "kontrola", supplierId: tepvzor, plannedEnd: "2026-11-24", poMode: "existujici", existingPurchaseOrderId: String(po2.id), position: 2 }),
         step({ index: 4, kind: "povrchova_uprava", supplierId: novak, plannedEnd: "2026-11-27", endsAtCustomerDate: true, poGroup: "g3", position: 3 }),
       ],
     });
@@ -464,7 +464,7 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     expect(j.production_finished_at).not.toBeNull();
     expect(j.production_finished_by).toBe(sales);
     const ev = await events(A.id);
-    expect(ev.some((e) => String(e.message).startsWith(`Převzato od ${SUP_PREFIX} TepKal s.r.o.: PR-7075-20 120/240 kg (objednávka ${po2.number})`))).toBe(true);
+    expect(ev.some((e) => String(e.message).startsWith(`Převzato od ${SUP_PREFIX} TepVzor s.r.o.: PR-7075-20 120/240 kg (objednávka ${po2.number})`))).toBe(true);
     expect(ev.find((e) => (e.data as Row)?.production === "ukonceni")?.message).toBe("Výroba ukončena — 2 kroky hotové; přeskočeno 2; dodáno k nám");
   });
 
@@ -528,11 +528,11 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
   it("objednávky A,B,A a existující objednávka u A → žádné falešné „už má objednávku“; objednávka bez čísla se počítá", async () => {
     const Q = await newJob();
     const aba = await apply(app, Q.id, "predani", {
-      purchaseOrders: [poOf("a1", novak, Q.items, [40, 42]), poOf("b", tepkal, Q.items, [1, 1], { requiredDate: "2026-11-16" }),
+      purchaseOrders: [poOf("a1", novak, Q.items, [40, 42]), poOf("b", tepvzor, Q.items, [1, 1], { requiredDate: "2026-11-16" }),
         poOf("a2", novak, Q.items, [2, 2], { requiredDate: "2026-11-18" })],
       steps: [
         step({ supplierId: novak, poGroup: "a1", start: true }),
-        step({ index: 2, kind: "tepelne_zpracovani", supplierId: tepkal, poGroup: "b", plannedEnd: "2026-11-16" }),
+        step({ index: 2, kind: "tepelne_zpracovani", supplierId: tepvzor, poGroup: "b", plannedEnd: "2026-11-16" }),
         step({ index: 3, kind: "brouseni", supplierId: novak, poGroup: "a2", plannedEnd: "2026-11-18" }),
       ],
     });
@@ -540,7 +540,7 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     const qOps = await ops(Q.id);
     const supplierOfPo = new Map((await pos(Q.id)).map((p) => [p.id, p.supplier_id]));
     expect(supplierOfPo.size).toBe(3);
-    expect(qOps.map((o) => supplierOfPo.get(o.purchase_order_id))).toEqual([novak, tepkal, novak]);   // každý krok svou objednávku
+    expect(qOps.map((o) => supplierOfPo.get(o.purchase_order_id))).toEqual([novak, tepvzor, novak]);   // každý krok svou objednávku
 
     // existující volná objednávka u A použitá krokem 1, krok 3 u A s novou objednávkou
     const R = await newJob();
@@ -550,25 +550,25 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
       purchaseOrders: [poOf("a2", novak, R.items, [2, 2], { requiredDate: "2026-11-18" })],
       steps: [
         step({ supplierId: novak, poMode: "existujici", existingPurchaseOrderId: String((ex.data as Row).id), start: true }),
-        step({ index: 2, kind: "tepelne_zpracovani", supplierId: tepkal, poMode: "pri_predani", plannedEnd: "2026-11-16" }),
+        step({ index: 2, kind: "tepelne_zpracovani", supplierId: tepvzor, poMode: "pri_predani", plannedEnd: "2026-11-16" }),
         step({ index: 3, kind: "brouseni", supplierId: novak, poGroup: "a2", plannedEnd: "2026-11-18" }),
       ],
     });
     expect(reuse.error).toBeNull();
     expect((await ops(R.id)).map((o) => o.purchase_order_id === (ex.data as Row).id)).toEqual([true, false, false]);
 
-    // volná objednávka bez čísla u TepKal → druhá se nevystaví
+    // volná objednávka bez čísla u TepVzor → druhá se nevystaví
     const S = await newJob();
-    expect((await svc.from("purchase_orders").insert({ job_id: S.id, supplier_id: tepkal, status: "vystavena", total: 0 })).error).toBeNull();
-    const dup = await apply(app, S.id, "plan", { purchaseOrders: [poOf("g", tepkal, S.items, [1, 1])], steps: [step({ supplierId: tepkal, poGroup: "g" })] });
-    expect(dup.error?.message).toBe(`${SUP_PREFIX} TepKal s.r.o. už má k zakázce objednávku (bez čísla) — použij ji, nebo ji nejdřív zruš.`);
+    expect((await svc.from("purchase_orders").insert({ job_id: S.id, supplier_id: tepvzor, status: "vystavena", total: 0 })).error).toBeNull();
+    const dup = await apply(app, S.id, "plan", { purchaseOrders: [poOf("g", tepvzor, S.items, [1, 1])], steps: [step({ supplierId: tepvzor, poGroup: "g" })] });
+    expect(dup.error?.message).toBe(`${SUP_PREFIX} TepVzor s.r.o. už má k zakázce objednávku (bez čísla) — použij ji, nebo ji nejdřív zruš.`);
   });
 
   it("payload: dvě objednávky jedné skupiny, objednávka bez kroku a nabídka cizí zakázky u kroku → odmítnuto, nic nezapsáno", async () => {
     const T = await newJob();
     const counter = localSql("select counter from doc_counters where doc_type = 'OV'");
     const twice = await apply(app, T.id, "plan", {
-      purchaseOrders: [poOf("g", novak, T.items, [1, 1]), poOf("g", tepkal, T.items, [1, 1])], steps: [step({ supplierId: novak, poGroup: "g" })],
+      purchaseOrders: [poOf("g", novak, T.items, [1, 1]), poOf("g", tepvzor, T.items, [1, 1])], steps: [step({ supplierId: novak, poGroup: "g" })],
     });
     expect(twice.error?.message).toBe("Dvě objednávky pro stejnou skupinu kroků.");
     const orphan = await apply(app, T.id, "plan", { purchaseOrders: [poOf("g", novak, T.items, [1, 1])], steps: [step({ supplierId: novak, poMode: "pri_predani" })] });
@@ -658,7 +658,7 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     expect((await app.from("purchase_orders").update({ status: "odeslana" }).eq("id", poId)).error).toBeNull();
     const [o1] = await ops(X.id);
     expect(o1.deadline_state).toBe("pozadovano");
-    expect((await app.from("job_operations").update({ supplier_id: tepkal }).eq("id", o1.id)).error).toBeNull();
+    expect((await app.from("job_operations").update({ supplier_id: tepvzor }).eq("id", o1.id)).error).toBeNull();
     expect((await ops(X.id))[0].deadline_state).toBe("odhad");
     // „Potvrzena" v Nákupu (potvrzený = požadovaný termín) termín kroku nehýbe, jen stav
     expect((await app.from("job_operations").update({ supplier_id: novak, planned_end: "2026-11-11" }).eq("id", o1.id)).error).toBeNull();
@@ -708,10 +708,10 @@ describe.skipIf(!LOCAL_ENABLED)("předání do výroby ↔ lokální Supabase (D
     localSql(`
       begin;
       set local session_replication_role = replica;
-      insert into purchase_orders (job_id, supplier_id, number, status, total) values ('${M.id}', '${tepkal}', '${legacyPo}', 'odeslana', 100);
+      insert into purchase_orders (job_id, supplier_id, number, status, total) values ('${M.id}', '${tepvzor}', '${legacyPo}', 'odeslana', 100);
       insert into job_operations (job_id, position, kind, status, supplier_id, planned_end) values ('${M.id}', 0, 'soustruzeni', 'probiha', '${novak}', null);
       insert into job_operations (job_id, position, kind, status, supplier_id, planned_end, purchase_order_id)
-        select '${M.id}', 1, 'tepelne_zpracovani', 'ceka', '${tepkal}', '2026-11-18', id from purchase_orders where number = '${legacyPo}';
+        select '${M.id}', 1, 'tepelne_zpracovani', 'ceka', '${tepvzor}', '2026-11-18', id from purchase_orders where number = '${legacyPo}';
       insert into job_operations (job_id, position, kind, status, in_house, planned_end) values ('${M.id}', 2, 'kontrola', 'ceka', true, '2026-11-20');
       insert into job_operations (job_id, position, kind, status, in_house, planned_end) values ('${N.id}', 0, 'frezovani', 'probiha', true, '2026-11-20');
       update orders set production_step = null, production_step_no = null where id in ('${M.id}', '${N.id}');

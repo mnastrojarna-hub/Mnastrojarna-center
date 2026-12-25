@@ -60,7 +60,7 @@ describe("maskPurchaseOrderListItem — bez práva na nákupní ceny", () => {
     cancelReason: "dražší než konkurence tajné",
     stamps: { created: stamp(null), status: stamp("storno tajné"), sent: null, confirmed: null, delivered: null, cancelled: stamp("důvod tajné"), received: null },
     job: { id: "j1", number: "Z-2026-001", title: "Hřídel", stage: "objednavka" },
-    customer: { id: "c1", name: "StrojMetal" }, itemCount: 1, drawingNumbers: ["V-100"],
+    customer: { id: "c1", name: "FiktoMetal" }, itemCount: 1, drawingNumbers: ["V-100"],
   };
 
   it("žádná cena ani volný text v ničem, co jde do prohlížeče", () => {

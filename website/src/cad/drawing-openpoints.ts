@@ -73,7 +73,7 @@ export function makeIncompleteText(doc: CadDoc, partOf?: PartLookup): string | n
  * `deep.compute` = výpočet listu (jádro) – protokol předlohy se přepočítá z dokumentu a porovná s uloženým; bez něj jen
  * uložené otisky a počty.
  */
-export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompute; extras?: DrawingExtras }, /** vzdálenost těles v jádře – dotyk komponent spoje u značek svarů sestavy (R4O2-6) */ o: { clearance?: WeldClearance } = {}): Promise<string[]> {
+export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompute; extras?: DrawingExtras }, /** vzdálenost těles v jádře – dotyk komponent spoje u značek svarů sestavy (R4O2-6) */ o: { clearance?: WeldClearance; /** id exportovaných listů (jinak všechny) – nálezy ✗ textu listu, AU26-03 */ sheets?: readonly string[] } = {}): Promise<string[]> {
   const out: string[] = [];
   // posuvník stromu vrácen (kolo 18, rollback.ts): list z neúplného modelu je PRACOVNÍ s bodem „posuňte posuvník na konec“
   const roll = rollOpenPoint(doc);
@@ -103,6 +103,9 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompu
   // R23 (vlna 25): kóty k potvrzení zákazníkem (odhad / dodá zákazník) – K POTVRZENÍ, nikdy HOTOVO (cad/dim-source.ts)
   out.push(...(await import("./dim-source")).dimSourceOpenPoints(doc));
   out.push(...(await import("./w26vykres/proposals")).proposalPoints(doc)); // vlna 26 (V26-05, V26-06)
+  // AU26-03: ✗ auditu textu listu (R4/R5/R7, text agenta) – export textem takový list odmítne, brána v okně aplikace a zpětné
+  // čtení souboru o něm dřív nevěděly a psaly „HOTOVO pro výrobu – audit bez ✗“
+  if (doc.kind !== "draft" && doc.drawings?.length) out.push(...(await import("./drawing-agent")).auditErrorPoints(doc, o.sheets));
   const { refState, refStateDeep } = await import("./reference/gate");
   const st = deep?.compute ? await refStateDeep(doc, deep.compute, deep.extras) : refState(doc);
   if (st.need && !st.ok) out.push(tr("výkres podle předlohy není ověřený protokolem 1 : 1 (R12, pracovní – neověřeno): {0}", st.why));

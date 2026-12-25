@@ -10,7 +10,7 @@ export const PILL_TONE: Record<PillTone, string> = {
 };
 
 /**
- * Termín kroku: krátký štítek („mezitermín 13. 11. · Hrubý · odhad" / „konečný 20. 11. · zákazník")
+ * Termín kroku: krátký štítek („mezitermín 13. 11. · Cvičný · odhad" / „konečný 20. 11. · zákazník")
  * a celé znění pod ním (s kým a jak jistě je termín dohodnutý). Nikdy „dohodnuto", když to nikdo nedohodl.
  */
 export function DeadlineChip({

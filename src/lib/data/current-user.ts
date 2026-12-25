@@ -30,13 +30,13 @@ export interface CurrentUser {
    */
   canApproveQuotes?: boolean;
   /**
-   * 31. 10.: „Smí poptávat dodavatele" (profiles.can_rfq) → funkce „rfq" i bez práva na marže (zaměstnanec Šponer):
+   * 31. 10.: „Smí poptávat dodavatele" (profiles.can_rfq) → funkce „rfq" i bez práva na marže (zaměstnanec Špejbl):
    * poptávkové kolo u dodavatelů a jejich ceny v porovnání. Obchodník a super admin smí vždy.
    */
   canRfq?: boolean;
   /**
    * 9. 11.: „Smí ručně měnit stav zakázky" (profiles.can_change_stage) → funkce „stage_any": korekce stavu zakázky na
-   * kterýkoli stav dopředu i dozadu, včetně koncových, i bez práva na marže (zaměstnanec Šponer). Obchodník a super
+   * kterýkoli stav dopředu i dozadu, včetně koncových, i bez práva na marže (zaměstnanec Špejbl). Obchodník a super
    * admin smí vždy (obchodník má všechny přechody i bez příznaku).
    */
   canChangeStage?: boolean;
@@ -47,12 +47,12 @@ export interface CurrentUser {
    */
   canResolveQueue?: boolean;
   /**
-   * 9. 11.: „Vidí nákupní ceny a marže" (profiles.can_see_margins) → funkce „margins" i pro zaměstnance (Šponer).
+   * 9. 11.: „Vidí nákupní ceny a marže" (profiles.can_see_margins) → funkce „margins" i pro zaměstnance (Špejbl).
    * Obchodník a super admin vždy. Provize ostatních tím nevidí.
    */
   canSeeMargins?: boolean;
   /**
-   * 2. 11.: „Plný přístup" (profiles.full_access; Volný, Šponer) — v aplikaci se chová jako super admin
+   * 2. 11.: „Plný přístup" (profiles.full_access; Vzorný, Špejbl) — v aplikaci se chová jako super admin
    * (`role` = "super_admin", skutečná role v `realRole`), KROMĚ správy uživatelů a pošty ostatních schránek
    * (vidí jen svou poštu, nespravuje schránky). Výjimky hlídá permissions.ts (FULL_ACCESS_DENIED).
    */
@@ -63,7 +63,7 @@ export interface CurrentUser {
 
 /**
  * Schvalovatelé nabídek, kteří nejsou super admin (31. 10. — „Smí schvalovat nabídky ostatních"; aktivní),
- * pro texty „čeká na schválení (V. Volný nebo super admin)". Chyba / DB bez migrace = prázdný seznam.
+ * pro texty „čeká na schválení (V. Vzorný nebo super admin)". Chyba / DB bez migrace = prázdný seznam.
  */
 export async function listQuoteApprovers(): Promise<{ id: string; name: string }[]> {
   if (!isSupabaseConfigured() || !hasServiceKey()) return [];

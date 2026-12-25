@@ -35,7 +35,7 @@ const doc = (pages: number[], type: string, over: Record<string, unknown> = {}) 
   drawingNumbers: [], flags: [], confidence: 0.9, reason: "", continuesPrevious: false, ...over,
 });
 
-const ctx = { ourIco: "04304080", customerIcos: ["45274649"], supplierIcos: ["25874411"], margins: true };
+const ctx = { ourIco: "04304080", customerIcos: ["99100649"], supplierIcos: ["99100711"], margins: true };
 
 describe("BATCH_TYPES", () => {
   it("každý druh má stranu, skupinu, formulář a barvu souboru; prohození je symetrické", () => {
@@ -173,15 +173,15 @@ describe("normalizeClassification", () => {
     const files = [file("f1", "a.jpg")];
     const pages = pagesOf(files);
     const out = normalizeClassification(raw({
-      documents: [doc([1], "nabidka_dodavatel", { issuerIco: "04304080", recipientIco: "45274649" })],
+      documents: [doc([1], "nabidka_dodavatel", { issuerIco: "04304080", recipientIco: "99100649" })],
     }), pages, files, { ...ctx, sentPageIds: ["p1"] });
     expect(out.sort.docs[0].issuerCheck).toBe("mismatch");
     const w = out.warnings.find((x) => x.code === "issuer_mismatch");
     expect(w?.actions[0]).toMatchObject({ kind: "set_type", type: "nabidka_my" });
-    expect(checkIssuer("faktura_my", "04304080", "45274649", ctx).check).toBe("ok");
-    expect(checkIssuer("faktura_dodavatel", "25874411", "04304080", ctx).check).toBe("ok");
-    expect(checkIssuer("objednavka_zakaznik", "25874411", "04304080", ctx)).toEqual({ check: "mismatch", suggested: null });
-    expect(checkIssuer("potvrzeni_my", "25874411", "", ctx)).toEqual({ check: "mismatch", suggested: "potvrzeni_dodavatel" });
+    expect(checkIssuer("faktura_my", "04304080", "99100649", ctx).check).toBe("ok");
+    expect(checkIssuer("faktura_dodavatel", "99100711", "04304080", ctx).check).toBe("ok");
+    expect(checkIssuer("objednavka_zakaznik", "99100711", "04304080", ctx)).toEqual({ check: "mismatch", suggested: null });
+    expect(checkIssuer("potvrzeni_my", "99100711", "", ctx)).toEqual({ check: "mismatch", suggested: "potvrzeni_dodavatel" });
     expect(checkIssuer("objednavka_zakaznik", "", "", ctx).check).toBe("unknown");
   });
 
@@ -189,10 +189,10 @@ describe("normalizeClassification", () => {
     const files = [file("f1", "a.jpg")];
     const pages = pagesOf(files);
     const out = normalizeClassification(raw({
-      documents: [doc([1], "nabidka_dodavatel", { title: "Nabídka 45 400 Kč", reason: "cena 45 400 Kč", documentNumber: "NAB-552", partyName: "Hrubý" })],
+      documents: [doc([1], "nabidka_dodavatel", { title: "Nabídka 45 400 Kč", reason: "cena 45 400 Kč", documentNumber: "NAB-552", partyName: "Cvičný" })],
       pageLabels: [{ page: 1, label: "str. 1 · celkem 45 400 Kč" }],
     }), pages, files, { ...ctx, margins: false, sentPageIds: ["p1"] });
-    expect(out.sort.docs[0].title).toBe("Nabídka dodavatele NAB-552 · Hrubý");
+    expect(out.sort.docs[0].title).toBe("Nabídka dodavatele NAB-552 · Cvičný");
     expect(out.sort.docs[0].reason).toBe("");
     expect(out.pages[0].aiLabel).not.toMatch(/45/);
   });
@@ -294,7 +294,7 @@ describe("texty", () => {
   it("souhrn nad Uložit vše", () => {
     const job = {
       chip: "objednavka_zakaznik", docKind: "objednavka", issuer: "zakaznik", fileKind: "objednavka", targetKey: "new",
-      customer: { mode: "new", party: { name: "Kovo Plus s.r.o." } }, supplier: { mode: "none" }, fields: {},
+      customer: { mode: "new", party: { name: "Kovo Vzor s.r.o." } }, supplier: { mode: "none" }, fields: {},
       items: [{ key: "ai-0", drawingNumber: "A", name: "x", description: "" }], merges: [], stage: "objednavka", docNote: "",
     };
     const state = {
@@ -307,7 +307,7 @@ describe("texty", () => {
     } as unknown as BatchApplyState;
     const review = { margins: true, groups: [{ key: "g1", model: { targets: [{ key: "new", number: null }] } }] } as unknown as BatchReviewModel;
     expect(batchSummaryLine(review, state)).toBe(
-      "1 zakázka · 3 doklady · vyřazeno 1 (smaže se) · stav nové zakázky → Objednávka · + nový zákazník Kovo Plus s.r.o. · + 2 položky · 1 nabídka dodavatele → Nákup · 1 výkres do archivu",
+      "1 zakázka · 3 doklady · vyřazeno 1 (smaže se) · stav nové zakázky → Objednávka · + nový zákazník Kovo Vzor s.r.o. · + 2 položky · 1 nabídka dodavatele → Nákup · 1 výkres do archivu",
     );
     expect(batchSummaryLine({ ...review, margins: false } as BatchReviewModel, state)).toContain("1 nabídka dodavatele čeká na zapsání do Nákupu");
   });

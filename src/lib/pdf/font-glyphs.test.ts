@@ -28,8 +28,8 @@ const CUSTOMER: PartyInfo = {
   zip: "250 88",
   city: "Čelákovice",
   country: "CZ",
-  ico: "45274649",
-  dic: "CZ45274649",
+  ico: "99100649",
+  dic: "CZ99100649",
 };
 
 const PEOPLE = {
@@ -69,7 +69,7 @@ const EXPECT: Record<Kind, string[]> = {
     "Mnástrojárna", "OBJEDNÁVKA DODAVATELI", "Objednávka", "Č. VÝKRESU", "CENA / MJ", "CELKEM BEZ DPH",
     "DODACÍ A PLATEBNÍ PODMÍNKY", "POŽADOVANÝ TERMÍN DODÁNÍ", "POKYNY PRO DODAVATELE", "Celkem s DPH",
     "Pozor: změna rozměru dle revize C", "Frézy Ø 12 — Žďár", "Prosíme o potvrzení objednávky",
-    "Kovoobrábění Hrubý Čáslav s.r.o.", "obchod@mnastrojarna.cz",
+    "Kovoobrábění Cvičný Čáslav s.r.o.", "obchod@mnastrojarna.cz",
   ],
 };
 
@@ -98,7 +98,7 @@ async function render(kind: Kind): Promise<Buffer> {
       const s = samplePurchaseOrder();
       return renderPurchaseOrderPdf({
         ...s,
-        supplier: { ...s.supplier, name: "Kovoobrábění Hrubý Čáslav s.r.o." },
+        supplier: { ...s.supplier, name: "Kovoobrábění Cvičný Čáslav s.r.o." },
         items: [
           { ...ITEMS[0], note: "Pozor: změna rozměru dle revize C" },
           { description: "Frézy Ø 12 — Žďár", quantity: 3, unit: "ks", unitPrice: 450, vatRate: 21 },

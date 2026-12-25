@@ -101,7 +101,7 @@ function sensitive(text: string, ctx: RuleContext): boolean {
   return containsTerm(t, ctx.terms) || ruleLine(t, "title_block", ctx).hits.length > 0;
 }
 
-/** Popisek entity má jen 8 znaků — „STROJMET" je useknutý „Strojmetal" (prefix termínu ≥ 5 znaků). */
+/** Popisek entity má jen 8 znaků — „FIKTOMET" je useknutý „Fiktometal" (prefix termínu ≥ 5 znaků). */
 function sensitiveLabel(label: string, ctx: RuleContext): boolean {
   if (sensitive(label, ctx)) return true;
   const c = normalizeText(label).replace(/[^\p{L}\p{N}]+/gu, "");

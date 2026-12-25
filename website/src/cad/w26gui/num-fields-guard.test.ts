@@ -81,7 +81,6 @@ const EXEMPT: Record<string, string> = {
   "components/cad/cad-app.tsx": "pole jsou název dokumentu, označení materiálu a heslo sdílení; Number( čte indexy a nastavení, ne pole",
   "components/cad/motion-player.tsx": "jediné textové pole je název uloženého pohledu studie; Number( čte posuvník časové osy",
   "components/cad/library-dialog.tsx": "jediné pole je hledání v knihovně („M8x30“) – text dotazu, ne hodnota",
-  "components/cad/forms/pattern-form.tsx": "„Vynechané kusy“ je seznam pořadových čísel oddělených čárkou (2, 5, 7) – čárka je oddělovač, ne desetinná; index se nepočítá vzorcem",
 };
 
 describe("strážce M26-04: každé číselné pole zdrojů CADu přijme vzorec", () => {

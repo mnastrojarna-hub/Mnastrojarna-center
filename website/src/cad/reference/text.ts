@@ -65,6 +65,9 @@ export function statusLines(st: RefState, model?: string): string[] {
   const rounded = ex.dims.filter((d) => d.check === "rounded");
   if (bad.length) out.push(tr("✗ text kóty ≠ geometrie: {0} – {1}", bad.length, bad.slice(0, 4).map((d) => tr("list {0} kóta {1}: text {2}, geometrie {3}", d.sheet, d.id, d.text, nf(d.measured ?? NaN, 4))).join("; ")));
   else out.push(tr("✓ text kóty = geometrie u všech {0} kót s číslem", ex.dims.filter((d) => d.check !== "none").length));
+  if (ex.zones) out.push(tr("· zóny rámečku: {0} čísel a písmen po okraji listu – nejsou to kóty", ex.zones));
+  const loose = ex.dims.filter((d) => d.uncertain);
+  if (loose.length) out.push(tr("· nejistá vazba čísla na čáru: {0} – rozpor se z nich nehlásí, ověřte výřez předlohy: {1}{2}", loose.length, loose.slice(0, 6).map((d) => tr("list {0} „{1}“ [{2}] – [{3}]", d.sheet, d.text, pt([d.at[0] - 15, d.at[1] - 10]), pt([d.at[0] + 25, d.at[1] + 15]))).join("; "), loose.length > 6 ? " …" : ""));
   if (rounded.length) out.push(tr("· zaokrouhlený text (geometrie má víc desetinných míst): {0} kót – předloha výtah kóty", rounded.length));
   const other = ex.contradictions.filter((c) => c.kind !== "dim-text");
   for (const c of other.slice(0, 8)) out.push(c.kind === "hole-dim" ? tr("⚠ možný rozpor: {0}", c.text) : tr("✗ rozpor: {0}", c.text));
@@ -106,7 +109,7 @@ export function extractLines(ex: RefExtract, what: RefExtractWhat, o: { sheet?: 
   }
   if (what === "views") {
     const vs = ex.views.filter((v) => (o.sheet === undefined || v.sheet === o.sheet) && (o.view === undefined || v.id === o.view));
-    const from = (f?: string) => ({ dims: tr("z kót"), "sheet-dims": tr("z kót listu"), sheet: tr("z měřítka listu"), default: tr("výchozí – bez kót a měřítka; porovnat … měřítko 1:N") })[f ?? "default"] ?? "";
+    const from = (f?: string) => ({ view: tr("vlastní měřítko pohledu"), dims: tr("z kót"), "sheet-dims": tr("z kót listu"), sheet: tr("z měřítka listu"), default: tr("výchozí – bez kót a měřítka; porovnat … měřítko 1:N") })[f ?? "default"] ?? "";
     for (const v of vs.slice(0, lim)) out.push(tr("pohled {0}{1}: {2} × {3} mm (geometrie {4}:1 {5}), vlevo dole [{6}], {7} entit", v.id, v.label ? ` ${v.label}` : "", nf(v.w / v.geomScale, 2), nf(v.h / v.geomScale, 2), nf(v.geomScale, 4), from(v.scaleFrom), pt([v.box.x0, v.box.y0]), v.count));
     out.push(...more(vs.length, tr("předloha výtah pohledy")));
     return out;
@@ -114,8 +117,8 @@ export function extractLines(ex: RefExtract, what: RefExtractWhat, o: { sheet?: 
   if (what === "dims") {
     const ds = ex.dims.filter(scope);
     for (const d of ds.slice(0, lim)) {
-      const mark = d.check === "mismatch" ? "✗" : d.check === "rounded" ? "≈" : "·";
-      const extra = [d.fit ? tr("uložení {0}", d.fit) : "", d.reference ? tr("informativní") : "", d.thread ? tr("závit {0}", d.thread) : "", d.chamfer ? tr("sražení {0}×{1}°", nf(d.chamfer.size), nf(d.chamfer.angle)) : ""].filter(Boolean).join(", ");
+      const mark = d.uncertain ? "?" : d.check === "mismatch" ? "✗" : d.check === "rounded" ? "≈" : "·";
+      const extra = [d.fit ? tr("uložení {0}", d.fit) : "", d.reference ? tr("informativní") : "", d.thread ? tr("závit {0}", d.thread) : "", d.chamfer ? tr("sražení {0}×{1}°", nf(d.chamfer.size), nf(d.chamfer.angle)) : "", d.uncertain ? tr("nejistá vazba") : ""].filter(Boolean).join(", ");
       out.push(`${mark} ${tr("{0} {1}: {2}{3} · změřeno {4} · [{5}]{6}", d.view ?? `${d.sheet}.?`, d.id, dimLabel(d), extra ? ` (${extra})` : "", d.measured !== undefined ? nf(d.measured, 4) : "?", pt(d.at), d.kind === "ordinate" || d.kind === "linear" ? "" : ` ${d.kind}`)}`);
     }
     out.push(...more(ds.length, tr("předloha výtah kóty")));
@@ -190,6 +193,7 @@ export function compareLines(c: RefCompare, svgName?: string): string[] {
     tr("{0} porovnání pohled {1} × předloha {2} (tolerance {3} mm): předloha pokryta modelem {4} %, model pokryt předlohou {5} % (délky {6} / {7} mm; sesouhlasení otočení {8}°{9}, posun {10})", compareMark(c), c.view, c.refView, nf(c.tolerance), nf(c.coverage, 1), nf(c.modelCoverage, 1), nf(c.refLength, 1), nf(c.modelLength, 1), c.align.rot, c.align.mirror ? tr(", zrcadleně") : "", `${nf(c.align.dx, 3)}; ${nf(c.align.dy, 3)}`),
   ];
   if (c.scale !== undefined) out.push(tr("· měřítko geometrie pohledu předlohy zadané příkazem: {0} jednotek výkresu na 1 mm", nf(c.scale, 4)));
+  if (c.partial) out.push(tr("· detail / výřez předlohy – model se posuzuje jen uvnitř výřezu"));
   if (c.forced) out.push(tr("· pohled předlohy zadaný ručně – bez kontroly velikosti"));
   if (c.visibleOnly) out.push(tr("· pohled předlohy nemá skryté hrany – porovnány jen viditelné hrany modelu (se skrytými: porovnat … se skrytými)"));
   if (c.threadLength) out.push(tr("· závity normálií: {0} mm předlohy (jádro d1) se shoduje s vrtákem modelu jen v toleranci {1} mm", nf(c.threadLength, 1), nf(c.threadTol ?? 0.15)));

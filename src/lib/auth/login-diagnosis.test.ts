@@ -9,7 +9,7 @@ import {
   safeNextPath,
 } from "@/lib/auth/login-diagnosis";
 
-const VIT = "vit.volny@mnastrojarna.cz";
+const VIT = "vit.vzorny@mnastrojarna.cz";
 
 describe("přihlášení — srozumitelný důvod chyby", () => {
   it("bez možnosti dohledat účet zůstane obecná hláška", () => {

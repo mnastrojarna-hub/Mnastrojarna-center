@@ -157,6 +157,108 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 - **Opakovatelný skript a sdílení.** Zapište šablonu hlavičky výslovně. Pro list bez šablony použijte
   `výkres hlavička žádná`. Po změně dokumentu vytvořte aktuální odkaz a ověřte jej příkazem `odkaz ověřit`.
 
+## Od sestavy přes výkresy po protokol – malý celý příklad a časté omyly
+
+Celý postup jedním skriptem (dva díly, sestava, tři výkresy, předání). Výsledek: `HOTOVO pro výrobu`, PDF tří výkresů
+ověřená zpětným čtením, STEP jako věrná kopie modelu.
+
+```mncad
+zakázka začít sestava "Uložení čepu"
+zadání "Deska 80 × 60 × 12 s dírou Ø10 pro čep Ø9,8 × 30, ocel."
+nový díl "Deska"
+materiál "11 523"
+kvádr 80 60 12
+díra 10 skrz v 40 30
+výkres z modelu
+výkres řez XZ odsazení -30
+výkres dokótovat
+výkres razítko číslo="MN-1"
+nový díl "Čep"
+materiál "11 523"
+válec 9,8 30
+výkres z modelu
+výkres dokótovat
+výkres razítko číslo="MN-2"
+nová sestava "Uložení čepu"
+vložit "Deska" v 0 0 0 ukotvit
+vložit "Čep" v 40 30 0
+sestava vazba souosost "Čep" Ø9,8 "Deska" Ø10
+kolize
+výkres A4 pohledy přední,horní
+výkres kusovník ano
+výkres razítko číslo="MN-0"
+výkres stav vše
+kontrola sestava
+předat pdf step
+```
+
+- **Uložení není ověření a ověření není schválení.** `uložit` jen zapíše dokument. `export …` / `výkres export pdf`
+  soubor zapíše a přečte zpět (`drawing.output-verified` = soubor odpovídá listu, nic víc). `výkres kontrola tolerancí`
+  posuzuje tolerance na listu, ne soubor. `předat` uzavře zakázku předávacím protokolem – HOTOVO znamená bez otevřených
+  bodů. Výrobu schvaluje vždy člověk; žádný z těchto řádků ho nenahrazuje. Soupis z dávky také není schválení.
+- **Otevřený bod v dílu platí i pro sestavu.** `předat` sestavy vypíše otevřené body dílů jako `díl „Deska“: …` –
+  dokončete je v dílu (`předat` v jeho záložce), potom předejte sestavu.
+- **Řez na skutečné souřadnici.** `výkres řez XZ odsazení -30` = rovina Y = 30 (normála XZ míří do −Y, proto minus);
+  `výkres řez YZ odsazení 40` = X = 40, `výkres řez XY odsazení 6` = Z = 6. Protokol vždy napíše `(rovina Y = 30)`.
+- **Další poznámka nad razítkem.** `výkres poznámka "…"` dosavadní poznámku **nahradí** (řekne to v protokolu). Další řádek
+  přidá `výkres poznámka přidat "Bez rysek"` (EN `drawing note add "…"`, DE `zeichnung notiz hinzufügen "…"`). Řádek má
+  nejvýš 60 znaků a 8 slov – 61 znaků je ✗ `drawing.note-style`: rozdělte ho, údaj celého dílu dejte do razítka.
+  Nejvýš 5 řádků volného textu a 8 odkazů s popisem: u výkresu dílu a sestavy na celý dokument, ve 2D na každé rozvržení
+  zvlášť (`2d stav` je vypíše: `Poznámky nad razítkem: 2/5 řádků · odkazy s popisem 3/8`). Popisky os grafu ve hladině
+  DIAGRAM nebo GRAF se jako poznámky nepočítají.
+- **Soustředné oblouky s poloměrem.** Popisek poloměru se porovná s obloukem pod šipkou (⚠ `draft.radius-label`). Po
+  rozložení kopie zkontrolujte skutečný poloměr výpisem, ne odhadem:
+
+```mncad
+2d nový "Oblouky" mm
+2d oblouk 25,0 střed 0,0 úhel 90; oblouk 30,0 střed 0,0 úhel 90
+2d kóta-poloměr e1 40,10
+2d kóta-poloměr e2 45,20
+2d výpis e1
+2d stav
+```
+
+- **Desetinná čárka.** V příkazech i v polích platí `23,5` i `23.5`, také ve vzorci `2*12,5`. Dvě čísla oddělte mezerou
+  nebo středníkem; nejednoznačné `23,5,8` a nepřečtený zbytek řádku jsou ✗ s návodem, nikdy tiché OK. Výjimka: bod ve 2D
+  se píše `x,y` (`2d čára 0,0 23.5,8`) – tam čárka odděluje souřadnice a desetinné místo je tečka.
+- **Pokračování zakázky.** Po `mncad run … --open mncad-out/Deska.mncad` je zakázka z minula aktivní: nepište znovu
+  `zakázka začít` (✗ `job.active`), ověřte ji řádkem `zakázka stav` a pokračujte.
+- **Chyba uprostřed dlouhého skriptu.** Opravte řádek a spusťte `mncad run skript.txt --out mncad-out --continue`. Hotové
+  řádky před chybou se znovu neprovedou; změníte-li některý z nich, MNCAD to odmítne a chce celý běh. V aplikaci totéž dělá
+  tlačítko „Pokračovat od řádku N“ v konzoli.
+- **Víc skriptů.** `mncad davka skripty/ --out mncad-out` je pustí po jednom, každý ve vlastním procesu a složce; pád
+  jednoho (i nedostatek paměti, kód 137) ostatní nezastaví. Po opravě `mncad davka skripty/ --out mncad-out --continue`
+  přeskočí hotové. Souhrn je v `davka.md` a `davka.json`.
+- **Složka podkladů.** Strom zákazníka nekopírujte ani nepřejmenovávejte: `mncad run skript.txt --files podklady` a ve
+  skriptu cesta od této složky, např. `otevřít "vykresy/2026/deska.step"`.
+- **CSV kusovníku a `--all-docs`.** `--formats csv --all-docs` zapíše kusovník každé sestavy; díl kusovník nemá a protokol
+  to řekne řádkem ℹ, není to chyba.
+
+### Velká sestava – kolize po částech, pohyb jedné skupiny, diagram kanálů
+
+- `kolize limit 120` skončí nejpozději po zadaných sekundách a napíše pokrytí (`Pokrytí 62 % …`) s ⚠ `clash.incomplete`.
+  Neúplná kontrola **není** „bez kolizí“. `kolize pokračovat 120` dopočítá jen zbylé dvojice; `kolize export "kolize.csv"`
+  zapíše celou tabulku (dvojice, objem průniku, místo, důvod u nevyhodnocených).
+- `pohyb skupina "Šnek" "Kolo"` omezí kontrolu kolizí studie na jmenované díly a díly s nimi spojené vazbami; protokol
+  napíše, kolik dílů zůstalo mimo. Celá sestava znovu: `pohyb skupina vše`.
+- `pohyb pokračovat 120` dopočítá úseky mezi polohami, které se nestihly potvrdit. Úseky, kde se díly dotýkají, víc času
+  nevyřeší – protokol to u nich říká.
+- Krok, ve kterém se pohyb obrací (krajní poloha zdvihu), studie doplní sama jako další polohu: maximum zdvihu je pak
+  skutečné, ne nejbližší z mřížky kroků.
+- `pohyb diagram kanály` vypíše kanály studie; `pohyb diagram kanály "Píst Z" "Klika RX" rozbalit` nakreslí je do SVG
+  s osami, jednotkami a minimem i maximem (`rozbalit` = úhel běží přes 360°). V panelu Pohyb: „Diagram kanálů“.
+
+### Nakupovaný díl a předloha
+
+- `druh nakupovaný katalog "6204-2RS" výrobce "SKF" revize "B" odkaz "https://…"` – bez výrobce nebo katalogového čísla
+  je ⚠ `supply.incomplete`. Porovnání s modelem dodavatele (Nástroje ▸ Porovnat s referencí) zvlášť hlásí připojovací
+  díry a čepy: průměr, místo a natočení; rozdíl = ⚠ `supply.mismatch`.
+- Pohled předlohy, který se nenajde sám, je v protokolu NESPÁROVÁNO (ne CHYBÍ). Přiřaďte ho:
+  `předloha pohled 1.2 = řez XZ Y=30`, `předloha pohled 1.3 = detail přední 2:1` nebo `předloha pohled 1.4 = nic`, pak
+  `předloha kontrolní výkres` a `předloha protokol`.
+- Vytištěné PDF 2D výkresu zkontroluje `2d ověřit-pdf` (strany, papír, měřítko, texty s diakritikou), v okně Tisk
+  tlačítko „Ověřit PDF“.
+
 ## Řádkové příkazy (česky i anglicky, jeden příkaz na řádek, `#` = komentář)
 
 | Příkaz | Význam |

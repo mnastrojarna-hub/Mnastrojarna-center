@@ -13,7 +13,7 @@ const CAD = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '')
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
 const ready = async (page) => {
   const c = page.getByText('Pokračovat v práci');
-  if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
+  if (await c.waitFor({ timeout: 6000 }).then(() => true, () => false)) await c.click(); // isVisible na nic nečeká (závod se startem)
   await coreReady(page);
   await page.waitForTimeout(800);
 };
@@ -37,7 +37,7 @@ const linkValue = async (dlg, page, notEqual) => {
   await p.getByRole('button', { name: /Příruba DN50/ }).click(); await p.waitForTimeout(3000);
   ok(await shareBtn.isEnabled(), 'po načtení dílu je Sdílet aktivní');
   await shareBtn.click();
-  const dlg = p.locator('div.fixed.z-\\[70\\]');
+  const dlg = p.locator('div.fixed.z-\\[70\\]:not([role=status])');
   const url = await linkValue(dlg, p);
   ok(url.startsWith(CAD + '#s=1d.'), `odkaz vytvořen hned po otevření (${url.length} znaků)`);
   ok(url.length < 8000, 'parametrický díl se vejde do krátkého odkazu');
@@ -88,7 +88,7 @@ const linkValue = async (dlg, page, notEqual) => {
   const pw = r2.getByLabel('Heslo sdíleného dokumentu');
   ok(await pw.isVisible(), 'odkaz s heslem: dotaz na heslo');
   await pw.fill('spatne'); await r2.getByRole('button', { name: 'Otevřít', exact: true }).click(); await r2.waitForTimeout(2000);
-  ok(/Nesprávné heslo/.test(await r2.locator('div.fixed.z-\\[70\\]').innerText()), 'špatné heslo odmítnuto');
+  ok(/Nesprávné heslo/.test(await r2.locator('div.fixed.z-\\[70\\]:not([role=status])').innerText()), 'špatné heslo odmítnuto');
   await pw.fill('tajne'); await pw.press('Enter');
   await coreReady(r2); await r2.waitForTimeout(3500);
   ok(/Díra 1/.test(await r2.locator('aside').first().innerText()), 'správné heslo otevře díl');
@@ -116,8 +116,8 @@ const linkValue = async (dlg, page, notEqual) => {
 
   // ── neplatný odkaz ──
   const r4 = await ctx2.newPage();
-  await r4.goto(CAD + '#s=1d.AAAAAAAA', { waitUntil: 'networkidle', timeout: 180000 }); await r4.waitForTimeout(2500);
-  ok(/nelze otevřít/.test(await r4.locator('body').innerText()), 'neplatný odkaz: srozumitelné hlášení');
+  await r4.goto(CAD + '#s=1d.AAAAAAAA', { waitUntil: 'networkidle', timeout: 180000 });
+  ok(await r4.getByText('Sdílený odkaz nelze otevřít').first().waitFor({ timeout: 30000 }).then(() => true, () => false), 'neplatný odkaz: srozumitelné hlášení');
 
   // ── vlna 16: /s, ruční zadání na úvodní obrazovce, odkaz dopsaný za adresu, cizí # ──
   const ctx3 = await b.newContext({ viewport: { width: 1400, height: 850 } });
@@ -125,7 +125,7 @@ const linkValue = async (dlg, page, notEqual) => {
   s1.on('pageerror', (e) => errs2.push(e.message));
   await s1.goto(CAD.replace(/\/cad$/, '/s'), { waitUntil: 'networkidle', timeout: 180000 });
   const field = s1.getByLabel('Kód sdíleného dokumentu');
-  const codeDlg = s1.locator('div.fixed.z-\\[70\\]');
+  const codeDlg = s1.locator('div.fixed.z-\\[70\\]:not([role=status])');
   ok(await field.waitFor({ timeout: 120000 }).then(() => true, () => false) && /Otevřít sdílený dokument/.test(await codeDlg.innerText()) && !(await s1.getByText('Pokračovat v práci').isVisible().catch(() => false)), '/s bez kódu: dialog „Otevřít sdílený dokument“ s polem pro kód (bez úvodní obrazovky)');
   ok(s1.url() === CAD, `/s bez kódu přesměruje na /cad (parametr kod aplikace z adresy odstraní: ${s1.url()})`);
   await field.fill('Ab3kZ9xQ2'); await field.press('Enter');
@@ -168,7 +168,7 @@ const linkValue = async (dlg, page, notEqual) => {
   await m.goto(url, { waitUntil: 'networkidle', timeout: 180000 });
   await m.locator('[role=status]').first().waitFor({ timeout: 120000 }); await m.waitForTimeout(2500); // stav jádra je na mobilu skrytý
   await m.getByRole('button', { name: 'Sdílet odkazem', exact: true }).click();
-  const mdlg = m.locator('div.fixed.z-\\[70\\]');
+  const mdlg = m.locator('div.fixed.z-\\[70\\]:not([role=status])');
   await linkValue(mdlg, m);
   ok(await mdlg.getByRole('button', { name: 'Kopírovat odkaz' }).isVisible(), 'mobil: dialog sdílení s tlačítky');
   const over = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

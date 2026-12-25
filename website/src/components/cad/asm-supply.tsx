@@ -13,6 +13,7 @@ import { copyFieldsText, copyState, originName, staleCopies, staleCopyText, stal
 import { defaultSupply, supplyOf, supplyOptions, supplyWord } from "@/cad/bom-model";
 import { tr } from "@/cad/i18n";
 import { materialConflictLines } from "@/cad/material-designation";
+import { supplyMissing } from "@/cad/w26pohyb/supply-check";
 import type { AsmComponent, CadDoc, CopyOrigin, SupplyInfo, SupplyKind } from "@/cad/types";
 
 const label = "mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55";
@@ -113,7 +114,14 @@ export function AsmSupplyFields({ c, doc, onChange, onRun, partOf }: { c: AsmCom
         <div className="grid grid-cols-2 gap-2">
           <SupplyText id="catalog" title={tr("Katalogové číslo")} value={c.supply?.catalog ?? ""} placeholder={s.catalog} onCommit={(v) => set({ catalog: v })} />
           <SupplyText id="vendor" title={tr("Výrobce")} value={c.supply?.vendor ?? ""} placeholder={s.vendor} onCommit={(v) => set({ vendor: v })} />
+          <SupplyText id="rev" title={tr("Revize modelu")} value={c.supply?.rev ?? ""} placeholder={s.rev} onCommit={(v) => set({ rev: v })} />
+          <SupplyText id="link" title={tr("Odkaz")} value={c.supply?.link ?? ""} placeholder={s.link ?? "https://"} onCommit={(v) => set({ link: v })} />
         </div>
+      )}
+      {s.kind === "buy" && supplyMissing(s).length > 0 && (
+        <p data-supply-missing className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
+          {tr("K objednání chybí: {0}. Tvar ověřte proti modelu výrobce: Nástroje ▸ Porovnat s referencí.", supplyMissing(s).join(", "))}
+        </p>
       )}
       {st && st.stale.length > 0 && (
         <div data-copy-stale={copyFieldsText(st.stale)} className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">

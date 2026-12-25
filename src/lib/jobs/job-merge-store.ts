@@ -234,7 +234,7 @@ export async function searchMergeCandidatesCore(db: JobsDb, jobId: string, query
       db.from("customers").select("id").or(`name.ilike.${like},ico.ilike.${like}`).limit(20),
       db.from("order_items").select("order_id").ilike("drawing_number", like).limit(40),
       db.from("quotes").select("job_id").ilike("number", like).not("job_id", "is", null).limit(20),
-      // číslo výkresu napsané jinak než v položce („F00N603W84" × „F00N 603 W84")
+      // číslo výkresu napsané jinak než v položce („X00N900W84" × „X00N 900 W84")
       itemsByDrawingKeys(db, [q], (k) => k.includes(qKey)),
     ]);
     add(byJob.data as CandidateRow[] | null, "search", 20);

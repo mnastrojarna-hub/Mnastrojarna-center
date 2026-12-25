@@ -818,7 +818,7 @@ async function vectorPage(p: PageCtx, input: PdfAnonInput, cache: PdfAiCache, re
  * Výstupní kontrola textové vrstvy: ze zadaných řádků se po vypálení poskládá, co ZŮSTALO (znak, jehož střed
  * leží ve vypálené / chráněné oblasti, je pryč) — a když je to pořád název firmy (termín z CRM, z výkresu,
  * firma podle právní formy / doložky), vrátí se boxy zbylých znaků (body). Bez ohledu na diakritiku,
- * velikost písmen a prostrkání (findTermRanges), i název rozdělený na dva řádky („STROJ-" / „METAL")
+ * velikost písmen a prostrkání (findTermRanges), i název rozdělený na dva řádky („FIKTO-" / „METAL")
  * nebo do více položek na jednom účaří (buňky, prostrkaná písmena jako samostatné položky).
  * Chráněné = keep pole (číslo výkresu se zkratkou firmy se nemaže) a ručně zrušené zásahy (rozhodnutí člověka).
  * Znak bez dohledatelného boxu → box celého řádku (únik se nikdy tiše nepřehlédne).
@@ -871,7 +871,7 @@ export function textCompanyLeaks(
 
 /**
  * Termíny rozdělené mezi řádky: zalomení pod sebou (crossLineTermHits) a položky na jednom účaří zleva
- * doprava (mezera ≤ 3 em) — „B R I S K" jako pět položek, „STROJ" | „METAL" ve dvou buňkách.
+ * doprava (mezera ≤ 3 em) — „M U S T R" jako pět položek, „FIKTO" | „METAL" ve dvou buňkách.
  */
 export function crossTextLeaks(lines: readonly TextLine[], ctx: RuleContext): { lineId: string; start: number; end: number }[] {
   const out = [...crossLineTermHits(lines, ctx.terms)];

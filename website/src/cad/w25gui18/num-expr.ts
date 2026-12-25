@@ -9,18 +9,10 @@
  */
 import { tr } from "@/cad/i18n";
 import { evalExpr } from "@/cad/params";
+import { fmtDecimal, isPlainNumber, plainNumber } from "@/lib/decimal";
 
 /** čisté číslo (desetinná čárka i tečka, bez operátorů) */
-const PLAIN = /^\s*[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)\s*$/;
-
-export const isPlainNumber = (t: string) => PLAIN.test(t);
-
-/** čisté číslo z textu, jinak null (pro průběžné potvrzení během psaní) */
-export function plainNumber(t: string): number | null {
-  if (!PLAIN.test(t)) return null;
-  const v = Number(t.trim().replace(",", "."));
-  return Number.isFinite(v) ? v : null;
-}
+export { isPlainNumber, plainNumber };
 
 export type NumLimits = {
   min?: number;
@@ -60,11 +52,7 @@ export function evalNumText(text: string, scope: Record<string, number> = {}, li
 }
 
 /** zobrazení hodnoty v poli: nejvýš 6 desetinných míst, desetinná čárka (kromě angličtiny) */
-export function fmtNum(v: number, lang?: string): string {
-  if (!Number.isFinite(v)) return "";
-  const s = String(Math.round(v * 1e6) / 1e6);
-  return lang === "en" ? s : s.replace(".", ",");
-}
+export const fmtNum = (v: number, lang?: string): string => fmtDecimal(v, lang);
 
 /**
  * Číslo z textu pole, které si drží vlastní text a vlastní hlášku (DPI, odsazení, tolerance…): čisté číslo i vzorec

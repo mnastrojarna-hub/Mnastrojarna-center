@@ -242,6 +242,8 @@ const WORDS = {
   sStandard: ["normálie", "standard", "norm"],
   sBuy: ["nakupovaný", "buy", "kauf"],
   sAuto: ["auto", "auto", "auto"],
+  supplyRev: ["revize", "revision", "revision"],
+  supplyLink: ["odkaz", "link", "link"],
   catalog: ["katalog", "catalog", "katalog"],
   vendor: ["výrobce", "vendor", "hersteller"],
   size: ["rozměr", "size", "größe"],
@@ -261,6 +263,7 @@ const WORDS = {
   rpm: ["ot/min", "rpm", "u/min"],
   speed: ["rychlost", "speed", "geschwindigkeit"],
   motorFrom: ["od", "from", "von"],
+  motionGroup: ["skupina", "group", "gruppe"],
   // dynamika pohybové studie (vlna 21, cad/agent-motion-dyn.ts)
   back: ["tam a zpět", "there and back", "hin und zurück"],
   dynamics: ["dynamika", "dynamics", "dynamik"],
@@ -1818,7 +1821,7 @@ function emitDocMeta(c: Ctx, doc: CadDoc) {
   if (doc.supply && doc.kind !== "assembly") {
     const sp = doc.supply;
     const parts = [`${c.w("supplyPart")} ${c.w(sp.kind === "make" ? "sMake" : sp.kind === "standard" ? "sStandard" : sp.kind === "buy" ? "sBuy" : "sAuto")}`];
-    for (const [k, v] of [["catalog", sp.catalog], ["vendor", sp.vendor], ["size", sp.size], ["grade", sp.grade]] as const) {
+    for (const [k, v] of [["catalog", sp.catalog], ["vendor", sp.vendor], ["size", sp.size], ["grade", sp.grade], ["supplyRev", sp.rev], ["supplyLink", sp.link]] as const) {
       if (!v) continue;
       const q = scriptQuote(v, true);
       if (q) parts.push(`${c.w(k)} ${q}`);
@@ -2166,6 +2169,8 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
       qv("vendor", sp.vendor);
       qv("size", sp.size);
       qv("grade", sp.grade);
+      qv("supplyRev", sp.rev);
+      qv("supplyLink", sp.link);
     }
     if (cp.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cp.color)) patch.push(`${c.w("color")} ${cp.color.toLowerCase()}`);
     if (cp.hidden) patch.push(c.w("hide"));
@@ -2239,6 +2244,10 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     });
     if (ranged) c.line(`${c.w("motion")} ${c.w("time")} ${n(mo.duration)}`);
     for (const l of phaseLater) c.line(l);
+    if (mo.group?.length) {
+      const nos = mo.group.map((id) => idx.get(id)).filter((k): k is number => k !== undefined);
+      if (nos.length) c.line(`${c.w("motion")} ${c.w("motionGroup")} ${nos.map((k) => `#${k}`).join(" ")}`);
+    }
     if (mo.loop) c.note(tr("přehrávání pohybové studie ve smyčce se do skriptu nepřenáší"));
   }
   // vlna 22, bod 2: preferované strany mezí a režim studie (kinematika / kvazistatika) bez nastavení dynamiky

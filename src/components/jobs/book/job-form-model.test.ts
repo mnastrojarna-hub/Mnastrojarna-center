@@ -153,8 +153,8 @@ describe("validateJobForm", () => {
 
 describe("findSameCustomer", () => {
   it("najde zákazníka bez ohledu na diakritiku a mezery", () => {
-    const list = [{ id: C1, name: "Strojmetal  s.r.o.", customerNumber: "ZK1", ico: null }];
-    expect(findSameCustomer(list, "strojmetal s.r.o.")?.id).toBe(C1);
+    const list = [{ id: C1, name: "Fiktometal  s.r.o.", customerNumber: "ZK1", ico: null }];
+    expect(findSameCustomer(list, "fiktometal s.r.o.")?.id).toBe(C1);
     expect(findSameCustomer(list, "Jiný")).toBeNull();
     expect(findSameCustomer(list, "")).toBeNull();
   });

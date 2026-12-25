@@ -166,12 +166,16 @@ export const CODES = [
   { code: "clash.uncertain", level: "warn", key: "kolize mezi polohami nepotvrzeny v {0} úsecích – tam jen v polohách" },
   { code: "clash.discrete", level: "note", key: "kolize kontrolovány jen v {0} polohách (diskrétně) – mezi polohami nekontrolováno" },
   { code: "clash.stale", level: "warn", key: "výpis kolizí platí pro dřívější stav sestavy (zkontrolováno {0}) – spusťte „kolize“ znovu" },
+  // vlna 26 (N22-03): kontrola kolizí skončila na časovém limitu – pokrytí není 100 %, výsledek není „bez kolizí“
+  { code: "clash.incomplete", level: "warn", key: "kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“" },
   { code: "clash.hidden", level: "note", key: "skryté komponenty se nekontrolují ({0})" },
   { code: "clash.rechecked", level: "note", key: "kolize přepočítány pro konečný stav sestavy – sestava se po kontrole kolizí ({0}) změnila" },
   { code: "motion.conflict", level: "warn", key: "pohyb porušuje vazbu „{0}“ v kroku {1}" },
   // priorita tvrdých podmínek, motor na mezi, neplatné kroky, neurčená poloha, statický konflikt (vlna 22, body 2 a 8) – cad/motion-quasi.ts
   // Q26-12: úhlová kóta 2D výkresu, kterou styl zaokrouhlí na jinou hodnotu (22,5° → „23°“)
   { code: "draft.dim-angle-rounded", level: "warn", key: "úhlová kóta zobrazuje zaokrouhlenou hodnotu: {0}" },
+  // vlna 26 N21-04: odkaz „R6“ se šipkou na oblouku R6,19
+  { code: "draft.radius-label", level: "warn", key: "popisek poloměru neodpovídá oblouku pod šipkou: {0}" },
   // Q26-11: souhrn studie „nesplněné vazby v N krocích“ a výpis vazeb nad nepřepočtenou sestavou – dřív ⚠ bez kódu (msg.warn)
   { code: "motion.conflict-steps", level: "warn", key: "nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)" },
   { code: "asm.unsolved", level: "warn", key: "polohy v dokumentu vazbám neodpovídají – přepočet by komponenty posunul: {0}" },
@@ -220,6 +224,9 @@ export const CODES = [
   { code: "solid.invalid", level: "error", key: "konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi" },
   { code: "check.invalid", level: "warn", key: "těleso dílu „{0}“ není platné (BRepCheck) – export STEP a výpočty mohou selhat" },
   { code: "compare.mismatch", level: "warn", key: "model se od reference liší: {0}" },
+  // vlna 26 N22-12: nakupovaný díl proti modelu dodavatele a jeho totožnost
+  { code: "supply.mismatch", level: "warn", key: "nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}" },
+  { code: "supply.incomplete", level: "warn", key: "nakupovanému dílu „{0}“ chybí: {1}" },
   { code: "compare.inexact", level: "note", key: "rozdílová tělesa nejsou spolehlivá (kontrola booleovských operací nesedí o {0} mm³) – shoda podle objemu a mapy odchylek" },
   { code: "material.density-assumed", level: "warn", key: "materiál „{0}“ zadán jen označením – hustota {1} g/cm³ ({2})" },
   { code: "material.class", level: "note", key: "materiál „{0}“ zařazen jako {1}" },

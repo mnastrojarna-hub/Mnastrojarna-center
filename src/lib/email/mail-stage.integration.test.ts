@@ -118,7 +118,7 @@ describe.skipIf(!ENABLED)("pošta → speciální stav zakázky ↔ lokální Su
       who.users[key] = { id: r.id, email: r.email, fullName: r.full_name, role: r.role };
     }
     expect(Object.keys(who.users).sort()).toEqual(["admin", "sales", "worker"]);
-    const { data: c } = await svc.from("customers").insert({ name: `Strojmetal ${TAG}`, email: `nakup@${DOM}`, owner_id: who.users.sales.id }).select("id").single();
+    const { data: c } = await svc.from("customers").insert({ name: `Fiktometal ${TAG}`, email: `nakup@${DOM}`, owner_id: who.users.sales.id }).select("id").single();
     customerId = (c as { id: string }).id;
     const { data: s } = await svc.from("suppliers").insert({ name: `Kalírna ${TAG}`, email: `info@kalirna-${DOM}` }).select("id").single();
     supplierId = (s as { id: string }).id;

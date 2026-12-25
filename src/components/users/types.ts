@@ -52,7 +52,7 @@ export interface ManagedUser {
   fullAccess?: boolean;
   /**
    * 3. 11.: „Kontakt pro obchod a ceny" (profil sales_contact_id) — kolega, na kterého e-mail k nabídce odkáže
-   * obchodní záležitosti a ceny (technolog Šponer → obchodník Volný). Null = žádný (dosavadní text).
+   * obchodní záležitosti a ceny (technolog Špejbl → obchodník Vzorný). Null = žádný (dosavadní text).
    */
   salesContactId?: string | null;
 }

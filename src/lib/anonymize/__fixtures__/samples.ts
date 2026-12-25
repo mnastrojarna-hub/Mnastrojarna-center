@@ -1,7 +1,7 @@
 /**
  * Testovací výkresy pro anonymizaci (generují se v testech, nic se neukládá do repa):
  *  - vektorové PDF A3 se standardními písmy BEZ vložení (kontrola fontů pdf.js): razítko s firmou
- *    „STROJMETAL a.s.", „Kreslil: J. Novák", adresa, telefon, web, logo PNG, vektorové logo z křivek,
+ *    „FIKTOMETAL a.s.", „Kreslil: J. Novák", adresa, telefon, web, logo PNG, vektorové logo z křivek,
  *    pole formuláře „Kreslil", plot stamp s cestou „C:\Projekty\…\D-1234.dwg", metadata, příloha,
  *    kóty / tolerance / poznámky, které musí zůstat,
  *  - fotka (JPEG 4032×3024, EXIF orientace 6, natočení 7°, vizitka vedle listu) z téhož výkresu.
@@ -44,14 +44,14 @@ function text(page: PDFPage, font: PDFFont, list: SampleText[], key: string, s: 
 }
 
 export async function makeVectorDrawing(opts: { withForm?: boolean; withAttachment?: boolean; extraPages?: ("letter" | "drawing")[]; company?: string } = {}): Promise<SampleDrawing> {
-  const company = opts.company ?? "STROJMETAL a.s.";
+  const company = opts.company ?? "FIKTOMETAL a.s.";
   const doc = await PDFDocument.create();
   doc.setAuthor("Jan Novák");
   doc.setCreator("SOLIDWORKS 2024");
   doc.setProducer("SOLIDWORKS PDF");
   doc.setTitle("C:\\Users\\novak\\Vykresy\\hridel.SLDDRW");
-  doc.setSubject("Strojmetal Kladno");
-  doc.setKeywords(["STROJMETAL", "D-1234-01"]);
+  doc.setSubject("Fiktometal Kladno");
+  doc.setKeywords(["FIKTOMETAL", "D-1234-01"]);
   const helv = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const [W, H] = A3;
@@ -79,8 +79,8 @@ export async function makeVectorDrawing(opts: { withForm?: boolean; withAttachme
   page.drawImage(png, { x: logo.x, y: logo.y, width: logo.w, height: logo.h });
   text(page, bold, texts, "company", company, tbx + 50, tby + 150, 12, true);
   text(page, helv, texts, "address", "Prumyslova 1234/5, 272 01 Kladno", tbx + 200, tby + 158, 7, true);
-  text(page, helv, texts, "phone", "Tel.: +420 312 456 789", tbx + 200, tby + 148, 7, true);
-  text(page, helv, texts, "web", "www.strojmetal.cz", tbx + 380, tby + 148, 7, true);
+  text(page, helv, texts, "phone", "Tel.: +420 342 456 789", tbx + 200, tby + 148, 7, true);
+  text(page, helv, texts, "web", "www.fiktometal.test", tbx + 380, tby + 148, 7, true);
 
   // řádek 4 (110–140): kreslil / schválil
   text(page, helv, texts, "drawnLabel", "Kreslil:", tbx + 5, tby + 122, 7, false);
@@ -103,9 +103,9 @@ export async function makeVectorDrawing(opts: { withForm?: boolean; withAttachme
   text(page, helv, texts, "rev", "Revize: B", tbx + 395, tby + 30, 9, false);
 
   // plot stamp s cestou (rám vlevo dole)
-  text(page, helv, texts, "path", "C:\\Projekty\\Strojmetal\\Hridel nova\\D-1234.dwg  23.10.2026 14:05  novak", 30, 26, 6, true);
+  text(page, helv, texts, "path", "C:\\Projekty\\Fiktometal\\Hridel nova\\D-1234.dwg  23.10.2026 14:05  novak", 30, 26, 6, true);
   // e-mail v rámu nahoře
-  text(page, helv, texts, "email", "konstrukce@strojmetal.cz", 40, H - 34, 7, true);
+  text(page, helv, texts, "email", "konstrukce@fiktometal.test", 40, H - 34, 7, true);
 
   // vektorové logo z křivek (pravý horní roh rámu)
   const vectorLogo = { x: W - 90, y: H - 80, w: 50, h: 40 };
@@ -131,7 +131,7 @@ export async function makeVectorDrawing(opts: { withForm?: boolean; withAttachme
     texts.push({ key: "formField", text: "J. Novák", x: tbx + 397, y: tby + 119, size: 15, sensitive: true });
   }
   if (opts.withAttachment !== false) {
-    await doc.attach(new TextEncoder().encode("Kusovnik STROJMETAL"), "kusovnik.txt", { mimeType: "text/plain", description: "BOM" });
+    await doc.attach(new TextEncoder().encode("Kusovnik FIKTOMETAL"), "kusovnik.txt", { mimeType: "text/plain", description: "BOM" });
   }
   if (opts.extraPages?.includes("drawing")) {
     const p2 = doc.addPage([W, H]);
@@ -201,8 +201,8 @@ export async function makePhoto(s: SampleDrawing, opts: { angleDeg?: number } = 
   const helv = await cardPdf.embedFont(StandardFonts.Helvetica);
   const cp = cardPdf.addPage([240, 140]);
   cp.drawText("Ing. Petr Svoboda", { x: 15, y: 100, size: 16, font: helv });
-  cp.drawText("STROJMETAL a.s. - nakup", { x: 15, y: 75, size: 12, font: helv });
-  cp.drawText("+420 777 123 456", { x: 15, y: 50, size: 12, font: helv });
+  cp.drawText("FIKTOMETAL a.s. - nakup", { x: 15, y: 75, size: 12, font: helv });
+  cp.drawText("+420 677 123 456", { x: 15, y: 50, size: 12, font: helv });
   const cdoc = await openPdf(await cardPdf.save());
   const cr = await renderPageRaster(await cdoc.getPage(1), 2.2, true);
   await cdoc.destroy();

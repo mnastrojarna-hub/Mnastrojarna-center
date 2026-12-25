@@ -57,7 +57,7 @@ export function pairLines<T extends { id: string; drawingNumber?: string | null;
       pairs.push({ item: it, quantity: num(l.quantity) });
     } else rest.push(i);
   });
-  // zbytek sdíleným párovačem (číslo výkresu v textu, název bez odkazů „142/026"…) — jen jisté páry
+  // zbytek sdíleným párovačem (číslo výkresu v textu, název bez odkazů „842/026"…) — jen jisté páry
   const free = items.filter((it) => !used.has(it.id));
   const unmatched: Pick<ExtractedItem, "drawingNumber" | "name" | "quantity">[] = [];
   if (rest.length && free.length) {

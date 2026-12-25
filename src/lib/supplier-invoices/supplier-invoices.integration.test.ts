@@ -18,7 +18,7 @@ import type { AllocationInput } from "@/lib/supplier-invoices/types";
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const HRUBY = "d4000000-0000-0000-0000-000000000001";
+const CVICNY = "d4000000-0000-0000-0000-000000000001";
 const PO_NUMBER = "OV2099/901-1";
 
 function loadEnv(): Record<string, string> {
@@ -179,7 +179,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     const env = loadEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
     const { data: profiles } = await db.from("profiles").select("id, email, full_name, role");
     const by = (email: string) => (profiles ?? []).find((p) => p.email === email)!;
@@ -187,7 +187,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     sales = person(by(DEMO.sales.email).id, DEMO.sales.email, "obchodnik", "Obchod");
     worker = person(by(DEMO.worker.email).id, DEMO.worker.email, "zamestnanec", "Dílna");
     // zbytky dřívějších běhů (stejná faktura by byla duplicita)
-    await cleanupInvoices(`(supplier_key = '25874411' and number_norm = 'FA20260815') or supplier_key = '27999990'`);
+    await cleanupInvoices(`(supplier_key = '99100711' and number_norm = 'FA20260815') or supplier_key = '27999990'`);
     localSql(`delete from purchase_orders where number = '${PO_NUMBER}'`);
     localSql(`update integration_settings set value = 'super_admin' where key = 'supplier_invoices_visibility'`);
     localSql(`update automation_settings set mode = 'approval' where module = 'supplier_invoice'`);
@@ -203,7 +203,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     };
     jobA = await mk("A", 100_000, null);
     jobB = await mk("B", 50_000, 5_000);
-    const { data: po, error: pe } = await db.from("purchase_orders").insert({ job_id: jobA, supplier_id: HRUBY, number: PO_NUMBER, status: "potvrzena", total: 30_000 }).select("id").single();
+    const { data: po, error: pe } = await db.from("purchase_orders").insert({ job_id: jobA, supplier_id: CVICNY, number: PO_NUMBER, status: "potvrzena", total: 30_000 }).select("id").single();
     if (pe) throw new Error(pe.message);
     poA = (po as { id: string }).id;
     s = await import("@/lib/jobs/capture-service");
@@ -219,7 +219,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     h.forAll = false;
     localSql(`update integration_settings set value = 'super_admin' where key = 'supplier_invoices_visibility'`);
     if (invoiceIds.size) await cleanupInvoices(`id in (${[...invoiceIds].map((x) => `'${x}'`).join(",")})`);
-    await cleanupInvoices(`created_at >= '${startedAt}' and (supplier_key in ('25874411', '27999990') or uploaded_by in ('${admin.id}', '${sales.id}', '${worker.id}'))`);
+    await cleanupInvoices(`created_at >= '${startedAt}' and (supplier_key in ('99100711', '27999990') or uploaded_by in ('${admin.id}', '${sales.id}', '${worker.id}'))`);
     for (const id of captureIds) {
       const { data: j } = await db.from("orders").select("id").like("capture_key", `${id}:%`);
       for (const r of (j ?? []) as { id: string }[]) createdJobs.add(r.id);
@@ -279,7 +279,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     const r = row as Record<string, unknown>;
     invoiceId = r.id as string;
     invoiceIds.add(invoiceId);
-    expect(r).toMatchObject({ uploaded_by: worker.id, supplier_id: HRUBY, number: "FA-2026-0815", variable_symbol: "20260815", source: "photo", ai_used: true });
+    expect(r).toMatchObject({ uploaded_by: worker.id, supplier_id: CVICNY, number: "FA-2026-0815", variable_symbol: "20260815", source: "photo", ai_used: true });
     expect(Number(r.total_gross)).toBe(38_115);
     const { data: fl } = await db.from("supplier_invoice_files").select("storage_path").eq("invoice_id", invoiceId);
     expect(fl).toHaveLength(1);
@@ -299,7 +299,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     const r = await b.captureBatchExtract({ captureId: batch.captureId, docId: inv.id, type: inv.type, pageIds: inv.pageIds });
     if (!r.ok) throw new Error(r.error);
     expect(r.summary).toMatchObject({ title: "Faktura dodavatele → Faktury dodavatelů", documentNumber: "" });
-    expect(JSON.stringify(r)).not.toMatch(/FA-2026-0815|Hrubý/);
+    expect(JSON.stringify(r)).not.toMatch(/FA-2026-0815|Cvičný/);
   }, 60_000);
 
   it("zaměstnanec ani obchodník z faktury nic nepřečte (data, akce, soubory, podepsané URL, REST, hledání)", async () => {
@@ -346,7 +346,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
   it("super admin: vidí fakturu, AI navrhla rozdělení podle OV-… a režii; čeká ve frontě", async () => {
     h.user = admin;
     const d = (await data.getSupplierInvoice(invoiceId))!;
-    expect(d).toMatchObject({ number: "FA-2026-0815", supplier: { id: HRUBY }, status: "ke_kontrole", paymentStatus: "nezaplaceno", totalNet: 31_500 });
+    expect(d).toMatchObject({ number: "FA-2026-0815", supplier: { id: CVICNY }, status: "ke_kontrole", paymentStatus: "nezaplaceno", totalNet: 31_500 });
     expect(d.items.map((i) => i.amount)).toEqual([30_000, 1_000, 500]);
     expect(d.files[0].href).toMatch(/^\/api\/supplier-invoices\/files\//);
     const byItem = (n: number) => d.allocations.filter((a) => a.itemId === d.items[n].id);
@@ -444,7 +444,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     items: { text: string; amount: number }[]; allocs?: { item: number | null; jobId?: string | null; poId?: string | null; amount: number; rezie?: boolean }[];
   }): Promise<{ id: string; items: string[] }> {
     const { data: inv, error } = await db.from("supplier_invoices").insert({
-      number: o.number, supplier_id: HRUBY, supplier_ico: "25874411", currency: o.currency ?? "CZK", exchange_rate: o.rate ?? null,
+      number: o.number, supplier_id: CVICNY, supplier_ico: "99100711", currency: o.currency ?? "CZK", exchange_rate: o.rate ?? null,
       is_proforma: o.proforma ?? false, total_net: o.net === undefined ? o.items.reduce((s2, i) => s2 + i.amount, 0) : o.net, status: "ke_kontrole",
       source: "upload", uploaded_by: admin.id,
     }).select("id").single();
@@ -566,7 +566,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     const orig = await seedInvoice({ number: `${TAG}-DUPDEL`, items: [{ text: "Výroba", amount: 100 }] });
     const dup = async () => {
       const { data: d, error } = await db.from("supplier_invoices").insert({
-        number: `${TAG}-DUPDEL`, supplier_id: HRUBY, supplier_ico: "25874411", duplicate_of_id: orig.id, status: "ke_kontrole", source: "upload", uploaded_by: admin.id,
+        number: `${TAG}-DUPDEL`, supplier_id: CVICNY, supplier_ico: "99100711", duplicate_of_id: orig.id, status: "ke_kontrole", source: "upload", uploaded_by: admin.id,
       }).select("id").single();
       if (error) throw new Error(error.message);
       invoiceIds.add((d as { id: string }).id);
@@ -620,7 +620,7 @@ describe.skipIf(!ENABLED)("Faktury dodavatelů ↔ lokální Supabase", () => {
     const items = localSql(`select string_agg(text, ' | ' order by position) from supplier_invoice_items where invoice_id = '${id}'`);
     expect(items).toMatch(/Výroba přírub/);
     expect(items).not.toMatch(/Upínka/);
-    expect(localSql(`select coalesce(supplier_id::text, '-') from supplier_invoices where id = '${id}'`)).toBe(HRUBY);
+    expect(localSql(`select coalesce(supplier_id::text, '-') from supplier_invoices where id = '${id}'`)).toBe(CVICNY);
   }, 60_000);
 
   it("zaplaceno / nezaplaceno jen super admin (akce i DB)", async () => {

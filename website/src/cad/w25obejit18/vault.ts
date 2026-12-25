@@ -39,7 +39,7 @@ export type VaultItem = {
   endOnly?: true;
 };
 
-export type VaultRun = { pid: number; started: string; at: string; line: number | null; op: string; errors: { code: string; line: number | null }[]; friction: { text: string; line: number | null }[]; out: string; /** kolo 19 (N19-04): nejvyšší RSS procesu (MB) */ rssMB?: number; /** vlna 26 (N22-13): začátek rozběhnuté operace (ISO), její poslední fáze a posun průběhu, poslední dokončený řádek a konec výpisu dokončených řádků (jen místně – do hlášení nejde) */ opAt?: string; phase?: string; item?: string; doneLine?: number | null; tail?: string[] };
+export type VaultRun = { pid: number; /** vlna 26 (N22-13): běh už nahlásil hlídač – další volání jen vypíše jeho výsledky */ reported?: boolean; /** vlna 26 (N20-07): prostor procesů, ve kterém PID platí */ space?: string; started: string; at: string; line: number | null; op: string; errors: { code: string; line: number | null }[]; friction: { text: string; line: number | null }[]; out: string; /** kolo 19 (N19-04): nejvyšší RSS procesu (MB) */ rssMB?: number; /** vlna 26 (N22-13): začátek rozběhnuté operace (ISO), její poslední fáze a posun průběhu, poslední dokončený řádek a konec výpisu dokončených řádků (jen místně – do hlášení nejde) */ opAt?: string; phase?: string; item?: string; doneLine?: number | null; tail?: string[] };
 
 export type Vault = {
   v: 1;

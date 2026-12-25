@@ -89,7 +89,7 @@ export function QuoteApprovalToggle({
 }
 
 /**
- * Přepínač „Smí schvalovat nabídky ostatních" (31. 10. — „Volný může schvalovat nabídky Šponera"). Nezávislý
+ * Přepínač „Smí schvalovat nabídky ostatních" (31. 10. — „Vzorný může schvalovat nabídky Špejbla"). Nezávislý
  * na „Nabídky musí schválit super admin". Super admin schvaluje vždy → u něj zapnutý a zamčený. Vlastní
  * nabídku neschválí nikdo (rozhoduje DB quote_user_may_approve); tady jen nastavení profilu.
  */
@@ -369,7 +369,7 @@ export function salesContactOptions(users: ManagedUser[], forId: string, current
 }
 
 /**
- * „Kontakt pro obchod a ceny" (3. 11.): u technologa (Šponer) kolega obchodník (Volný) — e-mail k nabídce pak
+ * „Kontakt pro obchod a ceny" (3. 11.): u technologa (Špejbl) kolega obchodník (Vzorný) — e-mail k nabídce pak
  * odkáže výrobní a technologické dotazy na odesílatele a obchod a ceny na kolegu (jméno, telefon a e-mail z profilu).
  */
 export function SalesContactSelect({

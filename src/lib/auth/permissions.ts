@@ -75,14 +75,14 @@ export interface AccessSubject {
   /** 31. 10.: super admin povolil „Smí schvalovat nabídky ostatních" (profiles.can_approve_quotes) → quote_approval. */
   canApproveQuotes?: boolean;
   /**
-   * 31. 10.: super admin povolil „Smí poptávat dodavatele" (profiles.can_rfq) → rfq i bez marží (zaměstnanec Šponer).
+   * 31. 10.: super admin povolil „Smí poptávat dodavatele" (profiles.can_rfq) → rfq i bez marží (zaměstnanec Špejbl).
    * Vidí ceny dodavatelů jen v poptávkovém kole (porovnání, výběr) — ne marže, provize ani objednávky dodavatelům.
    */
   canRfq?: boolean;
   /**
    * 9. 11.: „Smí ručně měnit stav zakázky" (profiles.can_change_stage; obchodník smí vždy) → stage_any: korekce stavu
    * na kterýkoli stav dopředu i dozadu, včetně koncových (vyfakturováno, dokončeno, nerealizováno, zrušeno) — zaměstnanec
-   * Šponer. Jen stav: marže, ceny ani faktury tím neuvidí.
+   * Špejbl. Jen stav: marže, ceny ani faktury tím neuvidí.
    */
   canChangeStage?: boolean;
   /**
@@ -93,7 +93,7 @@ export interface AccessSubject {
   canResolveQueue?: boolean;
   /**
    * 9. 11.: „Vidí nákupní ceny a marže" (profiles.can_see_margins; obchodník a super admin vždy) → margins: nákupní
-   * ceny, marže, nákupní doklady, objednávky dodavatelům, faktura a úhrady — zaměstnanec Šponer. Provize ostatních ne.
+   * ceny, marže, nákupní doklady, objednávky dodavatelům, faktura a úhrady — zaměstnanec Špejbl. Provize ostatních ne.
    */
   canSeeMargins?: boolean;
   /**

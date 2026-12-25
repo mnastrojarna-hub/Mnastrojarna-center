@@ -86,7 +86,7 @@ export interface Term {
   raw: string;
   /** Normalizovaně (bez diakritiky, malá, bez právní formy). */
   norm: string;
-  /** Bez mezer (rozepsané po znacích / „STROJ METAL"). */
+  /** Bez mezer (rozepsané po znacích / „FIKTO METAL"). */
   compact: string;
   source: "custom" | "crm" | "drawing";
   /** Jedno výrazné slovo z názvu firmy (makeWordTerms). */
@@ -161,7 +161,7 @@ const OWNER_ROW_START_RE = new RegExp(foldSource(String.raw`^\s*(?:${[...OWNER_L
 const BOM_ROW_RE = /^\s*\d{1,3}[.)]?\s|\b\d+(?:[.,]\d+)?\s*(?:ks|kus[ůy]?|pcs?|stk|stück|szt)\b/iu;
 
 /**
- * Řádek VLASTNÍKA výkresu nad razítkem („Zákazník: ACME Forge GmbH", „Firma: STROJMETAL a.s.") —
+ * Řádek VLASTNÍKA výkresu nad razítkem („Zákazník: ACME Forge GmbH", „Firma: FIKTOMETAL a.s.") —
  * rozšíření zóny razítka nahoru. Jen popisek vlastníka s dvojtečkou na začátku řádku; právní forma
  * sama (výrobce v kusovníku „SKF GmbH") ani popisky výrobce / dodavatele zónu nerozšíří.
  */
@@ -188,7 +188,7 @@ const MAKER_LABEL_RE = new RegExp(foldSource(String.raw`(?<![\p{L}\p{N}])(?:Výr
 const NAME_CONNECTORS = new Set(["&", "und", "and", "a", "de", "da", "von", "van", "der", "den", "di", "la", "le", "of", "the", "spol", "spol."]);
 
 /**
- * Samostatný řádek s názvem firmy: „BRISK Tábor a.s.", „Robert Bosch GmbH, Stuttgart", „Firma: ACME s.r.o."
+ * Samostatný řádek s názvem firmy: „MUSTR Tábor a.s.", „Robert Vorsch GmbH, Stuttgart", „Firma: ACME s.r.o."
  * — název (≤ 6 slov, slova s velkým písmenem / číslicí) + právní forma, za ní nic nebo adresa za čárkou /
  * pomlčkou. Ne řádek kusovníku, ne popisek výrobce / dodavatele, ne věta poznámky („Povrch dle normy …").
  */
@@ -255,7 +255,7 @@ export function trailingLegalForm(rest: string): number {
 /**
  * Konec jména vlastníka v doložce od `start`: slova s velkým písmenem / číslicí (ne rok), spojky a právní forma
  * hned za nimi; končí na prvním slově s malým písmenem, pomlčce nebo roku, nejvýš 6 slov.
- * „© Strojmetal 2024 — rozmnožování zakázáno" → „Strojmetal"; „BRISK Tabor a.s. - Vykres je…" → „BRISK Tabor a.s.".
+ * „© Fiktometal 2024 — rozmnožování zakázáno" → „Fiktometal"; „MUSTR Tabor a.s. - Vykres je…" → „MUSTR Tabor a.s.".
  */
 export function ownerNameEnd(text: string, start: number, captureEnd: number): number {
   let i = start;
@@ -279,7 +279,7 @@ export function ownerNameEnd(text: string, start: number, captureEnd: number): n
   return end > start ? end : captureEnd;
 }
 
-/** Konec první právní formy v textu (index za ní), jinak -1 — „BRISK Tábor a.s., Vožická 2068" → za „a.s.". */
+/** Konec první právní formy v textu (index za ní), jinak -1 — „MUSTR Tábor a.s., Smyšlená 9068" → za „a.s.". */
 export function firstLegalFormEnd(text: string): number {
   let best = -1;
   for (const m of String(text ?? "").matchAll(LEGAL_DOTTED_RE)) { best = (m.index ?? 0) + m[0].length; break; }
@@ -502,7 +502,7 @@ export function makeTerms(list: readonly (string | null | undefined)[], source: 
 }
 
 /**
- * Výrazná slova z názvu firmy jako samostatné termíny: na výkresu bývá jen „STROJMETAL" nebo „ŠKODA",
+ * Výrazná slova z názvu firmy jako samostatné termíny: na výkresu bývá jen „FIKTOMETAL" nebo „ŠMODA",
  * ne celý název z CRM. Slovo ≥ 4 písmena, bez právní formy, ne obecné slovo (stoplist), ne technický
  * token a ne část naší firmy.
  */
@@ -545,7 +545,7 @@ export function findTermRanges(text: string, term: Term, norm?: NormText): Range
     out.push({ start: s, end: e });
   }
   if (out.length) return out;
-  // 2) bez mezer (S T R O J M E T A L / STROJ-METAL) — začátek a konec na hranici tokenu
+  // 2) bez mezer (F I K T O M E T A L / FIKTO-METAL) — začátek a konec na hranici tokenu
   const chars: { c: string; i: number }[] = [];
   for (let i = 0; i < n.text.length; i++) {
     const c = n.text[i];
@@ -708,7 +708,7 @@ export function ruleLine(text: string, zone: Zone, ctx: RuleContext): LineRuleRe
   }
 
   // 3) vlastní termíny a CRM (kdekoli; výjimky je NIKDY neruší) — i s právní formou hned za názvem
-  //    („STROJMETAL a.s." → celé), aby po názvu nezůstala osamělá „s.r.o."
+  //    („FIKTOMETAL a.s." → celé), aby po názvu nezůstala osamělá „s.r.o."
   const norm = normalizeWithMap(text);
   for (const t of ctx.terms) {
     // jméno firmy nalezené na výkresu (source „drawing") je název firmy → kategorie company (vypínatelná jako firma)
@@ -753,7 +753,7 @@ export function ruleLine(text: string, zone: Zone, ctx: RuleContext): LineRuleRe
     }
   }
 
-  // 4b) popisek pole s firmou / projektem zákazníka („Zákazník: STROJMETAL") — hodnota až k dalšímu popisku
+  // 4b) popisek pole s firmou / projektem zákazníka („Zákazník: FIKTOMETAL") — hodnota až k dalšímu popisku
   if (strict) {
     const ends: number[] = [];
     for (const m of text.matchAll(COMPANY_LABEL_RE)) ends.push((m.index ?? 0) + m[0].length);
@@ -839,7 +839,7 @@ export function ruleLine(text: string, zone: Zone, ctx: RuleContext): LineRuleRe
   // 7) podniková norma zákazníka → review (nemaže se)
   if (CUSTOMER_STANDARD_RE.test(text)) res.customerStandard = true;
   else {
-    // „<zkratka> N 123" (ŠKODA N 01 1234, STM-N 123) — ne státní normy (ČSN, STN, ON, PN…)
+    // „<zkratka> N 123" (ŠKODA N 01 1234, FTM-N 123) — ne státní normy (ČSN, STN, ON, PN…)
     for (const m of text.matchAll(TERM_N_RE)) {
       const prefix = normalizeText(m[0]).replace(/[^\p{L}]/gu, "");
       if (!STATE_N_PREFIX.has(prefix)) res.customerStandard = true;
@@ -1134,11 +1134,11 @@ export function rulePage(lines: readonly TextLine[], ctx: RuleContext, opts: { k
     }
   }
 
-  // název firmy zalomený na dva řádky (buňka razítka „STROJ-" / „METAL", „Strojmetal Aluminium" / „Forging")
+  // název firmy zalomený na dva řádky (buňka razítka „FIKTO-" / „METAL", „Fiktometal Aluminium" / „Forging")
   for (const x of crossLineTermHits(lines, ctx.terms)) push(x.lineId, { start: x.start, end: x.end, category: "custom", rule: "term_xline" });
 
-  // samostatný řádek s názvem firmy mimo zónu razítka („BRISK Tábor a.s." v horní buňce razítka, kterou zóna
-  // z popisků nezachytila; „Robert Bosch GmbH, Stuttgart" v rámu) — NE buňka kusovníku (na stejném účaří
+  // samostatný řádek s názvem firmy mimo zónu razítka („MUSTR Tábor a.s." v horní buňce razítka, kterou zóna
+  // z popisků nezachytila; „Robert Vorsch GmbH, Stuttgart" v rámu) — NE buňka kusovníku (na stejném účaří
   // pozice / počet kusů / další buňky tabulky: odkazovaný výrobce „SKF GmbH" zůstává)
   if (ctx.redact.company) {
     for (const l of lines) {
@@ -1150,7 +1150,7 @@ export function rulePage(lines: readonly TextLine[], ctx: RuleContext, opts: { k
     }
   }
 
-  // osamělá právní forma jako samostatná položka hned za smazaným názvem („HYDROTEK" | „S.R.O." — písmo Type3,
+  // osamělá právní forma jako samostatná položka hned za smazaným názvem („HYDROFIK" | „S.R.O." — písmo Type3,
   // prostrkaný text) → smazat i ji (po názvu nesmí zůstat „s.r.o.")
   if (ctx.redact.company) {
     const named = new Set(out.hits.filter((h) => h.category === "custom" || h.category === "company").map((h) => h.lineId));
@@ -1162,7 +1162,7 @@ export function rulePage(lines: readonly TextLine[], ctx: RuleContext, opts: { k
         && Math.abs((m.box.y + m.box.h) - (l.box.y + l.box.h)) < 0.5 * em && l.box.x - (m.box.x + m.box.w) > -0.5 * em && l.box.x - (m.box.x + m.box.w) < 4 * em;
       const left = lines.find((m) => named.has(m.id) && beside(m));
       if (left) { push(l.id, { start: 0, end: l.text.length, category: "company", rule: "legal_form_tail" }); continue; }
-      // název bez známého termínu ve vlastní položce vlevo („HYDROTEK" | „S.R.O.") — spolu tvoří firmu
+      // název bez známého termínu ve vlastní položce vlevo („HYDROFIK" | „S.R.O.") — spolu tvoří firmu
       // (ne kusovník, ne popisek výrobce, ne naše firma)
       const name = lines.find((m) => beside(m) && !named.has(m.id) && isStandaloneCompanyLine(`${m.text.trim()} ${t}`)
         && !containsKeepTerm(m.text, ctx.keepTerms) && !isTableRowCell(lines, m));

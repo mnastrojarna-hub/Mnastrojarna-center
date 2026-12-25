@@ -67,16 +67,16 @@ describe("oprávnění dle rolí", () => {
   });
 
   it("31. 10.: „Smí schvalovat nabídky ostatních“ → quote_approval (nic dalšího z adminských funkcí); neaktivní ne", () => {
-    const volny: AccessSubject = { ...sales, canApproveQuotes: true };
+    const vzorny: AccessSubject = { ...sales, canApproveQuotes: true };
     const workerApprover: AccessSubject = { ...staff, canApproveQuotes: true };
-    expect(can(volny, "quote_approval", ctx())).toBe(true);
+    expect(can(vzorny, "quote_approval", ctx())).toBe(true);
     expect(can(workerApprover, "quote_approval", ctx())).toBe(true);
-    expect(can({ ...volny, active: false }, "quote_approval", ctx())).toBe(false);
+    expect(can({ ...vzorny, active: false }, "quote_approval", ctx())).toBe(false);
     expect(can({ ...sales, canApproveQuotes: false }, "quote_approval", ctx())).toBe(false);
     for (const f of ["pricing", "flow_all", "dashboard", "users", "settings", "delete"] as const) {
-      expect(can(volny, f, ctx())).toBe(false);
+      expect(can(vzorny, f, ctx())).toBe(false);
     }
-    expect(allowedFeatures(volny, ctx())).toContain("quote_approval");
+    expect(allowedFeatures(vzorny, ctx())).toContain("quote_approval");
     expect(allowedFeatures(workerApprover, ctx())).not.toContain("margins");
   });
 
@@ -84,11 +84,11 @@ describe("oprávnění dle rolí", () => {
     expect(can(admin, "rfq", ctx())).toBe(true);
     expect(can(sales, "rfq", ctx())).toBe(true);
     expect(can(staff, "rfq", ctx())).toBe(false);
-    const sponer: AccessSubject = { ...staff, canRfq: true };
-    expect(can(sponer, "rfq", ctx())).toBe(true);
-    expect(can({ ...sponer, active: false }, "rfq", ctx())).toBe(false);
+    const spejbl: AccessSubject = { ...staff, canRfq: true };
+    expect(can(spejbl, "rfq", ctx())).toBe(true);
+    expect(can({ ...spejbl, active: false }, "rfq", ctx())).toBe(false);
     // příznak nedává marže, provize ani objednávky dodavatelům
-    for (const f of ["margins", "commissions", "pricing", "commissions_all"] as const) expect(can(sponer, f, ctx())).toBe(false);
+    for (const f of ["margins", "commissions", "pricing", "commissions_all"] as const) expect(can(spejbl, f, ctx())).toBe(false);
     expect(FEATURE_HINTS.rfq).toContain("Smí poptávat dodavatele");
   });
 
@@ -99,15 +99,15 @@ describe("oprávnění dle rolí", () => {
     // obchodník bez příznaku v subjektu ne (current-user ho obchodníkovi dosadí — přechody má i tak přes marže)
     expect(can(sales, "stage_any", ctx())).toBe(false);
     expect(can({ ...sales, canChangeStage: true }, "stage_any", ctx())).toBe(true);
-    const sponer: AccessSubject = { ...staff, canChangeStage: true };
-    expect(can(sponer, "stage_any", ctx())).toBe(true);
-    expect(can({ ...sponer, active: false }, "stage_any", ctx())).toBe(false);
+    const spejbl: AccessSubject = { ...staff, canChangeStage: true };
+    expect(can(spejbl, "stage_any", ctx())).toBe(true);
+    expect(can({ ...spejbl, active: false }, "stage_any", ctx())).toBe(false);
     expect(can({ ...staff, canChangeStage: false }, "stage_any", ctx())).toBe(false);
     // příznak dává jen změnu stavu — ne marže, ceny, provize, nacenění, mazání ani poptávky dodavatelům
     for (const f of ["margins", "commissions", "commissions_all", "pricing", "delete", "rfq", "quote_approval", "flow_all", "supplier_invoices"] as const) {
-      expect(can(sponer, f, ctx())).toBe(false);
+      expect(can(spejbl, f, ctx())).toBe(false);
     }
-    expect(allowedFeatures(sponer, ctx())).toContain("stage_any");
+    expect(allowedFeatures(spejbl, ctx())).toContain("stage_any");
     expect(allowedFeatures(staff, ctx())).not.toContain("stage_any");
   });
 
@@ -139,11 +139,11 @@ describe("oprávnění dle rolí", () => {
     for (const f of ["commissions", "commissions_all", "pricing", "settings", "users", "delete", "mail_all", "flow_all", "dashboard", "approval_queue", "quote_approval"] as const) {
       expect(can(m, f, ctx())).toBe(false);
     }
-    // Šponer: všechny čtyři příznaky — fronta, marže, poptávky, stav; zakázané funkce dál ne
-    const sponer: AccessSubject = { ...staff, canResolveQueue: true, canSeeMargins: true, canRfq: true, canChangeStage: true };
-    expect(allowedFeatures(sponer, ctx())).toEqual(expect.arrayContaining(["approval_queue", "margins", "rfq", "stage_any"]));
+    // Špejbl: všechny čtyři příznaky — fronta, marže, poptávky, stav; zakázané funkce dál ne
+    const spejbl: AccessSubject = { ...staff, canResolveQueue: true, canSeeMargins: true, canRfq: true, canChangeStage: true };
+    expect(allowedFeatures(spejbl, ctx())).toEqual(expect.arrayContaining(["approval_queue", "margins", "rfq", "stage_any"]));
     for (const f of ["commissions_all", "settings", "users", "delete", "mail_all", "pricing", "flow_all", "dashboard"] as const) {
-      expect(can(sponer, f, ctx())).toBe(false);
+      expect(can(spejbl, f, ctx())).toBe(false);
     }
   });
 
@@ -164,7 +164,7 @@ describe("oprávnění dle rolí", () => {
   });
 });
 
-describe("plný přístup (2. 11. — Volný, Šponer)", () => {
+describe("plný přístup (2. 11. — Vzorný, Špejbl)", () => {
   // current-user.ts dosadí efektivní roli super_admin + fullAccess
   const full: AccessSubject = { role: "super_admin", aiAccess: true, active: true, fullAccess: true };
 
@@ -220,19 +220,19 @@ describe("10. 11.: Faktury vydané (issued_invoices) — jen super admin / plný
 
 describe("11. 12.: Slevy zákazníkům — jen majitel a vyjmenovaní uživatelé", () => {
   const owner: AccessSubject = { id: "o", role: "super_admin", aiAccess: true, active: true };
-  const volny: AccessSubject = { id: "v", role: "super_admin", aiAccess: true, active: true, fullAccess: true };
-  const sponer: AccessSubject = { id: "s", role: "super_admin", aiAccess: true, active: true, fullAccess: true };
+  const vzorny: AccessSubject = { id: "v", role: "super_admin", aiAccess: true, active: true, fullAccess: true };
+  const spejbl: AccessSubject = { id: "s", role: "super_admin", aiAccess: true, active: true, fullAccess: true };
   const c = ctx({ customerRebateViewers: ["v"] });
 
-  it("majitel vidí vždy, Volný ze seznamu ano, Šponer s plným přístupem ne", () => {
+  it("majitel vidí vždy, Vzorný ze seznamu ano, Špejbl s plným přístupem ne", () => {
     expect(can(owner, "customer_rebates", ctx())).toBe(true);
-    expect(can(volny, "customer_rebates", c)).toBe(true);
-    expect(can(sponer, "customer_rebates", c)).toBe(false);
-    expect(can(volny, "customer_rebates", ctx())).toBe(false);
+    expect(can(vzorny, "customer_rebates", c)).toBe(true);
+    expect(can(spejbl, "customer_rebates", c)).toBe(false);
+    expect(can(vzorny, "customer_rebates", ctx())).toBe(false);
   });
   it("obchodník ani zaměstnanec bez zápisu v seznamu nevidí; neaktivní nikdy", () => {
     expect(can({ id: "x", role: "obchodnik", aiAccess: false, active: true }, "customer_rebates", c)).toBe(false);
     expect(can({ id: "y", role: "zamestnanec", aiAccess: false, active: true }, "customer_rebates", c)).toBe(false);
-    expect(can({ ...volny, active: false }, "customer_rebates", c)).toBe(false);
+    expect(can({ ...vzorny, active: false }, "customer_rebates", c)).toBe(false);
   });
 });

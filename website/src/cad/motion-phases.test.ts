@@ -68,21 +68,23 @@ describe("bod 3 – celý cyklus v jedné studii (fáze)", () => {
     // pořadí kroků fází navazuje a pokrývá celou studii
     expect(runs[0].step).toBe(0);
     for (let i = 1; i < runs.length; i++) expect(runs[i].step!).toBeGreaterThan(runs[i - 1].step!);
-    expect(runs[4].end).toBe(70);
+    // vlna 26 N22-02: krajní polohy a klíče motoru, které nepadnou do mřížky 70 kroků, se vkládají jako další polohy (70 → 74)
+    expect(res.steps.length - 1).toBeGreaterThanOrEqual(70);
+    expect(runs[4].end).toBe(res.steps.length - 1);
     // přidržovač: na plechu (z = 12) během sevření až značení, na konci zpět na výchozích 42 mm (zámek zachycen přesně při ZDVIH 50)
     const dn = r.doc;
     const mid = runs[3].step!;
     expect(z(dn, res, "Přidržovač", mid)).toBeCloseTo(12, 6);
     expect(z(dn, res, "Horní deska", mid)).toBeLessThan(52);
-    expect(z(dn, res, "Přidržovač", 70)).toBeCloseTo(42, 6);
-    expect(z(dn, res, "Horní deska", 70)).toBeCloseTo(90, 6);
+    expect(z(dn, res, "Přidržovač", res.steps.length - 1)).toBeCloseTo(42, 6);
+    expect(z(dn, res, "Horní deska", res.steps.length - 1)).toBeCloseTo(90, 6);
     // krok 0 = dokument
     expect(z(dn, res, "Horní deska", 0)).toBeCloseTo(90, 9);
     expect(z(dn, res, "Přidržovač", 0)).toBeCloseTo(42, 9);
     // protokol po fázích a strojový řádek
     const sum = motionSummary(res, r.doc).join("\n");
     expect(sum).toMatch(/Fáze 2 „Sevření“: kroky \d+–\d+ · t = 0,6–[\d,]+ s · začátek: vazba „MEZERA“ ≤ 0 · kinematika · nesplněné vazby 0/);
-    expect(sum).toMatch(/Fáze 5 „Návrat“: kroky \d+–70 · t = 1,09–1,39 s/);
+    expect(sum).toMatch(/Fáze 5 „Návrat“: kroky \d+–74 · t = 1,09–1,39 s/);
     expect(motionKv(res, null, r.doc.motion!.duration, r.doc)).toMatch(/ level=kin groups=\S+ phases=5\/5$/);
     expect(motionKv(res, null, r.doc.motion!.duration, r.doc)).toMatch(/ m1=keys:80>50>40>37>80:---\+ /);
   });

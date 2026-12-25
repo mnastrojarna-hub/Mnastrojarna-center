@@ -17,6 +17,7 @@ import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { evalExpr } from "@/cad/params";
+import { plainNumber } from "@/lib/decimal";
 
 type AskKind = "number" | "text" | "confirm";
 type AskReq = {
@@ -52,7 +53,8 @@ export const askBusy = () => unanswered > 0;
 
 const parseNumber = (text: string, scope?: Record<string, number>): number => {
   const t = text.trim().replace(/^=\s*/, "");
-  if (/^-?\d+(?:[.,]\d+)?$/.test(t)) return parseFloat(t.replace(",", "."));
+  const plain = plainNumber(t); // jedno čtení čísla pro celé GUI (AU26-15)
+  if (plain !== null) return plain;
   return evalExpr(t.replace(/(\d),(\d)/g, "$1.$2"), scope ?? getNumScope()); // kolo 18 gui: proměnné aktivního modelu
 };
 

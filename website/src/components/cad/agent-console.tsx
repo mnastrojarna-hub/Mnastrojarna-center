@@ -16,6 +16,7 @@ import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Btn, Modal } from "./ui";
+import { ContinueRunButton } from "./w26pohyb/continue-run";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** poslední text a protokol přežijí zavření konzole (v rámci karty) */
@@ -57,7 +58,7 @@ stav`;
  * Konzole „Textové příkazy“: stejný CAD ovládaný textem – pro AI agenty, automatizaci i lidi.
  * Vstup = řádkové příkazy nebo JSON; výstup = protokol (✓/✗ s důvodem) a textový stav dokumentu.
  */
-export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: () => void; run: (text: string, opts?: { protocol?: "short"; source?: "console"; onQueued?: (id: string) => void }) => Promise<string>; getDocJson: () => string; status: () => Promise<string> }) {
+export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: () => void; run: (text: string, opts?: { protocol?: "short"; source?: "console"; resume?: boolean; onQueued?: (id: string) => void }) => Promise<string>; getDocJson: () => string; status: () => Promise<string> }) {
   const [text, setText] = useState(lastText);
   const [short, setShort] = useState(loadShort);
   const [out, setOutRaw] = useState(lastOutput);
@@ -117,13 +118,14 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
     lastOutput = out;
   }, [out]);
 
-  const exec = async (t = text) => {
+  const exec = async (t = text, resume = false) => {
     if (!t.trim() || busy) return;
     setNote(null);
     let id: string | null = null;
     try {
       const log = await run(t, {
         source: "console",
+        ...(resume ? { resume: true } : {}),
         onQueued: (rid) => {
           id = rid;
           consoleRunId = rid;
@@ -197,6 +199,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             <Btn primary disabled={busy || !text.trim()} onClick={() => void exec()} title={tr("Provede příkazy (Ctrl+Enter)")}>
               {running ? tr("Provádím…") : tr("Provést")}
             </Btn>
+            <ContinueRunButton runId={outRun} disabled={busy || !text.trim()} onRun={() => void exec(text, true)} />
             {running && entry && (
               <Btn onClick={() => appRuns.cancel(entry.id)} title={tr("Zruší běh: čekající se neprovede, běžící se zastaví a dokument zůstane beze změny")}>
                 <span data-run-cancel={entry.id}>{tr("Zrušit běh")}</span>

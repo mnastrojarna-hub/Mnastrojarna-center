@@ -84,6 +84,8 @@ export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<Draw
  */
 export type DrawingExtras = {
   massKg?: number;
+  /** N20-11: hmotnost z předpokládané hustoty (označení bez třídy) – do razítka nejde, protokol předlohy ji uvede s poznámkou */
+  massAssumedKg?: number;
   bom?: BomItem[];
   balloons?: BalloonItem[];
   partDrawings?: string[];
@@ -799,6 +801,12 @@ export function exportGuard(doc: CadDoc, sheets: number[]): AuditFinding[] {
   throw new CodedError(f.code, [f.sheet >= 0 ? sheetTitle(doc, f.sheet) : sheetTitle(doc, sheets[0] ?? 0), tr("export odmítnut – {0}{1}", f.text, bad.length > 1 ? tr(" (a dalších {0} nálezů – výkres stav)", bad.length - 1) : "")]);
 }
 
+/** AU26-03: nálezy auditu textu úrovně ✗ jako otevřené body výstupu (`ids` = exportované listy, jinak všechny) */
+export function auditErrorPoints(doc: CadDoc, ids?: readonly string[]): string[] {
+  const on = (i: number) => i < 0 || !ids?.length || ids.includes(doc.drawings?.[i]?.id ?? "");
+  return auditOf(doc).filter((f) => findingLevel(f) === "error" && on(f.sheet)).map((f) => tr("✗ audit výkresu ({0}): {1}", f.sheet >= 0 ? sheetTitle(doc, f.sheet) : tr("celý výkres"), f.text));
+}
+
 /** příkazy, u kterých protokol ukáže hlášení výpočtu listu řádkem ✗ / ⚠ (ostatní je vrací jen v `issues`) */
 const ISSUE_LINES = new Set<DrawingCmd["k"]>(["set", "dim", "views"]);
 /** kola dílu pro stav výkresu (sestava = žádná) */
@@ -884,7 +892,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
    * listu 1 (R4, R5) s razítkem původu „agent“; dosavadní poznámka se nahradí a protokol to řekne (žádné tiché přepsání)
    */
   const agentNote = (m: Record<string, unknown>, value: string): string[] => {
-    const v = value.trim();
+    // N22-15: `výkres poznámka přidat "…"` = další řádek k dosavadní poznámce (bez „přidat“ ji nahradí)
+    const add = /^(?:přidat|pridat|add|hinzufügen)\s+["„“]?(.+?)["“”]?$/iu.exec(value.trim());
+    const v = (add ? add[1] : value).trim();
     if (!v) {
       delete m.note;
       delete m.noteBy;
@@ -900,9 +910,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     checkFirstSheet(doc, idx, tr("poznámka „{0}“", v));
     checkStyle(doc, idx, v);
     const old = typeof m.note === "string" ? m.note.trim() : "";
-    m.note = v;
     m.noteBy = "agent";
-    return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“)", v, old) : tr("✓ poznámka: {0}", v)];
+    if (add && old) {
+      if (!old.split("\n").includes(v)) m.note = `${old}\n${v}`;
+      return [tr("✓ poznámka přidána: {0} (řádků {1})", v, String(m.note).split("\n").length)];
+    }
+    m.note = v;
+    return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat \"…\")", v, old.replace(/\n/g, " / ")) : tr("✓ poznámka: {0}", v)];
   };
   const extras = env.extras?.(doc);
   /** výpočet listu (s kusovníkem a pozicemi) a sloučení dosud nevložených Chytrých kót – kóty a značky se váží na list */

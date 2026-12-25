@@ -86,7 +86,8 @@ export function briefMaterialKind(texts: readonly string[]): string | null {
 /** nálezy materiálu: model `material` (třída) + `materialName` (označení) proti zadání */
 export function materialFindings(texts: readonly string[], doc: { material?: string; materialName?: string }): GeomFinding[] {
   const want = currentMaterials(texts) ?? briefMaterials(texts); // kolo 12 (a21i): „Materiál nově AlMg3“ – platí nový materiál
-  const name = doc.materialName?.trim();
+  // třída hustoty nesoucí rovnou označení („1.2311“ z `materiál 1.2311`) je označení materiálu i bez `materialName`
+  const name = doc.materialName?.trim() || (doc.material && briefMaterials([doc.material]).length ? doc.material : undefined);
   const fam = materialFamily(doc.material ?? "ocel");
   if (want.length) {
     // kolo 13 (a21j, ver12 d11): zadání materiál výslovně MĚNÍ a model ho nemá = NESHODA (w25a21j/material-change.ts)

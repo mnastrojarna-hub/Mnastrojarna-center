@@ -17,7 +17,7 @@ import { decideAnonStatus } from "./decide";
  */
 
 const SHOTS = process.env.ANON_SHOTS || "";
-const ctx = (): RuleContext => ({ terms: makeTerms(["Strojmetal"], "crm"), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } });
+const ctx = (): RuleContext => ({ terms: makeTerms(["Fiktometal"], "crm"), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } });
 const AI = { apiKey: "x", model: "claude-opus-5-5", deadline: Date.now() + 10 * 60_000, sha: "a".repeat(64) };
 
 const CATEGORY: Record<string, string> = {
@@ -94,7 +94,7 @@ function handler(s: SampleDrawing, p: SamplePhoto, scenario: "clean" | "leak-the
             return cx >= 0 && cy >= 0 && cx <= im.outW && cy <= im.outH;
           }).map((t) => t.text).filter((t) => !(scenario === "missing-keep" && t === "D-1234-01"));
           const leak = (scenario === "leak-always" || (scenario === "leak-then-clean" && round === 0)) && im.label === "razítko";
-          return { img: im.index, lines: [...keepTexts, ...(scenario === "leak-always" && leak ? ["STROJMETAL"] : [])], graphics: leak && scenario === "leak-then-clean" ? [{ quad: [10, 10, 60, 10, 60, 40, 10, 40], description: "logo firmy (červený štít)" }] : [] };
+          return { img: im.index, lines: [...keepTexts, ...(scenario === "leak-always" && leak ? ["FIKTOMETAL"] : [])], graphics: leak && scenario === "leak-then-clean" ? [{ quad: [10, 10, 60, 10, 60, 40, 10, 40], description: "logo firmy (červený štít)" }] : [] };
         }),
       };
     }

@@ -17,7 +17,7 @@ import {
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const JOB = "d0000000-0000-0000-0000-000000000005"; // Z-2026-105, potvrzeno, 58 200 Kč, odhad nákupu 37 400 Kč
-const SUPPLIER = "d4000000-0000-0000-0000-000000000001"; // Kovoobrábění Hrubý s.r.o.
+const SUPPLIER = "d4000000-0000-0000-0000-000000000001"; // Kovoobrábění Cvičný s.r.o.
 const TAG = `TEST-${Date.now()}`;
 
 function loadEnv(): Record<string, string> {
@@ -126,8 +126,8 @@ describe.skipIf(!ENABLED)("nákup zakázky ↔ lokální Supabase (provize v DB)
     const { data: row, error: selErr } = await db.from("supplier_quotes").select(SUPPLIER_QUOTE_SELECT).eq("id", data.id).single();
     if (selErr) throw new Error(selErr.message);
     const v = rowToSupplierQuoteView(row as unknown as SupplierQuoteDbRow);
-    expect(v.supplier?.name).toBe("Kovoobrábění Hrubý s.r.o.");
-    expect(v.supplierName).toBe("Kovoobrábění Hrubý s.r.o.");
+    expect(v.supplier?.name).toBe("Kovoobrábění Cvičný s.r.o.");
+    expect(v.supplierName).toBe("Kovoobrábění Cvičný s.r.o.");
     expect(v.total).toBe(39_500);
     expect(v.items.map((i) => i.drawingNumber)).toEqual(["VK-A", "VK-B"]);
     expect(v.items[0]).toMatchObject({ quantity: 10, unitPrice: 3900 });
@@ -163,7 +163,7 @@ describe.skipIf(!ENABLED)("nákup zakázky ↔ lokální Supabase (provize v DB)
     const view = rowToCommissionView(c, "Obchodník");
     expect(view.commission).toBeCloseTo(t.profit! * ownerRate, 2);
     const po = pos.find((p) => p.id === id)!;
-    expect(po.supplier?.name).toBe("Kovoobrábění Hrubý s.r.o.");
+    expect(po.supplier?.name).toBe("Kovoobrábění Cvičný s.r.o.");
     expect(po.items[0]).toMatchObject({ drawingNumber: "VK-A", quantity: 10, unitPrice: 4000 });
   });
 

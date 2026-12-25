@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Pencil,
   AlertTriangle, ArrowDown, ArrowUp, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Download, ExternalLink, FileArchive,
   FileSpreadsheet, FileText, Files, ReceiptText, Search, Trash2, X,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
   type IssuedInvoice, type IssuedPeriod, type IssuedSortKey, type IssuedTotals,
 } from "@/lib/issued-invoices/model";
 import { cn } from "@/lib/utils";
+import { EditDocumentDialog } from "@/components/documents/edit-document-dialog";
 
 export interface IssuedInvoicesViewProps {
   period: IssuedPeriod;
@@ -49,6 +51,7 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
   const [sort, setSort] = React.useState<{ key: IssuedSortKey; dir: "asc" | "desc" }>(DEFAULT_SORT);
   const [toDelete, setToDelete] = React.useState<IssuedInvoice | null>(null);
   const [toCredit, setToCredit] = React.useState<IssuedInvoice | null>(null);
+  const [toEdit, setToEdit] = React.useState<IssuedInvoice | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const rateOf = React.useCallback((it: IssuedInvoice) => rates[it.id] ?? null, [rates]);
@@ -231,9 +234,9 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
         <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nic tomu neodpovídá.</div>
       ) : (
         <>
-          <InvoiceTable items={shown} sort={sort} onSort={toggleSort} canDelete={canDelete} onDelete={setToDelete} onCredit={setToCredit} />
+          <InvoiceTable items={shown} sort={sort} onSort={toggleSort} canDelete={canDelete} onDelete={setToDelete} onCredit={setToCredit} onEdit={setToEdit} />
           <ul className="space-y-2.5 md:hidden" data-testid="issued-cards">
-            {shown.map((it) => <InvoiceCard key={it.id} it={it} canDelete={canDelete} onDelete={setToDelete} onCredit={setToCredit} />)}
+            {shown.map((it) => <InvoiceCard key={it.id} it={it} canDelete={canDelete} onDelete={setToDelete} onCredit={setToCredit} onEdit={setToEdit} />)}
           </ul>
         </>
       )}
@@ -262,6 +265,13 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
         >
           <DeleteText it={toDelete} />
         </ConfirmDialog>
+      )}
+      {toEdit && (
+        <EditDocumentDialog
+          target={{ invoiceId: toEdit.id }}
+          onClose={() => setToEdit(null)}
+          onDone={(msg) => { setToEdit(null); setNotice(msg); router.refresh(); }}
+        />
       )}
       {toCredit && (
         <CreditNoteDialog
@@ -494,8 +504,8 @@ function SortHead({ label, k, sort, onSort, className }: { label: string; k: Iss
 }
 
 function InvoiceTable({
-  items, sort, onSort, canDelete, onDelete, onCredit,
-}: { items: IssuedInvoice[]; sort: { key: IssuedSortKey; dir: "asc" | "desc" }; onSort: (k: IssuedSortKey) => void; canDelete: boolean; onDelete: (it: IssuedInvoice) => void; onCredit: (it: IssuedInvoice) => void }) {
+  items, sort, onSort, canDelete, onDelete, onCredit, onEdit,
+}: { items: IssuedInvoice[]; sort: { key: IssuedSortKey; dir: "asc" | "desc" }; onSort: (k: IssuedSortKey) => void; canDelete: boolean; onDelete: (it: IssuedInvoice) => void; onCredit: (it: IssuedInvoice) => void; onEdit: (it: IssuedInvoice) => void }) {
   return (
     <div className="hidden overflow-x-auto rounded-2xl border bg-card shadow-sm md:block">
       <table className="w-full text-sm" data-testid="issued-table">
@@ -541,6 +551,7 @@ function InvoiceTable({
               <td className="px-3 py-2.5">
                 <div className="flex items-center justify-end gap-1.5">
                   <PdfAction it={it} compact />
+                  <EditButton it={it} onEdit={onEdit} />
                   <CreditButton it={it} onCredit={onCredit} />
                   {canDelete && (
                     <Button type="button" variant="ghost" size="icon-sm" onClick={() => onDelete(it)} aria-label={`Smazat ${it.creditNoteOf ? "dobropis" : "fakturu"} ${it.number}`} data-testid="issued-delete">
@@ -557,7 +568,7 @@ function InvoiceTable({
   );
 }
 
-function InvoiceCard({ it, canDelete, onDelete, onCredit }: { it: IssuedInvoice; canDelete: boolean; onDelete: (it: IssuedInvoice) => void; onCredit: (it: IssuedInvoice) => void }) {
+function InvoiceCard({ it, canDelete, onDelete, onCredit, onEdit }: { it: IssuedInvoice; canDelete: boolean; onDelete: (it: IssuedInvoice) => void; onCredit: (it: IssuedInvoice) => void; onEdit: (it: IssuedInvoice) => void }) {
   return (
     <li className="rounded-2xl border bg-card p-3.5 shadow-sm" data-testid="issued-card">
       <div className="flex items-start justify-between gap-2">
@@ -584,7 +595,8 @@ function InvoiceCard({ it, canDelete, onDelete, onCredit }: { it: IssuedInvoice;
         )}
         <span className="flex-1" />
         <PdfAction it={it} />
-        <CreditButton it={it} onCredit={onCredit} />
+        <EditButton it={it} onEdit={onEdit} />
+                  <CreditButton it={it} onCredit={onCredit} />
         {canDelete && (
           <Button type="button" variant="ghost" size="icon-sm" onClick={() => onDelete(it)} aria-label={`Smazat ${it.creditNoteOf ? "dobropis" : "fakturu"} ${it.number}`}>
             <Trash2 className="h-4 w-4 text-muted-foreground" />
@@ -599,6 +611,17 @@ function InvoiceCard({ it, canDelete, onDelete, onCredit }: { it: IssuedInvoice;
 /** Dobropis jde vystavit k faktuře z evidence, která patří zakázce (ne k dobropisu, stornu ani odhadu). */
 function canCredit(it: IssuedInvoice): boolean {
   return !it.creditNoteOf && !it.estimated && Boolean(it.job) && it.payment.state !== "storno" && it.payment.state !== "dobropis";
+}
+
+/** Upravit jde doklad z evidence, který má PDF z aplikace (číslo se nemění). */
+function EditButton({ it, onEdit }: { it: IssuedInvoice; onEdit: (it: IssuedInvoice) => void }) {
+  if (!/^[0-9a-f-]{36}$/i.test(it.id) || !it.file || it.payment.state === "storno") return null;
+  const what = it.creditNoteOf ? "dobropis" : "fakturu";
+  return (
+    <Button type="button" variant="ghost" size="icon-sm" onClick={() => onEdit(it)} aria-label={`Upravit ${what} ${it.number}`} title={`Upravit ${what} (číslo zůstává)`} data-testid="issued-edit">
+      <Pencil className="h-4 w-4 text-muted-foreground" />
+    </Button>
+  );
 }
 
 function CreditButton({ it, onCredit }: { it: IssuedInvoice; onCredit: (it: IssuedInvoice) => void }) {
