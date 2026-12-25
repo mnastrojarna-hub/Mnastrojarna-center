@@ -5,7 +5,7 @@
  * Delší vysvětlení každé akce je ve vysvětlivce (title + popis pro čtečky).
  */
 import { cadLocale, langMeta, tr } from "@/cad/i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadRecent, loadSettings, removeRecent, type RecentDoc } from "@/cad/settings";
 import { isUnlocked, notifyVault, persistMode, unlock, VAULT_EVENT } from "@/cad/vault";
 import { startArt, type StartArt } from "@/cad/w26start/art";
@@ -71,6 +71,23 @@ export function StartScreen({
     window.addEventListener(VAULT_EVENT, refresh);
     return () => window.removeEventListener(VAULT_EVENT, refresh);
   }, []);
+  // Esc = Pokračovat v práci (dřív jen napsané na tlačítku); rozepsané pole ani otevřený dialog nad obrazovkou neruší
+  const root = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || (t && t !== document.body && !root.current?.contains(t))) return;
+      if (t instanceof HTMLInputElement && t.value && t.type !== "checkbox") return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close.current();
+    };
+    window.addEventListener("keydown", on, true);
+    return () => window.removeEventListener("keydown", on, true);
+  }, []);
   const tryUnlock = async () => {
     if (await unlock(pass)) {
       setPass("");
@@ -79,7 +96,7 @@ export function StartScreen({
     } else setPassErr(tr("Nesprávné heslo."));
   };
   return (
-    <div className={cn("fixed inset-0 z-[65]", s.root)} data-start-screen data-theme={dark ? "dark" : "light"}>
+    <div className={cn("fixed inset-0 z-[65]", s.root)} data-start-screen ref={root} data-theme={dark ? "dark" : "light"}>
       <header className={s.head}>
         <LogoMark className={s.logo} />
         <span className={s.brand}>
@@ -92,7 +109,7 @@ export function StartScreen({
         <a href={CAD_LINKS.pdf} download title={tr("Příručka PDF ke stažení")} className={cn(s.headLink, s.wide)}>
           {tr("Příručka PDF")}
         </a>
-        <button type="button" onClick={onClose} className={s.cont}>
+        <button type="button" onClick={onClose} title={tr("Esc")} className={s.cont}>
           {tr("Pokračovat v práci")}
         </button>
       </header>
@@ -191,7 +208,7 @@ export function StartScreen({
                   <div className={s.panelBody}>
                     <strong>{tr("Ochrana dokumentace:")}</strong> {tr("prohlížeč nic neukládá. Po zavření karty zůstanou jen soubory, které si uložíte.")}
                     <details className={s.more}>
-                      <summary>{tr("Víc o ochraně a nedávných souborech")}</summary>
+                      <summary>{tr("Víc o ochraně")}</summary>
                       {tr("Rozpracovaná práce žije jen v této kartě a v souborech ve vašem počítači (.mncad, STEP). Seznam nedávných souborů zapnete v Nastavení → Soubory: šifrované úložiště s heslem.")}
                     </details>
                   </div>

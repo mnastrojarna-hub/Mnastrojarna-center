@@ -13830,7 +13830,7 @@ export const EN: Record<string, string> = {
  "Větší písmo (1,5×)": "Larger text (1.5×)",
  "vhodné: {0}{1}": "suitable: {0}{1}",
  "víc než dvě čárky (souvětí)": "more than two commas (compound sentence)",
- "Víc o ochraně a nedávných souborech": "More about privacy and recent files",
+ "Víc o ochraně": "More about privacy",
  "víc ploch na téže rovině / ose": "several faces on the same plane / axis",
  "víc vět na řádku": "several sentences on one line",
  "více kopií, pole v řadě": "multiple copies, array in a row",
