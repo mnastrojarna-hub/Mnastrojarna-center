@@ -428,6 +428,10 @@ export function checkDims(dims: readonly RefDim[], view: RefView, mod: Geo, al: 
   };
   const out: RefDimCheck[] = [];
   for (const d of dims) {
+    if (d.uncertain) {
+      out.push({ dim: d, ok: false, how: "unchecked", note: tr("nejistá vazba čísla na čáru – ověřte výřez předlohy") });
+      continue;
+    }
     if (d.value === undefined || d.thread || d.chamfer || d.kind === "angular" || d.kind === "angular3" || d.kind === "arc") {
       out.push({ dim: d, ok: false, how: "unchecked", note: tr("nekontroluje se (úhel, závit, sražení)") });
       continue;

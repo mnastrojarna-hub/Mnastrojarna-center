@@ -140,6 +140,19 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
       case "dim": {
         const d = dup.get(it.id);
         if (d) return row("mismatch", { ann: d.ann, note: tr("kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu", label.get(d.ann) ?? d.ann, d.owner) });
+        // vlna 26 N20-02: závit se nekótuje geometrií – dokládá ho popis na výkresu („M8“ v „2× M8-6H skrz“)
+        if ((it.shape === "thread" || it.shape === "chamfer") && it.src === "auto" && !dimAnn.get(it.id)) {
+          const want = normText(it.value.replace(/^\d+\s*×\s*/, ""));
+          const hit = texts.find((t) => t.includes(want) && !/^[\d.,]/.test(t.slice(t.indexOf(want) + want.length)));
+          if (hit) return row("match", { actual: hit });
+        }
+        if (it.shape === "angle" && it.src === "auto" && !dimAnn.get(it.id)) {
+          const a = anns.find((x) => !used.has(x.id) && dimOf(x)?.kind === "angle" && Math.abs(dimValue(views, dimOf(x)!) - (it.num ?? NaN)) <= 0.01);
+          if (a) {
+            used.add(a.id);
+            return dimRow(it, dimOf(a), views, row);
+          }
+        }
         return dimRow(it, dimAnn.get(it.id), views, row);
       }
       case "tol": {

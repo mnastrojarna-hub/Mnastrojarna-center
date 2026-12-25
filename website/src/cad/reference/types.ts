@@ -106,6 +106,8 @@ export type RefDim = {
   center?: Vec2;
   /** výsledek kontroly „text kóty = geometrie“ */
   check: DimTextCheck;
+  /** číslo u čáry, která není doložená kótovací čára (PDF bez vynášecích čar, jiná délka) – vazbu ověřte podle výřezu */
+  uncertain?: boolean;
 };
 
 export type RefHoleKind = "thread" | "bore" | "counterbore" | "countersink" | "blind" | "screw" | "pin" | "nut" | "washer" | "part" | "circle";
@@ -153,6 +155,8 @@ export type RefExtract = {
   bomData: { h: string; attrs: Record<string, string> }[];
   /** objekty, které se nepřevedly (typ → počet) – z poznámky importu */
   skipped: Record<string, number>;
+  /** počet čísel a písmen zón rámečku (ISO 5457) – do kót ani poznámek se nepočítají */
+  zones?: number;
   ms: number;
 };
 

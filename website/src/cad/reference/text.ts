@@ -65,6 +65,9 @@ export function statusLines(st: RefState, model?: string): string[] {
   const rounded = ex.dims.filter((d) => d.check === "rounded");
   if (bad.length) out.push(tr("✗ text kóty ≠ geometrie: {0} – {1}", bad.length, bad.slice(0, 4).map((d) => tr("list {0} kóta {1}: text {2}, geometrie {3}", d.sheet, d.id, d.text, nf(d.measured ?? NaN, 4))).join("; ")));
   else out.push(tr("✓ text kóty = geometrie u všech {0} kót s číslem", ex.dims.filter((d) => d.check !== "none").length));
+  if (ex.zones) out.push(tr("· zóny rámečku: {0} čísel a písmen po okraji listu – nejsou to kóty", ex.zones));
+  const loose = ex.dims.filter((d) => d.uncertain);
+  if (loose.length) out.push(tr("· nejistá vazba čísla na čáru: {0} – rozpor se z nich nehlásí, ověřte výřez předlohy: {1}{2}", loose.length, loose.slice(0, 6).map((d) => tr("list {0} „{1}“ [{2}] – [{3}]", d.sheet, d.text, pt([d.at[0] - 15, d.at[1] - 10]), pt([d.at[0] + 25, d.at[1] + 15]))).join("; "), loose.length > 6 ? " …" : ""));
   if (rounded.length) out.push(tr("· zaokrouhlený text (geometrie má víc desetinných míst): {0} kót – předloha výtah kóty", rounded.length));
   const other = ex.contradictions.filter((c) => c.kind !== "dim-text");
   for (const c of other.slice(0, 8)) out.push(c.kind === "hole-dim" ? tr("⚠ možný rozpor: {0}", c.text) : tr("✗ rozpor: {0}", c.text));
@@ -114,8 +117,8 @@ export function extractLines(ex: RefExtract, what: RefExtractWhat, o: { sheet?: 
   if (what === "dims") {
     const ds = ex.dims.filter(scope);
     for (const d of ds.slice(0, lim)) {
-      const mark = d.check === "mismatch" ? "✗" : d.check === "rounded" ? "≈" : "·";
-      const extra = [d.fit ? tr("uložení {0}", d.fit) : "", d.reference ? tr("informativní") : "", d.thread ? tr("závit {0}", d.thread) : "", d.chamfer ? tr("sražení {0}×{1}°", nf(d.chamfer.size), nf(d.chamfer.angle)) : ""].filter(Boolean).join(", ");
+      const mark = d.uncertain ? "?" : d.check === "mismatch" ? "✗" : d.check === "rounded" ? "≈" : "·";
+      const extra = [d.fit ? tr("uložení {0}", d.fit) : "", d.reference ? tr("informativní") : "", d.thread ? tr("závit {0}", d.thread) : "", d.chamfer ? tr("sražení {0}×{1}°", nf(d.chamfer.size), nf(d.chamfer.angle)) : "", d.uncertain ? tr("nejistá vazba") : ""].filter(Boolean).join(", ");
       out.push(`${mark} ${tr("{0} {1}: {2}{3} · změřeno {4} · [{5}]{6}", d.view ?? `${d.sheet}.?`, d.id, dimLabel(d), extra ? ` (${extra})` : "", d.measured !== undefined ? nf(d.measured, 4) : "?", pt(d.at), d.kind === "ordinate" || d.kind === "linear" ? "" : ` ${d.kind}`)}`);
     }
     out.push(...more(ds.length, tr("předloha výtah kóty")));
