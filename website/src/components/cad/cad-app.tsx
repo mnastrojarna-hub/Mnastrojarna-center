@@ -4743,7 +4743,7 @@ export function CadApp() {
                     { id: "hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), icon: "hintTags", kbd: "Ctrl+Shift+L", active: hintsOn, hint: tr("štítky na plochách, hranách a vrcholech: klik na štítek = klik na entitu; pro AI agenty, automatizaci a dotyk"), onClick: () => setHintsOn((v) => !v) },
                     { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "terminal", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad"), onClick: () => setAgentOpen(true) },
                     { id: "report", label: tr("Nahlásit chybu nebo obtíž"), icon: "report", onClick: () => window.open(cadReportHref(getLang()), "_blank", "noopener") },
-                    { id: "about", label: tr("O aplikaci – verze {0}", MNCAD_VERSION), icon: "about", hint: tr("verze MNCADu (stejná jako CLI), nasazená verze webu"), onClick: () => setNotice({ title: tr("O aplikaci MNCAD"), body: aboutVersionText() }) },
+                    { id: "about", label: tr("O aplikaci – verze {0}", MNCAD_VERSION), icon: "about", hint: tr("verze MNCADu (stejná jako CLI), nasazená verze webu"), onClick: () => void aboutVersionText().then((body) => setNotice({ title: tr("O aplikaci MNCAD"), body })) },
                     { id: "diag", label: tr("Zkopírovat diagnostiku (bez dat dokumentu)"), icon: "diag", hint: tr("verze programu, prohlížeč, WebGL, jádro, chyba – pro e-mail podpoře"), onClick: () => void copyDiagnostics() },
                     { id: "web", label: tr("Zpět na web mnastrojarna.cz"), icon: "web", onClick: () => window.location.assign("/") },
                   ]}

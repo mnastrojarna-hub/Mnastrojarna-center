@@ -6,9 +6,9 @@
  */
 import { useEffect, useState } from "react";
 import { tr } from "@/cad/i18n";
-import { MNCAD_VERSION, parseLatestVersion, versionLines, versionState } from "@/cad/w25gui18/app-version";
+import { MNCAD_VERSION, npmLine, npmState, parseLatestVersion, parseNpmPackage, type NpmVersion, versionLines, versionState } from "@/cad/w25gui18/app-version";
 
-type Deployed = { version: string | null; error: string | null; done: boolean };
+type Deployed = { version: string | null; built?: string | null; error: string | null; done: boolean };
 let cache: Promise<Deployed> | null = null;
 let last: Deployed = { version: null, error: null, done: false };
 
@@ -18,8 +18,9 @@ export function loadDeployedVersion(): Promise<Deployed> {
     cache = fetch(`/cad/cli/latest.json?t=${Date.now()}`, { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) return { version: null, error: `HTTP ${r.status}`, done: true };
-        const v = parseLatestVersion(await r.json());
-        return v ? { version: v, error: null, done: true } : { version: null, error: tr("neplatný latest.json"), done: true };
+        const j = (await r.json()) as { built?: unknown };
+        const v = parseLatestVersion(j);
+        return v ? { version: v, built: typeof j.built === "string" ? j.built : null, error: null, done: true } : { version: null, error: tr("neplatný latest.json"), done: true };
       })
       .catch((e: unknown) => ({ version: null, error: e instanceof Error ? e.message : String(e), done: true }))
       .then((d) => (last = d));
@@ -27,9 +28,23 @@ export function loadDeployedVersion(): Promise<Deployed> {
   return cache;
 }
 
+let npm: Promise<NpmVersion | null> | null = null;
+/** verze na npm (vlna 26, M26-02) – ptá se, až když si člověk verzi otevře; nejdéle 4 s */
+export function loadNpmVersion(): Promise<NpmVersion | null> {
+  npm ??= fetch("https://registry.npmjs.org/mncad", { signal: AbortSignal.timeout(4000), credentials: "omit", referrerPolicy: "no-referrer" })
+    .then(async (r) => (r.ok ? parseNpmPackage(await r.json()) : null))
+    .catch(() => null)
+    .then((v) => {
+      if (!v) npm = null; // příště zkusit znovu
+      return v;
+    });
+  return npm;
+}
+
 /** text pro Nápověda → O aplikaci */
-export function aboutVersionText(): string {
-  return versionLines(MNCAD_VERSION, last.version, last.error).join("\n");
+export async function aboutVersionText(): Promise<string> {
+  const [d, n] = await Promise.all([loadDeployedVersion(), loadNpmVersion()]);
+  return [...versionLines(MNCAD_VERSION, d.version, d.error), npmLine(n, d.version, d.built ?? null)].join("\n");
 }
 
 export function useDeployedVersion(): Deployed {
@@ -47,8 +62,18 @@ export function useDeployedVersion(): Deployed {
 export function VersionBadge() {
   const d = useDeployedVersion();
   const [open, setOpen] = useState(false);
+  const [n, setN] = useState<NpmVersion | null | undefined>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void loadNpmVersion().then((v) => alive && setN(v));
+    return () => {
+      alive = false;
+    };
+  }, [open]);
   const st = versionState(MNCAD_VERSION, d.version);
   const lines = versionLines(MNCAD_VERSION, d.version, d.error);
+  if (n !== undefined) lines.push(npmLine(n, d.version, d.built ?? null));
   return (
     <span className="relative ml-auto inline-flex shrink-0 items-center">
       <button
@@ -63,7 +88,7 @@ export function VersionBadge() {
         {st === "differs" ? tr("⚠ jiná verze webu: nasazeno {0} / stránka {1}", d.version!, MNCAD_VERSION) : `MNCAD ${MNCAD_VERSION}`}
       </button>
       {open && (
-        <span data-version-info role="dialog" className="absolute bottom-6 right-0 z-50 w-[min(320px,90vw)] whitespace-pre-line rounded-md border border-[#cfd6de] bg-white p-2 text-[11px] leading-snug text-[#33404d] shadow-xl">
+        <span data-version-info data-npm-state={npmState(n ?? null, d.version, d.built ?? null)} role="dialog" className="absolute bottom-6 right-0 z-50 w-[min(320px,90vw)] whitespace-pre-line rounded-md border border-[#cfd6de] bg-white p-2 text-[11px] leading-snug text-[#33404d] shadow-xl">
           {lines.join("\n")}
         </span>
       )}
