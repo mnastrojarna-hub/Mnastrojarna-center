@@ -507,7 +507,9 @@ export function fieldValue(k: string, meta: DrawingMeta, ctx: TitleCtx): string 
     case "chamferTol": return s(meta.chamferTol) || (g?.kind === "iso2768" ? `ISO 2768-${g.lin}` : "");
     default: {
       const v = (meta as unknown as Record<string, unknown>)[k];
-      return typeof v === "string" ? v.trim() : "";
+      // vlna 26 (V26-06): list z `výkres auto` prázdnou povinnou buňku přizná otazníkem (R23)
+      const t = typeof v === "string" ? v.trim() : "";
+      return t || (meta.ask && (k === "number" || k === "author" || k === "material") ? "?" : "");
     }
   }
 }

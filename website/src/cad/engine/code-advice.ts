@@ -264,6 +264,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.output-verified": A(INFO, "draw"),
   "drawing.output-working": A("výstup je PRACOVNÍ: vyřeš otevřené body (výkres stav) – teprve pak HOTOVO", "draw"),
   "drawing.output-ready": A(INFO, "draw"),
+  "drawing.score": A("strojařskost listu 0–100: pod 95 proveď příkazy za šipkou „→“ u jednotlivých ztrát a hodnocení zopakuj (výkres hodnocení)", "draw"),
   "drawing.title-defaults": A(INFO, "draw"),
   "drawing.output-confirm": A("výstup je K POTVRZENÍ (R23): jediné otevřené body jsou kóty „?“ – předej s otázkou pro zákazníka (předat), hodnotu neodhaduj; po odpovědi uprav model (upravit …), výkres přepočítat, kóta aN zadal uživatel „…“; pak export znovu", "draw"),
   "drawing.dim-aux-functional": A("funkční kóta je v závorce (pomocná): zapiš ji jako řádnou kótu", "draw"),

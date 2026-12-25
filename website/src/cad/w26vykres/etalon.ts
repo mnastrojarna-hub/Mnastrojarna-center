@@ -1,0 +1,68 @@
+/**
+ * Vlna 26 (V26-09): etalonová sada strojařského výkresu – syntetické díly typické pro nástrojárnu (žádná zákaznická data).
+ * Každý díl = příkazy modelu; výkres vzniká jediným příkazem `výkres auto`. Bodování listu: score.ts; test: etalon-kernel.test.ts.
+ */
+export type Etalon = { id: string; name: string; /** příkazy modelu (bez výkresu) */ model: string[]; /** nejvyšší přípustný formát */ max: "A4" | "A3" | "A2"; /** řez / detail, který list musí mít */ need?: ("section" | "detail" | "iso")[] };
+
+export const ETALON: Etalon[] = [
+  {
+    id: "hridel", name: "Hřídel se zápichem", max: "A4", need: ["detail"],
+    model: ['nový díl "Hřídel"', "skica XZ: čára 0 0 0 14 1 15 40 15 40 13.9 41.1 13.9 41.1 15 50 15 50 20 80 20 80 10 109 10 110 9 110 0 0 0", "rotovat 360 osa X", "materiál 1.0503"],
+  },
+  {
+    id: "hridel-dlouha", name: "Dlouhý hřídel", max: "A3",
+    model: ['nový díl "Hřídel dlouhý"', "skica XZ: čára 0 0 0 15 60 15 60 20 240 20 240 15 300 15 300 0 0 0", "rotovat 360 osa X", "srazit 1 hrany kruhové", "materiál 1.0503"],
+  },
+  {
+    id: "pouzdro", name: "Vodicí pouzdro s nákružkem", max: "A4", need: ["section"],
+    model: ['nový díl "Pouzdro"', "válec 40 50", "válec 50 8", "díra 28 skrz v 0 0", 'funkční "Díra 1" H7', "materiál 1.2842"],
+  },
+  {
+    id: "priruba", name: "Příruba", max: "A4", need: ["section"],
+    model: ['nový díl "Příruba"', "válec 120 14", "válec 70 30", "díra 40 skrz v 0 0", "díra 9 skrz v 48 0 v 0 48 v -48 0 v 0 -48", "materiál 1.0570"],
+  },
+  {
+    id: "deska", name: "Základová deska s dírami", max: "A4", need: ["section"],
+    model: ['nový díl "Deska"', "kvádr 120 80 20", "díra 9 skrz v 15 15 v 105 15 v 15 65 v 105 65 zahloubení 15 8.6", "díra 10 skrz v 15 40 v 105 40", "díra závit M8 hloubka 16 v 45 40 v 75 40", "srazit 1 hrany horní", "materiál 1.2343"],
+  },
+  {
+    id: "deska-velka", name: "Upínací deska 500", max: "A3",
+    model: ['nový díl "Upínací deska"', "kvádr 500 200 30", "díra 18 skrz v 30 30 v 470 30 v 30 170 v 470 170", "díra 50 skrz v 250 100", "materiál 1.0570"],
+  },
+  {
+    id: "kostka", name: "Malá deska 80×60×20", max: "A4",
+    model: ['nový díl "Destička"', "kvádr 80 60 20", "díra 11 skrz v 20 30 v 60 30", "materiál 1.2312"],
+  },
+  {
+    id: "striznik", name: "Střižník s hlavou", max: "A4",
+    model: ['nový díl "Střižník"', "válec 16 5", "válec 10 71", "zaoblit 0.5 hrany kruhové spodní", "materiál 1.2379"],
+  },
+  {
+    id: "striznice", name: "Střižnice", max: "A4", need: ["section"],
+    model: ['nový díl "Střižnice"', "kvádr 80 60 25", "díra 10.1 skrz v 40 30", "díra 8 skrz v 12 12 v 68 48", "díra závit M8 skrz v 68 12 v 12 48", "materiál 1.2379"],
+  },
+  {
+    id: "sloupek", name: "Vodicí sloupek", max: "A4",
+    model: ['nový díl "Vodicí sloupek"', "válec 25 160", "srazit 2 hrany kruhové", 'funkční "Válec 1" h6', "materiál 1.7131"],
+  },
+  {
+    id: "kolo", name: "Ozubené kolo", max: "A4", need: ["section"],
+    model: ['nový díl "Kolo"', "kolo čelní m 2 z 24 šířka 20 díra 20", "materiál 1.7131"],
+  },
+  {
+    id: "drzak", name: "Držák ve tvaru L", max: "A4",
+    model: ['nový díl "Držák"', "kvádr 80 50 12", "kvádr 12 50 60", "díra 9 skrz v 40 25 v 65 25", "materiál 1.0570"],
+  },
+  {
+    id: "lista", name: "Vodicí lišta podél Y", max: "A3",
+    model: ['nový díl "Lišta"', "kvádr 30 240 15", "díra 6.6 skrz v 15 20 v 15 120 v 15 220 zahloubení 11 6.8", "díra 6 skrz v 15 45 v 15 195", "materiál 1.2842"],
+  },
+  {
+    id: "sloup", name: "Rozpěrka na výšku", max: "A4",
+    model: ['nový díl "Rozpěrka"', "kvádr 30 30 150", "díra závit M10 hloubka 20 v 15 15", "srazit 1 hrany svislé", "materiál 1.0503"],
+  },
+  {
+    id: "svarenec", name: "Svařenec", max: "A4",
+    model: ['nový díl "Konzola"', "kvádr 100 60 10", "kvádr 10 60 70 v 0 0 10", "svar koutový a5 hrany E10", "materiál 1.0570"],
+  },
+];

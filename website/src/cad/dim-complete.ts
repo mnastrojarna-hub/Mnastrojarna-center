@@ -1011,6 +1011,14 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
       take(x.i, x.tol);
     }
     have += new Set(h.centers.flatMap((p) => inTable(f, views, p))).size;
+    // vlna 26 (V26-07): Ø díry v podélném pohledu / řezu – délková kóta „Ø“ přes osu díry (dřív jen shoda textu, takže tolerance
+    // H7 na té kótě funkční díře nestačila a export se odmítl)
+    if (have < h.n && q.dim === "dia")
+      for (const x of f.lin) {
+        if (!x.dia || !eq(x.value, q.value) || Math.abs(h.dir[x.k]) > 1e-3 || !h.centers.some((c) => eq((x.c1 + x.c2) / 2, c[x.k]))) continue;
+        have += Math.max(1, Number(/^\s*(\d+)\s*×/.exec(x.label)?.[1] ?? 1));
+        take(x.i, x.tol);
+      }
     // žádná kóta / popis na díře skupiny (kóty zapečené v pohledu, díry zadané odkazem, popis mimo kružnici): počet z textů
     // kót „4× Ø10“ hodnotou – i tak se počet kusů hlídá, a výsledek to říká
     let byText = false;
@@ -1586,6 +1594,12 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     if (q.status === "missing") {
       q.tolState = "missing";
       tolMissing.push(q);
+      continue;
+    }
+    // vlna 26 (N22-05): poloha souosé díry (osa dílu) kótu nemá a mít nemá – není co tolerovat; souosost předepisuje ⌖ / ◎ nebo obecná třída
+    if (q.kind === "pos" && !(q.anns ?? []).length && !have.length) {
+      q.tolState = "ok";
+      tolOk++;
       continue;
     }
     if (!have.length) q.tolState = "missing";

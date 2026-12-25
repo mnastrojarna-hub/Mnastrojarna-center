@@ -10,6 +10,7 @@
  *   (`výkres upravit a3 odsazení=8`, `výkres smazat a3`), detaily (`výkres detail přední v 10 5 poloměr 4`) a další modely.
  * Česky, anglicky (drawing, dimension) i německy (zeichnung, bemaßen). Provedení: cad/drawing-agent.ts (+ drawing-marks.ts).
  */
+import { isConfirmWord } from "./w26vykres/proposals";
 import { tr } from "./i18n";
 import type { DrawingOptions, ViewKey, ViewRotation } from "./drawing";
 import { isPlaceTop, parseDrawingViews, type ViewsCmd } from "./agent-drawing-views";
@@ -71,6 +72,10 @@ export type DrawingCmd =
   /** nativní QR kód odkazu na listu (vlna 25 a15b – cad/agent-drawing-qr.ts, cad/drawing-qr.ts) */
   | QrCmd
   /** údaje u razítka: poznámka, nepředepsané tolerance, hrany, drsnost */
+  /** `výkres drsnost potvrdit` – navržené značky drsnosti (V26-05) platí, otazník zmizí */
+  | { k: "confirm" }
+  /** `výkres hodnocení` – strojařskost listu 0–100 změřená ze zpětně čteného PDF (V26-09) */
+  | { k: "score" }
   | { k: "meta"; field: "note" | "tolerance" | "edges" | "roughness"; value: string }
   /** stav výkresu: aktivní list, zadaný list nebo všechny */
   | { k: "status"; sheet?: SheetRef | "all" }
@@ -90,6 +95,8 @@ export type DrawingCmd =
   | { k: "export"; format: DrawingFileFormat; sheet?: SheetRef | "all"; dwgVersion?: string }
   /** VY-010 (kolo 4): zavřít výkresové prostředí (tlačítko „Zavřít výkres“) – výkres zůstává v dokumentu */
   | { k: "close" }
+  /** vlna 26 (V26-09, V26-10): `výkres auto [A4…A0]` – celý strojařský list jedním příkazem (cad/w26vykres/auto.ts) */
+  | { k: "auto"; sheet?: Exclude<DrawingOptions["sheet"], "auto"> }
   /** razítko (prázdné = vypsat); pole včetně šablony a loga – cad/agent-title.ts */
   | { k: "title"; fields: Partial<Record<TitleCmdField, string>> }
   /** tabulka revizí */
@@ -230,6 +237,7 @@ export const VOLBY: OptRow[] = [
       const v = fold(t[i + 1] ?? "");
       if (NO.has(v)) {
         o.section = null;
+        o.sectionIn = undefined;
         sum.push(tr("bez řezu"));
         return 2;
       }
@@ -241,6 +249,7 @@ export const VOLBY: OptRow[] = [
       let offset = 0;
       let kind: "full" | "half" | undefined;
       let exact = false;
+      let inView: ViewKey | undefined;
       for (;;) {
         const raw = t[i + n] ?? "";
         const w = fold(raw);
@@ -260,11 +269,18 @@ export const VOLBY: OptRow[] = [
         } else if (HALF.includes(w) || FULL.includes(w)) {
           kind = HALF.includes(w) ? "half" : "full";
           n++;
+        } else if (["misto", "instead", "statt"].includes(w)) {
+          // vlna 26 (V26-04): řez na místě pohledu (hlavní pohled v řezu), zarovnaný v průmětu
+          const k = VIEW_WORDS[fold(t[i + n + 1] ?? "")];
+          if (!k || k === "iso") throw new Error(tr("řez … místo <pohled>: přední, horní, levý, pravý, zadní nebo spodní, např. výkres řez XZ odsazení 0 místo přední"));
+          inView = k as ViewKey;
+          n += 2;
         } else break;
       }
       // odsazení podél normály roviny jako u skici (skica XZ odsazení 57 = rovina Y = −57) – cad/drawing-section.ts
       const sec = { plane, offset, normal: true, ...(kind ? { kind } : {}) };
       o.section = { ...sec, ...(auto ? { auto: true } : {}), ...(exact ? { exact: true } : {}) };
+      o.sectionIn = inView; // bez zadání řez vedle; `řez … místo předního` ho kreslí na místě pohledu (vlna 26)
       const kindText = kind === "half" ? tr(" (poloviční)") : kind === "full" ? tr(" (celý)") : "";
       sum.push(auto ? tr("řez osou nebo středem dílu") + kindText : tr("řez {0}", sectionText(sec)) + kindText);
       return n;
@@ -330,8 +346,14 @@ export const VOLBY: OptRow[] = [
   },
   {
     words: ["otoceni", "rotation", "drehung", "natoceni", "rotate"],
-    help: () => tr("otočení 0|90|180|270"),
+    help: () => tr("otočení 0|90|180|270|bokem"),
     read: (t, i, o, sum) => {
+      // vlna 26 (AU26-12): hlavní pohled ze strany −X – délka podél osy Y leží na listu vodorovně
+      if (["bokem", "sideways", "seitlich"].includes(fold(t[i + 1] ?? ""))) {
+        o.rotation = 1000;
+        sum.push(tr("hlavní pohled z boku (osa Y vodorovně)"));
+        return 2;
+      }
       const v = Number((t[i + 1] ?? "").replace(/°$/, ""));
       if (![0, 90, 180, 270].includes(v)) throw new Error(tr("otočení hlavního pohledu: 0, 90, 180 nebo 270 (°)"));
       o.rotation = v as ViewRotation;
@@ -380,6 +402,28 @@ export const VOLBY: OptRow[] = [
     },
   },
   {
+    // vlna 26 (V26-03): menší 3D náhled s popisem měřítka – `náhled auto` (místo i měřítko samy) nebo `náhled 1:2 v x y`
+    words: ["nahled", "preview", "vorschau"],
+    help: () => tr("náhled auto|ne|1:2 v x y (3D náhled v menším měřítku, mm od levého horního rohu listu)"),
+    needs: (v) => /^(auto|ne|no|nein|\d+:\d+)$/.test(fold(v ?? "")),
+    read: (t, i, o, sum) => {
+      const v = fold(t[i + 1] ?? "");
+      if (v === "auto" || NO.has(v)) {
+        o.isoNote = v === "auto";
+        o.isoAt = undefined;
+        sum.push(o.isoNote ? tr("3D náhled v menším měřítku s popisem") : tr("izometrie bez popisu měřítka"));
+        return 2;
+      }
+      const m = /^(\d+):(\d+)$/.exec(v);
+      const at = ["v", "at", "bei"].includes(fold(t[i + 2] ?? "")) ? [t[i + 3], t[i + 4]].map((x) => parseFloat((x ?? "").replace(",", "."))) : [];
+      if (!m || !(+m[1] > 0 && +m[2] > 0) || at.length !== 2 || !at.every(Number.isFinite)) throw new Error(tr("náhled: měřítko a místo levého horního rohu, např. výkres náhled 1:2 v 250 20, nebo náhled auto"));
+      o.isoNote = true;
+      o.isoAt = { x: at[0], y: at[1], scale: +m[1] / +m[2] };
+      sum.push(tr("3D náhled {0}", v));
+      return 5;
+    },
+  },
+  {
     words: ["promitani", "projection", "projektion"],
     help: () => tr("promítání E|A"),
     read: (t, i, o, sum) => {
@@ -407,6 +451,9 @@ const SUB: Record<string, DrawingCmd["k"] | "note" | "tolerance" | "edges" | "ro
  */
 export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null {
   if (!tokens.length) return null;
+  const auto = parseAuto(tokens); // vlna 26 (V26-10): výkres auto [A4…A0]
+  if (auto) return auto;
+  if (tokens.length === 1 && SCORE_W.includes(fold(tokens[0]))) return { k: "score" };
   const dck = parseDimCheck(tokens);
   if (dck) return dck;
   const rt = rawTokens(raw ?? tokens.map((t) => (/\s/.test(t) ? `"${t}"` : t)).join(" "));
@@ -436,10 +483,21 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   }
   if (CHECK_W.has(fold(tokens[0])) && tokens.length === 2 && SUB[fold(tokens[1])] === "tol") return { k: "tolcheck" };
   if (sub === "note" || sub === "tolerance" || sub === "edges" || sub === "roughness") {
+    if (sub === "roughness" && isConfirmWord(rest)) return { k: "confirm" };
     if (!rest && sub !== "note") throw new Error(tr("výkres {0} potřebuje text, např. {1}", tokens[0], sub === "tolerance" ? "ISO 2768-mK" : sub === "edges" ? "ISO 13715 -0,3" : "Ra 3,2"));
     return { k: "meta", field: sub, value: rest };
   }
   return parseSet(tokens);
+}
+
+const SCORE_W = ["hodnoceni", "skore", "score", "rating", "bewertung"];
+const AUTO_W = ["auto", "automaticky", "automatic", "automatically", "automatisch"];
+/** `výkres auto` = celý list; `výkres auto A3` = totéž na daném formátu. S dalšími volbami (`výkres auto pohledy …`) dál formát automaticky. */
+function parseAuto(tokens: string[]): DrawingCmd | null {
+  if (!AUTO_W.includes(fold(tokens[0])) || tokens.length > 2) return null;
+  if (tokens.length === 1) return { k: "auto" };
+  const f = tokens[1].toUpperCase();
+  return /^A[0-4]$/.test(f) ? { k: "auto", sheet: f as "A4" } : null;
 }
 
 /** Volby listu (A3, na šířku, měřítko …) → povel „set“. */

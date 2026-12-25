@@ -64,6 +64,8 @@ import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
 import { asmWeldIssues } from "./asm-weld-check";
 import { confirmTitleKeys, prefDefaultKeys } from "./w25g/title-defaults";
+import { asksTitle } from "./w26vykres/proposals";
+import { relayout } from "./w26vykres/relayout";
 import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
 import { dropSmartDupes } from "./w25mcpd17/smart-dup"; // kolo 17 (mcpd, AG17-04)
 
@@ -290,6 +292,7 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
     // číslo listu v jeho výkresu (razítko „List 1/2“); list mimo dokument (ještě neuložený první list) = idx
     ...(doc.drawings?.[idx] ? { sheetIndex: sheetPos(doc, idx).pos + 1, sheetCount: sheetPos(doc, idx).count } : { sheetIndex: idx + 1, sheetCount: Math.max(1, doc.drawings?.length ?? 1) }),
     ...(extras?.massKg !== undefined ? { massKg: extras.massKg } : {}),
+    ...(asksTitle(s) ? { ask: true as const } : {}), // vlna 26 (V26-06)
     ...(extras?.bom?.length && o.bomTable !== false ? { bom: extras.bom } : {}),
     ...(extras?.balloons?.length ? { components: extras.balloons } : {}),
     // revize modelu do patičky razítka a metadat PDF / DXF (vlna 22, bod 20 – cad/doc-outputs.ts); 2D výkres ji nemá
@@ -910,6 +913,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     }
     return res;
   };
+  /** vlna 26: strojařskost listu ze zpětně čteného PDF do protokolu (řádky) i jako ℹ drawing.score */
+  const rate = async () => {
+    const [{ scoreLines }, { scoreSheet }] = [await import("./w26vykres/score"), await import("./w26vykres/score-sheet")];
+    const l = scoreLines(await scoreSheet(doc, idx, compute, extras));
+    log.push(...l);
+    issues.push({ level: "note", code: "drawing.score", kind: "other", text: l.map((x) => x.trim()).join(" · "), sheetId: sheet().id });
+  };
   const done = (r: Omit<DrawingCmdResult, "doc" | "log">): DrawingCmdResult => {
     // u více listů se k výsledku připíše list, se kterým příkaz pracoval
     if (setSheets(doc, idx).length > 1 && cmd.k !== "sheet" && cmd.k !== "status") {
@@ -921,7 +931,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   };
   switch (cmd.k) {
     case "set": {
-      const o = { ...sheetOptions(sheet()), ...cmd.opts };
+      const o = relayout(sheetOptions(sheet()), cmd.opts);
       let summary = cmd.summary;
       if (cmd.opts.section?.auto) {
         // Q26-14a: `řez ano` – rovina řezu z geometrie (osa rotačního prvku, jinak střed obálky); protokol řekne, kterou vzal
@@ -974,6 +984,48 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
       }
       return done({ changed: true, open: true });
+    }
+    case "auto": {
+      // vlna 26 (V26-09, V26-10): strojařský list jedním příkazem – pohledy, formát, měřítko, řez, detaily, kóty, drsnost, razítko
+      const { autoSheet } = await import("./w26vykres/auto");
+      const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, cmd.sheet ? { sheet: cmd.sheet } : {});
+      put(r.sheet);
+      log.push(...r.log);
+      // tolerance předepsané v modelu (`funkční "Díra 1" H7`) na jejich kóty, pak návrh drsnosti lícovaných ploch
+      const { modelTolerances, proposeSurface } = await import("./w26vykres/surface");
+      for (const t of modelTolerances(r.dc, r.res, sheet().annotations)) {
+        try {
+          const i = sheet().annotations.findIndex((a) => a.id === t.ann);
+          if (i < 0) continue;
+          doc.drawings = (await applyCmd(doc, { k: "tol", target: shortId(i, sheet().annotations), tol: t.tol }, compute, env)).doc.drawings;
+          log.push(tr("  tolerance z modelu: {0} {1}", t.label, t.tol));
+        } catch (e) {
+          log.push(tr("! tolerance z modelu {0} {1}: {2}", t.label, t.tol, e instanceof Error ? e.message : String(e)));
+        }
+      }
+      const now = await computeSheet();
+      const sf = proposeSurface(now, sheetOptions(sheet()), sheet().annotations);
+      if (sf.added.length) {
+        put({ ...sheet(), annotations: sf.anns });
+        log.push(tr("  drsnost – návrh K POTVRZENÍ: {0} (platí po výkres drsnost potvrdit)", sf.added.join(", ")));
+      }
+      await rate();
+      return done({ changed: true, open: true });
+    }
+    case "score": {
+      await rate();
+      return done({ changed: created, open: false });
+    }
+    case "confirm": {
+      const { confirmProposals } = await import("./w26vykres/proposals");
+      const r = confirmProposals(sheet().annotations);
+      if (!r.n) {
+        log.push(tr("· list nemá navrženou drsnost k potvrzení"));
+        return done({ changed: false, open: false });
+      }
+      put({ ...sheet(), annotations: r.anns });
+      log.push(tr("✓ potvrzeno {0} navržených značek drsnosti", r.n));
+      return done({ changed: true, open: false });
     }
     case "meta": {
       const m = { ...(sheet().meta as Record<string, unknown>) };
@@ -1918,7 +1970,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const where = has ? (n > 1 ? tr(" (list {0}/{1})", pos + 1, n) : "") : tr(" (zatím neuložený – výchozí volby)");
   L.push(tr("Výkres „{0}“{1}: list {2} {3} · měřítko {4} · pohledy: {5} · kóty: {6}", s.name, where, res.sheet.name, o.orientation === "portrait" ? tr("na výšku") : tr("na šířku"), res.scale, [...views.map((v) => VIEW_NAME(v.key, o)), ...(o.views.iso ? [VIEW_NAME("iso")] : [])].join(", ") || "—", mode));
   if (first) L.push(sheetsLine(doc, activeSheetIndex(doc)));
-  const extra = [o.rotation ? tr("otočení {0}°", o.rotation) : "", o.section ? sectionStatusText(o.section, o.section.kind === "half" ? tr("poloviční") : tr("celý")) : "", o.bomTable === false ? tr("bez kusovníku") : "", o.balloons === false ? tr("bez balónků") : "", hasDrawnSprings(doc) ? (o.springs === "full" ? tr("pružiny plně (šroubovice)") : tr("pružiny zjednodušeně (ISO 2162-1)")) : ""].filter(Boolean);
+  const extra = [o.rotation === 1000 ? tr("hlavní pohled z boku (osa Y vodorovně)") : o.rotation ? tr("otočení {0}°", o.rotation) : "", o.section ? sectionStatusText(o.section, o.section.kind === "half" ? tr("poloviční") : tr("celý")) : "", o.bomTable === false ? tr("bez kusovníku") : "", o.balloons === false ? tr("bez balónků") : "", hasDrawnSprings(doc) ? (o.springs === "full" ? tr("pružiny plně (šroubovice)") : tr("pružiny zjednodušeně (ISO 2162-1)")) : ""].filter(Boolean);
   if (extra.length) L.push(tr("Volby: {0}", extra.join(" · ")));
   const dims = anns.filter((a) => a.type === "dim" || a.type === "callout");
   L.push(tr("Kóty a popisy ({0}, z toho vygenerovaných {1}):", dims.length, dims.filter((a) => a.auto).length));

@@ -148,6 +148,8 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
     for (let i = 0; i + 1 < p.pts.length; i++) geo.add(p.pts[i], p.pts[i + 1]);
   }
   const axes = axisSegs(res.polys);
+  // čára řezu A–A × texty (vlna 26) – mimo její vlastní písmena
+  const cuts = axisSegs(res.polys.filter((p) => p.layer === "cut").map((p) => ({ ...p, layer: "center" as const })));
   const inTable = (b: Box) => tables.some((t) => inside(shrink(b, 0.3), t.box));
   const isBalloonText = (t: DText) => balloons.some((b) => Math.abs(t.x - b.x) < 0.01 && Math.abs(t.y - (b.y + 1.3)) < 0.01 && t.s === String(b.pos));
   // texty listu mimo tabulky (kóty, poznámky, popisky pohledů, odkazy děr …) bez čísel pozic
@@ -221,7 +223,7 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
     }
     const g = shrink(texts[i].box, 0.35);
     if (geo.near(g).some(([p, q]) => segInBox(p, q, g))) push("text-geometry", texts[i].box, `„${texts[i].t.s}“`);
-    else if (axisHit(axes, g)) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
+    else if (axisHit(axes, g) || (!(texts[i].t.bold && /^[A-Z]$/.test(texts[i].t.s)) && axisHit(cuts, g))) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
     if (frame) {
       const tb = texts[i].box;
       const out = !inside(shrink(tb, 0.3), frame);

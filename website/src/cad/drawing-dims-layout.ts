@@ -100,7 +100,8 @@ export class DimLayout {
     const H = d.sheet.h;
     this.rects.push(titleBlockBox(d.titleBlock, W, H));
     for (const t of d.texts) this.boxes.push(textBox(t));
-    for (const p of d.polys) if (p.layer === "center" && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
+    // čára řezu A–A (vlna 26): text kóty přes její silný konec je nečitelný stejně jako přes osu
+    for (const p of d.polys) if ((p.layer === "center" || p.layer === "cut") && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
     this.area = { x0: 21, y0: 11, x1: W - 11, y1: H - 11 };
   }
 

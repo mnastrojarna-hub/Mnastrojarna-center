@@ -1,0 +1,85 @@
+/**
+ * Vlna 26 (V26-02, N19-16): automatické detaily – prvek, jehož délková kóta se v měřítku pohledu nevejde mezi šipky
+ * (zápich, drážka, malé osazení), dostane detail ve větším normalizovaném měřítku a kóta se přesune do něj.
+ *
+ * Celkový rozměr dílu (tloušťka plechu, výška podložky) detail nepotřebuje – kóta s vnějšími šipkami je obvyklá.
+ */
+import { makeManualDim, viewToAgent } from "../drawing-marks";
+import { nextDetailLabel, STANDARD_SCALES, type DetailView, type DrawingOptions, type DrawingResult } from "../drawing";
+import type { PartGeom } from "../drawing-dims-geom";
+import { uid, type DrawingAnnotation, type Vec2 } from "../types";
+
+/** délka kóty na listu, pod kterou se text ani šipky nevejdou mezi pomocné čáry [mm listu] */
+export const TIGHT_MM = 4.5;
+/** nejvíc detailů na listu */
+const MAX_DETAILS = 3;
+
+type LinAnn = Extract<DrawingAnnotation, { type: "dim"; a: Vec2; b: Vec2; kind: "aligned" | "horizontal" | "vertical" }>;
+type Tight = { anns: LinAnn[]; view: string; c: Vec2; r: number; min: number };
+
+const isLin = (a: DrawingAnnotation): a is LinAnn => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && "a" in a;
+const len = (a: LinAnn) => Math.abs(a.kind === "horizontal" ? a.a[0] - a.b[0] : a.a[1] - a.b[1]);
+
+/** shluky těsných kót na listu (největší užitek první) */
+export function tightDims(res: Pick<DrawingResult, "views">, anns: readonly DrawingAnnotation[], g: PartGeom): Tight[] {
+  const out: Tight[] = [];
+  const size = Math.max(...g.bbox[1].map((v, i) => v - g.bbox[0][i]));
+  for (const a of anns) {
+    if (!isLin(a) || !(a.auto || a.filled)) continue;
+    const v = res.views.find((x) => x.key === a.view);
+    const L = len(a);
+    if (!v || L < 1e-3 || L * v.s >= TIGHT_MM) continue;
+    const k = a.kind === "horizontal" ? 0 : 1;
+    if (Math.abs(L - (k ? v.h : v.w)) < 1e-3) continue;
+    // hloubka prvku: vnější válec stejné délky (dno zápichu) proti sousednímu osazení, jinak odhad z délky
+    const cyl = g.cyls.find((c) => c.ext && Math.abs(c.t1 - c.t0 - L) < 1e-3);
+    const near = cyl ? g.cyls.filter((c) => c.ext && c !== cyl && (Math.abs(c.t1 - cyl.t0) < 1e-3 || Math.abs(c.t0 - cyl.t1) < 1e-3)).map((c) => Math.abs(c.r - cyl.r)) : [];
+    const depth = near.length ? Math.min(...near.filter((d) => d > 1e-3), size) : L;
+    const c: Vec2 = [(a.a[0] + a.b[0]) / 2, (a.a[1] + a.b[1]) / 2];
+    const r = Math.min(Math.max(1.5 * L, depth * 1.6, 1) + 0.6 * L + 0.5, size / 4);
+    const hit = out.find((q) => q.view === a.view && Math.hypot(q.c[0] - c[0], q.c[1] - c[1]) < q.r + r && q.min < 4 * L && L < 4 * q.min);
+    if (hit) {
+      const d = Math.hypot(hit.c[0] - c[0], hit.c[1] - c[1]);
+      const nr = Math.max(hit.r, r, (hit.r + r + d) / 2);
+      if (d > 1e-6 && nr > hit.r) hit.c = [hit.c[0] + ((c[0] - hit.c[0]) * (nr - hit.r)) / d, hit.c[1] + ((c[1] - hit.c[1]) * (nr - hit.r)) / d];
+      hit.r = nr;
+      hit.min = Math.min(hit.min, L);
+      hit.anns.push(a);
+    } else out.push({ anns: [a], view: a.view, c, r, min: L });
+  }
+  return out.sort((a, b) => a.min - b.min).slice(0, MAX_DETAILS);
+}
+
+/** detaily pro těsné kóty (měřítko: nejmenší normalizované ≥ 2× měřítko pohledu, ve kterém se kóta vejde) */
+export function planDetails(res: Pick<DrawingResult, "views" | "scaleValue">, o: DrawingOptions, anns: readonly DrawingAnnotation[], g: PartGeom): { details: DetailView[]; moves: { label: string; anns: LinAnn[] }[] } {
+  const details = [...(o.details ?? [])];
+  const moves: { label: string; anns: LinAnn[] }[] = [];
+  for (const t of tightDims(res, anns, g)) {
+    const scale = [...STANDARD_SCALES].reverse().find((k) => k >= 2 * res.scaleValue - 1e-9 && t.min * k >= TIGHT_MM);
+    if (!scale || 2 * t.r * scale > 80) continue;
+    const label = nextDetailLabel({ ...o, details });
+    details.push({ id: uid(), label, view: t.view, cx: t.c[0], cy: t.c[1], r: Math.max(Math.round(t.r * 100) / 100, Math.min(9 / scale, t.r * 3)), scale, auto: true });
+    moves.push({ label, anns: t.anns });
+  }
+  return { details, moves };
+}
+
+/** kóty přesunuté do detailů: nové poznámky a klíče vygenerovaných kót, které se už negenerují */
+export function moveDims(res: DrawingResult, o: DrawingOptions, anns: readonly DrawingAnnotation[], moves: { label: string; anns: LinAnn[] }[]): { anns: DrawingAnnotation[]; off: string[] } {
+  let out = [...anns];
+  const off: string[] = [];
+  for (const m of moves) {
+    if (!res.details?.some((d) => d.label === m.label)) continue;
+    for (const a of m.anns) {
+      try {
+        const { ann } = makeManualDim(res, o, { kind: a.kind as "horizontal" | "vertical", view: `detail:${m.label}` as "front", p1: viewToAgent(a.a), p2: viewToAgent(a.b) });
+        const keep = { ...ann, ...(a.tolerance ? { tolerance: a.tolerance } : {}), ...(a.suffix && a.prefix !== "(" ? { suffix: a.suffix } : {}), filled: true, by: "agent" } as DrawingAnnotation;
+        out = out.map((x) => (x.id === a.id ? keep : x));
+        if (a.auto) off.push(a.auto);
+      } catch {
+        /* bod mimo kruh detailu – kóta zůstane v pohledu */
+      }
+    }
+  }
+  return { anns: out, off };
+}
