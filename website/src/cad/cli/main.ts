@@ -205,6 +205,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
       return 3;
     }
   }
+  // vlna 26 (M26-01): relace složky `.mncad-live` – vlastní se sleduje sama, cizí (join) jen s --live
+  const liveBox = a.live || a.noLive || a.verifyOnly ? null : await (await import("../w26gui/live-cmd")).liveForRun(io, a.live === "");
   const req: JobRequest = {
     script,
     lang: a.lang,
@@ -221,6 +223,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     saveSession: !a.noSession, // vlna 25 kolo 4: i --formats none – další běh --resume relaci potřebuje (T04: ENOENT); kolo 5: overit jen ke čtení
     ...(a.verifyOnly ? {} : await (await import("../w25obejit18/agent-job")).agentJobReq(io.cwd)), // kolo 18 (OB18-05): zakázka ze značky
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
+    ...(liveBox ? { liveBox: { ...liveBox, ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
   };
   let ticker: ReturnType<typeof setInterval> | undefined;
@@ -268,6 +271,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-cli.ts) – nikdy nezmění kód ukončení
   const auto = await autoReportAfterRun(io, a, outDir, outcome.report, script);
   (await import("../w25msg4/carry-handover")).carryHandoverVerdicts(outcome.report, outDir); // kolo 13 (msg4): J stavu po předání
+  if (liveBox && !a.json) outcome.report.entries.filter((e) => e.code === "live.joined" || e.code === "live.left").forEach((e) => io.stderr(`ℹ ${e.text}`)); // stručný protokol poznámky vynechá
   io.stdout(finishOutput(outcome, a, sink, io, outcome.session)); // kolo 16 (CLI16-03): i snímek přerušeného běhu
   // vlna 25 kolo 8 (r24s): předávací zprávu sestaví MNCAD (predani.txt + stdout) – agent ji předá beze změny
   const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, sink, outDir, io.cwd);
@@ -477,9 +481,9 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
   setLang(args.lang);
   try {
     // vlna 25 kolo 3 (hook): během zakázky každé volání ověří otisk nastavení Claude Code a háku kitu (w25hook/kit-hook-check.ts)
-    if (!["help", "version", "end", "kit", "start", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
+    if (!["help", "version", "end", "kit", "start", "mcp", "serve", "live"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
     // kolo 18 (obejit, OB18-09): běh ukončený bez protokolu (SIGKILL) dohledá další volání
-    if (!["help", "version", "kit", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25obejit18/on-call")).killedOnCall(io, args as { out?: unknown }, cliVersion(io.entry))) io.stderr(l);
+    if (!["help", "version", "kit", "mcp", "serve", "live"].includes(args.cmd)) for (const l of await (await import("../w25obejit18/on-call")).killedOnCall(io, args as { out?: unknown }, cliVersion(io.entry))) io.stderr(l);
     switch (args.cmd) {
       case "help":
         return await cmdHelp(args.topic, io);
@@ -498,8 +502,15 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), markerFile: path.join(io.cwd, ".mncad-zakazka.json") })) io.stderr(l);
         // kolo 19 (N19-23): krátká odpověď, plný text kapitol do <out>/zakazka-start.txt, --full = vše
         io.stdout(args.json ? JSON.stringify(s.result) : (await import("../w25pravda19/start-short")).startOutput(s.text, s.result.kind as import("../job").JobKind, args, io.cwd).text);
+        if (args.live) {
+          const { liveStart } = await import("../w26gui/live-cmd");
+          const l = await liveStart(io, { name: "Agent", edit: false, fresh: false, hours: 24, open: s.result.file });
+          (args.json ? io.stderr : io.stdout)(l.text);
+        }
         return 0;
       }
+      case "live":
+        return await (await import("../w26gui/live-cmd")).cmdLive(args, io);
       case "version":
         io.stdout(args.json ? JSON.stringify({ version: cliVersion(io.entry), node: process.version, platform: `${process.platform}-${process.arch}` }) : `mncad ${cliVersion(io.entry)} (node ${process.version}, ${process.platform}-${process.arch})`);
         return 0;

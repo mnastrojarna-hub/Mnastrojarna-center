@@ -53,7 +53,10 @@ export type RunArgs = {
   progress: boolean;
   noOutputOnError: boolean;
   /** L5: živá relace – odkaz / kód pozvánky, jméno agenta, záložka */
+  /** odkaz / kód cizí relace; "" = relace této složky (`mncad live …`) */
   live?: string;
+  /** neposílat běh do vlastní živé relace složky */
+  noLive?: boolean;
   liveName?: string;
   liveTab?: string;
   /** vlna 25 hl: bez automatického hlášení chyb (jako MNCAD_REPORT=0) */
@@ -92,7 +95,9 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
  * `flush` = odeslat frontu neodeslaných hlášení z `--out`; `status` = stav automatického hlášení (vlna 25 hl)
  */
 export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string; /** kolo 18 (OB18-10): třída cíle odmítnutí háku */ target?: string };
-export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs;
+/** vlna 26 (M26-01): `mncad live start|join|status|link|get|end` – živá relace přes víc běhů (w26gui/live-cmd.ts); hold = vnitřní proces držitele */
+export type LiveArgs = { cmd: "live"; op: "start" | "join" | "status" | "link" | "get" | "end" | "hold"; link?: string; name: string; edit: boolean; fresh: boolean; open?: string; out: string; hours: number; json: boolean; lang: CadLang };
+export type CliArgs = LiveArgs | RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs;
 /** vlna 25 kolo 8 (r24s): `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MNCADu (w25h/answer-check.ts) */
 export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
 /** vlna 25 kolo 9 (r24m): `mncad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
@@ -104,7 +109,7 @@ export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "a
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
 export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang; /** kolo 19 (N19-22): limity jako u `run` */ timeout?: number; maxMem?: number };
 /** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json] [--full]` – zakázka agenta (vlna 25, cli/start.ts) */
-export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string; /** kolo 19 (N19-23): celý text kapitol na stdout */ full?: boolean };
+export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string; /** kolo 19 (N19-23): celý text kapitol na stdout */ full?: boolean; /** vlna 26 (M26-01): rovnou založit živou relaci pro člověka */ live?: boolean };
 
 /** Chyba použití (neznámá volba, chybějící hodnota, neplatné číslo…) → kód ukončení 3. */
 export class UsageError extends Error {
@@ -139,9 +144,11 @@ export function envLang(env: Record<string, string | undefined> = typeof process
  * `list` (`--open a.mncad b.step …`): první hodnota po volbě se vezme vždy (nebo hodnota za `=`), další jen dokud vypadají
  * jako dokument (`more`) – `mncad run --open sestava.mncad skript.txt` tak skript nepohltí.
  */
-type Spec = { kind: "flag" } | { kind: "value" } | { kind: "list"; more: RegExp } | { kind: "optional"; values?: readonly string[] };
+type Spec = { kind: "flag" } | { kind: "value" } | { kind: "list"; more: RegExp } | { kind: "optional"; values?: readonly string[]; /** hodnotu poznat vzorem (vlna 26: --live [odkaz]) */ test?: RegExp };
 /** přípony vstupních dokumentů (`--open`) – argument s jinou příponou ukončí seznam a je to skript */
 export const DOC_ARG_RE = /\.(mncad|json|step|stp|iges|igs|stl|dxf|dwg|pdf|svg|png|jpe?g|mncad-ws)$/i;
+/** odkaz `…#KÓD` nebo desetimístný kód živé relace; bez hodnoty = relace této složky (`mncad live start` / `join`) */
+const LIVE_ARG = /#|^[1-9A-HJ-NP-Za-km-z]{10}$/;
 const RUN_SPEC: Record<string, Spec> = {
   out: { kind: "value" },
   strict: { kind: "optional" },
@@ -163,7 +170,8 @@ const RUN_SPEC: Record<string, Spec> = {
   "max-mem": { kind: "value" },
   progress: { kind: "flag" },
   "no-output-on-error": { kind: "flag" },
-  live: { kind: "value" },
+  live: { kind: "optional", test: LIVE_ARG },
+  "no-live": { kind: "flag" },
   "live-name": { kind: "value" },
   "live-tab": { kind: "value" },
   "no-report": { kind: "flag" },
@@ -217,7 +225,7 @@ function parseOpts(argv: string[], spec: Record<string, Spec>, cmd: string): Par
     } else if (s.kind === "optional") {
       // `--share model` i `--share=model`; samostatná hodnota jen ze seznamu, aby `--share skript.txt` nepohltilo skript
       if (inline !== undefined) opts.set(name, inline);
-      else if (s.values && argv[i] !== undefined && s.values.includes(argv[i].toLowerCase())) opts.set(name, argv[i++]);
+      else if (argv[i] !== undefined && (s.values?.includes(argv[i].toLowerCase()) || s.test?.test(argv[i]))) opts.set(name, argv[i++]);
       else opts.set(name, true);
     } else {
       const list = (opts.get(name) as string[] | undefined) ?? [];
@@ -319,9 +327,17 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "report", ...(text ? { text } : {}), ...(p.opts.has("flush") ? { flush: true } : {}), ...(p.opts.has("status") ? { status: true } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
   }
   if (cmd === "start" || cmd === "začít" || cmd === "zacit" || cmd === "beginnen") {
-    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, open: { kind: "value" }, full: { kind: "flag" } }, "start");
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, open: { kind: "value" }, full: { kind: "flag" }, live: { kind: "flag" } }, "start");
     if (p.pos.length > 2) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[2]));
-    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}), ...(p.opts.has("full") ? { full: true } : {}) };
+    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}), ...(p.opts.has("full") ? { full: true } : {}), ...(p.opts.has("live") ? { live: true } : {}) };
+  }
+  if (cmd === "live" || cmd === "živě" || cmd === "zive") {
+    const p = parseOpts(rest, { name: { kind: "value" }, edit: { kind: "flag" }, new: { kind: "flag" }, open: { kind: "value" }, out: { kind: "value" }, hours: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "live");
+    const OPS: Record<string, LiveArgs["op"]> = { start: "start", založit: "start", zalozit: "start", join: "join", připojit: "join", pripojit: "join", beitreten: "join", status: "status", stav: "status", link: "link", odkaz: "link", get: "get", stáhnout: "get", stahnout: "get", end: "end", konec: "end", ukončit: "end", ukoncit: "end", ende: "end", hold: "hold" };
+    const op = OPS[(p.pos[0] ?? "status").toLowerCase()];
+    const usage = 'mncad live start [--name "Agent"] [--open dokument.mncad] [--edit] · mncad live join <odkaz|kód|qr.png> [--name "Agent"] · mncad live status · mncad live link [--edit] · mncad live get [--out DIR] · mncad live end';
+    if (!op || (op === "join") !== (p.pos.length === 2) || p.pos.length > 2) throw new UsageError(usage);
+    return { cmd: "live", op, ...(p.pos[1] ? { link: p.pos[1] } : {}), name: String(p.opts.get("name") ?? "Agent").trim().slice(0, 40) || "Agent", edit: p.opts.has("edit"), fresh: p.opts.has("new"), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}), out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, hours: intOpt(p, "hours", 24, 1, 240), json: p.opts.has("json"), lang: langOpt(p) };
   }
   // vlna 25 kit: MCP server, konec zakázky, instalace agent kitu
   if (cmd === "mcp") {
@@ -396,7 +412,8 @@ export function parseArgs(argv: string[]): CliArgs {
       maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576),
       progress: p.opts.has("progress"),
       noOutputOnError: p.opts.has("no-output-on-error"),
-      ...(str("live") !== undefined ? { live: str("live")!.trim() } : {}),
+      ...(p.opts.get("live") === true ? { live: "" } : str("live") !== undefined ? { live: str("live")!.trim() } : {}),
+      ...(p.opts.has("no-live") ? { noLive: true } : {}),
       ...(str("live-name") !== undefined ? { liveName: str("live-name")!.trim().slice(0, 40) } : {}),
       ...(str("live-tab") !== undefined ? { liveTab: str("live-tab")!.trim() } : {}),
       ...(p.opts.has("no-report") ? { noReport: true } : {}),
@@ -427,7 +444,7 @@ export function parseArgs(argv: string[]): CliArgs {
       ...(p.opts.has("no-report") ? { noReport: true } : {}),
     };
   }
-  throw new UsageError(tr("neznámý příkaz „{0}“ – start, run, serve, mcp, end, kit, help, version, selftest, report", cmd0));
+  throw new UsageError(tr("neznámý příkaz „{0}“ – start, run, live, serve, mcp, end, kit, help, version, selftest, report", cmd0));
 }
 
 /** nápověda k použití (lokalizovaná; názvy voleb a formátů jsou ve všech jazycích stejné) */
@@ -439,12 +456,14 @@ export function usageText(): string {
     tr("MN CAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven."),
     "",
     tr("Použití:"),
-    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--full] [--lang cs|en|de]",
+    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--full] [--live] [--lang cs|en|de]",
     "  mncad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mncad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",
     "            [--timeout 300] [--max-mem 2048] [--progress] [--no-output-on-error]",
-    "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
+    "            [--live [odkaz|kód] [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-live] [--no-report]",
+    "  mncad live start [--name \"Agent\"] [--open dokument.mncad] [--edit] [--new] [--hours 24] [--json] · mncad live join <odkaz|kód|qr.png> [--name \"Agent\"]",
+    "  mncad live status|link|get|end [--edit] [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
     "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",
@@ -462,6 +481,8 @@ export function usageText(): string {
     tr("Protokol: stručný (≤ 2 048 B, přebytek v protocol-full.txt), --json = jeden JSON objekt, --full = celý protokol."),
     tr("mncad help guide = celý návod pro AI agenty · mncad help commands = seznam textových příkazů"),
     tr("mncad help cheat = tahák pro agenty (≤ 5 kB) · mncad help search <slova> = hledání v návodu, příkazech a příručce"),
+    tr("Živě s člověkem: mncad live start = agent založí relaci a dostane odkaz + QR k nahlížení, člověk sleduje konstrukci v telefonu i na počítači; mncad live join <odkaz> = agent se připojí k relaci, kterou člověk založil v menu, a pracuje s --live. Relace drží na pozadí přes všechny běhy v této složce."),
+    tr("Sdílený odkaz jako vstup: --open \"https://…/s#KÓD\", kód nebo obrázek QR kódu (PNG / JPG) – také příkaz otevřít \"…\" a mncad start --open. Ke každému krátkému odkazu běhu vznikne ve --out obrázek qr-<název>.png pro člověka."),
     tr("Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní."),
     tr("Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám bez tajemství a kontaktů (bez souborů a geometrie); fronta neodeslaných je v --out/mncad-reports.json. Vypnout jen mimo zakázku: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp (v zakázce se neuplatní – kit.report-disabled, smazaná značka kit.marker-missing). Zádrhel: mncad report \"…\" nebo řádek nahlásit \"…\" (kód 0 i při hlášení bezpečně ve frontě)."),
     tr("MCP server a agent kit (první volba pro agenty): mncad mcp = nástroje start, run, stav, export, nahlasit s pravidly v každé odpovědi; mncad kit = skill, hák a nastavení pro Claude Code (odmítne Python, FreeCAD a ruční CAD soubory během zakázky a nahlásí to); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md"),

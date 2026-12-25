@@ -32,7 +32,8 @@ import { emptyDoc, type CadDoc, type Feature } from "../types";
 import { loadsModel, modelTail } from "../engine/accept";
 import { CODE_RE, codeEntry } from "../engine/codes";
 import { memoryFileSink, memoryFileSource, MissingInputError, OutPathError, safeFileName, type EngineHost, type FileSink, type MemoryFiles, type OutWrite } from "../engine/host";
-import { liveAttach, type LiveRun, type LiveRunRequest } from "./live-run";
+import { liveAttach, type LiveRunRequest } from "./live-run";
+import { liveBoxAttach, type LiveBoxRequest, type LiveBoxRun } from "../w26gui/live-box";
 import { MemoryWorkspace, loadWorkspace } from "../engine/memory-workspace";
 import { readDocument } from "../engine/open-file";
 import { ReportBuilder } from "../engine/protocol";
@@ -119,6 +120,8 @@ export type JobRequest = {
   agentJob?: string;
   /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
   live?: LiveRunRequest;
+  /** vlna 26 (M26-01): běh sledovaný relací složky `.mncad-live` (w26gui/live-box.ts) */
+  liveBox?: LiveBoxRequest;
   /** vlna 25 kolo 8 (jobfix): MCP `run` – v aktivní zakázce výstupy jako `mncad run --formats auto` (w25jobfix/mcp-job.ts) */
   jobOutputs?: boolean;
   /** vlna 25 kolo 8 (jobfix): závěr běhu zapíše PDF / STEP / .mncad pod názvem platným ve složce z dřívějšího běhu (MCP `export`) */
@@ -538,10 +541,18 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   let sentEntries = 0;
   let sentFiles = 0;
   // L5: živá relace – dokument záložky relace dovnitř, po každé operaci změna ven (cli/live-run.ts)
-  let live: LiveRun | null = null;
+  let live: LiveBoxRun | null = null;
   if (req.live) {
     try {
       live = await liveAttach(req.live, ws, rb);
+    } catch (e) {
+      post({ t: "failed", id, error: errText(e) });
+      return;
+    }
+  }
+  if (req.liveBox) {
+    try {
+      live = await liveBoxAttach(req.liveBox, ws, rb);
     } catch (e) {
       post({ t: "failed", id, error: errText(e) });
       return;
@@ -578,7 +589,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // kolo 11 (msg3, bod 6): platné výstupy dřívějších běhů ve složce – snímek PŘED během (soubory tohoto běhu se nesjednocují)
   const priorSnap = req.out.kind === "dir" && !req.aliasPrior ? (await import("../w25jobfix/mcp-job")).priorOutputs(req.out.dir) : null;
   try {
-    await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
+    await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live || !!req.liveBox }, hooks);
     if (live) await live.finish();
     live = null;
     // vlna 25 kolo 8 (jobfix): MCP `run` v zakázce zapíše .mncad / výstupy předání jako CLI; `export` jedno jméno na výstup
