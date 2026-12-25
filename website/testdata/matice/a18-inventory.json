@@ -1333,6 +1333,36 @@
    "scenarios": [],
    "rows": 1
   },
+  "kolize limit": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolize pokračovat": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "kolize export": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb skupina": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb pokračovat": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pohyb diagram": {
+   "cat": "pohyb",
+   "scenarios": [],
+   "rows": 1
+  },
   "kolize": {
    "cat": "sestava",
    "scenarios": [],
@@ -1748,6 +1778,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "předloha pohled": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "překreslit": {
    "cat": "výkres",
    "scenarios": [],
@@ -1918,6 +1953,7 @@
   "TOLERANCE",
   "TRIM",
   "UNITS",
+  "VERIFYPDF",
   "VPLAYER",
   "WBLOCK",
   "XLINE",
