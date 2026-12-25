@@ -62,7 +62,9 @@ const layout = (p) => p.evaluate((sel) => {
 }, R);
 
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // každá část má vlastní prohlížeč (paměť); ONLY=pc|akce|klavesy|preklad|… jen část
+  const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
+  const launch = () => chromium.launch({ args: ['--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   // ── rozvržení, obrázky, kontrast ──
   const VP = [
     ['pc-1366', { viewport: { width: 1366, height: 768 } }],
@@ -73,6 +75,8 @@ const layout = (p) => p.evaluate((sel) => {
     ['telefon-200', { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }],
   ];
   for (const [name, o] of VP) for (const colorScheme of ['light', 'dark']) {
+    if (ONLY && !ONLY.test(name)) continue;
+    const b = await launch();
     const p = await open(b, { ...o, colorScheme });
     await p.locator(`${R} img`).last().scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
     for (const e of await p.locator('[data-start-example] img').all()) await e.scrollIntoViewIfNeeded();
@@ -92,10 +96,11 @@ const layout = (p) => p.evaluate((sel) => {
     await p.evaluate((s) => { document.querySelector(s).children[1].scrollTop = 0; }, R);
     await p.screenshot({ path: `${S}${name}-${colorScheme}.png` });
     ok(!p.errs.length, `${T}: bez chyb stránky (${p.errs[0] || ''})`);
-    await p.context().close();
+    await b.close();
   }
   // ── akce myší ──
-  {
+  if (!ONLY || ONLY.test('akce')) {
+    const b = await launch();
     const p = await open(b);
     await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
     const gone = () => p.locator(R).waitFor({ state: 'detached', timeout: 15000 }).then(() => true, () => false);
@@ -138,10 +143,11 @@ const layout = (p) => p.evaluate((sel) => {
     await p.locator('[data-start-example="bracket"]').click();
     ok((await gone()) && (await p.waitForFunction(() => window.mncad.getDocument().features?.length > 3 && !window.mncad.progress(), null, { timeout: 120000 }).then(() => true, () => false)), 'ukázkový model Úhelník se otevře');
     ok(!p.errs.length, `akce: bez chyb stránky (${p.errs[0] || ''})`);
-    await p.context().close();
+    await b.close();
   }
   // ── klávesnice ──
-  {
+  if (!ONLY || ONLY.test('klavesy')) {
+    const b = await launch();
     const p = await open(b);
     await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
     await p.getByRole('button', { name: 'Pokračovat v práci' }).focus();
@@ -158,10 +164,12 @@ const layout = (p) => p.evaluate((sel) => {
     await reopen(p);
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     ok((await p.locator(R).count()) === 0, 'Esc obrazovku zavře (Pokračovat v práci)');
-    await p.context().close();
+    await b.close();
   }
   // ── překlad ──
   for (const [path, word] of [['/en/cad', 'New part'], ['/de/cad', 'Neues Teil']]) for (const w of [1366, 390]) {
+    if (ONLY && !ONLY.test('preklad')) continue;
+    const b = await launch();
     const p = await open(b, { viewport: { width: w, height: 844 } }, path);
     await p.waitForTimeout(500);
     const t = await p.locator(R).innerText();
@@ -169,7 +177,6 @@ const layout = (p) => p.evaluate((sel) => {
     ok(t.includes(word) && !/[ěřůĚŘŮ]/.test(t.replace(/Mnástrojárna/g, '')), `${path} ${w}: přeloženo (${(/.*[ěřůĚŘŮ].*/.exec(t) || [''])[0]})`);
     ok(!L.over.length && !L.cut.length, `${path} ${w}: nic nepřetéká (${[...L.over, ...L.cut].slice(0, 3).join(' | ')})`);
     await p.screenshot({ path: `${S}${path.slice(1, 3)}-${w}.png` });
-    await p.context().close();
+    await b.close();
   }
-  await b.close();
 })().catch((e) => { ok(false, 'výjimka ' + e.message.split('\n')[0]); process.exit(1); });
