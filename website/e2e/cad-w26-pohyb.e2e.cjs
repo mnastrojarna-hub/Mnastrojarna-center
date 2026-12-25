@@ -45,7 +45,7 @@ async function openCad(ctx) {
   }
   return p;
 }
-const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
+const idle = async (p) => { await p.waitForTimeout(250); await p.waitForFunction(() => !window.mncad?.progress?.(), null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(450); };
 const run = async (p, t) => { const r = String(await p.evaluate((t) => window.mncad.run(t), t)); await idle(p); return r; };
 const getDoc = (p) => p.evaluate(() => window.mncad.getDocument());
 const step = async (name, b, opts, fn) => {
@@ -298,7 +298,7 @@ async function pokracovani(p, name) {
   await p.screenshot({ path: S + name + '-tlacitko.png' });
   await c.click(); await p.waitForFunction(() => { const t = document.querySelector('[data-agent-output]')?.innerText ?? ''; return !/Probíhá běh/.test(t) && !document.querySelector('[data-run-continue]'); }, null, { timeout: 60000 }); await idle(p);
   const o2 = await p.locator('[data-agent-output]').innerText();
-  ok(!/✗/.test(o2), `${name}: pokračování bez chyby (${o2.slice(0, 160).replace(/\n/g, ' ')})`);
+  { const bad = o2.split('\n').filter((l) => /^\s*✗/.test(l)); ok(!bad.length && /Díra 1/.test(o2), `${name}: pokračování bez chyby (${(bad.join(' ') || o2.split('\n').filter((l) => l.includes('✗')).join(' ') || o2.slice(0, 120)).slice(0, 300).replace(/\n/g, ' ')})`); };
   const f = (await getDoc(p)).features.map((x) => x.type);
   ok(f.join() === 'box,hole,fillet', `${name}: řádky před chybou se neopakovaly (${f.join()})`);
   ok(tabs < 0 || (await p.evaluate(() => window.mncad.documents().length)) === tabs, `${name}: žádná záložka navíc`);

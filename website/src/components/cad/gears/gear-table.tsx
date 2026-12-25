@@ -103,6 +103,7 @@ export function NumCell({ value, onChange, label, placeholder, debounce = 0, bin
       )}
       <input
         className={cn(cellIn, "font-mono", err && "border-brand", bound != null && "border-sky-500/60 bg-sky-50")}
+        data-num-formula
         inputMode={bind && ctx ? "text" : "decimal"}
         aria-label={label}
         value={text}

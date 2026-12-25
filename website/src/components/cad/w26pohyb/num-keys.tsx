@@ -3,11 +3,12 @@
  * AU26-08 (vlna 26): na telefonu ukáže číselné pole (inputMode="decimal") klávesnici bez + − × ÷ a závorek, takže vzorec ani
  * záporné číslo nešlo napsat. Nad klávesnicí se proto u každého číselného pole CADu objeví lišta s velkými klávesami; vkládá se
  * na místo kurzoru jako běžné psaní (pole o ničem neví). Jen dotykové ovládání.
+ * Pole s proměnnými (`data-num-formula`) mají celou klávesnici s písmeny, znaménka jsou v ní až na druhé straně – lišta platí i pro ně.
  */
 import { useEffect, useState } from "react";
 import { getLang, tr } from "@/cad/i18n";
 
-const isNumeric = (el: Element | null): el is HTMLInputElement => el instanceof HTMLInputElement && /^(decimal|numeric)$/.test(el.inputMode) && !el.readOnly && !el.disabled;
+const isNumeric = (el: Element | null): el is HTMLInputElement => el instanceof HTMLInputElement && (/^(decimal|numeric)$/.test(el.inputMode) || el.dataset.numFormula !== undefined) && !el.readOnly && !el.disabled;
 
 /** vloží text na místo kurzoru stejně jako klávesnice (událost input → React) */
 export function insertAtCaret(el: HTMLInputElement, s: string) {
