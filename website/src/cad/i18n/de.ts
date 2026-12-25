@@ -1108,6 +1108,7 @@ export const DE: Record<string, string> = {
  "{0} otevřena jako nový díl.": "{0} als neues Teil geöffnet.",
  "{0} ověřeno zpětným čtením: {1}": "{0} durch Rücklesen geprüft: {1}",
  "{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; diakritika v pořádku": "{0} durch Rücklesen geprüft: Seiten {1}/{1} – {2}; Sonderzeichen in Ordnung",
+ "{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; výkres nemá texty, diakritika se neověřovala": "{0} durch Rücklesen geprüft: Seiten {1}/{1} – {2}; die Zeichnung hat keine Texte, Sonderzeichen wurden nicht geprüft",
  "{0} písmo {1} mm": "{0} Schrift {1} mm",
  "{0} ploch": "{0} Flächen",
  "{0} ploch > {1}": "{0} Flächen > {1}",

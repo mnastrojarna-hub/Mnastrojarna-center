@@ -198,11 +198,11 @@ async function stahni(p, sel, name) {
 }
 /** N22-03: časový limit z konzole → panel Kolize ukáže pokrytí, Pokračovat dopočítá zbytek, tabulka CSV */
 async function kolize(p, name) {
-  const rows = ['', 'nový díl "Kolo"', 'kolo čelní modul 2 zubů 40 šířka 20 díra 20', 'nová sestava "Mnoho kol"'];
-  for (let i = 0; i < 12; i++) rows.push(`vložit "Kolo" v ${i * 9} ${(i % 3) * 7} ${(i % 4) * 3}${i ? '' : ' ukotvit'}`);
-  await run(p, rows.slice(1).join('\n'));
+  const rows = ['nový díl "Kolo"', 'kolo čelní m 2 z 24 b 10 díra 12', 'nová sestava "Mnoho kol"'];
+  for (let i = 0; i < 8; i++) rows.push(`vložit "Kolo" v ${i * 9} ${(i % 3) * 7} ${(i % 4) * 3}${i ? '' : ' ukotvit'}`);
+  await run(p, rows.join('\n'));
   const out = await konzole(p, 'kolize limit 1');
-  ok(/zkontrolovány jen z|bez výsledku/.test(out), `${name}: limit = ⚠ neúplná kontrola (${out.split('\n').filter((l) => /⚠/.test(l)).join(' ').slice(0, 160)})`);
+  ok(/zkontrolovány jen z/.test(out), `${name}: limit = ⚠ neúplná kontrola (${out.split('\n').filter((l) => /⚠/.test(l)).join(' ').slice(0, 160)})`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   if (!(await p.locator('[data-clash-panel]').first().isVisible().catch(() => false))) await p.getByRole('button', { name: /Kolize/ }).first().click();
   await p.locator('[data-clash-coverage]').waitFor();
@@ -245,18 +245,16 @@ async function pohyb(p, name) {
 }
 /** N21-05 šrafa po zrcadlení myší / dotykem · N21-04 popisek poloměru · N20-03 tisk a Ověřit PDF */
 async function kresleni(p, name) {
-  await run(p, '2d nový "Řez" mm\n2d obdélník 0,0 60,20\n2d šrafa ANSI31 e1');
+  await run(p, '2d nový "Řez" mm\n2d obdélník 0,0 60,20\n2d šrafa vzor ANSI31 měřítko 1 10,10');
   await p.locator('[data-draft-canvas]').waitFor(); await p.waitForTimeout(800);
   await run(p, '2d zoom okno -20,-40 80,40');
   const ents = async () => (await getDoc(p)).draft.entities;
   const h0 = (await ents()).find((e) => /HATCH/i.test(e.type));
   ok(!!h0, `${name}: šrafa založená (${(await ents()).map((e) => e.type).join()})`);
   await run(p, '2d vyber vše');
-  const btn = p.getByRole('button', { name: /^Zrcadlit/ });
-  let hit = false;
-  for (let i = 0; i < (await btn.count()); i++) if (await btn.nth(i).isVisible()) { await btn.nth(i).click(); hit = true; break; }
-  if (!hit && p.phone) { await p.getByRole('button', { name: /Nástroje|Úpravy|Menu/ }).first().click().catch(() => {}); await p.waitForTimeout(400); for (let i = 0; i < (await btn.count()); i++) if (await btn.nth(i).isVisible()) { await btn.nth(i).click(); hit = true; break; } }
-  ok(hit, `${name}: tlačítko Zrcadlit nalezeno v nabídce 2D`);
+  await p.locator('[data-draft-tab]', { hasText: /^Úpravy$/ }).click();
+  const btn = p.locator('[data-draft-workspace]').getByRole('button', { name: /^Zrcadlit/ }).first();
+  await btn.scrollIntoViewIfNeeded(); await btn.click();
   await p.waitForTimeout(400);
   const box = await p.locator('[data-draft-canvas]').boundingBox();
   const scr = async (X, Y) => { const v = JSON.parse(await p.getAttribute('[data-draft-canvas]', 'data-view')); return [box.x + (X - v.cx) * v.scale + v.w / 2, box.y + v.h / 2 - (Y - v.cy) * v.scale]; };
@@ -266,14 +264,17 @@ async function kresleni(p, name) {
   await p.waitForTimeout(500);
   const hs = (await ents()).filter((e) => /HATCH/i.test(e.type));
   ok(hs.length === 2, `${name}: po zrcadlení dvě šrafy (${hs.length}; ${await p.locator('[data-draft-prompt]').first().innerText().catch(() => '')})`);
-  const ys = await p.evaluate(() => String(window.mncad.draft('výpis vše').log ?? JSON.stringify(window.mncad.draft('výpis vše'))));
-  ok(/Plocha: 1200/.test(ys) || (ys.match(/1200/g) || []).length >= 2, `${name}: obě šrafy mají plochu 1200 mm² (${(ys.match(/Plocha[^\n]{0,30}/g) || []).join(' | ').slice(0, 160)})`);
+  await p.screenshot({ path: S + name + '-zrcadlo.png' });
+  const pl = [];
+  for (const h of hs) pl.push((((await run(p, `2d výpis ${h.id}`)).match(/Plocha:\s*([\d.,]+)/) || [])[1] || '?').replace(',', '.'));
+  ok(pl.length === 2 && pl.every((x) => Math.abs(Number(x) - 1200) < 0.01) && /-20/.test(JSON.stringify(hs[1])), `${name}: obě šrafy 1200 mm², zrcadlená leží pod osou (${pl.join(' · ')})`);
   // popisek poloměru, který nesedí k oblouku
   const o = await konzole(p, '2d kružnice 40,60 10\n2d odkaz 50,60 70,75 "R12"');
   ok(/R12|poloměr/i.test(o) && /⚠/.test(o), `${name}: popisek R12 na kružnici R10 = ⚠ (${o.split('\n').filter((l) => /⚠/.test(l)).join(' ').slice(0, 160)})`);
-  await run(p, '2d odstranit poslední'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  for (const z of (await p.getByRole('button', { name: 'Zavřít', exact: true }).all()).reverse()) if (await p.locator('#agent-input').isVisible()) await z.click({ timeout: 1500 }).catch(() => {});
+  await p.waitForTimeout(400); ok(!(await p.locator('#agent-input').isVisible()), `${name}: konzole se zavře tlačítkem Zavřít`);
   // tisk a ověření PDF z panelu
-  await run(p, '2d nový "Příruba" mm\n2d kružnice 0,0 40\n2d text 0,50 5 "Příruba Ø80 – čelo"');
+  await run(p, '2d nový "Příruba" mm\n2d kružnice 0,0 40\n2d text 0,50 5 0 "Příruba Ø80 – čelo"');
   await p.locator('[data-draft-canvas]').waitFor(); await p.waitForTimeout(500);
   if (p.phone) { const t = p.getByRole('button', { name: /Tisk/ }); let done = false; for (let i = 0; i < (await t.count()); i++) if (await t.nth(i).isVisible()) { await t.nth(i).click(); done = true; break; } if (!done) await p.keyboard.press('Control+p'); } else await p.keyboard.press('Control+p');
   await p.locator('[data-plot-panel]').first().waitFor();
@@ -281,28 +282,25 @@ async function kresleni(p, name) {
   await p.locator('[data-plot-verify]').click();
   await p.locator('[data-plot-verified]').waitFor({ timeout: 120000 });
   const v = await p.locator('[data-plot-verified]').innerText();
-  ok(/ověřeno zpětným čtením|v pořádku/.test(v), `${name}: Ověřit PDF (${v.slice(0, 160).replace(/\n/g, ' ')})`);
+  ok(/ověřeno zpětným čtením/.test(v) && /textů 1/.test(v) && /diakritika v pořádku/.test(v), `${name}: Ověřit PDF (${v.slice(0, 160).replace(/\n/g, ' ')})`);
 }
 /** N20-06: chyba ve skriptu → oprava řádku → Pokračovat od řádku N */
 async function pokracovani(p, name) {
   const o = await konzole(p, 'nový díl "Deska"\nkvádr 100 60 12\ndíra 10 skrs v 20 20\nzaoblit 3 hrany svislé');
-  ok(/✗/.test(o), `${name}: chyba na řádku 3 (${o.split('\n').filter((l) => /✗/.test(l))[0]?.slice(0, 120)})`);
+  ok(/✗ řádek 3/.test(o), `${name}: chyba na řádku 3 (${o.split('\n').filter((l) => /✗/.test(l))[0]?.slice(0, 120)})`);
   const c = p.locator('[data-run-continue]');
-  if (!(await c.count())) { // chyba zápisu zastaví celý skript předem – chyba výpočtu nechá bod pro pokračování
-    await konzole(p, 'nový díl "Deska 2"\nkvádr 100 60 12\nzaoblit 80 hrany svislé\nsrazit 1 hrany horní');
-  }
   await c.waitFor({ timeout: 30000 });
   const n = Number(await c.getAttribute('data-run-continue'));
   const tabs = await p.evaluate(() => (window.mncad.documents ? window.mncad.documents().length : -1));
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
-  await ta.fill((await ta.inputValue()).replace('skrs', 'skrz').replace('zaoblit 80', 'zaoblit 5'));
+  await ta.fill((await ta.inputValue()).replace('skrs', 'skrz'));
   ok(await reachable(p, '[data-run-continue]'), `${name}: tlačítko Pokračovat od řádku ${n} je v okně`);
   await p.screenshot({ path: S + name + '-tlacitko.png' });
-  await c.click(); await idle(p);
+  await c.click(); await p.waitForFunction(() => { const t = document.querySelector('[data-agent-output]')?.innerText ?? ''; return !/Probíhá běh/.test(t) && !document.querySelector('[data-run-continue]'); }, null, { timeout: 60000 }); await idle(p);
   const o2 = await p.locator('[data-agent-output]').innerText();
   ok(!/✗/.test(o2), `${name}: pokračování bez chyby (${o2.slice(0, 160).replace(/\n/g, ' ')})`);
   const f = (await getDoc(p)).features.map((x) => x.type);
-  ok(f.filter((t) => t === 'box').length === 1 && f.includes('fillet'), `${name}: řádky před chybou se neopakovaly (${f.join()})`);
+  ok(f.join() === 'box,hole,fillet', `${name}: řádky před chybou se neopakovaly (${f.join()})`);
   ok(tabs < 0 || (await p.evaluate(() => window.mncad.documents().length)) === tabs, `${name}: žádná záložka navíc`);
 }
 /** N22-12: nakupovaný díl – druh, revize a odkaz v poli, připojovací plochy v Porovnat s referencí */
@@ -312,16 +310,17 @@ async function nakup(p, name) {
   const f = S + name + '-ref.step'; await d.saveAs(f);
   // model s jednou dírou jinde
   await run(p, 'nový díl "Motor B"\nkvádr 60 60 40\ndíra 6 skrz v 10 10\ndíra 6 skrz v 45 50\ndruh nakupovaný katalog "M-60"');
-  await run(p, 'porovnat');
   const dlg = p.locator('[data-compare-dialog]');
-  if (!(await dlg.isVisible().catch(() => false))) { await p.keyboard.press('Escape'); await p.getByRole('button', { name: /Porovnat/ }).first().click(); }
+  await p.getByRole('button', { name: 'Nástroje', exact: true }).first().click();
+  const cb = p.getByRole('button', { name: /Porovnat s referencí/ }).first();
+  await cb.scrollIntoViewIfNeeded(); await cb.click();
   await dlg.waitFor();
   await p.locator('[data-compare-file]').setInputFiles(f).catch(async () => { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-compare-file]').click()]); await fc.setFiles(f); });
   await p.waitForTimeout(1500); await idle(p);
   await p.locator('[data-compare-run]').first().click();
   await p.locator('[data-compare-attach]').waitFor({ timeout: 120000 });
   const a = p.locator('[data-compare-attach]'); await a.scrollIntoViewIfNeeded();
-  ok((await a.getAttribute('data-compare-attach')) === 'bad' && /Ø6/.test(await a.innerText()), `${name}: posunutá připojovací díra je vidět (${(await a.innerText()).slice(0, 200).replace(/\n/g, ' ')})`);
+  ok((await a.getAttribute('data-compare-attach')) === 'bad' && /Ø6 osa Z v \[X 50; Y 50\]/.test(await a.innerText()), `${name}: posunutá připojovací díra je vidět (${(await a.innerText()).slice(0, 200).replace(/\n/g, ' ')})`);
 }
 async function web(p, name) {
   await p.goto(BASE + '/strojovy-park', { waitUntil: 'networkidle', timeout: 180000 });

@@ -102,7 +102,7 @@ export async function checkDraftPdf(name: string, data: Uint8Array, pages: PlotP
     out.push({ name: pages[i].name, w: got[i].w, h: got[i].h, ratio: pages[i].ratio, measured: m, texts: got[i].texts.length });
   }
   const list = out.map((p) => tr("„{0}“ {1} × {2} mm, měřítko {3}{4}, textů {5}", p.name, mm(p.w), mm(p.h), p.ratio, p.measured === null ? tr(" (nezměřeno – málo textů)") : "", p.texts)).join("; ");
-  return { ok: !errors.length, errors, pages: out, line: errors.length ? tr("{0} neodpovídá dokumentu: {1}", name, errors.join("; ")) : tr("{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; diakritika v pořádku", name, out.length, list) };
+  return { ok: !errors.length, errors, pages: out, line: errors.length ? tr("{0} neodpovídá dokumentu: {1}", name, errors.join("; ")) : (out.some((p) => p.texts) ? tr("{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; diakritika v pořádku", name, out.length, list) : tr("{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; výkres nemá texty, diakritika se neověřovala", name, out.length, list)) };
 }
 
 /**

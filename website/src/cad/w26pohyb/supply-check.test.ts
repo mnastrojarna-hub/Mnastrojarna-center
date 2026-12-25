@@ -22,7 +22,7 @@ describe("N22-12 připojovací plochy", () => {
     expect(attachOk(attachDiff(M, M, B, B))).toBe(true);
     const moved = attachDiff(M, [z(3, 10, 10), z(3, 50, 30), z(8, 22, 20)], B, B);
     expect(attachOk(moved)).toBe(false);
-    expect(attachLines(moved).join("\n")).toMatch(/shodných 2 z 3.*\n.*chybí nebo jsou jinde: Ø16 osa Z v \[22; 20; 0\]/);
+    expect(attachLines(moved).join("\n")).toMatch(/shodných 2 z 3.*\n.*chybí nebo jsou jinde: Ø16 osa Z v \[X 22; Y 20\]/);
     // dodavatel má díl pootočený o 180° kolem Z: (x, y) → (60 − x, 40 − y)
     const turned = attachDiff(M, M.map((c) => z(c.r, 60 - c.p[0], 40 - c.p[1])), B, B);
     expect(turned.rotated).toEqual([0, 0, 180]);
@@ -46,7 +46,7 @@ describe("N22-12 se skutečným jádrem", () => {
     const bad = await run(10, 'druh nakupovaný katalog "K-12"');
     const codes = (r: typeof bad) => r.entries.map((e) => e.code);
     expect(codes(bad), texts(bad).join("\n")).toContain("supply.mismatch");
-    expect(texts(bad).join("\n")).toMatch(/Ø6 osa Z v \[12; 10/);
+    expect(texts(bad).join("\n")).toMatch(/Ø6 osa Z v \[X 12; Y 10/);
     expect(texts(bad).join("\n")).toMatch(/chybí: výrobce, revize modelu, odkaz/);
     const ok = await run(12, full);
     expect(codes(ok).filter((c) => c?.startsWith("supply.")), texts(ok).join("\n")).toEqual([]);

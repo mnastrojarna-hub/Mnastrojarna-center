@@ -94,7 +94,12 @@ export function attachDiff(model: readonly Cyl[], ref: readonly Cyl[], mBox: Box
 export const attachOk = (a: AttachDiff, tol = 0.1): boolean => !a.missing.length && !a.extra.length && a.size.every((v) => Math.abs(v) <= tol);
 
 const n = (v: number) => String(Math.round(v * 1e3) / 1e3 + 0).replace(".", ",");
-const cyl = (c: Cyl) => tr("Ø{0} osa {1} v [{2}]", n(2 * c.r), Math.abs(c.d[0]) > 0.999 ? "X" : Math.abs(c.d[1]) > 0.999 ? "Y" : Math.abs(c.d[2]) > 0.999 ? "Z" : `(${c.d.map(n).join("; ")})`, c.p.map(n).join("; "));
+/** osa a její poloha; souřadnice podél osy se nepíše (bod osy leží i mimo díl – „50; 50; 43“ u dílu vysokého 40 mátlo) */
+const cyl = (c: Cyl) => {
+  const k = c.d.findIndex((v) => Math.abs(v) > 0.999);
+  const at = c.p.map((v, i) => `${"XYZ"[i]} ${n(v)}`).filter((_, i) => i !== k).join("; ");
+  return tr("Ø{0} osa {1} v [{2}]", n(2 * c.r), k >= 0 ? "XYZ"[k] : `(${c.d.map(n).join("; ")})`, at);
+};
 const some = (l: readonly Cyl[]) => l.slice(0, 4).map(cyl).join(", ") + (l.length > 4 ? ` … (${l.length})` : "");
 
 /** řádky zprávy porovnání: připojovací plochy, obálka, natočení */

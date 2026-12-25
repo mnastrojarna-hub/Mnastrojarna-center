@@ -25,6 +25,12 @@ describe("N20-03 ověření PDF 2D dokumentu", () => {
     expect(v!.text).toMatch(/„Přehled“ (297 × 210|210 × 297) mm/);
     expect(v!.text).toMatch(/diakritika v pořádku/);
   }, 120_000);
+  it("výkres bez textů netvrdí, že je diakritika v pořádku", async () => {
+    const { r } = await run(['2d nový "Kruh" mm', "2d kružnice 0,0 40", "2d tisk", "2d ověřit-pdf"]);
+    const t = r.entries.map((e) => e.text).join("\n");
+    expect(t).toMatch(/nemá texty, diakritika se neověřovala/);
+    expect(t).not.toMatch(/diakritika v pořádku/);
+  }, 120_000);
   it("`2d ověřit-pdf` po tisku i s volbami; bez tisku výkres ověřit poradí tisk", async () => {
     const { r, ws } = await run([...DOC, "2d tisk rozvržení Výroba", "2d ověřit-pdf", "2d ověřit-pdf vše"]);
     expect(r.entries.filter((e) => e.code === "drawing.output-verified"), texts(r).join("\n")).toHaveLength(2);

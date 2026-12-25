@@ -13,4 +13,6 @@ export async function restorePoint(ws: Workspace, at: { doc: CadDoc; tab: string
   if (made && ws.claimTab) await ws.claimTab(id, made.origin!);
   else if (!open.find((t) => t.id === id)?.active) await ws.activate(id);
   ws.commit(at.doc);
+  // aplikace zapisuje do stavu Reactu – bez počkání by první příkaz zbytku skriptu vzal dokument před návratem ke kontrolnímu bodu
+  await ws.settle?.();
 }

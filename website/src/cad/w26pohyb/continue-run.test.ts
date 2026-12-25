@@ -54,6 +54,24 @@ describe("N20-06 pokračování od chyby", () => {
     expect(good.lines).toEqual([4, 5]);
     expect(ws.present().features.map((f) => f.type)).toEqual(["box", "fillet", "hole"]);
   }, 60_000);
+  it("zápis, který se projeví až po vykreslení (aplikace): zbytek skriptu navazuje na kontrolní bod, ne na stav po chybě", async () => {
+    class Lazy extends MemoryWorkspace {
+      private next: Parameters<MemoryWorkspace["commit"]>[0] | null = null;
+      override commit(d: Parameters<MemoryWorkspace["commit"]>[0]) {
+        this.next = d;
+      }
+      async settle() {
+        if (this.next) super.commit(this.next);
+        this.next = null;
+      }
+    }
+    const ws = new Lazy();
+    await run(ws, ["kvádr 100 60 12", "díra 10 skrs v 20 20", "zaoblit 3 hrany svislé"].join("\n"));
+    await ws.settle();
+    await run(ws, ["kvádr 100 60 12", "díra 10 skrz v 20 20", "zaoblit 3 hrany svislé"].join("\n"), true);
+    await ws.settle();
+    expect(ws.present().features.map((f) => f.type)).toEqual(["box", "hole", "fillet"]);
+  }, 60_000);
   it("změněný řádek před chybou pokračování odmítne a řádek pojmenuje; hotový běh nemá odkud pokračovat", async () => {
     const ws = new MemoryWorkspace();
     await run(ws, ['nový díl "A"', "kvádr 30 30 10", "díraa 5"].join("\n"));
