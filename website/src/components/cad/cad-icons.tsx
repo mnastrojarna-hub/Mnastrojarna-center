@@ -1,4 +1,5 @@
 import { EXTRA_ICONS } from "./ext/icons";
+import { drawIcon, registerIconSet, type IconRequest } from "./icon-set";
 /** Ikony nástrojů CAD (vlastní, technický styl). */
 const P: Record<string, React.ReactNode> = {
   sketch: (<><rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="2 2" /><path d="M7 16l4-8 3 5 2-3 2 6" /></>),
@@ -154,6 +155,11 @@ export type Tone = keyof typeof TONE;
  * Ikona nástroje. S `tone` se kreslí dvoubarevně: obrys v barvě kategorie + jemná výplň.
  */
 export function CadIcon({ name, className = "h-5 w-5", tone }: { name: CadIconName; className?: string; tone?: Tone }) {
+  return drawIcon({ name, className, tone });
+}
+
+/** Dosavadní čárová sada (záloha pro ikony, které jiná sada nemá). */
+function lineIcon({ name, className, tone }: IconRequest) {
   const body = (P as Record<string, React.ReactNode>)[name] ?? EXTRA_ICONS[name] ?? P.cube;
   if (!tone) {
     return (
@@ -174,3 +180,4 @@ export function CadIcon({ name, className = "h-5 w-5", tone }: { name: CadIconNa
     </svg>
   );
 }
+registerIconSet({ id: "line", draw: lineIcon });
