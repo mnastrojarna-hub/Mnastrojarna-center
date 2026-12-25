@@ -1,4 +1,5 @@
 import { EXTRA_ICONS } from "./ext/icons";
+import { registerIconsB } from "./icons-b";
 import { drawIcon, registerIconSet, type IconRequest } from "./icon-set";
 /** Ikony nástrojů CAD (vlastní, technický styl). */
 const P: Record<string, React.ReactNode> = {
@@ -183,3 +184,4 @@ function lineIcon({ name, className, tone }: IconRequest) {
   );
 }
 registerIconSet({ id: "line", draw: lineIcon });
+registerIconsB((name) => name in P || name in EXTRA_ICONS);

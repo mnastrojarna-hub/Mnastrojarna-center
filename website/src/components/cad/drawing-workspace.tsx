@@ -41,6 +41,7 @@ import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawi
 import type { SmartDims } from "@/cad/drawing-dims";
 import { DWG_VERSIONS, type DwgVersion } from "@/cad/formats/dwg-versions";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type GdtSymbol, type PlaneName, type Vec2, type Vec3 } from "@/cad/types";
+import { CadIcon, type CadIconName } from "./cad-icons";
 import { cn } from "@/lib/cn";
 import { ShareCta } from "./share-cta";
 import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
@@ -117,16 +118,19 @@ type AnnTool = "dim" | "note" | "roughness" | "gdt" | "datum" | "text" | "detail
 type DimKind = "auto" | "aligned" | "horizontal" | "vertical";
 /** kóta kružnice / oblouku: auto = kružnice průměrem, oblouk poloměrem */
 type CircKind = "auto" | "diameter" | "radius";
-const ANN_TOOLS: { id: AnnTool; label: string; kbd: string; hint: string }[] = [
-  { id: "dim", label: tr("Kóta"), kbd: "D", hint: `${tr("kružnice → Ø / R, hrana → délka, 2 hrany → úhel")} · ${tr("2 body + umístění kótovací čáry")}` },
-  { id: "note", label: tr("Poznámka"), kbd: "N", hint: tr("odkazová čára + text") },
-  { id: "roughness", label: tr("Drsnost"), kbd: "R", hint: tr("značka ISO 1302 na povrch") },
-  { id: "gdt", label: tr("Geom. tolerance"), kbd: "G", hint: tr("rámeček ISO 1101 s odkazem") },
-  { id: "datum", label: tr("Základna"), kbd: "B", hint: tr("A, B, C…") },
-  { id: "text", label: tr("Text"), kbd: "T", hint: tr("volný text na listu") },
-  { id: "detail", label: tr("Detail"), kbd: "L", hint: tr("detailní pohled: střed, poloměr, umístění") },
-  { id: "cmark", label: tr("Značka středu"), kbd: "M", hint: tr("klik na oblouk nebo kružnici – kříž os svázaný se středem (R16)") },
+const ANN_TOOLS: { id: AnnTool; icon: CadIconName; label: string; kbd: string; hint: string }[] = [
+  { id: "dim", icon: "dimension", label: tr("Kóta"), kbd: "D", hint: `${tr("kružnice → Ø / R, hrana → délka, 2 hrany → úhel")} · ${tr("2 body + umístění kótovací čáry")}` },
+  { id: "note", icon: "leader", label: tr("Poznámka"), kbd: "N", hint: tr("odkazová čára + text") },
+  { id: "roughness", icon: "roughness", label: tr("Drsnost"), kbd: "R", hint: tr("značka ISO 1302 na povrch") },
+  { id: "gdt", icon: "gdt", label: tr("Geom. tolerance"), kbd: "G", hint: tr("rámeček ISO 1101 s odkazem") },
+  { id: "datum", icon: "datumFeature", label: tr("Základna"), kbd: "B", hint: tr("A, B, C…") },
+  { id: "text", icon: "text-line", label: tr("Text"), kbd: "T", hint: tr("volný text na listu") },
+  { id: "detail", icon: "detail", label: tr("Detail"), kbd: "L", hint: tr("detailní pohled: střed, poloměr, umístění") },
+  { id: "cmark", icon: "center-mark", label: tr("Značka středu"), kbd: "M", hint: tr("klik na oblouk nebo kružnici – kříž os svázaný se středem (R16)") },
 ];
+/** UI26-02: každá volba druhu kóty má vlastní kresbu */
+const DIM_ICON: Record<DimKind, CadIconName> = { auto: "dimAuto", aligned: "dim-aligned", horizontal: "dim-h", vertical: "dim-v" };
+const CIRC_ICON: Record<CircKind, CadIconName> = { auto: "dimAuto", diameter: "dim-diameter", radius: "dim-radius" };
 /** nástroje, které se po jednom vložení vypnou (kóty a detaily zůstávají aktivní pro sérii) */
 const ONE_SHOT = new Set<DrawingAnnotation["type"]>(["text", "note", "roughness", "gdt", "datum"]);
 const ANN_LABEL: Record<DrawingAnnotation["type"], string> = { dim: tr("Kóta"), note: tr("Poznámka"), roughness: tr("Drsnost"), gdt: tr("Tolerance"), datum: tr("Základna"), text: tr("Text"), callout: tr("Popis"), centerline: tr("Osa") };
@@ -1560,6 +1564,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                     }}
                     className={cn("w-full rounded-md border px-1 py-1.5 text-[11.5px] leading-tight", annTool === t.id ? "border-brand bg-brand/10 font-semibold text-brand" : "border-ink-700/15 hover:bg-steel-100")}
                   >
+                    <CadIcon name={t.icon} className="mx-auto mb-0.5 h-10 w-10" />
                     {t.label}
                   </button>
                 </TipBox>
@@ -1570,6 +1575,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                 <div className="mt-2 flex rounded-md bg-steel-100 p-0.5" title={tr("Druh délkové kóty (2 body, hrana)")}>
                   {(["auto", "aligned", "horizontal", "vertical"] as DimKind[]).map((k) => (
                     <button key={k} type="button" onClick={() => setDimKind(k)} className={cn("flex-1 rounded px-1 py-0.5 text-[11px]", dimKind === k ? "bg-white shadow-sm" : "text-ink-700/60")}>
+                      <CadIcon name={DIM_ICON[k]} className="mx-auto h-9 w-9" />
                       {k === "auto" ? tr("Auto") : k === "aligned" ? tr("Šikmá") : k === "horizontal" ? tr("Vodor.") : tr("Svislá")}
                     </button>
                   ))}
@@ -1579,6 +1585,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                   <div className="flex flex-1 rounded-md bg-steel-100 p-0.5" title={tr("Kóta kružnice / oblouku: Auto = kružnice průměrem Ø, oblouk poloměrem R; Shift při kliknutí volbu obrátí")}>
                     {(["auto", "diameter", "radius"] as CircKind[]).map((k) => (
                       <button key={k} type="button" onClick={() => setCircKind(k)} className={cn("flex-1 rounded px-1 py-0.5 text-[11px]", circKind === k ? "bg-white shadow-sm" : "text-ink-700/60")}>
+                        <CadIcon name={CIRC_ICON[k]} className="mx-auto h-9 w-9" />
                         {k === "auto" ? tr("Auto") : k === "diameter" ? tr("Ø průměr") : tr("R poloměr")}
                       </button>
                     ))}

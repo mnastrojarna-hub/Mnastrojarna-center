@@ -239,7 +239,7 @@ registerExt({
   ext: "adv.chamfer2",
   legacy: tr("Totéž umí vestavěné Sražení, druh D1 × D2 nebo D × úhel."),
   label: tr("Sražení D1×D2 / D×úhel"),
-  icon: "adv-chamfer2",
+  icon: "chamfer2",
   tone: "feature",
   tab: "create",
   group: "Pokročilé úpravy",
@@ -1019,7 +1019,7 @@ registerExt({
 registerExt({
   ext: "adv.combineTool",
   label: tr("Znovu použít nástroj"),
-  icon: "adv-combine",
+  icon: "combineTool",
   tone: "feature",
   tab: "create",
   group: "Pole a kopie",

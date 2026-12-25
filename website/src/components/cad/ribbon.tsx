@@ -14,6 +14,8 @@ export type RItem = {
   id: string;
   label: string;
   icon: CadIconName;
+  /** vzorek barvy místo obrázku (nabídky barev a pozadí) */
+  swatch?: string;
   tone?: Tone;
   onClick?: () => void;
   active?: boolean;
@@ -35,7 +37,7 @@ export type RItem = {
   vkey?: string;
 };
 export type RMenuEntry = RItem | { divider: true; label?: string };
-/** Skupina pásu: první `big` položek jsou velká tlačítka, zbytek malá ve sloupcích po třech. */
+/** Skupina pásu: první `big` položek jsou velká tlačítka (ikona 48 px), zbytek vedlejší (32 px) ve sloupcích po dvou. */
 export type RGroup = { label: string; big?: number; items: RItem[] };
 
 /** Údaje mikronávodu tlačítka (src/cad/help/tips.ts) v daném kontextu. */
@@ -44,9 +46,9 @@ const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => 
 /**
  * Pás karet (ribbon) – velká a malá tlačítka, rozbalovací nabídky, popisky skupin.
  *
- * Když se pás do šířky okna nevejde (karta Skica při 1430 px), zhušťuje se sám: nejdřív malá tlačítka bez pevné šířky,
- * potom malá tlačítka jen s ikonou (popisek zůstává v bublině). Teprve když nestačí ani to, objeví se po stranách šipky
- * pro posun (místo vodorovného posuvníku, který skupiny ořezával); posouvat lze i kolečkem myši.
+ * UI26-02 (přání majitele): ikony se nikdy nezmenšují ani nezalamují – hlavní příkazy 48 px, vedlejší 32 px (Nastavení → Zobrazení je
+ * umí ještě zvětšit). Co se nevejde, je za okrajem: pás se posouvá kolečkem, tažením myší, prstem, šipkami na klávesnici a viditelnými
+ * šipkami na krajích; právě spuštěný příkaz se posune do záběru.
  *
  * `ctx` = karta pásu (create, sketch, asm…) – kontext mikronávodů u tlačítek (viz micro-tip.tsx).
  */
@@ -54,10 +56,10 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
   const last = useSyncExternalStore(onVariants, lastVariants, lastVariants);
   const groups = useMemo(() => collapseGroups(source, families ?? ctx, last), [source, families, ctx, last]);
   const ref = useRef<HTMLDivElement>(null);
-  /** hustota: 0 = plná, 1 = malá tlačítka bez pevné šířky, 2 = malá tlačítka jen ikonou */
-  const [level, setLevel] = useState<0 | 1 | 2>(0);
   const [edge, setEdge] = useState({ left: false, right: false });
   const key = groups.map((g) => `${g.label}:${g.items.length}`).join("|");
+  const activeIds = groups.flatMap((g) => g.items.filter((x) => x.active).map((x) => x.split?.key ?? x.id));
+  const seen = useRef<{ key: string; ids: string[] }>({ key: "", ids: [] });
   const measureEdges = () => {
     const el = ref.current;
     if (!el) return;
@@ -65,63 +67,109 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
     const rightMore = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
     setEdge((e) => (e.left === left && e.right === rightMore ? e : { left, right: rightMore }));
   };
-  // jiná karta / jiné skupiny → znovu od plné hustoty (a bublina mikronávodu pryč)
-  useLayoutEffect(() => setLevel(0), [key]);
   useEffect(() => hideTip(), [key, ctx]);
-  // po každém vykreslení: nevejde-li se obsah, zhustit (nejvýš na úroveň 2) – ještě před vykreslením na obrazovku
+  // jiná karta začíná vlevo; nově zapnutý příkaz se posune do záběru (na téže kartě)
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (el.scrollWidth > el.clientWidth + 1 && level < 2) setLevel((level + 1) as 1 | 2);
-    else measureEdges();
+    const was = seen.current;
+    const tab = `${ctx}`;
+    if (was.key !== tab) el.scrollLeft = 0;
+    const now = was.key === tab ? activeIds.find((x) => !was.ids.includes(x)) : undefined;
+    seen.current = { key: tab, ids: activeIds };
+    if (now) reveal(el, el.querySelector(`[data-cmd="${CSS.escape(now)}"]`));
+    measureEdges();
   });
-  // změna šířky okna → přeměřit od plné hustoty
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    let w = el.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (Math.abs(el.clientWidth - w) < 2) return;
-      w = el.clientWidth;
-      setLevel(0);
-    });
+    const ro = new ResizeObserver(measureEdges);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // tažení pásu myší; klik po tažení se nepočítá
+  const drag = useRef<{ x: number; left: number; on: boolean } | null>(null);
+  const onDown = (e: React.PointerEvent) => {
+    const el = ref.current;
+    if (!el || e.pointerType !== "mouse" || e.button !== 0 || el.scrollWidth <= el.clientWidth || !el.contains(e.target as Node)) return;
+    drag.current = { x: e.clientX, left: el.scrollLeft, on: false };
+    const move = (m: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      if (!d.on && Math.abs(m.clientX - d.x) < 8) return;
+      if (!d.on) hideTip();
+      d.on = true;
+      el.scrollLeft = d.left - (m.clientX - d.x);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      setTimeout(() => (drag.current = null), 0);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+  // klávesnice: ← → další tlačítko, Home / End kraje
+  const onKey = (e: React.KeyboardEvent) => {
+    const el = ref.current;
+    const t = e.target as HTMLElement;
+    if (!el?.contains(t) || t.tagName !== "BUTTON" || e.altKey || e.ctrlKey || e.metaKey) return;
+    const step = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[e.key];
+    if (step === undefined) return;
+    const l = [...el.querySelectorAll<HTMLElement>("button:not(:disabled):not([data-variants-open])")];
+    if (!l.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = l.indexOf(t);
+    const n = l[step === -Infinity ? 0 : step === Infinity ? l.length - 1 : Math.max(0, Math.min(l.length - 1, i + step))];
+    n.focus({ preventScroll: true });
+    reveal(el, n);
+  };
   const scrollBy = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, ref.current.clientWidth * 0.6), behavior: "smooth" });
   return (
-    <div className="relative shrink-0" data-ribbon data-ribbon-density={level} data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
+    <div className="relative shrink-0" data-ribbon data-ribbon-full={source.reduce((a, g) => a + g.items.length, 0)}>
       <div
         ref={ref}
         onScroll={measureEdges}
+        onPointerDown={onDown}
+        onKeyDown={onKey}
+        onFocus={(e) => e.target.matches(":focus-visible") && reveal(e.currentTarget, e.target)}
+        onClickCapture={(e) => {
+          if (!drag.current?.on) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onDragStart={(e) => e.preventDefault()}
         onWheel={(e) => {
           // kolečko myši posouvá pás vodorovně (svislý posun pás nemá)
           const el = ref.current;
           if (el && el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) el.scrollLeft += e.deltaY;
         }}
-        className="flex h-[108px] items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#d5dbe2] bg-gradient-to-b from-[#fbfcfd] to-[#eef2f6] px-1 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
+        className="flex items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#d5dbe2] bg-gradient-to-b from-[#fbfcfd] to-[#eef2f6] px-1 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
       >
         {groups.map((g) => {
           const big = g.items.slice(0, g.big ?? g.items.length);
           const small = g.items.slice(g.big ?? g.items.length);
           const cols: RItem[][] = [];
-          for (let i = 0; i < small.length; i += 3) cols.push(small.slice(i, i + 3));
+          for (let i = 0; i < small.length; i += 2) cols.push(small.slice(i, i + 2));
           return (
-            <div key={g.label} data-ribbon-group={g.label} className="flex shrink-0 flex-col border-r border-[#d5dbe2] px-1.5 pt-1.5 last:border-r-0">
-              <div className="flex flex-1 items-start gap-0.5">
+            <div key={g.label} data-ribbon-group={g.label} className="flex shrink-0 select-none flex-col border-r border-[#d5dbe2] px-2 pt-1.5 last:border-r-0">
+              <div className="flex flex-1 items-start gap-1">
                 {big.map((it) => (
                   <RibbonBtn key={it.split?.key ?? it.id} it={it} ctx={ctx} big />
                 ))}
                 {cols.map((c, i) => (
-                  <div key={i} className="flex flex-col gap-px">
+                  <div key={i} className="flex flex-col gap-0.5">
                     {c.map((it) => (
-                      <RibbonBtn key={it.split?.key ?? it.id} it={it} level={level} ctx={ctx} />
+                      <RibbonBtn key={it.split?.key ?? it.id} it={it} ctx={ctx} />
                     ))}
                   </div>
                 ))}
               </div>
               {/* název skupiny (Skica, Tvar, Vazby, Kóty…) – čitelný, ne jen šedá drobná poznámka */}
-              <p className="mt-0.5 whitespace-nowrap border-t border-[#d5dbe2]/80 pb-1 pt-1 text-center text-[12px] font-semibold tracking-wide text-[#3f4a57]">{g.label}</p>
+              <p className="mt-0.5 whitespace-nowrap border-t border-[#d5dbe2]/80 pb-1 pt-1 text-center text-[13px] font-semibold tracking-wide text-[#3f4a57]">{g.label}</p>
             </div>
           );
         })}
@@ -129,18 +177,28 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
         {right}
       </div>
       {edge.left && (
-        <button type="button" data-ribbon-scroll="left" aria-label={tr("Posunout pás karet doleva")} title={tr("Posunout pás karet doleva")} onClick={() => scrollBy(-1)} className="absolute inset-y-0 left-0 z-10 flex w-6 items-center justify-center border-r border-[#d5dbe2] bg-gradient-to-r from-[#eef2f6] to-[#eef2f6]/85 text-[#3f4a57] hover:text-brand">
+        <button type="button" data-ribbon-scroll="left" aria-label={tr("Posunout pás karet doleva")} title={tr("Posunout pás karet doleva")} onClick={() => scrollBy(-1)} className="absolute inset-y-0 left-0 z-10 flex w-10 items-center justify-center border-r border-[#b9c4d0] bg-[#e6ecf3]/95 text-[34px] leading-none text-[#26303b] shadow-[0_0_14px_rgba(15,23,42,.28)] transition hover:bg-white hover:text-brand active:scale-95 [@media(pointer:coarse)]:w-12">
           ‹
         </button>
       )}
       {edge.right && (
-        <button type="button" data-ribbon-scroll="right" aria-label={tr("Posunout pás karet doprava")} title={tr("Posunout pás karet doprava")} onClick={() => scrollBy(1)} className="absolute inset-y-0 right-0 z-10 flex w-6 items-center justify-center border-l border-[#d5dbe2] bg-gradient-to-l from-[#eef2f6] to-[#eef2f6]/85 text-[#3f4a57] hover:text-brand">
+        <button type="button" data-ribbon-scroll="right" aria-label={tr("Posunout pás karet doprava")} title={tr("Posunout pás karet doprava")} onClick={() => scrollBy(1)} className="absolute inset-y-0 right-0 z-10 flex w-10 items-center justify-center border-l border-[#b9c4d0] bg-[#e6ecf3]/95 text-[34px] leading-none text-[#26303b] shadow-[0_0_14px_rgba(15,23,42,.28)] transition hover:bg-white hover:text-brand active:scale-95 [@media(pointer:coarse)]:w-12">
           ›
         </button>
       )}
       <MicroTipLayer />
     </div>
   );
+}
+
+/** Posune pás jen vodorovně tak, aby prvek nebyl za okrajem ani pod krajní šipkou. */
+function reveal(el: HTMLElement, t: Element | null | undefined) {
+  if (!t) return;
+  const a = el.getBoundingClientRect();
+  const b = t.getBoundingClientRect();
+  const pad = 56;
+  if (b.left < a.left + pad) el.scrollBy({ left: b.left - a.left - pad });
+  else if (b.right > a.right - pad) el.scrollBy({ left: b.right - a.right + pad });
 }
 
 function useMenu() {
@@ -169,7 +227,7 @@ const HOLD = 500;
  * Tlačítko pásu (velké / malé). U skupiny podobných funkcí (`it.split`) spustí klik naposledy použitou variantu; ostatní
  * rozbalí šipka, podržení, pravé tlačítko, na klávesnici šipka dolů (nebo Alt+šipka dolů).
  */
-function RibbonBtn({ it, level = 0, ctx, big }: { it: RItem; level?: 0 | 1 | 2; ctx?: string; big?: boolean }) {
+function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean }) {
   const m = useMenu();
   const [byKey, setByKey] = useState(false);
   const t = useMicroTip(tipSpec(it, ctx));
@@ -223,7 +281,7 @@ function RibbonBtn({ it, level = 0, ctx, big }: { it: RItem; level?: 0 | 1 | 2; 
   useEffect(() => stop, []);
   const moreLabel = sp ? tr("Další varianty: {0}", sp.label) : "";
   return (
-    <div ref={m.ref} data-variants={sp?.key} className={cn("relative flex [-webkit-touch-callout:none]", sp && "rounded-md hover:bg-[#e3e9f0]/60")}>
+    <div ref={m.ref} data-variants={sp?.key} data-cmd={sp?.key ?? it.id} className={cn("relative flex [-webkit-touch-callout:none]", sp && "rounded-md hover:bg-[#e3e9f0]/60")}>
       <div className="min-w-0 flex-1" {...wrap}>
         <button
           type="button"
@@ -239,24 +297,23 @@ function RibbonBtn({ it, level = 0, ctx, big }: { it: RItem; level?: 0 | 1 | 2; 
             }
           }}
           className={cn(
-            "transition disabled:pointer-events-none disabled:opacity-35",
+            "group/btn rounded-md transition active:scale-[.97] disabled:pointer-events-none disabled:opacity-40 disabled:grayscale motion-reduce:transform-none",
             big
-              ? cn("flex h-[70px] flex-col items-center justify-start gap-1 rounded-md px-1 pt-1.5 text-[12.5px] font-medium leading-[1.15] text-[#26303b]", sp ? "w-[64px]" : "w-[72px]")
-              : cn("flex h-[23px] w-full items-center gap-1.5 whitespace-nowrap rounded px-1.5 text-left text-[12.5px] text-[#26303b]", level === 0 ? "min-w-[110px]" : "min-w-0"),
-            it.active ? "bg-[#fde3e1] ring-1 ring-brand/40" : "hover:bg-[#e3e9f0]",
+              ? "flex h-[calc(var(--ri-big)+var(--ri-font)*2.4+12px)] w-max min-w-[calc(var(--ri-big)+32px)] max-w-[calc(var(--ri-big)+72px)] flex-col items-center gap-0.5 px-1.5 pt-1.5 text-[length:var(--ri-font)] font-medium leading-[1.15] text-[#26303b]"
+              : "flex h-[calc((var(--ri-big)+var(--ri-font)*2.4+10px)/2)] w-full items-center gap-2 whitespace-nowrap px-1.5 text-left text-[length:var(--ri-font)] text-[#26303b] [@media(pointer:coarse)]:min-h-[48px]",
+            it.active ? "bg-[#fde3e1] ring-2 ring-brand/60" : "hover:bg-[#dfe7f0]",
           )}
         >
-          <CadIcon name={it.icon} tone={it.tone} className={big ? "h-7 w-7" : "h-4 w-4 shrink-0"} />
+          <CadIcon name={it.icon} tone={it.tone} className={cn("shrink-0 transition-transform duration-150 motion-safe:group-hover/btn:-translate-y-0.5 motion-safe:group-hover/btn:scale-105", big ? "h-[var(--ri-big)] w-[var(--ri-big)]" : "h-[var(--ri-small)] w-[var(--ri-small)]")} />
           {big ? (
             <span className="line-clamp-2 max-w-full text-center">
               {it.label}
-              {it.menu && !sp && <span className="ml-0.5 inline-block text-[8px] text-[#6b7785]">▼</span>}
+              {it.menu && !sp && <span className="ml-0.5 inline-block text-[10px] text-[#4b5866]">▼</span>}
             </span>
           ) : (
             <>
-              {/* při nejvyšší hustotě zůstává jen ikona; název je v bublině a pro čtečky obrazovky */}
-              <span className={level === 2 ? "sr-only" : "flex-1"}>{it.label}</span>
-              {it.menu && !sp && <span className="text-[8px] text-[#6b7785]">▼</span>}
+              <span className="flex-1">{it.label}</span>
+              {it.menu && !sp && <span className="text-[10px] text-[#4b5866]">▼</span>}
             </>
           )}
         </button>
@@ -271,7 +328,7 @@ function RibbonBtn({ it, level = 0, ctx, big }: { it: RItem; level?: 0 | 1 | 2; 
           title={moreLabel}
           disabled={allOff}
           onClick={(e) => (m.open ? m.setOpen(false) : openMenu(e.detail === 0))}
-          className={cn("flex shrink-0 items-center justify-center rounded text-[8px] text-[#6b7785] hover:bg-[#d3dce6] hover:text-[#26303b] disabled:opacity-35 [@media(pointer:coarse)]:w-7", big ? "h-[70px] w-[14px]" : "h-[23px] w-[14px]")}
+          className="flex w-5 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-9"
         >
           ▼
         </button>
@@ -291,7 +348,7 @@ export function Dropdown({ entries, close, className, anchor, tipCtx, describe, 
   const list = entries.map((e, i) =>
     "divider" in e ? (
       <div key={i} className="my-1 border-t border-[#e6eaef]">
-        {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6b7785]">{e.label}</p>}
+        {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#5b6776]">{e.label}</p>}
       </div>
     ) : (
       <MenuEntry key={e.vkey ?? e.id} e={e} close={keepOpen ? () => undefined : close} tipCtx={tipCtx} describe={describe} />
@@ -322,14 +379,14 @@ function MenuEntry({ e, close, tipCtx, describe }: { e: RItem; close: () => void
         close();
         e.onClick?.();
       }}
-      className={cn("flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[12.5px] text-[#26303b] hover:bg-[#eaf0f6] disabled:opacity-40", t.on && "disabled:pointer-events-none", e.active && "font-semibold text-brand")}
+      className={cn("flex min-h-[40px] w-full items-center gap-2.5 px-3 py-1 text-left text-[13.5px] text-[#26303b] hover:bg-[#e3ebf4] disabled:opacity-40", t.on && "disabled:pointer-events-none", e.active && "font-semibold text-brand")}
     >
-      <CadIcon name={e.icon} tone={e.tone} className={cn("shrink-0", what ? "h-5 w-5" : "h-4 w-4")} />
+      {e.swatch ? <span aria-hidden className="h-[var(--ri-small)] w-[var(--ri-small)] shrink-0 rounded-md border border-[#8a95a3]" style={{ background: e.swatch }} /> : <CadIcon name={e.icon} tone={e.tone} className="h-[var(--ri-small)] w-[var(--ri-small)] shrink-0" />}
       <span className="min-w-0 flex-1">
         <span className="block">{e.label}</span>
-        {what && <span className="block max-w-[300px] truncate text-[11px] font-normal text-[#6b7785]">{what}</span>}
+        {what && <span className="block max-w-[300px] truncate text-[12px] font-normal text-[#5b6776]">{what}</span>}
       </span>
-      {e.kbd && <span className="font-mono text-[10px] text-[#8a95a3]">{e.kbd}</span>}
+      {e.kbd && <span className="font-mono text-[11px] text-[#5b6776]">{e.kbd}</span>}
     </button>
   );
   if (!t.on) return btn;
@@ -430,7 +487,7 @@ export function ContextMenu({ x, y, entries, close }: { x: number; y: number; en
     const el = ref.current;
     if (el) {
       const r = el.getBoundingClientRect();
-      setPos({ x: Math.min(x, window.innerWidth - r.width - 8), y: Math.min(y, window.innerHeight - r.height - 8) });
+      setPos({ x: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)), y: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) });
     }
     const off = (e: Event) => {
       if (!ref.current?.contains(e.target as Node)) close();
@@ -444,11 +501,11 @@ export function ContextMenu({ x, y, entries, close }: { x: number; y: number; en
     };
     window.addEventListener("pointerdown", off);
     window.addEventListener("keydown", esc, true);
-    window.addEventListener("wheel", close, { passive: true });
+    window.addEventListener("wheel", off, { passive: true });
     return () => {
       window.removeEventListener("pointerdown", off);
       window.removeEventListener("keydown", esc, true);
-      window.removeEventListener("wheel", close);
+      window.removeEventListener("wheel", off);
     };
   }, [x, y, close]);
   return (
@@ -458,7 +515,7 @@ export function ContextMenu({ x, y, entries, close }: { x: number; y: number; en
       style={{ left: pos.x, top: pos.y }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <Dropdown entries={entries} close={close} className="relative left-auto top-auto mt-0" />
+      <Dropdown entries={entries} close={close} className="relative left-auto top-auto mt-0 max-h-[calc(100vh-16px)] overflow-y-auto overscroll-contain" />
     </div>
   );
 }
@@ -476,9 +533,9 @@ function HudBtn({ it, onClose }: { it: RItem; onClose: () => void }) {
           onClose();
           it.onClick?.();
         }}
-        className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[12.5px] text-[#26303b] hover:bg-[#e3e9f0]"
+        className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] [@media(pointer:coarse)]:h-12 [@media(pointer:coarse)]:min-w-[48px] text-[#26303b] hover:bg-[#e3e9f0]"
       >
-        <CadIcon name={it.icon} tone={it.tone} className="h-5 w-5" />
+        <CadIcon name={it.icon} tone={it.tone} className="h-[var(--ri-small)] w-[var(--ri-small)] shrink-0" />
         <span className="hidden sm:inline">{it.label}</span>
       </button>
     </div>
@@ -511,7 +568,7 @@ export function HudBar({ x, y, entries, onMore, onClose, max = 4 }: { x: number;
       {items.map((it) => (
         <HudBtn key={it.id} it={it} onClose={onClose} />
       ))}
-      <button type="button" title={tr("Další příkazy (pravé tlačítko)")} onClick={onMore} className="h-8 rounded-md px-2 text-[14px] leading-none text-[#6b7785] hover:bg-[#e3e9f0]">
+      <button type="button" title={tr("Další příkazy (pravé tlačítko)")} onClick={onMore} className="h-11 min-w-[40px] rounded-md px-2 text-[20px] [@media(pointer:coarse)]:h-12 [@media(pointer:coarse)]:min-w-[48px] leading-none text-[#6b7785] hover:bg-[#e3e9f0]">
         ⋯
       </button>
     </div>

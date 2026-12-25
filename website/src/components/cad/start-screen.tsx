@@ -59,18 +59,18 @@ export function StartScreen({
   return (
     <div className="fixed inset-0 z-[65] flex flex-col bg-[#eef1f5] text-[#1f2933]">
       <header className="flex h-12 shrink-0 items-center gap-3 bg-gradient-to-b from-[#262b31] to-[#1c2025] px-5 text-white">
-        <LogoMark className="h-7 w-7" />
+        <LogoMark className="h-12 w-12" />
         <span className="font-display text-[15px] font-bold uppercase tracking-tight">
           {tr("Mnástrojárna")}{" "}<span className="text-brand">CAD</span>
         </span>
         <span className="hidden text-[12px] text-white/50 sm:inline">{tr("· parametrický 3D/2D CAD · díly · sestavy · výkresy · formy")}</span>
         <span className="flex-1" />
         <a href={langMeta().docs} target="_blank" rel="noopener" title={tr("Dokumentace a návod k obsluze (otevře se v nové záložce)")} className="hidden items-center gap-1.5 rounded border border-white/20 px-3 py-1 text-[12px] hover:bg-white/10 sm:inline-flex">
-          <CadIcon name="info" className="h-4 w-4" />
+          <CadIcon name="info" className="h-8 w-8" />
           {tr("Návod a dokumentace")}
         </a>
         <a href={CAD_LINKS.pdf} download title={tr("Příručka PDF ke stažení")} className="hidden items-center gap-1.5 rounded border border-white/20 px-3 py-1 text-[12px] hover:bg-white/10 md:inline-flex">
-          <CadIcon name="drawing" className="h-4 w-4" />
+          <CadIcon name="drawing" className="h-8 w-8" />
           {tr("Příručka PDF")}
         </a>
         <button type="button" onClick={onClose} className="rounded border border-white/20 px-3 py-1 text-[12px] hover:bg-white/10">
@@ -89,7 +89,7 @@ export function StartScreen({
                 className="group flex items-start gap-3 rounded-lg border border-[#d5dbe2] bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md"
               >
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-[#f3f6f9] group-hover:bg-brand/10">
-                  <CadIcon name={a.icon} tone={a.tone} className="h-7 w-7" />
+                  <CadIcon name={a.icon} tone={a.tone} className="h-12 w-12" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[13.5px] font-semibold">{a.label}</span>
@@ -108,7 +108,7 @@ export function StartScreen({
             <div className="mt-4 flex flex-wrap gap-2">
               {secondary.map((a) => (
                 <button key={a.id} type="button" onClick={a.run} title={a.desc} className="inline-flex items-center gap-1.5 rounded-md border border-[#d5dbe2] bg-white px-3 py-1.5 text-[12.5px] text-[#26303b] hover:border-brand/50 hover:text-brand">
-                  <CadIcon name={a.icon} tone={a.tone} className="h-4 w-4" />
+                  <CadIcon name={a.icon} tone={a.tone} className="h-8 w-8" />
                   {a.label}
                   {a.kbd && <Kbd k={a.kbd} />}
                 </button>

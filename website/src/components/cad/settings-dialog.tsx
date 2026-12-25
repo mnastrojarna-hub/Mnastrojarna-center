@@ -106,7 +106,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
         <nav className="w-52 shrink-0 border-r border-[#e3e8ee] bg-[#f7f9fb] py-2">
           {tabs.map(([t, l, i]) => (
             <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex w-full items-center gap-2.5 px-4 py-2 text-left text-[12.5px]", tab === t ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
-              <CadIcon name={i} className="h-4 w-4" />
+              <CadIcon name={i} className="h-7 w-7 shrink-0" />
               {l}
             </button>
           ))}
@@ -168,6 +168,9 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               {/* kolo 16 GUI16-05: tmavý / světlý motiv panelů, pásu karet a dialogů (výkres zůstává na bílém papíře) */}
               <Field label={tr("Motiv aplikace")} hint={tr("tmavý motiv: panely, pás karet a dialogy; výkres zůstává na bílém papíře")}>
                 <Segmented value={draft.theme ?? "system"} options={[{ v: "system", l: tr("Podle systému") }, { v: "light", l: tr("Světlý") }, { v: "dark", l: tr("Tmavý") }]} onChange={(v) => set("theme", v)} />
+              </Field>
+              <Field label={tr("Velikost ikon")} hint={tr("pás karet a nabídky; co se do šířky nevejde, posune se kolečkem, tažením nebo šipkami na krajích")}>
+                <Segmented value={draft.iconSize ?? "normal"} options={[{ v: "normal", l: tr("Velké") }, { v: "large", l: tr("Větší") }, { v: "huge", l: tr("Největší") }]} onChange={(v) => set("iconSize", v)} />
               </Field>
               <Field label={tr("Výchozí styl zobrazení")}>
                 <select value={draft.display} onChange={(e) => set("display", e.target.value as DisplayMode)} className={selectCls}>

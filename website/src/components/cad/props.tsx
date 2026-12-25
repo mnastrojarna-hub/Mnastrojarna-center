@@ -15,6 +15,7 @@ import { ExtDirectionParam, ExtAxisParam, LegacyHint } from "./ext-params";
 import { getExtUi } from "./ext/registry";
 import { evalExpr, exprRefs, isExpression } from "@/cad/params";
 import type { Axis, BoolMode, CadDoc, Feature, HoleKind, PlaneName, SketchEntity, Vec2, Vec3 } from "@/cad/types";
+import { CadIcon } from "./cad-icons";
 import { cn } from "@/lib/cn";
 import type { Extent, HoleEnd } from "@/cad/types";
 import { AxisField, DirectionField, ExtentField, PlaneDefField, RefField, RefListField, RefPickContext, StartField, ThinField } from "./ref-field";
@@ -346,7 +347,7 @@ export function ExactVec({ label, value, onChange, bind, length = true }: { labe
   );
 }
 
-export function Seg<T extends string>({ label, value, options, onChange }: { label?: string; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ label, value, options, onChange }: { label?: string; value: T; options: { v: T; l: string; icon?: string }[]; onChange: (v: T) => void }) {
   return (
     <div>
       {label && <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>}
@@ -360,6 +361,7 @@ export function Seg<T extends string>({ label, value, options, onChange }: { lab
             onClick={() => onChange(o.v)}
             className={cn("flex-1 rounded-md px-2 py-1.5 text-[12px] font-medium transition", value === o.v ? "bg-white text-ink-700 shadow-sm" : "text-ink-700/55 hover:text-ink-700")}
           >
+            {o.icon && <CadIcon name={o.icon} className="mx-auto h-10 w-10" />}
             {o.l}
           </button>
         ))}
@@ -395,11 +397,11 @@ export const AXIS_PLANES: { v: PlaneName; l: string; axis: Axis }[] = [
   { v: "XZ", l: tr("XZ ⟂ Y"), axis: "Y" },
   { v: "YZ", l: tr("YZ ⟂ X"), axis: "X" },
 ];
-const HOLE_KINDS: { v: HoleKind; l: string }[] = [
-  { v: "simple", l: tr("Vrtaná") },
-  { v: "counterbore", l: tr("Válc. zahl.") },
-  { v: "countersink", l: tr("Kuž. zahl.") },
-  { v: "tapped", l: tr("Závit") },
+const HOLE_KINDS: { v: HoleKind; l: string; icon: string }[] = [
+  { v: "simple", icon: "hole-blind", l: tr("Vrtaná") },
+  { v: "counterbore", icon: "hole-cbore", l: tr("Válc. zahl.") },
+  { v: "countersink", icon: "hole-csk", l: tr("Kuž. zahl.") },
+  { v: "tapped", icon: "hole-tap", l: tr("Závit") },
 ];
 const TOOL_TYPES = ["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text"];
 

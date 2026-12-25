@@ -341,9 +341,9 @@ export function sketchRibbon(p: { tool: SketchTool; setTool: (t: SketchTool) => 
             label: tr("Uchopení"),
             big: 0,
             items: [
-              ...SNAP_ORDER.map((k): RItem => ({ id: `snap-${k}`, label: tr(SNAP_LABEL[k]), icon: "magnet", tone: "view", active: p.snaps![k], onClick: () => p.setSnap!(k, !p.snaps![k]) })),
-              { id: "snap-infer", label: tr("Zarovnání (vodítka)"), icon: "magnet", tone: "view", active: p.snaps.infer, onClick: () => p.setSnap!("infer", !p.snaps!.infer) },
-              { id: "snap-auto", label: tr("Automatické vazby"), icon: "cCoincident", tone: "pattern", active: p.snaps.auto, onClick: () => p.setSnap!("auto", !p.snaps!.auto) },
+              ...SNAP_ORDER.map((k): RItem => ({ id: `snap-${k}`, label: tr(SNAP_LABEL[k]), icon: `snap-${k}`, tone: "view", active: p.snaps![k], onClick: () => p.setSnap!(k, !p.snaps![k]) })),
+              { id: "snap-infer", label: tr("Zarovnání (vodítka)"), icon: "snap-infer", tone: "view", active: p.snaps.infer, onClick: () => p.setSnap!("infer", !p.snaps!.infer) },
+              { id: "snap-auto", label: tr("Automatické vazby"), icon: "snap-auto", tone: "pattern", active: p.snaps.auto, onClick: () => p.setSnap!("auto", !p.snaps!.auto) },
             ],
           },
         ]
@@ -369,9 +369,9 @@ export function sketchRibbon(p: { tool: SketchTool; setTool: (t: SketchTool) => 
         T("slot", "slot"),
         T("ellipse", "ellipse", tr("střed, hlavní poloosa, vedlejší poloosa")),
         T("spline", "spline", tr("body křivky, Enter ukončí")),
-        T("rect3", "rect", tr("natočený obdélník: 2 rohy první strany + výška")),
-        T("circle2", "circle", tr("dva body na průměru")),
-        T("slotArc", "slot", tr("střed, začátek a konec osy, šířka")),
+        T("rect3", "rect3", tr("natočený obdélník: 2 rohy první strany + výška")),
+        T("circle2", "circle2", tr("dva body na průměru")),
+        T("slotArc", "slotArc", tr("střed, začátek a konec osy, šířka")),
       ],
     },
     {
@@ -381,16 +381,16 @@ export function sketchRibbon(p: { tool: SketchTool; setTool: (t: SketchTool) => 
         E("trim", "trim", tr("klik na úsek, nebo táhněte přes více úseků (výkonný ořez)")),
         E("offset", "offset", tr("entita nebo řetězec, strana myší, vzdálenost číslem")),
         E("extend", "extend", tr("klikněte u konce úsečky")),
-        E("split", "split", tr("rozdělit úsečku/oblouk v bodě, kružnici 2 body")),
-        E("project", "face", tr("promítnout hrany modelu do roviny skici")),
-        E("fillet", "fillet", tr("2 úsečky + poloměr")),
-        E("chamfer", "chamfer", tr("2 úsečky + vzdálenost")),
+        E("split", "splitPoint", tr("rozdělit úsečku/oblouk v bodě, kružnici 2 body")),
+        E("project", "projectEdges", tr("promítnout hrany modelu do roviny skici")),
+        E("fillet", "s-fillet", tr("2 úsečky + poloměr")),
+        E("chamfer", "s-chamfer", tr("2 úsečky + vzdálenost")),
         E("move", "move"),
         E("copy", "copy"),
         E("rotate", "rotate"),
-        E("mirror", "mirror"),
-        E("scale", "scale"),
-        E("patternLinear", "pattern"),
+        E("mirror", "s-mirror"),
+        E("scale", "s-scale"),
+        E("patternLinear", "patternLinear"),
         E("patternCircular", "patternCircular"),
         E("explode", "explode"),
         E("construction", "construction"),
@@ -407,11 +407,11 @@ export function sketchRibbon(p: { tool: SketchTool; setTool: (t: SketchTool) => 
       big: 1,
       items: [
         { ...T("measure", "measure"), tone: "tool" },
-        { id: "grid", label: tr("Přichytit k mřížce"), icon: "grid", tone: "view", kbd: sketchKey("sketch.grid"), active: p.snapGrid, onClick: () => p.setSnapGrid(!p.snapGrid) },
-        { id: "dxf", label: tr("Export skici DXF"), icon: "export", tone: "file", onClick: p.onExportDxf },
-        { id: "imp", label: tr("Import DXF…"), icon: "open", tone: "file", onClick: p.onImportDxf },
-        { id: "coords", label: tr("Body ze seznamu…"), icon: "table", tone: "file", kbd: "Ctrl+V", hint: tr("souřadnice X Y ze schránky nebo psané → lomená čára, spline, úsečky"), onClick: () => sendSketchCommand("coords") },
-        { id: "underlay", label: tr("Podklad…"), icon: "layers", tone: "file", hint: tr("obrázek nebo stránka PDF pod skicou: obkreslení, kalibrace měřítka, převod čar PDF na entity"), onClick: () => sendSketchCommand("underlay") },
+        { id: "grid", label: tr("Přichytit k mřížce"), icon: "snap-grid", tone: "view", kbd: sketchKey("sketch.grid"), active: p.snapGrid, onClick: () => p.setSnapGrid(!p.snapGrid) },
+        { id: "dxf", label: tr("Export skici DXF"), icon: "dxfOut", tone: "file", onClick: p.onExportDxf },
+        { id: "imp", label: tr("Import DXF…"), icon: "dxfIn", tone: "file", onClick: p.onImportDxf },
+        { id: "coords", label: tr("Body ze seznamu…"), icon: "coordList", tone: "file", kbd: "Ctrl+V", hint: tr("souřadnice X Y ze schránky nebo psané → lomená čára, spline, úsečky"), onClick: () => sendSketchCommand("coords") },
+        { id: "underlay", label: tr("Podklad…"), icon: "underlay", tone: "file", hint: tr("obrázek nebo stránka PDF pod skicou: obkreslení, kalibrace měřítka, převod čar PDF na entity"), onClick: () => sendSketchCommand("underlay") },
       ],
     },
   ];
@@ -2585,8 +2585,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       setSelAnn(ann.id);
       if (d) {
         entries.push({ divider: true, label: tr("Kóta") });
-        entries.push({ id: "edit", label: tr("Upravit hodnotu…"), icon: "edit", onClick: () => setAsk({ label: tr("Hodnota kóty"), value: d.value, suffix: d.type === "angle" ? "°" : "mm", at: raw, onOk: (v) => setDimValue(d.id, v) }) });
-        entries.push({ id: "drv", label: d.driving ? tr("Změnit na referenční") : tr("Změnit na řídicí"), icon: "dimension", onClick: () => (d.driving ? onChange({ dims: dims.map((x) => (x.id === d.id ? { ...x, driving: false } : x)) }, true) : setDimValue(d.id, measureDim(new Map(entities.map((x) => [x.id, x])), d) ?? d.value)) });
+        entries.push({ id: "edit", label: tr("Upravit hodnotu…"), icon: "dim-value", onClick: () => setAsk({ label: tr("Hodnota kóty"), value: d.value, suffix: d.type === "angle" ? "°" : "mm", at: raw, onOk: (v) => setDimValue(d.id, v) }) });
+        entries.push({ id: "drv", label: d.driving ? tr("Změnit na referenční") : tr("Změnit na řídicí"), icon: "dim-toggle", onClick: () => (d.driving ? onChange({ dims: dims.map((x) => (x.id === d.id ? { ...x, driving: false } : x)) }, true) : setDimValue(d.id, measureDim(new Map(entities.map((x) => [x.id, x])), d) ?? d.value)) });
       } else entries.push({ divider: true, label: tr("Vazba: {0}", CON_INFO[constraints.find((c) => c.id === ann.id)?.type ?? "fixed"].label) });
       entries.push({ id: "del", label: tr("Smazat"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => onChange({ constraints: constraints.filter((c) => c.id !== ann.id), dims: dims.filter((x) => x.id !== ann.id) }, true) });
     } else if (current.length) {
@@ -2598,15 +2598,15 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       entries.push({ id: "copy", label: tr("Kopírovat…"), icon: "copy", onClick: () => setTool("copy") });
       entries.push({ id: "move", label: tr("Přesunout…"), icon: "move", onClick: () => setTool("move") });
       entries.push({ id: "rot", label: tr("Otočit…"), icon: "rotate", onClick: () => setTool("rotate") });
-      entries.push({ id: "mir", label: tr("Zrcadlit…"), icon: "mirror", onClick: () => setTool("mirror") });
-      entries.push({ id: "sc", label: tr("Měřítko…"), icon: "scale", onClick: () => setTool("scale") });
+      entries.push({ id: "mir", label: tr("Zrcadlit…"), icon: "s-mirror", onClick: () => setTool("mirror") });
+      entries.push({ id: "sc", label: tr("Měřítko…"), icon: "s-scale", onClick: () => setTool("scale") });
       if (es.length === 1) entries.push({ id: "off", label: tr("Odsadit…"), icon: "offset", onClick: () => { setTool("offset"); setTimeout(() => setPicks([{ kind: "entity", ref: { e: es[0].id, k: "self" } }]), 0); } });
       if (es.some((e) => ["rect", "polygon", "slot", "polyline"].includes(e.type))) entries.push({ id: "exp", label: tr("Rozložit na úsečky a oblouky"), icon: "explode", onClick: () => doExplode(current) });
-      if (es.length === 1 && (es[0].type === "line" || es[0].type === "arc" || es[0].type === "circle")) entries.push({ id: "split", label: tr("Rozdělit v bodě…"), icon: "split", onClick: () => setTool("split") });
+      if (es.length === 1 && (es[0].type === "line" || es[0].type === "arc" || es[0].type === "circle")) entries.push({ id: "split", label: tr("Rozdělit v bodě…"), icon: "splitPoint", onClick: () => setTool("split") });
       entries.push({ id: "dim", label: tr("Okótovat"), icon: "dimension", kbd: sketchKey("sketch.dimension"), onClick: () => setTool("dimension") });
       if (es.length === 1 && es[0].type === "arc") {
         const arc = es[0];
-        entries.push({ id: "alen", label: tr("Kóta délky oblouku"), icon: "dimension", onClick: () => placeDim("arcLength", [{ e: arc.id, k: "self" }], raw, circleFrom3(arc.a, arc.b, arc.c)?.c ?? raw) });
+        entries.push({ id: "alen", label: tr("Kóta délky oblouku"), icon: "dim-arc", onClick: () => placeDim("arcLength", [{ e: arc.id, k: "self" }], raw, circleFrom3(arc.a, arc.b, arc.c)?.c ?? raw) });
       }
       const applicable = (Object.keys(CON_INFO) as ConType[]).filter((t) => Array.isArray(matchConstraint(t, pk)));
       if (applicable.length) {
@@ -2616,15 +2616,15 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     } else {
       entries.push({ divider: true, label: tr("Uchopování") });
       const on = (v: boolean, l: string) => `${v ? "✓" : "○"}  ${l}`;
-      for (const k of SNAP_ORDER) entries.push({ id: `s-${k}`, label: on(snaps[k], tr(SNAP_LABEL[k])), icon: "magnet", onClick: () => setSnap(k, !snaps[k]) });
-      entries.push({ id: "s-infer", label: on(snaps.infer, tr("Zarovnání (vodítka)")), icon: "magnet", onClick: () => setSnap("infer", !snaps.infer) });
-      entries.push({ id: "s-auto", label: on(snaps.auto, tr("Automatické vazby")), icon: "cCoincident", onClick: () => setSnap("auto", !snaps.auto) });
-      if (setSnapGrid) entries.push({ id: "grid", label: on(snapGrid, tr("Přichytit k mřížce")), icon: "grid", kbd: sketchKey("sketch.grid"), onClick: () => setSnapGrid(!snapGrid) });
+      for (const k of SNAP_ORDER) entries.push({ id: `s-${k}`, label: on(snaps[k], tr(SNAP_LABEL[k])), icon: `snap-${k}`, onClick: () => setSnap(k, !snaps[k]) });
+      entries.push({ id: "s-infer", label: on(snaps.infer, tr("Zarovnání (vodítka)")), icon: "snap-infer", onClick: () => setSnap("infer", !snaps.infer) });
+      entries.push({ id: "s-auto", label: on(snaps.auto, tr("Automatické vazby")), icon: "snap-auto", onClick: () => setSnap("auto", !snaps.auto) });
+      if (setSnapGrid) entries.push({ id: "grid", label: on(snapGrid, tr("Přichytit k mřížce")), icon: "snap-grid", kbd: sketchKey("sketch.grid"), onClick: () => setSnapGrid(!snapGrid) });
       entries.push({ divider: true });
       entries.push({ id: "fit", label: tr("Zobrazit vše"), icon: "fit", kbd: sketchKey("sketch.fit"), onClick: fit });
-      entries.push({ id: "all", label: tr("Vybrat vše"), icon: "select", kbd: "Ctrl+A", onClick: () => setSelection(entities.map((e) => e.id)) });
+      entries.push({ id: "all", label: tr("Vybrat vše"), icon: "selectAll", kbd: "Ctrl+A", onClick: () => setSelection(entities.map((e) => e.id)) });
       if (tool !== "select") entries.push({ id: "cancel", label: tr("Zrušit příkaz"), icon: "x", kbd: "Esc", onClick: () => setTool("select") });
-      if (onFinish) entries.push({ id: "finish", label: tr("Dokončit skicu"), icon: "check", tone: "pattern", onClick: onFinish });
+      if (onFinish) entries.push({ id: "finish", label: tr("Dokončit skicu"), icon: "finish", tone: "pattern", onClick: onFinish });
     }
     setCtx({ x: ev.clientX, y: ev.clientY, entries });
   };

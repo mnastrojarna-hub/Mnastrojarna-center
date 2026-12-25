@@ -158,10 +158,10 @@ export function featureLabel(f: Pick<Feature, "type"> & { ext?: string }): strin
 }
 /** Ikona prvku pro strom a formulář. */
 export function featureIcon(f: Pick<Feature, "type"> & { ext?: string }): string {
-  if (f.type === "ext") return getExt((f as { ext: string }).ext)?.icon ?? "cube";
-  if (f.type === "combine") return "layers";
-  if (f.type === "splitBodies") return "split";
-  if (f.type === "copyBody") return "copy";
+  if (f.type === "ext") return getExt((f as { ext: string }).ext)?.icon ?? "part";
+  if (f.type === "combine") return "combine";
+  if (f.type === "splitBodies") return "splitBodies";
+  if (f.type === "copyBody") return "copyBody";
   // druhy 7. vlny (zaoblení se setbackem, eliptické, úkos s dělicí křivkou)
   const k = f as { kind?: string; partingSketchId?: string };
   if (f.type === "fillet" && (k.kind === "setback" || k.kind === "conic")) return k.kind === "setback" ? "filletSetback" : "filletConic";

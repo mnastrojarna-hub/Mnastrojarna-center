@@ -16,7 +16,7 @@ export const ICONS = [
   { id: "drawing", label: "Výkres", kind: "ref" },
 ];
 
-const draw = {
+export const drawBase = {
   extrude(s) {
     const c = scene(34);
     c.box("base", -10.5, -10.5, 0, 10.5, 10.5, s ? 4 : 3.5);
@@ -170,4 +170,4 @@ const draw = {
   },
 };
 /** Primitiva ikony (prázdné pomocné tahy vynechány). */
-export const prims = (id, small) => draw[id](small).out.filter((p) => !(p.k === "stroke" && p.w < 0.1));
+export const prims = (id, small) => drawBase[id](small).out.filter((p) => !(p.k === "stroke" && p.w < 0.1));

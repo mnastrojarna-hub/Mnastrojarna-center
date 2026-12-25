@@ -292,6 +292,10 @@ export function CadApp() {
   const [panels, setPanels] = useState(false);
   const [prefs, setPrefs] = useState<Settings>(loadSettings);
   useCadTheme(prefs.theme);
+  // velikost ikon (Nastavení → Zobrazení) platí pro pás i nabídky v portálu – proměnné CSS v globals.css
+  useEffect(() => {
+    document.documentElement.dataset.cadIcons = prefs.iconSize ?? "normal";
+  }, [prefs.iconSize]);
   // QA3-B45: jednotky a desetinná místa z Nastavení platí v celém rozhraní (pole vlastností, skicář, stavový řádek, měření)
   useLayoutEffect(() => setDisplayUnits({ units: prefs.units, decimals: prefs.decimals, angleDecimals: prefs.angleDecimals }), [prefs.units, prefs.decimals, prefs.angleDecimals]);
   const [section, setSection] = useState<Section>(null);
@@ -1956,22 +1960,22 @@ export function CadApp() {
     // podsestava: úprava v kontextu, kopie v nové záložce, rozpuštění (stejně ve stromu i ve 3D okně); jinak díl
     ...(c.source.kind === "asm"
       ? ([
-          { id: "osub", label: tr("Upravit podsestavu v kontextu"), icon: "layers", onClick: () => editPartInContext(c) },
-          { id: "osubTab", label: tr("Otevřít v nové záložce (kopie)"), icon: "open", onClick: () => openSubCopy(c) },
-          { id: "dis", label: tr("Rozpustit podsestavu"), icon: "layers", onClick: () => { commit(dissolveSubassembly(doc, c.id)); setAsmSel(null); setSelection([]); } },
+          { id: "osub", label: tr("Upravit podsestavu v kontextu"), icon: "subasmEdit", onClick: () => editPartInContext(c) },
+          { id: "osubTab", label: tr("Otevřít v nové záložce (kopie)"), icon: "openTab", onClick: () => openSubCopy(c) },
+          { id: "dis", label: tr("Rozpustit podsestavu"), icon: "subasmDissolve", onClick: () => { commit(dissolveSubassembly(doc, c.id)); setAsmSel(null); setSelection([]); } },
         ] as RMenuEntry[])
-      : [{ id: "edit", label: tr("Upravit díl (v kontextu)"), icon: "edit" as const, disabled: c.source.kind !== "part", onClick: () => editPartInContext(c) }]),
-    ...(c.source.kind === "file" ? [{ id: "openPart", label: tr("Otevřít jako díl (přesné těleso k modelování)"), icon: "edit" as const, onClick: () => openDocInTab(fileComponentAsPart(c)!) }] : []),
-    { id: "hide", label: c.hidden ? tr("Zobrazit") : tr("Skrýt"), icon: "eye", onClick: () => setComp(c.id, { hidden: !c.hidden }) },
-    { id: "iso", label: tr("Izolovat (skrýt ostatní)"), icon: "eye", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: x.id !== c.id })) }) },
-    { id: "all", label: tr("Zobrazit vše"), icon: "eye", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: false })) }) },
-    { id: "dup", label: tr("Duplikovat (+ posun X)"), icon: "copy", onClick: () => insertComponent(componentCopy(structuredClone(c), { placement: { ...c.placement, position: [c.placement.position[0] + 50, c.placement.position[1], c.placement.position[2]] } })) },
-    { id: "fix", label: c.fixed ? tr("Uvolnit") : tr("Ukotvit"), icon: "lock", onClick: () => (c.fixed ? commit(releaseComponent(doc, c.id)) : setComp(c.id, { fixed: true })) },
+      : [{ id: "edit", label: tr("Upravit díl (v kontextu)"), icon: "partEdit" as const, disabled: c.source.kind !== "part", onClick: () => editPartInContext(c) }]),
+    ...(c.source.kind === "file" ? [{ id: "openPart", label: tr("Otevřít jako díl (přesné těleso k modelování)"), icon: "openTab" as const, onClick: () => openDocInTab(fileComponentAsPart(c)!) }] : []),
+    { id: "hide", label: c.hidden ? tr("Zobrazit") : tr("Skrýt"), icon: c.hidden ? "showComp" : "hideComp", onClick: () => setComp(c.id, { hidden: !c.hidden }) },
+    { id: "iso", label: tr("Izolovat (skrýt ostatní)"), icon: "isolate", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: x.id !== c.id })) }) },
+    { id: "all", label: tr("Zobrazit vše"), icon: "showAll", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: false })) }) },
+    { id: "dup", label: tr("Duplikovat (+ posun X)"), icon: "dupComp", onClick: () => insertComponent(componentCopy(structuredClone(c), { placement: { ...c.placement, position: [c.placement.position[0] + 50, c.placement.position[1], c.placement.position[2]] } })) },
+    { id: "fix", label: c.fixed ? tr("Uvolnit") : tr("Ukotvit"), icon: "ground", onClick: () => (c.fixed ? commit(releaseComponent(doc, c.id)) : setComp(c.id, { fixed: true })) },
     { divider: true },
-    { id: "mate", label: tr("Vazba Kontakt…"), icon: "datum", tone: "ref", onClick: () => startMate(c.id, "mate") },
+    { id: "mate", label: tr("Vazba Kontakt…"), icon: "mateEdit", tone: "ref", onClick: () => startMate(c.id, "mate") },
     c.source.kind === "asm"
-      ? { id: "export", label: tr("Uložit podsestavu (.mncad)"), icon: "save", onClick: () => c.source.kind === "asm" && download(`${safeName(c.name)}.mncad`, JSON.stringify({ ...c.source.doc, name: c.name, kind: "assembly" }, null, 1), "application/json") }
-      : { id: "export", label: tr("Uložit díl (.mncad)"), icon: "save", disabled: c.source.kind !== "part", onClick: () => c.source.kind === "part" && download(`${safeName(c.name)}.mncad`, JSON.stringify(c.source.doc, null, 1), "application/json") },
+      ? { id: "export", label: tr("Uložit podsestavu (.mncad)"), icon: "savePart", onClick: () => c.source.kind === "asm" && download(`${safeName(c.name)}.mncad`, JSON.stringify({ ...c.source.doc, name: c.name, kind: "assembly" }, null, 1), "application/json") }
+      : { id: "export", label: tr("Uložit díl (.mncad)"), icon: "savePart", disabled: c.source.kind !== "part", onClick: () => c.source.kind === "part" && download(`${safeName(c.name)}.mncad`, JSON.stringify(c.source.doc, null, 1), "application/json") },
     { divider: true },
     { id: "del", label: tr("Odebrat ze sestavy"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => { commit(removeComponents(doc, [c.id]).doc); setAsmSel(null); } },
   ];
@@ -2824,13 +2828,13 @@ export function CadApp() {
   // ---------- kontextové nabídky podle entity ----------
   const COLOR_MENU = (apply: (c: string | null) => void, label: string): RMenuEntry[] => [
     { divider: true, label },
-    ...[COLORS[6], COLORS[4], COLORS[5], COLORS[0], COLORS[7]].map((c) => ({ id: `c${c.c}`, label: `● ${c.l}`, icon: "palette" as CadIconName, onClick: () => apply(c.c) })),
-    { id: "c-reset", label: tr("Výchozí barva"), icon: "palette", onClick: () => apply(null) },
+    ...[COLORS[6], COLORS[4], COLORS[5], COLORS[0], COLORS[7]].map((c) => ({ id: `c${c.c}`, label: c.l, icon: "colorSwatch" as CadIconName, swatch: c.c, onClick: () => apply(c.c) })),
+    { id: "c-reset", label: tr("Výchozí barva"), icon: "colorReset", onClick: () => apply(null) },
   ];
   const entityMenu = (it: SelItem | null): RMenuEntry[] => {
     if (!it) return [];
     const head: RMenuEntry = { divider: true, label: tr(KIND_LABEL[it.kind]) + (it.kind === "face" || it.kind === "edge" || it.kind === "vertex" ? ` ${it.index + 1}` : "") };
-    const props: RMenuEntry = { id: "props", label: tr("Vlastnosti"), icon: "info", tone: "tool", onClick: () => { setInspectOpen(true); runInspect(it); } };
+    const props: RMenuEntry = { id: "props", label: tr("Vlastnosti"), icon: "props", tone: "tool", onClick: () => { setInspectOpen(true); runInspect(it); } };
     const meas: RMenuEntry = { id: "meas", label: it.kind === "vertex" ? tr("Měřit odsud") : it.kind === "edge" ? tr("Měřit délku / odsud") : tr("Měřit"), icon: "measure", tone: "tool", onClick: () => startMeasureWith(it) };
     if (it.kind === "face") {
       const faces = selection.some((x) => sameSel(x, it)) && selFaces.length ? selFaces : [it.index];
@@ -2845,8 +2849,8 @@ export function CadApp() {
         { id: "sh", label: tr("Skořepina (otevřít plochu)"), icon: "shell", tone: "feature", onClick: () => addWithFaces("shell", faces) },
         { id: "th", label: tr("Zesílit"), icon: "thicken", tone: "feature", onClick: () => addWithFaces("thicken", faces) },
         // funkční plocha / základna pro kontrolu kót výkresu (vlna 22, bod 18) – text přes engine jako konzole a CLI
-        { id: "fn", label: tr("Označit jako funkční"), icon: "check", tone: "tool", onClick: () => void runAgentRef.current(`funkční F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) },
-        { id: "dt", label: tr("Označit jako základnu"), icon: "axes", tone: "tool", onClick: () => { const used = new Set((doc.functional ?? []).filter((m) => m.kind === "datum").map((m) => m.label)); const L = "ABCDEFGHJKLMNPRSTUVWXYZ".split("").find((x) => !used.has(x)) ?? "Z"; void runAgentRef.current(`funkční základna ${L} F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])); } },
+        { id: "fn", label: tr("Označit jako funkční"), icon: "functional", tone: "tool", onClick: () => void runAgentRef.current(`funkční F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) },
+        { id: "dt", label: tr("Označit jako základnu"), icon: "datumMark", tone: "tool", onClick: () => { const used = new Set((doc.functional ?? []).filter((m) => m.kind === "datum").map((m) => m.label)); const L = "ABCDEFGHJKLMNPRSTUVWXYZ".split("").find((x) => !used.has(x)) ?? "Z"; void runAgentRef.current(`funkční základna ${L} F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])); } },
         meas,
         props,
         ...COLOR_MENU((c) => setFaceColor(faces, c), tr("Barva plochy")),
@@ -2863,13 +2867,13 @@ export function CadApp() {
         props,
       ];
     }
-    if (it.kind === "vertex") return [head, { id: "co", label: tr("Souřadnice {0}", it.point.map((v) => fmtNum(v, 2)).join(" ; ")), icon: "axes", onClick: () => { setInspectOpen(true); runInspect(it); } }, meas, props];
+    if (it.kind === "vertex") return [head, { id: "co", label: tr("Souřadnice {0}", it.point.map((v) => fmtNum(v, 2)).join(" ; ")), icon: "coords", onClick: () => { setInspectOpen(true); runInspect(it); } }, meas, props];
     if (it.kind === "body" && !isAsm) {
       return [
         head,
         { id: "mv", label: tr("Přesunout / otočit (gizmo)"), icon: "transform", tone: "pattern", onClick: startBodyGizmo },
-        { id: "hd", label: bodyHidden ? tr("Zobrazit těleso") : tr("Skrýt těleso"), icon: "eye", onClick: () => setBodyHidden((v) => !v) },
-        { id: "tr", label: bodyOpacity < 1 ? tr("Neprůhledné") : tr("Průhledné"), icon: "xray", onClick: () => setBodyOpacity((v) => (v < 1 ? 1 : 0.35)) },
+        { id: "hd", label: bodyHidden ? tr("Zobrazit těleso") : tr("Skrýt těleso"), icon: bodyHidden ? "showComp" : "hideComp", onClick: () => setBodyHidden((v) => !v) },
+        { id: "tr", label: bodyOpacity < 1 ? tr("Neprůhledné") : tr("Průhledné"), icon: "transparency", onClick: () => setBodyOpacity((v) => (v < 1 ? 1 : 0.35)) },
         meas,
         props,
         ...COLOR_MENU((c) => commit({ ...doc, color: c ?? undefined }), tr("Barva tělesa")),
@@ -2884,7 +2888,7 @@ export function CadApp() {
     return [
       { divider: true, label: c.source.kind === "asm" ? tr("Podsestava · {0}", c.name) : c.name },
       { id: "gz", label: tr("Přesunout / otočit (gizmo)"), icon: "transform", tone: "pattern", kbd: "G", onClick: () => startCompGizmo(c.id) },
-      ...(tops.length > 1 ? ([{ id: "mksub", label: tr("Vytvořit podsestavu z vybraných ({0})", tops.length), icon: "layers", tone: "create", onClick: () => { commit(makeSubassembly(doc, tops, tr("Podsestava {0}", (doc.components ?? []).filter((x) => x.source.kind === "asm").length + 1))); setSelection([]); } }] as RMenuEntry[]) : []),
+      ...(tops.length > 1 ? ([{ id: "mksub", label: tr("Vytvořit podsestavu z vybraných ({0})", tops.length), icon: "subasmMake", tone: "create", onClick: () => { commit(makeSubassembly(doc, tops, tr("Podsestava {0}", (doc.components ?? []).filter((x) => x.source.kind === "asm").length + 1))); setSelection([]); } }] as RMenuEntry[]) : []),
       ...compMenu(c),
       meas,
       props,
@@ -2998,7 +3002,7 @@ export function CadApp() {
       return {
         label: tr(label),
         big: sorted.filter((d) => d.big).length,
-        items: sorted.map((d) => ({ id: d.ext, label: d.label, icon: d.icon ?? "cube", tone: d.tone ?? "create", hint: d.hint, kbd: d.kbd, disabled: !d.action && (d.scope === "assembly" ? !isAsm : d.scope === "both" ? false : isAsm), why: d.scope === "assembly" ? tr("Jen v sestavě.") : WHY_PART, onClick: () => addExt(d) })),
+        items: sorted.map((d) => ({ id: d.ext, label: d.label, icon: d.icon ?? "part", tone: d.tone ?? "create", hint: d.hint, kbd: d.kbd, disabled: !d.action && (d.scope === "assembly" ? !isAsm : d.scope === "both" ? false : isAsm), why: d.scope === "assembly" ? tr("Jen v sestavě.") : WHY_PART, onClick: () => addExt(d) })),
       };
     });
   };
@@ -3996,27 +4000,27 @@ export function CadApp() {
       (e) => (reportGuiError("sketch.csys", e), flash(tr("Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.", name) + ` (${e instanceof Error ? e.message : String(e)})`)),
     );
   const csysSketchPlanes: RMenuEntry[] = csysFeats.length
-    ? [{ divider: true, label: tr("Souřadné systémy") }, ...csysFeats.map((c) => ({ id: `cs-${c.id}`, label: tr("{0} – rovina XY", c.name), icon: "csys" as CadIconName, tone: "ref" as const, onClick: () => sketchOnCsys(c.id, c.name) }))]
+    ? [{ divider: true, label: tr("Souřadné systémy") }, ...csysFeats.map((c) => ({ id: `cs-${c.id}`, label: tr("{0} – rovina XY", c.name), icon: "plane-csys" as CadIconName, tone: "ref" as const, onClick: () => sketchOnCsys(c.id, c.name) }))]
     : [];
   const sketchPlanes: RMenuEntry[] = [
     { divider: true, label: tr("Rovina skici") },
-    { id: "xy", label: tr("Rovina XY (půdorys)"), icon: "datum", tone: "ref", onClick: () => createSketch({ kind: "base", name: "XY", offset: 0 }) },
-    { id: "xz", label: tr("Rovina XZ (nárys)"), icon: "datum", tone: "ref", onClick: () => createSketch({ kind: "base", name: "XZ", offset: 0 }) },
-    { id: "yz", label: tr("Rovina YZ (bokorys)"), icon: "datum", tone: "ref", onClick: () => createSketch({ kind: "base", name: "YZ", offset: 0 }) },
-    { id: "face", label: tr("Na rovinné ploše modelu…"), icon: "face", tone: "sketch", disabled: !hasBody, why: WHY_BODY, onClick: () => { setPlanePick(true); setActiveId(null); flash(tr("Klikněte na rovinnou plochu modelu.")); } },
+    { id: "xy", label: tr("Rovina XY (půdorys)"), icon: "plane-xy", tone: "ref", onClick: () => createSketch({ kind: "base", name: "XY", offset: 0 }) },
+    { id: "xz", label: tr("Rovina XZ (nárys)"), icon: "plane-xz", tone: "ref", onClick: () => createSketch({ kind: "base", name: "XZ", offset: 0 }) },
+    { id: "yz", label: tr("Rovina YZ (bokorys)"), icon: "plane-yz", tone: "ref", onClick: () => createSketch({ kind: "base", name: "YZ", offset: 0 }) },
+    { id: "face", label: tr("Na rovinné ploše modelu…"), icon: "plane-face", tone: "sketch", disabled: !hasBody, why: WHY_BODY, onClick: () => { setPlanePick(true); setActiveId(null); flash(tr("Klikněte na rovinnou plochu modelu.")); } },
     { divider: true, label: tr("Odsazené a odvozené roviny") },
-    { id: "xyo", label: tr("XY s odsazením…"), icon: "datum", tone: "ref", onClick: offsetPlane("XY") },
-    { id: "xzo", label: tr("XZ s odsazením…"), icon: "datum", tone: "ref", onClick: offsetPlane("XZ") },
-    { id: "yzo", label: tr("YZ s odsazením…"), icon: "datum", tone: "ref", onClick: offsetPlane("YZ") },
-    { id: "faceOff", label: tr("Rovnoběžně s vybranou plochou…"), icon: "face", tone: "sketch", disabled: selFaces.length !== 1, hint: tr("nejdřív vyberte 1 rovinnou plochu"), why: tr("nejdřív vyberte 1 rovinnou plochu"), onClick: parallelFace },
-    { id: "mid", label: tr("Střední rovina mezi 2 plochami"), icon: "face", tone: "sketch", disabled: selFaces.length !== 2, hint: tr("nejdřív vyberte 2 plochy"), why: tr("nejdřív vyberte 2 plochy"), onClick: midPlane },
-    { id: "pts", label: tr("Třemi body (3 vybrané vrcholy)"), icon: "datum", tone: "ref", disabled: selVerts.length !== 3, hint: tr("filtr výběru Bod → vyberte 3 vrcholy"), why: tr("filtr výběru Bod → vyberte 3 vrcholy"), onClick: threePoints },
+    { id: "xyo", label: tr("XY s odsazením…"), icon: "plane-xy-off", tone: "ref", onClick: offsetPlane("XY") },
+    { id: "xzo", label: tr("XZ s odsazením…"), icon: "plane-xz-off", tone: "ref", onClick: offsetPlane("XZ") },
+    { id: "yzo", label: tr("YZ s odsazením…"), icon: "plane-yz-off", tone: "ref", onClick: offsetPlane("YZ") },
+    { id: "faceOff", label: tr("Rovnoběžně s vybranou plochou…"), icon: "plane-face-off", tone: "sketch", disabled: selFaces.length !== 1, hint: tr("nejdřív vyberte 1 rovinnou plochu"), why: tr("nejdřív vyberte 1 rovinnou plochu"), onClick: parallelFace },
+    { id: "mid", label: tr("Střední rovina mezi 2 plochami"), icon: "plane-mid", tone: "sketch", disabled: selFaces.length !== 2, hint: tr("nejdřív vyberte 2 plochy"), why: tr("nejdřív vyberte 2 plochy"), onClick: midPlane },
+    { id: "pts", label: tr("Třemi body (3 vybrané vrcholy)"), icon: "plane-3pt", tone: "ref", disabled: selVerts.length !== 3, hint: tr("filtr výběru Bod → vyberte 3 vrcholy"), why: tr("filtr výběru Bod → vyberte 3 vrcholy"), onClick: threePoints },
     ...(datums.length ? ([{ divider: true, label: tr("Pomocné roviny") }, ...datums.map((d) => ({ id: d.id, label: d.name, icon: "datum" as CadIconName, tone: "ref" as const, onClick: () => createSketch({ kind: "custom", origin: d.origin, normal: d.normal, xDir: d.xDir, label: d.name }, { kind: "datum", featureId: d.id }) }))] as RMenuEntry[]) : []),
     ...csysSketchPlanes,
   ];
-  const exportEntries: RMenuEntry[] = EXPORTS.map((e) => ({ id: e.f, label: e.label, icon: "export", tone: "file", hint: e.hint, disabled: !hasBody, why: WHY_BODY, onClick: () => exportModel(e.f) }));
+  const exportEntries: RMenuEntry[] = EXPORTS.map((e) => ({ id: e.f, label: e.label, icon: `fmt-${e.f}`, tone: "file", hint: e.hint, disabled: !hasBody, why: WHY_BODY, onClick: () => exportModel(e.f) }));
   // dokument jako textové příkazy (cad/doc-script.ts) – díl i sestava, i bez tělesa
-  exportEntries.push({ id: "script", label: tr("Textový skript (.txt)"), icon: "export", tone: "file", hint: tr("dokument jako textové příkazy – k úpravě a novému spuštění v konzoli"), onClick: () => void exportScript() });
+  exportEntries.push({ id: "script", label: tr("Textový skript (.txt)"), icon: "exportScript", tone: "file", hint: tr("dokument jako textové příkazy – k úpravě a novému spuštění v konzoli"), onClick: () => void exportScript() });
 
   // ---------- formařské nástroje ----------
   const draftResult = useMemo<DraftResult | null>(() => (draftSetup.on && !isAsm && result?.mesh ? draftAnalysis(result.mesh, draftSetup.pull, draftSetup.minDeg) : null), [draftSetup, result, isAsm]);
@@ -4138,7 +4142,7 @@ export function CadApp() {
           { id: "offsetFace", label: tr("Odsadit plochu"), icon: "offsetFace", tone: "feature", onClick: () => (selFaces.length ? addWithFaces("offsetFace") : addFeature("offsetFace")) },
           { id: "deleteFace", label: tr("Odstranit plochu"), icon: "deleteFace", tone: "cut", onClick: () => (selFaces.length ? addWithFaces("deleteFace") : addFeature("deleteFace")), hint: tr("odebere zaoblení, díry… a zacelí těleso") },
           { id: "thicken", label: tr("Zesílit"), icon: "thicken", tone: "feature", onClick: () => (selFaces.length ? addWithFaces("thicken") : addFeature("thicken")), hint: tr("plochy existujícího tělesa (solidu) zesílí o tloušťku; volnou plochu na těleso převede Plochy › Zesílit plochu") },
-          { id: "faceColor", label: tr("Barva plochy"), icon: "palette", tone: "view", disabled: !selFaces.length, why: tr("Nejdřív vyberte plochu (filtr výběru Plocha)."), menu: [COLORS[6], COLORS[4], COLORS[5], COLORS[0], COLORS[7]].map((c) => ({ id: c.c, label: `● ${c.l}`, icon: "palette" as CadIconName, onClick: () => setFaceColor(selFaces, c.c) })).concat([{ id: "reset", label: tr("Výchozí barva"), icon: "palette" as CadIconName, onClick: () => setFaceColor(selFaces, null) }]) },
+          { id: "faceColor", label: tr("Barva plochy"), icon: "faceColor", tone: "view", disabled: !selFaces.length, why: tr("Nejdřív vyberte plochu (filtr výběru Plocha)."), menu: [COLORS[6], COLORS[4], COLORS[5], COLORS[0], COLORS[7]].map((c) => ({ id: c.c, label: c.l, icon: "colorSwatch" as CadIconName, swatch: c.c, onClick: () => setFaceColor(selFaces, c.c) })).concat([{ id: "reset", label: tr("Výchozí barva"), icon: "colorReset" as CadIconName, swatch: "", onClick: () => setFaceColor(selFaces, null) }]) },
         ],
       },
       {
@@ -4154,9 +4158,9 @@ export function CadApp() {
         label: tr("Tělesa"),
         big: 0,
         items: [
-          { id: "splitBodies", label: tr("Rozdělit na tělesa"), icon: "split", tone: "cut", onClick: () => addFeature("splitBodies"), hint: tr("rovina rozdělí těleso na dvě samostatná tělesa") },
-          { id: "copyBody", label: tr("Kopie tělesa"), icon: "copy", tone: "pattern", onClick: () => addFeature("copyBody"), hint: tr("další těleso jako posunutá kopie") },
-          { id: "combine", label: tr("Sloučit tělesa"), icon: "layers", tone: "pattern", onClick: () => addFeature("combine"), hint: tr("sjednotit, odebrat nebo průnik dvou těles") },
+          { id: "splitBodies", label: tr("Rozdělit na tělesa"), icon: "splitBodies", tone: "cut", onClick: () => addFeature("splitBodies"), hint: tr("rovina rozdělí těleso na dvě samostatná tělesa") },
+          { id: "copyBody", label: tr("Kopie tělesa"), icon: "copyBody", tone: "pattern", onClick: () => addFeature("copyBody"), hint: tr("další těleso jako posunutá kopie") },
+          { id: "combine", label: tr("Sloučit tělesa"), icon: "combine", tone: "pattern", onClick: () => addFeature("combine"), hint: tr("sjednotit, odebrat nebo průnik dvou těles") },
         ],
       },
       {
@@ -4174,15 +4178,15 @@ export function CadApp() {
           { id: "csys", label: tr("Souř. systém"), icon: "csys", tone: "ref", onClick: () => addFeature("csys"), hint: tr("souřadný systém z bodu a směrů") },
         ],
       },
-      { label: tr("Knihovna"), items: [{ id: "library", label: tr("Normálie"), icon: "table", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat „M8x30“") }] },
+      { label: tr("Knihovna"), items: [{ id: "library", label: tr("Normálie"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat „M8x30“") }] },
     ],
     asm: [
       {
         label: tr("Vložit"),
         big: 3,
         items: [
-          { id: "ins", label: tr("Vložit díl / model"), icon: "open", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
-          { id: "library", label: tr("Knihovna normálií"), icon: "table", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
+          { id: "ins", label: tr("Vložit díl / model"), icon: "asmInsert", tone: "file", onClick: () => insertInput.current?.click(), menu: insertOpenPartMenu(tabStrip, docEntryId(tabStrip, tabId), (d) => insertPart(d, "Díly"), () => insertInput.current?.click()), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
+          { id: "library", label: tr("Knihovna normálií"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
           { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],
       },
@@ -4190,11 +4194,11 @@ export function CadApp() {
         label: tr("Normálie"),
         big: 0,
         items: [
-          { id: "screw", label: tr("Šroub ISO 4762"), icon: "thread", tone: "pattern", menu: (["M6", "M8", "M10", "M12", "M16"] as const).flatMap((m) => [20, 40, 60].map((l) => ({ id: `${m}x${l}`, label: `${m} × ${l}`, icon: "thread" as CadIconName, onClick: () => insertPart(screwISO4762(m, l)) }))) },
-          { id: "pillar", label: tr("Vodicí sloupek"), icon: "cylinder", tone: "pattern", menu: [16, 20, 24, 30, 40].map((d) => ({ id: `p${d}`, label: tr("Ø{0} × {1}", d, d * 5), icon: "cylinder" as CadIconName, onClick: () => insertPart(guidePillar(d, d * 5), tr("Vedení")) })) },
-          { id: "bush", label: tr("Vodicí pouzdro"), icon: "tube", tone: "pattern", menu: [16, 20, 24, 30, 40].map((d) => ({ id: `b${d}`, label: tr("Ø{0} × {1}", d, d * 2), icon: "tube" as CadIconName, onClick: () => insertPart(guideBush(d, d * 2), tr("Vedení")) })) },
-          { id: "pin", label: tr("Vyhazovač"), icon: "cylinder", tone: "pattern", menu: [3, 4, 5, 6, 8, 10].map((d) => ({ id: `e${d}`, label: tr("Ø{0} × 150", d), icon: "cylinder" as CadIconName, onClick: () => insertPart(ejectorPin(d, 150), tr("Vyhazování")) })) },
-          { id: "ring", label: tr("Středicí kroužek"), icon: "tube", tone: "pattern", onClick: () => insertPart(locatingRing(100, 10)) },
+          { id: "screw", label: tr("Šroub ISO 4762"), icon: "screw", tone: "pattern", menu: (["M6", "M8", "M10", "M12", "M16"] as const).flatMap((m) => [20, 40, 60].map((l) => ({ id: `${m}x${l}`, label: `${m} × ${l}`, icon: "screw" as CadIconName, onClick: () => insertPart(screwISO4762(m, l)) }))) },
+          { id: "pillar", label: tr("Vodicí sloupek"), icon: "pillar", tone: "pattern", menu: [16, 20, 24, 30, 40].map((d) => ({ id: `p${d}`, label: tr("Ø{0} × {1}", d, d * 5), icon: "pillar" as CadIconName, onClick: () => insertPart(guidePillar(d, d * 5), tr("Vedení")) })) },
+          { id: "bush", label: tr("Vodicí pouzdro"), icon: "bush", tone: "pattern", menu: [16, 20, 24, 30, 40].map((d) => ({ id: `b${d}`, label: tr("Ø{0} × {1}", d, d * 2), icon: "bush" as CadIconName, onClick: () => insertPart(guideBush(d, d * 2), tr("Vedení")) })) },
+          { id: "pin", label: tr("Vyhazovač"), icon: "ejectorPin", tone: "pattern", menu: [3, 4, 5, 6, 8, 10].map((d) => ({ id: `e${d}`, label: tr("Ø{0} × 150", d), icon: "ejectorPin" as CadIconName, onClick: () => insertPart(ejectorPin(d, 150), tr("Vyhazování")) })) },
+          { id: "ring", label: tr("Středicí kroužek"), icon: "locatingRing", tone: "pattern", onClick: () => insertPart(locatingRing(100, 10)) },
         ],
       },
       {
@@ -4206,14 +4210,14 @@ export function CadApp() {
           {
             id: "sub",
             label: tr("Podsestava"),
-            icon: "layers",
+            icon: "subasm",
             tone: "create",
             menu: [
               {
                 // komponenty vybrané ve stromu i ve 3D okně (asm-flatten.ts subassemblyPick); bez výběru neaktivní s důvodem
                 id: "mk",
                 label: subPick.ids.length > 1 ? tr("Vytvořit z vybraných ({0})", subPick.ids.length) : tr("Vytvořit z vybraných"),
-                icon: "layers",
+                icon: "subasmMake",
                 disabled: !!subPick.why,
                 why: subPick.why,
                 onClick: () => {
@@ -4222,37 +4226,37 @@ export function CadApp() {
                   setAsmSel(null);
                 },
               },
-              { id: "dis", label: tr("Rozpustit vybranou"), icon: "layers", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => asmSel && commit(dissolveSubassembly(doc, asmSel)) },
-              { id: "open", label: tr("Otevřít v nové záložce (kopie)"), icon: "open", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => { const c = doc.components?.find((x) => x.id === asmSel); if (c) openSubCopy(c); } },
-              { id: "edit", label: tr("Upravit v kontextu"), icon: "edit", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => { const c = doc.components?.find((x) => x.id === asmSel); if (c) editPartInContext(c); } },
+              { id: "dis", label: tr("Rozpustit vybranou"), icon: "subasmDissolve", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => asmSel && commit(dissolveSubassembly(doc, asmSel)) },
+              { id: "open", label: tr("Otevřít v nové záložce (kopie)"), icon: "openTab", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => { const c = doc.components?.find((x) => x.id === asmSel); if (c) openSubCopy(c); } },
+              { id: "edit", label: tr("Upravit v kontextu"), icon: "partEdit", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => { const c = doc.components?.find((x) => x.id === asmSel); if (c) editPartInContext(c); } },
             ],
           },
         ],
       },
-      { label: tr("Formy"), items: [{ id: "mold", label: tr("Rám formy"), icon: "layers", tone: "create", onClick: () => setMoldOpen(true), hint: tr("kompletní rám vstřikovací formy") }] },
+      { label: tr("Formy"), items: [{ id: "mold", label: tr("Rám formy"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true), hint: tr("kompletní rám vstřikovací formy") }] },
       // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce (táž cesta jako text `sestava odvozený díl`)
-      { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "asm-derived" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }] },
+      { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "derive" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }] },
       { label: tr("Svary"), items: [asmWeld.ribbonItem] },
       {
         label: tr("Vazby"),
         big: 0,
         items: [
-          { id: "m1", label: tr("Kontakt"), icon: "datum", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: mate?.mode === "mate", onClick: () => asmSel && startMate(asmSel, "mate") },
-          { id: "m2", label: tr("Zarovnat"), icon: "datum", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: mate?.mode === "flush", onClick: () => asmSel && startMate(asmSel, "flush") },
-          { id: "m3", label: tr("Vystředit"), icon: "datum", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: mate?.mode === "center", onClick: () => asmSel && startMate(asmSel, "center") },
+          { id: "m1", label: tr("Kontakt"), icon: "mate-contact", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: mate?.mode === "mate", onClick: () => asmSel && startMate(asmSel, "mate") },
+          { id: "m2", label: tr("Zarovnat"), icon: "mate-flush", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: mate?.mode === "flush", onClick: () => asmSel && startMate(asmSel, "flush") },
+          { id: "m3", label: tr("Vystředit"), icon: "mate-center", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: mate?.mode === "center", onClick: () => asmSel && startMate(asmSel, "center") },
           // pokročilé a mechanické vazby (cad/mate-spec.ts) – průvodce v panelu komponenty
-          { id: "mAdv", label: tr("Pokročilé"), icon: "cPerpendicular", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: !!mate && ADVANCED.includes(mate.mode as never), menu: ADVANCED.map((t) => ({ id: t, label: tr(MATE_LABEL[t]), icon: "datum" as CadIconName, active: mate?.mode === t, onClick: () => asmSel && startMate(asmSel, t) })) },
-          { id: "mMech", label: tr("Mechanické"), icon: "patternCircular", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: !!mate && MECHANICAL.includes(mate.mode as never), menu: MECHANICAL.map((t) => ({ id: t, label: tr(MATE_LABEL[t]), icon: "datum" as CadIconName, active: mate?.mode === t, onClick: () => asmSel && startMate(asmSel, t) })) },
+          { id: "mAdv", label: tr("Pokročilé"), icon: "mateAdvanced", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: !!mate && ADVANCED.includes(mate.mode as never), menu: ADVANCED.map((t) => ({ id: t, label: tr(MATE_LABEL[t]), icon: `mate-${t}` as CadIconName, active: mate?.mode === t, onClick: () => asmSel && startMate(asmSel, t) })) },
+          { id: "mMech", label: tr("Mechanické"), icon: "mateMechanical", tone: "ref", disabled: !asmSel, why: WHY_COMP, active: !!mate && MECHANICAL.includes(mate.mode as never), menu: MECHANICAL.map((t) => ({ id: t, label: tr(MATE_LABEL[t]), icon: `mate-${t}` as CadIconName, active: mate?.mode === t, onClick: () => asmSel && startMate(asmSel, t) })) },
         ],
       },
-      { label: tr("Pohyb"), items: [{ id: "motion", label: tr("Pohybová studie"), icon: "rotate", tone: "pattern", active: motionOpen, disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => setMotionOpen((v) => !v), hint: tr("motory na vazbách, kroky, kolize, přehrání a export") }, { ...springPick.ribbonItem, id: "springBetween" }] },
+      { label: tr("Pohyb"), items: [{ id: "motion", label: tr("Pohybová studie"), icon: "motion", tone: "pattern", active: motionOpen, disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => setMotionOpen((v) => !v), hint: tr("motory na vazbách, kroky, kolize, přehrání a export") }, { ...springPick.ribbonItem, id: "springBetween" }] },
       {
         label: tr("Analýza"),
         big: 2,
         items: [
-          { id: "clash", label: tr("Kolize"), icon: "section", tone: "cut", disabled: !hasBody, why: WHY_BODY, active: clashState === "clash", onClick: runInterference, hint: tr("kontrola průniků komponent") },
-          { id: "bom", label: tr("Kusovník"), icon: "table", tone: "tool", disabled: !bom.length, why: tr("Sestava zatím nemá komponenty."), onClick: () => setBomOpen(true) },
-          { id: "exp", label: explode ? tr("Složit") : tr("Rozložit"), icon: "transform", tone: "pattern", active: explode > 0, onClick: () => setExplode((e) => (e ? 0 : 1.2)) },
+          { id: "clash", label: tr("Kolize"), icon: "clash", tone: "cut", disabled: !hasBody, why: WHY_BODY, active: clashState === "clash", onClick: runInterference, hint: tr("kontrola průniků komponent") },
+          { id: "bom", label: tr("Kusovník"), icon: "bom", tone: "tool", disabled: !bom.length, why: tr("Sestava zatím nemá komponenty."), onClick: () => setBomOpen(true) },
+          { id: "exp", label: explode ? tr("Složit") : tr("Rozložit"), icon: "explodeAsm", tone: "pattern", active: explode > 0, onClick: () => setExplode((e) => (e ? 0 : 1.2)) },
         ],
       },
     ],
@@ -4272,20 +4276,20 @@ export function CadApp() {
         big: 2,
         items: [
           { id: "measure", label: tr("Měřit"), icon: "measure", tone: "tool", kbd: "M", active: measure, disabled: !hasBody, why: WHY_BODY, onClick: toggleMeasure, hint: tr("vzdálenost, úhel, poloměr mezi body, hranami, plochami") },
-          { id: "inspect", label: tr("Vlastnosti"), icon: "info", tone: "tool", active: inspectOpen, onClick: inspectorClick, hint: tr("informace o vybrané entitě") },
+          { id: "inspect", label: tr("Vlastnosti"), icon: "props", tone: "tool", active: inspectOpen, onClick: inspectorClick, hint: tr("informace o vybrané entitě") },
           {
             id: "filter",
             label: tr("Filtr: {0}", tr(FILTER_LABEL[selFilter])),
-            icon: "select",
+            icon: "filter",
             tone: "tool",
             menu: [
-              ...(Object.keys(FILTER_LABEL) as SelFilter[]).filter((f) => (isAsm ? f !== "feature" : f !== "component" && f !== "subasm")).map((f) => ({ id: f, label: tr(FILTER_LABEL[f]), icon: "select" as CadIconName, active: selFilter === f, onClick: () => setSelFilter(f) })),
-              { id: "through", label: tr("Okno vybírá i skryté"), icon: "xray" as CadIconName, active: boxThroughOn, onClick: () => setBoxThrough(!boxThroughOn) },
+              ...(Object.keys(FILTER_LABEL) as SelFilter[]).filter((f) => (isAsm ? f !== "feature" : f !== "component" && f !== "subasm")).map((f) => ({ id: f, label: tr(FILTER_LABEL[f]), icon: `flt-${f}` as CadIconName, active: selFilter === f, onClick: () => setSelFilter(f) })),
+              { id: "through", label: tr("Okno vybírá i skryté"), icon: "selThrough" as CadIconName, active: boxThroughOn, onClick: () => setBoxThrough(!boxThroughOn) },
             ],
           },
           { id: "mass", label: tr("Hmotnost"), icon: "mass", tone: "tool", disabled: !hasBody, why: WHY_BODY, onClick: () => setMassOpen(true), hint: tr("objem, plocha, hmotnost") },
           { id: "section", label: tr("Řez"), icon: "section", tone: "tool", kbd: "X", active: !!section, disabled: !hasBody, why: WHY_BODY, onClick: toggleSection },
-          { id: "compare", label: tr("Porovnat s referencí"), icon: "xray", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
+          { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
         ],
       },
       {
@@ -4296,7 +4300,7 @@ export function CadApp() {
           { id: "cfg", label: tr("Stavy dílu"), icon: "configs", tone: "tool", active: !isAsm && mgrTab === "configs", disabled: isAsm, why: tr("Stavy (konfigurace) má díl, sestava ne – otevřete díl (jeho záložku nebo Upravit díl v kontextu)."), onClick: () => { setPanels(true); setMgrTab("configs"); } },
         ],
       },
-      { label: tr("Formy"), items: [{ id: "moldtools", label: tr("Formařské nástroje"), icon: "layers", tone: "create", active: moldTools, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setMoldTools((v) => !v), hint: tr("analýza úkosů, smrštění, dělicí rovina, vyhazovače, chlazení") }] },
+      { label: tr("Formy"), items: [{ id: "moldtools", label: tr("Formařské nástroje"), icon: "moldTools", tone: "create", active: moldTools, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setMoldTools((v) => !v), hint: tr("analýza úkosů, smrštění, dělicí rovina, vyhazovače, chlazení") }] },
     ],
     view: [
       {
@@ -4340,18 +4344,18 @@ export function CadApp() {
         big: 0,
         items: [
           // v sestavě obarví vybrané komponenty (bez výběru všechny) – barva dokumentu sestavy se nikde nezobrazuje
-          { id: "color", label: isAsm ? tr("Barva komponent") : tr("Barva tělesa"), icon: "palette", tone: "view", disabled: isAsm && !doc.components?.length, why: tr("Sestava zatím nemá komponenty."), menu: COLORS.map((c) => ({ id: c.c, label: c.l, icon: "cube" as CadIconName, active: isAsm ? allColored(doc, colorTargets(doc, asmPicked()), c.c) : (doc.color ?? COLORS[0].c) === c.c, onClick: () => (isAsm ? recolorAsm(c.c, c.l) : commit({ ...doc, color: c.c })) })) },
-          { id: "bg", label: tr("Pozadí"), icon: "layers", tone: "view", menu: Object.entries(BACKGROUNDS).map(([k, b]) => ({ id: k, label: b.label, icon: "layers" as CadIconName, active: prefs.bg === k, onClick: () => setPref("bg", k) })) },
+          { id: "color", label: isAsm ? tr("Barva komponent") : tr("Barva tělesa"), icon: "bodyColor", tone: "view", disabled: isAsm && !doc.components?.length, why: tr("Sestava zatím nemá komponenty."), menu: COLORS.map((c) => ({ id: c.c, label: c.l, icon: "colorSwatch" as CadIconName, swatch: c.c, active: isAsm ? allColored(doc, colorTargets(doc, asmPicked()), c.c) : (doc.color ?? COLORS[0].c) === c.c, onClick: () => (isAsm ? recolorAsm(c.c, c.l) : commit({ ...doc, color: c.c })) })) },
+          { id: "bg", label: tr("Pozadí"), icon: "background", tone: "view", menu: Object.entries(BACKGROUNDS).map(([k, b]) => ({ id: k, label: b.label, icon: "colorSwatch" as CadIconName, swatch: b.css, active: prefs.bg === k, onClick: () => setPref("bg", k) })) },
           {
             id: "mouse",
             label: tr("Ovládání myši"),
             icon: "mouse",
             tone: "view",
             menu: [
-              { id: "zw3d", label: tr("ZW3D – pravé otáčí, prostřední posouvá"), icon: "mouse", active: prefs.mouse === "zw3d", onClick: () => setPref("mouse", "zw3d") },
-              { id: "solidworks", label: tr("SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá"), icon: "mouse", active: prefs.mouse === "solidworks", onClick: () => setPref("mouse", "solidworks") },
+              { id: "zw3d", label: tr("ZW3D – pravé otáčí, prostřední posouvá"), icon: "mouse-zw3d", active: prefs.mouse === "zw3d", onClick: () => setPref("mouse", "zw3d") },
+              { id: "solidworks", label: tr("SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá"), icon: "mouse-solidworks", active: prefs.mouse === "solidworks", onClick: () => setPref("mouse", "solidworks") },
               // QA3-U52: předvolba Touchpad slibuje levé otáčení – zapne ho i v Nastavení → Myš (Levé tlačítko táhne: Otáčení)
-              { id: "simple", label: tr("Touchpad – levé otáčí, pravé posouvá"), icon: "mouse", active: prefs.mouse === "simple" && prefs.leftDrag === "orbit", onClick: () => { setPref("mouse", "simple"); setPref("leftDrag", "orbit"); } },
+              { id: "simple", label: tr("Touchpad – levé otáčí, pravé posouvá"), icon: "mouse-touchpad", active: prefs.mouse === "simple" && prefs.leftDrag === "orbit", onClick: () => { setPref("mouse", "simple"); setPref("leftDrag", "orbit"); } },
             ],
           },
         ],
@@ -4362,8 +4366,8 @@ export function CadApp() {
         label: tr("Výkresová dokumentace"),
         items: [
           // Nový výkres vždy založí výkres (první, nebo další „Výkres 2“…); uložené výkresy otevře Otevřít výkres (cad/drawing-sets.ts)
-          { id: "drw", label: tr("Nový výkres"), icon: "drawing", tone: "file", disabled: !hasBody, why: WHY_BODY, onClick: () => void newDrawing(), hint: tr("otevře se v nové záložce: pohledy, řezy, kóty, razítko → PDF/DXF/DWG/SVG") },
-          { id: "drwOpen", label: tr("Otevřít výkres"), icon: "open", tone: "file", disabled: !hasBody || !doc.drawings?.length, why: !hasBody ? WHY_BODY : tr("Dokument zatím nemá výkres – vytvořte ho tlačítkem Nový výkres."), menu: drawingSets(doc).map((d, i) => ({ id: `d${i + 1}`, label: `${d.name} · ${sheetCount(d.sheets.length)}`, icon: "drawing" as CadIconName, onClick: () => void openDrawing(doc.drawings![d.sheets[0]].id) })) },
+          { id: "drw", label: tr("Nový výkres"), icon: "drawingNew", tone: "file", disabled: !hasBody, why: WHY_BODY, onClick: () => void newDrawing(), hint: tr("otevře se v nové záložce: pohledy, řezy, kóty, razítko → PDF/DXF/DWG/SVG") },
+          { id: "drwOpen", label: tr("Otevřít výkres"), icon: "drawingOpen", tone: "file", disabled: !hasBody || !doc.drawings?.length, why: !hasBody ? WHY_BODY : tr("Dokument zatím nemá výkres – vytvořte ho tlačítkem Nový výkres."), menu: drawingSets(doc).map((d, i) => ({ id: `d${i + 1}`, label: `${d.name} · ${sheetCount(d.sheets.length)}`, icon: "drawing" as CadIconName, onClick: () => void openDrawing(doc.drawings![d.sheets[0]].id) })) },
         ],
       },
     ],
@@ -4373,7 +4377,7 @@ export function CadApp() {
         big: 0,
         items: [
           { id: "settings", label: tr("Nastavení"), icon: "settings", tone: "view", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
-          { id: "palette", label: tr("Paleta příkazů"), icon: "measure", tone: "view", kbd: "Ctrl+K", onClick: () => setPaletteOpen(true) },
+          { id: "palette", label: tr("Paleta příkazů"), icon: "commandSearch", tone: "view", kbd: "Ctrl+K", onClick: () => setPaletteOpen(true) },
           { id: "start", label: tr("Úvodní obrazovka"), icon: "home", tone: "view", onClick: () => setStartOpen(true) },
         ],
       },
@@ -4382,9 +4386,9 @@ export function CadApp() {
         big: isAsm ? 3 : 2,
         items: [
           { id: "open", label: isAsm ? tr("Otevřít") : tr("Otevřít / Import"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: () => fileInput.current?.click(), hint: isAsm ? tr("v nové záložce – STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad") : tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad") },
-          ...(isAsm ? [{ id: "importAsm", label: tr("Import do sestavy"), icon: "open" as CadIconName, tone: "file" as Tone, onClick: () => insertInput.current?.click(), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") }] : []),
+          ...(isAsm ? [{ id: "importAsm", label: tr("Import do sestavy"), icon: "asmImport" as CadIconName, tone: "file" as Tone, onClick: () => insertInput.current?.click(), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") }] : []),
           { id: "save", label: tr("Uložit projekt"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: () => void saveProject(), hint: tr("zeptá se, kam a pod jakým názvem; další Ctrl+S ukládá do téhož souboru") },
-          { id: "saveAs", label: tr("Uložit jako…"), icon: "save", tone: "file", onClick: () => void saveProjectAs(), hint: tr("nový soubor / jiné místo") },
+          { id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", tone: "file", onClick: () => void saveProjectAs(), hint: tr("nový soubor / jiné místo") },
         ],
       },
       { label: tr("Export 3D"), items: [{ id: "export", label: tr("Export"), icon: "export", tone: "file", menu: exportEntries }] },
@@ -4394,17 +4398,17 @@ export function CadApp() {
           {
             id: "asm",
             label: tr("Sestava"),
-            icon: "layers",
+            icon: "asm",
             tone: "create",
             menu: [
-              { id: "na", label: tr("Nová prázdná sestava"), icon: "layers", onClick: () => newAssembly(false) },
-              { id: "nc", label: tr("Sestava z aktuálního dílu"), icon: "layers", disabled: isAsm || !doc.features.length, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => newAssembly(true) },
-              { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "layers", onClick: () => setMoldOpen(true) },
+              { id: "na", label: tr("Nová prázdná sestava"), icon: "asmNew", onClick: () => newAssembly(false) },
+              { id: "nc", label: tr("Sestava z aktuálního dílu"), icon: "asmFromPart", disabled: isAsm || !doc.features.length, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => newAssembly(true) },
+              { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", onClick: () => setMoldOpen(true) },
             ],
           },
         ],
       },
-      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "cube", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "cube" as CadIconName, onClick: () => loadExample(ex.make) })) }] },
+      { label: tr("Ukázky"), items: [{ id: "ex", label: tr("Ukázkové díly"), icon: "example", tone: "create", menu: EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })) }] },
     ],
   };
 
@@ -4492,7 +4496,7 @@ export function CadApp() {
     const entries: RMenuEntry[] = [
       ...ent,
       ...(ent.length ? ([{ divider: true, label: tr("Zobrazení") }] as RMenuEntry[]) : []),
-      ...(bodyHidden && !isAsm ? ([{ id: "v-show", label: tr("Zobrazit těleso"), icon: "eye", onClick: () => setBodyHidden(false) }] as RMenuEntry[]) : []),
+      ...(bodyHidden && !isAsm ? ([{ id: "v-show", label: tr("Zobrazit těleso"), icon: "showComp", onClick: () => setBodyHidden(false) }] as RMenuEntry[]) : []),
       { id: "v-fit", label: tr("Přizpůsobit"), icon: "fit", kbd: "F", onClick: () => vp.current?.fit() },
       { id: "v-iso", label: tr("Izometrie"), icon: "iso", kbd: "0", onClick: () => view("iso") },
       ...(!item
@@ -4507,13 +4511,13 @@ export function CadApp() {
             { divider: true, label: tr("Filtr výběru") },
             ...(Object.keys(FILTER_LABEL) as SelFilter[])
               .filter((f) => (isAsm ? f !== "feature" : f !== "component" && f !== "subasm"))
-              .map((f) => ({ id: `flt-${f}`, label: FILTER_LABEL[f], icon: "select" as CadIconName, active: selFilter === f, onClick: () => setSelFilter(f) })),
+              .map((f) => ({ id: `flt-${f}`, label: FILTER_LABEL[f], icon: `flt-${f}` as CadIconName, active: selFilter === f, onClick: () => setSelFilter(f) })),
           ] as RMenuEntry[])
         : []),
       { divider: true },
       { id: "v-ms", label: measure ? tr("Ukončit měření") : tr("Měřit"), icon: "measure", tone: "tool", kbd: "M", disabled: !hasBody, onClick: toggleMeasure },
       { id: "v-sec", label: section ? tr("Zrušit řez") : tr("Řez"), icon: "section", tone: "tool", kbd: "X", disabled: !hasBody, onClick: toggleSection },
-      ...(selection.length ? ([{ id: "v-clr", label: tr("Zrušit výběr ({0})", selection.length), icon: "x", kbd: "Esc", onClick: () => { setSelection([]); setInspect(null); } }] as RMenuEntry[]) : []),
+      ...(selection.length ? ([{ id: "v-clr", label: tr("Zrušit výběr ({0})", selection.length), icon: "selectNone", kbd: "Esc", onClick: () => { setSelection([]); setInspect(null); } }] as RMenuEntry[]) : []),
       ...(active ? ([{ divider: true }, { id: "v-ok", label: tr("OK – potvrdit prvek"), icon: "check", onClick: okEdit }, { id: "v-cancel", label: tr("Storno"), icon: "x", onClick: cancelEdit }] as RMenuEntry[]) : []),
     ];
     setCtx({ x, y, entries });
@@ -4548,19 +4552,19 @@ export function CadApp() {
         }
     });
     out.push(
-      { id: "p.library", label: tr("Knihovna normálií (šrouby, ložiska, ozubená kola, profily…)"), group: "Program", icon: "table", tone: "pattern", kbd: "Ctrl+L", run: () => setLibraryOpen({}) },
+      { id: "p.library", label: tr("Knihovna normálií (šrouby, ložiska, ozubená kola, profily…)"), group: "Program", icon: "library", tone: "pattern", kbd: "Ctrl+L", run: () => setLibraryOpen({}) },
       { id: "p.settings", label: tr("Nastavení"), group: "Program", icon: "settings", kbd: "Ctrl+,", run: () => setSettingsOpen(true) },
       { id: "p.start", label: tr("Úvodní obrazovka"), group: "Program", icon: "home", run: () => setStartOpen(true) },
       { id: "p.help", label: tr("Klávesové zkratky a ovládání"), group: "Program", icon: "help", run: () => setNotice({ title: tr("Ovládání a zkratky"), body: helpText(prefs.shortcuts) }) },
-      { id: "p.docs", label: tr("Dokumentace a návod k obsluze (web)"), group: "Program", icon: "info", run: () => window.open(langMeta().docs, "_blank", "noopener") },
-      { id: "p.pdf", label: tr("Příručka PDF – stáhnout"), group: "Program", icon: "drawing", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
+      { id: "p.docs", label: tr("Dokumentace a návod k obsluze (web)"), group: "Program", icon: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
+      { id: "p.pdf", label: tr("Příručka PDF – stáhnout"), group: "Program", icon: "pdfBook", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
       { id: "p.share", label: tr("Sdílet odkazem (WhatsApp, e-mail, Teams…)"), group: "Program", icon: "share", run: () => openShare() },
-      { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "share", run: () => setShareAsk({ value: "" }) },
-      { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "share", run: () => void liveCtl.start() },
-      { id: "p.livejoin", label: tr("Připojit se k živé relaci – kód, odkaz nebo obrázek QR"), group: "Program", icon: "share", run: () => liveCtl.askJoin() },
-      { id: "p.agent", label: tr("Textové příkazy – pro AI agenty a automatizaci"), group: "Program", icon: "palette", kbd: "Ctrl+Shift+K", run: () => setAgentOpen(true) },
-      { id: "p.hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), group: "Program", icon: "filterSel", kbd: "Ctrl+Shift+L", run: () => setHintsOn((v) => !v) },
-      { id: "p.rfq", label: tr("Poptat výrobu (STEP + e-mail)"), group: "Program", icon: "export", run: toRfq },
+      { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "shareOpen", run: () => setShareAsk({ value: "" }) },
+      { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "liveStart", run: () => void liveCtl.start() },
+      { id: "p.livejoin", label: tr("Připojit se k živé relaci – kód, odkaz nebo obrázek QR"), group: "Program", icon: "liveJoin", run: () => liveCtl.askJoin() },
+      { id: "p.agent", label: tr("Textové příkazy – pro AI agenty a automatizaci"), group: "Program", icon: "terminal", kbd: "Ctrl+Shift+K", run: () => setAgentOpen(true) },
+      { id: "p.hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), group: "Program", icon: "hintTags", kbd: "Ctrl+Shift+L", run: () => setHintsOn((v) => !v) },
+      { id: "p.rfq", label: tr("Poptat výrobu (STEP + e-mail)"), group: "Program", icon: "rfq", run: toRfq },
     );
     return out;
   };
@@ -4583,7 +4587,7 @@ export function CadApp() {
           }}
         >
           <button type="button" className="flex min-w-0 items-center gap-1.5" onClick={() => activateTab(t.id)} title={t.id === tabId ? tr("Aktivní dokument – název lze přepsat") : tr("Přepnout na: {0}", t.title)}>
-            <CadIcon name={t.kind === "assembly" ? "layers" : t.kind === "drawing" ? "drawing" : t.kind === "draft" ? "polyline" : "cube"} className="h-3.5 w-3.5 shrink-0 text-brand" />
+            <CadIcon name={t.kind === "assembly" ? "asm" : t.kind === "drawing" ? "drawing" : t.kind === "draft" ? "draft2d" : "part"} className="h-3.5 w-3.5 shrink-0 text-brand" />
             {t.id === tabId && t.kind !== "drawing" ? (
               <input
                 value={doc.name}
@@ -4699,7 +4703,7 @@ export function CadApp() {
             )}
           </span>
           <ComputeStatus />
-          <QBtn icon="measure" title={tr("Paleta příkazů (Ctrl+K)")} onClick={() => setPaletteOpen(true)} />
+          <QBtn icon="commandSearch" title={tr("Paleta příkazů (Ctrl+K)")} onClick={() => setPaletteOpen(true)} />
           <QBtn icon="settings" title={tr("Nastavení (Ctrl+,)")} onClick={() => setSettingsOpen(true)} />
           <ShareCta
             compact
@@ -4727,19 +4731,19 @@ export function CadApp() {
                   className="left-auto right-0 z-50 w-[320px]"
                   entries={[
                     { divider: true, label: tr("Dokumentace") },
-                    { id: "docs", label: tr("Dokumentace a návod k obsluze (web)"), icon: "info", hint: tr("24 kapitol, postupy krok za krokem, FAQ – otevře se v nové záložce"), onClick: () => window.open(langMeta().docs, "_blank", "noopener") },
-                    { id: "pdf", label: tr("Příručka PDF – stáhnout"), icon: "drawing", hint: tr("kompletní příručka k tisku a offline čtení"), onClick: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
+                    { id: "docs", label: tr("Dokumentace a návod k obsluze (web)"), icon: "docs", hint: tr("24 kapitol, postupy krok za krokem, FAQ – otevře se v nové záložce"), onClick: () => window.open(langMeta().docs, "_blank", "noopener") },
+                    { id: "pdf", label: tr("Příručka PDF – stáhnout"), icon: "pdfBook", hint: tr("kompletní příručka k tisku a offline čtení"), onClick: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
                     { divider: true, label: tr("Ovládání") },
                     { id: "help", label: tr("Klávesové zkratky a ovládání myší"), icon: "help", onClick: () => setNotice({ title: tr("Ovládání a zkratky"), body: helpText(prefs.shortcuts) }) },
-                    { id: "palette", label: tr("Paleta příkazů"), icon: "palette", kbd: "Ctrl+K", hint: tr("napište název příkazu („díra“, „výkres“, „zaoblit“…)"), onClick: () => setPaletteOpen(true) },
+                    { id: "palette", label: tr("Paleta příkazů"), icon: "commandSearch", kbd: "Ctrl+K", hint: tr("napište název příkazu („díra“, „výkres“, „zaoblit“…)"), onClick: () => setPaletteOpen(true) },
                     { id: "settings", label: tr("Nastavení…"), icon: "settings", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
                     { divider: true },
-                    { id: "hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), icon: "filterSel", kbd: "Ctrl+Shift+L", active: hintsOn, hint: tr("štítky na plochách, hranách a vrcholech: klik na štítek = klik na entitu; pro AI agenty, automatizaci a dotyk"), onClick: () => setHintsOn((v) => !v) },
-                    { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "palette", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad"), onClick: () => setAgentOpen(true) },
-                    { id: "report", label: tr("Nahlásit chybu nebo obtíž"), icon: "info", onClick: () => window.open(cadReportHref(getLang()), "_blank", "noopener") },
-                    { id: "about", label: tr("O aplikaci – verze {0}", MNCAD_VERSION), icon: "info", hint: tr("verze MNCADu (stejná jako CLI), nasazená verze webu"), onClick: () => setNotice({ title: tr("O aplikaci MNCAD"), body: aboutVersionText() }) },
-                    { id: "diag", label: tr("Zkopírovat diagnostiku (bez dat dokumentu)"), icon: "info", hint: tr("verze programu, prohlížeč, WebGL, jádro, chyba – pro e-mail podpoře"), onClick: () => void copyDiagnostics() },
-                    { id: "web", label: tr("Zpět na web mnastrojarna.cz"), icon: "home", onClick: () => window.location.assign("/") },
+                    { id: "hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), icon: "hintTags", kbd: "Ctrl+Shift+L", active: hintsOn, hint: tr("štítky na plochách, hranách a vrcholech: klik na štítek = klik na entitu; pro AI agenty, automatizaci a dotyk"), onClick: () => setHintsOn((v) => !v) },
+                    { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "terminal", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad"), onClick: () => setAgentOpen(true) },
+                    { id: "report", label: tr("Nahlásit chybu nebo obtíž"), icon: "report", onClick: () => window.open(cadReportHref(getLang()), "_blank", "noopener") },
+                    { id: "about", label: tr("O aplikaci – verze {0}", MNCAD_VERSION), icon: "about", hint: tr("verze MNCADu (stejná jako CLI), nasazená verze webu"), onClick: () => setNotice({ title: tr("O aplikaci MNCAD"), body: aboutVersionText() }) },
+                    { id: "diag", label: tr("Zkopírovat diagnostiku (bez dat dokumentu)"), icon: "diag", hint: tr("verze programu, prohlížeč, WebGL, jádro, chyba – pro e-mail podpoře"), onClick: () => void copyDiagnostics() },
+                    { id: "web", label: tr("Zpět na web mnastrojarna.cz"), icon: "web", onClick: () => window.location.assign("/") },
                   ]}
                 />
               </>
@@ -4796,7 +4800,7 @@ export function CadApp() {
                   close={() => setTabMenu(false)}
                   entries={[
                     { divider: true, label: tr("Otevřené dokumenty") },
-                    ...tabStrip.map((t) => ({ id: t.id, label: t.id === tabId ? doc.name : t.title, icon: (t.kind === "assembly" ? "layers" : t.kind === "drawing" ? "drawing" : t.kind === "draft" ? "polyline" : "cube") as CadIconName, active: t.id === tabId, onClick: () => activateTab(t.id) })),
+                    ...tabStrip.map((t) => ({ id: t.id, label: t.id === tabId ? doc.name : t.title, icon: (t.kind === "assembly" ? "asm" : t.kind === "drawing" ? "drawing" : t.kind === "draft" ? "draft2d" : "part") as CadIconName, active: t.id === tabId, onClick: () => activateTab(t.id) })),
                     { divider: true },
                     { id: "new", label: tr("Nový díl v nové záložce"), icon: "new", tone: "create", onClick: newDoc },
                     { id: "close", label: tr("Zavřít: {0}", tabStrip.find((t) => t.id === tabId)?.title ?? doc.name), icon: "x", onClick: () => closeTab(tabId) },
@@ -4823,30 +4827,30 @@ export function CadApp() {
                   className="z-50 w-[300px]"
                   entries={[
                     { id: "new", label: tr("Nový díl"), icon: "new", tone: "file", onClick: newDoc },
-                    { id: "new2d", label: tr("Nový 2D výkres"), icon: "polyline", tone: "file", hint: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, DXF / DWG"), onClick: newDraft },
+                    { id: "new2d", label: tr("Nový 2D výkres"), icon: "new2d", tone: "file", hint: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, DXF / DWG"), onClick: newDraft },
                     { id: "open", label: tr("Otevřít / importovat…"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: () => fileInput.current?.click() },
                     { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: () => void saveProject() },
-                    { id: "saveAs", label: tr("Uložit jako…"), icon: "save", tone: "file", onClick: () => void saveProjectAs() },
+                    { id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", tone: "file", onClick: () => void saveProjectAs() },
                     { id: "share", label: tr("Sdílet odkazem…"), icon: "share", tone: "file", disabled: !docHasContent(doc), hint: tr("WhatsApp, e-mail, Teams – příjemce otevře díl v prohlížeči, platnost např. 10 dní"), onClick: () => openShare() },
-                    { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "share", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
-                    { id: "live-start", label: liveStatus === "live" ? tr("Živá relace – odkaz a QR kód…") : tr("Živá relace – založit…"), icon: "share", tone: "file", hint: tr("Kolega nebo AI agent vidí model živě a může upravovat s vámi; dostanete odkaz a QR kód"), onClick: () => void liveCtl.start() },
-                    { id: "live-join", label: tr("Připojit se k živé relaci…"), icon: "share", tone: "file", disabled: liveStatus === "live", hint: tr("Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě"), onClick: () => liveCtl.askJoin() },
+                    { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "shareOpen", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
+                    { id: "live-start", label: liveStatus === "live" ? tr("Živá relace – odkaz a QR kód…") : tr("Živá relace – založit…"), icon: "liveStart", tone: "file", hint: tr("Kolega nebo AI agent vidí model živě a může upravovat s vámi; dostanete odkaz a QR kód"), onClick: () => void liveCtl.start() },
+                    { id: "live-join", label: tr("Připojit se k živé relaci…"), icon: "liveJoin", tone: "file", disabled: liveStatus === "live", hint: tr("Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě"), onClick: () => liveCtl.askJoin() },
                     { divider: true, label: tr("Export 3D") },
                     ...exportEntries,
                     { divider: true, label: tr("Výkres") },
-                    { id: "drw", label: tr("Výkres PDF / DXF / DWG…"), icon: "drawing", tone: "file", disabled: !hasBody, onClick: openDrawingTab },
+                    { id: "drw", label: tr("Výkres PDF / DXF / DWG…"), icon: "drawingNew", tone: "file", disabled: !hasBody, onClick: openDrawingTab },
                     { divider: true, label: tr("Sestavy") },
-                    { id: "na", label: tr("Nová sestava"), icon: "layers", tone: "create", onClick: () => newAssembly(false) },
-                    { id: "nc", label: tr("Sestava z aktuálního dílu"), icon: "layers", tone: "create", disabled: isAsm || !doc.features.length, onClick: () => newAssembly(true) },
-                    { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "layers", tone: "create", onClick: () => setMoldOpen(true) },
+                    { id: "na", label: tr("Nová sestava"), icon: "asmNew", tone: "create", onClick: () => newAssembly(false) },
+                    { id: "nc", label: tr("Sestava z aktuálního dílu"), icon: "asmFromPart", tone: "create", disabled: isAsm || !doc.features.length, onClick: () => newAssembly(true) },
+                    { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },
                     { divider: true, label: tr("Ukázky") },
-                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "cube" as CadIconName, onClick: () => loadExample(ex.make) })),
+                    ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })),
                     { divider: true },
-                    { id: "library", label: tr("Knihovna normálií…"), icon: "table", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}) },
+                    { id: "library", label: tr("Knihovna normálií…"), icon: "library", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}) },
                     { id: "settings", label: tr("Nastavení…"), icon: "settings", kbd: "Ctrl+,", onClick: () => setSettingsOpen(true) },
                     { id: "help", label: tr("Klávesové zkratky a ovládání"), icon: "help", onClick: () => setNotice({ title: tr("Ovládání a zkratky"), body: helpText(prefs.shortcuts) }) },
-                    { id: "docs", label: tr("Dokumentace a návod k obsluze (web)…"), icon: "info", onClick: () => window.open(langMeta().docs, "_blank", "noopener") },
-                    { id: "pdf", label: tr("Příručka PDF – stáhnout"), icon: "drawing", onClick: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
+                    { id: "docs", label: tr("Dokumentace a návod k obsluze (web)…"), icon: "docs", onClick: () => window.open(langMeta().docs, "_blank", "noopener") },
+                    { id: "pdf", label: tr("Příručka PDF – stáhnout"), icon: "pdfBook", onClick: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
                   ]}
                 />
               </>
@@ -5171,7 +5175,7 @@ export function CadApp() {
               />
             )}
             {isAsm && explode > 0 && (
-              <FloatPanel title={tr("Rozložený pohled")} icon="transform" onClose={() => setExplode(0)}>
+              <FloatPanel title={tr("Rozložený pohled")} icon="explodeAsm" onClose={() => setExplode(0)}>
                 <input type="range" min={0} max={3} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} className="w-full accent-[#E03930]" />
                 <Row k={tr("Rozložení")} v={`${Math.round(explode * 100)} %`} />
               </FloatPanel>
@@ -5253,7 +5257,7 @@ export function CadApp() {
           {isAsm && asmSel && doc.components?.find((c) => c.id === asmSel) && (
             <SheetAside onClose={() => setAsmSel(null)} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
               <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-3 py-2 max-sm:touch-none">
-                <CadIcon name="cube" tone="create" className="h-5 w-5" />
+                <CadIcon name="cube" tone="create" className="h-7 w-7 shrink-0" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{tr("Komponenta ·")}{" "}{doc.components.find((c) => c.id === asmSel)!.name}</p>
                 <button type="button" className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" onClick={() => setAsmSel(null)} aria-label={tr("Zavřít")}>
                   <CadIcon name="x" className="h-4 w-4" />
@@ -5306,7 +5310,7 @@ export function CadApp() {
           {(active || (sketch && sketchSel)) && (
             <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
               <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-3 py-2 max-sm:touch-none">
-                <CadIcon name={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} className="h-5 w-5" />
+                <CadIcon name={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} className="h-7 w-7 shrink-0" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{active ? `${featureLabel(active)} · ${active.name}` : tr("Entita skici")}</p>
                 {active ? (
                   <>
@@ -5477,7 +5481,7 @@ export function CadApp() {
         )}
 
         {bomOpen && (
-          <Modal title={tr("Kusovník – {0}", doc.name)} icon="table" onClose={() => setBomOpen(false)}>
+          <Modal title={tr("Kusovník – {0}", doc.name)} icon="bom" onClose={() => setBomOpen(false)}>
             <div className="mb-3 flex gap-1 rounded bg-[#eef2f6] p-0.5 text-[12px]">
               {[
                 [true, tr("Plochý (všechny díly)")],
@@ -5504,7 +5508,7 @@ export function CadApp() {
         )}
         {dxfImp && sketch && <SketchDxfImportDialog file={dxfImp} sketchName={sketch.name} onClose={() => setDxfImp(null)} onImport={(ents, msg) => { setSketchEntities([...sketch.entities, ...ents]); setDxfImp(null); flash(msg); }} />}
         {moldOpen && (
-          <Modal title={tr("Rám vstřikovací formy")} icon="layers" onClose={() => setMoldOpen(false)}>
+          <Modal title={tr("Rám vstřikovací formy")} icon="moldFrame" onClose={() => setMoldOpen(false)}>
             <MoldWizard
               initial={isAsm ? moldParamsOf(doc) : null}
               onRebuild={
@@ -5609,27 +5613,27 @@ export function CadApp() {
             extra={(q) => {
               if (!/^[a-zá-ž]+\s+\S/i.test(q) && !/^[[{]/.test(q)) return [];
               const p = parseAgentText(q);
-              return p.ops.length && !p.errors.length ? [{ id: "agent-run", label: tr("Provést příkaz: {0}", q), group: "Textové příkazy", icon: "palette" as CadIconName, hint: tr("textový příkaz (Nápověda → Textové příkazy)"), run: () => void runAgentRef.current(q).then((log) => flash(log.split("\n")[0] ?? tr("Hotovo"))) }] : [];
+              return p.ops.length && !p.errors.length ? [{ id: "agent-run", label: tr("Provést příkaz: {0}", q), group: "Textové příkazy", icon: "terminal" as CadIconName, hint: tr("textový příkaz (Nápověda → Textové příkazy)"), run: () => void runAgentRef.current(q).then((log) => flash(log.split("\n")[0] ?? tr("Hotovo"))) }] : [];
             }}
           />
         )}
         {startOpen && (
           <StartScreen
             actions={[
-              { id: "part", label: tr("Nový díl"), desc: tr("Prázdný díl: skica → vysunutí → prvky. Parametrická historie."), icon: "cube", tone: "create", run: () => { setStartOpen(false); newDoc(); } },
-              { id: "asm", label: tr("Nová sestava"), desc: tr("Prázdná sestava: komponenty, vazby, podsestavy, kusovník."), icon: "layers", tone: "create", run: () => { setStartOpen(false); newAssembly(false); } },
-              { id: "drawing", label: tr("Nový výkres"), desc: tr("Otevřete díl nebo sestavu (.mncad, STEP…) a rovnou vznikne výkres s pohledy a razítkem."), icon: "drawing", tone: "file", run: () => { setStartOpen(false); drawAfterImport.current = true; fileInput.current?.click(); } },
-              { id: "draft", label: tr("Nový 2D výkres"), desc: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem."), icon: "polyline", tone: "file", run: () => { setStartOpen(false); newDraft(); } },
+              { id: "part", label: tr("Nový díl"), desc: tr("Prázdný díl: skica → vysunutí → prvky. Parametrická historie."), icon: "new", tone: "create", run: () => { setStartOpen(false); newDoc(); } },
+              { id: "asm", label: tr("Nová sestava"), desc: tr("Prázdná sestava: komponenty, vazby, podsestavy, kusovník."), icon: "asmNew", tone: "create", run: () => { setStartOpen(false); newAssembly(false); } },
+              { id: "drawing", label: tr("Nový výkres"), desc: tr("Otevřete díl nebo sestavu (.mncad, STEP…) a rovnou vznikne výkres s pohledy a razítkem."), icon: "drawingNew", tone: "file", run: () => { setStartOpen(false); drawAfterImport.current = true; fileInput.current?.click(); } },
+              { id: "draft", label: tr("Nový 2D výkres"), desc: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem."), icon: "new2d", tone: "file", run: () => { setStartOpen(false); newDraft(); } },
             ]}
             secondary={[
               { id: "open", label: tr("Otevřít / importovat"), desc: tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad"), icon: "open", tone: "file", kbd: "Ctrl+O", run: () => { setStartOpen(false); fileInput.current?.click(); } },
-              { id: "gears", label: tr("Kola a ozubení"), desc: tr("Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl."), icon: "gear", tone: "create", run: () => { setStartOpen(false); void openGears(extActionApi()); } },
-              { id: "lib", label: tr("Knihovna normálií"), desc: tr("103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), icon: "table", tone: "pattern", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
-              { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), icon: "measure", tone: "tool", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
+              { id: "gears", label: tr("Kola a ozubení"), desc: tr("Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl."), icon: "gears", tone: "create", run: () => { setStartOpen(false); void openGears(extActionApi()); } },
+              { id: "lib", label: tr("Knihovna normálií"), desc: tr("103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), icon: "library", tone: "pattern", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
+              { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), icon: "commandSearch", tone: "tool", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
               { id: "settings", label: tr("Nastavení"), desc: tr("Myš jako ZW3D/SolidWorks, jednotky, zkratky, výkresy."), icon: "settings", tone: "view", run: () => { setStartOpen(false); setSettingsOpen(true); } },
-              { id: "docs", label: tr("Dokumentace a návod"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), icon: "info", tone: "tool", run: () => window.open(langMeta().docs, "_blank", "noopener") },
-              { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), icon: "drawing", tone: "tool", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
-              { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), icon: "palette", tone: "tool", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
+              { id: "docs", label: tr("Dokumentace a návod"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), icon: "docs", tone: "tool", run: () => window.open(langMeta().docs, "_blank", "noopener") },
+              { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), icon: "pdfBook", tone: "tool", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
+              { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), icon: "terminal", tone: "tool", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
             ]}
             examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, run: () => { setStartOpen(false); loadExample(ex.make); } }))}
             onOpenShare={openShareInput}
@@ -5780,8 +5784,8 @@ function useNarrow() {
 
 function QBtn({ icon, title, onClick, disabled }: { icon: CadIconName; title: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" title={title} onClick={onClick} disabled={disabled} className="rounded p-1.5 text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-30">
-      <CadIcon name={icon} className="h-4 w-4" />
+    <button type="button" title={title} aria-label={title} onClick={onClick} disabled={disabled} className="cad-icons-dark rounded p-1 text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-30">
+      <CadIcon name={icon} className="h-7 w-7" />
     </button>
   );
 }
@@ -5830,7 +5834,7 @@ function Modal({ title, icon, onClose, children }: { title: string; icon: CadIco
     <div className="fixed inset-0 z-[70] grid place-items-center bg-[#0b1220]/40 p-4" onClick={onClose}>
       <div className="w-full max-w-lg rounded-lg border border-[#cfd6de] bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 rounded-t-lg border-b border-[#e3e8ee] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-4 py-2.5">
-          <CadIcon name={icon} tone="tool" className="h-5 w-5" />
+          <CadIcon name={icon} tone="tool" className="h-7 w-7 shrink-0" />
           <p className="flex-1 text-[13.5px] font-semibold">{title}</p>
           <button type="button" onClick={onClose} className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" aria-label={tr("Zavřít")}>
             <CadIcon name="x" className="h-4 w-4" />

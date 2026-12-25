@@ -30,6 +30,8 @@ export type Settings = {
   confirmDelete: boolean;
   /** mikronávody u ikon pásu karet (bublina: co příkaz dělá, kdy ho použít, co vybrat, postup) */
   microTips: boolean;
+  /** velikost ikon pásu a nabídek (UI26-02): 48 px (výchozí) / 60 / 76 px */
+  iconSize?: "normal" | "large" | "huge";
   // jednotky
   units: "mm" | "inch";
   decimals: 1 | 2 | 3 | 4;
