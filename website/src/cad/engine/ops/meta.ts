@@ -4,7 +4,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { runOf } from "../run-doc";
 import { coded, say, type OpHandler } from "./util";
 import { supplyWord } from "../../bom-model";
-import { designationNote } from "../../material-designation";
+import { designationNote, materialOpen, materialOpenLine } from "../../material-designation";
 import { classifyNote, docNameIssue, titleDataLabel, titleHint } from "../../drawing-notes-rules";
 import { scopedError, scopedText } from "../codes";
 
@@ -59,6 +59,8 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
       // označení s rozpoznanou třídou: hustota podle třídy (EN AW-6082 → hliník) – ℹ material.class (5.2 č. 37)
       say(ctx, tr("✓ materiál „{0}“ = označení do razítka, třída „{1}“ ({2} g/cm³)", patch.materialName, cls.label, cls.density));
       coded(ctx, note.code, { args: note.args });
+    } else if (materialOpen(patch.materialName)) {
+      say(ctx, materialOpenLine()); // Q26-14d: „?“ = otevřená otázka, ne označení – bez ⚠ o hustotě
     } else if (note) {
       // jen označení: hustota zůstane podle dosavadní třídy – PŘEDPOKLAD, ne ověřený výsledek: → (ℹ msg.note) + ⚠ (nikdy ✓ vedle ⚠,
       // vlna 22 kolo 6); hmotnost v měření, kusovníku i razítku z ní (5.2 č. 37)

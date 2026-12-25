@@ -288,7 +288,8 @@ export function newFeature(doc: CadDoc, type: NewFeatureType, extra: Partial<Fea
       f = { ...base, type, def: { kind: "global", axis: "Z" }, length: 100 };
       break;
     case "datumPoint":
-      f = { ...base, type, ref: { kind: "vertex", index: -1 } };
+      // Q26-15: výchozí bod = počátek souřadnic – postaví se hned; nevybraný vrchol (index −1) dal ✗ dřív, než šlo cokoli vybrat
+      f = { ...base, type, ref: { kind: "csys" } };
       break;
     case "csys":
       f = { ...base, type, origin: { kind: "csys" }, xDir: { kind: "axis", axis: "X" }, zDir: { kind: "axis", axis: "Z" }, size: 50 };

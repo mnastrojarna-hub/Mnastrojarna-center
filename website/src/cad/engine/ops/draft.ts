@@ -3,6 +3,7 @@ import { b64ToBytes } from "../../blobs";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { coded, say, type OpHandler } from "./util";
+import { isCode } from "../codes";
 import { deliverFileLink } from "../link-qr";
 
 /** soubor příkazu 2D výkresu (`2d export dwg|dxf`, `2d tisk`, `2d wblock`, `2d atrext` …) z `results[].data.file` */
@@ -28,13 +29,13 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     ctx.line = at(k);
     for (let i = k; i < e; ) {
       const c = res.logCode?.[i];
-      if (c) {
-        coded(ctx, c, { text: res.log[i].replace(/^✗\s*/, "") }); // kolo 18 (fronta): ✗ s kódem pravidla textu
+      if (c && isCode(c)) {
+        coded(ctx, c, { text: res.log[i].replace(/^[✗⚠]\s*/, "") }); // kolo 18 (fronta): ✗ s kódem pravidla textu; Q26-12: ⚠ s kódem
         i++;
         continue;
       }
       let j = i + 1;
-      while (j < e && !res.logCode?.[j]) j++;
+      while (j < e && !(res.logCode?.[j] && isCode(res.logCode[j]))) j++;
       say(ctx, ...res.log.slice(i, j));
       i = j;
     }

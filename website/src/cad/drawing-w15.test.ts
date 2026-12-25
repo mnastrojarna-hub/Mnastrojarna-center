@@ -118,7 +118,7 @@ describe("B5 – řez výkresu ve stejné konvenci jako skica", () => {
     const r = await apply(doc, "výkres A3 pohledy přední,horní řez XZ odsazení -20");
     expect(r.log.some((l) => l.startsWith("✗"))).toBe(false);
     expect(r.log).toContain("✓ výkres: A3, pohledy přední, horní, řez XZ odsazení 20 (rovina Y = -20)");
-    expect(r.log).toContain("⚠ řez XZ odsazení -20: rovina Y = 20 těleso míjí – číslo vyloženo postaru jako souřadnice Y = -20 (zápis před sjednocením znaménka se skicou); dnes pište: výkres řez XZ odsazení 20");
+    expect(r.log).toContain("⚠ řez XZ odsazení -20 – dnes pište: výkres řez XZ odsazení 20 (nebo souřadnicí: výkres řez XZ Y=-20); rovina Y = 20 těleso míjí, číslo vyloženo postaru jako souřadnice Y = -20 (zápis před sjednocením znaménka se skicou)");
     expect(r.issues).toEqual([expect.objectContaining({ level: "warn", code: "drawing.warning", kind: "section-legacy", data: { plane: "XZ", typed: -20, offset: 20, coord: -20 } })]);
     expect((r.doc.drawings![0].options as { section?: unknown }).section).toEqual({ plane: "XZ", offset: 20, normal: true });
     // číslo platné v dnešním výkladu se nikdy nepřekládá (i když by platilo i postaru) – těleso přes Y = 0

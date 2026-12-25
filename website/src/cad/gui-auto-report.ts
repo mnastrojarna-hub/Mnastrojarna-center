@@ -7,7 +7,8 @@
  * = stejné maskování, otisk, fronta, vypnutí a limit.
  *
  *  * Příkaz v hlášení: `prvek <typ> klíč=číslo …` (w25a15/gui-report.ts guiOperation – typ prvku z registru a jen čísla
- *    a slova z pevného slovníku, ne název prvku, dílu, skici ani soubor); text hlášky jen šablona kódu.
+ *    a slova z pevného slovníku, ne název prvku, dílu, skici ani soubor); text hlášky = šablona kódu s důvodem
+ *    jádra bez názvů prvků a dokumentu (vlna 26, Q26-05).
  *  * Prvek, jehož otisk (prvek + předchůdci) zná paměť běhů enginu (`known`, w25a15 GuiReportMemory), hlásí běh sám.
  *  * Stav modelu: plochy, tělesa, volné plochy, platnost, počty prvků ok/warn/err – bez názvů.
  *  * Neopakuje se: v relaci stránky jednou na (dokument, prvek, kód); co hlásí běh konzole / API, se tu znovu nehlásí
@@ -39,6 +40,9 @@ export function guiBuildReport(
   const entries: Entry[] = [];
   const lines: string[] = [];
   const now = new Set<string>();
+  // názvy dokumentu a prvků (nejdelší první; kratší než 3 znaky se nenahrazují – rozbily by běžná slova hlášky)
+  const names = [...new Set([d.name, ...d.features.map((f) => f.name)].map((n) => (n ?? "").trim()).filter((n) => n.length >= 3))].sort((a, b) => b.length - a.length);
+  const withoutNames = (t: string) => names.reduce((acc, n) => acc.split(n).join("<name>"), t).trim();
   for (const st of res.status) {
     if (st.ok !== false && !st.warning) continue;
     if (st.suppressed) continue;
@@ -53,8 +57,10 @@ export function guiBuildReport(
     seen.add(key);
     const f = feats.get(st.id);
     lines.push(f ? guiOperation(f) : "prvek ?");
-    // text bez názvu prvku a hlášky jádra (může nést název) – zpravodaj stejně posílá jen šablonu kódu
-    entries.push({ ...codeEntry(code, { args: ["*", "*"] }), line: lines.length });
+    // vlna 26 (Q26-05): důvod selhání / varování jádra do hlášení jde (dřív „prvek „*“ se nepostavil: *“ – závadu nešlo
+    // dohledat); název prvku se neposílá a názvy prvků a dokumentu uvnitř důvodu se nahradí „<name>“. Tajemství a kontakty
+    // maskuje zpravodaj (auto-report.ts maskCommand) jako u textového běhu.
+    entries.push({ ...codeEntry(code, { args: ["*", withoutNames((st.ok === false ? st.error : st.warning) ?? "") || "*"] }), line: lines.length });
   }
   // vyřešené selhání se smí ohlásit znovu, až se objeví znovu (oprava a nové rozbití = nová událost)
   for (const k of [...seen]) if (k.startsWith(`${docKey}\u0000`) && !now.has(k)) seen.delete(k);

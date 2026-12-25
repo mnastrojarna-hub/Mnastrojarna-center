@@ -52,12 +52,12 @@ export function fastOnlyParts(r: ReportPart): string[] {
 }
 
 /** řádek P při `export=unchecked` (null = export ověřen / bez výstupu) */
-export function uncheckedExportRule(r: ReportPart, exportVerdict: string): string | null {
+export function uncheckedExportRule(r: ReportPart, exportVerdict: string, /** Q26-07: soubor už ověřený zpětným čtením se mezi neověřenými nejmenuje */ isChecked?: (f: ReportPart["files"][number]) => boolean): string | null {
   if (exportVerdict !== "unchecked") return null;
   const files = uncheckedFiles(r);
   if (!files.length) {
     // výkres / jiný výstup bez zpětného čtení (R19): ověřit soubor požadovaným formátem, ne předat
-    const other = r.files.filter((f) => f.format !== "mncad" && !f.check).map((f) => `„${f.name}“`);
+    const other = r.files.filter((f) => f.format !== "mncad" && !f.check && !isChecked?.(f)).map((f) => `„${f.name}“`);
     return tr("export=unchecked: výstup {0} není ověřen zpětným čtením – výkres: výkres ověřit výstup <formát> (např. pdf), model: kontrola přesně step; teprve po ověření předej, do té doby NEOVĚŘENO", other.join(", ") || "-");
   }
   const what = files.map((f) => `„${f}“`).join(", ");

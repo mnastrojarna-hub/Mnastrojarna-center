@@ -241,6 +241,9 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
       const s = tick.line(Date.now());
       if (s) io.stderr(s);
     }, 5000);
+  // vlna 26 (N22-13): záznam běhu se zapisuje i během dlouhé operace – po zabití nese paměť a čas z doby těsně před ním
+  const recTicker = runRec ? setInterval(() => runRec.tick(), 2000) : undefined;
+  recTicker?.unref?.();
   const jm16 = a.verifyOnly ? null : await import("../w25cli16/run-job-marker"); // kolo 16 (CLI16-10)
   const preJob = jm16 ? jm16.jobBeforeRun(io.cwd, outDir) : null;
   const off = io.onSignal?.(() => void thread.interrupt());
@@ -250,6 +253,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   } finally {
     off?.();
     if (ticker) clearInterval(ticker);
+    if (recTicker) clearInterval(recTicker);
   }
   await thread.close(); // vlákno po zásahu hlídače už neběží; jinak řádný konec (i po odmítnutém požadavku)
   setLang(a.lang);

@@ -29,6 +29,24 @@ export function sayKvAs(ctx: OpCtx, doc: string | undefined, kv: string, ...text
   else ctx.report.measure(ctx.line, opKind(ctx), kv, { ...(doc !== undefined ? { doc } : {}), detail: texts.join("\n") });
 }
 
+/**
+ * Q26-11: řádky protokolu operace, jejichž ⚠ nesou kód z registru (`lineCodes`: přesný text řádku → kód) – dřív každý takový
+ * řádek skončil jako ⚠ `msg.warn` bez kódu (přísný režim STOP, hlášení bez textu). `kv` jako u `sayKv`.
+ */
+export function sayCoded(ctx: OpCtx, kv: string | undefined, texts: readonly string[], lineCodes: Readonly<Record<string, Code>>): void {
+  const doc = ctx.run.doc?.name;
+  if (ctx.log) return ctx.log.push(ctx.line, opKind(ctx), texts, doc, kv, lineCodes);
+  const plain = texts.filter((t) => !lineCodes[t]);
+  if (kv !== undefined) ctx.report.measure(ctx.line, opKind(ctx), kv, { ...(doc !== undefined ? { doc } : {}), detail: plain.join("\n") });
+  else for (const t of plain) ctx.report.add({ line: ctx.line, level: "measure", code: "value", text: t });
+  for (const t of texts) {
+    const c = lineCodes[t];
+    if (!c) continue;
+    const body = t.trim().replace(/^[⚠✗]\s*/, "");
+    ctx.report.code(c, { line: ctx.line, text: body.startsWith(`${c} `) ? body.slice(c.length + 1) : body, ...(doc !== undefined ? { doc } : {}) });
+  }
+}
+
 /** záznam s kódem a jeho řádek v konzoli (ℹ ui.no-view, ✗ host.app-only, …) */
 export function coded(ctx: OpCtx, code: Code, o: CodeEntryInit = {}): void {
   if (ctx.log) ctx.log.coded(ctx.line, code, { doc: ctx.run.doc?.name, ...o });

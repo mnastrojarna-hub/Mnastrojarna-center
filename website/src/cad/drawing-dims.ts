@@ -23,7 +23,7 @@ import { chooseReference, sameSize } from "./drawing-functional";
 import { partGeom, type GAxis, type GCone, type GCyl, type PartGeom } from "./drawing-dims-geom";
 import { threadByName } from "./defaults";
 import { holeDrillD, holeHeadOf, holeKindOf, holeTip } from "./hole-spec";
-import { expectedDims } from "./dim-check";
+import { countOf, expectedDims } from "./dim-check";
 import { visibleBoxSpan } from "./dim-visible";
 import { featureNames } from "./dim-brep";
 import { primHoles } from "./drawing-prim";
@@ -34,6 +34,7 @@ import { setbackFaces, setbackFeatures, setbackPatches, setbackText } from "./di
 import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
 import { smartLangTag } from "./w25drwm16/sheet-locale";
+import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
 import { drilledFromViewer } from "./w25a21e/hole-side"; // vlna 25 kolo 8: díra shora do čela se zubením
 
 export type SmartReport = {
@@ -578,6 +579,16 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
     const b = best!;
     // pojistka: pohled v režimu tabulky, jehož díry tabulka na listu nemá → polohy by chyběly beze stopy
     for (const [k, m] of Object.entries(b.smart.report.holeMode ?? {})) if (m === "table" && !b.d.holes?.some((h) => h.view === k)) b.smart.report.skipped.push(tr("polohy děr ({0}): tabulka děr na listu je nemá – kótovat díry souřadnicově", tr(VIEW_NAME[k] ?? k)));
+    // Q26-02 (w26koty/auto-clear.ts): kóty, které kontrola listu vzápětí odmítne jako překryv (text přes vlastní vynášecí
+    // čáru, přes obrys, jiný text, rám), se přesunou – měřené body a hodnoty zůstávají
+    if (b.smart.annotations.length) {
+      try {
+        const cl = clearAutoOverlaps(b.d, b.smart.annotations, opts);
+        if (cl.moved.length) b.smart = { ...b.smart, annotations: cl.anns };
+      } catch {
+        // rozmístění bez přesunu – překryv ohlásí kontrola listu
+      }
+    }
     return { ...b.d, smart: b.smart };
   };
   if (opts.dimRoom != null) {
@@ -1351,8 +1362,33 @@ function extrudeDims(c: Ctx) {
       if (e.construction) continue;
       if (e.type === "circle") {
         const cc = P(v, sketchPoint(sk.plane, e.cx, e.cy));
-        const lines = [`Ø${fmtDim(2 * e.r)}${depthTxt}`];
-        callQ(c, { key: `ext:${f.id}:${e.id}`, view: v.key, tip: cc, lines, ring: { c: cc, r: e.r } }, lines[0]);
+        // Q26-03: z kružnice skici zbyl na tělese jen oblouk nejvýš 180° (výkroj přes hranu dílu) – kótuje se poloměr „R8“
+        // s odkazem na oblouk (ISO 129-1), ne „Ø16“: kontrola kót pak žádá R a dokótovat ho proti popisu Ø odmítl jako duplicitní
+        const tolA = 0.02 + 1e-4 * e.r;
+        const seen = (v.ents ?? []).filter((x): x is Extract<ViewEnt, { t: "arc" }> => x.t === "arc" && !x.hidden && Math.abs(x.r - e.r) <= tolA && Math.hypot(x.c[0] - cc[0], x.c[1] - cc[1]) <= tolA);
+        const part = seen.length && seen.reduce((sum, x) => sum + Math.abs(x.da), 0) <= Math.PI + 1e-6 ? findArc(v, cc, e.r) : null;
+        if (part) {
+          // kružnice přes roh / výstupek nechá na tělese víc oblouků téhož poloměru – popis nese jejich počet („2× R14,5“)
+          // (oblouky navazující koncem na sebe jsou jeden oblouk rozdělený hranou – počítají se jednou)
+          const iv = seen.map((x) => (x.da >= 0 ? [x.a0, x.a0 + x.da] : [x.a0 + x.da, x.a0])).sort((p, q) => p[0] - q[0]);
+          const TAU = 2 * Math.PI;
+          const gap = (a: number, b: number) => Math.abs(((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI);
+          let nArc = iv.length;
+          for (let i = 0; i < iv.length && nArc > 1; i++) if (gap(iv[i][1], iv[(i + 1) % iv.length][0]) < 1e-3) nArc--;
+          const lines = [`${nArc > 1 ? `${nArc}× ` : ""}R${fmtDim(e.r)}${depthTxt}`];
+          callQ(c, { key: `ext:${f.id}:${e.id}`, view: v.key, tip: part.mid, lines, prefer: [-part.out[0], -part.out[1]] }, lines[0]);
+        } else {
+          // Q26-01: stejné kružnice jednoho vysunutí (i opakovaného polem) = jeden popis s počtem „3× Ø4 ↧8“ u nejbližší z nich.
+          // Dřív každá kružnice dala tentýž text „Ø4 ↧8“, na list se dostal jednou a bez počtu – kontrola kót pak hlásila
+          // „na listu 1× z 3×“ a dokótovat navržené „3× Ø4“ odmítl jako duplicitní
+          const same = sk.entities.filter((x): x is Extract<SketchEntity, { type: "circle" }> => !x.construction && x.type === "circle" && Math.abs(x.r - e.r) < 1e-6);
+          if (same[0] === e) {
+            const n = same.length * Math.max(1, countOf(c.doc, f.id));
+            const lines = [`${n > 1 ? `${n}× ` : ""}Ø${fmtDim(2 * e.r)}${depthTxt}`];
+            const rings = same.map((x) => ({ c: P(v, sketchPoint(sk.plane, x.cx, x.cy)), r: x.r }));
+            callQ(c, { key: `ext:${f.id}:${e.id}`, view: v.key, tip: cc, lines, ...(rings.length > 1 ? { rings } : { ring: rings[0] }) }, lines[0]);
+          }
+        }
         positionDims(c, v, [cc], null);
       } else if (e.type === "rect" || e.type === "slot") {
         const wdt = e.type === "rect" ? e.w : e.length;

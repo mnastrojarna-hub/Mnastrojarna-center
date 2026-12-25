@@ -96,7 +96,7 @@ describe("vazby sestavy – vlna 24, kolo 3b (h2): přesné scénáře protokolu
     // model z myši (uložená vazba, polohy před přepočtem): stav platí až po přepočtu a ten dá tutéž polohu jako text
     const r = await run(asmDoc("R", false, PL([140, 20, 30]), [{ id: "m", type: "coincident", a: ref("cep", 0), b: ref("zak", 5), value: 0 }]), ["sestava vazby", "sestava vazby přepočítat", "sestava vazby"]);
     expect(r.out).toMatch(/Vazby sestavy „R“: 2 \(2 ok\)/);
-    expect(r.out).toMatch(/⚠ L2 msg\.warn "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[140; 20; 10\] · natočení \[90; 45; -45\] – přepočet: sestava vazby přepočítat/);
+    expect(r.out).toMatch(/⚠ L2 asm\.unsolved "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[140; 20; 10\] · natočení \[90; 45; -45\] – velikost posunu: „Čep“ o [^–]+ – přepočet: sestava vazby přepočítat/);
     expect(r.out).toMatch(/✓ L3 vazby přepočítány: „Čep“ poloha \[140; 20; 10\]/);
     expect(samePl(pinOf(r.doc), pl)).toBe(true);
     expect(r.out.split("\n").filter((l) => /neodpovídají/.test(l)).length).toBe(1); // po přepočtu už výpis nic nehlásí
@@ -147,7 +147,7 @@ describe("vazby sestavy – vlna 24, kolo 3b (h2): přesné scénáře protokolu
     const { t, r } = await pair({ slot: true, pin, cmd: 'sestava vazba mez úhlu "Čep" F2 "Základna" F3 min 10 max 30', gui: { mode: "limitAngle", compId: "cep", a: ref("cep", 1), b: ref("zak", 2), min: 10, max: 30 } });
     expect(t.out).toMatch(/✓ L2 vazba Mez úhlu „Čep“ F2 → „Základna“ F3 · ⟨10; 30⟩°: ok · „Čep“ poloha \[45,09; 44,31; 0,25\] · natočení \[30; 0; 0\]/);
     expect(t.out).not.toMatch(/neodpovídají/);
-    expect(r.out).toMatch(/⚠ L2 msg\.warn "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[45,09; 44,31; 0,25\] · natočení \[30; 0; 0\]/);
+    expect(r.out).toMatch(/⚠ L2 asm\.unsolved "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[45,09; 44,31; 0,25\] · natočení \[30; 0; 0\]/);
     expect(r.out).toMatch(/✓ L3 vazby přepočítány: „Čep“ poloha \[45,09; 44,31; 0,25\] · natočení \[30; 0; 0\]/);
     expect(samePl(pinOf(r.doc), pinOf(t.doc))).toBe(true);
     expect(r.out.split("\n").filter((l) => /neodpovídají/.test(l)).length).toBe(1);
@@ -158,7 +158,7 @@ describe("vazby sestavy – vlna 24, kolo 3b (h2): přesné scénáře protokolu
     const { t, r } = await pair({ slot: true, pin, cmd: 'sestava vazba mez vzdálenosti "Čep" F3 "Základna" F3 min 5 max 15', gui: { mode: "limitDistance", compId: "cep", a: ref("cep", 2), b: ref("zak", 2), min: 5, max: 15 } });
     expect(t.out).toMatch(/✓ L2 vazba Mez vzdálenosti „Čep“ F3 → „Základna“ F3 · ⟨5; 15⟩ mm: ok · „Čep“ poloha \[50; 40; 25\]/);
     expect(pinOf(t.doc).position).toEqual([50, 40, 25]);
-    expect(r.out).toMatch(/⚠ L2 msg\.warn "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[50; 40; 25\]/);
+    expect(r.out).toMatch(/⚠ L2 asm\.unsolved "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[50; 40; 25\]/);
     expect(pinOf(r.doc).position).toEqual([50, 40, 25]);
     expect(r.out.split("\n").filter((l) => /neodpovídají/.test(l)).length).toBe(1);
   }, 300_000);

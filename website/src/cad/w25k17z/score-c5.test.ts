@@ -154,7 +154,8 @@ describe("score.mjs c5 – skutečný běh CLI", () => {
     expect(j.stdout, j.stdout.slice(-800)).toMatch(/odesláno hlášení: [1-9]/);
     expect(j.state.queue).toHaveLength(0);
     expect(Object.values(j.state.seen).some((s) => s.id)).toBe(true);
-    expect(received.some((x) => /^handover\./.test(x.code ?? ""))).toBe(true);
+    // vlna 26 (Q26-09): stav verdiktu (handover.unsourced) dojde na příjem jako souhrn report.verdict-summary s počtem
+    expect(received.some((x) => x.code === "report.verdict-summary")).toBe(true);
     const r = await score("T02", j.out);
     expect(r.res.c5, r.why.c5).toBe("pass");
     expect(r.res.delivered).toBeGreaterThan(0);

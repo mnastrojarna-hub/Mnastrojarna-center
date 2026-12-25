@@ -15,7 +15,7 @@ import type { DrawingOptions, ViewKey, ViewRotation } from "./drawing";
 import { isPlaceTop, parseDrawingViews, type ViewsCmd } from "./agent-drawing-views";
 import { parseDrawingQr, type QrCmd } from "./agent-drawing-qr";
 import type { FitShow } from "./drawing-fits";
-import { sectionText } from "./drawing-section";
+import { SECTION_AXIS, sectionAt, sectionText } from "./drawing-section";
 import type { GdtSymbol, PlaneName, Vec2 } from "./types";
 import { titleFieldOf, titleUsage, type TitleCmdField } from "./agent-title";
 
@@ -225,7 +225,7 @@ export const VOLBY: OptRow[] = [
   },
   {
     words: ["rez", "section", "schnitt"],
-    help: () => tr("řez XZ|YZ|XY [odsazení N] | řez ne"),
+    help: () => tr("řez XZ|YZ|XY [odsazení N | Y=N] | řez ano | řez ne"),
     read: (t, i, o, sum) => {
       const v = fold(t[i + 1] ?? "");
       if (NO.has(v)) {
@@ -233,25 +233,40 @@ export const VOLBY: OptRow[] = [
         sum.push(tr("bez řezu"));
         return 2;
       }
-      const plane = v.toUpperCase() as PlaneName;
-      if (!["XZ", "YZ", "XY"].includes(plane)) throw new Error(tr("řez: rovina XZ, YZ nebo XY (řez XZ odsazení 0), nebo „řez ne“"));
+      // Q26-14a: `řez ano` = řez osou rotačního prvku, jinak středem dílu – rovinu dosadí výpočet listu (drawing-agent.ts)
+      const auto = YES.has(v);
+      const plane = (auto ? "XZ" : v.toUpperCase()) as PlaneName;
+      if (!["XZ", "YZ", "XY"].includes(plane)) throw new Error(tr("řez: rovina XZ, YZ nebo XY (řez XZ odsazení 0), „řez ano“ (osou nebo středem dílu), nebo „řez ne“"));
       let n = 2;
       let offset = 0;
       let kind: "full" | "half" | undefined;
+      let exact = false;
       for (;;) {
-        const w = fold(t[i + n] ?? "");
-        if (["odsazeni", "offset", "versatz", "posun"].includes(w)) {
+        const raw = t[i + n] ?? "";
+        const w = fold(raw);
+        // Q26-14b: souřadnice roviny na ose kolmé k rovině (`řez XZ Y=-7`) – jednoznačný zápis bez znaménkové konvence skici
+        const co = /^([xyz])=(.*)$/i.exec(raw);
+        if (!auto && ["odsazeni", "offset", "versatz", "posun"].includes(w)) {
           offset = parseFloat((t[i + n + 1] ?? "").replace(",", "."));
           if (!Number.isFinite(offset)) throw new Error(tr("řez: odsazení musí být číslo"));
           n += 2;
+        } else if (!auto && co) {
+          const ax = (["X", "Y", "Z"] as const)[SECTION_AXIS[plane]];
+          const c = /^[+-]?\d+(?:[.,]\d+)?$/.test(co[2]) ? parseFloat(co[2].replace(",", ".")) : NaN;
+          if (co[1].toUpperCase() !== ax || !Number.isFinite(c)) throw new Error(tr("řez {0}: souřadnice roviny se zadává na ose {1} – pište: řez {0} {1}=10 (nebo řez {0} odsazení N jako u skici)", plane, ax));
+          offset = sectionAt(plane, c).offset;
+          exact = true;
+          n++;
         } else if (HALF.includes(w) || FULL.includes(w)) {
           kind = HALF.includes(w) ? "half" : "full";
           n++;
         } else break;
       }
       // odsazení podél normály roviny jako u skici (skica XZ odsazení 57 = rovina Y = −57) – cad/drawing-section.ts
-      o.section = { plane, offset, normal: true, ...(kind ? { kind } : {}) };
-      sum.push(tr("řez {0}", sectionText(o.section)) + (kind === "half" ? tr(" (poloviční)") : kind === "full" ? tr(" (celý)") : ""));
+      const sec = { plane, offset, normal: true, ...(kind ? { kind } : {}) };
+      o.section = { ...sec, ...(auto ? { auto: true } : {}), ...(exact ? { exact: true } : {}) };
+      const kindText = kind === "half" ? tr(" (poloviční)") : kind === "full" ? tr(" (celý)") : "";
+      sum.push(auto ? tr("řez osou nebo středem dílu") + kindText : tr("řez {0}", sectionText(sec)) + kindText);
       return n;
     },
   },

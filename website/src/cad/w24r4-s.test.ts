@@ -99,7 +99,7 @@ describe("vlna 24, kolo 4 (s): Kardan, kusovník, skutečné jádro", async () =
   it("VER-VAZ-universal: vstup ručně pootočený po vyřešení (Z 180 → 30) vazbě odporuje – ⚠ a přepočet dá splněnou polohu", async () => {
     const pin = PL([50, 40, 0], [26.030637, -66.626163, 30]);
     const r = await run(asmDoc("R", pin, [UJ([0, 0])]), ["sestava vazby", "sestava vazby přepočítat", "sestava vazby", "sestava vazby přepočítat"]);
-    expect(r.out).toMatch(/⚠ L2 msg\.warn "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[50; 40; 0\] · natočení \[[^\]]+\] – přepočet: sestava vazby přepočítat/);
+    expect(r.out).toMatch(/⚠ L2 asm\.unsolved "R": polohy v dokumentu vazbám neodpovídají – .*„Čep“ poloha \[50; 40; 0\] · natočení \[[^\]]+\] – velikost posunu: „Čep“ o [^–]+ – přepočet: sestava vazby přepočítat/);
     expect(r.out).toMatch(/✓ L3 vazby přepočítány: „Čep“ poloha \[50; 40; 0\] · natočení/);
     expect(r.out).toMatch(/✓ L5 vazby přepočítány: polohy už vazbám odpovídaly – beze změny/); // po přepočtu splněno, nic neosciluje
     expect(r.out.split("\n").filter((l) => /neodpovídají/.test(l)).length).toBe(1);

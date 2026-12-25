@@ -78,6 +78,8 @@ export const MATERIALS = [
   { id: "1.1730", get label() { return tr("1.1730 (C45U) – desky"); }, density: 7.85 },
   { id: "1.7131", get label() { return tr("1.7131 (16MnCr5) – vedení"); }, density: 7.85 },
   { id: "1.2516", get label() { return tr("1.2516 – vyhazovače"); }, density: 7.85 },
+  // Q26-14d: rychlořezná ocel (HSS, HSS-E, HSS-E-PM, HS6-5-2 …) – hustota 8,1 g/cm³ (podle slitiny 8,0–8,2), ne 7,85 jako konstrukční ocel
+  { id: "hss", get label() { return tr("HSS (rychlořezná ocel)"); }, density: 8.1 },
 ] as const;
 
 /** Hmotnost v kg z objemu v mm³ a hustoty v g/cm³. */

@@ -30,11 +30,16 @@ export async function runMeasure(kernel: MeasureKernel, d: CadDoc, cmd: MeasureC
   const names = () => leaves.map((l) => l.comp.name).join(", ") || "—";
   const sources = new Map<string, ComponentSource>();
   let density = densityOf(d.material);
+  // fronta 24. 12. (`měřit těleso` v sestavě): rada jmenuje přesný platný příkaz pro to, co se měřilo (těleso / díry / válce), se
+  // skutečným názvem komponenty – dřív jen příklad pro plochy „měřit Hřídel:F3 Deska:F1“
+  const what = cmd.kind === "body" ? tr("těleso") : cmd.kind === "holes" ? tr("díry") : cmd.kind === "cylinders" ? tr("válce") : null;
+  const quoted = (n: string) => (/[\s:]/.test(n) ? `"${n}"` : n);
   const srcOf = (comp?: string): { src: ShapeSrc; prefix: string } => {
     if (!asm) {
       if (comp) throw new Error(tr("„{0}:“ – komponentu lze uvést jen v sestavě; v dílu stačí F3, E5, V2", comp));
       return { src: { kind: "part" }, prefix: "" };
     }
+    if (!comp && what && leaves.length) throw new Error(tr("v sestavě uveďte komponentu: měřit {0}:{1} – komponenty: {2}; hmotnost a obálku celé sestavy ukáže: stav", quoted(leaves[0].comp.name), what, names()));
     if (!comp) throw new Error(tr("v sestavě uveďte komponentu: měřit Hřídel:F3 Deska:F1 – komponenty: {0}", names()));
     // název, cesta nebo pořadí #2 (stejně pojmenované komponenty) – shodně s výběrem (leaf-ref.ts)
     const leaf = leafByRef(d, leaves, comp);

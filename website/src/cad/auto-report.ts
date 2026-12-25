@@ -4,7 +4,9 @@
  * a text skriptu a sám sestaví hlášení bez tajemství a kontaktů ve tvaru `cad_agent_submit_report` (issue-report.ts).
  *
  * * Kdy: každé ✗ (`bug`), ⚠ (`friction`), STOP, pád, překročení času nebo paměti (`blocker`), zrušení výpočtu (`friction`),
- *   zádrhel od agenta `nahlásit "…"` (`friction`) a podezření na obejití (`blocker`, kód `bypass.suspected`).
+ *   zádrhel od agenta `nahlásit "…"` (`friction`) a podezření na obejití (`blocker`, kód `bypass.suspected`). Stavy
+ *   verdiktu zakázky (K POTVRZENÍ, BLOKOVÁNO, zakázka už běží, list sestavy čeká na díly) jdou jen jako denní souhrn
+ *   s počty `report.verdict-summary` (vlna 26, Q26-09).
  * * Obsah: verze, řádek příkazu tak, jak byl napsán (kolo 17c, rozhodnutí majitele: maskují se jen tajemství a přímé
  *   kontakty – `maskCommand` → `redactSecrets`), kód, šablona hlášky, krok (řádek), doba, cesta (`cli` / `browser` /
  *   `http` + upřesnění), typ prvku, počty těles a volných ploch. Nikdy soubory, geometrie ani celé protokoly.
@@ -29,6 +31,7 @@ import { redactSecrets } from "./w25mask17/redact-secrets"; // kolo 17b (mask): 
 import { groupRepeatedWarnings } from "./w25obejit18/run-dedup";
 import { devCopyBlock } from "./w25hlaseni19/dev-copy-state"; // kolo 19 (hlaseni, N19-01): vývojová kopie nikdy na výchozí příjem
 import { chainRun } from "./w25hlaseni19/report-chain"; // kolo 19 (hlaseni, N19-24/N19-12): vazby hlášení běhu
+import { splitVerdicts, utcDay } from "./w26hlaseni/verdict-summary"; // vlna 26 (Q26-09): stavy verdiktu jako souhrn
 import { briefDetail } from "./w25hlas16/a21-detail"; // kolo 16 (hlas, HL16-7): zadání k reprodukci A21
 import { capQueue, DEAD_MAX, mergeState, overflowDelivered, overflowIssue, permanentFailure, rejectedIssue, safeRequest, type DeadItem } from "./w25hlas16/queue-state"; // kolo 16 (hlas): fronta bez ztráty
 
@@ -89,6 +92,8 @@ export type AutoReporterInit = {
   locked?: { job: string };
   /** řádky pro výpis při prvním běhu (zámek zakázky: ignorovaný --no-report …) */
   notices?: string[];
+  /** vlna 26 (Q26-09): dnešní den `RRRR-MM-DD` (UTC) pro denní souhrn stavů verdiktu; výchozí podle hodin */
+  today?: () => string;
 };
 
 export type AutoRunInfo = {
@@ -549,9 +554,13 @@ export class AutoReporter {
     // ✗ bez řádku na konci běhu (stav otevřeného dokumentu) jen opakuje selhání, které relace už zná nebo které tento běh
     // hlásí u řádku – nové hlášení by bylo šumem (otisk „(api)“ / „(cli)“ místo příkazu)
     const known = new Set([...this.state.failures.map((f) => f.code), ...nativeFailures(run, info.script).filter((f) => f.line > 0).map((f) => f.code)]);
-    const all0 = candidatesFromRun(run, meta).filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
+    // vlna 26 (Q26-09): stavy verdiktu (K POTVRZENÍ, BLOKOVÁNO, zakázka běží, list sestavy čeká na díly) nejsou závady –
+    // místo hlášení za každou zakázku jeden souhrn s počty za relaci a den (w26hlaseni/verdict-summary.ts)
+    const verdicts = splitVerdicts(candidatesFromRun(run, meta), { version: this.o.version, source: this.o.source, path: info.path, day: (this.o.today ?? utcDay)(), ms: run.ms, fingerprint });
+    const all0 = verdicts.rest.filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
     // kolo 19 (hlaseni, N19-24 + N19-12): příčina × následek, seskupení klíče, náhradní cesta, fáze/rozsah/změna; ⚠ předpokladů na zakázku
     const all: Candidate[] = chainRun(all0, { run, script: info.script, version: this.o.version, source: this.o.source, job: this.lock?.job ?? null, earlierFailures: [...this.state.failures] }, { featureOf: (l) => featureOf(l), maskCommand: (l) => maskCommand(l), fingerprint });
+    if (verdicts.summary) all.push(verdicts.summary);
     // podezření na obejití: selhání dřív v relaci / dřív v běhu, potom import hotového tělesa nebo převzatého listu
     const lines = info.script.split(/\r?\n/);
     const fails = nativeFailures(run, info.script);

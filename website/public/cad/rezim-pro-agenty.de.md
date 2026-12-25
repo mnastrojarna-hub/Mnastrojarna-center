@@ -99,7 +99,8 @@ Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad 
 ## Status und Verknüpfung von Meldungen
 
 - Status: in der Warteschlange (geht beim nächsten Lauf oder mit `mncad report --flush`) → angenommen (der Empfang hat die ID bestätigt; eine Wiederholung mit derselben ID erzeugt kein Duplikat) → übernommen / behoben (nur für den Betreuer sichtbar). `mncad report --status` zeigt die Zahlen und Ereignisse neben verschiedenen Fehlern.
-- Folgefehler ✗ mit demselben Element gehen in die Meldung der ersten Ursache (`cause=L… follow-ups=…`), 3+ ✗ eines Codes und Elementtyps sind eine Meldung (`group count=…`), die erste spätere erfolgreiche Zeile desselben Typs ist der Ausweichweg (`retry-ok=L…`). Jede Meldung trägt `phase=`, `scope=`, `change=`. Wiederholte ⚠ `material.density-assumed` und `handover.unsourced` = eine Zeile `×N` und eine Meldung pro Auftrag.
+- Folgefehler ✗ mit demselben Element gehen in die Meldung der ersten Ursache (`cause=L… follow-ups=…`), 3+ ✗ eines Codes und Elementtyps sind eine Meldung (`group count=…`), die erste spätere erfolgreiche Zeile desselben Typs ist der Ausweichweg (`retry-ok=L…`). Jede Meldung trägt `phase=`, `scope=`, `change=`. Wiederholte ⚠ `material.density-assumed` und `handover.unsourced` = eine Zeile `×N`; `material.density-assumed` eine Meldung pro Auftrag.
+- Urteilszustände eines Auftrags (`handover.unsourced`, `handover.blocked`, `job.active`, `drawing.asm-incomplete`) sind keine MNCAD-Fehler: Sie werden nicht einzeln gemeldet, sondern als eine tägliche Zusammenfassung mit Zählern, `report.verdict-summary`. Umgehung, alle anderen ✗ / ⚠ / STOP und Abstürze werden weiterhin einzeln gemeldet.
 - Entwicklungskopie: MNCAD aus einem Checkout des Quell-Repositorys oder unter vitest sendet nie an den echten Empfang (Warteschlange mit dem Grund „Entwicklungskopie“); Testläufe über `website/scripts/zkouska.sh`.
 
 MNCAD-RULES c6996a60

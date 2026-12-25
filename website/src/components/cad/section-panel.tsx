@@ -7,10 +7,13 @@
  */
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useState } from "react";
-import { axisSection, facePlane, faceSection, formatPos, formatVector, isGeneralSection, parseFaceNo, parseVector, projectionRange, sectionNormal, sectionOrigin, sectionPlane, toVectorSection, unitVec, vectorSection, type PlaneMesh, type SectionAxis, type SectionState } from "@/cad/section-plane";
+import { axisSection, facePlane, faceSection, formatPos, formatVector, isGeneralSection, parseVector, projectionRange, sectionNormal, sectionOrigin, sectionPlane, toVectorSection, unitVec, vectorSection, type PlaneMesh, type SectionAxis, type SectionState } from "@/cad/section-plane";
 import type { MeshData, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { Num } from "./props";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
+import { faceNoOf } from "@/cad/w26gui/num-lists"; // M26-04: číslo plochy i vzorcem
+import { formulaCommitProps } from "./w25gui18/num-field";
 import type { SelItem } from "./selection";
 import { useSoftViewActive } from "./soft-bridge";
 import { Row } from "./ui";
@@ -95,8 +98,11 @@ export function SectionControls({
     onChange(axisSection(m, items, general ? false : section.flip));
   };
   const applyFaceNumber = () => {
-    const n = parseFaceNo(faceNo);
-    if (!mesh || !Number.isFinite(n) || n < 1 || n > faceCount) return setFaceErr(tr("Zadejte číslo plochy 1–{0}.", faceCount));
+    // M26-04: číslo plochy i vzorcem („2+1“, „F(2+1)“); chyba = hláška pod polem, zadání zůstane
+    const r = faceNoOf(faceNo, faceCount, getNumScope());
+    if (!mesh || !r.ok) return setFaceErr(r.ok ? tr("Zadejte číslo plochy 1–{0}.", faceCount) : r.error);
+    const n = r.value;
+    setFaceNo(String(n));
     const plane = facePlane(mesh, n - 1);
     if (!plane) return setFaceErr(tr("Plocha {0} není rovinná – řez lze vést jen rovinnou plochou.", n));
     applyFace(plane, n - 1);
@@ -175,9 +181,14 @@ export function SectionControls({
                 {tr("nebo č.")}
                 <input
                   value={faceNo}
-                  onChange={(e) => setFaceNo(e.target.value)}
+                  onChange={(e) => {
+                    setFaceNo(e.target.value);
+                    setFaceErr(null);
+                  }}
+                  onBlur={formulaCommitProps(faceNo, setFaceNo).onBlur}
                   onKeyDown={(e) => e.key === "Enter" && applyFaceNumber()}
-                  inputMode="numeric"
+                  data-section-face-input
+                  aria-invalid={faceErr ? true : undefined}
                   aria-label={tr("Číslo plochy")}
                   placeholder={`1–${faceCount}`}
                   className="w-14 rounded border border-[#cfd6de] bg-white px-1.5 py-1 font-mono text-[12px] outline-none focus:border-brand"

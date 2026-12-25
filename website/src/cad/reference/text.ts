@@ -27,6 +27,18 @@ export function dimLabel(d: RefDim): string {
 }
 
 /**
+ * Fronta 24. 12. (`předloha "….pdf"` → ✗ msg.error bez kódu): řádky výpisu, které popisují ROZPOR UVNITŘ PŘEDLOHY (text kóty
+ * ≠ nakreslená geometrie, díra × kóta, nepřevedené objekty) – vlastnost výkresu zákazníka, ne selhání příkazu. Protokol je
+ * vede jako ⚠ `reference.source-conflict` (otevřený bod k dotazu, R23); výpis `předloha výtah …` má takové všechny řádky ✗ / ⚠.
+ */
+export function refSourceLineCodes(kind: "load" | "status" | "extract", log: readonly string[]): Record<string, "reference.source-conflict"> {
+  const pre = [tr("✗ text kóty ≠ geometrie: {0} – {1}", "\u0000", ""), tr("✗ rozpor: {0}", "\u0000"), tr("⚠ možný rozpor: {0}", "\u0000"), tr("⚠ nepřevedené objekty předlohy: {0}", "\u0000")].map((t) => t.slice(0, t.indexOf("\u0000")));
+  const out: Record<string, "reference.source-conflict"> = {};
+  for (const l of log) if (kind === "extract" ? /^[✗⚠]/.test(l) : pre.some((x) => x && l.startsWith(x))) out[l] = "reference.source-conflict";
+  return out;
+}
+
+/**
  * `předloha stav`; `model` = otisk aktuálního modelu (run.ts modelPrint) – uložené výsledky porovnání a kontroly kót
  * z jiného stavu modelu se označí jako zastaralé (důkaz shody platí jen pro model, se kterým se porovnávalo).
  */

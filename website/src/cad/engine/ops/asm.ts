@@ -7,10 +7,10 @@ import { tr } from "../../i18n";
 import type { AsmEnv } from "../../asm-agent";
 import type { CadDoc } from "../../types";
 import { makeAsmEnv } from "../asm-env";
-import { isCode } from "../codes";
+import { isCode, type Code } from "../codes";
 import { docKeyOf, flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
-import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayCoded, sayKv, type OpHandler } from "./util";
 import { sha256Hex } from "../host";
 import { motionUiLabel } from "../../asm-agent-motion-ui";
 
@@ -63,7 +63,9 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
     ctx.host.ui?.asmStack?.(stack, r.doc);
   }
   // souhrn pohybové studie: jeden strojový řádek `= … motion …` ve stručném protokolu, výpis v plném (zkouška 959)
-  if (res.kv) sayKv(ctx, res.kv, ...res.log);
+  const lineCodes = Object.fromEntries(Object.entries(res.lineCodes ?? {}).filter((e): e is [string, Code] => isCode(e[1])));
+  if (Object.keys(lineCodes).length) sayCoded(ctx, res.kv, res.log, lineCodes); // Q26-11: ⚠ řádky příkazu s vlastním kódem
+  else if (res.kv) sayKv(ctx, res.kv, ...res.log);
   else say(ctx, ...res.log);
   st?.report();
   // selhané prvky dílu z `sestava hotovo`: rozhodne smyčka po ověření dílu (jeden ✗ feature.failed, ne dva)

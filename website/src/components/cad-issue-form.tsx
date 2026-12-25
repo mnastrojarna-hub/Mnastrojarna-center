@@ -1,6 +1,8 @@
 "use client";
 
+import { getLang, setLang } from "@/cad/i18n";
 import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { issueNumber } from "@/cad/w26gui/num-lists"; // M26-04: číselná pole i vzorcem
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { redactSecrets } from "@/cad/w25mask17/redact-secrets";
 import { CAD_ISSUE_LIMITS, parseCadIssue, submitCadIssue, type CadIssueReport, type CadIssueRequest } from "@/cad/issue-report";
@@ -162,6 +164,7 @@ export function CadIssueForm() {
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   const [pending, setPending] = useState<CadIssueRequest[]>([]);
   const [invalid, setInvalid] = useState(false);
+  const [numberErrors, setNumberErrors] = useState<Partial<Record<(typeof numberFields)[number], string>>>({});
   const requestId = useRef<string | null>(null);
   const sending = useRef(false);
   const t = copy[locale];
@@ -202,10 +205,35 @@ export function CadIssueForm() {
     setInvalid(false);
   }
 
+  /** číselné pole: číslo i vzorec → celé číslo v mezích; hláška v jazyce formuláře. Prázdné pole = nevyplněno. */
+  function numberOf(field: (typeof numberFields)[number], text: string) {
+    if (!text.trim()) return null;
+    const lang = getLang();
+    setLang(locale);
+    try {
+      return issueNumber(text, field === "step" ? 1 : 0, CAD_ISSUE_LIMITS[field]);
+    } finally {
+      setLang(lang);
+    }
+  }
+  /** Enter / opuštění číselného pole: vzorec se nahradí výsledkem; chybný vzorec zůstane v poli s hláškou. true = pole platné */
+  function commitNumber(field: (typeof numberFields)[number], text: string): boolean {
+    if (delivery) return true;
+    const r = numberOf(field, text);
+    setNumberErrors((current) => ({ ...current, [field]: r && !r.ok ? r.error : undefined }));
+    if (r?.ok && String(r.value) !== text) setFields((current) => ({ ...current, [field]: String(r.value) }));
+    return !r || r.ok;
+  }
+
   function prepareRequest(): CadIssueRequest | null {
     if (delivery) return delivery.request;
+    // číselná pole se vyhodnotí před odesláním (vzorec bez opuštění pole); chyba u pole odeslání zastaví
+    const numbers = { step: numberOf("step", fields.step), duration_ms: numberOf("duration_ms", fields.duration_ms) };
+    if (![commitNumber("step", fields.step), commitNumber("duration_ms", fields.duration_ms)].every(Boolean)) return null;
     try {
-      const { kind, version, operation, expected, actual, code, step, duration_ms } = fields;
+      const { kind, version, operation, expected, actual, code } = fields;
+      const step = numbers.step?.ok ? String(numbers.step.value) : "";
+      const duration_ms = numbers.duration_ms?.ok ? String(numbers.duration_ms.value) : "";
       requestId.current ??= crypto.randomUUID();
       const keep = { keepFragments: true };
       const request = parseCadIssue({
@@ -313,7 +341,28 @@ export function CadIssueForm() {
               {numberFields.map((field) => (
                 <label key={field} className="block">
                   <span className="label">{t[field]}</span>
-                  <input className="input" name={field} type="number" min={field === "step" ? 1 : 0} max={CAD_ISSUE_LIMITS[field]} step={1} value={active[field]} onChange={(event) => change(field, event.target.value)} />
+                  {/* M26-04: číslo i vzorec (15-5, 2*60*1000) – po Enter / opuštění pole se vyhodnotí; chyba = hláška u pole, zadání zůstane */}
+                  <input
+                    className="input"
+                    name={field}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    data-issue-number={field}
+                    aria-invalid={numberErrors[field] ? true : undefined}
+                    value={active[field]}
+                    onChange={(event) => {
+                      change(field, event.target.value);
+                      setNumberErrors((current) => ({ ...current, [field]: undefined }));
+                    }}
+                    onBlur={(event) => commitNumber(field, event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault(); // Enter v číselném poli vyhodnotí vzorec, formulář neodešle
+                      commitNumber(field, event.currentTarget.value);
+                    }}
+                  />
+                  {numberErrors[field] && <span role="alert" data-issue-number-error={field} className="mt-1 block text-sm font-medium text-brand-600">{numberErrors[field]}</span>}
                 </label>
               ))}
             </div>

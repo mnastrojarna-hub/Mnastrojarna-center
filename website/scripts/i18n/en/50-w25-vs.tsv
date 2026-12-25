@@ -128,7 +128,7 @@ hustota je odvozená z označení: zadej třídu materiálu výslovně (materiá
 označení a třída materiálu si odporují: oprav označení, nebo zvol třídu z hlášky	the designation and material class contradict each other: fix the designation, or choose the class from the message
 oprav list v MNCADu podle textu hlášky (výkres stav ukáže místo), pak výkres ověřit výstup; list agenta s ✗ se neexportuje	fix the sheet in MNCAD per the message (drawing status shows the spot), then drawing verify output; an agent sheet with ✗ is not exported
 rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)	the section plane does not pass through the solid: move the section onto the solid (drawing section … offset …)
-starší zápis odsazení řezu: zapiš odsazení novým tvarem podle návodu	older notation of the section offset: write the offset in the new form as in the guide
+starší zápis odsazení řezu: opiš z hlášky dnešní tvar (výkres řez XZ odsazení N), nebo zadej rovinu souřadnicí (výkres řez XZ Y=-7), případně nech rovinu vybrat (výkres řez ano)	older notation of the section offset: copy today's form from the message (drawing section XZ offset N), or give the plane by coordinate (drawing section XZ Y=-7), or let the plane be picked (drawing section yes)
 prvky listu se překrývají: posuň pohled nebo kótu (výkres pohled … poloha …) nebo zvol větší formát	sheet items overlap: move the view or dimension (drawing view … position …) or choose a larger format
 kusovník se na list nevejde: větší formát nebo kusovník na samostatném listu	the BOM does not fit on the sheet: a larger format or the BOM on a separate sheet
 kóta nemá toleranci: zapiš ji (výkres kóta … tolerance …) nebo obecnou toleranci v razítku	the dimension has no tolerance: add it (drawing dim … tolerance …) or a general tolerance in the title block
@@ -165,7 +165,6 @@ funkční kóta je v závorce (pomocná): zapiš ji jako řádnou kótu	a functi
 řetězec kót si odporuje: oprav hodnoty podle modelu (kóty z modelu, ne ručně)	the dimension chain is inconsistent: fix the values from the model (dimensions from the model, not by hand)
 týž rozměr je kótovaný dvakrát: jednu kótu smaž	the same size is dimensioned twice: delete one dimension
 odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)	the link shows an older state: share again and verify (link verify)
-zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec	a job is already running: continue in it (job status), start a new one only after job end
 bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení "název"	without a job the output gets no proof of origin: job start model|drawing|assembly|redraw "name"
 chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	an error without its own code: follow the message; if MNCAD cannot do it, do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
 varování bez vlastního kódu: řiď se textem hlášky; ⚠ je otevřený bod, ne hotovo	a warning without its own code: follow the message; ⚠ is an open point, not done

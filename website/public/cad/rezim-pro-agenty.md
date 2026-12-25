@@ -99,7 +99,8 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 ## Stavy a vazby hlášení
 
 - Stavy: ve frontě (odejde při dalším běhu nebo `mncad report --flush`) → přijato (příjem potvrdil ID; opakování se stejným ID nic nezdvojí) → převzato / opraveno (vidí jen správce). `mncad report --status` ukáže počty a počet událostí vedle počtu různých závad.
-- Navazující ✗ se stejnou položkou jdou do hlášení první příčiny (`cause=L… follow-ups=…`), 3 a víc ✗ jednoho kódu a typu prvku jsou jedno hlášení (`group count=…`), první pozdější úspěšný řádek téhož typu je náhradní cesta (`retry-ok=L…`). Každé hlášení nese `phase=`, `scope=`, `change=`. Opakované ⚠ `material.density-assumed` a `handover.unsourced` = jeden řádek `×N` a jedno hlášení na zakázku.
+- Navazující ✗ se stejnou položkou jdou do hlášení první příčiny (`cause=L… follow-ups=…`), 3 a víc ✗ jednoho kódu a typu prvku jsou jedno hlášení (`group count=…`), první pozdější úspěšný řádek téhož typu je náhradní cesta (`retry-ok=L…`). Každé hlášení nese `phase=`, `scope=`, `change=`. Opakované ⚠ `material.density-assumed` a `handover.unsourced` = jeden řádek `×N`; `material.density-assumed` jedno hlášení na zakázku.
+- Stavy verdiktu zakázky (`handover.unsourced`, `handover.blocked`, `job.active`, `drawing.asm-incomplete`) nejsou závady MNCADu: do fronty nejdou po jednom, ale jako jeden denní souhrn s počty `report.verdict-summary`. Obejití, ostatní ✗ / ⚠ / STOP a pády se hlásí dál každé zvlášť.
 - Vývojová kopie: MNCAD spuštěný z checkoutu zdrojového repozitáře nebo pod vitestem na skutečný příjem nikdy nepošle (fronta s důvodem „vývojová kopie“); zkoušky přes `website/scripts/zkouska.sh`.
 
 MNCAD-RULES c6996a60

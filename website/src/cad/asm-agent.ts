@@ -6,6 +6,7 @@
  * takže ho lze testovat v Node s náhradním jádrem. Geometrie ploch a řešič vazeb jsou stejné jako v panelu sestavy
  * (seznam ploch: `faceRow` / `sortFaceRows`, vazby: `mateFromPending`, `measureMateIn`, `solveMates`).
  */
+import { posDesignations } from "./w26vystup/pos-designation";
 import { shareNumber } from "./w25asm17/bom-number";
 import { copiesText } from "./asm-bulk-text";
 import {
@@ -177,6 +178,11 @@ export type AsmResult = {
   motion?: MotionSignal;
   /** záznamy protokolu s kódem (engine/codes.ts) – kolize v pohybu podle tříd (ℹ clash.thread, ⚠ clash.real) */
   codes?: { code: string; args?: unknown[]; text?: string }[];
+  /**
+   * Q26-11: kódy řádků ⚠ v `log` (přesný text řádku → kód z engine/codes.ts) – výpis vazeb nad nepřepočtenou sestavou
+   * (`asm.unsolved`), vazba v konfliktu (`mate.in-conflict`), souhrn nesplněných vazeb studie (`motion.conflict-steps` …)
+   */
+  lineCodes?: Record<string, string>;
   /** strojová část výpisu (`= <loc> asm "<sestava>" <kv>`, engine/ops/util.ts `sayKv`) – souhrn pohybové studie na jeden řádek */
   kv?: string;
   /**
@@ -617,10 +623,26 @@ function storedDevs(d: CadDoc, solved: CadDoc, env: AsmEnv): string[] {
   });
 }
 /** výpis vazeb nad dokumentem, jehož polohy vazbám neodpovídají: stav platí až pro polohy po přepočtu (žádné tiché „ok“) */
+/** Q26-11: o kolik by přepočet komponentu posunul / pootočil – „„Čep“ o 12,5 mm · 3,2°“ (největší změna úhlu Eulerových složek) */
+const shiftText = (d: CadDoc, solved: CadDoc, ids: string[]): string =>
+  ids
+    .map((id) => {
+      const a = d.components?.find((c) => c.id === id);
+      const b = solved.components?.find((c) => c.id === id);
+      if (!a || !b) return null;
+      const dp = Math.hypot(...b.placement.position.map((v, i) => v - a.placement.position[i]));
+      const dr = Math.max(...b.placement.rotation.map((v, i) => Math.abs(((v - a.placement.rotation[i] + 540) % 360) - 180)));
+      const parts = [...(dp > 5e-4 || !(dr > 5e-4) ? [`${fmt(dp, 3)} mm`] : []), ...(dr > 5e-4 ? [`${fmt(dr, 3)}°`] : [])];
+      return tr("„{0}“ o {1}", b.name, parts.join(" · "));
+    })
+    .filter((x): x is string => !!x)
+    .join("; ");
 const unsolvedNote = (d: CadDoc, solved: CadDoc, moved: string[], env: AsmEnv) => {
   const devs = storedDevs(d, solved, env);
-  return `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}${devs.length ? ` · ${tr("v uložených polohách nesplněno: {0}", devs.join("; "))}` : ""}`;
+  return `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("velikost posunu: {0}", shiftText(d, solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}${devs.length ? ` · ${tr("v uložených polohách nesplněno: {0}", devs.join("; "))}` : ""}`;
 };
+/** Q26-11: kódy řádků ⚠ výpisu vazeb / komponent (nepřepočtená sestava, vazba v konfliktu) pro `AsmResult.lineCodes` */
+const listLineCodes = (unsolved: string | null, conflicts: string[]): Record<string, string> => ({ ...(unsolved ? { [unsolved]: "asm.unsolved" } : {}), ...Object.fromEntries(conflicts.map((c) => [c, "mate.in-conflict"])) });
 /**
  * RPL-VAZ-slot (vlna 24, kolo 6): vazba v konfliktu ve výpisu (`sestava`, `sestava vazby`) – ⚠ s důvodem. Vadné reference
  * (tatáž plocha na obou koncích drážky / stěnách šířky, nerovnoběžné stěny, kolmé osy Kardanu) = stejná hláška jako při
@@ -669,7 +691,12 @@ export async function storedMateConflicts(d: CadDoc, env: AsmEnv, status?: Recor
 /** Provede příkaz sestavy nad dokumentem `d` (kopie – nemění se); vrátí nový dokument, protokol a stav vazeb. */
 export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<AsmResult> {
   const log: string[] = [];
-  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => ({ doc, log, changed, ...extra });
+  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => {
+    // Q26-11: souhrnný ⚠ „v sestavě je konflikt vazeb“ nese kód mate.conflict (dřív msg.warn bez kódu)
+    const conflictLine = tr("⚠ v sestavě je konflikt vazeb – sestava vazby");
+    const lineCodes = { ...(log.includes(conflictLine) ? { [conflictLine]: "mate.conflict" } : {}), ...extra.lineCodes };
+    return { doc, log, changed, ...extra, ...(Object.keys(lineCodes).length ? { lineCodes } : {}) };
+  };
   const asmOnly = () => {
     if (d.kind !== "assembly") throw new Error(tr("otevřený dokument „{0}“ není sestava – nejdřív „nová sestava“, „záložka \"…\"“ nebo „sestava hotovo“ (při úpravě dílu v kontextu)", d.name));
   };
@@ -682,9 +709,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...componentLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
-      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
-      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
+      const un = s?.moved.length ? unsolvedNote(d, s.doc, s.moved, env) : null;
+      const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
+      log.push(...(un ? [un] : []), ...cn);
+      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}), lineCodes: listLineCodes(un, cn) } : {});
     }
     case "faces": {
       asmOnly();
@@ -759,9 +787,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       }
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...mateLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
-      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
-      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
+      const un = s?.moved.length ? unsolvedNote(d, s.doc, s.moved, env) : null;
+      const cn = s ? conflictNotes(d, s.doc, s.status, env) : [];
+      log.push(...(un ? [un] : []), ...cn);
+      return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}), lineCodes: listLineCodes(un, cn) } : {});
     }
     case "mateEdit": {
       asmOnly();
@@ -864,8 +893,9 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       // vlna 23, kolo 5 (bypass-F6 / correct-F2): buňky kusovníku z textové cesty = text agenta – věta, pokyn nebo tepelné
       // zpracování / tvrdost / povrch v materiálu = ✗ (sestava se nezmění); zapsané pole nese původ „agent“
       const cells: [BomField, string | undefined][] = [["name", p.name], ["number", p.number], ["group", p.group], ["material", p.material], ["alias", p.alias], ["catalog", p.supply?.catalog], ["vendor", p.supply?.vendor], ["size", p.supply?.size], ["grade", p.supply?.grade]];
+      const positions = posDesignations(d.components, [p.alias]); // Q26-04: označení pozic sestavy nejsou údaj razítka
       for (const [f, v] of cells) {
-        const bi = v ? bomCellIssue(f, v) : null;
+        const bi = v ? bomCellIssue(f, v, positions) : null;
         if (bi) throw scopedError(bi.code, tr("komponenta „{0}“", c0.name), bi.text);
       }
       const textSet = cells.some(([, v]) => !!v?.trim());
@@ -1278,7 +1308,12 @@ export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf">)
  * (`remapAsmRefs`), plocha, kterou nejde jednoznačně najít, je ztracená reference (✗ mate.lost), a vazby se přepočítají.
  */
 async function refreshCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "refresh" }>, env: AsmEnv, log: string[], resolve: (doc: CadDoc) => ReturnType<typeof solveAsm>): Promise<AsmResult> {
-  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => ({ doc, log, changed, ...extra });
+  const done = (doc: CadDoc, changed: boolean, extra: Partial<AsmResult> = {}): AsmResult => {
+    // Q26-11: souhrnný ⚠ „v sestavě je konflikt vazeb“ nese kód mate.conflict (dřív msg.warn bez kódu)
+    const conflictLine = tr("⚠ v sestavě je konflikt vazeb – sestava vazby");
+    const lineCodes = { ...(log.includes(conflictLine) ? { [conflictLine]: "mate.conflict" } : {}), ...extra.lineCodes };
+    return { doc, log, changed, ...extra, ...(Object.keys(lineCodes).length ? { lineCodes } : {}) };
+  };
   if (!env.partOf) throw new Error(tr("sestava obnovit: díly v záložkách nejsou dostupné"));
   const comps = d.components ?? [];
   const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part").map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);

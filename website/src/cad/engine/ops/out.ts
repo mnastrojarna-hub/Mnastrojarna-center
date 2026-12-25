@@ -380,7 +380,8 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   // výstupní brána (R19 / R21): soubor přečtený zpět a porovnaný s listem, stav výstupu hotovo / pracovní s otevřenými body
   if (f && p.gate) {
     const { gateEntries } = await import("../../drawing-outgate");
-    for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  " });
+    // Q26-07: záznam ověření nese formát a soubor – verdikt `export=` podle něj pozná, který soubor je ověřený
+    for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  ", ...(g.code === "drawing.output-verified" ? { data: { format: cmd.format, file: f.name } } : {}) });
     const tdn = (await import("../../w25cli16/title-defaults-note")).titleDefaultsNote(d, ids); // kolo 16 (CLI16-04)
     if (tdn) e.code("drawing.title-defaults", { args: [tdn], indent: "  " });
   }

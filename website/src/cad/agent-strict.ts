@@ -59,7 +59,7 @@ export function parseStrictLine(line: string): { on: boolean; except?: string[] 
  * `material.density-assumed`). EN AW-* / Al… → hliník; 1.4xxx, X…CrNi… → nerez; 1.0xxx–1.3xxx, 1.5xxx–1.8xxx, ČSN 1x xxx,
  * S235…, C45…, 42CrMo4… → ocel; CuZn…, 2.0[2-5]xx → mosaz; Cu-ETP, 2.00xx → měď; 3.7xxx, Ti… → titan.
  */
-export function materialClass(designation: string): "ocel" | "nerez" | "hlinik" | "mosaz" | "med" | "titan" | null {
+export function materialClass(designation: string): "ocel" | "nerez" | "hlinik" | "mosaz" | "med" | "titan" | "hss" | null {
   const raw = designation.trim();
   const s = fold(raw).replace(/^(csn|čsn|din|en|iso)\s+(?=\d)/, "").replace(/\s+/g, " ");
   const c = s.replace(/[\s-]/g, "");
@@ -68,13 +68,15 @@ export function materialClass(designation: string): "ocel" | "nerez" | "hlinik" 
   if (/^cuzn/.test(c) || /^2\.0[2-5]\d{2}$/.test(c) || /^ms\d{2}$/.test(c)) return "mosaz";
   if (/^(cuetp|cuofe?|cuphc|secu|ecu)/.test(c) || /^2\.00\d{2}$/.test(c)) return "med";
   if (/^3\.7\d{3}$/.test(c) || /^ti(al|6al|gr|\d|$)/.test(c)) return "titan";
+  // Q26-14d: rychlořezná ocel – HSS, HSS-E, HSS-E-PM, HSS-PM, HSS-Co5, HSSE, PM-HSS, HS6-5-2(-5), 1.32xx / 1.33xx (hustota 8,1)
+  if (/^(pm)?hss(e|pm|g|r|co\d*|\d)*$/.test(c) || /^hs\d+(\d|c)*$/.test(c) || /^1\.3[23]\d{2}$/.test(c)) return "hss";
   if (/^1\.[0-35-8]\d{3}$/.test(c)) return "ocel";
   // ČSN 41 xxxx / 1x xxx (11 523, 12 050, 19 312, 14 220.3) – oceli třídy 10–19
   if (/^(41)?1\d \d{3}(\.\d+)?$/.test(s) || /^(41)?1\d{4}(\.\d+)?$/.test(c)) return "ocel";
   // kolo 18 (pravda): plech DC01…DC06 / DD11 / DX51D, třída pevnosti šroubu 4.6…12.9, pružinový drát VDSiCr / FDSiCr / TDCrV, A2-70 / A4-80
   if (/^d[cdx]\d{2}[a-z]?(\+\w+)?$/.test(c) || /^(4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9)$/.test(c) || /^(vd|fd|td)(si)?(cr|crv|simn|sicrv|sicr)\w*$/.test(c) || /^en10270/.test(c)) return "ocel";
   if (/^a[245](50|70|80)$/.test(c)) return "nerez";
-  if (/^(s|e|p)\d{3}[a-z0-9+]*$/.test(c) || /^c\d{2}[a-z]?\w*$/.test(c) || /^\d{2}(cr|mn|ni|mo|si|v|crmo|nicr|mncr)\w*$/.test(c) || /^x\d+cr\w*$/.test(c) || /^(hs|hss)\d/.test(c) || /^(11ssmn|9smn)/.test(c)) return "ocel";
+  if (/^(s|e|p)\d{3}[a-z0-9+]*$/.test(c) || /^c\d{2}[a-z]?\w*$/.test(c) || /^\d{2}(cr|mn|ni|mo|si|v|crmo|nicr|mncr)\w*$/.test(c) || /^x\d+cr\w*$/.test(c) || /^(11ssmn|9smn)/.test(c)) return "ocel";
   return null;
 }
 

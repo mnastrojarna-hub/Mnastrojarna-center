@@ -128,7 +128,7 @@ hustota je odvozená z označení: zadej třídu materiálu výslovně (materiá
 označení a třída materiálu si odporují: oprav označení, nebo zvol třídu z hlášky	Bezeichnung und Werkstoffklasse widersprechen sich: Bezeichnung korrigieren oder Klasse aus der Meldung wählen
 oprav list v MNCADu podle textu hlášky (výkres stav ukáže místo), pak výkres ověřit výstup; list agenta s ✗ se neexportuje	Blatt in MNCAD laut Meldung korrigieren (zeichnung status zeigt die Stelle), dann zeichnung prüfen ausgabe; ein Agentenblatt mit ✗ wird nicht exportiert
 rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)	die Schnittebene geht nicht durch den Körper: Schnitt auf den Körper verschieben (zeichnung schnitt … versatz …)
-starší zápis odsazení řezu: zapiš odsazení novým tvarem podle návodu	ältere Schreibweise des Schnittversatzes: Versatz in der neuen Form laut Anleitung schreiben
+starší zápis odsazení řezu: opiš z hlášky dnešní tvar (výkres řez XZ odsazení N), nebo zadej rovinu souřadnicí (výkres řez XZ Y=-7), případně nech rovinu vybrat (výkres řez ano)	ältere Schreibweise des Schnittversatzes: heutige Form aus der Meldung übernehmen (zeichnung schnitt XZ versatz N), oder Ebene per Koordinate angeben (zeichnung schnitt XZ Y=-7), oder Ebene wählen lassen (zeichnung schnitt ja)
 prvky listu se překrývají: posuň pohled nebo kótu (výkres pohled … poloha …) nebo zvol větší formát	Blattelemente überlappen: Ansicht oder Maß verschieben (zeichnung ansicht … position …) oder größeres Format wählen
 kusovník se na list nevejde: větší formát nebo kusovník na samostatném listu	die Stückliste passt nicht aufs Blatt: größeres Format oder Stückliste auf eigenem Blatt
 kóta nemá toleranci: zapiš ji (výkres kóta … tolerance …) nebo obecnou toleranci v razítku	das Maß hat keine Toleranz: angeben (zeichnung maß … toleranz …) oder Allgemeintoleranz im Schriftfeld
@@ -165,7 +165,6 @@ funkční kóta je v závorce (pomocná): zapiš ji jako řádnou kótu	ein Funk
 řetězec kót si odporuje: oprav hodnoty podle modelu (kóty z modelu, ne ručně)	die Maßkette widerspricht sich: Werte nach dem Modell korrigieren (Maße aus dem Modell, nicht von Hand)
 týž rozměr je kótovaný dvakrát: jednu kótu smaž	dasselbe Maß ist doppelt bemaßt: ein Maß löschen
 odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)	der Link zeigt einen älteren Stand: erneut teilen und prüfen (link prüfen)
-zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec	ein Auftrag läuft bereits: darin weitermachen (auftrag status), einen neuen erst nach auftrag ende beginnen
 bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení "název"	ohne Auftrag erhält die Ausgabe keinen Herkunftsnachweis: auftrag beginnen modell|zeichnung|baugruppe|nachzeichnen "Name"
 chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	ein Fehler ohne eigenen Code: der Meldung folgen; kann MNCAD es nicht, nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weitermachen
 varování bez vlastního kódu: řiď se textem hlášky; ⚠ je otevřený bod, ne hotovo	eine Warnung ohne eigenen Code: der Meldung folgen; ⚠ ist ein offener Punkt, nicht fertig

@@ -32,6 +32,7 @@ import { edgeCleanNote } from "./w25r24v/drawing-provisional"; // vlna 25 kolo 1
 import { bomCellLimits } from "./w25vykres19/bom-name"; // vlna 25 kolo 19 (N19-06)
 import { localTolRef } from "./w25vykres19/local-tol"; // vlna 25 kolo 19 (N19-19b)
 import { defectCellHint, defectProhibition } from "./w25vykres19/tech-cond"; // vlna 25 kolo 19 (N19-19a)
+import { isPosDesignation, posDesignations, withoutDesignations } from "./w26vystup/pos-designation"; // vlna 26 (Q26-04)
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
 export const NOTE_MAX_LINES = 5;
@@ -1148,7 +1149,7 @@ export type BomField = "name" | "number" | "group" | "material" | "alias" | "cat
  * ne pokyn („Odmastit“, „Konzervovat olejem“, „Zabalit do VCI“, „Měrný protokol“), v materiálu / třídě jen označení materiálu
  * (tepelné zpracování, tvrdost, povrch patří do razítka výkresu dílu). `null` = v pořádku.
  */
-export function bomCellIssue(field: BomField, value: string): { code: "drawing.note-style" | "drawing.note-title-data"; text: string } | null {
+export function bomCellIssue(field: BomField, value: string, /** označení pozic téže sestavy (w26vystup/pos-designation.ts) */ positions?: ReadonlySet<string>): { code: "drawing.note-style" | "drawing.note-title-data"; text: string } | null {
   const v = vis(value).replace(/\s+/g, " ").trim();
   if (!v || CELL_NONE_RE.test(v)) return null;
   const why = noteStyle(v, ...bomCellLimits(field, TITLE_FREE_MAX)); // N19-06: název položky není poznámka (w25vykres19/bom-name.ts)
@@ -1159,7 +1160,10 @@ export function bomCellIssue(field: BomField, value: string): { code: "drawing.n
   // normalizované označení nakupovaného dílu („ISO 7089 – 8 – 200HV“, „DIN 912 M8×30 – 12.9“, „ISO 4762 A2-70“) nese třídu
   // pevnosti / tvrdosti jako součást označení podle normy – to není údaj razítka
   const std = STANDARD_PART_RE.test(v);
-  const bad = (field === "material" || field === "grade" ? titleDataIn(v, ["material"], true) : titleDataIn(v, [], false))
+  // Q26-04: přezdívka tvaru označení pozice („C1“, „C45“) je identifikátor; označení pozic téže sestavy nejsou materiál ani hrany
+  if (field === "alias" && isPosDesignation(v)) return null;
+  const vd = field === "material" || field === "grade" ? v : withoutDesignations(v, positions);
+  const bad = (field === "material" || field === "grade" ? titleDataIn(v, ["material"], true) : titleDataIn(vd, [], false))
     .filter((p) => !(std && (p.key === "hardness" || p.key === "material")))
     // REG-3-3 (vlna 24, kolo 4): holé „N12“ v názvu komponenty („Kotouč N12“) je počet čepů, ne drsnost – stejně jako u názvu dílu
     .filter((p) => p.key !== "roughness" || roughCtx(v));
@@ -1476,12 +1480,14 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
   }
   // kolo 5 (bypass-F6): buňky kusovníku sestavy, které zapsal agent (příkaz `sestava komponenta …`, JSON dokument)
   if (doc.kind === "assembly") {
-    for (const c of (doc as { components?: (Parameters<typeof bomCells>[0] & { id: string; textBy?: Src })[] }).components ?? []) {
+    const comps = (doc as { components?: (Parameters<typeof bomCells>[0] & { id: string; textBy?: Src })[] }).components ?? [];
+    const positions = posDesignations(comps);
+    for (const c of comps) {
       if (!c.textBy) continue;
       for (const [f, v] of bomCells(c)) {
         // název komponenty z vloženého dílu (ten hlídá díl sám) – jen přejmenování / přezdívka od agenta
         if (f === "material" && c.source?.kind === "part") continue;
-        const bi = bomCellIssue(f, v);
+        const bi = bomCellIssue(f, v, positions);
         if (bi) push({ code: bi.code, by: c.textBy, sheet: -1, key: `comp:${c.id}:${f}`, item: v, text: tr("kusovník – komponenta „{0}“ ({1}): {2}", c.name ?? "", f, bi.text) });
       }
     }

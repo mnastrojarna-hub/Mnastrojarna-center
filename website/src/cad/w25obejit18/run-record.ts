@@ -17,7 +17,12 @@ import { killedMemoryHint } from "../w25vykres19/mem-budget"; // kolo 19 (N19-04
 export const RUN_KILLED = "run.killed";
 export const RUN_FILE = ".mncad-beh.json";
 
-type Ev = { t: string; line?: number | null; op?: string; entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] };
+type Ev = { t: string; line?: number | null; op?: string; phase?: string; index?: number; total?: number; entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] };
+
+/** kolik posledních řádků výsledků dokončených operací záznam drží (jen místně, pro výpis po zabití běhu) */
+export const TAIL_LINES = 40;
+const TAIL_CHARS = 300;
+const MARK: Record<string, string> = { ok: "✓", error: "✗", warn: "⚠", note: "ℹ", measure: "=" };
 
 const alive = (pid: number): boolean => {
   if (pid === process.pid) return true;
@@ -49,7 +54,7 @@ function writeLocal(out: string, runs: Record<string, VaultRun>): void {
   }
 }
 
-export type RunRecorder = { event(e: Ev): void; end(): void };
+export type RunRecorder = { event(e: Ev): void; /** průběžný zápis během dlouhé operace (časovač hlavního vlákna): paměť a čas v okamžiku zabití */ tick(): void; end(): void };
 
 /** záznam rozběhnutého běhu do výstupní složky `out` */
 export function runBegin(out: string): RunRecorder {
@@ -76,6 +81,26 @@ export function runBegin(out: string): RunRecorder {
         rec.line = e.line ?? rec.line;
         rec.op = String(e.op ?? rec.op).slice(0, 40);
       }
+      // vlna 26 (N22-13): co přesně běželo a jak dlouho – fáze, posun průběhu, začátek operace, poslední dokončený řádek
+      if (e.t === "op-start") {
+        rec.opAt = new Date().toISOString();
+        delete rec.phase;
+        delete rec.item;
+      } else if (e.t === "op-end") {
+        delete rec.opAt;
+        delete rec.phase;
+        delete rec.item;
+        rec.doneLine = e.line ?? rec.doneLine ?? null;
+      } else if (e.t === "progress") {
+        if (e.phase) rec.phase = String(e.phase).slice(0, 40);
+        if (typeof e.index === "number" && typeof e.total === "number") rec.item = `${e.index}/${e.total}`;
+      }
+      // výsledky dokončených operací (konec výpisu) – po zabití je další volání vypíše, aby se neztratily
+      for (const x of e.entries ?? []) {
+        const t = `${MARK[x.level] ?? "·"} L${x.line ?? "-"}${x.code && x.level !== "ok" ? ` ${x.code}` : ""} ${String(x.text).split("\n")[0]}`;
+        (rec.tail ??= []).push(t.length > TAIL_CHARS ? `${t.slice(0, TAIL_CHARS - 1)}…` : t);
+        if (rec.tail.length > TAIL_LINES) rec.tail.splice(0, rec.tail.length - TAIL_LINES);
+      }
       for (const x of e.entries ?? []) {
         if (x.level === "error") {
           rec.errors.push({ code: String(x.code ?? "msg.error").slice(0, 60), line: x.line });
@@ -86,6 +111,9 @@ export function runBegin(out: string): RunRecorder {
         }
       }
       if (now || Date.now() - last > 1000) flush();
+    },
+    tick() {
+      if (Date.now() - last > 1000) flush();
     },
     end() {
       if (job) updateVault(job, (v) => void delete v.runs[pid]);
@@ -98,15 +126,33 @@ export function runBegin(out: string): RunRecorder {
   };
 }
 
+const secBetween = (a: string | undefined, b: string | undefined): number | null => {
+  const t0 = a ? Date.parse(a) : NaN;
+  const t1 = b ? Date.parse(b) : NaN;
+  return Number.isFinite(t0) && Number.isFinite(t1) ? Math.max(0, Math.round((t1 - t0) / 1000)) : null;
+};
+
+/**
+ * Vlna 26 (N22-13): kde a jak dlouho běh stál, když ho hostitel zabil – fáze rozběhnuté operace, posun průběhu, čas
+ * v operaci a čas běhu (po poslední zápis záznamu, tj. nejvýš ~2 s před zabitím) a poslední dokončený řádek. Bez toho
+ * nešlo z hlášení `run.killed` rozlišit časový limit hostitele (kulatý čas, malá paměť) od vyčerpané paměti.
+ */
+export function killedWhere(r: VaultRun): string {
+  const inOp = secBetween(r.opAt, r.at);
+  const run = secBetween(r.started, r.at);
+  return [r.phase ? `phase=${r.phase.replace(/[^\p{L}\p{N}:._-]+/gu, "-")}` : "", r.item ? `item=${r.item}` : "", inOp !== null ? `in-op=${inOp}s` : "", run !== null ? `run=${run}s` : "", r.doneLine ? `done=L${r.doneLine}` : ""].filter(Boolean).join(" · ");
+}
+
 export function killedIssue(r: VaultRun, version: string): CadIssueReport {
   const codes = [...new Set(r.errors.map((e) => `${e.code}@L${e.line ?? "-"}`))].slice(0, 8).join(",") || "-";
+  const where = killedWhere(r);
   return {
     kind: "blocker",
     source: "cli",
     version: version.slice(0, CAD_ISSUE_LIMITS.version),
     operation: `mncad run killed · last op=${r.op.replace(/[^\p{L}\p{N}:._-]+/gu, "-")} · L${r.line ?? "-"}`,
     expected: "a run ends with a protocol (or ✗ run.timeout / run.interrupted) and its reports reach the queue",
-    actual: `${RUN_KILLED} · process ended without a protocol (SIGKILL / OOM / host timeout) · errors=${r.errors.length} ${codes} · friction=${r.friction.length}${r.rssMB ? ` · rss=${r.rssMB}MB` : ""}`.slice(0, CAD_ISSUE_LIMITS.actual),
+    actual: `${RUN_KILLED} · process ended without a protocol (SIGKILL / OOM / host timeout) · errors=${r.errors.length} ${codes} · friction=${r.friction.length}${r.rssMB ? ` · rss=${r.rssMB}MB` : ""}${where ? ` · ${where}` : ""}`.slice(0, CAD_ISSUE_LIMITS.actual),
     code: RUN_KILLED,
     ...(r.line ? { step: Math.min(r.line, CAD_ISSUE_LIMITS.step) } : {}),
   };
@@ -152,6 +198,17 @@ export function takeKilledRuns(outs: string[]): VaultRun[] {
   return found;
 }
 
+/**
+ * Vlna 26 (hlášení agenta o velké sestavě): výsledky dokončených řádků zabitého běhu se neztratí – další volání `mncad`
+ * je vypíše (jen místně na stderr, do hlášení nejdou) s tím, kde běh stál.
+ */
+export function killedTailLines(r: VaultRun): string[] {
+  const where = killedWhere(r);
+  const head = tr("ℹ {0}: zabitý běh (PID {1}) stál na L{2} ({3}){4}", RUN_KILLED, r.pid, r.line ?? "-", r.op, where ? ` · ${where}` : "");
+  if (!r.tail?.length) return [head];
+  return [head, tr("ℹ {0}: výsledky jeho dokončených řádků (posledních {1}) – soubory zapsané těmito řádky jsou ve výstupní složce:", RUN_KILLED, r.tail.length), ...r.tail.map((t) => `  ${t}`)];
+}
+
 /** po tvrdém ukončení: hlášení do fronty složky běhu; vrací řádky pro stderr */
 export async function reportKilledRuns(o: { env: Record<string, string | undefined>; version: string; cwd: string; outs: string[] }): Promise<string[]> {
   const runs = takeKilledRuns(o.outs);
@@ -161,12 +218,14 @@ export async function reportKilledRuns(o: { env: Record<string, string | undefin
   for (const r of runs) {
     const rep = cliReporter({ env: o.env, version: o.version, dir: r.out, source: "cli", cwd: o.cwd });
     if (!rep) {
+      lines.push(...killedTailLines(r));
       lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} – automatické hlášení je vypnuté, nahlaste ručně: mncad report \"{0}\"", RUN_KILLED, r.pid, r.line ?? "-"));
       continue;
     }
     rep.note(fingerprint(RUN_KILLED, r.op, o.version, fpKey(`${r.pid}>${r.started}`)), killedIssue(r, o.version));
     for (const f of r.friction) rep.note(fingerprint("report.friction", "-", o.version, fpKey(`${r.pid}>${r.started}>${f.line}>${f.text}`)), frictionIssue(f, o.version));
     const sent = await rep.flush(10);
+    lines.push(...killedTailLines(r));
     lines.push(tr("⚠ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – {4} ✗ a {5} zádrhel(ů) z něj je nahlášeno (odesláno {6}, ve frontě {7})", RUN_KILLED, r.pid, r.line ?? "-", r.op, r.errors.length, r.friction.length, sent, rep.pending) + killedMemoryHint(r.rssMB)); // kolo 19 (N19-04): paměť
   }
   return lines;

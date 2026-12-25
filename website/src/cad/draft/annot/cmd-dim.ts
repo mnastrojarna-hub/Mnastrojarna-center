@@ -13,7 +13,7 @@ import { spaceEntities, type DraftDimStyle, type DraftEntity, type NewEntity, ty
 import { normDeg } from "../units";
 import { annoMultiplier, annoScaleLabel, cannoscaleOf, parseAnnoScale } from "./anno";
 import { centerMark, dimSizes, dimTextAt, ordinateAxes } from "./dimgeom";
-import { countDims, createDimStyle, currentDimStyle, DIM_VARS, deleteDimStyle, dimStyles, dimVarDef, ensureDimStyles, findDimStyle, materializeDimStyles, modifyDimStyle, parseDimVar, renameDimStyle, resolveDimStyle, setCurrentDimStyle } from "./dimstyle";
+import { angleRounding, countDims, createDimStyle, currentDimStyle, DIM_VARS, deleteDimStyle, dimStyles, dimVarDef, ensureDimStyles, findDimStyle, materializeDimStyles, modifyDimStyle, parseDimVar, renameDimStyle, resolveDimStyle, setCurrentDimStyle } from "./dimstyle";
 import { dimGeom, dimMeasuredText } from "./kinds-annot";
 import { askText } from "./cmd-text";
 import { mtextPlain } from "./mtext";
@@ -73,6 +73,18 @@ function addDim(c: CmdCtx, d: Omit<DDimension, "id" | "layer">): string {
   (c as CmdCtx & { _dims?: unknown[] })._dims = res;
   c.out("dimensions", res);
   c.out("measurement", g.measured);
+  // Q26-12: úhel, který styl zaokrouhlí na jinou hodnotu (22,5° → „23°“), se nesmí změnit mlčky – ⚠ s přesným příkazem opravy
+  if ((d.kind === "angular" || d.kind === "angular3") && !e.text) {
+    const st = resolveDimStyle(c.tx.model, e.style);
+    const rr = angleRounding(g.measured, st);
+    if (rr) {
+      const line = tr("⚠ Kóta {0}: úhel {1} se stylem „{2}“ (DIMADEC {3}) zobrazí zaokrouhleně jako „{4}“ – hodnota na výkresu neodpovídá geometrii; nastavte desetinná místa úhlu: nastavit {0} dimadec {5} (jen tato kóta) nebo kótovací-styl upravit {2} dimadec {5}", id, rr.exact, st.name, Math.round(st.dimadec < 0 ? st.dimdec : st.dimadec), rr.shown, rr.dec);
+      c.log(line);
+      const codes = ((c as CmdCtx & { _logCodes?: Record<string, string> })._logCodes ??= {});
+      codes[line] = "draft.dim-angle-rounded";
+      c.out("logCodes", codes);
+    }
+  }
   return id;
 }
 

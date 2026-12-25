@@ -137,6 +137,7 @@ import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport, setBrowserJobLock } from "./auto-report-browser";
 import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2): zámek hlášení zakázky v GUI
 import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
+import { datumFromSelection } from "@/cad/w26gui/datum-input"; // noční oprava 24. 12. (Q26-15): pomocný prvek z předvýběru
 import { featureMissingInput, missingInputOkText } from "@/cad/w25gui216/missing-input"; // kolo 16 GUI16-08: OK bez povinného výběru zablokovat
 import { useCadTheme } from "@/cad/w25gui216/use-cad-theme"; // kolo 16 GUI16-05: tmavý motiv (Nastavení → Zobrazení → Motiv)
 import { reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): chyby exportu a importu z GUI → hlášení path=gui
@@ -3013,6 +3014,20 @@ export function CadApp() {
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
     track("cad_feature", { type });
+    // Q26-15: předvýběr v modelu určí pomocnou rovinu / osu / bod (plocha → rovina na ploše, hrana → osa, vrchol → bod…);
+    // bez použitelného výběru zůstane výchozí hodnota, která se postaví (w26gui/datum-input.ts)
+    if (type === "datum" || type === "datumAxis" || type === "datumPoint") {
+      const picks = selection.flatMap((x) => (x.kind === "feature" || x.compId ? [] : x.kind === "vertex" ? [{ kind: "vertex", index: x.index } as Ref] : x.kind === "edge" ? [{ kind: "edge", index: x.index, ...(x.at ? { at: x.at } : {}) } as Ref] : x.kind === "face" ? [{ kind: "face", index: x.index } as Ref] : []));
+      if (picks.length && picks.length <= 3)
+        void Promise.all(picks.map((ref) => cad.refInfo(doc, ref).then((info) => ({ ref: info.sig && (ref.kind === "vertex" || ref.kind === "edge" || ref.kind === "face") ? { ...ref, sig: info.sig } : ref, geo: info.error ? null : info.geo }))))
+          .then((sel) => {
+            const p = datumFromSelection(type, sel);
+            if (p) updateFeature(f.id, p as Partial<Feature>, false);
+          })
+          .catch(() => {
+            /* bez předvolby – výchozí prvek */
+          });
+    }
     // Q-U02: předvybraná plocha určí počátek – díra ve středu rovinné plochy, závit na čele válcové plochy (ne v 0;0;0)
     if ((type === "hole" || type === "thread") && selFaces.length === 1) {
       const face = selFaces[0];
@@ -3151,7 +3166,7 @@ export function CadApp() {
     const wid = typeof waited === "string" ? waited : undefined; // onClick předá událost – ta se nepočítá
     if (wid !== undefined && wid !== activeId) return; // mezitím jiný formulář
     // GUI16-08 (kolo 16): bez povinného výběru (hrany, plochy…) OK prvek neuloží – formulář zůstane otevřený s hláškou
-    const missing = active ? featureMissingInput(active) : null;
+    const missing = active ? featureMissingInput(active, { noBody: !result?.metrics?.faces }) : null;
     if (missing) {
       okWaitRef.current = null;
       setOkWait(null);
@@ -5294,9 +5309,9 @@ export function CadApp() {
               {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
                   (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
               {active && (
-                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
+                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className={cn("mx-3 mt-2 shrink-0", featureMissingInput(active) ? "min-h-[3.25rem]" : "h-[3.25rem] overflow-y-auto", refPick && "max-sm:hidden")}>
                   {featureMissingInput(active) ? (
-                    <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active)!)}</p>
+                    <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!)}</p>
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
                     <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
@@ -5310,7 +5325,17 @@ export function CadApp() {
                   {okWait === active.id && <p className="mt-0.5 px-1 text-[11.5px] text-[#15803d]" data-form-ok-wait>{tr("OK přijato – formulář se zavře po dokončení výpočtu prvku (Storno = vrátit).")}</p>}
                 </div>
               )}
-              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              {/* Q26-15 (telefon): čeká-li pole odkazu na klik v modelu, spodní list se sbalí na záhlaví a výzvu – jinak formulář
+                  model zakrývá a není kam klepnout. Obsah zůstává připojený (pole si drží stav výběru), jen se skryje. */}
+              {refPick && (
+                <div data-pick-peek className="flex items-center gap-2 px-3 py-2 sm:hidden">
+                  <p className="min-w-0 flex-1 text-[12.5px] text-[#1f2933]">{tr("{0} – klepněte v modelu nad tímto panelem.", refPick.label)}</p>
+                  <button type="button" data-pick-peek-cancel className="shrink-0 rounded border border-[#cfd6de] px-3 py-1.5 text-[12.5px] hover:bg-[#f3f6f9]" onClick={() => setRefPick(null)}>
+                    {tr("Zpět do formuláře")}
+                  </button>
+                </div>
+              )}
+              <div className={cn("min-h-0 flex-1 overflow-y-auto p-4", refPick && "max-sm:hidden")}>
                 {active && <FeatureProps f={active} doc={doc} onChange={(p) => updateFeature(active.id, p)} />}
                 {sketch &&
                   sketchSel &&
@@ -5334,7 +5359,7 @@ export function CadApp() {
                   })()}
               </div>
               {active && (
-                <div className="flex gap-2 border-t border-[#d5dbe2] p-3">
+                <div className={cn("flex gap-2 border-t border-[#d5dbe2] p-3", refPick && "max-sm:hidden")}>
                   <button type="button" data-ok-wait={okWait === active.id ? "1" : undefined} aria-disabled={featureMissingInput(active) ? true : undefined} className={cn(featureMissingInput(active) && "opacity-50", "flex flex-1 items-center justify-center gap-1.5 rounded bg-[#16a34a] py-2 text-[12.5px] font-semibold text-white hover:bg-[#15803d]", okWait === active.id && "animate-pulse")} onClick={okEdit}>
                     <CadIcon name="check" className="h-4 w-4" /> OK
                   </button>

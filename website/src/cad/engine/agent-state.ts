@@ -93,14 +93,26 @@ function solidOf(r: ReportPart, doc: CadDoc | null): SolidVerdict {
   return "valid";
 }
 
-/** výkres ověřený zpětným čtením (R19, ℹ drawing.output-verified) – kontrola souboru výkresu téhož dokumentu */
-const DRAWING_FORMATS = new Set(["pdf", "dxf", "dwg", "svg"]);
-function fileChecked(r: ReportPart, f: ReportPart["files"][number]): boolean {
+/**
+ * výkres ověřený zpětným čtením (R19, ℹ drawing.output-verified) – kontrola souboru výkresu téhož dokumentu.
+ * Q26-07: kusovník CSV je také výstup výstupní brány (ℹ „CSV ověřeno zpětným čtením: řádky kusovníku n/n“) – dřív mezi formáty
+ * chyběl, takže ověřený CSV dával `export=unchecked` vedle „HOTOVO pro výrobu“. Záznam ověření nese `data.format`
+ * (a `data.file`, když soubor zná): ověření PDF tak nepotvrdí CSV ani jiný soubor CSV (např. export pohybu).
+ */
+const DRAWING_FORMATS = new Set(["pdf", "dxf", "dwg", "svg", "csv"]);
+type VerifiedData = { format?: string; file?: string };
+export function fileChecked(r: Pick<ReportPart, "entries">, f: ReportPart["files"][number]): boolean {
   if (f.check) return !f.check.unchecked;
   // dokument projektu (.mncad) není výrobní výstup – zdrojem je deník a štítek původu, ne zpětné čtení (vlna 25 kolo 3, A13)
   if (f.format === "mncad") return true;
-  if (DRAWING_FORMATS.has(f.format)) return r.entries.some((e) => e.code === "drawing.output-verified" && (e.doc === undefined || f.doc === undefined || e.doc === f.doc));
-  return false;
+  if (!DRAWING_FORMATS.has(f.format)) return false;
+  return r.entries.some((e) => {
+    if (e.code !== "drawing.output-verified" || !(e.doc === undefined || f.doc === undefined || e.doc === f.doc)) return false;
+    const d = (e.data ?? null) as VerifiedData | null;
+    // záznam bez dat (starší cesta): platí pro soubor výkresu, ne pro CSV (ten může být i jiný výstup téhož dokumentu)
+    if (!d || typeof d !== "object" || !d.format) return f.format !== "csv";
+    return d.format === f.format && (d.file === undefined || d.file === f.name);
+  });
 }
 
 function exportOf(r: ReportPart): ExportVerdict {
@@ -172,7 +184,7 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   if (r.counts.warnings > 0) return tr("⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový");
   if (v.solid === "unchecked") return tr("platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO");
   if (v.link === "unverified") return tr("odkaz neověřen: odkaz ověřit – teprve pak ho předej");
-  const unchecked = uncheckedExportRule(r, v.export); // kolo 19 (pravda, N19-14): neověřený soubor → nejdřív přesná kontrola souboru, ne předat
+  const unchecked = uncheckedExportRule(r, v.export, (f) => fileChecked(r, f)); // kolo 19 (pravda, N19-14): neověřený soubor → nejdřív přesná kontrola souboru, ne předat
   if (unchecked) return unchecked;
   if (deliveredInRun(r.entries)) return deliveredRule(); // kolo 17a (w25k17z/delivered-rule.ts): běh sám předal HOTOVO → „předáno“
   if (v.export !== "none" || v.link === "verified") return tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)") // kolo 13 (msg4): dřív „navíc jen otázky“ – v rozporu s R24;

@@ -1,0 +1,7 @@
+# vlna 26 (noční oprava 24. 12., stopa kóty) – Q26-03: dokótovat doplní polohu středu oblouku
+střed oblouku R{0} – poloha {1}	Bogenmitte R{0} – Lage {1}
+středy oblouků	Bogenmitten
+# Q26-01: prvek mimo obrys dílu, rada k opačnému znaménku souřadnice bodu mimo pohled
+x i y	x und y
+ – myslel jste {0}? (opačné znaménko {1})	 – meinten Sie {0}? (umgekehrtes Vorzeichen von {1})
+prvek leží mimo obrys dílu (těleso tam nemění, poloha nemá kam vést) – zkontrolujte polohu a znaménka souřadnic prvku v modelu ({0}); {1}	das Element liegt außerhalb des Teileumrisses (es ändert den Körper dort nicht, ein Lagemaß hat kein Ziel) – prüfen Sie Lage und Vorzeichen der Koordinaten des Elements im Modell ({0}); {1}

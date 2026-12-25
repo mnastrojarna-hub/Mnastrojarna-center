@@ -170,6 +170,11 @@ export const CODES = [
   { code: "clash.rechecked", level: "note", key: "kolize přepočítány pro konečný stav sestavy – sestava se po kontrole kolizí ({0}) změnila" },
   { code: "motion.conflict", level: "warn", key: "pohyb porušuje vazbu „{0}“ v kroku {1}" },
   // priorita tvrdých podmínek, motor na mezi, neplatné kroky, neurčená poloha, statický konflikt (vlna 22, body 2 a 8) – cad/motion-quasi.ts
+  // Q26-12: úhlová kóta 2D výkresu, kterou styl zaokrouhlí na jinou hodnotu (22,5° → „23°“)
+  { code: "draft.dim-angle-rounded", level: "warn", key: "úhlová kóta zobrazuje zaokrouhlenou hodnotu: {0}" },
+  // Q26-11: souhrn studie „nesplněné vazby v N krocích“ a výpis vazeb nad nepřepočtenou sestavou – dřív ⚠ bez kódu (msg.warn)
+  { code: "motion.conflict-steps", level: "warn", key: "nesplněné vazby v {0} krocích (mechanismus se zasekl nebo motor překročil meze)" },
+  { code: "asm.unsolved", level: "warn", key: "polohy v dokumentu vazbám neodpovídají – přepočet by komponenty posunul: {0}" },
   { code: "motion.motor-limit", level: "warn", key: "motor {0} stojí na mezi v krocích {1} – brání: {2}" },
   { code: "motion.invalid", level: "warn", key: "neřešitelné kroky {0} – zobrazena poslední platná poloha (krok {1}); konflikt: {2}" },
   { code: "motion.undetermined", level: "warn", key: "poloha „{0}“ není vazbami určena (volná v mezi {1})" },
@@ -227,6 +232,8 @@ export const CODES = [
   { code: "drawing.section-miss", level: "warn", key: "rovina řezu neprotíná těleso: {0}" },
   /** odsazení řezu ve starším zápisu (souřadnice na ose) vyloženo postaru – automatický výklad vstupu (přísný režim = ✗) */
   { code: "drawing.section-legacy", level: "warn", key: "starší zápis odsazení řezu vyložen postaru: {0}" },
+  /** vlna 26 (Q26-05): tisk 2D dokumentu z prostoru modelu, který má uložené rozvržení – dřív obecné msg.warn bez obsahu v hlášení */
+  { code: "draft.plot-space-mismatch", level: "warn", key: "tisk z prostoru modelu neodpovídá uloženému rozvržení: {0}" },
   { code: "drawing.overlap", level: "warn", key: "překryv na listu {0}: {1}" },
   // kusovník se na list nevejde ani ve sloupcích (vlna 22, bod 17) – rada: větší formát / kusovník na samostatném listu
   { code: "drawing.bom-overflow", level: "warn", key: "list {0}: {1}" },
@@ -286,6 +293,8 @@ export const CODES = [
   // listu agenta se odmítne (úroveň ✗ u záznamu), člověk dostane výrazný pruh „Přepočítat výkres“
   { code: "drawing.outdated", level: "warn", key: "list {0}: {1}" },
   { code: "reference.mismatch", level: "warn", key: "předloha se liší: {0}" },
+  // fronta 24. 12.: rozpor uvnitř předlohy zákazníka (text kóty ≠ nakreslená geometrie, díra × kóta) – dřív ✗ msg.error bez kódu
+  { code: "reference.source-conflict", level: "warn", key: "předloha si odporuje: {0}" },
   // R12 (vlna 24, K2): výkres podle předlohy bez platného úplného protokolu 1 : 1 – u listu agenta ✗ a export odmítnut, člověk ⚠
   { code: "drawing.ref-unverified", level: "warn", key: "list {0}: {1}" },
   // protokol 1 : 1 s položkami NESHODA / CHYBÍ (pracovní – neověřeno)
