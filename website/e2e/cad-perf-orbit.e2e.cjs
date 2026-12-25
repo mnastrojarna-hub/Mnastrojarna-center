@@ -11,6 +11,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { startCad, canvasOnTop } = require('./w26vykon/start.cjs');
 
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const DIR = process.env.E2E_BIG_DIR || os.tmpdir();
@@ -56,10 +57,7 @@ async function measure(browser, file) {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
-  const c = p.getByText('Pokračovat v práci');
-  if (await c.isVisible({ timeout: 5000 }).catch(() => false)) await c.click();
-  await p.waitForFunction(() => document.body.innerText.includes('OCCT') && !/Načítám jádro|Loading the OpenCascade kernel/.test(document.body.innerText), null, { timeout: 240000 });
+  await startCad(p, BASE);
   await p.waitForTimeout(1000);
   const res = { file: path.basename(file), mb: +(fs.statSync(file).size / 1048576).toFixed(1) };
 
@@ -93,6 +91,8 @@ async function measure(browser, file) {
   const box = await cv.boundingBox();
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
+
+  res.covered = await canvasOnTop(p, cx, cy);
 
   // ── otáčení (pravé tlačítko = schéma ZW3D) ──
   const orbit = async () => {
@@ -193,6 +193,8 @@ async function measure(browser, file) {
     if (r.errors.length) console.log('   chyby stránky: ' + r.errors.join(' | '));
     ok(r.openMs > 0 && /zobrazena? za/.test(r.done), `${r.file}: sestava otevřena (${r.done})`);
     ok(!r.errors.length, `${r.file}: bez chyb stránky`);
+    ok(!r.covered, `${r.file}: 3D okno nic nezakrývá${r.covered ? ` (${r.covered})` : ''}`);
+    ok(r.orbit.frames > 0, `${r.file}: otáčení kreslí snímky (${r.orbit.frames})`);
     if (GATE) {
       const maxCalls = Number(process.env.E2E_PERF_MAX_CALLS || 60);
       const maxMs = Number(process.env.E2E_PERF_MAX_MS || 12);
