@@ -89,7 +89,7 @@ export type KernelArgs<K extends KernelReqOp> = Omit<Extract<KernelReq, { op: K 
 export type TopologyResult = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; metrics: NonNullable<BuildResult["metrics"]>; /** tělesa dílu (aktivní první) s rozsahy indexů ploch a hran */ bodies?: BodyInfo[]; /** R4O1-20: víc těles – obálka aktivního tělesa (pravidla stran nad jeho plochami) */ activeBbox?: [Vec3, Vec3] };
 
 /** výsledek `stepSplit`: díly sestavy STEP s otiskem dat (`id`); `null` = soubor není sestava */
-export type StepSplitResult = (Omit<StepSplit, "parts"> & { parts: (SplitPart & { id: string })[] }) | null;
+export type StepSplitResult = (Omit<StepSplit, "parts"> & { parts: (SplitPart & { id: string })[]; /** false = jádro si data dílů nenechalo (velký soubor) */ kept?: boolean }) | null;
 
 /** Mapa výsledků: operace → `result` v odpovědi jádra. Typy hlídá obsluha (`kernel-ops.ts` `reply`) i klient (`call<op>`). */
 export interface KernelResults {

@@ -113,6 +113,9 @@ function reply<K extends KernelReqOp>(post: KernelPost, m: { id: number; op: K }
   post(at === undefined ? { id: m.id, ok: true, result } : { id: m.id, ok: true, result, at }, transfer);
 }
 
+/** do kolika bajtů dílů si jádro po rozdělení sestavy STEP nechá jejich data */
+export const KEEP_SPLIT = 64 * 1048576;
+
 /**
  * Obslouží jeden požadavek a odpověď (průběh, výsledek, chybu) pošle přes `post`. Data importů (`blobs`) se uloží před
  * výpočtem. Pád WASM se zapamatuje: další požadavky se odmítnou s `fatal`, dokud klient nespustí novou instanci.
@@ -210,14 +213,21 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // (u souborů o stovkách MB to snižuje špičku paměti workeru o velikost souboru)
         (m as { bytes: Uint8Array | null }).bytes = null;
         const t: Transferable[] = [];
+        // vlna 26 (B2): data velké sestavy si jádro nenechává (byla by v paměti dvakrát) – klient je pošle zpět jen s díly, které
+        // hlavní jádro opravdu staví
+        const kept = split.parts.reduce((s, p) => s + p.bytes.length, 0) <= KEEP_SPLIT;
         const parts = split.parts.map((p) => {
           const id = blobId(p.bytes);
-          putBlobAs(id, p.bytes);
+          if (!kept && p.bytes.byteLength === p.bytes.buffer.byteLength) {
+            t.push(p.bytes.buffer as ArrayBuffer);
+            return { ...p, id };
+          }
+          if (kept) putBlobAs(id, p.bytes);
           const copy = p.bytes.slice();
           t.push(copy.buffer);
           return { ...p, id, bytes: copy };
         });
-        reply(post, m, { ...split, parts }, t);
+        reply(post, m, { ...split, parts, ...(kept ? {} : { kept }) }, t);
         break;
       }
       case "asmParts": {

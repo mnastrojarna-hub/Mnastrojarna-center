@@ -103,4 +103,25 @@ describe("pomocné jádro nedrží hotové díly (A8)", () => {
       expect(l.map((m) => !!m.blobs)).toEqual([true, drop]);
     }
   });
+
+  it("po rozdělení velké sestavy si jádro data nenechá a klient je pošle s dílem", async () => {
+    for (const kept of [undefined, false]) {
+      const got: { op?: string; blobs?: object }[] = [];
+      const fake: KernelTransport = {
+        spawn: (on) => ({
+          post: (m) => {
+            got.push(m as never);
+            const op = (m as { op: string }).op;
+            const result = op === "stepSplit" ? { parts: [{ id: "abc", bytes: new Uint8Array([5]) }], ...(kept === false ? { kept } : {}) } : [];
+            queueMicrotask(() => on.message({ id: (m as { id: number }).id, ok: true, result } as never));
+          },
+          terminate: () => undefined,
+        }),
+      };
+      const k = makeKernelClient(fake);
+      await k.stepSplit(new Uint8Array([1]), "a.step");
+      await k.asmParts([{ key: "x", source: { kind: "file", fileName: "a.step", format: "step", data: "mnblob:abc" } }]);
+      expect(!!got.find((m) => m.op === "asmParts")!.blobs).toBe(kept === false);
+    }
+  });
 });

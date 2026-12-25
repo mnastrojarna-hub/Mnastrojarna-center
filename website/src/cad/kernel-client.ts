@@ -307,7 +307,7 @@ export function makeKernelClient(t: KernelTransport) {
       if (res)
         for (const p of res.parts) {
           putBlobAs(p.id, p.bytes);
-          if (gen === generation) sent.add(p.id);
+          if (gen === generation && res.kept !== false) sent.add(p.id);
         }
       return res;
     },
