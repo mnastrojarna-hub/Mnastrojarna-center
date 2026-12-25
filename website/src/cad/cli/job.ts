@@ -61,6 +61,7 @@ import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims, wasmHeapMB } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
+import { fsLiteCache, withLiteCache } from "../w26vykon/lite-fs";
 import { memRelief, type MemRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
 
 export { strictStopper, opLabel };
@@ -83,6 +84,8 @@ export type JobInit = {
   /** WASM jádra (`replicad_single.wasm`, i s hashem v názvu) od hostitele → `locateFile`; bez něj hledá emscripten vedle svazku */
   wasm?: string;
   shareStore?: string;
+  /** vlna 26 (A1): složka mezipaměti teselací dílů sestav */
+  cacheDir?: string;
   /** jen testy (`MNCAD_TEST_FAULT`): throw | exit | fatal | busy:<ms> | grow:<MB> */
   fault?: string;
   /**
@@ -791,7 +794,8 @@ export async function jobMain(): Promise<void> {
   installWasmGrowHook(init.memSab);
   const relief = memRelief(); // vlna 26 (AU26-05): i před převodem a kontrolou souboru, nejen mezi operacemi
   const transport = inProcessTransport({ ...(init.wasm ? { locateFile: wasmLocator(init.wasm) } : {}), restart: false, beforeRequest: (op) => relief.beforeRequest(wasmHeapMB(), op) });
-  const kernel = makeKernelClient(transport);
+  // vlna 26 (A1): mezipaměť teselací jen na přání (--cache / MNCAD_CACHE)
+  const kernel = init.cacheDir ? withLiteCache(makeKernelClient(transport), fsLiteCache(init.cacheDir, init.version)) : makeKernelClient(transport);
   const st: JobState = { kernel, transport, shims, ws: null, init, relief };
   let loading = true;
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`

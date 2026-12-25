@@ -91,6 +91,9 @@ export const GUI_ERROR_SITES = {
   "open.share": { area: "open", file: "cad-app.tsx", line: "otevřít odkaz" },
   "open.share-code": { area: "open", file: "share-code-dialog.tsx", line: "otevřít kód" },
   "open.asm-parts": { area: "open", file: "cad-app.tsx", line: "otevřít sestava" },
+  "open.exact-body": { area: "open", file: "w26vykon-light.tsx", line: "otevřít sestava díl" },
+  "model.perf-measure": { area: "model", file: "w26vykon-sample.tsx", line: "sestava kolize" },
+  "share.perf-send": { area: "share", file: "w26vykon-sample.tsx", line: "nahlásit" },
   // tisk
   "print.sheets": { area: "print", file: "drawing-workspace.tsx", line: "výkres pdf" },
   "print.draft-plot": { area: "print", file: "draft/ui-layout.tsx", line: "2d pdf" },

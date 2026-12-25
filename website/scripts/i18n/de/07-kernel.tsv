@@ -113,3 +113,4 @@ Výsledek zůstane v cílovém tělese; nástrojové těleso zanikne, pokud ho n
 zaoblení rohu potřebuje aspoň tři body čáry	eine Eckenverrundung braucht mindestens drei Polylinienpunkte
 zaoblení rohu se píše za bod: čára 0 0 50 0 r 5 50 30 … (r 5 zaoblí roh v bodě 50 0)	eine Eckenverrundung steht nach dem Punkt: polylinie 0 0 50 0 r 5 50 30 … (r 5 verrundet die Ecke im Punkt 50 0)
 zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr	die Verrundung passt nicht auf den Abschnitt zwischen den Punkten {0} und {1} (Länge {2}) – Radius verkleinern
+zbývá ~{0} s	noch ~{0} s

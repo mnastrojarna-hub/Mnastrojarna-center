@@ -112,7 +112,13 @@ export async function asmStatus(ws: Workspace, kernel: KernelApi, doc: CadDoc, o
   if (why.length) st.mateConflicts = why;
   // obálka přesně z těles listových dílů v jádře (vlna 15, B10 – natočené díly by rohy lokálních obálek zvětšily; engine/asm-box.ts);
   // velké importy ze sítě (`approx`); jádro bez obálky (chyba, starší hostitel) = obálka z lokálních obálek dílů
-  const env = await asmWorldBox(kernel, doc);
+  const env = await asmWorldBox(kernel, doc, ws.asm.cache);
+  // vlna 26 (A2): kolik dílů je jen v odlehčeném zobrazení a kolik má přesné těleso
+  const light = kernel.lightParts?.();
+  if (light?.size) {
+    const n = all.filter((l) => light.has(l.key)).length;
+    if (n) st.detail = { lightweight: n, exact: all.length - n };
+  }
   return env ? { ...st, bbox: env.bbox, ...(env.approx ? { bboxApprox: env.approx } : {}) } : st;
 }
 

@@ -104,6 +104,11 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
       const deliver = (m: KernelMsg, transfer?: Transferable[]) => {
         if (!me.alive) return;
         if (m.fatal) lastCrash = m.error ?? "";
+        // vlna 26 (A9): průběh hned – dávka dílů sestavy makroúlohu nepustí, takže by přišel celý až po jejím konci
+        if ((m as { progress?: unknown }).progress) {
+          if (me.alive) on.message(structuredClone(m));
+          return;
+        }
         const copy = structuredClone(m, transfer?.length ? { transfer } : undefined);
         // RPL-G_06_11: v makroúloze jako postMessage – mezi požadavky proběhne úklid FinalizationRegistry (viz hlavička)
         macrotask(() => me.alive && on.message(copy));

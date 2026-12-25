@@ -22,6 +22,7 @@ export type OutHost = {
 
 /** projekt .mncad do Stažených bez dialogu (`window.mncad.save`); kontrola: soubor jde zpět přečíst jako projekt */
 export async function saveProjectFile(d: CadDoc, name: string | undefined, host?: OutHost, what = tr("uloženo")): Promise<OutFileInfo> {
+  await (await import("@/cad/blobs")).ensureBlobs(); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const p = projectFile(d, projectFileName(name, d.name));
   await writeSaved({ name: p.name, handle: null }, p.data as BlobPart, p.mime);
   host?.markSaved?.(d);

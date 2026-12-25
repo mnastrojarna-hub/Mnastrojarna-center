@@ -458,6 +458,8 @@ export type MeshData = {
   lines: Float32Array;
   /** [start, count, edgeIndex] po trojicích (start/count v bodech) */
   edgeGroups: Int32Array;
+  /** vlna 26 (A4): hrubší síť jen pro kreslení malého / vzdáleného dílu velké sestavy (w26vykon/mesh-lod.ts) */
+  lod?: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array };
 };
 
 export type BuildResult = {

@@ -4,10 +4,13 @@
  * aby se obraz objevil hned a přibýval (sestava STEP 46 MB: první obraz za pár sekund, ne po minutách).
  */
 import { cadLocale, tr } from "@/cad/i18n";
-import { cad } from "@/cad/client";
-import { blobOf, isBlobRef } from "@/cad/blobs";
+import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
+import { beginOpen } from "@/cad/w26vykon/open-progress";
+import { blobOf, ensureBlobs, isBlobRef } from "@/cad/blobs";
+import { runSliced } from "@/cad/w26vykon/slices";
+import { liteCache, liteEnabled, trimLite } from "@/cad/w26vykon/lite-idb";
 import { perfMark } from "@/cad/perf-log";
-import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource } from "@/cad/types";
+import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type MeshData } from "@/cad/types";
 
 /** čekající otevření souboru: `docId` záložky, do které se otevřel; u dílu id prvku Import */
 export type PendingImport = { docId: string; name: string; t0: number; kind: "part" | "asm"; featureId?: string; bytes: number };
@@ -39,6 +42,8 @@ export function asmImportOutcome(results: (BuildResult | undefined)[], p: Pendin
   const tris = results.reduce((s, r) => s + (r?.mesh ? r.mesh.triangles.length / 3 : 0), 0);
   const base = tr("Sestava {0} zobrazena za {1} s: {2} komponent, {3} trojúhelníků.", p.name, secs(Date.now() - p.t0), total, Math.round(tris).toLocaleString(cadLocale()));
   if (failed.length) return { ok: true, text: base + " " + tr("{0} dílů se nepodařilo načíst: {1}", failed.length, errors.slice(0, 2).join("; ")) };
+  // vlna 26 (A1): dlouhé otevření bez mezipaměti – kde zapnout rychlé znovuotevření
+  if (Date.now() - p.t0 > 20_000 && !liteEnabled()) return { ok: true, text: base + " " + tr("Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.") };
   return { ok: true, text: base };
 }
 
@@ -82,22 +87,123 @@ export function chunkParts<T extends { source: ComponentSource }>(parts: T[], fi
  * Načte díly sestavy po dávkách; `onChunk` dostane výsledky každé dávky hned (obraz přibývá). Chyba jádra (pád) ukončí
  * načítání a vyhodí se. Díly, které se už načítají z dřívějšího volání, se přeskočí.
  */
-export async function loadAsmParts(need: Map<string, ComponentSource>, onChunk: (res: { key: string; result: BuildResult }[]) => void): Promise<void> {
+export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: (res: { key: string; result: BuildResult }[]) => void, warm?: (m: MeshData) => void): Promise<void> {
   const parts = [...need.entries()].filter(([k]) => !inflight.has(k)).map(([key, source]) => ({ key, source }));
   if (!parts.length) return;
   for (const p of parts) inflight.add(p.key);
   const t0 = Date.now();
+  // vlna 26 (A6): geometrie dílů pro 3D okno se chystá po krátkých kouscích (≤ 12 ms) mezi snímky, díl se předá až hotový
+  let tail = Promise.resolve();
+  const onChunk = (res: { key: string; result: BuildResult }[]) => {
+    if (!warm) return onReady(res);
+    tail = tail.then(async () => {
+      await runSliced(res, (r) => r.result.mesh && warm(r.result.mesh));
+      onReady(res);
+    });
+  };
   let done = 0;
-  try {
-    for (const ch of chunkParts(parts)) {
-      const res = await cad.asmParts(ch, done, parts.length);
-      done += ch.length;
-      for (const p of ch) inflight.delete(p.key);
-      onChunk(res);
-      if (done === ch.length) perfMark("ui.asm.firstChunk", Date.now() - t0, { parts: ch.length });
+  /** díly postavené mimo hlavní jádro (mezipaměť, pomocné jádro) – hlavní jádro dostane jejich zdroje a postaví je, až budou potřeba */
+  const own: { key: string; source: ComponentSource }[] = [];
+  const elsewhere: { key: string; source: ComponentSource }[] = [];
+  // vlna 26 (A1): nejdřív díly, jejichž síť už je v mezipaměti teselací (bez OCCT)
+  const lite = liteCache();
+  const built = new Map<string, BuildResult>();
+  const pool: ReturnType<typeof makeMeshHelper>[] = [];
+  // Zrušit ukončí celé otevření: čtení z mezipaměti, hlavní i pomocná jádra (dřív jen hlavní – a jen když zrovna počítalo)
+  let cancelled = false;
+  const run = beginOpen("asmParts", parts.length, () => {
+    cancelled = true;
+    for (const k of pool) k.shutdown();
+    cad.cancel();
+  });
+  const stop = () => {
+    if (cancelled) throw new CadCancelled();
+  };
+  let rest = parts;
+  if (lite) {
+    const hits = await lite
+      .get(parts, (res) => {
+        if (cancelled) return;
+        run.step(done + res.length);
+        done += res.length;
+        for (const r of res) inflight.delete(r.key);
+        onChunk(res);
+      })
+      .catch(() => new Set<string>());
+    if (hits.size) {
+      elsewhere.push(...parts.filter((p) => hits.has(p.key)));
+      rest = parts.filter((p) => !hits.has(p.key));
+      perfMark("ui.lite.hits", Date.now() - t0, { hits: hits.size, parts: parts.length });
     }
-    perfMark("ui.asm.all", Date.now() - t0, { parts: parts.length });
-  } finally {
-    for (const p of parts) inflight.delete(p.key);
   }
+  const queue = chunkParts(rest);
+  const offName = cad.onProgress((p) => p?.op === "asmParts" && p.phase === "feature" && run.step(done, p.name));
+  const helpers = typeof Worker === "undefined" ? 0 : helperCount(rest.length);
+  if (helpers && !cancelled) for (let i = 0; i < helpers; i++) pool.push(makeMeshHelper());
+  const finish = (ch: typeof parts, res: { key: string; result: BuildResult }[]) => {
+    done += ch.length;
+    for (const p of ch) inflight.delete(p.key);
+    run.step(done, ch.at(-1) && partName(ch.at(-1)!.source));
+    if (lite) for (const r of res) built.set(r.key, r.result);
+    onChunk(res);
+    if (done === ch.length) perfMark("ui.asm.firstChunk", Date.now() - t0, { parts: ch.length });
+  };
+  try {
+    // hlavní jádro bere dávky z fronty; pomocná jádra (kolo 17f: sítě dílů paralelně na více jádrech procesoru) také –
+    // selže-li pomocné jádro (paměť), jeho dávka se vrátí do fronty hlavnímu
+    const worker = async (k: (typeof pool)[number] | null) => {
+      for (;;) {
+        stop();
+        const ch = queue.shift();
+        if (!ch) return;
+        if (!k) {
+          const res = await cad.asmParts(ch, done, parts.length, true);
+          own.push(...ch);
+          finish(ch, res);
+          continue;
+        }
+        let res: { key: string; result: BuildResult }[];
+        try {
+          res = await k.asmParts(ch, done, parts.length, true, true);
+        } catch {
+          stop();
+          queue.unshift(ch);
+          k.shutdown();
+          return;
+        }
+        elsewhere.push(...ch);
+        finish(ch, res);
+      }
+    };
+    await Promise.all([worker(null), ...pool.map((k) => worker(k))]);
+    // fronta mohla po pádu pomocného jádra dostat dávku zpět, když hlavní jádro už skončilo
+    await worker(null);
+    await tail;
+    perfMark("ui.asm.all", Date.now() - t0, { parts: parts.length, helpers });
+    // zápis do mezipaměti až po zobrazení, na pozadí – otevření na něj nečeká
+    if (lite && built.size) void lite.put(rest, (k) => built.get(k)).then(() => trimLite()).catch(() => undefined);
+    // data dílů pro přesné operace dotáhnout hned na pozadí (uložení, měření, export pak nečekají)
+    setTimeout(() => void ensureBlobs().catch(() => undefined), 1500);
+  } catch (e) {
+    for (const k of pool) k.shutdown();
+    throw e;
+  } finally {
+    for (const k of pool) k.shutdown();
+    for (const p of parts) inflight.delete(p.key);
+    // hlavní jádro dostane zdroje dílů postavených jinde; po zrušení i svých (skončilo i s jejich tělesy)
+    const know = cancelled ? [...elsewhere, ...own] : elsewhere;
+    if (know.length) void cad.asmKnow(know).catch(() => undefined);
+    offName();
+    run.end();
+  }
+}
+const partName = (s: ComponentSource) => (s.kind === "file" ? s.fileName.replace(/\.[^.]+$/, "") : s.doc.name);
+
+/**
+ * Počet pomocných jader pro načtení sestavy: od 24 různých dílů, podle počtu jader procesoru (nejvýš 3 – každé jádro má
+ * vlastní WASM paměť OCCT), na zařízeních s malou pamětí (deviceMemory < 4 GB) žádné.
+ */
+export function helperCount(parts: number, cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 2 : 2, memGB = typeof navigator !== "undefined" ? ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) : 8): number {
+  if (parts < 24 || memGB < 4) return 0;
+  return Math.max(0, Math.min(3, cores - 1, Math.floor(parts / 12)));
 }

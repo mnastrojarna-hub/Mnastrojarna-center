@@ -41,9 +41,13 @@ export type KernelReq =
   /** přesná kontrola platnosti tělesa dokumentu (BRepCheck přesnou metodou, vlna 22 bod 22a – validity-kernel.ts) */
   | { id: number; op: "validity"; doc: CadDoc; maxFaces?: number }
   /** `offset`/`total` = pořadí dávky v celém načítání sestavy (průběh „díl k z n“) */
-  | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number }
+  | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number; /** přidat hrubší síť pro kreslení (A4) */ lod?: boolean; /** pomocné jádro (A8): těleso i data dílu hned po odeslání sítě zahodit */ drop?: boolean }
   | { id: number; op: "asmFace"; key: string; index: number }
+  /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
+  | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource }[] }
   | { id: number; op: "lang"; lang: CadLang }
+  /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
+  | { id: number; op: "asmBodies"; keys: string[] }
   | { id: number; op: "interference"; doc: CadDoc; opts?: ClashOpts }
   /** přesná obálka sestavy z těles listových dílů (stav sestavy) */
   | { id: number; op: "asmEnvelope"; doc: CadDoc }
@@ -86,7 +90,7 @@ export type KernelArgs<K extends KernelReqOp> = Omit<Extract<KernelReq, { op: K 
 export type TopologyResult = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; metrics: NonNullable<BuildResult["metrics"]>; /** tělesa dílu (aktivní první) s rozsahy indexů ploch a hran */ bodies?: BodyInfo[]; /** R4O1-20: víc těles – obálka aktivního tělesa (pravidla stran nad jeho plochami) */ activeBbox?: [Vec3, Vec3] };
 
 /** výsledek `stepSplit`: díly sestavy STEP s otiskem dat (`id`); `null` = soubor není sestava */
-export type StepSplitResult = (Omit<StepSplit, "parts"> & { parts: (SplitPart & { id: string })[] }) | null;
+export type StepSplitResult = (Omit<StepSplit, "parts"> & { parts: (SplitPart & { id: string })[]; /** false = jádro si data dílů nenechalo (velký soubor) */ kept?: boolean }) | null;
 
 /** Mapa výsledků: operace → `result` v odpovědi jádra. Typy hlídá obsluha (`kernel-ops.ts` `reply`) i klient (`call<op>`). */
 export interface KernelResults {
@@ -101,6 +105,8 @@ export interface KernelResults {
   validity: ValidityResult;
   asmParts: { key: string; result: BuildResult }[];
   asmFace: FaceInfo | null;
+  asmKnow: boolean;
+  asmBodies: string[];
   interference: Interference[] & { stats?: InterferenceStats };
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };
   clashDetail: ClashDetail[];
