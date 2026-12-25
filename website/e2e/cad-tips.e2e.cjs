@@ -315,8 +315,8 @@ async function hoverKey(p, sel) {
     await open(tp, '/cad');
     await run(tp, 'nový díl Dotyk\nkvádr 60 40 20');
     const before = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    // skupina variant (Kvádr ▼) od vlny 26 na podržení varianty rozbalí; návod na podržení má tlačítko mimo skupinu a každá varianta v nabídce
-    const rb = await tp.evaluate(PREP, ['[data-ribbon] [data-tip-id="pattern"]', 0]); await tp.waitForTimeout(400);
+    // skupina variant (Kvádr ▼) od vlny 26 na podržení varianty rozbalí; návod na podržení má tlačítko mimo skupinu (Skica) a každá varianta v nabídce
+    const rb = await tp.evaluate(PREP, ['[data-ribbon] [data-tip-id="sketch"]', 0]); await tp.waitForTimeout(400);
     const cdp = await tctx.newCDPSession(tp);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x, y: rb.y }] });
     await tp.waitForTimeout(900);
@@ -325,15 +325,15 @@ async function hoverKey(p, sel) {
     await tp.waitForTimeout(900);
     const formOpen = await tp.getByRole('button', { name: 'OK', exact: true }).count();
     const after = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    ok(lt && lt.kind === 'full' && lt.title === 'Pole', 'dlouhý stisk na dotyku ukáže návod');
+    ok(lt && lt.kind === 'full' && lt.title === 'Skica', 'dlouhý stisk na dotyku ukáže návod');
     ok(after === before && formOpen === 0, `dlouhý stisk příkaz nespustí (prvků ${before} → ${after}, formulář ${formOpen})`);
     ok(!!(await tipInfo(tp)), 'po zvednutí prstu návod zůstane, dokud se neklepne jinam');
     await tp.screenshot({ path: S + 'tips-touch.png' });
-    await tp.touchscreen.tap(6, 700); await tp.waitForTimeout(400);
+    await tp.touchscreen.tap(140, 590); await tp.waitForTimeout(400); // prázdné místo v historii; na (6, 700) je teď pole Materiál a to má vlastní nápovědu
     ok(!(await tipInfo(tp)), 'klepnutí jinam návod skryje');
     await tp.touchscreen.tap(rb.x, rb.y); await tp.waitForTimeout(1200);
     const after2 = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    const form2 = await tp.getByRole('button', { name: 'OK', exact: true }).count();
+    const form2 = (await tp.getByRole('button', { name: 'OK', exact: true }).count()) + (await tp.locator('[data-cad-menu] [data-tip-id="xy"]').count());
     ok(after2 === before + 1 || form2 > 0, `běžné klepnutí příkaz spustí (prvků ${before} → ${after2}, formulář ${form2})`);
     ok(!(await tipInfo(tp)), 'po klepnutí žádná bublina');
     await tp.close();

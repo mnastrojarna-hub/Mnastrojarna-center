@@ -38,7 +38,7 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   await run('nový díl Plech ručně\n' + PLATE); await idle();
   ok(Math.abs((await vol()) - 48) < 0.01, `základní plech 200 × 120 × 2 = ${await vol()} cm³`);
   await p.getByRole('button', { name: 'Plech', exact: true }).first().click(); await p.waitForTimeout(600);
-  for (const n of ['Žaluzie', 'Prolis (důlek)', 'Žebro podél dráhy', 'Výstřih (jazýček)', 'Můstek', 'Lem díry (límec)', 'Vodítko desky', 'Křížový zlom']) ok(await p.getByRole('button', { name: n, exact: true }).first().isVisible(), `pás karet Plech → Tvarování: tlačítko „${n}“`);
+  for (const n of ['Žaluzie', 'Prolis (důlek)', 'Žebro podél dráhy', 'Výstřih (jazýček)', 'Můstek', 'Lem díry (límec)', 'Vodítko desky', 'Křížový zlom']) ok(await p.evaluate(async (l) => { const x = !!(await window.__rib(l)); await window.__ribClose(); return x; }, n), `pás karet Plech → Tvarování: tlačítko „${n}“`);
   await ribbon('Žaluzie');
   let f = await last();
   ok(f.type === 'ext' && f.ext === 'sheet.louvre' && /Žaluzie/.test(f.name), `pás karet „Žaluzie“ založí prvek sheet.louvre (${f.name})`);

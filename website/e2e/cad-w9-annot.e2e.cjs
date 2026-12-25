@@ -54,7 +54,7 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   // ── karta Poznámky: skupiny pásu ──
   await p.locator('[data-draft-tab="annotate"]').click();
   await p.waitForTimeout(300);
-  const ribbon = await p.locator('[data-draft-workspace] [data-ribbon]').innerText();
+  const ribbon = (await p.locator('[data-draft-workspace] [data-ribbon]').innerText()) + '\n' + (await p.evaluate(() => window.__ribLabels())).join('\n'); // i příkazy ve skupinách variant
   ok(['Kóty', 'Odkazy', 'Šrafy', 'Styly', 'Odstavcový text', 'Lineární', 'Šrafa'].every((t) => ribbon.includes(t)), 'karta Poznámky: Text, Kóty, Odkazy, Šrafy, Styly');
 
   // přepočet souřadnic výkresu na obrazovku

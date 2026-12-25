@@ -564,7 +564,9 @@ async function zoomChecks(A, canvasSel, tag) {
       await p.mouse.move(bx.x + bx.width * 0.6 + 140, bx.y + bx.height * 0.8 - 30, { steps: 8 });
       await p.mouse.up();
       await p.waitForTimeout(1000);
-      const h1 = spreadOf(await A.hints());
+      let h1 = spreadOf(await A.hints());
+      // štítky se přepočtou až po doběhnutí tlumeného otáčení (na vytíženém stroji i několik sekund) – čeká se na změnu, nejvýš 8 s
+      for (let i = 0; i < 8 && h0 && h1 && Math.hypot(h1.cx - h0.cx, h1.cy - h0.cy) + Math.abs(h1.d - h0.d) < 1; i++) { await p.waitForTimeout(1000); h1 = spreadOf(await A.hints()); }
       await p.keyboard.press('Escape');
       return h0 && h1 ? Math.hypot(h1.cx - h0.cx, h1.cy - h0.cy) + Math.abs(h1.d - h0.d) : NaN;
     };

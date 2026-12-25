@@ -114,12 +114,12 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
     out = await run('uchopení vše vyp');
     await p.waitForTimeout(250);
     const ids = ['end', 'mid', 'center', 'quad', 'int', 'near', 'perp', 'tan', 'origin'];
-    const offAll = await Promise.all(ids.map((k) => active(`snap-${k}`)));
+    const offAll = []; for (const k of ids) offAll.push(await active(`snap-${k}`)); // nabídka je jedna, čte se po řadě
     ok(offAll.every((x) => x === false), `SK-056…SK-064 uchopení vše vyp: všech 9 přepínačů uchopení zhaslo (${offAll.join(',')})`);
     await p.screenshot({ path: S + 'sk-uchopeni-vypnuto.png' });
     out = await run('uchopení vše zap');
     await p.waitForTimeout(250);
-    const onAll = await Promise.all(ids.map((k) => active(`snap-${k}`)));
+    const onAll = []; for (const k of ids) onAll.push(await active(`snap-${k}`)); // nabídka je jedna, čte se po řadě
     ok(onAll.every((x) => x === true), `uchopení vše zap: všech 9 rozsvíceno (${onAll.join(',')})`);
 
     out = await run('uchopení vodítka vyp');

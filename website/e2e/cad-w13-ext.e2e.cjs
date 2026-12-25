@@ -203,7 +203,7 @@ async function open(b, path) {
     let opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 8000 }).then(() => true, () => false);
     if (!opened) { await p.keyboard.press('s'); opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 8000 }).then(() => true, () => false); }
     await p.waitForTimeout(600);
-    const labels = await p.locator('[data-ribbon] button[aria-label]').evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-label')));
+    const labels = await p.evaluate(() => window.__ribLabels());
     ok(opened && labels.some((l) => /^Skalieren/.test(l)) && !labels.some((l) => /^Maßstab/.test(l)), `25: Skizzenband: „Skalieren“ statt „Maßstab“ (${labels.filter((l) => /Skal|Maßst/.test(l)).join(', ')})`);
     await p.screenshot({ path: S + 'w13-de-sketch.png' });
     await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(300);

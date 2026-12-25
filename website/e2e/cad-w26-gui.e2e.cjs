@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const S = path.resolve(process.argv[2] || '/tmp/e2e-w26-gui');
 fs.mkdirSync(S, { recursive: true });
-const ONLY = (process.argv[3] || 'A,B,C,D,E,F').split(',');
+const ONLY = (process.argv[3] || 'A,B,C,D,E,F,G').split(',');
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:3962').replace(/\/$/, '');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; return !!c; };
 
@@ -229,6 +229,25 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
       await t.c.close();
     }
   }
+  // G: úvodní obrazovka – Esc ji zavře (tlačítko „Pokračovat v práci [Esc]“); textový `výkres` hned po novém dílu výkres opravdu otevře
+  if (ONLY.includes('G')) {
+    const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await p.goto(BASE + '/cad', { waitUntil: 'domcontentloaded', timeout: 240000 });
+    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    const start = p.getByText('Pokračovat v práci').first();
+    await start.waitFor({ timeout: 60000 });
+    await p.keyboard.press('Escape');
+    ok(await start.waitFor({ state: 'hidden', timeout: 5000 }).then(() => true, () => false), 'Esc zavře úvodní obrazovku');
+    await p.evaluate(() => sessionStorage.clear());
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => !!window.mncad, null, { timeout: 240000 });
+    await start.waitFor({ timeout: 60000 });
+    await p.evaluate(() => window.mncad.run('nový díl GuiV\nkvádr 40 30 10\nvýkres'));
+    ok(await p.waitForSelector('[data-drawing-workspace] [data-title-panel]', { timeout: 60000 }).then(() => true, () => false), 'text „nový díl, kvádr, výkres“ otevře záložku výkresu');
+    ok(!(await start.isVisible()), 'běh zavře úvodní obrazovku, i když dokument zapsal už příkaz uprostřed');
+    await p.close();
+  }
+
   if (ONLY.includes('F')) {
     const c = await b.newContext(PC);
     let v = '';

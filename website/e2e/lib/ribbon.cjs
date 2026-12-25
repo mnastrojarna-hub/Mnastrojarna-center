@@ -30,7 +30,13 @@ const PAGE = () => {
   const name = (x) => (x.getAttribute('aria-label') || x.innerText).split('\n')[0].replace('▼', '').trim();
   const find = (s, l) => [...document.querySelectorAll(s)].find((x) => name(x) === l);
   const tick = (ms) => new Promise((r) => setTimeout(r, ms));
-  window.__ribClose = async () => { if (document.querySelector('[data-cad-menu] [data-variant]')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await tick(60); } };
+  window.__ribClose = async () => { if (document.querySelector('[data-cad-menu] [data-variant]')) { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await tick(60); } };
+  /** popisky všech příkazů pásu včetně variant */
+  window.__ribLabels = async () => {
+    const all = [...document.querySelectorAll('[data-ribbon] button')].map(name);
+    for (const o of document.querySelectorAll('[data-ribbon] [data-variants-open]')) { o.click(); await tick(80); all.push(...[...document.querySelectorAll('[data-cad-menu] button, [data-cad-menu] p')].map(name)); await window.__ribClose(); }
+    return all;
+  };
   window.__rib = async (l) => {
     let b = find('[data-ribbon] button', l) || find('[data-cad-menu] button[data-variant]', l);
     if (b) return b;
@@ -54,7 +60,7 @@ const PAGE = () => {
 async function inVariants(loc) {
   const p = loc.page();
   const esc = async () => ((await p.locator('[data-cad-menu]').count()) ? p.keyboard.press('Escape') : null); // bez nabídky by Esc zrušil výběr
-  const sel = loc._selector.includes('[data-ribbon]') ? loc._selector.replace('[data-ribbon]', '[data-cad-menu]') : `[data-cad-menu] >> ${loc._selector}`;
+  const sel = loc._selector.startsWith('[data-cad-menu]') ? loc._selector : loc._selector.includes('[data-ribbon]') ? loc._selector.replace('[data-draft-workspace] ', '').replace('[data-ribbon]', '[data-cad-menu]') : `[data-cad-menu] >> ${loc._selector}`;
   for (const key of await p.locator('[data-ribbon] [data-variants-open]').evaluateAll((l) => l.filter((x) => { x.scrollIntoView({ block: 'nearest', inline: 'center' }); const r = x.getBoundingClientRect(); return x.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).map((x) => x.getAttribute('data-variants-open')))) {
     await esc();
     if (!(await p.locator(`[data-variants-open="${key}"]`).click({ timeout: 1500 }).then(() => true, () => false))) return null;
@@ -82,7 +88,8 @@ function patch(loc) {
         if (!['click', 'tap', 'hover', 'boundingBox'].includes(m)) await this.page().keyboard.press('Escape');
         return r;
       }
-      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^(\[data-ribbon\] ?(?! *\[data-variants-open)\S|internal:role=button)/.test(this._selector ?? '')) {
+      if (id && m === 'boundingBox') await this.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); // pás je od vlny 26 posuvný
+      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^((?:\[data-draft-workspace\] )?\[data-ribbon\] ?(?! *\[data-variants-open)\S|\[data-cad-menu\]|internal:role=button)/.test(this._selector ?? '')) {
         await this.waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
         const v = (await this.count()) ? null : await inVariants(this);
         if (v) return orig.apply(v, a);

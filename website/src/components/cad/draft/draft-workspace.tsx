@@ -480,6 +480,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     }
     if (mod || e.altKey) return;
     if (inCmd) return;
+    // otevřená nabídka pásu (varianty ▼): Esc zavře jen ji, výběr objektů zůstane (vlna 26)
+    if (e.key === "Escape" && document.querySelector("[data-cad-menu]")) return;
     if (e.key === "Escape") {
       stop();
       // otevřená kontextová nabídka: první Esc zavře jen ji, výběr zůstane (U78)

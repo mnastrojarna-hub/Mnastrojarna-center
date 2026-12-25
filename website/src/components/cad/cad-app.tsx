@@ -1004,10 +1004,13 @@ export function CadApp() {
     // (window.mncad.run hned za sebou: odložené otevření dřív přepnulo záložku dalšímu běhu a ten pracoval nad výkresem)
     openDrawing: () => {
       const tab = tabIdRef.current;
-      setTimeout(() => {
-        if (engineBusy.current || tabIdRef.current !== tab) return;
+      const seq = engineSeq.current;
+      const open = () => {
+        if (engineSeq.current !== seq || tabIdRef.current !== tab) return; // mezitím začal další běh / jiná záložka
+        if (engineBusy.current) return void setTimeout(open, 100); // tentýž běh ještě počítá výsledek (vlna 26: dřív se pokyn zahodil)
         openDrawingTabRef.current();
-      }, 400);
+      };
+      setTimeout(open, 400);
     },
     // VY-010: `výkres zavřít` = tlačítko „Zavřít výkres“ (záložka výkresu se zavře, jinak se skryje výkresové prostředí)
     closeDrawing: () => setTimeout(() => closeDrawingRef.current(), 0),
@@ -1045,6 +1048,7 @@ export function CadApp() {
   const engineRef = useRef<{ ws: Workspace; host: EngineHost } | null>(null);
   /** běží textové příkazy (engine) – přepočet vazeb aplikace pak stav vazeb enginu nepřepíše (dokument běhu je novější) */
   const engineBusy = useRef(0);
+  const engineSeq = useRef(0); // pořadí běhů: odložené otevření výkresu nesmí zasáhnout do dalšího běhu
   engineRef.current ??= { ws: makeAppWorkspace(() => portDepsRef.current()), host: makeAppHost(cad, () => hostDepsRef.current()) };
   /** prostředí sestavy nad týmž pracovním prostorem (panel pohybu, window.mncad.motion / bom / tabs) – engine/asm-env.ts */
   const asmEnv = (stack?: { asm: CadDoc; key: string }[]): AsmEnv => makeAsmEnv(engineRef.current!.ws, cad, { stack, onParts: () => setAsmVer((v) => v + 1) });
@@ -1070,6 +1074,7 @@ export function CadApp() {
       cancelKernel: () => cancelRef.current(),
       exec: async (signal, stamp: RunStamp) => {
         engineBusy.current++;
+        engineSeq.current++;
         motionSignalHold.begin();
         let cancelled = true; // výjimka / zrušení: pokyny běhu se zahodí (dokument běhu se nezapsal)
         let media = 0; // POH-media (vlna 24, kolo 4): kolik exportů snímků PNG / videa WebM běh vyžádal
@@ -3792,6 +3797,8 @@ export function CadApp() {
         setLibraryOpen((v) => (v ? null : {}));
         return;
       }
+      // „Pokračovat v práci [Esc]“ na úvodní obrazovce: klávesa platí i doopravdy (otevřený dialog nad ní se zavře první)
+      if (startOpen && !mod && !e.altKey && e.key === "Escape" && !document.querySelector("[data-modal-backdrop]")) return setStartOpen(false);
       if (sketchId) return;
       // vlastní zkratky s Ctrl / Alt (Nastavení → Klávesové zkratky) – dřív se sem kombinace vůbec nedostaly (B53)
       const modded = mod || e.altKey;
