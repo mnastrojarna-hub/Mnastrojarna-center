@@ -2,7 +2,7 @@
 
 Push do výchozí větve `claude/cnc-sales-os-ai-cbR2f`, který mění `website/`, web sám nasadí. Nic se nikde nevyplňuje, žádné heslo k FTP v GitHubu není.
 
-1. GitHub Action `.github/workflows/web-deploy.yml` zkontroluje typy, sestaví web (`npm run build:ftp`) a vydá ho jako release `web-<číslo>`: `manifest.json`, `pack-NNN.bin` a `mnastrojarna-web.zip` pro ruční nahrání.
+1. GitHub Action `.github/workflows/web-deploy.yml` zkontroluje typy, lint, překlady a pustí celý vitest (8 souběžných dílů); když cokoli spadne, nic se nevydá. Pak sestaví web (`npm run build:ftp`) a vydá ho jako release `web-<číslo>`: `manifest.json`, `pack-NNN.bin` a `mnastrojarna-web.zip` pro ruční nahrání.
 2. Action zavolá `https://www.mnastrojarna.cz/nasazeni/?krok`. Skript na hostingu (`public/nasazeni/index.php`) si vydání stáhne z tohoto repozitáře, ověří SHA-256 každého souboru a změněné soubory vymění. Stránky mění až po datech, na která odkazují.
 3. Action ověří, že `cad/cli/latest.json` na webu ukazuje novou verzi, a že stránka CADu a sdílení odpovídají. Jinak skončí chybou.
 

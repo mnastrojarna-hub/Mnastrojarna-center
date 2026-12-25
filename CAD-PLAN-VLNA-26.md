@@ -379,6 +379,33 @@ Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000
 
 **Postup:** nejdřív UI26-01 (pár dní, 3 varianty na 12 ikonách) → majitel vybere → teprve pak celá sada. Tím se nevyrobí 400 ikon ve stylu, který se nelíbí. Funkce a rozložení se nemění, mění se jen vzhled; e2e testy hledají prvky podle popisků, ne podle obrázků.
 
+### 6.14 Úplný audit požadavků majitele (25. 12. 2026)
+
+319 řádků (požadavky majitele, body plánů, hlášení agentů): 124 hotovo s testem, 82 částečně, 76 chybí, 37 nešlo ověřit. „Hotovo“ = kód ve výchozí větvi a existující test; testy se při auditu znovu nepouštěly.
+
+**Uzavřeno noční opravou 24. 12.:** M26-04, Q26-02, 04, 05, 06, 08–15. **Částečně:** Q26-01, 03, 07. `CAD-M1-OPRAVY.md` bod 19 je hotový (tlačítko Výrobní dokumentace).
+
+**Nově zařazeno (nebylo v žádném plánu):**
+
+| ID | Co | Priorita | Stopa |
+|---|---|---|---|
+| AU26-01 | Brána testů před automatickým nasazením (typy, lint, překlady, celý vitest); později i hlavní e2e | P0 | hlavní |
+| AU26-02 | Čárka místo středníku ve skice tiše zahodí zbytek řádku → díl bez díry a výsledek OK | P0 | pohyb |
+| AU26-03 | „HOTOVO pro výrobu“ na listu, který má ✗ | P0 | menu |
+| AU26-04 | Datum razítka `1.1.2027` čtené jako číslo materiálu | P1 | pohyb |
+| AU26-05 | Pět selhání akceptace CLI na GitHubu (řádek D, řádek pohybové studie, falešný překryv, z něj přísný běh, paměť nad 80 %) | P1 | menu |
+| AU26-06 | Funkce, které jdou jen textem (seznam níže), do menu + test, který hlídá, že každý příkaz má cestu v menu nebo zdůvodněnou výjimku | P1 | menu |
+| AU26-07 | Hlášky v aplikaci citují textový příkaz místo tlačítka nebo cesty v menu | P2 | menu |
+| AU26-08 | Klávesnice telefonu bez + − × pro vzorce | P2 | pohyb |
+| AU26-09 | `--formats csv --all-docs` ✗ u dílů bez kusovníku | P2 | pohyb |
+| AU26-10 | Vzorový prompt pro Codex a startovní prompt závěrečného testu | P2 | hlavní |
+| AU26-11 | Kontrola vyrobitelnosti dílu (původní požadavek 34) | P2 | další kolo |
+| AU26-12 | Automatické otočení dlouhého dílu, menší 3D náhled na výkresu | P1 | výkres |
+| AU26-13 | Klikací ovladače bez e2e: část skici, export STL/3MF/OBJ/GLB/WRL z menu, plochy, plech, svařence, pohyb, vydání výkresu | P2 | další kolo |
+| AU26-14 | Srovnání nástrojů se ZW3D (původní požadavek 30), export JT a 3D PDF | P3 | další kolo |
+
+**Jen textem, chybí v menu (AU26-06):** zakázka (začít, stav, konec, deník); zadání a jeho doplnění; předat + předávací zpráva; předat blokováno / odblokovat; přísný režim; zdroje kót; ověřit výstup zpětným čtením; ověřit odkaz; přesná kontrola tělesa nebo STEP; kontrola sestavy; překreslit předlohu jedním krokem; vymodelovat podle výkresu; měřit díry / válce / pomocné najednou; díry na roztečné kružnici jedním zadáním; varování při tisku 2D (N19-20); pokračovat od chyby (N20-06); připojení agenta do živé relace (M26-01).
+
 ## 7. Pořadí a odhad (jeden agent ≈ den práce; stopy běží souběžně)
 
 | Krok | Obsah | Souběžně | Odhad |

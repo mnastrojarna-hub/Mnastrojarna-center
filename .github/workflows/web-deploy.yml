@@ -1,5 +1,5 @@
 # Nasazení webu www.mnastrojarna.cz bez hesel a tokenů.
-# Po každém pushi do výchozí větve, který mění web: kontrola typů + statické sestavení → GitHub release (manifest +
+# Po každém pushi do výchozí větve, který mění web: typy, lint, překlady a celý vitest → statické sestavení → GitHub release (manifest +
 # balíky s otisky) → web si vydání sám stáhne a ověří (website/public/nasazeni/index.php) → kontrola, že na webu
 # opravdu běží nová verze. Popis: website/docs/nasazeni-webu.md
 name: Nasazení webu
@@ -30,7 +30,50 @@ env:
   MNCAD_REPORT_URL: http://127.0.0.1:9/
 
 jobs:
+  # Brána: bez zelených testů se nic nevydá ani nenasadí (audit 25. 12. 2026).
+  kontrola:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: node scripts/cad-i18n-build.mjs --check
+
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        dil: [1, 2, 3, 4, 5, 6, 7, 8]
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: CLI pro testy, které ho spouštějí
+        run: node scripts/cad-cli-build.mjs
+      - name: Testy, díl ${{ matrix.dil }}/8
+        run: bash scripts/zkouska.sh npx vitest run --shard=${{ matrix.dil }}/8
+
   deploy:
+    needs: [kontrola, testy]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -45,10 +88,6 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - name: Závislosti
         run: npm ci --no-audit --no-fund
-      - name: Kontrola typů a test nasazení
-        run: |
-          npx tsc --noEmit
-          npx vitest run src/lib/nasazeni
       - name: Sestavit web
         run: npm run build:ftp
       - name: Vydání
