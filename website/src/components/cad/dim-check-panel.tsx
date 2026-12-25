@@ -5,6 +5,7 @@
  * pomocná (nástrojová) tělesa šedě, funkční prvky a jejich tolerance, přetolerování (ℹ). Nikdy „všech N“ – panel říká, co
  * zkontroloval, co chybí a co se nekontroluje.
  */
+import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07): tlačítko místo textového příkazu
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { isMissing, itemText, markLabel, type DimReq } from "@/cad/dim-complete";
@@ -131,7 +132,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
       <span className={cn("w-3 shrink-0 text-center", q.status === "ok" ? "text-emerald-700" : q.status === "unchecked" ? "text-ink-700/40" : "text-brand")}>{MARK[q.status]}</span>
       <span className="min-w-0 flex-1 truncate" title={`${q.label} · ${q.source}${q.why ? ` · ${q.why}` : ""}`}>
         {q.label}
-        {q.why ? <span className="text-ink-700/50"> · {q.why}</span> : null}
+        {q.why ? <span className="text-ink-700/50"> · {guiAdvice(q.why)}</span> : null}
         {q.functional ? <span className={cn("ml-1 rounded px-1 text-[10px]", q.tolState === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{q.tolState === "ok" ? tr("funkční · tol. {0}", (q.tols ?? []).find((t) => t.trim()) ?? "") : q.tolState === "differs" ? tr("funkční · tol. ≠ {0}", q.tol ?? "") : tr("funkční · bez tolerance")}</span> : null}
       </span>
       {isMissing(q) && onAux && needsHoleAux(q, out.views) ? (
@@ -187,7 +188,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
           <ul data-dim-failed className="mt-1 space-y-0.5 text-red-700">
             {failed.map((x) => (
               <li key={x.id} data-dim-failed-item={x.id}>
-                {tr("nejde doplnit automaticky: {0} – {1}", x.label, x.why)}
+                {guiAdvice(tr("nejde doplnit automaticky: {0} – {1}", x.label, x.why))}
               </li>
             ))}
           </ul>

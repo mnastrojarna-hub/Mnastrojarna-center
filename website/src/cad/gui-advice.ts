@@ -9,6 +9,7 @@
  * Funkce s parametrem `gui` (asm-refresh staleCopyText, agent-asm bomWarnings, derived-part derivedStateText) zůstávají.
  */
 import { tr } from "./i18n";
+import { jobAdvice } from "./w26menu/gui-advice-job"; // vlna 26 (AU26-07): zakázka, předání, kontroly, kóty, předloha
 
 type Advice = { agent: string; gui: string };
 
@@ -81,5 +82,5 @@ export function guiAdvice(text: string | undefined): string | undefined {
       return at >= 0 ? String(m[at + 1]) : k;
     }));
   }
-  return out;
+  return jobAdvice(out);
 }

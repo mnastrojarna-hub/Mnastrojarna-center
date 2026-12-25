@@ -1,0 +1,179 @@
+zamítnutá změna výkresu není na listu (řádek {0}: {1}) – {2}; oprav ji a zadej znovu	eine abgelehnte Zeichnungsänderung ist nicht auf dem Blatt (Zeile {0}: {1}) – {2}; korrigieren und erneut eingeben
+✗ audit výkresu ({0}): {1}	✗ Zeichnungsprüfung ({0}): {1}
+celý výkres	gesamte Zeichnung
+50→45, důvod, kdo	50→45, Grund, wer
+a dalších {0} řádků	weitere {0} Zeilen
+Blokováno: {0}	Blockiert: {0}
+celá roztečná kružnice jedním zadáním	kompletter Lochkreis mit einer Eingabe
+co chybí, např. výkres protikusu od zákazníka	was fehlt, z. B. die Zeichnung des Gegenstücks vom Kunden
+Deník	Protokoll
+Deník ({0})	Protokoll ({0})
+Deník zakázky se přehraje v čisté relaci a výsledek se porovná s modelem. S vybraným souborem ověří hotový výstup.	Das Auftragsprotokoll wird in einer sauberen Sitzung wiederholt und mit dem Modell verglichen. Mit gewählter Datei wird die fertige Ausgabe geprüft.
+Deník…	Protokoll…
+Deska 80 × 50 × 10, díra Ø8 skrz…	Platte 80 × 50 × 10, Bohrung Ø8 durch…
+Díry	Bohrungen
+Díry a válce	Bohrungen und Zylinder
+Díry na kružnici	Lochkreis
+Dodatečný pokyn zákazníka – původní zadání platí dál	Zusätzliche Kundenangabe – die ursprüngliche Vorgabe gilt weiter
+Dokument nemá otevřenou zakázku: předání nedoloží původ a nevyjde jako hotové.	Das Dokument hat keinen offenen Auftrag: Die Übergabe kann die Herkunft nicht belegen und gilt nicht als fertig.
+Dokument nemá zakázku – deník začíná tlačítkem Začít zakázku.	Das Dokument hat keinen Auftrag – das Protokoll beginnt mit der Taste Auftrag beginnen.
+Doplněk zadání	Ergänzung der Vorgabe
+Doplní zákazník	Kunde ergänzt
+Doplní zákazník – jen toleranci	Kunde ergänzt – nur die Toleranz
+Doplní zákazník – jen toleranci polohy	Kunde ergänzt – nur die Lagetoleranz
+Doplnit zadání	Vorgabe ergänzen
+Druh práce	Art der Arbeit
+Důvod blokace	Grund der Blockierung
+heslo (jen u chráněného odkazu)	Passwort (nur bei geschütztem Link)
+Heslo odkazu	Link-Passwort
+Hloubka díry	Bohrungstiefe
+Hotovo, bez hlášení.	Fertig, keine Meldungen.
+Hotový soubor… (nepovinné)	Fertige Datei… (optional)
+i soubor STEP přečtený zpět	auch die zurückgelesene STEP-Datei
+jen model a kontrola jeho rozměrů	nur das Modell und die Prüfung seiner Maße
+karta {0} › {1}	Registerkarte {0} › {1}
+kdo a kdy	wer und wann
+kdo souhlasil a kdy	wer zugestimmt hat und wann
+Kontroly	Prüfungen
+kóta $1	Maß $1
+Kóty a předloha	Maße und Vorlage
+Listy	Blätter
+model, kontrolní výkres a protokol 1 : 1	Modell, Kontrollzeichnung und Protokoll 1 : 1
+Načíst znovu	Neu laden
+Nahradit zadání	Vorgabe ersetzen
+Napište nebo vložte zadání přesně tak, jak přišlo. Předání podle něj zkontroluje každý rozměr.	Vorgabe im Wortlaut eingeben oder einfügen. Die Übergabe prüft jedes Maß danach.
+Nástroje › Kontrola geometrie	Werkzeuge › Geometrieprüfung
+Nástroje › Měřit	Werkzeuge › Messen
+Nástroje › Porovnat s referencí	Werkzeuge › Mit Referenz vergleichen
+Název (nepovinný)	Name (optional)
+nebo vlastní úhly [°]	oder eigene Winkel [°]
+nebo závit	oder Gewinde
+Nejde dokončit?	Nicht abschließbar?
+Ø díry	Bohrungs-Ø
+Ø roztečné kružnice	Lochkreis-Ø
+Odhad se souhlasem	Schätzung mit Zustimmung
+Odkaz nebo kód	Link oder Code
+odkud každá kóta je a co potvrdí zákazník	woher jedes Maß stammt und was der Kunde bestätigt
+Odvozeno výpočtem	Durch Rechnung abgeleitet
+okno výkresu › Export	Zeichnungsfenster › Export
+okno výkresu › klikněte na kótu › Smazat	Zeichnungsfenster › Maß anklicken › Löschen
+okno výkresu › klikněte na kótu › Text a tolerance	Zeichnungsfenster › Maß anklicken › Text und Toleranz
+okno výkresu › klikněte na kótu › Tolerance	Zeichnungsfenster › Maß anklicken › Toleranz
+okno výkresu › Kontrola kót – co chybí	Zeichnungsfenster › Maßprüfung – was fehlt
+okno výkresu › Kontrola kót – co chybí › Závorky kót	Zeichnungsfenster › Maßprüfung – was fehlt › Maßklammern
+okno výkresu › Kontrola podle předlohy	Zeichnungsfenster › Prüfung nach Vorlage
+okno výkresu › Kontrola podle předlohy › Přidat položku	Zeichnungsfenster › Prüfung nach Vorlage › Eintrag hinzufügen
+okno výkresu › Kóty a poznámky	Zeichnungsfenster › Maße und Anmerkungen
+okno výkresu › nástroj Geom. tolerance	Zeichnungsfenster › Werkzeug Form- und Lagetoleranz
+okno výkresu › nástroj Kóta	Zeichnungsfenster › Werkzeug Maß
+okno výkresu › nástroj Poznámka	Zeichnungsfenster › Werkzeug Anmerkung
+okno výkresu › nástroj Značka středu	Zeichnungsfenster › Werkzeug Mittelpunktmarke
+okno výkresu › Pohledy › Řez	Zeichnungsfenster › Ansichten › Schnitt
+okno výkresu › Pomocné pohledy a řezy	Zeichnungsfenster › Hilfsansichten und Schnitte
+okno výkresu › Pozice a překryvy › Kusovník	Zeichnungsfenster › Positionen und Überlappungen › Stückliste
+okno výkresu › Přepočítat výkres	Zeichnungsfenster › Zeichnung aktualisieren
+okno výkresu › Razítko	Zeichnungsfenster › Schriftfeld
+okno výkresu › Razítko › Nepředepsané tolerance	Zeichnungsfenster › Schriftfeld › Allgemeintoleranzen
+okno výkresu › Vydat list	Zeichnungsfenster › Blatt freigeben
+Osa děr	Bohrungsachse
+Otevře odkaz jako příjemce a řekne, co uvidí a do kdy platí. Prázdné pole = poslední sdílený odkaz.	Öffnet den Link wie der Empfänger und zeigt, was er sieht und wie lange der Link gilt. Leeres Feld = zuletzt geteilter Link.
+otevřený list	geöffnetes Blatt
+Ověření	Überprüfung
+Ověřit odkaz	Link prüfen
+Ověřit původ	Herkunft prüfen
+Ověřit výstup výkresu	Zeichnungsausgabe prüfen
+Označit jako blokované	Als blockiert markieren
+panel sestavy › Vazby › Přepočítat vazby	Baugruppenpanel › Verknüpfungen › Verknüpfungen neu berechnen
+panelu Předání	dem Panel Übergabe
+Počet děr	Anzahl Bohrungen
+Počet děr je celé číslo od 1 do 360.	Die Anzahl der Bohrungen ist eine ganze Zahl von 1 bis 360.
+Podle předlohy	Nach Vorlage
+Podle výkresu zákazníka	Nach Kundenzeichnung
+Podrobnosti	Einzelheiten
+Pohybová studie › Sledovaná vůle	Bewegungsstudie › Verfolgtes Spiel
+Pohybová studie › Vypočítat pohyb	Bewegungsstudie › Bewegung berechnen
+Pomocné prvky	Hilfselemente
+Poslední předání {0}: {1}, otevřených bodů {2}	Letzte Übergabe {0}: {1}, offene Punkte {2}
+Poznámky ({0})	Hinweise ({0})
+Pracuji… výpočet jde zrušit tlačítkem u ukazatele výpočtu.	In Arbeit… Abbrechen mit der Taste neben der Berechnungsanzeige.
+první varování nebo chyba akci zastaví a dokument zůstane beze změny	die erste Warnung oder der erste Fehler stoppt die Aktion, das Dokument bleibt unverändert
+Předání	Übergabe
+Předání výsledku…	Ergebnis übergeben…
+Předat výsledek	Ergebnis übergeben
+předat, předávací zpráva, blokovat	übergeben, Übergabenachricht, blockieren
+Předávací zpráva	Übergabenachricht
+Předloha je načtená a model existuje: tlačítko teď porovná kóty s předlohou jednu po druhé.	Die Vorlage ist geladen und das Modell existiert: Die Taste vergleicht jetzt die Maße einzeln mit der Vorlage.
+Překreslit	Nachzeichnen
+překreslit nebo vymodelovat podle výkresu zákazníka	nach der Kundenzeichnung nachzeichnen oder modellieren
+přesná kontrola, STEP, sestava, výkres, odkaz, původ	genaue Prüfung, STEP, Baugruppe, Zeichnung, Link, Herkunft
+Přísný režim	Strenger Modus
+Původ dílu	Herkunft des Teils
+Sestava › Kolize	Baugruppe › Kollisionen
+Sestava › Kolize › Pravidla kolizí	Baugruppe › Kollisionen › Kollisionsregeln
+Sestava › Značka svaru	Baugruppe › Schweißsymbol
+Soubor › Export 3D › {0}	Datei › 3D-Export › {0}
+Soubor výkresu se přečte zpět a porovná s listem – kóty, texty, značky a čáry.	Die Zeichnungsdatei wird zurückgelesen und mit dem Blatt verglichen – Maße, Texte, Symbole und Linien.
+Stav zakázky	Auftragsstatus
+STEP model	STEP-Modell
+Střed kružnice je v počátku dílu, úhel se měří od osy X proti směru hodin. Díry začínají na povrchu tělesa.	Der Kreismittelpunkt ist der Teilursprung, der Winkel wird ab der X-Achse gegen den Uhrzeigersinn gemessen. Bohrungen beginnen an der Körperoberfläche.
+Tabulka položek předlohy je v okně výkresu › Kontrola podle předlohy.	Die Tabelle der Vorlagenmaße steht im Zeichnungsfenster › Prüfung nach Vorlage.
+Tělesa sestavy	Körper der Baugruppe
+Těleso dílu	Körper des Teils
+Text zadání	Text der Vorgabe
+U každé kóty je vidět, odkud její hodnota je. Kótě bez zdroje ho zapište – jinak výkres nepůjde předat jako hotový.	Bei jedem Maß steht, woher der Wert stammt. Tragen Sie bei Maßen ohne Quelle eine ein – sonst lässt sich die Zeichnung nicht als fertig übergeben.
+Úhel první díry [°]	Winkel der ersten Bohrung [°]
+Úhly zapište jako čísla oddělená středníkem, např. 0; 45; 180.	Winkel als Zahlen mit Semikolon getrennt eingeben, z. B. 0; 45; 180.
+ukončena {0}	beendet {0}
+Ukončit zakázku	Auftrag beenden
+Uložené soubory: {0}	Gespeicherte Dateien: {0}
+Uložit deník do souboru	Protokoll in Datei speichern
+Úplná kontrola geometrie jádrem, i nad 400 ploch. U složitých dílů trvá desítky sekund.	Vollständige Geometrieprüfung durch den Kern, auch über 400 Flächen. Bei komplexen Teilen dauert sie einige zehn Sekunden.
+Válce	Zylinder
+vazby, kolize, neukotvené a neplatné díly	Verknüpfungen, Kollisionen, nicht fixierte und ungültige Teile
+Vrtám…	Bohre…
+všechny díry, válce a pomocné prvky s rozměry	alle Bohrungen, Zylinder und Hilfselemente mit Maßen
+všechny listy výkresu	alle Blätter der Zeichnung
+všechny výkresy dokumentu	alle Zeichnungen des Dokuments
+Vyberte výkres zákazníka. MNCAD ho načte a sepíše jeho kóty, pak díl vymodelujte a klikněte na totéž tlačítko znovu – porovná se kóta po kótě.	Kundenzeichnung wählen. MNCAD lädt sie und listet ihre Maße; dann das Teil modellieren und dieselbe Taste erneut klicken – jedes Maß wird verglichen.
+Vybrat výkres…	Zeichnung wählen…
+výjimky (kódy hlášek, nepovinné): hole., drawing.overlap	Ausnahmen (Meldungscodes, optional): hole., drawing.overlap
+Výjimky přísného režimu	Ausnahmen des strengen Modus
+Vymodelovat	Modellieren
+Vypíše všechny díry (průměr, hloubka, osa, střed), vnější válce, nebo pomocné osy, body a souřadné systémy.	Listet alle Bohrungen (Durchmesser, Tiefe, Achse, Mitte), Außenzylinder oder Hilfsachsen, -punkte und Koordinatensysteme auf.
+výpočet, např. z P3 − P5	Rechnung, z. B. aus P3 − P5
+Vypsat zdroje kót	Maßquellen auflisten
+Výstup výkresu	Zeichnungsausgabe
+Výstup… (nepovinné)	Ausgabe… (optional)
+Výstupy › Přepočítat vše	Ausgaben › Alles neu berechnen
+Vytvořit díry	Bohrungen erstellen
+Vytvořit díry ({0})	Bohrungen erstellen ({0})
+začata {0}	begonnen {0}
+Začít zakázku	Auftrag beginnen
+začít, zadání, stav, deník	beginnen, Vorgabe, Status, Protokoll
+Zadal uživatel	Vom Benutzer eingegeben
+Zadejte hloubku díry.	Bohrungstiefe eingeben.
+Zadejte průměr díry nebo závit.	Bohrungsdurchmesser oder Gewinde eingeben.
+Zadejte průměr roztečné kružnice.	Lochkreisdurchmesser eingeben.
+Zadejte rozměry zahloubení.	Maße der Senkung eingeben.
+Zakázka	Auftrag
+Zakázka a předání	Auftrag und Übergabe
+Zakázka a zadání…	Auftrag und Vorgabe…
+Zakázka je blokovaná	Der Auftrag ist blockiert
+Zakázka se označí jako blokovaná a výstupy se nevydají, dokud blokaci nezrušíte.	Der Auftrag wird als blockiert markiert; Ausgaben gibt es erst, wenn Sie die Blockierung aufheben.
+Zakázka vede deník všech kroků a při předání porovná model a výkres se zadáním. Začněte ji před modelováním.	Ein Auftrag protokolliert alle Schritte und vergleicht bei der Übergabe Modell und Zeichnung mit der Vorgabe. Beginnen Sie ihn vor dem Modellieren.
+Záměrná změna	Beabsichtigte Änderung
+Zapsat zadání	Vorgabe eintragen
+Zapsat zdroj	Quelle eintragen
+Zdroj kóty	Maßquelle
+Zdroje kót	Maßquellen
+Zkontrolovat přesně i soubor STEP	Genau prüfen, auch die STEP-Datei
+Zkontrolovat sestavu	Baugruppe prüfen
+Zkontrolovat těleso přesně	Körper genau prüfen
+Zkontroluje model, výkres a zadání, vytvoří zvolené soubory a sestaví předávací zprávu.	Prüft Modell, Zeichnung und Vorgabe, erstellt die gewählten Dateien und die Übergabenachricht.
+Změřit najednou	Alles auf einmal messen
+Zpráva zkopírována.	Nachricht kopiert.
+Zrušit blokaci	Blockierung aufheben
+Zrušit blokaci a předat	Blockierung aufheben und übergeben
+Zrušit zapsaný zdroj	Eingetragene Quelle löschen
+žádný soubor	keine Datei
+Model už existuje: deník začne až teď a původ dřívějších kroků se při předání nedoloží.	Das Modell existiert bereits: Das Protokoll beginnt erst jetzt, die Herkunft früherer Schritte lässt sich bei der Übergabe nicht belegen.

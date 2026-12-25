@@ -3743,6 +3743,42 @@
    "where": "Sestava › Vazby › Mechanické ▼",
    "cmd": "sestava vazba kardan \"Hřídel 1\" \"Hřídel 2\""
   },
+  "job.job": {
+   "cat": "soubor",
+   "where": "Data › Zakázka, Soubor › Zakázka a zadání…",
+   "cmd": "zakázka začít model \"Deska\""
+  },
+  "job.handover": {
+   "cat": "soubor",
+   "where": "Data › Zakázka, Soubor › Předání výsledku…",
+   "cmd": "předat pdf step"
+  },
+  "job.checks": {
+   "cat": "kontrola",
+   "where": "Nástroje › Ověření",
+   "cmd": "kontrola přesně step"
+  },
+  "job.lists": {
+   "cat": "kontrola",
+   "where": "Nástroje › Ověření",
+   "cmd": "měřit díry"
+  },
+  "job.dims": {
+   "cat": "výkres",
+   "where": "Výkres › Kóty a předloha",
+   "cmd": "kóty zdroje"
+  },
+  "job.template": {
+   "cat": "výkres",
+   "where": "Výkres › Kóty a předloha",
+   "cmd": "překreslit \"predloha.dxf\""
+  },
+  "holeCircle": {
+   "cat": "model",
+   "where": "Tvorba › Konstrukční prvky",
+   "cmd": "díra 9 skrz polárně Ø216 0 polárně Ø216 180",
+   "gap": "vlna 26 (AU26-06): dialog Díry na kružnici – e2e cad-w26-menu (PC i telefon), src/cad/w26menu/panel-cmd.kernel.test.ts"
+  },
   "kbd:view.iso": {
    "cat": "zobrazení",
    "where": "klávesa (model)"

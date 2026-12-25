@@ -7,6 +7,7 @@
  * agent (`předloha soupis`, `předloha kontrolní výkres`, `předloha protokol [csv|pdf]`, `předloha položka …`) – člověk dostane
  * stejné kontroly, nic se mu nezakazuje; stav „pracovní – neověřeno“ je vidět v záhlaví.
  */
+import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07): tlačítko místo textového příkazu
 import { useEffect, useMemo, useRef, useState } from "react";
 import { extents } from "@/cad/draft/status";
 import { drawEntities, fitView, installTextMeasure, toScreen, toWorld, type View } from "@/cad/draft/render";
@@ -147,7 +148,7 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {st.why && <p data-ref-why className="mb-2 rounded border border-brand/30 bg-brand/5 px-2 py-1 leading-snug text-ink-800">{st.why}</p>}
+        {st.why && <p data-ref-why className="mb-2 rounded border border-brand/30 bg-brand/5 px-2 py-1 leading-snug text-ink-800">{guiAdvice(st.why)}</p>}
         {/* kroky překreslení 1 : 1 – velká tlačítka (i na telefonu) */}
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           <button type="button" data-ref-act="attach" disabled={busy} onClick={() => fileRef.current?.click()} className="rounded-md border border-[#cfd6de] bg-white px-2 py-2 font-medium hover:bg-[#f3f6f9] disabled:opacity-40" title={tr("Výkres zákazníka DWG / DXF / PDF nebo fotografie / sken (JPG, PNG)")}>
@@ -187,7 +188,7 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
           <div data-ref-out className="mt-2 max-h-28 overflow-y-auto rounded border border-[#e3e8ee] bg-[#f7f9fb] px-2 py-1 font-mono text-[10.5px] leading-snug">
             {out.map((l, i) => (
               <p key={i} className={cn(/^\s*(✗|≠)/.test(l) ? "text-brand" : /^\s*⚠/.test(l) ? "text-amber-700" : /^\s*✓/.test(l) ? "text-emerald-700" : "text-ink-700/80")}>
-                {l}
+                {guiAdvice(l)}
               </p>
             ))}
           </div>

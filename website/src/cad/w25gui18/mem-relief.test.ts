@@ -21,6 +21,30 @@ describe("memRelief", () => {
     expect(n).toBe(3);
     expect(m.collections).toBe(3);
   });
+  it("před převodem a kontrolou souboru vždy, před ostatními požadavky po růstu (AU26-05)", () => {
+    let n = 0;
+    let t = 0;
+    const m = memRelief({ stepMB: 48, requestStepMB: 24, highMB: 384, everyMs: 3000, now: () => t, gc: () => void n++ });
+    expect(m.beforeRequest(100, "build")).toBe(false);
+    expect(m.beforeRequest(110, "measure")).toBe(false);
+    expect(m.beforeRequest(124, "measure")).toBe(true);
+    expect(m.beforeRequest(124, "export")).toBe(true);
+    expect(m.beforeRequest(124, "exportStats")).toBe(true);
+    expect(n).toBe(3);
+    // růst haldy V8 bez růstu WASM (pohybová studie) – úklid po 64 MB od nejnižšího stavu
+    expect(m.afterOp(124, "asm:motion", 120)).toBe(false);
+    expect(m.afterOp(124, "asm:motion", 100)).toBe(false);
+    expect(m.afterOp(124, "asm:motion", 163)).toBe(false);
+    expect(m.afterOp(124, "asm:motion", 164)).toBe(true);
+    expect(m.afterOp(124, "asm:motion", 170)).toBe(false);
+    // velká halda: i bez růstu, ale nejvýš jednou za 3 s
+    expect(m.beforeRequest(400, "build")).toBe(true);
+    t = 2999;
+    expect(m.beforeRequest(400, "build")).toBe(false);
+    t = 3000;
+    expect(m.beforeRequest(400, "build")).toBe(true);
+    expect(memRelief({ gc: null }).beforeRequest(900, "export")).toBe(false);
+  });
   it("bez funkce úklidu (prohlížeč) nic nedělá a chyba úklidu běh nezastaví", () => {
     expect(memRelief({ gc: null }).afterOp(9999, "out:step")).toBe(false);
     const bad = memRelief({ gc: () => {
@@ -36,8 +60,9 @@ describe("memRelief", () => {
   });
   it("vlákno běhu CLI volá úklid po každé operaci (job.ts opEnd)", () => {
     const src = fs.readFileSync(path.join(__dirname, "../cli/job.ts"), "utf8");
-    expect(src).toMatch(/const relief = memRelief\(\)/);
-    const after = src.slice(src.indexOf("const relief = memRelief()"));
-    expect(after.slice(0, 1500)).toMatch(/opEnd\([^)]*\)[^]*?memorySample\(\)[^]*?relief\.afterOp\(mem\.heapMB, op\)/);
+    // vlna 26 (AU26-05): jeden úklid vlákna i pro požadavky na jádro – vzniká u transportu, běh ho převezme ze stavu
+    expect(src).toMatch(/const relief = memRelief\(\)[^]*?beforeRequest: \(op\) => relief\.beforeRequest\(wasmHeapMB\(\), op\)/);
+    const after = src.slice(src.indexOf("const relief = st.relief"));
+    expect(after.slice(0, 1500)).toMatch(/opEnd\([^)]*\)[^]*?memorySample\(\)[^]*?relief\.afterOp\(mem\.heapMB, op, mem\.jsMB\)/);
   });
 });
