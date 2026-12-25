@@ -89,3 +89,9 @@ díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo d
 skupina dx dy (posun všech pohledů, mm listu, y dolů)	group dx dy (shift of all views, sheet mm, y down)
 skupina: posun dx dy v mm, např. výkres skupina 10 0	group: shift dx dy in mm, e.g. drawing group 10 0
 posun pohledů {0} {1} mm	views shifted by {0} {1} mm
+Posun všech pohledů	Shift all views
+Posunout pohledy vlevo o 5 mm	Move views left by 5 mm
+Posunout pohledy vpravo o 5 mm	Move views right by 5 mm
+Posunout pohledy nahoru o 5 mm	Move views up by 5 mm
+Posunout pohledy dolů o 5 mm	Move views down by 5 mm
+Pohledy posunuté	Views moved

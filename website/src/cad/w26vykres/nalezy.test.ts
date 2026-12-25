@@ -194,4 +194,20 @@ describe("vlna 26 – výkres: body a nálezy", async () => {
     const again = await run([...BUSH, "výkres A3 pohledy přední,horní", "kótovat chytře", "výkres auto"]);
     expect(pick(again)).toEqual(pick(clean));
   }, 200_000);
+
+  it("V26-04: pozice pouzdra v řezu sestavy ukazuje na pouzdro, ne na čep v něm", async () => {
+    const { layoutBalloons } = await import("../drawing-balloons");
+    type B3 = [[number, number, number], [number, number, number]];
+    const items = [
+      { pos: 1, boxes: [[[-40, -30, 0], [40, 30, 15]] as B3] },
+      { pos: 2, boxes: [[[-13, -13, 0], [13, 13, 25]] as B3] },
+      { pos: 3, boxes: [[[-11, -11, 0], [11, 11, 60]] as B3] },
+    ];
+    const v = { key: "front", rect: { x: 60, y: 60, w: 80, h: 60 }, project: (q: [number, number, number]): [number, number] => [100 + q[0], 120 - q[2]] };
+    const lay = (nested: boolean) => layoutBalloons({ items, views: [v], obstacles: [], bounds: { x: 0, y: 0, w: 210, h: 297 }, nested });
+    const x2 = (n: boolean) => Math.abs(lay(n).placed.find((b) => b.pos === 2)!.a[0] - 100);
+    expect(x2(true)).toBeGreaterThan(11); // za poloměrem čepu
+    expect(x2(true)).toBeLessThan(13);
+    expect(x2(false)).toBeLessThanOrEqual(11); // dřívější chování
+  });
 });

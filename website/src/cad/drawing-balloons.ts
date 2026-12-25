@@ -56,6 +56,11 @@ export type BalloonInput = {
   lines?: [Vec2, Vec2][];
   /** krok 3b (přesun na volný slot) – false jen pro testy: poloha pozice před přesunem */
   relocate?: boolean;
+  /**
+   * vlna 26: pohled v řezu – součásti v sobě (čep v pouzdru v desce). Kotva leží tam, kde průmět součásti nezakrývá průmět jiné;
+   * střed obálky pouzdra jinak ukazoval na čep
+   */
+  nested?: boolean;
 };
 
 /** odkaz nesmí vést blíž než toto ke kotvě jiné pozice (kontrola listu hlásí pod 1 mm – drawing-overlaps.ts) [mm] */
@@ -248,10 +253,24 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   });
   const edit = inp.edit ?? {};
   const shown = items.filter((x) => !edit.off?.includes(x.id));
+  const anchorsIn = (it: BItem, v: BView): Vec2[] => {
+    const all = anchorsOf(it, v);
+    if (!inp.nested || !it.boxes[0]) return all;
+    const rectOf = (b: [Vec3, Vec3]): [number, number, number, number] => {
+      const q = [0, 1, 2, 3, 4, 5, 6, 7].map((m) => v.project([b[m & 1][0], b[(m >> 1) & 1][1], b[(m >> 2) & 1][2]]));
+      return [Math.min(...q.map((c) => c[0])), Math.min(...q.map((c) => c[1])), Math.max(...q.map((c) => c[0])), Math.max(...q.map((c) => c[1]))];
+    };
+    const r = rectOf(it.boxes[0]);
+    const others = inp.items.filter((x) => x !== it).flatMap((x) => x.boxes.slice(0, 4).map(rectOf));
+    // tenká stěna (pouzdro) je vidět jen u kraje průmětu
+    const edge: Vec2[] = [0.06, 0.94].flatMap((fx) => [0.3, 0.7, 0.5].map((fy): Vec2 => [r[0] + (r[2] - r[0]) * fx, r[1] + (r[3] - r[1]) * fy]));
+    const own = [...all, ...edge].filter((c) => !others.some((q) => c[0] > q[0] - 0.3 && c[0] < q[2] + 0.3 && c[1] > q[1] - 0.3 && c[1] < q[3] + 0.3));
+    return own.length ? own : all;
+  };
   const usedAnchors = new Map<string, Vec2[]>();
   /** kotva v pohledu: střed prvního výskytu; splývá-li s kotvou jiné pozice, bod uvnitř průmětu nejdál od ostatních */
   const anchorPick = (it: BItem, v: BView): Vec2 => {
-    const cands = anchorsOf(it, v);
+    const cands = anchorsIn(it, v);
     const used = usedAnchors.get(v.key) ?? [];
     let best = cands[0] ?? [v.rect.x + v.rect.w / 2, v.rect.y + v.rect.h / 2];
     if (used.some((u) => dist(u, best) < 1.5)) {
@@ -345,7 +364,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const first = anchorPick(it, v);
     const used = usedAnchors.get(v.key) ?? [];
     const okA = (c: Vec2) => used.every((u) => dist(u, c) >= ANCHOR_GAP) && placed.every((b) => b.view !== v.key || segDist([b.x, b.y], b.a, c) >= ANCHOR_GAP);
-    const out = [first, ...anchorsOf(it, v).slice(0, 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && okA(c));
+    const out = [first, ...anchorsIn(it, v).slice(0, 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && okA(c));
     return out.length ? out : [first];
   };
   const tryPlace = (x: Rest, lim: number, strict: boolean): boolean => {
@@ -394,7 +413,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const v = vmap.get(b.view);
     if (!it || !v) return false;
     const others = placed.filter((o) => o !== b && o.view === b.view);
-    for (const c of anchorsOf(it, v).slice(0, 9)) {
+    for (const c of anchorsIn(it, v).slice(0, 9)) {
       if (others.some((o) => dist(o.a, c) < ANCHOR_GAP)) continue;
       if (leaderClear([b.x, b.y], c, b)) {
         b.a = c;
@@ -455,7 +474,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       const Lmax = maxLead(v);
       if (!c0 && L0 <= Lmax + 1e-6) continue;
       const others = placed.filter((o) => o !== b && o.view === b.view);
-      const anchors = [b.a, ...anchorsOf(it, v).slice(0, 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && (i === 0 || others.every((o) => dist(o.a, c) >= ANCHOR_GAP)));
+      const anchors = [b.a, ...anchorsIn(it, v).slice(0, 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && (i === 0 || others.every((o) => dist(o.a, c) >= ANCHOR_GAP)));
       // s křížením: kratší než 2× mez pohledu (jako výměny); bez křížení: jen kratší odkaz. Kandidáti od nejkratšího odkazu,
       // první vyhovující je nejlepší (levné testy první – přepočet listu v okně výkresu nesmí zdržet)
       const bound = (c0 ? Math.max(L0, 2 * Lmax) : L0) - 1e-6;

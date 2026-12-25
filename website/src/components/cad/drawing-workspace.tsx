@@ -1843,6 +1843,26 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                 {tr("Menší 3D náhled do volného místa")}
               </button>
             )}
+            {onRunText && (
+              // vlna 26 (V26-01): posun všech pohledů naráz – týž příkaz `výkres skupina dx dy`, který počítá Výkres auto
+              <Row label={tr("Posun všech pohledů")}>
+                <span className="flex gap-1">
+                  {([["←", -5, 0, tr("Posunout pohledy vlevo o 5 mm")], ["→", 5, 0, tr("Posunout pohledy vpravo o 5 mm")], ["↑", 0, -5, tr("Posunout pohledy nahoru o 5 mm")], ["↓", 0, 5, tr("Posunout pohledy dolů o 5 mm")]] as const).map(([t, dx, dy, tip]) => (
+                    <button
+                      key={t}
+                      type="button"
+                      data-w26-shift={`${dx} ${dy}`}
+                      title={tip}
+                      aria-label={tip}
+                      onClick={() => void onRunText(`výkres skupina ${(opts.viewShift?.[0] ?? 0) + dx} ${(opts.viewShift?.[1] ?? 0) + dy}`).then((r) => flash(r.split("\n").find((l) => /^\s*(✗|⚠|→)/.test(l))?.trim() ?? tr("Pohledy posunuté")))}
+                      className="min-h-8 min-w-8 rounded-md border border-ink-700/15 text-[13px] hover:bg-steel-100"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </span>
+              </Row>
+            )}
             <Row label={tr("Otočení hlavního pohledu")}>
               <Seg
                 value={String(opts.rotation ?? 0) as `${ViewRotation}`}
@@ -1991,7 +2011,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           <ModelsSection doc={doc} models={opts.models ?? []} onChange={(m) => set("models", m)} flash={flash} />
 
           <Section title={tr("Razítko")}>
-            <span data-title-block hidden />
+            <span data-title-block />
             {/* šablona, logo, firma, všechna pole a nepředepsané tolerance (drawing-title-panel.tsx – jako výkres razítko …) */}
             <div className="contents" onFocus={(e) => isTextField(e.target) && fieldSess.begin()} onBlur={(e) => isTextField(e.target) && endField()}>
             <TitleBlockSection meta={meta} setM={setM} persistProps={persistProps} onMaterialChange={onMaterialChange} materialDoc={onMaterialChange && doc.kind !== "assembly" && doc.kind !== "draft" ? doc : undefined} assembly={doc.kind === "assembly"} flash={flash} sheetKey={saved?.id ?? String(sheetIdx)} docTemplates={doc.titleTemplates} onDocTemplates={onTitleTemplates} />

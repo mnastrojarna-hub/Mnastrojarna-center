@@ -96,6 +96,31 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       await done(p);
       ok((await texts(p)).some((x) => /Ra 6,3/.test(x)), `${name} 02: obecná drsnost výběrem je v razítku`);
 
+      // 06: číselná tolerance s důvodem (N22-06), počty tolerancí (N22-05), vyplnění „?“ v razítku (V26-06)
+      const tol = p.locator('[data-fit-open][data-tol-current=""]').first();
+      await tol.scrollIntoViewIfNeeded();
+      if (tap) await tol.tap(); else await tol.click();
+      await press(p, '[data-tol-kind="sym"]', tap);
+      await p.locator('[data-tol-a1]').fill('0,02');
+      await p.locator('[data-tol-why]').fill('průstřih');
+      await press(p, '[data-fit-apply]', tap);
+      await settle(p);
+      const whyOf = () => p.evaluate(() => window.mncad.getDocument().drawings.at(-1).annotations.filter((a) => a.tolWhy).map((a) => `${a.tolerance?.kind}:${a.tolWhy}`).join('|'));
+      await p.waitForTimeout(800);
+      ok((await whyOf()) === 'sym:průstřih', `${name} 06: tolerance ±0,02 s důvodem z okna tolerance („${await whyOf()}“)`);
+      await press(p, 'button:has-text("Kontrola kót – co chybí")', tap);
+      const cnt = await p.locator('[data-tol-check]').innerText({ timeout: 30000 }).catch(() => '');
+      ok(/tolerované kóty na listu 2/.test(cnt), `${name} 06: počty tolerancí v panelu kontroly (${cnt.split('\n').pop()})`);
+      const num = p.locator('[data-title-field="number"]').first();
+      await num.scrollIntoViewIfNeeded();
+      const q0 = (await texts(p)).filter((x) => x === '?').length;
+      await num.fill('E2E-001');
+      await num.blur();
+      await settle(p);
+      const tt = await texts(p);
+      ok(tt.includes('E2E-001') && tt.filter((x) => x === '?').length === q0 - 1, `${name} 06: číslo výkresu v razítku nahradí „?“`);
+      await p.screenshot({ path: S + name + '-06.png' });
+
       // 03: pokažený list (řez vypnutý, náhled pryč) → hodnocení → Opravit
       await p.locator('[data-view-toggle="iso"]').first().scrollIntoViewIfNeeded();
       await p.locator('[data-view-toggle="iso"]').first().uncheck();
@@ -110,6 +135,13 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       const back = await score(p);
       ok(back > low && back >= 95, `${name} 03: Opravit jedním klepnutím – ${low} → ${back}`);
       ok((await texts(p)).filter((x) => /^1:[25]$|^1:1$/.test(x)).length > 0, `${name} 03: menší 3D náhled má popis měřítka`);
+      const sh0 = JSON.parse(await sheetOf(p)).o.viewShift?.[0] ?? 0;
+      await press(p, '[data-w26-shift="5 0"]', tap);
+      await settle(p);
+      ok(JSON.parse(await sheetOf(p)).o.viewShift?.[0] === sh0 + 5, `${name} 07: posun všech pohledů šipkou o 5 mm`);
+      await press(p, '[data-w26-shift="-5 0"]', tap);
+      await settle(p);
+      ok((JSON.parse(await sheetOf(p)).o.viewShift?.[0] ?? 0) === sh0, `${name} 07: šipka zpět vrátí list`);
       if (tap) {
         const over = await p.evaluate(() => { const r = document.querySelector('[data-w26-auto]').getBoundingClientRect(); return r.right <= window.innerWidth + 1 && r.left >= -1; });
         ok(over, 'telefon: panel se vejde na šířku obrazovky');

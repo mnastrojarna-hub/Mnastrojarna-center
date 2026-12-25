@@ -89,3 +89,9 @@ díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo d
 skupina dx dy (posun všech pohledů, mm listu, y dolů)	gruppe dx dy (Verschiebung aller Ansichten, Blatt-mm, y nach unten)
 skupina: posun dx dy v mm, např. výkres skupina 10 0	gruppe: Verschiebung dx dy in mm, z. B. zeichnung gruppe 10 0
 posun pohledů {0} {1} mm	Ansichten um {0} {1} mm verschoben
+Posun všech pohledů	Alle Ansichten verschieben
+Posunout pohledy vlevo o 5 mm	Ansichten um 5 mm nach links verschieben
+Posunout pohledy vpravo o 5 mm	Ansichten um 5 mm nach rechts verschieben
+Posunout pohledy nahoru o 5 mm	Ansichten um 5 mm nach oben verschieben
+Posunout pohledy dolů o 5 mm	Ansichten um 5 mm nach unten verschieben
+Pohledy posunuté	Ansichten verschoben
