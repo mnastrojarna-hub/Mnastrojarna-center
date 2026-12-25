@@ -11,7 +11,7 @@
 //      a všechny polohy; tabulka děr: závitová díra se zahloubením jedním řádkem („M8 Ø6,8 ⌴Ø20“); hřídel podél X s pohledem
 //      shora: tabulka z pohledu, který díru vidí, díry jiné osy vyjmenované; průchozí závit s hloubka-závitu „M8 ↧12“.
 // Spuštění: E2E_BASE=http://localhost:3421 node e2e/cad-w15-hole.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w15-hole').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

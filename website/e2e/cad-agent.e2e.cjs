@@ -1,7 +1,7 @@
 // E2E: CAD ovládaný výhradně textem jako AI agent – konzole Textové příkazy (Ctrl+Shift+K), příkazy česky/anglicky,
 // pravidla pro hrany/plochy, chyby s důvodem, stav dokumentu jako text, JSON dokument, window.mncad API, paleta.
 // Lidské UI zůstává stejné (ověřují ostatní sady). Spuštění (server na :3100): node e2e/cad-agent.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

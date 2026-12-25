@@ -8,7 +8,7 @@
 //  R15e       po přepočtu se otevře panel Kontrola kót; nový prvek bez kóty v něm hned chybí.
 //  Nastavení  „Přepočítávat výkres automaticky“ → po změně modelu se list přepočítá sám (žádný pruh).
 // Spuštění: E2E_BASE=http://localhost:3747 node e2e/cad-w24r3-r.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -8,7 +8,7 @@
 // Spuštění:  node scripts/cad-cli-build.mjs
 //   NEXT_PUBLIC_CAD_LIVE_URL=http://127.0.0.1:3961 NEXT_PUBLIC_CAD_LIVE_KEY=e2e scripts/zkouska.sh npx next dev -p 3962   (nebo build + start)
 //   scripts/zkouska.sh node e2e/cad-w26-live.e2e.cjs <složka> [1,2,3,4]
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/ribbon.cjs');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');

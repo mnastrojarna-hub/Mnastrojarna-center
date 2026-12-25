@@ -77,6 +77,7 @@ import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
 import { setNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui: vzorce v číselných polích
+import { tabHelp } from "@/cad/w26gui/control-help";
 import { VersionBadge, aboutVersionText } from "./w25gui18/version-badge"; // kolo 18 gui: verze MNCADu
 import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { sketchViewCube } from "./w25drwm16-narrow"; // kolo 17b (mask): krychle pohledů ve skice
@@ -4863,8 +4864,9 @@ export function CadApp() {
               key={t}
               type="button"
               onClick={() => setTab(t)}
+              data-help={tabHelp(t)}
               className={cn(
-                "mt-auto shrink-0 whitespace-nowrap rounded-t-md border px-3.5 py-1 text-[12px] font-medium",
+                "mt-auto shrink-0 whitespace-nowrap rounded-t-md border px-3.5 py-1 text-[13px] font-medium",
                 curTab === t ? "border-b-[#fbfcfd] border-x-[#d5dbe2] border-t-[#d5dbe2] bg-[#fbfcfd] text-[#1f2933]" : "border-x-transparent border-t-transparent border-b-[#d5dbe2] text-[#4a5664] hover:bg-white/50",
                 t === "sketch" && "text-[#2563eb]",
               )}

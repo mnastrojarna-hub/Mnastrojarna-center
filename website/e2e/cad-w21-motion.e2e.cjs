@@ -9,7 +9,7 @@
 //    (napětí, Ln + Sa, ✗ L0 ≤ Ln) i v souhrnu pohybu (⚠ dotyk závitů), a max bez rázu, `sestava pružina nápověda`, fyzicky
 //    správný pérový kolík (bez ⚠).
 // Spuštění: E2E_BASE=http://localhost:3502 node e2e/cad-w21-motion.e2e.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');

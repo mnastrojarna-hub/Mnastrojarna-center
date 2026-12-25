@@ -7,7 +7,7 @@
 //  2. formulář díry: „Vrták pro závit“ (tabulkový / jádro D1 / vlastní) a „Dno díry“ (kužel vrtáku / ploché) mění model
 //     stejně jako text; změna závitu u vlastního vrtáku, který se k novému závitu nehodí → tabulkový vrták.
 // Spuštění: E2E_BASE=http://localhost:3372 node e2e/cad-w12-hole.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

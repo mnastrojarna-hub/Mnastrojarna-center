@@ -4,7 +4,7 @@
 // Režim „v odkazu“ (#s=): server bez úložiště /cad/share/ (next dev / next start); krátké odkazy testují
 // cad-w8-share.e2e.cjs a cad-w16-short.e2e.cjs. Vlna 16: /s bez kódu → /cad s dialogem pro kód; pole je i na úvodní obrazovce (přijme
 // i celý starší odkaz), odkaz dopsaný za adresu otevřeného CADu, část za # jiného tvaru se ignoruje, kód bez úložiště.
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

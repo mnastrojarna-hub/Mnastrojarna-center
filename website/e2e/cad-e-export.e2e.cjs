@@ -12,7 +12,7 @@
 //     formátem (umístit x y odshora), zastaralé úpravy vygenerovaných kót a pozic (i skryté myší), pořadí pohledů (řez před
 //     pohledem z něj), pohledy na vypnutém pohledu, přezdívky D / H / R, obnovit s neznámým klíčem, revize dokumentu
 // Spuštění: E2E_BASE=http://localhost:3523 node e2e/cad-e-export.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-e-export').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

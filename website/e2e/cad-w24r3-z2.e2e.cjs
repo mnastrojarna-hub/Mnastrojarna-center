@@ -7,7 +7,7 @@
 //  QA3-U37  plechový důlek od referenčního bodu (klik na vrchol) s odsazením
 //  QA3-U44  porovnání s referencí: zarovnání 3 páry bodů model → průhledná reference
 // Spuštění: E2E_BASE=http://localhost:3753 node e2e/cad-w24r3-z2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

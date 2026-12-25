@@ -9,7 +9,7 @@
 // BLOKOVÁNO; „Odjehlit a srazit ostré hrany 0,5×45°“ a „Netolerované rozměry ISO 2768-mK“ dopadnou jako EN/DE (bez ✗).
 // Syntetická geometrie, neutrální názvy, žádná síť mimo místní server. Spuštění:
 //   E2E_BASE=http://localhost:3991 node e2e/cad-w25-r24x.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -3,7 +3,7 @@
 // konečná poloha čepu oběma cestami (VAZ-coincident, VAZ-symmetric, VAZ-limitAngle, VAZ-limitDistance, VAZ-universal), u Kolmo
 // (VAZ-perpendicular) ok myší; uložený model mimo mez (Mez úhlu 31°): aplikace ukáže neplatný stav a Přepočítat vazby = text.
 // Spuštění: E2E_BASE=http://localhost:3774 node e2e/cad-w24r3b-h2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

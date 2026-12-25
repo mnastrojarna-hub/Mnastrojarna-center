@@ -8,7 +8,7 @@
 //    kontrola kót ✗ s hodnotou modelu; předloha otevřít → 2D výkres v nové záložce;
 //  - GUI: seznam připojených souborů v konzoli, záložka 2D výkresu předlohy.
 // Spuštění: E2E_BASE=http://localhost:3425 node e2e/cad-w15-reference.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-w15-reference').replace(/\/?$/, '/');

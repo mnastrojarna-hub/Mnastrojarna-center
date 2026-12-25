@@ -8,7 +8,7 @@
 //  - nálezy kontroly: prokládané PNG z konzole, nejednoznačný název souboru, revize z tabulky revizí, materiál ve stavu
 //    razítka, tabulka „X. ±0,1 · X.X …“, režim tolerancí v panelu po přepnutí listu, Chytré kóty mimo vysoké razítko.
 // Spuštění: E2E_BASE=http://localhost:3424 node e2e/cad-w15-titleblock.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const zlib = require('zlib');
 const S = (process.argv[2] || '/tmp/e2e-w15-titleblock').replace(/\/?$/, '/');

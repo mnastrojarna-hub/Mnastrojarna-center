@@ -2,7 +2,7 @@
 // i window.mncad.run. „Prosím o revizi výkresu a potvrďte mi rozměry.“ a „Könnten Sie einen Blick darauf werfen?“ = ✗
 // handover.forbidden-phrase s radou; R23: potvrzení kóty „?“ (a2 doplní zákazník) je povolené, kóty bez „?“ ne.
 // Syntetická geometrie, neutrální názvy. Spuštění (server na :3932): E2E_BASE=http://localhost:3932 node e2e/cad-w25-r24b.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

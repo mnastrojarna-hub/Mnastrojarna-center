@@ -8,7 +8,7 @@
 //    radu (data-notes-hint), pole Tvrdost / Obecná drsnost (data-title-field) nesou hodnoty z textu;
 //  - kolo 3 (D1): archivní soubor člověka otevřený agentem = ⚠ drawing.notes-loaded a export povolen, úprava agentem = ✗.
 // Spuštění: bin/e2e-run <worktree>/website 3640 <out> cad-w23-notes   (E2E_BASE nastaví e2e-run)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w23').replace(/\/?$/, '/');
 fs.mkdirSync(S + 'shots', { recursive: true });

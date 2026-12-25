@@ -4,7 +4,7 @@
 // (ne ⚠), kolík s přesahem = ⚠ skutečná kolize, kontrola sestavy s V.sum / V.union a třídami kolizí; po změně sestavy stav
 // označí kolize jako neplatné, knihovní šroub ISO 4762 v průchozí díře je jen šroub v závitu, průchozí díra má vstup u prvku.
 // Spuštění: E2E_BASE=http://localhost:3341 node e2e/cad-check-compare.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-check').replace(/\/?$/, '/');

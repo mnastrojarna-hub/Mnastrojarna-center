@@ -16,7 +16,7 @@
 //                       nechá formulář otevřený s důvodem, úspěch ho zavře; Storno čekání zruší (nový formulář nezavře)
 //  PL-021               přechodová plocha s obrácenou druhou hranou: strom prvků ✗ s vysvětlením, bez obrácení ✓
 // Spuštění: E2E_BASE=http://localhost:3813 node e2e/cad-w24r4-x.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const { damageStepEdge } = require('./lib/step-damage.cjs');
 const S = (process.argv[2] || '/tmp/e2e-w24r4-x').replace(/\/?$/, '/');

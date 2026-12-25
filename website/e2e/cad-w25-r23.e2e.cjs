@@ -2,7 +2,7 @@
 // výkres z modelu (A11), změna Ø a počtu děr → předat BLOKOVÁNO (vazba odpojena) → výkres přepočítat → Ø140, 8×;
 // R23 odhad bez souhlasu ✗, se souhlasem „?“ na listu a tabulka kót k potvrzení; R24 zakázaná fráze ✗, stav K POTVRZENÍ.
 // Syntetická geometrie, neutrální názvy. Spuštění (server na :3913): E2E_BASE=http://localhost:3913 node e2e/cad-w25-r23.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

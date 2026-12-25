@@ -1,7 +1,7 @@
 // E2E vlna 25 kolo 8 (stopa r24s): R24 pevná struktura – předávací zprávu sestaví MNCAD sám a vypíše ji na konec textu
 // běhu (konzole Textové příkazy i window.mncad.run); volný text `předat "…"` je jen poznámka a do zprávy se nedostane.
 // Syntetická geometrie, neutrální názvy. Spuštění: E2E_BASE=http://localhost:3981 node e2e/cad-w25-r24s.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

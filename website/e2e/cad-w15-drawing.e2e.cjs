@@ -10,7 +10,7 @@
 //  - 2. kontrola: přeurčený řetěz (tolerance celkové délky, když jsou funkční všechny články → pomocná (42), ne „(50-0,1)“),
 //    tabulka děr v levém pohledu, značky skupin děr u souřadnicových kót, `kótovat díry souřadnicově` vypne tabulku
 // Spuštění: E2E_BASE=http://localhost:3422 node e2e/cad-w15-drawing.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w15-drawing').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

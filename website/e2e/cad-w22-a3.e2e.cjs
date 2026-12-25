@@ -11,7 +11,7 @@
 //      po dialogu „Uložit jako“ (File System Access API – náhrada `showSaveFilePicker` se zaznamenaným `remove()`)
 // Průchody: WebGL (cs), bez WebGL (cs – majitel testoval bez WebGL), EN a DE (desetinná tečka / čárka).
 // Spuštění: E2E_BASE=http://localhost:3531 node e2e/cad-w22-a3.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w22-a3').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -500,6 +500,18 @@ export default {
   },
 
   // ── Baugruppe › Einfügen ──
+  "menu:ins/*": {
+    what: "Fügt ein Teil oder eine Unterbaugruppe ein, die in einem anderen Register geöffnet ist.",
+    when: "Die Teile sind gerade modelliert und sollen ohne Speichern zusammengebaut werden.",
+    steps: ["Das Teil nach Namen in der Liste Geöffnete Teile wählen.", "Die Komponente verschieben oder Verknüpfungen hinzufügen."],
+    note: "Nach einer Änderung im Register die Kopie mit Aktualisieren erneuern.",
+  },
+  "menu:ins/ins-file": {
+    what: "Fügt ein Teil oder Modell aus einer Datei ein: .mncad, STEP, IGES oder STL.",
+    when: "Kaufteil, Kundenmodell oder früher gespeichertes Teil.",
+    steps: ["Auf Aus Datei… klicken und die Datei wählen.", "Die Komponente verschieben oder Verknüpfungen hinzufügen."],
+    note: "STL ist nur ein Dreiecksnetz – Flächen für Verknüpfungen sind begrenzt, besser STEP.",
+  },
   ins: {
     what: "Fügt ein .mncad-Teil oder ein STEP-, IGES-, STL-Modell… aus einer Datei als Komponente in die Baugruppe ein.",
     when: "Montage aus fertigen Teilen, Zukaufteile vom Lieferanten als STEP.",

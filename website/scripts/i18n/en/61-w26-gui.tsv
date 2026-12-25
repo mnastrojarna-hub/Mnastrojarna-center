@@ -241,3 +241,13 @@ Na npm je starší verze {0} (vydaná {1}) – web je napřed, npm se vydává z
 Na npm je stejná verze {0}.	npm has the same version {0}.
 Na npm je verze {0} (vydaná {1}).	npm has version {0} (published {1}).
 Verzi na npm se nepodařilo zjistit.	The npm version could not be determined.
+Skica, vysunutí, díry, zaoblení, pole a další prvky tělesa.	Sketch, extrude, holes, fillets, patterns and other body features.
+Kreslení skici: čáry, vazby, úpravy a uchopení.	Sketching: lines, constraints, editing and snaps.
+Tvorba a úpravy ploch, uzavření ploch do tělesa.	Creating and editing surfaces, closing surfaces into a body.
+Plech: základ, ohyby, výřezy, tvarování a rozvin.	Sheet metal: base, bends, cutouts, forming and flat pattern.
+Rámy z profilů, svary a jejich tabulky.	Profile frames, welds and their tables.
+Vkládání dílů, vazby, normálie, pohyb a kusovník.	Inserting parts, mates, standard parts, motion and BOM.
+Měření, hmotnost, kontroly modelu, proměnné a stavy dílu.	Measuring, mass, model checks, variables and part configurations.
+Pohledy, styl zobrazení, řez a vzhled modelu.	Views, display style, section and model appearance.
+Výkres z modelu a jeho otevření.	Drawing from the model and opening it.
+Ukládání, otevření, export a sdílení odkazem s QR.	Saving, opening, export and sharing by link with a QR code.

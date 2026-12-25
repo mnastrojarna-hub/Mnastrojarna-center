@@ -7,7 +7,7 @@
 //  R4O1-8/9 ⌖ na jiné díře nezakryje vzor 4× Ø8 H7 (stav pracovní), ⌖ na kótě vzoru ano (hotovo); závitový vzor jen ℹ (hotovo).
 //  OPP1-6   ±0,5 na čepu Ø30 s drážkou pro pero → ⚠ hrubá tolerance (R10) a ✗ R9c, export odmítnut; k6 projde.
 // Spuštění: E2E_BASE=http://localhost:3781 node e2e/cad-w24r6-vk1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

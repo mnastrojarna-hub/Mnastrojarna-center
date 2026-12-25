@@ -232,6 +232,7 @@ const ENUMERATED: Record<string, string[]> = {
   "menu:filter": Object.keys(FILTER_LABEL),
   "menu:mAdv": [...ADVANCED],
   "menu:mMech": [...MECHANICAL],
+  "menu:ins": ["ins-file"], // zbytek = názvy otevřených dílů (menu:ins/*)
 };
 
 const manifestKeys = (p?: TipPackage) => (p ? TIP_MANIFEST[p] : TIP_PACKAGES.flatMap((q) => TIP_MANIFEST[q])).map((r) => r[0]);

@@ -6,7 +6,7 @@
 //  - deska s tloušťkou 12 místo 10 (ver5 c01) přes window.mncad.run → BLOKOVÁNO.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3952): E2E_BASE=http://127.0.0.1:3952 node e2e/cad-w25-a21c.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21c').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

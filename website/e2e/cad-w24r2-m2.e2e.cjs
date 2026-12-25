@@ -10,7 +10,7 @@
 //  QA3-U138 neplatné číslo v tabulce pružiny zůstane označené a Vytvořit je zakázané;
 //  QA3-U146 panel pružiny: „Tuhost c (0 = automaticky)“ a automatická Ln / tuhost předem.
 // Spuštění: E2E_BASE=http://localhost:3716 node e2e/cad-w24r2-m2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

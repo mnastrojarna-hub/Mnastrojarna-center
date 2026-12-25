@@ -3,7 +3,7 @@
 // uložení do dokumentu a znovuotevření výkresu, export DXF / PDF / DWG s novými kótami, asociativita po změně modelu
 // (kóta sleduje průměr díry a délku hrany, zmizelá geometrie se označí ⚠), přejmenování listu přímo na záložce (bez window.prompt).
 // Spuštění: E2E_BASE=http://localhost:3202 node e2e/cad-drawing-dims.e2e.cjs <složka>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

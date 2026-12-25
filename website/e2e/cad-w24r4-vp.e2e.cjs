@@ -9,7 +9,7 @@
 //  R1/R4 / OPP2-12 logo s osmi řádky „písma“ (window.mncad.attach) → ✗ text není strojařsky heslovitý, logo se nenastaví.
 //  R12 / OPP2-5    agent předlohu neodebere (✗), soupis výpis založí soupis.
 // Spuštění: E2E_BASE=http://localhost:3801 node e2e/cad-w24r4-vp.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const zlib = require('zlib');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

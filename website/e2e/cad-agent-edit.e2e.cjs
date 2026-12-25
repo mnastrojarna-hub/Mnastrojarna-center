@@ -7,7 +7,7 @@
 //  6. skica "Skica 1" + entita e1 průměr=170 (úprava existující skici), kóta k1 / smazat v1 ve skici s vazbami
 //  7. setDocument(doc, { inPlace: true }) nahradí dokument bez nové záložky, zpět ho vrátí; setDocument(doc) otevře záložku
 // Spuštění: E2E_BASE=http://localhost:3100 node e2e/cad-agent-edit.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

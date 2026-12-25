@@ -10,7 +10,7 @@
 //           stav „pracovní“ s bodem „se nedotýkají“ (jádro okna – cad.clearance)
 //  RPL-2D-DIMLWD-NUM  `2d kótovací-styl upravit ISO-25 dimlwd -2 dimlwe -1` = ByBlock / ByLayer, `dimlwd -5` = ✗
 // Spuštění: E2E_BASE=http://localhost:3785 node e2e/cad-w24r6-tc1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 

@@ -9,7 +9,7 @@
 //  RPL-QA-FULL-14-TAB-RAM     pastorek soukolí na A4 → tabulka ozubení bez centrovací značky přes text.
 //  REG4-3-5                   svařenec deska + žebro → značka svaru na výkresu sestavy bez překryvů.
 // Spuštění: E2E_BASE=http://localhost:3783 node e2e/cad-w24r6-vd1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

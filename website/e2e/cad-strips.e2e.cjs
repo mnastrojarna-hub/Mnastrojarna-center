@@ -1,7 +1,7 @@
 // E2E: vodorovné pruhy CADu (pás karet, řádek záložek pásu, záložky dokumentů, lišta výkresu) se posouvají jen
 // vodorovně – žádný svislý přetok („plavání“ nahoru a dolů na dotyku) – a na mobilu jsou všechny karty pásu dosažitelné.
 // Spuštění (produkční server na :3100): node e2e/cad-strips.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

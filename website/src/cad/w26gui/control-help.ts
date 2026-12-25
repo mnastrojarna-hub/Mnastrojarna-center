@@ -6,7 +6,7 @@
 import { tr } from "@/cad/i18n";
 
 export type ControlKind = "button" | "toggle" | "option" | "number" | "text" | "select" | "range" | "color" | "file" | "summary";
-export type ControlInfo = { kind: ControlKind; /** popisek prvku */ label: string; /** název panelu / dialogu / skupiny voleb */ group?: string; pressed?: boolean; disabled?: boolean };
+export type ControlInfo = { kind: ControlKind; /** popisek prvku */ label: string; /** název panelu / dialogu / skupiny voleb */ group?: string; /** vlastní věta prvku (data-help) */ help?: string; pressed?: boolean; disabled?: boolean };
 
 /** popisek (česky) → co se stane; klíče i věty se překládají, hledá se podle přeloženého popisku */
 const EXACT: () => [string, string][] = () => [
@@ -78,6 +78,7 @@ export function controlHelp(c: ControlInfo): { title: string; text: string } | n
   const title = norm(c.label).replace(/[:*]\s*$/, "").slice(0, 120);
   if (!title) return null;
   dict ??= new Map(EXACT().map(([k, v]) => [norm(k), v]));
+  if (c.help) return { title, text: c.help };
   const exact = dict.get(title);
   const where = c.group && norm(c.group) !== title ? norm(c.group).slice(0, 60) : "";
   if (exact) return { title, text: exact };
@@ -94,6 +95,22 @@ export function controlHelp(c: ControlInfo): { title: string; text: string } | n
     summary: () => tr("Klepnutím rozbalíte nebo sbalíte podrobnosti."),
   };
   return { title, text: t[c.kind]() };
+}
+/** Karty pásu: co na kartě je. */
+export function tabHelp(t: string): string | undefined {
+  const m: Record<string, () => string> = {
+    create: () => tr("Skica, vysunutí, díry, zaoblení, pole a další prvky tělesa."),
+    sketch: () => tr("Kreslení skici: čáry, vazby, úpravy a uchopení."),
+    surface: () => tr("Tvorba a úpravy ploch, uzavření ploch do tělesa."),
+    sheet: () => tr("Plech: základ, ohyby, výřezy, tvarování a rozvin."),
+    weld: () => tr("Rámy z profilů, svary a jejich tabulky."),
+    asm: () => tr("Vkládání dílů, vazby, normálie, pohyb a kusovník."),
+    tools: () => tr("Měření, hmotnost, kontroly modelu, proměnné a stavy dílu."),
+    view: () => tr("Pohledy, styl zobrazení, řez a vzhled modelu."),
+    drawing: () => tr("Výkres z modelu a jeho otevření."),
+    data: () => tr("Ukládání, otevření, export a sdílení odkazem s QR."),
+  };
+  return m[t]?.();
 }
 /** jen test: znovu načíst slovník po změně jazyka */
 export const resetControlHelp = () => void (dict = null);

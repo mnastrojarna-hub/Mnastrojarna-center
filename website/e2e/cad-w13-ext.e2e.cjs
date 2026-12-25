@@ -106,7 +106,7 @@ async function open(b, path) {
     // ── 20 + 24. Lem a Ohyb z hrany: zašedlá pole podle volby ──
     await run('nový díl Plech13\nskica XY: obdélník 100 60\nprvek sheet.base sketchId=$last t=2'); await idle();
     await tab('Plech'); await p.waitForTimeout(400);
-    await ribbon(/^Lem/); await p.waitForTimeout(900);
+    await ribbon(/^Lem$/); await p.waitForTimeout(900);
     const off = (key) => p.locator(`fieldset[data-field="${key}"]`).getAttribute('data-off');
     ok((await off('closeAngle')) === '1' && (await off('length')) === null, '20: otevřený lem – Úhel uzavření zašedlý, Délka lemu aktivní');
     await p.locator('xpath=//p[normalize-space()="Typ lemu"]/following-sibling::div[1]//button[normalize-space()="Kapka"]').click(); await p.waitForTimeout(500);

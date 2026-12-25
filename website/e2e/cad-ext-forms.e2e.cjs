@@ -115,7 +115,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   // ── 5. starší duplicitní prvky: nejsou na pásu karet ani v paletě, uložený dokument i příkaz prvek fungují ──
   const LEGACY = ['Proměnné zaoblení', 'Plné zaoblení', 'Sražení D1×D2 / D×úhel', 'Pole podél křivky', 'Výplňové pole', 'Díry v bodech'];
   await p.getByRole('button', { name: 'Tvorba', exact: true }).click(); await p.waitForTimeout(400);
-  const ribbonText = await p.evaluate(() => { const r = document.querySelector('[data-ribbon]'); return [...r.querySelectorAll('*')].map((e) => `${e.getAttribute('title') || ''} ${e.getAttribute('aria-label') || ''} ${e.children.length ? '' : e.textContent}`).join('\n'); });
+  // vlna 26 (UI26-07): varianty skupin jsou v rozbalovacích nabídkách – projdou se i ty
+  const ribbonText = await p.evaluate(async () => { const r = document.querySelector('[data-ribbon]'); const all = [...r.querySelectorAll('*')]; for (const o of r.querySelectorAll('[data-variants-open]')) { o.click(); await new Promise((d) => setTimeout(d, 80)); all.push(...document.querySelectorAll('[data-cad-menu] *')); await window.__ribClose(); } return all.map((e) => `${e.getAttribute('title') || ''} ${e.getAttribute('aria-label') || ''} ${e.children.length ? '' : e.textContent}`).join('\n'); });
   ok(LEGACY.every((l) => !ribbonText.includes(l)) && /Zaoblení řetězce/.test(ribbonText), 'karta Tvorba: žádný ze 6 starších prvků, „Zaoblení řetězce“ zůstává');
   await p.keyboard.press('Control+k'); await p.waitForTimeout(500);
   const palInput = p.locator('input[placeholder]').last();

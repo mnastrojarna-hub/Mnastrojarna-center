@@ -3,7 +3,7 @@
 // Díl textem → výkres A3 → kótovat → značky na Ø40 → razítko → nový list „Detail“ (na listu 2 jen odkaz ke geometrii – vlna 23, R5) → výkres stav vše (id, souřadnice
 // pohledů) → export → výkresové prostředí ukáže značky na správném listu a přepne list podle „výkres list 1“.
 // Spuštění: E2E_BASE=http://localhost:3322 node e2e/cad-agent-drawing.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-agent-drawing').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

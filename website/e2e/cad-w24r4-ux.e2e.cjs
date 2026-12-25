@@ -19,7 +19,7 @@
 //   U12 Sestava › Značka svaru: klik na hranu spoje + na druhou komponentu → značka, chyba u hrany mimo spoj, výkres sestavy
 //   nakreslí značku, smazání; telefon 390 px klepnutím (dialog se při výběru sbalí)
 // Spuštění: E2E_BASE=http://localhost:3812 node e2e/cad-w24r4-ux.e2e.cjs <složka>   (ONLY=regex omezí kroky)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

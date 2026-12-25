@@ -3,7 +3,7 @@
 //        b) Upravit díl v sestavě → Nový výkres → zavřít výkres: totéž; návrat do sestavy zachová komponenty.
 //  Q-U06 panel komponenty: poloha nad nástrojem „Pružina mezi komponentami“, který je u nepružiny sbalený.
 // Spuštění: E2E_BASE=http://localhost:3702 node e2e/cad-w24-asm-context.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

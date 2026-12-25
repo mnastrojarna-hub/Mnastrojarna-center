@@ -151,6 +151,8 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["quick/of", "Odsadit plochu", "rychlá lišta u výběru ()"],
     ["quick/df", "Odstranit plochu", "rychlá lišta u výběru ()"],
     ["ins", "Vložit díl / model", "Sestava › Vložit"],
+    ["menu:ins/ins-file", "Ze souboru… (.mncad, STEP, IGES, STL)", "Sestava › Vložit › Vložit díl / model ▼"],
+    ["menu:ins/*", "* (díly otevřené v ostatních záložkách)", "Sestava › Vložit › Vložit díl / model ▼"],
     ["asm/library", "Knihovna normálií", "Sestava › Vložit"],
     ["asmWeld", "Značka svaru", "Sestava › Svary"],
     ["newpart", "Nový díl", "Sestava › Vložit"],

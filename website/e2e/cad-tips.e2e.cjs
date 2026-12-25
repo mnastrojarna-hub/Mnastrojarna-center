@@ -289,7 +289,10 @@ async function hoverKey(p, sel) {
     await clickTab(dp, 'Tvorba'); await dp.waitForTimeout(300);
     const dk = await hoverKey(dp, '[data-ribbon] [data-tip-id="fillet"]');
     const colors = await dp.evaluate(() => { const t = document.querySelector('#cad-microtip'); const cs = getComputedStyle(t); return { bg: cs.backgroundColor, fg: cs.color }; });
-    ok(dk.info && dk.info.kind === 'full' && /255, 255, 255/.test(colors.bg) && !/255, 255, 255/.test(colors.fg), `tmavé pozadí: bublina čitelná (pozadí ${colors.bg}, text ${colors.fg})`);
+    // aplikace má od vlny 25 vlastní tmavý vzhled, bublina v něm není bílá – rozhoduje kontrast (WCAG AA 4,5 : 1)
+    const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map((x) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const [la, lb] = [lum(colors.bg), lum(colors.fg)].sort((x, y) => y - x);
+    ok(dk.info && dk.info.kind === 'full' && (la + 0.05) / (lb + 0.05) >= 4.5, `tmavé pozadí: bublina čitelná (pozadí ${colors.bg}, text ${colors.fg})`);
     await dp.screenshot({ path: S + 'tips-dark.png' });
     // vypnutí v Nastavení → bez bubliny, nativní title zpět
     await park(dp);
@@ -312,7 +315,8 @@ async function hoverKey(p, sel) {
     await open(tp, '/cad');
     await run(tp, 'nový díl Dotyk\nkvádr 60 40 20');
     const before = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    const rb = await tp.evaluate(PREP, ['[data-ribbon] [data-tip-id="box"]', 0]);
+    // skupina variant (Kvádr ▼) od vlny 26 na podržení varianty rozbalí; návod na podržení má tlačítko mimo skupinu a každá varianta v nabídce
+    const rb = await tp.evaluate(PREP, ['[data-ribbon] [data-tip-id="pattern"]', 0]); await tp.waitForTimeout(400);
     const cdp = await tctx.newCDPSession(tp);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x, y: rb.y }] });
     await tp.waitForTimeout(900);
@@ -321,7 +325,7 @@ async function hoverKey(p, sel) {
     await tp.waitForTimeout(900);
     const formOpen = await tp.getByRole('button', { name: 'OK', exact: true }).count();
     const after = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    ok(lt && lt.kind === 'full' && lt.title === 'Kvádr', 'dlouhý stisk na dotyku ukáže návod');
+    ok(lt && lt.kind === 'full' && lt.title === 'Pole', 'dlouhý stisk na dotyku ukáže návod');
     ok(after === before && formOpen === 0, `dlouhý stisk příkaz nespustí (prvků ${before} → ${after}, formulář ${formOpen})`);
     ok(!!(await tipInfo(tp)), 'po zvednutí prstu návod zůstane, dokud se neklepne jinam');
     await tp.screenshot({ path: S + 'tips-touch.png' });

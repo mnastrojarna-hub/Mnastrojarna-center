@@ -4,7 +4,7 @@
 //  3. kvádr, skica na horní ploše „skica plocha F<n>“ (číslo z popisků pro výběr) + vysunout 3 → objem vzroste; otisk plochy v planeDef
 //  4. plocha pravidlem (horní, +X) – příklad 4 z návodu pro AI; skica na pomocné rovině podle názvu
 // Spuštění: E2E_BASE=http://localhost:3100 node e2e/cad-sketch-text.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

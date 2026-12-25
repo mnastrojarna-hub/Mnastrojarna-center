@@ -11,7 +11,7 @@
 //        textem (výkres stav); B přepočítá → výkres je aktuální u všech.
 //   L9   zakladatelka odebere Evu (C skončí s místní kopií); L6 Petr se odloučí (kopie + klasický odkaz), relace běží dál; konec.
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r5-live2.e2e.cjs <složka>
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

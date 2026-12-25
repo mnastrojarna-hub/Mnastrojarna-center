@@ -4,7 +4,7 @@
 // seznam se posouvá místo zavírání, ze seznamu nahoře se list stáhne, švihnutí zavře, klepnutí na podklad zavře,
 // systémové Zpět zavře list (stránka zůstane, bez nového načtení), Esc zavře; panel prvku (Kvádr) jako spodní list.
 // Spuštění (produkční server): E2E_BASE=http://localhost:3538 node e2e/cad-w22-sheet.e2e.cjs <složka>
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S + 'shots', { recursive: true });

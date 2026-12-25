@@ -57,7 +57,7 @@ export function controlInfo(el: HTMLElement): ControlInfo {
   else if (tag === "INPUT") kind = type === "checkbox" ? "toggle" : type === "radio" ? "option" : type === "range" ? "range" : type === "color" ? "color" : type === "file" ? "file" : type === "number" || /decimal|numeric/.test(el.getAttribute("inputmode") ?? "") || el.classList.contains("font-mono") ? "number" : "text";
   else if (role === "switch" || role === "checkbox") kind = "toggle";
   else if (role === "tab" || role === "option" || pressed !== null) kind = "option";
-  return { kind, label: controlLabel(el), group: groupOf(el), pressed: tag === "INPUT" ? (el as HTMLInputElement).checked : pressed === "true", disabled: (el as HTMLButtonElement).disabled };
+  return { kind, label: controlLabel(el), group: groupOf(el), help: el.dataset.help, pressed: tag === "INPUT" ? (el as HTMLInputElement).checked : pressed === "true", disabled: (el as HTMLButtonElement).disabled };
 }
 
 /** Prvek, který potřebuje vysvětlivku odsud (vlastní mikronávod nebo `title` má přednost). */

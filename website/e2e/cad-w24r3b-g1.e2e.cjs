@@ -7,7 +7,7 @@
 //  MOD-csys       v aplikaci `měřit pomocné` vypíše počátek a osy souřadného systému (stejně jako CLI).
 //  MOD-adv.check  v aplikaci má řádek kontroly geometrie výsledek („těles 1, zkontrolováno 6 ploch …“).
 // Spuštění: E2E_BASE=http://localhost:3771 node e2e/cad-w24r3b-g1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
