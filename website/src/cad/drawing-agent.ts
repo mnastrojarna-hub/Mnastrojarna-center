@@ -110,7 +110,7 @@ export const partDrawingOf = (extras: Pick<DrawingExtras, "partDrawings"> | unde
  * `input` = soubor vstupů hostitele podle názvu (CLI `--files`, HTTP `body.files`, připojené soubory konzole) – logo razítka
  * a šablony hlavičky názvem souboru i bez prohlížeče (vlna 22, bod 22j)
  */
-export type DrawingEnv = { extras?: (doc: CadDoc) => DrawingExtras; tabs?: () => { title: string; doc: CadDoc }[]; referenceDims?: (doc: CadDoc) => RefTolDim[]; input?: (name: string) => Promise<{ name: string; bytes: Uint8Array } | null> };
+export type DrawingEnv = { extras?: (doc: CadDoc) => DrawingExtras; tabs?: () => { title: string; doc: CadDoc }[]; referenceDims?: (doc: CadDoc) => RefTolDim[]; input?: (name: string) => Promise<{ name: string; bytes: Uint8Array } | null>; /** texty zadání zakázky (vlna 26, V26-05) */ brief?: () => Promise<string[]> };
 
 /** číslo do protokolu: na setiny, desetinná čárka podle jazyka (EN 6.8, CS / DE 6,8) */
 const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", getLang() === "en" ? "." : ",");
@@ -932,7 +932,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   /** vlna 26: strojařskost listu ze zpětně čteného PDF do protokolu (řádky) i jako ℹ drawing.score */
   const rate = async () => {
     const [{ scoreLines }, { scoreSheet }] = [await import("./w26vykres/score"), await import("./w26vykres/score-sheet")];
-    const l = scoreLines(await scoreSheet(doc, idx, compute, extras));
+    const l = scoreLines(await scoreSheet(doc, idx, compute, extras, await env.brief?.()));
     log.push(...l);
     issues.push({ level: "note", code: "drawing.score", kind: "other", text: l.map((x) => x.trim()).join(" · "), sheetId: sheet().id });
   };
@@ -1007,6 +1007,15 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
       put(r.sheet);
       log.push(...r.log);
+      // tepelné zpracování, tvrdost a povrchová úprava doslova ze zadání do prázdných buněk razítka
+      const brief = doc.kind === "assembly" ? undefined : await env.brief?.();
+      if (brief?.length) {
+        const t = (await import("./w26vykres/treatment")).fillTreatments(sheet().meta as Record<string, unknown>, brief);
+        if (t.added.length) {
+          put({ ...sheet(), meta: t.meta });
+          log.push(tr("  razítko ze zadání: {0}", t.added.join(", ")));
+        }
+      }
       // tolerance předepsané v modelu (`funkční "Díra 1" H7`) na jejich kóty, pak návrh drsnosti lícovaných ploch
       const { modelTolerances, proposeSurface } = await import("./w26vykres/surface");
       for (const t of modelTolerances(r.dc, r.res, sheet().annotations)) {

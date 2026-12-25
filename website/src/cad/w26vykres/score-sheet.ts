@@ -7,6 +7,7 @@ import { VIEW_LABEL, type PlacedView, type ViewKey } from "../drawing";
 import { tr } from "../i18n";
 import { missedHoles } from "./step-cut";
 import { threadByName } from "../defaults";
+import { treatmentGaps } from "./treatment";
 import { scorePage, type Score } from "./score";
 
 /** V26-04: základní pohledy leží v průmětu – horní / spodní pod hlavním (stejné x), levý / pravý vedle něj (stejné y) */
@@ -27,7 +28,7 @@ export function deepTaps(doc: CadDoc): { name: string; depth: number; len: numbe
   });
 }
 
-export async function scoreSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras): Promise<Score> {
+export async function scoreSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras, brief?: readonly string[]): Promise<Score> {
   const { renderSheet, drawingFile } = await import("../drawing-export");
   const { readPdfPages } = await import("../drawing-readback");
   const { compareSheet } = await import("../drawing-outcheck");
@@ -39,5 +40,5 @@ export async function scoreSheet(doc: CadDoc, idx: number, compute: DrawingCompu
   const cmp = compareSheet(r.name, r.out, page, "pdf");
   const s = doc.drawings?.[idx];
   const dc = doc.kind === "assembly" || !s ? null : sheetDimCheck(doc, r.out, s.annotations, sheetOptions(s));
-  return scorePage(page, { askew: askewViews(r.out.views), overlaps: overlapsAll(r.out), atFrame: tightAtFrame(r.out).length, missing: dc?.items.filter(isMissing).length ?? 0, assembly: doc.kind === "assembly", norm: { whole: r.out.whole, threads: r.out.threads, deepTaps: deepTaps(doc), ...((m) => (m ? { missed: { what: m.what, cmd: "výkres auto lomený řez" } } : {}))(s ? missedHoles(r.out, sheetOptions(s)) : null) }, /* soubor musí odpovídat listu (R19) */ mismatch: [...cmp.missing, ...cmp.clipped] });
+  return scorePage(page, { ...(brief?.length ? { treat: treatmentGaps(brief, doc) } : {}), askew: askewViews(r.out.views), overlaps: overlapsAll(r.out), atFrame: tightAtFrame(r.out).length, missing: dc?.items.filter(isMissing).length ?? 0, assembly: doc.kind === "assembly", norm: { whole: r.out.whole, threads: r.out.threads, deepTaps: deepTaps(doc), ...((m) => (m ? { missed: { what: m.what, cmd: "výkres auto lomený řez" } } : {}))(s ? missedHoles(r.out, sheetOptions(s)) : null) }, /* soubor musí odpovídat listu (R19) */ mismatch: [...cmp.missing, ...cmp.clipped] });
 }

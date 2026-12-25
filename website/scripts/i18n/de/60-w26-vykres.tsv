@@ -124,3 +124,8 @@ závit bez tenké 3/4 kružnice druhého průměru (ISO 6410): {0}×	Gewinde ohn
 značka drsnosti nestojí na ploše, nebo její odkaz jde přes obrys: {0}	das Rauheitszeichen steht nicht auf der Fläche oder seine Hinweislinie kreuzt die Kontur: {0}
 celý strojařský list jedním příkazem (formát, měřítko, pohledy, řez, detaily, 3D náhled, kóty, drsnost jako návrh); „lomený řez“ vede řez přes všechny druhy děr; hodnocení = skóre 0–100 ze zpětně čteného PDF s příkazem opravy u každé ztráty	vollständiges Zeichnungsblatt mit einem Befehl (Format, Maßstab, Ansichten, Schnitt, Einzelheiten, 3D-Vorschau, Maße, Rauheit als Vorschlag); „abgesetzt schnitt“ führt den Schnitt durch alle Bohrungsarten; Bewertung = 0–100 aus der zurückgelesenen PDF mit Korrekturbefehl zu jedem Abzug
 menší 3D náhled s vlastním měřítkem, posun všech pohledů (mm listu, y dolů) a řez kreslený na místě pohledu	kleinere 3D-Vorschau mit eigenem Maßstab, Verschieben aller Ansichten (Blatt-mm, y nach unten) und Schnitt anstelle einer Ansicht
+  razítko ze zadání: {0}	  Schriftfeld aus der Aufgabe: {0}
+{0} ze zadání („{1}“) na výkrese chybí	{0} aus der Aufgabe („{1}“) fehlt auf der Zeichnung
+{0} ze zadání („{1}“) na výkrese chybí; doplň: výkres razítko {2}="{1}"	{0} aus der Aufgabe („{1}“) fehlt auf der Zeichnung; ergänzen: zeichnung schriftfeld {2}="{1}"
+povrch	oberflächenbehandlung
+tepelné	wärmebehandlung

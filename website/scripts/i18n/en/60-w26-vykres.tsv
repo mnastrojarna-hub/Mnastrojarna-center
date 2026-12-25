@@ -124,3 +124,8 @@ závit bez tenké 3/4 kružnice druhého průměru (ISO 6410): {0}×	thread with
 značka drsnosti nestojí na ploše, nebo její odkaz jde přes obrys: {0}	the roughness symbol does not sit on the surface, or its leader crosses the outline: {0}
 celý strojařský list jedním příkazem (formát, měřítko, pohledy, řez, detaily, 3D náhled, kóty, drsnost jako návrh); „lomený řez“ vede řez přes všechny druhy děr; hodnocení = skóre 0–100 ze zpětně čteného PDF s příkazem opravy u každé ztráty	complete engineering sheet in one command (format, scale, views, section, details, 3D preview, dimensions, roughness as a proposal); “stepped section” runs the section through every kind of hole; score = 0–100 measured from the re-read PDF with a fix command for every loss
 menší 3D náhled s vlastním měřítkem, posun všech pohledů (mm listu, y dolů) a řez kreslený na místě pohledu	smaller 3D preview with its own scale, shift of all views (sheet mm, y down) and a section drawn in place of a view
+  razítko ze zadání: {0}	  title block from the brief: {0}
+{0} ze zadání („{1}“) na výkrese chybí	{0} from the brief (“{1}”) is missing on the drawing
+{0} ze zadání („{1}“) na výkrese chybí; doplň: výkres razítko {2}="{1}"	{0} from the brief (“{1}”) is missing on the drawing; add it: drawing titleblock {2}="{1}"
+povrch	surface
+tepelné	heat

@@ -7,6 +7,7 @@
  *
  * Každá ztráta nese konkrétní příkaz opravy (V26-10): agent i člověk vidí, co udělat dál.
  */
+import type { TreatGap } from "./treatment";
 import { lineWidthOf, type RbPage, type RbText } from "../drawing-readback";
 import { STANDARD_SCALES } from "../drawing";
 import { parseFit } from "../drawing-fits";
@@ -92,7 +93,7 @@ function cell(p: RbPage, key: string): string | null {
   return p.texts.filter((t) => t !== l && t.size >= 2.3 && t.y > l.y && t.y < l.y + 11 && boxOf(t)[0] >= x - 1 && boxOf(t)[0] < x1 - 0.5).map((t) => t.s.trim()).filter(Boolean).join(" ");
 }
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[] } = {}): Score {
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
   const losses: ScoreLoss[] = [];
   const lose = (key: ScoreKey, pts: number, text: string, fix: string) => {
     const left = SCORE_MAX[key] - losses.filter((l) => l.key === key).reduce((n, l) => n + l.pts, 0);
@@ -158,6 +159,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   const marks = T.filter((q) => /^R[az]\s*\d/.test(q.s) && q.t.size >= 2.8 && q.s !== gen && !(gen ?? "").includes(q.s)).length;
   const fits = new Set(T.flatMap((q) => [...q.s.matchAll(/Ø\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z]{1,2})(\d{1,2})(?!\d)/g)].filter((m) => Number(m[3]) <= 8 && Number(m[3]) >= 1).map((m) => m[1])));
   if (fits.size && marks < fits.size) lose("surface", 5, tr("lícovaný průměr bez vlastní drsnosti: {0} z {1}", fits.size - marks, fits.size), "výkres auto");
+  for (const g of x.treat ?? []) lose("surface", 5, tr("{0} ze zadání („{1}“) na výkrese chybí", g.label, g.want), `výkres razítko ${g.field}="${g.want}"`);
 
   // --- razítko: žádná povinná buňka prázdná („?“ = přiznaně chybí)
   for (const [k, fix] of [["name", 'výkres razítko název="…"'], ["number", 'výkres razítko číslo="…"'], ["material", "materiál …"], ["mass", "výkres přepočítat"], ["date", "výkres razítko datum=…"], ["revision", "výkres revize A"], ["author", 'výkres razítko kreslil="…"'], ["tolerance", "výkres nepředepsané ISO 2768-mK"], ["edges", "výkres hrany ISO 13715 -0,3"]] as const) {

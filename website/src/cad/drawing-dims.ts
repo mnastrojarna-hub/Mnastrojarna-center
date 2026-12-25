@@ -15,6 +15,7 @@
  *   „⌴ Ø14 ↧8,5“, „⌵ Ø16,5 × 90°“);
  * - rozmístění: cad/drawing-dims-layout.ts (řady mimo obrys, texty bez překryvů; co se nevejde, se vynechá a nahlásí).
  */
+import { undercuts, withoutUndercuts, type Undercut } from "./w26vykres/undercut";
 import type * as r from "replicad";
 import { camOf, defaultDrawingOptions, holeTableViewOf, makeDrawing, proj, viewExtent, withAnnotations, type Cam, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt, type ViewKey, type ViewRotation } from "./drawing";
 import { DimLayout, type CallReq, type LinReq, type Side } from "./drawing-dims-layout";
@@ -276,6 +277,7 @@ type Ctx = {
   lay: DimLayout;
   style: "chain" | "baseline";
   faces?: boolean;
+  undercuts?: Undercut[];
   /** sražení ústí děr zapsaná v popisu díry (plochy) */ holeCham?: Set<number>;
   skipped: string[];
   /** významy již zadaných kót */
@@ -479,7 +481,9 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   const size = Math.max(1e-6, ...g.bbox[1].map((v, i) => v - g.bbox[0][i]));
   const lay = new DimLayout(d);
   if (opts.corridors) lay.corridors = true; // vlna 25 kolo 11 (drw): w25drw/overall-corridor.ts
-  const c: Ctx = { doc, g, views, lay, style: opts.style ?? "chain", ...(opts.faces ? { faces: true } : {}), skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
+  const uc = opts.faces ? undercuts(g, doc) : [];
+  g = withoutUndercuts(g, uc);
+  const c: Ctx = { doc, g, views, lay, style: opts.style ?? "chain", ...(uc.length ? { undercuts: uc } : {}), ...(opts.faces ? { faces: true } : {}), skipped: [], seen: new Set(), size, queue: [], calls: [], noRoom: 0, dropped: [], rot: opts.rotation ?? 0, turn: null, functional: opts.functional ?? [], holes: opts.holes ?? "auto", ordViews: new Set(opts.forceOrd ?? []), tableViews: new Set(opts.forceTable ?? []), ord: new Map(), ordFailed: [], holeMode: {}, tableOnly: opts.tableOnly ?? null, holeN: {} };
   // vlna 26: ozubené kolo, jehož hlavní pohled je v řezu (`výkres auto`), se kótuje jako rotační díl (Ø v řezu, délky podél osy)
   const turned = turnedAxis(g) ?? (views.some((v) => v.sec) ? gearAxis(g, featureNames(doc).teeth.map((t) => t.tip)) : null);
   const holeAxes: GAxis[] = [];
@@ -782,7 +786,9 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     const lab = diaLabel(s);
     if (grooves.includes(s)) continue;
     const tm = (s.t0 + s.t1) / 2;
-    call(c, { key: diaKey.get(s)!, view: sv.key, tip: Q(tm, -s.r), lines: [lab.what], prefer: horiz ? [0, -1] : [1, 0] }, lab.what);
+    // V26-07: zápich podle DIN 509 / DIN 76 poznaný z geometrie nese v popisu označení normy; rádius a výběh určuje norma
+    const norm = c.undercuts?.find((u) => u.cyl === s.cyl?.face)?.name ?? null;
+    call(c, { key: diaKey.get(s)!, view: sv.key, tip: Q(tm, -s.r), lines: [lab.what, ...(norm ? [norm] : [])], prefer: horiz ? [0, -1] : [1, 0] }, lab.what);
     c.seen.add(linMeaning(sv.cam, diaDir, Q(tm, -s.r), Q(tm, s.r), lab.prefix));
   }
 

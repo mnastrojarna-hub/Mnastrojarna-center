@@ -28,6 +28,13 @@ import { inputFile } from "./reference";
 import { designationNote, materialOpen, materialOpenLine } from "../../material-designation";
 import { recordDrawingLine } from "../../w25replay/resolve-drawing";
 
+/** texty zadání zakázky z deníku a z řádků běžícího skriptu */
+async function briefTextsOf(ctx: Parameters<OpHandler<"drawingCmd">>[1]): Promise<string[]> {
+  const job = runOf(ctx).doc.job;
+  const [{ pendingOf }, { briefsOfLines }, { parseBriefLine }] = await Promise.all([import("../provenance-replay"), import("../../w25a21j/brief-amend"), import("../../w25gui/brief-check")]);
+  return briefsOfLines([...(job?.journal ?? []), ...(await pendingOf(ctx))].map((e) => (e.src ?? e.cmd).trim()), parseBriefLine).texts;
+}
+
 export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const r = runOf(ctx);
   // označené plochy / základny ze starší revize modelu: před výpočtem listu se zkusí dohledat podle geometrie (bod 18, kolo 7b)
@@ -44,7 +51,7 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   const kernel = ctx.host.kernel;
   const extras = await drawExtras(ctx.ws, kernel, r.doc, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
   const compute: DrawingCompute = drawingMemo(kernel); // tentýž list se v bloku příkazů / při vyhodnocení bloku nepočítá znovu
-  const res = await applyDrawingCmd(r.doc, op.cmd, compute, { extras: () => extras, tabs: () => ctx.ws.listDocs(), input: (n) => inputFile(ctx.host.inputs, n) });
+  const res = await applyDrawingCmd(r.doc, op.cmd, compute, { extras: () => extras, tabs: () => ctx.ws.listDocs(), input: (n) => inputFile(ctx.host.inputs, n), brief: () => briefTextsOf(ctx) });
   r.doc = res.doc;
   r.changed = r.changed || res.changed;
   // vlna 25 kolo 6: QR posledního odkazu / dnešní datum → deterministický tvar řádku pro přehrání deníku (w25replay)

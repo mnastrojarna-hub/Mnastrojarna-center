@@ -18,6 +18,7 @@
  * - **výsledek nikdy neříká „kompletní“ ani „všech N“** – říká, co se zkontrolovalo (velikosti a/b, polohy c/d), co chybí
  *   a co se nekontroluje.
  */
+import { undercuts, withoutUndercuts } from "./w26vykres/undercut";
 import { dimTextHidesValue } from "./drawing-notes-rules";
 import { tr } from "./i18n";
 import { auxInfo, countOf, expectedDims, presentDims, type DimKind } from "./dim-check";
@@ -1498,6 +1499,8 @@ export type SheetInput = {
 
 /** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
 export function checkSheet(inp: SheetInput): DimCompleteResult {
+  // V26-07: popis „DIN 509-…“ / „DIN 76-…“ na listu dává rádius i výběh zápichu – samostatné kóty se pro ně nežádají
+  if (inp.brep && inp.annotations.some((x) => /DIN (509|76)-/.test(JSON.stringify(x)))) inp = { ...inp, brep: withoutUndercuts(inp.brep, undercuts(inp.brep, inp.doc)) };
   const { doc } = inp;
   // RES-INT4-SEDLO: výtah bez tělesa pružiny vedle desky – obálka dílu je obálka desky (pohledy kreslí i pružinu, ta by výšku
   // desky 60 nahradila 66 přes vinutí a polohy horní plochy a dna sedla by „chyběly“)

@@ -127,7 +127,8 @@ describe("provedení s jádrem", () => {
     expect(o.cuts?.[0]).toMatchObject({ label: "B", parent: "top", kind: "stepped" });
     // export SVG: řez, tabulka uložení, zóna v tabulce revizí
     const svg = Buffer.from((await exportDrawing(doc, "svg", {}, computeDrawing)).base64, "base64").toString("utf8");
-    for (const s of ["ŘEZ B–B", "Tabulka uložení (ISO 286)", "(+0,018/0)", "Díra Ø12 H7", ">Zóna<"]) expect(svg, s).toContain(s);
+    // vlna 26 (A4): mezní úchylky nad sebou podle ISO 129-1, dřív v řádku v závorce
+    for (const s of ["ŘEZ B–B", "Tabulka uložení (ISO 286)", "+0,018", "Díra Ø12 H7", ">Zóna<"]) expect(svg, s).toContain(s);
   }, 240_000);
 
   it("pomocný pohled, částečný řez a přerušení textem; stav ukazuje skutečnou délku", async () => {
