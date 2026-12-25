@@ -443,14 +443,20 @@ function Floating({ anchor, close, children, focusFirst }: { anchor: HTMLElement
       if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) closeRef.current();
       else place();
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
+    // Esc zavře jen nabídku; výběr ani rozdělaná operace pod ní se nezruší (stejně jako u kontextové nabídky)
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      e.preventDefault();
+      closeRef.current();
+    };
     window.addEventListener("resize", place);
     window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("keydown", esc);
+    window.addEventListener("keydown", esc, true);
     return () => {
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("keydown", esc);
+      window.removeEventListener("keydown", esc, true);
     };
   }, [anchor]);
   if (typeof document === "undefined") return null;

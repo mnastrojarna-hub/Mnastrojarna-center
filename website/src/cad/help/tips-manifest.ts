@@ -254,6 +254,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["snap-origin", "Počátek", "Skica › Uchopení"],
     ["snap-infer", "Zarovnání (vodítka)", "Skica › Uchopení"],
     ["snap-auto", "Automatické vazby", "Skica › Uchopení"],
+    ["var-snaps", "Uchopení", "Skica › Uchopení"],
     ["drawing-ws/pdf", "Export PDF", "pracovní plocha výkresu"],
     ["drawing-ws/dwg", "Export DWG", "pracovní plocha výkresu"],
     ["drawing-ws/dxf", "Export DXF", "pracovní plocha výkresu"],

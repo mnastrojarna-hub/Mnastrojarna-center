@@ -146,6 +146,18 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     await t.c.close();
   }
 
+  if (ONLY.includes('C')) {
+    const { p, c } = await open(PC);
+    await p.evaluate(() => window.mncad.run('nový díl\nkvádr 60 40 20')); await p.waitForTimeout(800);
+    await p.locator(`${R} [data-tip-id="fillet"] button`).first().click(); await p.waitForTimeout(700);
+    const form = p.getByRole('button', { name: /^OK/ }).first();
+    const was = await form.isVisible();
+    await p.locator('[data-variants-open="create/prim"]').click(); await p.waitForTimeout(200);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    ok(was && !(await p.locator('[data-cad-menu]').count()) && (await form.isVisible()), 'Esc zavře jen rozbalenou nabídku, rozdělaný příkaz pod ní zůstane');
+    await c.close();
+  }
+
   if (ONLY.includes('D')) {
     for (const [url, tabs] of [['/cad', ['Tvorba', 'Zobrazení', 'Data']], ['/en/cad', ['Create']], ['/de/cad', ['Erstellen']]]) {
       const { p, c } = await open(PC, { url });

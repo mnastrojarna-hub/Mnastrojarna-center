@@ -225,10 +225,10 @@ async function hoverKey(p, sel) {
     // užší okno: od vlny 26 (UI26-02) se tlačítka nezmenšují ani neztrácejí popisek, pás se posouvá (dřív hustota 2 = jen ikony)
     await p.setViewportSize({ width: 1024, height: 760 }); await p.waitForTimeout(800);
     const dens = await p.evaluate(() => { const s = document.querySelector('[data-ribbon-strip]'); return s.scrollWidth > s.clientWidth && [...s.querySelectorAll('[data-tip-id] button')].every((b) => b.textContent.trim()); });
-    const small = await hoverKey(p, '[data-ribbon] [data-tip-id="con-perpendicular"]');
+    const small = await hoverKey(p, '[data-ribbon] [data-variants="sketch/conDir"] [data-tip-id]');
     ok(dens && small.info && small.info.kind === 'full' && inside(small.info) && !overlap(small.info.rect, small.it.rect), `tlačítko v posuvném pásu: návod v okně, tlačítko nezakrývá`);
     await p.screenshot({ path: S + 'tips-small-icon.png' });
-    const edge = await hoverKey(p, '[data-ribbon] [data-tip-id="snap-auto"]');
+    const edge = await hoverKey(p, '[data-ribbon] [data-tip-id="var-snaps"]');
     ok(edge.info && inside(edge.info) && !overlap(edge.info.rect, edge.it.rect), 'tlačítko u pravého okraje: bublina přitažená do okna');
     await p.screenshot({ path: S + 'tips-right-edge.png' });
     await p.setViewportSize({ width: 1430, height: 880 }); await p.waitForTimeout(600);

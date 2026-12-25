@@ -50,14 +50,15 @@ const PAGE = () => {
 /** Obecný výběr v pásu (podle popisku, aria-label…), který na liště není: totéž ve variantách. */
 async function inVariants(loc) {
   const p = loc.page();
-  const sel = loc._selector.replace('[data-ribbon]', '[data-cad-menu]');
+  const esc = async () => ((await p.locator('[data-cad-menu]').count()) ? p.keyboard.press('Escape') : null); // bez nabídky by Esc zrušil výběr
+  const sel = loc._selector.includes('[data-ribbon]') ? loc._selector.replace('[data-ribbon]', '[data-cad-menu]') : `[data-cad-menu] >> ${loc._selector}`;
   for (const key of await p.locator('[data-ribbon] [data-variants-open]').evaluateAll((l) => l.map((x) => x.getAttribute('data-variants-open')))) {
-    await p.keyboard.press('Escape');
+    await esc();
     await p.locator(`[data-variants-open="${key}"]`).click();
     await p.waitForTimeout(80);
     if (await p.locator(sel).count()) return p.locator(sel).first();
   }
-  await p.keyboard.press('Escape');
+  await esc();
   return null;
 }
 
@@ -78,7 +79,7 @@ function patch(loc) {
         if (!['click', 'tap', 'hover'].includes(m)) await this.page().keyboard.press('Escape');
         return r;
       }
-      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^\[data-ribbon\] ?(?! *\[data-variants-open)\S/.test(this._selector ?? '')) {
+      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^(\[data-ribbon\] ?(?! *\[data-variants-open)\S|internal:role=button)/.test(this._selector ?? '')) {
         await this.waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
         const v = (await this.count()) ? null : await inVariants(this);
         if (v) return orig.apply(v, a);
