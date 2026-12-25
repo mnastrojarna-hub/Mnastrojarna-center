@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { startCad } = require('./start.cjs');
+const { browserMB } = require('./perf.cjs');
 
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const DIR = process.env.E2E_BIG_DIR || os.tmpdir();
@@ -43,7 +44,7 @@ const idle = async (p) => {
   return p.waitForFunction(() => { window.__idle = document.querySelector('[data-compute]') ? 0 : (window.__idle || 0) + 1; return window.__idle > 10; }, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
 };
 const done = (p) => p.waitForFunction(() => /zobrazena za|se nepodařilo/.test(document.body.innerText), null, { timeout: 1200000, polling: 100 }).then(() => Date.now());
-const firstImage = (p, id) => p.waitForFunction((n) => { const s = window.__mncadRender?.stats(); return s && s.drawn.full + s.drawn.lod + s.drawn.box > n; }, id, { timeout: 600000, polling: 100 }).then(() => Date.now(), () => NaN);
+const firstImage = (p, id) => p.waitForFunction((n) => { const s = window.__mncadRender?.stats(); return s && s.objects > n; }, id, { timeout: 600000, polling: 100 }).then(() => Date.now(), () => NaN);
 
 async function session(b, dir, view) {
   const ctx = dir ? await chromium.launchPersistentContext(dir, { viewport: view, args: [...ARGS, `--mn-mark=${dir}`] }) : await b.newContext({ viewport: view, hasTouch: view.width < 600, isMobile: view.width < 600 });
@@ -69,25 +70,6 @@ async function enableCache(p) {
   await p.getByRole('button', { name: 'Soubory', exact: true }).click();
   await p.locator('[data-lite-cache]').check();
   await p.keyboard.press('Escape');
-}
-/** paměť všech procesů prohlížeče s daným profilem (MB, PSS = sdílená paměť jen jednou) */
-function browserMB(mark) {
-  const par = new Map();
-  const roots = [];
-  for (const d of fs.readdirSync('/proc')) {
-    if (!/^\d+$/.test(d)) continue;
-    try {
-      par.set(d, (fs.readFileSync(`/proc/${d}/status`, 'latin1').match(/^PPid:\s+(\d+)/m) || [0, '0'])[1]);
-      if (fs.readFileSync(`/proc/${d}/cmdline`, 'latin1').includes(mark)) roots.push(d);
-    } catch { /* proces mezitím skončil */ }
-  }
-  const mine = (d) => { for (let x = d, n = 0; x && n < 20; x = par.get(x), n++) if (roots.includes(x)) return true; return false; };
-  let kb = 0;
-  for (const d of par.keys()) {
-    if (!mine(d)) continue;
-    try { kb += Number((fs.readFileSync(`/proc/${d}/smaps_rollup`, 'utf8').match(/^Pss:\s+(\d+)/m) || [0, 0])[1]); } catch { /* skončil */ }
-  }
-  return Math.round(kb / 1024);
 }
 async function measure(p, name) {
   let peak = 0;

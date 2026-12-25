@@ -352,6 +352,12 @@ export class AsmBatcher {
     tmp.mats = this.mats; // stejné materiály jako skutečné dávky
     tmp.update([it], { display: "shadedEdges", clipping: [] });
     tmp.boxMesh();
+    // díl kreslený zvlášť (malá sestava, první načtené díly, vybraný díl): stejná nastavení jako materiály ve viewport.tsx
+    const solo = (this.solos ??= [
+      new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.45, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true }),
+    ]);
+    tmp.group.add(new THREE.Mesh(g, solo[0]), new THREE.LineSegments(e, solo[1]));
     try {
       await renderer.compileAsync(tmp.group, camera, scene);
     } finally {
@@ -360,6 +366,9 @@ export class AsmBatcher {
       e.dispose();
     }
   }
+
+  /** drží přeložené shadery dílů kreslených zvlášť po celou dobu okna */
+  private solos: THREE.Material[] | null = null;
 
   /** jedna `InstancedMesh` jednotkových kvádrů pro díly kreslené obálkou; vzniká až při první potřebě, jen roste */
   private boxMesh(): THREE.InstancedMesh | null {
@@ -517,5 +526,7 @@ export class AsmBatcher {
     this.clear();
     for (const m of this.mats.values()) m.dispose();
     this.mats.clear();
+    for (const m of this.solos ?? []) m.dispose();
+    this.solos = null;
   }
 }

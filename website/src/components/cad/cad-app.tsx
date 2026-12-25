@@ -1731,12 +1731,13 @@ export function CadApp() {
     let tmr: ReturnType<typeof setTimeout> | null = null;
     let first = true;
     let gap = 300;
+    const maxGap = leaves.length > 1500 ? 5000 : 1500; // střední sestava přibývá průběžně i na pomalé kartě
     const bump = () => {
       tmr = null;
       const t0 = performance.now();
       setAsmVer((v) => v + 1);
       // doba překreslení včetně vykreslení snímku (efekt 3D okna běží až po překreslení Reactu)
-      requestAnimationFrame(() => setTimeout(() => void (gap = Math.min(5000, Math.max(300, (performance.now() - t0) * 5))), 0));
+      requestAnimationFrame(() => setTimeout(() => void (gap = Math.min(maxGap, Math.max(300, (performance.now() - t0) * 5))), 0));
     };
     loadAsmParts(need, (res) => {
       for (const r of res) asmCache.current.set(r.key, r.result);
