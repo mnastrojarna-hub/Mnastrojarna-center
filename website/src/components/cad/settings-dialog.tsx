@@ -3,6 +3,9 @@
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
+import { LiteCacheSetting } from "./w26vykon-light";
+import { PerfSampleSetting } from "./w26vykon-sample";
+import { wipeLite } from "@/cad/w26vykon/lite-idb";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
@@ -198,6 +201,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               <Toggle label={tr("Navigační krychle (ViewCube)")} checked={draft.showViewCube} onChange={(v) => set("showViewCube", v)} />
               <Toggle label={tr("Osový kříž vlevo dole")} checked={draft.showTriad} onChange={(v) => set("showTriad", v)} />
               <Toggle label={tr("Informační štítky (rozměry, hmotnost)")} checked={draft.showChips} onChange={(v) => set("showChips", v)} />
+              <PerfSampleSetting />
             </>
           )}
 
@@ -453,6 +457,7 @@ function StorageSettings() {
   const wipe = async () => {
     if (!(await askConfirm(tr("Smazat všechny dokumenty uložené v tomto prohlížeči? Nastavení zůstane."), { danger: true }))) return;
     wipeStoredDocuments();
+    void wipeLite(); // i mezipaměť zobrazovacích sítí (vlna 26, A1)
     setMsg(tr("Uložené dokumenty byly smazány."));
     notifyVault();
   };
@@ -504,6 +509,7 @@ function StorageSettings() {
         </div>
       )}
       {msg && <p className="text-[12px] text-[#1f2933]">{msg}</p>}
+      <LiteCacheSetting />
     </div>
   );
 }

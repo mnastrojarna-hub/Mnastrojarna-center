@@ -118,6 +118,10 @@ export function alignFaces(placement: Placement, local: { origin: Vec3; normal: 
 
 /** Rychlý hash obsahu zdroje – stejné díly sdílí síť (instancování) a sčítají se v kusovníku. */
 export function sourceKey(s: ComponentSource, depth = 0): string {
+  // vlna 26 (A3): opakovaný díl ze souboru (30 000 výskytů šroubu) má stejný odkaz na data – otisk se počítá jen jednou
+  const memo = s.kind === "file" && s.data.startsWith("mnblob:") ? `${s.format}|${s.data}` : null;
+  const known = memo ? fileKeys.get(memo) : undefined;
+  if (known) return known;
   const str =
     s.kind === "part"
       ? JSON.stringify({ f: s.doc.features, v: s.doc.variables, b: s.doc.bindings, c: s.doc.activeConfig, cf: s.doc.configs })
@@ -127,8 +131,11 @@ export function sourceKey(s: ComponentSource, depth = 0): string {
           : "asm:" + JSON.stringify((s.doc.components ?? []).map((c) => [sourceKey(c.source, depth + 1), c.placement, c.hidden ? 1 : 0, ...(c.spring?.length != null ? [c.spring.length, c.spring.offset ?? 0] : [])]))
         : `${s.format}:${s.data.length}:${s.data.slice(0, 2048)}:${s.data.slice(-2048)}`;
   const [h1, h2] = hashPair(str);
-  return h1.toString(36) + h2.toString(36) + str.length.toString(36);
+  const key = h1.toString(36) + h2.toString(36) + str.length.toString(36);
+  if (memo) fileKeys.set(memo, key);
+  return key;
 }
+const fileKeys = new Map<string, string>();
 
 /** dvojice 32bitových otisků řetězce (FNV) – jediné hashování klíčů obsahu: `sourceKey` i krátká revize modelu (engine/result-key.ts) */
 export function hashPair(str: string): [number, number] {

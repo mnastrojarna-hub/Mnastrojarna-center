@@ -20,3 +20,9 @@ const webWorker: KernelTransport = {
 };
 
 export const cad = makeKernelClient(webWorker);
+
+/**
+ * Pomocné jádro (další Web Worker) pro paralelní sítě dílů velké sestavy při otevírání (import-watch.ts `loadAsmParts`).
+ * Po načtení se ukončí (`shutdown`) – paměť WASM se uvolní; tělesa dílů si hlavní jádro postaví samo až při potřebě.
+ */
+export const makeMeshHelper = () => makeKernelClient(webWorker);

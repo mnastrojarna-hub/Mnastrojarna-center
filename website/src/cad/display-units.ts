@@ -30,7 +30,15 @@ export const lenToDisplay = (mm: number, u: DisplayUnits = cur) => Math.round((m
 /** číslo zadané v zobrazené jednotce → mm */
 export const lenFromDisplay = (v: number, u: DisplayUnits = cur) => v * lenScale(u);
 
-const fmtNum = (v: number, d: number, locale?: string) => (locale ? v.toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: d }) : String(Math.round(v * 10 ** d) / 10 ** d + 0));
+// vlna 26 (A6): formátovač se staví jednou na jazyk a počet míst – `toLocaleString` s volbami ho stavěl při každém čísle
+const nfs = new Map<string, Intl.NumberFormat>();
+const nf = (locale: string, d: number) => {
+  const k = `${locale}|${d}`;
+  let f = nfs.get(k);
+  if (!f) nfs.set(k, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: d })));
+  return f;
+};
+const fmtNum = (v: number, d: number, locale?: string) => (locale ? nf(locale, d).format(v) : String(Math.round(v * 10 ** d) / 10 ** d + 0));
 /** délka pro zobrazení: v jednotce z nastavení, s jejími desetinnými místy, se značkou (`unit=false` bez značky) */
 export function lenText(mm: number, opts: { unit?: boolean; locale?: string } = {}, u: DisplayUnits = cur): string {
   const s = fmtNum(mm / lenScale(u), u.decimals, opts.locale);

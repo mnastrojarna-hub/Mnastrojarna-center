@@ -47,7 +47,7 @@ import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
-import { embedBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
+import { blobsPending, docBlobRefs, embedBlobs, ensureBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
 import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
@@ -106,6 +106,7 @@ import { cvGizmoProps, setSurfOverlay, useSurfState, type SurfOverlay } from "./
 import { ClashPanel } from "./clash-panel";
 import { showSurfResult } from "./surf-a-host";
 import { SurfAnalysisPanel } from "./ext/surface-a-ui";
+import { setPerfHost } from "./w26vykon-sample";
 import { SettingsDialog, SHORTCUT_LABELS } from "./settings-dialog";
 import { AgentConsole } from "./agent-console";
 import { JobMenuHost, jobFileMenu, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
@@ -118,6 +119,8 @@ import { docBefore } from "./entity-multi-pick";
 import type { EntityInfo, EntRef, MeasureResult, ShapeSrc } from "@/cad/inspect";
 import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4, subassemblyPick, treeSelAfterPick } from "./asm-flatten";
 import { measureApi } from "./agent-measure-run";
+import { cancelOpen } from "@/cad/w26vykon/open-progress";
+import { LightInfo, lightMenu } from "./w26vykon-light";
 import { AsmProps, AsmTree, BomTable, MoldWizard, matePrompt, mateSelection, type PendingMate } from "./asm-panel";
 import { bomNotesOf, partDrawingsNote } from "./asm-supply";
 import { bomPartInfo } from "@/cad/bom-model";
@@ -191,7 +194,7 @@ import { SketchDxfImportDialog, pickDxfFile } from "./sketch-dxf-import";
 import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
 import { SectionControls, defaultSection, sectionItems } from "./section-panel";
 import { ViewportBoundary, ViewportFallback } from "./viewport-fallback";
-import { Viewport, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
+import { Viewport, warmGeo, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
 // vlna 24 kolo 5 (K13): živý sdílený odkaz – relace, plovoucí panel, kurzory ostatních
 import { useLive } from "./live/use-live";
 import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
@@ -1224,11 +1227,15 @@ export function CadApp() {
 
   // ---------- načtení / autosave ----------
   useEffect(() => {
-    cad.setLang(getLang()); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
-    cad.init().then(
-      () => setCore("ready"),
-      () => setCore("error"),
-    );
+    void cad.setLang(getLang()).catch(() => undefined); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
+    // vlna 26 (A9): Zrušit u souboru otevřeného dřív, než jádro naběhlo, ukončí i start jádra – spustí se znovu, není to chyba
+    // načtení (dřív aplikace zůstala na „CAD jádro se nepodařilo načíst“ až do obnovení stránky)
+    const startCore = (): void =>
+      void cad.init().then(
+        () => setCore("ready"),
+        (e) => (isCancelled(e) ? startCore() : setCore("error")),
+      );
+    startCore();
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
@@ -1421,6 +1428,7 @@ export function CadApp() {
           return btoa(b);
         };
         if (format === "mncad") {
+          await ensureBlobs();
           const lost = missingBlobFiles(d);
           const p = projectJson(d); // revize modelu v souboru (vlna 22, bod 12)
           const u8 = new TextEncoder().encode(p.json);
@@ -1542,7 +1550,7 @@ export function CadApp() {
     if (p.kind === "asm" && !e) return;
     pendingImport.current = null;
     if (e && !isCancelled(e)) reportGuiAction({ action: "import", format: p.name, phase: "nacteni" });
-    if (e) return isCancelled(e) ? flash(tr("Otevírání souboru {0} zrušeno.", p.name)) : setNotice({ title: tr("Soubor {0} se nepodařilo otevřít", p.name), body: (e as Error).message });
+    if (e) return isCancelled(e) ? flash(p.kind === "asm" ? tr("Otevírání souboru {0} zrušeno – načtené díly zůstaly, zbytek načtete tlačítkem „Načíst zbývající“ nad stromem sestavy.", p.name) : tr("Otevírání souboru {0} zrušeno.", p.name)) : setNotice({ title: tr("Soubor {0} se nepodařilo otevřít", p.name), body: (e as Error).message });
     const out = partImportOutcome(res!, p);
     if (!out.ok) reportGuiAction({ action: "import", format: p.name, phase: "vysledek" });
     if (!out.ok) return setNotice({ title: out.title, body: out.body });
@@ -1652,17 +1660,25 @@ export function CadApp() {
    */
   const waitOutputs = async (what: string): Promise<boolean> => {
     flushPending(what);
-    return outputGate.wait(what, () => appRuns.busy() || buildBusy(), async () => {
+    const ok = await outputGate.wait(what, () => appRuns.busy() || buildBusy(), async () => {
       await appRuns.idle();
       await buildIdle();
     });
+    // vlna 26 (A1): sestava otevřená z mezipaměti – uložení a sdílení potřebují i data dílů, která se dotahují na pozadí
+    if (ok && blobsPending(docBlobRefs(histRef.current.present))) {
+      flash(tr("Dotahuji data dílů ze souboru – {0} proběhne hned potom.", what));
+      await ensureBlobs();
+    }
+    return ok;
   };
   const waitOutputsRef = useRef(waitOutputs);
   waitOutputsRef.current = waitOutputs;
   /** tlačítko Zrušit u běžícího výpočtu: ukončí jádro; co se stane s dokumentem, řeší ten, kdo výpočet spustil */
   const cancelCompute = useCallback(() => {
     const wasBuild = inflight.current;
-    if (!cad.cancel()) return;
+    // vlna 26 (A9): Zrušit u otevírání sestavy ukončí i pomocná jádra a čtení z mezipaměti
+    const wasOpen = cancelOpen();
+    if (!cad.cancel() && !wasOpen) return;
     // výpočet spuštěný jinde než stavbou modelu (export, výkres, kolize): jádro přišlo o těleso → připravit ho znovu
     if (!wasBuild) setTimeout(() => restoreKernelRef.current(), 200);
   }, []);
@@ -1726,6 +1742,11 @@ export function CadApp() {
   const asmWeld = useAsmWeld({ doc, isAsm, run: (t) => runAgentRef.current(t).then(String), flash: (t) => flash(t) });
   // ztracená reference vazby (vlna 22, bod 20): nový výběr plochy klikem v modelu nebo ze seznamu ploch (mate-repick.tsx)
   const repick = useMateRepick({ doc, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, entRows: async (leaf, ent) => (await import("@/cad/asm-agent")).compEnts(histRef.current.present, leaf, ent, asmEnvRef.current()), entInfo: (k, i, e) => cad.mateEnt(k, i, e), geo: mateGeo.current, apply: (d) => { commit(d); void resolveMates(d); }, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
+  // vlna 26 (kap. 5): „Změřit výkon“ v Nastavení → Zobrazení pracuje s otevřenou sestavou
+  useEffect(() => {
+    setPerfHost({ view: () => vp.current, run: (t) => runAgentRef.current(t), asm: () => (isAsm && leaves.length ? { parts: new Set(leaves.map((l) => l.key)).size, instances: leaves.length } : null) });
+    return () => setPerfHost(null);
+  }, [isAsm, leaves]);
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
   useEffect(() => {
     if (core !== "ready" || !isAsm) return;
@@ -1734,16 +1755,39 @@ export function CadApp() {
     if (!need.size) return;
     setAsmLoading((n) => n + 1);
     // po dávkách: obraz se objeví po první dávce a přibývá (velké sestavy STEP)
+    // kolo 17f: překreslení sestavy nejvýš ~3× za sekundu (dávky dílů z více jader by jinak překreslovaly celé okno pořád)
+    // u obří sestavy (tisíce komponent) trvá jedno překreslení i stovky ms – interval se pak prodlouží na 5× jeho dobu,
+    // aby hlavní vlákno při načítání většinu času zůstalo volné (strom, posun, zrušení)
+    let tmr: ReturnType<typeof setTimeout> | null = null;
+    let first = true;
+    let gap = 300;
+    const maxGap = leaves.length > 1500 ? 5000 : 1500; // střední sestava přibývá průběžně i na pomalé kartě
+    const bump = () => {
+      tmr = null;
+      const t0 = performance.now();
+      setAsmVer((v) => v + 1);
+      // doba překreslení včetně vykreslení snímku (efekt 3D okna běží až po překreslení Reactu)
+      requestAnimationFrame(() => setTimeout(() => void (gap = Math.min(maxGap, Math.max(300, (performance.now() - t0) * 5))), 0));
+    };
     loadAsmParts(need, (res) => {
       for (const r of res) asmCache.current.set(r.key, r.result);
-      setAsmVer((v) => v + 1);
-    })
+      if (first) {
+        first = false;
+        bump();
+      } else tmr ??= setTimeout(bump, gap);
+    }, warmGeo)
       .catch((e) => {
         flash((e as Error).message);
         reportGuiError("open.asm-parts", e);
         settleImportRef.current(null, null, e);
       })
-      .finally(() => setAsmLoading((n) => n - 1));
+      .finally(() => {
+        if (tmr) {
+          clearTimeout(tmr);
+          bump();
+        }
+        setAsmLoading((n) => n - 1);
+      });
   }, [leaves, core, isAsm, asmReload]);
   // otevřená sestava: všechny díly načtené → ohlásit výsledek (úspěch / díly, které se nenačetly)
   useEffect(() => {
@@ -1905,7 +1949,16 @@ export function CadApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [asmVer],
   );
-  const bom = useMemo(() => (isAsm ? bomOf(doc, bomFlat, asmPartInfo) : []), [isAsm, doc, asmPartInfo, bomFlat]);
+  // kolo 17f: kusovník velké sestavy stojí stovky ms – během postupného načítání dílů se nepřepočítává při každé dávce
+  // (zůstane poslední, dopočítá se po načtení); hlavní vlákno tak při otevření nezamrzá
+  const bomLive = asmLoading === 0;
+  const bomPrev = useRef<ReturnType<typeof bomOf>>([]);
+  const bom = useMemo(() => {
+    if (!isAsm) return (bomPrev.current = []);
+    if (!bomLive && bomPrev.current.length) return bomPrev.current;
+    return (bomPrev.current = bomOf(doc, bomFlat, asmPartInfo));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAsm, doc, asmPartInfo, bomFlat, bomLive]);
 
   const setComp = (id: string, patch: Partial<AsmComponent>) => commit({ ...doc, components: (doc.components ?? []).map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   const insertComponent = (c0: AsmComponent) => {
@@ -1976,6 +2029,7 @@ export function CadApp() {
         ] as RMenuEntry[])
       : [{ id: "edit", label: tr("Upravit díl (v kontextu)"), icon: "edit" as const, disabled: c.source.kind !== "part", onClick: () => editPartInContext(c) }]),
     ...(c.source.kind === "file" ? [{ id: "openPart", label: tr("Otevřít jako díl (přesné těleso k modelování)"), icon: "edit" as const, onClick: () => openDocInTab(fileComponentAsPart(c)!) }] : []),
+    ...lightMenu(c, flash),
     { id: "hide", label: c.hidden ? tr("Zobrazit") : tr("Skrýt"), icon: "eye", onClick: () => setComp(c.id, { hidden: !c.hidden }) },
     { id: "iso", label: tr("Izolovat (skrýt ostatní)"), icon: "eye", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: x.id !== c.id })) }) },
     { id: "all", label: tr("Zobrazit vše"), icon: "eye", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: false })) }) },
@@ -2320,6 +2374,7 @@ export function CadApp() {
   const balloonItems = useMemo(() => {
     if (!isAsm) return undefined;
     const out: { pos: number; name: string; bbox: [Vec3, Vec3]; boxes?: [Vec3, Vec3][] }[] = [];
+    const leafIdx = new Map(leaves.map((l, i) => [l, i] as const));
     const grow = (bb: [Vec3, Vec3] | null, w: Vec3): [Vec3, Vec3] => {
       if (!bb) return [[...w] as Vec3, [...w] as Vec3];
       for (let k = 0; k < 3; k++) {
@@ -2328,12 +2383,20 @@ export function CadApp() {
       }
       return bb;
     };
+    // listy podle komponenty nejvyšší úrovně (dřív řádky × listy × includes – u velké sestavy stovky ms při každé dávce)
+    const byTop = new Map<string, typeof leaves>();
+    for (const l of leaves) {
+      if (l.hidden) continue;
+      const a = byTop.get(l.topId);
+      if (a) a.push(l);
+      else byTop.set(l.topId, [l]);
+    }
     for (const r of bom) {
       let bb: [Vec3, Vec3] | null = null;
       // obálky jednotlivých výskytů – kotva odkazové čáry pozice na prvním (vlna 22, bod 17)
       const per = new Map<string, [Vec3, Vec3]>();
-      for (const l of leaves) {
-        if (!r.ids.includes(l.topId) || l.hidden) continue;
+      const mine = [...new Set(r.ids)].flatMap((id) => byTop.get(id) ?? []).sort((a, b) => leafIdx.get(a)! - leafIdx.get(b)!);
+      for (const l of mine) {
         const m = asmCache.current.get(l.key)?.metrics?.bbox;
         if (!m) continue;
         const pl = matrixToPlacement(l.matrix);
@@ -3615,6 +3678,7 @@ export function CadApp() {
       return;
     }
     flash(tr("Načítám {0}…", file.name));
+    const openedAt = Date.now(); // doba otevření včetně čtení souboru a struktury sestavy
     try {
       const res = await prepareImport(file);
       if (res.kind === "unsupported" && res.title) reportGuiAction({ action: "import", format: file.name, phase: "nacteni" }); // poškozený soubor (ne nepodporovaný formát)
@@ -3623,7 +3687,7 @@ export function CadApp() {
         // velká sestava STEP: sestava komponent (díly se čtou zvlášť a postupně); v otevřené sestavě jako podsestava
         if (toAsm) insertComponent(subassemblyComponent(res.doc));
         else openDocInTab(res.doc);
-        pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "asm", bytes: file.size };
+        pendingImport.current = { docId: docId.current, name: file.name, t0: openedAt, kind: "asm", bytes: file.size };
         flash(res.note);
         track("cad_import", { format: "step-asm" });
         return;
@@ -4912,6 +4976,7 @@ export function CadApp() {
             {isAsm ? (
               <>
               {repick.panel}
+              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : leaves.filter((l) => !asmCache.current.has(l.key)).length} onResume={() => setAsmReload((n) => n + 1)} />
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (

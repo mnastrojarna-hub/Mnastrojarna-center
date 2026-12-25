@@ -16,7 +16,7 @@ import { sourceKey } from "../assembly";
 import { docSupply, docSupplyLine, makeIncomplete, supplyOf } from "../bom-model";
 import { makeIncompleteText } from "../drawing-openpoints";
 import { modelId } from "../doc-outputs";
-import { embedBlobs, missingBlobFiles } from "../blobs";
+import { embedBlobs, ensureBlobs, missingBlobFiles } from "../blobs";
 import { docHasContent } from "../draft/doc";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { getLang, tr } from "../i18n";
@@ -584,6 +584,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   const base = d.name.trim() || "model";
   const write = (name: string, mime: string, data: Uint8Array, format: string) => host.files.write({ name, mime, data, doc: d.name, format });
   if (fmt === "mncad") {
+    await ensureBlobs(); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
     const p = projectFile(d, "");
     const f = await write(`${base}.mncad`, OUT_MIME.mncad, p.data, "mncad");
     f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)

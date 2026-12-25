@@ -6,6 +6,7 @@
  * a stopa bodu komponenty. Výsledek = tabulka poloh a natočení po krocích (CSV).
  * Čisté funkce bez jádra (geometrii ploch dodá volající jako v řešiči vazeb).
  */
+import { yielder } from "./yield-main";
 import type { InterferenceStats } from "./asm-kernel";
 import { clashCsvCell, leafLabel, motionClashSummary } from "./clash-report";
 import { isFault, type MaybeClassified } from "./clash-rules";
@@ -730,11 +731,14 @@ export async function runMotion(
       unguided.set(root, u);
     }
   };
+  // kolo 17f: řešič vazeb běží v prohlížeči na hlavním vlákně – po krocích předá řízení (překreslení, ukazatel průběhu, Zrušit)
+  const breathe = yielder();
   // časová osa: rovnoměrné kroky + zlomy a krajní polohy pohonů, které mezi ně padnou (N22-02) – zdvih pak nezávisí na počtu kroků
   const times = motionTimes(n, duration, [...motors.filter((x) => !x.mo.phase).flatMap((x) => (x.prof.back ? [x.prof.duration / 2] : x.prof.keys.map((q) => q.t))), ...(opts.extremes ?? [])]);
   const N = times.length - 1;
   const states: { t: number; state: Map<string, number> }[] = [];
   for (let k = 0; k <= N; k++) {
+    await breathe();
     if (opts.cancel?.()) break;
     const t = times[k].t;
     const frac = times[k].k === null ? undefined : { k: times[k].k!, n };

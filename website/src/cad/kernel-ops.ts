@@ -19,7 +19,7 @@ import { makeSmartDrawing } from "./drawing-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
-import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { dropPart, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -41,6 +41,7 @@ import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
 import { isSpringExt } from "./springs/registry";
 import { drawingGearTables } from "./gears/data";
+import { simplifyMesh } from "./w26vykon/mesh-lod";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
 import { memoryFailure } from "./w25step19/kernel-memory";
@@ -113,6 +114,9 @@ function reply<K extends KernelReqOp>(post: KernelPost, m: { id: number; op: K }
   post(at === undefined ? { id: m.id, ok: true, result } : { id: m.id, ok: true, result, at }, transfer);
 }
 
+/** do kolika bajtů dílů si jádro po rozdělení sestavy STEP nechá jejich data */
+export const KEEP_SPLIT = 64 * 1048576;
+
 /**
  * Obslouží jeden požadavek a odpověď (průběh, výsledek, chybu) pošle přes `post`. Data importů (`blobs`) se uloží před
  * výpočtem. Pád WASM se zapamatuje: další požadavky se odmítnou s `fatal`, dokud klient nespustí novou instanci.
@@ -125,6 +129,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
   try {
     await init();
+    asmOpBegin(); // díly sestavy použité touto operací se do jejího konce z mezipaměti nevyřadí (GW-01)
     switch (m.op) {
       case "init":
         reply(post, m, undefined);
@@ -205,15 +210,25 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           break;
         }
         perfMark("kernel.step.split", Date.now() - t0, { index: split.ms.index, tree: split.ms.tree, extract: split.ms.extract, parts: split.parts.length, instances: split.leafInstances });
+        // kolo 17f: celý soubor už není potřeba (díly jsou samostatné kopie) – uvolnit ho dřív, než vzniknou kopie pro UI
+        // (u souborů o stovkách MB to snižuje špičku paměti workeru o velikost souboru)
+        (m as { bytes: Uint8Array | null }).bytes = null;
         const t: Transferable[] = [];
+        // vlna 26 (B2): data velké sestavy si jádro nenechává (byla by v paměti dvakrát) – klient je pošle zpět jen s díly, které
+        // hlavní jádro opravdu staví
+        const kept = split.parts.reduce((s, p) => s + p.bytes.length, 0) <= KEEP_SPLIT;
         const parts = split.parts.map((p) => {
           const id = blobId(p.bytes);
-          putBlobAs(id, p.bytes);
+          if (!kept && p.bytes.byteLength === p.bytes.buffer.byteLength) {
+            t.push(p.bytes.buffer as ArrayBuffer);
+            return { ...p, id };
+          }
+          if (kept) putBlobAs(id, p.bytes);
           const copy = p.bytes.slice();
           t.push(copy.buffer);
           return { ...p, id, bytes: copy };
         });
-        reply(post, m, { ...split, parts }, t);
+        reply(post, m, { ...split, parts, ...(kept ? {} : { kept }) }, t);
         break;
       }
       case "asmParts": {
@@ -232,13 +247,29 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
             }
           }
           const res = { ...e.result, mesh: e.result.mesh ? copyMesh(e.result.mesh) : null, vertices: e.result.vertices?.slice() };
+          if (m.lod && res.mesh) {
+            const lod = simplifyMesh(res.mesh);
+            if (lod) {
+              res.mesh.lod = lod;
+              t.push(lod.vertices.buffer, lod.normals.buffer, lod.triangles.buffer);
+            }
+          }
           if (res.mesh) t.push(res.mesh.vertices.buffer, res.mesh.normals.buffer, res.mesh.triangles.buffer, res.mesh.faceGroups.buffer, res.mesh.lines.buffer, res.mesh.edgeGroups.buffer);
           out.push({ key: p.key, result: res });
+          if (m.drop) dropPart(p.key, p.source);
         }
         reply(post, m, out, t, Date.now());
         break;
       }
+      case "asmKnow":
+        for (const p of m.parts) knowSource(p.key, p.source);
+        reply(post, m, true);
+        break;
+      case "asmBodies":
+        reply(post, m, m.keys.filter((k) => !!cachedBody(k)));
+        break;
       case "asmFace": {
+        await ensureBody(m.key);
         const b = cachedBody(m.key);
         reply(post, m, b ? faceInfo(b, m.index) : null);
         break;
@@ -311,6 +342,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "inspect": {
+        if (m.src.kind === "comp") await ensureBody(m.src.key);
         const sh = shapeFor(m.src, body, cachedBody);
         if (!sh) throw new Error(tr("Těleso není k dispozici."));
         const info = entityInfo(sh, m.ref, m.density);
@@ -332,6 +364,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "measureEnt": {
+        if (m.a.src.kind === "comp") await ensureBody(m.a.src.key);
+        if (m.b?.src.kind === "comp") await ensureBody(m.b.src.key);
         const sa = shapeFor(m.a.src, body, cachedBody);
         const sb = m.b ? shapeFor(m.b.src, body, cachedBody) : null;
         if (!sa) throw new Error(tr("Těleso není k dispozici."));
@@ -405,13 +439,16 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "mateFace":
+        await ensureBody(m.key);
         reply(post, m, mateFaceInfo(m.key, m.index));
         break;
       case "mateEnt":
         // hrana / vrchol / jemná síť plochy pro pokročilé vazby sestavy (Dráha, Shodně, Vačka)
+        await ensureBody(m.key);
         reply(post, m, m.ent === "edge" ? mateEdgeInfo(m.key, m.index) : m.ent === "vertex" ? mateVertexInfo(m.key, m.index) : mateFaceMesh(m.key, m.index));
         break;
       case "cylFace":
+        await ensureBody(m.key);
         reply(post, m, findCylFace(m.key, m.radius));
         break;
       case "export": {
