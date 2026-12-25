@@ -242,6 +242,8 @@ const WORDS = {
   sStandard: ["normálie", "standard", "norm"],
   sBuy: ["nakupovaný", "buy", "kauf"],
   sAuto: ["auto", "auto", "auto"],
+  supplyRev: ["revize", "revision", "revision"],
+  supplyLink: ["odkaz", "link", "link"],
   catalog: ["katalog", "catalog", "katalog"],
   vendor: ["výrobce", "vendor", "hersteller"],
   size: ["rozměr", "size", "größe"],
@@ -1805,7 +1807,7 @@ function emitDocMeta(c: Ctx, doc: CadDoc) {
   if (doc.supply && doc.kind !== "assembly") {
     const sp = doc.supply;
     const parts = [`${c.w("supplyPart")} ${c.w(sp.kind === "make" ? "sMake" : sp.kind === "standard" ? "sStandard" : sp.kind === "buy" ? "sBuy" : "sAuto")}`];
-    for (const [k, v] of [["catalog", sp.catalog], ["vendor", sp.vendor], ["size", sp.size], ["grade", sp.grade]] as const) {
+    for (const [k, v] of [["catalog", sp.catalog], ["vendor", sp.vendor], ["size", sp.size], ["grade", sp.grade], ["supplyRev", sp.rev], ["supplyLink", sp.link]] as const) {
       if (!v) continue;
       const q = scriptQuote(v, true);
       if (q) parts.push(`${c.w(k)} ${q}`);
@@ -2153,6 +2155,8 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
       qv("vendor", sp.vendor);
       qv("size", sp.size);
       qv("grade", sp.grade);
+      qv("supplyRev", sp.rev);
+      qv("supplyLink", sp.link);
     }
     if (cp.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cp.color)) patch.push(`${c.w("color")} ${cp.color.toLowerCase()}`);
     if (cp.hidden) patch.push(c.w("hide"));

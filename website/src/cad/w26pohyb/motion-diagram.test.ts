@@ -8,7 +8,7 @@ import { draftStatusText } from "../draft/status";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runScript } from "../engine/run";
 import type { KernelApi } from "../engine/kernel";
-import type { MemoryFileSink } from "../engine/host";
+import type { MemoryFiles } from "../engine/host";
 import { setLang } from "../i18n";
 import { hostOf, realKernel, texts } from "../w26drobnosti/real-run";
 import { diagramSvg, pickChannels, unwrapDeg, valueAt, type Channel } from "./motion-diagram";
@@ -39,7 +39,7 @@ describe("N22-11 diagram kanálů", () => {
     expect(t).toMatch(/Kanály diagramu \(\d+\): .*„Klika RZ“ \[°\]/);
     expect(t).toMatch(/diagram pohybu: kanálů 1, .*úhly rozbalené/);
     expect(t).toMatch(/Klika RZ \[°\]: min -350 .*max 0 /); // směr osy závěsu; bez rozbalení by hodnoty skákaly přes ±180°
-    const f = [...(h.files as MemoryFileSink).files.values()].find((x) => x.name === "Diagram-diagram.svg");
+    const f = [...(h.files as MemoryFiles).files.values()].find((x) => x.file.name === "Diagram-diagram.svg");
     expect(f, t).toBeTruthy();
     expect(new TextDecoder().decode(f!.data)).toMatch(/<polyline data-channel="Klika RZ"/);
     const bad = texts(await runScript(ws, 'pohyb diagram kanály "Rotor"', h)).join("\n");

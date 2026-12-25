@@ -212,6 +212,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "solid.invalid": A("těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); těleso jen z importu = vada ve vstupním souboru (vyžádej opravený soubor nebo díl postav nativně); jinak " + REPORT, "check"),
   "check.invalid": A("těleso není platné: najdi vadný prvek (stav), oprav ho ve stromu; jinak " + REPORT, "check"),
   "compare.mismatch": A("model se liší od reference: oprav prvky podle mapy odchylek (upravit prvek …) a porovnat znovu", "check"),
+  "supply.mismatch": A("nakupovaný díl má jiné připojovací plochy nebo natočení než model dodavatele: ověř revizi a kód výrobku, stáhni správný model, nebo oprav díl; pootočený model otoč v sestavě (sestava komponenta … otočení) a porovnat zopakuj", "check"),
+  "supply.incomplete": A("bez kódu, výrobce, revize a odkazu nejde díl objednat ani dohledat: druh nakupovaný katalog \"…\" výrobce \"…\" revize \"…\" odkaz \"…\" (v sestavě: sestava komponenta \"…\" druh nakupovaný …)", "asm"),
   "compare.inexact": A(INFO, "check"),
   "material.density-assumed": A("hustota je odvozená z označení: zadej třídu materiálu výslovně (materiál ocel / nerez …)", "material"),
   "material.class": A(INFO, "material"),

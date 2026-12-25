@@ -356,6 +356,11 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     // štítek původu výstupů závěru = přehrání deníku jako u `export step` ve skriptu (out-dedupe.ts `proveForOutputs`)
     if (formatsFor(it.doc, p.formats).length) await proveForOutputs(host, ws, it.doc);
     for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mncad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
+      // vlna 26 AU26-09: --all-docs --formats csv = kusovníky sestav; díl kusovník nemá a sadu kvůli tomu neshodí
+      if (fmt === "csv" && it.doc.kind !== "assembly" && targets.some((x) => x.doc.kind === "assembly")) {
+        rb.add(codeEntry("msg.note", { doc: it.doc.name, text: tr("CSV: „{0}“ není sestava, kusovník nemá – vynecháno (kusovníky sestav sady se zapisují)", it.doc.name) }));
+        continue;
+      }
       const t1 = Date.now();
       hooks.opStart(null, `out:${fmt}`);
       try {

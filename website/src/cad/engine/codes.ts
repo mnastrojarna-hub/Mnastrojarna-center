@@ -224,6 +224,9 @@ export const CODES = [
   { code: "solid.invalid", level: "error", key: "konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi" },
   { code: "check.invalid", level: "warn", key: "těleso dílu „{0}“ není platné (BRepCheck) – export STEP a výpočty mohou selhat" },
   { code: "compare.mismatch", level: "warn", key: "model se od reference liší: {0}" },
+  // vlna 26 N22-12: nakupovaný díl proti modelu dodavatele a jeho totožnost
+  { code: "supply.mismatch", level: "warn", key: "nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}" },
+  { code: "supply.incomplete", level: "warn", key: "nakupovanému dílu „{0}“ chybí: {1}" },
   { code: "compare.inexact", level: "note", key: "rozdílová tělesa nejsou spolehlivá (kontrola booleovských operací nesedí o {0} mm³) – shoda podle objemu a mapy odchylek" },
   { code: "material.density-assumed", level: "warn", key: "materiál „{0}“ zadán jen označením – hustota {1} g/cm³ ({2})" },
   { code: "material.class", level: "note", key: "materiál „{0}“ zařazen jako {1}" },
