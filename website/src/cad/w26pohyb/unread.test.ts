@@ -22,7 +22,7 @@ describe("AU26-02 nepřečtený zbytek řádku", () => {
   });
   it("skica: nesrozumitelný zbytek je ✗ s radou, ne tiše zahozený", () => {
     for (const l of ["skica XY: obdélník 40 20, díra 8 v 5 5", "skica XY: obdélník 40 20 99", "kružnice 20 v 10 10 xyzzy", "čára 0 0 10 0 10 10 pokus", "mnohoúhelník 6 30 7", "drážka 40 10 5", "úsečka 0 0 10 0 20 20", "bod 1 2 3", "spline 0 0 10 10 20 0 zkus", "elipsa 30 20 5"])
-      expect(read(l).err, l).toMatch(/nepřečtený zbytek .*středníkem/);
+      expect(read(l).err, l).toMatch(/nepřečten(?:ý zbytek|á čísla) .*středníkem/);
     expect(read("obdélník 60 40 mm").err).toBe("");
   });
   it("ostatní příkazy: slovo i číslo navíc je aspoň ⚠ parse.unused", () => {

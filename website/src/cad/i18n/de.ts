@@ -1291,6 +1291,7 @@ export const DE: Record<string, string> = {
  "{0}: největší hodnota je {1}.": "{0}: größter Wert ist {1}.",
  "{0}: není vybrána hrana.": "{0}: keine Kante gewählt.",
  "{0}: neprovedeno – čekání na dokončení výpočtu bylo zrušeno": "{0}: nicht ausgeführt – das Warten auf das Ende der Berechnung wurde abgebrochen",
+ "{0}: nepřečtená čísla „{1}“ – polohu napište slovem v: obdélník 40 20 v 30 20; další entitu oddělte středníkem": "{0}: ungelesene Zahlen „{1}“ – Lage mit dem Wort bei schreiben: rechteck 40 20 bei 30 20; das nächste Element mit Semikolon trennen",
  "{0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5": "{0}: ungelesener Rest „{1}“ – das nächste Skizzenelement mit Semikolon trennen: rechteck 40 20; kreis 8 bei 5 5",
  "{0}: nevešlo se čistě na list ({1})": "{0}: passte nicht sauber auf das Blatt ({1})",
  "{0}: nevyužitá slova – {1}": "{0}: ungenutzte Wörter – {1}",

@@ -1446,6 +1446,7 @@ export function parseEntity(tokens: string[]): SketchEntity {
   // „střed“ u tvaru kladeného středem jen opakuje výchozí chování (čtverec 50 střed) – je přečtený, s „roh“ si odporuje
   const centred = /^(?:rect|circle|polygon|slot|ellipse)$/.test(t) && !tr0.opts.nums.corner;
   const left = tr0.unused().filter((w) => !/^(?:mm|=|-|–)$/i.test(w) && !(centred && canon(w) === "center"));
+  if (left.length && left.every((w) => /^[+-]?\d+(?:[.,]\d+)?$/.test(w))) throw new Error(tr("{0}: nepřečtená čísla „{1}“ – polohu napište slovem v: obdélník 40 20 v 30 20; další entitu oddělte středníkem", tokens[0], left.join(" ")));
   if (left.length) throw new Error(tr("{0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5", tokens[0], left.join(" ")));
   return ent;
 }
