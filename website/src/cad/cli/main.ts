@@ -227,13 +227,15 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   };
   let ticker: ReturnType<typeof setInterval> | undefined;
   const tick = new (await import("../w25pravda19/timeout-detail")).ProgressTicker(); // kolo 19 (N19-05): fáze, prvek, od posledního posunu
+  const thin = new (await import("../w26vykon/progress-thin")).ProgressThin();
   const runRec = a.verifyOnly ? null : (await import("../w25obejit18/run-record")).runBegin(outDir); // kolo 18 (OB18-09): průběžný zápis běhu
   const onEvent = (e: ThreadEvent) => {
     runRec?.event(e);
     tick.event(e, Date.now());
     if (!a.progress) return;
-    const s = fmtEvent(e);
-    if (s) io.stderr(s);
+    const th = e.t === "progress" ? thin.next(e, Date.now()) : { pct: -1, restSec: null }; // vlna 26 (A9): tisíce dílů = řádek za sekundu
+    const s = th && fmtEvent(e);
+    if (s && th) io.stderr(s + (th.pct < 0 ? "" : ` · ${th.pct} %`) + (th.restSec === null ? "" : ` · ${tr("zbývá ~{0} s", th.restSec)}`));
   };
   const mb19 = (await import("../w25vykres19/mem-budget")).effectiveMaxMem(a.maxMem); // kolo 19 (N19-04): mez pod pamětí stroje
   if (mb19.note) io.stderr(mb19.note);

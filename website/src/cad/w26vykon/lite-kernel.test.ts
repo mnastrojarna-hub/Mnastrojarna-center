@@ -124,4 +124,16 @@ describe("pomocné jádro nedrží hotové díly (A8)", () => {
       expect(!!got.find((m) => m.op === "asmParts")!.blobs).toBe(kept === false);
     }
   });
+
+  it("jádro ve vlákně (CLI): průběh dílů chodí během výpočtu, ne až po celé dávce", async () => {
+    const k = makeKernelClient(inProcessTransport({ locateFile: (f) => (f.endsWith(".wasm") ? WASM : f) }));
+    const many = [51, 52, 53, 54].map((s) => ({ key: sourceKey(box(s)), source: box(s) }));
+    const { partCacheStats } = await import("../asm-kernel");
+    const n0 = partCacheStats().builds;
+    const seen: number[] = [];
+    k.onProgress((p) => void (p?.op === "asmParts" && p.phase === "feature" && seen.push(partCacheStats().builds - n0)));
+    await k.asmParts(many);
+    // průběh k-tého dílu dorazí dřív, než je postavený (dřív až po všech: 4, 4, 4, 4)
+    expect(seen.slice(0, 4)).toEqual([0, 1, 2, 3]);
+  }, 60_000);
 });
