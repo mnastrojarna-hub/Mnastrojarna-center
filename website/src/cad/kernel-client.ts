@@ -18,7 +18,7 @@ import type { MeasureQuery } from "./measure";
 import type { SurfQuery } from "./surf-query";
 import type { PlaneDef, Ref } from "./refs";
 import type { CadDoc, ComponentSource, ExportFormat, Feature, Vec3 } from "./types";
-import { blobIdOf, blobOf, blobRefsIn, putBlobAs } from "./blobs";
+import { blobIdOf, blobOf, blobRefsIn, blobsPending, ensureBlobs, putBlobAs } from "./blobs";
 import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText } from "./kernel-errors";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
@@ -81,6 +81,44 @@ export function makeKernelClient(t: KernelTransport) {
   let seq = 0;
   /** data importů (otisky), která už má běžící jádro – posílají se jen jednou; nové jádro začíná s prázdnou sadou */
   let sent = new Set<string>();
+  /** vlna 26 (A1/A2): data dílů oznámených jádru bez těles (`asmKnow`) – pošlou se, až je některá operace nad dílem potřebuje */
+  const knownRefs = new Map<string, string[]>();
+  /** zdroje oznámených dílů – nová instance jádra (po pádu / zrušení) je dostane znovu, jinak by je nepostavila */
+  const knownSrc = new Map<string, ComponentSource>();
+  /** klíče dílů, na které se požadavek ptá (vazba, měření, vlastnosti komponenty) */
+  const keyRefs = (v: unknown, out: Set<string>, depth = 0): Set<string> => {
+    if (!knownRefs.size || depth > 4 || !v || typeof v !== "object" || ArrayBuffer.isView(v)) return out;
+    for (const [k, x] of Object.entries(v)) {
+      if (k === "key" && typeof x === "string") for (const r of knownRefs.get(x) ?? []) out.add(r);
+      else if (k !== "doc" && k !== "parts" && x && typeof x === "object") keyRefs(x, out, depth + 1);
+    }
+    return out;
+  };
+  /**
+   * Díly v odlehčeném režimu (A2): zobrazení, výběr, kusovník a obálka jedou jen ze sítě, přesné těleso si jádro postaví, až ho
+   * některá operace potřebuje (vazba, měření, vlastnosti, kolize, export). Stav se po každé takové operaci zeptá jádra.
+   */
+  let light: ReadonlySet<string> = new Set<string>();
+  const lightListeners = new Set<() => void>();
+  const setLight = (next: ReadonlySet<string>) => {
+    if (next.size === light.size && [...next].every((k) => light.has(k))) return;
+    light = next;
+    for (const l of lightListeners) l();
+  };
+  const QUIET: ReadonlySet<string> = new Set(["asmKnow", "asmBodies", "lang", "init", "stepSplit"]);
+  let lightJob = false;
+  /** zeptá se jádra, které z odlehčených dílů už mají těleso */
+  function refreshLight() {
+    if (!light.size || lightJob || !inst) return;
+    lightJob = true;
+    void call({ op: "asmBodies", keys: [...light] })
+      .then((have) => {
+        const set = new Set(have);
+        if (set.size) setLight(new Set([...light].filter((k) => !set.has(k))));
+      })
+      .catch(() => undefined)
+      .finally(() => void (lightJob = false));
+  }
   /** pořadí instance jádra (po pádu / zrušení se spouští nové) */
   let generation = 0;
   const restartListeners = new Set<(reason: string, raw: string) => void>();
@@ -122,7 +160,9 @@ export function makeKernelClient(t: KernelTransport) {
       emitProgress(next ? { op: next.op, phase: "start", index: -1, total: 0, startedAt: Date.now(), featureAt: Date.now() } : null);
     }
     if (m.ok) p.resolve(m.result);
-    else p.reject(new Error(m.error || tr("Chyba CAD jádra.")));
+    if (m.ok && light.size && !QUIET.has(p.op)) refreshLight();
+    if (m.ok) return;
+    p.reject(new Error(m.error || tr("Chyba CAD jádra.")));
   }
 
   function onError(message: string) {
@@ -142,6 +182,10 @@ export function makeKernelClient(t: KernelTransport) {
       generation++;
       // nové jádro (první start nebo po zrušení výpočtu) dostane jazyk rozhraní dřív než první požadavek
       if (getLang() !== "cs") inst.post({ id: ++seq, op: "lang", lang: getLang() });
+      if (knownSrc.size) {
+        inst.post({ id: ++seq, op: "asmKnow", parts: [...knownSrc].map(([key, source]) => ({ key, source })) });
+        setLight(new Set(knownSrc.keys())); // tělesa staré instance zanikla
+      }
     }
     return inst;
   }
@@ -158,24 +202,35 @@ export function makeKernelClient(t: KernelTransport) {
       if (op === "asmParts" && !offset) seriesAt = Date.now();
       const at = op === "asmParts" && offset ? seriesAt || Date.now() : Date.now();
       pending.set(id, { resolve: resolve as (v: unknown) => void, reject, op, at });
-      const wk = w();
-      // data importů, která jádro ještě nemá (odkazy mnblob: v dokumentu) – jen poprvé, další stavby posílají jen odkaz
-      let blobs: Record<string, Uint8Array> | undefined;
-      let bytes = 0;
-      if (!t.sharedBlobs)
-        for (const ref of blobRefsIn(msg)) {
-          const bid = blobIdOf(ref);
-          if (sent.has(bid)) continue;
-          const b = blobOf(ref);
-          if (!b) continue; // chybějící data ohlásí jádro srozumitelnou chybou
-          (blobs ??= {})[bid] = b;
-          bytes += b.length;
-          sent.add(bid);
-        }
-      const tp = performance.now();
-      wk.post((blobs ? { id, ...msg, blobs } : { id, ...msg }) as unknown as KernelEnvelope);
-      const dt = performance.now() - tp;
-      if (bytes || dt > 20) perfMark("ui.postMessage", dt, { op, mb: +(bytes / 1048576).toFixed(2) });
+      if (op === "asmKnow") for (const p of (msg as unknown as { parts: { key: string; source: ComponentSource }[] }).parts) {
+        knownRefs.set(p.key, [...blobRefsIn(p.source)]);
+        knownSrc.set(p.key, p.source);
+      }
+      const refs = t.sharedBlobs && !knownRefs.size ? new Set<string>() : op === "asmKnow" ? new Set<string>() : keyRefs(msg, blobRefsIn(msg));
+      const send = () => {
+        if (!pending.has(id)) return; // mezitím zrušeno
+        const wk = w();
+        // data importů, která jádro ještě nemá (odkazy mnblob: v dokumentu) – jen poprvé, další stavby posílají jen odkaz
+        let blobs: Record<string, Uint8Array> | undefined;
+        let bytes = 0;
+        if (!t.sharedBlobs)
+          for (const ref of refs) {
+            const bid = blobIdOf(ref);
+            if (sent.has(bid)) continue;
+            const b = blobOf(ref);
+            if (!b) continue; // chybějící data ohlásí jádro srozumitelnou chybou
+            (blobs ??= {})[bid] = b;
+            bytes += b.length;
+            sent.add(bid);
+          }
+        const tp = performance.now();
+        wk.post((blobs ? { id, ...msg, blobs } : { id, ...msg }) as unknown as KernelEnvelope);
+        const dt = performance.now() - tp;
+        if (bytes || dt > 20) perfMark("ui.postMessage", dt, { op, mb: +(bytes / 1048576).toFixed(2) });
+      };
+      // sestava otevřená z mezipaměti: data dílů se teprve dotahují – požadavek na ně počká
+      if (blobsPending(refs)) void ensureBlobs(refs).then(send, (e) => { pending.delete(id); reject(e as Error); });
+      else send();
       if (LONG_OPS.has(op) && !lastProgress) emitProgress({ op, phase: "start", index: -1, total: 0, startedAt: at, featureAt: at });
     });
   }
@@ -261,7 +316,17 @@ export function makeKernelClient(t: KernelTransport) {
     },
     asmFace: (key: string, index: number) => call({ op: "asmFace", key, index }),
     /** zdroje dílů postavených v pomocném jádře (paralelní načítání sestavy) – jádro je postaví až při potřebě */
-    asmKnow: (parts: { key: string; source: ComponentSource }[]) => call({ op: "asmKnow", parts }),
+    asmKnow: (parts: { key: string; source: ComponentSource }[]) => {
+      setLight(new Set([...light, ...parts.map((p) => p.key)]));
+      return call({ op: "asmKnow", parts });
+    },
+    /** díly v odlehčeném režimu (klíče obsahu) – jen síť, bez přesného tělesa v jádře */
+    lightParts: (): ReadonlySet<string> => light,
+    /** odběr změn odlehčeného režimu; vrací funkci pro odhlášení */
+    onLight: (fn: () => void) => {
+      lightListeners.add(fn);
+      return () => void lightListeners.delete(fn);
+    },
     /** ukončí instanci jádra (pomocná jádra po načtení sestavy – uvolní paměť WASM); čekající požadavky skončí zrušením */
     shutdown: () => {
       const waiting = [...pending.values()];

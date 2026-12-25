@@ -1,0 +1,70 @@
+/** Vlna 26, A1/A2 se skutečným jádrem: druhé otevření bez OCCT, stav lehký / přesný, obálka ze sítí = obálka z těles. */
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import { sourceKey } from "../assembly";
+import { asmWorldBox } from "../engine/asm-box";
+import { makeKernelClient } from "../kernel-client";
+import { inProcessTransport } from "../kernel-inprocess";
+import { emptyDoc, type BuildResult, type CadDoc, type ComponentSource } from "../types";
+import { fsLiteCache, withLiteCache } from "./lite-fs";
+
+const WASM = fileURLToPath(new URL("../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm", import.meta.url));
+const dir = mkdtempSync(path.join(tmpdir(), "mnlite-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+const box = (s: number): ComponentSource => ({ kind: "part", doc: { ...emptyDoc(`Kostka ${s}`), features: [{ id: `b${s}`, name: "Kvádr", type: "box", size: [s, 2 * s, 3 * s], position: [0, 0, 0], centered: false, mode: "new" }] } as unknown as CadDoc });
+const parts = [10, 20, 30].map((s) => ({ key: sourceKey(box(s)), source: box(s) }));
+const asm: CadDoc = {
+  ...emptyDoc("Sestava"),
+  kind: "assembly",
+  components: parts.map((p, i) => ({ id: `c${i}`, name: `c${i}`, source: p.source, placement: { position: [i * 100, 0, 0], rotation: [0, 0, i === 2 ? 30 : i * 90] } })),
+} as CadDoc;
+
+describe("jádro s mezipamětí teselací", () => {
+  it("druhé otevření díly nestaví; přesné těleso vznikne až při dotazu", async () => {
+    const raw = makeKernelClient(inProcessTransport({ locateFile: (f) => (f.endsWith(".wasm") ? WASM : f) }));
+    let built = 0;
+    const counted = { ...raw, asmParts: (...a: Parameters<typeof raw.asmParts>) => ((built += a[0].length), raw.asmParts(...a)) };
+    const k1 = withLiteCache(counted, fsLiteCache(dir, "v1"));
+    const first = await k1.asmParts(parts);
+    expect(built).toBe(3);
+    expect(readdirSync(dir)).toHaveLength(3);
+    writeFileSync(path.join(dir, "cizi.txt"), "x"); // cizí soubor ve složce úklid nesmaže
+    const exact = (await raw.asmEnvelope(asm)).bbox!;
+
+    const k2 = withLiteCache(counted, fsLiteCache(dir, "v1"));
+    const second = await k2.asmParts(parts);
+    expect(built).toBe(3); // nic se nestavělo
+    expect(second.map((r) => r.result.metrics)).toEqual(first.map((r) => r.result.metrics));
+    expect(second.map((r) => r.result.mesh!.triangles)).toEqual(first.map((r) => r.result.mesh!.triangles));
+
+    // odlehčený režim: obálka ze sítí je u rovinných dílů stejná jako z těles, i u natočeného
+    const cache = new Map<string, BuildResult>(second.map((r) => [r.key, r.result]));
+    const light = new Set(parts.map((p) => p.key));
+    const b = (await asmWorldBox({ asmEnvelope: raw.asmEnvelope, lightParts: () => light }, asm, cache))!;
+    expect(b.approx).toBe(3);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) expect(b.bbox[i][j]).toBeCloseTo(exact[i][j], 3);
+    // bez odlehčených dílů počítá jádro přesně
+    expect((await asmWorldBox({ asmEnvelope: raw.asmEnvelope, lightParts: () => new Set() }, asm, cache))!.approx).toBe(0);
+
+    // změna jednoho dílu: staví se jen on
+    const changed = box(21);
+    await withLiteCache(counted, fsLiteCache(dir, "v1")).asmParts([parts[0], { key: sourceKey(changed), source: changed }, parts[2]]);
+    expect(built).toBe(4);
+    await fsLiteCache(dir, "v1").clear();
+    expect(readdirSync(dir)).toEqual(["cizi.txt"]);
+  }, 120_000);
+
+  it("stav dílu: odlehčený, po přesné operaci přesný; nová instance jádra díl znovu zná", async () => {
+    const k = makeKernelClient(inProcessTransport({ locateFile: (f) => (f.endsWith(".wasm") ? WASM : f) }));
+    // jiné díly než v předchozím testu – mezipaměť těles jádra je ve vlákně společná
+    const other = [41, 42, 43].map((s) => ({ key: sourceKey(box(s)), source: box(s) }));
+    await k.asmKnow(other);
+    expect(k.lightParts().size).toBe(3);
+    expect(await k.mateFace(other[0].key, 0)).toBeTruthy(); // jádro si těleso postavilo samo
+    await expect.poll(() => k.lightParts().has(other[0].key)).toBe(false);
+    expect(k.lightParts().size).toBe(2);
+  }, 120_000);
+});

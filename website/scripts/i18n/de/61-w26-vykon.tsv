@@ -1,0 +1,23 @@
+# vlna 26, stopa výkon: mezipaměť teselací, odlehčený režim, průběh otevření
+Odlehčený díl: zobrazení, výběr a kusovník jedou ze sítě. Přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu.	Vereinfachtes Teil: Anzeige, Auswahl und Stückliste arbeiten mit dem Netz. Der exakte Körper wird beim Messen, Verknüpfen, bei Kollisionen oder Export automatisch geladen.
+odlehčený	vereinfacht
+Nenačtené díly: {0} z {1}.	Nicht geladene Teile: {0} von {1}.
+Načíst zbývající	Restliche laden
+Odlehčený režim: {0} z {1} dílů. Přesné těleso se načte samo, až bude potřeba.	Vereinfachter Modus: {0} von {1} Teilen. Der exakte Körper wird bei Bedarf automatisch geladen.
+Načíst přesné těleso	Exakten Körper laden
+Přesné těleso dílu „{0}“ se nepodařilo načíst: {1}	Der exakte Körper des Teils „{0}“ konnte nicht geladen werden: {1}
+Díl „{0}“ má přesné těleso.	Teil „{0}“ hat seinen exakten Körper.
+Geometrie: odlehčená (síť)	Geometrie: vereinfacht (Netz)
+Geometrie: přesné těleso	Geometrie: exakter Körper
+Načítám…	Wird geladen…
+Načíst přesně	Exakt laden
+Měření, vazby, kolize a export si přesné těleso načtou samy.	Messen, Verknüpfungen, Kollisionen und Export laden den exakten Körper selbst.
+Rychlé znovuotevření velkých sestav	Schnelles Wiederöffnen großer Baugruppen
+Zobrazovací sítě dílů se uloží v tomto prohlížeči, takže stejný soubor STEP se příště otevře mnohem rychleji. Neukládají se názvy ani soubor; data jsou zašifrovaná a otevře je jen ten, kdo má stejný soubor. Vypnutím se smažou.	Die Anzeigenetze der Teile werden in diesem Browser gespeichert, sodass dieselbe STEP-Datei beim nächsten Mal viel schneller öffnet. Weder Namen noch die Datei werden gespeichert; die Daten sind verschlüsselt und lassen sich nur mit derselben Datei öffnen. Beim Ausschalten werden sie gelöscht.
+Uloženo: {0} dílů, {1} MB	Gespeichert: {0} Teile, {1} MB
+Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.	Nächstes Mal schneller: Einstellungen → Dateien → Schnelles Wiederöffnen großer Baugruppen.
+Dotahuji data dílů ze souboru – {0} proběhne hned potom.	Teiledaten werden aus der Datei nachgeladen – {0} folgt direkt danach.
+Otevírání souboru {0} zrušeno – načtené díly zůstaly, zbytek načtete tlačítkem „Načíst zbývající“ nad stromem sestavy.	Öffnen von {0} abgebrochen – geladene Teile bleiben, den Rest laden Sie mit „Restliche laden“ über dem Baugruppenbaum.
+čas od posledního hlášení průběhu – výpočet dál běží	Zeit seit der letzten Fortschrittsmeldung – die Berechnung läuft weiter
+Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]	Vereinfachter Modus: {0} Teile nur aus dem Netz, {1} exakt – der exakte Körper wird beim Messen, Verknüpfen, bei Kollisionen oder Export automatisch geladen [lightweight={0} exact={1}]
+Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat.	Schnelles Wiederöffnen von Baugruppen: --cache DIR (oder MNCAD_CACHE) speichert die Teilenetze in einem Ordner; unveränderte Teile werden beim nächsten Mal nicht neu berechnet. Ohne Angabe wird nichts gespeichert, der Inhalt ist mit dem Datei-Fingerabdruck verschlüsselt, der Ordner kann jederzeit gelöscht werden.

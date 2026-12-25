@@ -1,0 +1,23 @@
+# vlna 26, stopa výkon: mezipaměť teselací, odlehčený režim, průběh otevření
+Odlehčený díl: zobrazení, výběr a kusovník jedou ze sítě. Přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu.	Lightweight part: display, selection and BOM work from the mesh. The exact body loads automatically for measuring, mates, collisions or export.
+odlehčený	lightweight
+Nenačtené díly: {0} z {1}.	Parts not loaded: {0} of {1}.
+Načíst zbývající	Load remaining
+Odlehčený režim: {0} z {1} dílů. Přesné těleso se načte samo, až bude potřeba.	Lightweight mode: {0} of {1} parts. The exact body loads automatically when needed.
+Načíst přesné těleso	Load exact body
+Přesné těleso dílu „{0}“ se nepodařilo načíst: {1}	The exact body of part “{0}” could not be loaded: {1}
+Díl „{0}“ má přesné těleso.	Part “{0}” has its exact body.
+Geometrie: odlehčená (síť)	Geometry: lightweight (mesh)
+Geometrie: přesné těleso	Geometry: exact body
+Načítám…	Loading…
+Načíst přesně	Load exact
+Měření, vazby, kolize a export si přesné těleso načtou samy.	Measuring, mates, collisions and export load the exact body themselves.
+Rychlé znovuotevření velkých sestav	Fast reopening of large assemblies
+Zobrazovací sítě dílů se uloží v tomto prohlížeči, takže stejný soubor STEP se příště otevře mnohem rychleji. Neukládají se názvy ani soubor; data jsou zašifrovaná a otevře je jen ten, kdo má stejný soubor. Vypnutím se smažou.	Display meshes of the parts are stored in this browser, so the same STEP file opens much faster next time. Neither names nor the file are stored; the data is encrypted and can only be opened by someone who has the same file. Turning this off deletes them.
+Uloženo: {0} dílů, {1} MB	Stored: {0} parts, {1} MB
+Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.	Faster next time: Settings → Files → Fast reopening of large assemblies.
+Dotahuji data dílů ze souboru – {0} proběhne hned potom.	Fetching part data from the file – {0} follows right after.
+Otevírání souboru {0} zrušeno – načtené díly zůstaly, zbytek načtete tlačítkem „Načíst zbývající“ nad stromem sestavy.	Opening of {0} cancelled – the loaded parts remain, load the rest with “Load remaining” above the assembly tree.
+čas od posledního hlášení průběhu – výpočet dál běží	time since the last progress report – the computation is still running
+Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]	Lightweight mode: {0} parts from mesh only, {1} exact – the exact body loads automatically for measuring, mates, collisions or export [lightweight={0} exact={1}]
+Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat.	Fast reopening of assemblies: --cache DIR (or MNCAD_CACHE) stores part meshes in a folder; unchanged parts are not computed again next time. Nothing is stored unless requested, the content is encrypted with the file fingerprint, and the folder can be deleted at any time.

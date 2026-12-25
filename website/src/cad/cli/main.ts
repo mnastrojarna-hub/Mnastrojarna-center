@@ -163,6 +163,8 @@ export function finishOutput(o: Outcome & { report: RunReport }, a: Pick<RunArgs
 
 async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const init = jobInit(io, a.lang, guardedShareStore(io.env, a.shareStore)); // dřív než výstupní složka: špatné MNCAD_WASM = kód 3 bez zápisu
+  const cache = a.cache ?? io.env.MNCAD_CACHE?.trim(); // vlna 26 (A1)
+  if (cache) init.cacheDir = path.resolve(io.cwd, cache);
   let script: string;
   let scriptDir: string | null = null;
   try {

@@ -62,6 +62,34 @@ export const blobIdOf = (ref: string) => ref.slice(BLOB_PREFIX.length);
 /** velikost uložených dat v bajtech (diagnostika) */
 export const blobStats = () => ({ count: store.size, bytes: [...store.values()].reduce((s, b) => s + b.length, 0) });
 
+// ---------------- data dotažená později (vlna 26, A1) ----------------
+/**
+ * Sestava otevřená z mezipaměti (w26vykon/lite-cache.ts) se zobrazí bez dělení souboru STEP – data dílů pro přesné operace
+ * se dopočítají na pozadí. Kdo je potřebuje dřív (jádro, uložení .mncad, sdílení), počká na `ensureBlobs()`.
+ */
+let restoring: { ids: Set<string>; run: () => Promise<void>; job: Promise<void> | null }[] = [];
+export function onBlobsLater(ids: Iterable<string>, run: () => Promise<void>): void {
+  restoring.push({ ids: new Set(ids), run, job: null });
+}
+/** Dotáhne chybějící data (všechna, nebo jen potřebná pro `refs`); bez čekajících dat skončí hned. */
+export async function ensureBlobs(refs?: Iterable<string>): Promise<void> {
+  const want = refs ? [...refs].map(blobIdOf).filter((id) => !store.has(id)) : null;
+  for (const r of [...restoring]) {
+    if (want && !want.some((id) => r.ids.has(id))) continue;
+    r.job ??= r.run().finally(() => void (restoring = restoring.filter((x) => x !== r)));
+    await r.job;
+  }
+}
+/** čeká některý z odkazů na data dotažená na pozadí? */
+export const blobsPending = (refs: Iterable<string>): boolean => {
+  if (!restoring.length) return false;
+  for (const x of refs) {
+    const id = blobIdOf(x);
+    if (!store.has(id) && restoring.some((r) => r.ids.has(id))) return true;
+  }
+  return false;
+};
+
 /** Chybějící data importu (dokument z automatického uložení bez souboru, odkaz z jiné karty). */
 export class MissingBlob extends Error {}
 

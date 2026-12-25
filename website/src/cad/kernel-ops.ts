@@ -253,6 +253,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         for (const p of m.parts) knowSource(p.key, p.source);
         reply(post, m, true);
         break;
+      case "asmBodies":
+        reply(post, m, m.keys.filter((k) => !!cachedBody(k)));
+        break;
       case "asmFace": {
         await ensureBody(m.key);
         const b = cachedBody(m.key);

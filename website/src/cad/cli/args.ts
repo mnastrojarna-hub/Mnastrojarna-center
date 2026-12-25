@@ -51,6 +51,8 @@ export type RunArgs = {
   /** limit paměti v MB (0 = bez limitu) */
   maxMem: number;
   progress: boolean;
+  /** vlna 26 (A1): složka mezipaměti teselací (jinak MNCAD_CACHE; bez zadání se nic neukládá) */
+  cache?: string;
   noOutputOnError: boolean;
   /** L5: živá relace – odkaz / kód pozvánky, jméno agenta, záložka */
   live?: string;
@@ -162,6 +164,7 @@ const RUN_SPEC: Record<string, Spec> = {
   timeout: { kind: "value" },
   "max-mem": { kind: "value" },
   progress: { kind: "flag" },
+  cache: { kind: "value" },
   "no-output-on-error": { kind: "flag" },
   live: { kind: "value" },
   "live-name": { kind: "value" },
@@ -395,6 +398,7 @@ export function parseArgs(argv: string[]): CliArgs {
       timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400),
       maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576),
       progress: p.opts.has("progress"),
+      ...(str("cache") !== undefined ? { cache: str("cache") } : {}),
       noOutputOnError: p.opts.has("no-output-on-error"),
       ...(str("live") !== undefined ? { live: str("live")!.trim() } : {}),
       ...(str("live-name") !== undefined ? { liveName: str("live-name")!.trim().slice(0, 40) } : {}),
@@ -443,7 +447,7 @@ export function usageText(): string {
     "  mncad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mncad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",
-    "            [--timeout 300] [--max-mem 2048] [--progress] [--no-output-on-error]",
+    "            [--timeout 300] [--max-mem 2048] [--progress] [--cache DIR] [--no-output-on-error]",
     "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
@@ -466,6 +470,7 @@ export function usageText(): string {
     tr("Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám bez tajemství a kontaktů (bez souborů a geometrie); fronta neodeslaných je v --out/mncad-reports.json. Vypnout jen mimo zakázku: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp (v zakázce se neuplatní – kit.report-disabled, smazaná značka kit.marker-missing). Zádrhel: mncad report \"…\" nebo řádek nahlásit \"…\" (kód 0 i při hlášení bezpečně ve frontě)."),
     tr("MCP server a agent kit (první volba pro agenty): mncad mcp = nástroje start, run, stav, export, nahlasit s pravidly v každé odpovědi; mncad kit = skill, hák a nastavení pro Claude Code (odmítne Python, FreeCAD a ruční CAD soubory během zakázky a nahlásí to); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md"),
     tr("Doklad původu: mncad overit přehraje deník zakázky v čisté relaci a porovná výstup; kód 0 jen pro NATIVNÍ – ověřeno přehráním, 1 pro S IMPORTEM / NEOVĚŘENO / nesoulad."),
+    tr("Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat."),
     tr("Prostředí: MNCAD_LANG = jazyk · MNCAD_WASM = jádro replicad_single.wasm jinde než vedle mncad.mjs · MNCAD_FONTS = složka písem · MNCAD_ORIGIN = adresa odkazů"),
   ].join("\n");
 }

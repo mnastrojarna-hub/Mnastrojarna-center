@@ -3,6 +3,8 @@
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
+import { LiteCacheSetting } from "./w26vykon-light";
+import { wipeLite } from "@/cad/w26vykon/lite-idb";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
@@ -453,6 +455,7 @@ function StorageSettings() {
   const wipe = async () => {
     if (!(await askConfirm(tr("Smazat všechny dokumenty uložené v tomto prohlížeči? Nastavení zůstane."), { danger: true }))) return;
     wipeStoredDocuments();
+    void wipeLite(); // i mezipaměť zobrazovacích sítí (vlna 26, A1)
     setMsg(tr("Uložené dokumenty byly smazány."));
     notifyVault();
   };
@@ -504,6 +507,7 @@ function StorageSettings() {
         </div>
       )}
       {msg && <p className="text-[12px] text-[#1f2933]">{msg}</p>}
+      <LiteCacheSetting />
     </div>
   );
 }

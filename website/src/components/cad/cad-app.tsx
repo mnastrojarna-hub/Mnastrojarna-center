@@ -47,7 +47,7 @@ import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
-import { embedBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
+import { blobsPending, docBlobRefs, embedBlobs, ensureBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
 import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
@@ -117,6 +117,8 @@ import { docBefore } from "./entity-multi-pick";
 import type { EntityInfo, EntRef, MeasureResult, ShapeSrc } from "@/cad/inspect";
 import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4, subassemblyPick, treeSelAfterPick } from "./asm-flatten";
 import { measureApi } from "./agent-measure-run";
+import { cancelOpen } from "@/cad/w26vykon/open-progress";
+import { LightInfo, lightMenu } from "./w26vykon-light";
 import { AsmProps, AsmTree, BomTable, MoldWizard, matePrompt, mateSelection, type PendingMate } from "./asm-panel";
 import { bomNotesOf, partDrawingsNote } from "./asm-supply";
 import { bomPartInfo } from "@/cad/bom-model";
@@ -1213,11 +1215,15 @@ export function CadApp() {
 
   // ---------- načtení / autosave ----------
   useEffect(() => {
-    cad.setLang(getLang()); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
-    cad.init().then(
-      () => setCore("ready"),
-      () => setCore("error"),
-    );
+    void cad.setLang(getLang()).catch(() => undefined); // hlášky jádra a texty výkresu ve stejném jazyce jako rozhraní
+    // vlna 26 (A9): Zrušit u souboru otevřeného dřív, než jádro naběhlo, ukončí i start jádra – spustí se znovu, není to chyba
+    // načtení (dřív aplikace zůstala na „CAD jádro se nepodařilo načíst“ až do obnovení stránky)
+    const startCore = (): void =>
+      void cad.init().then(
+        () => setCore("ready"),
+        (e) => (isCancelled(e) ? startCore() : setCore("error")),
+      );
+    startCore();
     const restore = async () => {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
@@ -1410,6 +1416,7 @@ export function CadApp() {
           return btoa(b);
         };
         if (format === "mncad") {
+          await ensureBlobs();
           const lost = missingBlobFiles(d);
           const p = projectJson(d); // revize modelu v souboru (vlna 22, bod 12)
           const u8 = new TextEncoder().encode(p.json);
@@ -1518,7 +1525,7 @@ export function CadApp() {
     if (p.kind === "asm" && !e) return;
     pendingImport.current = null;
     if (e && !isCancelled(e)) reportGuiAction({ action: "import", format: p.name, phase: "nacteni" });
-    if (e) return isCancelled(e) ? flash(tr("Otevírání souboru {0} zrušeno.", p.name)) : setNotice({ title: tr("Soubor {0} se nepodařilo otevřít", p.name), body: (e as Error).message });
+    if (e) return isCancelled(e) ? flash(p.kind === "asm" ? tr("Otevírání souboru {0} zrušeno – načtené díly zůstaly, zbytek načtete tlačítkem „Načíst zbývající“ nad stromem sestavy.", p.name) : tr("Otevírání souboru {0} zrušeno.", p.name)) : setNotice({ title: tr("Soubor {0} se nepodařilo otevřít", p.name), body: (e as Error).message });
     const out = partImportOutcome(res!, p);
     if (!out.ok) reportGuiAction({ action: "import", format: p.name, phase: "vysledek" });
     if (!out.ok) return setNotice({ title: out.title, body: out.body });
@@ -1628,17 +1635,25 @@ export function CadApp() {
    */
   const waitOutputs = async (what: string): Promise<boolean> => {
     flushPending(what);
-    return outputGate.wait(what, () => appRuns.busy() || buildBusy(), async () => {
+    const ok = await outputGate.wait(what, () => appRuns.busy() || buildBusy(), async () => {
       await appRuns.idle();
       await buildIdle();
     });
+    // vlna 26 (A1): sestava otevřená z mezipaměti – uložení a sdílení potřebují i data dílů, která se dotahují na pozadí
+    if (ok && blobsPending(docBlobRefs(histRef.current.present))) {
+      flash(tr("Dotahuji data dílů ze souboru – {0} proběhne hned potom.", what));
+      await ensureBlobs();
+    }
+    return ok;
   };
   const waitOutputsRef = useRef(waitOutputs);
   waitOutputsRef.current = waitOutputs;
   /** tlačítko Zrušit u běžícího výpočtu: ukončí jádro; co se stane s dokumentem, řeší ten, kdo výpočet spustil */
   const cancelCompute = useCallback(() => {
     const wasBuild = inflight.current;
-    if (!cad.cancel()) return;
+    // vlna 26 (A9): Zrušit u otevírání sestavy ukončí i pomocná jádra a čtení z mezipaměti
+    const wasOpen = cancelOpen();
+    if (!cad.cancel() && !wasOpen) return;
     // výpočet spuštěný jinde než stavbou modelu (export, výkres, kolize): jádro přišlo o těleso → připravit ho znovu
     if (!wasBuild) setTimeout(() => restoreKernelRef.current(), 200);
   }, []);
@@ -1982,6 +1997,7 @@ export function CadApp() {
         ] as RMenuEntry[])
       : [{ id: "edit", label: tr("Upravit díl (v kontextu)"), icon: "edit" as const, disabled: c.source.kind !== "part", onClick: () => editPartInContext(c) }]),
     ...(c.source.kind === "file" ? [{ id: "openPart", label: tr("Otevřít jako díl (přesné těleso k modelování)"), icon: "edit" as const, onClick: () => openDocInTab(fileComponentAsPart(c)!) }] : []),
+    ...lightMenu(c, flash),
     { id: "hide", label: c.hidden ? tr("Zobrazit") : tr("Skrýt"), icon: "eye", onClick: () => setComp(c.id, { hidden: !c.hidden }) },
     { id: "iso", label: tr("Izolovat (skrýt ostatní)"), icon: "eye", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: x.id !== c.id })) }) },
     { id: "all", label: tr("Zobrazit vše"), icon: "eye", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: false })) }) },
@@ -3620,6 +3636,7 @@ export function CadApp() {
       return;
     }
     flash(tr("Načítám {0}…", file.name));
+    const openedAt = Date.now(); // doba otevření včetně čtení souboru a struktury sestavy
     try {
       const res = await prepareImport(file);
       if (res.kind === "unsupported" && res.title) reportGuiAction({ action: "import", format: file.name, phase: "nacteni" }); // poškozený soubor (ne nepodporovaný formát)
@@ -3628,7 +3645,7 @@ export function CadApp() {
         // velká sestava STEP: sestava komponent (díly se čtou zvlášť a postupně); v otevřené sestavě jako podsestava
         if (toAsm) insertComponent(subassemblyComponent(res.doc));
         else openDocInTab(res.doc);
-        pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "asm", bytes: file.size };
+        pendingImport.current = { docId: docId.current, name: file.name, t0: openedAt, kind: "asm", bytes: file.size };
         flash(res.note);
         track("cad_import", { format: "step-asm" });
         return;
@@ -4915,6 +4932,7 @@ export function CadApp() {
             {isAsm ? (
               <>
               {repick.panel}
+              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : leaves.filter((l) => !asmCache.current.has(l.key)).length} onResume={() => setAsmReload((n) => n + 1)} />
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (

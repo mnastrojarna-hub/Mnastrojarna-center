@@ -1740,6 +1740,8 @@ export type AsmStatus = {
   bbox?: [Vec3, Vec3];
   /** kolik listů má obálku ze sítě (velké importy) – jinak je obálka přesná z těles */
   bboxApprox?: number;
+  /** vlna 26 (A2): díly jen v odlehčeném zobrazení (síť) a díly s přesným tělesem v jádře; chybí = všechny přesné */
+  detail?: { lightweight: number; exact: number };
   volume?: number;
   massKg?: number;
   /** null = kolize zatím nekontrolovány */
@@ -1804,6 +1806,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
           ? `${tr("Kolize: {0} (zkontrolováno {1})", asm.clash.count ? `${asm.clash.count} – ${asm.clash.pairs.join("; ")}` : tr("žádný průnik · vůle nekontrolována"), asm.clash.at)}${asm.clash.stale ? ` – ${tr("NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu")}` : ""}`
           : tr("Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava"),
       );
+      if (asm.detail) lines.push(tr("Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]", asm.detail.lightweight, asm.detail.exact));
       if (asm.motion) lines.push(asm.motion.line);
     } else lines.push(tr("Sestava: tělesa komponent se stavějí zvlášť (objem a hmotnost viz kusovník)"));
   }

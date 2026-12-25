@@ -45,6 +45,8 @@ export type KernelReq =
   /** zdroje dílů postavených jinde (pomocná jádra paralelního načítání) – jádro je postaví samo, až je bude potřebovat */
   | { id: number; op: "asmKnow"; parts: { key: string; source: ComponentSource }[] }
   | { id: number; op: "lang"; lang: CadLang }
+  /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
+  | { id: number; op: "asmBodies"; keys: string[] }
   | { id: number; op: "interference"; doc: CadDoc }
   /** přesná obálka sestavy z těles listových dílů (stav sestavy) */
   | { id: number; op: "asmEnvelope"; doc: CadDoc }
@@ -103,6 +105,7 @@ export interface KernelResults {
   asmParts: { key: string; result: BuildResult }[];
   asmFace: FaceInfo | null;
   asmKnow: boolean;
+  asmBodies: string[];
   interference: Interference[];
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };
   clashDetail: ClashDetail[];
