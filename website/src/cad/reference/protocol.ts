@@ -32,6 +32,8 @@ export type ProtoCtx = {
   /** texty výkresu: poznámky, razítko, úpravy, popisy ploch z modelu, texty listu */
   texts: readonly string[];
   massKg?: number;
+  /** N20-11: hmotnost z předpokládané hustoty – porovná se, ale řádek nikdy není SHODA */
+  massAssumedKg?: number;
   /** kusovník sestavy (pozice, počet, název, materiál); díl = undefined */
   bom?: readonly ProtoBomRow[];
   kind?: "part" | "assembly" | "draft";
@@ -214,6 +216,11 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
       case "bom":
         return bomRow(it, c, row);
       case "mass": {
+        if (c.massKg === undefined && c.massAssumedKg !== undefined && it.num) {
+          const d = (100 * (c.massAssumedKg - it.num)) / it.num;
+          const note = tr("hustota je předpokládaná (material.density-assumed): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – zadejte třídu materiálu (materiál ocel / nerez / hliník …)", fmt(Math.round(c.massAssumedKg * 1000) / 1000), fmt(it.num), `${d > 0 ? "+" : ""}${fmt(Math.round(d * 10) / 10)}`);
+          return Math.abs(d) > 1 ? row("mismatch", { actual: `${fmt(Math.round(c.massAssumedKg * 1000) / 1000)} kg`, note }) : row("missing", { note });
+        }
         if (c.massKg === undefined) return row("missing", { note: tr("hmotnost modelu není známa") });
         if (it.num === undefined) return row("missing");
         const dec = /[.,](\d+)/.exec(it.value)?.[1]?.length ?? 0;

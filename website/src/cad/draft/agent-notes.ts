@@ -87,6 +87,13 @@ export const isDimFormText = (t: string): boolean => {
   return v.length <= DIM_TEXT_MAX && /\d/.test(v) && DIM_FORM_RE.test(v);
 };
 
+/**
+ * Vlna 26 N22-11: krátký popis osy nebo legendy grafu na hladině DIAGRAM… / GRAF… není poznámka výkresu (do limitu 5 řádků se
+ * nepočítá). Pokyn, údaj razítka nebo věta jí na té hladině zůstává – hladina není cesta kolem pravidel.
+ */
+export const isChartLabel = (layer: string | undefined, t: string): boolean =>
+  /^(diagram|graf|chart|graph)/i.test(layer ?? "") && !t.includes("\n") && t.length <= 28 && t.split(/\s+/).length <= 4 && !processWords(t).length && !titleDataIn(t).length && !/\b(HRC|Ra|Rz)\b/.test(t);
+
 const byOf = (e: { by?: Origin }): Origin => e.by ?? "user";
 type X = DraftEntity & { s?: string; w?: number; h?: number; text?: string; attribs?: { tag: string; value: string }[]; block?: string; def?: string; tag?: string; measurement?: number; kind?: string };
 
@@ -135,6 +142,7 @@ function itemsOf(m: DraftModel): Item[] {
       if (title && e.type === "attdef" && (TECH_TAGS.has(x.tag ?? "") || FREE_TAGS.has(x.tag ?? "") || TITLE_ATTDEF_TAGS.has(x.tag ?? ""))) continue;
       if (e.type === "text" || e.type === "mtext") {
         const t = textItem(x);
+        if (t && isChartLabel(e.layer, t.text)) continue; // N22-11: popis osy / legendy grafu
         if (t && mult > 0) out.push({ on, key, text: t.text, kind: "free", lines: t.lines * mult, by, ...(isDimFormText(t.text) ? { dimForm: true } : {}) });
       } else if (e.type === "attdef") {
         // definice atributu: výchozí hodnota se ukáže v každém vložení (v modelu je vidět sama)

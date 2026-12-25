@@ -4,11 +4,10 @@
  * poloměrem; odchylka nad zaokrouhlení popisku = ⚠. Popisek zaokrouhlený na desetiny či setiny (R6,2 a R6,19) je v pořádku.
  */
 import { mtextPlain } from "../draft/annot/mtext";
-import type { Vec2 } from "../draft/geom";
 import { angleOf, dist, normA, onSweep, rad, sub, TAU } from "../draft/geom";
 import { polylineCurves } from "../draft/kinds-core";
 import type { CmdCtx } from "../draft/commands";
-import type { DraftEntity, DraftModel, DPolyline } from "../draft/model";
+import type { DraftEntity, DraftModel, DPolyline, Vec2 } from "../draft/model";
 import { tr } from "../i18n";
 
 export type RadiusMismatch = { id: string; target: string; label: string; r: number; text: string };

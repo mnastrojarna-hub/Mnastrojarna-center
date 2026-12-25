@@ -50,6 +50,7 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
     // přehrání ℹ ui.no-view
     const ui = ctx.host.ui?.motion;
     if (ui) ui(res.motion);
+    else if (res.motion.diagram) (await ctx.host.files.write({ name: `${r.doc.name || tr("sestava")}-diagram.svg`, mime: "image/svg+xml", data: new TextEncoder().encode(res.motion.diagram), doc: r.doc.name, format: "svg" })).modelRev = modelRev(r.doc);
     else if (res.motion.export === "csv") await writeMotionCsv(ctx, r.doc, env);
     else if (res.motion.export === "png" || res.motion.export === "webm") await writeMotionVideo(ctx, r.doc, env, res.motion.export, res.motion.video ?? {});
     else if (res.motion.play) coded(ctx, "ui.no-view", { args: [tr("přehrání pohybu")] });

@@ -7,6 +7,8 @@ import { useMemo, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { referenceStore } from "@/cad/reference/store";
 import type { CadDoc } from "@/cad/types";
+import { evalNumText } from "@/cad/w25gui18/num-expr";
+import { formulaCommitProps } from "@/components/cad/w25gui18/num-field";
 import { cn } from "@/lib/cn";
 
 const VIEWS: { v: string; l: () => string }[] = [
@@ -44,8 +46,10 @@ export function RefPairs({ doc, busy, act }: { doc: CadDoc; busy: boolean; act: 
   const cur = views.some((v) => v.id === id) ? id : views[0].id;
   const plane = PLANES.find((p) => `řez ${p.v}` === to);
   const badScale = !!scale.trim() && !/^\s*\d+([.,]\d+)?\s*:\s*\d+([.,]\d+)?\s*$/.test(scale);
-  const badCoord = !!plane && !!coord.trim() && !/^\s*[-−]?\d+([.,]\d+)?\s*$/.test(coord);
-  const text = to === "nic" || to === "auto" ? to : `${detail ? "detail " : ""}${to}${plane && coord.trim() ? ` ${plane.ax}=${coord.trim().replace("−", "-")}` : ""}${scale.trim() ? ` ${scale.replace(/\s/g, "")}` : ""}`;
+  // souřadnice řezu přijme i vzorec (60/2, 23,5 i 23.5) – příkaz dostane výsledek
+  const at = plane && coord.trim() ? evalNumText(coord) : null;
+  const badCoord = !!at && !at.ok;
+  const text = to === "nic" || to === "auto" ? to : `${detail ? "detail " : ""}${to}${plane && at?.ok ? ` ${plane.ax}=${at.value}` : ""}${scale.trim() ? ` ${scale.replace(/\s/g, "")}` : ""}`;
   const name = (v: string) => {
     const l = labels.find((x) => x.id === v)?.label;
     return l ? `${v} ${l}` : v;
@@ -78,7 +82,7 @@ export function RefPairs({ doc, busy, act }: { doc: CadDoc; busy: boolean; act: 
           <option value="nic">{tr("neporovnávat")}</option>
           <option value="auto">{tr("automaticky (zrušit přiřazení)")}</option>
         </select>
-        {plane && <input data-ref-pair-coord value={coord} onChange={(e) => setCoord(e.target.value)} placeholder={tr("{0} = (samo)", plane.ax)} aria-label={tr("Souřadnice roviny řezu {0}", plane.ax)} className={cn("min-h-8 w-24 rounded border px-2 py-1", badCoord ? "border-brand" : "border-[#cfd6de]")} />}
+        {plane && <input data-ref-pair-coord value={coord} onChange={(e) => setCoord(e.target.value)} onBlur={formulaCommitProps(coord, setCoord).onBlur} placeholder={tr("{0} = (samo)", plane.ax)} aria-label={tr("Souřadnice roviny řezu {0}", plane.ax)} className={cn("min-h-8 w-24 rounded border px-2 py-1", badCoord ? "border-brand" : "border-[#cfd6de]")} />}
         {to !== "nic" && to !== "auto" && (
           <>
             <label className="flex min-h-8 items-center gap-1">

@@ -31,6 +31,7 @@ import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
 import { phaseProblems } from "@/cad/motion-phases";
 import { MotionOpen } from "./w26pohyb/clash-open";
 import { MotionGroupField } from "./w26pohyb/motion-group-field";
+import { MotionDiagram } from "./w26pohyb/motion-diagram";
 import { ClearanceResult, ClearanceSettings, clearanceGap, type MidPose } from "./motion-clearance-panel";
 import { gapAt } from "@/cad/clearance-report"; // vůle a spojitá kontrola (vlna 22, bod 6)
 import { guiAdvice } from "@/cad/gui-advice"; // B10d: GUI radí tlačítka a volby místo textových příkazů
@@ -512,6 +513,7 @@ export function MotionPanel({
           // vlna 24, kolo 4 (AS-470, AS-471): ukotvení a sbalení panelu textem – stejné jako tlačítka záhlaví a lišty
           if (s.panel === "dock" || s.panel === "float") setMotionDock(s.panel === "dock" ? "right" : "float");
           if (s.panel === "collapse" || s.panel === "expand") handlers.current.setCompact(s.panel === "collapse");
+          if (s.diagram) save(`${docRef.current.name || "sestava"}-diagram.svg`, s.diagram, "image/svg+xml"); // N22-11
           if (s.graph) {
             if (s.graph !== "clearance") handlers.current.setCompact(false);
             setGraphWant({ key: s.graph, n: Date.now() });
@@ -1089,6 +1091,7 @@ export function MotionPanel({
               </ul>
             ) : null}
             <DynChart res={res} doc={doc} step={step} want={graphWant && graphWant.key !== "clearance" ? graphWant : null} />
+            <MotionDiagram res={res} doc={doc} step={step} save={save} onStep={(i) => (setPlay(null), setPos({ res, i }))} />
             {findings.map((x, i) => (
               <p key={i} data-motion-finding={x.code} data-motion-finding-steps={x.steps ? `${x.steps[0]}-${x.steps[1]}` : ""} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {guiAdvice(x.text)}

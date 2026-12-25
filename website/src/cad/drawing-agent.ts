@@ -80,6 +80,8 @@ export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<Draw
  */
 export type DrawingExtras = {
   massKg?: number;
+  /** N20-11: hmotnost z předpokládané hustoty (označení bez třídy) – do razítka nejde, protokol předlohy ji uvede s poznámkou */
+  massAssumedKg?: number;
   bom?: BomItem[];
   balloons?: BalloonItem[];
   partDrawings?: string[];

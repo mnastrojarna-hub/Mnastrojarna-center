@@ -829,7 +829,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     }
     case "ui": {
       // vlna 24, kolo 4: panel / graf / zrušení exportu / mezipoloha – graf a mezipoloha z výsledku studie (asm-agent-motion-ui.ts)
-      const need = cmd.cmd.op === "graph" || cmd.cmd.op === "goto";
+      const need = cmd.cmd.op === "graph" || cmd.cmd.op === "diagram" || cmd.cmd.op === "goto";
       if (need) noteRecompute(d);
       const sig = motionUiCmd(d, cmd.cmd, need ? await motionRun(d, env) : null, log);
       return signal(d, log, false, sig, codes);
