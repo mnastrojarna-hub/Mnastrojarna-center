@@ -4,6 +4,7 @@ import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; //
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { LiteCacheSetting } from "./w26vykon-light";
+import { PerfSampleSetting } from "./w26vykon-sample";
 import { wipeLite } from "@/cad/w26vykon/lite-idb";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
@@ -200,6 +201,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               <Toggle label={tr("Navigační krychle (ViewCube)")} checked={draft.showViewCube} onChange={(v) => set("showViewCube", v)} />
               <Toggle label={tr("Osový kříž vlevo dole")} checked={draft.showTriad} onChange={(v) => set("showTriad", v)} />
               <Toggle label={tr("Informační štítky (rozměry, hmotnost)")} checked={draft.showChips} onChange={(v) => set("showChips", v)} />
+              <PerfSampleSetting />
             </>
           )}
 

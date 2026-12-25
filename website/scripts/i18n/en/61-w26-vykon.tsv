@@ -21,3 +21,20 @@ Otevírání souboru {0} zrušeno – načtené díly zůstaly, zbytek načtete 
 čas od posledního hlášení průběhu – výpočet dál běží	time since the last progress report – the computation is still running
 Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]	Lightweight mode: {0} parts from mesh only, {1} exact – the exact body loads automatically for measuring, mates, collisions or export [lightweight={0} exact={1}]
 Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat.	Fast reopening of assemblies: --cache DIR (or MNCAD_CACHE) stores part meshes in a folder; unchanged parts are not computed again next time. Nothing is stored unless requested, the content is encrypted with the file fingerprint, and the folder can be deleted at any time.
+Nejdřív otevřete sestavu (Soubor → Otevřít / importovat), pak měření spusťte znovu.	First open an assembly (File → Open / import), then run the measurement again.
+Měřím otáčení…	Measuring rotation…
+Měřím kontrolu kolizí…	Measuring the collision check…
+Odesílám…	Sending…
+Výsledek odeslán. Děkujeme.	Result sent. Thank you.
+Odeslání se nezdařilo – výsledek můžete zkopírovat.	Sending failed – you can copy the result.
+Výkon na tomto počítači	Performance on this computer
+Změří otevřenou sestavu: jak dlouho se otevírala, jak plynule se otáčí a jak dlouho trvá kontrola kolizí.	Measures the open assembly: how long it took to open, how smoothly it rotates and how long the collision check takes.
+Změřit výkon	Measure performance
+Zkopírováno.	Copied.
+Kopírovat výsledek	Copy result
+Odejdou jen tato čísla a velikost sestavy – žádný název, soubor ani tvar.	Only these numbers and the assembly size are sent – no name, file or shape.
+Odeslat výsledek	Send result
+Otevření: neměřeno (sestava nebyla otevřena ze souboru)	Opening: not measured (the assembly was not opened from a file)
+Otevření dílů: {0} s	Opening of parts: {0} s
+Otáčení: {0} snímků za sekundu	Rotation: {0} frames per second
+Kontrola kolizí: {0} s	Collision check: {0} s

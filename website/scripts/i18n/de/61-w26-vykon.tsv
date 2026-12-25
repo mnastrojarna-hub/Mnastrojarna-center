@@ -21,3 +21,20 @@ Otevírání souboru {0} zrušeno – načtené díly zůstaly, zbytek načtete 
 čas od posledního hlášení průběhu – výpočet dál běží	Zeit seit der letzten Fortschrittsmeldung – die Berechnung läuft weiter
 Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]	Vereinfachter Modus: {0} Teile nur aus dem Netz, {1} exakt – der exakte Körper wird beim Messen, Verknüpfen, bei Kollisionen oder Export automatisch geladen [lightweight={0} exact={1}]
 Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat.	Schnelles Wiederöffnen von Baugruppen: --cache DIR (oder MNCAD_CACHE) speichert die Teilenetze in einem Ordner; unveränderte Teile werden beim nächsten Mal nicht neu berechnet. Ohne Angabe wird nichts gespeichert, der Inhalt ist mit dem Datei-Fingerabdruck verschlüsselt, der Ordner kann jederzeit gelöscht werden.
+Nejdřív otevřete sestavu (Soubor → Otevřít / importovat), pak měření spusťte znovu.	Öffnen Sie zuerst eine Baugruppe (Datei → Öffnen / importieren) und starten Sie die Messung erneut.
+Měřím otáčení…	Drehen wird gemessen…
+Měřím kontrolu kolizí…	Kollisionsprüfung wird gemessen…
+Odesílám…	Wird gesendet…
+Výsledek odeslán. Děkujeme.	Ergebnis gesendet. Vielen Dank.
+Odeslání se nezdařilo – výsledek můžete zkopírovat.	Senden fehlgeschlagen – Sie können das Ergebnis kopieren.
+Výkon na tomto počítači	Leistung auf diesem Computer
+Změří otevřenou sestavu: jak dlouho se otevírala, jak plynule se otáčí a jak dlouho trvá kontrola kolizí.	Misst die geöffnete Baugruppe: wie lange das Öffnen dauerte, wie flüssig sie sich dreht und wie lange die Kollisionsprüfung dauert.
+Změřit výkon	Leistung messen
+Zkopírováno.	Kopiert.
+Kopírovat výsledek	Ergebnis kopieren
+Odejdou jen tato čísla a velikost sestavy – žádný název, soubor ani tvar.	Gesendet werden nur diese Zahlen und die Baugruppengröße – kein Name, keine Datei, keine Form.
+Odeslat výsledek	Ergebnis senden
+Otevření: neměřeno (sestava nebyla otevřena ze souboru)	Öffnen: nicht gemessen (Baugruppe wurde nicht aus einer Datei geöffnet)
+Otevření dílů: {0} s	Öffnen der Teile: {0} s
+Otáčení: {0} snímků za sekundu	Drehen: {0} Bilder pro Sekunde
+Kontrola kolizí: {0} s	Kollisionsprüfung: {0} s

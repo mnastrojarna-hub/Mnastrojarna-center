@@ -106,6 +106,7 @@ import { cvGizmoProps, setSurfOverlay, useSurfState, type SurfOverlay } from "./
 import { ClashPanel } from "./clash-panel";
 import { showSurfResult } from "./surf-a-host";
 import { SurfAnalysisPanel } from "./ext/surface-a-ui";
+import { setPerfHost } from "./w26vykon-sample";
 import { SettingsDialog, SHORTCUT_LABELS } from "./settings-dialog";
 import { AgentConsole } from "./agent-console";
 import { ShareCodeDialog } from "./share-code-dialog";
@@ -1717,6 +1718,11 @@ export function CadApp() {
   const asmWeld = useAsmWeld({ doc, isAsm, run: (t) => runAgentRef.current(t).then(String), flash: (t) => flash(t) });
   // ztracená reference vazby (vlna 22, bod 20): nový výběr plochy klikem v modelu nebo ze seznamu ploch (mate-repick.tsx)
   const repick = useMateRepick({ doc, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, entRows: async (leaf, ent) => (await import("@/cad/asm-agent")).compEnts(histRef.current.present, leaf, ent, asmEnvRef.current()), entInfo: (k, i, e) => cad.mateEnt(k, i, e), geo: mateGeo.current, apply: (d) => { commit(d); void resolveMates(d); }, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
+  // vlna 26 (kap. 5): „Změřit výkon“ v Nastavení → Zobrazení pracuje s otevřenou sestavou
+  useEffect(() => {
+    setPerfHost({ view: () => vp.current, run: (t) => runAgentRef.current(t), asm: () => (isAsm && leaves.length ? { parts: new Set(leaves.map((l) => l.key)).size, instances: leaves.length } : null) });
+    return () => setPerfHost(null);
+  }, [isAsm, leaves]);
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
   useEffect(() => {
     if (core !== "ready" || !isAsm) return;

@@ -29,8 +29,9 @@ async function open(p) {
   const t = Date.now();
   await fc.setFiles(file);
   const img = p.waitForFunction(() => { const s = window.__mncadRender?.stats(); return s && s.objects > 0; }, null, { timeout: 1200000, polling: 100 }).then(() => Date.now() - t, () => null);
-  await p.waitForFunction(() => /zobrazena za|se nepodařilo/.test(document.body.innerText), null, { timeout: 1500000, polling: 100 });
-  return { all: Date.now() - t, first: await img, text: await p.evaluate(() => (document.body.innerText.match(/[^\n]*(zobrazena za|se nepodařilo)[^\n]*/) || [''])[0]) };
+  // hláška po pár sekundách zmizí – text se bere hned, jak se objeví
+  const text = await (await p.waitForFunction(() => (document.body.innerText.match(/[^\n]*(zobrazena za|se nepodařilo)[^\n]*/) || [''])[0], null, { timeout: 1500000, polling: 100 })).jsonValue();
+  return { all: Date.now() - t, first: await img, text };
 }
 /** otáčení myší 4 s: snímky za sekundu */
 async function orbit(p) {
