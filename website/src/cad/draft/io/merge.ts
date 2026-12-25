@@ -6,6 +6,7 @@
  * se stejným názvem jako v cílovém výkresu se přejmenují na volný název (*D13 …) a odkazy vložených entit na ně se
  * přepíšou – jinak by vložená kóta / vložení ukazovaly na cizí geometrii. Rozdílné jednotky (INSUNITS) se převedou měřítkem.
  */
+import { relink } from "../../w26pohyb/hatch-links";
 import { geomKey } from "./common";
 import { kindOf } from "../kinds";
 import type { DraftBlock, DraftEntity, DraftModel } from "../model";
@@ -162,9 +163,8 @@ function renameBlockRefs(e: DraftEntity, rename: Map<string, string>): DraftEnti
 
 /** odkazy na id jiných entit (asociativní hranice šrafy) podle mapy */
 function remap(e: DraftEntity, ids: Map<string, string>): DraftEntity {
-  const b = (e as { boundary?: string[] }).boundary;
-  if (!Array.isArray(b)) return { ...e };
-  return { ...e, boundary: b.map((x) => ids.get(x) ?? x) } as DraftEntity;
+  // N21-05: hranice mimo vkládaný seznam by v cíli ukázala na cizí objekt se stejným id → šrafa bez asociativity
+  return { ...relink(e, ids) };
 }
 
 /** nová id entit seznamu (+ přečíslování odkazů uvnitř seznamu) */

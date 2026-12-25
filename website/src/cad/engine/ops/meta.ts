@@ -18,7 +18,7 @@ export const metaOp: OpHandler<"meta"> = async (op, ctx) => {
     void _s;
     r.doc = sp ? { ...rest, supply: sp } : rest;
     r.changed = true;
-    const extra = sp ? [sp.catalog ? tr("katalog „{0}“", sp.catalog) : "", sp.vendor ? tr("výrobce „{0}“", sp.vendor) : "", sp.size ? tr("rozměr „{0}“", sp.size) : "", sp.grade ? tr("třída „{0}“", sp.grade) : ""].filter(Boolean) : [];
+    const extra = sp ? [sp.catalog ? tr("katalog „{0}“", sp.catalog) : "", sp.vendor ? tr("výrobce „{0}“", sp.vendor) : "", sp.size ? tr("rozměr „{0}“", sp.size) : "", sp.grade ? tr("třída „{0}“", sp.grade) : "", sp.rev ? tr("revize modelu „{0}“", sp.rev) : "", sp.link ? tr("odkaz „{0}“", sp.link) : ""].filter(Boolean) : [];
     say(ctx, sp?.kind ? tr("✓ druh dílu „{0}“: {1}{2}", r.doc.name, supplyWord(sp.kind), extra.length ? ` · ${extra.join(" · ")}` : "") : tr("✓ druh dílu „{0}“: výchozí podle původu", r.doc.name));
     return;
   }

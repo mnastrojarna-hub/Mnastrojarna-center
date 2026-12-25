@@ -32,6 +32,8 @@ export type ProtoCtx = {
   /** texty výkresu: poznámky, razítko, úpravy, popisy ploch z modelu, texty listu */
   texts: readonly string[];
   massKg?: number;
+  /** N20-11: hmotnost z předpokládané hustoty – porovná se, ale řádek nikdy není SHODA */
+  massAssumedKg?: number;
   /** kusovník sestavy (pozice, počet, název, materiál); díl = undefined */
   bom?: readonly ProtoBomRow[];
   kind?: "part" | "assembly" | "draft";
@@ -140,6 +142,19 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
       case "dim": {
         const d = dup.get(it.id);
         if (d) return row("mismatch", { ann: d.ann, note: tr("kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu", label.get(d.ann) ?? d.ann, d.owner) });
+        // vlna 26 N20-02: závit se nekótuje geometrií – dokládá ho popis na výkresu („M8“ v „2× M8-6H skrz“)
+        if ((it.shape === "thread" || it.shape === "chamfer") && it.src === "auto" && !dimAnn.get(it.id)) {
+          const want = normText(it.value.replace(/^\d+\s*×\s*/, ""));
+          const hit = texts.find((t) => t.includes(want) && !/^[\d.,]/.test(t.slice(t.indexOf(want) + want.length)));
+          if (hit) return row("match", { actual: hit });
+        }
+        if (it.shape === "angle" && it.src === "auto" && !dimAnn.get(it.id)) {
+          const a = anns.find((x) => !used.has(x.id) && dimOf(x)?.kind === "angle" && Math.abs(dimValue(views, dimOf(x)!) - (it.num ?? NaN)) <= 0.01);
+          if (a) {
+            used.add(a.id);
+            return dimRow(it, dimOf(a), views, row);
+          }
+        }
         return dimRow(it, dimAnn.get(it.id), views, row);
       }
       case "tol": {
@@ -152,6 +167,7 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
         }
         const owner = items.find((x) => x.id === it.of);
         const a = owner ? dimAnn.get(owner.id) : undefined;
+        if (!a && owner?.unpaired) return row("unpaired", { note: tr("pohled předlohy {0} není spárovaný s modelem", owner.view ?? "?") });
         if (!a) return row("missing", { note: tr("kóta {0} na kontrolním výkresu chybí – tolerance nemá kde být", it.of ?? "?") });
         // tolerance kóty kontrolního výkresu, jinak téže kóty výrobního výkresu (stejná entita v témže pohledu)
         let t = a.type === "dim" ? dimTolOf(a) : null;
@@ -200,6 +216,11 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
       case "bom":
         return bomRow(it, c, row);
       case "mass": {
+        if (c.massKg === undefined && c.massAssumedKg !== undefined && it.num) {
+          const d = (100 * (c.massAssumedKg - it.num)) / it.num;
+          const note = tr("hustota je předpokládaná (material.density-assumed): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – zadejte třídu materiálu (materiál ocel / nerez / hliník …)", fmt(Math.round(c.massAssumedKg * 1000) / 1000), fmt(it.num), `${d > 0 ? "+" : ""}${fmt(Math.round(d * 10) / 10)}`);
+          return Math.abs(d) > 1 ? row("mismatch", { actual: `${fmt(Math.round(c.massAssumedKg * 1000) / 1000)} kg`, note }) : row("missing", { note });
+        }
         if (c.massKg === undefined) return row("missing", { note: tr("hmotnost modelu není známa") });
         if (it.num === undefined) return row("missing");
         const dec = /[.,](\d+)/.exec(it.value)?.[1]?.length ?? 0;
@@ -210,8 +231,8 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     }
     return row("missing");
   });
-  const counts: Record<RefProtocolStatus, number> = { match: 0, mismatch: 0, missing: 0, illegible: 0 };
-  for (const r of rows) counts[r.status]++;
+  const counts: RefProtocol["counts"] = { match: 0, mismatch: 0, missing: 0, illegible: 0 };
+  for (const r of rows) counts[r.status] = (counts[r.status] ?? 0) + 1;
   return { at: c.at ?? new Date().toISOString().slice(0, 19).replace("T", " "), rows, counts, model: c.prints?.model ?? "", inv: c.prints?.inv ?? "", sheet: c.prints?.sheet ?? "" };
 }
 
@@ -219,6 +240,8 @@ type RowFn = (status: RefProtocolStatus, o?: { actual?: string; note?: string; a
 
 /** kóta: hodnota z geometrie kóty kontrolního výkresu (R13), počet kusů, C10 třídy nevyřešených položek */
 function dimRow(it: RefItem, a: DimAnn | undefined, views: PlacedView[], row: RowFn): RefProtocolRow {
+  // vlna 26 N21-01: pohled předlohy bez protějšku v modelu – nelze tvrdit, že kóta chybí
+  if (!a && it.unpaired) return row("unpaired", { note: tr("pohled předlohy {0} není spárovaný s modelem", it.view ?? "?") });
   if (!a) {
     if (it.meas !== undefined && it.num !== undefined) {
       if (Math.abs(it.meas - it.num) <= EPS) return row("missing", { actual: fmt(it.meas), cls: "param", note: tr("parametr modelu sedí ({0}), kóta na kontrolním výkresu chybí", fmt(it.meas)) });
@@ -289,7 +312,7 @@ function bomRow(it: RefItem, c: ProtoCtx, row: RowFn): RefProtocolRow {
 }
 
 /** protokol je úplný: všechny položky SHODA nebo NEČITELNÉ (a aspoň jedna položka) */
-export const protocolOk = (p: Pick<RefProtocol, "rows" | "counts"> | undefined): boolean => !!p && p.rows.length > 0 && !p.counts.mismatch && !p.counts.missing;
+export const protocolOk = (p: Pick<RefProtocol, "rows" | "counts"> | undefined): boolean => !!p && p.rows.length > 0 && !p.counts.mismatch && !p.counts.missing && !p.counts.unpaired;
 
 /** souhrn tříd C10 („parametr sedí, kóta chybí: 2 (P4, P9) · nemodelováno: 1 (P6) …“) */
 export function classSummary(p: Pick<RefProtocol, "rows">): string {
@@ -302,7 +325,7 @@ export function classSummary(p: Pick<RefProtocol, "rows">): string {
 }
 
 /** značka položky v konzoli (ne ✓ / ✗ – řádek položky je poznámka protokolu, ne výsledek / chyba běhu) */
-const MARK: Record<RefProtocolStatus, string> = { match: "=", mismatch: "≠", missing: "≠", illegible: "?" };
+const MARK: Record<RefProtocolStatus, string> = { match: "=", mismatch: "≠", missing: "≠", illegible: "?", unpaired: "–" };
 
 /**
  * řádky protokolu do konzole: souhrn (✓ ověřeno / ⚠ pracovní – neověřeno), odsazené položky (poznámky protokolu, ne chyby
@@ -311,7 +334,7 @@ const MARK: Record<RefProtocolStatus, string> = { match: "=", mismatch: "≠", m
 export function protocolLines(p: RefProtocol, o: { source: string; sheet?: string; all?: boolean; stale?: string } = { source: "" }): string[] {
   const ok = protocolOk(p);
   const c = p.counts;
-  const head = tr("{0} protokol 1 : 1 předloha „{1}“ × kontrolní výkres{2}: {3} položek – SHODA {4}, NESHODA {5}, CHYBÍ {6}, NEČITELNÉ {7} → {8}", ok ? "✓" : "⚠", o.source, o.sheet ? ` „${o.sheet}“` : "", p.rows.length, c.match, c.mismatch, c.missing, c.illegible, ok ? tr("ověřeno") : tr("pracovní – neověřeno"));
+  const head = tr("{0} protokol 1 : 1 předloha „{1}“ × kontrolní výkres{2}: {3} položek – SHODA {4}, NESHODA {5}, CHYBÍ {6}, NEČITELNÉ {7} → {8}", ok ? "✓" : "⚠", o.source, o.sheet ? ` „${o.sheet}“` : "", p.rows.length, c.match, c.mismatch, c.missing, c.illegible, ok ? tr("ověřeno") : tr("pracovní – neověřeno")).replace(" → ", c.unpaired ? `, ${tr("NESPÁROVÁNO {0}", c.unpaired)} → ` : " → ");
   const out = [head];
   if (o.stale) out.push(`⚠ ${o.stale}`);
   for (const r of p.rows) {
@@ -329,7 +352,7 @@ export function rowLine(r: RefProtocolRow): string {
 }
 
 /** počty stavů protokolu: „SHODA 11“, „NESHODA 1“, „CHYBÍ 8“, „NEČITELNÉ 1“ (CSV, PDF, panel) */
-export const countCells = (p: Pick<RefProtocol, "counts">): string[] => [tr("SHODA {0}", p.counts.match), tr("NESHODA {0}", p.counts.mismatch), tr("CHYBÍ {0}", p.counts.missing), tr("NEČITELNÉ {0}", p.counts.illegible)];
+export const countCells = (p: Pick<RefProtocol, "counts">): string[] => [tr("SHODA {0}", p.counts.match), tr("NESHODA {0}", p.counts.mismatch), tr("CHYBÍ {0}", p.counts.missing), tr("NEČITELNÉ {0}", p.counts.illegible), ...(p.counts.unpaired ? [tr("NESPÁROVÁNO {0}", p.counts.unpaired)] : [])];
 
 const csvCell = (s: string) => (/[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 

@@ -979,7 +979,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         const sp = { ...(c.supply ?? {}) };
         if (p.supply.kind === null) delete sp.kind;
         else if (p.supply.kind) sp.kind = p.supply.kind;
-        for (const k of ["catalog", "vendor", "size", "grade"] as const) {
+        for (const k of ["catalog", "vendor", "size", "grade", "rev", "link"] as const) {
           const v = p.supply[k];
           if (v === undefined) continue;
           if (v.trim()) sp[k] = v.trim();
@@ -992,6 +992,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         if (p.supply.vendor !== undefined) what.push(tr("výrobce „{0}“", p.supply.vendor));
         if (p.supply.size !== undefined) what.push(tr("rozměr „{0}“", p.supply.size));
         if (p.supply.grade !== undefined) what.push(tr("třída „{0}“", p.supply.grade));
+        if (p.supply.rev !== undefined) what.push(tr("revize modelu „{0}“", p.supply.rev));
+        if (p.supply.link !== undefined) what.push(tr("odkaz „{0}“", p.supply.link));
       }
       if (p.alias !== undefined) {
         // přezdívka instance: odkaz ve vazbách místo #k; kusovník ji nepoužívá

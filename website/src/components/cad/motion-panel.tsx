@@ -29,6 +29,9 @@ import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "@/c
 import { DynChart, DynamicSettings, MotionModeSwitch } from "./motion-dynamic-panel";
 import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
 import { phaseProblems } from "@/cad/motion-phases";
+import { MotionOpen } from "./w26pohyb/clash-open";
+import { MotionGroupField } from "./w26pohyb/motion-group-field";
+import { MotionDiagram } from "./w26pohyb/motion-diagram";
 import { ClearanceResult, ClearanceSettings, clearanceGap, type MidPose } from "./motion-clearance-panel";
 import { gapAt } from "@/cad/clearance-report"; // vůle a spojitá kontrola (vlna 22, bod 6)
 import { guiAdvice } from "@/cad/gui-advice"; // B10d: GUI radí tlačítka a volby místo textových příkazů
@@ -329,7 +332,7 @@ export function MotionPanel({
     if (res && processOf(res)) void ensureProcessMeshes(res, docRef.current, envRef.current().process);
   }, [res]);
   useEffect(() => () => motionView.set({ pose: null, trace: null }), []);
-  const compute = useCallback(async (): Promise<MotionResult | null> => {
+  const compute = useCallback(async (resume?: number): Promise<MotionResult | null> => {
     const d = docRef.current;
     const n = (d.motion ?? defaultStudy()).steps;
     const e0 = envRef.current();
@@ -341,7 +344,7 @@ export function MotionPanel({
     try {
       // výsledek se uloží pod otiskem `d`; platí-li pak pro zobrazený dokument, panel ho ukáže sám (stav z úložiště)
       // záznam ve sdíleném modelu výpočtů (id v…, revize vstupu, stavy – vlna 22, bod 12): týž jako window.mncad.motion()
-      return (await trackedMotion(d, () => motionRun(d, e0, { onStep: (k, nn) => setBusy({ k, n: nn }), cancel: () => cancel.current }))).res;
+      return (await trackedMotion(d, () => motionRun(d, e0, { onStep: (k, nn) => setBusy({ k, n: nn }), cancel: () => cancel.current, ...(resume ? { resume } : {}) }))).res;
     } catch (e) {
       // chyba patří dokumentu a stavu, pro který se počítalo – nad jinou sestavou / po změně se neukáže
       if (!(e instanceof MotionSuperseded)) (setErr({ ...at, text: (e as Error).message }), reportGuiError("model.motion", e));
@@ -368,9 +371,9 @@ export function MotionPanel({
     }
     return engineWait.current;
   };
-  const runCompute = async () => {
+  const runCompute = async (resume?: number) => {
     // dvojí klik během čekání nespustí dva výpočty
-    if ((await waitEngine()) && !computing.current) void compute();
+    if ((await waitEngine()) && !computing.current) void compute(resume);
   };
   // přehrávání ve skutečném čase × rychlost (vlna 22, bod 13): krok = poslední krok s časem ≤ uplynulý čas studie; při hustých
   // krocích se kroky přeskakují – přehrávání se dřív (krok nejméně 30 ms) potichu zpomalovalo
@@ -510,6 +513,7 @@ export function MotionPanel({
           // vlna 24, kolo 4 (AS-470, AS-471): ukotvení a sbalení panelu textem – stejné jako tlačítka záhlaví a lišty
           if (s.panel === "dock" || s.panel === "float") setMotionDock(s.panel === "dock" ? "right" : "float");
           if (s.panel === "collapse" || s.panel === "expand") handlers.current.setCompact(s.panel === "collapse");
+          if (s.diagram) save(`${docRef.current.name || "sestava"}-diagram.svg`, s.diagram, "image/svg+xml"); // N22-11
           if (s.graph) {
             if (s.graph !== "clearance") handlers.current.setCompact(false);
             setGraphWant({ key: s.graph, n: Date.now() });
@@ -986,6 +990,7 @@ export function MotionPanel({
           <input type="checkbox" data-motion-collisions className="accent-[#E03930]" checked={!!study.collisions} onChange={(e) => setStudy({ collisions: e.target.checked || undefined })} />
           {tr("Kontrolovat kolize v pohybu (pomalejší)")}
         </label>
+        {study.collisions && <MotionGroupField doc={doc} study={study} onStudy={setStudy} />}
         <ClearanceSettings doc={doc} study={study} onStudy={setStudy} />
         <ProcessSettings doc={doc} study={study} onStudy={setStudy} />
         <div>
@@ -1086,11 +1091,13 @@ export function MotionPanel({
               </ul>
             ) : null}
             <DynChart res={res} doc={doc} step={step} want={graphWant && graphWant.key !== "clearance" ? graphWant : null} />
+            <MotionDiagram res={res} doc={doc} step={step} save={save} onStep={(i) => (setPlay(null), setPos({ res, i }))} />
             {findings.map((x, i) => (
               <p key={i} data-motion-finding={x.code} data-motion-finding-steps={x.steps ? `${x.steps[0]}-${x.steps[1]}` : ""} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {guiAdvice(x.text)}
               </p>
             ))}
+            <MotionOpen res={res} doc={doc} busy={!!busy} onResume={(sec) => void runCompute(sec)} onStep={(i) => (setPlay(null), setPos({ res, i }))} />
             <ClearanceResult res={res} doc={doc} step={step} chartWant={graphWant?.key === "clearance" ? graphWant.n : 0} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} mid={mid} onMid={(m) => (setPlay(null), setPos({ res, i: m.k }), setMidPose({ res, m }))} />
             <ProcessState res={res} doc={doc} step={step} />
             <label className="flex items-center gap-1.5 text-[11px] text-[#4a5664]">

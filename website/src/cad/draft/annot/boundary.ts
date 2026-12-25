@@ -6,6 +6,7 @@
  * Postup: křivky → úseky (úsečka / oblouk) → rozdělení v průsečících → rovinný graf → stěny (obcházení s nejostřejší
  * levotočivou zatáčkou) → stěna s nejmenší plochou obsahující bod; ostrovy = vnější obrysy ostatních komponent uvnitř.
  */
+import { loopsMatch } from "../../w26pohyb/hatch-links";
 import { tr } from "../../i18n";
 import { cIntersect, cPoint, cRange, type Curve } from "../curves";
 import { angleOf, bulgeOf, circle3, dist, normA, TAU, type Box } from "../geom";
@@ -417,8 +418,17 @@ export function syncAssocHatches(prev: DraftModel, next: DraftModel, changed?: r
     if (!ids?.length) return e;
     const src = ids.map((id) => now.get(id));
     if (src.some((s) => !s) || src.every((s, i) => before.get(ids[i]) === s)) return e;
+    // N21-05: přepočet jen u šrafy, která ke své hranici opravdu patřila (kopie z dřívější verze odkazuje na originál)
+    const was = before.get(e.id) as DHatch | undefined;
+    const old = ids.map((id) => before.get(id));
+    if (was?.type === "hatch" && old.every((x) => x)) {
+      const l0 = assocLoops(was, old as DraftEntity[], prev);
+      if (l0 && !loopsMatch(l0, was.loops)) return e;
+    }
     const loops = assocLoops(e as DHatch, src as DraftEntity[], next);
     if (!loops) return e;
+    // nově vložená šrafa nese vlastní smyčky; rozdíl = cizí hranice
+    if (!was && !loopsMatch(loops, (e as DHatch).loops)) return e;
     hit = true;
     return { ...e, loops } as DraftEntity;
   });

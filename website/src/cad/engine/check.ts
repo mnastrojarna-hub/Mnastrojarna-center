@@ -12,6 +12,8 @@
  * různý díl – výpis má v rozpočtu stručného protokolu nejnižší prioritu (souhrn je zvláštní jednořádkový záznam `=`).
  * `vše` = sestava s tabulkou děr každého dílu (v dílu totéž co `kontrola`).
  */
+import { supplyOf } from "../bom-model";
+import { supplyMissing } from "../w26pohyb/supply-check";
 import type { CheckCmd } from "../agent-check";
 import { flattenLeaves, type Leaf } from "../asm-flatten";
 import { axisAngle, lineDist, nominalDiameter, type ClashCounts } from "../clash-class";
@@ -513,7 +515,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   }
   const box = st?.bbox ?? null;
   // kolize po třídách (šroub × závit geometricky); objem sjednocení = Σ − průniky dvojic
-  const { res, list, counts } = await checkClashes(ctx.ws, k, d, key, ctx.line);
+  const { res, list, counts } = await checkClashes(ctx.ws, k, d, key, ctx.line, { pairs: ctx.host.pairs });
   const cls = { list, counts };
   clashFindings(ctxOut(ctx), d, list, res);
   // značky svarů sestavy (vlna 24, kolo 6 – R4O2-5, R4O2-6): pravidla zápisu textem nad daty a dotyk komponent spoje v poloze
@@ -605,6 +607,19 @@ export const checkOp: OpHandler<"check"> = async (op, ctx) => {
     if (!p) throw new Error(tr("díl „{0}“ není mezi otevřenými záložkami – dostupné: {1}", t.part, ctx.ws.partNames().join(", ") || "—"));
     return checkPart(ctx, p, op.cmd);
   }
-  if (d.kind === "assembly") return checkAssembly(ctx, d, op.cmd);
-  return checkPart(ctx, d, op.cmd);
+  if (d.kind === "assembly") {
+    await checkAssembly(ctx, d, op.cmd);
+    // vlna 26 N22-12: nakupované položky bez kódu, výrobce, revize nebo odkazu (stejný díl jednou)
+    const seen = new Set<string>();
+    for (const c of d.components ?? []) {
+      const s = c.source.kind === "asm" ? null : supplyOf(c);
+      const miss = s?.kind === "buy" && s.explicit ? supplyMissing(s) : [];
+      const key = `${c.name}|${miss.join()}`;
+      if (miss.length && !seen.has(key)) coded(ctx, "supply.incomplete", { doc: c.name, args: [c.name, miss.join(", ")] });
+      seen.add(key);
+    }
+    return;
+  }
+  await checkPart(ctx, d, op.cmd);
+  if (d.supply?.kind === "buy" && supplyMissing(d.supply).length) coded(ctx, "supply.incomplete", { doc: d.name, args: [d.name, supplyMissing(d.supply).join(", ")] });
 };

@@ -16,6 +16,7 @@
  * Volby jsou anglicky (zvyk příkazové řádky), texty chyb v jazyce `--lang` (jinak `MNCAD_LANG`, jinak čeština). Chyba použití
  * je `UsageError` – hlavní vlákno ji vypíše na stderr a skončí kódem 3.
  */
+import type { BatchArgs } from "../w26pohyb/batch";
 import { agentEntryBlock } from "../agent-entry";
 import { CAD_LANGS, getLang, tr, type CadLang } from "../i18n";
 
@@ -41,6 +42,8 @@ export type RunArgs = {
   open: string[];
   files?: string;
   resume?: string;
+  /** vlna 26 N20-06: pokračovat od chyby minulého běhu ve stejném --out (w26pohyb/continue-store.ts) */
+  cont?: boolean;
   json: boolean;
   full: boolean;
   notes: boolean;
@@ -92,7 +95,7 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
  * `flush` = odeslat frontu neodeslaných hlášení z `--out`; `status` = stav automatického hlášení (vlna 25 hl)
  */
 export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string; /** kolo 18 (OB18-10): třída cíle odmítnutí háku */ target?: string };
-export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs;
+export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs | BatchArgs;
 /** vlna 25 kolo 8 (r24s): `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MNCADu (w25h/answer-check.ts) */
 export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
 /** vlna 25 kolo 9 (r24m): `mncad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
@@ -154,6 +157,7 @@ const RUN_SPEC: Record<string, Spec> = {
   open: { kind: "list", more: DOC_ARG_RE },
   files: { kind: "value" },
   resume: { kind: "value" },
+  continue: { kind: "flag" },
   json: { kind: "flag" },
   full: { kind: "flag" },
   notes: { kind: "flag" },
@@ -373,6 +377,7 @@ export function parseArgs(argv: string[]): CliArgs {
     if (shareStore !== undefined && !/^(https?:\/\/\S+|off|0|false|no)$/i.test(shareStore)) throw new UsageError(tr("volba „{0}“ potřebuje adresu http(s)://… nebo off", "--share-store"));
     const doc = str("doc");
     if (doc !== undefined && !doc.trim()) throw new UsageError(tr("volbě „{0}“ chybí hodnota", "--doc"));
+    if (p.opts.has("continue") && (p.opts.has("resume") || p.opts.has("live") || p.opts.has("open"))) throw new UsageError(tr("--continue nejde spojit s --resume, --open ani --live (stav bere z minulého běhu ve složce --out)"));
     return {
       cmd: "run",
       script: p.pos[0],
@@ -387,6 +392,7 @@ export function parseArgs(argv: string[]): CliArgs {
       open: (p.opts.get("open") as string[] | undefined) ?? [],
       ...(str("files") !== undefined ? { files: str("files") } : {}),
       ...(str("resume") !== undefined ? { resume: str("resume") } : {}),
+      ...(p.opts.has("continue") ? { cont: true } : {}),
       json: p.opts.has("json"),
       full: p.opts.has("full"),
       notes: p.opts.has("notes"),
@@ -401,6 +407,16 @@ export function parseArgs(argv: string[]): CliArgs {
       ...(str("live-tab") !== undefined ? { liveTab: str("live-tab")!.trim() } : {}),
       ...(p.opts.has("no-report") ? { noReport: true } : {}),
     };
+  }
+  if (cmd === "davka" || cmd === "dávka" || cmd === "batch" || cmd === "stapel") {
+    // vlna 26 N22-14: dávka přes mnoho skriptů (w26pohyb/batch.ts)
+    const p = parseOpts(rest, { out: { kind: "value" }, continue: { kind: "flag" }, json: { kind: "flag" }, lang: { kind: "value" }, strict: { kind: "flag" }, formats: { kind: "value" }, files: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" }, "all-docs": { kind: "flag" }, "no-report": { kind: "flag" } }, "davka");
+    if (!p.pos.length) throw new UsageError(tr("mncad davka <skript.txt|složka>… [--out DIR] [--continue] – chybí skripty"));
+    parseFormats(p.opts.has("formats") ? String(p.opts.get("formats")) : undefined);
+    intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400);
+    intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576);
+    const pass = ["strict", "all-docs", "no-report"].flatMap((n) => (p.opts.has(n) ? [`--${n}`] : [])).concat(["formats", "files", "timeout", "max-mem"].flatMap((n) => (p.opts.has(n) ? [`--${n}`, String(p.opts.get(n))] : [])));
+    return { cmd: "davka", items: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, cont: p.opts.has("continue"), json: p.opts.has("json"), pass, lang: langOpt(p) };
   }
   if (cmd === "serve") {
     const p = parseOpts(rest, SERVE_SPEC, "serve");
@@ -427,7 +443,7 @@ export function parseArgs(argv: string[]): CliArgs {
       ...(p.opts.has("no-report") ? { noReport: true } : {}),
     };
   }
-  throw new UsageError(tr("neznámý příkaz „{0}“ – start, run, serve, mcp, end, kit, help, version, selftest, report", cmd0));
+  throw new UsageError(tr("neznámý příkaz „{0}“ – start, run, davka, serve, mcp, end, kit, help, version, selftest, report", cmd0));
 }
 
 /** nápověda k použití (lokalizovaná; názvy voleb a formátů jsou ve všech jazycích stejné) */
@@ -442,9 +458,10 @@ export function usageText(): string {
     "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--full] [--lang cs|en|de]",
     "  mncad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mncad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
-    "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",
+    "            [--open soubor…] [--files DIR] [--resume session.mncad-ws | --continue] [--notes] [--budget 2048] [--lang cs|en|de]",
     "            [--timeout 300] [--max-mem 2048] [--progress] [--no-output-on-error]",
     "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
+    "  mncad davka <skript.txt|složka>… [--out DIR] [--continue] [--strict] [--formats …] [--files DIR] [--timeout 300] [--max-mem 2048] [--all-docs] [--no-report] [--json] [--lang cs|en|de]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
     "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",

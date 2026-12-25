@@ -243,7 +243,7 @@ export function obliqueHoleAux(dc: DimCompleteResult, views: readonly PlacedView
   const made: { label: string; name: string; dir: Vec3; id: string }[] = [];
   for (const q of missingItems(dc)) {
     const h = q.holes;
-    if (!h || !inclined(h.dir) || q.kind !== "size" || q.dim === "lin" || (only && !only(q)) || along(h.dir) || made.some((x) => Math.abs(dot(x.dir, h.dir)) > 0.999)) continue;
+    if (!h || !inclined(h.dir) || q.kind !== "size" || q.dim === "lin" || (only && !only(q)) || (h.dirs ?? [h.dir]).some(along) || made.some((x) => Math.abs(dot(x.dir, h.dir)) > 0.999)) continue;
     const dir = h.dir.map((x) => Math.round(-x * 1e6) / 1e6 + 0) as Vec3;
     const label = nextViewLetter({ ...o, aux });
     aux = [...aux, { id: uid(), label, dir }];
@@ -254,7 +254,7 @@ export function obliqueHoleAux(dc: DimCompleteResult, views: readonly PlacedView
 
 /** položka „Ø šikmé díry“ bez pohledu ve směru osy – GUI místo „Doplnit“ nabídne „Pomocný pohled“ (M1-18) */
 export const needsHoleAux = (q: DimReq, views: readonly PlacedView[]) =>
-  !!q.holes && inclined(q.holes.dir) && q.kind === "size" && q.dim !== "lin" && isMissing(q) && !views.some((v) => v.cam && !v.brk && Math.abs(v.cam.d[0] * q.holes!.dir[0] + v.cam.d[1] * q.holes!.dir[1] + v.cam.d[2] * q.holes!.dir[2]) > 0.999);
+  !!q.holes && inclined(q.holes.dir) && q.kind === "size" && q.dim !== "lin" && isMissing(q) && !views.some((v) => v.cam && !v.brk && (q.holes!.dirs ?? [q.holes!.dir]).some((d) => Math.abs(v.cam!.d[0] * d[0] + v.cam!.d[1] * d[1] + v.cam!.d[2] * d[2]) > 0.999));
 
 /**
  * Vynechané šikmé díry a kužely Chytrých kót, které list sám kryje (M1-18): díra – na listu je pohled podél její osy (pomocný
@@ -269,8 +269,10 @@ export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text
     if (sk.kind === "hole") {
       const d = sk.dir;
       const par = (a: Vec3) => Math.abs(a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) > 0.999;
-      const seen = views.some((v) => v.cam && !v.brk && par(v.cam.d));
-      const open = miss.some((q) => (q.holes && par(q.holes.dir)) || (q.ang?.kind === "axis" && par(q.ang.dir)));
+      // N21-02: díra skupiny s různými osami je krytá i popisem „16× Ø13“ u jiné díry téže skupiny
+      const grp = dc.items.find((q) => q.holes?.dirs?.some(par) && q.kind === "size" && q.dim !== "lin");
+      const seen = views.some((v) => v.cam && !v.brk && par(v.cam.d)) || (!!grp && !isMissing(grp));
+      const open = miss.some((q) => (q.holes && (q.holes.dirs ?? [q.holes.dir]).some(par)) || (q.ang?.kind === "axis" && par(q.ang.dir)));
       if (seen && !open) out.add(sk.text);
       continue;
     }

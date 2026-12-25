@@ -14,12 +14,15 @@ import { dynCharts, isDyn } from "./motion-dynamic-report";
 import { kinCharts } from "./w25shdx17/kin-graph";
 import { betweenHits, betweenLabel, bestMinPair, clashMid, jumpStep, minMid } from "./motion-goto";
 import type { CadDoc, Placement } from "./types";
+import { runDiagram } from "./w26pohyb/motion-diagram";
 
 /** pokyn panelu studie (rozšíření MotionSignal v asm-agent-kin.ts) */
 export type MotionUiSignal = {
   panel?: "dock" | "float" | "collapse" | "expand" | "close";
   graph?: MotionGraphKey;
   cancelExport?: true;
+  /** N22-11: hotový diagram kanálů (SVG) – aplikace ho stáhne, CLI zapíše soubor */
+  diagram?: string;
   goto?: { what: "clash" | "min"; n: number };
 };
 
@@ -50,6 +53,10 @@ export function motionUiCmd(d: CadDoc, cmd: MotionUiCmd, res: MotionResult | nul
       };
       log.push(text[cmd.act]);
       return cmd.act === "close" ? { panel: "close" } : { open: true, panel: cmd.act };
+    }
+    case "diagram": {
+      const svg = runDiagram(res!, d, cmd, log);
+      return svg ? { open: true, diagram: svg } : {};
     }
     case "exportCancel":
       log.push(tr("▸ export snímků / videa: zrušit (běžící export skončí hláškou „Export zrušen.“; když žádný neběží, nic se nestane)"));

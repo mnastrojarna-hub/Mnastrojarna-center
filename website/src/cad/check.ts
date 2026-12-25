@@ -8,6 +8,7 @@
  */
 import { tr } from "./i18n";
 import * as r from "replicad";
+import { exactSpan, validByFaces } from "./w26pohyb/exact-progress";
 
 export type Shape = r.Shape3D;
 type OC = {
@@ -183,6 +184,9 @@ export function exactCheck(shape: r.AnyShape): ExactCheck {
   let faces = 0;
   let badFaces = 0;
   try {
+    const count = countSub(shape, "FACE");
+    // vlna 26 N20-08: velké těleso po plochách s průběhem (stejný verdikt); vada = kontrola celku níže
+    if (validByFaces(shape, count)) return { valid: true, faces: count, badFaces: 0, ms: Date.now() - t0 };
     a = new o.BRepCheck_Analyzer(shape.wrapped, true, false, true);
     const valid = a.IsValid();
     const ex = new o.TopExp_Explorer();
@@ -251,9 +255,11 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
       subs.forEach((s) => s.delete());
     }
   };
+  const all = countSub(shape, "FACE");
   try {
     for (const s of list) {
       const n = countSub(s, "FACE");
+      exactSpan(faces, all);
       faces += n;
       if (n > perSolid) {
         skipped++;

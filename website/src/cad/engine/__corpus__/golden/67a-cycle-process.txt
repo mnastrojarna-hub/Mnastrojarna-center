@@ -52,7 +52,7 @@ Pohybová studie: 44 kroků · 2 s · motory: lineární motor · ZDVIH „Horn�
  „Přidržovač“: ΔZ −19 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Plech“)
 Kolize v pohybu: kroků s kolizí 3 z 45 · šroub v závitu 0 dvojic · skutečné: 1 dvojic dílů v 3 krocích, první v kroku 21
- spojitě jen částečně: 45 poloh + 44 mezipoloh, mezi polohami nepotvrzeno v 2 úsecích (od kroku 18, 24; dotyk bez objemu v poloze 2×) – tam jen v polohách
+ spojitě jen částečně: 45 poloh + 44 mezipoloh, mezi polohami nepotvrzeno v 2 úsecích (od kroku 18, 24; dotyk bez objemu v poloze 2×) – tam jen v polohách · dokázáno 84,6 % úseků
 Vazby splněny ve všech krocích
 ⚠ řádek 18: v pohybu „Plech“ × „Razník“ od kroku 21 (t = 0,955 s): kroků 3, dvojic komponent 1, největší průnik 314,159 mm³ – místo [50; 50; 10,5] v kroku 21
 ⚠ řádek 18: kolize mezi polohami nepotvrzeny v 2 úsecích (od kroku 18, 24) – tam jen v polohách; jemnější kroky: pohyb kroky N
@@ -67,7 +67,7 @@ Pohybová studie: 44 kroků · 2 s · motory: lineární motor · ZDVIH „Horn�
  „Přidržovač“: ΔZ −19 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Plech“)
 Kolize v pohybu: kroků s kolizí 0 z 45 · šroub v závitu 0 dvojic · skutečné: žádné · pracovní kontakt 1 dvojic
- spojitě jen částečně: 45 poloh + 44 mezipoloh, mezi polohami nepotvrzeno v 2 úsecích (od kroku 18, 24; dotyk bez objemu v poloze 2×) – tam jen v polohách
+ spojitě jen částečně: 45 poloh + 44 mezipoloh, mezi polohami nepotvrzeno v 2 úsecích (od kroku 18, 24; dotyk bez objemu v poloze 2×) – tam jen v polohách · dokázáno 84,6 % úseků
 Vazby splněny ve všech krocích
 Procesní vrstva: geometrická aproximace – booleovské odebrání objemu nástroje z obrobku; není to simulace materiálu (žádné síly, otřep, odpružení ani tok materiálu)
  střih 1 „Razník“ → „Plech“: záběr od kroku 21 (t = 0,955 s) · prostřiženo v kroku 22 (t = 1 s) · odebráno 314,159 mm³ · hloubka 1 mm · odpad 1 ks, 314,159 mm³ (s nástrojem, pak padá)

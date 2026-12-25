@@ -22,6 +22,8 @@
  */
 import { tr } from "../i18n";
 import type { Align } from "./compare";
+import type { PairTarget } from "../w26pohyb/view-pairs";
+import { parseAssign } from "../w26pohyb/assign-parse";
 import type { ManualItemSpec, RefItemKind, RefLegibility } from "./inventory";
 
 export type RefExtractWhat = "all" | "dims" | "holes" | "bom" | "title" | "notes" | "symbols" | "views" | "sheets" | "contradictions" | "balloons";
@@ -32,6 +34,8 @@ export type RefCmd =
   | { kind: "extract"; what: RefExtractWhat; sheet?: number; view?: string; all?: boolean }
   | { kind: "open" }
   | { kind: "remove" }
+  /** ruční přiřazení pohledu předlohy: `předloha pohled 1.2 = řez A-A` (vlna 26 N21-01); auto = zrušit přiřazení */
+  | { kind: "assign"; refView: string; to: PairTarget; docSection?: string; auto?: boolean }
   | { kind: "compare"; view: ModelViewKey; refView?: string; sheet?: number; tol?: number; hidden?: boolean; align?: Partial<Align>; scale?: number }
   | { kind: "checkDims"; view?: ModelViewKey; refView?: string; sheet?: number; tol?: number; scale?: number }
   /** soupis předlohy (R12): z výtahu DWG / DXF / PDF, nebo jen výpis */
@@ -123,7 +127,7 @@ const VIEWS: Record<string, ModelViewKey> = {
   spodni: "bottom", dolni: "bottom", bottom: "bottom", unten: "bottom",
 };
 
-const VIEW_NAMES = (): Record<ModelViewKey, string> => ({ front: tr("přední"), top: tr("horní"), left: tr("levý"), right: tr("pravý"), back: tr("zadní"), bottom: tr("spodní") });
+const VIEW_NAMES = (): Record<ModelViewKey | "section", string> => ({ section: tr("řez"), front: tr("přední"), top: tr("horní"), left: tr("levý"), right: tr("pravý"), back: tr("zadní"), bottom: tr("spodní") });
 /** název pohledu modelu v jazyce rozhraní */
 export const viewName = (v: ModelViewKey | string) => VIEW_NAMES()[v as ModelViewKey] ?? v;
 
@@ -235,6 +239,7 @@ export function parseReferenceLine(line: string): RefCmd | null {
     }
     return c;
   }
+  if (VIEW.has(sub) && isRefViewId(w[2] ?? "")) return parseAssign(w[2], w.slice(3), (x) => VIEWS[fold(x)]);
   if (VIEW.has(sub)) throw new Error(tr("porovnání s předlohou: porovnat předloha pohled přední [N.M] [tolerance 0,06]"));
   // předloha "soubor.dwg" [data] – název i bez přípony (připojené soubory se hledají i podle názvu bez přípony)
   const name = w[1];
@@ -405,6 +410,12 @@ export const REFERENCE_COMMANDS: { cmd: string; en: string; de: string; desc: st
     en: "reference check dimensions, check dimensions",
     de: "vorlage maße prüfen, maße prüfen",
     desc: tr("kóty předlohy proti modelu: každá kóta se změří v modelu mezi stejnými body (rozměry, rozteče děr, Ø, R, i od virtuálního rohu) → ✓ / ✗ s hodnotou modelu, ⚠ bez bodu v modelu; u výkresu více dílů jen list, který modelu odpovídá; výsledek se uloží do dokumentu (po změně modelu zastaralý); kontrolu kót vlastního výkresu ukazuje výkres stav"),
+  },
+  {
+    cmd: "předloha pohled N.M = přední|horní|… | řez XZ [Y=N] | řez A-A | detail přední [2:1] | nic | auto",
+    en: "reference view 1.2 = section A-A",
+    de: "vorlage ansicht 1.2 = schnitt A-A",
+    desc: tr("ruční přiřazení pohledu předlohy k pohledu, řezu nebo výřezu modelu, když ho kontrola kót nespáruje sama (⚠ nespárované pohledy, protokol NESPÁROVÁNO); řez A-A = rovina řezu z výkresu modelu, řez XZ bez souřadnice ji najde, měřítko 2:1 = vlastní měřítko pohledu, nic = pohled neporovnávat, auto = zrušit přiřazení"),
   },
   {
     cmd: "předloha soupis [list N] [výpis] · předloha položka kóta|tolerance|drsnost|text|odkaz|úprava|razítko|kusovník|hmotnost \"hodnota\" [tolerance H7] [pohled X] [počet N] [nečitelné|pravděpodobné] [místo x y] · předloha položka PN smazat|kóta aN|nečitelné|místo x y|hodnota V",

@@ -215,13 +215,26 @@ function meshCopy(body: Shape, defl: number, info: Info): PairMesh | null {
  * Vrací `MeshGap` s `separated: true`, když se tělesa prokazatelně neprotínají (vzdálenost ploch ≥ `lb`); null = hrubá fáze
  * nerozhodla (dotyk, průnik, díl bez sítě) – rozhodne přesný výpočet.
  */
-export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM): MeshGap | null {
+export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wide = false): MeshGap | null {
   // cena: síť dílu volného tvaru stojí sekundy (pružina 1 s, jemná 10 s), přesný výpočet s analytickým tělesem zlomek sekundy.
   // Dvojice dvou analytických těles → přesně; síť dílu volného tvaru se počítá jen pro dvojici se dvěma takovými díly (tam je
   // přesný výpočet drahý), s analytickým dílem se jen použije, už-li je v mezipaměti (např. kolo × čep v pohybu soukolí).
   const ia = infoOf(ka, a);
   const ib = infoOf(kb, b);
-  if (!ia.free && !ib.free) return null;
+  if (!ia.free && !ib.free) {
+    // vlna 26 (A7): velká sestava – síť dílu z rovin a válců (setiny sekundy) se zaplatí mnoha dvojicemi; jen hrubá úroveň L0,
+    // co nerozhodne, počítá jádro přesně jako dřív
+    if (!wide) return null;
+    const a0 = meshOf(ka, a, 0);
+    const b0 = a0 ? meshOf(kb, b, 0) : null;
+    if (!a0 || !b0) return null;
+    const t = Date.now();
+    const g = meshGap(a0, b0, m, hintOf(ka, kb, 0));
+    pairGapStats.gapMs0 += Date.now() - t;
+    if (g.separated) pairGapStats.separated0++;
+    else pairGapStats.undecided++;
+    return g.separated ? g : null;
+  }
   const freshA = !ia.free || ib.free > 0;
   const freshB = !ib.free || ia.free > 0;
   if ((!freshA && !meshCache.has(`${ka}|0`)) || (!freshB && !meshCache.has(`${kb}|0`))) return null;

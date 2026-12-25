@@ -311,7 +311,8 @@ export function makeIncomplete(s: DocSupply, hints?: ReadonlyMap<string, StaleHi
 export const supplyOptions = (): { v: SupplyKind | ""; l: string }[] => [{ v: "", l: tr("výchozí") }, ...SUPPLY_KINDS.map((k) => ({ v: k, l: supplyWord(k) }))];
 
 /** slova údajů druhu (CS / EN / DE, bez diakritiky) – příkaz dílu `druh …` a volby `sestava komponenta … druh …` */
-const FIELD_WORDS: Record<string, "catalog" | "vendor" | "size" | "grade"> = {
+const FIELD_WORDS: Record<string, "catalog" | "vendor" | "size" | "grade" | "rev" | "link"> = {
+  revize: "rev", revision: "rev", rev: "rev", odkaz: "link", link: "link", url: "link", verweis: "link",
   katalog: "catalog", katalogove: "catalog", catalog: "catalog", catalogue: "catalog", katalognummer: "catalog", bestellnummer: "catalog",
   vyrobce: "vendor", dodavatel: "vendor", vendor: "vendor", manufacturer: "vendor", supplier: "vendor", hersteller: "vendor", lieferant: "vendor",
   rozmer: "size", size: "size", grosse: "size", groesse: "size", abmessung: "size",
@@ -328,7 +329,7 @@ export function parseSupplyTokens(tokens: readonly string[]): SupplyInfo {
   const out: SupplyInfo = k === "auto" ? {} : { kind: k };
   for (let i = 1; i < tokens.length; i += 2) {
     const f = FIELD_WORDS[fold(tokens[i])];
-    if (!f) throw new Error(tr("druh: neznámá volba „{0}“ – katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\"", tokens[i]));
+    if (!f) throw new Error(tr("druh: neznámá volba „{0}“ – katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\", revize \"…\", odkaz \"…\"", tokens[i]));
     const v = tokens[i + 1]?.trim();
     if (!v) throw new Error(tr("{0}: chybí hodnota", tokens[i]));
     out[f] = v;

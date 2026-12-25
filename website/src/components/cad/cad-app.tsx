@@ -129,6 +129,7 @@ import { MotionDockSlot, useMotionDock } from "./motion-dock";
 import { MotionLiveViews } from "./motion-live-views"; // živé pohledy studie (kolo 7b, bod 14)
 import { findView as findStudyView } from "@/cad/motion-views";
 import { processView, useProcessMeshVer } from "./process-meshes"; // procesní vrstva: obrobek po střihu / otisku a odpad v kroku (vlna 22, bod 4)
+import { coverageText } from "@/cad/w26pohyb/clash-run";
 import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle pohybové studie (vlna 22, bod 6)
 import { useSpringBetween } from "./springs/spring-between";
 import { useAsmWeld } from "./asm-weld-dialog";
@@ -154,6 +155,7 @@ import { bomItemOf, presentStatusText } from "@/cad/engine/asm-status";
 import type { EngineHost } from "@/cad/engine/host";
 import type { Workspace } from "@/cad/engine/workspace";
 import { isAutomation } from "@/lib/automation";
+import { browserPoint, browserPoints, firstErrorLine, prefixOf, takeBrowserPoint } from "@/cad/w26pohyb/continue-run";
 import { ComputeChip, progressLabel } from "./compute-chip";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
@@ -1042,13 +1044,15 @@ export function CadApp() {
    * Textové rozhraní (AI agenti, automatizace): provede příkazy / JSON nad otevřeným dokumentem a vrátí protokol
    * + textový stav – smyčka je engine (cad/engine/run.ts), stejná jako v CLI `mncad` a `mncad serve`.
    */
-  const runAgentText = async (text: string, opts: { inPlace?: boolean; source?: "console" | "api"; onQueued?: (id: string) => void } & RunApiOptions = {}): Promise<string> => {
+  const runAgentText = async (text: string, opts: { inPlace?: boolean; source?: "console" | "api"; onQueued?: (id: string) => void; /** vlna 26 N20-06: pokračovat od chyby minulého běhu */ resume?: boolean } & RunApiOptions = {}): Promise<string> => {
     flushPending("run"); // rozepsané pole / list výkresu patří do dokumentu PŘED během (22e, 22f)
     // L5 (K13): živá relace textem – `živě připojit <odkaz> jako "Jméno"`, `živě stav`, `živě odejít`, `živě založit`, `živě ukončit`
     const liveCmds = parseLiveScript(text);
     if (liveCmds) return liveTextRef.current(liveCmds);
     const { ws, host } = engineRef.current!;
     const protocol = checkProtocol(opts.protocol);
+    // vlna 26 N20-06: pokračování od chyby – řádky před kontrolním bodem se znovu neprovedou (w26pohyb/continue-run.ts)
+    const resumed = opts.resume ? takeBrowserPoint(text) : null;
     // fronta běhů (vlna 22, bod 12 – run-host.ts): nikdy dva běhy enginu najednou, každý má id a revizi vstupu, jde zrušit
     return textRun(appRuns, text, { source: opts.source ?? "api", ...(opts.signal ? { signal: opts.signal } : {}), ...(opts.onQueued ? { onQueued: opts.onQueued } : {}), format: opts, lang: getLang() }, {
       docKey: () => ws.docKey(),
@@ -1064,7 +1068,11 @@ export function CadApp() {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
           // vlna 25 kolo 4 (A13 bod 5): i `window.mncad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
-          r = await runReport(ws, text, host, { inPlace: opts.inPlace, signal });
+          const points = browserPoints(text, resumed?.point);
+          r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, ...(resumed ? { resumeAt: resumed.point.state } : {}) });
+          const errorLine = firstErrorLine(r.entries, r.stopped);
+          const at = await points.finish(errorLine);
+          browserPoint.set(at ? { ...at, runId: stamp.id, prefix: prefixOf(text, at.next), errorLine: errorLine! } : null);
           cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
           r.run = { ...stamp, state: cancelled ? "cancelled" : "done" };
         } catch (e) {
@@ -2898,6 +2906,8 @@ export function CadApp() {
     ];
   };
 
+  const clashStop = useRef(false);
+  const [clashProgress, setClashProgress] = useState("");
   const runInterference = async () => {
     const target = shownAsmRef.current; // zobrazený stav: dokument, při zobrazeném kroku pohybové studie dokument v poloze kroku
     if (!target) return;
@@ -2913,7 +2923,15 @@ export function CadApp() {
     flash(tr("Kontroluji kolize…"));
     const run = computeBegin("clash", key, target); // id výpočtu a revize vstupu (bod 12, compute-runs.ts)
     try {
-      const res = await cad.interference(target);
+      // vlna 26 (N22-03): po úsecích – panel ukazuje průběh a „Přerušit“ nechá částečný výsledek s pokrytím; hotové dvojice drží
+      // jádro v paměti, takže „Pokračovat“ počítá jen zbytek
+      clashStop.current = false;
+      let res = await cad.interference(target, { ms: 1500 });
+      while (res.stats?.openCount && !clashStop.current && ticket.current()) {
+        setClashProgress(tr("Zkontrolováno {0} – zbývá dvojic {1}", coverageText(res.stats), res.stats.openCount));
+        res = await cad.interference(target, { ms: 1500 });
+      }
+      setClashProgress("");
       if (!ticket.current()) return run.end("superseded"); // mezitím spuštěna novější kontrola – tento výsledek je nahrazen
       // třídy dvojic geometricky v jádře jako příkaz „kolize“ (vlna 22, bod 5): šroub v závitu / pod hlavou / skutečná… – panel,
       // zvýraznění i stav pak čtou zařazený seznam, ne surové průniky
@@ -2926,7 +2944,7 @@ export function CadApp() {
       // potvrzení jen když výsledek patří tomu, co je právě vidět; jinak bez ✓ a s názvem sestavy (nic zeleného nad jiným dokumentem)
       const shown = shownAsmRef.current;
       const here = docId.current === key && !!shown && clashSig(shown) === sig;
-      flash(!here ? tr("Kontrola kolizí sestavy „{0}“ doběhla – výsledek je uložen u ní; zobrazený stav zkontrolován není.", name) : res.length ? tr("Kolize: {0}", countsText(classes)) : tr("Bez průniku těles (vůle nekontrolována) – výsledek je v panelu Kolize i ve stavu dokumentu"));
+      flash(!here ? tr("Kontrola kolizí sestavy „{0}“ doběhla – výsledek je uložen u ní; zobrazený stav zkontrolován není.", name) : res.stats?.openCount ? tr("Kontrola kolizí přerušena – pokrytí {0}, zbývá dvojic {1} (Pokračovat v kontrole v panelu Kolize)", coverageText(res.stats), res.stats.openCount) : res.length ? tr("Kolize: {0}", countsText(classes)) : tr("Bez průniku těles (vůle nekontrolována) – výsledek je v panelu Kolize i ve stavu dokumentu"));
       run.end("done");
     } catch (e) {
       run.end(isCancelled(e) ? "cancelled" : "error", (e as Error)?.message);
@@ -3923,7 +3941,7 @@ export function CadApp() {
   // prvky, které se nepostavily = otevřený bod výstupu výkresu (R21, kolo 6 R4O1-17 – window.mncad.exportDrawing jako text)
   const failedNow = isAsm ? [] : (result?.status ?? []).filter((x) => !x.ok && !x.suppressed).map((x) => ({ name: doc.features.find((f) => f.id === x.id)?.name ?? x.id, error: x.error ?? "" }));
   const openNow = isAsm ? [] : featureOpenPoints(doc, result?.status); // kolo 17 (S17-11): svar bez opory = otevřený bod výkresu
-  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined, ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
+  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined, ...(result?.metrics && !densityConfirmed(doc) ? { massAssumedKg: massKg(result.metrics.volume, mat.density) } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
   // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mncad.exportDrawing / drawingStatus jako výkres v okně
   if (isAsm) drawEnvRef.current.weldClearance = (req) => cad.clearance(req);
   const m = result?.metrics;
@@ -5178,7 +5196,7 @@ export function CadApp() {
               </FloatPanel>
             )}
             {isAsm && clashOpen && (
-              <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
+              <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} progress={clashProgress} onStop={() => (clashStop.current = true)} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
             )}
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
             {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}

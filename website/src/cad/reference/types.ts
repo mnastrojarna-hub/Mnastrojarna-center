@@ -68,8 +68,8 @@ export type RefView = {
   label?: string;
   /** jednotky výkresu na 1 mm skutečné velikosti (geometrie 1:1 → 1; PDF v měřítku 1:2 → 0,5) */
   geomScale: number;
-  /** odkud měřítko geometrie je: kóty pohledu, kóty ostatních pohledů listu, měřítko listu, výchozí 1 */
-  scaleFrom?: "dims" | "sheet-dims" | "sheet" | "default";
+  /** odkud měřítko geometrie je: vlastní měřítko pohledu (popisek „A (2:1)“, shoda kót), kóty pohledu, kóty ostatních pohledů listu, měřítko listu, výchozí 1 */
+  scaleFrom?: "view" | "dims" | "sheet-dims" | "sheet" | "default";
   /** počet entit geometrie */
   count: number;
 };
@@ -106,6 +106,8 @@ export type RefDim = {
   center?: Vec2;
   /** výsledek kontroly „text kóty = geometrie“ */
   check: DimTextCheck;
+  /** číslo u čáry, která není doložená kótovací čára (PDF bez vynášecích čar, jiná délka) – vazbu ověřte podle výřezu */
+  uncertain?: boolean;
 };
 
 export type RefHoleKind = "thread" | "bore" | "counterbore" | "countersink" | "blind" | "screw" | "pin" | "nut" | "washer" | "part" | "circle";
@@ -153,6 +155,8 @@ export type RefExtract = {
   bomData: { h: string; attrs: Record<string, string> }[];
   /** objekty, které se nepřevedly (typ → počet) – z poznámky importu */
   skipped: Record<string, number>;
+  /** počet čísel a písmen zón rámečku (ISO 5457) – do kót ani poznámek se nepočítají */
+  zones?: number;
   ms: number;
 };
 
@@ -182,6 +186,8 @@ export type RefCompare = {
   threadTol?: number;
   /** předloha v pohledu nemá skryté hrany – porovnány jen viditelné hrany modelu */
   visibleOnly?: boolean;
+  /** detail / výřez: pokrytí modelu se počítá jen uvnitř výřezu */
+  partial?: boolean;
   /** pohled předlohy zadaný ručně (N.M) – bez kontroly velikosti */
   forced?: boolean;
   /** měřítko geometrie pohledu předlohy zadané příkazem (jednotky výkresu na 1 mm) */
@@ -201,6 +207,8 @@ export type RefDocInfo = {
   id: string;
   /** souhrn výtahu (počty) */
   summary: Record<string, number>;
+  /** ručně přiřazené pohledy předlohy (`předloha pohled 1.2 = řez A-A`) – w26pohyb/view-pairs.ts */
+  pairs?: Record<string, import("../w26pohyb/view-pairs").PairTarget>;
   /** poslední výsledky kontrol: pohled → pokrytí, kontrola kót */
   checks?: {
     compare?: Record<string, { refView: string; coverage: number; modelCoverage: number; at: string; /** otisk modelu při porovnání (modelPrint) */ model?: string }>;

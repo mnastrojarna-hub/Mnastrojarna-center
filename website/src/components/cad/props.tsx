@@ -262,6 +262,7 @@ export function Num({
           ref={inputRef}
           className="w-full min-w-0 bg-transparent px-2.5 py-1.5 font-mono text-[13px] text-ink-700 outline-none"
           value={text}
+          data-num-formula
           inputMode={ctx ? "text" : "decimal"}
           spellCheck={false}
           aria-label={label}

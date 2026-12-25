@@ -12,6 +12,7 @@
 import { tr } from "../i18n";
 import { jobOf, type JobCmd } from "../job";
 import { journalText, originLabel, originMachine } from "../provenance";
+import { checkJournalText } from "../w26pohyb/journal-readback";
 import { kv } from "./kv";
 import { originFor, pendingOf, proveDoc, verifyOutputFile, withPending } from "./provenance-replay";
 import { runOf } from "./run-doc";
@@ -29,7 +30,11 @@ export async function provenanceOp(cmd: ProvCmd, ctx: OpCtx): Promise<void> {
     const name = (cmd.name ?? `denik-${job.id}.txt`).replace(/^.*[\\/]/, "");
     const data = new TextEncoder().encode(journalText(job));
     const f = await ctx.host.files.write({ name, mime: "text/plain", data, doc: r.doc.name, format: "txt" });
-    sayKv(ctx, kv([["file", f.name], ["job", job.id], ["bytes", data.length]]), tr("✓ deník zakázky {0} zapsán: {1} – ověření u příjemce: mncad overit <výstup> {1}", job.id, f.name));
+    // vlna 26 (N20-04): deník ověřený čtením zpět – doprovodný soubor neshodí ověření STEP
+    const back = checkJournalText(job, new TextDecoder().decode(data));
+    f.check = back;
+    sayKv(ctx, kv([["file", f.name], ["job", job.id], ["bytes", data.length]]), tr("✓ deník zakázky {0} zapsán: {1} – ověření u příjemce: mncad overit <výstup> {1}", job.id, f.name), `  ${back.ok ? "✓" : "✗"} ${back.text}`);
+    if (!back.ok) coded(ctx, "out.check-failed", { text: back.text });
     return;
   }
   if (cmd.output) {

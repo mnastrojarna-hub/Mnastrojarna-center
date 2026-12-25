@@ -10,13 +10,11 @@
  */
 export const EXPECTED_ELSEWHERE: Record<string, string> = {
   "N19-20": "tisk uloženého 2D výkresu s varováním na prostor, formát a měřítko (stopa vykres)",
-  "N20-06": "pokračování skriptu od místa chyby – mncad run --resume (stopa pohyb)",
   "M26-01": "připojení agenta do živé relace a pozvánka v panelu Živě (stopa gui)",
 };
 /** příkazy, které nejsou v AGENT_COMMANDS (přepínače CLI) nebo mají v menu jen část – hlídané jinde */
 export const CLI_ONLY_WAIT: [string, keyof typeof EXPECTED_ELSEWHERE][] = [
   ["2d tisk pdf", "N19-20"],
-  ["mncad run --resume", "N20-06"],
   ["mncad run --live", "M26-01"],
 ];
 
@@ -154,6 +152,7 @@ předloha, předloha stav => u:reference-panel.tsx#Připojit předlohu…
 předloha soupis, předloha výtah => u:reference-panel.tsx#1. Soupis z předlohy
 předloha kontrolní => u:reference-panel.tsx#2. Kontrolní výkres
 předloha protokol, předloha kontrola, porovnat předloha => u:reference-panel.tsx#3. Protokol 1 : 1
+předloha pohled => u:w26pohyb/ref-pairs.tsx#Přiřadit")
 předloha položka => u:reference-panel.tsx#Přidat položku
 překreslit, vymodelovat podle => g:job.template
 kóty zdroje => g:job.dims
@@ -217,6 +216,8 @@ smrštění => u:mold-panel.tsx#Použít smrštění
 kolize => g:clash
 kolize seznam => u:clash-panel.tsx#Třídy kolizí
 kolize pravidlo, kolize pravidla => u:clash-panel.tsx#Uložit pravidlo
+kolize limit, kolize pokračovat => u:w26pohyb/clash-open.tsx#Pokračovat v kontrole
+kolize export => u:w26pohyb/clash-open.tsx#Tabulka CSV
 kolize tolerance => u:clash-panel.tsx#Tolerance dotyku [mm]
 zakázka začít, zakázka stav, zakázka konec, zakázka deník, zadání, zadání doplnit => g:job.job
 předat, předat blokováno, předat odblokovat => g:job.handover
@@ -247,6 +248,9 @@ rám formy => g:mold
 pohyb => g:motion
 pohyb motor => u:motion-panel.tsx#Přidat motor
 pohyb kinematika, pohyb dynamika => u:motion-dynamic-panel.tsx#Kvazistatika
+pohyb skupina => u:w26pohyb/motion-group-field.tsx#Kolize jen ve skupině dílů
+pohyb pokračovat => u:w26pohyb/clash-open.tsx#Pokračovat v neurčených úsecích
+pohyb diagram => u:w26pohyb/motion-diagram.tsx#Uložit SVG
 pohyb hmotnost => u:motion-dynamic-panel.tsx#Hmotnosti
 pohyb proces => u:motion-process-panel.tsx#Přidat operaci
 pohyb vůle => u:motion-clearance-panel.tsx#Sledovaná vůle

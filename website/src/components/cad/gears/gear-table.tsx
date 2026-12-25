@@ -10,6 +10,7 @@
  * `[data-gear-issue="<klíč>"]`, spočtený řádek `[data-gear-calc="<klíč>"]`, skupina `[data-gear-group="body"]`.
  */
 import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
+import { plainNumber } from "@/lib/decimal";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { getLang, tr } from "@/cad/i18n";
 import { evalExpr, exprRefs, isExpression } from "@/cad/params";
@@ -32,10 +33,8 @@ export const showNum = (v: unknown): string => {
 export function parseNum(t: string): number | null {
   const s = t.trim().replace(/\s*(mm|°)$/i, "");
   if (!s) return null;
-  if (/^[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(s)) {
-    const v = Number(s.replace(",", "."));
-    return Number.isFinite(v) ? v : null;
-  }
+  const plain = plainNumber(s);
+  if (plain !== null) return plain;
   try {
     const v = evalExpr(s.replace(/(\d),(\d)/g, "$1.$2"), getNumScope()); // kolo 18 gui: proměnné aktivního modelu
     return Number.isFinite(v) ? v : null;
@@ -104,6 +103,7 @@ export function NumCell({ value, onChange, label, placeholder, debounce = 0, bin
       )}
       <input
         className={cn(cellIn, "font-mono", err && "border-brand", bound != null && "border-sky-500/60 bg-sky-50")}
+        data-num-formula
         inputMode={bind && ctx ? "text" : "decimal"}
         aria-label={label}
         value={text}
@@ -123,10 +123,8 @@ export function NumCell({ value, onChange, label, placeholder, debounce = 0, bin
           const t = e.target.value;
           setText(t);
           if (t.trim().startsWith("=")) return;
-          const s = t.trim();
-          if (!/^[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(s)) return; // výraz nebo rozepsané číslo – až po Enter / opuštění
-          const v = Number(s.replace(",", "."));
-          if (Number.isFinite(v)) send(v);
+          const v = plainNumber(t); // výraz až po Enter / opuštění
+          if (v !== null) send(v);
         }}
       />
       {listId && (

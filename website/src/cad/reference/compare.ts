@@ -165,8 +165,20 @@ function score(ref: Geo, grid: SegGrid, al: Align, tol: number, step: number): n
   return tot > 0 ? hit / tot : 0;
 }
 
+/** konce delších úseků se směrem (rohy obrysu) – nejdelší napřed */
+function cornerPoints(segs: Seg[], max: number): { p: Vec2; d: Vec2 }[] {
+  const list = segs.map((s) => ({ s, L: Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) })).filter((x) => x.L > 0.2).sort((a, b) => b.L - a.L);
+  const out: { p: Vec2; d: Vec2 }[] = [];
+  for (const { s, L } of list) {
+    if (out.length >= max) break;
+    const d: Vec2 = [(s.b[0] - s.a[0]) / L, (s.b[1] - s.a[1]) / L];
+    out.push({ p: s.a, d }, { p: s.b, d });
+  }
+  return out;
+}
+
 /** nejlepší sesouhlasení (otočení po 90°, zrcadlení, posun) – null = obálky si neodpovídají */
-export function findAlign(ref: Geo, mod: Geo, tol: number, fixed?: Partial<Align>, o: { anySize?: boolean } = {}): Align | null {
+export function findAlign(ref: Geo, mod: Geo, tol: number, fixed?: Partial<Align>, o: { anySize?: boolean; partial?: boolean } = {}): Align | null {
   const rw = ref.box.x1 - ref.box.x0;
   const rh = ref.box.y1 - ref.box.y0;
   const mw = mod.box.x1 - mod.box.x0;
@@ -175,12 +187,15 @@ export function findAlign(ref: Geo, mod: Geo, tol: number, fixed?: Partial<Align
   const grid = new SegGrid(mod.segs, Math.max(1, 20 * tol));
   const step = Math.max(0.5, Math.max(rw, rh) / 400);
   const cands: Align[] = [];
+  // vlna 26 N21-01: detail / výřez – posun z dvojic rohů (konce delších úseků), obálky si neodpovídají
+  const corners = o.partial ? cornerPoints(ref.segs, 40) : [];
+  const mCorners = o.partial ? cornerPoints(mod.segs, 600) : [];
   for (const rot of fixed?.rot !== undefined ? [fixed.rot] : [0, 90, 180, 270]) {
     for (const mirror of fixed?.mirror !== undefined ? [fixed.mirror] : [false, true]) {
       const sw = rot % 180 === 0 ? rw : rh;
       const shh = rot % 180 === 0 ? rh : rw;
       // zadaný pohled předlohy (N.M): bez kontroly velikosti – rozhodne shoda (zbytek značek, jiná obálka)
-      if (fixed?.dx === undefined && !o.anySize && !(near(sw, mw) && near(shh, mh))) continue;
+      if (fixed?.dx === undefined && !o.anySize && !o.partial && !(near(sw, mw) && near(shh, mh))) continue;
       const base: Align = { rot, mirror, dx: 0, dy: 0 };
       if (fixed?.dx !== undefined) {
         cands.push({ ...base, dx: fixed.dx, dy: fixed.dy ?? 0 });
@@ -190,6 +205,23 @@ export function findAlign(ref: Geo, mod: Geo, tol: number, fixed?: Partial<Align
       cands.push({ ...base, dx: (mod.box.x0 + mod.box.x1) / 2 - (tb.x0 + tb.x1) / 2, dy: (mod.box.y0 + mod.box.y1) / 2 - (tb.y0 + tb.y1) / 2 });
       cands.push({ ...base, dx: mod.box.x0 - tb.x0, dy: mod.box.y0 - tb.y0 });
       cands.push({ ...base, dx: mod.box.x1 - tb.x1, dy: mod.box.y1 - tb.y1 });
+      if (o.partial) {
+        const cv = new Map<string, { n: number; dx: number; dy: number }>();
+        for (const p of corners) {
+          const a = applyAlign(base, p.p);
+          const da = alignVec(base, p.d);
+          for (const b of mCorners) {
+            if (Math.abs(da[0] * b.d[1] - da[1] * b.d[0]) > 0.02) continue;
+            const dx = b.p[0] - a[0];
+            const dy = b.p[1] - a[1];
+            const k = `${Math.round(dx * 10)},${Math.round(dy * 10)}`;
+            const v = cv.get(k);
+            if (v) v.n++;
+            else cv.set(k, { n: 1, dx, dy });
+          }
+        }
+        for (const v of [...cv.values()].sort((x, y) => y.n - x.n).slice(0, 12)) cands.push({ ...base, dx: v.dx, dy: v.dy });
+      }
       // středy kružnic stejného poloměru – hlasování o posunu
       const votes = new Map<string, { n: number; dx: number; dy: number }>();
       const rc = ref.circles.slice(0, 200).map((c) => ({ c: applyAlign(base, c.c), r: c.r }));
@@ -248,9 +280,9 @@ export function findAlign(ref: Geo, mod: Geo, tol: number, fixed?: Partial<Align
  */
 export const THREAD_TOL = 0.15;
 
-export function compareGeo(ref: Geo, mod: Geo, o: { tol?: number; align?: Partial<Align>; view: string; refView: string; refOrigin?: Vec2; anySize?: boolean }): RefCompare | null {
+export function compareGeo(ref: Geo, mod: Geo, o: { tol?: number; align?: Partial<Align>; view: string; refView: string; refOrigin?: Vec2; anySize?: boolean; partial?: boolean }): RefCompare | null {
   const tol = o.tol ?? 0.06;
-  const al = findAlign(ref, mod, tol, o.align, { anySize: o.anySize });
+  const al = findAlign(ref, mod, tol, o.align, { anySize: o.anySize, partial: o.partial });
   if (!al) return null;
   const R = transformGeo(ref, al);
   const gridM = new SegGrid(mod.segs, Math.max(1, 20 * tol));
@@ -282,7 +314,13 @@ export function compareGeo(ref: Geo, mod: Geo, o: { tol?: number; align?: Partia
     return { tot, hit, miss, lenient };
   };
   const rs = run(samples(R.segs, step), gridM, true);
-  const ms = run(samples(mod.segs, step), gridR, false);
+  // detail: model jen uvnitř výřezu (vepsaná elipsa obálky – kruhový výřez – o 3 % menší)
+  const inClip = (p: Vec2) => {
+    const w = (R.box.x1 - R.box.x0) / 2;
+    const h = (R.box.y1 - R.box.y0) / 2;
+    return ((p[0] - R.box.x0 - w) / (0.97 * w || 1)) ** 2 + ((p[1] - R.box.y0 - h) / (0.97 * h || 1)) ** 2 <= 1;
+  };
+  const ms = run(o.partial ? samples(mod.segs, step).filter((x) => inClip(x.p)) : samples(mod.segs, step), gridR, false);
   // souvislé úseky mimo toleranci (sousední vzorky do 2 kroků)
   const clusters = (miss: { p: Vec2; w: number; d: number }[]) => {
     const out: { pts: Vec2[]; len: number; d: number }[] = [];
@@ -367,6 +405,7 @@ export function compareGeo(ref: Geo, mod: Geo, o: { tol?: number; align?: Partia
     svg,
     refLength: Math.round(rs.tot * 10) / 10,
     modelLength: Math.round(ms.tot * 10) / 10,
+    ...(o.partial ? { partial: true } : {}),
     ...(rs.lenient > 0 ? { threadLength: Math.round(rs.lenient * 10) / 10, threadTol: thTol } : {}),
   };
 }
@@ -428,6 +467,10 @@ export function checkDims(dims: readonly RefDim[], view: RefView, mod: Geo, al: 
   };
   const out: RefDimCheck[] = [];
   for (const d of dims) {
+    if (d.uncertain) {
+      out.push({ dim: d, ok: false, how: "unchecked", note: tr("nejistá vazba čísla na čáru – ověřte výřez předlohy") });
+      continue;
+    }
     if (d.value === undefined || d.thread || d.chamfer || d.kind === "angular" || d.kind === "angular3" || d.kind === "arc") {
       out.push({ dim: d, ok: false, how: "unchecked", note: tr("nekontroluje se (úhel, závit, sražení)") });
       continue;

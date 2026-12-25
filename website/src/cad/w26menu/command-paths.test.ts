@@ -37,8 +37,9 @@ describe("AU26-06: textový příkaz ↔ klikací menu", () => {
     const no = [...COMMAND_PATHS].filter(([, p]) => p.startsWith("no:")).map(([h]) => h).sort();
     expect(no).toEqual(["2d stav", "kolo nápověda", "pohyb stav", "prvek", "prvek nápověda", "pružina nápověda", "sestava plochy", "skica stav", "soukolí nápověda", "stav", "výkres stav"].sort());
   });
-  it("tři body vedou souběžné stopy a jsou zapsané jako očekávané", () => {
-    expect([...new Set(CLI_ONLY_WAIT.map(([, w]) => w))].sort()).toEqual(["M26-01", "N19-20", "N20-06"]);
+  it("dva body vedou souběžné stopy a jsou zapsané jako očekávané", () => {
+    expect(read("w26pohyb/continue-run.tsx")).toContain("Pokračovat od řádku {0}"); // N20-06 už v okně je
+    expect([...new Set(CLI_ONLY_WAIT.map(([, w]) => w))].sort()).toEqual(["M26-01", "N19-20"]);
   });
   it("audit 26, oddíl B: každý příkaz má tlačítko, které ho skutečně pošle (CMD v panelu)", () => {
     const panel = read("w26menu/job-panel.tsx");

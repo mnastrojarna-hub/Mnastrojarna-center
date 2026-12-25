@@ -1,0 +1,240 @@
+# Vlna 26 – stopa „pohyb“
+  {0}{1}: min {2} (t = {3} s) · max {4} (t = {5} s)	  {0}{1}: min {2} (t = {3} s) · max {4} (t = {5} s)
+  mimo skupinu {0} dílů: kolize s nimi NEKONTROLOVÁNY (dráhy počítá celá sestava) – celá kontrola: pohyb skupina vše	  outside the group {0} parts: clashes with them NOT CHECKED (paths are computed for the whole assembly) – full check: motion group all
+  natočení: modely si odpovídají až po otočení reference X {0}° Y {1}° Z {2}° – díl je v sestavě otočený jinak než u dodavatele	  orientation: the models match only after turning the reference by X {0}° Y {1}° Z {2}° – the part is oriented differently than at the supplier
+  obálka se liší o {0} mm (X / Y / Z)	  the bounding box differs by {0} mm (X / Y / Z)
+  v modelu chybí nebo jsou jinde: {0}	  missing in the model or elsewhere: {0}
+  v modelu navíc nebo jinde: {0}	  extra in the model or elsewhere: {0}
+ – {0} dvojic nebylo zkontrolováno, výsledek není „bez kolizí“	 – {0} pairs were not checked, the result is not "no clash"
+ – jen ve skupině {0} dílů, s {1} díly mimo skupinu nekontrolováno	 – only within the group of {0} parts, not checked against {1} parts outside the group
+ … a dalších {0}	 … and {0} more
+ · dokázáno {0} úseků	 · proven {0} of intervals
+ · pokrytí {0} ({1} dvojic, bez výsledku {2})	 · coverage {0} ({1} pairs, {2} without a result)
+ (nejvíc list „{0}“, limit platí pro každý list)	 (highest on sheet "{0}", the limit applies per sheet)
+ (NESPÁROVÁNO {0})	 (UNPAIRED {0})
+ (nezměřeno – málo textů)	 (not measured – too few texts)
+ (přesná kontrola: plocha {0})	 (exact check: face {0})
+ (stálý)	 (constant)
+--continue nejde spojit s --resume, --open ani --live (stav bere z minulého běhu ve složce --out)	--continue cannot be combined with --resume, --open or --live (the state comes from the previous run in the --out folder)
+, úhly rozbalené	, angles unwrapped
+; doplněno podle vazeb: {0}	; added by mates: {0}
+… a dalších {0} (celý seznam v tabulce CSV)	… and {0} more (full list in the CSV table)
+· detail / výřez předlohy – model se posuzuje jen uvnitř výřezu	· reference detail / cut-out – the model is judged only inside the cut-out
+· nejistá vazba čísla na čáru: {0} – rozpor se z nich nehlásí, ověřte výřez předlohy: {1}{2}	· uncertain link of number to line: {0} – no contradiction is reported from them, check the reference cut-out: {1}{2}
+· zóny rámečku: {0} čísel a písmen po okraji listu – nejsou to kóty	· frame zones: {0} numbers and letters along the sheet border – not dimensions
+„{0}“ {1} × {2} mm, měřítko {3}{4}, textů {5}	"{0}" {1} × {2} mm, scale {3}{4}, {5} texts
+„{0}“ je nejednoznačné (číslo {1}, nebo dvě čísla?) – čísla oddělte středníkem nebo mezerou: {2}	"{0}" is ambiguous (the number {1}, or two numbers?) – separate numbers with a semicolon or a space: {2}
+„{0}“ není číslo	"{0}" is not a number
+„{0}“ není pořadové číslo kusu – pište celá čísla od 1 oddělená čárkou, např. 2, 5, 7	"{0}" is not an instance number – write whole numbers from 1 separated by commas, e.g. 2, 5, 7
+„{0}“: {1} textů je na jiném místě než v rozvržení	"{0}": {1} texts are in a different place than in the layout
+„{0}“: měřítko v souboru neodpovídá – rozměry jsou {1} × větší než v rozvržení	"{0}": the scale in the file does not match – dimensions are {1} × larger than in the layout
+„{0}“: papír v souboru {1} × {2} mm, rozvržení má {3} × {4} mm	"{0}": paper in the file {1} × {2} mm, the layout has {3} × {4} mm
+„{0}“: soubor má navíc text {1} (dokument se od tisku změnil?)	"{0}": the file has an extra text {1} (did the document change after printing?)
+„{0}“: soubor nemá žádné čáry výkresu	"{0}": the file has no drawing lines
+„{0}“: texty s diakritikou nebo značkou v souboru nejsou správně: {1} – tisk opakujte s dostupným písmem Roboto	"{0}": texts with diacritics or symbols are wrong in the file: {1} – print again with the Roboto font available
+„{0}“: v souboru chybí text {1}	"{0}": the text {1} is missing in the file
+(z minulé dávky, beze změny)	(from the previous batch, unchanged)
+{0} – diagram pohybu	{0} – motion diagram
+{0} [díl „{1}“]	{0} [part "{1}"]
+{0} = (samo)	{0} = (auto)
+{0} by měl {1} odkazů s popisem (nejvýš {2} na listu) – slučte popisy stejné úpravy, údaje celého dílu dejte do razítka	{0} would have {1} leaders with a label (at most {2} per sheet) – merge labels of the same treatment, put data of the whole part into the title block
+{0} by měl {1} řádků volného textu (nejvýš {2} na listu): {3} – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte	{0} would have {1} lines of free text (at most {2} per sheet): {3} – data of the whole part into the title block (technical strip), a surface label as a short leader, delete the rest
+{0} neodpovídá dokumentu: {1}	{0} does not match the document: {1}
+{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; diakritika v pořádku	{0} verified by reading back: pages {1}/{1} – {2}; diacritics correct
+{0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5	{0}: unread rest "{1}" – separate the next sketch entity with a semicolon: rectangle 40 20; circle 8 at 5 5
+{0}/{1} {2}: hotové z minulé dávky	{0}/{1} {2}: done in the previous batch
+→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou	→ the run can be continued from line {0}: {1}run mncad run {2} --continue (same --out) – lines 1–{3} are not executed again
+⚠ nespárované pohledy předlohy: {0} – jejich kóty se s modelem neporovnaly (ne „chybí“); přiřaďte ručně: předloha pohled {1} = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic	⚠ unpaired reference views: {0} – their dimensions were not compared with the model (not "missing"); assign them manually: reference view {1} = front | section XZ [Y=…] | section A-A | detail front [2:1] | none
+⚠ NESPÁROVÁNO {0} kót: jejich pohled předlohy nemá protějšek v modelu (pohledy {1}) – přiřaďte ho: předloha pohled N.M = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic, pak předloha kontrolní výkres	⚠ UNPAIRED {0} dimensions: their reference view has no counterpart in the model (views {1}) – assign it: reference view N.M = front | section XZ [Y=…] | section A-A | detail front [2:1] | none, then reference control drawing
+⚠ Popisek poloměru: {0}	⚠ Radius label: {0}
+⚠ shoda je pod 50 % – pohled a model si neodpovídají, nebo má pohled jiné měřítko	⚠ the match is below 50 % – the view and the model do not correspond, or the view has another scale
+⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mncad davka), nebo snižte --max-mem na {2}	⚠ only {0} MB of memory is free and the run may use {1} MB – the system may kill it (code 137). Run the computations one by one (mncad batch), or lower --max-mem to {2}
+✓ diagram pohybu: kanálů {0}, t {1}–{2} s{3}	✓ motion diagram: {0} channels, t {1}–{2} s{3}
+✓ kontrola kolizí pohybu omezena na skupinu	✓ motion clash check limited to a group
+✓ kontrola kolizí pohybu v celé sestavě	✓ motion clash check in the whole assembly
+✓ pohled předlohy {0} = {1}: předloha pokryta modelem {2} %, model předlohou {3} % – dál předloha kontrola kót, předloha kontrolní výkres	✓ reference view {0} = {1}: reference covered by the model {2} %, model by the reference {3} % – next reference check dims, reference control drawing
+✓ pohled předlohy {0} se s modelem neporovnává (přiřazeno: nic)	✓ reference view {0} is not compared with the model (assigned: none)
+✓ pohled předlohy {0}: ruční přiřazení zrušeno	✓ reference view {0}: manual assignment removed
+✓ pokračovat není v čem – kontrola mezi polohami nemá neurčené úseky	✓ nothing to continue – the check between positions has no undetermined intervals
+✓ pokračovat není v čem: {0} zbylých úseků je dotyk nebo díly téměř v dotyku – víc času nepomůže (kolize export je vypíše)	✓ nothing to continue: the remaining {0} intervals are contact or parts almost touching – more time will not help (clash export lists them)
+✓ tabulka kolizí uložena: {0} ({1} řádků)	✓ clash table saved: {0} ({1} rows)
+automaticky (zrušit přiřazení)	automatically (remove the assignment)
+běh skončil bez protokolu: {0}	the run ended without a report: {0}
+bod potřebuje dvě čísla: bod x y	a point needs two numbers: point x y
+CSV: „{0}“ není sestava, kusovník nemá – vynecháno (kusovníky sestav sady se zapisují)	CSV: "{0}" is not an assembly and has no BOM – skipped (BOMs of the assemblies in the set are written)
+čas do [s]	time to [s]
+čas od [s]	time from [s]
+časový limit – pohyb pokračovat	time limit – motion continue
+časový limit – zvyšte --timeout	time limit – raise --timeout
+Dávka: {0}/{1} položek · hotovo {2} · s varováním {3} · nehotovo {4} · spadlo {5}	Batch: {0}/{1} items · done {2} · with warnings {3} · not finished {4} · crashed {5}
+děleno	divided by
+desetinná čárka	decimal comma
+detail z {0}	detail of {0}
+Diagram kanálů	Channel diagram
+diagram: {0} kanálů najednou je nečitelných (nejvýš {1}) – zpřesněte názvy: {2}	diagram: {0} channels at once are unreadable (at most {1}) – make the names more specific: {2}
+díl A	part A
+díl B	part B
+díly téměř v dotyku – průnik mezi polohami nejde vyloučit výpočtem meze posunu	parts almost touching – an intersection between positions cannot be ruled out by the displacement bound
+díra z historie – má vlastní položku s počtem	hole from the history – has its own item with a count
+doplněno vazbou	added by a mate
+druh: neznámá volba „{0}“ – katalog "…", výrobce "…", rozměr "…", třída "…", revize "…", odkaz "…"	kind: unknown option "{0}" – catalog "…", vendor "…", size "…", grade "…", revision "…", link "…"
+důvod	reason
+Dvojice bez výsledku ({0})	Pairs without a result ({0})
+hlášení	message
+hotovo	done
+hotovo s ⚠	done with ⚠
+hustota je předpokládaná (material.density-assumed): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – zadejte třídu materiálu (materiál ocel / nerez / hliník …)	the density is assumed (material.density-assumed): computed {0} kg, reference {1} kg, difference {2} % – enter the material class (material steel / stainless / aluminium …)
+chyba použití nebo souboru	usage or file error
+ℹ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – nahlásil ho už hlídač běhu	ℹ {0}: the previous run (PID {1}) ended without a report at L{2} ({3}) – already reported by the run watchdog
+i neměnné kanály	constant channels too
+jen výřez (detail)	cut-out only (detail)
+jiný směr osy – vlastní skupina	different axis direction – own group
+K objednání chybí: {0}. Tvar ověřte proti modelu výrobce: Nástroje ▸ Porovnat s referencí.	Missing for ordering: {0}. Check the shape against the manufacturer's model: Tools ▸ Compare with reference.
+kanál „{0}“ se ve studii nemění ({1}) – zadejte jeho celý název, má-li se přesto kreslit	channel "{0}" does not change in the study ({1}) – enter its full name to draw it anyway
+kanál „{0}“ studie nemá – kanály: {1}	the study has no channel "{0}" – channels: {1}
+Kanály diagramu ({0}): {1}	Diagram channels ({0}): {1}
+katalogové číslo	catalogue number
+Klávesy pro vzorec	Keys for a formula
+Klepnutím přejdete na krok v daném čase	Click to go to the step at that time
+klouzání v dotyku s natáčením – technologický kontakt, průnik mezi polohami nejde vyloučit	sliding in contact with rotation – technological contact, an intersection between positions cannot be ruled out
+kód	code
+kolize [limit 120 | pokračovat] · kolize export "kolize.csv" · kolize [seznam [skutečné|závit|dotyk|pracovní|vše]] · kolize pravidlo pracovní "A" "B" [kroky 10..20 | pohyb "ZDVIH" 30..27] · kolize pravidlo závit "A" ["B"] · kolize pravidla · kolize pravidlo N smazat · kolize tolerance 0,01	clash [limit 120 | continue] · clash export "clashes.csv" · clash [list [real|thread|touch|work|all]] · clash rule work "A" "B" [steps 10..20 | motion "STROKE" 30..27] · clash rule thread "A" ["B"] · clash rules · clash rule N delete · clash tolerance 0.01
+kolize export: jeden název souboru v uvozovkách (např. kolize export "kolize.csv")	clash export: one file name in quotes (e.g. clash export "clashes.csv")
+kolize export: sestava ještě nebyla zkontrolována – nejdřív „kolize“ nebo pohybová studie s kolizemi	clash export: the assembly has not been checked yet – first "clash" or a motion study with clashes
+Kolize jen ve skupině dílů	Clashes only within a group of parts
+Kolize jen ve skupině: {0} dílů – vybrané {1}{2}	Clashes only within the group: {0} parts – selected {1}{2}
+kolize limit: čekám čas v sekundách (např. kolize limit 120, kolize pokračovat 120)	clash limit: a time in seconds is expected (e.g. clash limit 120, clash continue 120)
+Kolize studie do CSV	Study clashes to CSV
+Kolize: neúplná kontrola ({0}) · {1}	Clashes: incomplete check ({0}) · {1}
+konec drážky – určuje ho šířka drážky	slot end – given by the slot width
+kontrola deníku: soubor přečten zpět – {0} řádků, otisk {1} = deník zakázky {2}	journal check: file read back – {0} lines, fingerprint {1} = journal of job {2}
+kontrola deníku: soubor přečtený zpět nejde rozebrat – {0}	journal check: the file read back cannot be parsed – {0}
+kontrola deníku: soubor přečtený zpět nesouhlasí s deníkem zakázky (otisk {0} × {1})	journal check: the file read back does not match the job journal (fingerprint {0} × {1})
+Kontrola kolizí přerušena – pokrytí {0}, zbývá dvojic {1} (Pokračovat v kontrole v panelu Kolize)	Clash check interrupted – coverage {0}, {1} pairs left (Continue the check in the Clash panel)
+kót {0}	{0} dims
+krát	times
+levá závorka	left parenthesis
+limit	limit
+limit paměti – zvyšte --max-mem	memory limit – raise --max-mem
+list {0} „{1}“ [{2}] – [{3}]	sheet {0} "{1}" [{2}] – [{3}]
+měřítko 2:1	scale 2:1
+mez hloubky zjemnění – pohyb pokračovat	refinement depth limit – motion continue
+mezi kroky {0} a {1}	between steps {0} and {1}
+mezipoloha neřešitelná	intermediate position unsolvable
+mimo skupinu: {0}	outside the group: {0}
+minus	minus
+mncad davka <skript.txt|složka>… [--out DIR] [--continue] – chybí skripty	mncad batch <script.txt|folder>… [--out DIR] [--continue] – scripts are missing
+Najít díl	Find part
+NEHOTOVO	NOT FINISHED
+nejednoznačné číslo „{0}“ – čárka v čísle je desetinná ({1}); dvě čísla oddělte mezerou: {2}	ambiguous number "{0}" – a comma inside a number is decimal ({1}); separate two numbers with a space: {2}
+nejistá vazba	uncertain link
+nejistá vazba čísla na čáru – ověřte výřez předlohy	uncertain link of the number to a line – check the reference cut-out
+nejlepší pokrytí {0} %	best coverage {0} %
+nejmenší mezera [mm]	smallest gap [mm]
+nejvýš [s]	at most [s]
+není odkud pokračovat – poslední běh neskončil chybou, nebo byla chyba na prvním řádku; spusťte celý skript	nothing to continue from – the last run did not end with an error, or the error was on the first line; run the whole script
+není odkud pokračovat – ve složce {0} není kontrolní bod (poslední běh prošel, skončil chybou hned na začátku, nebo je bod poškozený); spusťte celý skript bez --continue	nothing to continue from – there is no checkpoint in the folder {0} (the last run passed, failed right at the start, or the checkpoint is damaged); run the whole script without --continue
+neporovnávat	do not compare
+Nepotvrzené úseky mezi polohami ({0})	Unconfirmed intervals between positions ({0})
+Nespárované pohledy předlohy: {0}	Unpaired reference views: {0}
+NESPÁROVÁNO	UNPAIRED
+NESPÁROVÁNO {0}	UNPAIRED {0}
+nestihlo se v časovém limitu – kolize pokračovat	not finished within the time limit – clash continue
+neúplný válec {0}° (zaoblení, výřez)	incomplete cylinder {0}° (fillet, cut-out)
+NEVYHODNOCENO	NOT EVALUATED
+neznámý příkaz „{0}“ – start, run, davka, serve, mcp, end, kit, help, version, selftest, report	unknown command "{0}" – start, run, batch, serve, mcp, end, kit, help, version, selftest, report
+Ø{0} osa {1} v [{2}]	Ø{0} axis {1} at [{2}]
+objem průniku [mm³]	intersection volume [mm³]
+odkaz „{0}“	link "{0}"
+odkaz {0} píše „{1}“, ale {2} má {3} – opravte popisek, nebo geometrii (poloměr změříte: 2d výpis {2}); hodnotu z geometrie píše sama kóta-poloměr {2}	leader {0} says "{1}" but {2} has {3} – fix the label or the geometry (measure the radius: 2d list {2}); dimradius {2} writes the value from the geometry itself
+opravte řádek {0} a 	fix line {0} and 
+Opravte řádek {0} v poli vlevo a pokračujte – řádky 1–{1} se znovu neprovedou, model se vrátí do stavu před řádkem {2}	Fix line {0} in the field on the left and continue – lines 1–{1} are not executed again, the model returns to the state before line {2}
+Ověřit PDF	Verify PDF
+ověřit-pdf | ověřit-pdf vše | ověřit-pdf rozvržení Výroba | ověřit-pdf soubor vykres.pdf	verifypdf | verifypdf all | verifypdf layout Production | verifypdf file drawing.pdf
+ozubení – určuje ho tabulka ozubení	gear teeth – given by the gear data table
+pád výpočtu	computation crashed
+plus	plus
+po opravě řádku: mncad davka … --continue (hotové položky se přeskočí)	after fixing the line: mncad batch … --continue (finished items are skipped)
+počet stran: soubor {0}, rozvržení k tisku {1}	page count: file {0}, layouts to print {1}
+Pohled nebo řez modelu	Model view or section
+Pohled předlohy	Reference view
+pohled předlohy {0} není spárovaný s modelem	reference view {0} is not paired with the model
+pohled předlohy {0} se s modelem nepodařilo sesouhlasit – zkontrolujte rovinu řezu a měřítko (předloha pohled {0} = … 2:1)	reference view {0} could not be aligned with the model – check the section plane and the scale (reference view {0} = … 2:1)
+pohyb diagram: název kanálu patří do uvozovek („{0}“) – pohyb diagram kanály "A Z" "B RX" [rozbalit]; výpis: pohyb diagram kanály	motion diagram: the channel name belongs in quotes ("{0}") – motion diagram channels "A Z" "B RX" [unwrap]; list: motion diagram channels
+pohyb diagram: studie nemá číselné kanály – pohyb motor … a pohyb spustit	motion diagram: the study has no numeric channels – motion motor … and motion run
+pohyb diagram: ve studii se nic nemění – kanály: {0}	motion diagram: nothing changes in the study – channels: {0}
+pohyb panel ukotvit|plovoucí|sbalit|rozbalit|zavřít · pohyb graf [poloha|rychlost|zrychlení|síla|vůle] · pohyb diagram kanály ["A Z" …] [rozbalit] · pohyb export zrušit · pohyb přejít kolize [N] | minimum	motion panel dock|float|collapse|expand|close · motion chart [position|velocity|acceleration|force|clearance] · motion diagram channels ["A Z" …] [unwrap] · motion export cancel · motion goto clash [N] | minimum
+pohyb skupina: vyjmenujte komponenty – pohyb skupina "Šnek" "Kolo" (díly spojené vazbami se doplní samy), nebo pohyb skupina vše	motion group: list the components – motion group "Worm" "Wheel" (parts connected by mates are added automatically), or motion group all
+pokračování kontroly mezi polohami: neurčených úseků {0} → {1}	continuing the check between positions: undetermined intervals {0} → {1}
+Pokračovat od řádku {0}	Continue from line {0}
+Pokračovat v kontrole	Continue the check
+Pokračovat v neurčených úsecích	Continue the undetermined intervals
+pokračuji od řádku {0} – řádky 1–{1} jsou hotové z minulého běhu	continuing from line {0} – lines 1–{1} are done from the previous run
+Pokrytí {0} z {1} dvojic	Coverage {0} of {1} pairs
+poloha potřebuje dvě čísla: v x y (zadáno jen {0})	a position needs two numbers: at x y (only {0} given)
+Popisky poloměru mimo geometrii ({0}):	Radius labels off the geometry ({0}):
+poslední předání dílu BLOKOVÁNO (otevřených bodů {0}) – dokonči ho v dílu (předat)	the last handover of the part is BLOCKED (open points {0}) – finish it in the part (deliver)
+Poznámky nad razítkem: {0}/{1} řádků{2} · odkazy s popisem {3}/{4}	Notes above the title block: {0}/{1} lines{2} · leaders with a label {3}/{4}
+pravá závorka	right parenthesis
+proces ukončil systém (kód 137) – nejspíš nedostatek paměti; ostatní položky pokračují, tuto pusťte samostatně nebo s nižším --max-mem	the process was killed by the system (code 137) – probably out of memory; the other items continue, run this one alone or with a lower --max-mem
+průnik mezi polohami	intersection between positions
+předloha pohled {0} = přední | horní | … | řez XZ [Y=N] | řez A-A | detail přední [2:1] | nic | auto	reference view {0} = front | top | … | section XZ [Y=N] | section A-A | detail front [2:1] | none | auto
+předloha pohled {0} = řez {1}: na výkresech modelu řez není – zadejte rovinu (řez XZ Y=…) nebo ho založte (výkres řez XZ …)	reference view {0} = section {1}: the section is not on the model drawings – enter the plane (section XZ Y=…) or create it (drawing section XZ …)
+předloha pohled: neznámé „{0}“ – {1}	reference view: unknown "{0}" – {1}
+přerušeno	interrupted
+Přesná kontrola: plocha {0}/{1}	Exact check: face {0}/{1}
+přesný průnik v jádře selhal – kontrola přesně obou dílů	exact intersection failed in the kernel – run an exact check of both parts
+připojovací plochy se neporovnaly (příliš mnoho ploch)	connection faces were not compared (too many faces)
+Připojovací válce (díry, osazení, hřídele): shodných {0} z {1} v modelu dodavatele, v modelu {2}	Connection cylinders (holes, spigots, shafts): {0} of {1} in the supplier model match, {2} in the model
+Přiřadit	Assign
+Přiřazení pohledů předlohy k modelu	Assigning reference views to the model
+revize modelu	model revision
+revize modelu „{0}“	model revision "{0}"
+Rozbalit úhel (přes 360°)	Unwrap the angle (past 360°)
+ruční přiřazení pohledu předlohy k pohledu, řezu nebo výřezu modelu, když ho kontrola kót nespáruje sama (⚠ nespárované pohledy, protokol NESPÁROVÁNO); řez A-A = rovina řezu z výkresu modelu, řez XZ bez souřadnice ji najde, měřítko 2:1 = vlastní měřítko pohledu, nic = pohled neporovnávat, auto = zrušit přiřazení	manual assignment of a reference view to a view, section or cut-out of the model when the dimension check does not pair it itself (⚠ unpaired views, protocol UNPAIRED); section A-A = the section plane from the model drawing, section XZ without a coordinate finds it, scale 2:1 = own scale of the view, none = do not compare the view, auto = remove the assignment
+řádek	line
+řádek {0} se od minulého běhu změnil – pokračovat jde jen beze změny řádků 1–{1}; spusťte celý skript znovu	line {0} has changed since the previous run – continuing needs lines 1–{1} unchanged; run the whole script again
+řez {0} ({1} = {2})	section {0} ({1} = {2})
+skript „{0}“ neexistuje	script "{0}" does not exist
+soubor „{0}“ se v této relaci netiskl – z příloh: výkres ověřit výstup pdf "{0}"	file "{0}" was not printed in this session – from attachments: drawing verify output pdf "{0}"
+soubory	files
+Soupis není schválení výroby: každý dokument se předává a schvaluje zvlášť.	This list is not a production approval: each document is handed over and approved separately.
+Souřadnice roviny řezu {0}	Section plane coordinate {0}
+SPADLO	CRASHED
+tabulka kolizí – {0} řádků	clash table – {0} rows
+technologický kontakt	technological contact
+tisk nejde připravit – zkontrolujte volby	the print cannot be prepared – check the options
+týž úhel jako {0} (skupina děr)	same angle as {0} (hole group)
+Uložit SVG	Save SVG
+ve složce {0} není žádný skript *.txt	there is no *.txt script in the folder {0}
+vlastní měřítko pohledu	own scale of the view
+Vlastní měřítko pohledu předlohy	Own scale of the reference view
+Vyberte kanály.	Select channels.
+Vyberte pohled předlohy a co mu v modelu odpovídá. Po přiřazení spusťte znovu 2. Kontrolní výkres a 3. Protokol.	Select a reference view and what corresponds to it in the model. After assigning, run 2. Control drawing and 3. Protocol again.
+vyčerpán počet mezipoloh – pohyb pokračovat	number of intermediate positions exhausted – motion continue
+výkres ověřit výstup: u 2D dokumentu se ověřuje tisk PDF – 2d tisk, pak výkres ověřit výstup pdf (soubor DXF / DWG zkontroluje jeho otevření: --open soubor)	drawing verify output: for a 2D document the PDF print is verified – 2d plot, then drawing verify output pdf (a DXF / DWG file is checked by opening it: --open file)
+výkres ověřit výstup: z dokumentu „{0}“ se zatím nic nevytisklo – 2d tisk (nebo 2d export-pdf), pak výkres ověřit výstup pdf	drawing verify output: nothing has been printed from the document "{0}" yet – 2d plot (or 2d exportpdf), then drawing verify output pdf
+výsledek	result
+vytištěné PDF přečte zpět a porovná s dokumentem: počet stran, rozměr papíru, měřítko, texty s diakritikou; bez zadání poslední tisk, s volbami tisku nový tisk do paměti	reads the printed PDF back and compares it with the document: page count, paper size, scale, texts with diacritics; without arguments the last print, with print options a new print into memory
+Vytištěné PDF přečte zpět: počet stran, rozměr papíru, měřítko, texty s diakritikou	Reads the printed PDF back: page count, paper size, scale, texts with diacritics
+vytištěné rozvržení už v dokumentu není	the printed layout is no longer in the document
+zahrnuté plochy: {0}	faces included: {0}
+zápis: pohyb diagram kanály "{0}" ["další"] [rozbalit]	syntax: motion diagram channels "{0}" ["another"] [unwrap]
+zatím bez průniku	no intersection so far
+závit – vlastní položka	thread – own item
+Zkontrolováno {0} – zbývá dvojic {1}	Checked {0} – {1} pairs left
+✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat "…")	✓ note: {0} (replaces “{1}”; keep both: drawing note add "…")
+✓ poznámka přidána: {0} (řádků {1})	✓ note added: {0} ({1} lines)
+velká sestava: kontrola po částech – časový limit [s] s pokrytím, dopočet zbylých dvojic, tabulka CSV; neúplná kontrola není „bez kolizí“ (⚠ clash.incomplete)	large assembly: check in parts – time limit [s] with coverage, computing the remaining pairs, CSV table; an incomplete check is not “no clashes” (⚠ clash.incomplete)
+pohybová studie: kolize jen ve skupině dílů, dopočet nepotvrzených úseků mezi polohami, diagram kanálů do SVG (bez jmen = výpis kanálů)	motion study: clashes only within a group of parts, computing unconfirmed intervals between positions, channel diagram to SVG (no names = list of channels)
+{0}: nepřečtená čísla „{1}“ – polohu napište slovem v: obdélník 40 20 v 30 20; další entitu oddělte středníkem	{0}: unread numbers "{1}" – write the position with the word at: rectangle 40 20 at 30 20; separate the next entity with a semicolon
+{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; výkres nemá texty, diakritika se neověřovala	{0} verified by reading back: pages {1}/{1} – {2}; the drawing has no texts, diacritics were not checked
+#!dynamic klíče registru kódů (engine/codes.ts)
+kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“	clashes checked only to {0}: {1} pairs without a result – “clash continue” computes them
+popisek poloměru neodpovídá oblouku pod šipkou: {0}	the radius label does not match the arc under the arrow: {0}
+nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}	purchased part “{0}” does not match the supplier model: {1}
+nakupovanému dílu „{0}“ chybí: {1}	purchased part “{0}” lacks: {1}
+kolize nejsou zkontrolované celé: spusť kolize pokračovat (počítá jen zbývající dvojice, hotové jsou uložené); do té doby výsledek uveď jako NEOVĚŘENO s pokrytím v %	the clash check is not complete: run clash continue (it computes only the remaining pairs, the finished ones are stored); until then report the result as NOT VERIFIED with the coverage in %
+popisek odkazu (R / Ø) říká jiný poloměr, než má oblouk pod šipkou: změř ho (2d výpis <entita>), pak oprav popisek nebo oblouk; po rozložení kopie křivky má každý oblouk vlastní poloměr – kóta-poloměr <entita> píše vždy skutečný	the leader label (R / Ø) states another radius than the arc under the arrow has: measure it (2d list <entity>), then fix the label or the arc; after exploding a curve copy every arc has its own radius – dimradius <entity> always writes the real one
+nakupovaný díl má jiné připojovací plochy nebo natočení než model dodavatele: ověř revizi a kód výrobku, stáhni správný model, nebo oprav díl; pootočený model otoč v sestavě (sestava komponenta … otočení) a porovnat zopakuj	the purchased part has other connection faces or another orientation than the supplier model: check the revision and the product code, download the right model or fix the part; rotate a turned model in the assembly (assembly component … rotation) and repeat compare
+bez kódu, výrobce, revize a odkazu nejde díl objednat ani dohledat: druh nakupovaný katalog "…" výrobce "…" revize "…" odkaz "…" (v sestavě: sestava komponenta "…" druh nakupovaný …)	without a code, vendor, revision and link the part cannot be ordered or found: kind buy catalog "…" vendor "…" revision "…" link "…" (in an assembly: assembly component "…" kind buy …)

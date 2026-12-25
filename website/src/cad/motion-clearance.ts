@@ -23,6 +23,7 @@
  * Sledovaná vůle: vzdálenost dvojice v každé poloze, zjemnění tam, kde by mezi polohami mohla být menší (rychlý pokles, přehození
  * stran), nejmenší hodnota s místem (body), krokem / polohou, časem a motory, polohy pod limitem.
  */
+import { addOpen, mergeResume, retryable, type OpenSeg } from "./w26pohyb/motion-open";
 import { rotMatrix } from "./assembly";
 import type { ClrDist, ClrLocal, ClrPose, ClrReq, ClrRes } from "./clearance-types";
 import type { MotionClashes, MotionCollision, MotionResult, MotionStep } from "./motion";
@@ -111,6 +112,8 @@ export type SweepInfo = {
   unprovenContact: number;
   /** první nepotvrzené úseky (začátek úseku) */
   unprovenAt: number[];
+  /** vlna 26 (N22-03): nepotvrzené úseky dvojic s časem, nejmenší změřenou mezerou a důvodem (tabulka, pokračování) */
+  open?: OpenSeg[];
   /** největší posun komponenty mezi sousedními polohami [mm] a natočení [°] */
   maxStep: number;
   maxTurn: number;
@@ -360,6 +363,10 @@ export type ClearanceOptions = {
   timeMs?: number;
   /** počet kroků studie (rozpočet) */
   steps?: number;
+  /** vlna 26 (N22-03): pokračovat jen v neurčených úsecích dřívějšího výsledku (ostatní se převezmou) */
+  resume?: ClearanceExt;
+  /** N22-04: kolize mezi polohami jen mezi těmito komponentami (null = všechny) */
+  group?: ReadonlySet<string> | null;
   /** Q-P1: předběžný test obálek před přesnou vzdáleností (výchozí zapnutý; vypnutí jen pro porovnání v testech) */
   prefilter?: boolean;
 };
@@ -404,16 +411,18 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   const okDepth = okInt(cfg.depth, REFINE_DEPTH.min, REFINE_DEPTH.max);
   const okBudget = okInt(cfg.budget, REFINE_BUDGET.min, REFINE_BUDGET.max);
   const auto = o.depth === undefined && o.budget === undefined && refineAuto(cfg);
-  const depthMax = auto ? REFINE_AUTO.depth : (o.depth ?? (okDepth ? cfg.depth! : REFINE_DEPTH.def));
-  let budget = auto ? REFINE_AUTO.budget : (o.budget ?? (okBudget ? cfg.budget! : refineBudgetDefault(o.steps ?? study.steps)));
+  const depthMax = auto || o.resume ? REFINE_AUTO.depth : (o.depth ?? (okDepth ? cfg.depth! : REFINE_DEPTH.def));
+  let budget = auto || o.resume ? REFINE_AUTO.budget : (o.budget ?? (okBudget ? cfg.budget! : refineBudgetDefault(o.steps ?? study.steps)));
   const budget0 = budget;
-  const timeMs = auto ? (o.timeMs ?? REFINE_AUTO.ms) : Infinity;
+  const timeMs = auto || o.resume ? (o.timeMs ?? REFINE_AUTO.ms) : Infinity;
+  // N22-03: pokračování – jen úseky, kterým víc času / hlubší půlení pomůže (klouzání s natáčením a mez posunu ne)
+  const again = o.resume?.sweep?.open ? retryable(o.resume.sweep.open) : null;
   /** čas zjemnění dosud [ms] (úseky dřívějších kroků) a začátek úseku právě zjemňovaného; časový limit vyčerpán */
   let refineMs = 0;
   let refineT0 = Date.now();
   let timeUp = false;
   const outOfTime = () => {
-    if (!timeUp && auto && refineMs + (Date.now() - refineT0) > timeMs) timeUp = true;
+    if (!timeUp && (auto || again) && refineMs + (Date.now() - refineT0) > timeMs) timeUp = true;
     return timeUp;
   };
   /** úseky nepotvrzené na mezi zjemnění: mez do výsledku (hloubka, rozpočet; automaticky – časový limit) */
@@ -705,7 +714,10 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     info.contacts++;
     return true;
   };
-  const unprovenCC = (k0: number, contact: boolean) => {
+  const unprovenCC = (k0: number, contact: boolean, at: { s0: Sample; s1: Sample; k1: number; a: string; b: string; why: OpenSeg["why"] }) => {
+    const pk = pairKey(at.a, at.b);
+    const g = Math.min(at.s0.dist.get(pk)?.d ?? Infinity, at.s1.dist.get(pk)?.d ?? Infinity);
+    addOpen((info.open ??= []), { a: at.a, b: at.b, k0, k1: at.k1, t0: at.s0.t, t1: at.s1.t, p0: at.s0.pos, p1: at.s1.pos, ...(Number.isFinite(g) ? { gap: g } : {}), why: at.why });
     info.unproven++;
     if (contact) info.unprovenContact++;
     if (info.unprovenAt.length < 8 && !info.unprovenAt.includes(k0)) info.unprovenAt.push(k0);
@@ -791,7 +803,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
           const sum = d0.d + d1.d;
           const levels = sum > 1e-12 ? Math.ceil(Math.log2(delta / sum)) : Infinity;
           if (depth + levels > depthMax) {
-            unprovenCC(k0, false);
+            unprovenCC(k0, false, { s0, s1, k1, a: x.a, b: x.b, why: "bound" });
             hitLimits();
             continue;
           }
@@ -874,7 +886,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       }
       if (touching && !straight) {
         // klouzání s natáčením: průnik mezi polohami nejde vyloučit ani potvrdit (jen v polohách)
-        unprovenCC(k0, true);
+        unprovenCC(k0, true, { s0, s1, k1, a: x.a, b: x.b, why: "contact" });
         if (!x.clr) continue;
       }
       split.push(x);
@@ -886,7 +898,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     const capOf = (x: (typeof split)[number]): number => (auto && x.clr && !x.cc ? REFINE_AUTO.free : depthMax);
     const stop = split.filter((x) => !m || depth >= capOf(x));
     if (stop.length) {
-      for (const x of stop.filter((y) => y.cc)) unprovenCC(k0, false);
+      for (const x of stop.filter((y) => y.cc)) unprovenCC(k0, false, { s0, s1, k1, a: x.a, b: x.b, why: timeUp ? "time" : budget <= 0 ? "budget" : m ? "depth" : "pose" });
       if (stop.some((y) => y.cc) && (m || budget <= 0 || timeUp)) hitLimits();
       for (const x of stop.filter((y) => y.clr)) {
         const p = pairs.get(pairKey(x.a, x.b));
@@ -948,7 +960,8 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       if (!path.has(id)) path.set(id, pathBox(ss, id));
       return path.get(id)!;
     };
-    const movedIds = ids.filter((id) => {
+    const inGroup = o.group ? ids.filter((id) => o.group!.has(id)) : ids;
+    const movedIds = inGroup.filter((id) => {
       const a = plOf(s0, id);
       const b = plOf(s1, id);
       const m = mid ? plOf(mid, id) : b;
@@ -957,7 +970,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     if (!movedIds.length) return [...out.values()];
     const movedSet = new Set(movedIds);
     for (const a of movedIds)
-      for (const b of ids) {
+      for (const b of inGroup) {
         if (a === b || (movedSet.has(b) && order.get(b)! < order.get(a)!)) continue;
         if (!moved(s0, s1, a, b) && !(mid && moved(s0, mid, a, b))) continue;
         const ba = pb(a);
@@ -994,6 +1007,26 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
         info.maxTurn = Math.max(info.maxTurn, tv.turn);
       }
       if (!kernel) return;
+      if (again) {
+        // N22-03: jen neurčené úseky dřívějšího výsledku; polohy na jejich krajích dá řešič
+        const segs = again.filter((x) => x.k0 === prev?.i && x.k1 === row.i);
+        if (!segs.length || !prev) return;
+        refineT0 = Date.now();
+        const at = (t: number, pos: number): Sample | null => {
+          if (Math.abs(t - prev!.t) < 1e-12) return sampleOf(prev!);
+          if (Math.abs(t - row.t) < 1e-12) return s1;
+          const m = poseAt?.(t);
+          return m ? { pos, t: m.t ?? t, place: m.place, motors: m.motors, dist: new Map() } : null;
+        };
+        for (const x of segs) {
+          const q0 = at(x.t0, x.p0);
+          const q1 = at(x.t1, x.p1);
+          if (q0 && q1 && !outOfTime()) await interval(q0, q1, [{ a: x.a, b: x.b, cc: true, clr: false }], poseAt, 0, x.k0, x.k1);
+          else addOpen((info.open ??= []), { ...x, ...(q0 && q1 ? { why: "time" as const } : {}) }), info.unproven++;
+        }
+        refineMs += Date.now() - refineT0;
+        return;
+      }
       // sledované dvojice: vzdálenost v každé poloze (přesně)
       if (explicit.length) {
         await measure(explicit.map((p) => ({ s: s1, a: p.a, b: p.b, cutoff: Infinity })));
@@ -1035,6 +1068,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       prevSample = s1;
     },
     finish(res) {
+      if (o.resume?.sweep) mergeResume(info, o.resume.sweep, again ?? []);
       if (info.mode === "continuous" && info.unproven) info.mode = "partial";
       // VER6-VULE-MINIMUM: nulová vůle (dotyk / průnik) mezi kroky, kde kontrola kolizí našla kontakt téže dvojice → minimum v MÍSTĚ
       // KONTAKTU z hlášení kolize (`clash.real … zjemněno: poloha 0,25, t = 0,5 s`): graf, `pohyb přejít minimum` i text ukážou
@@ -1059,6 +1093,8 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
           refined: clrRefined,
           ...(moving ? { reach } : {}),
         };
+      if (o.resume?.between) between.push(...o.resume.between);
+      if (o.resume?.clearance) out.clearance = o.resume.clearance;
       if (between.length) out.between = between.sort((x, y) => x.pos - y.pos);
       return out;
     },

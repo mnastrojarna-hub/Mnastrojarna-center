@@ -2,9 +2,11 @@
  * Sestavy v jádře (worker): stavba komponent s mezipamětí podle obsahu (stejné díly se staví jen jednou),
  * složení sestavy do jednoho tělesa (compound) pro export/výkres a kontrola kolizí.
  */
+import { stablePartKey } from "./w26pohyb/part-key";
+import { OPEN_MAX, type ClashOpts, type OpenPair, type PairRecord } from "./w26pohyb/clash-opts";
 import { tr } from "./i18n";
 import * as r from "replicad";
-import { flattenAssembly, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
+import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
 import { springEffective } from "./asm-spring-geom";
 import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
@@ -212,6 +214,11 @@ export type InterferenceStats = {
   meshed?: number;
   /** vlna 25 (A12): dvojice, kde přesný průnik jádra vyšel prázdný a průnik prokázaly sítě (pair-overlap.ts) */
   missed?: number;
+  /** vlna 26 (N22-03): dvojice bez výsledku (nestihly se v čase, jádro selhalo) – nejvýš OPEN_MAX; `openCount` = nestihnuté celkem */
+  open?: OpenPair[];
+  openCount?: number;
+  /** nově spočtené dvojice k uložení mezi běhy (`ClashOpts.fresh`) */
+  fresh?: Record<string, PairRecord>;
 };
 
 /* ───── přírůstková kontrola kolizí: mezipaměť dvojic (stav modulu ve vlákně jádra) ───── */
@@ -257,7 +264,10 @@ const boxCache = new Map<string, [Vec3, Vec3]>();
 type PairHit = { v: number; c?: Vec3; b?: [Vec3, Vec3]; d?: number; mesh?: true };
 /** (díl A, díl B, vzájemná poloha) → průnik */
 const pairCache = new Map<string, PairHit>();
-const PAIR_MAX = 20000;
+/** vlna 26 (N22-03): sestava se 422 díly má přes 88 tisíc dvojic – paměť drží i neprotínající se, jinak „pokračovat“ počítá znovu */
+const PAIR_MAX = 200_000;
+/** od kolika nerozhodnutých dvojic se hrubá fáze použije i na díly jen z rovin a válců (sítě se zaplatí mnoha dvojicemi) */
+const WIDE_FROM = 40;
 const BOX_MAX = 4000;
 let lastStats: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
 
@@ -427,7 +437,8 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
  * nerozhodne, spočítá jádro přesně jako dřív. `full` = bez mezipaměti a bez hrubé fáze (kontrolní plný výpočet – samé přesné
  * průniky). Výsledek nese `stats` (počty dvojic).
  */
-export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?: boolean } = {}): Promise<Interference[] & { stats: InterferenceStats }> {
+export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?: boolean; onProgress?: (done: number, total: number) => void } & ClashOpts = {}): Promise<Interference[] & { stats: InterferenceStats }> {
+  const t0 = Date.now();
   const st: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
   const items: { key: string; path: string[]; body: Shape; m: Rt; box: [Vec3, Vec3] }[] = [];
   // vlastní odkaz na tělesa dílů po dobu kontroly: LRU mezipaměti dílů (400) by je jinak mohla smazat uprostřed
@@ -447,6 +458,20 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       items.push({ key: f.key, path: f.path, body, m, box: worldBox(localBox(f.key, body), m) });
     }
     const EPS = 1e-6;
+    type Cand = { i: number; j: number; key: string; m: number[]; hit?: PairHit };
+    const cands: Cand[] = [];
+    const queue: Cand[] = [];
+    const remember = (key: string, hit: PairHit) => {
+      if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
+      pairCache.set(key, hit);
+    };
+    // trvalý klíč: soubor (STEP…) má v klíči dílu jen délku a kraje dat – mezi běhy rozhoduje otisk celého obsahu
+    const long = new Map<string, string>();
+    const persist = !!(opts.seed || opts.fresh);
+    const longKey = (c: Cand) => `${long.get(items[c.i].key)}|${long.get(items[c.j].key)}|${c.key.slice(c.key.lastIndexOf("|") + 1)}`;
+    if (persist)
+      for (const f of flattenAssembly(doc))
+        if (!long.has(f.key)) long.set(f.key, f.comp.source.kind === "file" ? `${f.key}.${hashPair(f.comp.source.data).map((v) => v.toString(36)).join("")}` : f.comp.source.kind === "part" ? stablePartKey(f.comp.source.doc) : f.key);
     for (let i = 0; i < items.length; i++)
       for (let j = i + 1; j < items.length; j++) {
         st.pairs++;
@@ -457,45 +482,98 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
           continue;
         }
         const rel = relOf(items[i].m, items[j].m);
-        const key = `${items[i].key}|${items[j].key}|${rel.key}`;
-        let hit = opts.full ? undefined : pairCache.get(key);
-        if (hit === undefined && !opts.full && pairGap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m)?.separated) {
-          // hrubá fáze (RES8-XB-VYKON): sítě s mezí odchylky prokázaly prázdný průnik – přesný průnik se nepočítá
-          hit = { v: 0 };
-          st.meshed = (st.meshed ?? 0) + 1;
-          if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
-          pairCache.set(key, hit);
-        } else if (hit === undefined) {
-          hit = pairVolume(items[i].body, items[j].body, rel.m, tolerance);
-          if (pairVolumeHook) hit = pairVolumeHook(hit);
-          st.exact++;
-          // vlna 25 (A12): prázdný přesný průnik u překrytých obálek ověřit sítěmi (jádro průnik ploch volného tvaru někdy mine)
-          if (!(hit.v > tolerance) && !Number.isNaN(hit.v)) {
-            const x = missedOverlap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m, tolerance);
-            if (x) {
-              hit = x;
-              st.missed = (st.missed ?? 0) + 1;
-            }
+        const c: Cand = { i, j, key: `${items[i].key}|${items[j].key}|${rel.key}`, m: rel.m };
+        cands.push(c);
+        if (!opts.full) {
+          c.hit = pairCache.get(c.key);
+          if (!c.hit && opts.seed) {
+            const s = opts.seed[longKey(c)];
+            if (s) remember(c.key, (c.hit = { ...s, v: s.v ?? NaN } as PairHit));
           }
-          if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
-          pairCache.set(key, hit);
-        } else st.reused++;
-        const v = hit.v;
-        if (Number.isNaN(v)) st.undetermined++;
-        else if (v > tolerance)
-          out.push({
-            a: items[i].path[0],
-            b: items[j].path[0],
-            volume: v,
-            aPath: items[i].path,
-            bPath: items[j].path,
-            // místo průniku ve světě (průnik je v souřadnicích listu A): těžiště, obálka, tloušťka
-            ...(hit.c ? { at: toWorldPt(items[i].m, hit.c) } : {}),
-            ...(hit.b ? { box: worldBox(hit.b, items[i].m) } : {}),
-            ...(hit.d !== undefined ? { depth: hit.d } : {}),
-            ...(hit.mesh ? { mesh: true as const } : {}),
-          });
+        }
+        if (c.hit) st.reused++;
+        else queue.push(c);
       }
+    const spent = () => opts.ms !== undefined && Date.now() - t0 >= opts.ms;
+    const wide = !opts.full && queue.length >= WIDE_FROM;
+    let done = 0;
+    let told = Date.now();
+    const settle = (c: Cand, hit: PairHit) => {
+      c.hit = hit;
+      remember(c.key, hit);
+      if (opts.fresh) (st.fresh ??= {})[longKey(c)] = { ...hit, v: Number.isNaN(hit.v) ? null : hit.v };
+      done++;
+      if (opts.onProgress && Date.now() - told >= 1000) {
+        told = Date.now();
+        opts.onProgress(done, queue.length);
+      }
+    };
+    // stejná dvojice (díl, díl, vzájemná poloha) se v jednom běhu počítá jednou
+    const settled = (c: Cand) => {
+      const h = opts.full ? undefined : pairCache.get(c.key);
+      if (!h) return false;
+      c.hit = h;
+      st.reused++;
+      done++;
+      return true;
+    };
+    // 1. hrubá fáze všech dvojic (sítě s mezí odchylky prokázaly prázdný průnik – RES8-XB-VYKON), 2. přesný průnik zbytku
+    for (const c of queue) {
+      if (opts.full || spent()) break;
+      if (settled(c)) continue;
+      if (pairGap(items[c.i].key, items[c.i].body, items[c.j].key, items[c.j].body, c.m, wide)?.separated) {
+        st.meshed = (st.meshed ?? 0) + 1;
+        settle(c, { v: 0 });
+      }
+    }
+    for (const c of queue) {
+      if (c.hit) continue;
+      if (spent() && done > 0) break; // aspoň jedna dvojice na volání – „pokračovat“ se vždy posune
+      if (settled(c)) continue;
+      const A = items[c.i];
+      const B = items[c.j];
+      let hit = pairVolume(A.body, B.body, c.m, tolerance);
+      if (pairVolumeHook) hit = pairVolumeHook(hit);
+      st.exact++;
+      // vlna 25 (A12): prázdný přesný průnik u překrytých obálek ověřit sítěmi (jádro průnik ploch volného tvaru někdy mine)
+      if (!(hit.v > tolerance) && !Number.isNaN(hit.v)) {
+        const x = missedOverlap(A.key, A.body, B.key, B.body, c.m, tolerance);
+        if (x) {
+          hit = x;
+          st.missed = (st.missed ?? 0) + 1;
+        }
+      }
+      settle(c, hit);
+    }
+    const open = (c: Cand, why: OpenPair["why"]) => {
+      const l = (st.open ??= []);
+      if (l.length < OPEN_MAX) l.push({ aPath: items[c.i].path, bPath: items[c.j].path, why });
+    };
+    for (const c of cands) {
+      if (!c.hit) {
+        st.openCount = (st.openCount ?? 0) + 1;
+        open(c, "time");
+        continue;
+      }
+      const hit = c.hit;
+      const v = hit.v;
+      if (Number.isNaN(v)) {
+        st.undetermined++;
+        open(c, "kernel");
+      } else if (v > tolerance)
+        out.push({
+          a: items[c.i].path[0],
+          b: items[c.j].path[0],
+          volume: v,
+          aPath: items[c.i].path,
+          bPath: items[c.j].path,
+          // místo průniku ve světě (průnik je v souřadnicích listu A): těžiště, obálka, tloušťka
+          ...(hit.c ? { at: toWorldPt(items[c.i].m, hit.c) } : {}),
+          ...(hit.b ? { box: worldBox(hit.b, items[c.i].m) } : {}),
+          ...(hit.d !== undefined ? { depth: hit.d } : {}),
+          ...(hit.mesh ? { mesh: true as const } : {}),
+        });
+    }
   } finally {
     for (const b of held.values()) b.delete();
   }
