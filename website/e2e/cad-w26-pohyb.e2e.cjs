@@ -113,7 +113,11 @@ async function konzole(p, text) {
   await p.evaluate(() => window.mncad.openConsole()); await p.waitForTimeout(400);
   const ta = p.getByLabel('Textové příkazy nebo JSON', { exact: true });
   await ta.fill(text);
-  await p.getByRole('button', { name: 'Provést', exact: true }).click(); await idle(p);
+  const before = await p.locator('[data-agent-output]').innerText();
+  await p.getByRole('button', { name: 'Provést', exact: true }).click();
+  // protokol běhu (ne úvodní text ani „Probíhá běh…“) – na vytíženém stroji začne běh až za chvíli
+  await p.waitForFunction((b) => { const t = document.querySelector('[data-agent-output]')?.innerText ?? ''; return t !== b && !/Probíhá běh|čeká ve frontě/.test(t); }, before, { timeout: 120000 }).catch(() => {});
+  await idle(p);
   return p.locator('[data-agent-output]').innerText();
 }
 async function carka(p, name) {
@@ -178,6 +182,7 @@ async function desetinna(p, name) {
   // výkres: mezera přerušení
   await run(p, 'nový díl "Hřídel"\nválec 20 80\nvýkres z modelu A4\nvýkres');
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 }); await p.waitForTimeout(2500);
+  if (p.phone) { await p.getByRole('button', { name: /Panel listu/ }).click(); await p.waitForTimeout(500); }
   await p.locator('[data-drawing-workspace] [data-view-tool="break"]').first().click(); await p.waitForTimeout(500);
   await mark(p, '[data-drawing-workspace] [data-num-field]', null, 'drw');
   const drw = p.locator('[data-e2e="drw"]');

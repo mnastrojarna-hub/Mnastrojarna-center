@@ -47,3 +47,17 @@ Větev `claude/w26-pohyb`. Testy: `website/src/cad/w26pohyb/*.test.ts` (když ne
 
 - Syntetická sestava, 88 831 dvojic, 107 kolizí, pokrytí 100 %: rychlá fáze 1,43 s, s jemnou fází nad sítěmi 5,7 s.
 - Přesná kontrola dílu se 447 plochami: vcelku 634 ms, po plochách s průběhem 868 ms.
+
+## Co odhalilo klikání a regrese (opraveno)
+
+- Pokračovat od řádku N v aplikaci navazovalo na stav po chybě (prvek dvakrát) – CLI bylo v pořádku.
+- Lišta znamének na telefonu se neukázala u polí prvků, která přijímají i proměnné.
+- `čtverec 50 střed` po AU26-02 falešně ✗; `obdélník 50 30 30 20` dostává radu „polohu napište slovem v“.
+- Ověření PDF bez textů už netvrdí „diakritika v pořádku“.
+
+## Zbývá
+
+- N21-03: limit poznámek u výkresu dílu dál na celý dokument. N20-11: hmotnost sestav proti předloze.
+- N21-04: popisky poloměru v blocích a z rozvržení do modelu.
+- N22-03: změření sestavy 422 těles (`MNCAD_BIG=1`) skončilo na sdíleném stroji nedostatkem paměti a neopakovalo se.
+- Body označené „bez vlastního e2e“ mají jen test jednotkový / se skutečným jádrem.
