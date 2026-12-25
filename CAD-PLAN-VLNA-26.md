@@ -80,10 +80,11 @@ Proto stopy výkonu (A0–A9, B1–B5) běží **od začátku vlny souběžně**
 Majitel chce těžký výpočet přesunout ze stránky a web nechat jen zobrazovat. Rozhodnutí o podobě (C2 se tím posouvá dopředu, brána 2.3 už nerozhoduje „jestli“, ale „co všechno na server“):
 
 - **Supabase sama nepočítá:** Edge Function má podle dokumentace (ověřeno 25. 12. 2026) nejvýš 256 MB paměti a 2 s procesoru. Slouží jako **fronta úloh, přihlášení a úložiště výsledků**. Soubor v úložišti: bezplatný tarif 50 MB, Pro až 500 GB.
-- **MNCAD Výpočet (C2):** samostatný program s nativním OCCT (64 bitů, bez stropu 4 GB) v jednom balíčku. Běží na firemním PC majitele, nebo na pronajatém serveru – stejný program, jen jiné místo. Vyzvedne úlohu z fronty, spočítá (rozklad STEP, odlehčené sítě po úrovních, kolize, přesný export STEP, výkres) a výsledek uloží.
+- **MNCAD Výpočet (C2):** samostatný program s nativním OCCT (64 bitů, bez stropu 4 GB) v jednom balíčku. Běží na pronajatém serveru (rozhodnutí majitele níže). Vyzvedne úlohu z fronty, spočítá (rozklad STEP, odlehčené sítě po úrovních, kolize, přesný export STEP, výkres) a výsledek uloží.
 - **Web:** malé a střední sestavy počítá dál u uživatele. Nad prahem (velikost souboru, počet dílů, odhad paměti) nabídne „Spočítat na výpočetní stanici“, zobrazí průběh a odlehčený model po částech, jak přibývá. Bez stanice jasně řekne, co nejde a proč.
 - **Podmínky:** stejné výsledky jako web a CLI (paritní sada), data šifrovaná, mazání po dokončení nebo podle nastavení, žádná zákaznická data mimo firmu bez výslovného zapnutí, odchozí spojení ze stanice (žádné otevřené porty).
-- **Pořadí:** A1 + A2 (odlehčený formát) → C1 (Supabase) → C2 prototyp: syntetická sestava 1 GB se otevře ve webu, kolize a STEP doběhnou. Pronájem serveru jen po souhlasu majitele s cenou; vývoj a zkouška jdou bez něj.
+- **Rozhodnutí majitele 25. 12. 2026 (večer):** firemní počítač ne. **Krok 1:** odlehčit sestavu a dostat maximum z prohlížeče (A1–A9, B1–B5). **Krok 2, až potom:** placená Supabase (fronta, úložiště) + pronajatý výpočetní server se stejným programem. Před krokem 2 předložit majiteli změřené hranice prohlížeče (velikost, počet dílů, paměť, čas) a 2–3 nabídky serveru s cenou; objednat až po souhlasu. Data zákazníků na serveru: šifrovaně, server v EU, mazání po dokončení.
+- **Přejímka kroku 2:** syntetická sestava 1 GB se otevře ve webu, kolize a STEP doběhnou.
 
 ## 3. Fáze A – ve webu, bez sekání (cíl A)
 
