@@ -379,6 +379,8 @@ Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000
 
 **Postup:** nejdřív UI26-01 (pár dní, 3 varianty na 12 ikonách) → majitel vybere → teprve pak celá sada. Tím se nevyrobí 400 ikon ve stylu, který se nelíbí. Funkce a rozložení se nemění, mění se jen vzhled; e2e testy hledají prvky podle popisků, ne podle obrázků.
 
+**Rozhodnutí majitele 25. 12. 2026 (ikony):** styl **B – Ilustrace**. Ikony musí být velké (hlavní 48 px, vedlejší nejméně 32 px, na telefonu dotyk nejméně 48 px), protože mnoho lidí špatně vidí; raději lišta posuvná zleva doprava než nahuštěné malé ikony. Obrázek musí přesně odpovídat funkci (úhlová × šikmá × vodorovná kóta zvlášť), nesmí zavádět; různé příkazy nesdílejí kresbu.
+
 ### 6.14 Úplný audit požadavků majitele (25. 12. 2026)
 
 319 řádků (požadavky majitele, body plánů, hlášení agentů): 124 hotovo s testem, 82 částečně, 76 chybí, 37 nešlo ověřit. „Hotovo“ = kód ve výchozí větvi a existující test; testy se při auditu znovu nepouštěly.
@@ -403,6 +405,7 @@ Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000
 | AU26-12 | Automatické otočení dlouhého dílu, menší 3D náhled na výkresu | P1 | výkres |
 | AU26-13 | Klikací ovladače bez e2e: část skici, export STL/3MF/OBJ/GLB/WRL z menu, plochy, plech, svařence, pohyb, vydání výkresu | P2 | další kolo |
 | AU26-14 | Srovnání nástrojů se ZW3D (původní požadavek 30), export JT a 3D PDF | P3 | další kolo |
+| AU26-15 | Každé pole na desetinné číslo přijme čárku i tečku se stejným výsledkem (CAD i zbytek webu), strážní test + e2e | P1 | pohyb |
 
 **Jen textem, chybí v menu (AU26-06):** zakázka (začít, stav, konec, deník); zadání a jeho doplnění; předat + předávací zpráva; předat blokováno / odblokovat; přísný režim; zdroje kót; ověřit výstup zpětným čtením; ověřit odkaz; přesná kontrola tělesa nebo STEP; kontrola sestavy; překreslit předlohu jedním krokem; vymodelovat podle výkresu; měřit díry / válce / pomocné najednou; díry na roztečné kružnici jedním zadáním; varování při tisku 2D (N19-20); pokračovat od chyby (N20-06); připojení agenta do živé relace (M26-01).
 
