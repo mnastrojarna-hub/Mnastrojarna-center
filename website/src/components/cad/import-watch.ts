@@ -164,7 +164,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
         }
         let res: { key: string; result: BuildResult }[];
         try {
-          res = await k.asmParts(ch, done, parts.length, true);
+          res = await k.asmParts(ch, done, parts.length, true, true);
         } catch {
           stop();
           queue.unshift(ch);

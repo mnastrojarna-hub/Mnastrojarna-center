@@ -56,6 +56,8 @@ export function putBlob(bytes: Uint8Array): string {
 export function putBlobAs(id: string, bytes: Uint8Array) {
   if (!store.has(id)) store.set(id, bytes);
 }
+/** zapomene data (jen pomocné jádro, které si díly nenechává) */
+export const forgetBlob = (ref: string) => void store.delete(ref.slice(BLOB_PREFIX.length));
 export const blobOf = (ref: string): Uint8Array | undefined => store.get(ref.slice(BLOB_PREFIX.length));
 export const hasBlob = (ref: string) => store.has(ref.slice(BLOB_PREFIX.length));
 export const blobIdOf = (ref: string) => ref.slice(BLOB_PREFIX.length);

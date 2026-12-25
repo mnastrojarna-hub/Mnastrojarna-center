@@ -19,7 +19,7 @@ import { makeSmartDrawing } from "./drawing-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
-import { asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { dropPart, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -245,6 +245,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           }
           if (res.mesh) t.push(res.mesh.vertices.buffer, res.mesh.normals.buffer, res.mesh.triangles.buffer, res.mesh.faceGroups.buffer, res.mesh.lines.buffer, res.mesh.edgeGroups.buffer);
           out.push({ key: p.key, result: res });
+          if (m.drop) dropPart(p.key, p.source);
         }
         reply(post, m, out, t, Date.now());
         break;

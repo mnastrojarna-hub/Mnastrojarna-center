@@ -225,6 +225,8 @@ export function makeKernelClient(t: KernelTransport) {
           }
         const tp = performance.now();
         wk.post((blobs ? { id, ...msg, blobs } : { id, ...msg }) as unknown as KernelEnvelope);
+        // jádro si data po této dávce nenechá – další požadavek na tentýž soubor je pošle znovu
+        if ((msg as { drop?: boolean }).drop) for (const ref of refs) sent.delete(blobIdOf(ref));
         const dt = performance.now() - tp;
         if (bytes || dt > 20) perfMark("ui.postMessage", dt, { op, mb: +(bytes / 1048576).toFixed(2) });
       };
@@ -293,7 +295,7 @@ export function makeKernelClient(t: KernelTransport) {
     /** přesná kontrola platnosti tělesa (BRepCheck přesnou metodou) – `maxFaces` = nad tolik ploch se neprovede */
     validity: (doc: CadDoc, maxFaces?: number) => call({ op: "validity", doc, ...(maxFaces !== undefined ? { maxFaces } : {}) }),
     /** díly sestavy; `offset`/`total` = pořadí dávky v celém načítání (pro průběh „díl k z n“) */
-    asmParts: (parts: { key: string; source: ComponentSource }[], offset = 0, total = parts.length, lod = false) => call({ op: "asmParts", parts, offset, total, ...(lod ? { lod } : {}) }),
+    asmParts: (parts: { key: string; source: ComponentSource }[], offset = 0, total = parts.length, lod = false, drop = false) => call({ op: "asmParts", parts, offset, total, ...(lod ? { lod } : {}), ...(drop && !t.sharedBlobs ? { drop } : {}) }),
     /**
      * Sestava STEP → díly (každý svůj STEP). `null` = soubor není sestava. Data dílů zůstávají v jádře a ukládají se i
      * u klienta (pro uložení .mncad a nové jádro po pádu).

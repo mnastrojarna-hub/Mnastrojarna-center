@@ -8,7 +8,7 @@ import { flattenAssembly, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./
 import { springEffective } from "./asm-spring-geom";
 import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
-import { missingBlobs } from "./blobs";
+import { blobRefsIn, forgetBlob, missingBlobs } from "./blobs";
 import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { pairGap } from "./pair-gap";
@@ -129,6 +129,14 @@ function heapGuard() {
 function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
   if (s.kind === "part") return s.doc;
   return { app: "mnastrojarna-cad", version: 2, name: s.fileName, material: "ocel", features: [{ id: "imp", name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
+}
+
+/** zahodí díl: těleso, výsledek i data importu (pomocné jádro A8 – paměť pak neroste s počtem dílů) */
+export function dropPart(key: string, s: ComponentSource) {
+  const e = cache.get(key);
+  if (e) evict(key, e);
+  known.delete(key);
+  for (const ref of blobRefsIn(s)) forgetBlob(ref);
 }
 
 export async function partEntry(key: string, s: ComponentSource, depth = 0): Promise<Entry> {

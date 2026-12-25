@@ -3922,6 +3922,13 @@ bez skutečného pokynu. Zadání se zapisuje doslova; seznam K POTVRZENÍ jde u
   textu a další krok; plný text kapitol zapíše do `<out>/zakazka-start.txt` (přečti ho celý, než začneš modelovat).
   `mncad start … --full` vypíše vše jako dřív; `--json` se nemění.
 
+**Velké sestavy (vlna 26).** `mncad run … --cache DIR` (nebo `MNCAD_CACHE`) uloží sítě dílů do složky; stejný díl se příště
+nepočítá v OCCT. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat. Na webu totéž zapíná
+člověk: Nastavení → Soubory → „Rychlé znovuotevření velkých sestav“ (výchozí vypnuto). Díl načtený jen ze sítě je **odlehčený**:
+zobrazení, výběr, kusovník a obálka jedou ze sítě, přesné těleso si jádro načte samo při měření, vazbě, kolizi nebo exportu – není
+třeba nic dělat. Stav sestavy to říká řádkem `[lightweight=N exact=M]` (v JSON `detail`). Obálka odlehčených dílů je ze sítě
+(odchylka do tolerance sítě); přesnou dá `měř`. Zrušené otevření nechá v sestavě načtené díly a strom nabídne „Načíst zbývající“.
+
 ## Doklad původu – štítek NATIVNÍ – `zakázka ověřit`, `zakázka deník`, `mncad overit`
 
 Deník zakázky (každý řádek skriptu od `zakázka začít`) je zároveň **doklad původu**: MNCAD ho přehraje v čisté relaci

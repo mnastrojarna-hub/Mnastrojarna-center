@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { sourceKey } from "../assembly";
 import { asmWorldBox } from "../engine/asm-box";
-import { makeKernelClient } from "../kernel-client";
+import { makeKernelClient, type KernelTransport } from "../kernel-client";
 import { inProcessTransport } from "../kernel-inprocess";
 import { emptyDoc, type BuildResult, type CadDoc, type ComponentSource } from "../types";
 import { fsLiteCache, withLiteCache } from "./lite-fs";
@@ -67,4 +67,40 @@ describe("jádro s mezipamětí teselací", () => {
     await expect.poll(() => k.lightParts().has(other[0].key)).toBe(false);
     expect(k.lightParts().size).toBe(2);
   }, 120_000);
+});
+
+describe("pomocné jádro nedrží hotové díly (A8)", () => {
+  it("po dávce s `drop` jsou těleso i data pryč, tentýž soubor jde poslat znovu", async () => {
+    const { partCacheStats, partEntry, dropPart, cachedBody } = await import("../asm-kernel");
+    const { blobOf, putBlob } = await import("../blobs");
+    const p = { key: "drop-1", source: box(41) };
+    const before = partCacheStats().entries;
+    await partEntry(p.key, p.source);
+    expect(partCacheStats().entries).toBe(before + 1);
+    expect(cachedBody(p.key)).toBeTruthy();
+    dropPart(p.key, p.source);
+    expect(partCacheStats().entries).toBe(before);
+    expect(cachedBody(p.key)).toBeFalsy();
+    const ref = putBlob(new Uint8Array([1, 2, 3]));
+    dropPart("drop-2", { kind: "file", fileName: "a.step", format: "step", data: ref });
+    expect(blobOf(ref)).toBeUndefined();
+  }, 60_000);
+
+  it("klient po dávce s `drop` pošle data téhož souboru znovu; beze změny jádru, které si je nechává", async () => {
+    const { putBlob } = await import("../blobs");
+    const ref = putBlob(new Uint8Array([9, 9, 9]));
+    const src: ComponentSource = { kind: "file", fileName: "a.step", format: "step", data: ref };
+    const got: { id: number; op?: string; blobs?: object }[] = [];
+    const fake: KernelTransport = {
+      spawn: (on) => ({ post: (m) => { got.push(m as never); queueMicrotask(() => on.message({ id: (m as { id: number }).id, ok: true, result: [] } as never)); }, terminate: () => undefined }),
+    };
+    for (const drop of [false, true]) {
+      got.length = 0;
+      const k = makeKernelClient(fake);
+      await k.asmParts([{ key: "x", source: src }], 0, 1, true, drop);
+      await k.asmParts([{ key: "x", source: src }], 0, 1, true, drop);
+      const l = got.filter((m) => m.op === "asmParts");
+      expect(l.map((m) => !!m.blobs)).toEqual([true, drop]);
+    }
+  });
 });
