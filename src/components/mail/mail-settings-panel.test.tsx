@@ -13,7 +13,7 @@ import { defaultSignatureFor, signatureCompanyFrom } from "@/lib/email/signature
 import type { SignatureEditorState } from "@/app/actions/mail-signature";
 
 const company = signatureCompanyFrom({ name: "Mnástrojárna s.r.o.", address: { street: "Varšavská 715/36", zip: "120 00", city: "Praha 2" }, ico: "04304080", dic: "CZ04304080", web: "www.mnastrojarna.cz" });
-const defaults = defaultSignatureFor({ fullName: "Vít Vzorný", phone: "634846246" }, "vit.vzorny@mnastrojarna.cz", company);
+const defaults = defaultSignatureFor({ fullName: "Vít Vzorný", phone: "634555246" }, "vit.vzorny@mnastrojarna.cz", company);
 const state = (p: Partial<SignatureEditorState> = {}): SignatureEditorState => ({
   ok: true,
   mailboxes: [{ key: "vit.vzorny@mnastrojarna.cz", label: "vit.vzorny@mnastrojarna.cz" }, { key: "obchod@mnastrojarna.cz", label: "obchod@mnastrojarna.cz · firemní" }],

@@ -168,7 +168,7 @@ export function isSignatureEmail(value: string): boolean {
 }
 
 /**
- * Telefon k zobrazení: české číslo (9 číslic, s +420 / 00420 i bez) → „+420 634 846 246",
+ * Telefon k zobrazení: české číslo (9 číslic, s +420 / 00420 i bez) → „+420 634 555 246",
  * jiné (zahraniční, s linkou …) beze změny.
  */
 export function formatPhone(value: unknown): string {

@@ -160,7 +160,7 @@ const CMAREK = [
   "VZORLING, s.r.o.",
   "Smyšlená 9402/12, 796 01 Prostějov",
   "IČO: 99101011, DIČ: CZ99101011",
-  "Tel.: +420 677 248 197",
+  "Tel.: +420 677 555 197",
   "jan.cmarek@vzorling.test | www.vzorling.test",
   "",
   "Dne 5. 11. 2026 napsal Mnástrojárna <obchod@mnastrojarna.cz>:",
@@ -172,7 +172,7 @@ describe("podpis e-mailu → kontaktní osoba, firma, hlavička", () => {
     const sig = signatureInfo(CMAREK, "jan.cmarek@vzorling.test");
     expect(sig).toMatchObject({
       name: "Jan Čmárek", position: "Nákup", company: "VZORLING, s.r.o.", ico: "99101011", dic: "CZ99101011",
-      street: "Smyšlená 9402/12", city: "Prostějov", zip: "796 01", phone: "+420 677 248 197", email: "jan.cmarek@vzorling.test",
+      street: "Smyšlená 9402/12", city: "Prostějov", zip: "796 01", phone: "+420 677 555 197", email: "jan.cmarek@vzorling.test",
     });
   });
 
@@ -226,9 +226,9 @@ describe("podpis e-mailu → kontaktní osoba, firma, hlavička", () => {
     }, ["VZR900637.4.pdf"], new Date("2026-11-06T10:00:00Z"));
     expect(ex.aiUsed).toBe(false);
     expect(ex.doc).toMatchObject({ docKind: "poptavka", issuer: "zakaznik", requiredDeliveryDate: "2026-12-15", summary: "Poptávka – stud bolt M42" });
-    expect(ex.doc.customer).toMatchObject({ name: "VZORLING, s.r.o.", ico: "99101011", dic: "CZ99101011", city: "Prostějov", zip: "796 01", email: "jan.cmarek@vzorling.test", phone: "+420 677 248 197", contactPerson: "Jan Čmárek" });
+    expect(ex.doc.customer).toMatchObject({ name: "VZORLING, s.r.o.", ico: "99101011", dic: "CZ99101011", city: "Prostějov", zip: "796 01", email: "jan.cmarek@vzorling.test", phone: "+420 677 555 197", contactPerson: "Jan Čmárek" });
     expect(ex.doc.items).toEqual([expect.objectContaining({ drawingNumber: "VZR900637.4", quantity: 20, unit: "ks" })]);
-    expect(ex.person).toEqual({ name: "Jan Čmárek", position: "Nákup", email: "jan.cmarek@vzorling.test", phone: "+420 677 248 197" });
+    expect(ex.person).toEqual({ name: "Jan Čmárek", position: "Nákup", email: "jan.cmarek@vzorling.test", phone: "+420 677 555 197" });
   });
 
   it("pravidla: neznámý odesílatel bez podpisu → firma podle domény, jméno z adresy, objednávka s číslem", () => {
@@ -248,7 +248,7 @@ describe("podpis e-mailu → kontaktní osoba, firma, hlavička", () => {
     expect(m.aiUsed).toBe(true);
     expect(m.doc.docKind).toBe("poptavka");
     expect(m.doc.issuer).toBe("zakaznik");
-    expect(m.doc.customer).toMatchObject({ name: "Vzorling s. r. o.", ico: "99101011", contactPerson: "Jan Čmárek", phone: "+420 677 248 197" });
+    expect(m.doc.customer).toMatchObject({ name: "Vzorling s. r. o.", ico: "99101011", contactPerson: "Jan Čmárek", phone: "+420 677 555 197" });
     expect(m.doc.items[0]).toMatchObject({ name: "Stud bolt M42", quantity: 20 });
     expect(m.doc.requiredDeliveryDate).toBe("2026-12-15");
     expect(m.person).toMatchObject({ name: "Jan Čmárek", position: "Nákup" });

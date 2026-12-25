@@ -124,10 +124,10 @@ describe("tykání / vykání (oslovení odesílatele k adresátovi)", () => {
 });
 
 describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
-  const spejbl = { name: "Daniel Špejbl", position: "Technolog", phone: "+420 617 688 841", email: "daniel.spejbl@mnastrojarna.cz" };
-  const vzorny = { name: "Vít Vzorný", phone: "+420 634 846 246", email: "vit.vzorny@mnastrojarna.cz" };
+  const spejbl = { name: "Daniel Špejbl", position: "Technolog", phone: "+420 617 555 841", email: "daniel.spejbl@mnastrojarna.cz" };
+  const vzorny = { name: "Vít Vzorný", phone: "+420 634 555 246", email: "vit.vzorny@mnastrojarna.cz" };
   const signatureText = [
-    "Daniel Špejbl", "Technolog | Mnástrojárna s.r.o.", "", "tel.: +420 617 688 841", "e-mail: daniel.spejbl@mnastrojarna.cz",
+    "Daniel Špejbl", "Technolog | Mnástrojárna s.r.o.", "", "tel.: +420 617 555 841", "e-mail: daniel.spejbl@mnastrojarna.cz",
     "web: www.mnastrojarna.cz",
   ].join("\n");
   const quote: DocumentEmailInput = {
@@ -146,7 +146,7 @@ describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
       "V případě jakýchkoli výrobních, technologických dotazů nebo úprav mě neváhejte kontaktovat.",
       "",
       "Ohledně obchodních záležitostí a cen se s Vámi rád spojí kolega pan Vít Vzorný.",
-      "tel. +420 634 846 246.",
+      "tel. +420 634 555 246.",
       "e-mail: vit.vzorny@mnastrojarna.cz",
       "",
       "• Platnost nabídky: do 2. 12. 2026",
@@ -175,7 +175,7 @@ describe("nabídka technologa s kontaktem pro obchod a ceny (3. 11.)", () => {
       "V případě jakýchkoli výrobních, technologických dotazů nebo úprav se na mě klidně obrať.",
       "",
       "Ohledně obchodních záležitostí a cen se s tebou rád spojí kolega Vít Vzorný.",
-      "tel. +420 634 846 246.",
+      "tel. +420 634 555 246.",
       "e-mail: vit.vzorny@mnastrojarna.cz",
       "",
       "• Platnost nabídky: do 2. 12. 2026",

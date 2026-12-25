@@ -453,7 +453,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
         `VZORLING ${RUN}, s.r.o.`,
         "Smyšlená 9402/12, 796 01 Prostějov",
         `IČO: ${STEEL_ICO}, DIČ: CZ${STEEL_ICO}`,
-        "Tel.: +420 677 248 197",
+        "Tel.: +420 677 555 197",
         `${from} | www.vzorling.test`,
         "",
         "Dne 5. 11. 2026 napsal Mnástrojárna <obchod@mnastrojarna.cz>:",
@@ -471,7 +471,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
     expect(plan.customer).toBeNull();
-    expect(plan.sender).toMatchObject({ status: "none", name: "Jan Čmárek", position: "Nákup", company: `VZORLING ${RUN}, s.r.o.`, phone: "+420 677 248 197" });
+    expect(plan.sender).toMatchObject({ status: "none", name: "Jan Čmárek", position: "Nákup", company: `VZORLING ${RUN}, s.r.o.`, phone: "+420 677 555 197" });
 
     const batch = await analyzeMail(emailId);
     expect(batch.sort.docs.filter((d) => !d.excluded).map((d) => d.type)).toEqual(["vykres"]);
@@ -486,9 +486,9 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     // zákazník z hlavičky podpisu — návrh „Založit nového zákazníka" s vyplněnými údaji
     expect(g.job.customer).toEqual({
       mode: "new",
-      party: expect.objectContaining({ name: `VZORLING ${RUN}, s.r.o.`, ico: STEEL_ICO, dic: `CZ${STEEL_ICO}`, street: "Smyšlená 9402/12", city: "Prostějov", zip: "796 01", email: m.from, phone: "+420 677 248 197", contactPerson: "Jan Čmárek" }),
+      party: expect.objectContaining({ name: `VZORLING ${RUN}, s.r.o.`, ico: STEEL_ICO, dic: `CZ${STEEL_ICO}`, street: "Smyšlená 9402/12", city: "Prostějov", zip: "796 01", email: m.from, phone: "+420 677 555 197", contactPerson: "Jan Čmárek" }),
     });
-    expect(g.job.fields).toMatchObject({ customerContact: "Jan Čmárek", customerContactEmail: m.from, customerContactPhone: "+420 677 248 197", customerRequiredDate: "2026-12-15", title: "Stud bolt M42 / Schraubenbolzen M42 VZR900637.4" });
+    expect(g.job.fields).toMatchObject({ customerContact: "Jan Čmárek", customerContactEmail: m.from, customerContactPhone: "+420 677 555 197", customerRequiredDate: "2026-12-15", title: "Stud bolt M42 / Schraubenbolzen M42 VZR900637.4" });
     expect(rg.fieldSources.customerContact?.label).toBe("z podpisu e-mailu");
     expect(rg.visibleFields).toEqual(expect.arrayContaining(["customerContact", "customerContactEmail", "customerContactPhone", "customerRequiredDate"]));
     // položka z textu („VZR900637.4, 20 ks") v Položkách, výkres na ni míří, karta výkresu má počet z textu
@@ -518,7 +518,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → dávka focení ↔ lokální Supabas
     const { data: cust } = await svc.from("customers").select("name, ico, dic, city, zip, email").eq("id", custId).single();
     expect(cust).toMatchObject({ name: `VZORLING ${RUN}, s.r.o.`, ico: STEEL_ICO, city: "Prostějov", zip: "796 01", email: m.from });
     const { data: k } = await svc.from("customer_contacts").select("id, name, email, phone, position").eq("customer_id", custId).eq("email", m.from).single();
-    expect(k).toMatchObject({ name: "Jan Čmárek", phone: "+420 677 248 197", position: "Nákup" });
+    expect(k).toMatchObject({ name: "Jan Čmárek", phone: "+420 677 555 197", position: "Nákup" });
     const { data: job } = await svc.from("orders").select("status, title, customer_contact, customer_contact_email, customer_contact_id, customer_required_date, email_id").eq("id", jobId).single();
     expect(job).toMatchObject({ status: "poptavka", title: "Stud bolt M42 / Schraubenbolzen M42 VZR900637.4", customer_contact: "Jan Čmárek", customer_contact_email: m.from, customer_contact_id: (k as { id: string }).id, customer_required_date: "2026-12-15", email_id: emailId });
   }, 180_000);

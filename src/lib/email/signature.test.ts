@@ -18,8 +18,8 @@ const company = signatureCompanyFrom({
   web: "www.mnastrojarna.cz",
 });
 const LOGO = "https://app.mnastrojarna.cz/brand/mnastrojarna-email-logo@2x.png";
-const vit = defaultSignatureFor({ fullName: "Vít Vzorný", phone: "634 846 246" }, "vit.vzorny@mnastrojarna.cz", company);
-const jiri = defaultSignatureFor({ fullName: "Jiří Příkladný", phone: "+420 674 534 513", position: "obchod" }, "prikladny@nastrojarstvi.com", company);
+const vit = defaultSignatureFor({ fullName: "Vít Vzorný", phone: "634 555 246" }, "vit.vzorny@mnastrojarna.cz", company);
+const jiri = defaultSignatureFor({ fullName: "Jiří Příkladný", phone: "+420 674 555 513", position: "obchod" }, "prikladny@nastrojarstvi.com", company);
 const render = (s: SignatureSettings, logoSrc: string | null = LOGO) => renderSignature(s, { company, logoSrc });
 
 /** Všechny odkazy v HTML (href). */
@@ -32,7 +32,7 @@ afterEach(() => {
 describe("výchozí podpis", () => {
   it("z profilu, adresy schránky a firmy; varianta Firemní se vším", () => {
     expect(vit).toMatchObject({
-      enabled: true, variant: "firemni", closing: "S pozdravem", fullName: "Vít Vzorný", role: "", phone: "+420 634 846 246",
+      enabled: true, variant: "firemni", closing: "S pozdravem", fullName: "Vít Vzorný", role: "", phone: "+420 634 555 246",
       email: "vit.vzorny@mnastrojarna.cz", web: "www.mnastrojarna.cz", links: [], note: "",
       show: { logo: true, company: true, address: true, certifications: true, slogan: false },
     });
@@ -65,14 +65,14 @@ describe("renderSignature — varianty", () => {
     const { html, text } = render({ ...jiri, variant: "kompaktni" });
     expect(html).toContain("Jiří Příkladný");
     expect(html).toContain(`src="${LOGO}"`);
-    expect(html).toContain('href="tel:+420674534513"');
+    expect(html).toContain('href="tel:+420674555513"');
     expect(html).toContain('href="mailto:prikladny@nastrojarstvi.com"');
     expect(html).toContain('href="https://www.mnastrojarna.cz"');
     expect(html).not.toContain("IČO");
     expect(html).not.toContain("Mezná");
     expect(text).toBe([
       "S pozdravem", "", "Jiří Příkladný", "obchod | Mnástrojárna s.r.o.", "",
-      "+420 674 534 513 | prikladny@nastrojarstvi.com | www.mnastrojarna.cz",
+      "+420 674 555 513 | prikladny@nastrojarstvi.com | www.mnastrojarna.cz",
     ].join("\n"));
   });
 
@@ -85,7 +85,7 @@ describe("renderSignature — varianty", () => {
     expect(html).toContain("#6C6D6F");
     expect(text).toBe([
       "S pozdravem", "", "Vít Vzorný", "Mnástrojárna s.r.o.", "",
-      "tel.: +420 634 846 246", "e-mail: vit.vzorny@mnastrojarna.cz", "web: www.mnastrojarna.cz", "",
+      "tel.: +420 634 555 246", "e-mail: vit.vzorny@mnastrojarna.cz", "web: www.mnastrojarna.cz", "",
       "Mnástrojárna s.r.o., Varšavská 715/36, 120 00 Praha 2", "IČO 04304080, DIČ CZ04304080",
       "Doručovací a korespondenční adresa: Mezná 9, 393 01 Pelhřimov", "Certifikace: ISO 9001, ISO 14001",
     ].join("\n"));
@@ -222,15 +222,15 @@ describe("logo — absolutní URL a cid", () => {
 
 describe("telefon, web, odkazy", () => {
   it("české číslo do tvaru +420 XXX XXX XXX, zahraniční beze změny", () => {
-    expect(formatPhone("634846246")).toBe("+420 634 846 246");
-    expect(formatPhone("00420 634 846 246")).toBe("+420 634 846 246");
-    expect(formatPhone("+420634-846-246")).toBe("+420 634 846 246");
+    expect(formatPhone("634555246")).toBe("+420 634 555 246");
+    expect(formatPhone("00420 634 555 246")).toBe("+420 634 555 246");
+    expect(formatPhone("+420634-555-246")).toBe("+420 634 555 246");
     expect(formatPhone("+49 30 1234567")).toBe("+49 30 1234567");
     expect(formatPhone("  ")).toBe("");
   });
   it("tel: odkaz", () => {
-    expect(phoneHref("634 846 246")).toBe("tel:+420634846246");
-    expect(phoneHref("+420 674 534 513")).toBe("tel:+420674534513");
+    expect(phoneHref("634 555 246")).toBe("tel:+420634555246");
+    expect(phoneHref("+420 674 555 513")).toBe("tel:+420674555513");
     expect(phoneHref("0049 30 1234567")).toBe("tel:+49301234567");
     expect(phoneHref("123")).toBeNull();
   });

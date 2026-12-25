@@ -540,7 +540,7 @@ describe("3. kolo — nález 4: IČO jiné délky / bez úvodních nul / jen šp
   it("IČO s chybějící číslicí (7 číslic, jiné) / přebývající číslicí (9 číslic) → 1 skupina + blokující dotaz", () => {
     expect(isIcoChecksumValid("991006491")).toBe(false);
     expect(isIcoChecksumValid("9910064")).toBe(false);
-    for (const ico of ["9910064", "991006491", "452764649"]) {
+    for (const ico of ["9910064", "991006491", "991060649"]) {
       const { b, r } = two(ico, "Úplně jiný název s.r.o.");
       expect(r.groups, ico).toHaveLength(1);
       expect(conflict(r), ico).toMatchObject({ severity: "block", docIds: [b.id] });

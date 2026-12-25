@@ -580,7 +580,7 @@ describe("duplicita obchodního dokladu — stejný doklad, ne jen stejné čís
 
 // ── Text e-mailu jako doklad dávky (majitel 6. 11.) ──────────
 describe("text e-mailu jako doklad bez souboru", () => {
-  const STEEL: ExtractedParty = { ...emptyParty(), name: "VZORLING, s.r.o.", ico: "99101011", dic: "CZ99101011", city: "Prostějov", zip: "796 01", email: "jan.cmarek@vzorling.test", phone: "+420 677 248 197", contactPerson: "Jan Čmárek" };
+  const STEEL: ExtractedParty = { ...emptyParty(), name: "VZORLING, s.r.o.", ico: "99101011", dic: "CZ99101011", city: "Prostějov", zip: "796 01", email: "jan.cmarek@vzorling.test", phone: "+420 677 555 197", contactPerson: "Jan Čmárek" };
   const mailDoc = (over: Partial<ExtractedBusinessDoc> = {}) => bdoc({ docKind: "poptavka", issuer: "zakaznik", customer: STEEL, requiredDeliveryDate: "2026-12-15", summary: "Poptávka – stud bolt M42", items: [item("VZR900637.4", { quantity: 20, name: "" })], ...over });
   const mail = (over: Partial<ExtractedBusinessDoc> = {}) => rd("poptavka_zakaznik", { id: "mail", doc: mailDoc(over), source: "mail", aiUsed: false, bundleKey: "mail:1" });
   const stud = () => rd("vykres", { extract: { kind: "drawing", drawing: { ...drawing("VZR900637.4", "A"), title: "Stud bolt M42" } }, aiUsed: true });
@@ -609,7 +609,7 @@ describe("text e-mailu jako doklad bez souboru", () => {
     expect(job.targetKey).toBe("new");
     expect(job.stage).toBe("poptavka");
     expect(job.customer).toEqual({ mode: "new", party: STEEL });
-    expect(job.fields).toMatchObject({ customerContact: "Jan Čmárek", customerContactEmail: "jan.cmarek@vzorling.test", customerContactPhone: "+420 677 248 197", customerRequiredDate: "2026-12-15" });
+    expect(job.fields).toMatchObject({ customerContact: "Jan Čmárek", customerContactEmail: "jan.cmarek@vzorling.test", customerContactPhone: "+420 677 555 197", customerRequiredDate: "2026-12-15" });
     expect(res.review.fieldSources.customerContact?.label).toBe("z podpisu e-mailu");
     expect(res.review.fieldSources.customerRequiredDate?.label).toBe("z textu e-mailu");
     expect(job.items.map((i) => [i.key, i.drawingNumber, i.quantity, i.name, i.revision])).toEqual([["ai-0", "VZR900637.4", "20", "Stud bolt M42", "A"]]);
