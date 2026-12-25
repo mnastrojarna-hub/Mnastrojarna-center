@@ -137,7 +137,7 @@ export const FAMILIES: Record<string, Family[]> = {
 };
 
 /** Klíč varianty v paměti naposledy použitých (`<id>` nebo `<id>/<položka nabídky>`). */
-type Flat = { key: string; it: RItem };
+type Flat = { key: string; it: RItem; /** popisek na liště, je-li jiný než v nabídce */ bar?: string };
 
 export function collapseGroups(groups: RGroup[], ctx: string | undefined, last: Record<string, string>): RGroup[] {
   const fams = ctx ? (FAMILIES[ctx] ?? []) : [];
@@ -152,9 +152,11 @@ export function collapseGroups(groups: RGroup[], ctx: string | undefined, last: 
     if (mem.length < 2 && !byId.get(mem[0])?.it.menu) continue;
     const entries: RMenuEntry[] = [];
     const flat: Flat[] = [];
-    const add = (key: string, it: RItem) => {
+    const add = (key: string, it: RItem, parent = "") => {
       const e = { ...it, vkey: key } as RItem;
-      flat.push({ key, it: e });
+      // položka vzorníku „ANSI31 – ANSI Iron, Brick…“: na liště krátce s názvem příkazu „Šrafa ANSI31“
+      const code = parent ? /^([A-Z][A-Z0-9_-]+) – /.exec(it.label)?.[1] : undefined;
+      flat.push({ key, it: e, bar: code && `${parent} ${code}` });
       entries.push(e);
     };
     for (const id of mem) {
@@ -163,7 +165,7 @@ export function collapseGroups(groups: RGroup[], ctx: string | undefined, last: 
         if (mem.length > 1) entries.push({ divider: true, label: it.label });
         for (const e of it.menu) {
           if ("divider" in e) entries.push(e);
-          else add(`${id}/${e.id}`, { ...e, tone: e.tone ?? it.tone, disabled: it.disabled || e.disabled, why: it.disabled ? it.why : e.why, kbd: e.kbd, tipCtx: tip === "draft" ? tip : `menu:${id}`, tipParent: tip === "draft" ? id : undefined });
+          else add(`${id}/${e.id}`, { ...e, tone: e.tone ?? it.tone, disabled: it.disabled || e.disabled, why: it.disabled ? it.why : e.why, kbd: e.kbd, tipCtx: tip === "draft" ? tip : `menu:${id}`, tipParent: tip === "draft" ? id : undefined }, it.label);
         }
       } else add(id, { ...it, tipCtx: tip });
     }
@@ -177,7 +179,7 @@ export function collapseGroups(groups: RGroup[], ctx: string | undefined, last: 
     }
     const key = `${ctx}/${f.id}`;
     const cur = flat.find((x) => x.it.active) ?? flat.find((x) => x.key === last[key]) ?? flat[0];
-    at.set(mem[0], { big, it: { ...cur.it, split: { key, label: f.label(), entries, current: cur.key } } });
+    at.set(mem[0], { big, it: { ...cur.it, label: cur.bar ?? cur.it.label, split: { key, label: f.label(), entries, current: cur.key } } });
   }
   return groups
     .map((g) => {

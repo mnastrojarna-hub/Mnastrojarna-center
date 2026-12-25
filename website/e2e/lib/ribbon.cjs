@@ -66,6 +66,12 @@ async function inVariants(loc) {
     if (!(await p.locator(`[data-variants-open="${key}"]`).click({ timeout: 1500 }).then(() => true, () => false))) return null;
     await p.waitForTimeout(80);
     if (await p.locator(sel).count()) return p.locator(sel).first();
+    // hledá se tlačítko, které mělo vlastní nabídku: ve skupině je nadpisem svých položek a ty už jsou rozbalené
+    const nm = /name=(\/(.*)\/|"([^"]*)")[a-z]*\]/.exec(loc._selector);
+    if (nm) {
+      const re = nm[2] ? new RegExp(nm[2]) : null;
+      if ((await p.locator('[data-cad-menu] p').allTextContents()).some((t) => (re ? re.test(t.trim()) : t.trim() === nm[3]))) return 'heading';
+    }
   }
   await esc();
   return null;
@@ -92,6 +98,7 @@ function patch(loc) {
       if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^((?:\[data-draft-workspace\] )?\[data-ribbon\] ?(?! *\[data-variants-open)\S|\[data-cad-menu\]|internal:role=button)/.test(this._selector ?? '')) {
         await this.waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
         const v = (await this.count()) ? null : await inVariants(this);
+        if (v === 'heading') return m === 'isDisabled' ? false : undefined;
         if (v) return orig.apply(v, a);
       }
       return orig.apply(this, a);

@@ -39,6 +39,12 @@ describe("seskupení variant", () => {
     expect(e.map((x) => ("divider" in x ? `— ${x.label}` : x.vkey))).toEqual(["m1", "— mAdv", "mAdv/tangent", "mAdv/angle"]);
     expect(e[2]).toMatchObject({ tipCtx: "menu:mAdv", disabled: true, why: "vyberte" });
   });
+  it("vzorník šraf: na liště krátký popisek „Šrafa ANSI31“, v nabídce celý název vzoru", () => {
+    const g = [{ label: "Šrafy", items: [{ id: "an-hatch", label: "Šrafa", icon: "sketch", menu: [{ id: "an-h-ANSI31", label: "ANSI31 – ANSI Iron, Brick", icon: "sketch" }, { id: "solid", label: "Plná výplň (SOLID)", icon: "sketch" }] }] }] as unknown as Parameters<typeof collapseGroups>[0];
+    const b = collapseGroups(g, "draft:annotate", {})[0].items[0];
+    expect(b.label).toBe("Šrafa ANSI31");
+    expect(b.split!.entries.map((e) => ("divider" in e ? "" : e.label))).toEqual(["ANSI31 – ANSI Iron, Brick", "Plná výplň (SOLID)"]);
+  });
   it("skica: na liště nejvýš polovina tlačítek, vše dosažitelné, každá varianta má návod", () => {
     const noop = () => undefined;
     const full = sketchRibbon({ tool: "select", setTool: noop, snapGrid: false, setSnapGrid: noop, onExportDxf: noop, onImportDxf: noop, snaps: {} as never, setSnap: noop });
