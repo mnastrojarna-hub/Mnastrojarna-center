@@ -5599,22 +5599,23 @@ export function CadApp() {
         {startOpen && (
           <StartScreen
             actions={[
-              { id: "part", label: tr("Nový díl"), desc: tr("Prázdný díl: skica → vysunutí → prvky. Parametrická historie."), icon: "cube", tone: "create", run: () => { setStartOpen(false); newDoc(); } },
-              { id: "asm", label: tr("Nová sestava"), desc: tr("Prázdná sestava: komponenty, vazby, podsestavy, kusovník."), icon: "layers", tone: "create", run: () => { setStartOpen(false); newAssembly(false); } },
-              { id: "drawing", label: tr("Nový výkres"), desc: tr("Otevřete díl nebo sestavu (.mncad, STEP…) a rovnou vznikne výkres s pohledy a razítkem."), icon: "drawing", tone: "file", run: () => { setStartOpen(false); drawAfterImport.current = true; fileInput.current?.click(); } },
-              { id: "draft", label: tr("Nový 2D výkres"), desc: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem."), icon: "polyline", tone: "file", run: () => { setStartOpen(false); newDraft(); } },
+              { id: "part", label: tr("Nový díl"), desc: tr("Prázdný díl: skica → vysunutí → prvky. Parametrická historie."), short: tr("Skica, vysunutí, prvky"), art: "part", run: () => { setStartOpen(false); newDoc(); } },
+              { id: "asm", label: tr("Nová sestava"), desc: tr("Prázdná sestava: komponenty, vazby, podsestavy, kusovník."), short: tr("Díly, vazby, kusovník"), art: "asm", run: () => { setStartOpen(false); newAssembly(false); } },
+              { id: "drawing", label: tr("Nový výkres"), desc: tr("Otevřete díl nebo sestavu (.mncad, STEP…) a rovnou vznikne výkres s pohledy a razítkem."), short: tr("Z hotového dílu nebo sestavy"), art: "drawing", run: () => { setStartOpen(false); drawAfterImport.current = true; fileInput.current?.click(); } },
+              { id: "draft", label: tr("Nový 2D výkres"), desc: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem."), short: tr("Čáry a kóty, DXF a DWG"), art: "draft", run: () => { setStartOpen(false); newDraft(); } },
+              { id: "open", label: tr("Otevřít / importovat"), desc: tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad"), short: tr("STEP, IGES, STL, DXF, projekt"), art: "open", kbd: "Ctrl+O", run: () => { setStartOpen(false); fileInput.current?.click(); } },
             ]}
             secondary={[
-              { id: "open", label: tr("Otevřít / importovat"), desc: tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, DXF, .mncad"), icon: "open", tone: "file", kbd: "Ctrl+O", run: () => { setStartOpen(false); fileInput.current?.click(); } },
-              { id: "gears", label: tr("Kola a ozubení"), desc: tr("Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl."), icon: "gear", tone: "create", run: () => { setStartOpen(false); void openGears(extActionApi()); } },
-              { id: "lib", label: tr("Knihovna normálií"), desc: tr("103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), icon: "table", tone: "pattern", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
-              { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), icon: "measure", tone: "tool", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
-              { id: "settings", label: tr("Nastavení"), desc: tr("Myš jako ZW3D/SolidWorks, jednotky, zkratky, výkresy."), icon: "settings", tone: "view", run: () => { setStartOpen(false); setSettingsOpen(true); } },
-              { id: "docs", label: tr("Dokumentace a návod"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), icon: "info", tone: "tool", run: () => window.open(langMeta().docs, "_blank", "noopener") },
-              { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), icon: "drawing", tone: "tool", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
-              { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), icon: "palette", tone: "tool", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
+              { id: "gears", label: tr("Kola a ozubení"), desc: tr("Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl."), art: "gears", run: () => { setStartOpen(false); void openGears(extActionApi()); } },
+              { id: "lib", label: tr("Knihovna normálií"), desc: tr("103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), art: "library", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
+              { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), art: "palette", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
+              { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), art: "agent", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
+              { id: "live", label: tr("Živá spolupráce"), desc: tr("Připojit se k živé relaci kolegy nebo agenta kódem či odkazem – práci vidíte a upravujete společně."), art: "live", run: () => { setStartOpen(false); liveCtl.askJoin(); } },
+              { id: "settings", label: tr("Nastavení"), desc: tr("Myš jako ZW3D/SolidWorks, jednotky, zkratky, výkresy."), art: "settings", run: () => { setStartOpen(false); setSettingsOpen(true); } },
+              { id: "docs", label: tr("Dokumentace"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), art: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
+              { id: "pdf", label: tr("Příručka PDF"), desc: tr("Celá dokumentace jako PDF k tisku a offline čtení."), art: "pdf", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
             ]}
-            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, run: () => { setStartOpen(false); loadExample(ex.make); } }))}
+            examples={EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, art: `ex-${ex.id}`, run: () => { setStartOpen(false); loadExample(ex.make); } }))}
             onOpenShare={openShareInput}
             onOpenRecent={(r) => {
               void readRecentDoc(r.id).then(async (json) => {
