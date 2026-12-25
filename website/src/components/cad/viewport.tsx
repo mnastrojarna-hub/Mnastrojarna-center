@@ -280,7 +280,22 @@ function gizmoAxisAt(s: Pick<St, "tc" | "renderer">, e: PointerEvent): boolean {
   return !!tc.axis;
 }
 
+/** geometrie připravené předem (`warmGeo`) – 3D okno si je při vykreslení jen vezme */
+const warm = new WeakMap<MeshData, GeoInfo>();
+/** Připraví geometrii dílu dřív, než ho sestava zobrazí (načítání po malých kouscích – vlna 26, A6). */
+export function warmGeo(m: MeshData): void {
+  if (warm.has(m)) return;
+  const g = makeGeo(m);
+  g.geo.computeBoundingBox();
+  warm.set(m, g);
+}
+/** geometrie dílu; připravená předem se použije jen jednou (3D okno ji pak vlastní a uvolňuje) */
 function geoInfo(m: MeshData): GeoInfo {
+  const g = warm.get(m);
+  if (g) warm.delete(m);
+  return g ?? makeGeo(m);
+}
+function makeGeo(m: MeshData): GeoInfo {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(m.vertices, 3));
   geo.setAttribute("normal", new THREE.BufferAttribute(m.normals, 3));

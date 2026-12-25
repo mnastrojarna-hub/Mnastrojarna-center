@@ -3,7 +3,8 @@
  * platí, dokud si uživatel rychlé znovuotevření sám nezapne (Nastavení → Soubory).
  */
 import { MNCAD_VERSION } from "../w25gui18/app-version";
-import { makeLiteCache, type LiteBackend, type LiteCache } from "./lite-cache";
+import type { BuildResult } from "../types";
+import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache } from "./lite-cache";
 
 export const LITE_DB = "mn-cad-lite-v1";
 const FLAG = "mn-cad-lite-cache-v1";
@@ -124,4 +125,38 @@ export async function wipeLite(): Promise<void> {
 
 let cache: LiteCache | null = null;
 /** mezipaměť aplikace; null = vypnutá */
-export const liteCache = (): LiteCache | null => (liteEnabled() ? (cache ??= makeLiteCache(idbLiteBackend, MNCAD_VERSION)) : null);
+export const liteCache = (): LiteCache | null => (liteEnabled() ? (cache ??= inWorker(makeLiteCache(idbLiteBackend, MNCAD_VERSION))) : null);
+
+/** Čtení a rozšifrování mimo hlavní vlákno (lite.worker.ts); nejde-li worker spustit, čte se v hlavním vlákně. */
+function inWorker(c: LiteCache): LiteCache {
+  if (typeof Worker === "undefined") return c;
+  return {
+    ...c,
+    async get(parts, onChunk) {
+      const list = await secretsOf(parts);
+      let w: Worker | null = null;
+      try {
+        w = new Worker(new URL("./lite.worker.ts", import.meta.url), { type: "module" });
+        const wk = w;
+        const hits = await new Promise<Set<string>>((resolve, reject) => {
+          const got = new Set<string>();
+          wk.onmessage = (e: MessageEvent<LiteWorkerMsg>) => {
+            if (e.data.done) return resolve(got);
+            const chunk = e.data.chunk ?? [];
+            for (const r of chunk) got.add(r.key);
+            onChunk(chunk);
+          };
+          wk.onerror = (e) => reject(new Error(e.message));
+          wk.postMessage({ version: MNCAD_VERSION, list });
+        });
+        c.noteStored(hits);
+        return hits;
+      } catch {
+        return c.get(parts, onChunk);
+      } finally {
+        w?.terminate();
+      }
+    },
+  };
+}
+export type LiteWorkerMsg = { chunk?: { key: string; result: BuildResult }[]; done?: boolean };

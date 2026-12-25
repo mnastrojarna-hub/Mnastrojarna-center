@@ -190,7 +190,7 @@ import { SketchDxfImportDialog, pickDxfFile } from "./sketch-dxf-import";
 import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
 import { SectionControls, defaultSection, sectionItems } from "./section-panel";
 import { ViewportBoundary, ViewportFallback } from "./viewport-fallback";
-import { Viewport, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
+import { Viewport, warmGeo, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
 // vlna 24 kolo 5 (K13): živý sdílený odkaz – relace, plovoucí panel, kurzory ostatních
 import { useLive } from "./live/use-live";
 import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
@@ -1735,7 +1735,8 @@ export function CadApp() {
       tmr = null;
       const t0 = performance.now();
       setAsmVer((v) => v + 1);
-      setTimeout(() => void (gap = Math.min(5000, Math.max(300, (performance.now() - t0) * 5))), 0);
+      // doba překreslení včetně vykreslení snímku (efekt 3D okna běží až po překreslení Reactu)
+      requestAnimationFrame(() => setTimeout(() => void (gap = Math.min(5000, Math.max(300, (performance.now() - t0) * 5))), 0));
     };
     loadAsmParts(need, (res) => {
       for (const r of res) asmCache.current.set(r.key, r.result);
@@ -1743,7 +1744,7 @@ export function CadApp() {
         first = false;
         bump();
       } else tmr ??= setTimeout(bump, gap);
-    })
+    }, warmGeo)
       .catch((e) => {
         flash((e as Error).message);
         reportGuiError("open.asm-parts", e);

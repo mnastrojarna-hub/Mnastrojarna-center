@@ -186,3 +186,31 @@ describe("asm-batch", () => {
     expect(helperCount(30, 8, 8)).toBe(2);
   });
 });
+
+describe("části dávky (vlna 26, A6)", () => {
+  it("plná část se při přidání dílů znovu nezakládá – posílá se jen rozdělaná", async () => {
+    const { SHARD_V } = await import("./asm-batch");
+    const big = (n: number) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(300), 1));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
+      return g;
+    };
+    const mk = (g: THREE.BufferGeometry, i: number) => ({ id: `d${i}`, geo: g, edges: null, matrix: new THREE.Matrix4(), faceColor: new THREE.Color(1, 0, 0), faceAlpha: 1, edgeColor: null, edgeAlpha: 1, faceProxy: new THREE.Object3D(), edgeProxy: null });
+    const items = Array.from({ length: 5 }, (_, i) => mk(big(SHARD_V / 2 - 10), i));
+    const b = new AsmBatcher();
+    b.update(items.slice(0, 3), { display: "shaded", clipping: [] });
+    const first = b.group.children.slice();
+    expect(first.length).toBe(2); // 2 díly + 1 díl
+    b.update(items, { display: "shaded", clipping: [] });
+    expect(b.group.children.length).toBe(3);
+    expect(b.group.children).toContain(first[0]); // plná část zůstala
+    // díl odebraný ze sestavy: prázdná část zmizí, ostatní zůstanou
+    b.update(items.slice(0, 2), { display: "shaded", clipping: [] });
+    expect(b.group.children).toEqual([first[0]]);
+    b.dispose();
+  });
+});

@@ -55,6 +55,12 @@ const v4 = new THREE.Vector4();
 /** nad tolik výskytů se neprůhledná tělesa neřadí zepředu dozadu (řazení by stálo víc než ušetřené překreslení) */
 const SORT_MAX = 2000;
 
+/**
+ * Dávka se dělí po tolika vrcholech (vlna 26, A6): plná část se už nemění, takže při načítání velké sestavy se s každou
+ * skupinou dílů kopíruje a posílá do karty nejvýš jedna rozdělaná část, ne celá sestava (3 000 dílů: stovky MB pokaždé).
+ */
+export const SHARD_V = 600_000;
+
 /** vnitřní pole `THREE.BatchedMesh` (r186), která plní `prepare` místo `onBeforeRender` */
 type BmInternals = {
   _instanceInfo: { active: boolean; visible: boolean }[];
@@ -82,6 +88,8 @@ export class AsmBatcher {
   readonly group = new THREE.Group();
   private slots = new Map<string, Slot>();
   private mats = new Map<string, THREE.Material>();
+  /** druh dávky → geometrie → číslo části */
+  private shards = new Map<string, Map<THREE.BufferGeometry, number>>();
   /** proxy objekt → (dávka, instance) */
   private inst = new Map<THREE.Object3D, { bm: THREE.BatchedMesh; id: number }>();
   /** díly ve scéně: obalové koule ve světě, hrubší síť, úroveň posledního snímku */
@@ -157,7 +165,7 @@ export class AsmBatcher {
     }
     if (s) this.drop(key);
     // rezerva: při načítání po dávkách se jinak celá dávka zakládá a posílá do karty znovu s každými pár díly
-    const grow = needV > 2_000_000 ? 1.25 : 1.8;
+    const grow = lines ? 1.8 : Math.max(1.1, Math.min(1.8, SHARD_V / Math.max(1, needV)));
     const capV = Math.max(4096, Math.ceil(needV * grow));
     const capI = lines ? 0 : Math.max(8192, Math.ceil(needI * grow));
     const capN = Math.max(16, Math.ceil(instances * 1.4));
@@ -173,7 +181,7 @@ export class AsmBatcher {
       o.isLine = true;
       o.isLineSegments = true;
     }
-    if (key === "faces:o") bm.renderOrder = 0;
+    if (key.startsWith("faces:o")) bm.renderOrder = 0;
     s = { bm, geoIds: new Map(), capV, capI, capN };
     this.slots.set(key, s);
     this.group.add(bm);
@@ -241,13 +249,9 @@ export class AsmBatcher {
     let vertices = 0;
     let geometries = 0;
     let instances = 0;
-    for (const [key, list] of Object.entries(kinds)) {
-      if (!list.length) {
-        this.drop(key);
-        continue;
-      }
-      const lines = key === "edges";
-      const mat = this.mat(lines ? "edges" : `${hidden ? "hidden" : "std"}${key === "faces:t" ? ":t" : ""}`, style);
+    for (const [key, list] of Object.entries(kinds).flatMap(([kind, l]) => this.split(kind, l, items))) {
+      const lines = key.startsWith("edges");
+      const mat = this.mat(lines ? "edges" : `${hidden ? "hidden" : "std"}${key.startsWith("faces:t") ? ":t" : ""}`, style);
       const geos = [...new Set(list.map((i) => (lines ? items[i].edges! : items[i].geo)))];
       const lods = lines ? [] : [...new Set(list.flatMap((i) => (items[i].lod ? [items[i].lod!] : [])))];
       const s = this.slot(key, mat, lines, [...geos, ...lods], list.length);
@@ -279,6 +283,45 @@ export class AsmBatcher {
     for (const s of this.slots.values()) s.bm.boundingSphere = all.clone();
     this.boxMaterial = kinds["faces:o"].length ? this.mat(hidden ? "hidden:box" : "std:box", style) : null;
     this.stats = { instances, geometries, vertices };
+  }
+  /** rozdělí komponenty jednoho druhu do částí dávky podle geometrie dílu; geometrie zůstává v části, kde už je */
+  private split(kind: string, list: number[], items: BatchItem[]): [string, number[]][] {
+    const lines = kind === "edges";
+    const before = this.shards.get(kind) ?? new Map<THREE.BufferGeometry, number>();
+    const now = new Map<THREE.BufferGeometry, number>();
+    const size: number[] = [];
+    const weight = (i: number) => (lines ? vCount(items[i].edges!) : vCount(items[i].geo) + (items[i].lod ? vCount(items[i].lod!) : 0));
+    const fresh: number[] = [];
+    for (const i of list) {
+      const g = lines ? items[i].edges! : items[i].geo;
+      if (now.has(g)) continue;
+      const k = before.get(g);
+      if (k === undefined) {
+        fresh.push(i);
+        continue;
+      }
+      now.set(g, k);
+      size[k] = (size[k] ?? 0) + weight(i);
+    }
+    let k = Math.max(0, size.length - 1);
+    for (const i of fresh) {
+      const g = lines ? items[i].edges! : items[i].geo;
+      if (now.has(g)) continue;
+      const w = weight(i);
+      if ((size[k] ?? 0) && size[k]! + w > SHARD_V) k++;
+      now.set(g, k);
+      size[k] = (size[k] ?? 0) + w;
+    }
+    this.shards.set(kind, now);
+    const out = new Map<string, number[]>();
+    for (const i of list) {
+      const key = `${kind}#${now.get(lines ? items[i].edges! : items[i].geo)}`;
+      const l = out.get(key);
+      if (l) l.push(i);
+      else out.set(key, [i]);
+    }
+    for (const key of [...this.slots.keys()]) if (key.startsWith(`${kind}#`) && !out.has(key)) this.drop(key);
+    return [...out];
   }
   private boxMaterial: THREE.Material | null = null;
   private all = new THREE.Sphere();
@@ -376,7 +419,7 @@ export class AsmBatcher {
     const boxList: number[] = [];
     for (const [key, s] of this.slots) {
       const bi = inner(s.bm);
-      const lines = key === "edges";
+      const lines = key.startsWith("edges");
       const refs = lines ? this.edgeRef : this.faceRef;
       const order: number[] = [];
       for (let i = 0; i < n; i++) {
@@ -398,7 +441,7 @@ export class AsmBatcher {
         if (l === HIDDEN || !shown || (lines && l !== FULL)) continue;
         order.push(i);
       }
-      if (key === "faces:t") order.sort((a, b) => depth(b) - depth(a));
+      if (key.startsWith("faces:t")) order.sort((a, b) => depth(b) - depth(a));
       else if (!lines && order.length <= SORT_MAX) order.sort((a, b) => depth(a) - depth(b));
       const ind = bi._indirectTexture.image.data as unknown as Uint32Array;
       for (let j = 0; j < order.length; j++) {
@@ -461,6 +504,7 @@ export class AsmBatcher {
   /** zrušení všech dávek (sestava zavřena / malá sestava) – materiály zůstávají pro další použití */
   clear() {
     for (const k of [...this.slots.keys()]) this.drop(k);
+    this.shards.clear();
     this.dropBoxes();
     this.inst.clear();
     this.n = 0;

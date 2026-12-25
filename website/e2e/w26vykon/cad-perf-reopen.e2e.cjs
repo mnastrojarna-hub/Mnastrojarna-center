@@ -13,6 +13,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
 const DIR = process.env.E2E_BIG_DIR || os.tmpdir();
 const PARTS = process.env.E2E_PERF_PARTS || '300';
 const ONLY = process.env.E2E_REOPEN_ONLY || '';
+let tmpDir = '';
 const out = { parts: PARTS };
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 
@@ -45,7 +46,7 @@ const done = (p) => p.waitForFunction(() => /zobrazena za|se nepodařilo/.test(d
 const firstImage = (p, id) => p.waitForFunction((n) => { const s = window.__mncadRender?.stats(); return s && s.drawn.full + s.drawn.lod + s.drawn.box > n; }, id, { timeout: 600000, polling: 100 }).then(() => Date.now(), () => NaN);
 
 async function session(b, dir, view) {
-  const ctx = dir ? await chromium.launchPersistentContext(dir, { viewport: view, args: ARGS }) : await b.newContext({ viewport: view, hasTouch: view.width < 600, isMobile: view.width < 600 });
+  const ctx = dir ? await chromium.launchPersistentContext(dir, { viewport: view, args: [...ARGS, `--mn-mark=${dir}`] }) : await b.newContext({ viewport: view, hasTouch: view.width < 600, isMobile: view.width < 600 });
   await ctx.addInitScript(probe);
   const p = await ctx.newPage();
   p.errs = [];
@@ -69,7 +70,28 @@ async function enableCache(p) {
   await p.locator('[data-lite-cache]').check();
   await p.keyboard.press('Escape');
 }
+/** paměť všech procesů prohlížeče s daným profilem (MB, PSS = sdílená paměť jen jednou) */
+function browserMB(mark) {
+  const par = new Map();
+  const roots = [];
+  for (const d of fs.readdirSync('/proc')) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      par.set(d, (fs.readFileSync(`/proc/${d}/status`, 'latin1').match(/^PPid:\s+(\d+)/m) || [0, '0'])[1]);
+      if (fs.readFileSync(`/proc/${d}/cmdline`, 'latin1').includes(mark)) roots.push(d);
+    } catch { /* proces mezitím skončil */ }
+  }
+  const mine = (d) => { for (let x = d, n = 0; x && n < 20; x = par.get(x), n++) if (roots.includes(x)) return true; return false; };
+  let kb = 0;
+  for (const d of par.keys()) {
+    if (!mine(d)) continue;
+    try { kb += Number((fs.readFileSync(`/proc/${d}/smaps_rollup`, 'utf8').match(/^Pss:\s+(\d+)/m) || [0, 0])[1]); } catch { /* skončil */ }
+  }
+  return Math.round(kb / 1024);
+}
 async function measure(p, name) {
+  let peak = 0;
+  const mem = setInterval(() => (peak = Math.max(peak, browserMB(tmpDir))), 1500);
   const t0 = await openByMenu(p);
   const img = firstImage(p, 0);
   const t1 = await done(p);
@@ -77,14 +99,20 @@ async function measure(p, name) {
   const lt = await p.evaluate(() => window.__lt.map((x) => x[1]));
   r.longest = Math.round(Math.max(0, ...lt));
   r.jsMB = Math.round(await p.evaluate(() => (performance.memory?.usedJSHeapSize || 0) / 1048576));
+  clearInterval(mem);
+  // rozpad času podle měření aplikace (součty podle názvu)
+  const perf = (await p.evaluate(() => window.mncad.perf())) || [];
+  r.steps = {};
+  for (const e of perf) if (e.ms >= 20) { const k = (r.steps[e.stage] ??= { n: 0, ms: 0, max: 0 }); k.n++; k.ms += Math.round(e.ms); k.max = Math.max(k.max, Math.round(e.ms)); }
+  r.peakMB = peak || undefined;
   out[name] = r;
-  console.log(`${name}: první obraz ${r.firstMs} ms, celá ${r.openMs} ms, nejdelší úloha ${r.longest} ms, JS ${r.jsMB} MB`);
+  console.log(`${name}: první obraz ${r.firstMs} ms, celá ${r.openMs} ms, nejdelší úloha ${r.longest} ms, JS ${r.jsMB} MB, špička prohlížeče ${peak} MB`);
   return r;
 }
 
 (async () => {
   const b = await chromium.launch({ args: ARGS });
-  const tmp = fs.mkdtempSync(path.join(DIR, 'reopen-'));
+  const tmp = (tmpDir = fs.mkdtempSync(path.join(DIR, 'reopen-')));
   const pc = { width: 1400, height: 900 };
   try {
     if (!ONLY) {

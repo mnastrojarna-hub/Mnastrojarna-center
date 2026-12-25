@@ -49,6 +49,16 @@ async function shaOfSource(s: ComponentSource): Promise<string | null> {
   return null;
 }
 
+/** díl a otisk jeho obsahu */
+export type LiteSecret = { key: string; secret: string };
+export async function secretsOf(parts: LitePart[]): Promise<LiteSecret[]> {
+  const out: LiteSecret[] = [];
+  // po skupinách – otisky tisíců dílů najednou by zaplnily frontu mikroúloh hlavního vlákna
+  for (let i = 0; i < parts.length; i += 256)
+    for (const x of await Promise.all(parts.slice(i, i + 256).map(async (p) => ({ key: p.key, secret: await shaOfSource(p.source) })))) if (x.secret) out.push(x as LiteSecret);
+  return out;
+}
+
 export type LiteCache = ReturnType<typeof makeLiteCache>;
 
 export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "light") {
@@ -77,26 +87,36 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
   return {
     /** Díly nalezené v mezipaměti – po dávkách `onChunk` (obraz přibývá). Vrací klíče nalezených dílů. */
     async get(parts: LitePart[], onChunk: (r: { key: string; result: BuildResult }[]) => void, chunk = 128): Promise<Set<string>> {
+      const hits = await this.getSecrets(await secretsOf(parts), onChunk, chunk);
+      for (const k of hits) stored.add(k);
+      return hits;
+    },
+    /** totéž podle otisků dílů – běží i ve workeru (lite.worker.ts); dvě dávky souběžně (čtení × rozšifrování) */
+    async getSecrets(list: LiteSecret[], onChunk: (r: { key: string; result: BuildResult }[]) => void, chunk = 128): Promise<Set<string>> {
       const hits = new Set<string>();
-      for (let i = 0; i < parts.length; i += chunk) {
-        const part = await Promise.all(parts.slice(i, i + chunk).map(async (p) => ({ p, s: await shaOfSource(p.source) })));
-        const ok = part.filter((x): x is { p: LitePart; s: string } => !!x.s);
-        const data = await backend.getMany(await Promise.all(ok.map((x) => idOf(x.s))));
+      let next = 0;
+      const loop = async (): Promise<void> => {
+        const ok = list.slice(next, (next += chunk));
+        if (!ok.length) return;
+        const data = await backend.getMany(await Promise.all(ok.map((x) => idOf(x.secret))));
         const res = await Promise.all(
           ok.map(async (x, k) => {
-            const raw = data[k] ? await open(x.s, data[k]!) : null;
+            const raw = data[k] ? await open(x.secret, data[k]!) : null;
             const u = raw ? unpackPart(raw) : null;
-            return u && u.level === "full" && u.head.part === x.s && u.head.kernel === kernel && u.head.quality === quality ? { key: x.p.key, result: u.result } : null;
+            return u && u.level === "full" && u.head.part === x.secret && u.head.kernel === kernel && u.head.quality === quality ? { key: x.key, result: u.result } : null;
           }),
         );
         const good = res.filter((r): r is { key: string; result: BuildResult } => !!r);
-        for (const g of good) {
-          hits.add(g.key);
-          stored.add(g.key);
-        }
+        for (const g of good) hits.add(g.key);
         if (good.length) onChunk(good);
-      }
+        return loop();
+      };
+      await Promise.all([loop(), loop()]);
       return hits;
+    },
+    /** díly, které už v mezipaměti jsou (nalezené jinde – workerem) */
+    noteStored(keys: Iterable<string>) {
+      for (const k of keys) stored.add(k);
     },
     /** Uloží postavené díly (jen úspěšné, se sítí). Vrací počet zapsaných. */
     async put(parts: LitePart[], resultOf: (key: string) => BuildResult | undefined | null, chunk = 64): Promise<number> {

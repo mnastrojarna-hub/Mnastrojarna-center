@@ -7,9 +7,10 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobOf, ensureBlobs, isBlobRef } from "@/cad/blobs";
+import { runSliced } from "@/cad/w26vykon/slices";
 import { liteCache, liteEnabled, trimLite } from "@/cad/w26vykon/lite-idb";
 import { perfMark } from "@/cad/perf-log";
-import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource } from "@/cad/types";
+import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type MeshData } from "@/cad/types";
 
 /** čekající otevření souboru: `docId` záložky, do které se otevřel; u dílu id prvku Import */
 export type PendingImport = { docId: string; name: string; t0: number; kind: "part" | "asm"; featureId?: string; bytes: number };
@@ -86,11 +87,20 @@ export function chunkParts<T extends { source: ComponentSource }>(parts: T[], fi
  * Načte díly sestavy po dávkách; `onChunk` dostane výsledky každé dávky hned (obraz přibývá). Chyba jádra (pád) ukončí
  * načítání a vyhodí se. Díly, které se už načítají z dřívějšího volání, se přeskočí.
  */
-export async function loadAsmParts(need: Map<string, ComponentSource>, onChunk: (res: { key: string; result: BuildResult }[]) => void): Promise<void> {
+export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: (res: { key: string; result: BuildResult }[]) => void, warm?: (m: MeshData) => void): Promise<void> {
   const parts = [...need.entries()].filter(([k]) => !inflight.has(k)).map(([key, source]) => ({ key, source }));
   if (!parts.length) return;
   for (const p of parts) inflight.add(p.key);
   const t0 = Date.now();
+  // vlna 26 (A6): geometrie dílů pro 3D okno se chystá po krátkých kouscích (≤ 12 ms) mezi snímky, díl se předá až hotový
+  let tail = Promise.resolve();
+  const onChunk = (res: { key: string; result: BuildResult }[]) => {
+    if (!warm) return onReady(res);
+    tail = tail.then(async () => {
+      await runSliced(res, (r) => r.result.mesh && warm(r.result.mesh));
+      onReady(res);
+    });
+  };
   let done = 0;
   /** díly postavené mimo hlavní jádro (mezipaměť, pomocné jádro) – hlavní jádro dostane jejich zdroje a postaví je, až budou potřeba */
   const own: { key: string; source: ComponentSource }[] = [];
@@ -168,6 +178,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onChunk: 
     await Promise.all([worker(null), ...pool.map((k) => worker(k))]);
     // fronta mohla po pádu pomocného jádra dostat dávku zpět, když hlavní jádro už skončilo
     await worker(null);
+    await tail;
     perfMark("ui.asm.all", Date.now() - t0, { parts: parts.length, helpers });
     // zápis do mezipaměti až po zobrazení, na pozadí – otevření na něj nečeká
     if (lite && built.size) void lite.put(rest, (k) => built.get(k)).then(() => trimLite()).catch(() => undefined);
