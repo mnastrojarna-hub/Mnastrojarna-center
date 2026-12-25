@@ -24,6 +24,43 @@ async function ribbonClick(p, id) {
   else await p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first().click();
 }
 
+/** V prohlížeči: `await window.__rib("Popisek")` = tlačítko pásu; je-li příkaz ve variantách, rozbalí jeho skupinu a vrátí položku. */
+const PAGE = () => {
+  const name = (x) => (x.getAttribute('aria-label') || x.innerText).split('\n')[0].replace('▼', '').trim();
+  const find = (s, l) => [...document.querySelectorAll(s)].find((x) => name(x) === l);
+  const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+  window.__ribClose = async () => { if (document.querySelector('[data-cad-menu] [data-variant]')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await tick(60); } };
+  window.__rib = async (l) => {
+    let b = find('[data-ribbon] button', l) || find('[data-cad-menu] button[data-variant]', l);
+    if (b) return b;
+    for (const o of document.querySelectorAll('[data-ribbon] [data-variants-open]')) {
+      await window.__ribClose();
+      o.click();
+      await tick(80);
+      b = find('[data-cad-menu] button', l);
+      if (b) return b;
+      // příkaz s vlastní nabídkou je ve skupině nadpisem svých položek – ty už jsou rozbalené
+      if ([...document.querySelectorAll('[data-cad-menu] p')].some((x) => x.textContent.trim() === l)) return { disabled: false, className: '', click() {} };
+    }
+    await window.__ribClose();
+    return undefined;
+  };
+};
+
+/** Obecný výběr v pásu (podle popisku, aria-label…), který na liště není: totéž ve variantách. */
+async function inVariants(loc) {
+  const p = loc.page();
+  const sel = loc._selector.replace('[data-ribbon]', '[data-cad-menu]');
+  for (const key of await p.locator('[data-ribbon] [data-variants-open]').evaluateAll((l) => l.map((x) => x.getAttribute('data-variants-open')))) {
+    await p.keyboard.press('Escape');
+    await p.locator(`[data-variants-open="${key}"]`).click();
+    await p.waitForTimeout(80);
+    if (await p.locator(sel).count()) return p.locator(sel).first();
+  }
+  await p.keyboard.press('Escape');
+  return null;
+}
+
 let patched = false;
 function patch(loc) {
   if (patched) return;
@@ -41,6 +78,11 @@ function patch(loc) {
         if (!['click', 'tap', 'hover'].includes(m)) await this.page().keyboard.press('Escape');
         return r;
       }
+      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^\[data-ribbon\] ?(?! *\[data-variants-open)\S/.test(this._selector ?? '')) {
+        await this.waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
+        const v = (await this.count()) ? null : await inVariants(this);
+        if (v) return orig.apply(v, a);
+      }
       return orig.apply(this, a);
     };
   }
@@ -52,6 +94,7 @@ pw.chromium.launch = async (...a) => {
     const orig = b[m].bind(b);
     b[m] = async (...x) => {
       const r = await orig(...x);
+      await r.addInitScript(PAGE);
       if (m === 'newPage') patch(r.locator('body'));
       else r.on('page', (p) => patch(p.locator('body')));
       return r;

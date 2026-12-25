@@ -50,7 +50,7 @@ const pixelDiff = async (a, b) => {
   const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(500); };
   const vol = async () => num(((await p.locator('[data-volume-chip]').first().innerText().catch(() => '')).match(/[\d  ,.]+/) || [''])[0]);
   const tab = async (name) => { await p.getByRole('button', { name, exact: true }).first().click(); await p.waitForTimeout(400); };
-  const ribbon = async (label) => { await p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
+  const ribbon = async (label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
   const featRow = (id) => p.locator(`[data-feature-row="${id}"]`).first();
   const load = async (name, features) => { await p.keyboard.press('Escape').catch(() => {}); await run(JSON.stringify(docOf(name, features))); await p.waitForTimeout(1200); await idle(); };
   const safe = async (name, fn) => {

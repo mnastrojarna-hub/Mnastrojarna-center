@@ -6,7 +6,7 @@
  */
 import { useEffect } from "react";
 import { controlHelp, type ControlInfo, type ControlKind } from "@/cad/w26gui/control-help";
-import { MicroTipLayer, hideTip, microTipsEnabled, showTip } from "./micro-tip";
+import { MicroTipLayer, hideTip, hideTipOf, microTipsEnabled, showTip } from "./micro-tip";
 
 const SEL = "button, input, select, textarea, summary, [role=button], [role=tab], [role=switch], [role=checkbox], [role=option]";
 const DELAY = 350;
@@ -78,7 +78,7 @@ export function HelpLayer() {
     const stop = () => clearTimeout(timer);
     const leave = () => {
       stop();
-      if (cur) hideTip();
+      if (cur) hideTipOf(cur); // tlačítko pásu, na které se právě přejelo, už svou bublinu odpočítává
       cur = null;
     };
     const show = (el: HTMLElement) => {

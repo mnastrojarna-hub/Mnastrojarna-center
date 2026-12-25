@@ -105,6 +105,11 @@ export function hideTip() {
   emit();
 }
 
+/** Skryje bublinu jen tohoto prvku; bublinu ani čekající zobrazení jiného tlačítka nechá být. */
+export function hideTipOf(el: HTMLElement) {
+  if (active?.anchor === el) hideTip();
+}
+
 function hoverEnter(get: () => TipSpec, el: HTMLElement) {
   if (suppressed === el || !microTipsEnabled()) return;
   if (active || Date.now() < warmUntil) return showTip(get, el);

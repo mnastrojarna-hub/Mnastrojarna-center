@@ -148,7 +148,7 @@ const towards = (before, after, col) => {
   // pás karet: karta Nástroje → Hmotnost (dialog Hmotnostní vlastnosti)
   await B.getByRole('button', { name: 'Nástroje', exact: true }).first().click();
   await sleep(250);
-  const opened = await B.evaluate(() => { const bt = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Hmotnost'); if (!bt) return false; bt.click(); return true; });
+  const opened = await B.evaluate(async () => { const bt = await window.__rib('Hmotnost'); if (!bt) return false; bt.click(); return true; });
   if (!opened) console.log('# tlačítko Hmotnost nenalezeno');
   const tD = await seenAt(A, 'dlg');
   const doingD = await A.locator('[data-live-doing="Petr"]').innerText().catch(() => '');

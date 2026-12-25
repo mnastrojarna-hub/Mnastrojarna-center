@@ -149,7 +149,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
   if (ONLY.includes('D')) {
     for (const [url, tabs] of [['/cad', ['Tvorba', 'Zobrazení', 'Data']], ['/en/cad', ['Create']], ['/de/cad', ['Erstellen']]]) {
       const { p, c } = await open(PC, { url });
-      await p.evaluate((n) => window.mncad.run(n), url === '/cad' ? 'nový díl\nkvádr 60x40x20' : 'new part\nbox 60x40x20').catch(() => {}); await p.waitForTimeout(800);
+      await p.evaluate((n) => window.mncad.run(n), url === '/cad' ? 'nový díl\nkvádr 60 40 20' : 'new part\nbox 60x40x20').catch(() => {}); await p.waitForTimeout(800);
       if (url === '/cad') {
         const e = await p.locator(`${R} [data-tip-id="extrude"] button`).first().boundingBox();
         await p.mouse.move(700, 600); await p.waitForTimeout(500); await p.mouse.move(e.x + 20, e.y + 20);
@@ -158,6 +158,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
         ok(i && ms <= 520, `vysvětlivka za ${ms} ms`);
         ok(i && i.play && /Vysunout/.test(i.text), 'je v ní název, zkratka, věta a pohyblivý náhled');
         ok(i && (i.y >= e.y + e.height - 1 || i.x >= e.x + e.width) && i.r <= i.W && i.b <= i.H, 'nezakrývá tlačítko a je celá v okně');
+        // přejezd z prvku s obecnou vysvětlivkou (karta) přímo na tlačítko pásu – čekající bublina pásu se nesmí zrušit
+        const k = await p.locator('[data-ribbon]').locator('xpath=preceding-sibling::*[1]').getByRole('button', { name: 'Plochy', exact: true }).boundingBox();
+        await p.mouse.move(k.x + 9, k.y + 9); await p.waitForTimeout(900); await p.mouse.move(700, 500); await p.waitForTimeout(700); await p.mouse.move(k.x + 9, k.y + 9); await p.waitForTimeout(60); await p.mouse.move(e.x + 20, e.y + 20); await p.waitForTimeout(700);
+        ok(/Vysunout/.test((await tip(p))?.text ?? ''), 'přejezd z karty přímo na tlačítko: vysvětlivka tlačítka se ukáže');
         await p.mouse.move(700, 600); await p.waitForTimeout(300);
         await p.locator('[data-variants-open="create/prim"]').click(); await p.waitForTimeout(200);
         await p.locator('[data-cad-menu] [data-variant="tube"]').hover(); await p.waitForTimeout(600);
@@ -200,7 +204,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
     }
     for (const theme of ['light', 'dark']) {
       const { p, c } = await open(PC, { theme });
-      await p.evaluate(() => window.mncad.run('nový díl\nkvádr 60x40x20')); await p.waitForTimeout(1500);
+      await p.evaluate(() => window.mncad.run('nový díl\nkvádr 60 40 20')); await p.waitForTimeout(1500);
       await p.screenshot({ path: path.join(S, `pc-${theme}.png`) });
       await c.close();
       const t = await open({ ...devices['Pixel 7'] }, { theme });

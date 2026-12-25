@@ -67,7 +67,7 @@ let b = null;
   ok(await openSketch(), 'skica otevřena');
   const importDxf = async () => {
     const fc = p.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
-    await p.evaluate(() => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Import DXF…'); if (!b) throw new Error('tlačítko Import DXF…'); b.click(); });
+    await p.evaluate(async () => { const b = await window.__rib('Import DXF…'); if (!b) throw new Error('tlačítko Import DXF…'); b.click(); });
     const ch = await fc;
     ok(!!ch, 'skica: Import DXF… otevřel výběr souboru');
     if (ch) await ch.setFiles({ name: 'Tajny-Zakaznik-Omega.dxf', mimeType: 'application/dxf', buffer: junkDxf });

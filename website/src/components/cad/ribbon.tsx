@@ -245,7 +245,6 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
     if (sp && e.vkey) rememberVariant(sp.key, e.vkey);
     e.onClick?.();
   };
-  const allOff = !!sp && sp.entries.every((e) => "divider" in e || e.disabled);
   // podržení skupiny = rozbalení (mikronávod mají na dotyku položky nabídky); ostatní tlačítka beze změny
   const wrap = sp
     ? {
@@ -255,11 +254,11 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
           if (e.pointerType !== "touch") t.wrap.onPointerDown?.(e);
           stop();
           hold.current = { fired: false, x: e.clientX, y: e.clientY };
-          if (!allOff)
-            hold.current.t = setTimeout(() => {
-              hold.current.fired = true;
-              openMenu();
-            }, HOLD);
+          // rozbalit jde i skupina, ve které teď nejde nic použít – u položek je vidět důvod
+          hold.current.t = setTimeout(() => {
+            hold.current.fired = true;
+            openMenu();
+          }, HOLD);
         },
         onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
           if (Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) stop();
@@ -275,7 +274,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
         onContextMenu: (e: React.MouseEvent<HTMLElement>) => {
           if (!e.currentTarget.contains(e.target as Node)) return;
           e.preventDefault();
-          if (!allOff) openMenu();
+          openMenu();
         },
       }
     : t.wrap;
@@ -327,7 +326,6 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
           aria-expanded={m.open}
           aria-label={moreLabel}
           title={moreLabel}
-          disabled={allOff}
           onClick={(e) => (m.open ? m.setOpen(false) : openMenu(e.detail === 0))}
           className="flex w-5 shrink-0 items-center justify-center rounded text-[10px] text-[#4b5866] hover:bg-[#cdd8e4] hover:text-[#26303b] disabled:opacity-40 [@media(pointer:coarse)]:w-12"
         >

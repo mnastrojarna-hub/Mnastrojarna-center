@@ -126,7 +126,7 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   ok(/export odmítnut – výkres agenta musí být dokótovaný celý \(R8\)/.test(refused), 'výkres SVG výchozího listu agenta: ✗ R8 (kóty neúplné) – ' + refused.slice(0, 100));
   await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres').click(); });
   await p.waitForTimeout(400);
-  await p.evaluate(() => [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Nový výkres').click());
+  await p.evaluate(async () => (await window.__rib('Nový výkres')).click());
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 }); await idle(); await p.waitForTimeout(3000);
   const svgD = await p.evaluate(() => window.mncad.exportDrawing('svg'));
   ok(b64(svgD.base64).includes('KŘÍŽOVÝ ZLOM 1,5° nahoru'), 'výkres SVG (list z GUI): poznámka „KŘÍŽOVÝ ZLOM 1,5° nahoru“');
