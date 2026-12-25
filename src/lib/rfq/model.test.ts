@@ -10,7 +10,7 @@ const TODAY = "2026-10-30"; // pátek
 function rec(id: string, name: string, over: Partial<RfqRecipientView> = {}): RfqRecipientView {
   return {
     id, supplierId: `s-${id}`, supplierName: name, emails: [`${id}@dod.test`], status: "odeslano", rank: null, recommendReason: null,
-    sentAt: "2026-10-30T08:00:00Z", sentBy: "Dominik Šponer", error: null, remindedAt: null, reminderCount: 0, repliedAt: null,
+    sentAt: "2026-10-30T08:00:00Z", sentBy: "Daniel Špejbl", error: null, remindedAt: null, reminderCount: 0, repliedAt: null,
     replyEmailId: null, replySubject: null, supplierQuoteId: null, declinedAt: null, declineNote: null, thankedAt: null, queueId: null, outboxId: null,
     ...over,
   };
@@ -47,18 +47,18 @@ describe("poptávky dodavatelům — výchozí hodnoty a texty", () => {
   });
 
   it("anonymizace: jméno, výrazné slovo, IČO, číslo objednávky zákazníka a kontakt se odstraní a hlídají", () => {
-    const g = customerLeakGuard({ name: "Strojmetal Čelákovice a.s.", ico: "45274649", numbers: ["PO-4471/26", "RFQ-2026-0912"], contact: "Petra Svobodová", email: "nakup@strojmetal.cz" });
-    const r = redactCustomer("Deska pro STROJMETAL dle PO 4471/26 (IČ 45274649)", g);
-    expect(r.text).not.toMatch(/strojmetal/i);
+    const g = customerLeakGuard({ name: "Fiktometal Čelákovice a.s.", ico: "99100649", numbers: ["PO-4471/26", "RFQ-2026-0912"], contact: "Petra Svobodová", email: "nakup@fiktometal.test" });
+    const r = redactCustomer("Deska pro FIKTOMETAL dle PO 4471/26 (IČ 99100649)", g);
+    expect(r.text).not.toMatch(/fiktometal/i);
     expect(r.text).not.toContain("4471");
-    expect(r.text).not.toContain("45274649");
+    expect(r.text).not.toContain("99100649");
     expect(r.hits.length).toBeGreaterThan(0);
     expect(findLeaks(["Poptávka PD-2026-004", "VK-2291_C.pdf"], g)).toEqual([]);
-    expect(findLeaks(["Díl pro Strojmetal"], g)).not.toEqual([]);
+    expect(findLeaks(["Díl pro Fiktometal"], g)).not.toEqual([]);
     expect(findLeaks(["kontakt Petra Svobodová"], g)).not.toEqual([]);
     // celý název i s právní formou, osiřelé „pro …" pryč; víc řádků zůstane
-    expect(redactCustomer("Hřídel pro Strojmetal Čelákovice a.s.", g).text).toBe("Hřídel");
-    expect(redactCustomer("Atest 3.1\n\nBalení: Strojmetal s.r.o. paleta", g).text).toBe("Atest 3.1\n\nBalení: … paleta");
+    expect(redactCustomer("Hřídel pro Fiktometal Čelákovice a.s.", g).text).toBe("Hřídel");
+    expect(redactCustomer("Atest 3.1\n\nBalení: Fiktometal s.r.o. paleta", g).text).toBe("Atest 3.1\n\nBalení: … paleta");
     // naše firma se nikdy nemaže
     expect(customerLeakGuard({ name: "Mnástrojárna s.r.o." }).terms).toHaveLength(0);
   });
@@ -69,14 +69,14 @@ describe("poptávky dodavatelům — výchozí hodnoty a texty", () => {
   });
 
   it("e-mail poptávky: vykání / tykání, naše čísla, termíny, varianty, bez zákazníka", () => {
-    const vy = rfqMail({ number: "PD-2026-004", scope: "dil", operationKinds: [], items: ITEMS, requiredDate: "2026-11-13", replyBy: "2026-11-04", salutation: "Dobrý den, pane Nováku,", address: "vy", signature: "Dominik Šponer\nMnástrojárna s.r.o.", drawingCount: 2 });
+    const vy = rfqMail({ number: "PD-2026-004", scope: "dil", operationKinds: [], items: ITEMS, requiredDate: "2026-11-13", replyBy: "2026-11-04", salutation: "Dobrý den, pane Nováku,", address: "vy", signature: "Daniel Špejbl\nMnástrojárna s.r.o.", drawingCount: 2 });
     expect(vy.subject).toBe("Poptávka PD-2026-004");
     expect(vy.body).toContain("poptáváme u Vás výrobu dílů");
     expect(vy.body).toContain("PD-2026-004/1: VK-2291 rev. C — Upínací deska, materiál 1.2379 — 50 ks / 100 ks");
     expect(vy.body).toContain("Požadovaný termín dodání: 13. 11. 2026.");
     expect(vy.body).toContain("do 4. 11. 2026");
     expect(vy.body).toContain("Pošlete prosím cenu pro každé uvedené množství.");
-    expect(vy.body).toContain("\n-- \nDominik Šponer");
+    expect(vy.body).toContain("\n-- \nDaniel Špejbl");
     const ty = rfqMail({ number: "PD-2026-004", scope: "operace", operationKinds: ["tepelne_zpracovani"], items: [ITEMS[1]], requiredDate: null, replyBy: null, salutation: "Ahoj Pavle,", address: "ty", signature: "", drawingCount: 0 });
     expect(ty.subject).toBe("Poptávka PD-2026-004 — tepelné zpracování");
     expect(ty.body).toContain("poptávám u tebe tepelné zpracování");
@@ -122,25 +122,25 @@ describe("kvalita a doporučení dodavatelů", () => {
     const ranked = rankRfqSuppliers({
       suppliers: [
         sup("Kalírna", ["tepelne_zpracovani"]),
-        sup("Hruby", ["frezovani_3osy"], { rating: 4.8 }),
+        sup("Cvicny", ["frezovani_3osy"], { rating: 4.8 }),
         sup("Novak", ["soustruzeni"], { materials: ["1.2379"] }),
         sup("Bezmailu", ["frezovani"], { email: null }),
         sup("Levny", ["frezovani"]),
         sup("Pozde", ["frezovani"], { leadDays: 40 }),
       ],
       scope: "dil", kinds: [], materials: ["1.2379"], drawingNumbers: ["VK-2291"],
-      history: { drawings: [{ drawingNumber: "VK 2291", supplierId: "Levny", unitPrice: 900 }, { drawingNumber: "VK-2291", supplierId: "Hruby", unitPrice: 1100 }], operations: [] },
-      quality: new Map([["Hruby", q({ supplierId: "Hruby", ordersDone: 5, onTime: 5, jobs: 5 })]]),
+      history: { drawings: [{ drawingNumber: "VK 2291", supplierId: "Levny", unitPrice: 900 }, { drawingNumber: "VK-2291", supplierId: "Cvicny", unitPrice: 1100 }], operations: [] },
+      quality: new Map([["Cvicny", q({ supplierId: "Cvicny", ordersDone: 5, onTime: 5, jobs: 5 })]]),
     });
     const names = ranked.map((r) => r.supplier.name);
-    expect(names.slice(0, 3).sort()).toEqual(["Hruby", "Levny", "Novak"]);
-    expect(ranked.filter((r) => r.recommended).map((r) => r.supplier.name).sort()).toEqual(["Hruby", "Levny", "Novak"]);
+    expect(names.slice(0, 3).sort()).toEqual(["Cvicny", "Levny", "Novak"]);
+    expect(ranked.filter((r) => r.recommended).map((r) => r.supplier.name).sort()).toEqual(["Cvicny", "Levny", "Novak"]);
     expect(ranked.find((r) => r.supplier.name === "Levny")?.reasons).toContain("dělal tento výkres nejlevněji");
     expect(ranked.find((r) => r.supplier.name === "Kalírna")?.techMatch).toBe(false);
     expect(ranked.find((r) => r.supplier.name === "Bezmailu")?.recommended).toBe(false);
     // jen operace: kalírna nahoře
     const heat = rankRfqSuppliers({
-      suppliers: [sup("Kalírna", ["tepelne_zpracovani"]), sup("Hruby", ["frezovani_3osy"])], scope: "operace", kinds: ["tepelne_zpracovani"],
+      suppliers: [sup("Kalírna", ["tepelne_zpracovani"]), sup("Cvicny", ["frezovani_3osy"])], scope: "operace", kinds: ["tepelne_zpracovani"],
       materials: [], drawingNumbers: [], history: { drawings: [], operations: [] }, quality: new Map(),
     });
     expect(heat[0].supplier.name).toBe("Kalírna");

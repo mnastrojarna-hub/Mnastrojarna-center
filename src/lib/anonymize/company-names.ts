@@ -108,7 +108,7 @@ export function companyLeaks(remaining: string, zone: Zone, ctx: RuleContext): {
 
 /**
  * Termín rozdělený do VÍCE po sobě jdoucích textů (DXF: prostrkaný název po písmenech „B" „R" „I" „S" „K",
- * „STROJ" + „METAL" ve dvou entitách, MTEXT rozdělený do kusů po 250 znacích; PDF: buňky na jednom účaří).
+ * „FIKTO" + „METAL" ve dvou entitách, MTEXT rozdělený do kusů po 250 znacích; PDF: buňky na jednom účaří).
  * Bez ohledu na diakritiku, velikost písmen, mezery a spojovníky. Začátek na hranici slova v prvním textu,
  * konec na hranici slova v posledním; prázdné texty se přeskakují. Vrací rozsahy znaků v každém dotčeném
  * textu (index do `texts`). Jen výskyty přes hranici textů — termín celý v jednom textu řeší ruleLine.
@@ -179,7 +179,7 @@ export function crossTextTermHits(texts: readonly string[], terms: readonly Term
 
 /**
  * Celý název firmy, ne jeho kus (majitel 28. 11.: „někdy nezakryla celý název firmy"): rozsah [start, end) v řádku
- * se rozšíří na celý známý název, který ho obsahuje („Brisk" → „Brisk Tábor"), a o právní formu hned za ním
+ * se rozšíří na celý známý název, který ho obsahuje („Mustr" → „Mustr Tábor"), a o právní formu hned za ním
  * („a.s.", „s.r.o.", „GmbH"…). Jen rozšíření — nikdy nezmenší.
  */
 export function expandCompanyRange(text: string, range: [number, number], names: readonly string[]): [number, number] {

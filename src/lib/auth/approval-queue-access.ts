@@ -4,7 +4,7 @@ import type { ApprovalType } from "@/lib/supabase/database.types";
  * Kdo smí vyřídit kterou položku fronty ke schválení — čistá logika (sdílí server akce a data).
  *
  *  - Super admin (AI přehled, funkce „dashboard") vše.
- *  - 9. 11. „Smí řešit frontu ke schválení" (approval_queue, Šponer): odchozí e-maily, objednávky dodavatelům,
+ *  - 9. 11. „Smí řešit frontu ke schválení" (approval_queue, Špejbl): odchozí e-maily, objednávky dodavatelům,
  *    stav zakázky z pošty, kategorizace, párování… — KROMĚ AI návrhu nabídky (typ „quote": schválení nabídky
  *    zůstává super adminovi) a rozdělení faktury dodavatele (typ „supplier_invoice": jen s přístupem k fakturám
  *    dodavatelů).

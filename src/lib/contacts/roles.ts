@@ -143,7 +143,7 @@ function uniq(list: (string | null | undefined)[], exclude: string[] = []): stri
   return out;
 }
 
-/** „ (Eva Účetní)" za důvodem; důvod končící závorkou („… (objednávky)") dostane „: Natálie Vojčíková". */
+/** „ (Eva Účetní)" za důvodem; důvod končící závorkou („… (objednávky)") dostane „: Natálie Zkoušková". */
 function personLabel(entry: RoleEntry, base = ""): string {
   if (!entry.contactName) return "";
   return base.trimEnd().endsWith(")") ? `: ${entry.contactName}` : ` (${entry.contactName})`;

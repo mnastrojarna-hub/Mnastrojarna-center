@@ -117,7 +117,7 @@ export interface TechGroupView {
 export interface TechNext {
   key: FlowActionKey;
   label: string;
-  /** Proč právě tohle („Kalení: TepKal ještě neposlal cenu"). */
+  /** Proč právě tohle („Kalení: TepVzor ještě neposlal cenu"). */
   hint: string | null;
   /** „Poptat dodavatele" (rfq.create): co poptat — operaci kroku a jeho položky (null = celý díl / všechny položky). */
   rfq?: RfqTarget;
@@ -269,7 +269,7 @@ function phaseOf(
   if (op.inHouse) return { phase: "ceka", status: ctx.current && !ctx.before ? "Na řadě" : STEP_PHASES.ceka.label };
   const pending = ctx.quotes.find((q) => q.total === null);
   if (!hasWho(op)) {
-    // poptaný dodavatel je vidět u „kdo" („Poptáno: TepKal") — ne „bez dodavatele"
+    // poptaný dodavatel je vidět u „kdo" („Poptáno: TepVzor") — ne „bez dodavatele"
     if (pending) return { phase: "ceka_na_nabidku", status: STEP_PHASES.ceka_na_nabidku.label };
     const priced = ctx.quotes.filter((q) => q.total !== null).length;
     return { phase: "bez_firmy", status: priced ? `Vybrat z ${priced} ${czPlural(priced, "nabídky", "nabídek", "nabídek")}` : STEP_PHASES.bez_firmy.label };
@@ -489,7 +489,7 @@ export function techNextAction(
   return null;
 }
 
-/** Krátké shrnutí do podtitulku karty („3 kroky · Novák, TepKal + u nás"). */
+/** Krátké shrnutí do podtitulku karty („3 kroky · Novák, TepVzor + u nás"). */
 export function techSummary(view: TechCardView): string {
   if (view.empty) return "Technologie zatím nenastavena";
   if (!view.stepCount) return "Postup technologa po položkách — kroky výroby zatím nenaplánované";

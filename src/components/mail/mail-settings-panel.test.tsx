@@ -13,11 +13,11 @@ import { defaultSignatureFor, signatureCompanyFrom } from "@/lib/email/signature
 import type { SignatureEditorState } from "@/app/actions/mail-signature";
 
 const company = signatureCompanyFrom({ name: "Mnástrojárna s.r.o.", address: { street: "Varšavská 715/36", zip: "120 00", city: "Praha 2" }, ico: "04304080", dic: "CZ04304080", web: "www.mnastrojarna.cz" });
-const defaults = defaultSignatureFor({ fullName: "Vít Volný", phone: "734846246" }, "vit.volny@mnastrojarna.cz", company);
+const defaults = defaultSignatureFor({ fullName: "Vít Vzorný", phone: "634846246" }, "vit.vzorny@mnastrojarna.cz", company);
 const state = (p: Partial<SignatureEditorState> = {}): SignatureEditorState => ({
   ok: true,
-  mailboxes: [{ key: "vit.volny@mnastrojarna.cz", label: "vit.volny@mnastrojarna.cz" }, { key: "obchod@mnastrojarna.cz", label: "obchod@mnastrojarna.cz · firemní" }],
-  mailbox: "vit.volny@mnastrojarna.cz",
+  mailboxes: [{ key: "vit.vzorny@mnastrojarna.cz", label: "vit.vzorny@mnastrojarna.cz" }, { key: "obchod@mnastrojarna.cz", label: "obchod@mnastrojarna.cz · firemní" }],
+  mailbox: "vit.vzorny@mnastrojarna.cz",
   value: defaults,
   defaults,
   saved: null,
@@ -61,7 +61,7 @@ describe("Nastavení pošty — podpis", () => {
 
 describe("Nastavení pošty — Schránka (každý uživatel, i obchodník)", () => {
   const box: MyMailbox = {
-    id: "b1", email: "vit.volny@mnastrojarna.cz", displayName: null, active: true, provider: "imap",
+    id: "b1", email: "vit.vzorny@mnastrojarna.cz", displayName: null, active: true, provider: "imap",
     incoming: "IMAP mail.hosting90.cz:993 SSL/TLS", smtp: null, canSend: false, passwordStored: true, incomplete: false,
     lastSyncAt: null, lastSyncError: null, authBlocked: false, createdByOther: true, remaining: null, total: null,
     settings: {
@@ -85,7 +85,7 @@ describe("Nastavení pošty — Schránka (každý uživatel, i obchodník)", ()
   });
   it("z Pošty „Opravit nastavení“: úprava rovnou otevřená s předvyplněnými servery", () => {
     const h = html(<MailboxSettingsContent isAdmin={false} initial={[box]} editMailboxId="b1" />);
-    expect(h).toContain("Upravit vit.volny@mnastrojarna.cz");
+    expect(h).toContain("Upravit vit.vzorny@mnastrojarna.cz");
     expect(h).toContain('value="mail.hosting90.cz"');
     expect(h).toContain('aria-label="Odchozí server"');
   });

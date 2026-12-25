@@ -1,4 +1,4 @@
-// E2E: „📷 Vyfotit doklad“ — AI čtení dokladu (fixture objednavka-strojmetal.json),
+// E2E: „📷 Vyfotit doklad“ — AI čtení dokladu (fixture objednavka-fiktometal.json),
 // kontrolní formulář, uložení do Knihy zakázek, spuštění z karty zakázky, ?capture=1,
 // obchodník bez AI (ruční vyplnění), zrušení (úklid nahraných stránek), mobil 390 px,
 // a ochrany API (cizí cesta, cizí relace, cizí původ).
@@ -15,7 +15,7 @@ fs.mkdirSync(path.join(ARTIFACTS, "capture"), { recursive: true });
 
 const RUN = Date.now().toString(36);
 const TAG = `E2E-capture-${RUN}`;
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 const ADMIN_ID = userId(USERS.admin.email);
 const OBCHOD_ID = userId(USERS.obchod.email);
 
@@ -126,7 +126,7 @@ async function saveDoc(page) {
 
 const val = (page, id) => page.locator(`#${id}`).inputValue();
 
-function myJob(letter, { stage = "nabidka", customerId = STROJMETAL, ownerId = ADMIN_ID, items = [] } = {}) {
+function myJob(letter, { stage = "nabidka", customerId = FIKTOMETAL, ownerId = ADMIN_ID, items = [] } = {}) {
   const number = `E2E-CAP-${letter}-${RUN}`;
   const id = insertJob({ number, title: `${TAG} ${letter}`, customerId, stage, ownerId });
   cleanup.jobs.add(id);
@@ -158,7 +158,7 @@ console.log("04 · Vyfotit doklad (AI čtení, kontrola, uložení, bez AI, zru�
 await T("admin: Vyfotit doklad → AI předvyplní → oprava → uložení do vlastní zakázky", async (context) => {
   const job = myJob("A", { stage: "nabidka", items: [{ drawingNumber: "VK-2291", revision: "B", name: "Upínka frézovaná", material: "1.2379", quantity: 50 }] });
   const fileName = `e2e-cap-a-${RUN}.png`;
-  const fixedNo = `4795-2026-${RUN}`;
+  const fixedNo = `4321-2026-${RUN}`;
   const page = await context.newPage();
   await login(page, USERS.admin);
   const dlg = await openFromBook(page);
@@ -173,7 +173,7 @@ await T("admin: Vyfotit doklad → AI předvyplní → oprava → uložení do v
   expect(model.aiUsed === true, "AI četla (fixture)");
   const text = await dlg.innerText();
   expect(text.includes("AI přečetla doklad") && text.includes("93 %"), "banner AI + jistota 93 %");
-  expect(text.includes("Objednávka 4795-2026 od Strojmetal"), "shrnutí z dokladu");
+  expect(text.includes("Objednávka 4321-2026 od Fiktometal"), "shrnutí z dokladu");
   expect(await page.getByRole("button", { name: "Objednávka zákazníka" }).getAttribute("aria-pressed") === "true", "druh dokladu = Objednávka zákazníka");
   expect(await page.locator("#cap-doc-note").inputValue() === "Ručně připsáno: prosíme atest 3.1 k materiálu.", "poznámka z dokladu");
   expect(await page.locator("#cap-file-kind").inputValue() === "objednavka", "druh dokumentu = objednávka");
@@ -182,8 +182,8 @@ await T("admin: Vyfotit doklad → AI předvyplní → oprava → uložení do v
   // cílová zakázka = naše vlastní (demo zakázky neměníme)
   await pickTarget(page, job.number);
   const t2 = await dlg.innerText();
-  expect(t2.includes("Strojmetal a.s."), "zákazník zakázky Strojmetal (zamčený)");
-  expect(await val(page, "cap-field-customerOrderNumber") === "4795-2026", "číslo objednávky z dokladu");
+  expect(t2.includes("Fiktometal a.s."), "zákazník zakázky Fiktometal (zamčený)");
+  expect(await val(page, "cap-field-customerOrderNumber") === "4321-2026", "číslo objednávky z dokladu");
   expect(await val(page, "cap-field-orderDate") === "2026-10-21", "datum objednávky z dokladu");
   expect(await val(page, "cap-field-customerRequiredDate") === "2026-11-27", "požadovaný termín z dokladu");
   expect(await val(page, "cap-field-customerContact") === "Ing. Jan Dvořák", "kontaktní osoba z dokladu");
@@ -209,10 +209,10 @@ await T("admin: Vyfotit doklad → AI předvyplní → oprava → uložení do v
   expect(o.status === "objednavka", `stav posunut nabidka → objednavka (je ${o.status})`);
   expect(o.customer_order_number === fixedNo, `opravené číslo objednávky uloženo (${o.customer_order_number})`);
   expect(o.order_date === "2026-10-21" && o.customer_required_date === "2026-11-27", `termíny z dokladu (${o.order_date}, ${o.customer_required_date})`);
-  expect(o.customer_contact === "Ing. Jan Dvořák" && o.customer_contact_email === "dvorak@strojmetal.cz", "kontakt z dokladu");
+  expect(o.customer_contact === "Ing. Jan Dvořák" && o.customer_contact_email === "dvorak@fiktometal.test", "kontakt z dokladu");
   expect(Number(o.value) === 107000, `hodnota 107 000 (je ${o.value})`);
   expect(o.ai_filled === true && Number(o.ai_confidence) === 0.93, `ai_filled + jistota (${o.ai_filled}, ${o.ai_confidence})`);
-  expect(o.title === `${TAG} A` && o.customer_id === STROJMETAL, "název a zákazník beze změny");
+  expect(o.title === `${TAG} A` && o.customer_id === FIKTOMETAL, "název a zákazník beze změny");
   // položky
   const items = sqlJson(`select json_agg(i order by position) from (select drawing_number, quantity, unit_price, position from order_items where order_id = ${q(job.id)}) i`);
   expect(items.length === 2, `2 položky (${JSON.stringify(items)})`);
@@ -243,7 +243,7 @@ await T("admin: Vyfotit doklad → AI předvyplní → oprava → uložení do v
     `ai_training_examples: corrected / objednavka / admin (${JSON.stringify(tr)?.slice(0, 300)})`);
   expect(JSON.stringify(tr[0].final).includes(fixedNo), "finální data obsahují opravené číslo");
   const corr = sqlJson(`select json_agg(c) from (select field, ai_value, corrected_value from ai_corrections where agent_key = 'capture' and context like ${q(`%${RUN}%`)}) c`);
-  expect(corr?.some((c) => c.field === "Číslo objednávky zákazníka" && c.ai_value === "4795-2026" && c.corrected_value === fixedNo),
+  expect(corr?.some((c) => c.field === "Číslo objednávky zákazníka" && c.ai_value === "4321-2026" && c.corrected_value === fixedNo),
     `korekce čísla objednávky zapsána (${JSON.stringify(corr)})`);
 
   // historie v kartě zakázky se jménem účtu
@@ -289,9 +289,9 @@ await T("admin: nová zakázka + nový zákazník z dokladu (oprava názvu a fir
   await readDoc(page);
   await page.getByRole("radiogroup", { name: "Zakázka" }).getByRole("radio", { name: /Založit novou zakázku/ }).click();
   await page.getByRole("radiogroup", { name: "Zakázka" }).getByRole("radio", { name: /Založit novou zakázku/, checked: true }).waitFor();
-  // nová zakázka: zákazník spárovaný AI (Strojmetal) — opravíme na nového
+  // nová zakázka: zákazník spárovaný AI (Fiktometal) — opravíme na nového
   const t = await dlg.innerText();
-  expect(t.includes("našla AI"), "zákazníka našla AI (Strojmetal podle IČO)");
+  expect(t.includes("našla AI"), "zákazníka našla AI (Fiktometal podle IČO)");
   await page.getByRole("radio", { name: "Nový zákazník" }).click();
   await page.locator("#cap-customer-name").fill(custName);
   await page.locator("#cap-customer-ico").fill("");
@@ -371,7 +371,7 @@ await T("karta zakázky: Přidat doklad (foto) → doklad patří k té zakázce
   const radios = page.getByRole("radiogroup", { name: "Zakázka" }).getByRole("radio");
   expect(await radios.count() === 1 && await radios.first().isDisabled(), "jediná (pevná) zakázka");
   expect(await page.getByRole("combobox", { name: "Vybrat jinou zakázku" }).count() === 0, "bez výběru jiné zakázky");
-  expect(t.includes("Nalezen") && t.includes("Strojmetal a.s."), "zákazník Strojmetal nalezen AI");
+  expect(t.includes("Nalezen") && t.includes("Fiktometal a.s."), "zákazník Fiktometal nalezen AI");
   await shot(page, "capture/c-review-fixed");
   const res = await saveDoc(page);
   expect(res.jobId === job.id && res.created === false, "uloženo k zakázce z karty");
@@ -381,9 +381,9 @@ await T("karta zakázky: Přidat doklad (foto) → doklad patří k té zakázce
   await page.getByRole("button", { name: "Hotovo" }).click();
   await dlg.waitFor({ state: "detached", timeout: 10_000 });
   const o = jobRow(job.id);
-  expect(o.customer_id === STROJMETAL, `zákazník doplněn do zakázky (${o.customer_id})`);
+  expect(o.customer_id === FIKTOMETAL, `zákazník doplněn do zakázky (${o.customer_id})`);
   expect(o.status === "objednavka", `stav poptavka → objednavka (${o.status})`);
-  expect(o.customer_order_number === "4795-2026", "číslo objednávky");
+  expect(o.customer_order_number === "4321-2026", "číslo objednávky");
   expect(Number(sql(`select count(*) from order_items where order_id = ${q(job.id)}`)) === 2, "2 položky z dokladu");
   const f = sqlJson(`select json_agg(f) from (select storage_path from job_files where job_id = ${q(job.id)}) f`) ?? [];
   f.forEach((x) => cleanup.storagePaths.add(x.storage_path));
@@ -392,7 +392,7 @@ await T("karta zakázky: Přidat doklad (foto) → doklad patří k té zakázce
   expect(tr.length === 1 && tr[0].source === "ai", `učení: ai (bez oprav) (${JSON.stringify(tr)})`);
   // karta se po uložení obnoví (stav Objednávka, dokument v záložce)
   await page.getByRole("tab", { name: /Dokumenty/ }).click();
-  await page.getByRole("tabpanel").getByText(/Objednávka zákazníka 4795-2026/).first().waitFor({ timeout: 15_000 });
+  await page.getByRole("tabpanel").getByText(/Objednávka zákazníka 4321-2026/).first().waitFor({ timeout: 15_000 });
   await shot(page, "capture/c-detail-after");
   await page.close();
   await dropJob(job.id);
@@ -514,8 +514,8 @@ await T("obchodník bez AI: ruční vyplnění vedle náhledu → nová zakázka
   await page.getByRole("radio", { name: "Existující" }).click();
   const cb = page.getByRole("combobox", { name: "Vybrat zákazníka" });
   await cb.click();
-  await cb.fill("Strojmetal");
-  await page.getByRole("option", { name: /Strojmetal a\.s\./ }).first().click();
+  await cb.fill("Fiktometal");
+  await page.getByRole("option", { name: /Fiktometal a\.s\./ }).first().click();
   await page.locator("#cap-field-customerInquiryNumber").fill(rfq);
   await page.getByRole("button", { name: /Žádné položky — přidat položku/ }).click();
   await page.locator('input[id$="-drawingNumber"]').first().fill(`E2E-${RUN}-1`);
@@ -529,7 +529,7 @@ await T("obchodník bez AI: ruční vyplnění vedle náhledu → nová zakázka
 
   const o = jobRow(res.jobId);
   expect(o.title === title && o.status === "poptavka" && o.source === "foto" && o.ai_filled === false, `zakázka ${JSON.stringify({ t: o.title, s: o.status, src: o.source, ai: o.ai_filled })}`);
-  expect(o.customer_id === STROJMETAL && o.customer_inquiry_number === rfq, "zákazník + číslo poptávky");
+  expect(o.customer_id === FIKTOMETAL && o.customer_inquiry_number === rfq, "zákazník + číslo poptávky");
   expect(o.created_by === OBCHOD_ID && o.owner_id === OBCHOD_ID, "založil a vlastní obchodník");
   const it = sqlJson(`select json_agg(i) from (select drawing_number, quantity from order_items where order_id = ${q(res.jobId)}) i`) ?? [];
   expect(it.length === 1 && it[0].drawing_number === `E2E-${RUN}-1` && Number(it[0].quantity) === 3, `položka ${JSON.stringify(it)}`);
@@ -727,7 +727,7 @@ await T("mobil 390 px: dialog přes celou obrazovku, bez přetékání, uložen�
   expect(await page.getByTestId("capture-read").isDisabled(), "nový doklad začíná prázdný");
   await dlg.getByRole("button", { name: "Zrušit" }).click();
   await dlg.waitFor({ state: "detached" });
-  expect(jobRow(job.id).customer_id === STROJMETAL, "zákazník z dokladu doplněn do zakázky bez zákazníka");
+  expect(jobRow(job.id).customer_id === FIKTOMETAL, "zákazník z dokladu doplněn do zakázky bez zákazníka");
   const f = sqlJson(`select json_agg(f) from (select storage_path, note from job_files where job_id = ${q(job.id)}) f`) ?? [];
   expect(f.length === 1 && f[0].note === "E2E mobil poznámka", `dokument s poznámkou z mobilu (${JSON.stringify(f)})`);
   await page.close();

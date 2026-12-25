@@ -31,7 +31,7 @@ vi.mock("@/lib/email/send", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 
 const TAG = `PODEV${Date.now().toString(36).toUpperCase()}`;
-const CUSTOMER = `Kovolis Hranice ${Date.now() % 1_000_000} s.r.o.`;
+const CUSTOMER = `Kovosen Hranice ${Date.now() % 1_000_000} s.r.o.`;
 const ICO = String(10_000_000 + Math.floor(Math.random() * 80_000_000));
 const CPO = `OBJ-${TAG}-55`;
 const DN1 = `PD-${TAG}-1`;
@@ -108,7 +108,7 @@ describe.skipIf(!LOCAL_ENABLED)("objednávka dodavateli: odchylky od výkresu a 
     docs = await import("./purchase-order-docs");
     data = await import("@/lib/data/purchasing");
     adminId = localSql("select id from profiles where email = 'admin@local.test'");
-    const cust = localSql(`insert into customers (name, ico, country, email) values ('${CUSTOMER}', '${ICO}', 'CZ', 'nakup@kovolis-${TAG.toLowerCase()}.test') returning id`).split("\n")[0];
+    const cust = localSql(`insert into customers (name, ico, country, email) values ('${CUSTOMER}', '${ICO}', 'CZ', 'nakup@kovosen-${TAG.toLowerCase()}.test') returning id`).split("\n")[0];
     jobId = localSql(`insert into orders (number, title, status, source, owner_id, created_by, customer_id, customer_order_number, due_date)
       values ('Z-${TAG}', 'Příruby', 've_vyrobe', 'manual', '${adminId}', '${adminId}', '${cust}', '${CPO}', app_today() + 30) returning id`).split("\n")[0];
     itemA = localSql(`insert into order_items (order_id, position, drawing_number, revision, name, material, quantity, unit)

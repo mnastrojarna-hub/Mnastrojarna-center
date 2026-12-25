@@ -8,7 +8,7 @@ import {
 
 /**
  * Kdo to dělá, do kdy a jaký postup — realistická dílna: příruba (kalená 58–60 HRC, 1,2 kg) a pouzdro,
- * obrábění u Nováka nebo kompletně u Hrubého, kalení v kalírně TepKal za kg.
+ * obrábění u Nováka nebo kompletně u Cvičného, kalení v kalírně TepVzor za kg.
  */
 const TODAY = "2026-10-23"; // pátek
 
@@ -29,8 +29,8 @@ function quote(over: Partial<SuggestQuote> & Pick<SuggestQuote, "id" | "supplier
   };
 }
 
-const HRUBY = quote({
-  id: "hruby", supplierName: "Kovoobrábění Hrubý s.r.o.", operationKinds: ["kompletni_dodavka"], leadTimeDays: 28, total: 15_000,
+const CVICNY = quote({
+  id: "cvicny", supplierName: "Kovoobrábění Cvičný s.r.o.", operationKinds: ["kompletni_dodavka"], leadTimeDays: 28, total: 15_000,
   selected: true, selectedBy: "Petr Obchodník", selectedAt: "2026-10-20T08:00:00Z",
   items: [
     { drawingNumber: "PR-7075-20", name: "Příruba kalená", quantity: 200, unit: "ks", unitPrice: 50, note: null },
@@ -38,7 +38,7 @@ const HRUBY = quote({
   ],
 });
 const NOVAK = quote({
-  id: "novak", supplierName: "Frézy Novák s.r.o.", note: "Frézování dle výkresu", leadTimeDays: 21,
+  id: "novak", supplierName: "Frézy Fikták s.r.o.", note: "Frézování dle výkresu", leadTimeDays: 21,
   items: [
     { drawingNumber: "PR 7075/20", name: "Příruba", quantity: 200, unit: "ks", unitPrice: 40, note: null },
     { drawingNumber: "pr-7075.21", name: "Pouzdro", quantity: 100, unit: "ks", unitPrice: 42, note: null },
@@ -51,8 +51,8 @@ const LEVNA_PROSLA = quote({
     { drawingNumber: "PR-7075-21", name: "Pouzdro", quantity: 100, unit: "ks", unitPrice: 30, note: null },
   ],
 });
-const TEPKAL = quote({
-  id: "tepkal", supplierName: "TepKal s.r.o.", operationKinds: ["tepelne_zpracovani"], leadTimeDays: 5,
+const TEPVZOR = quote({
+  id: "tepvzor", supplierName: "TepVzor s.r.o.", operationKinds: ["tepelne_zpracovani"], leadTimeDays: 5,
   items: [{ drawingNumber: "PR-7075-20", name: "Kalení na 58–60 HRC", quantity: 240, unit: "kg", unitPrice: 8.75, note: null }],
 });
 
@@ -100,7 +100,7 @@ describe("druhy kroků z textu a technologií", () => {
   });
 
   it("druhy nabídky: zadané → text → technologie → neznámé", () => {
-    expect(quoteKinds(TEPKAL)).toEqual({ kinds: ["tepelne_zpracovani"], source: "explicit" });
+    expect(quoteKinds(TEPVZOR)).toEqual({ kinds: ["tepelne_zpracovani"], source: "explicit" });
     expect(quoteKinds(NOVAK)).toEqual({ kinds: ["frezovani"], source: "text" });
     expect(quoteKinds({ ...quote({ id: "x", supplierName: "X" }), supplierTechnologies: ["Kalení"] })).toEqual({ kinds: ["tepelne_zpracovani"], source: "supplier" });
     expect(quoteKinds(quote({ id: "y", supplierName: "Y" }))).toEqual({ kinds: [], source: "unknown" });
@@ -140,8 +140,8 @@ describe("porovnatelná cena nabídky", () => {
   });
 
   it("kalení za kg × hmotnost × kusy; bez hmotnosti nejde porovnat („za kg“)", () => {
-    expect(quoteValue(TEPKAL, [PRIRUBA])).toMatchObject({ value: 2_100, basis: "prepocet_mnozstvi" });
-    const noWeight = quoteValue(TEPKAL, [{ ...PRIRUBA, weightKg: null }]);
+    expect(quoteValue(TEPVZOR, [PRIRUBA])).toMatchObject({ value: 2_100, basis: "prepocet_mnozstvi" });
+    const noWeight = quoteValue(TEPVZOR, [{ ...PRIRUBA, weightKg: null }]);
     expect(noWeight).toMatchObject({ value: null, perKgNoWeight: true });
   });
 
@@ -171,18 +171,18 @@ describe("porovnatelná cena nabídky", () => {
 
 describe("kdo to dělá — nejlevnější nabídka primárně", () => {
   it("obrábění: Novák je nejlevnější platná; prošlá levnější nevyhrává; vítěz z Nákupu je první alternativa s „dražší“", () => {
-    const r = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [HRUBY, NOVAK, LEVNA_PROSLA, TEPKAL], ctx: CTX, canSeePrices: true });
+    const r = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [CVICNY, NOVAK, LEVNA_PROSLA, TEPVZOR], ctx: CTX, canSeePrices: true });
     expect(r.primary).toMatchObject({
       source: "nejlevnejsi_nabidka", reason: "Nejlevnější nabídka", price: 12_200, supplierQuoteId: "novak",
-      who: { type: "supplier", id: "sup-novak", name: "Frézy Novák s.r.o." },
+      who: { type: "supplier", id: "sup-novak", name: "Frézy Fikták s.r.o." },
     });
     expect(r.primary?.badges).toContain("nejlevnejsi");
-    expect(r.alternatives[0]).toMatchObject({ supplierQuoteId: "hruby", diffToBest: 2_800 });
+    expect(r.alternatives[0]).toMatchObject({ supplierQuoteId: "cvicny", diffToBest: 2_800 });
     expect(r.alternatives[0].reason).toBe("Vybraná v Nákupu (Petr Obchodník, 20. 10.) · o 2 800 Kč dražší");
     expect(r.alternatives[0].badges).toContain("vybrana");
     const prosla = r.alternatives.find((a) => a.supplierQuoteId === "levna");
     expect(prosla?.badges).toContain("vyprsela");
-    expect(r.alternatives.some((a) => a.supplierQuoteId === "tepkal")).toBe(false);   // kalírna se na obrábění nehodí
+    expect(r.alternatives.some((a) => a.supplierQuoteId === "tepvzor")).toBe(false);   // kalírna se na obrábění nehodí
     expect(r.warning).toBeNull();
   });
 
@@ -221,7 +221,7 @@ describe("kdo to dělá — nejlevnější nabídka primárně", () => {
   });
 
   it("poznámka položky s požadavky výkresu (kalit, povrch Ra) neurčuje, na co je nabídka", () => {
-    const hrubyCheap = quote({ id: "hc", supplierName: "Hrubý", note: null, items: [
+    const hrubyCheap = quote({ id: "hc", supplierName: "Cvičný", note: null, items: [
       { drawingNumber: "PR-7075-20", name: "Příruba", quantity: 200, unit: "ks", unitPrice: 30, note: "1.2379, kalit 58–60 HRC dle výkresu" },
       { drawingNumber: "PR-7075-21", name: "Pouzdro", quantity: 100, unit: "ks", unitPrice: 30, note: "povrch Ra 0,8" },
     ] });
@@ -267,22 +267,22 @@ describe("kdo to dělá — nejlevnější nabídka primárně", () => {
     expect(rankQuotesForStep({ kind: "vyroba" }, [c, d], { ...CTX, neighbourSupplierIds: ["sup-d"] }).comparable.map((r) => r.quote.id)).toEqual(["d", "c"]);
   });
 
-  it("kalení dílu jen pro příruby: jediná porovnatelná nabídka TepKal za kg", () => {
-    const r = suggestWhoForStep({ step: { kind: "tepelne_zpracovani", orderItemIds: [PRIRUBA.id] }, quotes: [HRUBY, NOVAK, TEPKAL], ctx: CTX, canSeePrices: true });
-    expect(r.primary).toMatchObject({ supplierQuoteId: "tepkal", reason: "Jediná nabídka", price: 2_100 });
+  it("kalení dílu jen pro příruby: jediná porovnatelná nabídka TepVzor za kg", () => {
+    const r = suggestWhoForStep({ step: { kind: "tepelne_zpracovani", orderItemIds: [PRIRUBA.id] }, quotes: [CVICNY, NOVAK, TEPVZOR], ctx: CTX, canSeePrices: true });
+    expect(r.primary).toMatchObject({ supplierQuoteId: "tepvzor", reason: "Jediná nabídka", price: 2_100 });
     expect(r.primary?.badges).toContain("nejlevnejsi");
     expect(r.alternatives).toEqual([]);
   });
 
   it("existující otevřená objednávka z Nákupu má přednost (nevystavuje se druhá)", () => {
     const r = suggestWhoForStep({
-      step: { kind: "vyroba" }, quotes: [NOVAK, HRUBY], ctx: CTX, canSeePrices: true,
-      openPurchaseOrders: [{ id: "po1", number: "OV-2026-012", status: "odeslana", supplierId: "sup-hruby", supplierName: "Kovoobrábění Hrubý s.r.o.",
-        supplierQuoteId: "hruby", requiredDate: "2026-11-13", confirmedDate: null, kinds: ["kompletni_dodavka"] }],
+      step: { kind: "vyroba" }, quotes: [NOVAK, CVICNY], ctx: CTX, canSeePrices: true,
+      openPurchaseOrders: [{ id: "po1", number: "OV-2026-012", status: "odeslana", supplierId: "sup-cvicny", supplierName: "Kovoobrábění Cvičný s.r.o.",
+        supplierQuoteId: "cvicny", requiredDate: "2026-11-13", confirmedDate: null, kinds: ["kompletni_dodavka"] }],
     });
     expect(r.primary).toMatchObject({ source: "objednavka", purchaseOrder: { id: "po1", number: "OV-2026-012", status: "odeslana" } });
-    expect(r.primary?.reason).toBe("Použije se vystavená objednávka OV-2026-012 (Kovoobrábění Hrubý s.r.o., odeslaná)");
-    // nabídka téže firmy se znovu nenabízí (výběr by chtěl druhou objednávku u Hrubého = po_duplicate)
+    expect(r.primary?.reason).toBe("Použije se vystavená objednávka OV-2026-012 (Kovoobrábění Cvičný s.r.o., odeslaná)");
+    // nabídka téže firmy se znovu nenabízí (výběr by chtěl druhou objednávku u Cvičného = po_duplicate)
     expect(r.alternatives.map((a) => a.supplierQuoteId)).toEqual(["novak"]);
   });
 
@@ -292,9 +292,9 @@ describe("kdo to dělá — nejlevnější nabídka primárně", () => {
     expect(suggestWhoForStep({ ...base, history: { drawings } }).primary).toMatchObject({
       source: "posledni_vykres", reason: "Naposledy dělal výkres PR 7075-20: Kalírna XY (OV-2026-031, 14. 9. 2026) · naposledy 9,50 Kč/ks",
     });
-    const operations = [{ kind: "tepelne_zpracovani" as const, inHouse: false, supplierId: "s-tk", supplierName: "TepKal s.r.o.", jobNumber: "Z-2026-088", material: "1.2379" }];
+    const operations = [{ kind: "tepelne_zpracovani" as const, inHouse: false, supplierId: "s-tk", supplierName: "TepVzor s.r.o.", jobNumber: "Z-2026-088", material: "1.2379" }];
     expect(suggestWhoForStep({ ...base, history: { operations } }).primary).toMatchObject({
-      source: "posledni_operace", reason: "Naposledy dělal tepelné zpracování 1.2379: TepKal s.r.o. (Z-2026-088)",
+      source: "posledni_operace", reason: "Naposledy dělal tepelné zpracování 1.2379: TepVzor s.r.o. (Z-2026-088)",
     });
     expect(suggestWhoForStep({ ...base, history: { operations: [{ ...operations[0], inHouse: true }] } }).primary?.reason)
       .toBe("Naposledy jsme to dělali u nás (Z-2026-088)");
@@ -309,7 +309,7 @@ describe("kdo to dělá — nejlevnější nabídka primárně", () => {
   });
 
   it("bez práva na marže: žádné částky ani rozdíly, popisek „Doporučeno podle nabídek“", () => {
-    const r = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [HRUBY, NOVAK, LEVNA_PROSLA], ctx: CTX, canSeePrices: false });
+    const r = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [CVICNY, NOVAK, LEVNA_PROSLA], ctx: CTX, canSeePrices: false });
     expect(r.primary).toMatchObject({ reason: "Doporučeno podle nabídek", price: null, diffToBest: null });
     for (const a of r.alternatives) {
       expect(a.price).toBeNull();
@@ -373,13 +373,13 @@ describe("termín kroku", () => {
 });
 
 describe("postup z výkresu a nabídek", () => {
-  it("nejlevnější kompletní postup: Novák + TepKal (14 300) proti kompletně u Hrubého (15 000); kalení jen pro přírubu", () => {
-    const r = suggestRoute({ items: ITEMS, quotes: [HRUBY, NOVAK, LEVNA_PROSLA, TEPKAL], currency: "CZK", today: TODAY, canSeePrices: true });
+  it("nejlevnější kompletní postup: Novák + TepVzor (14 300) proti kompletně u Cvičného (15 000); kalení jen pro přírubu", () => {
+    const r = suggestRoute({ items: ITEMS, quotes: [CVICNY, NOVAK, LEVNA_PROSLA, TEPVZOR], currency: "CZK", today: TODAY, canSeePrices: true });
     expect(r.source).toBe("nabidky");
-    expect(r.banner).toBe("Nejlevnější postup: Frézy Novák + TepKal 14 300 Kč (kompletně u Kovoobrábění Hrubý 15 000 Kč)");
+    expect(r.banner).toBe("Nejlevnější postup: Frézy Fikták + TepVzor 14 300 Kč (kompletně u Kovoobrábění Cvičný 15 000 Kč)");
     expect(r.steps.map((s) => [s.kind, s.supplierQuoteId, s.orderItemIds])).toEqual([
       ["vyroba", "novak", null],
-      ["tepelne_zpracovani", "tepkal", [PRIRUBA.id]],
+      ["tepelne_zpracovani", "tepvzor", [PRIRUBA.id]],
     ]);
     expect(r.steps[1].note).toBe("kalit 58–60 HRC");
     expect(r.chips).toEqual(["+ Tepelné zpracování (výkres: kalit 58–60 HRC)"]);
@@ -388,10 +388,10 @@ describe("postup z výkresu a nabídek", () => {
 
   it("dražší rozdělený postup prohraje s kompletní dodávkou; remíza → méně kroků", () => {
     const drahyNovak = quote({ ...NOVAK, items: NOVAK.items.map((i) => ({ ...i, unitPrice: 50 })) }); // 15 000 + 2 100
-    const r = suggestRoute({ items: ITEMS, quotes: [HRUBY, drahyNovak, TEPKAL], currency: "CZK", today: TODAY, canSeePrices: true });
+    const r = suggestRoute({ items: ITEMS, quotes: [CVICNY, drahyNovak, TEPVZOR], currency: "CZK", today: TODAY, canSeePrices: true });
     expect(r.steps.map((s) => s.kind)).toEqual(["kompletni_dodavka"]);
-    const tie = quote({ ...HRUBY, total: 14_300, items: HRUBY.items.map((i, k) => ({ ...i, unitPrice: k === 0 ? 49 : 45 })) }); // 9 800 + 4 500
-    expect(suggestRoute({ items: ITEMS, quotes: [tie, NOVAK, TEPKAL], currency: "CZK", today: TODAY, canSeePrices: true }).steps.map((s) => s.kind))
+    const tie = quote({ ...CVICNY, total: 14_300, items: CVICNY.items.map((i, k) => ({ ...i, unitPrice: k === 0 ? 49 : 45 })) }); // 9 800 + 4 500
+    expect(suggestRoute({ items: ITEMS, quotes: [tie, NOVAK, TEPVZOR], currency: "CZK", today: TODAY, canSeePrices: true }).steps.map((s) => s.kind))
       .toEqual(["kompletni_dodavka"]);
   });
 
@@ -399,8 +399,8 @@ describe("postup z výkresu a nabídek", () => {
     const planned = [{ kind: "vyroba" as const, orderItemIds: null, note: null, supplierQuoteId: null, who: { type: "u_nas" as const }, operationId: "op1" }];
     expect(suggestRoute({ items: ITEMS, plannedSteps: planned, quotes: [NOVAK], currency: "CZK", today: TODAY, canSeePrices: true }))
       .toMatchObject({ source: "planovane", steps: planned, banner: "Podle připraveného postupu — zkontroluj a potvrď." });
-    const r = suggestRoute({ items: ITEMS, quotes: [HRUBY, NOVAK, TEPKAL], currency: "CZK", today: TODAY, canSeePrices: false });
-    expect(r.banner).toBe("Doporučený postup podle nabídek: Frézy Novák → TepKal");
+    const r = suggestRoute({ items: ITEMS, quotes: [CVICNY, NOVAK, TEPVZOR], currency: "CZK", today: TODAY, canSeePrices: false });
+    expect(r.banner).toBe("Doporučený postup podle nabídek: Frézy Fikták → TepVzor");
     expect(r.routes.every((x) => x.total === null)).toBe(true);
   });
 
@@ -420,7 +420,7 @@ describe("postup z výkresu a nabídek", () => {
 
 describe("objednávka dodavateli pro krok", () => {
   it("kalení: jen příruba, převod na kg, poznámka z výkresu, vazba na díl", () => {
-    const r = purchaseItemsForStep({ step: { kind: "tepelne_zpracovani", orderItemIds: [PRIRUBA.id] }, items: ITEMS, quote: TEPKAL });
+    const r = purchaseItemsForStep({ step: { kind: "tepelne_zpracovani", orderItemIds: [PRIRUBA.id] }, items: ITEMS, quote: TEPVZOR });
     expect(r.items).toEqual([{
       drawingNumber: "PR-7075-20", name: "Příruba — tepelné zpracování", material: "1.2379", quantity: 240, unit: "kg", unitPrice: 8.75,
       note: "200 ks · 1.2379 · kalit 58–60 HRC · 1,2 kg/ks", orderItemId: PRIRUBA.id,
@@ -429,9 +429,9 @@ describe("objednávka dodavateli pro krok", () => {
   });
 
   it("cena za kg bez hmotnosti → bez ceny s poznámkou, ať se dopočítá", () => {
-    const r = purchaseItemsForStep({ step: { kind: "tepelne_zpracovani", orderItemIds: [PRIRUBA.id] }, items: [{ ...PRIRUBA, weightKg: null }], quote: TEPKAL });
+    const r = purchaseItemsForStep({ step: { kind: "tepelne_zpracovani", orderItemIds: [PRIRUBA.id] }, items: [{ ...PRIRUBA, weightKg: null }], quote: TEPVZOR });
     expect(r.items[0]).toMatchObject({ quantity: 200, unit: "ks", unitPrice: null });
-    expect(r.items[0].note).toContain("cena 8,75 Kč/kg dle nabídky N-tepkal");
+    expect(r.items[0].note).toContain("cena 8,75 Kč/kg dle nabídky N-tepvzor");
   });
 
   it("díly mimo nabídku: vynechat (další krok) nebo objednat bez ceny", () => {
@@ -526,7 +526,7 @@ describe("drobnosti z review", () => {
 describe("review WP3: spotřebovaná nabídka a objednávka podle návrhu", () => {
   it("Výroba → TZ → Výroba u Nováka: nabídka 1. kroku se pro druhé obrábění nenabízí jako nejlevnější — stejná firma bez ceny", () => {
     const r = suggestWhoForStep({
-      step: { kind: "vyroba" }, quotes: [NOVAK, TEPKAL], ctx: CTX, canSeePrices: true,
+      step: { kind: "vyroba" }, quotes: [NOVAK, TEPVZOR], ctx: CTX, canSeePrices: true,
       usedQuotes: { novak: "krok 1 (Výroba 1)" },
     });
     expect(r.primary).toMatchObject({
@@ -536,13 +536,13 @@ describe("review WP3: spotřebovaná nabídka a objednávka podle návrhu", () =
     expect([r.primary, ...r.alternatives].some((s) => s?.supplierQuoteId === "novak")).toBe(false);
     // jiná volná nabídka vyhraje „Nejlevnější"; stejná firma zůstane alternativou bez ceny
     const r2 = suggestWhoForStep({
-      step: { kind: "vyroba" }, quotes: [NOVAK, LEVNA_PROSLA, { ...HRUBY, operationKinds: ["vyroba"], selected: false }], ctx: CTX, canSeePrices: true,
+      step: { kind: "vyroba" }, quotes: [NOVAK, LEVNA_PROSLA, { ...CVICNY, operationKinds: ["vyroba"], selected: false }], ctx: CTX, canSeePrices: true,
       usedQuotes: { novak: "krok 1 (Výroba 1)" },
     });
-    expect(r2.primary).toMatchObject({ source: "nejlevnejsi_nabidka", supplierQuoteId: "hruby" });
+    expect(r2.primary).toMatchObject({ source: "nejlevnejsi_nabidka", supplierQuoteId: "cvicny" });
     expect(r2.alternatives.find((a) => a.who.type === "supplier" && a.who.id === "sup-novak")).toMatchObject({ supplierQuoteId: null, price: null });
     // nabídka na jiný druh (kalírna) „stejnou firmu" nenabízí
-    expect(suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [TEPKAL], ctx: CTX, canSeePrices: true, usedQuotes: { tepkal: "krok 2" } }).primary).toBeNull();
+    expect(suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [TEPVZOR], ctx: CTX, canSeePrices: true, usedQuotes: { tepvzor: "krok 2" } }).primary).toBeNull();
   });
 
   it("návrh nese objednávku, kterou by vystavil: celková cena za víc dílů = položky bez ceny (náhled neslíbí částku)", () => {
@@ -570,20 +570,20 @@ describe("follow-up WP3: další výroba nikdy nedostane kompletní dodávku", (
     expect(coveringStep({ kind: "vyroba", orderItemIds: [POUZDRO.id] }, [{ kind: "vyroba", orderItemIds: [PRIRUBA.id], label: COVER }])).toBeNull();
     expect(coveringStep({ kind: "tepelne_zpracovani" }, [{ kind: "vyroba", label: COVER }])).toBeNull();     // kalení po obrábění je v pořádku
     expect(coveringStep({ kind: "vyroba" }, [])).toBeNull();
-    expect(isCompleteQuote(HRUBY)).toBe(true);
+    expect(isCompleteQuote(CVICNY)).toBe(true);
     expect(isCompleteQuote(NOVAK)).toBe(false);
   });
 
-  it("Výroba 2 po Výrobě 1 z nabídky Nováka: ne „Jediná nabídka: Hrubý 15 000 Kč“ — kdo prázdný s nápovědou, stejná firma jen jako volba", () => {
-    // bez pravidla: jediná zbylá nabídka je komplet Hrubý (= obrábění podruhé)
-    const before = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [HRUBY, NOVAK, TEPKAL], ctx: CTX, canSeePrices: true, usedQuotes: { novak: COVER } });
-    expect(before.primary).toMatchObject({ supplierQuoteId: "hruby", reason: "Jediná nabídka" });
+  it("Výroba 2 po Výrobě 1 z nabídky Nováka: ne „Jediná nabídka: Cvičný 15 000 Kč“ — kdo prázdný s nápovědou, stejná firma jen jako volba", () => {
+    // bez pravidla: jediná zbylá nabídka je komplet Cvičný (= obrábění podruhé)
+    const before = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [CVICNY, NOVAK, TEPVZOR], ctx: CTX, canSeePrices: true, usedQuotes: { novak: COVER } });
+    expect(before.primary).toMatchObject({ supplierQuoteId: "cvicny", reason: "Jediná nabídka" });
     for (const canSeePrices of [true, false]) {
       const r = suggestWhoForStep({
-        step: { kind: "vyroba", coveredBy: COVER }, quotes: [HRUBY, NOVAK, TEPKAL], ctx: CTX, canSeePrices, usedQuotes: { novak: COVER },
+        step: { kind: "vyroba", coveredBy: COVER }, quotes: [CVICNY, NOVAK, TEPVZOR], ctx: CTX, canSeePrices, usedQuotes: { novak: COVER },
       });
       expect(r.primary).toBeNull();
-      expect([r.primary, ...r.alternatives].some((s) => s?.supplierQuoteId === "hruby" || (s?.who.type === "supplier" && s.who.id === "sup-hruby"))).toBe(false);
+      expect([r.primary, ...r.alternatives].some((s) => s?.supplierQuoteId === "cvicny" || (s?.who.type === "supplier" && s.who.id === "sup-cvicny"))).toBe(false);
       expect(r.alternatives.find((a) => a.who.type === "supplier" && a.who.id === "sup-novak"))
         .toMatchObject({ supplierQuoteId: null, price: null, reason: "Stejná firma jako krok 1 (Výroba 1) — cena dle nové nabídky" });
       expect(r.message).toBe(coveredHint(COVER));
@@ -595,27 +595,27 @@ describe("follow-up WP3: další výroba nikdy nedostane kompletní dodávku", (
     const brus = quote({ id: "brus", supplierName: "Brusírna Malá s.r.o.", operationKinds: ["vyroba"], leadTimeDays: 7,
       items: [{ drawingNumber: "PR-7075-20", name: "Příruba", quantity: 200, unit: "ks", unitPrice: 15, note: null },
         { drawingNumber: "PR-7075-21", name: "Pouzdro", quantity: 100, unit: "ks", unitPrice: 10, note: null }] });
-    const r = suggestWhoForStep({ step: { kind: "vyroba", coveredBy: COVER }, quotes: [HRUBY, NOVAK, brus], ctx: CTX, canSeePrices: true, usedQuotes: { novak: COVER } });
+    const r = suggestWhoForStep({ step: { kind: "vyroba", coveredBy: COVER }, quotes: [CVICNY, NOVAK, brus], ctx: CTX, canSeePrices: true, usedQuotes: { novak: COVER } });
     expect(r.primary).toMatchObject({ supplierQuoteId: "brus", source: "nejlevnejsi_nabidka", price: 4_000 });
-    expect(r.alternatives.some((a) => a.supplierQuoteId === "hruby")).toBe(false);
+    expect(r.alternatives.some((a) => a.supplierQuoteId === "cvicny")).toBe(false);
   });
 
   it("vystavená objednávka na kompletní dodávku se pro další výrobu nepoužije; historie jen jako volba", () => {
     const r = suggestWhoForStep({
-      step: { kind: "vyroba", coveredBy: COVER }, quotes: [HRUBY], ctx: CTX, canSeePrices: true,
-      openPurchaseOrders: [{ id: "po1", number: "OV-1", status: "vystavena", supplierId: "sup-hruby", supplierName: "Kovoobrábění Hrubý s.r.o.",
-        supplierQuoteId: "hruby", requiredDate: null, confirmedDate: null, kinds: ["kompletni_dodavka"] }],
+      step: { kind: "vyroba", coveredBy: COVER }, quotes: [CVICNY], ctx: CTX, canSeePrices: true,
+      openPurchaseOrders: [{ id: "po1", number: "OV-1", status: "vystavena", supplierId: "sup-cvicny", supplierName: "Kovoobrábění Cvičný s.r.o.",
+        supplierQuoteId: "cvicny", requiredDate: null, confirmedDate: null, kinds: ["kompletni_dodavka"] }],
       history: { operations: [{ kind: "vyroba", inHouse: false, supplierId: "sup-x", supplierName: "Starý Dodavatel", jobNumber: "Z-1", material: null }] },
     });
     expect(r.primary).toBeNull();
     expect(r.alternatives.map((a) => a.reason)).toEqual(["Naposledy dělal výrobu: Starý Dodavatel (Z-1)"]);
     // první krok (nic nekryje) dál dostane kompletní dodávku i historii jako dřív
-    const first = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [HRUBY], ctx: CTX, canSeePrices: true });
-    expect(first.primary).toMatchObject({ supplierQuoteId: "hruby" });
+    const first = suggestWhoForStep({ step: { kind: "vyroba" }, quotes: [CVICNY], ctx: CTX, canSeePrices: true });
+    expect(first.primary).toMatchObject({ supplierQuoteId: "cvicny" });
   });
 
   it("kalírna po obrábění se pravidlem nemění (coveredBy u jiné rodiny nic nedělá)", () => {
-    const r = suggestWhoForStep({ step: { kind: "tepelne_zpracovani", coveredBy: COVER }, quotes: [HRUBY, NOVAK, TEPKAL], ctx: CTX, canSeePrices: true });
-    expect(r.primary).toMatchObject({ supplierQuoteId: "tepkal" });
+    const r = suggestWhoForStep({ step: { kind: "tepelne_zpracovani", coveredBy: COVER }, quotes: [CVICNY, NOVAK, TEPVZOR], ctx: CTX, canSeePrices: true });
+    expect(r.primary).toMatchObject({ supplierQuoteId: "tepvzor" });
   });
 });

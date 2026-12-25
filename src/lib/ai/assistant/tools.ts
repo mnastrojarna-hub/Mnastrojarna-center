@@ -48,7 +48,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
     input_schema: {
       type: "object",
       properties: {
-        dotaz: { type: "string", description: "Slova k hledání, např. „026“, „Strojmetal příruba“, „VK-2291“. Prázdné = nejnovější." },
+        dotaz: { type: "string", description: "Slova k hledání, např. „026“, „Fiktometal příruba“, „VK-2291“. Prázdné = nejnovější." },
         limit: { type: "integer", description: "Kolik zakázek (1–50, výchozí 20)." },
       },
       required: [],

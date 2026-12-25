@@ -83,7 +83,7 @@ describe("1) PDF po dávkách: AI po stránkách, sloučené rozhodnutí", () =>
     for (let i = 1; i <= 12; i++) {
       const pg = doc.addPage([842, 595]);
       pg.drawRectangle({ x: 20, y: 20, width: 802, height: 555, borderColor: rgb(0, 0, 0), borderWidth: 1 });
-      pg.drawText("STROJMETAL", { x: 560, y: 90, size: 12, font: f });
+      pg.drawText("FIKTOMETAL", { x: 560, y: 90, size: 12, font: f });
       pg.drawText(`Kreslil: J. Novak   Cislo vykresu: P-${i}`, { x: 560, y: 60, size: 7, font: f });
       pg.drawText("Material: 1.4301   Revize: A", { x: 560, y: 45, size: 7, font: f });
     }
@@ -91,19 +91,19 @@ describe("1) PDF po dávkách: AI po stránkách, sloučené rozhodnutí", () =>
   }
   const handler = (req: FakeAnonRequest) => {
     if (req.call !== "vector") return null;
-    const ids = [...(req.linesText ?? "").matchAll(/^(p(\d+):L\d+) \| "STROJMETAL"/gm)].map((m) => ({ id: m[1], page: Number(m[2]) }));
+    const ids = [...(req.linesText ?? "").matchAll(/^(p(\d+):L\d+) \| "FIKTOMETAL"/gm)].map((m) => ({ id: m[1], page: Number(m[2]) }));
     const pages = [...new Set(req.images.map((i) => i.page))];
     return {
       pages: pages.map((pn) => ({
         index: pn, isDrawing: true, textLayerTrustworthy: true, titleBlock: { img: 0, x: 0, y: 0, w: 0, h: 0 },
-        redactLines: ids.filter((x) => x.page === pn).map((x) => ({ id: x.id, substring: "STROJMETAL", category: "company", reason: "owner_company", confidence: 0.95 })),
+        redactLines: ids.filter((x) => x.page === pn).map((x) => ({ id: x.id, substring: "FIKTOMETAL", category: "company", reason: "owner_company", confidence: 0.95 })),
         boxes: [], keep: [], customerStandard: [],
       })),
       confidence: 0.96,
     };
   };
   // CRM název jako celek (bez slov) — firmu na stránce najde jen AI
-  const terms = () => ({ terms: makeTerms(["Strojmetal Aluminium Forging s.r.o."], "crm", ["Mnástrojárna"]), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } });
+  const terms = () => ({ terms: makeTerms(["Fiktometal Aluminium Forging s.r.o."], "crm", ["Mnástrojárna"]), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } });
 
   it("2. dávka s cache 1. dávky volá AI pro stránky 11–12; firma je pryč i na straně 12", async () => {
     const pdf = await twelvePages();
@@ -122,7 +122,7 @@ describe("1) PDF po dávkách: AI po stránkách, sloučené rozhodnutí", () =>
     const od = await openPdf(pdf);
     const { info } = await extractPage(od, 12);
     await od.destroy();
-    const it12 = info.items.find((i) => i.str === "STROJMETAL")!;
+    const it12 = info.items.find((i) => i.str === "FIKTOMETAL")!;
     const { r, s } = await renderOut(r2.partPdf!, 150, 2);
     expect(inkFraction(r, px(it12, s))).toBeLessThan(0.01);
   });
@@ -217,7 +217,7 @@ const vp = (b: Box): Box => ({ x: b.x, y: AH - b.y - b.h, w: b.w, h: b.h });
 
 async function adversarial(rotate = false, font: "helv" | "courier" = "helv") {
   const doc = await PDFDocument.create();
-  doc.setAuthor("Jan Novak"); doc.setCreator("AutoCAD 2024"); doc.setTitle("C:\\Users\\novak\\STROJMETAL\\D-1234.dwg");
+  doc.setAuthor("Jan Novak"); doc.setCreator("AutoCAD 2024"); doc.setTitle("C:\\Users\\novak\\FIKTOMETAL\\D-1234.dwg");
   const helv = await doc.embedFont(font === "courier" ? StandardFonts.Courier : StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const page = doc.addPage([AW, AH]);
@@ -225,7 +225,7 @@ async function adversarial(rotate = false, font: "helv" | "courier" = "helv") {
   page.drawRectangle({ x: 20, y: 20, width: AW - 40, height: AH - 40, borderColor: rgb(0, 0, 0), borderWidth: 1.2 });
   page.drawRectangle({ x: 650, y: 20, width: 520, height: 170, borderColor: rgb(0, 0, 0), borderWidth: 1 });
   const t = (s: string, x: number, y: number, size: number, f = helv) => page.drawText(s, { x, y, size, font: f, color: rgb(0, 0, 0) });
-  t("STROJMETAL a.s.", 700, 165, 12, bold);
+  t("FIKTOMETAL a.s.", 700, 165, 12, bold);
   t("Kreslil:", 655, 130, 7); t("J. Novak", 700, 130, 8);
   t("Schvalil:", 800, 130, 7); t("P. Dvorak", 845, 130, 8);
   t("Material:", 915, 105, 7); t("1.4301", 960, 105, 8);
@@ -234,16 +234,16 @@ async function adversarial(rotate = false, font: "helv" | "courier" = "helv") {
   for (let i = 0; i < 25; i++) page.drawRectangle({ x: BARCODE.x + i * 4, y: BARCODE.y, width: 1, height: BARCODE.h, color: rgb(0, 0, 0) });
   page.drawRectangle({ x: LOGO.x, y: LOGO.y, width: LOGO.w, height: LOGO.h, color: rgb(0.878, 0.224, 0.188) });
   t("Ø25 h7", 400, 500, 9); t("Kalit na 58+-2 HRC, cernit", 60, 300, 8);
-  page.drawText("C:\\Projekty\\Strojmetal\\D-1234.dwg  23.10.2026  novak", { x: 34, y: 120, size: 6, font: helv, rotate: degrees(90) });
+  page.drawText("C:\\Projekty\\Fiktometal\\D-1234.dwg  23.10.2026  novak", { x: 34, y: 120, size: 6, font: helv, rotate: degrees(90) });
   const c = doc.context;
   const mkAnnot = (rect: number[], text: string, contents: string, F: number) => {
     const ap = c.stream(`BT /Helv 10 Tf 2 6 Td (${text}) Tj ET`, { Type: "XObject", Subtype: "Form", BBox: [0, 0, rect[2] - rect[0], rect[3] - rect[1]], Resources: { Font: { Helv: helv.ref } } });
     const a = c.obj({ Type: "Annot", Subtype: "FreeText", Rect: rect, Contents: PDFString.of(contents), F, DA: PDFString.of("/Helv 10 Tf 0 g"), AP: { N: c.register(ap) } });
     page.node.addAnnot(c.register(a));
   };
-  mkAnnot(NOVIEW, "info@strojmetal.cz", "", 36); // Print + NoView
-  mkAnnot(MISMATCH, "Tel. +420 777 888 999", "Poznamka", 4); // /Contents ≠ vzhled
-  doc.catalog.set(PDFName.of("OpenAction"), c.obj({ S: "JavaScript", JS: PDFString.of("app.alert('STROJMETAL')") }));
+  mkAnnot(NOVIEW, "info@fiktometal.test", "", 36); // Print + NoView
+  mkAnnot(MISMATCH, "Tel. +420 677 888 999", "Poznamka", 4); // /Contents ≠ vzhled
+  doc.catalog.set(PDFName.of("OpenAction"), c.obj({ S: "JavaScript", JS: PDFString.of("app.alert('FIKTOMETAL')") }));
   return doc.save();
 }
 
@@ -252,7 +252,7 @@ describe("2/6/7) adversariální PDF", () => {
     const pdf = await adversarial();
     const prep = await preparePdf(pdf, 150e6);
     expect(prep.flattened[1]).toBe(2);
-    const res = await anonymizePdf(input(pdf, { ctx: ctx(["Strojmetal Kladno a.s."], true) }));
+    const res = await anonymizePdf(input(pdf, { ctx: ctx(["Fiktometal Kladno a.s."], true) }));
     expect(res.failure).toBeNull();
     const { r, s } = await renderOut(res.partPdf!);
     await shot("review-annots-after.png", r, px({ x: 280, y: AH - 730, w: 260, h: 90 }, s));
@@ -267,7 +267,7 @@ describe("2/6/7) adversariální PDF", () => {
     await od.destroy();
     const dim = info.items.find((i) => i.str.includes("Ø25"))!;
     const note = info.lines.find((l) => l.text.includes("Kalit"))!;
-    const comp = info.lines.find((l) => l.text.includes("STROJMETAL"))!;
+    const comp = info.lines.find((l) => l.text.includes("FIKTOMETAL"))!;
     setFakeAnonHandler((req) => {
       if (req.call !== "vector") return null;
       const ov = req.images.find((i) => i.kind === "overview" && i.page === 1)!;
@@ -276,7 +276,7 @@ describe("2/6/7) adversariální PDF", () => {
         pages: [{
           index: 1, isDrawing: true, textLayerTrustworthy: true, titleBlock: { img: ov.index, x: 0, y: 0, w: 0, h: 0 },
           redactLines: [
-            { id: comp.id, substring: "STROJMETAL a.s.", category: "company", reason: "owner_company", confidence: 0.95 },
+            { id: comp.id, substring: "FIKTOMETAL a.s.", category: "company", reason: "owner_company", confidence: 0.95 },
             { id: note.id, substring: note.text, category: "custom", reason: "other", confidence: 0.9 },
           ],
           boxes: [
@@ -314,13 +314,13 @@ describe("2/6/7) adversariální PDF", () => {
 
   it("natočená stránka (/Rotate 90): razítko ve směru čtení → firma smazaná i bez AI", async () => {
     const pdf = await adversarial(true);
-    const res = await anonymizePdf(input(pdf, { ctx: ctx(["Strojmetal Kladno a.s."]) }));
+    const res = await anonymizePdf(input(pdf, { ctx: ctx(["Fiktometal Kladno a.s."]) }));
     expect(res.failure).toBeNull();
     const od = await openPdf(pdf);
     const { info } = await extractPage(od, 1);
     await od.destroy();
-    const it = info.items.find((i) => i.str.includes("STROJMETAL a.s."))!;
-    expect(info.lines.find((l) => l.text.includes("STROJMETAL"))!.zone).toBe("title_block");
+    const it = info.items.find((i) => i.str.includes("FIKTOMETAL a.s."))!;
+    expect(info.lines.find((l) => l.text.includes("FIKTOMETAL"))!.zone).toBe("title_block");
     const { r, s } = await renderOut(res.partPdf!);
     await shot("review-rot-after.png", r);
     expect(inkFraction(r, px(it, s))).toBeLessThan(0.01);
@@ -473,19 +473,19 @@ describe("4) fronta odeslání — kontrola na serveru", () => {
 // ── 5) Termíny po slovech, popisky firmy, ověření, STEP ──────
 
 describe("5) zákazník v nejčastějších podobách", () => {
-  const c = ctx(["Strojmetal Aluminium Forging s.r.o.", "ŠKODA AUTO a.s."], true);
+  const c = ctx(["Fiktometal Aluminium Forging s.r.o.", "ŠMODA AUTO a.s."], true);
   it("slova z CRM názvu jsou termíny (bez obecných slov)", () => {
-    const words = makeWordTerms(["Strojmetal Aluminium Forging s.r.o.", "ŠKODA AUTO a.s.", "Mnástrojárna s.r.o."], "crm", ["Mnástrojárna"]).map((t) => t.norm);
-    expect(words).toEqual(["strojmetal", "skoda"]);
-    expect(containsTerm("STROJMETAL", c.terms)).toBe(true);
-    expect(containsTerm("ŠKODA", c.terms)).toBe(true);
+    const words = makeWordTerms(["Fiktometal Aluminium Forging s.r.o.", "ŠMODA AUTO a.s.", "Mnástrojárna s.r.o."], "crm", ["Mnástrojárna"]).map((t) => t.norm);
+    expect(words).toEqual(["fiktometal", "smoda"]);
+    expect(containsTerm("FIKTOMETAL", c.terms)).toBe(true);
+    expect(containsTerm("ŠMODA", c.terms)).toBe(true);
     expect(containsTerm("Aluminium", c.terms)).toBe(false);
   });
   it("popisky Zákazník / Customer / Kunde / Firma / Company / Odběratel / Projekt mažou hodnotu jako firmu", () => {
     const noTerms = ctx([]);
     for (const [line, value] of [
-      ["Zákazník: STROJMETAL", "STROJMETAL"], ["Customer: ACME Tools", "ACME Tools"], ["Kunde: Müller", "Müller"], ["Firma: XYZ Kovo", "XYZ Kovo"],
-      ["Company: Foo Bar", "Foo Bar"], ["Odběratel: ŠKODA", "ŠKODA"], ["Projekt: Škoda Octavia NG", "Škoda Octavia NG"], ["Zakaznik: STROJMETAL", "STROJMETAL"],
+      ["Zákazník: FIKTOMETAL", "FIKTOMETAL"], ["Customer: ACME Tools", "ACME Tools"], ["Kunde: Müller", "Müller"], ["Firma: XYZ Kovo", "XYZ Kovo"],
+      ["Company: Foo Bar", "Foo Bar"], ["Odběratel: ŠMODA", "ŠMODA"], ["Projekt: Šmoda Fiktavia NG", "Šmoda Fiktavia NG"], ["Zakaznik: FIKTOMETAL", "FIKTOMETAL"],
     ]) {
       const r = ruleLine(line, "title_block", noTerms);
       const hit = r.hits.find((h) => h.category === "company");
@@ -493,36 +493,36 @@ describe("5) zákazník v nejčastějších podobách", () => {
       expect(line.slice(hit!.start, hit!.end), line).toBe(value);
     }
     // popisek a jiné pole na stejném řádku zůstávají
-    const r = ruleLine("Zákazník: STROJMETAL   Kreslil: J. Novák", "title_block", noTerms);
-    expect(r.hits.filter((h) => h.category === "company").map((h) => "Zákazník: STROJMETAL   Kreslil: J. Novák".slice(h.start, h.end))).toEqual(["STROJMETAL"]);
+    const r = ruleLine("Zákazník: FIKTOMETAL   Kreslil: J. Novák", "title_block", noTerms);
+    expect(r.hits.filter((h) => h.category === "company").map((h) => "Zákazník: FIKTOMETAL   Kreslil: J. Novák".slice(h.start, h.end))).toEqual(["FIKTOMETAL"]);
     // v těle výkresu se popisek nemaže („Projekt" v poznámce)
     expect(ruleLine("Projekt: viz poznámka 3", "body", noTerms).hits.length).toBe(0);
     // technická hodnota zůstane
     expect(ruleLine("Projekt: 2024-15", "title_block", noTerms).hits.length).toBe(0);
     // „Firma:" s dvojtečkou i u právní formy
-    expect(ruleLine("Firma: Strojmetal a.s.", "title_block", noTerms).hits.some((h) => h.category === "company")).toBe(true);
+    expect(ruleLine("Firma: Fiktometal a.s.", "title_block", noTerms).hits.some((h) => h.category === "company")).toBe(true);
   });
   it("ověření: slovo termínu se nezahodí, i když je v ponechaném řádku", () => {
-    const tiles = [{ img: 0, zone: "title_block" as const, lines: ["STROJMETAL", "Cislo vykresu: D-1"], graphics: [] }];
-    const out = checkTranscript({ tiles, sensitive: ["STROJMETAL"], kept: ["STROJMETAL drzak"], ctx: c, keepValues: ["D-1"] });
+    const tiles = [{ img: 0, zone: "title_block" as const, lines: ["FIKTOMETAL", "Cislo vykresu: D-1"], graphics: [] }];
+    const out = checkTranscript({ tiles, sensitive: ["FIKTOMETAL"], kept: ["FIKTOMETAL drzak"], ctx: c, keepValues: ["D-1"] });
     expect(out.clean).toBe(false);
   });
   it("STEP: produkt, popis a FILE_DESCRIPTION bez jména zákazníka", () => {
     const src = `ISO-10303-21;
 HEADER;
-FILE_DESCRIPTION(('STROJMETAL bracket'),'2;1');
-FILE_NAME('hridel.stp','2026-01-01T00:00:00',('novak'),('STROJMETAL'),'SwSTEP 2.0','SolidWorks 2022','');
+FILE_DESCRIPTION(('FIKTOMETAL bracket'),'2;1');
+FILE_NAME('hridel.stp','2026-01-01T00:00:00',('novak'),('FIKTOMETAL'),'SwSTEP 2.0','SolidWorks 2022','');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));
 ENDSEC;
 DATA;
-#1=PRODUCT('SM-4711','STROJMETAL hridel','Vyrobeno pro STROJMETAL Kladno',(#2));
-#4=SHAPE_REPRESENTATION('STROJMETAL',(),#5);
+#1=PRODUCT('SM-4711','FIKTOMETAL hridel','Vyrobeno pro FIKTOMETAL Kladno',(#2));
+#4=SHAPE_REPRESENTATION('FIKTOMETAL',(),#5);
 ENDSEC;
 END-ISO-10303-21;
 `;
     const r = anonymizeStep(new TextEncoder().encode(src), c);
     const out = new TextDecoder().decode(r.bytes!);
-    expect(out).not.toMatch(/strojmetal/i);
+    expect(out).not.toMatch(/fiktometal/i);
     expect(out).toContain("SM-4711");
     expect(out).toContain("hridel");
     expect(r.problems).toEqual([]);
@@ -580,7 +580,7 @@ describe("10) DXF náhled a vložené objekty", () => {
       [0, "EOF"],
     ];
     const txt = pairs.map(([a, b]) => `${String(a).padStart(3, " ")}\r\n${b}`).join("\r\n") + "\r\n";
-    const r = anonymizeDxf(new TextEncoder().encode(txt), ctx(["Strojmetal"]));
+    const r = anonymizeDxf(new TextEncoder().encode(txt), ctx(["Fiktometal"]));
     const out = new TextDecoder().decode(r.bytes!);
     expect(out).not.toContain("THUMBNAILIMAGE");
     expect(out).not.toContain("OLE2FRAME");

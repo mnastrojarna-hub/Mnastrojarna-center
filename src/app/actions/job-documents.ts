@@ -841,7 +841,7 @@ export interface DocumentDraft {
 
 /**
  * Komu by doklad šel (podle karty zákazníka a kontaktu zakázky) — dialog potvrzení to ukáže už před vystavením PDF
- * („na vojcikova@… — Nákupní e-mail zákazníka (objednávky)"). Nic nevystaví ani neuloží.
+ * („na zkouskova@… — Nákupní e-mail zákazníka (objednávky)"). Nic nevystaví ani neuloží.
  */
 export async function previewDocumentRecipient(
   jobId: string,
@@ -1034,7 +1034,7 @@ async function composeDocumentEmail(
     input.validUntil = dateOnly(quote?.validUntil) ?? null;
     input.leadTimeDays = quote?.leadTimeDays ?? null;
     input.jobTitle = quote?.title || job.title;
-    // „Kontakt pro obchod a ceny" toho, kdo e-mail připravuje / odesílá (Šponer → Volný)
+    // „Kontakt pro obchod a ceny" toho, kdo e-mail připravuje / odesílá (Špejbl → Vzorný)
     input.salesContact = await salesContactOf(db, user.id);
   } else if (kind === "potvrzeni") {
     input.number = confirmationNumber(job.number);

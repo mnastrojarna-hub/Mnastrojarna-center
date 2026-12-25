@@ -9,18 +9,18 @@ import { batchSaveProblem, relinkGroupDocs, savedDocIds, warningResolved, withAc
 import { switchTarget } from "@/lib/jobs/capture-review";
 
 /**
- * Majitel 9. 11. (HOFMEISTER s.r.o., Petr Fous): Pošta → „Založit zakázku" u poptávky s textem
- * „A290-7904-Y832 — 8 ks, A290-7904-Y823 — 4 ks, materiál POM" a dvěma výkresy (PET100 na výkresu, razítko
+ * Majitel 9. 11. (MUSTERMANN s.r.o., Petr Nikdo): Pošta → „Založit zakázku" u poptávky s textem
+ * „X900-1234-Y832 — 8 ks, X900-1234-Y823 — 4 ks, materiál POM" a dvěma výkresy (PET100 na výkresu, razítko
  * špatně čitelné). Dřív „Uložit vše (1)": výkres Y832 byl už u starší zakázky (výchozí cíl), cíl se přepnul
  * na novou a vazba výkresu zůstala na položce staré zakázky → „Vybraná položka nepatří k zakázce", uložil
  * se jen jeden. Teď: obě položky a oba výkresy jedním uložením, rozhodnutí přímo u upozornění, oprava po
- * částečném uložení. Fixtures: batch/mail-hofmeister.json, batch/vykres-gh1a/b/c.json.
- *   set -a; . .local-supabase/env; set +a; LOCAL_SUPABASE=1 npx vitest run src/lib/email/mail-capture-hofmeister.integration.test.ts
+ * částečném uložení. Fixtures: batch/mail-mustermann.json, batch/vykres-gh1a/b/c.json.
+ *   set -a; . .local-supabase/env; set +a; LOCAL_SUPABASE=1 npx vitest run src/lib/email/mail-capture-mustermann.integration.test.ts
  */
 
 const FIXTURES = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture");
-const Y832 = "A290-7904-Y832";
-const Y823 = "A290-7904-Y823";
+const Y832 = "X900-1234-Y832";
+const Y823 = "X900-1234-Y823";
 const h = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
@@ -61,9 +61,9 @@ async function vectorPdf(seed: number): Promise<Buffer> {
   return Buffer.from(await d.save());
 }
 
-const BODY = `Dobrý den,\nprosím o cenovou nabídku:\n${Y832} — 8 ks\n${Y823} — 4 ks\nmateriál POM\n\nS pozdravem\nPetr Fous\nHOFMEISTER s.r.o.\n__mail-hofmeister`;
+const BODY = `Dobrý den,\nprosím o cenovou nabídku:\n${Y832} — 8 ks\n${Y823} — 4 ks\nmateriál POM\n\nS pozdravem\nPetr Nikdo\nMUSTERMANN s.r.o.\n__mail-mustermann`;
 
-describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 položky, výkres u starší zakázky)", () => {
+describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: MUSTERMANN (2 výkresy, 2 položky, výkres u starší zakázky)", () => {
   let svc: SupabaseClient;
   let s: typeof import("@/lib/jobs/capture-service");
   let b: typeof import("@/lib/jobs/capture-batch-service");
@@ -77,9 +77,9 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
   const captureIds = new Set<string>();
   let seq = 0;
 
-  /** Úklid: zakázky a zákazníci testů HOFMEISTER (all = i z dřívějších běhů), výkresy A290-7904-* z archivu. */
+  /** Úklid: zakázky a zákazníci testů MUSTERMANN (all = i z dřívějších běhů), výkresy X900-1234-* z archivu. */
   async function cleanup(all: boolean) {
-    const { data: custs } = await svc.from("customers").select("id").like("email", all ? "%@hofmeister-%.test" : `%@hofmeister-${RUN}-%`);
+    const { data: custs } = await svc.from("customers").select("id").like("email", all ? "%@mustermann-%.test" : `%@mustermann-${RUN}-%`);
     const custIds = ((custs ?? []) as { id: string }[]).map((c) => c.id);
     if (custIds.length) {
       const { data: jobs } = await svc.from("orders").select("id").in("customer_id", custIds);
@@ -97,14 +97,14 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
       await svc.from("customer_contacts").delete().in("customer_id", custIds);
       await svc.from("customers").delete().in("id", custIds);
     }
-    await svc.from("drawings").delete().like("drawing_number", "A290-7904-%");
+    await svc.from("drawings").delete().like("drawing_number", "X900-1234-%");
   }
 
   beforeAll(async () => {
     const env = loadLocalEnv();
     process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.SUPABASE_SECRET_KEY = env.SUPABASE_SECRET_KEY;
-    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-strojmetal.json");
+    process.env.AI_FAKE_CAPTURE = path.join(FIXTURES, "objednavka-fiktometal.json");
     delete process.env.ANTHROPIC_API_KEY;
     svc = localAdmin();
     const { data: p } = await svc.from("profiles").select("id, email").eq("email", "admin@local.test").single();
@@ -118,8 +118,8 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
 
   // každý test = vlastní zákazník (odesílatel), ať zakázky jiného testu nejsou „stejný zákazník a výkres"
   beforeEach(async () => {
-    DOM = `hofmeister-${RUN}-${seq}.test`;
-    const { data: c, error } = await svc.from("customers").insert({ name: `HOFMEISTER ${RUN}-${seq} s.r.o.`, email: `nakup@${DOM}`, owner_id: admin.id }).select("id").single();
+    DOM = `mustermann-${RUN}-${seq}.test`;
+    const { data: c, error } = await svc.from("customers").insert({ name: `MUSTERMANN ${RUN}-${seq} s.r.o.`, email: `nakup@${DOM}`, owner_id: admin.id }).select("id").single();
     if (error) throw new Error(error.message);
     customerId = (c as { id: string }).id;
   });
@@ -140,7 +140,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
   /** E-mail poptávky s výkresy → dávka → vytěžení → kontrola. docOf(číslo) = doklad podle názvu souboru. */
   async function mailReview(files: { name: string; body: Buffer }[]) {
     const { data, error } = await svc.from("emails").insert({
-      subject: "Poptávka klamp", from_email: `petr.fous@${DOM}`, from_name: "Petr Fous", category: "poptavka", body_text: BODY,
+      subject: "Poptávka drzak", from_email: `petr.nikdo@${DOM}`, from_name: "Petr Nikdo", category: "poptavka", body_text: BODY,
       direction: "in", thread_id: `t-${RUN}-${seq++}`, received_at: new Date().toISOString(), has_attachments: true, owner_id: admin.id,
     }).select("id").single();
     if (error) throw new Error(error.message);
@@ -258,12 +258,12 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
     const pdf832 = await vectorPdf(21);
     // starší zakázka téhož zákazníka (už objednaná) s výkresem Y832 — stejný soubor
     const { data: old, error } = await svc.from("orders").insert({
-      number: `Z-HF-${RUN}`, title: "klamp — starší", status: "objednavka", customer_id: customerId, source: "manual",
+      number: `Z-HF-${RUN}`, title: "drzak — starší", status: "objednavka", customer_id: customerId, source: "manual",
       owner_id: admin.id, created_by: admin.id, inquiry_date: "2026-03-01", priority: "stredni",
     } as never).select("id, number").single();
     if (error) throw new Error(error.message);
     const oldJob = old as { id: string; number: string };
-    const { data: oi } = await svc.from("order_items").insert({ order_id: oldJob.id, position: 0, drawing_number: Y832, name: "klamp", quantity: 10, unit: "ks" } as never).select("id").single();
+    const { data: oi } = await svc.from("order_items").insert({ order_id: oldJob.id, position: 0, drawing_number: Y832, name: "drzak", quantity: 10, unit: "ks" } as never).select("id").single();
     const oldItemId = (oi as { id: string }).id;
     const sha = createHash("sha256").update(pdf832).digest("hex");
     await svc.from("job_files").insert({
@@ -317,11 +317,11 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
 
   it("starý klient: vazba výkresu na položku jiné zakázky (přepnutý cíl) → server ji opraví podle čísla, uloží se oba (dřív „Vybraná položka nepatří k zakázce“)", async () => {
     const { data: old } = await svc.from("orders").insert({
-      number: `Z-HG-${RUN}`, title: "klamp — jiná", status: "dokonceno", customer_id: customerId, source: "manual",
+      number: `Z-HG-${RUN}`, title: "drzak — jiná", status: "dokonceno", customer_id: customerId, source: "manual",
       owner_id: admin.id, created_by: admin.id, inquiry_date: "2026-02-01", priority: "stredni",
     } as never).select("id").single();
     const oldId = (old as { id: string }).id;
-    const { data: oi } = await svc.from("order_items").insert({ order_id: oldId, position: 0, drawing_number: Y832, name: "klamp", quantity: 3, unit: "ks" } as never).select("id").single();
+    const { data: oi } = await svc.from("order_items").insert({ order_id: oldId, position: 0, drawing_number: Y832, name: "drzak", quantity: 3, unit: "ks" } as never).select("id").single();
     const { batch, rv, docOf } = await mailReview([
       { name: `${Y832}__vykres-gh1a.pdf`, body: await vectorPdf(31) },
       { name: `${Y823}__vykres-gh1b.pdf`, body: await vectorPdf(32) },
@@ -339,7 +339,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
     expect(await drawingFilesOf(oldId)).toHaveLength(0);
   }, 180_000);
 
-  it("OCR přečetla druhý výkres jako Y832 (soubor Y823): upozornění s volbou „je A290-7904-Y823“ → oba výkresy u svých položek", async () => {
+  it("OCR přečetla druhý výkres jako Y832 (soubor Y823): upozornění s volbou „je X900-1234-Y823“ → oba výkresy u svých položek", async () => {
     const { batch, rv } = await mailReview([
       { name: `${Y832}__vykres-gh1a.pdf`, body: await vectorPdf(41) },
       { name: `${Y823}__vykres-gh1c.pdf`, body: await vectorPdf(42) },
@@ -357,7 +357,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta → zakázka: HOFMEISTER (2 výkresy, 2 
     expect(dupw?.actions.map((a) => a.kind)).toEqual(["ack", "exclude_doc"]);
     expect(batchSaveProblem(rv, rv.initial)).toBeNull();
 
-    // klik „… je A290-7904-Y823 (4 ks)" (jako dialog: vazba + číslo + počet z řádku)
+    // klik „… je X900-1234-Y823 (4 ks)" (jako dialog: vazba + číslo + počet z řádku)
     const d = drawingState(rv.initial, link.docId!);
     const st: BatchApplyState = {
       ...rv.initial,

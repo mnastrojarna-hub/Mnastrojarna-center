@@ -78,14 +78,14 @@ export interface JobOperation {
 export interface JobProductionSummary {
   /** Druh aktuální operace, „hotovo" = vše hotové, null = bez postupu. */
   step: OperationKind | "hotovo" | null;
-  /** Kde se zakázka právě nachází („TepKal s.r.o.", „U nás"). */
+  /** Kde se zakázka právě nachází („TepVzor s.r.o.", „U nás"). */
   location: string | null;
   done: number;
   /** Počet operací bez přeskočených. */
   total: number;
   /** Některá operace hlásí problém. */
   problem: boolean;
-  /** „Tepelné zpracování · TepKal s.r.o." / „Výroba hotová" / null. */
+  /** „Tepelné zpracování · TepVzor s.r.o." / „Výroba hotová" / null. */
   label: string | null;
   /** Hotovo v % (0–100). */
   percent: number;

@@ -21,7 +21,7 @@ const OTHER_CUSTOMER = "d2000000-0000-0000-0000-000000000002";
 const MAIL_TO = `e2e-qappr-${TAG}@local.test`;
 
 // free / freeWorker / toggle = vlastní účty testu „schvalování per uživatel" (31. 10.);
-// approver (Volný: bez schvalování, smí schvalovat) / needy (Šponer: zaměstnanec se schvalováním, bez práva)
+// approver (Vzorný: bez schvalování, smí schvalovat) / needy (Špejbl: zaměstnanec se schvalováním, bez práva)
 type Who = "sales" | "worker" | "admin" | "free" | "freeWorker" | "toggle" | "approver" | "needy";
 const who = vi.hoisted(() => ({
   users: {} as Record<string, {
@@ -847,7 +847,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
     const jobId = await newJob();
     const invoice = await mk({ category: "faktura", supplier_id: supplierId, customer_id: null }, "FV-2026-0042.pdf");
     const offer = await mk({ category: "nabidka_dodavatele", supplier_id: supplierId, customer_id: null }, "Cenova-nabidka-0042.pdf");
-    const rfq = await mk({ category: "poptavka", customer_id: CUSTOMER }, "Angebotsanfrage_AeroParts.pdf");
+    const rfq = await mk({ category: "poptavka", customer_id: CUSTOMER }, "Angebotsanfrage_AeroFikt.pdf");
     try {
       as("sales");
       expect((await mail.linkEmailToJob(invoice, jobId)).ok).toBe(true);
@@ -860,10 +860,10 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       const { data: inv } = await svc.from("supplier_invoices").select("id, source").eq("email_id", invoice);
       expect(((inv ?? []) as Row[]).map((r) => r.source)).toEqual(["email"]);
       expect(f.get("Cenova-nabidka-0042.pdf")).toMatchObject({ issuer: "dodavatel", origin: "email" });
-      expect(f.get("Angebotsanfrage_AeroParts.pdf")).toMatchObject({ kind: "nabidka", issuer: "zakaznik", origin: "email" });
+      expect(f.get("Angebotsanfrage_AeroFikt.pdf")).toMatchObject({ kind: "nabidka", issuer: "zakaznik", origin: "email" });
       as("worker");
       expect((await filesAct.getJobFileUrl(String(f.get("Cenova-nabidka-0042.pdf")!.id))).error).toBe("Nákupní doklad vidí obchodník a super admin.");
-      const open = await filesAct.getJobFileUrl(String(f.get("Angebotsanfrage_AeroParts.pdf")!.id));
+      const open = await filesAct.getJobFileUrl(String(f.get("Angebotsanfrage_AeroFikt.pdf")!.id));
       expect(open.ok, open.error).toBe(true);
     } finally {
       // faktura z e-mailu: počkat na zpracování na pozadí (bez AI → ke kontrole), pak uklidit i soubory
@@ -918,7 +918,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
     const mail = await import("@/app/actions/mail");
     const mk = async (mailbox: string, owner: string) => {
       const { data, error } = await svc.from("emails").insert({
-        mailbox_id: mailbox, owner_id: owner, direction: "in", subject: `Poptávka E2E ${TAG}`, from_email: "nakup@strojmetal.cz",
+        mailbox_id: mailbox, owner_id: owner, direction: "in", subject: `Poptávka E2E ${TAG}`, from_email: "nakup@fiktometal.test",
         customer_id: CUSTOMER, category: "poptavka", received_at: new Date().toISOString(),
       }).select("id").single();
       if (error) throw new Error(error.message);
@@ -945,7 +945,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
   }, 60_000);
 
   // ── 31. 10.: schvalování nabídek PER UŽIVATEL (profiles.quote_needs_approval) ──
-  // Vlastní účty (demo účty sdílené DB se nemění): free = obchodník bez schvalování (Volný),
+  // Vlastní účty (demo účty sdílené DB se nemění): free = obchodník bez schvalování (Vzorný),
   // freeWorker = zaměstnanec bez schvalování, toggle = obchodník, kterému super admin nastavení přepíná.
   describe("schvalování per uživatel (31. 10.)", () => {
     type Users = typeof import("@/app/actions/users");
@@ -1013,7 +1013,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       expect(quote.needsApproval).toBe(false);
       expect(await q(quote.id)).toMatchObject({ state: "rozpracovana", admin_approval_required: false, approval_required: false, approved_by: null });
       expect(await events(jobId)).toContain(`Nabídka ${quote.number} vytvořena`);
-      const upd = await jobs.updateJobQuote(quote.id, await quoteInput(quote.id, { title: "Hřídel (Volný upravil)" }));
+      const upd = await jobs.updateJobQuote(quote.id, await quoteInput(quote.id, { title: "Hřídel (Vzorný upravil)" }));
       expect(upd).toMatchObject({ ok: true, approvalReset: false, needsApproval: false });
       expect(await q(quote.id)).toMatchObject({ state: "rozpracovana", admin_approval_required: false });
       const pdf = await docs.generateJobDocument(jobId, "nabidka", { quoteId: quote.id });
@@ -1024,7 +1024,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       expect(await notices(quote.id)).toBe(0);
     }, 120_000);
 
-    it("obchodník se schvalováním (Šponer) dál čeká; uživatel bez schvalování cizí čekající nabídku neodešle a úpravou ji neuvolní", async () => {
+    it("obchodník se schvalováním (Špejbl) dál čeká; uživatel bez schvalování cizí čekající nabídku neodešle a úpravou ji neuvolní", async () => {
       const jobId = await newJob();
       as("sales");
       const pending = await createQuote(jobId);
@@ -1034,7 +1034,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       as("free");
       expect((await jobs.markJobQuoteSent(pending.id)).error).toBe(AWAITS);
       expect((await flow.setQuoteState(pending.id, "odeslana", { note: "osobně" })).ok).toBe(false);
-      const edit = await jobs.updateJobQuote(pending.id, await quoteInput(pending.id, { title: "Hřídel (upravil Volný)" }));
+      const edit = await jobs.updateJobQuote(pending.id, await quoteInput(pending.id, { title: "Hřídel (upravil Vzorný)" }));
       expect(edit.ok, edit.error).toBe(true);
       expect(await q(pending.id)).toMatchObject({ state: "ke_schvaleni", admin_approval_required: true, approved_by: null });
       // DB pojistka (server s autorem): ani přímý zápis „odesláno" neprojde
@@ -1051,7 +1051,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       expect(await q(freeQuote.id)).toMatchObject({ state: "ke_schvaleni", admin_approval_required: true });
       // … a když ji pak upraví zase autor bez schvalování, převezme ji (schválení podle autora)
       as("free");
-      expect((await jobs.updateJobQuote(freeQuote.id, await quoteInput(freeQuote.id, { title: "Hřídel (zase Volný)" }))).ok).toBe(true);
+      expect((await jobs.updateJobQuote(freeQuote.id, await quoteInput(freeQuote.id, { title: "Hřídel (zase Vzorný)" }))).ok).toBe(true);
       expect(await q(freeQuote.id)).toMatchObject({ state: "rozpracovana", admin_approval_required: false });
     }, 120_000);
 
@@ -1178,7 +1178,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
     }, 60_000);
 
     // ── 31. 10.: schvalovatel nabídek ostatních (profiles.can_approve_quotes) ──
-    it("schvalovatel (Volný) dostane upozornění, vidí nabídku Šponera v „Ke schválení“, schválí ji; Šponer ji pak odešle zákazníkovi; razítko nese schvalovatele", async () => {
+    it("schvalovatel (Vzorný) dostane upozornění, vidí nabídku Špejbla v „Ke schválení“, schválí ji; Špejbl ji pak odešle zákazníkovi; razítko nese schvalovatele", async () => {
       const queries = await import("@/lib/data/queries");
       const data = await import("@/lib/data/jobs");
       const jobId = await newJob();
@@ -1197,7 +1197,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       const msg = await (await fetch(`${api}/messages/latest?to=${encodeURIComponent(who.users.approver.email)}&wait=3000`)).json();
       expect(String(msg.subject)).toContain(`Ke schválení: nabídka ${sq.number}`);
 
-      // Šponer sám neschválí (nemá právo), ani neodešle
+      // Špejbl sám neschválí (nemá právo), ani neodešle
       expect((await flow.setQuoteState(sq.id, "schvalena")).error).toBe(QUOTE_ADMIN_ONLY);
       expect((await jobs.approveJobQuote(sq.id)).error).toBe("K této akci nemáš oprávnění.");
       expect((await jobs.markJobQuoteSent(sq.id)).error).toBe(AWAITS);
@@ -1205,7 +1205,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       as("worker");
       expect((await flow.setQuoteState(sq.id, "schvalena")).error).toBe(QUOTE_ADMIN_ONLY);
 
-      // Volný: „Ke schválení" (jen cizí nabídky se schvalováním), odznak, pak Schválit
+      // Vzorný: „Ke schválení" (jen cizí nabídky se schvalováním), odznak, pak Schválit
       as("approver");
       const pending = await queries.listPendingQuoteApprovals();
       expect(pending.find((p) => p.quoteId === sq.id)).toMatchObject({ number: sq.number, authorName: who.users.needy.fullName });
@@ -1223,7 +1223,7 @@ describe.skipIf(!ENABLED)("#25 schvalování nabídek super adminem ↔ lokáln�
       expect(job?.quotes.find((x) => x.id === sq.id)?.approvedBy?.name).toBe(who.users.approver.fullName);
       expect((await queries.listPendingQuoteApprovals()).some((p) => p.quoteId === sq.id)).toBe(false);
 
-      // Šponer (autor) teď odešle: vystaví PDF a pošle ho zákazníkovi
+      // Špejbl (autor) teď odešle: vystaví PDF a pošle ho zákazníkovi
       as("needy");
       const pdf = await docs.generateJobDocument(jobId, "nabidka", { quoteId: sq.id });
       expect(pdf.ok, pdf.error).toBe(true);

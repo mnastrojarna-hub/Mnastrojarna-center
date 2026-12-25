@@ -44,7 +44,7 @@ function job(stage) {
   const number = `Z-E2E46-${TAG}-${seq}`;
   const id = one(`insert into orders (number, title, status, source, owner_id, created_by, customer_id, inquiry_date, customer_order_number, order_date)
     values (${lit(number)}, ${lit(`${P}Zakázka ${seq}`)}, 'poptavka', 'manual', ${lit(OWNER)}, ${lit(OWNER)}, ${lit(CUST)}, app_today() - 10, ${lit(`PO-${TAG}-${seq}`)}, app_today() - 5) returning id`);
-  sql(`insert into order_items (order_id, position, drawing_number, name, quantity, unit) values (${lit(id)}, 0, 'F0N603W88', 'Příruba', 10, 'ks')`);
+  sql(`insert into order_items (order_id, position, drawing_number, name, quantity, unit) values (${lit(id)}, 0, 'X0N900W88', 'Příruba', 10, 'ks')`);
   sql(`update orders set status = ${lit(stage)} where id = ${lit(id)}`);
   return { id, number };
 }

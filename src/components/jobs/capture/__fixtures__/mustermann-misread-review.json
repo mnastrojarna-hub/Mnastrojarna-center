@@ -19,7 +19,7 @@
      "d2"
     ],
     "primaryDocId": null,
-    "label": "HOFMEISTER s.r.o.",
+    "label": "MUSTERMANN s.r.o.",
     "autoReason": null,
     "model": {
      "captureId": "adcc9b53-7724-47eb-b49e-dc44a4fc3193",
@@ -30,19 +30,19 @@
      "chipExact": true,
      "documentNumber": "",
      "confidence": 0.9,
-     "summary": "Poptávka na 2 díly z POM dle výkresů A290-7904-Y832 (8 ks) a A290-7904-Y823 (4 ks).",
+     "summary": "Poptávka na 2 díly z POM dle výkresů X900-1234-Y832 (8 ks) a X900-1234-Y823 (4 ks).",
      "needsClarification": [],
      "docCustomer": {
       "dic": "",
       "ico": "",
       "zip": "",
       "city": "",
-      "name": "HOFMEISTER s.r.o.",
-      "email": "petr.fous@hofmeister-mw936dxj-4.test",
+      "name": "MUSTERMANN s.r.o.",
+      "email": "petr.nikdo@mustermann-mw936dxj-4.test",
       "phone": "",
       "street": "",
       "country": "CZ",
-      "contactPerson": "Petr Fous"
+      "contactPerson": "Petr Nikdo"
      },
      "docSupplier": {
       "name": "",
@@ -58,7 +58,7 @@
      },
      "customerMatch": {
       "id": "efc8781a-ce7b-40f9-af40-09a6479fb146",
-      "name": "HOFMEISTER mw936dxj-4 s.r.o.",
+      "name": "MUSTERMANN mw936dxj-4 s.r.o.",
       "reason": "odesílatel e-mailu",
       "score": 95
      },
@@ -70,19 +70,19 @@
        "mode": "existing",
        "jobId": "c3fd336c-5ae5-4c9b-a1fa-4e3a68750017",
        "number": "Z-2026-8374",
-       "title": "klamp-delaí A290-7904-Y832 + 1 další",
+       "title": "drzak-pokusí X900-1234-Y832 + 1 další",
        "customerId": "bfcbb4f4-d7e1-4ff6-b0b4-5b99c2307a50",
-       "customerName": "HOFMEISTER mw936dxj-3 s.r.o.",
+       "customerName": "MUSTERMANN mw936dxj-3 s.r.o.",
        "supplierId": null,
        "supplierName": null,
        "stage": "poptavka",
-       "reason": "stejný výkres A290-7904-Y832",
+       "reason": "stejný výkres X900-1234-Y832",
        "score": 50,
        "existing": {
-        "title": "klamp-delaí A290-7904-Y832 + 1 další",
+        "title": "drzak-pokusí X900-1234-Y832 + 1 další",
         "inquiryDate": "2026-11-09",
-        "customerContact": "Petr Fous",
-        "customerContactEmail": "petr.fous@hofmeister-mw936dxj-3.test",
+        "customerContact": "Petr Nikdo",
+        "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-3.test",
         "currency": "CZK"
        },
        "proposed": {},
@@ -98,22 +98,22 @@
        "mode": "existing",
        "jobId": "bff0c8de-2250-4e8f-9c7e-11239222d05f",
        "number": "Z-HG-mw936dxj",
-       "title": "klamp — jiná",
+       "title": "drzak — jiná",
        "customerId": "bfcbb4f4-d7e1-4ff6-b0b4-5b99c2307a50",
-       "customerName": "HOFMEISTER mw936dxj-3 s.r.o.",
+       "customerName": "MUSTERMANN mw936dxj-3 s.r.o.",
        "supplierId": null,
        "supplierName": null,
        "stage": "dokonceno",
-       "reason": "stejný výkres A290-7904-Y832",
+       "reason": "stejný výkres X900-1234-Y832",
        "score": 50,
        "existing": {
-        "title": "klamp — jiná",
+        "title": "drzak — jiná",
         "inquiryDate": "2026-02-01",
         "currency": "CZK"
        },
        "proposed": {
-        "customerContact": "Petr Fous",
-        "customerContactEmail": "petr.fous@hofmeister-mw936dxj-4.test"
+        "customerContact": "Petr Nikdo",
+        "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-4.test"
        },
        "conflicts": {
         "inquiryDate": "2026-11-09"
@@ -121,7 +121,7 @@
        "newItems": [
         {
          "key": "ai-0",
-         "drawingNumber": "A290-7904-Y823",
+         "drawingNumber": "X900-1234-Y823",
          "revision": "",
          "name": "",
          "material": "POM",
@@ -137,8 +137,8 @@
        "merges": [
         {
          "itemId": "d5e97455-91d8-43fe-ba8d-500b3efadfec",
-         "label": "A290-7904-Y832 klamp",
-         "drawingNumber": "A290-7904-Y832",
+         "label": "X900-1234-Y832 drzak",
+         "drawingNumber": "X900-1234-Y832",
          "patch": {
           "material": "POM"
          },
@@ -154,19 +154,19 @@
        "mode": "existing",
        "jobId": "e9bfe49e-896a-4f3d-a1a5-f2a7c60c64ef",
        "number": "Z-2026-8373",
-       "title": "klamp-delaí A290-7904-Y832 + 1 další",
+       "title": "drzak-pokusí X900-1234-Y832 + 1 další",
        "customerId": "ca1d2e48-70d6-499b-97f8-01b7f7121092",
-       "customerName": "HOFMEISTER mw936dxj-2 s.r.o.",
+       "customerName": "MUSTERMANN mw936dxj-2 s.r.o.",
        "supplierId": null,
        "supplierName": null,
        "stage": "poptavka",
-       "reason": "stejný výkres A290-7904-Y832",
+       "reason": "stejný výkres X900-1234-Y832",
        "score": 50,
        "existing": {
-        "title": "klamp-delaí A290-7904-Y832 + 1 další",
+        "title": "drzak-pokusí X900-1234-Y832 + 1 další",
         "inquiryDate": "2026-11-09",
-        "customerContact": "Petr Fous",
-        "customerContactEmail": "petr.fous@hofmeister-mw936dxj-2.test",
+        "customerContact": "Petr Nikdo",
+        "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-2.test",
         "currency": "CZK"
        },
        "proposed": {},
@@ -182,22 +182,22 @@
        "mode": "existing",
        "jobId": "ba8cbbd9-f29b-4d8b-9775-1cddf9405259",
        "number": "Z-HF-mw936dxj",
-       "title": "klamp — starší",
+       "title": "drzak — starší",
        "customerId": "ca1d2e48-70d6-499b-97f8-01b7f7121092",
-       "customerName": "HOFMEISTER mw936dxj-2 s.r.o.",
+       "customerName": "MUSTERMANN mw936dxj-2 s.r.o.",
        "supplierId": null,
        "supplierName": null,
        "stage": "objednavka",
-       "reason": "stejný výkres A290-7904-Y832",
+       "reason": "stejný výkres X900-1234-Y832",
        "score": 50,
        "existing": {
-        "title": "klamp — starší",
+        "title": "drzak — starší",
         "inquiryDate": "2026-03-01",
         "currency": "CZK"
        },
        "proposed": {
-        "customerContact": "Petr Fous",
-        "customerContactEmail": "petr.fous@hofmeister-mw936dxj-4.test"
+        "customerContact": "Petr Nikdo",
+        "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-4.test"
        },
        "conflicts": {
         "inquiryDate": "2026-11-09"
@@ -205,7 +205,7 @@
        "newItems": [
         {
          "key": "ai-0",
-         "drawingNumber": "A290-7904-Y823",
+         "drawingNumber": "X900-1234-Y823",
          "revision": "",
          "name": "",
          "material": "POM",
@@ -221,8 +221,8 @@
        "merges": [
         {
          "itemId": "75198568-1b99-421b-bf58-e1a0ed95271b",
-         "label": "A290-7904-Y832 klamp",
-         "drawingNumber": "A290-7904-Y832",
+         "label": "X900-1234-Y832 drzak",
+         "drawingNumber": "X900-1234-Y832",
          "patch": {
           "material": "POM"
          },
@@ -238,19 +238,19 @@
        "mode": "existing",
        "jobId": "a0d394e9-af7f-45cd-a020-0162ae65d2af",
        "number": "Z-2026-8372",
-       "title": "klamp-delaí A290-7904-Y832 + 1 další",
+       "title": "drzak-pokusí X900-1234-Y832 + 1 další",
        "customerId": "3faff922-3c97-46a2-8bf5-71add7a4486d",
-       "customerName": "HOFMEISTER mw936dxj-1 s.r.o.",
+       "customerName": "MUSTERMANN mw936dxj-1 s.r.o.",
        "supplierId": null,
        "supplierName": null,
        "stage": "poptavka",
-       "reason": "stejný výkres A290-7904-Y832",
+       "reason": "stejný výkres X900-1234-Y832",
        "score": 50,
        "existing": {
-        "title": "klamp-delaí A290-7904-Y832 + 1 další",
+        "title": "drzak-pokusí X900-1234-Y832 + 1 další",
         "inquiryDate": "2026-11-09",
-        "customerContact": "Petr Fous",
-        "customerContactEmail": "petr.fous@hofmeister-mw936dxj-1.test",
+        "customerContact": "Petr Nikdo",
+        "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-1.test",
         "currency": "CZK"
        },
        "proposed": {},
@@ -276,18 +276,18 @@
        "score": null,
        "existing": {},
        "proposed": {
-        "title": "klamp-delaí A290-7904-Y832 + 1 další",
+        "title": "drzak-pokusí X900-1234-Y832 + 1 další",
         "inquiryDate": "2026-11-09",
-        "customerContact": "Petr Fous",
-        "customerContactEmail": "petr.fous@hofmeister-mw936dxj-4.test"
+        "customerContact": "Petr Nikdo",
+        "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-4.test"
        },
        "conflicts": {},
        "newItems": [
         {
          "key": "ai-0",
-         "drawingNumber": "A290-7904-Y832",
+         "drawingNumber": "X900-1234-Y832",
          "revision": "",
-         "name": "klamp-delaí",
+         "name": "drzak-pokusí",
          "material": "POM",
          "quantity": "8",
          "unit": "ks",
@@ -299,7 +299,7 @@
         },
         {
          "key": "ai-1",
-         "drawingNumber": "A290-7904-Y823",
+         "drawingNumber": "X900-1234-Y823",
          "revision": "",
          "name": "",
          "material": "POM",
@@ -328,24 +328,24 @@
       "customer": {
        "mode": "existing",
        "id": "efc8781a-ce7b-40f9-af40-09a6479fb146",
-       "name": "HOFMEISTER mw936dxj-4 s.r.o.",
+       "name": "MUSTERMANN mw936dxj-4 s.r.o.",
        "reason": "odesílatel e-mailu"
       },
       "supplier": {
        "mode": "none"
       },
       "fields": {
-       "title": "klamp-delaí A290-7904-Y832 + 1 další",
+       "title": "drzak-pokusí X900-1234-Y832 + 1 další",
        "inquiryDate": "2026-11-09",
-       "customerContact": "Petr Fous",
-       "customerContactEmail": "petr.fous@hofmeister-mw936dxj-4.test"
+       "customerContact": "Petr Nikdo",
+       "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-4.test"
       },
       "items": [
        {
         "key": "ai-0",
-        "drawingNumber": "A290-7904-Y832",
+        "drawingNumber": "X900-1234-Y832",
         "revision": "",
-        "name": "klamp-delaí",
+        "name": "drzak-pokusí",
         "material": "POM",
         "quantity": "8",
         "unit": "ks",
@@ -357,7 +357,7 @@
        },
        {
         "key": "ai-1",
-        "drawingNumber": "A290-7904-Y823",
+        "drawingNumber": "X900-1234-Y823",
         "revision": "",
         "name": "",
         "material": "POM",
@@ -402,7 +402,7 @@
      "ai-0": [
       {
        "docId": "d1",
-       "label": "název z výkresu A290-7904-Y832"
+       "label": "název z výkresu X900-1234-Y832"
       }
      ]
     },
@@ -413,8 +413,8 @@
         "mode": "item",
         "itemId": "94b95d8a-c7f5-494c-96fd-e836ef0a24a8"
        },
-       "label": "A290-7904-Y832 klamp-delaí",
-       "drawingNumber": "A290-7904-Y832",
+       "label": "X900-1234-Y832 drzak-pokusí",
+       "drawingNumber": "X900-1234-Y832",
        "revision": ""
       },
       {
@@ -422,8 +422,8 @@
         "mode": "item",
         "itemId": "40c09b33-04d3-4e3c-b2ce-cc8562a8e953"
        },
-       "label": "A290-7904-Y823 klamp-delaí",
-       "drawingNumber": "A290-7904-Y823",
+       "label": "X900-1234-Y823 drzak-pokusí",
+       "drawingNumber": "X900-1234-Y823",
        "revision": ""
       },
       {
@@ -449,8 +449,8 @@
         "mode": "item",
         "itemId": "d5e97455-91d8-43fe-ba8d-500b3efadfec"
        },
-       "label": "A290-7904-Y832 klamp",
-       "drawingNumber": "A290-7904-Y832",
+       "label": "X900-1234-Y832 drzak",
+       "drawingNumber": "X900-1234-Y832",
        "revision": ""
       },
       {
@@ -458,8 +458,8 @@
         "mode": "docItem",
         "itemKey": "ai-0"
        },
-       "label": "A290-7904-Y823 (nová)",
-       "drawingNumber": "A290-7904-Y823",
+       "label": "X900-1234-Y823 (nová)",
+       "drawingNumber": "X900-1234-Y823",
        "revision": ""
       },
       {
@@ -485,8 +485,8 @@
         "mode": "item",
         "itemId": "c0e3d32f-c4a3-4f1c-9018-dcbab5d1ad39"
        },
-       "label": "A290-7904-Y832 klamp-delaí",
-       "drawingNumber": "A290-7904-Y832",
+       "label": "X900-1234-Y832 drzak-pokusí",
+       "drawingNumber": "X900-1234-Y832",
        "revision": ""
       },
       {
@@ -494,8 +494,8 @@
         "mode": "item",
         "itemId": "e76f9cfc-1fad-4c52-adce-4ac73d0ee44d"
        },
-       "label": "A290-7904-Y823 klamp-delaí",
-       "drawingNumber": "A290-7904-Y823",
+       "label": "X900-1234-Y823 drzak-pokusí",
+       "drawingNumber": "X900-1234-Y823",
        "revision": ""
       },
       {
@@ -521,8 +521,8 @@
         "mode": "item",
         "itemId": "75198568-1b99-421b-bf58-e1a0ed95271b"
        },
-       "label": "A290-7904-Y832 klamp",
-       "drawingNumber": "A290-7904-Y832",
+       "label": "X900-1234-Y832 drzak",
+       "drawingNumber": "X900-1234-Y832",
        "revision": ""
       },
       {
@@ -530,8 +530,8 @@
         "mode": "docItem",
         "itemKey": "ai-0"
        },
-       "label": "A290-7904-Y823 (nová)",
-       "drawingNumber": "A290-7904-Y823",
+       "label": "X900-1234-Y823 (nová)",
+       "drawingNumber": "X900-1234-Y823",
        "revision": ""
       },
       {
@@ -557,8 +557,8 @@
         "mode": "item",
         "itemId": "dd67dadc-a205-4e3e-899d-05df24f98d27"
        },
-       "label": "A290-7904-Y832 klamp-delaí",
-       "drawingNumber": "A290-7904-Y832",
+       "label": "X900-1234-Y832 drzak-pokusí",
+       "drawingNumber": "X900-1234-Y832",
        "revision": ""
       },
       {
@@ -566,8 +566,8 @@
         "mode": "item",
         "itemId": "b9255230-1723-4412-bde6-4ef0645386f0"
        },
-       "label": "A290-7904-Y823 klamp-delaí",
-       "drawingNumber": "A290-7904-Y823",
+       "label": "X900-1234-Y823 drzak-pokusí",
+       "drawingNumber": "X900-1234-Y823",
        "revision": ""
       },
       {
@@ -593,8 +593,8 @@
         "mode": "docItem",
         "itemKey": "ai-0"
        },
-       "label": "A290-7904-Y832 klamp-delaí (nová)",
-       "drawingNumber": "A290-7904-Y832",
+       "label": "X900-1234-Y832 drzak-pokusí (nová)",
+       "drawingNumber": "X900-1234-Y832",
        "revision": ""
       },
       {
@@ -602,8 +602,8 @@
         "mode": "docItem",
         "itemKey": "ai-1"
        },
-       "label": "A290-7904-Y823 (nová)",
-       "drawingNumber": "A290-7904-Y823",
+       "label": "X900-1234-Y823 (nová)",
+       "drawingNumber": "X900-1234-Y823",
        "revision": ""
       },
       {
@@ -637,8 +637,8 @@
      "notes": "",
      "scale": "1:1",
      "sheet": "List 1/1",
-     "title": "klamp-delaí",
-     "summary": "Výkres A290-7904-Y832 — klamp-delaí.",
+     "title": "drzak-pokusí",
+     "summary": "Výkres X900-1234-Y832 — drzak-pokusí.",
      "surface": "",
      "material": "PET100 (POLYPENCO)",
      "quantity": 1,
@@ -651,15 +651,15 @@
      "heatStatus": "bez",
      "drawingDate": "",
      "overallDims": [],
-     "customerName": "HOFMEISTER s.r.o.",
+     "customerName": "MUSTERMANN s.r.o.",
      "drawingNotes": [],
      "surfaceSteps": [],
-     "drawingNumber": "A290-7904-Y832",
+     "drawingNumber": "X900-1234-Y832",
      "heatTreatment": "",
      "materialGroup": "plasty",
      "surfaceStatus": "bez",
      "drawingNumbers": [
-      "A290-7904-Y832"
+      "X900-1234-Y832"
      ],
      "ourQuoteNumber": "",
      "blankDimensions": "",
@@ -675,18 +675,18 @@
      "jobId": "ba8cbbd9-f29b-4d8b-9775-1cddf9405259",
      "jobNumber": "Z-HF-mw936dxj",
      "fileId": "ecb5ab30-2c9d-47ee-8e96-66d94939cc71",
-     "what": "Výkres A290-7904-Y832",
+     "what": "Výkres X900-1234-Y832",
      "date": "9. 11. 2026"
     },
-    "archiveConflict": "Číslo A290-7904-Y832 je v archivu výkresů u jiného zákazníka.",
+    "archiveConflict": "Číslo X900-1234-Y832 je v archivu výkresů u jiného zákazníka.",
     "sources": {
      "quantity": "z textu e-mailu",
-     "title": "název z výkresu A290-7904-Y832"
+     "title": "název z výkresu X900-1234-Y832"
     },
     "initial": {
-     "drawingNumber": "A290-7904-Y832",
+     "drawingNumber": "X900-1234-Y832",
      "revision": "",
-     "title": "klamp-delaí",
+     "title": "drzak-pokusí",
      "material": "PET100 (POLYPENCO)",
      "dimensions": "80 × 40 × 12 mm",
      "generalTolerance": "",
@@ -726,8 +726,8 @@
      "notes": "",
      "scale": "1:1",
      "sheet": "List 1/1",
-     "title": "klamp-delaí",
-     "summary": "Výkres A290-7904-Y832 — klamp-delaí.",
+     "title": "drzak-pokusí",
+     "summary": "Výkres X900-1234-Y832 — drzak-pokusí.",
      "surface": "",
      "material": "PET100 (POLYPENCO)",
      "quantity": 1,
@@ -740,15 +740,15 @@
      "heatStatus": "bez",
      "drawingDate": "",
      "overallDims": [],
-     "customerName": "HOFMEISTER s.r.o.",
+     "customerName": "MUSTERMANN s.r.o.",
      "drawingNotes": [],
      "surfaceSteps": [],
-     "drawingNumber": "A290-7904-Y832",
+     "drawingNumber": "X900-1234-Y832",
      "heatTreatment": "",
      "materialGroup": "plasty",
      "surfaceStatus": "bez",
      "drawingNumbers": [
-      "A290-7904-Y832"
+      "X900-1234-Y832"
      ],
      "ourQuoteNumber": "",
      "blankDimensions": "",
@@ -766,18 +766,18 @@
      "jobId": "ba8cbbd9-f29b-4d8b-9775-1cddf9405259",
      "jobNumber": "Z-HF-mw936dxj",
      "fileId": "ecb5ab30-2c9d-47ee-8e96-66d94939cc71",
-     "what": "Výkres A290-7904-Y832",
+     "what": "Výkres X900-1234-Y832",
      "date": "9. 11. 2026"
     },
-    "archiveConflict": "Číslo A290-7904-Y832 je v archivu výkresů u jiného zákazníka.",
+    "archiveConflict": "Číslo X900-1234-Y832 je v archivu výkresů u jiného zákazníka.",
     "sources": {
      "quantity": "z textu e-mailu",
-     "title": "název z výkresu A290-7904-Y832"
+     "title": "název z výkresu X900-1234-Y832"
     },
     "initial": {
-     "drawingNumber": "A290-7904-Y832",
+     "drawingNumber": "X900-1234-Y832",
      "revision": "",
-     "title": "klamp-delaí",
+     "title": "drzak-pokusí",
      "material": "PET100 (POLYPENCO)",
      "dimensions": "80 × 40 × 12 mm",
      "generalTolerance": "",
@@ -827,7 +827,7 @@
       "label": "Vyřadit duplicitu"
      }
     ],
-    "message": "Výkres A290-7904-Y832 je v dávce dvakrát. Jsou-li to různé výkresy (podobná čísla), oprav číslo na kartě výkresu — uloží se oba.",
+    "message": "Výkres X900-1234-Y832 je v dávce dvakrát. Jsou-li to různé výkresy (podobná čísla), oprav číslo na kartě výkresu — uloží se oba.",
     "groupKey": null,
     "severity": "warn"
    },
@@ -839,7 +839,7 @@
      "d1"
     ],
     "groupKey": "g1",
-    "message": "Materiál se liší: POM (z textu e-mailu) × PET100 (POLYPENCO) (z výkresu A290-7904-Y832) — u položky zatím platí POM. Potvrď, nebo vezmi materiál z výkresu.",
+    "message": "Materiál se liší: POM (z textu e-mailu) × PET100 (POLYPENCO) (z výkresu X900-1234-Y832) — u položky zatím platí POM. Potvrď, nebo vezmi materiál z výkresu.",
     "actions": [
      {
       "kind": "ack",
@@ -862,7 +862,7 @@
      "d2"
     ],
     "groupKey": "g1",
-    "message": "Materiál se liší: POM (z textu e-mailu) × PET100 (POLYPENCO) (z výkresu A290-7904-Y832) — u položky zatím platí POM. Potvrď, nebo vezmi materiál z výkresu.",
+    "message": "Materiál se liší: POM (z textu e-mailu) × PET100 (POLYPENCO) (z výkresu X900-1234-Y832) — u položky zatím platí POM. Potvrď, nebo vezmi materiál z výkresu.",
     "actions": [
      {
       "kind": "ack",
@@ -886,7 +886,7 @@
      "d2"
     ],
     "groupKey": "g1",
-    "message": "Platí poptávka: 8 ks (výkres 1 ks, výkres 1 ks) — A290-7904-Y832",
+    "message": "Platí poptávka: 8 ks (výkres 1 ks, výkres 1 ks) — X900-1234-Y832",
     "actions": []
    },
    {
@@ -897,7 +897,7 @@
      "d1"
     ],
     "groupKey": "g1",
-    "message": "Výkres A290-7904-Y832 je už i u zakázky Z-HF-mw936dxj (9. 11. 2026) — uloží se i sem; tam najdeš historii a poslední cenu.",
+    "message": "Výkres X900-1234-Y832 je už i u zakázky Z-HF-mw936dxj (9. 11. 2026) — uloží se i sem; tam najdeš historii a poslední cenu.",
     "actions": [],
     "links": [
      {
@@ -914,7 +914,7 @@
      "d1"
     ],
     "groupKey": "g1",
-    "message": "Číslo A290-7904-Y832 je v archivu výkresů u jiného zákazníka. K zakázce se výkres uloží, do archivu výkresů se nezapíše.",
+    "message": "Číslo X900-1234-Y832 je v archivu výkresů u jiného zákazníka. K zakázce se výkres uloží, do archivu výkresů se nezapíše.",
     "actions": []
    },
    {
@@ -925,7 +925,7 @@
      "d2"
     ],
     "groupKey": "g1",
-    "message": "Výkres A290-7904-Y832 je už i u zakázky Z-HF-mw936dxj (9. 11. 2026) — uloží se i sem; tam najdeš historii a poslední cenu.",
+    "message": "Výkres X900-1234-Y832 je už i u zakázky Z-HF-mw936dxj (9. 11. 2026) — uloží se i sem; tam najdeš historii a poslední cenu.",
     "actions": [],
     "links": [
      {
@@ -942,7 +942,7 @@
      "d2"
     ],
     "groupKey": "g1",
-    "message": "Číslo A290-7904-Y832 je v archivu výkresů u jiného zákazníka. K zakázce se výkres uloží, do archivu výkresů se nezapíše.",
+    "message": "Číslo X900-1234-Y832 je v archivu výkresů u jiného zákazníka. K zakázce se výkres uloží, do archivu výkresů se nezapíše.",
     "actions": []
    },
    {
@@ -954,14 +954,14 @@
      "d2"
     ],
     "groupKey": "g1",
-    "message": "2 výkresy jsou přečtené jako A290-7904-Y832 a míří na stejnou položku; položka A290-7904-Y823 výkres nemá. Čísla jsou si podobná — rozhodni, ke které položce „A290-7904-Y823.pdf“ patří.",
+    "message": "2 výkresy jsou přečtené jako X900-1234-Y832 a míří na stejnou položku; položka X900-1234-Y823 výkres nemá. Čísla jsou si podobná — rozhodni, ke které položce „X900-1234-Y823.pdf“ patří.",
     "actions": [
      {
       "kind": "link_item",
       "docId": "d1",
-      "value": "A290-7904-Y823",
+      "value": "X900-1234-Y823",
       "itemKey": "ai-1",
-      "label": "„A290-7904-Y823.pdf“ je A290-7904-Y823 (4 ks)"
+      "label": "„X900-1234-Y823.pdf“ je X900-1234-Y823 (4 ks)"
      },
      {
       "kind": "ack",
@@ -982,11 +982,11 @@
       "aiType": "vykres",
       "confidence": 0.9,
       "reason": "testovací roztřídění",
-      "title": "Výkres A290-7904-Y832",
-      "documentNumber": "A290-7904-Y832",
+      "title": "Výkres X900-1234-Y832",
+      "documentNumber": "X900-1234-Y832",
       "partyName": "",
       "drawingNumbers": [
-       "A290-7904-Y832"
+       "X900-1234-Y832"
       ],
       "format": null,
       "flags": [],
@@ -1002,11 +1002,11 @@
       "aiType": "vykres",
       "confidence": 0.9,
       "reason": "testovací roztřídění",
-      "title": "Výkres A290-7904-Y832",
-      "documentNumber": "A290-7904-Y832",
+      "title": "Výkres X900-1234-Y832",
+      "documentNumber": "X900-1234-Y832",
       "partyName": "",
       "drawingNumbers": [
-       "A290-7904-Y832"
+       "X900-1234-Y832"
       ],
       "format": null,
       "flags": [],
@@ -1032,24 +1032,24 @@
       "customer": {
        "mode": "existing",
        "id": "efc8781a-ce7b-40f9-af40-09a6479fb146",
-       "name": "HOFMEISTER mw936dxj-4 s.r.o.",
+       "name": "MUSTERMANN mw936dxj-4 s.r.o.",
        "reason": "odesílatel e-mailu"
       },
       "supplier": {
        "mode": "none"
       },
       "fields": {
-       "title": "klamp-delaí A290-7904-Y832 + 1 další",
+       "title": "drzak-pokusí X900-1234-Y832 + 1 další",
        "inquiryDate": "2026-11-09",
-       "customerContact": "Petr Fous",
-       "customerContactEmail": "petr.fous@hofmeister-mw936dxj-4.test"
+       "customerContact": "Petr Nikdo",
+       "customerContactEmail": "petr.nikdo@mustermann-mw936dxj-4.test"
       },
       "items": [
        {
         "key": "ai-0",
-        "drawingNumber": "A290-7904-Y832",
+        "drawingNumber": "X900-1234-Y832",
         "revision": "",
-        "name": "klamp-delaí",
+        "name": "drzak-pokusí",
         "material": "POM",
         "quantity": "8",
         "unit": "ks",
@@ -1061,7 +1061,7 @@
        },
        {
         "key": "ai-1",
-        "drawingNumber": "A290-7904-Y823",
+        "drawingNumber": "X900-1234-Y823",
         "revision": "",
         "name": "",
         "material": "POM",
@@ -1079,16 +1079,16 @@
       "docNote": ""
      },
      "customerConfirmed": false,
-     "jobDraftTitle": "klamp-delaí A290-7904-Y832 + 1 další"
+     "jobDraftTitle": "drzak-pokusí X900-1234-Y832 + 1 další"
     }
    ],
    "docs": {
     "d1": {
      "kind": "drawing",
      "state": {
-      "drawingNumber": "A290-7904-Y832",
+      "drawingNumber": "X900-1234-Y832",
       "revision": "",
-      "title": "klamp-delaí",
+      "title": "drzak-pokusí",
       "material": "PET100 (POLYPENCO)",
       "dimensions": "80 × 40 × 12 mm",
       "generalTolerance": "",
@@ -1121,9 +1121,9 @@
     "d2": {
      "kind": "drawing",
      "state": {
-      "drawingNumber": "A290-7904-Y832",
+      "drawingNumber": "X900-1234-Y832",
       "revision": "",
-      "title": "klamp-delaí",
+      "title": "drzak-pokusí",
       "material": "PET100 (POLYPENCO)",
       "dimensions": "80 × 40 × 12 mm",
       "generalTolerance": "",
@@ -1168,8 +1168,8 @@
   "fixedJobNumber": null,
   "files": [
    {
-    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/04b89d66-6790-4da3-987f-e87345d92e65-A290-7904-Y823__vykres-gh1c.pdf",
-    "filename": "A290-7904-Y823__vykres-gh1c.pdf",
+    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/04b89d66-6790-4da3-987f-e87345d92e65-X900-1234-Y823__vykres-gh1c.pdf",
+    "filename": "X900-1234-Y823__vykres-gh1c.pdf",
     "mimeType": "application/pdf",
     "size": 597,
     "id": "f1",
@@ -1184,8 +1184,8 @@
     "sha256": "41e3e64c08090ded0a611b5a99701d0bdbd1d970671480c49454dfd298b6c526"
    },
    {
-    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/8881dcc5-f793-4fac-a507-fc1e27341c24-A290-7904-Y832__vykres-gh1a.pdf",
-    "filename": "A290-7904-Y832__vykres-gh1a.pdf",
+    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/8881dcc5-f793-4fac-a507-fc1e27341c24-X900-1234-Y832__vykres-gh1a.pdf",
+    "filename": "X900-1234-Y832__vykres-gh1a.pdf",
     "mimeType": "application/pdf",
     "size": 597,
     "id": "f2",
@@ -1206,7 +1206,7 @@
     "fileId": "f1",
     "page": 1,
     "source": "pdf_page",
-    "label": "A290-7904-Y823__vykres-gh1c.pdf",
+    "label": "X900-1234-Y823__vykres-gh1c.pdf",
     "aiLabel": "",
     "duplicateOf": null
    },
@@ -1215,7 +1215,7 @@
     "fileId": "f2",
     "page": 1,
     "source": "pdf_page",
-    "label": "A290-7904-Y832__vykres-gh1a.pdf",
+    "label": "X900-1234-Y832__vykres-gh1a.pdf",
     "aiLabel": "",
     "duplicateOf": null
    }
@@ -1223,22 +1223,22 @@
   "previews": [
    {
     "fileId": "f1",
-    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/04b89d66-6790-4da3-987f-e87345d92e65-A290-7904-Y823__vykres-gh1c.pdf",
-    "filename": "A290-7904-Y823__vykres-gh1c.pdf",
+    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/04b89d66-6790-4da3-987f-e87345d92e65-X900-1234-Y823__vykres-gh1c.pdf",
+    "filename": "X900-1234-Y823__vykres-gh1c.pdf",
     "mimeType": "application/pdf",
     "size": 597,
-    "url": "http://localhost:54321/storage/v1/object/sign/job-files/capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/04b89d66-6790-4da3-987f-e87345d92e65-A290-7904-Y823__vykres-gh1c.pdf?token=eyJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJqb2ItZmlsZXMvY2FwdHVyZS81ZmYzZTNhNS0yOWQ0LTRlYmEtODQ1ZC03NWIyZmI4YzUwNDEvMDRiODlkNjYtNjc5MC00ZGEzLTk4N2YtZTg3MzQ1ZDkyZTY1LUEyOTAtNzkwNC1ZODIzX192eWtyZXMtZ2gxYy5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk0MjE4MTgxLCJleHAiOjE3OTQyMjE3ODF9.I2ZvHqgry5l6tlNSJrOtM2_5B5w1EaZ-J2g2Al0ltL4",
+    "url": "http://localhost:54321/storage/v1/object/sign/job-files/capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/04b89d66-6790-4da3-987f-e87345d92e65-X900-1234-Y823__vykres-gh1c.pdf?token=eyJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJqb2ItZmlsZXMvY2FwdHVyZS81ZmYzZTNhNS0yOWQ0LTRlYmEtODQ1ZC03NWIyZmI4YzUwNDEvMDRiODlkNjYtNjc5MC00ZGEzLTk4N2YtZTg3MzQ1ZDkyZTY1LVg5MDAtMTIzNC1ZODIzX192eWtyZXMtZ2gxYy5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk0MjE4MTgxLCJleHAiOjE3OTQyMjE3ODF9.a2vdIoB7UuOf3VAMt4ZLWBRxxP-gjTHdwinOe5YcN6E",
     "sortUrl": null,
     "pageCount": 1,
     "format": null
    },
    {
     "fileId": "f2",
-    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/8881dcc5-f793-4fac-a507-fc1e27341c24-A290-7904-Y832__vykres-gh1a.pdf",
-    "filename": "A290-7904-Y832__vykres-gh1a.pdf",
+    "path": "capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/8881dcc5-f793-4fac-a507-fc1e27341c24-X900-1234-Y832__vykres-gh1a.pdf",
+    "filename": "X900-1234-Y832__vykres-gh1a.pdf",
     "mimeType": "application/pdf",
     "size": 597,
-    "url": "http://localhost:54321/storage/v1/object/sign/job-files/capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/8881dcc5-f793-4fac-a507-fc1e27341c24-A290-7904-Y832__vykres-gh1a.pdf?token=eyJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJqb2ItZmlsZXMvY2FwdHVyZS81ZmYzZTNhNS0yOWQ0LTRlYmEtODQ1ZC03NWIyZmI4YzUwNDEvODg4MWRjYzUtZjc5My00ZmFjLWE1MDctZmMxZTI3MzQxYzI0LUEyOTAtNzkwNC1ZODMyX192eWtyZXMtZ2gxYS5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk0MjE4MTgxLCJleHAiOjE3OTQyMjE3ODF9.1BPfyfvHamuVeWZ5CqGTE2HIoJ5BPY6KCenVh2nd_f8",
+    "url": "http://localhost:54321/storage/v1/object/sign/job-files/capture/5ff3e3a5-29d4-4eba-845d-75b2fb8c5041/8881dcc5-f793-4fac-a507-fc1e27341c24-X900-1234-Y832__vykres-gh1a.pdf?token=eyJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJqb2ItZmlsZXMvY2FwdHVyZS81ZmYzZTNhNS0yOWQ0LTRlYmEtODQ1ZC03NWIyZmI4YzUwNDEvODg4MWRjYzUtZjc5My00ZmFjLWE1MDctZmMxZTI3MzQxYzI0LVg5MDAtMTIzNC1ZODMyX192eWtyZXMtZ2gxYS5wZGYiLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk0MjE4MTgxLCJleHAiOjE3OTQyMjE3ODF9.bl8FgYX4FfphdBOJCXmrcPjtlh-q6HJKeUATAE2I5bY",
     "sortUrl": null,
     "pageCount": 1,
     "format": null
@@ -1255,11 +1255,11 @@
      "aiType": "vykres",
      "confidence": 0.9,
      "reason": "testovací roztřídění",
-     "title": "Výkres A290-7904-Y832",
-     "documentNumber": "A290-7904-Y832",
+     "title": "Výkres X900-1234-Y832",
+     "documentNumber": "X900-1234-Y832",
      "partyName": "",
      "drawingNumbers": [
-      "A290-7904-Y832"
+      "X900-1234-Y832"
      ],
      "format": null,
      "flags": [],
@@ -1275,11 +1275,11 @@
      "aiType": "vykres",
      "confidence": 0.9,
      "reason": "testovací roztřídění",
-     "title": "Výkres A290-7904-Y832",
-     "documentNumber": "A290-7904-Y832",
+     "title": "Výkres X900-1234-Y832",
+     "documentNumber": "X900-1234-Y832",
      "partyName": "",
      "drawingNumbers": [
-      "A290-7904-Y832"
+      "X900-1234-Y832"
      ],
      "format": null,
      "flags": [],
@@ -1299,7 +1299,7 @@
      "d1"
     ],
     "groupKey": null,
-    "message": "Výkres A290-7904-Y832 je v dávce dvakrát.",
+    "message": "Výkres X900-1234-Y832 je v dávce dvakrát.",
     "actions": [
      {
       "kind": "exclude_doc",

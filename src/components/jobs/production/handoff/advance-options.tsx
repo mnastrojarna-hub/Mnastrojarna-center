@@ -40,7 +40,7 @@ function RadioCard({ on, onPick, icon: Icon, title, sub, testId }: {
   );
 }
 
-/** Text připraveného dalšího kroku: „Tepelné zpracování · TepKal · mezitermín 19. 11.". */
+/** Text připraveného dalšího kroku: „Tepelné zpracování · TepVzor · mezitermín 19. 11.". */
 export function nextStepText(state: HandoffState, label: string | undefined): string | null {
   const s = state.steps[0];
   if (!s) return null;

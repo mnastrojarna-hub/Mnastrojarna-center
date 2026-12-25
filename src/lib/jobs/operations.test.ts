@@ -19,7 +19,7 @@ describe("výrobní operace", () => {
     expect(nextOperationStatus("hotovo")).toBeNull();
   });
   it("popisek místa výroby", () => {
-    expect(productionLabel("tepelne_zpracovani", "TepKal s.r.o.")).toBe("Tepelné zpracování · TepKal s.r.o.");
+    expect(productionLabel("tepelne_zpracovani", "TepVzor s.r.o.")).toBe("Tepelné zpracování · TepVzor s.r.o.");
     expect(productionLabel("brouseni", "U nás")).toBe("Broušení · U nás");
     expect(productionLabel("hotovo", null)).toBe("Výroba hotová");
     expect(productionLabel(null, null)).toBeNull();
@@ -28,7 +28,7 @@ describe("výrobní operace", () => {
     expect(OPERATION_KIND_ORDER[0]).toBe("vyroba");
     expect(OPERATION_KINDS.vyroba).toMatchObject({ label: "Výroba", dot: "bg-rose-500" });
     expect(OPERATION_TEMPLATES.find((t) => t.key === "vyroba_kaleni")?.kinds).toEqual(["vyroba", "tepelne_zpracovani", "vyroba"]);
-    expect(productionLabel("vyroba", "Frézy Novák")).toBe("Výroba · Frézy Novák");
+    expect(productionLabel("vyroba", "Frézy Fikták")).toBe("Výroba · Frézy Fikták");
     expect(Object.keys(DEADLINE_STATE_META).sort()).toEqual(["dohodnuto", "odhad", "plan", "potvrzeno", "pozadovano", "zmena_ceka"]);
     expect(DEADLINE_STATE_META.potvrzeno.tone).toBe("green");
     expect(DEADLINE_STATE_META.pozadovano.tone).toBe("amber");

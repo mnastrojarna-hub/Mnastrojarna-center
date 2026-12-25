@@ -1,12 +1,12 @@
 // Realistický výkres zákazníka, kde v razítku NENÍ zákazník zakázky z CRM (výkres kreslil koncový zákazník /
 // OEM / konstrukční kancelář) — korpus pro anonymizaci (vitest i E2E 42). Čistý JS (pdf-lib), bez TS.
 //
-// Strana 1 (A3 na šířku): rám, díl s kótami, razítko s firmou „BRISK Tábor a.s." (jiná než zákazník v CRM),
-// název firmy převedený na KŘIVKY („KOVOTEX" z čar — export SHX / text na křivky), firma ve fontu Type3 se
-// standardními názvy glyfů („HYDROTEK s.r.o." — text jde přečíst) a ve fontu Type3 BEZ použitelného
+// Strana 1 (A3 na šířku): rám, díl s kótami, razítko s firmou „MUSTR Tábor a.s." (jiná než zákazník v CRM),
+// název firmy převedený na KŘIVKY („KOVOFIK" z čar — export SHX / text na křivky), firma ve fontu Type3 se
+// standardními názvy glyfů („HYDROFIK s.r.o." — text jde přečíst) a ve fontu Type3 BEZ použitelného
 // kódování („ALFAPLAST" — textová vrstva je nečitelná), ochranná doložka v rámu, natočený text „Property of"
 // podél levého okraje, naše firma (Mnástrojárna) v poznámce — zůstává.
-// Strana 2 (pokračovací list): jen holé „BRISK" v rohu rámu a „BRISK Tabor" rozsypané po znacích.
+// Strana 2 (pokračovací list): jen holé „MUSTR" v rohu rámu a „MUSTR Tabor" rozsypané po znacích.
 //
 // Vrací bajty a polohy (body, počátek vlevo nahoře) všeho, co se musí smazat (`gone`) a co musí zůstat (`kept`).
 
@@ -93,7 +93,7 @@ export async function buildForeignCompanyPdf(opts = {}) {
   const stamp = opts.stamp ?? "A1";
   const dn = opts.drawingNumber ?? `BT-4711-${stamp}`;
   const doc = await PDFDocument.create();
-  doc.setAuthor("BRISK Tabor a.s."); doc.setTitle(`Priruba ${dn}`); doc.setProducer("AutoCAD 2024 - English");
+  doc.setAuthor("MUSTR Tabor a.s."); doc.setTitle(`Priruba ${dn}`); doc.setProducer("AutoCAD 2024 - English");
   const helv = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const gone = [];
@@ -120,10 +120,10 @@ export async function buildForeignCompanyPdf(opts = {}) {
   for (const yy of [tby + 40, tby + 80, tby + 120]) p1.drawLine({ start: { x: tbx, y: yy }, end: { x: tbx + tbw, y: yy }, thickness: 0.6 });
   for (const xx of [tbx + 180, tbx + 360]) p1.drawLine({ start: { x: xx, y: tby }, end: { x: xx, y: tby + tbh }, thickness: 0.6 });
   // horní řádek razítka: tři firmy (text, křivky, Type3 čitelný) + Type3 nečitelný pod nimi
-  gone.push({ page: 1, label: "firma v razítku (text, jiná než CRM)", box: text(p1, "BRISK Tábor a.s.", tbx + 8, tby + 150, 14, bold) });
-  gone.push({ page: 1, label: "firma jako křivky", box: strokeText(p1, "KOVOTEX", tbx + 190, tby + 143, 18) });
-  const t3std = type3Font(doc, "HYDROTEK S.R.O", "standard");
-  gone.push({ page: 1, label: "firma ve fontu Type3", box: type3Text(p1, t3std, "T3a", "HYDROTEK S.R.O.", tbx + 370, tby + 146, 11) });
+  gone.push({ page: 1, label: "firma v razítku (text, jiná než CRM)", box: text(p1, "MUSTR Tábor a.s.", tbx + 8, tby + 150, 14, bold) });
+  gone.push({ page: 1, label: "firma jako křivky", box: strokeText(p1, "KOVOFIK", tbx + 190, tby + 143, 18) });
+  const t3std = type3Font(doc, "HYDROFIK S.R.O", "standard");
+  gone.push({ page: 1, label: "firma ve fontu Type3", box: type3Text(p1, t3std, "T3a", "HYDROFIK S.R.O.", tbx + 370, tby + 146, 11) });
   const t3opaque = type3Font(doc, "ALFAPLST", "opaque");
   gone.push({ page: 1, label: "firma ve fontu Type3 bez Unicode", box: type3Text(p1, t3opaque, "T3b", "ALFAPLAST", tbx + 370, tby + 126, 9) });
   // popisky + hodnoty
@@ -136,10 +136,10 @@ export async function buildForeignCompanyPdf(opts = {}) {
   text(p1, "Cislo vykresu:", tbx + 6, tby + 26, 7); kept.push({ page: 1, label: "číslo výkresu", box: text(p1, dn, tbx + 70, tby + 10, 16, bold) });
   text(p1, "List 1/2", tbx + 366, tby + 14, 9);
   // ochranná doložka v rámu (pod razítkem vlevo) a natočený text podél levého okraje
-  const cr = "© BRISK Tabor a.s. - Vykres je dusevnim vlastnictvim. Bez souhlasu nekopirovat.";
-  gone.push({ page: 1, label: "ochranná doložka", box: { ...text(p1, cr, 30, 26, 6), w: helv.widthOfTextAtSize("© BRISK Tabor a.s.", 6) + 1 } });
-  p1.drawText("Property of BRISK Tabor a.s.", { x: 30, y: 300, size: 7, font: helv, rotate: degrees(90), color: rgb(0, 0, 0) });
-  gone.push({ page: 1, label: "natočený text v rámu", box: { x: 23, y: H - 300 - helv.widthOfTextAtSize("Property of BRISK Tabor a.s.", 7) - 1, w: 9, h: helv.widthOfTextAtSize("Property of BRISK Tabor a.s.", 7) + 2 } });
+  const cr = "© MUSTR Tabor a.s. - Vykres je dusevnim vlastnictvim. Bez souhlasu nekopirovat.";
+  gone.push({ page: 1, label: "ochranná doložka", box: { ...text(p1, cr, 30, 26, 6), w: helv.widthOfTextAtSize("© MUSTR Tabor a.s.", 6) + 1 } });
+  p1.drawText("Property of MUSTR Tabor a.s.", { x: 30, y: 300, size: 7, font: helv, rotate: degrees(90), color: rgb(0, 0, 0) });
+  gone.push({ page: 1, label: "natočený text v rámu", box: { x: 23, y: H - 300 - helv.widthOfTextAtSize("Property of MUSTR Tabor a.s.", 7) - 1, w: 9, h: helv.widthOfTextAtSize("Property of MUSTR Tabor a.s.", 7) + 2 } });
 
   // ── Strana 2 (pokračovací list) ──
   const p2 = doc.addPage([W, H]);
@@ -148,13 +148,13 @@ export async function buildForeignCompanyPdf(opts = {}) {
   kept.push({ page: 2, label: "kóta 300", box: text(p2, "300", 330, 282, 10) });
   const tb2x = W - 20 - 300;
   p2.drawRectangle({ x: tb2x, y: 20, width: 300, height: 60, borderColor: rgb(0, 0, 0), borderWidth: 1 });
-  gone.push({ page: 2, label: "holé jméno firmy na 2. listu", box: text(p2, "BRISK", tb2x + 8, 58, 12, bold) });
+  gone.push({ page: 2, label: "holé jméno firmy na 2. listu", box: text(p2, "MUSTR", tb2x + 8, 58, 12, bold) });
   text(p2, "Cislo vykresu:", tb2x + 8, 40, 7); kept.push({ page: 2, label: "číslo výkresu 2", box: text(p2, dn, tb2x + 70, 28, 12, bold) });
   text(p2, "List 2/2", tb2x + 230, 28, 9);
-  // „BRISK Tabor" rozsypané po znacích (každý glyf zvlášť, prostrkané)
+  // „MUSTR Tabor" rozsypané po znacích (každý glyf zvlášť, prostrkané)
   let gx = 40;
   const g0 = gx;
-  for (const ch of "BRISK Tabor") {
+  for (const ch of "MUSTR Tabor") {
     if (ch !== " ") p2.drawText(ch, { x: gx, y: H - 60, size: 9, font: helv });
     gx += helv.widthOfTextAtSize(ch, 9) + 2.2;
   }

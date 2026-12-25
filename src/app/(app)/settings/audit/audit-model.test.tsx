@@ -33,7 +33,7 @@ describe("audit — popisky a mapování", () => {
   it("souhrn: smazaný řádek (číslo — název), změna z → na, jméno", () => {
     expect(auditSummary("orders_deleted", { row: { number: "Z-2026-871", title: "Upínky" } })).toBe("Z-2026-871 — Upínky");
     expect(auditSummary("automation_mode_changed", { module: "quote", from: "full", to: "approval" })).toBe("quote: plná automatika → se schválením");
-    expect(auditSummary("customer_created", { name: "Strojmetal" })).toBe("Strojmetal");
+    expect(auditSummary("customer_created", { name: "Fiktometal" })).toBe("Fiktometal");
     expect(auditSummary("settings_updated", { keys: ["a", "b"] })).toBe("a, b");
     expect(auditSummary("x", null)).toBeNull();
   });
@@ -49,8 +49,8 @@ describe("audit — popisky a mapování", () => {
 
   it("autor nikdy prázdný: profil, smazaný účet (actor_name), AI, systém", () => {
     expect(auditEntryFromRow(row()).stamp).toMatchObject({ by: { id: "u1", name: "Super Admin" }, kind: "user", via: "rucne" });
-    const gone = auditEntryFromRow(row({ actor: null, actor_id: null, actor_kind: "user", actor_name: "Vít Volný" }));
-    expect(gone.stamp).toMatchObject({ by: null, byName: "Vít Volný", kind: "user" });
+    const gone = auditEntryFromRow(row({ actor: null, actor_id: null, actor_kind: "user", actor_name: "Vít Vzorný" }));
+    expect(gone.stamp).toMatchObject({ by: null, byName: "Vít Vzorný", kind: "user" });
     expect(auditEntryFromRow(row({ actor: null, actor_id: null, actor_kind: "ai", actor_name: null, via: "email" })).stamp.kind).toBe("ai");
     const sys = auditEntryFromRow(row({ actor: null, actor_id: null, actor_kind: null, actor_name: null, via: "cron", diff: null }));
     expect(sys.stamp).toMatchObject({ kind: "system", via: "cron" });

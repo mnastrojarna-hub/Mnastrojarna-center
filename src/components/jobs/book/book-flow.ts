@@ -19,7 +19,7 @@ export interface BookAccess {
   role: UserRole | null;
   /** Nabídky uživatele musí schválit super admin (profil, 31. 10.). */
   quoteNeedsApproval?: boolean;
-  /** 31. 10.: schvalovatelé (ne super admin) — štítek „čeká na schválení (V. Volný nebo super admin)“. */
+  /** 31. 10.: schvalovatelé (ne super admin) — štítek „čeká na schválení (V. Vzorný nebo super admin)“. */
   quoteApprovers?: QuoteApprover[];
 }
 

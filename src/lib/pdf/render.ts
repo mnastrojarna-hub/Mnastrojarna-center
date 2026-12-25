@@ -33,13 +33,13 @@ export async function renderConfirmationPdf(data: ConfirmationData): Promise<Buf
 // ── Ukázková data pro náhled (/api/pdf/[type]) ──────────────
 
 const DEMO_CUSTOMER: PartyInfo = {
-  name: "Strojmetal Čelákovice a.s.",
+  name: "Fiktometal Čelákovice a.s.",
   street: "Průmyslová 124",
   zip: "250 88",
   city: "Čelákovice",
   country: "CZ",
-  ico: "45274649",
-  dic: "CZ45274649",
+  ico: "99100649",
+  dic: "CZ99100649",
 };
 
 const DEMO_REFS = {
@@ -52,8 +52,8 @@ const DEMO_REFS = {
   contactPerson: "Jan Dvořák",
   contactEmail: "obchod@mnastrojarna.cz",
   customerContact: "Ing. Petra Svobodová",
-  customerContactEmail: "svobodova@strojmetal.cz",
-  deliveryAddress: "Strojmetal Čelákovice a.s.\nHala B — příjem materiálu\nPrůmyslová 124\n250 88 Čelákovice",
+  customerContactEmail: "svobodova@fiktometal.test",
+  deliveryAddress: "Fiktometal Čelákovice a.s.\nHala B — příjem materiálu\nPrůmyslová 124\n250 88 Čelákovice",
 };
 
 const DEMO_ITEMS: DocItem[] = [

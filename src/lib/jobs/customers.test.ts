@@ -6,7 +6,7 @@ import {
 import type { JobsDb } from "./events";
 
 const rows = [
-  { id: "c1", name: "Strojmetal s.r.o.", ico: "01234567", dic: "CZ01234567" },
+  { id: "c1", name: "Fiktometal s.r.o.", ico: "01234567", dic: "CZ01234567" },
   { id: "c2", name: "ACME a.s.", ico: null, dic: "CZ 999 888 77" },
   { id: "c3", name: "Kovo Brno", ico: "55554444", dic: null },
 ];
@@ -19,7 +19,7 @@ describe("normalizace zákazníka", () => {
     expect(normalizeDic("nic")).toBeNull();
   });
   it("název a země", () => {
-    expect(normalizeCustomerName("  Strojmetal   s. r. o. ")).toBe("strojmetal s.r.o.");
+    expect(normalizeCustomerName("  Fiktometal   s. r. o. ")).toBe("fiktometal s.r.o.");
     expect(normalizeCustomerName("ACME, a.s.")).toBe("acme a.s.");
     expect(normalizeCountry("")).toBe("CZ");
     expect(normalizeCountry("de")).toBe("DE");
@@ -44,7 +44,7 @@ describe("matchCustomer", () => {
   });
   it("pak název bez ohledu na velikost písmen", () => {
     expect(matchCustomer(rows, { name: "kovo brno" })).toEqual({ id: "c3", by: "name" });
-    expect(matchCustomer(rows, { name: "STROJMETAL s. r. o." })).toEqual({ id: "c1", by: "name" });
+    expect(matchCustomer(rows, { name: "FIKTOMETAL s. r. o." })).toEqual({ id: "c1", by: "name" });
   });
   it("stejný název, jiné IČO = jiná firma", () => {
     expect(matchCustomer(rows, { name: "Kovo Brno", ico: "11112222" })).toBeNull();

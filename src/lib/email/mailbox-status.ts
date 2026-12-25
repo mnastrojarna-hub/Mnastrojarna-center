@@ -35,7 +35,7 @@ export function isAuthBlocked(
   now = Date.now(),
 ): boolean {
   if (status?.last_sync_error_kind !== "auth" || !status.last_sync_auth_fp) return false;
-  // 2. 12. (Šponer: od čtvrtka nic nepřišlo, odesílání šlo): jednorázové odmítnutí (výpadek poskytovatele) nesmí
+  // 2. 12. (Špejbl: od čtvrtka nic nepřišlo, odesílání šlo): jednorázové odmítnutí (výpadek poskytovatele) nesmí
   // zastavit automatiku navždy — po 3 h bez pokusu to automatika zkusí znovu (jeden pokus, žádné bušení)
   const last = Date.parse(String(status.last_sync_attempt_at ?? ""));
   if (Number.isFinite(last) && now - last > AUTH_RETRY_AFTER_MS) return false;

@@ -7,7 +7,7 @@ import type {
 /** Existující firma v adresáři se stejným IČO / DIČ / názvem. */
 export interface PartyDuplicate {
   id: string;
-  /** „ZK0012 KOVO Novák s.r.o." */
+  /** „ZK0012 KOVO Fikták s.r.o." */
   label: string;
   by: "ico" | "dic" | "name";
 }

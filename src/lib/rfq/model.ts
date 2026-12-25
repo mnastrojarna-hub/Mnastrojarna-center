@@ -291,7 +291,7 @@ export interface CustomerFacts {
   /** Čísla dokladů zákazníka (objednávka, poptávka) a kontaktní osoba. */
   numbers?: (string | null | undefined)[];
   contact?: string | null;
-  /** Název zakázky (často „Strojmetal — hřídele"). */
+  /** Název zakázky (často „Fiktometal — hřídele"). */
   jobTitle?: string | null;
   email?: string | null;
 }

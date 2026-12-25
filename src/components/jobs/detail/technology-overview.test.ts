@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildTechCard, routeText, techNextAction, techSummary, type TechCardInput, type TechCardView } from "./technology-overview";
-import { HRUBY, NOVAK, TEPKAL, addDays, item, op, purchaseOrder, quote, stepPo, supplierRef } from "./__fixtures__/technology";
+import { CVICNY, NOVAK, TEPVZOR, addDays, item, op, purchaseOrder, quote, stepPo, supplierRef } from "./__fixtures__/technology";
 import type { FlowActionKey } from "@/lib/jobs/flow-status";
 
 const TODAY = "2026-10-30";
@@ -31,7 +31,7 @@ describe("Karta Technologie — model", () => {
 
   it("nacenění: krok bez firmy s nabídkou bez ceny = „Čeká na nabídku dodavatele“ (ne „bez dodavatele“), cena z nabídky Nováka", () => {
     const qN = quote({ id: "qn", supplier: supplierRef(NOVAK), total: 8200, operationKinds: ["frezovani"], leadTimeDays: 21 });
-    const qT = quote({ id: "qt", supplier: supplierRef(TEPKAL), total: null, operationKinds: ["tepelne_zpracovani"] });
+    const qT = quote({ id: "qt", supplier: supplierRef(TEPVZOR), total: null, operationKinds: ["tepelne_zpracovani"] });
     const v = buildTechCard(input({
       items: ITEMS, quotes: [qN, qT],
       ops: [
@@ -47,7 +47,7 @@ describe("Karta Technologie — model", () => {
     expect(a.deadline?.text).toBe("dle nabídky 3 týdny");
     expect(b.phase).toBe("ceka_na_nabidku");
     expect(b.status).toBe("Čeká na nabídku dodavatele");
-    expect(b.quotePending).toBe(TEPKAL.name);
+    expect(b.quotePending).toBe(TEPVZOR.name);
     expect(v.cost).toEqual({ amount: 8200, currency: "CZK", pending: 1 });
     expect(v.groups[0].items[0].supplierNote).toBe("pozor popsat na čele");
     expect(next(v, "naceneni")).toMatchObject({ key: "pricing.supplierPrice", label: "Zadat cenu dodavatele" });
@@ -94,7 +94,7 @@ describe("Karta Technologie — model", () => {
       finalDate: { date: due, source: "due_date" },
       ops: [
         op({ id: "a", position: 0, supplier: NOVAK, plannedEnd: addDays(TODAY, 12), orderItemIds: ["i1"], deadlineState: "dohodnuto" }),
-        op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPKAL, plannedEnd: addDays(TODAY, 24), orderItemIds: ["i1"] }),
+        op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPVZOR, plannedEnd: addDays(TODAY, 24), orderItemIds: ["i1"] }),
         op({ id: "c", position: 2, kind: "soustruzeni", label: "Soustružení", inHouse: true, plannedEnd: addDays(TODAY, 15), orderItemIds: ["i2"], deadlineState: "plan" }),
       ],
     }));
@@ -108,7 +108,7 @@ describe("Karta Technologie — model", () => {
     expect(c).toMatchObject({ whoText: "U nás", phase: "ceka", status: "Čeká" });
     expect(v.final).toMatchObject({ tone: "red" });
     expect(v.risk).toContain("po konečném termínu");
-    expect(techSummary(v)).toBe(`3 kroky · ${NOVAK.name}, ${TEPKAL.name} + u nás`);
+    expect(techSummary(v)).toBe(`3 kroky · ${NOVAK.name}, ${TEPVZOR.name} + u nás`);
     // potvrzená objednávka: hlavička nabízí předání → karta stejné tlačítko
     expect(next(v, "potvrzeno", { key: "production.handoff", label: "Předat do výroby…" })).toMatchObject({ key: "production.handoff", label: "Předat do výroby…" });
     // bez dalšího kroku z hlavičky karta předání nabídne sama
@@ -123,7 +123,7 @@ describe("Karta Technologie — model", () => {
       finalDate: { date: addDays(TODAY, 18), source: "due_date" },
       ops: [
         op({ id: "a", supplier: NOVAK, status: "probiha", startedAt: "2026-10-27T08:00:00Z", plannedEnd: addDays(TODAY, 6), purchaseOrderId: "p1", purchaseOrder: stepPo(p1), deadlineState: "potvrzeno" }),
-        op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPKAL, plannedEnd: addDays(TODAY, 11), purchaseOrderId: "p2", purchaseOrder: stepPo(p2) }),
+        op({ id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", supplier: TEPVZOR, plannedEnd: addDays(TODAY, 11), purchaseOrderId: "p2", purchaseOrder: stepPo(p2) }),
         op({ id: "c", position: 2, kind: "brouseni", label: "Broušení", inHouse: true, plannedEnd: addDays(TODAY, 18), endsAtCustomerDate: true, deadlineState: "plan" }),
       ],
     }));
@@ -149,7 +149,7 @@ describe("Karta Technologie — model", () => {
       stage: "ve_vyrobe", items: ITEMS,
       ops: [
         op({ id: "a", supplier: NOVAK, status: "probiha", plannedEnd: addDays(TODAY, -3) }),
-        op({ id: "b", position: 1, supplier: TEPKAL, kind: "tepelne_zpracovani", label: "Tepelné zpracování", plannedEnd: addDays(TODAY, 5), purchaseOrderId: "p", purchaseOrder: stepPo(p) }),
+        op({ id: "b", position: 1, supplier: TEPVZOR, kind: "tepelne_zpracovani", label: "Tepelné zpracování", plannedEnd: addDays(TODAY, 5), purchaseOrderId: "p", purchaseOrder: stepPo(p) }),
       ],
     }));
     const [a, b] = steps(v);
@@ -165,15 +165,15 @@ describe("Karta Technologie — model", () => {
     const v = buildTechCard(input({
       stage: "ve_vyrobe", purchaseOrders: [p],
       items: [
-        item({ id: "i1", drawingNumber: "PR-50", quantity: 5, deliveredQuantity: 2, tech: { procedure: null, complete: true, completeBy: HRUBY.name, supplierNote: null } }),
-        item({ id: "i2", position: 1, drawingNumber: "PR-51", quantity: 3, tech: { procedure: null, complete: true, completeBy: HRUBY.name, supplierNote: null } }),
+        item({ id: "i1", drawingNumber: "PR-50", quantity: 5, deliveredQuantity: 2, tech: { procedure: null, complete: true, completeBy: CVICNY.name, supplierNote: null } }),
+        item({ id: "i2", position: 1, drawingNumber: "PR-51", quantity: 3, tech: { procedure: null, complete: true, completeBy: CVICNY.name, supplierNote: null } }),
       ],
-      ops: [op({ id: "a", kind: "kompletni_dodavka", label: "Kompletní dodávka", supplier: HRUBY, status: "probiha", purchaseOrderId: "p", purchaseOrder: stepPo(p) })],
+      ops: [op({ id: "a", kind: "kompletni_dodavka", label: "Kompletní dodávka", supplier: CVICNY, status: "probiha", purchaseOrderId: "p", purchaseOrder: stepPo(p) })],
     }));
     const [a] = steps(v);
     expect(a).toMatchObject({ phase: "castecne_dodano", status: "Částečně dodáno k nám (1/2 položky)", whoRole: "dodavatel" });
     expect(v.groups[0].delivered).toEqual({ done: 2, total: 8, unit: "ks" });
-    expect(v.groups[0].items.every((i) => i.complete && i.completeBy === HRUBY.name)).toBe(true);
+    expect(v.groups[0].items.every((i) => i.complete && i.completeBy === CVICNY.name)).toBe(true);
     expect(next(v, "ve_vyrobe", { key: "delivery.record", label: "Dodat zbytek" })).toMatchObject({ key: "delivery.record", label: "Dodat zbytek" });
   });
 
@@ -210,7 +210,7 @@ describe("Karta Technologie — model", () => {
       items: ITEMS,
       quotes: [
         quote({ id: "q1", supplier: supplierRef(NOVAK), total: 900, operationKinds: ["tepelne_zpracovani"] }),
-        quote({ id: "q2", supplier: supplierRef(TEPKAL), total: 800, operationKinds: ["tepelne_zpracovani"] }),
+        quote({ id: "q2", supplier: supplierRef(TEPVZOR), total: 800, operationKinds: ["tepelne_zpracovani"] }),
       ],
       ops: [op({ id: "a", kind: "tepelne_zpracovani", label: "Tepelné zpracování" })],
     }));

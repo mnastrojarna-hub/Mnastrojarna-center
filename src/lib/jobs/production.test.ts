@@ -42,23 +42,23 @@ describe("data a splatnost", () => {
 describe("operace: řádek → view", () => {
   it("místo: u nás / dodavatel / volný název / —", () => {
     expect(operationLocation({ inHouse: true, supplier: { name: "X" } })).toBe("U nás");
-    expect(operationLocation({ inHouse: false, supplier: { name: "TepKal s.r.o." } })).toBe("TepKal s.r.o.");
-    expect(operationLocation({ inHouse: false, supplier: null, supplierName: " Brusírna Novák " })).toBe("Brusírna Novák");
+    expect(operationLocation({ inHouse: false, supplier: { name: "TepVzor s.r.o." } })).toBe("TepVzor s.r.o.");
+    expect(operationLocation({ inHouse: false, supplier: null, supplierName: " Brusírna Fikták " })).toBe("Brusírna Fikták");
     expect(operationLocation({ inHouse: false })).toBe("—");
   });
 
   it("převod s dodavatelem, autorem, objednávkou a termínem po splatnosti", () => {
     const v = rowToJobOperation(row({
       kind: "tepelne_zpracovani", supplier_id: SUP, status: "probiha", planned_end: "2026-10-20",
-      supplier: { id: SUP, name: "TepKal s.r.o." }, creator: [{ id: ME, full_name: "Petr Obchodník" }],
+      supplier: { id: SUP, name: "TepVzor s.r.o." }, creator: [{ id: ME, full_name: "Petr Obchodník" }],
       purchase_order_id: PO, po: { id: PO, number: "OV-2026-004" },
     }), "2026-10-22");
     expect(v).toMatchObject({
-      kind: "tepelne_zpracovani", label: "Tepelné zpracování", location: "TepKal s.r.o.",
-      supplier: { id: SUP, name: "TepKal s.r.o." }, status: "probiha", overdue: true,
+      kind: "tepelne_zpracovani", label: "Tepelné zpracování", location: "TepVzor s.r.o.",
+      supplier: { id: SUP, name: "TepVzor s.r.o." }, status: "probiha", overdue: true,
       createdBy: { id: ME, name: "Petr Obchodník" }, purchaseOrderNumber: "OV-2026-004",
     });
-    expect(operationDisplayName(v)).toBe("Tepelné zpracování (TepKal s.r.o.)");
+    expect(operationDisplayName(v)).toBe("Tepelné zpracování (TepVzor s.r.o.)");
   });
 
   it("neznámý druh / stav → jiné / čeká; vlastní název má přednost", () => {
@@ -89,8 +89,8 @@ describe("operace: řádek → view", () => {
 
 describe("souhrn výroby", () => {
   it("z orders.production_*", () => {
-    expect(summaryFromJob({ production_step: "tepelne_zpracovani", production_location: "TepKal s.r.o.", production_done: 1, production_total: 4 }))
-      .toEqual({ step: "tepelne_zpracovani", location: "TepKal s.r.o.", done: 1, total: 4, problem: false, label: "Tepelné zpracování · TepKal s.r.o.", percent: 25 });
+    expect(summaryFromJob({ production_step: "tepelne_zpracovani", production_location: "TepVzor s.r.o.", production_done: 1, production_total: 4 }))
+      .toEqual({ step: "tepelne_zpracovani", location: "TepVzor s.r.o.", done: 1, total: 4, problem: false, label: "Tepelné zpracování · TepVzor s.r.o.", percent: 25 });
     expect(summaryFromJob({ production_step: "hotovo", production_done: 3, production_total: 3 })).toMatchObject({ label: "Výroba hotová", percent: 100 });
     expect(summaryFromJob({})).toMatchObject({ step: null, label: null, percent: 0, total: 0 });
   });
@@ -98,13 +98,13 @@ describe("souhrn výroby", () => {
   it("z operací — stejně jako DB trigger", () => {
     const ops = [
       rowToJobOperation(row({ id: "1", position: 0, status: "hotovo", in_house: true })),
-      rowToJobOperation(row({ id: "2", position: 1, kind: "tepelne_zpracovani", supplier: { id: SUP, name: "TepKal s.r.o." }, supplier_id: SUP })),
+      rowToJobOperation(row({ id: "2", position: 1, kind: "tepelne_zpracovani", supplier: { id: SUP, name: "TepVzor s.r.o." }, supplier_id: SUP })),
       rowToJobOperation(row({ id: "3", position: 2, kind: "brouseni", status: "problem", in_house: true })),
       rowToJobOperation(row({ id: "4", position: 3, kind: "povrchova_uprava", status: "preskoceno" })),
     ];
     expect(summarizeOperations(ops)).toMatchObject({ step: "brouseni", location: "U nás", done: 1, total: 3, problem: true, percent: 33 });
     const waiting = ops.map((o) => (o.id === "3" ? { ...o, status: "ceka" as const } : o));
-    expect(summarizeOperations(waiting)).toMatchObject({ step: "tepelne_zpracovani", location: "TepKal s.r.o.", problem: false });
+    expect(summarizeOperations(waiting)).toMatchObject({ step: "tepelne_zpracovani", location: "TepVzor s.r.o.", problem: false });
     const all = ops.map((o) => (o.status === "preskoceno" ? o : { ...o, status: "hotovo" as const }));
     expect(summarizeOperations(all)).toMatchObject({ step: "hotovo", label: "Výroba hotová", percent: 100 });
     expect(summarizeOperations([])).toMatchObject({ step: null, total: 0 });
@@ -194,11 +194,11 @@ describe("pořadí operací", () => {
 
 describe("šablony", () => {
   it("rozbalení s dodavatelem podle druhu (id / u nás / volný název)", () => {
-    const ops = expandTemplate("soustruzeny", { soustruzeni: "u_nas", tepelne_zpracovani: SUP, brouseni: "Brusírna Novák" });
+    const ops = expandTemplate("soustruzeny", { soustruzeni: "u_nas", tepelne_zpracovani: SUP, brouseni: "Brusírna Fikták" });
     expect(ops).toEqual([
       { kind: "soustruzeni", inHouse: true },
       { kind: "tepelne_zpracovani", supplierId: SUP },
-      { kind: "brouseni", supplierName: "Brusírna Novák" },
+      { kind: "brouseni", supplierName: "Brusírna Fikták" },
       { kind: "povrchova_uprava" },
     ]);
     expect(validateOperationList(ops)).toBeNull();
@@ -284,9 +284,9 @@ describe("konec toku: faktura a splatnost", () => {
 describe("filtry knihy", () => {
   it("počty aktivních zakázek podle operace a místa", () => {
     const res = countProductionFilters([
-      { status: "ve_vyrobe", production_step: "tepelne_zpracovani", production_location: "TepKal s.r.o." },
+      { status: "ve_vyrobe", production_step: "tepelne_zpracovani", production_location: "TepVzor s.r.o." },
       { status: "ve_vyrobe", production_step: "soustruzeni", production_location: "U nás" },
-      { status: "potvrzeno", production_step: "soustruzeni", production_location: "TepKal s.r.o." },
+      { status: "potvrzeno", production_step: "soustruzeni", production_location: "TepVzor s.r.o." },
       { status: "dodano_k_nam", production_step: "hotovo", production_location: null },
       { status: "dokonceno", production_step: "brouseni", production_location: "U nás" },
       { status: "ve_vyrobe", production_step: null, production_location: null },
@@ -296,20 +296,20 @@ describe("filtry knihy", () => {
       { key: "tepelne_zpracovani", label: "Tepelné zpracování", count: 1 },
       { key: "hotovo", label: "Výroba hotová", count: 1 },
     ]);
-    expect(res.locations).toEqual([{ name: "TepKal s.r.o.", count: 2 }, { name: "U nás", count: 1 }]);
+    expect(res.locations).toEqual([{ name: "TepVzor s.r.o.", count: 2 }, { name: "U nás", count: 1 }]);
   });
 });
 
 describe("texty do historie", () => {
   it("stav, přidání, úprava", () => {
-    expect(statusEventMessage("Tepelné zpracování (TepKal s.r.o.)", "probiha")).toBe("Výroba: Tepelné zpracování (TepKal s.r.o.) → Probíhá");
+    expect(statusEventMessage("Tepelné zpracování (TepVzor s.r.o.)", "probiha")).toBe("Výroba: Tepelné zpracování (TepVzor s.r.o.) → Probíhá");
     expect(statusEventMessage("Broušení (U nás)", "problem", "chybí přídavek")).toBe("Výroba: Broušení (U nás) → Problém — chybí přídavek");
     expect(addedEventMessage(["Soustružení"])).toBe("Přidána operace: Soustružení");
-    expect(addedEventMessage(["Soustružení", "Frézování (TepKal s.r.o.)"])).toBe("Přidány operace: Soustružení, Frézování (TepKal s.r.o.)");
+    expect(addedEventMessage(["Soustružení", "Frézování (TepVzor s.r.o.)"])).toBe("Přidány operace: Soustružení, Frézování (TepVzor s.r.o.)");
     expect(addedEventMessage(Array.from({ length: 10 }, (_, i) => `Op${i}`))).toMatch(/a další \(2\)$/);
-    const ch = describeOperationChanges({ planned_end: "2026-11-05", supplier_id: SUP, note: "x", title: null }, "TepKal s.r.o.");
-    expect(ch).toEqual(["název odstraněn", "kdo: TepKal s.r.o.", "termín 5. 11. 2026", "poznámka"]);
-    expect(updateEventMessage("Broušení (U nás)", ch)).toBe("Výroba: Broušení (U nás) — název odstraněn, kdo: TepKal s.r.o., termín 5. 11. 2026, poznámka");
+    const ch = describeOperationChanges({ planned_end: "2026-11-05", supplier_id: SUP, note: "x", title: null }, "TepVzor s.r.o.");
+    expect(ch).toEqual(["název odstraněn", "kdo: TepVzor s.r.o.", "termín 5. 11. 2026", "poznámka"]);
+    expect(updateEventMessage("Broušení (U nás)", ch)).toBe("Výroba: Broušení (U nás) — název odstraněn, kdo: TepVzor s.r.o., termín 5. 11. 2026, poznámka");
   });
 });
 
@@ -317,7 +317,7 @@ describe("předání do výroby: nová pole kroku (20261023150000)", () => {
   it("řádek → view: termín, kdo, objednávka kroku, díly, konečný termín", () => {
     const item = "11111111-1111-4111-8111-111111111111";
     const v = rowToJobOperation(row({
-      kind: "vyroba", supplier_id: SUP, supplier: { id: SUP, name: "Frézy Novák s.r.o." }, planned_end: "2026-11-13",
+      kind: "vyroba", supplier_id: SUP, supplier: { id: SUP, name: "Frézy Fikták s.r.o." }, planned_end: "2026-11-13",
       order_item_ids: [item, "nesmysl"], ends_at_customer_date: false, deadline_state: "odhad", deadline_source: "nabidka_dodavatele",
       deadline_changed_at: "2026-10-23T08:00:00Z", deadline_changed_by: ME, deadliner: { id: ME, full_name: "Petr Obchodník", email: "p@x.cz" },
       who_source: "nejlevnejsi_nabidka", who_changed_at: "2026-10-23T08:00:00Z", po_mode: "vystavit", purchase_order_id: PO,
@@ -351,9 +351,9 @@ describe("předání do výroby: nová pole kroku (20261023150000)", () => {
   });
 
   it("šablona „Výroba → tepelné zpracování → výroba“ s firmou podle pořadí kroku", () => {
-    expect(expandTemplate("vyroba_kaleni", { byIndex: [SUP, "TepKal s.r.o.", "u_nas"] })).toEqual([
+    expect(expandTemplate("vyroba_kaleni", { byIndex: [SUP, "TepVzor s.r.o.", "u_nas"] })).toEqual([
       { kind: "vyroba", supplierId: SUP },
-      { kind: "tepelne_zpracovani", supplierName: "TepKal s.r.o." },
+      { kind: "tepelne_zpracovani", supplierName: "TepVzor s.r.o." },
       { kind: "vyroba", inHouse: true },
     ]);
     // podle druhu (dřívější volání) dostanou obě výroby stejnou firmu

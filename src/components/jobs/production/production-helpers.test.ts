@@ -24,7 +24,7 @@ function op(over: Partial<JobOperation> = {}): JobOperation {
 
 const flow = [
   op({ id: "a", position: 0, status: "hotovo", kind: "soustruzeni" }),
-  op({ id: "b", position: 1, status: "probiha", kind: "tepelne_zpracovani", label: "Tepelné zpracování", inHouse: false, supplier: { id: SUP, name: "TepKal s.r.o." }, location: "TepKal s.r.o." }),
+  op({ id: "b", position: 1, status: "probiha", kind: "tepelne_zpracovani", label: "Tepelné zpracování", inHouse: false, supplier: { id: SUP, name: "TepVzor s.r.o." }, location: "TepVzor s.r.o." }),
   op({ id: "s", position: 2, status: "preskoceno", kind: "kontrola" }),
   op({ id: "c", position: 3, status: "ceka", kind: "brouseni", label: "Broušení" }),
   op({ id: "d", position: 4, status: "ceka", kind: "povrchova_uprava" }),
@@ -127,7 +127,7 @@ describe("optimistické změny", () => {
 describe("kdo operaci dělá", () => {
   it("z operace a zpět do vstupu akce", () => {
     expect(whoOfOperation(op())).toEqual(WHO_IN_HOUSE);
-    expect(whoOfOperation(op({ inHouse: false, supplier: { id: SUP, name: "TepKal" } }))).toEqual({ type: "supplier", id: SUP, name: "TepKal" });
+    expect(whoOfOperation(op({ inHouse: false, supplier: { id: SUP, name: "TepVzor" } }))).toEqual({ type: "supplier", id: SUP, name: "TepVzor" });
     expect(whoOfOperation(op({ inHouse: false, supplierName: " Kalírna XY " }))).toEqual({ type: "free", name: "Kalírna XY" });
     expect(whoOfOperation(op({ inHouse: false }))).toEqual(WHO_NONE);
     expect(whoToInput(WHO_IN_HOUSE)).toEqual({ inHouse: true, supplierId: null, supplierName: null });
@@ -143,7 +143,7 @@ describe("kdo operaci dělá", () => {
     expect(whoToTemplateValue(WHO_IN_HOUSE)).toBe("u_nas");
     expect(whoToTemplateValue(WHO_NONE)).toBeNull();
     const req = templateRequest(["soustruzeni", "tepelne_zpracovani", "brouseni"], [
-      WHO_IN_HOUSE, { type: "supplier", id: SUP, name: "TepKal" }, WHO_NONE,
+      WHO_IN_HOUSE, { type: "supplier", id: SUP, name: "TepVzor" }, WHO_NONE,
     ]);
     expect(req).toEqual({ mode: "template", supplierByKind: { soustruzeni: "u_nas", tepelne_zpracovani: SUP } });
     const dup = templateRequest(["soustruzeni", "frezovani", "soustruzeni"], [WHO_IN_HOUSE, { type: "free", name: "Fréza s.r.o." }]);
@@ -157,7 +157,7 @@ describe("kdo operaci dělá", () => {
 });
 
 describe("kdo to udělal", () => {
-  const ev = (createdAt: string, data: Record<string, unknown>, name: string | null = "Dominik Šponer") => ({
+  const ev = (createdAt: string, data: Record<string, unknown>, name: string | null = "Daniel Špejbl") => ({
     createdAt, data, actor: name ? { id: "u9", name } : null,
   });
 
@@ -167,7 +167,7 @@ describe("kdo to udělal", () => {
       ev("2026-10-21T08:00:00Z", { production: "status", operationId: "o1", from: "ceka", to: "probiha" }, "Petr"),
       ev("2026-10-22T13:00:00Z", { production: "status", operationId: "o2", to: "probiha", auto: true }),
     ];
-    expect(operationStatusStamp(events, { id: "o1", status: "hotovo" })).toEqual({ name: "Dominik Šponer", at: "2026-10-22T12:05:00Z", auto: false });
+    expect(operationStatusStamp(events, { id: "o1", status: "hotovo" })).toEqual({ name: "Daniel Špejbl", at: "2026-10-22T12:05:00Z", auto: false });
     // optimisticky už „ceka", historie ještě ne → nikoho neukazovat
     expect(operationStatusStamp(events, { id: "o1", status: "ceka" })).toBeNull();
     expect(operationStatusStamp(events, { id: "o2", status: "probiha" })?.auto).toBe(true);
@@ -194,7 +194,7 @@ describe("kdo to udělal", () => {
     expect(stampTime("2026-10-22T12:05:00Z", TODAY)).toBe("14:05");
     expect(stampTime("2026-10-20T07:30:00Z", TODAY)).toBe("20. 10. 09:30");
     expect(stampTime("nesmysl", TODAY)).toBe("");
-    expect(stampLabel("Hotovo", { name: "Dominik Šponer", at: "2026-10-22T12:05:00Z" }, TODAY)).toBe("Hotovo · 14:05 · Dominik Šponer");
+    expect(stampLabel("Hotovo", { name: "Daniel Špejbl", at: "2026-10-22T12:05:00Z" }, TODAY)).toBe("Hotovo · 14:05 · Daniel Špejbl");
   });
 });
 

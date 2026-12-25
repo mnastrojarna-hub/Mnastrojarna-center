@@ -118,7 +118,7 @@ export function computeZones(lines: readonly { text: string; box: Box }[], W: nu
 }
 
 /**
- * Řádek firmy („Zákazník: ACME Forge GmbH", „STROJMETAL a.s.") bývá v horní části razítka výš než
+ * Řádek firmy („Zákazník: ACME Forge GmbH", „FIKTOMETAL a.s.") bývá v horní části razítka výš než
  * popisky + rezerva → zónu razítka protáhnout nahoru o takové řádky (svisle ≤ 12 % výšky stránky nad
  * horním okrajem, vodorovně z větší části nad razítkem), řetězově nejvýš 3×.
  */

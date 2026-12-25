@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * 9. 11. „Prémioví zákazníci" proti lokálnímu Supabase: migrace 20261109150000 (sloupec, audit, jednorázové
- * označení Hitachi / Expertbuy / Charvát Pacovské strojírny / Eden Europe podle variant názvu, idempotence,
+ * označení Nikachi / Vzorbuy / Zkušát Kocourkovské strojírny / Utopie Europe podle variant názvu, idempotence,
  * nikdy neodznačí), přepnutí v kartě zákazníka (setCustomerPremium / updateCustomer) — smí každý aktivní
  * uživatel jako úpravu zákazníka, neaktivní ne; REST (RLS customers_update): přihlášený aktivní ano, anonym a
  * neaktivní ne. Zakázka čte příznak živě ze zákazníka (listJobs). Vlastní zákazníci „… PREM-<tag>".
@@ -135,7 +135,7 @@ describe.skipIf(!ENABLED)("9. 11. prémioví zákazníci ↔ lokální Supabase"
     // značka zůstane jako před testem (migrace ji na lokální DB už zapsala)
     if (markerBefore) {
       await svc.from("integration_settings").upsert({
-        key: "premium_customers_v1", category: "ai_access", label: "Prémioví zákazníci — Hitachi, Expertbuy, Charvát Pacovské strojírny, Eden Europe (9. 11.)",
+        key: "premium_customers_v1", category: "ai_access", label: "Prémioví zákazníci — Nikachi, Vzorbuy, Zkušát Kocourkovské strojírny, Utopie Europe (9. 11.)",
         is_secret: false, value: markerBefore,
       } as never);
     }
@@ -154,49 +154,49 @@ describe.skipIf(!ENABLED)("9. 11. prémioví zákazníci ↔ lokální Supabase"
   });
 
   it("jednorázové označení: varianty názvů všech čtyř, všechny shody, nic neodznačí, druhé spuštění nic nemění", async () => {
-    await customer("hitachi1", "HITACHI Energy Czech Republic s.r.o.");
-    await customer("hitachi2", "Hitachi Rail STS");
-    await customer("expert1", "ExpertBuy s.r.o.");
+    await customer("nikachi1", "NIKACHI Energy Czech Republic s.r.o.");
+    await customer("nikachi2", "Nikachi Rail STS");
+    await customer("expert1", "Vzorbuy s.r.o.");
     await customer("expert2", "Expert-Buy");
     await customer("expert3", "expert  buy cz");
-    await customer("charvat", "CHARVÁT AXL, a.s.");
-    await customer("pacov", "Pacovské strojírny, a.s.");
+    await customer("zkusat", "ZKUŠÁT AXL, a.s.");
+    await customer("pacov", "Kocourkovské strojírny, a.s.");
     await customer("plainA", "Expert Plus");
     await customer("plainB", "Edenia");
     await customer("manual", "Ručně prémiový", true);
 
-    // bez Eden Europe v adresáři → NOTICE „bez shody" (v transakci vrácené zpět, nic se nezmění)
+    // bez Utopie Europe v adresáři → NOTICE „bez shody" (v transakci vrácené zpět, nic se nezmění)
     const dry = psql(["-c", `begin; delete from integration_settings where key = 'premium_customers_v1'; ${oneTimeBlock()} rollback;`]);
     expect(dry.notices).toContain("bez shody v adresáři");
-    expect(dry.notices).toContain("Eden Europe");
-    expect(await premium("hitachi1")).toBe(false);
+    expect(dry.notices).toContain("Utopie Europe");
+    expect(await premium("nikachi1")).toBe(false);
 
-    await customer("eden1", "EDEN  Europe GmbH");
-    await customer("eden2", "Eden-Europe s.r.o.");
+    await customer("eden1", "UTOPIE  Europe GmbH");
+    await customer("eden2", "Utopie-Europe s.r.o.");
     psql(["-c", "delete from integration_settings where key = 'premium_customers_v1'"]);
     const run = psql(["-1", "-c", oneTimeBlock()]);
-    for (const key of ["hitachi1", "hitachi2", "expert1", "expert2", "expert3", "charvat", "pacov", "eden1", "eden2"]) {
+    for (const key of ["nikachi1", "nikachi2", "expert1", "expert2", "expert3", "zkusat", "pacov", "eden1", "eden2"]) {
       expect([key, await premium(key)]).toEqual([key, true]);
     }
     expect(await premium("plainA")).toBe(false);
     expect(await premium("plainB")).toBe(false);
     expect(await premium("manual")).toBe(true); // nikdy neodznačí
-    expect(run.notices).toContain("Prémioví zákazníci — Hitachi:");
-    expect(run.notices).toContain(`Hitachi Rail STS ${TAG}`);
-    expect(run.notices).toContain("Prémioví zákazníci — Eden Europe:");
+    expect(run.notices).toContain("Prémioví zákazníci — Nikachi:");
+    expect(run.notices).toContain(`Nikachi Rail STS ${TAG}`);
+    expect(run.notices).toContain("Prémioví zákazníci — Utopie Europe:");
     expect(run.notices).not.toContain("bez shody");
     // záchranná síť auditu (mimo náš server)
-    const { data: audit } = await svc.from("audit_log").select("action, diff").eq("entity_id", customerIds.hitachi1);
+    const { data: audit } = await svc.from("audit_log").select("action, diff").eq("entity_id", customerIds.nikachi1);
     expect((audit ?? []).some((a) => (a as { action: string }).action === "customer_premium_changed")).toBe(true);
 
-    // druhé spuštění (značka už je): nový Hitachi se neoznačí, ručně odznačený zůstane odznačený
-    await svc.from("customers").update({ is_premium: false } as never).eq("id", customerIds.hitachi2);
-    await customer("hitachi3", "Hitachi High-Tech");
+    // druhé spuštění (značka už je): nový Nikachi se neoznačí, ručně odznačený zůstane odznačený
+    await svc.from("customers").update({ is_premium: false } as never).eq("id", customerIds.nikachi2);
+    await customer("nikachi3", "Nikachi High-Tech");
     const second = psql(["-1", "-c", oneTimeBlock()]);
     expect(second.notices).toContain("beze změny");
-    expect(await premium("hitachi3")).toBe(false);
-    expect(await premium("hitachi2")).toBe(false);
-    expect(await premium("hitachi1")).toBe(true);
+    expect(await premium("nikachi3")).toBe(false);
+    expect(await premium("nikachi2")).toBe(false);
+    expect(await premium("nikachi1")).toBe(true);
   });
 
   it("přepínač v kartě zákazníka: aktivní zaměstnanec smí (jako úprava zákazníka), neaktivní ne; zakázky živě", async () => {

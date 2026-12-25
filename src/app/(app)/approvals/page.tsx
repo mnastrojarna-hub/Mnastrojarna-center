@@ -7,7 +7,7 @@ import { getApprovalQueue, getResolvedApprovals } from "@/lib/data/queries";
 export const dynamic = "force-dynamic";
 
 /**
- * Fronta ke schválení (9. 11.) pro kolegu se „Smí řešit frontu ke schválení" (Šponer): odchozí e-maily, objednávky
+ * Fronta ke schválení (9. 11.) pro kolegu se „Smí řešit frontu ke schválení" (Špejbl): odchozí e-maily, objednávky
  * dodavatelům v režimu „se schválením", návrhy stavu zakázky z pošty a další AI akce. AI návrhy nabídek schvaluje
  * dál super admin (v seznamu nejsou). Super admin má frontu v AI přehledu → přesměrování tam.
  */

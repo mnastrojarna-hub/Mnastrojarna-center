@@ -40,7 +40,7 @@ await T("Vít: přihlášení heslem 123456 → výzva ke změně → nové hesl
   sql(`update profiles set password_change_required = true where email = '${VIT.email}'`);
 });
 
-await T("Dominik: technolog = zaměstnanec, bez provizí, s výzvou ke změně hesla", async (context) => {
+await T("Daniel: technolog = zaměstnanec, bez provizí, s výzvou ke změně hesla", async (context) => {
   const page = await context.newPage();
   await login(page, { email: "dominik.sponer@mnastrojarna.cz", password: "123456" });
   await page.getByText("Nejdřív si nastav vlastní heslo").waitFor({ timeout: 10_000 });

@@ -101,13 +101,13 @@ export interface JobItemUpdate {
 
 /**
  * Nejistý řádek dokladu (≈ 2 %): možná je to existující položka. Řádek je v newItems (index), ale
- * bez odpovědi člověka se NEPŘIDÁ — formulář se zeptá „Řádek ‚…' = položka 1 F0N603W88?".
+ * bez odpovědi člověka se NEPŘIDÁ — formulář se zeptá „Řádek ‚…' = položka 1 X0N900W88?".
  */
 export interface PairQuestion {
   /** Index v newItems. */
   newIndex: number;
   itemId: string;
-  /** Popisek položky zakázky („1 · F0N603W88 rev. 02 Unašeč upravený"). */
+  /** Popisek položky zakázky („1 · X0N900W88 rev. 02 Unašeč upravený"). */
   itemLabel: string;
   reason: string;
   /** Co se do položky zapíše při „Ano" (stejně jako jisté spárování). */
@@ -181,13 +181,13 @@ function toItemInput(item: ExtractedItem, purchase: boolean): JobItemInput {
   return out;
 }
 
-/** Text řádku dokladu, jak ho píše zákazník („Unašeč upravený 142/026"), pokud položka říká něco jiného. */
+/** Text řádku dokladu, jak ho píše zákazník („Unašeč upravený 842/026"), pokud položka říká něco jiného. */
 function lineRef(current: JobItem, item: ExtractedItem): string {
   const text = clip(item.description || item.name || "", 200);
   if (!text) return "";
   const k = nameKey(text);
   if (!k || (current.note && nameKey(current.note).includes(k))) return "";
-  // jen když řádek nese něco navíc (odkaz „142/026", pozice…) — ne pouhý název + číslo výkresu
+  // jen když řádek nese něco navíc (odkaz „842/026", pozice…) — ne pouhý název + číslo výkresu
   let rest = ` ${k} `;
   for (const part of [current.name, current.description, current.drawingNumber, item.drawingNumber, current.revision, item.revision]) {
     const p = nameKey(part);
@@ -230,7 +230,7 @@ export function pairedItemUpdate(current: JobItem, item: ExtractedItem, purchase
     p.description = item.description;
   }
   if (!purchase && orderRef) {
-    // text řádku zákazníka (odkaz „142/026") a termín položky → poznámka položky (připíše se)
+    // text řádku zákazníka (odkaz „842/026") a termín položky → poznámka položky (připíše se)
     const ref = p.description ? "" : lineRef(current, item);
     const notes = [ref ? `Řádek objednávky: ${ref}` : "", item.deliveryDate && !(current.note ?? "").includes(item.deliveryDate) ? `Termín položky ${item.deliveryDate}` : ""].filter(Boolean);
     if (notes.length) p.note = notes.join(" · ");
@@ -312,7 +312,7 @@ export function planJobUpdate(job: JobSnapshot, doc: ExtractedBusinessDoc): JobU
   fill("title", titleFromItems(doc.items));
 
   // Položky: řádky dokladu se PÁRUJÍ na existující položky (sdílený párovač item-pairing — číslo
-  // výkresu, název bez odkazů „142/026", počet, cena, pořadí a součet dokladu); přidá se jen opravdu nový řádek
+  // výkresu, název bez odkazů „842/026", počet, cena, pořadí a součet dokladu); přidá se jen opravdu nový řádek
   const lines: ExtractedItem[] = [];
   for (const item of doc.items) {
     // duplicitní řádek na dokladu

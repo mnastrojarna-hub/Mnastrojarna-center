@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import subjektKamenice from "./__fixtures__/subjekt-25037684.json";
+import subjektKocourkov from "./__fixtures__/subjekt-99100584.json";
 import subjektVut from "./__fixtures__/subjekt-00216305.json";
 import subjektMy from "./__fixtures__/subjekt-04304080.json";
-import vyhledatStrojmetal from "./__fixtures__/vyhledat.json";
+import vyhledatFiktometal from "./__fixtures__/vyhledat.json";
 import {
   aresAddress, companyNameKey, formatZip, icoDigits, isValidIco, parseAresSearch, parseAresSubject, pickAresByName,
   type AresCompany,
@@ -11,11 +11,11 @@ import {
 describe("IČO", () => {
   it("kontrolní číslice", () => {
     expect(isValidIco("04304080")).toBe(true);
-    expect(isValidIco("25037684")).toBe(true);
+    expect(isValidIco("99100584")).toBe(true);
     expect(isValidIco("00216305")).toBe(true);
-    expect(isValidIco("45274649")).toBe(true);
+    expect(isValidIco("99100649")).toBe(true);
     expect(isValidIco("12345678")).toBe(false);
-    expect(isValidIco("25037685")).toBe(false);
+    expect(isValidIco("99100585")).toBe(false);
     expect(isValidIco("")).toBe(false);
     expect(isValidIco("abc")).toBe(false);
   });
@@ -31,17 +31,17 @@ describe("IČO", () => {
 });
 
 describe("převod odpovědi ARES", () => {
-  it("firma s ulicí a č. p. bez orientačního (Kamenice)", () => {
-    const c = parseAresSubject(subjektKamenice)!;
+  it("firma s ulicí a č. p. bez orientačního (Kocourkov)", () => {
+    const c = parseAresSubject(subjektKocourkov)!;
     expect(c).toMatchObject({
-      ico: "25037684",
-      name: "Strojmetal Aluminium Forging a.s.",
-      dic: "CZ25037684",
-      street: "Ringhofferova 66",
-      city: "Kamenice",
-      zip: "251 68",
+      ico: "99100584",
+      name: "Fiktometal Aluminium Forging a.s.",
+      dic: "CZ99100584",
+      street: "Smyšlená 66",
+      city: "Kocourkov",
+      zip: "999 01",
       country: "CZ",
-      address: "Ringhofferova 66, 251 68 Kamenice",
+      address: "Smyšlená 66, 999 01 Kocourkov",
       defunct: false,
     });
   });
@@ -75,7 +75,7 @@ describe("převod odpovědi ARES", () => {
   });
 
   it("zaniklá firma, chybějící DIČ, neplatná data", () => {
-    const c = parseAresSubject({ ico: "25037684", obchodniJmeno: "Stará firma s.r.o.", datumZaniku: "2019-05-31", sidlo: {} })!;
+    const c = parseAresSubject({ ico: "99100584", obchodniJmeno: "Stará firma s.r.o.", datumZaniku: "2019-05-31", sidlo: {} })!;
     expect(c.defunct).toBe(true);
     expect(c.defunctDate).toBe("2019-05-31");
     expect(c.dic).toBeNull();
@@ -84,9 +84,9 @@ describe("převod odpovědi ARES", () => {
   });
 
   it("výsledek hledání", () => {
-    const r = parseAresSearch(vyhledatStrojmetal);
+    const r = parseAresSearch(vyhledatFiktometal);
     expect(r.total).toBe(3);
-    expect(r.items.map((x) => x.ico)).toEqual(["14054434", "25037684", "29013569"]);
+    expect(r.items.map((x) => x.ico)).toEqual(["99101734", "99100584", "99100169"]);
     expect(parseAresSearch({})).toEqual({ total: 0, items: [] });
   });
 
@@ -98,40 +98,40 @@ describe("převod odpovědi ARES", () => {
 });
 
 describe("výběr podle názvu", () => {
-  const items = parseAresSearch(vyhledatStrojmetal).items;
+  const items = parseAresSearch(vyhledatFiktometal).items;
 
   it("název bez právní formy a diakritiky", () => {
-    expect(companyNameKey("ČEZ, a. s.")).toBe("cez");
-    expect(companyNameKey("Strojmetal Aluminium Forging a.s.")).toBe("strojmetal aluminium forging");
-    expect(companyNameKey("KOVO Novák, spol. s r.o.")).toBe("kovo novak");
-    expect(companyNameKey("PP STROJMETAL s.r.o.")).toBe("pp strojmetal");
+    expect(companyNameKey("ČVUK, a. s.")).toBe("cvuk");
+    expect(companyNameKey("Fiktometal Aluminium Forging a.s.")).toBe("fiktometal aluminium forging");
+    expect(companyNameKey("KOVO Fikták, spol. s r.o.")).toBe("kovo fiktak");
+    expect(companyNameKey("PP FIKTOMETAL s.r.o.")).toBe("pp fiktometal");
   });
 
   it("přesná shoda názvu = jistá", () => {
-    const r = pickAresByName(items, { name: "STROJMETAL ALUMINIUM FORGING, a. s." });
-    expect(r.pick?.ico).toBe("25037684");
-    expect(r.candidates[0].ico).toBe("25037684");
+    const r = pickAresByName(items, { name: "FIKTOMETAL ALUMINIUM FORGING, a. s." });
+    expect(r.pick?.ico).toBe("99100584");
+    expect(r.candidates[0].ico).toBe("99100584");
   });
 
   it("nejasný název = bez výběru, kandidáti k výběru", () => {
-    const r = pickAresByName(items, { name: "Strojmetal" });
+    const r = pickAresByName(items, { name: "Fiktometal" });
     expect(r.pick).toBeNull();
     expect(r.candidates).toHaveLength(3);
   });
 
   it("víc stejných názvů rozhodne PSČ, jediný podobný výsledek se bere", () => {
     const a = { ...items[1], ico: "11111111", zip: "602 00", city: "Brno" } as AresCompany;
-    const b = { ...items[1], ico: "22222222", zip: "251 68", city: "Kamenice" } as AresCompany;
-    expect(pickAresByName([a, b], { name: items[1].name, zip: "25168" }).pick?.ico).toBe("22222222");
+    const b = { ...items[1], ico: "22222222", zip: "999 01", city: "Kocourkov" } as AresCompany;
+    expect(pickAresByName([a, b], { name: items[1].name, zip: "99901" }).pick?.ico).toBe("22222222");
     expect(pickAresByName([a, b], { name: items[1].name, city: "Brno" }).pick?.ico).toBe("11111111");
     expect(pickAresByName([a, b], { name: items[1].name }).pick).toBeNull();
-    expect(pickAresByName([items[1]], { name: "Strojmetal Aluminium" }).pick?.ico).toBe("25037684");
+    expect(pickAresByName([items[1]], { name: "Fiktometal Aluminium" }).pick?.ico).toBe("99100584");
     expect(pickAresByName([items[1]], { name: "Úplně jiná firma" }).pick).toBeNull();
   });
 
   it("zaniklé firmy jen když nic jiného není", () => {
     const dead = { ...items[1], ico: "33333333", defunct: true } as AresCompany;
-    expect(pickAresByName([dead, items[1]], { name: items[1].name }).pick?.ico).toBe("25037684");
+    expect(pickAresByName([dead, items[1]], { name: items[1].name }).pick?.ico).toBe("99100584");
     expect(pickAresByName([dead], { name: items[1].name }).pick?.ico).toBe("33333333");
   });
 });

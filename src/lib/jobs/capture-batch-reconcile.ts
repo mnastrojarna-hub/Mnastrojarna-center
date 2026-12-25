@@ -425,7 +425,7 @@ export function groupBatch(input: GroupBatchInput): { groups: GroupDraft[]; warn
     const sameBundle = (g: WorkGroup) => Boolean(d.bundleKey) && g.bundleOk.has(d.bundleKey!);
     const icoClash = (g: WorkGroup) => Boolean(ico) && g.icos.size > 0 && !g.icos.has(ico);
     const compatible = groups.filter((g) => sameBundle(g) || !icoClash(g));
-    // odkaz čísly (objednávka „dle nabídky 136/026" ↔ nabídka 136/026) je silnější než jinak přečtené IČO:
+    // odkaz čísly (objednávka „dle nabídky 836/026" ↔ nabídka 836/026) je silnější než jinak přečtené IČO:
     // doklad jde do odkazované skupiny, ale k potvrzení „Ano, jedna zakázka / Rozdělit" (conflictDocIds)
     const refClash = compatible.some((g) => refersTo(g, d)) ? null : groups.find((g) => icoClash(g) && !sameBundle(g) && refersTo(g, d)) ?? null;
     // IČO se liší jen slabě (neprojde součtem mod 11 / nemá 8 číslic / jedna jiná, chybějící či přebývající
@@ -464,7 +464,7 @@ export function groupBatch(input: GroupBatchInput): { groups: GroupDraft[]; warn
     add(target, d);
   }
 
-  // řetězec odkazů čísly (objednávka „dle 136/026" → nabídka 136/026 „Vaše poptávka RFQ-77" → poptávka RFQ-77)
+  // řetězec odkazů čísly (objednávka „dle 836/026" → nabídka 836/026 „Vaše poptávka RFQ-77" → poptávka RFQ-77)
   // = jedna zakázka i přes jiné IČO: skupiny spojené odkazem se sloučí (tranzitivně, i když se doklady zpracovaly
   // v pořadí, kdy na sebe ještě neodkazovaly); doklady s jiným IČO k potvrzení „Ano, jedna zakázka / Rozdělit"
   const linked = (a: WorkGroup, b: WorkGroup) => b.docIds.some((id) => refersTo(a, byId.get(id)!));
@@ -974,7 +974,7 @@ function matchItem<T extends MatchRow>(list: T[], row: MatchRow): T | null {
     const hit = list.find((x) => x.drawingNumber && docNumbersEqual(x.drawingNumber, row.drawingNumber));
     if (hit) return hit;
   }
-  // sdílený párovač (item-pairing): číslo výkresu v textu, název bez odkazů „142/026", počet, cena
+  // sdílený párovač (item-pairing): číslo výkresu v textu, název bez odkazů „842/026", počet, cena
   let best: { x: T; score: number } | null = null;
   for (const x of list) {
     const s = scoreLinePair(row, { id: "", ...x });
@@ -1527,7 +1527,7 @@ const numKey = (v: string) => normalizeDocNumber(v).replace(/[^A-Z0-9]/gi, "").t
 
 /**
  * Dva (a víc) výkresy míří na TUTÉŽ položku a jiná položka skupiny (s číslem výkresu) výkres nemá —
- * typicky OCR přečetla podobné číslo (A290-7904-Y823 jako …Y832). Rozhodnutí na místě: „Je to výkres
+ * typicky OCR přečetla podobné číslo (X900-1234-Y823 jako …Y832). Rozhodnutí na místě: „Je to výkres
  * <číslo položky>" (vazba + číslo na kartě), nebo „Jsou to listy téhož výkresu". Nikdy neblokuje uložení.
  */
 export function sharedItemWarnings(

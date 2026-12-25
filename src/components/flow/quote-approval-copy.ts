@@ -28,7 +28,7 @@ export function czWaits(n: number): "čeká" | "čekají" {
 
 const CZ_DAY = new Intl.DateTimeFormat("cs-CZ", { timeZone: "Europe/Prague", day: "numeric", month: "numeric", year: "numeric" });
 
-/** „— J. Semorád · 23. 10. 2026“ za štítkem vrácené nabídky. */
+/** „— J. Příkladný · 23. 10. 2026“ za štítkem vrácené nabídky. */
 export function returnedSuffix(by: string | null | undefined, at: string | null | undefined): string | null {
   const parts: string[] = [];
   if (by?.trim()) parts.push(shortPersonName(by));

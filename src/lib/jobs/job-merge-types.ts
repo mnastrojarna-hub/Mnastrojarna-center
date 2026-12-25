@@ -134,7 +134,7 @@ export function rankMergeCandidates<T extends Pick<MergeCandidate, "reasons" | "
   return [...list].sort((a, b) => mergeCandidateScore(b) - mergeCandidateScore(a) || String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
-/** ILIKE vzor pro číslo výkresu bez ohledu na mezery / tečky / pomlčky („F00N 603.W84" i „F00N603W84").
+/** ILIKE vzor pro číslo výkresu bez ohledu na mezery / tečky / pomlčky („X00N 900.W84" i „X00N900W84").
  *  Jen písmena a číslice (bezpečné do PostgREST .or()); kratší než 4 znaky = null. */
 export function drawingLikePattern(v: string | null | undefined): string | null {
   const chars = drawingKey(v).replace(/[^A-Z0-9]/g, "");

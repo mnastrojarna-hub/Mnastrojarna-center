@@ -3,7 +3,7 @@ import { anonymizeDxf, dxfPlainText, parseDxfPairs } from "./dxf";
 import { anonymizeStep, decodeStepString, encodeStepString } from "./step";
 import { ALL_REDACT, makeTerms, type RuleContext } from "./rules";
 
-const ctx = (terms: string[] = ["STROJMETAL"]): RuleContext => ({ terms: makeTerms(terms, "crm"), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } });
+const ctx = (terms: string[] = ["FIKTOMETAL"]): RuleContext => ({ terms: makeTerms(terms, "crm"), keepTerms: ["Mnástrojárna"], redact: { ...ALL_REDACT } });
 const enc = (s: string) => new TextEncoder().encode(s);
 const dec = (b: Uint8Array | null) => new TextDecoder().decode(b ?? new Uint8Array());
 
@@ -19,22 +19,22 @@ const SAMPLE = dxf([
   [9, "$DWGCODEPAGE"], [3, "ANSI_1250"],
   [0, "ENDSEC"],
   [0, "SECTION"], [2, "TABLES"],
-  [0, "STYLE"], [2, "ISO"], [3, "\\\\server\\fonts\\strojmetal.shx"],
-  [0, "LAYER"], [2, "LOGO_STROJMETAL"], [70, "0"],
+  [0, "STYLE"], [2, "ISO"], [3, "\\\\server\\fonts\\fiktometal.shx"],
+  [0, "LAYER"], [2, "LOGO_FIKTOMETAL"], [70, "0"],
   [0, "ENDSEC"],
   [0, "SECTION"], [2, "ENTITIES"],
   [0, "TEXT"], [8, "0"], [10, "100.0"], [20, "50.0"], [40, "2.5"], [1, "Kreslil: J. Novák"],
-  [0, "TEXT"], [8, "0"], [10, "100.0"], [20, "40.0"], [40, "2.5"], [1, "\\U+0161STROJMETAL a.s."],
-  [0, "MTEXT"], [8, "0"], [10, "10.0"], [20, "10.0"], [1, "{\\fArial|b1;Firma:} STROJMETAL\\Pinfo@strojmetal.cz"],
+  [0, "TEXT"], [8, "0"], [10, "100.0"], [20, "40.0"], [40, "2.5"], [1, "\\U+0161FIKTOMETAL a.s."],
+  [0, "MTEXT"], [8, "0"], [10, "10.0"], [20, "10.0"], [1, "{\\fArial|b1;Firma:} FIKTOMETAL\\Pinfo@fiktometal.test"],
   [0, "TEXT"], [8, "0"], [10, "200.0"], [20, "40.0"], [40, "3.5"], [1, "D-1234-01"],
   [0, "TEXT"], [8, "0"], [10, "200.0"], [20, "30.0"], [40, "2.5"], [1, "%%c25 h7"],
   [0, "IMAGE"], [8, "LOGO"], [10, "0.0"], [20, "0.0"], [340, "2F"],
   [0, "LINE"], [8, "0"], [10, "0.0"], [20, "0.0"], [11, "100.0"], [21, "0.0"],
   [0, "ENDSEC"],
   [0, "SECTION"], [2, "OBJECTS"],
-  [0, "XRECORD"], [1, "DWGPROPS COOKIE"], [2, "Hřídel"], [4, "Jan Novák"], [300, "Company=STROJMETAL"],
-  [0, "PLOTSETTINGS"], [1, "Setup"], [2, "STROJMETAL_A3.pc3"], [7, "strojmetal.ctb"],
-  [0, "IMAGEDEF"], [1, "C:\\Loga\\strojmetal.png"],
+  [0, "XRECORD"], [1, "DWGPROPS COOKIE"], [2, "Hřídel"], [4, "Jan Novák"], [300, "Company=FIKTOMETAL"],
+  [0, "PLOTSETTINGS"], [1, "Setup"], [2, "FIKTOMETAL_A3.pc3"], [7, "fiktometal.ctb"],
+  [0, "IMAGEDEF"], [1, "C:\\Loga\\fiktometal.png"],
   [1001, "ACAD"], [1000, "Autor J. Novák"],
   [0, "ENDSEC"],
   [0, "EOF"],
@@ -46,7 +46,7 @@ describe("DXF", () => {
     expect(r.ok).toBe(true);
     const out = dec(r.bytes);
     // název hladiny s termínem se přejmenuje jednotně (i odkazy) — termín nesmí zůstat nikde
-    expect(out).not.toMatch(/strojmetal/i);
+    expect(out).not.toMatch(/fiktometal/i);
     // „LOGO" už v souboru je (hladina obrázku) → bez kolize „LOGO_2"
     expect(out).toMatch(/^\s*2\nLOGO_2$/m);
     expect(out).not.toContain("Novák");
@@ -71,29 +71,29 @@ describe("DXF", () => {
     expect(anonymizeDxf(enc("AutoCAD Binary DXF\r\n\u001a\u0000xxxx"), ctx()).unsupported).toBeTruthy();
   });
   it("termín zapsaný \\U+ v textu se najde", () => {
-    const r = anonymizeDxf(enc(dxf([[0, "SECTION"], [2, "ENTITIES"], [0, "TEXT"], [1, "Zákazník: STROJMET\\U+0041L"], [0, "ENDSEC"], [0, "EOF"]])), ctx());
-    expect(dec(r.bytes)).not.toContain("STROJMET");
+    const r = anonymizeDxf(enc(dxf([[0, "SECTION"], [2, "ENTITIES"], [0, "TEXT"], [1, "Zákazník: FIKTOMET\\U+0041L"], [0, "ENDSEC"], [0, "EOF"]])), ctx());
+    expect(dec(r.bytes)).not.toContain("FIKTOMET");
   });
 });
 
 const STEP = `ISO-10303-21;
 HEADER;
-/* vytvořil Jan Novak, STROJMETAL */
-FILE_DESCRIPTION(('C:\\\\Projekty\\\\Strojmetal\\\\hridel.SLDPRT'),'2;1');
-FILE_NAME('C:\\\\Projekty\\\\hridel.step','2026-10-01T10:00:00',('Jan Novak'),('STROJMETAL a.s.'),'SwSTEP 2.0','SolidWorks 2024','Ing. Dvorak');
+/* vytvořil Jan Novak, FIKTOMETAL */
+FILE_DESCRIPTION(('C:\\\\Projekty\\\\Fiktometal\\\\hridel.SLDPRT'),'2;1');
+FILE_NAME('C:\\\\Projekty\\\\hridel.step','2026-10-01T10:00:00',('Jan Novak'),('FIKTOMETAL a.s.'),'SwSTEP 2.0','SolidWorks 2024','Ing. Dvorak');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));
 ENDSEC;
 DATA;
-#1=PRODUCT('D-1234-01','Hridel STROJMETAL','vyrobce STROJMETAL a.s., info@strojmetal.cz',(#2));
+#1=PRODUCT('D-1234-01','Hridel FIKTOMETAL','vyrobce FIKTOMETAL a.s., info@fiktometal.test',(#2));
 #2=PRODUCT_CONTEXT('',#3,'mechanical');
 #10=PERSON('JN','Novak','Jan',$,$,$);
-#11=ORGANIZATION('ORG1','STROJMETAL a.s.','Kladno');
+#11=ORGANIZATION('ORG1','FIKTOMETAL a.s.','Kladno');
 #12=PERSON_AND_ORGANIZATION(#10,#11);
-#13=DESCRIPTIVE_REPRESENTATION_ITEM('Company','STROJMETAL');
+#13=DESCRIPTIVE_REPRESENTATION_ITEM('Company','FIKTOMETAL');
 #14=DESCRIPTIVE_REPRESENTATION_ITEM('Material','1.4301');
 #15=DOCUMENT_FILE('D1','C:\\\\cad\\\\x.dwg','',#16,'',$);
 #16=TEXT_LITERAL('note','Kreslil: J. Nov\\X2\\00E1\\X0\\k',#17,'',.LEFT.);
-/* komentář v DATA: STROJMETAL */
+/* komentář v DATA: FIKTOMETAL */
 #17=CARTESIAN_POINT('',(0.,0.,0.));
 ENDSEC;
 END-ISO-10303-21;
@@ -104,7 +104,7 @@ describe("STEP", () => {
     const r = anonymizeStep(enc(STEP), ctx());
     expect(r.ok).toBe(true);
     const out = dec(r.bytes);
-    expect(out).not.toMatch(/strojmetal/i);
+    expect(out).not.toMatch(/fiktometal/i);
     expect(out).not.toMatch(/novak|Nov\\X2/i);
     expect(out).not.toContain("Dvorak");
     expect(out).not.toContain("C:\\\\");
@@ -118,9 +118,9 @@ describe("STEP", () => {
     expect(r.termInKeep).toBe(false);
   });
   it("číslo dílu s termínem → review (nemaže se)", () => {
-    const r = anonymizeStep(enc(STEP.replace("'D-1234-01'", "'STROJMETAL-1234'")), ctx());
+    const r = anonymizeStep(enc(STEP.replace("'D-1234-01'", "'FIKTOMETAL-1234'")), ctx());
     expect(r.termInKeep).toBe(true);
-    expect(dec(r.bytes)).toContain("'STROJMETAL-1234'");
+    expect(dec(r.bytes)).toContain("'FIKTOMETAL-1234'");
   });
   it("\\X2\\ a '' kódování tam a zpět", () => {
     expect(decodeStepString("Nov\\X2\\00E1\\X0\\k ''x''")).toBe("Novák 'x'");

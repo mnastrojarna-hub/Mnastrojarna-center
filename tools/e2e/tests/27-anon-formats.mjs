@@ -23,12 +23,12 @@ const STAMP = Date.now().toString(36).toUpperCase();
 const NUMBER = `Z-E2E-ANONFMT27-${STAMP}`;
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "anon-fmt-"));
 // výchozí jen název firmy („Nic víc", majitel 31. 10.) — jméno a telefon smí v textu výkresu zůstat
-const LEAK = /strojmetal/i;
+const LEAK = /fiktometal/i;
 
-// ── vzorky (zákazník „Strojmetal a.s.", „Ing. Jan Dvořák") ─────
+// ── vzorky (zákazník „Fiktometal a.s.", „Ing. Jan Dvořák") ─────
 async function vectorPdf() {
   const doc = await PDFDocument.create();
-  doc.setAuthor("Ing. Jan Dvořák"); doc.setTitle("C:\\Users\\jdvorak\\Strojmetal\\D-4711-02.dwg"); doc.setSubject("Strojmetal a.s.");
+  doc.setAuthor("Ing. Jan Dvořák"); doc.setTitle("C:\\Users\\jdvorak\\Fiktometal\\D-4711-02.dwg"); doc.setSubject("Fiktometal a.s.");
   const helv = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const W = 1190.55, H = 841.89;
@@ -37,12 +37,12 @@ async function vectorPdf() {
   const tbx = W - 540, tby = 20;
   p.drawRectangle({ x: tbx, y: tby, width: 520, height: 170, borderColor: rgb(0, 0, 0), borderWidth: 1 });
   const t = (s, x, y, size = 8, f = helv) => p.drawText(s, { x, y, size, font: f, color: rgb(0, 0, 0) });
-  t("STROJMETAL a.s.", tbx + 50, tby + 150, 12, bold);
+  t("FIKTOMETAL a.s.", tbx + 50, tby + 150, 12, bold);
   t("Kreslil:", tbx + 5, tby + 122, 7); t("Ing. Jan Dvorak", tbx + 50, tby + 122);
-  t("jan.dvorak@strojmetal.cz   Tel.: +420 777 123 456", tbx + 5, tby + 100, 7);
+  t("jan.dvorak@fiktometal.test   Tel.: +420 677 123 456", tbx + 5, tby + 100, 7);
   t("Material:", tbx + 265, tby + 92, 7); t("1.4301", tbx + 305, tby + 92);
   t("Cislo vykresu:", tbx + 5, tby + 30, 7); t("D-4711-02", tbx + 135, tby + 28, 14, bold);
-  t("C:\\Users\\jdvorak\\Strojmetal\\D-4711-02.dwg", 30, 26, 6);
+  t("C:\\Users\\jdvorak\\Fiktometal\\D-4711-02.dwg", 30, 26, 6);
   p.drawRectangle({ x: 200, y: 360, width: 420, height: 120, borderColor: rgb(0, 0, 0), borderWidth: 0.7 });
   t("420 ±0,1", 390, 334, 9);
   return new Uint8Array(await doc.save());
@@ -50,7 +50,7 @@ async function vectorPdf() {
 const SVG = (w, h) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#fff"/>
   <rect x="20" y="20" width="${w - 40}" height="${h - 40}" fill="none" stroke="#000" stroke-width="4"/><circle cx="${w * 0.35}" cy="${h * 0.45}" r="${h * 0.2}" fill="none" stroke="#000" stroke-width="4"/>
   <rect x="${w * 0.55}" y="${h * 0.72}" width="${w * 0.42}" height="${h * 0.24}" fill="none" stroke="#000" stroke-width="3"/>
-  <text x="${w * 0.57}" y="${h * 0.79}" font-family="DejaVu Sans" font-size="${h * 0.035}" font-weight="bold">Strojmetal a.s.</text>
+  <text x="${w * 0.57}" y="${h * 0.79}" font-family="DejaVu Sans" font-size="${h * 0.035}" font-weight="bold">Fiktometal a.s.</text>
   <text x="${w * 0.57}" y="${h * 0.85}" font-family="DejaVu Sans" font-size="${h * 0.025}">Kreslil: Ing. Jan Dvořák</text>
   <text x="${w * 0.57}" y="${h * 0.91}" font-family="DejaVu Sans" font-size="${h * 0.03}">D-4711-02  1.4301</text></svg>`);
 async function scanPdf() {
@@ -66,12 +66,12 @@ async function photoJpg() {
   // telefon na výšku: obraz uložen otočený, EXIF orientace 6, GPS, autor, firma
   return new Uint8Array(await sharp(SVG(3000, 2120)).rotate(-90).jpeg({ quality: 88 })
     .withExif({
-      IFD0: { Artist: "Jan Dvorak", Copyright: "Strojmetal a.s.", Make: "Apple", Model: "iPhone 15 Pro", ImageDescription: "Strojmetal D-4711-02" },
+      IFD0: { Artist: "Jan Dvorak", Copyright: "Fiktometal a.s.", Make: "Apple", Model: "iPhone 15 Pro", ImageDescription: "Fiktometal D-4711-02" },
       IFD3: { GPSLatitudeRef: "N", GPSLatitude: "50/1 8/1 45/1", GPSLongitudeRef: "E", GPSLongitude: "14/1 6/1 33/1" },
     }).withMetadata({ orientation: 6 }).toBuffer());
 }
 async function tiff() {
-  return new Uint8Array(await sharp(SVG(2480, 1754)).tiff({ compression: "lzw" }).withExif({ IFD0: { Artist: "Jan Dvorak", Copyright: "Strojmetal a.s." } }).toBuffer());
+  return new Uint8Array(await sharp(SVG(2480, 1754)).tiff({ compression: "lzw" }).withExif({ IFD0: { Artist: "Jan Dvorak", Copyright: "Fiktometal a.s." } }).toBuffer());
 }
 function heic() {
   const src = fs.readFileSync(path.join(ROOT, "src/lib/anonymize/__fixtures__/heic-sample.ts"), "utf8");
@@ -79,16 +79,16 @@ function heic() {
 }
 function dxf() {
   const pairs = [[0, "SECTION"], [2, "HEADER"], [9, "$ACADVER"], [1, "AC1027"], [9, "$LASTSAVEDBY"], [1, "jdvorak"], [0, "ENDSEC"],
-    [0, "SECTION"], [2, "TABLES"], [0, "LAYER"], [2, "RAZITKO_STROJMETAL"], [70, "0"], [0, "ENDSEC"],
+    [0, "SECTION"], [2, "TABLES"], [0, "LAYER"], [2, "RAZITKO_FIKTOMETAL"], [70, "0"], [0, "ENDSEC"],
     [0, "SECTION"], [2, "ENTITIES"],
-    [0, "TEXT"], [8, "RAZITKO_STROJMETAL"], [10, "100.0"], [20, "50.0"], [40, "5.0"], [1, "Strojmetal a.s."],
+    [0, "TEXT"], [8, "RAZITKO_FIKTOMETAL"], [10, "100.0"], [20, "50.0"], [40, "5.0"], [1, "Fiktometal a.s."],
     [0, "TEXT"], [8, "0"], [10, "100.0"], [20, "40.0"], [40, "2.5"], [1, "Kreslil: Ing. Jan Dvořák"],
     [0, "TEXT"], [8, "0"], [10, "100.0"], [20, "30.0"], [40, "2.5"], [1, "Číslo výkresu: D-4711-02"],
     [0, "LINE"], [8, "0"], [10, "0.0"], [20, "0.0"], [11, "420.0"], [21, "0.0"], [0, "ENDSEC"], [0, "EOF"]];
   return strToU8(pairs.map(([c, v]) => `${String(c).padStart(3)}\n${v}`).join("\n") + "\n");
 }
-const step = () => strToU8(`ISO-10303-21;\nHEADER;\n/* jdvorak@strojmetal.cz */\nFILE_DESCRIPTION(('Strojmetal a.s.'),'2;1');\nFILE_NAME('C:\\\\Users\\\\jdvorak\\\\D-4711-02.stp','2026-10-29T10:12:00',('Ing. Jan Dvorak'),('Strojmetal a.s.'),'SwSTEP 2.0','SolidWorks 2024','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n#1=PRODUCT('D-4711-02','Hridel Strojmetal','Strojmetal a.s. dil',(#2));\n#7=PERSON('jdvorak','Dvorak','Jan',(),(),());\n#8=ORGANIZATION('SM','Strojmetal a.s.','Kladno');\n#16=CARTESIAN_POINT('',(0.,0.,0.));\nENDSEC;\nEND-ISO-10303-21;\n`);
-const dwg = () => new Uint8Array([...strToU8("AC1032"), 0, 0, 0, 0, 0, 0, 0, ...Buffer.from("Strojmetal a.s. Jan Dvořák", "utf16le")]);
+const step = () => strToU8(`ISO-10303-21;\nHEADER;\n/* jdvorak@fiktometal.test */\nFILE_DESCRIPTION(('Fiktometal a.s.'),'2;1');\nFILE_NAME('C:\\\\Users\\\\jdvorak\\\\D-4711-02.stp','2026-10-29T10:12:00',('Ing. Jan Dvorak'),('Fiktometal a.s.'),'SwSTEP 2.0','SolidWorks 2024','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n#1=PRODUCT('D-4711-02','Hridel Fiktometal','Fiktometal a.s. dil',(#2));\n#7=PERSON('jdvorak','Dvorak','Jan',(),(),());\n#8=ORGANIZATION('SM','Fiktometal a.s.','Kladno');\n#16=CARTESIAN_POINT('',(0.,0.,0.));\nENDSEC;\nEND-ISO-10303-21;\n`);
+const dwg = () => new Uint8Array([...strToU8("AC1032"), 0, 0, 0, 0, 0, 0, 0, ...Buffer.from("Fiktometal a.s. Jan Dvořák", "utf16le")]);
 
 // plná automatika (majitel 31. 10.): žádné „ke kontrole"; 3D model (STEP) se neanonymizuje vůbec
 const FILES = [
@@ -113,11 +113,11 @@ function cleanup() {
 cleanup();
 
 const salesId = sql(`select id from profiles where email='${USERS.obchod.email}'`);
-const customerId = sql(`insert into customers (name, email, contact_person, owner_id) values ('E2E-ANONFMT27 ${STAMP} Strojmetal a.s.', 'jan.dvorak@strojmetal.cz', 'Ing. Jan Dvořák', '${salesId}') returning id`).split("\n")[0];
+const customerId = sql(`insert into customers (name, email, contact_person, owner_id) values ('E2E-ANONFMT27 ${STAMP} Fiktometal a.s.', 'jan.dvorak@fiktometal.test', 'Ing. Jan Dvořák', '${salesId}') returning id`).split("\n")[0];
 const jobId = sql(`insert into orders (number, title, source, status, owner_id, customer_id) values ('${NUMBER}', 'Poptávka — všechny formáty (E2E)', 'manual', 'poptavka', '${salesId}', '${customerId}') returning id`).split("\n")[0];
 for (const f of FILES) { f.fp = path.join(DIR, f.name); fs.writeFileSync(f.fp, await f.make()); }
 const ZIP = { name: `vykresy-${STAMP}.zip`, fp: path.join(DIR, `vykresy-${STAMP}.zip`) };
-fs.writeFileSync(ZIP.fp, zipSync({ "Strojmetal/D-4711-02.pdf": fs.readFileSync(FILES[0].fp), "Strojmetal/D-4711-02.dxf": fs.readFileSync(FILES[5].fp), "Strojmetal/D-4711-02.dwg": fs.readFileSync(FILES[7].fp) }));
+fs.writeFileSync(ZIP.fp, zipSync({ "Fiktometal/D-4711-02.pdf": fs.readFileSync(FILES[0].fp), "Fiktometal/D-4711-02.dxf": fs.readFileSync(FILES[5].fp), "Fiktometal/D-4711-02.dwg": fs.readFileSync(FILES[7].fp) }));
 
 const env = localEnv();
 async function storage(pathInBucket) {
@@ -213,8 +213,8 @@ await test("výstupy bez úniku: text, EXIF / GPS, PDF Info, STEP hlavička, DXF
       expect(!/GPS|Dvorak|iPhone/.test(Buffer.from(b).toString("latin1")), `${name}: bez GPS a autora`);
       if (/foto-/.test(name)) expect(m.width > m.height, `${name}: orientace zapečená (na šířku ${m.width}×${m.height})`);
     }
-    if (mime === "application/pdf") expect(!/\/Author|\/Title \(C:|Strojmetal/i.test(txt), `${name}: PDF Info bez autora / cesty`);
-    if (/\.dxf$/.test(name)) expect(!/jdvorak|RAZITKO_STROJMETAL/i.test(txt) && /D-4711-02/.test(txt), `${name}: DXF bez autora a firmy v názvech, číslo výkresu zůstalo`);
+    if (mime === "application/pdf") expect(!/\/Author|\/Title \(C:|Fiktometal/i.test(txt), `${name}: PDF Info bez autora / cesty`);
+    if (/\.dxf$/.test(name)) expect(!/jdvorak|RAZITKO_FIKTOMETAL/i.test(txt) && /D-4711-02/.test(txt), `${name}: DXF bez autora a firmy v názvech, číslo výkresu zůstalo`);
   }
   console.log(`    zkontrolováno ${outs.length} výstupů`);
   // 3D model: žádná kopie, žádný stav
@@ -266,7 +266,7 @@ await test("DWG originál: obchodník ho dodavateli nepošle, super admin jen s 
     const zip = unzipSync(new Uint8Array(await (await fetch(j.url)).arrayBuffer()));
     const names = Object.keys(zip);
     console.log(`    ZIP super admina: ${names.join(", ")}`);
-    expect(names.some((n) => /^original-\d+\.dwg$/.test(n)) && !names.some((n) => /sestava|strojmetal/i.test(n)), `originál DWG bez původního názvu (${names.join(", ")})`);
+    expect(names.some((n) => /^original-\d+\.dwg$/.test(n)) && !names.some((n) => /sestava|fiktometal/i.test(n)), `originál DWG bez původního názvu (${names.join(", ")})`);
     expect(names.some((n) => /\.step$/.test(n)), `STEP v balíčku (${names.join(", ")})`);
     const audit = sql(`select count(*) from audit_log where action='supplier_pack' and entity_id='${jobId}' and diff->'originals' ? '${dwgId}'`);
     expect(audit === "1", `audit originálu (${audit})`);

@@ -15,12 +15,12 @@ describe("Co kdo dnes posunul", () => {
       ev("u1", "user", "Petr Obchodník", "Z-2", "2026-10-23T08:00:00Z"),
       ev("u2", "ai", "Super Admin", "Z-3", "2026-10-23T07:00:00Z"),
       ev(null, "system", null, "Z-4", "2026-10-23T06:00:00Z"),
-      ev("u9", "user", null, "Z-5", "2026-10-23T05:00:00Z", "Vít Volný"),
+      ev("u9", "user", null, "Z-5", "2026-10-23T05:00:00Z", "Vít Vzorný"),
     ]);
     expect(g[0]).toMatchObject({ name: "Petr Obchodník", kind: "user", count: 2 });
     expect(g.slice(1).map((x) => [x.name, x.kind, x.count])).toEqual(expect.arrayContaining([
       ["Automaticky / systém", "system", 1],
-      ["Vít Volný (účet zrušen)", "user", 1],
+      ["Vít Vzorný (účet zrušen)", "user", 1],
       ["✨ AI za účet Super Admin", "ai", 1],
     ]));
     expect(g).toHaveLength(4);

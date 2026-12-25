@@ -128,7 +128,7 @@ export function PurchaseExtraChips({
   );
 }
 
-/** „Vystavena · Vít Volný · 22. 10. → Odeslána · … → Zrušena — důvod · …" (ze sloupců DB, nejnovější vpravo). */
+/** „Vystavena · Vít Vzorný · 22. 10. → Odeslána · … → Zrušena — důvod · …" (ze sloupců DB, nejnovější vpravo). */
 export function PurchaseStepsLine({
   order, className,
 }: {

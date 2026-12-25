@@ -89,12 +89,12 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace jen výkresů ↔ lokální Supabas
     runner = await import("./runner");
     share = await import("./share");
     fake = await import("./detect-ai");
-    drawing = await makeVectorDrawing({ withForm: false, withAttachment: false, company: "STROJMETAL a.s." });
+    drawing = await makeVectorDrawing({ withForm: false, withAttachment: false, company: "FIKTOMETAL a.s." });
     localSql("update automation_settings set mode = 'full', enabled = true where module = 'drawing_anonymize'");
     // výchozí po migraci: jen název firmy (vrací se v afterAll)
     prevRedact = localSql("select redact::text from drawing_anon_settings where id = 1");
     localSql(`update drawing_anon_settings set redact = '${COMPANY_ONLY}'::jsonb where id = 1`);
-    const { data: c, error: ce } = await svc.from("customers").insert({ name: `E2E-JV ${STAMP} Strojmetal a.s.`, email: "nakup@strojmetal.cz", contact_person: "Ing. Jan Dvořák" }).select("id").single();
+    const { data: c, error: ce } = await svc.from("customers").insert({ name: `E2E-JV ${STAMP} Fiktometal a.s.`, email: "nakup@fiktometal.test", contact_person: "Ing. Jan Dvořák" }).select("id").single();
     if (ce) throw new Error(ce.message);
     customerId = (c as { id: string }).id;
     const { data: j, error } = await svc.from("orders").insert({ number: `Z-E2E-JV-${STAMP}`, title: "E2E jen výkresy", source: "manual", status: "poptavka", customer_id: customerId }).select("id").single();
@@ -160,7 +160,7 @@ describe.skipIf(!LOCAL_ENABLED)("anonymizace jen výkresů ↔ lokální Supabas
     for (const c of cats) expect(["company", "custom"]).toContain(c);
     const { data: texts } = await svc.from("drawing_anon_texts").select("category, text").eq("job_file_id", f.id as string);
     const t = (texts ?? []) as { category: string; text: string }[];
-    expect(t.some((x) => /STROJMETAL/i.test(x.text))).toBe(true);
+    expect(t.some((x) => /FIKTOMETAL/i.test(x.text))).toBe(true);
     expect(t.some((x) => /Novák|Dvorak|\+420|C:\\/.test(x.text))).toBe(false);
     // výstup: firma pryč, jméno a telefon viditelné
     const { data: out } = await svc.storage.from("job-files").download(String(r.anon_path));

@@ -22,7 +22,7 @@ const clean = (html: string) => html.replace(/<!-- -->/g, "").replace(/[  ]/g
 
 function statement(over: Partial<CommissionStatementView> = {}): CommissionStatementView {
   return {
-    id: "st1", ownerId: VIT, ownerName: "Vít Volný", period: "2026-09-01", ruleName: "Dodatek — pásmová měsíční provize ze zisku",
+    id: "st1", ownerId: VIT, ownerName: "Vít Vzorný", period: "2026-09-01", ruleName: "Dodatek — pásmová měsíční provize ze zisku",
     basis: "collected", revenue: 1_200_000, cost: 600_000, profit: 600_000, commission: 40_000,
     bands: tieredExample(1_200_000, 600_000, DEFAULT_TIERS).bands, jobsCount: 2, unknownCostJobs: 0, dueDate: "2026-10-20",
     status: "k_vyplate", paidAt: null, updatedAt: null, ...over,
@@ -32,7 +32,7 @@ function statement(over: Partial<CommissionStatementView> = {}): CommissionState
 function entry(over: Partial<CommissionEntryView> = {}): CommissionEntryView {
   return {
     id: "e1", ownerId: VIT,
-    job: { id: "j1", number: "Z-2026-120", title: "Formy", stage: "dokonceno", customerName: "StrojMetal s.r.o.", paidAt: "2026-09-12" },
+    job: { id: "j1", number: "Z-2026-120", title: "Formy", stage: "dokonceno", customerName: "FiktoMetal s.r.o.", paidAt: "2026-09-12" },
     period: "2026-09-01", revenue: 700_000, cost: 350_000, profit: 350_000, margin: 0.5, rate: 0.0667, base: "margin_tiered",
     commission: 23_333.33, estimatedCommission: null, status: "k_vyplate", costKnown: true, collected: true, ...over,
   };
@@ -127,7 +127,7 @@ describe("Provize — render", () => {
   const overview = (over: Partial<CommissionOverview> = {}): CommissionOverview => ({
     viewerId: VIT, canSeeAll: false, ownerId: VIT,
     owners: [{
-      id: VIT, name: "Vít Volný", email: "vit.volny@mnastrojarna.cz", role: "obchodnik", profileRate: 0,
+      id: VIT, name: "Vít Vzorný", email: "vit.vzorny@mnastrojarna.cz", role: "obchodnik", profileRate: 0,
       rule: {
         id: "r1", ownerId: VIT, name: "Dodatek — pásmová měsíční provize ze zisku", base: "margin_tiered", basis: "collected", rate: 0,
         tiers: DEFAULT_TIERS, validFrom: "2000-01-01", payoutDays: 20, note: null, createdAt: "2026-10-22T08:00:00Z", changedBy: "Super Admin",

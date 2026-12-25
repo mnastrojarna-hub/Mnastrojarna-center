@@ -15,12 +15,12 @@ import type { JobDetail } from "./types";
 /**
  * Pravidla dávky 2 (majitel): objednávka bez reálného termínu → termín z nabídky (lhůta od data objednání);
  * počty kusů u výkresů objednávka > nabídka > poptávka > výkres (výjimka „dle výkresu"); názvy výkresů
- * = název z objednávky; jedno nahrání = jedna zakázka (produkční případ 8000060875/GPO84339 + nabídka 136/026).
+ * = název z objednávky; jedno nahrání = jedna zakázka (produkční případ 8099990875/VZO90339 + nabídka 836/026).
  */
 
 const TODAY = "2026-10-23";
 const OUR = "04304080";
-const STROJ: ExtractedParty = { ...emptyParty(), name: "STROJMETAL, a. s.", ico: "45274649" };
+const STROJ: ExtractedParty = { ...emptyParty(), name: "FIKTOMETAL, a. s.", ico: "99100649" };
 const FIX = path.join(__dirname, "__fixtures__", "capture", "batch");
 
 const item = (drawingNumber: string, over: Partial<ExtractedItem> = {}): ExtractedItem => ({
@@ -62,7 +62,7 @@ function reconcile(docs: ReconcileDoc[], over: { jobs?: GroupJobCandidate[]; gro
 function job(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: "11111111-1111-4111-8111-111111111111", number: "Z-2026-031", title: "Zakázka", stage: "nabidka",
-    customer: { id: "c1", name: "Strojmetal a.s." }, supplier: null, items: [], quotes: [], files: [], events: [],
+    customer: { id: "c1", name: "Fiktometal a.s." }, supplier: null, items: [], quotes: [], files: [], events: [],
     customerOrderNumber: null, customerInquiryNumber: null, customerContact: null, customerContactEmail: null, customerContactPhone: null,
     inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null,
     value: null, supplierOrderNumber: null, invoiceNumber: null, deliveryNoteNumber: null,
@@ -252,11 +252,11 @@ describe("počty kusů a názvy u výkresů", () => {
   });
 });
 
-describe("jedno nahrání = jedna zakázka — produkční případ 8000060875/GPO84339 + nabídka 136/026", () => {
+describe("jedno nahrání = jedna zakázka — produkční případ 8099990875/VZO90339 + nabídka 836/026", () => {
   const build = () => {
     const po = fxDoc("objednavka_zakaznik", "objednavka_zakaznik-g11");
     const vk = fxDrawing("vykres-g11");
-    const model = rd("model_3d", { documentNumber: "EM72231CJ0000", extract: { kind: "model", model: { format: "STEP", drawingNumber: "EM72231CJ0000", revision: "", title: "" } } });
+    const model = rd("model_3d", { documentNumber: "XM90001CJ0000", extract: { kind: "model", model: { format: "STEP", drawingNumber: "XM90001CJ0000", revision: "", title: "" } } });
     const foto = rd("foto", { filename: "IMG_2041.jpg" });
     const nab = fxDoc("nabidka_my", "nabidka_my-g11");
     return { po, vk, model, foto, nab, docs: [po, vk, model, foto, nab] };
@@ -279,9 +279,9 @@ describe("jedno nahrání = jedna zakázka — produkční případ 8000060875/G
     expect(r.state.job.targetKey).toBe("new");
     expect(r.state.job.stage).toBe("objednavka");
     expect(r.review.primaryDocId).toBe(docs[0].id);
-    // číslo naší nabídky doplněné do dokladu skupiny (párování dalších dokladů „dle nabídky 136/026")
-    expect(groupDocOf(docs, OUR, { today: TODAY }).doc.ourQuoteNumber).toBe("136/026");
-    expect(r.state.job.fields.customerOrderNumber).toBe("8000060875/GPO84339");
+    // číslo naší nabídky doplněné do dokladu skupiny (párování dalších dokladů „dle nabídky 836/026")
+    expect(groupDocOf(docs, OUR, { today: TODAY }).doc.ourQuoteNumber).toBe("836/026");
+    expect(r.state.job.fields.customerOrderNumber).toBe("8099990875/VZO90339");
     expect(r.state.job.fields.customerRequiredDate).toBe("2026-11-17");
     const st = (r.docStates[vk.id] as { state: { quantity: string; title: string; link: { mode: string } } }).state;
     expect(st).toMatchObject({ quantity: "120", title: "Těleso ventilu", link: { mode: "docItem" } });

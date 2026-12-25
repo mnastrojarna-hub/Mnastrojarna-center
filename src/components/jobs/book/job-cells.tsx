@@ -300,7 +300,7 @@ export function JobCounters({ job, className }: { job: Pick<JobListItem, "fileCo
 
 /**
  * Kde je výroba: mini pruh hotovo/celkem + ikona aktuální operace a místo
- * („Tepelné zpracování · TepKal"), červená tečka při problému. Odkaz na záložku Výroba.
+ * („Tepelné zpracování · TepVzor"), červená tečka při problému. Odkaz na záložku Výroba.
  */
 export function ProductionLine({ job, compact, className, today }: { job: JobListItem; compact?: boolean; className?: string; today?: string }) {
   const step = job.productionStep ?? null;
