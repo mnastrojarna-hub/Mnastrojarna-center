@@ -1,0 +1,125 @@
+/**
+ * Vlna 26 (V26-01): kóta u rámu listu. Kótovací čára nebo text blíž než 4 mm k rámu na listu sice leží, ale na papíře
+ * splývá s rámem a středicí značkou – kóta se přesune do volné řady blíž k pohledu nebo na jeho druhou stranu.
+ */
+import { textBox, withAnnotations, type DrawingResult } from "../drawing";
+import { segInBox, sheetOverlaps } from "../drawing-overlaps";
+import type { DrawingAnnotation, Vec2 } from "../types";
+
+export const FRAME_GAP = 4;
+
+/** jednotky kót (kóta, popis), které leží blíž než `FRAME_GAP` k rámu */
+export function tightAtFrame(res: Pick<DrawingResult, "polys" | "texts" | "frameRect">): string[] {
+  const f = res.frameRect;
+  if (!f) return [];
+  const g = FRAME_GAP - 0.01;
+  const out = (p: Vec2) => p[0] < f.x + g || p[0] > f.x + f.w - g || p[1] < f.y + g || p[1] > f.y + f.h - g;
+  const ids = new Set<string>();
+  for (const p of res.polys) if (p.u && /^(dim|callout):/.test(p.u) && p.pts.some(out)) ids.add(p.u);
+  for (const t of res.texts) {
+    if (!t.u || !/^(dim|callout):/.test(t.u)) continue;
+    // odhad šířky (0,6 výšky na znak) je širší než skutečné písmo – bez 15 % na volném konci
+    const b = textBox(t);
+    const [dx, dy] = b[2] - b[0] > b[3] - b[1] ? [0.15 * (b[2] - b[0]), 0] : [0, 0.15 * (b[3] - b[1])];
+    const [l, r] = t.anchor === "start" ? [0, dx] : t.anchor === "end" ? [dx, 0] : [dx / 2, dx / 2];
+    if (out([b[0] + l, b[1] + dy]) || out([b[2] - r, b[3] - dy])) ids.add(t.u);
+  }
+  return [...ids];
+}
+
+/**
+ * Překryvy listu včetně popisu s odkazem („2× Ø10 skrz“) přeťatého kótovací nebo vynášecí čarou – kontrola listu
+ * (`dimTextCrossings`) hlídá jen texty délkových kót.
+ */
+export function overlapsAll(res: DrawingResult): number {
+  return sheetOverlaps(res).total + crossedCallouts(res).length;
+}
+
+/** id popisů s odkazem, jejichž text přetíná čára délkové kóty */
+function crossedCallouts(res: DrawingResult): string[] {
+  const lines = res.polys.filter((p) => p.u?.startsWith("dim:") && !p.fill && !p.img);
+  if (!lines.length) return [];
+  const ids = new Set<string>();
+  for (const t of res.texts) {
+    if (!t.u?.startsWith("callout:") || !t.s.trim()) continue;
+    const b = textBox(t);
+    const w = b[2] - b[0];
+    // odhad šířky je širší než písmo: 12 % na volném konci se nepočítá
+    const [l, r] = t.anchor === "start" ? [0, 0.12 * w] : t.anchor === "end" ? [0.12 * w, 0] : [0.06 * w, 0.06 * w];
+    const box: [number, number, number, number] = [b[0] + l - 0.3, b[1] - 0.2, b[2] - r + 0.3, b[3] - 0.4];
+    if (lines.some((p) => p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box)))) ids.add(t.u.slice(8));
+  }
+  return [...ids];
+}
+
+/** popisy přeťaté kótou na volné místo kolem díry (šipka zůstává); jen když překryvů ubude */
+function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
+  let anns = anns0;
+  for (const id of crossedCallouts(withAnnotations(res, anns))) {
+    const a = anns.find((x) => x.id === id);
+    const v = a && res.views.find((x) => x.key === a.view);
+    if (!a || a.type !== "callout" || a.placed === "user" || !v) continue;
+    let n = overlapsAll(withAnnotations(res, anns));
+    // šipka míří na kružnici ze strany popisu (jinak by vedla přes díru)
+    const arc = (v.ents ?? []).flatMap((e) => (e.t === "arc" && Math.abs(Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) - e.r) < 0.02 ? [e] : [])).sort((p, q) => q.r - p.r)[0];
+    const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    for (const d of [10, 16, 24, 34, 46]) {
+      for (const ang of [-45, 45, -135, 135, -60, 60, -120, 120, -20, 20, -160, 160]) {
+        const t = (ang * Math.PI) / 180;
+        const tip: Vec2 = arc ? [r3(arc.c[0] + arc.r * Math.cos(t)), r3(arc.c[1] + arc.r * Math.sin(t))] : a.tip;
+        const at: Vec2 = [r3(tip[0] + (d * Math.cos(t)) / v.s), r3(tip[1] + (d * Math.sin(t)) / v.s)];
+        const next = anns.map((x) => (x.id === id ? ({ ...a, tip, at } as DrawingAnnotation) : x));
+        const r = withAnnotations(res, next);
+        const m = overlapsAll(r);
+        if (m >= n || tightAtFrame(r).includes(`callout:${id}`)) continue;
+        [anns, n] = [next, m];
+        break;
+      }
+      if (!crossedCallouts(withAnnotations(res, anns)).includes(id)) break;
+    }
+  }
+  return anns;
+}
+
+/** délkové kóty u rámu do volné řady blíž k pohledu / na druhou stranu; překryvů nesmí přibýt */
+export function awayFromFrame(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
+  let anns = anns0;
+  let now = withAnnotations(res, anns);
+  let tight = tightAtFrame(now);
+  if (!tight.length) return anns;
+  let n = overlapsAll(now);
+  for (const a of anns0) {
+    if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical") || a.view === "sheet" || a.placed === "user" || !tight.includes(`dim:${a.id}`)) continue;
+    const v = res.views.find((x) => x.key === a.view);
+    if (!v) continue;
+    const k = a.kind === "horizontal" ? 1 : 0;
+    const lo = k ? v.py : v.px;
+    const hi = lo + (k ? v.h : v.w) * v.s;
+    const at = lo + (a.a[k] - (k ? v.y0 : v.x0)) * v.s; // měřený bod na listu
+    // řady rovnoběžných kót téhož pohledu drží rozestup (ISO 129-1, 7 mm)
+    const rows = anns.flatMap((x) => (x.type === "dim" && x.id !== a.id && x.kind === a.kind && x.view === a.view ? [lo + (x.a[k] - (k ? v.y0 : v.x0)) * v.s + x.offset] : []));
+    let best: DrawingAnnotation[] | null = null;
+    for (const line of [10, 8, 12, 15, 17, 20, 22, 25].flatMap((d) => [hi + d, lo - d])) {
+      if (rows.some((y) => Math.abs(y - line) < 6.5)) continue;
+      const next = anns.map((x) => (x.id === a.id ? ({ ...a, offset: Math.round((line - at) * 100) / 100 } as DrawingAnnotation) : x));
+      const r = withAnnotations(res, next);
+      const m = overlapsAll(r);
+      const q = tightAtFrame(r);
+      if (q.length >= tight.length) continue;
+      if (m > n) {
+        best ??= next;
+        continue;
+      }
+      [anns, now, n, tight, best] = [next, r, m, q, null];
+      break;
+    }
+    // místo u pohledu drží jen popis díry → posune se popis
+    if (best) {
+      const next = moveCallouts(res, best);
+      const r = withAnnotations(res, next);
+      const m = overlapsAll(r);
+      if (m <= n) [anns, now, n, tight] = [next, r, m, tightAtFrame(r)];
+    }
+  }
+  return anns;
+}

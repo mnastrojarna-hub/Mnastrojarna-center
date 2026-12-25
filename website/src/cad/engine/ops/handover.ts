@@ -269,7 +269,13 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
   const parts = [`výkres ${cmd.sheet ?? "A3"} pohledy přední,horní${rot ? "" : ",levý"}`, section ? (pick ? (await import("../../w25fronta18/section-pick")).sectionPart(pick) : "řez XZ") : "řez ne", "osy ano"];
   // vlna 26 (V26-10): bez zadaného formátu a řezu volí list `výkres auto` (pohledy, nejmenší formát, měřítko, řez, detaily, drsnost)
   const auto = cmd.sheet === undefined && cmd.section === undefined;
-  const steps = auto ? ["výkres auto", "výkres stav"] : [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
+  if (auto) {
+    // díra, která těleso nezměnila (druhá na stejném místě): řez s jedním Ø by ji zamlčel – list z rozporného modelu nevzniká
+    const st = (await ctx.host.kernel.build(r.doc).catch(() => null))?.statuses ?? [];
+    const dead = r.doc.features.find((f) => f.type === "hole" && !f.suppressed && st.find((x) => x.id === f.id)?.effect?.level === "none");
+    if (dead) throw new Error(tr("výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu", dead.name));
+  }
+  const steps = auto ? ["výkres auto", "výkres nepředepsané ISO 2768-mK", "výkres stav"] : [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
   for (const s of steps) {
     const x = await sub(ctx, s);
     if (!x.ok) throw new Error(tr("výkres z modelu: krok „{0}“ selhal – oprav model nebo zadání podle hlášky výše", s));
@@ -278,8 +284,9 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
   const d = runOf(ctx).doc;
   const s = d.drawings?.[d.drawings.length - 1];
   const mid = modelId(d);
-  sayKv(ctx, kv([["sheet", s?.name ?? "-"], ["rev", mid.rev], ["section", section ? 1 : 0]]),
-    tr("✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}", s?.name ?? "—", section ? tr("řez, ") : "", mid.rev),
+  const cut = auto ? !!(s?.options as { section?: unknown } | undefined)?.section : section;
+  sayKv(ctx, kv([["sheet", s?.name ?? "-"], ["rev", mid.rev], ["section", cut ? 1 : 0]]),
+    tr("✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}", s?.name ?? "—", cut ? tr("řez, ") : "", mid.rev),
     tr("Po změně modelu (upravit \"prvek\" …): výkres přepočítat – kóty, pohledy i PDF dostanou nové hodnoty; list ze starší revize je VAZBA NA MODEL ODPOJENA (předat ho nevydá). Funkční rozměry: funkční … a výkres tolerance aN H7."));
 }
 

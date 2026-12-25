@@ -91,7 +91,7 @@ function cell(p: RbPage, key: string): string | null {
   return p.texts.filter((t) => t !== l && t.size >= 2.3 && t.y > l.y && t.y < l.y + 11 && boxOf(t)[0] >= x - 1 && boxOf(t)[0] < x1 - 0.5).map((t) => t.s.trim()).filter(Boolean).join(" ");
 }
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[] } = {}): Score {
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[] } = {}): Score {
   const losses: ScoreLoss[] = [];
   const lose = (key: ScoreKey, pts: number, text: string, fix: string) => {
     const left = SCORE_MAX[key] - losses.filter((l) => l.key === key).reduce((n, l) => n + l.pts, 0);
@@ -175,6 +175,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   const ov = Math.max(tt, x.overlaps ?? 0);
   if (ov) lose("overlaps", 4 * ov, tr("překryvy na listu: {0}", ov), "výkres auto");
 
+  if (x.atFrame) lose("overlaps", 6, tr("kóty blíž než 4 mm k rámu listu: {0}", x.atFrame), "výkres auto");
   if (x.mismatch?.length) lose("overlaps", 12, tr("soubor neodpovídá listu: {0}", x.mismatch.slice(0, 3).join("; ")), "výkres ověřit výstup");
 
   // --- kótování

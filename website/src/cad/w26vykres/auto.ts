@@ -14,8 +14,8 @@ import { isMissing, type DimCompleteResult } from "../dim-complete";
 import { mergeSmart, sheetMeta, sheetOptions, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
 import { annotationGeometry, textBox, scaleLabel, STANDARD_SCALES, withAnnotations, type DrawingOptions, type DrawingResult, type SheetName, type ViewKey } from "../drawing";
 import { fillDims, sheetDimCheck } from "../drawing-dimcheck";
+import { awayFromFrame, overlapsAll } from "./frame-gap";
 import { clearDims } from "../drawing-dims-clear";
-import { sheetOverlaps } from "../drawing-overlaps";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
 import { markFilled } from "../w25g/fill-mark";
@@ -78,7 +78,7 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
     sheet = { ...sheet, annotations: anns };
   }
   // zbylé překryvy (delší text s tolerancí mezi vynášecími čarami, N22-10): kóty se přesunou do volných poloh
-  if (fill && sheetOverlaps(withAnnotations(res, anns)).total) {
+  if (fill && overlapsAll(withAnnotations(res, anns))) {
     anns = textBeyond(res, anns);
     sheet = { ...sheet, annotations: anns };
     const c = clearDims(res, anns, anns.filter((a) => a.type === "dim" && a.view !== "sheet" && a.placed !== "user").map((a) => a.id));
@@ -87,8 +87,15 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
       sheet = { ...sheet, annotations: anns };
     }
   }
+  if (fill) {
+    const f = awayFromFrame(res, anns);
+    if (f !== anns) {
+      anns = f;
+      sheet = { ...sheet, annotations: anns };
+    }
+  }
   const lost = (res.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost" || x.kind === "gear-table-overlap");
-  return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: sheetOverlaps(withAnnotations(res, anns)).total, skipped: res.smart?.report.noRoom ?? 0, lost };
+  return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: overlapsAll(withAnnotations(res, anns)), skipped: res.smart?.report.noRoom ?? 0, lost };
 }
 
 const toSheet2 = (v: { px: number; py: number; s: number; x0: number; y0: number }, q: Vec2): Vec2 => [v.px + (q[0] - v.x0) * v.s, v.py + (q[1] - v.y0) * v.s];
@@ -121,7 +128,7 @@ const nearFrame = (e: Eval): number => {
  */
 export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
   let anns = anns0;
-  let n = sheetOverlaps(withAnnotations(res, anns)).total;
+  let n = overlapsAll(withAnnotations(res, anns));
   for (const a of anns0) {
     if (!n) break;
     if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical") || a.view === "sheet" || a.placed === "user") continue;
@@ -136,7 +143,7 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
     const j = Math.round((span / 2 + (span > 8 ? 1 : 3.5) + w / 2) * 100) / 100;
     for (const jog of dw ? [-j, j, -j - dw, j + dw] : [-j, j]) {
       const next = anns.map((x) => (x.id === a.id ? ({ ...a, jog } as DrawingAnnotation) : x));
-      const m = sheetOverlaps(withAnnotations(res, next)).total;
+      const m = overlapsAll(withAnnotations(res, next));
       if (m < n) [anns, n] = [next, m];
     }
   }

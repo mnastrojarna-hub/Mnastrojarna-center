@@ -83,3 +83,5 @@ Vlastní kóty a poznámky na listu zůstanou.	Eigene Maße und Notizen auf dem 
 Výkres auto	Auto-Zeichnung
 výkres auto: model je prázdný – nejdřív vymodelujte díl	zeichnung auto: das Modell ist leer – zuerst das Teil modellieren
 Vyplnit	Ausfüllen
+výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu	Zeichnung aus Modell: Bohrung „{0}“ hat den Körper nicht verändert (zweite Bohrung an derselben Stelle oder außerhalb des Teils) – löschen oder Lage korrigieren, die Zeichnung würde nicht zum Modell passen
+kóty blíž než 4 mm k rámu listu: {0}	Maße näher als 4 mm am Blattrahmen: {0}

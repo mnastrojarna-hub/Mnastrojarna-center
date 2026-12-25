@@ -1,7 +1,7 @@
 /** Vlna 26 (V26-09): hodnocení listu – list se vykreslí do PDF, PDF se přečte zpět a boduje se to, co je v něm nakreslené. */
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import type { CadDoc } from "../types";
-import { sheetOverlaps } from "../drawing-overlaps";
+import { overlapsAll, tightAtFrame } from "./frame-gap";
 import { isMissing } from "../dim-complete";
 import { VIEW_LABEL, type PlacedView, type ViewKey } from "../drawing";
 import { tr } from "../i18n";
@@ -27,5 +27,5 @@ export async function scoreSheet(doc: CadDoc, idx: number, compute: DrawingCompu
   const cmp = compareSheet(r.name, r.out, page, "pdf");
   const s = doc.drawings?.[idx];
   const dc = doc.kind === "assembly" || !s ? null : sheetDimCheck(doc, r.out, s.annotations, sheetOptions(s));
-  return scorePage(page, { askew: askewViews(r.out.views), overlaps: sheetOverlaps(r.out).total, missing: dc?.items.filter(isMissing).length ?? 0, assembly: doc.kind === "assembly", /* soubor musí odpovídat listu (R19) */ mismatch: [...cmp.missing, ...cmp.clipped] });
+  return scorePage(page, { askew: askewViews(r.out.views), overlaps: overlapsAll(r.out), atFrame: tightAtFrame(r.out).length, missing: dc?.items.filter(isMissing).length ?? 0, assembly: doc.kind === "assembly", /* soubor musí odpovídat listu (R19) */ mismatch: [...cmp.missing, ...cmp.clipped] });
 }

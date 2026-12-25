@@ -462,7 +462,7 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
   const head = refDims === null
     ? issues.length ? tr("⚠ kontrola tolerancí: bez tolerance {0} z {1} funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)", issues.length, rows.length) : tr("✓ kontrola tolerancí: všech {0} funkčních rozměrů má toleranci (předloha není připojena – kóty předlohy se nekontrolují)", rows.length)
     : issues.length ? tr("⚠ kontrola tolerancí: bez tolerance {0} z {1} rozměrů (funkčních {2}, z předlohy {3})", issues.length, rows.length, nf, rows.filter((r) => r.kind === "reference").length) : tr("✓ kontrola tolerancí: všech {0} rozměrů má toleranci (funkčních {1}, z předlohy {2})", rows.length, nf, rows.filter((r) => r.kind === "reference").length);
-  return { lines: [head, tolCounts(dims, rows), ...body, ...fitPlayLines(dims, at)], issues };
+  return { lines: [head, ...body, ...fitPlayLines(dims, at), tolCounts(dims, rows)], issues };
 }
 
 // ---------------------------------------------------------------- popisky a duplicity

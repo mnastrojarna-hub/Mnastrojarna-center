@@ -83,3 +83,5 @@ Vlastní kóty a poznámky na listu zůstanou.	Your own dimensions and notes on 
 Výkres auto	Auto drawing
 výkres auto: model je prázdný – nejdřív vymodelujte díl	drawing auto: the model is empty – model the part first
 Vyplnit	Fill in
+výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu	drawing from model: hole “{0}” did not change the body (second hole at the same place or outside the part) – delete it or fix its position, the drawing would not match the model
+kóty blíž než 4 mm k rámu listu: {0}	dimensions closer than 4 mm to the sheet frame: {0}
