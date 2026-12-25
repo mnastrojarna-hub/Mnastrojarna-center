@@ -1,0 +1,18 @@
+# vlna 26, stopa start – UI26-09 úvodní obrazovka
+Čáry a kóty, DXF a DWG	Lines and dimensions, DXF and DWG
+Díly, vazby, kusovník	Parts, mates, parts list
+Do každého číselného pole lze psát výrazy (25/2) i vazby na proměnné (=d1*2).	Every number field accepts expressions (25/2) and links to variables (=d1*2).
+Najde každý příkaz	Finds every command
+Nástroje a nápověda	Tools and help
+Pravé tlačítko = úpravy	Right click = edit
+prohlížeč nic neukládá. Po zavření karty zůstanou jen soubory, které si uložíte.	the browser stores nothing. After you close the tab, only the files you saved remain.
+Připojit se k živé relaci kolegy nebo agenta kódem či odkazem – práci vidíte a upravujete společně.	Join a live session of a colleague or an agent with a code or link – you see and edit the work together.
+Rozpracovaná práce žije jen v této kartě a v souborech ve vašem počítači (.mncad, STEP). Seznam nedávných souborů zapnete v Nastavení → Soubory: šifrované úložiště s heslem.	Work in progress lives only in this tab and in the files on your computer (.mncad, STEP). Turn on the list of recent files in Settings → Files: encrypted storage with a password.
+Skica, vysunutí, prvky	Sketch, extrude, features
+STEP, IGES, STL, DXF, projekt	STEP, IGES, STL, DXF, project
+Už jste v živé relaci – nejdřív ji ukončete (panel živé relace dole).	You are already in a live session – end it first (live session panel at the bottom).
+Víc o ochraně	More about privacy
+Výkres: karta Výkres	Drawing: Drawing tab
+Výrazy v každém poli	Expressions in every field
+Z hotového dílu nebo sestavy	From a finished part or assembly
+Živá spolupráce	Live collaboration

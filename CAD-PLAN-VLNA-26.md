@@ -408,11 +408,11 @@ Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000
 |---|---|---|---|
 | AU26-01 | Brána testů před automatickým nasazením (typy, lint, překlady, celý vitest); později i hlavní e2e | P0 | hlavní |
 | AU26-02 | Čárka místo středníku ve skice tiše zahodí zbytek řádku → díl bez díry a výsledek OK | P0 | pohyb |
-| AU26-03 | „HOTOVO pro výrobu“ na listu, který má ✗ | P0 | menu |
+| AU26-03 | „HOTOVO pro výrobu“ na listu, který má ✗ | P0 | menu – **hotovo 25. 12.** |
 | AU26-04 | Datum razítka `1.1.2027` čtené jako číslo materiálu | P1 | pohyb |
-| AU26-05 | Pět selhání akceptace CLI na GitHubu (řádek D, řádek pohybové studie, falešný překryv, z něj přísný běh, paměť nad 80 %) | P1 | menu |
-| AU26-06 | Funkce, které jdou jen textem (seznam níže), do menu + test, který hlídá, že každý příkaz má cestu v menu nebo zdůvodněnou výjimku | P1 | menu |
-| AU26-07 | Hlášky v aplikaci citují textový příkaz místo tlačítka nebo cesty v menu | P2 | menu |
+| AU26-05 | Pět selhání akceptace CLI na GitHubu (řádek D, řádek pohybové studie, falešný překryv, z něj přísný běh, paměť nad 80 %) | P1 | menu – **hotovo 25. 12.** |
+| AU26-06 | Funkce, které jdou jen textem (seznam níže), do menu + test, který hlídá, že každý příkaz má cestu v menu nebo zdůvodněnou výjimku | P1 | menu – **hotovo 25. 12.** |
+| AU26-07 | Hlášky v aplikaci citují textový příkaz místo tlačítka nebo cesty v menu | P2 | menu – **hotovo 25. 12.** |
 | AU26-08 | Klávesnice telefonu bez + − × pro vzorce | P2 | pohyb |
 | AU26-09 | `--formats csv --all-docs` ✗ u dílů bez kusovníku | P2 | pohyb |
 | AU26-10 | Vzorový prompt pro Codex a startovní prompt závěrečného testu | P2 | hlavní |

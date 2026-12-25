@@ -11,6 +11,7 @@ import { UI } from "@/cad/w26menu/gui-advice-job";
 import { evalNumText } from "@/cad/w25gui18/num-expr";
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { formulaCommitProps } from "../w25gui18/num-field";
+import { reportGuiError } from "../gui-error-report";
 import { Btn, Modal } from "../ui";
 import { setBoltOpen } from "./store";
 
@@ -66,6 +67,7 @@ export function BoltCircleDialog({ run }: { run: (text: string) => Promise<strin
       if (!bad.length) return setBoltOpen(false);
       setErr(bad);
     } catch (e) {
+      reportGuiError("model.bolt-circle", e);
       setErr([e instanceof Error ? e.message : String(e)]);
     } finally {
       setBusy(false);

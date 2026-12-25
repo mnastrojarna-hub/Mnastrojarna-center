@@ -1015,6 +1015,19 @@ export function useLive(host: LiveHost) {
     session: sess,
     start,
     submitJoin,
+    /** nabídka Soubor / vložený odkaz: dialog připojení (kód známý = jen jméno) */
+    askJoin: (code?: string | null) => {
+      if (sess.current) {
+        hostRef.current.flash(tr("Už jste v živé relaci – nejdřív ji ukončete (panel živé relace dole)."));
+        return;
+      }
+      if (!liveConfig()) {
+        hostRef.current.flash(tr("Živé sdílení není v této instalaci zapnuté."));
+        return;
+      }
+      setStatus("ask");
+      setJoin({ code: code ?? null, name: readName(), error: null, busy: false });
+    },
     cancelJoin: () => {
       setJoin(null);
       stashLive(null);

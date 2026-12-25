@@ -43,6 +43,7 @@ import { ReportBuilder } from "./protocol";
 import type { Entry, RunOptions, RunReport } from "./protocol-types";
 import { docKeyOf, flush, runOf, type EngineRun } from "./run-doc";
 import { withValidity } from "./validity-store";
+import { saveRefused } from "../w26menu/refused-sheet";
 import { journalRows, jobStartLine, recordRunJournal } from "./job-run";
 import { MAX_DEPTH } from "../assembly";
 import type { Workspace } from "./workspace";
@@ -136,7 +137,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   const run: EngineRun = { doc: JSON.parse(JSON.stringify(ws.present())) as CadDoc, changed: false, openNew: false, tabbed: false, added: [], currentBody: null, openDrawingAfter: false, lastOp: prog.ops[prog.ops.length - 1], srcLines, startTab: ws.tabs().find((t) => t.active)?.id };
   const ctx: OpCtx = { ws, host, opts: o, report: rb, run, line: 0, log, strict };
   // kolo 19 (pravda, N19-17): `uložit` v běhu zapíše deník až po svůj řádek – model, deník a export téže revize
-  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now });
+  (await import("../w25pravda19/save-journal")).registerRunJournal(rb, { ops: prog.ops, entries: () => rb.entries, srcLines, startedAt: runStartIso, startLine: jobStartLine(prog.ops), now, ws });
   /** řádek, na kterém prvek vznikl (záznamy ze stavby nesou řádek prvku – kap. 4.1) */
   const featureLine = new Map<string, number>();
   const verify = new RunVerifier(ctx);
@@ -266,6 +267,8 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
     }
     const text = await finishRun(ctx, featureLine, now, verify, stopOn);
     // deník zakázky (vlna 25 – engine/job-run.ts): řádek za každý příkaz běhu do zakázky aktivního dokumentu
+    // zamítnuté změny výkresu zůstanou otevřeným bodem i v dalším běhu (AU26-03, w26menu/refused-sheet.ts)
+    saveRefused(ws, rb, ws.tabs().map((t) => ws.docOf?.(t.id)), ws.present(), srcLines);
     recordRunJournal(ws.present(), journalRows(prog.ops, rb.entries, srcLines, new Date(now()).toISOString(), rb.stopped ?? null), runStartIso, jobStartLine(prog.ops));
     return text;
   } catch (e) {

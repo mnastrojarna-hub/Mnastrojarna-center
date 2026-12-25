@@ -45,6 +45,11 @@ describe("A21 kolo 9 (a21f): čtení zadání", () => {
     expect(briefPre("díra Ø8 skrz v 20; 20, 4 díry")).toBe("díra Ø8 skrz v 20; 20, 4 díry");
   });
 
+  it("materiál nastavený třídou s označením (materiál 1.2311) zadání splní; jiné označení je NESHODA", () => {
+    expect(materialFindings(["Deska, materiál 1.2311"], { material: "1.2311" })).toEqual([]);
+    expect(materialFindings(["Deska, materiál 1.2379"], { material: "1.2311" })[0]?.kind).toBe("mismatch");
+    expect(materialFindings(["Deska, materiál 1.2311"], { material: "ocel" })[0]?.kind).toBe("added");
+  });
   it("V8-4: materiál ze zadání – označení, shody norem, „6082“ není rozměr", () => {
     expect(briefMaterials(["Destička 40 × 30 × 5 z hliníku EN AW-6082"])).toEqual(["EN AW-6082"]);
     expect(briefNumbers("Destička 40 × 30 × 5 z hliníku EN AW-6082")).toEqual([40, 30, 5]);

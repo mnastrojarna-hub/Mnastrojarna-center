@@ -177,3 +177,4 @@ Zrušit blokaci a předat	Remove block and hand over
 Zrušit zapsaný zdroj	Clear recorded source
 žádný soubor	no file
 Model už existuje: deník začne až teď a původ dřívějších kroků se při předání nedoloží.	The model already exists: the journal starts only now, so the handover cannot prove the origin of earlier steps.
+→ zamítnuté změny výkresu se už nepožadují a na listu NEJSOU: {0}	→ the rejected drawing changes are no longer required and are NOT on the sheet: {0}

@@ -56,6 +56,28 @@ describe("AU26-03 – jeden pravdivý verdikt listu", async () => {
     expect((await run(["výkres export pdf"], ws)).txt).toMatch(READY);
   }, 300_000);
 
+  it("se zakázkou bod platí i v dalším běhu (jen předat ≠ HOTOVO), i po zastaveném přísném běhu; zruší ho oprava nebo předat odblokovat", async () => {
+    const JOB = ['zakázka začít model "Kvadr V"', 'zadání "Kvádr 60 × 40 × 20, materiál 1.2311."', ...BASE];
+    const state = (x: Awaited<ReturnType<typeof run>>) => x.r.entries.map((e) => /\bstate=(hotovo|k-potvrzeni|blokovano)\b/.exec(e.text)?.[1]).filter(Boolean).pop();
+    const clean = await run([...JOB, "předat"]);
+    expect(state(clean), clean.txt).toBe("hotovo");
+    for (const strict of [false, true]) {
+      const { ws } = await run(JOB);
+      await run([...(strict ? ["přísně"] : []), BAD], ws);
+      const again = await run(["předat"], ws);
+      expect(state(again), again.txt).not.toBe("hotovo");
+      expect(again.txt).toContain("58+2 HRC");
+      expect((await run(["výkres export pdf"], ws)).txt).not.toMatch(READY);
+      if (strict) expect(state(await run([GOOD, "předat"], ws))).toBe("hotovo");
+      else {
+        const un = await run(["předat odblokovat"], ws);
+        expect(un.txt).toMatch(/na listu NEJSOU: .*58\+2 HRC/);
+        expect(state(un), un.txt).toBe("hotovo");
+      }
+      expect(state(await run(["předat"], ws))).toBe("hotovo");
+    }
+  }, 300_000);
+
   it("řádek výkresu, kterému zápis nerozuměl, a zamítnutá tolerance také nejsou HOTOVO", async () => {
     expect((await run([...BASE, "výkres tolerancee 60 H7", "výkres export pdf"])).txt).not.toMatch(READY);
     const t = await run([...BASE, "výkres tolerance 61,5 H7", "výkres export pdf"]);

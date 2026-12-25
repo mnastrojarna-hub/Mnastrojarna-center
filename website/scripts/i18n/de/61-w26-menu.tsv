@@ -177,3 +177,4 @@ Zrušit blokaci a předat	Blockierung aufheben und übergeben
 Zrušit zapsaný zdroj	Eingetragene Quelle löschen
 žádný soubor	keine Datei
 Model už existuje: deník začne až teď a původ dřívějších kroků se při předání nedoloží.	Das Modell existiert bereits: Das Protokoll beginnt erst jetzt, die Herkunft früherer Schritte lässt sich bei der Übergabe nicht belegen.
+→ zamítnuté změny výkresu se už nepožadují a na listu NEJSOU: {0}	→ die abgelehnten Zeichnungsänderungen werden nicht mehr verlangt und sind NICHT auf dem Blatt: {0}

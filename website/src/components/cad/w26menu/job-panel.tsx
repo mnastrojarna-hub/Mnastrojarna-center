@@ -18,6 +18,7 @@ import { CMD, dimRowsOf, readResult, strictText, type DimAction, type MeasureLis
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
+import { reportGuiError } from "../gui-error-report";
 import { Btn, Toggle } from "../ui";
 import { closeJobPanel, openJobPanel, type JobTab } from "./store";
 
@@ -196,7 +197,7 @@ function FilePick({ id, label, accept, value, onPick }: { id: string; label: str
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (f) attach(f).then((n) => (setErr(""), onPick(n)), (x: unknown) => setErr(tr("Soubor „{0}“ se nepodařilo načíst.", f.name) + ` ${x instanceof Error ? x.message : ""}`));
+          if (f) attach(f).then((n) => (setErr(""), onPick(n)), (x: unknown) => (reportGuiError("console.job-attach", x), setErr(tr("Soubor „{0}“ se nepodařilo načíst.", f.name) + ` ${x instanceof Error ? x.message : ""}`)));
         }}
       />
       <span className="min-w-0 break-all text-[11.5px] text-[#4a5664]">{value || tr("žádný soubor")}</span>
