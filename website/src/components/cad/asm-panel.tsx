@@ -1025,6 +1025,14 @@ export function AsmProps({
         <input type="checkbox" checked={!!c.fixed || fixedByMate} onChange={(e) => (e.target.checked || !fixedByMate ? onChange({ fixed: e.target.checked }) : onDoc(releaseComponent(doc, c.id)))} className="accent-[#E03930]" />
         {tr("Ukotvená (nepohyblivá)")}
       </label>
+      <label className="block">
+        <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Řez výkresu podél osy")}</span>
+        <select data-comp-section value={c.section ?? "auto"} onChange={(e) => onChange({ section: e.target.value === "auto" ? undefined : (e.target.value as "cut" | "whole") })} className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]" title={tr("Plné hřídele, čepy, kolíky, šrouby, matice, podložky, klíny a kuličky se v podélném řezu neřežou a nešrafují (ISO 128-50)")}>
+          <option value="auto">{tr("Podle druhu součásti (ISO 128)")}</option>
+          <option value="whole">{tr("Neřezat – kreslit celou")}</option>
+          <option value="cut">{tr("Řezat a šrafovat")}</option>
+        </select>
+      </label>
     </div>
   );
 }

@@ -94,7 +94,7 @@ export class DimLayout {
     this.views = d.views;
     this.rects = d.views.map(rectOf);
     // izometrie (tenké čáry) a razítko jako překážky
-    const thin = d.polys.filter((p) => p.layer === "thin").flatMap((p) => p.pts);
+    const thin = d.polys.filter((p) => p.layer === "thin" && !p.width /* čáry závitu patří k pohledu */).flatMap((p) => p.pts);
     if (thin.length) this.rects.push({ x0: Math.min(...thin.map((p) => p[0])), y0: Math.min(...thin.map((p) => p[1])), x1: Math.max(...thin.map((p) => p[0])), y1: Math.max(...thin.map((p) => p[1])) });
     const W = d.sheet.w;
     const H = d.sheet.h;
@@ -266,12 +266,24 @@ export class DimLayout {
       [-s2, -s2],
       [s2, s2],
       [-s2, s2],
+      // vlna 26 (B6): strmější a plošší odkaz jen, když 45° vede přes jinou díru nebo roh obrysu
+      ...[[0.5, 0.866], [0.866, 0.5]].flatMap(([x, y]): Vec2[] => [[x, -y], [-x, -y], [x, y], [-x, y]]),
     ];
+    const circles = (view.ents ?? []).filter((e): e is Extract<typeof e, { t: "arc" }> => e.t === "arc" && !e.hidden && Math.abs(e.da) > 5).map((e) => ({ c: this.S(req.view, e.c), r: e.r * view.s }));
+    const corners: Vec2[] = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]];
+    /** odkaz přes jinou díru / roh obrysu – čte se jako popis té druhé díry */
+    const across = (C: Vec2, T: Vec2, u: Vec2, exit: number): number => {
+      const near = (q: Vec2) => {
+        const t = Math.max(0, Math.min(exit + 5, (q[0] - T[0]) * u[0] + (q[1] - T[1]) * u[1]));
+        return Math.hypot(q[0] - T[0] - u[0] * t, q[1] - T[1] - u[1] * t);
+      };
+      return 80 * circles.filter((k) => Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > 0.3 && Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > k.r && near(k.c) < k.r + 0.8).length + (corners.some((q) => near(q) < 3) ? 40 : 0);
+    };
     const lines = calloutLines({ lines: req.lines });
     const w = Math.max(6, ...lines.map((l) => textWidth(l, CALLOUT_SIZE))) + 2;
     const rings = req.rings?.length ? req.rings : req.ring ? [req.ring] : [{ c: req.tip, r: 0 }];
     // kandidáti: kružnice × směr, seřazení podle preferovaného směru a délky odkazu
-    const cands: { T: Vec2; tip: Vec2; u: Vec2; exit: number; score: number }[] = [];
+    const cands: { T: Vec2; tip: Vec2; u: Vec2; exit: number; score: number; over: boolean }[] = [];
     for (const ring of rings) {
       const C = this.S(req.view, ring.c);
       const want: Vec2 = req.prefer ?? [C[0] - cx || 1, C[1] - cy || -1];
@@ -283,13 +295,17 @@ export class DimLayout {
         const exit = Math.max(0, Math.min(tx, ty));
         const align = (u[0] * want[0] + u[1] * want[1]) / wl;
         const tip: Vec2 = [ring.c[0] + u[0] * ring.r, ring.c[1] + u[1] * ring.r];
-        cands.push({ T, tip, u, exit, score: exit - 25 * align });
+        const over = across(C, T, u, exit);
+        cands.push({ T, tip, u, exit, over: over >= 80, score: exit - 25 * align + over + (Math.abs(Math.abs(u[0]) - s2) > 1e-6 ? 12 : 0) });
       }
     }
     cands.sort((a, b) => a.score - b.score);
+    // odkaz přes jinou díru až tehdy, když se popis nikam jinam nevejde (B6)
+    for (const strict of cands.some((q) => q.over) ? [true, false] : [false])
     for (const keepClear of this.corridors ? [true, false] : [false])
     for (const extra of [5, 8, 12, 16, 21, 27, 34]) {
-      for (const { T, tip, u, exit } of cands) {
+      for (const { T, tip, u, exit, over } of cands) {
+        if (strict && over) continue;
         const K: Vec2 = [T[0] + u[0] * (exit + extra), T[1] + u[1] * (exit + extra)];
         const right = u[0] >= 0;
         const texts = calloutTexts(K, lines, right).map((t) => textBox(t));

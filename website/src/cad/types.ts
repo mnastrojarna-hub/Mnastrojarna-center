@@ -389,6 +389,8 @@ export type AsmComponent = {
   hidden?: boolean;
   /** ukotvená (nepohyblivá) komponenta */
   fixed?: boolean;
+  /** v podélném řezu výkresu: "cut" = řezat, "whole" = neřezat (ISO 128-50); bez volby se pozná samo (cad/w26vykres/uncut.ts) */
+  section?: "cut" | "whole";
   /** materiál pro kusovník u importovaných souborů */
   material?: string;
   /** skupina v kusovníku (např. „Desky“, „Normálie“) */
@@ -519,7 +521,7 @@ export type DrawingAnnotation = { id: string; view: string; /** vygenerovala „
   /** úhel dvou hran pohledu (a–b, a2–b2): oblouk o poloměru `offset` [mm listu] v sektoru, kam míří směr `ang` [°] */
   | { type: "dim"; kind: "angle"; a: Vec2; b: Vec2; a2: Vec2; b2: Vec2; ang: number; offset: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
   | { type: "note"; at: Vec2; leader?: Vec2; text: string }
-  | { type: "roughness"; at: Vec2; ra: string; leader?: Vec2 }
+  | { type: "roughness"; at: Vec2; ra: string; leader?: Vec2; /** −90 = značka na svislé ploše (čte se zprava), vlna 26 */ rot?: -90 }
   | { type: "gdt"; at: Vec2; symbol: GdtSymbol; value: string; datum?: string; leader?: Vec2 }
   | { type: "datum"; at: Vec2; label: string }
   | { type: "text"; at: Vec2; text: string; size: number }

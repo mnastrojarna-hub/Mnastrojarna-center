@@ -45,7 +45,7 @@ import { cadLocale, getLang, tr } from "./i18n";
 import { applyGeneralTol, applyTitleFields, titleRevisionCheck, titleStatusLines, titleValueProblem, type TitleCmdField } from "./agent-title";
 import { generalTolFields, inheritTitle, parseGeneralTol } from "./title-block";
 import { loadSettings } from "./settings";
-import { MATERIALS } from "../lib/mesh-metrics";
+import { MATERIALS, sheetMaterial } from "../lib/mesh-metrics";
 import { withDesignation } from "./material-designation";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec3 } from "./types";
 import { freezeAnnNos, keepOrder } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek (a1…)
@@ -276,7 +276,7 @@ export function sheetOptions(s: DrawingDoc): DrawingOptions {
 }
 
 /** Označení materiálu do razítka jako ve výkresovém prostředí (vlastní označení, jinak třída materiálu; sestava dle kusovníku). */
-export const materialLabel = (doc: CadDoc) => (doc.kind === "assembly" ? tr("dle kusovníku") : doc.materialName?.trim() || (MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0]).label);
+export const materialLabel = (doc: CadDoc) => (doc.kind === "assembly" ? tr("dle kusovníku") : doc.materialName?.trim() || sheetMaterial((MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0]).label));
 
 /**
  * Údaje razítka pro výpočet výkresu z dokumentu (jako výkresové prostředí): materiál, závity, číslo listu, dnešní datum,
@@ -1004,7 +1004,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     case "auto": {
       // vlna 26 (V26-09, V26-10): strojařský list jedním příkazem – pohledy, formát, měřítko, řez, detaily, kóty, drsnost, razítko
       const { autoSheet } = await import("./w26vykres/auto");
-      const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, cmd.sheet ? { sheet: cmd.sheet } : {});
+      const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
       put(r.sheet);
       log.push(...r.log);
       // tolerance předepsané v modelu (`funkční "Díra 1" H7`) na jejich kóty, pak návrh drsnosti lícovaných ploch

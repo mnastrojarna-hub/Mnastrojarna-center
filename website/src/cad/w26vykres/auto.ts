@@ -14,7 +14,7 @@ import { isMissing, type DimCompleteResult } from "../dim-complete";
 import { mergeSmart, sheetMeta, sheetOptions, userEdited, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
 import { annotationGeometry, textBox, scaleLabel, STANDARD_SCALES, withAnnotations, type DrawingOptions, type DrawingResult, type SheetName, type ViewKey } from "../drawing";
 import { fillDims, sheetDimCheck } from "../drawing-dimcheck";
-import { awayFromFrame, clearCutLetters, moveCallouts, overlapsAll, shiftFromFrame, tightAtFrame } from "./frame-gap";
+import { awayFromFrame, clearCutLetters, crossedLetters, moveCallouts, overlapsAll, shiftFromFrame, tightAtFrame } from "./frame-gap";
 import { clearDims } from "../drawing-dims-clear";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
@@ -23,6 +23,7 @@ import { freeSpot, occupancy } from "./free";
 import { moveDims, planDetails } from "./details";
 import { isProposal } from "./proposals";
 import { connectionDims } from "./asm";
+import { missedHoles } from "./step-cut";
 import { planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras };
@@ -152,7 +153,7 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
 
 const bad = (e: Eval) => (e.lost ? 1000 : 0) + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
-export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): Promise<AutoSheetResult> {
+export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean } = {}): Promise<AutoSheetResult> {
   const log: string[] = [];
   const s0 = c.doc.drawings![c.idx];
   const o0 = sheetOptions(s0);
@@ -190,6 +191,17 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     }
     if (!e.missing) break;
   }
+  // vlna 26 (A3): lomený řez přes všechny druhy děr místo rovného; ručně přidaný řez, který je všechny ukáže, rovný nahradí taky
+  if (plan.section && (want.step || base.cuts?.length)) {
+    const o = optsOf(plan, {});
+    const m = want.step ? missedHoles(top!.res, o) : null;
+    if (want.step && !m) log.push(tr("ℹ lomený řez není potřeba – rovný řez ukazuje všechny druhy děr"));
+    if (m) base.cuts = [...(base.cuts ?? []), { id: "w26-step", label: "A", parent: m.parent, kind: "stepped", pts: m.pts }];
+    if (base.cuts?.length && !missedHoles(top!.res, { ...o, section: { ...plan.section, offset: 1e6 }, cuts: base.cuts })) {
+      plan = { ...plan, section: null, sectionIn: undefined };
+      top = await evalSheet(c, s0, optsOf(plan, { sheet: "A2" }), own);
+    }
+  }
   /** 3. detaily drobných prvků: kóty, které se nevejdou mezi šipky, do detailu ve větším měřítku na volné místo listu */
   const withDetails = async (e: Eval): Promise<{ e: Eval; left: number; notes: string[] }> => {
     let e0 = e;
@@ -200,7 +212,36 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
       const drop = new Set(pd.moves.flatMap((m) => m.anns.map((a) => a.id)));
       const placed: typeof pd.details = [];
       const taken: { x: number; y: number; w: number; h: number }[] = [];
+      // B7: písmena A, B, C zleva doprava podle místa na dílu a detaily ve stejném pořadí v jedné řadě
+      const place = (d: (typeof pd.details)[number]) => {
+        const v = e0.res.views.find((x) => x.key === d.view);
+        return v ? toSheet2(v, [d.cx, d.cy]) : ([0, 0] as Vec2);
+      };
+      const fresh = pd.details.filter((d) => !d.at).sort((a, b) => place(a)[0] - place(b)[0]);
+      const names = fresh.map((d) => d.label).sort();
+      const by = new Map(fresh.map((d, i) => [d.label, names[i]]));
+      pd.moves = pd.moves.map((m) => ({ ...m, label: by.get(m.label) ?? m.label }));
+      pd.details = [...pd.details.filter((d) => d.at), ...fresh.map((d, i) => ({ ...d, label: names[i] }))];
       const full = withAnnotations(e0.res, e0.anns.filter((a) => !drop.has(a.id)));
+      const tall = (d: (typeof pd.details)[number]) => 2 * d.r * d.scale + 19 + 7 * (pd.moves.find((m) => m.label === d.label)?.anns.length ?? 1);
+      const line = pd.details.filter((d) => !d.at);
+      if (line.length > 1) {
+        const wide = line.map((d) => 2 * d.r * d.scale + 24);
+        const W = wide.reduce((a, b) => a + b, 0);
+        const mid = line.map(place).reduce<Vec2>((a, q) => [a[0] + q[0] / line.length, a[1] + q[1] / line.length], [0, 0]);
+        const spot = freeSpot(occupancy(full, 2), W, Math.max(...line.map(tall)), mid);
+        if (spot) {
+          let x = spot[0];
+          const cy = spot[1] + 13 + Math.max(...line.map((d) => d.r * d.scale));
+          pd.details = pd.details.map((d) => {
+            const i = line.indexOf(d);
+            if (i < 0) return d;
+            const at: Vec2 = [x + 12, cy - d.r * d.scale];
+            x += wide[i];
+            return { ...d, at };
+          });
+        }
+      }
       for (const d of pd.details) {
         const v = e0.res.views.find((x) => x.key === d.view);
         if (d.at || !v) {
@@ -220,9 +261,23 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
       }
       const moves = pd.moves.filter((m) => placed.some((d) => d.label === m.label));
       if (moves.length) {
-        const e1 = await evalSheet(c, s0, { ...e0.sheet.options, scale: e0.res.scaleValue, details: placed } as Partial<DrawingOptions>, e0.anns, false);
-        const mv = moveDims(e1.res, e1.o, e1.anns, moves);
-        const e2 = await evalSheet(c, s0, { ...e1.sheet.options, smartOff: [...new Set([...(e1.o.smartOff ?? []), ...mv.off])] } as Partial<DrawingOptions>, mv.anns);
+        const attempt = async (list: typeof placed) => {
+          const e1 = await evalSheet(c, s0, { ...e0.sheet.options, scale: e0.res.scaleValue, details: list } as Partial<DrawingOptions>, e0.anns, false);
+          const mv = moveDims(e1.res, e1.o, e1.anns, moves);
+          return evalSheet(c, s0, { ...e1.sheet.options, smartOff: [...new Set([...(e1.o.smartOff ?? []), ...mv.off])] } as Partial<DrawingOptions>, mv.anns);
+        };
+        let e2 = await attempt(placed);
+        // písmeno detailu pod vynášecí čarou: u rotačního dílu se kružnice přesune na protější površku
+        const hit = crossedLetters(withAnnotations(e2.res, e2.anns));
+        if (hit.length && brep && placed.some((d) => hit.includes(d.label))) {
+          const flip = (d: (typeof placed)[number]) => {
+            const v = e0.res.views.find((x) => x.key === d.view);
+            const q = v && brep.cyls.some((b) => b.ext && Math.abs(2 * b.r - v.h) < 1e-3);
+            return v && q && hit.includes(d.label) ? { ...d, cy: Math.round((2 * v.y0 + v.h - d.cy) * 100) / 100 } : d;
+          };
+          const e3 = await attempt(placed.map(flip));
+          if (bad(e3) < bad(e2)) e2 = e3;
+        }
         if (bad(e2) <= bad(e0)) {
           e0 = e2;
           left -= moves.length;
@@ -240,6 +295,25 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     if (!d) return e;
     const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: d, smartGen: undefined } as Partial<DrawingOptions>, own);
     return !e2.lost && bad(e2) <= bad(e) && tightAtFrame(withAnnotations(e2.res, e2.anns)).length < n ? e2 : e;
+  };
+  /** popis díry s dlouhým odkazem přes pohled, i když je vedle pohledů volno: skupina se posune a popis se vejde k díře */
+  const longest = (e: Eval) => Math.max(0, ...e.anns.flatMap((a) => {
+    const v = a.type === "callout" ? e.res.views.find((x) => x.key === a.view) : null;
+    return v && a.type === "callout" ? [Math.hypot(a.at[0] - a.tip[0], a.at[1] - a.tip[1]) * v.s] : [];
+  }));
+  const nearCallouts = async (e: Eval): Promise<Eval> => {
+    const f = e.res.frameRect;
+    if (!f || longest(e) < 40) return e;
+    const xs = [...e.res.views.flatMap((v) => [v.px, v.px + v.w * v.s])];
+    const [l, r] = [Math.min(...xs) - f.x, f.x + f.w - Math.max(...xs)];
+    const old = e.o.viewShift ?? [0, 0];
+    let out = e;
+    for (const dx of [12, 24, -12, -24]) {
+      if (dx > 0 ? r - dx < l + dx : l + dx < r - dx) continue; // jen ke středu listu
+      const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: [old[0] + dx, old[1]], smartGen: undefined } as Partial<DrawingOptions>, own);
+      if (!e2.lost && bad(e2) <= bad(out) && tightAtFrame(withAnnotations(e2.res, e2.anns)).length <= tightAtFrame(withAnnotations(e.res, e.anns)).length && longest(e2) < longest(out) - 10) out = e2;
+    }
+    return out;
   };
   // 2. formát a měřítko
   const tiers = want.sheet ? [{ n: want.sheet, min: 0 }] : TIERS;
@@ -276,7 +350,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     }
     const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
     if (ok.length) {
-      const d = await withDetails(await shifted(ok[0]));
+      const d = await withDetails(await nearCallouts(await shifted(ok[0])));
       detailed = d;
       if (d.left && t.n === "A4" && !want.sheet) {
         why.push(tr("{0}: detaily drobných prvků se nevejdou ({1})", t.n, d.left));
@@ -301,8 +375,12 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     for (const k of STANDARD_SCALES.filter((x) => x <= best!.res.scaleValue / 2 + 1e-9).slice(0, 3)) {
       const [w, h] = [ir.w * 100 * k, ir.h * 100 * k];
       if (Math.max(w, h) < 18) break;
-      const spot = freeSpot(occ, w + 4, h + 12, [W, 0]);
-      if (!spot) continue;
+      // B9: kolem náhledu 10 mm volno (kóty se ho nedotýkají); těsnější místo jen, když jiné není
+      const air = freeSpot(occ, w + 20, h + 26, [W, 0]) ?? freeSpot(occ, w + 14, h + 20, [W, 0]);
+      const g = air ? (freeSpot(occ, w + 20, h + 26, [W, 0]) ? 10 : 7) : 2;
+      const at0 = air ?? freeSpot(occ, w + 4, h + 12, [W, 0]);
+      if (!at0) continue;
+      const spot: Vec2 = [at0[0] + g - 2, at0[1] + g - 2];
       const e = await evalSheet(c, s0, { ...probe.sheet.options, isoAt: { x: spot[0] + 2, y: spot[1] + 2, scale: k } } as Partial<DrawingOptions>, best.anns, false);
       if (bad(e) > bad(best)) continue;
       best = e;

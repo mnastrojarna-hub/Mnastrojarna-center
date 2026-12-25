@@ -81,7 +81,7 @@ export function findDims(views: PlacedView[], anns: DrawingAnnotation[], target:
     if (a.type === "dim") {
       const label = dimLabel({ kind: a.kind, prefix: a.prefix === "(" ? "" : a.prefix, text: a.text }, dimValue(views, a)).replace(/^\d+× /, "");
       if (label === t) return true;
-      const lp = a.kind === "diameter" ? "Ø" : a.kind === "radius" ? "R" : /^[ØM]/.exec(a.prefix ?? "")?.[0] ?? "";
+      const lp = a.kind === "diameter" ? "Ø" : a.kind === "radius" ? "R" : /^(?:\d+× )?([ØM])/.exec(a.prefix ?? "")?.[1] ?? "";
       // úhel jen se značkou ° (45° = úhel, 45 = délka); úhel na setiny stupně jako popisek
       if ((a.kind === "angle") !== /°$/.test(t)) return false;
       return lp === pre && (a.kind === "angle" ? Math.abs(Math.round(dimValue(views, a) * 100) / 100 - tn) < 1e-9 : sameSize(tn, dimValue(views, a)));

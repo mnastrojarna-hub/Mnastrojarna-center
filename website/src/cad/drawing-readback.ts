@@ -25,7 +25,11 @@ const MM = 25.4 / 72;
 /** tloušťka čar přečtených z PDF [mm] (vlna 26, V26-08: kontrola stylu ISO 128 ze skutečného souboru); jiné formáty ji nenesou */
 const WIDTHS = new WeakMap<Vec2[], number>();
 export const lineWidthOf = (pl: Vec2[]): number | undefined => WIDTHS.get(pl);
-const marked = (w: number, pls: Vec2[][]): Vec2[][] => {
+/** vzor čáry z PDF: počet úseků pole čárkování (4 = čerchovaná osa, 2 = čárkovaná skrytá hrana) */
+const DASHES = new WeakMap<Vec2[], number>();
+export const lineDashOf = (pl: Vec2[]): number => DASHES.get(pl) ?? 0;
+const marked = (w: number, pls: Vec2[][], dash = 0): Vec2[][] => {
+  if (dash) for (const pl of pls) DASHES.set(pl, dash);
   if (w > 0) for (const pl of pls) WIDTHS.set(pl, w);
   return pls;
 };
@@ -937,8 +941,8 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
       if (data) content += latin(data) + "\n";
     }
     // stav grafiky a textu (`clip` = průnik konvexních oblastí ořezu v mm, `fill` / `stroke` = barva, `tr` = režim textu)
-    type GS = { ctm: Mat; clip: Vec2[][]; fill: Ink; stroke: Ink; tr: number; /** tloušťka čáry (operátor w) */ lw: number };
-    let gs: GS = { ctm: ID, clip: [view], fill: { white: false, a: 1 }, stroke: { white: false, a: 1 }, tr: 0, lw: 1 };
+    type GS = { ctm: Mat; clip: Vec2[][]; fill: Ink; stroke: Ink; tr: number; /** tloušťka čáry (operátor w) */ lw: number; /** délka pole čárkování (operátor d) */ dash: number };
+    let gs: GS = { ctm: ID, clip: [view], fill: { white: false, a: 1 }, stroke: { white: false, a: 1 }, tr: 0, lw: 1, dash: 0 };
     const stack: GS[] = [];
     let clipNext = false;
     const oc: boolean[] = [];
@@ -975,7 +979,7 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
         if (cvx) for (const c of gs.clip) r = convex(c) ? clipPoly(r, c) : r;
         if (r.length < 3) continue;
         const inside = (q: Vec2) => (cvx ? !!insideT(q, q, r) : inPoly(q, r));
-        page.lines = cvx ? page.lines.flatMap((pl) => marked(lineWidthOf(pl) ?? 0, cutLine(pl, r))) : page.lines.filter((pl) => !pl.every(inside));
+        page.lines = cvx ? page.lines.flatMap((pl) => marked(lineWidthOf(pl) ?? 0, cutLine(pl, r), lineDashOf(pl))) : page.lines.filter((pl) => !pl.every(inside));
         page.fills = page.fills.filter((f) => !inside(centroidOf(f)));
         page.texts = page.texts.filter((t) => !inside(textMid(t)));
       }
@@ -987,7 +991,7 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
           if (gs.fill.white) cover(subs);
           else for (const f of subs) if (seen(centroidOf(f))) page.fills.push(f);
         }
-        if (stroke && !gs.stroke.white && gs.stroke.a >= 0.15) for (const sp of subs) page.lines.push(...marked(gs.lw * Math.sqrt(Math.abs(gs.ctm[0] * gs.ctm[3] - gs.ctm[1] * gs.ctm[2])) * MM, gs.clip.reduce<Vec2[][]>((acc, r) => (convex(r) ? acc.flatMap((pl) => clipLine(pl, r)) : acc.filter((pl) => pl.some((q) => inPoly(q, r)))), [sp])));
+        if (stroke && !gs.stroke.white && gs.stroke.a >= 0.15) for (const sp of subs) page.lines.push(...marked(gs.lw * Math.sqrt(Math.abs(gs.ctm[0] * gs.ctm[3] - gs.ctm[1] * gs.ctm[2])) * MM, gs.clip.reduce<Vec2[][]>((acc, r) => (convex(r) ? acc.flatMap((pl) => clipLine(pl, r)) : acc.filter((pl) => pl.some((q) => inPoly(q, r)))), [sp]), gs.dash));
       }
       // ořezová cesta (W / W*) platí až po vykreslení: jedna konvexní podcesta přesně, jinak obálka podcest
       if (clipNext) {
@@ -1041,6 +1045,11 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
         case "cm":
           gs = { ...gs, ctm: mul([N(6), N(5), N(4), N(3), N(2), N(1)], gs.ctm) };
           break;
+        case "d": {
+          const a = ops[ops.length - 2];
+          gs = { ...gs, dash: Array.isArray(a) ? a.length : 0 };
+          break;
+        }
         case "w":
           gs = { ...gs, lw: N(1) };
           break;

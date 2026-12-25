@@ -4,6 +4,7 @@
  * in-process transport ve vlákně běhu CLI (`kernel-inprocess.ts`). Stav jádra (poslední postavené těleso, těleso výkresu,
  * pád WASM) je modulový: jedna instance jádra na vlákno, stejně jako jeden worker na instanci.
  */
+import { threadMarksOf } from "./w26vykres/thread-marks";
 import { markFreeArcs } from "./drawing-free-arcs";
 import { markCurveArcs } from "./w25replay/curve-arcs";
 import { setLang, tr } from "./i18n";
@@ -471,6 +472,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         if (!meta.springs && springs === "simple") {
           const marks = springMarksOf(dd);
           if (marks.length) meta = { ...meta, springs: marks };
+        }
+        // závity podle ISO 6410-1 (vlna 26, w26vykres/threads.ts): tenké čáry druhého průměru v pohledech i v řezu
+        if (!meta.threadMarks) {
+          const marks = threadMarksOf(m.doc);
+          if (marks.length) meta = { ...meta, threadMarks: marks };
         }
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
         const geom0 = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;

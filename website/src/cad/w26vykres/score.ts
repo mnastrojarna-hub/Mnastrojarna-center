@@ -13,15 +13,16 @@ import { parseFit } from "../drawing-fits";
 import { fieldLabel } from "../title-block";
 import { tr } from "../i18n";
 import type { Vec2 } from "../types";
+import { normFinds, type NormInfo } from "./norm";
 
-export type ScoreKey = "format" | "scale" | "projection" | "surface" | "title" | "details" | "overlaps" | "dims" | "lying" | "preview" | "style";
+export type ScoreKey = "format" | "scale" | "projection" | "surface" | "title" | "details" | "overlaps" | "dims" | "lying" | "preview" | "style" | "norm";
 export type ScoreLoss = { key: ScoreKey; pts: number; text: string; fix: string };
 export type Score = { total: number; max: Record<ScoreKey, number>; losses: ScoreLoss[]; /** změřené hodnoty */ seen: { format: string; scale: number | null; dims: number; overlaps: number } };
 
-export const SCORE_MAX: Record<ScoreKey, number> = { format: 10, scale: 12, projection: 12, surface: 12, title: 12, details: 8, overlaps: 12, dims: 10, lying: 4, preview: 4, style: 4 };
+export const SCORE_MAX: Record<ScoreKey, number> = { format: 8, scale: 10, projection: 10, surface: 10, title: 10, details: 6, overlaps: 12, dims: 10, lying: 4, preview: 4, style: 4, norm: 12 };
 const NAME: Record<ScoreKey, () => string> = {
   format: () => tr("formát"), scale: () => tr("měřítko"), projection: () => tr("promítání a popisy pohledů"), surface: () => tr("drsnost"), title: () => tr("razítko"), details: () => tr("detaily"),
-  overlaps: () => tr("překryvy"), dims: () => tr("kótování"), lying: () => tr("poloha dlouhého dílu"), preview: () => tr("3D náhled"), style: () => tr("styl čar a písma"),
+  overlaps: () => tr("překryvy"), dims: () => tr("kótování"), lying: () => tr("poloha dlouhého dílu"), preview: () => tr("3D náhled"), style: () => tr("styl čar a písma"), norm: () => tr("norma"),
 };
 
 const FORMATS: [string, number, number][] = [["A4", 210, 297], ["A3", 297, 420], ["A2", 420, 594], ["A1", 594, 841], ["A0", 841, 1189]];
@@ -91,7 +92,7 @@ function cell(p: RbPage, key: string): string | null {
   return p.texts.filter((t) => t !== l && t.size >= 2.3 && t.y > l.y && t.y < l.y + 11 && boxOf(t)[0] >= x - 1 && boxOf(t)[0] < x1 - 0.5).map((t) => t.s.trim()).filter(Boolean).join(" ");
 }
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[] } = {}): Score {
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[] } = {}): Score {
   const losses: ScoreLoss[] = [];
   const lose = (key: ScoreKey, pts: number, text: string, fix: string) => {
     const left = SCORE_MAX[key] - losses.filter((l) => l.key === key).reduce((n, l) => n + l.pts, 0);
@@ -119,7 +120,9 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   else if (!["A4", "A3"].includes(fmt[0])) {
     // větší list má důvod jen, když by se díl na A3 ani v 1:2 nevešel
     const big = Math.max(0, ...dims.map((d) => d.value));
-    if (big * 0.5 < 300 && !x.assembly) lose("format", 7, tr("{0} pro díl {1} mm – vejde se na menší formát", fmt[0], big), "výkres auto A3");
+    // samostatný řez (lomený řez přes všechny díry) potřebuje místo navíc
+    const extra = p.texts.some((t) => /^\S+\s+([A-Z])\s*[–-]\s*\1/.test(t.s.trim()));
+    if (big * 0.5 < (extra ? 240 : 300) && !x.assembly) lose("format", 7, tr("{0} pro díl {1} mm – vejde se na menší formát", fmt[0], big), "výkres auto A3");
   }
   if (cell(p, "format") && fmt && cell(p, "format") !== fmt[0]) lose("format", 4, tr("razítko uvádí formát {0}, list je {1}", cell(p, "format")!, fmt[0]), "výkres auto");
 
@@ -202,6 +205,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     const dir = new Set(p.lines.filter((l) => l.length === 2 && Math.abs((lineWidthOf(l) ?? 0) - 0.18) < 0.03).map((l) => Math.round((Math.atan2(l[1][1] - l[0][1], l[1][0] - l[0][0]) * 180) / Math.PI + 180) % 180).filter((a) => a === 45 || a === 135));
     if (dir.size === 1) lose("style", 2, tr("šrafy všech dílů řezu mají stejný směr"), "výkres auto");
   }
+  for (const f of normFinds(p, x.norm ?? {}, dims, cell(p, "material"), !!x.assembly)) lose(f.key ?? "norm", f.pts, f.text, f.fix);
   const small = p.texts.filter((t) => t.s.trim() && t.size < 1.7).length;
   if (small) lose("style", 2, tr("písmo menší než 1,8 mm: {0}×", small), "výkres auto");
   if (sections.concat(details).some((q) => q.t.size < 3.4)) lose("style", 2, tr("popis řezu nebo detailu je menší než 3,5 mm"), "výkres auto");

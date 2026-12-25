@@ -95,3 +95,30 @@ Posunout pohledy vpravo o 5 mm	Move views right by 5 mm
 Posunout pohledy nahoru o 5 mm	Move views up by 5 mm
 Posunout pohledy dolů o 5 mm	Move views down by 5 mm
 Pohledy posunuté	Views moved
+, řez ano|ne|auto	, section yes|no|auto
+{0}: závit až na dno díry {1} mm nejde vyříznout – chybí hloubka předvrtání (závit nejvýš asi {2})	{0}: a thread down to the bottom of the {1} mm hole cannot be tapped – drilling depth allowance missing (thread at most about {2})
+detaily nejdou zleva doprava v pořadí písmen	details do not run left to right in letter order
+ℹ lomený řez není potřeba – rovný řez ukazuje všechny druhy děr	ℹ a stepped section is not needed – the straight section shows every kind of hole
+kóta vede poznámkou nad razítkem	a dimension runs through the note above the title block
+mezní úchylky v řádku místo nad sebou: {0}	limit deviations written in line instead of stacked: {0}
+Neřezat – kreslit celou	Do not section – draw whole
+norma	standard
+odkaz popisu vede přes jinou díru: {0}×	callout leader crosses another hole: {0}×
+osa v plném materiálu řezu – díra, kterou řez neprochází: {0}×	centre line in solid sectioned material – a hole the section does not pass through: {0}×
+Plné hřídele, čepy, kolíky, šrouby, matice, podložky, klíny a kuličky se v podélném řezu neřežou a nešrafují (ISO 128-50)	Solid shafts, pins, dowels, screws, nuts, washers, keys and balls are not cut or hatched in a longitudinal section (ISO 128-50)
+podélný řez podle druhu součásti (hřídele, čepy a spojovací díly se neřežou)	longitudinal section by component kind (shafts, pins and fasteners are not cut)
+Podle druhu součásti (ISO 128)	By component kind (ISO 128)
+pozice nejsou v řadě podle čísel: {0}	item numbers are not in a row in numerical order: {0}
+řetězec kót {0} sčítá tolerance – kótujte od čela nebo dosedacího osazení	the dimension chain {0} accumulates tolerances – dimension from the end face or the locating shoulder
+řez komponenty: čekám ano (řezat), ne (podélně neřezat – hřídel, čep, šroub) nebo auto, ne „{0}“	component section: expected yes (cut), no (do not cut lengthwise – shaft, pin, screw) or auto, not “{0}”
+řez neukazuje díry: {0} – doplňte lomený nebo další řez	the section does not show holes: {0} – add a stepped or another section
+Řez výkresu podél osy	Drawing section along the axis
+Řezat a šrafovat	Cut and hatch
+sestava komponenta "{0}" řez ne	assembly component "{0}" section no
+součást šrafovaná v podélném řezu, ač se podélně neřeže (ISO 128): {0}	component hatched in a longitudinal section although it must not be cut lengthwise (ISO 128): {0}
+stejný průměr je okótovaný vícekrát ({0}) – stačí jednou s počtem „2× …“	the same diameter is dimensioned more than once ({0}) – once with a count “2× …” is enough
+v podélném řezu se neřeže	not cut in a longitudinal section
+v podélném řezu se řeže	cut in a longitudinal section
+v poli Materiál je i stav nebo použití: {0}	the Material field also contains a condition or use: {0}
+závit bez tenké 3/4 kružnice druhého průměru (ISO 6410): {0}×	thread without the thin 3/4 circle of the second diameter (ISO 6410): {0}×
+značka drsnosti nestojí na ploše, nebo její odkaz jde přes obrys: {0}	the roughness symbol does not sit on the surface, or its leader crosses the outline: {0}

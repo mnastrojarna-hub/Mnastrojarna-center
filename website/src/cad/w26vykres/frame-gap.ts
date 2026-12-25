@@ -8,14 +8,25 @@ import type { DrawingAnnotation, Vec2 } from "../types";
 
 export const FRAME_GAP = 4;
 
+/** poznámky nad razítkem („Rozměry v mm“, „List 1/1“): obdélníky s okrajem 1 mm, kam kóta ani popis nesmí (B5) */
+export function noteBand(res: Pick<DrawingResult, "texts" | "tables">): [number, number, number, number][] {
+  const t = (res.tables ?? []).find((x) => x.kind === "title");
+  if (!t) return [];
+  return res.texts.filter((q) => !q.u && q.size <= 3 && q.y > t.y - 12 && q.y < t.y && q.x >= t.x - 1 && q.x <= t.x + t.w + 1).map((q) => {
+    const b = textBox(q);
+    return [b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1];
+  });
+}
+
 /** jednotky kót (kóta, popis), které leží blíž než `FRAME_GAP` k rámu */
-export function tightAtFrame(res: Pick<DrawingResult, "polys" | "texts" | "frameRect">): string[] {
+export function tightAtFrame(res: Pick<DrawingResult, "polys" | "texts" | "frameRect" | "tables">): string[] {
   const f = res.frameRect;
   if (!f) return [];
   const g = FRAME_GAP - 0.01;
   const out = (p: Vec2) => p[0] < f.x + g || p[0] > f.x + f.w - g || p[1] < f.y + g || p[1] > f.y + f.h - g;
   const ids = new Set<string>();
-  for (const p of res.polys) if (p.u && /^(dim|callout):/.test(p.u) && p.pts.some(out)) ids.add(p.u);
+  const band = noteBand(res);
+  for (const p of res.polys) if (p.u && /^(dim|callout):/.test(p.u) && (p.pts.some(out) || band.some((b) => p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, b))))) ids.add(p.u);
   for (const t of res.texts) {
     if (!t.u || !/^(dim|callout):/.test(t.u)) continue;
     // odhad šířky (0,6 výšky na znak) je širší než skutečné písmo – bez 15 % na volném konci
@@ -36,17 +47,20 @@ export function overlapsAll(res: DrawingResult): number {
 }
 
 /** id kót, jejichž čára vede písmenem řezu („A“) nebo těsně u něj – písmeno není text kóty, kontrola listu ho nehlídá */
-function crossedCutLetters(res: DrawingResult): string[] {
+function letterHits(res: DrawingResult): { s: string; u: string }[] {
   const lines = res.polys.filter((p) => p.u?.startsWith("dim:") && !p.img);
-  const ids = new Set<string>();
+  const out: { s: string; u: string }[] = [];
   for (const t of res.texts) {
     if (!t.bold || !/^[A-Z]$/.test(t.s)) continue;
     const b = textBox(t);
     const box: [number, number, number, number] = [b[0] - 0.8, b[1] + 0.2, b[2] + 0.8, b[3] - 0.4];
-    for (const p of lines) if (p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box))) ids.add(p.u!.slice(4));
+    for (const p of lines) if (p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box))) out.push({ s: t.s, u: p.u!.slice(4) });
   }
-  return [...ids];
+  return out;
 }
+const crossedCutLetters = (res: DrawingResult): string[] => [...new Set(letterHits(res).map((h) => h.u))];
+/** písmena (řezů, detailů), kterými vede čára kóty */
+export const crossedLetters = (res: DrawingResult): string[] => [...new Set(letterHits(res).map((h) => h.s))];
 
 /** kóty u písmene řezu o kousek dál od pohledu; jen když překryvů ubude a kóta neskončí u rámu */
 export function clearCutLetters(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
@@ -85,6 +99,19 @@ function crossedCallouts(res: DrawingResult): string[] {
   return [...ids];
 }
 
+/** odkaz popisu vede přes kružnici jiné díry (vlastní = soustředná s dírou u šipky) */
+function throughHole(v: DrawingResult["views"][number], a: Extract<DrawingAnnotation, { type: "callout" }>): boolean {
+  const arcs = (v.ents ?? []).flatMap((e) => (e.t === "arc" && !e.hidden && Math.abs(e.da) > 6 ? [e] : []));
+  const own = arcs.filter((e) => Math.abs(Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) - e.r) < 0.05 || Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) < e.r).sort((p, q) => p.r - q.r)[0];
+  const [d, w]: [Vec2, Vec2] = [[a.at[0] - a.tip[0], a.at[1] - a.tip[1]], a.tip];
+  const L2 = d[0] * d[0] + d[1] * d[1] || 1;
+  return arcs.some((e) => {
+    if (own && Math.hypot(e.c[0] - own.c[0], e.c[1] - own.c[1]) < 0.05) return false;
+    const t = Math.max(0, Math.min(1, ((e.c[0] - w[0]) * d[0] + (e.c[1] - w[1]) * d[1]) / L2));
+    return Math.hypot(w[0] + d[0] * t - e.c[0], w[1] + d[1] * t - e.c[1]) < e.r;
+  });
+}
+
 /** popisy přeťaté kótou na volné místo kolem díry (šipka zůstává); jen když překryvů ubude */
 export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
   let anns = anns0;
@@ -96,12 +123,15 @@ export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): Dr
     // šipka míří na kružnici ze strany popisu (jinak by vedla přes díru)
     const arc = (v.ents ?? []).flatMap((e) => (e.t === "arc" && Math.abs(Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) - e.r) < 0.02 ? [e] : [])).sort((p, q) => q.r - p.r)[0];
     const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    // nejdřív jen odkazy, které nevedou přes jinou díru (B6)
+    for (const clean of [true, false]) {
     for (const d of [10, 16, 24, 34, 46]) {
       for (const ang of [-45, 45, -135, 135, -60, 60, -120, 120, -20, 20, -160, 160]) {
         const t = (ang * Math.PI) / 180;
         const tip: Vec2 = arc ? [r3(arc.c[0] + arc.r * Math.cos(t)), r3(arc.c[1] + arc.r * Math.sin(t))] : a.tip;
         const at: Vec2 = [r3(tip[0] + (d * Math.cos(t)) / v.s), r3(tip[1] + (d * Math.sin(t)) / v.s)];
         const next = anns.map((x) => (x.id === id ? ({ ...a, tip, at } as DrawingAnnotation) : x));
+        if (clean && throughHole(v, { ...a, tip, at })) continue;
         const r = withAnnotations(res, next);
         const m = overlapsAll(r);
         if (m >= n || tightAtFrame(r).includes(`callout:${id}`)) continue;
@@ -109,6 +139,8 @@ export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): Dr
         break;
       }
       if (!crossedCallouts(withAnnotations(res, anns)).includes(id)) break;
+    }
+    if (!crossedCallouts(withAnnotations(res, anns)).includes(id)) break;
     }
   }
   return anns;
@@ -171,8 +203,8 @@ export function shiftFromFrame(res: DrawingResult): [number, number] | null {
   for (const t of res.texts) if ((t.u && /^(dim|callout):/.test(t.u)) || (t.bold && /^[A-Z](–[A-Z])?$/.test(t.s))) boxes.push(textBox(t));
   if (!boxes.length) return null;
   const ext = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
-  // poznámky nad razítkem („Rozměry v mm“) zabírají pás 7,5 mm; kótě nad nimi stačí 1 mm (gaps přičítá rozdíl)
-  const walls: B[] = (res.tables ?? []).map((t) => [t.x, t.y - 7.5, t.x + t.w, t.y + t.h]);
+  // poznámky nad razítkem („Rozměry v mm“) zabírají pás 9 mm; kótě nad nimi stačí 1 mm (gaps přičítá rozdíl)
+  const walls: B[] = (res.tables ?? []).map((t) => [t.x, t.y - 9, t.x + t.w, t.y + t.h]);
   // vodorovná a svislá mezera zvlášť: svisle bývá list plný (nadpis řezu nahoře, razítko dole) – tam stačí nezhoršit
   const gaps = (dx: number, dy: number): [number, number] => {
     let gx = Math.min(ext[0] + dx - f.x, f.x + f.w - ext[2] - dx);

@@ -249,6 +249,9 @@ const WORDS = {
   size: ["rozměr", "size", "größe"],
   grade: ["třída", "class", "klasse"],
   hide: ["skrýt", "hide", "ausblenden"],
+  compCut: ["řez", "section", "schnitt"],
+  cutYes: ["ano", "yes", "ja"],
+  cutNo: ["ne", "no", "nein"],
   mate: ["vazba", "mate", "verknüpfung"],
   value: ["hodnota", "value", "wert"],
   flip: ["obráceně", "flip", "umkehren"],
@@ -2174,6 +2177,7 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     }
     if (cp.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cp.color)) patch.push(`${c.w("color")} ${cp.color.toLowerCase()}`);
     if (cp.hidden) patch.push(c.w("hide"));
+    if (cp.section) patch.push(`${c.w("compCut")} ${c.w(cp.section === "cut" ? "cutYes" : "cutNo")}`);
     if (al.patch) patch.push(al.patch);
     if (patch.length) c.line(`${c.w("asm")} ${c.w("comp")} #${k} ${patch.join(" ")}`);
   }

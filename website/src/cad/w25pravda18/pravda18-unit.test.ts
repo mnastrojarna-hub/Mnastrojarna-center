@@ -139,6 +139,21 @@ describe("NS18-03 – překryvy na všech prvcích listu", () => {
     expect(allElementOverlaps({ polys: host, texts: [] })).toEqual([]);
     const other = allElementOverlaps({ polys: [...host, { pts: [[148, 130], [148, 150]], layer: "dim", u: "dim:o" }], texts: [] });
     expect(other.map((x) => x.kind)).toEqual(["mark-dim"]);
+    // vlna 26 (A4): rovný odkaz značky na plochu smí napříč přejít tenkou vynášecí čáru jiné kóty; kótovací čáru, text ani šikmo ne
+    const dim: Poly[] = [
+      { pts: [[20, 30], [80, 30]], layer: "dim", u: "dim:v" }, // vynášecí čára
+      { pts: [[22, 30], [22, 70]], layer: "dim", u: "dim:v" }, // kótovací čára
+      { pts: [[22, 30], [21.2, 33], [22.8, 33], [22, 30]], layer: "dim", u: "dim:v", fill: true },
+    ];
+    const lead = (a: [number, number], b: [number, number]): Poly[] => {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const [ux, uy] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      return [{ pts: [a, b], layer: "dim", u: "roughness:q" }, { pts: [a, [a[0] + 3 * ux - 0.8 * uy, a[1] + 3 * uy + 0.8 * ux], [a[0] + 3 * ux + 0.8 * uy, a[1] + 3 * uy - 0.8 * ux], a], layer: "dim", u: "roughness:q", fill: true }];
+    };
+    expect(allElementOverlaps({ polys: [...dim, ...lead([50, 40], [52, 20])], texts: [] })).toEqual([]);
+    expect(allElementOverlaps({ polys: [...dim, ...lead([50, 40], [52, 20])], texts: [] }, true).length).toBe(1);
+    expect(allElementOverlaps({ polys: [...dim, ...lead([40, 50], [5, 45])], texts: [] }).length).toBe(1); // přes kótovací čáru
+    expect(allElementOverlaps({ polys: [...dim, ...lead([60, 34], [30, 26])], texts: [] }).length).toBe(1); // skoro podél
     expect(other[0].what).toMatch(/čára kóty o/);
   });
 });

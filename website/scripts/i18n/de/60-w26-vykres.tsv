@@ -95,3 +95,30 @@ Posunout pohledy vpravo o 5 mm	Ansichten um 5 mm nach rechts verschieben
 Posunout pohledy nahoru o 5 mm	Ansichten um 5 mm nach oben verschieben
 Posunout pohledy dolů o 5 mm	Ansichten um 5 mm nach unten verschieben
 Pohledy posunuté	Ansichten verschoben
+, řez ano|ne|auto	, schnitt ja|nein|auto
+{0}: závit až na dno díry {1} mm nejde vyříznout – chybí hloubka předvrtání (závit nejvýš asi {2})	{0}: Gewinde bis zum Grund der {1} mm tiefen Bohrung ist nicht herstellbar – Kernlochüberlauf fehlt (Gewinde höchstens etwa {2})
+detaily nejdou zleva doprava v pořadí písmen	Einzelheiten laufen nicht von links nach rechts in Buchstabenreihenfolge
+ℹ lomený řez není potřeba – rovný řez ukazuje všechny druhy děr	ℹ abgesetzter Schnitt nicht nötig – der gerade Schnitt zeigt alle Bohrungsarten
+kóta vede poznámkou nad razítkem	ein Maß läuft durch die Notiz über dem Schriftfeld
+mezní úchylky v řádku místo nad sebou: {0}	Grenzabmaße in der Zeile statt übereinander: {0}
+Neřezat – kreslit celou	Nicht schneiden – ganz zeichnen
+norma	Norm
+odkaz popisu vede přes jinou díru: {0}×	Hinweislinie läuft über eine andere Bohrung: {0}×
+osa v plném materiálu řezu – díra, kterou řez neprochází: {0}×	Mittellinie im vollen Schnittmaterial – Bohrung, die der Schnitt nicht trifft: {0}×
+Plné hřídele, čepy, kolíky, šrouby, matice, podložky, klíny a kuličky se v podélném řezu neřežou a nešrafují (ISO 128-50)	Volle Wellen, Zapfen, Stifte, Schrauben, Muttern, Scheiben, Keile und Kugeln werden im Längsschnitt nicht geschnitten und nicht schraffiert (ISO 128-50)
+podélný řez podle druhu součásti (hřídele, čepy a spojovací díly se neřežou)	Längsschnitt nach Bauteilart (Wellen, Zapfen und Verbindungselemente werden nicht geschnitten)
+Podle druhu součásti (ISO 128)	Nach Bauteilart (ISO 128)
+pozice nejsou v řadě podle čísel: {0}	Positionen stehen nicht in einer Reihe nach Nummern: {0}
+řetězec kót {0} sčítá tolerance – kótujte od čela nebo dosedacího osazení	die Maßkette {0} summiert Toleranzen – von der Stirnfläche oder Anlageschulter bemaßen
+řez komponenty: čekám ano (řezat), ne (podélně neřezat – hřídel, čep, šroub) nebo auto, ne „{0}“	Komponentenschnitt: erwartet ja (schneiden), nein (längs nicht schneiden – Welle, Zapfen, Schraube) oder auto, nicht „{0}“
+řez neukazuje díry: {0} – doplňte lomený nebo další řez	der Schnitt zeigt diese Bohrungen nicht: {0} – abgesetzten oder weiteren Schnitt ergänzen
+Řez výkresu podél osy	Zeichnungsschnitt längs der Achse
+Řezat a šrafovat	Schneiden und schraffieren
+sestava komponenta "{0}" řez ne	baugruppe komponente "{0}" schnitt nein
+součást šrafovaná v podélném řezu, ač se podélně neřeže (ISO 128): {0}	Bauteil im Längsschnitt schraffiert, obwohl es längs nicht geschnitten wird (ISO 128): {0}
+stejný průměr je okótovaný vícekrát ({0}) – stačí jednou s počtem „2× …“	derselbe Durchmesser ist mehrfach bemaßt ({0}) – einmal mit Anzahl „2× …“ genügt
+v podélném řezu se neřeže	wird im Längsschnitt nicht geschnitten
+v podélném řezu se řeže	wird im Längsschnitt geschnitten
+v poli Materiál je i stav nebo použití: {0}	das Feld Werkstoff enthält auch Zustand oder Verwendung: {0}
+závit bez tenké 3/4 kružnice druhého průměru (ISO 6410): {0}×	Gewinde ohne dünnen 3/4-Kreis des zweiten Durchmessers (ISO 6410): {0}×
+značka drsnosti nestojí na ploše, nebo její odkaz jde přes obrys: {0}	das Rauheitszeichen steht nicht auf der Fläche oder seine Hinweislinie kreuzt die Kontur: {0}

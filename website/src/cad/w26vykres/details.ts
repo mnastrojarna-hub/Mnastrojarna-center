@@ -5,7 +5,7 @@
  * Celkový rozměr dílu (tloušťka plechu, výška podložky) detail nepotřebuje – kóta s vnějšími šipkami je obvyklá.
  */
 import { makeManualDim, viewToAgent } from "../drawing-marks";
-import { nextDetailLabel, STANDARD_SCALES, type DetailView, type DrawingOptions, type DrawingResult } from "../drawing";
+import { dimLabel, nextDetailLabel, STANDARD_SCALES, type DetailView, type DrawingOptions, type DrawingResult } from "../drawing";
 import type { PartGeom } from "../drawing-dims-geom";
 import { uid, type DrawingAnnotation, type Vec2 } from "../types";
 
@@ -97,6 +97,10 @@ export function moveDims(res: DrawingResult, o: DrawingOptions, anns: readonly D
           const n = row[ann.kind]++;
           const line = ann.kind === "horizontal" ? at.y + at.h + 6 + 7 * n - ann.a[1] : at.x - 6 - 7 * n - ann.a[0];
           ann.offset = r2(line);
+          // text delší než kóta („1,3 × Ø23,8“) za šipku na prodlouženou kótovací čáru (ISO 129-1), ne přes vynášecí čáry
+          const span = len(a) * (at.scale ?? 1);
+          const w = dimLabel({ kind: a.kind, prefix: a.prefix, suffix: a.suffix, tolerance: a.tolerance }, len(a)).length * 3.5 * 0.58;
+          if (w > span - 6 && a.suffix) ann.jog = r2(span / 2 + 4 + w / 2);
         }
         const keep = { ...ann, ...(a.tolerance ? { tolerance: a.tolerance } : {}), ...(a.suffix && a.prefix !== "(" ? { suffix: a.suffix } : {}), filled: true, by: "agent" } as DrawingAnnotation;
         out = out.map((x) => (x.id === a.id ? keep : x));

@@ -71,6 +71,26 @@ export const ETALON: Etalon[] = [
     ],
   },
   {
+    id: "hridel-slozita", name: "Hřídel se třemi zápichy", max: "A3", need: ["detail"],
+    model: ['nový díl "Hřídel složitá"', "skica XZ: čára 0 0 0 9 18 9 18 7.5 20 7.5 20 12.5 42 12.5 42 11.9 43.3 11.9 43.3 12.5 45 12.5 45 15 75 15 75 14 76.6 14 76.6 15 80 15 80 20 95 20 95 15 120 15 120 10 160 10 160 0 0 0", "rotovat 360 osa X", "materiál 1.7131", "srazit 1 hrany kruhové -X"],
+  },
+  {
+    id: "zavity", name: "Deska se závity", max: "A4", need: ["section"],
+    model: ['nový díl "Deska Z"', "kvádr 90 60 20", "díra závit M8 hloubka 16 hloubka-závitu 11 v 20 30", "díra závit M10 skrz v 45 30", "díra 6 skrz v 70 30 zahloubení 11 6", "srazit 1 hrany horní", "materiál 1.2343"],
+  },
+  {
+    id: "cep-zavit", name: "Čep se závitem", max: "A4",
+    model: ['nový díl "Čep Z"', "válec 12 40", "válec 20 10", "závit M12 délka 20 v 0 0 20", "srazit 1 hrany kruhové horní", "materiál 1.0503"],
+  },
+  {
+    id: "spoj", name: "Sestava: šroubový spoj", max: "A4", need: ["section"],
+    model: [
+      'nový díl "Deska A"', "kvádr 60 60 20", "díra závit M8 hloubka 18 hloubka-závitu 14 v 30 30", "materiál 1.0570", "výkres auto", 'výkres razítko číslo="A"',
+      'nový díl "Příložka"', "kvádr 60 60 10", "díra 9 skrz v 30 30 v 10 10", "materiál 1.0570", "výkres auto", 'výkres razítko číslo="B"',
+      'nová sestava "Spoj"', 'vložit "Deska A" ukotvit', 'vložit "Příložka" v 0 0 20', "normálie ISO 4762 M8x20 v 30 30 30",
+    ],
+  },
+  {
     id: "svarenec", name: "Svařenec", max: "A4",
     model: ['nový díl "Konzola"', "kvádr 100 60 10", "kvádr 10 60 70 v 0 0 10", "svar koutový a5 hrany E10", "materiál 1.0570"],
   },

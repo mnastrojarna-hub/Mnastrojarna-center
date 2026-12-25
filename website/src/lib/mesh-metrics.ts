@@ -82,6 +82,9 @@ export const MATERIALS = [
   { id: "hss", get label() { return tr("HSS (rychlořezná ocel)"); }, density: 8.1 },
 ] as const;
 
+/** značka materiálu do razítka a kusovníku: bez poznámky katalogu o použití („1.7131 (16MnCr5) – vedení“ → „1.7131 (16MnCr5)“) */
+export const sheetMaterial = (label: string): string => label.replace(/\s+[–-]\s.*$/, "");
+
 /** Hmotnost v kg z objemu v mm³ a hustoty v g/cm³. */
 export function massKg(volumeMm3: number, density: number) {
   return (volumeMm3 / 1000) * density / 1000;

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { docToScript } from "../doc-script";
 import { sheetOptions } from "../drawing-agent";
 import { lineWidthOf, readPdfPages } from "../drawing-readback";
+import { ETALON } from "./etalon";
 import { testKit } from "./testkit";
 
 const BUSH = ['nový díl "Pouzdro"', "válec 40 50", "válec 50 8", "díra 28 skrz v 0 0", 'funkční "Díra 1" H7', "materiál 1.2842"];
@@ -22,7 +23,7 @@ describe("vlna 26 – výkres: body a nálezy", async () => {
     const T = p.texts.map((t) => t.s.trim());
     expect(T.some((t) => /^DETAIL A \((5|10):1\)$/.test(t)), T.join("|")).toBe(true);
     expect(T.filter((t) => t === "A").length).toBeGreaterThan(0);
-    expect(T).toContain("1,1");
+    expect(T).toContain("1,1 × Ø17"); // B8: zápich šířkou × průměrem (dřív „1,1“ a Ø17 zvlášť)
     const o = sheetOptions(x.doc.drawings![0]);
     expect(o.sheet).toBe("A4");
     expect(o.details).toHaveLength(1);
@@ -114,10 +115,12 @@ describe("vlna 26 – výkres: body a nálezy", async () => {
     expect(x.errors.map((e) => e.text)).toEqual([]);
     const o = sheetOptions(x.doc.drawings![0]);
     expect(o.details).toHaveLength(3);
-    // kóty zápichů jen v detailech; součtové kóty 20 / 43,3 / 45 / 76,6 se vedle nich nedoplňují
+    // kóty zápichů jen v detailech, šířka × průměr (nález B8 konstruktéra – dřív holá šířka „1,3“ a průměr zvlášť); polohy
+    // osazení a zápichů od čel (20, 43,3, 45 …) místo řetězce článků 1,7 a 3,4, který sčítal tolerance
     const T = (await pageOf(x)).texts.map((t) => t.s.trim());
-    for (const t of ["1,3", "1,6", "1,7", "3,4", "2"]) expect(T, t).toContain(t);
-    for (const t of ["43,3", "45", "76,6"]) expect(T, t).not.toContain(t);
+    for (const t of ["1,3 × Ø23,8", "1,6 × Ø28", "2 × Ø15"]) expect(T, t).toContain(t);
+    for (const t of ["20", "43,3", "45", "76,6", "80"]) expect(T, t).toContain(t);
+    for (const t of ["1,7", "3,4", "1,3"]) expect(T, t).not.toContain(t);
     expect(x.r.entries.filter((e) => e.code === "drawing.overlap" || e.code === "drawing.dims-incomplete")).toEqual([]);
     expect(total(x)).toBeGreaterThanOrEqual(95);
   }, 240_000);
@@ -138,6 +141,9 @@ describe("vlna 26 – výkres: body a nálezy", async () => {
     expect(anns(x).filter((a) => a.type === "dim" && a.tolerance).length).toBe(3);
     const after = x.r.entries.filter((e) => e.line === 9);
     expect(after.filter((e) => e.code === "drawing.overlap")).toEqual([]);
+    // A4: značky drsnosti stojí odkazem přímo na ploše čepu (ne na kótě) a úchylky jsou nad sebou i u krátké kóty Ø18
+    const rough = anns(x).filter((a) => a.type === "roughness") as { leader?: [number, number] }[];
+    expect(rough.map((a) => Math.abs(a.leader?.[1] ?? 0)).sort((p, q) => p - q)).toEqual([9, 10]);
   }, 240_000);
 
   it("V26-05 / V26-10: předat s navrženou drsností není HOTOVO v žádném jazyce, po potvrzení návrhu bod zmizí", async () => {
@@ -159,7 +165,8 @@ describe("vlna 26 – výkres: body a nálezy", async () => {
   }, 300_000);
 
   it("V26-01: kóta u rámu posune celou skupinu pohledů; posun přežije zápis do skriptu (odkaz) – `výkres skupina dx dy`", async () => {
-    const P = ['nový díl "Rozpěrka"', "kvádr 30 30 150", "díra závit M10 hloubka 20 v 15 15", "srazit 1 hrany svislé", "materiál 1.0503", "výkres auto"];
+    // popis M8 by jinak vedl přes celý pohled – skupina se posune od rámu a popis je hned vedle díry
+    const P = [...ETALON.find((e) => e.id === "zavity")!.model, "výkres auto"];
     const x = await run(P);
     const o = sheetOptions(x.doc.drawings![0]);
     expect(o.viewShift?.[0]).toBeGreaterThan(0);

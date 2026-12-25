@@ -1,5 +1,6 @@
 "use client";
 
+import { sectionRule } from "@/cad/w26vykres/uncut";
 import { densityConfirmed, withDesignation } from "@/cad/material-designation";
 import { ShareOriginBadge } from "./share-origin-badge";
 import { ShareHandoverBadge } from "./share-handover-badge";
@@ -73,7 +74,7 @@ import { copyText } from "@/lib/clipboard";
 import { CAD_LINKS, cadReportHref } from "@/content/cad-links";
 import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
-import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
+import { MATERIALS, sheetMaterial, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
 import { setNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui: vzorce v číselných polích
@@ -2319,7 +2320,7 @@ export function CadApp() {
   // pozice (balónky) pro výkres sestavy: světové obalové kvádry komponent podle řádků kusovníku
   const balloonItems = useMemo(() => {
     if (!isAsm) return undefined;
-    const out: { pos: number; name: string; bbox: [Vec3, Vec3]; boxes?: [Vec3, Vec3][] }[] = [];
+    const out: import("@/cad/drawing").BalloonItem[] = [];
     const grow = (bb: [Vec3, Vec3] | null, w: Vec3): [Vec3, Vec3] => {
       if (!bb) return [[...w] as Vec3, [...w] as Vec3];
       for (let k = 0; k < 3; k++) {
@@ -2344,11 +2345,11 @@ export function CadApp() {
         }
       }
       const boxes = r.ids.map((id) => per.get(id)).filter((b): b is [Vec3, Vec3] => !!b);
-      if (bb) out.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}) });
+      if (bb) out.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}), ...sectionRule(doc, r.ids) });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAsm, bom, leaves, asmVer]);
+  }, [isAsm, bom, leaves, asmVer, doc.components]);
   // ---------- výběr entit, inspektor, měření ----------
   const srcOf = (it: SelItem): ShapeSrc => {
     const cid = it.kind !== "feature" ? it.compId : undefined;
@@ -5697,7 +5698,7 @@ export function CadApp() {
             massKg={isAsm ? bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0) : densityConfirmed(doc) ? massKg(result!.metrics!.volume, mat.density) : undefined}
             failed={failedNow}
             open={openNow}
-            materialLabel={isAsm ? tr("dle kusovníku") : doc.materialName?.trim() || mat.label}
+            materialLabel={isAsm ? tr("dle kusovníku") : doc.materialName?.trim() || sheetMaterial(mat.label)}
             bom={isAsm ? bom.map(bomItemOf) : undefined}
             drawings={doc.drawings}
             balloons={balloonItems}

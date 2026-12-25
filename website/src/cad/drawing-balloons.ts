@@ -221,6 +221,47 @@ export function rangesText(ps: number[]): string {
   return out.join(", ");
 }
 
+/**
+ * Pozice v řadě nad / pod / vedle pohledu v pořadí čísel: kotvy i balónky jdou stejným směrem (odkazy se nekříží), řada má
+ * stálou rozteč a leží na volném místě. null = nevejde se (zůstane běžné rozmístění).
+ */
+function orderedRow(v: BView, items: { it: BItem; a: Vec2[] }[], R: number, free: (p: Vec2) => boolean, hits: (p: Vec2, a: Vec2) => boolean): { p: Vec2; a: Vec2 }[] | null {
+  const n = items.length;
+  const step = 2 * R + 2;
+  let best: { row: { p: Vec2; a: Vec2 }[]; cost: number } | null = null;
+  for (const side of ["b", "t", "r", "l"] as const)
+    for (let ring = 0; ring < 3; ring++) {
+      const off = Math.max(8, (v.pad?.[side] ?? 0) + 3) + R + ring * step;
+      const k: 0 | 1 = side === "b" || side === "t" ? 0 : 1; // podél které osy řada běží
+      const c = side === "b" ? v.rect.y + v.rect.h + off : side === "t" ? v.rect.y - off : side === "r" ? v.rect.x + v.rect.w + off : v.rect.x - off;
+      const [lo, hi] = k === 0 ? [v.rect.x, v.rect.x + v.rect.w] : [v.rect.y, v.rect.y + v.rect.h];
+      for (const gap of [step, 1.6 * step, 2.4 * step])
+        for (let s = lo - step; s + (n - 1) * gap <= hi + step; s += 4) {
+          const ps = items.map((_, i): Vec2 => (k === 0 ? [s + i * gap, c] : [c, s + i * gap]));
+          if (!ps.every(free)) continue;
+          // kotvy: nejkratší součet odkazů, souřadnice podél řady roste (dynamicky po položkách)
+          let st: { a: Vec2[]; cost: number; at: number }[] = [{ a: [], cost: 0, at: -Infinity }];
+          for (let i = 0; i < n && st.length; i++) {
+            const next: typeof st = [];
+            for (const q of items[i].a) {
+              if (hits(ps[i], q)) continue;
+              const slant = Math.abs(q[k] - ps[i][k]);
+              const prev = st.filter((t) => t.at + ANCHOR_GAP < q[k]).sort((x, y) => x.cost - y.cost)[0];
+              if (prev) next.push({ a: [...prev.a, q], cost: prev.cost + dist(ps[i], q) + slant, at: q[k] });
+            }
+            st = next;
+          }
+          const w = st.sort((x, y) => x.cost - y.cost)[0];
+          if (!w) continue;
+          const row = ps.map((p, i) => ({ p, a: w.a[i] }));
+          const clean = row.every((x, i) => row.every((y, j) => i === j || (!segmentsCross(x.p, x.a, y.p, y.a) && !segmentHitsCircle(x.p, x.a, y.p, R + 0.3) && segDist(x.p, x.a, y.a) >= ANCHOR_GAP)));
+          const cost = w.cost + ring * 10 + (k ? 10 : 0);
+          if (clean && (!best || cost < best.cost)) best = { row, cost };
+        }
+    }
+  return best?.row ?? null;
+}
+
 /** Rozmístí pozice na listu. */
 export function layoutBalloons(inp: BalloonInput): BalloonLayout {
   const R = inp.R ?? 4;
@@ -264,7 +305,11 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const others = inp.items.filter((x) => x !== it).flatMap((x) => x.boxes.slice(0, 4).map(rectOf));
     // tenká stěna (pouzdro) je vidět jen u kraje průmětu
     const edge: Vec2[] = [0.06, 0.94].flatMap((fx) => [0.3, 0.7, 0.5].map((fy): Vec2 => [r[0] + (r[2] - r[0]) * fx, r[1] + (r[3] - r[1]) * fy]));
-    const own = [...all, ...edge].filter((c) => !others.some((q) => c[0] > q[0] - 0.3 && c[0] < q[2] + 0.3 && c[1] > q[1] - 0.3 && c[1] < q[3] + 0.3));
+    // bod patří nejužší součásti, jejíž průmět ho obsahuje (čep v pouzdru v desce)
+    const wide = (q: number[]) => Math.min(q[2] - q[0], q[3] - q[1]);
+    // (jen v její ose – krajní body obálky stupňovitého čepu leží mimo čep)
+    const mid = (c: Vec2) => Math.abs(c[0] - (r[0] + r[2]) / 2) < 0.01 * (r[2] - r[0]) + 0.01;
+    const own = [...all, ...edge].filter((c) => !others.some((q) => (!mid(c) || wide(q) < wide(r) + 0.3) && c[0] > q[0] - 0.3 && c[0] < q[2] + 0.3 && c[1] > q[1] - 0.3 && c[1] < q[3] + 0.3));
     return own.length ? own : all;
   };
   const usedAnchors = new Map<string, Vec2[]>();
@@ -494,6 +539,19 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       }
     }
     if (!moved) break;
+  }
+
+  // vlna 26 (B11): sestava v řezu – pozice v jedné řadě u řezu v pořadí 1-2-3, odkazy se nekříží a nevedou do jiného pohledu
+  if (inp.nested && views[0] && results.length > 1 && results.length === placed.length && placed.every((b) => b.assigned === "auto") && !Object.keys(edit.move ?? {}).length) {
+    const v = views[0];
+    const list = [...rest].sort((p, q) => p.it.pos - q.it.pos);
+    const row = orderedRow(v, list.map((x) => ({ it: x.it, a: anchorsIn(x.it, v) })), R, (p) => inRect(box(p), inp.bounds) && !occ.hit(box(p)), (p, a) => lines.crosses(p, a));
+    if (row)
+      list.forEach((x, i) => {
+        const b = placed.find((o) => o.id === x.id)!;
+        Object.assign(b, { view: v.key, x: row[i].p[0], y: row[i].p[1], a: row[i].a });
+        delete b.lost;
+      });
   }
 
   // 4) ručně posunuté (relativně k automatické poloze)

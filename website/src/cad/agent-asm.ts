@@ -39,6 +39,8 @@ export type CompPatch = {
   turn?: { axis: 0 | 1 | 2; deg: number };
   fixed?: boolean;
   hidden?: boolean;
+  /** podélný řez výkresu: řezat / neřezat / poznat samo (w26vykres/uncut.ts) */
+  section?: "cut" | "whole" | "auto";
   color?: string;
   name?: string;
   number?: string;
@@ -480,7 +482,7 @@ const MOLD_LABEL = (): Record<MoldKey, string> => ({ aPlate: tr("Deska A (pevná
 
 /* ───────────────────────── sestava … ───────────────────────── */
 
-const COMP_HELP = () => tr("v x y z, otočení rx ry rz, posun dx dy dz, pootočit X 90, ukotvit, uvolnit, skrýt, zobrazit, barva #hex, název \"…\", číslo \"…\", skupina \"…\", materiál …, přezdívka \"…\", druh vyráběný|normálie|nakupovaný|auto, katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\"");
+const COMP_HELP = () => tr("v x y z, otočení rx ry rz, posun dx dy dz, pootočit X 90, ukotvit, uvolnit, skrýt, zobrazit, barva #hex, název \"…\", číslo \"…\", skupina \"…\", materiál …, přezdívka \"…\", druh vyráběný|normálie|nakupovaný|auto, katalog \"…\", výrobce \"…\", rozměr \"…\", třída \"…\"") + tr(", řez ano|ne|auto");
 
 function parseAssembly(c: Cur): AsmCmd {
   if (c.done) return { k: "list" };
@@ -752,6 +754,9 @@ function parseSpring(c: Cur): AsmCmd {
   return out;
 }
 
+/** `sestava komponenta "Čep" řez ano|ne|auto` – podélný řez součásti ve výkresu (ISO 128-50, vlna 26) */
+const CUT = { word: W("řez", "section", "schnitt"), yes: W("ano", "řezat", "yes", "cut", "ja"), no: W("ne", "neřezat", "no", "whole", "nein"), auto: W("auto", "automaticky", "automatic", "automatisch") };
+
 function parseComp(c: Cur): AsmCmd {
   const comp = compArg(c, tr("chybí název komponenty: sestava komponenta \"Čep\" [v x y z] [otočení rx ry rz] [ukotvit|uvolnit] …"));
   const p: CompPatch = {};
@@ -826,6 +831,12 @@ function parseComp(c: Cur): AsmCmd {
       c.i++;
       const t = c.peek();
       p.supply = { ...p.supply, [key]: t && t.q && !t.t.trim() ? (c.i++, "") : c.str(key === "rev" ? tr("revize") : tr("odkaz")) };
+    } else if (c.is(CUT.word)) {
+      c.i++;
+      const t = c.next()?.t ?? "";
+      const v = CUT.yes.has(fold(t)) ? "cut" : CUT.no.has(fold(t)) ? "whole" : CUT.auto.has(fold(t)) ? "auto" : null;
+      if (!v) throw new Error(tr("řez komponenty: čekám ano (řezat), ne (podélně neřezat – hřídel, čep, šroub) nebo auto, ne „{0}“", t));
+      p.section = v;
     } else if (c.is(O.alias) || c.is(O.as)) {
       c.i++;
       // `přezdívka ""` nebo `přezdívka` na konci řádku = zrušit

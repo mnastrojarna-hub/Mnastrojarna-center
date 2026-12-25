@@ -97,7 +97,7 @@ export type DrawingCmd =
   /** VY-010 (kolo 4): zavřít výkresové prostředí (tlačítko „Zavřít výkres“) – výkres zůstává v dokumentu */
   | { k: "close" }
   /** vlna 26 (V26-09, V26-10): `výkres auto [A4…A0]` – celý strojařský list jedním příkazem (cad/w26vykres/auto.ts) */
-  | { k: "auto"; sheet?: Exclude<DrawingOptions["sheet"], "auto"> }
+  | { k: "auto"; sheet?: Exclude<DrawingOptions["sheet"], "auto">; /** `výkres auto lomený řez` – řez lomenou čarou přes všechny druhy děr místo rovného */ step?: true }
   /** razítko (prázdné = vypsat); pole včetně šablony a loga – cad/agent-title.ts */
   | { k: "title"; fields: Partial<Record<TitleCmdField, string>> }
   /** tabulka revizí */
@@ -506,12 +506,17 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
 
 const SCORE_W = ["hodnoceni", "skore", "score", "rating", "bewertung"];
 const AUTO_W = ["auto", "automaticky", "automatic", "automatically", "automatisch"];
-/** `výkres auto` = celý list; `výkres auto A3` = totéž na daném formátu. S dalšími volbami (`výkres auto pohledy …`) dál formát automaticky. */
+/** `výkres auto` = celý list; `výkres auto A3` = totéž na daném formátu; `… lomený řez` = řez přes všechny druhy děr. S dalšími volbami (`výkres auto pohledy …`) dál formát automaticky. */
 function parseAuto(tokens: string[]): DrawingCmd | null {
-  if (!AUTO_W.includes(fold(tokens[0])) || tokens.length > 2) return null;
-  if (tokens.length === 1) return { k: "auto" };
-  const f = tokens[1].toUpperCase();
-  return /^A[0-4]$/.test(f) ? { k: "auto", sheet: f as "A4" } : null;
+  if (!AUTO_W.includes(fold(tokens[0])) || tokens.length > 4) return null;
+  let sheet: "A4" | null = null;
+  let step = false;
+  for (const t of tokens.slice(1)) {
+    if (/^a[0-4]$/i.test(t) && !sheet) sheet = t.toUpperCase() as "A4";
+    else if (/^(lomen|zalomen|stepped|abgesetzt)/.test(fold(t)) && !step) step = true;
+    else if (!(["rez", "section", "schnitt"].includes(fold(t)) && tokens.some((q) => /^(lomen|zalomen|stepped|abgesetzt)/.test(fold(q))))) return null;
+  }
+  return { k: "auto", ...(sheet ? { sheet } : {}), ...(step ? { step: true as const } : {}) };
 }
 
 /** Volby listu (A3, na šířku, měřítko …) → povel „set“. */
