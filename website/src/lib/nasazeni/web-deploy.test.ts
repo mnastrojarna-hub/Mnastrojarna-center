@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { jeOstryWeb, postrcAktualizaci } from "../../components/web-update";
 
 const SITE = join(__dirname, "../../..");
 const hasPhp = spawnSync("php", ["-v"]).status === 0;
@@ -158,6 +159,23 @@ describe.skipIf(!hasPhp)("aktualizace webu z vydání", () => {
     expect(spawnSync("node", [join(SITE, "scripts/web-release.mjs"), out, join(base, "r2"), "web-9", "9".repeat(40)]).status).toBe(1);
   });
 
+  it("volání z prohlížeče návštěvníka hledá nové vydání nejvýš jednou za 10 minut, rozdělanou práci dokončí", async () => {
+    release(10);
+    expect((await run()).state).toBe("hotovo");
+    release(11);
+    expect(await step("krok=auto")).toMatchObject({ ok: true, state: "klid", wait: 600 });
+    expect(read("index.html")).toBe("<h1>v10</h1>");
+    expect((await run()).state).toBe("hotovo");
+    expect(read("index.html")).toBe("<h1>v11</h1>");
+
+    const stavy = ["porovnani", "stahovani", "hotovo", "klid"];
+    const volano: string[] = [];
+    await postrcAktualizaci(async (u) => (volano.push(u), { state: stavy[volano.length - 1] }), async () => undefined);
+    expect(volano).toEqual(Array(3).fill("/nasazeni/?krok=auto"));
+    expect(await postrcAktualizaci(() => Promise.reject(new Error("síť")), async () => undefined)).toBe(1);
+    expect(["www.mnastrojarna.cz", "localhost", "zly-mnastrojarna.cz"].map(jeOstryWeb)).toEqual([true, false, false]);
+  });
+
   it("pracovní data leží mimo web, zdroj nejde změnit z požadavku", async () => {
     release(7);
     await run();
@@ -165,7 +183,7 @@ describe.skipIf(!hasPhp)("aktualizace webu z vydání", () => {
     expect(existsSync(join(web, "nasazeni/data"))).toBe(false);
     const php56 = readFileSync(join(SITE, "public/nasazeni/index.php"), "utf8");
     expect(php56).not.toMatch(/\$_(POST|REQUEST|COOKIE)/);
-    expect(php56.match(/\$_GET\[[^\]]+\]/g)).toEqual(["$_GET['krok']"]);
+    expect(php56.match(/\$_GET\[[^\]]+\]/g)).toEqual(["$_GET['krok']", "$_GET['krok']"]);
     // PHP 5.6: bez syntaxe z PHP 7+
     expect(php56).not.toMatch(/\?\?|<=>|\bfn\s*\(|\?->|: (string|int|array|void|bool)\b\s*\{/);
   });

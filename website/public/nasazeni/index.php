@@ -9,6 +9,7 @@
  *
  *   ?stav  – nainstalovaná verze a průběh (nic nemění)
  *   ?krok  – udělá nejvýš ~20 s práce a vrátí stav; volá se opakovaně, dokud state není "hotovo" nebo "aktualni"
+ *   ?krok=auto – totéž z prohlížeče návštěvníka (src/components/web-update.tsx); nové vydání hledá nejvýš jednou za 10 minut
  *
  * Nikdy nemaže cizí soubory (data sdílených odkazů, soubory nahrané ručně): uklízí jen to, co sám nahrál a co už není
  * v posledních dvou vydáních. Navíc ve složkách, které vyrábí jen sestavení webu (uklid_starych), odstraní i zbytky starých
@@ -198,7 +199,8 @@ function abort_job($D, $error, $detail)
 
 if (!$job) {
     $last = (int)@file_get_contents($D . '/checked');
-    if (!$TEST && time() - $last < 15) out(200, brief($installed, null) + array('state' => 'klid', 'wait' => 15));
+    $pauza = $_GET['krok'] === 'auto' ? 600 : ($TEST ? 0 : 15);
+    if (time() - $last < $pauza) out(200, brief($installed, null) + array('state' => 'klid', 'wait' => $pauza));
     @file_put_contents($D . '/checked', (string)time());
     $e = fetch($SOURCE . '/latest/download/manifest.json', $D . '/manifest.new', 8 * 1048576);
     if ($e !== '') fail('manifest_download', $e);

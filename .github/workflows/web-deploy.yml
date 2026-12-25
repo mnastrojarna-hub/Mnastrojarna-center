@@ -107,10 +107,18 @@ jobs:
         run: |
           set -euo pipefail
           V=$(node -p "require('./out/cad/cli/latest.json').version")
-          if ! curl -fsS -m 30 "$WEB/nasazeni/?stav" | tee stav.json | grep -q '"ok":true'; then
-            echo "::warning::Na webu ještě není aktualizační skript. Nahrajte jednou ručně mnastrojarna-web.zip z tohoto vydání; další nasazení už proběhnou sama."
-            exit 0
+          # Hosting spojení z GitHubu občas nepřijme (vypršení času) – zkoušet déle a neúspěch nikdy nehlásit jako úspěch.
+          C=000
+          for i in $(seq 1 20); do
+            C=$(curl -sS -m 20 -o stav.json -w '%{http_code}' "$WEB/nasazeni/?stav") || C=000
+            [ "$C" = 000 ] || break
+            sleep 15
+          done
+          if [ "$C" = 000 ]; then
+            echo "::error::Vydání $TAG je hotové, ale GitHub se na $WEB nedovolal. Web si ho stáhne sám při další návštěvě (do 10 minut), nebo otevřete $WEB/nasazeni/?krok. Stav: $WEB/nasazeni/?stav"
+            exit 1
           fi
+          grep -q '"ok":true' stav.json || { echo "::error::Aktualizační skript na webu odpověděl $C: $(head -c 300 stav.json)"; exit 1; }
           cat stav.json; echo
           fails=0
           for i in $(seq 1 120); do
