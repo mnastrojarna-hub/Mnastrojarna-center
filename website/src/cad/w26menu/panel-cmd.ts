@@ -7,6 +7,7 @@
  */
 import type { JobKind } from "../job";
 import { tr } from "../i18n";
+import { evalNumText } from "../w25gui18/num-expr";
 import { guiAdvice } from "../gui-advice";
 import type { Entry, RunReport } from "../engine/protocol-types";
 import { handoverDataOf, handoverMessage, type HandoverMsgData } from "../w25h/handover-message";
@@ -74,7 +75,11 @@ export function lineOf(e: Entry): PanelLine | null {
   const level = LEVEL[e.level] ?? "ok";
   const body = (e.level === "measure" ? e.detail || e.text : e.text).trim();
   if (!body) return null;
-  const rows = body.split("\n");
+  // výpis bez strojových údajů začíná jen `lines=<n>` (engine/kv.ts) – člověku jeho text
+  const rows = body.replace(/^=?\s*lines=\d+\s*(?:\n|$)/, "").split("\n").filter((x, i) => i > 0 || x.trim());
+  if (!rows.length) return null;
+  // pravidla a kapitoly návodu pro AI agenta (`zakázka začít`) do panelu nepatří
+  if (strip(rows[0]).startsWith(tr("Pravidla (závazná, {0}):", "").split(",")[0])) return null;
   const more = rows.slice(1).join("\n").trimEnd();
   return { level, text: guiAdvice(strip(rows[0])), ...(more.trim() ? { more: guiAdvice(more) } : {}) };
 }
@@ -132,10 +137,10 @@ const num = (v: number) => String(Math.round(v * 1e6) / 1e6).replace(".", ",");
 export const boltAngles = (b: Pick<BoltCircle, "count" | "start" | "angles">): number[] =>
   b.angles?.length ? b.angles : Array.from({ length: Math.max(0, Math.floor(b.count)) }, (_, i) => b.start + (i * 360) / b.count);
 
-/** „0; 45,5; 180“ → úhly; prázdné = rovnoměrné dělení; nečitelné = null */
-export function parseAngles(s: string): number[] | null {
-  const w = s.split(/[;\s]+/).filter(Boolean);
-  const v = w.map((x) => Number(x.replace(",", ".").replace(/°$/, "")));
+/** „0; 45,5; 360/7“ → úhly (i vzorce); prázdné = rovnoměrné dělení; nečitelné = null */
+export function parseAngles(s: string, scope: Record<string, number> = {}): number[] | null {
+  const w = s.split(s.includes(";") ? ";" : /\s+/).map((x) => x.trim().replace(/°$/, "")).filter(Boolean);
+  const v = w.map((x) => evalNumText(x, scope)).map((r) => (r.ok ? r.value : NaN));
   return v.every(Number.isFinite) ? v : null;
 }
 

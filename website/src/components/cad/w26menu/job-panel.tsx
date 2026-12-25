@@ -5,10 +5,12 @@
  * (`CMD` v cad/w26menu/panel-cmd.ts) přes `run` a ukáže jeho protokol česky / anglicky / německy s cestami v menu.
  * Na telefonu je to spodní list na výšku 70 % – model zůstává vidět.
  */
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { attachedFiles } from "@/cad/attached-files";
 import { getLang, tr } from "@/cad/i18n";
 import { JOB_KINDS, jobKindLabel, jobOf, type JobKind } from "@/cad/job";
+import { briefsOfLines } from "@/cad/w25a21j/brief-amend";
+import { parseBriefLine } from "@/cad/w25gui/brief-check";
 import { dimSourcesOf, stateName } from "@/cad/dim-source";
 import type { CadDoc } from "@/cad/types";
 import { UI } from "@/cad/w26menu/gui-advice-job";
@@ -73,9 +75,9 @@ export function JobPanel({ doc, tab, run }: Props) {
           <CadIcon name="x" className="h-4 w-4" />
         </button>
       </header>
-      <nav role="tablist" className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8ee] px-2 py-1 [scrollbar-width:thin]">
+      <nav role="tablist" className="grid shrink-0 grid-cols-3 gap-1 border-b border-[#e3e8ee] px-2 py-1">
         {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} data-job-tab={t.id} onClick={() => openJobPanel(t.id)} className={cn("shrink-0 whitespace-nowrap rounded px-2 py-1.5 text-[12px]", t.id === tab ? "bg-brand text-white" : "hover:bg-[#eef2f6]")}>
+          <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} data-job-tab={t.id} onClick={() => openJobPanel(t.id)} className={cn("min-h-[30px] truncate rounded px-1.5 py-1 text-[12px]", t.id === tab ? "bg-brand text-white" : "hover:bg-[#eef2f6]")}>
             {t.label()}
           </button>
         ))}
@@ -129,7 +131,7 @@ function Box({ title, hint, children }: { title: string; hint?: string; children
 }
 function Act({ id, children, ...p }: { id: string; children: ReactNode; onClick: () => void; disabled?: boolean; primary?: boolean; danger?: boolean; title?: string }) {
   return (
-    <span data-job-act={id}>
+    <span data-job-act={id} className="inline-block">
       <Btn {...p} className="min-h-[34px]">
         {children}
       </Btn>
@@ -141,6 +143,11 @@ const MARK = { error: "✗", warn: "⚠", ok: "✓", note: "ℹ" } as const;
 
 function ResultView({ r }: { r: PanelResult }) {
   const notes = r.lines.filter((x) => x.level === "note");
+  // výsledek je pod formulářem záložky – po doběhnutí ho ukázat (u dlouhé záložky Kontroly by zůstal mimo okno)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    void box.current?.scrollIntoView({ block: "nearest" }); // novější Chromium vrací Promise – efekt ji nesmí vrátit
+  }, [r]);
   const main = r.lines.filter((x) => x.level !== "note");
   const row = (x: PanelResult["lines"][number], i: number) => (
     <div key={i} data-job-line={x.level} className={cn("break-words rounded border px-2 py-1.5", TONE[x.level])}>
@@ -154,13 +161,13 @@ function ResultView({ r }: { r: PanelResult }) {
     </div>
   );
   return (
-    <div data-job-result={r.ok ? "ok" : "error"} role="status" aria-live="polite" className="space-y-1.5">
+    <div ref={box} data-job-result={r.ok ? "ok" : "error"} role="status" aria-live="polite" className="space-y-1.5">
       {main.slice(0, 60).map(row)}
       {main.length > 60 && <p>{tr("a dalších {0} řádků", main.length - 60)}</p>}
       {!main.length && !notes.length && <p>{tr("Hotovo, bez hlášení.")}</p>}
       {r.files.length > 0 && <p data-job-files>{tr("Uložené soubory: {0}", r.files.join(", "))}</p>}
       {notes.length > 0 && (
-        <details open={!main.length}>
+        <details open={!main.length || notes.length <= 6}>
           <summary className="cursor-pointer text-[11.5px] text-[#6b7785]">{tr("Poznámky ({0})", notes.length)}</summary>
           <div className="mt-1 space-y-1">{notes.slice(0, 40).map(row)}</div>
         </details>
@@ -209,7 +216,8 @@ function JobTabView({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) {
   const [title, setTitle] = useState("");
   const [brief, setBrief] = useState("");
   const [amend, setAmend] = useState("");
-  const texts = useMemo(() => (job?.journal ?? []).map((e) => e.src ?? e.cmd).filter((x) => /^(zadání|brief|vorgabe)\s/i.test(x)), [job]);
+  // bez memo: engine zapisuje do deníku téhož objektu zakázky
+  const texts = briefsOfLines((job?.journal ?? []).map((e) => e.src ?? e.cmd), parseBriefLine).texts;
   return (
     <>
       {job && (
@@ -250,6 +258,7 @@ function JobTabView({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) {
             {tr("Název (nepovinný)")}
             <input data-job-title value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} className={FIELD} />
           </label>
+          {(doc.features.length > 0 || !!doc.components?.length) && <p data-job-late className="text-[11.5px] text-amber-800">{tr("Model už existuje: deník začne až teď a původ dřívějších kroků se při předání nedoloží.")}</p>}
           <Act id="start" primary disabled={busy} onClick={() => void go(CMD.start(kind, title))}>
             {tr("Začít zakázku")}
           </Act>
@@ -261,7 +270,7 @@ function JobTabView({ doc, go, busy }: { doc: CadDoc; go: Do; busy: boolean }) {
             <ul data-job-briefs={texts.length} className="list-disc space-y-0.5 pl-4 text-[11.5px]">
               {texts.map((t, i) => (
                 <li key={i} className="break-words">
-                  {t.replace(/^\S+\s+(?=["„])/, "").replace(/^["„]|["“”]$/g, "")}
+                  {t}
                 </li>
               ))}
             </ul>

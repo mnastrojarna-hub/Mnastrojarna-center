@@ -6179,6 +6179,7 @@ export const EN: Record<string, string> = {
  "model se změnil – list „{0}“ je spočítaný z modelu {1}, model je teď {2}": "model changed – sheet “{0}” is computed from model {1}, the model is now {2}",
  "Model se změnil (list z modelu {0}, model je teď {1}) – otevřete list a přepočítejte výkres": "Model changed (sheet from model {0}, the model is now {1}) – open the sheet and recompute the drawing",
  "Model se změnil po vydání rev. {0}": "The model changed after rev. {0} was issued",
+ "Model už existuje: deník začne až teď a původ dřívějších kroků se při předání nedoloží.": "The model already exists: the journal starts only now, so the handover cannot prove the origin of earlier steps.",
  "MODEL ve výřezu {0} · {1}": "MODEL in viewport {0} · {1}",
  "Model zatím nemá žádné hrany (nejdřív vytvořte těleso).": "The model has no edges yet (create a body first).",
  "model, kontrolní výkres a protokol 1 : 1": "model, control drawing and 1 : 1 report",

@@ -8,11 +8,18 @@ import { useState } from "react";
 import { tr } from "@/cad/i18n";
 import { boltAngles, boltCircleCmd, parseAngles, readResult, type BoltCircle } from "@/cad/w26menu/panel-cmd";
 import { UI } from "@/cad/w26menu/gui-advice-job";
+import { evalNumText } from "@/cad/w25gui18/num-expr";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
+import { formulaCommitProps } from "../w25gui18/num-field";
 import { Btn, Modal } from "../ui";
 import { setBoltOpen } from "./store";
 
 const FIELD = "w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 outline-none focus:border-brand";
-const n = (s: string) => (s.trim() ? Number(s.trim().replace(",", ".")) : NaN);
+/** číslo nebo vzorec („15-5“, proměnná dílu) – stejně jako ostatní číselná pole CADu */
+const n = (s: string) => {
+  const r = evalNumText(s, getNumScope());
+  return r.ok ? r.value : NaN;
+};
 
 export function BoltCircleDialog({ run }: { run: (text: string) => Promise<string> }) {
   const [f, setF] = useState({ d: "9", thread: "", pitch: "", count: "6", start: "0", angles: "", through: true, depth: "10", axis: "Z" as "Z" | "X" | "Y", head: "none" as "none" | "cb" | "cs", hd: "15", hh: "8,5" });
@@ -22,10 +29,10 @@ export function BoltCircleDialog({ run }: { run: (text: string) => Promise<strin
   const field = (k: "d" | "thread" | "pitch" | "count" | "start" | "angles" | "depth" | "hd" | "hh", label: string, ph?: string) => (
     <label className="block">
       {label}
-      <input data-bolt={k} value={f[k]} placeholder={ph} inputMode={k === "thread" || k === "angles" ? "text" : "decimal"} onChange={(e) => set({ [k]: e.target.value })} className={FIELD} />
+      <input data-bolt={k} value={f[k]} placeholder={ph} inputMode={k === "thread" || k === "angles" ? "text" : "decimal"} onChange={(e) => set({ [k]: e.target.value })} {...(k === "thread" || k === "angles" ? {} : formulaCommitProps(f[k], (t) => set({ [k]: t })))} className={FIELD} />
     </label>
   );
-  const angles = parseAngles(f.angles);
+  const angles = parseAngles(f.angles, getNumScope());
   const spec: BoltCircle = {
     d: n(f.d),
     pitch: n(f.pitch),

@@ -46,6 +46,8 @@ describe("příkazy panelu", () => {
     expect(quote("a\nb")).toBe('"a b"');
     expect(quote('díra "H7"')).toBe('„díra "H7"“');
     expect(parseAngles("0; 45,5; 180°")).toEqual([0, 45.5, 180]);
+    expect(parseAngles("0 90 a*2", { a: 90 })).toEqual([0, 90, 180]);
+    expect(parseAngles("0; 360/8")).toEqual([0, 45]);
     expect(parseAngles("")).toEqual([]);
     expect(parseAngles("0; x")).toBeNull();
     expect(boltAngles(BC)).toEqual([11.25, 71.25, 131.25, 191.25, 251.25, 311.25]);
@@ -71,7 +73,10 @@ describe("postup zakázky enginem", async () => {
   it("začít → zadání → doplnit → model → předat → blokovat → odblokovat → konec", async () => {
     const { ws, go } = session();
     await go('nový díl "Panel"');
-    expect((await go(CMD.start("model", "Panel"))).ok).toBe(true);
+    const st = await go(CMD.start("model", "Panel"));
+    expect(st.ok).toBe(true);
+    // pravidla pro AI agenta a strojový počet řádků člověk v panelu nevidí
+    expect(st.lines.map((x) => x.text).join("\n")).not.toMatch(/Pravidla \(závazná|^lines=/m);
     expect(jobOf(ws.present())?.title).toBe("Panel");
     expect((await go(CMD.brief("Deska 80 × 50 × 10 z oceli S235."))).ok).toBe(true);
     expect((await go(CMD.amend("Díra Ø8 skrz uprostřed."))).ok).toBe(true);
@@ -98,6 +103,7 @@ describe("postup zakázky enginem", async () => {
     expect((await go(CMD.dimSource(a, "customer"))).ok).toBe(true);
     expect((await list()).find((x) => x.ann === a)).toMatchObject({ open: true });
     const holes = await go(CMD.measure("holes"));
+    expect(holes.lines.every((x) => !/^lines=/.test(x.text) && x.text.trim())).toBe(true);
     expect(holes.lines.map((x) => `${x.text}\n${x.more ?? ""}`).join("\n")).toMatch(/Ø ?8/);
     const bad = await go("díra 8 skrz polárně Ø0 úhel 0");
     expect(bad.ok).toBe(false);

@@ -6179,6 +6179,7 @@ export const DE: Record<string, string> = {
  "model se změnil – list „{0}“ je spočítaný z modelu {1}, model je teď {2}": "Modell geändert – Blatt „{0}“ ist aus Modell {1} berechnet, das Modell ist jetzt {2}",
  "Model se změnil (list z modelu {0}, model je teď {1}) – otevřete list a přepočítejte výkres": "Modell geändert (Blatt aus Modell {0}, das Modell ist jetzt {1}) – öffnen Sie das Blatt und aktualisieren Sie die Zeichnung",
  "Model se změnil po vydání rev. {0}": "Das Modell hat sich nach der Freigabe von Rev. {0} geändert",
+ "Model už existuje: deník začne až teď a původ dřívějších kroků se při předání nedoloží.": "Das Modell existiert bereits: Das Protokoll beginnt erst jetzt, die Herkunft früherer Schritte lässt sich bei der Übergabe nicht belegen.",
  "MODEL ve výřezu {0} · {1}": "MODELL im Ansichtsfenster {0} · {1}",
  "Model zatím nemá žádné hrany (nejdřív vytvořte těleso).": "Das Modell hat noch keine Kanten (erzeugen Sie zuerst einen Körper).",
  "model, kontrolní výkres a protokol 1 : 1": "Modell, Kontrollzeichnung und Protokoll 1 : 1",

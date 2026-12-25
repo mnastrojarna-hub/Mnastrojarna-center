@@ -131,7 +131,7 @@ async function flow(b, t, opts) {
     const dlg = p.locator('[data-bolt-dialog]');
     ok(await dlg.isVisible(), `${t}: Tvorba › Díry na kružnici otevře dialog`);
     ok(/průměr roztečné kružnice/i.test(await p.locator('[data-bolt-missing]').innerText()) && (await p.locator('[data-bolt-ok] button').isDisabled()), `${t}: bez průměru kružnice výzva, tlačítko nejde stisknout`);
-    await p.locator('[data-bolt="pitch"]').fill('60');
+    await p.locator('[data-bolt="pitch"]').fill('2*30');
     await p.locator('[data-bolt="start"]').fill('11,25');
     await p.locator('[data-bolt-ok] button').click();
     await dlg.waitFor({ state: 'hidden', timeout: 90000 });
@@ -178,7 +178,7 @@ async function flow(b, t, opts) {
     ok((await p.locator(`[data-dim-row="${id}"][data-dim-open]`).count()) >= 1, `${t}: ${id} Doplní zákazník – řádek je otevřený bod`);
     await p.locator('[data-job-tab="checks"]').click();
     await click(p, 'outcheck');
-    ok((await text(p)).length > 10 && /PDF|pdf/.test(await text(p)), `${t}: Ověřit výstup výkresu přečte PDF zpět`);
+    ok((await text(p)).length > 10 && /PDF|pdf/.test(await text(p)), `${t}: Ověřit výstup výkresu přečte PDF zpět (${(await text(p)).slice(0, 160).replace(/\n/g, ' | ')})`);
   });
 
   await step(`${t}-predani`, p, async () => {
@@ -199,11 +199,11 @@ async function flow(b, t, opts) {
 
   await step(`${t}-prisne`, p, async () => {
     await p.locator('[data-job-tab="dims"]').click();
-    await p.locator('[data-job-strict] input, [data-job-strict] button, [data-job-strict] [role="switch"]').first().click();
+    await p.locator('[data-job-strict] label').click();
     await click(p, 'dims');
     ok((await p.locator('[data-job-except]').count()) === 1, `${t}: přísný režim zapnutý (výjimky viditelné)`);
     ok((await text(p)).length > 5, `${t}: příkaz v přísném režimu proběhne`);
-    await p.locator('[data-job-strict] input, [data-job-strict] button, [data-job-strict] [role="switch"]').first().click();
+    await p.locator('[data-job-strict] label').click();
   });
 
   await step(`${t}-konec-soubor`, p, async () => {
