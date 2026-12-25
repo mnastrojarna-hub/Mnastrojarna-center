@@ -32,12 +32,45 @@ export function tightAtFrame(res: Pick<DrawingResult, "polys" | "texts" | "frame
  * (`dimTextCrossings`) hlídá jen texty délkových kót.
  */
 export function overlapsAll(res: DrawingResult): number {
-  return sheetOverlaps(res).total + crossedCallouts(res).length;
+  return sheetOverlaps(res).total + crossedCallouts(res).length + crossedCutLetters(res).length;
 }
 
-/** id popisů s odkazem, jejichž text přetíná čára délkové kóty */
+/** id kót, jejichž čára vede písmenem řezu („A“) nebo těsně u něj – písmeno není text kóty, kontrola listu ho nehlídá */
+function crossedCutLetters(res: DrawingResult): string[] {
+  const lines = res.polys.filter((p) => p.u?.startsWith("dim:") && !p.img);
+  const ids = new Set<string>();
+  for (const t of res.texts) {
+    if (!t.bold || !/^[A-Z]$/.test(t.s)) continue;
+    const b = textBox(t);
+    const box: [number, number, number, number] = [b[0] - 0.8, b[1] + 0.2, b[2] + 0.8, b[3] - 0.4];
+    for (const p of lines) if (p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box))) ids.add(p.u!.slice(4));
+  }
+  return [...ids];
+}
+
+/** kóty u písmene řezu o kousek dál od pohledu; jen když překryvů ubude a kóta neskončí u rámu */
+export function clearCutLetters(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
+  let anns = anns0;
+  for (const id of crossedCutLetters(withAnnotations(res, anns))) {
+    const a = anns.find((x) => x.id === id);
+    if (!a || a.type !== "dim" || a.placed === "user" || !a.offset) continue;
+    const now = withAnnotations(res, anns);
+    const [n, tight] = [overlapsAll(now), tightAtFrame(now).length];
+    for (const d of [2, 3, 4, 5, 7, 9]) {
+      const next = anns.map((x) => (x.id === id ? ({ ...a, offset: a.offset + Math.sign(a.offset) * d } as DrawingAnnotation) : x));
+      const r = withAnnotations(res, next);
+      if (overlapsAll(r) >= n || tightAtFrame(r).length > tight) continue;
+      anns = next;
+      break;
+    }
+  }
+  return anns;
+}
+
+/** id popisů s odkazem, jejichž text přetíná čára délkové kóty nebo jiného popisu */
 function crossedCallouts(res: DrawingResult): string[] {
-  const lines = res.polys.filter((p) => p.u?.startsWith("dim:") && !p.fill && !p.img);
+  // i odkazová čára a podtržení jiného popisu („Ø10,1 skrz“ přes „2× Ø8 skrz“)
+  const lines = res.polys.filter((p) => p.u && /^(dim|callout):/.test(p.u) && !p.fill && !p.img);
   if (!lines.length) return [];
   const ids = new Set<string>();
   for (const t of res.texts) {
@@ -47,13 +80,13 @@ function crossedCallouts(res: DrawingResult): string[] {
     // odhad šířky je širší než písmo: 12 % na volném konci se nepočítá
     const [l, r] = t.anchor === "start" ? [0, 0.12 * w] : t.anchor === "end" ? [0.12 * w, 0] : [0.06 * w, 0.06 * w];
     const box: [number, number, number, number] = [b[0] + l - 0.3, b[1] - 0.2, b[2] - r + 0.3, b[3] - 0.4];
-    if (lines.some((p) => p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box)))) ids.add(t.u.slice(8));
+    if (lines.some((p) => p.u !== t.u && p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box)))) ids.add(t.u.slice(8));
   }
   return [...ids];
 }
 
 /** popisy přeťaté kótou na volné místo kolem díry (šipka zůstává); jen když překryvů ubude */
-function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
+export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {
   let anns = anns0;
   for (const id of crossedCallouts(withAnnotations(res, anns))) {
     const a = anns.find((x) => x.id === id);
@@ -122,4 +155,47 @@ export function awayFromFrame(res: DrawingResult, anns0: DrawingAnnotation[]): D
     }
   }
   return anns;
+}
+
+/**
+ * Posun celé skupiny pohledů i s kótami, po kterém nic není u rámu ani v razítku (null = na listu na něj není místo).
+ * Vychází ze skutečných kót hotového listu – rozmístění pohledů zná jen odhad místa pro ně.
+ */
+export function shiftFromFrame(res: DrawingResult): [number, number] | null {
+  const f = res.frameRect;
+  if (!f) return null;
+  type B = [number, number, number, number];
+  const boxes: B[] = res.views.filter((v) => v.key !== "iso").map((v) => [v.px, v.py, v.px + v.w * v.s, v.py + v.h * v.s]);
+  for (const p of res.polys)
+    if (p.pts.length && ((p.u && /^(dim|callout):/.test(p.u)) || p.layer === "cut")) boxes.push([Math.min(...p.pts.map((q) => q[0])), Math.min(...p.pts.map((q) => q[1])), Math.max(...p.pts.map((q) => q[0])), Math.max(...p.pts.map((q) => q[1]))]);
+  for (const t of res.texts) if ((t.u && /^(dim|callout):/.test(t.u)) || (t.bold && /^[A-Z](–[A-Z])?$/.test(t.s))) boxes.push(textBox(t));
+  if (!boxes.length) return null;
+  const ext = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
+  // poznámky nad razítkem („Rozměry v mm“) zabírají pás 7,5 mm; kótě nad nimi stačí 1 mm (gaps přičítá rozdíl)
+  const walls: B[] = (res.tables ?? []).map((t) => [t.x, t.y - 7.5, t.x + t.w, t.y + t.h]);
+  // vodorovná a svislá mezera zvlášť: svisle bývá list plný (nadpis řezu nahoře, razítko dole) – tam stačí nezhoršit
+  const gaps = (dx: number, dy: number): [number, number] => {
+    let gx = Math.min(ext[0] + dx - f.x, f.x + f.w - ext[2] - dx);
+    let gy = Math.min(ext[1] + dy - f.y, f.y + f.h - ext[3] - dy);
+    for (const b of boxes)
+      for (const w of walls) {
+        const x = Math.max(b[0] + dx - w[2], w[0] - b[2] - dx);
+        const y = Math.max(b[1] + dy - w[3], w[1] - b[3] - dy) + FRAME_GAP;
+        if (y >= x) gy = Math.min(gy, y);
+        else gx = Math.min(gx, x);
+      }
+    return [gx, gy];
+  };
+  const g0 = gaps(0, 0);
+  const need = [Math.min(FRAME_GAP + 1, Math.max(g0[0], 0) + 1), Math.min(FRAME_GAP + 1, Math.max(g0[1], 0))];
+  let best: { d: [number, number]; sc: number } | null = null;
+  for (let dx = -60; dx <= 60; dx += 2)
+    for (let dy = -60; dy <= 60; dy += 2) {
+      const [gx, gy] = gaps(dx, dy);
+      if ((!dx && !dy) || gx < need[0] - 1e-6 || gy < need[1] - 1e-6) continue;
+      // středicí značka listu sahá 5 mm do rámu – lépe 8 mm a víc; pak nejmenší posun
+      const sc = 2 * Math.min(gx, 10) + 2 * Math.min(gy, 10) - 0.05 * Math.hypot(dx, dy);
+      if (!best || sc > best.sc) best = { d: [dx, dy], sc };
+    }
+  return best?.d ?? null;
 }

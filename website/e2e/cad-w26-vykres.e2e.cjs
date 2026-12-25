@@ -43,7 +43,7 @@ const settle = async (p) => {
   await p.waitForTimeout(1800);
 };
 const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
-const sheetOf = (p) => p.evaluate(() => { const d = window.mncad.getDocument(); const s = d.drawings[d.drawings.length - 1]; const strip = (a) => { const { id, ...r } = a; return r; }; const o = { ...s.options }; return JSON.stringify({ o, a: s.annotations.map(strip) }, (k, v) => (k === 'id' || k === 'issued' ? undefined : v)); });
+const sheetOf = (p) => p.evaluate(() => { const d = window.mncad.getDocument(); const s = d.drawings[d.drawings.length - 1]; const strip = (a) => { const { id, by, no, ...r } = a; return r; }; /* id, kdo kótu vložil (člověk / agent) a pořadí se liší vždy */ const { smartGen, ...o } = s.options; /* otisk kót z náhodných id prvků – v každé aplikaci jiný */ return JSON.stringify({ o, a: s.annotations.map(strip) }, (k, v) => (k === 'id' || k === 'issued' ? undefined : v)); });
 
 async function newDrawing(p, tap) {
   await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
@@ -76,8 +76,10 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       ok(sc >= 95, `${name} 01: Výkres auto z menu – skóre ${sc}`);
       await p.screenshot({ path: S + name + '-01.png' });
       const t1 = await texts(p);
-      ok(t1.includes('A–A') && t1.some((x) => /^Ra 1,6\?$/.test(x)) && t1.some((x) => /H7/.test(x)), `${name} 01: řez A–A, H7 a navržená drsnost na listu`);
       const gui = await sheetOf(p);
+      // jediný pohled kreslený rovnou v řezu osou (sectionIn) popis A–A ani čáru řezu nemá – není v čem ji nakreslit
+      ok(JSON.parse(gui).o.sectionIn === 'front' && t1.some((x) => /^Ra 1,6\?$/.test(x)) && t1.some((x) => /H7/.test(x)), `${name} 01: hlavní pohled v řezu, H7 a navržená drsnost na listu`);
+      ok(t1.filter((x) => x === '?').length >= 2, `${name} 01: nevyplněné číslo výkresu a kreslil jsou v razítku „?“`);
       // táž sada příkazem v čisté aplikaci
       const q = await openCad(b, {});
       await run(q, BUSH + '\nvýkres auto');

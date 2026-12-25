@@ -396,7 +396,7 @@ function keepPlacement(keep: DrawingAnnotation, o: DrawingAnnotation) {
 }
 
 /** vygenerovaná poznámka s úpravou uživatele (tolerance / přípona, vlastní text, revize, zobrazení úchylek, ruční poloha) */
-function userEdited(a: DrawingAnnotation): boolean {
+export function userEdited(a: DrawingAnnotation): boolean {
   if (a.rev || a.tolShow || a.placed) return true;
   if (a.type === "dim") return !!a.tolerance || !!splitSuffix(a).user.trim() || a.text !== undefined;
   return a.type === "callout" && (!!a.tol?.trim() || calloutMarked(a));

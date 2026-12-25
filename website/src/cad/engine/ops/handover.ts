@@ -15,7 +15,7 @@
 import { askLabel } from "../../w25msg3/unknown-label";
 import { activeJob } from "../../job";
 import { tr } from "../../i18n";
-import type { CadDoc, DrawingAnnotation, DrawingDoc } from "../../types";
+import type { CadDoc, DrawingAnnotation, DrawingDoc, FeatureStatus } from "../../types";
 import { CodedError } from "../codes";
 import { kv } from "../kv";
 import { docKeyOf, runOf } from "../run-doc";
@@ -271,13 +271,18 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
   const auto = cmd.sheet === undefined && cmd.section === undefined;
   if (auto) {
     // díra, která těleso nezměnila (druhá na stejném místě): řez s jedním Ø by ji zamlčel – list z rozporného modelu nevzniká
-    const st = (await ctx.host.kernel.build(r.doc).catch(() => null))?.statuses ?? [];
-    const dead = r.doc.features.find((f) => f.type === "hole" && !f.suppressed && st.find((x) => x.id === f.id)?.effect?.level === "none");
-    if (dead) throw new Error(tr("výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu", dead.name));
+    const dead = deadHole(r.doc, (await ctx.host.kernel.build(r.doc).catch(() => null))?.status);
+    if (dead) throw new Error(tr("výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu", dead));
   }
   const steps = auto ? ["výkres auto", "výkres nepředepsané ISO 2768-mK", "výkres stav"] : [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
   for (const s of steps) {
     const x = await sub(ctx, s);
+    // číslo výkresu a kreslil zadání zakázky nenese: výrobní list z modelu se jimi nezastaví (jako dřív), `výkres auto` ano
+    if (s === "výkres auto" && x.ok) {
+      const q = runOf(ctx);
+      const last = (q.doc.drawings?.length ?? 0) - 1;
+      q.doc = { ...q.doc, drawings: q.doc.drawings?.map((w, i) => (i === last ? { ...w, options: { ...w.options, askTitle: false } } : w)) };
+    }
     if (!x.ok) throw new Error(tr("výkres z modelu: krok „{0}“ selhal – oprav model nebo zadání podle hlášky výše", s));
   }
   const { modelId } = await import("../../doc-outputs");
@@ -291,6 +296,10 @@ async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel"
 }
 
 /* ───────────────────────── předat (R24) ───────────────────────── */
+
+/** název díry, která těleso nezměnila (vlna 26) – model tvrdí víc děr, než jich díl má */
+const deadHole = (doc: CadDoc, status: readonly FeatureStatus[] | undefined): string | undefined =>
+  doc.features.find((f) => f.type === "hole" && !f.suppressed && status?.find((x) => x.id === f.id)?.effect?.level === "none")?.name;
 
 async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>): Promise<void> {
   // vlna 25 kolo 8 (r24s): volný text předání je jen poznámka – do předávací zprávy MNCADu se nedostane (w25h/handover-message.ts)
@@ -321,6 +330,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     gateErrors.push(...g.errors);
     const { workingOpenList } = await import("../../w25k17z/working-open"); // kolo 17a: i v DE (ARBEITSSTAND)
     for (const t of g.texts) gateOpen.push(...(workingOpenList(held.reduce((a, x) => a.split(x).join(""), t)) ?? []).filter((x) => !hv.isHeldPoint(x))); // kolo 17 (verd): bod A21 je v open jednou (z brief.verdict.open)
+    // vlna 26 (V26-05): návrh drsnosti „Ra 1,6?“ je bod K POTVRZENÍ přímo z listu – text stavu výstupu je v každém jazyce jiný
+    gateOpen.push(...(await import("../../w26vykres/proposals")).proposalPoints(r.doc));
     if (g.codes.includes("drawing.output-mismatch")) gateOpen.push(tr("soubor výkresu přečtený zpět neodpovídá listu (R19)"));
   }
   const rows = brief?.rows ?? dimRows(doc, sheets, onPlace);
@@ -329,8 +340,11 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const v = verdictsOf(ctx.report.finish(), doc, activeJob(doc));
   // platnost tělesa: v půli běhu souhrn dílů ještě není – postaví se teď (stejné jádro jako kontrola)
   let solid: string = v.solid;
+  const deadOpen: string[] = [];
   if ((doc.kind ?? "part") === "part" && doc.features.length) {
     const b = await ctx.host.kernel.build(doc).catch(() => null);
+    const dead = deadHole(doc, b?.status);
+    if (dead) deadOpen.push(tr("díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu", dead));
     solid = !b?.metrics ? "invalid" : b.metrics.valid === true ? "valid" : b.metrics.valid === false ? "invalid" : "unchecked";
   }
   // původ (4a.3, A10): stejný štítek jako na výstupech – deník zakázky se přehraje v čisté relaci (≤ 400 řádků sám);
@@ -352,7 +366,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const agentText = (await import("../../w25r24z/handover-agent-text")).deliverAgentText(ctx, doc.name, cmd.msg, cmd.blocked ?? null, (await import("../../w25r24y/doc-texts")).flagDocTexts(ctx, doc)); // kolo 11 (r24y): i texty výkresu a materiál
   // kolo 18 (rollback.ts): model s vráceným posuvníkem stromu není úplný – otevřený bod = BLOKOVÁNO, dokud strom na konec
   const rollOpen = (await import("../../rollback")).rollOpenPoint(doc);
-  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...(rollOpen ? [rollOpen] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
+  const open = [...new Set([...(blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(blocked)] : []), ...(rollOpen ? [rollOpen] : []), ...agentText.open, ...gateOpen, ...gateErrors, ...deadOpen, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
   // kolo 18 (pravda, SOUHRA-honest-path): hustota bez zdroje (stav dílu, ne ⚠ běhu) je bodem K POTVRZENÍ už tady (PDF PRACOVNÍ)
   const runWarn = (await import("../../w25pravda18/run-warn")).stateWarnOpen(doc, open);
   if (runWarn.length) {

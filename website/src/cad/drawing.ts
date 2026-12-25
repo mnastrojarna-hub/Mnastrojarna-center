@@ -240,6 +240,10 @@ export type DrawingOptions = {
   sectionIn?: ViewKey;
   /** vlna 26 (V26-03): izometrie v normalizovaném měřítku (nejvýš polovina měřítka listu) s popisem měřítka pod obrazem */
   isoNote?: boolean;
+  /** vlna 26 (V26-06): `false` = prázdné buňky razítka se netisknou „?“ ani nejsou bodem K POTVRZENÍ (`výkres z modelu`) */
+  askTitle?: false;
+  /** vlna 26 (V26-01): posun celé skupiny pohledů (mm listu, y dolů), který `výkres auto` spočítal z hotových kót */
+  viewShift?: [number, number];
   /** vlna 26: místo a měřítko izometrie, které vybral `výkres auto` podle hotového listu (levý horní roh obrazu, mm) */
   isoAt?: { x: number; y: number; scale: number };
   centerLines: boolean;
@@ -2452,6 +2456,12 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     // pohledy mimo mřížku nesmí po posunu vyjet z rámu ani do razítka
     // (volné rozvržení: ani pohledy mřížky, které sahají vedle razítka)
     if (moved.every((it) => (it.grid && !loose && !arr.beside) || it.lost || (inside(foot(it), it.grid ? { x: M_LEFT, y: M, w: arr.W - M_LEFT - M, h: arr.H - 2 * M } : arr.bounds) && !arr.fixed.some((f) => overlaps(foot(it), f))))) arr.items = moved;
+  }
+
+  // vlna 26: posun celé skupiny pohledů podle skutečných kót – až po vystředění (to zná jen odhad místa pro ně)
+  if (opts.viewShift) {
+    const [dx, dy] = opts.viewShift;
+    arr.items = arr.items.map((it) => ({ ...it, rect: { ...it.rect, x: it.rect.x + dx, y: it.rect.y + dy } }));
   }
 
   const placed = new Map<string, Placed>();

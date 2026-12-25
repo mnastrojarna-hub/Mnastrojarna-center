@@ -4,6 +4,8 @@
  * Výkresové prostředí (jako list výkresu v ZW3D / Inventoru): vlevo nastavení listu, pohledů, řezu,
  * kót a razítka; uprostřed živý náhled listu (kolečko = zoom, tažení = posun); nahoře export PDF / DWG / DXF / SVG / tisk.
  */
+import { dimLegendLines } from "@/cad/dim-source";
+import { asksTitle } from "@/cad/w26vykres/proposals";
 import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { cadLocale, tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice"; // B10d: upozornění listu radí tlačítka / panely místo textových příkazů
@@ -602,7 +604,10 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
 
   // přepočet výkresu (s krátkou prodlevou při psaní)
   /** výpočet listu z aktuálních polí (náhled i okamžitý export – B37/B128/B130: export nesmí vzít starší náhled) */
-  const computeSheet = () => cad.drawing(doc, { ...meta, threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
+  // vlna 26: „?“ v prázdných buňkách razítka listu z `výkres auto` (V26-06) a legenda kót k potvrzení (R23) stejně jako v listu z příkazu
+  const sheetId = sheets[sheetIdx]?.id ?? "";
+  const legend = dimLegendLines(doc, sheetId);
+  const computeSheet = () => cad.drawing(doc, { ...meta, ...(asksTitle({ options: opts as unknown as Record<string, unknown> }) ? { ask: true as const } : {}), ...(legend.length ? { dimLegend: legend } : {}), threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
   /** náhled odpovídá aktuálním polím (false = přepočet ještě běží nebo čeká na prodlevu) */
   const fresh = useRef(false);
   useEffect(() => {

@@ -1605,7 +1605,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       continue;
     }
     // vlna 26 (N22-05): poloha souosé díry (osa dílu) kótu nemá a mít nemá – není co tolerovat; souosost předepisuje ⌖ / ◎ nebo obecná třída
-    if (q.kind === "pos" && !(q.anns ?? []).length && !have.length) {
+    // (jen souosé s obalovým Ø – poloha určená osou souměrnosti hranolu je u funkčního prvku dál ✗ bez tolerance, R9c)
+    if (q.kind === "pos" && !(q.anns ?? []).length && !have.length && (q.coax || q.why !== tr("osa souměrnosti"))) {
       q.tolState = "ok";
       tolOk++;
       continue;

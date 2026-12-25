@@ -425,6 +425,19 @@ export const VOLBY: OptRow[] = [
     },
   },
   {
+    // vlna 26 (V26-01): posun celé skupiny pohledů na listu (kóty u rámu) – počítá ho `výkres auto`
+    words: ["skupina", "group", "gruppe"],
+    help: () => tr("skupina dx dy (posun všech pohledů, mm listu, y dolů)"),
+    needs: (v) => /^-?\d+([.,]\d+)?$/.test(v ?? ""),
+    read: (t, i, o, sum) => {
+      const [x, y] = [t[i + 1], t[i + 2]].map((v) => parseFloat((v ?? "").replace(",", ".")));
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(tr("skupina: posun dx dy v mm, např. výkres skupina 10 0"));
+      o.viewShift = x || y ? [x, y] : undefined;
+      sum.push(tr("posun pohledů {0} {1} mm", x, y));
+      return 3;
+    },
+  },
+  {
     words: ["promitani", "projection", "projektion"],
     help: () => tr("promítání E|A"),
     read: (t, i, o, sum) => {

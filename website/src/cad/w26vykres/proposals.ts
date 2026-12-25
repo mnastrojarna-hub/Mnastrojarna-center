@@ -65,7 +65,7 @@ export const confirmProposals = (anns: readonly DrawingAnnotation[]): { anns: Dr
 };
 
 /** list založil / upravil `výkres auto` – prázdné povinné buňky razítka se tisknou jako „?“ */
-export const asksTitle = (s: Pick<DrawingDoc, "options">): boolean => (s.options as { isoNote?: boolean } | undefined)?.isoNote === true;
+export const asksTitle = (s: Pick<DrawingDoc, "options">): boolean => ((o) => o?.isoNote === true && o.askTitle !== false)(s.options as { isoNote?: boolean; askTitle?: boolean } | undefined);
 export const ASK_KEYS = ["number", "author", "material"] as const;
 const ASK: Record<(typeof ASK_KEYS)[number], () => string> = { number: () => tr("číslo výkresu"), author: () => tr("kreslil"), material: () => tr("materiál") };
 

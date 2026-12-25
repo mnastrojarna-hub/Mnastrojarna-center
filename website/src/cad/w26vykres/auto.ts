@@ -11,10 +11,10 @@
  */
 import { featureNames } from "../dim-brep";
 import { isMissing, type DimCompleteResult } from "../dim-complete";
-import { mergeSmart, sheetMeta, sheetOptions, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
+import { mergeSmart, sheetMeta, sheetOptions, userEdited, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
 import { annotationGeometry, textBox, scaleLabel, STANDARD_SCALES, withAnnotations, type DrawingOptions, type DrawingResult, type SheetName, type ViewKey } from "../drawing";
 import { fillDims, sheetDimCheck } from "../drawing-dimcheck";
-import { awayFromFrame, overlapsAll } from "./frame-gap";
+import { awayFromFrame, clearCutLetters, moveCallouts, overlapsAll, shiftFromFrame, tightAtFrame } from "./frame-gap";
 import { clearDims } from "../drawing-dims-clear";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
@@ -88,7 +88,7 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
     }
   }
   if (fill) {
-    const f = awayFromFrame(res, anns);
+    const f = awayFromFrame(res, clearCutLetters(res, moveCallouts(res, anns)));
     if (f !== anns) {
       anns = f;
       sheet = { ...sheet, annotations: anns };
@@ -156,8 +156,9 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
   const log: string[] = [];
   const s0 = c.doc.drawings![c.idx];
   const o0 = sheetOptions(s0);
-  // vlastní poznámky uživatele zůstávají; vygenerované a doplněné kóty se rozmístí znovu
-  const own = s0.annotations.filter((a) => !(a as { filled?: true }).filled && !isProposal(a)).map((a) => {
+  // vlastní poznámky uživatele a úpravy vygenerovaných kót (tolerance, text) zůstávají; ostatní vygenerované a doplněné
+  // kóty se rozmístí znovu – kóty starého listu by jinak volbu pohledů a měřítka ovlivnily (list z menu ≠ list z příkazu)
+  const own = s0.annotations.filter((a) => !(a as { filled?: true }).filled && !isProposal(a) && (!a.auto || userEdited(a))).map((a) => {
     if (!a.auto || !a.placed) return a;
     const { placed: _p, ...q } = a; // poloha patří ke starému rozmístění; tolerance a text kóty zůstávají
     void _p;
@@ -165,7 +166,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
   });
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
-    isoNote: true, dimPads: undefined, smartGen: undefined, sectionIn: undefined,
+    isoNote: true, dimPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
   };
   const optsOf = (p: ViewPlan, x: Partial<DrawingOptions>): Partial<DrawingOptions> => ({
     ...base, views: viewsOf(p.views, false), rotation: p.rotation, section: p.section, sectionIn: p.sectionIn, ...x,
@@ -231,6 +232,15 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     }
     return { e: e0, left, notes };
   };
+  /** kóta u rámu, i když je na listu volno: posune se celá skupina pohledů (kóta sama nemusí mít kam) */
+  const shifted = async (e: Eval): Promise<Eval> => {
+    const full = withAnnotations(e.res, e.anns);
+    const n = tightAtFrame(full).length;
+    const d = n ? shiftFromFrame(full) : null;
+    if (!d) return e;
+    const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: d, smartGen: undefined } as Partial<DrawingOptions>, own);
+    return !e2.lost && bad(e2) <= bad(e) && tightAtFrame(withAnnotations(e2.res, e2.anns)).length < n ? e2 : e;
+  };
   // 2. formát a měřítko
   const tiers = want.sheet ? [{ n: want.sheet, min: 0 }] : TIERS;
   const cap = maxScale(plans.size);
@@ -266,7 +276,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     }
     const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
     if (ok.length) {
-      const d = await withDetails(ok[0]);
+      const d = await withDetails(await shifted(ok[0]));
       detailed = d;
       if (d.left && t.n === "A4" && !want.sheet) {
         why.push(tr("{0}: detaily drobných prvků se nevejdou ({1})", t.n, d.left));

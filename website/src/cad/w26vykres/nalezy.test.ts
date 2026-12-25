@@ -139,4 +139,59 @@ describe("vlna 26 – výkres: body a nálezy", async () => {
     const after = x.r.entries.filter((e) => e.line === 9);
     expect(after.filter((e) => e.code === "drawing.overlap")).toEqual([]);
   }, 240_000);
+
+  it("V26-05 / V26-10: předat s navrženou drsností není HOTOVO v žádném jazyce, po potvrzení návrhu bod zmizí", async () => {
+    const { setLang } = await import("../i18n");
+    for (const lang of ["cs", "en", "de"] as const) {
+      setLang(lang);
+      try {
+        const hole = { cs: "Díra 1", en: "Hole 1", de: "Bohrung 1" }[lang];
+        const base = ['zakázka začít model "Pouzdro"', 'zadání "Pouzdro Ø40 × 50, díra Ø28 H7 skrz. Materiál ocel."', "válec 40 50", "díra 28 skrz v 0 0", `funkční "${hole}" H7`, "výkres z modelu"];
+        const open = await run([...base, "předat"]);
+        expect(open.txt, lang).toMatch(/(PROTOKOL PŘEDÁNÍ|HANDOVER PROTOCOL|ÜBERGABEPROTOKOLL).*(K POTVRZENÍ|TO BE CONFIRMED|ZU BESTÄTIGEN)/i);
+        expect(open.txt, lang).toMatch(/K POTVRZENÍ \(návrh|TO CONFIRM \(proposal|ZU BESTÄTIGEN \(Vorschlag/);
+        const done = await run([...base, "výkres drsnost potvrdit", "předat"]);
+        expect(done.txt.slice(done.txt.search(/PROTOKOL PŘEDÁNÍ|HANDOVER PROTOCOL|ÜBERGABEPROTOKOLL/i)), lang).not.toMatch(/K POTVRZENÍ \(návrh|TO CONFIRM \(proposal|ZU BESTÄTIGEN \(Vorschlag/);
+      } finally {
+        setLang("cs");
+      }
+    }
+  }, 300_000);
+
+  it("V26-01: kóta u rámu posune celou skupinu pohledů; posun přežije zápis do skriptu (odkaz) – `výkres skupina dx dy`", async () => {
+    const P = ['nový díl "Rozpěrka"', "kvádr 30 30 150", "díra závit M10 hloubka 20 v 15 15", "srazit 1 hrany svislé", "materiál 1.0503", "výkres auto"];
+    const x = await run(P);
+    const o = sheetOptions(x.doc.drawings![0]);
+    expect(o.viewShift?.[0]).toBeGreaterThan(0);
+    expect(total(x)).toBeGreaterThanOrEqual(95);
+    // odkaz a skript nesou posun – příjemce dostane stejný list
+    const s = docToScript(x.doc).text;
+    expect(s).toContain(`skupina ${o.viewShift![0]} ${o.viewShift![1]}`);
+    const y = await run(s.split("\n"));
+    expect(sheetOptions(y.doc.drawings![0]).viewShift).toEqual(o.viewShift);
+    const z = await run([...P, "výkres skupina a b"]);
+    expect(z.txt).toMatch(/skupina: posun dx dy v mm/);
+    // jiný formát = nové rozmístění
+    const w = await run([...P, "výkres A3"]);
+    expect(sheetOptions(w.doc.drawings![0]).viewShift).toBeUndefined();
+  }, 240_000);
+
+  it("AU26-12 / V26-09: oprava „výkres náhled auto“ náhled zapne i na listu, kde byl vypnutý", async () => {
+    const x = await run([...BUSH, "výkres auto", "výkres pohledy přední", "výkres náhled auto", "výkres hodnocení"]);
+    expect(sheetOptions(x.doc.drawings![0]).views.iso).toBe(true);
+    expect(total(x)).toBeGreaterThanOrEqual(95);
+  }, 200_000);
+
+  it("V26-10: výkres auto nezávisí na předchozím listu – po ručním listu s kótami vyjde stejně jako na čisto", async () => {
+    const pick = (x: Out) => {
+      const { smartGen, ...o } = sheetOptions(x.doc.drawings![0]);
+      void smartGen;
+      return { o, k: anns(x).filter((a) => a.type === "dim").map((a) => {
+        const { id, by, no, ...q } = a; return void [id, by, no], JSON.stringify(q);
+      }) };
+    };
+    const clean = await run([...BUSH, "výkres auto"]);
+    const again = await run([...BUSH, "výkres A3 pohledy přední,horní", "kótovat chytře", "výkres auto"]);
+    expect(pick(again)).toEqual(pick(clean));
+  }, 200_000);
 });

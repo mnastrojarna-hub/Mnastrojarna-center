@@ -1632,6 +1632,12 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     parts.push(ia ? `${pw[0]} ${scaleText(ia.scale)} ${pw[1]} ${n(ia.x)} ${n(ia.y)}` : `${pw[0]} auto`);
     keys.push("isoNote", ...(ia ? ["isoAt"] : []));
   }
+  if (Array.isArray(o.viewShift)) {
+    // vlna 26: posun celé skupiny pohledů (mm listu)
+    const [sx, sy] = o.viewShift as [number, number];
+    parts.push(`${["skupina", "group", "gruppe"][c.li]} ${n(sx)} ${n(sy)}`);
+    keys.push("viewShift");
+  }
   if (o.bomTable !== false && (o.bomPlace === "above" || o.bomPlace === "columns" || o.bomPlace === "auto")) {
     // umístění kusovníku (vlna 22, bod 17) – volba zapne i kusovník
     parts.push(`${c.w("bom")} ${c.w(o.bomPlace === "above" ? "bomAbove" : o.bomPlace === "columns" ? "bomColumns" : "bomAuto")}`);

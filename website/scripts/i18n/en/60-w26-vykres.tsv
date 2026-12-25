@@ -85,3 +85,7 @@ výkres auto: model je prázdný – nejdřív vymodelujte díl	drawing auto: th
 Vyplnit	Fill in
 výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu	drawing from model: hole “{0}” did not change the body (second hole at the same place or outside the part) – delete it or fix its position, the drawing would not match the model
 kóty blíž než 4 mm k rámu listu: {0}	dimensions closer than 4 mm to the sheet frame: {0}
+díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu	hole “{0}” did not change the body (second hole at the same place or outside the part) – delete it or fix its position
+skupina dx dy (posun všech pohledů, mm listu, y dolů)	group dx dy (shift of all views, sheet mm, y down)
+skupina: posun dx dy v mm, např. výkres skupina 10 0	group: shift dx dy in mm, e.g. drawing group 10 0
+posun pohledů {0} {1} mm	views shifted by {0} {1} mm
