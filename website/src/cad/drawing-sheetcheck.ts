@@ -81,7 +81,7 @@ export function concentricIssues(res: Res, anns: readonly DrawingAnnotation[], o
 }
 
 /** připojovací rozměr sestavy (kolo 4, stopa v – GUI-B08 / K1-7): hodnota (kterákoli z `values`) a popis pro výpis „chybí“ */
-export type ConnDim = { kind: DimKind; values: number[]; label: string };
+export type ConnDim = { kind: DimKind; values: number[]; label: string; /** kde kótu nakreslit (vlna 26, `výkres auto`): díra (střed, osa, počet), nebo rozteč dvou bodů po ose `k` */ at?: { c: Vec3; d: Vec3; r: number; n: number } | { a: Vec3; b: Vec3; d: Vec3; k: 0 | 1 | 2 } };
 
 const cfmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", ",");
 const AX = ["X", "Y", "Z"] as const;
@@ -154,7 +154,7 @@ export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { bas
       if (!free.length) continue;
       own++;
       const cnt = free.length > 1 ? `${free.length}× ` : "";
-      dims.push({ kind: q.dim, values: [q.value], label: `${cnt}${q.dim === "thread" ? `M${cfmt(q.value)}` : `Ø${cfmt(q.value)}`} (${b.name})` });
+      dims.push({ kind: q.dim, values: [q.value], label: `${cnt}${q.dim === "thread" ? `M${cfmt(q.value)}` : `Ø${cfmt(q.value)}`} (${b.name})`, at: { c: free[0], d, r: h.r, n: free.length } });
       const perp = ([0, 1, 2] as const).filter((k) => Math.abs(d[k]) < 1e-6);
       // díry na kružnici (ne v pravoúhlé mřížce – rohy obdélníku leží na kružnici také, kótují se roztečemi): roztečná kružnice
       const grid = perp.every((k) => new Set(free.map((p) => Math.round(p[k] * 100))).size <= 2);
@@ -170,13 +170,13 @@ export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { bas
         for (const k of perp) {
           const lo = Math.min(...free.map((p) => p[k]));
           const hi = Math.max(...free.map((p) => p[k]));
-          if (hi - lo > 0.01) dims.push({ kind: "lin", values: [hi - lo], label: tr("rozteč děr {0} ({1}, {2})", cfmt(hi - lo), AX[k], b.name) });
+          if (hi - lo > 0.01) dims.push({ kind: "lin", values: [hi - lo], label: tr("rozteč děr {0} ({1}, {2})", cfmt(hi - lo), AX[k], b.name), at: { a: free.find((p) => p[k] === lo)!, b: free.find((p) => p[k] === hi)!, d, k } });
         }
       } else if (bbox) {
         for (const k of perp) {
           const a = free[0][k] - bbox[0][k];
           const z = bbox[1][k] - free[0][k];
-          if (a > 0.01 && z > 0.01) dims.push({ kind: "lin", values: [a, z], label: tr("poloha díry {0} od kraje ({1}, {2})", cfmt(Math.min(a, z)), AX[k], b.name) });
+          if (a > 0.01 && z > 0.01) dims.push({ kind: "lin", values: [a, z], label: tr("poloha díry {0} od kraje ({1}, {2})", cfmt(Math.min(a, z)), AX[k], b.name), at: { a: free[0], b: free[0].map((v, i) => (i === k ? (a <= z ? bbox[0][k] : bbox[1][k]) : v)) as Vec3, d, k } });
         }
       }
     }

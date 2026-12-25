@@ -10,6 +10,7 @@
  *   (`výkres upravit a3 odsazení=8`, `výkres smazat a3`), detaily (`výkres detail přední v 10 5 poloměr 4`) a další modely.
  * Česky, anglicky (drawing, dimension) i německy (zeichnung, bemaßen). Provedení: cad/drawing-agent.ts (+ drawing-marks.ts).
  */
+import { splitWhy } from "./w26vykres/tol-why";
 import { isConfirmWord } from "./w26vykres/proposals";
 import { tr } from "./i18n";
 import type { DrawingOptions, ViewKey, ViewRotation } from "./drawing";
@@ -57,7 +58,7 @@ export type DrawingCmd =
    * tolerance ke kótě podle ČÍSELNÉ hodnoty modelu (74,175), druhu (Ø40, M8) nebo id (a12); `view` = jen kóty pohledu;
    * `fit` = výkres uložení (pole ISO 286, kontrola), `show` = zobrazení úchylek u kóty
    */
-  | { k: "tol"; target: string; tol: string; fit?: boolean; show?: FitShow; view?: ViewRef }
+  | { k: "tol"; target: string; tol: string; /** doložená výjimka z R10 (N22-06) */ why?: string; fit?: boolean; show?: FitShow; view?: ViewRef }
   /** kontrola tolerancí: funkční rozměry (a tolerované rozměry předlohy) bez tolerance na listu */
   | { k: "tolcheck" }
   /** kontrola kót pro výrobní úplnost: velikosti, polohy, funkční prvky, tolerance (vlna 22, bod 18 – cad/dim-complete.ts) */
@@ -468,7 +469,7 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   if (sub === "status") return parseStatus(rt.slice(1));
   if (sub === "tol") {
     const usage = tr("výkres tolerance <kóta> <tolerance> [pohled <p>] – kóta hodnotou (74,175), druhem (Ø40, M8) nebo id (a12), např. výkres tolerance Ø40 h6 · výkres tolerance 25 ±0,1 pohled horní · výkres tolerance a12 -0,005");
-    const rest = tokens.slice(2);
+    const { rest, why } = splitWhy(tokens.slice(2));
     // výkres kontrola tolerancí / drawing check tolerances (i „výkres tolerance kontrola“)
     if (rest.length === 0 && CHECK_W.has(fold(tokens[1] ?? ""))) return { k: "tolcheck" };
     let view: ViewRef | undefined;
@@ -479,7 +480,7 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
       rest.splice(vi, 1 + n);
     }
     if (tokens.length < 3 || !rest.length) throw new Error(usage);
-    return { k: "tol", target: tokens[1], tol: rest.join(" "), ...(view ? { view } : {}) };
+    return { k: "tol", target: tokens[1], tol: rest.join(" "), ...(why ? { why } : {}), ...(view ? { view } : {}) };
   }
   if (CHECK_W.has(fold(tokens[0])) && tokens.length === 2 && SUB[fold(tokens[1])] === "tol") return { k: "tolcheck" };
   if (sub === "note" || sub === "tolerance" || sub === "edges" || sub === "roughness") {

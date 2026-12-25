@@ -5,6 +5,8 @@
  * (tolerance, přípona, text) se podle klíče přenesou.
  * Příkazy pracují s aktivním listem (`výkres list N`, záložka listu ve výkresu) – viz `activeSheet`.
  */
+import { whyText } from "./w26vykres/tol-why";
+import { fitPlayLines, tolCounts } from "./w26vykres/tol-count";
 import { valueChanges } from "./drawing-recompute-values";
 import { applyTemplate, defaultTemplateRec, deleteTemplate, findTemplate, removeTemplate, sameName, saveTemplate, settingsPersist, templateFromMeta, templatesLine, templateText, withDocTemplate, type TitleTemplateRec } from "./title-templates";
 import { overlapIssueText, sheetOverlaps } from "./drawing-overlaps";
@@ -441,7 +443,7 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
     // dostal „✓ … není co kontrolovat“ a vypadalo to, že tolerance prošly kontrolou. Teď ℹ s počty a id tolerovaných kót.
     const tol = dims.filter((d) => !d.reference && d.tolerance);
     if (tol.length)
-      return { lines: [tr("ℹ kontrola tolerancí: rozsah kontroly je prázdný – funkčních rozměrů 0, tolerovaných kót na listu {0}: {1}; tyto kóty se NEKONTROLOVALY (nejsou označené jako funkční – kótovat … funkční …) a tolerované kóty předlohy nejsou připojené", tol.length, tol.slice(0, 12).map(at).join(", ") + (tol.length > 12 ? " …" : ""))], issues: [] };
+      return { lines: [tr("ℹ kontrola tolerancí: rozsah kontroly je prázdný – funkčních rozměrů 0, tolerovaných kót na listu {0}: {1}; tyto kóty se NEKONTROLOVALY (nejsou označené jako funkční – kótovat … funkční …) a tolerované kóty předlohy nejsou připojené", tol.length, tol.slice(0, 12).map(at).join(", ") + (tol.length > 12 ? " …" : "")), tolCounts(dims, rows), ...fitPlayLines(dims, at)], issues: [] };
     return { lines: [tr("✓ kontrola tolerancí: list nemá funkční rozměry (kótovat … funkční …) ani tolerované kóty předlohy – není co kontrolovat")], issues: [] };
   }
   const issues: DrawingIssue[] = [];
@@ -460,7 +462,7 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
   const head = refDims === null
     ? issues.length ? tr("⚠ kontrola tolerancí: bez tolerance {0} z {1} funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)", issues.length, rows.length) : tr("✓ kontrola tolerancí: všech {0} funkčních rozměrů má toleranci (předloha není připojena – kóty předlohy se nekontrolují)", rows.length)
     : issues.length ? tr("⚠ kontrola tolerancí: bez tolerance {0} z {1} rozměrů (funkčních {2}, z předlohy {3})", issues.length, rows.length, nf, rows.filter((r) => r.kind === "reference").length) : tr("✓ kontrola tolerancí: všech {0} rozměrů má toleranci (funkčních {1}, z předlohy {2})", rows.length, nf, rows.filter((r) => r.kind === "reference").length);
-  return { lines: [head, ...body], issues };
+  return { lines: [head, tolCounts(dims, rows), ...body, ...fitPlayLines(dims, at)], issues };
 }
 
 // ---------------------------------------------------------------- popisky a duplicity
@@ -1374,9 +1376,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           movedTxt = m.to.ang !== undefined ? tr(" · odsunuto bez překryvu (odkaz {0}°, {1} mm)", fmtN(((-m.to.ang % 360) + 360) % 360), fmtN(m.to.offset)) : tr(" · odsunuto bez překryvu (odsazení {0})", fmtN(m.to.offset));
         }
       }
+      // N22-06: důvod výjimky patří k této toleranci – nová tolerance bez důvodu starý důvod zruší
+      laid = laid.map((a) => (a.id === h.id ? (({ tolWhy: _w, ...q }) => ({ ...q, ...(cmd.why ? { tolWhy: cmd.why } : {}) }) as DrawingAnnotation)(a) : a));
       put({ ...sheet(), annotations: laid });
       const dev = iso ? fitSuffix(nominal, iso, cmd.show ?? h.tolShow ?? so.fitShow ?? "dev") : "";
-      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, laid.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted + movedTxt);
+      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, laid.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted + movedTxt + (cmd.why ? " · " + whyText(cmd.why) : ""));
       return done({ changed: true, open: false });
     }
     case "qr": {

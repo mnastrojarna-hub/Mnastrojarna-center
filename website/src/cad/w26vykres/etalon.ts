@@ -18,7 +18,7 @@ export const ETALON: Etalon[] = [
     model: ['nový díl "Pouzdro"', "válec 40 50", "válec 50 8", "díra 28 skrz v 0 0", 'funkční "Díra 1" H7', "materiál 1.2842"],
   },
   {
-    id: "priruba", name: "Příruba", max: "A4", need: ["section"],
+    id: "priruba", name: "Příruba", max: "A3", need: ["section"],
     model: ['nový díl "Příruba"', "válec 120 14", "válec 70 30", "díra 40 skrz v 0 0", "díra 9 skrz v 48 0 v 0 48 v -48 0 v 0 -48", "materiál 1.0570"],
   },
   {
@@ -60,6 +60,15 @@ export const ETALON: Etalon[] = [
   {
     id: "sloup", name: "Rozpěrka na výšku", max: "A4",
     model: ['nový díl "Rozpěrka"', "kvádr 30 30 150", "díra závit M10 hloubka 20 v 15 15", "srazit 1 hrany svislé", "materiál 1.0503"],
+  },
+  {
+    id: "sestava", name: "Sestava: deska s čepem a pouzdrem", max: "A4", need: ["section"],
+    model: [
+      'nový díl "Deska S"', "kvádr 80 60 15", "díra 26 skrz v 40 30", "díra 9 skrz v 12 12 v 68 48", "materiál 1.0570", "výkres auto", 'výkres razítko číslo="S-01"',
+      'nový díl "Pouzdro S"', "válec 26 25", "díra 16 skrz v 0 0", "materiál 1.2842", "výkres auto", 'výkres razítko číslo="S-02"',
+      'nový díl "Čep S"', "válec 16 60", "válec 22 6 v 0 0 25", "materiál 1.0503", "výkres auto", 'výkres razítko číslo="S-03"',
+      'nová sestava "Uložení"', 'vložit "Deska S" ukotvit', 'vložit "Pouzdro S" v 40 30 0', 'vložit "Čep S" v 40 30 0',
+    ],
   },
   {
     id: "svarenec", name: "Svařenec", max: "A4",

@@ -17,6 +17,7 @@
  *    s nejbližším přednostním uložením ISO 286.
  *  - **R11** označení závitu na listu bez toleranční třídy ISO 965 → `drawing.thread-class-missing` (agent ✗, člověk ⚠).
  */
+import { whyText } from "./w26vykres/tol-why";
 import { dimAffixes, dimTolDeviations, dimTolImplausible, dimTolOf, parseDimTol, type DimTol } from "./dim-tol";
 import { fitDeviations, itValue, parseFit, FIT_MAX_SIZE } from "./drawing-fits";
 import { annLabel, dimAnchorDir, dimValue, shortId } from "./drawing-marks";
@@ -335,6 +336,15 @@ export function tolRuleIssues(
     if (!best) return;
     out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}", shortId(i, anns), `${a.lines[0]} ${a.tol}`, best.code, sgn(best.upper), sgn(best.lower)), data: data({ ann: a.id, nominal, suggest: best.code }) });
   });
+
+  // N22-06 (vlna 26): doložená výjimka u kóty – ⚠ číselné / nepřednostní tolerance se změní v ℹ s důvodem (záměna díra / hřídel ✗ platí dál)
+  for (const r of out) {
+    if (r.code !== "drawing.fit-nonstandard" || r.level !== "warn") continue;
+    const a = anns.find((x) => x.id === (r.data as { ann?: string } | undefined)?.ann);
+    if (!a?.tolWhy) continue;
+    r.level = "note";
+    r.text = `${shortId(anns.indexOf(a), anns)} ${a.type === "dim" ? annLabel(views, a) : a.type === "callout" ? `${a.lines[0]} ${a.tol ?? ""}` : ""}: ${whyText(a.tolWhy)}`;
+  }
 
   // R11 – závit bez toleranční třídy (kóty se závitem, popisy, texty listu)
   const noClass: string[] = [];

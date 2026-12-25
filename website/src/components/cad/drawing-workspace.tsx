@@ -50,6 +50,7 @@ import { NarrowExport, PanelOpenButton } from "./w25drwm16-narrow"; // kolo 16 (
 import { movedText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
 import { sheetOverlaps } from "@/cad/drawing-overlaps";
 import { SheetAside } from "./bottom-sheet";
+import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { genEditCount } from "@/cad/drawing-boxsel";
 import { TitleBlockSection } from "./drawing-title-panel";
 import { OverlapMarkers, PositionsPanel } from "./drawing-positions-panel";
@@ -1547,6 +1548,15 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       <div className="relative flex min-h-0 flex-1">
         {/* nastavení (kolo 16, GUI16-02: na telefonu spodní list přes celou šířku, list výkresu pod ním přes celou šířku) */}
         <SheetAside onClose={() => setPanelOpen(false)} active={panelOpen} data-drawing-panel className={cn("w-[272px] shrink-0 overflow-y-auto border-r border-black/10 bg-white", "max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:max-h-[58vh] max-sm:w-auto max-sm:rounded-t-2xl max-sm:border-r-0 max-sm:border-t max-sm:shadow-xl", !panelOpen && "max-sm:hidden")}>
+          {onRunText && (
+            <DrawingAutoPanel
+              run={onRunText}
+              ann={ann}
+              generalRa={meta.roughness ?? ""}
+              hasSheetEdits={ann.some((a) => !a.auto)}
+              onTitle={() => document.querySelector("[data-title-block]")?.scrollIntoView({ block: "center" })}
+            />
+          )}
           <Section title={tr("Kóty a poznámky")}>
             <div className="grid grid-cols-3 gap-1">
               {ANN_TOOLS.map((t) => (
@@ -1822,11 +1832,17 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                 </Check>
               ))}
             </div>
+            {onRunText && (
+              // vlna 26 (AU26-12): menší 3D náhled s měřítkem do volného místa listu – týž příkaz jako agent
+              <button type="button" data-w26-iso onClick={() => void onRunText("výkres náhled auto").then((t) => flash(t.split("\n").find((l) => /^\s*(✓|✗|→)/.test(l))?.trim() ?? tr("3D náhled umístěn")))} className="w-full rounded-md border border-ink-700/15 px-2 py-1 text-[11.5px] hover:bg-steel-100 max-sm:min-h-[40px]">
+                {tr("Menší 3D náhled do volného místa")}
+              </button>
+            )}
             <Row label={tr("Otočení hlavního pohledu")}>
               <Seg
                 value={String(opts.rotation ?? 0) as `${ViewRotation}`}
                 onChange={(v) => set("rotation", Number(v) as ViewRotation)}
-                options={(["0", "90", "180", "270"] as const).map((v) => ({ v, l: `${v}°` }))}
+                options={(["0", "90", "180", "270", "1000"] as const).map((v) => ({ v, l: v === "1000" ? tr("Bokem") : `${v}°` }))}
               />
             </Row>
             <p className="-mt-1 text-[10.5px] leading-snug text-ink-700/50">{tr("Otočí hlavní pohled po směru hodin a s ním celé promítání – soustružený díl tak může ležet osou vodorovně.")}</p>
@@ -1864,6 +1880,9 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                     { v: "half", l: tr("Poloviční řez") },
                   ]}
                 />
+                <Check checked={!!opts.sectionIn} onChange={(v) => set("sectionIn", v ? ({ XZ: "front", YZ: "left", XY: "top" } as const)[opts.section!.plane as "XZ" | "YZ" | "XY"] : undefined)}>
+                  <span data-w26-section-in>{tr("Kreslit řez místo pohledu ze stejného směru")}</span>
+                </Check>
                 <Row label={tr("Poloha roviny")}>
                   <NumInput value={opts.section.offset} onChange={(n) => set("section", { ...opts.section!, offset: n })} suffix="mm" />
                 </Row>

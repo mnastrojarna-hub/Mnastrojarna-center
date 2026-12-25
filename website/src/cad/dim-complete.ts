@@ -365,7 +365,11 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       // kótovací čára: odsazení [mm listu] od prvního bodu (jako drawing.ts – vodorovná y = a.y + odsazení, svislá x = a.x + …)
       const sc = v?.s;
       const line = sc && a.kind !== "aligned" ? wo(dir === "h" ? [a.a[0], a.a[1] + a.offset / sc] : [a.a[0] + a.offset / sc, a.a[1]]) : NaN;
-      f.lin.push({ i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord, ...(isAuxDim(a) ? { aux: true } : {}) });
+      const lin: LinFact = { i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord, ...(isAuxDim(a) ? { aux: true } : {}) };
+      f.lin.push(lin);
+      // vlna 26 (V26-07): „2× 175 (=350)“ určuje polohu KAŽDÉ díry řady – další články řetězu mají stejnou řadu a toleranci
+      const n = a.kind !== "aligned" && /\(=\s*\d/.test(a.suffix ?? "") ? Number(/^\s*(\d+)×/.exec(a.prefix ?? "")?.[1] ?? 1) : 1;
+      for (let q = 1; q < Math.min(n, 100); q++) f.lin.push({ ...lin, c1: c1 + q * (c2 - c1), c2: c2 + q * (c2 - c1), o1: lin.o2 });
       return;
     }
     if (a.type === "dim" && (a.kind === "diameter" || a.kind === "radius")) {

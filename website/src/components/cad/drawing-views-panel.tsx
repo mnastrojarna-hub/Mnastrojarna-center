@@ -418,7 +418,7 @@ export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotatio
   const size = !res ? 0 : a.type === "dim" && a.kind !== "angle" && a.prefix !== "M" && a.prefix !== "(" && a.text == null ? dimValue(res.views, a) : a.type === "callout" ? Number(/Ø(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "")?.[1]?.replace(",", ".") ?? 0) : 0;
   const cur = annTol(a);
   const label = cur ? fmtDimTol(cur) : "";
-  const apply = (tol: DimTol | null, show?: FitShow | "") => {
+  const apply = (tol: DimTol | null, show?: FitShow | "", why?: string) => {
     let next: DrawingAnnotation = a;
     if (a.type === "dim") {
       const p = splitSuffix(a);
@@ -430,6 +430,11 @@ export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotatio
       const { tolShow: _t, ...rest } = next;
       void _t;
       next = (show ? { ...rest, tolShow: show } : rest) as DrawingAnnotation;
+    }
+    if (tol || !why) {
+      const { tolWhy: _w, ...rest } = next;
+      void _w;
+      next = (tol && why?.trim() ? { ...rest, tolWhy: why.trim() } : rest) as DrawingAnnotation;
     }
     onChange(next);
     setOpen(null);
@@ -461,7 +466,7 @@ export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotatio
           ))}
         </select>
       )}
-      {open && <FitPicker x={open.x} y={open.y} size={size} dia={dia} hole={a.type === "callout" || (a.type === "dim" && a.kind === "diameter")} value={cur} show={a.tolShow ?? ""} onApply={apply} onClose={() => setOpen(null)} />}
+      {open && <FitPicker x={open.x} y={open.y} size={size} dia={dia} hole={a.type === "callout" || (a.type === "dim" && a.kind === "diameter")} value={cur} show={a.tolShow ?? ""} why={a.tolWhy ?? ""} onApply={apply} onClose={() => setOpen(null)} />}
     </>
   );
 }
@@ -471,7 +476,7 @@ export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotatio
  * klikem (R10 – díry H7 H8 H11 …, hřídele f7 g6 h6 …), doporučená uložení dvojicí, nebo písmeno a stupeň IT; náhled úchylek.
  * Číselná tolerance na průměru v jakosti uložení ukáže nejbližší přednostní pole (R10) – jedním klikem ho použije.
  */
-function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, onApply, onClose }: { x: number; y: number; size: number; dia: boolean; hole: boolean; value: DimTol | null; show: FitShow | ""; onApply: (tol: DimTol | null, show?: FitShow | "") => void; onClose: () => void }) {
+function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, why: why0, onApply, onClose }: { why: string; x: number; y: number; size: number; dia: boolean; hole: boolean; value: DimTol | null; show: FitShow | ""; onApply: (tol: DimTol | null, show?: FitShow | "", why?: string) => void; onClose: () => void }) {
   const fitV = value?.kind === "fit" ? value.code : "";
   const f = fitV ? parseFit(fitV) : null;
   const z0 = f?.hole ?? f?.shaft;
@@ -481,6 +486,7 @@ function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, onApply, 
   const [grade, setGrade] = useState(z0?.grade ?? (hole0 ? 7 : 6));
   const [pair, setPair] = useState(f?.hole && f?.shaft ? fitV : "");
   const [show, setShow] = useState<FitShow | "">(show0);
+  const [why, setWhy] = useState(why0);
   const n0 = (v: number | undefined) => (v === undefined ? "" : String(Math.round(v * 10000) / 10000).replace(".", ","));
   const [a1, setA1] = useState(value?.kind === "sym" ? n0(value.v) : value?.kind === "dev" ? n0(value.upper) : value?.kind === "limits" ? n0(value.max) : "");
   const [a2, setA2] = useState(value?.kind === "dev" ? n0(value.lower) : value?.kind === "limits" ? n0(value.min) : "");
@@ -561,7 +567,7 @@ function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, onApply, 
           <p className="mb-1 text-[10.5px] text-ink-700/55">{tr("Přednostní uložení – kliknutím použít")}</p>
           <div className="mb-2 flex flex-wrap gap-1">
             {preferred.map((p) => (
-              <button key={p} type="button" data-fit-pref={p} onClick={() => onApply({ kind: "fit", code: p }, show)} className={cn("min-w-[2.6rem] rounded-md border px-2 py-1.5 font-mono text-[12.5px] font-semibold", code === p ? "border-brand bg-brand/10 text-brand" : "border-brand/30 text-brand hover:bg-brand/10")}>
+              <button key={p} type="button" data-fit-pref={p} onClick={() => onApply({ kind: "fit", code: p }, show, why)} className={cn("min-w-[2.6rem] rounded-md border px-2 py-1.5 font-mono text-[12.5px] font-semibold", code === p ? "border-brand bg-brand/10 text-brand" : "border-brand/30 text-brand hover:bg-brand/10")}>
                 {p}
               </button>
             ))}
@@ -620,9 +626,16 @@ function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, onApply, 
       )}
       {kind !== "fit" && (a1 || a2) && err && <p data-tol-error className="mb-2 text-[11px] text-brand-600">{err}</p>}
       {near && (
-        <button type="button" data-fit-near={near.code} onClick={() => onApply({ kind: "fit", code: near.code }, show)} className="mb-2 w-full rounded-md border border-amber-400 bg-amber-50 px-2 py-1.5 text-left text-[11.5px] text-amber-900">
+        <button type="button" data-fit-near={near.code} onClick={() => onApply({ kind: "fit", code: near.code }, show, why)} className="mb-2 w-full rounded-md border border-amber-400 bg-amber-50 px-2 py-1.5 text-left text-[11.5px] text-amber-900">
           {tr("Lícovaný průměr: použijte přednostní uložení {0} (nejbližší) – kliknutím", near.code)}
         </button>
+      )}
+      {(near || why || (value && value.kind !== "fit")) && (
+        // N22-06: číselná tolerance je tu správně (průstřih, vedení…) – důvod ji doloží a kontrola ji přestane hlásit
+        <label className="mb-2 block text-[11.5px]">
+          <span className="text-ink-700/70">{tr("Proč platí číselná tolerance (průstřih, vedení, nakupovaný díl)")}</span>
+          <input data-tol-why value={why} onChange={(e) => setWhy(e.target.value)} placeholder={tr("nechte prázdné, když důvod není")} className="mt-0.5 w-full rounded border border-ink-700/15 px-2 py-1.5" />
+        </label>
       )}
       <div className="flex justify-end gap-1.5">
         {value && (
@@ -633,7 +646,7 @@ function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, onApply, 
         <button type="button" onClick={onClose} className="rounded-md border border-ink-700/15 px-2 py-1.5 text-[12px] hover:bg-steel-100">
           {tr("Zrušit")}
         </button>
-        <button type="button" data-fit-apply disabled={!tol} onClick={() => tol && onApply(tol, kind === "fit" ? show : undefined)} className="rounded-md bg-brand px-3 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600 disabled:opacity-40">
+        <button type="button" data-fit-apply disabled={!tol} onClick={() => tol && onApply(tol, kind === "fit" ? show : undefined, why)} className="rounded-md bg-brand px-3 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600 disabled:opacity-40">
           {tr("Použít")}
         </button>
       </div>

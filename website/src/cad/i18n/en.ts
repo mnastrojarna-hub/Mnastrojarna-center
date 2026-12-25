@@ -7900,7 +7900,6 @@ export const EN: Record<string, string> = {
  "Otočení (od začátku, ±)": "Turn (from the start, ±)",
  "otočení {0}°": "rotation {0}°",
  "otočení / posun celého tělesa (prvek Přesun): střed otočení = počátek, výchozí osa Z; úhel i 90°, 1,5 rad; záporný úhel = opačný smysl; „otoč o 90“, „kolem osy X“ (vlna 25)": "rotate / move the whole body (Move feature): rotation centre = origin, default axis Z; angle also as 90°, 1.5 rad; negative angle = opposite sense; “rotate by 90”, “about the X axis” (wave 25)",
- "otočení 0|90|180|270": "rotation 0|90|180|270",
  "Otočení hlavního pohledu": "Main view rotation",
  "otočení hlavního pohledu: 0, 90, 180 nebo 270 (°)": "main view rotation: 0, 90, 180 or 270 (°)",
  "Otočení kolem {0}": "Rotation about {0}",

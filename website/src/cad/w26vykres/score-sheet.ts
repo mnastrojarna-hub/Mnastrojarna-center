@@ -3,7 +3,17 @@ import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import type { CadDoc } from "../types";
 import { sheetOverlaps } from "../drawing-overlaps";
 import { isMissing } from "../dim-complete";
+import { VIEW_LABEL, type PlacedView, type ViewKey } from "../drawing";
+import { tr } from "../i18n";
 import { scorePage, type Score } from "./score";
+
+/** V26-04: základní pohledy leží v průmětu – horní / spodní pod hlavním (stejné x), levý / pravý vedle něj (stejné y) */
+export function askewViews(views: readonly PlacedView[]): string[] {
+  const f = views.find((v) => v.key === "front");
+  if (!f) return [];
+  const off = (v: PlacedView, k: 0 | 1) => (k === 0 ? v.px - v.x0 * v.s : v.py - v.y0 * v.s);
+  return views.filter((v) => v.s === f.s && ((["top", "bottom"].includes(v.key) && Math.abs(off(v, 0) - off(f, 0)) > 0.05) || (["left", "right", "back"].includes(v.key) && Math.abs(off(v, 1) - off(f, 1)) > 0.05))).map((v) => tr(VIEW_LABEL[v.key as ViewKey] ?? v.key));
+}
 
 export async function scoreSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras): Promise<Score> {
   const { renderSheet, drawingFile } = await import("../drawing-export");
@@ -17,5 +27,5 @@ export async function scoreSheet(doc: CadDoc, idx: number, compute: DrawingCompu
   const cmp = compareSheet(r.name, r.out, page, "pdf");
   const s = doc.drawings?.[idx];
   const dc = doc.kind === "assembly" || !s ? null : sheetDimCheck(doc, r.out, s.annotations, sheetOptions(s));
-  return scorePage(page, { overlaps: sheetOverlaps(r.out).total, missing: dc?.items.filter(isMissing).length ?? 0, assembly: doc.kind === "assembly", /* soubor musí odpovídat listu (R19) */ mismatch: [...cmp.missing, ...cmp.clipped] });
+  return scorePage(page, { askew: askewViews(r.out.views), overlaps: sheetOverlaps(r.out).total, missing: dc?.items.filter(isMissing).length ?? 0, assembly: doc.kind === "assembly", /* soubor musí odpovídat listu (R19) */ mismatch: [...cmp.missing, ...cmp.clipped] });
 }

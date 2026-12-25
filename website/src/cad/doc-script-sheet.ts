@@ -524,7 +524,9 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     return ok !== null;
   };
   type Place = { p: Vec2; top: boolean };
-  const place = (at: Vec2 | undefined, dx = 0): Place | undefined => (!at ? undefined : H === undefined ? { p: [at[0] + dx, at[1] + dx], top: true } : { p: [at[0] + dx, H - (at[1] + dx)], top: false });
+  // zbytek plovoucí čárky (49,19999999999999) by řádek zahodil jako „nejde zapsat“ (vlna 26)
+  const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
+  const place = (at: Vec2 | undefined, dx = 0): Place | undefined => (!at ? undefined : H === undefined ? { p: [at[0] + dx, at[1] + dx], top: true } : { p: [r6(at[0] + dx), r6(H - (at[1] + dx))], top: false });
   const placeText = (pl: Place | undefined) => (pl ? ` ${w(o, "place")} ${pt(o, pl.p)}${pl.top ? ` ${w(o, "placeTop")}` : ""}` : "");
   const placeWant = (pl: Place | undefined): Rec => (pl ? { place: pl.p, ...(pl.top ? { placeTop: true } : {}) } : {});
   // pohledy, které na listu při čtení budou: zapnuté pravoúhlé pohledy, řez A–A, zapsané modely a pohledy / řezy zapsané níže

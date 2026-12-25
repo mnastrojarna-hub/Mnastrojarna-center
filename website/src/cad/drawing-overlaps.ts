@@ -86,6 +86,8 @@ function axisSegs(polys: DrawingResult["polys"]): { a: Vec2; b: Vec2; box: Box }
   }
   return out;
 }
+/** čára řezu A–A (vlna 26) – text kóty se jí vyhýbá jako ose */
+const cutSegs = (polys: DrawingResult["polys"]) => axisSegs(polys.filter((p) => p.layer === "cut").map((p) => ({ ...p, layer: "center" as const })));
 const axisHit = (segs: readonly { a: Vec2; b: Vec2; box: Box }[], g: Box) => segs.some((x) => x.box[0] <= g[2] && x.box[2] >= g[0] && x.box[1] <= g[3] && x.box[3] >= g[1] && segInBox(x.a, x.b, g));
 
 /** vzdálenost bodu `c` od úsečky ab a parametr nejbližšího bodu (0 = a, 1 = b) */
@@ -149,7 +151,7 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
   }
   const axes = axisSegs(res.polys);
   // čára řezu A–A × texty (vlna 26) – mimo její vlastní písmena
-  const cuts = axisSegs(res.polys.filter((p) => p.layer === "cut").map((p) => ({ ...p, layer: "center" as const })));
+  const cuts = cutSegs(res.polys);
   const inTable = (b: Box) => tables.some((t) => inside(shrink(b, 0.3), t.box));
   const isBalloonText = (t: DText) => balloons.some((b) => Math.abs(t.x - b.x) < 0.01 && Math.abs(t.y - (b.y + 1.3)) < 0.01 && t.s === String(b.pos));
   // texty listu mimo tabulky (kóty, poznámky, popisky pohledů, odkazy děr …) bez čísel pozic
@@ -358,7 +360,7 @@ export class OverlapProbe {
   /** čáry a šipky kót kontextu (text nové kóty přes ně = překryv „text kóty × čára jiné kóty“, R4O1-12) */
   private readonly dimPolys: DrawingResult["polys"];
   constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">) {
-    this.axes = axisSegs(res.polys);
+    this.axes = [...axisSegs(res.polys), ...cutSegs(res.polys)];
     this.dimPolys = res.polys.filter((p) => p.layer === "dim" && !p.img);
     for (const p of res.polys) {
       if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;

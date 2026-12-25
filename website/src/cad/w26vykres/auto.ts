@@ -21,7 +21,8 @@ import { markFilled } from "../w25g/fill-mark";
 import { freeSpot, occupancy } from "./free";
 import { moveDims, planDetails } from "./details";
 import { isProposal } from "./proposals";
-import { planViews, type ViewPlan } from "./plan";
+import { connectionDims } from "./asm";
+import { planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras };
 export type AutoSheetResult = { sheet: DrawingDoc; log: string[]; /** kontrola kót hotového listu */ dc: DimCompleteResult | null; res: DrawingResult };
@@ -71,6 +72,9 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
       const so = sheet.options as { smartOff?: string[] };
       sheet = { ...sheet, annotations: anns, options: { ...sheet.options, ...(off.length ? { smartOff: [...new Set([...(so.smartOff ?? []), ...off])] } : {}) } };
     } else dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet));
+  } else if (fill) {
+    anns = connectionDims(doc, res, sheetOptions(sheet), anns).anns;
+    sheet = { ...sheet, annotations: anns };
   }
   const lost = (res.issues ?? []).some((x) => x.level === "error" || x.kind === "sheet-fit" || x.kind === "view-lost" || x.kind === "gear-table-overlap");
   return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: dc ? dc.items.filter(isMissing).length : 0, overlaps: sheetOverlaps(withAnnotations(res, anns)).total, skipped: res.smart?.report.noRoom ?? 0, lost };
@@ -90,7 +94,7 @@ const TIERS: { n: SheetName; min: number }[] = [
 ];
 
 /** největší rozumné měřítko: zvětšují se jen malé díly (drobné prvky většího dílu patří do detailu, ne zvětšit celý list) */
-const maxScale = (size: number) => (size > 90 ? 1 : size > 35 ? 2 : size > 14 ? 5 : 10);
+const maxScale = (size: number) => (size > 90 ? 1 : size > 25 ? 2 : size > 10 ? 5 : 10);
 
 /** kóty a texty blíž než 4 mm k rámu (na listu leží, ale stísněně) – rozhoduje mezi listem na šířku a na výšku */
 const nearFrame = (e: Eval): number => {
@@ -116,9 +120,11 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
     ...base, views: viewsOf(p.views, false), rotation: p.rotation, section: p.section, sectionIn: p.sectionIn, ...x,
   });
   // výtah tělesa pro úvahu o pohledech
-  const first = await evalSheet(c, s0, { ...base, views: viewsOf(["front"], false) }, [], false);
-  if (!first.res.brep) throw new Error(tr("výkres auto: model je prázdný – nejdřív vymodelujte díl"));
-  const plans = planViews(first.res.brep, featureNames(c.doc).teeth.map((t) => t.tip));
+  const asm = c.doc.kind === "assembly";
+  const first = await evalSheet(c, s0, { ...base, views: viewsOf(asm ? ["front", "top"] : ["front"], false) }, [], false);
+  const brep = first.res.brep;
+  if (!brep && !(asm && first.res.views.length)) throw new Error(tr("výkres auto: model je prázdný – nejdřív vymodelujte díl"));
+  const plans = asm || !brep ? planAssembly(first.res.views) : planViews(brep, featureNames(c.doc).teeth.map((t) => t.tip));
   // 1. nejúspornější sada pohledů bez chybějící kóty (vlastní poznámky uživatele jen v pohledech, které na listu jsou)
   const need = [...new Set(own.map((a) => a.view))].filter((v) => v in NO_VIEWS) as ViewKey[];
   let plan = plans.list[0];
@@ -149,7 +155,14 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
       cands.push(e);
       if (!best || bad(e) < bad(best)) best = e;
     }
-    const ok = cands.filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
+    // totéž rozmístění se zapsaným měřítkem (list ukládá číslo, ne „auto“) se musí vejít taky – jinak „pohledy se nevejdou“
+    for (const [i, e] of cands.entries()) {
+      if (e.o.scale !== "auto") continue;
+      cands[i] = await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation: e.o.orientation, scale: e.res.scaleValue }), own);
+      if (best === e) best = null;
+      if (!best || bad(cands[i]) < bad(best)) best = cands[i];
+    }
+    const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
     if (ok.length) {
       best = ok[0];
       break;
@@ -158,7 +171,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName } = {}): P
   }
   best ??= [...seen.values()].sort((a, b) => bad(a) - bad(b))[0];
   // 3. detaily drobných prvků: kóty, které se nevejdou mezi šipky, do detailu ve větším měřítku na volné místo listu
-  const pd = planDetails(best.res, best.o, best.anns, first.res.brep);
+  const pd = brep && !asm ? planDetails(best.res, best.o, best.anns, brep) : { details: [], moves: [] };
   if (pd.moves.length) {
     const drop = new Set(pd.moves.flatMap((m) => m.anns.map((a) => a.id)));
     const placed: typeof pd.details = [];

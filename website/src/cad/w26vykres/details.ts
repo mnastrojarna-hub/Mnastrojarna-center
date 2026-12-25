@@ -16,6 +16,7 @@ const MAX_DETAILS = 3;
 
 type LinAnn = Extract<DrawingAnnotation, { type: "dim"; a: Vec2; b: Vec2; kind: "aligned" | "horizontal" | "vertical" }>;
 type Tight = { anns: LinAnn[]; view: string; c: Vec2; r: number; min: number };
+const r2 = (x: number) => Math.round(x * 100) / 100;
 
 const isLin = (a: DrawingAnnotation): a is LinAnn => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && "a" in a;
 const len = (a: LinAnn) => Math.abs(a.kind === "horizontal" ? a.a[0] - a.b[0] : a.a[1] - a.b[1]);
@@ -58,7 +59,7 @@ export function planDetails(res: Pick<DrawingResult, "views" | "scaleValue">, o:
     const scale = [...STANDARD_SCALES].reverse().find((k) => k >= 2 * res.scaleValue - 1e-9 && t.min * k >= TIGHT_MM);
     if (!scale || 2 * t.r * scale > 80) continue;
     const label = nextDetailLabel({ ...o, details });
-    details.push({ id: uid(), label, view: t.view, cx: t.c[0], cy: t.c[1], r: Math.max(Math.round(t.r * 100) / 100, Math.min(9 / scale, t.r * 3)), scale, auto: true });
+    details.push({ id: uid(), label, view: t.view, cx: r2(t.c[0]), cy: r2(t.c[1]), r: r2(Math.max(Math.round(t.r * 100) / 100, Math.min(9 / scale, t.r * 3))), scale, auto: true });
     moves.push({ label, anns: t.anns });
   }
   return { details, moves };

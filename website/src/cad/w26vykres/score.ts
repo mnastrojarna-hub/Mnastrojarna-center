@@ -7,7 +7,7 @@
  *
  * Každá ztráta nese konkrétní příkaz opravy (V26-10): agent i člověk vidí, co udělat dál.
  */
-import type { RbPage, RbText } from "../drawing-readback";
+import { lineWidthOf, type RbPage, type RbText } from "../drawing-readback";
 import { STANDARD_SCALES } from "../drawing";
 import { parseFit } from "../drawing-fits";
 import { fieldLabel } from "../title-block";
@@ -91,7 +91,7 @@ function cell(p: RbPage, key: string): string | null {
   return p.texts.filter((t) => t !== l && t.size >= 2.3 && t.y > l.y && t.y < l.y + 11 && boxOf(t)[0] >= x - 1 && boxOf(t)[0] < x1 - 0.5).map((t) => t.s.trim()).filter(Boolean).join(" ");
 }
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[] } = {}): Score {
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[] } = {}): Score {
   const losses: ScoreLoss[] = [];
   const lose = (key: ScoreKey, pts: number, text: string, fix: string) => {
     const left = SCORE_MAX[key] - losses.filter((l) => l.key === key).reduce((n, l) => n + l.pts, 0);
@@ -147,6 +147,8 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
     if (l && !letters.some((q) => q.s === l)) lose("projection", 3, tr("detail {0} nemá na pohledu kružnici s písmenem", l), "výkres auto");
   }
 
+  for (const v of x.askew ?? []) lose("projection", 4, tr("pohled „{0}“ není zarovnaný v průmětu s hlavním pohledem a nemá označení", v), "výkres auto");
+
   // --- drsnost: obecná v razítku, vlastní u lícovaných průměrů IT ≤ 8
   const gen = cell(p, "roughness");
   if (!gen || !/R[az]\s*\d/.test(gen)) lose("surface", 7, tr("chybí obecná drsnost u razítka"), "výkres drsnost Ra 3,2");
@@ -189,6 +191,16 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   else if (saidS && cap.some((q) => scaleOf(q.s)! > saidS / 2 + 1e-6)) lose("preview", 3, tr("3D náhled není menší než pohledy ({0})", cap[0].s), "výkres náhled auto");
 
   // --- styl: písmo kót 3,5 mm (nejméně 2,5), popisy pohledů větší než kóty (ISO 3098)
+  // tloušťky čar z PDF (ISO 128): tenká čára kóty nejvýš ~polovina tlusté čáry obrysu
+  const W = p.lines.map((l) => lineWidthOf(l) ?? 0).filter((w) => w > 0);
+  const thick = Math.max(0, ...[...new Set(W.map((w) => Math.round(w * 100) / 100))].filter((w) => w >= 0.35 && w <= 0.6 && W.filter((q) => Math.abs(q - w) < 0.006).length >= 2));
+  const thin = [...new Set(W.map((w) => Math.round(w * 100) / 100))].filter((w) => w < 0.35);
+  if (W.length && (!thick || !thin.length || Math.min(...thin) > 0.55 * thick)) lose("style", 2, tr("tloušťky čar nejsou 2 : 1 (tlustá {0}, tenká {1} mm)", thick || "—", thin.length ? Math.min(...thin) : "—"), "výkres auto");
+  // sestava v řezu: sousední díly mají šrafy různého směru nebo rozteče (45° / 135°)
+  if (x.assembly && sections.length) {
+    const dir = new Set(p.lines.filter((l) => l.length === 2 && Math.abs((lineWidthOf(l) ?? 0) - 0.18) < 0.03).map((l) => Math.round((Math.atan2(l[1][1] - l[0][1], l[1][0] - l[0][0]) * 180) / Math.PI + 180) % 180).filter((a) => a === 45 || a === 135));
+    if (dir.size === 1) lose("style", 2, tr("šrafy všech dílů řezu mají stejný směr"), "výkres auto");
+  }
   const small = p.texts.filter((t) => t.s.trim() && t.size < 1.7).length;
   if (small) lose("style", 2, tr("písmo menší než 1,8 mm: {0}×", small), "výkres auto");
   if (sections.concat(details).some((q) => q.t.size < 3.4)) lose("style", 2, tr("popis řezu nebo detailu je menší než 3,5 mm"), "výkres auto");

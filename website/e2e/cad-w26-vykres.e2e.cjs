@@ -1,0 +1,145 @@
+// Vlna 26, stopa vykres – strojařský list klikáním (PC 1500×950 i telefon 390×844), syntetické díly.
+//  01 pouzdro Ø28 H7: Výkres → Nový výkres → „Výkres auto“ = TÝŽ list jako příkaz `výkres auto` (volby i poznámky), skóre ≥ 95
+//  02 drsnost: „Potvrdit návrhy“ odebere „?“ z „Ra 1,6?“, obecná drsnost výběrem → razítko „Ra 6,3“
+//  03 měřítko 1:5 výběrem → hodnocení hlásí ztráty → „Opravit“ vrátí list ≥ 95; 3D náhled tlačítkem
+//  04 hřídel se zápichem 1,1 mm: „Výkres auto“ → DETAIL A, měřítko detailu výběrem → popis detailu se změní
+//  05 otočení „Bokem“, řez místo pohledu zaškrtnutím
+//  Telefon: 01–03 dotykem přes spodní list „Panel listu“
+// Spuštění: E2E_BASE=http://127.0.0.1:3261 website/scripts/zkouska.sh node e2e/cad-w26-vykres.e2e.cjs <složka>
+const { chromium } = require('playwright');
+const fs = require('fs');
+const S = (process.argv[2] || '/tmp/e2e-w26-vykres').replace(/\/?$/, '/');
+fs.mkdirSync(S, { recursive: true });
+const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:3261').replace(/\/$/, '');
+const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) { fails++; process.exitCode = 1; } };
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const BUSH = ['nový díl "Pouzdro"', 'válec 40 50', 'válec 50 8', 'díra 28 skrz v 0 0', 'funkční "Díra 1" H7', 'materiál 1.2842'].join('\n');
+const SHAFT = ['nový díl "Hřídel"', 'skica XZ: čára 0 0 0 10 30 10 30 8.5 31.1 8.5 31.1 12 90 12 90 0 0 0', 'rotovat 360 osa X', 'materiál 1.0503'].join('\n');
+
+async function openCad(b, opts = {}) {
+  const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, ...opts });
+  await ctx.addInitScript((u) => { try { localStorage.setItem('mncad.report.url', u); } catch {} }, `${BASE}/__mncad_report`);
+  await ctx.route('**/__mncad_report', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":null}' }));
+  await ctx.route((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost'), (r) => r.abort());
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(15000);
+  p.errs = [];
+  p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 300)));
+  p.on('dialog', (d) => d.accept().catch(() => {}));
+  await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 300000 });
+  const cont = p.getByText(/Pokračovat v práci/).first();
+  if (await cont.isVisible({ timeout: 5000 }).catch(() => false)) await cont.click();
+  await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }).catch(() => {});
+  await p.waitForTimeout(1200);
+  if (await cont.isVisible().catch(() => false)) await cont.click();
+  return p;
+}
+const run = async (p, t) => { const l = String(await p.evaluate((x) => window.mncad.run(x), t)); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1000); return l; };
+const settle = async (p) => {
+  await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
+  await p.waitForFunction(() => !!document.querySelector('[data-sheet] svg text') && !/Promítám pohledy/.test(document.querySelector('[data-drawing-workspace]').innerText), null, { timeout: 120000 });
+  await p.waitForTimeout(1800);
+};
+const texts = (p) => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
+const sheetOf = (p) => p.evaluate(() => { const d = window.mncad.getDocument(); const s = d.drawings[d.drawings.length - 1]; const strip = (a) => { const { id, ...r } = a; return r; }; const o = { ...s.options }; return JSON.stringify({ o, a: s.annotations.map(strip) }, (k, v) => (k === 'id' || k === 'issued' ? undefined : v)); });
+
+async function newDrawing(p, tap) {
+  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll('button')].find((x) => /^Výkres$/.test(x.innerText.trim())).click(); });
+  await p.waitForTimeout(400);
+  const btn = p.locator('[data-ribbon] [data-tip-id="drw"] button').first();
+  if (tap) await btn.tap(); else await btn.click();
+  await settle(p);
+}
+/** klepnutí na prvek panelu listu (na telefonu se nejdřív otevře spodní list) */
+async function press(p, sel, tap) {
+  if (tap && await p.locator('[data-drawing-panel-open]').isVisible().catch(() => false)) { await p.locator('[data-drawing-panel-open]').tap(); await p.waitForTimeout(500); }
+  const l = p.locator(sel).first();
+  await l.scrollIntoViewIfNeeded();
+  if (tap) await l.tap(); else await l.click();
+}
+const done = (p) => p.waitForFunction(() => { const b = document.querySelector('[data-drawing-auto]'); return b && !b.disabled; }, null, { timeout: 180000 }).then(() => settle(p));
+const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score').then(Number);
+
+(async () => {
+  const b = await chromium.launch({ args: GL });
+  for (const [name, opts] of [['PC', {}], ['telefon', PHONE]]) {
+    const tap = name === 'telefon';
+    try {
+      const p = await openCad(b, opts);
+      ok(!/^✗/m.test(await run(p, BUSH)), `${name}: díl vznikl`);
+      await newDrawing(p, tap);
+      await press(p, '[data-drawing-auto]', tap);
+      await done(p);
+      const sc = await score(p);
+      ok(sc >= 95, `${name} 01: Výkres auto z menu – skóre ${sc}`);
+      await p.screenshot({ path: S + name + '-01.png' });
+      const t1 = await texts(p);
+      ok(t1.includes('A–A') && t1.some((x) => /^Ra 1,6\?$/.test(x)) && t1.some((x) => /H7/.test(x)), `${name} 01: řez A–A, H7 a navržená drsnost na listu`);
+      const gui = await sheetOf(p);
+      // táž sada příkazem v čisté aplikaci
+      const q = await openCad(b, {});
+      await run(q, BUSH + '\nvýkres auto');
+      await settle(q);
+      const cmd = await sheetOf(q);
+      ok(gui === cmd, `${name} 01: list z menu = list z příkazu výkres auto`);
+      if (gui !== cmd) { fs.writeFileSync(S + name + '-gui.json', gui); fs.writeFileSync(S + name + '-cmd.json', cmd); }
+      await q.context().close();
+
+      await press(p, '[data-w26-confirm]', tap);
+      await done(p);
+      ok(!(await texts(p)).some((x) => /Ra .*\?/.test(x)) && (await p.locator('[data-w26-proposals]').count()) === 0, `${name} 02: Potvrdit návrhy – „?“ zmizel`);
+      await p.locator('[data-w26-ra]').selectOption('6,3');
+      await done(p);
+      ok((await texts(p)).some((x) => /Ra 6,3/.test(x)), `${name} 02: obecná drsnost výběrem je v razítku`);
+
+      // 03: pokažený list (řez vypnutý, náhled pryč) → hodnocení → Opravit
+      await p.locator('[data-view-toggle="iso"]').first().scrollIntoViewIfNeeded();
+      await p.locator('[data-view-toggle="iso"]').first().uncheck();
+      await settle(p);
+      await press(p, '[data-w26-score-run]', tap);
+      await done(p);
+      const low = await score(p);
+      const losses = await p.locator('[data-w26-loss]').count();
+      ok(low < 100 && losses > 0, `${name} 03: bez náhledu hodnocení klesne (${low}, nálezů ${losses})`);
+      await press(p, '[data-w26-fix="výkres náhled auto"]', tap);
+      await done(p);
+      const back = await score(p);
+      ok(back > low && back >= 95, `${name} 03: Opravit jedním klepnutím – ${low} → ${back}`);
+      ok((await texts(p)).filter((x) => /^1:[25]$|^1:1$/.test(x)).length > 0, `${name} 03: menší 3D náhled má popis měřítka`);
+      if (tap) {
+        const over = await p.evaluate(() => { const r = document.querySelector('[data-w26-auto]').getBoundingClientRect(); return r.right <= window.innerWidth + 1 && r.left >= -1; });
+        ok(over, 'telefon: panel se vejde na šířku obrazovky');
+      }
+      await p.screenshot({ path: S + name + '-03.png' });
+
+      if (!tap) {
+        // 04 detail
+        await run(p, SHAFT);
+        await newDrawing(p, false);
+        await press(p, '[data-drawing-auto]', false);
+        await done(p);
+        const d = (await texts(p)).find((x) => /^DETAIL A/.test(x));
+        ok(/DETAIL A \(\d+:1\)/.test(d || ''), `PC 04: zápich 1,1 mm v detailu („${d}“), skóre ${await score(p)}`);
+        const sel = p.locator('section', { hasText: 'Detailní pohledy' }).locator('select').first();
+        await sel.scrollIntoViewIfNeeded();
+        const v0 = await sel.inputValue();
+        await sel.selectOption(v0 === '2' ? '5' : '2');
+        await settle(p);
+        const d2 = (await texts(p)).find((x) => /^DETAIL A/.test(x));
+        ok(d2 && d2 !== d, `PC 04: měřítko detailu výběrem – „${d2}“`);
+        await p.screenshot({ path: S + 'PC-04.png' });
+        // 05 otočení bokem
+        await p.getByRole('button', { name: 'Bokem', exact: true }).click();
+        await settle(p);
+        const o = JSON.parse(await sheetOf(p)).o;
+        ok(o.rotation === 1000, 'PC 05: otočení Bokem z menu');
+      }
+      ok(p.errs.length === 0, `${name}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
+      await p.context().close();
+    } catch (e) { ok(false, `${name}: ${String(e).slice(0, 400)}`); }
+  }
+  await b.close();
+  console.log(fails ? `\nCHYBY: ${fails}` : '\nVšechny kontroly prošly');
+})();

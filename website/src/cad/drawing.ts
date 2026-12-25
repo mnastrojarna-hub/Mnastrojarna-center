@@ -2494,7 +2494,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const asmSec = !!(meta.components?.length || meta.bom?.length) && section.loopSolid;
     hatchView(sec, section.loops, polys, asmSec ? sectionHatchPlan(section.loops, section.loopSolid!, solidComponentKeys(section.solidBoxes ?? [], meta.components)) : undefined);
     // označení nad řezem (nad řadou kót, leží-li nad pohledem)
-    const above = stacks.filter((q) => q.key === secKey && q.side === "t").reduce((m, q) => Math.max(m, q.base0 + q.items.length * STACK_PITCH + 2), 0);
+    const above = stacks.filter((q) => q.key === secKey && q.side === "t").reduce((m, q) => Math.max(m, q.base0 + q.items.length * STACK_PITCH + 2), overall.some((q) => q.key === secKey && q.side === "t") ? 10 : 0);
     // jediný pohled v řezu: rovina řezu je zřejmá a není ji kde vyznačit – označení se vynechá (ISO 128-3)
     const lone = secKey !== "section" && !ownViews().some((p) => p !== sec && Math.abs(dot(p.cam.d, PLANE_N[opts.section!.plane])) < 1e-6);
     if (!lone) texts.push({ x: sec.px + (sec.w * scale) / 2, y: sec.py - 6 - above, s: "A–A", size: 5, anchor: "middle", bold: true, layer: "text" });
@@ -2579,6 +2579,15 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     else linearDim(polys, texts, [b.x, b.y + b.h], [b.x, b.y], [-1, 0], off, th);
     // text kóty u rámu nesmí ležet na centrovací značce (ISO 5457) – posune se podél kótovací čáry (vlna 22, bod 19, kolo 6)
     for (const t of texts.slice(nt)) clearCentringMarks(t, SW, SH, o.side === "t" ? [b.x, b.x + b.w] : [b.y, b.y + b.h]);
+    // vlna 26: ani na čáře řezu A–A (vede středem sestavy přesně tam, kde má kóta text) – posune se podél kótovací čáry
+    for (const t of texts.slice(nt)) {
+      const k = o.side === "t" ? 0 : 1;
+      const at = k ? t.y : t.x;
+      if (polys.some((q) => q.layer === "cut" && !q.fill && q.pts.length === 2 && Math.abs(q.pts[0][k] - q.pts[1][k]) < 0.01 && Math.abs(q.pts[0][k] - at) < 5 && Math.min(q.pts[0][1 - k], q.pts[1][1 - k]) < (k ? t.x : t.y) + 1 && Math.max(q.pts[0][1 - k], q.pts[1][1 - k]) > (k ? t.x : t.y) - 5) && (k ? b.h : b.w) > 30) {
+        if (k) t.y += 9;
+        else t.x += 9;
+      }
+    }
     genCapture(generated, id, "dim", polys, texts, np, nt);
   }
   const stackOut: NonNullable<DrawingResult["stacks"]> = [];
@@ -3283,8 +3292,9 @@ function linearDim(polys: Poly[], texts: DText[], p1: Vec2, p2: Vec2, n: Vec2, o
     arrow(polys, b[0], b[1], ux, uy);
   }
   let ang = (Math.atan2(uy, ux) * 180) / Math.PI;
-  if (ang > 90.01) ang -= 180;
-  if (ang < -89.99) ang += 180;
+  // svislá kóta se čte zprava, text vlevo od čáry kóty (ISO 129-1, vlna 26 V26-07) – dřív u zapečených kót obráceně
+  if (ang > 89.99) ang -= 180;
+  if (ang < -90.01) ang += 180;
   // text nad kótovací čárou (normála směrem „nahoru“ v listu)
   const rad = (ang * Math.PI) / 180;
   const nx = Math.sin(rad);
@@ -3727,7 +3737,11 @@ function cuttingPlane(plane: PlaneName, offset: number, placed: Map<string, Plac
     // vlna 25 kolo 11 (drw, A18): písmeno mimo vynášecí čáry kót (w25drw/cut-letter.ts)
     const out: Vec2 = e === a || Math.hypot(e[0] - a[0], e[1] - a[1]) < 3.5 ? [-ux, -uy] : [ux, uy];
     const lp = cutLetterAt(e, [ax, ay], out, [tip[0] + ax * 2.5 + (ux === 0 ? 2.5 * (ax < 0 ? -1 : 1) : 0), tip[1] + ay * 2.5 + 2], parent.ents, (q) => toSheet(parent, q));
-    texts.push({ x: lp[0], y: lp[1], s: "A", size: 5, anchor: "middle", bold: true, layer: "text" });
+    // vlna 26: písmeno na úrovni osy souměrnosti pohledu (přesahuje obrys o 3 mm) – odsune se ven za konec osy
+    const k = Math.abs(ax) > Math.abs(ay) ? 0 : 1;
+    const mid = k ? parent.py + (parent.h * parent.s) / 2 : parent.px + (parent.w * parent.s) / 2;
+    const push = Math.abs((k ? lp[1] - 1.8 : lp[0]) - mid) < 3 ? 2.8 : 0;
+    texts.push({ x: lp[0] + out[0] * push, y: lp[1] + out[1] * push, s: "A", size: 5, anchor: "middle", bold: true, layer: "text" });
   }
 }
 

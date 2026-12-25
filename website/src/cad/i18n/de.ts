@@ -7900,7 +7900,6 @@ export const DE: Record<string, string> = {
  "Otočení (od začátku, ±)": "Drehung (ab Anfang, ±)",
  "otočení {0}°": "Drehung {0}°",
  "otočení / posun celého tělesa (prvek Přesun): střed otočení = počátek, výchozí osa Z; úhel i 90°, 1,5 rad; záporný úhel = opačný smysl; „otoč o 90“, „kolem osy X“ (vlna 25)": "ganzen Körper drehen / verschieben (Element Verschieben): Drehzentrum = Ursprung, Standardachse Z; Winkel auch als 90°, 1,5 rad; negativer Winkel = Gegensinn; „verdrehen um 90“, „um die Achse X“ (Welle 25)",
- "otočení 0|90|180|270": "drehung 0|90|180|270",
  "Otočení hlavního pohledu": "Drehung der Hauptansicht",
  "otočení hlavního pohledu: 0, 90, 180 nebo 270 (°)": "Drehung der Hauptansicht: 0, 90, 180 oder 270 (°)",
  "Otočení kolem {0}": "Drehung um {0}",

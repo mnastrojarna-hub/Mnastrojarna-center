@@ -13,7 +13,7 @@ import type { GCyl, PartGeom } from "../drawing-dims-geom";
 import type { PlaneName, Vec3 } from "../types";
 
 export type ViewPlan = { views: ViewKey[]; rotation: ViewRotation; section: DrawingOptions["section"]; sectionIn?: ViewKey };
-export type PartKind = "turned" | "prismatic";
+export type PartKind = "turned" | "prismatic" | "assembly";
 export type Plans = { kind: PartKind; /** od nejúspornějšího */ list: ViewPlan[]; /** hlavní rozměr dílu [mm] */ size: number };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -102,4 +102,17 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const plan = (views: ViewKey[]): ViewPlan => ({ views, rotation, section: section && views.includes(second) ? section : null, ...(section && views.includes(second) ? { sectionIn: second } : {}) });
   const third = keys.find((q) => q !== along && q !== second)!;
   return { kind: "prismatic", size, list: [plan([second, along]), plan([second, third]), plan([second, along, third])] };
+}
+
+/**
+ * Sestava: nárys v řezu středem (je vidět, jak díly do sebe zapadají) a půdorys; sestava se neotáčí – kreslí se v pracovní
+ * poloze. `views` = přední a horní pohled spočítaného listu (z nich obálka sestavy).
+ */
+export function planAssembly(views: readonly { key: string; x0: number; y0: number; w: number; h: number }[]): Plans {
+  const f = views.find((v) => v.key === "front");
+  const t = views.find((v) => v.key === "top");
+  const size = Math.max(f?.w ?? 0, f?.h ?? 0, t?.h ?? 0);
+  const section = t ? sectionAt("XZ", r3(-(t.y0 + t.h / 2))) : null;
+  const cut: ViewPlan = { views: ["front", "top"], rotation: 0, section, ...(section ? { sectionIn: "front" as const } : {}) };
+  return { kind: "assembly", size, list: [cut, { views: ["front", "top"], rotation: 0, section: null }] };
 }
