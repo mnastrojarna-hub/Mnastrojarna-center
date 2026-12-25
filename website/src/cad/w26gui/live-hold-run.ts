@@ -7,9 +7,9 @@ import type { LiveStore } from "../live/php";
 import type { LiveTransport } from "../live/transport";
 import { internBlobs } from "../blobs";
 import { LiveHolder } from "./live-holder";
-import { ensureLiveDir, holderAlive, readState, readWorkspace, takeBox, writeJson, writeState, type LiveCmdFile } from "./live-dir";
+import { ensureLiveDir, holderAlive, readState, readWorkspace, nextBox, writeJson, writeState, type LiveCmdFile } from "./live-dir";
 
-export type HoldOpts = { dir: string; transport: () => LiveTransport; store?: LiveStore; /** konec po tolika hodinách bez práce i sledujících */ idleHours: number; stop?: () => boolean; pollMs?: number; log?(m: string): void; flushMs?: number };
+export type HoldOpts = { dir: string; transport: () => LiveTransport; store?: LiveStore; /** konec po tolika hodinách bez práce i sledujících */ idleHours: number; stop?: () => boolean; pollMs?: number; /** rozestup kroků pro sledující */ stepMs?: number; log?(m: string): void; flushMs?: number };
 
 export async function holdLoop(o: HoldOpts): Promise<number> {
   const { dir } = o;
@@ -72,22 +72,24 @@ export async function holdLoop(o: HoldOpts): Promise<number> {
     persist();
     beat();
     let lastSave = Date.now();
-    let beatAt = 0;
     for (;;) {
-      const box = takeBox(dir);
-      if (box.msgs.length) {
+      // krok za krokem: kdo sleduje, vidí model vznikat, ne až výsledek (příkazy běží rychleji než oko). Rozestup se zkracuje,
+      // když je kroků hodně – celý běh se přehraje nejdéle za pár sekund; bez sledujících bez čekání
+      const box = nextBox(dir);
+      if (box) {
         h.activeAt = Date.now();
-        if (h.apply(box.msgs)) await h.flush();
+        const sent = !!box.msg && h.apply([box.msg]);
+        if (sent) await h.flush();
         persist(); // nejdřív zapsat stav, teprve potom potvrdit – pád mezi tím nic neztratí
         box.drop();
-        beat();
-        beatAt = Date.now();
+        if (sent && box.left && h.status().peers.length) await sleep(Math.min(o.stepMs ?? 350, 4000 / box.left));
+        if (!box.left) beat();
+        continue;
       }
       if (Date.now() - lastSave > 400) {
         persist();
         lastSave = Date.now();
       }
-      if (Date.now() - beatAt > 1000) beatAt = Date.now();
       if (fs.existsSync(cmdFile)) {
         const c = JSON.parse(fs.readFileSync(cmdFile, "utf8")) as LiveCmdFile;
         fs.rmSync(cmdFile, { force: true });

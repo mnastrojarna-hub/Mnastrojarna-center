@@ -5,7 +5,7 @@
  * z úložiště svého webu, dešifruje a vrátí plnohodnotný dokument (model, sestava, výkresy, zakázka).
  */
 import { tr } from "../i18n";
-import { liveCodeFrom } from "../live/link";
+import { isLiveUrl, stripQuotes as strip } from "./live-url";
 import { openErrorText, openShareLink, parseShareInput, shareCodeProblem } from "../share";
 import { isFileLink } from "../share-file-verify";
 import { storeForLink } from "../share-verify";
@@ -14,9 +14,6 @@ import { decodeQrImage } from "./qr-image";
 import { imageKind, imagePixels } from "./image-file";
 
 const PASS = /^(.*?)\s+(?:heslo|password|passwort|kennwort)\s+(.+)$/is;
-const strip = (s: string) => s.trim().replace(/^["„“]|["“”]$/g, "").trim();
-/** živý odkaz (`…/l#KÓD`, `…#l=KÓD`) – otevírá se připojením, ne jako dokument */
-export const isLiveUrl = (t: string): boolean => /\/l\/?#|#l=/.test(t) && !!liveCodeFrom(strip(t));
 /** text, který je odkazem (ne názvem souboru): adresa s částí za #, nebo samotný desetimístný kód bez přípony */
 export function looksLikeLink(name: string): boolean {
   const t = strip(PASS.exec(name)?.[1] ?? name);

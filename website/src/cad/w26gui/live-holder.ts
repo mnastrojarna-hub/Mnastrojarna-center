@@ -6,10 +6,9 @@
  * nepřepíše (dřívější `run --live <odkaz>` posílal celý dokument a souběžnou změnu kolegy vracel).
  */
 import { blobOf, blobRefsIn, embedBlobs, internBlobs, putBlobAs } from "../blobs";
-import { LIVE_PROTOCOL } from "../live/config";
 import { liveCodeFrom, liveUrl } from "../live/link";
 import type { LiveStore } from "../live/php";
-import { LiveJoinError, LiveSession } from "../live/session";
+import { LiveJoinError, LiveSession, liveTextTag } from "../live/session";
 import type { LiveTransport } from "../live/transport";
 import { isWorkspace, rebaseDoc, type LiveWorkspace, type WsTab } from "../live/workspace";
 import { emptyDoc, uid, type CadDoc } from "../types";
@@ -55,7 +54,7 @@ export class LiveHolder {
   }
   private opts() {
     this.tr = this.io.transport();
-    return { transport: this.tr, ...(this.io.store ? { store: this.io.store } : {}), name: this.state.name, ver: `${LIVE_PROTOCOL}:${process.env.NEXT_PUBLIC_CAD_BUILD ?? ""}`, blobs, flushMs: this.io.flushMs ?? 60, ...(this.io.joinTimeoutMs ? { joinTimeoutMs: this.io.joinTimeoutMs } : {}) };
+    return { transport: this.tr, ...(this.io.store ? { store: this.io.store } : {}), name: this.state.name, ver: "", blobs, flushMs: this.io.flushMs ?? 60, ...(this.io.joinTimeoutMs ? { joinTimeoutMs: this.io.joinTimeoutMs } : {}) };
   }
   private ws(): LiveWorkspace {
     const w = this.s?.workspace();
@@ -77,8 +76,8 @@ export class LiveHolder {
         s.setLocal(initial?.tabs.length ? initial : { tabs: [waiting] });
         await s.flush();
       }
-      // `panel: agent` = relaci vede agent: nahlížející aplikace přepíná záložku za ním (use-live.ts)
-      s.setEph({ panel: "agent", tab: this.ws().tabs[0]?.id });
+      // agent vede: nově příchozí ho sleduje – aplikace za ním přepíná záložku (vlastní pohled sledování ukončí jako jindy)
+      s.setEph({ lead: true, tab: this.ws().tabs[0]?.id });
       const now = Date.now();
       const valid = (role: "view" | "edit") => s.invites().find((i) => i.role === role && !i.revoked && i.exp > now);
       for (const role of ["view", "edit"] as const) {
@@ -96,7 +95,7 @@ export class LiveHolder {
       const t0 = Date.now();
       while (!(s.hasState && isWorkspace(s.workspace())) && Date.now() - t0 < 15_000 && !s.ended) await new Promise((r) => setTimeout(r, 40));
       if (!(s.hasState && isWorkspace(s.workspace()))) throw new Error("live: společný stav relace nedorazil");
-      s.setEph({ panel: "agent", tab: this.pick()?.id });
+      s.setEph({ tab: this.pick()?.id });
     }
     this.save();
     this.publishWorkspace();
@@ -194,7 +193,7 @@ export class LiveHolder {
   /** odeslané změny ještě neodešly (výpadek) */
   status(): HoldState {
     const s = this.s;
-    return { pid: process.pid, at: Date.now(), conn: s ? s.state : "starting", ready: !!s && !this.error, me: this.state.name, role: s?.role ?? "", peers: (s?.peers() ?? []).filter((p) => !p.me).map((p) => ({ name: p.name, role: p.role })), sent: this.sent, ...(this.error ? { error: this.error } : {}) };
+    return { pid: process.pid, at: Date.now(), conn: s ? s.state : "starting", ready: !!s && !this.error, me: this.state.name, role: s?.role ?? "", peers: (s?.peers() ?? []).filter((p) => !p.me).map((p) => ({ name: p.name, role: p.role })), sent: this.sent, ...(s && !s.isOwner ? { tag: liveTextTag(s) } : {}), ...(this.error ? { error: this.error } : {}) };
   }
   /** ukončí relaci pro všechny (own) / odejde (join) */
   async end() {

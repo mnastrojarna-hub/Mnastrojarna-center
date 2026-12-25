@@ -43,7 +43,7 @@ export type LiveState = {
   open?: string;
   ended?: string;
 };
-export type HoldState = { pid: number; at: number; conn: LiveConnState | "starting"; ready: boolean; me: string; role: string; peers: { name: string; role: string }[]; sent: number; error?: string; reason?: string };
+export type HoldState = { pid: number; at: number; conn: LiveConnState | "starting"; ready: boolean; me: string; role: string; peers: { name: string; role: string }[]; sent: number; /** přípona textových id entit skici (OPP-2) */ tag?: string; error?: string; reason?: string };
 export type BoxMsg = { run: string; seq: number; key: string; title: string; kind: WsTab["kind"]; doc: CadDoc; /** join: dokument, který běh otevřel */ base?: CadDoc; tab?: string };
 export type LiveCmdFile = { do: "end" | "stop"; at: number };
 export type WorkspaceFile = { at: number; active: string | null; tabs: WsTab[] };
@@ -105,17 +105,11 @@ export function boxFiles(dir: string, run?: string): string[] {
     return [];
   }
 }
-/** vyzvedne zprávy běhů: z každého běhu a dokumentu jen nejnovější; `drop` = potvrzení (smazání) po odeslání */
-export function takeBox(dir: string): { msgs: BoxMsg[]; drop(): void } {
+/** nejstarší nevyřízená zpráva běhů (poškozená = zahodí se); `drop` = potvrzení (smazání) po odeslání */
+export function nextBox(dir: string): { msg: BoxMsg | null; left: number; drop(): void } | null {
   const files = boxFiles(dir);
-  const last = new Map<string, BoxMsg>();
-  for (const f of files) {
-    const m = read<BoxMsg>(path.join(dir, "box", f));
-    if (m?.doc) {
-      const k = `${m.run}|${m.key}`;
-      last.delete(k);
-      last.set(k, m);
-    }
-  }
-  return { msgs: [...last.values()], drop: () => files.forEach((f) => fs.rmSync(path.join(dir, "box", f), { force: true })) };
+  if (!files.length) return null;
+  const f = path.join(dir, "box", files[0]);
+  const m = read<BoxMsg>(f);
+  return { msg: m?.doc ? m : null, left: files.length - 1, drop: () => fs.rmSync(f, { force: true }) };
 }

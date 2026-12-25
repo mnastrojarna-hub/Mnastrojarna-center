@@ -4,10 +4,11 @@
  *  - own: sleduje se všechno, na čem agent pracuje (nový díl, sestava, výkres, `--open`, `--resume`) bez dalšího zadání;
  *  - join: pracuje se na záložce relace člověka (otevře se její aktuální stav), zpět jde jen změna.
  */
-import { embedBlobs, internBlobs } from "../blobs";
+import { docDataBytes, embedBlobs, internBlobs } from "../blobs";
 import { isEmptyDoc } from "../engine/files";
 import type { MemoryWorkspace } from "../engine/memory-workspace";
 import type { ReportBuilder } from "../engine/protocol";
+import { setTextIdTag } from "../agent-sketch";
 import { tr } from "../i18n";
 import type { WsTab } from "../live/workspace";
 import { uid, type CadDoc } from "../types";
@@ -50,15 +51,24 @@ export async function liveBoxAttach(req: LiveBoxRequest, ws: MemoryWorkspace, rb
     last.set(key, JSON.stringify(ws.docOf(key)));
   }
   const h = holderAlive(req.dir);
+  if (mine && h?.tag) setTextIdTag(() => h.tag!); // entity skici přidané agentem se nesmí potkat s entitami člověka
   const who = (h?.peers ?? []).map((p) => `${p.name}${p.role === "view" ? tr(" (nahlíží)") : ""}`).join(", ") || tr("zatím nikdo");
   rb.add({ line: null, level: "note", code: "live.joined", text: mine ? tr("živě: záložka „{0}“ relace člověka ({1}, {2}); v relaci: {3}", mine.title, view ? tr("jen nahlíží") : tr("upravuje"), connText(h?.conn ?? ""), who) : tr("živě: práci sleduje: {0} ({1})", who, connText(h?.conn ?? "")) });
   const before = new Map(ws.tabs().map((t) => [t.id, JSON.stringify(ws.docOf(t.id))] as const));
 
+  let bigAt = 0;
+  let done = false;
   const put = (key: string, doc: CadDoc): boolean => {
     const j = JSON.stringify(doc);
     if (last.get(key) === j) return false;
     last.set(key, j);
     if (view || (!mine && isEmptyDoc(doc))) return false;
+    // velký dokument (data importů) neposílat po každé operaci – průběžně nejvýš jednou za 0,5 s, poslední stav vždy
+    if (!done && j.length + docDataBytes(doc) > 1_000_000 && Date.now() - bigAt < 500) {
+      last.delete(key);
+      return false;
+    }
+    bigAt = Date.now();
     putBox(req.dir, { run, seq: ++seq, key, title: doc.name, kind: kindOf(doc), doc: embedBlobs(doc) as CadDoc, ...(mine ? { tab: mine.tab, base: embedBlobs(mine.base) as CadDoc } : {}) });
     sent++;
     return true;
@@ -80,9 +90,12 @@ export async function liveBoxAttach(req: LiveBoxRequest, ws: MemoryWorkspace, rb
       return any;
     },
     async finish() {
+      if (mine) setTextIdTag(null);
+      done = true;
       live.sync();
       const t0 = Date.now();
-      while (boxFiles(req.dir, run).length && Date.now() - t0 < (o.ackMs ?? 5000) && holderAlive(req.dir)) await sleep(40);
+      // na přehrání kroků sledujícím běh nečeká (drží ho držitel); krátce jen kvůli potvrzení a výpadku
+      while (boxFiles(req.dir, run).length && Date.now() - t0 < (o.ackMs ?? 700) && holderAlive(req.dir)) await sleep(40);
       const wait = boxFiles(req.dir, run).length > 0;
       const n = holderAlive(req.dir);
       if (mine) {
@@ -95,7 +108,7 @@ export async function liveBoxAttach(req: LiveBoxRequest, ws: MemoryWorkspace, rb
         code: "live.left",
         text: view
           ? tr("živě: jen nahlížel(a), nic se neposlalo")
-          : wait || (n && n.conn !== "online" && n.conn !== "limited")
+          : (wait && !n?.ready) || (n && n.conn !== "online" && n.conn !== "limited")
             ? tr("živě: odloženo změn {0} – spojení se obnovuje, odejdou samy hned po něm (relace běží dál)", sent)
             : tr("živě: odesláno změn {0} (relace běží dál, sleduje {1})", sent, n?.peers.length ?? 0),
       });

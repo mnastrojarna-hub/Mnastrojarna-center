@@ -47,7 +47,7 @@ function folder() {
 }
 function hold(hub: MemoryHub, dir: string) {
   let stop = false;
-  const p = holdLoop({ dir, transport: () => hub.client("agent"), idleHours: 1, stop: () => stop, pollMs: 15, flushMs: 5 });
+  const p = holdLoop({ dir, transport: () => hub.client("agent"), idleHours: 1, stop: () => stop, pollMs: 15, flushMs: 5, stepMs: 30 });
   const end = async () => {
     stop = true;
     await p;

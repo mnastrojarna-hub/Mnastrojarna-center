@@ -9,8 +9,8 @@ import type { MemoryWorkspace } from "../engine/memory-workspace";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import { LiveAgent } from "../live/agent-live";
-import { liveConfig } from "../live/config";
-import { SupabaseTransport, type LiveTransport } from "../live/transport";
+import type { LiveTransport } from "../live/transport";
+import { cliStore, cliTransport } from "../w26gui/live-net";
 
 export type LiveRunRequest = { link: string; name: string; tab?: string };
 export type LiveRun = {
@@ -25,10 +25,11 @@ export type LiveRun = {
 
 /** připojí běh k živé relaci; chyba = výjimka s textem pro uživatele */
 export async function liveAttach(req: LiveRunRequest, ws: MemoryWorkspace, rb: ReportBuilder, o: { transport?: LiveTransport; syncMs?: number } = {}): Promise<LiveRun> {
-  const transport = o.transport ?? new SupabaseTransport(liveConfig());
+  const transport = o.transport ?? cliTransport(process.env); // vlna 26: i nouzový režim přes store.php webu
+  const store = o.transport ? undefined : cliStore(process.env);
   let agent: LiveAgent;
   try {
-    agent = await LiveAgent.connect(req.link, { transport, name: req.name || "Agent", ...(o.syncMs ? { syncMs: o.syncMs } : {}) });
+    agent = await LiveAgent.connect(req.link, { transport, ...(store ? { store } : {}), name: req.name || "Agent", ...(o.syncMs ? { syncMs: o.syncMs } : {}) });
   } catch (e) {
     transport.close();
     const r = (e as { reason?: string }).reason;
@@ -77,8 +78,9 @@ export async function liveAttach(req: LiveRunRequest, ws: MemoryWorkspace, rb: R
       if (!d) return false;
       const j = JSON.stringify(d);
       if (j === last) return false;
+      const base = JSON.parse(last) as CadDoc;
       last = j;
-      return agent.publish(tab.id, d);
+      return agent.publish(tab.id, d, base);
     },
     async finish() {
       run.sync();

@@ -191,6 +191,8 @@ import { ViewportBoundary, ViewportFallback } from "./viewport-fallback";
 import { Viewport, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
 // vlna 24 kolo 5 (K13): živý sdílený odkaz – relace, plovoucí panel, kurzory ostatních
 import { useLive } from "./live/use-live";
+import { isLiveUrl } from "@/cad/w26gui/live-url";
+import { liveCodeFrom } from "@/cad/live/link";
 import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
 import { LiveMarks, LivePings } from "./live/live-panel";
 import { LiveViewSel } from "./live/live-panel";
@@ -903,8 +905,16 @@ export function CadApp() {
   };
   const openShareEntryRef = useRef(openShareEntry);
   openShareEntryRef.current = openShareEntry;
+  const liveJoinRef = useRef<(code?: string | null) => void>(() => undefined);
   /** ručně zadaný kód nebo odkaz (úvodní obrazovka, dialog „Otevřít sdílený dokument“): null = otevřeno, jinak text chyby */
   const openShareInput = async (text: string): Promise<string | null> => {
+    // vlna 26 (M26-01): odkaz do živé relace patří do dialogu připojení, ne do uložených snímků
+    if (isLiveUrl(text)) {
+      setShareAsk(null);
+      setStartOpen(false);
+      liveJoinRef.current(liveCodeFrom(text));
+      return null;
+    }
     const parsed = parseShareInput(text);
     if (!parsed) return shareCodeProblem(text);
     const fail = await openParsedShare(parsed, shareInputHash(text));
@@ -3496,6 +3506,7 @@ export function CadApp() {
     openShare: () => openShare(),
     hasContent: (d) => docHasContent(d),
   });
+  liveJoinRef.current = liveCtl.askJoin;
   const { local: liveLocal, setTab: liveSetTab, cursor3d: liveCursor3d, status: liveStatus } = liveCtl;
   useEffect(() => liveLocal(), [hist.present, docTabs, tabId, liveLocal]);
   useEffect(() => liveSetTab(tabId), [tabId, liveSetTab, liveStatus]);
@@ -4545,6 +4556,8 @@ export function CadApp() {
       { id: "p.pdf", label: tr("Příručka PDF – stáhnout"), group: "Program", icon: "drawing", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
       { id: "p.share", label: tr("Sdílet odkazem (WhatsApp, e-mail, Teams…)"), group: "Program", icon: "share", run: () => openShare() },
       { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "share", run: () => setShareAsk({ value: "" }) },
+      { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "share", run: () => void liveCtl.start() },
+      { id: "p.livejoin", label: tr("Připojit se k živé relaci – kód, odkaz nebo obrázek QR"), group: "Program", icon: "share", run: () => liveCtl.askJoin() },
       { id: "p.agent", label: tr("Textové příkazy – pro AI agenty a automatizaci"), group: "Program", icon: "palette", kbd: "Ctrl+Shift+K", run: () => setAgentOpen(true) },
       { id: "p.hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), group: "Program", icon: "filterSel", kbd: "Ctrl+Shift+L", run: () => setHintsOn((v) => !v) },
       { id: "p.rfq", label: tr("Poptat výrobu (STEP + e-mail)"), group: "Program", icon: "export", run: toRfq },
@@ -4816,6 +4829,8 @@ export function CadApp() {
                     { id: "saveAs", label: tr("Uložit jako…"), icon: "save", tone: "file", onClick: () => void saveProjectAs() },
                     { id: "share", label: tr("Sdílet odkazem…"), icon: "share", tone: "file", disabled: !docHasContent(doc), hint: tr("WhatsApp, e-mail, Teams – příjemce otevře díl v prohlížeči, platnost např. 10 dní"), onClick: () => openShare() },
                     { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "share", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
+                    { id: "live-start", label: liveStatus === "live" ? tr("Živá relace – odkaz a QR kód…") : tr("Živá relace – založit…"), icon: "share", tone: "file", hint: tr("Kolega nebo AI agent vidí model živě a může upravovat s vámi; dostanete odkaz a QR kód"), onClick: () => void liveCtl.start() },
+                    { id: "live-join", label: tr("Připojit se k živé relaci…"), icon: "share", tone: "file", disabled: liveStatus === "live", hint: tr("Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě"), onClick: () => liveCtl.askJoin() },
                     { divider: true, label: tr("Export 3D") },
                     ...exportEntries,
                     { divider: true, label: tr("Výkres") },
@@ -5547,7 +5562,7 @@ export function CadApp() {
         {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <LivePanel ctl={liveCtl} onFlash={flash} />
-        <LiveJoinDialog ctl={liveCtl} />
+        <LiveJoinDialog ctl={liveCtl} onFlash={flash} />
         <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         <LiveMarks ctl={liveCtl} tabId={tabId} />
         <LiveViewSel ctl={liveCtl} tabId={tabId} target={() => vp.current} />
