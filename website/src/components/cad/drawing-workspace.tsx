@@ -28,6 +28,7 @@ import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
 import { candLabel, pickCandidates, snapToOutline } from "@/cad/drawing-pick";
 import { ReferencePanel } from "./reference-panel";
+import { JobLinks } from "./w26menu/job-links"; // vlna 26 (AU26-06): zdroje kót, ověření výstupu, předání
 import { refSource, refState } from "@/cad/reference/gate";
 import { DimRulesBlock } from "./dim-rules-block";
 import { patchAnn, shortId } from "@/cad/drawing-marks";
@@ -774,7 +775,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12), prvky, které se nepostavily
     // (kolo 6, R4O1-17) – stav výstupu „pracovní“; značky svarů sestavy: pravidla dat + dotyk komponent spoje v jádře (vlna 24,
     // kolo 6 – R4O2-5, R4O2-6); zastaralé kopie dílů v sestavě (údaje z vložení) – jako textová cesta (int3)
-    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, { extras: { ...(failed?.length ? { failed } : {}), ...(open?.length ? { open } : {}) } }, { clearance: (req) => cad.clearance(req) })), ...(staleCopies ?? []).map((c) => c.why)];
+    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, { extras: { ...(failed?.length ? { failed } : {}), ...(open?.length ? { open } : {}) } }, { clearance: (req) => cad.clearance(req), sheets: exportedIds() })), ...(staleCopies ?? []).map((c) => c.why)];
     // štítek původu (vlna 25, 4a.3): dokument se zakázkou nebo importem – razítko NATIVNÍ / S IMPORTEM / NEOVĚŘENO
     const origin = (await import("@/cad/engine/provenance-replay")).exportOriginFor(doc);
     const r = await gateOutput(list, f, (ss) => (!exportAll || f === "csv" ? drawingFile(ss[0].out, f, fo) : drawingFileSheets([...ss], f, fo)), { agent: false, extra: [...tol, ...docOpen], ...(bom?.length ? { bomRows: bom.length } : {}), ...(origin ? { origin } : {}) });
@@ -1618,6 +1619,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                   {refOpen ? tr("Skrýt kontrolu podle předlohy") : refSource(doc) && !refState(doc).ok ? tr("Kontrola podle předlohy – pracovní, neověřeno") : tr("Kontrola podle předlohy")}
                 </button>
               )}
+              {onRunText && <JobLinks />}
               {refOpen && onRunText && (
                 <ReferencePanel
                   doc={doc}

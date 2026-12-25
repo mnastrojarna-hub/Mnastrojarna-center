@@ -14,7 +14,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  */
 
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
-const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Strojmetal a.s. (splatnost 30 dní)
+const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Fiktometal a.s. (splatnost 30 dní)
 const MAIL_TO = `e2e-doklady-${Date.now()}@local.test`;
 const COUNTERS = ["Z", "NAB", "DL", "FV"];
 

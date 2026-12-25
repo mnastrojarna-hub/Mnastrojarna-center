@@ -43,9 +43,9 @@ describe("Zanést fakturu — jen PDF / obrázek", () => {
       .toEqual([{ rate: 21, base: 1000, vat: 210 }]);
   });
   it("věty výsledku", () => {
-    const head = { supplierName: "Hrubý s.r.o.", number: "FA-1", amount: 38115, currency: "CZK", dueDate: "2026-11-14", documentType: "faktura" as const };
+    const head = { supplierName: "Cvičný s.r.o.", number: "FA-1", amount: 38115, currency: "CZK", dueDate: "2026-11-14", documentType: "faktura" as const };
     expect(recordResultMessage({ ok: true, kind: "recorded", aiFilled: true, head }, FMT))
-      .toBe("Faktura zapsána ✓ — Hrubý s.r.o., č. FA-1, částka 38115 CZK, splatnost 14. 11. 2026");
+      .toBe("Faktura zapsána ✓ — Cvičný s.r.o., č. FA-1, částka 38115 CZK, splatnost 14. 11. 2026");
     expect(recordResultMessage({ ok: true, kind: "recorded", aiFilled: false, head }, FMT)).toBe("Faktura zapsána ✓ — údaje doplní účetní.");
     expect(recordResultMessage({ ok: true, kind: "duplicate", recordedAt: "2026-10-30T08:00:00Z", recordedBy: "Jan", head }, FMT))
       .toBe("Tahle faktura už je zapsaná (30. 10. 2026, Jan).");

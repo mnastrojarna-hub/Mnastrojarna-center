@@ -47,7 +47,7 @@ export type CompPatch = {
   /** přezdívka instance („“ = zrušit) */
   alias?: string;
   /** druh položky kusovníku a údaje normálie / nákupu (bom-model.ts); `kind: null` = zpět na výchozí druh */
-  supply?: { kind?: SupplyKind | null; catalog?: string; vendor?: string; size?: string; grade?: string };
+  supply?: { kind?: SupplyKind | null; catalog?: string; vendor?: string; size?: string; grade?: string; rev?: string; link?: string };
 };
 export type AsmCmd =
   | { k: "list" }
@@ -224,6 +224,9 @@ const O = {
   vendor: W("výrobce", "dodavatel", "vendor", "manufacturer", "supplier", "hersteller", "lieferant"),
   size: W("rozměr", "size", "größe", "groesse", "abmessung"),
   grade: W("třída", "class", "grade", "klasse", "festigkeitsklasse"),
+  // vlna 26 N22-12: revize modelu dodavatele a odkaz na něj
+  supplyRev: W("revize", "revision"),
+  supplyLink: W("odkaz", "link", "url", "verweis"),
   /** `sestava obnovit … údaje` – jen vlastnosti do kusovníku */
   metaOnly: W("údaje", "vlastnosti", "props", "properties", "meta", "daten", "eigenschaften"),
   spacing: W("rozteč", "krok", "spacing", "pitch", "step", "abstand", "teilung"),
@@ -818,6 +821,11 @@ function parseComp(c: Cur): AsmCmd {
       const t = c.peek();
       const v = t && t.q && !t.t.trim() ? (c.i++, "") : c.str(key === "catalog" ? tr("katalog") : key === "vendor" ? tr("výrobce") : key === "size" ? tr("rozměr") : tr("třída"));
       p.supply = { ...(p.supply ?? {}), [key]: v };
+    } else if (p.supply && (c.is(O.supplyRev) || c.is(O.supplyLink))) {
+      const key = c.is(O.supplyRev) ? "rev" : "link";
+      c.i++;
+      const t = c.peek();
+      p.supply = { ...p.supply, [key]: t && t.q && !t.t.trim() ? (c.i++, "") : c.str(key === "rev" ? tr("revize") : tr("odkaz")) };
     } else if (c.is(O.alias) || c.is(O.as)) {
       c.i++;
       // `přezdívka ""` nebo `přezdívka` na konci řádku = zrušit

@@ -268,7 +268,7 @@ describe.skipIf(!hasOpenssl)("pošta — skutečný IMAP/POP3/SMTP server", () =
   }, 90_000);
 
   it("POP3: stahování, kterému došel čas, se NEzasekne — každý běh uloží aspoň jednu zprávu a schránka se dotáhne celá", async () => {
-    // 8. 12. (Šponer: od 26. 11. nepřišla žádná zpráva, na serveru jich bylo 270): dávka se nejdřív celá stáhla
+    // 8. 12. (Špejbl: od 26. 11. nepřišla žádná zpráva, na serveru jich bylo 270): dávka se nejdřív celá stáhla
     // a až pak ukládala; když stahování (velké přílohy) přetáhlo limit, neuložilo se NIC, stav se neposunul
     // a další běh začal znovu od začátku — navždy, bez chybové hlášky.
     const user = "dilna22@nastrojarstvi.test";

@@ -11,10 +11,10 @@ import type { JobDetail } from "./types";
 import { BATCH_TYPES, blankDraft } from "./capture-batch";
 
 const OUR = "04304080";
-const STROJ: ExtractedParty = { ...emptyParty(), name: "STROJMETAL, a. s.", ico: "45274649", contactPerson: "Ing. Dvořák" };
+const STROJ: ExtractedParty = { ...emptyParty(), name: "FIKTOMETAL, a. s.", ico: "99100649", contactPerson: "Ing. Dvořák" };
 // platné IČO (mod 11): IČO se špatným součtem je chyba čtení → u stejného výkresu jen dotaz, ne jiný zákazník
-const KOVO: ExtractedParty = { ...emptyParty(), name: "Kovo Plus s.r.o.", ico: "27654320" };
-const HRUBY: ExtractedParty = { ...emptyParty(), name: "Kovoobrábění Hrubý s.r.o.", ico: "25874411" };
+const KOVO: ExtractedParty = { ...emptyParty(), name: "Kovo Vzor s.r.o.", ico: "99101220" };
+const CVICNY: ExtractedParty = { ...emptyParty(), name: "Kovoobrábění Cvičný s.r.o.", ico: "99100711" };
 
 const item = (drawingNumber: string, over: Partial<ExtractedItem> = {}): ExtractedItem => ({
   drawingNumber, revision: "", name: `Díl ${drawingNumber}`, description: "", material: "", quantity: 10, unit: "ks", unitPrice: 0, deliveryDate: "", ...over,
@@ -43,7 +43,7 @@ const order = (over: Partial<ExtractedBusinessDoc> = {}) => bdoc({
 function job(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: "11111111-1111-4111-8111-111111111111", number: "Z-2026-031", title: "Zakázka", stage: "objednavka",
-    customer: { id: "c1", name: "Strojmetal a.s." }, supplier: null, items: [], quotes: [], files: [], events: [],
+    customer: { id: "c1", name: "Fiktometal a.s." }, supplier: null, items: [], quotes: [], files: [], events: [],
     customerOrderNumber: null, customerInquiryNumber: null, customerContact: null, customerContactEmail: null, customerContactPhone: null,
     inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null,
     value: null, supplierOrderNumber: null, invoiceNumber: null, deliveryNoteNumber: null,
@@ -98,8 +98,8 @@ describe("groupBatch", () => {
   });
 
   it("podobný název bez IČO → stejná skupina, jen info (bez blokujícího dotazu); rozdělit jde jedním ťuknutím", () => {
-    const a = rd("objednavka_zakaznik", { doc: order({ customer: { ...emptyParty(), name: "Strojmetal Kladno a.s." } }) });
-    const b = rd("faktura_my", { doc: bdoc({ docKind: "faktura", issuer: "my", documentNumber: "FV-1", customer: { ...emptyParty(), name: "Strojmetal Praha s.r.o." } }) });
+    const a = rd("objednavka_zakaznik", { doc: order({ customer: { ...emptyParty(), name: "Fiktometal Kladno a.s." } }) });
+    const b = rd("faktura_my", { doc: bdoc({ docKind: "faktura", issuer: "my", documentNumber: "FV-1", customer: { ...emptyParty(), name: "Fiktometal Praha s.r.o." } }) });
     const r = groupBatch({ docs: [a, b], ourIco: OUR });
     expect(r.groups).toHaveLength(1);
     expect(r.warnings.some((x) => x.severity === "block")).toBe(false);
@@ -124,7 +124,7 @@ describe("groupBatch", () => {
     const b = rd("faktura_my", { doc: bdoc({ docKind: "faktura", issuer: "my", documentNumber: "FV-1", customer: KOVO }) });
     const r = groupBatch({ docs: [a, b], ourIco: OUR });
     expect(r.groups).toHaveLength(2);
-    expect(r.groups[1].autoReason).toMatch(/jiný zákazník — IČO 27654320/);
+    expect(r.groups[1].autoReason).toMatch(/jiný zákazník — IČO 99101220/);
     const merged = groupBatch({ docs: [a, b], ourIco: OUR, assign: { [b.id]: "g1" } });
     expect(merged.groups).toHaveLength(1);
     expect(merged.warnings.find((x) => x.code === "customer_conflict")).toMatchObject({ severity: "block" });
@@ -182,7 +182,7 @@ describe("groupBatch", () => {
   it("silná shoda DL dodavatele s jinou zakázkou → vlastní skupina s cílem a akcí zpět", () => {
     const o = rd("objednavka_zakaznik", { doc: order() });
     const dl = rd("dodaci_list_dodavatel", {
-      doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", documentNumber: "DL-55", supplier: HRUBY, customerOrderNumber: "OV-2026-014" }),
+      doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", documentNumber: "DL-55", supplier: CVICNY, customerOrderNumber: "OV-2026-014" }),
       strongMatch: { jobId: "22222222-2222-4222-8222-222222222222", jobNumber: "Z-2026-029", reason: "podle naší objednávky OV-2026-014", score: 92 },
     });
     const r = groupBatch({ docs: [o, dl], ourIco: OUR });
@@ -195,7 +195,7 @@ describe("groupBatch", () => {
   });
 
   it("jen dodavatelské doklady bez shody → skupina bez cíle (vybrat zakázku)", () => {
-    const dl = rd("dodaci_list_dodavatel", { doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: HRUBY }) });
+    const dl = rd("dodaci_list_dodavatel", { doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: CVICNY }) });
     const r = groupBatch({ docs: [dl], ourIco: OUR });
     expect(r.groups[0]).toMatchObject({ targetRequired: true, targetJobId: null });
     const fixed = groupBatch({ docs: [dl], ourIco: OUR, fixedJobId: "33333333-3333-4333-8333-333333333333" });
@@ -206,7 +206,7 @@ describe("groupBatch", () => {
     const a = rd("objednavka_zakaznik", { doc: order() });
     const b = rd("objednavka_zakaznik", { doc: order({ documentNumber: "PO-9", customerOrderNumber: "PO-9", customer: KOVO, items: [item("5500-01")] }) });
     const v = rd("vykres", { documentNumber: "5500-01" });
-    const q = rd("nabidka_dodavatel", { doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: HRUBY, items: [item("5500-01", { unitPrice: 100 })] }) });
+    const q = rd("nabidka_dodavatel", { doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: CVICNY, items: [item("5500-01", { unitPrice: 100 })] }) });
     const r = groupBatch({ docs: [a, b, v, q], ourIco: OUR });
     expect(r.groups.find((g) => g.docIds.includes(v.id))?.docIds).toContain(b.id);
     expect(r.groups.find((g) => g.docIds.includes(q.id))?.docIds).toContain(b.id);
@@ -215,7 +215,7 @@ describe("groupBatch", () => {
   it("nejednoznačný dodavatelský doklad → první skupina + upozornění", () => {
     const a = rd("objednavka_zakaznik", { doc: order() });
     const b = rd("objednavka_zakaznik", { doc: order({ documentNumber: "PO-9", customerOrderNumber: "PO-9", customer: KOVO, items: [] }) });
-    const f = rd("faktura_dodavatel", { doc: bdoc({ docKind: "faktura", issuer: "dodavatel", supplier: HRUBY }) });
+    const f = rd("faktura_dodavatel", { doc: bdoc({ docKind: "faktura", issuer: "dodavatel", supplier: CVICNY }) });
     const r = groupBatch({ docs: [a, b, f], ourIco: OUR });
     expect(r.groups[0].docIds).toContain(f.id);
     expect(r.warnings.find((w) => w.code === "group_uncertain")?.actions[0]).toMatchObject({ kind: "move_to_group", groupKey: "g2" });
@@ -245,7 +245,7 @@ describe("primární doklad a sloučení", () => {
 
   it("DL dodavatele bez čísla + objednávka zákazníka → žádné doplnění přes strany", () => {
     const o = rd("objednavka_zakaznik", { doc: order({ customerOrderNumber: "" , documentNumber: "" }) });
-    const dl = rd("dodaci_list_dodavatel", { doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: HRUBY, customerOrderNumber: "OV-2026-014" }) });
+    const dl = rd("dodaci_list_dodavatel", { doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: CVICNY, customerOrderNumber: "OV-2026-014" }) });
     const res = reconcile([o, dl]);
     expect(res.state.job.fields.customerOrderNumber ?? "").toBe("");
     expect(res.state.job.fields.supplierOrderNumber).toBe("OV-2026-014");
@@ -254,16 +254,16 @@ describe("primární doklad a sloučení", () => {
 
   it("nákupní náklady nikdy z nabídky dodavatele; z faktury dodavatele ano (jen s maržemi)", () => {
     const o = rd("objednavka_zakaznik", { doc: order() });
-    const q = rd("nabidka_dodavatel", { doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: HRUBY, totalWithoutVat: 500 }) });
+    const q = rd("nabidka_dodavatel", { doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: CVICNY, totalWithoutVat: 500 }) });
     expect(reconcile([o, q]).state.job.fields.purchaseCost ?? "").toBe("");
-    const f = rd("faktura_dodavatel", { doc: bdoc({ docKind: "faktura", issuer: "dodavatel", supplier: HRUBY, totalWithoutVat: 600 }) });
+    const f = rd("faktura_dodavatel", { doc: bdoc({ docKind: "faktura", issuer: "dodavatel", supplier: CVICNY, totalWithoutVat: 600 }) });
     expect(reconcile([o, q, f]).state.job.fields.purchaseCost).toBe("600");
     expect(reconcile([o, q, f], { margins: false }).state.job.fields.purchaseCost ?? "").toBe("");
   });
 
   it("výchozí výběr vítězné nabídky: jediná nabídka, zakázka bez vítěze, s maržemi", () => {
     const o = rd("objednavka_zakaznik", { doc: order() });
-    const q = rd("nabidka_dodavatel", { doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: HRUBY, items: [item("4711-02", { unitPrice: 100 })] }) });
+    const q = rd("nabidka_dodavatel", { doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: CVICNY, items: [item("4711-02", { unitPrice: 100 })] }) });
     const st = (r: ReturnType<typeof reconcile>) => r.docStates[q.id];
     const a = st(reconcile([o, q]));
     expect(a.kind === "business" && a.state.selectWinner).toBe(true);
@@ -333,10 +333,10 @@ describe("primární doklad a sloučení", () => {
   });
 
   it("zákazník: prázdné údaje doplní ostatní zákaznické doklady", () => {
-    const o = rd("objednavka_zakaznik", { doc: order({ customer: { ...emptyParty(), name: "STROJMETAL, a. s." } }) });
-    const f = rd("faktura_my", { doc: bdoc({ docKind: "faktura", issuer: "my", documentNumber: "FV-1", customer: { ...STROJ, email: "a@strojmetal.cz" } }) });
+    const o = rd("objednavka_zakaznik", { doc: order({ customer: { ...emptyParty(), name: "FIKTOMETAL, a. s." } }) });
+    const f = rd("faktura_my", { doc: bdoc({ docKind: "faktura", issuer: "my", documentNumber: "FV-1", customer: { ...STROJ, email: "a@fiktometal.test" } }) });
     const gd = groupDocOf([o, f], OUR);
-    expect(gd.doc.customer.ico).toBe("45274649");
+    expect(gd.doc.customer.ico).toBe("99100649");
     expect(gd.customerSources.ico?.label).toBe("z faktury FV-1");
   });
 
@@ -352,7 +352,7 @@ describe("primární doklad a sloučení", () => {
   it("proforma, dobropis a dílčí dodávka jen upozorní", () => {
     const o = rd("objednavka_zakaznik", { doc: order() });
     const p = rd("faktura_my", { flags: ["proforma"], doc: bdoc({ docKind: "faktura", issuer: "my", customer: STROJ }) });
-    const dl = rd("dodaci_list_dodavatel", { flags: ["partial"], doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: HRUBY }) });
+    const dl = rd("dodaci_list_dodavatel", { flags: ["partial"], doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: CVICNY }) });
     const res = reconcile([o, p, dl]);
     expect(res.warnings.map((w) => w.code)).toEqual(expect.arrayContaining(["proforma", "partial_delivery"]));
     expect(res.state.job.stage).toBe("objednavka");
@@ -377,11 +377,11 @@ function drawing(drawingNumber: string, revision: string) {
 
 describe("swapParties", () => {
   it("protistrana do slotu nového druhu, naše IČO nikdy", () => {
-    const d = bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: HRUBY, customer: { ...emptyParty(), name: "Mnástrojárna", ico: OUR } });
+    const d = bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: CVICNY, customer: { ...emptyParty(), name: "Mnástrojárna", ico: OUR } });
     const s = swapParties(d, OUR);
     expect(s.docKind).toBe("nabidka");
     expect(s.issuer).toBe("my");
-    expect(s.customer.name).toBe(HRUBY.name);
+    expect(s.customer.name).toBe(CVICNY.name);
     expect(s.supplier.name).toBe("");
     const back = swapParties(bdoc({ docKind: "nabidka", issuer: "my", customer: STROJ, supplier: { ...emptyParty(), ico: OUR, name: "My" } }), OUR);
     expect(back.issuer).toBe("dodavatel");
@@ -393,7 +393,7 @@ describe("swapParties", () => {
 describe("applyGroupFills", () => {
   it("doplní jen prázdná pole", () => {
     const o = rd("objednavka_zakaznik", { doc: order() });
-    const dl = rd("dodaci_list_dodavatel", { doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: HRUBY, customerOrderNumber: "OV-1" }) });
+    const dl = rd("dodaci_list_dodavatel", { doc: bdoc({ docKind: "dodaci_list", issuer: "dodavatel", supplier: CVICNY, customerOrderNumber: "OV-1" }) });
     const res = reconcile([o, dl]);
     const job0 = { ...res.state.job, fields: { ...res.state.job.fields, supplierOrderNumber: "" } };
     expect(applyGroupFills(job0, res.review).fields.supplierOrderNumber).toBe("OV-1");
@@ -407,7 +407,7 @@ const PAGES: BatchPage[] = ["p1", "p2", "p3"].map((id, i) => ({ id, fileId: `f${
 
 function baseState(): BatchApplyState {
   const o = rd("objednavka_zakaznik", { id: "d1", doc: order() });
-  const q = rd("nabidka_dodavatel", { id: "d2", doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: HRUBY, items: [item("4711-02", { unitPrice: 100 })] }) });
+  const q = rd("nabidka_dodavatel", { id: "d2", doc: bdoc({ docKind: "nabidka", issuer: "dodavatel", supplier: CVICNY, items: [item("4711-02", { unitPrice: 100 })] }) });
   const res = reconcile([o, q]);
   return {
     sort: {
@@ -568,11 +568,11 @@ describe("duplicita obchodního dokladu — stejný doklad, ne jen stejné čís
     expect(sameDocParty({ docKind: "faktura", issuer: "dodavatel", supplier: { ico: "1" } }, ourInvoice, STROJ)).toBe("no");
   });
   it("strana podle IČO, jinak podle názvu; bez údajů = jen upozornit", () => {
-    expect(sameDocParty({ docKind: "objednavka", issuer: "zakaznik", customer: { ico: "45 27 46 49" } }, order, STROJ)).toBe("yes");
+    expect(sameDocParty({ docKind: "objednavka", issuer: "zakaznik", customer: { ico: "99 10 06 49" } }, order, STROJ)).toBe("yes");
     expect(sameDocParty({ docKind: "objednavka", issuer: "zakaznik", customer: { ico: KOVO.ico } }, order, STROJ)).toBe("no");
-    expect(sameDocParty({ customer: { name: "Strojmetal a.s." } }, order, { ico: "", name: "STROJMETAL, a. s." })).toBe("yes");
-    expect(sameDocParty({ customer: { name: "Kovo Plus s.r.o." } }, order, { ico: "", name: "STROJMETAL, a. s." })).toBe("no");
-    expect(sameDocParty({ customer: { name: "STROJMETAL, a. s." } }, order, { ico: "", name: "STROJMETAL, a. s." })).toBe("yes");
+    expect(sameDocParty({ customer: { name: "Fiktometal a.s." } }, order, { ico: "", name: "FIKTOMETAL, a. s." })).toBe("yes");
+    expect(sameDocParty({ customer: { name: "Kovo Vzor s.r.o." } }, order, { ico: "", name: "FIKTOMETAL, a. s." })).toBe("no");
+    expect(sameDocParty({ customer: { name: "FIKTOMETAL, a. s." } }, order, { ico: "", name: "FIKTOMETAL, a. s." })).toBe("yes");
     expect(sameDocParty({ documentNumber: "1001" }, order, STROJ)).toBe("unknown");
     expect(sameDocParty(null, order, null)).toBe("unknown");
   });
@@ -580,21 +580,21 @@ describe("duplicita obchodního dokladu — stejný doklad, ne jen stejné čís
 
 // ── Text e-mailu jako doklad dávky (majitel 6. 11.) ──────────
 describe("text e-mailu jako doklad bez souboru", () => {
-  const STEEL: ExtractedParty = { ...emptyParty(), name: "STEELING, s.r.o.", ico: "08542311", dic: "CZ08542311", city: "Prostějov", zip: "796 01", email: "jan.cejka@steeling.cz", phone: "+420 777 248 197", contactPerson: "Jan Čejka" };
-  const mailDoc = (over: Partial<ExtractedBusinessDoc> = {}) => bdoc({ docKind: "poptavka", issuer: "zakaznik", customer: STEEL, requiredDeliveryDate: "2026-12-15", summary: "Poptávka – stud bolt M42", items: [item("SDF000637.4", { quantity: 20, name: "" })], ...over });
+  const STEEL: ExtractedParty = { ...emptyParty(), name: "VZORLING, s.r.o.", ico: "99101011", dic: "CZ99101011", city: "Prostějov", zip: "796 01", email: "jan.cmarek@vzorling.test", phone: "+420 677 555 197", contactPerson: "Jan Čmárek" };
+  const mailDoc = (over: Partial<ExtractedBusinessDoc> = {}) => bdoc({ docKind: "poptavka", issuer: "zakaznik", customer: STEEL, requiredDeliveryDate: "2026-12-15", summary: "Poptávka – stud bolt M42", items: [item("VZR900637.4", { quantity: 20, name: "" })], ...over });
   const mail = (over: Partial<ExtractedBusinessDoc> = {}) => rd("poptavka_zakaznik", { id: "mail", doc: mailDoc(over), source: "mail", aiUsed: false, bundleKey: "mail:1" });
-  const stud = () => rd("vykres", { extract: { kind: "drawing", drawing: { ...drawing("SDF000637.4", "A"), title: "Stud bolt M42" } }, aiUsed: true });
+  const stud = () => rd("vykres", { extract: { kind: "drawing", drawing: { ...drawing("VZR900637.4", "A"), title: "Stud bolt M42" } }, aiUsed: true });
 
   it("zakázka 098 (16. 11.): poptávka z e-mailu s 1 položkou z textu + 3 výkresy s počty → každý výkres svou položku s počtem", () => {
-    const ds = ["300799154", "300799155", "300799156"].map((n, i) =>
+    const ds = ["300999154", "300999155", "300999156"].map((n, i) =>
       rd("vykres", { extract: { kind: "drawing", drawing: { ...drawing(n, "A"), title: `Díl ${i + 1}`, quantity: 5 + i } }, aiUsed: true }));
-    const res = reconcile([mail({ items: [item("", { quantity: 1, name: "Obrábění dle výkresů FR30.224" })] }), ...ds]);
+    const res = reconcile([mail({ items: [item("", { quantity: 1, name: "Obrábění dle výkresů VZ90.224" })] }), ...ds]);
     for (const d of ds) {
       const st = res.docStates[d.id];
       expect(st.kind === "drawing" && st.state.link.mode).toBe("docItem");
     }
     const byNo = new Map(res.state.job.items.map((i) => [i.drawingNumber, i.quantity]));
-    expect([byNo.get("300799154"), byNo.get("300799155"), byNo.get("300799156")]).toEqual(["5", "6", "7"]);
+    expect([byNo.get("300999154"), byNo.get("300999155"), byNo.get("300999156")]).toEqual(["5", "6", "7"]);
     expect(res.warnings.some((w) => w.code === "unlinked_drawing")).toBe(false);
   });
 
@@ -609,27 +609,27 @@ describe("text e-mailu jako doklad bez souboru", () => {
     expect(job.targetKey).toBe("new");
     expect(job.stage).toBe("poptavka");
     expect(job.customer).toEqual({ mode: "new", party: STEEL });
-    expect(job.fields).toMatchObject({ customerContact: "Jan Čejka", customerContactEmail: "jan.cejka@steeling.cz", customerContactPhone: "+420 777 248 197", customerRequiredDate: "2026-12-15" });
+    expect(job.fields).toMatchObject({ customerContact: "Jan Čmárek", customerContactEmail: "jan.cmarek@vzorling.test", customerContactPhone: "+420 677 555 197", customerRequiredDate: "2026-12-15" });
     expect(res.review.fieldSources.customerContact?.label).toBe("z podpisu e-mailu");
     expect(res.review.fieldSources.customerRequiredDate?.label).toBe("z textu e-mailu");
-    expect(job.items.map((i) => [i.key, i.drawingNumber, i.quantity, i.name, i.revision])).toEqual([["ai-0", "SDF000637.4", "20", "Stud bolt M42", "A"]]);
+    expect(job.items.map((i) => [i.key, i.drawingNumber, i.quantity, i.name, i.revision])).toEqual([["ai-0", "VZR900637.4", "20", "Stud bolt M42", "A"]]);
     const st = res.docStates[v.id];
     expect(st.kind === "drawing" && st.state.link).toEqual({ mode: "docItem", itemKey: "ai-0" });
     expect(st.kind === "drawing" && st.state.quantity).toBe("20");
     const dr = res.docs[0];
     expect(dr.kind === "drawing" && dr.sources?.quantity).toBe("z textu e-mailu");
-    expect(res.state.job.fields.title).toBe("Stud bolt M42 SDF000637.4");
-    expect(res.state.jobDraftTitle).toBe("Stud bolt M42 SDF000637.4");
+    expect(res.state.job.fields.title).toBe("Stud bolt M42 VZR900637.4");
+    expect(res.state.jobDraftTitle).toBe("Stud bolt M42 VZR900637.4");
     expect(res.warnings.some((w) => w.code === "drawing_quantity_missing" || w.code === "unlinked_drawing")).toBe(false);
     expect(res.warnings.every((w) => !w.docIds.includes("mail"))).toBe(true);
   });
 
   it("e-mail bez počtu v textu: výkres založí viditelný řádek s prázdným počtem (doplň počet), zákazník odesílatele podle CRM", () => {
     const v = stud();
-    const m = rd("poptavka_zakaznik", { id: "mail", doc: mailDoc({ items: [] }), source: "mail", customerMatch: { id: "c1", name: "Steeling s.r.o.", reason: "odesílatel e-mailu", score: 95 } });
+    const m = rd("poptavka_zakaznik", { id: "mail", doc: mailDoc({ items: [] }), source: "mail", customerMatch: { id: "c1", name: "Vzorling s.r.o.", reason: "odesílatel e-mailu", score: 95 } });
     const res = reconcile([m, v]);
-    expect(res.state.job.customer).toEqual({ mode: "existing", id: "c1", name: "Steeling s.r.o.", reason: "odesílatel e-mailu" });
-    expect(res.state.job.items.map((i) => [i.key, i.drawingNumber, i.quantity])).toEqual([[`draw-${v.id}`, "SDF000637.4", ""]]);
+    expect(res.state.job.customer).toEqual({ mode: "existing", id: "c1", name: "Vzorling s.r.o.", reason: "odesílatel e-mailu" });
+    expect(res.state.job.items.map((i) => [i.key, i.drawingNumber, i.quantity])).toEqual([[`draw-${v.id}`, "VZR900637.4", ""]]);
     const st = res.docStates[v.id];
     expect(st.kind === "drawing" && st.state.link).toEqual({ mode: "docItem", itemKey: `draw-${v.id}` });
     expect(res.warnings.some((w) => w.code === "drawing_quantity_missing")).toBe(true);
@@ -637,14 +637,14 @@ describe("text e-mailu jako doklad bez souboru", () => {
 
   it("e-mail + přiložená objednávka: objednávka je primární (položky, počty), text e-mailu jen doplní kontakt a nehlásí druhou objednávku", () => {
     const o = rd("objednavka_zakaznik", { doc: order({ customer: { ...STROJ, contactPerson: "", phone: "" } }), bundleKey: "mail:1" });
-    const m = rd("objednavka_zakaznik", { id: "mail", doc: mailDoc({ docKind: "objednavka", customer: { ...emptyParty(), name: "Strojmetal", contactPerson: "Petra Nová", email: "petra@strojmetal.cz", phone: "777 123 456" }, items: [item("4711-02", { quantity: 99 })] }), source: "mail", bundleKey: "mail:1" });
+    const m = rd("objednavka_zakaznik", { id: "mail", doc: mailDoc({ docKind: "objednavka", customer: { ...emptyParty(), name: "Fiktometal", contactPerson: "Petra Nová", email: "petra@fiktometal.test", phone: "677 123 456" }, items: [item("4711-02", { quantity: 99 })] }), source: "mail", bundleKey: "mail:1" });
     const grouped = groupBatch({ docs: [m, o], ourIco: OUR });
     expect(grouped.groups).toHaveLength(1);
     expect(grouped.warnings.some((w) => w.code === "multiple_orders")).toBe(false);
     const res = reconcile([o, m], { group: grouped.groups[0] });
     expect(res.review.primaryDocId).toBe(o.id);
     expect(res.state.job.items.map((i) => [i.drawingNumber, i.quantity])).toEqual([["4711-02", "10"], ["4711-03", "10"]]);
-    expect(res.state.job.fields).toMatchObject({ customerOrderNumber: "PO-4471", customerContact: "Petra Nová", customerContactPhone: "777 123 456" });
+    expect(res.state.job.fields).toMatchObject({ customerOrderNumber: "PO-4471", customerContact: "Petra Nová", customerContactPhone: "677 123 456" });
     expect(res.review.fieldSources.customerContact?.label).toBe("z textu e-mailu");
     expect(res.state.docIds).toEqual([o.id]);
   });
@@ -679,27 +679,27 @@ describe("sharedItemWarnings — dva výkresy na jedné položce (OCR podobné �
     },
   });
   const opts = [
-    { link: { mode: "docItem" as const, itemKey: "ai-0" }, label: "Y832", drawingNumber: "A290-7904-Y832", revision: "" },
-    { link: { mode: "docItem" as const, itemKey: "ai-1" }, label: "Y823", drawingNumber: "A290-7904-Y823", revision: "" },
+    { link: { mode: "docItem" as const, itemKey: "ai-0" }, label: "Y832", drawingNumber: "X900-1234-Y832", revision: "" },
+    { link: { mode: "docItem" as const, itemKey: "ai-1" }, label: "Y823", drawingNumber: "X900-1234-Y823", revision: "" },
     { link: { mode: "add" as const }, label: "Založit", drawingNumber: "", revision: "" },
   ];
   const docs = [
-    { id: "d1", type: "vykres" as const, filename: "A290-7904-Y832.pdf", documentNumber: "A290-7904-Y832" },
-    { id: "d2", type: "vykres" as const, filename: "A290-7904-Y823.pdf", documentNumber: "A290-7904-Y832" },
+    { id: "d1", type: "vykres" as const, filename: "X900-1234-Y832.pdf", documentNumber: "X900-1234-Y832" },
+    { id: "d2", type: "vykres" as const, filename: "X900-1234-Y823.pdf", documentNumber: "X900-1234-Y832" },
   ];
 
   it("navrhne výkres podle názvu souboru → volná položka; „listy téhož výkresu“ jako druhá volba; nikdy neblokuje", () => {
-    const ws = sharedItemWarnings(docs, { d1: drawingSt("A290-7904-Y832", "ai-0"), d2: drawingSt("A290-7904-Y832", "ai-0") }, opts, { "docItem:ai-1": "4" }, "g1");
+    const ws = sharedItemWarnings(docs, { d1: drawingSt("X900-1234-Y832", "ai-0"), d2: drawingSt("X900-1234-Y832", "ai-0") }, opts, { "docItem:ai-1": "4" }, "g1");
     expect(ws).toHaveLength(1);
     expect(ws[0]).toMatchObject({ code: "drawing_item_shared", severity: "warn", docIds: ["d1", "d2"], groupKey: "g1" });
     expect(ws[0].actions).toEqual([
-      { kind: "link_item", docId: "d2", itemKey: "ai-1", value: "A290-7904-Y823", label: "„A290-7904-Y823.pdf“ je A290-7904-Y823 (4 ks)" },
+      { kind: "link_item", docId: "d2", itemKey: "ai-1", value: "X900-1234-Y823", label: "„X900-1234-Y823.pdf“ je X900-1234-Y823 (4 ks)" },
       { kind: "ack", label: "Jsou to listy téhož výkresu" },
     ]);
   });
 
   it("každý výkres na své položce / žádná volná položka → nic", () => {
-    expect(sharedItemWarnings(docs, { d1: drawingSt("A290-7904-Y832", "ai-0"), d2: drawingSt("A290-7904-Y823", "ai-1") }, opts, {}, "g1")).toEqual([]);
-    expect(sharedItemWarnings(docs, { d1: drawingSt("A290-7904-Y832", "ai-0"), d2: drawingSt("A290-7904-Y832", "ai-0") }, opts.slice(0, 1), {}, "g1")).toEqual([]);
+    expect(sharedItemWarnings(docs, { d1: drawingSt("X900-1234-Y832", "ai-0"), d2: drawingSt("X900-1234-Y823", "ai-1") }, opts, {}, "g1")).toEqual([]);
+    expect(sharedItemWarnings(docs, { d1: drawingSt("X900-1234-Y832", "ai-0"), d2: drawingSt("X900-1234-Y832", "ai-0") }, opts.slice(0, 1), {}, "g1")).toEqual([]);
   });
 });

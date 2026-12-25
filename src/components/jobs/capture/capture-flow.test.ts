@@ -19,7 +19,7 @@ const JOB = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 function existing(key = JOB): ReviewTarget {
   return buildExistingTarget({
     job: {
-      id: key, number: "Z-2026-101", stage: "poptavka", title: "Upínky", customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: null, ico: null },
+      id: key, number: "Z-2026-101", stage: "poptavka", title: "Upínky", customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: null, ico: null },
       customerOrderNumber: null, customerInquiryNumber: null, customerContact: null, customerContactEmail: null, customerContactPhone: null,
       inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null,
       value: null, items: [], supplier: null, supplierOrderNumber: null, invoiceNumber: null, deliveryNoteNumber: null,

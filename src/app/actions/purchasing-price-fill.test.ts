@@ -65,7 +65,7 @@ vi.mock("@/lib/data/purchasing", async (orig) => ({
   fetchPurchaseOrder: async () => ({
     id: PO, jobId: "55555555-5555-4555-8555-555555555555", number: "OV-2026-012", status: "odeslana", orderDate: "2026-10-20",
     requiredDate: "2026-11-20", confirmedDate: null, sentAt: "2026-10-21T10:00:00Z", fileId: null, currency: "CZK",
-    supplier: { id: "s1", name: "Frézy Novák s.r.o." },
+    supplier: { id: "s1", name: "Frézy Fikták s.r.o." },
     items: [
       { id: I1, position: 0, drawingNumber: "PR-1", name: "Příruba", quantity: 200, unit: "ks", unitPrice: null },
       { id: I2, position: 1, drawingNumber: "PR-2", name: "Pouzdro", quantity: 100, unit: "ks", unitPrice: null },

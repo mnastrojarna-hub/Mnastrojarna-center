@@ -67,7 +67,7 @@ async function phonePhoto(w = 4032, h = 3024): Promise<Uint8Array> {
     <rect x="30" y="30" width="${w - 60}" height="${h - 60}" fill="none" stroke="#000" stroke-width="6"/>
     <circle cx="${w * 0.35}" cy="${h * 0.45}" r="${h * 0.2}" fill="none" stroke="#000" stroke-width="6"/>
     <rect x="${w * 0.55}" y="${h * 0.72}" width="${w * 0.42}" height="${h * 0.24}" fill="none" stroke="#000" stroke-width="4"/>
-    <text x="${w * 0.57}" y="${h * 0.8}" font-family="DejaVu Sans" font-size="${h * 0.035}" font-weight="bold">Strojmetal a.s.</text>
+    <text x="${w * 0.57}" y="${h * 0.8}" font-family="DejaVu Sans" font-size="${h * 0.035}" font-weight="bold">Fiktometal a.s.</text>
     <text x="${w * 0.57}" y="${h * 0.9}" font-family="DejaVu Sans" font-size="${h * 0.03}">D-4711-02  1.4301</text></svg>`;
   return new Uint8Array(await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer());
 }
@@ -79,7 +79,7 @@ async function sixMegPdf(): Promise<Uint8Array> {
   const helv = await doc.embedFont(StandardFonts.Helvetica);
   const p = doc.addPage([1190.55, 841.89]);
   p.drawRectangle({ x: 20, y: 20, width: 1150, height: 800, borderColor: rgb(0, 0, 0), borderWidth: 1.2 });
-  p.drawText("STROJMETAL a.s.", { x: 700, y: 160, size: 12, font: helv });
+  p.drawText("FIKTOMETAL a.s.", { x: 700, y: 160, size: 12, font: helv });
   p.drawText("D-4711-02", { x: 760, y: 50, size: 14, font: helv });
   const noise = Buffer.alloc(1450 * 1450 * 3);
   for (let i = 0; i < noise.length; i++) noise[i] = (Math.random() * 256) | 0;
@@ -286,10 +286,10 @@ describe.skipIf(!LOCAL_ENABLED)("plné rozlišení a přímé nahrání ↔ lok�
   }, 240_000);
 
   it("„Poslat originál“: jednotlivé stažení i fronta odeslání — jen super admin, audit, bez původního názvu", async () => {
-    const p = `zakazky/${jobId}/${randomUUID()}-sestava-strojmetal.dwg`;
+    const p = `zakazky/${jobId}/${randomUUID()}-sestava-fiktometal.dwg`;
     await svc.storage.from("job-files").upload(p, new Uint8Array([0x41, 0x43, 0x31, 0x30, 0x33, 0x32]), { contentType: "application/octet-stream" });
     const { data: ins, error } = await svc.from("job_files").insert({
-      job_id: jobId, kind: "vykres", filename: "sestava-strojmetal.dwg", storage_path: p, origin: "email", issuer: "zakaznik", uploaded_by: salesId,
+      job_id: jobId, kind: "vykres", filename: "sestava-fiktometal.dwg", storage_path: p, origin: "email", issuer: "zakaznik", uploaded_by: salesId,
     }).select("id, anon_status").single();
     if (error) throw new Error(error.message);
     const dwg = (ins as { id: string; anon_status: string }).id;

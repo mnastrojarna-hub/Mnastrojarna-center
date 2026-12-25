@@ -11,6 +11,8 @@ import { cad } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import { liteCache, liteEnabled, setLiteEnabled } from "@/cad/w26vykon/lite-idb";
 import type { AsmComponent } from "@/cad/types";
+import { isCancelled } from "@/cad/kernel-client";
+import { reportGuiError } from "./gui-error-report";
 import type { RMenuEntry } from "./ribbon";
 
 const EMPTY: ReadonlySet<string> = new Set();
@@ -64,8 +66,10 @@ async function runExact(c: AsmComponent, flash: (t: string) => void) {
   try {
     const [r] = await loadExact(c);
     const bad = r?.result.status.find((s) => !s.ok);
+    if (bad) reportGuiError("open.exact-body", bad.error);
     flash(bad ? tr("Přesné těleso dílu „{0}“ se nepodařilo načíst: {1}", c.name, bad.error ?? "") : tr("Díl „{0}“ má přesné těleso.", c.name));
   } catch (e) {
+    if (!isCancelled(e)) reportGuiError("open.exact-body", e);
     flash((e as Error).message);
   }
 }

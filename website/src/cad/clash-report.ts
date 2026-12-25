@@ -345,7 +345,7 @@ export function ruleText(doc: CadDoc, r: ClashRule): string {
  */
 export type ClashStep = { i: number; t: number; motors: readonly number[]; clashes?: readonly MaybeClassified[]; place?: Record<string, Placement>; between?: [number, number]; status?: "stopped" | "invalid" };
 /** výsledek studie (MotionResult z cad/motion.ts); `sweep` / `between` = spojitost kontroly a kontakty mezi kroky (motion-clearance.ts) */
-export type ClashStudy = { steps: readonly ClashStep[]; collisionsChecked: boolean; sweep?: SweepInfo; between?: readonly BetweenHit[]; /** sledovaná vůle (motion-clearance.ts) – bez ní souhrn říká „vůle nekontrolována“ */ clearance?: unknown };
+export type ClashStudy = { steps: readonly ClashStep[]; collisionsChecked: boolean; /** N22-04 */ group?: { n: number; out: number }; sweep?: SweepInfo; between?: readonly BetweenHit[]; /** sledovaná vůle (motion-clearance.ts) – bez ní souhrn říká „vůle nekontrolována“ */ clearance?: unknown };
 /** kontakty mezi kroky jako mezipolohy s kolizemi (seřazené podle polohy) */
 export const betweenSteps = (res: ClashStudy): ClashStep[] => (res.between ?? []).map((h) => ({ i: h.pos, t: h.t, motors: h.motors, clashes: h.clashes, between: [h.k0, h.k1] as [number, number] }));
 
@@ -407,7 +407,7 @@ export function motionClashSummary(res: ClashStudy, d: CadDoc, o: { every?: numb
   const sampled = of < res.steps.length && o.every !== undefined;
   const sample = sampled ? tr(" kolize kontrolovány v {0} snímcích z {1} (každý {2}. a poslední) – hustotu určuje pohyb kroky N", of, res.steps.length, o.every) : null;
   // jak se kontrolovalo (vlna 22, bod 6): diskrétně v polohách × spojitě i mezi nimi × částečně – nikdy „ve všech krocích“ bez kvalifikace
-  const how = ` ${sweepLabel({ steps: res.steps, collisionsChecked: res.collisionsChecked, ...(res.sweep ? { sweep: res.sweep } : {}) } as never)}`;
+  const how = ` ${sweepLabel({ steps: res.steps, collisionsChecked: res.collisionsChecked, ...(res.sweep ? { sweep: res.sweep } : {}), ...(res.group ? { group: res.group } : {}) } as never)}`;
   const threadPairs = new Set<string>();
   const threadSteps: number[] = [];
   type G = { cls: ClashClass; na: string; nb: string; step: number; t: number; steps: Set<number>; pairs: Map<string, { la: string; lb: string }>; volume: number; at?: Vec3; rule?: string; between?: [number, number]; motors?: readonly number[] };
@@ -463,7 +463,7 @@ export function motionClashSummary(res: ClashStudy, d: CadDoc, o: { every?: numb
     ...(invalid ? { invalid } : {}),
     ...(quiet.touch.size ? { touch: quiet.touch.size } : {}),
     ...(quiet.work.size ? { work: quiet.work.size } : {}),
-    sweep: sweepKv({ steps: res.steps, collisionsChecked: res.collisionsChecked, ...(res.sweep ? { sweep: res.sweep } : {}) } as never),
+    sweep: sweepKv({ steps: res.steps, collisionsChecked: res.collisionsChecked, ...(res.sweep ? { sweep: res.sweep } : {}), ...(res.group ? { group: res.group } : {}) } as never),
     ...(betweenFaults ? { between: betweenFaults, firstBetween: firstBetween ?? 0 } : {}),
   };
   // „žádný průnik v N polohách“ + jak se kontrolovalo (dřív „Kolize: žádné ve všech krocích“ i při průchodu mezi kroky)

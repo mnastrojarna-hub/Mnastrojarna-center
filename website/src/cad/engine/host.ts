@@ -5,6 +5,7 @@
  * Zde jsou i implementace v paměti (`memoryFileSink`, `memoryFileSource`) – pro `mncad serve` (vstupy jen z `body.files`,
  * výstupy do paměti relace) a testy – a společné očištění názvů souborů (`safeFileName`), které používá i FileSink CLI.
  */
+import type { PairRecord } from "../w26pohyb/clash-opts";
 import type { ApiCmd } from "../agent-api";
 import type { MotionSignal } from "../asm-agent-kin";
 import { tr } from "../i18n";
@@ -66,6 +67,9 @@ export type UiHooks = {
   settings?(s: Settings): void;
 };
 
+/** výsledky dvojic (klíč = obsah dílů + vzájemná poloha) – po přerušeném běhu se počítá jen zbytek */
+export type PairStore = { load(): Record<string, PairRecord>; save(fresh: Record<string, PairRecord>): void };
+
 export type EngineHost = {
   kernel: KernelApi;
   files: FileSink;
@@ -93,6 +97,8 @@ export type EngineHost = {
   outScan?: () => { foreign: number; exts: string[]; files: string[] };
   /** kolo 18 (obejit, OB18-05): zakázka agenta ze značky v pracovní složce – `zakázka konec` / `začít` ve skriptu ji nesmí obejít */
   agentJob?: string;
+  /** vlna 26 (N22-03): uložené výsledky dvojic kolizí mezi běhy (CLI: soubor výstupní složky) */
+  pairs?: PairStore;
 };
 
 /* ───────────────────────── názvy souborů ───────────────────────── */

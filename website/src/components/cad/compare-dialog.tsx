@@ -16,6 +16,7 @@ import { apply3, mul3, type Mat3 } from "@/cad/assembly";
 import { fitPairs, fmtPt } from "@/cad/geo-pick";
 import { RefPickContext } from "./ref-field";
 import { alignText, compareReportCsv, compareReportText, regionHint, regionList, sideText, surfacesText, type NumberedRegion } from "@/cad/compare-report";
+import { attachLines, attachOk } from "@/cad/w26pohyb/supply-check";
 import { prepareImport } from "@/cad/formats/import";
 import { dataBytes } from "@/cad/blobs";
 import { cadLocale, getLang, tr } from "@/cad/i18n";
@@ -421,6 +422,13 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
                 <Stat k={tr("Největší odchylka + / −")} v={`+${nf(stats.maxOut, 3)} / ${nf(stats.maxIn, 3)} mm`} />
                 <Stat k={tr("V toleranci ±{0} mm", nf(tol, 3))} v={`${nf(100 * (stats.withinArea ?? stats.within), 1)} % ${tr("plochy")}`} data="within" />
               </>
+            )}
+            {res.attach && (
+              <div data-compare-attach={attachOk(res.attach, tol) ? "ok" : "bad"} className={cn("mt-1.5 rounded px-2 py-1 text-[11.5px] leading-snug", attachOk(res.attach, tol) ? "bg-[#eef7f1] text-[#2f7d4f]" : "bg-amber-50 text-[#8a5a00]")}>
+                {attachLines(res.attach, tol).map((l) => (
+                  <p key={l}>{l.trim()}</p>
+                ))}
+              </div>
             )}
             <p className="mt-1 text-[11px] leading-snug text-[#6b7785]">
               {tr("Zarovnání: {0}", alignText(res))} · {tr("výpočet {0} s", nf(res.ms.total / 1000, 1))}

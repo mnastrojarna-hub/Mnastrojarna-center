@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
---  Fronta ke schválení a nákupní ceny / marže bez super admina (9. 11.) — majitel: Dominik Šponer (zaměstnanec,
+--  Fronta ke schválení a nákupní ceny / marže bez super admina (9. 11.) — majitel: technolog (zaměstnanec,
 --  technolog) má sám vyřizovat frontu ke schválení (odchozí e-maily, objednávky dodavatelům v režimu „se schválením",
 --  návrhy stavu zakázky z pošty…), poptávat dodavatele, vidět nákupní ceny a marže a vyfakturovat / dokončit zakázku.
 --  Provize ostatních, nastavení, uživatele, mazání, poštu ostatních, Nacenění ani obchodní tok všech NE (proto ne
@@ -25,7 +25,7 @@
 --     na tabulkách s nákupními cenami — objednávky dodavatelům (+ položky), nabídky dodavatelů (+ položky), úhrady,
 --     cenové doklady zakázky (job_files + úložiště job-files mimo capture/, zámek neschválené nabídky platí dál) a
 --     citlivé změny z pošty. Jen čtení; zápisové politiky beze změny.
---  6) Jednorázově (značka sponer_queue_margins_v1): Šponer → can_resolve_queue, can_see_margins, can_rfq,
+--  6) Jednorázově (značka sponer_queue_margins_v1): technolog → can_resolve_queue, can_see_margins, can_rfq,
 --     can_change_stage = true (shoda jména / e-mailu jako 20261109100000, jen když je právě jeden; jinak NOTICE a
 --     nastaví se ve Správě uživatelů).
 --
@@ -154,7 +154,7 @@ create policy "job_files_bucket_read_margins" on storage.objects for select usin
   and public.is_margins_viewer()
   and not public.job_file_path_is_locked_quote(name));
 
--- ── 6) Šponer (jednorázově) ─────────────────────────────────
+-- ── 6) technolog (jednorázově) ─────────────────────────────────
 do $$
 declare
   v_new  boolean;
@@ -166,7 +166,7 @@ begin
   on conflict (key) do nothing
   returning true into v_new;
   if not coalesce(v_new, false) then
-    raise notice 'Šponer (fronta, marže): výchozí nastavení už proběhlo dřív — beze změny.';
+    raise notice 'technolog (fronta, marže): výchozí nastavení už proběhlo dřív — beze změny.';
     return;
   end if;
   select array_agg(p.id order by p.created_at), string_agg(coalesce(p.full_name, '') || ' <' || coalesce(p.email, '') || '>', ', ')
@@ -178,9 +178,9 @@ begin
        set can_resolve_queue = true, can_see_margins = true, can_rfq = true, can_change_stage = true
      where id = v_ids[1]
        and not (can_resolve_queue and can_see_margins and can_rfq and can_change_stage);
-    raise notice 'Šponer (fronta, marže): % — řeší frontu ke schválení, vidí nákupní ceny a marže, poptává dodavatele, mění stav zakázky.', v_rows;
+    raise notice 'technolog (fronta, marže): % — řeší frontu ke schválení, vidí nákupní ceny a marže, poptává dodavatele, mění stav zakázky.', v_rows;
   else
-    raise notice 'Šponer (fronta, marže): Šponera nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
+    raise notice 'technolog (fronta, marže): technologa nelze jednoznačně určit (nalezeno %: %) — nic nenastaveno, nastav ve Správě uživatelů.',
       coalesce(array_length(v_ids, 1), 0), coalesce(v_rows, '—');
   end if;
 end $$;

@@ -13,7 +13,7 @@ const REPLY = [
   "",
   "S pozdravem",
   "Jan Dvořák",
-  "Strojmetal s.r.o.",
+  "Fiktometal s.r.o.",
   "",
   "Dne 28. 10. 2026 v 10:12 Adam Obchodník <adam@mnastrojarna.test> napsal(a):",
   "> Dobrý den, posíláme nabídku NAB-2026-031 na 20 ks hřídelí H-200 bez povrchové úpravy.",
@@ -25,7 +25,7 @@ describe("čištění textu (šum pryč)", () => {
     const c = cleanMailText(REPLY);
     expect(c).toContain("prosím kalit");
     expect(c).not.toContain("NAB-2026-031");
-    expect(c).not.toContain("Strojmetal");
+    expect(c).not.toContain("Fiktometal");
     expect(cleanMailText("Ahoj\nFrom: Jan <j@x.cz>\nSent: Monday\nTo: me\nSubject: x\n\nmateriál 1.4301")).toBe("Ahoj");
     expect(cleanMailText("ok\n-----Original Message-----\nmateriál 1.4301")).toBe("ok");
     expect(cleanMailText("Zinkovat prosím.\n-- \nJan")).toBe("Zinkovat prosím.");
@@ -88,7 +88,7 @@ describe("pokyny z e-mailu (pravidla)", () => {
   });
   it("běžné věty nejsou tolerance / rozměr / označení (review #15)", () => {
     expect(extractInstructions("Díky, H7 jsme dostali v pořádku.")).toEqual([]);
-    expect(extractInstructions("Volejte mi prosím na 777 123 456, rozměr tam je.").filter((i) => i.field === "dimension")).toEqual([]);
+    expect(extractInstructions("Volejte mi prosím na 677 123 456, rozměr tam je.").filter((i) => i.field === "dimension")).toEqual([]);
     expect(extractInstructions("Rozměry jsou na výkrese 120 mm, to sedí.").filter((i) => i.field === "dimension")).toEqual([]);
     expect(extractInstructions("Popis dílu najdete v příloze, je to hřídel 20 mm.").filter((i) => i.field === "marking")).toEqual([]);
     expect(extractInstructions("Prosím změnit označení na ABC-123.")[0]).toMatchObject({ field: "marking" });

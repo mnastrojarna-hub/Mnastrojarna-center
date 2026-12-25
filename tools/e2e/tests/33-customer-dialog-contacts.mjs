@@ -26,9 +26,9 @@ const S = (name) => `customer-dialog/${name}`;
 const SHOTS = process.env.CUSTDLG_SHOTS || null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const DOM = `kovo-e2e33-${TAG}.test`;
-const A = { name: "Alena Účetní", position: "účetní", email: `alena@${DOM}`, phone: "+420 777 330 001" };
-const B = { name: "Bohumil Skladník", position: "příjem zboží", email: `sklad@${DOM}`, phone: "+420 777 330 002" };
-const C = { name: "Cyril Nákupčí", position: "nákupčí", email: `cyril@${DOM}`, phone: "+420 777 330 003" };
+const A = { name: "Alena Účetní", position: "účetní", email: `alena@${DOM}`, phone: "+420 677 330 001" };
+const B = { name: "Bohumil Skladník", position: "příjem zboží", email: `sklad@${DOM}`, phone: "+420 677 330 002" };
+const C = { name: "Cyril Nákupčí", position: "nákupčí", email: `cyril@${DOM}`, phone: "+420 677 330 003" };
 const JOB_CONTACT = `vedouci@${DOM}`;
 const norm = (s) => String(s ?? "").replace(/[  ]/g, " ").replace(/\s+/g, " ").trim();
 const T = (name, fn, opts) => test(name, () => withContext(browser, errors, fn, opts));
@@ -280,7 +280,7 @@ await T("Upravit dodavatele: kontaktní osoba + Objednávky (bez Dodacích list�
     const dlg = page.getByRole("dialog").filter({ hasText: "Upravit dodavatele" });
     await dlg.getByLabel("1. kontakt — jméno").waitFor({ timeout: 20_000 });
     expect(await dlg.getByTestId("role-dodaci_listy").count() === 0, "dodavatel nemá účel Dodací listy");
-    await fillContact(dlg, 1, { name: "Ota Objednávky", position: "obchod", email: `ota@sup-${DOM}`, phone: "+420 777 330 009" });
+    await fillContact(dlg, 1, { name: "Ota Objednávky", position: "obchod", email: `ota@sup-${DOM}`, phone: "+420 677 330 009" });
     await assignRole(dlg, "nakup", "Objednávky", { name: "Ota Objednávky" });
     const ph = (await placeholdersOf(dlg)).filter((p) => FAKE.test(p));
     expect(ph.length === 0, `dodavatel: žádné vzory jako data (${JSON.stringify(ph)})`);
@@ -294,7 +294,7 @@ await T("Upravit dodavatele: kontaktní osoba + Objednávky (bez Dodacích list�
 
 // ═════════════ 6. Potvrzení objednávky → Objednávky / potvrzení; změna adresáta → tón a text ═════════════
 await T("potvrzení: Komu = Natálie (Objednávky / potvrzení), Kopie = Pavel (kontakt zakázky); změna Komu přepne tykání, oslovení i text", async (context) => {
-  const NAT = { name: "Natálie Vojčíková", email: `vojcikova@${DOM}` };
+  const NAT = { name: "Natálie Zkoušková", email: `zkouskova@${DOM}` };
   const PAV = { name: "Pavel Novák", email: `pavel.novak@${DOM}` };
   const natId = sql(`insert into customer_contacts (customer_id, name, position, email) values (${lit(CUST)}, ${lit(NAT.name)}, 'nákup', ${lit(NAT.email)}) returning id`).split("\n")[0];
   sql(`insert into customer_contacts (customer_id, name, position, email) values (${lit(CUST)}, ${lit(PAV.name)}, 'technik', ${lit(PAV.email)})`);
@@ -326,7 +326,7 @@ await T("potvrzení: Komu = Natálie (Objednávky / potvrzení), Kopie = Pavel (
   expect(reason === `Nákupní e-mail zákazníka (objednávky): ${NAT.name}`, `důvod (${reason})`);
   const body = dlg.getByLabel("Text e-mailu");
   const toggle = dlg.getByTestId("tone-toggle");
-  expect((await body.inputValue()).startsWith("Dobrý den, paní Vojčíková,\n\nděkujeme za Vaši objednávku"), `text pro Natálii (${(await body.inputValue()).slice(0, 70)})`);
+  expect((await body.inputValue()).startsWith("Dobrý den, paní Zkoušková,\n\nděkujeme za Vaši objednávku"), `text pro Natálii (${(await body.inputValue()).slice(0, 70)})`);
   await eventually(async () => expect((await toggle.getAttribute("data-address")) === "vy", "Natálii vykáme"));
   await snap(page, "desktop-05-confirm-natalie");
 
@@ -342,7 +342,7 @@ await T("potvrzení: Komu = Natálie (Objednávky / potvrzení), Kopie = Pavel (
   await setRecipients(dlg, "Komu", NAT.email);
   await eventually(async () => {
     const v = await body.inputValue();
-    expect(v.startsWith("Dobrý den, paní Vojčíková,\n\ndíky za tvou objednávku") && v.includes("PS: auto přijede ve čtvrtek."), `úprava zůstala, oslovení nové (${v.slice(0, 70)})`);
+    expect(v.startsWith("Dobrý den, paní Zkoušková,\n\ndíky za tvou objednávku") && v.includes("PS: auto přijede ve čtvrtek."), `úprava zůstala, oslovení nové (${v.slice(0, 70)})`);
   }, { timeout: 20_000 });
   const note = dlg.getByTestId("tone-recipient-note");
   await note.waitFor({ timeout: 10_000 });
@@ -351,7 +351,7 @@ await T("potvrzení: Komu = Natálie (Objednávky / potvrzení), Kopie = Pavel (
   await note.getByRole("button", { name: "Přegenerovat text" }).click();
   await eventually(async () => {
     const v = await body.inputValue();
-    expect(v.startsWith("Dobrý den, paní Vojčíková,\n\nděkujeme za Vaši objednávku") && !v.includes("PS: auto"), `přegenerováno (${v.slice(0, 70)})`);
+    expect(v.startsWith("Dobrý den, paní Zkoušková,\n\nděkujeme za Vaši objednávku") && !v.includes("PS: auto"), `přegenerováno (${v.slice(0, 70)})`);
   }, { timeout: 20_000 });
   await eventually(async () => expect(await dlg.getByTestId("tone-recipient-note").count() === 0, "poznámka zmizela"));
 
@@ -359,7 +359,7 @@ await T("potvrzení: Komu = Natálie (Objednávky / potvrzení), Kopie = Pavel (
   await toggle.getByRole("button", { name: "Tykáme" }).click();
   await eventually(async () => expect((await body.inputValue()).startsWith("Ahoj Natálie,\n\ndíky za tvou objednávku") && toneOf(NAT.email) === "ty", `ruční tykání (${(await body.inputValue()).slice(0, 60)})`), { timeout: 20_000 });
   await toggle.getByRole("button", { name: "Vykáme" }).click();
-  await eventually(async () => expect((await body.inputValue()).startsWith("Dobrý den, paní Vojčíková,\n\nděkujeme za Vaši objednávku") && toneOf(NAT.email) === "vy", "zpět vykání"), { timeout: 20_000 });
+  await eventually(async () => expect((await body.inputValue()).startsWith("Dobrý den, paní Zkoušková,\n\nděkujeme za Vaši objednávku") && toneOf(NAT.email) === "vy", "zpět vykání"), { timeout: 20_000 });
 
   // Kopie: Pavel (kontakt zakázky) zůstal; odeslat
   expect((await recipients(dlg, "Kopie")) === PAV.email, "Kopie = Pavel");
@@ -367,7 +367,7 @@ await T("potvrzení: Komu = Natálie (Objednávky / potvrzení), Kopie = Pavel (
   await dlg.getByRole("button", { name: "Odeslat potvrzení" }).click();
   const mail = await waitMail(NAT.email, (m) => m.receivedAt > t0 && /Potvrzení/.test(String(m.subject)), 45_000);
   expect(mail, "potvrzení odešlo Natálii");
-  expect(String(mail?.text ?? "").startsWith("Dobrý den, paní Vojčíková,"), `odeslaný text (${String(mail?.text ?? "").slice(0, 40)})`);
+  expect(String(mail?.text ?? "").startsWith("Dobrý den, paní Zkoušková,"), `odeslaný text (${String(mail?.text ?? "").slice(0, 40)})`);
   expect(await waitMail(PAV.email, (m) => m.receivedAt > t0 && /Potvrzení/.test(String(m.subject)), 15_000), "Pavel v kopii");
   await shot(page, S("06-confirm-sent"));
 });

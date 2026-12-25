@@ -54,7 +54,7 @@ export const ACCOUNTS = [
   // Odeslané doklady (src/lib/email/odeslana-posta.integration.test.ts): obchodník odesílatel + obchodník zakázky
   { user: "odeslane-a@nastrojarstvi.test", pass: "OdeslaneA-Heslo-1", imap: true, pop3: true },
   { user: "odeslane-b@nastrojarstvi.test", pass: "OdeslaneB-Heslo-1", imap: true, pop3: true },
-  // 9. 11. „každý ze své schránky": zaměstnanec s plným přístupem a vlastní schránkou (Šponer)
+  // 9. 11. „každý ze své schránky": zaměstnanec s plným přístupem a vlastní schránkou (Špejbl)
   { user: "odeslane-e@nastrojarstvi.test", pass: "OdeslaneE-Heslo-1", imap: true, pop3: true },
 ];
 
@@ -62,7 +62,7 @@ function makeMessages(user) {
   const domain = user.split("@")[1];
   const base = Date.UTC(2026, 9, 20, 8, 0, 0);
   const list = [
-    { from: "Jan Dvořák <dvorak@strojmetal.test>", subject: "Poptávka hřídele 50 ks", body: "Dobrý den,\r\nposílám poptávku na 50 ks hřídelí dle výkresu H-100.\r\n.tečka na začátku řádku\r\nS pozdravem Jan" },
+    { from: "Jan Dvořák <dvorak@fiktometal.test>", subject: "Poptávka hřídele 50 ks", body: "Dobrý den,\r\nposílám poptávku na 50 ks hřídelí dle výkresu H-100.\r\n.tečka na začátku řádku\r\nS pozdravem Jan" },
     { from: "Eva Nová <eva@firma.test>", subject: "Objednávka 4500123", body: "Objednáváme 20 ks přírub P-20.\r\nTermín 14 dní." },
     { from: "Dodavatel <nabidky@ocel.test>", subject: "Nabídka materiálu", body: "Cena tyče 42CrMo4 je 180 Kč/kg." },
   ];

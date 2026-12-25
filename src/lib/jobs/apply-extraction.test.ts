@@ -4,7 +4,7 @@ import type { JobItem } from "./types";
 import type { JobStage } from "@/lib/supabase/database.types";
 import { docKindToStage, planJobUpdate, planNewJob, planFieldMeta, type JobSnapshot } from "./apply-extraction";
 import { normalizeExtracted } from "./extracted-normalize";
-import objednavkaFixture from "./__fixtures__/capture/objednavka-strojmetal.json";
+import objednavkaFixture from "./__fixtures__/capture/objednavka-fiktometal.json";
 import poptavkaFixture from "./__fixtures__/capture/poptavka-novy-zakaznik.json";
 import dodaciListFixture from "./__fixtures__/capture/dodaci-list-dodavatel.json";
 
@@ -21,7 +21,7 @@ function item(over: Partial<JobItem> & { id: string }): JobItem {
 
 function snapshot(over: Partial<JobSnapshot> = {}): JobSnapshot {
   return {
-    stage: "poptavka", title: "", customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: "ZAK-0001", ico: "45274649" },
+    stage: "poptavka", title: "", customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: "ZAK-0001", ico: "99100649" },
     customerOrderNumber: null, customerInquiryNumber: null,
     customerContact: null, customerContactEmail: null, customerContactPhone: null,
     inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null,
@@ -72,10 +72,10 @@ describe("planJobUpdate — objednávka zákazníka (fixture)", () => {
   it("vyplní prázdná pole, přidá položky, posune stav na objednávku", () => {
     const plan = planJobUpdate(snapshot({ stage: "nabidka" }), PO);
     expect(plan.patch).toEqual({
-      customerOrderNumber: "4795-2026",
+      customerOrderNumber: "4321-2026",
       customerContact: "Ing. Jan Dvořák",
-      customerContactEmail: "dvorak@strojmetal.cz",
-      customerContactPhone: "+420 603 111 222",
+      customerContactEmail: "dvorak@fiktometal.test",
+      customerContactPhone: "+420 609 111 222",
       orderDate: "2026-10-21",
       customerRequiredDate: "2026-11-27",
       value: 107000,
@@ -101,7 +101,7 @@ describe("planJobUpdate — objednávka zákazníka (fixture)", () => {
   it("nikdy nepřepíše ruční údaje", () => {
     const plan = planJobUpdate(snapshot({
       stage: "nabidka",
-      title: "Upínky pro Strojmetal",
+      title: "Upínky pro Fiktometal",
       customerOrderNumber: "PO-RUCNE",
       customerContact: "Jana Malá",
       orderDate: "2026-10-01",
@@ -109,8 +109,8 @@ describe("planJobUpdate — objednávka zákazníka (fixture)", () => {
       value: 99000,
     }), PO);
     expect(plan.patch).toEqual({
-      customerContactEmail: "dvorak@strojmetal.cz",
-      customerContactPhone: "+420 603 111 222",
+      customerContactEmail: "dvorak@fiktometal.test",
+      customerContactPhone: "+420 609 111 222",
     });
     expect(plan.filledColumns).not.toContain("customer_order_number");
     expect(plan.filledColumns).not.toContain("title");
@@ -172,7 +172,7 @@ describe("planJobUpdate — slučování položek", () => {
 
   it("vyplněné položky nechá být (zakázka už objednávku má = revize)", () => {
     const job = snapshot({
-      customerOrderNumber: "4795-2026",
+      customerOrderNumber: "4321-2026",
       items: [item({ id: "i1", drawingNumber: "VK-2291", revision: "A", name: "Upínka", description: "Frézovaný díl", material: "C45", quantity: 40, unitPrice: 1000, note: "Termín položky 2026-11-27" })],
     });
     const plan = planJobUpdate(job, doc({ docKind: "objednavka", issuer: "zakaznik", items: [PO.items[0]] }));
@@ -209,9 +209,9 @@ describe("planJobUpdate — další druhy dokladů", () => {
   it("naše potvrzení → potvrzený termín dodání, stav potvrzeno", () => {
     const d = doc({
       docKind: "potvrzeni", issuer: "my", documentNumber: "POT-2026-011",
-      customerOrderNumber: "4795-2026", promisedDeliveryDate: "20. 11. 2026", requiredDeliveryDate: "2026-11-27",
+      customerOrderNumber: "4321-2026", promisedDeliveryDate: "20. 11. 2026", requiredDeliveryDate: "2026-11-27",
     });
-    const plan = planJobUpdate(snapshot({ stage: "objednavka", customerOrderNumber: "4795-2026" }), d);
+    const plan = planJobUpdate(snapshot({ stage: "objednavka", customerOrderNumber: "4321-2026" }), d);
     expect(plan.patch).toEqual({ dueDate: "2026-11-20" });
     expect(plan.filledColumns).toEqual(["due_date"]);
     expect(plan.stageTo).toBe("potvrzeno");
@@ -221,7 +221,7 @@ describe("planJobUpdate — další druhy dokladů", () => {
     const d = doc({
       docKind: "potvrzeni", issuer: "dodavatel", documentNumber: "AB-5531",
       customerOrderNumber: "OBJ-2026-045", promisedDeliveryDate: "2026-11-10",
-      customer: { name: "Strojmetal a.s.", contactPerson: "Ing. Jan Dvořák" },
+      customer: { name: "Fiktometal a.s.", contactPerson: "Ing. Jan Dvořák" },
       items: [{ drawingNumber: "VK-2291", quantity: 50, unitPrice: 700 }],
     });
     const plan = planJobUpdate(snapshot({ stage: "potvrzeno", items: [item({ id: "i1", drawingNumber: "VK-2291", quantity: 50, unitPrice: 1180 })] }), d);
@@ -248,9 +248,9 @@ describe("planJobUpdate — další druhy dokladů", () => {
   });
 
   it("náš dodací list → číslo DL a dodáno zákazníkovi", () => {
-    const d = doc({ docKind: "dodaci_list", issuer: "my", documentNumber: "DL-2026-0042", customerOrderNumber: "4795-2026" });
+    const d = doc({ docKind: "dodaci_list", issuer: "my", documentNumber: "DL-2026-0042", customerOrderNumber: "4321-2026" });
     const plan = planJobUpdate(snapshot({ stage: "na_sklade" }), d);
-    expect(plan.patch).toEqual({ customerOrderNumber: "4795-2026", deliveryNoteNumber: "DL-2026-0042" });
+    expect(plan.patch).toEqual({ customerOrderNumber: "4321-2026", deliveryNoteNumber: "DL-2026-0042" });
     expect(plan.stageTo).toBe("dodano_zakaznikovi");
   });
 
@@ -299,8 +299,8 @@ describe("planNewJob", () => {
     expect(plan.input).toMatchObject({
       stage: "objednavka",
       title: "Upínka frézovaná VK-2291 + 1 další",
-      customerName: "STROJMETAL, a. s.",
-      customerOrderNumber: "4795-2026",
+      customerName: "FIKTOMETAL, a. s.",
+      customerOrderNumber: "4321-2026",
       orderDate: "2026-10-21",
       customerRequiredDate: "2026-11-27",
       value: 107000,
@@ -318,7 +318,7 @@ describe("planNewJob", () => {
     expect(plan.input).toMatchObject({
       stage: "poptavka",
       title: "Těleso ventilu HM-1050-03 + 1 další",
-      customerName: "Hydraulika Morava s.r.o.",
+      customerName: "Hydraulika Nemorava s.r.o.",
       customerInquiryNumber: "RFQ-26-0412",
       inquiryDate: "2026-10-22",
     });

@@ -1,6 +1,7 @@
 // Vygeneruje out/.htaccess pro statický export na Apache hostingu (Hosting90 / Webglobe).
 // Spouští se po `STATIC_EXPORT=1 next build` (npm run build:ftp).
 // Přesměrování a bezpečnostní hlavičky bere z next.config.mjs, aby byly na Vercelu i na FTP stejné.
+import { rootCertificates } from "node:tls";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { legacy, legacyDirs, securityHeaders } from "../next.config.mjs";
 
@@ -59,6 +60,9 @@ ErrorDocument 404 /404/index.html
   RewriteRule ^(.*)$ https://www.mnastrojarna.cz/$1 [R=301,L]
   RewriteCond %{HTTP_HOST} ^mnastrojarna\\.cz$ [NC]
   RewriteRule ^(.*)$ http://www.mnastrojarna.cz/$1 [R=301,L]
+
+  # Automatická aktualizace webu (PHP, out/nasazeni/index.php)
+  RewriteRule ^nasazeni/ - [L]
 
   # Úložiště sdílených odkazů CADu (PHP, out/cad/share/index.php) – nikdy nepřepisovat ani nepřesměrovávat
   RewriteRule ^cad/share/ - [L]
@@ -135,3 +139,11 @@ if (existsSync("out/cad/cli")) {
   );
   console.log("[htaccess] out/cad/cli/.htaccess zapsán (MIME .mjs/.tgz, bez mezipaměti latest.json a README.txt)");
 } else console.warn("[htaccess] POZOR: out/cad/cli chybí – CLI mncad se nepublikuje (npm run cad:cli)");
+
+// Automatická aktualizace webu (nasazeni/index.php): kořenové certifikáty pro ověření HTTPS GitHubu – PHP na hostingu
+// může mít vlastní sadu zastaralou nebo žádnou.
+if (existsSync("out/nasazeni/index.php")) {
+  writeFileSync("out/nasazeni/cacert.pem", rootCertificates.join("\n") + "\n");
+  if (!existsSync("out/nasazeni/.htaccess")) copyFileSync("public/nasazeni/.htaccess", "out/nasazeni/.htaccess");
+  console.log("[htaccess] out/nasazeni/ – automatická aktualizace webu; stav: https://www.mnastrojarna.cz/nasazeni/?stav");
+} else console.warn("[htaccess] POZOR: out/nasazeni chybí – web se nebude aktualizovat sám");

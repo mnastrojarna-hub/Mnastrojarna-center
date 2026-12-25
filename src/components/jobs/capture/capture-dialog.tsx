@@ -709,7 +709,7 @@ export function CaptureDialog({ open, onOpenChange, jobId, expectedKind, onSaved
         return;
       }
       case "link_item": {
-        // „Druhý výkres je A290-7904-Y823" — vazba na řádek Položek a číslo na kartě
+        // „Druhý výkres je X900-1234-Y823" — vazba na řádek Položek a číslo na kartě
         const d = a.docId ? st.docs[a.docId] : undefined;
         if (!d || (d.kind !== "drawing" && d.kind !== "model") || (!a.itemKey && !a.itemId)) return;
         if (savedDocIds(s.batchResult).has(a.docId!)) { dispatch({ type: "failed", error: LOCKED_SORT, step: "review" }); return; }

@@ -10,6 +10,7 @@
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { askNumber } from "./ask-dialog";
 import { tr } from "@/cad/i18n";
+import { parseCoords } from "@/cad/w26pohyb/decimal-text";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { cad } from "@/cad/client";
 import {
@@ -61,15 +62,19 @@ const WANT_LABEL: Record<Want, string> = { point: "bod", vertex: "vrchol", edge:
 
 const fieldCls = "flex min-h-[32px] w-full items-center gap-1 rounded-lg border px-2 py-1 text-[12.5px]";
 
-function parseXyz(text: string, last: Vec3 | null): Vec3 | null {
+function parseXyz(text: string, last: Vec3 | null): Vec3 | string {
   let t = text.trim();
   let rel = false;
   if (t.startsWith("@")) {
     rel = true;
     t = t.slice(1);
   }
-  const parts = t.split(/[;,\s]+/).filter(Boolean).map((x) => Number(x.replace(",", ".")));
-  if (parts.length < 2 || parts.some((v) => !Number.isFinite(v))) return null;
+  const hint = tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)");
+  if (!t.trim()) return hint;
+  const c = parseCoords(t); // AU26-15: „10,5 20 0“ je 10,5 · 20 · 0 (dřív čtyři čísla)
+  if (!c.ok) return `${c.error} · ${hint}`;
+  const parts = c.v;
+  if (parts.length < 2 || parts.length > 3) return hint;
   const p: Vec3 = [parts[0], parts[1], parts[2] ?? 0];
   if (rel && last) return [last[0] + p[0], last[1] + p[1], last[2] + p[2]];
   return p;
@@ -172,10 +177,7 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
   };
   const commitText = () => {
     const p = parseXyz(text, ctx?.lastPoint ?? null);
-    if (!p) {
-      setErr(tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)"));
-      return;
-    }
+    if (typeof p === "string") return setErr(p);
     setErr(null);
     setTyping(false);
     onChange({ kind: "xyz", p });
@@ -737,7 +739,7 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
   const [err, setErr] = useState<string | null>(null);
   const commitNew = () => {
     const p = parseXyz(text, ctx?.lastPoint ?? null);
-    if (!p) return setErr(tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)"));
+    if (typeof p === "string") return setErr(p);
     setErr(null);
     setTyping(false);
     setText("");

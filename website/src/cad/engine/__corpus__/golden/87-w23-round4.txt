@@ -152,7 +152,7 @@ Hladiny (1), aktuální: 0
   ✓ 0 — barva 7 (bílá), Continuous, Výchozí, zapnutá, entit 3
 Poznámky nad razítkem: 3/5 řádků · odkazy s popisem 0/8
 === run 6 ===
-✗ řádek 1: INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
+✗ řádek 1: INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5 na listu): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
 
 2D výkres „Deska2D“ · jednotky mm · přesnost 4 · LTSCALE 1 · prostor model
 Entit: 2 (Křivka 1, Vložení bloku 1)
@@ -161,7 +161,7 @@ Hladiny (1), aktuální: 0
   ✓ 0 — barva 7 (bílá), Continuous, Výchozí, zapnutá, entit 3
 Poznámky nad razítkem: 3/5 řádků · odkazy s popisem 0/8
 === run 7 ===
-✗ řádek 1: INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
+✗ řádek 1: INSERT: pravidla výkresu pro agenty – 2D výkres by měl 6 řádků volného textu (nejvýš 5 na listu): „Odmastit Konzervovat Zabalit“ – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte
 
 2D výkres „Deska2D“ · jednotky mm · přesnost 4 · LTSCALE 1 · prostor model
 Entit: 2 (Křivka 1, Vložení bloku 1)

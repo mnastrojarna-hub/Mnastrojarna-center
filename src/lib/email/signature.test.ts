@@ -18,8 +18,8 @@ const company = signatureCompanyFrom({
   web: "www.mnastrojarna.cz",
 });
 const LOGO = "https://app.mnastrojarna.cz/brand/mnastrojarna-email-logo@2x.png";
-const vit = defaultSignatureFor({ fullName: "Vít Volný", phone: "734 846 246" }, "vit.volny@mnastrojarna.cz", company);
-const jiri = defaultSignatureFor({ fullName: "Jiří Semorád", phone: "+420 774 534 513", position: "obchod" }, "semorad@nastrojarstvi.com", company);
+const vit = defaultSignatureFor({ fullName: "Vít Vzorný", phone: "634 555 246" }, "vit.vzorny@mnastrojarna.cz", company);
+const jiri = defaultSignatureFor({ fullName: "Jiří Příkladný", phone: "+420 674 555 513", position: "obchod" }, "prikladny@nastrojarstvi.com", company);
 const render = (s: SignatureSettings, logoSrc: string | null = LOGO) => renderSignature(s, { company, logoSrc });
 
 /** Všechny odkazy v HTML (href). */
@@ -32,8 +32,8 @@ afterEach(() => {
 describe("výchozí podpis", () => {
   it("z profilu, adresy schránky a firmy; varianta Firemní se vším", () => {
     expect(vit).toMatchObject({
-      enabled: true, variant: "firemni", closing: "S pozdravem", fullName: "Vít Volný", role: "", phone: "+420 734 846 246",
-      email: "vit.volny@mnastrojarna.cz", web: "www.mnastrojarna.cz", links: [], note: "",
+      enabled: true, variant: "firemni", closing: "S pozdravem", fullName: "Vít Vzorný", role: "", phone: "+420 634 555 246",
+      email: "vit.vzorny@mnastrojarna.cz", web: "www.mnastrojarna.cz", links: [], note: "",
       show: { logo: true, company: true, address: true, certifications: true, slogan: false },
     });
     expect(jiri.role).toBe("obchod");
@@ -63,16 +63,16 @@ describe("firemní údaje", () => {
 describe("renderSignature — varianty", () => {
   it("Kompaktní: jméno, logo, kontakty na řádku; bez firemních údajů", () => {
     const { html, text } = render({ ...jiri, variant: "kompaktni" });
-    expect(html).toContain("Jiří Semorád");
+    expect(html).toContain("Jiří Příkladný");
     expect(html).toContain(`src="${LOGO}"`);
-    expect(html).toContain('href="tel:+420774534513"');
-    expect(html).toContain('href="mailto:semorad@nastrojarstvi.com"');
+    expect(html).toContain('href="tel:+420674555513"');
+    expect(html).toContain('href="mailto:prikladny@nastrojarstvi.com"');
     expect(html).toContain('href="https://www.mnastrojarna.cz"');
     expect(html).not.toContain("IČO");
     expect(html).not.toContain("Mezná");
     expect(text).toBe([
-      "S pozdravem", "", "Jiří Semorád", "obchod | Mnástrojárna s.r.o.", "",
-      "+420 774 534 513 | semorad@nastrojarstvi.com | www.mnastrojarna.cz",
+      "S pozdravem", "", "Jiří Příkladný", "obchod | Mnástrojárna s.r.o.", "",
+      "+420 674 555 513 | prikladny@nastrojarstvi.com | www.mnastrojarna.cz",
     ].join("\n"));
   });
 
@@ -84,8 +84,8 @@ describe("renderSignature — varianty", () => {
     expect(html).toContain("ISO 14001");
     expect(html).toContain("#6C6D6F");
     expect(text).toBe([
-      "S pozdravem", "", "Vít Volný", "Mnástrojárna s.r.o.", "",
-      "tel.: +420 734 846 246", "e-mail: vit.volny@mnastrojarna.cz", "web: www.mnastrojarna.cz", "",
+      "S pozdravem", "", "Vít Vzorný", "Mnástrojárna s.r.o.", "",
+      "tel.: +420 634 555 246", "e-mail: vit.vzorny@mnastrojarna.cz", "web: www.mnastrojarna.cz", "",
       "Mnástrojárna s.r.o., Varšavská 715/36, 120 00 Praha 2", "IČO 04304080, DIČ CZ04304080",
       "Doručovací a korespondenční adresa: Mezná 9, 393 01 Pelhřimov", "Certifikace: ISO 9001, ISO 14001",
     ].join("\n"));
@@ -127,7 +127,7 @@ describe("renderSignature — varianty", () => {
 
   it("chybějící údaje: jen jméno; bez telefonu a webu; nic → prázdný podpis; vypnutý → prázdný", () => {
     const onlyName = render({ ...vit, variant: "kompaktni", phone: "", email: "", web: "" }, null);
-    expect(onlyName.text).toBe("S pozdravem\n\nVít Volný\nMnástrojárna s.r.o.\n\nwww.mnastrojarna.cz");
+    expect(onlyName.text).toBe("S pozdravem\n\nVít Vzorný\nMnástrojárna s.r.o.\n\nwww.mnastrojarna.cz");
     const noWeb = render({ ...vit, variant: "kompaktni", web: "" }, null);
     expect(noWeb.text).toContain("www.mnastrojarna.cz"); // web firmy, když uživatel vlastní nemá
     const empty = renderSignature({ ...vit, variant: "kompaktni", fullName: "", phone: "", email: "", web: "", show: { ...vit.show, logo: false } }, {
@@ -138,15 +138,15 @@ describe("renderSignature — varianty", () => {
   });
 
   it("bez pozdravu začíná jménem", () => {
-    expect(render({ ...vit, closing: "" }).text.startsWith("Vít Volný\n")).toBe(true);
+    expect(render({ ...vit, closing: "" }).text.startsWith("Vít Vzorný\n")).toBe(true);
   });
 
   it("poznámka pod podpisem (max. 3 řádky) a druhý telefon", () => {
-    const { html, text } = render({ ...vit, note: "a\nb\nc\nd", phone2: "+420 565 123 456" });
+    const { html, text } = render({ ...vit, note: "a\nb\nc\nd", phone2: "+420 525 123 456" });
     expect(html).toContain("a<br>b<br>c");
     expect(html).not.toContain("<br>d");
     expect(text.endsWith("\n\na\nb\nc")).toBe(true);
-    expect(html).toContain('href="tel:+420565123456"');
+    expect(html).toContain('href="tel:+420525123456"');
   });
 });
 
@@ -222,15 +222,15 @@ describe("logo — absolutní URL a cid", () => {
 
 describe("telefon, web, odkazy", () => {
   it("české číslo do tvaru +420 XXX XXX XXX, zahraniční beze změny", () => {
-    expect(formatPhone("734846246")).toBe("+420 734 846 246");
-    expect(formatPhone("00420 734 846 246")).toBe("+420 734 846 246");
-    expect(formatPhone("+420734-846-246")).toBe("+420 734 846 246");
+    expect(formatPhone("634555246")).toBe("+420 634 555 246");
+    expect(formatPhone("00420 634 555 246")).toBe("+420 634 555 246");
+    expect(formatPhone("+420634-555-246")).toBe("+420 634 555 246");
     expect(formatPhone("+49 30 1234567")).toBe("+49 30 1234567");
     expect(formatPhone("  ")).toBe("");
   });
   it("tel: odkaz", () => {
-    expect(phoneHref("734 846 246")).toBe("tel:+420734846246");
-    expect(phoneHref("+420 774 534 513")).toBe("tel:+420774534513");
+    expect(phoneHref("634 555 246")).toBe("tel:+420634555246");
+    expect(phoneHref("+420 674 555 513")).toBe("tel:+420674555513");
     expect(phoneHref("0049 30 1234567")).toBe("tel:+49301234567");
     expect(phoneHref("123")).toBeNull();
   });
@@ -254,13 +254,13 @@ describe("telefon, web, odkazy", () => {
 describe("normalizeSignature (vstup z prohlížeče / z DB)", () => {
   it("neznámé klíče pryč, délky, neplatné hodnoty z výchozího", () => {
     const n = normalizeSignature({
-      v: 9, variant: "hack", fullName: "  Vít   Volný  ", role: "r".repeat(500), email: "spatne", extra: "<x>",
+      v: 9, variant: "hack", fullName: "  Vít   Vzorný  ", role: "r".repeat(500), email: "spatne", extra: "<x>",
       links: ["https://www.linkedin.com/in/vit", "javascript:1", "https://a.cz", "https://b.cz", "https://c.cz"],
       show: { logo: "ano", company: false }, note: "1\n2\n3\n4", enabled: "true",
     }, vit);
     expect(n.v).toBe(1);
     expect(n.variant).toBe("firemni");
-    expect(n.fullName).toBe("Vít Volný");
+    expect(n.fullName).toBe("Vít Vzorný");
     expect(n.role.length).toBe(80);
     expect(n.email).toBe(vit.email);
     expect(n.links).toEqual(["https://www.linkedin.com/in/vit", "https://a.cz", "https://b.cz"]);
@@ -280,13 +280,13 @@ describe("uložení: podpis pro každou schránku", () => {
   const a = { ...vit, variant: "kompaktni" as const };
   const b = { ...vit, variant: "vizitka" as const };
   it("schránka → společný → nic", () => {
-    let st = putStoredSignature(null, "Vit.Volny@Mnastrojarna.cz", a);
-    expect(st).toEqual({ v: 1, mailboxes: { "vit.volny@mnastrojarna.cz": a } });
-    expect(pickStoredSignature(st, "VIT.VOLNY@mnastrojarna.cz", vit)).toEqual({ settings: a, source: "mailbox" });
+    let st = putStoredSignature(null, "Vit.Vzorny@Mnastrojarna.cz", a);
+    expect(st).toEqual({ v: 1, mailboxes: { "vit.vzorny@mnastrojarna.cz": a } });
+    expect(pickStoredSignature(st, "VIT.VZORNY@mnastrojarna.cz", vit)).toEqual({ settings: a, source: "mailbox" });
     expect(pickStoredSignature(st, "obchod@mnastrojarna.cz", vit)).toBeNull();
     st = putStoredSignature(st, null, b);
     expect(pickStoredSignature(st, "obchod@mnastrojarna.cz", vit)).toEqual({ settings: b, source: "default" });
-    expect(pickStoredSignature(st, "vit.volny@mnastrojarna.cz", vit)?.source).toBe("mailbox");
+    expect(pickStoredSignature(st, "vit.vzorny@mnastrojarna.cz", vit)?.source).toBe("mailbox");
   });
   it("smazání (obnovit výchozí) a odolnost vůči nesmyslům", () => {
     const st = putStoredSignature({ v: 1, mailboxes: { "x@y.cz": a, "nesmysl": a, "z@y.cz": 5 } }, "x@y.cz", null);
@@ -349,7 +349,7 @@ describe("stripClosing (před připojením podpisu — žádný druhý pozdrav)"
   it("pozdrav z AI / staré šablony pryč i s firmou pod ním", () => {
     expect(stripClosing("Dobrý den,\n\nděkujeme za poptávku.\n\nS pozdravem,\nMNástrojárna s.r.o.")).toBe("Dobrý den,\n\nděkujeme za poptávku.");
     expect(stripClosing("Dobrý den,\nx\n\nS pozdravem, Mnástrojárna s.r.o.\n\n")).toBe("Dobrý den,\nx");
-    expect(stripClosing("Dobrý den,\nx\n\nS přátelským pozdravem\n\nJan Novák\nobchod\n+420 777 111 222\nwww.mnastrojarna.cz")).toBe("Dobrý den,\nx");
+    expect(stripClosing("Dobrý den,\nx\n\nS přátelským pozdravem\n\nJan Novák\nobchod\n+420 677 111 222\nwww.mnastrojarna.cz")).toBe("Dobrý den,\nx");
     expect(stripClosing("Text.\n\nDěkujeme a s pozdravem\nTým Mnástrojárna")).toBe("Text.");
     expect(stripClosing("Text.\r\n\r\nS úctou\r\nJan")).toBe("Text.");
   });

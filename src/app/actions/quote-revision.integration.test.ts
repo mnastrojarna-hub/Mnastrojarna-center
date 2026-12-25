@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const PREFIX = `Z-E2E-QREV-${Date.now().toString(36)}`;
-const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Strojmetal a.s.
+const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Fiktometal a.s.
 
 const who = vi.hoisted(() => ({
   users: {} as Record<string, { id: string; email: string; fullName: string; role: "super_admin" | "obchodnik" | "zamestnanec" }>,

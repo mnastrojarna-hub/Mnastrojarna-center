@@ -19,7 +19,7 @@ const ADMIN_ID = userId(USERS.admin.email);
 const DILNA_ID = userId(USERS.dilna.email);
 const OBCHOD_ID = userId(USERS.obchod.email);
 const TEST_USERS = [ADMIN_ID, DILNA_ID, OBCHOD_ID].map(q).join(", ");
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 
 const browser = await launch();
 const errors = [];
@@ -174,7 +174,7 @@ function jobFiles(jobId) {
   return sqlJson(`select json_agg(f order by created_at) from (select id, kind, title, filename, storage_path, version, archived, uploaded_by, order_item_id, capture_id, ai_extracted, created_at from job_files where job_id = ${q(jobId)}) f`) ?? [];
 }
 
-function myJob(letter, { stage = "objednavka", customerId = STROJMETAL } = {}) {
+function myJob(letter, { stage = "objednavka", customerId = FIKTOMETAL } = {}) {
   const number = `E2E-MULTI-${letter}-${RUN}`;
   const id = insertJob({ number, title: `${TAG} ${letter}`, customerId, stage, ownerId: ADMIN_ID });
   cleanup.jobs.add(id);
@@ -332,7 +332,7 @@ await T("dvě objednávky různých zákazníků → 2 skupiny, 2 zakázky, nov�
   const jobs = res.groups.filter((g) => g.ok && g.jobId);
   expect(jobs.length === 2 && jobs[0].jobId !== jobs[1].jobId, `2 různé zakázky (${JSON.stringify(jobs)})`);
   const created = jobs.find((g) => g.customerCreated);
-  expect(created?.customerName?.includes("Kovo Plus"), `založen zákazník Kovo Plus (${JSON.stringify(jobs)})`);
+  expect(created?.customerName?.includes("Kovo Vzor"), `založen zákazník Kovo Vzor (${JSON.stringify(jobs)})`);
   const cid = sql(`select customer_id from orders where id = ${q(created.jobId)}`);
   if (cid) cleanup.customers.add(cid);
   await page.close();
@@ -687,7 +687,7 @@ await T("ZIP = jeden zákazník: objednávka + naše nabídka (zákazník psán 
   await openFromBook(page);
   const zip = zipFile(`${TAG}-balik.zip`, [
     { name: `${TAG}-zb__objednavka_zakaznik.pdf`, buffer: multiPagePdf("o.pdf", ["Objednavka PO-E2E-4471"]).buffer },
-    { name: `${TAG}-zb__nabidka_my-g4.pdf`, buffer: multiPagePdf("n.pdf", ["Nabidka NAB-E2E-1 Strojmetal Kladno"]).buffer },
+    { name: `${TAG}-zb__nabidka_my-g4.pdf`, buffer: multiPagePdf("n.pdf", ["Nabidka NAB-E2E-1 Fiktometal Kladno"]).buffer },
     { name: `${TAG}-zb__vykres-g4.pdf`, buffer: multiPagePdf("v.pdf", ["Vykres KN-4471-77 Projekce Novak"]).buffer },
   ]);
   await upload(page, [zip]);
@@ -709,12 +709,12 @@ await T("ZIP = jeden zákazník: objednávka + naše nabídka (zákazník psán 
   const res = await saveAll(page);
   const g = res.groups.find((x) => x.ok && x.jobId);
   expect(res.groups.length === 1 && g && !g.customerCreated, `1 zakázka, žádný nový zákazník (${JSON.stringify(res.groups)})`);
-  expect(sql(`select customer_id from orders where id = ${q(g.jobId)}`) === STROJMETAL, "zákazník = Strojmetal (ne projekce z razítka)");
+  expect(sql(`select customer_id from orders where id = ${q(g.jobId)}`) === FIKTOMETAL, "zákazník = Fiktometal (ne projekce z razítka)");
   const itemId = sql(`select id from order_items where order_id = ${q(g.jobId)} and drawing_number = '4711-03'`);
   const vf = jobFiles(g.jobId).find((f) => f.kind === "vykres");
   expect(vf && vf.order_item_id === itemId, `výkres u položky 4711-03 (${vf?.order_item_id} × ${itemId})`);
   const arch = sql(`select customer_id from drawings where job_id = ${q(g.jobId)} and drawing_number = 'KN-4471-77'`);
-  expect(arch === STROJMETAL, `archiv výkresů: zákazník zakázky (${arch})`);
+  expect(arch === FIKTOMETAL, `archiv výkresů: zákazník zakázky (${arch})`);
   await page.close();
 });
 
@@ -789,14 +789,14 @@ async function reviewAfter(page, action) {
   return body.review;
 }
 
-await T("produkční případ: objednávka 8000060875/GPO84339 + výkres + STEP + fotka + naše nabídka 136/026 (zákazník psán jinak) → JEDNA zakázka", async (context) => {
+await T("produkční případ: objednávka 8099990875/VZO90339 + výkres + STEP + fotka + naše nabídka 836/026 (zákazník psán jinak) → JEDNA zakázka", async (context) => {
   const page = await context.newPage();
   await login(page, USERS.admin);
   await openFromBook(page);
   await upload(page, [
     pngFile(fname("p6b-po", "objednavka_zakaznik-g11"), 121),
     pngFile(fname("p6b-vk", "vykres-g11"), 122),
-    stepFile(`${TAG}-EM72231CJ0000.step`, "EM72231CJ0000"),
+    stepFile(`${TAG}-XM90001CJ0000.step`, "XM90001CJ0000"),
     pngFile(fname("p6b-foto", "foto"), 123),
     pngFile(fname("p6b-nab", "nabidka_my-g11"), 124),
   ]);
@@ -816,12 +816,12 @@ await T("produkční případ: objednávka 8000060875/GPO84339 + výkres + STEP 
   expect(jobs.length === 1, `uložena 1 zakázka (${JSON.stringify(res.groups)})`);
   const jobId = jobs[0].jobId;
   const row = sqlJson(`select row_to_json(o) from (select status, customer_id, customer_order_number from orders where id = ${q(jobId)}) o`);
-  expect(row?.status === "objednavka" && row?.customer_id === STROJMETAL && row?.customer_order_number === "8000060875/GPO84339", `zakázka: stav objednávka, Strojmetal, PO (${JSON.stringify(row)})`);
+  expect(row?.status === "objednavka" && row?.customer_id === FIKTOMETAL && row?.customer_order_number === "8099990875/VZO90339", `zakázka: stav objednávka, Fiktometal, PO (${JSON.stringify(row)})`);
   const kinds = jobFiles(jobId).map((f) => f.kind).sort();
   expect(JSON.stringify(kinds) === JSON.stringify(["foto", "model_3d", "nabidka", "objednavka", "vykres"]), `všech 5 dokladů u jedné zakázky (${kinds})`);
   const nab = jobFiles(jobId).find((f) => f.kind === "nabidka");
-  expect(nab?.ai_extracted?.documentNumber === "136/026", `nabídka 136/026 jako dokument nabídky zakázky (${nab?.ai_extracted?.documentNumber})`);
-  const other = Number(sql(`select count(*) from job_files where ai_extracted->>'documentNumber' = '136/026' and job_id <> ${q(jobId)} and created_at >= ${q(STARTED)}`));
+  expect(nab?.ai_extracted?.documentNumber === "836/026", `nabídka 836/026 jako dokument nabídky zakázky (${nab?.ai_extracted?.documentNumber})`);
+  const other = Number(sql(`select count(*) from job_files where ai_extracted->>'documentNumber' = '836/026' and job_id <> ${q(jobId)} and created_at >= ${q(STARTED)}`));
   expect(other === 0, "žádná druhá zakázka jen s nabídkou");
   await page.close();
 });

@@ -50,7 +50,7 @@ vi.mock("@/lib/auth/session", () => ({
 function job(over: Partial<JobListItem> = {}): JobListItem {
   return {
     id: "j1", number: "Z-2026-101", title: "Hřídel VK-2291", stage: "poptavka", priority: "vysoka",
-    customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: "ZK0007", ico: null },
+    customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: "ZK0007", ico: null },
     customerOrderNumber: null, customerInquiryNumber: "RFQ-77",
     drawingNumbers: ["VK-2291"], itemCount: 1, totalQuantity: 10,
     value: null, purchaseCost: null, currency: "CZK",
@@ -83,8 +83,8 @@ function detail(over: Partial<JobDetail> = {}): JobDetail {
     pricedBy: null, approvedBy: null, approvedAt: null, confirmedAt: null, productionStartedAt: null, shippedAt: null, invoicedAt: null,
     emailId: null, aiConfidence: null, acceptedQuoteId: null, margin: null,
     customerDetail: {
-      id: "c1", name: "Strojmetal a.s.", customerNumber: "ZK0007", supplierNumberAtCustomer: null, ico: null, dic: null,
-      street: null, city: null, zip: null, country: "CZ", email: "nakup@strojmetal.cz", phone: null, contactPerson: null,
+      id: "c1", name: "Fiktometal a.s.", customerNumber: "ZK0007", supplierNumberAtCustomer: null, ico: null, dic: null,
+      street: null, city: null, zip: null, country: "CZ", email: "nakup@fiktometal.test", phone: null, contactPerson: null,
       deliveryAddress: null, paymentTermsDays: 30, contacts: [],
     },
     items: [{
@@ -100,13 +100,13 @@ const file = (over: Partial<JobFile & { job: { id: string; number: string; title
   id: "f1", kind: "faktura" as const, title: "Faktura FV-2026-001", filename: "Faktura_FV-2026-001.pdf", mimeType: "application/pdf",
   sizeBytes: 52_000, version: 2, archived: false, replacedBy: null, quoteId: null, uploadedBy: { id: "u1", name: "Petr Obchodník" },
   createdAt: "2026-10-21T10:00:00Z", aiConfidence: null, note: null, hasAiData: false,
-  job: { id: "j5", number: "Z-2026-111", title: "Příruba", customerName: "Beneš CNC s.r.o." },
+  job: { id: "j5", number: "Z-2026-111", title: "Příruba", customerName: "Vymyš CNC s.r.o." },
   ...over,
 });
 
 const email = (over: Partial<EmailItem> = {}): EmailItem => ({
-  id: "e1", from: "Jan Nákupčí", fromEmail: "nakup@strojmetal.cz", subject: "Poptávka hřídelí", preview: "Dobrý den, poptáváme…",
-  category: "Poptávka", priority: "Střední", customer: "Strojmetal a.s.", receivedAt: "2026-10-22T08:00:00Z",
+  id: "e1", from: "Jan Nákupčí", fromEmail: "nakup@fiktometal.test", subject: "Poptávka hřídelí", preview: "Dobrý den, poptáváme…",
+  category: "Poptávka", priority: "Střední", customer: "Fiktometal a.s.", receivedAt: "2026-10-22T08:00:00Z",
   aiConfidence: 0.93, unread: true, hasDraft: false, ...over,
 });
 
@@ -131,9 +131,9 @@ const data = {
   getJobDrawingFiles: vi.fn(async () => ({})),
   // #25: párování pošty proti všem zakázkám (Potvrzení objednávek)
   listJobOrderRefs: vi.fn(async () => [{ id: "j4", number: "Z-2026-104", customerOrderNumber: "PO-4500021877" }]),
-  getJobFormOptions: vi.fn(async () => ({ users: [], customers: [{ id: "c1", name: "Strojmetal a.s.", customerNumber: "ZK0007", ico: null }], suppliers: [] })),
+  getJobFormOptions: vi.fn(async () => ({ users: [], customers: [{ id: "c1", name: "Fiktometal a.s.", customerNumber: "ZK0007", ico: null }], suppliers: [] })),
   listQuotes: vi.fn(async () => [
-    { ...quote(), job: { id: "j3", number: "Z-2026-103", title: "Hřídel", stage: "nabidka" as const }, customer: { id: "c3", name: "Beneš CNC s.r.o." } },
+    { ...quote(), job: { id: "j3", number: "Z-2026-103", title: "Hřídel", stage: "nabidka" as const }, customer: { id: "c3", name: "Vymyš CNC s.r.o." } },
     { ...quote({ id: "q2", number: "NAB-2026-034", revision: 1, status: "ke_schvaleni", approvedBy: null, sentAt: null, validUntil: "2026-12-01", total: null }), job: { id: "j2", number: "Z-2026-102", title: "Pouzdra", stage: "naceneni" as const }, customer: null },
     { ...quote({ id: "q3", number: "NAB-2026-031", revision: 1, archived: true }), job: { id: "j3", number: "Z-2026-103", title: "Hřídel", stage: "nabidka" as const }, customer: null },
   ]),

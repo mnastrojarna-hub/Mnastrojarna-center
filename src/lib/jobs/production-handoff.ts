@@ -291,7 +291,7 @@ export function deadlineText(op: DeadlineOp, ctx: DeadlineContext): string | nul
 
 export type PillTone = "grey" | "green" | "amber" | "red";
 
-/** Krátký štítek termínu: „mezitermín 13. 11. · Hrubý · odhad" / „konečný 20. 11. · zákazník". */
+/** Krátký štítek termínu: „mezitermín 13. 11. · Cvičný · odhad" / „konečný 20. 11. · zákazník". */
 export function deadlinePill(op: DeadlineOp, ctx: DeadlineContext): { text: string; tone: PillTone } | null {
   const end = cleanDate(op.plannedEnd);
   if (!end) return null;
@@ -335,7 +335,7 @@ export interface ProductionRowText {
 }
 
 /**
- * Text řádku knihy: „Krok 2/3 · Tepelné zpracování · TepKal · do 12. 11.";
+ * Text řádku knihy: „Krok 2/3 · Tepelné zpracování · TepVzor · do 12. 11.";
  * po termínu „… · 2 dny po termínu"; konečný „… · do 20. 11. (konečný)";
  * před výrobou „Plán: Krok 1/2 · Výroba 1 · Novák"; bez kdo/termínu „Chybí kdo a termín".
  */
@@ -802,7 +802,7 @@ export function isClosedForHandoff(stage: JobStage): boolean {
   return CLOSED_STAGES.includes(stage);
 }
 
-/** Popis kroku do souhrnu („Výroba 1 · Kovoobrábění Hrubý · mezitermín 13. 11. (odhad)"). */
+/** Popis kroku do souhrnu („Výroba 1 · Kovoobrábění Cvičný · mezitermín 13. 11. (odhad)"). */
 export function stepSummaryText(input: {
   label: string;
   who: StepWho;

@@ -3,6 +3,7 @@
  * a JavaScript API `window.mncad.draft(text)` se strukturovaným výsledkem. Příkaz za předponou je libovolný příkaz
  * 2D výkresu (jako na příkazovém řádku: `2d čára 0,0 100,0 @0,50`), více příkazů na řádku odděluje „;“.
  */
+import { newRadiusLines } from "../w26pohyb/radius-label";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import "./index";
@@ -123,6 +124,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
         continue;
       }
     }
+    if (res?.ok && r.model !== model) for (const l of newRadiusLines(model, r.model, log)) logCode[log.push(l) - 1] = "draft.radius-label"; // N21-04: i po úpravě textu nebo oblouku
     if (res?.ok && r.model !== model) log.push(...draftDimTextHints(model, r.model)); // Q26-10: text tvaru kóty → rada „kótujte“
     if (r.model !== model) {
       cur = { ...cur, draft: r.model };

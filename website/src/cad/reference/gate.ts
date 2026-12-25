@@ -36,7 +36,7 @@ export function refState(doc: CadDoc): RefState {
   if (!p) return { need: true, ok: false, source, why: tr("{0}: soupis {1} položek bez protokolu – předloha kontrolní výkres, předloha protokol", source, inv.items.length) };
   const stale = p.model !== modelPrint(doc) ? tr("model se od protokolu změnil") : p.inv !== invPrint(inv) ? tr("soupis se od protokolu změnil") : p.sheet !== sheetPrint(controlSheetOf(doc)) ? tr("kontrolní výkres se od protokolu změnil") : "";
   if (stale) return { need: true, ok: false, source, why: tr("{0}: protokol je zastaralý ({1}) – předloha protokol znovu", source, stale), ...(p.model === modelPrint(doc) && p.inv === invPrint(inv) ? { sheetOnly: true } : {}) };
-  if (!protocolOk(p)) return { need: true, ok: false, source, why: tr("{0}: protokol – NESHODA {1}, CHYBÍ {2} ({3}) – opravte model / výkres, pak předloha protokol znovu", source, p.counts.mismatch, p.counts.missing, p.rows.filter((r) => r.status === "mismatch" || r.status === "missing").slice(0, 8).map((r) => r.id).join(", ")) };
+  if (!protocolOk(p)) return { need: true, ok: false, source, why: tr("{0}: protokol – NESHODA {1}, CHYBÍ {2} ({3}) – opravte model / výkres, pak předloha protokol znovu", source, p.counts.mismatch, p.counts.missing, p.rows.filter((r) => r.status === "mismatch" || r.status === "missing" || r.status === "unpaired").slice(0, 8).map((r) => r.id).join(", ")) + (p.counts.unpaired ? tr(" (NESPÁROVÁNO {0})", p.counts.unpaired) : "") };
   return { need: true, ok: true, source, why: "" };
 }
 

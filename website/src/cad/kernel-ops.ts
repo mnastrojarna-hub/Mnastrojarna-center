@@ -47,6 +47,7 @@ import { isFatalKernelError } from "./kernel-errors";
 import { memoryFailure } from "./w25step19/kernel-memory";
 import { exportStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
+import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
@@ -405,7 +406,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "interference":
-        reply(post, m, await interference(m.doc));
+        reply(
+          post,
+          m,
+          // vlna 26 (N22-03): průběh po dvojicích, částečný výsledek po `opts.ms`
+          await interference(m.doc, undefined, { ...m.opts, onProgress: (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }) }),
+        );
         break;
       case "asmEnvelope":
         reply(post, m, await asmEnvelope(m.doc));
@@ -464,10 +470,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       }
       case "exportStats":
-        reply(post, m, await exportStats(m.doc, m.bytes, m.format, m.full === true, m.exactMax));
+        reply(post, m, await withExactProgress((done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }), () => exportStats(m.doc, m.bytes, m.format, m.full === true, m.exactMax)));
         break;
       case "validity":
-        reply(post, m, await validityOfDoc(m.doc, m.maxFaces !== undefined ? { maxFaces: m.maxFaces } : {}));
+        // vlna 26 N20-08: průběh po plochách (n z N) – dřív minuty beze změny
+        reply(post, m, await withExactProgress((done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }), () => validityOfDoc(m.doc, m.maxFaces !== undefined ? { maxFaces: m.maxFaces } : {})));
         break;
       case "drawing": {
         // těleso se přestaví jen při změně geometrie (razítko, název, materiál, poznámky těleso nemění – ty jsou rychlé)

@@ -104,7 +104,7 @@ export interface DocumentEmailInput {
   salutation?: string | null;
   /**
    * Nabídka: „Kontakt pro obchod a ceny" odesílatele (Správa uživatelů → profiles.sales_contact_id), např.
-   * technolog Šponer → obchodník Volný. Je-li zadán a není to sám odesílatel, text nabídky odkáže výrobní
+   * technolog Špejbl → obchodník Vzorný. Je-li zadán a není to sám odesílatel, text nabídky odkáže výrobní
    * a technologické dotazy na odesílatele a obchod a ceny na tento kontakt. `female` bez zadání odhadne
    * příjmení / křestní jméno (src/lib/contacts/tone.ts parseName).
    */

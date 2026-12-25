@@ -22,7 +22,7 @@ const hintCenter = async (p, pred) => {
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 });
   // úvodní obrazovka: Nový díl klikem
   const start = p.locator('div.fixed.z-\\[65\\]');
-  if (await start.isVisible({ timeout: 6000 }).catch(() => false)) await start.getByRole('button', { name: /Nový díl/ }).first().click();
+  if (await start.waitFor({ timeout: 20000 }).then(() => true, () => false)) await start.getByRole('button', { name: /Nový díl/ }).first().click();
   await p.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 });
   await p.waitForTimeout(800);
 

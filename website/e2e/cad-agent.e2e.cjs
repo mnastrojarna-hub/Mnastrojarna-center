@@ -17,7 +17,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 });
   const c = p.getByText('Pokračovat v práci');
-  if (await c.isVisible({ timeout: 6000 }).catch(() => false)) await c.click();
+  if (await c.waitFor({ timeout: 6000 }).then(() => true, () => false)) await c.click(); // isVisible na nic nečeká (závod se startem)
   await coreReady(p); await p.waitForTimeout(800);
 
   // ── otevření konzole klávesou, přes Nápovědu ──
@@ -129,7 +129,7 @@ status`);
   const m = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await m.goto(CAD, { waitUntil: 'networkidle', timeout: 180000 });
   const start = m.locator('div.fixed.z-\\[65\\]');
-  if (await start.isVisible({ timeout: 6000 }).catch(() => false)) { await start.getByRole('button', { name: /Textové příkazy \(AI\)/ }).click(); } else { await m.waitForFunction(() => !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 }); await m.evaluate(() => window.mncad && window.mncad.openConsole()); }
+  if (await start.waitFor({ timeout: 20000 }).then(() => true, () => false)) { await start.getByRole('button', { name: /Textové příkazy \(AI\)/ }).click(); } else { await m.waitForFunction(() => !document.body.innerText.includes('Načítám jádro'), null, { timeout: 120000 }); await m.evaluate(() => window.mncad && window.mncad.openConsole()); }
   await m.waitForTimeout(600);
   ok(await m.getByLabel('Textové příkazy nebo JSON').isVisible(), 'mobil: konzole z úvodní obrazovky / API');
   await m.screenshot({ path: S + 'agent-mobile.png' });

@@ -48,7 +48,7 @@ function ChipLink({ className, title, children }: { className: string; title: st
 }
 
 /**
- * Hlavička zakázky: kde je výroba („Teď: Tepelné zpracování · TepKal"),
+ * Hlavička zakázky: kde je výroba („Teď: Tepelné zpracování · TepVzor"),
  * problém ve výrobě a faktura po splatnosti. Klik → záložka Výroba.
  */
 export function ProductionHeaderBadges({ job, className }: { job: JobListItem; className?: string }) {

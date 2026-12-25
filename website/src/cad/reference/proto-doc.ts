@@ -12,7 +12,7 @@ import type { RefProtocol } from "./inventory";
 
 /** výpočet listu v jádře (meta, volby) – `env.drawing` příkazu předlohy i `DrawingCompute` exportu */
 export type ProtoDraw = (doc: CadDoc, meta: Record<string, unknown>, opts: Record<string, unknown>) => Promise<unknown>;
-export type ProtoExtras = { massKg?: number; bom?: { pos: number; name: string; qty: number; material?: string }[] };
+export type ProtoExtras = { massKg?: number; massAssumedKg?: number; bom?: { pos: number; name: string; qty: number; material?: string }[] };
 
 /** texty výkresu, proti kterým se porovnají textové položky soupisu (poznámky, razítko, úpravy, popisy z modelu) */
 export function docTexts(doc: CadDoc, skip?: string): string[] {
@@ -59,7 +59,7 @@ export async function docProtocol(doc: CadDoc, draw: ProtoDraw, extras: ProtoExt
   }
   const bom: ProtoBomRow[] | undefined = extras.bom?.map((b) => ({ pos: String(b.pos), qty: b.qty, name: b.name, ...(b.material ? { material: b.material } : {}) }));
   const others = (doc.drawings ?? []).filter((x) => x.id !== s?.id).map((x) => x.annotations);
-  const p = buildProtocol({ inv: inv0, control, others, title, texts, massKg: extras.massKg, bom, kind: doc.kind ?? "part", prints: { model: modelPrint(doc), inv: invPrint(inv0), sheet: sheetPrint(s) }, ...(at ? { at } : {}) });
+  const p = buildProtocol({ inv: inv0, control, others, title, texts, massKg: extras.massKg, ...(extras.massAssumedKg !== undefined ? { massAssumedKg: extras.massAssumedKg } : {}), bom, kind: doc.kind ?? "part", prints: { model: modelPrint(doc), inv: invPrint(inv0), sheet: sheetPrint(s) }, ...(at ? { at } : {}) });
   return { p, ...(sheetOut ? { sheetOut } : {}), title };
 }
 

@@ -4,12 +4,13 @@
  * každým transportem – Web Worker v prohlížeči (`client.ts` → `cad.worker.ts`) i in-process ve vlákně běhu CLI
  * (`kernel-inprocess.ts`) – a obsluha `handleKernel` (`kernel-ops.ts`). Jen typy: modul se do prohlížeče nenačítá.
  */
+import type { ClashOpts } from "./w26pohyb/clash-opts";
 import type { CadLang } from "./i18n";
 import type { BuildProgress } from "./build";
 import type { EdgeLite, FaceLite } from "./agent";
 import type { DrawingMeta, DrawingOptions, DrawingResult } from "./drawing";
 import type { SmartDims } from "./drawing-dims";
-import type { Interference, MateFaceInfo } from "./asm-kernel";
+import type { Interference, InterferenceStats, MateFaceInfo } from "./asm-kernel";
 import type { CompareOptions, CompareResult, ReferenceFile } from "./compare";
 import type { ClashDetail, ClashPair } from "./clash-class";
 import type { ClrReq, ClrRes } from "./clearance-types";
@@ -47,7 +48,7 @@ export type KernelReq =
   | { id: number; op: "lang"; lang: CadLang }
   /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
   | { id: number; op: "asmBodies"; keys: string[] }
-  | { id: number; op: "interference"; doc: CadDoc }
+  | { id: number; op: "interference"; doc: CadDoc; opts?: ClashOpts }
   /** přesná obálka sestavy z těles listových dílů (stav sestavy) */
   | { id: number; op: "asmEnvelope"; doc: CadDoc }
   /** zařazení dvojic kolizí šroub × závit geometricky (clash-detail.ts, kap. 6.3) */
@@ -106,7 +107,7 @@ export interface KernelResults {
   asmFace: FaceInfo | null;
   asmKnow: boolean;
   asmBodies: string[];
-  interference: Interference[];
+  interference: Interference[] & { stats?: InterferenceStats };
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };
   clashDetail: ClashDetail[];
   clearance: ClrRes;

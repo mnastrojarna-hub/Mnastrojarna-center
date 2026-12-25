@@ -4,22 +4,33 @@ import { useMemo, useState } from "react";
 import type { Dict } from "@/content/cs";
 import { checkFit, type FitShape } from "@/lib/fit";
 import { cn } from "@/lib/cn";
+import { fmtDecimal, plainNumber } from "@/lib/decimal";
 import { Icon } from "./icons";
 
 type T = Dict["pages"]["machinery"];
 
 function Field({ label, value, set, unit = "mm" }: { label: string; value: number; set: (v: number) => void; unit?: string }) {
+  // text pole se při psaní nemění („23,“ zůstane), čárka i tečka platí stejně (AU26-15; type="number" čárku zahazoval)
+  const [text, setText] = useState(() => (value ? fmtDecimal(value) : ""));
+  const v = plainNumber(text);
+  const bad = !!text.trim() && (v === null || v < 0);
   return (
     <label className="block">
       <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
       <span className="flex items-center rounded-xl border border-ink-700/15 bg-white focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
         <input
-          type="number"
-          min={0}
+          type="text"
           inputMode="decimal"
-          value={value || ""}
-          onChange={(e) => set(Math.max(0, Number(e.target.value)))}
-          className="w-full min-w-0 bg-transparent py-2.5 pl-3 pr-1 font-mono text-[16px] text-ink-700 outline-none [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          autoComplete="off"
+          value={text}
+          aria-invalid={bad || undefined}
+          onChange={(e) => {
+            setText(e.target.value);
+            const n = plainNumber(e.target.value);
+            // nedopsaný nebo neplatný text = nezadáno (0) a červené pole
+            set(n !== null && n > 0 ? n : 0);
+          }}
+          className={cn("w-full min-w-0 bg-transparent py-2.5 pl-3 pr-1 font-mono text-[16px] outline-none", bad ? "text-brand" : "text-ink-700")}
         />
         <span className="shrink-0 pr-3 font-mono text-[12px] text-ink-700/40">{unit}</span>
       </span>

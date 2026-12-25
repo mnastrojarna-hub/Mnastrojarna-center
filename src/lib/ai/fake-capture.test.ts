@@ -4,7 +4,7 @@ import { fakeClassify, fakeExtractRaw, fakeGroupFor, parseFakeTag, safeBatchFile
 import { normalizeClassification } from "@/lib/jobs/capture-batch";
 import type { BatchFile, BatchPage } from "@/lib/jobs/capture-batch-types";
 
-const FIXTURE = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture/objednavka-strojmetal.json");
+const FIXTURE = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture/objednavka-fiktometal.json");
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -60,8 +60,8 @@ describe("falešné roztřídění a vytěžení", () => {
     ]);
     expect(raw.duplicatePages).toEqual([{ page: 3, sameAs: 2 }]);
     expect(raw.documents.find((d) => d.type === "dodaci_list_my")?.flags).toEqual(["signed"]);
-    expect(raw.documents[2].partyName).toBe("Kovo Plus s.r.o.");
-    expect(raw.documents[0].issuerIco).toBe("45274649");
+    expect(raw.documents[2].partyName).toBe("Kovo Vzor s.r.o.");
+    expect(raw.documents[0].issuerIco).toBe("99100649");
     expect(raw.documents[3].issuerIco).toBe("04304080");
     const norm = normalizeClassification(raw, pages, fs, { ourIco: "04304080", customerIcos: [], supplierIcos: [], margins: true, sentPageIds: pages.map((p) => p.id) });
     expect(norm.sort.excludedPageIds).toEqual(["p3"]);
@@ -71,9 +71,9 @@ describe("falešné roztřídění a vytěžení", () => {
     vi.stubEnv("AI_FAKE_CAPTURE", FIXTURE);
     expect((fakeExtractRaw("objednavka_zakaznik", "g2") as { documentNumber: string }).documentNumber).toBe("PO-E2E-4480");
     expect((fakeExtractRaw("objednavka_zakaznik", "0") as { documentNumber: string }).documentNumber).toBe("PO-E2E-4471");
-    expect((fakeExtractRaw("objednavka_zakaznik", null) as { documentNumber: string }).documentNumber).toBe("4795-2026");
+    expect((fakeExtractRaw("objednavka_zakaznik", null) as { documentNumber: string }).documentNumber).toBe("4321-2026");
     expect((fakeExtractRaw("vykres", "g2") as { drawingNumber: string }).drawingNumber).toBe("4711-03");
-    expect((fakeExtractRaw("faktura_dodavatel", "g9") as { documentNumber: string }).documentNumber).toBe("4795-2026");
+    expect((fakeExtractRaw("faktura_dodavatel", "g9") as { documentNumber: string }).documentNumber).toBe("4321-2026");
     expect(fakeGroupFor("vykres", ["x__vykres-g2.png"])).toBe("g2");
     expect(fakeGroupFor("vykres", ["bez.png"])).toBeNull();
   });

@@ -4,6 +4,7 @@
  * takže `props.tsx` zůstává beze změny. Stavbu dělá `src/cad/feat/pattern.ts`.
  */
 import { tr } from "@/cad/i18n";
+import { parseIndexList } from "@/cad/w26pohyb/decimal-text";
 import { useState } from "react";
 import type { AxisDef, Direction, Feature, Ref, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -35,10 +36,16 @@ const linkCls = "text-[12px] text-brand underline";
 /** Čárkami oddělené indexy (pro velká pole, kde se mřížka nevykreslí). */
 function SkipText({ value, onChange, hint }: { value: number[]; onChange: (v: number[]) => void; hint: string }) {
   const [t, setT] = useState(value.join(", "));
-  const commit = () => onChange([...new Set(t.split(/[\s,;]+/).map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0))].sort((a, b) => a - b));
+  const [err, setErr] = useState<string | null>(null);
+  const commit = () => {
+    const r = parseIndexList(t);
+    setErr(r.ok ? null : r.error);
+    if (r.ok) onChange(r.v);
+  };
   return (
     <Field label={tr("Vynechané kusy (indexy)")}>
-      <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={t} placeholder={tr("např. 2, 5, 7")} onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
+      <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={t} placeholder={tr("např. 2, 5, 7")} onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-invalid={err ? true : undefined} />
+      {err && <span role="alert" className="mt-1 block text-[11px] text-brand">{err}</span>}
       <span className="mt-1 block text-[11px] text-ink-700/55">{hint}</span>
     </Field>
   );

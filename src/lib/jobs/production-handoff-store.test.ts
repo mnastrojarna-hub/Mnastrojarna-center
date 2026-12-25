@@ -18,14 +18,14 @@ const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}
 const I1 = U(1);
 const I2 = U(2);
 const NOVAK = U(11);
-const HRUBY = U(12);
-const TEPKAL = U(13);
+const CVICNY = U(12);
+const TEPVZOR = U(13);
 
 function ctx(over: Partial<HandoffContext> = {}): HandoffContext {
   const suppliers = new Map([
-    [NOVAK, { id: NOVAK, name: "Frézy Novák s.r.o.", email: "novak@example.cz", address: "Dlouhá 1, 530 02 Pardubice", technologies: ["frezovani_3osy"], leadDays: 10, rating: 4, ico: null }],
-    [HRUBY, { id: HRUBY, name: "Kovoobrábění Hrubý s.r.o.", email: "hruby@example.cz", address: null, technologies: ["soustruzeni"], leadDays: 7, rating: 5, ico: null }],
-    [TEPKAL, { id: TEPKAL, name: "TepKal s.r.o.", email: "tepkal@example.cz", address: null, technologies: ["tepelne_zpracovani"], leadDays: 5, rating: 3, ico: null }],
+    [NOVAK, { id: NOVAK, name: "Frézy Fikták s.r.o.", email: "novak@example.cz", address: "Dlouhá 1, 530 02 Pardubice", technologies: ["frezovani_3osy"], leadDays: 10, rating: 4, ico: null }],
+    [CVICNY, { id: CVICNY, name: "Kovoobrábění Cvičný s.r.o.", email: "cvicny@example.cz", address: null, technologies: ["soustruzeni"], leadDays: 7, rating: 5, ico: null }],
+    [TEPVZOR, { id: TEPVZOR, name: "TepVzor s.r.o.", email: "tepvzor@example.cz", address: null, technologies: ["tepelne_zpracovani"], leadDays: 5, rating: 3, ico: null }],
   ]);
   const base = (id: string, supplierId: string, name: string, note: string, prices: [number | null, number | null], extra: Record<string, unknown> = {}) => ({
     id, supplierId, supplierName: name, number: `NAB-${id.slice(-2)}`, quoteDate: "2026-10-20", validUntil: null, leadTimeDays: 21, deliveryDate: null,
@@ -48,9 +48,9 @@ function ctx(over: Partial<HandoffContext> = {}): HandoffContext {
     ],
     ops: [],
     quotes: [
-      base(U(21), NOVAK, "Frézy Novák s.r.o.", "frézování", [40, 42]),                                      // 12 200
-      base(U(22), HRUBY, "Kovoobrábění Hrubý s.r.o.", "soustružení", [50, 50], { selected: true }),         // 15 000, vítěz Nákupu
-      { ...base(U(23), TEPKAL, "TepKal s.r.o.", "kalení", [5, null]), items: [{ drawingNumber: "PR-20", name: "Příruba kalení", quantity: 200, unit: "ks", unitPrice: 5, note: null }] },
+      base(U(21), NOVAK, "Frézy Fikták s.r.o.", "frézování", [40, 42]),                                      // 12 200
+      base(U(22), CVICNY, "Kovoobrábění Cvičný s.r.o.", "soustružení", [50, 50], { selected: true }),         // 15 000, vítěz Nákupu
+      { ...base(U(23), TEPVZOR, "TepVzor s.r.o.", "kalení", [5, null]), items: [{ drawingNumber: "PR-20", name: "Příruba kalení", quantity: 200, unit: "ks", unitPrice: 5, note: null }] },
     ],
     purchaseOrders: [],
     suppliers,
@@ -74,12 +74,12 @@ describe("buildHandoffPlan", () => {
     expect(s1).toMatchObject({ who: { type: "supplier", id: NOVAK }, whoSource: "nejlevnejsi_nabidka", supplierQuoteId: U(21), start: true, po: { mode: "vystavit" } });
     expect(s1.suggestions.primary).toMatchObject({ price: 12_200, reason: "Nejlevnější nabídka" });
     expect(s1.suggestions.alternatives[0]).toMatchObject({ supplierQuoteId: U(22), source: "nabidka" });
-    expect(s1.poPreview).toMatchObject({ supplierName: "Frézy Novák s.r.o.", itemCount: 2, unpriced: 0, total: 12_200, blockers: [] });
+    expect(s1.poPreview).toMatchObject({ supplierName: "Frézy Fikták s.r.o.", itemCount: 2, unpriced: 0, total: 12_200, blockers: [] });
     expect(s1.label).toBe("Výroba 1");                                                  // postup má víc kroků
     expect(s1.performerRole).toBe("částečný dodavatel");
     expect(s1.deadlineState).toBe("odhad");
     expect(s1.plannedEnd! >= "2026-11-14").toBe(true);
-    expect(s2).toMatchObject({ who: { type: "supplier", id: TEPKAL }, orderItemIds: [I1], po: { mode: "pri_predani" } });
+    expect(s2).toMatchObject({ who: { type: "supplier", id: TEPVZOR }, orderItemIds: [I1], po: { mode: "pri_predani" } });
     expect(s2.start).toBeUndefined();
     expect(s2.poPreview).toBeNull();
     expect(s2.plannedEnd! > s1.plannedEnd!).toBe(true);
@@ -102,15 +102,15 @@ describe("buildHandoffPlan", () => {
 
   it("vystavená objednávka téže firmy z Nákupu se použije (žádná druhá) — i předaná z dialogu vystavení", () => {
     const po = {
-      id: U(31), number: "OV-2026-012", status: "vystavena" as const, supplierId: NOVAK, supplierName: "Frézy Novák s.r.o.", supplierEmail: null,
+      id: U(31), number: "OV-2026-012", status: "vystavena" as const, supplierId: NOVAK, supplierName: "Frézy Fikták s.r.o.", supplierEmail: null,
       supplierQuoteId: U(21), requiredDate: "2026-11-20", confirmedDate: null, handoffId: null, fileId: null, revision: 1, linked: false, items: [],
     };
     const p = buildHandoffPlan(ctx({ purchaseOrders: [po] }), opts);
     expect(p.steps[0]).toMatchObject({ who: { id: NOVAK }, whoSource: "objednavka", po: { mode: "existujici", existingId: U(31) } });
     expect(p.steps[0].poPreview?.existing).toMatchObject({ number: "OV-2026-012" });
-    expect(p.openPurchaseOrders).toEqual([{ id: U(31), number: "OV-2026-012", supplierName: "Frézy Novák s.r.o.", status: "vystavena" }]);
-    const p2 = buildHandoffPlan(ctx({ purchaseOrders: [{ ...po, supplierId: HRUBY, supplierName: "Kovoobrábění Hrubý s.r.o." }] }), { ...opts, existingPurchaseOrderId: U(31) });
-    expect(p2.steps[0]).toMatchObject({ who: { id: HRUBY }, whoSource: "objednavka", po: { mode: "existujici", existingId: U(31) } });
+    expect(p.openPurchaseOrders).toEqual([{ id: U(31), number: "OV-2026-012", supplierName: "Frézy Fikták s.r.o.", status: "vystavena" }]);
+    const p2 = buildHandoffPlan(ctx({ purchaseOrders: [{ ...po, supplierId: CVICNY, supplierName: "Kovoobrábění Cvičný s.r.o." }] }), { ...opts, existingPurchaseOrderId: U(31) });
+    expect(p2.steps[0]).toMatchObject({ who: { id: CVICNY }, whoSource: "objednavka", po: { mode: "existujici", existingId: U(31) } });
   });
 
   it("připravený postup (čekající kroky) má přednost; ve výrobě s běžícím krokem = další krok", () => {
@@ -124,7 +124,7 @@ describe("buildHandoffPlan", () => {
     expect(p.routeSource).toBe("planovane");
     expect(p.steps.map((s) => s.operationId)).toEqual([U(41), U(42)]);
     expect(p.steps[0]).toMatchObject({ who: { type: "u_nas" }, plannedEnd: "2026-11-06", po: { mode: null }, start: true, deadlineState: "plan", label: "Výroba 1" });
-    expect(p.steps[1].who).toMatchObject({ type: "supplier", id: TEPKAL });                       // AI předvyplní kalírnu z nabídky
+    expect(p.steps[1].who).toMatchObject({ type: "supplier", id: TEPVZOR });                       // AI předvyplní kalírnu z nabídky
 
     const running = [op(U(41), "vyroba", "probiha", 0, { inHouse: true, location: "U nás", plannedEnd: "2026-11-06" }), op(U(42), "tepelne_zpracovani", "ceka", 1)];
     const d = buildHandoffPlan(ctx({ ops: running, job: { ...ctx().job, status: "ve_vyrobe" } }), opts);

@@ -12,7 +12,7 @@ import { PrintButton } from "@/components/print/print-button";
 
 type PoRow = HandoffResult["purchaseOrders"][number];
 
-/** Jedna objednávka výsledku: „OV-2026-012 · Frézy Novák · PDF ✓ · odesláno z obchod@…". */
+/** Jedna objednávka výsledku: „OV-2026-012 · Frézy Fikták · PDF ✓ · odesláno z obchod@…". */
 export function resultLine(p: PoRow, senderEmail: string | null): string {
   const pdf = p.pdf === "ok" ? "PDF ✓" : "PDF se nepodařilo vytvořit";
   const send = p.send === "odeslano" ? `odesláno${senderEmail ? ` z ${senderEmail}` : ""}`

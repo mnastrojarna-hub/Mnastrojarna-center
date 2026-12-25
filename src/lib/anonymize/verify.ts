@@ -69,7 +69,7 @@ export function lineHasToken(line: string, sensTokens: readonly string[]): strin
       if (t.length < 4) continue;
       if (t === s || (Math.abs(t.length - s.length) <= 1 && levenshtein(t, s, 1) <= 1)) return s;
     }
-    // rozepsané / slepené („STROJMETALKLADNO")
+    // rozepsané / slepené („FIKTOMETALKLADNO")
     const flat = lt.join("");
     if (s.length >= 5 && flat.includes(s)) return s;
   }

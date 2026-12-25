@@ -6,6 +6,7 @@
  * Transporty: Web Worker v prohlížeči (`client.ts` → `cad.worker.ts`) a in-process ve vlákně běhu CLI (`kernel-inprocess.ts`
  * → `kernel-ops.ts`). Modul nesmí načíst jádro ani prohlížečové API – používá ho hlavní vlákno prohlížeče i Node.
  */
+import type { ClashOpts } from "./w26pohyb/clash-opts";
 import { getLang, tr, type CadLang } from "./i18n";
 import type { BuildProgress } from "./build";
 import type { DrawingMeta, DrawingOptions } from "./drawing";
@@ -337,7 +338,7 @@ export function makeKernelClient(t: KernelTransport) {
       inst = null;
       for (const p of waiting) p.reject(new CadCancelled());
     },
-    interference: (doc: CadDoc) => call({ op: "interference", doc }),
+    interference: (doc: CadDoc, opts?: ClashOpts) => call({ op: "interference", doc, ...(opts ? { opts } : {}) }),
     /** přesná obálka sestavy z těles listových dílů v jejich umístění (OCCT, ne síť) – řádek „Sestava: … obálka“ ve stavu */
     asmEnvelope: (doc: CadDoc) => call({ op: "asmEnvelope", doc }),
     /** zařazení dvojic kolizí (šroub v závitu / pod hlavou / skutečná / nevyhodnotitelná) – clash-class.ts, clash-detail.ts */

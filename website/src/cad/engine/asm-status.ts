@@ -223,7 +223,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     // prvky, které se nepostavily (R21 – otevřený bod výstupu výkresu, kolo 6 R4O1-17)
     const failed = (await import("../drawing-openpoints")).failedFeatures(doc, r?.status);
     const open = (await import("../w25shdx17/feature-open")).featureOpenPoints(doc, r?.status); // kolo 17 (S17-11)
-    return { massKg: r?.metrics && densityConfirmed(doc) ? massKg(r.metrics.volume, mat.density) : undefined, ...(failed.length ? { failed } : {}), ...(open.length ? { open } : {}) };
+    return { massKg: r?.metrics && densityConfirmed(doc) ? massKg(r.metrics.volume, mat.density) : undefined, ...(r?.metrics && !densityConfirmed(doc) ? { massAssumedKg: massKg(r.metrics.volume, mat.density) } : {}), ...(failed.length ? { failed } : {}), ...(open.length ? { open } : {}) };
   }
   const leaves = await ensureLeaves(ws, kernel, doc, o);
   const cache = ws.asm.cache;

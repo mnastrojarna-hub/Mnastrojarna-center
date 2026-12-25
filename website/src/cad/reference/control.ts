@@ -4,7 +4,7 @@
  * kóta přichycená k vrcholům / kružnici pohledu (asociativní, hodnota z geometrie). Počet kusů u Ø / R z modelu (kružnice
  * téhož poloměru v pohledu). Vlastní výkres (`drawing`) „Kontrolní výkres“, aby se nemíchal s výrobním výkresem.
  */
-import type { DrawingOptions, DrawingResult } from "../drawing";
+import type { DrawingOptions, DrawingResult, SectionOpt } from "../drawing";
 import type { ManualDim } from "../agent-drawing";
 import { makeManualDim } from "../drawing-marks";
 import { newSheet, newSheetOptions } from "../drawing-agent";
@@ -17,7 +17,8 @@ import type { RefInventory, RefItem } from "./inventory";
 import type { RefDimCheck } from "./types";
 
 
-export type ControlChecks = { view: ModelViewKey; refView: string; rows: RefDimCheck[] }[];
+/** `section` = pohled předlohy spárovaný s řezem modelu (vlna 26 N21-01); kontrolní výkres nese jeden řez */
+export type ControlChecks = { view: ModelViewKey | "section"; refView: string; rows: RefDimCheck[]; section?: SectionOpt }[];
 export type ControlResult = { doc: CadDoc; inv: RefInventory; sheet: DrawingDoc; placed: RefItem[]; nomodel: RefItem[]; unplaced: RefItem[]; views: ModelViewKey[]; errors: string[] };
 
 /**
@@ -32,7 +33,11 @@ export async function buildControlSheet(
   o: { by?: "agent" | "user" } = {},
 ): Promise<ControlResult> {
   const prev = controlSheetOf({ ...doc, refList: inv });
-  const keys = [...new Set(checks.map((c) => c.view))];
+  // řez s nejvíc kótami; kóty jiných řezů se jen změří (parametr sedí, kóta chybí)
+  const section = checks.filter((c) => c.section).sort((a, b) => b.rows.length - a.rows.length)[0]?.section;
+  const secKey = (x?: SectionOpt) => (x ? `${x.plane}|${x.offset}` : "");
+  const keys = [...new Set(checks.map((c) => c.view))].filter((k): k is ModelViewKey => k !== "section");
+  if (!keys.length && section) keys.push(section.plane === "XY" ? "top" : section.plane === "YZ" ? "left" : "front");
   const views = (keys.length ? keys : (["front", "top"] as ModelViewKey[])).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const base = newSheetOptions();
   const options: DrawingOptions = {
@@ -40,6 +45,7 @@ export async function buildControlSheet(
     ...(prev ? (prev.options as Partial<DrawingOptions>) : {}),
     views: { front: false, top: false, left: false, right: false, back: false, bottom: false, iso: false, ...Object.fromEntries(views.map((k) => [k, true])) } as DrawingOptions["views"],
     dimensions: "none",
+    ...(section ? { section } : {}),
     // místa kót předlohy jsou v souřadnicích pohledů bez otočení (porovnání s předlohou počítá pohledy bez otočení)
     rotation: 0,
   } as DrawingOptions;
@@ -51,8 +57,8 @@ export async function buildControlSheet(
   const oldBound = new Set(inv.items.filter((x) => x.src === "auto" && x.bind).map((x) => x.bind!));
   const keep = (prev?.annotations ?? []).filter((a) => !oldBound.has(a.id));
   const anns: DrawingAnnotation[] = [...keep];
-  const rowOf = new Map<string, { row: RefDimCheck; view: ModelViewKey }>();
-  for (const c of checks) for (const r of c.rows) rowOf.set(r.dim.id, { row: r, view: c.view });
+  const rowOf = new Map<string, { row: RefDimCheck; view: ModelViewKey | "section"; off?: boolean }>();
+  for (const c of checks) for (const r of c.rows) rowOf.set(r.dim.id, { row: r, view: c.view, off: secKey(c.section) !== "" && secKey(c.section) !== secKey(section) });
   const n = new Map<string, number>();
   const placed: RefItem[] = [];
   const nomodel: RefItem[] = [];
@@ -72,10 +78,15 @@ export async function buildControlSheet(
       unplaced.push(it);
       return rest;
     }
-    const { row, view } = hit;
+    const { row, view, off } = hit;
     if (row.how === "none") {
       const x = { ...rest, nomodel: true, mview: view };
       nomodel.push(x);
+      return x;
+    }
+    if (off && row.model !== undefined) {
+      const x: RefItem = { ...rest, meas: row.model };
+      unplaced.push(x);
       return x;
     }
     if (!row.place || row.model === undefined) {

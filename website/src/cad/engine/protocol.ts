@@ -21,7 +21,7 @@
  * a řídicí znaky jsou v textech a názvech nahrazené mezerou – každý řádek projde právě jedním regexem `GRAMMAR`.
  *
  * Priorita zařazení do rozpočtu: hlavička + Σ + řádek O (odkaz; delší než 200 znaků zkrácený na začátek adresy a délku)
- * vždy > ✗ > ⚠ > F a celý dlouhý řádek O > D hlavního dokumentu > jednořádkové `=` > D dokumentů s ✗/⚠ > víceřádkové
+ * vždy > ✗ > ⚠ > F a celý dlouhý řádek O > D hlavního dokumentu > souhrn pohybové studie > jednořádkové `=` > D dokumentů s ✗/⚠ > víceřádkové
  * výpisy > ℹ převzetí záložky (`doc.reused`, `doc.name-taken` – i bez `notes`, víc dokumentů jedním řádkem `×N` –
  * `mergeTakeovers`) > ostatní ℹ (jen `notes`). Pořadí tisku:
  * hlavička, ✗, ⚠, ℹ, =, D, F, O, značka přebytku,
@@ -541,7 +541,7 @@ export type ShortOptions = { budget?: number; notes?: boolean };
 export type ShortProtocol = { text: string; bytes: number; budget: number; overflow?: Overflow };
 
 /** priorita zařazení (menší = dřív); `shownNote` = ℹ s `short` v registru kódů (převzetí záložky) – i bez volby `notes` */
-const PRIO = { error: 0, warn: 1, out: 2, mainDoc: 3, req: 4, doc: 5, listing: 6, shownNote: 7, note: 8 } as const;
+const PRIO = { error: 0, warn: 1, out: 2, mainDoc: 3, motion: 3.5, req: 4, doc: 5, listing: 6, shownNote: 7, note: 8 } as const;
 /** skupina tisku (pořadí řádků) */
 const GROUP = { error: 0, warn: 1, note: 2, measure: 3, doc: 4, file: 5, link: 6 } as const;
 /**
@@ -586,6 +586,7 @@ function candidates(r: RunReport, notes: boolean): Item[] {
   const entries = notes ? merged : mergeTakeovers(merged); // převzetí záložek jedním řádkem (s `notes` každá hláška zvlášť)
   const seq = new Map(entries.map((e, i) => [e, i]));
   const sorted = [...entries].sort((a, b) => lineKey(a) - lineKey(b) || seq.get(a)! - seq.get(b)!);
+  const motionLast = new Set([...new Map(sorted.filter((e) => e.level === "measure" && / motion steps=/.test(measureText(e))).map((e) => [e.doc ?? "", e])).values()]);
   sorted.forEach((e, i) => {
     if (e.level === "error") add(PRIO.error, GROUP.error, i, msgLine(e, false));
     else if (e.level === "warn") add(PRIO.warn, GROUP.warn, i, msgLine(e, false));
@@ -599,7 +600,8 @@ function candidates(r: RunReport, notes: boolean): Item[] {
       const nl = t.indexOf("\n");
       // nápověda: strojový řádek `= L<n> help hits=… q="…"` vždy, řádky výsledků jen když se vejdou (víc hledání v běhu)
       if (nl > 0 && e.code === "help") add(PRIO.listing, GROUP.measure, i + 0.5, t.slice(nl + 1)).after = add(PRIO.req, GROUP.measure, i, t.slice(0, nl));
-      else add(nl > 0 ? PRIO.listing : PRIO.req, GROUP.measure, i, t);
+      // AU26-05: souhrn pohybové studie (poslední studie dokumentu) přednost před ostatními výpisy – výsledek vyžádaného výpočtu
+      else add(nl > 0 ? PRIO.listing : motionLast.has(e) ? PRIO.motion : PRIO.req, GROUP.measure, i, t);
     }
   });
   // D: hlavní dokument vždy, ostatní jen s ✗/⚠ (z výsledků stavby nebo ze záznamů s tímto dokumentem)

@@ -23,6 +23,7 @@ import type { DraftEntity, DraftModel, Vec2 } from "@/cad/draft/model";
 import { drawEntities, toScreen, type View } from "@/cad/draft/render";
 import { blockAttDefs, blockUseCount, findBlock } from "@/cad/draft/layout/blocks";
 import { syncGeometry, viewportContent } from "@/cad/draft/layout/kinds";
+import { loadPdfFont, pagesToPdf } from "@/cad/draft/layout/pdf";
 import { styleFromTable, plotPages, type PlotRequest } from "@/cad/draft/layout/cmd-plot";
 import { blockWordPrompts } from "@/cad/draft/layout/cmd-blocks";
 import { layoutWordPrompts } from "@/cad/draft/layout/cmd-layout";
@@ -747,6 +748,23 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
   const m = api.model;
   const layouts = layoutsOf(m);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // N20-03: ověření posledního tisku (bez něj tisku do paměti podle voleb panelu); po změně dokumentu nebo voleb výsledek neplatí
+  const [verified, setVerified] = useState<{ ok: boolean; line: string; m: unknown; p: unknown } | null>(null);
+  if (verified && (verified.m !== m || verified.p !== p)) setVerified(null);
+  const verifyPrint = async () => {
+    const { lastPrint, reqKey, verifyDraftPrint, checkDraftPdf } = await import("@/cad/w26pohyb/draft-outcheck");
+    try {
+      const last = lastPrint();
+      const same = last && req && reqKey(last.req) === reqKey(req);
+      if (!req) throw new Error(tr("tisk nejde připravit – zkontrolujte volby"));
+      const pages = plotPages(m, req);
+      const r = same ? await verifyDraftPrint(m, last) : await checkDraftPdf("PDF", await pagesToPdf(pages, { font: (await loadPdfFont()) ?? null }), pages);
+      setVerified({ ok: r.ok, line: r.line, m, p });
+    } catch (e) {
+      setVerified({ ok: false, line: (e as Error).message, m, p });
+      reportGuiError("print.draft-verify", e);
+    }
+  };
   const req = useMemo((): PlotRequest | null => {
     const cur = layoutOfSpace(api);
     const target: PlotRequest["target"] = p.target === "model" ? { kind: "model" } : p.target === "all" ? { kind: "all" } : p.target === "current" ? (cur ? { kind: "layout", id: cur } : { kind: "model" }) : { kind: "layout", id: p.target };
@@ -860,12 +878,22 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
         <button type="button" className={cn(btnMain, "disabled:opacity-40")} disabled={!!dpiErr} title={dpiErr || undefined} onClick={() => void api.run(plotCommand(p, api))} data-plot-go>
           {tr("Tisk {0}", p.format.toUpperCase())}
         </button>
+        {p.format === "pdf" && (
+          <button type="button" data-plot-verify className={btn} title={tr("Vytištěné PDF přečte zpět: počet stran, rozměr papíru, měřítko, texty s diakritikou")} onClick={() => void verifyPrint()}>
+            {tr("Ověřit PDF")}
+          </button>
+        )}
         {layouts.length > 1 && (
           <button type="button" className={btn} onClick={() => void api.run(`export-pdf${p.style !== "auto" ? ` ${p.style === "color" ? "barevně" : p.style === "mono" ? "mono" : "šedě"}` : ""}`)}>
             {tr("PDF všech rozvržení")}
           </button>
         )}
       </div>
+      {verified && (
+        <p role="status" data-plot-verified={verified.ok ? "ok" : "bad"} className={cn("rounded px-2 py-1 text-[11.5px] leading-snug", verified.ok ? "bg-[#ecfdf3] text-[#14532d]" : "bg-[#fef2f2] text-[#b91c1c]")}>
+          {verified.line}
+        </p>
+      )}
       <div className="text-[10.5px] text-[#6b7785]">{tr("Text: {0}", plotCommand(p, api))}</div>
     </div>
   );

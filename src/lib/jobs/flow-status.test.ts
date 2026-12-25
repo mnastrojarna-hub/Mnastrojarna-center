@@ -131,7 +131,7 @@ describe("přechody, práva a důvody", () => {
   it("9. 11.: ruční změna hlavního stavu — speciální stavy každý, finanční konce s právem přechodu nebo stage_any", () => {
     const has = (...fs: Feature[]) => (f: Feature) => fs.includes(f);
     const staff = has("orders", "workflow");
-    const sponer = has("orders", "workflow", "stage_any");
+    const spejbl = has("orders", "workflow", "stage_any");
     const sales = has("orders", "workflow", "margins");
     // běžný tok i speciální stavy (pozastaveno, reklamace, nerealizováno, zrušeno) a návrat z nich = každý se zakázkou
     for (const to of STAGE_ORDER.filter((s) => s !== "fakturovano" && s !== "dokonceno")) {
@@ -141,7 +141,7 @@ describe("přechody, práva a důvody", () => {
     for (const to of ["fakturovano", "dokonceno"]) {
       expect(transitionFeature("job", to)).toBe("margins");
       expect(canMoveJobStage(staff, to)).toBe(false);
-      expect(canMoveJobStage(sponer, to)).toBe(true);
+      expect(canMoveJobStage(spejbl, to)).toBe(true);
       expect(canMoveJobStage(sales, to)).toBe(true);
     }
     // důvod u uzavření zůstává povinný pro všechny
@@ -529,58 +529,58 @@ describe("menuActions", () => {
   });
 
   it("31. 10.: schvalovatel (quote_approval bez super admina) — jen cizí nabídku se schvalováním, vlastní nikdy; AI ne", () => {
-    // Volný = obchodník se „Smí schvalovat nabídky ostatních"; Šponer = zaměstnanec se schvalováním, bez práva
-    const VOLNY = ctx(["orders", "workflow", "documents", "margins", "quote_approval"], { userId: "volny" });
-    const SPONER = ctx(["orders", "workflow", "documents"], { userId: "sponer" });
+    // Vzorný = obchodník se „Smí schvalovat nabídky ostatních"; Špejbl = zaměstnanec se schvalováním, bez práva
+    const VZORNY = ctx(["orders", "workflow", "documents", "margins", "quote_approval"], { userId: "vzorny" });
+    const SPEJBL = ctx(["orders", "workflow", "documents"], { userId: "spejbl" });
     const WORKER_APPROVER = ctx(["orders", "workflow", "documents", "quote_approval"], { userId: "dilna" });
-    const sponers = quote({ state: "ke_schvaleni", approvalRequired: true, adminApprovalRequired: true, createdBy: "sponer", total: 1000 });
-    const volnys = { ...sponers, createdBy: "volny" };
+    const spejbls = quote({ state: "ke_schvaleni", approvalRequired: true, adminApprovalRequired: true, createdBy: "spejbl", total: 1000 });
+    const vzornys = { ...spejbls, createdBy: "vzorny" };
     const ai = quote({ state: "ke_schvaleni", approvalRequired: true, aiGenerated: true, createdBy: null, total: 1000 });
-    expect(mayManageQuoteApproval(sponers, VOLNY)).toBe(true);
-    expect(canApproveQuote(sponers, VOLNY)).toBe(true);
-    expect(canApproveQuote(volnys, VOLNY)).toBe(false);                  // vlastní nikdy
-    expect(canApproveQuote(volnys, ADMIN)).toBe(true);                   // super admin ano
-    expect(canApproveQuote(ai, VOLNY)).toBe(false);                      // AI nabídku jen super admin
-    expect(canApproveQuote(sponers, SPONER)).toBe(false);                // bez práva nikdy
-    expect(canApproveQuote({ ...sponers, createdBy: null }, VOLNY)).toBe(true);
-    expect(canApproveQuote({ ...sponers, total: null }, VOLNY)).toBe(false);
-    expect(canApproveQuote({ ...sponers, archived: true }, VOLNY)).toBe(false);
+    expect(mayManageQuoteApproval(spejbls, VZORNY)).toBe(true);
+    expect(canApproveQuote(spejbls, VZORNY)).toBe(true);
+    expect(canApproveQuote(vzornys, VZORNY)).toBe(false);                  // vlastní nikdy
+    expect(canApproveQuote(vzornys, ADMIN)).toBe(true);                   // super admin ano
+    expect(canApproveQuote(ai, VZORNY)).toBe(false);                      // AI nabídku jen super admin
+    expect(canApproveQuote(spejbls, SPEJBL)).toBe(false);                // bez práva nikdy
+    expect(canApproveQuote({ ...spejbls, createdBy: null }, VZORNY)).toBe(true);
+    expect(canApproveQuote({ ...spejbls, total: null }, VZORNY)).toBe(false);
+    expect(canApproveQuote({ ...spejbls, archived: true }, VZORNY)).toBe(false);
 
     const f = facts({ stage: "naceneni", inquiryStatus: "v_reseni" });
-    const vm = menuActions(f, deriveFlow(f, [sponers], TODAY), { ...VOLNY, withReturn: true });
+    const vm = menuActions(f, deriveFlow(f, [spejbls], TODAY), { ...VZORNY, withReturn: true });
     expect(vm).toEqual(expect.arrayContaining(["quote.approve", "quote.approveSend", "quote.returnToAuthor"]));
-    expect(nextAction(f, deriveFlow(f, [sponers], TODAY), VOLNY)?.key).toBe("quote.approve");
-    const own = menuActions(f, deriveFlow(f, [volnys], TODAY), { ...VOLNY, withReturn: true });
+    expect(nextAction(f, deriveFlow(f, [spejbls], TODAY), VZORNY)?.key).toBe("quote.approve");
+    const own = menuActions(f, deriveFlow(f, [vzornys], TODAY), { ...VZORNY, withReturn: true });
     expect(own).not.toContain("quote.approve");
     expect(own).not.toContain("quote.returnToAuthor");
     // zaměstnanec se schvalováním schválí, ale „Schválit a odeslat“ ne (odesílat smí obchodník / autor)
-    const wm = menuActions(f, deriveFlow(f, [sponers], TODAY), WORKER_APPROVER);
+    const wm = menuActions(f, deriveFlow(f, [spejbls], TODAY), WORKER_APPROVER);
     expect(wm).toContain("quote.approve");
     expect(wm).not.toContain("quote.approveSend");
     // Vrátit k úpravě schválené: schvalovatel u cizí ano, u vlastní ne
-    const approvedSponer = { ...sponers, state: "schvalena" as const, approvedBy: "volny" };
-    expect(menuActions(f, deriveFlow(f, [approvedSponer], TODAY), VOLNY)).toContain("quote.unapprove");
-    expect(menuActions(f, deriveFlow(f, [{ ...approvedSponer, createdBy: "volny", approvedBy: "x" }], TODAY), VOLNY)).not.toContain("quote.unapprove");
-    expect(menuActions(f, deriveFlow(f, [approvedSponer], TODAY), SPONER)).not.toContain("quote.unapprove");
+    const approvedSpejbl = { ...spejbls, state: "schvalena" as const, approvedBy: "vzorny" };
+    expect(menuActions(f, deriveFlow(f, [approvedSpejbl], TODAY), VZORNY)).toContain("quote.unapprove");
+    expect(menuActions(f, deriveFlow(f, [{ ...approvedSpejbl, createdBy: "vzorny", approvedBy: "x" }], TODAY), VZORNY)).not.toContain("quote.unapprove");
+    expect(menuActions(f, deriveFlow(f, [approvedSpejbl], TODAY), SPEJBL)).not.toContain("quote.unapprove");
   });
 
   it("31. 10.: kdo nabídku schválí — z dat (schvalovatelé bez autora + super admin)", () => {
-    const approvers = [{ id: "volny", name: "Vít Volný" }, { id: "nov", name: "Jana Nová" }];
-    expect(quoteApproverWho(approvers, "sponer")).toBe("V. Volný, J. Nová nebo super admin");
-    expect(quoteApproverWho(approvers, "volny")).toBe("J. Nová nebo super admin");
-    expect(quoteApproverWho([{ id: "volny", name: "Vít Volný" }], "volny")).toBeNull();
+    const approvers = [{ id: "vzorny", name: "Vít Vzorný" }, { id: "nov", name: "Jana Nová" }];
+    expect(quoteApproverWho(approvers, "spejbl")).toBe("V. Vzorný, J. Nová nebo super admin");
+    expect(quoteApproverWho(approvers, "vzorny")).toBe("J. Nová nebo super admin");
+    expect(quoteApproverWho([{ id: "vzorny", name: "Vít Vzorný" }], "vzorny")).toBeNull();
     expect(quoteApproverWho([], "x")).toBeNull();
     expect(quoteApproverWho(null, "x")).toBeNull();
-    expect(quoteApproverWhoFor({ adminApprovalRequired: true, createdBy: "sponer" }, approvers)).toBe("V. Volný, J. Nová nebo super admin");
-    expect(quoteApproverWhoFor({ adminApprovalRequired: false, createdBy: "sponer" }, approvers)).toBeNull();   // AI = super admin
-    expect(quoteAwaitsText("V. Volný nebo super admin")).toBe("čeká na schválení (V. Volný nebo super admin)");
+    expect(quoteApproverWhoFor({ adminApprovalRequired: true, createdBy: "spejbl" }, approvers)).toBe("V. Vzorný, J. Nová nebo super admin");
+    expect(quoteApproverWhoFor({ adminApprovalRequired: false, createdBy: "spejbl" }, approvers)).toBeNull();   // AI = super admin
+    expect(quoteAwaitsText("V. Vzorný nebo super admin")).toBe("čeká na schválení (V. Vzorný nebo super admin)");
     expect(quoteAwaitsText(null)).toBe("čeká na schválení super admina");
-    expect(quoteSendAfterText("V. Volný nebo super admin")).toBe("Odeslat půjde po schválení (V. Volný nebo super admin).");
+    expect(quoteSendAfterText("V. Vzorný nebo super admin")).toBe("Odeslat půjde po schválení (V. Vzorný nebo super admin).");
     expect(quoteSendAfterText(null)).toBe("Odeslat půjde po schválení super adminem.");
-    const pending = quote({ id: "qp", state: "ke_schvaleni", number: "NAB-2026-040", adminApprovalRequired: true, approvalRequired: true, createdBy: "sponer" });
-    expect(quoteApprovalFlag([pending], null, [{ id: "volny", name: "Vít Volný" }])).toMatchObject({
-      kind: "pending", label: "Neschválená — čeká na schválení (V. Volný nebo super admin)",
-      title: "Nabídka NAB-2026-040 čeká na schválení (V. Volný nebo super admin) — do té doby ji nejde odeslat zákazníkovi.",
+    const pending = quote({ id: "qp", state: "ke_schvaleni", number: "NAB-2026-040", adminApprovalRequired: true, approvalRequired: true, createdBy: "spejbl" });
+    expect(quoteApprovalFlag([pending], null, [{ id: "vzorny", name: "Vít Vzorný" }])).toMatchObject({
+      kind: "pending", label: "Neschválená — čeká na schválení (V. Vzorný nebo super admin)",
+      title: "Nabídka NAB-2026-040 čeká na schválení (V. Vzorný nebo super admin) — do té doby ji nejde odeslat zákazníkovi.",
     });
     expect(quoteApprovalFlag([pending], null, [])).toMatchObject({ label: QUOTE_PENDING_LABEL });
   });
@@ -656,9 +656,9 @@ describe("schvalování nabídek super adminem (#25)", () => {
     const viewer = (features: Feature[], userId: string, p: Record<string, unknown> = {}) =>
       ({ can: (f: Feature) => features.includes(f), userId, ...p });
     const W: Feature[] = ["orders", "workflow", "documents"];
-    // nabídka uživatele bez schvalování: rozpracovaná, bez příznaku → obchodník (Volný) odešle rovnou
-    const free = quote({ state: "rozpracovana", approvalRequired: false, adminApprovalRequired: false, createdBy: "volny" });
-    expect(quoteSendBlock(free, viewer([...W, "margins"], "volny", { quoteNeedsApproval: false }))).toBeNull();
+    // nabídka uživatele bez schvalování: rozpracovaná, bez příznaku → obchodník (Vzorný) odešle rovnou
+    const free = quote({ state: "rozpracovana", approvalRequired: false, adminApprovalRequired: false, createdBy: "vzorny" });
+    expect(quoteSendBlock(free, viewer([...W, "margins"], "vzorny", { quoteNeedsApproval: false }))).toBeNull();
     // zaměstnanec bez schvalování odešle jen SVOU nabídku, která schválení nepotřebuje
     const own = quote({ state: "rozpracovana", approvalRequired: false, adminApprovalRequired: false, createdBy: "dilna" });
     expect(quoteSendBlock(own, viewer(W, "dilna", { quoteNeedsApproval: false }))).toBeNull();
@@ -666,12 +666,12 @@ describe("schvalování nabídek super adminem (#25)", () => {
     expect(quoteSendBlock(own, viewer(W, "dilna"))).toBe(QUOTE_SEND_NO_RIGHT);          // neuvedeno = se schvalováním
     expect(quoteSendBlock(own, viewer(W, "jiny", { quoteNeedsApproval: false }))).toBe(QUOTE_SEND_NO_RIGHT);
     expect(quoteSendBlock({ ...own, archived: true }, viewer(W, "dilna", { quoteNeedsApproval: false }))).toBe(QUOTE_ARCHIVED_SEND);
-    // AI nabídka ke schválení / nabídka s příznakem (Šponer) zůstává zamčená i pro uživatele bez schvalování
+    // AI nabídka ke schválení / nabídka s příznakem (Špejbl) zůstává zamčená i pro uživatele bez schvalování
     expect(quoteSendBlock(quote({ ...own, state: "ke_schvaleni", approvalRequired: true, aiGenerated: true }), viewer(W, "dilna", { quoteNeedsApproval: false })))
       .toBe(QUOTE_AWAITS_APPROVAL);
-    const sponer = quote({ state: "ke_schvaleni", approvalRequired: true, adminApprovalRequired: true, createdBy: "sponer" });
-    expect(quoteSendBlock(sponer, viewer([...W, "margins"], "volny", { quoteNeedsApproval: false }))).toBe(QUOTE_AWAITS_APPROVAL);
-    expect(quoteSendBlock(sponer, viewer(W, "sponer", { quoteNeedsApproval: true }))).toBe(QUOTE_AWAITS_APPROVAL);
+    const spejbl = quote({ state: "ke_schvaleni", approvalRequired: true, adminApprovalRequired: true, createdBy: "spejbl" });
+    expect(quoteSendBlock(spejbl, viewer([...W, "margins"], "vzorny", { quoteNeedsApproval: false }))).toBe(QUOTE_AWAITS_APPROVAL);
+    expect(quoteSendBlock(spejbl, viewer(W, "spejbl", { quoteNeedsApproval: true }))).toBe(QUOTE_AWAITS_APPROVAL);
     // akce karty: zaměstnanec bez schvalování má u své rozpracované nabídky „Odeslat nabídku"
     const ctx = (needs: boolean): ActionCtx => ({ can: (f) => W.includes(f), userId: "dilna", isSuperAdmin: false, assigneeId: null, quoteNeedsApproval: needs });
     expect(sendViewerOf(ctx(false)).quoteNeedsApproval).toBe(false);
@@ -694,14 +694,14 @@ describe("schvalování nabídek super adminem (#25)", () => {
     // čekající má přednost před vrácenou
     expect(quoteApprovalFlag([returned, { ...pending, id: "qp2" }])).toMatchObject({ kind: "pending", quoteId: "qp2" });
     const approved = quote({ id: "qa", state: "schvalena", approvedBy: OTHER, adminApprovalRequired: true });
-    expect(quoteApprovalFlag([approved], { author: "Petr Obchodník", approver: "Jan Semorád", at: "2026-10-23T09:00:00Z" })).toEqual({
-      kind: "approved", quoteId: "qa", number: "NAB-2026-031", label: "Připravil(a) P. Obchodník · Schválil J. Semorád · 23. 10. 2026",
+    expect(quoteApprovalFlag([approved], { author: "Petr Obchodník", approver: "Jan Příkladný", at: "2026-10-23T09:00:00Z" })).toEqual({
+      kind: "approved", quoteId: "qa", number: "NAB-2026-031", label: "Připravil(a) P. Obchodník · Schválil J. Příkladný · 23. 10. 2026",
     });
     expect(quoteApprovalFlag([quote({ state: "odeslana", status: "odeslano" })])).toBeNull();
     expect(quoteApprovalFlag([])).toBeNull();
 
-    expect(approvedStampText("Petr Obchodník", "Jan Semorád", "2026-10-23")).toBe("Připravil(a) P. Obchodník · Schválil J. Semorád · 23. 10. 2026");
-    expect(approvedStampText("Jan Semorád", "Jan Semorád", "2026-10-23")).toBe("Schválil J. Semorád · 23. 10. 2026");
+    expect(approvedStampText("Petr Obchodník", "Jan Příkladný", "2026-10-23")).toBe("Připravil(a) P. Obchodník · Schválil J. Příkladný · 23. 10. 2026");
+    expect(approvedStampText("Jan Příkladný", "Jan Příkladný", "2026-10-23")).toBe("Schválil J. Příkladný · 23. 10. 2026");
     expect(approvedStampText(null, null, null)).toBe("Schválená");
   });
 
@@ -747,7 +747,7 @@ describe("primaryChip (tabulka 1.11)", () => {
   it("výroba, dodání, faktura, uzavřené", () => {
     // ve výrobě bez kroku s kdo + termínem (starší zakázka) → „Chybí kdo a termín"
     expect(chipOf(o({ stage: "ve_vyrobe" }))?.key).toBe("bez_predani");
-    const ready = { productionStep: "vyroba", productionLocation: "Frézy Novák", productionDue: "2026-11-13", productionTotal: 2, productionDone: 0 };
+    const ready = { productionStep: "vyroba", productionLocation: "Frézy Fikták", productionDue: "2026-11-13", productionTotal: 2, productionDone: 0 };
     expect(chipOf(o({ stage: "ve_vyrobe", ...ready }))).toBeNull();
     const part = chipOf(o({ stage: "ve_vyrobe", itemsCount: 3, itemsDelivered: 2 }));
     expect(part).toMatchObject({ key: "castecne" });
@@ -1010,7 +1010,7 @@ describe("předání do výroby — další krok, menu a chipy", () => {
   const snap = (f: FlowFacts) => deriveFlow(f, [], TODAY);
   const vv = (p: Partial<FlowFacts> = {}) => facts({
     stage: "ve_vyrobe", inquiryStatus: "zpracovana", orderStatus: "potvrzena", orderRevision: 1, orderConfirmedRevision: 1, confirmationSentRevision: 1,
-    productionStep: "vyroba", productionLocation: "Frézy Novák", productionDue: "2026-11-13", productionTotal: 2, productionDone: 0,
+    productionStep: "vyroba", productionLocation: "Frézy Fikták", productionDue: "2026-11-13", productionTotal: 2, productionDone: 0,
     dueDate: "2026-11-20", productionEnd: "2026-11-19", ...p,
   });
   const next = (f: FlowFacts, c: ActionCtx = SALES) => nextAction(f, snap(f), c);
@@ -1054,7 +1054,7 @@ describe("předání do výroby — další krok, menu a chipy", () => {
 
   it("fakta z řádku: production_* a objednávky z embedu", () => {
     const f = flowFactsFromRow({
-      status: "ve_vyrobe", production_step: "tepelne_zpracovani", production_location: "TepKal", production_step_no: 2, production_due: "2026-11-12",
+      status: "ve_vyrobe", production_step: "tepelne_zpracovani", production_location: "TepVzor", production_step_no: 2, production_due: "2026-11-12",
       production_po_status: "vystavena", production_end: "2026-11-19", production_final_end: null, due_date: "2026-11-20",
       pos: [{ status: "vystavena" }, { status: "dodana" }, { status: "zrusena" }],
     });

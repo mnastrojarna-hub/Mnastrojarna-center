@@ -10,6 +10,8 @@ import { parseCadIssue, submitCadIssue } from "@/cad/issue-report";
 import { perfEntries } from "@/cad/perf-log";
 import { renderStats, resetRenderStats } from "@/cad/render-stats";
 import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { isCancelled } from "@/cad/kernel-client";
+import { reportGuiError } from "./gui-error-report";
 import type { ViewportHandle } from "./viewport";
 
 export type PerfHost = { view: () => ViewportHandle | null; run: (text: string) => Promise<unknown>; asm: () => { parts: number; instances: number } | null };
@@ -64,6 +66,7 @@ export function PerfSampleSetting() {
       const open = perfEntries().filter((e) => e.stage === "ui.asm.all").at(-1);
       setRes({ openMs: open ? Math.round(open.ms) : null, fps, clashMs: Math.round(performance.now() - t), ...asm, triangles });
     } catch (e) {
+      if (!isCancelled(e)) reportGuiError("model.perf-measure", e);
       setMsg((e as Error).message);
     } finally {
       setBusy("");
@@ -80,7 +83,8 @@ export function PerfSampleSetting() {
         }),
       );
       setMsg(tr("Výsledek odeslán. Děkujeme."));
-    } catch {
+    } catch (e) {
+      reportGuiError("share.perf-send", e);
       setMsg(tr("Odeslání se nezdařilo – výsledek můžete zkopírovat."));
     } finally {
       setBusy("");

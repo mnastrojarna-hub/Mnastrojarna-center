@@ -195,7 +195,8 @@ describe("bod 18 (kontrola kót pro výrobu) – engine se skutečným jádrem",
   it("kolo 7b: funkční profil jako celek – textem, výpis, zrušení, skript dokumentu tam a zpět", async () => {
     const ws = new MemoryWorkspace();
     const host = hostOf();
-    const r = await runScript(ws, 'nový díl "Deska P"\nkvádr 100 60 20\nskica XY 20\nobdélník 50 30 30 20\nvysunout 5 odebrat\nfunkční profil "Vysunutí 1" ±0,02\nvýkres A4\nvýkres kontrola kót\nfunkční', host);
+    // vlna 26 (AU26-02): skript měl „skica XY 20 / obdélník 50 30 30 20“ – poloha bez „v“ se dřív tiše zahodila, teď je ✗
+    const r = await runScript(ws, 'nový díl "Deska P"\nkvádr 100 60 20\nskica XY odsazení 20\nobdélník 50 30 v 30 20\nvysunout 5 odebrat\nfunkční profil "Vysunutí 1" ±0,02\nvýkres A4\nvýkres kontrola kót\nfunkční', host);
     const t = formatConsole(r);
     expect(t).toMatch(/✓ funkční profil Skica 1 \(Vysunutí 1\) · tolerance ±0,02/);
     expect(t).toMatch(/Funkční prvky a základny \(1\):\n  f1 funkční profil Skica 1 · tolerance ±0,02/);

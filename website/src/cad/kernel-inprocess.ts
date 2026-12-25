@@ -35,6 +35,11 @@ export type InProcessOptions = KernelInit & {
    * běhu CLI, které po pádu ukončí hlídač). Výchozí true – nová instance s `resetKernel()` (testy, jiní hostitelé).
    */
   restart?: boolean;
+  /**
+   * Úklid paměti před požadavkem (vlna 26, AU26-05): vrátí-li true (proběhl úplný úklid V8), požadavek počká makroúlohu –
+   * teprve v ní replicad smaže mrtvé objekty OCCT a převod / kontrola souboru použije jejich místo místo růstu haldy WASM.
+   */
+  beforeRequest?: (op: string) => boolean;
 };
 
 export type InProcessTransport = KernelTransport & {
@@ -111,7 +116,7 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
       return {
         post(msg) {
           const copy = structuredClone(msg);
-          void start.then(() => {
+          const run = () => {
             if (!me.alive) return;
             const job = handleKernel(copy, deliver).catch((e) => {
               if (!me.alive) return;
@@ -120,7 +125,8 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
             });
             running.add(job);
             void job.finally(() => running.delete(job));
-          });
+          };
+          void start.then(() => (me.alive && o.beforeRequest?.(copy.op) ? macrotask(() => macrotask(run)) : run()));
         },
         terminate() {
           if (!me.alive) return;

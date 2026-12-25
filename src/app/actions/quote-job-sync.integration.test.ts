@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const ENABLED = process.env.LOCAL_SUPABASE === "1";
 const TAG = Date.now().toString(36);
 const PREFIX = `Z-E2E-QSYNC-${TAG}`;
-const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Strojmetal a.s.
+const CUSTOMER = "d2000000-0000-0000-0000-000000000001"; // Fiktometal a.s.
 const REPO = path.resolve(__dirname, "../../..");
 const MIGRATION = path.join(REPO, "supabase/migrations/20261109090000_nabidka_do_zakazky.sql");
 
@@ -129,8 +129,8 @@ describe.skipIf(!ENABLED)("nabídka → zakázka (lokální Supabase)", () => {
     const res = await jobs.createJobQuote(jobId, {
       validUntil: plusDays(pragueToday(), 30), leadTimeDays: 31,
       items: [
-        { drawingNumber: `QS-${TAG}-1`, name: "DK.Brus Mikrosa 1 a 2 prumer", quantity: 1, unitPrice: 16830, purchaseUnitPrice: 9000, note: "Pro zákazníka" },
-        { drawingNumber: `QS-${TAG}-2`, name: "DK. Pod Mikrosa 1 prumer – 1", quantity: 1, unitPrice: 8540 },
+        { drawingNumber: `QS-${TAG}-1`, name: "VZ.Brus Zkouska 1 a 2 prumer", quantity: 1, unitPrice: 16770, purchaseUnitPrice: 9000, note: "Pro zákazníka" },
+        { drawingNumber: `QS-${TAG}-2`, name: "VZ. Pod Zkouska 1 prumer – 1", quantity: 1, unitPrice: 8600 },
         { drawingNumber: `QS-${TAG}-3`, name: "Příruba", quantity: 4, unitPrice: 2500, purchaseUnitPrice: 1000 },
       ],
     });
@@ -138,12 +138,12 @@ describe.skipIf(!ENABLED)("nabídka → zakázka (lokální Supabase)", () => {
     const its = await items(jobId);
     expect(its.map((r) => [r.drawing_number, Number(r.quantity), Number(r.unit_price), r.purchase_unit_price === null ? null : Number(r.purchase_unit_price), r.note]))
       .toEqual([
-        [`QS-${TAG}-1`, 1, 16830, 9000, null], // poznámka nabídky je pro zákazníka → do interní ne
-        [`QS-${TAG}-2`, 1, 8540, null, null],
+        [`QS-${TAG}-1`, 1, 16770, 9000, null], // poznámka nabídky je pro zákazníka → do interní ne
+        [`QS-${TAG}-2`, 1, 8600, null, null],
         [`QS-${TAG}-3`, 4, 2500, 1000, null],
       ]);
     const j = await job(jobId);
-    expect(Number(j.value)).toBe(16830 + 8540 + 4 * 2500);
+    expect(Number(j.value)).toBe(16770 + 8600 + 4 * 2500);
     expect(Number(j.purchase_cost)).toBe(9000 + 4 * 1000);
     expect(j.due_date).toBe(plusDays(pragueToday(), 31));
     expect((j.offer_sync as Row).quoteId).toBe(res.id);
@@ -261,8 +261,8 @@ describe.skipIf(!ENABLED)("nabídka → zakázka (lokální Supabase)", () => {
       if (error) throw new Error(error.message);
       const id = (data as { id: string }).id;
       const { error: e2 } = await svc.from("quote_items").insert([
-        { quote_id: id, position: 0, drawing_number: `QSM-${TAG}-1`, name: "DK.Brus Mikrosa 1 a 2 prumer", quantity: 1, unit_price: 16830, vat_rate: 21 },
-        { quote_id: id, position: 1, drawing_number: `QSM-${TAG}-2`, name: "DK. Pod Mikrosa 1 prumer – 1", quantity: 1, unit_price: 8540, vat_rate: 21 },
+        { quote_id: id, position: 0, drawing_number: `QSM-${TAG}-1`, name: "VZ.Brus Zkouska 1 a 2 prumer", quantity: 1, unit_price: 16770, vat_rate: 21 },
+        { quote_id: id, position: 1, drawing_number: `QSM-${TAG}-2`, name: "VZ. Pod Zkouska 1 prumer – 1", quantity: 1, unit_price: 8600, vat_rate: 21 },
         { quote_id: id, position: 2, drawing_number: `QSM-${TAG}-3`, name: "Zbytek", quantity: 1, unit_price: 70730, purchase_unit_price: 40000, vat_rate: 21 },
       ]);
       if (e2) throw new Error(e2.message);
@@ -275,7 +275,7 @@ describe.skipIf(!ENABLED)("nabídka → zakázka (lokální Supabase)", () => {
     const runMigration = () => execFileSync(path.join(REPO, "tools/local-supabase/psql.sh"), ["-X", "-q", "-1", "-v", "ON_ERROR_STOP=1", "-f", MIGRATION], { stdio: ["ignore", "pipe", "pipe"] });
     runMigration();
     const its = await items(jobId);
-    expect(its.map((r) => [r.drawing_number, Number(r.unit_price)])).toEqual([[`QSM-${TAG}-1`, 16830], [`QSM-${TAG}-2`, 8540], [`QSM-${TAG}-3`, 70730]]);
+    expect(its.map((r) => [r.drawing_number, Number(r.unit_price)])).toEqual([[`QSM-${TAG}-1`, 16770], [`QSM-${TAG}-2`, 8600], [`QSM-${TAG}-3`, 70730]]);
     const j = await job(jobId);
     expect(Number(j.value)).toBe(96100);
     expect(Number(j.purchase_cost)).toBe(40000);

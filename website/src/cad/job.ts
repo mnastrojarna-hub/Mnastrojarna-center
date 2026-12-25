@@ -50,6 +50,8 @@ export type CadJob = {
   dropped?: number;
   /** vlna 25 kolo 6: trvalé BLOKOVÁNO agenta (`předat blokováno "…"` až do `předat odblokovat` – w25replay/blocked-state.ts) */
   blocked?: { reason: string; at: string };
+  /** vlna 26 (AU26-03): zamítnuté změny výkresu, které na listu dosud chybí – platí i v dalších bězích (w26menu/refused-sheet.ts) */
+  refused?: { keys: string[]; line: number; sheet: string | null; cmd: string; why: string }[];
   /** vlna 25 kolo 9 (msg): poslední sdílený odkaz zakázky – adresa a zvolená platnost (w25msg/job-link.ts) */
   share?: { url: string; days: number | null; view: "model" | "drawing"; name: string; at: string };
 };

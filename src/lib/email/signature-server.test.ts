@@ -63,7 +63,7 @@ function fakeDb(init: { profile: Row; mailboxes?: Row[]; noColumn?: boolean }) {
   return { db: db as unknown as SupabaseClient, profile, updates };
 }
 
-const PROFILE = { full_name: "Vít Volný", email: "vit@mnastrojarna.cz", phone: "734846246", position: "obchod", mail_signature: null };
+const PROFILE = { full_name: "Vít Vzorný", email: "vit@mnastrojarna.cz", phone: "634555246", position: "obchod", mail_signature: null };
 
 beforeEach(() => {
   for (const k of Object.keys(settings)) delete settings[k];
@@ -85,22 +85,22 @@ describe("firemní údaje podpisu", () => {
 describe("resolveSignature", () => {
   it("nic uloženo → výchozí z profilu a adresy schránky", async () => {
     const { db } = fakeDb({ profile: PROFILE });
-    const r = await resolveSignature({ userId: "u1", mailboxEmail: "vit.volny@mnastrojarna.cz", db });
+    const r = await resolveSignature({ userId: "u1", mailboxEmail: "vit.vzorny@mnastrojarna.cz", db });
     expect(r.source).toBe("auto");
     expect(r.saved).toBeNull();
-    expect(r.settings).toMatchObject({ fullName: "Vít Volný", role: "obchod", phone: "+420 734 846 246", email: "vit.volny@mnastrojarna.cz" });
+    expect(r.settings).toMatchObject({ fullName: "Vít Vzorný", role: "obchod", phone: "+420 634 555 246", email: "vit.vzorny@mnastrojarna.cz" });
   });
 
   it("starý textový podpis platí, dokud se neuloží grafický", async () => {
-    const { db } = fakeDb({ profile: { ...PROFILE, mail_signature: "Vít\n734 846 246" } });
+    const { db } = fakeDb({ profile: { ...PROFILE, mail_signature: "Vít\n634 555 246" } });
     const r = await resolveSignature({ userId: "u1", mailboxEmail: null, db });
     expect(r.source).toBe("legacy");
-    expect(r.legacyText).toBe("Vít\n734 846 246");
+    expect(r.legacyText).toBe("Vít\n634 555 246");
   });
 
   it("uložený podpis schránky má přednost; jiná schránka → společný", async () => {
     const company = await loadSignatureCompany();
-    const base = defaultSignatureFor({ fullName: "Vít Volný" }, "a@b.cz", company);
+    const base = defaultSignatureFor({ fullName: "Vít Vzorný" }, "a@b.cz", company);
     let stored = putStoredSignature(null, "a@b.cz", { ...base, variant: "vizitka" });
     stored = putStoredSignature(stored, null, { ...base, variant: "kompaktni" });
     const { db } = fakeDb({ profile: { ...PROFILE, mail_signature: "starý", mail_signatures: stored } });
@@ -120,13 +120,13 @@ describe("resolveSignature", () => {
 describe("saveSignature", () => {
   it("uloží normalizovaný podpis pod adresu schránky; null = zpět výchozí", async () => {
     const { db, profile } = fakeDb({ profile: PROFILE });
-    const res = await saveSignature({ userId: "u1", mailboxEmail: "Vit.Volny@mnastrojarna.cz", settings: { variant: "vizitka", fullName: "  Vít  ", hack: 1 }, db });
+    const res = await saveSignature({ userId: "u1", mailboxEmail: "Vit.Vzorny@mnastrojarna.cz", settings: { variant: "vizitka", fullName: "  Vít  ", hack: 1 }, db });
     expect(res.ok).toBe(true);
     const stored = profile.mail_signatures as { mailboxes: Record<string, Row> };
-    expect(Object.keys(stored.mailboxes)).toEqual(["vit.volny@mnastrojarna.cz"]);
-    expect(stored.mailboxes["vit.volny@mnastrojarna.cz"]).toMatchObject({ variant: "vizitka", fullName: "Vít", phone: "+420 734 846 246" });
-    expect("hack" in stored.mailboxes["vit.volny@mnastrojarna.cz"]).toBe(false);
-    const reset = await saveSignature({ userId: "u1", mailboxEmail: "vit.volny@mnastrojarna.cz", settings: null, db });
+    expect(Object.keys(stored.mailboxes)).toEqual(["vit.vzorny@mnastrojarna.cz"]);
+    expect(stored.mailboxes["vit.vzorny@mnastrojarna.cz"]).toMatchObject({ variant: "vizitka", fullName: "Vít", phone: "+420 634 555 246" });
+    expect("hack" in stored.mailboxes["vit.vzorny@mnastrojarna.cz"]).toBe(false);
+    const reset = await saveSignature({ userId: "u1", mailboxEmail: "vit.vzorny@mnastrojarna.cz", settings: null, db });
     expect(reset.ok).toBe(true);
     expect(profile.mail_signatures).toEqual({ v: 1 });
   });
@@ -141,9 +141,9 @@ describe("saveSignature", () => {
 describe("odeslání", () => {
   it("výchozí podpis: grafický s logem cid", async () => {
     const { db } = fakeDb({ profile: PROFILE });
-    const sig = await outgoingSignature({ userId: "u1", mailboxEmail: "vit.volny@mnastrojarna.cz", db });
+    const sig = await outgoingSignature({ userId: "u1", mailboxEmail: "vit.vzorny@mnastrojarna.cz", db });
     expect(sig.rendered?.html).toContain(`src="cid:${SIGNATURE_LOGO_CID}"`);
-    expect(sig.text).toContain("Vít Volný");
+    expect(sig.text).toContain("Vít Vzorný");
     const out = signedHtml(`Dobrý den,\n\n-- \n${sig.text}\n`, sig)!;
     expect(out.html).toContain(sig.rendered!.html);
     expect(out.inline).toHaveLength(1);
@@ -172,7 +172,7 @@ describe("odeslání", () => {
 
   it("append (e-mail ve jménu uživatele): pozdrav z AI pryč, podpis jednou; je-li už v textu, nepřidá se znovu", async () => {
     const { db } = fakeDb({ profile: PROFILE });
-    const sig = await outgoingSignature({ userId: "u1", mailboxEmail: "vit.volny@mnastrojarna.cz", db });
+    const sig = await outgoingSignature({ userId: "u1", mailboxEmail: "vit.vzorny@mnastrojarna.cz", db });
     const ai = "Dobrý den,\n\nděkujeme za poptávku, nabídku pošleme zítra.\n\nS pozdravem,\nMnástrojárna s.r.o.";
     const once = appendSignatureText(ai, sig.text);
     expect(once).toBe(`Dobrý den,\n\nděkujeme za poptávku, nabídku pošleme zítra.\n\n${sig.text}\n`);
@@ -189,7 +189,7 @@ describe("odeslání", () => {
     const { db } = fakeDb({ profile: PROFILE });
     const sig = await outgoingSignature({ userId: "u1", mailboxEmail: null, db });
     const quoted = sig.text.split("\n").map((l) => `> ${l}`).join("\n");
-    const reply = `Díky.\n\n-- \n${sig.text}\n\nDne 1. 11. Vít Volný napsal(a):\n> Původní zpráva\n${quoted}\n`;
+    const reply = `Díky.\n\n-- \n${sig.text}\n\nDne 1. 11. Vít Vzorný napsal(a):\n> Původní zpráva\n${quoted}\n`;
     const r = applySignature(reply, sig, "inline");
     expect(r.text).toBe(reply);
     expect(r.html!.split(`cid:${SIGNATURE_LOGO_CID}`)).toHaveLength(2);
@@ -199,7 +199,7 @@ describe("odeslání", () => {
     // vypnutý / žádný podpis → beze změny
     expect(applySignature("x", { text: "", rendered: null }, "append")).toEqual({ text: "x", html: null, inline: [] });
     // starý textový podpis → připojí se jen text
-    expect(applySignature("Text.", { text: "Vít\n734 846 246", rendered: null }, "append")).toEqual({ text: "Text.\n\nVít\n734 846 246\n", html: null, inline: [] });
+    expect(applySignature("Text.", { text: "Vít\n634 555 246", rendered: null }, "append")).toEqual({ text: "Text.\n\nVít\n634 555 246\n", html: null, inline: [] });
   });
 
   it("logo příloha je PNG", () => {
@@ -213,13 +213,13 @@ describe("schránky pro podpis", () => {
       profile: PROFILE,
       mailboxes: [
         { email: "obchod@mnastrojarna.cz", owner_id: null, active: true },
-        { email: "Vit.Volny@mnastrojarna.cz", owner_id: "u1", active: true },
+        { email: "Vit.Vzorny@mnastrojarna.cz", owner_id: "u1", active: true },
         { email: "kolega@mnastrojarna.cz", owner_id: "u2", active: true },
         { email: "stara@mnastrojarna.cz", owner_id: "u1", active: false },
       ],
     });
     expect(await signatureMailboxes("u1", db)).toEqual([
-      { key: "vit.volny@mnastrojarna.cz", label: "vit.volny@mnastrojarna.cz", own: true },
+      { key: "vit.vzorny@mnastrojarna.cz", label: "vit.vzorny@mnastrojarna.cz", own: true },
       { key: "obchod@mnastrojarna.cz", label: "obchod@mnastrojarna.cz · firemní", own: false },
     ]);
   });

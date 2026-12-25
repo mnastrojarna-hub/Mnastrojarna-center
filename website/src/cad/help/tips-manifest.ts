@@ -20,6 +20,7 @@ export const PENDING_PACKAGES: TipPackage[] = [];
 
 /** Rozsah balíků (pro přehled). */
 export const PACKAGE_SCOPE: Record<TipPackage, string> = {
+  job: "zakázka, předání, kontroly, seznamy děr, zdroje kót, předloha a díry na kružnici (vlna 26, components/cad/w26menu)",
   create: "karta Tvorba – vestavěné příkazy, nabídka Skica (roviny), nabídka Barva plochy",
   edit: "karty Nástroje, Zobrazení, Data a jejich nabídky (filtr, barva, pozadí, myš, export, sestava, ukázky), rychlá lišta u výběru (quick/…), karta Sestava – skupiny Vložit, Normálie, Přesun, Formy a jejich nabídky",
   sketchdraw: "karta Skica (kreslení, vazby, kóty, úpravy, nástroje, uchopení), karta Výkres, pracovní plocha výkresu (drawing-ws/…)",
@@ -27,6 +28,15 @@ export const PACKAGE_SCOPE: Record<TipPackage, string> = {
 };
 
 export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
+  job: [
+    ["job.job", "Zakázka", "Data › Zakázka, Soubor › Zakázka a zadání…"],
+    ["job.handover", "Předání", "Data › Zakázka, Soubor › Předání výsledku…"],
+    ["job.checks", "Kontroly", "Nástroje › Ověření"],
+    ["job.lists", "Díry a válce", "Nástroje › Ověření"],
+    ["job.dims", "Zdroje kót", "Výkres › Kóty a předloha"],
+    ["job.template", "Podle předlohy", "Výkres › Kóty a předloha"],
+    ["holeCircle", "Díry na kružnici", "Tvorba › Konstrukční prvky"],
+  ],
   create: [
     ["sketch", "Skica", "Tvorba › Skica"],
     ["extrude", "Vysunout", "Tvorba › Tvar"],

@@ -176,6 +176,9 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
   const p = c.progress;
   const count = p?.total ? `${Math.min((p.index ?? 0) + 1, p.total)}/${p.total}` : "";
   const progress = p ? (p.mesh ? `${p.op}: mesh` : count ? `${p.op} ${count}${p.name ? ` ${p.name}` : ""}` : "") : "";
+  // vlna 26 N20-08: přesná kontrola tělesa hlásí prověřené plochy
+  const exact = !!count && (p?.op === "validity" || p?.op === "exportStats");
+  if (exact) return { phase: c.phase.phase, progress, text: tr(" (přesná kontrola: plocha {0})", count) };
   const step = p?.mesh ? tr("síť modelu") : count;
   const what = exportPhaseText(c.phase.phase, fmt);
   return { phase: c.phase.phase, ...(progress ? { progress } : {}), text: tr(" (ve fázi: {0})", step ? `${what}, ${step}` : what) };

@@ -5,6 +5,7 @@
  * řádky CRLF, aby se v Excelu s českým nebo německým nastavením otevřel rovnou do sloupců. Text (report, popisy oblastí)
  * má desetinnou čárku, v angličtině tečku.
  */
+import { attachLines } from "./w26pohyb/supply-check";
 import { getLang, tr } from "./i18n";
 import type { CompareResult, DiffRegion, SurfaceHint } from "./compare";
 
@@ -196,6 +197,7 @@ export function compareReportText(res: CompareResult, meta: CompareReportMeta): 
     const s = res.map.stats;
     out.push(tr("Mapa odchylek: největší +{0} mm (vně reference) / {1} mm (uvnitř), v toleranci {2} % plochy, přesnost ±{3} mm", fmt(s.maxOut, 3), fmt(s.maxIn, 3), fmt(100 * (s.withinArea ?? s.within), 1), fmt(res.map.accuracy, 3)));
   }
+  if (res.attach) out.push(...attachLines(res.attach, meta.tolerance)); // N22-12
   for (const w of res.warnings) out.push(tr("Upozornění: {0}", w));
   const list = regionList(res);
   out.push("");

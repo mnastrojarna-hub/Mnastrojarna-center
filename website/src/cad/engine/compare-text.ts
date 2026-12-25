@@ -16,7 +16,9 @@ import { booleansInexact, compareOk, compareReportText, compareVolumeNoise, regi
 import { prepareImportWith } from "../formats/import-core";
 import { cadLocale, tr } from "../i18n";
 import { leafByRef } from "../leaf-ref";
-import type { CadDoc } from "../types";
+import type { CadDoc, SupplyInfo } from "../types";
+import { supplyOf } from "../bom-model";
+import { attachLines, attachOk, supplyMissing } from "../w26pohyb/supply-check";
 import { ensureLeaves } from "./asm-status";
 import { kv, num } from "./kv";
 import { noteResult, resultId } from "./result-key";
@@ -27,7 +29,7 @@ import { asmHooks, coded, sayKvAs, type OpCtx, type OpHandler } from "./ops/util
  * Dokument, který se porovná: aktivní (díl / sestava), sestava, nebo díl podle názvu (komponenta / záložka). `label` =
  * název v protokolu (`= … compare "<label>"`, JSON `entries[].doc`): porovnávaný díl / komponenta, ne aktivní záložka.
  */
-async function targetOf(ctx: OpCtx, cmd: CompareCmd): Promise<{ doc: CadDoc; label: string }> {
+async function targetOf(ctx: OpCtx, cmd: CompareCmd): Promise<{ doc: CadDoc; label: string; supply?: SupplyInfo }> {
   const d = runOf(ctx).doc;
   const t = cmd.target;
   if (d.kind === "draft") throw new Error(tr("porovnat: otevřený dokument je 2D výkres"));
@@ -36,14 +38,17 @@ async function targetOf(ctx: OpCtx, cmd: CompareCmd): Promise<{ doc: CadDoc; lab
     if (d.kind === "assembly") {
       const leaf = leafByRef(d, flattenLeaves(d), t.part);
       if (leaf.comp.source.kind !== "part") throw new Error(tr("porovnat díl: komponenta „{0}“ není díl s historií – porovnat … sestava", leaf.comp.name));
-      return { doc: leaf.comp.source.doc, label: leaf.comp.name };
+      return { doc: leaf.comp.source.doc, label: leaf.comp.name, supply: supplyOf(leaf.comp).explicit ? supplyOf(leaf.comp) : undefined };
     }
     const p = ctx.ws.findPart(t.part);
     if (!p) throw new Error(tr("díl „{0}“ není mezi otevřenými záložkami – dostupné: {1}", t.part, ctx.ws.partNames().join(", ") || "—"));
-    return { doc: p, label: p.name };
+    return { doc: p, label: p.name, supply: partSupply(p) };
   }
-  return { doc: d, label: d.name };
+  return { doc: d, label: d.name, supply: partSupply(d) };
 }
+
+/** druh dílu v záložce: zadaný příkazem `druh …` (čistý import bez zadání může být model zákazníka) */
+const partSupply = (d: CadDoc): SupplyInfo | undefined => (d.kind === "assembly" ? undefined : d.supply);
 
 /** soubor reference ze vstupů hostitele → těleso pro jádro (STEP / BREP / STL…; sestava STEP jako jedno těleso) */
 async function referenceFile(ctx: OpCtx, name: string): Promise<ReferenceFile> {
@@ -94,7 +99,7 @@ const loc = (v: number, d = 3) => (Math.round(v * 10 ** d) / 10 ** d + 0).toLoca
 
 export const compareOp: OpHandler<"compare"> = async (op, ctx) => {
   const cmd = op.cmd;
-  const { doc, label } = await targetOf(ctx, cmd);
+  const { doc, label, supply } = await targetOf(ctx, cmd);
   if (doc.kind === "assembly") await ensureLeaves(ctx.ws, ctx.host.kernel, doc, asmHooks(ctx));
   else if (!doc.features.length) throw new Error(tr("porovnání: díl nemá těleso"));
   const file = await referenceFile(ctx, cmd.file);
@@ -106,6 +111,13 @@ export const compareOp: OpHandler<"compare"> = async (op, ctx) => {
   const inexact = booleansInexact(res);
   const report = compareReportText(res, { model: label, tolerance: cmd.tolerance }).split("\n");
   sayKvAs(ctx, label, compareKv(res, cmd, ok), ...report);
+  // vlna 26 N22-12: nakupovaný díl – připojovací plochy, natočení a totožnost (kód, revize, odkaz) jsou povinná část kontroly
+  if (supply?.kind === "buy") {
+    const bad = [...(res.attach && !attachOk(res.attach, cmd.tolerance) ? attachLines(res.attach, cmd.tolerance).slice(1).map((l) => l.trim()) : []), ...(res.attach ? [] : [tr("připojovací plochy se neporovnaly (příliš mnoho ploch)")])];
+    if (bad.length) coded(ctx, "supply.mismatch", { doc: label, args: [label, bad.join("; ")], ...(cmd.strict ? { level: "error" as const } : {}) });
+    const miss = supplyMissing(supply);
+    if (miss.length) coded(ctx, "supply.incomplete", { doc: label, args: [label, miss.join(", ")] });
+  }
   if (inexact) coded(ctx, "compare.inexact", { doc: label, args: [loc(Math.abs(res.residual ?? 0), 2)] });
   if (ok) return;
   // tři největší oblasti (objem, střed, popis); bez oblastí (nebo s nespolehlivými oblastmi) rozdíl objemů a odchylka mapy

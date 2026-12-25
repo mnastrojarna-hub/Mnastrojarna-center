@@ -196,7 +196,7 @@ function cleanName(s: string): string {
   return s.replace(/[|•·].*$/, "").replace(/\s+/g, " ").replace(/[,;:]+$/, "").trim().slice(0, 200);
 }
 
-/** Jméno z místní části adresy („jan.cejka@…" → „Jan Cejka"; „nakup@" → ""). */
+/** Jméno z místní části adresy („jan.cmarek@…" → „Jan Cmarek"; „nakup@" → ""). */
 export function nameFromLocalPart(email: string): string {
   const local = (email ?? "").trim().toLowerCase().split("@")[0] ?? "";
   const parts = local.split(/[._-]+/).filter(Boolean);
@@ -205,7 +205,7 @@ export function nameFromLocalPart(email: string): string {
   return parts.map((p) => p[0].toUpperCase() + p.slice(1)).join(" ");
 }
 
-/** Firma z domény odesílatele („steeling.cz" → „Steeling"; freemail → ""). */
+/** Firma z domény odesílatele („vzorling.test" → „Vzorling"; freemail → ""). */
 export function companyFromDomain(email: string): string {
   const domain = (email ?? "").trim().toLowerCase().split("@")[1] ?? "";
   const labels = domain.split(".").filter(Boolean);
@@ -320,7 +320,7 @@ export function senderNameOf(input: { fromName: string | null | undefined; fromE
   if (display && !display.includes("@") && display.toLowerCase() !== email) {
     const plain = display.replace(/^["']|["']$/g, "");
     if (looksLikePerson(plain)) return cleanName(plain);
-    // „Novák Jan (STEELING)" / „Jan Novák - Steeling"
+    // „Novák Jan (VZORLING)" / „Jan Novák - Vzorling"
     const head = plain.split(/\s*[(|,;]\s*|\s+[-–]\s+/)[0];
     if (head && looksLikePerson(head)) return cleanName(head);
   }

@@ -17,6 +17,7 @@
  * Umístění reference: „jak je“, středy obalových kvádrů na sebe, nebo levné automatické hledání (poloha „jak je“ + 24 otočení
  * o násobky 90°); k tomu ruční otočení po 90° a posun. Obecné nejlepší proložení (šikmá poloha) se nedělá.
  */
+import { attachDiff, type AttachDiff, type Cyl } from "./w26pohyb/supply-check";
 import * as r from "replicad";
 import { tr } from "./i18n";
 import { deepCopy, meshArrays, shapeResult } from "./build";
@@ -141,6 +142,8 @@ export type CompareMap = {
 };
 
 export type CompareResult = {
+  /** vlna 26 N22-12: připojovací válce, obálka a natočení proti referenci (nakupovaný díl – objem sám nestačí) */
+  attach?: AttachDiff;
   model: { volume: number; area: number; bbox: [Vec3, Vec3]; faces: number; solids: number };
   /** reference po umístění */
   reference: { volume: number; area: number; bbox: [Vec3, Vec3]; faces: number; solids: number; valid?: boolean; format: KernelImportFormat; fileName: string };
@@ -263,6 +266,31 @@ export function placeShape(shape: Shape, p: Pick<Placement3, "rot" | "t"> & { m?
 // ── rozdílová tělesa ───────────────────────────────────────────────────────────────────────────────────────────
 
 const round = (v: number | undefined) => (v == null ? "" : String(Math.round(v * 1000) / 1000));
+
+/** N22-12: nad tolik ploch se připojovací válce neporovnávají (kvadratické párování) */
+const ATTACH_MAX = 3000;
+/** válcové plochy tělesa: poloměr a osa */
+function cylsOf(faces: Shape["faces"]): Cyl[] {
+  const oc: OC = r.getOC();
+  const out: Cyl[] = [];
+  for (const f of faces) {
+    if ((f.geomType as string) !== "CYLINDRE") continue;
+    let ad: any = null;
+    try {
+      ad = new oc.BRepAdaptor_Surface(f.wrapped, true);
+      const g = ad.Cylinder();
+      const ax = g.Axis();
+      const [p, d] = [ax.Location(), ax.Direction()];
+      out.push({ r: g.Radius(), p: [p.X(), p.Y(), p.Z()], d: [d.X(), d.Y(), d.Z()] });
+      [p, d, ax, g].forEach(del);
+    } catch {
+      /* plocha bez určené osy se neporovnává */
+    } finally {
+      del(ad);
+    }
+  }
+  return out;
+}
 
 /** Charakteristické plochy tělesa (válce, koule, anuloidy s poloměry; počty rovin a ostatních). */
 function surfaceHints(solid: Shape, limit = 300): { hints: SurfaceHint[]; faces: number } {
@@ -499,6 +527,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
   const mFaces = model.faces;
   const modelInfo = { volume: mVol, area: mArea, bbox: mBox, faces: mFaces.length, solids: mSolids.length };
   mSolids.forEach(del);
+  const mCyl = cylsOf(mFaces);
   mFaces.forEach(del);
 
   // umístění reference
@@ -622,7 +651,12 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     }
     const msMap = Date.now() - tMap;
 
+    const rFaces = ref.faces;
+    const attach = mCyl.length <= ATTACH_MAX && rFaces.length <= ATTACH_MAX ? attachDiff(mCyl, cylsOf(rFaces), mBox, refInfo.bbox, tolerance) : undefined;
+    rFaces.forEach(del);
+
     return {
+      ...(attach ? { attach } : {}),
       model: modelInfo,
       reference: refInfo,
       transform: { ...place, mode: align.mode, identity, ...fit },

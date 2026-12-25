@@ -26,6 +26,7 @@ import { tr } from "./i18n";
 import type { GBox, GCone, GCyl, GOther, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
 import type { CheckView, DimReq, Facts } from "./dim-complete";
 import { angLabel, angNominal, type AngReq } from "./dim-angles";
+import { cutHole, type LeftFace } from "./w26pohyb/hole-groups";
 import { ringOrbits, ringReqs, type Ring } from "./dim-pattern";
 import type { CadDoc, Vec2, Vec3 } from "./types";
 
@@ -96,8 +97,9 @@ const inBox = (p: Vec2, b: { lo: Vec2; hi: Vec2 }, t: number) => p[0] >= b.lo[0]
 /** díry a závity z historie (už mají své položky): osa (střed + směr) a poloměry souosých válců */
 type HistHole = { c: V3; dir: V3 };
 function historyHoles(hist: readonly DimReq[]): HistHole[] {
-  return hist.flatMap((q) => (q.holes ? q.holes.centers.map((c) => ({ c, dir: q.holes!.dir })) : []));
+  return hist.flatMap((q) => (q.holes ? q.holes.centers.map((c, i) => ({ c, dir: q.holes!.dirs?.[i] ?? q.holes!.dir })) : []));
 }
+const sameAxis = (a: { p: V3; dir: V3 }, c: { p: V3; dir: V3 }) => Math.abs(Math.abs(dot(a.dir, c.dir)) - 1) < 1e-6 && axisDist(a.p, c.p, c.dir) < 0.01;
 const coaxialHole = (hs: readonly HistHole[], p: V3, d: V3) => hs.some((h) => Math.abs(Math.abs(dot(h.dir, d)) - 1) < 1e-3 && axisDist(h.c, p, d) < 0.05);
 
 /**
@@ -232,6 +234,22 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     e.cyls.push(c);
     fulls.set(key, e);
   }
+  // N21-02: díra načatá hranou nebo výřezem (válec přes 200°) patří ke skupině celých děr téhož průměru, ne k zaoblením
+  for (const [key, e] of [...rounds]) {
+    const join = e.cyls.filter((c) => cutHole({ ext: c.ext, sweep: g.cyls.reduce((t, x) => t + (!isFull(x) && coax(c, x) ? (x.sweep ?? 0) : 0), 0) }) && [...fulls.values()].some((f) => !f.ext && Math.abs(f.r - c.r) < 0.005 && f.k === (axisK(c.dir)?.k ?? null)));
+    if (!join.length) continue;
+    for (const c of join) [...fulls.values()].find((f) => !f.ext && Math.abs(f.r - c.r) < 0.005 && f.k === (axisK(c.dir)?.k ?? null))!.cyls.push(c);
+    e.cyls = e.cyls.filter((c) => !join.includes(c));
+    if (!e.cyls.length && !e.tori.length) rounds.delete(key);
+  }
+  /** plochy téhož průměru mimo skupinu a proč (souosé úseky jsou zahrnuté) */
+  const leftOf = (e: { r: number; ext: boolean; k: number | null; cyls: GCyl[] }): LeftFace[] =>
+    g.cyls
+      .filter((c) => c.ext === e.ext && Math.abs(c.r - e.r) < 0.005 && !e.cyls.includes(c))
+      .map((c) => ({
+        face: c.face,
+        ...(coaxialHole(holes, c.p, c.dir) ? { why: "history" as const } : c.ext && threads.some((t) => eq(t, 2 * c.r)) ? { why: "thread" as const } : slotArc(c) ? { why: "slot" as const } : zones.length && inTeeth(c, isFull(c)) ? { why: "teeth" as const } : !isFull(c) && !interrupted(c) ? { why: "part" as const, deg: Math.round(((c.sweep ?? 0) * 180) / Math.PI) } : { why: "axis" as const }),
+      }));
   for (const t of g.tori) {
     if (zones.length && inTeeth({ p: t.p, dir: t.dir, r: t.R, box: t.box }, false)) continue;
     const key = fmt(t.r);
@@ -283,10 +301,12 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   for (const [key, e] of fulls) {
     // souosé úseky téhož válce (přerušené zápichem, drážkou) = jedna osa; počet = různé osy
     const axes: GCyl[] = [];
-    for (const c of e.cyls) if (!axes.some((a) => axisDist(a.p, c.p, c.dir) < 0.01)) axes.push(c);
+    // jedna osa jen u rovnoběžných válců – osy šikmých děr na kruhu se protínají v jednom bodě a splynuly by (N21-02)
+    for (const c of e.cyls) if (!axes.some((a) => sameAxis(a, c))) axes.push(c);
+    const left = leftOf(e);
     const faces = e.cyls.map((c) => c.face);
     const n = axes.length;
-    reqs.push({ id: `brep:cyl:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}Ø${fmt(2 * e.r)}`, source: src([], faces), dim: "dia", value: 2 * e.r, entity: { t: "cyl", faces }, brepGeom: { cyls: e.cyls }, status: "missing" });
+    reqs.push({ id: `brep:cyl:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}Ø${fmt(2 * e.r)}`, source: src([], faces), dim: "dia", value: 2 * e.r, entity: { t: "cyl", faces }, brepGeom: { cyls: e.cyls }, ...(left.length ? { left } : {}), status: "missing" });
     if (e.k === null) {
       unchecked.push(tr("poloha šikmé osy Ø{0} ({1})", fmt(2 * e.r), facesText(faces)));
       continue;
@@ -866,7 +886,9 @@ function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked:
     faces.forEach((x) => hitFaces.add(x));
     counted += Math.max(count, faces.length);
   };
-  const n = t === "cyl" ? new Set((g.cyls ?? []).map((c) => `${fmt(c.p[0])}:${fmt(c.p[1])}:${fmt(c.p[2])}`)).size : q.entity!.faces.length;
+  const cylAxes: GCyl[] = [];
+  for (const c of t === "cyl" ? (g.cyls ?? []) : []) if (!cylAxes.some((a) => sameAxis(a, c))) cylAxes.push(c);
+  const n = t === "cyl" ? cylAxes.length : q.entity!.faces.length;
   if (t === "chamfer") {
     for (const x of f.cham) {
       const legsOk = (g.legs ?? []).some((l) => eq(l, x.value)) && (g.ang === undefined || Math.abs(x.ang - g.ang) < 0.6 || Math.abs(90 - x.ang - g.ang) < 0.6);

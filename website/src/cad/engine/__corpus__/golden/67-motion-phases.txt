@@ -30,29 +30,29 @@
 ✓ fáze 5. Návrat · vazba „ZDVIH“ ≥ 50 · zapnout: 6. NESENÍ · potlačit: 7. MEZERA
 ✓ motor 1: lineární motor · ZDVIH „Horní deska“ → „Deska A“ · hodnota vazby 80 → 50 (0,6 s) → 40 (0,8 s) → 37 (0,86 s) → 80 (1,39 s) mm ↓↓↓↑ zdvih 43 mm · úseků 4
  pohání: „Horní deska“ + 2 díly – spolu s ním kvůli pevné vazbě (zámku): „Razník“, „Přidržovač“ · směr −Z
-Pohybová studie: 70 kroků · 1,39 s · motory: lineární motor · ZDVIH „Horní deska“ → „Deska A“ · hodnota vazby 80 → 50 (0,6 s) → 40 (0,8 s) → 37 (0,86 s) → 80 (1,39 s) mm ↓↓↓↑ zdvih 43 mm · úseků 4
+Pohybová studie: 74 kroků · 1,39 s · motory: lineární motor · ZDVIH „Horní deska“ → „Deska A“ · hodnota vazby 80 → 50 (0,6 s) → 40 (0,8 s) → 37 (0,86 s) → 80 (1,39 s) mm ↓↓↓↑ zdvih 43 mm · úseků 4
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
  Fáze 1 „Nájezd“: kroky 0–30 · t = 0–0,596 s · začátek: od začátku studie · kinematika · nesplněné vazby 0
- Fáze 2 „Sevření“: kroky 31–40 · t = 0,6–0,794 s · začátek: vazba „MEZERA“ ≤ 0 · kinematika · nesplněné vazby 0
- Fáze 3 „Střih“: kroky 41–42 · t = 0,8–0,834 s · začátek: vazba „ZDVIH“ ≤ 40 · kinematika · nesplněné vazby 0
- Fáze 4 „Značení“: kroky 43–54 · t = 0,84–1,072 s · začátek: vazba „ZDVIH“ ≤ 38 · kinematika · nesplněné vazby 0
- Fáze 5 „Návrat“: kroky 55–70 · t = 1,09–1,39 s · začátek: vazba „ZDVIH“ ≥ 50 · kinematika · nesplněné vazby 0
+ Fáze 2 „Sevření“: kroky 31–41 · t = 0,6–0,794 s · začátek: vazba „MEZERA“ ≤ 0 · kinematika · nesplněné vazby 0
+ Fáze 3 „Střih“: kroky 42–44 · t = 0,8–0,834 s · začátek: vazba „ZDVIH“ ≤ 40 · kinematika · nesplněné vazby 0
+ Fáze 4 „Značení“: kroky 45–58 · t = 0,84–1,072 s · začátek: vazba „ZDVIH“ ≤ 38 · kinematika · nesplněné vazby 0
+ Fáze 5 „Návrat“: kroky 59–74 · t = 1,09–1,39 s · začátek: vazba „ZDVIH“ ≥ 50 · kinematika · nesplněné vazby 0
  „Horní deska“ + 1 díl (tuhá skupina – zámek / pevné vazby): ΔZ −43 mm · na konci zpět ve výchozí poloze
  „Přidržovač“: ΔZ −30 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Plech“)
 Vazby splněny ve všech krocích
-Krok 40 (t = 0,7943 s, motory 40,286):
+Krok 40 (t = 0,7744 s, motory 41,279):
  Deska A [0; 0; 0]
  Plech [40; 40; 20]
- Horní deska [0; 0; 60,2857]
- Razník [100; 100; 22,2857]
+ Horní deska [0; 0; 61,2786]
+ Razník [100; 100; 23,2786]
  Přidržovač [140; 140; 22]
-Krok 70 (t = 1,39 s, motory 80):
+Krok 70 (t = 1,3106 s, motory 72,057):
  Deska A [0; 0; 0]
  Plech [40; 40; 20]
- Horní deska [0; 0; 100]
- Razník [100; 100; 62]
- Přidržovač [140; 140; 52]
+ Horní deska [0; 0; 92,0571]
+ Razník [100; 100; 54,0571]
+ Přidržovač [140; 140; 44,0571]
 ✓ Kvádr 1 (box) · přidáno 800000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 28800 mm³ · těleso platné
 ✓ Kvádr 3 (box) · přidáno 800000 mm³ · těleso platné
@@ -65,7 +65,7 @@ Vazby: 7 (6 ok, 1 potlačeno)
 Pohybová studie: motorů 1 · kroků 70 · 1,39 s – pohyb stav
 Sestava: 5 komponent (5 dílů po rozložení podsestav) · obálka 200 × 200 × 120 mm · objem Σ 1656,74 cm³ · hmotnost Σ 13,005 kg
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
-Pohyb: výsledek platí pro tento stav sestavy – 70 kroků, vazby splněny, kolize nekontrolovány (podrobně pohyb stav)
+Pohyb: výsledek platí pro tento stav sestavy – 74 kroků, vazby splněny, kolize nekontrolovány (podrobně pohyb stav)
 === run 2 ===
 Fáze studie: 5
   1. Nájezd · od začátku studie
@@ -83,10 +83,10 @@ Fáze studie: 5
   5. Návrat · vazba „ZDVIH“ ≥ 50 · zapnout: 6. NESENÍ · potlačit: 7. MEZERA
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
  Fáze 1 „Nájezd“: kroky 0–30 · t = 0–0,596 s · začátek: od začátku studie · kinematika · nesplněné vazby 0
- Fáze 2 „Sevření“: kroky 31–40 · t = 0,6–0,794 s · začátek: vazba „MEZERA“ ≤ 0 · kinematika · nesplněné vazby 0
- Fáze 3 „Střih“: kroky 41–42 · t = 0,8–0,834 s · začátek: vazba „ZDVIH“ ≤ 40 · kinematika · nesplněné vazby 0
- Fáze 4 „Značení“: kroky 43–54 · t = 0,84–1,072 s · začátek: vazba „ZDVIH“ ≤ 38 · kinematika · nesplněné vazby 0
- Fáze 5 „Návrat“: kroky 55–70 · t = 1,09–1,39 s · začátek: vazba „ZDVIH“ ≥ 50 · kinematika · nesplněné vazby 0
+ Fáze 2 „Sevření“: kroky 31–41 · t = 0,6–0,794 s · začátek: vazba „MEZERA“ ≤ 0 · kinematika · nesplněné vazby 0
+ Fáze 3 „Střih“: kroky 42–44 · t = 0,8–0,834 s · začátek: vazba „ZDVIH“ ≤ 40 · kinematika · nesplněné vazby 0
+ Fáze 4 „Značení“: kroky 45–58 · t = 0,84–1,072 s · začátek: vazba „ZDVIH“ ≤ 38 · kinematika · nesplněné vazby 0
+ Fáze 5 „Návrat“: kroky 59–74 · t = 1,09–1,39 s · začátek: vazba „ZDVIH“ ≥ 50 · kinematika · nesplněné vazby 0
  Horní deska: rozsah pohybu X 0 · Y 0 · Z 43 mm · konec [0; 0; 100]
  Razník: rozsah pohybu X 0 · Y 0 · Z 43 mm · konec [100; 100; 62]
  Přidržovač: rozsah pohybu X 0 · Y 0 · Z 30 mm · konec [140; 140; 52]
@@ -101,20 +101,20 @@ Fáze studie: 5
   5. Návrat · vazba „ZDVIH“ ≥ 50 · zapnout: 6. NESENÍ · potlačit: 7. MEZERA
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
  Fáze 1 „Nájezd“: kroky 0–30 · t = 0–0,596 s · začátek: od začátku studie · kinematika · nesplněné vazby 0
- Fáze 2 „Sevření“: kroky 31–40 · t = 0,6–0,794 s · začátek: vazba „MEZERA“ ≤ 0 · kinematika · nesplněné vazby 0
- Fáze 3 „Střih“: kroky 41–42 · t = 0,8–0,834 s · začátek: vazba „ZDVIH“ ≤ 40 · kinematika · nesplněné vazby 0
- Fáze 4 „Značení“: kroky 43–54 · t = 0,84–1,072 s · začátek: vazba „ZDVIH“ ≤ 38 · kinematika · nesplněné vazby 0
- Fáze 5 „Návrat“: kroky 55–70 · t = 1,09–1,39 s · začátek: vazba „ZDVIH“ ≥ 50 · kinematika · nesplněné vazby 0
+ Fáze 2 „Sevření“: kroky 31–41 · t = 0,6–0,794 s · začátek: vazba „MEZERA“ ≤ 0 · kinematika · nesplněné vazby 0
+ Fáze 3 „Střih“: kroky 42–44 · t = 0,8–0,834 s · začátek: vazba „ZDVIH“ ≤ 40 · kinematika · nesplněné vazby 0
+ Fáze 4 „Značení“: kroky 45–58 · t = 0,84–1,072 s · začátek: vazba „ZDVIH“ ≤ 38 · kinematika · nesplněné vazby 0
+ Fáze 5 „Návrat“: kroky 59–74 · t = 1,09–1,39 s · začátek: vazba „ZDVIH“ ≥ 50 · kinematika · nesplněné vazby 0
  „Horní deska“ + 1 díl (tuhá skupina – zámek / pevné vazby): ΔZ −43 mm · na konci zpět ve výchozí poloze
  „Přidržovač“: ΔZ −30 mm · na konci zpět ve výchozí poloze
  stojí: 2 („Deska A“, „Plech“)
 Vazby splněny ve všech krocích
-Krok 70 (t = 1,39 s, motory 80):
+Krok 70 (t = 1,3106 s, motory 72,057):
  Deska A [0; 0; 0]
  Plech [40; 40; 20]
- Horní deska [0; 0; 100]
- Razník [100; 100; 62]
- Přidržovač [140; 140; 52]
+ Horní deska [0; 0; 92,0571]
+ Razník [100; 100; 54,0571]
+ Přidržovač [140; 140; 44,0571]
 
 Dokument: „Cyklus“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Deska A [0; 0; 0] ⚓ · Plech [40; 40; 20] ⚓ · Horní deska [0; 0; 100] · Razník [100; 100; 62] · Přidržovač [140; 140; 52]
@@ -122,4 +122,4 @@ Vazby: 7 (6 ok, 1 potlačeno)
 Pohybová studie: motorů 1 · kroků 70 · 1,39 s – pohyb stav
 Sestava: 5 komponent (5 dílů po rozložení podsestav) · obálka 200 × 200 × 120 mm · objem Σ 1656,74 cm³ · hmotnost Σ 13,005 kg
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
-Pohyb: výsledek platí pro tento stav sestavy – 70 kroků, vazby splněny, kolize nekontrolovány (podrobně pohyb stav)
+Pohyb: výsledek platí pro tento stav sestavy – 74 kroků, vazby splněny, kolize nekontrolovány (podrobně pohyb stav)

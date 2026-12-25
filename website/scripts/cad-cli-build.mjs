@@ -29,6 +29,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 import * as NPM_DOCS from "./cad-npm/npm-docs.mjs"; // kolo 18 gui: README, LICENSE, CHANGELOG, metadata balíku
+import { CLI_BANNER } from "./cad-cli-banner.mjs"; // vlna 26 (AU26-05): arény malloc
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
@@ -95,7 +96,7 @@ export async function bundle({ outFile, entryCode, minify = CLI_MINIFY, keepName
         },
       },
     ],
-    output: { file: outFile, format: "esm", codeSplitting: false, minify, keepNames, banner: "#!/usr/bin/env node", comments: { legal: false } },
+    output: { file: outFile, format: "esm", codeSplitting: false, minify, keepNames, banner: CLI_BANNER, comments: { legal: false } },
   });
   return { moduleIds, externals, warnings, ms: Date.now() - t0, bytes: fs.statSync(outFile).size };
 }

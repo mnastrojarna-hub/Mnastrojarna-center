@@ -1,5 +1,6 @@
 "use client";
 
+import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07)
 import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v číselných polích
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
@@ -1053,7 +1054,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
         <div data-bom-notes={notes.length} className="mb-2 space-y-1 rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
           {notes.map((n, i) => (
             <p key={i} data-bom-note={n.stale ? "stale" : "missing"}>
-              ⚠ {n.text}
+              ⚠ {guiAdvice(n.text)}
             </p>
           ))}
           {onRefresh && notes.some((n) => n.stale) && (

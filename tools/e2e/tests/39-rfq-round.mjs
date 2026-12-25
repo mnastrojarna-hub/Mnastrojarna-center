@@ -1,7 +1,7 @@
 // E2E 39 · Poptávky dodavatelům — poptávkové kolo (majitel 31. 10.): „když mám poptávku od zákazníka, vytvořit poptávku
 // pro naše dodavatele … pošlu 2, 3, 5 poptávek … všechno anonymizované, aby mi nevyfoukli zákazníka … To bude dělat
-// hlavně Šponer." + „Měl by z toho vyjít i doporučený dodavatel, především na základě ceny, termínu a kvality."
-//  1. Zaměstnanec se „Smí poptávat dodavatele" (jako Šponer) si připojí schránku; /inquiries má u poptávky „Poptat".
+// hlavně Špejbl." + „Měl by z toho vyjít i doporučený dodavatel, především na základě ceny, termínu a kvality."
+//  1. Zaměstnanec se „Smí poptávat dodavatele" (jako Špejbl) si připojí schránku; /inquiries má u poptávky „Poptat".
 //  2. Karta poptávky (2 položky) → „Poptat dodavatele" → 3 doporučení dodavatelé předvybraní → náhled → Odeslat.
 //  3. Testovací SMTP: 3 SAMOSTATNÉ e-maily (jeden adresát), každý s PDF poptávky + anonymizovaným výkresem (neutrální
 //     názvy), nikde jméno / IČO / číslo objednávky zákazníka ani název zakázky (předmět, text, PDF, názvy souborů).
@@ -42,7 +42,7 @@ const BOX_PASS = "Poptavky39-Heslo-1";
 const P = "E2E39-";
 const TAG = Date.now().toString(36).toUpperCase();
 const DIGITS = String(Date.now() % 1_000_000);
-const CUSTOMER = `Strojmetal Brněnská ${DIGITS} a.s.`;
+const CUSTOMER = `Fiktometal Brněnská ${DIGITS} a.s.`;
 const ICO = String(20_000_000 + (Date.now() % 70_000_000));
 const PO = `PO-${DIGITS}-77`;
 const INQ = `RFQ-ZAK-${DIGITS}`;
@@ -115,7 +115,7 @@ async function cleanup() {
   sql(`delete from mailboxes where email = ${lit(BOX)}`);
   sql(`delete from party_role_emails where supplier_id in (select id from suppliers where name like ${lit(`${P}%`)})`);
   sql(`delete from suppliers where name like ${lit(`${P}%`)}`);
-  sql(`delete from customers where name like 'Strojmetal Brněnská %'`);
+  sql(`delete from customers where name like 'Fiktometal Brněnská %'`);
   return jobs.length;
 }
 const left = await cleanup();
@@ -133,12 +133,12 @@ process.on("exit", () => { try { restoreBoxes(); } catch { /* úklid */ } });
 sql(`insert into automation_settings (module, mode, enabled) values ('mail_job_link', 'full', true) on conflict (module) do update set mode = 'full', enabled = true`);
 
 const CUST = sql(`insert into customers (name, ico, dic, country, owner_id, email, contact_person, city)
-  values (${lit(CUSTOMER)}, ${lit(ICO)}, ${lit(`CZ${ICO}`)}, 'CZ', ${lit(ID.obchod)}, ${lit(`nakup@strojmetal-${DIGITS}.test`)}, 'Ing. Petra Svobodová', 'Brno') returning id`).split("\n")[0];
+  values (${lit(CUSTOMER)}, ${lit(ICO)}, ${lit(`CZ${ICO}`)}, 'CZ', ${lit(ID.obchod)}, ${lit(`nakup@fiktometal-${DIGITS}.test`)}, 'Ing. Petra Svobodová', 'Brno') returning id`).split("\n")[0];
 const JOB_NUMBER = `Z-E2E39-${TAG}`;
 const JOB = sql(`insert into orders (number, title, status, source, owner_id, created_by, assignee_id, customer_id, inquiry_date, inquiry_status, priority, due_date,
     customer_order_number, customer_inquiry_number, customer_contact, customer_contact_email)
   values (${lit(JOB_NUMBER)}, ${lit(`${P}${CUSTOMER} — hřídele a pouzdra`)}, 'poptavka', 'manual', ${lit(ID.obchod)}, ${lit(ID.dilna)}, ${lit(ID.dilna)}, ${lit(CUST)},
-    app_today() - 1, 'v_reseni', 'stredni', app_today() + 30, ${lit(PO)}, ${lit(INQ)}, 'Ing. Petra Svobodová', ${lit(`svobodova@strojmetal-${DIGITS}.test`)}) returning id`).split("\n")[0];
+    app_today() - 1, 'v_reseni', 'stredni', app_today() + 30, ${lit(PO)}, ${lit(INQ)}, 'Ing. Petra Svobodová', ${lit(`svobodova@fiktometal-${DIGITS}.test`)}) returning id`).split("\n")[0];
 const DN1 = `HR-${TAG}-10`;
 const DN2 = `PZ-${TAG}-20`;
 const ITEM1 = sql(`insert into order_items (order_id, position, drawing_number, revision, name, material, quantity, unit)
@@ -148,10 +148,10 @@ const ITEM2 = sql(`insert into order_items (order_id, position, drawing_number, 
 // výkresy: původní názvy nesou jméno zákazníka, anonymizované kopie hotové (sha)
 for (const [item, dn, rev] of [[ITEM1, DN1, "A"], [ITEM2, DN2, "B"]]) {
   const u = randomUUID();
-  const orig = `zakazky/${JOB}/${u}-Strojmetal_${dn}.pdf`;
+  const orig = `zakazky/${JOB}/${u}-Fiktometal_${dn}.pdf`;
   const anon = `zakazky/${JOB}/anon/${u}.pdf`;
   const anonBuf = tinyPdf(`VYKRES ${dn}`);
-  await upload(orig, tinyPdf(`STROJMETAL ${dn}`));
+  await upload(orig, tinyPdf(`FIKTOMETAL ${dn}`));
   await upload(anon, anonBuf);
   sql(`insert into job_files (job_id, kind, title, filename, mime_type, storage_path, order_item_id, anon_status, anon_path, anon_filename, anon_mime, anon_sha256, uploaded_by)
     values (${lit(JOB)}, 'vykres', ${lit(`Výkres ${dn}`)}, ${lit(`${CUSTOMER} ${dn}.pdf`)}, 'application/pdf', ${lit(orig)}, ${lit(item)}, 'done', ${lit(anon)}, ${lit(`${dn}_${rev}.pdf`)},
@@ -159,7 +159,7 @@ for (const [item, dn, rev] of [[ITEM1, DN1, "A"], [ITEM2, DN2, "B"]]) {
 }
 // dodavatelé: 3 obráběči (s historií stejného výkresu → doporučení), kalírna (jiná technologie)
 const SUP = {};
-for (const [key, name, tech, price] of [["hruby", "Hrubý CNC", "frezovani_3osy", 455], ["novak", "Novák soustružení", "soustruzeni", 430], ["kovo", "Kovo Lipník", "frezovani", 470], ["kal", "Kalírna Brno", "tepelne_zpracovani", null]]) {
+for (const [key, name, tech, price] of [["cvicny", "Cvičný CNC", "frezovani_3osy", 455], ["novak", "Novák soustružení", "soustruzeni", 430], ["kovo", "Kovo Lipník", "frezovani", 470], ["kal", "Kalírna Brno", "tepelne_zpracovani", null]]) {
   const email = `${key}39-${TAG.toLowerCase()}@dodavatel.test`;
   const id = sql(`insert into suppliers (name, email, technologies, materials, certifications, lead_days, rating)
     values (${lit(`${P}${name} ${TAG}`)}, ${lit(email)}, array[${lit(tech)}], array['42CrMo4','C45'], array['ISO 9001'], 10, 4.6) returning id`).split("\n")[0];
@@ -168,7 +168,7 @@ for (const [key, name, tech, price] of [["hruby", "Hrubý CNC", "frezovani_3osy"
 // historie: dřívější objednávky stejného výkresu u obráběčů (jiná zakázka)
 const HIST = sql(`insert into orders (number, title, status, source, owner_id, created_by, customer_id) values (${lit(`Z-E2E39H-${TAG}`)}, ${lit(`${P}historie`)}, 'dokonceno', 'manual', ${lit(ID.obchod)}, ${lit(ID.obchod)}, ${lit(CUST)}) returning id`).split("\n")[0];
 let po = 0;
-for (const k of ["hruby", "novak", "kovo"]) {
+for (const k of ["cvicny", "novak", "kovo"]) {
   po += 1;
   const poId = sql(`insert into purchase_orders (job_id, supplier_id, number, status, total) values (${lit(HIST)}, ${lit(SUP[k].id)}, ${lit(`OV-E2E39-${TAG}-${po}`)}, 'vystavena', ${SUP[k].price * 50}) returning id`).split("\n")[0];
   sql(`insert into purchase_order_items (purchase_order_id, position, drawing_number, name, quantity, unit, unit_price) values (${lit(poId)}, 0, ${lit(DN1)}, 'Hřídel', 50, 'ks', ${SUP[k].price})`);
@@ -177,7 +177,7 @@ for (const k of ["hruby", "novak", "kovo"]) {
 const NOVAK_RFQ = `poptavky39-${TAG.toLowerCase()}@dodavatel.test`;
 sql(`insert into party_role_emails (supplier_id, role, email, is_default, source) values (${lit(SUP.novak.id)}, 'nabidky', ${lit(NOVAK_RFQ)}, true, 'manual')`);
 
-const FORBIDDEN = [CUSTOMER, "Strojmetal", "Brněnská", ICO, PO, INQ, "Svobodová", "hřídele a pouzdra", `strojmetal-${DIGITS}`];
+const FORBIDDEN = [CUSTOMER, "Fiktometal", "Brněnská", ICO, PO, INQ, "Svobodová", "hřídele a pouzdra", `fiktometal-${DIGITS}`];
 function noCustomer(text, what) {
   const low = String(text ?? "").toLowerCase();
   for (const f of FORBIDDEN) expect(!low.includes(f.toLowerCase()), `${what}: bez „${f}“`);
@@ -252,14 +252,14 @@ await T("Poptat dodavatele: 2 položky, 3 doporučení předvybraní, náhled be
   await dlg.getByLabel("Hledat dodavatele").fill(TAG);
   const rows = dlg.getByTestId("rfq-supplier");
   await eventually(async () => expect(await rows.count() === 4, `4 dodavatelé značky (${await rows.count()})`));
-  for (const k of ["hruby", "novak", "kovo"]) {
+  for (const k of ["cvicny", "novak", "kovo"]) {
     const r = dlg.locator(`[data-testid="rfq-supplier"][data-supplier="${SUP[k].name}"]`);
     expect(norm(await r.innerText()).includes("Doporučeno"), `${k}: doporučený`);
     expect(await r.locator('input[type="checkbox"]').isChecked(), `${k}: předvybraný`);
   }
   const kal = dlg.locator(`[data-testid="rfq-supplier"][data-supplier="${SUP.kal.name}"]`);
   expect(!(await kal.locator('input[type="checkbox"]').isChecked()) && !norm(await kal.innerText()).includes("Doporučeno"), "kalírna (jiná technologie) nevybraná");
-  expect(norm(await dlg.locator(`[data-testid="rfq-supplier"][data-supplier="${SUP.hruby.name}"]`).innerText()).includes("dělal tento výkres"), "důvod doporučení z historie");
+  expect(norm(await dlg.locator(`[data-testid="rfq-supplier"][data-supplier="${SUP.cvicny.name}"]`).innerText()).includes("dělal tento výkres"), "důvod doporučení z historie");
   expect((await dlg.getByLabel(`E-mail ${SUP.novak.name}`).inputValue()) === NOVAK_RFQ, "Novák: e-mail pro poptávky (účel)");
   expect(norm(await dlg.getByTestId("rfq-picked-count").innerText()) === "Vybráno 3", "vybráno 3");
   await snap(page, "02-dialog-dodavatele");
@@ -285,7 +285,7 @@ await T("Poptat dodavatele: 2 položky, 3 doporučení předvybraní, náhled be
   const all = await sentRaw();
   const mine = all.slice(sentBefore).filter((m) => m.raw.includes(NUMBER));
   expect(mine.length === 3, `3 e-maily na SMTP (${mine.length})`);
-  const want = [SUP.hruby.email, NOVAK_RFQ, SUP.kovo.email].sort();
+  const want = [SUP.cvicny.email, NOVAK_RFQ, SUP.kovo.email].sort();
   expect(JSON.stringify(mine.map((m) => m.to.join(",")).sort()) === JSON.stringify(want), `každý jen jednomu (${mine.map((m) => m.to.join("+"))})`);
   for (const m of mine) {
     const p = await simpleParser(m.raw);
@@ -302,7 +302,7 @@ await T("Poptat dodavatele: 2 položky, 3 doporučení předvybraní, náhled be
     expect(text.includes(NUMBER) && text.includes(DN1) && text.includes(DN2), "PDF: naše číslo a výkresy");
     noCustomer(text, "PDF poptávky");
     const drawing = files.find((a) => a.filename === `${DN1}_A.pdf`);
-    expect(!drawing.content.toString("latin1").includes("STROJMETAL"), "výkres = anonymizovaná kopie");
+    expect(!drawing.content.toString("latin1").includes("FIKTOMETAL"), "výkres = anonymizovaná kopie");
   }
   expect(sql(`select count(*) from rfq_recipients r join rfq_rounds k on k.id = r.round_id where k.job_id = ${lit(JOB)} and r.status = 'odeslano' and r.sent_by = ${lit(ID.dilna)}`) === "3", "stav odesláno, autor zaměstnanec");
   await page.close();
@@ -345,9 +345,9 @@ await T("odpověď dodavatele (IMAP, PD-…) → Přijmout a odeslat → přiřa
   await snap(page, "06-zapsat-nabidku-predvyplneno");
   await od.getByTestId("rfq-offer-save").click();
   await waitToast(page, /Nabídka .* zapsána/);
-  // Hrubý: nabídka telefonem / ručně
-  const hruby = round.locator(`[data-testid="rfq-recipient"][data-supplier="${SUP.hruby.name}"]`);
-  await hruby.getByTestId("rfq-offer").click();
+  // Cvičný: nabídka telefonem / ručně
+  const cvicny = round.locator(`[data-testid="rfq-recipient"][data-supplier="${SUP.cvicny.name}"]`);
+  await cvicny.getByTestId("rfq-offer").click();
   const od2 = page.getByTestId("rfq-offer-dialog");
   await od2.waitFor();
   await od2.getByLabel(`Cena za kus ${DN1} 50 ks`).fill("455");
@@ -368,7 +368,7 @@ await T("odpověď dodavatele (IMAP, PD-…) → Přijmout a odeslat → přiřa
   expect(norm(await row1.locator(`[data-testid="rfq-cell"][data-supplier="${SUP.novak.name}"]`).innerText()).includes("410"), "zaměstnanec vidí cenu dodavatele");
   expect(norm(await row1.innerText()).includes("nejlevnější") && norm(await row1.innerText()).includes("nejrychlejší"), "nejlevnější / nejrychlejší zvýrazněné");
   const rec2 = norm(await row2.getByTestId("rfq-recommend").innerText());
-  const recName2 = [SUP.novak.name, SUP.hruby.name].find((n) => rec2.startsWith(`Doporučujeme: ${n}`));
+  const recName2 = [SUP.novak.name, SUP.cvicny.name].find((n) => rec2.startsWith(`Doporučujeme: ${n}`));
   expect(Boolean(recName2), `doporučení položky 2 (${rec2})`);
   // celá poptávka jedním dodavatelem: z celkové ceny, termínu a kvality (Novák je celkem levnější)
   const all = norm(await cmp.getByTestId("rfq-recommend-all").innerText());
@@ -380,7 +380,7 @@ await T("odpověď dodavatele (IMAP, PD-…) → Přijmout a odeslat → přiřa
   await waitToast(page, /Vybrán .*Nacenění/);
   await eventually(() => expect(sql(`select purchase_unit_price from order_items where id = ${lit(ITEM1)}`) === "410.00", "nákupní cena položky 1 = 410"));
   // položka 2: jiný než doporučený → důvod
-  const other = recName2 === SUP.novak.name ? SUP.hruby : SUP.novak;
+  const other = recName2 === SUP.novak.name ? SUP.cvicny : SUP.novak;
   await row2.locator(`[data-testid="rfq-cell"][data-supplier="${other.name}"]`).getByTestId("rfq-choose").click();
   const ov = page.getByTestId("rfq-override");
   await ov.waitFor();
@@ -388,7 +388,7 @@ await T("odpověď dodavatele (IMAP, PD-…) → Přijmout a odeslat → přiřa
   await snap(page, "08-vybrat-jiny-duvod");
   await ov.getByRole("button", { name: "Vybrat" }).click();
   await waitToast(page, /místo doporučeného/);
-  const p2 = other === SUP.hruby ? "139.00" : "150.00";
+  const p2 = other === SUP.cvicny ? "139.00" : "150.00";
   await eventually(() => expect(sql(`select purchase_unit_price from order_items where id = ${lit(ITEM2)}`) === p2, `nákupní cena položky 2 = ${p2}`));
   expect(sql(`select overridden || '|' || override_reason || '|' || selected_by from rfq_selections where order_item_id = ${lit(ITEM2)}`) === `true|jistější termín u kalení|${ID.dilna}`, "kdo a proč přebil doporučení");
   expect(sql(`select status from rfq_rounds where job_id = ${lit(JOB)}`) === "vybrano", "kolo vybráno");
