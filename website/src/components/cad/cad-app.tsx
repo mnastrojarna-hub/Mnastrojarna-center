@@ -139,6 +139,7 @@ import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2
 import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
 import { datumFromSelection } from "@/cad/w26gui/datum-input"; // noční oprava 24. 12. (Q26-15): pomocný prvek z předvýběru
 import { featureMissingInput, missingInputOkText } from "@/cad/w25gui216/missing-input"; // kolo 16 GUI16-08: OK bez povinného výběru zablokovat
+import { HelpLayer } from "./help-layer";
 import { useCadTheme } from "@/cad/w25gui216/use-cad-theme"; // kolo 16 GUI16-05: tmavý motiv (Nastavení → Zobrazení → Motiv)
 import { reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): chyby exportu a importu z GUI → hlášení path=gui
 import { buildWatch } from "./build-watch";
@@ -4646,8 +4647,9 @@ export function CadApp() {
             </div>
           </div>
         )}
+        <HelpLayer />
         {/* Titulní lišta */}
-        <header className="flex h-10 shrink-0 items-center gap-1 bg-gradient-to-b from-[#262b31] to-[#1c2025] px-2 text-white/85">
+        <header className="cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-gradient-to-b from-[#262b31] to-[#1c2025] px-2 text-white/85">
           <Link href="/" className="flex items-center gap-2 pr-2" title={tr("Zpět na web mnastrojarna.cz")}>
             <LogoMark className="h-6 w-6" />
             <span className="hidden font-display text-[14px] font-bold uppercase tracking-tight text-white sm:inline">
@@ -4720,7 +4722,7 @@ export function CadApp() {
               aria-expanded={helpMenu}
               className={cn("flex h-7 items-center gap-1 rounded px-1.5 text-[12px] font-medium text-white/85 hover:bg-white/10", helpMenu && "bg-white/10")}
             >
-              <CadIcon name="help" className="h-4 w-4" />
+              <CadIcon name="help" className="h-7 w-7" />
               <span className="hidden md:inline">{tr("Nápověda")}</span>
             </button>
             {helpMenu && (
@@ -5176,7 +5178,7 @@ export function CadApp() {
             )}
             {isAsm && explode > 0 && (
               <FloatPanel title={tr("Rozložený pohled")} icon="explodeAsm" onClose={() => setExplode(0)}>
-                <input type="range" min={0} max={3} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} className="w-full accent-[#E03930]" />
+                <input type="range" title={tr("Jak daleko se díly sestavy od sebe rozestoupí")} min={0} max={3} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} className="w-full accent-[#E03930]" />
                 <Row k={tr("Rozložení")} v={`${Math.round(explode * 100)} %`} />
               </FloatPanel>
             )}

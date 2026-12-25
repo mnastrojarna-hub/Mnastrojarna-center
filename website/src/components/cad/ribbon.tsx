@@ -41,7 +41,7 @@ export type RMenuEntry = RItem | { divider: true; label?: string };
 export type RGroup = { label: string; big?: number; items: RItem[] };
 
 /** Údaje mikronávodu tlačítka (src/cad/help/tips.ts) v daném kontextu. */
-const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => ({ id: it.id, ctx: it.tipCtx ?? ctx, parent: it.tipParent, label: it.label, kbd: it.kbd, hint: it.hint, disabled: it.disabled, why: it.why, place });
+const tipSpec = (it: RItem, ctx?: string, place?: TipSpec["place"]): TipSpec => ({ id: it.id, ctx: it.tipCtx ?? ctx, parent: it.tipParent, label: it.label, icon: it.swatch ? undefined : it.icon, kbd: it.kbd, hint: it.hint, disabled: it.disabled, why: it.why, place });
 
 /**
  * Pás karet (ribbon) – velká a malá tlačítka, rozbalovací nabídky, popisky skupin.

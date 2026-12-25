@@ -226,6 +226,7 @@ export function AskHost() {
         {!isConfirm && (
           <div className="mt-2 flex items-center gap-2">
             <input
+              title={tr("Napište odpověď a potvrďte Enterem")}
               id={`ask-${req.id}`}
               ref={input}
               data-ask-input

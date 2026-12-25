@@ -520,7 +520,7 @@ function FaceList({ faces, kind, step, onPick, onHover }: { faces: CompFaces; ki
             <li key={`${r.leafId}:${r.face}`}>
               <button
                 type="button"
-                data-face-row={`${r.leafId}:${r.face}`}
+                title={tr("Vybrat tuto plochu pro vazbu")} data-face-row={`${r.leafId}:${r.face}`}
                 onClick={() => onPick(r.leafId, r.face)}
                 onMouseEnter={() => onHover?.(it)}
                 onMouseLeave={() => onHover?.(null)}

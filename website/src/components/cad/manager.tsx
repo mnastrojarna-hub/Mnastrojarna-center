@@ -350,7 +350,7 @@ export function Manager({
                     {renaming === f.id ? (
                       <input
                         autoFocus
-                        defaultValue={f.name}
+                        title={tr("Nový název prvku – Enter potvrdí, Esc zruší")} defaultValue={f.name}
                         className="min-w-0 flex-1 rounded border border-brand px-1 text-[12.5px] outline-none"
                         onClick={(e) => e.stopPropagation()}
                         onBlur={(e) => {
@@ -629,9 +629,9 @@ function Configs({ doc, values, onCommit }: { doc: CadDoc; values: Record<string
       {configs.map((c) => (
         <div key={c.id} className="mb-1 rounded border border-[#e3e8ee]">
           <div className={cn("flex items-center gap-2 px-2 py-1.5", doc.activeConfig === c.id && "bg-[#dbe7f5]")}>
-            <input type="radio" checked={doc.activeConfig === c.id} onChange={() => onCommit({ ...doc, activeConfig: c.id })} className="accent-[#E03930]" />
+            <input type="radio" title={tr("Přepnout díl do tohoto stavu")} checked={doc.activeConfig === c.id} onChange={() => onCommit({ ...doc, activeConfig: c.id })} className="accent-[#E03930]" />
             <input
-              defaultValue={c.name}
+              title={tr("Název stavu dílu")} defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value !== c.name && set(configs.map((x) => (x.id === c.id ? { ...x, name: e.target.value.trim() } : x)))}
               className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 font-medium hover:border-[#cfd6de] focus:border-brand focus:outline-none"
             />

@@ -18,6 +18,8 @@
  */
 import { tr } from "@/cad/i18n";
 import { lookupTip, onTipsLoaded } from "@/cad/help/tips";
+import { CadIcon } from "./cad-icons";
+import { hasIconB } from "./icons-b";
 import { loadSettings } from "@/cad/settings";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -36,6 +38,8 @@ export type TipSpec = {
   why?: string;
   /** id nadřazeného tlačítka: jeho návod se ukáže, když položka vlastní nemá */
   parent?: string;
+  /** ikona příkazu: velký pohyblivý náhled, ve kterém se kresba složí (UI26-03) */
+  icon?: string;
   /** umístění: pod tlačítko (pás, lišty) nebo vedle nabídky (položky rozbalovací nabídky) */
   place?: "below" | "side";
 };
@@ -321,6 +325,11 @@ export function MicroTipLayer() {
       style={pos ? { left: pos.left, top: pos.top, maxHeight: pos.maxH } : { left: 0, top: 0, visibility: "hidden" }}
     >
       <div className="flex items-start gap-3">
+        {spec.icon && hasIconB(spec.icon) && (
+          <span data-tip-preview className="cad-icon-play -ml-1 shrink-0 rounded-md bg-[#f3f6f9] p-1">
+            <CadIcon name={spec.icon} className="h-16 w-16" />
+          </span>
+        )}
         <p className="min-w-0 flex-1 text-[12.5px] font-semibold text-[#1f2933]">{spec.label}</p>
         {spec.kbd && <kbd className="shrink-0 rounded border border-[#cfd6de] bg-[#f3f6f9] px-1.5 py-px font-mono text-[10.5px] font-medium text-[#4a5664]">{spec.kbd}</kbd>}
       </div>

@@ -7,6 +7,7 @@
  *  – zvolit z nabídky pravého tlačítka / tlačítka ⋯ (střed hrany, střed kružnice, mezi dvěma body, průsečík…).
  * Výběr v 3D směruje aplikace přes `RefPickContext`.
  */
+import { numList } from "@/cad/w26gui/num-list";
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { askNumber } from "./ask-dialog";
 import { tr } from "@/cad/i18n";
@@ -68,7 +69,7 @@ function parseXyz(text: string, last: Vec3 | null): Vec3 | null {
     rel = true;
     t = t.slice(1);
   }
-  const parts = t.split(/[;,\s]+/).filter(Boolean).map((x) => Number(x.replace(",", ".")));
+  const parts = numList(t);
   if (parts.length < 2 || parts.some((v) => !Number.isFinite(v))) return null;
   const p: Vec3 = [parts[0], parts[1], parts[2] ?? 0];
   if (rel && last) return [last[0] + p[0], last[1] + p[1], last[2] + p[2]];

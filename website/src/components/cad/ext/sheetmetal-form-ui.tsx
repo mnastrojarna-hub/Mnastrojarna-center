@@ -4,6 +4,7 @@
  * UI tvářecích nástrojů plechu a křížového zlomu: ikony, formuláře (plocha, body umístění klikem i číselně, parametry
  * s živou kontrolou rozměrů), klik do modelu = plocha + bod umístění, výzva v řádku příkazů.
  */
+import { numList } from "@/cad/w26gui/num-list";
 import { numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useState } from "react";
@@ -72,7 +73,7 @@ function PointsEditor({ value, onChange }: { value: number[][]; onChange: (v: nu
       .split(/[;\n]/)
       .map((s) => s.trim())
       .filter(Boolean)
-      .map((s) => s.split(/[\s,]+(?=[-+\d.])/).map((x) => Number(x.replace(",", "."))));
+      .map(numList);
     // „10,5 20“ = desetinná čárka; čísla oddělená mezerou
     const ok = pts.every((p) => (p.length === 2 || p.length === 3) && p.every(Number.isFinite));
     if (!pts.length || !ok) return setErr(tr("Zadejte body jako „x y; x y“ nebo „x y z; …“ (mm)."));

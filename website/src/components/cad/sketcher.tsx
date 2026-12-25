@@ -3721,7 +3721,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
   return (
     <div className="absolute z-20 flex items-center gap-1.5 rounded-md border border-[#2563eb] bg-white p-1.5 shadow-xl" style={{ left: Math.max(4, pos[0] + 14), top: Math.max(4, pos[1] - 18) }} onPointerDown={(e) => e.stopPropagation()}>
       <span className="pl-1 text-[11px] font-semibold text-[#2563eb]">{ask.label}</span>
-      <input
+      <input title={ask.label}
         ref={inp}
         autoFocus
         value={v}

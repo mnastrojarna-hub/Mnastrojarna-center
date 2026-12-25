@@ -706,3 +706,17 @@ html[data-mncad-theme="dark"] {
 :root { --ri-big: 48px; --ri-small: 32px; --ri-font: 13px; }
 :root[data-cad-icons="large"] { --ri-big: 60px; --ri-small: 40px; --ri-font: 15px; }
 :root[data-cad-icons="huge"] { --ri-big: 76px; --ri-small: 52px; --ri-font: 18px; }
+
+/* UI26-03: náhled v nápovědě – kresba se po částech složí, chvíli stojí a začne znovu */
+@keyframes cad-icon-in {
+  0% { opacity: 0; transform: translateY(5px) scale(0.92); }
+  14%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cad-icon-play svg > * { animation: cad-icon-in 3.6s ease-out infinite backwards; transform-origin: 24px 24px; }
+  .cad-icon-play svg > *:nth-child(n + 2) { animation-delay: 0.12s; }
+  .cad-icon-play svg > *:nth-child(n + 4) { animation-delay: 0.28s; }
+  .cad-icon-play svg > *:nth-child(n + 6) { animation-delay: 0.44s; }
+  .cad-icon-play svg > *:nth-child(n + 8) { animation-delay: 0.6s; }
+}

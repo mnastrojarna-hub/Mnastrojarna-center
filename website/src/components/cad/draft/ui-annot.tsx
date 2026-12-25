@@ -184,7 +184,7 @@ function EditorBox({ req, api }: { req: EditorReq; api: DraftUiApi }) {
         <button type="button" className={btn} title={tr("Plus mínus")} onClick={() => ins("%%p")}>±</button>
       </div>
       <textarea
-        ref={ta}
+        title={tr("Text poznámky; značky jako Ø, ° a ± vloží tlačítka nad polem")} ref={ta}
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={req.single ? 1 : Math.min(8, Math.max(3, text.split("\n").length + 1))}
@@ -313,7 +313,7 @@ const DIM_COLORS: [string, () => string][] = [["ByBlock", () => tr("DleBloku")],
 function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; onCommit: (raw: string) => void }) {
   const [v, setV] = useState(String(value ?? ""));
   useEffect(() => setV(String(value ?? "")), [value]);
-  if (def.kind === "bool") return <input type="checkbox" checked={!!value} onChange={(e) => onCommit(e.target.checked ? "1" : "0")} data-dimvar={def.key} />;
+  if (def.kind === "bool") return <input type="checkbox" title={def.label()} checked={!!value} onChange={(e) => onCommit(e.target.checked ? "1" : "0")} data-dimvar={def.key} />;
   const codes = DIM_CODE_OPTS[def.key]?.();
   if (codes) {
     const cur = Number(value ?? 0);
@@ -367,7 +367,7 @@ function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; on
       </select>
     );
   // odmítnutá hodnota (hláška u panelu) se v poli nedrží – pole ukáže platnou hodnotu stylu (B64)
-  return <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v === String(value ?? "")) return; onCommit(v === "" && def.kind === "str" ? '""' : v); setV(String(value ?? "")); }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
+  return <input title={def.label()} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v === String(value ?? "")) return; onCommit(v === "" && def.kind === "str" ? '""' : v); setV(String(value ?? "")); }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
 }
 
 function StylesPanel({ api }: { api: DraftUiApi }) {
@@ -481,7 +481,7 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
           {row(
             tr("Písmo"),
             <>
-              <input key={`f${ts.name}${ts.font}`} defaultValue={ts.font} list="annot-fonts" onBlur={(e) => e.target.value !== ts.font && runText(`styl-textu upravit ${q(ts.name)} písmo ${q(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={field} data-textstyle-font />
+              <input title={tr("Písmo textového stylu")} key={`f${ts.name}${ts.font}`} defaultValue={ts.font} list="annot-fonts" onBlur={(e) => e.target.value !== ts.font && runText(`styl-textu upravit ${q(ts.name)} písmo ${q(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={field} data-textstyle-font />
               <datalist id="annot-fonts">
                 {FONTS.map((f) => (
                   <option key={f} value={f} />
@@ -496,9 +496,9 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
               ["oblique", tr("Sklon [°]"), ts.oblique, "sklon"],
             ] as [string, string, number, string][]
           ).map(([k, l, v, w]) =>
-            row(l, <input key={`${k}${ts.name}${v}`} defaultValue={String(v)} onBlur={(e) => e.target.value !== String(v) && runText(`styl-textu upravit ${q(ts.name)} ${w} ${numArg(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, "font-mono")} data-textstyle-var={k} />, k),
+            row(l, <input title={l} key={`${k}${ts.name}${v}`} defaultValue={String(v)} onBlur={(e) => e.target.value !== String(v) && runText(`styl-textu upravit ${q(ts.name)} ${w} ${numArg(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, "font-mono")} data-textstyle-var={k} />, k),
           )}
-          {row(tr("Anotativní"), <input type="checkbox" checked={!!ts.annotative} onChange={(e) => runText(`styl-textu upravit ${q(ts.name)} anotativní ${e.target.checked ? "ano" : "ne"}`)} />)}
+          {row(tr("Anotativní"), <input type="checkbox" title={tr("Velikost textu se řídí měřítkem poznámek")} checked={!!ts.annotative} onChange={(e) => runText(`styl-textu upravit ${q(ts.name)} anotativní ${e.target.checked ? "ano" : "ne"}`)} />)}
         </>
       )}
     </div>
