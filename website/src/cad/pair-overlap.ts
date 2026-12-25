@@ -18,7 +18,7 @@
  * přesně změřená kolize. Bez potvrzeného úseku null (průnik jádra 0 platí).
  */
 import * as r from "replicad";
-import { pairMeshes } from "./pair-gap";
+import { pairHasFree, pairMeshes } from "./pair-gap";
 import type { PairMesh, RelM, Vec3 } from "./pair-mesh";
 import { buildPairMesh } from "./pair-mesh";
 
@@ -185,6 +185,9 @@ export const overlapStats = { checked: 0, found: 0, suspect: 0 };
  * průniku ze sítí. Vrací záznam dvojice s `mesh: true` (objem = odhad), nebo null (průnik ze sítí neprokázán / díl bez sítě).
  */
 export function missedOverlap(ka: string, a: r.Shape3D, kb: string, b: r.Shape3D, m: RelM, tolerance: number): { v: number; c: Vec3; b: [Vec3, Vec3]; d: number; mesh: true } | null {
+  // kolo 17f: dvojice jen z analytických ploch (šroub v díře, kolík, deska) průnik jádra nemine a sítě nemá – dřív se pro ni
+  // v každém kroku pohybu zbytečně počítal rozdíl A − B (třetina času kontroly kolizí R10)
+  if (!pairHasFree(ka, a, kb, b)) return null;
   let ms = pairMeshes(ka, a, kb, b, false);
   if (!ms) {
     if (!cutSuspect(a, b, m, tolerance)) return null;

@@ -260,6 +260,16 @@ export function makeKernelClient(t: KernelTransport) {
       return () => void restartListeners.delete(fn);
     },
     asmFace: (key: string, index: number) => call({ op: "asmFace", key, index }),
+    /** zdroje dílů postavených v pomocném jádře (paralelní načítání sestavy) – jádro je postaví až při potřebě */
+    asmKnow: (parts: { key: string; source: ComponentSource }[]) => call({ op: "asmKnow", parts }),
+    /** ukončí instanci jádra (pomocná jádra po načtení sestavy – uvolní paměť WASM); čekající požadavky skončí zrušením */
+    shutdown: () => {
+      const waiting = [...pending.values()];
+      pending.clear();
+      inst?.terminate();
+      inst = null;
+      for (const p of waiting) p.reject(new CadCancelled());
+    },
     interference: (doc: CadDoc) => call({ op: "interference", doc }),
     /** přesná obálka sestavy z těles listových dílů v jejich umístění (OCCT, ne síť) – řádek „Sestava: … obálka“ ve stavu */
     asmEnvelope: (doc: CadDoc) => call({ op: "asmEnvelope", doc }),

@@ -1710,16 +1710,37 @@ export function CadApp() {
     if (!need.size) return;
     setAsmLoading((n) => n + 1);
     // po dávkách: obraz se objeví po první dávce a přibývá (velké sestavy STEP)
+    // kolo 17f: překreslení sestavy nejvýš ~3× za sekundu (dávky dílů z více jader by jinak překreslovaly celé okno pořád)
+    // u obří sestavy (tisíce komponent) trvá jedno překreslení i stovky ms – interval se pak prodlouží na 5× jeho dobu,
+    // aby hlavní vlákno při načítání většinu času zůstalo volné (strom, posun, zrušení)
+    let tmr: ReturnType<typeof setTimeout> | null = null;
+    let first = true;
+    let gap = 300;
+    const bump = () => {
+      tmr = null;
+      const t0 = performance.now();
+      setAsmVer((v) => v + 1);
+      setTimeout(() => void (gap = Math.min(5000, Math.max(300, (performance.now() - t0) * 5))), 0);
+    };
     loadAsmParts(need, (res) => {
       for (const r of res) asmCache.current.set(r.key, r.result);
-      setAsmVer((v) => v + 1);
+      if (first) {
+        first = false;
+        bump();
+      } else tmr ??= setTimeout(bump, gap);
     })
       .catch((e) => {
         flash((e as Error).message);
         reportGuiError("open.asm-parts", e);
         settleImportRef.current(null, null, e);
       })
-      .finally(() => setAsmLoading((n) => n - 1));
+      .finally(() => {
+        if (tmr) {
+          clearTimeout(tmr);
+          bump();
+        }
+        setAsmLoading((n) => n - 1);
+      });
   }, [leaves, core, isAsm, asmReload]);
   // otevřená sestava: všechny díly načtené → ohlásit výsledek (úspěch / díly, které se nenačetly)
   useEffect(() => {
@@ -1881,7 +1902,16 @@ export function CadApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [asmVer],
   );
-  const bom = useMemo(() => (isAsm ? bomOf(doc, bomFlat, asmPartInfo) : []), [isAsm, doc, asmPartInfo, bomFlat]);
+  // kolo 17f: kusovník velké sestavy stojí stovky ms – během postupného načítání dílů se nepřepočítává při každé dávce
+  // (zůstane poslední, dopočítá se po načtení); hlavní vlákno tak při otevření nezamrzá
+  const bomLive = asmLoading === 0;
+  const bomPrev = useRef<ReturnType<typeof bomOf>>([]);
+  const bom = useMemo(() => {
+    if (!isAsm) return (bomPrev.current = []);
+    if (!bomLive && bomPrev.current.length) return bomPrev.current;
+    return (bomPrev.current = bomOf(doc, bomFlat, asmPartInfo));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAsm, doc, asmPartInfo, bomFlat, bomLive]);
 
   const setComp = (id: string, patch: Partial<AsmComponent>) => commit({ ...doc, components: (doc.components ?? []).map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   const insertComponent = (c0: AsmComponent) => {
@@ -2296,6 +2326,7 @@ export function CadApp() {
   const balloonItems = useMemo(() => {
     if (!isAsm) return undefined;
     const out: { pos: number; name: string; bbox: [Vec3, Vec3]; boxes?: [Vec3, Vec3][] }[] = [];
+    const leafIdx = new Map(leaves.map((l, i) => [l, i] as const));
     const grow = (bb: [Vec3, Vec3] | null, w: Vec3): [Vec3, Vec3] => {
       if (!bb) return [[...w] as Vec3, [...w] as Vec3];
       for (let k = 0; k < 3; k++) {
@@ -2304,12 +2335,20 @@ export function CadApp() {
       }
       return bb;
     };
+    // listy podle komponenty nejvyšší úrovně (dřív řádky × listy × includes – u velké sestavy stovky ms při každé dávce)
+    const byTop = new Map<string, typeof leaves>();
+    for (const l of leaves) {
+      if (l.hidden) continue;
+      const a = byTop.get(l.topId);
+      if (a) a.push(l);
+      else byTop.set(l.topId, [l]);
+    }
     for (const r of bom) {
       let bb: [Vec3, Vec3] | null = null;
       // obálky jednotlivých výskytů – kotva odkazové čáry pozice na prvním (vlna 22, bod 17)
       const per = new Map<string, [Vec3, Vec3]>();
-      for (const l of leaves) {
-        if (!r.ids.includes(l.topId) || l.hidden) continue;
+      const mine = [...new Set(r.ids)].flatMap((id) => byTop.get(id) ?? []).sort((a, b) => leafIdx.get(a)! - leafIdx.get(b)!);
+      for (const l of mine) {
         const m = asmCache.current.get(l.key)?.metrics?.bbox;
         if (!m) continue;
         const pl = matrixToPlacement(l.matrix);
