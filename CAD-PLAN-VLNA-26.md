@@ -205,6 +205,12 @@ Kontrola všech dřívějších požadavků proti kódu a plánům. Hotové věc
 | M26-08 | **A15, A18, A21, A22 z vlny 25 a cíl R24 99 %.** | Částečně (stav v `CAD-PLAN-VLNA-25.md`), plán 26 je nevypisoval. | Převzít otevřené podbody do stopy „ověření 26“. | P2 |
 | M26-09 | **Automatická oprava hlášení (čtvrtek).** | Úloha běží. Celá cesta jednoho syntetického hlášení (odeslání → fronta → noční úloha → oprava → resolved) nebyla ověřena. | Jednou projít syntetické hlášení s kódem `test.synthetic` a ověřit každý krok. | P2 |
 
+**Doplněk majitele 25. 12. 2026 (závazné pro celou vlnu):**
+- **Odkaz a QR oběma směry, živý i statický:** agent → člověk (sleduje živě nebo otevře hotový výsledek z QR v telefonu) a člověk → agent (Sdílet v menu → krátký odkaz + QR → agent otevře přes CLI i MCP, i z obrázku QR). Hotovo, když projdou e2e všech čtyř kombinací (rozšiřuje M26-01, M26-05).
+- **Co nefungovalo agentovi, musí fungovat i klikáním v menu** (PC i telefon), s e2e klikáním. Chybějící cesta v menu = chyba stejné priority.
+- **Grafika tlačítek a ikon (6.13)** je plnohodnotná část vlny, ne doplněk na konec.
+- **Úplný audit všech požadavků** od začátku: co není v plánu, se sem doplní.
+
 ### 6.7 Fronta Supabase: kolo 16 (391 hlášení, `e8fa747a`) proti kolu 19 (350 hlášení, `ed4bb94c`)
 
 Rozbor 20. 12. 2026. Stará hlášení jsou označená `triaged`. Nová (20. 12. 23:08–23:41 UTC) čekají jako `new`, opraví je čtvrteční úloha podle tohoto seznamu. **Stav fronty 23. 12.: 434 hlášení `new` z `ed4bb94c` (431 z CLI do 21. 12. 00:12 UTC, 3 z prohlížeče 21. 12. večer – Q26-15). Od 21. 12. 22:40 UTC nic nového.**
