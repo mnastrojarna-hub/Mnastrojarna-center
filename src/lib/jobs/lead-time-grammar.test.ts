@@ -15,15 +15,15 @@ import type { JobDetail } from "./types";
  */
 
 const TODAY = "2026-10-23";
-const STROJ = { ...emptyParty(), name: "STROJMETAL, a. s.", ico: "45274649" };
+const STROJ = { ...emptyParty(), name: "FIKTOMETAL, a. s.", ico: "99100649" };
 /** Objednávka 20. 10. 2026 (út) bez termínu. */
 const order20 = (): ExtractedBusinessDoc => ({
-  ...emptyExtracted(), docKind: "objednavka", issuer: "zakaznik", documentNumber: "8000060875", customerOrderNumber: "8000060875",
+  ...emptyExtracted(), docKind: "objednavka", issuer: "zakaznik", documentNumber: "8099990875", customerOrderNumber: "8099990875",
   documentDate: "2026-10-20", customer: STROJ, confidence: 0.95,
-  items: [{ drawingNumber: "F00N603W84", revision: "", name: "Díl", description: "", material: "", quantity: 120, unit: "ks", unitPrice: 0, deliveryDate: "" }],
+  items: [{ drawingNumber: "X00N900W84", revision: "", name: "Díl", description: "", material: "", quantity: 120, unit: "ks", unitPrice: 0, deliveryDate: "" }],
 });
 const quoteDoc = (over: Partial<ExtractedBusinessDoc>): ExtractedBusinessDoc => ({
-  ...emptyExtracted(), docKind: "nabidka", issuer: "my", documentNumber: "136/026", ourQuoteNumber: "136/026", documentDate: "2026-10-10",
+  ...emptyExtracted(), docKind: "nabidka", issuer: "my", documentNumber: "836/026", ourQuoteNumber: "836/026", documentDate: "2026-10-10",
   customer: STROJ, confidence: 0.95, ...over,
 });
 
@@ -33,10 +33,10 @@ type Want = { days: number; unit?: LeadTime["unit"]; from?: LeadTime["from"]; ra
 function through(text: string) {
   const field = parseLeadTime(text, { mode: "delivery-field" });
   const free = parseLeadTime(text, { mode: "free-text" });
-  const doc = orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: text }), "136/026")], today: TODAY });
-  const sys = orderDeadline({ order: order20(), quotes: [quoteTermsOfQuote({ number: "136/026", leadTimeDays: null, deliveryTerms: text, note: null })], today: TODAY });
-  const note = orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "", note: text }), "136/026")], today: TODAY });
-  const sysNote = orderDeadline({ order: order20(), quotes: [quoteTermsOfQuote({ number: "136/026", leadTimeDays: null, deliveryTerms: null, note: text })], today: TODAY });
+  const doc = orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: text }), "836/026")], today: TODAY });
+  const sys = orderDeadline({ order: order20(), quotes: [quoteTermsOfQuote({ number: "836/026", leadTimeDays: null, deliveryTerms: text, note: null })], today: TODAY });
+  const note = orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "", note: text }), "836/026")], today: TODAY });
+  const sysNote = orderDeadline({ order: order20(), quotes: [quoteTermsOfQuote({ number: "836/026", leadTimeDays: null, deliveryTerms: null, note: text })], today: TODAY });
   return { field, free, doc: doc.proposal?.lead ?? null, sys: sys.proposal?.lead ?? null, note: note.proposal?.lead ?? null, sysNote: sysNote.proposal?.lead ?? null };
 }
 
@@ -218,7 +218,7 @@ const FOUND: [string, Want, boolean?][] = [
   ["Payment: 30 days net\nLead time: 4 weeks ARO", { days: 28, from: "objednavka" }],
   ["Dodací lhůta: 4 týdny od objednávky\nV případě dotazů nás kontaktujte", { days: 28, from: "objednavka" }],
   ["Dodací podmínky:\nDodací lhůta 4 týdny", { days: 28 }],
-  ["Dodací lhůta: 4 týdny od objednávky\nV případě dotazů volejte 603 123 456", { days: 28, from: "objednavka" }],
+  ["Dodací lhůta: 4 týdny od objednávky\nV případě dotazů volejte 609 123 456", { days: 28, from: "objednavka" }],
   // OD na další klauzuli / řádku
   ["Lieferzeit: 4 Wochen\nab Auftragseingang", { days: 28, from: "objednavka" }],
   ["Dodací lhůta 4 týdny, od obdržení objednávky", { days: 28, from: "objednavka" }],
@@ -277,17 +277,17 @@ describe("uzavřená gramatika — NAJDE (stejná gramatika pro dodací pole i v
   });
   it("termín přes orderDeadline: od data objednávky, pracovní dny přes víkend a 28. 10., rozpětí = horní mez", () => {
     // út 20. 10. + 28 dní
-    expect(orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "136/026")], today: TODAY }).proposal?.date).toBe("2026-11-17");
+    expect(orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "836/026")], today: TODAY }).proposal?.date).toBe("2026-11-17");
     // út 20. 10. + 10 prac. dnů: 21, 22, 23, 26, 27, (28 svátek) 29, 30, 2, 3, 4 → 4. 11.
-    expect(orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Expedice do 10 pracovních dnů" }), "136/026")], today: TODAY }).proposal?.date).toBe("2026-11-04");
+    expect(orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Expedice do 10 pracovních dnů" }), "836/026")], today: TODAY }).proposal?.date).toBe("2026-11-04");
     // 4–6 týdnů → 6 týdnů → 1. 12.
-    expect(orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "4–6 týdnů od objednávky" }), "136/026")], today: TODAY }).proposal?.date).toBe("2026-12-01");
+    expect(orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "4–6 týdnů od objednávky" }), "836/026")], today: TODAY }).proposal?.date).toBe("2026-12-01");
     // objednávka bez data → od dneška
-    const noDate = orderDeadline({ order: { ...order20(), documentDate: "" }, quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "136/026")], today: TODAY });
+    const noDate = orderDeadline({ order: { ...order20(), documentDate: "" }, quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "836/026")], today: TODAY });
     expect(noDate.proposal?.date).toBe("2026-11-20");
   });
   it("reálný termín objednávky se nikdy nepřepisuje", () => {
-    const d = orderDeadline({ order: { ...order20(), requiredDeliveryDate: "2026-12-04" }, quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "136/026")], today: TODAY });
+    const d = orderDeadline({ order: { ...order20(), requiredDeliveryDate: "2026-12-04" }, quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "836/026")], today: TODAY });
     expect(d).toMatchObject({ realistic: true, current: "2026-12-04", proposal: null });
   });
 });
@@ -338,19 +338,19 @@ describe("deliveryLeadTime z AI — přijetí, záporný filtr textu, stop bez p
     expect(rejectsLeadText(text), text).toBe(true);
     const x = ai({ from: "objednavka", text });
     expect(leadOfExtracted(x)).toMatchObject({ blocked: true });
-    const q = quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: x, deliveryTerms: "Dodací lhůta 4 týdny", note: "dodání 4 týdny" }), "136/026");
+    const q = quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: x, deliveryTerms: "Dodací lhůta 4 týdny", note: "dodání 4 týdny" }), "836/026");
     expect(leadOfTerms(q)).toBeNull();
     expect(orderDeadline({ order: order20(), quotes: [q], today: TODAY }).proposal).toBeNull();
   });
   it("„jine“ (běží od něčeho jiného) = stop, nečte se dodací pole ani poznámka; lead_time_days přebije", () => {
     const x = ai({ from: "jine", text: "4 týdny od dodání materiálu" });
     expect(leadOfExtracted(x)).toEqual({ blocked: true, text: "4 týdny od dodání materiálu" });
-    const q = quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: x, deliveryTerms: "Dodací lhůta 4 týdny", note: "Dodání 4 týdny" }), "136/026");
+    const q = quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: x, deliveryTerms: "Dodací lhůta 4 týdny", note: "Dodání 4 týdny" }), "836/026");
     expect(leadOfTerms(q)).toBeNull();
     expect(leadOfTerms({ ...q, leadTimeDays: 14 })).toMatchObject({ days: 14, source: "system" });
   });
   it("text, který se nepovede přečíst (hodnota bez „od“) → propad na dodací podmínky", () => {
-    const q = quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai({ value: 0, from: null, text: "Lieferzeit 5 Wochen" }), deliveryTerms: "" }), "136/026");
+    const q = quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai({ value: 0, from: null, text: "Lieferzeit 5 Wochen" }), deliveryTerms: "" }), "836/026");
     expect(leadOfTerms(q)).toMatchObject({ days: 35, source: "text", review: true });
   });
   it("záporný filtr nesahá na gramatickou cestu (jen text AI)", () => {
@@ -367,15 +367,15 @@ describe("pořadí zdrojů: lead_time_days → AI → dodací podmínky → pozn
     deliveryTerms: "Dodací lhůta 3 týdny", note: "dodání 2 týdny",
   });
   it("první zdroj s hodnotou vyhraje", () => {
-    const q = quoteTermsOfDoc(doc, "136/026");
+    const q = quoteTermsOfDoc(doc, "836/026");
     expect(leadOfTerms(q)).toMatchObject({ days: 35, source: "ai" });
     expect(leadOfTerms({ ...q, leadTimeDays: 14 })).toMatchObject({ days: 14, source: "system", review: false });
     expect(leadOfTerms({ ...q, structured: null })).toMatchObject({ days: 21, source: "text", review: true });
     expect(leadOfTerms({ ...q, structured: null, texts: [] })).toMatchObject({ days: 14, source: "text", review: true });
     // shrnutí a popis položky jsou volný text (jen gramatická klauzule)
-    const sum = quoteTermsOfDoc(quoteDoc({ deliveryTerms: "", summary: "Nabídka 136/026, dodací lhůta 5 týdnů." }), "136/026");
+    const sum = quoteTermsOfDoc(quoteDoc({ deliveryTerms: "", summary: "Nabídka 836/026, dodací lhůta 5 týdnů." }), "836/026");
     expect(leadOfTerms(sum)).toMatchObject({ days: 35 });
-    const it5 = quoteTermsOfDoc(quoteDoc({ deliveryTerms: "", items: [{ ...order20().items[0], description: "zkouška 5 dnů" }] }), "136/026");
+    const it5 = quoteTermsOfDoc(quoteDoc({ deliveryTerms: "", items: [{ ...order20().items[0], description: "zkouška 5 dnů" }] }), "836/026");
     expect(leadOfTerms(it5)).toBeNull();
   });
   it("lead_time_days 0 / null → neuvedeno", () => {
@@ -388,7 +388,7 @@ describe("pořadí zdrojů: lead_time_days → AI → dodací podmínky → pozn
 describe("termín z textu nabídky → kontrola člověkem (ne plná automatika)", () => {
   const ai = (x: Partial<ExtractedLeadTime>): ExtractedLeadTime => ({ value: 4, unit: "tydny", from: "objednavka", text: "", ...x });
   it("AI pole: bez textu / text sedí → bez kontroly; text nesedí / nejde přečíst → kontrola", () => {
-    const review = (over: Partial<ExtractedBusinessDoc>) => leadOfTerms(quoteTermsOfDoc(quoteDoc(over), "136/026"))?.review;
+    const review = (over: Partial<ExtractedBusinessDoc>) => leadOfTerms(quoteTermsOfDoc(quoteDoc(over), "836/026"))?.review;
     expect(review({ deliveryLeadTime: ai({}) })).toBe(false);
     expect(review({ deliveryLeadTime: ai({ text: "4 týdny od objednávky" }), deliveryTerms: "Dodací lhůta: 4 týdny od objednávky" })).toBe(false);
     expect(review({ deliveryLeadTime: ai({}), deliveryTerms: "Dodací lhůta 4 týdny" })).toBe(false);
@@ -405,7 +405,7 @@ describe("termín z textu nabídky → kontrola člověkem (ne plná automatika)
     expect(review({ deliveryLeadTime: ai({}), deliveryTerms: "Dodací lhůta 4 týdny, po obdržení zálohy" })).toBe(true);
     // totéž v poznámce / shrnutí (dodací kotva + doba, gramatika nečte stejně)
     expect(review({ deliveryLeadTime: ai({}), note: "Dodací lhůta 4 týdny, po obdržení zálohy" })).toBe(true);
-    expect(review({ deliveryLeadTime: ai({ text: "4 týdny od objednávky" }), summary: "Nabídka 136/026 na 120 ks, dodací lhůta 4 týdny od uhrazení zálohy." })).toBe(true);
+    expect(review({ deliveryLeadTime: ai({ text: "4 týdny od objednávky" }), summary: "Nabídka 836/026 na 120 ks, dodací lhůta 4 týdny od uhrazení zálohy." })).toBe(true);
     expect(review({ deliveryLeadTime: ai({}), note: "Lieferzeit: ab Lager, sonst 4 Wochen" })).toBe(true);
     // poznámka bez dodací lhůty / se stejnou lhůtou → bez kontroly
     expect(review({ deliveryLeadTime: ai({}), note: "Zkouška tvrdosti 5 dnů, balení v ceně" })).toBe(false);
@@ -413,24 +413,24 @@ describe("termín z textu nabídky → kontrola člověkem (ne plná automatika)
     expect(review({ deliveryLeadTime: ai({}), items: [{ ...order20().items[0], description: "Dodání ve 2 dávkách po 60 ks" }] })).toBe(false);
   });
   it("orderDeadline: návrh z textu nese review + zprávu se zdrojovým textem", () => {
-    const d = orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "136/026")], today: TODAY });
+    const d = orderDeadline({ order: order20(), quotes: [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "836/026")], today: TODAY });
     expect(d.proposal).toMatchObject({ date: "2026-11-17", review: true });
     expect(deadlineMessage(d)).toBe(
-      "Objednávka nemá reálný termín (chybí) — převzat z nabídky 136/026 (4 týdny od objednání → 17. 11. 2026). Termín odvozen z textu nabídky „Dodací lhůta 4 týdny“ — zkontroluj.",
+      "Objednávka nemá reálný termín (chybí) — převzat z nabídky 836/026 (4 týdny od objednání → 17. 11. 2026). Termín odvozen z textu nabídky „Dodací lhůta 4 týdny“ — zkontroluj.",
     );
     const sys = orderDeadline({ order: order20(), quotes: [quoteTermsOfQuote({ number: "N", leadTimeDays: 28, deliveryTerms: null, note: null })], today: TODAY });
     expect(sys.proposal?.review).toBe(false);
     expect(deadlineMessage(sys)).not.toMatch(/zkontroluj/);
   });
   it("groupDeadlineOf: termín z textu = warn (blokuje canAutoApplyBatch); lead_time_days / shodné AI = info", () => {
-    const text = groupDeadlineOf(order20(), [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "136/026")], null, "d1");
+    const text = groupDeadlineOf(order20(), [quoteTermsOfDoc(quoteDoc({ deliveryTerms: "Dodací lhůta 4 týdny" }), "836/026")], null, "d1");
     expect(text.warnings[0]).toMatchObject({ code: "deadline_from_quote", severity: "warn" });
     expect(text.warnings[0].message).toMatch(/Termín odvozen z textu nabídky „Dodací lhůta 4 týdny“ — zkontroluj/);
     const sys = groupDeadlineOf(order20(), [quoteTermsOfQuote({ number: "N", leadTimeDays: 28, deliveryTerms: null, note: null })], null, "d1");
     expect(sys.warnings[0]).toMatchObject({ severity: "info" });
-    const aiOk = groupDeadlineOf(order20(), [quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai({ text: "4 týdny od objednávky" }), deliveryTerms: "Dodací lhůta: 4 týdny od objednávky" }), "136/026")], null, "d1");
+    const aiOk = groupDeadlineOf(order20(), [quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai({ text: "4 týdny od objednávky" }), deliveryTerms: "Dodací lhůta: 4 týdny od objednávky" }), "836/026")], null, "d1");
     expect(aiOk.warnings[0]).toMatchObject({ severity: "info" });
-    const aiBad = groupDeadlineOf(order20(), [quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai({}), deliveryTerms: "Dodací lhůta 6 týdnů" }), "136/026")], null, "d1");
+    const aiBad = groupDeadlineOf(order20(), [quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai({}), deliveryTerms: "Dodací lhůta 6 týdnů" }), "836/026")], null, "d1");
     expect(aiBad.warnings[0]).toMatchObject({ severity: "warn" });
     expect(aiBad.warnings[0].message).toMatch(/zkontroluj/);
   });
@@ -493,13 +493,13 @@ describe("termín z textu nabídky → kontrola člověkem (ne plná automatika)
   function autoExisting(quote: Parameters<typeof quoteTermsOfQuote>[0] | QuoteTerms) {
     const terms = "inSystem" in quote ? quote : quoteTermsOfQuote(quote);
     const o: ReconcileDoc = {
-      id: "d1", type: "objednavka_zakaznik", flags: [], documentNumber: "8000060875", drawingNumbers: [], title: "", filename: "d1.jpg",
+      id: "d1", type: "objednavka_zakaznik", flags: [], documentNumber: "8099990875", drawingNumbers: [], title: "", filename: "d1.jpg",
       aiType: "objednavka_zakaznik", extract: { kind: "business", doc: order20() }, aiUsed: true, reason: null, confidence: 0.95,
       customerMatch: null, supplierMatch: null, strongMatch: null,
     };
     const jobId = "11111111-1111-4111-8111-111111111111";
     const job = {
-      id: jobId, number: "Z-2026-031", title: "Zakázka", stage: "objednavka", customer: { id: "c1", name: "Strojmetal a.s." }, supplier: null,
+      id: jobId, number: "Z-2026-031", title: "Zakázka", stage: "objednavka", customer: { id: "c1", name: "Fiktometal a.s." }, supplier: null,
       items: [], quotes: [], files: [], events: [], customerOrderNumber: null, customerInquiryNumber: null, customerContact: null,
       customerContactEmail: null, customerContactPhone: null, inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null,
       expectedDeliveryDate: null, supplierPromisedDate: null, value: null, supplierOrderNumber: null, invoiceNumber: null, deliveryNoteNumber: null,
@@ -512,14 +512,14 @@ describe("termín z textu nabídky → kontrola člověkem (ne plná automatika)
     });
     const sortDoc = {
       id: "d1", type: "objednavka_zakaznik" as const, pageIds: ["p-d1"], aiType: "objednavka_zakaznik" as const, confidence: 0.95, reason: "", title: "",
-      documentNumber: "8000060875", partyName: "", drawingNumbers: [], format: null, flags: [], issuerCheck: "ok" as const, excluded: false,
+      documentNumber: "8099990875", partyName: "", drawingNumbers: [], format: null, flags: [], issuerCheck: "ok" as const, excluded: false,
     };
     const review = {
       captureId: "c", aiUsed: true, mode: "full", margins: true, drawingsAccess: true, fixedJobId: null,
       options: { customers: [], suppliers: [], jobs: [] }, groups: [res.review], docs: res.docs, warnings: res.warnings,
       initial: { sort: { docs: [sortDoc], excludedPageIds: [] }, groups: [res.state], docs: res.docStates },
     } as BatchReviewModel;
-    const ready: DocExtractSummary[] = [{ docId: "d1", pagesKey: "p-d1", type: "objednavka_zakaznik", status: "ready", error: null, aiUsed: true, title: "", documentNumber: "8000060875", confidence: 0.95, clarifications: 0 }];
+    const ready: DocExtractSummary[] = [{ docId: "d1", pagesKey: "p-d1", type: "objednavka_zakaznik", status: "ready", error: null, aiUsed: true, title: "", documentNumber: "8099990875", confidence: 0.95, clarifications: 0 }];
     return { res, can: canAutoApplyBatch(review, ready), target: res.review.model.targets.find((t) => t.key === jobId)! };
   }
   it("plná automatika k existující zakázce: lead_time_days → uloží se samo; stejná lhůta jen v textu nabídky → ke kontrole", () => {
@@ -540,13 +540,13 @@ describe("termín z textu nabídky → kontrola člověkem (ne plná automatika)
       [ai4(""), "Dodací lhůta 4 týdny, po obdržení zálohy"],
     ];
     for (const [x, deliveryTerms] of cases) {
-      const r = autoExisting(quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: x, deliveryTerms }), "136/026", { inSystem: true, docId: "f1" }));
+      const r = autoExisting(quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: x, deliveryTerms }), "836/026", { inSystem: true, docId: "f1" }));
       expect(r.target.proposed.customerRequiredDate, deliveryTerms).toBe("2026-11-17");
       expect(r.res.warnings.find((w) => w.code === "deadline_from_quote")?.severity, deliveryTerms).toBe("warn");
       expect(r.can, deliveryTerms).toBe(false);
     }
     // kontrola: AI pole a dodací text čtou totéž → uloží se samo
-    const ok = autoExisting(quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai4("4 týdny od objednávky"), deliveryTerms: "Dodací lhůta: 4 týdny od objednávky" }), "136/026", { inSystem: true, docId: "f1" }));
+    const ok = autoExisting(quoteTermsOfDoc(quoteDoc({ deliveryLeadTime: ai4("4 týdny od objednávky"), deliveryTerms: "Dodací lhůta: 4 týdny od objednávky" }), "836/026", { inSystem: true, docId: "f1" }));
     expect(ok.target.proposed.customerRequiredDate).toBe("2026-11-17");
     expect(ok.can).toBe(true);
   });
@@ -598,14 +598,14 @@ describe("4. kolo — jiná doba v sousední klauzuli, různé lhůty v položk�
         { drawingNumber: "A", revision: "", name: "A", description: a, material: "", quantity: 1, unit: "ks", unitPrice: 0, deliveryDate: "" },
         { drawingNumber: "B", revision: "", name: "B", description: b, material: "", quantity: 1, unit: "ks", unitPrice: 0, deliveryDate: "" },
       ],
-    }), "136/026");
+    }), "836/026");
     expect(leadOfTerms(items("Dodací lhůta 2 týdny", "Dodací lhůta 6 týdnů"))).toBeNull();
     expect(leadOfTerms(items("Dodací lhůta 4 týdny", "Dodací lhůta 4 týdny"))).toMatchObject({ days: 28, source: "text", review: true });
     // dodací podmínky mají přednost před položkami (jiná úroveň)
     const both = quoteTermsOfDoc(quoteDoc({
       deliveryTerms: "Dodací lhůta 5 týdnů",
       items: [{ drawingNumber: "A", revision: "", name: "A", description: "Dodací lhůta 2 týdny", material: "", quantity: 1, unit: "ks", unitPrice: 0, deliveryDate: "" }],
-    }), "136/026");
+    }), "836/026");
     expect(leadOfTerms(both)).toMatchObject({ days: 35 });
   });
 

@@ -1,17 +1,17 @@
 {
   "docKind": "nabidka",
   "issuer": "my",
-  "documentNumber": "136/026",
+  "documentNumber": "836/026",
   "documentDate": "2026-10-12",
   "customer": {
-    "name": "Strojmetal Kladno – nákup, p. Novák",
+    "name": "Fiktometal Kladno – nákup, p. Novák",
     "ico": "",
     "dic": "",
     "street": "",
     "city": "",
     "zip": "",
     "country": "",
-    "email": "novak@strojmetal.cz",
+    "email": "novak@fiktometal.test",
     "phone": "",
     "contactPerson": ""
   },
@@ -29,7 +29,7 @@
   },
   "customerOrderNumber": "",
   "customerInquiryNumber": "",
-  "ourQuoteNumber": "136/026",
+  "ourQuoteNumber": "836/026",
   "ourJobNumber": "",
   "ourOrderConfirmationNumber": "",
   "supplierNumberAtCustomer": "",
@@ -37,7 +37,7 @@
   "promisedDeliveryDate": "",
   "items": [
     {
-      "drawingNumber": "F00N603W84",
+      "drawingNumber": "X00N900W84",
       "revision": "",
       "name": "Těleso ventilu",
       "description": "",
@@ -54,7 +54,7 @@
   "deliveryTerms": "Dodací lhůta: 4 týdny od objednávky",
   "deliveryLeadTime": { "value": 4, "unit": "tydny", "from": "objednavka", "text": "4 týdny od objednávky" },
   "note": "",
-  "summary": "Naše nabídka 136/026 — těleso ventilu, 120 ks.",
+  "summary": "Naše nabídka 836/026 — těleso ventilu, 120 ks.",
   "confidence": 0.92,
   "needsClarification": []
 }

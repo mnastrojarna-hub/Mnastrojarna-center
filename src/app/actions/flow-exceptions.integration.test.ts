@@ -84,7 +84,7 @@ describe.skipIf(!ENABLED)("výjimky v toku ↔ lokální Supabase", () => {
   }
   async function addItem(jobId: string, patch: Row = {}): Promise<string> {
     const { data, error } = await svc.from("order_items").insert({
-      order_id: jobId, position: 0, name: "Díl", drawing_number: "F0N603W88", revision: "02", quantity: 10, unit: "ks", unit_price: 100, ...patch,
+      order_id: jobId, position: 0, name: "Díl", drawing_number: "X0N900W88", revision: "02", quantity: 10, unit: "ks", unit_price: 100, ...patch,
     }).select("id").single();
     if (error) throw new Error(error.message);
     return (data as { id: string }).id;
@@ -288,10 +288,10 @@ describe.skipIf(!ENABLED)("výjimky v toku ↔ lokální Supabase", () => {
     let j = await job(jobId);
     expect(j.drawing_changes_open).toBe(1);
     const auto = (await svc.from("job_drawing_changes").select("*").eq("job_id", jobId)).data as Row[];
-    expect(auto.map((c) => [c.rev_from, c.rev_to, c.drawing_number])).toEqual([["02", "03", "F0N603W88"]]);
+    expect(auto.map((c) => [c.rev_from, c.rev_to, c.drawing_number])).toEqual([["02", "03", "X0N900W88"]]);
     // ruční aktualizace se souborem: starý výkres → nahrazený
-    const { data: f1 } = await svc.from("job_files").insert({ job_id: jobId, kind: "vykres", filename: "F0N603W88_02.pdf", storage_path: `zakazky/${jobId}/a-F0N603W88_02.pdf`, version: 1 }).select("id").single();
-    const { data: f2 } = await svc.from("job_files").insert({ job_id: jobId, kind: "vykres", filename: "F0N603W88_04.pdf", storage_path: `zakazky/${jobId}/b-F0N603W88_04.pdf`, version: 1 }).select("id").single();
+    const { data: f1 } = await svc.from("job_files").insert({ job_id: jobId, kind: "vykres", filename: "X0N900W88_02.pdf", storage_path: `zakazky/${jobId}/a-X0N900W88_02.pdf`, version: 1 }).select("id").single();
+    const { data: f2 } = await svc.from("job_files").insert({ job_id: jobId, kind: "vykres", filename: "X0N900W88_04.pdf", storage_path: `zakazky/${jobId}/b-X0N900W88_04.pdf`, version: 1 }).select("id").single();
     as("worker");
     expect((await x.recordDrawingRevision(jobId, { itemId: item, revision: "03" })).ok).toBe(false);
     const r = await x.recordDrawingRevision(jobId, { itemId: item, revision: "04", fileId: (f2 as { id: string }).id, note: "tolerance díry" });

@@ -378,7 +378,7 @@ export function avatarToneFor(seed: string): string {
   return AVATAR[h % AVATAR.length];
 }
 
-/** Právní formy se do iniciál nepočítají („Strojmetal a.s." → „ST"). */
+/** Právní formy se do iniciál nepočítají („Fiktometal a.s." → „FI"). */
 const LEGAL_FORMS = new Set(["sro", "as", "spol", "gmbh", "ks", "vos", "ag", "ltd", "sa", "se", "inc", "s", "r", "o", "a"]);
 
 export function initialsOf(name: string): string {

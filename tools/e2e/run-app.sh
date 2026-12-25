@@ -20,7 +20,7 @@ set +a
 export NEXT_PUBLIC_APP_URL="http://localhost:$PORT"
 export CRON_SECRET="${CRON_SECRET:-e2e-cron-secret}"
 # AI bez klíče: čtení dokladu vrátí fixture (viz src/lib/ai/document-reader.ts)
-export AI_FAKE_CAPTURE="${AI_FAKE_CAPTURE:-$ROOT/src/lib/jobs/__fixtures__/capture/objednavka-strojmetal.json}"
+export AI_FAKE_CAPTURE="${AI_FAKE_CAPTURE:-$ROOT/src/lib/jobs/__fixtures__/capture/objednavka-fiktometal.json}"
 # ARES bez sítě: firmy z fixtures (src/lib/ares/__fixtures__/subjekt-<ičo>.json, vyhledat.json)
 export ARES_FAKE_DIR="${ARES_FAKE_DIR:-$ROOT/src/lib/ares/__fixtures__}"
 export NEXT_TELEMETRY_DISABLED=1

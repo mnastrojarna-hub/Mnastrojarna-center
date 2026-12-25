@@ -38,14 +38,14 @@ describe("Fronta schvalování — oba autoři (kdo připravil, kdo vyřídil)",
     const html = renderToString(
       <ApprovalQueue
         initialItems={[{
-          id: "p1", rawType: "purchase_order", type: "Objednávka dodavateli", title: "Objednávka OV-2026-012 — Frézy Novák s.r.o.",
-          summary: "Výroba 1 · požadovaný termín 13. 11.", target: "obchod@frezy-novak.cz", body: "Dobrý den,\nv příloze…", createdAt: iso(3),
+          id: "p1", rawType: "purchase_order", type: "Objednávka dodavateli", title: "Objednávka OV-2026-012 — Frézy Fikták s.r.o.",
+          summary: "Výroba 1 · požadovaný termín 13. 11.", target: "obchod@frezy-fiktak.test", body: "Dobrý den,\nv příloze…", createdAt: iso(3),
           aiConfidence: 0.9, proposedBy: "Petr Obchodník",
           purchaseOrder: { id: "po1", number: "OV-2026-012", fileId: "f1", jobId: "j1", senderEmail: "obchod@mnastrojarna.cz", kind: "issue" },
         }]}
       />,
     ).replace(/<!-- -->/g, "");
-    expect(html).toContain("Objednávka OV-2026-012 — Frézy Novák s.r.o.");
+    expect(html).toContain("Objednávka OV-2026-012 — Frézy Fikták s.r.o.");
     expect(html).toContain("Výroba 1 · požadovaný termín 13. 11.");
     expect(html).toContain("připravil Petr Obchodník");
     expect(html).toContain("Odešle se z: <span class=\"font-medium text-foreground\">obchod@mnastrojarna.cz</span>");

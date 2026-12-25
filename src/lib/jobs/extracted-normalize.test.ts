@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   normalizeExtracted, normalizeDate, parseNumber, normalizeIco, normalizeDic, emptyExtracted,
 } from "./extracted-normalize";
-import objednavka from "./__fixtures__/capture/objednavka-strojmetal.json";
+import objednavka from "./__fixtures__/capture/objednavka-fiktometal.json";
 import poptavka from "./__fixtures__/capture/poptavka-novy-zakaznik.json";
 import dodaciList from "./__fixtures__/capture/dodaci-list-dodavatel.json";
 
@@ -49,9 +49,9 @@ describe("parseNumber", () => {
 
 describe("IČO a DIČ", () => {
   it("IČO jen číslice, DIČ velkými bez mezer", () => {
-    expect(normalizeIco("452 74 649")).toBe("45274649");
-    expect(normalizeIco("IČO: 45274649")).toBe("45274649");
-    expect(normalizeDic("cz 452 746 49")).toBe("CZ45274649");
+    expect(normalizeIco("991 00 649")).toBe("99100649");
+    expect(normalizeIco("IČO: 99100649")).toBe("99100649");
+    expect(normalizeDic("cz 991 006 49")).toBe("CZ99100649");
     expect(normalizeDic("DE-811234567")).toBe("DE811234567");
   });
 });
@@ -69,7 +69,7 @@ describe("normalizeExtracted", () => {
       issuer: "customer",
       documentNumber: "  PO 4500 123  ",
       documentDate: "21. 10. 2026",
-      customer: { name: "  Strojmetal   a.s. ", ico: "452 74 649", dic: "cz45274649", email: " Dvorak@StrojMetal.cz " },
+      customer: { name: "  Fiktometal   a.s. ", ico: "991 00 649", dic: "cz99100649", email: " Dvorak@FiktoMetal.test " },
       items: [
         { drawingNumber: "VK-2291", quantity: "50 ks", unitPrice: "1 180,00", deliveryDate: "27.11.2026" },
         { quantity: 3 },
@@ -85,10 +85,10 @@ describe("normalizeExtracted", () => {
     expect(doc.issuer).toBe("zakaznik");
     expect(doc.documentNumber).toBe("PO 4500 123");
     expect(doc.documentDate).toBe("2026-10-21");
-    expect(doc.customer.name).toBe("Strojmetal a.s.");
-    expect(doc.customer.ico).toBe("45274649");
-    expect(doc.customer.dic).toBe("CZ45274649");
-    expect(doc.customer.email).toBe("dvorak@strojmetal.cz");
+    expect(doc.customer.name).toBe("Fiktometal a.s.");
+    expect(doc.customer.ico).toBe("99100649");
+    expect(doc.customer.dic).toBe("CZ99100649");
+    expect(doc.customer.email).toBe("dvorak@fiktometal.test");
     expect(doc.customer.city).toBe("");
     expect(doc.supplier).toEqual(emptyExtracted().supplier);
     expect(doc.items).toHaveLength(2);

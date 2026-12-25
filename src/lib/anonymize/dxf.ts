@@ -118,7 +118,7 @@ const TEXT_ENTITIES = new Set(["TEXT", "MTEXT", "ATTRIB", "ATTDEF", "DIMENSION",
 
 /**
  * Viditelné texty v pořadí souboru (ENTITIES a BLOCKS): index páru a prostý text — pro název firmy
- * rozdělený do více entit (prostrkaná písmena, „STROJ" + „METAL", MTEXT po kusech).
+ * rozdělený do více entit (prostrkaná písmena, „FIKTO" + „METAL", MTEXT po kusech).
  */
 function visibleTextUnits(pairs: readonly Pair[], decode: (s: string) => string): { at: number; text: string }[] {
   const out: { at: number; text: string }[] = [];
@@ -271,7 +271,7 @@ export function anonymizeDxf(bytesIn: Uint8Array, ctxIn: RuleContext): DxfResult
   }
 
   // názvy (hladiny, bloky, styly…) s údajem o firmě → jednotné přejmenování všude, kde se na ně odkazuje
-  // (DXF odkazuje názvem, ne id) — „RAZITKO_STROJMETAL" → „RAZITKO"; kolize → „_2"
+  // (DXF odkazuje názvem, ne id) — „RAZITKO_FIKTOMETAL" → „RAZITKO"; kolize → „_2"
   const renames = new Map<string, string>();
   {
     const used = new Set<string>();

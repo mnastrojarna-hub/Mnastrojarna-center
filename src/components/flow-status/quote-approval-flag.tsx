@@ -31,7 +31,7 @@ export function QuoteApprovalFlag({
   wrap?: boolean;
   /** Jen ikona (text v `title` a pro čtečky). */
   iconOnly?: boolean;
-  /** Doplněk za textem (vrácení: „— J. Semorád · 23. 10. 2026“). */
+  /** Doplněk za textem (vrácení: „— J. Příkladný · 23. 10. 2026“). */
   suffix?: string | null;
   /** Za text i číslo nabídky („Neschválená · NAB-2026-031“) — štítek nahrazuje chip stavu nabídky. */
   withNumber?: boolean;

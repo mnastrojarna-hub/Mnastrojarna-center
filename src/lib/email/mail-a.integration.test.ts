@@ -234,7 +234,7 @@ describe.skipIf(!LOCAL_ENABLED)("Pošta A ↔ lokální Supabase + testovací IM
 
     // zákazník odpoví (In-Reply-To = naše zpráva) → po stažení ve stejném vlákně (Date má přesnost na sekundy)
     await new Promise((r) => setTimeout(r, 1100));
-    srv.addMessage(USER, { subject: "Re: Poptávka hřídele 50 ks", body: "Děkujeme, čekáme.", from: "Jan Dvořák <dvorak@strojmetal.test>", inReplyTo: replyMessageId, references: `${(orig as { message_id: string }).message_id} ${replyMessageId}` });
+    srv.addMessage(USER, { subject: "Re: Poptávka hřídele 50 ks", body: "Děkujeme, čekáme.", from: "Jan Dvořák <dvorak@fiktometal.test>", inReplyTo: replyMessageId, references: `${(orig as { message_id: string }).message_id} ${replyMessageId}` });
     const ingest = await import("./ingest");
     await ingest.syncMailbox({ mailboxIds: [boxId], manual: true });
     expect(localSql(`select thread_id from emails where mailbox_id = '${boxId}' and body_text like 'Děkujeme, čekáme.%'`)).toBe(threadId);

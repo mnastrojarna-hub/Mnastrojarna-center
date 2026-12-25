@@ -32,7 +32,7 @@ const SUP = "3f2b8c1e-1d2a-4c3b-9a8e-7f6d5c4b3a21";
 function job(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: "j1", number: "Z-2026-106", title: "Razník 1.2379", stage: "ve_vyrobe", priority: "stredni",
-    customer: { id: "c1", name: "StrojMetal s.r.o.", customerNumber: null, ico: null },
+    customer: { id: "c1", name: "FiktoMetal s.r.o.", customerNumber: null, ico: null },
     customerOrderNumber: null, customerInquiryNumber: null, drawingNumbers: [], itemCount: 0, totalQuantity: 0,
     value: 48000, purchaseCost: null, currency: "CZK", inquiryDate: null, orderDate: null, customerRequiredDate: null,
     dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null,
@@ -68,7 +68,7 @@ function data(ops: JobOperation[], c: JobClosingInfo | null = closing()): JobPro
   return { operations: ops, summary: summarizeOperations(ops), closing: c };
 }
 
-const options: JobFormOptions = { users: [], customers: [], suppliers: [{ id: SUP, name: "TepKal s.r.o." }] };
+const options: JobFormOptions = { users: [], customers: [], suppliers: [{ id: SUP, name: "TepVzor s.r.o." }] };
 const ADMIN = { canDelete: true, margins: true, aiCapture: true };
 const WORKER = { canDelete: false, margins: false, aiCapture: false };
 
@@ -86,7 +86,7 @@ const OPS: JobOperation[] = [
   op({ id: "a", position: 0, status: "hotovo", finishedAt: "2026-10-10T08:00:00Z", startedAt: "2026-10-08T08:00:00Z" }),
   op({
     id: "b", position: 1, kind: "tepelne_zpracovani", label: "Tepelné zpracování", status: "probiha", inHouse: false,
-    supplier: { id: SUP, name: "TepKal s.r.o." }, location: "TepKal s.r.o.", plannedEnd: "2020-01-01", overdue: true,
+    supplier: { id: SUP, name: "TepVzor s.r.o." }, location: "TepVzor s.r.o.", plannedEnd: "2020-01-01", overdue: true,
     startedAt: "2026-10-12T08:00:00Z", note: "22. 10. 2026 08:00 · Petr: odvezeno ve čtvrtek",
   }),
   op({ id: "c", position: 2, kind: "brouseni", label: "Broušení", status: "ceka" }),
@@ -107,7 +107,7 @@ describe("Záložka Výroba — render", () => {
 
   it("mobil: celé jméno firmy na kartě kroku, „(částečný dodavatel)“ pod jménem — ne vlastní sloupec", () => {
     const html = render(job(), data(OPS));
-    expect(html).toMatch(/<span class="block break-words leading-snug">TepKal s\.r\.o\.<\/span><span class="block text-\[11px\][^"]*">částečný dodavatel<\/span>/);
+    expect(html).toMatch(/<span class="block break-words leading-snug">TepVzor s\.r\.o\.<\/span><span class="block text-\[11px\][^"]*">částečný dodavatel<\/span>/);
     expect(html).toMatch(/<span class="block break-words leading-snug">Galvanika Zlín<\/span><span class="block text-\[11px\][^"]*">částečný dodavatel · mimo adresář<\/span>/);
     expect(html).not.toContain("(částečný dodavatel)");
   });
@@ -136,14 +136,14 @@ describe("Záložka Výroba — render", () => {
     });
     const items = [
       item("i1", { drawingNumber: "PR-7075-20", name: "Příruba", quantity: 200, tech: { procedure: "1. soustružit\n2. kalit", complete: false, completeBy: null, supplierNote: "pozor popsat na čele" } }),
-      item("i2", { drawingNumber: "PR-7075-21", name: "Pouzdro", quantity: 100, tech: { procedure: null, complete: true, completeBy: "Frézy Novák", supplierNote: null } }),
+      item("i2", { drawingNumber: "PR-7075-21", name: "Pouzdro", quantity: 100, tech: { procedure: null, complete: true, completeBy: "Frézy Fikták", supplierNote: null } }),
       item("i3", { drawingNumber: "PR-7075-22", name: "Kolík" }),
     ];
     const html = render(job({ items }), data(OPS));
     expect(html).toContain("Technologie položek");
     expect(html).toContain("2/3 vyplněno · 1 poznámka pro dodavatele");
     expect(html).toContain("Technologický postup (2 řádky)");
-    expect(html).toContain("Bez technologie — kompletně zadáno Frézy Novák");
+    expect(html).toContain("Bez technologie — kompletně zadáno Frézy Fikták");
     expect(html).toContain("Bez postupu — doplní technolog, nebo „kompletně zadáno“");
     expect(html).toContain("pozor popsat na čele");
     expect(html).toContain("Poznámka pro dodavatele");
@@ -154,7 +154,7 @@ describe("Záložka Výroba — render", () => {
     const html = render(job({ files: [] }), data(OPS));
     expect(html).toContain("Teď");
     expect(html).toContain("Tepelné zpracování");
-    expect(html).toContain("TepKal s.r.o.");
+    expect(html).toContain("TepVzor s.r.o.");
     // ve výrobě: hotový krok se posouvá dál dialogem (kam díl jde dál — další krok / firma / ukončení)
     expect(html).toContain("Hotovo — posunout dál…"); // velké tlačítko v souhrnu
     expect(html).toContain("Krok 2/4 · ");
@@ -178,7 +178,7 @@ describe("Záložka Výroba — render", () => {
 
   it("u změn je vidět, který účet je udělal", () => {
     const events = [
-      { id: "e2", type: "field" as const, message: "x", createdAt: "2026-10-12T08:00:00Z", actor: { id: "u7", name: "Dominik Šponer" }, data: { production: "status", operationId: "b", from: "ceka", to: "probiha" } },
+      { id: "e2", type: "field" as const, message: "x", createdAt: "2026-10-12T08:00:00Z", actor: { id: "u7", name: "Daniel Špejbl" }, data: { production: "status", operationId: "b", from: "ceka", to: "probiha" } },
       { id: "e1", type: "field" as const, message: "x", createdAt: "2026-10-10T08:00:00Z", actor: { id: "u8", name: "Karel Dílna" }, data: { production: "status", operationId: "a", from: "probiha", to: "hotovo" } },
       { id: "e3", type: "file" as const, message: "x", createdAt: "2026-10-20T08:00:00Z", actor: { id: "u9", name: "Eva Expedice" }, data: { production: "delivery_note", date: "2026-10-20" } },
     ];
@@ -191,8 +191,8 @@ describe("Záložka Výroba — render", () => {
       data(ops, closing({ deliveryNoteConfirmedAt: "2026-10-20" })),
     );
     expect(html).toContain("Hotovo · 10. 10. 10:00 · Karel Dílna");
-    expect(html).toContain("Začato · 12. 10. 10:00 · Dominik Šponer");
-    expect(html).toContain("začátek: Dominik Šponer");
+    expect(html).toContain("Začato · 12. 10. 10:00 · Daniel Špejbl");
+    expect(html).toContain("začátek: Daniel Špejbl");
     expect(html).toContain("Přidal Petra Obchodní");
     expect(html).toContain("DL potvrzen · 20. 10. 10:00 · Eva Expedice");
     expect(html).toContain("Sken nahrál Eva Expedice");
@@ -201,7 +201,7 @@ describe("Záložka Výroba — render", () => {
   it("problém je červeně nahoře i s důvodem", () => {
     const bad = OPS.map((o) => (o.id === "b" ? { ...o, status: "problem" as const, note: "22. 10. 2026 08:00 · Petr: prasklina po kalení" } : o));
     const html = render(job(), data(bad));
-    expect(html).toContain("Problém: Tepelné zpracování (TepKal s.r.o.)");
+    expect(html).toContain("Problém: Tepelné zpracování (TepVzor s.r.o.)");
     expect(html).toContain("prasklina po kalení");
     expect(html).toContain("Hotovo — posunout dál…");
   });
@@ -288,11 +288,11 @@ describe("Hlavička — výroba a splatnost", () => {
 
   it("aktuální operace, problém, po splatnosti", () => {
     const running = {
-      ...base, productionStep: "tepelne_zpracovani", productionLocation: "TepKal s.r.o.", productionDone: 1, productionTotal: 4,
+      ...base, productionStep: "tepelne_zpracovani", productionLocation: "TepVzor s.r.o.", productionDone: 1, productionTotal: 4,
       productionProblem: true,
     } as JobListItem;
     const out = html({ ...running, stage: "ve_vyrobe" });
-    expect(out).toContain("Teď: Tepelné zpracování · TepKal s.r.o.");
+    expect(out).toContain("Teď: Tepelné zpracování · TepVzor s.r.o.");
     expect(out).toContain("1/4");
     expect(out).toContain("Problém ve výrobě");
     expect(out).toContain('href="?tab=vyroba"');

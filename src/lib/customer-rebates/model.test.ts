@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeRebates, isFinishedQuarter, parseQuarter, quarterKey, quarterOf, quarterRange, rebatesCsv, shiftQuarter, totalsOf, type RebateJobInput, type RebateSetting } from "./model";
 
-const S = (p: Partial<RebateSetting> = {}): RebateSetting => ({ customerId: "c1", customerName: "Bosch", percent: 3, validFrom: null, active: true, note: null, ...p });
+const S = (p: Partial<RebateSetting> = {}): RebateSetting => ({ customerId: "c1", customerName: "Vorsch", percent: 3, validFrom: null, active: true, note: null, ...p });
 const J = (p: Partial<RebateJobInput> = {}): RebateJobInput => ({
   customerId: "c1", jobId: "j1", jobNumber: "Z-2026-001", jobTitle: "Díl", invoiceNumber: "FV-1", paidOn: "2026-11-10", jobValue: 100000, ...p,
 });

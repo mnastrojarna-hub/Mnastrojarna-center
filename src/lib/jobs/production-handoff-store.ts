@@ -399,7 +399,7 @@ export interface PlanOptions {
   automationMode: AutomationMode;
   /** Kterou schránkou se bude posílat (null = žádná použitelná). */
   senderEmail?: string | null;
-  /** Jiný postup z porovnání („Použít: kompletně u Hrubý") — klíč z plan.routes. */
+  /** Jiný postup z porovnání („Použít: kompletně u Cvičný") — klíč z plan.routes. */
   route?: string;
 }
 
@@ -1368,7 +1368,7 @@ export async function purchaseOrderMode(db: JobsDb): Promise<AutomationMode> {
 /**
  * Odkud poslat objednávku — STEJNĚ pro každé odeslání (předání „Rovnou odeslat", automatika při předání,
  * schválení ve frontě, tlačítko „Odeslat" u kroku i v Nákupu, storno / změna): ze schránky TOHO, KDO POSÍLÁ
- * (majitel 9. 11.: „Když cokoliv odesílá Šponer, jde to ze Šponerova mailu…"), nikdy ze schránky obchodníka
+ * (majitel 9. 11.: „Když cokoliv odesílá Špejbl, jde to ze Špejblova mailu…"), nikdy ze schránky obchodníka
  * zakázky ani jiného kolegy. Jen super admin si může schránku vybrat (`fromMailboxId`, „Odeslat z") —
  * pravidlo je v sender-rules.ts (resolveSender). Podpis = vlastník schránky, ze které objednávka odchází.
  */

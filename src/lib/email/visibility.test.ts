@@ -191,12 +191,12 @@ describe("druhy odeslané pošty", () => {
 describe("mapování řádků", () => {
   const row: EmailListRow = {
     id: "e1", mailbox_id: BOX_MINE, owner_id: ME, direction: "in",
-    from_name: "  Jan   Dvořák ", from_email: "dvorak@strojmetal.cz", to_email: "obchod@mnastrojarna.cz",
+    from_name: "  Jan   Dvořák ", from_email: "dvorak@fiktometal.test", to_email: "obchod@mnastrojarna.cz",
     subject: "Poptávka  dílu", snippet: null, body_text: "Dobrý den,\n posílám poptávku",
     category: "poptavka", priority: "vysoka", ai_confidence: 0.91,
     ai_summary: "AI není nakonfigurováno (doplň Claude API klíč v Nastavení).",
     is_read: false, has_draft: true, received_at: "2026-10-22T08:00:00Z", order_id: null,
-    customer: { name: "StrojMetal" }, job: [{ id: "j1", number: "Z-2026-001" }], mailbox: { email: "obchod@mnastrojarna.cz" },
+    customer: { name: "FiktoMetal" }, job: [{ id: "j1", number: "Z-2026-001" }], mailbox: { email: "obchod@mnastrojarna.cz" },
   };
 
   it("e-mail → EmailItem", () => {
@@ -206,7 +206,7 @@ describe("mapování řádků", () => {
     expect(item.preview).toBe("Dobrý den, posílám poptávku");
     expect(item.category).toBe("Poptávka");
     expect(item.priority).toBe("Vysoká");
-    expect(item.customer).toBe("StrojMetal");
+    expect(item.customer).toBe("FiktoMetal");
     expect(item.aiSummary).toBeUndefined();
     expect(item.unread).toBe(true);
     expect(item.jobId).toBe("j1");
@@ -233,7 +233,7 @@ describe("mapování řádků", () => {
 
   it("odeslaný e-mail a položka fronty → SentItem", () => {
     const sent = toSentItemFromMail({
-      id: "s1", mailbox_id: BOX_MINE, to_email: "Dvorak@StrojMetal.cz", subject: "Cenová nabídka NAB-2026-004",
+      id: "s1", mailbox_id: BOX_MINE, to_email: "Dvorak@FiktoMetal.test", subject: "Cenová nabídka NAB-2026-004",
       snippet: "x", body_text: "Text nabídky", received_at: "2026-10-22T09:00:00Z",
       job: { id: "j1", number: "Z-2026-001" }, mailbox: { email: "obchod@mnastrojarna.cz" }, sender: { full_name: "Petr" },
     });
@@ -393,9 +393,9 @@ describe("zakázka z e-mailu", () => {
 
 describe("filtr Inboxu", () => {
   const base = toEmailItem({
-    id: "e1", mailbox_id: null, from_name: "Jan Dvořák", from_email: "dvorak@strojmetal.cz", subject: "Poptávka hřídele",
+    id: "e1", mailbox_id: null, from_name: "Jan Dvořák", from_email: "dvorak@fiktometal.test", subject: "Poptávka hřídele",
     snippet: "50 ks", category: "poptavka", priority: "stredni", ai_confidence: null, ai_summary: null,
-    is_read: false, has_draft: false, received_at: "2026-10-22T08:00:00Z", customer: { name: "StrojMetal" },
+    is_read: false, has_draft: false, received_at: "2026-10-22T08:00:00Z", customer: { name: "FiktoMetal" },
   });
   const read = { ...base, id: "e2", unread: false, category: "Faktura" as const, subject: "Faktura 2026001" };
   const spam = { ...base, id: "e3", category: "Spam" as const, subject: "Výhra" };
@@ -409,7 +409,7 @@ describe("filtr Inboxu", () => {
   it("jen nepřečtené a hledání bez diakritiky", () => {
     expect(filterInbox(all, { category: "Vše", unreadOnly: true }).map((e) => e.id)).toEqual(["e1"]);
     expect(filterInbox(all, { category: "Vše", query: "hridele" }).map((e) => e.id)).toEqual(["e1"]);
-    expect(filterInbox(all, { category: "Vše", query: "strojmetal faktura" }).map((e) => e.id)).toEqual(["e2"]);
+    expect(filterInbox(all, { category: "Vše", query: "fiktometal faktura" }).map((e) => e.id)).toEqual(["e2"]);
     expect(filterInbox(all, { category: "Vše", query: "nic takoveho" })).toEqual([]);
     expect(foldText("Žluťoučký KŮŇ")).toBe("zlutoucky kun");
   });

@@ -81,13 +81,13 @@ describe("nabídky", () => {
   const now = Date.parse("2026-10-22T10:00:00Z");
   const q = (over: Partial<QuoteLike>): QuoteLike => ({
     number: "NAB-1", title: null, display: "odeslana", stateChangedAt: "2026-10-20T10:00:00Z",
-    job: { number: "Z-2026-101", title: "Hřídel" }, customer: { name: "Škoda Auto" }, ...over,
+    job: { number: "Z-2026-101", title: "Hřídel" }, customer: { name: "Šmoda Auto" }, ...over,
   });
 
   it("filterQuotes: vybrané stavy, hledání bez diakritiky, uzavřené jen 30 dní", () => {
     const list = [
       q({ number: "NAB-1", display: "vyprsela" }),
-      q({ number: "NAB-2", display: "prijata", customer: { name: "Bosch" } }),
+      q({ number: "NAB-2", display: "prijata", customer: { name: "Vorsch" } }),
       q({ number: "NAB-3", display: "archivovana", stateChangedAt: "2026-08-01T10:00:00Z" }),
       q({ number: "NAB-4", display: "ke_schvaleni" }),
     ];
@@ -96,7 +96,7 @@ describe("nabídky", () => {
     expect(filterQuotes(list, { states: ["vyprsela"], q: "" }, now).map((x) => x.number)).toEqual(["NAB-1"]);
     expect(filterQuotes(list, { states: ["archivovana"], q: "" }, now)).toHaveLength(0);
     expect(filterQuotes(list, { states: ["archivovana"], q: "" }, now, 120)).toHaveLength(1);
-    expect(filterQuotes(list, { states: all, q: "bosch" }, now).map((x) => x.number)).toEqual(["NAB-2"]);
+    expect(filterQuotes(list, { states: all, q: "vorsch" }, now).map((x) => x.number)).toEqual(["NAB-2"]);
     expect(filterQuotes(list, { states: all, q: "hridel z-2026" }, now)).toHaveLength(3);
     expect(filterQuotes([q({ display: "prijata", stateChangedAt: null })], { states: all, q: "" }, now)).toHaveLength(0);
   });
@@ -125,7 +125,7 @@ describe("dokumenty", () => {
     expect(formatBytes(2048)).toBe("2 kB");
     expect(formatBytes(5 * 1024 * 1024)).toBe("5 MB");
     expect(formatBytes(null)).toBe("");
-    expect(matchesQuery(["Škoda Auto"], "skoda")).toBe(true);
-    expect(matchesQuery(["Škoda Auto"], "bosch")).toBe(false);
+    expect(matchesQuery(["Šmoda Auto"], "smoda")).toBe(true);
+    expect(matchesQuery(["Šmoda Auto"], "vorsch")).toBe(false);
   });
 });

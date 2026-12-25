@@ -4,15 +4,15 @@
   "documentNumber": "PO-ITD-916",
   "documentDate": "2026-10-21",
   "customer": {
-    "name": "STROJMETAL, a. s.",
-    "ico": "45274649",
-    "dic": "CZ45274649",
+    "name": "FIKTOMETAL, a. s.",
+    "ico": "99100649",
+    "dic": "CZ99100649",
     "street": "Průmyslová 124",
     "city": "Kladno",
     "zip": "272 01",
     "country": "CZ",
-    "email": "dvorak@strojmetal.cz",
-    "phone": "+420 603 111 222",
+    "email": "dvorak@fiktometal.test",
+    "phone": "+420 609 111 222",
     "contactPerson": "Ing. Jan Dvořák"
   },
   "supplier": {
@@ -29,7 +29,7 @@
   },
   "customerOrderNumber": "PO-ITD-916",
   "customerInquiryNumber": "",
-  "ourQuoteNumber": "137/026",
+  "ourQuoteNumber": "837/026",
   "ourJobNumber": "",
   "ourOrderConfirmationNumber": "",
   "supplierNumberAtCustomer": "",
@@ -53,7 +53,7 @@
   "paymentTerms": "",
   "deliveryTerms": "",
   "note": "",
-  "summary": "Objednávka PO-ITD-916 dle nabídky 137/026, bez termínu.",
+  "summary": "Objednávka PO-ITD-916 dle nabídky 837/026, bez termínu.",
   "confidence": 0.93,
   "needsClarification": []
 }

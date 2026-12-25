@@ -2,9 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 import * as React from "react";
 import { renderToString as renderSsr } from "react-dom/server";
 
-// Majitel 9. 11. (HOFMEISTER): kontrola e-mailu se 2 výkresy — rozhodnutí přímo u upozornění, vazby po změně
+// Majitel 9. 11. (MUSTERMANN): kontrola e-mailu se 2 výkresy — rozhodnutí přímo u upozornění, vazby po změně
 // cíle, „Uložit zbývající" po částečném uložení. Fixtures = skutečná odpověď kontroly z integračního testu
-// (src/lib/email/mail-capture-hofmeister.integration.test.ts, testovací AI).
+// (src/lib/email/mail-capture-mustermann.integration.test.ts, testovací AI).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/orders",
@@ -18,8 +18,8 @@ import {
   batchProblemAt, batchSaveProblem, duplicateInTarget, invalidLinkDoc, mergeBatchState, openBlocks, relinkGroupDocs, warningResolved, withAck,
 } from "./capture-flow";
 import { batchReview, sortModel } from "./__fixtures__/batch";
-import basic from "./__fixtures__/hofmeister-review.json";
-import misread from "./__fixtures__/hofmeister-misread-review.json";
+import basic from "./__fixtures__/mustermann-review.json";
+import misread from "./__fixtures__/mustermann-misread-review.json";
 import type { BatchApplyState, BatchReviewModel, BatchSortModel, BatchWarning, DuplicateRef } from "@/lib/jobs/capture-batch-types";
 import { buildExistingTarget, switchTarget } from "@/lib/jobs/capture-review";
 
@@ -28,8 +28,8 @@ const render = (node: React.ReactElement) => renderSsr(node).replace(/<!-- -->/g
 const clone = <T,>(x: T): T => structuredClone(x);
 const B = () => clone(basic) as unknown as { review: BatchReviewModel; batch: BatchSortModel };
 const M = () => clone(misread) as unknown as { review: BatchReviewModel; batch: BatchSortModel };
-const Y832 = "A290-7904-Y832";
-const Y823 = "A290-7904-Y823";
+const Y832 = "X900-1234-Y832";
+const Y823 = "X900-1234-Y823";
 const OLD_JOB = "0b0b0b0b-1111-4222-8333-444444444444";
 const OLD_ITEM = "0c0c0c0c-1111-4222-8333-444444444444";
 
@@ -45,16 +45,16 @@ function docByNumber(r: BatchReviewModel, num: string): string {
 function withOldJob(r: BatchReviewModel, dupDocId: string): BatchReviewModel {
   const t = buildExistingTarget({
     job: {
-      id: OLD_JOB, number: "Z-2026-031", stage: "objednavka", title: "klamp", customer: { id: "c1", name: "HOFMEISTER s.r.o.", customerNumber: null, ico: null },
+      id: OLD_JOB, number: "Z-2026-031", stage: "objednavka", title: "drzak", customer: { id: "c1", name: "MUSTERMANN s.r.o.", customerNumber: null, ico: null },
       customerOrderNumber: null, customerInquiryNumber: null, customerContact: null, customerContactEmail: null, customerContactPhone: null,
       inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null, expectedDeliveryDate: null, supplierPromisedDate: null,
       value: null, items: [], supplier: null, supplierOrderNumber: null, invoiceNumber: null, deliveryNoteNumber: null,
     },
-    plan: null, reason: "stejný zákazník a výkres A290-7904-Y832", score: 65, margins: true,
+    plan: null, reason: "stejný zákazník a výkres X900-1234-Y832", score: 65, margins: true,
   });
   const g = r.groups[0];
   g.model.targets = [t, ...g.model.targets];
-  g.itemOptions[OLD_JOB] = [{ link: { mode: "item", itemId: OLD_ITEM }, label: `${Y832} klamp`, drawingNumber: Y832, revision: "" }];
+  g.itemOptions[OLD_JOB] = [{ link: { mode: "item", itemId: OLD_ITEM }, label: `${Y832} drzak`, drawingNumber: Y832, revision: "" }];
   const dup: DuplicateRef = { jobId: OLD_JOB, jobNumber: "Z-2026-031", fileId: "f1", what: `Výkres ${Y832}`, date: "1. 3. 2026" };
   r.docs = r.docs.map((d) => (d.docId === dupDocId && d.kind === "drawing" ? { ...d, duplicateOf: dup } : d));
   r.warnings.push({
@@ -140,7 +140,7 @@ describe("Rozhodnutí u upozornění (logika)", () => {
     expect(drawing(merged, d832).link).toEqual({ mode: "docItem", itemKey: "ai-0" });
   });
 
-  it("OCR přečetla oba výkresy jako Y832: volba „… je A290-7904-Y823 (4 ks)“ nebo „Jsou to listy téhož výkresu“; duplicita v dávce „Ponechat oba“", () => {
+  it("OCR přečetla oba výkresy jako Y832: volba „… je X900-1234-Y823 (4 ks)“ nebo „Jsou to listy téhož výkresu“; duplicita v dávce „Ponechat oba“", () => {
     const { review: r } = M();
     const w = r.warnings.find((x) => x.code === "drawing_item_shared")!;
     expect(w.severity).toBe("warn");
@@ -177,7 +177,7 @@ function reviewHtml(r: BatchReviewModel, batch: BatchSortModel, state: BatchAppl
   );
 }
 
-describe("Kontrola HOFMEISTER — vykreslení", () => {
+describe("Kontrola MUSTERMANN — vykreslení", () => {
   it("každé blokující / ⚠ upozornění má na místě tlačítko (target_required má výběr zakázky); informace bez ⚠ a bez tlačítka", () => {
     const cases: [BatchReviewModel, BatchSortModel][] = [[B().review, B().batch], [M().review, M().batch], [batchReview(), sortModel()]];
     let checked = 0;
@@ -253,7 +253,7 @@ describe("Kontrola HOFMEISTER — vykreslení", () => {
     expect(html).toContain("uloženo");
   });
 
-  it("OCR přečetla podobné číslo: u výkresu „… je A290-7904-Y823 (4 ks)“ a „Jsou to listy téhož výkresu“", () => {
+  it("OCR přečetla podobné číslo: u výkresu „… je X900-1234-Y823 (4 ks)“ a „Jsou to listy téhož výkresu“", () => {
     const { review: r, batch } = M();
     const html = reviewHtml(r, batch);
     expect(html).toContain(`„${Y823}.pdf“ je ${Y823} (4 ks)`);

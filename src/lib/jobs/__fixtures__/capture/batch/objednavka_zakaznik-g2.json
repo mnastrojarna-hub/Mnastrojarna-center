@@ -4,15 +4,15 @@
   "documentNumber": "PO-E2E-4480",
   "documentDate": "2026-10-21",
   "customer": {
-    "name": "Kovo Plus s.r.o.",
-    "ico": "27654320",
-    "dic": "CZ27654320",
+    "name": "Kovo Vzor s.r.o.",
+    "ico": "99101220",
+    "dic": "CZ99101220",
     "street": "Nádražní 8",
     "city": "Beroun",
     "zip": "266 01",
     "country": "CZ",
-    "email": "nakup@kovoplus.cz",
-    "phone": "+420 311 222 333",
+    "email": "nakup@kovovzor.test",
+    "phone": "+420 341 222 333",
     "contactPerson": "Petra Malá"
   },
   "supplier": {
@@ -53,7 +53,7 @@
   "paymentTerms": "",
   "deliveryTerms": "",
   "note": "",
-  "summary": "Objednávka PO-E2E-4480 od Kovo Plus na 1 položku 5500-01.",
+  "summary": "Objednávka PO-E2E-4480 od Kovo Vzor na 1 položku 5500-01.",
   "confidence": 0.92,
   "needsClarification": []
 }

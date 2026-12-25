@@ -4,7 +4,7 @@ import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * 9. 11. „Šponer má mít oprávnění změnit ručně stav zakázky dopředu i dozadu" — profiles.can_change_stage
+ * 9. 11. „Špejbl má mít oprávnění změnit ručně stav zakázky dopředu i dozadu" — profiles.can_change_stage
  * (funkce „stage_any") — a „speciální stavy (nerealizováno, reklamace …) smí každý" proti lokálnímu Supabase: Korekce stavu (moveJobStage), náhled (previewJobStage),
  * setJobStage, DB pojistka uzavření (orders_stage_change), profiles_guard a správa uživatelů (updateUser).
  * Vlastní účty e2e-stage-* a zakázky Z-E2E-STAGE-*; mockuje se jen přihlášení a revalidace Next.js.
@@ -154,7 +154,7 @@ describe.skipIf(!ENABLED)("9. 11. ruční změna stavu zakázky (can_change_stag
     // speciální stavy smí každý: pojistka rozhodnutí už uzavření zakázky nehlídá (odmítnutí poptávky a storno ano)
     expect(localSql("select prosrc like '%new.status in (''nerealizovano'', ''zruseno'') and (tg_op%' from pg_proc where proname = 'orders_stage_change'")).toBe("f");
     expect(localSql("select prosrc like '%stornovat objednávku smí obchodník nebo admin%' from pg_proc where proname = 'orders_stage_change'")).toBe("t");
-    // jednorázová značka — druhé spuštění Šponera nepřepíná (ruční vypnutí ve Správě uživatelů vydrží)
+    // jednorázová značka — druhé spuštění Špejbla nepřepíná (ruční vypnutí ve Správě uživatelů vydrží)
     expect(localSql("select count(*) from integration_settings where key = 'stage_change_sponer_v1'")).toBe("1");
     const file = readFileSync(path.resolve(__dirname, "../../../supabase/migrations/20261109100000_zmena_stavu_opravneni.sql"), "utf8");
     expect(file).toContain("on conflict (key) do nothing");
@@ -217,7 +217,7 @@ describe.skipIf(!ENABLED)("9. 11. ruční změna stavu zakázky (can_change_stag
     expect((await svc.from("orders").select("lost_reason").eq("id", jobId).single()).data).toMatchObject({ lost_reason: "vyroba" });
   }, 60_000);
 
-  it("zaměstnanec s příznakem (Šponer): dopředu i dozadu, Dokončeno, uzavření s důvodem a zpět — bez marží", async () => {
+  it("zaměstnanec s příznakem (Špejbl): dopředu i dozadu, Dokončeno, uzavření s důvodem a zpět — bez marží", async () => {
     const jobId = await newJob("nabidka");
     as("stager");
     const perms = await import("@/lib/auth/permissions");

@@ -359,7 +359,7 @@ export interface ProductionApplyPayload {
     operationId: string;
     receipts?: { itemId: string; received: number }[];
     continueWithoutRest?: boolean;
-    /** „Tepelné zpracování · TepKal · mezitermín 19. 11." — do události dokončení. */
+    /** „Tepelné zpracování · TepVzor · mezitermín 19. 11." — do události dokončení. */
     nextText?: string | null;
   } | null;
   finish?: { skipReason?: string | null; cancelSentPurchaseOrderIds?: string[] } | null;

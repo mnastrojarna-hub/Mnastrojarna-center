@@ -5,11 +5,11 @@ import { docNumbersEqual, normalizeDocNumber } from "@/lib/jobs/matching";
  * EXISTUJÍCÍ položky zakázky — jeden sdílený párovač pro všechny cesty (focení jednoho dokladu,
  * dávka, kontrola duplicit v Položkách, DL po položkách). Čistá logika, testy item-pairing.test.ts.
  *
- * Pravidla (majitel 30. 10.: objednávka „Unašeč upravený 142/026" bez čísla výkresu se k zakázce
- * s položkou F0N603W88 „Unašeč upravený" PŘIDALA jako nová položka → zdvojený součet):
+ * Pravidla (majitel 30. 10.: objednávka „Unašeč upravený 842/026" bez čísla výkresu se k zakázce
+ * s položkou X0N900W88 „Unašeč upravený" PŘIDALA jako nová položka → zdvojený součet):
  *  1. číslo výkresu (+ revize) na obou stranách = tentýž díl; různá čísla = nikdy;
  *  2. číslo výkresu položky v textu řádku (název / popis) = tentýž díl;
- *  3. jinak normalizovaný název (bez diakritiky, velikosti písmen, odkazů typu „142/026",
+ *  3. jinak normalizovaný název (bez diakritiky, velikosti písmen, odkazů typu „842/026",
  *     „poz. 3", slov „upravený / nový…"; tokeny + bigramy), počet kusů, cena / MJ a pořadí;
  *  4. CELKOVÁ ČÁSTKA dokladu je tvrdá kontrola: když přidání řádků dá součet zakázky ≠ objednávka,
  *     ale spárování = objednávka (v toleranci zaokrouhlení / DPH), vyhrává spárování;
@@ -46,7 +46,7 @@ export interface LinePair {
   itemId: string;
   score: number;
   confidence: PairConfidence;
-  /** Český důvod („stejný název, počet i cena", „číslo výkresu F0N603W88"). */
+  /** Český důvod („stejný název, počet i cena", „číslo výkresu X0N900W88"). */
   reason: string;
 }
 
@@ -115,7 +115,7 @@ function stem(t: string): string {
   return t;
 }
 
-/** Odkazy na řádek / objednávku v textu: „142/026", „poz. 3", „#12", „1." na začátku. */
+/** Odkazy na řádek / objednávku v textu: „842/026", „poz. 3", „#12", „1." na začátku. */
 const REF_PATTERNS: RegExp[] = [
   /\b\d+\s*[/\\]\s*\d+\b/g,
   /\b(?:poz|pos|pol|c|no|nr)\.?\s*\d+\b/g,
@@ -202,7 +202,7 @@ function bestNameScore(line: PairLine, item: PairExisting): number {
   return best;
 }
 
-/** Číslo výkresu je obsažené v textu (název / popis) — „F0N603W88 Unašeč" nebo „Unašeč (F0N 603 W88)". */
+/** Číslo výkresu je obsažené v textu (název / popis) — „X0N900W88 Unašeč" nebo „Unašeč (X0N 900 W88)". */
 function numberInText(numberRaw: string | null | undefined, x: { name?: string | null; description?: string | null }): boolean {
   const n = normalizeDocNumber(numberRaw).replace(/-/g, "");
   if (n.length < 4) return false;

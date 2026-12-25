@@ -982,7 +982,7 @@ async function syncOneMailbox(box: MailboxRow, o: OneOptions): Promise<MailboxSy
   // zámek jen do konce běhu (+ 30 s): přerušený běh (limit platformy) schránku nezablokuje na dlouho
   const lockMs = Math.max(60_000, o.deadline - Date.now() + 30_000);
   // ruční „Přijmout a odeslat": když schránku právě stahuje automatika (plánovač / živá pošta), počkat na ni
-  // (až ~30 s) místo hlášky „právě se stahuje" — 2. 12. (Šponer: tlačítko nešlo, dřív až po 3–5 kliknutích)
+  // (až ~30 s) místo hlášky „právě se stahuje" — 2. 12. (Špejbl: tlačítko nešlo, dřív až po 3–5 kliknutích)
   let locked = await acquireSyncLock(box.id, lockMs, o.auto ? o.minIntervalMs ?? AUTO_MIN_INTERVAL_MS : 0);
   for (let i = 0; !locked && !o.auto && i < 12 && Date.now() + 3_000 < o.stopAt; i++) {
     await new Promise((r) => setTimeout(r, 2_500));

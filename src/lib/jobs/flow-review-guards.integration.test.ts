@@ -181,7 +181,7 @@ describe.skipIf(!LOCAL_ENABLED)("review: práva rozhodnutí a pojistky v DB", ()
 
   it("GDPR: smazání zákazníka zapíše do auditu jen id, název a IČO", async () => {
     const { data, error } = await svc.from("customers").insert({
-      name: `E2E Review ${TAG} s.r.o.`, ico: "99887766", email: "jan.novak@example.cz", phone: "+420 777 000 111", contact_person: "Jan Novák",
+      name: `E2E Review ${TAG} s.r.o.`, ico: "99887766", email: "jan.novak@example.cz", phone: "+420 677 000 111", contact_person: "Jan Novák",
     }).select("id").single();
     expect(error).toBeNull();
     const cid = (data as { id: string }).id;

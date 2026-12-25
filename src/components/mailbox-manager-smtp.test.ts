@@ -19,9 +19,9 @@ import type { Mailbox } from "@/lib/supabase/database.types";
  * (produkce: příjem OK, odeslání 535 se zastaralým SMTP heslem).
  */
 const box = (smtpSeparate: boolean): Mailbox => ({
-  id: "m1", provider: "imap", email: "semorad@nastrojarstvi.com", display_name: null, active: true, last_sync_at: null,
+  id: "m1", provider: "imap", email: "prikladny@nastrojarstvi.com", display_name: null, active: true, last_sync_at: null,
   created_at: "2026-01-01T00:00:00Z", owner_id: null,
-  config: { preset: "hosting90", imap_host: "mail.hosting90.cz", imap_port: 993, smtp_host: "smtp.nastrojarstvi.com", smtp_port: 366, smtp_user: "semorad@nastrojarstvi.com" },
+  config: { preset: "hosting90", imap_host: "mail.hosting90.cz", imap_port: 993, smtp_host: "smtp.nastrojarstvi.com", smtp_port: 366, smtp_user: "prikladny@nastrojarstvi.com" },
   secrets_set: { imap_password: true, smtp_password: true, ms_graph_client_secret: false, smtp_separate: smtpSeparate },
 });
 
@@ -37,7 +37,7 @@ describe("formulář schránky — vlastní SMTP heslo", () => {
     expect(secrets).toMatchObject({ clear_smtp_password: true, smtp_password: undefined, imap_password: undefined });
     const out = mergeMailboxSecrets({ imap_password: "Heslo-schranky", smtp_password: "Stare" }, {}, secrets);
     expect(out).toEqual({ imap_password: "Heslo-schranky" });
-    expect(resolveSmtp({ ...out, smtp_host: "smtp.nastrojarstvi.com", smtp_port: 366 }, "semorad@nastrojarstvi.com")).toMatchObject({ password: "Heslo-schranky", passwordSource: "incoming" });
+    expect(resolveSmtp({ ...out, smtp_host: "smtp.nastrojarstvi.com", smtp_port: 366 }, "prikladny@nastrojarstvi.com")).toMatchObject({ password: "Heslo-schranky", passwordSource: "incoming" });
   });
 
   it("zaškrtnuté bez zadání (ponechat) + změna hesla schránky → SMTP heslo zůstane", () => {

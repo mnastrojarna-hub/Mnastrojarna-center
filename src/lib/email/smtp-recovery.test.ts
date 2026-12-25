@@ -20,13 +20,13 @@ const auth535 = (method = "PLAIN") =>
 const netErr = () => Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
 
 const STALE: SmtpTry = {
-  host: "smtp.nastrojarstvi.com", port: 366, tls: "starttls", user: "semorad@nastrojarstvi.com", password: "stare-smtp", passwordSource: "smtp",
+  host: "smtp.nastrojarstvi.com", port: 366, tls: "starttls", user: "prikladny@nastrojarstvi.com", password: "stare-smtp", passwordSource: "smtp",
 };
 
 describe("resolveSmtp — odkud je heslo", () => {
   it("vlastní SMTP heslo má přednost, heslo příchozí pošty je záloha (jen když se liší)", () => {
-    const r = resolveSmtp({ imap_host: "mail.hosting90.cz", imap_password: "schranka", smtp_host: "smtp.nastrojarstvi.com", smtp_port: 366, smtp_password: "stare" }, "Semorad@Nastrojarstvi.com");
-    expect(r).toMatchObject({ host: "smtp.nastrojarstvi.com", port: 366, tls: "starttls", user: "semorad@nastrojarstvi.com", password: "stare", passwordSource: "smtp", incomingPassword: "schranka" });
+    const r = resolveSmtp({ imap_host: "mail.hosting90.cz", imap_password: "schranka", smtp_host: "smtp.nastrojarstvi.com", smtp_port: 366, smtp_password: "stare" }, "Prikladny@Nastrojarstvi.com");
+    expect(r).toMatchObject({ host: "smtp.nastrojarstvi.com", port: 366, tls: "starttls", user: "prikladny@nastrojarstvi.com", password: "stare", passwordSource: "smtp", incomingPassword: "schranka" });
     const same = resolveSmtp({ imap_password: "x", smtp_host: "s", smtp_password: "x" }, "a@b.cz");
     expect(same?.incomingPassword).toBeUndefined();
     expect(resolveSmtp({ imap_password: "x", smtp_host: "s" }, "a@b.cz")).toMatchObject({ password: "x", passwordSource: "incoming" });
@@ -66,7 +66,7 @@ describe("Outlook „Žádné“ (port 366 bez SSL)", () => {
     expect(endpointLabel({ protocol: "smtp", host: "smtp.nastrojarstvi.com", port: 366, tls: "none" })).toBe("SMTP smtp.nastrojarstvi.com:366 bez SSL (STARTTLS, nabídne-li ho server)");
   });
   it("„Najít nastavení“: zadaný port 366 + Žádné jde jako první; port 366 i u neznámého serveru", () => {
-    const { smtp } = buildCandidates({ email: "semorad@nastrojarstvi.com", smtpHost: "smtp.nastrojarstvi.com", smtpPort: 366, smtpTls: "none" }, { preset: PRESETS.hosting90 });
+    const { smtp } = buildCandidates({ email: "prikladny@nastrojarstvi.com", smtpHost: "smtp.nastrojarstvi.com", smtpPort: 366, smtpTls: "none" }, { preset: PRESETS.hosting90 });
     expect(smtp[0]).toMatchObject({ host: "smtp.nastrojarstvi.com", port: 366, tls: "none" });
     expect(smtp.some((e) => e.host === "smtp.nastrojarstvi.com" && e.port === 366 && e.tls === "starttls")).toBe(true);
     // bez výslovné volby se „bez SSL“ nikdy nezkouší
@@ -98,7 +98,7 @@ describe("sendWithSmtpRecovery — opravy při 535", () => {
     expect(r.ok).toBe(false);
     expect(seen.map((t) => `${t.passwordSource}/${t.authMethod ?? "-"}`)).toEqual(["smtp/-", "incoming/-", "incoming/LOGIN"]);
     const msg = describeSmtpFailure(r, { owner: "own" });
-    expect(msg).toMatch(/^Přihlášení odmítnuto — server smtp\.nastrojarstvi\.com nepřijal uživatele nebo heslo \(uživatel semorad@nastrojarstvi\.com\)/);
+    expect(msg).toMatch(/^Přihlášení odmítnuto — server smtp\.nastrojarstvi\.com nepřijal uživatele nebo heslo \(uživatel prikladny@nastrojarstvi\.com\)/);
     expect(msg).toContain("535 Incorrect authentication data");
     expect(msg).toContain("smtp.nastrojarstvi.com:366 STARTTLS · AUTH PLAIN · vlastní SMTP heslo → odmítnuto");
     expect(msg).toContain("smtp.nastrojarstvi.com:366 STARTTLS · AUTH PLAIN · heslo příchozí pošty → odmítnuto");
@@ -180,7 +180,7 @@ async function fakeExim(opts: { pass: string; onlyLogin?: boolean; starttls?: bo
     let st: { login?: "user" | "pass"; user?: string; data?: boolean; authed?: boolean } = {};
     const w = (l: string) => sock.write(`${l}\r\n`);
     const finish = (mech: string, user: string, pass: string) => {
-      const ok = user === "semorad@nastrojarstvi.com" && pass === opts.pass && !(opts.onlyLogin && mech === "PLAIN");
+      const ok = user === "prikladny@nastrojarstvi.com" && pass === opts.pass && !(opts.onlyLogin && mech === "PLAIN");
       auths.push({ mech, user, pass, ok });
       if (ok) st.authed = true;
       w(ok ? "235 Authentication succeeded" : "535 Incorrect authentication data");
@@ -232,7 +232,7 @@ describe("nodemailer proti serveru jako Exim (535)", () => {
   const sendVia = (port: number) => async (t: SmtpTry) => {
     const tr = await smtpTransport({ protocol: "smtp", host: "127.0.0.1", port, tls: t.tls }, { user: t.user, pass: t.password, ...(t.authMethod ? { method: t.authMethod } : {}) }, { timeoutMs: 3000 });
     try {
-      await tr.sendMail({ envelope: { from: "semorad@nastrojarstvi.com", to: ["x@firma.test"] }, raw: "Subject: t\r\n\r\nahoj\r\n" });
+      await tr.sendMail({ envelope: { from: "prikladny@nastrojarstvi.com", to: ["x@firma.test"] }, raw: "Subject: t\r\n\r\nahoj\r\n" });
     } finally {
       tr.close();
     }
@@ -240,7 +240,7 @@ describe("nodemailer proti serveru jako Exim (535)", () => {
 
   it("Outlook „Žádné“ (port 366): server STARTTLS nabídne, ale nejde → pokračuje bez SSL; zastaralé SMTP heslo 535 → heslo schránky projde", async () => {
     const r = await sendWithSmtpRecovery({
-      first: { host: "127.0.0.1", port: exim.port, tls: "none", user: "semorad@nastrojarstvi.com", password: "stare-smtp", passwordSource: "smtp" },
+      first: { host: "127.0.0.1", port: exim.port, tls: "none", user: "prikladny@nastrojarstvi.com", password: "stare-smtp", passwordSource: "smtp" },
       incomingPassword: "heslo-schranky",
       attempt: sendVia(exim.port),
     });
@@ -252,7 +252,7 @@ describe("nodemailer proti serveru jako Exim (535)", () => {
 
   it("server bere jen AUTH LOGIN → vynucený LOGIN projde (nodemailer sám volí PLAIN)", async () => {
     const r = await sendWithSmtpRecovery({
-      first: { host: "127.0.0.1", port: loginOnly.port, tls: "none", user: "semorad@nastrojarstvi.com", password: "heslo-schranky", passwordSource: "incoming" },
+      first: { host: "127.0.0.1", port: loginOnly.port, tls: "none", user: "prikladny@nastrojarstvi.com", password: "heslo-schranky", passwordSource: "incoming" },
       attempt: sendVia(loginOnly.port),
     });
     expect(r).toMatchObject({ ok: true, used: { authMethod: "LOGIN" } });
@@ -262,7 +262,7 @@ describe("nodemailer proti serveru jako Exim (535)", () => {
   it("STARTTLS povinně (podle portu) na serveru bez STARTTLS → heslo se vůbec nepošle", async () => {
     const before = noTls.auths.length;
     const r = await sendWithSmtpRecovery({
-      first: { host: "127.0.0.1", port: noTls.port, tls: "starttls", user: "semorad@nastrojarstvi.com", password: "heslo-schranky", passwordSource: "incoming" },
+      first: { host: "127.0.0.1", port: noTls.port, tls: "starttls", user: "prikladny@nastrojarstvi.com", password: "heslo-schranky", passwordSource: "incoming" },
       attempt: sendVia(noTls.port),
     });
     expect(r.ok).toBe(false);

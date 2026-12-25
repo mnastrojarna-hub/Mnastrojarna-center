@@ -17,7 +17,7 @@ export function AiLabel({ className, text = "Předvyplnila AI" }: { className?: 
 }
 
 /**
- * Banner postupu: „Nejlevnější postup: Novák + TepKal 14 300 Kč (kompletně u Hrubý 15 000 Kč)"
+ * Banner postupu: „Nejlevnější postup: Novák + TepVzor 14 300 Kč (kompletně u Cvičný 15 000 Kč)"
  * s „Použít: …" pro jinou variantu; bez práva na ceny jen „Doporučený postup podle nabídek: …".
  */
 export function SuggestionBanner({

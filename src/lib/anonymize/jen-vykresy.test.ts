@@ -23,7 +23,7 @@ import type { TextItem } from "./types";
  * zůstanou, výsledek hotový bez kontroly.
  */
 
-const COMPANY = ["Strojmetal Aluminium Forging s.r.o.", "Kovárna Hoštice s.r.o."];
+const COMPANY = ["Fiktometal Aluminium Forging s.r.o.", "Kovárna Smyšlice s.r.o."];
 const KEEP = ["Mnástrojárna", "Mnastrojarna"];
 const ctx = (redact = DEFAULT_REDACT): RuleContext => ({
   terms: [...makeTerms(COMPANY, "crm", KEEP), ...makeWordTerms(COMPANY, "crm", KEEP)], keepTerms: KEEP, redact: { ...redact },
@@ -40,37 +40,37 @@ describe("výchozí nastavení: jen název firmy", () => {
   it("osoby, kontakty, cesty, doložka zůstávají; firma pryč", () => {
     expect(hits("Kreslil: J. Novák", "title_block")).toEqual([]);
     expect(hits("Schválil: Ing. Petr Svoboda", "title_block")).toEqual([]);
-    expect(hits("Tel.: +420 312 456 789", "title_block")).toEqual([]);
+    expect(hits("Tel.: +420 342 456 789", "title_block")).toEqual([]);
     expect(hits("jan.novak@seznam.cz", "title_block")).toEqual([]);
     // název firmy v doméně je pořád název firmy → smaže se jen on
-    expect(hits("info@kovarna-hostice.cz", "title_block")).toEqual(expect.arrayContaining(["kovarna-hostice"]));
+    expect(hits("info@kovarna-smyslice.test", "title_block")).toEqual(expect.arrayContaining(["kovarna-smyslice"]));
     expect(hits("C:\\Projekty\\Hridel\\D-1234.dwg", "body")).toEqual([]);
     expect(hits("IČO: 12345678", "title_block")).toEqual([]);
     // název firmy (i s právní formou) kdekoli
-    expect(hits("STROJMETAL ALUMINIUM FORGING s.r.o.")).toContain("STROJMETAL ALUMINIUM FORGING s.r.o.");
+    expect(hits("FIKTOMETAL ALUMINIUM FORGING s.r.o.")).toContain("FIKTOMETAL ALUMINIUM FORGING s.r.o.");
     expect(hits("Zákazník: ACME Forge GmbH", "title_block")).toEqual(["ACME Forge GmbH"]);
     // se zapnutými osobami (volitelně v Nastavení) se jméno maže dál
     expect(hits("Kreslil: J. Novák", "title_block", ctx(ALL_REDACT))).toContain("J. Novák");
   });
   it("© doložka: s vypnutou kategorií se maže jen název firmy (zákazník i jiná firma), zbytek doložky zůstane", () => {
-    expect([...new Set(hits("© Strojmetal 2024 — rozmnožování zakázáno", "title_block"))]).toEqual(["Strojmetal"]);
+    expect([...new Set(hits("© Fiktometal 2024 — rozmnožování zakázáno", "title_block"))]).toEqual(["Fiktometal"]);
     // 2. 11.: vlastník v doložce NENÍ zákazník z CRM (koncový zákazník / konstrukce) → jeho jméno pryč i tak
-    expect(hits("© BRISK Tábor a.s. - Výkres je duševním vlastnictvím.", "body")).toEqual([]); // mimo razítko jen kandidát pro AI
-    expect(hits("© BRISK Tábor a.s. - Výkres je duševním vlastnictvím.", "title_block")).toEqual(expect.arrayContaining(["BRISK Tábor a.s."]));
-    expect(hits("Copyright 2025 Robert Bosch GmbH — all rights reserved", "title_block")).toEqual(expect.arrayContaining(["Robert Bosch GmbH"]));
+    expect(hits("© MUSTR Tábor a.s. - Výkres je duševním vlastnictvím.", "body")).toEqual([]); // mimo razítko jen kandidát pro AI
+    expect(hits("© MUSTR Tábor a.s. - Výkres je duševním vlastnictvím.", "title_block")).toEqual(expect.arrayContaining(["MUSTR Tábor a.s."]));
+    expect(hits("Copyright 2025 Robert Vorsch GmbH — all rights reserved", "title_block")).toEqual(expect.arrayContaining(["Robert Vorsch GmbH"]));
   });
 });
 
 describe("varianty názvu firmy (deterministicky)", () => {
   it.each<[string, string]>([
-    ["velká písmena", "STROJMETAL"],
-    ["malá písmena", "strojmetal"],
-    ["bez diakritiky (CAD písmo)", "KOVARNA HOSTICE"],
-    ["s diakritikou", "Kovárna Hoštice"],
-    ["rozepsané po znacích", "S T R O J M E T A L"],
-    ["spojovník", "STROJ-METAL"],
-    ["s právní formou", "Kovarna Hostice, s.r.o."],
-    ["a.s. za výrazným slovem", "STROJMETAL a.s."],
+    ["velká písmena", "FIKTOMETAL"],
+    ["malá písmena", "fiktometal"],
+    ["bez diakritiky (CAD písmo)", "KOVARNA SMYSLICE"],
+    ["s diakritikou", "Kovárna Smyšlice"],
+    ["rozepsané po znacích", "F I K T O M E T A L"],
+    ["spojovník", "FIKTO-METAL"],
+    ["s právní formou", "Kovarna Smyslice, s.r.o."],
+    ["a.s. za výrazným slovem", "FIKTOMETAL a.s."],
   ])("%s: „%s“ celé pryč", (_n, text) => {
     const h = ruleLine(`Výrobce ${text} 2024`, "body", ctx()).hits;
     const cut = h.map((x) => `Výrobce ${text} 2024`.slice(x.start, x.end)).join("|");
@@ -96,38 +96,38 @@ const item = (id: string, str: string, x: number, y: number, size = 10): TextIte
 });
 
 describe("název rozdělený do textových položek a přes zalomení řádku", () => {
-  it("dvě položky „STROJ“ + „METAL“ těsně za sebou → jeden řádek, termín celý", () => {
-    const lines = buildLines([item("a", "STROJ", 100, 200), item("b", "METAL", 125, 200), item("c", "Kreslil:", 100, 260)], 1, () => "title_block");
+  it("dvě položky „FIKTO“ + „METAL“ těsně za sebou → jeden řádek, termín celý", () => {
+    const lines = buildLines([item("a", "FIKTO", 100, 200), item("b", "METAL", 125, 200), item("c", "Kreslil:", 100, 260)], 1, () => "title_block");
     const pr = rulePage(lines, ctx());
-    const l = lines.find((x) => x.text.startsWith("STROJ"))!;
+    const l = lines.find((x) => x.text.startsWith("FIKTO"))!;
     const h = pr.hits.filter((x) => x.lineId === l.id);
     expect(h.length).toBeGreaterThan(0);
     expect(Math.min(...h.map((x) => x.start))).toBe(0);
     expect(Math.max(...h.map((x) => x.end))).toBe(l.text.length);
   });
-  it("„STROJ-“ / „METAL“ na dvou řádcích buňky razítka → zásah v obou řádcích", () => {
-    const lines = buildLines([item("a", "STROJ-", 100, 200), item("b", "METAL", 100, 212), item("c", "Kreslil: J. Novak", 100, 300)], 1, () => "title_block");
-    expect(lines.map((l) => l.text)).toEqual(expect.arrayContaining(["STROJ-", "METAL"]));
+  it("„FIKTO-“ / „METAL“ na dvou řádcích buňky razítka → zásah v obou řádcích", () => {
+    const lines = buildLines([item("a", "FIKTO-", 100, 200), item("b", "METAL", 100, 212), item("c", "Kreslil: J. Novak", 100, 300)], 1, () => "title_block");
+    expect(lines.map((l) => l.text)).toEqual(expect.arrayContaining(["FIKTO-", "METAL"]));
     const pr = rulePage(lines, ctx());
-    const top = lines.find((l) => l.text === "STROJ-")!, bottom = lines.find((l) => l.text === "METAL")!;
+    const top = lines.find((l) => l.text === "FIKTO-")!, bottom = lines.find((l) => l.text === "METAL")!;
     expect(pr.hits.some((h) => h.lineId === top.id && h.rule === "term_xline")).toBe(true);
     expect(pr.hits.some((h) => h.lineId === bottom.id && h.rule === "term_xline")).toBe(true);
     // jméno (osoby vypnuté) zůstává
     const name = lines.find((l) => l.text.startsWith("Kreslil"))!;
     expect(pr.hits.some((h) => h.lineId === name.id)).toBe(false);
   });
-  it("celý název přes dva řádky („Kovarna“ / „Hostice s.r.o.“) i bez výrazných slov", () => {
-    const terms = makeTerms(["Kovárna Hoštice s.r.o."], "crm", KEEP); // jen celý název, ne slova
-    const lines = buildLines([item("a", "Kovarna", 100, 200), item("b", "Hostice s.r.o.", 100, 212)], 1, () => "body");
+  it("celý název přes dva řádky („Kovarna“ / „Smyslice s.r.o.“) i bez výrazných slov", () => {
+    const terms = makeTerms(["Kovárna Smyšlice s.r.o."], "crm", KEEP); // jen celý název, ne slova
+    const lines = buildLines([item("a", "Kovarna", 100, 200), item("b", "Smyslice s.r.o.", 100, 212)], 1, () => "body");
     const x = crossLineTermHits(lines, terms);
     expect(x).toHaveLength(2);
-    const bottom = lines.find((l) => l.text.startsWith("Hostice"))!;
+    const bottom = lines.find((l) => l.text.startsWith("Smyslice"))!;
     expect(x.find((h) => h.lineId === bottom.id)!.end).toBe(bottom.text.length); // i s právní formou
   });
   it("slovo, které jen začíná stejně, se nezasáhne (hranice slova)", () => {
     const lines = buildLines([item("a", "Nastroj", 100, 200), item("b", "METALL", 100, 212)], 1, () => "body");
-    expect(crossLineTermHits(lines, makeWordTerms(["Strojmetal a.s."], "crm", KEEP))).toEqual([]);
-    expect(findTermRanges("STROJMETALLURGIE", makeWordTerms(["Strojmetal a.s."], "crm", KEEP)[0])).toEqual([]);
+    expect(crossLineTermHits(lines, makeWordTerms(["Fiktometal a.s."], "crm", KEEP))).toEqual([]);
+    expect(findTermRanges("FIKTOMETALLURGIE", makeWordTerms(["Fiktometal a.s."], "crm", KEEP)[0])).toEqual([]);
   });
 });
 
@@ -149,22 +149,22 @@ describe("termíny zakázky podle kategorií (CRM)", () => {
     };
   }
   const db = fakeDb({
-    orders: [{ id: "j1", customer_id: "c1", customer_contact: "Petr Svoboda", customer_contact_email: "p.svoboda@strojmetal.cz" }],
-    customers: [{ id: "c1", name: "Strojmetal Aluminium Forging s.r.o.", email: "info@strojmetal.cz", website: "www.strojmetal.cz", contact_person: "Jana Malá", ico: "12345678", dic: "CZ12345678" }],
-    customer_contacts: [{ customer_id: "c1", name: "Karel Novák", email: "k.novak@strojmetal.cz" }],
+    orders: [{ id: "j1", customer_id: "c1", customer_contact: "Petr Svoboda", customer_contact_email: "p.svoboda@fiktometal.test" }],
+    customers: [{ id: "c1", name: "Fiktometal Aluminium Forging s.r.o.", email: "info@fiktometal.test", website: "www.fiktometal.test", contact_person: "Jana Malá", ico: "12345678", dic: "CZ12345678" }],
+    customer_contacts: [{ customer_id: "c1", name: "Karel Novák", email: "k.novak@fiktometal.test" }],
   });
 
   it("výchozí (jen firma): název celý + výrazné slovo; ne osoby, ne doména, ne IČO", async () => {
-    const g = await gatherTerms(db, { jobId: "j1", settings: DEFAULT_ANON_SETTINGS, extracted: { customerName: "STROJMETAL a.s." } });
+    const g = await gatherTerms(db, { jobId: "j1", settings: DEFAULT_ANON_SETTINGS, extracted: { customerName: "FIKTOMETAL a.s." } });
     const raw = g.raw.map((r) => r.toLowerCase());
-    expect(raw).toEqual(expect.arrayContaining(["strojmetal aluminium forging", "strojmetal"]));
+    expect(raw).toEqual(expect.arrayContaining(["fiktometal aluminium forging", "fiktometal"]));
     expect(raw.some((r) => /svoboda|mal[aá]|nov[aá]k/.test(r))).toBe(false);
     expect(raw.some((r) => /\.cz|12345678/.test(r))).toBe(false);
   });
   it("se zapnutými osobami a kontakty i kontaktní osoby, doména a IČO", async () => {
     const settings = { ...DEFAULT_ANON_SETTINGS, redact: { ...ALL_REDACT } };
     const raw = (await gatherTerms(db, { jobId: "j1", settings })).raw.map((r) => r.toLowerCase());
-    expect(raw).toEqual(expect.arrayContaining(["petr svoboda", "karel novák", "strojmetal.cz", "12345678"]));
+    expect(raw).toEqual(expect.arrayContaining(["petr svoboda", "karel novák", "fiktometal.test", "12345678"]));
   });
   it("vlastní termíny z Nastavení vždy; naše firma nikdy", async () => {
     const settings = { ...DEFAULT_ANON_SETTINGS, extraTerms: ["SAF-Projekt", "Mnástrojárna s.r.o."] };
@@ -212,15 +212,15 @@ function input(bytes: Uint8Array, over: Partial<PdfAnonInput> = {}): PdfAnonInpu
 
 describe("vektorové PDF výkresu s výchozím nastavením (bez AI)", () => {
   it("smaže jen název firmy (i rozdělený a zalomený), jména, telefon, cesta a logo zůstanou; done", async () => {
-    const s = await makeVectorDrawing({ withForm: false, withAttachment: false, company: "STROJMETAL a.s." });
+    const s = await makeVectorDrawing({ withForm: false, withAttachment: false, company: "FIKTOMETAL a.s." });
     const doc = await PDFDocument.load(s.pdf);
     const helv = await doc.embedFont(StandardFonts.Helvetica);
     const page = doc.getPage(0);
     // poznámka v těle: název rozdělený do dvou textových položek a celý název zalomený na dva řádky
-    page.drawText("Dodat pro: STROJ", { x: 60, y: 560, size: 9, font: helv, color: rgb(0, 0, 0) });
-    page.drawText("METAL", { x: 60 + helv.widthOfTextAtSize("Dodat pro: STROJ", 9), y: 560, size: 9, font: helv, color: rgb(0, 0, 0) });
+    page.drawText("Dodat pro: FIKTO", { x: 60, y: 560, size: 9, font: helv, color: rgb(0, 0, 0) });
+    page.drawText("METAL", { x: 60 + helv.widthOfTextAtSize("Dodat pro: FIKTO", 9), y: 560, size: 9, font: helv, color: rgb(0, 0, 0) });
     page.drawText("Kovarna", { x: 60, y: 520, size: 9, font: helv });
-    page.drawText("Hostice s.r.o.", { x: 60, y: 509, size: 9, font: helv });
+    page.drawText("Smyslice s.r.o.", { x: 60, y: 509, size: 9, font: helv });
     const pdf = await doc.save();
 
     const res = await anonymizePdf(input(pdf));
@@ -243,11 +243,11 @@ describe("vektorové PDF výkresu s výchozím nastavením (bez AI)", () => {
     expect(inkFraction(out, box(s.logo.x, s.logo.y, s.logo.w, s.logo.h / 1.25, out), 255)).toBeGreaterThan(0.05);
     // rozdělený název v poznámce pryč, popisek „Dodat pro:" zůstává
     const label = helv.widthOfTextAtSize("Dodat pro: ", 9);
-    expect(inkFraction(out, box(60 + label + 2, 560, helv.widthOfTextAtSize("STROJMETAL", 9) - 4, 9, out), 255)).toBeLessThan(0.002);
+    expect(inkFraction(out, box(60 + label + 2, 560, helv.widthOfTextAtSize("FIKTOMETAL", 9) - 4, 9, out), 255)).toBeLessThan(0.002);
     expect(inkFraction(out, box(60, 560, label - 6, 9, out), 255)).toBeGreaterThan(0.01);
     // zalomený název pryč na obou řádcích
     expect(inkFraction(out, box(60, 520, helv.widthOfTextAtSize("Kovarna", 9), 9, out), 255)).toBeLessThan(0.002);
-    expect(inkFraction(out, box(60, 509, helv.widthOfTextAtSize("Hostice s.r.o.", 9), 9, out), 255)).toBeLessThan(0.002);
+    expect(inkFraction(out, box(60, 509, helv.widthOfTextAtSize("Smyslice s.r.o.", 9), 9, out), 255)).toBeLessThan(0.002);
     const d = decideAnonStatus({
       mode: "approval", method: "raster_pdf", aiUsed: false, modelFallback: false, confidence: 1, ruleHitsCovered: !res.pages[0].residue,
       outputChecksPassed: true, verifyClean: null, verifyKeepPresent: null, pxPerMm: null, isPhoto: false, hasMaster: false,

@@ -71,7 +71,7 @@ function job(over: Partial<JobDetail> = {}): JobDetail {
   const stage = (over.stage ?? "dodano_zakaznikovi") as JobDetail["stage"];
   return {
     id: "j1", number: "Z-2026-120", title: "Příruby", stage, priority: "stredni",
-    customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: null, ico: null }, customerOrderNumber: "PO-1",
+    customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: null, ico: null }, customerOrderNumber: "PO-1",
     customerInquiryNumber: null, drawingNumbers: [], itemCount: 1, totalQuantity: 10, value: 10_000, purchaseCost: null,
     currency: "CZK", inquiryDate: null, orderDate: null, customerRequiredDate: null, dueDate: null, expectedDeliveryDate: null,
     supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null, deliveredAt: null, owner: { id: "u1", name: "Petr Obchodník" },

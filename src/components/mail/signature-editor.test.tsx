@@ -8,7 +8,7 @@ const company = signatureCompanyFrom({
   name: "Mnástrojárna s.r.o.", slogan: "místo pro Vaši kooperaci…", address: { street: "Varšavská 715/36", zip: "120 00", city: "Praha 2" },
   ico: "04304080", dic: "CZ04304080", web: "www.mnastrojarna.cz",
 });
-const defaults = defaultSignatureFor({ fullName: "Vít Volný", phone: "734 846 246" }, "vit.volny@mnastrojarna.cz", company);
+const defaults = defaultSignatureFor({ fullName: "Vít Vzorný", phone: "634 555 246" }, "vit.vzorny@mnastrojarna.cz", company);
 
 const html = (p: Partial<SignatureEditorProps> = {}) =>
   renderToString(<SignatureEditor value={defaults} onChange={vi.fn()} defaults={defaults} company={company} {...p} />).replace(/<!-- -->/g, "");
@@ -31,7 +31,7 @@ describe("editor podpisu — první obrazovka", () => {
     const iframe = /<iframe[^>]*>/.exec(h)?.[0] ?? "";
     expect(iframe).toContain('sandbox="allow-same-origin"');
     expect(iframe).toContain('title="Náhled podpisu"');
-    expect(iframe).toContain("Vít Volný");
+    expect(iframe).toContain("Vít Vzorný");
     expect(iframe).toContain(SIGNATURE_LOGO_PATH);
     expect(iframe).toContain("IČO&amp;nbsp;04304080");
     expect(h).toMatch(/role="radio" aria-checked="true"[^>]*>[\s\S]*?Světlý/);
@@ -39,8 +39,8 @@ describe("editor podpisu — první obrazovka", () => {
 
   it("jméno, pozice, telefon — 16 px na mobilu", () => {
     const h = html();
-    expect(h).toContain('value="Vít Volný"');
-    expect(h).toContain('value="+420 734 846 246"');
+    expect(h).toContain('value="Vít Vzorný"');
+    expect(h).toContain('value="+420 634 555 246"');
     expect(h).toContain('type="tel"');
     expect((h.match(/text-base sm:h-9 sm:text-sm/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
@@ -67,14 +67,14 @@ describe("editor podpisu — první obrazovka", () => {
 
 describe("editor podpisu — schránky, uložení, výchozí", () => {
   it("přepínač schránek jen při dvou a více", () => {
-    expect(html({ mailboxes: [{ key: "vit.volny@mnastrojarna.cz", label: "vit.volny@mnastrojarna.cz" }] })).not.toContain('data-testid="signature-mailboxes"');
+    expect(html({ mailboxes: [{ key: "vit.vzorny@mnastrojarna.cz", label: "vit.vzorny@mnastrojarna.cz" }] })).not.toContain('data-testid="signature-mailboxes"');
     const h = html({
-      mailboxes: [{ key: "vit.volny@mnastrojarna.cz", label: "vit.volny@mnastrojarna.cz" }, { key: "obchod@mnastrojarna.cz", label: "obchod@mnastrojarna.cz · firemní" }],
+      mailboxes: [{ key: "vit.vzorny@mnastrojarna.cz", label: "vit.vzorny@mnastrojarna.cz" }, { key: "obchod@mnastrojarna.cz", label: "obchod@mnastrojarna.cz · firemní" }],
       mailboxKey: "obchod@mnastrojarna.cz",
     });
     expect(h).toContain('data-testid="signature-mailboxes"');
     expect(h).toMatch(/aria-checked="true"[^>]*>obchod@mnastrojarna\.cz · firemní/);
-    expect(h).toMatch(/aria-checked="false"[^>]*>vit\.volny@mnastrojarna\.cz</);
+    expect(h).toMatch(/aria-checked="false"[^>]*>vit\.vzorny@mnastrojarna\.cz</);
   });
 
   it("Uložit jen s onSave; bez změn vypnuté, se změnou „Neuložené změny“", () => {

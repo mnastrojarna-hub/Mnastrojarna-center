@@ -5,11 +5,11 @@ import { emptyExtracted } from "@/lib/jobs/extracted-normalize";
 describe("normalizace vytěžení faktury", () => {
   it("data, měna, součty, položky", () => {
     const x = normalizeSupplierInvoice({
-      supplier: { name: "Kovo Hrubý", ico: "25 874 411", dic: "cz25874411", bankAccount: "123456789/0100" },
+      supplier: { name: "Kovo Cvičný", ico: "99 100 711", dic: "cz99100711", bankAccount: "123456789/0100" },
       number: "FA-2026-0815", variableSymbol: "VS 20260815", issueDate: "15.10.2026", dueDate: "2026-11-14", currency: "Kč",
       totalVat: 6_300, items: [{ text: "Výroba", quantity: 2, unitPrice: 15_000 }, { text: "", amount: 0 }], confidence: 2,
     });
-    expect(x.supplier).toMatchObject({ ico: "25874411", dic: "CZ25874411", bankAccount: "123456789/0100" });
+    expect(x.supplier).toMatchObject({ ico: "99100711", dic: "CZ99100711", bankAccount: "123456789/0100" });
     expect(x).toMatchObject({ variableSymbol: "20260815", issueDate: "2026-10-15", dueDate: "2026-11-14", currency: "CZK", totalNet: 30_000, totalGross: 36_300, confidence: 1 });
     expect(x.items).toHaveLength(1);
     expect(x.items[0]).toMatchObject({ amount: 30_000, vatRate: -1 });

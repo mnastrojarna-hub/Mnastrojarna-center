@@ -2,9 +2,9 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import path from "node:path";
 import { readBusinessDocument, BUSINESS_DOC_SCHEMA, AI_NOT_CONFIGURED } from "./document-reader";
 import { emptyExtracted, normalizeExtracted } from "@/lib/jobs/extracted-normalize";
-import objednavka from "@/lib/jobs/__fixtures__/capture/objednavka-strojmetal.json";
+import objednavka from "@/lib/jobs/__fixtures__/capture/objednavka-fiktometal.json";
 
-const FIXTURE = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture/objednavka-strojmetal.json");
+const FIXTURE = path.resolve(process.cwd(), "src/lib/jobs/__fixtures__/capture/objednavka-fiktometal.json");
 
 type Schema = { properties: Record<string, Schema & { items?: Schema }>; required: string[]; additionalProperties: boolean };
 
@@ -64,6 +64,6 @@ describe("výkres a dávka (testovací háček)", () => {
     const b = await readBusinessDocumentDetailed({ files: [], fake: { type: "nabidka_dodavatel", group: "0" } });
     expect(b.doc).toMatchObject({ docKind: "nabidka", issuer: "dodavatel", documentNumber: "NAB-552" });
     const v1 = await readBusinessDocumentDetailed({ files: [] });
-    expect(v1.doc.documentNumber).toBe("4795-2026");
+    expect(v1.doc.documentNumber).toBe("4321-2026");
   });
 });

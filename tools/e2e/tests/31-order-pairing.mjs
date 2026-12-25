@@ -1,7 +1,7 @@
 // E2E: objednávka bez čísel výkresů k zakázce, která položky už má (majitel 30. 10., Z-2026-022 —
 // „AI při nahrání očividně nahrála dvě položky duplicitně"). Server MUSÍ běžet s
 //   AI_FAKE_CAPTURE=<repo>/src/lib/jobs/__fixtures__/capture/objednavka-bez-vykresu.json
-// (2 řádky „Unašeč upravený 142/026" 4 ks á 18 630, „Matice upravená 142/026" 8 ks á 9 620, celkem 151 480).
+// (2 řádky „Unašeč upravený 842/026" 4 ks á 18 510, „Matice upravená 842/026" 8 ks á 9 510, celkem 150 120).
 //  1) screenshot: objednávka se k zakázce SPÁRUJE → 2 položky, součet = objednávka, nic nepřibude
 //  2) nejistý řádek (jiný název položky) → otázka s kontrolou součtu, bez odpovědi neuloží, „Ano" spáruje
 //  3) stará data: banner „Vypadá to na duplicitní položky (2) — Sloučit" → 2 položky, odkazy přesunuté
@@ -18,7 +18,7 @@ import {
 const OUT = process.env.PAIRING_SHOTS ?? path.join(ARTIFACTS, "pairing");
 fs.mkdirSync(OUT, { recursive: true });
 const RUN = Date.now().toString(36);
-const STROJMETAL = "d2000000-0000-0000-0000-000000000001";
+const FIKTOMETAL = "d2000000-0000-0000-0000-000000000001";
 const ADMIN_ID = userId(USERS.admin.email);
 
 const browser = await launch();
@@ -68,14 +68,14 @@ async function waitEnabled(locator, timeout = 30_000) {
 /** Zakázka jako ve screenshotu (položky z poptávky / výkresů, hodnota = rozpočet objednávky). */
 function seedJob(letter, { names = ["Unašeč upravený", "Matice upravená"], duplicates = false } = {}) {
   const number = `E2E-PAIR-${letter}-${RUN}`;
-  const id = insertJob({ number, title: `${number} Unašeč + matice`, customerId: STROJMETAL, stage: "ve_vyrobe", ownerId: ADMIN_ID, extra: { value: 151480, currency: "CZK" } });
+  const id = insertJob({ number, title: `${number} Unašeč + matice`, customerId: FIKTOMETAL, stage: "ve_vyrobe", ownerId: ADMIN_ID, extra: { value: 150120, currency: "CZK" } });
   cleanup.jobs.add(id);
-  insertItem(id, { position: 0, drawingNumber: "F0N603W88", revision: "02", name: names[0], material: "14220", quantity: 4, unitPrice: 18630 });
-  insertItem(id, { position: 1, drawingNumber: "EM7223CL0000", revision: "02", name: names[1], material: "14220", quantity: 8, unitPrice: 9620 });
+  insertItem(id, { position: 0, drawingNumber: "X0N900W88", revision: "02", name: names[0], material: "14220", quantity: 4, unitPrice: 18510 });
+  insertItem(id, { position: 1, drawingNumber: "XM9000CL0000", revision: "02", name: names[1], material: "14220", quantity: 8, unitPrice: 9510 });
   if (duplicates) {
     sql(`insert into order_items (order_id, position, name, description, quantity, unit, unit_price) values
-      (${q(id)}, 2, 'Unašeč upravený', 'Unašeč upravený 142/026', 4, 'ks', 18630),
-      (${q(id)}, 3, 'Matice upravená', 'Matice upravená 142/026', 8, 'ks', 9620)`);
+      (${q(id)}, 2, 'Unašeč upravený', 'Unašeč upravený 842/026', 4, 'ks', 18510),
+      (${q(id)}, 3, 'Matice upravená', 'Matice upravená 842/026', 8, 'ks', 9510)`);
   }
   return { id, number };
 }
@@ -115,7 +115,7 @@ function trackFiles(jobId) {
 }
 
 // ═════════════════════════════════════════════════════════════
-await T("screenshot Z-2026-022: objednávka bez čísel výkresů se spáruje → 2 položky, součet = objednávka 151 480", async (context) => {
+await T("screenshot Z-2026-022: objednávka bez čísel výkresů se spáruje → 2 položky, součet = objednávka 150 120", async (context) => {
   const job = seedJob("A");
   const page = await context.newPage();
   await login(page, USERS.admin);
@@ -123,7 +123,7 @@ await T("screenshot Z-2026-022: objednávka bez čísel výkresů se spáruje �
   expect(model.initial.items.length === 0, `žádný nový řádek (${JSON.stringify(model.initial.items).slice(0, 300)})`);
   expect(model.initial.merges.length === 2, `2 doplnění existujících položek (${model.initial.merges.length})`);
   const t = await dlg.innerText();
-  expect(/Doplnit k položce F0N603W88 Unašeč upravený/.test(t) && /Doplnit k položce EM7223CL0000 Matice upravená/.test(t), "kontrola: doplnění k položkám s výkresem");
+  expect(/Doplnit k položce X0N900W88 Unašeč upravený/.test(t) && /Doplnit k položce XM9000CL0000 Matice upravená/.test(t), "kontrola: doplnění k položkám s výkresem");
   expect(!(await page.getByTestId("pair-questions").count()), "bez otázky (vše jisté)");
   await snap(page, "a-review-desktop", dlg.getByText("Položky", { exact: true }));
   const res = await save(page);
@@ -131,9 +131,9 @@ await T("screenshot Z-2026-022: objednávka bez čísel výkresů se spáruje �
   trackFiles(job.id);
   const rows = itemRows(job.id);
   expect(rows.length === 2, `2 položky (${rows.length})`);
-  expect(total(rows) === 151480, `součet = objednávka (${total(rows)})`);
+  expect(total(rows) === 150120, `součet = objednávka (${total(rows)})`);
   expect(rows.every((r) => r.drawing_number && r.revision === "02" && r.material === "14220"), "číslo výkresu, revize, materiál zůstaly");
-  expect(rows[0].description === "Unašeč upravený 142/026", `text řádku objednávky u položky (${rows[0].description})`);
+  expect(rows[0].description === "Unašeč upravený 842/026", `text řádku objednávky u položky (${rows[0].description})`);
   await page.getByRole("button", { name: "Hotovo" }).click().catch(() => undefined);
   await page.goto(`${BASE}/orders/${job.id}?tab=polozky`);
   await page.getByRole("tab", { name: /Položky/ }).click();
@@ -143,7 +143,7 @@ await T("screenshot Z-2026-022: objednávka bez čísel výkresů se spáruje �
   await page.close();
 });
 
-await T("nejistý řádek: otázka „Řádek objednávky … = položka 1 F0N603W88?“ se součtem, bez odpovědi neuloží, „Ano“ spáruje", async (context) => {
+await T("nejistý řádek: otázka „Řádek objednávky … = položka 1 X0N900W88?“ se součtem, bez odpovědi neuloží, „Ano“ spáruje", async (context) => {
   const job = seedJob("B", { names: ["Díl A", "Matice upravená"] });
   const page = await context.newPage();
   await login(page, USERS.admin);
@@ -151,7 +151,7 @@ await T("nejistý řádek: otázka „Řádek objednávky … = položka 1 F0N60
   const qbox = page.getByTestId("pair-questions");
   await qbox.waitFor({ timeout: 10_000 });
   const qt = await qbox.innerText();
-  expect(/Řádek objednávky „Unašeč upravený“ = položka 1 F0N603W88 rev\. 02 Díl A\?/.test(qt), `otázka: ${qt}`);
+  expect(/Řádek objednávky „Unašeč upravený“ = položka 1 X0N900W88 rev\. 02 Díl A\?/.test(qt), `otázka: ${qt}`);
   expect(/Součet položek 226\s000,00\sKč ≠ objednávka 151\s480,00\sKč/.test(qt), `kontrola součtu v otázce: ${qt}`);
   await snap(page, "b-question-desktop", qbox);
   // bez odpovědi uložit nejde
@@ -164,8 +164,8 @@ await T("nejistý řádek: otázka „Řádek objednávky … = položka 1 F0N60
   expect(res.ok, `uloženo (${JSON.stringify(res).slice(0, 200)})`);
   trackFiles(job.id);
   const rows = itemRows(job.id);
-  expect(rows.length === 2 && total(rows) === 151480, `2 položky, součet = objednávka (${rows.length}, ${total(rows)})`);
-  expect(rows[0].description === "Unašeč upravený 142/026", "řádek zapsán k položce 1");
+  expect(rows.length === 2 && total(rows) === 150120, `2 položky, součet = objednávka (${rows.length}, ${total(rows)})`);
+  expect(rows[0].description === "Unašeč upravený 842/026", "řádek zapsán k položce 1");
   await page.close();
 });
 
@@ -183,17 +183,17 @@ await T("stará data: banner „Vypadá to na duplicitní položky (2) — Slou�
   await banner.waitFor({ timeout: 15_000 });
   const bt = await banner.innerText();
   expect(/Vypadá to na duplicitní položky \(2\)/.test(bt), `banner: ${bt}`);
-  expect(/F0N603W88/.test(bt) && /EM7223CL0000/.test(bt), "banner jmenuje položky s výkresem");
+  expect(/X0N900W88/.test(bt) && /XM9000CL0000/.test(bt), "banner jmenuje položky s výkresem");
   await snap(page, "c-duplicates-before-desktop");
   await page.getByTestId("duplicate-merge").click();
   await banner.waitFor({ state: "detached", timeout: 20_000 });
   const rows = itemRows(job.id);
   expect(rows.length === 2 && rows.every((r) => r.drawing_number), `zůstaly 2 položky s výkresem (${JSON.stringify(rows)})`);
-  expect(total(rows) === 151480, "součet = objednávka");
+  expect(total(rows) === 150120, "součet = objednávka");
   expect(sql(`select order_item_id from purchase_order_items where purchase_order_id = ${q(poId)}`) === before[0].id, "objednávka dodavateli přesunuta na položku s výkresem");
   const ev = sqlJson(`select json_agg(e) from (select actor_id, message from job_events where job_id = ${q(job.id)} and message like 'Sloučeny duplicitní položky%') e`) ?? [];
   expect(ev.length === 1 && ev[0].actor_id === ADMIN_ID, `historie s autorem (${JSON.stringify(ev)})`);
-  expect(Number(sql(`select value from orders where id = ${q(job.id)}`)) === 151480, "hodnota zakázky = součet");
+  expect(Number(sql(`select value from orders where id = ${q(job.id)}`)) === 150120, "hodnota zakázky = součet");
   await snap(page, "c-duplicates-after-desktop");
   sql(`delete from purchase_orders where id = ${q(poId)}`);
   await page.close();

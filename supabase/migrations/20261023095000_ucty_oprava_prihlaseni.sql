@@ -3,8 +3,8 @@
 -- 1) Textové tokeny v auth.users nesmí být NULL — GoTrue (Supabase Auth) by
 --    jinak při přihlášení vrátil „Database error querying schema". Které sloupce
 --    existují, záleží na verzi Auth, proto se berou z information_schema.
--- 2) Účty Víta Volného a Dominika Šponera (migrace 20261022110000): dokud si
---    uživatel heslo nezměnil a nikdy se nepřihlásil, platí počáteční heslo 123456
+-- 2) Účty obchodního zástupce a technologa (migrace 20261022110000): dokud si
+--    uživatel heslo nezměnil a nikdy se nepřihlásil, platí počáteční heslo
 --    (stejný hash jako v původní migraci), potvrzený e-mail, žádný ban, identita
 --    „email" a aktivní profil.
 

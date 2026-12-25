@@ -13,7 +13,7 @@ import { fileAnonLabel, jobAnonBadge } from "@/components/anonymize/anon-status"
 
 const KEEP = ["Mnástrojárna"];
 const ctx = (): RuleContext => ({
-  terms: [...makeTerms(["Strojmetal a.s.", "Ing. Jan Dvořák", "strojmetal.cz"], "crm", KEEP), ...makeWordTerms(["Strojmetal a.s."], "crm", KEEP)],
+  terms: [...makeTerms(["Fiktometal a.s.", "Ing. Jan Dvořák", "fiktometal.test"], "crm", KEEP), ...makeWordTerms(["Fiktometal a.s."], "crm", KEEP)],
   keepTerms: KEEP, redact: { ...ALL_REDACT },
 });
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -59,18 +59,18 @@ describe("rozpoznání formátu a návod", () => {
 
 describe("STL", () => {
   it("ASCII: název za solid / endsolid pryč, geometrie beze změny", () => {
-    const src = "solid Strojmetal_D-4711_JDvorak\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n   vertex 1 0 0\n   vertex 0 1 0\n  endloop\n endfacet\nendsolid Strojmetal_D-4711_JDvorak\n";
+    const src = "solid Fiktometal_D-4711_JDvorak\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n   vertex 1 0 0\n   vertex 0 1 0\n  endloop\n endfacet\nendsolid Fiktometal_D-4711_JDvorak\n";
     const r = anonymizeStl(enc(src));
     expect(r.kind).toBe("ascii");
     expect(r.problems).toEqual([]);
     const out = latin(r.bytes);
-    expect(out).not.toMatch(/strojmetal|dvorak/i);
+    expect(out).not.toMatch(/fiktometal|dvorak/i);
     expect(out.split("\n")[0]).toBe("solid");
     expect(out).toContain("vertex 1 0 0");
-    expect(r.texts[0].text).toBe("Strojmetal_D-4711_JDvorak");
+    expect(r.texts[0].text).toBe("Fiktometal_D-4711_JDvorak");
   });
   it("binární (i s hlavičkou „solid …“ ze SolidWorks): 80 B hlavičky přepsáno, data beze změny", () => {
-    const head = enc("solid Exported by Jan Dvorak, Strojmetal a.s.".padEnd(80, " "));
+    const head = enc("solid Exported by Jan Dvorak, Fiktometal a.s.".padEnd(80, " "));
     const body = new Uint8Array(4 + 50);
     new DataView(body.buffer).setUint32(0, 1, true);
     body.set([1, 2, 3, 4, 5], 10);
@@ -78,7 +78,7 @@ describe("STL", () => {
     const r = anonymizeStl(src);
     expect(r.kind).toBe("binary");
     expect(r.problems).toEqual([]);
-    expect(latin(r.bytes!.subarray(0, 80))).not.toMatch(/dvorak|strojmetal/i);
+    expect(latin(r.bytes!.subarray(0, 80))).not.toMatch(/dvorak|fiktometal/i);
     expect(Array.from(r.bytes!.subarray(80))).toEqual(Array.from(src.subarray(80)));
   });
   it("nesmysl → nelze automaticky", () => {
@@ -88,18 +88,18 @@ describe("STL", () => {
 
 function igesFile(): string {
   const line = (data: string, sec: string, n: number) => `${data.padEnd(72).slice(0, 72)}${sec}${String(n).padStart(7)}`;
-  const g = "1H,,1H;,20HD-4711-02 Strojmetal,41HC:\\Users\\jdvorak\\Strojmetal\\D-4711-02.igs,15HSolidWorks 2024,10HSwIGES 1.0,32,38,6,308,15,9HD-4711-02,1.,2,2HMM,1,0.01,15H20261029.101200,1E-06,500.,10HJan Dvorak,15HStrojmetal a.s.,11,0,15H20261029.101200;";
+  const g = "1H,,1H;,20HD-4711-02 Fiktometal,41HC:\\Users\\jdvorak\\Fiktometal\\D-4711-02.igs,15HSolidWorks 2024,10HSwIGES 1.0,32,38,6,308,15,9HD-4711-02,1.,2,2HMM,1,0.01,15H20261029.101200,1E-06,500.,10HJan Dvorak,15HFiktometal a.s.,11,0,15H20261029.101200;";
   const gl = g.match(/.{1,72}/g)!;
   const p = (data: string, de: number, n: number) => `${data.padEnd(64)}${String(de).padStart(8)}P${String(n).padStart(7)}`;
   return [
-    line("Strojmetal a.s. - Ing. Jan Dvorak, jan.dvorak@strojmetal.cz", "S", 1),
+    line("Fiktometal a.s. - Ing. Jan Dvorak, jan.dvorak@fiktometal.test", "S", 1),
     ...gl.map((x, i) => line(x, "G", i + 1)),
     line("     116       1       0       0       0       0       0       000000000", "D", 1),
-    line("     116       0       0       1       0                STROJMET       0", "D", 2),
+    line("     116       0       0       1       0                FIKTOMET       0", "D", 2),
     line("     212       2       0       0       0       0       0       000000100", "D", 3),
     line("     212       0       0       2       0                               0", "D", 4),
     p("116,0.,0.,0.,0,0,0;", 1, 1),
-    p("212,1,15,10.,3.,0,0.,0.,0,0,0.,0.,0.,15HStrojmetal a.s.;", 3, 2),
+    p("212,1,15,10.,3.,0,0.,0.,0,0,0.,0.,0.,15HFiktometal a.s.;", 3, 2),
     line(`S      1G      ${gl.length}D      4P      2`, "T", 1),
   ].join("\r\n") + "\r\n";
 }
@@ -112,7 +112,7 @@ describe("IGES", () => {
     expect(r.problems).toEqual([]);
     const out = latin(r.bytes);
     expect(out.length).toBe(src.length);
-    expect(out).not.toMatch(/strojmet|dvorak|jdvorak/i);
+    expect(out).not.toMatch(/fiktomet|dvorak|jdvorak/i);
     expect(out).toContain("model.igs");
     expect(out).toContain("116,0.,0.,0.,0,0,0;");
     expect(out).toContain("SolidWorks 2024");
@@ -121,10 +121,10 @@ describe("IGES", () => {
   it("poškozený globální oddíl (řádek přes 72 znaků) → termín zůstane, kontrola ho chytí (ne „hotovo“)", () => {
     const line = (d: string, s: string, n: number) => `${d.padEnd(72).slice(0, 72)}${s}${String(n).padStart(7)}`;
     const src = [line("1H,,1H;,4HD-1 ,10HD-1.igs   ,2HSW,2HSW,32,38,6,308,15,3HD-1,1.,2,2HMM,1,0.01,", "G", 1),
-      line("13H20261029.1012,1E-06,500.,10HJan Dvorak,15HStrojmetal a.s.,11,0;", "G", 2),
+      line("13H20261029.1012,1E-06,500.,10HJan Dvorak,15HFiktometal a.s.,11,0;", "G", 2),
       line("     116       1       0       0       0       0       0       000000000", "D", 1)].join("\n") + "\n";
     const r = anonymizeIges(enc(src), ctx());
-    if (/strojmetal/i.test(latin(r.bytes))) expect(r.problems.length).toBeGreaterThan(0);
+    if (/fiktometal/i.test(latin(r.bytes))) expect(r.problems.length).toBeGreaterThan(0);
   });
   it("nesmysl / komprimovaný → nelze automaticky (návod STEP)", () => {
     expect(anonymizeIges(enc("hello"), ctx()).unsupported).toMatch(/STEP/);
@@ -154,7 +154,7 @@ describe("DXF", () => {
     const bin = binaryDxf([
       [0, "SECTION"], [2, "HEADER"], [9, "$ACADVER"], [1, "AC1032"], [9, "$LASTSAVEDBY"], [1, "jdvorak"], [0, "ENDSEC"],
       [0, "SECTION"], [2, "ENTITIES"],
-      [0, "TEXT"], [8, "0"], [10, 100.5], [20, 50], [40, 2.5], [1, "Strojmetal a.s."],
+      [0, "TEXT"], [8, "0"], [10, 100.5], [20, 50], [40, 2.5], [1, "Fiktometal a.s."],
       [0, "TEXT"], [8, "0"], [10, 100], [20, 40], [40, 2.5], [1, "Číslo výkresu: D-4711-02"],
       [0, "LINE"], [8, "0"], [10, 0], [20, 0], [11, 123.456789], [21, 0], [62, 7],
       [0, "ENDSEC"], [0, "EOF"],
@@ -167,23 +167,23 @@ describe("DXF", () => {
     expect(r.unsupported).toBeUndefined();
     expect(r.verified).toBe(true);
     const out = latin(r.bytes);
-    expect(out).not.toMatch(/strojmetal|jdvorak/i);
+    expect(out).not.toMatch(/fiktometal|jdvorak/i);
     expect(out).toContain("D-4711-02");
     expect(out).toContain("123.456789");
   });
   it("blok a hladina s firmou: přejmenované jednotně i v odkazech, vlastní vlastnosti výkresu prázdné", () => {
     const dxf = ([
       [0, "SECTION"], [2, "HEADER"], [9, "$ACADVER"], [1, "AC1032"], [9, "$CUSTOMPROPERTYTAG"], [1, "Firma"], [9, "$CUSTOMPROPERTY"], [1, "Ing. Petr Zákazník"], [0, "ENDSEC"],
-      [0, "SECTION"], [2, "TABLES"], [0, "LAYER"], [2, "Strojmetal razitko"], [70, "0"], [0, "ENDSEC"],
-      [0, "SECTION"], [2, "BLOCKS"], [0, "BLOCK"], [8, "0"], [2, "RAZITKO_STROJMETAL"], [70, "2"], [0, "ENDBLK"], [0, "ENDSEC"],
-      [0, "SECTION"], [2, "ENTITIES"], [0, "INSERT"], [8, "Strojmetal razitko"], [2, "RAZITKO_STROJMETAL"], [10, "0.0"], [20, "0.0"], [0, "ENDSEC"],
+      [0, "SECTION"], [2, "TABLES"], [0, "LAYER"], [2, "Fiktometal razitko"], [70, "0"], [0, "ENDSEC"],
+      [0, "SECTION"], [2, "BLOCKS"], [0, "BLOCK"], [8, "0"], [2, "RAZITKO_FIKTOMETAL"], [70, "2"], [0, "ENDBLK"], [0, "ENDSEC"],
+      [0, "SECTION"], [2, "ENTITIES"], [0, "INSERT"], [8, "Fiktometal razitko"], [2, "RAZITKO_FIKTOMETAL"], [10, "0.0"], [20, "0.0"], [0, "ENDSEC"],
       [0, "SECTION"], [2, "OBJECTS"], [0, "DICTIONARYVAR"], [100, "DictionaryVariables"], [1, "1"], [0, "ENDSEC"],
       [0, "EOF"],
     ] as [number, string][]).map(([c, v]) => `${String(c).padStart(3)}\n${v}`).join("\n") + "\n";
     const r = anonymizeDxf(enc(dxf), ctx());
     expect(r.problems).toEqual([]);
     const out = new TextDecoder().decode(r.bytes!);
-    expect(out).not.toMatch(/strojmetal|Zákazník/i);
+    expect(out).not.toMatch(/fiktometal|Zákazník/i);
     // odkazy sedí: INSERT → stejný název bloku i hladiny jako v tabulkách
     const pairs = parseDxfPairs(out)!.pairs;
     const after = (code: number, ent: string) => { const i = pairs.findIndex((p) => p.code === 0 && p.raw.trim() === ent); return pairs.slice(i + 1).find((p) => p.code === code)!.raw.trim(); };

@@ -1,6 +1,6 @@
 // E2E: Sloučit zakázky (#24). Reprodukce duplicit z dávky focení: Z-…-013 (objednávka zákazníka
-// 8000060875 / GPO84339 + výkres F00N603W84 + STEP EM72231CJ0000 + fotka) a Z-…-014 (jen naše odeslaná
-// nabídka 136/026). Obchodník v detailu: „⋯" → „Sloučit s jinou zakázkou…" → návrh (stejný zákazník) →
+// 8099990875 / VZO90339 + výkres X00N900W84 + STEP XM90001CJ0000 + fotka) a Z-…-014 (jen naše odeslaná
+// nabídka 836/026). Obchodník v detailu: „⋯" → „Sloučit s jinou zakázkou…" → návrh (stejný zákazník) →
 // náhled (co se přesune, stav, přijetí nabídky) → Sloučit → cíl s bannerem; starý odkaz přesměruje.
 // Screenshoty desktop 1280 + mobil 390, světlý + tmavý režim → MERGE_SHOTS.
 //   E2E_BASE_URL=http://localhost:3500 MERGE_SHOTS=<adresář> node tools/e2e/tests/17-merge-jobs.mjs
@@ -30,7 +30,7 @@ function cleanup(prefix = "Z-E2E-MERGE-") {
     sql(`delete from orders where id in (${inList})`);
     sql(`delete from audit_log where entity_id in (${inList}) or diff->>'jobId' in (${inList})`);
   }
-  sql(`delete from customers where name like 'E2E Bosch Merge %' and not exists (select 1 from orders o where o.customer_id = customers.id)`);
+  sql(`delete from customers where name like 'E2E Vorsch Merge %' and not exists (select 1 from orders o where o.customer_id = customers.id)`);
   return ids.length;
 }
 const left = cleanup();
@@ -40,34 +40,34 @@ const sales = sql(`select id from profiles where email = ${lit(USERS.obchod.emai
 let n = 0;
 
 /** Dvojice duplicit jako z rozbité dávky: zákazník zapsaný dvakrát (stejné IČO, jiný název), výkres
- *  u nabídky s mezerami („F00N 603 W84"), obě zakázky ze stejného focení. */
+ *  u nabídky s mezerami („X00N 900 W84"), obě zakázky ze stejného focení. */
 function seedPair(tag) {
   n += 1;
-  const cust = sql(`insert into customers (name, ico, owner_id) values (${lit(`E2E Bosch Merge ${STAMP} ${tag}`)}, '26345323', ${lit(sales)}) returning id`).split("\n")[0];
-  const cust2 = sql(`insert into customers (name, ico, owner_id) values (${lit(`E2E Bosch Merge ${STAMP} ${tag} s.r.o.`)}, '26345323', ${lit(sales)}) returning id`).split("\n")[0];
+  const cust = sql(`insert into customers (name, ico, owner_id) values (${lit(`E2E Vorsch Merge ${STAMP} ${tag}`)}, '99101823', ${lit(sales)}) returning id`).split("\n")[0];
+  const cust2 = sql(`insert into customers (name, ico, owner_id) values (${lit(`E2E Vorsch Merge ${STAMP} ${tag} s.r.o.`)}, '99101823', ${lit(sales)}) returning id`).split("\n")[0];
   const cap = `e2e-merge-${STAMP.toLowerCase()}-${n}`;
   const orderNo = `${PREFIX}-${String(n * 2 - 1).padStart(3, "0")}`;
   const quoteNo = `${PREFIX}-${String(n * 2).padStart(3, "0")}`;
   const order = sql(`insert into orders (number, title, status, source, owner_id, created_by, customer_id, customer_order_number, customer_inquiry_number,
       order_date, customer_required_date, value, capture_key)
-    values (${lit(orderNo)}, 'F00N603W84 — objednávka', 'objednavka', 'foto', ${lit(sales)}, ${lit(sales)}, ${lit(cust)}, '8000060875', 'GPO84339',
+    values (${lit(orderNo)}, 'X00N900W84 — objednávka', 'objednavka', 'foto', ${lit(sales)}, ${lit(sales)}, ${lit(cust)}, '8099990875', 'VZO90339',
       current_date, current_date + 40, 48000, ${lit(`${cap}:g1`)}) returning id`).split("\n")[0];
   const quoteJob = sql(`insert into orders (number, title, status, source, owner_id, created_by, customer_id, inquiry_date, note, customer_contact, capture_key, value)
-    values (${lit(quoteNo)}, 'Nabídka 136/026 — Těleso', 'poptavka', 'foto', ${lit(sales)}, ${lit(sales)}, ${lit(cust2)}, current_date - 20,
+    values (${lit(quoteNo)}, 'Nabídka 836/026 — Těleso', 'poptavka', 'foto', ${lit(sales)}, ${lit(sales)}, ${lit(cust2)}, current_date - 20,
       'Termín z nabídky 6 týdnů.', 'Ing. Novák', ${lit(`${cap}:g2`)}, 75000) returning id`).split("\n")[0];
-  sql(`insert into order_items (order_id, position, drawing_number, name, quantity, unit) values (${lit(order)}, 0, 'F00N603W84', 'Těleso', 40, 'ks')`);
+  sql(`insert into order_items (order_id, position, drawing_number, name, quantity, unit) values (${lit(order)}, 0, 'X00N900W84', 'Těleso', 40, 'ks')`);
   sql(`insert into order_items (order_id, position, drawing_number, name, quantity, unit, unit_price) values
-      (${lit(quoteJob)}, 0, 'F00N 603 W84', 'Těleso', 50, 'ks', 1200), (${lit(quoteJob)}, 1, 'EM72231CJ0000', 'Víko', 50, 'ks', 300)`);
+      (${lit(quoteJob)}, 0, 'X00N 900 W84', 'Těleso', 50, 'ks', 1200), (${lit(quoteJob)}, 1, 'XM90001CJ0000', 'Víko', 50, 'ks', 300)`);
   const file = (job, kind, name, issuer, sha) => sql(`insert into job_files (job_id, kind, filename, title, storage_path, origin, issuer, content_sha256, mime_type)
       values (${lit(job)}, ${lit(kind)}, ${lit(name)}, ${lit(name)}, ${lit(`e2e-merge/${STAMP}/${tag}/${kind}-${name}`)}, 'capture', ${issuer ? lit(issuer) : "null"},
       ${lit(`${sha}-${STAMP}-${tag}`)}, 'application/pdf') returning id`).split("\n")[0];
-  file(order, "objednavka", "8000060875.pdf", "zakaznik", "obj");
-  file(order, "vykres", "F00N603W84.pdf", "zakaznik", "drw");
-  file(order, "model_3d", "EM72231CJ0000.step", "zakaznik", "stp");
+  file(order, "objednavka", "8099990875.pdf", "zakaznik", "obj");
+  file(order, "vykres", "X00N900W84.pdf", "zakaznik", "drw");
+  file(order, "model_3d", "XM90001CJ0000.step", "zakaznik", "stp");
   file(order, "foto", "foto.jpg", null, "foto");
-  const quoteFile = file(quoteJob, "nabidka", "136-026.pdf", "my", "nab");
+  const quoteFile = file(quoteJob, "nabidka", "836-026.pdf", "my", "nab");
   const quote = sql(`insert into quotes (number, customer_id, status, job_id, total, title, owner_id, lead_time_days)
-      values (${lit(`136/026-${STAMP}-${tag}`)}, ${lit(cust2)}, 'odeslano', ${lit(quoteJob)}, 75000, 'Nabídka 136/026', ${lit(sales)}, 42) returning id`).split("\n")[0];
+      values (${lit(`836/026-${STAMP}-${tag}`)}, ${lit(cust2)}, 'odeslano', ${lit(quoteJob)}, 75000, 'Nabídka 836/026', ${lit(sales)}, 42) returning id`).split("\n")[0];
   sql(`update job_files set quote_id = ${lit(quote)} where id = ${lit(quoteFile)}`);
   return { order, quoteJob, orderNo, quoteNo, quote };
 }
@@ -119,8 +119,8 @@ for (const c of CONFIGS) {
       await page.waitForTimeout(300);
       await page.screenshot({ path: shotPath("01-vyber", c) });
 
-      // hledání podle čísla výkresu najde i jinak zapsaný výkres („F00N 603 W84" × „F00N603W84")
-      await dialog.getByPlaceholder(/Číslo, zákazník/).fill("F00N 603W84");
+      // hledání podle čísla výkresu najde i jinak zapsaný výkres („X00N 900 W84" × „X00N900W84")
+      await dialog.getByPlaceholder(/Číslo, zákazník/).fill("X00N 900W84");
       await dialog.getByTestId("merge-candidate").filter({ hasText: pair.orderNo }).first().waitFor({ timeout: 20_000 });
       expect(!(await dialog.getByText("Nic nenalezeno").count()), "hledání výkresu něco najde");
       await dialog.getByTestId("merge-candidate").filter({ hasText: pair.orderNo }).first().click();

@@ -819,7 +819,7 @@ export function busyLabel(kind: HandoffKind): string {
 }
 
 /**
- * „Krok 1: Frézy Novák · do 19. 11. · 2 kroky · 1 objednávka" (souhrn nad tlačítkem) — kdo a do kdy je
+ * „Krok 1: Frézy Fikták · do 19. 11. · 2 kroky · 1 objednávka" (souhrn nad tlačítkem) — kdo a do kdy je
  * vidět i na mobilu, kde je karta kroku pod okrajem obrazovky.
  */
 export function summaryLine(plan: HandoffPlan, state: HandoffState): string {
@@ -841,7 +841,7 @@ export function summaryLine(plan: HandoffPlan, state: HandoffState): string {
   return parts.join(" · ");
 }
 
-/** Hlavní řádek návrhu: „Nejlevnější nabídka: Frézy Novák s.r.o. — 12 200 Kč, termín 3 týdny (do 13. 11.)". */
+/** Hlavní řádek návrhu: „Nejlevnější nabídka: Frézy Fikták s.r.o. — 12 200 Kč, termín 3 týdny (do 13. 11.)". */
 export function suggestionLine(s: WhoSuggestion, opts: { canSeePrices: boolean; date?: string | null }): string {
   const name = whoName(s.who) ?? "—";
   const price = opts.canSeePrices && s.price !== null ? money(s.price, s.currency ?? "CZK") : null;
@@ -869,7 +869,7 @@ export function badgeText(b: WhoSuggestion["badges"][number], s?: WhoSuggestion)
   return BADGE_TEXT[b];
 }
 
-/** Řádek další nabídky: „Kovoobrábění Hrubý — 13 400 Kč (+1 200 Kč) · 10. 11.". */
+/** Řádek další nabídky: „Kovoobrábění Cvičný — 13 400 Kč (+1 200 Kč) · 10. 11.". */
 export function alternativeLine(s: WhoSuggestion, canSeePrices: boolean): string {
   const name = whoName(s.who) ?? "—";
   const price = canSeePrices && s.price !== null ? `${money(s.price, s.currency ?? "CZK")}${s.diffToBest ? ` (+${money(s.diffToBest, s.currency ?? "CZK")})` : ""}` : null;

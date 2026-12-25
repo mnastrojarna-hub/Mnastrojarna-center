@@ -78,7 +78,7 @@ describe("kolik zakázek se uloží", () => {
     expect(plan).toEqual({ target: "g1", assign: { d4: "g1" }, icos: [review.groups[0].model.docCustomer.ico.replace(/\D/g, "")].filter(Boolean) });
     const withIco: BatchReviewModel = {
       ...review,
-      groups: review.groups.map((g, i) => (i === 1 ? { ...g, model: { ...g.model, docCustomer: { ...g.model.docCustomer, ico: "27654321" } } } : g)),
+      groups: review.groups.map((g, i) => (i === 1 ? { ...g, model: { ...g.model, docCustomer: { ...g.model.docCustomer, ico: "99101221" } } } : g)),
     };
     expect(mergeAllPlan(withIco, withIco.initial)!.icos).toHaveLength(2);
     expect(jobsGenitive(1)).toBe("1 zakázky");

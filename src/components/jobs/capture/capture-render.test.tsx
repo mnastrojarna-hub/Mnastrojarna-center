@@ -27,7 +27,7 @@ import { normalizeExtracted, emptyExtracted } from "@/lib/jobs/extracted-normali
 import {
   buildExistingTarget, buildNewTarget, initialReviewState, syncLinkedTotals, type ReviewModel, type ReviewTarget, type TargetJob,
 } from "@/lib/jobs/capture-review";
-import objednavkaFixture from "@/lib/jobs/__fixtures__/capture/objednavka-strojmetal.json";
+import objednavkaFixture from "@/lib/jobs/__fixtures__/capture/objednavka-fiktometal.json";
 import dodaciListFixture from "@/lib/jobs/__fixtures__/capture/dodaci-list-dodavatel.json";
 
 const PO = normalizeExtracted(objednavkaFixture);
@@ -37,7 +37,7 @@ const JOB_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 function job(over: Partial<TargetJob> = {}): TargetJob {
   return {
     id: JOB_ID, number: "Z-2026-101", stage: "nabidka", title: "Upínky VK-2291",
-    customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: "ZAK-0001", ico: "45274649" },
+    customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: "ZAK-0001", ico: "99100649" },
     customerOrderNumber: null, customerInquiryNumber: "RFQ-77",
     customerContact: null, customerContactEmail: null, customerContactPhone: null,
     inquiryDate: "2026-09-01", orderDate: null, customerRequiredDate: "2026-12-15", dueDate: null,
@@ -53,7 +53,7 @@ function poModel(over: Partial<ReviewModel> = {}, targetIndex = 0): ReviewModel 
   const ex = buildExistingTarget({ job: j, plan: planJobUpdate(j, PO), docValues: docFieldValues(PO), reason: "stejný zákazník a výkres VK-2291", score: 65, margins: true });
   const nw = buildNewTarget({ plan: planNewJob(PO), margins: true, docKind: PO.docKind, issuer: PO.issuer });
   const targets: ReviewTarget[] = [ex, nw];
-  const customerMatch = { id: "c1", name: "Strojmetal a.s.", reason: "podle IČO 45274649", score: 100 };
+  const customerMatch = { id: "c1", name: "Fiktometal a.s.", reason: "podle IČO 99100649", score: 100 };
   return {
     captureId: "cap", aiUsed: true, reason: null, docKind: PO.docKind, issuer: PO.issuer, chipExact: true,
     documentNumber: PO.documentNumber, confidence: 0.93, summary: PO.summary, needsClarification: ["Ověř termín KW 48"],
@@ -61,9 +61,9 @@ function poModel(over: Partial<ReviewModel> = {}, targetIndex = 0): ReviewModel 
     targets, margins: true, mode: "approval",
     previews: [{ path: "capture/u/x-a.jpg", filename: "a.jpg", mimeType: "image/jpeg", size: 100, url: "https://x/a.jpg" }],
     options: {
-      customers: [{ id: "c1", name: "Strojmetal a.s.", customerNumber: "ZAK-0001", ico: "45274649" }],
-      suppliers: [{ id: "s1", name: "Kovoobrábění Hrubý s.r.o." }],
-      jobs: [{ id: JOB_ID, number: "Z-2026-101", title: "Upínky", customerName: "Strojmetal a.s.", stage: "nabidka" }],
+      customers: [{ id: "c1", name: "Fiktometal a.s.", customerNumber: "ZAK-0001", ico: "99100649" }],
+      suppliers: [{ id: "s1", name: "Kovoobrábění Cvičný s.r.o." }],
+      jobs: [{ id: JOB_ID, number: "Z-2026-101", title: "Upínky", customerName: "Fiktometal a.s.", stage: "nabidka" }],
     },
     initial: initialReviewState({
       docKind: PO.docKind, issuer: PO.issuer, target: targets[targetIndex], customerMatch, supplierMatch: null,
@@ -119,7 +119,7 @@ describe("Vyfotit doklad — vykreslení", () => {
     const html = renderToString(<CaptureReviewForm model={m} review={m.initial} targets={m.targets} onChange={noop} onPickJob={noop} pickingJob={false} />);
     for (const t of [
       "AI přečetla doklad", "Ověř termín KW 48", "Objednávka zákazníka", "Z-2026-101", "stejný zákazník a výkres VK-2291",
-      "Založit novou zakázku", "Strojmetal a.s.", "už v zakázce", "4795-2026", "Doplnit k položce", "VK-2292",
+      "Založit novou zakázku", "Fiktometal a.s.", "už v zakázce", "4321-2026", "Doplnit k položce", "VK-2292",
       "Nabídka odeslaná", "Uložit fotku jako", "Na dokladu je 27. 11. 2026",
     ]) expect(html, t).toContain(t);
   });
@@ -173,16 +173,16 @@ describe("Vyfotit doklad — vykreslení", () => {
     const dlNew = buildNewTarget({ plan: planNewJob(DL), margins: false, docKind: DL.docKind, issuer: DL.issuer });
     const dlModel: ReviewModel = {
       ...m, docKind: DL.docKind, issuer: DL.issuer, docCustomer: DL.customer, docSupplier: DL.supplier, margins: false,
-      supplierMatch: { id: "s1", name: "Kovoobrábění Hrubý s.r.o.", reason: "podle IČO 25874411", score: 100 }, targets: [dlNew],
+      supplierMatch: { id: "s1", name: "Kovoobrábění Cvičný s.r.o.", reason: "podle IČO 99100711", score: 100 }, targets: [dlNew],
       initial: initialReviewState({
         docKind: DL.docKind, issuer: DL.issuer, target: dlNew, customerMatch: null,
-        supplierMatch: { id: "s1", name: "Kovoobrábění Hrubý s.r.o.", reason: "podle IČO 25874411", score: 100 },
+        supplierMatch: { id: "s1", name: "Kovoobrábění Cvičný s.r.o.", reason: "podle IČO 99100711", score: 100 },
         docCustomer: DL.customer, docSupplier: DL.supplier,
       }),
     };
     const dl = renderToString(<CaptureReviewForm model={dlModel} review={dlModel.initial} targets={dlModel.targets} onChange={noop} onPickJob={noop} pickingJob={false} />);
     expect(dl).toContain("Dodavatel");
-    expect(dl).toContain("Kovoobrábění Hrubý s.r.o.");
+    expect(dl).toContain("Kovoobrábění Cvičný s.r.o.");
     expect(dl).toContain("Číslo objednávky u dodavatele");
     expect(dl).not.toContain("Nákup / MJ"); // bez práva na marže
   });

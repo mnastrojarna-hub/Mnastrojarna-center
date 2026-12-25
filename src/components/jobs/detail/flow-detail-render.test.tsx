@@ -85,7 +85,7 @@ const STAMPS: JobStamps = {
 function detail(over: Partial<JobDetail> = {}): JobDetail {
   return {
     id: "j1", number: "Z-2026-104", title: "Příruby AL", stage: "objednavka", priority: "stredni",
-    customer: { id: "c1", name: "Strojmetal a.s.", customerNumber: null, ico: null }, customerOrderNumber: "PO-1",
+    customer: { id: "c1", name: "Fiktometal a.s.", customerNumber: null, ico: null }, customerOrderNumber: "PO-1",
     customerInquiryNumber: null, drawingNumbers: [], itemCount: 1, totalQuantity: 10, value: 10_000, purchaseCost: null,
     currency: "CZK", inquiryDate: "2026-10-01", orderDate: "2026-10-10", customerRequiredDate: null, dueDate: null,
     expectedDeliveryDate: null, supplierPromisedDate: null, maxToleratedDate: null, receivedAt: null, deliveredAt: null,
@@ -246,7 +246,7 @@ describe("dialogy — korekce s náhledem dopadu, dodání po položkách", () =
 
 describe("#25 karta zakázky — neschválená nabídka", () => {
   const PETR = { id: "u1", name: "Petr Obchodník" };
-  const ADMIN = { id: "u9", name: "Jan Semorád" };
+  const ADMIN = { id: "u9", name: "Jan Příkladný" };
   const pendingFacts: QuoteFacts = {
     id: "q2", number: "NAB-2026-040", revision: 1, status: "ke_schvaleni", state: "ke_schvaleni", approvedBy: null, approvalRequired: true,
     adminApprovalRequired: true, createdBy: "u1", archived: false, sentAt: null, validUntil: "2099-01-01", aiGenerated: false,
@@ -314,7 +314,7 @@ describe("#25 karta zakázky — neschválená nabídka", () => {
       />,
     );
     expect(html).toContain('data-approval="returned"');
-    expect(flat(html)).toContain("Vráceno k přepracování: Doplň cenu dopravy — J. Semorád · 23. 10. 2026");
+    expect(flat(html)).toContain("Vráceno k přepracování: Doplň cenu dopravy — J. Příkladný · 23. 10. 2026");
     expect(html).toContain('role="note"');
   });
 
@@ -330,7 +330,7 @@ describe("#25 karta zakázky — neschválená nabídka", () => {
       />,
     );
     expect(html.match(/data-approval="approved"/g)?.length).toBe(2);
-    expect(flat(html)).toContain("Připravil(a) P. Obchodník · Schválil J. Semorád · 23. 10. 2026");
+    expect(flat(html)).toContain("Připravil(a) P. Obchodník · Schválil J. Příkladný · 23. 10. 2026");
     expect(flat(html)).toContain("Odeslat zákazníkovi");
     expect(html).not.toContain("Odeslat půjde po schválení super adminem.");
   });

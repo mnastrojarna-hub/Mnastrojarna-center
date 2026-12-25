@@ -120,8 +120,8 @@ describe("přílohy e-mailu objednávky", () => {
     id: "f", kind: "vykres", filename: "x.pdf", order_item_id: null, archived: false, model: false, status: "ready", ext: "pdf", size: 1000, ...over,
   });
   const files: PoFileSource[] = [
-    f({ id: "old", filename: "Strojmetal_VK-2291_B.pdf", order_item_id: IT, archived: true, replaced_by: "cur", created_at: "1" }),
-    f({ id: "cur", filename: "Strojmetal_VK-2291_C.pdf", order_item_id: IT, created_at: "2" }),
+    f({ id: "old", filename: "Fiktometal_VK-2291_B.pdf", order_item_id: IT, archived: true, replaced_by: "cur", created_at: "1" }),
+    f({ id: "cur", filename: "Fiktometal_VK-2291_C.pdf", order_item_id: IT, created_at: "2" }),
     f({ id: "step", kind: "model_3d", filename: "VK2291.step", model: true, ext: "step", created_at: "3" }),
     f({ id: "other", filename: "VK-9999.pdf", order_item_id: IT2, created_at: "4" }),
     f({ id: "byname", filename: "VK-9999-copy-VK-2291.pdf", order_item_id: IT2, created_at: "5" }),
@@ -143,7 +143,7 @@ describe("přílohy e-mailu objednávky", () => {
     expect(plan.candidates.filter((c) => c.extra).map((c) => c.fileId)).toEqual(["other", "byname"]);
     expect(plan.missingDrawing).toEqual([]);
     // názvy nikdy původní (nesou zákazníka)
-    expect(plan.candidates.some((c) => /Strojmetal/i.test(c.name))).toBe(false);
+    expect(plan.candidates.some((c) => /Fiktometal/i.test(c.name))).toBe(false);
     expect(pickPoAttachments(plan, null).map((c) => c.fileId)).toEqual(["cur", "pend", "step"]);
     // výběr z klienta: jen soubory z plánu (doklad zákazníka neprojde); ručně přidaný výkres jiného dílu ano
     expect(pickPoAttachments(plan, ["old", "other", "zak"]).map((c) => c.fileId)).toEqual(["old", "other"]);

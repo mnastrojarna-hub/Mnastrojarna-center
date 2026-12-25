@@ -4,15 +4,15 @@
   "documentNumber": "PO-E2E-14",
   "documentDate": "2026-10-21",
   "customer": {
-    "name": "STROJMETAL, a. s.",
-    "ico": "45274649",
-    "dic": "CZ45274649",
+    "name": "FIKTOMETAL, a. s.",
+    "ico": "99100649",
+    "dic": "CZ99100649",
     "street": "Průmyslová 124",
     "city": "Kladno",
     "zip": "272 01",
     "country": "CZ",
-    "email": "dvorak@strojmetal.cz",
-    "phone": "+420 603 111 222",
+    "email": "dvorak@fiktometal.test",
+    "phone": "+420 609 111 222",
     "contactPerson": "Ing. Jan Dvořák"
   },
   "supplier": {

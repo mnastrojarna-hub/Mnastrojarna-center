@@ -8,8 +8,8 @@ import { mergeJobsCore, previewJobMergeCore, resolveMergeTarget, searchMergeCand
 
 /**
  * Sloučení zakázek (#24) proti lokálnímu Supabase (PostgREST + skutečné triggery):
- * reprodukce Z-2026-013 (objednávka zákazníka 8000060875 / GPO84339 + výkres F00N603W84 + STEP
- * EM72231CJ0000 + fotka) × Z-2026-014 (jen naše odeslaná nabídka 136/026) → jedna zakázka se vším,
+ * reprodukce Z-2026-013 (objednávka zákazníka 8099990875 / VZO90339 + výkres X00N900W84 + STEP
+ * XM90001CJ0000 + fotka) × Z-2026-014 (jen naše odeslaná nabídka 836/026) → jedna zakázka se vším,
  * stav konzistentní (objednávka s přijatou nabídkou), historie obou, provize přepočtené,
  * idempotentní opakování, odmítnutí (oprávnění, IČO, uzavřená, vyplacená provize, objednávky dodavatelům).
  *   set -a; . .local-supabase/env; set +a; LOCAL_SUPABASE=1 npx vitest run src/lib/jobs/job-merge.integration.test.ts
@@ -72,37 +72,37 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
    *  jen jako PDF bez záznamu nabídky (nejčastější tvar ze staré dávky); `sameIco` = zákazník zapsaný
    *  dvakrát (jiný záznam, stejné IČO). */
   async function fixture(opts: { sourceIco?: string | null; sameCustomer?: boolean; pdfOnly?: boolean; sameIco?: boolean } = {}) {
-    const cust = await customer("Bosch Termotechnika", "26345323");
+    const cust = await customer("Vorsch Termotechnika", "99101823");
     const cust2 = opts.sameCustomer === false ? await customer("Jiný zákazník", opts.sourceIco ?? "12345678")
-      : opts.sameIco ? await customer("BOSCH s.r.o.", "26345323") : cust;
+      : opts.sameIco ? await customer("VORSCH s.r.o.", "99101823") : cust;
     const order = await newJob({
-      status: "objednavka", customer_id: cust, customer_order_number: "8000060875", customer_inquiry_number: "GPO84339",
-      order_date: "2026-10-20", customer_required_date: "2026-12-04", value: 48_000, title: "F00N603W84 — objednávka",
+      status: "objednavka", customer_id: cust, customer_order_number: "8099990875", customer_inquiry_number: "VZO90339",
+      order_date: "2026-10-20", customer_required_date: "2026-12-04", value: 48_000, title: "X00N900W84 — objednávka",
     });
     const quoteJob = await newJob({
-      status: "poptavka", customer_id: cust2, inquiry_date: "2026-10-01", title: "F00N603W84 — nabídka", note: "Termín z nabídky 6 týdnů.",
+      status: "poptavka", customer_id: cust2, inquiry_date: "2026-10-01", title: "X00N900W84 — nabídka", note: "Termín z nabídky 6 týdnů.",
       due_date: "2026-12-11", customer_contact: "Ing. Novák",
     });
     // položky: objednávka 40 ks; nabídka stejný výkres jinak zapsaný (mezery) 50 ks s cenou + druhý díl
     const { error: e1 } = await svc.from("order_items").insert([
-      { order_id: order.id, position: 0, drawing_number: "F00N603W84", name: "Těleso", quantity: 40, unit: "ks" },
-      { order_id: quoteJob.id, position: 0, drawing_number: "F00N 603 W84", name: "Těleso", quantity: 50, unit: "ks", unit_price: 1200, material: "1.4301" },
-      { order_id: quoteJob.id, position: 1, drawing_number: "EM72231CJ0000", name: "Víko", quantity: 50, unit: "ks", unit_price: 300 },
+      { order_id: order.id, position: 0, drawing_number: "X00N900W84", name: "Těleso", quantity: 40, unit: "ks" },
+      { order_id: quoteJob.id, position: 0, drawing_number: "X00N 900 W84", name: "Těleso", quantity: 50, unit: "ks", unit_price: 1200, material: "1.4301" },
+      { order_id: quoteJob.id, position: 1, drawing_number: "XM90001CJ0000", name: "Víko", quantity: 50, unit: "ks", unit_price: 300 },
     ]);
     if (e1) throw new Error(e1.message);
-    await file(order.id, "objednavka", "8000060875.pdf", "zakaznik", `sha-obj-${TAG}-${n}`);
-    await file(order.id, "vykres", "F00N603W84.pdf", "zakaznik", `sha-drw-${TAG}-${n}`);
-    await file(order.id, "model_3d", "EM72231CJ0000.step", "zakaznik", `sha-stp-${TAG}-${n}`);
+    await file(order.id, "objednavka", "8099990875.pdf", "zakaznik", `sha-obj-${TAG}-${n}`);
+    await file(order.id, "vykres", "X00N900W84.pdf", "zakaznik", `sha-drw-${TAG}-${n}`);
+    await file(order.id, "model_3d", "XM90001CJ0000.step", "zakaznik", `sha-stp-${TAG}-${n}`);
     await file(order.id, "foto", "foto.jpg", null, `sha-foto-${TAG}-${n}`);
-    const quoteFile = await file(quoteJob.id, "nabidka", "136-026.pdf", "my", `sha-nab-${TAG}-${n}`);
-    await file(quoteJob.id, "vykres", "F00N603W84.pdf", "zakaznik", `sha-drw-${TAG}-${n}`);   // stejný výkres v obou dávkách
+    const quoteFile = await file(quoteJob.id, "nabidka", "836-026.pdf", "my", `sha-nab-${TAG}-${n}`);
+    await file(quoteJob.id, "vykres", "X00N900W84.pdf", "zakaznik", `sha-drw-${TAG}-${n}`);   // stejný výkres v obou dávkách
     if (opts.pdfOnly) {
-      await svc.from("job_files").update({ title: "Nabídka 136/026", ai_extracted: { documentNumber: "136/026" } }).eq("id", quoteFile);
+      await svc.from("job_files").update({ title: "Nabídka 836/026", ai_extracted: { documentNumber: "836/026" } }).eq("id", quoteFile);
       await svc.from("orders").update({ status: "nabidka" }).eq("id", quoteJob.id);
       return { order, quoteJob, quoteId: null as string | null, quoteState: null as string | null, emailId: null as string | null, cust };
     }
     const { data: q, error: qe } = await svc.from("quotes").insert({
-      number: `136/026-${TAG}-${n}`, customer_id: cust2, status: "odeslano", job_id: quoteJob.id, total: 75_000, title: "Nabídka 136/026",
+      number: `836/026-${TAG}-${n}`, customer_id: cust2, status: "odeslano", job_id: quoteJob.id, total: 75_000, title: "Nabídka 836/026",
       owner_id: sales, lead_time_days: 42,
     }).select("id, state").single();
     if (qe) throw new Error(qe.message);
@@ -110,7 +110,7 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
     // naposled ji upravil obchodník (přesun nesmí „kdo upravil" vymazat)
     await svc.from("quotes").update({ updated_by: sales }).eq("id", (q as { id: string }).id);
     const { data: em, error: ee } = await svc.from("emails").insert({
-      subject: `Nabídka 136/026 ${TAG}`, from_email: "nabidky@mnastrojarna.cz", direction: "out", order_id: quoteJob.id, received_at: new Date().toISOString(),
+      subject: `Nabídka 836/026 ${TAG}`, from_email: "nabidky@mnastrojarna.cz", direction: "out", order_id: quoteJob.id, received_at: new Date().toISOString(),
     }).select("id").single();
     if (ee) throw new Error(ee.message);
     await svc.from("job_events").insert({ job_id: quoteJob.id, type: "comment", message: "Zákazník chce kalení", actor_id: sales });
@@ -181,7 +181,7 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
     // cíl: vše tady
     const t = await job(f.order.id);
     expect(t).toMatchObject({
-      status: "objednavka", order_status: "dorucena", customer_order_number: "8000060875", customer_inquiry_number: "GPO84339",
+      status: "objednavka", order_status: "dorucena", customer_order_number: "8099990875", customer_inquiry_number: "VZO90339",
       customer_required_date: "2026-12-04", due_date: "2026-12-11", inquiry_date: "2026-10-01", note: "Termín z nabídky 6 týdnů.",
       customer_contact: "Ing. Novák", quote_id: f.quoteId, merged_into_id: null, items_count: 2,
     });
@@ -192,10 +192,10 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
     expect(q).toMatchObject({ job_id: f.order.id, status: "prijato", state: "prijata", accepted_by: sales, updated_by: sales });
     const { data: items } = await svc.from("order_items").select("drawing_number, quantity, unit_price, material, position").eq("order_id", f.order.id).order("position");
     expect(items).toHaveLength(2);
-    expect(items?.[0]).toMatchObject({ drawing_number: "F00N603W84", material: "1.4301" });
+    expect(items?.[0]).toMatchObject({ drawing_number: "X00N900W84", material: "1.4301" });
     expect(Number(items?.[0].quantity)).toBe(40);                    // objednávka vyhrává počet kusů
     expect(Number(items?.[0].unit_price)).toBe(1200);                // cena doplněná z nabídky
-    expect(items?.[1]).toMatchObject({ drawing_number: "EM72231CJ0000", position: 1 });
+    expect(items?.[1]).toMatchObject({ drawing_number: "XM90001CJ0000", position: 1 });
     const { data: files } = await svc.from("job_files").select("kind, filename, archived, replaced_by").eq("job_id", f.order.id);
     expect(files).toHaveLength(6);
     expect((files ?? []).filter((x) => !x.archived).map((x) => x.kind).sort()).toEqual(["foto", "model_3d", "nabidka", "objednavka", "vykres"]);
@@ -256,17 +256,17 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
     const pf = pv.ok ? Object.fromEntries(pv.preview.fields.map((x) => [x.field, x])) : {};
     // hodnota nabídkové zakázky = Σ jejích naceněných položek (50 × 1 200 + 50 × 300) — cíl si ji drží
     expect(pf.value?.result).toMatch(/^75\s000 Kč$/);
-    expect(pf.title).toMatchObject({ rule: "keep", source: "F00N603W84 — objednávka", result: "F00N603W84 — nabídka" });
+    expect(pf.title).toMatchObject({ rule: "keep", source: "X00N900W84 — objednávka", result: "X00N900W84 — nabídka" });
     expect(pv.ok && pv.preview.conflicts.some((c) => c.code === "STAGE_ADVANCE")).toBe(true);
     const res = await mergeJobsCore(as(admin), { targetId: f.quoteJob.id, sourceId: f.order.id, token: randomUUID() });
     expect(res.ok, res.ok ? "" : res.error).toBe(true);
     const t = await job(f.quoteJob.id);
-    expect(t).toMatchObject({ status: "objednavka", order_status: "dorucena", order_revision: 1, customer_order_number: "8000060875", quote_id: f.quoteId });
+    expect(t).toMatchObject({ status: "objednavka", order_status: "dorucena", order_revision: 1, customer_order_number: "8099990875", quote_id: f.quoteId });
     expect(String(t.stage_change_note ?? "")).toContain(`sloučením se zakázkou ${f.order.number}`);
     const { data: q } = await svc.from("quotes").select("status").eq("id", f.quoteId).single();
     expect(q).toMatchObject({ status: "prijato" });
     const { data: rev } = await svc.from("job_order_revisions").select("revision, customer_order_number").eq("job_id", f.quoteJob.id);
-    expect(rev).toEqual([{ revision: 1, customer_order_number: "8000060875" }]);
+    expect(rev).toEqual([{ revision: 1, customer_order_number: "8099990875" }]);
     const { data: items } = await svc.from("order_items").select("drawing_number, quantity, unit_price").eq("order_id", f.quoteJob.id).order("position");
     expect(Number(items?.[0].quantity)).toBe(40);
     expect(Number(items?.[0].unit_price)).toBe(1200);
@@ -354,7 +354,7 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
     const { data: lf } = await svc.from("job_files").select("job_id").eq("id", lateFile).single();
     expect(lf?.job_id).toBe(f.order.id);
     const { data: le } = await as(sales).from("emails").insert({
-      subject: `Pozdní ${TAG}`, from_email: "x@bosch.test", direction: "in", order_id: f.quoteJob.id, received_at: new Date().toISOString(),
+      subject: `Pozdní ${TAG}`, from_email: "x@vorsch.test", direction: "in", order_id: f.quoteJob.id, received_at: new Date().toISOString(),
     }).select("order_id").single();
     expect(le?.order_id).toBe(f.order.id);
     await svc.from("emails").delete().eq("subject", `Pozdní ${TAG}`);
@@ -480,9 +480,9 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
     const pv = await previewJobMergeCore(as(sales), f.order.id, f.quoteJob.id);
     const pdf = pv.ok ? pv.preview.conflicts.find((c) => c.code === "QUOTE_PDF_ONLY") : undefined;
     expect(pdf?.level).toBe("warn");
-    expect(pdf?.message).toContain("136/026");
+    expect(pdf?.message).toContain("836/026");
     await merged(f.order.id, f.quoteJob.id);
-    const { data: ev } = await svc.from("job_events").select("message, type").eq("job_id", f.order.id).like("message", "Nabídka 136/026 (PDF)%");
+    const { data: ev } = await svc.from("job_events").select("message, type").eq("job_id", f.order.id).like("message", "Nabídka 836/026 (PDF)%");
     expect(ev).toHaveLength(1);
     expect(ev?.[0].message).toContain(f.quoteJob.number);
   }, 60_000);
@@ -494,9 +494,9 @@ describe.skipIf(!LOCAL_ENABLED)("sloučení zakázek ↔ lokální Supabase", ()
     const sug = await searchMergeCandidatesCore(as(sales), f.order.id, "");
     const twin = sug.find((c) => c.id === f.quoteJob.id);    expect(twin?.reasons).toEqual(expect.arrayContaining(["capture", "drawing", "customer"]));
     expect(sug[0].id).toBe(f.quoteJob.id);                             // nejpravděpodobnější první
-    const found = await searchMergeCandidatesCore(as(sales), f.order.id, "F00N603W84");
+    const found = await searchMergeCandidatesCore(as(sales), f.order.id, "X00N900W84");
     expect(found.some((c) => c.id === f.quoteJob.id)).toBe(true);
-    const spaced = await searchMergeCandidatesCore(as(sales), f.quoteJob.id, "F00N 603W84");
+    const spaced = await searchMergeCandidatesCore(as(sales), f.quoteJob.id, "X00N 900W84");
     expect(spaced.some((c) => c.id === f.order.id)).toBe(true);
   }, 60_000);
 

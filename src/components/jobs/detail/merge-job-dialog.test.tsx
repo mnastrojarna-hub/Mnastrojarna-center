@@ -18,10 +18,10 @@ import type { JobDetail } from "@/lib/jobs/types";
 function preview(over: Partial<MergePreview> = {}): MergePreview {
   return {
     ok: true, needsForce: false, canForce: false,
-    target: { id: "t1", number: "Z-2026-013", title: "F00N603W84 — objednávka", stage: "objednavka", customerId: "c1", customer: "Bosch Termotechnika", customerOrderNumber: "8000060875", value: 48000, createdAt: "2026-10-20T08:00:00Z" },
-    source: { id: "s1", number: "Z-2026-014", title: "F00N603W84 — nabídka", stage: "nabidka", customerId: "c1", customer: "Bosch Termotechnika", customerOrderNumber: null, value: null, createdAt: "2026-10-20T08:01:00Z" },
+    target: { id: "t1", number: "Z-2026-013", title: "X00N900W84 — objednávka", stage: "objednavka", customerId: "c1", customer: "Vorsch Termotechnika", customerOrderNumber: "8099990875", value: 48000, createdAt: "2026-10-20T08:00:00Z" },
+    source: { id: "s1", number: "Z-2026-014", title: "X00N900W84 — nabídka", stage: "nabidka", customerId: "c1", customer: "Vorsch Termotechnika", customerOrderNumber: null, value: null, createdAt: "2026-10-20T08:01:00Z" },
     stage: { from: "objednavka", to: "objednavka", source: "nabidka" },
-    acceptQuote: { id: "q1", number: "136/026" },
+    acceptQuote: { id: "q1", number: "836/026" },
     counts: {
       items: 1, itemsMerged: 1, files: 2, filesDuplicate: 1, drawings: 0, quotes: 1, emails: 1, purchaseOrders: 0, supplierQuotes: 0,
       operations: 0, payments: 0, revisions: 0, handoffs: 0, events: 4, approvals: 0, anonQueue: 0, training: 0, invoices: 0,
@@ -49,7 +49,7 @@ describe("Sloučit zakázky — dialog (render)", () => {
     expect(html).toContain("2 dokumenty");
     expect(html).toContain("1 e-mail");
     expect(html).toContain("položka se stejným výkresem (spojí se)");
-    expect(html).toContain("136/026");
+    expect(html).toContain("836/026");
     expect(html).toContain("se označí jako přijatá");
     expect(html).toContain("doplní se");
     expect(html).toContain("zůstane");
@@ -64,7 +64,7 @@ describe("Sloučit zakázky — dialog (render)", () => {
     const html = renderToString(<MergePreviewBody preview={preview({
       conflicts: [
         { code: "STAGE_ADVANCE", level: "info", message: "Zakázka Z-2026-013 je dál (Objednávka)" },
-        { code: "QUOTE_PDF_ONLY", level: "warn", message: "Nabídka 136/026 je u Z-2026-014 jen jako PDF" },
+        { code: "QUOTE_PDF_ONLY", level: "warn", message: "Nabídka 836/026 je u Z-2026-014 jen jako PDF" },
       ],
     })} onSwap={noop} force={false} setForce={noop} reason="" setReason={noop} />);
     const adv = html.indexOf("je dál (Objednávka)");
@@ -96,8 +96,8 @@ describe("Sloučit zakázky — dialog (render)", () => {
   it("výběr: návrhy po skupinách (stejný zákazník, stejný výkres) s čísly výkresů", () => {
     const job = { id: "t1", number: "Z-2026-013" } as JobDetail;
     const html = renderToString(<PickStep job={job} onPick={noop} initial={[
-      { id: "s1", number: "Z-2026-014", title: "Nabídka", stage: "nabidka", customer: "Bosch", customerOrderNumber: null, drawingNumbers: ["F00N603W84"], createdAt: "2026-10-20T08:00:00Z", reason: "capture", reasons: ["capture", "drawing", "customer"] },
-      { id: "s2", number: "Z-2026-010", title: "Jiný", stage: "poptavka", customer: "Bosch", customerOrderNumber: "PO-1", drawingNumbers: [], createdAt: "2026-10-01T08:00:00Z", reason: "customer", reasons: ["customer"] },
+      { id: "s1", number: "Z-2026-014", title: "Nabídka", stage: "nabidka", customer: "Vorsch", customerOrderNumber: null, drawingNumbers: ["X00N900W84"], createdAt: "2026-10-20T08:00:00Z", reason: "capture", reasons: ["capture", "drawing", "customer"] },
+      { id: "s2", number: "Z-2026-010", title: "Jiný", stage: "poptavka", customer: "Vorsch", customerOrderNumber: "PO-1", drawingNumbers: [], createdAt: "2026-10-01T08:00:00Z", reason: "customer", reasons: ["customer"] },
     ]} />);
     expect(html).toContain("Ze stejného focení");
     expect(html).toContain("Stejný zákazník");
@@ -106,13 +106,13 @@ describe("Sloučit zakázky — dialog (render)", () => {
     expect(html).toContain("stejný výkres");
     expect(html).toContain("stejný zákazník");
     expect(html).toContain("Z-2026-014");
-    expect(html).toContain("F00N603W84");
+    expect(html).toContain("X00N900W84");
     expect(html).toContain("Číslo, zákazník, objednávka, výkres");
   });
 
   it("banner po přesměrování ze sloučené zakázky", () => {
     const html = renderToString(<MergeBanner sourceNumber="Z-2026-014" sourceId="s1" byName="Petr Obchodník" at="2026-10-24T08:00:00Z" summary="1 nabídka, 2 dokumenty" redirected
-      warnings={[{ code: "QUOTE_WONT_ACCEPT", level: "warn", message: "Nabídka 136/026 čeká na schválení super adminem" }]} />);
+      warnings={[{ code: "QUOTE_WONT_ACCEPT", level: "warn", message: "Nabídka 836/026 čeká na schválení super adminem" }]} />);
     expect(html).toContain("Z-2026-014");
     expect(html).toContain("byla sloučena sem");
     expect(html).toContain("Petr Obchodník");

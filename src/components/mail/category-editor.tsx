@@ -163,7 +163,7 @@ export function CategoryEditor({ emailId, category, canAi, onSaved }: { emailId:
           );
         })}
       </div>
-      <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Pravidlo pro AI (např. faktury od TDK jdou vždy do Faktura)" />
+      <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Pravidlo pro AI (např. faktury od XYZ jdou vždy do Faktura)" />
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="success" onClick={save} disabled={saving || (cat === category && !note.trim())}>

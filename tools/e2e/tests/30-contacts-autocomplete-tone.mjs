@@ -1,6 +1,6 @@
 // E2E 30 · Kontakty (majitel 30. 10.): „kdekoliv zadávám mail musí mi to nabízet maily uložené v adresáři … případně
 // z mailu z konverzací", „v kartě zákazníka budou maily pro faktury, … nabídky … a dle toho to musí reálně pak posílat",
-// „ke každé osobě potřebuji nastavit tykání vykání … Volný si tyká s Pavel Novák z Bosch ale Šponer ne".
+// „ke každé osobě potřebuji nastavit tykání vykání … Vzorný si tyká s Pavel Novák z Vorsch ale Špejbl ne".
 //  1. karta zákazníka: kontakt má jméno, pozici, telefon, e-mail; nový kontakt — e-mail z konverzace (našeptávač doplní
 //     jméno); E-maily podle účelu: Fakturace = adresa, Nabídky = kontaktní osoba Pavel Novák;
 //  2. okno psaní (A = obchodník): „nov" → Pavel Novák (firma, pozice, účel) → štítek, oslovení „Dobrý den, pane Nováku,";
@@ -25,7 +25,7 @@ const ID = userIds();
 const S = (name) => `contacts/${name}`;
 const SHOTS = process.env.CONTACTS_SHOTS || null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const DOM = `bosch-e2e30-${TAG}.test`;
+const DOM = `vorsch-e2e30-${TAG}.test`;
 const PAVEL = `pavel.novak@${DOM}`;
 const EVA = `eva@${DOM}`;
 const JANA = `jana.k@${DOM}`;
@@ -50,7 +50,7 @@ async function cleanup() {
     sql(`delete from orders where id in (${inList})`);
   }
   sql(`delete from emails where subject like '%E2E30-%'`);
-  sql(`delete from contact_tone where email like '%@bosch-e2e30-%'`);
+  sql(`delete from contact_tone where email like '%@vorsch-e2e30-%'`);
   sql(`delete from customers where name like ${lit(`${P}%`)}`);
   return jobs.length;
 }
@@ -58,10 +58,10 @@ await cleanup();
 
 // ── data ──
 const CUST = sql(`insert into customers (name, country, owner_id, email, city, street, zip, ico, payment_terms_days)
-  values (${lit(`${P}Bosch ${TAG} s.r.o.`)}, 'CZ', ${lit(ID.obchod)}, ${lit(`info@${DOM}`)}, 'Brno', 'Testovací 5', '602 00', '87654321', 30) returning id`).split("\n")[0];
+  values (${lit(`${P}Vorsch ${TAG} s.r.o.`)}, 'CZ', ${lit(ID.obchod)}, ${lit(`info@${DOM}`)}, 'Brno', 'Testovací 5', '602 00', '87654321', 30) returning id`).split("\n")[0];
 sql(`insert into customer_contacts (customer_id, name, position, email, phone, is_primary) values
-  (${lit(CUST)}, 'Pavel Novák', 'nákupčí', ${lit(PAVEL)}, '+420 777 300 300', true),
-  (${lit(CUST)}, 'Eva Účetní', 'účetní', ${lit(EVA)}, '+420 777 300 301', false)`);
+  (${lit(CUST)}, 'Pavel Novák', 'nákupčí', ${lit(PAVEL)}, '+420 677 300 300', true),
+  (${lit(CUST)}, 'Eva Účetní', 'účetní', ${lit(EVA)}, '+420 677 300 301', false)`);
 // konverzace: Pavel psal obchodníkovi (v kopii konstruktérka), obchodník mu dřív odpověděl tykáním
 sql(`insert into emails (owner_id, direction, from_name, from_email, to_email, cc_email, subject, body_text, snippet, category, message_id, received_at, customer_id) values
   (${lit(ID.obchod)}, 'in', 'Pavel Novák', ${lit(PAVEL)}, 'obchod@local.test', ${lit(`Jana Konstruktérová <${JANA}>`)}, ${lit(SUBJ)},
@@ -111,7 +111,7 @@ await T("karta zákazníka: kontakt = jméno, pozice, telefon, e-mail; nový kon
   await openCustomer(page);
   const pavel = page.locator('[data-testid="contact-card"]').filter({ hasText: "Pavel Novák" });
   const t = norm(await pavel.innerText());
-  for (const s of ["Pavel Novák", "nákupčí", PAVEL, "+420 777 300 300", "Já a tento kontakt", "Vykáme"]) expect(t.includes(s), `karta Pavla obsahuje „${s}" (${t})`);
+  for (const s of ["Pavel Novák", "nákupčí", PAVEL, "+420 677 300 300", "Já a tento kontakt", "Vykáme"]) expect(t.includes(s), `karta Pavla obsahuje „${s}" (${t})`);
   expect((await pavel.locator('[data-testid="contact-tone"]').getAttribute("data-address")) === "vy", "výchozí vykání");
 
   // nový kontakt: e-mail z konverzace (kopie zprávy) → jméno se doplní samo
@@ -127,9 +127,9 @@ await T("karta zákazníka: kontakt = jméno, pozice, telefon, e-mail; nový kon
   expect((await email.inputValue()) === JANA, "e-mail vybraný z návrhu");
   expect((await form.getByLabel("Jméno").inputValue()) === "Jana Konstruktérová", "jméno doplněné z konverzace");
   await form.getByLabel("Pozice").fill("konstruktérka");
-  await form.getByLabel("Telefon").fill("+420 777 300 302");
+  await form.getByLabel("Telefon").fill("+420 677 300 302");
   await form.getByRole("button", { name: "Uložit kontakt" }).click();
-  await eventually(() => expect(sql(`select name || '|' || position || '|' || phone from customer_contacts where customer_id = ${lit(CUST)} and email = ${lit(JANA)}`) === "Jana Konstruktérová|konstruktérka|+420 777 300 302", "kontakt uložen"));
+  await eventually(() => expect(sql(`select name || '|' || position || '|' || phone from customer_contacts where customer_id = ${lit(CUST)} and email = ${lit(JANA)}`) === "Jana Konstruktérová|konstruktérka|+420 677 300 302", "kontakt uložen"));
 
   // Faktury = samotná adresa, Nabídky = kontaktní osoba Pavel
   const fakt = page.getByTestId("role-fakturace").first();
@@ -163,7 +163,7 @@ await T("A (obchodník): Nová zpráva — „nov“ → Pavel Novák (firma, po
   await to.fill("nov");
   await suggestion(dlg, PAVEL).waitFor({ timeout: 15_000 });
   const sText = norm(await suggestion(dlg, PAVEL).innerText());
-  expect(sText.includes("Pavel Novák") && sText.includes(`${P}Bosch`) && sText.includes("nákupčí") && sText.includes("Nabídky"), `návrh: jméno, firma, pozice, účel (${sText})`);
+  expect(sText.includes("Pavel Novák") && sText.includes(`${P}Vorsch`) && sText.includes("nákupčí") && sText.includes("Nabídky"), `návrh: jméno, firma, pozice, účel (${sText})`);
   await snap(page, "desktop-04-compose-suggestions");
   await to.press("Enter"); // první návrh (Pavel) — psaní + Enter
   await eventually(async () => expect((await recipients(dlg, "Komu")) === PAVEL, `Komu = Pavel (${await recipients(dlg, "Komu")})`));

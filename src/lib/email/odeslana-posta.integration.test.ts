@@ -12,7 +12,7 @@ import { LOCAL_ENABLED, loadLocalEnv, localAdmin, localSql } from "@/test/local-
  * out) a ten vidí ve složce Odeslané (RPC mail_threads i archiv /sent) ten, kdo ho poslal — obchodník
  * i super admin — a majitel schránky, ze které odešel; nikdo cizí. Majitel 3. 11.: „Pošlu objednávku
  * dodavateli a v Poště nevidím, že jsme mu něco poslali."
- * Majitel 9. 11.: každý posílá ze SVÉ schránky (Šponer ze Šponerovy, Volný z Volného), schránku si vybírá jen
+ * Majitel 9. 11.: každý posílá ze SVÉ schránky (Špejbl ze Špejblovy, Vzorný z Vzorného), schránku si vybírá jen
  * super admin — a odeslaný e-mail patří do Odeslaných vlastníka schránky, ze které opravdu odešel.
  * Cesty: objednávka dodavateli (vystavení ze schránky odesílatele, změna, storno, pozastavení),
  * objednávka přes frontu ke schválení, objednávka po anonymizaci výkresů (fronta odeslání), doklady
