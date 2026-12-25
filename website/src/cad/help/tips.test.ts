@@ -202,6 +202,13 @@ function sourceButtons(): { found: Found[]; dyn: DynMenu[]; quick: Found[] } {
   for (const match of read(weldDialog).matchAll(/ribbonItem: \{ id: "([^"]+)"/g)) {
     found.push({ ctx: "asm", id: match[1], file: weldDialog });
   }
+  // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici – components/cad/w26menu/ribbon-items.ts
+  const JR = "components/cad/w26menu/ribbon-items.ts";
+  const jr = read(JR);
+  for (const m of jr.matchAll(/if \(card === "(\w+)"\)([^]*?)(?=\n  if \(card|\n  return groups)/g)) {
+    for (const x of m[2].matchAll(/\bitem\("(\w+)"/g)) found.push({ ctx: m[1], id: `job.${x[1]}`, file: JR });
+    for (const x of m[2].matchAll(/\bid: "([^"]+)", label/g)) found.push({ ctx: m[1], id: x[1], file: JR });
+  }
   // pás skici
   const sr = between(sketcher, "export function sketchRibbon(", "\n}\n");
   for (const m of sr.matchAll(/\b[TE]\("(\w+)"/g)) found.push({ ctx: "sketch", id: m[1], file: "sketcher.tsx" });

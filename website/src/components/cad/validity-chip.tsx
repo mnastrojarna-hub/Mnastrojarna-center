@@ -5,6 +5,7 @@
  * v konzoli a CLI). Výsledek platí jen pro geometrii, pro kterou vznikl (otisk `geometrySig` – po změně modelu zmizí).
  * Stav pro e2e: `data-validity` = fast | running | exact-ok | exact-bad | skipped | error.
  */
+import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07): tlačítko místo textového příkazu
 import { useState } from "react";
 import { cad } from "@/cad/client";
 import { geometrySig } from "@/cad/engine/result-key";
@@ -25,7 +26,7 @@ export function ValidityChip({ doc, fast, dark }: { doc: CadDoc; fast: boolean; 
       const v = await cad.validity(doc, EXACT_MAX_FACES);
       setShown({ sig, v });
     } catch (e) {
-      setShown({ sig, v: null, error: (e as Error)?.message ?? String(e) });
+      setShown({ sig, v: null, error: guiAdvice((e as Error)?.message ?? String(e)) });
     } finally {
       setRunning(null);
     }

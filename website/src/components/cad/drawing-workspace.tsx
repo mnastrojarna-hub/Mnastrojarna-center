@@ -28,6 +28,7 @@ import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
 import { candLabel, pickCandidates, snapToOutline } from "@/cad/drawing-pick";
 import { ReferencePanel } from "./reference-panel";
+import { JobLinks } from "./w26menu/job-links"; // vlna 26 (AU26-06): zdroje kót, ověření výstupu, předání
 import { refSource, refState } from "@/cad/reference/gate";
 import { DimRulesBlock } from "./dim-rules-block";
 import { patchAnn, shortId } from "@/cad/drawing-marks";
@@ -1618,6 +1619,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                   {refOpen ? tr("Skrýt kontrolu podle předlohy") : refSource(doc) && !refState(doc).ok ? tr("Kontrola podle předlohy – pracovní, neověřeno") : tr("Kontrola podle předlohy")}
                 </button>
               )}
+              {onRunText && <JobLinks />}
               {refOpen && onRunText && (
                 <ReferencePanel
                   doc={doc}

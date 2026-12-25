@@ -108,6 +108,7 @@ import { showSurfResult } from "./surf-a-host";
 import { SurfAnalysisPanel } from "./ext/surface-a-ui";
 import { SettingsDialog, SHORTCUT_LABELS } from "./settings-dialog";
 import { AgentConsole } from "./agent-console";
+import { JobMenuHost, jobFileMenu, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
 import { ShareCodeDialog } from "./share-code-dialog";
 import { ShareDialog } from "./share-dialog";
 import { Btn, Modal as UiModal } from "./ui";
@@ -469,7 +470,8 @@ export function CadApp() {
   const insertInput = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
 
-  const flash = (m: string) => {
+  const flash = (raw: string) => {
+    const m = guiAdvice(raw); // vlna 26 (AU26-07): hláška okna radí tlačítko, ne textový příkaz
     setToast(m);
     setTimeout(() => setToast((t) => (t === m ? null : t)), 3600);
   };
@@ -1107,6 +1109,7 @@ export function CadApp() {
   const restoreKernelRef = useRef<() => void>(() => undefined);
   const cancelRef = useRef<() => void>(() => undefined);
   const runAgentRef = useRef(runAgentText);
+  const jobPanel = useJobPanel();
   runAgentRef.current = runAgentText;
   // GUI-B09: formulář odvozeného dílu čte sestavy záložek (stav vazby na zdroj, Obnovit ze sestavy)
   useEffect(() => {
@@ -4405,6 +4408,7 @@ export function CadApp() {
     sheet: extGroups("sheet"),
     weld: extGroups("weld"),
   };
+  for (const t of ["create", "tools", "drawing", "data"] as const) groups[t] = withJobMenus(t, groups[t], { isAsm, isDraft: isDraftDoc(doc), hasBody, hasDrawing: !!doc.drawings?.length, tab: jobPanel.tab });
   const tabs: [Tab, string][] = [
     isAsm ? ["asm", tr("Sestava")] : ["create", tr("Tvorba")],
     ...(!isAsm && groups.surface.length ? ([["surface", tr("Plochy")]] as [Tab, string][]) : []),
@@ -4814,6 +4818,7 @@ export function CadApp() {
                     { id: "saveAs", label: tr("Uložit jako…"), icon: "save", tone: "file", onClick: () => void saveProjectAs() },
                     { id: "share", label: tr("Sdílet odkazem…"), icon: "share", tone: "file", disabled: !docHasContent(doc), hint: tr("WhatsApp, e-mail, Teams – příjemce otevře díl v prohlížeči, platnost např. 10 dní"), onClick: () => openShare() },
                     { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "share", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
+                    ...jobFileMenu(),
                     { divider: true, label: tr("Export 3D") },
                     ...exportEntries,
                     { divider: true, label: tr("Výkres") },
@@ -5544,6 +5549,7 @@ export function CadApp() {
         <AskHost />
         {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
+        <JobMenuHost doc={doc} run={(t) => runAgentRef.current(t, { protocol: "json" })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} />
         <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />

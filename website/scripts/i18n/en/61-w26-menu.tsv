@@ -1,3 +1,178 @@
 zamítnutá změna výkresu není na listu (řádek {0}: {1}) – {2}; oprav ji a zadej znovu	a rejected drawing change is not on the sheet (line {0}: {1}) – {2}; correct it and enter it again
 ✗ audit výkresu ({0}): {1}	✗ drawing audit ({0}): {1}
 celý výkres	whole drawing
+50→45, důvod, kdo	50→45, reason, who
+a dalších {0} řádků	{0} more lines
+Blokováno: {0}	Blocked: {0}
+celá roztečná kružnice jedním zadáním	a complete bolt circle in one step
+co chybí, např. výkres protikusu od zákazníka	what is missing, e.g. the customer's drawing of the mating part
+Deník	Journal
+Deník ({0})	Journal ({0})
+Deník zakázky se přehraje v čisté relaci a výsledek se porovná s modelem. S vybraným souborem ověří hotový výstup.	The job journal is replayed in a clean session and the result is compared with the model. With a file selected, it verifies the finished output.
+Deník…	Journal…
+Deska 80 × 50 × 10, díra Ø8 skrz…	Plate 80 × 50 × 10, hole Ø8 through…
+Díry	Holes
+Díry a válce	Holes and cylinders
+Díry na kružnici	Holes on a circle
+Dodatečný pokyn zákazníka – původní zadání platí dál	Additional customer instruction – the original brief still applies
+Dokument nemá otevřenou zakázku: předání nedoloží původ a nevyjde jako hotové.	The document has no open job: the handover cannot prove the origin and will not count as finished.
+Dokument nemá zakázku – deník začíná tlačítkem Začít zakázku.	The document has no job – the journal starts with the Start job button.
+Doplněk zadání	Addition to the brief
+Doplní zákazník	Customer to supply
+Doplní zákazník – jen toleranci	Customer to supply – tolerance only
+Doplní zákazník – jen toleranci polohy	Customer to supply – position tolerance only
+Doplnit zadání	Add to brief
+Druh práce	Type of work
+Důvod blokace	Reason for blocking
+heslo (jen u chráněného odkazu)	password (protected link only)
+Heslo odkazu	Link password
+Hloubka díry	Hole depth
+Hotovo, bez hlášení.	Done, no messages.
+Hotový soubor… (nepovinné)	Finished file… (optional)
+i soubor STEP přečtený zpět	also the STEP file read back
+jen model a kontrola jeho rozměrů	only the model and a check of its dimensions
+karta {0} › {1}	{0} tab › {1}
+kdo a kdy	who and when
+kdo souhlasil a kdy	who agreed and when
+Kontroly	Checks
+kóta $1	dimension $1
+Kóty a předloha	Dimensions and reference
+Listy	Sheets
+model, kontrolní výkres a protokol 1 : 1	model, control drawing and 1 : 1 report
+Načíst znovu	Reload
+Nahradit zadání	Replace brief
+Napište nebo vložte zadání přesně tak, jak přišlo. Předání podle něj zkontroluje každý rozměr.	Type or paste the brief exactly as received. The handover checks every dimension against it.
+Nástroje › Kontrola geometrie	Tools › Geometry check
+Nástroje › Měřit	Tools › Measure
+Nástroje › Porovnat s referencí	Tools › Compare with reference
+Název (nepovinný)	Name (optional)
+nebo vlastní úhly [°]	or custom angles [°]
+nebo závit	or thread
+Nejde dokončit?	Cannot be finished?
+Ø díry	Hole Ø
+Ø roztečné kružnice	Bolt circle Ø
+Odhad se souhlasem	Estimate with consent
+Odkaz nebo kód	Link or code
+odkud každá kóta je a co potvrdí zákazník	where each dimension comes from and what the customer confirms
+Odvozeno výpočtem	Derived by calculation
+okno výkresu › Export	drawing window › Export
+okno výkresu › klikněte na kótu › Smazat	drawing window › click the dimension › Delete
+okno výkresu › klikněte na kótu › Text a tolerance	drawing window › click the dimension › Text and tolerance
+okno výkresu › klikněte na kótu › Tolerance	drawing window › click the dimension › Tolerance
+okno výkresu › Kontrola kót – co chybí	drawing window › Dimension check – what is missing
+okno výkresu › Kontrola kót – co chybí › Závorky kót	drawing window › Dimension check – what is missing › Dimension brackets
+okno výkresu › Kontrola podle předlohy	drawing window › Check against reference
+okno výkresu › Kontrola podle předlohy › Přidat položku	drawing window › Check against reference › Add item
+okno výkresu › Kóty a poznámky	drawing window › Dimensions and notes
+okno výkresu › nástroj Geom. tolerance	drawing window › Geom. tolerance tool
+okno výkresu › nástroj Kóta	drawing window › Dimension tool
+okno výkresu › nástroj Poznámka	drawing window › Note tool
+okno výkresu › nástroj Značka středu	drawing window › Center mark tool
+okno výkresu › Pohledy › Řez	drawing window › Views › Section
+okno výkresu › Pomocné pohledy a řezy	drawing window › Auxiliary views and sections
+okno výkresu › Pozice a překryvy › Kusovník	drawing window › Positions and overlaps › Bill of materials
+okno výkresu › Přepočítat výkres	drawing window › Recompute drawing
+okno výkresu › Razítko	drawing window › Title block
+okno výkresu › Razítko › Nepředepsané tolerance	drawing window › Title block › General tolerances
+okno výkresu › Vydat list	drawing window › Issue sheet
+Osa děr	Hole axis
+Otevře odkaz jako příjemce a řekne, co uvidí a do kdy platí. Prázdné pole = poslední sdílený odkaz.	Opens the link as the recipient would and tells you what they see and until when it is valid. Empty field = the last shared link.
+otevřený list	open sheet
+Ověření	Verification
+Ověřit odkaz	Verify link
+Ověřit původ	Verify origin
+Ověřit výstup výkresu	Verify drawing output
+Označit jako blokované	Mark as blocked
+panel sestavy › Vazby › Přepočítat vazby	assembly panel › Mates › Recompute mates
+panelu Předání	the Handover panel
+Počet děr	Number of holes
+Počet děr je celé číslo od 1 do 360.	The number of holes is a whole number from 1 to 360.
+Podle předlohy	From reference
+Podle výkresu zákazníka	From the customer's drawing
+Podrobnosti	Details
+Pohybová studie › Sledovaná vůle	Motion study › Tracked clearance
+Pohybová studie › Vypočítat pohyb	Motion study › Compute motion
+Pomocné prvky	Reference features
+Poslední předání {0}: {1}, otevřených bodů {2}	Last handover {0}: {1}, open points {2}
+Poznámky ({0})	Notes ({0})
+Pracuji… výpočet jde zrušit tlačítkem u ukazatele výpočtu.	Working… you can cancel with the button next to the calculation indicator.
+první varování nebo chyba akci zastaví a dokument zůstane beze změny	the first warning or error stops the action and the document stays unchanged
+Předání	Handover
+Předání výsledku…	Hand over result…
+Předat výsledek	Hand over result
+předat, předávací zpráva, blokovat	hand over, handover message, block
+Předávací zpráva	Handover message
+Předloha je načtená a model existuje: tlačítko teď porovná kóty s předlohou jednu po druhé.	The reference is loaded and the model exists: the button now compares the dimensions with the reference one by one.
+Překreslit	Redraw
+překreslit nebo vymodelovat podle výkresu zákazníka	redraw or model from the customer's drawing
+přesná kontrola, STEP, sestava, výkres, odkaz, původ	exact check, STEP, assembly, drawing, link, origin
+Přísný režim	Strict mode
+Původ dílu	Part origin
+Sestava › Kolize	Assembly › Interference
+Sestava › Kolize › Pravidla kolizí	Assembly › Interference › Interference rules
+Sestava › Značka svaru	Assembly › Weld symbol
+Soubor › Export 3D › {0}	File › Export 3D › {0}
+Soubor výkresu se přečte zpět a porovná s listem – kóty, texty, značky a čáry.	The drawing file is read back and compared with the sheet – dimensions, texts, symbols and lines.
+Stav zakázky	Job status
+STEP model	STEP model
+Střed kružnice je v počátku dílu, úhel se měří od osy X proti směru hodin. Díry začínají na povrchu tělesa.	The circle centre is the part origin, the angle is measured counter-clockwise from the X axis. Holes start at the body surface.
+Tabulka položek předlohy je v okně výkresu › Kontrola podle předlohy.	The table of reference items is in the drawing window › Check against reference.
+Tělesa sestavy	Assembly bodies
+Těleso dílu	Part body
+Text zadání	Brief text
+U každé kóty je vidět, odkud její hodnota je. Kótě bez zdroje ho zapište – jinak výkres nepůjde předat jako hotový.	Every dimension shows where its value comes from. Record a source for a dimension without one – otherwise the drawing cannot be handed over as finished.
+Úhel první díry [°]	Angle of first hole [°]
+Úhly zapište jako čísla oddělená středníkem, např. 0; 45; 180.	Enter the angles as numbers separated by semicolons, e.g. 0; 45; 180.
+ukončena {0}	ended {0}
+Ukončit zakázku	End job
+Uložené soubory: {0}	Saved files: {0}
+Uložit deník do souboru	Save journal to file
+Úplná kontrola geometrie jádrem, i nad 400 ploch. U složitých dílů trvá desítky sekund.	Full geometry check by the kernel, even above 400 faces. Complex parts take tens of seconds.
+Válce	Cylinders
+vazby, kolize, neukotvené a neplatné díly	mates, clashes, floating and invalid parts
+Vrtám…	Drilling…
+všechny díry, válce a pomocné prvky s rozměry	all holes, cylinders and reference features with dimensions
+všechny listy výkresu	all sheets of the drawing
+všechny výkresy dokumentu	all drawings of the document
+Vyberte výkres zákazníka. MNCAD ho načte a sepíše jeho kóty, pak díl vymodelujte a klikněte na totéž tlačítko znovu – porovná se kóta po kótě.	Choose the customer's drawing. MNCAD loads it and lists its dimensions; then model the part and click the same button again – every dimension is compared.
+Vybrat výkres…	Choose drawing…
+výjimky (kódy hlášek, nepovinné): hole., drawing.overlap	exceptions (message codes, optional): hole., drawing.overlap
+Výjimky přísného režimu	Strict mode exceptions
+Vymodelovat	Model
+Vypíše všechny díry (průměr, hloubka, osa, střed), vnější válce, nebo pomocné osy, body a souřadné systémy.	Lists all holes (diameter, depth, axis, centre), outer cylinders, or reference axes, points and coordinate systems.
+výpočet, např. z P3 − P5	calculation, e.g. from P3 − P5
+Vypsat zdroje kót	List dimension sources
+Výstup výkresu	Drawing output
+Výstup… (nepovinné)	Output… (optional)
+Výstupy › Přepočítat vše	Outputs › Recompute all
+Vytvořit díry	Create holes
+Vytvořit díry ({0})	Create holes ({0})
+začata {0}	started {0}
+Začít zakázku	Start job
+začít, zadání, stav, deník	start, brief, status, journal
+Zadal uživatel	Entered by the user
+Zadejte hloubku díry.	Enter the hole depth.
+Zadejte průměr díry nebo závit.	Enter the hole diameter or a thread.
+Zadejte průměr roztečné kružnice.	Enter the bolt circle diameter.
+Zadejte rozměry zahloubení.	Enter the counterbore dimensions.
+Zakázka	Job
+Zakázka a předání	Job and handover
+Zakázka a zadání…	Job and brief…
+Zakázka je blokovaná	The job is blocked
+Zakázka se označí jako blokovaná a výstupy se nevydají, dokud blokaci nezrušíte.	The job is marked as blocked and no outputs are issued until you remove the block.
+Zakázka vede deník všech kroků a při předání porovná model a výkres se zadáním. Začněte ji před modelováním.	A job keeps a journal of all steps and compares the model and drawing with the brief at handover. Start it before modelling.
+Záměrná změna	Intentional change
+Zapsat zadání	Record brief
+Zapsat zdroj	Record source
+Zdroj kóty	Dimension source
+Zdroje kót	Dimension sources
+Zkontrolovat přesně i soubor STEP	Check exactly, including the STEP file
+Zkontrolovat sestavu	Check assembly
+Zkontrolovat těleso přesně	Check body exactly
+Zkontroluje model, výkres a zadání, vytvoří zvolené soubory a sestaví předávací zprávu.	Checks the model, drawing and brief, creates the selected files and writes the handover message.
+Změřit najednou	Measure all at once
+Zpráva zkopírována.	Message copied.
+Zrušit blokaci	Remove block
+Zrušit blokaci a předat	Remove block and hand over
+Zrušit zapsaný zdroj	Clear recorded source
+žádný soubor	no file
