@@ -236,3 +236,8 @@ Zvolí měřítko tak, aby se výkres vešel na list.	Picks a scale so that the 
 živě: záložka „{0}“ relace člověka ({1}, {2}); v relaci: {3}	live: tab “{0}” of the person's session ({1}, {2}); in the session: {3}
 Podívej se do mé živé relace MNCADu (jen čtení): {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).	Look at my live MNCAD session (read only): {0}\nCommand: npx mncad live join "{0}" and then npx mncad run script.txt --live (or the MCP tool live, action join).
 Připoj se do mé živé relace MNCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.	Join my live MNCAD session and work directly in it: {0}\nCommand: npx mncad live join "{0}" and then npx mncad run script.txt --live (or the MCP tool live, action join, and then the tool run). I see every change at once.
+Na npm je novější verze {0} (vydaná {1}) – web se aktualizuje při dalším nasazení.	npm has a newer version {0} (published {1}) – the web updates with the next deployment.
+Na npm je starší verze {0} (vydaná {1}) – web je napřed, npm se vydává zvlášť.	npm has an older version {0} (published {1}) – the web is ahead, npm is published separately.
+Na npm je stejná verze {0}.	npm has the same version {0}.
+Na npm je verze {0} (vydaná {1}).	npm has version {0} (published {1}).
+Verzi na npm se nepodařilo zjistit.	The npm version could not be determined.

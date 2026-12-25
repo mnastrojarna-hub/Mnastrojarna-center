@@ -23,6 +23,10 @@ Při opravě aplikace pracuj se zdrojovým kódem a regresními testy v repozit�
 
 - **Zkoušky a testy nikdy nehlásí do skutečné Supabase (N19-01):** každý příkaz zkoušky – i hák (`mncad-stop.mjs`, `mncad-guard.mjs`), smyčka a jednorázový příkaz mimo skript – spouštěj jen přes jeden obal `website/scripts/zkouska.sh <příkaz>` (nebo `eval "$(website/scripts/zkouska.sh --env)"` na začátku shellu); obal nastaví `MNCAD_REPORT_URL` na loopback a netguard. Pojistka v kódu navíc: CLI/MCP/hák spuštěný z checkoutu repozitáře nebo pod vitestem na výchozí příjem nikdy nepošle (hlášení zůstane ve frontě s důvodem „vývojová kopie“).
 
+- **Každá oprava i v menu (M26-03):** co selhalo agentovi textem, CLI nebo MCP, vyzkoušej a oprav i pro člověka v klikacím menu (pás, kontextová nabídka, panel; počítač i telefon) a přidej klikací e2e. Chybějící cesta v menu = chyba se stejnou prioritou. Postup: [provoz hlášení](website/docs/cad-report-operations.md).
+- **Mez ochrany proti obejití (M26-07):** hák zavírá známé cesty mimo MNCAD; nástroji, který běží mimo hák, zabránit neumí – takové obejití MNCAD jen pozná podle výstupů a nahlásí (`bypass.suspected`). Pravidlo platí i tam. Každé nové hlášení obejití = nový zákaz nebo detektor + test.
+- **Verze:** `node website/scripts/cad-version.mjs` porovná zdrojový strom, nasazený web a npm.
+
 Úplný postup, bezpečné hlášení a pokyny pro hostitele jsou v publikovaném návodu. [Striktní režim pro agenty](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md)
 
 ## Střídání Claude Code a Codexu na vývoji MNCADu

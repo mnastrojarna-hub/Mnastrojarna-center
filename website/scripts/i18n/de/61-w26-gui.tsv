@@ -236,3 +236,8 @@ Zvolí měřítko tak, aby se výkres vešel na list.	Wählt den Maßstab so, da
 živě: záložka „{0}“ relace člověka ({1}, {2}); v relaci: {3}	live: Register „{0}“ der Sitzung der Person ({1}, {2}); in der Sitzung: {3}
 Podívej se do mé živé relace MNCADu (jen čtení): {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).	Sieh dir meine MNCAD-Live-Sitzung an (nur lesen): {0}\nBefehl: npx mncad live join "{0}" und dann npx mncad run skript.txt --live (oder das MCP-Werkzeug live, action join).
 Připoj se do mé živé relace MNCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.	Tritt meiner MNCAD-Live-Sitzung bei und arbeite direkt darin: {0}\nBefehl: npx mncad live join "{0}" und dann npx mncad run skript.txt --live (oder das MCP-Werkzeug live, action join, danach das Werkzeug run). Ich sehe jede Änderung sofort.
+Na npm je novější verze {0} (vydaná {1}) – web se aktualizuje při dalším nasazení.	Auf npm gibt es eine neuere Version {0} (veröffentlicht {1}) – das Web wird beim nächsten Bereitstellen aktualisiert.
+Na npm je starší verze {0} (vydaná {1}) – web je napřed, npm se vydává zvlášť.	Auf npm gibt es eine ältere Version {0} (veröffentlicht {1}) – das Web ist voraus, npm wird getrennt veröffentlicht.
+Na npm je stejná verze {0}.	Auf npm ist dieselbe Version {0}.
+Na npm je verze {0} (vydaná {1}).	Auf npm ist Version {0} (veröffentlicht {1}).
+Verzi na npm se nepodařilo zjistit.	Die npm-Version konnte nicht ermittelt werden.

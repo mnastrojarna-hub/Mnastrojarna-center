@@ -5,13 +5,14 @@
 //   D vysvětlivky: nejpozději 0,5 s, uvnitř okna, nezakrývají tlačítko ani otevřenou nabídku, pohyblivý náhled; projetí všech
 //     viditelných prvků na každé kartě a v panelech – každý vysvětlivku má; cs / en / de
 //   E desetinná čárka i tečka: klikem vložený kvádr s 23,5 a 23.5 = stejný rozměr; snímky světlé / tmavé, PC / telefon
+//   F verze: klik v patičce ukáže, zda je na npm novější verze (M26-02)
 // Spuštění (produkční build):  scripts/zkouska.sh node e2e/cad-w26-gui.e2e.cjs <složka> [A,B,C,D,E]      (E2E_BASE, výchozí :3962)
 const { chromium, devices } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const S = path.resolve(process.argv[2] || '/tmp/e2e-w26-gui');
 fs.mkdirSync(S, { recursive: true });
-const ONLY = (process.argv[3] || 'A,B,C,D,E').split(',');
+const ONLY = (process.argv[3] || 'A,B,C,D,E,F').split(',');
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:3962').replace(/\/$/, '');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; return !!c; };
 
@@ -206,6 +207,20 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
       await t.p.screenshot({ path: path.join(S, `telefon-${theme}.png`) });
       await t.c.close();
     }
+  }
+  if (ONLY.includes('F')) {
+    const c = await b.newContext(PC);
+    let v = '';
+    await c.route('https://registry.npmjs.org/mncad', (r) => r.fulfill({ json: { 'dist-tags': { latest: '0.1.0-0123abcd' }, time: { '0.1.0-0123abcd': v } }, headers: { 'access-control-allow-origin': '*' } }));
+    for (const [at, state, re] of [['2099-01-01T00:00:00Z', 'newer', /novější verze 0\.1\.0-0123abcd/], ['2020-01-01T00:00:00Z', 'older', /starší verze 0\.1\.0-0123abcd/]]) {
+      v = at;
+      const { p } = await open(PC, { ctx: c });
+      await p.locator('[data-mncad-version]').click();
+      await p.waitForSelector(`[data-version-info][data-npm-state="${state}"]`, { timeout: 8000 }).catch(() => {});
+      ok(re.test(await p.locator('[data-version-info]').innerText()), `klik na verzi v patičce: npm ${state}`);
+      await p.close();
+    }
+    await c.close();
   }
   ok(!errs.length, `žádná chyba stránky${errs.length ? ': ' + errs[0] : ''}`);
   await b.close();
