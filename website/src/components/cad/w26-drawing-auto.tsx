@@ -8,6 +8,7 @@ import { tr } from "@/cad/i18n";
 import { cn } from "@/lib/cn";
 import { isProposal } from "@/cad/w26vykres/proposals";
 import type { DrawingAnnotation } from "@/cad/types";
+import { reportGuiError } from "./gui-error-report";
 
 type Row = { pts: number; text: string; fix: string };
 export type ScoreView = { total: number; head: string; rows: Row[] };
@@ -53,6 +54,7 @@ export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle }
       if (s) setScore(s);
       if (bad) setMsg({ bad: true, text: bad });
     } catch (e) {
+      reportGuiError("drawing.auto", e);
       setMsg({ bad: true, text: e instanceof Error ? e.message : String(e) });
     } finally {
       setBusy(null);
