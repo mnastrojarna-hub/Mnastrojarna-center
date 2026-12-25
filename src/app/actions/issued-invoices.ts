@@ -74,10 +74,23 @@ export async function deleteIssuedInvoice(id: string): Promise<ActionResult<Issu
         const { error } = await db.from("invoices").delete().eq("id", invoiceId);
         if (error) return { ok: false, error: translateDbError(error.message) };
         if (typeof inv.storage_path === "string" && inv.storage_path) {
-          // dokument dobropisu u zakázky mizí spolu s ním
+          // dokument dobropisu u zakázky mizí spolu s ním — i starší verze po úpravách (document-edits)
+          const paths = new Set<string>([inv.storage_path]);
+          if (typeof inv.order_id === "string") {
+            const { data: vers } = await db.from("job_files").select("id, storage_path")
+              .eq("job_id", inv.order_id).eq("kind", "dobropis" as never).eq("filename", `Dobropis-${number}.pdf`);
+            const rows = (vers ?? []) as { id: string; storage_path: string | null }[];
+            for (const v of rows) if (v.storage_path) paths.add(v.storage_path);
+            if (rows.length) {
+              // nejdřív vazby verzí, pak řádky (replaced_by)
+              await db.from("job_files").update({ replaced_by: null } as never).in("id", rows.map((v) => v.id));
+              const { error: jfErr } = await db.from("job_files").delete().in("id", rows.map((v) => v.id));
+              if (jfErr) console.error(`[issued-invoices] Dokument dobropisu se nepodařilo smazat: ${jfErr.message}`);
+            }
+          }
           const { error: jfErr } = await db.from("job_files").delete().eq("storage_path", inv.storage_path).eq("kind", "dobropis" as never);
           if (jfErr) console.error(`[issued-invoices] Dokument dobropisu se nepodařilo smazat: ${jfErr.message}`);
-          try { await db.storage.from("job-files").remove([inv.storage_path]); } catch { /* úklid je best-effort */ }
+          try { await db.storage.from("job-files").remove([...paths]); } catch { /* úklid je best-effort */ }
         }
         await logAudit({ action: "credit_note_deleted", entity: "invoices", entityId: invoiceId, diff: { number, creditNoteOf: inv.credit_note_of }, actor: userActor(user) });
         revalidatePath("/issued-invoices");
@@ -211,7 +224,7 @@ export async function issueCreditNote(
   try {
     const db = await createOperatorClient({ actor: userActor(user) });
     const { data } = await db.from("invoices")
-      .select("id, number, order_id, customer_id, variable_symbol, issue_date, currency, subtotal, vat_rate, vat_amount, total, status, credit_note_of, owner_id")
+      .select("id, number, order_id, customer_id, variable_symbol, issue_date, currency, subtotal, vat_rate, vat_amount, total, status, credit_note_of, owner_id, customer_order_number")
       .eq("id", invoiceId).maybeSingle();
     const inv = data as Row | null;
     if (!inv) return { ok: false, error: NOT_FOUND };
@@ -263,6 +276,8 @@ export async function issueCreditNote(
     const origIssue = typeof inv.issue_date === "string" ? inv.issue_date.slice(0, 10) : undefined;
     const pdf = await renderInvoicePdf({
       ...doc, items, payments: undefined, settled: undefined, note: undefined, deliveryNoteNumber: undefined,
+      // číslo objednávky opravené přímo na faktuře (document-edits) platí i pro její dobropis
+      ...(typeof inv.customer_order_number === "string" ? { customerOrderNumber: inv.customer_order_number || undefined } : {}),
       variableSymbol: String(inv.variable_symbol ?? doc.variableSymbol),
       currency: String(inv.currency ?? doc.currency ?? "CZK"),
       creditNote: { ofNumber: origNumber, ofIssueDate: origIssue, reason: reason || undefined },
@@ -277,6 +292,7 @@ export async function issueCreditNote(
       issue_date: issueDate, taxable_date: issueDate, due_date: dueDate, currency: inv.currency ?? "CZK",
       subtotal: totals.subtotal, vat_rate: rate, vat_amount: totals.vatTotal, total: totals.total, status: "vystavena",
       note: reason || null, storage_path: path, owner_id: inv.owner_id ?? user.id, credit_note_of: invoiceId, credit_reason: reason || null,
+      ...(typeof inv.customer_order_number === "string" ? { customer_order_number: inv.customer_order_number } : {}),
     } as never).select("id").single();
     if (error || !created) {
       try { await db.storage.from("job-files").remove([path]); } catch { /* úklid je best-effort */ }

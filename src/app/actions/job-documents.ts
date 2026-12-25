@@ -258,6 +258,7 @@ function docFingerprint(kind: JobDocumentKind, data: unknown, extra: Record<stri
 type InvoiceRow = {
   id: string; order_id: string | null; storage_path: string | null;
   issue_date: string | null; taxable_date: string | null; due_date: string | null;
+  customer_order_number?: string | null; doc_items?: unknown;
 };
 type InvoiceFileRef = { fileId: string; filename: string; version: number };
 
@@ -287,7 +288,7 @@ async function planInvoice(db: JobsDb, job: JobDetail, reissue: boolean): Promis
   const file = invoiceFileOf(job, no);
   if (file && !reissue) return { kind: "existing", number: no, file };
   const { data } = await db.from("invoices")
-    .select("id, order_id, storage_path, issue_date, taxable_date, due_date").eq("number", no).maybeSingle();
+    .select("id, order_id, storage_path, issue_date, taxable_date, due_date, customer_order_number, doc_items").eq("number", no).maybeSingle();
   const row = (data as InvoiceRow | null) ?? null;
   if (row?.order_id && row.order_id !== job.id) {
     return { kind: "blocked", code: "invoiced", error: `Faktura ${no} patří jiné zakázce — oprav číslo faktury této zakázky.` };
@@ -515,6 +516,14 @@ export async function generateJobDocument(
         ...(issueDate ? { issueDate, taxableDate: dateOnly(row?.taxable_date) ?? issueDate } : {}),
         ...(issueDate && row?.due_date ? { dueDays: daysBetween(issueDate, row.due_date) } : {}),
       });
+      // ručně upravená faktura (document-edits): nové PDF nese její opravené položky a číslo objednávky
+      if (Array.isArray(row?.doc_items) && row.doc_items.length) {
+        data.items = row.doc_items as DocItem[];
+        const paid = invoicePaymentsFromRows(await jobPaymentRows(db, jobId), data.items, data.issueDate);
+        data.payments = paid.payments.length || paid.settled ? paid.payments : undefined;
+        data.settled = paid.payments.length || paid.settled ? paid.settled : undefined;
+      }
+      if (typeof row?.customer_order_number === "string") data.customerOrderNumber = row.customer_order_number || undefined;
       // dodávky s vlastními DL → na faktuře všechna čísla dodacích listů
       const dls = await issuedDeliveryNotes(db, jobId).catch(() => []);
       if (dls.length) data.deliveryNoteNumber = dls.map((n) => n.number).join(", ");

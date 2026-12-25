@@ -4,7 +4,7 @@ import * as React from "react";
 import { useUrlState } from "@/components/nav/use-url-state";
 import {
   ExternalLink, Download, MoreHorizontal, Upload, Pencil, Archive, ArchiveRestore, Trash2, Sparkles, FileText,
-  ChevronLeft, ChevronRight, Loader2, Eye, EyeOff, FolderOpen, X, Send, Lock, FileDown, CheckCircle2, AlertTriangle,
+  ChevronLeft, ChevronRight, Loader2, FilePen, Eye, EyeOff, FolderOpen, X, Send, Lock, FileDown, CheckCircle2, AlertTriangle,
 } from "lucide-react";
 import { fileLockText } from "@/components/flow/file-lock";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
 import { FileKindBadge } from "@/components/jobs/stage-badge";
 import { DocumentSendDialog } from "@/components/flow/document-send-dialog";
 import { useAccess } from "@/components/access-provider";
+import { EditDocumentDialog } from "@/components/documents/edit-document-dialog";
 import type { JobDocumentKind } from "@/app/actions/job-documents";
 import { setJobFileArchived, updateJobFile, deleteJobFile } from "@/app/actions/job-files";
 import { FILE_KINDS, FILE_KIND_ORDER, JOB_FILE_ACCEPT } from "@/lib/jobs/file-kinds";
@@ -42,6 +43,9 @@ import { convertNote, isCadDrawingName } from "@/lib/jobs/drawing-convert-names"
 import { ComposeDialog, type ComposeRequest } from "@/components/mail/compose-dialog";
 
 /** Doklady, které jde z karty poslat zákazníkovi e-mailem (PDF v příloze). */
+/** Naše vystavené doklady, které jde opravit beze změny čísla (document-edits). */
+const EDITABLE_DOC: Partial<Record<JobFileKind, string>> = { faktura: "fakturu", dobropis: "dobropis", dodaci_list: "dodací list" };
+
 const SENDABLE: Partial<Record<JobFileKind, { kind: JobDocumentKind; what: string }>> = {
   nabidka: { kind: "nabidka", what: "nabídku" },
   potvrzeni: { kind: "potvrzeni", what: "potvrzení objednávky" },
@@ -113,7 +117,7 @@ function Thumb({ file, onOpen }: { file: JobFile; onOpen?: () => void }) {
 }
 
 function FileRow({
-  file, all, quotes, onEdit, onDelete, onPreview, onSend, onMail, onAnonEdit, onAnonAction, onReviewDownload, anonStalled, onConvertPdf, converting,
+  file, all, quotes, onEdit, onDocEdit, onDelete, onPreview, onSend, onMail, onAnonEdit, onAnonAction, onReviewDownload, anonStalled, onConvertPdf, converting,
 }: {
   /** Poslat e-mailem komukoli (zákazník / dodavatel / jiný adresát) — e-mail z karty, bez odchodu z Dokumentů. */
   onMail?: (f: JobFile) => void;
@@ -127,6 +131,8 @@ function FileRow({
   all: JobFile[];
   quotes: QuoteRef[];
   onEdit: (f: JobFile) => void;
+  /** Oprava našeho vystaveného dokladu beze změny čísla. */
+  onDocEdit?: (f: JobFile) => void;
   onDelete: (f: JobFile) => void;
   onPreview: (f: JobFile) => void;
   /** Poslat doklad zákazníkovi e-mailem (jen doklady a s právem na dokumenty). */
@@ -259,6 +265,11 @@ function FileRow({
             {!file.archived && (
               <DropdownMenuItem onSelect={() => versionInput.current?.click()}>
                 <Upload /> Nahrát novou verzi
+              </DropdownMenuItem>
+            )}
+            {onDocEdit && !file.archived && file.origin === "generated" && EDITABLE_DOC[file.kind] && (
+              <DropdownMenuItem onSelect={() => onDocEdit(file)} data-testid="file-doc-edit">
+                <FilePen /> Upravit {EDITABLE_DOC[file.kind]} (číslo zůstává)…
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={() => onEdit(file)}>
@@ -497,6 +508,7 @@ export function DocumentsTab({ files, quotes }: { files: JobFile[]; quotes: Quot
   const [deleting, setDeleting] = React.useState<JobFile | null>(null);
   const [preview, setPreview] = React.useState<number | null>(null);
   const [anonEditing, setAnonEditing] = React.useState<JobFile | null>(null);
+  const [docEditing, setDocEditing] = React.useState<JobFile | null>(null);
   const [reviewDl, setReviewDl] = React.useState<JobFile | null>(null);
   // převod výkresů DXF / DWG na PDF: jednotlivě (menu) i hromadně (postupně, s průběhem a souhrnem)
   const [convertingIds, setConvertingIds] = React.useState<Set<string>>(new Set());
@@ -681,7 +693,7 @@ export function DocumentsTab({ files, quotes }: { files: JobFile[]; quotes: Quot
                   {list.map((f) => (
                     f.locked ? <LockedFileRow key={f.id} file={f} /> : (
                       <FileRow
-                        key={f.id} file={f} all={files} quotes={quotes} onEdit={setEditing} onDelete={setDeleting} onPreview={openPreview}
+                        key={f.id} file={f} all={files} quotes={quotes} onEdit={setEditing} onDocEdit={setDocEditing} onDelete={setDeleting} onPreview={openPreview}
                         onSend={canSend ? setSending : undefined} onMail={canSend ? mailFile : undefined} onAnonEdit={setAnonEditing} onAnonAction={(x, a) => void anonAction(x, a)} onReviewDownload={setReviewDl}
                         anonStalled={anonStalled && anonInFlight(f)}
                         onConvertPdf={(x) => void convertOne(x)} converting={convertingIds.has(f.id)}
@@ -706,6 +718,13 @@ export function DocumentsTab({ files, quotes }: { files: JobFile[]; quotes: Quot
         </button>
       )}
 
+      {docEditing && (
+        <EditDocumentDialog
+          target={{ fileId: docEditing.id }}
+          onClose={() => setDocEditing(null)}
+          onDone={(msg) => { setDocEditing(null); notify("success", msg); refresh(); }}
+        />
+      )}
       {editing && <FileEditDialog file={editing} onOpenChange={(o) => !o && setEditing(null)} />}
       {sending && SENDABLE[sending.kind] && (
         <DocumentSendDialog
