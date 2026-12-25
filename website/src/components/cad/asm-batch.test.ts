@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { AsmBatcher, PROXY_LAYER, type BatchItem } from "./asm-batch";
+import { REST } from "@/cad/w26vykon/draw-levels";
 import { helperCount } from "./import-watch";
 
 function box(): { geo: THREE.BufferGeometry; edges: THREE.BufferGeometry } {
@@ -33,7 +34,9 @@ function items(n: number, shapes: { geo: THREE.BufferGeometry; edges: THREE.Buff
 const batches = (b: AsmBatcher) => b.group.children as THREE.BatchedMesh[];
 
 describe("asm-batch", () => {
-  it("během pohybu se dočasně skryjí jen drobné díly (ne vyjmuté), po zastavení se vrátí", () => {
+  // vlna 26 (A4): dřív se během pohybu drobné díly jen skrývaly (`cullSmall`), teď o podrobnosti každého dílu rozhoduje
+  // `prepare` podle `quality` – zkouška hlídá totéž chování (jen drobné, ne vyjmuté, v klidu vše) nad skutečným seznamem pro kartu
+  it("během pohybu se drobné díly nekreslí (vyjmutý ano), po zastavení se vrátí; přiblížené se kreslí", () => {
     const b = new AsmBatcher();
     const big = { geo: new THREE.BoxGeometry(400, 400, 400), edges: box().edges };
     const tiny = { geo: new THREE.BoxGeometry(1, 1, 1), edges: box().edges };
@@ -43,21 +46,76 @@ describe("asm-batch", () => {
     const cam = new THREE.PerspectiveCamera(45, 1, 1, 1e6);
     cam.position.set(200, 0, 3000);
     cam.updateMatrixWorld(true);
-    const faces = batches(b).find((m) => m.isMesh)!;
-    const visible = () => Array.from({ length: 20 }, (_, i) => faces.getVisibleAt(i));
-    expect(b.cullSmall(cam, 800, 3)).toBe(9);
-    expect(visible().filter((v, i) => i % 2 === 0 && v).length).toBe(10);
-    expect(visible()[3]).toBe(false); // vyjmutý se kreslí zvlášť (jeho kopie zůstává skrytá)
-    expect(visible().filter(Boolean).length).toBe(10);
+    b.quality = { lod: 40, box: 0, cull: 3 };
+    b.prepare(cam, 800);
+    expect(b.drawn).toMatchObject({ full: 10, box: 0, hidden: 10 });
+    expect(list[3].faceProxy!.layers.isEnabled(0)).toBe(true); // vyjmutý se kreslí zvlášť
     // přiblížení: drobné díly blízko kamery se zase kreslí
-    cam.position.set(0, 0, 10);
+    cam.position.set(20, 0, 210);
     cam.updateMatrixWorld(true);
-    expect(b.cullSmall(cam, 800, 3)).toBeLessThan(9);
-    expect(b.uncull()).toBe(true);
-    expect(visible().filter(Boolean).length).toBe(19);
-    expect(b.uncull()).toBe(false);
+    b.prepare(cam, 800);
+    expect(b.drawn.full).toBeGreaterThan(b.drawn.hidden);
+    // klid: vše v pohledu plnou sítí, vyjmutý (list[3]) v dávce chybí
+    cam.position.set(200, 0, 3000);
+    cam.updateMatrixWorld(true);
+    b.quality = REST;
+    b.prepare(cam, 800);
+    expect(b.drawn).toMatchObject({ full: 19, lod: 0, box: 0, hidden: 0 });
     b.dispose();
   });
+
+  it("malé díly jako obálka jedním voláním karty, střední hrubší sítí, mimo pohled nic; hrany jen u plné sítě", () => {
+    const b = new AsmBatcher();
+    const lod = new THREE.BoxGeometry(400, 400, 400);
+    lod.deleteAttribute("uv");
+    const ball = { geo: new THREE.SphereGeometry(200, 40, 30), edges: box().edges };
+    ball.geo.deleteAttribute("uv");
+    const small = { geo: new THREE.SphereGeometry(4, 40, 30), edges: box().edges };
+    small.geo.deleteAttribute("uv");
+    const list = [...items(5, [ball], { lod }), ...items(30, [small]), ...items(4, [ball], { matrix: new THREE.Matrix4().makeTranslation(0, 1e6, 0) })];
+    b.update(list, { display: "shadedEdges", clipping: [] });
+    const cam = new THREE.PerspectiveCamera(45, 1, 1, 1e7);
+    cam.position.set(200, 0, 3000);
+    cam.updateMatrixWorld(true);
+    b.quality = { lod: 120, box: 8, cull: 0 };
+    b.prepare(cam, 800);
+    expect(b.drawn).toEqual({ full: 0, lod: 5, box: 30, hidden: 4, triangles: 5 * 12 + 30 * 12 });
+    const boxes = b.group.children.find((o) => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh;
+    expect(boxes.count).toBe(30);
+    // kvádr má polohu a rozměr obálky dílu (±4 mm kolem x = 20)
+    const m = new THREE.Matrix4();
+    boxes.getMatrixAt(1, m);
+    const bb = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5)).applyMatrix4(m);
+    expect(bb.min.x).toBeCloseTo(16, 1);
+    expect(bb.max.x).toBeCloseTo(24, 1);
+    const lines = batches(b).find((x) => (x as unknown as { isLineSegments?: boolean }).isLineSegments)! as unknown as { _multiDrawCount: number };
+    expect(lines._multiDrawCount).toBe(0);
+    b.quality = REST;
+    b.prepare(cam, 800);
+    expect(b.drawn).toMatchObject({ full: 35, lod: 0, box: 0, hidden: 4 });
+    expect(lines._multiDrawCount).toBe(35);
+    expect(boxes.visible).toBe(false);
+    b.dispose();
+  });
+
+  it("A3: 30 000 výskytů šroubu = jedna geometrie; přestavba a příprava snímku nerostou s N²", () => {
+    const b = new AsmBatcher();
+    const list = items(30000, [box()]);
+    let t0 = performance.now();
+    b.update(list, { display: "shadedEdges", clipping: [] });
+    b.update(list, { display: "shadedEdges", clipping: [] });
+    expect(performance.now() - t0).toBeLessThan(3000); // dřív řazení volných čísel při každé instanci: desítky sekund
+    expect(b.stats).toMatchObject({ geometries: 2, instances: 60000, vertices: 24 + 4 });
+    const faces = batches(b).find((m) => m.isMesh)!;
+    expect(faces.geometry.getAttribute("position").count).toBeLessThan(10000); // kapacita sítě nezávisí na počtu výskytů
+    const cam = new THREE.PerspectiveCamera(45, 1, 1, 1e7);
+    cam.position.set(300000, 0, 900000);
+    cam.updateMatrixWorld(true);
+    t0 = performance.now();
+    for (let i = 0; i < 20; i++) b.prepare(cam, 800);
+    expect((performance.now() - t0) / 20).toBeLessThan(40);
+    b.dispose();
+  }, 60000);
 
   it("500 komponent ze 3 dílů = 2 dávky (tělesa + hrany), geometrie každého dílu jen jednou", () => {
     const b = new AsmBatcher();

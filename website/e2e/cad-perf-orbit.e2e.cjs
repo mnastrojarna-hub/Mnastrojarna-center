@@ -19,10 +19,12 @@ const GATE = process.env.E2E_PERF_GATE === '1';
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 
 function fixture(parts) {
+  // „b30000“ = 30 000 výskytů šroubu a matice (instance, A3)
+  const bolts = /^b\d+$/.test(String(parts));
   const file = path.join(DIR, `mn-perf-${parts}.step`);
   if (!fs.existsSync(file) || fs.statSync(file).size < 1000) {
     console.log(`… generuji ${path.basename(file)} (jen poprvé)`);
-    execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-asm.mjs'), '--parts', String(parts), '--out', file], { stdio: 'inherit', timeout: 3600000 });
+    execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-asm.mjs'), bolts ? '--bolts' : '--parts', String(parts).replace(/^b/, ''), '--out', file], { stdio: 'inherit', timeout: 3600000 });
   }
   return file;
 }
@@ -170,7 +172,7 @@ async function measure(browser, file) {
 }
 
 (async () => {
-  const files = process.argv.slice(2).length ? process.argv.slice(2) : [fixture(Number(process.env.E2E_PERF_PARTS || 300))];
+  const files = process.argv.slice(2).length ? process.argv.slice(2) : String(process.env.E2E_PERF_PARTS || 300).split(',').map(fixture);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--max-old-space-size=8192'] });
   const all = [];
   for (const f of files) {

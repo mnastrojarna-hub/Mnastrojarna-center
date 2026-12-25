@@ -14,6 +14,7 @@
  *   node scripts/gen-perf-asm.mjs --parts 300 --out /tmp/mn-perf-300.step     (~300 různých dílů, ~450 výskytů, ~4 000 ploch)
  *   node scripts/gen-perf-asm.mjs --parts 3000 --out /tmp/mn-perf-3000.step   (10× větší – 5 dávek spojených v textu STEP)
  *   node scripts/gen-perf-asm.mjs --parts 450 --simple --out /tmp/mn-perf-450s.step   (díly jen kvádry – odezva hlavního vlákna)
+ *   node scripts/gen-perf-asm.mjs --bolts 30000 --out /tmp/mn-perf-b30000.step   (A3: jeden šroub + matice, 30 000 výskytů v modulech)
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -265,6 +266,61 @@ export async function generatePerfAsm({ parts = 300, out, batch = 600, seed = 11
   return { bytes: data.length, products, instances, ms: Date.now() - t0 };
 }
 
+/**
+ * Vlna 26 (A3): `n` výskytů dvou výrobků (šroub, matice) v podsestavách po nejvýš `per` výskytech – zkouška instancí
+ * (paměť a kreslení nesmí růst s počtem výskytů × velikost sítě).
+ */
+export async function generateBolts({ n = 30000, per = 500, out } = {}) {
+  const t0 = Date.now();
+  const { r, oc } = await loadOC();
+  const mk = makers(r, rng(7));
+  const doc = new oc.TDocStd_Document(new oc.TCollection_ExtendedString("XmlOcaf", true));
+  oc.XCAFDoc_ShapeTool.SetAutoNaming(false);
+  const tool = oc.XCAFDoc_DocumentTool.ShapeTool(doc.Main());
+  const name = (l, s) => oc.TDataStd_Name.Set(l, new oc.TCollection_ExtendedString(s, true));
+  const loc = (x, y, z) => {
+    const t = new oc.gp_Trsf();
+    const v = new oc.gp_Vec(x, y, z);
+    t.SetTranslation(v);
+    const l = new oc.TopLoc_Location(t);
+    v.delete();
+    t.delete();
+    return l;
+  };
+  const part = (shape, s) => {
+    const l = tool.AddShape(shape.wrapped, false, false);
+    name(l, s);
+    return l;
+  };
+  const bolt = part(mk.bolt(8), "Sroub_M8");
+  const nut = part(mk.nut(8), "Matice_M8");
+  const root = tool.NewShape();
+  name(root, "Pole_sroubu");
+  const cols = Math.ceil(Math.sqrt(n / 2));
+  for (let m = 0; m * per < n; m++) {
+    const st = tool.NewShape();
+    name(st, `Modul_${String(m + 1).padStart(4, "0")}`);
+    for (let i = m * per; i < Math.min(n, (m + 1) * per); i++) {
+      const k = i >> 1;
+      tool.AddComponent(st, i & 1 ? nut : bolt, loc((k % cols) * 24, Math.floor(k / cols) * 24, i & 1 ? 14 : 0));
+    }
+    tool.AddComponent(root, st, loc(0, 0, 0));
+  }
+  tool.UpdateAssemblies();
+  const session = new oc.XSControl_WorkSession();
+  const w = new oc.STEPCAFControl_Writer(session, false);
+  w.SetNameMode(true);
+  oc.Interface_Static.SetIVal("write.step.assembly", 1);
+  oc.Interface_Static.SetCVal("write.step.unit", "MM");
+  if (!w.Perform(doc, "/b.step", new oc.Message_ProgressRange())) throw new Error("STEP se nepodařilo zapsat");
+  const data = oc.FS.readFile("/b.step");
+  if (out) {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, data);
+  }
+  return { bytes: data.length, products: 2, instances: n, ms: Date.now() - t0 };
+}
+
 /** cesta k vygenerovanému souboru v dočasné složce (vytvoří ho jen jednou) */
 export async function ensurePerfAsm({ parts = 300, dir = os.tmpdir(), log } = {}) {
   const file = path.join(dir, `mn-perf-${parts}.step`);
@@ -279,7 +335,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     return i > 0 ? process.argv[i + 1] : d;
   };
   const parts = Number(arg("parts", "300"));
-  const out = arg("out", path.join(os.tmpdir(), `mn-perf-${parts}.step`));
-  const res = await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), simple: process.argv.includes("--simple"), log: (s) => console.log(s) });
+  const bolts = Number(arg("bolts", "0"));
+  const out = arg("out", path.join(os.tmpdir(), bolts ? `mn-perf-b${bolts}.step` : `mn-perf-${parts}.step`));
+  const res = bolts ? await generateBolts({ n: bolts, out }) : await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), simple: process.argv.includes("--simple"), log: (s) => console.log(s) });
   console.log(`${out}: ${(res.bytes / 1048576).toFixed(1)} MB, ${res.products} výrobků, ${res.instances} instancí, ${(res.ms / 1000).toFixed(0)} s`);
 }

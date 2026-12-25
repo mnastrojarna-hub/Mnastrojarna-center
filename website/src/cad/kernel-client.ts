@@ -238,7 +238,7 @@ export function makeKernelClient(t: KernelTransport) {
     /** přesná kontrola platnosti tělesa (BRepCheck přesnou metodou) – `maxFaces` = nad tolik ploch se neprovede */
     validity: (doc: CadDoc, maxFaces?: number) => call({ op: "validity", doc, ...(maxFaces !== undefined ? { maxFaces } : {}) }),
     /** díly sestavy; `offset`/`total` = pořadí dávky v celém načítání (pro průběh „díl k z n“) */
-    asmParts: (parts: { key: string; source: ComponentSource }[], offset = 0, total = parts.length) => call({ op: "asmParts", parts, offset, total }),
+    asmParts: (parts: { key: string; source: ComponentSource }[], offset = 0, total = parts.length, lod = false) => call({ op: "asmParts", parts, offset, total, ...(lod ? { lod } : {}) }),
     /**
      * Sestava STEP → díly (každý svůj STEP). `null` = soubor není sestava. Data dílů zůstávají v jádře a ukládají se i
      * u klienta (pro uložení .mncad a nové jádro po pádu).

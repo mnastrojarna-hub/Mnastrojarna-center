@@ -111,12 +111,12 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onChunk: 
         const ch = queue.shift();
         if (!ch) return;
         if (!k) {
-          finish(ch, await cad.asmParts(ch, done, parts.length));
+          finish(ch, await cad.asmParts(ch, done, parts.length, true));
           continue;
         }
         let res: { key: string; result: BuildResult }[];
         try {
-          res = await k.asmParts(ch);
+          res = await k.asmParts(ch, done, parts.length, true);
         } catch {
           queue.unshift(ch);
           k.shutdown();

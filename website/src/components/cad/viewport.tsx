@@ -29,6 +29,8 @@ import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updat
 import { getListHint, subscribeListHint } from "./list-hint";
 import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
+import { MotionTuner } from "@/cad/w26vykon/draw-levels";
+import { PickIndex } from "./w26vykon-pick";
 import { enableBvhRaycast } from "./ray-bvh";
 
 /** A5 (w24r4): bod kliknutí na referenční síť přichycený k vrcholu zasaženého trojúhelníku (měření nad trojúhelníky) */
@@ -196,7 +198,7 @@ const SEL = new THREE.Color(0xe03930);
 const HOVER_HEX = 0xf59e0b;
 const SEL_HEX = 0xe03930;
 
-type GeoInfo = { geo: THREE.BufferGeometry; edges: THREE.BufferGeometry; faceOf: Int32Array; edgeOf: Int32Array; mesh: MeshData };
+type GeoInfo = { geo: THREE.BufferGeometry; edges: THREE.BufferGeometry; /** hrubší síť pro kreslení (A4) */ lod: THREE.BufferGeometry | null; faceOf: Int32Array; edgeOf: Int32Array; mesh: MeshData };
 type SnapCand = { item: SelItem; p: THREE.Vector3 };
 
 type St = {
@@ -236,6 +238,12 @@ type St = {
   render: () => void;
   /** dávky velké sestavy (asm-batch.ts) */
   batch: AsmBatcher;
+  /** předvýběr komponent pod kurzorem (velká sestava) */
+  pick: PickIndex<AsmView>;
+  /** plynulost otáčení: stupeň podrobnosti a rozlišení */
+  tuner: MotionTuner;
+  /** materiály zástupných objektů sdílené komponentami stejného vzhledu (nekreslí se) */
+  sharedMats: THREE.Material[];
   /** materiály předchozí podoby sestavy – uvolní se až po vykreslení nové (program shaderu se tak nepřekládá znovu) */
   oldMats: THREE.Material[];
   /** kamera se právě pohybuje (najetí myší tehdy nevybírá – zbytečný raycast) */
@@ -284,11 +292,18 @@ function geoInfo(m: MeshData): GeoInfo {
   }
   geo.userData.faceOf = faceOf;
   geo.computeBoundingSphere();
+  let lod: THREE.BufferGeometry | null = null;
+  if (m.lod) {
+    lod = new THREE.BufferGeometry();
+    lod.setAttribute("position", new THREE.BufferAttribute(m.lod.vertices, 3));
+    lod.setAttribute("normal", new THREE.BufferAttribute(m.lod.normals, 3));
+    lod.setIndex(new THREE.BufferAttribute(m.lod.triangles, 1));
+  }
   const edges = new THREE.BufferGeometry();
   edges.setAttribute("position", new THREE.BufferAttribute(m.lines, 3));
   const edgeOf = edgeOfFrom(m);
   edges.userData.edgeOf = edgeOf;
-  return { geo, edges, faceOf, edgeOf, mesh: m };
+  return { geo, edges, lod, faceOf, edgeOf, mesh: m };
 }
 
 /**
@@ -520,12 +535,24 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     scene.add(asmGroup);
     const batch = new AsmBatcher();
     scene.add(batch.group);
+    // zástupné objekty dávek (až 60 000) se nehýbou: matice se přepočítají jen po přestavbě sestavy nebo u kreslených zvlášť
+    const updateAll = asmGroup.updateMatrixWorld.bind(asmGroup);
+    asmGroup.userData.stale = true;
+    // `force` posílá scéna v každém snímku (její matice se přepočítává vždy) – skupina sestavy leží pevně v počátku
+    asmGroup.updateMatrixWorld = (force?: boolean) => {
+      if (asmGroup.userData.stale) {
+        asmGroup.userData.stale = false;
+        return updateAll(force);
+      }
+      for (const o of asmGroup.children) if (o.layers.mask !== 1 << PROXY_LAYER) o.updateMatrixWorld();
+    };
     // kolo 7: obrysy čel řezu se přepočítají před každým snímkem (i snímek / video studie), jen když se rovina vůči
     // komponentě pohnula (section-cap-gl `updateCapOutline`, mezipaměť v section-contour)
     const outlineSize = new THREE.Vector2();
-    scene.onBeforeRender = (r) => {
+    scene.onBeforeRender = (r, _sc, cam) => {
       r.getSize(outlineSize);
-      for (const o of asmGroup.children) if (o.userData.capOutline) updateCapOutline(o, outlineSize);
+      batch.prepare(cam, outlineSize.y);
+      if (propsRef.current.section) for (const o of asmGroup.children) if (o.userData.capOutline) updateCapOutline(o, outlineSize);
       for (const o of model.children) if (o.userData.fatEdges) ((o as unknown as { material: { resolution: THREE.Vector2 } }).material.resolution.copy(outlineSize));
     };
 
@@ -574,18 +601,22 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     const m4 = new THREE.Matrix4();
     const v3 = new THREE.Vector3();
-    // kolo 17f: plynulý pohyb i u velké sestavy – když snímky při otáčení trvají déle než ~26 ms, sníží se rozlišení
-    // (pixel ratio až na polovinu) a u velmi pomalých snímků se dočasně nekreslí hrany; po zastavení kamery plná kvalita
+    // plynulý pohyb i u velké sestavy (kolo 17f, vlna 26 A4): když snímky při otáčení trvají déle než ~26 ms, kreslí se malé
+    // díly hrubší sítí nebo obálkou a sníží se rozlišení (draw-levels.ts MotionTuner); po zastavení kamery plná kvalita
     const fullPr = Math.min(window.devicePixelRatio, 2);
     const minPr = Math.min(fullPr, 0.5);
     let curPr = fullPr;
     let lastFrameAt = 0;
     let lastMoveAt = 0;
-    let ema = 0;
     let prevMoved = false;
-    /** práh skrytí drobných dílů během pohybu (0 = vše vidět) */
-    let cullPx = 0;
-    let cullAge = 0;
+    /** kamera se hýbe (nebo ještě nestojí 300 ms) – kreslí se podle stupně plynulosti */
+    let moving = false;
+    const tuner = new MotionTuner();
+    const applyQuality = () => {
+      batch.quality = tuner.quality(moving, batch.triangles);
+      const pr = moving ? Math.max(minPr, fullPr * tuner.scale) : fullPr;
+      if (pr !== curPr) renderer.setPixelRatio((curPr = pr));
+    };
     /** tlačítko myši / prst drží otáčení – plná kvalita až po uvolnění a zastavení */
     let interacting = false;
     controls.addEventListener("start", () => void (interacting = true));
@@ -596,40 +627,18 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const now = performance.now();
       if (moved) {
         const dt = now - lastFrameAt;
-        // doba snímku jen mezi dvěma po sobě jdoucími snímky pohybu (i pomalými – ty se mají právě zachytit)
-        if (prevMoved && dt < 2000) ema = ema ? ema * 0.7 + dt * 0.3 : dt;
         lastMoveAt = now;
         if (S.current) S.current.movingAt = now;
-        if (ema > 26) {
-          if (curPr > minPr) {
-            curPr = Math.max(minPr, curPr * 0.7);
-            renderer.setPixelRatio(curPr);
-            ema = 0;
-          } else if (ema > 34 && S.current?.batch.showEdges(false)) ema = 0;
-          else if (ema > 34 && S.current && cullPx < 12) {
-            // ani bez hran to nestačí (desetitisíce dílů): během pohybu se nekreslí drobné díly (nejdřív < 3 px, pak < 12 px)
-            cullPx = cullPx ? 12 : 3;
-            S.current.batch.cullSmall(S.current.camera, el.clientHeight || 600, cullPx);
-            ema = 0;
-            cullAge = 0;
-          }
-        }
-        // přiblížení / oddálení během pohybu mění velikost dílů na obrazovce – výběr skrytých se občas obnoví
-        if (cullPx && S.current && ++cullAge % 20 === 0) S.current.batch.cullSmall(S.current.camera, el.clientHeight || 600, cullPx);
-      }
-      prevMoved = moved;
-      if (!moved && !interacting && now - lastMoveAt > 300 && (curPr !== fullPr || S.current?.batch.showEdges(true) || S.current?.batch.uncull())) {
-        // kamera stojí: plná kvalita
-        cullPx = 0;
-        S.current?.batch.uncull();
-        S.current?.batch.showEdges(true);
-        if (curPr !== fullPr) {
-          curPr = fullPr;
-          renderer.setPixelRatio(curPr);
-        }
-        ema = 0;
+        // doba snímku jen mezi dvěma po sobě jdoucími snímky pohybu (i pomalými – ty se mají právě zachytit)
+        if (prevMoved && dt < 5000) tuner.frame(dt);
+        moving = true;
+        applyQuality();
+      } else if (moving && !interacting && now - lastMoveAt > 300) {
+        moving = false; // kamera stojí: plná kvalita
+        applyQuality();
         dirty = true;
-      }
+      } else if (!moving) applyQuality();
+      prevMoved = moved;
       if (moved || dirty) {
         lastFrameAt = now;
         const s = S.current;
@@ -638,7 +647,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = performance.now();
           renderer.render(scene, s.camera);
-          noteFrame(performance.now() - tRender, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), curPr < fullPr);
+          noteFrame(performance.now() - tRender, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && (curPr < fullPr || tuner.level > 0), s.batch.drawn);
           if (s.oldMats.length) {
             for (const mt of s.oldMats) mt.dispose();
             s.oldMats = [];
@@ -723,9 +732,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     S.current = {
       renderer, scene, persp, orthoCam, camera: persp, key, controls, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,
-      batch, oldMats: [], movingAt: 0,
+      batch, oldMats: [], movingAt: 0, pick: new PickIndex<AsmView>(), tuner, sharedMats: [],
     };
     resize();
+    const warm = setTimeout(() => void batch.warmup(renderer, persp, scene).catch(() => undefined), 800);
     const ro = new ResizeObserver(() => {
       resize();
       hintsTick.current(); // štítky entit po změně velikosti 3D okna (otevření formuláře, panelů)
@@ -790,8 +800,16 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     const clipOk = (p: THREE.Vector3) => !propsRef.current.section || S.current!.clip.distanceToPoint(p) >= -1e-6;
     const isAsm = () => !!propsRef.current.assembly?.length;
+    /** díly u kurzoru (velká sestava: předvýběr podle obalových koulí); `px` = okolí v pixelech, `pad` = v mm */
+    const nearComps = (px = 0, pad = 0) => {
+      const s = S.current!;
+      const persp = s.camera !== s.orthoCam;
+      s.camera.updateMatrixWorld();
+      return s.pick.near(ray.ray, persp, (Math.abs(s.camera.projectionMatrix.elements[5]) * (el.clientHeight || 600)) / 2, px, pad);
+    };
     const meshTargets = (): THREE.Mesh[] => {
       const s = S.current!;
+      if (isAsm() && s.pick.byId.size) return nearComps().map((o) => o.mesh).filter((o) => o.visible);
       if (isAsm()) return s.asmGroup.children.filter((o) => (o as THREE.Mesh).isMesh && o.visible && !isCapObject(o)) as THREE.Mesh[];
       return s.mesh && !propsRef.current.bodyHidden ? [s.mesh] : [];
     };
@@ -803,6 +821,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     const edgeTargets = (): THREE.LineSegments[] => {
       const s = S.current!;
+      if (isAsm() && s.pick.byId.size) return nearComps(2, ray.params.Line?.threshold ?? 0).map((o) => o.edges).filter((o) => o.visible);
       if (isAsm()) return s.asmGroup.children.filter((o) => (o as THREE.LineSegments).isLineSegments && o.visible && !isCapObject(o)) as THREE.LineSegments[];
       return s.edges && !propsRef.current.bodyHidden ? [s.edges] : [];
     };
@@ -846,10 +865,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         }
       };
       if (isAsm()) {
-        for (const o of meshTargets()) {
-          const av = propsRef.current.assembly?.find((a) => a.id === o.userData.id);
-          test(av?.vertices, o.matrix, ids(o));
-        }
+        for (const o of nearComps(12)) if (o.mesh.visible) test(o.view.vertices, o.mesh.matrix, ids(o.mesh));
       } else test(propsRef.current.vertices, null, {});
       return (best as { d: number; item: SelItem } | null)?.item ?? null;
     };
@@ -1486,6 +1502,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         (o as THREE.Mesh).geometry?.dispose?.();
       });
       pmrem.dispose();
+      clearTimeout(warm);
       batch.dispose();
       renderer.dispose();
       renderer.domElement.remove();
@@ -1673,6 +1690,23 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         const mt = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
         if (!(o as THREE.Mesh).isMesh || !mt?.emissive) continue;
         const c = emiss.get(o.userData.id) ?? emiss.get(o.userData.topId);
+        if (o.userData.sharedMat) {
+          // zástupný objekt dávky má materiál společný s ostatními – zvýrazněný dostane vlastní, po zhasnutí zpět společný
+          const own = mt !== o.userData.sharedMat;
+          if (c == null && !own && !o.layers.isEnabled(0)) continue; // beze změny (naprostá většina)
+          if (c == null) {
+            if (own) {
+              s.oldMats.push(mt);
+              (o as THREE.Mesh).material = o.userData.sharedMat as THREE.Material;
+            }
+          } else {
+            const m2 = own ? mt : ((o.userData.sharedMat as THREE.MeshStandardMaterial).clone() as THREE.MeshStandardMaterial);
+            m2.emissive.set(emCol(c));
+            (o as THREE.Mesh).material = m2;
+          }
+          if (s.batch.solo(o, c != null)) s.render();
+          continue;
+        }
         mt.emissive.set(c != null ? emCol(c) : o.userData.selected ? 0x5a0d08 : 0x000000);
         // zvýrazněná komponenta se kreslí zvlášť (vlastní vyzáření), ostatní v dávce
         if (s.batch.solo(o, c != null || !!o.userData.selected)) s.render();
@@ -1683,7 +1717,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     // plochy, hrany, body
     const findObj = (compId?: string) => {
       if (!asm) return s.mesh ? { mesh: s.mesh, edges: s.edges ?? null, gi: s.partGeo ?? null, mtx: null as THREE.Matrix4 | null } : null;
-      const m = s.asmGroup.children.find((o) => (o as THREE.Mesh).isMesh && !isCapObject(o) && o.userData.id === compId) as THREE.Mesh | undefined;
+      const m = compId ? s.pick.byId.get(compId)?.mesh : undefined;
       if (!m) return null;
       const gi = s.asmGeo.get(m.userData.key as string) ?? null;
       return { mesh: m, edges: null, gi, mtx: m.matrix };
@@ -1773,7 +1807,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const clipping = propsRef.current.section ? [s.clip] : [];
     const findObj = (compId?: string) => {
       if (!asm) return s.mesh ? { gi: s.partGeo ?? null, mtx: null as THREE.Matrix4 | null } : null;
-      const m = s.asmGroup.children.find((o) => (o as THREE.Mesh).isMesh && !isCapObject(o) && o.userData.id === compId) as THREE.Mesh | undefined;
+      const m = compId ? s.pick.byId.get(compId)?.mesh : undefined;
       return m ? { gi: s.asmGeo.get(m.userData.key as string) ?? null, mtx: m.matrix } : null;
     };
     const sum: { c: string; f: number; e: number; v: number; o: number }[] = [];
@@ -2160,10 +2194,15 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const s = S.current;
     if (!s) return;
     const list = props.assembly ?? [];
-    for (const o of [...s.asmGroup.children]) {
-      s.asmGroup.remove(o);
+    const before = s.asmGroup.children.splice(0);
+    s.asmGroup.userData.stale = true;
+    s.oldMats.push(...s.sharedMats);
+    s.sharedMats = [];
+    const sharedBefore = new Set(s.oldMats);
+    for (const o of before) {
+      o.parent = null;
       const mt = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if (mt) s.oldMats.push(mt); // uvolní se až po vykreslení nové podoby (shader se nepřekládá znovu)
+      if (mt && !sharedBefore.has(mt)) s.oldMats.push(mt); // uvolní se až po vykreslení nové podoby (shader se nepřekládá znovu)
       // obrys čela má vlastní geometrii (body jsou ze sdílené mezipaměti obrysů)
       if (o.userData.capOutline) (o as THREE.Mesh).geometry.dispose();
     }
@@ -2172,6 +2211,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (!used.has(k)) {
         g.geo.dispose();
         g.edges.dispose();
+        g.lod?.dispose();
         s.asmGeo.delete(k);
       }
     const display = props.display ?? "shadedEdges";
@@ -2184,6 +2224,11 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let capCount = 0;
     const useBatch = list.length >= BATCH_MIN;
     const items: BatchItem[] = [];
+    const picks: { mesh: THREE.Mesh; edges: THREE.LineSegments; view: AsmView }[] = [];
+    // komponenty stejného vzhledu sdílejí barvu i materiál zástupných objektů (30 000 výskytů = pár materiálů, ne 60 000)
+    const pool = new Map<string, { col: THREE.Color; mat: THREE.Material; line: THREE.Material }>();
+    const EDGE = new THREE.Color(0x1b2430);
+    const WHITE = new THREE.Color(0xffffff);
     const capHex: string[] = [];
     const capHatch: string[] = [];
     const capMm: string[] = [];
@@ -2194,48 +2239,63 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         if (g) {
           g.geo.dispose();
           g.edges.dispose();
+          g.lod?.dispose();
         }
         g = geoInfo(c.mesh);
         s.asmGeo.set(c.key, g);
         uploadMark = { t0: uploadMark?.t0 ?? performance.now(), tris: (uploadMark?.tris ?? 0) + c.mesh.triangles.length / 3, kind: "asm" };
       }
       const mtx = new THREE.Matrix4().fromArray(c.matrix);
-      const col = new THREE.Color(c.clash ? "#ff3b30" : c.color);
-      const mat =
-        display === "hiddenLine"
-          ? new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: clipping })
-          : new THREE.MeshStandardMaterial({ color: col, metalness: 0.4, roughness: 0.45, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: clipping });
       const op = bodyOpacity(c, display);
-      if (op < 1) {
-        mat.transparent = true;
-        mat.opacity = op;
-        mat.depthWrite = false;
+      const shared = useBatch && !c.selected;
+      const look = shared ? `${c.clash ? "#ff3b30" : c.color}|${op}|${c.dim ? 1 : 0}` : "";
+      let hit = shared ? pool.get(look) : undefined;
+      if (!hit) {
+        const col = new THREE.Color(c.clash ? "#ff3b30" : c.color);
+        const mat =
+          display === "hiddenLine"
+            ? new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: clipping })
+            : new THREE.MeshStandardMaterial({ color: col, metalness: 0.4, roughness: 0.45, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: clipping });
+        if (op < 1) {
+          mat.transparent = true;
+          mat.opacity = op;
+          mat.depthWrite = false;
+        }
+        if (display === "wireframe") mat.visible = false;
+        mat.userData = { base: c.color };
+        if (c.selected && "emissive" in mat) (mat as THREE.MeshStandardMaterial).emissive.set(0x5a0d08);
+        const line = new THREE.LineBasicMaterial({ color: c.selected ? 0xe03930 : 0x1b2430, transparent: true, opacity: display === "shaded" ? 0 : c.dim ? 0.25 : c.selected ? 1 : 0.75, clippingPlanes: clipping });
+        hit = { col, mat, line };
+        if (shared) {
+          pool.set(look, hit);
+          s.sharedMats.push(mat, line);
+        }
       }
-      if (display === "wireframe") mat.visible = false;
-      mat.userData = { base: c.color };
-      if (c.selected && "emissive" in mat) (mat as THREE.MeshStandardMaterial).emissive.set(0x5a0d08);
+      const { col, mat } = hit;
       const mesh = new THREE.Mesh(g.geo, mat);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(mtx);
-      mesh.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key, selected: c.selected };
+      mesh.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key, selected: c.selected, ...(shared ? { sharedMat: mat } : {}) };
       enableBvhRaycast(mesh); // najetí myší / výběr přes BVH sdílené geometrie (miliony trojúhelníků bez záseku)
       s.asmGroup.add(mesh);
-      const e = new THREE.LineSegments(g.edges, new THREE.LineBasicMaterial({ color: c.selected ? 0xe03930 : 0x1b2430, transparent: true, opacity: display === "shaded" ? 0 : c.dim ? 0.25 : c.selected ? 1 : 0.75, clippingPlanes: clipping }));
+      const e = new THREE.LineSegments(g.edges, hit.line);
       e.matrixAutoUpdate = false;
       e.matrix.copy(mtx);
       e.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key };
       if ((e.material as THREE.LineBasicMaterial).opacity === 0) e.layers.set(PROXY_LAYER); // neviditelné hrany (Stínovaný) jen pro výběr – bez draw callu
       enableBvhRaycast(e);
       s.asmGroup.add(e);
-      if (useBatch && !c.selected)
+      picks.push({ mesh, edges: e, view: c });
+      if (shared)
         items.push({
           id: c.id,
           geo: g.geo,
           edges: g.edges,
+          lod: g.lod,
           matrix: mtx,
-          faceColor: display === "wireframe" ? null : display === "hiddenLine" ? new THREE.Color(0xffffff) : col,
+          faceColor: display === "wireframe" ? null : display === "hiddenLine" ? WHITE : col,
           faceAlpha: op,
-          edgeColor: display === "shaded" ? null : new THREE.Color(0x1b2430),
+          edgeColor: display === "shaded" ? null : EDGE,
           edgeAlpha: c.dim ? 0.25 : 0.75,
           faceProxy: mesh,
           edgeProxy: e,
@@ -2256,6 +2316,11 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     }
     if (useBatch) s.batch.update(items, { display, clipping });
     else s.batch.clear();
+    s.pick.set(picks);
+    if (Math.abs(s.batch.triangles - (s.asmGroup.userData.tris ?? 0)) > s.batch.triangles * 0.2 || !s.batch.triangles) {
+      s.asmGroup.userData.tris = s.batch.triangles;
+      s.tuner.reset(s.batch.triangles);
+    }
     // stav pro e2e a diagnostiku: počet čel a jejich barvy (stejné pořadí jako komponenty)
     const hostEl = s.renderer.domElement.parentElement;
     if (hostEl) {

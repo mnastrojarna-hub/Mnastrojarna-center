@@ -10,8 +10,14 @@
  * Komponenty v sestavě dál mají své objekty (síť + čáry) – kvůli výběru (raycast), zvýraznění, gizmu a čelům řezu, jen se
  * nekreslí (vrstva `PROXY_LAYER`, kterou kamera nevidí). Komponenta, která se má kreslit zvlášť (vybraná – vlastní
  * vyzáření, právě tažená gizmem), se „vyjme“: její instance v dávce se skryje a objekt se přesune do vykreslované vrstvy.
+ *
+ * Vlna 26 (A3, A4): co se v daném snímku kreslí, určuje `prepare()` před každým snímkem (volá ho `scene.onBeforeRender`):
+ * ořez pohledem, úroveň podrobnosti podle velikosti na obrazovce (plná síť / hrubší síť / obálka / nic – draw-levels.ts) a
+ * seznam pro kartu se plní jedním průchodem číselných polí. three.js dřív u 30 000 výskytů počítal matice a řadil objekty
+ * 57 ms na snímek. Obálky drobných dílů kreslí jedna `InstancedMesh`.
  */
 import * as THREE from "three";
+import { BOX, FULL, HIDDEN, levelsOf, LOD, REST, type DrawLevel } from "@/cad/w26vykon/draw-levels";
 
 /** vrstva objektů komponent, které zastupuje dávka (raycast je vidí, kamera ne) */
 export const PROXY_LAYER = 1;
@@ -25,6 +31,8 @@ export type BatchItem = {
   /** sdílená geometrie dílu (stejný objekt = stejná kopie v dávce) */
   geo: THREE.BufferGeometry;
   edges: THREE.BufferGeometry | null;
+  /** hrubší síť téhož dílu (A4 – mesh-lod.ts), když existuje */
+  lod?: THREE.BufferGeometry | null;
   matrix: THREE.Matrix4;
   /** barva tělesa (u skrytých hran bílá); null = tělesa se nekreslí (drátový model) */
   faceColor: THREE.Color | null;
@@ -44,6 +52,30 @@ const isIndexed = (g: THREE.BufferGeometry) => !!g.getIndex();
 const vCount = (g: THREE.BufferGeometry) => g.getAttribute("position")?.count ?? 0;
 const iCount = (g: THREE.BufferGeometry) => g.getIndex()?.count ?? 0;
 const v4 = new THREE.Vector4();
+/** nad tolik výskytů se neprůhledná tělesa neřadí zepředu dozadu (řazení by stálo víc než ušetřené překreslení) */
+const SORT_MAX = 2000;
+
+/** vnitřní pole `THREE.BatchedMesh` (r186), která plní `prepare` místo `onBeforeRender` */
+type BmInternals = {
+  _instanceInfo: { active: boolean; visible: boolean }[];
+  _availableInstanceIds: number[];
+  _geometryInfo: { start: number; count: number }[];
+  _multiDrawStarts: Int32Array;
+  _multiDrawCounts: Int32Array;
+  _multiDrawCount: number;
+  _multiDrawBytesPerElement: number;
+  _indirectTexture: THREE.DataTexture;
+  _visibilityChanged: boolean;
+};
+const inner = (bm: THREE.BatchedMesh) => bm as unknown as BmInternals;
+/** instance dílu v dávce: dávka, číslo instance a rozsah plné / hrubší geometrie v bajtech */
+type Ref = { bm: THREE.BatchedMesh; id: number; start: number; count: number; lStart: number; lCount: number };
+
+const pv = new THREE.Matrix4();
+const frustum = new THREE.Frustum();
+const planes = new Float64Array(24);
+const eye = new THREE.Vector3();
+const fwd = new THREE.Vector3();
 
 /** Dávky sestavy jednoho 3D okna. */
 export class AsmBatcher {
@@ -52,14 +84,25 @@ export class AsmBatcher {
   private mats = new Map<string, THREE.Material>();
   /** proxy objekt → (dávka, instance) */
   private inst = new Map<THREE.Object3D, { bm: THREE.BatchedMesh; id: number }>();
-  /** hrany se během pohybu kamery dočasně nekreslí (velmi velké sestavy) */
-  private edgesHidden = false;
-  /** obálky instancí těles ve světě (pro dočasné skrytí drobných dílů během pohybu kamery) */
-  private spheres: { bm: THREE.BatchedMesh; id: number; proxy: THREE.Object3D; c: THREE.Vector3; r: number }[] = [];
-  /** instance skryté jako drobné během pohybu */
-  private culled = new Set<number>();
-  /** práh v px, se kterým se naposledy skrývalo (0 = nic skryto) */
-  cullPx = 0;
+  /** díly ve scéně: obalové koule ve světě, hrubší síť, úroveň posledního snímku */
+  private n = 0;
+  private c = new Float32Array(0);
+  private r = new Float32Array(0);
+  private hasLod = new Uint8Array(0);
+  private lv = new Uint8Array(0);
+  private faceRef: (Ref | null)[] = [];
+  private edgeRef: (Ref | null)[] = [];
+  private opaque = new Uint8Array(0);
+  /** kvádry obálek (matice po 16) a barvy (po 3) – kopírují se do `boxes` jen u dílů kreslených obálkou */
+  private boxMat = new Float32Array(0);
+  private boxCol = new Float32Array(0);
+  private boxes: THREE.InstancedMesh | null = null;
+  /** trojúhelníky všech výskytů v plné síti (velikost sestavy pro volbu kvality) */
+  triangles = 0;
+  /** požadovaná podrobnost (3D okno ji mění podle pohybu kamery) */
+  quality: DrawLevel = REST;
+  /** co kreslil poslední snímek: díly plnou sítí / hrubší sítí / obálkou / mimo pohled a trojúhelníky */
+  drawn = { full: 0, lod: 0, box: 0, hidden: 0, triangles: 0 };
   stats = { instances: 0, geometries: 0, vertices: 0 };
 
   constructor() {
@@ -103,6 +146,7 @@ export class AsmBatcher {
       for (const g of geos) if (!s.geoIds.has(g)) (missingV += vCount(g)), (missingI += iCount(g));
       const free = s.bm.unusedVertexCount >= missingV && s.bm.unusedIndexCount >= missingI;
       if (free) {
+        this.clearInstances(s.bm);
         for (const [g, gid] of s.geoIds)
           if (!want.has(g)) {
             s.bm.deleteGeometry(gid);
@@ -112,26 +156,34 @@ export class AsmBatcher {
       }
     }
     if (s) this.drop(key);
-    const capV = Math.max(1024, Math.ceil(needV * 1.4));
-    const capI = lines ? 0 : Math.max(2048, Math.ceil(needI * 1.4));
+    // rezerva: při načítání po dávkách se jinak celá dávka zakládá a posílá do karty znovu s každými pár díly
+    const grow = needV > 2_000_000 ? 1.25 : 1.8;
+    const capV = Math.max(4096, Math.ceil(needV * grow));
+    const capI = lines ? 0 : Math.max(8192, Math.ceil(needI * grow));
     const capN = Math.max(16, Math.ceil(instances * 1.4));
     const bm = new THREE.BatchedMesh(capN, capV, lines ? undefined : capI, mat);
     bm.name = `asm-batch-${key}`;
     bm.frustumCulled = false; // ořez po instancích (perObjectFrustumCulled); obálka celé dávky se mění s každou instancí
     bm.matrixAutoUpdate = false;
+    bm.onBeforeRender = () => undefined; // seznam pro kartu plní `prepare` (ořez, podrobnost, řazení)
     if (lines) {
       // čáry: BatchedMesh nakreslený jako LINES (renderer volí režim podle isLine/isLineSegments, multi-draw podle isBatchedMesh)
       const o = bm as unknown as { isMesh: boolean; isLine: boolean; isLineSegments: boolean };
       o.isMesh = false;
       o.isLine = true;
       o.isLineSegments = true;
-      bm.sortObjects = false;
     }
     if (key === "faces:o") bm.renderOrder = 0;
     s = { bm, geoIds: new Map(), capV, capI, capN };
     this.slots.set(key, s);
     this.group.add(bm);
     return s;
+  }
+
+  /** všechny instance pryč najednou (three.js u každé nové instance řadí celý seznam volných čísel – u 30 000 výskytů sekundy) */
+  private clearInstances(bm: THREE.BatchedMesh) {
+    inner(bm)._instanceInfo.length = 0;
+    inner(bm)._availableInstanceIds.length = 0;
   }
 
   private drop(key: string) {
@@ -149,13 +201,41 @@ export class AsmBatcher {
    */
   update(items: BatchItem[], style: BatchStyle) {
     this.inst.clear();
-    this.spheres = [];
-    this.culled.clear();
-    this.cullPx = 0;
-    const kinds: Record<string, BatchItem[]> = { "faces:o": [], "faces:t": [], edges: [] };
-    for (const it of items) {
-      if (it.faceColor && it.faceProxy && vCount(it.geo) && isIndexed(it.geo)) kinds[it.faceAlpha < 1 ? "faces:t" : "faces:o"].push(it);
-      if (it.edgeColor && it.edgeProxy && it.edges && vCount(it.edges) >= 2 && !isIndexed(it.edges)) kinds.edges.push(it);
+    const n = (this.n = items.length);
+    this.c = new Float32Array(n * 3);
+    this.r = new Float32Array(n);
+    this.hasLod = new Uint8Array(n);
+    this.lv = new Uint8Array(n);
+    this.opaque = new Uint8Array(n);
+    this.faceRef = new Array<Ref | null>(n).fill(null);
+    this.edgeRef = new Array<Ref | null>(n).fill(null);
+    this.boxMat = new Float32Array(n * 16);
+    this.boxCol = new Float32Array(n * 3);
+    const kinds: Record<string, number[]> = { "faces:o": [], "faces:t": [], edges: [] };
+    const sp = new THREE.Sphere();
+    const m = new THREE.Matrix4();
+    const size = new THREE.Vector3();
+    const mid = new THREE.Vector3();
+    this.triangles = 0;
+    for (let i = 0; i < n; i++) {
+      const it = items[i];
+      if (it.faceColor && it.faceProxy && vCount(it.geo) && isIndexed(it.geo)) kinds[it.faceAlpha < 1 ? "faces:t" : "faces:o"].push(i);
+      if (it.edgeColor && it.edgeProxy && it.edges && vCount(it.edges) >= 2 && !isIndexed(it.edges)) kinds.edges.push(i);
+      const g = vCount(it.geo) ? it.geo : it.edges;
+      if (!g || !vCount(g)) continue;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!g.boundingBox) g.computeBoundingBox();
+      sp.copy(g.boundingSphere!).applyMatrix4(it.matrix);
+      this.c[i * 3] = sp.center.x;
+      this.c[i * 3 + 1] = sp.center.y;
+      this.c[i * 3 + 2] = sp.center.z;
+      this.r[i] = sp.radius;
+      this.triangles += iCount(it.geo) / 3;
+      g.boundingBox!.getSize(size).max(mid.setScalar(1e-3));
+      g.boundingBox!.getCenter(mid);
+      m.makeScale(size.x, size.y, size.z).setPosition(mid).premultiply(it.matrix).toArray(this.boxMat, i * 16);
+      it.faceColor?.toArray(this.boxCol, i * 3);
+      this.opaque[i] = it.faceColor && it.faceAlpha >= 1 ? 1 : 0;
     }
     const hidden = style.display === "hiddenLine";
     let vertices = 0;
@@ -168,37 +248,195 @@ export class AsmBatcher {
       }
       const lines = key === "edges";
       const mat = this.mat(lines ? "edges" : `${hidden ? "hidden" : "std"}${key === "faces:t" ? ":t" : ""}`, style);
-      const geos = [...new Set(list.map((it) => (lines ? it.edges! : it.geo)))];
-      const s = this.slot(key, mat, lines, geos, list.length);
+      const geos = [...new Set(list.map((i) => (lines ? items[i].edges! : items[i].geo)))];
+      const lods = lines ? [] : [...new Set(list.flatMap((i) => (items[i].lod ? [items[i].lod!] : [])))];
+      const s = this.slot(key, mat, lines, [...geos, ...lods], list.length);
       const bm = s.bm;
-      // všechny dosavadní instance pryč (id se znovu použijí)
-      const info = (bm as unknown as { _instanceInfo: { active: boolean }[] })._instanceInfo;
-      for (let i = 0; i < info.length; i++) if (info[i].active) bm.deleteInstance(i);
-      for (const g of geos)
-        if (!s.geoIds.has(g)) {
-          s.geoIds.set(g, bm.addGeometry(g));
-        }
-      for (const it of list) {
-        const g = lines ? it.edges! : it.geo;
-        const id = bm.addInstance(s.geoIds.get(g)!);
+      this.clearInstances(bm);
+      for (const g of [...geos, ...lods]) if (!s.geoIds.has(g)) s.geoIds.set(g, bm.addGeometry(g));
+      const info = inner(bm)._geometryInfo;
+      const bytes = lines ? 1 : bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
+      for (const i of list) {
+        const it = items[i];
+        const gid = s.geoIds.get(lines ? it.edges! : it.geo)!;
+        const lid = !lines && it.lod ? s.geoIds.get(it.lod)! : gid;
+        const id = bm.addInstance(gid);
         bm.setMatrixAt(id, it.matrix);
         const c = lines ? it.edgeColor! : it.faceColor!;
         bm.setColorAt(id, v4.set(c.r, c.g, c.b, lines ? it.edgeAlpha : it.faceAlpha));
         const proxy = lines ? it.edgeProxy! : it.faceProxy!;
         proxy.layers.set(PROXY_LAYER);
         this.inst.set(proxy, { bm, id });
-        if (!lines) {
-          if (!g.boundingSphere) g.computeBoundingSphere();
-          const sp = g.boundingSphere!.clone().applyMatrix4(it.matrix);
-          this.spheres.push({ bm, id, proxy, c: sp.center, r: sp.radius });
-        }
+        (lines ? this.edgeRef : this.faceRef)[i] = { bm, id, start: info[gid].start * bytes, count: info[gid].count, lStart: info[lid].start * bytes, lCount: info[lid].count };
+        if (!lines && lid !== gid) this.hasLod[i] = 1;
       }
-      if (lines) bm.visible = !this.edgesHidden;
       vertices += geos.reduce((a, g) => a + vCount(g), 0);
       geometries += geos.length;
       instances += list.length;
     }
+    // obalová koule celé sestavy pro řazení vykreslování – three.js by ji jinak počítal přes všechny instance
+    const all = this.bounds();
+    for (const s of this.slots.values()) s.bm.boundingSphere = all.clone();
+    this.boxMaterial = kinds["faces:o"].length ? this.mat(hidden ? "hidden:box" : "std:box", style) : null;
     this.stats = { instances, geometries, vertices };
+  }
+  private boxMaterial: THREE.Material | null = null;
+  private all = new THREE.Sphere();
+  private bounds(): THREE.Sphere {
+    const b = new THREE.Box3();
+    const p = new THREE.Vector3();
+    for (let i = 0; i < this.n; i++) {
+      if (!(this.r[i] > 0)) continue;
+      p.fromArray(this.c, i * 3);
+      b.expandByPoint(p.addScalar(this.r[i]));
+      b.expandByPoint(p.addScalar(-2 * this.r[i]));
+    }
+    this.all = b.isEmpty() ? new THREE.Sphere(new THREE.Vector3(), 0) : b.getBoundingSphere(new THREE.Sphere());
+    return this.all;
+  }
+
+  /**
+   * Přeloží shadery dávek předem na pozadí (KHR_parallel_shader_compile) – jinak je první snímek otevřené sestavy čekal
+   * synchronně (na pomalé kartě stovky ms). Volá se jednou po startu 3D okna; materiály dávek pak žijí dál.
+   */
+  async warmup(renderer: THREE.WebGLRenderer, camera: THREE.Camera, scene: THREE.Scene): Promise<void> {
+    const g = new THREE.BoxGeometry(1, 1, 1);
+    g.deleteAttribute("uv");
+    const e = new THREE.BufferGeometry();
+    e.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+    const it: BatchItem = { id: "w", geo: g, edges: e, matrix: new THREE.Matrix4(), faceColor: new THREE.Color(1, 1, 1), faceAlpha: 1, edgeColor: new THREE.Color(0, 0, 0), edgeAlpha: 1, faceProxy: new THREE.Object3D(), edgeProxy: new THREE.Object3D() };
+    const tmp = new AsmBatcher();
+    tmp.mats = this.mats; // stejné materiály jako skutečné dávky
+    tmp.update([it], { display: "shadedEdges", clipping: [] });
+    tmp.boxMesh();
+    try {
+      await renderer.compileAsync(tmp.group, camera, scene);
+    } finally {
+      tmp.clear();
+      g.dispose();
+      e.dispose();
+    }
+  }
+
+  /** jedna `InstancedMesh` jednotkových kvádrů pro díly kreslené obálkou; vzniká až při první potřebě, jen roste */
+  private boxMesh(): THREE.InstancedMesh | null {
+    const mat = this.boxMaterial;
+    if (!mat) return null;
+    if (!this.boxes || this.boxes.instanceMatrix.count < this.n) {
+      this.dropBoxes();
+      const g = new THREE.BoxGeometry(1, 1, 1);
+      const b = new THREE.InstancedMesh(g, mat, Math.ceil(this.n * 1.2));
+      b.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(b.instanceMatrix.count * 3), 3);
+      b.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      b.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      b.name = "asm-batch-boxes";
+      b.frustumCulled = false;
+      b.matrixAutoUpdate = false;
+      b.count = 0;
+      this.boxes = b;
+      this.group.add(b);
+    }
+    this.boxes.material = mat;
+    this.boxes.boundingSphere = this.all.clone();
+    return this.boxes;
+  }
+  private dropBoxes() {
+    if (!this.boxes) return;
+    this.group.remove(this.boxes);
+    this.boxes.geometry.dispose();
+    this.boxes.dispose();
+    this.boxes = null;
+  }
+
+  /**
+   * Před každým snímkem: které díly a jak podrobně (`quality`) se nakreslí touto kamerou do okna výšky `heightPx`.
+   */
+  prepare(camera: THREE.Camera, heightPx: number): void {
+    const n = this.n;
+    if (!n || !this.slots.size) return;
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(pv, camera.coordinateSystem, (camera as THREE.PerspectiveCamera).reversedDepth);
+    for (let k = 0; k < 6; k++) {
+      const p = frustum.planes[k];
+      planes[k * 4] = p.normal.x;
+      planes[k * 4 + 1] = p.normal.y;
+      planes[k * 4 + 2] = p.normal.z;
+      planes[k * 4 + 3] = p.constant;
+    }
+    const persp = !!(camera as THREE.PerspectiveCamera).isPerspectiveCamera;
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    // pixely na jednotku: perspektiva ve vzdálenosti 1, rovnoběžné promítání kdekoli
+    const k = (Math.abs(camera.projectionMatrix.elements[5]) * heightPx) / 2;
+    const q = this.quality;
+    const { c, r, lv } = this;
+    levelsOf(n, c, r, this.hasLod, { planes, eye: [eye.x, eye.y, eye.z], k, persp }, q, lv);
+    const d = (this.drawn = { full: 0, lod: 0, box: 0, hidden: 0, triangles: 0 });
+    fwd.set(0, 0, -1).transformDirection(camera.matrixWorld);
+    const depth = (i: number) => c[i * 3] * fwd.x + c[i * 3 + 1] * fwd.y + c[i * 3 + 2] * fwd.z;
+    const boxList: number[] = [];
+    for (const [key, s] of this.slots) {
+      const bi = inner(s.bm);
+      const lines = key === "edges";
+      const refs = lines ? this.edgeRef : this.faceRef;
+      const order: number[] = [];
+      for (let i = 0; i < n; i++) {
+        const ref = refs[i];
+        if (!ref || ref.bm !== s.bm) continue;
+        const l = lv[i];
+        const shown = bi._instanceInfo[ref.id].visible;
+        if (!lines) {
+          if (l === HIDDEN) d.hidden++;
+          else if (!shown) continue;
+          else if (l === BOX && this.opaque[i]) {
+            d.box++;
+            boxList.push(i);
+            continue;
+          } else if (l === FULL || !this.hasLod[i]) d.full++;
+          else d.lod++;
+        }
+        // hrany jen u dílů kreslených plnou sítí (u malých dílů by čáry splynuly v tmavou skvrnu a stojí nejvíc)
+        if (l === HIDDEN || !shown || (lines && l !== FULL)) continue;
+        order.push(i);
+      }
+      if (key === "faces:t") order.sort((a, b) => depth(b) - depth(a));
+      else if (!lines && order.length <= SORT_MAX) order.sort((a, b) => depth(a) - depth(b));
+      const ind = bi._indirectTexture.image.data as unknown as Uint32Array;
+      for (let j = 0; j < order.length; j++) {
+        const i = order[j];
+        const ref = refs[i]!;
+        const low = !lines && lv[i] !== FULL && this.hasLod[i];
+        bi._multiDrawStarts[j] = low ? ref.lStart : ref.start;
+        bi._multiDrawCounts[j] = low ? ref.lCount : ref.count;
+        ind[j] = ref.id;
+        if (!lines) d.triangles += (low ? ref.lCount : ref.count) / 3;
+      }
+      bi._multiDrawCount = order.length;
+      bi._multiDrawBytesPerElement = lines ? 1 : s.bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
+      bi._visibilityChanged = false;
+      bi._indirectTexture.needsUpdate = true;
+    }
+    if (boxList.length || this.boxes) {
+      const b = this.boxMesh();
+      if (b) {
+        const mt = b.instanceMatrix.array as Float32Array;
+        const cl = b.instanceColor!.array as Float32Array;
+        for (let j = 0; j < boxList.length; j++) {
+          const i = boxList[j];
+          mt.set(this.boxMat.subarray(i * 16, i * 16 + 16), j * 16);
+          cl.set(this.boxCol.subarray(i * 3, i * 3 + 3), j * 3);
+        }
+        b.count = boxList.length;
+        b.visible = boxList.length > 0;
+        if (boxList.length) {
+          for (const [at, k2] of [[b.instanceMatrix, 16], [b.instanceColor!, 3]] as const) {
+            at.clearUpdateRanges();
+            at.addUpdateRange(0, boxList.length * k2);
+            at.needsUpdate = true;
+          }
+        }
+        d.triangles += boxList.length * 12;
+      } else if (this.boxes) this.boxes.visible = false;
+    }
   }
 
   /** je objekt komponenty zastoupen dávkou? */
@@ -220,68 +458,14 @@ export class AsmBatcher {
     return true;
   }
 
-  /** hrany během pohybu kamery (velmi velké sestavy): false = dočasně nekreslit */
-  showEdges(on: boolean): boolean {
-    const hide = !on;
-    if (hide === this.edgesHidden) return false;
-    this.edgesHidden = hide;
-    const s = this.slots.get("edges");
-    if (s) s.bm.visible = on;
-    return !!s;
-  }
-
-  /**
-   * Velmi velká sestava a pomalé snímky i bez hran: během pohybu kamery se dočasně nekreslí tělesa, která na obrazovce
-   * mají poloměr menší než `minPx` (šrouby, podložky… v celkovém pohledu) – po zastavení kamery `uncull()` vše vrátí.
-   * Vrací počet skrytých instancí.
-   */
-  cullSmall(camera: THREE.Camera, heightPx: number, minPx: number): number {
-    const persp = (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? (camera as THREE.PerspectiveCamera) : null;
-    const ortho = (camera as THREE.OrthographicCamera).isOrthographicCamera ? (camera as THREE.OrthographicCamera) : null;
-    if (!persp && !ortho) return this.culled.size;
-    const k = persp ? heightPx / 2 / Math.tan(THREE.MathUtils.degToRad(persp.fov) / 2) : (heightPx * ortho!.zoom) / (ortho!.top - ortho!.bottom);
-    const eye = camera.getWorldPosition(new THREE.Vector3());
-    for (let i = 0; i < this.spheres.length; i++) {
-      const sp = this.spheres[i];
-      if (sp.proxy.layers.isEnabled(0)) continue; // vyjmutá (vybraná / tažená) komponenta – vždy vidět
-      const d = persp ? Math.max(1e-6, sp.c.distanceTo(eye) - sp.r) : 1;
-      const px = (sp.r / d) * k;
-      const small = px < minPx && !(persp && sp.c.distanceTo(eye) <= sp.r);
-      if (small !== this.culled.has(i)) {
-        sp.bm.setVisibleAt(sp.id, !small);
-        if (small) this.culled.add(i);
-        else this.culled.delete(i);
-      }
-    }
-    this.cullPx = this.culled.size ? minPx : 0;
-    return this.culled.size;
-  }
-
-  /** zpět všechna dočasně skrytá drobná tělesa; true = něco se změnilo */
-  uncull(): boolean {
-    if (!this.culled.size) return false;
-    for (const i of this.culled) {
-      const sp = this.spheres[i];
-      if (!sp.proxy.layers.isEnabled(0)) sp.bm.setVisibleAt(sp.id, true);
-    }
-    this.culled.clear();
-    this.cullPx = 0;
-    return true;
-  }
-
-  /** počet čar hran v dávce (odhad zátěže pro pohyb) */
-  edgeVertices(): number {
-    const s = this.slots.get("edges");
-    if (!s) return 0;
-    let n = 0;
-    for (const g of s.geoIds.keys()) n += vCount(g);
-    return n;
-  }
-
   /** zrušení všech dávek (sestava zavřena / malá sestava) – materiály zůstávají pro další použití */
   clear() {
     for (const k of [...this.slots.keys()]) this.drop(k);
+    this.dropBoxes();
     this.inst.clear();
+    this.n = 0;
+    this.triangles = 0;
+    this.drawn = { full: 0, lod: 0, box: 0, hidden: 0, triangles: 0 };
     this.stats = { instances: 0, geometries: 0, vertices: 0 };
   }
 

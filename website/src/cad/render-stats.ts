@@ -14,11 +14,14 @@ export type RenderStats = {
   /** snímky kreslené v pohybu se sníženou kvalitou (pixel ratio) */
   lowFrames: number;
   pixelRatio: number;
+  /** vlna 26 (A4): díly sestavy v posledním snímku – plnou sítí / hrubší / obálkou / mimo pohled a trojúhelníky dávek */
+  drawn: { full: number; lod: number; box: number; hidden: number; triangles: number };
 };
 
-const st: RenderStats = { frames: 0, totalMs: 0, maxMs: 0, calls: 0, triangles: 0, lines: 0, objects: 0, lowFrames: 0, pixelRatio: 1 };
+const st: RenderStats = { frames: 0, totalMs: 0, maxMs: 0, calls: 0, triangles: 0, lines: 0, objects: 0, lowFrames: 0, pixelRatio: 1, drawn: { full: 0, lod: 0, box: 0, hidden: 0, triangles: 0 } };
 
-export function noteFrame(ms: number, info: { calls: number; triangles: number; lines: number }, objects: number, pixelRatio: number, low: boolean) {
+export function noteFrame(ms: number, info: { calls: number; triangles: number; lines: number }, objects: number, pixelRatio: number, low: boolean, drawn?: RenderStats["drawn"]) {
+  if (drawn) st.drawn = drawn;
   st.frames++;
   st.totalMs += ms;
   if (ms > st.maxMs) st.maxMs = ms;

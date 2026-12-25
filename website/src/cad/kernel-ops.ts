@@ -41,6 +41,7 @@ import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
 import { isSpringExt } from "./springs/registry";
 import { drawingGearTables } from "./gears/data";
+import { simplifyMesh } from "./w26vykon/mesh-lod";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
 import { memoryFailure } from "./w25step19/kernel-memory";
@@ -235,6 +236,13 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
             }
           }
           const res = { ...e.result, mesh: e.result.mesh ? copyMesh(e.result.mesh) : null, vertices: e.result.vertices?.slice() };
+          if (m.lod && res.mesh) {
+            const lod = simplifyMesh(res.mesh);
+            if (lod) {
+              res.mesh.lod = lod;
+              t.push(lod.vertices.buffer, lod.normals.buffer, lod.triangles.buffer);
+            }
+          }
           if (res.mesh) t.push(res.mesh.vertices.buffer, res.mesh.normals.buffer, res.mesh.triangles.buffer, res.mesh.faceGroups.buffer, res.mesh.lines.buffer, res.mesh.edgeGroups.buffer);
           out.push({ key: p.key, result: res });
         }
