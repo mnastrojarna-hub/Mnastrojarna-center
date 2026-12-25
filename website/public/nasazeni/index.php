@@ -11,7 +11,8 @@
  *   ?krok  – udělá nejvýš ~20 s práce a vrátí stav; volá se opakovaně, dokud state není "hotovo" nebo "aktualni"
  *
  * Nikdy nemaže cizí soubory (data sdílených odkazů, soubory nahrané ručně): uklízí jen to, co sám nahrál a co už není
- * v posledních dvou vydáních. Stránky (HTML) mění až po všech ostatních souborech.
+ * v posledních dvou vydáních. Navíc ve složkách, které vyrábí jen sestavení webu (uklid_starych), odstraní i zbytky starých
+ * ručně nahraných verzí starší než 7 dní. Stránky (HTML) mění až po všech ostatních souborech.
  */
 error_reporting(0);
 @ini_set('display_errors', '0');
@@ -157,6 +158,35 @@ function clear_blobs($D)
 {
     foreach ((array)@glob($D . '/blob/*') as $f) @unlink($f);
 }
+/**
+ * Zbytky starých verzí webu: jen složky, jejichž obsah vyrábí výhradně sestavení (soubory s otiskem nebo číslem verze
+ * v názvu). Jinde na webu se neznámé soubory nechávají – mohly být nahrané ručně. Odkazy (symlink) se nenásledují.
+ */
+function uklid_starych($root, $keep)
+{
+    $dirs = array('_next');
+    foreach (array('cad/cli' => '/^\d+\.\d+\.\d+-[0-9a-f]{8}$/D', 'vendor' => '/^(occt|pdfjs|libredwg)-[0-9][0-9.]*$/D') as $d => $re) {
+        foreach ((array)@scandir($root . '/' . $d) as $x) if (is_string($x) && preg_match($re, $x)) $dirs[] = $d . '/' . $x;
+    }
+    $n = 0;
+    foreach ($dirs as $d) if (is_dir($root . '/' . $d) && !is_link($root . '/' . $d)) $n += uklid_slozky($root, $d, $keep, time() - 7 * 86400);
+    return $n;
+}
+function uklid_slozky($root, $dir, $keep, $before)
+{
+    $n = 0;
+    foreach ((array)@scandir($root . '/' . $dir) as $x) {
+        if (!is_string($x) || $x === '.' || $x === '..') continue;
+        $p = $dir . '/' . $x;
+        $f = $root . '/' . $p;
+        if (is_link($f)) continue;
+        if (is_dir($f)) { $n += uklid_slozky($root, $p, $keep, $before); continue; }
+        $t = @filemtime($f);
+        if (!isset($keep[$p]) && $t !== false && $t < $before && @unlink($f)) $n++;
+    }
+    @rmdir($root . '/' . $dir); // odstraní se jen prázdná složka
+    return $n;
+}
 /** přerušení úlohy: smaže rozdělaná data, web zůstává */
 function abort_job($D, $error, $detail)
 {
@@ -266,10 +296,11 @@ if ($job['phase'] === 'vymena') {
         $old = $installed && isset($installed['old']) ? $installed['old'] : array();
         $keep = array_flip($paths) + array_flip($prev);
         foreach ($old as $p) if (!isset($keep[$p]) && safe_path($p)) @unlink($root . '/' . $p);
+        $removed = uklid_starych($root, $keep);
         write_json($D . '/installed.json', array('version' => $m['version'], 'tag' => $m['tag'], 'cli' => isset($m['cli']) ? $m['cli'] : null, 'at' => gmdate('c'), 'paths' => $paths, 'old' => array_values(array_diff($prev, $paths))));
         @unlink($D . '/job.json');
         clear_blobs($D);
-        out(200, brief(read_json($D . '/installed.json'), null) + array('state' => 'hotovo', 'changed' => count($job['need'])));
+        out(200, brief(read_json($D . '/installed.json'), null) + array('state' => 'hotovo', 'changed' => count($job['need']), 'removed' => $removed));
     }
 }
 out(200, brief($installed, $job));

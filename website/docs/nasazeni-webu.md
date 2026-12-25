@@ -11,6 +11,8 @@ Push do výchozí větve `claude/cnc-sales-os-ai-cbR2f`, který mění `website/
 - **Stav:** `https://www.mnastrojarna.cz/nasazeni/?stav` (`installed` = commit v gitu, `cli` = verze MNCADu).
 - **Ruční spuštění:** GitHub → Actions → Nasazení webu → Run workflow, nebo opakovaně otevírat `…/nasazeni/?krok`, dokud `state` není `hotovo` / `aktualni`.
 - **Návrat ke starší verzi:** revertovat commit a pushnout.
-- **Co se nemaže:** data sdílených odkazů a soubory nahrané ručně. Uklízejí se jen soubory z předminulého automatického vydání.
+- **Přenáší se jen změny:** soubory se porovnají otiskem; stahují se jen balíky, ve kterých se něco změnilo, a na webu se přepíšou jen odlišné soubory.
+- **Stará verze se maže:** soubory z předminulého automatického vydání hned, zbytky starých ručních nahrání starší než 7 dní ve složkách, které vyrábí jen sestavení (`_next/`, `cad/cli/<verze>/`, `vendor/<knihovna>-<verze>/`). Předchozí vydání zůstává, aby fungovaly právě otevřené stránky.
+- **Co se nemaže:** data sdílených odkazů a neznámé soubory jinde na webu (mohly být nahrané ručně).
 - **Bezpečnost:** adresa je veřejná, zdroj je ale v kódu napevno. Volání nejvýš spustí instalaci posledního vydání. Kdo má zápis do repozitáře, může změnit web – stejně jako u každého automatického nasazení.
 - **Pravidlo pro Claude i Codex:** do výchozí větve pushovat jen práci s projitou bránou. Rozdělaná práce patří na vlastní větev.

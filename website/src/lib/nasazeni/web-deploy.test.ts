@@ -3,7 +3,7 @@
  * vydání → stažení → ověření → výměna. Zdroj vydání je místní HTTP server místo GitHubu.
  */
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -13,7 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 const SITE = join(__dirname, "../../..");
 const hasPhp = spawnSync("php", ["-v"]).status === 0;
 type Manifest = { tag: string; files: { p: string; s: number; h: string; o: number; k: number }[]; packs: { name: string }[] };
-type Reply = { ok: boolean; state?: string; error?: string; detail?: string; installed?: string | null; changed?: number; cli?: string };
+type Reply = { ok: boolean; state?: string; error?: string; detail?: string; installed?: string | null; changed?: number; removed?: number; cli?: string };
 
 const put = (dir: string, files: Record<string, string>) => {
   for (const [p, v] of Object.entries(files)) {
@@ -108,6 +108,19 @@ describe.skipIf(!hasPhp)("aktualizace webu z vydání", () => {
     expect(existsSync(join(web, "_next/static/a2.js"))).toBe(true);
     expect(read("cad/share/data/x.bin")).toBe("sdíleno");
     expect(read("rucne.pdf")).toBe("cizí");
+  });
+
+  it("zbytky staré ručně nahrané verze se uklidí jen ve složkách ze sestavení, čerstvé a cizí soubory zůstanou", async () => {
+    const old = ["_next/static/stare.js", "_next/static/hloub/dalsi.css", "cad/cli/0.1.0-0123abcd/mncad.mjs", "vendor/occt-0.0.1/occt.wasm"];
+    const cizi = ["moje/stare.js", "google123.html", "cad/cli/poznamka.txt", "vendor/moje-1/x.js", "cad/share/data/a.bin"];
+    put(web, Object.fromEntries([...old, ...cizi, "_next/static/cerstve.js"].map((p) => [p, "x"])));
+    const kdy = new Date(Date.now() - 10 * 86400_000);
+    for (const p of [...old, ...cizi]) utimesSync(join(web, p), kdy, kdy);
+    release(8);
+    expect(await run()).toMatchObject({ state: "hotovo", removed: old.length });
+    for (const p of old) expect(existsSync(join(web, p)), p).toBe(false);
+    expect(existsSync(join(web, "vendor/occt-0.0.1"))).toBe(false);
+    for (const p of [...cizi, "_next/static/cerstve.js", "_next/static/a8.js"]) expect(existsSync(join(web, p)), p).toBe(true);
   });
 
   it("poškozený balík se neinstaluje a web zůstane beze změny; po opravě vydání doběhne", async () => {
