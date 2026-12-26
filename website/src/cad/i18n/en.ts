@@ -14378,6 +14378,7 @@ export const EN: Record<string, string> = {
  "Tvarování (nerozvinuto, vrstva FORM):": "Forming (not unfolded, layer FORM):",
  "Tvarování plechu": "Sheet metal forming",
  "Tvarové díly": "Cavity parts",
+ "Tvary a rozviny": "Shapes and flat patterns",
  "Tvářecí nástroj i křížový zlom se umisťují na rovinnou plochu plechu (plocha {0} není rovinná).": "Forming tools and cross breaks are placed on a flat sheet face (face {0} is not flat).",
  "tvářecí nástroj plechu v jednom nebo více bodech plochy (bez plochy horní plocha základu): skořepina tloušťky plechu nahoru / dolů, prostřih skutečně otevřený; v rozvinu stopa ve vrstvě FORM": "sheet metal forming tool at one or more points of a face (no face = top of the base): a shell of sheet thickness up / down, lanced cuts really open; in the flat pattern the footprint on layer FORM",
  "Tvorba": "Create",

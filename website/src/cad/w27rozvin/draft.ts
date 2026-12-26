@@ -96,14 +96,15 @@ export function patternModel(pt: Pattern, o: { dims?: boolean; texts?: boolean; 
         const [ga, gb] = [gap(li, "a"), gap(li, "b")];
         const [from, to, g] = gb > 1.3 * ga ? [b, a, gb] : [a, b, ga];
         const th = Math.min(h, Math.max(1.5, l.len / 8));
-        const u = Math.min(0.45 * l.len, ((g < 1.8 * th && li % 2) || (g < 4 * th && li > 0 && li === part.lines.length - 1) ? 3.6 : 1.8) * th) / (l.len || 1);
+        const u = Math.min(0.45 * l.len, ((g < 1.8 * th && li % 2) || (g < 4 * th && li > 0 && l.kind !== "bend" && li === part.lines.length - 1) ? 3.6 : 1.8) * th) / (l.len || 1);
         const q: Vec2 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u];
         // číslo vedle čáry (k sousední čáře, u okraje dovnitř), ať ho čára nepřeškrtne
         const side = part.lines[li + 1] ?? part.lines[li - 1];
         if (side) {
           const m: Vec2 = [(side.a[0] + side.b[0] - l.a[0] - l.b[0]) / 2, (side.a[1] + side.b[1] - l.a[1] - l.b[1]) / 2];
           const e: Vec2 = [-(b[1] - a[1]) / (l.len || 1), (b[0] - a[0]) / (l.len || 1)];
-          const s = Math.sign(m[0] * e[0] + m[1] * e[1]) || 1;
+          // poslední ohyb má vedle sebe rovnou plochu → číslo ven; poslední čára stáčení leží na okraji → dovnitř
+          const s = (Math.sign(m[0] * e[0] + m[1] * e[1]) || 1) * (l.kind === "bend" && li > 0 && !part.lines[li + 1] ? -1 : 1);
           const w = Math.min(g / 2, th * (0.25 + 0.32 * String(l.n).length * Math.abs(e[0]) + 0.5 * Math.abs(e[1])));
           (q[0] += s * w * e[0]), (q[1] += s * w * e[1]);
         }

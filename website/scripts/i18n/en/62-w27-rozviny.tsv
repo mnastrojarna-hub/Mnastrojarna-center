@@ -260,3 +260,5 @@ Otvor nesmí být větší než průměr koule (stejně velký = polokoule).	The
 Oba otvory jsou stejné jako průměr koule – z koule by nic nezbylo.	Both openings equal the sphere diameter – nothing would be left of the sphere.
 otvor stejný jako průměr = polokoule	opening equal to the diameter = hemisphere
 tloušťka {0} = rozvinout přímo plochu modelu	thickness {0} = flatten the model face itself
+#!dynamic
+Tvary a rozviny	Shapes and flat patterns

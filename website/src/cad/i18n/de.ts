@@ -14378,6 +14378,7 @@ export const DE: Record<string, string> = {
  "Tvarování (nerozvinuto, vrstva FORM):": "Umformungen (nicht abgewickelt, Layer FORM):",
  "Tvarování plechu": "Blechumformung",
  "Tvarové díly": "Formteile",
+ "Tvary a rozviny": "Formen und Abwicklungen",
  "Tvářecí nástroj i křížový zlom se umisťují na rovinnou plochu plechu (plocha {0} není rovinná).": "Umformwerkzeuge und Kreuzbrüche werden auf eine ebene Blechfläche gesetzt (Fläche {0} ist nicht eben).",
  "tvářecí nástroj plechu v jednom nebo více bodech plochy (bez plochy horní plocha základu): skořepina tloušťky plechu nahoru / dolů, prostřih skutečně otevřený; v rozvinu stopa ve vrstvě FORM": "Blech-Umformwerkzeug an einem oder mehreren Punkten einer Fläche (ohne Fläche = Oberseite des Grundblechs): Schale in Blechdicke nach oben / unten, Freischnitte wirklich offen; in der Abwicklung die Grundfläche im Layer FORM",
  "Tvorba": "Erstellen",

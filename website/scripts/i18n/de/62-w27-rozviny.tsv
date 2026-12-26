@@ -260,3 +260,5 @@ Otvor nesmí být větší než průměr koule (stejně velký = polokoule).	Die
 Oba otvory jsou stejné jako průměr koule – z koule by nic nezbylo.	Beide Öffnungen sind gleich dem Kugeldurchmesser – von der Kugel bliebe nichts übrig.
 otvor stejný jako průměr = polokoule	Öffnung gleich dem Durchmesser = Halbkugel
 tloušťka {0} = rozvinout přímo plochu modelu	Dicke {0} = die Modellfläche selbst abwickeln
+#!dynamic
+Tvary a rozviny	Formen und Abwicklungen
