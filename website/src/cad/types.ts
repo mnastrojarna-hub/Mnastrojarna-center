@@ -257,6 +257,9 @@ export type Config = { id: string; name: string; values: Record<string, number>;
  */
 export type AsmWeld = { id: string; name?: string; a: string; b: string; at?: { p: Vec3; dir?: Vec3; out?: Vec3 }; ref?: string; sym: Record<string, unknown> };
 
+/** N20-10: podle které revize modelu je samostatný 2D list nakreslený (cad/w26vykres/draft-source.ts) */
+export type DraftSource = { name: string; kind?: "assembly"; rev: string; data: string; at: string };
+
 export type CadDoc = {
   app: "mnastrojarna-cad";
   version: 1 | 2;
@@ -289,6 +292,8 @@ export type CadDoc = {
   kind?: "part" | "assembly" | "draft";
   /** 2D výkres (hladiny, typy čar, entity, bloky, rozvržení) – cad/draft/model.ts */
   draft?: DraftModel;
+  /** zdrojový model 2D výkresu a jeho revize – upozornění „list je starší než model“ (N20-10) */
+  draftSource?: DraftSource;
   /** komponenty sestavy */
   components?: AsmComponent[];
   /** barvy jednotlivých ploch výsledného tělesa (index plochy → #rrggbb) */
@@ -413,7 +418,7 @@ export type SupplyKind = "make" | "standard" | "buy";
 /** druh a údaje položky kusovníku: norma, rozměr, pevnostní třída / tolerance (normálie), katalogové číslo a výrobce (nákup) */
 export type SupplyInfo = { kind?: SupplyKind; standard?: string; size?: string; grade?: string; catalog?: string; vendor?: string; /** vlna 26 N22-12: revize modelu / katalogu a odkaz, odkud model a údaje jsou */ rev?: string; link?: string };
 /** stav dílu v okamžiku vložení / obnovení komponenty: název dílu, otisk geometrie (`sourceKey`) a vlastnosti do kusovníku */
-export type CopyOrigin = { part: string; sig: string; number?: string; material: string; materialName?: string; kind?: SupplyKind; /** otisk výkresů dílu */ drw?: string };
+export type CopyOrigin = { part: string; sig: string; number?: string; material: string; materialName?: string; kind?: SupplyKind; /** otisk výkresů dílu */ drw?: string; /** kopie je proti dílu v záložce v místní orientaci: pootočená [° kolem X, Y, Z], nebo bez posunů a otočení z konce historie (vlna 26 N22-09) */ turn?: Vec3 | "strip" };
 
 /**
  * Pružina v sestavě (cad/asm-spring.ts): komponenta s prvkem Pružina (normálie DIN 2095 nebo vlastní díl) mezi dosedací plochou

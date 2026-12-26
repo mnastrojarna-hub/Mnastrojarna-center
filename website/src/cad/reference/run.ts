@@ -35,7 +35,7 @@ export type RefEnv = {
   download?: (name: string, bytes: Uint8Array, mime: string) => Promise<void>;
   load?: LoadOpts;
   /** hmotnost a kusovník sestavy (jako razítko výkresu) – protokol porovná hmotnost a kusovník předlohy */
-  extras?: (doc: CadDoc) => Promise<{ massKg?: number; massAssumedKg?: number; bom?: { pos: number; name: string; qty: number; material?: string }[] }>;
+  extras?: (doc: CadDoc) => Promise<{ massKg?: number; massAssumedKg?: number; massOpen?: string; bom?: { pos: number; name: string; qty: number; material?: string }[] }>;
   /** kdo kontrolní výkres zakládá (agent = textová cesta, user = GUI) */
   by?: "agent" | "user";
   /** kontrolní výkres se stane aktivním listem (další `výkres kóta …` jde na něj) */

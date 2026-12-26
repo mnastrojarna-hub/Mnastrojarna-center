@@ -321,9 +321,10 @@ Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – s
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
-Pozice: 100 (horní 56, izometrie 44) · přiřazené ručně 0 · posunuté 0 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
-  horní: 5, 24, 26–28, 36–40, 46–75, 77–79, 81–84, 87–90, 96–100
-  izometrie: 1–4, 6–23, 25, 29–35, 41–45, 76, 80, 85–86, 91–95
+Pozice: 100 (přední 25, horní 40, izometrie 35) · přiřazené ručně 0 · posunuté 0 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
+  přední: 1, 3–4, 6–13, 15, 17–22, 24–30
+  horní: 2, 5, 14, 16, 23, 34, 36–40, 46–48, 50–70, 76–80
+  izometrie: 31–33, 35, 41–45, 49, 71–75, 81–100
 Kusovník: 100 řádků · ve 4 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 841 × 594):

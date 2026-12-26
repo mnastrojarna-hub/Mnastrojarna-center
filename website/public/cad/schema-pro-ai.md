@@ -1032,6 +1032,11 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    = **zrcadlový díl**: přesný zrcadlový obraz (levý × pravý díl), nová položka kusovníku „X (zrcadlový díl)“ bez čísla výkresu
    – díl i komponenta mají týž název, takže `sestava komponenta "X (zrcadlový díl)" číslo "…"` z rady kusovníku jde provést.
    Protokol vypíše `rozsah X 55…60 · Y … · Z …` kopie – pouzdro X0…5 na X−60 zrcadlené podle YZ: `tvar` X55…60, `poloha` X60…65.
+   **Stejný díl ve více polohách:** `sestava stejné díly` (EN `assembly same parts`, DE `baugruppe gleiche teile`) porovná vyráběné
+   díly podle geometrie: totožné po otočení a posunu vypíše jako jeden díl, zrcadlové zvlášť (jsou to jiné díly s vlastním výkresem).
+   `sestava stejné díly sjednotit` je převede na jeden díl v místní orientaci – v sestavě stojí beze změny, kusovník má jeden řádek
+   s počtem kusů a stačí jeden výkres (`výkresy dílů`). Jiné číslo výkresu nebo materiál, vazba na hranu a pružina díl ponechají zvlášť.
+   V aplikaci karta Sestava › **Stejné díly**.
    **Svařenec / odvozený díl (GUI-B09):** `sestava odvozený díl [jako "Rám"] [oddělené]` (EN `assembly derived part`,
    DE `baugruppe abgeleitet teil`) založí v nové záložce díl „Sestava – svařenec“ s prvkem Odvozený díl ze sestavy: komponenty
    na svých místech sloučené do jednoho tělesa (`oddělené` = více objemů v jednom dílu). Vazba na zdroj: po změně dílu
@@ -2150,6 +2155,7 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | výřez · mview (MV) | v rozvržení: `2d výřez 25,60 405,282 1:5` (rohy na papíře, měřítko; `vejít` = model přesně) · `výřez vejít 1:10` (kreslicí plocha listu) · `výřez dva svisle vejít 1:2` · `tři` / `čtyři` · `mnohoúhelník p1 p2 p3 "" 1:5` · `objekt e3 1:5` · `výřez měřítko e7 1:20` · `výřez střed e7 120,40` (střed pohledu = bod modelu, i `@10,0` od středu; v GUI klik do výřezu) · hladina výřezu řídí jen rám (vypnutá / zmrazená = výřez bez rámu, obsah zůstane) · `zamknout` / `odemknout` / `zapnout` / `vypnout e7` · také `2d nastavit e7 scale=1:50 locked=1` |
 | modelový-prostor · mspace (MS), papírový-prostor · pspace (PS) | `2d modelový-prostor [e7]` = další příkazy kreslí v modelu přes výřez (souřadnice modelu) · `2d papírový-prostor` zpět na list |
 | hladiny-výřezu · vplayer | `2d hladiny-výřezu zmrazit KÓTY,OSY výřez e7` (jen v tomto výřezu; `*` = vše, `vše` = všechny výřezy) · `rozmrazit …` · `reset výřez e7` · `seznam` |
+| zdroj · source (quelle) | `2d zdroj "Příruba"` = list je nakreslený podle nynější revize dílu / sestavy v záložce · `2d zdroj` = porovnání · po změně modelu `2d stav`, tisk a export ⚠ `draft.outdated` (revize listu a modelu); list se sám nepřekresluje → upravit a `2d zdroj potvrdit` · `2d zdroj zrušit` |
 | tisk · plot (Ctrl+P), export-pdf | `2d tisk` (aktuální rozvržení 1:1 do PDF – vektorově, tloušťky v mm, přesné měřítko) · `2d tisk odkaz` (PDF do úložiště odkazů: řádky `URL:` a přímý odkaz `PDF: …&open`; `odkaz qr` z něj udělá QR, `odkaz ověřit` ho otevře anonymně) · `tisk rozvržení Výroba mono` · `tisk model okno 0,0 200,100 A4 měřítko 1:2` · `tisk png dpi 300` · `tisk svg` · `2d export-pdf [mono]` = všechna rozvržení, jedno PDF · soubor v `data.file` (`base64` / `text`), stránky v `data.plot` (`w`, `h`, `ratio`, `space` model/layout) · **kolo 19:** tisk z prostoru modelu u dokumentu s rozvržením = ⚠ „tisk: prostor MODELU, 420×297 mm, měřítko 1:2,17 (Vejít …) – dokument má uložené rozvržení „Hlavni“ A0 …“ s příkazem `tisk rozvržení Hlavni` (výslovné `tisk model` jen ℹ); PDF tisku má vložené Roboto s diakritikou i v CLI, bez písma ⚠ „písmo Roboto se nenačetlo“ |
 | export · dxfout (DWG / DXF) | `2d export dxf verze R12` (jen DXF; elipsy / splajny jako POLYLINE s odchylkou ≤ 0,005 mm, MTEXT jako TEXT, šrafy rozložené, názvy velkými písmeny bez diakritiky – kolize se přejmenují s varováním) · `export dxf verze R2000 binární` · `export dwg verze R2018 název "Deska"` – verze R2000, R2004, R2007, R2010, R2013, R2018 (také AC1015…AC1032); soubor v `results[].data.file` = `{ name, mime, bytes, version, text | base64, warnings? }` |
 | SVG / PNG / PDF výkresu | zapisuje tisk: `2d tisk svg` · `2d tisk png` · `2d tisk` (PDF) – `2d export svg|png|pdf` = ✗ s touto radou (export umí jen DXF a DWG) |
@@ -2469,6 +2475,8 @@ nebo na samostatném listu – pohledy se kvůli němu nikdy tiše nezmenší (�
 ```
 výkres pozice                              # pozice po pohledech, ručně / zamčené, překryvy a křížení odkazů
 výkres pozice pohled horní 1-12,15         # pozice 1–12 a 15 k půdorysu (pohled auto = zpět automaticky)
+výkres připojit díly                       # sestava: platné výkresy dílů ze záložek ke kopiím dílů (geometrie musí souhlasit)
+výkres náhled kontrolní "Celek"            # PDF „jen pro kontrolu“ se seznamem dílů bez výkresu; výrobní export neúplné sestavy je dál zakázaný
 výkres pozice zamknout 7                   # poloha na listu zůstane i po změně modelu (= výkres vygenerované zamknout pos:7)
 výkres vygenerované posun pos:7 5 -3       # ruční posun (zamčená pozice se posune i se zámkem)
 výkres kusovník sloupce                    # nad | sloupce | auto; výkres kusovník list = samostatný list „Kusovník“
@@ -3369,7 +3377,7 @@ i v běhu, který skončil ✗), zůstane agentův: `uložit` + `otevřít` ani 
    spočítá z modelu; příznak `auto` u popisu není výjimka (popis se hodnotí obsahem).
 2. **Místní popis = odkaz se šipkou na plochu, text je v MODELU:** `poznámka F7 "Brousit"` (EN `note`, DE `hinweis`) –
    výkres ho sám kreslí odkazovou čarou (šipka na hranu plochy viděné z boku, tečka na ploše viděné zepředu); změna textu
-   v modelu = změna na výkrese. Nejvýš 8 místních popisů v dokumentu (✗ `drawing.leaders-limit`). Odkaz jen na výkrese
+   v modelu = změna na výkrese. Nejvýš 8 místních popisů na listu – popisy z modelu se počítají na každém (✗ `drawing.leaders-limit`). Odkaz jen na výkrese
    (`výkres značka poznámka "…" pohled přední v x y` na hraně) = ⚠ `drawing.note-not-model`; na kótu nebo volný bod = ✗.
 3. **Oblastní tepelná / povrchová úprava = tlustá čerchovaná čára (ISO 128, 04.2):** `úprava F3 tepelná "58+2 HRC" od 10
    do 40` (EN `treatment F3 heat … from 10 to 40`, DE `behandlung F3 wärme … von 10 bis 40`) – čára rovnoběžně nad
@@ -3691,6 +3699,7 @@ třídí. Nejčastější:
 | `op.accepted` ℹ / `op.superseded` ℹ / `feature.unchecked`, `doc.unchecked` ℹ / `feature.built` ℹ / `feature.suppressed` ℹ | příkaz přijat – výsledek přijde až po stavbě modelu / vyhodnocení listu výkresu; stav modelu po příkazu se samostatně nestavěl (následovala další změna – ověřen je až stav po uvedeném řádku); prvek (načtený dokument) vznikl, ale platnost tělesa se po něm nekontrolovala (důvod v textu); prvek vznikl, ale týž příkaz má ⚠/✗ jiného prvku; prvek je potlačený (přímo nebo konfigurací) a nestavěl se – **nic z toho není ✓** | u `feature.unchecked` zkontrolovat díl jinak (menší těleso, export STEP s kontrolou) |
 | `drawing.section-miss` ✗ / `drawing.warning`, `drawing.overlap` ⚠ | rovina řezu neprotíná těleso (řez nevznikne) / varování listu (pohledy se v měřítku nevejdou, vynechané Chytré kóty, ztracené ruční úpravy kót) / překryv nebo přesah rámečku popisku, značky či kóty, odkazová čára poznámky přes jiný pohled / izometrii nebo přes půl listu (C2: „odkazové čáry: …“) – hlásí se **na konci bloku** příkazů `výkres …` (opravený v témže bloku `výkres upravit … posun=` se nehlásí), na řádku příkazu, který ho způsobil | odsazení řezu, měřítko, formát, `výkres upravit aN posun="dx dy"` |
 | `drawing.section-legacy` ⚠ (přísně ✗) | odsazení řezu ve starším zápisu (souřadnice osy), které dnešní výklad mine – vyloženo postaru | psát odsazení jako u skici (`dnes pište: …` v hlášce), nebo souřadnicí `výkres řez XZ Y=-57` |
+| `draft.outdated` ⚠ | samostatný 2D list (`2d zdroj`) je nakreslený podle starší revize modelu | zkontrolovat a upravit list, pak `2d zdroj potvrdit` |
 | `draft.plot-space-mismatch` ⚠ | `2d tisk` z prostoru modelu, i když 2D dokument má uložené rozvržení s vlastním formátem a měřítkem – tisk neodpovídá uloženému výkresu | `2d tisk rozvržení <název>` nebo všechna `2d export-pdf`; prostor modelu vědomě `2d tisk model` (pak jen ℹ) |
 | `drawing.title-tolerances-missing` ✗ agent / ⚠ člověk | hlavička dílu bez obecných tolerancí délek a úhlů, geometrie (ISO 2768-2 / ISO 22081), obecné drsnosti nebo hran ISO 13715 (R9a, C5); u agenta export listu odmítnut | `výkres nepředepsané ISO 2768-mK`, `výkres drsnost Ra 3,2`, `výkres hrany ISO 13715 -0,3`, `výkres razítko geometrie="ISO 2768-2 K"` |
 | `drawing.dim-tol-unstructured` ✗ agent / ⚠ člověk | tolerance jen v příponě / přepsaném textu kóty (R9b) – kontrola s ní nepočítá | `výkres tolerance aN H7` / `±0,1` / `úchylky …` / `mezní …` |
@@ -5045,6 +5054,8 @@ export type CadDoc = {
   kind?: "part" | "assembly" | "draft";
   /** 2D výkres (hladiny, typy čar, entity, bloky, rozvržení) – cad/draft/model.ts */
   draft?: DraftModel;
+  /** zdrojový model 2D výkresu a jeho revize – upozornění „list je starší než model“ (N20-10) */
+  draftSource?: DraftSource;
   /** komponenty sestavy */
   components?: AsmComponent[];
   /** barvy jednotlivých ploch výsledného tělesa (index plochy → #rrggbb) */

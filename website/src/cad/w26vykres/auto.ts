@@ -197,7 +197,10 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     if (!e.missing) break;
   }
   // Q26-01: šikmá díra (osa mimo směry pohledů) – pomocný pohled ve směru její osy; přidá se, jen když tím ubude chybějících kót
-  const skew = (top!.res.smart?.report.angSkipped ?? []).flatMap((x) => (x.kind === "hole" ? [x.dir] : [])).filter((d, i, l) => l.findIndex((q) => Math.abs(q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) > 0.999) === i);
+  const skew = (top!.res.smart?.report.angSkipped ?? []).flatMap((x) => (x.kind === "hole" ? [x.dir] : []))
+    // osa šikmé díry na listu je, ale chybí její průměr nebo hloubka – popis „Ø6 ↧25“ jde jen do pohledu ve směru osy
+    .concat((top!.dc?.items ?? []).flatMap((q) => (isMissing(q) && q.holes && q.holes.dir.every((n) => Math.abs(n) < 0.9999) ? [q.holes.dir] : [])))
+    .filter((d, i, l) => l.findIndex((q) => Math.abs(q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) > 0.999) === i);
   for (const d of skew.slice(0, 2)) {
     if (!top!.missing) break;
     const old = base.aux;

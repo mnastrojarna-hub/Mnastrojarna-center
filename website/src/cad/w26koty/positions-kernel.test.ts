@@ -34,8 +34,8 @@ describe("Q26-01: dokótovat – roztečná kružnice vývrtů z vysunutí, prve
   };
 
   it.each([
-    ["4", "Ø80", "velikosti 5/5 · polohy 7/7"],
-    ["2", "Ø80", "velikosti 5/5 · polohy 5/5"],
+    ["4", "Ø80", "velikosti 7/7 · polohy 7/7"],
+    ["2", "Ø80", "velikosti 7/7 · polohy 5/5"],
   ])("příruba s %s vývrty vysunutím v kruhovém poli: poloha roztečnou kružnicí, žádné „duplicitní“, kóty úplné", async (n, pcd, done) => {
     const t = await run(['nový díl "Priruba"', "válec 111 19", "díra 24 skrz v 0 0", "skica XY: kružnice 6 v 40 0", "vysunout 38 symetricky odebrat", `pole kruhové ${n} osa Z v 0 0 0`, "válec 56 12 v 0 0 19", "materiál S235", "výkres A3 pohledy přední,horní", "výkres dokótovat", "výkres kontrola úplnosti", "výkres stav vše"]);
     expect(t, t).not.toMatch(/navržená kóta by byla duplicitní|kóty neúplné/);
@@ -48,7 +48,7 @@ describe("Q26-01: dokótovat – roztečná kružnice vývrtů z vysunutí, prve
     expect(t, t).not.toMatch(/navržená kóta|kóty neúplné/);
     expect(t).toContain("5× Ø3,94 rovnoměrně +");
     expect(t).toContain("Ø76 +");
-    expect(t).toContain("Úplnost kót: velikosti 5/5 · polohy 10/10");
+    expect(t).toContain("Úplnost kót: velikosti 6/6 · polohy 10/10");
   }, 600_000);
 
   it.each([

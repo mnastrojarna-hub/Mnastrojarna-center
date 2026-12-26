@@ -1219,6 +1219,20 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "refresh":
       asmOnly();
       return refreshCmd(d, cmd, env, log, (doc) => resolve(doc));
+    case "sameParts": {
+      // vlna 26 (N22-09): stejný díl ve více polohách → jeden díl a jeden list
+      asmOnly();
+      const sp = await import("./w26vykres/same-parts");
+      const found = await sp.findSameParts(d, env);
+      log.push(...sp.samePartsLines(found, cmd.unify));
+      if (!cmd.unify) return done(d, false);
+      const u = sp.unifySameParts(d, found);
+      log.push(...(u.done.length || u.kept.length ? sp.unifyLines(u) : [tr("✓ není co sjednotit – každý díl je v sestavě jen jednou nebo už z jednoho dílu")]));
+      if (u.doc === d) return done(d, false);
+      if (!u.refs) return done(u.doc, true);
+      const s = await resolve(u.doc);
+      return done(s.doc, true, { mateStatus: s.status });
+    }
     case "derive": {
       // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce; v odvozeném dílu `obnovit` převezme stav sestavy
       const asmOf = env.asmOf ?? (() => null);

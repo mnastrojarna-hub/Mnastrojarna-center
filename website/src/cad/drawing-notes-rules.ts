@@ -1206,8 +1206,8 @@ export function cellKindIssue(key: string, value: string): string | null {
 }
 
 /**
- * Všechny kanály textu dokumentu → nálezy pravidel s původem. Volný text (R4) a místní popisy (R2) se počítají přes celý
- * dokument; každá položka se hodnotí podle svého kanálu. `gen` = řádky generátoru (legenda úprav s původem, plech).
+ * Všechny kanály textu dokumentu → nálezy pravidel s původem. Volný text (R4) patří jen na hlavní list, místní popisy (R2)
+ * se počítají na list; každá položka se hodnotí podle svého kanálu. `gen` = řádky generátoru (legenda úprav s původem, plech).
  */
 export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: number) => string = (i) => doc.drawings?.[i]?.name ?? tr("list {0}", i + 1)): AuditFinding[] {
   const out: AuditFinding[] = [];
@@ -1280,13 +1280,13 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
   });
   // -- R2 místní popisy: odkazy z modelu + odkazy na výkrese + popisy s odkazem s volným textem + značky drsnosti se slovy
   const marks = pmiMarks(doc);
-  const leaders: { by: Origin; text: string; where: string }[] = marks.filter((m) => m.kind === "note").map((m) => ({ by: m.by ?? "user", text: m.text!, where: tr("model {0}", m.face?.index !== undefined ? `F${m.face.index + 1}` : "F?") }));
+  const leaders: { by: Origin; text: string; where: string; sheet?: number }[] = marks.filter((m) => m.kind === "note").map((m) => ({ by: m.by ?? "user", text: m.text!, where: tr("model {0}", m.face?.index !== undefined ? `F${m.face.index + 1}` : "F?") }));
   ds.forEach((s, si) =>
     s.annotations.forEach((a, i) => {
-      if (a.type === "callout" && calloutFreeLines(a.lines).length) leaders.push({ by: a.by ?? "user", text: calloutFreeLines(a.lines).join(" "), where: `${names(si)} ${annRef(s.annotations, i)}` });
-      if (a.type === "roughness" && roughWords(a.ra ?? "").length) leaders.push({ by: a.by ?? "user", text: a.ra, where: `${names(si)} ${annRef(s.annotations, i)}` });
+      if (a.type === "callout" && calloutFreeLines(a.lines).length) leaders.push({ by: a.by ?? "user", text: calloutFreeLines(a.lines).join(" "), where: `${names(si)} ${annRef(s.annotations, i)}`, sheet: si });
+      if (a.type === "roughness" && roughWords(a.ra ?? "").length) leaders.push({ by: a.by ?? "user", text: a.ra, where: `${names(si)} ${annRef(s.annotations, i)}`, sheet: si });
       if (a.type !== "note" || isFreeAnn(a)) return;
-      leaders.push({ by: a.by ?? "user", text: a.text, where: `${names(si)} ${annRef(s.annotations, i)}` });
+      leaders.push({ by: a.by ?? "user", text: a.text, where: `${names(si)} ${annRef(s.annotations, i)}`, sheet: si });
       const by = a.by ?? "user";
       const why = noteStyle(a.text, LEADER_MAX_CHARS, 5);
       if (why) push({ code: "drawing.note-style", by, sheet: si, key: `ann:${a.id}`, item: a.text, text: tr("a{0} „{1}“ u odkazu není heslovitý: {2} – popis u plochy krátce (např. „Brousit“)", i + 1, cut(a.text), why) });
@@ -1296,9 +1296,14 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
       if (by === "agent") push({ code: "drawing.note-not-model", by, sheet: si, key: `ann:${a.id}`, item: a.text, text: tr("a{0} „{1}“ je popis jen na výkrese – místní popis patří k ploše do modelu (poznámka F7 \"{1}\"), výkres ho převezme se šipkou (jeden zdroj); tento odkaz pak smažte (výkres smazat a{0})", i + 1, cut(a.text)) });
     }),
   );
-  if (leaders.length > NOTE_MAX_LEADERS) {
-    push({ code: "drawing.leaders-limit", by: mixBy(leaders.map((l) => l.by)), sheet: -1, key: "doc:leaders", item: String(leaders.length), text: tr("{0} místních popisů (odkazů se šipkou, popisů s textem, značek drsnosti se slovy) – nejvýš {1} v celém dokumentu: {2} – sluč popisy stejné úpravy, údaje celého dílu dejte do razítka", leaders.length, NOTE_MAX_LEADERS, leaders.slice(0, 6).map((l) => `${l.where} „${cut(l.text, 20)}“`).join(" · ") + (leaders.length > 6 ? " …" : "")), data: { count: leaders.length, max: NOTE_MAX_LEADERS } });
-  }
+  // N21-03: limit platí pro list (jako u 2D výkresu) – popisy z modelu se počítají na každém listu, popisy listu jen na něm
+  const own = leaders.filter((l) => l.sheet === undefined);
+  const lists = ds.length ? ds.map((_, si) => [...own, ...leaders.filter((l) => l.sheet === si)]) : [own];
+  if (own.length > NOTE_MAX_LEADERS) lists.length = 1; // moc už je samotných popisů modelu – hlásit jednou
+  lists.forEach((l, si) => {
+    if (l.length <= NOTE_MAX_LEADERS) return;
+    push({ code: "drawing.leaders-limit", by: mixBy(l.map((x) => x.by)), sheet: own.length > NOTE_MAX_LEADERS || ds.length < 2 ? -1 : si, key: si ? `doc:leaders:${ds[si].id ?? si}` : "doc:leaders", item: String(l.length), text: tr("{0} místních popisů (odkazů se šipkou, popisů s textem, značek drsnosti se slovy) – nejvýš {1} na listu: {2} – sluč popisy stejné úpravy, údaje celého dílu dejte do razítka", l.length, NOTE_MAX_LEADERS, l.slice(0, 6).map((x) => `${x.where} „${cut(x.text, 20)}“`).join(" · ") + (l.length > 6 ? " …" : "")), data: { count: l.length, max: NOTE_MAX_LEADERS } });
+  });
   // -- popisy a předpisy úprav v modelu (i z JSON): krátce, heslovitě; popis bez údaje razítka
   for (const m of marks) {
     const by = m.by ?? "user";
@@ -1556,10 +1561,10 @@ export function notesRuleIssues(doc: AuditInput, sheets?: number[], extra: GenTe
   return all.filter((f) => !sheets || f.sheet < 0 || sheets.includes(f.sheet)).map((f) => ({ code: f.code, level: findingLevel(f), text: f.text, ...(f.data ? { data: f.data } : {}) }));
 }
 
-/** místní popisy dokumentu (R2 / D2): odkazy z modelu a z výkresu, popisy s odkazem s volným textem, značky drsnosti se slovy */
+/** místní popisy na nejplnějším listu (R2 / D2, N21-03): odkazy z modelu a z výkresu, popisy s odkazem s volným textem, značky drsnosti se slovy */
 export const leaderCount = (doc: AuditInput): number =>
   pmiMarks(doc).filter((m) => m.kind === "note").length +
-  (doc.drawings ?? []).reduce((n, s) => n + s.annotations.filter((a) => (a.type === "note" && !isFreeAnn(a)) || (a.type === "callout" && calloutFreeLines(a.lines).length > 0) || (a.type === "roughness" && roughWords(a.ra ?? "").length > 0)).length, 0);
+  Math.max(0, ...(doc.drawings ?? []).map((s) => s.annotations.filter((a) => (a.type === "note" && !isFreeAnn(a)) || (a.type === "callout" && calloutFreeLines(a.lines).length > 0) || (a.type === "roughness" && roughWords(a.ra ?? "").length > 0)).length));
 
 /** text měřítka pro stav: „Poznámky nad razítkem: 3/5 řádků (agent 2, ručně 1) · místní popisy 2/8“ */
 export function notesBudgetLine(doc: AuditInput, _sheets?: number[], extra: GenText = {}): string {

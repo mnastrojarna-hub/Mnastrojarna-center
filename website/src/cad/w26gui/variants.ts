@@ -61,7 +61,7 @@ export const FAMILIES: Record<string, Family[]> = {
   ],
   asm: [
     F("norm", () => tr("Normálie do sestavy"), ["screw", "pillar", "bush", "pin", "ring"], { big: true }),
-    F("derived", () => tr("Díly ze sestavy, svary, forma"), ["derive", "asmWeld", "mold"], { big: true }),
+    F("derived", () => tr("Díly ze sestavy, svary, forma"), ["derive", "sameParts", "asmWeld", "mold"], { big: true }),
     F("mates", () => tr("Vazby sestavy"), ["m1", "m2", "m3", "mAdv", "mMech"], { big: true }),
     F("motion", () => tr("Pohyb a pružiny"), ["motion", "springBetween"]),
     F("out", () => tr("Kusovník a rozložení"), ["bom", "exp"], { big: true }),

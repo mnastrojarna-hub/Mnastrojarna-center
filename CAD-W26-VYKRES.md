@@ -24,6 +24,14 @@ panel `website/src/components/cad/w26-drawing-auto.tsx`.
 | Q26-01 šikmé díry, stupňovité vývrty | hotovo | `skew.test.ts` | `auto.ts`, `plan.ts`, `dim-angles.ts` | Výkres auto |
 | Q26-03 soustředné průměry, středy oblouků | hotovo jen strážním testem – na syntetických dílech se nález neopakuje, oprava kódu nebyla | `centers.test.ts` | – | Výkres auto |
 | Dávka A 1–4, B 5–11 (prohlídka ukázek) | hotovo | `norm-kernel.test.ts` | `norm.ts`, `uncut.ts`, `step-cut.ts`, `thread-marks.ts` | Řez komponenty: panel komponenty – e2e 09; lomený řez „Opravit“ – e2e 08 |
+| N22-08 výkres sestavy | hotovo | `asm-sheet.test.ts` | `asm-items.ts`, `check-preview.ts` | panel listu → **Připojit výkresy dílů**, **Náhled jen pro kontrolu** – e2e 10 |
+| N22-09 stejný díl ve více polohách | hotovo | `congruent.test.ts`, `same-parts.test.ts` | `congruent.ts`, `same-parts.ts`, `turn-doc.ts` | Sestava → **Stejné díly** – e2e 11 |
+| N20-10 2D list starší než model | hotovo (jen upozornění) | `draft-source.test.ts` | `draft-source.ts`, `draft/ui-source.tsx` | 2D → Výstup → **Zdrojový model** a štítek ve stavovém řádku – e2e 12 |
+| N19-20 nesoulad tisku 2D | panel hotový | `w25vykres19/plot-note.test.ts` | `plot-check.ts`, `draft/ui-layout.tsx` | 2D → Výstup → **Tisk / PDF** – e2e 12 |
+| N21-03 limit odkazů na list | hotovo | `leaders-per-sheet.test.ts` | `drawing-notes-rules.ts` | kontrola běží sama |
+| N21-04 R/Ø v blocích a z papíru do modelu | hotovo | `w26pohyb/radius-label.test.ts` | `radius-label.ts` | kontrola běží sama |
+| N20-11 hmotnost sestavy proti předloze | hotovo | `w26pohyb/ref-mass.test.ts` | `asm-mass.ts` | protokol v panelu předlohy |
+| Žebro, šikmá díra na rotačním dílu, R oka, odkaz mimo díry, místo pro úchylky | hotovo | `ribs.test.ts`, `skew.test.ts`, `follow-up.test.ts` | `ribs.ts`, `leader-hole.ts`, `drawing-dims-clear.ts` | Výkres auto / Dokótovat |
 
 ## Nové textové příkazy a jejich tlačítka (pro `w26menu/command-paths.test.ts`)
 
@@ -39,19 +47,21 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 | `výkres řez … místo předního` | Řez → **Kreslit řez místo pohledu ze stejného směru** | bez samostatného kroku |
 | `výkres auto lomený řez` | **Opravit** u nálezu „řez neukazuje díry“ | 08 |
 | `sestava komponenta "X" řez ano\|ne\|auto` | panel komponenty → **Řez výkresu podél osy** | 09 |
+| `sestava stejné díly [sjednotit]` | Sestava → **Stejné díly** | 11 |
+| `2d zdroj ["model" \| potvrdit \| zrušit]` | 2D → Výstup → **Zdrojový model** | 12 |
 | důvod číselné tolerance (N22-06) | Tol. u kóty → **Proč platí číselná tolerance** | 06 |
 
 ## Co zbývá
 
-- **A1**: žebro (prvek `rib`) zůstane bez šraf v řezu rovinou; v lomeném, natočeném a částečném řezu se dál šrafuje. Tloušťku a délku
-  žebra kontrola kót nežádá, takže je list nemusí mít.
 - **V26-05**: dosedací a těsnicí plochy se samy nepoznají, vlastní drsnost dostávají jen lícované průměry a díry.
-- **V26-07 / Q26-01**: poloha šikmé díry na rotačním dílu se kótuje od kraje, ne od osy.
-- Oblouk přes celou šířku oka se kótuje šířkou a polohou středu; popis „R“ list nedostane a kontrola ho nežádá.
-- **N22-10**: po zadání tolerance se list přerovná až po dalším `výkres auto`. Malý díl ve 2 : 1 na A4 s mnoha popisy nemusí mít místo
-  na 3D náhled (−4 body); menší měřítko se zvolí samo jen u dílu bez vlastních drsností.
-- `výkres dokótovat` (bez `výkres auto`) může při odsunutí popisu z rámu vést odkaz přes jinou díru; `výkres auto` ne.
-- **N19-20** (tisk 2D výkresu) není v zadání této stopy a neřešil se.
+- **N22-10**: malý díl ve 2 : 1 na A4 s mnoha popisy nemusí mít místo na 3D náhled (−4 body); menší měřítko se zvolí samo jen u dílu bez
+  vlastních drsností.
+- **N19-20**: kontrola původu čistě 2D dokumentu při předání.
+- **N22-08**: u přeplněného listu může odkaz pozice křížit jiný díl (ukázka se 3 podsestavami: 97 bodů).
+- **N22-09**: normálie, nakupované díly a pružiny se neporovnávají; díly s vazbou na hranu nebo vrchol a díly s jiným číslem nebo
+  materiálem zůstanou samostatné a vypíšou se. Totéž těleso s jinak rozdělenými plochami se nepozná. Díl otočený jinak než posledními
+  prvky historie dostane prvky otočení a jeho kóty z historie kontrola úplnosti nemusí najít.
+- **N20-10**: list si model pamatuje podle názvu otevřené záložky; zavřený model se hlásí jako „nejde porovnat“.
 
 ## Změny chování
 
@@ -80,3 +90,13 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 - Nový výkres v GUI si dál pamatuje obecné volby posledního listu, ale ne řezy, detaily, posuny a funkční rozměry jiného dílu (`remember.ts`).
 - Výtah předlohy z PDF čte úchylky psané nad sebou jako toleranci kóty, ne jako další kótu „0“ (`stacked-devs.ts`).
 - Rámeček tolerance a poznámka hledají nejdřív místo mimo hrany dílu.
+- Žebro má v kontrole kót tloušťku a výšku; vnější průměr nebo R oka souosé s dírou se vyžadují také, proto roste počet velikostí.
+- Šikmá díra na rotačním dílu se kótuje od osy. Řady kót mají rozestup nejméně 5 mm.
+- Číselné úchylky v popisu díry stojí nad sebou. Po zadání tolerance se kóty v okolí přerovnají samy, bez nového `výkres auto`.
+- Popis dotýkající se čáry je překryv přísněji než dřív; odkaz popisu se vyhne jiné díře i při `výkres dokótovat`.
+- Limit 8 odkazů platí na list (popisy z modelu se počítají na každém). Limit 5 řádků volného textu se nemění.
+- `2d stav`, tisk a export 2D listu se zdrojovým modelem hlásí ⚠ `draft.outdated`, když se model změnil.
+- Kontrola popisků R/Ø vidí i bloky a výřezy, takže u starších 2D výkresů může přibýt ⚠ `draft.radius-label`.
+- Hmotnost sestavy s nepotvrzenou hustotou dílu nebo s dílem bez hmotnosti už v protokolu předlohy není SHODA. Razítko beze změny.
+- Pozice sestavy se rozdělují do všech pohledů tak, aby odkaz nevedl přes cizí díl (N22-08). Podle toho jsou upravené zlaté snímky
+  `79b-drawing-balloons` a `79f-balloons-100-a1` (v obou dál 0 křížení, 0 nevešlo se; list se 100 pozicemi prohlédnut).

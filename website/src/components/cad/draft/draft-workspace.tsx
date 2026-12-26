@@ -51,6 +51,8 @@ type Props = {
   onFlash: (m: string) => void;
   /** zahozená úprava bloku: výsledek nahradí kroky historie od stavu `anchor` (B82) */
   onSquash?: (d: CadDoc, anchor: CadDoc) => void;
+  /** otevřené dokumenty – porovnání revize zdrojového modelu (N20-10) */
+  models?: () => CadDoc[];
 };
 
 /** přepínače stavového řádku: jeden stav pro tlačítka, klávesy F i text `2d režimy …` (cad/draft/ui-state.ts) */
@@ -68,7 +70,7 @@ const TABS: [DraftRibbonTab, string][] = [
   ["output", tr("Výstup")],
 ];
 
-export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash }: Props) {
+export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash, models }: Props) {
   const model0 = doc.draft!;
   const session = sessionFor(model0);
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -533,6 +535,11 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       return out;
     },
     commit: commitModel,
+    models,
+    setDoc: (d) => {
+      docRef.current = d;
+      onCommit(d);
+    },
     select: (ids) => setSelection(session, ids),
     flash: onFlash,
     view: () => canvas.current?.getView() ?? null,

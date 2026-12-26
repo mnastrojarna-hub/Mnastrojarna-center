@@ -9,12 +9,10 @@
  * Nový textový příkaz bez řádku tady shodí `command-paths.test.ts`.
  */
 export const EXPECTED_ELSEWHERE: Record<string, string> = {
-  "N19-20": "tisk uloženého 2D výkresu s varováním na prostor, formát a měřítko (stopa vykres)",
   "M26-01": "připojení agenta do živé relace a pozvánka v panelu Živě (stopa gui)",
 };
 /** příkazy, které nejsou v AGENT_COMMANDS (přepínače CLI) nebo mají v menu jen část – hlídané jinde */
 export const CLI_ONLY_WAIT: [string, keyof typeof EXPECTED_ELSEWHERE][] = [
-  ["2d tisk pdf", "N19-20"],
   ["mncad run --live", "M26-01"],
 ];
 
@@ -123,6 +121,7 @@ výkresy dílů => u:asm-panel.tsx#Založit výkresy
 výkres výkresy => g:drawing-ws/drawingSel
 výkres zavřít => g:drawing-ws/close
 výkres auto => u:w26-drawing-auto.tsx#Výkres auto
+výkres připojit => u:w26-drawing-auto.tsx#Připojit výkresy dílů
 výkres hodnocení => u:w26-drawing-auto.tsx#Ohodnotit list (0–100)
 výkres náhled => u:drawing-workspace.tsx#Menší 3D náhled do volného místa
 výkres skupina => u:drawing-workspace.tsx#Posun všech pohledů
@@ -239,6 +238,7 @@ sestava pružina, sestava pružiny => g:springBetween
 sestava pole => u:asm-panel.tsx#Pole komponenty
 sestava zrcadlit => u:asm-panel.tsx#Zrcadlit komponentu
 sestava odvozený => g:derive
+sestava stejné => g:sameParts
 sestava svar, sestava svary => g:asmWeld
 sestava šroub => u:asm-panel.tsx#Vložit šroub ISO 4762 do díry…
 sestava podsestava => g:menu:sub/mk
@@ -275,6 +275,7 @@ zavřít záložku => u:cad-app.tsx#Zavřít: {0}
 2d, 2d nový => u:cad-app.tsx#Nový 2D výkres
 2d čára => u:draft/draft-ribbon.ts#cmdItem("line"
 2d hladina => u:draft/draft-panels.tsx#správce hladin
+2d zdroj => u:draft/ui-source.tsx#Zdrojový model
 2d stav => no: textový výpis 2D výkresu pro agenta; v okně je výkres vidět a údaje jsou v panelech vpravo
 nahlásit => u:cad-app.tsx#Nahlásit chybu nebo obtíž
 `;

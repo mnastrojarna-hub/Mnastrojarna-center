@@ -3,6 +3,7 @@ import { annotUi } from "./ui-annot";
 import { editUi } from "./ui-edit";
 import { ioUi } from "./ui-io";
 import { layoutUi } from "./ui-layout";
+import { sourceUi } from "./ui-source";
 import type { DraftUiExt } from "./ui-ext";
 
-export const UI_EXTS: DraftUiExt[] = [editUi, annotUi, layoutUi, ioUi];
+export const UI_EXTS: DraftUiExt[] = [editUi, annotUi, layoutUi, ioUi, sourceUi];

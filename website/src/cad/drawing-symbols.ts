@@ -22,6 +22,7 @@ export const FALLBACK_GLYPHS = "◺▲△◣⊿▼▽⌀→✓✗⚠□⌑"; // 
 const ANY_GLYPH_RE = /[↧⌴⌵◺▲△◣⊿▼▽⌀→✓✗⚠□⌑]/;
 /** šířka značky (em) včetně okrajů */
 const GW = 0.92;
+export const SYMBOL_EM = GW;
 
 /** přibližné šířky znaků písma Roboto (em) – pro rozvržení kót a kontrolu překryvů textů */
 const W: Record<string, number> = { " ": 0.248, ",": 0.197, ".": 0.264, ":": 0.242, "-": 0.276, "–": 0.6, "(": 0.342, ")": 0.348, "Ø": 0.688, "ø": 0.56, "×": 0.534, "°": 0.377, "±": 0.535, "M": 0.872, "R": 0.63, "W": 0.887, "m": 0.876, "w": 0.75, "i": 0.243, "l": 0.243, "j": 0.239, "I": 0.272, "f": 0.348, "t": 0.327, "r": 0.338, "/": 0.412 };
@@ -49,7 +50,7 @@ export function textBox(t: Pick<DText, "x" | "y" | "s" | "size" | "anchor" | "ro
 export const boxesOverlap = (a: Box, b: Box, gap = 0) => a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap;
 
 /** geometrie značky v souřadnicích em (počátek = levý konec na účaří, y dolů) */
-function glyphLines(ch: string): Vec2[][] {
+export function glyphLines(ch: string): Vec2[][] {
   switch (ch) {
     case "↧": // hloubka: šipka dolů na vodorovnou čáru
       return [

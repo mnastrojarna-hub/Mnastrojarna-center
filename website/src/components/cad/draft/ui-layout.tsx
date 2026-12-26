@@ -24,6 +24,7 @@ import { drawEntities, toScreen, type View } from "@/cad/draft/render";
 import { blockAttDefs, blockUseCount, findBlock } from "@/cad/draft/layout/blocks";
 import { syncGeometry, viewportContent } from "@/cad/draft/layout/kinds";
 import { loadPdfFont, pagesToPdf } from "@/cad/draft/layout/pdf";
+import { plotSpaceNote, shortRatio } from "@/cad/w25vykres19/plot-check";
 import { styleFromTable, plotPages, type PlotRequest } from "@/cad/draft/layout/cmd-plot";
 import { blockWordPrompts } from "@/cad/draft/layout/cmd-blocks";
 import { layoutWordPrompts } from "@/cad/draft/layout/cmd-layout";
@@ -783,6 +784,8 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
     }
   }, [p, api]);
   const [info, setInfo] = useState("");
+  // N19-20: aktivní prostor, formát a měřítko proti uloženým rozvržením – ještě před tiskem (text totéž: ⚠ draft.plot-space-mismatch)
+  const [spaceNote, setSpaceNote] = useState<string | null>(null);
   const [pgInfo, setPgInfo] = useState<{ w: number; h: number; outside: number } | null>(null);
   // U110 / U111: DPI jako text – neplatné zadání zůstane viditelné s vysvětlením (žádná tichá náhrada) + odhad px a max. DPI papíru
   const [dpiTxt, setDpiTxt] = useState(String(p.dpi));
@@ -812,6 +815,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
       return;
     }
     const pg = pages[0];
+    setSpaceNote(plotSpaceNote(m, req.target.kind, pages));
     const W = c.clientWidth || 320;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const k = Math.min((W - 16) / pg.w, 360 / pg.h);
@@ -825,7 +829,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
     g.fillRect(0, 0, W, pg.h * k + 16);
     drawPage(g, pg, k, [(W - pg.w * k) / 2, 8]);
     setPgInfo({ w: pg.w, h: pg.h, outside: pages.reduce((n, x) => n + (x.outside ?? 0), 0) });
-    setInfo(tr("{0} · {1} × {2} mm · měřítko {3}{4}", pg.name, Math.round(pg.w * 10) / 10, Math.round(pg.h * 10) / 10, pg.ratio, pages.length > 1 ? ` · ${tr("{0} stran", pages.length)}` : ""));
+    setInfo(tr("{0} · {1} × {2} mm · měřítko {3}{4}", req.target.kind === "model" ? tr("prostor modelu") : pg.name, Math.round(pg.w * 10) / 10, Math.round(pg.h * 10) / 10, shortRatio(pg.ratio), pages.length > 1 ? ` · ${tr("{0} stran", pages.length)}` : ""));
   }, [req, m]);
   const sel = (label: string, value: string, opts: [string, string][], on: (v: string) => void, attr?: string) => (
     <label className="flex items-center gap-1">
@@ -867,6 +871,14 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
           {tr("{0} objektů přesahuje papír – v souboru budou oříznuté nebo chybí.", pgInfo.outside)}
           <button type="button" className="rounded border border-[#d97706] px-1 hover:bg-white" onClick={() => set({ scale: "fit" })} data-plot-fit>
             {tr("Vejít na papír")}
+          </button>
+        </div>
+      )}
+      {spaceNote && (
+        <div className="flex flex-wrap items-center gap-1 rounded border border-[#f59e0b] bg-[#fffbeb] px-1.5 py-1 text-[10.5px] text-[#92400e]" data-plot-space="model">
+          {spaceNote}
+          <button type="button" className="rounded border border-[#d97706] px-1 hover:bg-white" onClick={() => set({ target: layouts[0].id, scale: "", size: "" })} data-plot-use-layout>
+            {tr("Tisknout rozvržení „{0}“", layouts[0].name)}
           </button>
         </div>
       )}

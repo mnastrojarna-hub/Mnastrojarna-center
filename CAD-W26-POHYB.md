@@ -57,7 +57,6 @@ Větev `claude/w26-pohyb`. Testy: `website/src/cad/w26pohyb/*.test.ts` (když ne
 
 ## Zbývá
 
-- N21-03: limit poznámek u výkresu dílu dál na celý dokument. N20-11: hmotnost sestav proti předloze.
-- N21-04: popisky poloměru v blocích a z rozvržení do modelu.
+- N21-03, N20-11 a N21-04 dokončila stopa `vykres` 26. 12. (viz CAD-W26-VYKRES.md).
 - N22-03: změření sestavy 422 těles (`MNCAD_BIG=1`) skončilo na sdíleném stroji nedostatkem paměti a neopakovalo se.
 - Body označené „bez vlastního e2e“ mají jen test jednotkový / se skutečným jádrem.

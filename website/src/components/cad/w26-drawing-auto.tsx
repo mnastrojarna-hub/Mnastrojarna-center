@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { isProposal } from "@/cad/w26vykres/proposals";
 import type { DrawingAnnotation } from "@/cad/types";
 import { reportGuiError } from "./gui-error-report";
+import { CadIcon } from "./cad-icons";
 
 type Row = { pts: number; text: string; fix: string };
 export type ScoreView = { total: number; head: string; rows: Row[] };
@@ -33,25 +34,38 @@ export function readScore(text: string): ScoreView | null {
 /** co z protokolu ukázat člověku, když příkaz neprošel */
 const firstProblem = (t: string): string | null => t.split("\n").map((l) => l.trim()).find((l) => /^✗/.test(l)) ?? null;
 
+/** řádky výsledku příkazu bez značek protokolu a bez čísla řádku */
+export const resultLines = (t: string): string[] =>
+  t
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => /^[✓→·ℹ⚠]/.test(l) && !/^[✓ℹ]\s*\S*:$/.test(l))
+    .map((l) => l.replace(/^[✓→·ℹ⚠]\s*/, ""))
+    .slice(0, 6);
+
 const RA = ["0,4", "0,8", "1,6", "3,2", "6,3", "12,5"];
 const FORMATS = ["", "A4", "A3", "A2", "A1"];
 
-export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle }: { run: (cmd: string) => Promise<string>; ann: readonly DrawingAnnotation[]; /** obecná drsnost v razítku */ generalRa: string; /** list už nese ruční kóty nebo poznámky */ hasSheetEdits: boolean; /** ukázat pole razítka, kterých se nález týká */ onTitle: () => void }) {
+export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle, assembly }: { /** list sestavy: připojení výkresů dílů a kontrolní náhled (N22-08) */ assembly?: boolean; run: (cmd: string) => Promise<string>; ann: readonly DrawingAnnotation[]; /** obecná drsnost v razítku */ generalRa: string; /** list už nese ruční kóty nebo poznámky */ hasSheetEdits: boolean; /** ukázat pole razítka, kterých se nález týká */ onTitle: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [score, setScore] = useState<ScoreView | null>(null);
   const [msg, setMsg] = useState<{ bad: boolean; text: string } | null>(null);
   const [fmt, setFmt] = useState("");
   const proposals = ann.filter(isProposal);
-  const go = async (cmd: string, rate = false) => {
+  /** řádky výsledku příkazu sestavy (co je připojené, co chybí) */
+  const [info, setInfo] = useState<string[] | null>(null);
+  const go = async (cmd: string, rate = false, tell = false) => {
     if (busy) return;
     setBusy(cmd);
     setMsg(null);
+    setInfo(null);
     try {
       let t = await run(cmd);
       const bad = firstProblem(t);
       if (!bad && rate) t = await run("výkres hodnocení");
       const s = readScore(t);
       if (s) setScore(s);
+      if (tell && !bad) setInfo(resultLines(t));
       if (bad) setMsg({ bad: true, text: bad });
     } catch (e) {
       reportGuiError("drawing.auto", e);
@@ -101,6 +115,25 @@ export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle }
       <button type="button" data-w26-score-run disabled={!!busy} onClick={() => void go("výkres hodnocení")} className={cn(btn, "w-full border-ink-700/15 hover:bg-steel-100")}>
         {busy === "výkres hodnocení" ? tr("Měřím list…") : tr("Ohodnotit list (0–100)")}
       </button>
+      {assembly && (
+        <div data-w26-asm className="grid grid-cols-2 gap-1.5">
+          <button type="button" data-w26-attach title={tr("Ke kopiím dílů v sestavě připojí platné výkresy ze záložek – jen když geometrie dílu souhlasí")} disabled={!!busy} onClick={() => void go("výkres připojit díly", false, true)} className={cn(btn, "flex flex-col items-center gap-0.5 border-ink-700/15 hover:bg-steel-100")}>
+            <CadIcon name="drawingAttach" className="h-8 w-8" />
+            {tr("Připojit výkresy dílů")}
+          </button>
+          <button type="button" data-w26-preview title={tr("PDF sestavy s razítkem „jen pro kontrolu“ a seznamem dílů bez platného výkresu – není pro výrobu")} disabled={!!busy} onClick={() => void go("výkres náhled kontrolní", false, true)} className={cn(btn, "flex flex-col items-center gap-0.5 border-ink-700/15 hover:bg-steel-100")}>
+            <CadIcon name="drawingCheck" className="h-8 w-8" />
+            {tr("Náhled jen pro kontrolu")}
+          </button>
+        </div>
+      )}
+      {info && (
+        <ul data-w26-info className="space-y-0.5 rounded-md bg-steel-100 px-2 py-1.5 text-[11.5px] leading-snug">
+          {info.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      )}
       {msg && (
         <p role="alert" data-w26-msg className="rounded-md bg-brand/10 px-2 py-1.5 text-[11.5px] text-brand">
           {msg.text}

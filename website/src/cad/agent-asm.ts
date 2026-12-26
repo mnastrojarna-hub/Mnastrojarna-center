@@ -91,6 +91,8 @@ export type AsmCmd =
   | { k: "bom"; structured: boolean; csv: boolean }
   /** obnova komponent z dílů záložek (asm-refresh.ts, bod 22g): `metaOnly` = jen číslo, materiál a druh */
   | { k: "refresh"; comps: string[] | "all"; metaOnly: boolean }
+  /** N22-09: stejný díl ve více polohách – najít, `unify` = převést na jeden díl (w26vykres/same-parts.ts) */
+  | { k: "sameParts"; unify: boolean }
   /** GUI-B09: svařenec / odvozený díl ze sestavy (cad/derived-part.ts) – nový díl v záložce; `refresh` = v odvozeném dílu převzít stav sestavy */
   | { k: "derive"; name?: string; join: "fuse" | "keep"; refresh?: boolean }
   | { k: "moldbase"; params: MoldBaseParams; name?: string }
@@ -158,11 +160,12 @@ const SUB: [AsmSub, Set<string>][] = [
   ["spring", W("pružina", "pružinu", "spring", "feder")],
   ["springs", W("pružiny", "springs", "federn")],
   ["refresh", W("obnovit", "aktualizovat", "refresh", "update", "aktualisieren")],
+  ["same", W("stejné", "stejny", "stejný", "shodné", "same", "identical", "gleiche", "identische")],
   ["derive", W("odvozený", "odvozeny", "odvodit", "svařenec", "svarenec", "derived", "derive", "weldment", "abgeleitet", "ableiten", "schweißgruppe", "schweissgruppe")],
   ["weld", W("svar", "weld", "naht", "schweißnaht", "schweissnaht")],
   ["welds", W("svary", "welds", "nähte", "naehte", "schweißnähte", "schweissnaehte")],
 ];
-type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "weld" | "welds";
+type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
 /** sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit (GUI-B09) */
 const DERIVE = {
   part: W("díl", "dil", "part", "teil"),
@@ -170,6 +173,8 @@ const DERIVE = {
   fuse: W("sloučit", "sloučené", "jedno", "fuse", "merged", "single", "vereinigen", "verschmelzen"),
   refresh: W("obnovit", "aktualizovat", "refresh", "update", "aktualisieren"),
 };
+/** sestava stejné díly [sjednotit] (N22-09) */
+const SAME = { parts: W("díly", "díl", "parts", "part", "teile", "teil"), unify: W("sjednotit", "spojit", "unify", "link", "vereinheitlichen", "verknüpfen") };
 const ALL = W("vše", "všechny", "všechno", "all", "everything", "alle", "alles");
 /** sestava vazby přepočítat (resolve / neu berechnen) */
 const RESOLVE = W("přepočítat", "přepočti", "vyřešit", "resolve", "solve", "recompute", "neuberechnen", "berechnen", "aktualisieren");
@@ -634,6 +639,13 @@ function parseAssembly(c: Cur): AsmCmd {
       }
       if (!all && !comps.length) throw new Error(tr("chybí název komponenty: sestava obnovit \"Deska A\" | vše [údaje]"));
       return { k: "refresh", comps: all ? "all" : comps, metaOnly };
+    }
+    case "same": {
+      const take = (w: Set<string>) => !c.done && w.has(c.word()) && !!++c.i;
+      take(SAME.parts);
+      const unify = take(SAME.unify);
+      if (!c.done) throw new Error(tr("sestava stejné díly: neznámé slovo „{0}“ – platí: sestava stejné díly [sjednotit]", c.word()));
+      return { k: "sameParts", unify };
     }
     case "derive": {
       // sestava odvozený díl [jako "Svařenec"] [oddělené] · sestava odvozený obnovit (v odvozeném dílu)

@@ -60,8 +60,8 @@ const STOP_DE = new Set("der die den man wo zu es".split(" "));
 const SUFFIX = ["ovanim", "ovani", "ujici", "ovych", "ovymi", "atech", "etech", "acich", "ungen", "ings", "eni", "ani", "ost", "osti", "emu", "eho", "ych", "ymi", "imi", "ami", "ach", "ech", "ich", "ove", "ovy", "ova", "ovi", "ung", "ing", "ek", "ou", "em", "im", "ym", "om", "um", "en", "er", "es", "ed", "y", "a", "e", "i", "o", "u", "s", "n"].sort((a, b) => b.length - a.length);
 const VERB = ["ovat", "it", "et", "at"];
 
-/** slova, která by po odříznutí koncovky splynula s jiným (formát → „form“ = forma, mezi → „mez“ = limit) */
-const NO_STEM = new Set(["format", "prumet", "pocet", "vypocet", "soucet", "mezi"]);
+/** slova, která by po odříznutí koncovky splynula s jiným (formát → „form“ = forma, mezi → „mez“ = limit, režim → „řez“) */
+const NO_STEM = new Set(["format", "prumet", "pocet", "vypocet", "soucet", "mezi", "rezim"]);
 
 /** lehký kmen složeného slova (bez diakritiky): odřízne jednu koncovku, kmen má aspoň 3 znaky */
 export function stem(w: string): string {

@@ -44,6 +44,8 @@ export type OutCmd =
    * výkresů dokumentu a u sestavy i výkresy dílů uložené v komponentách (každý zdrojový díl jednou); bez listu aktivní list
    */
   | { kind: "drawing"; format: OutDrawingFormat; sheet?: number | string | "all" | "doc"; name?: string; deliver?: OutDelivery }
+  /** vlna 26 (N22-08): `výkres náhled kontrolní` – PDF sestavy „jen pro kontrolu“ se seznamem dílů bez výkresu (w26vykres/check-preview.ts) */
+  | { kind: "checkPreview"; name?: string; deliver?: OutDelivery }
   /** skica jako DXF (bez názvu otevřená, jinak poslední skica) */
   | { kind: "sketch"; sketch?: string; name?: string; deliver?: OutDelivery }
   /**
@@ -116,6 +118,9 @@ const OR = W("nebo", "or", "oder");
 /** `výkres export pdf dokument` – všechny listy dokumentu i výkresy dílů z komponent sestavy */
 const DOC_SCOPE = W("dokument", "document");
 const BASE64 = W("base64", "b64");
+/** `výkres náhled kontrolní` */
+const PREVIEW = W("náhled", "preview", "vorschau");
+const CONTROL = W("kontrolní", "kontrola", "check", "prüfung", "pruefung", "kontrolle");
 /** „bez kontroly“ u exportu STEP / BREP (dvě slova: NO + CHECK, nebo jedno NOCHECK) */
 const CHECK = W("kontroly", "kontrola", "ověření", "check", "verification", "prüfung", "pruefung", "kontrolle");
 /** `export step podsestava "X"` – jen jedna komponenta otevřené sestavy (vlna 26, B5) */
@@ -263,6 +268,14 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
     if (part !== undefined) cut(rest, 0, 2);
     const name = nameOf(rest);
     return { kind: "export", format: f as Export3dFormat, ...(name ? { name } : {}), ...(noCheck ? { check: false as const } : {}), ...(deliver ? { deliver } : {}), ...(part !== undefined ? { part } : {}) };
+  }
+
+  // výkres náhled kontrolní ["název"] (vlna 26, N22-08)
+  if (DRAWING.has(h) && PREVIEW.has(second) && !tq[2] && CONTROL.has(fold(t[2] ?? ""))) {
+    const rest = restOf(t, tq, 3);
+    const deliver = takeDelivery(rest);
+    const name = nameOf(rest);
+    return { kind: "checkPreview", ...(name ? { name } : {}), ...(deliver ? { deliver } : {}) };
   }
 
   if (DRAWING.has(h) && EXPORT.has(second)) {

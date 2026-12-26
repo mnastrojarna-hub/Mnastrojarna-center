@@ -161,14 +161,14 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
   let movedTxt = "";
   if (marked !== a && q && ctx.host.kernel.drawing) {
     const { sheetMeta, sheetOptions } = await import("../../drawing-agent");
-    const { movedText, relayoutEdited } = await import("../../w25drwm16/tol-relayout");
+    const { movedText, othersText, relayoutEdited } = await import("../../w25drwm16/tol-relayout");
     const s = drawings[sidx];
     const o = sheetOptions(s);
     const base = (await ctx.host.kernel.drawing(doc, sheetMeta(doc, s, sidx) as never, o as never)) as unknown as import("../../drawing").DrawingResult;
     const m = relayoutEdited(base, s.annotations, a.id, o);
-    if (m.moved) {
+    if (m.moved || m.others) {
       drawings[sidx] = { ...s, annotations: m.anns };
-      movedTxt = " · " + movedText(m.moved);
+      movedTxt = (m.moved ? " · " + movedText(m.moved) : "") + othersText(m.others);
     }
   }
   r.doc = withDimSource({ ...doc, drawings }, key, entry);

@@ -218,7 +218,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   // nejsou samostatné zaoblení „2× R“ (RES6-VD2-KAPSA: kóta šířky drážky jinak R nesplnila a Chytré kóty drážky neprošly)
   const slotArc = (c: GCyl) => !isFull(c) && hist.some((q) => !!q.arcEnds && eq(q.arcEnds.r, c.r) && Math.abs(Math.abs(dot(q.arcEnds.dir, c.dir)) - 1) < 1e-6 && q.arcEnds.centers.some((p) => axisDist(p, c.p, c.dir) < 0.01));
   for (const c of g.cyls) {
-    const covered = coaxialHole(holes, c.p, c.dir) || (c.ext && threads.some((t) => eq(t, 2 * c.r))) || slotArc(c);
+    // vlna 26: souosá s dírou je jen vnitřní plocha (zahloubení); vnější oblouk oka R15 nebo Ø nálitku kolem díry se kótuje
+    const covered = (!c.ext && coaxialHole(holes, c.p, c.dir)) || (c.ext && threads.some((t) => eq(t, 2 * c.r))) || slotArc(c);
     if (covered) continue;
     if (zones.length && inTeeth(c, isFull(c))) continue;
     if (!isFull(c) && !interrupted(c)) {
@@ -248,7 +249,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       .filter((c) => c.ext === e.ext && Math.abs(c.r - e.r) < 0.005 && !e.cyls.includes(c))
       .map((c) => ({
         face: c.face,
-        ...(coaxialHole(holes, c.p, c.dir) ? { why: "history" as const } : c.ext && threads.some((t) => eq(t, 2 * c.r)) ? { why: "thread" as const } : slotArc(c) ? { why: "slot" as const } : zones.length && inTeeth(c, isFull(c)) ? { why: "teeth" as const } : !isFull(c) && !interrupted(c) ? { why: "part" as const, deg: Math.round(((c.sweep ?? 0) * 180) / Math.PI) } : { why: "axis" as const }),
+        ...(!c.ext && coaxialHole(holes, c.p, c.dir) ? { why: "history" as const } : c.ext && threads.some((t) => eq(t, 2 * c.r)) ? { why: "thread" as const } : slotArc(c) ? { why: "slot" as const } : zones.length && inTeeth(c, isFull(c)) ? { why: "teeth" as const } : !isFull(c) && !interrupted(c) ? { why: "part" as const, deg: Math.round(((c.sweep ?? 0) * 180) / Math.PI) } : { why: "axis" as const }),
       }));
   for (const t of g.tori) {
     if (zones.length && inTeeth({ p: t.p, dir: t.dir, r: t.R, box: t.box }, false)) continue;
@@ -1144,6 +1145,8 @@ export function hostFrom(reqs: readonly DimReq[], g: PartGeom, bbox: [Vec3, Vec3
       .sort((a, b) => a.r - b.r)[0];
     if (!host) continue;
     const lo = host.p[k] - host.r;
-    if (lo > bbox[0][k] + 1e-6) q.from = lo;
+    // vlna 26 (V26-07): šikmá díra mimo osu – vzdálenost od osy dílu („12“), ne od površky („32“)
+    if (q.skew && Math.abs(q.value - env.p[k]) > 0.01) q.from = env.p[k];
+    else if (lo > bbox[0][k] + 1e-6) q.from = lo;
   }
 }

@@ -36,7 +36,18 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, 
     if (res.kind === "unsupported") throw new Error(res.message);
     if (res.kind === "assembly") return { doc: res.doc, file: step.name, note: res.note };
   }
-  const f = await host.inputs.read(name);
+  let f: Awaited<ReturnType<typeof host.inputs.read>>;
+  try {
+    f = await host.inputs.read(name);
+  } catch (e) {
+    if (!sh.maybeCode(name)) throw e;
+    // soubor toho jména není: kód odkazu složený jen z písmen
+    try {
+      return await shared(name, tr("sdílený odkaz"));
+    } catch (e2) {
+      throw sh.surelyCode(name) ? e2 : e;
+    }
+  }
   if (sh.IMAGE_RE.test(f.name) && sh.isImage(f.data)) return shared(await sh.linkFromImage(f.data, f.name), f.name);
   const ext = (/\.([^.]+)$/.exec(f.name)?.[1] ?? "").toLowerCase();
   const base = f.name.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "") || f.name;

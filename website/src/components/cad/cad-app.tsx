@@ -1,6 +1,6 @@
 "use client";
 
-import { sectionRule } from "@/cad/w26vykres/uncut";
+import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withDesignation } from "@/cad/material-designation";
 import { ShareOriginBadge } from "./share-origin-badge";
 import { ShareHandoverBadge } from "./share-handover-badge";
@@ -76,6 +76,7 @@ import { copyText } from "@/lib/clipboard";
 import { CAD_LINKS, cadReportHref } from "@/content/cad-links";
 import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
+import { asmMass } from "@/cad/w26vykres/asm-mass";
 import { MATERIALS, sheetMaterial, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
@@ -142,6 +143,7 @@ import { useSpringBetween } from "./springs/spring-between";
 import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
+import { sameParts } from "./w26-same-parts";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport, setBrowserJobLock } from "./auto-report-browser";
 import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2): zámek hlášení zakázky v GUI
@@ -172,6 +174,7 @@ import { appRuns, guardApi, motionSignalHold, outputGate, runsSnapshot, textRun 
 import { MEDIA_WAIT_S, mediaIntoRun, nextMotionMedia } from "./run-host"; // POH-media (vlna 24, kolo 4): soubor exportu snímků v protokolu běhu
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
+import { ActiveTabVisible } from "./active-tab-visible";
 import { ComputeStatus } from "./compute-status";
 import { exportRun, recordExportJob, type ExportRunDeps } from "./export-run";
 import { failedPhaseOf, failText, recordExportFailure } from "@/cad/export-failures";
@@ -2428,43 +2431,7 @@ export function CadApp() {
   // pozice (balónky) pro výkres sestavy: světové obalové kvádry komponent podle řádků kusovníku
   const balloonItems = useMemo(() => {
     if (!isAsm) return undefined;
-    const out: import("@/cad/drawing").BalloonItem[] = [];
-    const leafIdx = new Map(leaves.map((l, i) => [l, i] as const));
-    const grow = (bb: [Vec3, Vec3] | null, w: Vec3): [Vec3, Vec3] => {
-      if (!bb) return [[...w] as Vec3, [...w] as Vec3];
-      for (let k = 0; k < 3; k++) {
-        bb[0][k] = Math.min(bb[0][k], w[k]);
-        bb[1][k] = Math.max(bb[1][k], w[k]);
-      }
-      return bb;
-    };
-    // listy podle komponenty nejvyšší úrovně (dřív řádky × listy × includes – u velké sestavy stovky ms při každé dávce)
-    const byTop = new Map<string, typeof leaves>();
-    for (const l of leaves) {
-      if (l.hidden) continue;
-      const a = byTop.get(l.topId);
-      if (a) a.push(l);
-      else byTop.set(l.topId, [l]);
-    }
-    for (const r of bom) {
-      let bb: [Vec3, Vec3] | null = null;
-      // obálky jednotlivých výskytů – kotva odkazové čáry pozice na prvním (vlna 22, bod 17)
-      const per = new Map<string, [Vec3, Vec3]>();
-      const mine = [...new Set(r.ids)].flatMap((id) => byTop.get(id) ?? []).sort((a, b) => leafIdx.get(a)! - leafIdx.get(b)!);
-      for (const l of mine) {
-        const m = asmCache.current.get(l.key)?.metrics?.bbox;
-        if (!m) continue;
-        const pl = matrixToPlacement(l.matrix);
-        for (const x of [m[0][0], m[1][0]]) for (const y of [m[0][1], m[1][1]]) for (const z of [m[0][2], m[1][2]]) {
-          const w = transformPoint(pl, [x, y, z]);
-          bb = grow(bb, w);
-          per.set(l.topId, grow(per.get(l.topId) ?? null, w));
-        }
-      }
-      const boxes = r.ids.map((id) => per.get(id)).filter((b): b is [Vec3, Vec3] => !!b);
-      if (bb) out.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}), ...sectionRule(doc, r.ids) });
-    }
-    return out;
+    return balloonItemsOf(doc, bom, leaves, (k) => asmCache.current.get(k)?.metrics?.bbox);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAsm, bom, leaves, asmVer, doc.components]);
   // ---------- výběr entit, inspektor, měření ----------
@@ -4066,7 +4033,7 @@ export function CadApp() {
   // prvky, které se nepostavily = otevřený bod výstupu výkresu (R21, kolo 6 R4O1-17 – window.mncad.exportDrawing jako text)
   const failedNow = isAsm ? [] : (result?.status ?? []).filter((x) => !x.ok && !x.suppressed).map((x) => ({ name: doc.features.find((f) => f.id === x.id)?.name ?? x.id, error: x.error ?? "" }));
   const openNow = isAsm ? [] : featureOpenPoints(doc, result?.status); // kolo 17 (S17-11): svar bez opory = otevřený bod výkresu
-  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined, ...(result?.metrics && !densityConfirmed(doc) ? { massAssumedKg: massKg(result.metrics.volume, mat.density) } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
+  drawEnvRef.current = isAsm ? { ...asmMass(doc, bom), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined, ...(result?.metrics && !densityConfirmed(doc) ? { massAssumedKg: massKg(result.metrics.volume, mat.density) } : {}), ...(failedNow.length ? { failed: failedNow } : {}), ...(openNow.length ? { open: openNow } : {}) };
   // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mncad.exportDrawing / drawingStatus jako výkres v okně
   if (isAsm) drawEnvRef.current.weldClearance = (req) => cad.clearance(req);
   const m = result?.metrics;
@@ -4379,7 +4346,7 @@ export function CadApp() {
       },
       { label: tr("Formy"), items: [{ id: "mold", label: tr("Rám formy"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true), hint: tr("kompletní rám vstřikovací formy") }] },
       // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce (táž cesta jako text `sestava odvozený díl`)
-      { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "derive" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }] },
+      { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "derive" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }, { id: "sameParts", label: tr("Stejné díly"), icon: "sameParts" as CadIconName, tone: "create", disabled: (doc.components?.length ?? 0) < 2, why: tr("V sestavě nejsou aspoň dva díly."), onClick: () => void sameParts((t) => runAgentRef.current(t)).catch((e) => flash((e as Error).message)), hint: tr("tentýž díl ve více polohách převést na jeden díl a jeden výkres, zrcadlový hlásit zvlášť") }] },
       { label: tr("Svary"), items: [asmWeld.ribbonItem] },
       {
         label: tr("Vazby"),
@@ -4756,6 +4723,7 @@ export function CadApp() {
       <button type="button" title={tr("Nový díl v nové záložce")} aria-label={tr("Nová záložka")} onClick={newDoc} className="mb-1 grid h-6 w-6 shrink-0 place-items-center rounded text-[16px] leading-none text-white/60 hover:bg-white/10 hover:text-white">
         +
       </button>
+      <ActiveTabVisible watch={`${tabId}|${tabStrip.length}`} />
     </>
   );
 
@@ -5815,7 +5783,7 @@ export function CadApp() {
 
         {isDraftDoc(doc) && !drawingOpen && (
           <>
-            <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} onSquash={squashTo} />
+            <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} onSquash={squashTo} models={() => engineRef.current?.ws.listDocs().map((x) => x.doc) ?? []} />
             {sharedBanner("fixed bottom-36 z-40")}
           </>
         )}

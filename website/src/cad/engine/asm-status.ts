@@ -5,7 +5,7 @@
  * `ensureLeaves` postaví všechny listové díly sestavy dřív, než se z nich počítá stav, kusovník, kolize, kontrola nebo
  * souhrn – bez toho byl objem Σ neznámý (P2: Σ = NaN) podle toho, zda aplikace díly zrovna stihla načíst.
  */
-import { sectionRule } from "../w26vykres/uncut";
+import { balloonItemsOf } from "../w26vykres/asm-items";
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
 import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
@@ -16,6 +16,7 @@ import { entryClashes, statusPairs } from "../clash-report";
 import type { DrawingExtras } from "../drawing-agent";
 import type { MateStatus } from "../mates";
 import type { AsmComponent, BuildResult, CadDoc, Vec3 } from "../types";
+import { asmMass } from "../w26vykres/asm-mass";
 import { MATERIALS, massKg } from "@/lib/mesh-metrics";
 import { densityConfirmed } from "../material-designation";
 import { bomPartInfo, type BomPartInfo } from "../bom-model";
@@ -229,16 +230,8 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   const leaves = await ensureLeaves(ws, kernel, doc, o);
   const cache = ws.asm.cache;
   const bom = bomOf(doc, o.flat ?? true, (c) => partInfo(cache, c));
-  const balloons: import("../drawing").BalloonItem[] = [];
-  for (const r of bom) {
-    const bb = leavesBox(
-      cache,
-      leaves.filter((l) => r.ids.includes(l.topId) && !l.hidden),
-    );
-    // obálky jednotlivých výskytů (kotva odkazové čáry na prvním, ne ve středu obálky všech kusů – vlna 22, bod 17)
-    const boxes = r.ids.map((id) => leavesBox(cache, leaves.filter((l) => l.topId === id && !l.hidden))).filter((b): b is [Vec3, Vec3] => !!b);
-    if (bb) balloons.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}), ...sectionRule(doc, r.ids) });
-  }
+  // obálky jednotlivých výskytů, i dílů v podsestavách (vlna 26, N22-08 – w26vykres/asm-items.ts)
+  const balloons = balloonItemsOf(doc, bom, leaves, (k) => cache.get(k)?.metrics?.bbox);
   // starší kopie, jejíž díl v záložce výkres má: R22 ji nepočítá jako „bez výkresu“ (rada je sestava obnovit – vlna 22, bod 22g)
   // díl v záložce podle otisku kopie (sa – stejnojmenné díly, dvě soukolí „Pastorek m2 z20“)
   const partOf: PartLookup = (n, w) => ws.findPart(n, w);
@@ -248,7 +241,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
   const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];
   return {
-    massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0),
+    ...asmMass(doc, bom),
     bom: bom.map(bomItemOf),
     balloons,
     ...(partDrawings.length ? { partDrawings } : {}),

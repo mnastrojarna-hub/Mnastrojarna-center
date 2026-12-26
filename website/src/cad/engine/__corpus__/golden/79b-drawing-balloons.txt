@@ -40,9 +40,9 @@
 → výkres: A3, na šířku, pohledy přední, horní – výsledek po vyhodnocení listu níže
 → výkres: kusovník nad razítkem – výsledek po vyhodnocení listu níže
 → výkres: pozice komponent (balónky) – výsledek po vyhodnocení listu níže
-Pozice: 12 (přední 10, horní 2) · přiřazené ručně 0 · posunuté 0 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
-  přední: 2–8, 10–12
-  horní: 1, 9
+Pozice: 12 (přední 11, horní 1) · přiřazené ručně 0 · posunuté 0 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
+  přední: 1–8, 10–12
+  horní: 9
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 → pozice 1–4 → pohled horní – výsledek po vyhodnocení listu níže

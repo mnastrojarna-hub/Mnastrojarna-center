@@ -15,6 +15,7 @@ import { textBox } from "./drawing";
 import { segmentsCross } from "./drawing-balloons";
 import { annToSheet } from "./drawing";
 import { symbolsAsGeometry } from "./drawing-symbols";
+import { throughHole } from "./w26vykres/leader-hole";
 import type { DrawingAnnotation, Vec2 } from "./types";
 
 type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
@@ -55,6 +56,17 @@ function collinear(a: Seg, b: Seg): boolean {
   const hi = Math.min(L, Math.max(t(b[0]), t(b[1])));
   return hi - lo > 1;
 }
+
+/** kótovací čára délkové kóty na listu: poloha řady a rozsah podél ní (jen vodorovné / svislé) */
+function rowOf(base: Pick<DrawingResult, "views">, a: DrawingAnnotation): { k: 0 | 1; at: number; lo: number; hi: number } | null {
+  if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical") || (a as { ord?: boolean }).ord || !base.views.some((v) => v.key === a.view)) return null;
+  const k = a.kind === "horizontal" ? 1 : 0;
+  const A = annToSheet(base.views, a.view, a.a);
+  const B = annToSheet(base.views, a.view, a.b);
+  return { k, at: A[k] + a.offset, lo: Math.min(A[1 - k], B[1 - k]), hi: Math.max(A[1 - k], B[1 - k]) };
+}
+/** vlna 26: řady kót blíž než tolik splývají (rozestup řad je 7 mm; „40“ stála 1 mm od „60“) */
+const TIGHT = 5;
 
 /** obdélník pohledu na listu [x0, y0, x1, y1] */
 function viewRect(v: PlacedView): [number, number, number, number] {
@@ -201,6 +213,9 @@ function pose(base: Pick<DrawingResult, "views">, a: Movable): ClearMove["from"]
   return { offset: a.offset, ...(a.kind === "diameter" || a.kind === "radius" ? { ang: a.ang } : {}), ...("jog" in a && a.jog ? { jog: a.jog } : {}) };
 }
 
+/** přesun kóty / popisu mezi dvěma stavy pro hlášení */
+export const poseMove = (base: Pick<DrawingResult, "views">, a: Movable, b: DrawingAnnotation): ClearMove => ({ id: a.id, from: pose(base, a), to: pose(base, b as Movable) });
+
 /**
  * Kóty `ids` bez překryvů: u každé (v pořadí listu) se zkusí kandidáti polohy a vybere ten s nejmenším počtem překryvů textu
  * (pak čar přes texty a přes jiné kótovací čáry, pak nejblíž prvku). `guard(next)` = přesun nesmí zhoršit kontrolu listu
@@ -224,6 +239,7 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     // čáry poznámek (osy, značky středů), přes které by přesunutý text jinak padl
     const probe = new OverlapProbe({ polys: [...base.polys, ...agO.polys], texts: ctxTexts, balloons: base.balloons, tables: base.tables, frameRect: base.frameRect });
     const ctxDims: Seg[] = [...dimSegs(base.polys), ...dimSegs(agO.polys)];
+    const rows = others.flatMap((o) => rowOf(base, o) ?? []);
     const score = (c: Movable): [number, number, number] => {
       const g0 = annotationGeometry(base, [c]);
       const g = symbolsAsGeometry({ ...g0, texts: placeDevs(ctxTexts, g0) });
@@ -249,7 +265,9 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       let self = 0;
       const tb = t.filter((x) => x.s.trim()).map((x) => textBox(x));
       for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) if (tb[p][0] + 0.25 < tb[q][2] - 0.25 && tb[q][0] + 0.25 < tb[p][2] - 0.25 && tb[p][1] + 0.25 < tb[q][3] - 0.25 && tb[q][1] + 0.25 < tb[p][3] - 0.25) self++;
-      return [probe.textHits(t) + over + own + self, cross, spread(base, c)];
+      const row = rowOf(base, c);
+      const tight = row ? rows.filter((o) => o.k === row.k && Math.abs(o.at - row.at) > 0.8 && Math.abs(o.at - row.at) < TIGHT && Math.min(o.hi, row.hi) - Math.max(o.lo, row.lo) > 1).length : 0;
+      return [probe.textHits(t) + over + own + self + tight, cross, spread(base, c)];
     };
     const better = (x: [number, number, number], y: [number, number, number]) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2] - 1e-6;
     const now = score(a);
@@ -258,6 +276,12 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       .map((c) => ({ c, s: score(c) }))
       .filter((x) => x.s[0] < now[0])
       .sort((x, y) => (better(x.s, y.s) ? -1 : better(y.s, x.s) ? 1 : 0));
+    // vlna 26 (B6): odkaz popisu přes jinou díru jen tehdy, když bez něj překryv odstranit nejde
+    const view = a.type === "callout" ? base.views.find((x) => x.key === a.view) : undefined;
+    if (view) {
+      const bad = new Map(ranked.map((x) => [x, x.c.type === "callout" && throughHole(view, x.c)]));
+      ranked.sort((x, y) => Number(bad.get(x)) - Number(bad.get(y)));
+    }
     for (const { c } of ranked) {
       const next = anns.map((b, k) => (k === i ? c : b));
       if (guard && !guard(next)) continue;

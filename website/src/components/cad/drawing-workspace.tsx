@@ -52,7 +52,7 @@ import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
 import { AnnFitRev, FitsSection, useViewTools, ViewToolsOverlay, ViewToolsSection } from "./drawing-views-panel";
 import { useDrawingSelection } from "./drawing-select";
 import { NarrowExport, PanelOpenButton } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-02)
-import { movedText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
+import { movedText, othersText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
 import { sheetOverlaps } from "@/cad/drawing-overlaps";
 import { SheetAside } from "./bottom-sheet";
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
@@ -916,8 +916,10 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     const el = canvas.current;
     if (!el || !res) return;
     const { w, h } = res.sheet;
-    const z = Math.min((el.clientWidth - 48) / w, (el.clientHeight - 48) / h);
-    setViewTf({ z, x: (el.clientWidth - w * z) / 2, y: (el.clientHeight - h * z) / 2 });
+    // na telefonu leží nahoře stav listu a dole tlačítka „Panel listu“ a lupa – list se vejde mezi ně, ať nezakrývají razítko
+    const [top, bottom] = el.clientWidth < 640 ? [44, 60] : [24, 24];
+    const z = Math.min((el.clientWidth - 48) / w, (el.clientHeight - top - bottom) / h);
+    setViewTf({ z, x: (el.clientWidth - w * z) / 2, y: top + (el.clientHeight - top - bottom - h * z) / 2 });
   }, [res]);
   useLayoutEffect(() => {
     if (!res) return;
@@ -1562,6 +1564,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           {onRunText && (
             <DrawingAutoPanel
               run={onRunText}
+              assembly={doc.kind === "assembly"}
               ann={ann}
               generalRa={meta.roughness ?? ""}
               hasSheetEdits={ann.some((a) => !a.auto)}
@@ -1778,7 +1781,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                         // kolo 16 (drwm, GUI16-01): delší text (tolerance) se odsune bez překryvu – jako `výkres tolerance`
                         const r = relayoutEdited(res, ann.map((x) => (x.id === a.id ? next : x)), a.id, opts);
                         setAnn(r.anns);
-                        if (r.moved) flash(movedText(r.moved));
+                        if (r.moved || r.others) flash(((r.moved ? movedText(r.moved) : "") + othersText(r.others)).replace(/^ · /, ""));
                         markDirty();
                       }}
                     />
