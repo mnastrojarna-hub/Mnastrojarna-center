@@ -7,6 +7,7 @@
 import { tr } from "@/cad/i18n";
 import type { Feature } from "@/cad/types";
 import { cn } from "@/lib/cn";
+import { CadIcon } from "../cad-icons";
 import { Check, Info, Num, PickInfo, Seg } from "../props";
 import { RefField, RefListField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
@@ -16,20 +17,20 @@ type ChamferF = Extract<Feature, { type: "chamfer" }>;
 type FilletKind = NonNullable<FilletF["kind"]>;
 type ChamferKind = NonNullable<ChamferF["kind"]>;
 
-const FILLET_KINDS: { v: FilletKind; l: string }[] = [
-  { v: "constant", l: tr("Konstantní") },
-  { v: "asymmetric", l: tr("R1 → R2") },
-  { v: "variable", l: tr("Tabulka") },
-  { v: "faceFace", l: tr("Plocha–plocha") },
-  { v: "fullRound", l: tr("Plný") },
-  { v: "setback", l: tr("Setback") },
-  { v: "conic", l: tr("Eliptické / kuželosečkové") },
+const FILLET_KINDS: { v: FilletKind; l: string; icon: string }[] = [
+  { v: "constant", icon: "fillet", l: tr("Konstantní") },
+  { v: "asymmetric", icon: "adv-varfillet", l: tr("R1 → R2") },
+  { v: "variable", icon: "fil-table", l: tr("Tabulka") },
+  { v: "faceFace", icon: "surf-blend", l: tr("Plocha–plocha") },
+  { v: "fullRound", icon: "adv-fullround", l: tr("Plný") },
+  { v: "setback", icon: "filletSetback", l: tr("Setback") },
+  { v: "conic", icon: "filletConic", l: tr("Eliptické / kuželosečkové") },
 ];
-const CHAMFER_KINDS: { v: ChamferKind; l: string }[] = [
-  { v: "equal", l: tr("Stejné") },
-  { v: "twoDistances", l: tr("D1 × D2") },
-  { v: "distanceAngle", l: tr("D × úhel") },
-  { v: "vertex", l: tr("Vrchol") },
+const CHAMFER_KINDS: { v: ChamferKind; l: string; icon: string }[] = [
+  { v: "equal", icon: "chamfer", l: tr("Stejné") },
+  { v: "twoDistances", icon: "cha-two", l: tr("D1 × D2") },
+  { v: "distanceAngle", icon: "cha-angle", l: tr("D × úhel") },
+  { v: "vertex", icon: "cha-vertex", l: tr("Vrchol") },
 ];
 
 const without = (o: Record<string, number> | undefined, k: string) => (o ? Object.fromEntries(Object.entries(o).filter(([key]) => key !== k)) : o);
@@ -49,9 +50,10 @@ function KindChips({ value, onChange }: { value: FilletKind; onChange: (v: Fille
   return (
     <div>
       <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Druh zaoblení")}</p>
-      <div className="flex flex-wrap gap-0.5 rounded-lg bg-steel-100 p-0.5" data-fillet-kinds>
+      <div className="cad-volby cad-volby-grid" data-fillet-kinds>
         {FILLET_KINDS.map((o) => (
-          <button key={o.v} type="button" onClick={() => onChange(o.v)} className={cn("flex-auto rounded-md px-2 py-1.5 text-[12px] font-medium transition", value === o.v ? "bg-white text-ink-700 shadow-sm" : "text-ink-700/55 hover:text-ink-700")}>
+          <button key={o.v} type="button" aria-pressed={value === o.v} onClick={() => onChange(o.v)} className="cad-volba">
+            <CadIcon name={o.icon} className="h-9 w-9" />
             {o.l}
           </button>
         ))}

@@ -11,6 +11,8 @@ const camDir = (p) => p.locator('[data-gl-host]').first().getAttribute('data-cam
 const camUp = (p) => p.locator('[data-gl-host]').first().getAttribute('data-cam-up');
 const filter = (p) => p.locator('footer select').first().inputValue();
 const near = (a, b, t = 0.02) => a.split(',').every((x, i) => Math.abs(+x - b[i]) <= t);
+/** příkaz z dané karty pásu */
+const cmd = async (p, tab, id) => { await K.tab(p, tab); await K.ribbon(p, id); };
 const settle = (p) => p.waitForTimeout(700);
 const esc = async (p) => { await p.keyboard.press('Escape'); await p.waitForTimeout(250); };
 /** kolik je vybráno (stavový řádek) */
@@ -32,6 +34,35 @@ const spill = (p, sel) => p.evaluate((sel) => {
   return out;
 }, sel);
 const drag = async (p, a, b, key) => { if (key) await p.keyboard.down(key); await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await p.mouse.move(b[0], b[1], { steps: 4 }); await p.waitForTimeout(250); const label = await p.locator('[data-box-count]').first().innerText({ timeout: 1500 }).catch(() => ''); await p.mouse.up(); if (key) await p.keyboard.up(key); await p.waitForTimeout(500); return label; };
+const OKNA = '[data-command-window], [data-okno-panel], [data-modal-backdrop] [role=dialog], [role=dialog]';
+/** příkaz z kterékoli karty pásu */
+async function anywhere(p, id) {
+  const has = () => p.evaluate((i) => !!document.querySelector(`[data-ribbon] [data-tip-id="${i}"]`) || [...document.querySelectorAll('[data-ribbon] [data-variants]')].some((f) => (f.getAttribute('data-variant-ids') ?? '').split(' ').some((x) => x === i || x.endsWith('/' + i))), id);
+  if (!(await has())) for (const t of ['Tvorba', 'Plochy', 'Plech', 'Svařence', 'Sestava', 'Nástroje', 'Zobrazení']) { if (!(await p.getByRole('button', { name: t, exact: true }).count())) continue; await K.tab(p, t); if (await has()) break; }
+  await K.ribbon(p, id);
+}
+/** otevře postupně okna a v každém změří přetékání; na telefonu i velikost hlavních tlačítek */
+async function sweep(p, ids, tag) {
+  for (const id of ids) {
+    try {
+      await anywhere(p, id);
+      await p.locator(OKNA).first().waitFor({ timeout: 8000 });
+      await p.waitForTimeout(250);
+      const o = await spill(p, OKNA);
+      ok(!o.length, `${tag}: okno „${id}“ nepřetéká do šířky ${o.slice(0, 4).join(' | ')}`);
+      if (p.kind === 'tel') {
+        const small = await p.evaluate((sel) => [...document.querySelectorAll(sel)].flatMap((r) => [...r.querySelectorAll('.cad-okno-btn, .cad-okno-ok, .cad-okno-storno, .cad-volba, .cad-seg-btn')]).filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => `${b.textContent.trim() || b.title} ${Math.round(b.getBoundingClientRect().height)}`), OKNA);
+        ok(!small.length, `${tag}: okno „${id}“ má tlačítka aspoň 44 px ${small.join(' | ')}`);
+      }
+    } catch (e) { ok(false, `${tag}: okno „${id}“: ${String(e.message).split('\n')[0]}`); }
+    const x = p.locator('[role=dialog] [aria-label="Zavřít"]').first();
+    if (await x.isVisible().catch(() => false)) await x.click().catch(() => {});
+    await K.escAll(p);
+    for (let i = 0; i < 4; i++) { const c = p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').first(); if (!(await c.isVisible().catch(() => false))) break; await c.click(); await p.waitForTimeout(120); }
+  }
+}
+const PRIKAZY = ['box', 'cylinder', 'hole', 'fillet', 'chamfer', 'shell', 'draft', 'pattern', 'mirror', 'transform', 'rib', 'thread', 'text', 'offsetFace', 'deleteFace', 'thicken', 'split', 'splitBodies', 'copyBody', 'combine', 'datum', 'datumAxis', 'datumPoint', 'csys', 'extrude', 'sweep', 'loft', 'revolve', 'measure', 'section', 'mass', 'compare', 'techCond', 'dfm', 'moldtools'];
+const SESTAVA = ['clash', 'bom', 'motion', 'mass', 'measure', 'section', 'springBetween'];
 /** klik doprostřed viditelné oblasti kostky (stejné místo, na které by klikl člověk) */
 async function cube(p, dir) {
   const pt = await p.evaluate((d) => {
@@ -56,7 +87,7 @@ async function cube(p, dir) {
     await K.pressAt(p, 700, 880).catch(() => {});
 
     await step('pc-okno', p, async () => {
-      await K.ribbon(p, 'hole');
+      await cmd(p, 'Tvorba', 'hole');
       const w = await box(p, '[data-command-window]'), t = await box(p, 'aside'), c = await box(p, '[data-viewcube]'), cv = await canvas(p);
       ok(Math.abs(w.x - (t.x + t.width)) < 2, `okno stojí hned vedle stromu (strom končí ${Math.round(t.x + t.width)}, okno začíná ${Math.round(w.x)})`);
       ok(cv.x >= w.x + w.width - 2 && c.x > w.x + w.width, 'okno nezakrývá model ani kostku');
@@ -67,7 +98,7 @@ async function cube(p, dir) {
       ok(Math.abs(f.x - w.x - 330) < 6, `tažením za hlavičku se okno přesune (${Math.round(w.x)} → ${Math.round(f.x)})`);
       ok((await canvas(p)).width > cv.width + 200, 'uvolněné místo dostane model');
       await K.escAll(p);
-      await K.ribbon(p, 'fillet');
+      await cmd(p, 'Tvorba', 'fillet');
       const f2 = await box(p, '[data-command-window]');
       ok(Math.abs(f2.x - f.x) < 2 && Math.abs(f2.y - f.y) < 2, 'další příkaz se otevře na zapamatovaném místě');
       const g2 = await box(p, '[data-command-window] [data-sheet-grip]');
@@ -78,7 +109,7 @@ async function cube(p, dir) {
 
     await step('pc-okno-uzke', p, async () => {
       await p.setViewportSize({ width: 820, height: 900 }); await p.waitForTimeout(400);
-      await K.ribbon(p, 'box');
+      await cmd(p, 'Tvorba', 'box');
       const w = await box(p, '[data-command-window]'), c = await box(p, '[data-viewcube]');
       ok(w.x < 100 && w.x + w.width < c.x, `v úzkém okně je příkaz vlevo a kostku nezakrývá (${Math.round(w.x + w.width)} < ${Math.round(c.x)})`);
       await K.escAll(p);
@@ -120,7 +151,7 @@ async function cube(p, dir) {
 
     await step('pc-pole', p, async () => {
       const c = await canvas(p);
-      const all = [[c.x + 40, c.y + 200], [c.x + c.width - 40, c.y + c.height - 60]];
+      const all = [[c.x + 40, c.y + 150], [c.x + c.width - 40, c.y + c.height - 60]];
       const want = { all: 'face', feature: 'feature', face: 'face', edge: 'edge', vertex: 'vertex', body: 'body' };
       for (const [f, k] of Object.entries(want)) {
         await esc(p);
@@ -146,7 +177,7 @@ async function cube(p, dir) {
 
     await step('pc-filtr', p, async () => {
       ok((await filter(p)) === 'all', 'před měřením filtr Vše');
-      await K.ribbon(p, 'measure');
+      await cmd(p, 'Nástroje', 'measure');
       await p.locator('[data-filter-row]').getByRole('button', { name: 'Hrana', exact: true }).click();
       ok((await filter(p)) === 'edge', 'v měření se vybírají hrany');
       const h = await p.evaluate(() => { const c = document.querySelector('[data-gl-host] canvas').getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2]; });
@@ -154,22 +185,54 @@ async function cube(p, dir) {
       await p.screenshot({ path: `${S}06-mereni.png` });
       await esc(p);
       ok((await filter(p)) === 'all', 'po Esc se filtr vrátil na Vše');
-      await K.ribbon(p, 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Bod', exact: true }).click();
-      await K.ribbon(p, 'measure'); await p.waitForTimeout(300);
+      await cmd(p, 'Nástroje', 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Bod', exact: true }).click();
+      await cmd(p, 'Nástroje', 'measure'); await p.waitForTimeout(300);
       ok((await filter(p)) === 'all', 'po vypnutí měření tlačítkem taky');
       await p.locator('footer select').first().selectOption('face');
-      await K.ribbon(p, 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Hrana', exact: true }).click(); await esc(p);
+      await cmd(p, 'Nástroje', 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Hrana', exact: true }).click(); await esc(p);
       ok((await filter(p)) === 'face', 'filtr zvolený mimo měření po něm zůstane');
-      await K.ribbon(p, 'hole'); await p.locator('footer select').first().selectOption('vertex'); await K.escAll(p);
+      await cmd(p, 'Tvorba', 'hole'); await p.locator('footer select').first().selectOption('vertex'); await K.escAll(p);
       ok((await filter(p)) === 'face', 'stejně se vrací po každém jiném příkazu');
       // zámek
-      await K.ribbon(p, 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Hrana', exact: true }).click();
+      await cmd(p, 'Nástroje', 'measure'); await p.locator('[data-filter-row]').getByRole('button', { name: 'Hrana', exact: true }).click();
       await p.locator('[data-filter-row] [data-filter-lock]').click(); await esc(p);
       ok((await filter(p)) === 'edge' && (await p.locator('footer [data-filter-lock]').getAttribute('aria-pressed')) === 'true', 'zamčený filtr po měření zůstane a zámek je vidět dole');
       await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(800); await K.escAll(p);
       ok((await filter(p)) === 'edge', 'zámek si program pamatuje i po novém otevření');
       await p.locator('footer [data-filter-lock]').click();
     });
+    await step('pc-lista', p, async () => {
+      await K.escAll(p); await p.locator('[data-cube-home]').click(); await settle(p);
+      const v = await box(p, '[data-visbar]'), c = await canvas(p), q = await box(p, '[data-viewcube]');
+      ok(Math.abs(v.x + v.width / 2 - c.x - c.width / 2) < 14 && v.y - c.y < 12, 'lišta zobrazení je uprostřed nahoře nad modelem');
+      ok(v.x + v.width < q.x, 'lišta nezakrývá kostku');
+      const vis = (id) => p.locator(`[data-vis="${id}"]`);
+      const pickMenu = async (name) => { await p.locator('[data-cad-menu]').getByRole('button', { name }).first().click(); await K.idle(p); await p.waitForTimeout(250); };
+      await vis('color').click(); await pickMenu('Modrá');
+      ok((await K.doc(p)).color === '#4f81bd', 'bez výběru obarví celý díl');
+      await p.locator('footer select').first().selectOption('face');
+      const at = [c.x + c.width / 2 + 60, c.y + c.height / 2 + 10]; await K.pressAt(p, at[0], at[1]); await p.waitForTimeout(400);
+      await vis('color').click(); await pickMenu('Červená');
+      ok(Object.values((await K.doc(p)).faceColors ?? {}).includes('#e03930'), 'vybraná plocha dostane vlastní barvu');
+      await p.screenshot({ path: `${S}04-lista.png` });
+      await esc(p);
+      await vis('style').click(); await pickMenu('Drátový');
+      ok(/Drátový/.test(await vis('style').getAttribute('title')), 'styl zobrazení jde změnit z lišty');
+      await vis('style').click(); await pickMenu('Stínovaný s hranami');
+      for (const id of ['transparent', 'section', 'hide']) {
+        await vis(id).click(); await p.waitForTimeout(300);
+        ok((await vis(id).getAttribute('aria-pressed')) === 'true', `${id}: zapnuto je na liště vidět`);
+        await vis(id).click(); await p.waitForTimeout(300);
+        ok((await vis(id).getAttribute('aria-pressed')) === 'false', `${id}: druhým klikem zpět`);
+      }
+      await vis('filter').click(); await pickMenu('Hrana');
+      ok((await filter(p)) === 'edge', 'filtr na liště a dole je tentýž');
+      await vis('flip').click();
+      ok((await p.locator('[data-visbar]').getAttribute('data-visbar')) === 'closed', 'lišta jde sbalit');
+      await vis('flip').click();
+      await p.locator('footer select').first().selectOption('all');
+    });
+    await step('pc-okna', p, () => sweep(p, PRIKAZY, 'PC'));
     ok(p.errs.length === 0, `PC bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();
   }
@@ -188,7 +251,7 @@ async function cube(p, dir) {
         ok((await count(p)) > 0 && (await kinds(p)) === k, `sestava, filtr ${f}: vybráno ${await count(p)} (${await kinds(p)}), u rámečku „${label}“`);
       }
       await esc(p); await p.locator('footer select').first().selectOption('component');
-      await K.ribbon(p, 'measure');
+      await cmd(p, 'Nástroje', 'measure');
       ok((await filter(p)) === 'all', 'měření v sestavě začíná s filtrem Vše');
       await esc(p);
       ok((await filter(p)) === 'component', 'po měření je v sestavě zase Komponenta');
@@ -201,6 +264,7 @@ async function cube(p, dir) {
       ok(!o.length, `okno Komponenta nepřetéká do šířky ${o.join(' | ')}`);
       await p.screenshot({ path: `${S}02-komponenta.png` });
     });
+    await step('sestava-okna', p, async () => { await K.escAll(p); await sweep(p, SESTAVA, 'sestava'); });
     ok(p.errs.length === 0, `sestava bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();
   }
@@ -219,13 +283,23 @@ async function cube(p, dir) {
       await p.locator('[data-cube-home]').tap(); await settle(p);
     });
     await step('tel-okno', p, async () => {
-      await K.ribbon(p, 'hole');
+      await cmd(p, 'Tvorba', 'hole');
       const w = await box(p, '[data-command-window]'), c = await canvas(p);
       ok(w.x === 0 && w.width === 390 && w.y - c.y > 150, `na telefonu je okno spodní list a nad ním zbývá ${Math.round(w.y - c.y)} px modelu`);
       const o = await spill(p, '[data-command-window]'); ok(!o.length, `okno na telefonu nepřetéká do šířky ${o.join(' | ')}`);
       await p.screenshot({ path: `${S}tel-okno.png` });
       await K.escAll(p);
     });
+    await step('tel-lista', p, async () => {
+      ok((await p.locator('[data-visbar]').getAttribute('data-visbar')) === 'closed', 'na telefonu začíná lišta sbalená');
+      await p.locator('[data-vis="flip"]').tap(); await p.waitForTimeout(250);
+      const small = await p.evaluate(() => [...document.querySelectorAll('[data-visbar] button')].filter((b) => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).length);
+      const v = await box(p, '[data-visbar]'), q = await box(p, '[data-viewcube]');
+      ok(!small && v.x + v.width <= q.x, 'rozbalená má tlačítka aspoň 44 px a nezakrývá kostku');
+      await p.screenshot({ path: `${S}tel-lista.png` });
+      await p.locator('[data-vis="flip"]').tap();
+    });
+    await step('tel-okna', p, () => sweep(p, PRIKAZY, 'telefon'));
     ok(p.errs.length === 0, `telefon bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();
   }

@@ -6,6 +6,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { SheetAside } from "../bottom-sheet";
+import { tr } from "@/cad/i18n";
+import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
+import { CloseBtn } from "./win";
 
 type Pos = { x: number; y: number };
 const KEY = "mncad.w27.window";
@@ -29,7 +32,7 @@ function save(p: Pos | null) {
   }
 }
 
-export function CommandWindow({ onClose, className, children, ...rest }: { onClose: () => void; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
+export function CommandWindow({ onClose, className, children, over, ...rest }: { onClose: () => void; /** okno otevřené výběrem v modelu: leží nad kreslicí plochou, aby se obraz pod kurzorem neposunul */ over?: boolean; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
   const [pos, setPos] = useState<Pos | null>(null);
   const host = useRef<HTMLSpanElement>(null);
   const win = () => host.current?.nextElementSibling as HTMLElement | null;
@@ -92,6 +95,7 @@ export function CommandWindow({ onClose, className, children, ...rest }: { onClo
         onClose={onClose}
         {...rest}
         data-command-window={pos ? "free" : "home"}
+        data-over={over || undefined}
         style={pos ? ({ "--win-x": `${pos.x}px`, "--win-y": `${pos.y}px` } as React.CSSProperties) : undefined}
         onPointerDown={down}
         onDoubleClick={(e) => grip(e.target) && home()}
@@ -100,5 +104,40 @@ export function CommandWindow({ onClose, className, children, ...rest }: { onClo
         {children}
       </SheetAside>
     </>
+  );
+}
+
+/** Hlavička okna: velká ikona, název příkazu a pod ním jméno prvku (u příkazu jde přepsat). Za ni se okno přetahuje. */
+export function CommandHead({ icon, tone, title, name, onName, onClose, peek, onPeek, children }: { icon: CadIconName; tone: Tone; title: string; name?: string; onName?: (n: string) => void; onClose: () => void; /** telefon: sbalit a klepat v modelu */ peek?: boolean; onPeek?: () => void; children?: React.ReactNode }) {
+  const what = tr("Klepat v modelu (formulář se sbalí)");
+  return (
+    <div data-sheet-grip className="cad-okno-hlava max-sm:touch-none" title={tr("Tažením přesunout · dvojklik vrátí na místo")}>
+      <CadIcon name={icon} tone={tone} className="h-10 w-10 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="cad-okno-titul">{title}</p>
+        {name !== undefined &&
+          (onName ? (
+            <input className="cad-okno-jmeno" aria-label={tr("Název")} title={tr("Název v historii – kliknutím přepsat")} value={name} onChange={(e) => onName(e.target.value)} />
+          ) : (
+            <p className="cad-okno-jmeno truncate">{name}</p>
+          ))}
+      </div>
+      {peek !== undefined && (
+        <button type="button" data-form-peek aria-pressed={peek} title={what} aria-label={what} onClick={onPeek} className="cad-okno-btn sm:hidden">
+          <CadIcon name="pick-face" className="h-6 w-6" />
+        </button>
+      )}
+      {children}
+      <CloseBtn onClose={onClose} />
+    </div>
+  );
+}
+
+/** Jediné výrazné tlačítko okna. `small` = v hlavičce sbaleného listu na telefonu. */
+export function CommandOk({ onOk, missing, wait, small }: { onOk: () => void; missing: boolean; wait: boolean; small?: boolean }) {
+  return (
+    <button type="button" title={wait ? tr("OK přijato – čeká na výsledek výpočtu") : tr("OK (Enter)")} data-ok-wait={wait ? "1" : undefined} aria-disabled={missing || undefined} onClick={onOk} className={cn("cad-okno-ok", small ? "sm:hidden" : "flex-1", wait && "animate-pulse")}>
+      <CadIcon name="check" className="h-5 w-5" /> OK
+    </button>
   );
 }

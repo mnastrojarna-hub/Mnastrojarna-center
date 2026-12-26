@@ -19,6 +19,7 @@ import { CadIcon } from "./cad-icons";
 import { cn } from "@/lib/cn";
 import type { Extent, HoleEnd } from "@/cad/types";
 import { AxisField, DirectionField, ExtentField, PlaneDefField, RefField, RefListField, RefPickContext, StartField, ThinField } from "./ref-field";
+import { Hint, Info, PickedChips } from "./w27okna/parts";
 import "./forms/index";
 import { getFeatureForm } from "./forms/registry";
 import { HoleBottomField, TapDrillField, TappedHeadField, threadPatch } from "./forms/hole-fields";
@@ -40,9 +41,9 @@ const FIT_IDX = { fine: 0, medium: 1, coarse: 2 } as const;
 /** Sbalitelná sekce formuláře (pokročilé volby). */
 export function Details({ summary, children, open }: { summary: string; children: React.ReactNode; open?: boolean }) {
   return (
-    <details open={open} className="group rounded-lg border border-ink-700/10">
-      <summary className="cursor-pointer select-none px-3 py-2 text-[12px] font-medium text-ink-700/75 marker:text-ink-700/40 group-open:border-b group-open:border-ink-700/10">{summary}</summary>
-      <div className="space-y-3 p-3">{children}</div>
+    <details open={open} className="cad-oddil group">
+      <summary>{summary}</summary>
+      <div className="space-y-3 pb-3 pt-1">{children}</div>
     </details>
   );
 }
@@ -246,9 +247,10 @@ export function Num({
     <label className="block">
       <span className="mb-1 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-ink-700/55">
         {label}
-        {hint && <span className="normal-case tracking-normal text-ink-700/40">{hint}</span>}
+        <Hint text={hint} />
       </span>
       <span
+        data-num-box
         className={cn(
           "flex items-center rounded-lg border bg-white focus-within:ring-2",
           err ? "border-brand ring-brand/15" : shownExpr != null ? "border-sky-500/60 bg-sky-50 focus-within:border-sky-600 focus-within:ring-sky-500/15" : "border-ink-700/12 focus-within:border-brand focus-within:ring-brand/15",
@@ -349,20 +351,16 @@ export function ExactVec({ label, value, onChange, bind, length = true }: { labe
 }
 
 export function Seg<T extends string>({ label, value, options, onChange }: { label?: string; value: T; options: { v: T; l: string; icon?: string }[]; onChange: (v: T) => void }) {
+  const icon = (o: { v: T; icon?: string }) => o.icon ?? (label === tr("Operace") ? OP_ICON[o.v] : undefined);
+  const tiles = options.every(icon);
   return (
     <div>
       {label && <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>}
       {/* QA3-U40: víc než 4 volby (15 typů svaru) se zalamují do mřížky – dlouhý řádek odsouval celý formulář do strany */}
-      <div data-seg-grid={options.length > 4 ? "" : undefined} className={cn("rounded-lg bg-steel-100 p-0.5", options.length > 4 ? "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-0.5" : "flex")}>
+      <div data-seg-grid={options.length > 4 ? "" : undefined} className={tiles ? cn("cad-volby", options.length > 4 && "cad-volby-grid") : cn("cad-seg", options.length > 4 && "cad-seg-grid")}>
         {options.map((o) => (
-          <button
-            key={o.v}
-            type="button"
-            aria-pressed={value === o.v}
-            onClick={() => onChange(o.v)}
-            className={cn("flex-1 rounded-md px-2 py-1.5 text-[12px] font-medium transition", value === o.v ? "bg-white text-ink-700 shadow-sm" : "text-ink-700/55 hover:text-ink-700")}
-          >
-            {o.icon && <CadIcon name={o.icon} className="mx-auto h-10 w-10" />}
+          <button key={o.v} type="button" aria-pressed={value === o.v} onClick={() => onChange(o.v)} className={tiles ? "cad-volba" : "cad-seg-btn"}>
+            {tiles && <CadIcon name={icon(o)!} className="h-10 w-10" />}
             {o.l}
           </button>
         ))}
@@ -380,6 +378,8 @@ export function Check({ label, value, onChange }: { label: string; value: boolea
   );
 }
 
+/** obrázky operace s tělesem (OK27-02) */
+const OP_ICON: Record<string, string> = { add: "op-add", cut: "op-cut", intersect: "op-intersect", newbody: "op-new" };
 /** prvky bez geometrie – cílové těleso se u nich nevolí */
 const NO_GEOMETRY = new Set<string>(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
 const MODES: { v: BoolMode | "newbody"; l: string }[] = [
@@ -417,7 +417,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 export const selectCls = "w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px] outline-none focus:border-brand";
-export const Info = ({ children }: { children: React.ReactNode }) => <p className="rounded-lg bg-steel-100 p-3 text-[12px] leading-relaxed text-ink-700/70">{children}</p>;
+export { Info };
 
 // ---------- prvky ----------
 
@@ -479,9 +479,6 @@ export function FeatureProps({
 
   return (
     <div className="space-y-3.5">
-      <Field label={tr("Název")}>
-        <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={f.name} onChange={(e) => set({ name: e.target.value })} />
-      </Field>
       {bodyPick}
       {(() => {
         if (custom) return custom({ f, doc, set, b, sketches, toolFeatures, mode, pickHint });
@@ -943,11 +940,13 @@ export function PickInfo({
     if (peeking) setPeek?.(peekText);
   }, [peeking, peekText, setPeek]);
   return (
-    <div className="rounded-lg border border-dashed border-brand/40 bg-brand/5 p-3 text-[12px] text-ink-700" data-pick-info={list?.kind}>
+    <div className="cad-vyber" data-pick-info={list?.kind} data-empty={n ? undefined : "1"}>
       <p>
-        <strong>{n}</strong> {what} {tr("vybráno.")}{" "}{hint ?? tr("Klikáním v modelu přidáváte / odebíráte.")}
+        <strong>{n}</strong> {what} {tr("vybráno.")}{" "}
+        <span className="cad-tise">{hint ?? tr("Klikáním v modelu přidáváte / odebíráte.")}</span>
       </p>
-      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+      {list && n > 0 && !details && <PickedChips kind={list.kind} value={list.value} onChange={list.onChange} onMore={() => setDetails(true)} />}
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
         {list && (
           <button type="button" data-pick-list onClick={() => setOpen(true)} className="text-brand underline">
             {tr("Ze seznamu / pravidlem…")}

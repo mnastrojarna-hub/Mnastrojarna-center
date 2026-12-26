@@ -1,3 +1,4 @@
+import { freeSpot, type Box } from "./place";
 import { describe, expect, it } from "vitest";
 import { SIDES, cellsOf, cross, dirKey, faceOn, labelTurns, neg, rolledUp, sideOf, sidesIn, type V3 } from "./cube";
 import { choose, loadFilter, lock, onCommand, onDocKind, saveFilter, shownFilter, type FilterState } from "./filter-state";
@@ -61,5 +62,26 @@ describe("filtr výběru (OK27-06)", () => {
     expect(shownFilter(onDocKind(choose(s0, "edge", null), true))).toBe("component");
     expect(shownFilter(onDocKind(lock(choose(s0, "edge", null), true), true))).toBe("edge");
     expect(shownFilter(onDocKind(lock(choose(s0, "feature", null), true), true))).toBe("component");
+  });
+});
+
+describe("místo panelu", () => {
+  const area = { w: 1000, h: 600 };
+  const size = { w: 300, h: 200 };
+  const over = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  it("první panel vlevo nahoře, další nikdy přes sebe ani přes kostku", () => {
+    const taken: Box[] = [{ x: 840, y: 8, w: 156, h: 156 }];
+    for (let i = 0; i < 5; i++) {
+      const p = { ...freeSpot(area, size, taken), ...size };
+      expect(taken.some((t) => over(p, t))).toBe(false);
+      expect(p.x + p.w <= area.w && p.y + p.h <= area.h).toBe(true);
+      taken.push(p);
+    }
+    expect(taken[1]).toMatchObject({ x: 12, y: 12 });
+  });
+  it("není-li volno, zůstane hlavička v okně", () => {
+    const p = freeSpot({ w: 320, h: 200 }, { w: 300, h: 400 }, [{ x: 0, y: 0, w: 320, h: 200 }]);
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.y).toBeLessThanOrEqual(120);
   });
 });
