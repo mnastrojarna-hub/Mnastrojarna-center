@@ -1,7 +1,7 @@
 /**
  * Technické podmínky dílu (vlna 26, N19-19a): textový příkaz. Podmínka je očíslovaná položka dokumentu s vazbou na plochu,
  * prvek nebo operaci a se způsobem kontroly; výkres z podmínek kreslí tabulku a k plochám odkazy „TP n“.
- *  - `podmínka [F3 | F3, F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"]`
+ *  - `podmínka [F3 | F3 F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"]`
  *  - `podmínka 2 […] "text" …` nahradí podmínku č. 2 · `podmínka smazat 2 | vše` · `podmínky` výpis
  * EN `condition F3 "…" operation "…" place "…" check "…"`, DE `vorschrift F3 "…" arbeitsgang "…" ort "…" prüfung "…"`.
  */
@@ -24,7 +24,7 @@ const KEYS: [keyof Pick<Extract<TechCmd, { kind: "cond" }>, "operation" | "place
   ["check", W("kontrola", "check", "inspection", "prüfung", "pruefung")],
 ];
 
-export const techUsage = (): string => tr("podmínka [F3 | F3, F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky");
+export const techUsage = (): string => tr("podmínka [F3 | F3 F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky");
 
 type Tok = { s: string; q: boolean };
 function tokens(line: string): Tok[] {
@@ -75,7 +75,7 @@ export function parseTechLine(line: string): TechCmd | null {
 
 /** řádek AGENT_COMMANDS (agent.ts) */
 export const TECH_COMMAND = {
-  cmd: "podmínka [F3 | F3, F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky",
+  cmd: "podmínka [F3 | F3 F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky",
   en: "condition F3 \"No scratches\" operation \"grinding\" check \"visual\" / condition clear 2|all / conditions",
   de: "vorschrift F3 \"Ohne Riefen\" arbeitsgang \"Schleifen\" prüfung \"Sichtprüfung\" / vorschrift löschen 2|alle / vorschriften",
 };

@@ -5,23 +5,35 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
+import { evalNumText } from "@/cad/w25gui18/num-expr";
 import { techCommand } from "@/cad/w26vyroba/tech-parse";
 import { facesOf } from "@/cad/w26vyroba/tech-faces";
 import { techMarks, techPlace } from "@/cad/w26vyroba/tech-table";
 import type { CadDoc } from "@/cad/types";
 import { CadIcon } from "./cad-icons";
 import { reportGuiError } from "./gui-error-report";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { Btn } from "./ui";
 
 type Form = { n?: number; at: string; faces: string; text: string; operation: string; place: string; check: string };
 const EMPTY: Form = { at: "", faces: "", text: "", operation: "", place: "", check: "" };
 const INPUT = "min-h-8 w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px]";
 
-/** „3, 5“ i „F3 F5“ → čísla ploch; null = neplatný zápis */
-const facesIn = (t: string): number[] | null => {
-  const l = t.split(/[\s,;]+/).filter(Boolean);
-  return l.length && l.every((x) => /^F?[1-9]\d{0,5}$/i.test(x)) ? [...new Set(l.map((x) => Number(x.replace(/^F/i, "")) - 1))] : null;
+/** „3, 5“, „F3 F5“ i vzorec „2+3“ → čísla ploch; text = chyba zadání */
+const readFaces = (t: string): number[] | string => {
+  const out: number[] = [];
+  for (const part of t.split(/[,;]/).map((x) => x.trim()).filter(Boolean)) {
+    const words = part.split(/\s+/);
+    // mezera odděluje jen čísla ploch, ve vzorci („2 + 3“) zůstává
+    for (const w of words.every((x) => /^F?\d+$/i.test(x)) ? words : [part]) {
+      const v = evalNumText(w.replace(/^F(?=\d)/i, ""), getNumScope(), { integer: true, min: 1 });
+      if (!v.ok) return v.error;
+      if (!out.includes(v.value - 1)) out.push(v.value - 1);
+    }
+  }
+  return out.length ? out : tr("Zadejte číslo nebo vzorec (např. 15-5, 2*12,5, (40-2)/2).");
 };
+const facesIn = (t: string): number[] | null => ((l) => (typeof l === "string" ? null : l))(readFaces(t));
 
 const facesText = (l: readonly number[]) => l.map((i) => i + 1).join(", ");
 const NONE: readonly number[] = [];
@@ -79,6 +91,7 @@ export function TechPanel({ doc, run, sel = NONE }: { doc: CadDoc; run: (cmd: st
     setF({ n: i + 1, at: m.face ? "face" : (m.feature ?? ""), faces: facesOf(m).map((x) => x.face!.index + 1).join(", "), text: m.text ?? "", operation: m.operation ?? "", place: m.place ?? "", check: m.check ?? "" });
   };
   const items = asm ? (doc.components ?? []) : doc.features.filter((x) => !x.suppressed);
+  const facesErr = f?.at === "face" && f.faces.trim() ? ((l) => (typeof l === "string" ? l : null))(readFaces(f.faces)) : null;
   const okForm = !!f?.text.trim() && (f.at !== "face" || !!facesIn(f.faces));
   return (
     <div data-tech-panel data-tech-count={marks.length} className="space-y-2 text-[12px]">
@@ -116,7 +129,8 @@ export function TechPanel({ doc, run, sel = NONE }: { doc: CadDoc; run: (cmd: st
           {f.at === "face" && (
             <label className="block">
               <span className="text-[11px] text-[#5b6776]">{tr("Čísla ploch (vyberte je v modelu, nebo napište, např. 3, 5)")}</span>
-              <input data-tech-field="face" value={f.faces} onChange={(e) => set({ faces: e.target.value })} className={INPUT} />
+              <input data-tech-field="face" value={f.faces} aria-invalid={!!facesErr} onChange={(e) => set({ faces: e.target.value })} onBlur={() => ((l) => l && set({ faces: facesText(l) }))(facesIn(f.faces))} className={INPUT} />
+              {facesErr && <span role="alert" data-tech-face-error className="text-[11px] text-[#b91c1c]">{facesErr}</span>}
             </label>
           )}
           {([["operation", tr("Operace (nepovinné)"), tr("např. broušení")], ["place", tr("Upřesnění místa (nepovinné)"), tr("např. dosedací plochy")], ["check", tr("Kontrola (nepovinné)"), tr("např. CMM, protokol")]] as const).map(([k, l, p]) => (

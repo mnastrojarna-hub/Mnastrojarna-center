@@ -128,7 +128,9 @@ const STAMP = /origin=(native|undetermined) job=Z\S+ journal=[0-9a-f]{8}/;
       ok(faces.join() === '4,1,2', `${name} 02: podmínka drží tři plochy (${faces.map((x) => 'F' + (x + 1)).join(', ')})`);
       await hit(p, '[data-tech-edit="1"]', tap);
       ok((await p.locator('[data-tech-field="face"]').inputValue()) === '5, 2, 3', `${name} 02: úprava ukáže všechny plochy`);
-      await p.locator('[data-tech-field="face"]').fill('5, 3');
+      await p.locator('[data-tech-field="face"]').fill('5, 3+');
+      ok(await p.locator('[data-tech-face-error]').isVisible() && await p.locator('[data-tech-save]').isDisabled(), `${name} 02: chybný vzorec v čísle plochy hlásí chybu`);
+      await p.locator('[data-tech-field="face"]').fill('5, 2+1'); // vzorec jako v každém číselném poli
       await hit(p, '[data-tech-save]', tap);
       await p.waitForFunction(() => window.mncad.getDocument().functional.find((x) => x.kind === 'condition').also?.length === 1, null, { timeout: 15000 });
       // 03

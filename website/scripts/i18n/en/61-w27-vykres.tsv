@@ -12,4 +12,4 @@ obsah {0} se liší od výkresu	the {0} content differs from the drawing
 ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mncad	verify origin: format “{0}” – STEP, PDF, DXF, DWG, SVG, PNG and .mncad can be verified
 podmínka: nejvýš {0} ploch na jednu podmínku	condition: at most {0} faces per condition
 SVG nemá údaj, z jakého tisku vzniklo	the SVG does not say which print it came from
-podmínka [F3 | F3, F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"] · podmínka 2 "nový text" · podmínka smazat 2|vše · podmínky	condition [F3 | F3, F5 | "Hole 1"] "text" [operation "grinding"] [place "…"] [check "…"] · condition 2 "new text" · condition clear 2|all · conditions
+podmínka [F3 | F3 F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"] · podmínka 2 "nový text" · podmínka smazat 2|vše · podmínky	condition [F3 | F3 F5 | "Hole 1"] "text" [operation "grinding"] [place "…"] [check "…"] · condition 2 "new text" · condition clear 2|all · conditions

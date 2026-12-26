@@ -9381,7 +9381,7 @@ export const EN: Record<string, string> = {
  "Podložka velká": "Large washer",
  "Podmínka": "Condition",
  "podmínka „{0}“": "condition “{0}”",
- "podmínka [F3 | F3, F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky": "condition [F3 | F3, F5 | \"Hole 1\"] \"text\" [operation \"grinding\"] [place \"…\"] [check \"…\"] · condition 2 \"new text\" · condition clear 2|all · conditions",
+ "podmínka [F3 | F3 F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky": "condition [F3 | F3 F5 | \"Hole 1\"] \"text\" [operation \"grinding\"] [place \"…\"] [check \"…\"] · condition 2 \"new text\" · condition clear 2|all · conditions",
  "podmínka {0} neexistuje – podmínek je {1}": "condition {0} does not exist – there are {1} conditions",
  "podmínka fáze „{0}“ míří na vazbu, která ve skriptu není – fáze se zapíše bez podmínky": "the condition of phase “{0}” refers to a mate that is not in the script – the phase is written without a condition",
  "Podmínka je smazaná.": "The condition is saved.",
