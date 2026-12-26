@@ -565,10 +565,10 @@ export function drawUcs(ctx: CanvasRenderingContext2D, view: View) {
 /** značka uchopení (AutoCAD: čtverec konec, trojúhelník polovina, kruh střed, kosočtverec kvadrant, × průsečík…) */
 export function drawSnapMarker(ctx: CanvasRenderingContext2D, view: View, p: Vec2, kind: string, color = "#f5c518") {
   const [x, y] = dev(view, p);
-  const r = 6 * view.dpr;
+  const r = 8 * view.dpr;
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2 * view.dpr;
+  ctx.lineWidth = 2.5 * view.dpr;
   ctx.beginPath();
   switch (kind) {
     case "end":

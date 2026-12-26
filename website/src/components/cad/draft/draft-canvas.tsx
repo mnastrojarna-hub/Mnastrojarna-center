@@ -20,6 +20,7 @@ import { pickEntity, windowSelect } from "@/cad/draft/select";
 import { findSnap, orthoPoint, polarPoint, type SnapHit } from "@/cad/draft/snap";
 import { spatialIndex } from "@/cad/draft/spatial";
 import { extents } from "@/cad/draft/status";
+import { shopAngle, shopLen } from "@/cad/draft/w27vykres2d/measure";
 import { perfMark } from "@/cad/perf-log";
 import { boxMode, CLICK_PX, clickMode, HOLD_MS, HOLD_SLOP_PX, holdPhase, isCrossing, isDoubleClick, isDrag, rectFrom, type BoxMods, type ClickMode } from "@/cad/box-select-2d";
 import { boxLabel, drawBoxSelect } from "../box-select-2d-ui";
@@ -38,7 +39,12 @@ export type DraftCanvasHandle = {
   cursor: () => { p: Vec2 | null; dir: Vec2 | null };
   /** volba Okno / Křížení (o / k) ve výzvě výběru: další dva kliky (nebo tažení) zadají rohy; null = zrušit */
   windowMode: (kind: "window" | "crossing" | null) => void;
+  /** přiblížit / oddálit kolem středu plátna (tlačítka + a −) */
+  zoomBy: (k: number) => void;
+  /** režim myši a prstu: „pan“ = tažení posouvá, „zoom“ = další tažení (nebo klepnutí) přiblíží vybrané místo; null = běžný */
+  setNav: (m: DraftNav) => void;
 };
+export type DraftNav = "pan" | "zoom" | null;
 
 type Props = {
   model: DraftModel;
@@ -54,6 +60,8 @@ type Props = {
   onDblClick: (id: string | null) => void;
   underlay?: (ctx: CanvasRenderingContext2D, v: View) => void;
   overlay?: (ctx: CanvasRenderingContext2D, v: View) => void;
+  /** režim posunu / lupy se změnil (lupa se po použití sama vypne) */
+  onNav?: (m: DraftNav) => void;
   /** rozšíření (úchopy…): true = událost obsloužena, jádro ji přeskočí */
   onPointerHook?: (ev: { kind: "down" | "move" | "up"; world: Vec2; snapped: Vec2; screen: Vec2; button: number; shift: boolean; ctrl: boolean; alt?: boolean }) => boolean;
 };
@@ -76,7 +84,31 @@ export { SNAP_LABEL };
 
 const PICK = 5; // px – výběrový čtvereček
 const CLICK_PX_CTX = CLICK_PX; // px – pravý klik bez tažení = kontextová nabídka
-const APERTURE = 10; // px – okruh uchopení
+const APERTURE = 12; // px – okruh uchopení
+const TOUCH_APERTURE = 26; // px – prst míří hůř než myš
+const AIM_UP = 64; // px – zaměřovací kříž nad prstem při přesném zadání bodu podržením
+/** uchopení, která mají přednost před klepnutím na objekt (výzva „čára, kružnice nebo bod“) */
+const STRONG: ReadonlySet<SnapKind> = new Set<SnapKind>(["end", "int", "cen", "nod", "ins"]);
+
+/** štítek u kurzoru (uchopený bod, vzdálenost) – velikost v bodech stránky */
+function tag(g: CanvasRenderingContext2D, v: View, text: string, x: number, y: number, size: number, bg: string, fg: string) {
+  const k = v.dpr;
+  g.save();
+  g.font = `600 ${size * k}px Roboto, system-ui, sans-serif`;
+  const w = g.measureText(text).width + 14 * k;
+  const h = (size + 9) * k;
+  // u kraje plátna se štítek vejde dovnitř
+  const X = Math.min(x, v.w * k - w - 4 * k);
+  const Y = Math.max(4 * k, Math.min(y, v.h * k - h - 4 * k));
+  g.fillStyle = bg;
+  g.beginPath();
+  g.roundRect(X, Y, w, h, 5 * k);
+  g.fill();
+  g.fillStyle = fg;
+  g.textBaseline = "middle";
+  g.fillText(text, X + 7 * k, Y + h / 2 + 0.5 * k);
+  g.restore();
+}
 
 export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCanvas(props, ref) {
   const host = useRef<HTMLDivElement>(null);
@@ -108,6 +140,11 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     touches: new Map<number, Vec2>(),
     pinch: null as { d: number; scale: number; mid: Vec2; world: Vec2 } | null,
     downAt: null as { x: number; y: number; button: number; t: number } | null,
+    nav: null as DraftNav,
+    /** poslední vstup byl prst: větší okruh uchopení */
+    finger: false,
+    /** podržený prst u výzvy na bod: kříž je nad prstem, puštění bod potvrdí */
+    aim: false,
     raf: 0,
     rafOver: 0,
     lastMid: 0,
@@ -194,6 +231,20 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         /* neplatný náhled (nulová délka…) */
       }
     }
+    if (s.nav) {
+      // lupa: obdélník tažení; posun: jen ruka (kurzor stránky)
+      if (s.nav === "zoom" && s.cursor && s.downAt) {
+        const [x0, y0, x1, y1] = [s.downAt.x, s.downAt.y, s.cursor[0], s.cursor[1]].map((q) => q * v.dpr);
+        g.save();
+        g.strokeStyle = "#ffb020";
+        g.fillStyle = "rgba(255,176,32,0.14)";
+        g.lineWidth = 2 * v.dpr;
+        g.fillRect(x0, y0, x1 - x0, y1 - y0);
+        g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+        g.restore();
+      }
+      return;
+    }
     if (s.win) {
       const w = s.win;
       const crossing = w.force ? w.force === "crossing" : isCrossing(w.a, w.b);
@@ -243,30 +294,15 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       g.restore();
       if (s.snap) {
         drawSnapMarker(g, v, s.snap.p, s.snap.kind);
-        g.save();
-        g.font = `${11 * v.dpr}px sans-serif`;
-        const label = SNAP_LABEL[s.snap.kind];
-        const tw = g.measureText(label).width;
-        g.fillStyle = "rgba(17,24,39,0.85)";
-        g.fillRect(x + 12 * v.dpr, y + 10 * v.dpr, tw + 8 * v.dpr, 16 * v.dpr);
-        g.fillStyle = "#fde68a";
-        g.fillText(label, x + 16 * v.dpr, y + 22 * v.dpr);
-        g.restore();
+        tag(g, v, SNAP_LABEL[s.snap.kind], x + 14 * v.dpr, y + 10 * v.dpr, 13, "rgba(17,24,39,0.92)", "#fde68a");
       }
       // dynamické zadání: vzdálenost a úhel od základního bodu
       if (pt && p.prompt && "base" in p.prompt && p.prompt.base) {
         const bp = p.prompt.base;
         const d = dist(bp, pt);
         const a = ((Math.atan2(pt[1] - bp[1], pt[0] - bp[0]) * 180) / Math.PI + 360) % 360;
-        const txt = `${d.toFixed(Math.min(4, p.model.vars.prec))} < ${a.toFixed(Math.max(0, p.model.vars.aprec))}°`;
-        g.save();
-        g.font = `${11 * v.dpr}px sans-serif`;
-        const tw = g.measureText(txt).width;
-        g.fillStyle = p.prefs.dark ? "rgba(255,255,255,0.9)" : "rgba(17,24,39,0.85)";
-        g.fillRect(x + 12 * v.dpr, y - 28 * v.dpr, tw + 8 * v.dpr, 16 * v.dpr);
-        g.fillStyle = p.prefs.dark ? "#111827" : "#ffffff";
-        g.fillText(txt, x + 16 * v.dpr, y - 16 * v.dpr);
-        g.restore();
+        const txt = `${shopLen(d, p.model)}  ∠ ${shopAngle(a)}`;
+        tag(g, v, txt, x + 14 * v.dpr, y - 38 * v.dpr, 16, p.prefs.dark ? "rgba(255,255,255,0.95)" : "rgba(17,24,39,0.92)", p.prefs.dark ? "#111827" : "#ffffff");
       }
     }
   }, [accumulate, winIds]);
@@ -294,13 +330,16 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     if (!el) return;
     const resize = () => {
       const r = el.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = Math.max(1, r.width);
-      const h = Math.max(1, r.height);
+      // DD27-02: plné rozlišení displeje (telefony mají 3 i víc) a velikost plátna přesně v jeho bodech – nic se nezvětšuje
+      const dpr = Math.min(4, window.devicePixelRatio || 1);
+      const W = Math.max(1, Math.round(r.width * dpr));
+      const H = Math.max(1, Math.round(r.height * dpr));
+      const w = W / dpr;
+      const h = H / dpr;
       for (const c of [base.current, over.current]) {
         if (!c) continue;
-        c.width = Math.round(w * dpr);
-        c.height = Math.round(h * dpr);
+        if (c.width !== W) c.width = W;
+        if (c.height !== H) c.height = H;
         c.style.width = `${w}px`;
         c.style.height = `${h}px`;
       }
@@ -314,7 +353,22 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(el);
-    return () => ro.disconnect();
+    // jiná hustota bodů (přesun okna na druhý displej, lupa prohlížeče) velikost plátna měnit nemusí – hlídá se zvlášť
+    let mq: MediaQueryList | null = null;
+    const watch = () => {
+      mq?.removeEventListener("change", onDpr);
+      mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      mq.addEventListener("change", onDpr);
+    };
+    const onDpr = () => {
+      resize();
+      watch();
+    };
+    watch();
+    return () => {
+      ro.disconnect();
+      mq?.removeEventListener("change", onDpr);
+    };
   }, [drawBase, drawOver]);
 
   // změna modelu / výběru / nastavení → překreslit
@@ -328,10 +382,49 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     schedule("both");
   }, [schedule]);
 
+  const setNav = useCallback(
+    (m: DraftNav) => {
+      const s = st.current;
+      if (s.nav === m) return;
+      s.nav = m;
+      s.win = null;
+      s.press = null;
+      s.hover = null;
+      host.current?.setAttribute("data-nav", m ?? "");
+      pr.current.onNav?.(m);
+      schedule("over");
+    },
+    [schedule],
+  );
+  /** lupa oknem: obdélník z obrazovky na celé plátno (jen klepnutí = přiblížit místo 3×) */
+  const zoomRect = useCallback(
+    (a: Vec2, b: Vec2) => {
+      const v = view.current;
+      if (!v) return;
+      if (isDrag(a, b)) {
+        const [p, q] = [toWorld(v, a), toWorld(v, b)];
+        view.current = fitView({ x0: Math.min(p[0], q[0]), y0: Math.min(p[1], q[1]), x1: Math.max(p[0], q[0]), y1: Math.max(p[1], q[1]) }, v.w, v.h, v.dpr, 0.02);
+      } else {
+        const c = toWorld(v, a);
+        view.current = { ...v, cx: c[0], cy: c[1], scale: v.scale * 3 };
+      }
+      setNav(null);
+      schedule("both");
+    },
+    [schedule, setNav],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
       zoomExtents,
+      setNav,
+      zoomBy: (k) => {
+        const v = view.current;
+        if (!v) return;
+        view.current = { ...v, scale: Math.max(1e-9, Math.min(1e8, v.scale * k)) };
+        schedule("both");
+      },
       zoomWindow: (b) => {
         const v = view.current;
         if (!v) return;
@@ -359,10 +452,20 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         schedule("over");
       },
     }),
-    [zoomExtents, schedule],
+    [zoomExtents, schedule, setNav],
   );
 
   // ---------------------------------------------------------------- vstup
+  const aperture = () => (st.current.finger ? TOUCH_APERTURE : APERTURE);
+  const pickPx = () => (st.current.finger ? 3 * PICK : PICK);
+  /** objekt pod kurzorem u výzvy „objekt nebo bod“ (jen není-li poblíž výrazný bod) */
+  const pickAt = (scr: Vec2, snap: SnapHit | null): DraftEntity | null => {
+    const p = pr.current;
+    const v = view.current!;
+    if (p.prompt?.k !== "point" || !p.prompt.pick || snap) return null;
+    // hrana má o trochu větší okruh než ve výběru: kliká se „na čáru“, ne na obrazový bod
+    return pickEntity(p.model, idx(), toWorld(v, scr), (pickPx() + 3) / v.scale, p.prompt.pick);
+  };
   /** výsledný bod pro polohu kurzoru: uchopení → krok mřížky → ortho / polární */
   const resolvePoint = (scr: Vec2): { p: Vec2; snap: SnapHit | null } => {
     const v = view.current!;
@@ -371,7 +474,9 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const b = p.prompt && "base" in p.prompt ? (p.prompt.base ?? null) : null;
     const wantPoint = p.prompt && (p.prompt.k === "point" || p.prompt.k === "dist" || p.prompt.k === "angle");
     if (wantPoint && p.prefs.osnap) {
-      const hit = findSnap(p.model, idx(), raw, APERTURE / v.scale, new Set(p.prefs.osmodes), b);
+      // první kliknutí „na čáru, kružnici nebo bod“: uchopí se jen výrazné body, jinak platí celá čára
+      const modes = p.prompt?.k === "point" && p.prompt.pick && !b ? p.prefs.osmodes.filter((k) => STRONG.has(k)) : p.prefs.osmodes;
+      const hit = findSnap(p.model, idx(), raw, aperture() / v.scale, new Set(modes), b);
       if (hit) return { p: hit.p, snap: hit };
     }
     let q = raw;
@@ -395,6 +500,10 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const p = pr.current;
     const v = view.current!;
     const s = st.current;
+    if (p.prompt?.k === "point" && p.prompt.pick && p.list.length <= 200000) {
+      s.hover = pickAt(scr, s.snap)?.id ?? null;
+      return;
+    }
     const wantsPick = !p.prompt || p.prompt.k === "select" || p.prompt.k === "entity";
     if (!wantsPick || p.list.length > 200000) {
       s.hover = null;
@@ -438,6 +547,8 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     schedule("over");
     return true;
   };
+  const navRef = useRef(setNav);
+  navRef.current = setNav;
   const cancelWindowRef = useRef(cancelWindow);
   cancelWindowRef.current = cancelWindow;
 
@@ -445,6 +556,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const s = st.current;
     const scr = local(e);
     s.swallowUp = false;
+    s.finger = e.pointerType === "touch";
     if (e.pointerType === "touch") {
       s.touches.set(e.pointerId, scr);
       (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -456,6 +568,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         s.downAt = null;
         s.win = null;
         s.press = null;
+        s.aim = false;
         clearTimeout(s.hold);
         return;
       }
@@ -475,6 +588,16 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     }
     if (e.button !== 0) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    if (s.nav === "pan" && e.pointerType !== "touch") {
+      const v = view.current!;
+      s.pan = { x: scr[0], y: scr[1], cx: v.cx, cy: v.cy };
+      return;
+    }
+    if (s.nav === "zoom") {
+      s.cursor = scr;
+      schedule("over");
+      return;
+    }
     // poklepání do prázdna není druhý roh okna zadaného dvěma kliky: okno otevřené prvním klikem se zruší a stisk
     // dostane rozšíření (poklepání do výřezu rozvržení = modelový prostor); jinak se stisk spolkne (žádné nové okno)
     const win0 = s.win;
@@ -504,6 +627,16 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         const last = c.touches.get(e.pointerId);
         if (!c.downAt || c.pinch || c.touches.size !== 1 || !c.pan || !last) return;
         if (holdPhase(down, t, last, performance.now()) !== "hold") return;
+        if (p.prompt && (p.prompt.k === "point" || p.prompt.k === "dist" || p.prompt.k === "angle")) {
+          // přesné zadání bodu: kříž nad prstem, uchopení je vidět předem, puštění potvrdí
+          view.current = { ...view.current!, cx: c.pan.cx, cy: c.pan.cy };
+          c.pan = null;
+          c.aim = true;
+          aimAt(last);
+          if (typeof navigator !== "undefined") navigator.vibrate?.(15);
+          schedule("both");
+          return;
+        }
         if (p.prompt && p.prompt.k !== "select") return;
         // posun pohledu se zruší (prst stál), od místa stisku se táhne okno
         view.current = { ...view.current!, cx: c.pan.cx, cy: c.pan.cy };
@@ -516,6 +649,18 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       return;
     }
     press(scr, modsOf(e));
+  };
+
+  /** kříž nad prstem (podržení u výzvy na bod) */
+  const aimAt = (finger: Vec2) => {
+    const s = st.current;
+    const scr: Vec2 = [finger[0], finger[1] - AIM_UP];
+    s.cursor = scr;
+    const r = resolvePoint(scr);
+    s.world = r.p;
+    s.snap = r.snap;
+    updateHover(scr);
+    pr.current.onCursor(r.p);
   };
 
   /** rozšíření mimo příkaz (úchopy): „down“ obsloužené rozšířením → i „move“ a „up“ jdou jen jemu */
@@ -540,13 +685,16 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const pmt = p.prompt;
     if (pmt && (pmt.k === "point" || pmt.k === "dist" || pmt.k === "angle")) {
       const r = resolvePoint(scr);
-      p.onPoint(r.p);
+      const hit = pickAt(scr, r.snap);
+      if (hit) p.onEntity(hit.id, toWorld(v, scr));
+      else p.onPoint(r.p);
       return;
     }
     if (pmt?.k === "entity") {
       const w = toWorld(v, scr);
       // nevhodný objekt se také předá – pracovní plocha vysvětlí, proč nejde použít (U66), místo tichého nic
-      const hit = pickEntity(p.model, idx(), w, PICK / v.scale, pmt.filter) ?? (pmt.filter ? pickEntity(p.model, idx(), w, PICK / v.scale) : null);
+      const tol = pickPx() / v.scale;
+      const hit = pickEntity(p.model, idx(), w, tol, pmt.filter) ?? (pmt.filter ? pickEntity(p.model, idx(), w, tol) : null);
       if (hit) p.onEntity(hit.id, w);
       return;
     }
@@ -620,6 +768,16 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         return;
       }
     }
+    if (s.nav === "zoom") {
+      s.cursor = scr;
+      schedule("over");
+      return;
+    }
+    if (s.aim) {
+      aimAt(scr);
+      schedule("over");
+      return;
+    }
     if (s.pan) {
       const dx = scr[0] - s.pan.x;
       const dy = scr[1] - s.pan.y;
@@ -629,7 +787,9 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       schedule("both");
       return;
     }
+    s.finger = e.pointerType === "touch";
     s.cursor = scr;
+    if (s.nav === "pan") return schedule("over");
     const r = resolvePoint(scr);
     s.world = r.p;
     s.snap = r.snap;
@@ -656,6 +816,22 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
   const onPointerUp = (e: React.PointerEvent) => {
     const s = st.current;
     const scr = local(e);
+    if (s.nav === "zoom" && s.downAt && !s.pinch) {
+      clearTimeout(s.hold);
+      s.touches.delete(e.pointerId);
+      const d = s.downAt;
+      s.downAt = null;
+      if (e.type !== "pointercancel" && d.button === 0) zoomRect([d.x, d.y], scr);
+      return;
+    }
+    if (s.aim) {
+      s.aim = false;
+      s.touches.delete(e.pointerId);
+      s.downAt = null;
+      if (e.type !== "pointercancel") press([scr[0], scr[1] - AIM_UP], {});
+      schedule("over");
+      return;
+    }
     if (e.pointerType === "touch") {
       clearTimeout(s.hold);
       s.touches.delete(e.pointerId);
@@ -683,12 +859,18 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       s.pan = null;
       if (d && moved < HOLD_SLOP_PX && Date.now() - d.t < HOLD_MS + 100) {
         s.cursor = scr;
-        tap(scr);
+        const rp = resolvePoint(scr);
+        s.world = rp.p;
+        s.snap = rp.snap;
+        if (s.nav !== "pan") tap(scr);
+        // klepnuté místo i uchopený bod zůstanou vidět (prst je zakrýval)
+        schedule("over");
       }
       return;
     }
     if (s.pan) {
       s.pan = null;
+      s.downAt = null;
       return;
     }
     if (hooked.current) {
@@ -754,7 +936,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
    */
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && cancelWindowRef.current()) {
+      if (e.key === "Escape" && (st.current.nav ? (navRef.current(null), true) : cancelWindowRef.current())) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
@@ -779,7 +961,8 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     <div
       ref={host}
       data-draft-canvas
-      className="absolute inset-0 cursor-none touch-none select-none overflow-hidden"
+      data-nav=""
+      className="absolute inset-0 cursor-none touch-none select-none overflow-hidden data-[nav=pan]:cursor-grab data-[nav=pan]:active:cursor-grabbing data-[nav=zoom]:cursor-zoom-in"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

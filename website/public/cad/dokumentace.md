@@ -152,7 +152,7 @@ Desetinnou čárku i tečku berou všechna pole stejně (23,5 = 23.5). Souřadni
 | Data | Zakázka (začít, zadání, stav, deník), Předání (předat, předávací zpráva, blokovat); nastavení, paleta příkazů, úvodní obrazovka, otevřít / import, uložit, export (3D formáty i textový skript dokumentu), sestavy, ukázky. |
 | Skica | Objeví se při otevřené skice: uchopení, kreslení, úpravy, vazby, kóty a nástroje (kapitola 5). |
 
-2D výkres má vlastní pás karet (Kreslení, Úpravy, Hladiny, Poznámky, Bloky, Rozvržení, Výstup) a příkazový řádek – viz kapitola 14.
+2D výkres má vlastní pás karet (Výkres, Kreslení, Úpravy, Hladiny, Poznámky, Bloky, Rozvržení, Výstup) a příkazový řádek – viz kapitola 14.
 
 ### Zakázka a předání
 
@@ -892,7 +892,7 @@ Samostatný druh dokumentu 2D výkres: kreslíte v rovině jako v AutoCADu nebo 
 
 - Nový 2D výkres je na úvodní obrazovce a v nabídce Soubor. Výkres se otevře ve vlastní záložce (ikona lomené čáry), ukládá se jako projekt .mncad (Ctrl+S), má Zpět / Znovu (jeden příkaz = jeden krok) a jde sdílet odkazem.
 - Soubor DWG nebo DXF otevřený přes Ctrl+O, tlačítkem Otevřít nebo přetažením do okna se načte jako 2D výkres v nové záložce – s hladinami, bloky, kótami i rozvrženími. Velký soubor se čte na pozadí s průběhem a tlačítkem Zrušit.
-- Hláška po otevření vypíše počty entit, hladin, bloků a rozvržení a řekne, co se převedlo jinak nebo nepřevedlo. Je v ní i tlačítko Otevřít jako 3D skicu – pro případ, že jste z výkresu chtěli obrys pro 3D díl. Do už otevřené skici se DXF vkládá přes Skica → Nástroje → Import DXF….
+- Hláška po otevření řekne velikost výkresu a co se nenačetlo; počty entit, hladin, bloků a rozvržení a co se převedlo jinak, je pod Podrobnosti. Je v ní i tlačítko Otevřít jako 3D skicu – pro případ, že jste z výkresu chtěli obrys pro 3D díl. Do už otevřené skici se DXF vkládá přes Skica → Nástroje → Import DXF….
 - Vložit výkres (karta Výstup, skupina DWG / DXF) přidá obsah jiného DWG / DXF do otevřeného výkresu: chybějící hladiny, styly a bloky se doplní, jiné jednotky se převedou měřítkem a vložené objekty zůstanou vybrané, abyste je mohli hned posunout. Ctrl+Z vrátí celé vložení jedním krokem.
 
 ### Obrazovka 2D výkresu
@@ -901,12 +901,32 @@ Samostatný druh dokumentu 2D výkres: kreslíte v rovině jako v AutoCADu nebo 
 
 *2D výkres: pás karet, plátno s kótami, osami a šrafou, vpravo panel Hladiny, dole příkazový řádek a stavový řádek s přepínači MŘÍŽKA, KROK, ORTHO, POLÁRNÍ, UCHOP a TLOUŠŤKY.*
 
-- Pás karet má sedm karet: Kreslení (úsečka, křivka, kružnice, oblouk, obdélník, mnohoúhelník, elipsa, spline, přímka, polopřímka, bod, text, dotazy), Úpravy, Hladiny, Poznámky (texty, kóty, odkazy, šrafy, styly), Bloky, Rozvržení a Výstup (uložení, sdílení, DWG / DXF, tisk). Každé tlačítko má mikronávod (kapitola 3).
+- Pás karet má osm karet: Výkres (nejčastější práce pohromadě: zobrazit, změřit, kóty, kreslit, upravit, měřítko, vrstvy, výstup), Kreslení (úsečka, křivka, kružnice, oblouk, obdélník, mnohoúhelník, elipsa, spline, přímka, polopřímka, bod, text, dotazy), Úpravy, Hladiny, Poznámky (texty, kóty, odkazy, šrafy, styly), Bloky, Rozvržení a Výstup (uložení, sdílení, DWG / DXF, tisk). Každé tlačítko má mikronávod (kapitola 3).
 - Příkazový řádek dole: stačí začít psát kdekoli nad plátnem. Název příkazu lze napsat česky, anglicky, německy nebo zkratkou AutoCADu (L, C, PL, REC, TR…); při psaní se nabízí doplnění (Tab). Enter nebo mezerník potvrdí, Esc zruší, prázdný Enter zopakuje poslední příkaz, šipky nahoru / dolů vracejí předchozí zadání a F2 rozbalí historii. Volby příkazu ve výzvě (Uzavřít, Zpět, Průměr…) jdou napsat i kliknout.
 - Stavový řádek: přepínače MŘÍŽKA (F7), KROK (F9), ORTHO (F8), POLÁRNÍ (F10, přírůstek 5–90°), UCHOP (F3, s nabídkou režimů uchopení) a TLOUŠŤKY, tmavé / světlé pozadí, počet entit a výběru, jednotky. Vlevo jsou záložky Model a jednotlivá rozvržení.
 - Panely vpravo: Vlastnosti (hladina, barva, typ a tloušťka čáry, měřítko typu čáry, geometrie vybraných objektů – hodnoty se dají přepsat) a Hladiny; další panely otevírají karty Poznámky (styly), Bloky, Rozvržení (Stránka) a Výstup (Tisk, DWG / DXF).
 - Myš: kolečko přibližuje k místu pod kurzorem, tažení prostředním tlačítkem posouvá, poklepání prostředním tlačítkem zobrazí celý výkres. Klik vybere objekt, tažení zleva doprava vybere jen objekty celé uvnitř okna (modré), zprava doleva vše, čeho se okno dotkne (křížení, zelené čárkované); u okna se ukazuje počet objektů. Okno lze začít i na čáře, takže funguje i v hustém výkresu (tažení z úchopu vybrané entity dál úchop přesouvá). Bez klávesy výběr nahradí, Ctrl / Shift přidá (klik entitu přepne), Ctrl+Shift nebo Alt odebere, Ctrl+A vybere vše, Esc zruší jen rozpracované okno. Ve výzvě „Vyberte objekty“ (SMAZAT, POSUN, KOPIE…) se okna sčítají a volby Okno / Křížení (o / k) zadají rohy dvěma kliky; textem 2d vyber o 0,0 100,50. Pravé tlačítko otevře nabídku (Potvrdit, Zrušit, Opakovat poslední příkaz, Smazat, Vlastnosti, Zoom – rozsah). Na dotykovém displeji jeden prst posouvá, klepnutí kliká a dva prsty přibližují.
 - Úchopy: vybraný objekt ukáže úchopy. Tažením úchopu ho protáhnete (s uchopením a ORTHO); klik na úchop spustí úpravu úchopem, kde mezerník přepíná Protáhnout → Posun → Otočit → Měřítko → Zrcadlit.
+
+### Rychle s výkresem od zákazníka
+
+Otevřete DWG nebo DXF a zůstaňte na kartě Výkres. Každé tlačítko řekne nahoře nad výkresem, na co máte kliknout. Hotovo nebo Esc nástroj ukončí.
+
+| Potřebuji | Kliknu | Textem |
+| --- | --- | --- |
+| Prohlédnout výkres bez kolečka | vpravo dole +, −, celý výkres, lupa oknem, posun (na telefonu i dvěma prsty) | 2d zoom rozsah · 2d zoom okno 0,0 50,50 |
+| Zjistit rozměr nebo průměr | Změřit a čára, kružnice, nebo dva body. Druhá rovnoběžná čára ukáže rozteč, vedle jsou Úhel a Plocha | 2d změřit e3 · 2d změřit 0,0 120,0 · 2d změřit plocha 60,40 |
+| Okótovat | Kóta (nebo Udělat kótu přímo u změřené míry): čára, kružnice nebo dva body a pak místo pro číslo. Kótuje se dál, dokud nedáte Hotovo | 2d kóta e3 60,-15 |
+| Opravit měřítko, když kóty nesedí | Opravit měřítko, kóta nebo čára se známou mírou, napsat skutečnou míru, zkontrolovat náhled, Opravit | 2d opravit-měřítko e5 120 |
+| Opravit výkres stažený jen v jedné ose | totéž a v okně Jen X nebo Jen Y | 2d opravit-měřítko 0,0 60,0 jen-x 120 · 2d opravit-měřítko poměr 2 1 |
+| PDF, PNG, SVG | červené PDF vpravo nahoře, zkontrolovat náhled, Uložit | 2d navrhni-list · 2d tisk model pdf A4 na-šířku měřítko 1:2 mono |
+| DWG na DXF, DXF na DWG, starší verze | Soubor → Převést soubory, formát, verze, Převést, Uložit. Lze přidat víc souborů najednou | 2d ověřit-převod dwg R2010 · 2d export dwg verze R2010 |
+
+- Měřítko: míra se píše s čárkou, tečkou i jako výraz (4,72*25,4). Program pozná obvyklé příčiny (palce, centimetry, 1:2) a nabídne přesný násobek. Když čísla kót ve výkresu nesedí s čarami, nabídne opravu sám. Volba Jen čísla kót nechá čáry být a změní jen to, co kóty ukazují. Jen vybrané opraví jeden pohled nebo detail. Celá oprava je jeden krok Zpět.
+- Různě v ose X a Y: z kružnic a oblouků se stanou elipsy, pokud nebyly už stažené; okno to řekne před potvrzením. Když se tím stažené elipsy narovnají, vzniknou z nich zase kružnice.
+- Ručně psané kóty (číslo přepsané textem) výkres nehlídá. Okno je vypíše a na přání je vrátí na skutečnou míru.
+- PDF navrhne papír A4 až A0 a normalizované měřítko, do kterého se výkres vejde; podle nakresleného rámečku pozná i formát. Tisknout jde celý výkres, část vybraná dvěma rohy, nebo list uložený v DWG. Čáry i texty jsou vektorové.
+- Převod se kontroluje: hotový soubor se hned přečte zpět a porovnají se počty objektů, vrstvy, texty a rozměr výkresu. Co zvolený formát neunese (například R12 bez listů a elips), uvidíte před uložením. DWG zapisuje program ve verzích 2000 až 2018; R12 a R14 jen jako DXF.
 
 ### První výkres za pět minut
 

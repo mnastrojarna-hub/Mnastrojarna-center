@@ -1,0 +1,192 @@
+2018 a novější	2018 and newer
+Barvy	Colours
+Bod, který zůstane na místě	Point that stays in place
+Body jsou na stejném místě	The points are in the same place
+Celý výkres	Whole drawing
+Co opravit	What to fix
+DWG umíme zapsat pro AutoCAD 2000 až 2018 a novější. Kontroluje se zpětným čtením tady v programu. Když to příjemci nevadí, pošlete radši DXF.	DWG can be written for AutoCAD 2000 to 2018 and newer. It is checked by reading it back here in the program. If the recipient does not mind, send DXF instead.
+Dva body {0}	Two points {0}
+Délka křivky	Curve length
+Délka čáry	Line length
+Elipsa – delší průměr	Ellipse – longer diameter
+Elipsy se narovnaly na kružnice: {0}.	Ellipses straightened back to circles: {0}.
+Hotovo. Soubor najdete ve stažených.	Done. You will find the file in your downloads.
+Jen X	X only
+Jen Y	Y only
+Jen vybrané	Selected only
+Jen čísla kót	Dimension numbers only
+Jiná míra	Another size
+Klikněte dovnitř plochy, kterou chcete změřit	Click inside the area you want to measure
+Klikněte na druhý bod	Click the second point
+Klikněte na druhý bod nebo na čáru (změří kolmou vzdálenost)	Click the second point or a line (measures the perpendicular distance)
+Klikněte na kótu nebo čáru, u které znáte skutečnou míru, nebo na první ze dvou bodů	Click a dimension or a line whose real size you know, or the first of two points
+Klikněte na protější roh	Click the opposite corner
+Klikněte na čáru, kružnici nebo na první ze dvou bodů	Click a line, a circle or the first of two points
+Klikněte ve výkresu na kótu nebo čáru, u které znáte skutečnou míru. Nebo klikněte na dva body.	Click a dimension or a line in the drawing whose real size you know. Or click two points.
+Kolikrát zvětšit (osa X)	How many times larger (X axis)
+Kolmá vzdálenost	Perpendicular distance
+Konec (Esc)	End (Esc)
+Kružnice a oblouky se změnily na elipsy: {0}.	Circles and arcs turned into ellipses: {0}.
+Které osy	Which axes
+Kóta psaná ručně	Dimension typed by hand
+Kóta {0}	Dimension {0}
+Kóta – skutečná míra ve výkresu	Dimension – actual size in the drawing
+Kóty průměrů a poloměrů na elipsách zkontrolujte ručně: {0}.	Check diameter and radius dimensions on ellipses by hand: {0}.
+Kóty s ručně napsaným číslem, které nesouhlasí: {0}.	Dimensions with a typed number that does not match: {0}.
+Křivky a bloky rozdělené na jednotlivé čáry: {0}.	Polylines and blocks split into single lines: {0}.
+Lupa oknem	Zoom window
+Lupa: táhněte obdélník kolem místa	Magnifier: drag a rectangle around the place
+Lupa: táhněte obdélník kolem místa, které chcete zvětšit	Magnifier: drag a rectangle around the place you want to enlarge
+Míra ve skutečnosti nesouhlasí – opravit měřítko výkresu	The size does not match reality – fix the drawing scale
+Místo není uvnitř uzavřeného obrysu – klikněte dovnitř tvaru	The place is not inside a closed outline – click inside the shape
+Měřítko délek kóty (DIMLFAC), podle které se opravuje	Length factor (DIMLFAC) of the dimension used for the fix
+Měřítko na papíru	Scale on paper
+Měřítko opraveno	Scale fixed
+Měřítko se opravuje v modelu. Přepněte dole z listu na Model.	The scale is fixed in the model. Switch from the sheet to Model at the bottom.
+Na jaký soubor	To which file
+Na list se nevejde {0} objektů. Zvolte menší měřítko nebo větší papír.	{0} objects do not fit the sheet. Choose a smaller scale or a larger paper.
+Na listech zkontrolujte výřezy a kóty: osy X a Y se změnily různě.	Check viewports and dimensions on the sheets: the X and Y axes changed differently.
+Napište číslo, například 120 nebo 25,4	Type a number, for example 120 or 25.4
+Nejdřív ve výkresu něco vyberte	Select something in the drawing first
+Nejdřív vyberte objekty, kterých se měřítko týká	First select the objects the scale applies to
+Nenačetlo se: {0}	Not loaded: {0}
+Nesedí? Měřítko	Wrong? Scale
+Nešlo přepočítat, zůstalo beze změny: {0}.	Could not be rescaled, left unchanged: {0}.
+Oblast nemá plochu – vyberte dva protější rohy	The area is empty – pick two opposite corners
+Oblast pro PDF: klikněte na první roh	Area for PDF: click the first corner
+Obě stejně	Both equally
+Opravit měřítko	Fix scale
+Opravit podle čísel kót	Fix by dimension numbers
+Osa Y (Enter = stejně)	Y axis (Enter = the same)
+Otevřeno: {0}	Opened: {0}
+Otevřít DWG / DXF…	Open DWG / DXF…
+Otočení listu	Sheet orientation
+PDF výkresu {0}	PDF of drawing {0}
+Podle {0} kót: {1}	According to {0} dimensions: {1}
+Poloměr R{0}	Radius R{0}
+Poloměr oblouku	Arc radius
+Posun: táhněte výkresem	Pan: drag the drawing
+Použít přesně {0}×	Use exactly {0}×
+Pro verzi programu	For program version
+Průměr Ø{0}	Diameter Ø{0}
+Převod umí DWG a DXF	The conversion supports DWG and DXF
+Převádím…	Converting…
+Převést DWG / DXF	Convert DWG / DXF
+Převést na {0}	Convert to {0}
+Převést soubory DWG ↔ DXF…	Convert files DWG ↔ DXF…
+Převést výkres	Convert drawing
+Přidat další soubory DWG / DXF	Add more DWG / DXF files
+Připravuji…	Preparing…
+R12, staré stroje a CAM	R12, old machines and CAM
+Rozměr výkresu	Drawing size
+Rozteč rovnoběžných čar	Spacing of parallel lines
+Ručně psané kóty, které nesedí, přepsat na skutečnou míru	Replace typed dimensions that do not match with the real size
+Ručně přepsané kóty vrácené na skutečnou míru: {0}.	Typed dimensions returned to the real size: {0}.
+Skutečná míra v mm	Real size in mm
+Tahle míra je svislá, osu X podle ní opravit nejde. Vyberte vodorovnou.	This size is vertical, it cannot fix the X axis. Pick a horizontal one.
+Tahle míra je svislá. Pro osu X vyberte vodorovnou.	This size is vertical. For the X axis pick a horizontal one.
+Tahle míra je vodorovná, osu Y podle ní opravit nejde. Vyberte svislou.	This size is horizontal, it cannot fix the Y axis. Pick a vertical one.
+Tahle míra je vodorovná. Pro osu Y vyberte svislou.	This size is horizontal. For the Y axis pick a vertical one.
+Takovou délku změnou jedné osy získat nejde. Vyberte vodorovnou nebo svislou míru.	Such a length cannot be reached by changing one axis. Pick a horizontal or vertical size.
+Text kóty je přepsaný ručně, neřídí se výkresem.	The dimension text is typed by hand and does not follow the drawing.
+Texty a kóty uvnitř bloků se roztáhly s blokem. Rozložte je, pokud na nich záleží.	Texts and dimensions inside blocks were stretched with the block. Explode them if they matter.
+Teď ve výkresu	Now in the drawing
+Tohle formát neunese:	This format cannot hold:
+U tohoto objektu se délka určit nedá. Klikněte na kótu, čáru nebo kružnici.	The length of this object cannot be determined. Click a dimension, a line or a circle.
+Udělat kótu	Make a dimension
+Uloženo	Saved
+Uložit PDF, PNG nebo SVG…	Save PDF, PNG or SVG…
+Uložit jako DWG	Save as DWG
+Uložit jako DXF	Save as DXF
+Uložit výkres jako PDF s náhledem	Save the drawing as PDF with a preview
+Uložit vše ({0})	Save all ({0})
+Uložit {0}	Save {0}
+Ve výkresu je nakreslený rámeček {0}, list se mu přizpůsobil.	The drawing contains a {0} frame, the sheet was matched to it.
+Ve výkresu nic není	The drawing is empty
+Velikost písma a šipek kót je přizpůsobená výkresu (DIMSCALE {0}); změna: Kótovací styly	Dimension text and arrow size adapted to the drawing (DIMSCALE {0}); change: Dimension styles
+Vložit jiný výkres…	Insert another drawing…
+Vrstvy	Layers
+Vybrat oknem	Pick by window
+Výkres i kóty	Drawing and dimensions
+Výkresy	Drawings
+Z čísel kót se chybné měřítko poznat nedá. Klikněte na míru, kterou znáte.	A wrong scale cannot be recognised from the dimension numbers. Click a size you know.
+Zadejte skutečnou míru větší než nula	Enter a real size greater than zero
+Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí	Checked: {0} objects, {1} layers, sizes and texts match
+Změřit	Measure
+a dalších {0} kót	and {0} more dimensions
+celý obrys	whole outline
+chybí bloky: {0}	missing blocks: {0}
+chybí vrstvy: {0}	missing layers: {0}
+doplněk	supplement
+délka čáry	line length
+i víc souborů najednou	also several files at once
+jednotek	units
+ke středu	to the centre
+kratší průměr	shorter diameter
+kóta ukazuje	the dimension shows
+laser, CNC, CAM	laser, CNC, CAM
+list z výkresu	sheet from the drawing
+listy: z {0} zůstane {1}	sheets: {1} of {0} remain
+milimetry se četly jako palce	millimetres were read as inches
+měřítko musí být kladné číslo	the scale must be a positive number
+měřítko už sedí	the scale is already right
+nakresleno zmenšené {0}	drawn reduced {0}
+nakresleno zvětšené {0}	drawn enlarged {0}
+napsaný text	typed text
+navrhne papír, orientaci a normalizované měřítko, do kterého se výkres vejde	suggests the paper, orientation and standard scale the drawing fits into
+navrhni-list | navrhni-list A4	suggest-sheet | suggest-sheet A4
+nejlíp čitelné	easiest to read
+neznámá verze {0} – R12 (jen DXF), R2000, R2004, R2007, R2010, R2013, R2018	unknown version {0} – R12 (DXF only), R2000, R2004, R2007, R2010, R2013, R2018
+náhled, papír, měřítko	preview, paper, scale
+násobek {0}	factor {0}
+oblast-tisku 0,0 120,80	plot-area 0,0 120,80
+obvod	perimeter
+odečtené otvory	subtracted holes
+opravit-měřítko e5 120 | opravit-měřítko 0,0 10,0 jen-x 120 | opravit-měřítko poměr 25.4 | opravit-měřítko poměr 2 1 | opravit-měřítko samo	fixscale e5 120 | fixscale 0,0 10,0 only-x 120 | fixscale ratio 25.4 | fixscale ratio 2 1 | fixscale auto
+opraví měřítko výkresu podle známé míry, i zvlášť v ose X a Y; volby Poměr, Samo (podle čísel kót), Jen-X, Jen-Y, Jen-vybrané, Jen-kóty, Opravit-texty	fixes the drawing scale by a known size, also separately in X and Y; options Ratio, Auto (from dimension numbers), Only-X, Only-Y, Selected-only, Labels-only, Fix-texts
+osa X {0}×, osa Y {1}×	X axis {0}×, Y axis {1}×
+ověřit-převod dwg | ověřit-převod dwg R2010 | ověřit-převod dxf R12	checkexport dwg | checkexport dwg R2010 | checkexport dxf R12
+papír {0} × {1} mm	paper {0} × {1} mm
+podle míry, kterou znáte	by a size you know
+prevedene-vykresy	converted-drawings
+převádím…	converting…
+rozměr výkresu se liší: {0} → {1}	the drawing size differs: {0} → {1}
+spojnice konců	line between the ends
+tenhle objekt se změřit nedá	this object cannot be measured
+texty se liší: {0}	texts differ: {0}
+tisk, e-mail	print, e-mail
+vybere dvěma rohy část výkresu pro PDF a vypíše hotový příkaz tisku; v okně otevře náhled PDF	picks a part of the drawing for PDF by two corners and prints the finished print command; in the window it opens the PDF preview
+vybráno, změnit	selected, change
+výkres je v centimetrech, nebo nakreslený 1:10	the drawing is in centimetres, or drawn 1:10
+výkres je v metrech	the drawing is in metres
+výkres je v mikrometrech	the drawing is in micrometres
+výkres je v palcích	the drawing is in inches
+výkres je ve stopách	the drawing is in feet
+výkres {0} × {1} mm	drawing {0} × {1} mm
+ze zdroje se nenačetlo: {0}	not read from the source: {0}
+zkusí převod do DWG nebo DXF ve zvolené verzi, přečte výsledek zpět a vypíše, co by se změnilo (soubor neuloží)	tries the conversion to DWG or DXF in the chosen version, reads the result back and lists what would change (does not save the file)
+změřit e3 | změřit 0,0 120,0 | změřit úhel e1 e2 | změřit plocha 50,20	measuregeom e3 | measuregeom 0,0 120,0 | measuregeom angle e1 e2 | measuregeom area 50,20
+změří čáru, kružnici, oblouk, kótu, dva body, kolmou vzdálenost, rozteč čar, úhel nebo plochu	measures a line, circle, arc, dimension, two points, perpendicular distance, line spacing, angle or area
+{0} (otevřený)	{0} (open)
+{0} (vejde se na list)	{0} (fits the sheet)
+{0} stran, první {1} × {2} mm, měřítko {3}	{0} pages, the first {1} × {2} mm, scale {3}
+{0} × {1} {2}, objektů {3}	{0} × {1} {2}, objects {3}
+{0}: jaká je skutečná míra v mm?	{0}: what is the real size in mm?
+{0}: z {1} zůstane {2}, zbytek je rozložený	{0}: {2} of {1} remain, the rest is broken up
+{0}: {1} ks se uloží rozložené na čáry a texty	{0}: {1} pcs are saved broken into lines and texts
+Úhel mezi čarami	Angle between lines
+Úhel se měří mezi dvěma různými rovnými čarami	An angle is measured between two different straight lines
+Úhel: klikněte na druhou čáru	Angle: click the second line
+Úhel: klikněte na první čáru	Angle: click the first line
+úhel k předchozí čáře	angle to the previous line
+Černě	Black
+Čára {0}	Line {0}
+čára, kružnice nebo dva body	a line, a circle or two points
+čáry zůstanou	lines stay
+⚠ kóta {0}: napsáno {1}, ve výkresu {2}	⚠ dimension {0}: typed {1}, in the drawing {2}
+⚠ {0} {1}: rozdíly po zpětném načtení	⚠ {0} {1}: differences after reading back
+✓ Měřítko opraveno {0}×, objektů {1}	✓ Scale fixed {0}×, objects {1}
+✓ Měřítko opraveno: osa X {0}×, osa Y {1}×, objektů {2}	✓ Scale fixed: X axis {0}×, Y axis {1}×, objects {2}
+✓ list {0} {1}, měřítko {2}	✓ sheet {0} {1}, scale {2}
+✓ oblast vybrána, tisk: {0}	✓ area selected, print: {0}
+✓ {0} {1}: po zpětném načtení všechno souhlasí ({2} objektů, {3} vrstev)	✓ {0} {1}: everything matches after reading back ({2} objects, {3} layers)

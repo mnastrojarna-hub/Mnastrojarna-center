@@ -30,12 +30,21 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import { flushPending, registerFlush } from "../flush-barrier";
 import { ContextMenu, Ribbon, type RGroup, type RMenuEntry } from "../ribbon";
-import { DraftCanvas, SNAP_LABEL, type DraftCanvasHandle, type DraftPrefs } from "./draft-canvas";
+import { DraftCanvas, SNAP_LABEL, type DraftCanvasHandle, type DraftNav, type DraftPrefs } from "./draft-canvas";
 import { DraftCmdLine, type CmdLineHandle } from "./draft-cmdline";
 import { draftCoreRibbon } from "./draft-ribbon";
 import { LayerPanel, PropsPanel } from "./draft-panels";
 import { UI_EXTS } from "./ui-exts";
 import type { DraftRibbonTab, DraftUiApi } from "./ui-ext";
+import type { Measurement } from "@/cad/draft/w27vykres2d/measure";
+import type { ScaleRef } from "@/cad/draft/w27vykres2d/rescale";
+import { composeHome } from "./w27vykres2d/home-ribbon";
+import { ConvertWin } from "./w27vykres2d/convert-win";
+import { HintBar } from "./w27vykres2d/hint-bar";
+import { drawMeasured, MeasureCard, placeCard } from "./w27vykres2d/measure-card";
+import { PdfWin } from "./w27vykres2d/pdf-win";
+import { ScaleWin } from "./w27vykres2d/scale-win";
+import { ZoomBar } from "./w27vykres2d/zoom-bar";
 import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type Props = {
@@ -61,6 +70,7 @@ const serverPrefs = (): DraftPrefs => DEFAULT_DRAFT_PREFS;
 type HistLine = { text: string; kind?: "ok" | "err" | "cmd" | "info" };
 
 const TABS: [DraftRibbonTab, string][] = [
+  ["home", tr("Výkres")],
   ["draw", tr("Kreslení")],
   ["modify", tr("Úpravy")],
   ["layers", tr("Hladiny")],
@@ -75,8 +85,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const session = sessionFor(model0);
   const [, force] = useReducer((x: number) => x + 1, 0);
   useEffect(() => subscribe(force), []);
-  const [tab, setTab] = useState<DraftRibbonTab>("draw");
-  const [panel, setPanel] = useState<string | null>(() => (typeof window !== "undefined" && window.innerWidth >= 1024 ? "properties" : null));
+  const [tab, setTab] = useState<DraftRibbonTab>("home");
+  const [panel, setPanel] = useState<string | null>(null);
   const prefs = useSyncExternalStore(subscribeDraftPrefs, draftPrefs, serverPrefs);
   const setPrefs = (p: Partial<DraftPrefs>) => void setDraftPrefs(p);
   const [history, setHistory] = useState<HistLine[]>(() => [{ text: tr("2D výkres – napište příkaz (čára, kružnice, hladina…, zkratky L, C, PL…) nebo vyberte nástroj na pásu karet."), kind: "info" }]);
@@ -94,6 +104,17 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const [snapMenu, setSnapMenu] = useState<{ left: number; bottom: number } | null>(null);
   const [layerMenu, setLayerMenu] = useState(false);
   const coordsRef = useRef<HTMLSpanElement>(null);
+  // DD27: výsledek měření, okna (měřítko, PDF, převod), náhled opravy měřítka, režim posunu a lupy
+  const [measured, setMeasured] = useState<Measurement | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const [win, setWin] = useState<{ k: "scale"; ref: ScaleRef | null } | { k: "pdf"; window: [Vec2, Vec2] | null } | { k: "convert"; to?: "dxf" | "dwg" | "pdf" } | null>(null);
+  const [preview, setPreview] = useState<DraftModel | null>(null);
+  const [nav, setNavState] = useState<DraftNav>(null);
+  const [fileMenu, setFileMenu] = useState<{ x: number; y: number } | null>(null);
+  /** běží výběr oblasti PDF – okno PDF je na tu chvíli schované */
+  const picking = useRef(false);
+  /** tlačítko kóty: po umístění hned další, dokud uživatel neskončí (Esc, Hotovo) */
+  const repeat = useRef<string | null>(null);
   /** první bod vzdálenosti / úhlu bez základního bodu (dva kliky) */
   const twoClick = useRef<Vec2 | null>(null);
   const beditAnchor = useRef<CadDoc | null>(null);
@@ -171,6 +192,12 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           .catch((e) => log({ text: tr("✗ uložení „{0}“ selhalo: {1}", name, (e as Error)?.message ?? String(e)), kind: "err" })),
       pickFile: () => fileInput.current?.click(),
       docName: () => docRef.current.name,
+      measured: (m) => setMeasured(m),
+      scaleRef: (r) => setWin({ k: "scale", ref: r }),
+      plotArea: (w) => {
+        picking.current = false;
+        setWin({ k: "pdf", window: w });
+      },
     }),
     [onFlash, log],
   );
@@ -211,6 +238,15 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     twoClick.current = null;
     if (session.zoom) setTimeout(applyZoom, 0);
     setRunVer((v) => v + 1);
+    if (picking.current) {
+      // výběr oblasti zrušený: zpátky do okna PDF
+      picking.current = false;
+      setWin({ k: "pdf", window: null });
+    }
+    const again = repeat.current;
+    if (!again) return;
+    if (r.error || !res.created.length) repeat.current = null;
+    else setTimeout(() => repeat.current === again && !runRef.current && startCommand(again, [], true), 0);
   };
   const afterStep = () => {
     // jakýkoli přijatý vstup (i číslo z klávesnice) ruší rozpracovaný první bod dvojkliku vzdálenosti / úhlu (B69)
@@ -280,6 +316,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   };
 
   const cancelRun = () => {
+    repeat.current = null;
     const r = runRef.current;
     if (r && !r.done) {
       r.cancel();
@@ -330,9 +367,12 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   };
 
   /** spustí příkaz interaktivně (s volitelným zadáním předem) */
-  const startCommand = (name: string, pre: string[] = []) => {
+  const startCommand = (name: string, pre: string[] = [], again = false) => {
     cancelRun();
+    canvas.current?.setNav(null);
+    setMeasured(null);
     const def = findCommand(name);
+    if (again && def) repeat.current = def.id;
     if (!def) return log({ text: tr("✗ neznámý příkaz „{0}“", name), kind: "err" });
     session.lastCmd = def.id;
     pushHist(session, [cmdName(def), ...pre].join(" "));
@@ -368,6 +408,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   };
 
   const submit = (text: string) => {
+    // opakovaná kóta čeká na první objekt: napsaný příkaz ji ukončí, nebere se jako zadání
+    if (repeat.current && runRef.current && !runRef.current.done && !runRef.current.tx.dirty && findCommand(tokenize(text)[0] ?? "")) cancelRun();
     if (runRef.current && !runRef.current.done) return feedToken(text);
     const t = text.trim();
     if (!t) {
@@ -421,6 +463,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const r = runRef.current;
     if (!r || r.done) return;
     const pm = r.prompt;
+    if (pm?.k === "point" && !pm.pick) return onPoint(p);
     if (pm?.k === "entity" && pm.filter) {
       const e = r.tx.get(id);
       if (e && !pm.filter(e)) return log({ text: `✗ ${tr("{0} ({1}) tu nejde použít – {2}", id, kindOf(e)?.label() ?? e.type, pm.msg)}`, kind: "err" });
@@ -520,7 +563,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     doc,
     model,
     session,
-    command: startCommand,
+    command: (name, pre) => startCommand(name, pre, !pre?.length && /^DIM(LINEAR|ALIGNED|ANGULAR|RADIUS|DIAMETER|ARC|ORDINATE)?$/.test(findCommand(name)?.id ?? "")),
+    nav,
+    setNav: (n) => canvas.current?.setNav(n),
+    openWin: (w, to) => openWin(w, to),
     run: async (text) => {
       const lines = text.split(/\r?\n|;/).map((x) => x.trim()).filter(Boolean);
       const out: DraftCmdResult[] = [];
@@ -556,6 +602,39 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     download: hooks.download!,
     openDoc: onOpenDoc,
     redraw: () => canvas.current?.redraw(),
+  };
+
+  // ---------------------------------------------------------------- okna DD27
+  const closeWin = () => {
+    setPreview(null);
+    if (win?.k === "scale") cancelRun();
+    setWin(null);
+  };
+  const openWin = (w: "scale" | "pdf" | "convert", to?: "dxf" | "dwg" | "pdf") => {
+    cancelRun();
+    setMeasured(null);
+    setPreview(null);
+    if (w === "scale") {
+      setWin({ k: "scale", ref: null });
+      startCommand("SCALEFIX", ["_window"]);
+    } else {
+      flushPending("draft-file");
+      setWin(w === "pdf" ? { k: "pdf", window: null } : { k: "convert", to });
+    }
+  };
+  const pickPdfArea = () => {
+    setWin(null);
+    picking.current = true;
+    startCommand("PLOTAREA");
+  };
+  /** otevření míry z karty měření rovnou v okně měřítka */
+  const scaleFrom = (m: Measurement) => {
+    const id = m.ids[0];
+    setMeasured(null);
+    cancelRun();
+    setWin({ k: "scale", ref: null });
+    if (m.a && m.b && m.kind !== "dimension") startCommand("SCALEFIX", ["_window", `${m.a[0]},${m.a[1]}`, `${m.b[0]},${m.b[1]}`]);
+    else if (id) startCommand("SCALEFIX", ["_window", `${id}@${m.at[0]},${m.at[1]}`]);
   };
 
   // ---------------------------------------------------------------- pás karet
@@ -595,6 +674,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (!add) continue;
     for (const [k, v] of Object.entries(add) as [DraftRibbonTab, RGroup[]][]) groups[k] = [...groups[k], ...v];
   }
+  groups.home = composeHome(groups);
   const extPanels = Object.fromEntries(UI_EXTS.flatMap((e) => Object.entries(e.panels ?? {})));
 
   const ctxEntries = (): RMenuEntry[] => [
@@ -627,6 +707,20 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     }
   };
 
+  const fileEntries = (): RMenuEntry[] => [
+    { id: "io-open", label: tr("Otevřít DWG / DXF…"), icon: "dwgOpen" as CadIconName, kbd: "Ctrl+O", tipCtx: "draft", onClick: () => fileInput.current?.click() },
+    { id: "io-insert", label: tr("Vložit jiný výkres…"), icon: "dwgInsert" as CadIconName, tipCtx: "draft", onClick: () => groups.output.flatMap((g) => g.items).find((i) => i.id === "io-insert")?.onClick?.() },
+    { divider: true },
+    { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save" as CadIconName, kbd: "Ctrl+S", tipCtx: "draft", onClick: onSave },
+    { id: "file-dxf", label: tr("Uložit jako DXF"), icon: "fmt-dxf" as CadIconName, onClick: () => openWin("convert", "dxf") },
+    { id: "file-dwg", label: tr("Uložit jako DWG"), icon: "fmt-dwg" as CadIconName, onClick: () => openWin("convert", "dwg") },
+    { id: "pdf2d", label: tr("Uložit PDF, PNG nebo SVG…"), icon: "pdf2d" as CadIconName, tipCtx: "draft", onClick: () => openWin("pdf") },
+    { divider: true },
+    { id: "convert2d", label: tr("Převést soubory DWG ↔ DXF…"), icon: "convert2d" as CadIconName, tipCtx: "draft", onClick: () => openWin("convert") },
+    { id: "share", label: tr("Sdílet odkazem"), icon: "share" as CadIconName, tipCtx: "draft", onClick: onShare },
+  ];
+
+  const shownModel = preview ?? model;
   const curLayer = findLayer(model0, model0.vars.clayer);
   const dark = prefs.dark;
   const extStatus = UI_EXTS.map((e) => e.statusLeft?.(api)).filter(Boolean);
@@ -636,10 +730,12 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   return (
     <div data-draft-workspace className="fixed inset-x-0 bottom-0 top-[var(--cad-top,76px)] z-30 flex flex-col bg-[#e9edf1] text-[12.5px] text-[#1f2933]">
       {/* karty pásu */}
-      <div className="flex h-8 shrink-0 items-stretch gap-0.5 max-sm:h-11 overflow-x-auto overflow-y-hidden bg-[#dfe5eb] px-1 [scrollbar-width:none]">
-        <span className="mr-1 flex shrink-0 items-center gap-1 self-center rounded-sm bg-[#1f2933] px-2 py-1 text-[11px] font-semibold text-white">
-          <CadIcon name="drawing" className="h-3.5 w-3.5" /> 2D
-        </span>
+      <div className="flex h-8 shrink-0 items-stretch bg-[#dfe5eb] max-sm:h-11">
+      <div className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none]" data-draft-tabs>
+        <button type="button" data-draft-file-menu aria-haspopup="menu" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setFileMenu((v) => (v ? null : { x: r.left, y: r.bottom + 2 })); }} className="mr-1 flex shrink-0 items-center gap-1 self-stretch rounded-sm bg-[#1f2933] px-3 text-[13px] font-semibold text-white hover:bg-[#3a3738] max-sm:px-2.5">
+          {tr("Soubor")}
+          <CadIcon name="chevronDown" className="h-3 w-3" />
+        </button>
         {TABS.map(([t, l]) => (
           <button key={t} type="button" data-draft-tab={t} onClick={() => setTab(t)} className={cn("mt-auto shrink-0 whitespace-nowrap rounded-t-md border px-3.5 py-1 text-[12px] font-medium", tab === t ? "border-b-[#fbfcfd] border-x-[#d5dbe2] border-t-[#d5dbe2] bg-[#fbfcfd]" : "border-x-transparent border-t-transparent border-b-[#d5dbe2] text-[#4a5664] hover:bg-white/50")}>
             {l}
@@ -647,12 +743,16 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         ))}
         <div className="min-w-2 flex-1 border-b border-[#d5dbe2]" />
       </div>
+        <button type="button" data-draft-pdf onClick={() => openWin("pdf")} title={tr("Uložit výkres jako PDF s náhledem")} className="m-0.5 flex shrink-0 items-center gap-1.5 rounded-md bg-[#c92e26] px-4 text-[13px] font-bold text-white hover:bg-[#b3271f]">
+          PDF
+        </button>
+      </div>
       <Ribbon
         ctx="draft"
         families={`draft:${tab}`}
         groups={groups[tab].length ? groups[tab] : [{ label: tr("Připravuje se"), items: [{ id: "soon", label: tr("Nástroje této karty doplní další balík"), icon: "soon", disabled: true }] }]}
         right={
-          <div className="relative flex items-center gap-2 px-3">
+          <div className={cn("relative flex items-center gap-2 px-3", tab === "home" && "hidden")}>
             <button type="button" data-draft-layer-combo onClick={() => setLayerMenu((v) => !v)} className="flex max-w-[200px] items-center gap-1.5 rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12px] hover:bg-[#f3f6f9]" title={tr("Aktuální hladina")}>
               <span className="h-3 w-3 shrink-0 rounded-sm border border-black/25" style={{ background: displayHex(curLayer?.color ?? 7, false) }} />
               <span className="truncate font-medium">{model0.vars.clayer}</span>
@@ -682,10 +782,11 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         <main className="relative min-w-0 flex-1 overflow-hidden" data-draft-main>
           <DraftCanvas
             ref={canvas}
-            model={model}
-            list={list}
+            model={shownModel}
+            list={shownModel === model ? list : shownModel.entities}
             sel={session.sel}
             prompt={prompt}
+            onNav={setNavState}
             prefs={prefs}
             onPoint={onPoint}
             onEntity={onEntity}
@@ -702,16 +803,77 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
             }}
             onPointerHook={(ev) => UI_EXTS.some((x) => x.pointer?.(api, ev))}
             underlay={(g, v) => UI_EXTS.forEach((e) => e.underlay?.(g, api, v))}
-            overlay={(g, v) => UI_EXTS.forEach((e) => e.overlay?.(g, api, v))}
+            overlay={(g, v) => {
+              UI_EXTS.forEach((e) => e.overlay?.(g, api, v));
+              if (measured) {
+                drawMeasured(g, measured, v);
+                placeCard(card.current, measured, v);
+              }
+              if (win?.k === "scale" && win.ref && !preview) drawMeasured(g, win.ref, v);
+            }}
           />
-          <div className="pointer-events-none absolute right-2 top-2 flex gap-1">
-            <button type="button" className="pointer-events-auto rounded bg-black/40 px-2 py-1 text-[11px] text-white hover:bg-black/60" onClick={() => canvas.current?.zoomExtents()} title={tr("Zoom – rozsah (poklepání prostředním tlačítkem)")}>
-              <CadIcon name="fit" className="h-4 w-4" />
+          {!panel && (
+            <button type="button" data-draft-props onClick={() => setPanel("properties")} title={tr("Panel vlastností a hladin")} aria-label={tr("Panel vlastností a hladin")} className={cn("absolute right-3 top-3 z-[13] grid h-11 w-11 place-items-center rounded-xl border border-[#d3cfd0] bg-white shadow-lg hover:bg-[#f3f2f2]", (run || nav) && "max-sm:hidden")}>
+              <CadIcon name="props" className="h-7 w-7" />
             </button>
-            <button type="button" className="pointer-events-auto rounded bg-black/40 px-2 py-1 text-[11px] text-white hover:bg-black/60" onClick={() => setPanel(panel ? null : "properties")} title={tr("Panel vlastností a hladin")}>
-              <CadIcon name="table" className="h-4 w-4" />
-            </button>
-          </div>
+          )}
+          <HintBar
+            prompt={prompt}
+            title={run ? cmdName(run.def).replace(/-/g, " ") : null}
+            nav={nav}
+            win={!!win}
+            onKeyword={(id) => feedToken(`_${id}`)}
+            onEnter={() => feedToken("")}
+            onCancel={() => (nav ? canvas.current?.setNav(null) : win?.k === "scale" ? closeWin() : cancelRun())}
+          />
+          {measured && (
+            <MeasureCard
+              ref={card}
+              m={measured}
+              onClose={() => setMeasured(null)}
+              onDim={() => measured.dim && startCommand(measured.dim.cmd, measured.dim.pre)}
+              onScale={session.space === "model" && ["length", "distance", "diameter", "radius", "dimension"].includes(measured.kind) ? () => scaleFrom(measured) : null}
+            />
+          )}
+          <ZoomBar nav={nav} onNav={(n) => canvas.current?.setNav(n)} onZoom={(k) => canvas.current?.zoomBy(k)} onFit={() => canvas.current?.zoomExtents()} />
+          {win?.k === "scale" && (
+            <ScaleWin
+              model={model0}
+              refm={win.ref}
+              sel={session.sel}
+              onClose={closeWin}
+              onPick={() => openWin("scale")}
+              onPreview={(m) => {
+                setPreview(m);
+                setTimeout(() => canvas.current?.zoomExtents(), 0);
+              }}
+              onApply={(line) => {
+                cancelRun();
+                setPreview(null);
+                setWin(null);
+                void runLine(line).then((r) => {
+                  onFlash(r.ok ? (r.log.find((l) => l.startsWith("✓"))?.slice(2) ?? tr("Měřítko opraveno")) : (r.error ?? ""));
+                  setTimeout(() => canvas.current?.zoomExtents(), 0);
+                });
+              }}
+            />
+          )}
+          {win?.k === "pdf" && (
+            <PdfWin
+              key={win.window ? "w" : "m"}
+              model={model0}
+              name={doc.name}
+              current={space.startsWith("layout:") ? space.slice(7) : null}
+              window={win.window}
+              onWindow={pickPdfArea}
+              onClose={closeWin}
+              onRun={async (line) => {
+                const r = await runLine(line);
+                return { ok: r.ok, text: r.ok ? tr("Hotovo. Soubor najdete ve stažených.") : (r.error ?? "") };
+              }}
+            />
+          )}
+          {win?.k === "convert" && <ConvertWin key={win.to ?? "all"} model={model0} name={doc.name} start={win.to} onClose={closeWin} />}
         </main>
         {panel && (
           <aside className={cn("absolute inset-y-0 right-0 z-20 flex flex-col", panel === "layers" ? "w-[min(600px,96vw)]" : "w-[min(360px,92vw)]", " border-l border-[#d5dbe2] bg-white shadow-xl lg:static lg:shadow-none")} data-draft-panel={panel}>
@@ -805,6 +967,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           e.target.value = "";
         }}
       />
+      {fileMenu && <ContextMenu x={fileMenu.x} y={fileMenu.y} entries={fileEntries()} close={() => setFileMenu(null)} />}
       {ctxMenu && <ContextMenu x={ctxMenu.x} y={ctxMenu.y} entries={ctxEntries()} close={() => setCtxMenu(null)} />}
     </div>
   );

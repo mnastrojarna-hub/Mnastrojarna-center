@@ -12,7 +12,7 @@ import type { CadIconName } from "../cad-icons";
 import type { RGroup, RMenuEntry } from "../ribbon";
 
 /** karty pásu 2D výkresu */
-export type DraftRibbonTab = "draw" | "modify" | "layers" | "annotate" | "blocks" | "layout" | "output";
+export type DraftRibbonTab = "home" | "draw" | "modify" | "layers" | "annotate" | "blocks" | "layout" | "output";
 
 /** rozhraní pracovní plochy pro rozšíření */
 export type DraftUiApi = {
@@ -45,6 +45,11 @@ export type DraftUiApi = {
   models?: () => CadDoc[];
   /** zapíše dokument (ne jen model kresby) jako jeden krok historie */
   setDoc?: (d: CadDoc) => void;
+  /** tažení posouvá (pan) nebo přiblíží oknem (zoom) – tlačítka pohledu (DD27-03) */
+  nav?: "pan" | "zoom" | null;
+  setNav?: (n: "pan" | "zoom" | null) => void;
+  /** okna DD27: oprava měřítka, PDF, převod (`to` = rovnou na formát) */
+  openWin?: (w: "scale" | "pdf" | "convert", to?: "dxf" | "dwg" | "pdf") => void;
   /** překreslit plátno (po změně stavu rozšíření) */
   redraw: () => void;
 };

@@ -50,9 +50,9 @@ export async function loadTipPackage(lang: "cs" | "en" | "de", p: TipPackage): P
  * při prvním použití pásu 2D, nejsou v úvodním balíku aplikace.
  */
 const DRAFT: Record<"cs" | "en" | "de", (() => Promise<{ default: Record<string, unknown> }>)[]> = {
-  cs: [() => import("./draft-core.cs"), () => import("./draft-edit.cs"), () => import("./draft-annot.cs"), () => import("./draft-layout.cs"), () => import("./draft-io.cs")],
-  en: [() => import("./draft-core.en"), () => import("./draft-edit.en"), () => import("./draft-annot.en"), () => import("./draft-layout.en"), () => import("./draft-io.en")],
-  de: [() => import("./draft-core.de"), () => import("./draft-edit.de"), () => import("./draft-annot.de"), () => import("./draft-layout.de"), () => import("./draft-io.de")],
+  cs: [() => import("./draft-core.cs"), () => import("./draft-edit.cs"), () => import("./draft-annot.cs"), () => import("./draft-layout.cs"), () => import("./draft-io.cs"), () => import("./draft-domu.cs")],
+  en: [() => import("./draft-core.en"), () => import("./draft-edit.en"), () => import("./draft-annot.en"), () => import("./draft-layout.en"), () => import("./draft-io.en"), () => import("./draft-domu.en")],
+  de: [() => import("./draft-core.de"), () => import("./draft-edit.de"), () => import("./draft-annot.de"), () => import("./draft-layout.de"), () => import("./draft-io.de"), () => import("./draft-domu.de")],
 };
 export async function loadDraftTips(lang: "cs" | "en" | "de"): Promise<Record<string, MicroTip>> {
   const parts = await Promise.all(DRAFT[lang].map((f) => f()));

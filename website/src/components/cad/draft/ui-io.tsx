@@ -20,6 +20,7 @@ import { draftDocStatus } from "@/cad/draft/agent";
 import { emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { DRAFT_IMPORT_ACCEPT, DXF_VERSIONS, draftExport, draftImport, DraftImportCancelled, ioUiBridge, mergeNoteText, type DraftExportFormat, type DraftExportVersion, type DraftImportResult } from "@/cad/draft/io";
 import type { ImportNote } from "@/cad/draft/io/from-cad";
+import { extents } from "@/cad/draft/status";
 import { mergeDraftInto } from "@/cad/draft/io/merge";
 import type { DraftUnits } from "@/cad/draft/model";
 import { DraftTx } from "@/cad/draft/tx";
@@ -33,7 +34,8 @@ import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A1
 
 type Stage = "read" | "build" | "convert" | "show";
 type Job = { name: string; bytes: number; stage: Stage; f: number; t0: number; abort: () => void; mode: "open" | "merge" };
-type Done = { text: string; toSketch?: () => void; t: number };
+/** po otevření: hlavní věta (název, velikost), co chybí, podrobnosti pod rozbalením */
+type Done = { text: string; name: string; size?: string; missing?: string; toSketch?: () => void; t: number };
 type LastImport = { name: string; format: string; version: string; report: ImportNote; note: string; mode: "open" | "merge"; merge?: string; ms: number };
 type IoState = { job: Job | null; done: Done | null; last: LastImport | null };
 
@@ -122,18 +124,26 @@ function IoOverlay() {
   if (s.done && !s.job) {
     const d = s.done;
     return (
-      <div className={box} role="status" data-io-done>
-        <p className="max-h-32 overflow-auto leading-snug">{d.text}</p>
-        <div className="mt-2 flex justify-end gap-2">
-          {d.toSketch && (
-            <button type="button" data-io-to-sketch onClick={d.toSketch} className="rounded border border-[#cfd6de] px-2.5 py-1 font-medium hover:bg-[#eef2f6]">
-              {tr("Otevřít jako 3D skicu")}
-            </button>
-          )}
-          <button type="button" data-io-done-close onClick={() => setIo({ done: null })} className="rounded bg-brand px-3 py-1 font-semibold text-white">
-            {tr("OK")}
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+7.5rem)] left-3 z-[60] w-[min(360px,calc(100vw-5.75rem))] rounded-xl border border-[#d3cfd0] bg-white p-3 text-[13px] text-[#272425] shadow-[0_12px_32px_rgba(39,36,37,0.24)]" role="status" data-io-done>
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 leading-snug">
+            <b className="break-words text-[14px]">{tr("Otevřeno: {0}", d.name)}</b>
+            {d.size && <span className="block text-[#46434a]">{d.size}</span>}
+          </p>
+          <button type="button" data-io-done-close aria-label={tr("Zavřít")} onClick={() => setIo({ done: null })} className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-[#f3f2f2] max-sm:h-11 max-sm:w-11">
+            <CadIcon name="x" className="h-4 w-4" />
           </button>
         </div>
+        {d.missing && <p className="mt-1.5 rounded-lg bg-[#fff4e5] px-2 py-1.5 text-[12.5px] text-[#8a4b00]">{tr("Nenačetlo se: {0}", d.missing)}</p>}
+        <details className="mt-1 text-[12px] text-[#5a5859]">
+          <summary className="cursor-pointer py-1">{tr("Podrobnosti")}</summary>
+          <p className="max-h-28 overflow-auto leading-snug">{d.text}</p>
+        </details>
+        {d.toSketch && (
+          <button type="button" data-io-to-sketch onClick={d.toSketch} className="mt-1 min-h-[36px] rounded-lg border border-[#d3cfd0] px-3 text-[12.5px] font-medium hover:bg-[#f3f2f2] max-sm:min-h-[44px]">
+            {tr("Otevřít jako 3D skicu")}
+          </button>
+        )}
       </div>
     );
   }
@@ -192,10 +202,19 @@ export async function openDraftFile(file: File, deps: { openDoc: (d: CadDoc) => 
     const r = await runImport(file, "open");
     await showing(() => deps.openDoc(normalizeDraftDoc({ ...emptyDraftDoc(baseName(file.name)), draft: r.model })));
     const text = `${file.name}: ${r.note}`;
-    if (deps.asSketch) {
-      const to = deps.asSketch;
-      setIo({ done: { text, t: Date.now(), toSketch: () => (setIo({ done: null }), to(file)) } });
-    } else deps.flash(text);
+    const b = extents(r.model, r.model.entities);
+    const num = (v: number) => v.toLocaleString(cadLocale(), { maximumFractionDigits: 1 });
+    const to = deps.asSketch;
+    setIo({
+      done: {
+        text,
+        name: file.name,
+        size: b ? tr("{0} × {1} {2}, objektů {3}", num(b.x1 - b.x0), num(b.y1 - b.y0), r.model.vars.units === "unitless" ? tr("jednotek") : UNITS[r.model.vars.units].label, r.report.entities) : tr("Ve výkresu nic není"),
+        missing: Object.entries(r.report.skipped).map(([k, n]) => `${k} ${n}×`).join(", ") || undefined,
+        t: Date.now(),
+        ...(to ? { toSketch: () => (setIo({ done: null }), to(file)) } : {}),
+      },
+    });
   } catch (e) {
     if (e instanceof DraftImportCancelled) deps.flash(tr("Otevírání souboru {0} zrušeno.", file.name));
     else (deps.flash((e as Error).message), reportGuiError("import.draft-io", e));
