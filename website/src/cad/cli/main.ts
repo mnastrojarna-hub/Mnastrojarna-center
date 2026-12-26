@@ -24,6 +24,9 @@ import { withHeader } from "../engine/agent-header";
 import { KILLED_CMD, startWatchdog } from "../w26pohyb/run-watchdog"; // vlna 26 (N22-13)
 import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
 
+/** pomocné CAD jádro (part-worker.ts `PART_TAG`) – literál, aby hlavní vlákno nenačítalo graf vlákna běhu */
+const PART_TAG = "mncad-part";
+
 export const SESSION_FILE = "session.mncad-ws";
 
 export type Io = {
@@ -619,7 +622,7 @@ export async function boot(): Promise<void> {
     if ((workerData as { mncad?: string } | null)?.mncad === JOB_TAG) {
       const { jobMain } = await import("./job");
       await jobMain();
-    }
+    } else if ((workerData as { mncad?: string } | null)?.mncad === PART_TAG) await (await import("./part-worker")).partMain();
     return;
   }
   const io: Io = {

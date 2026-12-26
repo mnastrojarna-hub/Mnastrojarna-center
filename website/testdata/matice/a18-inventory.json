@@ -1708,6 +1708,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "export step": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 2
+  },
   "export skript": {
    "cat": "soubor",
    "scenarios": [],
@@ -1734,11 +1739,6 @@
    "rows": 1
   },
   "odkaz kopírovat": {
-   "cat": "soubor",
-   "scenarios": [],
-   "rows": 1
-  },
-  "export step": {
    "cat": "soubor",
    "scenarios": [],
    "rows": 1

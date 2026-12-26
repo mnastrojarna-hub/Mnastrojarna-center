@@ -7,17 +7,18 @@
  * samostatného malého souboru STEP (uzávěr odkazů z jeho reprezentace). Sestava se pak otevře jako sestava komponent: každý díl
  * se v jádře čte zvlášť, opakované instance téhož dílu jen jednou, a obraz přibývá postupně.
  *
- * Funkce pracují nad bajty souboru (indexy začátků a konců entit), vyříznuté soubory kopírují původní bajty beze změny.
+ * Funkce pracují nad bajty souboru (index začátků a délek entit), vyříznuté soubory kopírují původní bajty beze změny. Velký soubor
+ * se čte po blocích z disku (vlna 26, A5 – `ByteSource`), v paměti je jen index a pár stránek.
  */
+import { arraySource, PagedBytes, type ByteSource } from "../w26vykon/byte-source";
 
 export type StepIndex = {
-  bytes: Uint8Array;
-  /** začátek příkazu „#id = …“ (pozice znaku #) podle id; −1 = entita neexistuje */
-  stmt: Int32Array;
-  /** začátek těla entity (za „=“) */
-  body: Int32Array;
-  /** konec entity (pozice „;“) */
-  end: Int32Array;
+  src: PagedBytes;
+  /** začátek příkazu „#id = …“ (pozice znaku #) podle id: spodních 32 bitů a zbytek (soubor smí být větší než 4 GB) */
+  lo: Uint32Array;
+  hi: Uint8Array;
+  /** délka příkazu bez „;“ podle id; 0 = entita neexistuje */
+  len: Uint32Array;
   maxId: number;
   count: number;
   /** FILE_SCHEMA z hlavičky (text včetně závorek), např. (('AUTOMOTIVE_DESIGN')) */
@@ -42,8 +43,11 @@ const LISTED = new Set([
   "OVER_RIDING_STYLED_ITEM",
   "MAPPED_ITEM",
 ]);
+/** první písmena typů v `LISTED` (velká i malá) – ostatní entity se nepřevádějí na text */
+const FIRST = new Uint8Array(256);
+for (const t of LISTED) FIRST[t.charCodeAt(0)] = FIRST[t.charCodeAt(0) + 32] = 1;
 
-const C = { hash: 35, quote: 39, semi: 59, eq: 61, lpar: 40, rpar: 41, slash: 47, star: 42, space: 32, nl: 10, cr: 13, tab: 9, zero: 48, nine: 57 };
+const C = { hash: 35, quote: 39, semi: 59, eq: 61, lpar: 40, rpar: 41, slash: 47, star: 42, space: 32, nl: 10, cr: 13, tab: 9, comma: 44, zero: 48, nine: 57 };
 const isSpace = (c: number) => c === C.space || c === C.nl || c === C.cr || c === C.tab;
 const isIdent = (c: number) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 95;
 
@@ -97,75 +101,108 @@ function skipWs(b: Uint8Array, i: number, e = b.length): number {
 /** Chyba čtení struktury STEP (poškozený / neúplný soubor). */
 export class StepFormatError extends Error {}
 
+/** blok čtení při indexování velkého souboru */
+const BLOCK = 16 * 1048576;
+
 /**
  * Index entit souboru STEP. Jeden průchod bajty (46 MB ≈ 0,3 s). Vyhodí `StepFormatError`, když soubor není STEP
  * (chybí ISO-10303-21 / DATA) – neúplný soubor (useknutý konec) se přečte a má `complete: false`.
+ * `from` = bajty, nebo zdroj čtený po blocích (`block`); příkaz na hranici bloků se přečte celý s dalším blokem.
  */
-export function indexStep(bytes: Uint8Array): StepIndex {
-  const head = latin1(bytes, 0, Math.min(bytes.length, 512));
-  if (!/ISO-10303-21/.test(head)) throw new StepFormatError("STEP: chybí hlavička ISO-10303-21");
+export function indexStep(from: Uint8Array | ByteSource, o: { block?: number; onProgress?: (done: number, total: number) => void } = {}): StepIndex {
+  const input = from instanceof Uint8Array ? arraySource(from) : from;
+  const size = input.size;
+  let block = input.bytes ? size : (o.block ?? BLOCK);
+  /** okno souboru: `w` = bajty od pozice `base` */
+  let base = 0;
+  let w = input.read(0, Math.min(size, block));
+  let n = w.length;
+  const last = () => base + n >= size;
+  /** posune okno na `at` (pozice v okně); beze změny začátku se okno zvětší – příkaz delší než blok */
+  const refill = (at: number) => {
+    if (at === 0) block *= 2;
+    base += at;
+    w = input.read(base, Math.min(size, base + block));
+    n = w.length;
+    o.onProgress?.(base, size);
+  };
+  if (!/ISO-10303-21/.test(latin1(w, 0, Math.min(n, 512)))) throw new StepFormatError("STEP: chybí hlavička ISO-10303-21");
   let i = 0;
   let schema = "";
   // hlavička: příkazy až po DATA;
   let inData = false;
-  while (i < bytes.length && !inData) {
-    i = skipWs(bytes, i);
-    const e = stmtEnd(bytes, i);
-    if (e < 0) throw new StepFormatError("STEP: soubor končí v hlavičce");
-    const st = latin1(bytes, i, Math.min(e, i + 4096)).trim();
+  while (!inData) {
+    const s = skipWs(w, i);
+    const e = s < n ? stmtEnd(w, s) : -1;
+    if (e < 0) {
+      if (last()) throw new StepFormatError(s < n ? "STEP: soubor končí v hlavičce" : "STEP: chybí oddíl DATA");
+      refill(s === n ? n : i);
+      i = 0;
+      continue;
+    }
+    const st = latin1(w, s, Math.min(e, s + 4096)).trim();
     if (/^FILE_SCHEMA/i.test(st)) schema = st.replace(/^FILE_SCHEMA\s*/i, "");
     if (/^DATA\b/i.test(st)) inData = true;
     i = e + 1;
   }
-  if (!inData) throw new StepFormatError("STEP: chybí oddíl DATA");
-  const ids: number[] = [];
-  const st0: number[] = [];
-  const bo: number[] = [];
-  const en: number[] = [];
+  // odhad počtu entit podle velikosti; při potřebě se pole zvětší
+  let lo = new Uint32Array(Math.ceil(size / 70) + 1024);
+  let hi = new Uint8Array(lo.length);
+  let len = new Uint32Array(lo.length);
+  const grow = (id: number) => {
+    const cap = Math.max(id + 1, Math.ceil(lo.length * 1.5));
+    const more = <T extends Uint32Array | Uint8Array>(a: T, C: new (n: number) => T): T => {
+      const b = new C(cap);
+      b.set(a);
+      return b;
+    };
+    lo = more(lo, Uint32Array);
+    hi = more(hi, Uint8Array);
+    len = more(len, Uint32Array);
+  };
   const byType = new Map<string, number[]>();
   let maxId = 0;
+  let count = 0;
   let complete = false;
-  const n = bytes.length;
-  while (i < n) {
-    i = skipWs(bytes, i);
-    if (i >= n) break;
-    if (bytes[i] !== C.hash) {
+  for (;;) {
+    const s = skipWs(w, i);
+    // konec okna uvnitř příkazu (nebo v mezeře před ním): další blok; na konci souboru se neúplná entita vynechá
+    const e = s < n ? stmtEnd(w, s) : -1;
+    if (e < 0) {
+      if (last()) break;
+      refill(s === n ? n : i); // samé mezery netřeba číst znovu
+      i = 0;
+      continue;
+    }
+    if (w[s] !== C.hash) {
       // ENDSEC / další oddíl / END-ISO-10303-21
-      const e = stmtEnd(bytes, i);
-      const word = latin1(bytes, i, Math.min(i + 24, e < 0 ? n : e)).trim().toUpperCase();
-      if (word.startsWith("ENDSEC")) {
-        const rest = latin1(bytes, e + 1, Math.min(n, e + 200));
-        if (/END-ISO-10303-21/i.test(rest)) complete = true;
+      if (latin1(w, s, Math.min(s + 24, e)).trim().toUpperCase().startsWith("ENDSEC")) {
+        complete = /END-ISO-10303-21/i.test(latin1(input.read(base + e + 1, Math.min(size, base + e + 200)), 0, 200));
         break;
       }
-      if (e < 0) break;
       i = e + 1;
       continue;
     }
-    let j = i + 1;
+    i = e + 1;
+    let j = s + 1;
     let id = 0;
-    while (j < n && bytes[j] >= C.zero && bytes[j] <= C.nine) id = id * 10 + (bytes[j++] - C.zero);
-    j = skipWs(bytes, j);
-    if (bytes[j] !== C.eq) {
-      const e = stmtEnd(bytes, j);
-      if (e < 0) break;
-      i = e + 1;
-      continue;
-    }
-    const b = skipWs(bytes, j + 1);
-    const e = stmtEnd(bytes, b);
-    if (e < 0) break; // useknutý soubor – poslední neúplná entita se vynechá
-    ids.push(id);
-    st0.push(i);
-    bo.push(b);
-    en.push(e);
+    while (j < n && w[j] >= C.zero && w[j] <= C.nine) id = id * 10 + (w[j++] - C.zero);
+    j = skipWs(w, j);
+    if (w[j] !== C.eq) continue;
+    const b = skipWs(w, j + 1);
+    if (id >= lo.length) grow(id);
+    const at = base + s;
+    if (!len[id]) count++;
+    lo[id] = at;
+    hi[id] = at / 4294967296;
+    len[id] = e - s;
     if (id > maxId) maxId = id;
     // typ: identifikátor na začátku těla (složené entity „( A() B() )“ se nezařazují)
-    if (isIdent(bytes[b])) {
+    if (isIdent(w[b])) {
       let k = b;
-      while (k < e && isIdent(bytes[k])) k++;
-      if (k - b <= 48) {
-        const t = latin1(bytes, b, k).toUpperCase();
+      while (k < e && isIdent(w[k])) k++;
+      if (k - b <= 48 && FIRST[w[b]]) {
+        const t = latin1(w, b, k).toUpperCase();
         if (LISTED.has(t)) {
           const l = byType.get(t);
           if (l) l.push(id);
@@ -173,30 +210,38 @@ export function indexStep(bytes: Uint8Array): StepIndex {
         }
       }
     }
-    i = e + 1;
   }
-  const stmt = new Int32Array(maxId + 1).fill(-1);
-  const body = new Int32Array(maxId + 1);
-  const end = new Int32Array(maxId + 1);
-  for (let k = 0; k < ids.length; k++) {
-    stmt[ids[k]] = st0[k];
-    body[ids[k]] = bo[k];
-    end[ids[k]] = en[k];
-  }
-  return { bytes, stmt, body, end, maxId, count: ids.length, schema, byType, complete };
+  return { src: new PagedBytes(input), lo: lo.subarray(0, maxId + 1), hi: hi.subarray(0, maxId + 1), len: len.subarray(0, maxId + 1), maxId, count, schema, byType, complete };
 }
 
-export const hasEntity = (ix: StepIndex, id: number) => id > 0 && id <= ix.maxId && ix.stmt[id] >= 0;
+export const hasEntity = (ix: StepIndex, id: number) => id > 0 && id <= ix.maxId && ix.len[id] > 0;
+/** pozice příkazu entity v souboru (znak #) */
+const stmtAt = (ix: StepIndex, id: number) => ix.hi[id] * 4294967296 + ix.lo[id];
+
+/** právě čtená entita: bajty `B`, začátek těla (za „=“) `K`, konec `E` – bez alokace, čte se po milionech */
+let B: Uint8Array = new Uint8Array(0);
+let K = 0;
+let E = 0;
+function load(ix: StepIndex, id: number): void {
+  const s = stmtAt(ix, id);
+  const l = ix.len[id];
+  ix.src.at(s, s + l);
+  B = ix.src.b;
+  E = ix.src.o + l;
+  let i = ix.src.o + 1;
+  while (i < E && B[i] !== C.eq && B[i] !== C.slash) i++;
+  if (B[i] === C.slash) i = skipWs(B, i, E); // komentář mezi číslem a „=“
+  K = skipWs(B, i + 1, E);
+}
 
 /** typ entity (u složené entity „( A() B() )“ typy oddělené mezerou) */
 export function typeOf(ix: StepIndex, id: number): string {
   if (!hasEntity(ix, id)) return "";
-  const b = ix.bytes;
-  let k = ix.body[id];
-  if (isIdent(b[k])) {
-    const s = k;
-    while (isIdent(b[k])) k++;
-    return latin1(b, s, k).toUpperCase();
+  load(ix, id);
+  if (isIdent(B[K])) {
+    let k = K;
+    while (k < E && isIdent(B[k])) k++;
+    return latin1(B, K, k).toUpperCase();
   }
   return parseBody(ix, id)
     .filter((v): v is StepTyped => isTyped(v))
@@ -243,7 +288,8 @@ export function decodeStepString(s: string): string {
 /** Parametry entity jako strom hodnot (jednoduchá entita = pole parametrů; složená = pole typovaných záznamů). */
 export function parseBody(ix: StepIndex, id: number): StepVal[] {
   if (!hasEntity(ix, id)) return [];
-  const s = latin1(ix.bytes, ix.body[id], ix.end[id]);
+  load(ix, id);
+  const s = latin1(B, K, E);
   let i = 0;
   const ws = () => {
     while (i < s.length && /\s/.test(s[i])) i++;
@@ -363,9 +409,10 @@ export function partOf(ix: StepIndex, id: number, type: string): StepVal[] | nul
 
 /** odkazy z těla entity (mimo řetězce) */
 export function refsOf(ix: StepIndex, id: number, out: number[] = []): number[] {
-  const b = ix.bytes;
-  const e = ix.end[id];
-  let i = ix.body[id];
+  load(ix, id);
+  const b = B;
+  const e = E;
+  let i = K;
   while (i < e) {
     const c = b[i];
     if (c === C.quote) {
@@ -440,7 +487,8 @@ const SI_PREFIX: Record<string, number> = { EXA: 1e18, PETA: 1e15, TERA: 1e12, G
 /** záznamy entity: jednoduchá entita = jeden záznam, složená „( A() B() )“ = více záznamů */
 function records(ix: StepIndex, id: number): StepTyped[] {
   if (!hasEntity(ix, id)) return [];
-  if (isIdent(ix.bytes[ix.body[id]])) return [{ type: typeOf(ix, id), args: parseBody(ix, id) }];
+  load(ix, id);
+  if (isIdent(B[K])) return [{ type: typeOf(ix, id), args: parseBody(ix, id) }];
   return parseBody(ix, id).filter((v): v is StepTyped => isTyped(v));
 }
 
@@ -762,33 +810,91 @@ export function closureWithin(ix: StepIndex, roots: number[], stop: Set<number>)
   return { ids: out.sort((a, b) => a - b), stopped };
 }
 
+/** uvolní pomocné pole uzávěrů (4 bajty na entitu – u souboru o desítkách milionů entit stovky MB) */
+export const dropMarks = () => void (mark = null);
+
 const enc = new TextEncoder();
 
 /** Obsahuje uzávěr geometrii (plochy / tělesa)? */
 export function hasGeometry(ix: StepIndex, ids: number[]): boolean {
   for (const id of ids) {
-    const b = ix.bytes[ix.body[id]];
+    load(ix, id);
+    const b = B[K];
     // rychlé síto podle prvního písmene typu (A, B, F, M, S, T) a pak přesný typ
     if (b === 65 || b === 66 || b === 70 || b === 77 || b === 83 || b === 84) if (GEOM_TYPES.test(typeOf(ix, id))) return true;
   }
   return false;
 }
 
-/** Samostatný soubor STEP s geometrií jednoho dílu (původní bajty entit, hlavička se schématem originálu). */
-export function extractProduct(ix: StepIndex, p: StepProduct, ids = closure(ix, p.geomRoots)): Uint8Array {
+/** soubor dílu jako úseky původního souboru: hlavička, `ranges` = dvojice [začátek, konec), každý úsek zakončí nový řádek, a konec */
+export type ProductSlices = { head: Uint8Array; ranges: Float64Array; tail: Uint8Array; size: number };
+
+const TAIL = enc.encode("ENDSEC;\nEND-ISO-10303-21;\n");
+/** Úseky souboru s geometrií jednoho dílu (původní bajty entit, hlavička se schématem originálu). */
+export function productSlices(ix: StepIndex, p: StepProduct, ids = closure(ix, p.geomRoots)): ProductSlices {
   const safe = p.name.replace(/[^\x20-\x7e]/g, "_").replace(/'/g, "");
   const head = enc.encode(`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Mnastrojarna CAD - dil ze sestavy'),'2;1');\nFILE_NAME('${safe}','',(''),(''),'','','');\nFILE_SCHEMA${ix.schema || "(('AUTOMOTIVE_DESIGN'))"};\nENDSEC;\nDATA;\n`);
-  const tail = enc.encode("ENDSEC;\nEND-ISO-10303-21;\n");
-  let size = head.length + tail.length;
-  for (const id of ids) size += ix.end[id] + 1 - ix.stmt[id] + 1;
-  const out = new Uint8Array(size);
-  out.set(head, 0);
-  let o = head.length;
+  const r: number[] = [];
+  let size = head.length + TAIL.length;
   for (const id of ids) {
-    out.set(ix.bytes.subarray(ix.stmt[id], ix.end[id] + 1), o);
-    o += ix.end[id] + 1 - ix.stmt[id];
-    out[o++] = 10;
+    const s = stmtAt(ix, id);
+    const e = s + ix.len[id] + 1;
+    size += e - s + 1;
+    // sousední entity oddělené jedním koncem řádku = jeden úsek (bajty jsou stejné, úseků je řádově míň)
+    if (r.length && r[r.length - 1] === s - 1 && newline(ix, s - 1)) r[r.length - 1] = e;
+    else r.push(s, e);
   }
-  out.set(tail, o);
+  return { head, ranges: Float64Array.from(r), tail: TAIL, size };
+}
+function newline(ix: StepIndex, at: number): boolean {
+  ix.src.at(at, at + 1);
+  return ix.src.b[ix.src.o] === C.nl;
+}
+
+/** Složí soubor dílu z úseků; `read` = bajty [s, e) původního souboru. */
+export function joinSlices(p: ProductSlices, read: (s: number, e: number) => Uint8Array): Uint8Array {
+  const out = new Uint8Array(p.size);
+  out.set(p.head, 0);
+  let o = p.head.length;
+  for (let i = 0; i < p.ranges.length; i += 2) {
+    const b = read(p.ranges[i], p.ranges[i + 1]);
+    out.set(b, o);
+    o += b.length;
+    out[o++] = C.nl;
+  }
+  out.set(p.tail, o);
   return out;
+}
+
+/** Samostatný soubor STEP s geometrií jednoho dílu. */
+export function extractProduct(ix: StepIndex, p: StepProduct, ids = closure(ix, p.geomRoots)): Uint8Array {
+  return joinSlices(productSlices(ix, p, ids), (s, e) => ix.src.slice(s, e));
+}
+
+const POINT = [..."CARTESIAN_POINT"].map((c) => c.charCodeAt(0));
+/**
+ * Obálka bodů souboru dílu v mm (CARTESIAN_POINT o třech souřadnicích) bez jádra – pro pořadí načítání podle velikosti na
+ * obrazovce. Je to odhad shora: řídicí body křivek mohou ležet mimo těleso. null = žádné body.
+ */
+export function pointsBox(b: Uint8Array, unitMm = 1): [[number, number, number], [number, number, number]] | null {
+  const lo: [number, number, number] = [Infinity, Infinity, Infinity];
+  const hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  const n = b.length;
+  outer: for (let i = b.indexOf(C.eq); i >= 0; i = b.indexOf(C.eq, i + 1)) {
+    let k = skipWs(b, i + 1);
+    for (const c of POINT) if (b[k++] !== c) continue outer;
+    k = b.indexOf(C.comma, k); // za názvem
+    if (k < 0) break;
+    const s = b.indexOf(C.lpar, k);
+    const e = s < 0 ? -1 : b.indexOf(C.rpar, s);
+    if (e < 0 || e > n) break;
+    const v = latin1(b, s + 1, e).split(",");
+    if (v.length !== 3) continue;
+    for (let j = 0; j < 3; j++) {
+      const x = Number(v[j]) * unitMm;
+      if (x < lo[j]) lo[j] = x;
+      if (x > hi[j]) hi[j] = x;
+    }
+  }
+  return lo.every(Number.isFinite) && hi.every(Number.isFinite) ? [lo, hi] : null;
 }

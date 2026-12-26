@@ -6,7 +6,8 @@
  */
 import { internBlobs } from "../blobs";
 import { stampAgentNotes } from "../drawing-notes-rules";
-import { prepareImportWith } from "../formats/import-core";
+import { BIG_STEP, prepareImportWith } from "../formats/import-core";
+import { backParts } from "../w26vykon/read-slices";
 import { tr } from "../i18n";
 import { emptyDoc, uid, type CadDoc, type Feature } from "../types";
 import type { EngineHost } from "./host";
@@ -27,6 +28,14 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, 
     return { doc: stampAgentNotes(internBlobs(stripModelRev(s.doc)), "loaded"), file, note: sh.sharedNote(s) };
   };
   if (sh.looksLikeLink(name)) return shared(name, tr("sdílený odkaz"));
+  const step = /\.(step|stp)$/i.test(name) ? await host.inputs.open?.(name) : null;
+  if (step && step.file.size > BIG_STEP) {
+    // velký STEP po blocích z disku (A5) – celý se do paměti nečte
+    const short = step.name.replace(/^.*[\\/]/, "");
+    const res = await prepareImportWith(new File([step.file], short), (bytes, fileName) => host.kernel.stepSplit(bytes, fileName), async (_file, fileName) => backParts(step.file, await host.kernel.stepSplitFile(step.file, fileName, step.path)));
+    if (res.kind === "unsupported") throw new Error(res.message);
+    if (res.kind === "assembly") return { doc: res.doc, file: step.name, note: res.note };
+  }
   const f = await host.inputs.read(name);
   if (sh.IMAGE_RE.test(f.name) && sh.isImage(f.data)) return shared(await sh.linkFromImage(f.data, f.name), f.name);
   const ext = (/\.([^.]+)$/.exec(f.name)?.[1] ?? "").toLowerCase();

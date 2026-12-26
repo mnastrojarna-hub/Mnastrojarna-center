@@ -213,7 +213,7 @@ export class JobThread {
       this.readyReject = rej;
     });
     this.ready.catch(() => undefined);
-    const init: JobInit = { mncad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer };
+    const init: JobInit = { mncad: JOB_TAG, ...o.init, memSab: this.memView.buffer as SharedArrayBuffer, entry: String(o.entry), maxMemMB: o.maxMemMB };
     this.worker = new Worker(o.entry instanceof URL ? o.entry : new URL(o.entry), {
       workerData: init,
       // halda JS vlákna – přetečení je ERR_WORKER_OUT_OF_MEMORY (→ run.memory); WASM V8 limity nepokrývají

@@ -21,9 +21,9 @@ export type OpenRun = {
   end(): void;
 };
 /** Začne průběh; `cancel` zruší celou operaci (tlačítko Zrušit). Souběžně běží nejvýš jeden – novější ho nahradí. */
-export function beginOpen(op: string, total: number, cancel?: () => void): OpenRun {
+export function beginOpen(op: string, total: number, cancel?: () => void, type?: string): OpenRun {
   const at = Date.now();
-  const me: OpenProgress = { op, phase: total ? "feature" : "start", index: -1, total, startedAt: at, featureAt: at, ...(cancel ? { cancel } : {}) } as OpenProgress;
+  const me: OpenProgress = { op, phase: total ? "feature" : "start", index: -1, total, startedAt: at, featureAt: at, ...(type ? { type } : {}), ...(cancel ? { cancel } : {}) } as OpenProgress;
   const mine = me;
   let last = mine;
   cur = me;
