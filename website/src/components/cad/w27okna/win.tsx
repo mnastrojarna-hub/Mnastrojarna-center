@@ -10,6 +10,7 @@ import { tr } from "@/cad/i18n";
 import { freeSpot, freeSpotEnd, type Box } from "@/cad/w27okna/place";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
+import { useRootFlag } from "./root-flag";
 
 const KEY = "mncad.w27.panels";
 type Pos = { x: number; y: number };
