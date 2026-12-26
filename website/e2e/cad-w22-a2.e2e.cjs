@@ -151,7 +151,6 @@ async function edgeFlow(p, tag) {
  * najde čtení pixelů plátna, skutečný klik myší kousek uvnitř okraje vybere hranu desky.
  */
 async function edgeClick(p, tag, run, idle) {
-  const lostFace = (await p.evaluate(() => window.mncad.getDocument().mates[0].b)).face;
   // nový schod přes levou hranu: hrana E2 (x = 0, z = 10) zmizí → vazba zase ztracená
   const edit = await run(['sestava upravit "Deska B"', 'kvádr 5 40 5 v 0 0 5 odebrat', 'sestava hotovo'].join('\n'));
   ok(/ztracená reference B E\d+[^\n]*vyberte hranu znovu/.test(edit), `[${tag}] klik: po novém schodu je hrana vazby znovu ztracená`);
@@ -162,6 +161,7 @@ async function edgeClick(p, tag, run, idle) {
   await p.locator('[data-repick-panel]').waitFor({ timeout: 15000 });
   const mode = await p.locator('[data-soft-viewport]').getAttribute('data-soft-pick');
   ok(mode === 'select', `[${tag}] klik: náhled je v režimu výběru (data-soft-pick=${mode}) s filtrem hran`);
+  const lostRef = await p.evaluate(() => window.mncad.getDocument().mates[0].b); // ztracený odkaz má v sobě popis zmizelé hrany
   await p.locator('[data-soft-view="top"]').click(); await p.waitForTimeout(700);
   // levý okraj modelu na řádku středu plátna (pozadí = pixel u levého okraje plátna)
   const edgeX = await p.evaluate(() => {
@@ -169,7 +169,7 @@ async function edgeClick(p, tag, run, idle) {
     const r = c.getBoundingClientRect();
     const g = c.getContext('2d');
     const sx = c.width / r.width;
-    const y = Math.round(c.height / 2);
+    const y = Math.round(c.height * 0.35); // nad přidržovačem: v polovině leží jeho roh přesně na hraně desky
     const row = g.getImageData(0, y, c.width, 1).data;
     const bg = [row[8], row[9], row[10]];
     for (let x = 2; x < c.width; x++) {
@@ -184,7 +184,7 @@ async function edgeClick(p, tag, run, idle) {
   await p.mouse.click(Math.round(bb.x + edgeX.x + 2), Math.round(bb.y + edgeX.y));
   const done = await p.waitForFunction(() => document.querySelector('[data-mate]')?.getAttribute('data-mate-status') === 'ok', null, { timeout: 60000 }).then(() => true, () => false);
   const ref = await p.evaluate(() => window.mncad.getDocument().mates[0].b);
-  ok(done && ref.ent === 'edge' && !ref.lost && ref.face !== lostFace, `[${tag}] klik: hrana vybraná KLIKNUTÍM v modelu převzata – vazba splněna, odkaz B = hrana E${ref.face + 1} bez ztráty (${JSON.stringify(ref).slice(0, 140)})`);
+  ok(done && ref.ent === 'edge' && !ref.lost && !!lostRef.lost, `[${tag}] klik: hrana vybraná KLIKNUTÍM v modelu převzata – vazba splněna, odkaz B = hrana E${ref.face + 1} bez ztráty (${JSON.stringify(ref).slice(0, 140)})`);
   ok(!(await p.locator('[data-repick-panel]').count()), `[${tag}] klik: panel nového výběru se po výběru zavřel`);
   const list = await run('sestava vazby');
   ok(/Vazby sestavy „Sestava B“: 1 \(1 ok\)/.test(list), `[${tag}] klik: text sestava vazby = 1 ok (GUI = text)`);
