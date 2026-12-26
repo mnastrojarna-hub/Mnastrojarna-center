@@ -404,6 +404,19 @@ a průměrů. Dnešní karta Plech rozvine jen díl z rovin a ohybů. Pracuje se
 | RZ27-06 | **Podklad pro dílnu:** tloušťka a neutrální osa, rozměr vnější/vnitřní/střední, místo a druh švu (natupo, přeplátování, zámek) s přídavkem, čáry stáčení a ohybů s čísly, popis dílků, poloměry pro zakružovačku. Výstup DXF, SVG, PDF 1:1 (i na více listů se značkami) a výkres s kótami. | Vytištěné 1:1 a stočené z papíru sedí; DXF má správné hladiny. | P1 |
 | RZ27-07 | **Ovládání:** průvodce s obrázky tvarů v kartě Plech (PC i telefon), textové příkazy pro agenty, 3D náhled a rozvin vedle sebe, plynulé stočení posuvníkem. Upozornění, když se rozvin nevejde na tabuli, a návrh dělení. | Každý tvar zvládne klikáním člověk i textem agent; chyby se hlásí samy. | P1 |
 
+### 6.12b Ukázkové modely, které ukážou, co CAD umí (požadavek majitele 26. 12. 2026)
+
+Majitel: dnešní ukázky „vypadají, jako když se to učil kreslit prvák“. Větev `claude/w27-ukazky`, stav `CAD-W27-UKAZKY.md`.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| UK27-01 | **Složitý postupový nástroj:** pás plechu a aspoň 10 skutečných kroků (hledáček, děrování, nástřih, tažení, kalibrace, lem a závit, ražení, ohyby, boční střih klínem, oddělení), stojánek, sloupky, pružiny, šrouby, kolíky. Pohyb zdvihu s kontrolou kolizí, kusovník, výkres sestavy s pozicemi. | Z pásu je vidět vznik dílu krok po kroku; nástroj se otevře a zavře bez skutečné kolize. | P1 |
+| UK27-02 | **Svařenec** místo jednoduchého úhelníku: svary viditelné v modelu a značky na výkrese. | Housenky svarů jsou vidět na první pohled. | P1 |
+| UK27-03 | **Hřídel jako z převodovky:** osazení, zápichy, drážky pro pera, závit, drážkování nebo ozubení, čepy s tolerancí a drsností, výkres. | Nástrojař v ní vidí skutečný díl. | P1 |
+| UK27-04 | **Plechový díl** s ohyby, žaluziemi, prolisy, lemy a rozvinem; po dokončení RZ27 i ukázka složitého rozvinu (přechod čtverec na kruh, váza). | Model i rozvin na jeden klik. | P1 |
+| UK27-05 | **Další složitá sestava** (převodovka s ozubením, ložisky a skříní, s pohybem). Slabé ukázky nahradit nebo vylepšit, přechodový kus zůstává. | Každá ukázka předvádí jinou schopnost. | P1 |
+| UK27-06 | **Jednotný vzhled a rychlost:** stejný styl náhledů, u každé ukázky krátce, co předvádí; velké ukázky se stahují až po kliknutí a otevřou se rychle i na telefonu. | Úvodní stránka se nezpomalí; ukázky mají zkoušku otevření PC i telefon. | P1 |
+
 ### 6.13 Grafika tlačítek a vzhled aplikace (požadavek majitele 21. 12. 2026)
 
 Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000. Každé tlačítko má mít špičkovou 3D ikonu, která ukazuje, co funkce dělá, s barvami.
