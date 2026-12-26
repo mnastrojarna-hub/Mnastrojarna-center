@@ -200,7 +200,7 @@ export function WinPanel({
     <div
       ref={ref}
       data-okno-panel={id}
-      className={cn("cad-panel cad-okno-telo", className)}
+      className={cn("cad-panel cad-okno-telo absolute z-20", className)}
       style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, visibility: pos ? undefined : "hidden" } as React.CSSProperties}
     >
       {head}
@@ -226,7 +226,7 @@ export function WinDialog({ title, icon, tone = "tool", onClose, children, width
   const downOnBackdrop = useRef(false);
   return (
     <div
-      className="cad-dialog-pozadi"
+      className="cad-dialog-pozadi fixed inset-0 z-[70]"
       data-modal-backdrop
       onPointerDown={(e) => {
         downOnBackdrop.current = e.target === e.currentTarget;
