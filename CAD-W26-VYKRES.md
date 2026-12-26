@@ -10,7 +10,7 @@ panel `website/src/components/cad/w26-drawing-auto.tsx`.
 | V26-02 detaily drobných prvků | hotovo | `nalezy.test.ts` (zápich 1,1 mm; hřídel se třemi zápichy) | `details.ts`, `dim-complete.ts` | Výkres auto; panel „Detailní pohledy“ – měřítko výběrem – e2e 04 |
 | V26-03 měřítka u pohledů, menší 3D náhled | hotovo | `etalon.test.ts`, `serie.test.ts` | `free.ts`, `drawing.ts` (`isoAt`) | panel „Pohledy“ → „Menší 3D náhled do volného místa“; „Opravit“ u nálezu – e2e 03 |
 | V26-04 promítání, řez místo skrytých hran | hotovo | `etalon.test.ts`, `serie.test.ts` (0 porušení) | `plan.ts`, `score.ts` | Výkres auto; „Kreslit řez místo pohledu ze stejného směru“ – e2e 01 (hlavní pohled v řezu) |
-| V26-05 drsnost, povrch, tepelné zpracování | hotovo (dosedací a těsnicí plochy se samy nepoznají) | `nalezy.test.ts`, `treatment.test.ts` (razítko ze zadání, −5 za chybějící údaj), `fit-callout.test.ts` (drsnost u popisu díry) | `surface.ts`, `proposals.ts`, `treatment.ts` | „Potvrdit návrhy“, „Obecná drsnost u razítka“; pole razítka Tepelné zpracování / Povrchová úprava – e2e 02 |
+| V26-05 drsnost, povrch, tepelné zpracování | hotovo | `nalezy.test.ts`, `treatment.test.ts` (razítko ze zadání, −5 za chybějící údaj), `fit-callout.test.ts` (drsnost u popisu díry), `plane-surface.test.ts` (dosedací a těsnicí roviny označené v modelu) | `surface.ts`, `plane-surface.ts`, `proposals.ts`, `treatment.ts` | „Potvrdit návrhy“, „Obecná drsnost u razítka“; pole razítka Tepelné zpracování / Povrchová úprava – e2e 02; `cad-w27-vykres` 03 |
 | V26-06 razítko, „?“ | hotovo | `nalezy.test.ts` | `proposals.ts` | oddíl Razítko → Číslo výkresu nahradí „?“ – e2e 01, 06 |
 | V26-07 kótování, zápichy DIN 509 / DIN 76 | hotovo | `etalon.test.ts`, `serie.test.ts`, `undercut.test.ts`, `norm-kernel.test.ts` | `dim-complete.ts`, `undercut.ts`, `drawing.ts` | Výkres auto |
 | V26-08 styl čar a písma | hotovo | `nalezy.test.ts` (2 : 1 ze zpětně čteného PDF) | `drawing-readback.ts`, `score.ts` | součást „Ohodnotit list“ – e2e 03 |
@@ -27,7 +27,7 @@ panel `website/src/components/cad/w26-drawing-auto.tsx`.
 | N22-08 výkres sestavy | hotovo | `asm-sheet.test.ts` | `asm-items.ts`, `check-preview.ts` | panel listu → **Připojit výkresy dílů**, **Náhled jen pro kontrolu** – e2e 10 |
 | N22-09 stejný díl ve více polohách | hotovo | `congruent.test.ts`, `same-parts.test.ts` | `congruent.ts`, `same-parts.ts`, `turn-doc.ts` | Sestava → **Stejné díly** – e2e 11 |
 | N20-10 2D list starší než model | hotovo (jen upozornění) | `draft-source.test.ts` | `draft-source.ts`, `draft/ui-source.tsx` | 2D → Výstup → **Zdrojový model** a štítek ve stavovém řádku – e2e 12 |
-| N19-20 nesoulad tisku 2D | panel hotový | `w25vykres19/plot-note.test.ts` | `plot-check.ts`, `draft/ui-layout.tsx` | 2D → Výstup → **Tisk / PDF** – e2e 12 |
+| N19-20 nesoulad tisku 2D | hotovo (původ viz CAD-W26-VYROBA.md) | `w25vykres19/plot-note.test.ts` | `plot-check.ts`, `draft/ui-layout.tsx` | 2D → Výstup → **Tisk / PDF** – e2e 12; `cad-w27-vykres` 04 |
 | N21-03 limit odkazů na list | hotovo | `leaders-per-sheet.test.ts` | `drawing-notes-rules.ts` | kontrola běží sama |
 | N21-04 R/Ø v blocích a z papíru do modelu | hotovo | `w26pohyb/radius-label.test.ts` | `radius-label.ts` | kontrola běží sama |
 | N20-11 hmotnost sestavy proti předloze | hotovo | `w26pohyb/ref-mass.test.ts` | `asm-mass.ts` | protokol v panelu předlohy |
@@ -68,18 +68,22 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 
 ## Co zbývá
 
-- **V26-05**: dosedací a těsnicí plochy se samy nepoznají, vlastní drsnost dostávají jen lícované průměry a díry.
+- **V26-05**: ze samotného tvaru se dosedací a těsnicí plocha nepozná (drážka O-kroužku vypadá jako zápich, dotyk dílů v sestavě nemusí být
+  dosedací plocha). Vlastní drsnost dostane jen rovina označená v modelu: základna, funkční plocha, nebo popis / podmínka „těsnicí“, „dosedací“.
+  Není-li na listu čisté místo, značka se nevloží a hláška ji vypíše k ručnímu doplnění. Válce jen s uložením, jako dosud.
 - **N22-10**: malý díl ve 2 : 1 na A4 s mnoha popisy nemusí mít místo na 3D náhled (−4 body); menší měřítko se zvolí samo jen u dílu bez
   vlastních drsností.
-- **N19-20**: kontrola původu čistě 2D dokumentu při předání.
 - **N22-08**: u přeplněného listu může odkaz pozice křížit jiný díl (ukázka se 3 podsestavami: 97 bodů).
 - **N22-09**: normálie, nakupované díly a pružiny se neporovnávají; díly s vazbou na hranu nebo vrchol a díly s jiným číslem nebo
   materiálem zůstanou samostatné a vypíšou se. Totéž těleso s jinak rozdělenými plochami se nepozná. Díl otočený jinak než posledními
   prvky historie dostane prvky otočení a jeho kóty z historie kontrola úplnosti nemusí najít.
 - **N20-10**: list si model pamatuje podle názvu otevřené záložky; zavřený model se hlásí jako „nejde porovnat“.
-- Pořadí pozic plochého listu (V26-11): u zkušebního nástroje je vpravo shora 6-3-5. Řada 1–7 podle čísel by vedla odkazy přes cizí díly,
-  a tomu dává rozmístění přednost (N22-08). Malá bezpečná změna to neřeší; chce to společné hledání řady na dvou stranách pohledu.
+- Pořadí pozic (V26-11, vlna 27): pozice se řadí po směru hodin kolem pohledu, nebo v jedné řadě (`drawing-balloons.ts`,
+  `w26podsestavy/ring-order.ts`). Kde by čistá řada křížila kótu nebo cizí díl, zůstane původní rozmístění a −3 body v hodnocení
+  (sestavy se svislým sloupkem dílů a kótou výšky na téže straně).
 - Opraveno 26. 12.: `výkres auto` volil pro skupinu 200 × 120 mm list A1, protože nadpis řezu „A–A“ ležel na středicí značce rámu. Pohledy se teď posunou a stačí A4 1:2 (`auto.ts`, `shifted`).
+- Opraveno ve vlně 27: totéž u skupin s deskou 90 × 200 a 400 × 150 mm (nadpis řezu se odsune vedle středicí značky, odkaz pozice smí být
+  delší, než by křížil kótu) – A1 1:1 → A3 1:2. Testy `w26podsestavy/ring-order.test.ts`, e2e `cad-w27-vykres` 01.
 
 ## Změny chování
 

@@ -1,7 +1,7 @@
 /**
  * Technické podmínky dílu (vlna 26, N19-19a): textový příkaz. Podmínka je očíslovaná položka dokumentu s vazbou na plochu,
  * prvek nebo operaci a se způsobem kontroly; výkres z podmínek kreslí tabulku a k plochám odkazy „TP n“.
- *  - `podmínka [F3 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"]`
+ *  - `podmínka [F3 | F3, F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"]`
  *  - `podmínka 2 […] "text" …` nahradí podmínku č. 2 · `podmínka smazat 2 | vše` · `podmínky` výpis
  * EN `condition F3 "…" operation "…" place "…" check "…"`, DE `vorschrift F3 "…" arbeitsgang "…" ort "…" prüfung "…"`.
  */
@@ -10,7 +10,7 @@ import { tr } from "../i18n";
 export type TechCmd =
   | { kind: "condList" }
   | { kind: "condClear"; n: number | "all" }
-  | { kind: "cond"; n?: number; face?: number; feature?: string; text: string; operation?: string; place?: string; check?: string };
+  | { kind: "cond"; n?: number; face?: number; /** další plochy */ also?: number[]; feature?: string; text: string; operation?: string; place?: string; check?: string };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const W = (...w: string[]) => new Set(w.map(fold));
@@ -24,7 +24,7 @@ const KEYS: [keyof Pick<Extract<TechCmd, { kind: "cond" }>, "operation" | "place
   ["check", W("kontrola", "check", "inspection", "prüfung", "pruefung")],
 ];
 
-export const techUsage = (): string => tr("podmínka [F3 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky");
+export const techUsage = (): string => tr("podmínka [F3 | F3, F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky");
 
 type Tok = { s: string; q: boolean };
 function tokens(line: string): Tok[] {
@@ -51,7 +51,12 @@ export function parseTechLine(line: string): TechCmd | null {
   const cmd: Extract<TechCmd, { kind: "cond" }> = { kind: "cond", text: "" };
   let i = 0;
   if (!rest[0].q && /^[1-9]\d*$/.test(rest[0].s)) cmd.n = Number(rest[i++].s);
-  if (rest[i] && !rest[i].q && /^F[1-9]\d*$/i.test(rest[i].s)) cmd.face = Number(rest[i++].s.slice(1)) - 1;
+  // plocha, nebo víc ploch: „F3“, „F3,F5“, „F3, F5 F8“
+  const faces: number[] = [];
+  while (rest[i] && !rest[i].q && /^F[1-9]\d*(,F[1-9]\d*)*,?$/i.test(rest[i].s)) for (const x of rest[i++].s.split(",").filter(Boolean)) faces.push(Number(x.slice(1)) - 1);
+  if (faces.length) cmd.face = faces[0];
+  const also = [...new Set(faces)].slice(1);
+  if (also.length) cmd.also = also;
   const pos: string[] = [];
   for (; i < rest.length; i++) {
     if (rest[i].q) {
@@ -70,7 +75,7 @@ export function parseTechLine(line: string): TechCmd | null {
 
 /** řádek AGENT_COMMANDS (agent.ts) */
 export const TECH_COMMAND = {
-  cmd: "podmínka [F3 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky",
+  cmd: "podmínka [F3 | F3, F5 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky",
   en: "condition F3 \"No scratches\" operation \"grinding\" check \"visual\" / condition clear 2|all / conditions",
   de: "vorschrift F3 \"Ohne Riefen\" arbeitsgang \"Schleifen\" prüfung \"Sichtprüfung\" / vorschrift löschen 2|alle / vorschriften",
 };
@@ -80,5 +85,5 @@ export function techCommand(c: Exclude<TechCmd, { kind: "condList" }>): string {
   if (c.kind === "condClear") return `podmínka smazat ${c.n === "all" ? "vše" : c.n}`;
   const q = (s: string) => `"${s.replace(/"/g, "”").replace(/\s+/g, " ").trim()}"`;
   const more = ([["operace", c.operation], ["místo", c.place], ["kontrola", c.check]] as const).filter(([, v]) => v?.trim()).map(([k, v]) => ` ${k} ${q(v!)}`).join("");
-  return `podmínka${c.n ? ` ${c.n}` : ""}${c.face !== undefined ? ` F${c.face + 1}` : c.feature ? ` ${q(c.feature)}` : ""} ${q(c.text)}${more}`;
+  return `podmínka${c.n ? ` ${c.n}` : ""}${c.face !== undefined ? ` ${[c.face, ...(c.also ?? [])].map((x) => `F${x + 1}`).join(", ")}` : c.feature ? ` ${q(c.feature)}` : ""} ${q(c.text)}${more}`;
 }

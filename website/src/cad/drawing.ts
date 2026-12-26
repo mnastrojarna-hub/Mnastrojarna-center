@@ -2585,7 +2585,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const above = stacks.filter((q) => q.key === secKey && q.side === "t").reduce((m, q) => Math.max(m, q.base0 + q.items.length * STACK_PITCH + 2), overall.some((q) => q.key === secKey && q.side === "t") ? 10 : 0);
     // jediný pohled v řezu: rovina řezu je zřejmá a není ji kde vyznačit – označení se vynechá (ISO 128-3)
     const lone = secKey !== "section" && !ownViews().some((p) => p !== sec && Math.abs(dot(p.cam.d, PLANE_N[opts.section!.plane])) < 1e-6);
-    if (!lone) texts.push({ x: sec.px + (sec.w * scale) / 2, y: sec.py - 6 - above, s: "A–A", size: 5, anchor: "middle", bold: true, layer: "text" });
+    // vlna 27 (V26-11): na středicí značce rámu uhne nadpis kousek stranou (dřív kvůli tomu `výkres auto` vzalo větší formát)
+    if (!lone) texts.push(besideCentring({ x: sec.px + (sec.w * scale) / 2, y: sec.py - 6 - above, s: "A–A", size: 5, anchor: "middle", bold: true, layer: "text" }, SW, SH));
     if (section.split) {
       // poloviční řez: hranicí pohledu a řezu je osa souměrnosti
       const a = toSheet(sec, section.split.axis ? [sec.x0, section.split.c] : [section.split.c, sec.y0]);
@@ -2606,7 +2607,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
 
   // pomocné pohledy a řezy lomenou čarou (popisky, šipky / čáry řezu v rodiči, šrafy), částečné řezy a přerušení
-  const extraOut = decorateExtras(xt, placed, scale, polys, texts);
+  const extraOut = decorateExtras(xt, placed, scale, polys, texts, SW, SH);
   const wholeOut = [...(section?.whole?.length && sec ? [{ p: sec, w: section.whole }] : []), ...xt.list.flatMap((x) => (x.whole?.length && placed.get(x.key) ? [{ p: placed.get(x.key)!, w: x.whole }] : []))].flatMap(({ p, w }) => w.map((o) => ({ name: o.name, polys: o.polys.map((l) => l.map((q) => toSheet(p, q))) })));
 
   const threadOut: SheetThread[] = [...placed.values()].flatMap((p) => (p.brk?.length || !p.cam || !p.ents ? [] : faceMarks(p.cam, p.ents, faceThreads).map((t) => ({ c: toSheet(p, t.c), r: t.r * p.s, R: t.R * p.s, view: p.key }))));
@@ -3283,7 +3284,7 @@ function viewArrow(tip: Vec2, a: Vec2, label: string, polys: Poly[], texts: DTex
  * Popisky, šipky a čáry řezu pomocných pohledů a řezů lomenou čarou, šrafy, hranice částečných řezů a čáry přerušení.
  * Vrátí umístění dalších pohledů na listu.
  */
-function decorateExtras(xt: Extras, placed: Map<string, Placed>, scale: number, polys: Poly[], texts: DText[]): NonNullable<DrawingResult["extraViews"]> {
+function decorateExtras(xt: Extras, placed: Map<string, Placed>, scale: number, polys: Poly[], texts: DText[], W: number, H: number): NonNullable<DrawingResult["extraViews"]> {
   const out: NonNullable<DrawingResult["extraViews"]> = [];
   for (const x of xt.list) {
     const p = placed.get(x.key);
@@ -3291,7 +3292,7 @@ function decorateExtras(xt: Extras, placed: Map<string, Placed>, scale: number, 
     const rect = { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s };
     out.push({ key: x.key, kind: x.kind, label: x.label, parent: x.parent, ...rect });
     const sc = Math.abs(p.s - scale) > 1e-9 ? ` (${scaleLabel(p.s)})` : "";
-    texts.push({ x: rect.x + rect.w / 2, y: rect.y - 6, s: (x.kind === "aux" ? tr("POHLED {0}", x.label) : tr("ŘEZ {0}–{0}", x.label)) + sc, size: 5, anchor: "middle", bold: true, layer: "text" });
+    texts.push(besideCentring({ x: rect.x + rect.w / 2, y: rect.y - 6, s: (x.kind === "aux" ? tr("POHLED {0}", x.label) : tr("ŘEZ {0}–{0}", x.label)) + sc, size: 5, anchor: "middle", bold: true, layer: "text" }, W, H));
     if (x.loops.length) hatchView(p, x.loops, polys);
     const par = placed.get(x.parent);
     if (!par) continue;
@@ -3922,6 +3923,16 @@ export function centringMarksInside(W: number, H: number): [Vec2, Vec2][] {
     [[M_LEFT, cym], [M_LEFT + 5, cym]],
     [[W - M - 5, cym], [W - M, cym]],
   ];
+}
+
+/** nadpis pohledu na horní středicí značce rámu: posune se vedle ní (o polovinu svojí délky a 2 mm), jinak beze změny */
+function besideCentring(t: DText, W: number, H: number): DText {
+  const b = textBox(t);
+  const m = centringMarksInside(W, H).find(([p, q]) => Math.abs(p[0] - q[0]) < 1e-9 && boxHitsSegs([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1], [[p, q]]));
+  if (!m) return t;
+  const right = m[0][0] + 2 - b[0];
+  const left = b[2] - (m[0][0] - 2);
+  return { ...t, x: t.x + (right <= left ? right : -left) };
 }
 
 /**

@@ -605,6 +605,8 @@ export type FunctionalMark = {
   operation?: string;
   place?: string;
   check?: string;
+  /** další plochy téže podmínky (vlna 27): `podmínka F3, F5 "…"` */
+  also?: Pick<FunctionalMark, "face" | "geom" | "print" | "rev">[];
   /** druh oblastní úpravy (`treatment`): tepelná / povrchová */
   what?: "heat" | "surface";
   /** rozsah oblasti podél plochy v pohledu [mm modelu od začátku plochy] – chybí = celá plocha */
