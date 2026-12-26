@@ -45,6 +45,7 @@ cad-modules
 cad-w25-a18 A18_DIL=2/2
 cad-tips
 cad-w26-cloud
+cad-w26-rodina
 cad-w26-klik-skica
 cad-share
 cad-w26-klik-dily ONLY=pc-plochy

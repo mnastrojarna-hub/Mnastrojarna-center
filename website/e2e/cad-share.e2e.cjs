@@ -97,7 +97,7 @@ const linkValue = async (dlg, page, notEqual) => {
   // ── výkres: sdílení z výkresové záložky → příjemci se otevře výkres ──
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
   await p.getByRole('button', { name: /Výkres PDF/ }).click(); await p.waitForTimeout(2500);
-  ok(/Výkres/.test(await p.locator('[role=tab][aria-selected="true"]').innerText()), 'odesílatel: aktivní výkresová záložka');
+  ok(await p.locator('[data-member="drawing"][aria-current]').count() === 1, 'odesílatel: v pruhu je aktivní Výkres'); // R26: výkres nemá vlastní kartu
   await p.locator('[data-drawing-workspace]').getByRole('button', { name: 'Sdílet odkazem', exact: true }).click();
   // vlna 24 (R20): odkaz už byl odeslán (Kopírovat odkaz / zprávu) a dokument se od té doby změnil (přibyl výkres) → dialog
   // nejdřív upozorní „Odkaz ukazuje starší stav – vytvořit nový?“ a nový odkaz vznikne až po potvrzení
@@ -109,9 +109,8 @@ const linkValue = async (dlg, page, notEqual) => {
   await dlg.getByRole('button', { name: 'Zavřít', exact: true }).last().click();
   const r3 = await ctx2.newPage();
   await r3.goto(urlDrw, { waitUntil: 'networkidle', timeout: 180000 }); await coreReady(r3); await r3.waitForTimeout(5000);
-  const tabs3 = await r3.locator('[role=tab]').allInnerTexts();
-  ok(tabs3.some((t) => /Výkres/.test(t)), 'příjemce má i výkresovou záložku (' + tabs3.join(' | ') + ')');
-  ok(/Výkres/.test(await r3.locator('[role=tab][aria-selected="true"]').innerText()), 'příjemci se otevřel rovnou výkres');
+  ok(await r3.locator('[data-member="drawing"]:not([data-state="none"])').count() === 1, 'příjemce má i výkres');
+  ok(await r3.locator('[data-member="drawing"][aria-current]').count() === 1, 'příjemci se otevřel rovnou výkres');
   await r3.screenshot({ path: S + 'share-drawing.png' });
 
   // ── neplatný odkaz ──

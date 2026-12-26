@@ -124,10 +124,16 @@ export function AskHost() {
   const input = useRef<HTMLInputElement>(null);
   const okBtn = useRef<HTMLButtonElement>(null);
   const queue = useRef<AskReq[]>([]);
+  /** dotaz, který je právě na obrazovce – fronta se nesmí vybírat uvnitř setState (React ho smí spustit dvakrát a dotaz by zmizel) */
+  const shown = useRef<AskReq | null>(null);
+  const show = (r: AskReq | null) => {
+    shown.current = r;
+    setReq(r);
+  };
   useEffect(() => {
     const mine = (r: AskReq) => {
-      queue.current.push(r);
-      setReq((cur) => cur ?? queue.current.shift() ?? null);
+      if (shown.current) queue.current.push(r);
+      else show(r);
     };
     host = mine;
     for (const r of waiting.splice(0)) mine(r);
@@ -170,7 +176,7 @@ export function AskHost() {
   const isConfirm = req.kind === "confirm";
   const close = (v: number | string | boolean | null) => {
     req.resolve(v);
-    setReq(queue.current.shift() ?? null);
+    show(queue.current.shift() ?? null);
   };
   // oznámení (jen OK) se i klávesou Esc / klikem mimo „potvrdí“
   const cancel = () => close(isConfirm ? req.cancel === null : null);

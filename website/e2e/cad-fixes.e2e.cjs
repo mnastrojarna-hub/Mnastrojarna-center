@@ -77,7 +77,7 @@ const part = (name, number, materialName, size) => ({ app: 'mnastrojarna-cad', v
   await p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 120000 }); await p.waitForTimeout(500);
   const sheetTxt = await p.evaluate(() => document.querySelector('[data-sheet]')?.textContent || '');
   ok(!/Nekótované rozměry/.test(sheetTxt) && /List 1\/1/.test(sheetTxt), 'patička bez „Nekótované rozměry dle 3D modelu“ (jen na vyžádání)');
-  const sel = p.getByLabel('Formát listu');
+  const sel = p.getByLabel('Formát listu', { exact: true });
   const before = await sel.inputValue();
   const target = before === 'A3' ? 'A2' : 'A3';
   await sel.selectOption(target);

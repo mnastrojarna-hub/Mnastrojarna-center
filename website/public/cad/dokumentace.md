@@ -112,11 +112,22 @@ Rozložení vychází ze ZW3D a SolidWorks: pás karet nahoře, správce histori
 
 ### Titulní lišta
 
-Logo (zpět na web), rychlé akce Nový díl / Otevřít / Uložit, Zpět / Znovu (Ctrl+Z, Ctrl+Y), záložky otevřených dokumentů, stav jádra (OCCT · doba poslední stavby v ms), přepínač světlého/tmavého vzhledu a tlačítko Poptat výrobu.
+Logo (zpět na web), rychlé akce Nový díl / Otevřít / Uložit, Zpět / Znovu (Ctrl+Z, Ctrl+Y), karty otevřených dílů a sestav, přepínač světlého/tmavého vzhledu a tlačítko Poptat výrobu.
 
 ### Záložky dokumentů
 
-V jednom okně může být otevřeno více dílů, sestav a výkresů najednou – každý ve vlastní záložce (ikona krychle = díl, vrstvy = sestava, list = výkres, lomená čára = 2D výkres). Název aktivní záložky lze přepsat přímo v ní. + otevře nový díl, × (nebo prostřední tlačítko myši) záložku zavře, Nový výkres otevře výkres jako další záložku vedle svého dílu. Po obnovení stránky se záložky vrátí jen se zapnutým šifrovaným úložištěm (Nastavení → Soubory); ve výchozím režimu Neukládat žije práce jen v této kartě prohlížeče – před zavřením nebo obnovením ji uložte (Ctrl+S) nebo exportujte. Přepnutí jazyka CADu otevřené záložky přenese i v režimu Neukládat.
+Nahoře má každý díl a každá sestava jednu kartu. Díly otevřené ze sestavy stojí hned za ní a jsou k ní viditelně přiřazené společným pruhem; kterého dílu se týkají, poznáte na první pohled. + otevře nový díl, × (nebo prostřední tlačítko myši) kartu zavře se vším, co k dílu patří, a při neuložených změnách se jednou zeptá. Tlačítko s počtem karet otevře jejich seznam. Po obnovení stránky se záložky vrátí jen se zapnutým šifrovaným úložištěm (Nastavení → Soubory); ve výchozím režimu Neukládat žije práce jen v této kartě prohlížeče – před zavřením nebo obnovením ji uložte (Ctrl+S) nebo exportujte. Přepnutí jazyka CADu otevřené záložky přenese i v režimu Neukládat.
+
+### Soubory dílu a sestavy
+
+Pod kartami je pruh s tím, co k otevřenému dílu nebo sestavě patří: Model → STEP → Výkres → PDF → DXF. U každého je stav: aktuální, zastaralé, zatím není, nová revize. Klik na Model nebo Výkres tam přejde a vrátí se do stejného pohledu, na stejný list a ve stejném zvětšení. Klik na to, co zatím není, to vytvoří. Vlevo je cesta Sestava › Podsestava › Díl, klikem se vrátíte výš.
+
+- Změna modelu jde dolů: výkres se přepočítá sám, kóty bez opory program ohlásí. STEP, PDF a DXF zastarají a po uložení nebo po chvíli klidu se samy přepíšou do stejného souboru.
+- Změna výkresu jde jen dolů: zastará jen PDF a DXF výkresu, model ani STEP ne. Přepíšete-li na výkrese hodnotu kóty (tužka u kóty nebo dvojklik na vybranou kótu), program se zeptá Změnit i model? Tolerance, poznámky a umístění se neptají.
+- Kdy to jde samo: v Chrome a Edge na počítači, když soubor uložil MNCAD a prohlížeč k němu má povolení. V ostatních prohlížečích a na telefonu stiskněte Aktualizovat vše, nové soubory se stáhnou.
+- Pojistky: vydaný výkres se nikdy nepřepíše, program nabídne novou revizi. Soubor, který mezitím změnil jiný program, se nepřepíše bez dotazu. Když se export nepovede, starý soubor zůstane.
+- Díl v sestavě: díl otevřený ze sestavy (pravé tlačítko › Otevřít ve vlastní kartě) je s ní propojený. Po změně sestava nabídne převzetí nové podoby, nebo ji převezme sama, když to zapnete.
+- Klávesy: Alt+Page Up a Alt+Page Down předchozí a další karta, Alt+Shift+Page Up a Alt+Shift+Page Down model a výkres, Alt+Home o úroveň výš. Textem: rodina, rodina přejít výkres, rodina aktualizovat, rodina automatika vypnout.
 
 ### Pás karet (ribbon)
 
@@ -1244,7 +1255,7 @@ Zkratky 3D i nástrojů skici se mění v Nastavení → Klávesové zkratky (sk
 - Jeden prst otáčí, dva prsty posouvají a přibližují, dlouhý stisk otevře kontextovou nabídku (jako pravé tlačítko).
 - Výběr oknem dotykem: ve 3D okně podržte prst asi půl sekundy (objeví se značka) a táhněte – vznikne okno jako myší; druhý prst okno zruší. Ve 2D výkresu a na výkresu dílu stejně, ve skice stačí táhnout z prázdného místa.
 - Rozbalovací nabídky pásu a formuláře prvků se otevírají jako spodní listy, takže model zůstává vidět; výběr entit do pole odkazu funguje dotykem, dlouhý stisk na poli nabídne způsoby zadání a výběr ze seznamu.
-- Záložky otevřených dokumentů (díly, sestavy, výkresy) mají na telefonu vlastní řádek pod horní lištou, takže jsou vždy vidět. Tlačítko s počtem dokumentů vpravo otevře seznam všech otevřených záložek s přepnutím, novou záložkou a zavřením. Výkres se otevírá pod tímto řádkem – mezi dílem a výkresem lze přepínat kdykoli.
+- Karty dílů a sestav mají na telefonu vlastní řádek pod horní lištou, pod ním je posuvný pruh Model, STEP, Výkres, PDF, DXF. Tlačítko s počtem otevře seznam všech karet s přepnutím a zavřením.
 - Skica dotykem: jeden prst dělá totéž co levé tlačítko myši (klepnutím kreslíte a vybíráte, tažením přesouváte entity, úchyty a kóty – tažení začne až po posunutí prstu asi o 8 px). Dlouhý stisk na místě otevře stejnou kontextovou nabídku jako pravé tlačítko a ukončí rozkreslený krok. Dvěma prsty skicu posouváte a roztažením nebo sevřením přibližujete.
 - Pás karet má velké ikony i v telefonu (dotyková plocha nejméně 48 px) a posouvá se prstem nebo šipkami na krajích; varianty příkazu se otevřou jako seznam zdola. Paleta příkazů a knihovna fungují stejně jako na počítači. Pro produktivní práci doporučujeme tablet s klávesnicí nebo počítač.
 

@@ -33,6 +33,7 @@ export function ComputeStatus() {
     .reverse()
     .map((x) => `${x.id} ${x.label} · ${runStateText(x.state)} · ${x.doc ?? ""} ${x.inputRev?.split("@")[1] ?? ""} · ${secs(computeRuns.elapsed(x))} s`)
     .join("\n");
+  // karty dílů mají přednost: při nedostatku místa se text zkrátí (celý je ve vysvětlivce)
   // hotový výpočet ustoupí názvům otevřených dokumentů – ukáže se jen na širokém displeji; běh a chyba vždy
   return (
     <span
@@ -41,7 +42,7 @@ export function ComputeStatus() {
       data-compute-state={e.state}
       data-compute-rev={rev}
       title={tr("Výpočty aplikace (id, stav, revize vstupu):") + "\n" + recent}
-      className={"hidden items-center gap-1 font-mono text-[10.5px] " + (running || e.state === "error" ? "lg:flex " : "2xl:flex ") + (e.state === "error" ? "text-brand" : running ? "text-amber-300" : "text-white/45")}
+      className={"hidden min-w-0 shrink-[999] truncate font-mono text-[10.5px] " + (running || e.state === "error" ? "lg:block " : "2xl:block ") + (e.state === "error" ? "text-brand" : running ? "text-amber-300" : "text-white/45")}
     >
       {e.id} {e.label} · {runStateText(e.state)}
       {rev ? ` · ${rev}` : ""}

@@ -6,6 +6,8 @@
 :where(html[data-mncad-theme="light"]) .bg-\[\#1b2128\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#272425}
 :where(html[data-mncad-theme="light"]) .bg-\[\#1f2933\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#272425}
 :where(html[data-mncad-theme="light"]) .bg-\[\#1f9d55\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#1b8748}
+:where(html[data-mncad-theme="light"]) .bg-\[\#22272d\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#272425}
+:where(html[data-mncad-theme="light"]) .bg-\[\#353d46\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#272425}
 :where(html[data-mncad-theme="light"]) .bg-\[\#c3cad2\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#d5d1d2}
 :where(html[data-mncad-theme="light"]) .bg-\[\#d5dbe2\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#d5d1d2}
 :where(html[data-mncad-theme="light"]) .bg-\[\#dfe5eb\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){background-color:#e4e1e2}
@@ -92,6 +94,7 @@
 :where(html[data-mncad-theme="light"]) .text-\[\#9aa5b1\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){color:#5f5d5e}
 :where(html[data-mncad-theme="light"]) .text-\[\#a15c00\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){color:#915200}
 :where(html[data-mncad-theme="light"]) .text-\[\#b45309\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){color:#a24a08}
+:where(html[data-mncad-theme="light"]) .text-\[\#c22f27\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){color:#ba2d25}
 :where(html[data-mncad-theme="light"]) .text-\[\#d97706\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){color:#965104}
 :where(html[data-mncad-theme="light"]) .text-\[\#dc2626\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){color:#bf2120}
 :where(html[data-mncad-theme="light"]) .text-\[\#f87171\]:where(:not([data-sheet] *,.cad-icons-dark,.cad-icons-dark *,[data-mncad-dark],[data-mncad-dark] *)){color:#9c4645}

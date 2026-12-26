@@ -80,6 +80,8 @@ const KEY_WORDS: Record<AgentSettingsKey, string[]> = {
   edges: ["hrany", "stavhran", "kanten", "werkstuckkanten", "werkstueckkanten"],
   titleTemplate: ["razitko", "sablonarazitka", "druhrazitka", "titleblock", "schriftfeld", "schriftfeldvorlage"],
   titleTemplateDefault: ["hlavicka", "sablonahlavicky", "vychozihlavicka", "titletemplateheader", "kopfvorlage"],
+  familyAuto: ["prepisovatsoubory", "automatikasouboru", "automatikarodiny", "autofiles", "updatefiles", "dateienautomatisch"],
+  familyParts: ["prevzitzmenydilu", "automatikadilu", "autoparts", "teileautomatisch"],
   askWhereToSave: ["ptatse", "ptatseukladani", "dotaznaulozeni", "askonsave", "speicherortfragen", "nachfragen"],
   recentLimit: ["nedavne", "pocetnedavnych", "recent", "zuletzt", "zuletztgeoffnet"],
   theme: ["motiv", "motivaplikace", "barevnymotiv", "tmavyrezim", "theme", "colortheme", "colorscheme", "darkmode", "thema", "farbschema", "dunkelmodus"],
@@ -87,6 +89,8 @@ const KEY_WORDS: Record<AgentSettingsKey, string[]> = {
 
 /** popisek klíče = text volby v okně Nastavení (už přeložený) */
 const KEY_LABEL: Record<AgentSettingsKey, string> = {
+  familyAuto: "Přepisovat zastaralé soubory (STEP, PDF, DXF) samo",
+  familyParts: "Převzít změny dílů do sestavy samo",
   askWhereToSave: "Při ukládání a exportu se zeptat na místo a název souboru",
   meshQuality: "Kvalita sítě (přesnost zobrazení)",
   units: "Délkové jednotky",

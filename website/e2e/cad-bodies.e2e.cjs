@@ -117,7 +117,7 @@ stav`);
   n = await tabs();
   await run('výkres');
   const sheetOpened = await p.locator('[data-sheet]').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false);
-  ok(sheetOpened && (await tabs()) === n + 1, 'příkaz „výkres“ otevře výkres v záložce');
+  ok(sheetOpened && (await tabs()) === n && await p.locator('[data-member="drawing"][aria-current]').count() === 1, 'příkaz „výkres“ otevře výkres v pruhu, bez další karty');
 
   // ── anglicky ──
   const en = await ctx.newPage();

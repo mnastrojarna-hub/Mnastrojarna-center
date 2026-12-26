@@ -70,7 +70,7 @@ import { getLang, tr } from "./i18n";
 import { bomCellIssue, type BomField } from "./drawing-notes-rules";
 import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
-import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
+import { copyFieldsText, linkForTab, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
 import { assemblyFreedom, freedomKv, freedomLines } from "./w26m1/volnosti";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
@@ -172,6 +172,8 @@ export type AsmResult = {
   mateDoc?: CadDoc;
   /** `doc` je nový dokument do nové záložky (rám formy, otevřená komponenta) */
   newTab?: boolean;
+  /** sestava, která si pamatuje, z čeho karta vznikla (R26-05) – zapíše se před otevřením karty */
+  linkedAsm?: CadDoc;
   /** přepnuto na jinou záložku – `doc` je dokument nově aktivní záložky */
   switched?: boolean;
   /** změnil se zásobník úprav v kontextu (`env.stack`) */
@@ -1211,9 +1213,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const c = findComp(d, cmd.comp);
       const s = c.source;
-      const doc = componentDoc(c);
-      log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena v nové záložce jako kopie – změny se do sestavy nepropíší (úprava v sestavě: sestava upravit \"{0}\")", c.name));
-      return done(doc, true, { newTab: true });
+      const link = linkForTab(d, c.id);
+      const doc = link?.doc ?? componentDoc(c);
+      log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit \"{0}\")", c.name));
+      // díl z karty se mezitím mohl změnit: otevírá se podoba ze sestavy, na kartu vede rodina přejít (R26)
+      if (s.kind === "part" && env.partOf?.(doc.name)) log.push(tr("ℹ díl „{0}“ už svou kartu má; tahle ukazuje podobu ze sestavy, na původní kartu: rodina přejít \"{0}\"", doc.name));
+      return done(doc, true, { newTab: true, ...(link && !c.origin ? { linkedAsm: link.asm } : {}) });
     }
     case "bom": {
       asmOnly();
@@ -1340,8 +1345,10 @@ async function refreshCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "refresh" }>, env
   };
   if (!env.partOf) throw new Error(tr("sestava obnovit: díly v záložkách nejsou dostupné"));
   const comps = d.components ?? [];
-  const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part").map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);
-  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly });
+  // R26-05: „vše“ zahrnuje i podsestavy změněné ve své kartě nebo se změněným dílem uvnitř
+  const subs = new Set(cmd.comps === "all" && env.asmOf && !cmd.metaOnly ? staleCopies(d, env.partOf, env.asmOf).filter((x) => x.comp.source.kind === "asm").map((x) => x.comp.id) : []);
+  const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part" || subs.has(c.id)).map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);
+  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly, ...(env.asmOf ? { asmOf: env.asmOf } : {}) });
   for (const x of plan.skipped) log.push(tr("ℹ „{0}“ se neobnovuje: {1}", x.name, x.why));
   const changed = plan.done.filter((x) => x.fields.length || x.geometry);
   for (const x of plan.done) {

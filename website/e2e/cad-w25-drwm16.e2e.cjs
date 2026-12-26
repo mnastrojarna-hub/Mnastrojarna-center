@@ -225,7 +225,7 @@ const step = async (name, p, fn) => {
     });
     await step('03-phone-sketch', p, async () => {
       await p.evaluate((t) => window.mncad.run(t), 'nový díl "Skica telefon"'); await idle(p); await p.waitForTimeout(1200);
-      await p.locator('button:visible').filter({ hasText: /^\s*Skica/ }).first().tap(); await p.waitForTimeout(600);
+      await p.locator('button:visible').filter({ hasText: /^\s*Skica/, hasNotText: 'telefon' }).first().tap(); await p.waitForTimeout(600);
       await p.locator('button:visible').filter({ hasText: 'Rovina XY (půdorys)' }).first().tap(); await p.waitForTimeout(1500);
       const r = await p.evaluate(() => {
         const bar = document.querySelector('[data-snap-bar]');
@@ -241,7 +241,7 @@ const step = async (name, p, fn) => {
       await p.screenshot({ path: S + '03-phone-sketch.png' });
       await p.getByRole('button', { name: 'Obdélník', exact: true }).tap().catch(() => {});
       await p.waitForTimeout(400);
-      await p.touchscreen.tap(150, 650); await p.waitForTimeout(500); await p.touchscreen.tap(280, 560); await p.waitForTimeout(800);
+      await p.touchscreen.tap(130, 610); await p.waitForTimeout(500); await p.touchscreen.tap(280, 470); await p.waitForTimeout(800);
       await p.locator('[data-sketch-finish-narrow]').tap();
       await p.waitForTimeout(2000);
       const okBtn = p.getByRole('button', { name: 'OK', exact: true }).last();

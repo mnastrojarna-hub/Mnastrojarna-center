@@ -108,9 +108,12 @@ function ExportRow({ e, now }: { e: RunEntry; now: number }) {
 }
 
 /** seznam „Exporty“ této relace (zůstává po konci exportu; zavírací křížek ho jen schová) */
+/** exporty, které spustila automatika rodiny (R26): seznam se kvůli nim sám neotevře, průběh ukazuje pruh; chyba se ukáže */
+export const quietExports = new Set<string>();
+
 export function ExportList() {
   useRuns();
-  const list = appRuns.list("export");
+  const list = appRuns.list("export").filter((e) => !quietExports.has(e.id) || (isFinal(e.state) && e.state !== "done"));
   const [hidden, setHidden] = useState<number>(0);
   const live = list.some((e) => !isFinal(e.state));
   const now = useTick(live);
@@ -126,12 +129,7 @@ export function ExportList() {
     return () => window.clearTimeout(t);
   }, [live, lastSeq]);
   if (!shown.length) return null;
-  if (folded)
-    return (
-      <button type="button" data-export-list-folded onClick={() => setFolded(false)} className="pointer-events-auto fixed bottom-12 right-3 z-[69] rounded-full border border-[#cdd5de] bg-white px-2.5 py-0.5 text-[11px] text-[#4a5664] shadow hover:border-brand hover:text-brand">
-        {tr("Exporty ({0}) ▴", shown.length)}
-      </button>
-    );
+  if (folded) return null; // sbalený seznam je v pruhu souborů pod tlačítkem „Přehled“ (R26, ExportHistory)
   return (
     <div data-export-list className="pointer-events-auto fixed bottom-12 right-3 z-[69] w-[min(380px,calc(100vw-24px))] rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12px] text-[#1f2933] shadow-lg">
       <div className="mb-1 flex items-center justify-between">
@@ -142,6 +140,33 @@ export function ExportList() {
       </div>
       <ul className="max-h-48 overflow-y-auto">
         {shown
+          .slice(-6)
+          .reverse()
+          .map((e) => (
+            <ExportRow key={e.id} e={e} now={now} />
+          ))}
+      </ul>
+    </div>
+  );
+}
+
+/** kolik exportů tahle relace má (bez nich a bez výstupů dokumentu se „Přehled“ nekreslí) */
+export function useExportCount(): number {
+  useRuns();
+  return appRuns.list("export").length;
+}
+
+/** exporty této relace v panelu „Přehled“ (R26: místo plovoucího štítku vpravo dole) */
+export function ExportHistory() {
+  useRuns();
+  const list = appRuns.list("export");
+  const now = useTick(list.some((e) => !isFinal(e.state)));
+  if (!list.length) return null;
+  return (
+    <div data-export-history={list.length} className="mt-2">
+      <div className="mb-1 font-semibold">{tr("Průběh exportů ({0})", list.length)}</div>
+      <ul>
+        {list
           .slice(-6)
           .reverse()
           .map((e) => (

@@ -749,4 +749,5 @@ let prod = null;
     if (prod) { prod.server.close(); prod.plain.close(); prod.tunnel.close(); }
     for (const s of phps) { try { s.proc.kill(); } catch { /* */ } }
     for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
+    process.exit(); // otevřené spojení místní proxy by jinak proces drželo až do limitu brány (výsledek nese exitCode)
   });

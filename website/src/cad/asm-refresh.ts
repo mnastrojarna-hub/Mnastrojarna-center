@@ -14,6 +14,7 @@
  * Čisté funkce; přečíslování ploch vazeb po obnově geometrie a přepočet vazeb dělá asm-agent.ts (`case "refresh"`).
  */
 import { hashPair, sourceKey } from "./assembly";
+import { docDataSig } from "./doc-outputs";
 import { tr } from "./i18n";
 import { turned } from "./w26vykres/turn-doc";
 import type { AsmComponent, CadDoc, CopyOrigin } from "./types";
@@ -92,16 +93,22 @@ export type PartLookup = (name: string, want?: CopyOrigin) => CadDoc | null | un
 export const sameOrigin = (o: CopyOrigin, part: CadDoc): boolean => !diff(o, copyOrigin(part), true).length;
 /** výběr mezi stejnojmennými díly (`candidates` v pořadí přednosti): s otiskem `want` ten nezměněný, jinak první */
 export const pickPart = (candidates: CadDoc[], want?: CopyOrigin): CadDoc | null => (want && candidates.length > 1 ? candidates.find((p) => sameOrigin(want, p)) : undefined) ?? candidates[0] ?? null;
+/** sestava záložky podle názvu (podsestava otevřená ve své kartě, R26-05) */
+export type AsmLookup = (name: string) => CadDoc | null | undefined;
 export type StaleCopy = { comp: AsmComponent; index: number; part: string } & CopyState;
 
 /**
  * Komponenty nejvyšší úrovně, jejichž díl v záložce se od vložení změnil (kopie je starší než díl). Díl, který není
  * otevřený, se nehodnotí (`partOf` vrátí null) – nic se nehlásí, ale ani netvrdí, že kopie odpovídá.
  */
-export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined): StaleCopy[] {
+export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?: AsmLookup): StaleCopy[] {
   if (!partOf || asm.kind !== "assembly") return [];
   const out: StaleCopy[] = [];
   (asm.components ?? []).forEach((c, index) => {
+    if (asmOf && c.source.kind === "asm") {
+      if (subStale(c, partOf, asmOf)) out.push({ comp: c, index, part: c.origin?.part ?? c.name, stale: ["geometry"], local: subLocal(c) ? ["geometry"] : [], legacy: false });
+      return;
+    }
     const name = originName(c);
     if (!name) return;
     const part = partOf(name, c.origin);
@@ -109,6 +116,38 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined): StaleC
     if (st?.stale.length) out.push({ comp: c, index, part: name, ...st });
   });
   return out;
+}
+
+/* ── podsestavy (R26-05): podsestava otevřená ve své kartě nese otisk `origin`; díly uvnitř se hledají i bez ní ── */
+
+/** geometrie i údaje kusovníku (číslo, materiál dílu uvnitř podsestavy) */
+const asmKey = (d: CadDoc) => `${sourceKey({ kind: "asm", doc: d })}|${docDataSig(d)}`;
+/** podsestava v kartě, je-li jiná než při otevření a než kopie v sestavě */
+function subTab(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
+  if (c.source.kind !== "asm" || !c.origin) return null;
+  const t = asmOf(c.origin.part);
+  if (!t || t.kind !== "assembly") return null;
+  const k = asmKey(t);
+  return k !== c.origin.sig && k !== asmKey(c.source.doc) ? t : null;
+}
+const subLocal = (c: AsmComponent) => c.source.kind === "asm" && !!c.origin && asmKey(c.source.doc) !== c.origin.sig;
+const subStale = (c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup): boolean => c.source.kind === "asm" && (!!subTab(c, asmOf) || staleCopies(c.source.doc, partOf, asmOf).length > 0);
+/** otisk podsestavy v okamžiku otevření ve vlastní kartě – od něj se pozná, že se tam změnila */
+export const subOrigin = (d: CadDoc): CopyOrigin => ({ part: d.name, sig: asmKey(d), material: d.material });
+
+/**
+ * Otevření komponenty ve vlastní kartě (R26-05): dokument karty a sestava, která si zapamatuje otisk – od té chvíle program
+ * pozná, že se díl nebo podsestava v kartě změnily, a nabídne změnu převzít. Otisk dostanou všechny stejné kopie.
+ */
+export function linkForTab(asm: CadDoc, compId: string): { doc: CadDoc; asm: CadDoc } | null {
+  const c = asm.components?.find((x) => x.id === compId);
+  if (!c || c.source.kind === "file") return null;
+  const sub = c.source.kind === "asm";
+  const doc: CadDoc = { ...(JSON.parse(JSON.stringify(c.source.doc)) as CadDoc), kind: sub ? "assembly" : "part", ...(sub ? { name: c.name } : {}) };
+  const k = sourceKey(c.source);
+  const origin = sub ? subOrigin(doc) : copyOrigin(doc);
+  const components = asm.components!.map((x): AsmComponent => (x.source.kind !== c.source.kind || sourceKey(x.source) !== k || (sub && x.name !== c.name) ? x : { ...x, origin, ...(sub ? { source: { kind: "asm" as const, doc } } : {}) }));
+  return { doc, asm: { ...asm, components } };
 }
 
 /**
@@ -169,12 +208,22 @@ export type RefreshPlan = { doc: CadDoc; done: RefreshDone[]; skipped: { name: s
  * a výkresů. Poloha, natočení, přezdívka, barva, skupina, pružina a vazby zůstávají; číslo zadané na komponentě (přepis
  * v sestavě) zůstává, převzaté číslo se obnoví. Čistá funkce – přečíslování ploch vazeb dělá volající.
  */
-export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: PartLookup, o: { metaOnly?: boolean } = {}): RefreshPlan {
+export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: PartLookup, o: { metaOnly?: boolean; asmOf?: AsmLookup } = {}): RefreshPlan {
   const done: RefreshDone[] = [];
   const skipped: RefreshPlan["skipped"] = [];
   const want = new Set(targets);
   const components = (asm.components ?? []).map((c) => {
     if (!want.has(c.id)) return c;
+    if (c.source.kind === "asm" && o.asmOf && !o.metaOnly) {
+      // podsestava: nejdřív její nynější stav z vlastní karty, pak změněné díly uvnitř (do libovolné hloubky)
+      const tab = subTab(c, o.asmOf);
+      const base = tab ? (JSON.parse(JSON.stringify(tab)) as CadDoc) : c.source.doc;
+      const inner = refreshPlan(base, staleCopies(base, partOf, o.asmOf).map((x) => x.comp.id), partOf, o);
+      const next: AsmComponent = { ...c, source: { kind: "asm", doc: { ...inner.doc, kind: "assembly" } }, ...(tab ? { origin: subOrigin(tab) } : c.origin ? { origin: { ...c.origin, sig: subLocal(c) ? c.origin.sig : asmKey(inner.doc) } } : {}) };
+      const changed = !!tab || inner.done.length > 0;
+      done.push({ id: c.id, name: c.name, fields: changed ? ["geometry"] : [], local: tab && subLocal(c) ? ["geometry"] : [], geometry: sourceKey(c.source) !== sourceKey(next.source) });
+      return changed ? next : c;
+    }
     if (c.source.kind !== "part") {
       skipped.push({ name: c.name, why: c.source.kind === "asm" ? tr("podsestava – obnovte její díly v její záložce") : tr("importovaný soubor – nemá díl v záložce") });
       return c;
