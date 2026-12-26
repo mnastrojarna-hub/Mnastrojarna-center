@@ -29,7 +29,7 @@ Zkouška `cad-w26-klik-vystup` (`davka`): 24 prvků najednou včetně závitu, b
 
 ## 3. Zastaralé zkoušky
 
-Všech 18 jmenovaných je upravených na dnešní ovládání a v seznamu pro GitHub. Chyba v aplikaci byla jen u `cad-w15-reference` (hláška bez rady). Důvody úprav: koncové lomítko adres statického webu, řádek o frontě neodeslaných hlášení, Esc ve formuláři je dnes Storno, vedlejší vlastnosti dokumentu, přesnější název souboru v ohlášení.
+Všech 18 jmenovaných je upravených na dnešní ovládání a v seznamu pro GitHub. Chyba v aplikaci byla jen u `cad-w15-reference` (hláška bez rady). Důvody úprav: koncové lomítko adres statického webu, řádek o frontě neodeslaných hlášení, Esc ve formuláři je dnes Storno, výkaz `NEHLÁŠENO` v přísném běhu, větší rozpočet protokolu s poznámkami, vedlejší vlastnosti dokumentu, přesnější název souboru v ohlášení.
 
 `cad-w24r5-live*` vynechány: potřebují skutečný Supabase Realtime.
 
