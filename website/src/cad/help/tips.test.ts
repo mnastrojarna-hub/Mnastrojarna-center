@@ -210,6 +210,9 @@ function sourceButtons(): { found: Found[]; dyn: DynMenu[]; quick: Found[] } {
     for (const x of m[2].matchAll(/\bitem\("(\w+)"/g)) found.push({ ctx: m[1], id: `job.${x[1]}`, file: JR });
     for (const x of m[2].matchAll(/\bid: "([^"]+)", label/g)) found.push({ ctx: m[1], id: x[1], file: JR });
   }
+  // vlna 27: karta Tělesa – components/cad/w27tvary/use-bodies.tsx (id „body.…“)
+  const BT = "components/cad/w27tvary/use-bodies.tsx";
+  for (const m of read(BT).matchAll(/\bid: "(body\.\w+)", label/g)) found.push({ ctx: "body", id: m[1], file: BT });
   // pás skici
   const sr = between(sketcher, "export function sketchRibbon(", "\n}\n");
   for (const m of sr.matchAll(/\b[TE]\("(\w+)"/g)) found.push({ ctx: "sketch", id: m[1], file: "sketcher.tsx" });
@@ -241,6 +244,7 @@ const ENUMERATED: Record<string, string[]> = {
   "menu:filter": Object.keys(FILTER_LABEL),
   "menu:mAdv": [...ADVANCED],
   "menu:mMech": [...MECHANICAL],
+  "menu:body.insert": ["body-file", "body-library"], // zbytek = názvy otevřených dílů (menu:body.insert/*)
   "menu:ins": ["ins-file"], // zbytek = názvy otevřených dílů (menu:ins/*)
 };
 

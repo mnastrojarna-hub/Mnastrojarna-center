@@ -17,7 +17,7 @@ import { planText, studySpan, videoPlan, VIDEO_FPS } from "@/cad/motion-video";
 import { uid, type CadDoc, type MotionStudy, type MotionVideoSettings, type MotionView, type StudySection } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
-import { RootFlag } from "./w27okna/root-flag";
+import { RootSize } from "./w27okna/root-flag";
 import { DecimalInput } from "./springs/decimal-input";
 import type { ExportReport } from "./motion-export";
 import type { NeutralCam } from "./viewport";
@@ -160,7 +160,7 @@ export function MotionPlayer({
         data-player-view={act?.id ?? ""}
         className={cn("absolute bottom-3 left-1/2 z-30 w-[min(860px,calc(100%-24px))] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white/95 px-2 py-1.5 text-[12px] shadow-xl backdrop-blur", !compact && "max-sm:w-fit")}
       >
-        <RootFlag name="data-cad-prehravac" />
+        <RootSize name="data-cad-prehravac" />
         {/* vlna 26 (M1): na telefonu lišta zakrývala otevřený panel studie (tlačítko Přidat operaci) – vedle panelu, který má totéž, zůstane jen přehrát / Lišta / zavřít */}
         <div className={cn("flex flex-wrap items-center gap-1.5", !compact && "max-sm:[&>*]:hidden max-sm:[&>[data-player-close]]:block max-sm:[&>[data-player-compact]]:block max-sm:[&>[data-player-play]]:block")}>
           <CadIcon name="transform" tone="pattern" className="h-4 w-4 shrink-0" />

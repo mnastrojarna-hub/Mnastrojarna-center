@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import type { RMenuEntry } from "./ribbon";
 import { useDisplayUnits } from "./use-display-units";
+import { toggleBody, useHiddenBodies } from "./w27tvary/view";
 
 export const FEATURE_TONE: Record<string, Tone> = {
   sketch: "sketch",
@@ -68,6 +69,7 @@ export function Manager({
   onContext,
   bodies,
   onActivateBody,
+  bodyMenu,
   tab: tabProp,
   onTab,
   selectedIds,
@@ -101,6 +103,8 @@ export function Manager({
   /** tělesa dílu z poslední stavby (víc než jedno → seznam těles s volbou aktivního) */
   bodies?: BodyInfo[];
   onActivateBody?: (name: string) => void;
+  /** co jde s tělesem udělat (TV27-05) */
+  bodyMenu?: (name: string) => RMenuEntry[];
   status: FeatureStatus[] | undefined;
   activeId: string | null;
   sketchId: string | null;
@@ -108,6 +112,7 @@ export function Manager({
   onCommit: (d: CadDoc) => void;
   onContext: (x: number, y: number, entries: RMenuEntry[]) => void;
 }) {
+  const hiddenBodies = useHiddenBodies();
   const [tabLocal, setTabLocal] = useState<Tab>("history");
   const tab = tabProp ?? tabLocal;
   const setTab = (t: Tab) => {
@@ -309,20 +314,36 @@ export function Manager({
               <div data-bodies className="my-1 border-y border-dashed border-[#cdd5de] py-1">
                 <div className="px-2 py-[2px] text-[10.5px] font-semibold uppercase tracking-wide text-[#8a95a3]">{tr("Tělesa ({0})", bodies.length)}</div>
                 {bodies.map((b) => (
-                  <button
-                    key={b.name}
-                    type="button"
-                    data-body={b.name}
-                    aria-pressed={b.active}
-                    title={b.active ? tr("Aktivní těleso – pracují s ním nové prvky") : tr("Kliknutím se těleso stane aktivním – nové prvky budou pracovat s ním")}
-                    onClick={() => !b.active && onActivateBody?.(b.name)}
-                    className={cn("flex w-full items-center gap-2 px-2 py-[3px] text-left text-[12px]", b.active ? "font-semibold text-[#1f2933]" : "text-[#4a5664] hover:bg-[#eef2f6]")}
-                  >
-                    <CadIcon name="cube" tone={b.active ? "create" : "ref"} className="h-3.5 w-3.5" />
-                    <span className="truncate">{b.name}</span>
-                    {b.active && <span className="rounded bg-[#e6f4ea] px-1 text-[10px] font-medium text-[#1e7a3c]">{tr("aktivní")}</span>}
-                    <span className="ml-auto font-mono text-[10.5px] font-normal text-[#8a95a3]">{(b.volume / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 })} cm³</span>
-                  </button>
+                  <div key={b.name} className={cn("flex items-center rounded", b.active ? "font-semibold text-[#1f2933]" : "text-[#4a5664] hover:bg-[#eef2f6]", hiddenBodies.has(b.name) && "opacity-50")} onContextMenu={(e) => (e.preventDefault(), bodyMenu && onContext(e.clientX, e.clientY, bodyMenu(b.name)))}>
+                    <button
+                      type="button"
+                      data-body-vis={b.name}
+                      aria-pressed={!hiddenBodies.has(b.name)}
+                      aria-label={hiddenBodies.has(b.name) ? tr("Zobrazit těleso {0}", b.name) : tr("Skrýt těleso {0}", b.name)}
+                      title={hiddenBodies.has(b.name) ? tr("Zobrazit těleso") : tr("Skrýt těleso")}
+                      onClick={() => toggleBody(b.name)}
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded hover:bg-[#dfe5eb] [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
+                    >
+                      <CadIcon name={hiddenBodies.has(b.name) ? "hideComp" : "showComp"} className="h-5 w-5" />
+                    </button>
+                    <button
+                      type="button"
+                      data-body={b.name}
+                      aria-pressed={b.active}
+                      title={b.active ? tr("Aktivní těleso – pracují s ním nové prvky") : tr("Kliknutím se těleso stane aktivním – nové prvky budou pracovat s ním")}
+                      onClick={() => !b.active && onActivateBody?.(b.name)}
+                      className="flex min-w-0 flex-1 items-center gap-2 py-[3px] text-left text-[12px]"
+                    >
+                      <span className="truncate">{b.name}</span>
+                      {b.active && <span className="rounded bg-[#e6f4ea] px-1 text-[10px] font-medium text-[#1e7a3c]">{tr("aktivní")}</span>}
+                      <span className="ml-auto whitespace-nowrap font-mono text-[10.5px] font-normal text-[#8a95a3]">{(b.volume / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 })} cm³</span>
+                    </button>
+                    {bodyMenu && (
+                      <button type="button" data-body-more={b.name} aria-label={tr("Co udělat s tělesem {0}", b.name)} title={tr("Přesunout, umístit, sloučit, odečíst…")} onClick={(e) => onContext(e.clientX, e.clientY, bodyMenu(b.name))} className="grid h-7 w-7 shrink-0 place-items-center rounded text-[17px] leading-none text-[#6b7785] hover:bg-[#dfe5eb] [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10">
+                        ⋯
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             )}

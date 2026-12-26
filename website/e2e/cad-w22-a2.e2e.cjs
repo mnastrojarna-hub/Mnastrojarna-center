@@ -164,7 +164,13 @@ async function edgeClick(p, tag, run, idle) {
   const lostRef = await p.evaluate(() => window.mncad.getDocument().mates[0].b); // ztracený odkaz má v sobě popis zmizelé hrany
   // panely se otevírají vlevo (OK27-01) – výsledek kolizí by ležel přes levý okraj desky
   for (const x of await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').all()) await x.click();
-  await p.locator('[data-soft-view="top"]').click(); await p.waitForTimeout(700);
+  // dobíhající překreslení po zavření panelu může pohled vrátit – pohled shora musí vydržet
+  for (let i = 0, n = 0; i < 12 && n < 3; i++) {
+    const top = p.locator('[data-soft-view="top"]');
+    if ((await top.getAttribute('aria-pressed')) === 'true') n++;
+    else { n = 0; await top.click(); }
+    await p.waitForTimeout(500);
+  }
   // levý okraj modelu na řádku středu plátna (pozadí = pixel u levého okraje plátna)
   const edgeX = await p.evaluate(() => {
     const c = document.querySelector('[data-soft-canvas]');

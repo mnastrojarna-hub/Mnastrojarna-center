@@ -172,12 +172,15 @@ describe("jádro – nálezy kontroly", () => {
 
   it("příklad z návodu (Primitiva – poloha a osa odkazem) projde celý; výkres má popis závitové díry", async () => {
     const i = AGENT_GUIDE.indexOf("### Primitiva – poloha a osa odkazem");
-    const a = AGENT_GUIDE.indexOf("```", i) + 3;
-    const block = AGENT_GUIDE.slice(a, AGENT_GUIDE.indexOf("```", a)).trim();
-    const d = doc(block);
-    const res = await buildDoc(d);
-    expect(res.status.every((s) => s.ok), JSON.stringify(res.status.filter((s) => !s.ok))).toBe(true);
-    expect(res.bodies?.map((b) => b.name).sort()).toEqual(["Pružina", "Těleso 1"]);
+    const blocks = AGENT_GUIDE.slice(i, AGENT_GUIDE.indexOf("\n### ", i + 4)).split("```").filter((_, k) => k % 2).map((b) => b.trim());
+    // vlna 27: první ukázka = tvary s N hranami, druhá = poloha a osa odkazem s pružinou
+    const want = [["Těleso 1", "Těleso 2", "Těleso 3", "Těleso 4"], ["Pružina", "Těleso 1"]];
+    expect(blocks).toHaveLength(want.length);
+    for (const [k, block] of blocks.entries()) {
+      const res = await buildDoc(doc(block));
+      expect(res.status.every((s) => s.ok), JSON.stringify(res.status.filter((s) => !s.ok))).toBe(true);
+      expect(res.bodies?.map((b) => b.name).sort()).toEqual(want[k]);
+    }
   }, 180_000);
 });
 

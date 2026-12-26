@@ -30,7 +30,7 @@ function before(doc: CadDoc, f: Feature): Feature[] {
 // ---------------- společná pole ----------------
 
 /** Poloha: odkazem (vrchol, střed hrany, střed kružnice, bod skici, odvozený bod…) nebo čísly. */
-function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { label?: string; value: Vec3; refValue: Ref | undefined; bind: string; set: Set }) {
+export function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { label?: string; value: Vec3; refValue: Ref | undefined; bind: string; set: Set }) {
   return (
     <div className="space-y-1.5">
       <RefField label={`${label} odkazem`} value={refValue} want="point" hint={refValue ? tr("Vymazat = zpět na čísla") : tr("volitelné")} onChange={(r) => set({ positionRef: opt(r) })} />
@@ -46,7 +46,7 @@ function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { l
 }
 
 /** Osa X / Y / Z, nebo libovolný směr (hrana, osa válce, dva body, normála plochy, vektor). */
-function AxisDirField({ axis, dirDef, set, label = tr("Osa") }: { axis?: Axis; dirDef: Direction | undefined; set: Set; label?: string }) {
+export function AxisDirField({ axis, dirDef, set, label = tr("Osa") }: { axis?: Axis; dirDef: Direction | undefined; set: Set; label?: string }) {
   const def: Direction = { kind: "axis", axis: axis ?? "Z" };
   return (
     <div className="space-y-1.5">
