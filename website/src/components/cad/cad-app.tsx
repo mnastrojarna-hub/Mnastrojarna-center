@@ -5334,7 +5334,7 @@ export function CadApp() {
             {techOpen && (
               <UiPanel title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)} initial={{ x: 8, y: typeof window !== "undefined" && window.innerWidth < 640 ? Math.max(12, Math.round(window.innerHeight * 0.3)) : 12 }}>
                 <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">
-                  <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} face={isAsm ? undefined : (selFaces[selFaces.length - 1] ?? null)} />
+                  <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} sel={isAsm ? undefined : selFaces} />
                 </div>
               </UiPanel>
             )}

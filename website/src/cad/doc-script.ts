@@ -29,6 +29,7 @@
  *
  * Čistý modul bez prohlížeče a bez jádra; stejný dokument a volby dají vždy stejný text.
  */
+import { facesOf } from "./w26vyroba/tech-faces";
 import { rollIndex } from "./rollback";
 import { denoise, denoiseDeep } from "./w25cli16/num-noise";
 import { FEATURE_LABEL, parseAgentText, type AgentOp } from "./agent";
@@ -1951,7 +1952,7 @@ function emitFunctional(c: Ctx, doc: CadDoc) {
       const of = m.feature ? (doc.features.find((x) => x.id === m.feature)?.name ?? doc.components?.find((x) => x.id === m.feature)?.name) : undefined;
       const word = (i: number) => [["podmínka", "condition", "vorschrift"], ["operace", "operation", "arbeitsgang"], ["místo", "place", "ort"], ["kontrola", "check", "prüfung"]][i][c.li];
       const more = [m.operation, m.place, m.check].map((x, i) => (x ? ` ${word(i + 1)} ${q(x)}` : "")).join("");
-      if (q(m.text)) c.line(`${word(0)} ${m.face ? `F${m.face.index + 1} ` : of ? `${q(of)} ` : ""}${q(m.text)}${more}`);
+      if (q(m.text)) c.line(`${word(0)} ${m.face ? `${facesOf(m).map((x) => `F${x.face!.index + 1}`).join(", ")} ` : of ? `${q(of)} ` : ""}${q(m.text)}${more}`);
       continue;
     }
     if (m.kind === "datum") {

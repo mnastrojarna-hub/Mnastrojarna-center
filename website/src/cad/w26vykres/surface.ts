@@ -12,6 +12,7 @@ import { allElementOverlaps } from "../w25pravda18/overlap-all";
 import type { DimCompleteResult } from "../dim-complete";
 import { tightAtFrame } from "./frame-gap";
 import { freeSpot, occupancy } from "./free";
+import { planeEdges, type PlaneNeed } from "./plane-surface";
 import { raForTol, raText, toleratedDia } from "./proposals";
 
 export type SurfaceNeed = { ann: number; d: number; ra: number };
@@ -62,8 +63,8 @@ export function onSurface(res: DrawingResult, anns: readonly DrawingAnnotation[]
   return null;
 }
 
-/** Značka vedle dílu s odkazem, jehož šipka končí přímo na ploše (čep nebo díra, horní i spodní obrys) – když se na plochu sama nevejde. `cross` = smí přejít tenkou vynášecí čáru. */
-function leadSurface(res: DrawingResult, anns: readonly DrawingAnnotation[], i: number, ra: string, cross = false, a: DrawingAnnotation = anns[i]): DrawingAnnotation | null {
+/** Značka vedle dílu s odkazem, jehož šipka končí přímo na ploše (čep nebo díra, horní i spodní obrys) – když se na plochu sama nevejde. `cross` = smí přejít tenkou vynášecí čáru, `out` = strana, ze které odkaz musí přijít (−1 shora / zleva, 1 zdola / zprava). */
+function leadSurface(res: DrawingResult, anns: readonly DrawingAnnotation[], i: number, ra: string, cross = false, a: DrawingAnnotation = anns[i], out = 0): DrawingAnnotation | null {
   if (a.type !== "dim" || (a.kind !== "vertical" && a.kind !== "horizontal")) return null;
   const v = res.views.find((x) => x.key === a.view);
   if (!v?.ents || v.brk?.length) return null;
@@ -79,10 +80,19 @@ function leadSurface(res: DrawingResult, anns: readonly DrawingAnnotation[], i: 
         const c = e.a[1 - k] + (e.b[1 - k] - e.a[1 - k]) * f;
         const tip: Vec2 = k === 1 ? [c, edge] : [edge, c];
         const s = annToSheet([v], a.view, tip);
-        const spot = freeSpot(occ, BOX.w, BOX.h, s);
-        if (!spot) continue;
-        const at: Vec2 = [spot[0] + BOX.l, spot[1] + BOX.t];
-        cands.push({ ann: { id: `${a.id}-ra`, view: a.view, type: "roughness", at: sheetToAnn(v, at), leader: tip, ra } as DrawingAnnotation, L: Math.hypot(at[0] - s[0], at[1] - s[1]) });
+        for (const far of out ? [14, 24, 34] : [0]) {
+          const spot = freeSpot(occ, BOX.w, BOX.h, k === 1 ? [s[0], s[1] + far * out] : [s[0] + (far + (out < 0 ? 10 : 0)) * out, s[1]]);
+          if (!spot) continue;
+          const at: Vec2 = [spot[0] + BOX.l, spot[1] + BOX.t];
+          const ann = { id: `${a.id}-ra`, view: a.view, type: "roughness", at: sheetToAnn(v, at), leader: tip, ra } as DrawingAnnotation;
+          if (out) {
+            // rovina: odkaz (od konce praporku ke hrotu) přichází z vnější strany materiálu a ne podél plochy
+            const l = annotationGeometry(res, [ann]).polys.filter((p) => !p.fill).pop()?.pts;
+            const from = l?.length === 2 ? (Math.hypot(l[0][0] - s[0], l[0][1] - s[1]) > Math.hypot(l[1][0] - s[0], l[1][1] - s[1]) ? l[0] : l[1]) : null;
+            if (!from || (from[k] - s[k]) * out < 0.35 * Math.hypot(from[0] - s[0], from[1] - s[1])) continue;
+          }
+          cands.push({ ann, L: Math.hypot(at[0] - s[0], at[1] - s[1]) });
+        }
       }
     }
   const lines = allElementOverlaps(now, true).length;
@@ -235,11 +245,12 @@ function leaderCrosses(res: DrawingResult, ann: DrawingAnnotation): boolean {
 /** rozměr značky s textem [mm] kolem jejího hrotu */
 const BOX = { l: 5, t: 12, w: 26, h: 14 };
 
-export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, anns: DrawingAnnotation[]): { anns: DrawingAnnotation[]; added: string[] } {
+export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, anns: DrawingAnnotation[], planes: readonly PlaneNeed[] = []): { anns: DrawingAnnotation[]; added: string[]; /** plochy, u kterých na listu není čisté místo */ noRoom: string[] } {
   const added: string[] = [];
+  const noRoom: string[] = [];
   const out = [...anns];
   // značky drsnosti uživatele zůstávají jediné – kde drsnost předepsal sám, MNCAD nic nenavrhuje
-  if (anns.some((a) => a.type === "roughness")) return { anns: out, added };
+  if (anns.some((a) => a.type === "roughness")) return { anns: out, added, noRoom };
   for (const n of surfaceNeeds(res, anns)) {
     const flat = onCallout(res, out, n.ann, n.d, raText(n.ra)) ?? onSurface(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra)) ?? onDimLine(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra), true);
     if (flat) {
@@ -271,7 +282,19 @@ export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, a
     out.push(best.ann);
     added.push(`Ø${n.d} ${raText(n.ra)}`);
   }
-  return { anns: out, added };
+  // dosedací, těsnicí a základní roviny z modelu (vlna 27): jen čisté místo na ploše nebo s odkazem na ni, jinak nic
+  for (const n of planes) {
+    const ra = raText(n.ra);
+    const spots = planeEdges(res, n);
+    const ann = spots.filter((s) => s.on).map((s) => onSurface(s.res, out, -1, ra, s.ann)).find(Boolean) ?? spots.map((s) => leadSurface(s.res, out, -1, ra, false, s.ann, s.on ? -1 : 1)).find(Boolean);
+    if (!ann) {
+      noRoom.push(n.label);
+      continue;
+    }
+    out.push(ann);
+    added.push(`${n.label} ${ra}`);
+  }
+  return { anns: out, added, noRoom };
 }
 
 /** tolerance předepsané v modelu u funkčních prvků, které jejich kóta na listu ještě nemá */

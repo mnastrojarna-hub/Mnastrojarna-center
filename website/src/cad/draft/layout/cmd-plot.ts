@@ -9,7 +9,7 @@ import type { DraftModel, Vec2 } from "../model";
 import { currentLayout } from "./cmd-layout";
 import { loadPdfFont, pagesToPdf } from "./pdf";
 import { fallbackFontWarning } from "../../w25vykres19/plot-font";
-import { checkDraftPdf, lastPrint, rememberPrint, verifyDraftPrint } from "../../w26pohyb/draft-outcheck";
+import { checkDraftPdf, lastPrint, rememberImage, rememberPrint, verifyDraftPrint } from "../../w26pohyb/draft-outcheck";
 import { plotSpaceLines } from "../../w25vykres19/plot-check";
 import { plotLayoutObj, plotModel, type PlotOpts, type PlotPage, type PlotStyle } from "./plot";
 import { pageToPng, pageToSvg } from "./raster";
@@ -118,6 +118,7 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   }
   c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }), ...(req.link ? { link: true } : {}) });
   if (req.format === "pdf" && typeof file.data !== "string") rememberPrint({ name: file.name, data: file.data, req }); // N20-03: `ověřit-pdf`
+  if (req.format !== "pdf") rememberImage({ name: file.name, req });
   c.ui?.download?.(file.name, file.data, file.mime);
   // N19-19c: náhradní písmo bez diakritiky nikdy potichu (w25vykres19/plot-font.ts)
   const fw = req.format === "pdf" && !pdfFont ? fallbackFontWarning(pages.flatMap((pg) => pg.items.flatMap((it) => (it.k === "text" ? [it.s] : [])))) : null;
