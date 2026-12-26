@@ -622,10 +622,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const m4 = new THREE.Matrix4();
     const v3 = new THREE.Vector3();
     // plynulý pohyb i u velké sestavy (kolo 17f, vlna 26 A4): když snímky při otáčení trvají déle než ~26 ms, kreslí se malé
-    // díly hrubší sítí nebo obálkou a sníží se rozlišení (draw-levels.ts MotionTuner); po zastavení kamery plná kvalita
-    const fullPr = Math.min(window.devicePixelRatio, 2);
-    const minPr = Math.min(fullPr, 0.5);
-    let curPr = fullPr;
+    // díly hrubší sítí nebo obálkou (draw-levels.ts MotionTuner). Rozlišení zůstává vždy plné – díl je ostrý i v pohybu (DD27-01)
     let lastFrameAt = 0;
     let lastMoveAt = 0;
     let prevMoved = false;
@@ -634,8 +631,6 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const tuner = new MotionTuner();
     const applyQuality = () => {
       batch.quality = tuner.quality(moving, batch.triangles);
-      const pr = moving ? Math.max(minPr, fullPr * tuner.scale) : fullPr;
-      if (pr !== curPr) renderer.setPixelRatio((curPr = pr));
     };
     /** tlačítko myši / prst drží otáčení – plná kvalita až po uvolnění a zastavení */
     let interacting = false;
@@ -667,7 +662,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = performance.now();
           renderer.render(scene, s.camera);
-          noteFrame(performance.now() - tRender, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && (curPr < fullPr || tuner.level > 0), s.batch.drawn);
+          noteFrame(performance.now() - tRender, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && tuner.level > 0, s.batch.drawn);
           if (s.oldMats.length) {
             for (const mt of s.oldMats) mt.dispose();
             s.oldMats = [];

@@ -59,6 +59,20 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
 
       await kostka();
       await toAsm.scrollIntoViewIfNeeded();
+      // DD27-01: při otáčení se kreslí v plném rozlišení displeje, i když jsou snímky pomalé (tady vždy, kreslí procesor)
+      const cv = p.locator('main canvas').first();
+      const bx = await cv.boundingBox();
+      const ostrost = () => cv.evaluate((c) => c.width / c.clientWidth);
+      const klid = await ostrost();
+      const vPohybu = [];
+      if (!phone) {
+        await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
+        await p.mouse.down({ button: 'right' });
+        for (let i = 0; i < 25; i++) { await p.mouse.move(bx.x + bx.width / 2 + i * 6, bx.y + bx.height / 2 + i * 2); await p.waitForTimeout(40); vPohybu.push(await ostrost()); }
+        await shot('2-otaceni');
+        await p.mouse.up({ button: 'right' });
+        ok(Math.min(...vPohybu) >= klid && klid >= 1, `PC: při otáčení zůstává díl ostrý (rozlišení ${Math.min(...vPohybu)} / v klidu ${klid})`);
+      }
       ok((await toAsm.getAttribute('data-to-asm')) === 'new', `${w}: bez otevřené sestavy stačí jedno kliknutí`);
       await shot('2-dil');
       await toAsm.click();
