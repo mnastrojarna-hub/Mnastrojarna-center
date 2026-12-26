@@ -22,7 +22,6 @@ a `tech-panel.tsx`. Zkouška v prohlížeči (PC i telefon 390 × 844): `website
 - **Pozice sestavy:** zkrácení dlouhého odkazu už ho nevede přes jiný díl a pozice zkusí vzdálenější řadu i jiný pohled.
   Když čisté místo neexistuje (díl je ve všech pohledech obklopený), stav pozic to napíše a poradí řez nebo další pohled.
 - **Tolerance jednoho rozměru v poznámce** („24,5 ±0,05“, „30° ±0,2°“) už se nebere jako nepředepsaná tolerance do razítka.
-- **Hledání v nápovědě:** krátký začátek dlouhého slova ze slovníku se nepočítá za shodu („modes“ nenajde „model“).
 - **Hák agent kitu** během zakázky pouští i nástroj `vyrobitelnost`.
 
 ## Co zbývá
