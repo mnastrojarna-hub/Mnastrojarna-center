@@ -258,7 +258,10 @@ export function angSuggest(q: AngReq, views: readonly GeoView[]): (DimSuggestion
           // rameno musí hranu překrývat: patka kolmice ze vstupu leží na hraně nebo těsně u ní (Q26-01 – nejbližší hrana
           // jinde, než díra začíná, rameno nedá a úhel dřív zůstal neokótovaný, i když ho dává další hrana)
           const t = (P[0] - e.a[0]) * m.u[0] + (P[1] - e.a[1]) * m.u[1];
-          if (t < -4 || t > Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) + 4) continue;
+          // vlna 26: šikmý vstup díry do povrchu válce hranu přeruší víc než o 4 mm (Ø6 pod 45° = ±4,24) – mezera do 12 mm patří
+          // téže hraně, rameno pak začíná až za ústím díry
+          const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+          if (t < (d < 0.02 ? -12 : -4) || t > L + (d < 0.02 ? 12 : 4)) continue;
           if (!best || d < best.d - 1e-6) best = { e, w: m.u, d };
         }
       }
@@ -276,7 +279,7 @@ export function angSuggest(q: AngReq, views: readonly GeoView[]): (DimSuggestion
       const lo = Math.min(tw(ts[0]), tw(ts[1]));
       const hi = Math.max(tw(ts[0]), tw(ts[1]));
       const a2 = Math.max(lo, -1);
-      const b2 = Math.min(hi, 5);
+      const b2 = Math.min(hi, Math.max(lo, 0) + 5);
       if (b2 - a2 < 0.5) continue;
       // šipka pomocného pohledu (vede rovnoběžně s osou středem rodiče) v sektoru nad plochou vstupu → kóta týž úhel
       // ve vrcholovém sektoru pod plochou (ramena dovnitř materiálu), aby se oblouk a číslo nekřížily se šipkou a písmenem

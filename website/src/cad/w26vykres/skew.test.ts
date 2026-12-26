@@ -37,3 +37,24 @@ describe("w26 šikmé díry a stupňovité vývrty", () => {
     expect(crossedNotes(page(56))).toBe(false);
   });
 });
+
+describe("w26 šikmá díra na rotačním dílu", () => {
+  const shaft = (hole: string) => ['nový díl "Čep"', "válec 40 80 v 0 0 0", hole, "materiál 1.0570", "výkres auto", "výkres hodnocení", "výkres export pdf"];
+  it("díra v rovině osy: podélný řez její osou s popisem „Ø6 ↧25“, úhlem a polohou od čela – v obou rovinách", async () => {
+    const run = await testKit();
+    for (const [hole, view] of [["díra 6 hloubka 25 v -20 0 40 směr 1 0 -1", "front"], ["díra 6 hloubka 25 v 0 -20 40 směr 0 1 -1", "top"]] as const) {
+      const x = await run(shaft(hole));
+      expect(x.errors.map((e) => e.text), view).toEqual([]);
+      expect((x.doc.drawings![0].options as { sectionIn?: string }).sectionIn).toBe(view);
+      expect(anns(x).some((a) => a.type === "callout" && a.view === view && a.lines?.[0] === "Ø6 ↧25")).toBe(true);
+      expect(anns(x).some((a) => a.kind === "angle" && a.view === view)).toBe(true);
+      expect(x.txt).toMatch(/strojařskost listu \(měřeno z PDF\): 100\/100/);
+    }
+  }, 200_000);
+  it("díra mimo osu: poloha 12 od osy dílu, ne 32 od površky ani 11,82 od sousedního vrcholu", async () => {
+    const x = await (await testKit())(shaft("díra 6 hloubka 25 v 12 -18 42 směr 0 1 -1"));
+    expect(x.errors.map((e) => e.text)).toEqual([]);
+    const h = anns(x).filter((a) => a.kind === "vertical" && a.view === "front" && a.prefix !== "Ø").map((a) => Math.round(Math.abs(a.a![1] - a.b![1]) * 1000) / 1000);
+    expect(h).toEqual([12]);
+  }, 200_000);
+});

@@ -58,6 +58,13 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
     const base = { rotation, section, ...(section ? { sectionIn: "front" as const } : {}) };
     // pohled ve směru osy; druhý podélný pohled (drážka pera, příčná díra) kolmo na hlavní
     const sets: ViewKey[][] = offAxis ? [["front", "left"], ["front", "top"], ["front", "left", "top"]] : [["front"], ["front", "left"]];
+    // vlna 26 (V26-07): šikmá díra v rovině kolmé k hlavnímu pohledu je vidět v půdorysu – řez její osou vede tam
+    const m = look("top", rotation);
+    const tilted = section ? [] : holes.filter((c) => (c.sweep ?? 0) > 4 && axisOf(c.dir) === null && Math.abs(c.dir[m]) < 1e-3 && Math.abs(c.p[m] - t.ax.p[m]) < tol);
+    if (tilted.length) {
+      const inTop = { rotation, section: sectionAt(PLANE[m], r3(t.ax.p[m])), sectionIn: "top" as const };
+      return { kind: "turned", size, list: [{ views: ["front", "top"], ...inTop }, { views: ["front", "left", "top"], ...inTop }] };
+    }
     return { kind: "turned", size, list: sets.map((views) => ({ views, ...base })) };
   }
   const holes = g.cyls.filter((c) => isHole(c) && axisOf(c.dir) !== null);

@@ -314,7 +314,13 @@ export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, it
     const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
     return makeManualDim(res, o, { kind: "angle", view: dim.view, l1: dim.l1, l2: dim.l2 }, (dim.r ? Math.max(12, dim.r * s) : 12) + 7 * n).ann;
   }
-  const ann = withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
+  let ann = withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
+  // vlna 26 (V26-07): bod polohy díry se nesmí přichytit k cizímu vrcholu vedle (ústí šikmé díry na válci dalo 11,82 místo 12)
+  if (item.hole && item.kind === "pos" && (dim.kind === "horizontal" || dim.kind === "vertical") && ann.type === "dim" && ann.kind === dim.kind) {
+    const k = dim.kind === "horizontal" ? 0 : 1;
+    const [p1, p2]: Vec2[] = [[dim.p1[0], -dim.p1[1]], [dim.p2[0], -dim.p2[1]]];
+    if (Math.abs(Math.abs(ann.b[k] - ann.a[k]) - Math.abs(p2[k] - p1[k])) > 0.005) ann = { ...ann, a: p1, b: p2, snap: ["", ""] } as DrawingAnnotation;
+  }
   // Q26-01: slepá šikmá díra v pomocném pohledu – popis „Ø6 ↧15“ (hloubka se v pohledu podél osy jinak okótovat nedá)
   if (dim.kind === "diameter" && dim.view.startsWith("aux:") && item.holes?.depth && ann.type === "dim" && ann.kind === "diameter") {
     const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;

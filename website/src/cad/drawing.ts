@@ -3409,15 +3409,18 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
       if (!prev || prev.r < c.r) faceOn.set(key, { c: q, r: c.r });
     } else if (ad < 1e-3) {
       // osa leží v rovině pohledu → kreslí se osa válce
-      const t = dot(c.c, c.a);
-      const base = sub(c.c, mul(c.a, t));
-      const key = `${c.a.map((v) => k3(v, 3)).join()}|${base.map((v) => k3(v, 2)).join()}`;
+      // vlna 26: jednotná orientace osy – šum 1e-17 v první složce dal kružnicím jedné šikmé díry opačné směry a osa se nenakreslila
+      const lead = c.a.find((n) => Math.abs(n) > 1e-6) ?? 1;
+      const a = lead < 0 ? mul(c.a, -1) : c.a;
+      const t = dot(c.c, a);
+      const base = sub(c.c, mul(a, t));
+      const key = `${a.map((v) => k3(v, 3)).join()}|${base.map((v) => k3(v, 2)).join()}`;
       const g = axes.get(key);
       if (g) {
         g.tmin = Math.min(g.tmin, t);
         g.tmax = Math.max(g.tmax, t);
         g.rmax = Math.max(g.rmax, c.r);
-      } else axes.set(key, { a: c.a, base, tmin: t, tmax: t, rmax: c.r });
+      } else axes.set(key, { a, base, tmin: t, tmax: t, rmax: c.r });
     }
   }
   for (const { c, r: rad } of faceOn.values()) {

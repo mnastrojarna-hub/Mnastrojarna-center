@@ -1144,6 +1144,8 @@ export function hostFrom(reqs: readonly DimReq[], g: PartGeom, bbox: [Vec3, Vec3
       .sort((a, b) => a.r - b.r)[0];
     if (!host) continue;
     const lo = host.p[k] - host.r;
-    if (lo > bbox[0][k] + 1e-6) q.from = lo;
+    // vlna 26 (V26-07): šikmá díra mimo osu – vzdálenost od osy dílu („12“), ne od površky („32“)
+    if (q.skew && Math.abs(q.value - env.p[k]) > 0.01) q.from = env.p[k];
+    else if (lo > bbox[0][k] + 1e-6) q.from = lo;
   }
 }

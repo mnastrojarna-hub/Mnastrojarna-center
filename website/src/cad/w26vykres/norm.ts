@@ -80,6 +80,16 @@ export function strayAxes(p: RbPage): number {
       return (x - a[0][0]) * u[0] + (y - a[0][1]) * u[1];
     });
     if (hits.length < 3) continue;
+    // osa celého rozříznutého dílu (plný čep říznutý kvůli šikmé díře): šrafy souměrně po obou stranách a osa přesahuje na obou koncích
+    const uv = h.flat().map((q) => [((q[0] - a[0][0]) * (a[1][0] - a[0][0]) + (q[1] - a[0][1]) * (a[1][1] - a[0][1])) / L, side(a[0], a[1], q) / L]);
+    // krajní 4 % se vynechají (šikmé odkazy popisů mají směr šraf)
+    const span = (k: 0 | 1): [number, number] => {
+      const x = uv.map((q) => q[k]).sort((q, r) => q - r);
+      const m = Math.min(x.length >> 2, Math.max(4, Math.floor(0.04 * x.length)));
+      return [x[m], x[x.length - 1 - m]];
+    };
+    const [[u0, u1], [v0, v1]] = [span(0), span(1)];
+    if (u0 > 0 && u1 < L && Math.abs(v0 + v1) < 2) continue;
     if (Math.max(...hits) - Math.min(...hits) > 0.6 * L) n++;
   }
   return n;
