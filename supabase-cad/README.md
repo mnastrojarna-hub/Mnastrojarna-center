@@ -59,18 +59,18 @@ s rollbackem). Ověřeno na PostgreSQL 16 se syntetickými rolemi `anon`, `authe
 
 ## Cloudová mezipaměť velkých sestav (vlna 26, C1)
 
-[Migrace](migrations/20261226120000_cad_cloud_cache.sql) založí soukromé úložiště `cad-cloud` a pět funkcí `cad_cloud_*`.
+**Zapnuto 26. 12. 2026.** [Migrace](migrations/20261226120000_cad_cloud_cache.sql) založí soukromé úložiště `cad-cloud` a pět funkcí `cad_cloud_*`.
 Server drží jen zašifrované soubory s náhodnými názvy, jejich velikost a dobu platnosti. Klíč, názvy, čísla výkresů ani otisky
 dílů nikdy nedostane. Stačí tarif zdarma.
 
 Postup pro majitele (jednou):
 
-1. V SQL Editoru projektu `qoquknfrhhahlmwznvff` (tarif Free) spusťte celou migraci. Sama zapne rozšíření `pg_cron` a `pg_net`
+1. V SQL Editoru projektu `qoquknfrhhahlmwznvff` (tarif Free) spusťte celou migraci a po ní opravu
+   [20261226190000](migrations/20261226190000_cad_cloud_read_operation.sql) (bez ní nejde stáhnout). První migrace sama zapne rozšíření `pg_cron` a `pg_net`
    a naplánuje úklid každých 10 minut.
 2. Ověřte `select public.cad_cloud_status();` → `{"ok": true, …}`. `reason: cleanup` znamená, že úklid vypršelých
    sestav přes 6 hodin neběží; server pak nic nového nepřijme.
-3. Řekněte agentovi „zapni cloud“: v `website/src/cad/w26cloud/config.ts` změní `CLOUD_READY` na `true` a web se nasadí
-   (totéž sestavení s `NEXT_PUBLIC_CAD_CLOUD=on`). Do té doby aplikace na server neposílá žádný požadavek.
+3. V `website/src/cad/w26cloud/config.ts` je `CLOUD_READY = true`; sestavení s `NEXT_PUBLIC_CAD_CLOUD=off` cloud vypne.
 
 Pevné stropy (tabulka `cad_cloud_private.settings`): celkem 500 MB, sestava 40 MB, soubor 8 MB, 300 sestav, nejvýš 30 dní,
 100 uložení za den (20 z jednoho zařízení), 100 otevření z jednoho zařízení za den, 2 GB stahování za měsíc. Free má 1 GB a 5 GB

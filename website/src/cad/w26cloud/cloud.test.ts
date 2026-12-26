@@ -1,5 +1,5 @@
 /** Vlna 26, C1: šifrování, otevření, stropy, vypršení, cizí přístup a poškozená data proti falešnému serveru (syntetické díly). */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sourceKey } from "../assembly";
 import type { AsmComponent, BuildResult, CadDoc } from "../types";
 import { b64u, unb64u } from "../live/crypto";
@@ -167,8 +167,14 @@ describe("cloudová mezipaměť sestavy", () => {
     setCloudConfig({ url: "http://127.0.0.1:9", key: "x" });
     expect(await why(saveSet(doc, parts, "1.0", { days: 3 }))).toBe("network");
     setCloudConfig(undefined);
-    expect(cloudConfig()).toBeNull();
-    expect(await why(saveSet(doc, parts, "1.0", { days: 3 }))).toBe("off");
+    expect(cloudConfig()?.url).toBe("https://qoquknfrhhahlmwznvff.supabase.co"); // cloud CADu, ne firemní systém
+    vi.stubEnv("NEXT_PUBLIC_CAD_CLOUD", "off");
+    try {
+      expect(cloudConfig()).toBeNull();
+      expect(await why(saveSet(doc, parts, "1.0", { days: 3 }))).toBe("off");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("odkaz s klíčem za #, otisk sestavy a paměť zařízení", async () => {
