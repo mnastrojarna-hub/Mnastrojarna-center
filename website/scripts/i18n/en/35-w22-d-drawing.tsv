@@ -31,7 +31,7 @@ bez výchozí šablony hlavičky	no default title block template
 firma „{0}“	company “{0}”
 křížení {0}	crossings {0}
 Kusovník ({0} řádků) se na list {1} nevejde ani ve sloupcích – {2} řádků chybí; zvolte větší formát nebo kusovník na samostatném listu (výkres kusovník list)	The parts list ({0} rows) does not fit on sheet {1} even in columns – {2} rows are missing; choose a larger format or a parts list on a separate sheet (drawing bom sheet)
-kusovník ano|ne|nad|sloupce|auto|list	bom yes|no|above|columns|auto|sheet
+kusovník ano|ne|nad|sloupce|auto|list|podsestavy|díly	bom yes|no|above|columns|auto|sheet|subassemblies|parts
 kusovník automaticky (nad razítkem, dlouhý ve sloupcích)	parts list automatic (above the title block, a long one in columns)
 kusovník na samostatném listu	parts list on a separate sheet
 kusovník na samostatném listu – jen výkres sestavy	parts list on a separate sheet – assembly drawings only

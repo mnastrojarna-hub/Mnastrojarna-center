@@ -31,7 +31,7 @@ bez výchozí šablony hlavičky	keine Standard-Kopfvorlage
 firma „{0}“	Firma „{0}“
 křížení {0}	Kreuzungen {0}
 Kusovník ({0} řádků) se na list {1} nevejde ani ve sloupcích – {2} řádků chybí; zvolte větší formát nebo kusovník na samostatném listu (výkres kusovník list)	Die Stückliste ({0} Zeilen) passt auch in Spalten nicht auf Blatt {1} – {2} Zeilen fehlen; größeres Format oder Stückliste auf eigenem Blatt wählen (zeichnung stückliste blatt)
-kusovník ano|ne|nad|sloupce|auto|list	stückliste ja|nein|oben|spalten|auto|blatt
+kusovník ano|ne|nad|sloupce|auto|list|podsestavy|díly	stückliste ja|nein|oben|spalten|auto|blatt|baugruppen|teile
 kusovník automaticky (nad razítkem, dlouhý ve sloupcích)	Stückliste automatisch (über dem Schriftfeld, lange in Spalten)
 kusovník na samostatném listu	Stückliste auf eigenem Blatt
 kusovník na samostatném listu – jen výkres sestavy	Stückliste auf eigenem Blatt – nur Baugruppenzeichnung

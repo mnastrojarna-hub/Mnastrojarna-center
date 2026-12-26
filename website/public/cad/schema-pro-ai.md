@@ -2317,7 +2317,7 @@ je na jejich řádku.
 | `exporty [vymazat]` (`exports [clear]` · `exporte [löschen]`) | **záznamy exportů v dokumentu** (vlna 22, bod 20): každý `export …`, `výkres export …`, `skica export dxf` i export tlačítkem zapíše formát, soubor, revizi modelu `r·a1b2c3` a čas; po změně modelu je záznam „⚠ ZASTARALÝ“ s příkazem, který export zopakuje (soubor na disku se sám nepřepisuje); záznamy se ukládají s dokumentem (.mncad, sdílení); `zpět` / Ctrl+Z záznam nesmaže (soubor existuje) – k vrácenému modelu je ZASTARALÝ, `exporty vymazat` Zpět vrátí |
 | `výstupy [zastaralé]` (`outputs [stale]` · `ausgaben [veraltet]`) · `zastaralé` | přehled výstupů dokumentu: vydání každého listu, exporty a **seznam zastaralých výstupů** – vydané listy ze starší revize modelu, exporty ze starší revize, uložené analýzy, které pro nynější stav neplatí (kolize, stav vazeb, pohyb, měření, porovnání), kopie dílů v sestavě starší než díl; u každé položky příkaz, který ji opraví |
 | `přepočítat vše` (`recompute all` · `alles neu berechnen`) | přepočítá, co jde bez člověka: kopie dílů v sestavě (`sestava obnovit vše` – list sestavy s kusovníkem pak ukáže obnovené údaje), stav vazeb, `kolize`, `pohyb spustit`, všechny listy; vypíše, co **musí udělat člověk**: vydaný list ze starší revize (`výkres vydat B`), nový export, zopakovat měření / porovnání. Nikdy sám nevydává revizi ani nepřepisuje soubory. GUI: panel „Zastaralé výstupy“ v rohu 3D okna s tlačítkem „Přepočítat vše“ (týž příkaz). **✓ jen s platným výsledkem bez nálezu**: nalezená kolize (`⚠ kontrola kolizí znovu (kolize) – nalezeno kolizí: N`), nesplněné vazby, studie, která nedoběhla, a podpříkaz s ⚠/✗ jsou ⚠ s důvodem; vazby se ztracenou referencí jsou v „Zbývá udělat ručně“; strojová část končí `warned=N` |
-| `výkresy dílů [A4|A3|A2|A1|A0]` · `výkresy dílů plán` (`part drawings [plan]` · `teilezeichnungen [plan]`) | **výrobní dokumentace sestavy** (vlna 22, bod 19; vlna 24 Q-U11): každému vyráběnému dílu (druh z kusovníku), který výkres nemá, založí list (`záložka "díl"` + `výkres A4`, Chytré kóty) a hned ho vyhodnotí (⚠ `drawing.warning` listu); díl, který není v záložce, se otevře z kopie v sestavě („Otevřeno z kopie v sestavě“); předem vypíše „Plán: založit výkres N dílům …“ a „Vynechá se: …“ (`plán` = jen tento seznam, nic nezaloží); díly s výkresem nemění, normálie a nakupované vynechá; díl bez modelu (import souboru) = ⚠ `bom.make-incomplete` – výkres mu založit nejde. Kopie v sestavě se sama neobnoví (`sestava obnovit vše`). `= L<n> out make=N created=N existing=N missing=N`. GUI: okno Kusovník → „Výrobní dokumentace“ |
+| `výkresy dílů [A4|A3|A2|A1|A0]` · `výkresy dílů plán` (`part drawings [plan]` · `teilezeichnungen [plan]`) | **výrobní dokumentace sestavy** (vlna 22, bod 19; vlna 24 Q-U11): každému vyráběnému dílu (druh z kusovníku), který výkres nemá, založí list (`záložka "díl"` + `výkres A4`, Chytré kóty) a hned ho vyhodnotí (⚠ `drawing.warning` listu); díl, který není v záložce, se otevře z kopie v sestavě („Otevřeno z kopie v sestavě“); předem vypíše „Plán: založit výkres N dílům …“ a „Vynechá se: …“ (`plán` = jen tento seznam, nic nezaloží); díly s výkresem nemění, normálie a nakupované vynechá; díl bez modelu (import souboru) = ⚠ `bom.make-incomplete` – výkres mu založit nejde. Podsestavy (i zanořené) bez výkresu dostanou list příkazem `výkres auto` ve své záložce, nebo z kopie v sestavě (V26-11). Kopie v sestavě se sama neobnoví (`sestava obnovit vše`, listy podsestav `výkres připojit díly`). `= L<n> out make=N created=N existing=N missing=N`, u sestavy s podsestavami navíc `subs=N subs-created=N subs-missing=N`. GUI: okno Kusovník → „Výrobní dokumentace“ |
 
 ```
 uložit
@@ -2475,12 +2475,22 @@ nebo na samostatném listu – pohledy se kvůli němu nikdy tiše nezmenší (�
 ```
 výkres pozice                              # pozice po pohledech, ručně / zamčené, překryvy a křížení odkazů
 výkres pozice pohled horní 1-12,15         # pozice 1–12 a 15 k půdorysu (pohled auto = zpět automaticky)
-výkres připojit díly                       # sestava: platné výkresy dílů ze záložek ke kopiím dílů (geometrie musí souhlasit)
+výkres připojit díly                       # sestava: platné výkresy dílů ze záložek a podsestav ke kopiím (geometrie musí souhlasit)
 výkres náhled kontrolní "Celek"            # PDF „jen pro kontrolu“ se seznamem dílů bez výkresu; výrobní export neúplné sestavy je dál zakázaný
 výkres pozice zamknout 7                   # poloha na listu zůstane i po změně modelu (= výkres vygenerované zamknout pos:7)
 výkres vygenerované posun pos:7 5 -3       # ruční posun (zamčená pozice se posune i se zámkem)
 výkres kusovník sloupce                    # nad | sloupce | auto; výkres kusovník list = samostatný list „Kusovník“
+výkres kusovník podsestavy                 # podsestava = jeden řádek a jedna pozice; výkres kusovník díly = všechny díly
 ```
+
+**Sestava z podsestav** (vlna 26, V26-11): `výkres kusovník podsestavy` (`drawing bom subassemblies` · `zeichnung stückliste
+baugruppen`) nakreslí hlavní list s jedním řádkem a jednou pozicí na podsestavu (číslo výkresu podsestavy z komponenty, z jejích
+vlastností nebo z razítka jejího listu; stejná podsestava vícekrát = jeden řádek s počtem kusů). Díly podsestavy jsou na jejím vlastním
+listu. Volba patří celému výkresu (i listu „Kusovník“), platí pro PDF, CSV, náhled i kontrolu listu. Bez volby jsou na listu všechny
+díly. Změna úrovně pozice přečísluje, proto ruční posuny, zámky a přiřazení pozic zruší (řekne kolik). Postup: `výkresy dílů`
+(založí i listy podsestav), `výkres připojit díly` (převezme listy dílů i podsestav), `výkres kusovník podsestavy`,
+`výkres export pdf doc` (hlavní list, podsestavy a díly v jednom PDF). List po podsestavách bez výkresu podsestavy =
+`drawing.asm-incomplete`. V okně výkresu: panel „Pozice a překryvy“ › „Řádky a pozice“. Sloupec „Hmotnost/ks“ je vždy na 1 kus.
 
 Kontrola překryvů celého listu (`výkres stav` řádek „Překryvy na listu“, konec běhu ⚠ `drawing.overlap` s počtem a radou,
 řádek D `overlaps=` jen po kontrole všech listů): balónek × balónek / text / tabulka / rám / geometrie pohledu, odkazová
