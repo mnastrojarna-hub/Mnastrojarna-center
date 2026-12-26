@@ -345,7 +345,7 @@ async function drawingUnload(b, tag) {
     await start(p, `${BASE}/cad`);
     await p.evaluate((t) => window.mncad.run(t), 'nový díl "Deska U"\nkvádr 60 40 10\nvýkres');
     await p.waitForSelector('[data-sheet]', { timeout: 120000 }); await p.waitForTimeout(800);
-    const sel = p.getByLabel('Formát listu');
+    const sel = p.getByLabel('Formát listu', { exact: true });
     await sel.click(); await p.keyboard.press('Escape'); // skutečný klik myší (uživatelská aktivace stránky)
     await sel.selectOption('A2');
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -357,7 +357,7 @@ async function drawingUnload(b, tag) {
     // změna A2 → A3 a hned zavření výkresu (Esc do 100 ms), pak hned zavření karty
     await p.evaluate((t) => window.mncad.run(t), 'výkres');
     await p.waitForSelector('[data-sheet]', { timeout: 120000 }); await p.waitForTimeout(500);
-    await p.getByLabel('Formát listu').selectOption('A3');
+    await p.getByLabel('Formát listu', { exact: true }).selectOption('A3');
     await p.keyboard.press('Escape');
     await p.close({ runBeforeUnload: true });
     await new Promise((r) => setTimeout(r, 1500)); // stránka se smí zavřít – čekání nesmí záviset na ní
