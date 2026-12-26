@@ -376,7 +376,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const ndc = p.clone().project(cam);
       ray.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), cam);
       const hit = ray.intersectObjects(targets, false)[0];
-      return !hit || hit.point.distanceTo(p) <= t;
+      // zakrývá jen to, co je PŘED bodem: paprsek mířený přesně na okraj plochy ji může minout a zasáhnout až plochu za ní
+      return !hit || hit.distance >= ray.ray.origin.distanceTo(p) - t;
     };
     const toScreen = (p: THREE.Vector3): [number, number, number] => {
       const v = p.clone().project(cam);

@@ -110,13 +110,18 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       ok(JSON.parse(gui).o.sectionIn === 'front' && t1.some((x) => /^Ra 1,6\?$/.test(x)) && t1.some((x) => /H7/.test(x)), `${name} 01: hlavní pohled v řezu, H7 a navržená drsnost na listu`);
       ok(t1.filter((x) => x === '?').length >= 2, `${name} 01: nevyplněné číslo výkresu a kreslil jsou v razítku „?“`);
       // táž sada příkazem v čisté aplikaci
-      const q = await openCad(b, {});
+      // vlastní prohlížeč: dvě okna CADu v jednom sdílejí grafický proces (bez karty softwarový) a první po zavření druhého i 20–30 s stálo
+      const b2 = await chromium.launch({ args: GL, env: { ...process.env, LC_ALL: 'C.UTF-8' } });
+      const q = await openCad(b2, {});
       await run(q, BUSH + '\nvýkres auto');
       await settle(q);
       const cmd = await sheetOf(q);
       ok(gui === cmd, `${name} 01: list z menu = list z příkazu výkres auto`);
       if (gui !== cmd) { fs.writeFileSync(S + name + '-gui.json', gui); fs.writeFileSync(S + name + '-cmd.json', cmd); }
-      await q.context().close();
+      await b2.close();
+      // samotné okno nesmí zamrznout: změří se, za jak dlouho stránka odpoví na dva snímky
+      const wait = await p.evaluate(() => new Promise((r) => { const t = performance.now(); requestAnimationFrame(() => requestAnimationFrame(() => r(Math.round(performance.now() - t)))); }));
+      ok(wait < 5000, `${name} 01: okno výkresu odpovídá (${wait} ms)`);
 
       await press(p, '[data-w26-confirm]', tap);
       await done(p);
@@ -298,5 +303,6 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
     }
   }
   await b.close();
+  setTimeout(() => process.exit(), 1000).unref(); // okno srovnání může po pádu kroku zůstat otevřené
   console.log(fails ? `\nCHYBY: ${fails}` : '\nVšechny kontroly prošly');
 })();

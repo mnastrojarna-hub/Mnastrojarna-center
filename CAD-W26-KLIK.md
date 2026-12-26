@@ -40,4 +40,6 @@ Všech 18 jmenovaných je upravených na dnešní ovládání a v seznamu pro Gi
 ## Doplnění po sloučení (26. 12.)
 
 - Telefon, „Klepat v modelu“: sbalený formulář skryje i řádek se stavem prvku a místo něj je v proužku „Doplňte výběr: …“ (chybí-li něco). Dřív proužek zakryl spodek modelu a plochu styčníku ani čelo profilu nešlo klepnout.
-- Výkres: výsledek dopočítaný ve chvíli, kdy list mezitím změnil textový příkaz, se už do listu neslučuje a odložené uložení počká na načtení změny. Míří to na občasné zmizení „Potvrdit návrhy“ (3 pády z asi 20 běhů testů). Příčina je odvozená z kódu: v 84 cílených opakováních (a v dalších 104, kde ji mohlo zakrýt samo měření) se chyba neukázala. Kdyby se vrátila, test `cad-w26-vykres` uloží obrázek a text stránky.
+- Výkres: výsledek dopočítaný ve chvíli, kdy list mezitím změnil textový příkaz, se už do listu neslučuje a odložené uložení počká na načtení změny (pojistka, taková ztráta dat se v testech neukázala).
+- Občasný pád `cad-w26-vykres` u „Potvrdit návrhy“: tlačítko na stránce bylo a data také, ale okno po zavření druhého okna CADu ve stejném prohlížeči 19–33 s neodpovídalo (naměřeno 4× ze 149 pokusů, vždy na stroji bez grafické karty). Pravděpodobně sdílený grafický proces; na počítači s kartou neověřeno. Srovnávací okno má teď vlastní prohlížeč a test měří, že okno výkresu odpoví do 5 s.
+- Popisky ploch a hran (Ctrl+Shift+L): hrana na horním okraji plochy popisek neměla, když byla za ní jiná plocha. Zakrývá už jen to, co je před bodem.
