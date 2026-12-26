@@ -20,7 +20,7 @@ import { nf } from "./clash-report";
 import { tr } from "./i18n";
 import type { MotionCollision, MotionResult, MotionStep } from "./motion";
 import type { MotionEvent } from "./motion-phases";
-import { condText } from "./motion-phases";
+import { COND_MATE_TOL, condText } from "./motion-phases";
 import { PROC_MAX_SUB, type ProcReq, type ProcRes, type ProcStep } from "./process-types";
 import { motorKeys, motorStartTime, profileAt, type MotorProfile } from "./motor-model";
 import type { CadDoc, MotionCond, MotionStudy, Placement, ProcessOp, Vec3 } from "./types";
@@ -150,8 +150,27 @@ export function opStartCheck(op: Pick<ProcessOp, "at">, res: Pick<MotionResult, 
     for (const s of S) if (s.t >= c.t - 1e-9) return { start: { step: s.i, t: Math.max(c.t, S[0].t) } };
     return { start: null };
   }
-  const met = (v: number) => (c.op === "<=" ? v <= c.value + 1e-9 : v >= c.value - 1e-9);
+  const tol = "mate" in c && condMotor(c, study) < 0 ? COND_MATE_TOL : 1e-9;
+  const met = (v: number) => (c.op === "<=" ? v <= c.value + tol : v >= c.value - tol);
   const tr0 = motorTrack(study, res, condMotor(c, study));
+  // vazba bez motoru (vlna 26, M26-06 bod 4): hodnoty jsou v krocích z řešiče; úsek je nejistý, jen když podmínku mezi kroky mohl
+  // splnit vrchol průběhu (obrat motoru uvnitř úseku nebo zakřivení průběhu dosahující hodnoty podmínky)
+  const free = "mate" in c && condMotor(c, study) < 0;
+  const turnsOf = free ? study.motors.map((_m, i) => motorTrack(study, res, i)) : [];
+  const mayPeak = (k: number): boolean => {
+    if (!free) return true;
+    const a = val(S[k - 1]);
+    const b = val(S[k]);
+    if (a === null || b === null) return true;
+    if (turnsOf.some((x) => !x || turnsIn(x, S[k - 1].t, S[k].t).length)) return true;
+    // odchylka od spojnice hladkého průběhu ≤ |druhá diference| / 8; dvojnásobná rezerva
+    const d2 = [k - 1, k].map((j) => {
+      const [p, q, r] = [S[j - 1], S[j], S[j + 1]].map((x) => (x ? val(x) : null));
+      return p === null || q === null || r === null ? 0 : Math.abs(p - 2 * q + r);
+    });
+    const reach = Math.max(...d2) / 4;
+    return met(c.op === "<=" ? Math.min(a, b) - reach : Math.max(a, b) + reach);
+  };
   let unsure: number | undefined;
   for (let k = 0; k < S.length; k++) {
     const v = val(S[k]);
@@ -165,7 +184,7 @@ export function opStartCheck(op: Pick<ProcessOp, "at">, res: Pick<MotionResult, 
         return { start: { step: S[k].i, t, ...(t < S[k].t - 1e-9 ? { est: true as const } : {}) }, ...(unsure !== undefined ? { unsure } : {}) };
       }
       // úsek bez profilu, podmínka v žádném z obou kroků: mezi nimi ji vyloučit nejde
-      if (k > 0 && unsure === undefined) unsure = S[k].i;
+      if (k > 0 && unsure === undefined && mayPeak(k)) unsure = S[k].i;
       continue;
     }
     const tau = crossIn(tr0, S[k - 1].t, S[k].t, met, (v) => (c.op === "<=" ? v <= c.value : v >= c.value));
@@ -248,22 +267,23 @@ function crossIn(tr0: Track, a: number, b: number, met: (v: number) => boolean, 
   return null;
 }
 /** hodnota podmínky v kroku: čas, hodnota motoru, hodnota vazby přes motor, který ji pohání */
-function condValueAt(c: MotionCond, study: Pick<MotionStudy, "motors">): (s: Pick<MotionStep, "t" | "motors">) => number | null {
+function condValueAt(c: MotionCond, study: Pick<MotionStudy, "motors">): (s: Pick<MotionStep, "t" | "motors" | "condMates">) => number | null {
   if ("t" in c) return (s) => s.t;
   if ("motor" in c) {
     const i = study.motors.findIndex((m) => m.id === c.motor);
     return (s) => (i >= 0 && s.motors[i] !== undefined ? s.motors[i] : null);
   }
   const i = study.motors.findIndex((m) => m.mate === c.mate);
+  if (i < 0) return (s) => s.condMates?.[c.mate] ?? null;
   return (s) => (i >= 0 && s.motors[i] !== undefined ? s.motors[i] : null);
 }
-/** podmínka vazby bez motoru na ní: procesní vrstva hodnotu vazby po krocích nemá – chyba s nápovědou (null = v pořádku) */
-export function condProblem(op: Pick<ProcessOp, "at">, study: Pick<MotionStudy, "motors" | "phases">): string | null {
+/** podmínka operace ukazuje na fázi / motor / vazbu, která existuje (null = v pořádku); vazbu motor pohánět nemusí – měří se v krocích */
+export function condProblem(op: Pick<ProcessOp, "at">, study: Pick<MotionStudy, "motors" | "phases">, mates?: readonly { id: string }[]): string | null {
   const c = op.at;
   if (!c || "t" in c) return null;
   if ("phase" in c) return study.phases?.some((p) => p.id === c.phase) ? null : tr("fáze operace ve studii není");
   if ("motor" in c) return study.motors.some((m) => m.id === c.motor) ? null : tr("motor podmínky ve studii není");
-  return study.motors.some((m) => m.mate === c.mate) ? null : tr("podmínka vazby: vazbu nepohání žádný motor – zadejte motor, čas nebo fázi (fáze \"…\")");
+  return !mates || mates.some((m) => m.id === c.mate) ? null : tr("vazba podmínky v sestavě není");
 }
 
 /* ───────────────────────── stav výrobku (čistý automat) ───────────────────────── */
@@ -428,7 +448,7 @@ export function processRequest(doc: CadDoc, res: Pick<MotionResult, "steps">, op
   const P = comp(op.tool);
   if (!T || !P) throw new Error(tr("procesní operace: komponenta „{0}“ v sestavě není", !T ? op.target : op.tool));
   if (T.source.kind === "asm") throw new Error(tr("procesní operace: obrobek „{0}“ musí být díl, ne podsestava", T.name));
-  if (P.source.kind === "asm") throw new Error(tr("procesní operace: nástroj „{0}“ musí být díl, ne podsestava", P.name));
+  // nástroj smí být podsestava (střižník s hlavou a kolíkem) – v jádře jedno složené těleso, které se hýbe jako celek
   // mezipoloha úseku před krokem začátku platí od odhadnutého okamžiku začátku (podmínka splněná mezi kroky)
   const active = (p: ProcPos) => !!start && (p.sub ? p.k > start.step || (p.k === start.step && p.t >= start.t - 1e-9) : p.k >= start.step);
   const rels = procPositions(res, sub).map((p) => {

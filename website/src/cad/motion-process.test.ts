@@ -91,7 +91,12 @@ describe("procesní vrstva – okno operace", () => {
   });
   it("vazba poháněná motorem = hodnota motoru; vazba bez motoru = chyba s nápovědou", () => {
     expect(opStart({ at: { mate: "Z", op: "<=", value: 2 } }, res, doc.motion!)!.step).toBe(8);
-    expect(condProblem({ at: { mate: "X", op: "<=", value: 2 } }, doc.motion!)).toMatch(/nepohání žádný motor/);
+    // vlna 26 (M26-06 bod 4): vazba bez motoru už jde – hodnotu dodají kroky (condMates); odmítne se jen vazba, která v sestavě není
+    expect(condProblem({ at: { mate: "X", op: "<=", value: 2 } }, doc.motion!, [{ id: "X" }])).toBeNull();
+    expect(condProblem({ at: { mate: "X", op: "<=", value: 2 } }, doc.motion!, [])).toMatch(/v sestavě není/);
+    const vals = { ...res, steps: res.steps.map((x) => ({ ...x, condMates: { X: 10 - x.i } })) };
+    expect(opStart({ at: { mate: "X", op: "<=", value: 5.5 } }, vals, doc.motion!)).toMatchObject({ step: 5, est: true });
+    expect(opStart({ at: { mate: "X", op: "<=", value: -5 } }, vals, doc.motion!)).toBeNull();
     expect(condProblem({ at: { motor: "m1", op: "<=", value: 2 } }, doc.motion!)).toBeNull();
   });
   it("fáze: krok začátku fáze; nedosažená fáze = null (operace nezačne)", () => {

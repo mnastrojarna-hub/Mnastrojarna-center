@@ -1213,7 +1213,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   nenastala = ⚠ \`motion.phase-unreached\`; motor fáze, jehož začátek nesedí na hodnotu vazby v okamžiku začátku = ⚠ \`motion.start-jump\`.
   Podmínka na Mezi vzdálenosti / úhlu měří mezeru meze; podmínku na vazbě bez hodnoty (zámek, shoda, rovnoběžnost …) odmítne už
   \`pohyb fáze\` (✗ „nejde měřit“). Fáze, která čeká na předchozí nezačatou fázi, to řekne („čeká na předchozí fázi „X“, která nezačala“).
-  Strojově na konci řádku \`phases=<nastalé>/<všechny>\`, motor s úseky \`m1=keys:80>50>40>37>80:---+\`. Dynamika po fázích zatím není.
+  Strojově na konci řádku \`phases=<nastalé>/<všechny>\`, motor s úseky \`m1=keys:80>50>40>37>80:---+\`. Fáze platí i v dynamice
+  (\`pohyb dynamika\` pro celou studii; režim jen jedné fáze dynamikou být nemůže = ✗ s radou).
   Restart = vždy z dokumentu (studie dokument nemění); fáze a úseky jdou i do převodu dokument → skript.
 - **Procesní vrstva – střih a otisk řízený pohybem (vlna 22, bod 4):** \`pohyb proces střih "Razník" "Plech"\` (EN \`motion process cut\`,
   DE \`bewegung prozess schnitt\`) – v každém kroku se PŮVODNÍ obrobek protne s nástrojem v poloze kroku, průniky se sčítají (postupný
@@ -1235,7 +1236,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   tam a zpět: razník plechem projde); profil nesedí na kroky = „začátek … mezi kroky nezjištěn“ (⚠ \`motion.process-between\`), strop mezipoloh se posuzuje pro každou operaci zvlášť (jiná operace obrobku nezjištěna → \`odebráno nejméně …\`, kv \`removed=…+\`); nejdou-li spočítat (dynamika, řešič bez řešení), úsek by potřeboval víc než 64 mezipoloh
   (tenký nástroj, dlouhý krok) nebo spojitá kontrola kolizí najde nástroj × obrobek mezi kroky a procesní vrstva ne = ⚠ \`motion.process-between\`
   „výsledek procesu nezjištěn“ s důvodem a stav výrobku \`nezjištěn\`, nikdy „plný“ ani „nezasáhl“. Víc operací: hotový výsledek má přednost – \`děrovaný + v záběru\`. \`pohyb krok N\` vypíše stav výrobku a hloubku zásahu; \`stav\` stav na konci. Dokument se NEMĚNÍ:
-  krok 0 / restart = plný obrobek (výsledek je odvozený výsledek studie). Obrobek i nástroj = díl (ne podsestava). Víc operací na
+  krok 0 / restart = plný obrobek (výsledek je odvozený výsledek studie). Obrobek = díl; nástroj smí být i podsestava (razník s hlavou).
+  Začátek \`při vazba "VÝŠKA" <= 45\` měří i vazbu, kterou motor nepohání (i potlačenou – ta jen měří). Víc operací na
   TÉMŽE obrobku se kombinuje: stav obrobku = obrobek − sjednocení odebraných objemů všech operací v kroku (druhý střih do téže díry
   nic nepřidá: \`proc=2 removed=314.159 scrap=1\`, řádek \`„Plech“: 2 operací, celkem odebráno 314,159 mm³ (sjednocení …; součet
   operací 628,319 mm³)\`), 3D ukáže obrobek po všech operacích; bez kombinace z jádra jen dolní mez \`removed=…+\` a ⚠.

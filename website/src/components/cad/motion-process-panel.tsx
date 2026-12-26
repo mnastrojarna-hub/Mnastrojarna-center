@@ -16,6 +16,7 @@ import { nf } from "@/cad/clash-report";
 import { tr } from "@/cad/i18n";
 import type { MotionResult } from "@/cad/motion";
 import { opText, processLevelSentence, processLines, processOf, productStates, stateWord } from "@/cad/motion-process";
+import { mateWord } from "@/cad/motion-phases";
 import { uid, type CadDoc, type MotionStudy, type ProcessOp } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
@@ -27,13 +28,17 @@ const sel = "min-w-0 flex-1 rounded border border-[#cfd6de] bg-white px-1 py-0.5
 /** Operace procesní vrstvy (pod vůlí v panelu studie). */
 export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: MotionStudy; onStudy: (s: Partial<MotionStudy>) => void }) {
   const ops = study.process ?? [];
-  const comps = (doc.components ?? []).filter((c) => c.source.kind !== "asm");
+  const comps = (doc.components ?? []);
+  // obrobek je díl; nástroj smí být i podsestava (střižník s hlavou)
+  const works = comps.filter((c) => c.source.kind !== "asm");
+  const mates = (doc.mates ?? []).filter((m) => !m.suppressed);
   const name = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
   const [kind, setKind] = useState<ProcessOp["kind"]>("cut");
   const [tool, setTool] = useState("");
   const [target, setTarget] = useState("");
   const [depth, setDepth] = useState(0);
-  const [start, setStart] = useState<"touch" | "time" | "phase">("touch");
+  const [start, setStart] = useState<"touch" | "time" | "phase" | "mate">("touch");
+  const [cond, setCond] = useState<{ mate: string; op: "<=" | ">="; value: number }>({ mate: "", op: "<=", value: 0 });
   const [t0, setT0] = useState(0);
   const [phase, setPhase] = useState("");
   const [scrap, setScrap] = useState<NonNullable<ProcessOp["scrap"]>>("fall");
@@ -46,7 +51,8 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
     setTarget(op.target);
     setDepth(op.depth ?? 0);
     const at = op.at;
-    setStart(at && "t" in at ? "time" : at && "phase" in at ? "phase" : "touch");
+    setStart(at && "t" in at ? "time" : at && "phase" in at ? "phase" : at && "mate" in at ? "mate" : "touch");
+    if (at && "mate" in at) setCond({ mate: at.mate, op: at.op, value: at.value });
     setT0(at && "t" in at ? at.t : 0);
     setPhase(at && "phase" in at ? at.phase : "");
     setScrap(op.scrap ?? "fall");
@@ -54,15 +60,16 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
   const editing = editId ? ops.find((o) => o.id === editId) : undefined;
   // výchozí nástroj = pohyblivá komponenta, obrobek = ukotvená (jiná než nástroj)
   const it = tool || comps.find((c) => !c.fixed)?.id || comps[0]?.id || "";
-  const ig = target || comps.find((c) => c.fixed && c.id !== it)?.id || comps.find((c) => c.id !== it)?.id || "";
+  const ig = target || works.find((c) => c.fixed && c.id !== it)?.id || works.find((c) => c.id !== it)?.id || "";
+  const cm = mates.some((m) => m.id === cond.mate) ? cond.mate : (mates[0]?.id ?? "");
   const ph = phase || study.phases?.[0]?.id || "";
   const need = kind === "imprint" && !(depth > 0);
   const add = () => {
     if (!it || !ig || it === ig || need) return;
-    const at: ProcessOp["at"] = start === "time" ? { t: t0 } : start === "phase" && ph ? { phase: ph } : undefined;
+    const at: ProcessOp["at"] = start === "time" ? { t: t0 } : start === "phase" && ph ? { phase: ph } : start === "mate" && cm ? { mate: cm, op: cond.op, value: cond.value } : undefined;
     const prev = editing;
-    // úprava: podmínky začátku, které formulář neumí (při vazba / motor), a název zůstanou, pokud se začátek nezměnil
-    const keepAt = prev?.at && !("t" in prev.at) && !("phase" in prev.at) && start === "touch" ? prev.at : undefined;
+    // úprava: podmínky začátku, které formulář neumí (při motor), a název zůstanou, pokud se začátek nezměnil
+    const keepAt = prev?.at && !("t" in prev.at) && !("phase" in prev.at) && !("mate" in prev.at) && start === "touch" ? prev.at : undefined;
     const op: ProcessOp = { ...(prev?.name ? { name: prev.name } : {}), id: prev?.id ?? uid(), kind, tool: it, target: ig, ...(depth > 0 ? { depth } : {}), ...(at ?? keepAt ? { at: at ?? keepAt } : {}), ...(kind === "cut" && scrap !== "fall" ? { scrap } : {}) };
     onStudy({ process: prev ? ops.map((o) => (o.id === prev.id ? op : o)) : [...ops, op] });
     setEditId(null);
@@ -102,7 +109,7 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
         </select>
         <span className="text-[11px] text-[#6b7785]">→</span>
         <select data-process-target aria-label={tr("Obrobek")} title={tr("Obrobek")} value={ig} onChange={(e) => setTarget(e.target.value)} className={sel}>
-          {comps.map((c) => (
+          {works.map((c) => (
             <option key={c.id} value={c.id}>
               {name(c.id)}
             </option>
@@ -117,6 +124,7 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
           <option value="touch">{tr("od dotyku nástroje")}</option>
           <option value="time">{tr("od času")}</option>
           {study.phases?.length ? <option value="phase">{tr("se začátkem fáze")}</option> : null}
+          {mates.length ? <option value="mate">{tr("když hodnota vazby dosáhne")}</option> : null}
         </select>
         {start === "time" && (
           <div className="w-[96px]">
@@ -133,6 +141,22 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
           </select>
         )}
       </div>
+      {start === "mate" && (
+        <div className="grid grid-cols-[1fr_52px_1fr] items-end gap-1">
+          <select data-process-cond-mate aria-label={tr("Vazba podmínky")} value={cm} onChange={(e) => setCond({ ...cond, mate: e.target.value })} className={sel}>
+            {mates.map((m) => (
+              <option key={m.id} value={m.id}>
+                {mateWord(m, doc)}
+              </option>
+            ))}
+          </select>
+          <select data-process-cond-op aria-label={tr("Porovnání")} value={cond.op} onChange={(e) => setCond({ ...cond, op: e.target.value as "<=" | ">=" })} className={sel}>
+            <option value="<=">≤</option>
+            <option value=">=">≥</option>
+          </select>
+          <Num label={tr("Hodnota")} value={cond.value} step={1} suffix="" onChange={(v) => setCond({ ...cond, value: v })} />
+        </div>
+      )}
       {kind === "cut" && (
         <select data-process-scrap aria-label={tr("Odpad")} value={scrap} onChange={(e) => setScrap(e.target.value as typeof scrap)} className={cn(sel, "w-full")}>
           <option value="fall">{tr("odpad: s nástrojem, pak padá")}</option>

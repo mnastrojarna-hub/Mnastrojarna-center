@@ -38,6 +38,7 @@ export type GuiErrorSite = {
 
 /** inventář míst GUI, která ukazují chybu a hlásí ji `reportGuiError` */
 export const GUI_ERROR_SITES = {
+  "model.freedom": { area: "model", file: "w26m1-freedom.tsx", line: "sestava volnosti" },
   // modelování
   "model.asm-return": { area: "model", file: "cad-app.tsx", line: "sestava díl obnovit" },
   "model.mate-face": { area: "model", file: "cad-app.tsx", line: "sestava vazba plocha" },

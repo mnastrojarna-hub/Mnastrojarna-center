@@ -74,6 +74,7 @@ export type AsmCmd =
       max?: number;
     }
   | { k: "mates"; resolve?: true }
+  | { k: "freedom" }
   | { k: "mateEdit"; ref: string; value?: number; flip?: boolean; suppress?: boolean; del?: boolean; name?: string; min?: number; max?: number; /** nový výběr plochy strany (ztracená reference – vlna 22, bod 20) */ face?: { side?: "a" | "b" | "c" | "d"; spec: FaceSpec }; /** preferovaná strana meze (vlna 22, bod 2): min | max | null = žádná */ prefer?: "min" | "max" | null }
   | { k: "comp"; comp: string; patch: CompPatch }
   | { k: "remove"; comps: string[] }
@@ -140,6 +141,7 @@ const SUB: [AsmSub, Set<string>][] = [
   ["faces", W("plochy", "plocha", "faces", "face", "flächen", "fläche", "flaechen", "flaeche")],
   ["mate", W("vazba", "mate", "constraint", "verknüpfung", "verknuepfung", "bedingung")],
   ["mates", W("vazby", "mates", "constraints", "verknüpfungen", "verknuepfungen", "bedingungen")],
+  ["freedom", W("volnosti", "volnost", "stupně", "stupne", "freedom", "dof", "freiheitsgrade", "freiheitsgrad")],
   ["comp", W("komponenta", "component", "komponente", "comp")],
   ["list", W("komponenty", "components", "komponenten", "seznam", "list", "liste")],
   ["remove", W("odebrat", "odstranit", "smazat", "remove", "delete", "entfernen", "löschen", "loeschen")],
@@ -165,7 +167,7 @@ const SUB: [AsmSub, Set<string>][] = [
   ["weld", W("svar", "weld", "naht", "schweißnaht", "schweissnaht")],
   ["welds", W("svary", "welds", "nähte", "naehte", "schweißnähte", "schweissnaehte")],
 ];
-type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
+type AsmSub = "freedom" | "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "same" | "weld" | "welds";
 /** sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit (GUI-B09) */
 const DERIVE = {
   part: W("díl", "dil", "part", "teil"),
@@ -515,6 +517,10 @@ function parseAssembly(c: Cur): AsmCmd {
       }
       return { k: "faces", comp, ...(kind ? { kind } : {}) };
     }
+    case "freedom":
+      // „sestava stupně volnosti“ / „degrees of freedom“ – druhé slovo jen doplňuje první
+      while (!c.done && c.is(W("volnosti", "volnost", "of", "freedom"))) c.i++;
+      return { k: "freedom" };
     case "mates":
       // „sestava vazby přepočítat“ = tlačítko Přepočítat vazby v panelu sestavy (vlna 24, kolo 3b – VAZ-limitAngle/limitDistance)
       if (!c.done && c.is(RESOLVE)) {
