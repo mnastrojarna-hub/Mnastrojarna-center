@@ -1,0 +1,66 @@
+# vlna 26, stopa výkon: mezipaměť teselací, odlehčený režim, průběh otevření
+Odlehčený díl: zobrazení, výběr a kusovník jedou ze sítě. Přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu.	Lightweight part: display, selection and BOM work from the mesh. The exact body loads automatically for measuring, mates, collisions or export.
+odlehčený	lightweight
+Nenačtené díly: {0} z {1}.	Parts not loaded: {0} of {1}.
+Načíst zbývající	Load remaining
+Odlehčený režim: {0} z {1} dílů. Přesné těleso se načte samo, až bude potřeba.	Lightweight mode: {0} of {1} parts. The exact body loads automatically when needed.
+Načíst přesné těleso	Load exact body
+Přesné těleso dílu „{0}“ se nepodařilo načíst: {1}	The exact body of part “{0}” could not be loaded: {1}
+Díl „{0}“ má přesné těleso.	Part “{0}” has its exact body.
+Geometrie: odlehčená (síť)	Geometry: lightweight (mesh)
+Geometrie: přesné těleso	Geometry: exact body
+Načítám…	Loading…
+Načíst přesně	Load exact
+Měření, vazby, kolize a export si přesné těleso načtou samy.	Measuring, mates, collisions and export load the exact body themselves.
+Rychlé znovuotevření velkých sestav	Fast reopening of large assemblies
+Zobrazovací sítě dílů se uloží v tomto prohlížeči, takže stejný soubor STEP se příště otevře mnohem rychleji. Neukládají se názvy ani soubor; data jsou zašifrovaná a otevře je jen ten, kdo má stejný soubor. Vypnutím se smažou.	Display meshes of the parts are stored in this browser, so the same STEP file opens much faster next time. Neither names nor the file are stored; the data is encrypted and can only be opened by someone who has the same file. Turning this off deletes them.
+Uloženo: {0} dílů, {1} MB	Stored: {0} parts, {1} MB
+Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.	Faster next time: Settings → Files → Fast reopening of large assemblies.
+Dotahuji data dílů ze souboru – {0} proběhne hned potom.	Fetching part data from the file – {0} follows right after.
+Otevírání souboru {0} zrušeno – načtené díly zůstaly, zbytek načtete tlačítkem „Načíst zbývající“ nad stromem sestavy.	Opening of {0} cancelled – the loaded parts remain, load the rest with “Load remaining” above the assembly tree.
+čas od posledního hlášení průběhu – výpočet dál běží	time since the last progress report – the computation is still running
+Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]	Lightweight mode: {0} parts from mesh only, {1} exact – the exact body loads automatically for measuring, mates, collisions or export [lightweight={0} exact={1}]
+Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat.	Fast reopening of assemblies: --cache DIR (or MNCAD_CACHE) stores part meshes in a folder; unchanged parts are not computed again next time. Nothing is stored unless requested, the content is encrypted with the file fingerprint, and the folder can be deleted at any time.
+Nejdřív otevřete sestavu (Soubor → Otevřít / importovat), pak měření spusťte znovu.	First open an assembly (File → Open / import), then run the measurement again.
+Měřím otáčení…	Measuring rotation…
+Měřím kontrolu kolizí…	Measuring the collision check…
+Odesílám…	Sending…
+Výsledek odeslán. Děkujeme.	Result sent. Thank you.
+Odeslání se nezdařilo – výsledek můžete zkopírovat.	Sending failed – you can copy the result.
+Výkon na tomto počítači	Performance on this computer
+Změří otevřenou sestavu: jak dlouho se otevírala, jak plynule se otáčí a jak dlouho trvá kontrola kolizí.	Measures the open assembly: how long it took to open, how smoothly it rotates and how long the collision check takes.
+Změřit výkon	Measure performance
+Zkopírováno.	Copied.
+Kopírovat výsledek	Copy result
+Odejdou jen tato čísla a velikost sestavy – žádný název, soubor ani tvar.	Only these numbers and the assembly size are sent – no name, file or shape.
+Odeslat výsledek	Send result
+Otevření: neměřeno (sestava nebyla otevřena ze souboru)	Opening: not measured (the assembly was not opened from a file)
+Otevření dílů: {0} s	Opening of parts: {0} s
+Otáčení: {0} snímků za sekundu	Rotation: {0} frames per second
+Kontrola kolizí: {0} s	Collision check: {0} s
+{0} má {1} MB a neobsahuje strom výrobku – je to jeden díl. Tak velký díl se do paměti CAD jádra (4 GB) nevejde. Ve zdrojovém programu ho uložte jako sestavu, nebo ho rozdělte na menší soubory.	{0} is {1} MB and has no product tree – it is a single part. A part this large does not fit in the CAD kernel memory (4 GB). Save it as an assembly in the source program, or split it into smaller files.
+Čtu soubor STEP – {0} z {1} MB	Reading STEP file – {0} of {1} MB
+díl „{0}“ má v souboru jiné umístění než v modelu	part “{0}” has a different position in the file than in the model
+Dokument {0} se nepodařilo uložit ani sdílet	Document {0} could not be saved or shared
+Exportuji díl {0}/{1}: {2}	Exporting part {0}/{1}: {2}
+Jiná úloha nad velkou sestavou ještě běží – počkejte na její konec, nebo ji zrušte.	Another job on the large assembly is still running – wait for it to finish or cancel it.
+kontrolováno po dílech ({0} různých), umístění odpovídají	checked part by part ({0} different), positions match
+neodpovídá: {0}	does not match: {0}
+Paměť: díl „{0}“ ({1} MB dat) se nevešel ani do prázdného CAD jádra (4 GB). Skryjte ho, nebo ho ve zdrojovém programu rozdělte.	Memory: part “{0}” ({1} MB of data) did not fit even in an empty CAD kernel (4 GB). Hide it, or split it in the source program.
+Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.	Memory: the STEP file of the whole assembly would be {0} MB, at most {1} MB fit in memory. Export the assembly by subassemblies.
+Paměť: tato operace potřebuje v jednom CAD jádře přesná tělesa ze {0} MB dat, vejde se nejvýš {1} MB. Udělejte ji nad podsestavou nebo nad vybranými díly.	Memory: this operation needs exact bodies from {0} MB of data in one CAD kernel, at most {1} MB fit. Run it on a subassembly or on selected parts.
+Přesně kontroluji díl {0}/{1}: {2}	Exact check of part {0}/{1}: {2}
+Původní soubor STEP se od otevření změnil, přesunul nebo smazal – data dílu z něj už nejdou přečíst. Otevřete sestavu znovu.	The original STEP file has been changed, moved or deleted since it was opened – part data can no longer be read from it. Open the assembly again.
+Sestava nese {0} MB dat dílů – do jednoho souboru .mncad ani odkazu se nevejde (nejvýš {1} MB). Uložte jen podsestavu, nebo pracujte dál s původním souborem STEP.	The assembly carries {0} MB of part data – it does not fit in one .mncad file or link (at most {1} MB). Save only a subassembly, or keep working with the original STEP file.
+soubor má {0} kořenových výrobků místo jednoho	the file has {0} root products instead of one
+soubor neobsahuje strom sestavy	the file contains no assembly tree
+v podsestavě „{0}“ má soubor {1} výskytů, model {2}	subassembly “{0}” has {1} instances in the file, {2} in the model
+Zbylých {0} čeká: paměť na zobrazení je plná, postup je nad stromem.	The remaining {0} are waiting: display memory is full, see the note above the tree.
+Paměť na zobrazení je plná. Skryjte díly, které teď nepotřebujete – uvolní místo a další se načtou samy.	Display memory is full. Hide parts you do not need now – that frees space and more parts load automatically.
+Přidat paměť a načíst	Add memory and load
+export podsestavy: otevřený dokument „{0}“ není sestava – celý model exportuje „export {1}“	export of a component: the open document "{0}" is not an assembly – "export {1}" exports the whole model
+Exportovat podsestavu do STEP	Export subassembly to STEP
+Exportovat díl do STEP	Export part to STEP
+Exportuji „{0}“ do STEP…	Exporting "{0}" to STEP…
+Jen tato komponenta jako samostatný soubor STEP s kontrolou zpětným načtením. Ostatní díly sestavy se nenačítají.	Only this component as a separate STEP file, verified by reading it back. The other parts of the assembly are not loaded.
+jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mncad	only one component of the open assembly (subassembly or part; name in quotes or #index) into a separate file, with the same read-back check; the assembly does not change and its other parts are not loaded; also brep, stl, obj, glb, 3mf, wrl, mncad

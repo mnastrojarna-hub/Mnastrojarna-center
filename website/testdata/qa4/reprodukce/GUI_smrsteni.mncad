@@ -1,0 +1,55 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "TX4_KorekceMys",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "fxzhvd2",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    80,
+    60,
+    20
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "new"
+  },
+  {
+   "id": "xhxhd4y",
+   "name": "Díra 1",
+   "type": "hole",
+   "position": [
+    40,
+    30,
+    20
+   ],
+   "axis": "Z",
+   "flip": false,
+   "diameter": 10,
+   "depth": 0,
+   "cbDiameter": 0,
+   "cbDepth": 0
+  },
+  {
+   "id": "5zpvwqv",
+   "name": "Smrštění +2 %",
+   "type": "transform",
+   "translate": [
+    0,
+    0,
+    0
+   ],
+   "rotateAxis": "Z",
+   "rotateAngle": 0,
+   "scale": 1.02
+  }
+ ],
+ "nameBy": "agent"
+}

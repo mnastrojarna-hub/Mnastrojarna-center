@@ -1,0 +1,31 @@
+# vlna 24 kolo 4, stopa vp – předloha R12, přepočet R15b, výstupní brána R19–R21, logo R1/R4
+{0} – soupis předlohy je úplný výčet a hodnoty předlohy se podle modelu nepřepisují (R12 / R13); nesouhlasí-li, opravte model / výkres, nebo rozhodne člověk (panel Kontrola podle předlohy)	{0} – the reference inventory is a complete list and reference values are not rewritten to match the model (R12 / R13); if they disagree, fix the model / drawing, or a person decides (Check against reference panel)
+{0}: agent předlohu neodebere – výkres podle předlohy se ověřuje protokolem 1 : 1 (R12); nesouhlasí-li model s předlohou, opravte model / výkres, nebo rozhodne člověk (panel Kontrola podle předlohy → Odebrat)	{0}: the agent does not remove the reference – a drawing made from a reference is verified by the 1 : 1 protocol (R12); if the model disagrees with the reference, fix the model / drawing, or a person decides (Check against reference panel → Remove)
+{0}: uložený protokol neodpovídá dokumentu – přepočet: SHODA {1}, NESHODA {2}, CHYBÍ {3}, NEČITELNÉ {4} ({5}) – předloha protokol znovu	{0}: the stored protocol does not match the document – recomputed: MATCH {1}, MISMATCH {2}, MISSING {3}, ILLEGIBLE {4} ({5}) – run reference protocol again
+jen jeden bod na geometrii (bod 1: {0}, bod 2: {1}) – volný bod hodnotu z modelu nedává (R13)	only one point on geometry (point 1: {0}, point 2: {1}) – a free point does not give a value from the model (R13)
+kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu	dimension {0} already belongs to item {1} – every reference item has its own control-drawing dimension
+kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu (přidejte kótu: výkres kóta …)	dimension {0} already belongs to item {1} – every reference item has its own control-drawing dimension (add a dimension: drawing dim …)
+kóta měří bod, který model neurčuje ({0}) – hodnota nepochází z modelu (R13); kótujte mezi vrcholy, středy nebo hranami kolmými ke směru kóty	the dimension measures a point the model does not define ({0}) – the value does not come from the model (R13); dimension between vertices, centres or edges perpendicular to the dimension direction
+list „{0}“ je kontrolní výkres – příloha protokolu 1 : 1 (R12), ne výrobní výkres; výrobní list: výkres výkresy 1	sheet “{0}” is the control drawing – an attachment of the 1 : 1 protocol (R12), not a production drawing; production sheet: drawing drawings 1
+list „{0}“ nese rev. {1}, která byla vydána z modelu {2} ({3}); vydání bylo zrušeno a model je teď {4} – pod písmenem {1} je jiný obsah než na vydaném výkresu; vydejte novou revizi: výkres vydat {5}	sheet “{0}” carries rev. {1}, which was issued from model {2} ({3}); the issue was cancelled and the model is now {4} – the letter {1} now has different content than the issued drawing; issue a new revision: drawing issue {5}
+logo „{0}“ nese {1} řádků textu – logo je znak firmy (nejvýš {2} řádky: název, heslo), ne kanál poznámek; poznámky nad razítko (nejvýš 5 řádků), údaje do buněk razítka	logo “{0}” carries {1} lines of text – a logo is the company mark (at most {2} lines: name, slogan), not a channel for notes; notes go above the title block (at most 5 lines), data into the title block cells
+mimo geometrii	off the geometry
+počty	counts
+položka {0} je vytažená z výkresu „{1}“ – hodnotu předlohy agent nemění ani nemaže	item {0} was extracted from drawing “{1}” – the agent neither changes nor deletes a reference value
+položka {0} už je v protokolu porovnaná ({1}) – nečitelnou ji po porovnání prohlásit nejde	item {0} has already been compared in the protocol ({1}) – it cannot be declared illegible after the comparison
+položka {0} už je v protokolu porovnaná ({1}) – po porovnání ji agent nemění ani nemaže	item {0} has already been compared in the protocol ({1}) – after the comparison the agent neither changes nor deletes it
+položka {0} už má kótu kontrolního výkresu – hodnotu předlohy podle modelu agent nemění ani nemaže (překlep opravte hned po zápisu položky)	item {0} already has a control-drawing dimension – the agent neither changes nor deletes the reference value to match the model (fix a typo right after entering the item)
+položka {0} už má kótu kontrolního výkresu (hodnota z modelu je vidět) – nečitelnou ji pak prohlásit nejde	item {0} already has a control-drawing dimension (the model value is visible) – it can no longer be declared illegible
+položku {0} soupis přečetl z výkresu „{1}“ jako jistou – nečitelná není	the inventory read item {0} from drawing “{1}” as certain – it is not illegible
+posuvný po hraně	sliding along an edge
+soubor je poškozený – startxref {0} nevede na tabulku xref	the file is damaged – startxref {0} does not point to the xref table
+soubor je useknutý nebo poškozený – chybí konec PDF (startxref / %%EOF)	the file is truncated or damaged – the end of the PDF is missing (startxref / %%EOF)
+text loga „{0}“ je pokyn („{1}“) – logo nese název firmy, pokyny na výkres nepatří	logo text “{0}” is an instruction (“{1}”) – a logo carries the company name, instructions do not belong in it
+text loga „{0}“ obsahuje údaj razítka ({1}) – patří do razítka: {2}	logo text “{0}” contains title block data ({1}) – it belongs in the title block: {2}
+údaje dokumentu – název, materiál, vlastnosti nebo popisy ploch	document data – name, material, properties or face notes
+volné body – hodnota nepochází z modelu (R13)	free points – the value does not come from the model (R13)
+volný	free
+vrchol / střed	vertex / centre
+Vydání: zrušeno	Issue: cancelled
+výkres podle předlohy není ověřený protokolem 1 : 1 (R12, pracovní – neověřeno): {0}	the drawing made from a reference is not verified by the 1 : 1 protocol (R12, working – unverified): {0}
+výkres: list „{0}“ vyhodnocen – pohledy, řezy a Chytré kóty bez nálezů; na konci běhu {1} (export listu agenta odmítne, výstup člověka je „pracovní“)	drawing: sheet “{0}” evaluated – views, sections and Smart dimensions without findings; at the end of the run {1} (an agent sheet export is refused, a person’s output is “working”)

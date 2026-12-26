@@ -1,0 +1,10 @@
+# vlna 25 kolo 17 (stopa mcpd) – MCP start pokračuje v běžící zakázce, protocol-full.txt a full v MCP, rada duplicitní kóty
+ („{0}“, druh {1})	 („{0}“, Art {1})
+Další krok: nástroj run (stav zakázky: nástroj stav).	Nächster Schritt: Werkzeug run (Auftragsstand: Werkzeug stav).
+ℹ úplný protokol (výpisy s id kót aN – kóty zdroje, výkres stav vše, nápověda): {0} – nebo nástroj run s full=true	ℹ vollständiges Protokoll (Listen mit Maß-IDs aN – kóty zdroje, výkres stav vše, Hilfe): {0} – oder Werkzeug run mit full=true
+ℹ úplný výpis s id kót: nástroj run s full=true	ℹ vollständige Liste mit Maß-IDs: Werkzeug run mit full=true
+ℹ zakázka {0} v této složce už běží{1} – start ji nepřepíše a MCP v ní pokračuje (žádná chyba, nic se nehlásí)	ℹ Auftrag {0} läuft in diesem Ordner bereits{1} – start überschreibt ihn nicht, MCP setzt ihn fort (kein Fehler, nichts wird gemeldet)
+nadbytečný popis smažte (výkres smazat {0}) – tolerance zůstává na druhé kótě	überzählige Beschriftung löschen (výkres smazat {0}) – die Toleranz bleibt am anderen Maß
+všechny kóty skupiny nesou toleranci – ponechte jednu a toleranci ostatních do ní přeneste (výkres tolerance aN …), pak nadbytečnou smažte	alle Maße der Gruppe tragen eine Toleranz – eines behalten, die Toleranz der anderen hineinübertragen (výkres tolerance aN …), dann das überzählige löschen
+Zadal jsi „{0}“ – to je jiná zakázka. Novou začni v jiné výstupní složce (mncad mcp --out <složka>), nebo ať člověk běžící zakázku ukončí (mncad end); jinak pokračuj v běžící.	Du hast „{0}“ angegeben – das ist ein anderer Auftrag. Den neuen in einem anderen Ausgabeordner beginnen (mncad mcp --out <Ordner>) oder den laufenden Auftrag von einem Menschen beenden lassen (mncad end); sonst den laufenden fortsetzen.
+zakázka {0} běží s výstupní složkou {1} – pokračuj v ní (mncad mcp --out {1}, nebo mncad run … --resume), nebo ať ji člověk ukončí: mncad end; další start ji nepřepíše	Auftrag {0} läuft mit Ausgabeordner {1} – ihn fortsetzen (mncad mcp --out {1} oder mncad run … --resume) oder von einem Menschen beenden lassen: mncad end; ein weiterer start überschreibt ihn nicht

@@ -1,0 +1,25 @@
+# vlna 24, kolo 3, stopa u – formuláře, obsluha, QR u sdílení
+, jen topologie	, nur Topologie
+{0}: v kusovníku chybí {1} – díl v záložce je má, kopie v sestavě je starší: tlačítko „Obnovit z dílů“ níže	{0}: in der Stückliste fehlt {1} – das Teil im Tab hat es, die Kopie in der Baugruppe ist älter: Schaltfläche „Aus Teilen aktualisieren“ unten
+komponenta „{0}“ je starší než díl „{1}“ v záložce ({2}) – obnovit: tlačítko „Obnovit z dílů“ (nebo „Obnovit z dílu“ v panelu komponenty); kusovník a výkres ukazují údaje z vložení	Komponente „{0}“ ist älter als Teil „{1}“ im Tab ({2}) – aktualisieren: Schaltfläche „Aus Teilen aktualisieren“ (oder „Aus Teil aktualisieren“ im Komponentenbereich); Stückliste und Zeichnung zeigen die Daten vom Einfügen
+komponenta „{0}“ se liší od dílu „{1}“ v záložce ({2}) – převzít z dílu: tlačítko „Obnovit z dílů“ (nebo „Obnovit z dílu“ v panelu komponenty); kusovník a výkres ukazují údaje kopie v sestavě	Komponente „{0}“ weicht von Teil „{1}“ im Tab ab ({2}) – vom Teil übernehmen: Schaltfläche „Aus Teilen aktualisieren“ (oder „Aus Teil aktualisieren“ im Komponentenbereich); Stückliste und Zeichnung zeigen die Daten der Kopie in der Baugruppe
+Kontrola geometrie (rychlá, BRepCheck{0}): těleso platné. Přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem – kontrolu před exportem provede nástroj sám.	Geometrieprüfung (schnell, BRepCheck{0}): Körper gültig. Die genaue Prüfung (Abweichung Kanten zu Flächen) starten Sie per Klick auf das Gültigkeitsabzeichen unter dem Modell – die Prüfung vor dem Export führt das Werkzeug selbst aus.
+Naskenujte telefonem – odkaz se otevře v prohlížeči. QR kód lze vytisknout nebo vložit do dokumentu.	Mit dem Telefon scannen – der Link öffnet sich im Browser. Der QR-Code kann gedruckt oder in ein Dokument eingefügt werden.
+nejvýš R{0}	höchstens R{0}
+Odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331). Zvolte krátký odkaz (úložiště).	Der Link hat {0} Zeichen – er passt nicht in einen QR-Code (höchstens 2 331). Wählen Sie einen Kurzlink (Speicher).
+ověří platnost tělesa (OpenCascade BRepCheck) a zůstane v historii; přesnou kontrolu (odchylka hran od ploch) spustí odznak platnosti dole pod modelem	prüft die Gültigkeit des Körpers (OpenCascade BRepCheck) und bleibt im Verlauf; die genaue Prüfung (Abweichung Kanten zu Flächen) startet das Gültigkeitsabzeichen unter dem Modell
+Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně). Rychlou kontrolu uloženou v historii modelu přidá Nástroje › Kontrola geometrie.	Nach dem Aufbau lief eine schnelle Gültigkeitsprüfung (BRepCheck). Per Klick starten Sie die genaue Prüfung (Abweichung Kanten zu Flächen exakt berechnet). Eine im Modellverlauf gespeicherte schnelle Prüfung fügt Werkzeuge › Geometrieprüfung hinzu.
+Prvek je v pořádku.	Das Element ist in Ordnung.
+QR kód	QR-Code
+QR kód odkazu	QR-Code des Links
+souřadnice na kolmé ose	Koordinate auf der senkrechten Achse
+Stáhne QR kód jako obrázek PNG	Lädt den QR-Code als PNG-Bild herunter
+Stáhne QR kód jako vektorový SVG (pro tisk)	Lädt den QR-Code als Vektor-SVG herunter (für den Druck)
+Stáhnout PNG	PNG herunterladen
+Stáhnout SVG	SVG herunterladen
+vyráběné díly bez čísla výkresu: {0} – doplňte pole „Číslo / norma“ v panelu komponenty (klik na díl v modelu nebo ve stromu), nebo číslo v razítku výkresu dílu	Fertigungsteile ohne Zeichnungsnummer: {0} – Feld „Nummer / Norm“ im Komponentenbereich ausfüllen (Teil im Modell oder Baum anklicken) oder die Nummer im Schriftfeld der Teilezeichnung
+vyráběné díly bez označení materiálu (jen třída): {0} – v dílu zvolte materiál s označením (Analýza › Hmotnost › Materiál)	Fertigungsteile ohne Werkstoffbezeichnung (nur Klasse): {0} – im Teil einen Werkstoff mit Bezeichnung wählen (Analyse › Masse › Werkstoff)
+Základní rovina (YZ / XZ / XY) – níže	Grundebene (YZ / XZ / XY) – unten
+Zaoblení R{0} se do obdélníku {1} × {2} nevejde – nejvýš R{3} (polovina kratší strany).	Eckenradius R{0} passt nicht in das Rechteck {1} × {2} – höchstens R{3} (halbe kürzere Seite).
+Zaoblení rohů nesmí být záporné.	Eckenradius darf nicht negativ sein.
+Enter = přidat bod · Esc = zrušit	Enter = Punkt hinzufügen · Esc = abbrechen

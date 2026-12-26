@@ -1,0 +1,21 @@
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_extrude","features":[{"id":"dqquv58","name":"Skica 1","type":"sketch","plane":{"kind":"base","name":"XY","offset":0},"entities":[{"id":"hdhelow","type":"polygon","cx":0,"cy":0,"r":20,"sides":6,"angle":-90}],"constraints":[],"dims":[]},{"id":"kren1lv","name":"Vysunutí 1","type":"extrude","sketchId":"dqquv58","distance":20,"symmetric":false,"reverse":false,"mode":"new"}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_extrude","features":[{"id":"dqquv58","name":"Skica 1","type":"sketch","plane":{"kind":"base","name":"XY","offset":0},"entities":[{"id":"hdhelow","type":"polygon","cx":0,"cy":0,"r":20,"sides":6,"angle":-90}],"constraints":[],"dims":[]}]}
+prvek extrude sketchId="dqquv58" distance=20 symmetric=ne reverse=ne mode="new"
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_fillet","features":[{"id":"utnr27r","name":"Kvádr 1","type":"box","size":[60,40,20],"position":[0,0,0],"centered":false,"mode":"new"},{"id":"pt7svtk","name":"Zaoblení se setbackem 1","type":"fillet","radius":3,"edges":[9,5,4],"kind":"setback","setback":6,"edgeSigs":{"4":{"t":"LINE","c":[60,0,10],"s":20,"n":12},"5":{"t":"LINE","c":[60,20,20],"s":40,"n":12},"9":{"t":"LINE","c":[30,0,20],"s":60,"n":12}},"setbacks":[{"at":{"kind":"vertex","index":4,"sig":{"t":"V","c":[60,0,20],"s":0}},"d":6}]}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_fillet","features":[{"id":"utnr27r","name":"Kvádr 1","type":"box","size":[60,40,20],"position":[0,0,0],"centered":false,"mode":"new"}]}
+prvek fillet radius=3 edges=[9,5,4] kind="setback" setback=6 setbacks=[{"at":{"kind":"vertex","index":4,"sig":{"t":"V","c":[60,0,20],"s":0}},"d":6}]
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_bevel","features":[{"id":"pt14yd8","name":"Kuželové kolo m2 z20","type":"ext","ext":"gear.bevel","data":{"m":2,"z":20,"zMate":20,"sigma":90,"b":0,"alpha":20,"x":0,"betaM":35,"hand":"left","rc":0,"backL":0,"bore":0,"keyway":false,"hubD":0,"hubL":0,"setScrew":"","jn":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_bevel","features":[]}
+prvek gear.bevel m=2 z=20 zMate=20 sigma=90 b=0 alpha=20 x=0 betaM=35 hand="left" rc=0 backL=0 bore=0 keyway=ne hubD=0 hubL=0 setScrew="" jn=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně

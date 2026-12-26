@@ -1,0 +1,21 @@
+# vlna 24 kolo 4 – stopa vr2: OPP1-23 (rozmístění kót bez překryvů), M1-18 (úhly šikmé díry, šikmé roviny a kužele z B-repu, pomocný pohled)
+  rozmístěno bez překryvů: {0}	  placed without overlaps: {0}
+ · odsunuto bez překryvu (odkaz {0}°, {1} mm)	 · moved clear of overlaps (leader {0}°, {1} mm)
+ · odsunuto bez překryvu (odsazení {0})	 · moved clear of overlaps (offset {0})
+ · pomocný pohled {0} ve směru osy šikmé díry – Ø doplníte v něm („Doplnit“)	 · auxiliary view {0} along the inclined hole axis – add the Ø in it (“Add”)
+ · rozmístěno bez překryvů: {0}	 · placed without overlaps: {0}
+✓ pomocný pohled {0} ve směru osy šikmé díry {1} (směr {2}) – Ø díry se kótuje v něm	✓ auxiliary view {0} along the axis of inclined hole {1} (direction {2}) – the hole Ø is dimensioned in it
+kuželové plochy {0} (průměry a délka kužele)	conical faces {0} (cone diameters and length)
+na listu není pohled podél hrany šikmé plochy (plocha jako přímka) – přidejte ho (výkres pohledy …, výkres pohled pomocný …)	the sheet has no view along the edge of the inclined face (face seen as a line) – add one (drawing views …, drawing view auxiliary …)
+na listu není pohled s osou v rovině pohledu – přidejte ho (výkres pohledy …, řez osou)	the sheet has no view with the axis in the view plane – add one (drawing views …, section through the axis)
+Ø šikmé díry se kótuje v pohledu podél její osy – vloží pomocný pohled ve směru osy	The Ø of an inclined hole is dimensioned in a view along its axis – inserts an auxiliary view along the axis
+Ø{0} (konec kužele {1})	Ø{0} (end of cone {1})
+poloha konce kužele {0} – {1} {2}	position of cone end {0} – {1} {2}
+poloha šikmé plochy {0} – {1} {2}	position of inclined face {0} – {1} {2}
+Pomocný pohled {0} vložen ve směru osy šikmé díry – Ø díry doplníte v něm („Doplnit“)	Auxiliary view {0} inserted along the inclined hole axis – add the hole Ø in it (“Add”)
+Pomocný pohled {0} vložen ve směru osy šikmé díry {1} – Ø díry doplníte v něm („Doplnit“)	Auxiliary view {0} inserted along the axis of inclined hole {1} – add the hole Ø in it (“Add”)
+úhel kužele {0} – vrcholový {1}° (sklon k ose {2}°)	cone angle {0} – included {1}° (taper to axis {2}°)
+úhel nejde okótovat automaticky – v pohledu, kde je vidět skutečně, chybí hrana nebo osa pro rameno kóty; zadejte ho ručně: výkres kóta úhel pohled <pohled> x1 y1 x2 y2 x3 y3 x4 y4	the angle cannot be dimensioned automatically – the view showing it in true size lacks an edge or axis for the dimension leg; enter it manually: drawing dim angle view <view> x1 y1 x2 y2 x3 y3 x4 y4
+úhel osy {0} – {1}° od osy {2}	axis angle {0} – {1}° from the {2} axis
+úhel osy {0} – osa šikmo ke všem osám modelu (složený úhel), kontrola ho nečte	axis angle {0} – the axis is oblique to all model axes (compound angle), the check does not read it
+úhel šikmé plochy {0} – {1}° od osy {2}	inclined face angle {0} – {1}° from the {2} axis

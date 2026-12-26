@@ -1,0 +1,4 @@
+# vlna 25, kolo 12, stopa mcpx – rada k překryvu podle druhu značky (src/cad/w25mcpx/overlap-tip.ts, engine/code-advice.ts)
+kótu odsuňte (výkres upravit <id> odsazení=…), poznámku nebo text posuňte (výkres upravit <id> posun="dx dy"); popis díry posunout nejde – posuňte pohled (výkres pohled … poloha …)	move a dimension away with its offset (drawing edit <id> offset=…), shift a note or text (drawing edit <id> shift="dx dy"); a hole callout cannot be moved – move the view (drawing view … position …)
+#!dynamic – rady ke kódům (engine/code-advice.ts, A(…) bez tr – překládá adviceFor)
+prvky listu se překrývají: posuň pohled (výkres pohled … poloha …), kótu odsaď (výkres upravit <id> odsazení=…), poznámku posuň (posun=…) nebo zvol větší formát	sheet items overlap: move the view (drawing view … position …), offset the dimension (drawing edit <id> offset=…), shift the note (shift=…) or choose a larger format

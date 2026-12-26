@@ -1,0 +1,48 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Hypoidní pastorek z11/41",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "aorrhl7",
+   "name": "Hypoidní pastorek z11/41",
+   "type": "ext",
+   "ext": "gear.hypoid",
+   "data": {
+    "member": "pinion",
+    "z1": 11,
+    "z2": 41,
+    "de2": 200,
+    "b": 0,
+    "E": 25,
+    "betaM1": 45,
+    "hand": "right",
+    "alpha": 20,
+    "rc": 0,
+    "delta2": 0,
+    "x": 0,
+    "backL": 0,
+    "bore": 0,
+    "keyway": false,
+    "hubD": 0,
+    "hubL": 0,
+    "setScrew": "",
+    "jn": 0,
+    "out": "wheel",
+    "mode": "new",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  }
+ ],
+ "modelRev": "r·b75f5d"
+}

@@ -1,0 +1,8 @@
+# vlna 25 kolo 9, stopa msg – pravdivost předávací zprávy a hlavičky J (src/cad/w25msg), nápověda hlášení v zakázce
+NESHODA s předlohou: {0} (protokol předlohy 1 : 1)	MISMATCH with the original: {0} (1 : 1 original protocol)
+Odkaz: {0} – neověřen jako příjemce, ukazuje pracovní stav; k předání neuvolněn (stav BLOKOVÁNO)	Link: {0} – not verified as recipient, shows the work in progress; not released for handover (state BLOCKED)
+Odkaz: {0} – NEOVĚŘEN jako příjemce; k předání neuvolněn	Link: {0} – NOT VERIFIED as recipient; not released for handover
+Odkaz: {0} – ověřen jako příjemce, ukazuje pracovní stav; k předání neuvolněn (stav BLOKOVÁNO)	Link: {0} – verified as recipient, shows the work in progress; not released for handover (state BLOCKED)
+Odkaz: {0} – sdílený dříve v zakázce; v tomto předání neověřen jako příjemce	Link: {0} – shared earlier in the job; not verified as recipient in this handover
+Odkaz: {0} – ukazuje starší stav dokumentu; k předání neuvolněn	Link: {0} – shows an older state of the document; not released for handover
+Razítko: {0} – výchozí hodnoty z Nastavení firmy (zadání je neuvádí)	Title block: {0} – company defaults from Settings (the brief does not state them)

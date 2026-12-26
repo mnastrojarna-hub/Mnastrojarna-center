@@ -1,0 +1,14 @@
+MNCAD – handover message
+Part: Deska · job Z20261212-218a · revision r·9738f8
+State: DONE
+Handover protocol: MATCH 6 · MISMATCH 0 · MISSING 0 · ILLEGIBLE 0 · ESTIMATE 0 · CHANGE 0 · UNJUSTIFIED 0
+Origin: NATIVE – job journal replayed in a clean session
+Outputs:
+  STEP – mncad-out/Deska.step
+  MNCAD – mncad-out/Deska.mncad
+  PDF drawing – mncad-out/Deska drawing.pdf
+Link: none
+Open items: none
+Questions: none
+J job=Z20261212-218a verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=ok link=none rev=r·9738f8
+Message compiled by MNCAD from the handover protocol (mncad-out/predani.txt).

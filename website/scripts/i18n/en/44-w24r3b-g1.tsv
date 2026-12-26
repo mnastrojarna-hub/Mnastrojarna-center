@@ -1,0 +1,19 @@
+# vlna 24 kolo 3b, stopa g1 – geometrie a analýzy (křivost, pomocné prvky, kontrola geometrie)
+ · střední křivost min {0} · max {1} 1/mm	 · mean curvature min {0} · max {1} 1/mm
+{0}: bod {1}	{0}: point {1}
+{0}: bod osy {1} · směr {2} · délka {3} mm	{0}: axis point {1} · direction {2} · length {3} mm
+{0}: počátek {1} · osa X {2} · osa Y {3} · osa Z {4}	{0}: origin {1} · X axis {2} · Y axis {3} · Z axis {4}
+{0}: polohu nelze určit (odkaz pomocného prvku se nepodařilo vyřešit)	{0}: position cannot be determined (the reference of the datum feature could not be resolved)
+analýza sestavy	assembly analysis
+barevná mapa analýzy	colour map of the analysis
+Hlavní křivost: min {0} · max {1} 1/mm ({2}){3}	Principal curvature: min {0} · max {1} 1/mm ({2}){3}
+jen rovinné plochy	planar faces only
+Kontrola geometrie: těles {0}, zkontrolováno {1} ploch a {2} hran (topologie{3}), bez vady.	Check geometry: {0} solid bodies, checked {1} faces and {2} edges (topology{3}), no defects.
+měřit F3 | E5 | V2 · měřit F3 F7 (dvě entity) · měřit V1 x y z · měřit těleso · měřit díry · měřit válce · měřit plocha <pravidlo> · měřit hrany <pravidlo> · měřit pomocné · v sestavě Komponenta:F3	measure F3 | E5 | V2 · measure F3 F7 (two entities) · measure V1 x y z · measure body · measure holes · measure cylinders · measure faces <rule> · measure edges <rule> · measure datums · in an assembly Component:F3
+měřit pomocné vypisuje engine (osy, body, souřadné systémy)	measure datums is listed by the engine (axes, points, coordinate systems)
+nejmenší poloměr vydutí R {0} mm	smallest concave radius R {0} mm
+nejmenší poloměr vypuklé plochy R {0} mm	smallest convex radius R {0} mm
+Pomocné osy, body ani souřadné systémy díl nemá.	The part has no datum axes, points or coordinate systems.
+Softwarový náhled: barvy mapy po trojúhelnících (zjednodušeně), hodnoty výše platí přesně.	Software view: map colours per triangle (simplified), the values above are exact.
+vydutá	concave
+vypuklá	convex

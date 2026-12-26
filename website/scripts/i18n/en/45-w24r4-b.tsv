@@ -1,0 +1,147 @@
+# vlna 24, kolo 4, stopa b – mapa rozhraní: 2D režimy / panel / historie, odkaz kopírovat…, ukázka, program, pohyb panel / graf / přejít, sestava rozložit
+  {0}: bez hodnot	  {0}: no values
+  {0}: min {1} (t = {2} s) · max {3} (t = {4} s) · začátek {5} · konec {6}	  {0}: min {1} (t = {2} s) · max {3} (t = {4} s) · start {5} · end {6}
+  textem: příkazy píšete rovnou; hledání v nápovědě = nápověda hledat <slova>	  as text: type commands directly; to search the help use help search <words>
+ – grafy této studie: {0}	 – charts of this study: {0}
+ … (celá řada: pohyb export csv)	 … (full series: motion export csv)
+, motory {0}	, motors {0}
+= posuvník Rozložený pohled ve 3D okně: bez čísla 120 %, rozsah 0–300 %, složit = 0 %; mění jen pohled, ne polohy v dokumentu; bez aplikace ℹ ui.no-view	= the Exploded view slider in the 3D window: without a number 120 %, range 0–300 %, collapse = 0 %; changes only the view, not the positions in the document; without the app ℹ ui.no-view
+▸ export snímků / videa: zrušit (běžící export skončí hláškou „Export zrušen.“; když žádný neběží, nic se nestane)	▸ frame / video export: cancel (a running export ends with “Export cancelled.”; if none is running, nothing happens)
+▸ panel studie: plovoucí nad modelem	▸ study panel: floating over the model
+▸ panel studie: rozbalit z lišty	▸ study panel: expand from the bar
+▸ panel studie: sbalit na lištu přehrávání (pohyb panel rozbalit = zpět)	▸ study panel: collapse to the playback bar (motion panel expand = back)
+▸ panel studie: ukotvit vpravo vedle 3D okna (na okně užším než 768 px zůstává plovoucí)	▸ study panel: dock on the right next to the 3D window (in a window narrower than 768 px it stays floating)
+▸ pohybová studie: zavřít panel i lištu (studie v dokumentu zůstává – pohyb přehrát ji znovu otevře)	▸ motion study: close the panel and the bar (the study stays in the document – motion play opens it again)
+✓ {0} otevřena v nové záložce prohlížeče	✓ {0} opened in a new browser tab
+✓ historie rozbalena (F2)	✓ history expanded (F2)
+✓ historie sbalena	✓ history collapsed
+✓ paleta příkazů otevřena – hledá „{0}“	✓ command palette opened – searching “{0}”
+✓ paleta příkazů otevřena (Ctrl+K)	✓ command palette opened (Ctrl+K)
+✓ panel {0} otevřen	✓ panel {0} opened
+✓ panel zavřen	✓ panel closed
+✓ režimy: {0}	✓ modes: {0}
+✓ rozložený pohled {0} % (posuvník 0–300 %; sestava složit = zpět)	✓ exploded view {0} % (slider 0–300 %; assembly collapse = back)
+✓ sestava složena (rozložení 0 %)	✓ assembly collapsed (explode 0 %)
+✓ ukázka „{0}“ – nová záložka ({1} prvků)	✓ example “{0}” – new tab ({1} features)
+✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu ({1} prvků)	✓ example “{0}” – tab reused from an earlier run ({1} features)
+✓ úvodní obrazovka otevřena	✓ start screen opened
+bod vložení	insertion point
+dokument je celý v adrese odkazu a nikde uložený není – platí do konce platnosti	the whole document is in the link address and is not stored anywhere – it is valid until it expires
+dokumentace	documentation
+e-mail s odkazem připraven – adresa výše otevře poštovní program s předmětem a zprávou	e-mail with the link prepared – the address above opens the mail program with subject and message
+Export snímků se ruší (pohyb export zrušit)…	Frame export is being cancelled (motion export cancel)…
+export zrušit	export cancel
+graf	chart
+Graf „{0}“ [{1}] – {2} hodnot, t {3}–{4} s:	Chart “{0}” [{1}] – {2} values, t {3}–{4} s:
+graf „{0}“ má jen dynamická studie (pohyb dynamika)	the “{0}” chart exists only in a dynamic study (motion dynamics)
+graf v panelu studie	chart in the study panel
+Grafy studie: {0}	Study charts: {0}
+historie | historie 50 | historie sbalit	history | history 50 | history collapse
+Historie příkazového řádku – posledních {0} z {1}:	Command line history – last {0} of {1}:
+historie příkazového řádku (F2): vypíše posledních N zadaných příkazů (výchozí 20) a v okně historii rozbalí; „sbalit“ ji sbalí	command line history (F2): lists the last N entered commands (default 20) and expands the history in the window; “collapse” collapses it
+historie: počet řádků 1–200, rozbalit nebo sbalit – ne „{0}“	history: number of lines 1–200, expand or collapse – not “{0}”
+ℹ bez okna 2D výkresu nemá příkaz účinek: {0} – otevřete záložku 2D výkresu v aplikaci	ℹ without the 2D drawing window the command has no effect: {0} – open the 2D drawing tab in the app
+ℹ paletu příkazů se nepodařilo otevřít	ℹ the command palette could not be opened
+ℹ poloha kolize mezi kroky není dohledána – zobrazí se krok {0}	ℹ the position of the collision between steps was not located – step {0} is shown
+ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše	ℹ the browser blocked the new tab ({0}) – the address is above
+ℹ úvodní obrazovku se nepodařilo otevřít	ℹ the start screen could not be opened
+karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view	the Data tab as text: example part as a new document in a new tab (without a name a list of examples, also in the CLI); documentation and PDF manual = address in the log and in the app a new browser tab; command palette (with search text) and start screen only in the app – in the CLI ℹ ui.no-view
+Kolize {0}/{1}	Collision {0}/{1}
+kolizí mezi kroky je {0} – pohyb přejít kolize 1…{0}	there are {0} collisions between steps – motion goto clash 1…{0}
+koncový bod	endpoint
+kopírování do schránky se nezdařilo (prohlížeč ho nedovolil) – {0} je v protokolu výše	copying to the clipboard failed (the browser did not allow it) – the {0} is in the log above
+kvadrant	quadrant
+Mezipoloha (posuvník na kroku {0}):	Intermediate position (slider at step {0}):
+mezipoloha mezi kroky {0} a {1}	intermediate position between steps {0} and {1}
+Minimum vůle „{0}“ × „{1}“: {2} mm mezi kroky {3} a {4} (t = {5} s)	Minimum clearance “{0}” × “{1}”: {2} mm between steps {3} and {4} (t = {5} s)
+Minimum vůle „{0}“ × „{1}“: {2} mm v kroku {3}	Minimum clearance “{0}” × “{1}”: {2} mm in step {3}
+nejbližší	nearest
+neznámá ukázka „{0}“ – {1}	unknown example “{0}” – {1}
+odkaz „{0}“ ({1} znaků) připraven ke vložení do zprávy	link “{0}” ({1} characters) ready to paste into a message
+odkaz {0} byl zneplatněn – nový vytvoří „sdílet“	link {0} was revoked – “share” creates a new one
+odkaz {0}: bez dalších voleb – pracuje s posledním sdíleným odkazem (nový vytvoří „sdílet“)	link {0}: no further options – works with the last shared link (“share” creates a new one)
+odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“	link has no further options – it prints the last shared link (“link verify [link] [password X]” verifies it; copy, message, whatsapp, email, revoke = buttons of the Share dialog); “share” creates a new one
+odkaz není z vlastního úložiště webu (jen ten jde smazat tokenem)	the link is not from the site's own storage (only that one can be deleted with a token)
+odkaz zneplatněn – šifrovaný dokument „{0}“ byl ze serveru smazán, odkaz {1} se už neotevře	link revoked – the encrypted document “{0}” was deleted from the server, link {1} will no longer open
+odkaz zneplatnit: tento odkaz zneplatnit nejde – {0}; příště „sdílet úložiště“	link revoke: this link cannot be revoked – {0}; next time use “share storage”
+odkaz zneplatnit: úložiště neodpovědělo – zkuste to znovu (odkaz zatím platí)	link revoke: the storage did not respond – try again (the link is still valid)
+otevře panel pracovní plochy (Vlastnosti, Hladiny, Styly poznámek, DWG / DXF, Bloky, Stránka, Tisk) nebo ho zavře – jako tlačítko panelu, záložky a křížek	opens a workspace panel (Properties, Layers, Annotation styles, DWG / DXF, Blocks, Page, Plot) or closes it – like the panel button, its tabs and the close button
+otevřít dokumentaci v prohlížeči	open the documentation in the browser
+otevřít příručku PDF v prohlížeči	open the PDF manual in the browser
+paleta [hledat …]	palette [search …]
+paleta příkazů	command palette
+paleta příkazů (Ctrl+K)	command palette (Ctrl+K)
+panel	panel
+panel {0}	panel {0}
+panel pohybové studie	motion study panel
+panel pohybové studie textem (= tlačítka panelu): ukotvit vpravo / plovoucí, sbalit na lištu, zavřít; graf = hodnoty veličiny v protokolu (min / max s časem, řada hodnot) a graf v panelu; export zrušit = Zrušit běžícího exportu snímků / videa; přejít kolize / minimum = mezipoloha kolize mezi kroky nebo minima vůle (čas, motory, polohy komponent) ve 3D okně; bez aplikace text stejný, okno ℹ ui.no-view	the motion study panel as text (= panel buttons): dock on the right / floating, collapse to the bar, close; chart = values of the quantity in the log (min / max with time, series of values) and the chart in the panel; export cancel = Cancel of a running frame / video export; goto clash / minimum = intermediate position of a collision between steps or of the minimum clearance (time, motors, component positions) in the 3D window; without the app the same text, the window ℹ ui.no-view
+panel vlastnosti | panel hladiny | panel tisk | panel zavřít	panel properties | panel layers | panel plot | panel close
+panel: jeden panel – {0}	panel: one panel – {0}
+panel: neznámý panel „{0}“ – {1}, zavřít	panel: unknown panel “{0}” – {1}, close
+Panely: {0} · zavřít = panel zavřít	Panels: {0} · close = panel close
+pohyb {0}: bez dalších voleb („{1}“) – {2}	motion {0}: no further options (“{1}”) – {2}
+pohyb graf {0}: neznámá veličina – poloha | rychlost | zrychlení | síla | vůle (bez veličiny výpis grafů studie)	motion chart {0}: unknown quantity – position | velocity | acceleration | force | clearance (without a quantity a list of the study charts)
+pohyb panel {0}: ukotvit | plovoucí | sbalit | rozbalit | zavřít	motion panel {0}: dock | float | collapse | expand | close
+pohyb panel ukotvit|plovoucí|sbalit|rozbalit|zavřít · pohyb graf [poloha|rychlost|zrychlení|síla|vůle] · pohyb export zrušit · pohyb přejít kolize [N] | minimum	motion panel dock|float|collapse|expand|close · motion chart [position|velocity|acceleration|force|clearance] · motion export cancel · motion goto clash [N] | minimum
+pohyb přejít kolize N: pořadí kolize 1, 2, … (výpis kolizí: pohyb stav)	motion goto clash N: collision number 1, 2, … (list of collisions: motion status)
+pohyb přejít: kolize [N] | minimum – mezipoloha kolize mezi kroky nebo minima vůle	motion goto: clash [N] | minimum – intermediate position of a collision between steps or of the minimum clearance
+polovina	midpoint
+POZADÍ	BACKGROUND
+prodloužení	extension
+program	program
+Program (Data › Program, Nápověda):	Program (Data › Program, Help):
+program {0}: bez dalších voleb – {1}	program {0}: no further options – {1}
+program {0}: neznámé slovo – {1}	program {0}: unknown word – {1}
+program dokumentace | příručka | paleta [hledat …] | úvodní obrazovka	program docs | manual | palette [search …] | start
+průsečík	intersection
+přejít kolize	goto clash
+přejít minimum	goto minimum
+přepínače stavového řádku jako tlačítka a klávesy F: MŘÍŽKA (F7), KROK (F9), ORTHO (F8), POLÁRNÍ (F10) s přírůstkem, UCHOP (F3) s druhy, tmavé / světlé pozadí; bez voleb = výpis stavu; bez zap / vyp = přepnout	status bar toggles like the buttons and F keys: GRID (F7), SNAP (F9), ORTHO (F8), POLAR (F10) with increment, OSNAP (F3) with modes, dark / light background; without options = status listing; without on / off = toggle
+příručka PDF	PDF manual
+režimy [mřížka|krok|ortho|polární|uchop [zap|vyp]] [polární úhel 30] [uchop koncový střed průsečík …|vše] [pozadí tmavé|světlé]	modes [grid|snap|ortho|polar|osnap [on|off]] [polar angle 30] [osnap endpoint midpoint intersection …|all] [background dark|light]
+režimy {0}	modes {0}
+Režimy okna 2D výkresu: {0}	2D drawing window modes: {0}
+režimy polární úhel: 0 < úhel ≤ 90° – ne „{0}“ (nabídka {1})	modes polar angle: 0 < angle ≤ 90° – not “{0}” (offered {1})
+režimy polární úhel: chybí číslo (stupně) – nabídka {0}	modes polar angle: number missing (degrees) – offered {0}
+režimy pozadí: tmavé nebo světlé – ne „{0}“	modes background: dark or light – not “{0}”
+režimy: neznámé slovo „{0}“ – {1}	modes: unknown word “{0}” – {1}
+rozbalit historii	expand history
+rozložený pohled má jen sestava	only an assembly has an exploded view
+rozložený pohled má jen sestava – „{0}“ je díl (nová sestava / záložka "<sestava>")	only an assembly has an exploded view – “{0}” is a part (new assembly / tab "<assembly>")
+rozložený pohled sestavy	exploded view of the assembly
+sbalit historii	collapse history
+sestava rozložit [0–{0} %] (bez čísla {1} % jako tlačítko Rozložit) · sestava složit	assembly explode [0–{0} %] (without a number {1} % like the Explode button) · assembly collapse
+sestava rozložit {0}: rozložení 0–{1} % (posuvník Rozložený pohled) – {2}	assembly explode {0}: explode 0–{1} % (Exploded view slider) – {2}
+sestava složit: bez dalších voleb – {0}	assembly collapse: no further options – {0}
+studie nemá graf veličiny – grafy má dynamická studie (pohyb dynamika: poloha, rychlost, zrychlení, síla pružin) a sledovaná vůle (pohyb vůle "A" "B")	the study has no chart of a quantity – charts exist for a dynamic study (motion dynamics: position, velocity, acceleration, spring force) and a monitored clearance (motion clearance "A" "B")
+studie nemá kolizi mezi kroky – kolize v krocích ukáže pohyb krok N; kontrolu kolizí zapne pohyb kolize	the study has no collision between steps – collisions in steps are shown by motion step N; motion collisions turns collision checking on
+studie nesleduje vůli – pohyb vůle "A" "B" [min X]	the study does not monitor clearance – motion clearance "A" "B" [min X]
+světlé	light
+Text pro agenty (Markdown)	Text for agents (Markdown)
+tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava, 2D výkres): kopírovat = adresa + schránka, zpráva = text zprávy s odkazem + schránka, whatsapp / e-mail = adresa wa.me / mailto s touž zprávou, zneplatnit = smaže krátký odkaz vlastního úložiště; bez aplikace schránka ℹ ui.no-view (adresa i zpráva v protokolu)	buttons of the Share dialog for the last link of the run (part, assembly, 2D drawing): copy = address + clipboard, message = text of the message with the link + clipboard, whatsapp / email = wa.me / mailto address with the same message, revoke = deletes a short link of the site's own storage; without the app the clipboard is ℹ ui.no-view (address and message are in the log)
+tmavé	dark
+ukázka {0} (nebo číslo 1–{1}) – bez názvu výpis ukázek	example {0} (or number 1–{1}) – without a name a list of examples
+ukázka {0}: bez dalších voleb – {1}	example {0}: no further options – {1}
+Ukázky (Data › Ukázky › Ukázkové díly) – otevře se jako nový dokument v nové záložce:	Examples (Data › Examples › Example parts) – opens as a new document in a new tab:
+úvodní obrazovka	start screen
+uzel	node
+vůle	clearance
+Vůle	Clearance
+vůle v mezipoloze: {0} mm	clearance in the intermediate position: {0} mm
+zap	on
+zápis: {0}	syntax: {0}
+zápis: pohyb graf {0}	syntax: motion chart {0}
+zápis: ukázka {0} · ukázka 2	syntax: example {0} · example 2
+zavřít	close
+zavřít panel	close panel
+zdánlivý průsečík	apparent intersection
+zkopírovat {0} do schránky	copy the {0} to the clipboard
+zobrazení mezipolohy ve 3D okně	showing the intermediate position in the 3D window
+zpráva s odkazem	message with the link
+zpráva s odkazem na „{0}“ připravena ({1} znaků)	message with the link to “{0}” prepared ({1} characters)
+zpráva s odkazem pro WhatsApp připravena – adresa výše otevře WhatsApp s vloženou zprávou	message with the link for WhatsApp prepared – the address above opens WhatsApp with the message filled in
+Zpráva s odkazem:	Message with the link:
+zrušení exportu v panelu studie (v CLI se export zruší zrušením běhu)	cancelling the export in the study panel (in the CLI the export is cancelled by cancelling the run)
+zrychlení	acceleration
+žádný druh	no mode
+Žádný export snímků neběží – pohyb export zrušit nemá co zrušit.	No frame export is running – motion export cancel has nothing to cancel.

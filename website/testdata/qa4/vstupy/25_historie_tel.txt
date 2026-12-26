@@ -1,0 +1,21 @@
+nový díl TX4_Historie2
+kvádr 60 40 20
+rozdělit XY odsazení 10 jako Horní
+stav
+kopie těleso Horní posun 0 0 35 jako Kopie
+stav
+sloučit "Těleso 1" "Horní"
+stav
+kontrola přesně
+nový díl TX4_Poradi
+kvádr 50 40 8
+válec 8 6 v 12 12 8 název CepA
+válec 8 6 v 32 12 8 název CepB
+přesunout "CepB" před "CepA"
+stav
+duplikovat "CepA" jako Dalsi
+upravit Dalsi position=[32,26,8]
+kontrola přesně
+smazat Dalsi
+stav
+kontrola přesně

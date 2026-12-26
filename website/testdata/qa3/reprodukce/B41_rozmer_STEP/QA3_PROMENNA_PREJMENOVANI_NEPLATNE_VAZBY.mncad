@@ -1,0 +1,36 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-50 PROMENNE A STAVY",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "2j12ddc",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    60,
+    40,
+    10
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "new"
+  }
+ ],
+ "variables": [
+  {
+   "name": "L",
+   "expr": "80"
+  }
+ ],
+ "bindings": {
+  "2j12ddc:size.0": "delka",
+  "2j12ddc:size.1": "delka/2"
+ },
+ "modelRev": "r·359726"
+}

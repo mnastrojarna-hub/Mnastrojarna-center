@@ -1,0 +1,37 @@
+{
+  "PNG_count": 4,
+  "webm_count": 4,
+  "size": [
+    1160,
+    780
+  ],
+  "mean_abs_RGB_difference_PNG_next": [
+    19.082,
+    16.049,
+    4.361
+  ],
+  "mean_abs_RGB_difference_PNG_vs_webm_same": [
+    12.455,
+    12.079,
+    12.937,
+    13.286
+  ],
+  "sha256": {
+    "text_png.zip": "d47eb3024a4ebbb7ceaa4b20b0ca2bfaf3a859623048db4df80ab2cdc317ac2e",
+    "text_video.webm": "775c773b769e2d6713829631dfab3ebcc8d30d79ce5a4f12f2cbe976090947c0"
+  },
+  "timestamps_s": [
+    {
+      "pts_time": "0.000000"
+    },
+    {
+      "pts_time": "0.250000"
+    },
+    {
+      "pts_time": "0.500000"
+    },
+    {
+      "pts_time": "0.750000"
+    }
+  ]
+}

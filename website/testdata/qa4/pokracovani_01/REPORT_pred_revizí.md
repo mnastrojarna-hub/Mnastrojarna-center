@@ -1,0 +1,109 @@
+# Funkční audit MN CADu · text a ovládání myší
+
+**Pro Jirku a vývojáře Mnástrojárny · 3. prosince 2026**  
+Testovaná aplikace: https://www.mnastrojarna.cz/cad/
+
+**Nejvyšší prioritu má výpočet poloměru a kontrola STEP před výrobou.** Na válci Ø16 mm plošná analýza vypíše R16, přestože hrany téhož tělesa mají R8. Při zaoblení všech hran dalšího dílu lze běžným exportem uložit STEP, který po zpětném načtení obsahuje 8 vadných ploch z 26. Oba případy jsou níže reprodukovatelné z dodaných vstupů.
+
+## Rozsah a výsledek
+
+| Co se počítá | Výsledek této etapy |
+|---|---|
+| 165 řádků hlavní textové nabídky | 146 s doloženým výstupem scénáře, 14 s nálezem, 5 částečně ověřených. Každý řádek odkazuje na konkrétní běh. Jeden řádek může obsahovat více voleb. |
+| 100 pojmenovaných příkazů samostatného 2D CADu | 98 prošlo, 2 selhalo v popsaném scénáři. U každého je skutečný vstup, odezva a důkaz. Obecné pole a zkratka pole-polární zde použily stejnou geometrickou operaci. |
+| 95 odlišných modelových prvků, stejný díl z myši a z textu | 85 shod, 3 shody s výhradou, 5 selhání zkoušeného případu, 1 správné odmítnutí nevhodného vstupu a 1 neprůkazný výsledek. |
+| 86 modelových rozšíření v nápovědě | Všech 86 má vstup a výstup. Část patří zároveň mezi 95 porovnaných modelových prvků. |
+| Sestavové vazby | 22 z 23 párových zkoušek mělo shodnou vyřešenou vazbu a polohu komponent. Obě cesty u vazby Kolmo skončily konfliktem. Další příkaz Vystředit umístil čep na [50, 40, 10] mm. |
+| Skica v modeláři | 13 druhů vazeb a 8 druhů kót. U každého je potvrzený zápis řešiče a stav skici po zadání. |
+| Generátor soukolí | Všech 12 druhů zadáno. Jedenáct sestav dostalo převodovou vazbu, cykloidní reduktor zůstal bez ní. |
+| Akce rozšíření | 12 identifikátorů z živého seznamu. Devět vrátilo data nebo soubor, dva vracejí návod k vlastní tvorbě kola či páru, jeden hlásí chybu po otevření funkčního panelu. |
+| Předchozí ruční inventář | Porovnáno 772 pojmenovaných ručních příkazů. U 655 je doložená textová cesta nebo příbuzná rodina, u 117 není potvrzená srovnatelná cesta v konzoli. Detail je u každého ID. |
+
+Kategorie v jednotlivých řádcích tabulky se překrývají. Procento získané jejich sečtením by například počítalo stejné šnekové kolo v generátoru, mezi rozšířeními a znovu mezi porovnanými modely.
+
+V hlavním registru je **173 nativních protokolů a 2 804 vstupních řádků**. Samotný CAD vykázal souhrnně 12 min 3 s výpočtu. Mezi uložením prvního a posledního protokolu hlavního registru uplynulo přibližně 60 minut. Samostatné ruční kontrolní kroky, porovnání vyexportovaných souborů a sestavení zprávy jsou práce navíc.
+
+## Co opravit
+
+### TXT-09 · P1 · Analýza křivosti vrací dvojnásobný poloměr válce
+
+V novém dílu zadejte `válec 16 20`, `měřit válce`, `analýza křivosti`, `měřit hrany kruhové` a `analýza hřebenu`. Měření najde válcovou F1 o Ø16. Plošná analýza vrátí maximum 0,0625 mm⁻¹ a „nejmenší poloměr ≈ 16 mm“. Hřeben na E1 i E3 správně vrátí 0,125 mm⁻¹ a R8. Na průchozí díře Ø10 ukazuje textová analýza R10. Kontrolní koule Ø16 dává správně R8. Při kliknutí na mapu téhož válce běžel prohlížeč v softwarovém náhledu, který neposkytl viditelnou barevnou legendu.
+
+**Akceptace opravy.** U válce Ø16 vykázat nejmenší hlavní poloměr 8 mm. Chce-li CAD uvádět střední křivost, označit ji samostatně. U desky s dírou Ø10 zachovat informaci o vydutí a správný poloměr 5 mm. [Válec a koule](beh/N_114_polomer.json) · [díra Ø10](beh/13_analyzy.json) · [ruční mapa](mys/GUI_09_krivost.png)
+
+### TXT-01 · P1 · Stejný setback R3 / 6 mm projde na třech hranách a vytvoří vadný STEP na všech dvanácti
+
+Kvádr 60 × 40 × 20 mm. V ručním Zaoblit vyberte s Ctrl tři hrany u jednoho vrcholu, E10, E6 a E5. Zadejte R3 a setback 6 mm. Výsledek má 10 platných ploch a objem 47 768,59 mm³. Přes Upravit parametry změňte jen výběr na **Všechny hrany**. Rychlá kontrola označí těleso jako platné. Přesná kontrola najde 2 vadné plochy z 26. Textové `zaoblit 3 setback 6` reprodukuje tentýž stav.
+
+Běžný export vydá STEP o 597 576 B. Po jeho zpětném načtení má stejnou obálku a objem, ale **8 z 26 ploch je neplatných**. Přísný režim export správně zastaví. Nový je rozsah selhání a průkazný výsledek v souboru STEP. Původní tiket QA3-B13 se týkal lokálního setbacku.
+
+**Akceptace opravy.** Při naprosto stejných parametrech musí rozšíření výběru přinést platný model, nebo se operace musí vrátit s označením problémových hran. Soubor označený jako výrobně způsobilý má projít kontrolou po opětovném načtení. [Tři hrany a běžný export](beh/24_protizkouska.json) · [přísný režim](beh/47_prisne.json) · [vadný STEP pro reprodukci](exporty/91_vadny_step_QA_NEVYROBNI_VADNY.step) · [ruční kontrola](mys/GUI_03_presna_kontrola.jpg)
+
+### TXT-08 · Výrobní DXF · Kóty lze přečíst, při editaci se rozpadnou na jednotlivé objekty
+
+Z desky 80 × 40 × 10 mm vytvořte horní pohled 1:1, celkové kóty a výrobní DXF. V jeho sekci ENTITIES jsou hodnoty 80 a 40 na vrstvě KOTY objekty TEXT. Čáry a šipky jsou samostatné LINE a SOLID. Soubor obsahuje **0 entit DIMENSION**. Zpětné porovnání v MN CADu přitom potvrzuje 80 i 40 mm a vzájemné pokrytí obrysu 100 %. Výrobní DXF vytvořené myší ve starším případu VY-006 má také rozložené kóty.
+
+**Dopad a akceptace.** Dodavatel při změně kóty musí zvlášť upravit text, vynášecí čáry a šipky. Pro editovatelný výrobní DXF nabídnout kótu jako DIMENSION a ověřit změnu v dalším otevření. Jestli je účelem konkrétního exportu výlučně tisk, vyznačit tuto vlastnost exportu v dialogu. Výsledek platí pro dvě prověřená výrobní DXF. [Kontrolovaný DXF](exporty/42_geometrie_listu_TX4Podklad.dxf) · [zpětné porovnání](beh/49_predloha_shoda.json) · [rozbor výkresů](kontroly/rev_vykresy.csv)
+
+### TXT-02 · P2 · Po smrštění 2 % přesná kontrola označí správně vyrobenou díru za chybějící
+
+Deska 80 × 60 × 20 mm, průchozí díra Ø10 na [40, 30, 20]. Textem použijte `smrštění 2`, myší **Nástroje → Formařské nástroje → Smrštění → PE-HD 2 % → Použít**. Oběma cestami vzroste objem z 94,429 na 100,209 cm³ a obálka na 81,6 × 61,2 × 20,4 mm. Funkce Měřit díry najde F7, Ø10,2, skrz, na [40,8, 30,6, 20,4]. Ve stejné přesné kontrole přijde `check.hole-missing` pro prvek „Díra 1“.
+
+**Akceptace opravy.** Po transformaci stále přiřadit nalezenou válcovou plochu k původní díře. Přesná kontrola, seznam děr a poloha musí souhlasit. [Text](beh/58_smrs_pred.json) · [po aplikaci myší](beh/71_smrs_overeni.json) · [nativní model](mys/GUI_smrsteni.mncad)
+
+### TXT-10 · P2 · Uzavření ploch vytvoří platné těleso, ale historie hlásí nulový účinek
+
+Na kopii sešitých šikmých ploch najde přesná kontrola **0 těles a objem 0**. Po `prvek surf.close mode="add" tolerance=0.01` najde přesná kontrola **1 platné těleso**, 6 ploch, 20 784,609691 mm³ a hmotnost 0,163159 kg. CAD souběžně vrátí `effect=none`, nulovou objemovou změnu a varování, že nástroj leží mimo. Stejný výsledný tvar produkuje kopie dílu pořízeného přes ruční rozhraní.
+
+**Akceptace opravy.** Vyhodnotit i přechod od otevřené plochy k objemovému tělesu. Historie operace a přesná geometrická kontrola pak musí říct totéž. [Stav před a po na jednom dílu](beh/R_UZAVRENI.json) · [párové srovnání](MODELY.csv)
+
+### TXT-07 · P2 · Dva výkresy po jednom listu vykázané jako dva listy jednoho výkresu
+
+Na jednom dílu vytvořte samostatný výrobní výkres TX4-V01 (A4) a montážní TX4-M02 (A3). Každý má jeden list. Strojová odpověď v montážním výkresu uvede `sheet=2/2`, po návratu k výrobnímu `sheet=1/2`. V obou skutečných SVG je v razítku správně **List 1/1** a oba formáty papíru odpovídají. Při sestavování dokumentace z těchto zpráv může automat považovat druhý výkres za druhý list prvního.
+
+**Akceptace opravy.** Zveřejnit zvlášť index výkresu a index listu. V tomto příkladu bude pole listu vždy `1/1`. [Protokol na řádcích 12–17](beh/V_01.json) · [výrobní SVG](exporty/V_01_TX4_PrvniJedinyList.svg) · [montážní SVG](exporty/V_01_TX4_DruhyJedinyList.svg)
+
+### TXT-06 · P2 · Stejné měření návaznosti funguje myší i příkazem, volání přes „akce“ oznámí selhání
+
+Na plochách s jedním přechodem zvolte **Návaznost a křivost hran → Všechny hrany**. Ruční panel vrátí 10 hran, 2× G2 a 8 volných. Příkaz `analýza návaznosti` vrátí totéž, včetně výsledků na E4 a E7. Ve stejném dílu vrátí `akce surf.analysis` chybu „nic nevytvořila: bez hlášky“, ačkoli otevře funkční panel.
+
+**Akceptace opravy.** Textové volání má buď vrátit tabulku, nebo úspěšně oznámit otevření panelu a uvést přesný příkaz pro měření. [Nativní běh](beh/A_04.json) · [panel po kliknutí](mys/GUI_06_navaznost.png)
+
+### TXT-03 a TXT-04 · P2 · 2D výpis ignoruje výslovný cíl při předvýběru a protokol ukazuje na chybný řádek
+
+Vytvořte 30mm úsečku e1 a kružnici e2 o R5. Zadejte `2d vyber e1`, potom `2d výpis e2`. Příkaz skončí chybou „nadbytečné zadání e2“. Samotné `2d výpis` popíše předvybranou úsečku. Po `2d vyber nic` vrátí výslovné e2 správně Ø10, plochu 78,5398 mm² a obvod 31,4159 mm. Kliknutí na každou entitu a ruční Výpis ukázaly odpovídající hodnoty.
+
+Vstup má 9 řádků. Chyba nastala na **řádku 5**, nativní struktura i čitelný protokol ukazují **L1**. V druhé dávce dostaly stejnou chybnou adresu tři různé příkazy. Vývojář může hned použít pravidlo „výslovné ID přebíjí předvýběr“ nebo jasně pojmenovat oba cíle, pokud aplikace vyžaduje vyprázdnění výběru. Pro hlášení chyb uchovat zdrojový řádek každého členu dávky. [Vstup 46](vstupy/46_list_2d.txt) · [výsledek](beh/46_list_2d.json) · [ruční výpis](mys/GUI_04_vypis.jpg)
+
+### TXT-05 · P3 · Obecný návod slibuje automatickou vazbu i u cykloidního reduktoru
+
+Vzor `soukolí cyklodisk n 12 dp 80 čep 8 e 2 b 12` vytvoří kotouč s věncem, dva platné díly a **0 vazeb**. Stejná sestava uložená ručním průvodcem má rovněž 0 vazeb. Průvodce konstruktérovi uvádí potřebu hřídele, unašeče a dalších vazeb. Obecný odstavec nápovědy přitom mezi druhy s automatickou vazbou jmenuje i cyklodisk. Během tvorby text dodatečně upozorní na chybějící vazbu.
+
+**Akceptace opravy.** Popis generátoru má před vytvořením dvojice vymezit kinematiku reduktoru a potřebné další díly. Vývojář může tento rozpor uzavřít úpravou nápovědy. [Srovnání N12 oběma cestami](beh/95_cyklo_vazba.json) · [všech 12 sestav](SOUKOLI.csv)
+
+### TXT-11 · Kontrola výrobního výkresu · Ø12 a R6 na stejné kružnici projdou kontrolou duplicit
+
+Při vložení dvou stejných průměrů Ø12 na tutéž díru kontrola správně najde jednu duplicitu. Při zadání jednoho Ø12 a jednoho R6 na stejnou kružnici uvede „Duplicity: žádné“. Obě číselné kóty jsou ve skutečném SVG. Dodatečný kontrolní list se dvěma Ø12 a jedním R6 znovu rozpozná jen pár Ø12. Jde o výrobní doporučení pro kontrolu nadbytečného kótování. Při ověřování duplicity lze porovnat i referenci na stejnou kružnici a vynechat kótu výslovně označenou jako informativní. [Případ Ø12 a R6](beh/N_78_rucni_koty.json) · [kontrolní případ dvou Ø12](beh/N_78_duplicitni_kota.json)
+
+## Co běžným scénářem skutečně prošlo
+
+- **Přepojení uložení v sestavě.** Po změně na druhý válec Ø20 se čep přemístil z [80, 40, 0] na [20, 40, 0] mm. Obě vazby zůstaly vyřešené. [Řádky 2–8](beh/N_124_prepojit.json)
+- **Vrtání a závit.** Jeden otvor obsahuje předvrtání Ø6,8, válcové zahloubení Ø20 × 7 a závit M8. CAD naměřil oba válcové úseky a vypsal všechny tři údaje na výkrese. [Otvor v řezu a popis na listu](beh/N_23_vrtak_zahloubeni.json)
+- **Pohyb a lisování.** Čep ujel 20 mm za 2 s. V kvazistatickém vratném zdvihu souhlasí síla v 37 vzorcích s tuhostí 10 N/mm, maximum je 250 N při stlačení o 25 mm. Simulovaný střih Ø20 z 10mm desky vytvořil odpad 3 141,593 mm³. Ražení Ø20 do 0,6 mm odebralo 188,496 mm³ bez odpadu. [Výsledky, předpoklady a kroky](kontroly/rev_pohybu.csv)
+- **Geometrie pro další operace.** Rovina natočená o 30°, osa i pomocný bod daly po následném vysunutí, vytvoření válce a umístění koule stejné výsledky na obou kopiích. Sjednocení šestiplochého dílu odstranilo dvě plochy a zachovalo 55 124,479095 mm³, v obou cestách shodně. [Reference](beh/R_REF.json) · [sjednocení](beh/R_SJEDNOCENI.json)
+
+## Co brání tvrzení o plné zaměnitelnosti
+
+**Modelové prvky.** Pět neúspěšných konkrétních zkoušek tvoří zesílení se záporným objemem, žebro plechu, po němž zmizí těleso, neplatné šnekové kolo, neplatná záplata a selhání prodloužení plochy. Stačí je přiřadit k existujícím ručním důkazům. Tři kvalifikované shody se týkají diagnostiky uzavření plochy, ztráty ořezu po přesunu řídicího bodu a vynechání dvou otvorů v konkrétním rozvinu. Jedno správné odmítnutí patří objemové kontrole na otevřené ploše. U souřadného systému je doloženo vytvoření záznamu s referencemi. Textový stav vypíše položku historie. Softwarový režim v prohlížeči nemá zobrazení a odečet všech tří pomocných os, které by potvrdily shodný počátek a natočení. [Odůvodnění a přesný běh pro každý z 95 typů](MODELY.csv)
+
+**Překryté 2D objekty a tabulka děr.** Na dvou částečně se překrývajících širokých křivkách potvrdily text i myš změnu pořadí ve výkresových datech. Na obrazovce a v obou SVG zůstala nadřazená stejná modrá křivka. Nová reprodukce rozšiřuje známý QA3-B80. U čtyř různých pozic děr Ø10 se ve výrobním SVG u každé opakuje „4×“. Toto je nové textové potvrzení známého QA1-B04. [Pořadí ze vstupu myší](mys/GUI_2D_ORDER_mys.svg) · [pořadí z textu](mys/GUI_2D_ORDER_text.svg) · [čtyři otvory](beh/N_71_tabulka_der.json)
+
+**Myš a text.** U 10 konkrétních ovladačů skici uvádí sám návod, že jim vlastní textový příkaz chybí. Mezi nimi jsou ořezání, prodloužení a přesuny entit ve skice modeláře. Obdobné nástroje v samostatném 2D editoru fungují v jiném dokumentu. U 23 dalších položek popisuje návod přístup přes JavaScriptové API. Klávesnici a myš pro stavové přepínače, polární uchopení a přímé úpravy v plátně stále nelze posoudit jen z konzole. U každého ze 772 ID je uvedeno, jak silné srovnání je doloženo. [Mapa rozhraní](MAPA_ROZHRANI.csv)
+
+**Zobrazení, video a sdílení.** U vizuálního stylu, řezu a barvy plochy CAD potvrdil příkaz, ale softwarový náhled bez WebGL nedoložil výsledný vzhled v plné 3D grafice. U PNG/WebM se v novém běhu potvrdilo časování pro 2 snímky. Čitelné snímky ani stopu videa tento protokol nedodal. Naopak změnu 2D zoomu přímo ukazují oba snímky. Přenos DXF a STEP ve formě base64 i opětovné otevření samostatně neseného odkazu prošly. Větev umisťující dokument do veřejného úložiště v tomto běhu nemá ověřený výsledek. [Program videa](beh/90_media.json) · [2D před zoomem](mys/GUI_07_zoom_rozsah.png) · [2D po zoomu](mys/GUI_08_zoom_okno.png) · [ověření odkazu](beh/57_sdileni.json)
+
+## Jak najít důkaz a zopakovat případ
+
+Každý záznam v [BEHY.csv](BEHY.csv) páruje vstup `vstupy/<běh>.txt` s nativní odpovědí `beh/<běh>.json`. V nabídce **Nápověda → Textové příkazy** otevřete konzoli (Ctrl+Shift+K), vložte příkazy a spusťte je. Scénář zahájený `záložka …` navazuje na pojmenovaný model v dřívějším běhu. Párové testy mají výchozí kopii přímo v textu vstupu. Kopie s označením R obsahuje uložený výsledek z myši. Kopie T dostává stejnou historii před cílovým prvkem a příkaz ji znovu postaví. Dílčí test ověřuje právě uvedený prvek nebo režim.
+
+K orientaci slouží [nabídka konzole](NABIDKA_TEXT.csv), [příkazy 2D](2D_PRIKAZY.csv), [rozšíření](ROZSIRENI.csv), [skica](SKICA.csv), [vazby](VAZBY.csv), [akce](AKCE.csv) a [výrobní soubory s jejich kontrolními součty](exporty/INDEX.csv). Nativní odpovědi obsahují i odmítnuté vstupy, opravné pokusy a varování CADu. Uvedené počty používají konečný verdikt každého případu. V záložce 2D jsou skutečné řádky vstupu uvedeny zvlášť kvůli TXT-04.

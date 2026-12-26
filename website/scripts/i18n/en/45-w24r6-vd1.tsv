@@ -1,0 +1,11 @@
+# vlna 24, kolo 6 – stopa vd1: duplicitní kóty (ISO 129-1), středová osa × text
+  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}	  duplicate dimensions removed (the sheet dimensions the same size otherwise): {0}
+ · odebráno duplicitních: {0}	 · duplicates removed: {0}
+nadbytečnou kótu smažte (výkres smazat {0}) nebo ji dejte do závorky (výkres upravit {0} pomocná=ano)	delete the redundant dimension (výkres smazat {0}) or put it in parentheses (výkres upravit {0} pomocná=ano)
+nadbytečný popis smažte (výkres smazat {0}) nebo smažte druhou kótu	delete the redundant callout (výkres smazat {0}) or delete the other dimension
+navržená kóta by byla duplicitní – týž rozměr už list kótuje ({0}); zadejte kótu ručně, nebo tu na listu upravte	the proposed dimension would be a duplicate – the sheet already dimensions the same size ({0}); add the dimension manually or edit the one on the sheet
+Odebráno duplicitních kót: {0} (týž rozměr list kótuje jinak)	Duplicate dimensions removed: {0} (the sheet dimensions the same size otherwise)
+text × osa	text × centre line
+duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): {0} – {1}	duplicate dimension (ISO 129-1 – each dimension only once): {0} – {1}
+týž rozměr okótovaný dvakrát i v jiném pohledu nebo druhem kóty (52 přes obrys a Ø52, 165 × 165 a Ø165, popis díry Ø16 a R8) = ⚠ drawing.dim-duplicate (ISO 129-1, vlna 24 kolo 6) – nadbytečnou kótu smažte nebo ji dejte do závorky (výkres upravit aN pomocná=ano); dokótovat duplicitu nevytvoří	the same size dimensioned twice, even in another view or with another dimension kind (52 across the outline and Ø52, 165 × 165 and Ø165, hole callout Ø16 and R8) = ⚠ drawing.dim-duplicate (ISO 129-1, wave 24 round 6) – delete the redundant dimension or put it in parentheses (drawing edit aN aux=yes); auto-complete dimensions never creates a duplicate
+splní ji kóta {0}	satisfied by the {0} dimension

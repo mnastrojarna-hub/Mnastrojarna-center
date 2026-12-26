@@ -1,0 +1,31 @@
+2d nový TX4_2D1709
+2d hladina nová OBRYS barva 7 tloušťka 0.5; hladina nová OSY barva 1 typčáry CENTER tloušťka 0.25
+2d hladina aktuální OBRYS; obdélník 0,0 @100,50; kružnice 50,25 průměr 20
+2d hladina aktuální OSY; čára 45,25 55,25; čára 50,20 50,30
+2d stav
+2d stav
+2d nový TX4_2D1728
+2d obdélník 0,0 @120,80; kružnice 60,40 15; kružnice 20,20 4; kružnice 100,20 4
+2d hladina nová KÓTY barva 3; hladina aktuální KÓTY
+2d kótovací-styl nový Výrobní z ISO-25 dimtxt 3.5 dimdec 1
+2d kóta-lineární 0,0 120,0 60,-15; kóta-lineární 0,0 0,80 -15,40; kóta-průměr e2 85,60
+2d kóta-lineární 0,0 20,0 10,-30; kóta-řetězová 100,0 120,0
+2d šrafa vzor ANSI31 60,5
+2d odkaz 100,20 125,95 "2× díra ø8"; tolerance poloha ø0.1 A 130,40; drsnost 60,80 0 "Ra 3,2"
+2d stav
+2d stav
+2d nový TX4_2D1749
+2d obdélník 0,0 @120,80; kružnice 60,65 4
+2d zaoblit poloměr 10 křivka e1
+2d pole e2 polární 60,40 6 360 ano
+2d ekvidistanta 3 e1 60,40
+2d stav
+2d stav
+2d nový TX4_2D1771
+2d hladina nová OBRYS tloušťka 0.5; hladina aktuální OBRYS
+2d kružnice 0,0 průměr 120; kružnice 0,0 průměr 60
+2d kružnice 45,0 průměr 11; blok DÍRA 45,0 okno 35,-10 55,10; vložit DÍRA -45,0; vložit DÍRA 0,45 1 1 90
+2d rozvržení nové Výroba A3 NAZEV=Příruba CISLO_VYKRESU=P-001 MATERIAL=S235
+2d výřez měřítko vše 1:1
+2d tisk mono název Priruba
+2d stav

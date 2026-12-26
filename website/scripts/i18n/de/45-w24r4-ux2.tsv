@@ -1,0 +1,93 @@
+# vlna 24, kolo 4, stopa ux2 – U1 souřadnice jako doplněk výběru klikem, umístění komponenty kliknutím; U7 tabulky všech kol; U12 značka svaru v sestavě (sestava svar)
+ · bez místa spoje (výkres: seznam Svary)	 · ohne Stoßstelle (Zeichnung: Liste Nähte)
+ · spoj v místě dotyku	 · Stoß an der Berührungsstelle
+ · spoj {0}	 · Stoß {0}
+(chybí)	(fehlt)
+1. Bod komponenty	1. Punkt der Komponente
+1. Hrana spoje (A)	1. Stoßkante (A)
+1. Klikněte na hranu spoje komponenty A, 2. na druhou komponentu B. Značka ISO 2553 se váže na spoj a výkres sestavy ji nakreslí šipkou.	1. Klicken Sie auf die Stoßkante der Komponente A, 2. auf die andere Komponente B. Das Symbol nach ISO 2553 gehört zum Stoß und die Baugruppenzeichnung zeichnet es mit Pfeil.
+2. Cílové místo	2. Zielstelle
+2. Komponenta B	2. Komponente B
+= značky svarů sestavy ({0}):	= Schweißsymbole der Baugruppe ({0}):
+= značky svarů sestavy: žádné – sestava svar "A" "B" [hrana E7] koutový a5	= Schweißsymbole der Baugruppe: keine – baugruppe naht "A" "B" [kante E7] kehlnaht a5
+A: „{0}“ · hrana {1} – {2}	A: „{0}“ · Kante {1} – {2}
+Bod komponenty	Punkt der Komponente
+Cílové místo	Zielstelle
+Cílové místo vyberte na jiné komponentě.	Wählen Sie die Zielstelle an einer anderen Komponente.
+Hrana spoje (komponenta A)	Stoßkante (Komponente A)
+ISO 2553 – klik na hranu spoje a na druhou komponentu; výkres sestavy značku nakreslí	ISO 2553 – Klick auf die Stoßkante und die andere Komponente; die Baugruppenzeichnung zeichnet das Symbol
+Komponenta B musí být jiná než komponenta A – klikněte na druhý díl spoje.	Komponente B muss sich von Komponente A unterscheiden – klicken Sie auf das andere Teil des Stoßes.
+Nejdřív vyberte bod této komponenty (1. Bod komponenty).	Wählen Sie zuerst einen Punkt dieser Komponente (1. Punkt der Komponente).
+Ověřuji spoj…	Stoß wird geprüft…
+Poznámka nesmí obsahovat oba druhy uvozovek (" i „“).	Die Notiz darf nicht beide Arten von Anführungszeichen enthalten (" und „“).
+Přidat značku	Symbol hinzufügen
+Skrýt tabulky všech kol	Tabellen aller Räder ausblenden
+Smazat značku {0}	Symbol {0} löschen
+Svar {0}	Naht {0}
+Tabulky všech kol ({0})	Tabellen aller Räder ({0})
+Tento spoj už má značku č. {0} – smažte ji v seznamu níže a přidejte novou.	Dieser Stoß hat schon Symbol Nr. {0} – löschen Sie es in der Liste unten und fügen Sie ein neues hinzu.
+Umístit kliknutím	Per Klick platzieren
+Vyberte komponentu A (hranu spoje) a komponentu B.	Wählen Sie Komponente A (die Stoßkante) und Komponente B.
+Značka svaru přidána – výkres sestavy ji nakreslí.	Schweißsymbol hinzugefügt – die Baugruppenzeichnung zeichnet es.
+Značka svaru přidána.	Schweißsymbol hinzugefügt.
+Značka svaru – sestava	Schweißsymbol – Baugruppe
+Značka: {0}	Symbol: {0}
+Značky svarů sestavy ({0})	Schweißsymbole der Baugruppe ({0})
+bod komponenty: nevybrán · natočení se nemění · trvale: vazby níže	Punkt der Komponente: nicht gewählt · Drehung bleibt · dauerhaft: Verknüpfungen unten
+bod komponenty: {0}	Punkt der Komponente: {0}
+metoda	Prozess
+nebo jen komponenta A:	oder nur Komponente A:
+není	gibt es nicht
+otupení	Steg
+plochy, vazba, vazby, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary	flächen, verknüpfung, verknüpfungen, komponente, entfernen, duplizieren, isolieren, ausblenden, einblenden, fixieren, lösen, muster, spiegeln, schraube, unterbaugruppe, auflösen, bearbeiten, fertig, öffnen, feder, federn, aktualisieren, naht, nähte
+posunuto do {0} ({1})	verschoben nach {0} ({1})
+příkazem kolo tabulka vše	rad tabelle alle
+sestava svar "A" "B" [hrana E7|plocha F3|vrchol V2] [koutový|I|V|Y|X|½V|½Y|K|U|2U|J|2J|lemový|děrový|bodový] [a5|z7|s10|Ø6] [délka N] [rozteč N] [počet N] [úhel N] [mezera N] [otupení N] [podložka] [kolem] [montážní] [druhá strana] [oboustranně] [metoda 135] [poznámka "…"] [název "…"] · sestava svar N <volby> · sestava svar N smazat · sestava svary	baugruppe naht "A" "B" [kante E7|fläche F3|ecke V2] [kehlnaht|I|V|Y|X|½V|½Y|K|U|2U|J|2J|bördelnaht|lochnaht|punktnaht] [a5|z7|s10|Ø6] [länge N] [teilung N] [anzahl N] [winkel N] [spalt N] [steg N] [badsicherung] [ringsum] [baustelle] [gegenseite] [beidseitig] [prozess 135] [notiz "…"] [bezeichnung "…"] · baugruppe naht N <optionen> · baugruppe naht N löschen · baugruppe nähte
+sestava svary: nečekané „{0}“ – sestava svary vypíše značky svarů sestavy	baugruppe nähte: unerwartetes „{0}“ – baugruppe nähte listet die Schweißsymbole der Baugruppe
+sestava zatím žádnou nemá	die Baugruppe hat noch keines
+svar {0}: co změnit? – typ, velikost, délka, kolem, montážní… nebo smazat	Naht {0}: was ändern? – Typ, Größe, Länge, ringsum, Baustelle… oder löschen
+svar: chybí druhá komponenta spoje – sestava svar "A" "B" …	Naht: die zweite Komponente des Stoßes fehlt – baugruppe naht "A" "B" …
+svar: chybí komponenty – {0}	Naht: Komponenten fehlen – {0}
+svar: dva typy svaru ({0} a {1}) – zadejte jeden	Naht: zwei Nahttypen ({0} und {1}) – geben Sie einen an
+svar: díl „{0}“ v komponentě „{1}“ {2} – díly: {3}	Naht: Teil „{0}“ in Komponente „{1}“ {2} – Teile: {3}
+svar: komponenta „{0}“ nemá díl	Naht: Komponente „{0}“ hat kein Teil
+svar: komponenta „{0}“ nemá {1} {2}	Naht: Komponente „{0}“ hat kein(e) {1} {2}
+svar: komponenty „{0}“ a „{1}“ se nedotýkají – vzdálenost {2}{3} mm (nejvýš {4} mm); přisuňte je vazbou nebo polohou	Naht: die Komponenten „{0}“ und „{1}“ berühren sich nicht – Abstand {2}{3} mm (höchstens {4} mm); bringen Sie sie per Verknüpfung oder Position zusammen
+svar: neznámá volba „{0}“ – {1}	Naht: unbekannte Option „{0}“ – {1}
+svar: nečekané „{0}“ za smazat	Naht: unerwartetes „{0}“ nach löschen
+svar: nečekané „{0}“ za číslem značky	Naht: unerwartetes „{0}“ nach der Symbolnummer
+svar: nečekaný text „{0}“ – poznámka "…" nebo název "…"	Naht: unerwarteter Text „{0}“ – notiz "…" oder bezeichnung "…"
+svar: obě strany spoje jsou komponenta „{0}“ – svar spojuje dvě různé komponenty	Naht: beide Seiten des Stoßes sind Komponente „{0}“ – eine Naht verbindet zwei verschiedene Komponenten
+svar: počet musí být celé číslo ≥ 1, ne {0}	Naht: die Anzahl muss eine ganze Zahl ≥ 1 sein, nicht {0}
+svar: velikost {0}{1} nepatří k typu {2} ({3}) – {4}	Naht: Größe {0}{1} gehört nicht zum Typ {2} ({3}) – {4}
+svar: vzdálenost komponent „{0}“ a „{1}“ nejde zjistit (prázdné těleso?)	Naht: der Abstand der Komponenten „{0}“ und „{1}“ lässt sich nicht bestimmen (leerer Körper?)
+svar: za „{0}“ čekám číslo entity komponenty A (E7, F3, V2)	Naht: nach „{0}“ wird eine Elementnummer der Komponente A erwartet (E7, F3, V2)
+svar: značka spoje „{0}“ × „{1}“{2} už je (č. {3}) – úprava: sestava svar {3} <volby>	Naht: der Stoß „{0}“ × „{1}“{2} hat schon ein Symbol (Nr. {3}) – ändern: baugruppe naht {3} <optionen>
+svar: značky se číslují od 1	Naht: Symbole werden ab 1 nummeriert
+svar: {0} nesmí být záporné ({1})	Naht: {0} darf nicht negativ sein ({1})
+svar: {0} {1} komponenty „{2}“ neleží u komponenty „{3}“ (vzdálenost ≥ {4} mm) – vyberte hranu spoje obou dílů	Naht: {0} {1} der Komponente „{2}“ liegt nicht an der Komponente „{3}“ (Abstand ≥ {4} mm) – wählen Sie die Kante, an der beide Teile zusammentreffen
+svar: {0} – chybí hodnota	Naht: {0} – Wert fehlt
+svar: {0} – čekám číslo{1}	Naht: {0} – Zahl erwartet{1}
+svar: číslování entit začíná 1 (E1, F1, V1), ne „{0}“	Naht: die Nummerierung der Elemente beginnt bei 1 (E1, F1, V1), nicht „{0}“
+svar: „{0} {1}“ – číslo nesouhlasí s druhem entity (hrana E…, plocha F…, vrchol V…)	Naht: „{0} {1}“ – die Nummer passt nicht zur Elementart (Kante E…, Fläche F…, Ecke V…)
+svar: „{0}“ je podsestava – zadejte díl: {1}@<díl> (díly: {2})	Naht: „{0}“ ist eine Unterbaugruppe – geben Sie das Teil an: {1}@<Teil> (Teile: {2})
+tlačítkem „Tabulky všech kol“ v panelu výkresu (Zobrazení a kóty)	die Schaltfläche „Tabellen aller Räder“ im Zeichnungsbereich (Darstellung und Maße)
+tupý svar zadejte typem (I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J)	geben Sie eine Stumpfnaht über ihren Typ an (I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J)
+velikost	Größe
+zadejte typ děrový nebo bodový	geben Sie den Typ Lochnaht oder Punktnaht an
+zadejte typ koutový	geben Sie den Typ Kehlnaht an
+značka svaru ISO 2553 mezi dvěma dotýkajícími se komponentami (U12): dotyk ověří jádro (≤ 3 mm), hrana spoje komponenty A musí ležet u B; výkres sestavy značku nakreslí šipkou ke spoji; v aplikaci tlačítko Značka svaru (karta Sestava)	Schweißsymbol nach ISO 2553 zwischen zwei sich berührenden Komponenten (U12): der Kern prüft die Berührung (≤ 3 mm), die Stoßkante der Komponente A muss an B liegen; die Baugruppenzeichnung zeichnet das Symbol mit Pfeil zum Stoß; in der App die Schaltfläche Schweißsymbol (Registerkarte Baugruppe)
+značka svaru s komponentou mimo skript nebo s textem, který nejde zapsat, se do skriptu nepřenáší ({0})	Schweißsymbole mit einer Komponente außerhalb des Skripts oder mit nicht schreibbarem Text werden nicht ins Skript übernommen ({0})
+značka svaru sestavy patří do sestavy – otevřený dokument „{0}“ není sestava (u dílu: prvek Svařenec → Značka svaru)	ein Schweißsymbol der Baugruppe gehört in eine Baugruppe – das offene Dokument „{0}“ ist keine Baugruppe (beim Teil: Element Schweißgruppe → Schweißsymbol)
+značka svaru {0} v sestavě není – {1}	Schweißsymbol {0} ist nicht in der Baugruppe – {1}
+značky 1…{0} (sestava svary)	Symbole 1…{0} (baugruppe nähte)
+{0}: podle odkazu výše – souřadnice se nepoužijí.	{0}: nach dem Bezug oben – die Koordinaten werden nicht verwendet.
+— klikněte nebo vyberte —	— klicken oder wählen —
+— neuvedena —	— nicht angegeben —
+ℹ mezera mezi komponentami {0} mm	ℹ Spalt zwischen den Komponenten {0} mm
+ℹ místo spoje = místo dotyku {0} – přesněji: hrana spoje (sestava svar … hrana E…)	ℹ Stoßstelle = Berührungsstelle {0} – genauer: die Stoßkante (baugruppe naht … kante E…)
+⚠ bez místa spoje – výkres ji vypíše do seznamu svarů; zadejte hranu spoje: sestava svar {0} …	⚠ ohne Stoßstelle – die Zeichnung führt es in der Nahtliste; geben Sie die Stoßkante an: baugruppe naht {0} …
+⚠ dotyk komponent neověřen – jádro bez výpočtu vzdálenosti	⚠ Berührung der Komponenten nicht geprüft – Kern ohne Abstandsberechnung
+✓ značka svaru {0}	✓ Schweißsymbol {0}
+✓ značka svaru {0} – výkres sestavy ji nakreslí šipkou ke spoji	✓ Schweißsymbol {0} – die Baugruppenzeichnung zeichnet es mit Pfeil zum Stoß
+✓ značka svaru {0} „{1}“ smazána	✓ Schweißsymbol {0} „{1}“ gelöscht

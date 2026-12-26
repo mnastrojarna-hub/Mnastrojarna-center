@@ -1,0 +1,4 @@
+záložka "TX4_MysRoh"
+přísně
+export step
+stav

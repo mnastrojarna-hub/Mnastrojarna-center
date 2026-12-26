@@ -1,0 +1,174 @@
+﻿Běh;ID dle CADu (v relaci);Stav;Řádků vstupu;Chyb dle CADu;Varování dle CADu;Čas podle CADu (ms);Souborů ve files[];Zúčastněné dokumenty;Přesný vstup;Nativní JSON včetně nálezů
+01_solids;r1;done;15;0;0;633;0;TXT4_Kvadr, TXT4_Valec, TXT4_Koule, TXT4_Kuzel, TXT4_Trubka;vstupy/01_solids.txt;beh/01_solids.json
+02_skici;r2;done;53;1;0;676;0;TX4_Uhelnik, TX4_VazanaDeska, TX4_Drazka, TX4_Tecnost, TX4_Celo, TX4_Polygon, TX4_Elipsa;vstupy/02_skici.txt;beh/02_skici.json
+03_hrany;r3;done;26;0;1;5840;0;TX4_Rohy, TX4_Hrana, TX4_Skor, TX4_Setback, TX4_ElipR, TX4_Ukos;vstupy/03_hrany.txt;beh/03_hrany.json
+04_vrtani;r4;done;37;0;0;1029;0;TX4_Vrtani, TX4_Kapsa, TX4_Brit, TX4_Sklon, TX4_Mereni;vstupy/04_vrtani.txt;beh/04_vrtani.json
+05_telesa;r5;done;26;3;2;392;0;TX4_Deleni, TX4_Pole, TX4_Zrc, TX4_Twist;vstupy/05_telesa.txt;beh/05_telesa.json
+06_plech;r6;done;12;0;0;3626;0;TX4_Plech;vstupy/06_plech.txt;beh/06_plech.json
+07_svary;r7;done;21;0;3;648;0;TX4_Tupy, TX4_Koutovy, TX4_Bodovy;vstupy/07_svary.txt;beh/07_svary.json
+08_pruziny;r8;done;18;0;0;18398;0;TX4_Tlacna, TX4_TaznaTal, TX4_Zkrut, TX4_Sroubovice;vstupy/08_pruziny.txt;beh/08_pruziny.json
+09_ozubeni;r9;done;30;0;1;31088;1;TX4_Kolo, TX4_Retez, TX4_Kotouc, TX4_Venec, TX4_Sikme, TX4_Hreben, TX4_Hypoid;vstupy/09_ozubeni.txt;beh/09_ozubeni.json
+10_vykresy;r10;done;44;0;3;2092;0;TX4_Hridel, TX4_Priruba, TX4_Deska, TX4_Funkcni;vstupy/10_vykresy.txt;beh/10_vykresy.json
+11_listy;r11;done;43;0;4;689;0;TX4_DvaListy, TX4_Raz, TX4_Rez;vstupy/11_listy.txt;beh/11_listy.json
+12_2d;r12;done;31;0;0;851;1;TX4_2D1709, TX4_2D1728, TX4_2D1749, TX4_2D1771;vstupy/12_2d.txt;beh/12_2d.json
+13_analyzy;r13;done;26;0;15;608;0;TX4_Analyzy, TX4_Forma;vstupy/13_analyzy.txt;beh/13_analyzy.json
+14_konfigurace;r14;done;21;0;0;85;0;TX4_Historie;vstupy/14_konfigurace.txt;beh/14_konfigurace.json
+15_vazby;r15;done;20;0;2;626;0;TX4_ASdeska, TX4_AScep, TX4_AScep v desce;vstupy/15_vazby.txt;beh/15_vazby.json
+16_sluzby;r16;done;13;0;0;741;0;TX4_ASdeska;vstupy/16_sluzby.txt;beh/16_sluzby.json
+17_pohyb;r17;done;26;1;46;381;0;TX4_Studie;vstupy/17_pohyb.txt;beh/17_pohyb.json
+18_komponenty;r18;done;15;0;2;95;0;TX4_Komponenty;vstupy/18_komponenty.txt;beh/18_komponenty.json
+19_pruzina_mezi;r19;done;8;0;0;2201;0;TX4_PruzinySestavy;vstupy/19_pruzina_mezi.txt;beh/19_pruzina_mezi.json
+20_predlis;r20;done;4;1;2;331;0;TX4_PruzinySestavy;vstupy/20_predlis.txt;beh/20_predlis.json
+21_kontrola;r21;done;15;4;6;189;0;TX4_DvaListy;vstupy/21_kontrola.txt;beh/21_kontrola.json
+22_ref_skica;r22;done;21;1;0;689;0;TX4_Uzavrena, TX4_Text, TX4_Zavit, TX4_Ref;vstupy/22_ref_skica.txt;beh/22_ref_skica.json
+23_mys_zaklad;r23;done;3;0;0;53;0;TX4_MysRoh;vstupy/23_mys_zaklad.txt;beh/23_mys_zaklad.json
+24_protizkouska;r24;done;8;0;3;2141;1;TX4_Text3Hrany, TX4_MysRoh;vstupy/24_protizkouska.txt;beh/24_protizkouska.json
+25_historie_tel;r30;done;21;0;0;2206;0;TX4_Historie2, TX4_Poradi;vstupy/25_historie_tel.txt;beh/25_historie_tel.json
+26_studie_volna;r31;done;19;0;3;5998;0;TX4_VolnyZdvih;vstupy/26_studie_volna.txt;beh/26_studie_volna.json
+27_dynamika;r32;done;11;2;0;132;0;TX4_Dynamika;vstupy/27_dynamika.txt;beh/27_dynamika.json
+28_ram;r33;done;4;0;5;2556;0;Rám formy 150×120;vstupy/28_ram.txt;beh/28_ram.json
+29_vykres_detail;r34;done;20;2;13;570;1;TX4_DvaListy;vstupy/29_vykres_detail.txt;beh/29_vykres_detail.json
+30_vykres_sestava;r35;done;13;0;0;695;0;TX4_AScep v desce, TX4_ASdeska, TX4_AScep;vstupy/30_vykres_sestava.txt;beh/30_vykres_sestava.json
+31_soubory;r36;done;25;1;6;903;15;TX4_Soubor;vstupy/31_soubory.txt;beh/31_soubory.json
+32_2d_kresleni;r1;done;25;0;0;197;0;TX4_2D_Tvary;vstupy/32_2d_kresleni.txt;beh/32_2d_kresleni.json
+33_2d_koty;r2;done;18;0;0;118;0;TX4_2D_Koty;vstupy/33_2d_koty.txt;beh/33_2d_koty.json
+34_2d_transform;r3;done;26;3;0;90;0;TX4_2D_Transform;vstupy/34_2d_transform.txt;beh/34_2d_transform.json
+35_2d_edit;r4;done;24;0;1;85;0;TX4_2D_Edit;vstupy/35_2d_edit.txt;beh/35_2d_edit.json
+36_2d_blok;r5;done;24;2;1;1320;4;TX4_2D_Blok;vstupy/36_2d_blok.txt;beh/36_2d_blok.json
+37_povrchy_a_stroj;r39;done;13;0;0;2090;0;TX4_PlechTlac, TX4_ZavitHelix;vstupy/37_povrchy_a_stroj.txt;beh/37_povrchy_a_stroj.json
+38_soukoli;r40;done;11;0;0;9609;0;TX4_RamKol, Pastorek m2 z20, Kolo m2 z60, Soukolí m2 z20/z60;vstupy/38_soukoli.txt;beh/38_soukoli.json
+39_normy;r41;done;3;0;1;3929;0;Soukolí m2 z20/z60;vstupy/39_normy.txt;beh/39_normy.json
+40_srovnani;r37;done;10;3;0;832;0;QA-FULL-139 OBJEMOVÉ ŠABLONOVÁNÍ;vstupy/40_srovnani.txt;beh/40_srovnani.json
+41_import2d;r38;done;2;2;0;100;0;QA-FULL-139 OBJEMOVÉ ŠABLONOVÁNÍ;vstupy/41_import2d.txt;beh/41_import2d.json
+42_geometrie_listu;r42;done;7;0;2;162;0;TX4_Podklad;vstupy/42_geometrie_listu.txt;beh/42_geometrie_listu.json
+43_dynamika;r43;done;4;0;2;182;0;TX4_Dynamika;vstupy/43_dynamika.txt;beh/43_dynamika.json
+44_2D_import;r44;done;3;0;0;474;0;KontrolniBlok;vstupy/44_2D_import.txt;beh/44_2D_import.json
+45_vykres_upravy;r45;done;8;0;8;404;0;TX4_DvaListy;vstupy/45_vykres_upravy.txt;beh/45_vykres_upravy.json
+46_list_2d;r46;done;9;1;0;202;0;TX4_Vypis;vstupy/46_list_2d.txt;beh/46_list_2d.json
+47_prisne;r47;done;4;0;1;3357;0;TX4_MysRoh;vstupy/47_prisne.txt;beh/47_prisne.json
+48_csv;r48;done;4;0;2;286;0;TX4_AScep v desce;vstupy/48_csv.txt;beh/48_csv.json
+49_predloha_shoda;r49;done;5;0;0;541;1;TX4_Podklad;vstupy/49_predloha_shoda.txt;beh/49_predloha_shoda.json
+50_vydani;r50;done;11;0;1;282;0;TX4_Vydani;vstupy/50_vydani.txt;beh/50_vydani.json
+51_undo_zacatek;r51;done;3;0;0;80;0;TX4_Undo;vstupy/51_undo_zacatek.txt;beh/51_undo_zacatek.json
+52_undo_zmena;r52;done;2;0;0;131;0;TX4_Undo;vstupy/52_undo_zmena.txt;beh/52_undo_zmena.json
+53_undo;r53;done;2;0;0;107;0;TX4_Undo;vstupy/53_undo.txt;beh/53_undo.json
+54_redo;r54;done;2;0;0;53;0;TX4_Undo;vstupy/54_redo.txt;beh/54_redo.json
+55_zalozky;r55;done;7;0;0;181;0;TX4_Undo, TX4_Zavrit;vstupy/55_zalozky.txt;beh/55_zalozky.json
+56_2d_konzole;r56;done;5;0;0;117;0;TX4_VypisMys;vstupy/56_2d_konzole.txt;beh/56_2d_konzole.json
+57_sdileni;r57;done;5;0;0;1372;0;TX4_KostkaOdkaz;vstupy/57_sdileni.txt;beh/57_sdileni.json
+58_smrs_pred;r58;done;10;0;2;123;0;TX4_Korekce;vstupy/58_smrs_pred.txt;beh/58_smrs_pred.json
+59_smrs_mys;r63;done;4;0;0;104;0;TX4_KorekceMys;vstupy/59_smrs_mys.txt;beh/59_smrs_mys.json
+60_skica_a_omezeni;r26;done;8;0;0;246;0;TX4_Spline;vstupy/60_skica_a_omezeni.txt;beh/60_skica_a_omezeni.json
+61_pozice_hran;r59;done;8;2;1;380;0;TX4_Priruba;vstupy/61_pozice_hran.txt;beh/61_pozice_hran.json
+62_typy;r27;done;6;2;0;61;0;TX4_Spline;vstupy/62_typy.txt;beh/62_typy.json
+63_tvar_plocha;r28;done;5;1;0;169;0;TX4_Sploj;vstupy/63_tvar_plocha.txt;beh/63_tvar_plocha.json
+64_volne_plochy;r29;done;18;0;3;3139;0;TX4_surf_fill_kratce, TX4_surf_blend_kratce, TX4_surf_extendEdge_kratce, TX4_surf_cv_kratce;vstupy/64_volne_plochy.txt;beh/64_volne_plochy.json
+65_sestava_retus;r60;done;7;0;0;146;0;TX4_AScep v desce;vstupy/65_sestava_retus.txt;beh/65_sestava_retus.json
+66_otevrit_2d;r30;done;8;0;0;150;1;TX4_Atribut;vstupy/66_otevrit_2d.txt;beh/66_otevrit_2d.json
+67_pruzina_vykres;r61;done;5;0;1;48535;0;TX4_Tlacna;vstupy/67_pruzina_vykres.txt;beh/67_pruzina_vykres.json
+68_prurez_cv;r31;done;4;1;0;173;0;TX4_UhelHrana;vstupy/68_prurez_cv.txt;beh/68_prurez_cv.json
+69_merici_sestava;r62;done;6;0;0;269;0;TX4_AScep v desce;vstupy/69_merici_sestava.txt;beh/69_merici_sestava.json
+70_typy_rozsireni;r32;done;19;0;0;65;0;TX4_UhelHrana;vstupy/70_typy_rozsireni.txt;beh/70_typy_rozsireni.json
+71_smrs_overeni;r64;done;4;0;2;77;0;TX4_KorekceMys;vstupy/71_smrs_overeni.txt;beh/71_smrs_overeni.json
+72_rozsireni_plech;r33;done;15;1;0;2706;0;TX4_NastavPlech, TX4_RamProfilu, TX4_DeskaSvar;vstupy/72_rozsireni_plech.txt;beh/72_rozsireni_plech.json
+73_starsi_rozsireni;r34;done;28;0;0;599;0;TX4_StR, TX4_PlnyR, TX4_D1D2, TX4_BodyOtvoru, TX4_Nastroj, TX4_Presna;vstupy/73_starsi_rozsireni.txt;beh/73_starsi_rozsireni.json
+74_pole_krivek;r35;done;14;0;0;461;0;TX4_VzorekKrivka, TX4_VzorekPlocha;vstupy/74_pole_krivek.txt;beh/74_pole_krivek.json
+75_slozka_sablona;r36;done;6;0;0;202;0;TX4_Sablona;vstupy/75_slozka_sablona.txt;beh/75_slozka_sablona.json
+76_napoveda_2d;r37;done;2;0;0;254;0;TX4_Napoveda;vstupy/76_napoveda_2d.txt;beh/76_napoveda_2d.json
+77_stl;r65;done;7;0;0;339;0;QA3_GUI162_KVADR;vstupy/77_stl.txt;beh/77_stl.json
+78_vygenerovane;r66;done;9;0;1;97;0;TX4_Podklad;vstupy/78_vygenerovane.txt;beh/78_vygenerovane.json
+79_hrana_F;r67;done;4;0;0;122;0;TX4_UhelF;vstupy/79_hrana_F.txt;beh/79_hrana_F.json
+80_2d_posledni;r42;done;14;0;0;332;0;TX4_Posledni2D;vstupy/80_2d_posledni.txt;beh/80_2d_posledni.json
+81_2d_pole;r43;done;7;0;0;246;0;TX4_Draha;vstupy/81_2d_pole.txt;beh/81_2d_pole.json
+82_2d_pdf;r44;done;10;0;0;255;1;TX4_Srafovani;vstupy/82_2d_pdf.txt;beh/82_2d_pdf.json
+83_priruba_hrana;r45;done;8;0;0;335;0;TX4_OhybT;vstupy/83_priruba_hrana.txt;beh/83_priruba_hrana.json
+84_otisk;r46;done;5;0;3;357;0;TX4_84_otisk;vstupy/84_otisk.txt;beh/84_otisk.json
+85_dyn_vedena;r47;done;4;0;0;1939;0;TX4_85_dyn_vedena;vstupy/85_dyn_vedena.txt;beh/85_dyn_vedena.json
+86_metadata;r68;done;11;0;0;250;0;TX4_Udaje, Nosná deska TX4;vstupy/86_metadata.txt;beh/86_metadata.json
+87_pary_predpis;r69;done;6;0;0;74;0;Nosná deska TX4;vstupy/87_pary_predpis.txt;beh/87_pary_predpis.json
+88_pary_predpis;r70;done;5;0;0;46;0;Nosná deska TX4;vstupy/88_pary_predpis.txt;beh/88_pary_predpis.json
+89_vystredit;r72;done;4;1;0;143;0;Ptest_vazba_coincident;vstupy/89_vystredit.txt;beh/89_vystredit.json
+90_media;r49;done;3;0;0;182;0;TX4_84_otisk;vstupy/90_media.txt;beh/90_media.json
+91_vadny_step;r50;done;5;0;3;4614;0;TX4_RohDoStepu;vstupy/91_vadny_step.txt;beh/91_vadny_step.json
+92_vystredit_roviny;r73;done;4;0;0;127;0;TX4_Vystredeni;vstupy/92_vystredit_roviny.txt;beh/92_vystredit_roviny.json
+93_smer_hrany;r74;done;7;0;0;285;0;TX4_PolePoHrane;vstupy/93_smer_hrany.txt;beh/93_smer_hrany.json
+94_cistit;r75;done;6;0;0;149;0;TX4_CistyBlok;vstupy/94_cistit.txt;beh/94_cistit.json
+95_cyklo_vazba;r76;done;7;4;3;1711;0;TX4_ReduktorMysN12, Kotouč N12, Věnec N12, Cykloidní reduktor N12;vstupy/95_cyklo_vazba.txt;beh/95_cyklo_vazba.json
+96_obnova_sestavy;r53;done;11;0;1;538;0;TX4_PatkaZmena, TX4_ZmenaDoSestavy;vstupy/96_obnova_sestavy.txt;beh/96_obnova_sestavy.json
+97_pole_uvnitr;r54;done;6;0;0;171;0;TX4_TriOtvory;vstupy/97_pole_uvnitr.txt;beh/97_pole_uvnitr.json
+98_akce_rozhrani;r55;done;7;3;0;197;0;TX4_VolbyPohledu;vstupy/98_akce_rozhrani.txt;beh/98_akce_rozhrani.json
+A_01;r77;done;11;3;0;776;0;TX4_AkcePlech;vstupy/A_01.txt;beh/A_01.json
+A_02;r78;done;13;0;0;2582;0;TX4_AkceRam, TX4_AkceSvar, TX4_AkceKolo;vstupy/A_02.txt;beh/A_02.json
+A_03;r79;done;3;0;0;1738;0;TX4_AkcePruzina;vstupy/A_03.txt;beh/A_03.json
+A_04;r80;done;6;1;0;983;0;TX4_NavaznostHran;vstupy/A_04.txt;beh/A_04.json
+G_06_11;r48;done;24;0;3;100538;0;Malá řemenice 5M z20, Velká řemenice 5M z40, Řemenový převod 5M z20/z40, Pastorek m2 z20, Kolo m2 z60, Soukolí m2 z20/z60, Věnec m2 z60, Hřeben m2 z40, Pastorek s hřebenem m2 z20, Pastorek m2 z16, Kolo m2 z32, Kuželové soukolí m2 z16/z32, Pastorek m1 z8, Kolo m1 z60, Cykloidní soukolí m1 z8/z60;vstupy/G_06_11.txt;beh/G_06_11.json
+G_G_01_G_05;r71;done;20;5;6;132502;0;Pastorek m2 z20, Kolo m2 z60, Soukolí m2 z20/z60, Pastorek z11/41, Talířové kolo z41/11, Hypoidní soukolí z11/z41, Šnek m2 q10 z1, Šnekové kolo m2 z30, Šnekové soukolí m2 z1/z30, Kotouč N10, Věnec N10, Cykloidní reduktor N10, Malé kolo 08B z19, Velké kolo 08B z38, Řetězový převod 08B z19/z38;vstupy/G_G_01_G_05.txt;beh/G_G_01_G_05.json
+MC_01;r51;done;28;0;3;566;0;R_vazba2_coincident, T_vazba2_coincident, R_vazba2_slot, T_vazba2_slot, R_vazba2_perpendicular, T_vazba2_perpendicular, R_vazba2_symmetric, T_vazba2_symmetric;vstupy/MC_01.txt;beh/MC_01.json
+MC_02;r52;done;21;0;0;395;0;R_vazba2_universal, T_vazba2_universal, R_vazba2_limitDistance, T_vazba2_limitDistance, R_vazba2_limitAngle, T_vazba2_limitAngle;vstupy/MC_02.txt;beh/MC_02.json
+M_01;r19;done;35;0;3;582;0;R_vazba_angle, T_vazba_angle, R_vazba_cam, T_vazba_cam, R_vazba_coincident, T_vazba_coincident, R_vazba_concentric, T_vazba_concentric, R_vazba_distance, T_vazba_distance;vstupy/M_01.txt;beh/M_01.json
+M_02;r20;done;35;0;2;412;0;R_vazba_fixed, T_vazba_fixed, R_vazba_flush, T_vazba_flush, R_vazba_gear, T_vazba_gear, R_vazba_hinge, T_vazba_hinge, R_vazba_limitAngle, T_vazba_limitAngle;vstupy/M_02.txt;beh/M_02.json
+M_03;r21;done;35;0;2;468;0;R_vazba_limitDistance, T_vazba_limitDistance, R_vazba_lock, T_vazba_lock, R_vazba_mate, T_vazba_mate, R_vazba_parallel, T_vazba_parallel, R_vazba_path, T_vazba_path;vstupy/M_03.txt;beh/M_03.json
+M_04;r22;done;35;0;8;454;0;R_vazba_perpendicular, T_vazba_perpendicular, R_vazba_rack, T_vazba_rack, R_vazba_screw, T_vazba_screw, R_vazba_slot, T_vazba_slot, R_vazba_symmetric, T_vazba_symmetric;vstupy/M_04.txt;beh/M_04.json
+M_05;r23;done;21;0;2;263;0;R_vazba_tangent, T_vazba_tangent, R_vazba_universal, T_vazba_universal, R_vazba_width, T_vazba_width;vstupy/M_05.txt;beh/M_05.json
+N_101_158_udaje;r71;done;14;0;0;379;1;TX4_ProtokolKomponenty, TX4_KatalogovyCelek;vstupy/N_101_158_udaje.txt;beh/N_101_158_udaje.json
+N_104_uprava_skici;r67;done;11;0;0;201;0;TX4_RizenaKruznice;vstupy/N_104_uprava_skici.txt;beh/N_104_uprava_skici.json
+N_114_polomer;r93;done;12;0;0;292;0;TX4_MereniPolomeru, TX4_MereniKoule;vstupy/N_114_polomer.txt;beh/N_114_polomer.json
+N_114_volba;r94;done;2;0;0;104;0;TX4_MereniPolomeru;vstupy/N_114_volba.txt;beh/N_114_volba.json
+N_118_pravidlo;r98;done;11;0;0;620;0;TX4_PokusnaSpojka, TX4_PravidloZavitu;vstupy/N_118_pravidlo.txt;beh/N_118_pravidlo.json
+N_124_prepojit;r62;done;8;0;0;309;0;TX4_PrepojeniDrzky;vstupy/N_124_prepojit.txt;beh/N_124_prepojit.json
+N_127_136_smazani;r99;done;11;0;0;157;0;TX4_StudieKopie;vstupy/N_127_136_smazani.txt;beh/N_127_136_smazani.json
+N_141_pole;r68;done;6;0;4;368;0;TX4_KruhovePoleCepu;vstupy/N_141_pole.txt;beh/N_141_pole.json
+N_143_kontext;r95;done;9;0;0;509;0;TX4_KontextovaUpravaCepu, QA106 CEP;vstupy/N_143_kontext.txt;beh/N_143_kontext.json
+N_159_otevrit;r100;done;6;0;0;578;0;TX4_CteniVykresu, Předloha TX4_ZdrojovyDXF;vstupy/N_159_otevrit.txt;beh/N_159_otevrit.json
+N_23_vrtak_zahloubeni;r83;done;9;0;0;253;0;TX4_ZavitSeZahloubenim;vstupy/N_23_vrtak_zahloubeni.txt;beh/N_23_vrtak_zahloubeni.json
+N_34_zrcadlo;r84;done;7;0;0;145;0;TX4_JednostrannyDrzak;vstupy/N_34_zrcadlo.txt;beh/N_34_zrcadlo.json
+N_51_cykloidni;r65;done;4;0;0;1838;0;TX4_CykloidniOzubenec;vstupy/N_51_cykloidni.txt;beh/N_51_cykloidni.json
+N_64_70_popisy;r69;done;20;10;0;563;0;TX4_VyrobniPokyny;vstupy/N_64_70_popisy.txt;beh/N_64_70_popisy.json
+N_64_VyrobniPriruba;r101;done;20;0;5;248;0;Priruba K2603;vstupy/N_64_VyrobniPriruba.txt;beh/N_64_VyrobniPriruba.json
+N_66_89_sprava;r70;done;20;0;2;294;0;TX4_SpravaVykresu;vstupy/N_66_89_sprava.txt;beh/N_66_89_sprava.json
+N_71_tabulka_der;r63;done;8;0;1;443;0;TX4_SouradniceDer;vstupy/N_71_tabulka_der.txt;beh/N_71_tabulka_der.json
+N_78_duplicitni_kota;r72;done;11;0;4;429;0;TX4_DuplicitniKota;vstupy/N_78_duplicitni_kota.txt;beh/N_78_duplicitni_kota.json
+N_78_rucni_koty;r66;done;10;0;3;398;0;TX4_RucniKoty;vstupy/N_78_rucni_koty.txt;beh/N_78_rucni_koty.json
+N_81_zamky;r96;done;7;0;0;339;0;TX4_OdemknutiPozic;vstupy/N_81_zamky.txt;beh/N_81_zamky.json
+N_83_85_86_list;r85;done;19;0;2;463;0;TX4_PomocnyCep, TX4_RezyList;vstupy/N_83_85_86_list.txt;beh/N_83_85_86_list.json
+N_83_85_odebrani;r97;done;18;0;3;459;0;TX4_OdebraniPohledu;vstupy/N_83_85_odebrani.txt;beh/N_83_85_odebrani.json
+N_83_zmena_detailu;r73;done;10;0;3;278;0;TX4_ZmenaDetailu;vstupy/N_83_zmena_detailu.txt;beh/N_83_zmena_detailu.json
+P00_pilot;r25;done;28;4;0;2948;0;R_csys, T_csys, R_gear_rack, T_gear_rack, R_sheet_base, T_sheet_base, R_surf_planar, T_surf_planar;vstupy/P00_pilot.txt;beh/P00_pilot.json
+PA_01;r26;done;49;2;0;3890;0;R_adv_chainFillet, T_adv_chainFillet, R_adv_check, T_adv_check, R_adv_dome, T_adv_dome, R_adv_lipGroove, T_adv_lipGroove, R_adv_mirrorFeatures, T_adv_mirrorFeatures, R_adv_partingDraft, T_adv_partingDraft, R_adv_scaleAbout, T_adv_scaleAbout;vstupy/PA_01.txt;beh/PA_01.json
+PA_02;r27;done;49;10;0;1890;0;R_adv_simplify, T_adv_simplify, R_adv_textOnCyl, T_adv_textOnCyl, R_adv_twist, T_adv_twist, R_box, T_box, R_chamfer, T_chamfer, R_combine, T_combine, R_cone, T_cone;vstupy/PA_02.txt;beh/PA_02.json
+PA_03;r28;done;49;1;0;972;0;R_copyBody, T_copyBody, R_cylinder, T_cylinder, R_datum, T_datum, R_datumAxis, T_datumAxis, R_datumPoint, T_datumPoint, R_deleteFace, T_deleteFace, R_draft, T_draft;vstupy/PA_03.txt;beh/PA_03.json
+PA_04a;r14;done;21;0;0;25440;0;R_extrude, T_extrude, R_fillet, T_fillet, R_gear_bevel, T_gear_bevel;vstupy/PA_04a.txt;beh/PA_04a.json
+PA_04b;r15;done;14;0;0;3985;0;R_gear_cyclodisc, T_gear_cyclodisc, R_gear_cycloid, T_gear_cycloid;vstupy/PA_04b.txt;beh/PA_04b.json
+PA_04c;r16;done;14;0;0;123565;0;R_gear_herringbone, T_gear_herringbone, R_gear_hypoid, T_gear_hypoid;vstupy/PA_04c.txt;beh/PA_04c.json
+PA_05a;r24;done;28;0;0;10742;0;R_gear_internal, T_gear_internal, R_gear_pulley, T_gear_pulley, R_gear_ratchet, T_gear_ratchet, R_gear_sprocket, T_gear_sprocket;vstupy/PA_05a.txt;beh/PA_05a.json
+PA_05b;r25;done;21;0;2;36396;0;R_gear_spur, T_gear_spur, R_gear_worm, T_gear_worm, R_gear_wormwheel, T_gear_wormwheel;vstupy/PA_05b.txt;beh/PA_05b.json
+PA_06;r6;done;49;2;0;1993;0;R_hole, T_hole, R_loft, T_loft, R_mirror, T_mirror, R_offsetFace, T_offsetFace, R_pushPull, T_pushPull, R_rib, T_rib, R_sheet_bead, T_sheet_bead;vstupy/PA_06.txt;beh/PA_06.json
+PA_07;r7;done;49;1;2;2716;0;R_sheet_bend, T_sheet_bend, R_sheet_crossbreak, T_sheet_crossbreak, R_sheet_cut, T_sheet_cut, R_sheet_hem, T_sheet_hem, R_sheet_relief, T_sheet_relief, R_sheet_rib, T_sheet_rib, R_sheet_unfold, T_sheet_unfold;vstupy/PA_07.txt;beh/PA_07.json
+PA_08;r8;done;49;2;0;24310;0;R_shell, T_shell, R_sphere, T_sphere, R_split, T_split, R_splitBodies, T_splitBodies, R_spring_compression, T_spring_compression, R_spring_disc, T_spring_disc, R_spring_extension, T_spring_extension;vstupy/PA_08.txt;beh/PA_08.json
+PA_09;r9;done;49;4;4;11002;0;R_spring_torsion, T_spring_torsion, R_surf_blend, T_surf_blend, R_surf_close, T_surf_close, R_surf_cv, T_surf_cv, R_surf_extend, T_surf_extend, R_surf_extendEdge, T_surf_extendEdge, R_surf_extrude, T_surf_extrude;vstupy/PA_09.txt;beh/PA_09.json
+PA_10;r10;done;49;2;4;6283;0;R_surf_fill, T_surf_fill, R_surf_helix, T_surf_helix, R_surf_helixSweep, T_surf_helixSweep, R_surf_loft, T_surf_loft, R_surf_offset, T_surf_offset, R_surf_patch, T_surf_patch, R_surf_project, T_surf_project;vstupy/PA_10.txt;beh/PA_10.json
+PA_11;r11;done;49;0;2;1866;0;R_surf_replaceFace, T_surf_replaceFace, R_surf_revolve, T_surf_revolve, R_surf_section, T_surf_section, R_surf_sew, T_surf_sew, R_surf_split, T_surf_split, R_surf_sweep, T_surf_sweep, R_surf_thicken, T_surf_thicken;vstupy/PA_11.txt;beh/PA_11.json
+PA_12;r12;done;49;0;6;6601;0;R_surf_trimPlane, T_surf_trimPlane, R_surf_trimSketch, T_surf_trimSketch, R_sweep, T_sweep, R_text, T_text, R_thicken, T_thicken, R_transform, T_transform, R_weld_endCap, T_weld_endCap;vstupy/PA_12.txt;beh/PA_12.json
+PA_13;r13;done;49;1;0;3225;0;R_weld_groove, T_weld_groove, R_weld_gusset, T_weld_gusset, R_weld_member, T_weld_member, R_weld_plug, T_weld_plug, R_weld_spot, T_weld_spot, R_weld_symbol, T_weld_symbol, R_weld_trim, T_weld_trim;vstupy/PA_13.txt;beh/PA_13.json
+PB_01;r17;done;35;0;4;1553;0;R_sphere, T_sphere, R_datum, T_datum, R_surf_planar, T_surf_planar, R_surf_close, T_surf_close, R_surf_fill, T_surf_fill;vstupy/PB_01.txt;beh/PB_01.json
+PB_02;r18;done;35;2;0;5224;0;R_chamfer, T_chamfer, R_hole, T_hole, R_sheet_bead, T_sheet_bead, R_sheet_hem, T_sheet_hem, R_weld_groove, T_weld_groove;vstupy/PB_02.txt;beh/PB_02.json
+PS_01;r38;done;42;0;0;1988;0;R_surf_blend, T_surf_blend, R_surf_close, T_surf_close, R_surf_cv, T_surf_cv, R_surf_extend, T_surf_extend, R_surf_extendEdge, T_surf_extendEdge, R_surf_extrude, T_surf_extrude, R_surf_fill, T_surf_fill;vstupy/PS_01.txt;beh/PS_01.json
+PS_02;r39;done;42;2;0;3266;0;R_surf_helix, T_surf_helix, R_surf_helixSweep, T_surf_helixSweep, R_surf_loft, T_surf_loft, R_surf_offset, T_surf_offset, R_surf_patch, T_surf_patch, R_surf_planar, T_surf_planar, R_surf_project, T_surf_project;vstupy/PS_02.txt;beh/PS_02.json
+PS_03;r40;done;42;0;0;1840;0;R_surf_replaceFace, T_surf_replaceFace, R_surf_revolve, T_surf_revolve, R_surf_section, T_surf_section, R_surf_sew, T_surf_sew, R_surf_split, T_surf_split, R_surf_sweep, T_surf_sweep, R_surf_thicken, T_surf_thicken;vstupy/PS_03.txt;beh/PS_03.json
+PS_04;r41;done;12;0;0;813;0;R_surf_trimPlane, T_surf_trimPlane, R_surf_trimSketch, T_surf_trimSketch;vstupy/PS_04.txt;beh/PS_04.json
+RG_faze;r86;done;11;0;13;335;0;TX4_RG_Faze;vstupy/RG_faze.txt;beh/RG_faze.json
+RG_meritko_2d;r91;done;7;0;0;110;0;TX4_RG_Koty;vstupy/RG_meritko_2d.txt;beh/RG_meritko_2d.json
+RG_osa_spline;r90;done;10;0;0;257;0;TX4_RG_Pouzdro, TX4_RG_Tecny;vstupy/RG_osa_spline.txt;beh/RG_osa_spline.json
+RG_prehrat;r87;done;2;0;0;83;0;TX4_RG_Faze;vstupy/RG_prehrat.txt;beh/RG_prehrat.json
+RG_smycka;r88;done;2;0;0;78;0;TX4_RG_Faze;vstupy/RG_smycka.txt;beh/RG_smycka.json
+RG_stop;r89;done;3;0;0;75;0;TX4_RG_Faze;vstupy/RG_stop.txt;beh/RG_stop.json
+R_2D_POST;r61;done;28;1;0;253;0;TX4_2D_Dolozeni;vstupy/R_2D_POST.txt;beh/R_2D_POST.json
+R_KVAZI;r60;done;5;0;0;315;0;TX4_KvaziMereni;vstupy/R_KVAZI.txt;beh/R_KVAZI.json
+R_RAZENI;r92;done;5;0;3;352;0;TX4_SkutecnyOtisk;vstupy/R_RAZENI.txt;beh/R_RAZENI.json
+R_REF;r81;done;29;0;0;821;0;TX4_Doklad_R_datum, TX4_Doklad_T_datum, TX4_Doklad_R_datumAxis, TX4_Doklad_T_datumAxis, TX4_Doklad_R_datumPoint, TX4_Doklad_T_datumPoint;vstupy/R_REF.txt;beh/R_REF.json
+R_SJEDNOCENI;r64;done;9;0;0;429;0;TX4_SjednoceniText, TX4_SjednoceniMys;vstupy/R_SJEDNOCENI.txt;beh/R_SJEDNOCENI.json
+R_UZAVRENI;r82;done;5;0;1;443;0;TX4_Uzavreni;vstupy/R_UZAVRENI.txt;beh/R_UZAVRENI.json
+SK_01;r56;done;20;0;0;395;0;TX4_Rovnobezne, TX4_Kolmo, TX4_Kolinearne, TX4_StejnaDelka, TX4_Stredem;vstupy/SK_01.txt;beh/SK_01.json
+SK_02;r57;done;20;0;0;388;0;TX4_BodNaKrivce, TX4_Symetricky, TX4_SvislaKota, TX4_UhlovaKota, TX4_DelkaOblouku;vstupy/SK_02.txt;beh/SK_02.json
+V_01;r59;done;17;0;1;448;0;TX4_PoradiVykresu;vstupy/V_01.txt;beh/V_01.json
+Z_01;r58;done;5;0;0;374;0;TX4_ZoomZkouska;vstupy/Z_01.txt;beh/Z_01.json

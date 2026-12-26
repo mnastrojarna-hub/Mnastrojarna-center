@@ -1,0 +1,5 @@
+2d nový TX4_VypisMys
+2d čára 0,0 30,0
+2d kružnice 15,10 5
+2d zoom rozsah
+2d stav

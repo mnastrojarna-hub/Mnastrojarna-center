@@ -1,0 +1,63 @@
+# vlna 24 kolo 3, stopa d – dokótování, panel Co chybí, výrobní dokumentace, kótování v GUI
+  · nezkontrolováno: {0}	  · not checked: {0}
+  · ručně přepsaný text kóty se nepočítá (R13): {0}	  · manually overridden dimension text is not counted (R13): {0}
+  → výkres dokótovat (doplní chybějící kóty), nebo výkres doplnit kóty {0}	  → drawing autodimension (adds the missing dimensions), or drawing complete dims {0}
+ – chybí {0}	 – missing {0}
+ · {0} ({1}/{2}) – Tab další	 · {0} ({1}/{2}) – Tab next
+ · bez modelu (import): {0}	 · no model (import): {0}
+ · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů	 · connection dimensions not checked (designer decides); part drawings check the completeness of part dimensions
+ (z kopie v sestavě)	 (from the copy in the assembly)
+✓ Kóta vložena	✓ Dimension placed
+bez tolerance	no tolerance
+celkové rozměry ({0}/{1}: {2})	overall dimensions ({0}/{1}: {2})
+celkové rozměry {0}/{1}	overall dimensions {0}/{1}
+Co chybí	What is missing
+Co chybí ({0})	What is missing ({0})
+Co chybí: nic – kóty listu pokrývají všechny položky kontroly	What is missing: nothing – the sheet dimensions cover all check items
+Další klik do výkresu pokračuje (hodnoty zůstanou) · Enter potvrdí · Esc ponechá výchozí · později lze upravit v seznamu	Next click in the drawing continues (values are kept) · Enter confirms · Esc keeps the default · editable later in the list
+detail {0} nemá jedinou kótu – detail kreslí místo, které se má kótovat (zápich, sražení, rádius); kótujte v něm, nebo detail odeberte	detail {0} has no dimension – a detail shows a place to be dimensioned (undercut, chamfer, radius); dimension it or remove the detail
+dokótování (K1-6, R8): doplní všechny chybějící kóty svázané s entitami (polohy rovin, Ø, R s počtem, popisy sražení; Ø válce z boku), každou ověří kontrolou a co doplnit nejde, vypíše s důvodem; kontrola úplnosti = Úplnost kót: velikosti n/n · polohy n/n a číslovaný seznam chybějících (plocha F…, pohled); list sestavy: celkové rozměry, kusovník, pozice a výkresy vyráběných dílů (drawing.asm-incomplete)	autodimension (K1-6, R8): adds all missing dimensions bound to entities (plane positions, Ø, R with count, chamfer callouts; cylinder Ø from the side), verifies each by the check and lists what cannot be added with the reason; check completeness = Dimension completeness: sizes n/n · positions n/n and a numbered list of missing items (face F…, view); assembly sheet: overall dimensions, BOM, item balloons and drawings of manufactured parts (drawing.asm-incomplete)
+Doplnit	Add
+Doplnit navrženou kótu (od hrany dílu / základny) – upravíte ji v seznamu kót	Add the suggested dimension (from the part edge / datum) – edit it in the dimension list
+Doplnit vše ({0})	Add all ({0})
+hrana {0}	edge {0}
+Kontrola listu sestavy: {0}	Assembly sheet check: {0}
+kusovník (výkres kusovník ano)	BOM (drawing bom yes)
+kusovník ano	BOM yes
+kusovník chybí	BOM missing
+list sestavy neúplný – chybí: {0}	assembly sheet incomplete – missing: {0}
+List sestavy: celkové rozměry, kusovník, pozice a výkresy dílů jsou.	Assembly sheet: overall dimensions, BOM, balloons and part drawings are present.
+Měřítko podle listu	Scale to fit sheet
+na listu není pohled podél osy díry – přidejte pohled, nebo kótujte Ø ručně	no view along the hole axis on the sheet – add a view or dimension Ø manually
+na listu není pohled podél osy plochy – přidejte pohled, nebo kótujte Ø / R ručně	no view along the face axis on the sheet – add a view or dimension Ø / R manually
+na listu není pohled, kde je osa {0} vodorovně nebo svisle	no view on the sheet with axis {0} horizontal or vertical
+navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …	the suggested dimension did not satisfy the item (the check did not bind it to the face) – enter it with the Dimension tool / drawing dim …
+nejde doplnit automaticky: {0} – {1}	cannot be added automatically: {0} – {1}
+Nezaloženo – díl nemá model v záložce ani v sestavě ({0}); otevřete díl a zadejte výkres {1}:	Not created – the part has no model in a tab or in the assembly ({0}); open the part and enter drawing {1}:
+Otevřeno z kopie v sestavě ({0}) – díl nebyl v záložce: {1}	Opened from the copy in the assembly ({0}) – the part was not in a tab: {1}
+Plán: založit výkres {0} dílům{1}	Plan: create a drawing for {0} parts{1}
+Pohledy se v měřítku {0} nevejdou – překryly by razítko nebo kóty.	Views do not fit at scale {0} – they would overlap the title block or dimensions.
+položka nemá bod v modelu – kótujte ji ručně	the item has no point in the model – dimension it manually
+Položku nejde v pohledu ukázat – {0}	The item cannot be shown in a view – {0}
+pozice {0}	balloons {0}
+pozice komponent (výkres balónky ano)	component balloons (drawing balloons yes)
+průměry na soustředných kružnicích: {0} – průměry rotačních ploch kótujte v podélném pohledu nebo řezu (výkres dokótovat je tam dá sám)	diameters on concentric circles: {0} – dimension diameters of rotational faces in the longitudinal view or section (drawing autodimension puts them there)
+rozměr je známý jen hodnotou z historie modelu (bez geometrie na listu)	the dimension is known only as a value from the model history (no geometry on the sheet)
+sražení není v žádném pohledu vidět jako úsečka – popis zadejte ručně	the chamfer is not seen as a line in any view – enter the callout manually
+tolerance: {0}	tolerance: {0}
+Toleranci zapíše výkres tolerance <kóta> <tolerance> nebo pole Tolerance u kóty	The tolerance is set by drawing tolerance <dim> <tolerance> or the Tolerance field of the dimension
+Ukázat v pohledu	Show in view
+Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}	Dimension completeness after autodimension: sizes {0}/{1} · positions {2}/{3}
+Úplnost kót: velikosti {0}/{1} · polohy {2}/{3}{4}	Dimension completeness: sizes {0}/{1} · positions {2}/{3}{4}
+Větší formát	Larger format
+výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)	part drawing: {0} (part drawings, then assembly refresh all)
+výkres dokótovat: jen u výkresu dílu (list sestavy: výkres kontrola kót)	drawing autodimension: part drawings only (assembly sheet: drawing check dims)
+Výkresy dílů sestavy „{0}“ – plán (nic se nezakládá):	Part drawings of assembly “{0}” – plan (nothing is created):
+výkresy vyráběných dílů {0}/{1}	drawings of manufactured parts {0}/{1}
+Vynechá se: výkres už mají {0}{1} · normálie {2} · nakupované {3}{4}	Skipped: already have a drawing {0}{1} · standard parts {2} · purchased {3}{4}
+Založí list výkresu každému vyráběnému dílu sestavy, který výkres nemá – i dílu, který není otevřený v záložce (z kopie v sestavě); předem ukáže seznam (text: výkresy dílů plán / výkresy dílů)	Creates a drawing sheet for every manufactured part of the assembly without a drawing – also for a part not open in a tab (from the copy in the assembly); shows the list first (text: part drawings plan / part drawings)
+Založit výkresy	Create drawings
+záznamy exportů v dokumentu (formát, soubor, revize modelu r·…, čas; po změně modelu ⚠ zastaralé s příkazem, který export zopakuje); seznam zastaralých výstupů (vydané listy, exporty, analýzy, kopie dílů v sestavě); přepočítat vše = obnoví kopie dílů, stav vazeb, kolize, pohyb a listy a vypíše, co musí udělat člověk (nová revize listu, nový export); v sestavě založí list výkresu (Chytré kóty, výchozí A4) každému vyráběnému dílu, který výkres nemá – díl mimo záložku otevře z kopie v sestavě; předem vypíše plán (zpracované a vynechané; „plán“ = jen seznam); díly s výkresem nemění, normálie a nakupované díly vynechá, díl bez modelu (import) jen vypíše s ⚠ – kopie v sestavě pak obnoví sestava obnovit vše; GUI: Kusovník → Výrobní dokumentace (nejdřív seznam, pak Založit výkresy)	export records in the document (format, file, model revision r·…, time; after a model change ⚠ outdated with the command that repeats the export); list of outdated outputs (issued sheets, exports, analyses, part copies in the assembly); recompute all = refreshes part copies, mate status, collisions, motion and sheets and lists what a human must do (new sheet revision, new export); in an assembly creates a drawing sheet (Smart dimensions, default A4) for every manufactured part without a drawing – a part outside a tab is opened from the copy in the assembly; lists the plan first (processed and skipped; “plan” = list only); parts with a drawing are unchanged, standard and purchased parts are skipped, a part without a model (import) is only listed with ⚠ – the copies in the assembly are then refreshed by assembly refresh all; GUI: BOM → Production documentation (list first, then Create drawings)
+Značku drsnosti klikněte na obrys plochy nebo na odkaz – ne do volné plochy	Click the roughness symbol onto the face outline or a leader – not into empty space
+přichyceno ke geometrii (jeden bod)	snapped to geometry (one point)
+v detailu jde jen délková kóta (vodorovně / svisle / šikmo) – průměr, poloměr a úhel kótujte v pohledu {0}	only a linear dimension (horizontal / vertical / aligned) is possible in a detail – dimension diameter, radius and angle in view {0}

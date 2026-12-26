@@ -1,0 +1,3 @@
+nový díl TX4_MysRoh
+kvádr 60 40 20
+kontrola přesně

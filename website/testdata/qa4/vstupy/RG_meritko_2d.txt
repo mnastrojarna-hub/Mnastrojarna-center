@@ -1,0 +1,7 @@
+2d nový TX4_RG_Koty
+2d čára 0,0 100,0
+2d kótovací-styl nový Zkusebni z ISO-25 dimanno 1 dimtxt 2.5
+2d kótovací-styl měřítko-poznámek 1:50
+2d kóta-lineární 0,0 100,0 50,-8
+2d výpis e2
+2d stav

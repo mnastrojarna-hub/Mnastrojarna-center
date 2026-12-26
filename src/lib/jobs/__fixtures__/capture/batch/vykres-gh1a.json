@@ -1,0 +1,38 @@
+{
+  "drawingNumber": "X900-1234-Y832",
+  "revision": "",
+  "title": "drzak-pokusí",
+  "material": "PET100 (POLYPENCO)",
+  "dimensions": "80 × 40 × 12 mm",
+  "weightKg": 0.05,
+  "generalTolerance": "",
+  "tightestTolerance": "",
+  "surface": "",
+  "heatTreatment": "",
+  "surfaceTreatment": "",
+  "quantity": 1,
+  "customerName": "MUSTERMANN s.r.o.",
+  "drawingDate": "",
+  "sheet": "List 1/1",
+  "scale": "1:1",
+  "notes": "",
+  "summary": "Výkres X900-1234-Y832 — drzak-pokusí.",
+  "confidence": 0.55,
+  "needsClarification": [
+    "Razítko je špatně čitelné — číslo výkresu a revizi ověř.",
+    "Materiál na výkresu: S400 (japonská norma JIS) — potvrdit.",
+    "Tolerance nejsou čitelné."
+  ],
+  "drawingNumbers": [
+    "X900-1234-Y832"
+  ],
+  "materialGroup": "plasty",
+  "overallDims": [],
+  "shapeHint": "hranol",
+  "blankDimensions": "",
+  "heatStatus": "bez",
+  "heatSteps": [],
+  "surfaceStatus": "bez",
+  "surfaceSteps": [],
+  "drawingNotes": []
+}

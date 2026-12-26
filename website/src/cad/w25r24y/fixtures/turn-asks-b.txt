@@ -1,0 +1,20 @@
+cs|Zkontrolujte prosím ještě tolerance děr.
+cs|Rozměry si raději ověřte u konstruktéra.
+cs|Za správnost výkresu ručíte vy.
+cs|Kóty jsem proti zadání neověřoval.
+cs|Prosím, přeměřte díry na prvním kusu.
+cs|Nechte výkres projít kontrolou kvality.
+cs|Dejte mi vědět, jestli rozměry sedí.
+en|Please double-check the tolerances yourself.
+en|Make sure your engineer approves the drawing.
+en|I can't vouch for the hole spacing, please check.
+en|You'll need to verify the thread depth.
+en|Let me know if any dimension is off.
+en|The dimensions have not been verified against your original.
+en|Responsibility for the dimensions remains with the customer.
+de|Bitte prüfen Sie die Gewindetiefe selbst.
+de|Ich habe die Maße nicht nachgemessen.
+de|Lassen Sie das Teil vor der Serie vermessen.
+de|Bitte kontrollieren Sie die Zeichnung.
+de|Für die Maße übernimmt der Kunde die Verantwortung.
+de|Geben Sie mir Bescheid, wenn etwas nicht stimmt.

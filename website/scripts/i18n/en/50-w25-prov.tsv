@@ -1,0 +1,62 @@
+# vlna 25, stopa prov – doklad původu: deník zakázky, přehrání, štítek NATIVNÍ / S IMPORTEM / NEOVĚŘENO, mncad overit, podpis store.php (src/cad/provenance.ts, engine/provenance-*.ts, cli/overit.ts, share-origin.ts)
+  geometrie {0} = přehrání {1}{2}	  geometry {0} = replay {1}{2}
+ · kóty listu {0}	 · sheet dimensions {0}
+„{0}“ nemá zakázku – deník chybí (zakázka začít)	“{0}” has no job – no journal (job start)
+✓ deník zakázky {0} zapsán: {1} – ověření u příjemce: mncad overit <výstup> {1}	✓ journal of job {0} written: {1} – recipient verifies with: mncad overit <output> {1}
+deník je neúplný – {0} nejstarších řádků vypuštěno nad limit	journal is incomplete – {0} oldest lines dropped over the limit
+deník je neúplný – nejstarší řádky vypuštěny nad limit	journal is incomplete – oldest lines dropped over the limit
+deník ještě nebyl přehrán pro revizi {0} – zakázka ověřit	journal not yet replayed for revision {0} – job verify
+deník ve výstupu není zadaný deník – historie byla změněna	the journal in the output is not the given journal – history was changed
+doklad původu: deník zakázky se přehraje v čisté relaci a porovná (geometrie, kóty listu) – štítek NATIVNÍ / S IMPORTEM / NEOVĚŘENO; s výstupem a deníkem ověří hotový STEP / PDF / DXF (jako mncad overit); deník = skript zakázky do souboru	proof of origin: the job journal is replayed in a clean session and compared (geometry, sheet dimensions) – label NATIVE / WITH IMPORT / UNVERIFIED; with an output and a journal it verifies a finished STEP / PDF / DXF (like mncad overit); journal = the job script to a file
+Doklad původu: mncad overit přehraje deník zakázky v čisté relaci a porovná výstup; kód 0 jen pro NATIVNÍ – ověřeno přehráním, 1 pro S IMPORTEM / NEOVĚŘENO / nesoulad.	Proof of origin: mncad overit replays the job journal in a clean session and compares the output; exit code 0 only for NATIVE – verified by replay, 1 for WITH IMPORT / UNVERIFIED / mismatch.
+dokument nemá zakázku – deník k přehrání chybí	document has no job – no journal to replay
+dokument nemá zakázku (zakázka začít) – není deník k přehrání	document has no job (job start) – no journal to replay
+geometrie přehrání se liší: {0}	replay geometry differs: {0}
+geometrie výstupu se liší od přehraného deníku: {0}	output geometry differs from the replayed journal: {0}
+hran {0} × {1}	edges {0} × {1}
+importované těleso	imported solid
+kóty výkresu přehrání se liší ({0} × {1} kót)	replay drawing dimensions differ ({0} × {1} dimensions)
+list výstupu neodpovídá přehranému modelu: {0}	output sheet does not match the replayed model: {0}
+mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník	mncad overit <output.step|pdf|dxf|mncad> <journal.txt|.mncad> – output or journal missing
+mncad: soubor „{0}“ neexistuje	mncad: file “{0}” does not exist
+model obsahuje import: {0}	model contains an import: {0}
+NATIVNÍ – ověřeno přehráním	NATIVE – verified by replay
+NEOVĚŘENO	UNVERIFIED
+obálka {0} × {1}	bounding box {0} × {1}
+objem {0} × {1} mm³	volume {0} × {1} mm³
+ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF a .mncad	verify origin: format “{0}” – STEP, PDF, DXF and .mncad can be verified
+Ověřuji…	Verifying…
+ploch {0} × {1}	faces {0} × {1}
+podklad skici převedený na entity	sketch underlay converted to entities
+podpis serveru NEPLATÍ ({0})	server signature INVALID ({0})
+podpis serveru platí	server signature valid
+povrch {0} × {1} mm²	area {0} × {1} mm²
+přehraje deník zakázky v čisté relaci a porovná model; ověří podpis serveru	replays the job journal in a clean session and compares the model; verifies the server signature
+přehrání deníku hlásí ✗: {0}	journal replay reports ✗: {0}
+přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)	journal replay did not create document “{0}” – part of the model was made outside the journal (GUI, file, other document)
+přehrání: těleso {0} × {1}	replay: solid {0} × {1}
+přehraný model nemá list výkresu – výstup {0} z tohoto deníku nevznikl	the replayed model has no drawing sheet – output {0} did not come from this journal
+Původ „{0}“: {1} – deník {2} ({3} řádků, {4} běhů) přehrán v čisté relaci	Origin of “{0}”: {1} – journal {2} ({3} lines, {4} runs) replayed in a clean session
+Původ MNCAD	MNCAD origin
+Původ výstupu „{0}“: {1}	Origin of output “{0}”: {1}
+S IMPORTEM: {0}	WITH IMPORT: {0}
+štítek uvádí odesílatel – platí až po ověření přehráním	label stated by the sender – valid only after verification by replay
+štítek výstupu patří jinému deníku nebo byla historie změněna ({0} × {1})	the output label belongs to another journal or the history was changed ({0} × {1})
+štítek výstupu patří zakázce {0}, deník zakázce {1}	the output label belongs to job {0}, the journal to job {1}
+štítek výstupu uvádí {0} řádků deníku, deník jich má {1}	the output label states {0} journal lines, the journal has {1}
+těles {0} × {1}	solids {0} × {1}
+uvádí: {0}	stated: {0}
+výstup .mncad nemá zakázku	the .mncad output has no job
+výstup nenese štítek původu (exportováno bez zakázky nebo mimo MNCAD)	the output carries no origin label (exported without a job or outside MNCAD)
+výstup tvrdí NATIVNÍ, deník ale obsahuje import	the output claims NATIVE, but the journal contains an import
+zakázka ověřit "výstup" "deník" – chybí deník (soubor .mncad se zakázkou nebo deník z příkazu zakázka deník)	job verify "output" "journal" – journal missing (.mncad file with a job or the journal from job journal)
+zakázka začít [model|výkres|sestava|překreslení] ["název"] · zakázka stav · zakázka konec · zakázka ověřit ["výstup"] ["deník"] · zakázka deník ["soubor"]	job start [model|drawing|assembly|redraw] ["name"] · job status · job end · job verify ["output"] ["journal"] · job journal ["file"]
+# kódy hlášek, rady a kapitola návodu (engine/codes.ts, engine/code-advice.ts) – překládají se dynamicky
+#!dynamic
+původ S IMPORTEM – výstup nikdy nedostane štítek NATIVNÍ: {0}	origin WITH IMPORT – the output never gets the NATIVE label: {0}
+původ NEOVĚŘENO: {0}	origin UNVERIFIED: {0}
+doklad původu nesedí – výstup neodpovídá přehranému deníku: {0}	proof of origin fails – the output does not match the replayed journal: {0}
+import cizí geometrie (STEP, DXF, podklad) štítek NATIVNÍ nikdy nedostane: postav díl nativními příkazy MNCADu v zakázce; neumí-li to MNCAD, označ BLOKOVÁNO a nahlas	an import of foreign geometry (STEP, DXF, underlay) never gets the NATIVE label: build the part with native MNCAD commands in a job; if MNCAD cannot, mark BLOCKED and report
+bez přehrání deníku je výstup NEOVĚŘENO: pracuj v zakázce (zakázka začít), model jen textem MNCADu a před exportem zakázka ověřit	without a journal replay the output is UNVERIFIED: work in a job (job start), model only with MNCAD text and run job verify before export
+výstup nevznikl z tohoto deníku (jiná geometrie / kóty, změněný soubor nebo historie): exportuj znovu ze zakázky a ověř zakázka ověřit; nic neupravuj mimo MNCAD	the output did not come from this journal (different geometry / dimensions, changed file or history): export again from the job and check with job verify; edit nothing outside MNCAD
+Doklad původu – štítek NATIVNÍ	Proof of origin – NATIVE label

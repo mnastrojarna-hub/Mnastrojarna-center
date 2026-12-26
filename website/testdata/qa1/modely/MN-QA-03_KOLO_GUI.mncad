@@ -1,0 +1,56 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA-03 KOLO GUI",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "e8rhfab",
+   "name": "Ozubené kolo m2 z20",
+   "type": "ext",
+   "ext": "gear.helical",
+   "data": {
+    "m": 2,
+    "z": 20,
+    "b": 20,
+    "beta": 15,
+    "hand": "right",
+    "alpha": 20,
+    "x": 0,
+    "rack": "A",
+    "ha": 1,
+    "hf": 1.25,
+    "rho": 0.38,
+    "k": 0,
+    "ballD": 0,
+    "bore": 24,
+    "keyway": true,
+    "hubD": 34,
+    "hubL": 8,
+    "hubSide": "both",
+    "setScrew": "M3",
+    "holesN": 0,
+    "holesD": 0,
+    "holesPcd": 0,
+    "webT": 0,
+    "chamfer": 0.3,
+    "mateZ": 0,
+    "aw": 0,
+    "jn": 0,
+    "out": "wheel",
+    "mode": "new",
+    "position": [
+     -10,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "X"
+    },
+    "turn": 0
+   }
+  }
+ ],
+ "modelRev": "r·78acbe"
+}

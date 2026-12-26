@@ -1,0 +1,18 @@
+2d nový TX4_2D_Koty
+2d čára 0,0 100,0
+2d čára 0,0 0,50
+2d kružnice 40,20 10
+2d oblouk 5,0 10,5 15,0
+2d kóta e1 50,-15
+2d kóta-zarovnaná 0,0 30,40 -10,50
+2d kóta-úhlová e1 e2 30,15
+2d kóta-poloměr e3 50,35
+2d kóta-oblouku e4 15,20
+2d kóta-souřadnicová 50,20 50,60
+2d kóta-lineární 0,0 20,0 10,-30
+2d kóta-základnicová 80,0 100,0
+2d značka-středu e3
+2d výpis e3
+2d upravit-text e5 "<> H7"
+2d výpis e5
+2d stav

@@ -1,0 +1,21 @@
+nový díl TX4_Historie
+skica XY: kružnice 20
+vysunout 10
+proměnná t = 14
+upravit "Vysunutí 1" distance==t
+kontrola přesně
+konfigurace "Nizka" t=6
+konfigurace aktivní "Nizka"
+kontrola přesně
+konfigurace aktivní žádná
+skica "Skica 1"
+entita e1 průměr=24
+kontrola přesně
+přejmenovat "Vysunutí 1" na "VálecQA"
+potlačit "VálecQA"
+stav
+zapnout "VálecQA"
+konfigurace
+proměnné
+konfigurace smazat "Nizka"
+kontrola přesně

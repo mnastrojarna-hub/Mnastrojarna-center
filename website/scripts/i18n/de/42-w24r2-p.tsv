@@ -1,0 +1,30 @@
+# vlna 24, kolo 2, stopa p – forma, svařence, plech, pružiny
+✗ Kanály by díl celé minuly (osa {0} mm pod horní plochou, poloměr {1} mm) – nic nevyvrtáno. Zmenšete hloubku.	✗ Die Kanäle würden das Teil ganz verfehlen (Achse {0} mm unter der Oberseite, Radius {1} mm) – nichts gebohrt. Tiefe verringern.
+✗ Kanály by díl celé minuly (osa {0} mm pod spodní plochou, poloměr {1} mm) – nic nevyvrtáno. Kanály patří do desky formy: použijte Vložit do sestavy, nebo zvolte „V dílu – deska s dutinou“.	✗ Die Kanäle würden das Teil ganz verfehlen (Achse {0} mm unter der Unterseite, Radius {1} mm) – nichts gebohrt. Die Kanäle gehören in eine Formplatte: In Baugruppe einfügen verwenden oder „Im Teil – Platte mit Kavität“ wählen.
+0 = auto	0 = automatisch
+Body řady odkazem nelze vyřešit.	Die Reihenpunkte per Referenz lassen sich nicht auflösen.
+celé v dílu – vrtání do dílu je možné	ganz im Teil – Bohren ins Teil ist möglich
+Čelo dříku dosedá do spodní plochy dílu (proti směru otevírání), hlava je pod ním – délka dříku = zdvih vyhození + vedení v deskách.	Die Stiftstirn liegt an der Unterseite des Teils (gegen die Öffnungsrichtung), der Kopf darunter – Schaftlänge = Auswerferhub + Führung in den Platten.
+Délka dříku	Schaftlänge
+Dutina {0}×{1}×{2} se nevejde do desky A {3}×{4}×{5}.	Kavität {0}×{1}×{2} passt nicht in Platte A {3}×{4}×{5}.
+Dutina potřebuje tři kladné rozměry (Kapsa X, Kapsa Y, Hloubka) – zadejte je, nebo dutinu vypněte.	Die Kavität braucht drei positive Maße (Tasche X, Tasche Y, Tiefe) – eingeben oder Kavität ausschalten.
+Hloubka pod horní plochou	Tiefe unter Oberseite
+Max. rozteč	Max. Teilung
+mimo díl – do dílu nic nevyvrtají, patří do desky v sestavě	außerhalb des Teils – sie bohren nichts ins Teil, sie gehören in eine Platte der Baugruppe
+Náhled: kanály {0}…{1} mm, díl 0…{2} mm (od spodní plochy ve směru otevírání) – {3}	Vorschau: Kanäle {0}…{1} mm, Teil 0…{2} mm (ab Unterseite in Öffnungsrichtung) – {3}
+Ø vyhazovače	Auswerfer-Ø
+Pod výliskem (deska v sestavě)	Unter dem Formteil (Platte in Baugruppe)
+Poslední bod řady (klik v modelu)	Letzter Punkt der Reihe (Klick im Modell)
+prorazí plochu dílu – upravte hloubku nebo Ø	durchbrechen eine Teilfläche – Tiefe oder Ø anpassen
+První a poslední bod řady splývají – vyberte dva různé body.	Erster und letzter Punkt der Reihe fallen zusammen – zwei verschiedene Punkte wählen.
+První bod řady (klik v modelu)	Erster Punkt der Reihe (Klick im Modell)
+Přestavět tento rám (krok Zpět vrátí původní)	Diesen Rahmen neu aufbauen (Rückgängig stellt das Original wieder her)
+Rám přestavěn na {0}×{1} – krok Zpět vrátí původní.	Rahmen auf {0}×{1} neu aufgebaut – Rückgängig stellt das Original wieder her.
+Rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde.	Leisten ({0} mm) sind für die Breite {1} mm zu breit – das Auswerferpaket passt nicht dazwischen.
+s posledním bodem: body rovnoměrně od prvního k poslednímu (počet), osa a posun se nepoužijí	mit dem letzten Punkt: Punkte gleichmäßig vom ersten zum letzten (Anzahl), Achse und Versatz werden nicht verwendet
+Směr otevírání formy je nulový vektor – opravte ho; dokud není platný, akce se neprovedou.	Die Öffnungsrichtung der Form ist ein Nullvektor – korrigieren; solange sie ungültig ist, werden die Aktionen nicht ausgeführt.
+Sražení špiček {0} mm je moc velké – nejvýše {1} mm (45 % kratšího ramene). Zmenšete sražení, nebo prodlužte ramena.	Spitzenfase {0} mm ist zu groß – höchstens {1} mm (45 % des kürzeren Schenkels). Fase verkleinern oder Schenkel verlängern.
+Sražení špiček nesmí být záporné (0 = bez sražení).	Spitzenfase darf nicht negativ sein (0 = ohne Fase).
+Šířka a délka rámu musí být alespoň 100 mm.	Rahmenbreite und -länge müssen mindestens 100 mm betragen.
+V dílu – deska s dutinou	Im Teil – Platte mit Kavität
+Vytvořit nový rám v nové záložce	Neuen Rahmen in neuem Tab erstellen

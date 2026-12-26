@@ -1,0 +1,15 @@
+nová sestava TX4_Komponenty
+vložit "TX4_ASdeska" ukotvit jako "Patka"
+vložit "TX4_AScep" v 20 15 10 jako "Kolik"
+sestava komponenta "Kolik" barva #789abc číslo "QA-K" druh nakupovaný katalog "QA10" výrobce "QA"
+sestava pole "Kolik" 3 rozteč 20 směr X
+sestava zrcadlit "Kolik" YZ
+sestava komponenta "Kolik" posun 0 0 4
+sestava skrýt "Kolik"
+sestava zobrazit vše
+sestava podsestava "Kolik" "Patka" jako "Ulozeni"
+sestava
+sestava rozpustit "Ulozeni"
+sestava obnovit vše údaje
+kusovník strukturovaně
+kontrola sestava přesně

@@ -1,0 +1,109 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-30 PRECHODOVE_PLOCHY",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "7p2r7xd",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "xzerfvz",
+     "type": "line",
+     "a": [
+      0,
+      0
+     ],
+     "b": [
+      40,
+      0
+     ]
+    }
+   ],
+   "constraints": [
+    {
+     "id": "gy54eqx",
+     "type": "horizontal",
+     "refs": [
+      {
+       "e": "xzerfvz",
+       "k": "self"
+      }
+     ]
+    }
+   ],
+   "dims": []
+  },
+  {
+   "id": "hywmr59",
+   "name": "Plošné vysunutí 1",
+   "type": "ext",
+   "ext": "surf.extrude",
+   "data": {
+    "sketchId": "7p2r7xd",
+    "distance": 10,
+    "symmetric": false,
+    "reverse": false
+   }
+  },
+  {
+   "id": "tb4s4mo",
+   "name": "Odsazená plocha 1",
+   "type": "ext",
+   "ext": "surf.offset",
+   "data": {
+    "faces": [],
+    "distance": -30,
+    "keepOriginal": true
+   }
+  },
+  {
+   "id": "8j0jxmu",
+   "name": "Přechodová plocha (G1/G2) 1",
+   "type": "ext",
+   "ext": "surf.blend",
+   "data": {
+    "edges": [
+     3,
+     7
+    ],
+    "contA": "G1",
+    "contB": "G2",
+    "tensionA": 0.5,
+    "tensionB": 2,
+    "flip": false,
+    "sew": true,
+    "edgesSigs": {
+     "3": {
+      "t": "LINE",
+      "c": [
+       20,
+       0,
+       10
+      ],
+      "s": 40,
+      "n": 8
+     },
+     "7": {
+      "t": "LINE",
+      "c": [
+       20,
+       30,
+       10
+      ],
+      "s": 40,
+      "n": 8
+     }
+    }
+   }
+  }
+ ],
+ "modelRev": "r·f97b81"
+}

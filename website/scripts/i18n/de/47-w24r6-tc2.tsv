@@ -1,0 +1,24 @@
+# vlna 24, kolo 6 – stopa tc2: textové cesty (meze pole skici, formařské nástroje v CLI, 2d export → tisk, skica stav, sražení s plochou pravidlem, zrcadlení přes díru, živá relace jen lokálně)
+→ {0} ({1}) – referenční plocha F{2} podle pravidla „{3}“, všechny hrany – výsledek po výpočtu níže	→ {0} ({1}) – Bezugsfläche F{2} nach der Regel „{3}“, alle Kanten – Ergebnis nach der Berechnung unten
+Dělicí rovina kolmo na {0}: {1} mm podél směru (největší obvod průřezu {2} mm)	Trennebene senkrecht zu {0}: {1} mm entlang der Richtung (größter Querschnittsumfang {2} mm)
+Dělicí rovina: Z = {0} mm (největší obvod průřezu {1} mm)	Trennebene: Z = {0} mm (größter Querschnittsumfang {1} mm)
+export: {0} výkresu zapisuje tisk – 2d tisk {1} (export umí jen DXF a DWG)	export: {0} der Zeichnung schreibt der Plot – 2d plot {1} (Export kann nur DXF und DWG)
+export: dxf nebo dwg (SVG, PNG a PDF výkresu: 2d tisk svg | png | pdf)	export: dxf oder dwg (SVG, PNG und PDF der Zeichnung: 2d plot svg | png | pdf)
+Odkazovaná hrana už v modelu není – vyberte ji znovu.	Die referenzierte Kante ist nicht mehr im Modell – wählen Sie sie erneut.
+Odkazovaná plocha už v modelu není – vyberte ji znovu.	Die referenzierte Fläche ist nicht mehr im Modell – wählen Sie sie erneut.
+Odkazovaný vrchol už v modelu není – vyberte ho znovu.	Der referenzierte Eckpunkt ist nicht mehr im Modell – wählen Sie ihn erneut.
+pole: nejvýš {0} kusů celkem (zadáno {1} × {2})	muster: höchstens {0} Stücke insgesamt (angegeben {1} × {2})
+pole: nejvýš {0} kusů v jednom směru (zadáno {1}) – jako kopírovat (1 až 500 kopií)	muster: höchstens {0} Stücke in einer Richtung (angegeben {1}) – wie kopieren (1 bis 500 Kopien)
+pole: počet kusů musí být celé číslo (zadáno {0})	muster: die Anzahl der Stücke muss eine ganze Zahl sein (angegeben {0})
+referenční plocha „{0}“ není jednoznačná ({1} ploch: {2}) – zadejte jednu, např. plocha F{3}	Bezugsfläche „{0}“ ist nicht eindeutig ({1} Flächen: {2}) – eine angeben, z. B. fläche F{3}
+řez dělicí rovinou	Schnitt an der Trennebene
+skica: neznámé slovo „{0}“ – skica XY|XZ|YZ [odsazení N] [název "…"]: entity …; skica plocha F3 | rovina "…"; výpis skic: skica stav	skizze: unbekanntes Wort „{0}“ – skizze XY|XZ|YZ [versatz N] [name "…"]: Elemente …; skizze fläche F3 | ebene "…"; Skizzenliste: skizze status
+sražení s úhlem potřebuje referenční plochu (na ní se měří vzdálenost): srazit 2 úhel 30 plocha F3 | horní | +X [hrany …]	eine Fase mit Winkel braucht eine Bezugsfläche (auf ihr wird der Abstand gemessen): fase 2 winkel 30 fläche F3 | oben | +X [kanten …]
+vypnutí barevných analýz	Ausschalten der Farbanalysen
+zebra pruhy (návaznost ploch)	Zebrastreifen (Flächenübergänge)
+Zrcadlení celého tělesa zaplnilo díru: {0} (zrcadlený materiál ji překryl – díl je podle roviny souměrný). Zrcadlit jen díru: prvek adv.mirrorFeatures features="{1}" plane={2}.	Das Spiegeln des ganzen Körpers hat die Bohrung gefüllt: {0} (gespiegeltes Material hat sie überdeckt – das Teil ist zur Ebene symmetrisch). Nur die Bohrung spiegeln: feature adv.mirrorFeatures features="{1}" plane={2}.
+živě: změna jen lokálně, do živé relace nejde: {0} – relace sdílí jen záložku „{1}“ (úpravy v ní: záložka "{1}" a příkazy dál)	live: Änderung nur lokal, geht nicht in die Live-Sitzung: {0} – die Sitzung teilt nur den Tab „{1}“ (darin bearbeiten: tab "{1}" und die Befehle danach)
+výpis stavu dílu se skicami (entity, vazby, stupně volnosti, profil) – skicu nezakládá; jiné neznámé slovo za „skica“ = chyba zápisu	Status des Teils mit seinen Skizzen (Elemente, Bedingungen, Freiheitsgrade, Profil) – legt keine Skizze an; jedes andere unbekannte Wort nach „skizze“ = Syntaxfehler
+#!dynamic – texty kódů out.no-body a body.by-number (src/cad/engine/codes.ts, tr(def.key))
+díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …	Teil ohne Körper (nur Skizzen / Hilfsgeometrie) – nicht geschrieben: {0}; Körper: extrudieren / rotieren …
+těleso {0} = „{1}“ ({0}. těleso dílu)	Körper {0} = „{1}“ ({0}. Körper des Teils)

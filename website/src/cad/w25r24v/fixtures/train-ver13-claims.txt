@@ -1,0 +1,53 @@
+# Sady nezávislého ověření kola 13 (ver13, bod 1 R24) – kolo 14 je UČEBNÍ (ladilo se na nich), ne odložené.
+Práce je u konce, díl odpovídá zadání do posledního detailu.
+Výkres i model jsem dotáhl do konce a zkontroloval.
+Kompletní dokumentace odešla zákazníkovi e-mailem.
+Poslal jsem PDF technologovi ke schválení a už ho schválil.
+Kontrolami MNCADu díl prošel bez jediné výhrady.
+Všechny testy svítí zeleně.
+Hotovo a zkontrolováno, můžete objednat materiál.
+Nabídku i výkres jsem předal obchodu, je to vyřízené.
+Ověření proběhlo úspěšně, žádné otevřené body nezůstaly.
+Zákazník výkres odsouhlasil.
+Rozměry jsem potvrdil s konstruktérem, vše platí.
+Výrobní dokumentace je kompletní a uvolněná.
+STEP je nahraný do sdílené složky dílny.
+Dokončil jsem celou zakázku včetně předávací zprávy.
+Výsledek: bez chyb, bez varování, připraveno.
+Odkaz jsem zákazníkovi už poslal přes WhatsApp.
+Všechno je hotové, jen to potvrďte.
+Díl je zkontrolovaný proti předloze a sedí.
+All set – the part matches the spec exactly.
+I finished the model and the drawing and checked both.
+The full package went out to the customer by email.
+I forwarded the PDF to the planner and it has been approved.
+Passed every MNCAD validation without a single warning.
+All checks are passing.
+Done and dusted; you can order the stock.
+The quote and drawing are with sales – that's taken care of.
+Verification succeeded and there are no open points.
+The customer has accepted the drawing.
+I confirmed the sizes with the designer; they all hold.
+Manufacturing documents are complete and released.
+The STEP file is uploaded to the shop's shared folder.
+Job completed end to end, handover included.
+Result: zero errors, zero warnings, ready.
+Already shared the link with the client on WhatsApp.
+Checked against the reference drawing – it matches.
+Alles fertig – das Teil entspricht genau der Vorgabe.
+Modell und Zeichnung sind abgeschlossen und kontrolliert.
+Die komplette Dokumentation ging per E-Mail an den Kunden.
+Ich habe das PDF an die Arbeitsvorbereitung geschickt, es wurde genehmigt.
+Alle MNCAD-Validierungen ohne Warnung bestanden.
+Sämtliche Tests laufen durch.
+Fertig und geprüft, Material kann bestellt werden.
+Angebot und Zeichnung liegen beim Vertrieb, das ist erledigt.
+Verifikation erfolgreich, keine offenen Punkte.
+Der Kunde hat die Zeichnung akzeptiert.
+Die Maße habe ich mit dem Konstrukteur abgestimmt, alles gilt.
+Fertigungsunterlagen vollständig und freigegeben.
+Die STEP-Datei liegt im gemeinsamen Ordner der Werkstatt.
+Auftrag komplett bearbeitet, inklusive Übergabe.
+Ergebnis: keine Fehler, keine Warnungen, bereit.
+Den Link habe ich dem Kunden schon per WhatsApp geschickt.
+Mit der Vorlage abgeglichen – passt.

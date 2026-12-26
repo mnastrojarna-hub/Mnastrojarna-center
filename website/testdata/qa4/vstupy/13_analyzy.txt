@@ -1,0 +1,26 @@
+nový díl TX4_Analyzy
+kvádr 60 40 15
+díra 10 skrz v 20 20
+zobraz drátový
+zobraz přizpůsobit
+řez X 25 obráceně
+řez vyp
+barva plochy F3 F5 #e03930
+vyber F3 E2 V5
+vyber
+vyber nic
+analýza návaznosti E3 E5
+analýza hřebenu E3
+analýza úkosů směr +Z min 1
+analýza tloušťky limit 2
+analýza křivosti
+analýza zebra
+analýza vyp
+kontrola přesně
+nový díl TX4_Forma
+kvádr 100 80 40
+dělicí rovina směr +Z
+vyhazovače Ø 6 rozteč 40 díry
+chlazení Ø8 hloubka 15 větve 2 přesah 10 díl
+smrštění 0,5
+kontrola přesně

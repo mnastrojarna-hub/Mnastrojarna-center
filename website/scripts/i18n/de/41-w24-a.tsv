@@ -1,0 +1,15 @@
+… nebo základní / pomocná rovina	… oder Basis- / Hilfsebene
+{0} rotace {1}° je mimo rozsah 0–360° – pro opačný směr použijte volbu Směr nebo jinou osu.	{0} der Rotation {1}° liegt außerhalb 0–360° – für die Gegenrichtung die Option Richtung oder eine andere Achse verwenden.
+⚠ na {0} odkazovaly: {1} – dosazena poslední hodnota {2}	⚠ {1} verwiesen auf {0} – der letzte Wert {2} wurde eingesetzt
+Cyklický odkaz: rovina „{0}“ nesmí odkazovat na sebe ani na pozdější prvek „{1}“ – zvolte prvek výše ve stromu.	Zyklischer Bezug: Ebene „{0}“ darf nicht auf sich selbst oder das spätere Feature „{1}“ verweisen – wählen Sie ein Feature weiter oben im Baum.
+export {0} odmítnut – model má nevyřešené parametry: {1}. Opravte vazby v panelu Proměnné.	Export {0} abgelehnt – das Modell hat ungelöste Parameter: {1}. Korrigieren Sie die Bindungen im Bereich Variablen.
+Hodnota {0} je mimo rozsah – musí být alespoň {1}.	Wert {0} liegt außerhalb des Bereichs – er muss mindestens {1} sein.
+Hodnota {0} je mimo rozsah – smí být nejvýše {1}.	Wert {0} liegt außerhalb des Bereichs – er darf höchstens {1} sein.
+Hrany jsou mimoběžné (vzdálenost {0} mm) – neleží v jedné rovině, rovinu nelze určit.	Die Kanten sind windschief (Abstand {0} mm) – sie liegen nicht in einer Ebene, die Ebene ist nicht bestimmbar.
+Proměnná „{0}“ už existuje.	Variable „{0}“ existiert bereits.
+Proměnnou „{0}“ používá: {1}. Smazat ji a do těchto míst dosadit její poslední hodnotu {2}?	Variable „{0}“ wird verwendet von: {1}. Löschen und dort ihren letzten Wert {2} einsetzen?
+Rovina {0}	Ebene {0}
+Vyberte alespoň jeden prvek – bez výběru se zrcadlení neprovede.	Wählen Sie mindestens ein Feature – ohne Auswahl wird nicht gespiegelt.
+Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.	Die gewählte Entität gehört zum Körper „{0}“ – ein Bezug kann nur vom aktiven Körper „{1}“ genommen werden. Aktiven Körper wechseln, Körper vereinigen oder Koordinaten / Ursprung verwenden.
+Základní nebo pomocná rovina	Basis- oder Hilfsebene
+Zrcadlení „Vybrané prvky“: nevybrán žádný prvek – zaškrtněte prvky k zrcadlení, nebo zvolte Celé těleso.	Spiegeln „Gewählte Features“: kein Feature gewählt – Features zum Spiegeln ankreuzen oder Ganzer Körper wählen.

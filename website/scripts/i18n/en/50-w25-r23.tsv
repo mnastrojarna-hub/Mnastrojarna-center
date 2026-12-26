@@ -1,0 +1,116 @@
+# vlna 25, stopa r23 – přesnost a předání R23 / R24, A11 (cad/dim-source.ts, cad/handover-parse.ts, engine/ops/handover.ts)
+  oprava {0} ({1} ≠ {2}): {3} – uprav prvek ve stromu, nekresli znovu; pak {4} "{5}"	  fix {0} ({1} ≠ {2}): {3} – edit the feature in the tree, do not redraw; then {4} "{5}"
+  oprava {0} ({1} ≠ {2}): {3}; pak {4} "{5}"	  fix {0} ({1} ≠ {2}): {3}; then {4} "{5}"
+ – na výkresu chybí „?“	 – the “?” is missing on the drawing
+ · K POTVRZENÍ (odhad)	 · TO BE CONFIRMED (estimate)
+ · K POTVRZENÍ (zákazník)	 · TO BE CONFIRMED (customer)
+ · NEZDŮVODNĚNÁ	 · UNJUSTIFIED
+ · ZMĚNA	 · CHANGE
+? = rozměr nedodán, nutno potvrdit · Kóty k potvrzení zákazníkem ({0}): {1}	? = dimension not supplied, must be confirmed · Dimensions to be confirmed by the customer ({0}): {1}
+{0} „{1}“ – krok 1/3 hotov: předloha načtena, soupis {2} položek (kót {3}).	{0} “{1}” – step 1/3 done: reference loaded, inventory of {2} items ({3} dimensions).
+{0} na listu „{1}“ není kóta ani popis – id kót vypíše výkres stav (a1…a{2})	{0} on sheet “{1}” is not a dimension or callout – drawing status lists the ids (a1…a{2})
+{0}: chybí kdo a kdy hodnotu zadal (v uvozovkách) – {1}	{0}: who entered the value and when is missing (in quotes) – {1}
+{0}: chybí výpočet (v uvozovkách, např. "z P3 − P5") – {1}	{0}: the calculation is missing (in quotes, e.g. "from P3 − P5") – {1}
+{0}: chybí zdroj – {1}	{0}: the source is missing – {1}
+{0}: nevyužitá slova – {1}	{0}: unused words – {1}
+{0}: nevyužitá slova „{1}“	{0}: unused words “{1}”
+{0}: neznámý zdroj „{1}“ – {2}	{0}: unknown source “{1}” – {2}
+{0}: předlohu „{1}“ se nepodařilo načíst – připojte soubor (konzole → Připojit soubor…, CLI --files) a zopakujte {0} "{1}"	{0}: the reference “{1}” could not be loaded – attach the file (console → Attach file…, CLI --files) and repeat {0} "{1}"
+{0}: záměrná změna potřebuje "stará→nová, důvod, kdo" – {1}	{0}: an intentional change needs "old→new, reason, who" – {1}
+✓ {0} {1} – odhad se souhlasem „{2}“; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ, nikdy HOTOVO (R23)	✓ {0} {1} – estimate with consent “{2}”; marked “?” on the drawing and in the table of dimensions to be confirmed – drawing TO BE CONFIRMED, never DONE (R23)
+✓ {0} {1} – rozměr dodá zákazník; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ (R23)	✓ {0} {1} – the customer supplies the dimension; marked “?” on the drawing and in the table of dimensions to be confirmed – drawing TO BE CONFIRMED (R23)
+✓ {0} {1} – ZÁMĚRNÁ ZMĚNA {2} → {3} ({4})	✓ {0} {1} – INTENTIONAL CHANGE {2} → {3} ({4})
+✓ {0} {1} – zdroj: {2} ({3})	✓ {0} {1} – source: {2} ({3})
+✓ {0} {1}: zapsaný zdroj zrušen – zdroj se určí z předlohy / modelu (kóty zdroje)	✓ {0} {1}: recorded source cleared – the source is taken from the reference / model (dims sources)
+✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}	✓ drawing from model: sheet “{0}” – views, {1}axes, Smart dimensions from the model geometry, general tolerances ISO 2768-mK; linked to model revision {2}
+1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}	1) model = drawing: {0} of {1} dimensions from the model (overwritten dimension text = UNJUSTIFIED, R13); solid validity {2}
+2) výkres = originál (R12): SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3}{4}	2) drawing = original (R12): MATCH {0} · MISMATCH {1} · MISSING {2} · ILLEGIBLE {3}{4}
+2) výkres = originál: bez předlohy – originálem je model (kóty asociativní)	2) drawing = original: no reference – the model is the original (associative dimensions)
+3) model = originál: {0}	3) model = original: {0}
+a další {0}	and {0} more
+BLOKOVÁNO	BLOCKED
+Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MNCADu (R24).	Next step: justify the dimensions the reference does not have (dims sources), then deliver – the MNCAD protocol delivers the result (R24).
+Další krok: vymodeluj díl nativními prvky MNCADu podle kót soupisu: {0}	Next step: model the part with native MNCAD features from the inventory dimensions: {0}
+dodá zákazník	supplied by customer
+dokument nemá výkres – kóty mají zdroj až na listu (výkres z modelu, překreslit "předloha")	the document has no drawing – dimensions get a source on a sheet (drawing from model, redraw "reference")
+doplní zákazník	customer supplies
+HOTOVO	DONE
+K POTVRZENÍ	TO BE CONFIRMED
+K POTVRZENÍ (R23): {0} kót s „?“ (odhad / dodá zákazník) – výkres není HOTOVO, dokud je zákazník nepotvrdí: {1}	TO BE CONFIRMED (R23): {0} dimensions with “?” (estimate / supplied by customer) – the drawing is not DONE until the customer confirms them: {1}
+kontrola kót modelu proti předloze hotova (viz výše)	model dimensions checked against the reference (see above)
+kontrolní výkres a protokol 1 : 1 hotovy (viz výše)	control drawing and 1 : 1 protocol done (see above)
+kóta k potvrzení bez „?“ na výkresu – kóta {0} odhad / doplní zákazník ji označí znovu	dimension to be confirmed without “?” on the drawing – dim {0} estimate / customer marks it again
+Kóty mimo SHODA ({0}):	Dimensions not MATCH ({0}):
+kóty zdroje	dims sources
+list „{0}“: VAZBA NA MODEL ODPOJENA – list je z revize {1}, model je {2}; výkres přepočítat	sheet “{0}”: LINK TO MODEL DETACHED – the sheet is from revision {1}, the model is {2}; drawing recompute
+materiál a název dílu podle předlohy (materiál …, výkres razítko název="…"), kusovník se přepočítá	material and part name as in the reference (material …, drawing title block name="…"), the BOM is recomputed
+Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení.	Do not hand over: fix the open items in MNCAD (edit the feature in the tree, drawing recompute, dim aN …), then deliver again; report what MNCAD cannot do (mncad report) and state the report ID.
+neprokázáno – viz 2)	not proven – see 2)
+NESHODA s originálem {0}	MISMATCH with the original {0}
+NEZDŮVODNĚNÁ	UNJUSTIFIED
+NEZDŮVODNĚNÉ kóty {0} (kóty zdroje)	UNJUSTIFIED dimensions {0} (dims sources)
+odhad	estimate
+ODHAD {0}, CHYBÍ {1}	ESTIMATE {0}, MISSING {1}
+odhad ±{0}	estimate ±{0}
+odvozeno	derived
+originál	original
+Otevřené body ({0}):	Open items ({0}):
+Pak znovu: {0} "{1}" – MNCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.	Then again: {0} "{1}" – MNCAD places the same dimensions at the same places and compares them one by one.
+platnost tělesa {0}	solid validity {0}
+plyne z 1)	follows from 1)
+plyne z 1) a 2)	follows from 1) and 2)
+Po změně modelu (upravit "prvek" …): výkres přepočítat – kóty, pohledy i PDF dostanou nové hodnoty; list ze starší revize je VAZBA NA MODEL ODPOJENA (předat ho nevydá). Funkční rozměry: funkční … a výkres tolerance aN H7.	After a model change (edit "feature" …): drawing recompute – dimensions, views and the PDF get the new values; a sheet from an older revision is LINK TO MODEL DETACHED (deliver will not release it). Functional sizes: functional … and drawing tolerance aN H7.
+PROTOKOL PŘEDÁNÍ (R24){0} – stav {1}	HANDOVER PROTOCOL (R24){0} – state {1}
+protokol předlohy chybí	the reference protocol is missing
+předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗	delivering the result by protocol (R24): model = drawing = original dimension by dimension, summary MATCH / MISMATCH / MISSING / ILLEGIBLE / ESTIMATE / CHANGE / UNJUSTIFIED, origin and state DONE / TO BE CONFIRMED / BLOCKED; a message asking for a check (“please check it”) or claiming without a green protocol = ✗
+předat: zpráva patří do uvozovek – předat "odkaz, stav, souhrn protokolu"	deliver: the message goes in quotes – deliver "link, state, protocol summary"
+Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.	Hand over only: the link, state DONE and this summary – add nothing.
+Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.	Hand over: the link, state TO BE CONFIRMED, this summary and the list of dimensions to be confirmed by the customer – never “done”.
+předloha tento rozměr nemá – zeptej se uživatele (R23): kóta {0} odhad "souhlas: …" | doplní zákazník | zadal uživatel "…" | odvozeno "…"	the reference does not have this dimension – ask the user (R23): dim {0} estimate "consent: …" | customer | user "…" | derived "…"
+překreslení / model podle výkresu zákazníka jedním příkazem (R12, R24): zakázka, předloha, soupis s ID P1…; po vymodelování kontrolní výkres a protokol 1 : 1 kótu po kótě s rozdílem proti minulému protokolu a radou opravy přes strom (upravit "prvek" …); nic se nekreslí znovu	redraw / model from a customer drawing in one command (R12, R24): job, reference, inventory with IDs P1…; after modelling a control drawing and a 1 : 1 protocol dimension by dimension with the difference to the previous protocol and a fix via the tree (edit "feature" …); nothing is redrawn
+překreslit: chybí soubor předlohy v uvozovkách – překreslit "předloha.dxf"	redraw: the reference file in quotes is missing – redraw "reference.dxf"
+přepsaný text kóty (R13) – hodnota není z modelu	overwritten dimension text (R13) – the value is not from the model
+Původ: {0}	Origin: {0}
+R23: kóta k potvrzení bez otazníku na listu „{0}“: {1} – kóta aN odhad / doplní zákazník ji označí znovu	R23: dimension to be confirmed without a question mark on sheet “{0}”: {1} – dim aN estimate / customer marks it again
+Rozměr, který předloha nemá: zeptej se uživatele (R23) – odhad jen se souhlasem (kóta aN odhad "souhlas: kdo, kdy"), nebo kóta aN doplní zákazník; nikdy skrytý odhad.	A dimension the reference does not have: ask the user (R23) – an estimate only with consent (dim aN estimate "consent: who, when"), or dim aN customer; never a hidden estimate.
+řez, 	section, 
+soubor výkresu přečtený zpět neodpovídá listu (R19)	the drawing file read back does not match the sheet (R19)
+Souhrn: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}	Summary: MATCH {0} · MISMATCH {1} · MISSING {2} · ILLEGIBLE {3} · ESTIMATE {4} · CHANGE {5} · UNJUSTIFIED {6}
+údaj převezmi z předlohy na výrobní list	take the entry from the reference to the production sheet
+upravit "prvek" parametr=hodnota	edit "feature" parameter=value
+viz protokol výše	see the protocol above
+výkres razítko … ="{0}" (pole razítka podle předlohy)	drawing title block … ="{0}" (title block field as in the reference)
+výkres z modelu: jen díl – sestava má vlastní list (výkres A3 …, výkres kusovník ano)	drawing from model: parts only – an assembly has its own sheet (drawing A3 …, drawing bom yes)
+výkres z modelu: krok „{0}“ selhal – oprav model nebo zadání podle hlášky výše	drawing from model: step “{0}” failed – fix the model or the input according to the message above
+výkres z modelu: model je prázdný – nejdřív vymodelujte díl	drawing from model: the model is empty – model the part first
+výkres z modelu: neznámé slovo „{0}“ – výkres z modelu [A4|A3|A2|A1|A0] [řez ano|ne]	drawing from model: unknown word “{0}” – drawing from model [A4|A3|A2|A1|A0] [section yes|no]
+výkres z modelu: nový výrobní výkres se nepodařilo založit	drawing from model: the new production drawing could not be created
+vymodelovat podle: chybí soubor předlohy v uvozovkách – vymodelovat podle "předloha.dxf"	model from: the reference file in quotes is missing – model from "reference.dxf"
+výrobní list z modelu (A11): pohledy, řez rotačního dílu, osy, Chytré kóty z geometrie s obecnými tolerancemi ISO 2768-mK a vazba na revizi modelu; po změně modelu výkres přepočítat přenese nové Ø a počty do pohledů, kót i PDF, list ze starší revize je VAZBA NA MODEL ODPOJENA	production sheet from the model (A11): views, section of a turned part, axes, Smart dimensions from the geometry with general tolerances ISO 2768-mK and a link to the model revision; after a model change drawing recompute carries the new Ø and counts into views, dimensions and the PDF, a sheet from an older revision is LINK TO MODEL DETACHED
+Výrobní výkres	Production drawing
+zadal uživatel	entered by user
+záměrná změna	intentional change
+zdroj každé kóty (R23): originál (položka předlohy), model, odvozeno, zadal uživatel, odhad, doplní zákazník, záměrná změna; kóta bez zdroje = NEZDŮVODNĚNÁ. Odhad jen se zapsaným souhlasem a s „?“ na výkresu, v tabulce kót k potvrzení, v PDF i v hlavičce STEP – stav K POTVRZENÍ, nikdy HOTOVO	the source of every dimension (R23): original (reference item), model, derived, entered by user, estimate, supplied by customer, intentional change; a dimension without a source = UNJUSTIFIED. An estimate only with recorded consent and with “?” on the drawing, in the table of dimensions to be confirmed, in the PDF and in the STEP header – state TO BE CONFIRMED, never DONE
+Zdroje kót ({0}): originál {1} · model {2} · odvozeno {3} · zadal uživatel {4} · odhad {5} · doplní zákazník {6} · záměrná změna {7} · NEZDŮVODNĚNÉ {8}	Dimension sources ({0}): original {1} · model {2} · derived {3} · entered by user {4} · estimate {5} · supplied by customer {6} · intentional change {7} · UNJUSTIFIED {8}
+Změna proti minulému protokolu ({0}): {1}	Change against the previous protocol ({0}): {1}
+Změna proti minulému protokolu: žádná	Change against the previous protocol: none
+#!dynamic – texty kódů dim.* / handover.* (engine/codes.ts, tr(def.key)), rady ke kódům (engine/code-advice.ts, tr(rada)) a název kapitoly návodu
+kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)	dim {0} ({1}): estimate without recorded user consent – MNCAD does not accept it; the dimension stays MISSING and the job BLOCKED, ask the user (R23)
+kóta {0}: záměrná změna na {1}, ale model měří {2} – nejdřív uprav prvek ve stromu ({3}), pak zapiš změnu	dim {0}: intentional change to {1}, but the model measures {2} – first edit the feature in the tree ({3}), then record the change
+kóta {0} je NEZDŮVODNĚNÁ: {1}	dim {0} is UNJUSTIFIED: {1}
+předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MNCAD („{0}“); předávej jen protokol (R24)	deliver refused – the message asks the user for a check that MNCAD does (“{0}”); hand over only the protocol (R24)
+předat odmítnuto – zpráva tvrdí „{0}“, ale protokol předání je {1}; tvrď jen to, co protokol dokládá (R24)	deliver refused – the message claims “{0}”, but the handover protocol is {1}; claim only what the protocol proves (R24)
+předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník	handover TO BE CONFIRMED (R23): {0} – the drawing is never DONE until the customer confirms the dimensions with “?”
+předání BLOKOVÁNO – otevřené body ({0}): {1}	handover BLOCKED – open items ({0}): {1}
+předání HOTOVO – protokol zelený: {0}	handover DONE – protocol green: {0}
+zeptej se uživatele: odhad z měřítka, rozměr dodá zákazník, nebo hodnotu zadá; zapiš kóta aN odhad "souhlas: kdo, kdy" nebo kóta aN doplní zákazník	ask the user: estimate from the scale, the customer supplies the dimension, or the user enters the value; write dim aN estimate "consent: who, when" or dim aN customer
+záměrná změna platí až po úpravě modelu: upravit "prvek" parametr=nová hodnota, výkres přepočítat, pak kóta aN změna "stará→nová, důvod, kdo"	an intentional change applies only after the model is edited: edit "feature" parameter=new value, drawing recompute, then dim aN change "old→new, reason, who"
+kóta bez zdroje: patří do předlohy, nebo ji zdůvodni po dotazu uživatele (kóta aN odhad "souhlas: …" | doplní zákazník | zadal uživatel "…" | odvozeno "…"); přepsaný text kóty smaž (výkres upravit aN text="")	a dimension without a source: it belongs to the reference, or justify it after asking the user (dim aN estimate "consent: …" | customer | user "…" | derived "…"); delete an overwritten dimension text (drawing edit aN text="")
+list je ze starší revize modelu: výkres přepočítat (kóty, pohledy i PDF se obnoví z modelu), pak předat znovu	the sheet is from an older model revision: drawing recompute (dimensions, views and the PDF are renewed from the model), then deliver again
+nežádej uživatele o kontrolu, kterou dělá MNCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu	do not ask the user for a check that MNCAD does: deliver without a message, or a message with only the link, state and protocol summary
+netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů	do not claim done / matches / verified without a green protocol: fix the open items (edit the feature in the tree) and deliver again, or hand over the state and the list of items
+kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo	dimensions with “?” must be confirmed by the customer: hand over the state TO BE CONFIRMED and the list of dimensions to confirm, never done
+oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)	fix the open items in MNCAD (edit the feature in the tree, drawing recompute, dim aN …) and deliver again; report what MNCAD cannot do (mncad report)
+Přesnost a předání – překreslit, vymodelovat podle, výkres z modelu, kóta aN …, předat (R23, R24)	Accuracy and handover – redraw, model from, drawing from model, dim aN …, deliver (R23, R24)
+Přesnost a předání	Accuracy and handover
+výkres nevydán: {0}	drawing not released: {0}

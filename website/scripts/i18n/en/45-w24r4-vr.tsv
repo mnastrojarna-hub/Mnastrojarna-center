@@ -1,0 +1,40 @@
+# vlna 24 kolo 4 – stopa vr: pravidla výkresu R8 (závit, drážka, anuloid), R9–R11 (tolerance), R13, R22 (tabulka ozubení, stupeň přesnosti)
+ – kóta šířky na listu není	 – no width dimension on the sheet
+ – nejbližší {0}: výkres tolerance {1} {0}	 – nearest {0}: drawing tolerance {1} {0}
+{0} {1}: {2} není přednostní uložení ISO 286 (R10: díry {3}; hřídele {4}){5}	{0} {1}: {2} is not a preferred ISO 286 fit (R10: holes {3}; shafts {4}){5}
+{0} {1}: pole {2} je pole {3}, kóta je {4} (R10 – záměna díra / hřídel: díra velké písmeno H7, hřídel malé h6) – opravte: výkres tolerance {0} {5}	{0} {1}: class {2} is a {3} class, the dimension is a {4} (R10 – hole / shaft swapped: hole capital letter H7, shaft lower case h6) – fix it: drawing tolerance {0} {5}
+čep Ø{0} s drážkou pro pero ({1})	shaft Ø{0} with a keyway ({1})
+délka drážky {0} – {1}	slot length {0} – {1}
+délka závitu {0} – {1}	thread length {0} – {1}
+díl s ozubením bez tabulky ozubení (R22a): {0} – profil zubu určuje jen tabulka; zapněte ji: výkres tabulka ozubení ano	toothed part without a gear table (R22a): {0} – only the table defines the tooth profile; turn it on: drawing gear table yes
+díra Ø{0} s drážkou pro pero ({1})	hole Ø{0} with a keyway ({1})
+díry	holes
+dolní mezní rozměr {0} mm není kladný – tolerance je větší než rozměr	the lower limit {0} mm is not positive – the tolerance is larger than the size
+funkční prvky drážky pro pero bez tolerance (R9c): {0} – čep / díru s perem lícujte (výkres tolerance Ø… k6 / H7), šířku drážky kótujte s polem P9 / N9 (hřídel) nebo JS9 / P9 (náboj): výkres kóta … a výkres tolerance aN P9	functional keyway features without a tolerance (R9c): {0} – fit the shaft / hole with the key (drawing tolerance Ø… k6 / H7), dimension the keyway width with class P9 / N9 (shaft) or JS9 / P9 (hub): drawing dimension … and drawing tolerance aN P9
+horní úchylka {0} musí být větší než dolní {1}	the upper deviation {0} must be greater than the lower {1}
+hřídel (vnější průměr)	shaft (outer diameter)
+hřídele	shafts
+mezní rozměry {0}/{1}: horní musí být větší než dolní a dolní kladný	limits {0}/{1}: the upper must be greater than the lower and the lower positive
+navržená kóta by byla duplicitní (stejný rozměr v pohledu už je) – kontrola ji k položce nepřiřadila; zadejte kótu ručně	the proposed dimension would be a duplicate (the same size is already in the view) – the check did not assign it to the item; enter the dimension manually
+neplatná tolerance kóty (R9b, R10): {0} – zadejte ji znovu: výkres tolerance <kóta> H7 / ±0,1 / úchylky +0,1 -0,05 / mezní 20,1 19,95	invalid dimension tolerance (R9b, R10): {0} – enter it again: drawing tolerance <dimension> H7 / ±0.1 / deviations +0.1 -0.05 / limits 20.1 19.95
+neplatná toleranční třída závitu ISO 965 (R11): {0} – vnitřní 4H…8H / 5G…7G, vnější 4h…8h / 4g…8g / 6e / 6f (výchozí 6H / 6g): výkres tolerance <kóta> 6H	invalid ISO 965 thread tolerance class (R11): {0} – internal 4H…8H / 5G…7G, external 4h…8h / 4g…8g / 6e / 6f (default 6H / 6g): drawing tolerance <dimension> 6H
+obecná tolerance ±{0} mm není věrohodná (nejhrubší ISO 2768-1 je ±{1} mm)	general tolerance ±{0} mm is not plausible (the coarsest ISO 2768-1 is ±{1} mm)
+obecná tolerance úhlů chybí (výkres razítko úhly="±0°30′")	the general angular tolerance is missing (drawing titleblock angles="±0°30′")
+pásmo {0} mm je širší než IT18 i čtvrtina rozměru {1} mm – zjevně nesmyslná tolerance	the band {0} mm is wider than IT18 and a quarter of the size {1} mm – clearly a nonsensical tolerance
+pole {0} není pro rozměr {1} mm v ISO 286 definováno	class {0} is not defined in ISO 286 for the size {1} mm
+poloha drážky R{0} – {1} {2}	groove position R{0} – {1} {2}
+poloměr anuloidu (toroidní drážka, zaoblení rotační hrany) se kótuje v pohledu kolmém na osu, kde je obrys průřezu oblouk – na listu takový pohled není; přidejte ho, nebo kótujte ručně: výkres kóta poloměr pohled <pohled> střed x y r R	a torus radius (toroidal groove, round of a revolved edge) is dimensioned in a view perpendicular to the axis, where the section outline is an arc – the sheet has no such view; add one or dimension it manually: drawing dim radius view <view> center x y r R
+ručně přepsaná hodnota kóty (R13 – hodnota není z modelu): {0} – vraťte hodnotu z modelu (výkres upravit <kóta> text="" přípona="")	manually overwritten dimension value (R13 – the value is not from the model): {0} – restore the model value (drawing edit <dimension> text="" suffix="")
+souměrná úchylka ±{0} musí být kladná	the symmetric deviation ±{0} must be positive
+Stupeň přesnosti	Accuracy grade
+Stupeň přesnosti (ISO 1328-1)	Accuracy grade (ISO 1328-1)
+stupeň přesnosti ozubení ISO 1328-1 (1 nejpřesnější … 11); výkres ho uvádí v tabulce ozubení	gear accuracy grade ISO 1328-1 (1 most accurate … 11); the drawing lists it in the gear table
+šířka drážky pro pero {0} ({1})	keyway width {0} ({1})
+tolerance „{0}“ ke kótě {1} mm nedává smysl: {2}	tolerance “{0}” for the dimension {1} mm makes no sense: {2}
+zapečená kóta polohu neurčuje (kótovat chytře)	a baked-in dimension does not define the position (dimension smart)
+Horní úchylka W (E_ws)	Upper deviation of W (E_ws)
+Dolní úchylka W (E_wi)	Lower deviation of W (E_wi)
+horní úchylka rozměru přes zuby W v mm (z horní úchylky tloušťky zubu, obvykle záporná); 0 a 0 = úchylky se neuvádějí	upper deviation of the span measurement W in mm (from the upper tooth thickness deviation, usually negative); 0 and 0 = no deviations listed
+dolní úchylka rozměru přes zuby W v mm (menší než horní)	lower deviation of the span measurement W in mm (smaller than the upper)
+Úchylky rozměru W: horní {0} mm musí být větší než dolní {1} mm.	Deviations of W: the upper {0} mm must be greater than the lower {1} mm.
+Úchylky rozměru přes zuby	Span measurement deviations

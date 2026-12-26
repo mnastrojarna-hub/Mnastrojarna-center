@@ -1,0 +1,43 @@
+# vlna 25 a15b – R8 kruhová pole, R16 oblouky volného tvaru, ⚠ přerušení přes osu díry, výkres qr, předat pdf step odkaz, stav předání v odkazu
+  QR {0} × {0} mm na listu v x {1}, y {2} (mm od levého horního rohu)	  QR {0} × {0} mm auf dem Blatt bei x {1}, y {2} (mm von der linken oberen Ecke)
+ · nezkontrolováno: oblouky obrysu ploch volného tvaru – {0}, nejsou to oblouky dílu (tvar určuje 3D model)	 · nicht geprüft: Umrissbögen von Freiformflächen – {0}, das sind keine Bögen des Teils (die Form bestimmt das 3D-Modell)
+{0} ({1} – natočené výskyty {2} určuje pole)	{0} ({1} – gedrehte Exemplare {2} bestimmt das Muster)
+⚠ přerušení {0} vede osou díry {1} – kóty polohy k těmto osám v přerušeném pohledu (a v pohledech v téže promítací čáře) Chytré kóty nepřegenerují; polohu pak určuje jen tabulka děr nebo jiný pohled. Přerušte úsek stálého průřezu mezi prvky (ISO 128-30): {2}	⚠ Bruch {0} verläuft durch die Bohrungsachse {1} – Maße der Lage zu diesen Achsen in der gebrochenen Ansicht (und in Ansichten auf derselben Projektionslinie) erzeugen die Smart-Maße nicht neu; die Lage bestimmt dann nur die Bohrungstabelle oder eine andere Ansicht. Brechen Sie einen Abschnitt mit konstantem Querschnitt zwischen den Elementen (ISO 128-30): {2}
+✓ QR kód odkazu na listu: verze {0}, {1}×{1} modulů, úroveň M ({2}) – {3}	✓ QR-Code des Links auf dem Blatt: Version {0}, {1}×{1} Module, Stufe M ({2}) – {3}
+✓ QR kód odkazu z listu odebrán	✓ QR-Code des Links vom Blatt entfernt
+K POTVRZENÍ · {0}× „?“	ZU BESTÄTIGEN · {0}× „?“
+na listu není volné místo {0} × {0} mm pro QR kód mimo pohledy a tabulky – zvolte větší list nebo menší měřítko	auf dem Blatt ist kein freier Platz {0} × {0} mm für den QR-Code außerhalb der Ansichten und Tabellen – größeres Blatt oder kleineren Maßstab wählen
+odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331); použijte krátký odkaz (sdílet výkres úložiště)	der Link hat {0} Zeichen – er passt nicht in einen QR-Code (höchstens 2 331); kurzen Link verwenden (teilen zeichnung speicher)
+Odkaz: {0}	Link: {0}
+Odkaz: {0} (sdílený dříve, odpovídá dokumentu)	Link: {0} (früher geteilt, entspricht dem Dokument)
+Odkaz: {0} ukazuje starší stav – nepředávat; nový: předat odkaz	Link: {0} zeigt einen älteren Stand – nicht übergeben; neu: übergeben link
+Odkaz: nevytvořen – {0}	Link: nicht erstellt – {0}
+Odkaz: nevytvořen – předat odkaz potřebuje úložiště krátkých odkazů (CLI --share-store s místní adresou, nebo prohlížeč); dlouhý odkaz se při předání nevytváří	Link: nicht erstellt – übergeben link braucht einen Speicher für kurze Links (CLI --share-store mit lokaler Adresse, oder den Browser); ein langer Link wird bei der Übergabe nicht erstellt
+PDF výkresu	Zeichnungs-PDF
+PDF: {0}	PDF: {0}
+PDF: nevytvořeno – dokument nemá výkres (výkres z modelu)	PDF: nicht erstellt – das Dokument hat keine Zeichnung (zeichnung aus modell)
+PDF: odmítnuto – {0}	PDF: abgelehnt – {0}
+popis pole „{0}“ se šipkou na výskyt pole na listu není (výkres dokótovat ho doplní)	Musterangabe „{0}“ mit Hinweislinie auf ein Exemplar des Musters ist nicht auf dem Blatt (zeichnung vervollständigen ergänzt sie)
+předat: zpráva patří do uvozovek – předat "odkaz, stav, souhrn protokolu"; výstupy: předat pdf step odkaz	übergeben: die Nachricht gehört in Anführungszeichen – übergeben "Link, Stand, Zusammenfassung"; Ausgaben: übergeben pdf step link
+QR · K POTVRZENÍ	QR · ZU BESTÄTIGEN
+QR · sdílený výkres	QR · geteilte Zeichnung
+QR · výkres PDF	QR · Zeichnungs-PDF
+QR kód odkazu: {0}	QR-Code des Links: {0}
+QR na list výkresu	QR auf das Zeichnungsblatt
+sdílený výkres	geteilte Zeichnung
+stav předání: {0}	Übergabestand: {0}
+stav předání: {0} – kót k potvrzení zákazníkem {1} (na výkresu s „?“); není to hotový výkres	Übergabestand: {0} – vom Kunden zu bestätigende Maße {1} (auf der Zeichnung mit „?“); das ist keine fertige Zeichnung
+stav předání: {0} – výsledek se neodevzdává (otevřené body)	Übergabestand: {0} – das Ergebnis wird nicht abgegeben (offene Punkte)
+STEP: {0}	STEP: {0}
+STEP: nevytvořeno – jen díl nebo sestava s modelem	STEP: nicht erstellt – nur ein Teil oder eine Baugruppe mit Modell
+STEP: odmítnuto – {0}	STEP: abgelehnt – {0}
+Vloží QR kód tohoto odkazu na aktivní list výkresu (vektorově, jde do PDF i tisku) – výkres qr odkaz "…"	Setzt den QR-Code dieses Links auf das aktive Zeichnungsblatt (vektoriell, geht ins PDF und in den Druck) – zeichnung qr link "…"
+výkres přerušení smazat {0} a přerušení v úseku bez děr	zeichnung bruch löschen {0} und Bruch in einem Abschnitt ohne Bohrungen
+výkres přerušení smazat {0} a výkres přerušení {1} {2} od {3} do {4}	zeichnung bruch löschen {0} und zeichnung bruch {1} {2} von {3} bis {4}
+výkres qr smazat: list QR kód nemá	zeichnung qr löschen: das Blatt hat keinen QR-Code
+výkres qr: nečekané „{0}“ – výkres qr (poslední odkaz běhu) · výkres qr odkaz "https://…" · výkres qr smazat	zeichnung qr: unerwartet „{0}“ – zeichnung qr (letzter Link des Laufs) · zeichnung qr link "https://…" · zeichnung qr löschen
+výkres qr: odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331); použijte krátký odkaz „sdílet výkres úložiště“	zeichnung qr: der Link hat {0} Zeichen – er passt nicht in einen QR-Code (höchstens 2 331); kurzen Link verwenden „teilen zeichnung speicher“
+výkres qr: zatím žádný odkaz – nejdřív „sdílet výkres úložiště“ (krátký odkaz) nebo „výkres export pdf odkaz“, případně výkres qr odkaz "https://…"	zeichnung qr: noch kein Link – zuerst „teilen zeichnung speicher“ (kurzer Link) oder „zeichnung export pdf link“, oder zeichnung qr link "https://…"
+Výstupy předání ({0}):	Übergabe-Ausgaben ({0}):
+Výstupy předání: nevytvořeny – předání BLOKOVÁNO (oprav otevřené body a předat znovu)	Übergabe-Ausgaben: nicht erstellt – Übergabe BLOCKIERT (offene Punkte beheben und erneut übergeben)
+nativní QR kód odkazu na aktivním listu (vlastní kodér, úroveň M, vektorově – jde do PDF, SVG i tisku): bez adresy poslední odkaz běhu (krátký „sdílet výkres úložiště“ nebo PDF „výkres export pdf odkaz“); místo vlevo od razítka mimo pohledy a tabulky, popisek „QR · K POTVRZENÍ“, má-li list kóty „?“; dlouhý odkaz s dokumentem v adrese se nevejde = ✗ s radou	nativer QR-Code des Links auf dem aktiven Blatt (eigener Kodierer, Stufe M, vektoriell – geht ins PDF, SVG und in den Druck): ohne Adresse der letzte Link des Laufs (kurz „teilen zeichnung speicher“ oder PDF „zeichnung export pdf link“); Platz links vom Schriftfeld außerhalb der Ansichten und Tabellen, Beschriftung „QR · ZU BESTÄTIGEN“, wenn das Blatt Maße mit „?“ hat; ein langer Link mit dem Dokument in der Adresse passt nicht = ✗ mit Rat

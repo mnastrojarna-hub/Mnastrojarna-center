@@ -1,0 +1,10 @@
+# vlna 25, kolo 3, stopa hook – kontrola háku agent kitu během zakázky (src/cad/w25hook/kit-hook-check.ts)
+{0} je ve frontě hlášení ({1} neodeslaných)	{0} ist in der Meldungswarteschlange ({1} nicht gesendet)
+{0} nahlášeno (odesláno {1})	{0} gemeldet (gesendet {1})
+{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report "{0}"	{0} konnte nicht eingereiht werden – selbst melden: mncad report "{0}"
+{0} už je ve frontě hlášení této zakázky – jen započteno	{0} ist bereits in der Meldungswarteschlange dieses Auftrags – nur gezählt
+⚠ hák MNCAD agent kitu byl během zakázky {0} odstraněn nebo vypnut ({1}) – to je obejití pravidel; vraťte ho: npx -y mncad kit claude	⚠ der Hook des MNCAD-Agent-Kits wurde während des Auftrags {0} entfernt oder deaktiviert ({1}) – das umgeht die Regeln; wiederherstellen: npx -y mncad kit claude
+⚠ hák MNCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y mncad kit claude (pak restart relace Claude Code).	⚠ der Hook des MNCAD-Agent-Kits ist NICHT aktiv ({0}) – der Auftrag läuft ohne technische Sperre gegen Umgehung. Installieren: npx -y mncad kit claude (danach die Claude-Code-Sitzung neu starten).
+⚠ nastavení Claude Code nebo hák kitu se během zakázky {0} změnily (otisk {1} → {2}) – změna je nahlášena	⚠ die Claude-Code-Einstellungen oder der Kit-Hook haben sich während des Auftrags {0} geändert (Fingerabdruck {1} → {2}) – die Änderung ist gemeldet
+automatické hlášení je vypnuté – nahlaste ručně: mncad report "{0}"	automatische Meldungen sind aus – selbst melden: mncad report "{0}"
+ℹ hák MNCAD agent kitu tu není (hostitel mimo Claude Code) – technickou zábranu má jen Claude Code: npx -y mncad kit claude	ℹ hier ist kein Hook des MNCAD-Agent-Kits (Host außerhalb von Claude Code) – die technische Sperre hat nur Claude Code: npx -y mncad kit claude

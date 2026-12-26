@@ -1,0 +1,42 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-04 REMENICE",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "syfckda",
+   "name": "Řemenice T5 z32",
+   "type": "ext",
+   "ext": "gear.pulley",
+   "data": {
+    "profile": "14M",
+    "z": 32,
+    "w": 15,
+    "flanges": true,
+    "bore": 0,
+    "keyway": false,
+    "hubD": 0,
+    "hubL": 0,
+    "hubSide": "top",
+    "setScrew": "",
+    "holesN": 0,
+    "holesD": 0,
+    "holesPcd": 0,
+    "out": "wheel",
+    "mode": "new",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  }
+ ],
+ "modelRev": "r·54dedd"
+}

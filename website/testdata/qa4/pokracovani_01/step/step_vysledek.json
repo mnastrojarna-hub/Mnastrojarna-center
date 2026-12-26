@@ -1,0 +1,50 @@
+{
+  "knihovna": "7.8.1.1",
+  "mereni": [
+    {
+      "soubor": "podklady/PredlohaTest.step",
+      "sha256": "8f7c991731a9b3ec527af202a61a327d7402bba65a90ca1070b095418c8ab3ac",
+      "prenesene_koreny": 1,
+      "pocet_teles": 1,
+      "pocet_ploch": 4,
+      "kontrola": {
+        "rychla": {
+          "celek_platny": true,
+          "neplatne_plochy": []
+        },
+        "presna": {
+          "celek_platny": true,
+          "neplatne_plochy": []
+        }
+      },
+      "objem_mm3": 55124.47909498603
+    },
+    {
+      "soubor": "exporty/91_vadny_step_QA_NEVYROBNI_VADNY.step",
+      "sha256": "57cddf5da53e46d43b028310dad762bd7be139a595a8054b95b03857e3c50c0c",
+      "prenesene_koreny": 1,
+      "pocet_teles": 1,
+      "pocet_ploch": 26,
+      "kontrola": {
+        "rychla": {
+          "celek_platny": true,
+          "neplatne_plochy": []
+        },
+        "presna": {
+          "celek_platny": false,
+          "neplatne_plochy": [
+            3,
+            5,
+            7,
+            9,
+            18,
+            20,
+            23,
+            26
+          ]
+        }
+      },
+      "objem_mm3": 47076.038822383074
+    }
+  ]
+}

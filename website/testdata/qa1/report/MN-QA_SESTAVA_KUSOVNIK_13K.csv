@@ -1,0 +1,10 @@
+﻿Pozice;Název;Číslo výkresu / norma;Ks;Materiál;Hmotnost 1 ks [kg];Hmotnost celkem [kg];Druh;Norma;Rozměr;Třída / tolerance;Katalogové číslo;Výrobce;Skupina
+1;MN-QA-01 SKRIN GUI;;1;— (třída Ocel);1,984;1,984;vyráběný;;;;;;Díly
+2;MN-QA-02 HRIDEL GUI;;1;— (třída Ocel);0,492;0,492;vyráběný;;;;;;Díly
+3;MN-QA-03 KOLO GUI;;1;— (třída Ocel);0,187;0,187;vyráběný;;;;;;Díly
+4;MN-QA-04 KRYT PLECH GUI;;1;— (třída Ocel);0,298;0,298;vyráběný;;;;;;Díly
+5;MN-QA-05 ROTOR GUI;;1;— (třída Hliník);0,022;0,022;vyráběný;;;;;;Díly
+6;MN-QA-06 RAM GUI;;1;— (třída Ocel);2,437;2,437;vyráběný;;;;;;Díly
+7;MN-QA-07 POUZDRO GUI;;2;— (třída POM (plast));0,003;0,006;vyráběný;;;;;;Díly
+8;Šroub M4×8 ISO 4762;ISO 4762 – M4×8 – 8.8;4;8.8;0,002;0,007;normálie;ISO 4762;M4×8;8.8;;;Spojovací materiál
+9;Pero A 8×7×28;DIN 6885 – A 8×7×28;1;dle normy;0,011;0,011;normálie;DIN 6885;A 8×7×28;;;;Kolíky a pera

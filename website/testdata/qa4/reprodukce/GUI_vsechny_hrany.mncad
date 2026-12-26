@@ -1,0 +1,67 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "TX4_MysRoh",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "bn8p9fe",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    60,
+    40,
+    20
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "new"
+  },
+  {
+   "id": "of5idgr",
+   "name": "Zaoblení se setbackem 1",
+   "type": "fillet",
+   "radius": 3,
+   "edges": "all",
+   "kind": "setback",
+   "setback": 6,
+   "edgeSigs": {
+    "4": {
+     "t": "LINE",
+     "c": [
+      60,
+      0,
+      10
+     ],
+     "s": 20,
+     "n": 12
+    },
+    "5": {
+     "t": "LINE",
+     "c": [
+      60,
+      20,
+      20
+     ],
+     "s": 40,
+     "n": 12
+    },
+    "9": {
+     "t": "LINE",
+     "c": [
+      30,
+      0,
+      20
+     ],
+     "s": 60,
+     "n": 12
+    }
+   }
+  }
+ ],
+ "nameBy": "agent"
+}

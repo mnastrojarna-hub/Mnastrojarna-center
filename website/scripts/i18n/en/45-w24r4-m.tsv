@@ -1,0 +1,47 @@
+# vlna 24, kolo 4, stopa m – modelování, reference, proměnné, souřadný systém jako rovina skici
+— vyberte pomocnou rovinu / souř. systém (XY) —	— select a datum plane / coordinate system (XY) —
+, osa Y skici {0}	, sketch Y axis {0}
+{0} – rovina XY	{0} – XY plane
+na rovině XY souřadného systému „{0}“	on the XY plane of coordinate system “{0}”
+Souřadné systémy	Coordinate systems
+Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.	Coordinate system “{0}” cannot be resolved – check its origin and axes.
+Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina "Souřadný systém 1").	A coordinate system creates no geometry. Its origin can be used as a point (“Datum point”), its Z axis as an axis (“Datum axis”) and its XY plane as a sketch plane (Sketch → “… – XY plane”, plane definition “Datum plane”, or in the console sketch plane "Coordinate system 1").
+souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}	coordinate system: origin {0} · X axis {1} · Y axis {2} · Z axis {3}
+ – přepsáno i v: {0}	 – also rewritten in: {0}
+✓ proměnná {0} přejmenována na {1}{2}	✓ variable {0} renamed to {1}{2}
+✓ vazba {0} = {1} u „{2}“ zrušena – ponechána aktuální hodnota {3}	✓ binding {0} = {1} on “{2}” removed – current value {3} kept
+parametr {0} prvku „{1}“ není vázaný na proměnné – vázané: {2}	parameter {0} of “{1}” is not bound to variables – bound: {2}
+proměnná odvázat "<prvek>" <parametr> – např. proměnná odvázat "Kvádr 1" size.1 (parametr si nechá aktuální hodnotu)	variable unbind "<feature>" <parameter> – e.g. variable unbind "Box 1" size.1 (the parameter keeps its current value)
+proměnná přejmenovat <starý název> <nový název> – např. proměnná přejmenovat delka L	variable rename <old name> <new name> – e.g. variable rename length L
+Bod leží mimo křivku (nejblíže {0} mm) – rovina kolmá na křivku potřebuje bod na křivce: vyberte vrchol nebo bod na hraně (střed hrany, bod v % délky).	The point is off the curve (closest {0} mm) – a plane normal to a curve needs a point on the curve: pick a vertex or a point on the edge (edge midpoint, point at % of length).
+Osa X roviny je rovnoběžná s normálou – zadejte směr X, který s normálou svírá úhel (např. kolmý).	The plane X axis is parallel to the normal – enter an X direction at an angle to the normal (e.g. perpendicular).
+Směr náběhu šablonování: normála plochy „{0}“ (R {1} mm) není jeden směr – v každém bodě pláště je jiná. Zvolte rovinnou plochu, hranu, tečnu křivky nebo vektor; osu válce zadejte volbou „Podél hrany / osy válce“.	Loft start/end direction: the normal of “{0}” (R {1} mm) is not a single direction – it differs at every point of the surface. Pick a planar face, an edge, a curve tangent or a vector; for the cylinder axis use “Along edge / cylinder axis”.
+Před zrcadlením tu nejsou žádné prvky s nástrojovým tělesem (vysunutí, rotace, primitiva, díry, tažení, šablonování, text…) – celé těleso zrcadlí vestavěné Zrcadlení.	There are no features with a tool body before the mirror (extrusions, revolves, primitives, holes, sweeps, lofts, text…) – the built-in Mirror mirrors the whole body.
+Zahrne: {0} – jiné prvky než ty, které zakládají těleso, tu nejsou, zrcadlí se proto ony (jako při ručním výběru).	Includes: {0} – there are no features other than those creating the body, so these are mirrored (as with a manual selection).
+ (ve výkresu není)	 (not in the drawing)
+{0} položek · dráha {1}{2} · {3} · zarovnat {4}	{0} items · path {1}{2} · {3} · align {4}
+{0} položek · vyplnění {1} · střed {2} · otáčet {3}	{0} items · fill {1} · center {2} · rotate {3}
+✓ asociativní polární pole {0} položek po {1}: vložení {2} bloku „{3}“ (počet, úhel vyplnění, střed a otáčení v panelu vlastností; „rozložit {2}“ = samostatné kopie)	✓ associative polar array of {0} items every {1}: insert {2} of block “{3}” (count, fill angle, center and rotation in the properties panel; “explode {2}” = separate copies)
+✓ asociativní pole po dráze {0}: {1} položek, vložení {2} bloku „{3}“ (počet / vzdálenost položek a zarovnání v panelu vlastností, položky se přepočtou z aktuální dráhy; „rozložit {2}“ = samostatné kopie)	✓ associative path array along {0}: {1} items, insert {2} of block “{3}” (item count / spacing and alignment in the properties panel, items are recomputed from the current path; “explode {2}” = separate copies)
+Dráha pole	Array path
+dráha pole {0} ve výkresu není – pole nejde přepočítat (rozložit = samostatné kopie)	array path {0} is not in the drawing – the array cannot be recomputed (explode = separate copies)
+Otáčet položky	Rotate items
+počet položek musí být 2–100 000	item count must be 2–100,000
+Polární pole	Polar array
+Polární pole {0} položek po {1}	Polar array of {0} items every {1}
+polární pole kolem středu: počet položek, úhel vyplnění (360 = rovnoměrně po kruhu), otáčet položky; volba Asociativní = jedno vložení bloku s parametry pole v panelu vlastností (rozložit = kopie)	polar array around a center: item count, fill angle (360 = evenly around the circle), rotate items; option Associative = a single block insert with the array parameters in the properties panel (explode = copies)
+pole kopií vybraných entit: obdélníkové (sloupce, řádky, vzdálenosti, úhel), polární (střed, počet, úhel vyplnění, otáčet) nebo po dráze (rozdělit / měřit, zarovnat); na konci volba Asociativní = jedno vložení bloku s parametry pole	array of copies of the selected entities: rectangular (columns, rows, spacing, angle), polar (center, count, fill angle, rotate) or along a path (divide / measure, align); at the end option Associative = a single block insert with the array parameters
+Pole po dráze	Path array
+pole po dráze (úsečka, oblouk, křivka, spline, elipsa): Rozdělit = počet položek, Měřit = vzdálenost; základní bod = začátek dráhy; zarovnat s tečnou; volba Asociativní = jedno vložení svázané s dráhou (počet / vzdálenost a zarovnání v panelu vlastností)	path array (line, arc, polyline, spline, ellipse): Divide = item count, Measure = spacing; base point = start of the path; align with the tangent; option Associative = a single insert linked to the path (count / spacing and alignment in the properties panel)
+Pole po dráze {0}: {1} položek	Path array along {0}: {1} items
+pole-po-dráze e1 "" e5 rozdělit 8 ano [asociativní] | pole-po-dráze e1 e5@0,0 měřit 25 ne	arraypath e1 "" e5 divide 8 yes [associative] | arraypath e1 e5@0,0 measure 25 no
+pole-polární e1 0,0 6 [360] [ano | ne] [asociativní]	arraypolar e1 0,0 6 [360] [yes | no] [associative]
+Položky po dráze	Items along path
+Položky pole	Array items
+rozdělit na {0}	divide into {0}
+Střed pole	Array center
+Úhel vyplnění	Fill angle
+Vzdálenost položek	Item spacing
+vzdálenost položek musí být kladná	item spacing must be positive
+Zarovnat s dráhou	Align with path
+po {0}	every {0}

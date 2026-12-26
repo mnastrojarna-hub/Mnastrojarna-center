@@ -1,0 +1,40 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Šnek m2 q10 z2",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "3vmtkdh",
+   "name": "Šnek m2 q10 z2",
+   "type": "ext",
+   "ext": "gear.worm",
+   "data": {
+    "m": 2,
+    "q": 10,
+    "z1": 2,
+    "L": 0,
+    "hand": "left",
+    "alpha": 20,
+    "shaftD": 12,
+    "shaftL": 10,
+    "bore": 0,
+    "keyway": false,
+    "jn": 0,
+    "out": "wheel",
+    "mode": "new",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  }
+ ],
+ "modelRev": "r·c077d3"
+}

@@ -1,0 +1,15 @@
+# vlna 24, kolo 6, stopa sa – vazby sestavy (odchylka v uložených polohách, konflikt s důvodem), soukolí, pohyb
+v uložených polohách nesplněno: {0}	unsatisfied in the stored positions: {0}
+⚠ vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat	⚠ mate {0} {1} in conflict: {2} – assembly mate {0} suppress | delete
+Zadané posunutí {0} – automatické rozdělení Σx je vypnuté (jako „auto ne“); automaticky: „auto ano“.	Given profile shift {0} – automatic split of Σx is off (as with “auto no”); automatic: “auto yes”.
+Zadané posunutí {0} se při „auto ano“ přepíše automatickým rozdělením Σx – zadané hodnoty zachová „auto ne“.	Given profile shift {0} is overwritten by the automatic split of Σx with “auto yes” – “auto no” keeps the given values.
+Šířka pastorku b₁ {0} mm = b + 0,5·m (širší, aby záběr pokryl celou šířku kola); stejně široký: b1 {1}.	Pinion width b₁ {0} mm = b + 0.5·m (wider so the mesh covers the full gear width); same width: b1 {1}.
+Úroveň	Level
+Nadřazená pozice	Parent item
+└ = díl podsestavy (pozice podsestavy ve sloupci CSV „Nadřazená pozice“): kusy na 1 ks podsestavy, hmotnost je zahrnutá v řádku podsestavy	└ = part of a subassembly (its item in the CSV column “Parent item”): quantity per 1 subassembly, mass already included in the subassembly row
+Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.	M12 screws moved along the spacer axis to Y {0} – at the length quarters they would fall into the Ø{1} guide pillar hole.
+Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní sloupky {4} nebo delší rám.	Only {0} of 4 M12 screws (Y {1}) – no more fit beside the Ø{2} guide pillars on a length of {3} mm; pillars {4} or a longer frame allow all 4.
+Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.	Only {0} of 4 M12 screws (Y {1}) – no more fit beside the Ø{2} guide pillars on a length of {3} mm; a longer frame allows all 4.
+{0} (t = {1} s, zjemněno mezi kroky {2} a {3})	{0} (t = {1} s, refined between steps {2} and {3})
+    minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc (pohyb přejít minimum)	    the minimum lies between steps – it is not among the step values; the panel graph shows it as an extra point (motion goto minimum)
+záložka „{0}“ už je otevřená – ukázka má název „{1}“ (záložka "{1}")	tab “{0}” is already open – the example is named “{1}” (tab "{1}")

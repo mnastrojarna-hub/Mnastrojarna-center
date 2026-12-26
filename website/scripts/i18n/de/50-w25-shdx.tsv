@@ -1,0 +1,25 @@
+# vlna 25 kolo 17 (stopa shdx) – INSERT v DXF, výchozí hrany plechu, rozvin/tabulky v CLI, svar bez opory, graf polohy, vložení otevřeného dílu
+{0} tvářených prvků je v rozvinu jen jako značky ve vrstvě FORM – jejich tvar ani protažení materiálu rozvin nezahrnuje	{0} umgeformte Elemente sind in der Abwicklung nur als Markierungen im Layer FORM enthalten – ihre Form und die Materialdehnung berücksichtigt die Abwicklung nicht
+→ {0}: hrany nezadány – výchozí rovné hrany obrysu horní plochy plechu: {1}	→ {0}: keine Kanten angegeben – Standard: gerade Umrisskanten der oberen Blechfläche: {1}
+✓ rozvin {0}: {1} – {2} ohybů, {3} × {4} mm	✓ Abwicklung {0}: {1} – {2} Biegungen, {3} × {4} mm
+✓ Tabulka ohybů	✓ Biegetabelle
+✓ Tabulka svarů	✓ Schweißnahttabelle
+akce {0}: otevřený dokument není díl – otevřete plechový / svařovaný díl	Aktion {0}: das geöffnete Dokument ist kein Teil – öffnen Sie ein Blech- / Schweißteil
+bez parametrů – stačí „prvek {0}“ ({1})	keine Parameter – einfach „element {0}“ ({1})
+druhá strana E{0}	Gegenseite von E{0}
+Hrana E{0} není rovná hrana obrysu plechu (je to tloušťková hrana nebo hrana mimo plochu plechu) – vyberte hranu na ploše plechu, nebo nechte hrany prázdné (= rovné hrany horní plochy).	Kante E{0} ist keine gerade Umrisskante des Blechs (sie ist eine Dickenkante oder liegt nicht auf der Blechfläche) – wählen Sie eine Kante auf der Blechfläche oder lassen Sie die Kanten leer (= gerade Kanten der Oberseite).
+Hrany E{0} a E{1} jsou horní a spodní strana téže hrany obrysu – příruba by šla nahoru i dolů; vyberte jen jednu stranu (hrany=horní, nebo Ohnout na opačnou stranu).	Die Kanten E{0} und E{1} sind Ober- und Unterseite derselben Umrisskante – der Flansch ginge nach oben und unten; wählen Sie nur eine Seite (Kanten=oben oder Zur Gegenseite biegen).
+Otevřené díly	Geöffnete Teile
+Otevřený díl: {0}	Geöffnetes Teil: {0}
+Pod ramenem svaru není na žádné vybrané hraně plocha druhého dílu ({0}) – vyberte hranu, kde stěna stojí na druhém dílu.	An keiner gewählten Kante liegt unter dem Nahtschenkel eine Fläche des anderen Teils ({0}) – wählen Sie eine Kante, an der die Wand auf dem anderen Teil steht.
+Poloha komponent	Position der Komponenten
+rovné hrany obrysu plechu; prázdné nebo all = všechny rovné hrany horní plochy	gerade Umrisskanten des Blechs; leer oder all = alle geraden Kanten der Oberseite
+studie nemá graf veličiny – nic se v ní nepohybuje; grafy má poloha komponent (kinematika i dynamika), dynamická studie (pohyb dynamika: rychlost, zrychlení, síla pružin) a sledovaná vůle (pohyb vůle "A" "B")	die Studie hat kein Größendiagramm – nichts bewegt sich darin; Diagramme gibt es für die Position der Komponenten (Kinematik und Dynamik), eine dynamische Studie (bewegung dynamik: Geschwindigkeit, Beschleunigung, Federkraft) und einen überwachten Abstand (bewegung abstand "A" "B")
+svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje jeho plochu; zkraťte svar nebo vyberte jinou hranu	die Naht an den Kanten {0} liegt nur teilweise auf dem anderen Teil – der Schenkel steht über dessen Fläche hinaus; Naht kürzen oder andere Kante wählen
+svar vynechán na {0} z {1} hran ({2}) – pod ramenem svaru není plocha druhého dílu (svar by visel ve vzduchu)	Naht an {0} von {1} Kanten ausgelassen ({2}) – unter dem Nahtschenkel ist keine Fläche des anderen Teils (die Naht hinge in der Luft)
+vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)	fügt das Teil aus einem geöffneten Tab als Komponente ein (Kopie – Bearbeiten im Kontext ändert sie nur in der Baugruppe)
+Ze souboru… (.mncad, STEP, IGES, STL)	Aus Datei… (.mncad, STEP, IGES, STL)
+# rady ke kódům weld.unsupported / weld.overhang (CODE_ADVICE – překládá se dynamicky)
+#!dynamic
+pod ramenem koutového svaru není na části hran plocha druhého dílu (lícující čelo) – tyto hrany se vynechaly; oprava: jiné hrany (stěna stojí na druhém dílu) nebo upravený svar; dokud bod trvá, stav výstupu je PRACOVNÍ	unter dem Kehlnahtschenkel liegt an einigen Kanten keine Fläche des anderen Teils (bündige Stirnseite) – diese Kanten wurden ausgelassen; Abhilfe: andere Kanten (die Wand steht auf dem anderen Teil) oder eine angepasste Naht; solange der Punkt offen ist, ist der Ausgabestatus ARBEITSSTAND
+rameno koutového svaru přesahuje plochu druhého dílu: kratší úsek nebo jiná hrana; dokud bod trvá, stav výstupu je PRACOVNÍ	der Kehlnahtschenkel steht über die Fläche des anderen Teils hinaus: kürzerer Abschnitt oder andere Kante; solange der Punkt offen ist, ist der Ausgabestatus ARBEITSSTAND

@@ -1,0 +1,83 @@
+# vlna 24 kolo 2, stopa x2 – obsluha 2D výkresu (odmítnutí u výzvy, klikací nabídky, stavy voleb)
+ – ⚠ {0} položek leží přesně na sobě (nulová {1}); opravte volbou Upravit-parametry	 – ⚠ {0} Elemente liegen genau übereinander ({1} ist null); mit Parameter-ändern korrigieren
+{0} ({1}) tu nejde použít – {2}	{0} ({1}) kann hier nicht verwendet werden – {2}
+{0} není vložený blok	{0} ist keine Blockreferenz
+{0}: hodnoty atributů upravte v panelu Správce bloků a potvrďte Použít	{0}: Attributwerte im Bereich Blockverwaltung bearbeiten und mit Anwenden bestätigen
+↶ neuložené změny příkazu {0} zahozeny – předchozí kroky zůstaly	↶ nicht gespeicherte Änderungen des Befehls {0} verworfen – frühere Schritte bleiben
+⚠ {0} kopií přesně překrývá zdroj (nulové rozteče)	⚠ {0} Kopien überdecken die Quelle genau (Abstand null)
+✓ oříznuto: {0}, prodlouženo: {1}	✓ gestutzt: {0}, verlängert: {1}
+✓ prodlouženo: {0}, oříznuto: {1}	✓ verlängert: {0}, gestutzt: {1}
+barva přechodu „{0}“: vyberte vzorek, nebo zadejte číslo ACI 1–255 či #rrggbb	Verlaufsfarbe „{0}“: Farbfeld wählen oder ACI 1–255 bzw. #rrggbb eingeben
+bez koncových nul (2.5)	ohne Nullen am Ende (2.5)
+bez symbolu	ohne Symbol
+bez úvodní i koncových nul	ohne führende und nachgestellte Nullen
+bez úvodní nuly (.5)	ohne führende Null (.5)
+bez základen	ohne Bezüge
+bodové, neorientované	punktförmig, ungerichtet
+dál od definičních bodů	abseits der Definitionspunkte
+Další vzory… ({0})	Weitere Muster… ({0})
+hodnota tolerance „{0}“ je záporná – šířka pásma tolerance musí být kladná (např. 0.05 nebo ø0.05)	Toleranzwert „{0}“ ist negativ – die Toleranzzone muss positiv sein (z. B. 0.05 oder ø0.05)
+hodnota tolerance „{0}“ neobsahuje číslo – zadejte např. 0.05, ø0.05 nebo 0.05M	Toleranzwert „{0}“ enthält keine Zahl – z. B. 0.05, ø0.05 oder 0.05M eingeben
+hodnota tolerance musí být větší než 0 (zadáno „{0}“)	der Toleranzwert muss größer als 0 sein (eingegeben „{0}“)
+ℹ Dokola: vypnuto	ℹ Ringsum: aus
+ℹ Dokola: zapnuto (značka platí pro celý obvod)	ℹ Ringsum: ein (Symbol gilt für den ganzen Umriss)
+ℹ metoda Proložit kreslí vždy kubickou křivku (3. stupeň) – zadaný stupeň {0} platí jen pro metodu Řídicí	ℹ die Methode Anpassen zeichnet immer eine kubische Kurve (Grad 3) – Grad {0} gilt nur für die Methode Steuerpunkte
+ℹ stupeň {0} platí pro řídicí body – metoda přepnuta na Řídicí (křivka body nemusí procházet; zpět volbou Metoda → Proložit)	ℹ Grad {0} gilt für Steuerpunkte – Methode auf Steuerpunkte umgestellt (die Kurve muss nicht durch die Punkte gehen; zurück über Methode → Anpassen)
+Klikněte na bod zdroje, který se má položit na dráhu (např. roh)	Quellpunkt anklicken, der auf dem Pfad liegen soll (z. B. eine Ecke)
+Klikněte poblíž bodu proložení, nebo zvolte jeho číslo (1–{0})	In die Nähe eines Anpassungspunkts klicken oder seine Nummer wählen (1–{0})
+Klikněte poblíž řídicího bodu, nebo zvolte jeho číslo (1–{0})	In die Nähe eines Steuerpunkts klicken oder seine Nummer wählen (1–{0})
+kolmé k rovině průmětu	senkrecht zur Projektionsebene
+kroužek počátku	Ursprungskreis
+křížové	gekreuzt
+malá prázdná tečka	kleiner leerer Punkt
+malý bod	kleiner Punkt
+Metoda rozmístění (základní bod {0} se položí na dráhu)	Verteilungsmethode (Basispunkt {0} wird auf den Pfad gelegt)
+Metoda rozmístění (základní bod = začátek dráhy {0}: zdroj si zachová odsazení od dráhy; jiný bod volbou Základní-bod)	Verteilungsmethode (Basispunkt = Pfadanfang {0}: die Quelle behält ihren Abstand zum Pfad; anderer Punkt über Basispunkt)
+na čáře (uprostřed)	auf der Linie (mittig)
+na střed	zentriert
+nad 1. vynášecí čárou	über 1. Hilfslinie
+nad 2. vynášecí čárou	über 2. Hilfslinie
+nad čarou	über der Linie
+Náhled výsledku	Vorschau des Ergebnisses
+nepotlačovat nuly	Nullen beibehalten
+Oříznout objekt (jednou místo prodloužení) nebo	Objekt stutzen (einmal statt verlängern) oder
+otevřená 30°	offen 30°
+otevřená 90° (pravoúhlá)	offen 90° (rechtwinklig)
+plná	voll
+plný bod	Punkt
+pod čarou	unter der Linie
+Pole {0} × {1} = {2} položek{3}	Anordnung {0} × {1} = {2} Elemente{3}
+prázdná uzavřená	geschlossen leer
+prázdný bod	leerer Punkt
+Prodloužit objekt (jednou místo oříznutí) nebo	Objekt verlängern (einmal statt stutzen) oder
+proložení: kubická křivka prochází body	Anpassen: kubische Kurve durch die Punkte
+Průhlednost	Transparenz
+Přepnout vlastnost – přenáší se: {0} (Enter = hotovo)	Eigenschaft umschalten – übertragen wird: {0} (Enter = fertig)
+přibližně kruhové	annähernd kreisförmig
+přibližně radiální	annähernd radial
+rovnoběžné s rovinou průmětu	parallel zur Projektionsebene
+rozteč řádků	Zeilenabstand
+rozteč sloupců	Spaltenabstand
+rozteč sloupců i řádků	Spalten- und Zeilenabstand
+řídicí body, stupeň {0}: křivka body nemusí procházet	Steuerpunkte, Grad {0}: die Kurve muss nicht durch die Punkte gehen
+stavební čárka (silná)	Architekturstrich
+symbol nad textem	Symbol über dem Text
+symbol před textem	Symbol vor dem Text
+šikmá čárka	Schrägstrich
+u 1. vynášecí čáry	an 1. Hilfslinie
+u 2. vynášecí čáry	an 2. Hilfslinie
+Upraveno {0} (uloží se po dokončení) – vyberte další text, nebo Enter = dokončit a uložit	Bearbeitet {0} (wird beim Beenden gespeichert) – weiteren Text wählen oder Enter = beenden und speichern
+uživatelská	benutzerdefiniert
+v mnoha směrech	in vielen Richtungen
+Vyberte barvu 1 (nebo ACI 1–255 / #rrggbb)	Farbe 1 wählen (oder ACI 1–255 / #rrggbb)
+Vyberte barvu 2 (Enter = světlejší odstín barvy 1)	Farbe 2 wählen (Enter = hellerer Ton von Farbe 1)
+Vyberte blok ze seznamu (nebo id vloženého bloku, např. e12)	Block aus der Liste wählen (oder ID einer Blockreferenz, z. B. e12)
+Vyberte uzavřenou hranici (kružnici, elipsu, uzavřenou křivku nebo spline)	Geschlossene Umgrenzung wählen (Kreis, Ellipse, geschlossene Polylinie oder Spline)
+Vyberte vzor ze seznamu nebo zadejte název	Muster aus der Liste wählen oder Namen eingeben
+Vyberte zdrojový objekt (přenáší se: {0}) nebo	Quellobjekt wählen (übertragen wird: {0}) oder
+vybrán bod {0}	Punkt {0} gewählt
+Zadejte název bloku (výkres zatím žádné bloky nemá)	Blocknamen eingeben (die Zeichnung hat noch keine Blöcke)
+Zadejte poloměr oblouku (záporný = větší oblouk, nejméně {0})	Bogenradius eingeben (negativ = größerer Bogen, mindestens {0})
+Zadejte stupeň splajnu (platí pro řídicí body)	Spline-Grad eingeben (gilt für Steuerpunkte)
+zaoblení R{0} se do obdélníku {1} × {2} nevejde – největší možné je R{3}; zadejte jiný druhý roh nebo volbou Zaoblení zmenšete poloměr	Rundung R{0} passt nicht in das Rechteck {1} × {2} – größtmöglich ist R{3}; anderen zweiten Eckpunkt wählen oder Radius über Abrunden verkleinern
+zkosení {0} × {1} se do obdélníku {2} × {3} nevejde – nejvýš {4} × {5}; zadejte jiný druhý roh nebo volbou Zkosení zmenšete vzdálenosti	Fase {0} × {1} passt nicht in das Rechteck {2} × {3} – höchstens {4} × {5}; anderen zweiten Eckpunkt wählen oder Abstände über Fase verkleinern

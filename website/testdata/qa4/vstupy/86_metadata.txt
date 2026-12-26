@@ -1,0 +1,11 @@
+nový díl "TX4_Udaje"
+kvádr 40 30 8
+název "Nosná deska TX4"
+materiál hliník
+barva #33aa55
+stav
+výkres A4
+výkres nový "Montážní"
+výkres výkresy
+výkres výkresy 1
+výkres stav

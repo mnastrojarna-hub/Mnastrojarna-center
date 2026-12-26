@@ -1,0 +1,11 @@
+nový díl TX4_AkcePlech
+skica XY: obdélník 60 40
+prvek sheet.base sketchId=$last t=2
+prvek sheet.flange edges=horní length=8 angle=90 radius=2
+akce sheet.dxf
+akce sheet.svg
+akce sheet.table
+akce adv.wallThickness
+akce surf.analysis
+skica plocha horní: kružnice 10
+akce sketch.dxf

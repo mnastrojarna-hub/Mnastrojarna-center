@@ -1,0 +1,30 @@
+nový díl TX4_Kolo
+kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15
+kolo tabulka
+výkres A3 tabulka ozubení ano
+výkres stav
+výkres export pdf
+kontrola přesně
+nový díl TX4_Retez
+kolo řetězové 08B z 19 řady 2 díra 25 pero náboj 50 25 B
+kolo tabulka
+kontrola přesně
+nový díl TX4_Kotouc
+kolo cyklodisk n 10 dp 60 čep 6 e 1,5 b 8 ložisko 20
+kontrola přesně
+nový díl TX4_Venec
+kolo cyklodisk n 10 dp 60 čep 6 e 1,5 b 8 věnec
+kontrola přesně
+nový díl TX4_Sikme
+kolo šikmé m 2 z 30 beta 15 pravé
+kolo tabulka
+kontrola přesně
+nový díl TX4_Hreben
+kolo hřeben m 2 z 20 b 12 h 16
+kolo tabulka
+kontrola přesně
+nový díl TX4_Hypoid
+kolo hypoidní z1 11 z2 41 de2 200 e 25
+kolo tabulka
+kolo nápověda hypoidní
+kontrola přesně

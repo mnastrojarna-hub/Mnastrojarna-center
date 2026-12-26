@@ -1,0 +1,4 @@
+# vlna 24, kolo 2, stopa x1 – 2D CAD (šrafy, bloky, rozpracovaný příkaz)
+barva přechodu „{0}“ je neplatná – zadejte číslo ACI 1–255 nebo #rrggbb (např. #3366CC)	gradient colour “{0}” is invalid – enter an ACI number 1–255 or #rrggbb (e.g. #3366CC)
+Ověřte hodnotu atributu {0}	Verify attribute value {0}
+rozpracovaný příkaz {0} ukončen – nakreslené objekty jsou ve výkresu	command {0} in progress was ended – the objects drawn so far are in the drawing

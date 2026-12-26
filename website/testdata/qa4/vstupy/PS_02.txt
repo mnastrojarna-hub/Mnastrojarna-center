@@ -1,0 +1,42 @@
+záložka "R_surf_helix"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_helix"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_helixSweep"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_helixSweep"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_loft"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_loft"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_offset"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_offset"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_patch"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_patch"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_planar"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_planar"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_project"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_project"
+měřit plocha vše
+měřit hrany vše

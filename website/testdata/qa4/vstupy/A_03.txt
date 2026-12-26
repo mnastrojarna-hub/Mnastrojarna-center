@@ -1,0 +1,3 @@
+nový díl TX4_AkcePruzina
+pružina tlačná d 2 De 20 L0 50 n 8
+akce spring.table

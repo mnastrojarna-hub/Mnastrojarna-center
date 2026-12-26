@@ -1,0 +1,25 @@
+2d nový TX4_2D_Tvary
+2d čára 0,0 40,0 40,30
+2d křivka 65,0 85,0 80,20 uzavřít
+2d kružnice 15,10 5
+2d oblouk 0,0 10,10 20,0
+2d obdélník 100,0 140,30
+2d mnohoúhelník 6 160,10 vepsaný 9
+2d elipsa 180,0 210,0 8
+2d spline 220,0 230,10 240,0 250,5
+2d přímka 0,0 1,1
+2d polopřímka 1,0 1,2
+2d bod 8,8
+2d styl-textu nový QA písmo isocp.shx výška 0 šířka 0.8
+2d styl-textu aktuální QA
+2d text 10,60 4 0 "Tolerance"
+2d mtext 60,60 @50,-12 "Druhý řádek"
+2d revizní-obláček 65,40 80,60
+2d typčáry načíst CENTER2
+2d jednotky mm přesnost 3
+2d zoom rozsah
+2d vzdálenost 0,0 30,40
+2d plocha objekt e6
+2d souřadnice e1.end
+2d nápověda elipsa
+2d stav

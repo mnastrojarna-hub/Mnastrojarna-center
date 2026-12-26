@@ -1,0 +1,8 @@
+nový díl TX4_OhybT
+skica XY: obdélník 80 40
+prvek sheet.base sketchId=$last t=2 r=2
+měřit hrany horní
+prvek sheet.flange edges=horní length=8 angle=90 radius=2
+stav
+akce tabulka ohybů
+kontrola přesně

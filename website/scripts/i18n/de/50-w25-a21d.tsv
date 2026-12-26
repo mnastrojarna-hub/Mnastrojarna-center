@@ -1,0 +1,17 @@
+# vlna 25 kolo 7, stopa a21d – A21: změna ve stejném zadání, jednotky zadání (cm, palce), závit a polohy ze zadání, změna bez Ø
+  zadání: jednotky převedeny na mm – {0}	  Vorgabe: Einheiten in mm umgerechnet – {0}
+{0}: zadání Ø{1}, model Ø{2} × {3}	{0}: Vorgabe Ø{1}, Modell Ø{2} × {3}
+1. rozměr tělesa	1. Körpermaß
+2. rozměr tělesa	2. Körpermaß
+3. rozměr tělesa	3. Körpermaß
+hloubka díry	Bohrungstiefe
+hloubka díry závitu {0}: model {1}, zadání {2}	Bohrtiefe des Gewindes {0}: Modell {1}, Vorgabe {2}
+hloubka díry závitu {0}: model skrz, zadání {1}	Bohrtiefe des Gewindes {0}: Modell durchgehend, Vorgabe {1}
+hloubka závitu {0}: model {1}, zadání {2}	Gewindetiefe {0}: Modell {1}, Vorgabe {2}
+hloubka závitu {0}: model skrz, zadání {1}	Gewindetiefe {0}: Modell durchgehend, Vorgabe {1}
+ℹ jednotky zadání převedeny na mm (model je v mm): {0}	ℹ Einheiten der Vorgabe in mm umgerechnet (das Modell ist in mm): {0}
+rozměr tělesa	Körpermaß
+závit {0} ze zadání v modelu není (díra bez závitu)	Gewinde {0} aus der Vorgabe fehlt im Modell (Bohrung ohne Gewinde)
+závit {0} ze zadání: model má {1}	Gewinde {0} aus der Vorgabe: das Modell hat {1}
+závit {0}: díra je slepá (hloubka {1}), zadání: skrz	Gewinde {0}: Sacklochbohrung (Tiefe {1}), Vorgabe: durchgehend
+změna {0} → {1} neuvádí, kterého rozměru se týká ({2}) – MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)	Änderung {0} → {1} nennt nicht, welches Maß gemeint ist ({2}) – MNCAD hat die zum Modell passende Deutung gewählt, mit dem Benutzer bestätigen (R23)

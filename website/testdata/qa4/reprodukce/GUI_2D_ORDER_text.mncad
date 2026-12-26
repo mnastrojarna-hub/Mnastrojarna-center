@@ -1,0 +1,179 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "TX4_AuditPoradi",
+ "material": "ocel",
+ "features": [],
+ "kind": "draft",
+ "draft": {
+  "v": 1,
+  "id": "7fer7mwy8rz0",
+  "seq": 2,
+  "vars": {
+   "units": "mm",
+   "prec": 4,
+   "aprec": 0,
+   "ltscale": 1,
+   "celtscale": 1,
+   "clayer": "0",
+   "cecolor": "ByLayer",
+   "celtype": "ByLayer",
+   "celweight": "ByLayer",
+   "lwdefault": 0.25,
+   "lwdisplay": false,
+   "textsize": 2.5,
+   "textstyle": "Standard",
+   "pdmode": 0,
+   "pdsize": 0,
+   "grid": 10,
+   "snap": 10,
+   "measurement": 1,
+   "mirrtext": 0
+  },
+  "layers": [
+   {
+    "name": "0",
+    "color": 7,
+    "linetype": "Continuous",
+    "lineweight": "Default",
+    "on": true,
+    "frozen": false,
+    "locked": false,
+    "plot": true
+   }
+  ],
+  "linetypes": [
+   {
+    "name": "Continuous",
+    "desc": "Solid line",
+    "pattern": []
+   },
+   {
+    "name": "DASHED",
+    "desc": "Dashed __ __ __ __ __ __ __ __ __ __ __ __ __ _",
+    "pattern": [
+     12.7,
+     -6.35
+    ]
+   },
+   {
+    "name": "HIDDEN",
+    "desc": "Hidden __ __ __ __ __ __ __ __ __ __ __ __ __ __",
+    "pattern": [
+     6.35,
+     -3.175
+    ]
+   },
+   {
+    "name": "CENTER",
+    "desc": "Center ____ _ ____ _ ____ _ ____ _ ____ _ ____",
+    "pattern": [
+     31.75,
+     -6.35,
+     6.35,
+     -6.35
+    ]
+   },
+   {
+    "name": "PHANTOM",
+    "desc": "Phantom ______  __  __  ______  __  __  ______",
+    "pattern": [
+     31.75,
+     -6.35,
+     6.35,
+     -6.35,
+     6.35,
+     -6.35
+    ]
+   },
+   {
+    "name": "DOT",
+    "desc": "Dot . . . . . . . . . . . . . . . . . . . . . . . .",
+    "pattern": [
+     0,
+     -6.35
+    ]
+   },
+   {
+    "name": "DASHDOT",
+    "desc": "Dash dot __ . __ . __ . __ . __ . __ . __ . __",
+    "pattern": [
+     12.7,
+     -6.35,
+     0,
+     -6.35
+    ]
+   },
+   {
+    "name": "DIVIDE",
+    "desc": "Divide ____ . . ____ . . ____ . . ____ . . ____",
+    "pattern": [
+     12.7,
+     -6.35,
+     0,
+     -6.35,
+     0,
+     -6.35
+    ]
+   },
+   {
+    "name": "BORDER",
+    "desc": "Border __ __ . __ __ . __ __ . __ __ . __ __ .",
+    "pattern": [
+     12.7,
+     -6.35,
+     12.7,
+     -6.35,
+     0,
+     -6.35
+    ]
+   }
+  ],
+  "textStyles": [
+   {
+    "name": "Standard",
+    "font": "Arial",
+    "height": 0,
+    "wf": 1,
+    "oblique": 0
+   }
+  ],
+  "entities": [
+   {
+    "layer": "0",
+    "id": "e2",
+    "type": "polyline",
+    "pts": [
+     [
+      20,
+      0
+     ],
+     [
+      120,
+      0
+     ]
+    ],
+    "width": 4,
+    "color": 5
+   },
+   {
+    "layer": "0",
+    "id": "e1",
+    "type": "polyline",
+    "pts": [
+     [
+      0,
+      0
+     ],
+     [
+      100,
+      0
+     ]
+    ],
+    "width": 4,
+    "color": 1
+   }
+  ]
+ },
+ "modelRev": "r·045cfe"
+}

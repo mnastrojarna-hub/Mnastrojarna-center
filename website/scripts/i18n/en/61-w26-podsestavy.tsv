@@ -1,0 +1,25 @@
+# vlna 26 (V26-11): výkres sestavy po podsestavách
+· nepřipojeno – podsestava v záložce se liší od kopie v sestavě: {0} → vložit ji znovu	· not attached – the subassembly in the tab differs from the copy in the assembly: {0} → insert it again
+· nepřipojeno – výkres je starší než podsestava: {0} → v její záložce výkres přepočítat	· not attached – the drawing is older than the subassembly: {0} → drawing recompute in its tab
+· podsestavy bez výkresu: {0} → výkresy dílů, pak výkres připojit díly	· subassemblies without a drawing: {0} → part drawings, then drawing attach parts
+· výkresy podsestav {0}/{1}	· subassembly drawings {0}/{1}
+✓ připojeny výkresy podsestav: {0}	✓ subassembly drawings attached: {0}
+dílu „{0}“	of part “{0}”
+podsestavy „{0}“	of subassembly “{0}”
+Hmotnost/ks	Mass/pc
+kusovník a pozice po dílech	parts list and balloons by part
+kusovník a pozice po podsestavách	parts list and balloons by subassembly
+kusovník po podsestavách – jen výkres sestavy	parts list by subassembly – only on an assembly drawing
+Podsestavy – nezaloženo ({0}); otevřete podsestavu v záložce a zadejte výkres auto:	Subassemblies – not created ({0}); open the subassembly in a tab and enter drawing auto:
+Podsestavy – založeno ({0}, výkres auto):	Subassemblies – created ({0}, drawing auto):
+Podsestavy: podsestava je jeden řádek a jedna pozice, její díly jsou na jejím vlastním výkresu. Změna přečísluje pozice – ruční posuny, zámky a přiřazení pozic se zruší.	Subassemblies: a subassembly is one row and one balloon, its parts are on its own drawing. Changing this renumbers the balloons – manual moves, locks and view assignments are dropped.
+Podsestavy: založit výkres {0}{1} · výkres už mají {2}{3}	Subassemblies: create a drawing for {0}{1} · already have a drawing {2}{3}
+ruční posuny, zámky a přiřazení pozic zrušeny ({0}) – čísla teď patří jiným položkám	manual balloon moves, locks and assignments dropped ({0}) – the numbers now belong to other items
+Ruční posuny, zámky a přiřazení pozic zrušeny ({0}) – čísla teď patří jiným položkám	Manual balloon moves, locks and assignments dropped ({0}) – the numbers now belong to other items
+Řádky a pozice	Rows and balloons
+sestava nemá podsestavy – kusovník je vždy po dílech	the assembly has no subassemblies – the parts list is always by part
+Úroveň kusovníku a pozic	Parts list and balloon level
+všechny díly	all parts
+výkres podsestavy: {0} (výkresy dílů, pak výkres připojit díly)	subassembly drawing: {0} (part drawings, then drawing attach parts)
+výkresy podsestav {0}/{1}	subassembly drawings {0}/{1}
+Výkresy podsestav přibudou do výstupů sestavy po výkres připojit díly	Subassembly drawings join the assembly outputs after drawing attach parts

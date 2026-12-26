@@ -1,0 +1,29 @@
+9330 button Výpis
+9601 text Délka 30.0000 Text: 2d vlastnosti e1 barva 1 · 2d nastavit e1 …
+9446 text 2 entit  · vybráno 1  ·  mm
+——
+9330 button Výpis
+9601 text Délka 30.0000 Text: 2d vlastnosti e1 barva 1 · 2d nastavit e1 …
+9428 text     Délka: 30.0000
+9446 text 2 entit  · vybráno 1  ·  mm
+The focused UI element is 9330 button Výpis
+——
+9330 button Výpis
+9601 text Délka 30.0000 Text: 2d vlastnosti e1 barva 1 · 2d nastavit e1 …
+9428 text     Délka: 30.0000
+9446 text 2 entit  · vybráno 1  ·  mm
+——
+9330 button Výpis
+9347 text Kružnice e2 Hladina
+9605 text Poloměr
+9607 text Průměr
+9428 text     Délka: 30.0000
+9446 text 2 entit  · vybráno 1  ·  mm
+——
+9330 button Výpis
+9347 text Kružnice e2 Hladina
+9605 text Poloměr
+9607 text Průměr
+9428 text     Průměr: 10.0000
+9446 text 2 entit  · vybráno 1  ·  mm
+The focused UI element is 9330 button Výpis

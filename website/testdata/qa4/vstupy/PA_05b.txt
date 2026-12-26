@@ -1,0 +1,21 @@
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_spur","features":[{"id":"bumf8e4","name":"Ozubené kolo m2 z12","type":"ext","ext":"gear.spur","data":{"m":2,"z":12,"b":10,"alpha":20,"x":0.3,"rack":"A","ha":1,"hf":1.25,"rho":0.38,"k":0.1,"ballD":4,"bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"webT":0,"chamfer":0,"mateZ":36,"aw":48.6,"jn":0.05,"out":"blank","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}},{"id":"ybgnpku","name":"Ozubené kolo m2 z12 (2)","type":"ext","ext":"gear.spur","data":{"m":2,"z":12,"b":10,"alpha":20,"x":0.3,"rack":"A","ha":1,"hf":1.25,"rho":0.38,"k":0.1,"ballD":4,"bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"webT":0,"chamfer":0,"mateZ":36,"aw":48.6,"jn":0.05,"out":"teeth","mode":"cut","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_spur","features":[{"id":"bumf8e4","name":"Ozubené kolo m2 z12","type":"ext","ext":"gear.spur","data":{"m":2,"z":12,"b":10,"alpha":20,"x":0.3,"rack":"A","ha":1,"hf":1.25,"rho":0.38,"k":0.1,"ballD":4,"bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"webT":0,"chamfer":0,"mateZ":36,"aw":48.6,"jn":0.05,"out":"blank","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+prvek gear.spur m=2 z=12 b=10 alpha=20 x=0.3 rack="A" ha=1 hf=1.25 rho=0.38 k=0.1 ballD=4 bore=0 keyway=ne hubD=0 hubL=0 hubSide="top" setScrew="" holesN=0 holesD=0 holesPcd=0 webT=0 chamfer=0 mateZ=36 aw=48.6 jn=0.05 out="teeth" mode="cut" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_worm","features":[{"id":"3vmtkdh","name":"Šnek m2 q10 z2","type":"ext","ext":"gear.worm","data":{"m":2,"q":10,"z1":2,"L":0,"hand":"left","alpha":20,"shaftD":12,"shaftL":10,"bore":0,"keyway":false,"jn":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_worm","features":[]}
+prvek gear.worm m=2 q=10 z1=2 L=0 hand="left" alpha=20 shaftD=12 shaftL=10 bore=0 keyway=ne jn=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_wormwheel","features":[{"id":"kr96ddb","name":"Šnekové kolo m2 z30","type":"ext","ext":"gear.wormwheel","data":{"m":2,"z":30,"q":10,"z1":1,"b":0,"x":0,"hand":"right","alpha":20,"bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"webT":0,"aw":0,"jn":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_wormwheel","features":[]}
+prvek gear.wormwheel m=2 z=30 q=10 z1=1 b=0 x=0 hand="right" alpha=20 bore=0 keyway=ne hubD=0 hubL=0 hubSide="top" setScrew="" holesN=0 holesD=0 holesPcd=0 webT=0 aw=0 jn=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně

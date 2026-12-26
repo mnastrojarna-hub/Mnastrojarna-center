@@ -1,0 +1,32 @@
+# vlna 24, kolo 2, stopa s – skica, díl, nastavení, ozubení
+{0} {1} není v tabulce – zvolte velikost	{0} {1} ist nicht in der Tabelle – Größe wählen
+◦ Konec hrany {0}	◦ Ende von Kante {0}
+◦ Střed hrany {0}	◦ Mittelpunkt von Kante {0}
+◦ Střed kružnice hrany {0}	◦ Kreismittelpunkt von Kante {0}
+◦ Začátek hrany {0}	◦ Anfang von Kante {0}
+bez klávesy	ohne Taste
+Bod na křivce: bod [{0}; {1}] leží mimo nakreslený oblouk – vazba platí pro celou jeho kružnici.	Punkt auf Kurve: Punkt [{0}; {1}] liegt außerhalb des gezeichneten Bogens – die Bedingung gilt für den ganzen Kreis.
+Bod na křivce: bod [{0}; {1}] leží na prodloužení úsečky – vazba platí pro celou její přímku. Chcete-li bod na úsečce, přesuňte ho nebo použijte Totožnost s koncem / Ve středu.	Punkt auf Kurve: Punkt [{0}; {1}] liegt auf der Verlängerung der Linie – die Bedingung gilt für die ganze Gerade. Für einen Punkt auf der Strecke verschieben Sie ihn oder verwenden Sie Deckungsgleich mit Ende / Mittelpunkt.
+Hodnota musí být kladná (nejméně {0}) – platí dál {1}.	Der Wert muss positiv sein (mindestens {0}) – es gilt weiter {1}.
+Hodnotu přepisuje aktivní stav dílu „{0}“ – výraz teď neplatí. Upravte ji na kartě Stavy (smazáním hodnoty ve stavu začne platit výraz).	Der Wert wird vom aktiven Teilezustand „{0}“ überschrieben – der Ausdruck gilt jetzt nicht. Ändern Sie ihn auf der Karte Zustände (Löschen des Werts im Zustand lässt den Ausdruck gelten).
+Kalibrace podkladu: druhý bod (bod fotografie; Shift = přichytit ke skice)	Unterlagen-Kalibrierung: zweiter Punkt (Fotopunkt; Umschalt = an Skizze fangen)
+Kalibrace podkladu: první bod (bod fotografie; Shift = přichytit ke skice)	Unterlagen-Kalibrierung: erster Punkt (Fotopunkt; Umschalt = an Skizze fangen)
+Klávesa {0} už patří příkazu „{1}“	Taste {0} gehört bereits zum Befehl „{1}“
+Kruhové pole potřebuje aspoň 2 kusy (včetně originálu).	Ein Kreismuster braucht mindestens 2 Exemplare (einschließlich Original).
+kružnice nebo oblouk	Kreis oder Bogen
+Model se ještě přepočítává – Tloušťku stěn spusťte po dokončení výpočtu, jinak by se měřila předchozí varianta.	Das Modell wird noch neu berechnet – starten Sie Wandstärke nach Abschluss, sonst würde die vorherige Variante gemessen.
+Mřížka skici (uchopení k mřížce se tím nemění)	Skizzenraster (Fangen am Raster bleibt unverändert)
+normálná boční vůle soukolí; 0 = automaticky ≈ 0,28·m_mn – nejmenší vůle, při které jmenovité boky ve výchozí poloze sestavy nemají průnik	Normalflankenspiel des Radpaars; 0 = automatisch ≈ 0,28·m_mn – kleinstes Spiel, bei dem sich die Nennflanken in der Ausgangslage der Baugruppe nicht durchdringen
+Obrys skici nejde složit: v bodě [{0}; {1}] se profily dotýkají nebo na sebe nenavazují ({2}) – mezi nimi by vznikla nulová tloušťka. Profily oddělte (mezera), nebo je spojte do jednoho obrysu (oříznutím).	Die Skizzenkontur lässt sich nicht bilden: bei [{0}; {1}] berühren sich die Profile oder schließen nicht an ({2}) – dazwischen entstünde Nulldicke. Trennen Sie die Profile (Abstand) oder verbinden Sie sie zu einer Kontur (Trimmen).
+Otevřené dokumenty ({0}) převzaty po přepnutí jazyka.	Offene Dokumente ({0}) nach dem Sprachwechsel übernommen.
+Otevřené dokumenty se nepodařilo předat nové stránce (jsou příliš velké pro dočasné úložiště karty). V režimu Neukládat se po přepnutí jazyka neobnoví – neuložené změny nejdřív uložte do souboru (Ctrl+S).	Die offenen Dokumente konnten nicht an die neue Seite übergeben werden (zu groß für den temporären Speicher des Tabs). Im Modus Nicht speichern werden sie nach dem Sprachwechsel nicht wiederhergestellt – speichern Sie ungesicherte Änderungen zuerst in eine Datei (Strg+S).
+Počet kusů včetně originálu	Anzahl einschließlich Original
+Podle tabulky: {0} (název prvku je upravený ručně, proto se nemění – přejmenujte ho v historii).	Laut Tabelle: {0} (der Elementname wurde manuell geändert und bleibt daher – benennen Sie es im Verlauf um).
+přepnutí znovu načte aplikaci; otevřené dokumenty se předají nové stránce (jen v této kartě, nic se neukládá)	der Wechsel lädt die App neu; offene Dokumente werden an die neue Seite übergeben (nur in diesem Tab, nichts wird gespeichert)
+Přeřadit	Neu zuweisen
+Přeřadit ji na „{0}“? Příkaz „{1}“ pak zůstane bez klávesy (přiřaďte mu jinou).	Sie „{0}“ zuweisen? Der Befehl „{1}“ bleibt dann ohne Taste (weisen Sie ihm eine andere zu).
+Rozsah kruhového pole musí být nenulový a nejvýš 360°.	Der Bereich des Kreismusters muss ungleich null und höchstens 360° sein.
+Rozsah pole (°): 360 = celý kruh, jinak úhel mezi prvním a posledním kusem; záporný = po směru hodin	Musterbereich (°): 360 = Vollkreis, sonst Winkel zwischen erstem und letztem Exemplar; negativ = im Uhrzeigersinn
+stav „{0}“	Zustand „{0}“
+Vazbu „{0}“ nelze přidat – úsečka by se stáhla do bodu (nulová délka). Zkontrolujte, na kterou úsečku vazba míří (vybraná je zvýrazněná).	Bedingung „{0}“ kann nicht hinzugefügt werden – die Linie würde zu einem Punkt (Länge null). Prüfen Sie, auf welche Linie die Bedingung zielt (die gewählte ist hervorgehoben).
+Zadejte číslo – platí dál {0}.	Geben Sie eine Zahl ein – es gilt weiter {0}.

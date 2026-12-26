@@ -1,0 +1,8 @@
+záložka "TX4_DvaListy"
+výkres list 1
+výkres kóta svisle pohled přední 5 -40 5 40 odsazení 10 text "QA80"
+výkres upravit "QA80" odsazení=15
+výkres přerušení přední x od 5 do 12 mezera 4 vlnovka
+výkres stav
+výkres smazat "QA80"
+výkres stav

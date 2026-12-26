@@ -1,0 +1,232 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-06 REFERENCE",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "sltzlvd",
+   "name": "Válec 1",
+   "type": "cylinder",
+   "radius": 20,
+   "height": 40,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "axis": "Z",
+   "mode": "new"
+  },
+  {
+   "id": "scvtqg9",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    10,
+    10,
+    40
+   ],
+   "position": [
+    15,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "add"
+  },
+  {
+   "id": "kv5fpmh",
+   "name": "Rovina 1",
+   "type": "datum",
+   "origin": [
+    0,
+    -20,
+    20
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "xDir": [
+    0,
+    0,
+    1
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "tangentCyl",
+    "face": {
+     "kind": "face",
+     "index": 0,
+     "sig": {
+      "t": "CYLINDRE",
+      "c": [
+       -1.7362357450478214,
+       -0.4652229689158345,
+       20
+      ],
+      "s": 4607.66922526503,
+      "r": 20
+     }
+    },
+    "through": {
+     "kind": "face",
+     "index": 1,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       40,
+       5,
+       20
+      ],
+      "s": 399.99999999999994
+     }
+    }
+   }
+  },
+  {
+   "id": "bfeu4k7",
+   "name": "Rovina 2",
+   "type": "datum",
+   "origin": [
+    0,
+    0,
+    5
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 5
+   }
+  },
+  {
+   "id": "6pq8zlv",
+   "name": "Rovina 3",
+   "type": "datum",
+   "origin": [
+    0.9820209581131715,
+    0.23977845384972254,
+    30
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "face",
+    "ref": {
+     "kind": "face",
+     "index": 4,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       0.9820209581131715,
+       0.23977845384972254,
+       40
+      ],
+      "s": 1315.3147659378205
+     }
+    },
+    "offset": 10,
+    "flip": true
+   }
+  },
+  {
+   "id": "75jx8ng",
+   "name": "Rovina 4",
+   "type": "datum",
+   "origin": [
+    0.9820209581131715,
+    0.23977845384972254,
+    20
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "mid",
+    "a": {
+     "kind": "face",
+     "index": 4,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       0.9820209581131715,
+       0.23977845384972254,
+       40
+      ],
+      "s": 1315.3147659378205
+     }
+    },
+    "b": {
+     "kind": "face",
+     "index": 2,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       0.9820209581131715,
+       0.23977845384972254,
+       0
+      ],
+      "s": 1315.3147659378205
+     }
+    }
+   }
+  },
+  {
+   "id": "wl1h7vn",
+   "name": "Rovina 5",
+   "type": "datum",
+   "origin": [
+    0,
+    0,
+    1385
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "datum",
+    "featureId": "wl1h7vn",
+    "offset": 0
+   }
+  }
+ ],
+ "modelRev": "r·941ee9"
+}

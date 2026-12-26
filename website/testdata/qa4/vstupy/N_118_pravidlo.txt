@@ -1,0 +1,11 @@
+nový díl TX4_PokusnaSpojka
+kvádr 50 40 10
+díra 9 skrz v 25 20 10
+nová sestava TX4_PravidloZavitu
+vložit "TX4_PokusnaSpojka" ukotvit
+sestava šroub "TX4_PokusnaSpojka" Ø9 matice
+sestava komponenty
+kolize pravidlo závit "TX4_PokusnaSpojka" "Šroub M8×25"
+kolize pravidla
+kolize pravidlo 1 smazat
+kolize pravidla

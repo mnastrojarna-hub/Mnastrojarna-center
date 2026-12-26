@@ -1,0 +1,8 @@
+nová sestava TX4_PruzinySestavy
+vložit "TX4_ASdeska" ukotvit jako "Dno"
+vložit "TX4_ASdeska" v 0 0 40 jako "Viko"
+sestava pružina nová d 2 De 16 L0 38 n 6 mezi "Dno" horní "Viko" spodní název "P"
+sestava pružiny
+sestava pružina "P" mezi "Dno" horní "Viko" spodní volná 38 blok 16 tuhost 9
+stav
+kontrola sestava přesně

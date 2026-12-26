@@ -1,0 +1,24 @@
+# vlna 24, kolo 6 – stopa tc2: textové cesty (meze pole skici, formařské nástroje v CLI, 2d export → tisk, skica stav, sražení s plochou pravidlem, zrcadlení přes díru, živá relace jen lokálně)
+→ {0} ({1}) – referenční plocha F{2} podle pravidla „{3}“, všechny hrany – výsledek po výpočtu níže	→ {0} ({1}) – reference face F{2} by the rule “{3}”, all edges – result after the computation below
+Dělicí rovina kolmo na {0}: {1} mm podél směru (největší obvod průřezu {2} mm)	Parting plane normal to {0}: {1} mm along the direction (largest cross-section perimeter {2} mm)
+Dělicí rovina: Z = {0} mm (největší obvod průřezu {1} mm)	Parting plane: Z = {0} mm (largest cross-section perimeter {1} mm)
+export: {0} výkresu zapisuje tisk – 2d tisk {1} (export umí jen DXF a DWG)	export: the drawing's {0} is written by plot – 2d plot {1} (export only does DXF and DWG)
+export: dxf nebo dwg (SVG, PNG a PDF výkresu: 2d tisk svg | png | pdf)	export: dxf or dwg (SVG, PNG and PDF of the drawing: 2d plot svg | png | pdf)
+Odkazovaná hrana už v modelu není – vyberte ji znovu.	The referenced edge is no longer in the model – select it again.
+Odkazovaná plocha už v modelu není – vyberte ji znovu.	The referenced face is no longer in the model – select it again.
+Odkazovaný vrchol už v modelu není – vyberte ho znovu.	The referenced vertex is no longer in the model – select it again.
+pole: nejvýš {0} kusů celkem (zadáno {1} × {2})	pattern: at most {0} pieces in total (given {1} × {2})
+pole: nejvýš {0} kusů v jednom směru (zadáno {1}) – jako kopírovat (1 až 500 kopií)	pattern: at most {0} pieces in one direction (given {1}) – like copy (1 to 500 copies)
+pole: počet kusů musí být celé číslo (zadáno {0})	pattern: the number of pieces must be a whole number (given {0})
+referenční plocha „{0}“ není jednoznačná ({1} ploch: {2}) – zadejte jednu, např. plocha F{3}	reference face “{0}” is ambiguous ({1} faces: {2}) – give one, e.g. face F{3}
+řez dělicí rovinou	section along the parting plane
+skica: neznámé slovo „{0}“ – skica XY|XZ|YZ [odsazení N] [název "…"]: entity …; skica plocha F3 | rovina "…"; výpis skic: skica stav	sketch: unknown word “{0}” – sketch XY|XZ|YZ [offset N] [name "…"]: entities …; sketch face F3 | plane "…"; sketch listing: sketch status
+sražení s úhlem potřebuje referenční plochu (na ní se měří vzdálenost): srazit 2 úhel 30 plocha F3 | horní | +X [hrany …]	a chamfer with an angle needs a reference face (the distance is measured on it): chamfer 2 angle 30 face F3 | top | +X [edges …]
+vypnutí barevných analýz	turning colour analyses off
+zebra pruhy (návaznost ploch)	zebra stripes (surface continuity)
+Zrcadlení celého tělesa zaplnilo díru: {0} (zrcadlený materiál ji překryl – díl je podle roviny souměrný). Zrcadlit jen díru: prvek adv.mirrorFeatures features="{1}" plane={2}.	Mirroring the whole body filled the hole: {0} (the mirrored material covered it – the part is symmetric about the plane). To mirror only the hole: feature adv.mirrorFeatures features="{1}" plane={2}.
+živě: změna jen lokálně, do živé relace nejde: {0} – relace sdílí jen záložku „{1}“ (úpravy v ní: záložka "{1}" a příkazy dál)	live: change only local, it does not go to the live session: {0} – the session shares only the tab “{1}” (to edit it: tab "{1}" and the commands after it)
+výpis stavu dílu se skicami (entity, vazby, stupně volnosti, profil) – skicu nezakládá; jiné neznámé slovo za „skica“ = chyba zápisu	status of the part with its sketches (entities, constraints, degrees of freedom, profile) – creates no sketch; any other unknown word after “sketch” = syntax error
+#!dynamic – texty kódů out.no-body a body.by-number (src/cad/engine/codes.ts, tr(def.key))
+díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …	part without a body (sketches / reference geometry only) – not written: {0}; body: extrude / revolve …
+těleso {0} = „{1}“ ({0}. těleso dílu)	body {0} = “{1}” (body no. {0} of the part)

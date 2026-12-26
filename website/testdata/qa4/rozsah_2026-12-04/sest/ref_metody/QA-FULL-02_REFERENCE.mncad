@@ -1,0 +1,192 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-02 REFERENCE",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "lx3bvbu",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    60,
+    40,
+    20
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "new"
+  },
+  {
+   "id": "jloljru",
+   "name": "Rovina 1",
+   "type": "datum",
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0.5547001962252291,
+    -0.8320502943378439,
+    0
+   ],
+   "xDir": [
+    0.8017837257372733,
+    0.5345224838248488,
+    0.2672612419124244
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "threePoints",
+    "a": {
+     "kind": "csys"
+    },
+    "b": {
+     "kind": "vertex",
+     "index": 6,
+     "sig": {
+      "t": "V",
+      "c": [
+       60,
+       40,
+       20
+      ],
+      "s": 0
+     }
+    },
+    "c": {
+     "kind": "vertex",
+     "index": 0,
+     "sig": {
+      "t": "V",
+      "c": [
+       0,
+       0,
+       20
+      ],
+      "s": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "k91om3e",
+   "name": "Rovina 2",
+   "type": "datum",
+   "origin": [
+    30,
+    0,
+    20
+   ],
+   "normal": [
+    0,
+    -0.49999999999999994,
+    0.8660254037844387
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "angle",
+    "face": {
+     "kind": "face",
+     "index": 5,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       30,
+       20,
+       20
+      ],
+      "s": 2400
+     }
+    },
+    "edge": {
+     "kind": "edge",
+     "index": 9,
+     "sig": {
+      "t": "LINE",
+      "c": [
+       30,
+       0,
+       20
+      ],
+      "s": 60
+     }
+    },
+    "deg": 30
+   }
+  },
+  {
+   "id": "mo74ehs",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "custom",
+    "origin": [
+     30,
+     0,
+     20
+    ],
+    "normal": [
+     0,
+     -0.49999999999999994,
+     0.8660254037844387
+    ],
+    "xDir": [
+     1,
+     0,
+     0
+    ],
+    "label": "Rovina 2"
+   },
+   "entities": [
+    {
+     "id": "cwxqe9r",
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 6
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "vvyxl9x",
+   "name": "Vysunutí 1",
+   "type": "extrude",
+   "sketchId": "mo74ehs",
+   "distance": 5,
+   "symmetric": false,
+   "reverse": true,
+   "mode": "cut",
+   "extent": {
+    "kind": "offsetFromFace",
+    "ref": {
+     "kind": "face",
+     "index": 4,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       30,
+       20,
+       0
+      ],
+      "s": 2400
+     }
+    },
+    "d": 5
+   }
+  }
+ ],
+ "modelRev": "r·b34a4f"
+}

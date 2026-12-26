@@ -1,0 +1,23 @@
+# vlna 24 – stopa sestava (b)
+Cykloidní reduktor N={0}	Cycloidal reducer N={0}
+Hypoidní pastorek z{0}/z{1}	Hypoid pinion z{0}/z{1}
+Hypoidní talířové kolo z{0}/z{1}	Hypoid ring gear z{0}/z{1}
+Kotouč cykloreduktoru N={0}	Cycloidal reducer disc N={0}
+Věnec cykloreduktoru N={0}	Cycloidal reducer ring N={0}
+vazba Drážka: oba konce drážky jsou tatáž plocha (osy splývají) – vyberte dva různé konce s nenulovou vzdáleností os	Slot mate: both slot ends are the same face (axes coincide) – pick two different ends with a non-zero axis distance
+vazba Šířka: {0} – obě jsou tatáž plocha; vyberte dvě různé protilehlé rovnoběžné plochy	Width mate: {0} – both are the same face; pick two different opposite parallel faces
+vazba Šířka: {0} leží v jedné rovině – vyberte dvě protilehlé rovnoběžné plochy	Width mate: {0} lie in one plane – pick two opposite parallel faces
+vazba Šířka: {0} nejsou rovnoběžné – vyberte dvě protilehlé rovnoběžné plochy	Width mate: {0} are not parallel – pick two opposite parallel faces
+stěny drážky	slot walls
+plochy jazýčku	tab faces
+Návrh: šroub ISO 4762 {0}×{1}{2}{3}	Proposal: ISO 4762 screw {0}×{1}{2}{3}
+Sestava se mezitím změnila – klikněte na díru znovu.	The assembly has changed meanwhile – click the hole again.
+hlava v zahloubení Ø{0} hloubky {1} mm (bez podložky)	head in counterbore Ø{0}, depth {1} mm (no washer)
+hlava {0} (výška {1} mm) přečnívá ze zahloubení hloubky {2} mm o {3} mm	{0} head (height {1} mm) protrudes from the {2} mm deep counterbore by {3} mm
+hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}	{0} head (Ø{1}) does not fit into counterbore Ø{2}
+průvrt Ø{0}, sevřená délka {1} mm	through hole Ø{0}, clamped length {1} mm
+Šroub nevložen.	Screw not inserted.
+Vložit šroub do díry?	Insert screw into hole?
+{0} – mezi kroky {1} a {2} (spojitá kontrola)	{0} – between steps {1} and {2} (continuous check)
+Přičíst	Add to it
+Na vazbě už je zatížení {0} – nová hodnota se k němu přičte (výslednice)	The mate already has a load of {0} – the new value is added to it (resultant)

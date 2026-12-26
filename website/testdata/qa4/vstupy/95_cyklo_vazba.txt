@@ -1,0 +1,7 @@
+{"app":"mnastrojarna-cad","version":2,"name":"TX4_ReduktorMysN12","material":"ocel","features":[],"kind":"assembly","components":[{"id":"3noe7hx","name":"Kotouč N12","source":{"kind":"part","doc":{"app":"mnastrojarna-cad","version":2,"name":"Kotouč N12","material":"ocel","features":[{"id":"7wptsod","name":"Kotouč cykloreduktoru N12","type":"ext","ext":"gear.cyclodisc","data":{"N":12,"pinCircle":80,"pinD":8,"e":2,"b":12,"part":"disc","centerD":23,"outN":0,"outD":0,"outPcd":0,"ringD":0,"pins":"solid","out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}],"nameBy":"agent","kind":"part"}},"placement":{"position":[2,0,0],"rotation":[0,0,0]},"origin":{"part":"Kotouč N12","sig":"cjky4cyhw0828u","material":"ocel"}},{"id":"83fe8vv","name":"Věnec N12","source":{"kind":"part","doc":{"app":"mnastrojarna-cad","version":2,"name":"Věnec N12","material":"ocel","features":[{"id":"1yxpd23","name":"Věnec cykloreduktoru N12","type":"ext","ext":"gear.cyclodisc","data":{"N":12,"pinCircle":80,"pinD":8,"e":2,"b":12,"part":"ring","centerD":0,"outN":0,"outD":0,"outPcd":0,"ringD":0,"pins":"solid","out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}],"nameBy":"agent","kind":"part"}},"placement":{"position":[0,0,0],"rotation":[0,0,0]},"origin":{"part":"Věnec N12","sig":"1lb8kl94fbvaj8s","material":"ocel"}}]}
+sestava komponenty
+sestava vazby
+soukolí cyklodisk n 12 dp 80 čep 8 e 2 b 12
+sestava komponenty
+sestava vazby
+kontrola sestava přesně

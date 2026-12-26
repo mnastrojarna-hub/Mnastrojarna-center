@@ -1,0 +1,11 @@
+nový díl TX4_Vydani
+kvádr 48 32 12
+materiál 1.0503
+výkres A4 pohledy přední,horní,levý
+výkres nepředepsané ISO 2768-mK
+výkres razítko číslo="QA4-50" kreslil="QA" název="Distanční deska"
+kótovat chytře
+výkres kontrola kót
+výkres vydat B "Šířka 30 → 32 mm"
+výkres stav vše
+výkres vydat zrušit

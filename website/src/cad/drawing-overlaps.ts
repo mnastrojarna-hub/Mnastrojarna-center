@@ -1,0 +1,418 @@
+/**
+ * Kontrola čitelnosti celého listu (vlna 22, bod 17; kritik M7) – čistý modul bez jádra nad hotovým listem (výsledek
+ * jádra + poznámky a kóty listu z `withAnnotations`).
+ *
+ * Dřív se kontroloval jen překryv nové / upravené poznámky s jiným textem a přesah rámu (drawing-marks.ts). Teď všechny
+ * dvojice, které dělají list nečitelným:
+ * - balónek × balónek, balónek × text / kóta, balónek × tabulka / razítko, balónek × rám, balónek × geometrie pohledu;
+ * - odkazová čára × cizí balónek; křížení odkazových čar (počítá se zvlášť – „křížení odkazů“);
+ * - odkazová čára × kotva jiné pozice (blíž než 1 mm – nejde poznat, ke které komponentě vede) a odkazová čára × kóta
+ *   (kótovací, pomocná čára nebo text kóty / poznámky) – vlna 22, bod 17, kolo 6 (dřív „0“ i s odkazem 0,14 mm od cizí kotvy);
+ * - text × text (kóty × kóty, poznámky × kóty …) mimo tabulky; text × geometrie pohledu (poznámka / kóta přes obrys);
+ * - tabulka (kusovník, tabulka děr, pružin, revizí, razítko) × geometrie pohledu; text přes rám listu.
+ * - text × osa (vlna 24, kolo 6 – R4O1-13): středová / osová čára (vrstva „center“) přes text kóty nebo popisu (ISO 128 –
+ *   čára textem neprochází; dřív „Překryvy 0“, i když osa kola přetínala „Ø40“ a „22,8“).
+ * Výsledek: počty po druzích, místa (obdélníky na listu pro značky v GUI) a rada. „Překryvy 0“ smí hlásit jen tato kontrola
+ * nad skutečným listem (greens: bez kontroly se píše „nezkontrolováno“).
+ */
+import type { DrawingResult, DText } from "./drawing";
+import { textBox } from "./drawing";
+import { countCrossings, segmentHitsCircle, segmentsCross } from "./drawing-balloons";
+import { tr } from "./i18n";
+import type { Vec2 } from "./types";
+import { dimTextCrossings } from "./drawing-overlaps-dim";
+import { textOverlapTip } from "./w25mcpx/overlap-tip";
+import { allElementOverlaps } from "./w25pravda18/overlap-all";
+
+export type OverlapKind = "balloon-balloon" | "balloon-text" | "balloon-table" | "balloon-frame" | "balloon-geometry" | "leader-balloon" | "leader-anchor" | "leader-dim" | "text-text" | "text-geometry" | "text-axis" | "table-geometry" | "text-frame" | "table-frame" | "text-dim" | "text-ext" | "mark-dim";
+export const OVERLAP_KINDS: OverlapKind[] = ["balloon-balloon", "balloon-text", "balloon-table", "balloon-frame", "balloon-geometry", "leader-balloon", "leader-anchor", "leader-dim", "text-text", "text-geometry", "text-axis", "table-geometry", "text-frame", "table-frame", "text-dim", "text-ext", "mark-dim"];
+/** odkazová čára vede blíž než toto ke kotvě jiné pozice → nejde poznat, ke které komponentě patří [mm listu] */
+export const LEADER_ANCHOR_GAP = 1;
+export type OverlapHit = { kind: OverlapKind; /** obdélník místa na listu [x0, y0, x1, y1] (mm, y dolů) */ at: [number, number, number, number]; /** co se překrývá (číslo pozice, text) */ what: string };
+export type SheetOverlaps = {
+  total: number;
+  byKind: Partial<Record<OverlapKind, number>>;
+  hits: OverlapHit[];
+  /** křížení odkazových čar pozic (dvojice) */
+  crossings: number;
+  /** pozice na listu (počet) */
+  balloons: number;
+};
+
+type Box = [number, number, number, number];
+const shrink = (b: Box, d: number): Box => [b[0] + d, b[1] + d, b[2] - d, b[3] - d];
+const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const inside = (a: Box, b: Box) => a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3];
+const rbox = (r: { x: number; y: number; w: number; h: number }): Box => [r.x, r.y, r.x + r.w, r.y + r.h];
+const union = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+
+/** úsečky geometrie pohledů v mřížce (rychlý dotaz obdélník → úsečky) */
+class SegIndex {
+  private readonly C = 10;
+  private cells = new Map<string, number[]>();
+  readonly segs: [Vec2, Vec2][] = [];
+  add(a: Vec2, b: Vec2) {
+    const i = this.segs.push([a, b]) - 1;
+    const x0 = Math.floor(Math.min(a[0], b[0]) / this.C);
+    const x1 = Math.floor(Math.max(a[0], b[0]) / this.C);
+    const y0 = Math.floor(Math.min(a[1], b[1]) / this.C);
+    const y1 = Math.floor(Math.max(a[1], b[1]) / this.C);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) return; // dlouhé úsečky (rám, osy) – geometrie pohledu je krátká
+    for (let gx = x0; gx <= x1; gx++)
+      for (let gy = y0; gy <= y1; gy++) {
+        const k = `${gx},${gy}`;
+        const l = this.cells.get(k);
+        if (l) l.push(i);
+        else this.cells.set(k, [i]);
+      }
+  }
+  near(b: Box): [Vec2, Vec2][] {
+    const out = new Set<number>();
+    for (let gx = Math.floor(b[0] / this.C); gx <= Math.floor(b[2] / this.C); gx++)
+      for (let gy = Math.floor(b[1] / this.C); gy <= Math.floor(b[3] / this.C); gy++) for (const i of this.cells.get(`${gx},${gy}`) ?? []) out.add(i);
+    return [...out].map((i) => this.segs[i]);
+  }
+}
+
+/** středové / osové čáry listu (vrstva „center“) – úsečky s obdélníkem pro rychlé vyřazení (vd1 – R4O1-13) */
+function axisSegs(polys: DrawingResult["polys"]): { a: Vec2; b: Vec2; box: Box }[] {
+  const out: { a: Vec2; b: Vec2; box: Box }[] = [];
+  for (const p of polys) {
+    if (p.fill || p.img || p.layer !== "center") continue;
+    for (let i = 0; i + 1 < p.pts.length; i++) {
+      const [a, b] = [p.pts[i], p.pts[i + 1]];
+      out.push({ a, b, box: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] });
+    }
+  }
+  return out;
+}
+/** čára řezu A–A (vlna 26) – text kóty se jí vyhýbá jako ose */
+const cutSegs = (polys: DrawingResult["polys"]) => axisSegs(polys.filter((p) => p.layer === "cut").map((p) => ({ ...p, layer: "center" as const })));
+const axisHit = (segs: readonly { a: Vec2; b: Vec2; box: Box }[], g: Box) => segs.some((x) => x.box[0] <= g[2] && x.box[2] >= g[0] && x.box[1] <= g[3] && x.box[3] >= g[1] && segInBox(x.a, x.b, g));
+
+/** vzdálenost bodu `c` od úsečky ab a parametr nejbližšího bodu (0 = a, 1 = b) */
+function segPointDist(a: Vec2, b: Vec2, c: Vec2): { dist: number; t: number } {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const L2 = dx * dx + dy * dy;
+  const t = L2 > 1e-12 ? Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / L2)) : 0;
+  return { dist: Math.hypot(a[0] + dx * t - c[0], a[1] + dy * t - c[1]), t };
+}
+
+/** úsečka protíná obdélník (Liang–Barsky) */
+export function segInBox(a: Vec2, b: Vec2, r: [number, number, number, number]): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const clip = (p: number, q: number) => {
+    if (Math.abs(p) < 1e-12) return q >= 0;
+    const t = q / p;
+    if (p < 0) {
+      if (t > t1) return false;
+      if (t > t0) t0 = t;
+    } else {
+      if (t < t0) return false;
+      if (t < t1) t1 = t;
+    }
+    return true;
+  };
+  return clip(-dx, a[0] - r[0]) && clip(dx, r[2] - a[0]) && clip(-dy, a[1] - r[1]) && clip(dy, r[3] - a[1]) && t0 <= t1;
+}
+
+/** čáry rámu, které vedou z okraje listu dovnitř rámu (centrovací značky ISO 5457): jeden konec uvnitř rámu, druhý v okraji listu */
+function frameMarks(polys: DrawingResult["polys"], fr: Box): [Vec2, Vec2][] {
+  const inFrame = (p: Vec2) => p[0] > fr[0] + 0.3 && p[0] < fr[2] - 0.3 && p[1] > fr[1] + 0.3 && p[1] < fr[3] - 0.3;
+  const outside = (p: Vec2) => p[0] < fr[0] - 0.3 || p[0] > fr[2] + 0.3 || p[1] < fr[1] - 0.3 || p[1] > fr[3] + 0.3;
+  const marks: [Vec2, Vec2][] = [];
+  for (const p of polys) {
+    if (p.layer !== "frame" || p.fill || p.img) continue;
+    // jeden konec uvnitř rámu, druhý v okraji listu (ne na čáře rámu – čáry tabulek u rámu na ní končí)
+    for (let i = 0; i + 1 < p.pts.length; i++) {
+      const [a, b] = [p.pts[i], p.pts[i + 1]];
+      if ((inFrame(a) && outside(b)) || (inFrame(b) && outside(a))) marks.push([a, b]);
+    }
+  }
+  return marks;
+}
+
+/** kreslený znak (↧ ⌴ ⌵) stojí v mezeře mezi dvěma kusy téhož popisu – hrana skrz něj je také překryv (vlna 26) */
+function symbolGap(t: DText, texts: readonly DText[]): Box | null {
+  if (!t.u?.startsWith("callout:") || t.rotate) return null;
+  const b = textBox(t);
+  for (const x of texts) {
+    if (x === t || x.u !== t.u || x.y !== t.y || x.size !== t.size || x.rotate) continue;
+    const d = textBox(x)[0] - b[2];
+    if (d > 0.5 && d < 6) return [b[2], b[1] + 0.35, textBox(x)[0], b[3] - 0.35];
+  }
+  return null;
+}
+
+/** Překryvy na hotovém listu (výsledek jádra po `withAnnotations`). */
+export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones">): SheetOverlaps {
+  const hits: OverlapHit[] = [];
+  const push = (kind: OverlapKind, at: Box, what: string) => hits.push({ kind, at: at.map((v) => Math.round(v * 10) / 10) as Box, what });
+  const balloons = (res.balloons ?? []).filter((b) => b.a && b.r);
+  const tables = (res.tables ?? []).map((t) => ({ kind: t.kind, box: rbox(t) }));
+  const frame = res.frameRect ? rbox(res.frameRect) : null;
+  // geometrie pohledů: viditelné hrany (pravoúhlé pohledy) a tenké čáry izometrie, mimo tabulky a razítko
+  const geo = new SegIndex();
+  for (const p of res.polys) {
+    if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;
+    for (let i = 0; i + 1 < p.pts.length; i++) geo.add(p.pts[i], p.pts[i + 1]);
+  }
+  const axes = axisSegs(res.polys);
+  // čára řezu A–A × texty (vlna 26) – mimo její vlastní písmena
+  const cuts = cutSegs(res.polys);
+  const inTable = (b: Box) => tables.some((t) => inside(shrink(b, 0.3), t.box));
+  const isBalloonText = (t: DText) => balloons.some((b) => Math.abs(t.x - b.x) < 0.01 && Math.abs(t.y - (b.y + 1.3)) < 0.01 && t.s === String(b.pos));
+  // texty listu mimo tabulky (kóty, poznámky, popisky pohledů, odkazy děr …) bez čísel pozic
+  const texts = res.texts.filter((t) => t.s.trim() && !isBalloonText(t)).map((t) => ({ t, box: textBox(t) as Box })).filter((x) => !inTable(x.box));
+
+  // ---- balónky
+  const R = (b: (typeof balloons)[number]) => b.r ?? 4;
+  const bbox = (b: (typeof balloons)[number]): Box => [b.x - R(b), b.y - R(b), b.x + R(b), b.y + R(b)];
+  for (let i = 0; i < balloons.length; i++) {
+    const b = balloons[i];
+    const bx = shrink(bbox(b), 0.3);
+    for (let j = i + 1; j < balloons.length; j++) {
+      const c = balloons[j];
+      if (Math.hypot(b.x - c.x, b.y - c.y) < R(b) + R(c) - 0.3) push("balloon-balloon", union(bbox(b), bbox(c)), `${b.pos} × ${c.pos}`);
+    }
+    for (const x of texts) if (hit(bx, shrink(x.box, 0.2))) push("balloon-text", union(bbox(b), x.box), `${b.pos} × „${x.t.s}“`);
+    for (const t of tables) if (hit(bx, t.box)) push("balloon-table", bbox(b), `${b.pos} × ${t.kind}`);
+    if (frame && !inside(bbox(b), frame)) push("balloon-frame", bbox(b), String(b.pos));
+    if (geo.near(bx).some(([p, q]) => segmentHitsCircle(p, q, [b.x, b.y], R(b) - 0.2))) push("balloon-geometry", bbox(b), String(b.pos));
+    // odkazová čára přes cizí balónek
+    const from: Vec2 = [b.x, b.y];
+    for (const c of balloons) if (c !== b && segmentHitsCircle(from, b.a!, [c.x, c.y], R(c) - 0.3) && Math.hypot(c.x - b.x, c.y - b.y) > 0.5) push("leader-balloon", bbox(c), `${b.pos} → ${c.pos}`);
+  }
+  const crossings = countCrossings(balloons.map((b) => ({ x: b.x, y: b.y, a: b.a! })));
+
+  // ---- odkazové čáry × kotvy jiných pozic a × kóty (čáry kót a texty mimo tabulky) – kolo 6
+  const leader = (b: (typeof balloons)[number]): [Vec2, Vec2] => {
+    const dx = b.a![0] - b.x;
+    const dy = b.a![1] - b.y;
+    const l = Math.hypot(dx, dy) || 1;
+    return [[b.x + (dx / l) * R(b), b.y + (dy / l) * R(b)], b.a!];
+  };
+  for (let i = 0; i < balloons.length; i++) {
+    const b = balloons[i];
+    const [p, q] = leader(b);
+    for (let j = 0; j < balloons.length; j++) {
+      const c = balloons[j];
+      if (i === j) continue;
+      const d = segPointDist(p, q, c.a!);
+      if (d.dist >= LEADER_ANCHOR_GAP) continue;
+      // kotva na samém konci odkazu (dvě kotvy u sebe) se počítá jednou za dvojici
+      if (d.t > 0.98 && j < i) continue;
+      push("leader-anchor", [c.a![0] - 1, c.a![1] - 1, c.a![0] + 1, c.a![1] + 1], `${b.pos} → ${c.pos}`);
+    }
+  }
+  // čáry kót: vrstva kót bez balónků (kroužek, odkaz, tečka kotvy) a bez výplní (šipky)
+  const own = (pts: Vec2[]) =>
+    balloons.some((b) => (pts.length > 8 && pts.every((x) => Math.abs(Math.hypot(x[0] - b.x, x[1] - b.y) - R(b)) < 0.05)) || (pts.length === 2 && pts.some((x) => Math.hypot(x[0] - b.a![0], x[1] - b.a![1]) < 1e-6)));
+  const dimSegs: [Vec2, Vec2][] = [];
+  for (const pl of res.polys) {
+    if (pl.layer !== "dim" || pl.fill || pl.img || own(pl.pts)) continue;
+    for (let i = 0; i + 1 < pl.pts.length; i++) dimSegs.push([pl.pts[i], pl.pts[i + 1]]);
+  }
+  for (const b of balloons) {
+    const [p, q] = leader(b);
+    const seg = dimSegs.find(([c, d]) => segmentsCross(p, q, c, d));
+    if (seg) {
+      push("leader-dim", [Math.min(seg[0][0], seg[1][0]), Math.min(seg[0][1], seg[1][1]), Math.max(seg[0][0], seg[1][0]), Math.max(seg[0][1], seg[1][1])], `${b.pos} × ${tr("kóta")}`);
+      continue;
+    }
+    const t = texts.find((x) => segInBox(p, q, shrink(x.box, 0.2)));
+    if (t) push("leader-dim", t.box, `${b.pos} × „${t.t.s}“`);
+  }
+
+  // ---- texty
+  for (let i = 0; i < texts.length; i++) {
+    const a = shrink(texts[i].box, 0.25);
+    for (let j = i + 1; j < texts.length; j++) {
+      const b = shrink(texts[j].box, 0.25);
+      // úchylky „+0,015 / 0“ těsně za vlastním popiskem (šířka popisku je tu odhad, ne skutečné písmo)
+      if (texts[i].t.u && texts[i].t.u === texts[j].t.u && [texts[i].t, texts[j].t].some((q) => q.size === 2.2)) continue;
+      if (hit(a, b)) push("text-text", union(texts[i].box, texts[j].box), `„${texts[i].t.s}“ × „${texts[j].t.s}“`);
+    }
+    const g = shrink(texts[i].box, 0.35);
+    const gap = symbolGap(texts[i].t, res.texts);
+    if (geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) push("text-geometry", texts[i].box, `„${texts[i].t.s}“`);
+    else if (axisHit(axes, g) || (!(texts[i].t.bold && /^[A-Z]$/.test(texts[i].t.s)) && axisHit(cuts, g))) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
+    if (frame) {
+      const tb = texts[i].box;
+      const out = !inside(shrink(tb, 0.3), frame);
+      const wholly = tb[2] <= frame[0] || tb[0] >= frame[2] || tb[3] <= frame[1] || tb[1] >= frame[3];
+      // celý text v okraji listu (zóny) je záměr; přes čáru rámu ne
+      if (out && !(wholly && res.zones)) push("text-frame", tb, `„${texts[i].t.s}“`);
+    }
+  }
+  // ---- text kóty × čára / šipka jiné kóty (kolo 6, R4O1-12 – drawing-overlaps-dim.ts)
+  for (const h of dimTextCrossings(res)) {
+    if (inTable(h.at)) continue;
+    const id = h.by.slice(h.by.indexOf(":") + 1);
+    push("text-dim", h.at, `„${h.text.s}“ × ${h.arrow ? tr("šipka kóty {0}", id) : tr("čára kóty {0}", id)}`);
+  }
+  // ---- úchylka / text kóty × vlastní vynášecí čára, značky (drsnost, GD&T, základna, svar) × kóty – kolo 18 NS18-03
+  for (const h of allElementOverlaps(res)) if (!inTable(h.at)) push(h.kind, h.at, h.what);
+  // ---- tabulky × geometrie pohledů
+  for (const t of tables) {
+    const g = shrink(t.box, 0.5);
+    if (geo.near(g).some(([p, q]) => segInBox(p, q, g))) push("table-geometry", t.box, t.kind);
+  }
+  // ---- čáry rámu, které vedou z okraje listu dovnitř rámu (centrovací značky ISO 5457) × tabulky, texty a balónky (bod 17:
+  // značka uprostřed spodního rámu přes záhlaví kusovníku ve sloupcích – dřív „Překryvy na listu: 0“)
+  if (frame) {
+    for (const [p, q] of frameMarks(res.polys, frame)) {
+      for (const t of tables) if (segInBox(p, q, shrink(t.box, 0.3))) push("table-frame", t.box, tr("{0} × značka rámu", t.kind));
+      for (const x of texts) if (segInBox(p, q, shrink(x.box, 0.35))) push("text-frame", x.box, `„${x.t.s}“`);
+      for (const b of balloons) if (segmentHitsCircle(p, q, [b.x, b.y], R(b) - 0.2)) push("balloon-frame", bbox(b), String(b.pos));
+    }
+  }
+  const byKind: Partial<Record<OverlapKind, number>> = {};
+  for (const h of hits) byKind[h.kind] = (byKind[h.kind] ?? 0) + 1;
+  return { total: hits.length, byKind, hits, crossings, balloons: balloons.length };
+}
+
+/** název druhu překryvu pro protokol */
+export function overlapKindText(k: OverlapKind): string {
+  switch (k) {
+    case "balloon-balloon": return tr("balónek × balónek");
+    case "balloon-text": return tr("balónek × text");
+    case "balloon-table": return tr("balónek × tabulka");
+    case "balloon-frame": return tr("balónek × rám");
+    case "balloon-geometry": return tr("balónek × geometrie");
+    case "leader-balloon": return tr("odkazová čára × balónek");
+    case "leader-anchor": return tr("odkazová čára × kotva jiné pozice");
+    case "leader-dim": return tr("odkazová čára × kóta");
+    case "text-text": return tr("text × text");
+    case "text-geometry": return tr("text × geometrie");
+    case "text-axis": return tr("text × osa");
+    case "table-geometry": return tr("tabulka × pohled");
+    case "text-frame": return tr("text × rám");
+    case "table-frame": return tr("tabulka × rám");
+    case "text-dim": return tr("text kóty × čára jiné kóty");
+    case "text-ext": return tr("text kóty × vlastní vynášecí čára");
+    case "mark-dim": return tr("značka × kóta");
+  }
+}
+
+/** název tabulky listu do hlášení (VYK-V13): kód druhu → „tabulka revizí“, „kusovník“ … */
+const tableName = (kind: string): string =>
+  kind === "bom" ? tr("kusovník") : kind === "revisions" ? tr("tabulka revizí") : kind === "holes" ? tr("tabulka děr") : kind === "springs" ? tr("tabulka údajů pružiny") : kind === "title" ? tr("razítko") : kind === "r23" ? tr("tabulka kót k potvrzení (r23)") : kind;
+
+/** rada k překryvu jiné tabulky než kusovníku (VYK-V13): `view` = přes pohled, jinak přes značku rámu */
+function tableTip(kind: string, view: boolean): string {
+  const name = tableName(kind);
+  // kolo 17a (w25k17z/overlap-layout-fix.ts): formát / měřítko listu radí jen ověřená zkouška v textu hlášení – obecná rada pryč
+  if (!view) return tr("{0} přes čáru nebo centrovací značku rámu", name);
+  if (kind === "revisions") return tr("tabulka revizí (vpravo nahoře) přes pohled: starší revize lze z tabulky smazat (výkres revize smazat A)");
+  return tr("{0} přes pohled", name);
+}
+
+/** rada podle druhů překryvů */
+export function overlapAdvice(o: SheetOverlaps): string {
+  const k = o.byKind;
+  const tips: string[] = [];
+  if (k["balloon-balloon"] || k["balloon-text"] || k["balloon-geometry"] || k["leader-balloon"] || k["leader-anchor"] || k["leader-dim"] || k["balloon-table"] || k["balloon-frame"])
+    tips.push(tr("rozdělte pozice do pohledů (výkres pozice pohled horní 13-30), posuňte a zamkněte pozici (výkres vygenerované posun pos:7 dx dy · výkres pozice zamknout 7)"));
+  // VYK-V13 (kolo 4): rada podle tabulky, která skutečně koliduje – u tabulky revizí, děr, pružiny či razítka ne „rozdělte kusovník“
+  const hitTables = (kind: OverlapKind) => new Set(o.hits.filter((h) => h.kind === kind).map((h) => h.what.split(" ")[0]));
+  const tf = hitTables("table-frame");
+  const tg = hitTables("table-geometry");
+  if (k["table-frame"] && (tf.has("bom") || !tf.size)) tips.push(tr("tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list)"));
+  if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list)"));
+  for (const t of new Set([...tf, ...tg])) if (t !== "bom") tips.push(tableTip(t, tg.has(t)));
+  if (k["text-text"] || k["text-geometry"] || k["text-axis"] || k["text-frame"] || k["text-dim"] || k["text-ext"] || k["mark-dim"]) tips.push(textOverlapTip()); // vlna 25 kolo 12 (mcpx): jen úpravy, které výkres upravit u daného druhu přijme
+  return tips.join("; ");
+}
+
+/** „3 (balónek × text 2, text × text 1)“ – počet a druhy */
+export function overlapSummary(o: SheetOverlaps): string {
+  if (!o.total) return "0";
+  return `${o.total} (${OVERLAP_KINDS.filter((k) => o.byKind[k]).map((k) => `${overlapKindText(k)} ${o.byKind[k]}`).join(", ")})`;
+}
+
+/**
+ * Překryvy bez textů, které už protokol ohlásil po poznámce (překryv / přesah rámečku poznámky z příkazu výkresu, s id a radou
+ * „výkres upravit aN posun=…“) – táž věc se v hlášení celého listu neopakuje jinými slovy. Počet listu (`overlaps=`) zůstává úplný.
+ */
+export function withoutKnownTexts(o: SheetOverlaps, texts: Iterable<string>): SheetOverlaps {
+  const q = new Set([...texts].filter((t) => t.trim()).map((t) => `„${t}“`));
+  if (!q.size) return o;
+  const known = (h: OverlapHit) => (h.kind === "text-frame" || h.kind === "text-geometry" ? q.has(h.what) : h.kind === "text-text" ? [...q].some((t) => h.what.startsWith(`${t} × `) || h.what.endsWith(` × ${t}`)) : false);
+  const hits = o.hits.filter((h) => !known(h));
+  if (hits.length === o.hits.length) return o;
+  const byKind: Partial<Record<OverlapKind, number>> = {};
+  for (const h of hits) byKind[h.kind] = (byKind[h.kind] ?? 0) + 1;
+  return { ...o, total: hits.length, byKind, hits };
+}
+
+/** text hlášení ⚠ drawing.overlap pro list (null = bez překryvů) */
+export function overlapIssueText(o: SheetOverlaps): string | null {
+  if (!o.total) return null;
+  const ex = o.hits.slice(0, 3).map((h) => (h.kind === "table-geometry" ? tableName(h.what) : h.what)).join("; ");
+  return tr("{0} překryvů – {1}; např. {2} – {3}", o.total, OVERLAP_KINDS.filter((k) => o.byKind[k]).map((k) => `${overlapKindText(k)} ${o.byKind[k]}`).join(", "), ex, overlapAdvice(o));
+}
+
+/**
+ * Sonda překryvů pro rozmístění kót (vlna 24, kolo 4 – OPP1-23: `výkres dokótovat`, `výkres tolerance`, GUI „Doplnit vše“):
+ * kontext listu (geometrie pohledů, texty mimo tabulky, tabulky, balónky, rám) se postaví jednou a `textHits(texts)` vrátí,
+ * kolik překryvů by přidaly nové texty – stejná kritéria jako `sheetOverlaps` (text × text, text × geometrie, text × osa, text přes rám),
+ * přísněji jen tam, kde `sheetOverlaps` text v tabulce nevidí (text kóty v tabulce / razítku je také překryv).
+ * `lineHits(segs)` = úsečky kóty přes texty kontextu (kótovací / odkazová čára přes cizí číslo).
+ */
+export class OverlapProbe {
+  private readonly geo = new SegIndex();
+  private readonly boxes: Box[];
+  private readonly tables: Box[];
+  private readonly balloons: Box[];
+  private readonly frame: Box | null;
+  private readonly axes: { a: Vec2; b: Vec2; box: Box }[];
+  private readonly marks: [Vec2, Vec2][];
+  /** čáry a šipky kót kontextu (text nové kóty přes ně = překryv „text kóty × čára jiné kóty“, R4O1-12) */
+  private readonly dimPolys: DrawingResult["polys"];
+  constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">) {
+    this.axes = [...axisSegs(res.polys), ...cutSegs(res.polys)];
+    this.dimPolys = res.polys.filter((p) => p.layer === "dim" && !p.img);
+    for (const p of res.polys) {
+      if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;
+      for (let i = 0; i + 1 < p.pts.length; i++) this.geo.add(p.pts[i], p.pts[i + 1]);
+    }
+    this.tables = (res.tables ?? []).map(rbox);
+    this.balloons = (res.balloons ?? []).filter((b) => b.a && b.r).map((b) => [b.x - (b.r ?? 4), b.y - (b.r ?? 4), b.x + (b.r ?? 4), b.y + (b.r ?? 4)] as Box);
+    this.frame = res.frameRect ? rbox(res.frameRect) : null;
+    this.marks = this.frame ? frameMarks(res.polys, this.frame) : [];
+    this.boxes = res.texts.filter((t) => t.s.trim()).map((t) => textBox(t) as Box).filter((b) => !this.tables.some((t) => inside(shrink(b, 0.3), t)));
+  }
+  /** překryvy, které přidají texty `texts` (každý text nejvýš jednou) */
+  textHits(texts: readonly DText[]): number {
+    let n = 0;
+    for (const t of texts) {
+      if (!t.s.trim()) continue;
+      const box = textBox(t) as Box;
+      const a = shrink(box, 0.25);
+      const g = shrink(box, 0.35);
+      const gap = symbolGap(t, texts);
+      if (this.boxes.some((b) => hit(a, shrink(b, 0.25)))) n++;
+      else if (this.geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && this.geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) n++;
+      else if (axisHit(this.axes, g)) n++; // středová čára přes text (vd1 – R4O1-13)
+      else if (this.tables.some((b) => hit(g, b)) || this.balloons.some((b) => hit(g, b))) n++;
+      else if (this.frame && !inside(shrink(box, 0.3), this.frame)) n++;
+      else if (this.marks.some(([p, q]) => segInBox(p, q, g))) n++; // centrovací značka rámu přes text (vd1 – REG4-2-5, x-opp1-20)
+      else if (this.dimPolys.length && dimTextCrossings({ polys: this.dimPolys, texts: [t] }).length) n++; // text × čára jiné kóty (vd2 – R4O1-12)
+    }
+    return n;
+  }
+  /** úsečky (kótovací, pomocné, odkazové čáry) přes texty kontextu */
+  lineHits(segs: readonly [Vec2, Vec2][]): number {
+    let n = 0;
+    for (const b of this.boxes) {
+      const s = shrink(b, 0.2);
+      if (segs.some(([p, q]) => segInBox(p, q, s))) n++;
+    }
+    return n;
+  }
+}

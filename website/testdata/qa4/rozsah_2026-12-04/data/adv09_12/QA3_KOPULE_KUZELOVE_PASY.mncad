@@ -1,0 +1,124 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-27 POKROCILE_TVARY",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "lzvbke3",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    20,
+    10,
+    40
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "new",
+   "suppressed": true
+  },
+  {
+   "id": "yb2li8f",
+   "name": "Měřítko v bodě 1",
+   "type": "ext",
+   "ext": "adv.scaleAbout",
+   "data": {
+    "factor": 0.5,
+    "useCenter": false,
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "centerRef": {
+     "kind": "csys"
+    }
+   },
+   "suppressed": true
+  },
+  {
+   "id": "nks1lag",
+   "name": "Znovu použít nástroj 1",
+   "type": "ext",
+   "ext": "adv.combineTool",
+   "data": {
+    "feature": "lzvbke3",
+    "mode": "intersect",
+    "offset": [
+     5,
+     0,
+     0
+    ]
+   },
+   "suppressed": true
+  },
+  {
+   "id": "0qbzvkf",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "ylm2u0y",
+     "type": "rect",
+     "cx": 0,
+     "cy": 0,
+     "w": 12,
+     "h": 8,
+     "r": 0,
+     "angle": 0
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "26xxkqh",
+   "name": "Zkrut 1",
+   "type": "ext",
+   "ext": "adv.twist",
+   "data": {
+    "sketch": "0qbzvkf",
+    "height": 40,
+    "angle": -180,
+    "mode": "add"
+   }
+  },
+  {
+   "id": "bkk6e1l",
+   "name": "Kopule 1",
+   "type": "ext",
+   "ext": "adv.dome",
+   "data": {
+    "faces": [
+     5
+    ],
+    "height": 2,
+    "radius": 2,
+    "mode": "cut",
+    "facesSigs": {
+     "5": {
+      "t": "PLANE",
+      "c": [
+       -1.4375542765818352e-15,
+       1.4617936490897892e-15,
+       40
+      ],
+      "s": 96,
+      "n": 6
+     }
+    }
+   }
+  }
+ ],
+ "modelRev": "r·bed61b"
+}

@@ -1,0 +1,44 @@
+nový díl TX4_Hridel
+skica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít
+rotovat osa X
+zaoblit 1 hrany kruhové poloměr 12,5
+srazit 1,5 hrany -X kruhové
+závit M20×1,5 délka 25 v 0 0 0 osa X
+výkres A3 na šířku pohledy přední,levý,iso
+kótovat
+výkres tolerance Ø30 h6
+výkres nepředepsané ISO 2768-mK
+výkres stav
+kontrola přesně
+nový díl TX4_Priruba
+válec 160 20
+díra 50 skrz v 0 0 20
+díra 11 skrz v 60 0 20 zahloubení 18 11
+pole kruhové 6
+srazit 1 hrany kruhové poloměr 80
+výkres A3 na šířku pohledy přední,horní,iso
+kótovat
+výkres tolerance Ø50 H7
+výkres stav
+kontrola přesně
+nový díl TX4_Deska
+kvádr 120 80 20
+skica XY odsazení 20: obdélník 50 30 v 60 40 zaoblení-rohů 5
+vysunout 8 odebrat obráceně
+díra 6,8 závit M8 hloubka 14 hloubka-závitu 10 v 15 15
+pole 2 rozteč 90 směr X 2 rozteč 50 směr Y
+díra 8,5 skrz v 60 10
+pole 2 rozteč 60 směr Y
+výkres A3 na šířku pohledy přední,horní,iso
+kótovat
+výkres tolerance 90 ±0,05
+výkres stav
+kontrola přesně
+nový díl TX4_Funkcni
+skica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít
+rotovat osa X
+výkres A3 na šířku pohledy přední,levý,iso
+kótovat funkční 50 30
+výkres tolerance 50 -0,1
+výkres kontrola tolerancí
+kontrola přesně

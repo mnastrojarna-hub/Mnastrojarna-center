@@ -1,0 +1,7 @@
+# vlna 26 (noční oprava 24. 12., stopa kóty) – Q26-03: dokótovat doplní polohu středu oblouku
+střed oblouku R{0} – poloha {1}	arc center R{0} – {1} position
+středy oblouků	arc centers
+# Q26-01: prvek mimo obrys dílu, rada k opačnému znaménku souřadnice bodu mimo pohled
+x i y	x and y
+ – myslel jste {0}? (opačné znaménko {1})	 – did you mean {0}? (opposite sign of {1})
+prvek leží mimo obrys dílu (těleso tam nemění, poloha nemá kam vést) – zkontrolujte polohu a znaménka souřadnic prvku v modelu ({0}); {1}	the feature lies outside the part outline (it does not change the solid there, a position dimension has nowhere to go) – check the position and coordinate signs of the feature in the model ({0}); {1}

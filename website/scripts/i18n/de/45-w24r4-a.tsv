@@ -1,0 +1,144 @@
+# vlna 24 kolo 4 – stopa a: textové příkazy ručních nástrojů skici (oříznout, prodloužit, roh, přesun, pole, uchopení, import, dokončit / zavřít)
+ · další krok: vysunout H / rotovat …	 · nächster Schritt: extrudieren H / rotieren …
+ · dosavadní podklad nahrazen	 · bisherige Unterlage ersetzt
+ · jednotky souboru {0}	 · Dateieinheiten {0}
+ · opakované body vynechány: {0}	 · wiederholte Punkte ausgelassen: {0}
+ · přeskočeno: {0}	 · übersprungen: {0}
+ · vazby k uchopeným bodům: {0}	 · Bedingungen zu gefangenen Punkten: {0}
+ (bez vazeb)	 (ohne Bedingungen)
+ (počátek – střed nezadán)	 (Ursprung – kein Zentrum angegeben)
+ (přepnuto)	 (umgeschaltet)
+ v hladinách {0}	 auf Layern {0}
+„{0}“ není bod – x y, e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y) nebo počátek	„{0}“ ist kein Punkt – x y, e1.b, x(e1,e2), lot(e3), tangente(e5), auf(e3,x,y) oder ursprung
+„{0}“ není čitelné DXF: {1}	„{0}“ ist keine lesbare DXF: {1}
+{0} nelze rozdělit v {1} (bod musí ležet uvnitř křivky, ne na jejím konci)	{0} kann bei {1} nicht geteilt werden (der Punkt muss innerhalb der Kurve liegen, nicht an ihrem Ende)
+{0}: hodnota musí být kladná	{0}: der Wert muss positiv sein
+{0}: chybí předchozí bod – kolmo / tečně navazuje na bod zadaný před ním (úsečka 0 0 kolmo(e3))	{0}: vorheriger Punkt fehlt – lot / tangente setzt am davor angegebenen Punkt an (linie 0 0 lot(e3))
+{0}: roh tvoří dvě úsečky – {1} je {2}, {3} je {4}	{0}: eine Ecke bilden zwei Linien – {1} ist {2}, {3} ist {4}
+{0}× kolem {1}	{0}× um {1}
+✓ skica „{0}“ zavřena – byla prázdná, proto smazána (jako tlačítko Zavřít)	✓ Skizze „{0}“ geschlossen – sie war leer und wurde daher gelöscht (wie die Schaltfläche Schließen)
+bez ukotvení	ohne Verankerung
+bez ukotvení (bodů je příliš mnoho)	ohne Verankerung (zu viele Punkte)
+beze změny	unverändert
+body kružnice jsou totožné	die Kreispunkte sind identisch
+body ukotveny vazbou „Pevně“	Punkte mit der Bedingung „Fixiert“ verankert
+body ze seznamu [čára|spline|úsečky] [volně] x1 y1 x2 y2 … – čísla po dvojicích X Y (jako dialog Body ze seznamu)	punkte aus liste [polylinie|spline|linien] [frei] x1 y1 x2 y2 … – Zahlen paarweise X Y (wie der Dialog Punkte aus Liste)
+část výběru zůstala na místě – drží ji vazby nebo kóty k entitám mimo výběr (např. „Pevně“, kóta od počátku); přidejte je do příkazu, nebo vazbu smažte	ein Teil der Auswahl blieb an Ort und Stelle – Bedingungen oder Bemaßungen zu Objekten außerhalb der Auswahl halten ihn (z. B. „Fixiert“, Bemaßung vom Ursprung); nehmen Sie sie in den Befehl auf oder löschen Sie die Bedingung
+do skici „{0}“ importováno z „{1}“: {2} entit ({3}){4}	in Skizze „{0}“ importiert aus „{1}“: {2} Objekte ({3}){4}
+do skici „{0}“: {1}	in Skizze „{0}“: {1}
+drážka oblouk cx cy x1 y1 x2 y2 šířka w – střed osy, začátek a konec osy (proti směru hodin), šířka drážky	nut bogen cx cy x1 y1 x2 y2 breite w – Achsmittelpunkt, Achsanfang und -ende (gegen den Uhrzeigersinn), Nutbreite
+drážka oblouk: šířka {0} musí být menší než dvojnásobek poloměru osy ({1}) a body osy různé	nut bogen: Breite {0} muss kleiner als der doppelte Achsradius ({1}) sein und die Achspunkte verschieden
+drážka oblouk: šířka musí být kladná	nut bogen: die Breite muss positiv sein
+DWG do skici: v aplikaci window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)	DWG in eine Skizze: in der Anwendung window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}); im Text die Zeichnung in DXF umwandeln (2d öffnen → 2d exportieren dxf)
+entita {0} nemá bod „{1}“ – body: {2}	Objekt {0} hat keinen Punkt „{1}“ – Punkte: {2}
+entita {0} nemá křivku (bod, elipsa) – odkaz ji nepoužije	Objekt {0} hat keine Kurve (Punkt, Ellipse) – der Verweis verwendet es nicht
+entita smazána celá (bez průsečíků)	Objekt ganz gelöscht (keine Schnittpunkte)
+entitu {0} nelze oříznout	Objekt {0} kann nicht gestutzt werden
+entitu {0} nelze změřit	Objekt {0} kann nicht gemessen werden
+entity {0} a {1} mají {2} průsečíků: {3} – vyberte x({0},{1},číslo) nebo x({0},{1},x,y)	Objekte {0} und {1} haben {2} Schnittpunkte: {3} – wählen Sie x({0},{1},Nummer) oder x({0},{1},x,y)
+entity {0} a {1} se neprotínají	Objekte {0} und {1} schneiden sich nicht
+jednotky DXF: {0} nebo soubor	DXF-Einheiten: {0} oder Datei
+kolmo(e3) – pata kolmice z předchozího bodu na entitu e3	lot(e3) – Lotfußpunkt vom vorherigen Punkt auf Objekt e3
+kopírovat e1 [e2 …] o dx dy [počet N] · kopírovat e1 z x1 y1 do x2 y2 [počet N]	kopieren e1 [e2 …] um dx dy [anzahl N] · kopieren e1 von x1 y1 nach x2 y2 [anzahl N]
+kopírovat: počet kopií 1 až 500	kopieren: Anzahl der Kopien 1 bis 500
+kreslení s odkazy na body potřebuje rozbor entit (textové příkazy)	Zeichnen mit Punktverweisen braucht den Objekt-Parser (Textbefehle)
+kreslicí nástroje skicáře: kružnice 3 nebo 2 body, obdélník 3 body (i natočený), oblouk středem, tečný oblouk z konce úsečky / oblouku, drážka obloukem, seznam souřadnic jako dialog Body ze seznamu ([čára|spline|úsečky] [volně])	Zeichenwerkzeuge des Skizzierers: Kreis durch 3 oder 2 Punkte, Rechteck durch 3 Punkte (auch gedreht), Bogen über Mittelpunkt, Tangentialbogen vom Ende einer Linie / eines Bogens, Bogennut, Koordinatenliste wie der Dialog Punkte aus Liste ([polylinie|spline|linien] [frei])
+kruhové {0} ks v {1}° kolem {2}	kreisförmig {0} Stk. über {1}° um {2}
+kružnice body x1 y1 x2 y2 (průměr) · kružnice body x1 y1 x2 y2 x3 y3 (tři body na kružnici)	kreis punkte x1 y1 x2 y2 (Durchmesser) · kreis punkte x1 y1 x2 y2 x3 y3 (drei Punkte auf dem Kreis)
+kružnici rozdělí dva body: rozdělit {0} v x1 y1 x2 y2	ein Kreis wird durch zwei Punkte geteilt: teilen {0} bei x1 y1 x2 y2
+křivka ukotvena jednou vazbou „Pevně“	Kurve mit einer Bedingung „Fixiert“ verankert
+lineární {0} ks po [{1}; {2}]	linear {0} Stk. je [{1}; {2}]
+měření ve skice (tytéž řádky jako panel Měřit), DXF do entit skici a obrázek PNG / JPEG jako podklad skici (vstupní soubor), dokončení a zavření skici (prázdná se při zavření smaže)	Messen in der Skizze (dieselben Zeilen wie das Panel Messen), DXF in Skizzenobjekte und ein PNG- / JPEG-Bild als Skizzenunterlage (Eingabedatei), Beenden und Schließen der Skizze (eine leere wird beim Schließen gelöscht)
+měřit skica e1 [e2] · měřit e1.a e2.b – jedna nebo dvě entity / body skici (jako nástroj Měřit)	messen skizze e1 [e2] · messen e1.a e2.b – ein oder zwei Skizzenobjekte / -punkte (wie das Werkzeug Messen)
+měřit ve skice „{0}“ {1}	messen in Skizze „{0}“ {1}
+měřítko e1 [e2 …] k [kolem x y] – k > 0 (2 = dvojnásobek), střed bez zadání = počátek	skalieren e1 [e2 …] k [bei x y] – k > 0 (2 = doppelt), ohne Zentrum = Ursprung
+měřítko musí být kladné (zadáno {0})	der Maßstab muss positiv sein (angegeben {0})
+na(e3,x,y) – bod entity e3 nejblíž bodu x y	auf(e3,x,y) – der Punkt von Objekt e3 am nächsten zu x y
+o {0}° kolem {1}	um {0}° um {1}
+obdélník body x1 y1 x2 y2 x3 y3 – hrana p1→p2, výška k bodu p3 (jako Obdélník 3 body)	rechteck punkte x1 y1 x2 y2 x3 y3 – Kante p1→p2, Höhe bis Punkt p3 (wie Rechteck 3 Punkte)
+obdélník body: první dva body musí být různé a třetí mimo jejich přímku	rechteck punkte: die ersten zwei Punkte müssen verschieden sein und der dritte außerhalb ihrer Geraden
+oblouk středem cx cy x1 y1 x2 y2 – střed, začátek (poloměr) a směr konce, proti směru hodin	bogen mittelpunkt cx cy x1 y1 x2 y2 – Mittelpunkt, Anfang (Radius) und Endrichtung, gegen den Uhrzeigersinn
+oblouk středem: začátek nesmí ležet ve středu	bogen mittelpunkt: der Anfang darf nicht im Mittelpunkt liegen
+oblouk tečně <konec> <bod> – začátek je konec úsečky / oblouku (e1.b), konec bod x y nebo odkaz: oblouk tečně e1.b 60 20	bogen tangential <Ende> <Punkt> – der Anfang ist das Ende einer Linie / eines Bogens (e1.b), das Ende ein Punkt x y oder ein Verweis: bogen tangential e1.b 60 20
+obrázek „{0}“ je pro podklad příliš velký ({1} kB, nejvýš {2} kB) – zmenšete ho, nebo ho vložte v aplikaci tlačítkem Podklad (zmenší ho sám)	Bild „{0}“ ist für eine Unterlage zu groß ({1} kB, höchstens {2} kB) – verkleinern Sie es oder fügen Sie es in der Anwendung mit der Schaltfläche Unterlage ein (sie verkleinert es selbst)
+oříznout {0} u x y – {0} protínají jiné entity, zadejte bod úseku, který se odstraní	stutzen {0} bei x y – andere Objekte schneiden {0}, geben Sie einen Punkt des zu entfernenden Abschnitts an
+oříznout e3 [u x y] – úsek entity e3 u bodu x y se odstraní (bez bodu celá entita mezi průsečíky, je-li jediný úsek)	stutzen e3 [bei x y] – der Abschnitt von Objekt e3 bei Punkt x y wird entfernt (ohne Punkt das ganze Objekt, wenn es keine Schnittpunkte hat)
+osa {0}–{1}	Achse {0}–{1}
+osa zrcadlení je úsečka – {0} je {1}	die Spiegelachse ist eine Linie – {0} ist {1}
+osa zrcadlení: dva různé body	Spiegelachse: zwei verschiedene Punkte
+otočeno	gedreht
+otočit e1 [e2 …] o úhel [kolem x y] – kladný úhel proti směru hodin, střed bez zadání = počátek	drehen e1 [e2 …] um Winkel [bei x y] – positiver Winkel gegen den Uhrzeigersinn, ohne Zentrum = Ursprung
+PDF jako podklad skici vložte v aplikaci (skicář → Podklad); text vloží obrázek PNG nebo JPEG	ein PDF als Skizzenunterlage in der Anwendung einfügen (Skizzierer → Unterlage); Text fügt ein PNG- oder JPEG-Bild ein
+pole e1 [e2 …] N krok dx dy [N2 krok dx dy] · pole e1 kruhové N [úhel 360] [kolem x y] – N = počet kusů včetně originálu	muster e1 [e2 …] N schritt dx dy [N2 schritt dx dy] · muster e1 kreis N [winkel 360] [bei x y] – N = Anzahl der Stücke einschließlich des Originals
+pole: počet kusů včetně originálu musí být aspoň 2	muster: die Anzahl der Stücke einschließlich des Originals muss mindestens 2 sein
+prodloužit e1 u x y · prodloužit e1.b – úsečka se prodlouží ke nejbližší entitě	dehnen e1 bei x y · dehnen e1.b – die Linie wird bis zum nächsten Objekt verlängert
+prodloužit e1.b – konec úsečky, který se prodlouží k nejbližší entitě (nebo prodloužit e1 u x y)	dehnen e1.b – das Linienende, das bis zum nächsten Objekt verlängert wird (oder dehnen e1 bei x y)
+prodloužit: {0} není úsečka (prodlužuje se úsečka)	dehnen: {0} ist keine Linie (verlängert wird eine Linie)
+prodloužit: konec úsečky je {0}.a nebo {0}.b	dehnen: das Linienende ist {0}.a oder {0}.b
+průsečík {0}: entity {1} a {2} mají {3} průsečíků: {4}	Schnittpunkt {0}: Objekte {1} und {2} haben {3} Schnittpunkte: {4}
+průsečík: x(e1,e2) · x(e1,e2,2) = druhý průsečík · x(e1,e2,x,y) = průsečík nejblíž bodu	Schnittpunkt: x(e1,e2) · x(e1,e2,2) = zweiter Schnittpunkt · x(e1,e2,x,y) = Schnittpunkt am nächsten zum Punkt
+přesun, kopie, otočení, měřítko, zrcadlení a pole entit skici (i z bodu do bodu: přesunout e1 z e1.b do e2.p); bez „kolem“ je střed počátek; počet pole včetně originálu	Verschieben, Kopieren, Drehen, Skalieren, Spiegeln und Muster von Skizzenobjekten (auch von Punkt zu Punkt: verschieben e1 von e1.b nach e2.p); ohne „bei“ ist das Zentrum der Ursprung; die Musteranzahl schließt das Original ein
+přesunout e1 [e2 …] o dx dy · přesunout e1 z x1 y1 do x2 y2 (body i odkazem: z e1.a do e3.b)	verschieben e1 [e2 …] um dx dy · verschieben e1 von x1 y1 nach x2 y2 (Punkte auch als Verweis: von e1.a nach e3.b)
+přesunuto	verschoben
+roh {0}–{1} nelze upravit (hodnota je příliš velká nebo úsečky jsou rovnoběžné)	Ecke {0}–{1} kann nicht bearbeitet werden (der Wert ist zu groß oder die Linien sind parallel)
+rozdělit e1 v x y – úsečka / oblouk v bodě; kružnice dvěma body: rozdělit e2 v x1 y1 x2 y2	teilen e1 bei x y – Linie / Bogen im Punkt; ein Kreis durch zwei Punkte: teilen e2 bei x1 y1 x2 y2
+rozdělit lze úsečku, oblouk nebo kružnici – {0} je {1} (nejdřív rozložit {0})	teilen lassen sich Linie, Bogen oder Kreis – {0} ist {1} (zuerst ursprung {0})
+rozložit e3 [e4 …] – obdélník, mnohoúhelník, drážka a lomená čára se rozloží na úsečky a oblouky	ursprung e3 [e4 …] – Rechteck, Vieleck, Nut und Polylinie werden in Linien und Bögen zerlegt
+rozložit lze obdélník, mnohoúhelník, drážku a lomenou čáru – {0}	zerlegen lassen sich Rechteck, Vieleck, Nut und Polylinie – {0}
+rozsah kruhového pole musí být nenulový a nejvýš 360°	der Bereich des Kreismusters muss ungleich null und höchstens 360° sein
+ruční nástroje skicáře textem (názvy jako 2D CAD): oříznutí úseku mezi průsečíky, prodloužení konce k nejbližší entitě, rozdělení v bodě, zaoblení / sražení rohu dvou úseček s vazbami, rozložení obdélníku / drážky / lomené čáry	Handwerkzeuge des Skizzierers als Text (Namen wie im 2D-CAD): Abschnitt zwischen Schnittpunkten stutzen, Ende bis zum nächsten Objekt dehnen, im Punkt teilen, Ecke zweier Linien mit Bedingungen abrunden / fasen, Rechteck / Nut / Polylinie zerlegen
+seznam má jediný bod – čára potřebuje aspoň dva	die Liste hat nur einen Punkt – eine Linie braucht mindestens zwei
+seznam souřadnic je prázdný – čísla po dvojicích X Y	die Koordinatenliste ist leer – Zahlen paarweise X Y
+seznam souřadnic je příliš dlouhý	die Koordinatenliste ist zu lang
+seznam souřadnic má lichý počet čísel ({0}) – čísla musí jít po dvojicích X Y	die Koordinatenliste hat eine ungerade Anzahl Zahlen ({0}) – Zahlen müssen paarweise X Y kommen
+seznam souřadnic: „{0}“ není číslo (čísla po dvojicích X Y)	Koordinatenliste: „{0}“ ist keine Zahl (Zahlen paarweise X Y)
+skica „{0}“ dokončena	Skizze „{0}“ beendet
+skica „{0}“ zavřena	Skizze „{0}“ geschlossen
+skica „{0}“: podklad „{1}“ {2} × {3} px, šířka {4} mm, střed {5}{6}	Skizze „{0}“: Unterlage „{1}“ {2} × {3} px, Breite {4} mm, Mittelpunkt {5}{6}
+skica import "soubor.dxf" [jednotky mm|cm|m|in|ft] [k počátku] [posun dx dy] [hladiny A;B] · skica import "obrázek.png" [šířka W] [střed x y] (podklad)	skizze import "datei.dxf" [einheiten mm|cm|m|in|ft] [zum ursprung] [versatz dx dy] [ebenen A;B] · skizze import "bild.png" [breite W] [zentrum x y] (Unterlage)
+skica import: „{0}“ – do skici lze importovat DXF (entity) nebo obrázek PNG / JPEG (podklad)	skizze import: „{0}“ – in eine Skizze lässt sich DXF (Objekte) oder ein PNG- / JPEG-Bild (Unterlage) importieren
+skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mncad.attach)	skizze import: Datei „{0}“ anhängen (CLI --input, Konsole: Datei anhängen, window.mncad.attach)
+srazit roh	Ecke fasen
+srazit roh e1 e2 D [D2] – roh dvou úseček srazí (D2 = druhá vzdálenost, jinak stejná)	fase ecke e1 e2 D [D2] – fast die Ecke zweier Linien (D2 = zweiter Abstand, sonst gleich)
+sražen {0}	gefast {0}
+šířka podkladu musí být kladná	die Breite der Unterlage muss positiv sein
+tečně(e5[,1|2]) – bod dotyku tečny z předchozího bodu ke kružnici / oblouku e5	tangente(e5[,1|2]) – Berührpunkt der Tangente vom vorherigen Punkt an Kreis / Bogen e5
+tečný oblouk z {0} do {1} nelze vytvořit (bod leží na tečně – použijte úsečku)	ein Tangentialbogen von {0} nach {1} lässt sich nicht erzeugen (der Punkt liegt auf der Tangente – verwenden Sie eine Linie)
+tečný oblouk začíná na konci úsečky (e1.a / e1.b) nebo oblouku (e2.a / e2.c) – {0}	ein Tangentialbogen beginnt am Ende einer Linie (e1.a / e1.b) oder eines Bogens (e2.a / e2.c) – {0}
+tři body kružnice leží v přímce	die drei Kreispunkte liegen auf einer Geraden
+uchopení	Fang
+uchopení [koncový bod|střed úsečky|střed křivky|kvadrant|průsečík|na křivce|kolmo|tečně|počátek|mřížka|vodítka|vazby|kóty|vše …] [zap|vyp] – bez druhu výpis; bez zap/vyp přepne	fang [endpunkt|mitte|zentrum|quadrant|schnittpunkt|nächster|lot|tangente|ursprung|raster|hilfslinien|bedingungen|bemaßung|alle …] [ein|aus] – ohne Art Auflistung; ohne ein/aus umschalten
+uchopení skicáře: přepínače pro kliknutí v okně (v CLI bez okna ℹ); v textu se bod zadá odkazem – e1.b konec, e1.střed, e2.q1 kvadrant, x(e1,e3) průsečík, na(e3,x,y) na křivce, kolmo(e1), tečně(e5[,1]), počátek; vazby jako při kliknutí se zapnutými AV, „bez vazeb“ je vypne	Fang des Skizzierers: Schalter für das Klicken im Fenster (im CLI ohne Fenster ℹ); im Text wird ein Punkt als Verweis angegeben – e1.b Ende, e1.mitte, e2.q1 Quadrant, x(e1,e3) Schnittpunkt, auf(e3,x,y) auf Kurve, lot(e1), tangente(e5[,1]), ursprung; Bedingungen wie beim Klicken mit eingeschalteten automatischen Bedingungen, „ohne bedingungen“ schaltet sie aus
+uchopení ve skicáři – v textu zadejte bod odkazem: e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y), počátek	Fang im Skizzierer – im Text den Punkt als Verweis angeben: e1.b, x(e1,e2), lot(e3), tangente(e5), auf(e3,x,y), ursprung
+uchopení: neznámé slovo „{0}“ – {1}	fang: unbekanntes Wort „{0}“ – {1}
+úsečku {0} nelze k ničemu prodloužit (ve směru konce u {1} nic neleží)	Linie {0} lässt sich zu nichts verlängern (in Richtung des Endes bei {1} liegt nichts)
+úsečku / oblouk rozdělí jeden bod: rozdělit {0} v x y	eine Linie / ein Bogen wird durch einen Punkt geteilt: teilen {0} bei x y
+úsek entity {0} u bodu {1} nelze oříznout (kružnice potřebuje 2 průsečíky)	der Abschnitt von Objekt {0} bei Punkt {1} lässt sich nicht stutzen (ein Kreis braucht 2 Schnittpunkte)
+v „{0}“ nejsou entity pro skicu (úsečky, oblouky, kružnice, křivky){1}	in „{0}“ sind keine Objekte für eine Skizze (Linien, Bögen, Kreise, Kurven){1}
+vazba {0} nepřidána – skicu by přeurčila (tutéž geometrii už určují jiné vazby)	Bedingung {0} nicht hinzugefügt – sie würde die Skizze überbestimmen (dieselbe Geometrie bestimmen schon andere Bedingungen)
+ve skice „{0}“ {1} {2} {3}	in Skizze „{0}“ {1} {2} {3}
+ve skice „{0}“ drážka obloukem R{1} šířka {2} → {3}	in Skizze „{0}“ Bogennut R{1} Breite {2} → {3}
+ve skice „{0}“ oříznuto {1} u {2}: {3}	in Skizze „{0}“ gestutzt {1} bei {2}: {3}
+ve skice „{0}“ pole {1} z {2} → nové entity {3}	in Skizze „{0}“ Muster {1} aus {2} → neue Objekte {3}
+ve skice „{0}“ prodlouženo: {1}	in Skizze „{0}“ verlängert: {1}
+ve skice „{0}“ roh {1}–{2} {3} → {4}	in Skizze „{0}“ Ecke {1}–{2} {3} → {4}
+ve skice „{0}“ rozděleno {1} v {2} → {3}	in Skizze „{0}“ geteilt {1} bei {2} → {3}
+ve skice „{0}“ rozloženo {1} → {2}	in Skizze „{0}“ zerlegt {1} → {2}
+ve skice „{0}“ tečný oblouk {1}	in Skizze „{0}“ Tangentialbogen {1}
+ve skice „{0}“ ze seznamu {1} bodů → {2} {3}, {4}	in Skizze „{0}“ aus einer Liste von {1} Punkten → {2} {3}, {4}
+ve skice „{0}“ zkopírováno {1} {2}{3} → {4}	in Skizze „{0}“ kopiert {1} {2}{3} → {4}
+ve skice „{0}“ zrcadleno {1} podle {2} → kopie {3}	in Skizze „{0}“ gespiegelt {1} an {2} → Kopien {3}
+z bodu {0} nevede kolmice na {1} (pata mimo úsečku)	vom Punkt {0} gibt es kein Lot auf {1} (Fußpunkt außerhalb der Linie)
+z bodu {0} nevede tečna ke {1} (bod je uvnitř nebo {1} není kružnice / oblouk)	vom Punkt {0} gibt es keine Tangente an {1} (der Punkt liegt innen oder {1} ist kein Kreis / Bogen)
+z bodu {0} vedou ke {1} {2} tečny: {3} – vyberte tečně({1},číslo)	vom Punkt {0} gibt es {2} Tangenten an {1}: {3} – wählen Sie tangente({1},Nummer)
+zaoblen R{0}	abgerundet R{0}
+zaoblit roh	Ecke abrunden
+zaoblit roh e1 e2 R – roh dvou úseček zaoblí poloměrem R (jako nástroj Zaoblit ve skicáři)	abrunden ecke e1 e2 R – rundet die Ecke zweier Linien mit Radius R ab (wie das Werkzeug Abrunden im Skizzierer)
+zap	ein
+zbylé úseky {0}	verbleibende Abschnitte {0}
+změněno měřítko	skaliert
+zrcadlit e1 [e2 …] osa e3 · osa x1 y1 x2 y2 · osa X|Y – zrcadlené kopie (jako nástroj Zrcadlit ve skicáři)	spiegeln e1 [e2 …] achse e3 · achse x1 y1 x2 y2 · achse X|Y – gespiegelte Kopien (wie das Werkzeug Spiegeln im Skizzierer)
+# název oddílu návodu pro AI (tr(název) ve výsledcích „nápověda hledat …“)
+#!dynamic
+Ruční nástroje skicáře textem – oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, uchopení	Handwerkzeuge des Skizzierers als Text – stutzen, dehnen, teilen, Ecke, verschieben, kopieren, drehen, spiegeln, skalieren, Muster, Fang
+Kóty při kreslení	Bemaßung beim Zeichnen

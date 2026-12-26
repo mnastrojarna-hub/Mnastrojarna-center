@@ -1,0 +1,46 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Kuželové kolo m2 z20",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "pt14yd8",
+   "name": "Kuželové kolo m2 z20",
+   "type": "ext",
+   "ext": "gear.bevel",
+   "data": {
+    "m": 2,
+    "z": 20,
+    "zMate": 20,
+    "sigma": 90,
+    "b": 0,
+    "alpha": 20,
+    "x": 0,
+    "betaM": 35,
+    "hand": "left",
+    "rc": 0,
+    "backL": 0,
+    "bore": 0,
+    "keyway": false,
+    "hubD": 0,
+    "hubL": 0,
+    "setScrew": "",
+    "jn": 0,
+    "out": "wheel",
+    "mode": "new",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  }
+ ],
+ "modelRev": "r·740781"
+}

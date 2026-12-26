@@ -1,0 +1,7 @@
+QA-FULL-45 SVARENCE r·e548bd. Jedno kliknutí na Kusovník řezů otevře panel a zároveň zahájí export CSV.
+Poz. Profil Ks Délka [mm] Řez A Řez B kg/ks
+1 Jäkl 50×30×3 1 125 90° 45° 0,33
+2 Jäkl 50×30×3 1 105 45° 90° 0,26
+Celkem na profil: Jäkl 50×30×3 2 ks 0,23 m 0,59 kg
+
+Kontext Konstrukční profil 1 i Tupý svar 1: Upravit parametry, Přejmenovat, Potlačit prvek, Duplikovat, Posunout výš, Posunout níž, Smazat Del.

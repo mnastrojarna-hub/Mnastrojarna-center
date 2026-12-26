@@ -1,0 +1,51 @@
+# vlna 24 kolo 3, stopa t – tolerance, hlavička, uložení, závity (R9–R11, C5, C8, K6)
+ · značka drsnosti {0} na listu obecnou drsnost nenahrazuje – obecná drsnost patří do hlavičky (kreslí se „Ra … (√)“): výkres drsnost {1}	 · roughness symbol {0} on the sheet does not replace general roughness – general roughness belongs in the title block (drawn as “Ra … (√)”): drawing roughness {1}
+„{0}“ není obecná geometrická tolerance (např. „ISO 2768-2 K“, „ISO 22081“)	“{0}” is not a general geometric tolerance (e.g. “ISO 2768-2 K”, “ISO 22081”)
+„{0}“ není tolerance kóty – zadejte uložení ISO 286 (H7, g6, H7/g6), souměrnou úchylku (±0,1), úchylky (+0,1/-0,05 nebo úchylky +0,1 -0,05), mezní rozměry (mezní 30,1 29,95) nebo „ne“ (volný rozměr podle hlavičky)	“{0}” is not a dimension tolerance – enter an ISO 286 fit (H7, g6, H7/g6), a symmetric deviation (±0.1), deviations (+0.1/-0.05 or deviations +0.1 -0.05), limits (limits 30.1 29.95) or “no” (free dimension per the title block)
+„{0}“ není toleranční třída závitu ISO 965 – např. 6H (vnitřní), 6g (vnější), 5H6H	“{0}” is not an ISO 965 thread tolerance class – e.g. 6H (internal), 6g (external), 5H6H
+{0} „{1}“ (místo výchozí „{2}“)	{0} “{1}” (instead of default “{2}”)
+{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}	{0} {1}: numeric tolerance on a fitted diameter (R10) – use an ISO 286 preferred fit, nearest {2} ({3}/{4}): drawing tolerance {0} {2}
+{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší díra {2} ({3}/{4}), hřídel {5} ({6}/{7}): výkres tolerance {0} {2}	{0} {1}: numeric tolerance on a fitted diameter (R10) – use an ISO 286 preferred fit, nearest hole {2} ({3}/{4}), shaft {5} ({6}/{7}): drawing tolerance {0} {2}
+délky, úhly a geometrie – např. ISO 2768-mK, ISO 2768-m / ISO 22081	lengths, angles and geometry – e.g. ISO 2768-mK, ISO 2768-m / ISO 22081
+dolní	lower
+funkční prvky z modelu bez tolerance (R9c): {0} – zadejte uložení / úchylky: výkres tolerance <kóta> H7	functional features from the model without tolerance (R9c): {0} – enter a fit / deviations: drawing tolerance <dim> H7
+hlavička bez {0} (R9) – doplňte: {1}	title block without {0} (R9) – add: {1}
+jen Závit 60°: třída závitu na výkrese (M60×2-6H); prázdné = výchozí 6H vnitřní / 6g vnější	60° thread only: thread class on the drawing (M60×2-6H); empty = default 6H internal / 6g external
+Lícovaný průměr: použijte přednostní uložení {0} (nejbližší) – kliknutím	Fitted diameter: use preferred fit {0} (nearest) – click
+Mezní	Limits
+Nejmenší rozměr	Minimum size
+Největší rozměr	Maximum size
+Neznámé označení – M2 až M100, volitelně se stoupáním (M18×1,5).	Unknown designation – M2 to M100, optionally with pitch (M18×1.5).
+Neznámé označení – zadejte M2 až M100, volitelně se stoupáním (M18×1,5).	Unknown designation – enter M2 to M100, optionally with pitch (M18×1.5).
+neznámý závit „{0}“ – M2 až M100, hrubé nebo jemné stoupání (M18×1,5)	unknown thread “{0}” – M2 to M100, coarse or fine pitch (M18×1,5)
+obecná drsnost	general roughness
+Obecné geometrické tolerance	General geometric tolerances
+obecné geometrické tolerance (ISO 2768-2 H/K/L nebo ISO 22081)	general geometric tolerances (ISO 2768-2 H/K/L or ISO 22081)
+obecné tolerance délek a úhlů (ISO 2768-1)	general tolerances for lengths and angles (ISO 2768-1)
+Přednostní uložení – kliknutím použít	Preferred fits – click to apply
+rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖	hole spacing / position with a fastening function only with general tolerance (R9c): {0} – enter a position tolerance (drawing tolerance aN ±0.05) or a position tolerance ⌖
+Souměrná úchylka ±	Symmetric deviation ±
+stav hran (ISO 13715)	edge condition (ISO 13715)
+Tol.	Tol.
+tolerance jen jako text kóty (R9b, R13) – na výkrese se nepočítá: {0}; zadejte ji jako údaj kóty: výkres tolerance {1} …	tolerance only as dimension text (R9b, R13) – not counted on the drawing: {0}; enter it as dimension data: drawing tolerance {1} …
+tolerance ke kótě podle číselné hodnoty modelu nebo id (Ø40 h6, 74,175 -0,005, M8 6H, a12 ±0,1); nepředepsané tolerance, obecné geometrické tolerance, hrany a obecná drsnost do buněk razítka (u dílu povinné – R9a: chybí-li u agenta, ✗ drawing.title-tolerances-missing a export se odmítne; nový list je má z Nastavení firmy); poznámka = jeden krátký heslovitý řádek (údaj razítka v ní se přesune do razítka, věta = ✗)	tolerance at a dimension by the model value or id (Ø40 h6, 74.175 -0.005, M8 6H, a12 ±0.1); general tolerances, general geometric tolerances, edges and general roughness into title block cells (mandatory for a part – R9a: missing for an agent = ✗ drawing.title-tolerances-missing and export is refused; a new sheet takes them from Company settings); the note = one short keyword line (title block data in it moves into the title block, a sentence = ✗)
+Tolerance kóty – {0}{1}	Dimension tolerance – {0}{1}
+Tolerance kóty – uložení ISO 286, ±, úchylky, mezní rozměry	Dimension tolerance – ISO 286 fit, ±, deviations, limits
+tolerance se uloží strukturovaně (vlna 24, C8): uložení ISO 286 (H7, g6, H7/g6), souměrná ±, úchylky, mezní rozměry, „ne“ = volný rozměr podle hlavičky; u závitu toleranční třída ISO 965 (6H vnitřní, 6g vnější – R11); číselná ± na lícovaném Ø = ⚠ drawing.fit-nonstandard s nejbližším přednostním uložením (R10); kóta se najde číselnou hodnotou modelu (±0,000001; popisky mají až 3 desetinná místa), druhem (Ø40, M8) nebo id (a12 z výkres stav); pohled zúží výběr; desetinná tečka tolerance se na českém listu zapíše čárkou; tolerance na pomocné kótě „(50)“ udělá rozměr funkčním a pomocnou kótou se stane jiný článek (přeurčený řetěz: funkční rozměr bez tolerance; ruční náhradní kóta se odstraní)	the tolerance is stored structured (wave 24, C8): ISO 286 fit (H7, g6, H7/g6), symmetric ±, deviations, limits, “no” = free dimension per the title block; for a thread the ISO 965 tolerance class (6H internal, 6g external – R11); a numeric ± on a fitted Ø = ⚠ drawing.fit-nonstandard with the nearest preferred fit (R10); the dimension is found by the model value (±0.000001; labels have up to 3 decimals), kind (Ø40, M8) or id (a12 from drawing status); a view narrows the choice; the decimal point of the tolerance is written as a comma on a Czech sheet; a tolerance on a reference dimension “(50)” makes it functional and another link becomes the reference (over-defined chain: functional dimension without tolerance; a manual substitute dimension is removed)
+Toleranční třída (ISO 965)	Thread tolerance class (ISO 965)
+toleranční třída ISO 965 (výchozí 6H vnitřní / 6g vnější) – na výkrese za označením M18×1,5-6g	ISO 965 tolerance class (default 6H internal / 6g external) – on the drawing after the designation M18×1,5-6g
+toleranční třída závitu ISO 965 (výchozí 6H)	thread tolerance class ISO 965 (default 6H)
+třída {0} je pro vnější závit (šroub) – vnitřní závit má velké písmeno, např. 6H	class {0} is for an external thread (bolt) – an internal thread has a capital letter, e.g. 6H
+třída {0} je pro vnitřní závit (matice) – vnější závit má malé písmeno, např. 6g	class {0} is for an internal thread (nut) – an external thread has a lowercase letter, e.g. 6g
+třída 6g	class 6g
+Úchylky	Deviations
+Uložení	Fit
+uložení ISO 286 je definované do {0} mm – kóta {1} mm; zadejte úchylky nebo mezní rozměry	the ISO 286 fit is defined up to {0} mm – dimension {1} mm; enter deviations or limits
+vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M2 až M100) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).	custom thread {0}: nominal diameter {1} mm is not in ISO 261 (M2 to M100) – the thread is built, but it is non-standard (tool, gauge and mating part made to order).
+Volný rozměr	Free dimension
+výkres razítko název="…" číslo="…" kreslil="…" kontroloval="…" schválil="…" revize="…" datum="…" materiál="…" polotovar="…" počet="…" tepelné="…" tvrdost="58–60 HRC" povrch="…" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK|desetinná" geometrie="ISO 2768-2 K|ISO 22081" úhly="…" sražení="…" hrany="…" zákazník="…" projekt="…" firma="…" logo="soubor.png" šablona=iso7200|kompaktní|nástrojářská poznámka="…"	drawing titleblock name="…" number="…" author="…" checked="…" approved="…" revision="…" date="…" material="…" stock="…" quantity="…" heat="…" hardness="58-60 HRC" surface="…" roughness="Ra 3.2" general="ISO 2768-mK|decimals" geometric="ISO 2768-2 K|ISO 22081" angles="…" chamfers="…" edges="…" customer="…" project="…" company="…" logo="file.png" template=iso7200|compact|toolmaker note="…"
+závit {0}: {1}	thread {0}: {1}
+závit bez toleranční třídy ISO 965 (R11): {0} – doplňte třídu (výchozí 6H vnitřní, 6g vnější; u jemného stoupání i stoupání M20×1,5-6g): výkres tolerance <kóta> 6H	thread without an ISO 965 tolerance class (R11): {0} – add the class (default 6H internal, 6g external; for a fine pitch also the pitch M20×1,5-6g): drawing tolerance <dim> 6H
+závit M8 třída 6H	thread M8 class 6H
+závit potřebuje označení M2 až M100 (hrubé nebo jemné stoupání, např. M18×1,5): závit M18×1,5 délka 20 v 0 0 10 [osa Z] [vnitřní] [modelovat]{0}	a thread needs a designation M2 to M100 (coarse or fine pitch, e.g. M18×1,5): thread M18×1,5 length 20 at 0 0 10 [axis Z] [internal] [model]{0}
+největší rozměr {0} je menší než nejmenší {1} – prohoďte meze	maximum size {0} is smaller than minimum {1} – swap the limits

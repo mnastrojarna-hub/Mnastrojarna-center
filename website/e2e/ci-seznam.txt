@@ -1,0 +1,26 @@
+# Zkoušky v prohlížeči, které musí projít na každé pracovní větvi (.github/workflows/vetev-testy.yml).
+# Jeden název na řádek, bez přípony. Nová zkouška se sem přidá, až když projde.
+cad-w22-m
+cad-w25-a18
+cad-w22-sheet
+cad-w26-menu
+cad-w26-gui
+cad-w26-vykres
+cad-w26-podsestavy
+cad-w7-sheet
+cad-agent-drawing
+cad-w7-drawing
+cad-drawing-dims
+cad-drawing-layout
+cad-w15-drawing
+cad-w25-gui
+cad-w25-a21e
+cad-w25-asm
+cad-w7-asm
+cad-agent-asm
+cad-asm-mates
+cad-import-persist
+cad-big-step
+cad-w15-asm
+cad-w26-vyroba
+cad-w26-cloud

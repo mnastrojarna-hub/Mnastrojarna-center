@@ -1,0 +1,8 @@
+nový díl TX4_Text3Hrany
+kvádr 60 40 20
+zaoblit 3 hrany E10 E6 E5 setback 6
+kontrola přesně
+záložka "TX4_MysRoh"
+kontrola přesně
+export step
+exporty

@@ -1,0 +1,17 @@
+# vlna 25 kolo 9, stopa r24m – podepsaná předávací zpráva, deník předání, mncad zprava, hák Stop (cad/w25r24m/)
+⚠ zpráva je zastaralá: od předání se změnil model (revize {0} → {1}) – předej znovu	⚠ the message is stale: the model changed since handover (revision {0} → {1}) – hand over again
+✗ deník předání ve složce {0} je neplatný: {1}	✗ the handover journal in folder {0} is invalid: {1}
+✗ předávací zpráva {0} NENÍ zpráva podepsaná MNCADem: {1} – R24	✗ handover message {0} is NOT the message signed by MNCAD: {1} – R24
+✗ předávací zpráva je ZASTARALÁ: od předání ({0}) se změnil model (revize {1} → {2}, těleso {3} → {4}) – zpráva popisuje jiný stav. Předej znovu: předat … (R24)	✗ the handover message is STALE: the model changed since handover ({0}) (revision {1} → {2}, solid {3} → {4}) – the message describes another state. Hand over again: předat … (R24)
+deník předání nejde přečíst – byl přepsán	the handover journal cannot be read – it was overwritten
+deník předání nemá žádnou zprávu – nejdřív předat	the handover journal has no message – hand over first (předat)
+ℹ {0} chybí – vzor je podepsaná zpráva z deníku předání (znovu zapíše: mncad zprava --out {1})	ℹ {0} is missing – the reference is the signed message from the handover journal (rewrite it: mncad message --out {1})
+klíč podpisu (~/.mncad/job-key) není k dispozici – zprávu nelze ověřit	the signing key (~/.mncad/job-key) is not available – the message cannot be verified
+mncad: předávací zpráva „{0}“ neexistuje	mncad: handover message “{0}” does not exist
+mncad: ve složce {0} zatím nebylo předání – nejdřív předat (mncad run … --out {0})	mncad: no handover in folder {0} yet – hand over first (mncad run … --out {0})
+podpis deníku předání nesedí – deník byl upraven mimo MNCAD	the handover journal signature does not match – the journal was edited outside MNCAD
+soubor zprávy není zpráva MNCADu z této výstupní složky (cizí soubor)	the message file is not the MNCAD message of this output folder (foreign file)
+soubor zprávy se liší od zprávy, kterou MNCAD podepsal při předání (upravená zpráva)	the message file differs from the message MNCAD signed at handover (edited message)
+text zprávy v deníku nesedí s otiskem – deník byl upraven mimo MNCAD	the message text in the journal does not match its fingerprint – the journal was edited outside MNCAD
+zpráva nemá deník předání MNCADu ({0}) – nevznikla příkazem předat, nebo byl deník smazán	the message has no MNCAD handover journal ({0}) – it was not created by předat, or the journal was deleted
+Zprávu tvoří jen MNCAD (předat); znovu ji zapíše mncad zprava --out {0}. Upravená nebo cizí zpráva se nepřijme.	Only MNCAD creates the message (předat); mncad message --out {0} writes it again. An edited or foreign message is not accepted.

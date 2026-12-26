@@ -1,0 +1,4 @@
+záložka "TX4_Dynamika"
+pohyb dynamika čas 0,15 krok 0,01 gravitace -Z snímky 12
+pohyb spustit
+pohyb stav detail

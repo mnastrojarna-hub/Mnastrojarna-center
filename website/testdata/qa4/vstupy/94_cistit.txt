@@ -1,0 +1,6 @@
+2d nový TX4_CistyBlok
+2d obdélník 0,0 20,12
+2d blok DOCASNY 0,0 e1
+2d smazat vše
+2d vyčistit
+2d stav

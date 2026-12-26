@@ -1,0 +1,113 @@
+{
+ "v": 1,
+ "ok": false,
+ "strict": false,
+ "ms": 83,
+ "lang": "cs",
+ "counts": {
+  "lines": 3,
+  "ops": 4,
+  "ok": 0,
+  "notes": 0,
+  "warnings": 0,
+  "errors": 2
+ },
+ "entries": [
+  {
+   "line": 1,
+   "level": "measure",
+   "code": "status",
+   "text": "part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1",
+   "doc": "AX_Reference",
+   "detail": "Dokument: „AX_Reference“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)\nRozměry: 60 × 40 × 20 mm (X 0…60, Y 0…40, Z 0…20) · objem 48 cm³ · ploch 6 · hran 12\nGeometrie: platná · 1 těleso · rychlá kontrola\nPrvky:\n 1. Kvádr 1 [box, id 00r6z65] ✓ přidáno 48000 mm³ · těleso platné – 60 × 40 × 20 mm, new, roh [0; 0; 0]\n 2. Souřadný systém 1 [csys, id tuwugjs] ✓ – ",
+   "id": "L1.status"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "op.failed",
+   "text": "příkaz selhal: pomocná rovina „Souřadný systém 1“ v dílu není – pomocné roviny: žádné (vytvoří ji např. prvek datum)",
+   "doc": "AX_Reference",
+   "id": "L2.op.failed"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "op.failed",
+   "text": "příkaz selhal: skica z řádku 2 nevznikla – entity, vazby a kóty nemají kam (opravte řádek 2)",
+   "doc": "AX_Reference",
+   "id": "L2.op.failed#2"
+  },
+  {
+   "line": 3,
+   "level": "measure",
+   "code": "status",
+   "text": "part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1",
+   "doc": "AX_Reference",
+   "detail": "Dokument: „AX_Reference“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)\nRozměry: 60 × 40 × 20 mm (X 0…60, Y 0…40, Z 0…20) · objem 48 cm³ · ploch 6 · hran 12\nGeometrie: platná · 1 těleso · rychlá kontrola\nPrvky:\n 1. Kvádr 1 [box, id 00r6z65] ✓ přidáno 48000 mm³ · těleso platné – 60 × 40 × 20 mm, new, roh [0; 0; 0]\n 2. Souřadný systém 1 [csys, id tuwugjs] ✓ – ",
+   "id": "L3.status"
+  }
+ ],
+ "docs": [
+  {
+   "ref": "AX_Reference",
+   "name": "AX_Reference",
+   "kind": "part",
+   "features": {
+    "ok": 2,
+    "warn": 0,
+    "error": 0
+   },
+   "volume_mm3": 48000,
+   "bbox": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     60,
+     40,
+     20
+    ]
+   ],
+   "solids": 1,
+   "valid": true,
+   "validCheck": "fast",
+   "density": 7.85,
+   "mass_kg": 0.37679999999999997,
+   "main": true
+  }
+ ],
+ "files": [],
+ "timing": [
+  {
+   "line": 1,
+   "op": "status",
+   "ms": 56
+  },
+  {
+   "line": 2,
+   "op": "sketchOn",
+   "ms": 6
+  },
+  {
+   "line": 2,
+   "op": "entities",
+   "ms": 0
+  },
+  {
+   "line": 3,
+   "op": "status",
+   "ms": 0
+  }
+ ],
+ "peakMB": 0,
+ "protocol": "MNCAD/1 FAIL lines=3 ops=4 err=2 warn=0 note=0 t=0.1\n✗ L2 op.failed \"AX_Reference\": příkaz selhal: pomocná rovina „Souřadný systém 1“ v dílu není – pomocné roviny: žádné (vytvoří ji např. prvek datum)\n✗ L2 op.failed \"AX_Reference\": příkaz selhal: skica z řádku 2 nevznikla – entity, vazby a kóty nemají kam (opravte řádek 2)\n= L1 status \"AX_Reference\" part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1\n= L3 status \"AX_Reference\" part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1\nD \"AX_Reference\" part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1\nΣ docs=1 V=48cm3 m=0.377kg files=0 t=0.1 run=r1",
+ "run": {
+  "id": "r1",
+  "inputRev": "nrsl4up@r·a4a5a8",
+  "state": "done"
+ },
+ "full": "MNCAD/1 FAIL lines=3 ops=4 err=2 warn=0 note=0 t=0.1\n= L1 status \"AX_Reference\" part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1\n  Dokument: „AX_Reference“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)\n  Rozměry: 60 × 40 × 20 mm (X 0…60, Y 0…40, Z 0…20) · objem 48 cm³ · ploch 6 · hran 12\n  Geometrie: platná · 1 těleso · rychlá kontrola\n  Prvky:\n  1. Kvádr 1 [box, id 00r6z65] ✓ přidáno 48000 mm³ · těleso platné – 60 × 40 × 20 mm, new, roh [0; 0; 0]\n  2. Souřadný systém 1 [csys, id tuwugjs] ✓ –\n✗ L2 op.failed \"AX_Reference\": příkaz selhal: pomocná rovina „Souřadný systém 1“ v dílu není – pomocné roviny: žádné (vytvoří ji např. prvek datum)\n✗ L2 op.failed \"AX_Reference\": příkaz selhal: skica z řádku 2 nevznikla – entity, vazby a kóty nemají kam (opravte řádek 2)\n= L3 status \"AX_Reference\" part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1\n  Dokument: „AX_Reference“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)\n  Rozměry: 60 × 40 × 20 mm (X 0…60, Y 0…40, Z 0…20) · objem 48 cm³ · ploch 6 · hran 12\n  Geometrie: platná · 1 těleso · rychlá kontrola\n  Prvky:\n  1. Kvádr 1 [box, id 00r6z65] ✓ přidáno 48000 mm³ · těleso platné – 60 × 40 × 20 mm, new, roh [0; 0; 0]\n  2. Souřadný systém 1 [csys, id tuwugjs] ✓ –\nD \"AX_Reference\" part feat=2/0/0 V=48cm3 m=0.377kg bbox=60x40x20 solids=1 valid=1\nΣ docs=1 V=48cm3 m=0.377kg files=0 t=0.1 run=r1"
+}

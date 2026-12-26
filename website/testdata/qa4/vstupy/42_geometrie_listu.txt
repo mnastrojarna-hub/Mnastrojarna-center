@@ -1,0 +1,7 @@
+nový díl TX4_Podklad
+kvádr 80 40 10
+výkres A3 na šířku pohledy horní měřítko 1:1
+výkres nepředepsané ISO 2768-mK
+kótovat celkově
+výkres stav
+výkres export dxf list 1 TX4Podklad base64

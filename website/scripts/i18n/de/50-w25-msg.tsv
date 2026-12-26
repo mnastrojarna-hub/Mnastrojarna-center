@@ -1,0 +1,8 @@
+# vlna 25 kolo 9, stopa msg – pravdivost předávací zprávy a hlavičky J (src/cad/w25msg), nápověda hlášení v zakázce
+NESHODA s předlohou: {0} (protokol předlohy 1 : 1)	ABWEICHUNG zur Vorlage: {0} (Vorlagenprotokoll 1 : 1)
+Odkaz: {0} – neověřen jako příjemce, ukazuje pracovní stav; k předání neuvolněn (stav BLOKOVÁNO)	Link: {0} – nicht als Empfänger geprüft, zeigt den Arbeitsstand; nicht zur Übergabe freigegeben (Status BLOCKIERT)
+Odkaz: {0} – NEOVĚŘEN jako příjemce; k předání neuvolněn	Link: {0} – NICHT als Empfänger geprüft; nicht zur Übergabe freigegeben
+Odkaz: {0} – ověřen jako příjemce, ukazuje pracovní stav; k předání neuvolněn (stav BLOKOVÁNO)	Link: {0} – als Empfänger geprüft, zeigt den Arbeitsstand; nicht zur Übergabe freigegeben (Status BLOCKIERT)
+Odkaz: {0} – sdílený dříve v zakázce; v tomto předání neověřen jako příjemce	Link: {0} – früher im Auftrag geteilt; in dieser Übergabe nicht als Empfänger geprüft
+Odkaz: {0} – ukazuje starší stav dokumentu; k předání neuvolněn	Link: {0} – zeigt einen älteren Stand des Dokuments; nicht zur Übergabe freigegeben
+Razítko: {0} – výchozí hodnoty z Nastavení firmy (zadání je neuvádí)	Schriftfeld: {0} – Firmenstandard aus den Einstellungen (der Auftrag nennt sie nicht)

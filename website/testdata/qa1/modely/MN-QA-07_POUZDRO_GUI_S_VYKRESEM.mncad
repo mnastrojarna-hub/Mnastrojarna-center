@@ -1,0 +1,164 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA-07 POUZDRO GUI",
+ "material": "pom",
+ "features": [
+  {
+   "id": "co80241",
+   "name": "Trubka 1",
+   "type": "tube",
+   "outer": 30,
+   "inner": 20.04,
+   "height": 5,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "axis": "X",
+   "mode": "new"
+  }
+ ],
+ "kind": "part",
+ "drawings": [
+  {
+   "id": "oyhx4d0",
+   "name": "List 1",
+   "options": {
+    "sheet": "A4",
+    "orientation": "landscape",
+    "scale": 2,
+    "projection": "E",
+    "views": {
+     "front": true,
+     "top": false,
+     "left": false,
+     "right": true,
+     "back": false,
+     "bottom": false,
+     "iso": true
+    },
+    "hidden": false,
+    "section": null,
+    "centerLines": true,
+    "dimensions": "smart",
+    "balloons": true,
+    "holeTable": false,
+    "details": [],
+    "rotation": 0,
+    "models": [],
+    "smartGen": "1k9tlt"
+   },
+   "meta": {
+    "name": "MN-QA-07 POUZDRO GUI",
+    "number": "MN-QA-07",
+    "author": "GUI test",
+    "revision": "",
+    "date": "29. 11. 2026",
+    "tolerance": "",
+    "note": "ZKUSEBNI DIL. NEVYDANO K VYROBE.",
+    "noteBy": "user"
+   },
+   "annotations": [
+    {
+     "type": "dim",
+     "view": "front",
+     "auto": "dia:30.000",
+     "a": [
+      -1.6653345369377348e-15,
+      -15
+     ],
+     "b": [
+      -1.6653345369377348e-15,
+      15
+     ],
+     "kind": "vertical",
+     "offset": -8,
+     "prefix": "Ø",
+     "id": "7u3j9uc"
+    },
+    {
+     "type": "dim",
+     "view": "front",
+     "auto": "len:all",
+     "a": [
+      -1.6653345369377348e-15,
+      15
+     ],
+     "b": [
+      5.000000000000002,
+      15
+     ],
+     "kind": "horizontal",
+     "offset": 8,
+     "id": "ti3604t"
+    },
+    {
+     "type": "callout",
+     "view": "right",
+     "auto": "bore:10,02",
+     "tip": [
+      7.085,
+      -7.085
+     ],
+     "at": [
+      16.768,
+      -16.768
+     ],
+     "lines": [
+      "Ø20,04 skrz"
+     ],
+     "id": "gznkhh5"
+    }
+   ]
+  }
+ ],
+ "props": {
+  "number": "MN-QA-07",
+  "author": "GUI test",
+  "revision": ""
+ },
+ "outputs": [
+  {
+   "id": "1qlxsc4",
+   "what": "drawing",
+   "format": "pdf",
+   "file": "MN-QA-07_POUZDRO_GUI_vykres.pdf",
+   "modelRev": "r·ba0869",
+   "sig": "11fmtep1mtxsj",
+   "data": "152enor13pti",
+   "at": "2026-11-29T18:24:40.640Z",
+   "sheets": [
+    "oyhx4d0"
+   ]
+  },
+  {
+   "id": "u6temr",
+   "what": "drawing",
+   "format": "dxf",
+   "file": "MN-QA-07_POUZDRO_GUI_vykres.dxf",
+   "modelRev": "r·ba0869",
+   "sig": "11fmtep1mtxsj",
+   "data": "152enor13pti",
+   "at": "2026-11-29T18:24:41.196Z",
+   "sheets": [
+    "oyhx4d0"
+   ]
+  },
+  {
+   "id": "1j0j5rv",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "MN-QA-07_POUZDRO_GUI_vykres.dwg",
+   "modelRev": "r·ba0869",
+   "sig": "11fmtep1mtxsj",
+   "data": "152enor13pti",
+   "at": "2026-11-29T18:24:53.643Z",
+   "sheets": [
+    "oyhx4d0"
+   ]
+  }
+ ],
+ "modelRev": "r·ba0869"
+}

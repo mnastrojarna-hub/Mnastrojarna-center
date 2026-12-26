@@ -1,0 +1,42 @@
+záložka "R_surf_replaceFace"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_replaceFace"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_revolve"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_revolve"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_section"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_section"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_sew"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_sew"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_split"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_split"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_sweep"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_sweep"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_thicken"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_thicken"
+měřit plocha vše
+měřit hrany vše

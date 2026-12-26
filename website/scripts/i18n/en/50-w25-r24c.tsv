@@ -1,0 +1,13 @@
+# vlna 25 kolo 5, stopa r24c – R24 obrácená logika předávací zprávy (cad/w25r24c/handover-sentence.ts, engine/code-advice.ts)
+#!dynamic – druhy vět ve hlášce handover.forbidden-phrase (tr(KIND_LABEL[…])) a rada ke kódu
+zpráva předání smí jen: výsledek doložený protokolem, výčet souborů a odkazů, otázku na kótu „?“ (R23) a pozdrav – vynech pokyny, prosby, otázky, „pokud…“, „je na vás“ a „dejte vědět“; nejlépe předat bez zprávy	a handover message may contain only: a result backed by the protocol, a list of files and links, a question about a “?” dimension (R23) and a greeting – leave out instructions, requests, questions, “if…”, “it is up to you” and “let me know”; best deliver without a message
+otázka na čtenáře	question to the reader
+pokyn čtenáři	instruction to the reader
+prosba	request
+podmínka pro čtenáře	condition for the reader
+přenesení odpovědnosti	shifting responsibility
+„dejte vědět“	“let me know”
+delegace kontroly	delegated check
+odmítnutí odpovědnosti	disclaimer of responsibility
+zbývající kontrola	check left to do
+nejistota o správnosti	doubt about correctness

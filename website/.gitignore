@@ -1,0 +1,30 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env*.local
+.vercel
+public/vendor/occt-*
+public/vendor/pdfjs-*
+# CLI mncad – verzované svazky generuje scripts/cad-cli-build.mjs (prebuild)
+public/cad/cli/*/
+public/cad/cli/.build-*
+public/cad/cli/latest.json
+public/cad/cli/README.txt
+public/cad/cli/*.tgz
+public/cad/cli/*.mcpb
+
+# CAD i18n – pracovní soubory sestavení slovníků
+.i18n-missing-*.txt
+.next-i18n-keys.json
+# brána hotovosti B6 (scripts/cad-acceptance.mjs --json)
+cad-acceptance.json
+
+# CLI mncad – výchozí složka výstupů `mncad run` (--out mncad-out): pracovní výstupy, nikdy do repa (vlna 24, REG-2-5)
+mncad-out/
+netguard.log
+
+# záznam síťového hlídače ze zkoušek
+/netguard.log

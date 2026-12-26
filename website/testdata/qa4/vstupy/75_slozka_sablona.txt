@@ -1,0 +1,6 @@
+nový díl TX4_Sablona
+skica XY: kružnice 20
+skica XY odsazení 16: kružnice 14 v 3 3
+prvek surf.loft sketchIds=["Skica 1","Skica 2"]
+měřit plocha vše
+stav

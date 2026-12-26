@@ -1,0 +1,5 @@
+nový díl TX4_RohDoStepu
+kvádr 60 40 20
+zaoblit 3 setback 6
+kontrola přesně
+export step base64

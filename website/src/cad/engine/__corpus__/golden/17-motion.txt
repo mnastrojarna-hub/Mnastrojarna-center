@@ -1,0 +1,55 @@
+=== run 1 ===
+✓ nový díl „Vodítko“ – nová záložka
+→ Kvádr 1 (box) přidán – výsledek po výpočtu níže
+✓ nový díl „Jezdec“ – nová záložka
+→ Kvádr 2 (box) přidán – výsledek po výpočtu níže
+✓ Kvádr 1 (box) · přidáno 20000 mm³ · těleso platné
+✓ Kvádr 2 (box) · přidáno 4000 mm³ · těleso platné
+
+Dokument: „Jezdec“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
+Rozměry: 20 × 20 × 10 mm (X 0…20, Y 0…20, Z 0…10) · objem 4 cm³ · ploch 6 · hran 12
+Geometrie: platná · 1 těleso · rychlá kontrola
+Prvky:
+ 1. Kvádr 2 [box, id #] ✓ přidáno 4000 mm³ · těleso platné – 20 × 20 × 10 mm, new, roh [0; 0; 0]
+=== run 2 ===
+✓ nová sestava „Pohyb“ – nová záložka
+✓ komponenta „Vodítko“ vložena do sestavy (ukotvená)
+✓ komponenta „Jezdec“ vložena do sestavy
+
+Dokument: „Pohyb“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
+Komponenty: Vodítko [0; 0; 0] ⚓ · Jezdec [0; 0; 10]
+Sestava: 2 komponent (2 dílů po rozložení podsestav) · obálka 100 × 20 × 20 mm · objem Σ 24 cm³ · hmotnost Σ 0,188 kg
+Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
+=== run 3 ===
+✓ vazba Vzdálenost „Jezdec“ F1 → „Vodítko“ F1 · 10 mm · obráceně: ok · „Jezdec“ poloha [-10; 0; 10]
+✓ motor 1: lineární motor · Vzdálenost „Jezdec“ → „Vodítko“ · hodnota vazby 10 → 50 mm ↑ zdvih 40 mm
+ pohání: „Jezdec“ · směr −X
+Pohybová studie: 4 kroky · 2 s · motory: lineární motor · Vzdálenost „Jezdec“ → „Vodítko“ · hodnota vazby 10 → 50 mm ↑ zdvih 40 mm
+Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
+ „Jezdec“: ΔX −40 mm
+ stojí: 1 („Vodítko“)
+Vazby splněny ve všech krocích
+Pohybová studie: motorů 1 · kroků 4 · 2 s · r·?
+ 1. lineární motor · Vzdálenost „Jezdec“ → „Vodítko“ · hodnota vazby 10 → 50 mm ↑ zdvih 40 mm
+Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
+ „Jezdec“: ΔX −40 mm
+ stojí: 1 („Vodítko“)
+Vazby splněny ve všech krocích
+Krok 2 (t = 1 s, motory 30):
+ Vodítko [0; 0; 0]
+ Jezdec [-30; 0; 10]
+CSV pohybové studie (5 řádků):
+Krok;Čas [s];Motor 1 [mm];Vodítko X;Vodítko Y;Vodítko Z;Vodítko RX;Vodítko RY;Vodítko RZ;Jezdec X;Jezdec Y;Jezdec Z;Jezdec RX;Jezdec RY;Jezdec RZ;Nesplněné vazby;Revize modelu
+0;0;10;0;0;0;0;0;0;-10;0;10;0;0;0;0;r·?
+1;0,5;20;0;0;0;0;0;0;-20;0;10;0;0;0;0;r·?
+2;1;30;0;0;0;0;0;0;-30;0;10;0;0;0;0;r·?
+3;1,5;40;0;0;0;0;0;0;-40;0;10;0;0;0;0;r·?
+4;2;50;0;0;0;0;0;0;-50;0;10;0;0;0;0;r·?
+
+Dokument: „Pohyb“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
+Komponenty: Vodítko [0; 0; 0] ⚓ · Jezdec [-10; 0; 10]
+Vazby: 1 (1 ok)
+Pohybová studie: motorů 1 · kroků 4 · 2 s – pohyb stav
+Sestava: 2 komponent (2 dílů po rozložení podsestav) · obálka 110 × 20 × 20 mm · objem Σ 24 cm³ · hmotnost Σ 0,188 kg
+Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
+Pohyb: výsledek platí pro tento stav sestavy – 4 kroky, vazby splněny, kolize nekontrolovány (podrobně pohyb stav)

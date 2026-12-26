@@ -1,0 +1,14 @@
+nový díl TX4_ProtokolKomponenty
+válec 20 15
+proměnná rezerva = 4
+proměnné
+proměnná smazat rezerva
+proměnné
+druh nakupovaný katalog "QA-20-15" výrobce "QA dílna"
+export step TX4_KatalogCep
+exporty
+exporty vymazat
+exporty
+nová sestava TX4_KatalogovyCelek
+vložit "TX4_ProtokolKomponenty" ukotvit
+kusovník strukturovaně

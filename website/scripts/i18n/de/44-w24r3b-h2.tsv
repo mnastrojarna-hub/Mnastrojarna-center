@@ -1,0 +1,7 @@
+# Welle 24, Runde 3b, Spur h2 – Baugruppen-Verknüpfungen (Text × Maus): baugruppe verknüpfungen neuberechnen
+= tlačítko Přepočítat vazby: polohy komponent podle vazeb se zapíší do dokumentu (po ⚠ „polohy v dokumentu vazbám neodpovídají“, např. u ručně psaného JSON); konflikt = polohy beze změny	= Schaltfläche Verknüpfungen neu berechnen: die Positionen der Komponenten aus den Verknüpfungen werden ins Dokument geschrieben (nach ⚠ „die Positionen im Dokument erfüllen die Verknüpfungen nicht“, z. B. bei handgeschriebenem JSON); Konflikt = Positionen unverändert
+⚠ vazby přepočítány: nelze je splnit spolu – polohy komponent beze změny	⚠ Verknüpfungen neu berechnet: sie lassen sich nicht gemeinsam erfüllen – Positionen der Komponenten unverändert
+✓ vazby přepočítány: {0}	✓ Verknüpfungen neu berechnet: {0}
+polohy už vazbám odpovídaly – beze změny	die Positionen erfüllten die Verknüpfungen bereits – unverändert
+přepočet: sestava vazby přepočítat	neu berechnen: baugruppe verknüpfungen neuberechnen
+sestava nemá žádné vazby – není co přepočítat (sestava vazba …)	die Baugruppe hat keine Verknüpfungen – nichts neu zu berechnen (baugruppe verknüpfung …)

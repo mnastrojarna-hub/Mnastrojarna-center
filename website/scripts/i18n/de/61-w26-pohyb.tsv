@@ -1,0 +1,243 @@
+# Vlna 26 – stopa „pohyb“
+  {0}{1}: min {2} (t = {3} s) · max {4} (t = {5} s)	  {0}{1}: min {2} (t = {3} s) · max {4} (t = {5} s)
+  mimo skupinu {0} dílů: kolize s nimi NEKONTROLOVÁNY (dráhy počítá celá sestava) – celá kontrola: pohyb skupina vše	  außerhalb der Gruppe {0} Teile: Kollisionen mit ihnen NICHT GEPRÜFT (die Bahnen berechnet die ganze Baugruppe) – vollständige Prüfung: bewegung gruppe alle
+  natočení: modely si odpovídají až po otočení reference X {0}° Y {1}° Z {2}° – díl je v sestavě otočený jinak než u dodavatele	  Drehlage: die Modelle stimmen erst nach Drehung der Referenz um X {0}° Y {1}° Z {2}° überein – das Teil ist anders ausgerichtet als beim Lieferanten
+  obálka se liší o {0} mm (X / Y / Z)	  der Hüllquader weicht um {0} mm ab (X / Y / Z)
+  v modelu chybí nebo jsou jinde: {0}	  im Modell fehlend oder an anderer Stelle: {0}
+  v modelu navíc nebo jinde: {0}	  im Modell zusätzlich oder an anderer Stelle: {0}
+ – {0} dvojic nebylo zkontrolováno, výsledek není „bez kolizí“	 – {0} Paare wurden nicht geprüft, das Ergebnis ist nicht „kollisionsfrei“
+ – jen ve skupině {0} dílů, s {1} díly mimo skupinu nekontrolováno	 – nur in der Gruppe von {0} Teilen, gegen {1} Teile außerhalb der Gruppe nicht geprüft
+ … a dalších {0}	 … und {0} weitere
+ · dokázáno {0} úseků	 · nachgewiesen {0} der Abschnitte
+ · pokrytí {0} ({1} dvojic, bez výsledku {2})	 · Abdeckung {0} ({1} Paare, ohne Ergebnis {2})
+ (nejvíc list „{0}“, limit platí pro každý list)	 (am meisten Blatt „{0}“, die Grenze gilt je Blatt)
+ (NESPÁROVÁNO {0})	 (NICHT ZUGEORDNET {0})
+ (nezměřeno – málo textů)	 (nicht gemessen – zu wenig Texte)
+ (přesná kontrola: plocha {0})	 (exakte Prüfung: Fläche {0})
+ (stálý)	 (konstant)
+--continue nejde spojit s --resume, --open ani --live (stav bere z minulého běhu ve složce --out)	--continue lässt sich nicht mit --resume, --open oder --live kombinieren (der Stand kommt aus dem letzten Lauf im Ordner --out)
+, úhly rozbalené	, Winkel abgewickelt
+; doplněno podle vazeb: {0}	; über Verknüpfungen ergänzt: {0}
+… a dalších {0} (celý seznam v tabulce CSV)	… und {0} weitere (vollständige Liste in der CSV-Tabelle)
+· detail / výřez předlohy – model se posuzuje jen uvnitř výřezu	· Einzelheit / Ausschnitt der Vorlage – das Modell wird nur innerhalb des Ausschnitts beurteilt
+· nejistá vazba čísla na čáru: {0} – rozpor se z nich nehlásí, ověřte výřez předlohy: {1}{2}	· unsichere Zuordnung der Zahl zur Linie: {0} – daraus wird kein Widerspruch gemeldet, Ausschnitt der Vorlage prüfen: {1}{2}
+· zóny rámečku: {0} čísel a písmen po okraji listu – nejsou to kóty	· Rahmenfelder: {0} Zahlen und Buchstaben am Blattrand – keine Maße
+„{0}“ {1} × {2} mm, měřítko {3}{4}, textů {5}	„{0}“ {1} × {2} mm, Maßstab {3}{4}, Texte {5}
+„{0}“ je nejednoznačné (číslo {1}, nebo dvě čísla?) – čísla oddělte středníkem nebo mezerou: {2}	„{0}“ ist mehrdeutig (Zahl {1} oder zwei Zahlen?) – Zahlen mit Semikolon oder Leerzeichen trennen: {2}
+„{0}“ není číslo	„{0}“ ist keine Zahl
+„{0}“ není pořadové číslo kusu – pište celá čísla od 1 oddělená čárkou, např. 2, 5, 7	„{0}“ ist keine Stücknummer – ganze Zahlen ab 1 mit Komma getrennt eingeben, z. B. 2, 5, 7
+„{0}“: {1} textů je na jiném místě než v rozvržení	„{0}“: {1} Texte stehen an anderer Stelle als im Layout
+„{0}“: měřítko v souboru neodpovídá – rozměry jsou {1} × větší než v rozvržení	„{0}“: der Maßstab in der Datei stimmt nicht – die Maße sind {1} × größer als im Layout
+„{0}“: papír v souboru {1} × {2} mm, rozvržení má {3} × {4} mm	„{0}“: Papier in der Datei {1} × {2} mm, das Layout hat {3} × {4} mm
+„{0}“: soubor má navíc text {1} (dokument se od tisku změnil?)	„{0}“: die Datei hat zusätzlich den Text {1} (Dokument seit dem Druck geändert?)
+„{0}“: soubor nemá žádné čáry výkresu	„{0}“: die Datei enthält keine Zeichnungslinien
+„{0}“: texty s diakritikou nebo značkou v souboru nejsou správně: {1} – tisk opakujte s dostupným písmem Roboto	„{0}“: Texte mit Umlauten oder Sonderzeichen sind in der Datei falsch: {1} – Druck mit verfügbarer Schrift Roboto wiederholen
+„{0}“: v souboru chybí text {1}	„{0}“: in der Datei fehlt der Text {1}
+(z minulé dávky, beze změny)	(aus dem letzten Stapel, unverändert)
+{0} – diagram pohybu	{0} – Bewegungsdiagramm
+{0} [díl „{1}“]	{0} [Teil „{1}“]
+{0} = (samo)	{0} = (selbst)
+{0} by měl {1} odkazů s popisem (nejvýš {2} na listu) – slučte popisy stejné úpravy, údaje celého dílu dejte do razítka	{0} hätte {1} Hinweislinien mit Text (höchstens {2} je Blatt) – Texte gleicher Behandlung zusammenfassen, Angaben für das ganze Teil ins Schriftfeld
+{0} by měl {1} řádků volného textu (nejvýš {2} na listu): {3} – údaje celého dílu do razítka (technický pás), popis plochy krátce odkazem, nadbytečné smažte	{0} hätte {1} Zeilen freien Text (höchstens {2} je Blatt): {3} – Angaben für das ganze Teil ins Schriftfeld (technischer Streifen), Flächentext kurz als Hinweislinie, Überflüssiges löschen
+{0} neodpovídá dokumentu: {1}	{0} entspricht nicht dem Dokument: {1}
+{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; diakritika v pořádku	{0} durch Rücklesen geprüft: Seiten {1}/{1} – {2}; Sonderzeichen in Ordnung
+{0}: nepřečtený zbytek „{1}“ – další entitu skici oddělte středníkem: obdélník 40 20; kružnice 8 v 5 5	{0}: ungelesener Rest „{1}“ – das nächste Skizzenelement mit Semikolon trennen: rechteck 40 20; kreis 8 bei 5 5
+{0}/{1} {2}: hotové z minulé dávky	{0}/{1} {2}: aus dem letzten Stapel fertig
+→ pokračovat jde od řádku {0}: {1}spusťte mncad run {2} --continue (stejný --out) – řádky 1–{3} se znovu neprovedou	→ Fortsetzen ab Zeile {0} möglich: {1}mncad run {2} --continue starten (gleiches --out) – die Zeilen 1–{3} werden nicht erneut ausgeführt
+⚠ nespárované pohledy předlohy: {0} – jejich kóty se s modelem neporovnaly (ne „chybí“); přiřaďte ručně: předloha pohled {1} = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic	⚠ nicht zugeordnete Ansichten der Vorlage: {0} – ihre Maße wurden nicht mit dem Modell verglichen (nicht „fehlt“); von Hand zuordnen: vorlage ansicht {1} = vorne | schnitt XZ [Y=…] | schnitt A-A | detail vorne [2:1] | nichts
+⚠ NESPÁROVÁNO {0} kót: jejich pohled předlohy nemá protějšek v modelu (pohledy {1}) – přiřaďte ho: předloha pohled N.M = přední | řez XZ [Y=…] | řez A-A | detail přední [2:1] | nic, pak předloha kontrolní výkres	⚠ NICHT ZUGEORDNET {0} Maße: ihre Ansicht der Vorlage hat kein Gegenstück im Modell (Ansichten {1}) – zuordnen: vorlage ansicht N.M = vorne | schnitt XZ [Y=…] | schnitt A-A | detail vorne [2:1] | nichts, dann vorlage kontrollzeichnung
+⚠ Popisek poloměru: {0}	⚠ Radiusbeschriftung: {0}
+⚠ shoda je pod 50 % – pohled a model si neodpovídají, nebo má pohled jiné měřítko	⚠ Übereinstimmung unter 50 % – Ansicht und Modell passen nicht zusammen, oder die Ansicht hat einen anderen Maßstab
+⚠ stroj má volných jen {0} MB paměti a běh smí použít {1} MB – hrozí ukončení systémem (kód 137). Pouštějte výpočty po jednom (mncad davka), nebo snižte --max-mem na {2}	⚠ nur {0} MB Speicher frei, der Lauf darf {1} MB nutzen – das System kann ihn beenden (Code 137). Berechnungen einzeln starten (mncad stapel) oder --max-mem auf {2} senken
+✓ diagram pohybu: kanálů {0}, t {1}–{2} s{3}	✓ Bewegungsdiagramm: Kanäle {0}, t {1}–{2} s{3}
+✓ kontrola kolizí pohybu omezena na skupinu	✓ Kollisionsprüfung der Bewegung auf eine Gruppe beschränkt
+✓ kontrola kolizí pohybu v celé sestavě	✓ Kollisionsprüfung der Bewegung in der ganzen Baugruppe
+✓ pohled předlohy {0} = {1}: předloha pokryta modelem {2} %, model předlohou {3} % – dál předloha kontrola kót, předloha kontrolní výkres	✓ Ansicht der Vorlage {0} = {1}: Vorlage vom Modell abgedeckt {2} %, Modell von der Vorlage {3} % – weiter vorlage prüfen maße, vorlage kontrollzeichnung
+✓ pohled předlohy {0} se s modelem neporovnává (přiřazeno: nic)	✓ Ansicht der Vorlage {0} wird nicht mit dem Modell verglichen (zugeordnet: nichts)
+✓ pohled předlohy {0}: ruční přiřazení zrušeno	✓ Ansicht der Vorlage {0}: manuelle Zuordnung aufgehoben
+✓ pokračovat není v čem – kontrola mezi polohami nemá neurčené úseky	✓ nichts fortzusetzen – die Prüfung zwischen den Lagen hat keine unbestimmten Abschnitte
+✓ pokračovat není v čem: {0} zbylých úseků je dotyk nebo díly téměř v dotyku – víc času nepomůže (kolize export je vypíše)	✓ nichts fortzusetzen: die übrigen {0} Abschnitte sind Berührung oder fast berührende Teile – mehr Zeit hilft nicht (kollision export listet sie auf)
+✓ tabulka kolizí uložena: {0} ({1} řádků)	✓ Kollisionstabelle gespeichert: {0} ({1} Zeilen)
+automaticky (zrušit přiřazení)	automatisch (Zuordnung aufheben)
+běh skončil bez protokolu: {0}	der Lauf endete ohne Protokoll: {0}
+bod potřebuje dvě čísla: bod x y	ein Punkt braucht zwei Zahlen: punkt x y
+CSV: „{0}“ není sestava, kusovník nemá – vynecháno (kusovníky sestav sady se zapisují)	CSV: „{0}“ ist keine Baugruppe und hat keine Stückliste – ausgelassen (die Stücklisten der Baugruppen des Satzes werden geschrieben)
+čas do [s]	Zeit bis [s]
+čas od [s]	Zeit von [s]
+časový limit – pohyb pokračovat	Zeitlimit – bewegung fortsetzen
+časový limit – zvyšte --timeout	Zeitlimit – --timeout erhöhen
+Dávka: {0}/{1} položek · hotovo {2} · s varováním {3} · nehotovo {4} · spadlo {5}	Stapel: {0}/{1} Einträge · fertig {2} · mit Warnung {3} · nicht fertig {4} · abgestürzt {5}
+děleno	geteilt durch
+desetinná čárka	Dezimalkomma
+detail z {0}	Einzelheit aus {0}
+Diagram kanálů	Kanaldiagramm
+diagram: {0} kanálů najednou je nečitelných (nejvýš {1}) – zpřesněte názvy: {2}	Diagramm: {0} Kanäle zugleich sind unlesbar (höchstens {1}) – Namen genauer angeben: {2}
+díl A	Teil A
+díl B	Teil B
+díly téměř v dotyku – průnik mezi polohami nejde vyloučit výpočtem meze posunu	Teile fast in Berührung – eine Durchdringung zwischen den Lagen lässt sich über die Verschiebungsgrenze nicht ausschließen
+díra z historie – má vlastní položku s počtem	Bohrung aus der Historie – hat einen eigenen Eintrag mit Anzahl
+doplněno vazbou	über Verknüpfung ergänzt
+druh: neznámá volba „{0}“ – katalog "…", výrobce "…", rozměr "…", třída "…", revize "…", odkaz "…"	art: unbekannte Option „{0}“ – katalog "…", hersteller "…", größe "…", klasse "…", revision "…", link "…"
+důvod	Grund
+Dvojice bez výsledku ({0})	Paare ohne Ergebnis ({0})
+hlášení	Meldung
+hotovo	fertig
+hotovo s ⚠	fertig mit ⚠
+hustota je předpokládaná (material.density-assumed): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – zadejte třídu materiálu (materiál ocel / nerez / hliník …)	die Dichte ist angenommen (material.density-assumed): berechnet {0} kg, Vorlage {1} kg, Unterschied {2} % – Werkstoffklasse angeben (material stahl / edelstahl / aluminium …)
+chyba použití nebo souboru	Aufruf- oder Dateifehler
+ℹ {0}: předchozí běh (PID {1}) skončil bez protokolu na L{2} ({3}) – nahlásil ho už hlídač běhu	ℹ {0}: der letzte Lauf (PID {1}) endete ohne Protokoll bei L{2} ({3}) – vom Laufwächter bereits gemeldet
+i neměnné kanály	auch konstante Kanäle
+jen výřez (detail)	nur Ausschnitt (Einzelheit)
+jiný směr osy – vlastní skupina	andere Achsrichtung – eigene Gruppe
+K objednání chybí: {0}. Tvar ověřte proti modelu výrobce: Nástroje ▸ Porovnat s referencí.	Zum Bestellen fehlt: {0}. Form gegen das Herstellermodell prüfen: Werkzeuge ▸ Mit Referenz vergleichen.
+kanál „{0}“ se ve studii nemění ({1}) – zadejte jeho celý název, má-li se přesto kreslit	Kanal „{0}“ ändert sich in der Studie nicht ({1}) – zum Zeichnen den vollen Namen angeben
+kanál „{0}“ studie nemá – kanály: {1}	die Studie hat keinen Kanal „{0}“ – Kanäle: {1}
+Kanály diagramu ({0}): {1}	Kanäle des Diagramms ({0}): {1}
+katalogové číslo	Katalognummer
+Klávesy pro vzorec	Tasten für Formeln
+Klepnutím přejdete na krok v daném čase	Klicken springt zum Schritt zu dieser Zeit
+klouzání v dotyku s natáčením – technologický kontakt, průnik mezi polohami nejde vyloučit	Gleiten in Berührung mit Drehung – technologischer Kontakt, Durchdringung zwischen den Lagen nicht auszuschließen
+kód	Code
+kolize [limit 120 | pokračovat] · kolize export "kolize.csv" · kolize [seznam [skutečné|závit|dotyk|pracovní|vše]] · kolize pravidlo pracovní "A" "B" [kroky 10..20 | pohyb "ZDVIH" 30..27] · kolize pravidlo závit "A" ["B"] · kolize pravidla · kolize pravidlo N smazat · kolize tolerance 0,01	kollision [limit 120 | fortsetzen] · kollision export "kollisionen.csv" · kollision [liste [echte|gewinde|berührung|arbeit|alle]] · kollision regel arbeit "A" "B" [schritte 10..20 | bewegung "HUB" 30..27] · kollision regel gewinde "A" ["B"] · kollision regeln · kollision regel N löschen · kollision toleranz 0,01
+kolize export: jeden název souboru v uvozovkách (např. kolize export "kolize.csv")	kollision export: ein Dateiname in Anführungszeichen (z. B. kollision export "kollisionen.csv")
+kolize export: sestava ještě nebyla zkontrolována – nejdřív „kolize“ nebo pohybová studie s kolizemi	kollision export: die Baugruppe wurde noch nicht geprüft – zuerst „kollision“ oder eine Bewegungsstudie mit Kollisionen
+Kolize jen ve skupině dílů	Kollisionen nur in einer Teilegruppe
+Kolize jen ve skupině: {0} dílů – vybrané {1}{2}	Kollisionen nur in der Gruppe: {0} Teile – ausgewählt {1}{2}
+kolize limit: čekám čas v sekundách (např. kolize limit 120, kolize pokračovat 120)	kollision limit: Zeit in Sekunden erwartet (z. B. kollision limit 120, kollision fortsetzen 120)
+Kolize studie do CSV	Kollisionen der Studie als CSV
+Kolize: neúplná kontrola ({0}) · {1}	Kollisionen: unvollständige Prüfung ({0}) · {1}
+konec drážky – určuje ho šířka drážky	Nutende – durch die Nutbreite bestimmt
+kontrola deníku: soubor přečten zpět – {0} řádků, otisk {1} = deník zakázky {2}	Journalprüfung: Datei zurückgelesen – {0} Zeilen, Fingerabdruck {1} = Journal des Auftrags {2}
+kontrola deníku: soubor přečtený zpět nejde rozebrat – {0}	Journalprüfung: die zurückgelesene Datei lässt sich nicht auswerten – {0}
+kontrola deníku: soubor přečtený zpět nesouhlasí s deníkem zakázky (otisk {0} × {1})	Journalprüfung: die zurückgelesene Datei stimmt nicht mit dem Auftragsjournal überein (Fingerabdruck {0} × {1})
+Kontrola kolizí přerušena – pokrytí {0}, zbývá dvojic {1} (Pokračovat v kontrole v panelu Kolize)	Kollisionsprüfung unterbrochen – Abdeckung {0}, noch {1} Paare (Prüfung fortsetzen im Bereich Kollision)
+kót {0}	Maße {0}
+krát	mal
+levá závorka	linke Klammer
+limit	Grenze
+limit paměti – zvyšte --max-mem	Speichergrenze – --max-mem erhöhen
+list {0} „{1}“ [{2}] – [{3}]	Blatt {0} „{1}“ [{2}] – [{3}]
+měřítko 2:1	Maßstab 2:1
+mez hloubky zjemnění – pohyb pokračovat	Grenze der Verfeinerungstiefe – bewegung fortsetzen
+mezi kroky {0} a {1}	zwischen Schritt {0} und {1}
+mezipoloha neřešitelná	Zwischenlage nicht lösbar
+mimo skupinu: {0}	außerhalb der Gruppe: {0}
+minus	minus
+mncad davka <skript.txt|složka>… [--out DIR] [--continue] – chybí skripty	mncad stapel <skript.txt|ordner>… [--out DIR] [--continue] – Skripte fehlen
+Najít díl	Teil finden
+NEHOTOVO	NICHT FERTIG
+nejednoznačné číslo „{0}“ – čárka v čísle je desetinná ({1}); dvě čísla oddělte mezerou: {2}	mehrdeutige Zahl „{0}“ – ein Komma in der Zahl ist das Dezimalkomma ({1}); zwei Zahlen mit Leerzeichen trennen: {2}
+nejistá vazba	unsichere Zuordnung
+nejistá vazba čísla na čáru – ověřte výřez předlohy	unsichere Zuordnung der Zahl zur Linie – Ausschnitt der Vorlage prüfen
+nejlepší pokrytí {0} %	beste Abdeckung {0} %
+nejmenší mezera [mm]	kleinster Abstand [mm]
+nejvýš [s]	höchstens [s]
+není odkud pokračovat – poslední běh neskončil chybou, nebo byla chyba na prvním řádku; spusťte celý skript	Fortsetzen nicht möglich – der letzte Lauf endete nicht mit einem Fehler, oder der Fehler war in der ersten Zeile; das ganze Skript starten
+není odkud pokračovat – ve složce {0} není kontrolní bod (poslední běh prošel, skončil chybou hned na začátku, nebo je bod poškozený); spusťte celý skript bez --continue	Fortsetzen nicht möglich – im Ordner {0} gibt es keinen Kontrollpunkt (der letzte Lauf war erfolgreich, scheiterte gleich am Anfang, oder der Punkt ist beschädigt); das ganze Skript ohne --continue starten
+neporovnávat	nicht vergleichen
+Nepotvrzené úseky mezi polohami ({0})	Unbestätigte Abschnitte zwischen den Lagen ({0})
+Nespárované pohledy předlohy: {0}	Nicht zugeordnete Ansichten der Vorlage: {0}
+NESPÁROVÁNO	NICHT ZUGEORDNET
+NESPÁROVÁNO {0}	NICHT ZUGEORDNET {0}
+nestihlo se v časovém limitu – kolize pokračovat	im Zeitlimit nicht fertig – kollision fortsetzen
+neúplný válec {0}° (zaoblení, výřez)	unvollständiger Zylinder {0}° (Rundung, Ausschnitt)
+NEVYHODNOCENO	NICHT AUSGEWERTET
+neznámý příkaz „{0}“ – start, run, davka, serve, mcp, end, kit, help, version, selftest, report	unbekannter Befehl „{0}“ – start, run, stapel, serve, mcp, end, kit, help, version, selftest, report
+Ø{0} osa {1} v [{2}]	Ø{0} Achse {1} bei [{2}]
+objem průniku [mm³]	Durchdringungsvolumen [mm³]
+odkaz „{0}“	Link „{0}“
+odkaz {0} píše „{1}“, ale {2} má {3} – opravte popisek, nebo geometrii (poloměr změříte: 2d výpis {2}); hodnotu z geometrie píše sama kóta-poloměr {2}	Hinweislinie {0} schreibt „{1}“, aber {2} hat {3} – Text oder Geometrie korrigieren (Radius messen: 2d liste {2}); den Wert aus der Geometrie schreibt bemradius {2} selbst
+opravte řádek {0} a 	Zeile {0} korrigieren und 
+Opravte řádek {0} v poli vlevo a pokračujte – řádky 1–{1} se znovu neprovedou, model se vrátí do stavu před řádkem {2}	Zeile {0} im Feld links korrigieren und fortsetzen – die Zeilen 1–{1} werden nicht erneut ausgeführt, das Modell kehrt in den Zustand vor Zeile {2} zurück
+Ověřit PDF	PDF prüfen
+ověřit-pdf | ověřit-pdf vše | ověřit-pdf rozvržení Výroba | ověřit-pdf soubor vykres.pdf	pdfprüfen | pdfprüfen alle | pdfprüfen layout Fertigung | pdfprüfen datei zeichnung.pdf
+ozubení – určuje ho tabulka ozubení	Verzahnung – durch die Verzahnungstabelle bestimmt
+pád výpočtu	Absturz der Berechnung
+plus	plus
+po opravě řádku: mncad davka … --continue (hotové položky se přeskočí)	nach Korrektur der Zeile: mncad stapel … --continue (fertige Einträge werden übersprungen)
+počet stran: soubor {0}, rozvržení k tisku {1}	Seitenzahl: Datei {0}, zu druckende Layouts {1}
+Pohled nebo řez modelu	Modellansicht oder Schnitt
+Pohled předlohy	Ansicht der Vorlage
+pohled předlohy {0} není spárovaný s modelem	Ansicht der Vorlage {0} ist dem Modell nicht zugeordnet
+pohled předlohy {0} se s modelem nepodařilo sesouhlasit – zkontrolujte rovinu řezu a měřítko (předloha pohled {0} = … 2:1)	Ansicht der Vorlage {0} ließ sich nicht mit dem Modell zur Deckung bringen – Schnittebene und Maßstab prüfen (vorlage ansicht {0} = … 2:1)
+pohyb diagram: název kanálu patří do uvozovek („{0}“) – pohyb diagram kanály "A Z" "B RX" [rozbalit]; výpis: pohyb diagram kanály	bewegung kanaldiagramm: der Kanalname gehört in Anführungszeichen („{0}“) – bewegung kanaldiagramm kanäle "A Z" "B RX" [abwickeln]; Liste: bewegung kanaldiagramm kanäle
+pohyb diagram: studie nemá číselné kanály – pohyb motor … a pohyb spustit	bewegung kanaldiagramm: die Studie hat keine Zahlenkanäle – bewegung motor … und bewegung starten
+pohyb diagram: ve studii se nic nemění – kanály: {0}	bewegung kanaldiagramm: in der Studie ändert sich nichts – Kanäle: {0}
+pohyb panel ukotvit|plovoucí|sbalit|rozbalit|zavřít · pohyb graf [poloha|rychlost|zrychlení|síla|vůle] · pohyb diagram kanály ["A Z" …] [rozbalit] · pohyb export zrušit · pohyb přejít kolize [N] | minimum	bewegung panel andocken|schwebend|einklappen|ausklappen|schließen · bewegung diagramm [lage|geschwindigkeit|beschleunigung|kraft|spiel] · bewegung kanaldiagramm kanäle ["A Z" …] [abwickeln] · bewegung export abbrechen · bewegung springe kollision [N] | minimum
+pohyb skupina: vyjmenujte komponenty – pohyb skupina "Šnek" "Kolo" (díly spojené vazbami se doplní samy), nebo pohyb skupina vše	bewegung gruppe: Komponenten aufzählen – bewegung gruppe "Schnecke" "Rad" (über Verknüpfungen verbundene Teile kommen selbst dazu) oder bewegung gruppe alle
+pokračování kontroly mezi polohami: neurčených úseků {0} → {1}	Fortsetzung der Prüfung zwischen den Lagen: unbestimmte Abschnitte {0} → {1}
+Pokračovat od řádku {0}	Ab Zeile {0} fortsetzen
+Pokračovat v kontrole	Prüfung fortsetzen
+Pokračovat v neurčených úsecích	Unbestimmte Abschnitte fortsetzen
+pokračuji od řádku {0} – řádky 1–{1} jsou hotové z minulého běhu	Fortsetzung ab Zeile {0} – die Zeilen 1–{1} sind aus dem letzten Lauf fertig
+Pokrytí {0} z {1} dvojic	Abdeckung {0} von {1} Paaren
+poloha potřebuje dvě čísla: v x y (zadáno jen {0})	eine Lage braucht zwei Zahlen: bei x y (nur {0} angegeben)
+Popisky poloměru mimo geometrii ({0}):	Radiusbeschriftungen abweichend von der Geometrie ({0}):
+poslední předání dílu BLOKOVÁNO (otevřených bodů {0}) – dokonči ho v dílu (předat)	die letzte Übergabe des Teils ist BLOCKIERT (offene Punkte {0}) – im Teil abschließen (übergeben)
+Poznámky nad razítkem: {0}/{1} řádků{2} · odkazy s popisem {3}/{4}	Notizen über dem Schriftfeld: {0}/{1} Zeilen{2} · Hinweislinien mit Text {3}/{4}
+pravá závorka	rechte Klammer
+proces ukončil systém (kód 137) – nejspíš nedostatek paměti; ostatní položky pokračují, tuto pusťte samostatně nebo s nižším --max-mem	der Prozess wurde vom System beendet (Code 137) – vermutlich Speichermangel; die übrigen Einträge laufen weiter, diesen einzeln oder mit kleinerem --max-mem starten
+průnik mezi polohami	Durchdringung zwischen den Lagen
+předloha pohled {0} = přední | horní | … | řez XZ [Y=N] | řez A-A | detail přední [2:1] | nic | auto	vorlage ansicht {0} = vorne | oben | … | schnitt XZ [Y=N] | schnitt A-A | detail vorne [2:1] | nichts | auto
+předloha pohled {0} = řez {1}: na výkresech modelu řez není – zadejte rovinu (řez XZ Y=…) nebo ho založte (výkres řez XZ …)	vorlage ansicht {0} = schnitt {1}: der Schnitt ist auf den Modellzeichnungen nicht vorhanden – Ebene angeben (schnitt XZ Y=…) oder anlegen (zeichnung schnitt XZ …)
+předloha pohled: neznámé „{0}“ – {1}	vorlage ansicht: unbekannt „{0}“ – {1}
+přerušeno	unterbrochen
+Přesná kontrola: plocha {0}/{1}	Exakte Prüfung: Fläche {0}/{1}
+přesný průnik v jádře selhal – kontrola přesně obou dílů	exakte Durchdringung im Kern fehlgeschlagen – beide Teile exakt prüfen
+připojovací plochy se neporovnaly (příliš mnoho ploch)	Anschlussflächen wurden nicht verglichen (zu viele Flächen)
+Připojovací válce (díry, osazení, hřídele): shodných {0} z {1} v modelu dodavatele, v modelu {2}	Anschlusszylinder (Bohrungen, Absätze, Wellen): {0} von {1} im Lieferantenmodell stimmen überein, im Modell {2}
+Přiřadit	Zuordnen
+Přiřazení pohledů předlohy k modelu	Zuordnung der Vorlagenansichten zum Modell
+revize modelu	Modellrevision
+revize modelu „{0}“	Modellrevision „{0}“
+Rozbalit úhel (přes 360°)	Winkel abwickeln (über 360°)
+ruční přiřazení pohledu předlohy k pohledu, řezu nebo výřezu modelu, když ho kontrola kót nespáruje sama (⚠ nespárované pohledy, protokol NESPÁROVÁNO); řez A-A = rovina řezu z výkresu modelu, řez XZ bez souřadnice ji najde, měřítko 2:1 = vlastní měřítko pohledu, nic = pohled neporovnávat, auto = zrušit přiřazení	manuelle Zuordnung einer Vorlagenansicht zu Ansicht, Schnitt oder Ausschnitt des Modells, wenn die Maßprüfung sie nicht selbst zuordnet (⚠ nicht zugeordnete Ansichten, Protokoll NICHT ZUGEORDNET); schnitt A-A = Schnittebene aus der Modellzeichnung, schnitt XZ ohne Koordinate findet sie, maßstab 2:1 = eigener Maßstab der Ansicht, nichts = Ansicht nicht vergleichen, auto = Zuordnung aufheben
+řádek	Zeile
+řádek {0} se od minulého běhu změnil – pokračovat jde jen beze změny řádků 1–{1}; spusťte celý skript znovu	Zeile {0} hat sich seit dem letzten Lauf geändert – Fortsetzen nur bei unveränderten Zeilen 1–{1}; das ganze Skript neu starten
+řez {0} ({1} = {2})	Schnitt {0} ({1} = {2})
+skript „{0}“ neexistuje	Skript „{0}“ existiert nicht
+soubor „{0}“ se v této relaci netiskl – z příloh: výkres ověřit výstup pdf "{0}"	Datei „{0}“ wurde in dieser Sitzung nicht gedruckt – aus den Anhängen: zeichnung prüfen ausgabe pdf "{0}"
+soubory	Dateien
+Soupis není schválení výroby: každý dokument se předává a schvaluje zvlášť.	Die Übersicht ist keine Fertigungsfreigabe: jedes Dokument wird einzeln übergeben und freigegeben.
+Souřadnice roviny řezu {0}	Koordinate der Schnittebene {0}
+SPADLO	ABGESTÜRZT
+tabulka kolizí – {0} řádků	Kollisionstabelle – {0} Zeilen
+technologický kontakt	technologischer Kontakt
+tisk nejde připravit – zkontrolujte volby	der Druck lässt sich nicht vorbereiten – Optionen prüfen
+týž úhel jako {0} (skupina děr)	gleicher Winkel wie {0} (Bohrungsgruppe)
+Uložit SVG	SVG speichern
+ve složce {0} není žádný skript *.txt	im Ordner {0} gibt es kein Skript *.txt
+vlastní měřítko pohledu	eigener Maßstab der Ansicht
+Vlastní měřítko pohledu předlohy	Eigener Maßstab der Vorlagenansicht
+Vyberte kanály.	Kanäle auswählen.
+Vyberte pohled předlohy a co mu v modelu odpovídá. Po přiřazení spusťte znovu 2. Kontrolní výkres a 3. Protokol.	Ansicht der Vorlage wählen und was ihr im Modell entspricht. Nach der Zuordnung erneut 2. Kontrollzeichnung und 3. Protokoll starten.
+vyčerpán počet mezipoloh – pohyb pokračovat	Anzahl der Zwischenlagen erschöpft – bewegung fortsetzen
+výkres ověřit výstup: u 2D dokumentu se ověřuje tisk PDF – 2d tisk, pak výkres ověřit výstup pdf (soubor DXF / DWG zkontroluje jeho otevření: --open soubor)	zeichnung prüfen ausgabe: beim 2D-Dokument wird der PDF-Druck geprüft – 2d drucken, dann zeichnung prüfen ausgabe pdf (DXF / DWG durch Öffnen prüfen: --open datei)
+výkres ověřit výstup: z dokumentu „{0}“ se zatím nic nevytisklo – 2d tisk (nebo 2d export-pdf), pak výkres ověřit výstup pdf	zeichnung prüfen ausgabe: aus dem Dokument „{0}“ wurde noch nichts gedruckt – 2d drucken (oder 2d pdfexport), dann zeichnung prüfen ausgabe pdf
+výsledek	Ergebnis
+vytištěné PDF přečte zpět a porovná s dokumentem: počet stran, rozměr papíru, měřítko, texty s diakritikou; bez zadání poslední tisk, s volbami tisku nový tisk do paměti	liest das gedruckte PDF zurück und vergleicht es mit dem Dokument: Seitenzahl, Papiergröße, Maßstab, Texte mit Sonderzeichen; ohne Angabe der letzte Druck, mit Druckoptionen ein neuer Druck in den Speicher
+Vytištěné PDF přečte zpět: počet stran, rozměr papíru, měřítko, texty s diakritikou	Liest das gedruckte PDF zurück: Seitenzahl, Papiergröße, Maßstab, Texte mit Sonderzeichen
+vytištěné rozvržení už v dokumentu není	das gedruckte Layout gibt es im Dokument nicht mehr
+zahrnuté plochy: {0}	enthaltene Flächen: {0}
+zápis: pohyb diagram kanály "{0}" ["další"] [rozbalit]	Schreibweise: bewegung kanaldiagramm kanäle "{0}" ["weiterer"] [abwickeln]
+zatím bez průniku	bisher ohne Durchdringung
+závit – vlastní položka	Gewinde – eigener Eintrag
+Zkontrolováno {0} – zbývá dvojic {1}	Geprüft {0} – noch {1} Paare
+✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat "…")	✓ Hinweis: {0} (ersetzt „{1}“; beide behalten: zeichnung notiz hinzufügen "…")
+✓ poznámka přidána: {0} (řádků {1})	✓ Hinweis hinzugefügt: {0} ({1} Zeilen)
+velká sestava: kontrola po částech – časový limit [s] s pokrytím, dopočet zbylých dvojic, tabulka CSV; neúplná kontrola není „bez kolizí“ (⚠ clash.incomplete)	große Baugruppe: Prüfung in Teilen – Zeitlimit [s] mit Abdeckung, Nachrechnen der übrigen Paare, CSV-Tabelle; eine unvollständige Prüfung ist nicht „kollisionsfrei“ (⚠ clash.incomplete)
+pohybová studie: kolize jen ve skupině dílů, dopočet nepotvrzených úseků mezi polohami, diagram kanálů do SVG (bez jmen = výpis kanálů)	Bewegungsstudie: Kollisionen nur in einer Teilegruppe, Nachrechnen unbestätigter Abschnitte zwischen den Lagen, Kanaldiagramm als SVG (ohne Namen = Kanalliste)
+{0}: nepřečtená čísla „{1}“ – polohu napište slovem v: obdélník 40 20 v 30 20; další entitu oddělte středníkem	{0}: ungelesene Zahlen „{1}“ – Lage mit dem Wort bei schreiben: rechteck 40 20 bei 30 20; das nächste Element mit Semikolon trennen
+{0} ověřeno zpětným čtením: stran {1}/{1} – {2}; výkres nemá texty, diakritika se neověřovala	{0} durch Rücklesen geprüft: Seiten {1}/{1} – {2}; die Zeichnung hat keine Texte, Sonderzeichen wurden nicht geprüft
+#!dynamic klíče registru kódů (engine/codes.ts)
+kolize zkontrolovány jen z {0}: {1} dvojic bez výsledku – dopočítá je „kolize pokračovat“	Kollisionen nur zu {0} geprüft: {1} Paare ohne Ergebnis – „kollision fortsetzen“ berechnet sie
+popisek poloměru neodpovídá oblouku pod šipkou: {0}	die Radiusbeschriftung passt nicht zum Bogen unter dem Pfeil: {0}
+nakupovaný díl „{0}“ nesedí k modelu dodavatele: {1}	Zukaufteil „{0}“ passt nicht zum Lieferantenmodell: {1}
+nakupovanému dílu „{0}“ chybí: {1}	dem Zukaufteil „{0}“ fehlt: {1}
+kolize nejsou zkontrolované celé: spusť kolize pokračovat (počítá jen zbývající dvojice, hotové jsou uložené); do té doby výsledek uveď jako NEOVĚŘENO s pokrytím v %	die Kollisionsprüfung ist nicht vollständig: kollision fortsetzen starten (rechnet nur die übrigen Paare, fertige sind gespeichert); bis dahin das Ergebnis als UNGEPRÜFT mit der Abdeckung in % angeben
+popisek odkazu (R / Ø) říká jiný poloměr, než má oblouk pod šipkou: změř ho (2d výpis <entita>), pak oprav popisek nebo oblouk; po rozložení kopie křivky má každý oblouk vlastní poloměr – kóta-poloměr <entita> píše vždy skutečný	die Beschriftung (R / Ø) nennt einen anderen Radius als der Bogen unter dem Pfeil hat: messen (2d liste <element>), dann Beschriftung oder Bogen korrigieren; nach dem Auflösen einer Kurvenkopie hat jeder Bogen seinen eigenen Radius – bemradius <element> schreibt immer den wirklichen
+nakupovaný díl má jiné připojovací plochy nebo natočení než model dodavatele: ověř revizi a kód výrobku, stáhni správný model, nebo oprav díl; pootočený model otoč v sestavě (sestava komponenta "Deska" pootočit X 90) a porovnat zopakuj	das Zukaufteil hat andere Anschlussflächen oder eine andere Drehlage als das Lieferantenmodell: Revision und Produktcode prüfen, das richtige Modell laden oder das Teil korrigieren; ein verdrehtes Modell in der Baugruppe drehen (baugruppe komponente "Platte" verdrehen X 90) und vergleichen wiederholen
+bez kódu, výrobce, revize a odkazu nejde díl objednat ani dohledat: druh nakupovaný katalog "…" výrobce "…" revize "…" odkaz "…" (v sestavě: sestava komponenta "Deska" druh nakupovaný katalog "…")	ohne Code, Hersteller, Revision und Link lässt sich das Teil weder bestellen noch finden: art zukauf katalog "…" hersteller "…" revision "…" link "…" (in der Baugruppe: baugruppe komponente "Platte" art zukauf katalog "…")
+Od sestavy přes výkresy po protokol – malý celý příklad a časté omyly	Von der Baugruppe über die Zeichnungen zum Protokoll – ein kleines vollständiges Beispiel und häufige Fehler
+Velká sestava – kolize po částech, pohyb jedné skupiny, diagram kanálů	Große Baugruppe – Kollisionen in Teilen, Bewegung einer Gruppe, Kanaldiagramm
+Nakupovaný díl a předloha	Zukaufteil und Vorlage

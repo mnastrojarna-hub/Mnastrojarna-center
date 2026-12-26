@@ -1,0 +1,13 @@
+záložka "TX4_AScep v desce"
+výkres A3 pohledy přední,horní,iso kusovník ano balónky ano
+výkres kusovník sloupce
+výkres pozice
+výkres pozice pohled horní 1-3
+výkres pozice zamknout 1
+výkres pozice
+výkres vygenerované
+výkres výkresy
+výkresy dílů A4
+výstupy
+přepočítat vše
+výstupy zastaralé

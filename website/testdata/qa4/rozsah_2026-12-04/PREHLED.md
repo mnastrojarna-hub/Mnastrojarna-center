@@ -1,0 +1,54 @@
+## Inventura grafického rozhraní · 4. prosince 2026
+
+**V hlavním registru je 871 samostatně evidovaných příkazů a ovladačů. Prošlo 753, selhalo 101, blokováno je 17, neověřeno 0.** Proti dřívějším 772 přibylo 99 samostatně evidovaných úkonů (93 úspěšných, 4 neúspěšných, 2 blokovaných). Z těchto úkonů bylo 61 přímo zkoušeno v této revizi a 38 má přesný doklad z předchozího auditu. Součet se vztahuje na identifikované samostatné operace. Kontextová nabídka může zpřístupnit další ovladače podle geometrie a rozpracovaného úkonu. [Konsolidovaný registr](../FRONTA_GUI.csv) · [Nově rozlišené příkazy a jejich výsledky](NOVE_PRIKAZY.csv) · [Důvod u každého blokovaného příkazu](BLOKACE_JEDNOTLIVE.csv)
+
+| Co bylo skutečně spočítáno | Rozsah |
+|---|---|
+| Živá nápověda pro textové modelování | 165 řádků syntaxe. Například samotný řádek 115 popisuje dělicí rovinu, vyhazovače, chlazení i smrštění. |
+| Doložené příklady textové nabídky | 150 řádků s ověřeným běžným výsledkem, 14 s nálezem a jeden částečný. V řádku 157 je doloženo třílisté PDF a přenos dat přes Base64. Odeslání souboru z této konzolové cesty na veřejný server zůstává bez důkazu. [Původní záznamy všech 165 řádků](../NABIDKA_TEXT.csv) |
+| Grafický registr před revizí | 772 jmenných položek. Číslo 665 uvádělo, kolik tehdejších zkoušek prošlo. |
+| Současný grafický registr | Samostatný 2D CAD 275, sestavy 114, skica 85 a výrobní výkresy 77. Každé ID má jednu hlavní oblast. [Všechny oblasti s počty a verdikty](POCTY_PODLE_OBLASTI.csv) |
+| Podrobný checklist před revizí | 3 270 řádků v poslední uložené verzi, z toho 2 498 bez vlastního záznamu ve sloupci „Příkaz (1×)“. Jsou v nich další samostatné úkony, různé cesty ke stejné funkci, vstupy, zrušení, katalogové hodnoty a kontroly exportů. Samotná paleta ACI zabírala 255 řádků. |
+| Živá kontrola hlavních pásů | Pět karet dílu má 120 tlačítek, hlavní pásy sedmi karet 2D editoru 110. Těchto 230 mělo v původní evidenci přímý protějšek nebo rozcestník. Další příkazy zpřístupní dialog, výběr více entit, pravé tlačítko nebo probíhající operace. |
+
+### Výrobní výkres, rozmístění prvků a zobrazení skici
+
+1. **Výkres nabízí celkovou výšku 48 mm a vloží 46,5 mm.** Na přírubě DN50 (obálka 165 × 165 × 48 mm) zvolit v kontrole kót Přidat všechny navržené kóty. Výrobní SVG pak uvádí 46,5 mm. Stejnou nesprávnou hodnotu uvádí protokol při požadavku na výšku Z 48. Opakování přidá další chybnou kótu. Po hromadném doplnění původních devíti návrhů zůstalo sedm nevyřešených. Akceptační zkouška má porovnat hodnotu i dvojici referencí kóty s požadovaným rozměrem 48 mm a prověřit, že opakování nevytváří duplikát. [Ruční SVG](vykres/21_po_vsech_navrzich.svg) · [Text a přesné výsledky](vykres/23_doplneni_text.json) · [Kroky a další výkresové úkony](vykres/VYKRES_ROZSIRENI.csv)
+2. **Příkaz Pole zahrnoval pět způsobů rozmístění prvků.** U původních výsledků byly jmenovitě doložené lineární a kruhové pole. Při novém srovnání vytvořilo pole po křivce čtyři otvory, pole podle skici tři a výplň devět. U všech tří vyšly myší a z konzole stejné skutečné polohy, průměry, objemy a přesná platnost tělesa. Dále byly ověřeny tři možnosti výplně. Na stejné desce vyšly počty otvorů 9, 11 a 9. Geometrie obou devítiotvorových variant se liší v souřadnicích. [Kroky a měření](dil/VYSLEDEK.md) · [Další podvolby a STEP](dil/addendum_04.md)
+3. **Zobrazit vše ve skice ořízne text kóty.** U profilu 24 × 12 mm se obrys vešel do okna. Číslo 24 na odsazené kótovací čáře se objevilo až po ručním oddálení. Do rozsahu pro přizpůsobení mají vstoupit také viditelné kóty. [Snímek po příkazu](skica/12_zobrazit_vse.jpg) · [Po oddálení](skica/13_oddaleni.jpg)
+
+U zkratky 2D Kopie byl v témže modelu odhalen další rozdíl. Zadání prvního bodu jako vektoru (3, 6) a Enter vrátilo nula kopií. Výslovná volba Posunutí přesunula kopii kružnice z (25, 40) do (28, 46). Výsledek patří k této cestě; základní příkaz má vlastní verdikt. [Čtrnáct původně otevřených podvoleb a výsledky](2d/RUCNI_PODVOLBY.csv)
+
+Při volbě Soukolí s tímto kolem zadání m2, z21, šířka 10 mm, posunutí profilu 0,3 založilo dva členy a vazbu 60/21. První člen v uložené sestavě má 21 zubů, šířku 11 mm a posunutí 0 podle výchozího nastavení nového průvodce. Při požadavku na zachování původního kola je třeba tyto hodnoty zkontrolovat. [Vstupní obrazovka](konzole/soukolí_pred.txt) · [Nativní sestava](konzole/Soukoli_z21_z60.mncad)
+
+Uložené výsledky zahrnují běžné kliknutí, záznamy živých kontextů, původní nativní dokumenty, SVG, výpočet pohybu komponent a kontrolu geometrie STEP. Odlišné výsledky v editoru modelu, skici a výrobního listu mají samostatný důkaz. Oba směry zvětšení téhož pracovního okna, katalogové velikosti, opakované cesty ke stejnému výsledku a alternativní hodnoty zůstávají u společného příkazu. [Živý seznam textové konzole](konzole/165_radku.txt)
+
+### Rozpad starého checklistu a otevřené zkoušky
+
+Všech 2 498 dříve nezařazených řádků bylo posouzeno podle druhu úkonu a dohledatelného původního důkazu. V navazující frontě konkrétně určených konstrukčních metod zbývá 0 otevřených zkoušek. Popsané blokace platí i po této kontrole. Historické kontroly různých katalogových hodnot a vstupů zůstávají dohledatelné jednotlivě. Revize je uzavřena 4. 12. 2026 před 15:00 kanárského času. Samostatná zpráva ve 30. hodině nebyla odeslána. Protokol rozlišuje přesně změřené výsledky, blokované úkony a meze zkoumaných vstupů. [Všech 2 498 původních řádků](trideni/HISTORICKE_RADKY_2498.csv) · [Otevřené zkoušky](trideni/FRONTA_DALSI.csv) · [Doplněné výsledky konkrétních metod](trideni/VYSLEDKY_METOD.csv)
+
+Tato fronta odděluje další konstrukční metody od samostatně evidovaných příkazů. Například k bodu zadávanému přes referenci patří 14 metod. Každý doložený výsledek platí pro zapsané zadání. Různé přístupové cesty, katalogové hodnoty a stejné místní vrácení kroku v několika nástrojích jsou dohledatelné jednotlivě i při společném započtení. [Sloučené lokální příkazy a jejich výsledky](trideni/SDRUZENE_CESTY.csv)
+
+U volby barvy entity a typu čáry byl dřívější důkaz založen na vlastnostech hladiny. Obě opravy mají vlastní skutečný běh na dvou úsečkách. V DXF má vybraná entita barvu ACI 1 a typ DASHED. Kontrolní úsečka na stejné hladině si ponechala obě vlastnosti ByLayer. [Výstup obou před/po zkoušek](data/entity/overeni.json)
+
+### Přesnost výběru myší a kontrola ozubení
+
+V samostatném 2D editoru se u nabídky úchopů opakovala závada B91. Kliknutí na volbu Nejbližší zavřelo nabídku a volba zůstala vypnutá. Překryv zasahoval všech deset přepínačů. Pomocí Tab a mezerníku šlo vybrat každý režim a následně myší vložit skutečný bod. Všech deset koncových souřadnic odpovídalo konstrukci, včetně paty kolmice a bodu dotyku tečny. Výběr režimu myší má nadále výsledek SELHAL. [Reprodukce a souřadnice e95 až e104](2d/UCHOPY_2D.md)
+
+Šípové kolo s levým stoupáním a bez střední drážky bylo v původním přehledu vedeno jako nezkoušené. V novém dílu byly zadány mₙ 2, z 24, β 30°, šířka věnce 20 mm a drážka 0 mm. Přesná kontrola v CADu potvrdila 358 platných ploch. Ve skutečném exportu STL odpovídá všech osm příčných řezů 24 zubům. V první polovině se boky vůči výchozímu řezu pootočily o −10,70°, ve druhé se vrátily do výchozí polohy. Těsně před středem i za ním je shodný hlavový poloměr 29,713 mm. Zkouška doplňuje původní příkaz GEAR-03. [Původní nativní kolo](konzole/Sipove_leve_bez_drazky.mncad) · [Přesná kontrola v CADu](konzole/Sipove_leve_presne.txt) · [Osm proměřených průřezů](konzole/Sipove_leve_rezy.json)
+
+U jednoho fyzického kola z12, jehož model obsahuje polotovar a následné řezání zubů, se na list vložily **dvě stejné tabulky ozubení** vedle sebe. Obě mají správné údaje včetně z₂ = 36, a_w = 48,600 mm, W2 = 9,553 mm a rozměru přes kuličky 31,051 mm. Pro vývojáře je zde reprodukční model i požadovaný výsledek. Po zapnutí tabulky má výkres hotového kola nabídnout jednu tabulku pro vyráběné ozubení nebo umožnit zvolit konkrétní prvek. [Výrobní list SVG](konzole/Kolo_z12_vyrobni_tabulka.svg) · [Poloha a obsah obou tabulek](konzole/Kolo_z12_srovnani_tabulek.json) · [Vstupní model](konzole/QA-FULL-14_CELO.mncad)
+
+### Další výsledky s dopadem na výrobu
+
+- **Pravidlo „horní“ u dílu se dvěma šikmými čely vybralo spodní základnu.** Ruční výběr obou sousedních šikmých ploch vytvořil dvě křivky dlouhé 21,633 mm, které se setkaly na hřebeni. Automatická volba *horní* v témže modelu vybrala dno s normálou −Z, totéž ukázala textová cesta. První stisk OK při probíhajícím přepočtu nechal dialog otevřený. Po jeho skutečném uzavření obsahoval okamžitý export i export znovu otevřené kopie stejnou jedinou 36mm přímku na nesprávně zvoleném dně. [Volba a přesná měření](data/surf58/overeni_pravidla.json)
+- **P1 · Pět exportů závitu M30×2 nese přesně neplatné plochy.** Nativní modely i booleovské objemy vyšly správně. Po znovunačtení exportů odhalila přesná kontrola 7 z 11, 6 z 9, 7 z 12, 6 z 10 a 5 z 8 neplatných ploch podle případu. Pro výstup do CAM má vývojář otestovat přesnou platnost ploch po načtení uloženého STEP. [Měření jednotlivých exportů](dil/Helix_nezavisle_mereni.json) · [Reprodukce v CADu](dil/METODY_ZIVE_04.md)
+- **Lem pouze na jednom ze dvou vybraných čel.** Rozhraní přijme a uloží oba výběry na kvádru 60 × 40 × 20 mm. V tělese vznikne jen horní lem a po novém otevření nadále chybí 1 128 mm³. Pro vývojáře je měřitelným kritériem objem 50 256 mm³ pro dva lemy. [Doklad před a po otevření dílu](2d/METODY_3D.md)
+- **Šablonování může zvolit chybný směr a přechodová plocha se může složit sama do sebe.** U šablonování dala tečna kružnice i normála válce stejný výstup jako globální Z. Ověřit směr dělicího řezu proti zadané referenci. U přechodu mezi dvěma hranami vytvořilo obrácení druhé hrany ve čtyřech dvojicích odlišných parametrů stejné body uvnitř plochy (odchylka pod 0,000001 mm). Na kontrolní ploše jsou stejné dvojice vzdálené 40, 32, 20 a 8 mm. Topologická kontrola přitom jednotlivé plochy přijme. Konstruktér potřebuje varování před tímto degenerovaným přechodem. [Šablonování, nativní díly a STEP](skica/LOFT11_13_vysledky.md) · [Nezávislé porovnání obou přechodových ploch](konzole/Prechod_porovnani_ploch.json)
+
+Původní kladné zkoušky byly zachovány také u příkazů, u kterých další běžný vstup odkryl chybu. Hlavní verdikt nyní zahrnuje zjištěné selhání. [Změny hlavních verdiktů a jejich důvody](UPRESNENE_VERDIKTY.csv)
+
+U prostorové **Výplně N-stran** vytvořil vstup G0 ze šesti hran novou plochu 1 584,042 mm². Všech šest hran má po přesném načtení STEP chybu vztahu mezi prostorovou křivkou a plochou. U **Průniku kopule** R8, H2 s obdélníkovým čelem 12 × 8 mm rychlá kontrola přijala těleso. Přesná kontrola po načtení určila šest vadných ploch z 23. Oba případy mají přímo opakovatelné samostatné těleso nebo plošný výstup. [N-stranná výplň a její hrany](sest/surf_metody/SURF-30.md) · [Průnik kopule](data/adv09_12/kopule_overeni.json)
+
+
+

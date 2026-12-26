@@ -1,0 +1,13 @@
+záložka "TX4_ASdeska"
+nápověda tahák
+nápověda hledat plochy
+prvek nápověda
+prvek nápověda surf.extrude
+sestava pružina nápověda
+měřit válce
+měřit E1
+měřit V1 V2
+vyber F3
+zobraz přední
+barva plochy F3 #e47838
+kontrola přesně

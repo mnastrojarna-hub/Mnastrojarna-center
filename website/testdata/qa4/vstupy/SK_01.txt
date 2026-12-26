@@ -1,0 +1,20 @@
+nový díl TX4_Rovnobezne
+skica XY: úsečka 0 0 20 2; úsečka 5 10 25 14
+vazba rovnoběžně e1 e2
+stav
+nový díl TX4_Kolmo
+skica XY: úsečka 0 0 30 0; úsečka 10 12 12 32
+vazba kolmo e1 e2
+stav
+nový díl TX4_Kolinearne
+skica XY: úsečka 0 0 20 2; úsečka 5 10 25 14
+vazba kolineárně e1 e2
+stav
+nový díl TX4_StejnaDelka
+skica XY: úsečka 0 0 20 2; úsečka 5 10 25 14
+vazba stejně e1 e2
+stav
+nový díl TX4_Stredem
+skica XY: úsečka 0 0 30 0; bod 11 4
+vazba středem e2 e1
+stav

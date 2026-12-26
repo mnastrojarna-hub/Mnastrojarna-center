@@ -1,0 +1,51 @@
+# vlna 24 kolo 3, stopa k – středy oblouků (R16), čáry (R17), poznámky a odkazy (C2), částečný řez (C3), návrh formátu (B10f)
+ · nezkontrolováno: opakovaný profil (ozubení, drážkování) – {0} oblouků, určuje ho tabulka / norma	 · nicht geprüft: wiederholtes Profil (Verzahnung, Keilwelle) – {0} Bögen, bestimmt durch Tabelle / Norm
+{0} v měřítku {1}	{0} im Maßstab {1}
+{0}, střed {1} R{2}	{0}, Mittelpunkt {1} R{2}
+✓ značka středu {0} · {1}	✓ Mittelpunktkennzeichen {0} · {1}
+bez skrytých hran v pohledech s řezem	keine verdeckten Kanten in Ansichten mit Schnitt
+Částečný řez 1 klikem	Ausbruch mit 1 Klick
+Částečný řez vložen (hloubka {0} mm – upravíte v seznamu).	Ausbruch eingefügt (Tiefe {0} mm – in der Liste änderbar).
+Doplnit značky středu ({0})	Mittelpunktkennzeichen ergänzen ({0})
+doplňte značku (výkres osy ano, výkres značka středu pohled <p> střed x y [r R]) a kótu do středu nebo k vrcholu oblouku (výkres kóta vodorovně|svisle …)	Kennzeichen ergänzen (zeichnung achsen ja, zeichnung symbol mittelpunkt ansicht <a> mitte x y [r R]) und ein Maß zum Mittelpunkt oder zum Bogenscheitel (zeichnung maß waagerecht|senkrecht …)
+export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}	Export abgelehnt – eine Agentenzeichnung muss den Mittelpunkt jedes Bogens festlegen (R16): {0}; {1}
+ℹ značka středu {0} už na listu je	ℹ Mittelpunktkennzeichen {0} ist bereits auf dem Blatt
+klik do pohledu na místo, které má řez ukázat – oblast kolem bodu do poloviny hloubky dílu (C3)	in eine Ansicht klicken, wo der Schnitt zeigen soll – Bereich um den Punkt bis zur halben Teiltiefe (C3)
+klik na oblouk nebo kružnici – kříž os svázaný se středem (R16)	Bogen oder Kreis anklicken – Achsenkreuz an den Mittelpunkt gebunden (R16)
+Klikněte do pravoúhlého pohledu.	In eine Hauptansicht klicken.
+Klikněte na oblouk nebo kružnici v pohledu.	Einen Bogen oder Kreis in einer Ansicht anklicken.
+Návrh: {0}.	Vorschlag: {0}.
+odkaz {0} je dlouhý {1} mm – přes půl listu	Hinweislinie {0} ist {1} mm lang – über das halbe Blatt
+odkaz {0} kříží izometrii	Hinweislinie {0} kreuzt die Isometrie
+odkaz {0} kříží pohled {1}	Hinweislinie {0} kreuzt Ansicht {1}
+odkazové čáry: {0} – popisek posuňte blíž k ploše (výkres upravit <id> posun="dx dy" nebo táhnout myší); odkaz nesmí křížit jiný pohled ani vést přes půl listu	Hinweislinien: {0} – Beschriftung näher an die Fläche schieben (zeichnung bearbeiten <id> versatz="dx dy" oder mit der Maus ziehen); eine Hinweislinie darf keine andere Ansicht kreuzen und nicht über das halbe Blatt führen
+poloha středu svisle	senkrechte Mittelpunktlage
+poloha středu vodorovně	waagerechte Mittelpunktlage
+Polohu středu doplňte nástrojem Kóta – od hrany ke středu oblouku nebo k jeho vrcholu.	Mittelpunktlage mit dem Werkzeug Maß ergänzen – von einer Kante zum Bogenmittelpunkt oder zu seinem Scheitel.
+Poloviční řez jedním klikem	Halbschnitt mit einem Klick
+Použít {0} {1}	{0} {1} verwenden
+Pozor: {0} – popisek dejte blíž k ploše.	Achtung: {0} – Beschriftung näher an die Fläche setzen.
+Přidáno značek středu: {0}	Mittelpunktkennzeichen ergänzt: {0}
+R{0} [pohled {1}, střed {2}; {3}]: chybí {4}	R{0} [Ansicht {1}, Mittelpunkt {2}; {3}]: fehlt {4}
+skryté ano|ne · skryté v řezech ano|ne	verdeckt ja|nein · verdeckt in schnitten ja|nein
+skryté hrany i v pohledech s řezem	verdeckte Kanten auch in Ansichten mit Schnitt
+Skryté hrany i v pohledech s řezem (jinak se tam nekreslí)	Verdeckte Kanten auch in Ansichten mit Schnitt (sonst dort nicht gezeichnet)
+skryté hrany v řezech	verdeckte Kanten in Schnitten
+střed oblouku neurčen (R16) – {0}/{1} určeno: {2}; {3}	Bogenmittelpunkt nicht festgelegt (R16) – {0}/{1} festgelegt: {2}; {3}
+Středy oblouků (R16): {0}/{0} určeno (značka středu a poloha ve dvou osách)	Bogenmittelpunkte (R16): {0}/{0} festgelegt (Kennzeichen und Lage in zwei Achsen)
+Středy oblouků (R16): {0}/{1} určeno	Bogenmittelpunkte (R16): {0}/{1} festgelegt
+Středy oblouků (R16): {0}/{1} určeno – {2}	Bogenmittelpunkte (R16): {0}/{1} festgelegt – {2}
+Středy oblouků (R16): žádný oblouk ke kontrole	Bogenmittelpunkte (R16): kein Bogen zu prüfen
+Text vložen do bloku nad razítkem (výchozí umístění poznámek) – posunout ho můžete výběrem a tažením.	Text in den Block über dem Schriftfeld gesetzt (Standardort für Hinweise) – zum Verschieben auswählen und ziehen.
+Umístit kam jsem klikl (jinak do bloku nad razítkem)	Dort platzieren, wo ich klickte (sonst im Block über dem Schriftfeld)
+v bodě {0} je více oblouků (R {1}) – zadejte r	an {0} liegen mehrere Bögen (R {1}) – r angeben
+v pohledu {0} není oblouk se středem {1}{2} – oblouky: {3}	Ansicht {0} hat keinen Bogen mit Mittelpunkt {1}{2} – Bögen: {3}
+výkres značka středu pohled <přední…> střed x y [r R] – střed oblouku v mm modelu v rovině pohledu (jako výkres kóta poloměr)	zeichnung symbol mittelpunkt ansicht <vorne…> mitte x y [r R] – Bogenmittelpunkt in Modell-mm in der Ansichtsebene (wie zeichnung maß radius)
+značka středu	Mittelpunktkennzeichen
+značka středu oblouku / kružnice (R16): střed v mm modelu v rovině pohledu jako u kóty poloměru, svázaná s obloukem; bez oblouku v bodě ✗ se seznamem oblouků. Střed každého oblouku musí být označen a u oříznutého oblouku určen ve dvou osách – jinak list agenta ✗ drawing.arc-center a export odmítnut. Skryté hrany se v pohledu s částečným / lomeným řezem nekreslí, „skryté v řezech ano“ je vrátí	Mittelpunktkennzeichen eines Bogens / Kreises (R16): Mittelpunkt in Modell-mm in der Ansichtsebene wie beim Radiusmaß, an den Bogen gebunden; kein Bogen am Punkt ✗ mit Liste der Bögen. Jeder Bogenmittelpunkt muss gekennzeichnet und beim beschnittenen Bogen in zwei Achsen festgelegt sein – sonst ✗ drawing.arc-center beim Agentenblatt und Export abgelehnt. Verdeckte Kanten entfallen in Ansichten mit Ausbruch / abgesetztem Schnitt; „verdeckt in schnitten ja“ holt sie zurück
+značka středu R{0}	Mittelpunktkennzeichen R{0}
+značka středu se zadává v pohledu, ne v detailu – použijte pohled, ze kterého je detail	ein Mittelpunktkennzeichen wird in einer Ansicht angegeben, nicht in einer Einzelheit – die Ansicht der Einzelheit verwenden
+Značka středu tohoto oblouku už na listu je.	Dieser Bogen hat bereits ein Mittelpunktkennzeichen auf dem Blatt.
+značka středu: nečekané „{0}“ – {1}	Mittelpunktkennzeichen: unerwartet „{0}“ – {1}
+značka středu: poloměr musí být kladné číslo	Mittelpunktkennzeichen: Radius muss eine positive Zahl sein
+Klikněte kamkoli na list – text se vloží do bloku nad razítkem.	Irgendwo aufs Blatt klicken – der Text kommt in den Block über dem Schriftfeld.

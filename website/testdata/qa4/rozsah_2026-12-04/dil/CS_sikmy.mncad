@@ -1,0 +1,57 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "AX_Reference",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "00r6z65",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    60,
+    40,
+    20
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "new"
+  },
+  {
+   "id": "tuwugjs",
+   "name": "Souřadný systém 1",
+   "type": "csys",
+   "origin": {
+    "kind": "xyz",
+    "p": [
+     12,
+     17,
+     9
+    ]
+   },
+   "xDir": {
+    "kind": "vector",
+    "v": [
+     1,
+     2,
+     -2
+    ]
+   },
+   "zDir": {
+    "kind": "vector",
+    "v": [
+     2,
+     1,
+     2
+    ]
+   },
+   "size": 50
+  }
+ ],
+ "nameBy": "agent",
+ "modelRev": "r·a4a5a8"
+}

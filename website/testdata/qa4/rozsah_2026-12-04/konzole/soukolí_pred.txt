@@ -1,0 +1,75 @@
+164 button ← Všechny druhy
+			165 text ← 
+			166 text Všechny druhy
+		167 text ISO 53 · ISO 54 · ISO 21771 · DIN 3960 · DIN 6885-1
+		168 button Soukolí s tímto kolem…
+		169 button (expanded) ▾ ZÁKLADNÍ, Secondary Actions: Collapse
+			170 text ▾
+			171 text ZÁKLADNÍ
+		224 container
+			225 text Modul mₙ  [ mm ] modul (ISO 54); roztečný průměr d = m·z
+			226 combo box (settable) Description: Modul mₙ, Value: 2
+		227 container
+			228 text Počet zubů z pod 17 zubů se zuby bez posunutí profilu podřezávají – tabulka nabídne potřebné x
+			229 text field (settable) Description: Počet zubů z, Value: 21
+		230 container
+			231 text Šířka b  [ mm ] šířka ozubeného věnce
+			232 text field (settable) Description: Šířka b, Value: 10
+		183 button (expanded) ▾ OZUBENÍ, Secondary Actions: Collapse
+			184 text ▾
+			185 text OZUBENÍ
+		233 container
+			234 text Úhel záběru αₙ  [ ° ] úhel záběru základního profilu; ISO 53 a DIN 867: 20°
+			235 combo box (settable) Description: Úhel záběru αₙ, Value: 20
+		236 container
+			237 text Posunutí profilu x kladné = silnější pata a větší hlavový průměr (odstraní podřezání); režim Soukolí ho dopočítá z osové vzdálenosti
+			238 text field (settable) Description: Posunutí profilu x, Value: 0,3
+		193 button (collapsed) ▸ TĚLO KOLA (11), Secondary Actions: Expand
+			194 text ▸
+			195 text TĚLO KOLA
+			196 text (
+			197 text 11
+			198 text )
+		199 button (expanded) ▾ UMÍSTĚNÍ A VÝSTUP, Secondary Actions: Collapse
+			200 text ▾
+			201 text UMÍSTĚNÍ A VÝSTUP
+		239 text Poloha
+		240 text bod, do kterého přijde počátek kola (střed spodního čela)
+		241 text field (settable) Description: Poloha x, Value: 0
+		242 text field (settable) Description: Poloha y, Value: 0
+		243 text field (settable) Description: Poloha z, Value: 0
+		244 container
+			245 text Osa směr osy kola: X / Y / Z, vektor čísly, nebo odkazem (osa válcové plochy, hrana, normála plochy)
+			246 pop up button (collapsed, settable) Description: Osa, Value: Z, Secondary Actions: Expand
+				247 menu
+					248 (selected) Z
+					249 X
+					250 Y
+					251 −Z
+					252 −X
+					253 −Y
+		254 container
+			255 text Natočení kolem osy  [ ° ] pootočení zubů kolem osy kola (pro nastavení záběru)
+			256 text field (settable) Description: Natočení kolem osy, Value: 0
+		205 button (collapsed) ▸ DALŠÍ (6), Secondary Actions: Expand
+			206 text ▸
+			207 text DALŠÍ
+			208 text (
+			209 text 6
+			210 text )
+		211 text VYPOČTENO
+		257 text Roztečný průměr d 42,000 mm Hlavový průměr dₐ 46,800 mm Patní průměr d_f 38,200 mm Základní průměr d_b 39,467 mm Výška zubu h 4,300 mm Rozteč p 6,283 mm Tloušťka zubu sₙ 3,525 mm Rozměr přes zuby W3 15,709 mm Počet měřených zubů k 3 Rozměr přes kuličky M_dK 49,194 mm Průměr kuličky D_M 4,000 mm Boční vůle – podíl kola jₙ 0,050 mm Počet zubů protikola z₂ 36 Osová vzdálenost a_w 48,600 mm
+		212 button Výchozí hodnoty
+		213 image Náhled kola
+		214 image Detail zubu
+		215 text detail zubu (pata a hlava) roztečná Ø d 42 hlavová Ø dₐ 46,8 patní Ø d_f 38,2 základní Ø d_b 39,467 Ozubené kolo m2 z21 čelní m2 z21 x0,3 b10 · d 42 · dₐ 46,8 · W3 15,709 · kolo Přesnost: Přesně: evolventa, přechodová křivka paty (trochoida základního hřebene se zaoblením ρ), podřezání, kružnice. Nemodeluje se: modifikace hlavy a podélná modifikace zubu.
+		216 button 3D náhled
+		217 text Kolo bude prvním tělesem dílu.
+		218 checkbox Hotové kolo, Value: 1
+		219 checkbox Polotovar, Value: 0
+		220 checkbox (disabled) Zuby do tělesa, Help: Zuby se řežou do tělesa otevřeného dílu – nejdřív vytvořte polotovar., Value: 0
+		221 button Zrušit
+		222 button Vytvořit a další
+		223 button Vytvořit
+
+The focused UI element is 232 text field (settable) Description: Šířka b, Value: 10

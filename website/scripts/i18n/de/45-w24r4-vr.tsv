@@ -1,0 +1,40 @@
+# vlna 24 kolo 4 – stopa vr: pravidla výkresu R8 (závit, drážka, anuloid), R9–R11 (tolerance), R13, R22 (tabulka ozubení, stupeň přesnosti)
+ – kóta šířky na listu není	 – kein Breitenmaß auf dem Blatt
+ – nejbližší {0}: výkres tolerance {1} {0}	 – nächste {0}: zeichnung toleranz {1} {0}
+{0} {1}: {2} není přednostní uložení ISO 286 (R10: díry {3}; hřídele {4}){5}	{0} {1}: {2} ist keine bevorzugte Passung nach ISO 286 (R10: Bohrungen {3}; Wellen {4}){5}
+{0} {1}: pole {2} je pole {3}, kóta je {4} (R10 – záměna díra / hřídel: díra velké písmeno H7, hřídel malé h6) – opravte: výkres tolerance {0} {5}	{0} {1}: Klasse {2} ist eine Klasse für {3}, das Maß ist {4} (R10 – Bohrung / Welle vertauscht: Bohrung Großbuchstabe H7, Welle Kleinbuchstabe h6) – korrigieren: zeichnung toleranz {0} {5}
+čep Ø{0} s drážkou pro pero ({1})	Welle Ø{0} mit Passfedernut ({1})
+délka drážky {0} – {1}	Nutlänge {0} – {1}
+délka závitu {0} – {1}	Gewindelänge {0} – {1}
+díl s ozubením bez tabulky ozubení (R22a): {0} – profil zubu určuje jen tabulka; zapněte ji: výkres tabulka ozubení ano	verzahntes Teil ohne Verzahnungstabelle (R22a): {0} – nur die Tabelle legt das Zahnprofil fest; einschalten: zeichnung verzahnungstabelle ja
+díra Ø{0} s drážkou pro pero ({1})	Bohrung Ø{0} mit Passfedernut ({1})
+díry	Bohrungen
+dolní mezní rozměr {0} mm není kladný – tolerance je větší než rozměr	das untere Grenzmaß {0} mm ist nicht positiv – die Toleranz ist größer als das Maß
+funkční prvky drážky pro pero bez tolerance (R9c): {0} – čep / díru s perem lícujte (výkres tolerance Ø… k6 / H7), šířku drážky kótujte s polem P9 / N9 (hřídel) nebo JS9 / P9 (náboj): výkres kóta … a výkres tolerance aN P9	Funktionselemente der Passfedernut ohne Toleranz (R9c): {0} – Welle / Bohrung mit Passfeder tolerieren (zeichnung toleranz Ø… k6 / H7), Nutbreite mit Klasse P9 / N9 (Welle) oder JS9 / P9 (Nabe) bemaßen: zeichnung maß … und zeichnung toleranz aN P9
+horní úchylka {0} musí být větší než dolní {1}	das obere Abmaß {0} muss größer als das untere {1} sein
+hřídel (vnější průměr)	Welle (Außendurchmesser)
+hřídele	Wellen
+mezní rozměry {0}/{1}: horní musí být větší než dolní a dolní kladný	Grenzmaße {0}/{1}: das obere muss größer als das untere und das untere positiv sein
+navržená kóta by byla duplicitní (stejný rozměr v pohledu už je) – kontrola ji k položce nepřiřadila; zadejte kótu ručně	das vorgeschlagene Maß wäre doppelt (dasselbe Maß ist in der Ansicht schon vorhanden) – die Prüfung hat es dem Eintrag nicht zugeordnet; Maß von Hand eingeben
+neplatná tolerance kóty (R9b, R10): {0} – zadejte ji znovu: výkres tolerance <kóta> H7 / ±0,1 / úchylky +0,1 -0,05 / mezní 20,1 19,95	ungültige Maßtoleranz (R9b, R10): {0} – erneut eingeben: zeichnung toleranz <maß> H7 / ±0,1 / abmaße +0,1 -0,05 / grenzmaße 20,1 19,95
+neplatná toleranční třída závitu ISO 965 (R11): {0} – vnitřní 4H…8H / 5G…7G, vnější 4h…8h / 4g…8g / 6e / 6f (výchozí 6H / 6g): výkres tolerance <kóta> 6H	ungültige Gewinde-Toleranzklasse nach ISO 965 (R11): {0} – Innengewinde 4H…8H / 5G…7G, Außengewinde 4h…8h / 4g…8g / 6e / 6f (Standard 6H / 6g): zeichnung toleranz <maß> 6H
+obecná tolerance ±{0} mm není věrohodná (nejhrubší ISO 2768-1 je ±{1} mm)	Allgemeintoleranz ±{0} mm ist nicht plausibel (die gröbste nach ISO 2768-1 ist ±{1} mm)
+obecná tolerance úhlů chybí (výkres razítko úhly="±0°30′")	die Allgemeintoleranz für Winkel fehlt (zeichnung schriftfeld winkel="±0°30′")
+pásmo {0} mm je širší než IT18 i čtvrtina rozměru {1} mm – zjevně nesmyslná tolerance	das Toleranzfeld {0} mm ist breiter als IT18 und ein Viertel des Maßes {1} mm – offensichtlich unsinnige Toleranz
+pole {0} není pro rozměr {1} mm v ISO 286 definováno	die Klasse {0} ist für das Maß {1} mm in ISO 286 nicht definiert
+poloha drážky R{0} – {1} {2}	Lage der Nut R{0} – {1} {2}
+poloměr anuloidu (toroidní drážka, zaoblení rotační hrany) se kótuje v pohledu kolmém na osu, kde je obrys průřezu oblouk – na listu takový pohled není; přidejte ho, nebo kótujte ručně: výkres kóta poloměr pohled <pohled> střed x y r R	der Radius eines Torus (torusförmige Nut, Rundung einer Rotationskante) wird in einer Ansicht senkrecht zur Achse bemaßt, in der der Querschnittsumriss ein Bogen ist – eine solche Ansicht gibt es auf dem Blatt nicht; ergänzen oder von Hand bemaßen: zeichnung maß radius ansicht <ansicht> mitte x y r R
+ručně přepsaná hodnota kóty (R13 – hodnota není z modelu): {0} – vraťte hodnotu z modelu (výkres upravit <kóta> text="" přípona="")	von Hand überschriebener Maßwert (R13 – der Wert stammt nicht aus dem Modell): {0} – Modellwert wiederherstellen (zeichnung bearbeiten <maß> text="" suffix="")
+souměrná úchylka ±{0} musí být kladná	das symmetrische Abmaß ±{0} muss positiv sein
+Stupeň přesnosti	Verzahnungsqualität
+Stupeň přesnosti (ISO 1328-1)	Verzahnungsqualität (ISO 1328-1)
+stupeň přesnosti ozubení ISO 1328-1 (1 nejpřesnější … 11); výkres ho uvádí v tabulce ozubení	Verzahnungsqualität nach ISO 1328-1 (1 am genauesten … 11); die Zeichnung führt sie in der Verzahnungstabelle
+šířka drážky pro pero {0} ({1})	Passfedernutbreite {0} ({1})
+tolerance „{0}“ ke kótě {1} mm nedává smysl: {2}	die Toleranz „{0}“ zum Maß {1} mm ergibt keinen Sinn: {2}
+zapečená kóta polohu neurčuje (kótovat chytře)	ein fest eingebranntes Maß legt die Lage nicht fest (bemaßen intelligent)
+Horní úchylka W (E_ws)	Oberes Abmaß W (E_ws)
+Dolní úchylka W (E_wi)	Unteres Abmaß W (E_wi)
+horní úchylka rozměru přes zuby W v mm (z horní úchylky tloušťky zubu, obvykle záporná); 0 a 0 = úchylky se neuvádějí	oberes Abmaß der Zahnweite W in mm (aus dem oberen Zahndickenabmaß, meist negativ); 0 und 0 = keine Abmaße angegeben
+dolní úchylka rozměru přes zuby W v mm (menší než horní)	unteres Abmaß der Zahnweite W in mm (kleiner als das obere)
+Úchylky rozměru W: horní {0} mm musí být větší než dolní {1} mm.	Abmaße von W: das obere {0} mm muss größer als das untere {1} mm sein.
+Úchylky rozměru přes zuby	Abmaße der Zahnweite

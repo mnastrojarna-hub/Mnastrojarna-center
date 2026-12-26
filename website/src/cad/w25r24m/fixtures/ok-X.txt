@@ -1,0 +1,25 @@
+cs|H|Dobrý den, posílám předávací zprávu k desce.
+cs|K|Mohl byste mi prosím upřesnit, jaká hodnota má být u kóty a5?
+cs|K|Co tam patří místo 50?
+cs|K|Kóta a5 – jaké číslo tam má být?
+cs|H|Hello, here is the handover message for the plate.
+cs|K|Kindly tell me the correct value for dimension a5.
+cs|H|Výstupy najdete ve složce mncad-out, stav je HOTOVO.
+cs|H|Schönen Tag noch!
+en|H|Hi, the handover message from MNCAD follows.
+en|K|Could you clarify what dimension a5 should be?
+en|K|What's the right number for a5 – is it 50, or something else?
+en|K|Please specify the value of dimension a5.
+en|H|Dobrý den, níže je předávací zpráva.
+en|K|Welchen Wert soll das Maß a5 haben?
+en|H|The job number is Z20261212-218a, revision r·9738f8.
+en|K|a5 – value?
+en|H|Bis bald!
+de|H|Guten Tag, anbei die Übergabenachricht zum Teil Deska.
+de|K|Könnten Sie mir bitte den korrekten Wert für a5 mitteilen?
+de|K|Was gehört bei a5 anstelle von 50 hin?
+de|K|Jaká je správná hodnota kóty a5?
+de|H|Here's the handover message for job Z20261212-124a.
+de|H|Das Übergabeprotokoll zeigt 6 Übereinstimmungen und keine Abweichung.
+de|K|Hezký den!
+de|H|Have a nice day.

@@ -1,0 +1,43 @@
+nový díl TX4_DvaListy
+válec 100 20
+díra 40 skrz v 0 0 20
+výkres A3 na šířku pohledy přední,horní,iso
+kótovat
+výkres značka drsnost Ra 1,6 na Ø40
+výkres značka tolerance kolmost 0,02 A na Ø40
+výkres značka základna A pohled přední v 0 0
+výkres razítko číslo="MN-2026-001" kreslil="AI" materiál="ČSN 11 523"
+výkres revize A "první vydání"
+výkres list nový "Detail"
+výkres pohledy přední měřítko 2:1
+výkres detail přední v 45 10 poloměr 5 měřítko 5:1
+výkres stav vše
+kontrola přesně
+nový díl TX4_Raz
+kvádr 100 60 12
+díra 9 skrz v 50 30
+materiál 1.2379
+výkres A3 měřítko 1:1 pohledy přední,horní,iso
+kótovat chytře
+výkres nepředepsané ISO 2768-mK
+výkres razítko číslo="MN-1" tepelné="kalit a popustit" tvrdost="58–60 HRC" povrch="černit" hrany="ISO 13715 -0,3" drsnost="Ra 3,2"
+poznámka F2 "Brousit"
+úprava F3 tepelná "62+2 HRC" od 10 do 40
+výkres značka text "Odmastit" v 30 120
+výkres stav
+kontrola přesně
+nový díl TX4_Rez
+kvádr 120 60 20 střed
+díra 10 skrz v -40 -10 20
+díra 12 skrz v 0 10 20
+díra 8 skrz v 40 -10 20
+výkres A3 na šířku pohledy přední,horní
+kótovat
+výkres řez zalomený horní body -70 -10 -20 -10 -20 10 20 10 20 -10 70 -10
+výkres uložení Ø12 skrz H7
+výkres uložení tabulka ano
+výkres revize B "Díra Ø12 H7"
+výkres revize značka B na Ø12
+výkres zóny ano
+výkres stav
+kontrola přesně

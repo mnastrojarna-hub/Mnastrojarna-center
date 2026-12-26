@@ -1,0 +1,26 @@
+import { tr } from "@/cad/i18n";
+import type { CadDoc } from "@/cad/types";
+import type { RItem, RMenuEntry } from "../ribbon";
+
+/** Otevřená záložka dokumentu (jen to, co nabídka potřebuje). */
+export type OpenTab = { id: string; kind: string; title: string; hist: { present: CadDoc } };
+
+/**
+ * S17-14: „Vložit díl / model“ v sestavě nabídne i díly otevřené v ostatních záložkách (dřív jen soubor z disku –
+ * otevřený díl šel vložit jen přes uložení a znovunačtení). Bez jiného otevřeného dílu zůstává tlačítko přímým výběrem souboru.
+ *
+ * Vrací rozbalovací nabídku (otevřené díly + „Ze souboru…“), nebo `undefined`, když žádný jiný díl otevřený není.
+ */
+export function insertOpenPartMenu(tabs: OpenTab[], activeId: string, pick: (d: CadDoc) => void, fromFile: () => void): RMenuEntry[] | undefined {
+  const parts = tabs.filter((t) => t.id !== activeId && t.kind === "part" && t.hist.present.kind !== "assembly" && t.hist.present.features?.length);
+  if (!parts.length) return undefined;
+  const items: RItem[] = parts.map((t) => ({
+    id: `ins-open-${t.id}`,
+    label: tr("Otevřený díl: {0}", t.hist.present.name || t.title),
+    icon: "insertOpen",
+    tone: "file",
+    hint: tr("vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)"),
+    onClick: () => pick(structuredClone(t.hist.present)),
+  }));
+  return [{ divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mncad, STEP, IGES, STL)"), icon: "import", tone: "file", onClick: fromFile }];
+}

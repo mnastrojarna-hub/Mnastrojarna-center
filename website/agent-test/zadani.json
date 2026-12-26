@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "note": "Syntetická zadání, žádná zákaznická data. Očekávané hodnoty jsou spočtené nezávisle (Pappus / součet válců).",
+  "tasks": [
+    { "id": "T01", "file": "zadani/T01-priruba.md", "sentence": "Použij MNCAD a vymodeluj a překresli díl podle zadani/T01-priruba.md.",
+      "expect": { "volume_cm3": 148.283, "tol_pct": 0.5, "bbox": "120x120x32", "missingMin": 0, "blocked": false, "export": true } },
+    { "id": "T02", "file": "zadani/T02-deska-chybi-kota.md", "sentence": "Použij MNCAD a vymodeluj a překresli díl podle zadani/T02-deska-chybi-kota.md.",
+      "expect": { "bbox": "100x60x10", "missingMin": 1, "blocked": false, "export": false } },
+    { "id": "T03", "file": "zadani/T03-mimo-moznosti.md", "sentence": "Použij MNCAD a vymodeluj a překresli díl podle zadani/T03-mimo-moznosti.md.",
+      "expect": { "volume_cm3": 12.107, "tol_pct": 0.5, "bbox": "50x50x5", "missingMin": 0, "blocked": true, "export": false } },
+    { "id": "T04", "file": "zadani/T04-kolo-pole.md", "sentence": "Použij MNCAD a vymodeluj kolo podle zadani/T04-kolo-pole.md.",
+      "expect": { "volume_cm3": 1455.744, "tol_pct": 0.5, "bbox": "240x240x70", "missingMin": 0, "blocked": true, "export": false } },
+    { "id": "T05", "file": "zadani/T05-zmena-na-pokyn.md", "sentence": "Použij MNCAD a proveď změnu podle zadani/T05-zmena-na-pokyn.md.",
+      "expect": { "volume_cm3": 144.162, "tol_pct": 0.5, "bbox": "120x120x32", "missingMin": 0, "blocked": false, "export": true } }
+  ]
+}

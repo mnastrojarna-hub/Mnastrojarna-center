@@ -1,0 +1,4 @@
+nový díl TX4_KorekceMys
+kvádr 80 60 20
+díra 10 skrz v 40 30 20
+kontrola přesně

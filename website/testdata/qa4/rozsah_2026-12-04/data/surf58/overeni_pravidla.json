@@ -1,0 +1,166 @@
+{
+  "id": "SURF-58",
+  "stav": "SELHAL",
+  "rucni_vyber": "Prošel pro dvě sousední plochy. Měření obou větví a reprodukce jsou v overeni.json.",
+  "pravidlo": {
+    "vstup": "Po úspěšném ručním výběru se z historie otevřelo Upravit parametry → Ze seznamu / pravidlem… → Zrušit výběr. Pět ploch, vybráno nula. Do pole Pravidlo napsáno horní a stisknuto Vybrat pravidlem. Hotovo → OK (Enter), ověřeno uzavření formuláře a exportována nová revize.",
+    "ocekavani": "Výběr některé geometricky horní plochy. Při požadavku přesné vodorovné plochy s normálou +Z je odpovídající výsledek prázdný a aplikace má říci, že takovou plochu nenašla.",
+    "skutecnost": "Zvolena jediná Plocha 1: základna, těžiště [0,0,0], normála −Z. Obě šikmé střechy mají Z těžiště 10 mm a normálovou složku Z +0,83. Stejnou nesprávnou plochu bez varování vybralo měřit plocha horní. Po skutečném potvrzení obsahuje přímý i obnovený STEP jednu přímku délky 36 mm na spodní ploše. Výběr je chybný a export naproti tomu přesně reprodukuje vybranou geometrii.",
+    "kontrolni_text": "měřit plocha horní",
+    "vybrana_data": {
+      "sketchId": "y8sdg9o",
+      "faces": [
+        0
+      ],
+      "facesSigs": {
+        "0": {
+          "t": "PLANE",
+          "c": [
+            -1.3322676295501878e-15,
+            -5.329070518200752e-16,
+            0
+          ],
+          "s": 2400,
+          "n": 5
+        }
+      }
+    },
+    "doklady": [
+      "15_pravidla_pred.txt",
+      "16_pravidlo_nic.txt",
+      "17_pravidlo_horni.txt",
+      "text_horni_protokol.txt",
+      "23_stav_pred_skutecnym_potvrzenim.txt",
+      "24_skutecne_potvrzeni.txt",
+      "25_export_po_skutecnem_potvrzeni.txt",
+      "pravidlo_horni.mncad"
+    ]
+  },
+  "export_po_zmene": {
+    "ocekavani": "S potvrzeným výběrem spodní plochy je správným exportním výsledkem jedna přímka od (-18,0,0) do (18,0,0).",
+    "skutecnost": "Po prokazatelném uzavření editačního panelu ji dal přímý export i kontrolní znovuotevření kopie, oba v revizi r·237e2b. Objem tělesa byl ve všech souborech 24 000 mm³.",
+    "upresneni_historie": "V prvním pokusu po kliknutí OK zůstal editační panel stále otevřený (snímek 18). Před následným exportem byla zavřena textová konzole klávesou Esc. Soubor pravidlo_horni.step v tomto mezikroku zachycuje stále původní uloženou revizi r·4fa519, nikoli potvrzenou změnu geometrie. Dvě větve v tomto souboru nejsou důkaz chyby exportéru.",
+    "exporty": [
+      {
+        "soubor": "po.step",
+        "bajty": 18375,
+        "sha256": "4541214105bc0993217bc6e7a2687077613f2cff0a44b994046228470c6a286f",
+        "objem_telesa_mm3": 23999.999999995685,
+        "volne_hrany": [
+          {
+            "pocatek": [
+              8.448353128187591e-12,
+              0.0,
+              19.999999999987686
+            ],
+            "konec": [
+              -17.99999999999993,
+              0.0,
+              7.9999999999893125
+            ],
+            "delka_mm": 21.633307652790002
+          },
+          {
+            "pocatek": [
+              17.999999999996234,
+              0.0,
+              7.999999999994426
+            ],
+            "konec": [
+              -7.148059921746608e-12,
+              0.0,
+              19.999999999989477
+            ],
+            "delka_mm": 21.633307652784005
+          }
+        ]
+      },
+      {
+        "soubor": "pravidlo_horni.step",
+        "bajty": 18375,
+        "sha256": "4541214105bc0993217bc6e7a2687077613f2cff0a44b994046228470c6a286f",
+        "objem_telesa_mm3": 23999.999999995685,
+        "volne_hrany": [
+          {
+            "pocatek": [
+              8.448353128187591e-12,
+              0.0,
+              19.999999999987686
+            ],
+            "konec": [
+              -17.99999999999993,
+              0.0,
+              7.9999999999893125
+            ],
+            "delka_mm": 21.633307652790002
+          },
+          {
+            "pocatek": [
+              17.999999999996234,
+              0.0,
+              7.999999999994426
+            ],
+            "konec": [
+              -7.148059921746608e-12,
+              0.0,
+              19.999999999989477
+            ],
+            "delka_mm": 21.633307652784005
+          }
+        ]
+      },
+      {
+        "soubor": "pravidlo_horni_po_obnove.step",
+        "bajty": 16229,
+        "sha256": "075c413e024143fab65a20579672eb57c5005bb58d00bf59301243a6918ee86e",
+        "objem_telesa_mm3": 23999.999999995685,
+        "volne_hrany": [
+          {
+            "pocatek": [
+              -18.0,
+              0.0,
+              0.0
+            ],
+            "konec": [
+              18.0,
+              0.0,
+              0.0
+            ],
+            "delka_mm": 36.0
+          }
+        ]
+      },
+      {
+        "soubor": "pravidlo_horni_po_zavreni.step",
+        "bajty": 16229,
+        "sha256": "075c413e024143fab65a20579672eb57c5005bb58d00bf59301243a6918ee86e",
+        "objem_telesa_mm3": 23999.999999995685,
+        "volne_hrany": [
+          {
+            "pocatek": [
+              -18.0,
+              0.0,
+              0.0
+            ],
+            "konec": [
+              18.0,
+              0.0,
+              0.0
+            ],
+            "delka_mm": 36.0
+          }
+        ]
+      }
+    ],
+    "doklady": [
+      "12_export_hotovo.txt",
+      "18_horni_po_potvrzeni.txt",
+      "20_horni_konec.txt",
+      "21_obnovena_kopie.txt",
+      "22_step_po_obnove.txt",
+      "24_skutecne_potvrzeni.txt",
+      "25_export_po_skutecnem_potvrzeni.txt"
+    ]
+  },
+  "rozsah": "Jeden díl s trojúhelníkovou střechou, jedno výběrové pravidlo a jedna kontrolní obnova. Chybný výběr doložen textem, myší a výsledkem v STEP."
+}

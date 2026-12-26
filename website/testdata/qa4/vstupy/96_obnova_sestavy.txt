@@ -1,0 +1,11 @@
+nový díl TX4_PatkaZmena
+kvádr 40 30 10
+nová sestava TX4_ZmenaDoSestavy
+vložit "TX4_PatkaZmena" ukotvit
+kontrola sestava přesně
+záložka "TX4_PatkaZmena"
+díra 10 skrz v 20 15 10
+kontrola přesně
+záložka "TX4_ZmenaDoSestavy"
+sestava obnovit vše
+kontrola sestava přesně

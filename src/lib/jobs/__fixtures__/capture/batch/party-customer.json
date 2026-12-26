@@ -1,0 +1,30 @@
+{
+  "name": "FIKTOMETAL ALUMINIUM FORGING a.s.",
+  "ico": "99100584",
+  "dic": "",
+  "street": "Smyšlená 66",
+  "city": "Kocourkov",
+  "zip": "999 01",
+  "country": "CZ",
+  "email": "info@fiktometal-e2e.test",
+  "phone": "+420 343 600 100",
+  "website": "https://www.fiktometal-e2e.test",
+  "contacts": [
+    { "name": "Jana Nákupčí", "position": "nákupčí", "email": "jana.nakupci@fiktometal-e2e.test", "phone": "+420 677 360 001" },
+    { "name": "Petr Obchod", "position": "obchod", "email": "petr@mnastrojarna.cz", "phone": "" }
+  ],
+  "roleEmails": [
+    { "role": "fakturace", "email": "faktury@fiktometal-e2e.test" },
+    { "role": "nakup", "email": "jana.nakupci@fiktometal-e2e.test" }
+  ],
+  "paymentTermsDays": 45,
+  "supplierNumberAtCustomer": "D-4711",
+  "deliveryAddress": "",
+  "technologies": [],
+  "materials": [],
+  "certifications": [],
+  "documentKind": "objednávka",
+  "confidence": 0.93,
+  "summary": "Objednávka od Fiktometal Aluminium Forging, podepsaná nákupčí Janou.",
+  "needsClarification": []
+}

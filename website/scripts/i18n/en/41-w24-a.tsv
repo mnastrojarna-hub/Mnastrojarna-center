@@ -1,0 +1,15 @@
+… nebo základní / pomocná rovina	… or a base / datum plane
+{0} rotace {1}° je mimo rozsah 0–360° – pro opačný směr použijte volbu Směr nebo jinou osu.	{0} of revolve {1}° is out of range 0–360° – for the opposite direction use the Direction option or another axis.
+⚠ na {0} odkazovaly: {1} – dosazena poslední hodnota {2}	⚠ {1} referred to {0} – its last value {2} was substituted
+Cyklický odkaz: rovina „{0}“ nesmí odkazovat na sebe ani na pozdější prvek „{1}“ – zvolte prvek výše ve stromu.	Cyclic reference: plane „{0}“ must not refer to itself or to the later feature „{1}“ – choose a feature higher in the tree.
+export {0} odmítnut – model má nevyřešené parametry: {1}. Opravte vazby v panelu Proměnné.	{0} export refused – the model has unresolved parameters: {1}. Fix the bindings in the Variables panel.
+Hodnota {0} je mimo rozsah – musí být alespoň {1}.	Value {0} is out of range – it must be at least {1}.
+Hodnota {0} je mimo rozsah – smí být nejvýše {1}.	Value {0} is out of range – it may be at most {1}.
+Hrany jsou mimoběžné (vzdálenost {0} mm) – neleží v jedné rovině, rovinu nelze určit.	The edges are skew (distance {0} mm) – they do not lie in one plane, the plane cannot be determined.
+Proměnná „{0}“ už existuje.	Variable „{0}“ already exists.
+Proměnnou „{0}“ používá: {1}. Smazat ji a do těchto míst dosadit její poslední hodnotu {2}?	Variable „{0}“ is used by: {1}. Delete it and substitute its last value {2} there?
+Rovina {0}	Plane {0}
+Vyberte alespoň jeden prvek – bez výběru se zrcadlení neprovede.	Select at least one feature – without a selection the mirror is not performed.
+Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.	The selected entity belongs to body „{0}“ – a reference can only be taken from the active body „{1}“. Switch the active body, combine the bodies, or use coordinates / the origin.
+Základní nebo pomocná rovina	Base or datum plane
+Zrcadlení „Vybrané prvky“: nevybrán žádný prvek – zaškrtněte prvky k zrcadlení, nebo zvolte Celé těleso.	Mirror „Selected features“: no feature selected – tick the features to mirror, or choose Whole body.

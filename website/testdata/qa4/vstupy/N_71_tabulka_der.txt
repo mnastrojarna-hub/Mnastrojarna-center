@@ -1,0 +1,8 @@
+nový díl TX4_SouradniceDer
+kvádr 100 70 15
+díra 10 skrz v 20 15 15 v 80 15 15 v 20 55 15 v 80 55 15
+měřit díry
+výkres A3 na šířku pohledy horní,přední,levý měřítko 1:1 tabulka děr ano
+kótovat chytře díry tabulka
+výkres stav
+výkres export svg list 1 TX4_TabulkaDer base64

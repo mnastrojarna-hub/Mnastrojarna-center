@@ -1,0 +1,12 @@
+nový díl TX4_Plech
+skica XY: obdélník 120 80
+prvek sheet.base sketchId=$last t=1,5 r=1
+plech tvarování žaluzie 40 8 4 v -30 0 v 0 0 v 30 0 natočení 90
+plech prolis 12 2 v 45 -15 v 45 15
+plech lem díry 8 3 v -45 -25 dolů
+skica XY odsazení 1,5: úsečka -50 30 50 30
+plech žebro 6 2 skica $last
+plech křížový zlom úhel 1,5
+stav
+akce sheet.dxf
+kontrola přesně

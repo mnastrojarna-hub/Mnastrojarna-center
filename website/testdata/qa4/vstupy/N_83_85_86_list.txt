@@ -1,0 +1,19 @@
+nový díl TX4_PomocnyCep
+válec 14 25
+nový díl TX4_RezyList
+kvádr 80 80 80 v -40 -40 -40
+díra 12 skrz v -15 0 40
+výkres A3 na šířku pohledy přední,horní měřítko 1:2
+výkres stav
+výkres přerušení přední x od 4 do 16 mezera 5 vlnovka
+výkres stav
+výkres export svg list 1 TX4_Preruseni base64
+výkres přerušení smazat vše
+výkres řez částečný přední body -12 -12 12 -12 12 12 -12 12 hloubka 12 křivka
+výkres stav
+výkres řez natočený horní body -25 0 0 0 15 22
+výkres stav
+výkres model "TX4_PomocnyCep" pohled horní měřítko 1:1
+výkres stav
+výkres model smazat "TX4_PomocnyCep"
+výkres stav

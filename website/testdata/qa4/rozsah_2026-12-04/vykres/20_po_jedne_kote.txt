@@ -1,0 +1,409 @@
+- link "Přeskočit na obsah":
+  - /url: "#obsah"
+- banner:
+  - link "Mnástrojárna CAD":
+    - /url: /
+    - generic: Mnástrojárna CAD
+  - button "Nový díl":
+  - button "Otevřít / importovat (Ctrl+O)":
+  - button "Uložit projekt (Ctrl+S)":
+  - button "Zpět (Ctrl+Z)":
+  - button "Znovu (Ctrl+Y)" [disabled]:
+  - tablist "Otevřené dokumenty":
+    - tab "Příruba DN50 Zavřít Příruba DN50":
+      - button "Příruba DN50":
+        - generic: Příruba DN50
+      - button "Zavřít Příruba DN50": ×
+    - tab "Výkres – Příruba DN50 Zavřít Výkres – Příruba DN50" [selected]:
+      - button "Výkres – Příruba DN50":
+        - generic: Výkres – Příruba DN50
+      - button "Zavřít Výkres – Příruba DN50": ×
+    - button "Nová záložka": +
+  - button "Softwarové zobrazení – WebGL není dostupné · omezení":
+    - text: Softwarové zobrazení – WebGL není dostupné
+    - generic: · omezení
+  - generic: OCCT · 0 ms
+  - 'generic "Výpočty aplikace (id, stav, revize vstupu): v34 stavba modelu · dokončeno · Příruba DN50 r·ae3050 · 0,0 s v33 stavba modelu · dokončeno · Příruba DN50 r·ae3050 · 0,0 s v32 stavba modelu · dokončeno · Příruba DN50 r·ae3050 · 0,0 s v31 stavba modelu · dokončeno · Příruba DN50 r·ae3050 · 0,0 s v30 stavba modelu · dokončeno · Příruba DN50 r·ae3050 · 0,0 s v29 stavba modelu · dokončeno · Příruba DN50 r·ae3050 · 0,0 s"': v34 stavba modelu · dokončeno · r·ae3050
+  - button "Paleta příkazů (Ctrl+K)":
+  - button "Nastavení (Ctrl+,)":
+  - button "Sdílet odkazem":
+    - generic: Sdílet odkazem
+  - button "Nápověda":
+    - generic: Nápověda
+  - button "Poptat výrobu":
+    - text: Poptat
+    - generic: výrobu
+- button "Soubor"
+- button "Tvorba"
+- button "Plochy"
+- button "Plech"
+- button "Svařence"
+- button "Nástroje"
+- button "Zobrazení"
+- button "Výkres"
+- button "Data"
+- button "Nový výkres":
+  - generic: Nový výkres
+- button "Otevřít výkres ▼":
+  - text: Otevřít výkres
+  - generic: ▼
+- paragraph: Výkresová dokumentace
+- complementary:
+  - button "Historie":
+    - text: Historie
+  - button "Proměnné":
+    - text: Proměnné
+  - button "Stavy":
+    - text: Stavy
+  - generic: Příruba DN50
+  - text: Rovina XY
+  - text: Rovina XZ
+  - text: Rovina YZ
+  - generic: Skica 1
+  - generic "přidáno 332280 mm³ · těleso platné": Vysunutí 1
+  - generic "přidáno 94789,7 mm³ (celý nástroj) · těleso platné": Náboj
+  - generic "úběr 4580,4 mm³ (3 % nástroje) · těleso platné": Díra 1
+  - generic "úběr 13741,3 mm³ (3 % nástroje) · těleso platné": Pole 1
+  - generic "úběr 2127,6 mm³ · těleso platné": Sražení 1
+  - generic: Materiál
+  - combobox "Materiál":
+    - option "Ocel (7.85 g/cm³)" [selected]
+    - option "Nerez (7.95 g/cm³)"
+    - option "Hliník (2.7 g/cm³)"
+    - option "Mosaz (8.5 g/cm³)"
+    - option "Měď (8.96 g/cm³)"
+    - option "Titan (4.43 g/cm³)"
+    - option "POM (plast) (1.41 g/cm³)"
+    - option "1.2311 (40CrMnMo7) – formy (7.85 g/cm³)"
+    - option "1.2343 (X38CrMoV5-1) – kalená (7.8 g/cm³)"
+    - option "1.2738 (40CrMnNiMo8-6-4) (7.85 g/cm³)"
+    - option "1.1730 (C45U) – desky (7.85 g/cm³)"
+    - option "1.7131 (16MnCr5) – vedení (7.85 g/cm³)"
+    - option "1.2516 – vyhazovače (7.85 g/cm³)"
+  - generic: Označení materiálu (razítko)
+  - textbox "Označení materiálu do razítka":
+    - /placeholder: Ocel
+- main:
+  - img "Náhled modelu bez WebGL"
+  - button "Izometrie" [pressed]
+  - button "Přední"
+  - button "Zadní"
+  - button "Horní"
+  - button "Spodní"
+  - button "Levý"
+  - button "Pravý"
+  - button "Přizpůsobit"
+  - button "Oddálit": −
+  - button "Přiblížit": +
+  - button "Proč nevidím 3D?"
+  - generic: Softwarový náhled · 4 212 trojúhelníků · 16 ms
+  - status:
+    - strong: Softwarové zobrazení – WebGL není dostupné.
+    - text: "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení), kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mncad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer."
+    - button "Skrýt":
+  - button "Výstupy · model r·ae3050"
+  - generic: 165,0 × 165,0 × 48,0 mm
+  - generic: V 406,6 cm³
+  - generic: Ocel 3,192 kg
+  - button "platné · rychlá kontrola"
+- contentinfo:
+  - generic: »
+  - generic: "Filtr výběru: Vše · klikněte na entitu · pravé tlačítko = nabídka"
+  - generic "Filtr výběru (co se vybírá kliknutím)":
+    - text: Filtr
+    - combobox "Filtr":
+      - option "Vše" [selected]
+      - option "Prvek"
+      - option "Plocha"
+      - option "Hrana"
+      - option "Bod"
+      - option "Těleso / tvar"
+  - generic: mm · pravoúhlá (perspektiva jen ve WebGL)
+  - 'generic "Výběr oknem: zleva doprava = jen celé uvnitř, zprava doleva = i protnuté · Ctrl/Shift přidá · Ctrl+Shift/Alt odebere · Esc zruší"': "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení)"
+- banner:
+  - paragraph:
+    - text: Výkres
+    - generic: · Příruba DN50
+  - generic: A4 · 1:5 · ISO E
+  - button "PDF"
+  - button "DWG"
+  - combobox "Verze DWG":
+    - option "AutoCAD 2018+" [selected]
+    - option "AutoCAD 2013–2017"
+    - option "AutoCAD 2010–2012"
+    - option "AutoCAD 2007–2009"
+    - option "AutoCAD 2004–2006"
+    - option "AutoCAD 2000–2002"
+  - button "DXF"
+  - button "SVG"
+  - button "Tisk"
+  - button "Sdílet odkazem":
+    - generic: Sdílet odkazem
+  - button "Zavřít"
+- button "List 1"
+- button "+ List"
+- button "+ Výkres"
+- text: List 1/1
+- generic: · model r·ae3050
+- complementary:
+  - heading "Kóty a poznámky" [level=3]
+  - button "Kóta"
+  - button "Poznámka"
+  - button "Drsnost"
+  - button "Geom. tolerance"
+  - button "Základna"
+  - button "Text"
+  - button "Detail"
+  - paragraph: Kóty a poznámky jsou asociativní – drží se geometrie pohledu i po změně modelu. Ukládají se do dokumentu.
+  - button "Skrýt kontrolu kót"
+  - paragraph: Velikosti 1/10 · polohy 4/4· chybí 9
+  - button "Přidat všechny navržené kóty (9)"
+  - paragraph: "⚠ kontrola tolerancí: bez tolerance 1 z 1 funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)"
+  - paragraph: "⚠ 30 (funkční): na listu není kóta s touto hodnotou – doplňte ji (kótovat / výkres kóta …)"
+  - generic: Velikosti
+  - list:
+    - generic: ✗
+    - generic "165 (délka X) · celkové rozměry": 165 (délka X)
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "165 (šířka Y) · celkové rozměry": 165 (šířka Y)
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "48 (výška Z) · celkové rozměry": 48 (výška Z)
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "Ø165 · Skica 1": Ø165
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "Ø61 · Skica 1": Ø61
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "18 (výška vysunutí) · Vysunutí 1": 18 (výška vysunutí)
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "Ø88 · Náboj": Ø88
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "30 (výška) · Náboj": 30 (výška)
+    - button "Přidat kótu"
+    - generic: ✗
+    - generic "1,5×45° (sražení) · Sražení 1": 1,5×45° (sražení)
+    - button "Přidat kótu"
+    - generic: ✓
+    - generic "4× Ø18 skrz · Díra 1": 4× Ø18 skrz
+    - generic: Díra 1
+  - generic: Polohy
+  - list:
+    - generic: ✓
+    - generic "poloha Vysunutí 1 Ø61 – X 0 · Vysunutí 1 · tabulka děr":
+      - text: poloha Vysunutí 1 Ø61 – X 0
+      - generic: · tabulka děr
+    - generic: Vysunutí 1
+    - generic: ✓
+    - generic "poloha Vysunutí 1 Ø61 – Y 0 · Vysunutí 1 · tabulka děr":
+      - text: poloha Vysunutí 1 Ø61 – Y 0
+      - generic: · tabulka děr
+    - generic: Vysunutí 1
+    - generic: ✓
+    - generic "poloha Díra 1 – X 62,5 · Díra 1 · tabulka děr":
+      - text: poloha Díra 1 – X 62,5
+      - generic: · tabulka děr
+    - generic: Díra 1
+    - generic: ✓
+    - generic "poloha Díra 1 – Y 0 · Díra 1 · tabulka děr":
+      - text: poloha Díra 1 – Y 0
+      - generic: · tabulka děr
+    - generic: Díra 1
+  - paragraph: "Tolerance neověřeny – funkční prvky nejsou vyznačené (pravým tlačítkem na plochu v modelu: Označit jako funkční / základnu; textem funkční F7 H7, základna A F3)."
+  - paragraph: Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.
+  - heading "List" [level=3]
+  - generic: Formát
+  - combobox "Formát listu":
+    - option "Automaticky"
+    - option "A4" [selected]
+    - option "A3"
+    - option "A2"
+    - option "A1"
+    - option "A0"
+  - button "Na šířku"
+  - button "Na výšku"
+  - generic: Měřítko
+  - combobox:
+    - option "Automaticky" [selected]
+    - option "50:1"
+    - option "20:1"
+    - option "10:1"
+    - option "5:1"
+    - option "2:1"
+    - option "1:1"
+    - option "1:2"
+    - option "1:5"
+    - option "1:10"
+    - option "1:20"
+    - option "1:50"
+    - option "1:100"
+    - option "1:200"
+  - generic: Promítání
+  - button "ISO E (EU)"
+  - button "ISO A (US)"
+  - heading "Pohledy" [level=3]
+  - checkbox "Zepředu (hlavní)" [disabled]
+  - generic: Zepředu (hlavní)
+  - checkbox "Shora" [checked]
+  - generic: Shora
+  - checkbox "Zleva"
+  - generic: Zleva
+  - checkbox "Zprava" [checked]
+  - generic: Zprava
+  - checkbox "Zezadu"
+  - generic: Zezadu
+  - checkbox "Zdola"
+  - generic: Zdola
+  - checkbox "Izometrie"
+  - generic: Izometrie
+  - generic: Otočení hlavního pohledu
+  - button "0°"
+  - button "90°"
+  - button "180°"
+  - button "270°"
+  - paragraph: Otočí hlavní pohled po směru hodin a s ním celé promítání – soustružený díl tak může ležet osou vodorovně.
+  - heading "Řez A–A" [level=3]
+  - checkbox "Zobrazit řez se šrafováním"
+  - generic: Zobrazit řez se šrafováním
+  - heading "Pomocné pohledy a řezy" [level=3]
+  - button "Pomocný pohled"
+  - button "Zalomený řez"
+  - button "Natočený řez"
+  - button "Částečný řez"
+  - button "Přerušení"
+  - paragraph: Pomocný pohled ukáže šikmou plochu ve skutečném tvaru; zalomený a natočený řez vedou čáru řezu přes několik prvků; přerušení zkrátí dlouhý díl – kóty drží skutečnou délku.
+  - heading "Zobrazení a kóty" [level=3]
+  - checkbox "Skryté hrany (čárkovaně)"
+  - generic: Skryté hrany (čárkovaně)
+  - checkbox "Osy děr a válců" [checked]
+  - generic: Osy děr a válců
+  - generic: Kóty
+  - button "Chytré kóty"
+  - button "Žádné"
+  - button "Celkové"
+  - button "Auto + Ø"
+  - paragraph: "Auto + Ø je jen pomocný základ: funkční kóty, tolerance (H8, ±0,1) a drsnosti doplňte ručně. „Kontrola kót“ v sekci Kóty a poznámky ukáže, co chybí."
+  - checkbox "Tabulka děr (X, Y, Ø v půdorysu)" [checked]
+  - generic: Tabulka děr (X, Y, Ø v půdorysu)
+  - checkbox "Tabulka údajů pružiny (EN ISO 2162-2)"
+  - generic: Tabulka údajů pružiny (EN ISO 2162-2)
+  - heading "Detailní pohledy" [level=3]
+  - paragraph: "Nástroj „Detail“ (L): střed, poloměr, umístění."
+  - heading "Další modely na listu" [level=3]
+  - button "Vložit model ze souboru (.mncad)…"
+  - paragraph: Pohled komponenty sestavy nebo jiného dílu ze souboru na tomtéž listu – každý ve vlastním měřítku uvedeném pod pohledem.
+  - heading "Razítko" [level=3]
+  - generic: Šablona hlavičky
+  - combobox "Šablona hlavičky":
+    - option "— vyberte —" [selected]
+    - option "QA 142 – zkušební hlavička (Nastavení)"
+  - textbox "Název šablony hlavičky":
+    - /placeholder: název nové šablony
+  - generic "Nové listy převezmou tuto šablonu (logo, firmu, druh razítka)":
+    - checkbox "výchozí"
+    - text: výchozí
+  - button "Uložit jako šablonu" [disabled]
+  - generic: Šablona razítka
+  - combobox "Šablona razítka":
+    - option "ISO 7200 (výchozí) – 180×38 mm" [selected]
+    - option "kompaktní – 180×27 mm"
+    - option "nástrojářská (všechna pole) – 180×64 mm"
+  - paragraph: Pole, která šablona nemá, se vypíšou v patičce nad razítkem. Výchozí šablona nových listů je v Nastavení → Výkres.
+  - generic: Firma (vlastník výkresu)
+  - textbox "Firma (vlastník výkresu)":
+    - /placeholder: Mnástrojárna s.r.o.
+  - generic: Logo
+  - button "Nahrát…"
+  - generic: Název
+  - textbox "Název": Příruba DN50
+  - generic: Číslo výkresu
+  - textbox "Číslo výkresu":
+    - /placeholder: např. MN-2026-001
+  - generic: Zákazník
+  - textbox "Zákazník"
+  - generic: Projekt
+  - textbox "Projekt"
+  - generic: Kreslil
+  - textbox "Kreslil"
+  - generic: Kontroloval
+  - textbox "Kontroloval"
+  - generic: Schválil
+  - textbox "Schválil"
+  - generic: Revize
+  - textbox "Revize":
+    - /placeholder: A
+  - generic: Datum
+  - textbox "Datum": 4. 12. 2026
+  - generic: Materiál
+  - textbox "Materiál":
+    - /placeholder: označení do razítka, např. ČSN 11 423
+    - text: Ocel
+  - generic: Polotovar
+  - textbox "Polotovar":
+    - /placeholder: např. plech 40×160×185
+  - generic: Počet kusů
+  - textbox "Počet kusů":
+    - /placeholder: "1"
+  - generic: Tepelné zpracování
+  - textbox "Tepelné zpracování":
+    - /placeholder: např. kalit a popustit
+  - generic: Tvrdost
+  - textbox "Tvrdost":
+    - /placeholder: např. 58–60 HRC
+  - generic: Povrchová úprava
+  - textbox "Povrchová úprava":
+    - /placeholder: např. černit
+  - generic: Obecná drsnost
+  - textbox "Obecná drsnost":
+    - /placeholder: např. Ra 3,2
+  - generic: Nepředepsané tolerance
+  - combobox "Nepředepsané tolerance":
+    - option "— nezadané —" [selected]
+    - option "ISO 2768 – třída přesnosti"
+    - option "Tabulka podle desetinných míst"
+    - option "Vlastní text"
+  - paragraph: ⚠ Bez nepředepsaných tolerancí – export výkresu to ohlásí.
+  - generic: Tolerance úhlů
+  - textbox "Tolerance úhlů":
+    - /placeholder: ±0°30′
+  - generic: Tolerance sražení
+  - textbox "Tolerance sražení":
+    - /placeholder: ±0,2
+  - generic: Opracování hran
+  - textbox "např. srazit 0,5×45°"
+  - generic: Poznámka v patičce
+  - textbox "např. Nekótované rozměry dle 3D modelu (STEP)"
+  - paragraph:
+    - text: Výrobní požadavky ani poznámky se na výkres nedoplňují automaticky – uvedou se jen vyplněné.
+    - button "Doplnit obvyklé (ISO 2768-mK, hrany 0,5×45°, poznámka k modelu)"
+  - heading "Tabulka revizí" [level=3]
+  - button "+ Přidat revizi"
+  - generic: "Vydání: nevydáno · list z modelu r·ae3050 (vydat: výkres vydat A)"
+  - button "Vydat list jako rev. A"
+  - heading "Uložení, revize a zóny" [level=3]
+  - generic: Kóty s polem tolerance (H7, g6)
+  - button "Značka"
+  - button "+ úchylky"
+  - button "+ mezní"
+  - checkbox "Tabulka uložení na listu"
+  - generic: Tabulka uložení na listu
+  - checkbox "Zóny listu (ISO 5457) a sloupec Zóna v revizích"
+  - generic: Zóny listu (ISO 5457) a sloupec Zóna v revizích
+  - generic: Dotaz na uložení
+  - textbox "Jmenovitý rozměr [mm]": "40"
+  - textbox "Uložení (H7/g6)": H7/g6
+  - paragraph: "Ø40 H7/g6: díra +0,025/0, hřídel −0,009/−0,025, vůle 0,009…0,05 (s vůlí)"
+  - paragraph: DWG se ukládá přímo v prohlížeči (vrstvy OBRYS/SKRYTE/OSY/KOTY, typy a tloušťky čar, verze AutoCAD 2000–2018+). DXF je ve formátu AutoCAD R12 pro starší a open-source programy (LibreCAD, QCAD).
+- main:
+  - generic: "Okno ⇢ celé uvnitř · ⇠ křížení · Ctrl/Shift přidá · Ctrl+Shift odebere · posun listu: prostřední / pravé tlačítko"
+  - button "Oddálit": −
+  - generic: 97 %
+  - button "Přiblížit": +
+  - button "Celý list"
+  - generic: A4 210×297 mm · 1:5 · 5 ms
+- alert

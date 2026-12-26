@@ -1,0 +1,6 @@
+záložka "TX4_AScep v desce"
+sestava komponenta "TX4_AScep" druh nakupovaný katalog "QA-CEP-10" výrobce "QA"
+sestava komponenta "TX4_ASdeska" druh vyráběný číslo "QA-01" materiál 1.0503
+kusovník strukturovaně
+výkres pozice
+výstupy

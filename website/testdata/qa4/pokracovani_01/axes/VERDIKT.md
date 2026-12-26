@@ -1,0 +1,7 @@
+# TV-039 · Souřadný systém na kopii AX_Reference
+
+3. 12. 2026. V CADu vznikl nový kvádr 60 × 40 × 20 mm. V kartě Tvorba bylo myší zvoleno Souř. systém, místní Z ve směru globální X a místní X ve směru globální Y. Přes xyz byl zadán počátek 12; 17; 9 mm a potvrzen klávesou Enter, celý prvek tlačítkem OK. Projekt se stáhl přes Uložit projekt → OK. Soubor AX_Reference.mncad obsahuje právě kvádr a csys s očekávanými třemi vstupy. Po opětovném výběru uloženého prvku v historii uživatelský panel vypočetl „souřadný systém: bod 12; 17; 9 · směr 1; 0; 0“. Tím je doložen počátek a skutečně vyhodnocený směr Z. Očekávaný lokální X je (0,1,0) a Y (0,0,1). Export pro X obsahuje zadanou referenci; panel vypisuje jediný výsledný směr.
+
+Další funkční zkouška v témž dokumentu: Tvorba → Rovina → Rovnoběžně s plochou → Vybrat ze seznamu. Mezi výsledky je pouze 6 povrchů kvádru. V režimu Pomocná rovina je nabídnuta pouze rozpracovaná Rovina 1. Po návratu do první metody a aktivaci Vyberte plochu kliknutí na Souřadný systém 1 v historii přepne editaci na samotný souřadný systém. Tímto postupem se jeho XY rovinu přiřadit nepodařilo. Software upozorňuje, že bez WebGL pomocné osy nekreslí. Výsledek společného testu přesného rámce nadále částečný, plná orientace lokálních X i Y vizuálně ani následným prvkem nedoložena. V nápovědě panelu je přitom užití XY roviny výslovně nabízené.
+
+Důkazy: AX_Reference.mncad, GUI_csys_znovu.txt, GUI_rovina_seznam.txt, GUI_csys_panel.txt, WebGL.txt.

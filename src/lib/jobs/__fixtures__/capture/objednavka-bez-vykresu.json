@@ -1,0 +1,64 @@
+{
+  "docKind": "objednavka",
+  "issuer": "zakaznik",
+  "documentNumber": "842/026",
+  "documentDate": "2026-10-28",
+  "customer": {
+    "name": "FIKTOMETAL, a. s.",
+    "ico": "99100649",
+    "dic": "CZ99100649",
+    "street": "Průmyslová 124",
+    "city": "Kladno",
+    "zip": "272 01",
+    "country": "CZ",
+    "email": "dvorak@fiktometal.test",
+    "phone": "+420 609 111 222",
+    "contactPerson": "Ing. Jan Dvořák"
+  },
+  "supplier": {
+    "name": "", "ico": "", "dic": "", "street": "", "city": "", "zip": "", "country": "",
+    "email": "", "phone": "", "contactPerson": ""
+  },
+  "customerOrderNumber": "842/026",
+  "customerInquiryNumber": "",
+  "ourQuoteNumber": "",
+  "ourJobNumber": "",
+  "ourOrderConfirmationNumber": "",
+  "supplierNumberAtCustomer": "",
+  "requiredDeliveryDate": "2026-12-04",
+  "promisedDeliveryDate": "",
+  "items": [
+    {
+      "drawingNumber": "",
+      "revision": "",
+      "name": "Unašeč upravený",
+      "description": "Unašeč upravený 842/026",
+      "material": "",
+      "quantity": 4,
+      "unit": "ks",
+      "unitPrice": 18510,
+      "deliveryDate": ""
+    },
+    {
+      "drawingNumber": "",
+      "revision": "",
+      "name": "Matice upravená",
+      "description": "Matice upravená 842/026",
+      "material": "",
+      "quantity": 8,
+      "unit": "ks",
+      "unitPrice": 9510,
+      "deliveryDate": ""
+    }
+  ],
+  "totalWithoutVat": 150120,
+  "currency": "CZK",
+  "paymentTerms": "30 dní",
+  "deliveryTerms": "",
+  "deliveryLeadTime": null,
+  "note": "",
+  "summary": "Objednávka 842/026 od Fiktometal a.s. na 2 položky (Unašeč upravený 4 ks, Matice upravená 8 ks) za 150 120 Kč bez DPH.",
+  "confidence": 0.94,
+  "needsClarification": [],
+  "roleEmails": []
+}

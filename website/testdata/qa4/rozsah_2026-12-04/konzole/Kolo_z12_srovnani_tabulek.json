@@ -1,0 +1,176 @@
+[
+  {
+    "nazev": "Tabulka ozubení – Ozubené kolo m2 z12",
+    "x_mm": "301.5",
+    "y_mm": "155.4",
+    "radky": [
+      [
+        "Modul",
+        "mₙ",
+        "2 mm"
+      ],
+      [
+        "Počet zubů",
+        "z",
+        "12"
+      ],
+      [
+        "Základní profil",
+        "",
+        "ISO 53-A"
+      ],
+      [
+        "Úhel záběru",
+        "αₙ",
+        "20,00°"
+      ],
+      [
+        "Posunutí profilu",
+        "x",
+        "0,3000"
+      ],
+      [
+        "Roztečný průměr",
+        "d",
+        "24,000 mm"
+      ],
+      [
+        "Hlavový průměr",
+        "dₐ",
+        "28,800 mm"
+      ],
+      [
+        "Patní průměr",
+        "d_f",
+        "20,200 mm"
+      ],
+      [
+        "Základní průměr",
+        "d_b",
+        "22,553 mm"
+      ],
+      [
+        "Výška zubu",
+        "h",
+        "4,300 mm"
+      ],
+      [
+        "Tloušťka zubu",
+        "sₙ",
+        "3,525 mm"
+      ],
+      [
+        "Rozměr přes zuby (k = 2)",
+        "W2",
+        "9,553 mm"
+      ],
+      [
+        "Rozměr přes kuličky (D_M 4,000 mm)",
+        "M_dK",
+        "31,051 mm"
+      ],
+      [
+        "Boční vůle – podíl kola",
+        "jₙ",
+        "0,050 mm"
+      ],
+      [
+        "Počet zubů protikola",
+        "z₂",
+        "36"
+      ],
+      [
+        "Osová vzdálenost",
+        "a_w",
+        "48,600 mm"
+      ]
+    ]
+  },
+  {
+    "nazev": "Tabulka ozubení – Ozubené kolo m2 z12 (2)",
+    "x_mm": "191.5",
+    "y_mm": "155.4",
+    "radky": [
+      [
+        "Modul",
+        "mₙ",
+        "2 mm"
+      ],
+      [
+        "Počet zubů",
+        "z",
+        "12"
+      ],
+      [
+        "Základní profil",
+        "",
+        "ISO 53-A"
+      ],
+      [
+        "Úhel záběru",
+        "αₙ",
+        "20,00°"
+      ],
+      [
+        "Posunutí profilu",
+        "x",
+        "0,3000"
+      ],
+      [
+        "Roztečný průměr",
+        "d",
+        "24,000 mm"
+      ],
+      [
+        "Hlavový průměr",
+        "dₐ",
+        "28,800 mm"
+      ],
+      [
+        "Patní průměr",
+        "d_f",
+        "20,200 mm"
+      ],
+      [
+        "Základní průměr",
+        "d_b",
+        "22,553 mm"
+      ],
+      [
+        "Výška zubu",
+        "h",
+        "4,300 mm"
+      ],
+      [
+        "Tloušťka zubu",
+        "sₙ",
+        "3,525 mm"
+      ],
+      [
+        "Rozměr přes zuby (k = 2)",
+        "W2",
+        "9,553 mm"
+      ],
+      [
+        "Rozměr přes kuličky (D_M 4,000 mm)",
+        "M_dK",
+        "31,051 mm"
+      ],
+      [
+        "Boční vůle – podíl kola",
+        "jₙ",
+        "0,050 mm"
+      ],
+      [
+        "Počet zubů protikola",
+        "z₂",
+        "36"
+      ],
+      [
+        "Osová vzdálenost",
+        "a_w",
+        "48,600 mm"
+      ]
+    ]
+  }
+]

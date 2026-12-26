@@ -1,0 +1,7 @@
+# vlna 25 kolo 19 (stopa hlaseni) – N19-01 vývojová kopie, N19-12 ⚠ předpokladů jedním řádkem, N19-13 stavy hlášení
+vývojová kopie: skutečný příjem vypnut, nastav MNCAD_REPORT_URL	Entwicklungskopie: echter Eingang deaktiviert, MNCAD_REPORT_URL setzen
+materiál jen označením ({0}×) – hustota je předpoklad, ne ověřená: {1}	Werkstoff nur als Bezeichnung ({0}×) – Dichte ist eine Annahme, nicht geprüft: {1}
+předání K POTVRZENÍ (A21) {0}× – rozměry bez zdroje potvrdí uživatel: {1}	Übergabe ZUR BESTÄTIGUNG (A21) {0}× – Maße ohne Quelle bestätigt der Benutzer: {1}
+stavy hlášení: ve frontě {0} → přijato {1} (příjem potvrdil ID; stejné ID nic nezdvojí) → převzato / opraveno vidí jen správce (páteční oprava) · událostí {2}, různých závad {3}	Meldungsstatus: in der Warteschlange {0} → angenommen {1} (Eingang hat die ID bestätigt; dieselbe ID verdoppelt nichts) → übernommen / behoben sieht nur der Betreuer (Freitags-Reparatur) · Ereignisse {2}, verschiedene Fehler {3}
+ · odeslat hned: mncad report --flush	 · jetzt senden: mncad report --flush
+ · odloženo {0}	 · zurückgestellt {0}

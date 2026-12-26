@@ -1,0 +1,18 @@
+nový díl TX4_Tlacna
+pružina tlačná d 2,5 De 20 L0 45 n 7 konce broušené materiál DH L1 40 L2 33
+pružina tabulka
+měřit těleso
+kontrola přesně
+nový díl TX4_TaznaTal
+pružina tažná d 1,6 De 12 n 12,5 F0 5 očka německé L2 50 název "Tažná"
+pružina talířová řada A De 40 sloupec 4 1 L2 11,4 v 60 0 0 název "Talíře"
+pružina tabulka "Talíře"
+kontrola přesně
+nový díl TX4_Zkrut
+pružina zkrutná d 2 De 20 n 6,25 ramena tečná ramena 25 a2 60
+pružina tabulka
+pružina nápověda zkrutná
+kontrola přesně
+nový díl TX4_Sroubovice
+pružina 18 stoupání 4 závity 6 drát 1,5
+kontrola přesně

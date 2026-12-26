@@ -1,0 +1,11 @@
+nový díl TX4_RamKol
+kvádr 140 60 10 v -30 -30 -10
+díra 10 skrz v 0 0
+díra 30 skrz v 81 0
+soukolí čelní m 2 z1 20 z2 60 a 81 b 20
+vložit "TX4_RamKol" ukotvit
+sestava vazba závěs "Pastorek m2 z20" Ø10 "TX4_RamKol" Ø10
+sestava vazba závěs "Kolo m2 z60" Ø30 "TX4_RamKol" Ø30
+pohyb motor rotační "Pastorek m2 z20" 0..360 krok 30
+pohyb stav detail
+soukolí nápověda čelní

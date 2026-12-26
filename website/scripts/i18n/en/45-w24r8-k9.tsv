@@ -1,0 +1,4 @@
+# vlna 24 kolo 8 – stopa k9: obálka dílu bez pružiny, výška výstupku, obecný obrys (Chytré kóty)
+těleso pružiny „{0}“ (rozměry určuje pružina – tabulka pružiny)	spring body “{0}” (dimensions defined by the spring – spring table)
+{0}: výška výstupku {1} není v žádném pohledu z boku vidět – kótujte ručně	{0}: boss height {1} is not visible in any side view – dimension it manually
+{0}: obrys skici s elipsou, křivkou (spline) nebo mnohoúhelníkem kótujte ručně – výkres kóta …	{0}: dimension a sketch outline with an ellipse, spline or polygon manually – drawing dim …

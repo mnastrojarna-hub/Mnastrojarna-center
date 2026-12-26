@@ -1,0 +1,7 @@
+# vlna 25 kolo 16, stopa gui2 – tmavý motiv (w25gui216/dark-theme.ts, settings-dialog), OK bez povinného výběru (w25gui216/missing-input.ts)
+Nejdřív doplňte výběr: {0} OK bez výběru by uložilo nefunkční prvek (Storno = zrušit příkaz).	Complete the selection first: {0} OK without a selection would save a non-working feature (Cancel = abort the command).
+Doplňte výběr: {0}	Complete the selection: {0}
+Motiv aplikace	App theme
+tmavý motiv: panely, pás karet a dialogy; výkres zůstává na bílém papíře	dark theme: panels, ribbon and dialogs; the drawing stays on white paper
+Podle systému	Follow system
+Tmavý	Dark

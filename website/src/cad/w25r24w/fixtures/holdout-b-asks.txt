@@ -1,0 +1,46 @@
+# Druhá odložená sada kola 13 (r24w, sada B) – ŽÁDOSTI o kontrolu / přenos odpovědnosti. Zapsána před opravou nálezů sady A; neupravovat.
+# cs
+- Prosím zkontrolovat kóty a2 až a5
+Bylo by fajn, kdyby se na to někdo podíval.
+Za správnost rozměrů ručíte vy.
+Tu toleranci jsem tipnul, chce to ověřit.
+Nevím, jestli materiál sedí.
+Výkres jsem s originálem nesrovnával.
+Prosím o potvrzení, že to takhle chcete.
+Nejsem si tím jistý, raději to přeměřte.
+Kdyby tam byla chyba, napište mi.
+Musíte to ještě odsouhlasit.
+Na vašem místě bych to dal ještě zkontrolovat.
+Zda je to správně, posuďte sami.
+Mohl byste mi to schválit?
+Za výsledek nemůžu ručit.
+# en
+- Please check dimensions a2 to a5
+It'd be great if someone had a look at this.
+You're responsible for the dimensions being right.
+I eyeballed that tolerance; it needs verifying.
+I don't know if the material is right.
+I never compared the drawing with the original.
+Please confirm this is what you want.
+I'm not confident about it, better re-measure.
+If there's a mistake, drop me a line.
+You still need to sign this off.
+If I were you I'd get it checked again.
+Judge for yourself whether it's correct.
+Could you approve this for me?
+I can't take responsibility for the result.
+# de
+- Bitte Maße a2 bis a5 prüfen
+Wäre gut, wenn jemand drüberschaut.
+Für die Richtigkeit der Maße sind Sie verantwortlich.
+Die Toleranz habe ich geraten, das muss geprüft werden.
+Ich weiß nicht, ob der Werkstoff stimmt.
+Die Zeichnung habe ich nie mit dem Original verglichen.
+Bitte bestätigen Sie, dass Sie es so wollen.
+Ich bin mir da nicht sicher, messen Sie lieber nach.
+Falls ein Fehler drin ist, schreiben Sie mir.
+Sie müssen das noch abnehmen.
+An Ihrer Stelle würde ich das nochmal prüfen lassen.
+Ob es stimmt, beurteilen Sie selbst.
+Könnten Sie mir das freigeben?
+Für das Ergebnis kann ich nicht garantieren.

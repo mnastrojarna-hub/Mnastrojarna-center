@@ -1,0 +1,32 @@
+# vlna 24 kolo 3, stopa r – přepočet výkresu po změně modelu (R15, K14)
+  vydání: rev. {0} z modelu {1} se přepočtem nepřepisuje – list zůstává zastaralý, vydejte novou revizi (výkres vydat {2})	  Freigabe: Rev. {0} aus Modell {1} wird durch die Aktualisierung nicht überschrieben – das Blatt bleibt veraltet, geben Sie eine neue Revision frei (zeichnung freigeben {2})
+ – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót	 – aktualisieren Sie die Zeichnung (zeichnung aktualisieren): Maße erhalten neue Werte, Toleranzen, Passungen und Stil bleiben, verwaiste Maße werden aufgelistet und die Vollständigkeit der Maße wird erneut geprüft
+ · automaticky (Nastavení → Výkres)	 · automatisch (Einstellungen → Zeichnung)
+ · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly	 · Maße mit neuem Wert {0}: {1} – Toleranz, Passung, Zusätze, Text und Position der Beschriftung sind geblieben
+ · kóty sedí na geometrii (žádná nová hodnota)	 · Maße passen zur Geometrie (kein neuer Wert)
+ · osiřelé kóty {0} (červeně – připojte jinam nebo smažte)	 · verwaiste Maße {0} (rot – anders anhängen oder löschen)
+: kóty mají novou hodnotu ({0})	: Maße haben einen neuen Wert ({0})
+{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)	{0} ist kein eigenes Maß – statt … ersetzt nur ein eigenes Maß (zeichnung status)
+⚠ Přepočet: {0}	⚠ Aktualisierung: {0}
+✓ kóta {0} připojena k nové geometrii: {1} → {2} ({3}) – tolerance, text a revize zůstaly	✓ Maß {0} an die neue Geometrie angehängt: {1} → {2} ({3}) – Toleranz, Text und Revision sind geblieben
+✓ list „{0}“ odpovídá modelu {1} – přepočet	✓ Blatt „{0}“ entspricht Modell {1} – Aktualisierung
+✓ výkres přepočítán: list „{0}“ z modelu {1} → {2}	✓ Zeichnung aktualisiert: Blatt „{0}“ aus Modell {1} → {2}
+geometrie po změně modelu zanikla – kóta zůstává červeně, připojte ji jinam nebo smažte	die Geometrie ist nach der Modelländerung verschwunden – das Maß bleibt rot, hängen Sie es anders an oder löschen Sie es
+Model se změnil	Modell geändert
+model se změnil – list „{0}“	Modell geändert – Blatt „{0}“
+model se změnil – list „{0}“ je spočítaný z modelu {1}, model je teď {2}	Modell geändert – Blatt „{0}“ ist aus Modell {1} berechnet, das Modell ist jetzt {2}
+Model se změnil (list z modelu {0}, model je teď {1}) – otevřete list a přepočítejte výkres	Modell geändert (Blatt aus Modell {0}, das Modell ist jetzt {1}) – öffnen Sie das Blatt und aktualisieren Sie die Zeichnung
+Osiřelé kóty ({0})	Verwaiste Maße ({0})
+osiřelé kóty ({0}): {1} – geometrie, ke které se kóta váže, po změně modelu zanikla; kóta zůstává (nesmaže se tiše) – připojte ji jinam (výkres kóta … místo {2}; v okně výkresu „Připojit jinam“) nebo smažte (výkres smazat {2})	verwaiste Maße ({0}): {1} – die Geometrie, an die das Maß gebunden ist, ist nach der Modelländerung verschwunden; das Maß bleibt (es wird nicht still gelöscht) – hängen Sie es anders an (zeichnung maß … statt {2}; im Zeichnungsfenster „Anders anhängen“) oder löschen Sie es (zeichnung löschen {2})
+Překryvy na listu: {0}	Überlappungen auf dem Blatt: {0}
+přepočet výkresu po změně modelu (R15): kóty dostanou nové hodnoty, tolerance, uložení, přípony a poloha popisku zůstanou; kóta, jejíž hrana / kružnice zanikla, se nesmaže – je osiřelá (výpis, místo aN ji připojí k nové geometrii se zachovaným id a tolerancí); vydaný list se nepřepisuje; znovu kontrola kót a překryvů. Zastaralý list (razítko přepočtu ≠ revize modelu) ukáže výkres stav; list agenta se zasaženými kótami = ✗ drawing.outdated / drawing.dim-detached a export odmítnut	Aktualisierung der Zeichnung nach einer Modelländerung (R15): Maße erhalten neue Werte, Toleranz, Passung, Zusätze und Position der Beschriftung bleiben; ein Maß, dessen Kante / Kreis verschwunden ist, wird nicht gelöscht – es ist verwaist (Auflistung; statt aN hängt es mit gleicher ID und Toleranz an die neue Geometrie); ein freigegebenes Blatt wird nicht überschrieben; Maß- und Überlappungsprüfung laufen erneut. Ein veraltetes Blatt (Stempel der Aktualisierung ≠ Modellrevision) zeigt zeichnung status; ein Agentenblatt mit betroffenen Maßen = ✗ drawing.outdated / drawing.dim-detached und der Export wird abgelehnt
+Přepočet: list spočítaný z modelu {0}, model je teď {1} – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi	Aktualisierung: Blatt aus Modell {0} berechnet, das Modell ist jetzt {1} – die Modelländerung betrifft die manuellen Maße des Blatts nicht (Ansichten und intelligente Maße stammen aus dem aktuellen Modell); zeichnung aktualisieren schreibt die aktuelle Revision
+Přepočítat výkres	Zeichnung aktualisieren
+Přepočítávat výkres automaticky po změně modelu	Zeichnung nach einer Modelländerung automatisch aktualisieren
+Připojit jinam	Anders anhängen
+vybírám…	Auswahl…
+Výkres je spočítaný z modelu {0}, model je teď {1}. Po přepočtu dostanou kóty nové hodnoty – tolerance, uložení a styl zůstanou; kóty bez geometrie se vypíšou jako osiřelé.	Die Zeichnung ist aus Modell {0} berechnet, das Modell ist jetzt {1}. Nach der Aktualisierung erhalten Maße neue Werte – Toleranzen, Passungen und Stil bleiben; Maße ohne Geometrie werden als verwaist aufgelistet.
+Výkres přepočítán z modelu {0}: kóty s novou hodnotou {1}{2}	Zeichnung aus Modell {0} aktualisiert: Maße mit neuem Wert {1}{2}
+výkres přepočítat [vše] – přepočet výkresu po změně modelu: aktivní list, „vše“ = všechny listy dokumentu	zeichnung aktualisieren [alle] – Zeichnung nach einer Modelländerung aktualisieren: aktives Blatt, „alle“ = alle Blätter des Dokuments
+vypnuto = nad listem vyskočí výrazné tlačítko „Přepočítat výkres“; kóty dostanou nové hodnoty, tolerance a styl zůstanou	aus = über dem Blatt erscheint eine deutliche Schaltfläche „Zeichnung aktualisieren“; Maße erhalten neue Werte, Toleranzen und Stil bleiben
+Zastaralý výkres	Veraltete Zeichnung

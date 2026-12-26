@@ -1,0 +1,2139 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA KOMPLEXNI AGREGAT GUI",
+ "material": "ocel",
+ "features": [],
+ "kind": "assembly",
+ "components": [
+  {
+   "id": "7jrmpmf",
+   "name": "MN-QA-01 SKRIN GUI",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-01 SKRIN GUI",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "yh4ev6v",
+       "name": "Skica 1",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 0
+       },
+       "entities": [
+        {
+         "id": "w27nnfu",
+         "type": "line",
+         "a": [
+          -52,
+          -40
+         ],
+         "b": [
+          52,
+          -40
+         ]
+        },
+        {
+         "id": "9aucb4j",
+         "type": "arc",
+         "a": [
+          52,
+          -40
+         ],
+         "b": [
+          57.656854,
+          -37.656854
+         ],
+         "c": [
+          60,
+          -32
+         ]
+        },
+        {
+         "id": "u8319y9",
+         "type": "line",
+         "a": [
+          60,
+          -32
+         ],
+         "b": [
+          60,
+          32
+         ]
+        },
+        {
+         "id": "woiic8g",
+         "type": "arc",
+         "a": [
+          60,
+          32
+         ],
+         "b": [
+          57.656854,
+          37.656854
+         ],
+         "c": [
+          52,
+          40
+         ]
+        },
+        {
+         "id": "x6rw5pu",
+         "type": "line",
+         "a": [
+          52,
+          40
+         ],
+         "b": [
+          -52,
+          40
+         ]
+        },
+        {
+         "id": "uizdopy",
+         "type": "arc",
+         "a": [
+          -52,
+          40
+         ],
+         "b": [
+          -57.656854,
+          37.656854
+         ],
+         "c": [
+          -60,
+          32
+         ]
+        },
+        {
+         "id": "jeye5c1",
+         "type": "line",
+         "a": [
+          -60,
+          32
+         ],
+         "b": [
+          -60,
+          -32
+         ]
+        },
+        {
+         "id": "f829gwi",
+         "type": "arc",
+         "a": [
+          -60,
+          -32
+         ],
+         "b": [
+          -57.656854,
+          -37.656854
+         ],
+         "c": [
+          -52,
+          -40
+         ]
+        }
+       ],
+       "constraints": [],
+       "dims": [
+        {
+         "id": "3ch5kyz",
+         "type": "length",
+         "refs": [
+          {
+           "e": "x6rw5pu",
+           "k": "self"
+          }
+         ],
+         "value": 104,
+         "driving": true,
+         "offset": [
+          -6.6923076923076925,
+          10.769230769230766
+         ]
+        }
+       ]
+      },
+      {
+       "id": "o5m701j",
+       "name": "Vysunutí 1",
+       "type": "extrude",
+       "sketchId": "yh4ev6v",
+       "distance": 60,
+       "symmetric": false,
+       "reverse": false,
+       "mode": "new",
+       "extent": {
+        "kind": "blind",
+        "d": 60
+       },
+       "draftAngle": 0,
+       "draftCorners": "sharp"
+      },
+      {
+       "id": "8e1hqv0",
+       "name": "Skořepina 1",
+       "type": "shell",
+       "thickness": 5,
+       "faces": [
+        9
+       ],
+       "faceSigs": {
+        "9": {
+         "t": "PLANE",
+         "c": [
+          -1.2171137478276311e-14,
+          1.0199312909976075e-14,
+          60
+         ],
+         "s": 8749.532417946899,
+         "n": 10
+        }
+       }
+      },
+      {
+       "id": "hytw30a",
+       "name": "Díra 1",
+       "type": "hole",
+       "position": [
+        60,
+        0,
+        30
+       ],
+       "axis": "X",
+       "flip": false,
+       "diameter": 30,
+       "depth": 0,
+       "cbDiameter": 0,
+       "cbDepth": 0,
+       "faces": [
+        2
+       ]
+      },
+      {
+       "id": "wbuyagd",
+       "name": "Skica 2",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 0
+       },
+       "entities": [
+        {
+         "id": "3c7vsl1",
+         "type": "rect",
+         "cx": 0,
+         "cy": 0,
+         "w": 140,
+         "h": 100,
+         "r": 10,
+         "angle": 0
+        }
+       ],
+       "constraints": [],
+       "dims": []
+      },
+      {
+       "id": "si2tt6k",
+       "name": "Vysunutí 2",
+       "type": "extrude",
+       "sketchId": "wbuyagd",
+       "distance": 8,
+       "symmetric": false,
+       "reverse": true,
+       "mode": "add",
+       "extent": {
+        "kind": "blind",
+        "d": 8
+       }
+      },
+      {
+       "id": "bx7pnju",
+       "name": "Díra 2",
+       "type": "hole",
+       "position": [
+        -60,
+        -43,
+        0
+       ],
+       "axis": "Z",
+       "flip": false,
+       "diameter": 4.5,
+       "depth": 0,
+       "cbDiameter": 8,
+       "cbDepth": 4.4,
+       "fit": "medium",
+       "kind": "counterbore"
+      },
+      {
+       "id": "7lplrn0",
+       "name": "Pole 1",
+       "type": "pattern",
+       "featureId": "bx7pnju",
+       "kind": "linear",
+       "count": 2,
+       "angle": 360,
+       "axis": "Z",
+       "center": [
+        0,
+        0,
+        0
+       ],
+       "skip": [],
+       "spacing": 120,
+       "direction": [
+        1,
+        0,
+        0
+       ],
+       "count2": 2,
+       "spacing2": 86,
+       "direction2": [
+        0,
+        1,
+        0
+       ]
+      },
+      {
+       "id": "4t6s5m8",
+       "name": "Sražení 1",
+       "type": "chamfer",
+       "distance": 0.5,
+       "edges": [
+        14
+       ],
+       "edgeSigs": {
+        "14": {
+         "t": "LINE",
+         "c": [
+          0,
+          50,
+          0
+         ],
+         "s": 120,
+         "n": 102
+        }
+       },
+       "tangentChain": true
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Díly",
+   "fixed": true,
+   "color": "#b9c2cc"
+  },
+  {
+   "id": "11b8uqj",
+   "name": "MN-QA-02 HRIDEL GUI",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-02 HRIDEL GUI",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "1hd6rt9",
+       "name": "Skica 1",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 0
+       },
+       "entities": [
+        {
+         "id": "i5e0r4g",
+         "type": "polyline",
+         "points": [
+          [
+           -80,
+           0
+          ],
+          [
+           -80,
+           10
+          ],
+          [
+           -50,
+           10
+          ],
+          [
+           -50,
+           12
+          ],
+          [
+           50,
+           12
+          ],
+          [
+           50,
+           10
+          ],
+          [
+           80,
+           10
+          ],
+          [
+           80,
+           0
+          ]
+         ],
+         "closed": true
+        }
+       ],
+       "constraints": [],
+       "dims": []
+      },
+      {
+       "id": "vngwsht",
+       "name": "Rotace 1",
+       "type": "revolve",
+       "sketchId": "1hd6rt9",
+       "angle": 360,
+       "axis": "x",
+       "mode": "new",
+       "axisDef": {
+        "kind": "sketchX"
+       }
+      },
+      {
+       "id": "26j8eix",
+       "name": "Skica 2",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 12
+       },
+       "entities": [
+        {
+         "id": "jczyi1w",
+         "type": "line",
+         "a": [
+          -11,
+          -4
+         ],
+         "b": [
+          11,
+          -4
+         ]
+        },
+        {
+         "id": "gmdghtq",
+         "type": "arc",
+         "a": [
+          11,
+          -4
+         ],
+         "b": [
+          15,
+          0
+         ],
+         "c": [
+          11,
+          4
+         ]
+        },
+        {
+         "id": "a9yr1x7",
+         "type": "line",
+         "a": [
+          11,
+          4
+         ],
+         "b": [
+          -11,
+          4
+         ]
+        },
+        {
+         "id": "7ko363b",
+         "type": "arc",
+         "a": [
+          -11,
+          4
+         ],
+         "b": [
+          -15,
+          0
+         ],
+         "c": [
+          -11,
+          -4
+         ]
+        }
+       ],
+       "constraints": [],
+       "dims": []
+      },
+      {
+       "id": "wc7ermf",
+       "name": "Vysunutí 1",
+       "type": "extrude",
+       "sketchId": "26j8eix",
+       "distance": 4,
+       "symmetric": false,
+       "reverse": true,
+       "mode": "cut",
+       "extent": {
+        "kind": "blind",
+        "d": 4
+       }
+      },
+      {
+       "id": "uja99uz",
+       "name": "Závit 1",
+       "type": "thread",
+       "designation": "M20×2",
+       "position": [
+        60,
+        0,
+        0
+       ],
+       "axis": "X",
+       "length": 20,
+       "modeled": true,
+       "helix": true,
+       "suppressed": false
+      },
+      {
+       "id": "et9gi63",
+       "name": "Zaoblení 1",
+       "type": "fillet",
+       "radius": 0.5,
+       "edges": [
+        3
+       ],
+       "edgeSigs": {
+        "3": {
+         "t": "CIRCLE",
+         "c": [
+          -50,
+          -12,
+          1.4695761589768238e-15
+         ],
+         "s": 75.39822368615505,
+         "r": 12,
+         "n": 57
+        }
+       },
+       "suppressed": false
+      },
+      {
+       "id": "4kofst6",
+       "name": "Kontrola geometrie 1",
+       "type": "ext",
+       "ext": "adv.check",
+       "data": {
+        "strict": true
+       }
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Díly",
+   "color": "#b9c2cc"
+  },
+  {
+   "id": "967yeho",
+   "name": "MN-QA-03 KOLO GUI",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-03 KOLO GUI",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "e8rhfab",
+       "name": "Ozubené kolo m2 z20",
+       "type": "ext",
+       "ext": "gear.helical",
+       "data": {
+        "m": 2,
+        "z": 20,
+        "b": 20,
+        "beta": 15,
+        "hand": "right",
+        "alpha": 20,
+        "x": 0,
+        "rack": "A",
+        "ha": 1,
+        "hf": 1.25,
+        "rho": 0.38,
+        "k": 0,
+        "ballD": 0,
+        "bore": 24,
+        "keyway": true,
+        "hubD": 34,
+        "hubL": 8,
+        "hubSide": "both",
+        "setScrew": "M3",
+        "holesN": 0,
+        "holesD": 0,
+        "holesPcd": 0,
+        "webT": 0,
+        "chamfer": 0.3,
+        "mateZ": 0,
+        "aw": 0,
+        "jn": 0,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         -10,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "X"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     30
+    ],
+    "rotation": [
+     90,
+     0,
+     0
+    ]
+   },
+   "group": "Díly",
+   "color": "#b9c2cc"
+  },
+  {
+   "id": "x2rgdi6",
+   "name": "MN-QA-04 KRYT PLECH GUI",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-04 KRYT PLECH GUI",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "7b5tr6u",
+       "name": "Skica 1",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 0
+       },
+       "entities": [
+        {
+         "id": "omrxrxw",
+         "type": "rect",
+         "cx": 0,
+         "cy": 0,
+         "w": 132,
+         "h": 92,
+         "r": 0,
+         "angle": 0
+        }
+       ],
+       "constraints": [],
+       "dims": []
+      },
+      {
+       "id": "mlrszyk",
+       "name": "Základní plech 1",
+       "type": "ext",
+       "ext": "sheet.base",
+       "data": {
+        "sketchId": "7b5tr6u",
+        "direction": "normal",
+        "t": 2,
+        "r": 2,
+        "k": 0.44
+       }
+      },
+      {
+       "id": "vdsyjk1",
+       "name": "Ohyb z hrany 1",
+       "type": "ext",
+       "ext": "sheet.flange",
+       "data": {
+        "edges": [
+         3,
+         9
+        ],
+        "length": 20,
+        "angle": 90,
+        "radius": 0,
+        "flip": false,
+        "position": "bendOutside",
+        "relief": "none",
+        "reliefWidth": 2,
+        "reliefDepth": 0,
+        "edgeGeom": [
+         {
+          "a": [
+           -66,
+           -46,
+           2
+          ],
+          "b": [
+           66,
+           -46,
+           2
+          ]
+         },
+         {
+          "a": [
+           66,
+           46,
+           2
+          ],
+          "b": [
+           -66,
+           46,
+           2
+          ]
+         }
+        ],
+        "edgesSigs": {
+         "3": {
+          "t": "LINE",
+          "c": [
+           0,
+           -46,
+           2
+          ],
+          "s": 132,
+          "n": 12
+         },
+         "9": {
+          "t": "LINE",
+          "c": [
+           0,
+           46,
+           2
+          ],
+          "s": 132,
+          "n": 12
+         }
+        }
+       }
+      },
+      {
+       "id": "4otqttt",
+       "name": "Rozvinout 1",
+       "type": "ext",
+       "ext": "sheet.unfold",
+       "data": {},
+       "suppressed": true
+      },
+      {
+       "id": "dzots2v",
+       "name": "Žaluzie 1",
+       "type": "ext",
+       "ext": "sheet.louvre",
+       "data": {
+        "face": [
+         1
+        ],
+        "direction": "up",
+        "radius": 0,
+        "length": 40,
+        "width": 8,
+        "height": 4,
+        "open": "left",
+        "rotation": 90,
+        "points": [
+         [
+          -10,
+          10,
+          2
+         ],
+         [
+          10,
+          10,
+          2
+         ],
+         [
+          -30,
+          10,
+          2
+         ]
+        ],
+        "faceGeom": {
+         "origin": [
+          0,
+          0,
+          2
+         ],
+         "normal": [
+          0,
+          0,
+          1
+         ],
+         "face": 1
+        },
+        "faceSigs": {
+         "1": {
+          "t": "PLANE",
+          "c": [
+           1.7763568394002505e-15,
+           -6.459479416000911e-16,
+           2
+          ],
+          "s": 12144,
+          "n": 14
+         }
+        }
+       }
+      },
+      {
+       "id": "9lw4xyx",
+       "name": "Prolis (důlek) 1",
+       "type": "ext",
+       "ext": "sheet.dimple",
+       "data": {
+        "face": [
+         61
+        ],
+        "direction": "up",
+        "radius": 0,
+        "diameter": 12,
+        "height": 2,
+        "wallAngle": 60,
+        "rounded": true,
+        "points": [
+         [
+          40,
+          10,
+          2
+         ]
+        ],
+        "faceGeom": {
+         "origin": [
+          0.947114,
+          -0.978333,
+          2
+         ],
+         "normal": [
+          0,
+          0,
+          1
+         ],
+         "face": 61
+        },
+        "faceSigs": {
+         "61": {
+          "t": "PLANE",
+          "c": [
+           0.9471135529019304,
+           -0.9783329621583371,
+           2
+          ],
+          "s": 11061.788745030455,
+          "n": 62
+         }
+        }
+       }
+      },
+      {
+       "id": "posfatk",
+       "name": "Můstek 1",
+       "type": "ext",
+       "ext": "sheet.bridge",
+       "data": {
+        "face": [
+         1
+        ],
+        "direction": "up",
+        "radius": 0,
+        "length": 30,
+        "width": 8,
+        "height": 3,
+        "wallAngle": 45,
+        "rotation": 0,
+        "points": [
+         [
+          -20,
+          -25,
+          2
+         ]
+        ],
+        "faceGeom": {
+         "origin": [
+          0.463049,
+          -1.114411,
+          2
+         ],
+         "normal": [
+          0,
+          0,
+          1
+         ],
+         "face": 1
+        },
+        "faceSigs": {
+         "1": {
+          "t": "PLANE",
+          "c": [
+           0.46304884568528953,
+           -1.1144105741999688,
+           2
+          ],
+          "s": 10926.35540042945,
+          "n": 70
+         }
+        }
+       }
+      },
+      {
+       "id": "thc7uul",
+       "name": "Lem díry (límec) 1",
+       "type": "ext",
+       "ext": "sheet.collar",
+       "data": {
+        "face": [
+         1
+        ],
+        "direction": "up",
+        "radius": 0,
+        "diameter": 10,
+        "height": 3,
+        "points": [
+         [
+          40,
+          -25,
+          2
+         ]
+        ],
+        "faceGeom": {
+         "origin": [
+          0.97506,
+          -0.516763,
+          2
+         ],
+         "normal": [
+          0,
+          0,
+          1
+         ],
+         "face": 1
+        },
+        "faceSigs": {
+         "1": {
+          "t": "PLANE",
+          "c": [
+           0.9750601231041874,
+           -0.5167630170821175,
+           2
+          ],
+          "s": 10659.637824733714,
+          "n": 92
+         }
+        }
+       }
+      },
+      {
+       "id": "37p67k3",
+       "name": "Kontrola geometrie 1",
+       "type": "ext",
+       "ext": "adv.check",
+       "data": {
+        "strict": true
+       }
+      },
+      {
+       "id": "fiuxec8",
+       "name": "Rozvinout 2",
+       "type": "ext",
+       "ext": "sheet.unfold",
+       "data": {},
+       "suppressed": true
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     64
+    ],
+    "rotation": [
+     180,
+     0,
+     0
+    ]
+   },
+   "group": "Díly",
+   "color": "#b9c2cc"
+  },
+  {
+   "id": "wh4cnec",
+   "name": "MN-QA-05 ROTOR GUI",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-05 ROTOR GUI",
+     "material": "hlinik",
+     "features": [
+      {
+       "id": "i5fo18t",
+       "name": "Válec 1",
+       "type": "cylinder",
+       "radius": 12,
+       "height": 20,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "Z",
+       "mode": "new"
+      },
+      {
+       "id": "bjd54d5",
+       "name": "Skica 1",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 0
+       },
+       "entities": [
+        {
+         "id": "sarfvmx",
+         "type": "ellipse",
+         "cx": 20,
+         "cy": 0,
+         "rx": 10,
+         "ry": 2,
+         "angle": 0
+        }
+       ],
+       "constraints": [],
+       "dims": []
+      },
+      {
+       "id": "6adxpia",
+       "name": "Vysunutí 1",
+       "type": "extrude",
+       "sketchId": "bjd54d5",
+       "distance": 20,
+       "symmetric": false,
+       "reverse": false,
+       "mode": "add",
+       "twist": 40,
+       "endScale": 0.8
+      },
+      {
+       "id": "jujo21c",
+       "name": "Pole 1",
+       "type": "pattern",
+       "featureId": "6adxpia",
+       "kind": "circular",
+       "count": 6,
+       "angle": 360,
+       "axis": "Z",
+       "center": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": "qpss8ol",
+       "name": "Díra 1",
+       "type": "hole",
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "Z",
+       "flip": true,
+       "diameter": 20,
+       "depth": 0,
+       "cbDiameter": 0,
+       "cbDepth": 0
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     -82,
+     0,
+     30
+    ],
+    "rotation": [
+     0,
+     90,
+     0
+    ]
+   },
+   "group": "Díly",
+   "color": "#b9c2cc"
+  },
+  {
+   "id": "uwlvys3",
+   "name": "MN-QA-06 RAM GUI",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-06 RAM GUI",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "1zs2hj4",
+       "name": "Rám z profilů 1",
+       "type": "ext",
+       "ext": "weld.frame",
+       "data": {
+        "family": "shs",
+        "w": 20,
+        "h": 40,
+        "t": 2,
+        "d": 33.7,
+        "size": "100",
+        "width": 180,
+        "depth": 140,
+        "height": 60,
+        "corner": "mitre",
+        "mode": "add"
+       }
+      },
+      {
+       "id": "xhhdypy",
+       "name": "Deska 1",
+       "type": "ext",
+       "ext": "weld.plate",
+       "data": {
+        "plane": "XY",
+        "offset": 60,
+        "cx": 90,
+        "cy": 70,
+        "w": 180,
+        "h": 140,
+        "t": 6,
+        "flip": false,
+        "nx": 0,
+        "ny": 0,
+        "hole": 13,
+        "margin": 25,
+        "mode": "add"
+       }
+      },
+      {
+       "id": "tisr02o",
+       "name": "Svarová housenka 1",
+       "type": "ext",
+       "ext": "weld.bead",
+       "data": {
+        "edges": [
+         827
+        ],
+        "edgeAt": [],
+        "a": 2,
+        "measure": "a",
+        "intermittent": true,
+        "segLen": 20,
+        "pitch": 40,
+        "both": false,
+        "allAround": true,
+        "separate": true,
+        "field": false,
+        "process": "135",
+        "edgeLens": [],
+        "edgesSigs": {
+         "827": {
+          "t": "LINE",
+          "c": [
+           90,
+           16,
+           60
+          ],
+          "s": 148,
+          "n": 1164
+         }
+        }
+       }
+      },
+      {
+       "id": "s77k3jf",
+       "name": "Díra 1",
+       "type": "hole",
+       "position": [
+        30,
+        27,
+        66
+       ],
+       "axis": "Z",
+       "flip": false,
+       "diameter": 3.3,
+       "depth": 0,
+       "cbDiameter": 0,
+       "cbDepth": 0,
+       "kind": "tapped",
+       "thread": "M4",
+       "threadDepth": 0
+      },
+      {
+       "id": "jw9lb65",
+       "name": "Pole 1",
+       "type": "pattern",
+       "featureId": "s77k3jf",
+       "kind": "linear",
+       "count": 2,
+       "angle": 360,
+       "axis": "Z",
+       "center": [
+        0,
+        0,
+        0
+       ],
+       "skip": [],
+       "spacing": 120,
+       "direction": [
+        1,
+        0,
+        0
+       ],
+       "count2": 2,
+       "spacing2": 86,
+       "direction2": [
+        0,
+        1,
+        0
+       ]
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     -90,
+     -70,
+     -74
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Díly",
+   "color": "#b9c2cc"
+  },
+  {
+   "id": "xrq3jf8",
+   "name": "MN-QA-07 POUZDRO GUI",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-07 POUZDRO GUI",
+     "material": "pom",
+     "features": [
+      {
+       "id": "co80241",
+       "name": "Trubka 1",
+       "type": "tube",
+       "outer": 30,
+       "inner": 20.04,
+       "height": 5,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "X",
+       "mode": "new"
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     -60,
+     0,
+     30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Díly",
+   "color": "#b9c2cc"
+  },
+  {
+   "id": "8i0wzf6",
+   "name": "MN-QA-07 POUZDRO GUI (zrcadlo)",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "MN-QA-07 POUZDRO GUI",
+     "material": "pom",
+     "features": [
+      {
+       "id": "co80241",
+       "name": "Trubka 1",
+       "type": "tube",
+       "outer": 30,
+       "inner": 20.04,
+       "height": 5,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "X",
+       "mode": "new"
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     55,
+     0,
+     30
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Díly",
+   "color": "#b9c2cc",
+   "fixed": false
+  },
+  {
+   "id": "1mhdhxx",
+   "name": "Šroub M4×8 ISO 4762",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Šroub M4×8 ISO 4762",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "9f2rqpt",
+       "name": "Hlava",
+       "type": "cylinder",
+       "radius": 3.5,
+       "height": 4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "Z",
+       "mode": "new"
+      },
+      {
+       "id": "8r9fjdb",
+       "name": "Vnitřní šestihran – profil",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 2
+       },
+       "entities": [
+        {
+         "id": "0aclkub",
+         "type": "polygon",
+         "cx": 0,
+         "cy": 0,
+         "r": 1.7320508075688774,
+         "sides": 6,
+         "angle": 0
+        }
+       ]
+      },
+      {
+       "id": "hhb53tj",
+       "name": "Vnitřní šestihran",
+       "type": "extrude",
+       "sketchId": "8r9fjdb",
+       "distance": 2,
+       "symmetric": false,
+       "reverse": false,
+       "mode": "cut"
+      },
+      {
+       "id": "ntl915j",
+       "name": "Sražení",
+       "type": "chamfer",
+       "distance": 0.32,
+       "edges": "all"
+      },
+      {
+       "id": "t4d149d",
+       "name": "Dřík",
+       "type": "cylinder",
+       "radius": 2,
+       "height": 7.68,
+       "position": [
+        0,
+        0,
+        -7.68
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "f9zrm02",
+       "name": "Sražení konce",
+       "type": "cone",
+       "radius1": 1.68,
+       "radius2": 2,
+       "height": 0.32,
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "3rpoax8",
+       "name": "Závit M4",
+       "type": "thread",
+       "designation": "M4",
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "length": 8,
+       "modeled": false
+      }
+     ],
+     "kind": "part",
+     "props": {
+      "number": "ISO 4762 – M4×8 – 8.8"
+     },
+     "color": "#3a3f45",
+     "supply": {
+      "kind": "standard"
+     }
+    }
+   },
+   "placement": {
+    "position": [
+     -60,
+     -43,
+     -4.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Spojovací materiál",
+   "number": "ISO 4762 – M4×8 – 8.8",
+   "color": "#3a3f45"
+  },
+  {
+   "id": "8vuh2ke",
+   "name": "Šroub M4×8 ISO 4762 (3)",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Šroub M4×8 ISO 4762",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "9f2rqpt",
+       "name": "Hlava",
+       "type": "cylinder",
+       "radius": 3.5,
+       "height": 4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "Z",
+       "mode": "new"
+      },
+      {
+       "id": "8r9fjdb",
+       "name": "Vnitřní šestihran – profil",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 2
+       },
+       "entities": [
+        {
+         "id": "0aclkub",
+         "type": "polygon",
+         "cx": 0,
+         "cy": 0,
+         "r": 1.7320508075688774,
+         "sides": 6,
+         "angle": 0
+        }
+       ]
+      },
+      {
+       "id": "hhb53tj",
+       "name": "Vnitřní šestihran",
+       "type": "extrude",
+       "sketchId": "8r9fjdb",
+       "distance": 2,
+       "symmetric": false,
+       "reverse": false,
+       "mode": "cut"
+      },
+      {
+       "id": "ntl915j",
+       "name": "Sražení",
+       "type": "chamfer",
+       "distance": 0.32,
+       "edges": "all"
+      },
+      {
+       "id": "t4d149d",
+       "name": "Dřík",
+       "type": "cylinder",
+       "radius": 2,
+       "height": 7.68,
+       "position": [
+        0,
+        0,
+        -7.68
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "f9zrm02",
+       "name": "Sražení konce",
+       "type": "cone",
+       "radius1": 1.68,
+       "radius2": 2,
+       "height": 0.32,
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "3rpoax8",
+       "name": "Závit M4",
+       "type": "thread",
+       "designation": "M4",
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "length": 8,
+       "modeled": false
+      }
+     ],
+     "kind": "part",
+     "props": {
+      "number": "ISO 4762 – M4×8 – 8.8"
+     },
+     "color": "#3a3f45",
+     "supply": {
+      "kind": "standard"
+     }
+    }
+   },
+   "placement": {
+    "position": [
+     -60,
+     43,
+     -4.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Spojovací materiál",
+   "number": "ISO 4762 – M4×8 – 8.8",
+   "color": "#3a3f45",
+   "fixed": false
+  },
+  {
+   "id": "hlwsgay",
+   "name": "Šroub M4×8 ISO 4762 (2)",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Šroub M4×8 ISO 4762",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "9f2rqpt",
+       "name": "Hlava",
+       "type": "cylinder",
+       "radius": 3.5,
+       "height": 4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "Z",
+       "mode": "new"
+      },
+      {
+       "id": "8r9fjdb",
+       "name": "Vnitřní šestihran – profil",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 2
+       },
+       "entities": [
+        {
+         "id": "0aclkub",
+         "type": "polygon",
+         "cx": 0,
+         "cy": 0,
+         "r": 1.7320508075688774,
+         "sides": 6,
+         "angle": 0
+        }
+       ]
+      },
+      {
+       "id": "hhb53tj",
+       "name": "Vnitřní šestihran",
+       "type": "extrude",
+       "sketchId": "8r9fjdb",
+       "distance": 2,
+       "symmetric": false,
+       "reverse": false,
+       "mode": "cut"
+      },
+      {
+       "id": "ntl915j",
+       "name": "Sražení",
+       "type": "chamfer",
+       "distance": 0.32,
+       "edges": "all"
+      },
+      {
+       "id": "t4d149d",
+       "name": "Dřík",
+       "type": "cylinder",
+       "radius": 2,
+       "height": 7.68,
+       "position": [
+        0,
+        0,
+        -7.68
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "f9zrm02",
+       "name": "Sražení konce",
+       "type": "cone",
+       "radius1": 1.68,
+       "radius2": 2,
+       "height": 0.32,
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "3rpoax8",
+       "name": "Závit M4",
+       "type": "thread",
+       "designation": "M4",
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "length": 8,
+       "modeled": false
+      }
+     ],
+     "kind": "part",
+     "props": {
+      "number": "ISO 4762 – M4×8 – 8.8"
+     },
+     "color": "#3a3f45",
+     "supply": {
+      "kind": "standard"
+     }
+    }
+   },
+   "placement": {
+    "position": [
+     60,
+     -43,
+     -4.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Spojovací materiál",
+   "number": "ISO 4762 – M4×8 – 8.8",
+   "color": "#3a3f45",
+   "fixed": false
+  },
+  {
+   "id": "ig9l40y",
+   "name": "Šroub M4×8 ISO 4762 (2) (2)",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Šroub M4×8 ISO 4762",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "9f2rqpt",
+       "name": "Hlava",
+       "type": "cylinder",
+       "radius": 3.5,
+       "height": 4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "axis": "Z",
+       "mode": "new"
+      },
+      {
+       "id": "8r9fjdb",
+       "name": "Vnitřní šestihran – profil",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 2
+       },
+       "entities": [
+        {
+         "id": "0aclkub",
+         "type": "polygon",
+         "cx": 0,
+         "cy": 0,
+         "r": 1.7320508075688774,
+         "sides": 6,
+         "angle": 0
+        }
+       ]
+      },
+      {
+       "id": "hhb53tj",
+       "name": "Vnitřní šestihran",
+       "type": "extrude",
+       "sketchId": "8r9fjdb",
+       "distance": 2,
+       "symmetric": false,
+       "reverse": false,
+       "mode": "cut"
+      },
+      {
+       "id": "ntl915j",
+       "name": "Sražení",
+       "type": "chamfer",
+       "distance": 0.32,
+       "edges": "all"
+      },
+      {
+       "id": "t4d149d",
+       "name": "Dřík",
+       "type": "cylinder",
+       "radius": 2,
+       "height": 7.68,
+       "position": [
+        0,
+        0,
+        -7.68
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "f9zrm02",
+       "name": "Sražení konce",
+       "type": "cone",
+       "radius1": 1.68,
+       "radius2": 2,
+       "height": 0.32,
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "mode": "add"
+      },
+      {
+       "id": "3rpoax8",
+       "name": "Závit M4",
+       "type": "thread",
+       "designation": "M4",
+       "position": [
+        0,
+        0,
+        -8
+       ],
+       "axis": "Z",
+       "length": 8,
+       "modeled": false
+      }
+     ],
+     "kind": "part",
+     "props": {
+      "number": "ISO 4762 – M4×8 – 8.8"
+     },
+     "color": "#3a3f45",
+     "supply": {
+      "kind": "standard"
+     }
+    }
+   },
+   "placement": {
+    "position": [
+     60,
+     43,
+     -4.4
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Spojovací materiál",
+   "number": "ISO 4762 – M4×8 – 8.8",
+   "color": "#3a3f45",
+   "fixed": false
+  },
+  {
+   "id": "kklg5em",
+   "name": "Pero A 8×7×28",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Pero A 8×7×28",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "w6vbi4a",
+       "name": "Pero – profil",
+       "type": "sketch",
+       "plane": {
+        "kind": "base",
+        "name": "XY",
+        "offset": 0
+       },
+       "entities": [
+        {
+         "id": "evyc0wm",
+         "type": "slot",
+         "cx": 0,
+         "cy": 0,
+         "length": 28,
+         "width": 8,
+         "angle": 0
+        }
+       ]
+      },
+      {
+       "id": "g6261zb",
+       "name": "Pero",
+       "type": "extrude",
+       "sketchId": "w6vbi4a",
+       "distance": 7,
+       "symmetric": false,
+       "reverse": false,
+       "mode": "new"
+      },
+      {
+       "id": "sxxvatd",
+       "name": "Sražení",
+       "type": "chamfer",
+       "distance": 0.4,
+       "edges": "all"
+      }
+     ],
+     "kind": "part",
+     "props": {
+      "number": "DIN 6885 – A 8×7×28"
+     },
+     "color": "#aeb6bf",
+     "supply": {
+      "kind": "standard"
+     }
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     38
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Kolíky a pera",
+   "number": "DIN 6885 – A 8×7×28",
+   "color": "#aeb6bf"
+  }
+ ],
+ "mates": [
+  {
+   "id": "wa2ypug",
+   "type": "concentric",
+   "a": {
+    "compId": "11b8uqj",
+    "face": 3
+   },
+   "b": {
+    "compId": "7jrmpmf",
+    "face": 40
+   }
+  }
+ ],
+ "motion": {
+  "motors": [
+   {
+    "id": "iqrahr2",
+    "kind": "rotary",
+    "mate": "wa2ypug",
+    "from": 0,
+    "to": 90
+   }
+  ],
+  "duration": 2,
+  "steps": 4,
+  "collisions": true,
+  "mode": "kinematic"
+ },
+ "outputs": [
+  {
+   "id": "1mxlpks",
+   "what": "model",
+   "format": "step",
+   "file": "MN-QA_KOMPLEXNI_AGREGAT_GUI.step",
+   "modelRev": "r·3a3993",
+   "sig": "15qchcgcqxt3u",
+   "at": "2026-11-28T10:29:25.435Z",
+   "job": {
+    "id": "r2",
+    "state": "done",
+    "ms": 4111,
+    "phases": [
+     {
+      "phase": "convert",
+      "ms": 730
+     },
+     {
+      "phase": "verify",
+      "ms": 3354
+     },
+     {
+      "phase": "write",
+      "ms": 26
+     }
+    ],
+    "check": {
+     "ok": true,
+     "text": "kontrola STEP: soubor znovu načten jádrem – těles: 27, objem 702 072 mm³ (rozdíl 0,0000 %), obálka 180,00 × 140,00 × 138,00 mm (odchylka 0,0000 mm) → odpovídá modelu; platnost souboru jen rychlou kontrolou – přesná neproběhla (1240 ploch > 400)"
+    }
+   }
+  },
+  {
+   "id": "1hbn3i2",
+   "what": "drawing",
+   "format": "pdf",
+   "file": "MN-QA_KOMPLEXNI_AGREGAT_GUI_vykres.pdf",
+   "modelRev": "r·3a3993",
+   "sig": "15qchcgcqxt3u",
+   "data": "zwmjud17ge133",
+   "at": "2026-11-28T10:33:22.906Z",
+   "sheets": [
+    "a00i9ne"
+   ],
+   "rev": "P1"
+  },
+  {
+   "id": "1ablaq3",
+   "what": "drawing",
+   "format": "dxf",
+   "file": "MN-QA_KOMPLEXNI_AGREGAT_GUI_vykres.dxf",
+   "modelRev": "r·3a3993",
+   "sig": "15qchcgcqxt3u",
+   "data": "zwmjud17ge133",
+   "at": "2026-11-28T10:33:23.285Z",
+   "sheets": [
+    "a00i9ne"
+   ],
+   "rev": "P1"
+  },
+  {
+   "id": "b8toxn",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "MN-QA_KOMPLEXNI_AGREGAT_GUI_vykres.dwg",
+   "modelRev": "r·3a3993",
+   "sig": "15qchcgcqxt3u",
+   "data": "zwmjud17ge133",
+   "at": "2026-11-28T10:33:32.889Z",
+   "sheets": [
+    "a00i9ne"
+   ],
+   "rev": "P1"
+  }
+ ],
+ "drawings": [
+  {
+   "id": "a00i9ne",
+   "name": "List 1",
+   "options": {
+    "sheet": "A1",
+    "orientation": "landscape",
+    "scale": 1,
+    "projection": "E",
+    "views": {
+     "front": true,
+     "top": true,
+     "left": false,
+     "right": true,
+     "back": false,
+     "bottom": false,
+     "iso": true
+    },
+    "hidden": false,
+    "section": {
+     "plane": "XZ",
+     "offset": 0,
+     "normal": true
+    },
+    "centerLines": true,
+    "dimensions": "smart",
+    "balloons": true,
+    "holeTable": false,
+    "details": [],
+    "rotation": 0,
+    "models": []
+   },
+   "meta": {
+    "name": "MN-QA KOMPLEXNI AGREGAT GUI",
+    "number": "MN-QA-00",
+    "author": "GUI test",
+    "revision": "P1",
+    "date": "28. 11. 2026",
+    "tolerance": "",
+    "company": "Mnástrojárna s.r.o.",
+    "note": "TESTOVACI SESTAVA. NENI UVOLNENO K VYROBE. Vady a chybejici vazby viz QA report.",
+    "noteBy": "user"
+   },
+   "annotations": []
+  }
+ ],
+ "props": {
+  "number": "MN-QA-00",
+  "author": "GUI test",
+  "revision": "P1"
+ },
+ "modelRev": "r·3a3993"
+}

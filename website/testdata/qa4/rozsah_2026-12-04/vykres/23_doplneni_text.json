@@ -1,0 +1,445 @@
+{
+ "v": 1,
+ "ok": false,
+ "strict": false,
+ "ms": 176,
+ "lang": "cs",
+ "counts": {
+  "lines": 4,
+  "ops": 4,
+  "ok": 0,
+  "notes": 15,
+  "warnings": 6,
+  "errors": 14
+ },
+ "entries": [
+  {
+   "line": 1,
+   "level": "measure",
+   "code": "drawing",
+   "text": "sheet=1/1 format=A4 orient=portrait scale=auto",
+   "doc": "Příruba DN50",
+   "detail": "Výkres „List 1“: list A4 na výšku · měřítko 1:5 · pohledy: horní, pravý · kóty: bez automatických kót\nListy (1): 1 „List 1“ A4 (aktivní)\nKóty a popisy (3, z toho vygenerovaných 0):\n  horní: 165 * · 165 *\n  pravý: 46,5 *\n  (* = vlastní kóta uživatele)\nId (výkres upravit / smazat / značka na <id>): a1 165 (horní) · a2 165 (horní) · a3 46,5 (pravý)\nDuplicity: žádné\nKontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0\nTabulka děr (pohled horní, 5): A1 Ø18 [82,5; 145] · A2 Ø18 [20; 82,5] · A3 Ø18 [145; 82,5] · A4 Ø18 [82,5; 20] · B1 Ø61 [82,5; 82,5]\nFunkční rozměry: 30 · kontrola tolerancí: bez tolerance 1 z 1 funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)\nU razítka: nepředepsané tolerance — · hrany — · poznámka —\nRazítko: název Příruba DN50 · číslo — · kreslil — · revize — · datum 4. 12. 2026 · materiál Ocel\nRevize: žádné\nŠablona razítka: ISO 7200 (výchozí) 180×38 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)\nDalší pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole=\"…\")\nÚdaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané — · drsnost —\nNepředepsané tolerance: nezadané – export výkresu dílu je ohlásí; zadejte výkres nepředepsané ISO 2768-mK nebo výkres nepředepsané desetinná\nRazítko bez zkracování textu: všechna pole v nominální velikosti\nPoznámky nad razítkem: 0/5 řádků · místní popisy 0/8\nVydání: nevydáno · list z modelu r·ae3050 (vydat: výkres vydat A)\nPřekryvy na listu: 4 (text × geometrie 4) – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)\nSouřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 210 × 297):\n  horní (x = X, y = Y): x −82,5…82,5, y −82,5…82,5 mm · 1:5 · na listu x 122…155, y 154,7…187,7\n  pravý (x = Y, y = Z): x −82,5…82,5, y 0…48 mm · 1:5 · na listu x 65…98, y 211,7…221,3",
+   "id": "L1.drawing"
+  },
+  {
+   "line": 1,
+   "level": "warn",
+   "code": "drawing.dims-incomplete",
+   "text": "list List 1: kóty neúplné – chybí 7 (velikosti 3/10, polohy 4/4): 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); a dalších 1",
+   "doc": "Příruba DN50",
+   "data": {
+    "size": {
+     "ok": 3,
+     "total": 10
+    },
+    "pos": {
+     "ok": 4,
+     "total": 4
+    },
+    "missing": [
+     "overall:2",
+     "v:0:dia:165",
+     "v:1:dia:61",
+     "v:2:lin:18",
+     "v:3:dia:88",
+     "v:4:lin:30",
+     "v:5:lin:1.5"
+    ],
+    "sheetName": "List 1"
+   },
+   "id": "L1.drawing.dims-incomplete"
+  },
+  {
+   "line": 1,
+   "level": "warn",
+   "code": "drawing.overlap",
+   "text": "překryv na listu List 1: 4 překryvů – text × geometrie 4; např. „A1“; „A2“; „A3“ – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)",
+   "doc": "Příruba DN50",
+   "data": {
+    "total": 4,
+    "byKind": {
+     "text-geometry": 4
+    },
+    "crossings": 0,
+    "sheetName": "List 1"
+   },
+   "id": "L1.drawing.overlap"
+  },
+  {
+   "line": 2,
+   "level": "measure",
+   "code": "drawing",
+   "text": "sheet=1/1 format=A4 orient=portrait scale=auto",
+   "doc": "Příruba DN50",
+   "detail": "Kontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0\nVelikosti:",
+   "id": "L2.drawing"
+  },
+  {
+   "line": 2,
+   "level": "note",
+   "code": "msg.note",
+   "text": "1. 165 (délka X) (celkové rozměry)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.note"
+  },
+  {
+   "line": 2,
+   "level": "note",
+   "code": "msg.note",
+   "text": "2. 165 (šířka Y) (celkové rozměry)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.note#2"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "msg.error",
+   "text": "3. 48 (výška Z) (celkové rozměry)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.error"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "msg.error",
+   "text": "4. Ø165 (Skica 1)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.error#2"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "msg.error",
+   "text": "5. Ø61 (Skica 1)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.error#3"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "msg.error",
+   "text": "6. 18 (výška vysunutí) (Vysunutí 1)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.error#4"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "msg.error",
+   "text": "7. Ø88 (Náboj)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.error#5"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "msg.error",
+   "text": "8. 30 (výška) (Náboj)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.error#6"
+  },
+  {
+   "line": 2,
+   "level": "error",
+   "code": "msg.error",
+   "text": "9. 1,5×45° (sražení) (Sražení 1)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.error#7"
+  },
+  {
+   "line": 2,
+   "level": "note",
+   "code": "msg.note",
+   "text": "14. 4× Ø18 skrz (Díra 1)",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.note#3"
+  },
+  {
+   "line": 2,
+   "level": "measure",
+   "code": "drawing",
+   "text": "lines=1\nPolohy:",
+   "doc": "Příruba DN50",
+   "id": "L2.drawing#2"
+  },
+  {
+   "line": 2,
+   "level": "note",
+   "code": "msg.note",
+   "text": "10. poloha Vysunutí 1 Ø61 – X 0 – tabulka děr",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.note#4"
+  },
+  {
+   "line": 2,
+   "level": "note",
+   "code": "msg.note",
+   "text": "11. poloha Vysunutí 1 Ø61 – Y 0 – tabulka děr",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.note#5"
+  },
+  {
+   "line": 2,
+   "level": "note",
+   "code": "msg.note",
+   "text": "12. poloha Díra 1 – X 62,5 – tabulka děr",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.note#6"
+  },
+  {
+   "line": 2,
+   "level": "note",
+   "code": "msg.note",
+   "text": "13. poloha Díra 1 – Y 0 – tabulka děr",
+   "doc": "Příruba DN50",
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.msg.note#7"
+  },
+  {
+   "line": 2,
+   "level": "measure",
+   "code": "drawing",
+   "text": "lines=1\nKontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.",
+   "doc": "Příruba DN50",
+   "id": "L2.drawing#3"
+  },
+  {
+   "line": 2,
+   "level": "warn",
+   "code": "drawing.dims-incomplete",
+   "text": "list List 1: kóty neúplné – chybí 7 (velikosti 3/10, polohy 4/4): 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); a dalších 1",
+   "doc": "Příruba DN50",
+   "data": {
+    "size": {
+     "ok": 3,
+     "total": 10
+    },
+    "pos": {
+     "ok": 4,
+     "total": 4
+    },
+    "missing": [
+     "overall:2",
+     "v:0:dia:165",
+     "v:1:dia:61",
+     "v:2:lin:18",
+     "v:3:dia:88",
+     "v:4:lin:30",
+     "v:5:lin:1.5"
+    ]
+   },
+   "lines": [
+    2,
+    4
+   ],
+   "count": 2,
+   "id": "L2.drawing.dims-incomplete"
+  },
+  {
+   "line": 3,
+   "level": "note",
+   "code": "op.accepted",
+   "text": "doplněno kót: 1 – a4 46,5 (48 (výška Z)) – výsledek po vyhodnocení listu níže",
+   "doc": "Příruba DN50",
+   "id": "L3.op.accepted"
+  },
+  {
+   "line": 3,
+   "level": "measure",
+   "code": "drawing",
+   "text": "sheet=1/1 format=A4 orient=portrait scale=auto",
+   "doc": "Příruba DN50",
+   "detail": "Kontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0",
+   "id": "L3.drawing"
+  },
+  {
+   "line": 3,
+   "level": "warn",
+   "code": "drawing.warning",
+   "text": "list List 1: nejde doplnit automaticky: Ø165; Ø61; 18 (výška vysunutí); Ø88; 30 (výška); 1,5×45° (sražení) – zadejte kótu sami (výkres kóta …)",
+   "doc": "Příruba DN50",
+   "id": "L3.drawing.warning"
+  },
+  {
+   "line": 4,
+   "level": "measure",
+   "code": "drawing",
+   "text": "sheet=1/1 format=A4 orient=portrait scale=auto",
+   "doc": "Příruba DN50",
+   "detail": "Kontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0\nVelikosti:",
+   "id": "L4.drawing"
+  },
+  {
+   "line": 4,
+   "level": "measure",
+   "code": "drawing",
+   "text": "lines=1\nPolohy:",
+   "doc": "Příruba DN50",
+   "id": "L4.drawing#2"
+  },
+  {
+   "line": 4,
+   "level": "measure",
+   "code": "drawing",
+   "text": "lines=1\nKontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.",
+   "doc": "Příruba DN50",
+   "id": "L4.drawing#3"
+  },
+  {
+   "line": 4,
+   "level": "warn",
+   "code": "drawing.overlap",
+   "text": "překryv na listu List 1: 5 překryvů – text × text 1, text × geometrie 4; např. „A1“; „A2“; „A3“ – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)",
+   "doc": "Příruba DN50",
+   "data": {
+    "lines": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "id": "L4.drawing.overlap"
+  }
+ ],
+ "docs": [
+  {
+   "ref": "Příruba DN50",
+   "name": "Příruba DN50",
+   "kind": "part",
+   "sheets": 1,
+   "rev": "r·ae3050",
+   "overlaps": 5,
+   "features": {
+    "ok": 6,
+    "warn": 0,
+    "error": 0
+   },
+   "volume_mm3": 406620.2641449439,
+   "bbox": [
+    [
+     -82.5,
+     -82.5,
+     0
+    ],
+    [
+     82.5,
+     82.5,
+     48
+    ]
+   ],
+   "solids": 1,
+   "valid": true,
+   "validCheck": "fast",
+   "density": 7.85,
+   "mass_kg": 3.1919690735378095,
+   "main": true
+  }
+ ],
+ "files": [],
+ "timing": [
+  {
+   "line": 1,
+   "op": "drawingCmd",
+   "ms": 82
+  },
+  {
+   "line": 3,
+   "op": "drawingCmd",
+   "ms": 13
+  },
+  {
+   "line": 4,
+   "op": "drawingCmd",
+   "ms": 12
+  },
+  {
+   "line": 2,
+   "op": "drawingCmd",
+   "ms": 8
+  }
+ ],
+ "peakMB": 0,
+ "protocol": "MNCAD/1 FAIL lines=4 ops=4 err=14 warn=6 note=15 t=0.2\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 3. 48 (výška Z) (celkové rozměry)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 4. Ø165 (Skica 1)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 5. Ø61 (Skica 1)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 6. 18 (výška vysunutí) (Vysunutí 1)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 7. Ø88 (Náboj)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 8. 30 (výška) (Náboj)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 9. 1,5×45° (sražení) (Sražení 1)\n⚠ L1 drawing.dims-incomplete \"Příruba DN50\": list List 1: kóty neúplné – chybí 7 (velikosti 3/10, polohy 4/4): 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí …\n⚠ L1 drawing.overlap \"Příruba DN50\": překryv na listu List 1: 4 překryvů – text × geometrie 4; např. „A1“; „A2“; „A3“ – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)\n⚠ L2,L4 ×2 drawing.dims-incomplete \"Příruba DN50\": list List 1: kóty neúplné – chybí 7 (velikosti 3/10, polohy 4/4): 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí …\n⚠ L3 drawing.warning \"Příruba DN50\": list List 1: nejde doplnit automaticky: Ø165; Ø61; 18 (výška vysunutí); Ø88; 30 (výška); 1,5×45° (sražení) – zadejte kótu sami (výkres kóta …)\n⚠ L4 drawing.overlap \"Příruba DN50\": překryv na listu List 1: 5 překryvů – text × text 1, text × geometrie 4; např. „A1“; „A2“; „A3“ – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | …\n= L1 drawing \"Příruba DN50\" sheet=1/1 format=A4 orient=portrait scale=auto\n= L2 drawing \"Příruba DN50\" sheet=1/1 format=A4 orient=portrait scale=auto\nD \"Příruba DN50\" part feat=6/0/0 V=406.62cm3 m=3.192kg bbox=165x165x48 sheets=1 solids=1 valid=1 rev=r·ae3050 overlaps=5\n… 6 entries 616B in protocol-full.txt\nΣ docs=1 V=406.62cm3 m=3.192kg files=0 t=0.2 run=r1",
+ "run": {
+  "id": "r1",
+  "inputRev": "pj1kp84@r·ae3050",
+  "state": "done"
+ },
+ "overflow": {
+  "entries": 6,
+  "bytes": 616,
+  "file": "protocol-full.txt"
+ },
+ "full": "MNCAD/1 FAIL lines=4 ops=4 err=14 warn=6 note=15 t=0.2\n= L1 drawing \"Příruba DN50\" sheet=1/1 format=A4 orient=portrait scale=auto\n  Výkres „List 1“: list A4 na výšku · měřítko 1:5 · pohledy: horní, pravý · kóty: bez automatických kót\n  Listy (1): 1 „List 1“ A4 (aktivní)\n  Kóty a popisy (3, z toho vygenerovaných 0):\n  horní: 165 * · 165 *\n  pravý: 46,5 *\n  (* = vlastní kóta uživatele)\n  Id (výkres upravit / smazat / značka na <id>): a1 165 (horní) · a2 165 (horní) · a3 46,5 (pravý)\n  Duplicity: žádné\n  Kontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0\n  Tabulka děr (pohled horní, 5): A1 Ø18 [82,5; 145] · A2 Ø18 [20; 82,5] · A3 Ø18 [145; 82,5] · A4 Ø18 [82,5; 20] · B1 Ø61 [82,5; 82,5]\n  Funkční rozměry: 30 · kontrola tolerancí: bez tolerance 1 z 1 funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)\n  U razítka: nepředepsané tolerance — · hrany — · poznámka —\n  Razítko: název Příruba DN50 · číslo — · kreslil — · revize — · datum 4. 12. 2026 · materiál Ocel\n  Revize: žádné\n  Šablona razítka: ISO 7200 (výchozí) 180×38 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)\n  Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole=\"…\")\n  Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané — · drsnost —\n  Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí; zadejte výkres nepředepsané ISO 2768-mK nebo výkres nepředepsané desetinná\n  Razítko bez zkracování textu: všechna pole v nominální velikosti\n  Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8\n  Vydání: nevydáno · list z modelu r·ae3050 (vydat: výkres vydat A)\n  Překryvy na listu: 4 (text × geometrie 4) – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)\n  Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 210 × 297):\n  horní (x = X, y = Y): x −82,5…82,5, y −82,5…82,5 mm · 1:5 · na listu x 122…155, y 154,7…187,7\n  pravý (x = Y, y = Z): x −82,5…82,5, y 0…48 mm · 1:5 · na listu x 65…98, y 211,7…221,3\n⚠ L1 drawing.dims-incomplete \"Příruba DN50\": list List 1: kóty neúplné – chybí 7 (velikosti 3/10, polohy 4/4): 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); a dalších 1\n⚠ L1 drawing.overlap \"Příruba DN50\": překryv na listu List 1: 4 překryvů – text × geometrie 4; např. „A1“; „A2“; „A3“ – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)\n= L2 drawing \"Příruba DN50\" sheet=1/1 format=A4 orient=portrait scale=auto\n  Kontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0\n  Velikosti:\nℹ L2,L4 ×2 msg.note \"Příruba DN50\": 1. 165 (délka X) (celkové rozměry)\nℹ L2,L4 ×2 msg.note \"Příruba DN50\": 2. 165 (šířka Y) (celkové rozměry)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 3. 48 (výška Z) (celkové rozměry)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 4. Ø165 (Skica 1)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 5. Ø61 (Skica 1)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 6. 18 (výška vysunutí) (Vysunutí 1)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 7. Ø88 (Náboj)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 8. 30 (výška) (Náboj)\n✗ L2,L4 ×2 msg.error \"Příruba DN50\": 9. 1,5×45° (sražení) (Sražení 1)\nℹ L2,L4 ×2 msg.note \"Příruba DN50\": 14. 4× Ø18 skrz (Díra 1)\n= L2 drawing \"Příruba DN50\" lines=1\n  Polohy:\nℹ L2,L4 ×2 msg.note \"Příruba DN50\": 10. poloha Vysunutí 1 Ø61 – X 0 – tabulka děr\nℹ L2,L4 ×2 msg.note \"Příruba DN50\": 11. poloha Vysunutí 1 Ø61 – Y 0 – tabulka děr\nℹ L2,L4 ×2 msg.note \"Příruba DN50\": 12. poloha Díra 1 – X 62,5 – tabulka děr\nℹ L2,L4 ×2 msg.note \"Příruba DN50\": 13. poloha Díra 1 – Y 0 – tabulka děr\n= L2 drawing \"Příruba DN50\" lines=1\n  Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.\n⚠ L2,L4 ×2 drawing.dims-incomplete \"Příruba DN50\": list List 1: kóty neúplné – chybí 7 (velikosti 3/10, polohy 4/4): 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); a dalších 1\nℹ L3 op.accepted \"Příruba DN50\": doplněno kót: 1 – a4 46,5 (48 (výška Z)) – výsledek po vyhodnocení listu níže\n= L3 drawing \"Příruba DN50\" sheet=1/1 format=A4 orient=portrait scale=auto\n  Kontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0\n⚠ L3 drawing.warning \"Příruba DN50\": list List 1: nejde doplnit automaticky: Ø165; Ø61; 18 (výška vysunutí); Ø88; 30 (výška); 1,5×45° (sražení) – zadejte kótu sami (výkres kóta …)\n= L4 drawing \"Příruba DN50\" sheet=1/1 format=A4 orient=portrait scale=auto\n  Kontrola kót: velikosti 3/10 · polohy 4/4 – chybí: 48 (výška Z) (celkové rozměry); Ø165 (Skica 1); Ø61 (Skica 1); 18 (výška vysunutí) (Vysunutí 1); Ø88 (Náboj); 30 (výška) (Náboj); 1,5×45° (sražení) (Sražení 1) · funkční prvky: tolerance 0/0\n  Velikosti:\n= L4 drawing \"Příruba DN50\" lines=1\n  Polohy:\n= L4 drawing \"Příruba DN50\" lines=1\n  Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.\n⚠ L4 drawing.overlap \"Příruba DN50\": překryv na listu List 1: 5 překryvů – text × text 1, text × geometrie 4; např. „A1“; „A2“; „A3“ – posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)\nD \"Příruba DN50\" part feat=6/0/0 V=406.62cm3 m=3.192kg bbox=165x165x48 sheets=1 solids=1 valid=1 rev=r·ae3050 overlaps=5\nΣ docs=1 V=406.62cm3 m=3.192kg files=0 t=0.2 run=r1"
+}

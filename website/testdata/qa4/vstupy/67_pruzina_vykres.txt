@@ -1,0 +1,5 @@
+záložka "TX4_Tlacna"
+výkres A3 pohledy přední,horní pružiny plně
+výkres pružiny zjednodušeně
+výkres stav
+výkres export svg list 1 TX4Pruziny base64

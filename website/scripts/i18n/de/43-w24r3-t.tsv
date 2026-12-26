@@ -1,0 +1,51 @@
+# vlna 24 kolo 3, stopa t – tolerance, hlavička, uložení, závity (R9–R11, C5, C8, K6)
+ · značka drsnosti {0} na listu obecnou drsnost nenahrazuje – obecná drsnost patří do hlavičky (kreslí se „Ra … (√)“): výkres drsnost {1}	 · Rauheitssymbol {0} auf dem Blatt ersetzt die allgemeine Rauheit nicht – die allgemeine Rauheit gehört ins Schriftfeld (gezeichnet als „Ra … (√)“): zeichnung rauheit {1}
+„{0}“ není obecná geometrická tolerance (např. „ISO 2768-2 K“, „ISO 22081“)	„{0}“ ist keine allgemeine geometrische Toleranz (z. B. „ISO 2768-2 K“, „ISO 22081“)
+„{0}“ není tolerance kóty – zadejte uložení ISO 286 (H7, g6, H7/g6), souměrnou úchylku (±0,1), úchylky (+0,1/-0,05 nebo úchylky +0,1 -0,05), mezní rozměry (mezní 30,1 29,95) nebo „ne“ (volný rozměr podle hlavičky)	„{0}“ ist keine Maßtoleranz – geben Sie eine Passung nach ISO 286 (H7, g6, H7/g6), ein symmetrisches Abmaß (±0,1), Abmaße (+0,1/-0,05 oder abmaße +0,1 -0,05), Grenzmaße (grenzmaße 30,1 29,95) oder „nein“ (Freimaß nach Schriftfeld) an
+„{0}“ není toleranční třída závitu ISO 965 – např. 6H (vnitřní), 6g (vnější), 5H6H	„{0}“ ist keine Gewinde-Toleranzklasse nach ISO 965 – z. B. 6H (innen), 6g (außen), 5H6H
+{0} „{1}“ (místo výchozí „{2}“)	{0} „{1}“ (statt Standard „{2}“)
+{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}	{0} {1}: numerische Toleranz an einem Passdurchmesser (R10) – verwenden Sie eine bevorzugte Passung nach ISO 286, nächste {2} ({3}/{4}): zeichnung toleranz {0} {2}
+{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší díra {2} ({3}/{4}), hřídel {5} ({6}/{7}): výkres tolerance {0} {2}	{0} {1}: numerische Toleranz an einem Passdurchmesser (R10) – verwenden Sie eine bevorzugte Passung nach ISO 286, nächste Bohrung {2} ({3}/{4}), Welle {5} ({6}/{7}): zeichnung toleranz {0} {2}
+délky, úhly a geometrie – např. ISO 2768-mK, ISO 2768-m / ISO 22081	Längen, Winkel und Geometrie – z. B. ISO 2768-mK, ISO 2768-m / ISO 22081
+dolní	unteres
+funkční prvky z modelu bez tolerance (R9c): {0} – zadejte uložení / úchylky: výkres tolerance <kóta> H7	Funktionselemente aus dem Modell ohne Toleranz (R9c): {0} – Passung / Abmaße angeben: zeichnung toleranz <maß> H7
+hlavička bez {0} (R9) – doplňte: {1}	Schriftfeld ohne {0} (R9) – ergänzen: {1}
+jen Závit 60°: třída závitu na výkrese (M60×2-6H); prázdné = výchozí 6H vnitřní / 6g vnější	nur 60°-Gewinde: Gewindeklasse auf der Zeichnung (M60×2-6H); leer = Standard 6H innen / 6g außen
+Lícovaný průměr: použijte přednostní uložení {0} (nejbližší) – kliknutím	Passdurchmesser: bevorzugte Passung {0} verwenden (nächste) – klicken
+Mezní	Grenzmaße
+Nejmenší rozměr	Mindestmaß
+Největší rozměr	Höchstmaß
+Neznámé označení – M2 až M100, volitelně se stoupáním (M18×1,5).	Unbekannte Bezeichnung – M2 bis M100, optional mit Steigung (M18×1,5).
+Neznámé označení – zadejte M2 až M100, volitelně se stoupáním (M18×1,5).	Unbekannte Bezeichnung – M2 bis M100 eingeben, optional mit Steigung (M18×1,5).
+neznámý závit „{0}“ – M2 až M100, hrubé nebo jemné stoupání (M18×1,5)	unbekanntes Gewinde „{0}“ – M2 bis M100, Regel- oder Feingewinde (M18×1,5)
+obecná drsnost	allgemeine Rauheit
+Obecné geometrické tolerance	Allgemeine geometrische Toleranzen
+obecné geometrické tolerance (ISO 2768-2 H/K/L nebo ISO 22081)	allgemeine geometrische Toleranzen (ISO 2768-2 H/K/L oder ISO 22081)
+obecné tolerance délek a úhlů (ISO 2768-1)	Allgemeintoleranzen für Längen und Winkel (ISO 2768-1)
+Přednostní uložení – kliknutím použít	Bevorzugte Passungen – zum Anwenden klicken
+rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖	Lochabstand / -position mit Verbindungsfunktion nur mit Allgemeintoleranz (R9c): {0} – Positionstoleranz angeben (zeichnung toleranz aN ±0,05) oder Positionstoleranz ⌖
+Souměrná úchylka ±	Symmetrisches Abmaß ±
+stav hran (ISO 13715)	Kantenzustand (ISO 13715)
+Tol.	Tol.
+tolerance jen jako text kóty (R9b, R13) – na výkrese se nepočítá: {0}; zadejte ji jako údaj kóty: výkres tolerance {1} …	Toleranz nur als Maßtext (R9b, R13) – wird auf der Zeichnung nicht gezählt: {0}; als Maßangabe eingeben: zeichnung toleranz {1} …
+tolerance ke kótě podle číselné hodnoty modelu nebo id (Ø40 h6, 74,175 -0,005, M8 6H, a12 ±0,1); nepředepsané tolerance, obecné geometrické tolerance, hrany a obecná drsnost do buněk razítka (u dílu povinné – R9a: chybí-li u agenta, ✗ drawing.title-tolerances-missing a export se odmítne; nový list je má z Nastavení firmy); poznámka = jeden krátký heslovitý řádek (údaj razítka v ní se přesune do razítka, věta = ✗)	Toleranz an einem Maß nach Modellwert oder ID (Ø40 h6, 74,175 -0,005, M8 6H, a12 ±0,1); Allgemeintoleranzen, allgemeine geometrische Toleranzen, Kanten und allgemeine Rauheit in Schriftfeldzellen (beim Teil Pflicht – R9a: fehlen sie beim Agenten, ✗ drawing.title-tolerances-missing und der Export wird abgelehnt; ein neues Blatt übernimmt sie aus den Firmeneinstellungen); der Hinweis = eine kurze stichwortartige Zeile (Schriftfeldangaben darin wandern ins Schriftfeld, ein Satz = ✗)
+Tolerance kóty – {0}{1}	Maßtoleranz – {0}{1}
+Tolerance kóty – uložení ISO 286, ±, úchylky, mezní rozměry	Maßtoleranz – Passung ISO 286, ±, Abmaße, Grenzmaße
+tolerance se uloží strukturovaně (vlna 24, C8): uložení ISO 286 (H7, g6, H7/g6), souměrná ±, úchylky, mezní rozměry, „ne“ = volný rozměr podle hlavičky; u závitu toleranční třída ISO 965 (6H vnitřní, 6g vnější – R11); číselná ± na lícovaném Ø = ⚠ drawing.fit-nonstandard s nejbližším přednostním uložením (R10); kóta se najde číselnou hodnotou modelu (±0,000001; popisky mají až 3 desetinná místa), druhem (Ø40, M8) nebo id (a12 z výkres stav); pohled zúží výběr; desetinná tečka tolerance se na českém listu zapíše čárkou; tolerance na pomocné kótě „(50)“ udělá rozměr funkčním a pomocnou kótou se stane jiný článek (přeurčený řetěz: funkční rozměr bez tolerance; ruční náhradní kóta se odstraní)	die Toleranz wird strukturiert gespeichert (Welle 24, C8): Passung ISO 286 (H7, g6, H7/g6), symmetrisch ±, Abmaße, Grenzmaße, „nein“ = Freimaß nach Schriftfeld; beim Gewinde die Toleranzklasse ISO 965 (6H innen, 6g außen – R11); numerisches ± an einem Passdurchmesser = ⚠ drawing.fit-nonstandard mit der nächsten bevorzugten Passung (R10); das Maß wird über den Modellwert (±0,000001; Beschriftungen haben bis zu 3 Dezimalstellen), die Art (Ø40, M8) oder die ID (a12 aus zeichnung status) gefunden; eine Ansicht schränkt die Auswahl ein; der Dezimalpunkt der Toleranz wird auf einem tschechischen Blatt als Komma geschrieben; eine Toleranz an einem Hilfsmaß „(50)“ macht es funktional und ein anderes Glied wird zum Hilfsmaß (überbestimmte Kette: Funktionsmaß ohne Toleranz; ein manuelles Ersatzmaß wird entfernt)
+Toleranční třída (ISO 965)	Gewinde-Toleranzklasse (ISO 965)
+toleranční třída ISO 965 (výchozí 6H vnitřní / 6g vnější) – na výkrese za označením M18×1,5-6g	Toleranzklasse ISO 965 (Standard 6H innen / 6g außen) – auf der Zeichnung nach der Bezeichnung M18×1,5-6g
+toleranční třída závitu ISO 965 (výchozí 6H)	Gewinde-Toleranzklasse ISO 965 (Standard 6H)
+třída {0} je pro vnější závit (šroub) – vnitřní závit má velké písmeno, např. 6H	Klasse {0} gilt für Außengewinde (Schraube) – Innengewinde hat einen Großbuchstaben, z. B. 6H
+třída {0} je pro vnitřní závit (matice) – vnější závit má malé písmeno, např. 6g	Klasse {0} gilt für Innengewinde (Mutter) – Außengewinde hat einen Kleinbuchstaben, z. B. 6g
+třída 6g	Klasse 6g
+Úchylky	Abmaße
+Uložení	Passung
+uložení ISO 286 je definované do {0} mm – kóta {1} mm; zadejte úchylky nebo mezní rozměry	die Passung nach ISO 286 ist bis {0} mm definiert – Maß {1} mm; Abmaße oder Grenzmaße angeben
+vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M2 až M100) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).	Sondergewinde {0}: Nenndurchmesser {1} mm ist nicht in ISO 261 (M2 bis M100) – das Gewinde wird erstellt, ist aber nicht genormt (Werkzeug, Lehre und Gegenstück auf Bestellung).
+Volný rozměr	Freimaß
+výkres razítko název="…" číslo="…" kreslil="…" kontroloval="…" schválil="…" revize="…" datum="…" materiál="…" polotovar="…" počet="…" tepelné="…" tvrdost="58–60 HRC" povrch="…" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK|desetinná" geometrie="ISO 2768-2 K|ISO 22081" úhly="…" sražení="…" hrany="…" zákazník="…" projekt="…" firma="…" logo="soubor.png" šablona=iso7200|kompaktní|nástrojářská poznámka="…"	zeichnung schriftfeld benennung="…" nummer="…" ersteller="…" geprüft="…" genehmigt="…" revision="…" datum="…" werkstoff="…" rohteil="…" menge="…" wärmebehandlung="…" härte="58–60 HRC" oberflächenbehandlung="…" rauheit="Ra 3,2" allgemeintoleranz="ISO 2768-mK|dezimal" geometrie="ISO 2768-2 K|ISO 22081" winkel="…" fasen="…" kanten="…" kunde="…" projekt="…" firma="…" logo="datei.png" vorlage=iso7200|kompakt|werkzeugbau hinweis="…"
+závit {0}: {1}	Gewinde {0}: {1}
+závit bez toleranční třídy ISO 965 (R11): {0} – doplňte třídu (výchozí 6H vnitřní, 6g vnější; u jemného stoupání i stoupání M20×1,5-6g): výkres tolerance <kóta> 6H	Gewinde ohne Toleranzklasse nach ISO 965 (R11): {0} – Klasse ergänzen (Standard 6H innen, 6g außen; bei Feingewinde auch die Steigung M20×1,5-6g): zeichnung toleranz <maß> 6H
+závit M8 třída 6H	gewinde M8 klasse 6H
+závit potřebuje označení M2 až M100 (hrubé nebo jemné stoupání, např. M18×1,5): závit M18×1,5 délka 20 v 0 0 10 [osa Z] [vnitřní] [modelovat]{0}	Gewinde braucht eine Bezeichnung M2 bis M100 (Regel- oder Feingewinde, z. B. M18×1,5): gewinde M18×1,5 länge 20 bei 0 0 10 [achse Z] [innen] [modellieren]{0}
+největší rozměr {0} je menší než nejmenší {1} – prohoďte meze	Höchstmaß {0} ist kleiner als Mindestmaß {1} – Grenzmaße tauschen

@@ -1,0 +1,11 @@
+nový díl TX4_DuplicitniKota
+kvádr 80 60 12 v -40 -30 0
+díra 12 skrz v 0 0 12
+výkres A3 na šířku pohledy horní,přední měřítko 1:1
+kótovat nic
+výkres kóta průměr pohled horní střed 0 0 r 6 úhel 30
+výkres kóta průměr pohled horní střed 0 0 r 6 úhel 130
+výkres stav
+výkres kóta poloměr pohled horní střed 0 0 r 6 úhel 210
+výkres stav
+výkres export svg list 1 TX4_KontrolaDuplicit base64

@@ -1,0 +1,20 @@
+nový díl TX4_BodNaKrivce
+skica XY: úsečka 0 0 30 0; bod 11 4
+vazba na křivce e2 e1
+stav
+nový díl TX4_Symetricky
+skica XY: bod -8 4; bod 12 6; úsečka 0 -20 0 20
+vazba symetricky e1 e2 e3
+stav
+nový díl TX4_SvislaKota
+skica XY: úsečka 0 0 10 20
+kóta svisle e1 32
+stav
+nový díl TX4_UhlovaKota
+skica XY: úsečka 0 0 25 0; úsečka 4 4 20 16
+kóta úhel e1 e2 60
+stav
+nový díl TX4_DelkaOblouku
+skica XY: oblouk 0 0 10 10 20 0
+kóta délka oblouku e1 40
+stav

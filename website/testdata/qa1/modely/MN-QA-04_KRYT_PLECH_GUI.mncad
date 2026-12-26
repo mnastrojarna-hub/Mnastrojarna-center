@@ -1,0 +1,345 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA-04 KRYT PLECH GUI",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "7b5tr6u",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "omrxrxw",
+     "type": "rect",
+     "cx": 0,
+     "cy": 0,
+     "w": 132,
+     "h": 92,
+     "r": 0,
+     "angle": 0
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "mlrszyk",
+   "name": "Základní plech 1",
+   "type": "ext",
+   "ext": "sheet.base",
+   "data": {
+    "sketchId": "7b5tr6u",
+    "direction": "normal",
+    "t": 2,
+    "r": 2,
+    "k": 0.44
+   }
+  },
+  {
+   "id": "vdsyjk1",
+   "name": "Ohyb z hrany 1",
+   "type": "ext",
+   "ext": "sheet.flange",
+   "data": {
+    "edges": [
+     3,
+     9
+    ],
+    "length": 20,
+    "angle": 90,
+    "radius": 0,
+    "flip": false,
+    "position": "bendOutside",
+    "relief": "none",
+    "reliefWidth": 2,
+    "reliefDepth": 0,
+    "edgeGeom": [
+     {
+      "a": [
+       -66,
+       -46,
+       2
+      ],
+      "b": [
+       66,
+       -46,
+       2
+      ]
+     },
+     {
+      "a": [
+       66,
+       46,
+       2
+      ],
+      "b": [
+       -66,
+       46,
+       2
+      ]
+     }
+    ],
+    "edgesSigs": {
+     "3": {
+      "t": "LINE",
+      "c": [
+       0,
+       -46,
+       2
+      ],
+      "s": 132,
+      "n": 12
+     },
+     "9": {
+      "t": "LINE",
+      "c": [
+       0,
+       46,
+       2
+      ],
+      "s": 132,
+      "n": 12
+     }
+    }
+   }
+  },
+  {
+   "id": "4otqttt",
+   "name": "Rozvinout 1",
+   "type": "ext",
+   "ext": "sheet.unfold",
+   "data": {},
+   "suppressed": true
+  },
+  {
+   "id": "dzots2v",
+   "name": "Žaluzie 1",
+   "type": "ext",
+   "ext": "sheet.louvre",
+   "data": {
+    "face": [
+     1
+    ],
+    "direction": "up",
+    "radius": 0,
+    "length": 40,
+    "width": 8,
+    "height": 4,
+    "open": "left",
+    "rotation": 90,
+    "points": [
+     [
+      -10,
+      10,
+      2
+     ],
+     [
+      10,
+      10,
+      2
+     ],
+     [
+      -30,
+      10,
+      2
+     ]
+    ],
+    "faceGeom": {
+     "origin": [
+      0,
+      0,
+      2
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "face": 1
+    },
+    "faceSigs": {
+     "1": {
+      "t": "PLANE",
+      "c": [
+       1.7763568394002505e-15,
+       -6.459479416000911e-16,
+       2
+      ],
+      "s": 12144,
+      "n": 14
+     }
+    }
+   }
+  },
+  {
+   "id": "9lw4xyx",
+   "name": "Prolis (důlek) 1",
+   "type": "ext",
+   "ext": "sheet.dimple",
+   "data": {
+    "face": [
+     61
+    ],
+    "direction": "up",
+    "radius": 0,
+    "diameter": 12,
+    "height": 2,
+    "wallAngle": 60,
+    "rounded": true,
+    "points": [
+     [
+      40,
+      10,
+      2
+     ]
+    ],
+    "faceGeom": {
+     "origin": [
+      0.947114,
+      -0.978333,
+      2
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "face": 61
+    },
+    "faceSigs": {
+     "61": {
+      "t": "PLANE",
+      "c": [
+       0.9471135529019304,
+       -0.9783329621583371,
+       2
+      ],
+      "s": 11061.788745030455,
+      "n": 62
+     }
+    }
+   }
+  },
+  {
+   "id": "posfatk",
+   "name": "Můstek 1",
+   "type": "ext",
+   "ext": "sheet.bridge",
+   "data": {
+    "face": [
+     1
+    ],
+    "direction": "up",
+    "radius": 0,
+    "length": 30,
+    "width": 8,
+    "height": 3,
+    "wallAngle": 45,
+    "rotation": 0,
+    "points": [
+     [
+      -20,
+      -25,
+      2
+     ]
+    ],
+    "faceGeom": {
+     "origin": [
+      0.463049,
+      -1.114411,
+      2
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "face": 1
+    },
+    "faceSigs": {
+     "1": {
+      "t": "PLANE",
+      "c": [
+       0.46304884568528953,
+       -1.1144105741999688,
+       2
+      ],
+      "s": 10926.35540042945,
+      "n": 70
+     }
+    }
+   }
+  },
+  {
+   "id": "thc7uul",
+   "name": "Lem díry (límec) 1",
+   "type": "ext",
+   "ext": "sheet.collar",
+   "data": {
+    "face": [
+     1
+    ],
+    "direction": "up",
+    "radius": 0,
+    "diameter": 10,
+    "height": 3,
+    "points": [
+     [
+      40,
+      -25,
+      2
+     ]
+    ],
+    "faceGeom": {
+     "origin": [
+      0.97506,
+      -0.516763,
+      2
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "face": 1
+    },
+    "faceSigs": {
+     "1": {
+      "t": "PLANE",
+      "c": [
+       0.9750601231041874,
+       -0.5167630170821175,
+       2
+      ],
+      "s": 10659.637824733714,
+      "n": 92
+     }
+    }
+   }
+  },
+  {
+   "id": "37p67k3",
+   "name": "Kontrola geometrie 1",
+   "type": "ext",
+   "ext": "adv.check",
+   "data": {
+    "strict": true
+   }
+  },
+  {
+   "id": "fiuxec8",
+   "name": "Rozvinout 2",
+   "type": "ext",
+   "ext": "sheet.unfold",
+   "data": {},
+   "suppressed": true
+  }
+ ],
+ "modelRev": "r·3900bb"
+}

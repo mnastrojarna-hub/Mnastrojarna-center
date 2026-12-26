@@ -1,0 +1,36 @@
+# vlna 25 kolo 16, stopa cli – CLI16-01..13: zastaralé výstupy, přerušený běh, velká čísla, zakázka z běhu, rada v en/de
+běh nedokončen – relace uložena po řádku {0}: pokračuj řádky {1}–{2} skriptu s --resume {3} (nic nepředávej, výstupy běhu nejsou hotové); limit zvyš --timeout / --max-mem	Lauf nicht beendet – Sitzung nach Zeile {0} gespeichert: setze mit den Zeilen {1}–{2} des Skripts und --resume {3} fort (nichts übergeben, die Ausgaben des Laufs sind nicht fertig); Grenze mit --timeout / --max-mem erhöhen
+běh nedokončen před prvním dokončeným řádkem – relace se neuložila: spusť skript znovu (zvyš --timeout / --max-mem); nic nepředávej	Lauf vor der ersten fertigen Zeile nicht beendet – keine Sitzung gespeichert: Skript erneut starten (--timeout / --max-mem erhöhen); nichts übergeben
+běh nedokončen před prvním dokončeným řádkem – relace z --resume zůstala beze změny: spusť skript znovu (zvyš --timeout / --max-mem); nic nepředávej	Lauf vor der ersten fertigen Zeile nicht beendet – die Sitzung aus --resume ist unverändert: Skript erneut starten (--timeout / --max-mem erhöhen); nichts übergeben
+běh nedokončen v závěru (výstupy) – relace uložena po posledním řádku: spusť prázdný skript s --resume {0}, nebo zvyš --timeout / --max-mem; nic nepředávej	Lauf in der Schlussphase (Ausgaben) nicht beendet – Sitzung nach der letzten Zeile gespeichert: leeres Skript mit --resume {0} starten oder --timeout / --max-mem erhöhen; nichts übergeben
+číslo „{0}“ je nereálně velké (≥ 1 000 000 000 mm = 1 000 km) a nejde zapsat přesně – zapiš skutečný rozměr v mm; MNCAD hodnotu potichu nezaokrouhlí	Zahl „{0}“ ist unrealistisch groß (≥ 1 000 000 000 mm = 1 000 km) und lässt sich nicht exakt speichern – gib das wirkliche Maß in mm an; MNCAD rundet den Wert nicht stillschweigend
+ℹ zakázka {0} začatá v tomto běhu – značka {1} zapsána jako po mncad start (hlášení a hák platí); zakázku ukončí jen člověk příkazem mncad end	ℹ Auftrag {0} in diesem Lauf begonnen – Kennzeichen {1} wie nach mncad start geschrieben (Meldungen und Hook gelten); den Auftrag beendet nur ein Mensch mit mncad end
+ℹ „{0}“ v tomto běhu už zapsal dokument „{1}“ – výstup dokumentu „{2}“ uložen jako „{3}“	ℹ „{0}“ wurde in diesem Lauf bereits vom Dokument „{1}“ geschrieben – Ausgabe des Dokuments „{2}“ als „{3}“ gespeichert
+{0} – v návodu „{1}“	{0} – in der Anleitung „{1}“
+#!dynamic – kódy out.stale-doc, out.not-built, rady (src/cad/engine/codes.ts, code-advice.ts) a názvy kapitol návodu v radě
+výstup „{0}“ (revize {1}) neodpovídá nové revizi dokumentu {3} – přejmenován na „{2}“; tento běh ho znovu nevytvořil	Ausgabe „{0}“ (Revision {1}) passt nicht zur neuen Dokumentrevision {3} – umbenannt in „{2}“; dieser Lauf hat sie nicht neu erzeugt
+model se nepostavil (✗ prvek v protokolu) – nezapsáno: {0}	das Modell wurde nicht aufgebaut (✗ Element im Protokoll) – nicht geschrieben: {0}
+starý výstup nepředávej: po opravě exportuj znovu ze zakázky (export step, výkres export pdf, předat) a ověř mncad overit	alte Ausgabe nicht übergeben: nach der Korrektur erneut aus dem Auftrag exportieren (exportieren step, zeichnung export pdf, übergeben) und mit mncad overit prüfen
+výstupy vzniknou až z modelu, který se postaví: oprav nebo potlač prvek s ✗ (upravit / potlačit) a spusť znovu; nic jiného nepředávej	Ausgaben entstehen erst aus einem Modell, das sich aufbaut: ✗-Element korrigieren oder unterdrücken (bearbeiten / unterdrücken) und erneut starten; nichts anderes übergeben
+Jeden engine v prohlížeči i bez něj	Eine Engine im Browser und ohne ihn
+Žádné tiché změny a přísný režim	Keine stillen Änderungen und strenger Modus
+Výstupy z konzole bez dialogů	Ausgaben von der Konsole ohne Dialoge
+Výstupy textem – soubory, PDF všech listů	Ausgaben per Text – Dateien, PDF aller Blätter
+Řádkové příkazy	Zeilenbefehle
+Stav prvku: ✓ / ⚠ / ✗	Elementzustand: ✓ / ⚠ / ✗
+Úpravy existujícího modelu	Bearbeiten eines bestehenden Modells
+Odkazy u rotace, pole, zrcadlení a sražení	Bezüge bei Rotation, Muster, Spiegelung und Fase
+Sestava textem – plochy, vazby, komponenty	Baugruppe per Text – Flächen, Verknüpfungen, Komponenten
+Pokročilé a mechanické vazby, pohybová studie	Erweiterte und mechanische Verknüpfungen, Bewegungsstudie
+Kontrola modelu, porovnání s referencí a třídy kolizí	Modellprüfung, Vergleich mit einer Referenz und Kollisionsklassen
+Pružiny z tabulky	Federn aus der Tabelle
+Pravidla výkresu pro agenty R8–R22	Zeichnungsregeln für Agenten R8–R22
+Výkres strojařsky – razítko, odkazy	Technische Zeichnung – Schriftfeld, Bezüge
+Překreslení výkresu zákazníka 1 : 1	Nachzeichnen einer Kundenzeichnung 1 : 1
+Předloha v dokumentu: DWG / DXF / PDF zákazníka	Vorlage im Dokument: DWG / DXF / PDF des Kunden
+JSON (formát .mncad)	JSON (Format .mncad)
+Zakázka a hlavička stavu	Auftrag und Statuskopf
+Automatické hlášení chyb a zádrhelů	Automatische Meldung von Fehlern und Hindernissen
+zpět vrací krok historie: v běhu je krokem vše, co běh v dokumentu zatím změnil; dokument z katalogu ani relace --resume historii nemají – jeden prvek oprav přímo: smazat poslední, smazat "Díra 1", upravit "Díra 1" diameter=11 nebo potlačit "Díra 1"	rückgängig macht einen Verlaufsschritt rückgängig: im Lauf ist der Schritt alles, was der Lauf im Dokument bisher geändert hat; ein Dokument aus dem Katalog oder eine --resume-Sitzung hat keinen Verlauf – ein einzelnes Element direkt korrigieren: löschen letzte, löschen "Bohrung 1", bearbeiten "Bohrung 1" diameter=11 oder unterdrücken "Bohrung 1"
+zpět / znovu: {0}	rückgängig / wiederherstellen: {0}
+výkres: {0}	Zeichnung: {0}

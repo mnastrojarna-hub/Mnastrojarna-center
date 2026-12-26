@@ -1,0 +1,28 @@
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_internal","features":[{"id":"koout98","name":"Vnitřní ozubení m2 z36","type":"ext","ext":"gear.internal","data":{"m":2,"z":36,"b":12,"beta":0,"rimD":0,"hand":"right","alpha":20,"x":0,"rack":"A","ha":1,"hf":1.25,"rho":0.38,"k":0,"ballD":0,"mateZ":0,"aw":0,"jn":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_internal","features":[]}
+prvek gear.internal m=2 z=36 b=12 beta=0 rimD=0 hand="right" alpha=20 x=0 rack="A" ha=1 hf=1.25 rho=0.38 k=0 ballD=0 mateZ=0 aw=0 jn=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_pulley","features":[{"id":"syfckda","name":"Řemenice T5 z32","type":"ext","ext":"gear.pulley","data":{"profile":"14M","z":32,"w":15,"flanges":true,"bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_pulley","features":[]}
+prvek gear.pulley profile="14M" z=32 w=15 flanges=ano bore=0 keyway=ne hubD=0 hubL=0 hubSide="top" setScrew="" holesN=0 holesD=0 holesPcd=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_ratchet","features":[{"id":"qjx7ugi","name":"Rohatka z24 Ø60","type":"ext","ext":"gear.ratchet","data":{"z":24,"da":60,"b":8,"h":3,"rake":0,"r":0,"dir":"ccw","bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"webT":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_ratchet","features":[]}
+prvek gear.ratchet z=24 da=60 b=8 h=3 rake=0 r=0 dir="ccw" bore=0 keyway=ne hubD=0 hubL=0 hubSide="top" setScrew="" holesN=0 holesD=0 holesPcd=0 webT=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_sprocket","features":[{"id":"4bzxq40","name":"Řetězové kolo 08B-3 z19","type":"ext","ext":"gear.sprocket","data":{"chain":"08B","z":19,"rows":3,"form":"mid","bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"mateZ":0,"aw":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_sprocket","features":[]}
+prvek gear.sprocket chain="08B" z=19 rows=3 form="mid" bore=0 keyway=ne hubD=0 hubL=0 hubSide="top" setScrew="" holesN=0 holesD=0 holesPcd=0 mateZ=0 aw=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně

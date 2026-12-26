@@ -1,0 +1,70 @@
+{
+  "vstup": "Rovina XZ, trojúhelník (-30,0),(30,0),(0,20), symetrické vysunutí 40 mm. Zdrojová úsečka od (-18,0,35) do (18,0,35).",
+  "ocekavani": "Jedna samostatná větev na každé šikmé ploše. Průsečík na společném hřebeni (0,0,20). Vnější konce na (-18,0,8) a (18,0,8).",
+  "vyber": "Horní pohled. Kliknutí v (782,620) a (1030,620) obrazových pixelů. Panel indikuje výběr 0 → 1 → 2. Stisk OK. Nativní prvek surf.project uchoval obě různé plochy [2,1].",
+  "revize": "r·4fa519",
+  "typ_vystupu": "Samostatné křivkové entity v ručně exportovaném STEP AP214. Z exportu odstraněno pouze topologické členství hran tělesa pro potřeby měření.",
+  "pocet_teles": 1,
+  "objem_mm3": 23999.999999995685,
+  "hran_telesa": 9,
+  "pocet_volnych_hran": 2,
+  "vysledne_vetve": [
+    {
+      "strana": "levá",
+      "index_cilove_plochy_v_nativnim_souboru": 2,
+      "teziste_cilove_plochy": [
+        -15.000000000002773,
+        -4.926727436906734e-16,
+        10.000000000004158
+      ],
+      "pata": [
+        -17.99999999999993,
+        0.0,
+        7.9999999999893125
+      ],
+      "hreben": [
+        8.448353128187591e-12,
+        0.0,
+        19.999999999987686
+      ],
+      "delka_mm": 21.633307652790002,
+      "pocet_kontrolnich_bodu": 21,
+      "max_vzdalenost_bodu_od_omezene_cilove_plochy_mm": 1.4935374243266016e-11
+    },
+    {
+      "strana": "pravá",
+      "index_cilove_plochy_v_nativnim_souboru": 1,
+      "teziste_cilove_plochy": [
+        14.999999999997225,
+        -4.926727436906734e-16,
+        9.999999999995842
+      ],
+      "pata": [
+        17.999999999996234,
+        0.0,
+        7.999999999994426
+      ],
+      "hreben": [
+        -7.148059921746608e-12,
+        0.0,
+        19.999999999989477
+      ],
+      "delka_mm": 21.633307652784005,
+      "pocet_kontrolnich_bodu": 21,
+      "max_vzdalenost_bodu_od_omezene_cilove_plochy_mm": 1.2721288938500446e-11
+    }
+  ],
+  "mezera_na_hrebeni_mm": 1.5698860872412612e-11,
+  "pocet_vzorku_na_kazde_vetvi": 21,
+  "ruzne_konfigurace": "Jeden případ dvou sousedních šikmých rovin a jedné otevřené úsečky.",
+  "postup_a_primarni_doklady": [
+    "vstup.txt",
+    "pred.mncad",
+    "07_leva.txt",
+    "08_obe.txt",
+    "09_po_potvrzeni.txt",
+    "po.mncad",
+    "po.step",
+    "12_export_hotovo.txt"
+  ]
+}

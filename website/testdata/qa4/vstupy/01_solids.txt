@@ -1,0 +1,15 @@
+nový díl TXT4_Kvadr
+kvádr 48 32 12
+kontrola přesně
+nový díl TXT4_Valec
+válec 20 30
+kontrola přesně
+nový díl TXT4_Koule
+koule 20
+kontrola přesně
+nový díl TXT4_Kuzel
+kužel 20 10 18
+kontrola přesně
+nový díl TXT4_Trubka
+trubka 26 18 25
+kontrola přesně

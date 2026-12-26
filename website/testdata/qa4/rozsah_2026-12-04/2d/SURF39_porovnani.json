@@ -1,0 +1,24 @@
+{
+  "oblast_snimku_mimo_panel": [
+    625,
+    250,
+    1780,
+    1200
+  ],
+  "stavy": [
+    {
+      "pred": "SURF39_3_hrebeny_a_mapa.jpg",
+      "po": "SURF39_4_skryt_vrstvy_pri_mape.jpg",
+      "pocet_pixelu": 1097250,
+      "pocet_jakychkoliv_zmenenych_pixelu": 0,
+      "maximalni_rozdil_RGB": 0
+    },
+    {
+      "pred": "SURF39_4_skryt_vrstvy_pri_mape.jpg",
+      "po": "SURF39_5_bez_mapy_s_hrebeny.jpg",
+      "pocet_pixelu": 1097250,
+      "pocet_jakychkoliv_zmenenych_pixelu": 0,
+      "maximalni_rozdil_RGB": 0
+    }
+  ]
+}

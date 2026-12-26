@@ -1,0 +1,3 @@
+# vlna 24, kolo 4, stopa d2 – samostatný 2D CAD: kopie Enter = první bod jako posunutí (2DTR-004)
+Zadejte druhý bod (Enter = první bod jako posunutí) nebo	Specify second point (Enter = use first point as displacement) or
+zkopíruje vybrané entity: základní bod a libovolně mnoho cílových bodů (Pole = n kopií v řadě, Režim jednou / vícekrát, Zpět; Enter u prvního druhého bodu = první bod jako posunutí)	copies the selected entities: base point and any number of destination points (Array = n copies in a row, Mode single / multiple, Undo; Enter at the first second point = first point as displacement)

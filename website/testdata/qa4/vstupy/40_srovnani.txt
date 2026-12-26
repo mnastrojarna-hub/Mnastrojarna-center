@@ -1,0 +1,10 @@
+otevřít "PredlohaTest.mncad"
+kontrola přesně
+porovnat "PredlohaTest.step" tolerance 0,05 zarovnat ne
+předloha "PredlohaTest.dxf"
+předloha stav
+předloha výtah vše
+porovnat předloha pohled horní tolerance 0,06
+předloha kontrola kót pohled horní
+předloha odebrat
+předloha stav

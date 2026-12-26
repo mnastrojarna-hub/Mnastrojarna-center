@@ -1,0 +1,44 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-03 OZUBENI",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "4bzxq40",
+   "name": "Řetězové kolo 08B-3 z19",
+   "type": "ext",
+   "ext": "gear.sprocket",
+   "data": {
+    "chain": "08B",
+    "z": 19,
+    "rows": 3,
+    "form": "mid",
+    "bore": 0,
+    "keyway": false,
+    "hubD": 0,
+    "hubL": 0,
+    "hubSide": "top",
+    "setScrew": "",
+    "holesN": 0,
+    "holesD": 0,
+    "holesPcd": 0,
+    "mateZ": 0,
+    "aw": 0,
+    "out": "wheel",
+    "mode": "new",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  }
+ ],
+ "modelRev": "r·28ff4c"
+}

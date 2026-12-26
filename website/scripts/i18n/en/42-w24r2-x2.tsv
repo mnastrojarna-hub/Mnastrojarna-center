@@ -1,0 +1,83 @@
+# vlna 24 kolo 2, stopa x2 – obsluha 2D výkresu (odmítnutí u výzvy, klikací nabídky, stavy voleb)
+ – ⚠ {0} položek leží přesně na sobě (nulová {1}); opravte volbou Upravit-parametry	 – ⚠ {0} items lie exactly on top of each other (zero {1}); fix it with Edit-parameters
+{0} ({1}) tu nejde použít – {2}	{0} ({1}) cannot be used here – {2}
+{0} není vložený blok	{0} is not a block insert
+{0}: hodnoty atributů upravte v panelu Správce bloků a potvrďte Použít	{0}: edit the attribute values in the Block manager panel and confirm with Apply
+↶ neuložené změny příkazu {0} zahozeny – předchozí kroky zůstaly	↶ unsaved changes of command {0} discarded – earlier steps kept
+⚠ {0} kopií přesně překrývá zdroj (nulové rozteče)	⚠ {0} copies exactly overlap the source (zero spacing)
+✓ oříznuto: {0}, prodlouženo: {1}	✓ trimmed: {0}, extended: {1}
+✓ prodlouženo: {0}, oříznuto: {1}	✓ extended: {0}, trimmed: {1}
+barva přechodu „{0}“: vyberte vzorek, nebo zadejte číslo ACI 1–255 či #rrggbb	gradient colour “{0}”: pick a swatch, or enter ACI 1–255 or #rrggbb
+bez koncových nul (2.5)	no trailing zeros (2.5)
+bez symbolu	no symbol
+bez úvodní i koncových nul	no leading or trailing zeros
+bez úvodní nuly (.5)	no leading zero (.5)
+bez základen	no datums
+bodové, neorientované	particulate, non-directional
+dál od definičních bodů	away from definition points
+Další vzory… ({0})	More patterns… ({0})
+hodnota tolerance „{0}“ je záporná – šířka pásma tolerance musí být kladná (např. 0.05 nebo ø0.05)	tolerance value “{0}” is negative – the tolerance zone width must be positive (e.g. 0.05 or ø0.05)
+hodnota tolerance „{0}“ neobsahuje číslo – zadejte např. 0.05, ø0.05 nebo 0.05M	tolerance value “{0}” contains no number – enter e.g. 0.05, ø0.05 or 0.05M
+hodnota tolerance musí být větší než 0 (zadáno „{0}“)	the tolerance value must be greater than 0 (entered “{0}”)
+ℹ Dokola: vypnuto	ℹ All around: off
+ℹ Dokola: zapnuto (značka platí pro celý obvod)	ℹ All around: on (the symbol applies to the whole contour)
+ℹ metoda Proložit kreslí vždy kubickou křivku (3. stupeň) – zadaný stupeň {0} platí jen pro metodu Řídicí	ℹ the Fit method always draws a cubic curve (degree 3) – degree {0} applies only to the Control method
+ℹ stupeň {0} platí pro řídicí body – metoda přepnuta na Řídicí (křivka body nemusí procházet; zpět volbou Metoda → Proložit)	ℹ degree {0} applies to control points – method switched to Control (the curve need not pass through the points; back via Method → Fit)
+Klikněte na bod zdroje, který se má položit na dráhu (např. roh)	Click the source point that should lie on the path (e.g. a corner)
+Klikněte poblíž bodu proložení, nebo zvolte jeho číslo (1–{0})	Click near a fit point, or choose its number (1–{0})
+Klikněte poblíž řídicího bodu, nebo zvolte jeho číslo (1–{0})	Click near a control point, or choose its number (1–{0})
+kolmé k rovině průmětu	perpendicular to the projection plane
+kroužek počátku	origin indicator
+křížové	crossed
+malá prázdná tečka	small blank dot
+malý bod	small dot
+Metoda rozmístění (základní bod {0} se položí na dráhu)	Distribution method (base point {0} is placed on the path)
+Metoda rozmístění (základní bod = začátek dráhy {0}: zdroj si zachová odsazení od dráhy; jiný bod volbou Základní-bod)	Distribution method (base point = path start {0}: the source keeps its offset from the path; another point via Base-point)
+na čáře (uprostřed)	on the line (centred)
+na střed	centred
+nad 1. vynášecí čárou	over 1st extension line
+nad 2. vynášecí čárou	over 2nd extension line
+nad čarou	above the line
+Náhled výsledku	Result preview
+nepotlačovat nuly	keep zeros
+Oříznout objekt (jednou místo prodloužení) nebo	Trim object (once instead of extend) or
+otevřená 30°	open 30°
+otevřená 90° (pravoúhlá)	open 90° (right angle)
+plná	solid
+plný bod	dot
+pod čarou	below the line
+Pole {0} × {1} = {2} položek{3}	Array {0} × {1} = {2} items{3}
+prázdná uzavřená	closed blank
+prázdný bod	blank dot
+Prodloužit objekt (jednou místo oříznutí) nebo	Extend object (once instead of trim) or
+proložení: kubická křivka prochází body	fit: a cubic curve through the points
+Průhlednost	Transparency
+Přepnout vlastnost – přenáší se: {0} (Enter = hotovo)	Toggle property – transferring: {0} (Enter = done)
+přibližně kruhové	approximately circular
+přibližně radiální	approximately radial
+rovnoběžné s rovinou průmětu	parallel to the projection plane
+rozteč řádků	row spacing
+rozteč sloupců	column spacing
+rozteč sloupců i řádků	column and row spacing
+řídicí body, stupeň {0}: křivka body nemusí procházet	control points, degree {0}: the curve need not pass through the points
+stavební čárka (silná)	architectural tick
+symbol nad textem	symbol above the text
+symbol před textem	symbol before the text
+šikmá čárka	oblique
+u 1. vynášecí čáry	next to 1st extension line
+u 2. vynášecí čáry	next to 2nd extension line
+Upraveno {0} (uloží se po dokončení) – vyberte další text, nebo Enter = dokončit a uložit	Edited {0} (saved when you finish) – select another text, or Enter = finish and save
+uživatelská	user-defined
+v mnoha směrech	multidirectional
+Vyberte barvu 1 (nebo ACI 1–255 / #rrggbb)	Choose colour 1 (or ACI 1–255 / #rrggbb)
+Vyberte barvu 2 (Enter = světlejší odstín barvy 1)	Choose colour 2 (Enter = lighter shade of colour 1)
+Vyberte blok ze seznamu (nebo id vloženého bloku, např. e12)	Choose a block from the list (or the id of a block insert, e.g. e12)
+Vyberte uzavřenou hranici (kružnici, elipsu, uzavřenou křivku nebo spline)	Select a closed boundary (circle, ellipse, closed polyline or spline)
+Vyberte vzor ze seznamu nebo zadejte název	Choose a pattern from the list or enter its name
+Vyberte zdrojový objekt (přenáší se: {0}) nebo	Select source object (transferring: {0}) or
+vybrán bod {0}	point {0} selected
+Zadejte název bloku (výkres zatím žádné bloky nemá)	Enter block name (the drawing has no blocks yet)
+Zadejte poloměr oblouku (záporný = větší oblouk, nejméně {0})	Enter arc radius (negative = larger arc, at least {0})
+Zadejte stupeň splajnu (platí pro řídicí body)	Enter spline degree (applies to control points)
+zaoblení R{0} se do obdélníku {1} × {2} nevejde – největší možné je R{3}; zadejte jiný druhý roh nebo volbou Zaoblení zmenšete poloměr	fillet R{0} does not fit the {1} × {2} rectangle – the largest possible is R{3}; pick another second corner or reduce the radius via Fillet
+zkosení {0} × {1} se do obdélníku {2} × {3} nevejde – nejvýš {4} × {5}; zadejte jiný druhý roh nebo volbou Zkosení zmenšete vzdálenosti	chamfer {0} × {1} does not fit the {2} × {3} rectangle – at most {4} × {5}; pick another second corner or reduce the distances via Chamfer

@@ -1,0 +1,6 @@
+prvek nápověda rozšíření
+prvek nápověda sheet.flange
+prvek nápověda weld.frame
+prvek nápověda gear.wormwheel
+prvek nápověda sheet.settings
+prvek nápověda weld.plate

@@ -1,0 +1,38 @@
+# vlna 24, kolo 2, stopa m2 – pohyb, motory, pružiny
+(vypnuto v liště)	(in der Leiste ausgeschaltet)
+{0} těžiště {1}	{0} Schwerpunkt {1}
+0 = do konce studie	0 = bis zum Ende der Studie
+Anotace jsou vypnuté v liště (Anotace) – zapněte je tam, pak jde vybrat i anotace ve videu	Anmerkungen sind in der Leiste (Anmerkungen) ausgeschaltet – dort einschalten, dann lassen sie sich auch im Video auswählen
+fáze {0} „{1}“: motor {2} začíná až s pozdější fází {3} – podmínka by nikdy nenastala; podmínku dejte na jiný motor / vazbu / čas	Phase {0} „{1}“: Motor {2} startet erst mit der späteren Phase {3} – die Bedingung würde nie eintreten; die Bedingung auf einen anderen Motor / eine Verknüpfung / die Zeit setzen
+fáze {0} „{1}“: motor {2} začíná s touto fází a fáze čeká, až motor {2} dosáhne hodnoty – kruh se nikdy nespustí; podmínku dejte na jiný motor / vazbu / čas, nebo motor spusťte dřív	Phase {0} „{1}“: Motor {2} startet mit dieser Phase und die Phase wartet, bis Motor {2} den Wert erreicht – der Kreis startet nie; die Bedingung auf einen anderen Motor / eine Verknüpfung / die Zeit setzen oder den Motor früher starten
+fáze {0} „{1}“: vazbu {2} „{3}“ nejde zároveň zapnout i potlačit – nechte jen jedno	Phase {0} „{1}“: Verknüpfung {2} „{3}“ kann nicht zugleich aktiviert und unterdrückt werden – nur eines belassen
+kolize mezi kroky {0} a {1} (poloha {2})	Kollision zwischen den Schritten {0} und {1} (Position {2})
+konec dráhy „{0}“ – motor dojel na konec zvolené hrany / křivky (dosažitelný posuv {1})	Ende der Bahn „{0}“ – der Motor hat das Ende der gewählten Kante / Kurve erreicht (erreichbarer Weg {1})
+konec drážky „{0}“ – čep dojel na konec vedení (dosažitelný posuv {1})	Ende der Nut „{0}“ – der Bolzen hat das Ende der Führung erreicht (erreichbarer Weg {1})
+Ln ručně {0} mm	Ln manuell {0} mm
+Ln z modelu (díl neurčuje – bez dorazu)	Ln aus dem Modell (das Teil legt sie nicht fest – ohne Anschlag)
+Ln z modelu {0} mm	Ln aus dem Modell {0} mm
+minimum vůle {0} mm mezi kroky {1} a {2}	Spielminimum {0} mm zwischen den Schritten {1} und {2}
+motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)	Motor {0} steht in den Schritten {1} im Widerspruch zu einem anderen Motor: gefordert {2}, erreicht {3} – Widerspruch: {4}; Ursache: zwei Motoren fordern denselben Freiheitsgrad unterschiedlich – die Lage der Teile ist ein KOMPROMISS beider Forderungen (kein Motor erreicht seinen Wert), kein Halt an der Grenze; die Motoren auf verschiedene Freiheitsgrade legen, ihnen getrennte Zeitfenster geben oder an der Grenze Fehler einstellen (ungültige Schritte)
+motor: konec okna {0} s je záporný – zadejte čas po začátku, nebo 0 = bez konce okna (do konce studie)	Motor: Fensterende {0} s ist negativ – eine Zeit nach dem Start eingeben oder 0 = ohne Fensterende (bis zum Ende der Studie)
+motor: konec okna {0} s není po začátku {1} s – okno by mělo zápornou nebo nulovou délku; zadejte konec po začátku, nebo 0 = bez konce okna	Motor: Fensterende {0} s liegt nicht nach dem Start {1} s – das Fenster hätte negative oder keine Länge; ein Ende nach dem Start eingeben oder 0 = ohne Fensterende
+motor: úsek {0} – čas {1} s je záporný; zadejte kladný čas	Motor: Abschnitt {0} – Zeit {1} s ist negativ; eine positive Zeit eingeben
+motor: úsek {0} – rychlost {1} je záporná; zadejte velikost rychlosti, směr určuje cíl úseku	Motor: Abschnitt {0} – Geschwindigkeit {1} ist negativ; den Betrag der Geschwindigkeit eingeben, die Richtung ergibt sich aus dem Ziel des Abschnitts
+motor: úsek {0} – rychlost musí být nenulová	Motor: Abschnitt {0} – Geschwindigkeit darf nicht null sein
+motor: úsek {0} ({1} → {2}) má čas 0 s – okamžitý skok; zadejte kladný čas nebo rychlost	Motor: Abschnitt {0} ({1} → {2}) hat die Zeit 0 s – ein sofortiger Sprung; eine positive Zeit oder Geschwindigkeit eingeben
+motor: začátek {0} s je záporný – studie začíná v čase 0; zadejte 0 nebo kladný čas	Motor: Start {0} s ist negativ – die Studie beginnt bei der Zeit 0; 0 oder eine positive Zeit eingeben
+Na minimum (t = {0} s, mezi kroky {1} a {2})	Zum Minimum (t = {0} s, zwischen den Schritten {1} und {2})
+Neplatná hodnota v poli {0} – zadejte kladné číslo (u R prázdné = spočtená tuhost). Hodnota se nepoužila.	Ungültiger Wert im Feld {0} – eine positive Zahl eingeben (bei R leer = berechnete Federrate). Der Wert wurde nicht verwendet.
+PNG ({0})	PNG ({0})
+Poloha těžiště	Schwerpunktlage
+procesní operace {0}: otisk proděravěl obrobek „{1}“ – nástroj prošel celou tloušťkou {2} mm (průchozí otvor, ne otisk); zmenšete hloubku pod tloušťku, nebo použijte střih	Prozessoperation {0}: der Abdruck hat das Werkstück „{1}“ durchbrochen – das Werkzeug ging durch die ganze Dicke {2} mm (Durchgangsloch, kein Abdruck); die Tiefe unter die Dicke verringern oder Schneiden verwenden
+Snímky PNG: všechny vypočtené polohy – {0} snímků (kroky 0–{1}, t = 0–{2} s), jeden snímek na krok; časování v souboru casovani.txt. Video převzorkuje podle nastavení videa.	PNG-Bilder: alle berechneten Positionen – {0} Bilder (Schritte 0–{1}, t = 0–{2} s), ein Bild pro Schritt; Zeitablauf in der Datei casovani.txt. Das Video wird nach den Videoeinstellungen neu abgetastet.
+Tuhost c (0 = automaticky)	Federrate c (0 = automatisch)
+tuhost ručně {0} N/mm	Federrate manuell {0} N/mm
+tuhost z dílu nejde odvodit (není drátová pružina) – pro sílu ji zadejte ručně	die Federrate lässt sich aus dem Teil nicht ableiten (keine Drahtfeder) – für die Kraft manuell eingeben
+tuhost z geometrie drátu {0} N/mm (EN 13906-1) – použije se v panelu i ve výpočtu	Federrate aus der Drahtgeometrie {0} N/mm (EN 13906-1) – wird im Panel und in der Berechnung verwendet
+Uložit operaci {0}	Operation {0} speichern
+Upravit operaci (i dvojklik na řádek)	Operation bearbeiten (auch Doppelklick auf die Zeile)
+Vyberte motor podmínky – bez něj fáze nemá kdy začít.	Den Motor der Bedingung wählen – ohne ihn kann die Phase nie beginnen.
+Vyberte vazbu podmínky – bez ní fáze nemá kdy začít.	Die Verknüpfung der Bedingung wählen – ohne sie kann die Phase nie beginnen.
+Zobrazena mezipoloha t = {0} s – {1}. Posuvník ukazuje krok {2}; posunutím se vrátíte na kroky.	Angezeigte Zwischenposition t = {0} s – {1}. Der Schieber zeigt Schritt {2}; durch Verschieben kehren Sie zu den Schritten zurück.

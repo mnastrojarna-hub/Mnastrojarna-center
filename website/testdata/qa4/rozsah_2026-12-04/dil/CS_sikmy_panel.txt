@@ -1,0 +1,278 @@
+- link "Přeskočit na obsah":
+  - /url: "#obsah"
+- banner:
+  - link "Mnástrojárna CAD":
+    - /url: /
+    - generic: Mnástrojárna CAD
+  - button "Nový díl":
+  - button "Otevřít / importovat (Ctrl+O)":
+  - button "Uložit projekt (Ctrl+S)":
+  - button "Zpět (Ctrl+Z)":
+  - button "Znovu (Ctrl+Y)" [disabled]:
+  - tablist "Otevřené dokumenty":
+    - tab "AX_Reference Zavřít AX_Reference" [selected]:
+      - button "AX_Reference":
+        - textbox "Název dokumentu": AX_Reference
+      - button "Zavřít AX_Reference": ×
+    - button "Nová záložka": +
+  - button "Softwarové zobrazení – WebGL není dostupné · omezení":
+    - text: Softwarové zobrazení – WebGL není dostupné
+    - generic: · omezení
+  - generic: OCCT · 4 ms
+  - 'generic "Výpočty aplikace (id, stav, revize vstupu): v4 stavba modelu · dokončeno · AX_Reference r·a4a5a8 · 0,0 s v3 stavba modelu · dokončeno · AX_Reference r·40a296 · 0,0 s v2 stavba modelu · dokončeno · AX_Reference r·6ac856 · 0,0 s v1 stavba modelu · dokončeno · Nový díl r·f4ef29 · 0,0 s"': v4 stavba modelu · dokončeno · r·a4a5a8
+  - button "Paleta příkazů (Ctrl+K)":
+  - button "Nastavení (Ctrl+,)":
+  - button "Sdílet odkazem":
+    - generic: Sdílet odkazem
+  - button "Nápověda":
+    - generic: Nápověda
+  - button "Poptat výrobu":
+    - text: Poptat
+    - generic: výrobu
+- button "Soubor"
+- button "Tvorba"
+- button "Plochy"
+- button "Plech"
+- button "Svařence"
+- button "Nástroje"
+- button "Zobrazení"
+- button "Výkres"
+- button "Data"
+- button "Skica ▼":
+  - text: Skica
+  - generic: ▼
+- paragraph: Skica
+- button "Vysunout":
+  - generic: Vysunout
+- button "Rotovat":
+  - generic: Rotovat
+- button "Tažení":
+  - generic: Tažení
+- button "Šablonovat":
+  - generic: Šablonovat
+- button "Text":
+  - generic: Text
+- paragraph: Tvar
+- button "Kvádr":
+  - generic: Kvádr
+- button "Válec":
+  - generic: Válec
+- button "Trubka":
+  - generic: Trubka
+- button "Kužel":
+  - generic: Kužel
+- button "Koule":
+  - generic: Koule
+- paragraph: Primitiva
+- button "Díra":
+  - generic: Díra
+- button "Závit":
+  - generic: Závit
+- button "Rozříznout":
+  - generic: Rozříznout
+- button "Žebro":
+  - generic: Žebro
+- button "Pružina":
+  - generic: Pružina
+- paragraph: Konstrukční prvky
+- button "Zaoblit":
+  - generic: Zaoblit
+- button "Srazit":
+  - generic: Srazit
+- button "Úkos":
+  - generic: Úkos
+- button "Skořepina":
+  - generic: Skořepina
+- button "Zaoblení se setbackem":
+  - generic: Zaoblení se setbackem
+- button "Eliptické zaoblení":
+  - generic: Eliptické zaoblení
+- button "Úkos s dělicí křivkou":
+  - generic: Úkos s dělicí křivkou
+- paragraph: Úpravy
+- button "Vytáhnout / Zatlačit":
+  - generic: Vytáhnout / Zatlačit
+- button "Odsadit plochu":
+  - generic: Odsadit plochu
+- button "Odstranit plochu":
+  - generic: Odstranit plochu
+- button "Zesílit":
+  - generic: Zesílit
+- button "Barva plochy" [disabled]:
+  - generic: Barva plochy
+  - generic: ▼
+- paragraph: Přímé úpravy
+- button "Pole":
+  - generic: Pole
+- button "Zrcadlit":
+  - generic: Zrcadlit
+- button "Přesunout / otočit":
+  - generic: Přesunout / otočit
+- paragraph: Základní editace
+- button "Rozdělit na tělesa":
+  - generic: Rozdělit na tělesa
+- button "Kopie tělesa":
+  - generic: Kopie tělesa
+- button "Sloučit tělesa":
+  - generic: Sloučit tělesa
+- paragraph: Tělesa
+- button "Smazat":
+  - generic: Smazat
+- paragraph: Mazání
+- button "Rovina":
+  - generic: Rovina
+- button "Osa":
+  - generic: Osa
+- button "Bod":
+  - generic: Bod
+- button "Souř. systém":
+  - generic: Souř. systém
+- paragraph: Reference
+- button "Normálie":
+  - generic: Normálie
+- paragraph: Knihovna
+- button "Kola a ozubení":
+  - generic: Kola a ozubení
+- button "Soukolí":
+  - generic: Soukolí
+- paragraph: Kola a ozubení
+- button "Zaoblení řetězce":
+  - generic: Zaoblení řetězce
+- button "Úkos od dělicí roviny":
+  - generic: Úkos od dělicí roviny
+- paragraph: Pokročilé úpravy
+- button "Zrcadlit prvky":
+  - generic: Zrcadlit prvky
+- button "Měřítko v bodě":
+  - generic: Měřítko v bodě
+- button "Znovu použít nástroj":
+  - generic: Znovu použít nástroj
+- paragraph: Pole a kopie
+- button "Zkrut":
+  - generic: Zkrut
+- button "Kopule":
+  - generic: Kopule
+- button "Text na válci":
+  - generic: Text na válci
+- button "Lem / drážka":
+  - generic: Lem / drážka
+- paragraph: Pokročilé tvary
+- complementary:
+  - button "Historie":
+    - text: Historie
+  - button "Proměnné":
+    - text: Proměnné
+  - button "Stavy":
+    - text: Stavy
+  - generic: AX_Reference
+  - text: Rovina XY
+  - text: Rovina XZ
+  - text: Rovina YZ
+  - generic "přidáno 48000 mm³ · těleso platné": Kvádr 1
+  - generic: Souřadný systém 1
+  - generic: Materiál
+  - combobox "Materiál":
+    - option "Ocel (7.85 g/cm³)" [selected]
+    - option "Nerez (7.95 g/cm³)"
+    - option "Hliník (2.7 g/cm³)"
+    - option "Mosaz (8.5 g/cm³)"
+    - option "Měď (8.96 g/cm³)"
+    - option "Titan (4.43 g/cm³)"
+    - option "POM (plast) (1.41 g/cm³)"
+    - option "1.2311 (40CrMnMo7) – formy (7.85 g/cm³)"
+    - option "1.2343 (X38CrMoV5-1) – kalená (7.8 g/cm³)"
+    - option "1.2738 (40CrMnNiMo8-6-4) (7.85 g/cm³)"
+    - option "1.1730 (C45U) – desky (7.85 g/cm³)"
+    - option "1.7131 (16MnCr5) – vedení (7.85 g/cm³)"
+    - option "1.2516 – vyhazovače (7.85 g/cm³)"
+  - generic: Označení materiálu (razítko)
+  - textbox "Označení materiálu do razítka":
+    - /placeholder: Ocel
+- main:
+  - img "Náhled modelu bez WebGL"
+  - button "Izometrie" [pressed]
+  - button "Přední"
+  - button "Zadní"
+  - button "Horní"
+  - button "Spodní"
+  - button "Levý"
+  - button "Pravý"
+  - button "Přizpůsobit"
+  - button "Oddálit": −
+  - button "Přiblížit": +
+  - button "Proč nevidím 3D?"
+  - generic: Softwarový náhled · 12 trojúhelníků · 40 ms
+  - status:
+    - strong: Softwarové zobrazení – WebGL není dostupné.
+    - text: "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení), kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mncad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer."
+    - button "Skrýt":
+  - generic: 60,0 × 40,0 × 20,0 mm
+  - generic: V 48,0 cm³
+  - generic: Ocel 0,377 kg
+  - button "platné · rychlá kontrola"
+- complementary:
+  - paragraph: Souřadný systém · Souřadný systém 1
+  - button "OK (Enter)":
+  - button "Storno (Esc)":
+  - generic: Název
+  - textbox "Název": Souřadný systém 1
+  - generic: Počátek
+  - 'generic "Pravé tlačítko / dlouhý stisk: další způsoby zadání"':
+    - button "Bod 12; 17; 9"
+    - button "xyz"
+    - button "⋯"
+  - paragraph: bod 12; 17; 9
+  - generic: Osa Z
+  - combobox "Osa Z":
+    - option "Osa X / Y / Z"
+    - option "Podél hrany / osy válce"
+    - option "Dvěma body"
+    - option "Normála plochy"
+    - option "Vektor (čísla)" [selected]
+    - option "Pod úhlem od normály"
+    - option "Tečna křivky"
+  - generic: X
+  - textbox "X": "2"
+  - generic: "Y"
+  - textbox "Y": "1"
+  - generic: Z
+  - textbox "Z": "2"
+  - generic: Osa X (ortogonalizuje se vůči Z)
+  - combobox "Osa X (ortogonalizuje se vůči Z)":
+    - option "Osa X / Y / Z"
+    - option "Podél hrany / osy válce"
+    - option "Dvěma body"
+    - option "Normála plochy"
+    - option "Vektor (čísla)" [selected]
+    - option "Pod úhlem od normály"
+    - option "Tečna křivky"
+  - generic: X
+  - textbox "X": "1"
+  - generic: "Y"
+  - textbox "Y": "2"
+  - generic: Z
+  - textbox "Z": "-2"
+  - paragraph: "souřadný systém: bod 12; 17; 9 · směr 0,67; 0,33; 0,67"
+  - generic: Velikost zobrazení
+  - textbox "Velikost zobrazení": "50"
+  - generic: mm
+  - paragraph: Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (definice roviny „Rovnoběžně s plochou“ → odkaz na souřadný systém).
+  - button "OK":
+    - text: OK
+  - button "Storno"
+  - button "Smazat prvek":
+- contentinfo:
+  - generic: »
+  - generic: "Souřadný systém: upravte parametry · Enter = OK, Esc = Storno"
+  - generic "Filtr výběru (co se vybírá kliknutím)":
+    - text: Filtr
+    - combobox "Filtr":
+      - option "Vše" [selected]
+      - option "Prvek"
+      - option "Plocha"
+      - option "Hrana"
+      - option "Bod"
+      - option "Těleso / tvar"
+  - generic: mm · pravoúhlá (perspektiva jen ve WebGL)
+  - 'generic "Výběr oknem: zleva doprava = jen celé uvnitř, zprava doleva = i protnuté · Ctrl/Shift přidá · Ctrl+Shift/Alt odebere · Esc zruší"': "Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení)"
+- alert

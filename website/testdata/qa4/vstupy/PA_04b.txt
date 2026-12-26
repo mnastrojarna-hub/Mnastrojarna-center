@@ -1,0 +1,14 @@
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_cyclodisc","features":[{"id":"hqutm74","name":"Kotouč cykloreduktoru N10","type":"ext","ext":"gear.cyclodisc","data":{"N":10,"pinCircle":60,"pinD":6,"e":1.5,"b":10,"part":"disc","centerD":12,"outN":6,"outD":8,"outPcd":34,"ringD":0,"pins":"solid","out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_cyclodisc","features":[]}
+prvek gear.cyclodisc N=10 pinCircle=60 pinD=6 e=1.5 b=10 part="disc" centerD=12 outN=6 outD=8 outPcd=34 ringD=0 pins="solid" out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"R_gear_cycloid","features":[{"id":"u9yyscq","name":"Cykloidní kolo m1 z30","type":"ext","ext":"gear.cycloid","data":{"m":1,"z":30,"zMate":8,"b":3,"type":"wheel","rollA":0,"rollF":0,"fa":0,"ff":0,"sw":0,"tip":"auto","bore":0,"keyway":false,"hubD":0,"hubL":0,"hubSide":"top","setScrew":"","holesN":0,"holesD":0,"holesPcd":0,"webT":0,"chamfer":0,"out":"wheel","mode":"new","position":[0,0,0],"axis":{"kind":"axis","axis":"Z"},"turn":0}}]}
+stav
+kontrola přesně
+{"app":"mnastrojarna-cad","version":2,"material":"ocel","kind":"part","name":"T_gear_cycloid","features":[]}
+prvek gear.cycloid m=1 z=30 zMate=8 b=3 rollA=0 rollF=0 fa=0 ff=0 sw=0 tip="auto" bore=0 keyway=ne hubD=0 hubL=0 hubSide="top" setScrew="" holesN=0 holesD=0 holesPcd=0 webT=0 chamfer=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0
+stav
+kontrola přesně

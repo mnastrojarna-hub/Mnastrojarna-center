@@ -1,0 +1,594 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-06 REFERENCE",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "sltzlvd",
+   "name": "Válec 1",
+   "type": "cylinder",
+   "radius": 20,
+   "height": 40,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "axis": "Z",
+   "mode": "new"
+  },
+  {
+   "id": "scvtqg9",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    10,
+    10,
+    40
+   ],
+   "position": [
+    15,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "add"
+  },
+  {
+   "id": "kv5fpmh",
+   "name": "Rovina 1",
+   "type": "datum",
+   "origin": [
+    0,
+    -20,
+    20
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "xDir": [
+    0,
+    0,
+    1
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "tangentCyl",
+    "face": {
+     "kind": "face",
+     "index": 0,
+     "sig": {
+      "t": "CYLINDRE",
+      "c": [
+       -1.7362357450478214,
+       -0.4652229689158345,
+       20
+      ],
+      "s": 4607.66922526503,
+      "r": 20
+     }
+    },
+    "through": {
+     "kind": "face",
+     "index": 1,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       40,
+       5,
+       20
+      ],
+      "s": 399.99999999999994
+     }
+    }
+   }
+  },
+  {
+   "id": "bfeu4k7",
+   "name": "Rovina 2",
+   "type": "datum",
+   "origin": [
+    0,
+    0,
+    5
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 5
+   }
+  },
+  {
+   "id": "6pq8zlv",
+   "name": "Rovina 3",
+   "type": "datum",
+   "origin": [
+    0.9820209581131715,
+    0.23977845384972254,
+    30
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "face",
+    "ref": {
+     "kind": "face",
+     "index": 4,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       0.9820209581131715,
+       0.23977845384972254,
+       40
+      ],
+      "s": 1315.3147659378205
+     }
+    },
+    "offset": 10,
+    "flip": true
+   }
+  },
+  {
+   "id": "75jx8ng",
+   "name": "Rovina 4",
+   "type": "datum",
+   "origin": [
+    0.9820209581131715,
+    0.23977845384972254,
+    20
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "mid",
+    "a": {
+     "kind": "face",
+     "index": 4,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       0.9820209581131715,
+       0.23977845384972254,
+       40
+      ],
+      "s": 1315.3147659378205
+     }
+    },
+    "b": {
+     "kind": "face",
+     "index": 2,
+     "sig": {
+      "t": "PLANE",
+      "c": [
+       0.9820209581131715,
+       0.23977845384972254,
+       0
+      ],
+      "s": 1315.3147659378205
+     }
+    }
+   }
+  },
+  {
+   "id": "wl1h7vn",
+   "name": "Rovina 5",
+   "type": "datum",
+   "origin": [
+    0.9820209581131715,
+    0.23977845384972254,
+    25
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "datum",
+    "featureId": "75jx8ng",
+    "offset": 5
+   }
+  },
+  {
+   "id": "r6iq30p",
+   "name": "Rovina 6",
+   "type": "datum",
+   "origin": [
+    25,
+    10,
+    40
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "xDir": [
+    0,
+    0,
+    1
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "pointLine",
+    "p": {
+     "kind": "vertex",
+     "index": 7,
+     "sig": {
+      "t": "V",
+      "c": [
+       25,
+       10,
+       40
+      ],
+      "s": 0
+     }
+    },
+    "line": {
+     "kind": "edge",
+     "index": 5,
+     "sig": {
+      "t": "LINE",
+      "c": [
+       25,
+       0,
+       20
+      ],
+      "s": 40
+     }
+    }
+   }
+  },
+  {
+   "id": "2y1fu6i",
+   "name": "Rovina 7",
+   "type": "datum",
+   "origin": [
+    25,
+    10,
+    40
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    1,
+    0,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "pointNormal",
+    "p": {
+     "kind": "vertex",
+     "index": 7,
+     "sig": {
+      "t": "V",
+      "c": [
+       25,
+       10,
+       40
+      ],
+      "s": 0
+     }
+    },
+    "dir": {
+     "kind": "tangent",
+     "ref": {
+      "kind": "edge",
+      "index": 3,
+      "sig": {
+       "t": "CIRCLE",
+       "c": [
+        -19.318516525781394,
+        -5.176380902050313,
+        40
+       ],
+       "s": 115.19173063162597,
+       "r": 20
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "p6snz9m",
+   "name": "Rovina 8",
+   "type": "datum",
+   "origin": [
+    20,
+    -4.8985871985824346e-15,
+    40
+   ],
+   "normal": [
+    2.4492935982947064e-16,
+    1,
+    0
+   ],
+   "xDir": [
+    1,
+    -2.4492935982947064e-16,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "normalToCurve",
+    "curve": {
+     "kind": "edge",
+     "index": 3,
+     "sig": {
+      "t": "CIRCLE",
+      "c": [
+       -19.318516525781394,
+       -5.176380902050313,
+       40
+      ],
+      "s": 115.19173063162597,
+      "r": 20
+     }
+    },
+    "at": {
+     "kind": "vertex",
+     "index": 0,
+     "sig": {
+      "t": "V",
+      "c": [
+       20,
+       -4.8985871985824346e-15,
+       40
+      ],
+      "s": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "jhy9a8e",
+   "name": "Rovina 9",
+   "type": "datum",
+   "origin": [
+    25,
+    0,
+    20
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "xDir": [
+    0,
+    0,
+    1
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "twoEdges",
+    "a": {
+     "kind": "edge",
+     "index": 5,
+     "sig": {
+      "t": "LINE",
+      "c": [
+       25,
+       0,
+       20
+      ],
+      "s": 40
+     }
+    },
+    "b": {
+     "kind": "edge",
+     "index": 10,
+     "sig": {
+      "t": "LINE",
+      "c": [
+       21.160254037844474,
+       10,
+       40
+      ],
+      "s": 7.679491924311055
+     }
+    }
+   }
+  },
+  {
+   "id": "vetan96",
+   "name": "Rovina 10",
+   "type": "datum",
+   "origin": [
+    0,
+    0,
+    10
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "xDir": [
+    0,
+    1,
+    0
+   ],
+   "size": 100,
+   "planeDef": {
+    "kind": "custom",
+    "origin": [
+     0,
+     0,
+     10
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "xDir": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "id": "fisxukp",
+   "name": "Osa 1",
+   "type": "datumAxis",
+   "def": {
+    "kind": "cylFace",
+    "ref": {
+     "kind": "face",
+     "index": 0,
+     "sig": {
+      "t": "CYLINDRE",
+      "c": [
+       -1.7362357450478214,
+       -0.4652229689158345,
+       20
+      ],
+      "s": 4607.66922526503,
+      "r": 20
+     }
+    }
+   },
+   "length": 100
+  },
+  {
+   "id": "clrw9gf",
+   "name": "Osa 2",
+   "type": "datumAxis",
+   "def": {
+    "kind": "datum",
+    "featureId": "kv5fpmh"
+   },
+   "length": 100
+  },
+  {
+   "id": "pdwtm9i",
+   "name": "Osa 3",
+   "type": "datumAxis",
+   "def": {
+    "kind": "datumAxis",
+    "featureId": "clrw9gf"
+   },
+   "length": 100
+  },
+  {
+   "id": "d35wpv1",
+   "name": "Osa 4",
+   "type": "datumAxis",
+   "def": {
+    "kind": "twoPoints",
+    "a": {
+     "kind": "vertex",
+     "index": 5,
+     "sig": {
+      "t": "V",
+      "c": [
+       25,
+       0,
+       40
+      ],
+      "s": 0
+     }
+    },
+    "b": {
+     "kind": "vertex",
+     "index": 7
+    }
+   },
+   "length": 100
+  },
+  {
+   "id": "iepnxcn",
+   "name": "Bod 1",
+   "type": "datumPoint",
+   "ref": {
+    "kind": "edge",
+    "index": 3,
+    "at": "center",
+    "sig": {
+     "t": "CIRCLE",
+     "c": [
+      -19.318516525781394,
+      -5.176380902050313,
+      40
+     ],
+     "s": 115.19173063162597,
+     "r": 20
+    }
+   }
+  },
+  {
+   "id": "b0k3v6k",
+   "name": "Souřadný systém 1",
+   "type": "csys",
+   "origin": {
+    "kind": "edge",
+    "index": 3,
+    "at": "center",
+    "sig": {
+     "t": "CIRCLE",
+     "c": [
+      -19.318516525781394,
+      -5.176380902050313,
+      40
+     ],
+     "s": 115.19173063162597,
+     "r": 20
+    }
+   },
+   "xDir": {
+    "kind": "axis",
+    "axis": "X"
+   },
+   "zDir": {
+    "kind": "axis",
+    "axis": "Y"
+   },
+   "size": 50
+  }
+ ],
+ "modelRev": "r·b1132b"
+}
