@@ -1209,7 +1209,7 @@ function parseEdit(rt: RawTok[]): DrawingCmd {
       patch.shift = [v[0], v[1]];
     } else if (k === "role") {
       const f = fold(t.s);
-      const r = ({ bezny: "none", normal: "none", zadny: "none", teoreticky: "basic", basic: "basic", theoretical: "basic", theoretisch: "basic", kontrolni: "check", inspection: "check", pruf: "check", prufmass: "check", pomocny: "aux", reference: "aux", hilfs: "aux", hilfsmass: "aux" } as const)[f];
+      const r = ({ bezny: "none", normal: "none", zadny: "none", bezna: "none", ne: "none", no: "none", nein: "none", teoreticka: "basic", pomocna: "aux", teoreticky: "basic", basic: "basic", theoretical: "basic", theoretisch: "basic", kontrolni: "check", inspection: "check", pruf: "check", prufmass: "check", pomocny: "aux", reference: "aux", hilfs: "aux", hilfsmass: "aux" } as const)[f];
       if (!r) throw new Error(tr("výkres upravit: druh=běžný|teoretický|kontrolní|pomocný"));
       patch.role = r;
     } else if (k === "places") {

@@ -84,6 +84,7 @@ Majitel chce těžký výpočet přesunout ze stránky a web nechat jen zobrazov
 - **Web:** malé a střední sestavy počítá dál u uživatele. Nad prahem (velikost souboru, počet dílů, odhad paměti) nabídne „Spočítat na výpočetní stanici“, zobrazí průběh a odlehčený model po částech, jak přibývá. Bez stanice jasně řekne, co nejde a proč.
 - **Podmínky:** stejné výsledky jako web a CLI (paritní sada), data šifrovaná, mazání po dokončení nebo podle nastavení, žádná zákaznická data mimo firmu bez výslovného zapnutí, odchozí spojení ze stanice (žádné otevřené porty).
 - **Rozhodnutí majitele 25. 12. 2026 (večer):** firemní počítač ne. **Krok 1:** odlehčit sestavu a dostat maximum z prohlížeče (A1–A9, B1–B5). **Krok 2, až potom:** placená Supabase (fronta, úložiště) + pronajatý výpočetní server se stejným programem. Před krokem 2 předložit majiteli změřené hranice prohlížeče (velikost, počet dílů, paměť, čas) a 2–3 nabídky serveru s cenou; objednat až po souhlasu. Data zákazníků na serveru: šifrovaně, server v EU, mazání po dokončení.
+- **Ceny serverů zjištěné 26. 12. 2026** (bez DPH, měsíčně; kurz ČNB 24,47 Kč/EUR; před objednávkou ověřit): Webglobe (dříve Hosting90) fyzický server s rootem: 8 jader / 96 GB od 5 499 Kč, 16 / 192 GB od 7 999 Kč, 64 / 384 GB od 15 999 Kč, závazek 12–36 měsíců, grafickou kartu neuvádí. Hetzner (Německo/Finsko): AX102 16 jader / 128 GB 259 EUR + zřízení 129 EUR; GEX45 s kartou RTX PRO 4000 24 GB 214 EUR + 209 EUR; GEX63 s RTX PRO 6000 96 GB 999 EUR + 999 EUR; cloud CCX53 32 vCPU / 128 GB od 453 EUR nebo 0,73 EUR/h (stránka hlásila dočasnou nedostupnost). Server urychlí otevření, kolize, STEP a výkres; plynulost otáčení ne, tu řeší VS27. Nic neobjednáno. **Rozhodnutí majitele 26. 12. 2026: server zatím ne**, nejdřív dodělat vše ostatní.
 - **Přejímka kroku 2:** syntetická sestava 1 GB se otevře ve webu, kolize a STEP doběhnou.
 
 ## 3. Fáze A – ve webu, bez sekání (cíl A)
@@ -481,6 +482,20 @@ Majitel: „Zaměř se i na tvorbu výkresu z modelu: promítnout šikovný pohl
 | VM27-07 | **Drsnost (háčky), geometrické tolerance, základny, svary, stav hran, texty s odkazem:** vkládání klikem na čáru nebo kótu, paleta s obrázky, souhrnná drsnost nad razítkem. | Každá značka podle normy, drží se modelu. | P1 |
 | VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. | P1 |
 | VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. | P1 |
+
+### 6.12h Velká sestava z disku počítače a pomoc při sekání (požadavek majitele 26. 12. 2026, před verzí do počítače)
+
+Majitel: „Když systém zaznamená sekání, nabídl by stažení modelu do počítače a pracovalo by se dál ve stejném prohlížeči, jen by se model nenačítal, bral by se z počítače.“
+
+Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze sítě se při otáčení nic netahá. Sekání dělá grafika, procesor nebo plná paměť. Uložení na disk proto pomůže otevření a paměti, otáčení pomůže odlehčené kreslení. Program musí poznat příčinu a nabídnout to, co na ni opravdu platí.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| VS27-01 | **Rozpoznání příčiny:** z doby snímků, dlouhých úloh a paměti pozná, zda brzdí grafika, výpočet, nebo paměť. Bez planých poplachů. | Uměle vyvolaná každá příčina správně určena. | P1 |
+| VS27-02 | **Nabídka „Uložit do počítače“:** připravená sestava (sítě, strom, vazby, náhled) se uloží do prostoru prohlížeče na disku; díly se čtou z disku až podle potřeby a z paměti se pouštějí. Ukáže velikost a volné místo, jde smazat, funguje i bez internetu po načtení stránky. | Změřené druhé otevření a špička paměti před/po u 3 000 a 30 000 dílů. | P1 |
+| VS27-03 | **Nabídka „Odlehčit zobrazení“**, když brzdí grafika: v pohybu jen velké díly, zbytek po zastavení; skrýt normálie; pracovat jen s vybranou podsestavou. Ostrost zůstává plná. | Otáčení 30 000 dílů měřitelně plynulejší, číslo v plánu. | P1 |
+| VS27-04 | Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
+| VS27-05 | **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
 
 ### 6.12f Verze do počítače bez internetu (požadavek majitele 26. 12. 2026, ODLOŽENO)
 
