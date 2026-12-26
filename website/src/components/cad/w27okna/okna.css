@@ -886,3 +886,20 @@ main:has([data-visbar]) [data-soft-toolbar] {
     opacity: 0;
   }
 }
+/* lišta přehrávání pohybu (dole nad modelem): panely končí nad ní, okno příkazu jí uhne stranou, na telefonu stojí nad listem */
+@media (min-width: 640px) {
+  main:has([data-motion-player]) .cad-panel {
+    max-height: calc(100% - var(--win-y) - 98px);
+  }
+}
+@media (min-width: 1024px) {
+  body:has(.cad-okno[data-over][data-command-window="home"]) [data-motion-player] {
+    left: calc(50% + 160px);
+    width: min(860px, calc(100% - 344px));
+  }
+}
+@media (max-width: 639px) {
+  html[data-cad-list] [data-motion-player] {
+    bottom: calc(var(--cad-list) + 8px);
+  }
+}

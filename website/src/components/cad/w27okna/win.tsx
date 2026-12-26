@@ -122,7 +122,7 @@ export function WinPanel({
     if (!a || !el) return;
     const o = a.getBoundingClientRect();
     const others: Box[] = [];
-    for (const x of document.querySelectorAll<HTMLElement>("[data-okno-panel], [data-viewcube], [data-visbar], [data-command-window], [data-okno-pevne], [data-soft-note]")) {
+    for (const x of document.querySelectorAll<HTMLElement>("[data-okno-panel], [data-viewcube], [data-visbar], [data-command-window], [data-okno-pevne], [data-soft-note], [data-motion-player]")) {
       if (x === el || x.contains(el)) continue;
       const r = x.getBoundingClientRect();
       if (r.width && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) others.push({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
