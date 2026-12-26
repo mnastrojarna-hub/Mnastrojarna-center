@@ -595,7 +595,7 @@
   "výkres drsnost": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 1
+   "rows": 2
   },
   "poznámka": {
    "cat": "výkres",
@@ -725,7 +725,7 @@
   "výkres řez": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 4
+   "rows": 5
   },
   "výkres kusovník": {
    "cat": "výkres",
@@ -828,6 +828,26 @@
    "rows": 3
   },
   "výkres zavřít": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres auto": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres hodnocení": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres náhled": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres skupina": {
    "cat": "výkres",
    "scenarios": [],
    "rows": 1

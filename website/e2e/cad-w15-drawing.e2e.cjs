@@ -55,6 +55,12 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   };
   const sheetTexts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div svg text')].map((t) => t.textContent));
   const waitSheetText = (s, ms = 180000) => p.waitForFunction((s) => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === s), s, { timeout: ms }).then(() => true, () => false);
+  // úchylky se kreslí nad sebou (ISO 129-1): hodnota, horní a dolní úchylka jsou tři texty hned po sobě
+  const stacked = (tt, v, hi, lo) => tt.some((t, i) => t === v && tt[i + 1] === hi && tt[i + 2] === lo);
+  const waitStacked = async (v, hi, lo, ms = 180000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(300)) if (stacked(await sheetTexts(), v, hi, lo)) return true;
+    return false;
+  };
   const waitSheetHas = (s, ms = 180000) => p.waitForFunction((s) => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => (t.textContent || '').includes(s)), s, { timeout: ms }).then(() => true, () => false);
   /** zavře konzoli (modální okno nad výkresem) jejím tlačítkem Zavřít – Esc by zavřel i výkresové prostředí */
   const closeConsole = async () => {
@@ -79,7 +85,7 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   await closeDrawing();
   log = await consoleRun('výkres řez XZ odsazení -20');
   fs.writeFileSync(S + 'b5-legacy.txt', log);
-  ok(/→ výkres: řez XZ odsazení 20 \(rovina Y = -20\)/.test(log) && /⚠ (řádek \d+: )?řez XZ odsazení -20: rovina Y = 20 těleso míjí – číslo vyloženo postaru jako souřadnice Y = -20 .*dnes pište: výkres řez XZ odsazení 20/.test(log) && !/✗ rovina řezu/.test(log.split('\n').slice(-5).join('\n')), 'B5: starší zápis odsazení -20 = ⚠ s dnešním zápisem, řez uložen jako odsazení 20, bez ✗');
+  ok(/→ výkres: řez XZ odsazení 20 \(rovina Y = -20\)/.test(log) && /⚠ (řádek \d+: )?řez XZ odsazení -20 – dnes pište: výkres řez XZ odsazení 20 .*rovina Y = 20 těleso míjí, číslo vyloženo postaru jako souřadnice Y = -20/.test(log) && !/✗ rovina řezu/.test(log.split('\n').slice(-5).join('\n')), 'B5: starší zápis odsazení -20 = ⚠ s dnešním zápisem, řez uložen jako odsazení 20, bez ✗');
   await closeDrawing();
   log = await consoleRun('výkres řez XZ odsazení 20');
   fs.writeFileSync(S + 'b5-ok.txt', log);
@@ -105,7 +111,7 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   // (typografické minus), souměrná s mezerou „42 ±0,05“, uložení s úchylkami „74,175 h7 (0/−0,030)“
   ok(/→ tolerance -0,005 → 74,175 0\/−0,005 \(přední\)/.test(log), 'B7: výkres tolerance 74,175 najde kótu hodnotou (ne „74,18“)');
   ok(/přední: 74,175 0\/−0,005/.test(log) && /x 0…74,175, y 0…20 mm/.test(log) && !/74,18\b/.test(log), 'B7: výkres stav – kóta i rozsah pohledu s tisícinami 74,175');
-  ok(await waitSheetText('74,175 0/−0,005'), 'B7 GUI: list ukazuje 74,175 0/−0,005');
+  ok(await waitStacked('74,175', '0', '−0,005'), 'B7 GUI: list ukazuje 74,175 0/−0,005');
   await closeDrawing();
   log = await consoleRun('výkres tolerance a1 h7');
   ok(/→ tolerance h7 → 74,175 h7 \(0\/−0,030\)/.test(log), 'B7: výkres tolerance a1 h7 (id kóty)');
@@ -131,7 +137,7 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   const fun = await side.locator('[data-functional]').inputValue().catch(() => '');
   ok(fun === '50; 30; 42', `B8 GUI: pole Funkční rozměry = „${fun}“`);
   const t8 = await sheetTexts();
-  ok(t8.includes('(15)') && t8.includes('50 0/−0,1') && t8.includes('42 ±0,05') && !t8.includes('(42)'), 'B8 GUI: list – (15) pomocná, 50 0/−0,1 a 42 ±0,05 bez závorek');
+  ok(t8.includes('(15)') && stacked(t8, '50', '0', '−0,1') && t8.includes('42 ±0,05') && !t8.includes('(42)'), 'B8 GUI: list – (15) pomocná, 50 0/−0,1 a 42 ±0,05 bez závorek');
   await p.screenshot({ path: S + 'b8-shaft.png' });
   await closeDrawing();
 
@@ -171,7 +177,7 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   ok(/→ tolerance ±0,2 → 140 ±0,2 \(přední\) – rozměr 140 je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance \(42\)/.test(log), 'B8 (2. kontrola): tolerance celkové délky u přeurčeného řetězu – pomocná je funkční rozměr bez tolerance (42)');
   ok(await waitSheetText('140 ±0,2'), 'B8 GUI: 140 ±0,2 na listu');
   const tr2 = await sheetTexts();
-  ok(tr2.includes('(42)') && tr2.includes('50 0/−0,1') && !tr2.some((t) => /^\(50/.test(t || '')), 'B8 GUI: (42) pomocná, 50 0/−0,1 bez závorek – žádná „(50 0/−0,1)“');
+  ok(tr2.includes('(42)') && stacked(tr2, '50', '0', '−0,1') && !tr2.some((t) => /^\(50/.test(t || '')), 'B8 GUI: (42) pomocná, 50 0/−0,1 bez závorek – žádná „(50 0/−0,1)“');
   await closeDrawing();
   log = await consoleRun('výkres tolerance 50 -0,1');
   ok(/→ tolerance -0,1 → 50 0\/−0,1 \(přední\)/.test(log), 'B8: tolerance 50 znovu ✓ (dřív ✗ „pomocná kóta se netoleruje“)');
