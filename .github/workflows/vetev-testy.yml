@@ -33,9 +33,9 @@ jobs:
           echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
       - run: |
           (node e2e/lib/static.mjs out 3291 > /dev/null 2>&1 &)
-          sleep 1
+          curl -s --retry 40 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:3291/cad
           E2E_BASE=http://127.0.0.1:3291 timeout 1200 node e2e/zavod.cjs "$RUNNER_TEMP/z" 14 | tee "$RUNNER_TEMP/z.txt"
-          ! grep -q ZTRATA "$RUNNER_TEMP/z.txt"
+          ! grep -qE 'ZTRATA|^[0-9]+ err' "$RUNNER_TEMP/z.txt"
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: 'z-${{ matrix.dil }}', path: '${{ runner.temp }}/z*', retention-days: 2 }
