@@ -44,6 +44,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 | 2026-12-26 (M1 + výroba + klikání) | Claude Code | nasazeno (0.1.0-6603dced, potom 0.1.0-48c7cb2d) | 9abaaae4 | `claude/w26-m1` → 7d6272e0, `claude/w26-vyroba` + `claude/w26-klik` → 9abaaae4 | Ověřeno živě na PC i telefonu. Zbývá `claude/w26-rodina` (R26): po zelených „Testech větve“ sloučit a nasadit. Pak vydat npm jednou za den a srovnat `main` |
 | 2026-12-26 17:45 | Claude Code | pracuje | 6b828d38 | 5ca85f2b | Nasazeny karty souborů R26 a oprava vyrobitelnosti neprůchozí díry (0.1.0-90df29b9), živě 80 kontrol karet bez chyby. Cloud C1: majitel spustil obě migrace, server prošel celým průběhem; zapnutí na `claude/w27-cloud` (běží brána, pak sloučit, nasadit a zkusit uložit a smazat živě). Souběžně `claude/w27-obraz` (první obraz 249 MB) a `claude/w27-vykresy` (zbytky výkresů). Další v pořadí: vzdálený MCP na vlastní doméně PL26-06 a PL26-09. npm vydat jednou po posledním nasazení dne. |
 | 2026-12-26 19:20 | Claude Code | pracuje | f6153165 | 19626d37 | Cloud C1 zapnutý, nasazený (0.1.0-81935acf) a živě vyzkoušený. Nové požadavky majitele: rozviny RZ27 (`claude/w27-rozviny`), propracované ukázky UK27 (`claude/w27-ukazky`). Dál běží `claude/w27-obraz` a `claude/w27-vykresy`. Po nich MCP na vlastní doméně PL26-06 a PL26-09. |
+| 2026-12-26 19:50 | Claude Code | pracuje | f6153165 | 68055173 | Pokyn majitele: kapitola 6.12c (práce s 3D tvary TV27, lišta a cesta do sestavy LI27) se dělá PŘED serverem MCP. Větve `claude/w27-tvary`, `claude/w27-lista`. |
 
 ---
 

@@ -417,6 +417,23 @@ Majitel: dnešní ukázky „vypadají, jako když se to učil kreslit prvák“
 | UK27-05 | **Další složitá sestava** (převodovka s ozubením, ložisky a skříní, s pohybem). Slabé ukázky nahradit nebo vylepšit, přechodový kus zůstává. | Každá ukázka předvádí jinou schopnost. | P1 |
 | UK27-06 | **Jednotný vzhled a rychlost:** stejný styl náhledů, u každé ukázky krátce, co předvádí; velké ukázky se stahují až po kliknutí a otevřou se rychle i na telefonu. | Úvodní stránka se nezpomalí; ukázky mají zkoušku otevření PC i telefon. | P1 |
 
+### 6.12c Práce s 3D tvary, lišta a cesta do sestavy (požadavek majitele 26. 12. 2026, celé PŘED serverem MCP)
+
+Majitel: „Chybí tam práce s 3D prvky. Dramaticky.“ Vzor chování: ZW3D. Tvary na větvi `claude/w27-tvary` (`CAD-W27-TVARY.md`),
+lišta a sestava na větvi `claude/w27-lista`.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| TV27-01 | **Primitiva s N hranami:** N-boký hranol (rozměr přes plochy / přes rohy / strana), N-boký jehlan i komolý, případně klín a prstenec (torus). Šestihran jako výchozí (hlava šroubu). | Tvar vznikne na jeden klik z Primitiv, N jde změnit; textem, STEP i výkres v pořádku. | P1 |
+| TV27-02 | **Vložit další díl do otevřeného dílu jako těleso** (z otevřené karty, ze souboru, z knihovny), bez zakládání sestavy. | Dva díly v jednom souboru na pár kliknutí. | P1 |
+| TV27-03 | **Umístit těleso k tělesu jako vazbou:** plocha na plochu, osa do osy, odsazení, otočení, tažením i číslem. | Čep sedne do díry dvěma kliknutími; po změně rozměru sedí dál. | P1 |
+| TV27-04 | **Sloučit / odečíst / průnik** s živým náhledem, jasným označením „co zůstane“ a „čím“, volba ponechat nástroj, vůle. | Člověk bez návodu odečte jeden díl od druhého. | P1 |
+| TV27-05 | **Pole, zrcadlení, kopie, přesun, otočení, měřítko hotových těles i prvků** s táhly a počtem přímo v modelu, náhled před potvrzením, vynechání kusu klikem. | Klik na objekt → nabídka toho, co s ním jde dělat; vše i na telefonu. | P1 |
+| TV27-06 | **Viditelnost:** vlastní skupina nebo karta pro práci s tělesy a seznam těles, aby se funkce daly najít. | Porovnání se ZW3D: tabulka funkcí, chybějící doplněné nebo v plánu. | P1 |
+| LI27-01 | **Lišta:** ikony stejně velké nebo větší, výrazně menší prázdné mezery, aby se na počítači nemuselo posouvat. | Karty Tvorba a Sestava se na běžné šířce vejdou, nebo je skryté minimum. | P1 |
+| LI27-02 | **Nová sestava tam, kde ji člověk hledá:** nabídka Soubor, tlačítko „+“ u karet, horní lišta. | Všude vedle nového dílu a 2D výkresu. | P1 |
+| LI27-03 | **„Vložit do sestavy“ z dílu:** jasné tlačítko v pásu, v nabídce Soubor a u karty dílu; nabídne novou sestavu nebo otevřenou. | Hotová kostka je v sestavě dvěma kliknutími, i na telefonu. | P1 |
+
 ### 6.13 Grafika tlačítek a vzhled aplikace (požadavek majitele 21. 12. 2026)
 
 Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000. Každé tlačítko má mít špičkovou 3D ikonu, která ukazuje, co funkce dělá, s barvami.
