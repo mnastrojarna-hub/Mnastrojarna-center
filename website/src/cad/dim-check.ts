@@ -296,7 +296,8 @@ export function presentDims(texts: { s: string; layer?: string }[]): { kind: Dim
   for (const t of texts) {
     if (t.layer && t.layer !== "dim") continue;
     // pomocná kóta v závorce „(50)“, značky zahloubení „⌴ Ø14“ / „⌵ Ø16,5“, počet „4× “ (s mezerou – „1×45°“ je sražení)
-    const raw = t.s.replace(/^\s*\((.*)\)\s*$/, "$1").replace(/^\s*\d+\s*[×x]\s+/i, "").replace(/^\s*[⌴⌵]\s*/, "").trim();
+    // mezera mezi tisíci („3 225,25“ – starší listy, ruční text kóty) k číslu patří
+    const raw = t.s.replace(/(\d)[\u00a0\u202f](?=\d{3}(?!\d))/g, "$1").replace(/^\s*\((.*)\)\s*$/, "$1").replace(/^\s*\d+\s*[×x]\s+/i, "").replace(/^\s*[⌴⌵]\s*/, "").trim();
     let m: RegExpExecArray | null;
     if ((m = /^(\d+(?:[.,]\d+)?)\s*[×x]\s*\d+(?:[.,]\d+)?°/.exec(raw))) out.push({ kind: "lin", value: num(m[1]), text: t.s });
     else if ((m = /^M\s*(\d+(?:[.,]\d+)?)/i.exec(raw))) out.push({ kind: "thread", value: num(m[1]), text: t.s });

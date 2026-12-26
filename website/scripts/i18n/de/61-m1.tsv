@@ -1,0 +1,31 @@
+ – stroj teď dovolí víc: zopakujte s --max-mem {0}	 – der Rechner lässt jetzt mehr zu: mit --max-mem {0} wiederholen
+ – ukončete jiné výpočty, pouštějte je po jednom (mncad davka) a běh zopakujte	 – andere Berechnungen beenden, einzeln ausführen (mncad davka) und den Lauf wiederholen
+ – víc paměti stroj teď nedá: rozdělte práci na menší běhy (list po částech, podsestavy zvlášť)	 – mehr Speicher gibt der Rechner jetzt nicht her: die Arbeit in kleinere Läufe teilen (Blatt in Teilen, Unterbaugruppen einzeln)
+ · dotyk podle vazby „{0}“ (vedení, limit se nepoužije)	 · Kontakt durch Verknüpfung „{0}“ (Führung, Grenzwert gilt nicht)
+ · omezuje mez: {0}	 · begrenzt durch: {0}
+ · pohání motor {0}	 · angetrieben von Motor {0}
+; zda se díly neprostupují, ukáže pohyb kolize	; ob sich die Teile durchdringen, zeigt bewegung kollision
+„{0}“ × „{1}“ po sobě kloužou podle vazby „{2}“ – vůle 0 je zadaná vazbou, limit se na ni nepoužije	„{0}“ × „{1}“ gleiten laut Verknüpfung „{2}“ aufeinander – das Spiel 0 ist durch die Verknüpfung vorgegeben, der Grenzwert gilt dafür nicht
+⚠ fáze {0} „{1}“ nenastala – podmínka {2} platila už od začátku předchozí fáze a nikdy nepřestala (čeká se na nové splnění)	⚠ Phase {0} „{1}“ ist nicht eingetreten – Bedingung {2} galt schon seit Beginn der vorigen Phase und hörte nie auf (gewartet wird auf erneutes Eintreten)
+⚠ vazeb mimo rozbor (ztracená nebo chybějící plocha): {0} – volností může být méně	⚠ Verknüpfungen außerhalb der Auswertung (verlorene oder fehlende Fläche): {0} – es können weniger Freiheitsgrade sein
+fáze „{0}“ nenastala: podmínka {1} platila už od začátku předchozí fáze a nikdy nepřestala – fáze začne, až podmínka přestane platit a znovu nastane; upravte hodnotu, znaménko nebo dejte čas (pohyb fáze N upravit od T s)	Phase „{0}“ ist nicht eingetreten: Bedingung {1} galt schon seit Beginn der vorigen Phase und hörte nie auf – die Phase beginnt, wenn die Bedingung aufhört und erneut eintritt; Wert oder Vorzeichen ändern oder eine Zeit angeben (bewegung phase N ändern von T s)
+fáze {0} „{1}“: dynamiku nejde zapnout jen pro jednu fázi – zapněte ji pro celou studii (pohyb dynamika), fáze pak počítá všechny	Phase {0} „{1}“: Dynamik lässt sich nicht nur für eine Phase einschalten – für die ganze Studie einschalten (bewegung dynamik), sie berechnet dann alle Phasen
+fáze {0} „{1}“: studie běží jako dynamika a fáze má vlastní režim ({2}) – nastavte fázi na automaticky, nebo studii vraťte: pohyb automaticky	Phase {0} „{1}“: die Studie läuft als Dynamik und die Phase hat einen eigenen Modus ({2}) – Phase auf automatisch stellen oder die Studie zurückstellen: bewegung auto
+natočení kolem {0}	Drehung um {0}
+plochy, vazba, vazby, volnosti, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary	flächen, verknüpfung, verknüpfungen, freiheitsgrade, komponente, entfernen, duplizieren, isolieren, ausblenden, einblenden, fixieren, lösen, muster, spiegeln, schraube, unterbaugruppe, auflösen, bearbeiten, fertig, öffnen, feder, federn, aktualisieren, naht, nähte
+Porovnání	Vergleich
+posuv {0}	Verschiebung {0}
+prvek {0} potřebuje, na čem stojí – např. {1}	Element {0} braucht eine Grundlage – z. B. {1}
+sestava nemá žádné komponenty – stupně volnosti není z čeho určit	die Baugruppe hat keine Komponenten – Freiheitsgrade lassen sich nicht bestimmen
+sestava stupně: čekám „volnosti“ – sestava volnosti	baugruppe grade: erwartet „freiheitsgrade“ – baugruppe freiheitsgrade
+sousední kusy pole se překrývají ({0} % kusu): {1} kusů se na obvod nevejde vedle sebe – zmenšete počet nebo šířku kusu, případně zvětšete průměr pole	benachbarte Exemplare des Musters überlappen sich ({0} % eines Exemplars): {1} Exemplare passen nicht nebeneinander auf den Umfang – Anzahl oder Breite verringern oder den Musterdurchmesser vergrößern
+Spočítá, kolik a jakých pohybů vazby každé komponentě ještě dovolí (posuv nebo natočení po osách). Sestavu nemění.	Berechnet, wie viele und welche Bewegungen die Verknüpfungen jeder Komponente noch lassen (Verschiebung oder Drehung nach Achsen). Ändert die Baugruppe nicht.
+spřažený posuv s natočením (šroubový pohyb)	gekoppelte Verschiebung und Drehung (Schraubbewegung)
+stroji docházela paměť (volných {0} MB, běh používal {1} MB) – běh se zastavil sám, jinak by ho ukončil systém bez hlášky (kód 137)	dem Rechner ging der Speicher aus (frei {0} MB, der Lauf nutzte {1} MB) – der Lauf hat sich selbst beendet, sonst hätte ihn das System ohne Meldung beendet (Code 137)
+Stupně volnosti	Freiheitsgrade
+stupně volnosti sestavy podle vazeb: kolik a jakých pohybů každé komponentě zbývá (posuv / natočení po osách, spřažený pohyb), co je omezené mezí a co pohání motor; = tlačítko Volnosti u seznamu vazeb. Dokument se nemění	Freiheitsgrade der Baugruppe nach ihren Verknüpfungen: wie viele und welche Bewegungen jeder Komponente bleiben (Verschiebung / Drehung nach Achsen, gekoppelte Bewegung), was eine Grenze beschränkt und was ein Motor antreibt; = Schaltfläche Freiheitsgrade bei der Verknüpfungsliste. Das Dokument ändert sich nicht
+Stupně volnosti: {0} – volně se může hýbat {1} z {2} komponent	Freiheitsgrade: {0} – {1} von {2} Komponenten können sich frei bewegen
+Stupně volnosti: 0 – sestava je plně určená (pevných komponent {0}, držených vazbami {1})	Freiheitsgrade: 0 – die Baugruppe ist vollständig bestimmt (feste Komponenten {0}, durch Verknüpfungen gehalten {1})
+vazba podmínky v sestavě není	die Verknüpfung der Bedingung ist nicht in der Baugruppe
+Vybrat komponentu v sestavě	Komponente in der Baugruppe auswählen
+; díl se tím rozdělil na {0} samostatná tělesa	; das Teil wurde dadurch in {0} getrennte Körper geteilt

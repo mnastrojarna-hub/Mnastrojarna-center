@@ -568,6 +568,13 @@ function keyValues(text: string): [string, string][] {
   return out;
 }
 
+/** prvky, které bez odkazu na skicu, hranu nebo bod postavit nejde – ukázka zápisu do chyby */
+const NEEDS_REF: Partial<Record<(typeof FEATURE_TYPES)[number], string>> = {
+  rib: 'prvek rib sketchId="Skica 2" thickness=3',
+  datumAxis: 'prvek datumAxis def={"kind":"global","axis":"Z"} length=100',
+  datumPoint: 'prvek datumPoint ref={"kind":"xyz","p":[30,20,40]}',
+  csys: 'prvek csys origin={"kind":"xyz","p":[0,0,40]} xDir={"kind":"axis","axis":"X"} zDir={"kind":"axis","axis":"Z"} size=20',
+};
 /**
  * Obecný příkaz `prvek <typ> klíč=hodnota …` – přístup ke všem typům prvků i prvkům rozšíření bez JSON.
  * Typ = název typu (sweep, loft, draft…), id rozšíření (sheet.bend) nebo jeho popisek („Ohyb plechu“).
@@ -584,6 +591,8 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
   const ext = base ? undefined : allExt().find((d) => fold(d.ext) === fw || fold(d.label) === fw || fold(d.labelSrc ?? "") === fw);
   if (!base && !ext) throw new Error(tr("neznámý typ prvku „{0}“ – typy: {1}; rozšíření: {2}", word, FEATURE_TYPES.join(", "), allExt().map((d) => d.ext).join(", ")));
   if (ext?.action) throw new Error(tr("„{0}“ není prvek, ale akce (bez prvku v historii) – spusťte ji příkazem: akce {1}", ext.label, ext.ext));
+  const bare = base && !pairs.length ? NEEDS_REF[base] : undefined; // vlna 26 (A18): dřív jen obecná chyba stavby bez ukázky
+  if (bare) throw new Error(tr("prvek {0} potřebuje, na čem stojí – např. {1}", base, bare));
   const nameAt = pairs.findIndex(([k]) => ["name", "nazev"].includes(fold(k)));
   const name = nameAt >= 0 ? pairs.splice(nameAt, 1)[0][1] : undefined;
   let into: { path: string; kind: "faces" | "edges" } | undefined;

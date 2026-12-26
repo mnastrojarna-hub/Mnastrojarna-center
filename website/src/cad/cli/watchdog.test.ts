@@ -102,7 +102,7 @@ describe("hlídač vlákna běhu", () => {
   it("paměť hlášená po operaci (WASM + JS vlákna) nad limit → run.memory, kód 6", async () => {
     const o = await thread("mem", 500).run(req(), { deadline: null, timeoutSec: 0, lang: "cs" });
     expect(o.kind).toBe("memory");
-    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: "překročen limit paměti 500 MB – poslední použitelný soubor: a.step" }); // kolo 19 (N19-05)
+    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: expect.stringMatching(/^překročen limit paměti 500 MB – poslední použitelný soubor: a\.step – (stroj teď dovolí víc: zopakujte s --max-mem \d+|víc paměti stroj teď nedá: .*)$/) }); // kolo 19 (N19-05) + vlna 26 (M1): s čím zopakovat
     expect(report(o).peakMB).toBeGreaterThanOrEqual(900);
     expect(exitCodeFor(o)).toBe(6);
     expect(httpStatusFor(o)).toBe(507);

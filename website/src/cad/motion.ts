@@ -6,6 +6,7 @@
  * a stopa bodu komponenty. Výsledek = tabulka poloh a natočení po krocích (CSV).
  * Čisté funkce bez jádra (geometrii ploch dodá volající jako v řešiči vazeb).
  */
+import { oneStep } from "./w26m1/krok"; // jeden krok v jednotném čísle
 import { yielder } from "./yield-main";
 import type { InterferenceStats } from "./asm-kernel";
 import { clashCsvCell, leafLabel, motionClashSummary } from "./clash-report";
@@ -1223,8 +1224,8 @@ export function motionFindings(res: MotionResult, doc: CadDoc): MotionFinding[] 
         steps: [s0.i, s1.i],
         // QA3-U136: dva motory na tomtéž stupni volnosti – poloha je kompromis obou požadavků (nejmenší čtverce), ne zastavení na mezi
         text: rivals.length
-          ? tr("motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)", mi + 1, when, want, got, blockers)
-          : tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers),
+          ? oneStep(tr("motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)", mi + 1, when, want, got, blockers))
+          : oneStep(tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers)),
       });
     } else {
       const shows = s0.shows ?? 0;
@@ -1269,7 +1270,7 @@ export function motionFindings(res: MotionResult, doc: CadDoc): MotionFinding[] 
       code: "motion.undetermined",
       args: [nm(u.comp), when],
       steps: u.steps,
-      text: tr("díl „{0}“ není veden – {1} ho v krocích {2} posouval v rovině / natáčel (až {3} mm · {4}°); posuv v rovině a natočení vazby neurčují, poloha drží nejmenší změnu od předchozího kroku a v těchto směrech není fyzikální – přidejte vedení (souosost, zarovnání, drážka)", nm(u.comp), by, when, txt(u.d, 3), txt(u.deg, 3)),
+      text: oneStep(tr("díl „{0}“ není veden – {1} ho v krocích {2} posouval v rovině / natáčel (až {3} mm · {4}°); posuv v rovině a natočení vazby neurčují, poloha drží nejmenší změnu od předchozího kroku a v těchto směrech není fyzikální – přidejte vedení (souosost, zarovnání, drážka)", nm(u.comp), by, when, txt(u.d, 3), txt(u.deg, 3))),
     });
   }
   // fáze, které nenastaly, a motory, které začaly později se skokem (vlna 22, bod 3)

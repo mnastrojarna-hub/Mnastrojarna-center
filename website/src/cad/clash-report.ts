@@ -12,6 +12,7 @@
  *    „4× „Přidržovač“ × „Šroub M12“ [#3, #4, #5, #6]“ (instance a místa zůstávají v položkách skupiny);
  *  - kolize pohybu po krocích: kroky se SKUTEČNOU kolizí, šrouby v závitu zvlášť, první skutečná kolize.
  */
+import { oneStep } from "./w26m1/krok"; // jeden krok v jednotném čísle
 import { fmtNum } from "@/lib/mesh-metrics";
 import { countClasses, type ClashClass, type ClashCounts, type ClashDetail } from "./clash-class";
 import { applyClashPolicy, isFault, staticRuleCtx, stepRuleCtx, touchTol, type MaybeClassified } from "./clash-rules";
@@ -507,7 +508,7 @@ export function motionClashSummary(res: ClashStudy, d: CadDoc, o: { every?: numb
     if (!steps.length && g.between) codes.push({ code: "clash.work", text: tr("pracovní kontakt „{0}“ × „{1}“ mezi kroky {2} a {3} (pravidlo {4}), největší průnik {5} mm³", g.na, g.nb, g.between[0], g.between[1], g.rule ?? "?", n3(g.volume)) });
     // jeden krok 6. pádem „v kroku 6“ (kolo 7 – dřív „v krocích 6“)
     else if (steps.length === 1) codes.push({ code: "clash.work", text: tr("pracovní kontakt „{0}“ × „{1}“ v kroku {2} (pravidlo {3}), největší průnik {4} mm³", g.na, g.nb, steps[0], g.rule ?? "?", n3(g.volume)) });
-    else codes.push({ code: "clash.work", text: tr("pracovní kontakt „{0}“ × „{1}“ v krocích {2} (pravidlo {3}), největší průnik {4} mm³", g.na, g.nb, span(steps) || tr("mezi kroky"), g.rule ?? "?", n3(g.volume)) });
+    else codes.push({ code: "clash.work", text: oneStep(tr("pracovní kontakt „{0}“ × „{1}“ v krocích {2} (pravidlo {3}), největší průnik {4} mm³", g.na, g.nb, span(steps) || tr("mezi kroky"), g.rule ?? "?", n3(g.volume))) });
   }
   if (quiet.touch.size) codes.push({ code: "clash.touch", text: tr("dotyk pod tolerancí {0} mm: {1} dvojic", nf(touchTol(d), 6), quiet.touch.size) });
   return { lines, codes, stats };

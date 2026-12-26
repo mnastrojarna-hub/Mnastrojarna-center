@@ -136,12 +136,15 @@ const num = (t: string): number => {
   return m ? (m[1] === "-" ? -1 : 1) * parseFloat(m[2].replace(",", ".")) : NaN;
 };
 
+const DEGREES = W("stupně", "stupeň", "degrees", "degree");
+const OF = W("of");
+const FREEDOM = W("volnosti", "volnost", "freedom", "dof", "freiheitsgrade", "freiheitsgrad");
 /** podpříkazy `sestava …` (pořadí = pořadí v hlášce o neznámém podpříkazu) */
 const SUB: [AsmSub, Set<string>][] = [
   ["faces", W("plochy", "plocha", "faces", "face", "flächen", "fläche", "flaechen", "flaeche")],
   ["mate", W("vazba", "mate", "constraint", "verknüpfung", "verknuepfung", "bedingung")],
   ["mates", W("vazby", "mates", "constraints", "verknüpfungen", "verknuepfungen", "bedingungen")],
-  ["freedom", W("volnosti", "volnost", "stupně", "stupne", "freedom", "dof", "freiheitsgrade", "freiheitsgrad")],
+  ["freedom", new Set([...DEGREES, ...FREEDOM])],
   ["comp", W("komponenta", "component", "komponente", "comp")],
   ["list", W("komponenty", "components", "komponenten", "seznam", "list", "liste")],
   ["remove", W("odebrat", "odstranit", "smazat", "remove", "delete", "entfernen", "löschen", "loeschen")],
@@ -371,7 +374,7 @@ export { Cur as AsmCursor, W as asmWords, isNum as asmIsNum, num as asmNum };
 /** číslo nebo název (záložka, vazba) */
 const target = (t: Tok): string | number => (!t.q && /^#?\d+$/.test(t.t) ? Number(t.t.replace("#", "")) : t.t.trim());
 
-const SUB_HELP = () => tr("plochy, vazba, vazby, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary");
+const SUB_HELP = () => tr("plochy, vazba, vazby, volnosti, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary");
 
 /**
  * Rozbor příkazu sestavy. `cmd` = kanonický název příkazu z agent.ts (assembly, bom, moldbase, tabs, tab, closetab, closed),
@@ -518,8 +521,12 @@ function parseAssembly(c: Cur): AsmCmd {
       return { k: "faces", comp, ...(kind ? { kind } : {}) };
     }
     case "freedom":
-      // „sestava stupně volnosti“ / „degrees of freedom“ – druhé slovo jen doplňuje první
-      while (!c.done && c.is(W("volnosti", "volnost", "of", "freedom"))) c.i++;
+      // „sestava stupně volnosti“ / „degrees of freedom“ – první slovo samo nic neznamená
+      if (DEGREES.has(w)) {
+        if (c.is(OF)) c.i++;
+        if (!c.is(FREEDOM)) throw new Error(tr("sestava stupně: čekám „volnosti“ – sestava volnosti"));
+        c.i++;
+      }
       return { k: "freedom" };
     case "mates":
       // „sestava vazby přepočítat“ = tlačítko Přepočítat vazby v panelu sestavy (vlna 24, kolo 3b – VAZ-limitAngle/limitDistance)

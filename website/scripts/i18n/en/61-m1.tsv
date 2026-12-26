@@ -1,0 +1,31 @@
+ – stroj teď dovolí víc: zopakujte s --max-mem {0}	 – the machine now allows more: repeat with --max-mem {0}
+ – ukončete jiné výpočty, pouštějte je po jednom (mncad davka) a běh zopakujte	 – stop other computations, run them one at a time (mncad davka) and repeat the run
+ – víc paměti stroj teď nedá: rozdělte práci na menší běhy (list po částech, podsestavy zvlášť)	 – the machine cannot give more memory now: split the work into smaller runs (the sheet in parts, subassemblies separately)
+ · dotyk podle vazby „{0}“ (vedení, limit se nepoužije)	 · contact given by mate “{0}” (guide, the limit does not apply)
+ · omezuje mez: {0}	 · limited by: {0}
+ · pohání motor {0}	 · driven by motor {0}
+; zda se díly neprostupují, ukáže pohyb kolize	; motion clash shows whether the parts penetrate each other
+„{0}“ × „{1}“ po sobě kloužou podle vazby „{2}“ – vůle 0 je zadaná vazbou, limit se na ni nepoužije	“{0}” × “{1}” slide on each other by mate “{2}” – the zero clearance is given by the mate, the limit does not apply to it
+⚠ fáze {0} „{1}“ nenastala – podmínka {2} platila už od začátku předchozí fáze a nikdy nepřestala (čeká se na nové splnění)	⚠ phase {0} “{1}” did not start – condition {2} already held from the start of the previous phase and never stopped (it waits to become true again)
+⚠ vazeb mimo rozbor (ztracená nebo chybějící plocha): {0} – volností může být méně	⚠ mates left out of the analysis (lost or missing face): {0} – there may be fewer degrees of freedom
+fáze „{0}“ nenastala: podmínka {1} platila už od začátku předchozí fáze a nikdy nepřestala – fáze začne, až podmínka přestane platit a znovu nastane; upravte hodnotu, znaménko nebo dejte čas (pohyb fáze N upravit od T s)	phase “{0}” did not start: condition {1} already held from the start of the previous phase and never stopped – the phase starts when the condition stops being true and becomes true again; change the value or the sign, or give a time (motion phase N edit from T s)
+fáze {0} „{1}“: dynamiku nejde zapnout jen pro jednu fázi – zapněte ji pro celou studii (pohyb dynamika), fáze pak počítá všechny	phase {0} “{1}”: dynamics cannot be switched on for one phase only – switch it on for the whole study (motion dynamic), it then computes all phases
+fáze {0} „{1}“: studie běží jako dynamika a fáze má vlastní režim ({2}) – nastavte fázi na automaticky, nebo studii vraťte: pohyb automaticky	phase {0} “{1}”: the study runs as dynamics and the phase has its own mode ({2}) – set the phase to automatic, or switch the study back: motion auto
+natočení kolem {0}	rotation about {0}
+plochy, vazba, vazby, volnosti, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary	faces, mate, mates, freedom, component, remove, duplicate, isolate, hide, show, fix, release, pattern, mirror, bolt, subassembly, dissolve, edit, done, open, spring, springs, refresh, weld, welds
+Porovnání	Comparison
+posuv {0}	translation {0}
+prvek {0} potřebuje, na čem stojí – např. {1}	feature {0} needs something to stand on – e.g. {1}
+sestava nemá žádné komponenty – stupně volnosti není z čeho určit	the assembly has no components – there is nothing to determine degrees of freedom from
+sestava stupně: čekám „volnosti“ – sestava volnosti	assembly degrees: expected “of freedom” – assembly freedom
+sousední kusy pole se překrývají ({0} % kusu): {1} kusů se na obvod nevejde vedle sebe – zmenšete počet nebo šířku kusu, případně zvětšete průměr pole	neighbouring pattern instances overlap ({0} % of an instance): {1} instances do not fit side by side on the circumference – reduce the count or the instance width, or enlarge the pattern diameter
+Spočítá, kolik a jakých pohybů vazby každé komponentě ještě dovolí (posuv nebo natočení po osách). Sestavu nemění.	Computes how many and which movements the mates still allow each component (translation or rotation along the axes). Does not change the assembly.
+spřažený posuv s natočením (šroubový pohyb)	coupled translation and rotation (screw motion)
+stroji docházela paměť (volných {0} MB, běh používal {1} MB) – běh se zastavil sám, jinak by ho ukončil systém bez hlášky (kód 137)	the machine was running out of memory ({0} MB free, the run used {1} MB) – the run stopped itself, otherwise the system would have killed it without a message (code 137)
+Stupně volnosti	Degrees of freedom
+stupně volnosti sestavy podle vazeb: kolik a jakých pohybů každé komponentě zbývá (posuv / natočení po osách, spřažený pohyb), co je omezené mezí a co pohání motor; = tlačítko Volnosti u seznamu vazeb. Dokument se nemění	degrees of freedom of the assembly by its mates: how many and which movements each component has left (translation / rotation along the axes, coupled motion), what is bounded by a limit and what a motor drives; = the Freedom button next to the mate list. The document does not change
+Stupně volnosti: {0} – volně se může hýbat {1} z {2} komponent	Degrees of freedom: {0} – {1} of {2} components can move freely
+Stupně volnosti: 0 – sestava je plně určená (pevných komponent {0}, držených vazbami {1})	Degrees of freedom: 0 – the assembly is fully defined (fixed components {0}, held by mates {1})
+vazba podmínky v sestavě není	the condition's mate is not in the assembly
+Vybrat komponentu v sestavě	Select the component in the assembly
+; díl se tím rozdělil na {0} samostatná tělesa	; this split the part into {0} separate bodies
