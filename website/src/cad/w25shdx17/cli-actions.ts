@@ -6,13 +6,18 @@
  * Dřív v CLI ✗ host.app-only, ačkoli příklad návodu je používal. Výpočet je tentýž jako v aplikaci (sheet-layout.ts,
  * ext/sheetmetal-flat.ts, ext/weld-table.ts). Upozornění rozvinu (úleva ohybu se nekreslí…) = ⚠ msg.warn, ne tichá zelená.
  */
-import { bendTable, flatToDxf, flatToSvg } from "../ext/sheetmetal-flat";
+import { baseFeatureIndex, bendTable, flatToDxf, flatToSvg } from "../ext/sheetmetal-flat";
 import { weldTableCsv, weldTableText } from "../ext/weld-table";
 import { tr } from "../i18n";
 import type { OpCtx } from "../engine/ops/util";
 import { coded, say } from "../engine/ops/util";
 import { runOf } from "../engine/run-doc";
 import { modelRev } from "../engine/result-key";
+import { writePattern } from "../engine/ops/develop";
+import { develop } from "../w27rozvin/develop";
+import { patternOf } from "../w27rozvin/draft";
+import { reportText } from "../w27rozvin/report";
+import { resolveShape, shapesOf, sketchOf } from "../w27rozvin/source";
 import { flatFileBase, sheetLayout } from "./sheet-layout";
 
 export const CLI_ACTIONS: ReadonlySet<string> = new Set(["sheet.dxf", "sheet.svg", "sheet.table", "weld.weldTable"]);
@@ -36,6 +41,15 @@ export async function cliAction(id: string, ctx: OpCtx): Promise<boolean> {
     }
     return true;
   }
+  // stáčené tvary (vlna 27): tatáž tlačítka a akce dají rozvin tvaru; plech z ohybů se přidá, jen když v dílu je
+  const shapes = shapesOf(doc);
+  for (const s of shapes) {
+    const dv = develop(resolveShape(s.data ?? {}, sketchOf(doc)));
+    for (const w of dv.warnings) coded(ctx, "msg.warn", { args: [w] });
+    if (id === "sheet.table") say(ctx, ...reportText(dv, s.name));
+    else await writePattern(ctx, doc, patternOf(dv, s.name), id === "sheet.dxf" ? "dxf" : "svg", "A4", s.name);
+  }
+  if (shapes.length && baseFeatureIndex(doc) < 0) return true;
   const lay = await sheetLayout(doc, k);
   for (const w of lay.warnings) coded(ctx, "msg.warn", { args: [w] });
   if (id === "sheet.table") {

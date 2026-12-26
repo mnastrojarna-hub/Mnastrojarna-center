@@ -1624,6 +1624,31 @@ ostatní dokumenty. Zápis STEP ořízne p-křivku sdílenou dvěma hranami na r
 po načtení přesně platný bez navýšení tolerance). Neplatné těleso jen z importu: ✗ \`solid.invalid\` řekne, že vadu má
 vstupní soubor (\`data.source\` = \`import\`), ne prvek stromu.
 
+### Rozviny stáčených tvarů a ploch (\`rozvin …\`, EN \`develop …\`, DE \`abwickeln …\`)
+
+\`rozvin <tvar> klíč=hodnota …\` = prvek historie: skutečné těleso s tloušťkou plechu, rozvin se počítá z týchž rozměrů.
+Tvary: válec, kužel, trychtýř, výstředný, čtverec (na kruh), přechod, koleno, odbočka, kalhoty, koule, váza; klíče a výchozí
+hodnoty tvaru vypíše \`rozvin tvary kužel\`. Společné: \`t\` tloušťka, \`k\` faktor, \`ref=outer|mid|inner\` (co rozměry znamenají),
+\`seam=butt|lap|lock seamW=10\`, \`parts=2\` (rozdělit po obvodu), \`tabule=2000x1000\`. \`rozvin stav\` má řádek \`=\` s \`exact=yes|no\`,
+\`dev=\` (největší odchylka složeného tvaru v mm) a \`fits=\`. **Koule a hladká váza jsou vždy \`exact=no\`** – odchylku uveďte v odpovědi.
+\`rozvin plocha F3 [F5 …] [t=2 k=0,4]\` rozvine plochy hotového modelu i s otvory: \`exact=yes\` jen u roviny, válce a kužele, jinak
+\`stretch=\` / \`compress=\` v %. Výstupy: \`rozvin export dxf|svg|pdf [A3]\` (PDF 1:1 po listech), \`rozvin výkres\` (2D výkres s kótami).
+
+\`\`\`
+nový díl Trychtýř
+rozvin trychtýř d1=300 d2=60 h=200 h2=80 t=1 seam=lap seamW=10
+rozvin stav
+rozvin export dxf
+upravit "Trychtýř 1" d1=320        # změní těleso i rozvin
+rozvin plocha F1                   # rozvin jedné plochy hotového tělesa (čísla ploch ukáže stav)
+\`\`\`
+
+Po jednom příkladu na tvar: \`rozvin válec d=200 h=300 cut=30\` · \`rozvin výstředný d1=400 d2=200 h=300 e=100\` ·
+\`rozvin čtverec a=300 b=300 d=200 h=300\` · \`rozvin přechod p1=rect a=400 b=250 p2=poly a2=200 n2=6 h=300\` ·
+\`rozvin koleno d=200 ang=90 rs=300 seg=5\` · \`rozvin odbočka d1=250 l=500 d2=150 h=300 ang=60\` ·
+\`rozvin kalhoty d1=300 d2=180 a=360 h=350\` · \`rozvin koule d=300 method=gore n=8\` ·
+\`rozvin váza points="0 120; 80 200; 180 140; 240 90; 280 130" method=band tol=1\`.
+
 ### Plech – tvářecí nástroje a křížový zlom (\`plech …\`, EN \`sheet …\`, DE \`blech …\`)
 
 Tvářecí nástroj se umisťuje na **rovinnou plochu plechu** (bez \`plocha …\` = horní plocha základního plechu; za

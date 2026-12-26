@@ -62,7 +62,7 @@ export type KernelTransport = {
  */
 export type CadProgress = Omit<BuildProgress, "phase"> & { phase: BuildProgress["phase"] | "start"; op: string; startedAt: number; featureAt: number };
 /** operace, které mohou trvat dlouho – ukazuje se u nich průběh a jdou zrušit */
-export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "drawing", "interference", "clashDetail", "clearance", "process", "asmParts", "compare", "stepSplit"]);
+export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "unroll", "drawing", "interference", "clashDetail", "clearance", "process", "asmParts", "compare", "stepSplit"]);
 
 /** Výpočet zrušený uživatelem (tlačítko Zrušit) – volající ho nemá hlásit jako chybu jádra. */
 export class CadCancelled extends Error {
@@ -316,6 +316,7 @@ export function makeKernelClient(t: KernelTransport) {
     validity: (doc: CadDoc, maxFaces?: number) => call({ op: "validity", doc, ...(maxFaces !== undefined ? { maxFaces } : {}) }),
     /** vlna 26 (AU26-11): fakta o tělese dílu pro kontrolu vyrobitelnosti (w26vyroba) */
     dfm: (doc: CadDoc) => call({ op: "dfm", doc }),
+    unroll: (doc: CadDoc, faces: number[], opts?: { t?: number; k?: number; sheet?: [number, number] }) => call({ op: "unroll", doc, faces, ...(opts ? { opts } : {}) }),
     /** vlna 26 (A8): jeden díl velké sestavy (pomocné jádro): míry a / nebo jeho STEP; `null` = díl nemá těleso */
     asmPartJob: (source: ComponentSource, o: { step?: boolean; full?: boolean; exactMax?: number }) => call({ op: "asmPartJob", source, ...o, ...(t.sharedBlobs ? {} : { drop: true }) }),
     /** míry jednoho dílu ze souboru STEP (zpětná kontrola velké sestavy) */
