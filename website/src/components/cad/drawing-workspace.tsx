@@ -55,6 +55,7 @@ import { NarrowExport, PanelOpenButton } from "./w25drwm16-narrow"; // kolo 16 (
 import { movedText, othersText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
 import { sheetOverlaps } from "@/cad/drawing-overlaps";
 import { SheetAside } from "./bottom-sheet";
+import { levelExtras, levelOf, switchLevel, switchSheets, type BomLevel, type LevelSet } from "@/cad/w26podsestavy/bom-level"; // V26-11
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { genEditCount } from "@/cad/drawing-boxsel";
 import { TitleBlockSection } from "./drawing-title-panel";
@@ -105,6 +106,9 @@ type Props = {
   onDrawingsCommit?: (d: DrawingDoc[]) => void;
   /** komponenty sestavy pro pozice (balónky): světové obalové kvádry */
   balloons?: BalloonItem[];
+  /** V26-11: úroveň `bom` / `balloons` (přepínač kusovníku) a obě úrovně na vyžádání (jen sestava s podsestavami) */
+  bomLevel?: BomLevel;
+  bomAt?: (l: BomLevel) => LevelSet;
   /** export listu do souboru proběhl – záznam exportu do dokumentu (revize modelu, čas; vlna 22, bod 20) */
   onExported?: (e: ExportInput) => void;
   /** „Přepočítat“ u zastaralého vydaného listu = text `přepočítat vše` (engine/outputs-ops.ts) */
@@ -215,10 +219,13 @@ function loadOpts(): DrawingOptions {
   return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
 }
 
-export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText }: Props) {
+export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onClose, onShare, onMaterialChange, bom: bom0, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons: balloons0, bomLevel, bomAt, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
   const mid = useMemo(() => (doc.kind !== "draft" ? modelId(doc) : null), [doc]);
   const [opts, setOpts] = useState<DrawingOptions>(NEW_DRAWING_OPTIONS);
+  /** V26-11: kusovník a pozice na úrovni zvolené listem; `bothLevels` = doplňky pro výpočet všech listů (každý má svou volbu) */
+  const bothLevels = useMemo(() => ({ bom: bom0, balloons: balloons0, ...(bomAt ? { level: bomLevel ?? ("parts" as const), atLevel: bomAt } : {}) }), [bom0, balloons0, bomAt, bomLevel]);
+  const { bom, balloons } = useMemo(() => levelExtras(bothLevels, { bomLevel: opts.bomLevel }), [bothLevels, opts.bomLevel]);
   /** `isNew` = nový list: autor a nepředepsané tolerance z Nastavení → Výkres (B55); uložený list má své */
   const freshMeta = (isNew = false): DrawingMeta => ({
     name: doc.name,
@@ -527,6 +534,20 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       "drawing",
     );
   };
+  /** V26-11: úroveň kusovníku a pozic platí pro všechny listy výkresu (i list „Kusovník“); ruční úpravy pozic zaniknou */
+  const setLevel = (l: BomLevel) => {
+    const cur = sheets.length ? [...sheets] : [];
+    cur[sheetIdx] = stampOrigin(saved, sheetDoc(), "user");
+    const r = switchSheets(cur, cur.map((_, i) => i), l, bomLevel);
+    setOpts(switchLevel(opts, l, bomLevel).options);
+    if (onDrawingsChange) {
+      dirty.current = false;
+      autoOnly.current = false;
+      unregister();
+      emit(r.list, true);
+    }
+    if (r.dropped) flash(tr("Ruční posuny, zámky a přiřazení pozic zrušeny ({0}) – čísla teď patří jiným položkám", r.dropped));
+  };
   const addSheet = () => {
     if (!onDrawingsChange) return;
     const cur = sheets.length ? [...sheets] : [];
@@ -826,7 +847,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       const list = withGroup(sheets.map((x, k) => (k === sheetIdx ? sheetDoc() : x)));
       const i = list.findIndex((x) => x.id === sheetDoc().id);
       if (i < 0) return [...cur.warnings, ...fallback];
-      return (await renderSheet({ ...doc, drawings: list }, i, (d, m, o) => cad.drawing(d, m, o), { massKg, bom: showBom ? bom : undefined, balloons, partDrawings })).warnings;
+      return (await renderSheet({ ...doc, drawings: list }, i, (d, m, o) => cad.drawing(d, m, o), { massKg, ...bothLevels, partDrawings })).warnings;
     } catch {
       return [...cur.warnings, ...fallback];
     }
@@ -835,7 +856,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const allSheetsOut = async () => {
     const list = persistNow() ?? withGroup(sheets.map((x, k) => (k === sheetIdx ? sheetDoc() : x)));
     activeSheet.set(sheetDoc().id, false);
-    return drawingSheetsOut({ ...doc, drawings: list }, "all", (d, m, o) => cad.drawing(d, m, o), { massKg, bom: showBom ? bom : undefined, balloons, partDrawings });
+    return drawingSheetsOut({ ...doc, drawings: list }, "all", (d, m, o) => cad.drawing(d, m, o), { massKg, ...bothLevels, partDrawings });
   };
   const sheetsLabel = exportAll ? tr(" – všechny listy ({0})", sheets.length) : "";
   const printAll = async () => {
@@ -1975,7 +1996,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               </Check>
             ) : null}
             {/* pozice po pohledech, zámek, umístění kusovníku, překryvy listu (vlna 22, bod 17) */}
-            {balloons?.length || bom?.length ? <PositionsPanel res={res} out={out} opts={opts} set={set} showMarkers={showOv} onShowMarkers={setShowOv} hasBom={!!bom?.length && showBom} /> : null}
+            {balloons?.length || bom?.length ? <PositionsPanel res={res} out={out} opts={opts} set={set} showMarkers={showOv} onShowMarkers={setShowOv} hasBom={!!bom?.length && showBom} level={bomAt ? levelOf(opts, bomLevel) : undefined} onLevel={setLevel} /> : null}
             {genEditCount(opts.genEdit) > 0 && (
               // vygenerované kóty celkových rozměrů a pozice skryté (Delete) nebo posunuté výběrem na listu
               <button type="button" data-gen-restore onClick={() => set("genEdit", undefined)} title={tr("Vrátí vygenerované kóty celkových rozměrů a pozice na výchozí místo – i skryté klávesou Delete")} className="mb-1.5 rounded-md border border-ink-700/15 px-2 py-1 text-[11px] hover:bg-steel-100">

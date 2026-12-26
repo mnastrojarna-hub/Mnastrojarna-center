@@ -11,6 +11,8 @@
  * (`výkres vydat B` – vydání je rozhodnutí člověka), exporty ze starší revize (soubory se samy nepřepisují), měření a porovnání
  * (výsledek bez původního zadání zopakovat nejde).
  */
+import { subAssemblies } from "../w26podsestavy/bom-level";
+import { asmKey, subLookup } from "../w26podsestavy/sub-sheets";
 import { failuresLines } from "../export-failures";
 import type { OutputsCmd } from "../agent-outputs";
 import { staleCopies, staleCopyText } from "../asm-refresh";
@@ -309,11 +311,39 @@ async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promi
     tr("Plán: založit výkres {0} dílům{1}", todo.length, todo.length ? `: ${todo.map((x) => x.m.name + (x.part ? "" : tr(" (z kopie v sestavě)"))).join(", ")}` : ""),
     tr("Vynechá se: výkres už mají {0}{1} · normálie {2} · nakupované {3}{4}", skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).length, skip.some((x) => (x.part ?? x.copy)?.drawings?.length) ? ` (${skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).map((x) => x.m.name).join(", ")})` : "", s.standard, s.buy, skip.some((x) => !x.part && !x.copy) ? tr(" · bez modelu (import): {0}", skip.filter((x) => !x.part && !x.copy).map((x) => x.m.name).join(", ")) : ""),
   ];
+  // V26-11: podsestavy (i zanořené, hlubší dřív) – list sestavy po podsestavách na jejich výkresy odkazuje
+  const subOf = subLookup(() => ctx.ws.listDocs().map((x) => x.doc));
+  const nameKey = (n: string) => n.trim().toLowerCase();
+  const usedNames = new Set([nameKey(asmName)]);
+  const subs = subAssemblies(asm, (c) => sourceKey(c.source)).map((x) => {
+    const clash = x.name.includes('"') || usedNames.has(nameKey(x.name)); // dvě různé podsestavy téhož názvu od sebe záložka neodliší
+    usedNames.add(nameKey(x.name));
+    const tab = clash ? null : subOf(x.name, asmKey(x.doc));
+    return { ...x, clash, tab, has: (tab ?? x.doc).drawings?.length || x.doc.drawings?.length || 0 };
+  });
+  const subTodo = subs.filter((x) => !x.has && !x.clash);
+  if (subs.length) {
+    const had = subs.filter((x) => x.has);
+    pre.push(tr("Podsestavy: založit výkres {0}{1} · výkres už mají {2}{3}", subTodo.length, subTodo.length ? ` (${subTodo.map((x) => x.name + (x.tab ? "" : tr(" (z kopie v sestavě)"))).join(", ")})` : "", had.length, had.length ? ` (${had.map((x) => x.name).join(", ")})` : ""));
+  }
+  const subKv = (made: number, miss: number) => (subs.length ? ` subs=${subs.length} subs-created=${made} subs-missing=${miss}` : "");
   if (planOnly) {
     // Q-U11: `výkresy dílů plán` – jen seznam předem (GUI to ukáže před potvrzením), nic se nezaloží
-    sayKv(ctx, `make=${s.make.length} todo=${todo.length} skip=${skip.length}`, [tr("Výkresy dílů sestavy „{0}“ – plán (nic se nezakládá):", asmName), ...pre].join("\n"));
+    sayKv(ctx, `make=${s.make.length} todo=${todo.length} skip=${skip.length}${subs.length ? ` subs=${subs.length} subs-todo=${subTodo.length}` : ""}`, [tr("Výkresy dílů sestavy „{0}“ – plán (nic se nezakládá):", asmName), ...pre].join("\n"));
     return;
   }
+  // nový list se vyhodnotí hned v záložce dílu / podsestavy (blok příkazů výkresu běhu ho nevidí – příkazy běžely uvnitř tohoto
+  // řádku): ✓ jen list bez nálezu, jinak ⚠ drawing.warning s textem listu; nálezy podpříkazu se nepřenesou do dalšího bloku
+  const evalNew = async (whose: string): Promise<string[]> => {
+    const pd = runOf(ctx);
+    pd.drawIssues?.splice(0);
+    if (!pd.doc.drawings?.length) return [];
+    const { renderSheet } = await import("../drawing-export");
+    const extras = await drawExtras(ctx.ws, ctx.host.kernel, pd.doc, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
+    const sh = await renderSheet(pd.doc, pd.doc.drawings.length - 1, drawingMemo(ctx.host.kernel), extras);
+    for (const w of sh.warnings) coded(ctx, "drawing.warning", { args: [tr("„{0}“ {1}", sh.name, whose), w] });
+    return sh.warnings;
+  };
   for (const m of s.make) {
     let part = m.name.includes('"') ? null : ctx.ws.findPart(m.name);
     const copy = copies.get(m.name.toLowerCase());
@@ -337,20 +367,7 @@ async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promi
       continue;
     }
     const f = await runFix(ctx, `záložka "${m.name}"\nvýkres ${format}`);
-    // nový list se vyhodnotí hned v záložce dílu (blok příkazů výkresu běhu ho nevidí – příkazy běžely uvnitř tohoto řádku):
-    // ✓ jen list bez nálezu, jinak ⚠ drawing.warning s textem listu; nálezy podpříkazu se nepřenesou do dalšího bloku
-    const pd = runOf(ctx);
-    pd.drawIssues?.splice(0);
-    const warns: string[] = [];
-    if (f.ran && pd.doc.name === m.name && pd.doc.drawings?.length) {
-      const { renderSheet } = await import("../drawing-export");
-      const extras = await drawExtras(ctx.ws, ctx.host.kernel, pd.doc, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
-      const sh = await renderSheet(pd.doc, pd.doc.drawings.length - 1, drawingMemo(ctx.host.kernel), extras);
-      for (const w of sh.warnings) {
-        warns.push(w);
-        coded(ctx, "drawing.warning", { args: [tr("„{0}“ dílu „{1}“", sh.name, m.name), w] });
-      }
-    }
+    const warns = f.ran && runOf(ctx).doc.name === m.name ? await evalNew(tr("dílu „{0}“", m.name)) : [];
     // zpět do sestavy i po chybě (další příkazy skriptu pracují se sestavou jako před příkazem)
     await runFix(ctx, `záložka "${asmName}"`);
     const now = ctx.ws.findPart(m.name);
@@ -360,6 +377,30 @@ async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promi
       created.push(probs.length ? tr("{0} – list „{1}“ s varováním: {2}", m.name, sheet, [...new Set(probs)].join(", ")) : tr("{0} – list „{1}“ vyhodnocen bez nálezů", m.name, sheet));
     } else failed.push(m.name);
   }
+  // podsestavy až po dílech: `výkres auto` podsestavy hned připojí i listy jejích dílů (a hlubších podsestav)
+  const subMade: string[] = [];
+  const subLeft = subs.filter((x) => x.clash && !x.has).map((x) => x.name);
+  for (const x of subTodo) {
+    if (!x.tab) {
+      await ctx.ws.openInTab(structuredClone(x.doc));
+      opened.push(x.name);
+      await runFix(ctx, `záložka "${asmName}"`);
+    }
+    await runFix(ctx, `záložka "${x.name}"`);
+    const isSub = (d: CadDoc) => d.kind === "assembly" && nameKey(d.name) === nameKey(x.name);
+    // stejnojmenný díl v záložce: list by vznikl jinde
+    const f = isSub(runOf(ctx).doc) ? await runFix(ctx, "výkres auto") : { ran: false, problems: [] };
+    const warns = f.ran ? await evalNew(tr("podsestavy „{0}“", x.name)) : [];
+    const sheets = isSub(runOf(ctx).doc) ? runOf(ctx).doc.drawings : undefined;
+    await runFix(ctx, `záložka "${asmName}"`);
+    if (!f.ran || !sheets?.length) {
+      subLeft.push(x.name);
+      continue;
+    }
+    const probs = [...new Set([...f.problems, ...(warns.length ? ["drawing.warning"] : [])])];
+    const sheet = sheets[sheets.length - 1].name;
+    subMade.push(probs.length ? tr("{0} – list „{1}“ s varováním: {2}", x.name, sheet, probs.join(", ")) : tr("{0} – list „{1}“ vyhodnocen bez nálezů", x.name, sheet));
+  }
   runOf(ctx).openDrawingAfter = openBefore;
   const L: string[] = [tr("Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):", asmName, s.make.length, s.standard, s.buy), ...pre];
   if (opened.length) L.push(tr("Otevřeno z kopie v sestavě ({0}) – díl nebyl v záložce: {1}", opened.length, opened.join(", ")));
@@ -368,10 +409,13 @@ async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promi
   if (missing.length) L.push(tr("Nezaloženo – díl nemá model v záložce ani v sestavě ({0}); otevřete díl a zadejte výkres {1}:", missing.length, format), ...missing.map((x) => `  ⚠ ${x}`));
   if (failed.length) L.push(tr("Nezaloženo – list se nevytvořil ({0}):", failed.length), ...failed.map((x) => `  ⚠ ${x}`));
   if (!s.make.length) L.push(tr("Sestava nemá vyráběné díly – není co založit"));
+  if (subMade.length) L.push(tr("Podsestavy – založeno ({0}, výkres auto):", subMade.length), ...subMade.map((x) => `  → ${x}`));
+  if (subLeft.length) L.push(tr("Podsestavy – nezaloženo ({0}); otevřete podsestavu v záložce a zadejte výkres auto:", subLeft.length), ...subLeft.map((x) => `  ⚠ ${x}`));
+  if (subMade.length) L.push(tr("Výkresy podsestav přibudou do výstupů sestavy po výkres připojit díly"));
   if (created.length) L.push(tr("Kopie dílů v sestavě se samy neobnoví: výkresy přibudou do výstupů sestavy po sestava obnovit vše"));
-  sayKv(ctx, `make=${s.make.length} created=${created.length} existing=${had.length} missing=${missing.length + failed.length}`, L.join("\n"));
+  sayKv(ctx, `make=${s.make.length} created=${created.length} existing=${had.length} missing=${missing.length + failed.length}${subKv(subMade.length, subLeft.length)}`, L.join("\n"));
   // co zůstalo bez výkresu = ⚠ (nikdy jen tichý výpis) – týž kód jako kusovník a export sestavy
-  const left = [...missing, ...failed];
+  const left = [...missing, ...failed, ...subLeft];
   if (left.length) coded(ctx, "bom.make-incomplete", { args: [left.map((x) => tr("{0} (bez výkresu)", x)).join(", ")] });
 }
 

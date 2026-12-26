@@ -389,9 +389,11 @@ const sheetWarnings = (sheets: DocSheet[]): Produced["warnings"] => {
 async function bomCsv(env: DrawEnv, d: CadDoc): Promise<{ csv: Uint8Array; /** řádků kusovníku (pro zpětné čtení souboru – Q26-07) */ rows: number } | null> {
   if (d.kind !== "assembly" || !d.components?.length) return null;
   const x = await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
-  if (!x.bom?.length) return null;
+  const { docLevel, levelExtras } = await import("../w26podsestavy/bom-level");
+  const bom = levelExtras(x, docLevel(d)).bom; // V26-11: stejná úroveň jako kusovník na listu
+  if (!bom?.length) return null;
   const { bomToCsv } = await import("../drawing");
-  return { csv: new TextEncoder().encode(bomToCsv(x.bom)), rows: x.bom.length };
+  return { csv: new TextEncoder().encode(bomToCsv(bom)), rows: bom.length };
 }
 
 /** písma hostitele (CLI: složka fonts/ vedle svazku); bez nich si pdf.ts písma načte samo (prohlížeč z webu) */

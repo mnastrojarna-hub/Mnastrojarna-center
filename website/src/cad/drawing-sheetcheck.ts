@@ -13,6 +13,7 @@
  *
  * Svařenec kreslený jedním listem je díl (svary jsou prvky dílu) – kontroluje ho kontrola kót dílu z výsledného tělesa.
  */
+import { subAssemblies } from "./w26podsestavy/bom-level";
 import { offSheetIssues } from "./drawing-outcheck";
 import { annRef } from "./w25e/ann-ids";
 import { docSupply } from "./bom-model";
@@ -306,6 +307,13 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   // vyhodnocení listu na konci bloku (to posuzuje obsah listu – sestava se kreslí dřív než výkresy dílů)
   const sheetOnly = missing.length;
   if (noDrw.length) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
+  if (o.bomLevel === "subs") {
+    // V26-11: kusovník po podsestavách odkazuje na výkresy podsestav – bez nich nejde podle listu sestavit
+    const subs = subAssemblies(doc, (c) => sourceKey(c.source), true);
+    const no = subs.filter((x) => !x.doc.drawings?.length).map((x) => x.name);
+    if (subs.length) lines.push(tr("výkresy podsestav {0}/{1}", subs.length - no.length, subs.length));
+    if (no.length) missing.push(tr("výkres podsestavy: {0} (výkresy dílů, pak výkres připojit díly)", no.slice(0, 6).join(", ") + (no.length > 6 ? tr(" a dalších {0}", no.length - 6) : "")));
+  }
   const bad = opt.parts === false ? missing.slice(0, sheetOnly) : missing;
   const head = tr("Kontrola listu sestavy: {0}", lines.join(" · ")) + (connChecked ? tr("; úplnost kót dílů kontrolují výkresy dílů") : tr(" · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů"));
   const issues: DrawingIssue[] = bad.length ? [{ level: opt.agent ? "error" : "warn", code: "drawing.asm-incomplete", kind: "asm-incomplete", text: tr("list sestavy neúplný – chybí: {0}", bad.join("; ")), data: { missing: bad, agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }] : [];
