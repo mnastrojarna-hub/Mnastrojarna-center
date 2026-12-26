@@ -3082,10 +3082,10 @@ export function CadApp() {
       return [
         head,
         { id: "mv", label: tr("Přesunout / otočit (gizmo)"), icon: "transform", tone: "pattern", onClick: startBodyGizmo },
-        ...bodyTools.menuFor(bodyTools.nameOf(it) ?? "").filter((x) => x.id !== "b-move" && x.id !== "b-rot"),
         { id: "hd", label: bodyHidden ? tr("Zobrazit těleso") : tr("Skrýt těleso"), icon: bodyHidden ? "showComp" : "hideComp", onClick: () => setBodyHidden((v) => !v) },
         { id: "tr", label: bodyOpacity < 1 ? tr("Neprůhledné") : tr("Průhledné"), icon: "transparency", onClick: () => setBodyOpacity((v) => (v < 1 ? 1 : 0.35)) },
         meas,
+        ...bodyTools.menuFor(bodyTools.nameOf(it) ?? "").filter((x) => x.id !== "b-move" && x.id !== "b-rot"),
         props,
         ...COLOR_MENU((c) => commit({ ...doc, color: c ?? undefined }), tr("Barva tělesa")),
       ];
