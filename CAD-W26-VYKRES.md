@@ -51,6 +51,21 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 | `2d zdroj ["model" \| potvrdit \| zrušit]` | 2D → Výstup → **Zdrojový model** | 12 |
 | důvod číselné tolerance (N22-06) | Tol. u kóty → **Proč platí číselná tolerance** | 06 |
 
+## Sestava po podsestavách (V26-11)
+
+`výkres kusovník podsestavy|díly` (volba listu `bomLevel`), v okně výkresu panel „Pozice a překryvy“ › „Řádky a pozice“.
+
+- `w26podsestavy/bom-level.ts`: `drawExtras` dává `atLevel(úroveň)`, `sheetMeta` vybere kusovník i pozice podle listu. Totéž CSV, protokol
+  předlohy a kontrolní náhled. Bez volby se nic nemění. Volba platí pro všechny listy výkresu včetně listu „Kusovník“.
+- Řádek podsestavy: název, číslo (komponenta, vlastnosti, razítko jejího listu), počet, hmotnost 1 ks. Podsestava s dílem bez známé
+  hmotnosti hmotnost neuvede.
+- `w26podsestavy/sub-sheets.ts`: `výkres připojit díly` připojí i listy podsestav (jen při shodné geometrii a revizi). `sestava obnovit vše`
+  podsestavy dál nemění.
+- `výkresy dílů` (i `plán`) založí listy podsestav, nejdřív nejhlubší. List po podsestavách bez jejich výkresu = `drawing.asm-incomplete`.
+- Zkoušky: `w26podsestavy/podsestavy.test.ts`, `e2e/cad-w26-podsestavy.e2e.cjs` (PC i telefon).
+- Zkušební nástroj ze dvou skupin: po podsestavách 2 pozice (5,48 + 3,81 = 9,3 kg jako razítko), po dílech 7 pozic, 0 překryvů, 0 křížení;
+  PDF dokumentu má hlavní list, kusovník, 2 podsestavy a 7 dílů.
+
 ## Co zbývá
 
 - **V26-05**: dosedací a těsnicí plochy se samy nepoznají, vlastní drsnost dostávají jen lícované průměry a díry.
@@ -62,6 +77,9 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
   materiálem zůstanou samostatné a vypíšou se. Totéž těleso s jinak rozdělenými plochami se nepozná. Díl otočený jinak než posledními
   prvky historie dostane prvky otočení a jeho kóty z historie kontrola úplnosti nemusí najít.
 - **N20-10**: list si model pamatuje podle názvu otevřené záložky; zavřený model se hlásí jako „nejde porovnat“.
+- Pořadí pozic plochého listu (V26-11): u zkušebního nástroje je vpravo shora 6-3-5. Řada 1–7 podle čísel by vedla odkazy přes cizí díly,
+  a tomu dává rozmístění přednost (N22-08). Malá bezpečná změna to neřeší; chce to společné hledání řady na dvou stranách pohledu.
+- `výkres auto` zvolil pro spodní skupinu 200 × 120 mm list A1 v měřítku 1:1; volba formátu sestavy se V26-11 netýkala.
 
 ## Změny chování
 
@@ -100,3 +118,6 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 - Hmotnost sestavy s nepotvrzenou hustotou dílu nebo s dílem bez hmotnosti už v protokolu předlohy není SHODA. Razítko beze změny.
 - Pozice sestavy se rozdělují do všech pohledů tak, aby odkaz nevedl přes cizí díl (N22-08). Podle toho jsou upravené zlaté snímky
   `79b-drawing-balloons` a `79f-balloons-100-a1` (v obou dál 0 křížení, 0 nevešlo se; list se 100 pozicemi prohlédnut).
+- Sloupec kusovníku na listu se jmenuje „Hmotnost/ks“ (dřív „Hmotnost“, hodnota byla vždy na 1 kus).
+- `výkresy dílů` zakládá i listy podsestav; `výkres připojit díly` a `výkres auto` sestavy připojí i je.
+- Řádek podsestavy na listu nese jen název, druh „podsestava“ je ve sloupci materiálu.

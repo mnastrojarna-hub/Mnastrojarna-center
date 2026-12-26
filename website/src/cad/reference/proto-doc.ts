@@ -7,6 +7,7 @@ import type { DrawingResult, PlacedView } from "../drawing";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import { controlSheetOf, modelPrint, sheetPrint } from "./print";
 import { invPrint } from "./gate";
+import { docLevel, levelExtras } from "../w26podsestavy/bom-level";
 import { buildProtocol, type ProtoBomRow } from "./protocol";
 import type { RefProtocol } from "./inventory";
 
@@ -57,7 +58,7 @@ export async function docProtocol(doc: CadDoc, draw: ProtoDraw, extras: ProtoExt
     const meta = sheetMeta(doc, main, 0, extras as never);
     title = { name: meta.name, number: meta.number || doc.props?.number, material: meta.material, roughness: meta.roughness };
   }
-  const bom: ProtoBomRow[] | undefined = extras.bom?.map((b) => ({ pos: String(b.pos), qty: b.qty, name: b.name, ...(b.material ? { material: b.material } : {}) }));
+  const bom: ProtoBomRow[] | undefined = levelExtras(extras as never, docLevel(doc)).bom?.map((b) => ({ pos: String(b.pos), qty: b.qty, name: b.name, ...(b.material ? { material: b.material } : {}) }));
   const others = (doc.drawings ?? []).filter((x) => x.id !== s?.id).map((x) => x.annotations);
   const p = buildProtocol({ inv: inv0, control, others, title, texts, massKg: extras.massKg, ...(extras.massAssumedKg !== undefined ? { massAssumedKg: extras.massAssumedKg } : {}), ...(extras.massOpen ? { massOpen: extras.massOpen } : {}), bom, kind: doc.kind ?? "part", prints: { model: modelPrint(doc), inv: invPrint(inv0), sheet: sheetPrint(s) }, ...(at ? { at } : {}) });
   return { p, ...(sheetOut ? { sheetOut } : {}), title };

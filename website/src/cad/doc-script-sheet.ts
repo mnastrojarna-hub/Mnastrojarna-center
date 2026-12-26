@@ -160,7 +160,7 @@ const SHEET_KNOWN = new Set([
   ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "gearTable", "rotation", "zones", "sectionIn", "isoNote", "isoAt"],
   ...["springs", "dimFunctional", "dimHoles", "details", "models", "aux", "cuts", "brokenOut", "breaks", "fitShow", "fitTable", "genEdit", "smartOff"],
   // pozice po pohledech, umístění kusovníku, list jen s kusovníkem (vlna 22, bod 17 – emitPositions)
-  ...["balloonViews", "bomPlace", "bomOnly"],
+  ...["balloonViews", "bomPlace", "bomOnly", "bomLevel"],
   // vnitřní (zapíše je výpočet listu): otisk generování Chytrých kót, místo pro kóty po pohledech, měřítko mezery přerušení, pohled tabulky děr
   ...["smartGen", "dimPads", "breakScale", "holeTableView"],
   // vnitřní (kolo 18, AG1-02): otisk chybějících položek po posledním `výkres dokótovat` (w25pravda18/fill-repeat.ts)
