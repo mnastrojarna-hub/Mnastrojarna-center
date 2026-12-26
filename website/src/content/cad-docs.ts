@@ -153,6 +153,7 @@ export const CAD_DOCS: DocSection[] = [
         "**Kontroly:** přesná kontrola tělesa i souboru STEP, kontrola sestavy, ověření výstupu výkresu zpětným čtením, ověření sdíleného odkazu a původu dílu.",
         "**Díry a válce:** seznam všech děr, válců, pomocných prvků nebo údaje o tělese najednou.",
         "**Předání:** vyberte soubory (PDF, STEP, odkaz) a klikněte na Předat; předávací zprávu zkopírujete jedním tlačítkem. Když práci nejde dokončit, zapište důvod a klikněte na Označit jako blokované.",
+        "**Výsledek od AI na webu:** když model staví AI u sebe, vznikají jen soubory. Bez odkazu předávací zpráva nabídne jeho uložení; odpovězte „uložit odkaz“ a dostanete krátký odkaz s QR kódem, který model otevře na počítači i telefonu. Soubor `.mncad` můžete také rovnou otevřít tlačítkem Otevřít.",
       ] },
       { t: "p", text: "Přepínač **Přísný režim** dole v panelu zastaví akci při prvním varování nebo chybě a dokument nechá beze změny; výjimky zadáte kódem hlášky. Každé tlačítko dělá přesně totéž co stejný textový příkaz, takže se zapíše i do deníku zakázky." },
       { t: "h3", text: "Mikronávody u ikon" },

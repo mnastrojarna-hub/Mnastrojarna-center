@@ -4286,6 +4286,10 @@ předat
   u dodavatele“) = ✗ `handover.agent-text` a otevřený bod → BLOKOVÁNO; výrobní pokyn („100% kontrola rozměrů“,
   „Závity kontrolovat kalibrem“) žádost není. Hák PreToolUse pustí `--out` jen do výstupní složky zakázky
   (`out-outside-job`); podagent (Task) má tentýž hák.
+- Předání bez odkazu: zpráva sama nabídne uživateli otevření modelu v prohlížeči (počítač i telefon). Odpoví-li „uložit
+  odkaz“, spusť `předat odkaz` v téže relaci – vznikne krátký odkaz a QR. Bez jeho souhlasu model na web neukládej.
+- Výkres kresli z modelu: `výkres auto` (díl i sestava) má kóty, které se změní s modelem. Ruční 2D kreslení, když je
+  model v relaci, vazbu nemá – běh na to upozorní.
 - `předat pdf step odkaz` – po protokolu vytvoří výstupy stávajícími příkazy (`výkres export pdf`, `export step`,
   `sdílet výkres úložiště`) a vypíše je v protokolu („Výstupy předání“); BLOKOVÁNO = žádné výstupy. Odkaz jen
   s úložištěm krátkých odkazů (CLI `--share-store` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější

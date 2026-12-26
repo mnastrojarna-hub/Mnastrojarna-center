@@ -153,6 +153,8 @@ export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o
   }
   // kolo 9 (msg): skutečný odkaz a proč se nepředává; výchozí údaje razítka; body = tentýž seznam jako J open
   L.push(!d.link?.url && d.linkFail ? tr("Odkaz: žádný – {0}", d.linkFail) : linkLine(d.link));
+  // vlna 27 (MG27-08): bez odkazu uživatel výsledek na webu nemá – nabídka je přímo ve zprávě (agent k ní nic nepřidává, R24)
+  if (!d.link?.url && !d.linkFail && ms.state !== "blokovano" && outs.length) L.push(tr("Chcete model otevřít v prohlížeči na počítači nebo telefonu? Napište „uložit odkaz“ – uloží se pod krátký odkaz s QR kódem."));
   L.push(...defaultsLines(d.defaults));
   const open = [...d.open, ...(d.extra ?? [])];
   if (!open.length) L.push(tr("Otevřené body: žádné"));

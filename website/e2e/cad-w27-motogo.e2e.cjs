@@ -2,6 +2,7 @@
 //   HMOTNOST  Nástroje › Hmotnost: označení „Sklo ESG 6“ → hustota 2,5; neznámé označení → hmotnost neznámá; vlastní hustota
 //             s čárkou, výraz, neplatná hodnota s vysvětlením; hmotnost kusu; uložení a načtení dokumentu; Kusovník – neúplná
 //   PODSESTAVA změna podsestavy v její kartě → upozornění v panelu komponenty → „Obnovit podsestavu“; Kusovník › „Obnovit z dílů“
+//   VÝKRES    sestava s podsestavami › Výkres › Výkres auto → kóty z modelu; změna dílu → jiná kóta (MG27-06)
 // Syntetická geometrie. Spuštění: E2E_BASE=http://127.0.0.1:4084 node e2e/cad-w27-motogo.e2e.cjs <složka>   (ONLY=tel …)
 const K = require('./lib/klik.cjs');
 const { S, ok, step, wants } = K.suite('cad-w27-motogo', process.argv[2]);
@@ -77,6 +78,24 @@ async function flow(b, kind) {
     await close(p);
     await K.run(p, 'sestava obnovit samo ano\nzáložka "Rám"\nvložit "Nosník" v 0 130 0\nzáložka "Hala"\nstav');
     ok((await parts()) === 4, `${kind}: volba „samo“ převzala změnu při přechodu na sestavu`);
+  });
+  await step(`${kind}-vykres`, p, async () => {
+    await K.run(p, 'nový díl "Trám"\nkvádr 300 40 40\nnový díl "Sloup"\nkvádr 40 40 200\nnová sestava "Rám V"\nvložit "Trám" ukotvit\nvložit "Sloup" v 0 0 40\nnová sestava "Hala V"\nvložit "Rám V" ukotvit\nvložit "Rám V" v 0 500 0');
+    await K.tab(p, 'Výkres'); await K.ribbon(p, 'drw');
+    const drawn = async () => { await p.waitForFunction(() => { const a = document.querySelector('[data-drawing-auto]'); return !!document.querySelector('[data-sheet] svg text') && (!a || !a.disabled) && !/Promítám pohledy/.test(document.body.innerText); }, null, { timeout: 180000 }); await p.waitForTimeout(1500); };
+    const texts = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] svg text')].map((t) => t.textContent.trim()));
+    await drawn();
+    if (kind === 'tel' && await p.locator('[data-drawing-panel-open]').isVisible().catch(() => false)) { await p.locator('[data-drawing-panel-open]').tap(); await p.waitForTimeout(500); }
+    const auto = p.locator('[data-drawing-auto]').first(); await auto.scrollIntoViewIfNeeded(); await K.press(p, auto); await p.waitForTimeout(800); await drawn();
+    const t = await texts();
+    ok((await K.doc(p)).drawings?.length === 1 && t.includes('300') && t.includes('Trám') && t.includes('Sloup') && !(await p.getByText('rovina řezu neprotíná těleso').count()), `${kind}: výkres sestavy z modelu – kóta 300, díly podsestavy v kusovníku, žádný prázdný řez`);
+    await p.screenshot({ path: `${S}${kind}-vykres.png` });
+    await K.run(p, 'záložka "Trám"\nupravit "Kvádr 1" size=340;40;40\nzáložka "Rám V"\nsestava obnovit vše\nzáložka "Hala V"\nsestava obnovit vše');
+    if (!(await p.locator('[data-sheet] svg text').count())) { await K.tab(p, 'Výkres'); await K.ribbon(p, 'drw'); }
+    await drawn();
+    const t2 = await texts();
+    ok(t2.includes('340') && !t2.includes('300'), `${kind}: po změně dílu a obnově podsestavy má výkres kótu 340`);
+    await p.screenshot({ path: `${S}${kind}-vykres-zmena.png` });
   });
   ok(p.errs.length === 0, `${kind}: bez chyb stránky ${p.errs.join(' | ')}`);
   await p.context().close();
