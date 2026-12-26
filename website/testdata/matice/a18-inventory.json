@@ -4065,6 +4065,21 @@
    "cmd": "vložit \"Čep\" v 0 0 20",
    "gap": "potřebuje druhou otevřenou kartu nebo soubor – klik na PC i telefonu ověřuje e2e cad-w27-telesa, text bodies-text.test.ts"
   },
+  "menu:body.insert/body-file": {
+   "cat": "model",
+   "where": "Tělesa › Vložit › Vložit díl ▼",
+   "gap": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)"
+  },
+  "menu:body.insert/body-library": {
+   "cat": "model",
+   "where": "Tělesa › Vložit › Vložit díl ▼",
+   "gap": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)"
+  },
+  "menu:body.insert/*": {
+   "cat": "model",
+   "where": "Tělesa › Vložit › Vložit díl ▼",
+   "gap": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)"
+  },
   "body.place": {
    "cat": "model",
    "where": "Tělesa › Umístit",

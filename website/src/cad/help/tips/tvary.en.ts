@@ -37,6 +37,24 @@ export default {
     cmd: 'insert "Pin" at 0 0 20',
     note: "If you change the open source part, an update is offered; nothing is overwritten by itself.",
   },
+  "menu:body.insert/*": {
+    what: "Inserts a part open in another tab into this part as one more body.",
+    when: "You modelled the part next door and want to subtract, merge or just add it.",
+    steps: ["Choose the part by name in Open parts.", "Click Put in position (Place at…)."],
+    note: "Take over changes of the source part with Update.",
+  },
+  "menu:body.insert/body-file": {
+    what: "Inserts a part from a .mncad, STEP, IGES or STL file as one more body.",
+    when: "A purchased or previously saved part should be right in this part.",
+    steps: ["Click From a file… and choose the file.", "Click Put in position (Place at…)."],
+    note: "A separate copy is inserted, no longer linked to the file. STL is only a mesh; STEP is better for placing.",
+  },
+  "menu:body.insert/body-library": {
+    what: "Inserts a screw, pin, bearing or another standard part as one more body.",
+    when: "You want a standard part without an assembly, or to subtract its shape.",
+    steps: ["Choose the standard part and its size.", "Click Insert into part as body.", "Continue with Place at."],
+    note: "Choose the size before inserting.",
+  },
   "body.place": {
     what: "Puts a whole body onto another one: face to face, pin onto a hole axis.",
     when: "An inserted part or second body must sit exactly in place and stay there when sizes change.",

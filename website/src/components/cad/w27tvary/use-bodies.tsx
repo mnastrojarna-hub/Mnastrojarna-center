@@ -75,6 +75,7 @@ export function useBodies(h: Host) {
       toFit.current = true;
       flash(tr("„{0}“ je v dílu jako samostatné těleso. Posadíte ho tlačítkem Umístit k.", src.name));
     } catch (e) {
+      reportGuiAction({ action: "import", phase: "vysledek" });
       flash((e as Error).message);
     }
   };

@@ -242,6 +242,7 @@ const ENUMERATED: Record<string, string[]> = {
   "menu:filter": Object.keys(FILTER_LABEL),
   "menu:mAdv": [...ADVANCED],
   "menu:mMech": [...MECHANICAL],
+  "menu:body.insert": ["body-file", "body-library"], // zbytek = názvy otevřených dílů (menu:body.insert/*)
   "menu:ins": ["ins-file"], // zbytek = názvy otevřených dílů (menu:ins/*)
 };
 

@@ -45,6 +45,10 @@ ZW3D se ověřoval jen ve veřejných návodech uvedených dole. Co v nich není
 - **Vložit celou sestavu jako tělesa.** Vkládá se jeden díl. Ze sestavy nejdřív Sestava › Odvozený díl.
 - **Sledování souboru na disku.** Díl vložený ze souboru je vlastní kopie; prohlížeč soubor na disku sledovat nemůže. Nabídka aktualizace platí pro díly otevřené v záložkách.
 
+## Nalezeno cestou, mimo tuto práci
+
+- Náhled bez WebGL (`viewport-soft.tsx`): v sestavě s filtrem Plocha klik vybere celou komponentu místo plochy. Stejně to dělá i sestavení větve bez těchto změn; zkouška `cad-soft-pick` není v bráně. Neopraveno.
+
 ## Zdroje
 
 1. ZW3D From Entry to Master – Assembly: https://zwcad.hu/wp-content/uploads/2020/07/12_ZW3D_FromEntryToMaster_Assembly.pdf

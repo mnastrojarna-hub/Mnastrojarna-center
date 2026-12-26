@@ -37,6 +37,24 @@ export default {
     cmd: 'vložit "Čep" v 0 0 20',
     note: "Když otevřený zdrojový díl změníte, program nabídne aktualizaci; sám nic nepřepíše.",
   },
+  "menu:body.insert/*": {
+    what: "Vloží díl otevřený v jiné záložce do tohoto dílu jako další těleso.",
+    when: "Díl máte vymodelovaný vedle a chcete ho odečíst, sloučit nebo jen přidat.",
+    steps: ["Vyberte díl podle názvu v seznamu Otevřené díly.", "Klikněte na Posadit na místo (Umístit k…)."],
+    note: "Změnu zdrojového dílu převezmete tlačítkem Aktualizovat.",
+  },
+  "menu:body.insert/body-file": {
+    what: "Vloží díl ze souboru .mncad, STEP, IGES nebo STL jako další těleso.",
+    when: "Nakupovaný díl nebo dříve uložený díl má být přímo v tomto dílu.",
+    steps: ["Klikněte na Ze souboru… a vyberte soubor.", "Klikněte na Posadit na místo (Umístit k…)."],
+    note: "Vloží se vlastní kopie, se souborem už nesouvisí. STL je jen síť, pro umístění je lepší STEP.",
+  },
+  "menu:body.insert/body-library": {
+    what: "Vloží šroub, čep, ložisko nebo jinou normálii jako další těleso.",
+    when: "Normálii chcete v dílu bez sestavy, nebo z dílu odečíst její tvar.",
+    steps: ["Vyberte normálii a rozměr.", "Klikněte na Vložit do dílu jako těleso.", "Pokračujte tlačítkem Umístit k."],
+    note: "Rozměr normálie vyberte před vložením.",
+  },
   "body.place": {
     what: "Posadí celé těleso na jiné: plocha na plochu, čep do osy díry.",
     when: "Vložený díl nebo druhé těleso má sedět na přesném místě a držet i po změně rozměrů.",

@@ -37,6 +37,24 @@ export default {
     cmd: 'einfügen "Zapfen" bei 0 0 20',
     note: "Ändern Sie das geöffnete Quellteil, wird eine Aktualisierung angeboten; von selbst wird nichts überschrieben.",
   },
+  "menu:body.insert/*": {
+    what: "Fügt ein in einem anderen Tab geöffnetes Teil als weiteren Körper ein.",
+    when: "Das Teil ist nebenan modelliert und soll abgezogen, vereinigt oder ergänzt werden.",
+    steps: ["Wählen Sie das Teil in der Liste Geöffnete Teile.", "Klicken Sie auf An den Platz setzen (Platzieren an…)."],
+    note: "Änderungen des Quellteils übernehmen Sie mit Aktualisieren.",
+  },
+  "menu:body.insert/body-file": {
+    what: "Fügt ein Teil aus einer .mncad-, STEP-, IGES- oder STL-Datei als weiteren Körper ein.",
+    when: "Ein Kaufteil oder früher gespeichertes Teil soll direkt in diesem Teil sein.",
+    steps: ["Klicken Sie auf Aus Datei… und wählen Sie die Datei.", "Klicken Sie auf An den Platz setzen (Platzieren an…)."],
+    note: "Eingefügt wird eine eigene Kopie ohne Bezug zur Datei. STL ist nur ein Netz, STEP eignet sich besser.",
+  },
+  "menu:body.insert/body-library": {
+    what: "Fügt eine Schraube, einen Stift oder ein anderes Normteil als weiteren Körper ein.",
+    when: "Sie wollen ein Normteil ohne Baugruppe oder seine Form abziehen.",
+    steps: ["Wählen Sie Normteil und Größe.", "Klicken Sie auf Als Körper ins Teil einfügen.", "Weiter mit Platzieren an."],
+    note: "Wählen Sie die Größe vor dem Einfügen.",
+  },
   "body.place": {
     what: "Setzt einen ganzen Körper an einen anderen: Fläche an Fläche, Zapfen auf die Bohrungsachse.",
     when: "Ein eingefügtes Teil oder zweiter Körper soll genau sitzen und auch nach Maßänderungen halten.",
