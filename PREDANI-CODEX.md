@@ -41,6 +41,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 | 2026-12-26 (podsestavy) | Claude Code | nasazeno (0.1.0-fd4e15da) | a3386d6c | `claude/w26-podsestavy` | V26-11: výkres sestavy po podsestavách (`výkres kusovník podsestavy` / `díly`, výběr v okně výkresu, listy podsestav ve `výkresy dílů` a `výkres připojit díly`). Popis a zbytek v `CAD-W26-VYKRES.md`. Sloučit, až mají „Testy větve“ zeleno. |
 | 2026-12-26 13:10 | Claude Code (rodina souborů) | předáno | 7d6272e0 | větev `claude/w26-rodina` | R26-01 až R26-07 hotové na větvi (karty dílů, pruh Model → STEP → Výkres → PDF → DXF, příkaz `rodina`). Zbývá sloučit a nasadit hlavním během. |
 | 2026-12-26 (vzhled) | Claude Code | nasazeno (0.1.0-5cc44665) | 7d6272e0 | `claude/w26-vzhled` → 18e9bed8 | Nový vzhled, ikony v návodu, stránka `/cad/asistenti`; ověřeno živě na PC i telefonu. Dále se nasazuje 7d6272e0 (`claude/w26-m1`). `claude/w26-vyroba` (výroba + klikání) čeká na „Testy větve“ d58b4d66, po zelené sloučit. `claude/w26-rodina` (R26) rozpracovaná. Pokusnou větev `claude/w26-zavod` nikdy neslučovat, lze smazat |
+| 2026-12-26 (M1 + výroba + klikání) | Claude Code | nasazeno (0.1.0-6603dced, potom 0.1.0-48c7cb2d) | 9abaaae4 | `claude/w26-m1` → 7d6272e0, `claude/w26-vyroba` + `claude/w26-klik` → 9abaaae4 | Ověřeno živě na PC i telefonu. Zbývá `claude/w26-rodina` (R26): po zelených „Testech větve“ sloučit a nasadit. Pak vydat npm jednou za den a srovnat `main` |
 
 ---
 
