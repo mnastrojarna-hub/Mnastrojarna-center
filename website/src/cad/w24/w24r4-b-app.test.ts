@@ -75,12 +75,13 @@ describe("rozbor: ukázka … a program … (CS / EN / DE), chybný zápis = chy
     expect(p("program příručka")).toEqual({ kind: "app", what: "manual" });
     expect(p("program manual")).toEqual({ kind: "app", what: "manual" });
     expect(p("programm handbuch")).toEqual({ kind: "app", what: "manual" });
+    for (const t of ["program asistenti", "program assistants", "programm assistenten"]) expect(p(t)).toEqual({ kind: "app", what: "assistants" });
     expect(p("program paleta")).toEqual({ kind: "app", what: "palette" });
     expect(p("program paleta díra skrz")).toEqual({ kind: "app", what: "palette", query: "díra skrz" });
     expect(p("program úvodní obrazovka")).toEqual({ kind: "app", what: "start" });
     expect(p("program start")).toEqual({ kind: "app", what: "start" });
     expect(p("programm startbildschirm")).toEqual({ kind: "app", what: "start" });
-    expect(() => p("program tisk")).toThrow(/program tisk: neznámé slovo – program dokumentace \| příručka \| paleta/);
+    expect(() => p("program tisk")).toThrow(/program tisk: neznámé slovo – program dokumentace \| příručka \| asistenti \| paleta/);
     expect(() => p("program příručka navíc")).toThrow(/bez dalších voleb/);
     // celá cesta textu (agent.ts → agent-api.ts): příkaz „api“, ne neznámé slovo
     expect(parseAgentText("ukázka čep").ops[0]).toMatchObject({ k: "api", cmd: { kind: "example", id: "bolt" } });

@@ -15,6 +15,7 @@ const PAGES: [PageKey, number, MetadataRoute.Sitemap[number]["changeFrequency"]]
   ["about", 0.7, "yearly"],
   ["contact", 0.7, "yearly"],
   ["careers", 0.3, "monthly"],
+  ["cadAssistants", 0.7, "monthly"],
 ];
 
 /** Sitemapa všech jazykových verzí vč. hreflang alternativ. */

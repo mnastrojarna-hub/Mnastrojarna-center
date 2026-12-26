@@ -1,0 +1,87 @@
+/* UI26-04 / UI26-05: společný vzhled CADu – jen to, co platí pro všechny panely, dialogy a nabídky v obou motivech.
+   Barvy světlého motivu odvozuje scripts/cad-light-theme.mjs (cad-light.css), tmavého src/cad/w25gui216. */
+html[data-mncad-theme] {
+  --cad-pop: 0 1px 2px rgb(39 36 37 / 0.08), 0 14px 36px -12px rgb(39 36 37 / 0.38);
+  --cad-cube: #fbfafa;
+  --cad-cube-line: #8f8b8c;
+  --cad-cube-ink: #272425;
+}
+html[data-mncad-theme="dark"] {
+  --cad-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -10px rgb(0 0 0 / 0.7);
+  --cad-cube: #3c393a;
+  --cad-cube-line: #8f8b8c;
+  --cad-cube-ink: #f4f2f3;
+}
+
+/* plovoucí plochy: jeden stín místo tří */
+html[data-mncad-theme] :is(.cad-pop, .shadow-xl, .shadow-2xl) {
+  box-shadow: var(--cad-pop);
+}
+/* ovládací prvky: jedno zaoblení (6 px) */
+html[data-mncad-theme] :is(button, a, input, select, textarea, label).rounded {
+  border-radius: 6px;
+}
+html[data-mncad-theme] :focus-visible {
+  outline-offset: 1px;
+}
+html[data-mncad-theme="light"] :focus-visible {
+  outline-color: #c92e26;
+}
+html[data-mncad-theme="dark"] :focus-visible {
+  outline-color: #ff8a80;
+}
+/* úzké posuvníky v barvě rozhraní */
+html[data-mncad-theme] * {
+  scrollbar-width: thin;
+  scrollbar-color: #a9a5a6 transparent;
+}
+html[data-mncad-theme="dark"] * {
+  scrollbar-color: #6a6667 transparent;
+}
+html[data-mncad-theme] [data-ribbon-strip],
+html[data-mncad-theme] [role="tablist"] {
+  scrollbar-width: none;
+}
+
+/* pohledová kostka */
+.cad-cube-face,
+.cad-cube-home {
+  background: var(--cad-cube);
+  border-color: var(--cad-cube-line);
+  color: var(--cad-cube-ink);
+}
+.cad-cube-face {
+  letter-spacing: 0;
+}
+.cad-cube-face:hover,
+.cad-cube-home:hover {
+  background: #c92e26;
+  border-color: #c92e26;
+  color: #fff;
+}
+
+/* telefon: dotyková plocha aspoň 44 × 44 px (WCAG 2.5.5). `:where` = nulová váha, větší rozměr z třídy platí dál.
+   data-tap="wide": prvek zůstane malý (štítek, křížek záložky), zvětší se jen neviditelná plocha pro prst */
+@media (pointer: coarse) and (max-width: 639px) {
+  :where(html[data-mncad-theme]) :where(button, select, summary, [role="tab"], [role="menuitem"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"], [type="color"], .sr-only), textarea):where(:not(.cad-cube-face, [data-tap])) {
+    min-height: 44px;
+  }
+  :where(html[data-mncad-theme]) :where(button):where(:not(.cad-cube-face, [data-tap])) {
+    min-width: 44px;
+  }
+  html[data-mncad-theme] :is(label:has(> input[type="checkbox"], > input[type="radio"])) {
+    min-height: 44px;
+  }
+  html[data-mncad-theme] [data-tap="wide"] {
+    position: relative;
+  }
+  html[data-mncad-theme] [data-tap="wide"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

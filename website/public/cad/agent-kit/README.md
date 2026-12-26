@@ -14,6 +14,8 @@ oprávněním a každý pokus sám nahlásí do fronty hlášení MNCADu.
 | všechny naráz | `npx -y mncad kit install all` | – |
 | Claude Desktop | stáhnout `https://www.mnastrojarna.cz/cad/cli/mncad.mcpb` a otevřít (Nastavení → Rozšíření → Instalovat) | v rozhovoru „použij MNCAD“ |
 
+Postup krok za krokem, aktuální verze a stav ověření: https://www.mnastrojarna.cz/cad/asistenti
+
 Existující nastavení se doplní, nepřepíše. Opakované spuštění nic nezdvojí.
 
 **Plugin Claude Code** (pro všechny projekty najednou; zdroj `claude/`, tržiště `.claude-plugin/marketplace.json` v kořeni repozitáře):

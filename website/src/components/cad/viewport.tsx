@@ -180,6 +180,8 @@ type Props = {
   showGrid?: boolean;
   /** Nastavení → Vzhled / Myš: osový kříž vlevo dole, přiblížení ke kurzoru, obrácený směr kolečka (SETV-018, B49) */
   showTriad?: boolean;
+  /** tmavé pozadí okna (UI26-04): drátový model a čáry skic světle, aby na něm byly vidět */
+  darkBg?: boolean;
   /** Nastavení → Zobrazení: navigační krychle (ViewCube) vpravo nahoře – vypnutá se nekreslí (QA-3 SETV-017, vlna 24 r3) */
   showViewCube?: boolean;
   /** síla hran z Nastavení → Zobrazení (2 = „Silné“, SETV-014) */
@@ -341,6 +343,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   /** výběr v bodě klienta podle filtru – tentýž `pickSel` jako klik (testovací háček `screenOf`) */
   const probePick = useRef<((x: number, y: number, f: SelFilter) => SelItem | null) | null>(null);
   propsRef.current = props;
+  /** drátový model na tmavém pozadí: světlé hrany */
+  const wireLight = props.display === "wireframe" && !!props.darkBg;
   /** bez WebGL kreslí model softwarový náhled (viewport-soft.tsx) a přebírá pohledy, přizpůsobení i snímek */
   const softOn = useSoftViewActive();
   // … i výběr kliknutím: dostane tytéž vlastnosti (režim, filtr, výběr, události výběru)
@@ -1973,7 +1977,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         s.model.add(cap);
         s.cap = cap;
       }
-      const edgeColor = display === "hiddenLine" || display === "wireframe" ? 0x1f2933 : 0x1b2430;
+      const edgeColor = wireLight ? LIGHT_EDGE : display === "hiddenLine" || display === "wireframe" ? 0x1f2933 : 0x1b2430;
       const edges = new THREE.LineSegments(
         gi.edges,
         new THREE.LineBasicMaterial({ color: edgeColor, transparent: true, opacity: display === "shaded" ? 0 : 0.9, clippingPlanes: props.section ? [s.clip] : [], depthTest: display !== "wireframe" }),
@@ -2006,7 +2010,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     paint();
     drawHilite();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.mesh, props.display, props.bodyColor, !!props.section, fcKey, props.bodyOpacity, props.bodyHidden, props.vertexColors, props.surface, props.edgeWidth]);
+  }, [props.mesh, props.display, props.bodyColor, !!props.section, fcKey, props.bodyOpacity, props.bodyHidden, props.vertexColors, props.surface, props.edgeWidth, wireLight]);
 
   useEffect(() => {
     applyClip();
@@ -2035,8 +2039,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         const w = pts.map((p) => new THREE.Vector3(...toWorld(sk.plane, p)));
         if (closed) w.push(w[0]);
         const mat = e.construction
-          ? new THREE.LineDashedMaterial({ color: 0x2563eb, dashSize: 2, gapSize: 1.5, transparent: true, opacity: 0.6, depthTest: false })
-          : new THREE.LineBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.95, depthTest: false });
+          ? new THREE.LineDashedMaterial({ color: props.darkBg ? 0x8dbbff : 0x2563eb, dashSize: 2, gapSize: 1.5, transparent: true, opacity: 0.6, depthTest: false })
+          : new THREE.LineBasicMaterial({ color: props.darkBg ? 0x8dbbff : 0x2563eb, transparent: true, opacity: 0.95, depthTest: false });
         const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(w), mat);
         if (e.construction) line.computeLineDistances();
         line.renderOrder = 4;
@@ -2109,7 +2113,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
     }
     s.render();
-  }, [props.sketches, props.mesh, props.datums, props.datumGfx, props.assembly]);
+  }, [props.sketches, props.mesh, props.datums, props.datumGfx, props.assembly, props.darkBg]);
 
   // ---------- kóty měření ----------
   useEffect(() => {
@@ -2242,7 +2246,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const picks: { mesh: THREE.Mesh; edges: THREE.LineSegments; view: AsmView }[] = [];
     // komponenty stejného vzhledu sdílejí barvu i materiál zástupných objektů (30 000 výskytů = pár materiálů, ne 60 000)
     const pool = new Map<string, { col: THREE.Color; mat: THREE.Material; line: THREE.Material }>();
-    const EDGE = new THREE.Color(0x1b2430);
+    const EDGE = new THREE.Color(wireLight ? LIGHT_EDGE : 0x1b2430);
     const WHITE = new THREE.Color(0xffffff);
     const capHex: string[] = [];
     const capHatch: string[] = [];
@@ -2279,7 +2283,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         if (display === "wireframe") mat.visible = false;
         mat.userData = { base: c.color };
         if (c.selected && "emissive" in mat) (mat as THREE.MeshStandardMaterial).emissive.set(0x5a0d08);
-        const line = new THREE.LineBasicMaterial({ color: c.selected ? 0xe03930 : 0x1b2430, transparent: true, opacity: display === "shaded" ? 0 : c.dim ? 0.25 : c.selected ? 1 : 0.75, clippingPlanes: clipping });
+        const line = new THREE.LineBasicMaterial({ color: c.selected ? 0xe03930 : EDGE, transparent: true, opacity: display === "shaded" ? 0 : c.dim ? 0.25 : c.selected ? 1 : 0.75, clippingPlanes: clipping });
         hit = { col, mat, line };
         if (shared) {
           pool.set(look, hit);
@@ -2378,7 +2382,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     }
     drawHilite();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.assembly, props.display, !!props.section]);
+  }, [props.assembly, props.display, !!props.section, wireLight]);
 
   // ---------- gizmo ----------
   const gizmoKey = props.gizmo ? `${props.gizmo.id}|${props.gizmo.mode}|${props.gizmo.matrix.join(",")}` : "";
@@ -2607,7 +2611,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   const faceMatrix = (n: Vec3, u: Vec3) => {
     const r: Vec3 = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]];
     const d: Vec3 = [-u[0], -u[1], -u[2]];
-    return `matrix3d(${[...r, 0, ...d, 0, ...n, 0, n[0] * 30, n[1] * 30, n[2] * 30, 1].join(",")})`;
+    return `matrix3d(${[...r, 0, ...d, 0, ...n, 0, n[0] * 32, n[1] * 32, n[2] * 32, 1].join(",")})`;
   };
 
   return (
@@ -2657,8 +2661,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         </div>
       )}
       {/* ViewCube (Nastavení → Navigační krychle; vypnutá = skrytá, pohledy dál z pásu Zobrazení a klávesami) */}
-      <div className={`absolute right-4 top-4 z-10 select-none${props.showViewCube === false ? " hidden" : ""}`} data-viewcube={props.showViewCube === false ? "off" : "on"} style={{ perspective: 600 }}>
-        <div className="relative h-[60px] w-[60px]" style={{ transformStyle: "preserve-3d" }}>
+      <div className={`absolute right-6 top-6 z-10 select-none${props.showViewCube === false ? " hidden" : ""}`} data-viewcube={props.showViewCube === false ? "off" : "on"} style={{ perspective: 600 }}>
+        <div className="relative h-[64px] w-[64px]" style={{ transformStyle: "preserve-3d" }}>
           <div ref={cubeRef} className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
             <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
               {faces.map((f) => (
@@ -2666,7 +2670,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
                   key={f.v}
                   type="button"
                   onClick={() => fitTo(f.v)}
-                  className="absolute inset-0 grid place-items-center border border-slate-400/70 bg-gradient-to-br from-white to-slate-200 text-[9px] font-semibold uppercase tracking-wide text-slate-600 [backface-visibility:hidden] hover:from-amber-100 hover:to-amber-200 hover:text-slate-900"
+                  className="absolute inset-0 cad-cube-face grid place-items-center border text-[11px] font-bold uppercase leading-none [backface-visibility:hidden]"
                   style={{ transform: faceMatrix(f.n, f.u) }}
                   title={tr("Pohled: {0}", f.label)}
                 >
@@ -2676,7 +2680,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
             </div>
           </div>
         </div>
-        <button type="button" onClick={() => fitTo("iso")} title={tr("Izometrie (domů)")} className="absolute -left-6 -top-1 rounded p-1 text-slate-500 hover:bg-white/70 hover:text-slate-800">
+        <button type="button" onClick={() => fitTo("iso")} title={tr("Izometrie (domů)")} className="cad-cube-home absolute -left-11 -top-3 grid h-8 w-8 max-sm:-left-16 place-items-center rounded-lg border">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 11l9-7 9 7M5 9v11h14V9" />
           </svg>
@@ -2697,6 +2701,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   );
 });
 
+const LIGHT_EDGE = 0xe6e4e5;
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
 
 function niceStep(x: number) {

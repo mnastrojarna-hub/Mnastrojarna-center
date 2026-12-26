@@ -11,7 +11,7 @@ export function Row({ k, v, strong, mono = true }: { k: string; v: React.ReactNo
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-[#edf1f5] py-1 text-[12px] last:border-0">
       <span className="text-[#6b7785]">{k}</span>
-      <span className={cn("text-right", mono && "font-mono", strong ? "text-[14px] font-bold text-[#0b1f33]" : "text-[#26303b]")}>{v}</span>
+      <span className={cn("text-right", mono && "tabular-nums", strong ? "text-[14px] font-bold text-[#0b1f33]" : "text-[#26303b]")}>{v}</span>
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function FloatPanel({
           <p className="flex-1 text-[12.5px] font-semibold">{title}</p>
           {extra}
           {onClose && (
-            <button type="button" onClick={onClose} className="rounded p-0.5 text-[#6b7785] hover:bg-[#eef2f6]" aria-label={tr("Zavřít")}>
+            <button type="button" onClick={onClose} className="grid h-6 w-6 shrink-0 place-items-center rounded text-[#6b7785] hover:bg-[#e3e9f0] hover:text-[#26303b]" aria-label={tr("Zavřít")}>
               <CadIcon name="x" className="h-3.5 w-3.5" />
             </button>
           )}
@@ -63,7 +63,7 @@ export function FloatPanel({
       dock,
     );
   return (
-    <div className={cn("absolute z-20 rounded-md border border-[#cfd6de] bg-white/95 shadow-xl backdrop-blur", className)} style={{ left: pos.x, top: pos.y, width }}>
+    <div className={cn("absolute z-20 cad-pop rounded-xl border border-[#cfd6de] bg-white/95 backdrop-blur", className)} style={{ left: pos.x, top: pos.y, width }}>
       <div
         className="flex cursor-move select-none items-center gap-2 border-b border-[#e3e8ee] px-3 py-1.5"
         onPointerDown={(e) => {
@@ -77,7 +77,7 @@ export function FloatPanel({
         <p className="flex-1 text-[12.5px] font-semibold">{title}</p>
         {extra && <span onPointerDown={(e) => e.stopPropagation()}>{extra}</span>}
         {onClose && (
-          <button type="button" onClick={onClose} className="rounded p-0.5 text-[#6b7785] hover:bg-[#eef2f6]" aria-label={tr("Zavřít")}>
+          <button type="button" onClick={onClose} className="grid h-6 w-6 shrink-0 place-items-center rounded text-[#6b7785] hover:bg-[#e3e9f0] hover:text-[#26303b]" aria-label={tr("Zavřít")}>
             <CadIcon name="x" className="h-3.5 w-3.5" />
           </button>
         )}
@@ -103,7 +103,7 @@ export function Modal({ title, icon, tone = "tool", onClose, children, width = "
   const downOnBackdrop = useRef(false);
   return (
     <div
-      className="fixed inset-0 z-[70] grid place-items-center bg-[#0b1220]/40 p-4"
+      className="fixed inset-0 z-[70] grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#1b191a]/40 p-4 max-sm:p-2"
       data-modal-backdrop
       onPointerDown={(e) => {
         downOnBackdrop.current = e.target === e.currentTarget;
@@ -114,16 +114,16 @@ export function Modal({ title, icon, tone = "tool", onClose, children, width = "
         if (ok) onClose();
       }}
     >
-      <div className={cn("flex max-h-[88vh] w-full min-w-0 flex-col rounded-lg border border-[#cfd6de] bg-white shadow-2xl", width)} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 rounded-t-lg border-b border-[#e3e8ee] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-4 py-2.5">
+      <div role="dialog" aria-modal="true" aria-label={title} className={cn("cad-pop flex max-h-[88vh] w-full min-w-0 flex-col rounded-xl border border-[#cfd6de] bg-white", width)} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 rounded-t-xl border-b border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2">
           <CadIcon name={icon} tone={tone} className="h-7 w-7 shrink-0" />
-          <p className="flex-1 text-[13.5px] font-semibold">{title}</p>
-          <button type="button" onClick={onClose} className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" aria-label={tr("Zavřít")}>
+          <p className="flex-1 text-[14px] font-semibold">{title}</p>
+          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded text-[#6b7785] hover:bg-[#e3e9f0] hover:text-[#26303b]" aria-label={tr("Zavřít")}>
             <CadIcon name="x" className="h-4 w-4" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2.5">{footer}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2.5">{footer}</div>}
       </div>
     </div>
   );
@@ -138,7 +138,7 @@ export function Btn({ children, onClick, primary, danger, disabled, title, class
       title={title}
       className={cn(
         "rounded px-3 py-1.5 text-[12.5px] font-medium transition disabled:opacity-40",
-        primary ? "bg-brand text-white shadow hover:bg-brand-600" : danger ? "border border-brand/40 text-brand hover:bg-brand/5" : "border border-[#cfd6de] bg-white hover:bg-[#f3f6f9]",
+        primary ? "bg-brand font-semibold text-white hover:bg-brand-600" : danger ? "border border-brand/40 text-brand hover:bg-brand/5" : "border border-[#cfd6de] bg-white hover:bg-[#eef2f6]",
         className,
       )}
     >
@@ -165,9 +165,9 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
 export function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="block py-1.5">
-      <span className="mb-1 flex items-baseline justify-between text-[11px] font-medium uppercase tracking-wider text-[#5b6776]">
+      <span className="mb-1 flex items-baseline justify-between gap-3 text-[11px] font-medium uppercase tracking-wider text-[#5b6776]">
         {label}
-        {hint && <span className="normal-case tracking-normal text-[#8a95a3]">{hint}</span>}
+        {hint && <span className="text-right normal-case tracking-normal text-[#8a95a3]">{hint}</span>}
       </span>
       {children}
     </label>

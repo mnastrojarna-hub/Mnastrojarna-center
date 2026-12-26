@@ -349,7 +349,7 @@ předat pdf step
 | `upravit` · `potlačit` / `zapnout` · `smazat <prvek>` · `přejmenovat` · `přesunout` · `duplikovat` · `zpět` / `znovu` · `proměnná` · `konfigurace` · `skica "Skica 1"` · `entita` · `kóta k1` · `odsadit` · `promítnout hrany` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | `zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit` · `řez X|Y|Z [poloha] [obráceně]` · `řez vyp` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | `barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí` · `akce <id|popisek>` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
-| `ukázka [příruba|hřídel|úhelník|madlo|čep|přechod|1–6]` · `program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka` (EN `example …`, `program docs|manual|palette|start`; DE `beispiel …`, `programm dokumentation|handbuch|palette|start`) | karta Data textem (vlna 24, kolo 4): ukázkový díl = nová záložka se stejnými prvky jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ `doc.reused`); `program dokumentace` / `příručka` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; `paleta` otevře paletu příkazů (Ctrl+K) s hledaným textem, `úvodní obrazovka` úvodní obrazovku. V CLI adresy ano, okna ℹ `ui.no-view` |
+| `ukázka [příruba|hřídel|úhelník|madlo|čep|přechod|1–6]` · `program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka` (EN `example …`, `program docs|manual|assistants|palette|start`; DE `beispiel …`, `programm dokumentation|handbuch|palette|start`) | karta Data textem (vlna 24, kolo 4): ukázkový díl = nová záložka se stejnými prvky jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ `doc.reused`); `program dokumentace` / `příručka` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; `paleta` otevře paletu příkazů (Ctrl+K) s hledaným textem, `úvodní obrazovka` úvodní obrazovku. V CLI adresy ano, okna ℹ `ui.no-view` |
 | `analýza úkosů|tloušťky|křivosti|zebra|vyp` · `dělicí rovina` · `vyhazovače …` · `chlazení …` · `smrštění 0,5` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; `odebrat` odečte, `průnik` ponechá
@@ -2658,7 +2658,7 @@ Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, `
 
 ```
 zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
-zobraz pozadí bílé          # modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
+zobraz pozadí bílé          # motiv | modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
 zobraz myš touchpad         # zw3d | solidworks | touchpad (Zobrazení ▸ Ovládání myši; touchpad = levé tažení otáčí)
 filtr plocha                # vše | prvek | plocha | hrana | bod | těleso | komponenta | podsestava (Nástroje ▸ Filtr)
 filtr skryté zap            # „Okno vybírá i skryté“; samotné „filtr“ vypíše stav

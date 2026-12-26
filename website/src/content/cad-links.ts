@@ -13,6 +13,8 @@ export const CAD_LINKS = {
 export const cadAppHref = (locale: "cs" | "en" | "de") => (locale === "cs" ? CAD_LINKS.app : `/${locale}/cad`);
 /** Dokumentace CADu v daném jazyce (anglická a německá stránka shrnuje ovládání a odkazuje na úplnou českou příručku). */
 export const cadDocsHref = (locale: "cs" | "en" | "de") => (locale === "cs" ? CAD_LINKS.docs : locale === "en" ? "/en/cad/documentation" : "/de/cad/dokumentation");
+/** Stránka „MNCAD pro AI asistenty“ (instalace do asistentů). Shodné s i18n/config.ts. */
+export const cadAssistantsHref = (locale: "cs" | "en" | "de") => (locale === "cs" ? "/cad/asistenti" : locale === "en" ? "/en/cad/assistants" : "/de/cad/assistenten");
 /** Formulář hlášení se otevře v jazyce aktuální relace. */
 export const cadReportHref = (locale: "cs" | "en" | "de") => locale === "cs" ? CAD_LINKS.report : `${CAD_LINKS.report}?lang=${locale}`;
 /** Je cesta stránkou aplikace CAD (v libovolném jazyce)? */

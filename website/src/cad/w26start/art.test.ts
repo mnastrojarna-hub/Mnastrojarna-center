@@ -26,7 +26,7 @@ describe("UI26-09 obrázky úvodní obrazovky", () => {
     const app = readFileSync(path.join(WEB, "src/components/cad/cad-app.tsx"), "utf8");
     const block = app.slice(app.indexOf("<StartScreen"), app.indexOf("examples={EXAMPLES"));
     const arts = [...block.matchAll(/art: "(\w+)"/g)].map((m) => m[1]);
-    expect(arts).toEqual(["part", "asm", "drawing", "draft", "open", "gears", "library", "palette", "agent", "live", "settings", "docs", "pdf"]);
+    expect(arts).toEqual(["part", "asm", "drawing", "draft", "open", "gears", "library", "palette", "agent", "assist", "live", "settings", "docs", "pdf"]);
     // popis pod názvem je krátký, dlouhé vysvětlení patří do vysvětlivky
     for (const m of block.matchAll(/short: tr\("([^"]*)"\)/g)) expect(m[1].length).toBeLessThanOrEqual(32);
   });
