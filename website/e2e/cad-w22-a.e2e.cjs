@@ -313,9 +313,10 @@ const browsers = [];
   // vlna 22 C2: bez průniku ≠ bez kolize – panel říká „No intersection · clearance not checked“ a nikde ✓
   ok(/No intersection · clearance not checked/.test(eOk) && !/✓/.test(eOk) && /“Sestava A”|„Sestava A“/.test(eOk) && /positions from the document/.test(eOk), `EN: „No intersection · clearance not checked“ (bez ✓) s hlavičkou (dokument · poloha)\n   ${eOk.replace(/\n/g, ' | ')}`);
   await runE('sestava komponenta "Přidržovač" v 40 10 5');
-  ok(await stateE('stale'), 'EN: po posunu komponenty stav stale');
+  // po posunu se kontrola přepočítá sama a najde průnik
+  ok(await stateE('clash'), 'EN: po posunu komponenty se panel sám přepočítal → průnik');
   const eSt = await textE();
-  ok(/Interference: not valid/.test(eSt) && /Not valid – the assembly has changed since the check\./.test(eSt) && /Check again/.test(eSt) && !/✓/.test(eSt), `EN: „Interference: not valid“ + „Check again“, žádné ✓\n   ${eSt.replace(/\n/g, ' | ')}`);
+  ok(/Interferences \(1\)/.test(eSt) && !/✓/.test(eSt), `EN: „Interferences (1)“, žádné ✓\n   ${eSt.replace(/\n/g, ' | ')}`);
   await runE('záložka "Sestava B"');
   ok(await stateE('unchecked'), 'EN: přepnutí na sestavu B → stav unchecked');
   const eUn = await textE();

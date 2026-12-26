@@ -1973,7 +1973,14 @@
    "where": "Tvorba › Tvar",
    "cmd": "vysunout 10",
    "scenarios": [
-    "skica-vysunout",
+    "skica-vysunout"
+   ]
+  },
+  "extrudeCut": {
+   "cat": "model",
+   "where": "Tvorba › Tvar",
+   "cmd": "vysunout 5 odebrat",
+   "scenarios": [
     "odebrat"
    ]
   },
@@ -1984,6 +1991,12 @@
    "scenarios": [
     "rotovat"
    ]
+  },
+  "revolveCut": {
+   "cat": "model",
+   "where": "Tvorba › Tvar",
+   "cmd": "rotovat 360 osa x odebrat",
+   "gap": "vlna 26 (UI26-07): varianta tlačítka Rotovat s předvolbou Odebrat – e2e cad-w25-mat krok „rotací vyříznout“ (GUI = text)"
   },
   "sweep": {
    "cat": "model",
@@ -2673,6 +2686,14 @@
    "where": "Sestava › Vložit",
    "cmd": "vložit \"Deska\" v 100 0 0"
   },
+  "menu:ins/ins-file": {
+   "cat": "sestava",
+   "where": "Sestava › Vložit › Vložit díl / model ▼"
+  },
+  "menu:ins/*": {
+   "cat": "sestava",
+   "where": "Sestava › Vložit › Vložit díl / model ▼"
+  },
   "asm/library": {
    "cat": "sestava",
    "where": "Sestava › Vložit",
@@ -3133,6 +3154,10 @@
    "where": "Skica › Uchopení"
   },
   "snap-auto": {
+   "cat": "skica",
+   "where": "Skica › Uchopení"
+  },
+  "var-snaps": {
    "cat": "skica",
    "where": "Skica › Uchopení"
   },

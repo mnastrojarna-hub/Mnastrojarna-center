@@ -164,7 +164,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
       if (!(await lastFeature('extrude'))) await ribbon('extrude');
       await typeNum('Vzdálenost', '12,5'); await confirm();
     },
-    'odebrat': async () => { await ribbon('extrude'); await typeNum('Vzdálenost', '4'); await check('Opačný směr', true); await seg('Operace', 'Odebrat'); await confirm(); },
+    'odebrat': async () => { await ribbon('extrudeCut'); await typeNum('Vzdálenost', '4'); await check('Opačný směr', true); await confirm(); },
     'rotovat': async () => {
       await ribbon('revolve'); await typeNum('Úhel', '270,0');
       await selectIn('Osa rotace', 'global'); await p.waitForTimeout(400);
