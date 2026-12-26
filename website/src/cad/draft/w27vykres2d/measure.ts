@@ -40,7 +40,7 @@ export type Measurement = {
 export function shopNumber(v: number, max = 3): string {
   const a = Math.abs(v);
   const d = a > 0 && a < 0.01 ? Math.min(9, 2 - Math.floor(Math.log10(a))) : max;
-  const s = v.toFixed(d).replace(/\.?0+$/, "");
+  const s = d > 0 ? v.toFixed(d).replace(/\.?0+$/, "") : v.toFixed(0);
   const t = s === "-0" || s === "" ? "0" : s;
   return getLang() === "en" ? t : t.replace(".", ",");
 }

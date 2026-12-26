@@ -23,7 +23,7 @@ export function ZoomBar({ nav, onNav, onZoom, onFit }: { nav: DraftNav; onNav: (
     <div data-zoom-bar className="absolute bottom-3 right-3 z-[15] overflow-hidden rounded-xl border border-[#d3cfd0] bg-white shadow-lg">
       {btn("in", "zoomIn", tr("Přiblížit"), () => onZoom(1.5))}
       {btn("out", "zoomOut", tr("Oddálit"), () => onZoom(1 / 1.5))}
-      {btn("fit", "fit", tr("Celý výkres"), onFit)}
+      {btn("fit", "fit2d", tr("Celý výkres"), onFit)}
       {btn("win", "zoomWin", tr("Lupa: táhněte obdélník kolem místa"), () => onNav(nav === "zoom" ? null : "zoom"), nav === "zoom")}
       {btn("pan", "pan", tr("Posun: táhněte výkresem"), () => onNav(nav === "pan" ? null : "pan"), nav === "pan")}
     </div>

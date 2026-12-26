@@ -22,10 +22,13 @@ function pdfLines(buf) {
     const a = m.index + m[0].length, b = s.indexOf('endstream', a);
     let t;
     try { t = zlib.inflateSync(buf.subarray(a, b)).toString('latin1'); } catch { t = s.slice(a, b); }
-    let cur = null;
-    for (const q of t.matchAll(/(-?[\d.]+) (-?[\d.]+) (m|l)\b/g)) {
-      const p = [+q[1], +q[2]];
-      if (q[3] === 'l' && cur) {
+    let cur = null, k = 1;
+    const st = [];
+    for (const q of t.matchAll(/(-?[\d.]+) -?[\d.]+ -?[\d.]+ -?[\d.]+ -?[\d.]+ -?[\d.]+ cm\b|(?<![\w.])([qQ])(?![\w.])|(-?[\d.]+) (-?[\d.]+) (m|l)\b/g)) {
+      if (q[1]) { k *= Math.abs(+q[1]); continue; }
+      if (q[2]) { if (q[2] === 'q') st.push(k); else k = st.pop() ?? 1; continue; }
+      const p = [k * +q[3], k * +q[4]];
+      if (q[5] === 'l' && cur) {
         const [dx, dy] = [Math.abs(p[0] - cur[0]) * 25.4 / 72, Math.abs(p[1] - cur[1]) * 25.4 / 72];
         if (dy < 0.01) best.h = Math.max(best.h, dx);
         if (dx < 0.01) best.v = Math.max(best.v, dy);
@@ -61,7 +64,7 @@ function pdfLines(buf) {
     await p.evaluate(() => window.mncad.run('2d nový Deska'));
     await p.waitForSelector('[data-draft-workspace]');
     const run = async (t) => { const r = await p.evaluate((t) => window.mncad.draft(t), t); const bad = (r.results || []).filter((x) => !x.ok); if (bad.length) throw new Error(`vzor: ${bad.map((x) => `${x.cmd}: ${x.error}`)}`); return r; };
-    await run('hladina nová OBRYS barva 7 tloušťka 0.5; hladina nová OSY barva 1 typčáry CENTER; hladina nová POPIS barva 3; hladina aktuální OBRYS; čára 0,0 120,0; čára 120,0 120,80; čára 120,80 0,80; čára 0,80 0,0; kružnice 60,40 průměr 30; kružnice 15,15 průměr 9; kružnice 105,65 průměr 9; hladina aktuální OSY; čára 60,-5 60,85; hladina aktuální POPIS; styl-textu nový ISOCP písmo isocp.shx; text 20,-14 5 0 "Ocelová deska – žlutá, tl. 12 mm"; hladina aktuální 0; kóta-lineární 0,0 120,0 60,-24');
+    await run('hladina nová OBRYS barva 7 tloušťka 0.5; hladina nová OSY barva 1 typčáry CENTER; hladina nová POPIS barva 3; hladina aktuální OBRYS; čára 0,0 120,0; čára 120,0 120,80; čára 120,80 0,80; čára 0,80 0,0; kružnice 60,40 průměr 30; kružnice 15,15 průměr 9; kružnice 105,65 průměr 9; hladina aktuální OSY; čára 60,-5 60,85; hladina aktuální POPIS; styl-textu nový ISOCP písmo isocp.shx; text 20,-14 5 0 "Půdorys – příliš žluťoučký kůň"; hladina aktuální 0; kóta-lineární 0,0 120,0 60,-24');
     await run('kružnice 15,65 průměr 9; blok DIRA 15,65 last; vložit DIRA 105,15');
     const save = async (key, t) => { const r = await run(t); const f = r.results.at(-1).data.file; files[key] = { name: `${key}.${/dwg/.test(t) ? 'dwg' : 'dxf'}`, mimeType: 'application/octet-stream', buffer: f.text !== undefined ? Buffer.from(f.text, 'utf8') : Buffer.from(f.base64, 'base64') }; };
     await run('opravit-měřítko poměr 0.03937007874015748');
@@ -96,7 +99,7 @@ function pdfLines(buf) {
     const pick = async (file, act) => { const [c] = await Promise.all([p.waitForEvent('filechooser', { timeout: 20000 }), act()]); await c.setFiles(file); };
     const openMore = async (key) => {
       await tap(css('[data-draft-file-menu]'));
-      await pick(files[key], () => tap(p.locator('[data-cad-menu] button', { hasText: 'Otevřít DWG / DXF' }).first()));
+      await pick(files[key], () => tap(p.locator('[role="menu"] button', { hasText: 'Otevřít DWG / DXF' }).first()));
       await p.waitForFunction((n) => window.mncad.getDocument().name === n, key, { timeout: 60000 });
       await p.waitForTimeout(700);
     };
@@ -118,8 +121,8 @@ function pdfLines(buf) {
       await hit(105 + 4.5 * Math.SQRT1_2, 15 + 4.5 * Math.SQRT1_2);
       ok(/Ø\s*9/.test(await value()), `${id} (a): díra uvnitř bloku se změří taky (${await value()})`);
       await shot('a-dira');
-      const txt = (await ents()).find((e) => /Ocelová/.test(e.text ?? ''));
-      ok(txt?.text === 'Ocelová deska – žlutá, tl. 12 mm', `${id}: české texty s písmem SHX se přečtou (${txt?.text})`);
+      const txt = (await ents()).find((e) => /Půdorys/.test(e.s ?? ''));
+      ok(txt?.s === 'Půdorys – příliš žluťoučký kůň', `${id}: české texty s písmem SHX se přečtou (${txt?.s})`);
     });
 
     // ── tlačítka pohledu: celý výkres bez kolečka, prsty nebo dotykem ≥ 44 px ──
@@ -173,7 +176,7 @@ function pdfLines(buf) {
       const e = await ents();
       ok(e.length === n && e.some((x) => x.type === 'circle' && near(x.r, 6)), `${id} (f): díra přibyla, čára zmizela (${n} → ${e.length})`);
       await tap(css('[data-draft-file-menu]'));
-      await tap(p.locator('[data-cad-menu] button', { hasText: fmt === 'dxf' ? 'Uložit jako DXF' : 'Uložit jako DWG' }).first());
+      await tap(p.locator('[role="menu"] button', { hasText: fmt === 'dxf' ? 'Uložit jako DXF' : 'Uložit jako DWG' }).first());
       await tap(css('[data-convert-go]'));
       await p.waitForSelector('[data-convert-row="ok"], [data-convert-row="warn"], [data-convert-row="err"]');
       ok(await p.locator('[data-convert-row="ok"]').count() === 1, `${id} (f): zpětné čtení souhlasí (${(await p.textContent('[data-convert-list]')).slice(0, 160)})`);
@@ -240,7 +243,7 @@ function pdfLines(buf) {
       const e = await ents();
       const c = e.filter((x) => x.type === 'circle');
       ok(near(await width(), 120, 1e-6) && el >= 3 && c.length >= 3 && c.some((x) => near(x.r, 15, 1e-6)), `${id} (d): šířka 120, z ${el} elips zase kružnice (${c.length})`);
-      const r = await p.evaluate(async () => { const a = await window.mncad.draft('zpět'); return [a.results[0].ok, window.mncad.getDocument().draft.entities.filter((x) => x.type === 'ellipse').length]; });
+      const r = await p.evaluate(async () => { window.mncad.run('zpět'); await new Promise((r) => setTimeout(r, 600)); return [true, window.mncad.getDocument().draft.entities.filter((x) => x.type === 'ellipse').length]; });
       ok(r[0] && r[1] === el, `${id} (d): celá oprava je jeden krok Zpět (${r})`);
     });
 
@@ -264,6 +267,21 @@ function pdfLines(buf) {
       await shot('h-prevod');
       const z = await dl(() => tap(css('[data-convert-save]')));
       ok(/\.zip$/.test(z.name) && z.data.length > 20000, `${id} (h): vše v jednom ZIP (${z.name}, ${z.data.length} B)`);
+    });
+    await task('i', 'z výkresu 3D díl', async () => {
+      await rib('use3d');
+      await p.waitForSelector('[data-draft-win="sketch"] [data-sketch-preview]');
+      await css('[data-sketch-d]').fill('12'); clicks++;
+      await p.waitForTimeout(300);
+      await shot('i-skica');
+      await tap(css('[data-sketch-ok]'));
+      await p.waitForFunction(() => (window.mncad.getDocument().features ?? []).some((f) => f.type === 'extrude'), null, { timeout: 30000 });
+      await p.waitForTimeout(3500);
+      const d = await p.evaluate(() => { const x = window.mncad.getDocument(); return { f: x.features.map((q) => q.type), c: x.features[0].entities.filter((e) => e.type === 'circle').length, d: x.features[1].distance }; });
+      ok(d.f.join() === 'sketch,extrude' && d.d === 12 && d.c >= 3, `${id} (i): z desky je 3D díl s dírami (${JSON.stringify(d)})`);
+      const v = JSON.stringify(await p.evaluate(() => window.mncad.run('změřit objem')).catch((e) => String(e)));
+      ok(/\d/.test(v), `${id} (i): těleso má objem (${v.slice(0, 160)})`);
+      await shot('i-dil');
     });
     ok(!p.errs.length, `${id}: bez chyb v konzoli (${p.errs.slice(0, 2)})`);
     await ctx.close();

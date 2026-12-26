@@ -8,7 +8,8 @@ import { tr } from "../i18n";
 import { checksSource, draftOutdatedText, isSourceCmd, runSourceCmd, sourceLine, sourceState } from "../w26vykres/draft-source";
 import type { CadDoc } from "../types";
 import "./index";
-import { runScriptAsync, splitScript, tokenize } from "./commands";
+import { runScriptAsync, splitScript, tokenize, type DraftPart } from "./commands";
+import { withFeatures } from "./w27vykres2d/part-doc";
 import { draftLine, draftUndoLine, setDraftStatusHook } from "./prefix";
 import { emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "./doc";
 import { pruneSelection, sessionFor, type DraftCmdResult } from "./session";
@@ -35,7 +36,7 @@ let collectorChanged = false;
  */
 /** kód záznamu protokolu pro řádek výpisu 2D příkazu (jinak msg.error / msg.warn podle značky) */
 export type DraftLogCode = string;
-export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; log: string[]; logSrc: number[]; results: DraftCmdResult[]; logCode?: Record<number, DraftLogCode> };
+export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; /** díl, do kterého přibyla skica z výkresu (DD27-10) */ into?: { from: CadDoc; doc: CadDoc }; log: string[]; logSrc: number[]; results: DraftCmdResult[]; logCode?: Record<number, DraftLogCode> };
 
 /**
  * Provede text 2D příkazů nad dokumentem (bez GUI). `2d nový [název] [mm|cm|m|in]` založí nový výkres (newDoc –
@@ -49,6 +50,7 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
   let cur = doc;
   let newDoc: CadDoc | undefined;
   let changed = false;
+  let into: DraftApplyResult["into"];
   // řádky vstupu zvlášť (splitScript dělí stejně: „\n“, pak „;“ mimo uvozovky) – každý záznam protokolu zná svůj řádek
   const items = text.split(/\r?\n/).flatMap((raw, src) => splitScript(raw).map((line) => ({ line, src })));
   let prevSrc = 0;
@@ -147,6 +149,22 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
         delete res.data!.newModel;
         continue;
       }
+      const part = res.ok ? (res.data?.part as DraftPart | undefined) : undefined;
+      if (part) {
+        const from = part.into ? (env.docs?.() ?? []).find((d) => d.name === part.into && !isDraftDoc(d) && d.kind !== "assembly") : undefined;
+        if (part.into && !from) {
+          const msg = tr("díl „{0}“ není otevřený", part.into);
+          log.push(`✗ ${msg}`);
+          Object.assign(results[results.length - 1], { ok: false, error: msg });
+          continue;
+        }
+        const d = withFeatures(from ?? null, part.name, part.features);
+        if (from) into = { from, doc: d };
+        else newDoc = d;
+        log.push(from ? tr("✓ skica přidána do dílu „{0}“", d.name) : tr("✓ nový díl „{0}“ ze skicy výkresu – nová záložka", d.name));
+        cur = d;
+        continue;
+      }
     }
     if (res?.ok && r.model !== model) for (const l of newRadiusLines(model, r.model, log)) logCode[log.push(l) - 1] = "draft.radius-label"; // N21-04: i po úpravě textu nebo oblouku
     if (res?.ok && r.model !== model) log.push(...draftDimTextHints(model, r.model)); // Q26-10: text tvaru kóty → rada „kótujte“
@@ -162,7 +180,7 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
     collector.push(...results);
     collectorChanged = collectorChanged || changed || !!newDoc;
   }
-  return { doc: newDoc ? doc : cur, changed, newDoc, log, logSrc, results, ...(Object.keys(logCode).length ? { logCode } : {}) };
+  return { doc: newDoc || into ? doc : cur, changed: into ? false : changed, newDoc, ...(into ? { into } : {}), log, logSrc, results, ...(Object.keys(logCode).length ? { logCode } : {}) };
 }
 
 /** výsledek window.mncad.draft */

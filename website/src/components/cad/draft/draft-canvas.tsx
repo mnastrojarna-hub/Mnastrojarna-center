@@ -44,6 +44,13 @@ export type DraftCanvasHandle = {
   /** režim myši a prstu: „pan“ = tažení posouvá, „zoom“ = další tažení (nebo klepnutí) přiblíží vybrané místo; null = běžný */
   setNav: (m: DraftNav) => void;
 };
+/** celý výkres pod nápovědou příkazu (HintBar nahoře): na dost vysokém plátně zůstane nahoře volných 52 px */
+const fitUnderHint = (b: Parameters<typeof fitView>[0], w: number, h: number, dpr: number): View => {
+  const top = h > 260 ? 52 : 0;
+  const v = fitView(b, w, h - top, dpr);
+  return { ...v, h, cy: v.cy + top / 2 / v.scale };
+};
+
 export type DraftNav = "pan" | "zoom" | null;
 
 type Props = {
@@ -345,7 +352,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       }
       if (!view.current) {
         const ex = extents(pr.current.model, pr.current.list);
-        view.current = ex ? fitView(ex, w, h, dpr) : { cx: 150, cy: 100, scale: Math.min(w / 340, h / 230), w, h, dpr };
+        view.current = ex ? fitUnderHint(ex, w, h, dpr) : { cx: 150, cy: 100, scale: Math.min(w / 340, h / 230), w, h, dpr };
       } else view.current = { ...view.current, w, h, dpr };
       drawBase();
       drawOver();
@@ -378,7 +385,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const v = view.current;
     if (!v) return;
     const ex = extents(pr.current.model, pr.current.list);
-    view.current = ex ? fitView(ex, v.w, v.h, v.dpr) : { ...v, cx: 150, cy: 100, scale: Math.min(v.w / 340, v.h / 230) };
+    view.current = ex ? fitUnderHint(ex, v.w, v.h, v.dpr) : { ...v, cx: 150, cy: 100, scale: Math.min(v.w / 340, v.h / 230) };
     schedule("both");
   }, [schedule]);
 

@@ -708,6 +708,7 @@ export const CAD_DOCS: DocSection[] = [
         ["Opravit měřítko, když kóty nesedí", "**Opravit měřítko**, kóta nebo čára se známou mírou, napsat skutečnou míru, zkontrolovat náhled, **Opravit**", "`2d opravit-měřítko e5 120`"],
         ["Opravit výkres stažený jen v jedné ose", "totéž a v okně **Jen X** nebo **Jen Y**", "`2d opravit-měřítko 0,0 60,0 jen-x 120` · `2d opravit-měřítko poměr 2 1`"],
         ["PDF, PNG, SVG", "červené **PDF** vpravo nahoře, zkontrolovat náhled, **Uložit**", "`2d navrhni-list` · `2d tisk model pdf A4 na-šířku měřítko 1:2 mono`"],
+        ["Z výkresu 3D díl", "**Skica do 3D**, vybrat pohled a **Vysunout** (tloušťka), **Rotovat** nebo **Jen skicu**, zkontrolovat náhled, potvrdit", "`2d použít-jako-skicu vysunout 12` · `2d použít-jako-skicu rotovat x`"],
         ["DWG na DXF, DXF na DWG, starší verze", "**Soubor → Převést soubory**, formát, verze, **Převést**, **Uložit**. Lze přidat víc souborů najednou", "`2d ověřit-převod dwg R2010` · `2d export dwg verze R2010`"],
       ] },
       { t: "ul", items: [
@@ -715,6 +716,7 @@ export const CAD_DOCS: DocSection[] = [
         "**Různě v ose X a Y:** z kružnic a oblouků se stanou elipsy, pokud nebyly už stažené; okno to řekne před potvrzením. Když se tím stažené elipsy narovnají, vzniknou z nich zase kružnice.",
         "**Ručně psané kóty** (číslo přepsané textem) výkres nehlídá. Okno je vypíše a na přání je vrátí na skutečnou míru.",
         "**PDF** navrhne papír A4 až A0 a normalizované měřítko, do kterého se výkres vejde; podle nakresleného rámečku pozná i formát. Tisknout jde celý výkres, část vybraná dvěma rohy, nebo list uložený v DWG. Čáry i texty jsou vektorové.",
+        "**Výkres jako skica do 3D:** program sám vynechá rámeček s razítkem, kóty, texty, šrafy, osy a na přání nechá i čárkované hrany. Když je na výkresu víc pohledů, každý je zvlášť a vybíráte ten, ze kterého má být díl. Drobné mezery mezi čarami spojí (výchozí 0,05 mm). V náhledu je uzavřený obrys černý, neuzavřený červený; neuzavřený vysunout nejde, ale skicu vložíte a dokreslíte. Díra uvnitř obrysu je rovnou dírou v dílu. Volba **do otevřeného dílu** přidá materiál nebo ho odebere (`2d použít-jako-skicu pohled 2 rovina XZ vysunout 5 odebrat do \"Deska\"`).",
         "**Převod se kontroluje:** hotový soubor se hned přečte zpět a porovnají se počty objektů, vrstvy, texty a rozměr výkresu. Co zvolený formát neunese (například R12 bez listů a elips), uvidíte před uložením. DWG zapisuje program ve verzích 2000 až 2018; R12 a R14 jen jako DXF.",
       ] },
       { t: "h3", text: "První výkres za pět minut" },

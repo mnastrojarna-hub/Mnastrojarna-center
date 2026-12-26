@@ -4,18 +4,25 @@ Bod, který zůstane na místě	Punkt, der an seinem Platz bleibt
 Body jsou na stejném místě	Die Punkte liegen an derselben Stelle
 Celý výkres	Ganze Zeichnung
 Co opravit	Was korrigieren
+Co z toho udělat	Was daraus machen
+Co z výkresu	Was aus der Zeichnung
 DWG umíme zapsat pro AutoCAD 2000 až 2018 a novější. Kontroluje se zpětným čtením tady v programu. Když to příjemci nevadí, pošlete radši DXF.	DWG wird für AutoCAD 2000 bis 2018 und neuer geschrieben. Geprüft wird durch Zurücklesen hier im Programm. Wenn es dem Empfänger recht ist, senden Sie lieber DXF.
+Do otevřeného dílu {0}	In offenes Teil {0}
 Dva body {0}	Zwei Punkte {0}
 Délka křivky	Kurvenlänge
 Délka čáry	Linienlänge
 Elipsa – delší průměr	Ellipse – größerer Durchmesser
 Elipsy se narovnaly na kružnice: {0}.	Ellipsen wieder zu Kreisen geworden: {0}.
 Hotovo. Soubor najdete ve stažených.	Fertig. Sie finden die Datei unter Downloads.
+Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.	Fertig: Aus der Zeichnung ist ein 3D-Teil geworden. Dicke im Baum per Doppelklick ändern.
+Jako výkres	Wie Zeichnung
 Jen X	Nur X
 Jen Y	Nur Y
+Jen skicu	Nur Skizze
 Jen vybrané	Nur Auswahl
 Jen čísla kót	Nur Maßzahlen
 Jiná míra	Anderes Maß
+Kam	Wohin
 Klikněte dovnitř plochy, kterou chcete změřit	Klicken Sie in die Fläche, die Sie messen möchten
 Klikněte na druhý bod	Klicken Sie auf den zweiten Punkt
 Klikněte na druhý bod nebo na čáru (změří kolmou vzdálenost)	Klicken Sie auf den zweiten Punkt oder eine Linie (misst den senkrechten Abstand)
@@ -34,6 +41,7 @@ Kóta – skutečná míra ve výkresu	Maß – tatsächliche Größe in der Zei
 Kóty průměrů a poloměrů na elipsách zkontrolujte ručně: {0}.	Durchmesser- und Radiusmaße an Ellipsen bitte prüfen: {0}.
 Kóty s ručně napsaným číslem, které nesouhlasí: {0}.	Maße mit geschriebener Zahl, die nicht stimmt: {0}.
 Křivky a bloky rozdělené na jednotlivé čáry: {0}.	Polylinien und Blöcke in einzelne Linien geteilt: {0}.
+Levý dolní roh	Ecke unten links
 Lupa oknem	Zoom Fenster
 Lupa: táhněte obdélník kolem místa	Lupe: Rechteck um die Stelle ziehen
 Lupa: táhněte obdélník kolem místa, které chcete zvětšit	Lupe: Ziehen Sie ein Rechteck um die Stelle, die Sie vergrößern möchten
@@ -46,18 +54,26 @@ Měřítko se opravuje v modelu. Přepněte dole z listu na Model.	Der Maßstab 
 Na jaký soubor	In welche Datei
 Na list se nevejde {0} objektů. Zvolte menší měřítko nebo větší papír.	{0} Objekte passen nicht auf das Blatt. Wählen Sie einen kleineren Maßstab oder größeres Papier.
 Na listech zkontrolujte výřezy a kóty: osy X a Y se změnily různě.	Prüfen Sie Ansichtsfenster und Maße auf den Blättern: X und Y wurden verschieden geändert.
+Nad osou není žádný obrys	Über der Achse gibt es keine Kontur
+Nad osou není žádný obrys. Vyberte druhou osu nebo jiný pohled.	Über der Achse gibt es keine Kontur. Andere Achse oder andere Ansicht wählen.
+Napište tloušťku, například 12	Dicke eingeben, zum Beispiel 12
 Napište číslo, například 120 nebo 25,4	Geben Sie eine Zahl ein, zum Beispiel 120 oder 25,4
 Nejdřív ve výkresu něco vyberte	Wählen Sie zuerst etwas in der Zeichnung aus
 Nejdřív vyberte objekty, kterých se měřítko týká	Wählen Sie zuerst die Objekte, für die der Maßstab gilt
 Nenačetlo se: {0}	Nicht geladen: {0}
+Není z čeho udělat skicu	Es gibt nichts für eine Skizze
 Nesedí? Měřítko	Falsch? Maßstab
 Nešlo přepočítat, zůstalo beze změny: {0}.	Nicht umrechenbar, unverändert geblieben: {0}.
 Oblast nemá plochu – vyberte dva protější rohy	Der Bereich hat keine Fläche – wählen Sie zwei gegenüberliegende Ecken
 Oblast pro PDF: klikněte na první roh	Bereich für PDF: klicken Sie auf die erste Ecke
+Obrys není uzavřený	Die Kontur ist nicht geschlossen
+Obrys není uzavřený, vysunout nejde. Zvětšete spojovanou mezeru, nebo vložte jen skicu a dokreslete ji.	Die Kontur ist nicht geschlossen, Extrudieren geht nicht. Lückenmaß vergrößern oder nur die Skizze einfügen und ergänzen.
 Obě stejně	Beide gleich
 Opravit měřítko	Maßstab korrigieren
 Opravit podle čísel kót	Nach Maßzahlen korrigieren
 Osa Y (Enter = stejně)	Y-Achse (Enter = gleich)
+Osa svisle	Achse senkrecht
+Osa vodorovně	Achse waagerecht
 Otevřeno: {0}	Geöffnet: {0}
 Otevřít DWG / DXF…	DWG / DXF öffnen…
 Otočení listu	Blattausrichtung
@@ -65,8 +81,11 @@ PDF výkresu {0}	PDF der Zeichnung {0}
 Podle {0} kót: {1}	Nach {0} Maßen: {1}
 Poloměr R{0}	Radius R{0}
 Poloměr oblouku	Bogenradius
+Posun pohledu	Ansicht verschieben
 Posun: táhněte výkresem	Verschieben: Zeichnung ziehen
+Použít jako skicu do 3D…	Als 3D-Skizze verwenden…
 Použít přesně {0}×	Genau {0}× verwenden
+Použít výkres jako skicu do 3D	Zeichnung als 3D-Skizze verwenden
 Pro verzi programu	Für Programmversion
 Průměr Ø{0}	Durchmesser Ø{0}
 Převod umí DWG a DXF	Die Umwandlung kann DWG und DXF
@@ -76,21 +95,30 @@ Převést na {0}	In {0} umwandeln
 Převést soubory DWG ↔ DXF…	Dateien DWG ↔ DXF umwandeln…
 Převést výkres	Zeichnung umwandeln
 Přidat další soubory DWG / DXF	Weitere DWG / DXF-Dateien hinzufügen
+Přidat materiál	Material hinzufügen
 Připravuji…	Wird vorbereitet…
 R12, staré stroje a CAM	R12, alte Maschinen und CAM
+Rotace z výkresu	Drehung aus Zeichnung
+Rotovat do 3D	In 3D drehen
 Rozměr výkresu	Zeichnungsgröße
 Rozteč rovnoběžných čar	Abstand paralleler Linien
 Ručně psané kóty, které nesedí, přepsat na skutečnou míru	Geschriebene Maße, die nicht stimmen, durch das wirkliche Maß ersetzen
 Ručně přepsané kóty vrácené na skutečnou míru: {0}.	Geschriebene Maße auf das wirkliche Maß zurückgesetzt: {0}.
+Skica do 3D	Skizze in 3D
+Skica z výkresu je ve stromu. Vyberte ji a dejte Vysunout nebo Rotovat.	Die Skizze aus der Zeichnung ist im Baum. Auswählen und Extrudieren oder Drehen.
+Skica z výkresu {0}	Skizze aus Zeichnung {0}
 Skutečná míra v mm	Wirkliches Maß in mm
+Spojit volné konce do	Offene Enden verbinden bis
 Tahle míra je svislá, osu X podle ní opravit nejde. Vyberte vodorovnou.	Dieses Maß ist senkrecht, damit lässt sich X nicht korrigieren. Wählen Sie ein waagerechtes.
 Tahle míra je svislá. Pro osu X vyberte vodorovnou.	Dieses Maß ist senkrecht. Für die X-Achse wählen Sie ein waagerechtes.
 Tahle míra je vodorovná, osu Y podle ní opravit nejde. Vyberte svislou.	Dieses Maß ist waagerecht, damit lässt sich Y nicht korrigieren. Wählen Sie ein senkrechtes.
 Tahle míra je vodorovná. Pro osu Y vyberte svislou.	Dieses Maß ist waagerecht. Für die Y-Achse wählen Sie ein senkrechtes.
 Takovou délku změnou jedné osy získat nejde. Vyberte vodorovnou nebo svislou míru.	Diese Länge ist durch Ändern einer Achse nicht erreichbar. Wählen Sie ein waagerechtes oder senkrechtes Maß.
+Tenhle pohled ve výkresu není; pohledů: {0}	Diese Ansicht gibt es nicht; Ansichten: {0}
 Text kóty je přepsaný ručně, neřídí se výkresem.	Der Maßtext ist von Hand geschrieben und folgt nicht der Zeichnung.
 Texty a kóty uvnitř bloků se roztáhly s blokem. Rozložte je, pokud na nich záleží.	Texte und Maße in Blöcken wurden mitgestreckt. Lösen Sie die Blöcke auf, wenn sie wichtig sind.
 Teď ve výkresu	Jetzt in der Zeichnung
+Tloušťka v mm	Dicke in mm
 Tohle formát neunese:	Das kann das Format nicht aufnehmen:
 U tohoto objektu se délka určit nedá. Klikněte na kótu, čáru nebo kružnici.	Die Länge dieses Objekts ist nicht bestimmbar. Klicken Sie auf ein Maß, eine Linie oder einen Kreis.
 Udělat kótu	Maß erstellen
@@ -102,13 +130,21 @@ Uložit výkres jako PDF s náhledem	Zeichnung als PDF mit Vorschau speichern
 Uložit vše ({0})	Alle speichern ({0})
 Uložit {0}	{0} speichern
 Ve výkresu je nakreslený rámeček {0}, list se mu přizpůsobil.	Die Zeichnung enthält einen {0}-Rahmen, das Blatt wurde angepasst.
+Ve výkresu není čára, ze které by šla udělat skica	In der Zeichnung ist keine Linie für eine Skizze
 Ve výkresu nic není	Die Zeichnung ist leer
 Velikost písma a šipek kót je přizpůsobená výkresu (DIMSCALE {0}); změna: Kótovací styly	Schrift und Pfeile der Maße an die Zeichnung angepasst (DIMSCALE {0}); ändern: Bemaßungsstile
+Vezme se vnější obrys nad osou uprostřed pohledu. Vnitřní díry doplňte v dílu.	Es gilt die Außenkontur über der Achse in Ansichtsmitte. Innenbohrungen im Teil ergänzen.
 Vložit jiný výkres…	Andere Zeichnung einfügen…
+Vložit skicu	Skizze einfügen
 Vrstvy	Layer
 Vybrat oknem	Mit Fenster wählen
+Vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, osy {3}, čárkované hrany {4}.	Weggelassen: Rahmen und Schriftfeld {0}, Maße {1}, Texte {2}, Achsen {3}, gestrichelte Kanten {4}.
+Vysunout do 3D	In 3D extrudieren
+Vysunutí z výkresu	Extrusion aus Zeichnung
+Vzít i čárkované hrany	Auch gestrichelte Kanten nehmen
 Výkres i kóty	Zeichnung und Maße
 Výkresy	Zeichnungen
+Všechno	Alles
 Z čísel kót se chybné měřítko poznat nedá. Klikněte na míru, kterou znáte.	Aus den Maßzahlen lässt sich ein falscher Maßstab nicht erkennen. Klicken Sie auf ein bekanntes Maß.
 Zadejte skutečnou míru větší než nula	Geben Sie ein wirkliches Maß größer als null ein
 Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí	Geprüft: {0} Objekte, {1} Layer, Maße und Texte stimmen
@@ -119,6 +155,8 @@ chybí bloky: {0}	fehlende Blöcke: {0}
 chybí vrstvy: {0}	fehlende Layer: {0}
 doplněk	Ergänzung
 délka čáry	Linienlänge
+díl „{0}“ není otevřený	Teil „{0}“ ist nicht geöffnet
+hřídel	Welle
 i víc souborů najednou	auch mehrere Dateien auf einmal
 jednotek	Einheiten
 ke středu	zur Mitte
@@ -140,6 +178,7 @@ neznámá verze {0} – R12 (jen DXF), R2000, R2004, R2007, R2010, R2013, R2018	
 náhled, papír, měřítko	Vorschau, Papier, Maßstab
 násobek {0}	Faktor {0}
 oblast-tisku 0,0 120,80	druckbereich 0,0 120,80
+obrys rovnou vysunout nebo rotovat	Kontur gleich extrudieren oder drehen
 obvod	Umfang
 odečtené otvory	abgezogene Löcher
 opravit-měřítko e5 120 | opravit-měřítko 0,0 10,0 jen-x 120 | opravit-měřítko poměr 25.4 | opravit-měřítko poměr 2 1 | opravit-měřítko samo	massstab-korrigieren e5 120 | massstab-korrigieren 0,0 10,0 nur-x 120 | massstab-korrigieren faktor 25.4 | massstab-korrigieren faktor 2 1 | massstab-korrigieren automatisch
@@ -148,22 +187,33 @@ osa X {0}×, osa Y {1}×	X-Achse {0}×, Y-Achse {1}×
 ověřit-převod dwg | ověřit-převod dwg R2010 | ověřit-převod dxf R12	export-prüfen dwg | export-prüfen dwg R2010 | export-prüfen dxf R12
 papír {0} × {1} mm	Papier {0} × {1} mm
 podle míry, kterou znáte	nach einem bekannten Maß
+použít-jako-skicu | použít-jako-skicu vysunout 12 | použít-jako-skicu pohled 2 mezera 0.2 rovina XZ | použít-jako-skicu rotovat x | použít-jako-skicu vysunout 5 do "Deska"	als-skizze | als-skizze extrudieren 12 | als-skizze ansicht 2 lücke 0.2 ebene XZ | als-skizze drehen x | als-skizze extrudieren 5 in "Platte"
 prevedene-vykresy	umgewandelte-zeichnungen
 převádím…	wird umgewandelt…
+rovina je XY, XZ nebo YZ	die Ebene ist XY, XZ oder YZ
 rozměr výkresu se liší: {0} → {1}	die Zeichnungsgröße weicht ab: {0} → {1}
+shora	von oben
+spojeno mezer: {0}	Lücken verbunden: {0}
 spojnice konců	Verbindung der Enden
 tenhle objekt se změřit nedá	dieses Objekt lässt sich nicht messen
 texty se liší: {0}	Texte weichen ab: {0}
 tisk, e-mail	Druck, E-Mail
+udělá z výkresu skicu 3D dílu: bez rámečku, kót, textů a os; volby pohled 1…, vše, vybrané, mezera, měřítko, střed, rovina XY/XZ/YZ, vysunout N, rotovat x/y, do „Díl“	macht aus der Zeichnung eine 3D-Skizze ohne Rahmen, Maße, Texte und Achsen; Optionen Ansicht 1…, alles, gewählte, Lücke, Maßstab, Mitte, Ebene XY/XZ/YZ, extrudieren N, drehen x/y, in „Teil“
+uzavřených obrysů {0}	geschlossene Konturen {0}
 vybere dvěma rohy část výkresu pro PDF a vypíše hotový příkaz tisku; v okně otevře náhled PDF	wählt mit zwei Ecken einen Teil der Zeichnung für das PDF und gibt den fertigen Druckbefehl aus; im Fenster öffnet es die PDF-Vorschau
 vybráno, změnit	gewählt, ändern
+vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, šrafy {3}, osy {4}, neviditelné hrany {5}, dvojité čáry {6}	weggelassen: Rahmen und Schriftfeld {0}, Maße {1}, Texte {2}, Schraffuren {3}, Achsen {4}, verdeckte Kanten {5}, doppelte Linien {6}
 výkres je v centimetrech, nebo nakreslený 1:10	die Zeichnung ist in Zentimetern oder 1:10 gezeichnet
 výkres je v metrech	die Zeichnung ist in Metern
 výkres je v mikrometrech	die Zeichnung ist in Mikrometern
 výkres je v palcích	die Zeichnung ist in Zoll
 výkres je ve stopách	die Zeichnung ist in Fuß
 výkres {0} × {1} mm	Zeichnung {0} × {1} mm
+z boku	von der Seite
+za „rotovat“ patří osa x nebo y	nach „drehen“ gehört Achse x oder y
+za „{0}“ patří číslo	nach „{0}“ gehört eine Zahl
 ze zdroje se nenačetlo: {0}	aus der Quelle nicht gelesen: {0}
+zepředu	von vorne
 zkusí převod do DWG nebo DXF ve zvolené verzi, přečte výsledek zpět a vypíše, co by se změnilo (soubor neuloží)	versucht die Umwandlung in DWG oder DXF in der gewählten Version, liest das Ergebnis zurück und listet Änderungen auf (speichert keine Datei)
 změřit e3 | změřit 0,0 120,0 | změřit úhel e1 e2 | změřit plocha 50,20	nachmessen e3 | nachmessen 0,0 120,0 | nachmessen winkel e1 e2 | nachmessen fläche 50,20
 změří čáru, kružnici, oblouk, kótu, dva body, kolmou vzdálenost, rozteč čar, úhel nebo plochu	misst Linie, Kreis, Bogen, Maß, zwei Punkte, senkrechten Abstand, Linienabstand, Winkel oder Fläche
@@ -171,6 +221,7 @@ změří čáru, kružnici, oblouk, kótu, dva body, kolmou vzdálenost, rozteč
 {0} (vejde se na list)	{0} (passt auf das Blatt)
 {0} stran, první {1} × {2} mm, měřítko {3}	{0} Seiten, die erste {1} × {2} mm, Maßstab {3}
 {0} × {1} {2}, objektů {3}	{0} × {1} {2}, Objekte {3}
+{0} – díl	{0} – Teil
 {0}: jaká je skutečná míra v mm?	{0}: wie groß ist das wirkliche Maß in mm?
 {0}: z {1} zůstane {2}, zbytek je rozložený	{0}: von {1} bleiben {2}, der Rest ist zerlegt
 {0}: {1} ks se uloží rozložené na čáry a texty	{0}: {1} St. werden in Linien und Texte zerlegt gespeichert
@@ -188,5 +239,8 @@ změří čáru, kružnici, oblouk, kótu, dva body, kolmou vzdálenost, rozteč
 ✓ Měřítko opraveno {0}×, objektů {1}	✓ Maßstab korrigiert {0}×, Objekte {1}
 ✓ Měřítko opraveno: osa X {0}×, osa Y {1}×, objektů {2}	✓ Maßstab korrigiert: X-Achse {0}×, Y-Achse {1}×, Objekte {2}
 ✓ list {0} {1}, měřítko {2}	✓ Blatt {0} {1}, Maßstab {2}
+✓ nový díl „{0}“ ze skicy výkresu – nová záložka	✓ neues Teil „{0}“ aus der Zeichnung – neuer Tab
 ✓ oblast vybrána, tisk: {0}	✓ Bereich gewählt, Druck: {0}
+✓ skica přidána do dílu „{0}“	✓ Skizze in Teil „{0}“ eingefügt
+✓ skica z výkresu: {0} × {1} mm, čar {2}, uzavřených obrysů {3}, pohled {4} z {5}	✓ Skizze aus Zeichnung: {0} × {1} mm, Linien {2}, geschlossene Konturen {3}, Ansicht {4} von {5}
 ✓ {0} {1}: po zpětném načtení všechno souhlasí ({2} objektů, {3} vrstev)	✓ {0} {1}: nach dem Zurücklesen stimmt alles ({2} Objekte, {3} Layer)

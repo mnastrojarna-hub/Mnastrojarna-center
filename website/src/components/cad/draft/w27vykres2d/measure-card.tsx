@@ -1,5 +1,5 @@
 "use client";
-/** Výsledek měření velkým písmem u měřeného místa (DD27-04); jedním klepnutím z něj je kóta. Na telefonu dole přes celou šířku. */
+/** Výsledek měření velkým písmem u měřeného místa (DD27-04); jedním klepnutím z něj je kóta. Na telefonu dole vedle tlačítek pohledu, jen to hlavní. */
 import { forwardRef } from "react";
 import { tr } from "@/cad/i18n";
 import type { Measurement } from "@/cad/draft/w27vykres2d/measure";
@@ -12,7 +12,7 @@ export const MeasureCard = forwardRef<HTMLDivElement, { m: Measurement; onDim: (
       ref={ref}
       role="status"
       data-measure-card={m.kind}
-      className="absolute z-[16] w-[250px] rounded-xl border border-[#d3cfd0] bg-white p-3 text-[#272425] shadow-2xl max-sm:!inset-x-2 max-sm:!bottom-2 max-sm:!left-2 max-sm:!top-auto max-sm:w-auto"
+      className="absolute z-[16] w-[250px] rounded-xl border border-[#d3cfd0] bg-white p-3 text-[#272425] shadow-2xl max-sm:!bottom-3 max-sm:!left-2 max-sm:!right-[64px] max-sm:!top-auto max-sm:w-auto max-sm:p-2.5"
       style={{ left: 12, top: 60 }}
     >
       <button type="button" onClick={onClose} aria-label={tr("Zavřít")} className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-lg text-[#5a5859] hover:bg-[#eeecec]">
@@ -21,7 +21,7 @@ export const MeasureCard = forwardRef<HTMLDivElement, { m: Measurement; onDim: (
       <p className="pr-8 text-[12.5px] font-medium text-[#5a5859]">{m.label}</p>
       <p data-measure-value className="text-[28px] font-bold leading-tight tabular-nums">{m.text}</p>
       {m.rows.length > 0 && (
-        <dl className="mt-1 space-y-0.5 text-[13px]">
+        <dl className="mt-1 space-y-0.5 text-[13px] max-sm:hidden">
           {m.rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3">
               <dt className="text-[#5a5859]">{k}</dt>

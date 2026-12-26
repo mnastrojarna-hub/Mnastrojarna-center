@@ -50,6 +50,13 @@ export default {
     cmd: "opravit-měřítko 0,0 60,0 120",
     note: "Celá oprava je jeden krok Zpět. Při různých osách se kružnice změní na elipsy, okno to řekne.",
   },
+  "draft/use3d": {
+    what: "Udělá z výkresu skicu a rovnou z ní 3D díl. Rámeček, kóty, texty a osy vynechá.",
+    when: "Máte DXF nebo DWG a potřebujete 3D model na obrábění nebo pálení.",
+    steps: ["Klikněte na Skica do 3D a vyberte pohled.", "Zvolte Vysunout a tloušťku, Rotovat, nebo Jen skicu.", "Zkontrolujte náhled: uzavřený obrys je černý, neuzavřený červený."],
+    cmd: "použít-jako-skicu vysunout 12",
+    note: "Malé mezery mezi čarami se spojí. Jde i do otevřeného dílu, třeba jako odebrání.",
+  },
   "draft/pdf2d": {
     what: "Uloží výkres jako PDF, PNG nebo SVG. Nejdřív ukáže náhled listu.",
     when: "Tisk do dílny, e-mail zákazníkovi, archiv.",

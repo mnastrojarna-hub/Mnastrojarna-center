@@ -15,6 +15,7 @@ import { pruneSelection, pushHist, setSelection, touch, type DraftCmdResult, typ
 import { directDistance } from "./snap";
 import { spatialIndex } from "./spatial";
 import { DraftTx } from "./tx";
+import type { Feature } from "../types";
 import type { Measurement } from "./w27vykres2d/measure";
 import type { ScaleRef } from "./w27vykres2d/rescale";
 import { evalNumber, fmtAng, fmtLen, fmtPt, normDeg } from "./units";
@@ -68,6 +69,8 @@ export type Input =
 export type CmdGen = Generator<Prompt, void, Input>;
 
 /** GUI háčky (v textovém režimu chybí) */
+/** prvky 3D dílu z výkresu; `into` = název otevřeného dílu, null = nový díl */
+export type DraftPart = { features: Feature[]; into: string | null; name: string };
 export type DraftUiHooks = {
   /** otevře panel pracovní plochy (layers, properties… – balíky přidávají své) */
   openPanel?: (panel: string) => void;
@@ -85,6 +88,8 @@ export type DraftUiHooks = {
   scaleRef?: (r: ScaleRef) => void;
   /** vybraná oblast pro PDF (dva rohy) */
   plotArea?: (w: [Vec2, Vec2]) => void;
+  /** skica z výkresu → nový nebo otevřený díl (DD27-10) */
+  openPart?: (p: DraftPart) => void;
 };
 
 export type CmdCtx = {

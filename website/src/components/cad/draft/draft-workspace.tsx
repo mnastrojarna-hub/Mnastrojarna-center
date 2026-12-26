@@ -9,7 +9,7 @@
 import { getLang, tr } from "@/cad/i18n";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import "@/cad/draft";
-import { cmdName, CmdRun, findCommand, runCommandLineAsync, tokenize, type DraftUiHooks, type Prompt } from "@/cad/draft/commands";
+import { cmdName, CmdRun, findCommand, runCommandLineAsync, tokenize, type DraftPart, type DraftUiHooks, type Prompt } from "@/cad/draft/commands";
 import { angleOf, dist, sub } from "@/cad/draft/geom";
 import { kindOf, type SnapKind } from "@/cad/draft/kinds";
 import { findLayer, setCurrentLayer } from "@/cad/draft/layers";
@@ -29,7 +29,7 @@ import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import { flushPending, registerFlush } from "../flush-barrier";
-import { ContextMenu, Ribbon, type RGroup, type RMenuEntry } from "../ribbon";
+import { ContextMenu, Dropdown, Ribbon, type RGroup, type RMenuEntry } from "../ribbon";
 import { DraftCanvas, SNAP_LABEL, type DraftCanvasHandle, type DraftNav, type DraftPrefs } from "./draft-canvas";
 import { DraftCmdLine, type CmdLineHandle } from "./draft-cmdline";
 import { draftCoreRibbon } from "./draft-ribbon";
@@ -43,6 +43,8 @@ import { ConvertWin } from "./w27vykres2d/convert-win";
 import { HintBar } from "./w27vykres2d/hint-bar";
 import { drawMeasured, MeasureCard, placeCard } from "./w27vykres2d/measure-card";
 import { PdfWin } from "./w27vykres2d/pdf-win";
+import { dismissDone } from "./ui-io";
+import { SketchWin } from "./w27vykres2d/sketch-win";
 import { ScaleWin } from "./w27vykres2d/scale-win";
 import { ZoomBar } from "./w27vykres2d/zoom-bar";
 import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
@@ -62,6 +64,8 @@ type Props = {
   onSquash?: (d: CadDoc, anchor: CadDoc) => void;
   /** otevřené dokumenty – porovnání revize zdrojového modelu (N20-10) */
   models?: () => CadDoc[];
+  /** skica z výkresu do nového nebo otevřeného dílu (DD27-10) */
+  onPart?: (p: DraftPart) => void;
 };
 
 /** přepínače stavového řádku: jeden stav pro tlačítka, klávesy F i text `2d režimy …` (cad/draft/ui-state.ts) */
@@ -80,7 +84,7 @@ const TABS: [DraftRibbonTab, string][] = [
   ["output", tr("Výstup")],
 ];
 
-export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash, models }: Props) {
+export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash, models, onPart }: Props) {
   const model0 = doc.draft!;
   const session = sessionFor(model0);
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -107,10 +111,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   // DD27: výsledek měření, okna (měřítko, PDF, převod), náhled opravy měřítka, režim posunu a lupy
   const [measured, setMeasured] = useState<Measurement | null>(null);
   const card = useRef<HTMLDivElement>(null);
-  const [win, setWin] = useState<{ k: "scale"; ref: ScaleRef | null } | { k: "pdf"; window: [Vec2, Vec2] | null } | { k: "convert"; to?: "dxf" | "dwg" | "pdf" } | null>(null);
+  const [win, setWin] = useState<{ k: "scale"; ref: ScaleRef | null } | { k: "pdf"; window: [Vec2, Vec2] | null } | { k: "convert"; to?: "dxf" | "dwg" | "pdf" } | { k: "sketch" } | null>(null);
   const [preview, setPreview] = useState<DraftModel | null>(null);
   const [nav, setNavState] = useState<DraftNav>(null);
-  const [fileMenu, setFileMenu] = useState<{ x: number; y: number } | null>(null);
+  const [fileMenu, setFileMenu] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!fileMenu) return;
+    const off = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t?.closest?.("[data-cad-menu],[data-draft-file-menu]")) setFileMenu(null);
+    };
+    window.addEventListener("pointerdown", off, true);
+    return () => window.removeEventListener("pointerdown", off, true);
+  }, [fileMenu]);
   /** běží výběr oblasti PDF – okno PDF je na tu chvíli schované */
   const picking = useRef(false);
   /** tlačítko kóty: po umístění hned další, dokud uživatel neskončí (Esc, Hotovo) */
@@ -120,6 +133,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const beditAnchor = useRef<CadDoc | null>(null);
 
   const run = runRef.current && !runRef.current.done ? runRef.current : null;
+  const busy = !!run || !!nav || !!win;
+  useEffect(() => {
+    if (busy) dismissDone();
+  }, [busy]);
   const model = run ? run.tx.model : model0;
   const space: DraftSpace = session.space;
   const list = spaceEntities(model, space) ?? model.entities;
@@ -181,6 +198,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     }
   };
 
+  const partRef = useRef(onPart);
+  partRef.current = onPart;
   const hooks: DraftUiHooks = useMemo(
     () => ({
       openPanel: (p) => setPanel(p),
@@ -194,6 +213,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       docName: () => docRef.current.name,
       measured: (m) => setMeasured(m),
       scaleRef: (r) => setWin({ k: "scale", ref: r }),
+      openPart: (p) => partRef.current?.(p),
       plotArea: (w) => {
         picking.current = false;
         setWin({ k: "pdf", window: w });
@@ -610,7 +630,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (win?.k === "scale") cancelRun();
     setWin(null);
   };
-  const openWin = (w: "scale" | "pdf" | "convert", to?: "dxf" | "dwg" | "pdf") => {
+  const openWin = (w: "scale" | "pdf" | "convert" | "sketch", to?: "dxf" | "dwg" | "pdf") => {
     cancelRun();
     setMeasured(null);
     setPreview(null);
@@ -619,7 +639,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       startCommand("SCALEFIX", ["_window"]);
     } else {
       flushPending("draft-file");
-      setWin(w === "pdf" ? { k: "pdf", window: null } : { k: "convert", to });
+      setWin(w === "pdf" ? { k: "pdf", window: null } : w === "sketch" ? { k: "sketch" } : { k: "convert", to });
     }
   };
   const pickPdfArea = () => {
@@ -717,6 +737,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     { id: "pdf2d", label: tr("Uložit PDF, PNG nebo SVG…"), icon: "pdf2d" as CadIconName, tipCtx: "draft", onClick: () => openWin("pdf") },
     { divider: true },
     { id: "convert2d", label: tr("Převést soubory DWG ↔ DXF…"), icon: "convert2d" as CadIconName, tipCtx: "draft", onClick: () => openWin("convert") },
+    { id: "use3d", label: tr("Použít jako skicu do 3D…"), icon: "draft3d" as CadIconName, tipCtx: "draft", onClick: () => openWin("sketch") },
+    { divider: true },
     { id: "share", label: tr("Sdílet odkazem"), icon: "share" as CadIconName, tipCtx: "draft", onClick: onShare },
   ];
 
@@ -732,7 +754,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       {/* karty pásu */}
       <div className="flex h-8 shrink-0 items-stretch bg-[#dfe5eb] max-sm:h-11">
       <div className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none]" data-draft-tabs>
-        <button type="button" data-draft-file-menu aria-haspopup="menu" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setFileMenu((v) => (v ? null : { x: r.left, y: r.bottom + 2 })); }} className="mr-1 flex shrink-0 items-center gap-1 self-stretch rounded-sm bg-[#1f2933] px-3 text-[13px] font-semibold text-white hover:bg-[#3a3738] max-sm:px-2.5">
+        <button type="button" data-draft-file-menu aria-haspopup="menu" aria-expanded={!!fileMenu} onClick={(e) => { const el = e.currentTarget; setFileMenu((v) => (v ? null : el)); }} className="mr-1 flex shrink-0 items-center gap-1 self-stretch rounded-sm bg-[#1f2933] px-3 text-[13px] font-semibold text-white hover:bg-[#3a3738] max-sm:px-2.5">
           {tr("Soubor")}
           <CadIcon name="chevronDown" className="h-3 w-3" />
         </button>
@@ -873,6 +895,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
               }}
             />
           )}
+          {win?.k === "sketch" && (
+            <SketchWin
+              model={model0}
+              sel={session.sel}
+              parts={(models?.() ?? []).filter((d) => d.kind !== "draft" && d.kind !== "assembly" && d.features.length > 0).map((d) => d.name)}
+              onClose={closeWin}
+              onRun={async (line) => {
+                const r = await runLine(line);
+                if (r.ok) setWin(null);
+                return { ok: r.ok, text: r.error ?? "" };
+              }}
+            />
+          )}
           {win?.k === "convert" && <ConvertWin key={win.to ?? "all"} model={model0} name={doc.name} start={win.to} onClose={closeWin} />}
         </main>
         {panel && (
@@ -967,7 +1002,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           e.target.value = "";
         }}
       />
-      {fileMenu && <ContextMenu x={fileMenu.x} y={fileMenu.y} entries={fileEntries()} close={() => setFileMenu(null)} />}
+      {fileMenu && <Dropdown anchor={fileMenu} entries={fileEntries()} close={() => setFileMenu(null)} />}
       {ctxMenu && <ContextMenu x={ctxMenu.x} y={ctxMenu.y} entries={ctxEntries()} close={() => setCtxMenu(null)} />}
     </div>
   );

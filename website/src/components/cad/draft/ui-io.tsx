@@ -35,6 +35,9 @@ import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A1
 type Stage = "read" | "build" | "convert" | "show";
 type Job = { name: string; bytes: number; stage: Stage; f: number; t0: number; abort: () => void; mode: "open" | "merge" };
 /** po otevření: hlavní věta (název, velikost), co chybí, podrobnosti pod rozbalením */
+/** karta „Otevřeno“ zmizí, jakmile člověk začne pracovat (nezakrývá výkres) */
+export const dismissDone = () => void (state.done && setIo({ done: null }));
+
 type Done = { text: string; name: string; size?: string; missing?: string; toSketch?: () => void; t: number };
 type LastImport = { name: string; format: string; version: string; report: ImportNote; note: string; mode: "open" | "merge"; merge?: string; ms: number };
 type IoState = { job: Job | null; done: Done | null; last: LastImport | null };

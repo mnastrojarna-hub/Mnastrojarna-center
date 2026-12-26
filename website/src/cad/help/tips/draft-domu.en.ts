@@ -50,6 +50,13 @@ export default {
     cmd: "opravit-měřítko 0,0 60,0 120",
     note: "The whole fix is one Undo step. With different axes circles become ellipses; the window says so.",
   },
+  "draft/use3d": {
+    what: "Turns the drawing into a sketch and straight into a 3D part. Frame, dimensions, texts and axes are left out.",
+    when: "You have a DXF or DWG and need a 3D model for machining or cutting.",
+    steps: ["Click Sketch to 3D and choose the view.", "Choose Extrude and the thickness, Revolve, or Sketch only.", "Check the preview: a closed outline is black, an open one is red."],
+    cmd: "usesketch extrude 12",
+    note: "Small gaps between lines are joined. It can also go into an open part, for example as a cut.",
+  },
   "draft/pdf2d": {
     what: "Saves the drawing as PDF, PNG or SVG. It shows a sheet preview first.",
     when: "Printing for the shop, e-mail to a customer, archive.",

@@ -2,8 +2,11 @@
 import { describe, expect, it } from "vitest";
 import "../index";
 import { runScript } from "../commands";
-import { newDraftModel } from "../doc";
+import { emptyDraftDoc, newDraftModel } from "../doc";
 import { sessionFor } from "../session";
+import { checkProfile } from "../../profile-check";
+import { applyDraftText } from "../agent";
+import { sketchPart } from "./part-doc";
 import { draftToSketch } from "./to-sketch";
 
 const model = (script: string, units: "mm" | "in" = "mm") => {
@@ -64,5 +67,40 @@ describe("výkres jako skica", () => {
     expect(s.entities.filter((e) => e.type === "arc")).toHaveLength(4);
     expect(s.entities.some((e) => e.type === "ellipse")).toBe(true);
     expect(s.profile.loops.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("rotační díl a příkaz", () => {
+  it("vnější obrys hřídele nad osou: čáry osazení uvnitř zmizí, obrys je uzavřený", () => {
+    const m = model("obdélník 0,-10 30,10; obdélník 30,-15 80,15; čára 80,12 82,10; čára 80,-12 82,-10; čára 82,-10 82,10; hladina nová OSY typčáry CENTER; hladina aktuální OSY; čára -5,0 90,0");
+    const p = sketchPart(m, "hřídel", { then: { kind: "revolve", axis: "x" } });
+    const f = p.features[0];
+    if (f.type !== "sketch") throw new Error("skica");
+    const r = checkProfile(f.entities);
+    expect(r.loops).toHaveLength(1);
+    expect(r.openIds).toEqual([]);
+    const ys = f.entities.flatMap((e) => (e.type === "line" ? [e.a[1], e.b[1]] : []));
+    expect(Math.max(...ys)).toBe(15);
+    expect(Math.min(...ys)).toBe(0);
+    expect(f.entities).toHaveLength(8);
+    expect(p.features[1]).toMatchObject({ type: "revolve", axis: "x", angle: 360 });
+  });
+  it("koule a zaoblení zůstanou oblouky", () => {
+    const p = sketchPart(model("kružnice 0,0 10"), "koule", { then: { kind: "revolve", axis: "y" } });
+    const e = p.features[0].type === "sketch" ? p.features[0].entities : [];
+    expect(e.filter((x) => x.type === "arc")).toHaveLength(1);
+    expect(checkProfile(e).loops).toHaveLength(1);
+  });
+  it("textem: nový díl i přidání do otevřeného dílu; neuzavřený obrys vysunout nejde", async () => {
+    const d = { ...emptyDraftDoc("deska"), draft: model(SHEET) };
+    const r = await applyDraftText(d, "použít-jako-skicu vysunout 12");
+    expect(r.log.join("\n")).toContain("✓ nový díl „deska – díl“");
+    expect(r.newDoc?.features.map((f) => f.type)).toEqual(["sketch", "extrude"]);
+    expect(r.newDoc?.features[1]).toMatchObject({ distance: 12, mode: "new" });
+    const q = await applyDraftText(d, 'použít-jako-skicu pohled 2 rovina XZ vysunout 5 odebrat do "deska – díl"', { docs: () => [r.newDoc!] });
+    expect(q.into?.doc.features).toHaveLength(4);
+    expect(q.into?.doc.features[3]).toMatchObject({ mode: "cut" });
+    const bad = await applyDraftText({ ...d, draft: model("čára 0,0 10,0; čára 10,0 10,10") }, "použít-jako-skicu vysunout 5");
+    expect(bad.results[0].ok).toBe(false);
   });
 });

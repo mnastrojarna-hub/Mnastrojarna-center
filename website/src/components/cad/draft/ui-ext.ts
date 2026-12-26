@@ -49,7 +49,7 @@ export type DraftUiApi = {
   nav?: "pan" | "zoom" | null;
   setNav?: (n: "pan" | "zoom" | null) => void;
   /** okna DD27: oprava měřítka, PDF, převod (`to` = rovnou na formát) */
-  openWin?: (w: "scale" | "pdf" | "convert", to?: "dxf" | "dwg" | "pdf") => void;
+  openWin?: (w: "scale" | "pdf" | "convert" | "sketch", to?: "dxf" | "dwg" | "pdf") => void;
   /** překreslit plátno (po změně stavu rozšíření) */
   redraw: () => void;
 };

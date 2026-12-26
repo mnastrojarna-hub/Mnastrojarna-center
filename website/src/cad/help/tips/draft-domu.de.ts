@@ -50,6 +50,13 @@ export default {
     cmd: "opravit-měřítko 0,0 60,0 120",
     note: "Alles ist ein Schritt Rückgängig. Bei ungleichen Achsen werden Kreise zu Ellipsen; das Fenster sagt es.",
   },
+  "draft/use3d": {
+    what: "Macht aus der Zeichnung eine Skizze und gleich ein 3D-Teil. Rahmen, Maße, Texte und Achsen bleiben weg.",
+    when: "Sie haben eine DXF oder DWG und brauchen ein 3D-Modell zum Fräsen oder Schneiden.",
+    steps: ["Klicken Sie auf Skizze in 3D und wählen Sie die Ansicht.", "Wählen Sie Extrudieren mit Dicke, Drehen oder Nur Skizze.", "Prüfen Sie die Vorschau: geschlossene Kontur schwarz, offene rot."],
+    cmd: "als-skizze extrudieren 12",
+    note: "Kleine Lücken werden verbunden. Geht auch in ein offenes Teil, etwa zum Abtragen.",
+  },
   "draft/pdf2d": {
     what: "Speichert die Zeichnung als PDF, PNG oder SVG. Zuerst mit Blattvorschau.",
     when: "Druck für die Werkstatt, E-Mail an den Kunden, Archiv.",
