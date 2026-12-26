@@ -1,9 +1,0 @@
-# DE – vlna 25 A18b: rozříznout (trennen), slova navíc u text / zrcadlit plocha
- (myslíte „{0}“?)	 (meinten Sie „{0}“?)
-{0}: neznámé slovo „{1}“{2} – text "ABC" výška 10 hloubka 1 v X Y [Z] [XY|XZ|YZ] [úhel N] [gravírovat]	{0}: unbekanntes Wort „{1}“{2} – text "ABC" höhe 10 tiefe 1 bei X Y [Z] [XY|XZ|YZ] [winkel N] [gravieren]
-prvek Rozříznout (tlačítko Split / Trennen): rovina řízne těleso a ponechá stranu −osy, „obráceně“ stranu +osy; na dvě tělesa = rozdělit (EN splitbodies)	Element Trennen (Schaltfläche Trennen): eine Ebene schneidet den Körper und behält die −Achsen-Seite, „umkehren“ die +Achsen-Seite; in zwei Körper = teilen (EN splitbodies)
-rozříznout XY|XZ|YZ [odsazení N] [obráceně] – ponechá stranu −osy (obráceně = +osy); dvě tělesa: rozdělit	trennen XY|XZ|YZ [versatz N] [umkehren] – behält die −Achsen-Seite (umkehren = +Achse); zwei Körper: teilen
-rozříznout: chybí rovina – {0}	trennen: Ebene fehlt – {0}
-rozříznout: neznámé slovo „{0}“ – {1}	trennen: unbekanntes Wort „{0}“ – {1}
-rozříznout: odsazení je jedno číslo – {0}	trennen: der Versatz ist eine Zahl – {0}
-zrcadlit: neznámé slovo „{0}“ – zrcadlit plocha F3 [odsazení N] · zrcadlit rovina "Rovina 1" [odsazení N]	spiegeln: unbekanntes Wort „{0}“ – spiegeln fläche F3 [versatz N] · spiegeln ebene "Ebene 1" [versatz N]

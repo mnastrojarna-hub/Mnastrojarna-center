@@ -1,2 +1,0 @@
-# integrace kola 12 – odkaz ověřit s vypnutým úložištěm (src/cad/w25int12/link-offline.ts, engine/ops/out.ts)
-odkaz ověřit: úložiště odkazů je v tomto běhu vypnuté (--share-store off, zkouška) – odkaz mimo tento počítač se přes síť neověřuje; ověřte ho v běhu s úložištěm (--share-store <URL>)	Link prüfen: der Link-Speicher ist in diesem Lauf ausgeschaltet (--share-store off, Test) – ein Link außerhalb dieses Rechners wird nicht über das Netz geprüft; prüfen Sie ihn in einem Lauf mit Speicher (--share-store <URL>)

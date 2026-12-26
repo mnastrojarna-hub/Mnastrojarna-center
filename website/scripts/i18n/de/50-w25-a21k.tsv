@@ -1,5 +1,0 @@
-# Welle 25 Runde 14, Spur a21k – Prüfung der Vorgabe (src/cad/w25a21k, w25a21g/brief-diff.ts)
-K POTVRZENÍ (A21): věta zadání nepřečtena – „{0}“: MNCAD jí nerozumí (změna bez rozměru); potvrď význam u uživatele (R23), nebo zadání zapiš s rozměrem	ZU BESTÄTIGEN (A21): Satz der Vorgabe nicht gelesen – „{0}“: MNCAD versteht ihn nicht (Änderung ohne Maß); Bedeutung beim Benutzer bestätigen (R23) oder die Vorgabe mit Maß schreiben
-materiál {0} vypuštěn	Werkstoff {0} entfällt
-tolerance Ø{0} {1} vypuštěna	Toleranz Ø{0} {1} entfällt
-K POTVRZENÍ (A21): {0} – věta zadání mění polohu díry bez rozměru; novou polohu potvrdí uživatel (R23)	ZU BESTÄTIGEN (A21): {0} – ein Satz der Vorgabe ändert die Lage der Bohrung ohne Maß; die neue Lage bestätigt der Benutzer (R23)

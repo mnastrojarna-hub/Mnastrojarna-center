@@ -1,6 +1,0 @@
-# vlna 25 kolo 13 (stopa msg4)
-R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)	R24: mit předat übergeben – deine Antwort an den Nutzer = die MNCAD-Übergabenachricht (predani.txt) unverändert und nichts anderes (Fragen zu „?“-Maßen stehen bereits in der Nachricht)
-R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného	R24: übergeben – deine Antwort an den Nutzer = die signierte MNCAD-Übergabenachricht (predani.txt, mncad zprava gibt sie erneut aus) unverändert und nichts anderes
-ℹ značka zakázky pochází z jiné složky (kopie projektu?) a její výstupní složka leží mimo tuto složku – dokumenty jinde se nemění, uzavřena jen značka	ℹ die Auftragsmarke stammt aus einem anderen Ordner (Projektkopie?) und ihr Ausgabeordner liegt außerhalb dieses Ordners – Dokumente anderswo bleiben unverändert, nur die Marke wird geschlossen
-sdílení v zakázce selhalo ({0}, příkaz „{1}“) a znovu neproběhlo – odkaz nevznikl	Teilen ist in diesem Auftrag fehlgeschlagen ({0}, Befehl „{1}“) und wurde nicht wiederholt – kein Link entstanden
-Odkaz: žádný – {0}	Link: keiner – {0}

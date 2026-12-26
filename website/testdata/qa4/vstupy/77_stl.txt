@@ -1,7 +1,0 @@
-otevřít "QA3_GUI162_KVADR.stl"
-měřit plocha vše
-měřit hrany vše
-prvek adv.simplify
-měřit plocha vše
-měřit hrany vše
-kontrola přesně

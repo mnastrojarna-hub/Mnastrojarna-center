@@ -1,7 +1,0 @@
-duplikovat poslední jako "Otvor navíc"
-smazat poslední
-stav
-nový díl TX4_Zavrit
-záložka "TX4_Undo"
-zavřít záložku "TX4_Zavrit"
-záložky

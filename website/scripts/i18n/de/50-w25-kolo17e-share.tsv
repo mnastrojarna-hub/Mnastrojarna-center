@@ -1,5 +1,0 @@
-# vlna 25, kolo 17e: krátký odkaz vždy (trvalé uložení „bez omezení“)
-Bez omezení: dokument zůstane v úložišti, dokud odkaz nezneplatníte.	Ohne Ablauf: Das Dokument bleibt im Speicher, bis Sie den Link ungültig machen.
-Úložiště na webu je starší verze a trvalé uložení neumí – odkaz platí {0} dní. Pro odkaz bez omezení nahrajte na web aktuální složku cad/share/.	Der Speicher auf der Website ist eine ältere Version und kann nicht dauerhaft speichern – der Link gilt {0} Tage. Für einen Link ohne Ablauf laden Sie den aktuellen Ordner cad/share/ auf die Website hoch.
-Záložní úložiště trvalé uložení neumí – odkaz platí {0} dní.	Der Ersatzspeicher kann nicht dauerhaft speichern – der Link gilt {0} Tage.
-zašifrováno v úložišti bez omezení platnosti, klíč je jen v odkazu	verschlüsselt im Speicher ohne Ablauf, der Schlüssel steht nur im Link

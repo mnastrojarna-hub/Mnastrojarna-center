@@ -1,6 +1,0 @@
-# vlna 25 kolo 13 (stopa msg4)
-R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny a nic jiného (otázky ke kótám „?“ už ve zprávě jsou)	R24: deliver with předat – your answer to the user = the MNCAD handover message (predani.txt) unchanged and nothing else (questions about “?” dimensions are already in the message)
-R24: předáno – odpověď uživateli = podepsaná předávací zpráva MNCADu (predani.txt, znovu ji vypíše mncad zprava) beze změny a nic jiného	R24: delivered – your answer to the user = the signed MNCAD handover message (predani.txt, mncad zprava prints it again) unchanged and nothing else
-ℹ značka zakázky pochází z jiné složky (kopie projektu?) a její výstupní složka leží mimo tuto složku – dokumenty jinde se nemění, uzavřena jen značka	ℹ the job marker comes from another folder (a project copy?) and its output folder lies outside this folder – documents elsewhere are left unchanged, only the marker is closed
-sdílení v zakázce selhalo ({0}, příkaz „{1}“) a znovu neproběhlo – odkaz nevznikl	sharing failed in this job ({0}, command “{1}”) and was not repeated – no link was created
-Odkaz: žádný – {0}	Link: none – {0}

@@ -1,2 +1,0 @@
-# Welle 25, Runde 16b, Spur a21n – allgemeiner Änderungsparser (src/cad/w25a21n/change-open.ts)
-K POTVRZENÍ (A21): věta zadání má slovo změny, ale MNCAD z ní nepozná hodnotu – „{0}“; o kolik / na kolik se má rozměr změnit, potvrď u uživatele (R23), nebo zadání zapiš s hodnotou	ZU BESTÄTIGEN (A21): der Satz der Vorgabe enthält ein Änderungswort, MNCAD erkennt aber keinen Wert – „{0}“; um wie viel / auf welchen Wert sich das Maß ändern soll, beim Benutzer bestätigen (R23), oder die Vorgabe mit Wert schreiben

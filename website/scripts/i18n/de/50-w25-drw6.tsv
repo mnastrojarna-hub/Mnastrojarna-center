@@ -1,4 +1,0 @@
-# vlna 25 kolo 15, stopa drw6 – rada překryvu ověřená MNCADem (w25drw6/overlap-fix.ts)
-odsazení kót tento překryv neodstraní – zvolte větší formát nebo menší měřítko listu	die Maßversätze beseitigen diese Überdeckung nicht – größeres Blattformat oder kleineren Blattmaßstab wählen
-oprava ověřená MNCADem: {0} (překryvů na listu {1} → {2})	von MNCAD geprüfte Korrektur: {0} (Überdeckungen auf dem Blatt {1} → {2})
-výkres upravit {0} odsazení={1}	zeichnung bearbeiten {0} versatz={1}

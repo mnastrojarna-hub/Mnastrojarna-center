@@ -97,7 +97,7 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
   try {
       const p = (page = await openCad(b, opts));
       ok(!/^✗/m.test(await run(p, BUSH)), `${name}: díl vznikl`);
-      await p.evaluate(()=>{ window.__l=[]; const t0=performance.now(); let last=''; setInterval(()=>{ const d=window.mncad.getDocument(); const s=(d.drawings??[]).at(-1); const v=JSON.stringify({doc:d.name,btn:!!document.querySelector('[data-w26-confirm]'),auto:!!document.querySelector('[data-w26-auto]'),ws:!!document.querySelector('[data-drawing-workspace]'),n:(d.drawings??[]).length,ann:s&&s.annotations.map(a=>(a.auto??a.type)+(a.ra?':'+a.ra:'')).join('|'),sec:s&&s.options.sectionIn,gen:s&&String(s.options.smartGen).slice(0,40),busy:document.querySelector('[data-drawing-auto]')?.disabled}); if(v!==last){last=v; window.__l.push(Math.round(performance.now()-t0)+' '+v);} },10); });
+      await p.evaluate(()=>{ window.__l=[]; const t0=performance.now(); let last=''; setInterval(()=>{ const v=JSON.stringify({btn:!!document.querySelector('[data-w26-confirm]'),auto:!!document.querySelector('[data-w26-auto]'),ws:!!document.querySelector('[data-drawing-workspace]'),h:document.querySelector('[data-sheet] svg')?.innerHTML.length,busy:document.querySelector('[data-drawing-auto]')?.disabled}); if(v!==last){last=v; window.__l.push(Math.round(performance.now()-t0)+' '+v);} },20); });
       await newDrawing(p, tap);
       await press(p, '[data-drawing-auto]', tap);
       await done(p);
@@ -122,7 +122,7 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       await p.waitForTimeout(1500);
       const okk = await p.locator('[data-w26-confirm]').count();
       console.log(r + (okk ? ' OK' : ' ZTRATA'));
-      if (!okk) { console.log((await p.evaluate(()=>window.__l)).join('\n')); console.log(p.errs.join('|')); await p.screenshot({path:S+'ztrata-'+r+'.png'}); fs.writeFileSync(S+'ztrata-'+r+'.txt', await p.evaluate(()=>document.body.innerText)); }
+      if (!okk) { console.log((await p.evaluate(()=>window.__l)).join('\n')); console.log(p.errs.join('|')); await p.screenshot({path:S+'ztrata-'+r+'.png'}); console.log(await p.evaluate(()=>JSON.stringify((window.mncad.getDocument().drawings??[]).map(d=>[d.name,d.options.sectionIn,d.annotations.map(a=>[a.auto??a.type,a.ra])])))); fs.writeFileSync(S+'ztrata-'+r+'.txt', await p.evaluate(()=>document.body.innerText)); }
   } catch (e) { console.log(r+' err '+String(e).slice(0,300)); }
   await b.close();
  }

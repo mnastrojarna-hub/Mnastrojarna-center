@@ -1,3 +1,0 @@
-# vlna 25 kolo 18 (fronta) – rada pružiny pro požadovaný zdvih (L0/n)
- – pro zdvih {0} mm např. L0 {1} mm, n {2} (stejný drát a průměr; pružina … L0 {1} n {2})	 – for a stroke of {0} mm e.g. L0 {1} mm, n {2} (same wire and diameter; spring … L0 {1} n {2})
- – zdvih {0} mm se stejným drátem a průměrem nedá: větší průměr vinutí, silnější drát nebo vedení	 – a stroke of {0} mm is not possible with the same wire and diameter: larger coil diameter, thicker wire or a guide

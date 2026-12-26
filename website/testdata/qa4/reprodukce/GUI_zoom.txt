@@ -1,4 +1,0 @@
-2D příkazový řádek: zoom okno 70,70 130,130
-				14210 button Zoom – rozsah (poklepání prostředním tlačítkem)
-			14323 text > zoom okno 70,70 130,130
-			14324 text ✓ pohled se upraví

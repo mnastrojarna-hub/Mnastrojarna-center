@@ -1,4 +1,0 @@
-# vlna 25, stopa r24w – jednotné znění vypnutí hlášení (report.off × kit.report-disabled)
-#!dynamic – klíč kódu report.off (engine/codes.ts) a rada ke kódu report.off (engine/code-advice.ts, tr(rada))
-vypnutí automatického hlášení chyb: mimo zakázku platí do „nahlásit zap“, během zakázky se neuplatní (kit.report-disabled)	turning off automatic error reporting: outside a job it applies until “issue on”, during a job it does not apply (kit.report-disabled)
-mimo zakázku je hlášení vypnuté (vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně – mncad report); během zakázky se vypnutí neuplatní a hlášení jde dál	outside a job reporting is off (turn it off only when the host says so, otherwise issue on; then report errors manually – mncad report); during a job turning it off does not apply and reporting continues

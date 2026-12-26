@@ -1,4 +1,0 @@
-kontrola přesně
-kontrola díry polohy
-měřit díry
-měřit válce

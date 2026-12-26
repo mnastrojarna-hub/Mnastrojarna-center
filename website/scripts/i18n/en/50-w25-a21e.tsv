@@ -1,8 +1,0 @@
-# vlna 25 kolo 8, stopa a21e – A21: jednotka m, palce, čísla bez jednotky, EN tvary, díra na čele se zubením, „?“ jen u části kóty
-tolerance polohy	position tolerance
-tolerance	tolerance
-čísla bez jednotky v zadání s jednotkou {0} ({1}) – mm, nebo {0}? MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)	numbers without a unit in a brief with unit {0} ({1}) – mm or {0}? MNCAD chose the reading that fits the model, confirm it with the user (R23)
-ℹ díra v [{0}; {1}] začíná na čele {2} (obvod díry) – v ose je povrch níž ({3}, drážka / prohlubeň); hloubka se měří od čela	ℹ hole at [{0}; {1}] starts on the face {2} (hole rim) – the surface on the axis is lower ({3}, groove / recess); depth is measured from the face
-ℹ kóta {0} patřila smazané díře – převázána na novou díru na stejném místě (úpravy zůstaly), její nový popis se negeneruje (duplicita)	ℹ dimension {0} belonged to a deleted hole – rebound to the new hole at the same place (edits kept), its new callout is not generated (duplicate)
-✓ {0} {1} – {2} dodá zákazník (rozměr zůstává bez „?“); na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ (R23)	✓ {0} {1} – {2} supplied by the customer (the size stays without “?”); on the drawing with “?” and in the table of dimensions to confirm – drawing TO CONFIRM (R23)
-„?“ jen u části kóty (A21): tolerance polohy ⌖ nebo tolerance chybí v zadání, rozměr je daný – na výkresu „2× Ø6 H7 (poloha?)“ i v tabulce kót k potvrzení, výkres K POTVRZENÍ; kóta aN zrušit zruší obojí	“?” only on part of a dimension (A21): the position tolerance ⌖ or the tolerance is missing in the brief, the size is given – on the drawing “2× Ø6 H7 (position?)” and in the table of dimensions to confirm, drawing TO CONFIRM; dim aN clear removes both

@@ -1,3 +1,0 @@
-- generic: "✓ Kružnice: e1"
-- generic: "✓ Kóta e2 (diameter): Ø36"
-- generic: 2 entit · mm
