@@ -5537,7 +5537,7 @@ export function CadApp() {
               {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
                   (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
               {active && (
-                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className={cn("mx-3 mt-2 shrink-0", featureMissingInput(active) ? "min-h-[3.25rem]" : "h-[3.25rem] overflow-y-auto", refPick && "max-sm:hidden")}>
+                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className={cn("mx-3 mt-2 shrink-0", featureMissingInput(active) ? "min-h-[3.25rem]" : "h-[3.25rem] overflow-y-auto", (refPick || formPeek !== null) && "max-sm:hidden")}>
                   {featureMissingInput(active) ? (
                     <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!)}</p>
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
@@ -5565,7 +5565,7 @@ export function CadApp() {
               )}
               {active && formPeek !== null && !refPick && (
                 <div data-form-peek-strip className="flex items-center gap-2 px-3 py-2 sm:hidden">
-                  <p className="min-w-0 flex-1 text-[12.5px] text-[#1f2933]">{formPeek} {tr("Klepejte v modelu nad tímto panelem.")}</p>
+                  <p className="min-w-0 flex-1 text-[12.5px] text-[#1f2933]">{featureMissingInput(active) ? tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!) : formPeek} {tr("Klepejte v modelu nad tímto panelem.")}</p>
                   <button type="button" className="min-h-[40px] shrink-0 rounded border border-[#cfd6de] px-3 text-[12.5px] hover:bg-[#f3f6f9]" onClick={() => setFormPeek(null)}>
                     {tr("Zpět do formuláře")}
                   </button>
