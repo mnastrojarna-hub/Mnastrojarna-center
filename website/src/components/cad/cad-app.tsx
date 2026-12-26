@@ -1699,6 +1699,7 @@ export function CadApp() {
       try {
         await ensureDocBlobs(histRef.current.present);
       } catch (e) {
+        reportGuiError("export.part-data", e);
         setNotice({ title: tr("Dokument {0} se nepodařilo uložit ani sdílet", histRef.current.present.name), body: (e as Error).message });
         return false;
       }

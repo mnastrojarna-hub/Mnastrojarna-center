@@ -44,9 +44,14 @@ beforeAll(async () => {
   }
   throw new Error("php -S nenaběhlo");
 }, 20_000);
-afterAll(() => {
-  php?.kill();
-  fs.rmSync(dir, { recursive: true, force: true });
+afterAll(async () => {
+  // složku smazat až po konci serveru – dřív do ní ještě zapisoval a test náhodně končil ENOENT
+  if (php && php.exitCode === null && php.signalCode === null) {
+    const end = new Promise((r) => php.once("exit", r));
+    php.kill();
+    await end;
+  }
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 beforeEach(() => {
   setLang("cs");
