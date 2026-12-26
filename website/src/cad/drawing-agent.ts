@@ -374,7 +374,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
         // vlna 27 (VM27-06): druh kóty, desetinná místa a vlastní předpona zůstanou i po změně modelu
         if (o.role) keep.role = o.role;
         if (o.places !== undefined) keep.places = o.places;
-        if (!keep.prefix && o.prefix && !/^(\d+×\s*)?[MØR□]?$/.test(o.prefix)) keep.prefix = o.prefix;
+        if (!keep.prefix && o.prefix && !/^\(?(\d+×\s*)?[MØR□]?$/.test(o.prefix)) keep.prefix = o.prefix;
       }
       if (keep.type === "callout" && o.type === "callout" && o.tol) keep.tol = o.tol;
       // ruční poloha (odsazení / posun) vygenerované kóty a popisu přežije přegenerování po změně modelu (vlna 22, bod 17)

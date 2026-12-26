@@ -19,81 +19,113 @@ a čtením příkazů `výkres …`. Porovnání s běžnou výbavou ZW3D, Solid
 
 | Co se nastavuje | P | Před | Bod | Po vlně 27 |
 |---|---|---|---|---|
-| Nárys, půdorys, bokorysy, zespodu, zezadu | P1 | S (zaškrtávátka) | VM27-02 | |
-| Promítnutý pohled tažením z jiného | P1 | – | VM27-02 | |
-| Pomocný pohled kolmo na šikmou plochu | P1 | S | VM27-02 | |
-| Částečný pohled (výřez) | P1 | – | VM27-02 | |
-| Přerušený pohled | P1 | S | VM27-02 | |
-| Metoda promítání 1 / 3 | P1 | S | VM27-02 | |
-| Posun jednoho pohledu tažením, se zarovnáním | P1 | – (jen celá skupina) | VM27-02 | |
-| Skryté hrany, osy | P1 | S | VM27-09 | |
-| ISO: výběr natočení | P1 | – | VM27-03 | |
-| ISO: vlastní natočení podle 3D okna | P1 | – | VM27-03 | |
-| ISO: otočení na listu, styl, vlastní měřítko | P1 | – (měřítko jen příkazem `náhled`) | VM27-03 | |
+| Nárys, půdorys, bokorysy, zespodu, zezadu | P1 | S (zaškrtávátka) | VM27-02 | V: Promítnout z pohledu, smazání v okně pohledu; seznam zůstal v panelu |
+| Promítnutý pohled tažením z jiného | P1 | – | VM27-02 | V: Promítnout, 2 kliky (pohled, strana) |
+| Pomocný pohled kolmo na šikmou plochu | P1 | S | VM27-02 | V: Pomocný pohled (hrana, umístění) |
+| Částečný pohled (výřez) | P1 | – | VM27-02 | V: Výřez, zrušení v okně pohledu |
+| Přerušený pohled | P1 | S | VM27-02 | V: Přerušení |
+| Metoda promítání 1 / 3 | P1 | S | VM27-02 | S: panel, skupina List |
+| Posun jednoho pohledu tažením, se zarovnáním | P1 | – (jen celá skupina) | VM27-02 | V: tažením i šipkami, promítnuté pohledy drží v řadě |
+| Skryté hrany, osy | P1 | S | VM27-09 | ISO V (Vzhled); ostatní pohledy S: panel, pro celý list |
+| ISO: výběr natočení | P1 | – | VM27-03 | V: dlaždice směru v okně ISO |
+| ISO: vlastní natočení podle 3D okna | P1 | – | VM27-03 | V: Převzít natočení z 3D okna |
+| ISO: otočení na listu, styl, vlastní měřítko | P1 | – (měřítko jen příkazem `náhled`) | VM27-03 | V: otočení po 90° i číslem, tři vzhledy, měřítko |
 
 ## Řez a detail (ISO 128-3, 128-50)
 
 | Co se nastavuje | P | Před | Bod | Po vlně 27 |
 |---|---|---|---|---|
-| Celý a poloviční řez | P1 | S | VM27-04 | |
-| Lomený, natočený, částečný řez | P1 | S | VM27-04 | |
-| Směr šipek řezu lomenou čarou | P2 | S | VM27-04 | |
-| Detail kruhem | P1 | V | VM27-04 | |
-| Detail oknem | P1 | – | VM27-04 | |
-| Vlastní měřítko detailu | P1 | S (jen řada) | VM27-04 | |
-| Kóta v řezu a v detailu, hodnota podle modelu | P1 | V | VM27-04 | |
-| Písmena bez kolize, oprava po smazání a přesunu | P1 | V | VM27-04 | |
+| Celý a poloviční řez | P1 | S | VM27-04 | V: 1 klik |
+| Lomený, natočený, částečný řez | P1 | S | VM27-04 | V: vlastní tlačítka, druh jde přepnout v okně řezu |
+| Směr šipek řezu lomenou čarou | P2 | S | VM27-04 | V: Pohled z druhé strany v okně řezu |
+| Detail kruhem | P1 | V | VM27-04 | V |
+| Detail oknem | P1 | – | VM27-04 | V: Detail oknem, 2 kliky |
+| Vlastní měřítko detailu | P1 | S (jen řada) | VM27-04 | V: řada i vlastní hodnota |
+| Kóta v řezu a v detailu, hodnota podle modelu | P1 | V | VM27-04 | V |
+| Písmena bez kolize, oprava po smazání a přesunu | P1 | V | VM27-04 | V: písmeno navíc uhne kótě i obrysu |
 
 ## Měřítko (ISO 5455)
 
 | Co se nastavuje | P | Před | Bod | Po vlně 27 |
 |---|---|---|---|---|
-| Měřítko listu z řady a automatické | P1 | S | VM27-05 | |
-| Vlastní měřítko listu | P1 | – v menu | VM27-05 | |
-| Měřítko jednoho pohledu, napsané u pohledu | P1 | – | VM27-05 | |
-| Měřítko v razítku | P1 | V | VM27-05 | |
+| Měřítko listu z řady a automatické | P1 | S | VM27-05 | V: v okně pohledu a v panelu |
+| Vlastní měřítko listu | P1 | – v menu | VM27-05 | V: volba Vlastní… |
+| Měřítko jednoho pohledu, napsané u pohledu | P1 | – | VM27-05 | V: okno pohledu, zapíše se u pohledu |
+| Měřítko v razítku | P1 | V | VM27-05 | V |
 
 ## Kóty a tolerance (ISO 129-1, 286, 14405)
 
 | Co se nastavuje | P | Před | Bod | Po vlně 27 |
 |---|---|---|---|---|
-| Souměrná ± | P1 | S (psaním) | VM27-06 | |
-| Horní / dolní +/−, +/+, −/−, 0/− | P1 | S (znaménko psaním) | VM27-06 | |
-| Kontrola horní > dolní | P1 | S (tiché prohození) | VM27-06 | |
-| Uložení H7 / g6 s úchylkami | P1 | S | VM27-06 | |
-| Mezní rozměry | P1 | S | VM27-06 | |
-| Teoretický rozměr v rámečku | P1 | – | VM27-06 | |
-| Pomocný rozměr v závorce | P1 | jen příkazem | VM27-06 | |
-| Kontrolní rozměr | P2 | – | VM27-06 | |
-| Počet desetinných míst | P1 | – | VM27-06 | |
-| Předpona, přípona, text | P1 | S (přípona) | VM27-06 | |
+| Souměrná ± | P1 | S (psaním) | VM27-06 | V: 2 kliky a číslo |
+| Horní / dolní +/−, +/+, −/−, 0/− | P1 | S (znaménko psaním) | VM27-06 | V: pět tvarů obrázkem a přepínač znaménka u každé meze |
+| Kontrola horní > dolní | P1 | S (tiché prohození) | VM27-06 | V: hlášení a tlačítko Prohodit meze |
+| Uložení H7 / g6 s úchylkami | P1 | S | VM27-06 | V: nejčastější pole na klik, jiné psaním; úchylky vypsané |
+| Mezní rozměry | P1 | S | VM27-06 | V |
+| Teoretický rozměr v rámečku | P1 | – | VM27-06 | V |
+| Pomocný rozměr v závorce | P1 | jen příkazem | VM27-06 | V |
+| Kontrolní rozměr | P2 | – | VM27-06 | V |
+| Počet desetinných míst | P1 | – | VM27-06 | V: 0 až 3 nebo podle hodnoty |
+| Předpona, přípona, text | P1 | S (přípona) | VM27-06 | V |
 
 ## Značky (ISO 21920 / 1302, 1101, 5459, 2553, 13715)
 
 | Co se nastavuje | P | Před | Bod | Po vlně 27 |
 |---|---|---|---|---|
-| Drsnost Ra / Rz na čáru | P1 | V (psaním do pole) | VM27-07 | |
-| Bez úběru / s úběrem / libovolně | P1 | – (vždy s úběrem) | VM27-07 | |
-| Směr stop, způsob výroby, dokola | P2 | – | VM27-07 | |
-| Drsnost na kótu | P1 | jen příkazem | VM27-07 | |
-| Souhrnná drsnost u razítka | P1 | V | VM27-07 | |
-| Geometrická tolerance, 12 značek | P1 | V (seznam slov) | VM27-07 | |
-| Tvar čáry, celkové házení | P1 | – | VM27-07 | |
-| Ø, Ⓜ, Ⓛ a až tři základny | P1 | – | VM27-07 | |
-| Základna | P1 | V | VM27-07 | |
-| Svar ze 3D | P1 | V (sám) | VM27-07 | |
-| Svar ručně na čáru | P1 | – (jen v modelu) | VM27-07 | |
-| Stav hrany na jedné hraně | P1 | – (jen celý list) | VM27-07 | |
-| Text s odkazem | P1 | V | VM27-07 | |
+| Drsnost Ra / Rz na čáru | P1 | V (psaním do pole) | VM27-07 | V: řada hodnot na klik |
+| Bez úběru / s úběrem / libovolně | P1 | – (vždy s úběrem) | VM27-07 | V: obrázky značek |
+| Směr stop, způsob výroby, dokola | P2 | – | VM27-07 | V |
+| Drsnost na kótu | P1 | jen příkazem | VM27-07 | V: klik na kótovací nebo odkazovou čáru |
+| Souhrnná drsnost u razítka | P1 | V | VM27-07 | V |
+| Geometrická tolerance, 12 značek | P1 | V (seznam slov) | VM27-07 | V: obrázky všech 14 značek |
+| Tvar čáry, celkové házení | P1 | – | VM27-07 | V |
+| Ø, Ⓜ, Ⓛ a až tři základny | P1 | – | VM27-07 | V |
+| Základna | P1 | V | VM27-07 | V |
+| Svar ze 3D | P1 | V (sám) | VM27-07 | V |
+| Svar ručně na čáru | P1 | – (jen v modelu) | VM27-07 | V: 15 druhů obrázkem, rozměr, délka, úseky, metoda |
+| Stav hrany na jedné hraně | P1 | – (jen celý list) | VM27-07 | V |
+| Text s odkazem | P1 | V | VM27-07 | V |
 
 ## Vazba na model a ovládání
 
 | Co se nastavuje | P | Před | Bod | Po vlně 27 |
 |---|---|---|---|---|
-| Kóta / značka → místo ve 3D | P1 | – | VM27-08 | |
-| Plocha ve 3D → její kóty | P1 | – | VM27-08 | |
-| Oprava po změně modelu | P1 | V (Přepočítat) | VM27-08 | |
-| Označení změněných kót | P1 | S (jen výpis) | VM27-08 | |
-| Pás s velkými ikonami | P1 | – | VM27-09 | |
-| Nastavení klikem na pohled / kótu / značku | P1 | – | VM27-09 | |
-| Razítko, kusovník, revize, vydání (ISO 7200) | P1 | V / S | VM27-09 | |
+| Kóta / značka → místo ve 3D | P1 | – | VM27-08 | V: Ukázat v modelu |
+| Plocha ve 3D → její kóty | P1 | – | VM27-08 | V: hrana, plocha i krok historie → Ukázat na výkrese |
+| Oprava po změně modelu | P1 | V (Přepočítat) | VM27-08 | V |
+| Označení změněných kót | P1 | S (jen výpis) | VM27-08 | V: žlutý pruh „80 → 100“ a rámeček na listu, Vzít na vědomí |
+| Pás s velkými ikonami | P1 | – | VM27-09 | V |
+| Nastavení klikem na pohled / kótu / značku | P1 | – | VM27-09 | V |
+| Razítko, kusovník, revize, vydání (ISO 7200) | P1 | V / S | VM27-09 | V / S beze změny |
+
+## Tři výkresy celé klikáním
+
+Po vlně 27 změřeno klikáním na sestaveném webu (PC 1500 × 950, telefon 390 × 844; na obou stejný počet). Do počtu jde každý klik
+i jedno vyplněné číslo. **Sloupec „Před“ je spočítaný z tehdejšího rozložení panelu, ne naměřený**; posouvání dlouhého panelu
+se nepočítá, i když bylo u většiny úkonů potřeba.
+
+| Výkres | Úkon | Před | Po |
+|---|---|---|---|
+| Všechny | Nový výkres | 2 | 2 |
+| Hřídel | Poloviční řez | 1 a posun panelu | 1 |
+| Hřídel | Stínovaný ISO pohled | nešlo | 2 |
+| Hřídel | Ø24 h6 | 2 a psaní | 3, bez psaní |
+| Hřídel | Drsnost Ra 0,8 s úběrem | 3 a psaní | 4, bez psaní |
+| Držák | Pomocný pohled na šikmou plochu | 3 a posun panelu | 3 |
+| Držák | Detail oknem 1:1 | nešlo | 3 |
+| Držák | 50 −0,05/−0,1 | 2 a psaní se znaménky | 3, bez psaní |
+| Držák | Teoretický rozměr 40 | nešlo | 2 |
+| Držák | Základna A | 3 | 3 |
+| Držák | Poloha 0,1 | 5 | 4 |
+| Svařenec | Koutový svar a5 | nešlo (jen v modelu) | 5 |
+| Svařenec | Stav hrany | nešlo | 3 |
+| Svařenec | ISO zleva | nešlo | 2 |
+| Svařenec | Řez | 1 a posun panelu | 1 |
+
+Celkem hřídel 12, držák 20, svařenec 13 kliků.
+
+## Co zůstává
+
+- Skryté hrany a osy se zapínají pro celý list, ne pro jeden pohled. Metoda promítání 1 / 3 je dál v panelu listu.
+- Razítko, kusovník a revize mají dosavadní formuláře v panelu, jen je nad ním pás a okno vybraného prvku.
+- Písmeno základny a písmeno detailu se můžou shodovat (oboje začíná A); písmeno základny jde přepsat v jejím okně.

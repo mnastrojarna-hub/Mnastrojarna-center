@@ -473,15 +473,15 @@ Majitel: „Zaměř se i na tvorbu výkresu z modelu: promítnout šikovný pohl
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| VM27-01 | **Analýza:** co všechno se na dílenském výkresu nastavuje (ISO 128, 129, 1101, 21920/1302, 286, 2553, 13715, 7200; proti ZW3D, SolidWorks, Inventor): umíme a je vidět / umíme a je schované / neumíme. | Úplná tabulka, každá řádka P1/P2 má výsledek. | P1 |
-| VM27-02 | **Pohledy:** nárys, bokorys zleva i zprava, půdorys, zespodu, zezadu, ISO; promítnutý tažením z jiného pohledu; pomocný pohled kolmo na šikmou plochu; částečný, přerušený; metoda 1 / 3. | Každý klikem i textem, na PC i telefonu. | P1 |
-| VM27-03 | **ISO pohled:** výběr ze čtyř a více natočení, vlastní natočení podle 3D okna, otočení na listu, styl (hrany, stínovaný, skryté hrany), vlastní měřítko. | Náhled před vložením. | P1 |
-| VM27-04 | **Řez a detail:** celý, poloviční, lomený, rotovaný, částečný (vytržení); detail kruhem i oknem s vlastním měřítkem; **okótovat detail i řez**. Označení (A–A, B 2:1, šipky, písmena) se dělá samo a drží při každé změně, bez kolize písmen. | Přidání, smazání i přesun pohledu označení opraví. | P1 |
-| VM27-05 | **Měřítko:** listu i pohledu, normalizovaná řada, vlastní, automatické; zapsané v razítku a u pohledu. | Změna přepočte vzhled, míry ne. | P1 |
-| VM27-06 | **Tolerance kóty se znaménky:** ±, horní/dolní (+/−, +/+, −/−, 0/−), uložení H7/g6 s úchylkami, meze, teoretický, pomocný, kontrolní rozměr, počet míst. Znaménko přepínačem, ne psaním. | Všechny kombinace klikem, kontrola horní > dolní, správně v PDF, DXF a DWG. | P1 |
-| VM27-07 | **Drsnost (háčky), geometrické tolerance, základny, svary, stav hran, texty s odkazem:** vkládání klikem na čáru nebo kótu, paleta s obrázky, souhrnná drsnost nad razítkem. | Každá značka podle normy, drží se modelu. | P1 |
-| VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. | P1 |
-| VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. | P1 |
+| VM27-01 | **Analýza:** co všechno se na dílenském výkresu nastavuje (ISO 128, 129, 1101, 21920/1302, 286, 2553, 13715, 7200; proti ZW3D, SolidWorks, Inventor): umíme a je vidět / umíme a je schované / neumíme. | Úplná tabulka, každá řádka P1/P2 má výsledek. **HOTOVO:** [CAD-W27-VYKRES-ANALYZA.md](CAD-W27-VYKRES-ANALYZA.md) | P1 |
+| VM27-02 | **Pohledy:** nárys, bokorys zleva i zprava, půdorys, zespodu, zezadu, ISO; promítnutý tažením z jiného pohledu; pomocný pohled kolmo na šikmou plochu; částečný, přerušený; metoda 1 / 3. | Každý klikem i textem, na PC i telefonu. **HOTOVO** | P1 |
+| VM27-03 | **ISO pohled:** výběr ze čtyř a více natočení, vlastní natočení podle 3D okna, otočení na listu, styl (hrany, stínovaný, skryté hrany), vlastní měřítko. | Náhled před vložením. **HOTOVO:** náhled je obrázek natočení a hned vložený pohled na listu | P1 |
+| VM27-04 | **Řez a detail:** celý, poloviční, lomený, rotovaný, částečný (vytržení); detail kruhem i oknem s vlastním měřítkem; **okótovat detail i řez**. Označení (A–A, B 2:1, šipky, písmena) se dělá samo a drží při každé změně, bez kolize písmen. | Přidání, smazání i přesun pohledu označení opraví. **HOTOVO** | P1 |
+| VM27-05 | **Měřítko:** listu i pohledu, normalizovaná řada, vlastní, automatické; zapsané v razítku a u pohledu. | Změna přepočte vzhled, míry ne. **HOTOVO** | P1 |
+| VM27-06 | **Tolerance kóty se znaménky:** ±, horní/dolní (+/−, +/+, −/−, 0/−), uložení H7/g6 s úchylkami, meze, teoretický, pomocný, kontrolní rozměr, počet míst. Znaménko přepínačem, ne psaním. | Všechny kombinace klikem, kontrola horní > dolní, správně v PDF, DXF a DWG. **HOTOVO:** zpětné čtení PDF, DXF i DWG ve zkoušce | P1 |
+| VM27-07 | **Drsnost (háčky), geometrické tolerance, základny, svary, stav hran, texty s odkazem:** vkládání klikem na čáru nebo kótu, paleta s obrázky, souhrnná drsnost nad razítkem. | Každá značka podle normy, drží se modelu. **HOTOVO** | P1 |
+| VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. **HOTOVO** | P1 |
+| VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. **HOTOVO:** 12, 20 a 13 kliků; „před“ jen spočítáno z rozložení | P1 |
 
 ### 6.12h Velká sestava z disku počítače a pomoc při sekání (požadavek majitele 26. 12. 2026, před verzí do počítače)
 

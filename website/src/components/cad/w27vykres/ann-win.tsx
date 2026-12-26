@@ -243,7 +243,7 @@ function GdtFields({ a, patch }: { a: Extract<DrawingAnnotation, { type: "gdt" }
   };
   return (
     <>
-      <Tiles data="gdt-sym" cols={5} value={a.symbol} onChange={(symbol) => patch({ symbol })} list={GDT_TILES} />
+      <Tiles data="gdt-sym" cols={-72} value={a.symbol} onChange={(symbol) => patch({ symbol })} list={GDT_TILES} />
       <Field label={tr("Hodnota [mm]")}>
         <span className="flex items-center gap-1">
           <button type="button" data-dw-act="gdt-dia" aria-pressed={!!m[1]} title={tr("Válcové toleranční pole Ø")} onClick={() => patch({ value: `${m[1] ? "" : "Ø"}${m[2]}${m[3]}` })} className="cad-dw-znamenko">
@@ -274,7 +274,7 @@ function GdtFields({ a, patch }: { a: Extract<DrawingAnnotation, { type: "gdt" }
 /** značka svaru obrázkem: stejná kresba jako na listu */
 const weldPic = (w: SymbolData): Marks => {
   const g = weldSymbolGeometry(w, [0, 0], [-5, 6]);
-  return { lines: g.polys.map((l) => ({ pts: l.pts, ...(l.fill ? { fill: true as const } : {}) })), texts: g.texts.map((t) => ({ ...t, anchor: t.anchor === "middle" ? ("middle" as const) : undefined, bold: undefined })), w: 0 };
+  return { lines: g.polys.map((l) => ({ pts: l.pts, ...(l.fill ? { fill: true as const } : {}) })), texts: g.texts.map((t) => ({ ...t, bold: undefined })), w: 0 };
 };
 function WeldFields({ w, patch }: { w: SymbolData; patch: (p: AnnPatch) => void }) {
   const up = (p: Partial<SymbolData>) => patch({ weld: symbolData({ ...w, ...p } as Record<string, unknown>) });

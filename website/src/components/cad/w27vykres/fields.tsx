@@ -6,9 +6,10 @@ import { CadIcon, type CadIconName } from "../cad-icons";
 import { CloseBtn, WinPanel } from "../w27okna/win";
 
 export type Tile<T extends string> = { v: T; l: string; icon?: CadIconName; draw?: React.ReactNode; hint?: string };
+/** `cols` záporné = nejmenší šířka dlaždice v px (počet sloupců podle šířky okna) */
 export function Tiles<T extends string>({ value, list, onChange, data, cols }: { value: T | null; list: Tile<T>[]; onChange: (v: T) => void; data: string; cols?: number }) {
   return (
-    <div className="cad-dw-dlazdice" style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined} data-dw-volba={data}>
+    <div className="cad-dw-dlazdice" style={cols ? { gridTemplateColumns: cols < 0 ? `repeat(auto-fill, minmax(${-cols}px, 1fr))` : `repeat(${cols}, minmax(0, 1fr))` } : undefined} data-dw-volba={data}>
       {list.map((k) => (
         <button key={k.v} type="button" data-v={k.v} className="cad-volba" aria-pressed={k.v === value} title={k.hint ?? k.l} onClick={() => onChange(k.v)}>
           {k.draw ?? (k.icon ? <CadIcon name={k.icon} className="h-8 w-8" /> : null)}

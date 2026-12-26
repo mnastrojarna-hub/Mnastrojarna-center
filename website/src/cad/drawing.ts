@@ -2435,10 +2435,18 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const items: Item[] = grid.list.map((c, i) => ({ v: c.v, pad: c.pad, s, grid: true, rect: { ...grid.rects[i], x: grid.rects[i].x + ox, y: grid.rects[i].y + oy } }));
     const occupied = () => [...items.map((it) => inflate(it.rect, it.grid ? atLeast(it.pad, 12) : it.pad)), ...fixed];
     const main = items.find((it) => it.v.key === "front");
+    /** vlna 27 (VM27-02): zadané místo platí, ale pohled s popisem nevyjede z rámu listu (klik blízko okraje) */
+    const givenSpot = (e: Extra, w: number, h: number): Vec2 | null => {
+      const at = e.xv?.at;
+      const into = (c: number, len: number, a: number, b: number) => (b - a >= len ? Math.min(Math.max(c, a), b - len) : c);
+      return at ? [into(at[0] - w / 2, w, M_LEFT + 2, W - M - 2), into(at[1] - h / 2, h, M + 13, H - M - 2)] : null;
+    };
     /** pomocný pohled / řez: zadané místo, jinak první volné místo v promítacím směru od rodičovského pohledu (ISO E po šipce, A proti ní) */
     const xvSpot = (e: Extra, sc: number, w: number, h: number): Vec2 | null => {
       const x = e.xv!;
-      if (x.at) return [x.at[0] - w / 2, x.at[1] - h / 2];
+      // místo zadané při jiném měřítku listu může po změně ležet přes jiný pohled – pak první volné místo jako bez zadání
+      const g = givenSpot(e, w, h);
+      if (g && !items.some((o) => overlaps({ x: g[0], y: g[1], w, h }, o.rect))) return g;
       const par = items.find((it) => it.v.key === x.parent);
       if (!par) return null;
       const ac = par.v.brk ? compressQ(x.anchorParent, par.v.brk) : x.anchorParent;
@@ -2465,7 +2473,11 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       }
       const ys = e.alignMain && main && sameUp(e.v.cam, main.v.cam) ? [main.rect.y + (e.v.y0 - main.v.y0) * s - e.pad.t] : [];
       const spot = findSpot(bounds, occupied(), w + e.pad.l + e.pad.r, h + e.pad.t + e.pad.b, (x, y) => x - area.x + 1.2 * (y - area.y) - (ys.length && Math.abs(y - ys[0]) < 1e-6 ? 1e4 : 0), ys);
-      if (!spot) return false;
+      if (!spot) {
+        const g = force ? givenSpot(e, w, h) : null; // pevný formát i měřítko a nikde volno: raději zadané místo než roh listu
+        if (g) items.push({ v: e.v, pad: e.pad, s: sc, grid: false, name: e.name, rect: { x: g[0], y: g[1], w, h } });
+        return !!g;
+      }
       items.push({ v: e.v, pad: e.pad, s: sc, grid: false, name: e.name, rect: { x: spot[0] + e.pad.l, y: spot[1] + e.pad.t, w, h } });
       return true;
     };

@@ -8,7 +8,7 @@
 import type { Vec2 } from "../types";
 
 export type MLine = { pts: Vec2[]; fill?: true };
-export type MText = { x: number; y: number; s: string; size: number; anchor?: "middle"; bold?: true; rotate?: number };
+export type MText = { x: number; y: number; s: string; size: number; anchor?: "start" | "middle" | "end"; bold?: true; rotate?: number };
 export type Marks = { lines: MLine[]; texts: MText[]; w: number };
 
 const CW = 0.6;
