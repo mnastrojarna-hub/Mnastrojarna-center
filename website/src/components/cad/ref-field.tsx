@@ -40,6 +40,7 @@ import type { Axis, CadDoc, Feature, PlaneName, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { PickList } from "./pick-list";
 import { ContextMenu, type RMenuEntry } from "./ribbon";
+import { ExtentTiles } from "./w27okna/parts";
 
 export type Want = "point" | "vertex" | "edge" | "face" | "plane" | "axis" | "any";
 
@@ -321,17 +322,19 @@ export function ExtentField({ label, value, onChange, kinds, defaultDistance = 2
     onChange(next.kind === "toFace" && lastOffset.current !== undefined && next.offset === undefined ? { ...next, offset: lastOffset.current } : next);
   };
   return (
-    <div className="space-y-2 rounded-lg border border-ink-700/10 bg-steel-50/60 p-2">
-      <label className="block">
+    <div className="space-y-2" data-extent={cur.v}>
+      <div>
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
-        <select className={selectCls} value={cur.v} onChange={(e) => switchTo(e.target.value as ExtentKind)} title={cur.hint}>
-          {list.map((k) => (
-            <option key={k.v} value={k.v} title={k.hint}>
-              {k.l}
-            </option>
-          ))}
-        </select>
-      </label>
+        <ExtentTiles list={list} value={cur.v} onChange={switchTo}>
+          <select value={cur.v} aria-label={label} onChange={(e) => switchTo(e.target.value as ExtentKind)}>
+            {list.map((k) => (
+              <option key={k.v} value={k.v} title={k.hint}>
+                {k.l}
+              </option>
+            ))}
+          </select>
+        </ExtentTiles>
+      </div>
       {(value.kind === "blind" || value.kind === "midPlane") && <NumIn label={value.kind === "midPlane" ? tr("Celková délka") : tr("Vzdálenost")} value={value.d} min={0.001} onChange={(d) => onChange({ ...value, d })} />}
       {value.kind === "toVertex" && <RefField label={tr("Vrchol / bod")} value={value.ref} want="point" onChange={(ref) => onChange({ ...value, ref })} />}
       {value.kind === "toFace" && (
@@ -346,7 +349,6 @@ export function ExtentField({ label, value, onChange, kinds, defaultDistance = 2
           <NumIn label={tr("Odsazení")} value={value.d} onChange={(d) => onChange({ ...value, d })} />
         </>
       )}
-      <p className="text-[11px] text-ink-700/45">{cur.hint}</p>
     </div>
   );
 }

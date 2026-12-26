@@ -65,7 +65,7 @@ function NumCell({ value, onCommit, label, disabled }: { value: number; onCommit
 /** Panel vlastností vybraného splinu: tečny a váhy v bodech. */
 export function SplineTangentPanel({ e, onChange }: { e: SplineEnt; onChange: (next: SplineEnt) => void }) {
   return (
-    <div data-spline-panel={e.id} className="absolute right-3 top-3 max-h-[70%] w-72 overflow-auto rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(ev) => ev.stopPropagation()}>
+    <div data-spline-panel={e.id} className="cad-okno-telo cad-male absolute right-3 top-3 max-h-[70%] w-72 overflow-auto rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(ev) => ev.stopPropagation()}>
       <p className="mb-1 font-semibold">{tr("Spline – tečny v bodech")}</p>
       <p className="mb-2 text-[11px] leading-snug text-[#6b7785]">{tr("Úhel od osy X skici (°), váha 1 = přirozená velikost. Tečnu lze i táhnout za kroužek u bodu.")}</p>
       <div className="grid grid-cols-[2.2rem_auto_1fr_1fr] items-center gap-x-1.5 gap-y-1">

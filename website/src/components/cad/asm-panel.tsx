@@ -991,7 +991,7 @@ export function AsmProps({
                 setMirrorShow(false);
                 onMirror(mirrorPlane, mirrorOffset, mirrorMode);
               }}
-              className="rounded bg-[#2563eb] py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#1d4ed8]"
+              className="cad-okno-storno disabled:opacity-40"
             >
               {tr("Zrcadlit komponentu")}
             </button>

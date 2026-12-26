@@ -3311,7 +3311,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
       {/* promítnutí hran modelu */}
       {tool === "project" && (
-        <div className="absolute right-3 top-3 w-64 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="cad-okno-telo cad-male absolute right-3 top-3 w-64 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
           <p className="mb-1.5 flex items-center gap-1.5 font-semibold">
             <CadIcon name="face" tone="feature" className="h-4 w-4" />
             {tr("Promítnout hrany modelu")}
@@ -3397,7 +3397,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
 
       {/* výsledek měření */}
       {tool === "measure" && measureRes && (
-        <div className="absolute right-3 top-3 w-60 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur">
+        <div className="cad-okno-telo cad-male absolute right-3 top-3 w-60 rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur">
           <p className="mb-1.5 flex items-center gap-1.5 font-semibold">
             <CadIcon name="measure" tone="tool" className="h-4 w-4" />
             {measureRes.title}
@@ -3525,7 +3525,7 @@ function CoordDialog({ init, close, insert }: { init: { text: string; kind: Chai
   };
   const KINDS: [ChainKind, string][] = [["polyline", tr("Lomená čára")], ["spline", tr("Spline")], ["line", tr("Úsečky")]];
   return (
-    <div data-sketch-coords className="absolute left-1/2 top-16 z-30 w-[340px] max-w-[calc(100%-24px)] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white p-3 text-[12px] shadow-xl" onPointerDown={(e) => e.stopPropagation()}>
+    <div data-sketch-coords className="cad-okno-telo cad-male absolute left-1/2 top-16 z-30 w-[340px] max-w-[calc(100%-24px)] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white p-3 text-[12px] shadow-xl" onPointerDown={(e) => e.stopPropagation()}>
       <p className="mb-1 flex items-center gap-1.5 font-semibold">
         <CadIcon name="table" tone="tool" className="h-4 w-4" />
         {tr("Body ze seznamu souřadnic")}

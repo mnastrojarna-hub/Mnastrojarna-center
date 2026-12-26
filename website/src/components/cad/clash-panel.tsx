@@ -96,7 +96,7 @@ export function ClashPanel({
   const toggle = (c: ClashClass) => setOpen((s) => (s.has(c) ? new Set([...s].filter((x) => x !== c)) : new Set([...s, c])));
   const rules = doc.clashRules ?? [];
   return (
-    <FloatPanel title={unread && valid ? tr("Kolize: neúplná kontrola ({0}) · {1}", coverageText(stats), n ? countsText(counts!) : tr("zatím bez průniku")) : clashTitleClasses(state, n, counts)} icon="section" tone={(state === "ok" && !unread) || (state === "clash" && !faults) ? "tool" : "cut"} width={312} onClose={onClose} initial={{ x: 12, y: top ?? 12 }}>
+    <FloatPanel title={unread && valid ? tr("Kolize: neúplná kontrola ({0}) · {1}", coverageText(stats), n ? countsText(counts!) : tr("zatím bez průniku")) : clashTitleClasses(state, n, counts)} icon="section" tone={(state === "ok" && !unread) || (state === "clash" && !faults) ? "tool" : "cut"} width={312} onClose={onClose}>
       <div
         data-clash-panel
         data-clash-state={state}

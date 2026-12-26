@@ -82,7 +82,7 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, jobs }: Props
   return (
     <div ref={box} className="flex shrink-0 items-center">
       {open && (
-        <div data-outputs-panel className="fixed right-2 top-[calc(var(--cad-top)+4px)] z-[75] max-h-[60vh] w-[380px] max-w-[92vw] cursor-default whitespace-normal overflow-y-auto rounded-md border border-black/10 bg-white/97 p-2.5 text-[12px] text-[#26303b] shadow-xl">
+        <div data-outputs-panel className="cad-okno-telo cad-male fixed right-2 top-[calc(var(--cad-top)+4px)] z-[75] max-h-[60vh] w-[380px] max-w-[92vw] cursor-default whitespace-normal overflow-y-auto rounded-md border border-black/10 bg-white/97 p-2.5 text-[12px] text-[#26303b] shadow-xl">
           <div className="mb-1.5 flex items-center gap-2">
             <strong>{tr("Výstupy dokumentu")}</strong>
             <span data-model-rev={mid.rev} className="font-mono text-[11px] text-ink-700/60">

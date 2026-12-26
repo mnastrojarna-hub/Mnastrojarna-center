@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "In an assembly a click selects a single part (component).",
     when: "Moving, mating, inspecting or removing one part of the assembly.",
-    steps: ["Choose Component.", "Click a part – the component panel opens on the right; Ctrl+click adds more."],
+    steps: ["Choose Component.", "Click a part – the component window opens next to the tree; Ctrl+click adds more."],
     note: "Assembly only.",
   },
   "menu:filter/subasm": {

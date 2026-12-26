@@ -20,12 +20,12 @@ type ShellF = Extract<Feature, { type: "shell" }>;
 type DraftF = Extract<Feature, { type: "draft" }>;
 type Kind = PatternF["kind"];
 
-const KINDS: { v: Kind; l: string }[] = [
-  { v: "linear", l: tr("Lineární") },
-  { v: "circular", l: tr("Kruhové") },
-  { v: "curve", l: tr("Po křivce") },
-  { v: "sketch", l: tr("Podle skici") },
-  { v: "fill", l: tr("Výplň") },
+const KINDS: { v: Kind; l: string; icon: string }[] = [
+  { v: "linear", icon: "patternLinear", l: tr("Lineární") },
+  { v: "circular", icon: "patternCircular", l: tr("Kruhové") },
+  { v: "curve", icon: "patternPath", l: tr("Po křivce") },
+  { v: "sketch", icon: "pat-sketch", l: tr("Podle skici") },
+  { v: "fill", icon: "adv-fillpattern", l: tr("Výplň") },
 ];
 const MAX_GRID = 12;
 const MAX_CHIPS = 48;

@@ -123,7 +123,7 @@ import { AgentConsole } from "./agent-console";
 import { JobMenuHost, jobFileMenu, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
 import { ShareCodeDialog } from "./share-code-dialog";
 import { ShareDialog } from "./share-dialog";
-import { Btn, FloatPanel as UiPanel, Modal as UiModal } from "./ui";
+import { Btn, FloatPanel, Modal, Row } from "./ui";
 import { StartScreen } from "./start-screen";
 import { usePickSigs } from "./use-pick-sigs";
 import { docBefore } from "./entity-multi-pick";
@@ -205,7 +205,10 @@ import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Wa
 import type { PlaneDef, Ref } from "@/cad/refs";
 import { holeFromFace, threadFromFace } from "@/cad/face-preset";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
-import { SheetAside } from "./bottom-sheet";
+import { CommandHead, CommandOk, CommandWindow } from "./w27okna/command-window";
+import { FilterRow, FilterStatus } from "./w27okna/filter-pick";
+import { VisBar, type VisBarProps } from "./w27okna/vis-bar";
+import { usePickFilter } from "./w27okna/use-pick-filter";
 import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
 import { SketchDxfImportDialog, pickDxfFile } from "./sketch-dxf-import";
 import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
@@ -333,7 +336,8 @@ export function CadApp() {
   const [showGrid, setShowGrid] = useState(() => loadSettings().showGrid); // z Nastavení (dřív vždy vypnuto)
   const [measure, setMeasure] = useState(false);
   // výběr entit, inspektor, měření
-  const [selFilter, setSelFilter] = useState<SelFilter>("all");
+  const pf = usePickFilter(doc.kind === "assembly"); // filtr si příkaz jen půjčuje (OK27-06, w27okna)
+  const selFilter = pf.filter, setSelFilter = pf.setFilter;
   const [selection, setSelection] = useState<SelItem[]>([]);
   const boxThroughOn = useBoxThrough(); // výběr oknem i skrytých entit (filtr výběru)
   const boxOwners = useMemo(featureOwnerCache, []); // filtr Prvek: plocha → prvek pro počítadlo okna i výběr (cad.faceOwner)
@@ -2784,7 +2788,6 @@ export function CadApp() {
     if (featSel && !selection.some((x) => x.kind === "feature" && featSel[x.featureId])) setFeatSel(null);
   }, [selection, featSel]);
   useEffect(() => {
-    setSelFilter(isAsm ? "component" : "all");
     setSelection([]);
     setInspect(null);
     setGizmoOn(null);
@@ -3434,6 +3437,9 @@ export function CadApp() {
     cancelEdit();
   };
 
+  // OK27-06: filtr patří běžícímu příkazu; měření začíná s filtrem Vše, i když je mimo něj Komponenta nebo Prvek
+  const pickOwner = measure ? "measure" : (activeId ?? (refPick || asmPick ? "ref" : mate ? "mate" : boltPick || springPick.active || repick.active ? "pick" : planePick ? "plane" : null));
+  useLayoutEffect(() => pf.setCommand(pickOwner, measure && ["component", "subasm", "feature"].includes(selFilter) ? "all" : undefined), [pickOwner]); // eslint-disable-line react-hooks/exhaustive-deps
   // ---------- výběr v modelu ----------
   const FACE_PICK = new Set<string>(["shell", "hole", "draft", "pushPull", "deleteFace", "offsetFace", "thicken"]);
   const pickMode: PickMode = refPick
@@ -4623,6 +4629,33 @@ export function CadApp() {
     ["drawing", tr("Výkres")],
     ["data", tr("Data")],
   ];
+  /** lišta zobrazení (OK27-04): cíl barvy, průhlednost a skrytí podle výběru */
+  const visBar = (): VisBarProps => {
+    const faces = isAsm ? [] : [...new Set([...selFaces, ...Object.values(featSel ?? {}).flat()])];
+    const picked = isAsm ? [...new Set(asmPicked())] : [];
+    const comps = doc.components ?? [];
+    const off = isAsm ? comps.some((c) => c.hidden) : bodyHidden;
+    const colorItem = groups.view.flatMap((g) => g.items).find((x) => x.id === "color")?.menu ?? [];
+    return {
+      groups,
+      hasBody: hasBody || off,
+      color: faces.length
+        ? { target: tr("vybrané plochy ({0})", faces.length), value: doc.faceColors?.[faces[0]] ?? doc.color ?? COLORS[0].c, menu: COLOR_MENU((c) => setFaceColor(faces, c), tr("Barva plochy")) }
+        : { target: !isAsm ? tr("celý díl") : picked.length ? tr("vybrané komponenty ({0})", picked.length) : tr("všechny komponenty"), value: isAsm ? comps.find((c) => c.id === picked[0])?.color : (doc.color ?? COLORS[0].c), menu: colorItem },
+      transparent: isAsm ? prefs.display === "xray" : bodyOpacity < 1,
+      onTransparent: () => (isAsm ? setPref("display", prefs.display === "xray" ? "shadedEdges" : "xray") : setBodyOpacity((v) => (v < 1 ? 1 : 0.35))),
+      hidden: off,
+      hideLabel: off ? (isAsm ? tr("Zobrazit vše") : tr("Zobrazit těleso")) : isAsm ? tr("Skrýt vybrané komponenty") : tr("Skrýt těleso"),
+      onHide: () => {
+        if (!isAsm) return setBodyHidden((v) => !v);
+        if (off) return commit({ ...doc, components: comps.map((c) => ({ ...c, hidden: false })) });
+        if (!picked.length) return flash(tr("Nejdřív vyberte komponentu, kterou chcete skrýt."));
+        commit({ ...doc, components: comps.map((c) => (picked.includes(c.id) ? { ...c, hidden: true } : c)) });
+      },
+      pf,
+    };
+  };
+
   const curTab: Tab = isAsm ? (tab === "create" || tab === "sketch" || tab === "surface" || tab === "sheet" || tab === "weld" ? "asm" : tab) : sketch ? (tab === "create" || tab === "asm" ? "sketch" : tab) : tab === "sketch" || tab === "asm" ? "create" : tab;
 
   // ---------- výzva v řádku příkazů ----------
@@ -4657,7 +4690,7 @@ export function CadApp() {
       : gizmoOn
         ? tr("Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí")
       : sketch
-        ? tr("Skica na rovině {0} · kreslete myší, rozměry upravíte v panelu vpravo", planeLabel(sketch.plane))
+        ? tr("Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo", planeLabel(sketch.plane))
         : active
           ? active.type === "fillet" || active.type === "chamfer"
             ? active.edges === "all"
@@ -5059,7 +5092,7 @@ export function CadApp() {
 
         <div className="relative flex min-h-0 flex-1">
           {/* Správce */}
-          <aside className={cn("absolute inset-y-0 left-0 z-20 w-[270px] shrink-0 flex-col border-r border-[#d5dbe2] bg-white shadow-xl lg:static lg:flex lg:shadow-none", panels ? "flex" : "hidden")}>
+          <aside className={cn("absolute inset-y-0 left-0 z-20 w-[270px] shrink-0 flex-col border-r border-[#d5dbe2] bg-white shadow-xl lg:static lg:order-[-2] lg:flex lg:shadow-none", panels ? "flex" : "hidden")}>
             {isAsm ? (
               <>
               {repick.panel}
@@ -5168,6 +5201,7 @@ export function CadApp() {
               </>
             )}
 
+            {!sketch && <VisBar {...visBar()} />}
             {/* Měření */}
             {measure && (
               <FloatPanel
@@ -5187,13 +5221,7 @@ export function CadApp() {
                   ) : null
                 }
               >
-                <div className="mb-2 flex flex-wrap gap-1">
-                  {(["all", "vertex", "edge", "face", "body"] as SelFilter[]).map((f) => (
-                    <button key={f} type="button" onClick={() => setSelFilter(f)} className={cn("rounded px-1.5 py-0.5 text-[11px]", selFilter === f ? "bg-[#1f2933] text-white" : "bg-[#eef2f6] hover:bg-[#e3e9f0]")}>
-                      {tr(FILTER_LABEL[f])}
-                    </button>
-                  ))}
-                </div>
+                <FilterRow pf={pf} only={["all", "vertex", "edge", "face", "body"]} />
                 {measureSel.map((it, i) => (
                   <Row key={i} k={`${i + 1}.`} v={measureItemLabel(it)} />
                 ))}
@@ -5218,13 +5246,13 @@ export function CadApp() {
             )}
 
             {bodyHidden && !isAsm && !sketch && (
-              <button type="button" data-body-hidden onClick={() => setBodyHidden(false)} className="absolute left-1/2 top-12 z-20 -translate-x-1/2 rounded-full border border-[#cfd6de] bg-white/95 px-3 py-1 text-[12px] shadow hover:border-brand">
+              <button type="button" data-body-hidden onClick={() => setBodyHidden(false)} className="absolute left-1/2 top-14 z-20 -translate-x-1/2 rounded-full border border-[#cfd6de] bg-white/95 px-3 py-1 text-[12px] shadow hover:border-brand">
                 {tr("Těleso je skryté")} · <span className="font-semibold text-brand">{tr("Zobrazit")}</span>
               </button>
             )}
             {/* Inspektor entity */}
             {inspect && inspectOk && inspectOpen && !measure && !sketch && (
-              <FloatPanel title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)} pos="right-3 bottom-12">
+              <FloatPanel title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)}>
                 {inspect.info.rows.map(([k, v], i) => (
                   <Row key={i} k={k} v={v} />
                 ))}
@@ -5234,7 +5262,7 @@ export function CadApp() {
 
             {/* Gizmo */}
             {gizmo && (
-              <div className="absolute left-1/2 top-12 z-20 flex -translate-x-1/2 items-center gap-1 rounded-md border border-[#cfd6de] bg-white/95 p-1 text-[12px] shadow-lg">
+              <div className="absolute left-1/2 top-14 z-20 flex -translate-x-1/2 items-center gap-1 rounded-md border border-[#cfd6de] bg-white/95 p-1 text-[12px] shadow-lg">
                 <span className="px-2 font-semibold">{gizmoOn?.target === "component" ? tr("Přesun komponenty") : tr("Přesun tělesa")}</span>
                 {(["translate", "rotate"] as const).map((md) => (
                   <button key={md} type="button" onClick={() => gizmoOn && setGizmoOn({ ...gizmoOn, mode: md })} className={cn("rounded px-2 py-1", gizmoOn?.mode === md ? "bg-[#1f2933] text-white" : "hover:bg-[#eef2f6]")}>
@@ -5249,7 +5277,7 @@ export function CadApp() {
 
             {/* Řez */}
             {section && !sketch && (
-              <FloatPanel title={tr("Řez modelem")} icon="section" onClose={() => setSection(null)} pos={measure ? "left-3 top-[300px]" : motionOpen && isAsm && motionDock !== "right" ? "left-[376px] top-3 max-md:left-3 max-md:top-auto max-md:bottom-[76px]" : "left-3 top-3"} className="max-h-[calc(100%-96px)] overflow-y-auto">
+              <FloatPanel title={tr("Řez modelem")} icon="section" onClose={() => setSection(null)} className="max-h-[calc(100%-96px)] overflow-y-auto">
                 <SectionControls section={section} onChange={setSection} mesh={result?.mesh ?? null} assembly={isAsm ? asmViews : undefined} selection={selection} />
               </FloatPanel>
             )}
@@ -5274,7 +5302,7 @@ export function CadApp() {
             </button>
 
             {parentAsm && (
-              <div className="absolute left-1/2 top-3 z-30 flex -translate-x-1/2 items-center gap-3 rounded-md bg-[#2563eb] px-3 py-1.5 text-[12.5px] text-white shadow-lg">
+              <div className="absolute left-1/2 top-14 z-30 flex -translate-x-1/2 items-center gap-3 rounded-md bg-[#2563eb] px-3 py-1.5 text-[12.5px] text-white shadow-lg">
                 <span>
                   {doc.kind === "assembly" ? tr("Úprava podsestavy") : tr("Úprava dílu")} {tr("v sestavě „")}{parentAsm.asm.name}“{asmStack.length > 1 ? tr(" (úroveň {0})", asmStack.length) : ""}
                 </span>
@@ -5317,11 +5345,11 @@ export function CadApp() {
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
             {techOpen && (
-              <UiPanel title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)} initial={{ x: 8, y: typeof window !== "undefined" && window.innerWidth < 640 ? Math.max(12, Math.round(window.innerHeight * 0.3)) : 12 }}>
+              <FloatPanel title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
                 <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">
                   <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} sel={isAsm ? undefined : selFaces} />
                 </div>
-              </UiPanel>
+              </FloatPanel>
             )}
             {dfmOpen && !isAsm && (
               <DfmPanel
@@ -5372,7 +5400,7 @@ export function CadApp() {
               <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} progress={clashProgress} onStop={() => (clashStop.current = true)} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
             )}
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
-            {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-2" />}
+            {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-14" />}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
             {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
             {exportChk && (
@@ -5444,14 +5472,8 @@ export function CadApp() {
 
           {/* Formulář prvku (jako „Options“ v ZW3D) */}
           {isAsm && asmSel && doc.components?.find((c) => c.id === asmSel) && (
-            <SheetAside onClose={() => setAsmSel(null)} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
-              <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-[#f7f9fb] px-3 py-2 max-sm:touch-none">
-                <CadIcon name="cube" tone="create" className="h-7 w-7 shrink-0" />
-                <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{tr("Komponenta ·")}{" "}{doc.components.find((c) => c.id === asmSel)!.name}</p>
-                <button type="button" className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" onClick={() => setAsmSel(null)} aria-label={tr("Zavřít")}>
-                  <CadIcon name="x" className="h-4 w-4" />
-                </button>
-              </div>
+            <CommandWindow over onClose={() => setAsmSel(null)}>
+              <CommandHead icon="cube" tone="create" title={tr("Komponenta")} name={doc.components.find((c) => c.id === asmSel)!.name} onClose={() => setAsmSel(null)} />
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <AsmProps
                   c={doc.components.find((c) => c.id === asmSel)!}
@@ -5486,43 +5508,25 @@ export function CadApp() {
                   partOf={(n, w) => engineRef.current?.ws.findPart(n, w) ?? null}
                 />
               </div>
-              <div className="flex gap-2 border-t border-[#d5dbe2] p-3">
-                <button type="button" disabled={doc.components.find((c) => c.id === asmSel)!.source.kind !== "part"} onClick={() => editPartInContext(doc.components!.find((c) => c.id === asmSel)!)} className="flex-1 rounded bg-[#2563eb] py-2 text-[12.5px] font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-40">
+              <div className="cad-okno-pata">
+                <button type="button" disabled={doc.components.find((c) => c.id === asmSel)!.source.kind !== "part"} onClick={() => editPartInContext(doc.components!.find((c) => c.id === asmSel)!)} className="cad-okno-hlavni">
                   {tr("Upravit díl")}
                 </button>
-                <button type="button" className="rounded border border-[#cfd6de] px-2 text-brand hover:bg-brand/5" title={tr("Odebrat")} onClick={() => { commit(removeComponents(doc, [asmSel]).doc); setAsmSel(null); }}>
-                  <CadIcon name="trash" className="h-4 w-4" />
+                <button type="button" className="cad-okno-btn" title={tr("Odebrat")} onClick={() => { commit(removeComponents(doc, [asmSel]).doc); setAsmSel(null); }}>
+                  <CadIcon name="trash" className="h-6 w-6" />
                 </button>
               </div>
-            </SheetAside>
+            </CommandWindow>
           )}
-          {(active || (sketch && sketchSel)) && (
-            <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className={cn("absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none", !active && tool !== "select" && "max-sm:hidden") /* AU26-13: na telefonu by list entity při kreslení a úpravách zakryl skicu i lištu dalšího kroku */}>
-              <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-[#f7f9fb] px-3 py-2 max-sm:touch-none">
-                <CadIcon name={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} className="h-7 w-7 shrink-0" />
-                <p className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={active ? `${featureLabel(active)} · ${active.name}` : undefined}>{active ? (active.name.startsWith(featureLabel(active)) ? active.name : `${featureLabel(active)} · ${active.name}`) : tr("Entita skici")}</p>
-                {active ? (
-                  <>
-                    <button type="button" data-form-peek aria-pressed={formPeek !== null} title={tr("Klepat v modelu (formulář se sbalí)")} aria-label={tr("Klepat v modelu (formulář se sbalí)")} onClick={() => setFormPeek(formPeek === null ? "" : null)} className={cn("grid h-7 w-7 place-items-center rounded bg-white ring-1 ring-[#cfd6de] sm:hidden", formPeek !== null && "bg-brand/10 ring-brand")}>
-                      <CadIcon name="pick-face" className="h-4 w-4" />
-                    </button>
-                    <button type="button" title={okWait === active.id ? tr("OK přijato – čeká na výsledek výpočtu") : tr("OK (Enter)")} data-ok-wait={okWait === active.id ? "1" : undefined} aria-disabled={featureMissingInput(active) ? true : undefined} onClick={okEdit} className={cn(featureMissingInput(active) && "opacity-50", "grid h-7 w-7 place-items-center rounded bg-[#16a34a] text-white shadow-sm hover:bg-[#15803d]", okWait === active.id && "animate-pulse")}>
-                      <CadIcon name="check" className="h-4 w-4" />
-                    </button>
-                    <button type="button" title={tr("Storno (Esc)")} onClick={cancelEdit} className="grid h-7 w-7 place-items-center rounded bg-white text-brand ring-1 ring-[#cfd6de] hover:bg-brand/5">
-                      <CadIcon name="x" className="h-4 w-4" />
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" onClick={() => setSketchSel(null)} aria-label={tr("Zavřít")}>
-                    <CadIcon name="x" className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
+          {(active || (sketch && sketchSel && tool === "select")) && ( /* při kreslení a úpravách skici okno entity nezavazí */
+            <CommandWindow over={!active} onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown}>
+              <CommandHead icon={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} title={active ? featureLabel(active) : tr("Entita skici")} name={active?.name} onName={(name) => active && updateFeature(active.id, { name })} onClose={() => (active ? cancelEdit() : setSketchSel(null))} peek={active ? formPeek !== null : undefined} onPeek={() => setFormPeek(formPeek === null ? "" : null)}>
+                {active && (refPick || formPeek !== null) && <CommandOk small onOk={okEdit} missing={!!featureMissingInput(active)} wait={okWait === active.id} />}
+              </CommandHead>
               {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
                   (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
               {active && (
-                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className={cn("mx-3 mt-2 shrink-0", featureMissingInput(active) ? "min-h-[3.25rem]" : "h-[3.25rem] overflow-y-auto", (refPick || formPeek !== null) && "max-sm:hidden")}>
+                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className={cn("cad-stav mx-3 shrink-0", featureMissingInput(active) ? "min-h-[2.75rem]" : "h-[2.75rem] overflow-y-auto", (refPick || formPeek !== null) && "max-sm:hidden")}>
                   {featureMissingInput(active) ? (
                     <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!)}</p>
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
@@ -5532,7 +5536,7 @@ export function CadApp() {
                   ) : formUnknown && formLast?.ok === false ? (
                     <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
                   ) : (
-                    <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
+                    <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
                   )}
                   {viewStale && <p className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-[#8a6d1f]" data-form-computing><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />{tr("Počítám…")}</p>}
                   {okWait === active.id && <p className="mt-0.5 px-1 text-[11.5px] text-[#15803d]" data-form-ok-wait>{tr("OK přijato – formulář se zavře po dokončení výpočtu prvku (Storno = vrátit).")}</p>}
@@ -5580,19 +5584,17 @@ export function CadApp() {
                   })()}
               </div>
               {active && (
-                <div className={cn("flex gap-2 border-t border-[#d5dbe2] p-3", (refPick || formPeek !== null) && "max-sm:hidden")}>
-                  <button type="button" data-ok-wait={okWait === active.id ? "1" : undefined} aria-disabled={featureMissingInput(active) ? true : undefined} className={cn(featureMissingInput(active) && "opacity-50", "flex flex-1 items-center justify-center gap-1.5 rounded bg-[#16a34a] py-2 text-[12.5px] font-semibold text-white hover:bg-[#15803d]", okWait === active.id && "animate-pulse")} onClick={okEdit}>
-                    <CadIcon name="check" className="h-4 w-4" /> OK
-                  </button>
-                  <button type="button" className="rounded border border-[#cfd6de] px-3 text-[12.5px] hover:bg-[#f3f6f9]" onClick={cancelEdit}>
+                <div className={cn("cad-okno-pata", (refPick || formPeek !== null) && "max-sm:hidden")}>
+                  <CommandOk onOk={okEdit} missing={!!featureMissingInput(active)} wait={okWait === active.id} />
+                  <button type="button" title={tr("Storno (Esc)")} className="cad-okno-storno" onClick={cancelEdit}>
                     {tr("Storno")}
                   </button>
-                  <button type="button" className="rounded border border-[#cfd6de] px-2 text-brand hover:bg-brand/5" title={tr("Smazat prvek")} onClick={() => void deleteSelection()}>
-                    <CadIcon name="trash" className="h-4 w-4" />
+                  <button type="button" className="cad-okno-btn" title={tr("Smazat prvek")} onClick={() => void deleteSelection()}>
+                    <CadIcon name="trash" className="h-6 w-6" />
                   </button>
                 </div>
               )}
-            </SheetAside>
+            </CommandWindow>
           )}
         </div>
 
@@ -5601,18 +5603,7 @@ export function CadApp() {
           <span className="font-semibold text-brand">»</span>
           <span className="min-w-0 flex-1 truncate">{prompt}</span>
           {!sketch && (
-            <label className="flex items-center gap-1.5 text-[11.5px] text-[#5b6776]" title={tr("Filtr výběru (co se vybírá kliknutím)")}>
-              {tr("Filtr")}
-              <select value={selFilter} onChange={(e) => setSelFilter(e.target.value as SelFilter)} className="rounded border border-[#c9d1da] bg-white px-1 py-0 text-[11.5px] text-[#1f2933]">
-                {(Object.keys(FILTER_LABEL) as SelFilter[])
-                  .filter((f) => (isAsm ? f !== "feature" : f !== "component" && f !== "subasm"))
-                  .map((f) => (
-                    <option key={f} value={f}>
-                      {tr(FILTER_LABEL[f])}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <FilterStatus pf={pf} isAsm={isAsm} />
           )}
           {selection.length > 0 && <span className="rounded bg-brand/10 px-1.5 text-[11.5px] font-medium text-brand-600">{tr("vybráno")}{" "}{selection.length}</span>}
           {cursor && !sketch && <span data-status-xyz className="hidden text-[11.5px] tabular-nums text-[#5b6776] md:inline">X {fmtNum(cursor[0] / duScale(prefs), prefs.decimals)} {tr("· Y")}{" "}{fmtNum(cursor[1] / duScale(prefs), prefs.decimals)} {tr("· Z")}{" "}{fmtNum(cursor[2] / duScale(prefs), prefs.decimals)}</span>}
@@ -5640,7 +5631,7 @@ export function CadApp() {
         {/* Hmotnostní vlastnosti (v sestavě součet přes díly s jejich materiály a umístěním, těžiště) */}
         {massOpen && isAsm && <AsmMassDialog name={doc.name} leaves={leaves} onClose={() => setMassOpen(false)} />}
         {massOpen && !isAsm && m && (
-          <Modal title={tr("Hmotnostní vlastnosti")} icon="mass" onClose={() => setMassOpen(false)}>
+          <Modal capture title={tr("Hmotnostní vlastnosti")} icon="mass" onClose={() => setMassOpen(false)}>
             <label className="mb-3 block">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Materiál")}</span>
               <select value={doc.material} onChange={(e) => commit({ ...doc, material: e.target.value })} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[13px]">
@@ -5681,7 +5672,7 @@ export function CadApp() {
         )}
 
         {bomOpen && (
-          <Modal title={tr("Kusovník – {0}", doc.name)} icon="bom" onClose={() => setBomOpen(false)}>
+          <Modal capture title={tr("Kusovník – {0}", doc.name)} icon="bom" onClose={() => setBomOpen(false)}>
             <div className="mb-3 flex gap-1 rounded bg-[#eef2f6] p-0.5 text-[12px]">
               {[
                 [true, tr("Plochý (všechny díly)")],
@@ -5708,7 +5699,7 @@ export function CadApp() {
         )}
         {dxfImp && sketch && <SketchDxfImportDialog file={dxfImp} sketchName={sketch.name} onClose={() => setDxfImp(null)} onImport={(ents, msg) => { setSketchEntities([...sketch.entities, ...ents]); setDxfImp(null); flash(msg); }} />}
         {moldOpen && (
-          <Modal title={tr("Rám vstřikovací formy")} icon="moldFrame" onClose={() => setMoldOpen(false)}>
+          <Modal capture title={tr("Rám vstřikovací formy")} icon="moldFrame" onClose={() => setMoldOpen(false)}>
             <MoldWizard
               initial={isAsm ? moldParamsOf(doc) : null}
               onRebuild={
@@ -5775,7 +5766,7 @@ export function CadApp() {
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
         {sharePass && (
-          <UiModal
+          <Modal
             title={tr("Sdílený dokument je chráněný heslem")}
             icon="lock"
             tone="file"
@@ -5801,7 +5792,7 @@ export function CadApp() {
               className="mt-2 w-full rounded border border-[#cfd6de] px-2 py-1.5 text-[12.5px] outline-none focus:border-brand"
             />
             {sharePass.error && <p className="mt-1 text-[12px] text-brand">{sharePass.error}</p>}
-          </UiModal>
+          </Modal>
         )}
         {paletteOpen && (
           <CommandPalette
@@ -5860,7 +5851,7 @@ export function CadApp() {
           />
         )}
         {notice && (
-          <Modal title={notice.title} icon="info" onClose={() => setNotice(null)}>
+          <Modal capture title={notice.title} icon="info" onClose={() => setNotice(null)}>
             <div className="whitespace-pre-line text-[13px] leading-relaxed text-[#26303b]">{notice.body}</div>
           </Modal>
         )}
@@ -5999,58 +5990,6 @@ function QBtn({ icon, title, onClick, disabled }: { icon: CadIconName; title: st
 
 function Chip({ children, warn, dark }: { children: React.ReactNode; warn?: boolean; dark?: boolean }) {
   return <span className={cn("rounded-md border px-2 py-0.5 backdrop-blur", warn ? "border-brand/40 bg-brand/15 text-brand-600" : dark ? "border-white/15 bg-black/30" : "border-[#c9d1da] bg-white/85")}>{children}</span>;
-}
-
-function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-[#edf1f5] py-1 text-[12px] last:border-0">
-      <span className="text-[#6b7785]">{k}</span>
-      <span className={cn("text-right tabular-nums", strong ? "text-[14px] font-bold text-[#0b1f33]" : "text-[#26303b]")}>{v}</span>
-    </div>
-  );
-}
-
-function FloatPanel({ title, icon, onClose, children, className, pos = "left-3 top-3", extra }: { title: string; icon: CadIconName; onClose: () => void; children: React.ReactNode; className?: string; pos?: string; extra?: React.ReactNode }) {
-  return (
-    <div className={cn("absolute z-20 w-[270px] cad-pop rounded-xl border border-[#cfd6de] bg-white/95 backdrop-blur", pos, className)}>
-      <div className="flex items-center gap-2 border-b border-[#e3e8ee] px-3 py-1.5">
-        <CadIcon name={icon} tone="tool" className="h-4 w-4" />
-        <p className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{title}</p>
-        {extra}
-        <button type="button" onClick={onClose} className="grid h-6 w-6 shrink-0 place-items-center rounded text-[#6b7785] hover:bg-[#e3e9f0] hover:text-[#26303b]" aria-label={tr("Zavřít")}>
-          <CadIcon name="x" className="h-3.5 w-3.5" />
-        </button>
-      </div>
-      <div className="p-3">{children}</div>
-    </div>
-  );
-}
-
-function Modal({ title, icon, onClose, children }: { title: string; icon: CadIconName; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", esc, true);
-    return () => window.removeEventListener("keydown", esc, true);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-[70] grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#1b191a]/40 p-4 max-sm:p-2" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="cad-pop w-full min-w-0 max-w-lg rounded-xl border border-[#cfd6de] bg-white" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 rounded-t-xl border-b border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2">
-          <CadIcon name={icon} tone="tool" className="h-7 w-7 shrink-0" />
-          <p className="flex-1 text-[14px] font-semibold">{title}</p>
-          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded text-[#6b7785] hover:bg-[#e3e9f0] hover:text-[#26303b]" aria-label={tr("Zavřít")}>
-            <CadIcon name="x" className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="max-h-[70vh] overflow-y-auto p-4">{children}</div>
-      </div>
-    </div>
-  );
 }
 
 /** Zmenší snímek 3D okna (data URL) na náhled 160×120 (JPEG) pro seznam nedávných souborů. */

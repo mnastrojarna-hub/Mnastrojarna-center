@@ -354,7 +354,7 @@ registerFeatureForm("text", ({ f, set, b }) => (
       <Num label={tr("Výška písma")} value={f.height} min={0.5} bind={b("height")} onChange={(v) => set({ height: v })} />
       <Num label={tr("Hloubka")} value={f.depth} min={0.01} step={0.1} bind={b("depth")} onChange={(v) => set({ depth: v })} />
     </div>
-    <Seg label={tr("Způsob")} value={f.mode} options={[{ v: "cut", l: tr("Gravírovat") }, { v: "add", l: tr("Vystoupit") }]} onChange={(v) => set({ mode: v })} />
+    <Seg label={tr("Způsob")} value={f.mode} options={[{ v: "cut", icon: "op-cut", l: tr("Gravírovat") }, { v: "add", icon: "op-add", l: tr("Vystoupit") }]} onChange={(v) => set({ mode: v })} />
     <PlaneDefField label={tr("Rovina textu")} value={f.planeDef} allowNone noneLabel={f.plane.kind === "base" ? tr("Základní rovina + odsazení (níže)") : tr("Pevná rovina ({0})", planeLabel(f.plane))} onChange={(planeDef) => set({ planeDef })} />
     {!f.planeDef && f.plane.kind === "base" && (
       <div className="grid grid-cols-[1fr_96px] items-end gap-2">

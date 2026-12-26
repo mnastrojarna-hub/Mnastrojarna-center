@@ -267,7 +267,7 @@ export function UnderlayPanel(p: {
   const on = "border-[#2563eb] bg-[#dbeafe] text-[#1d4ed8]";
   const scale = u ? pdfScaleLabel(u, (v) => num(v, 3)) : null;
   return (
-    <div data-sketch-underlay className="absolute right-3 top-3 z-20 w-[290px] rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
+    <div data-sketch-underlay className="cad-okno-telo cad-male absolute right-3 top-3 z-20 w-[290px] rounded-md border border-[#cfd6de] bg-white/95 p-3 text-[12px] shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
       <p className="mb-1.5 flex items-center gap-1.5 font-semibold">
         <CadIcon name="layers" tone="file" className="h-4 w-4" />
         {tr("Podklad skici")}

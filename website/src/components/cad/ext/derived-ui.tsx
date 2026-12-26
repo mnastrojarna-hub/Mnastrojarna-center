@@ -40,7 +40,7 @@ function DerivedForm({ f, doc, onChange }: ExtFormProps) {
           const g = r.doc.features[0];
           if (r.refreshed.length && g.type === "ext") onChange(g.data);
         }}
-        className="w-full rounded bg-[#2563eb] py-2 text-[12.5px] font-semibold text-white hover:bg-[#1d4ed8] disabled:bg-[#cfd6de] disabled:text-[#5b6776]"
+        className="cad-okno-storno w-full disabled:opacity-40"
       >
         {tr("Obnovit ze sestavy")}
       </button>
