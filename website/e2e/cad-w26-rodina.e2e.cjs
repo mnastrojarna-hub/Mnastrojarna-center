@@ -12,6 +12,7 @@
 //  10 vypnutá automatika; příkaz „rodina aktualizovat“
 //  11 změna dílu se nabídne sestavě a převezme
 //  12 klávesy pro kartu, člena a úroveň výš; zavření s jedním dotazem
+//  13 STEP změněný jiným programem se nabídne jako nový tvar, název a výkres zůstanou
 // Spuštění: E2E_BASE=http://127.0.0.1:3261 website/scripts/zkouska.sh node e2e/cad-w26-rodina.e2e.cjs <složka> [pc|telefon]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -195,6 +196,28 @@ async function suite(b, name, opts) {
   await p.waitForTimeout(3500);
   ok(await p.evaluate(() => window.mncad.getDocument().components.some((c) => c.source.doc && c.source.doc.features.length > 4)), N('11 sestava převzala změněný díl'));
   ok(!(await p.locator('[data-family-take]').count()), N('11 po převzetí nabídka zmizela'));
+
+  // 13 – STEP změněný jiným programem = nový tvar dílu (tady tvar jiného dílu zapsaný přes jeho soubor)
+  if (!tap) {
+    await run(p, 'záložka "Kolík"\nvýkres A4');
+    await run(p, 'rodina přejít model');
+    const f0 = await p.evaluate(() => Object.keys(window.__files));
+    await hit('[data-member="step"]');
+    ok(await member(p, 'step', 'current', 60000), N('13 STEP druhého dílu vytvořen'));
+    const own = await p.evaluate((o) => Object.keys(window.__files).find((k) => !o.includes(k)), f0);
+    await run(p, 'záložka "Pouzdro"');
+    const f1 = await p.evaluate(() => Object.keys(window.__files));
+    await hit('[data-member="step"]');
+    await member(p, 'step', 'current', 60000);
+    const other = await p.evaluate((o) => Object.keys(window.__files).find((k) => !o.includes(k)), f1);
+    await run(p, 'záložka "Kolík"');
+    await p.evaluate(async ([a, c]) => { window.__touch(a, await window.__files[c].data.text()); window.dispatchEvent(new Event('focus')); }, [own, other]);
+    await answer(/^Načíst nový tvar$/);
+    await answer(/^Načíst$/);
+    ok(await until(p, () => { const d = window.mncad.getDocument(); return d.name === 'Kolík' && d.features.length === 1 && d.features[0].type === 'import' && d.drawings?.length === 1; }), N('13 nový tvar načtený, název a výkres dílu zůstaly'), await p.evaluate(() => { const d = window.mncad.getDocument(); return [d.name, d.features.map((x) => x.type), d.drawings?.length]; }));
+    ok(await member(p, 'step', 'current', 30000), N('13 soubor po načtení odpovídá modelu'), await state(p));
+    ok(/25/.test((await run(p, 'stav')).match(/Rozměry:.*/)?.[0] || ''), N('13 rozměry jsou z načteného souboru'));
+  }
 
   // 12
   if (!tap) {

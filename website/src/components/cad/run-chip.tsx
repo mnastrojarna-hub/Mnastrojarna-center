@@ -150,6 +150,12 @@ export function ExportList() {
   );
 }
 
+/** kolik exportů tahle relace má (bez nich a bez výstupů dokumentu se „Přehled“ nekreslí) */
+export function useExportCount(): number {
+  useRuns();
+  return appRuns.list("export").length;
+}
+
 /** exporty této relace v panelu „Přehled“ (R26: místo plovoucího štítku vpravo dole) */
 export function ExportHistory() {
   useRuns();

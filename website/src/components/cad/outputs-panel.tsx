@@ -6,6 +6,7 @@
  * vydání listů, záznamy exportů a tlačítko „Přepočítat vše“ = text `přepočítat vše` přes engine (stejný běh jako konzole a CLI).
  * Bez zastaralých položek je odznak neutrální („Výstupy · model r·…“) – nikdy zelený.
  */
+import { useExportCount } from "./run-chip";
 import { fixAdvice } from "@/cad/w26menu/gui-advice-job"; // vlna 26 (AU26-07)
 import { useEffect, useMemo, useState } from "react";
 import { exportLine, exportState, fmtDate, fmtTime, modelId, sheetIssueLine, staleOutputs } from "@/cad/doc-outputs";
@@ -43,10 +44,11 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, jobs }: Props
   }, []);
   const [last, setLast] = useState<string | null>(null);
   const exps = doc.outputs ?? [];
+  const jobCount = useExportCount();
   const sheets = (doc.drawings ?? []).filter((s) => s.issued);
   // soubory a listy ukazuje pruh sám; číslo tady je jen to, co v pruhu vidět není (uložené analýzy; změněné díly má tlačítko „Převzít změny“)
   const other = items.filter((x) => x.kind === "analysis").length;
-  if (doc.kind === "draft" || (!items.length && !exps.length && !sheets.length && !open)) return null;
+  if (doc.kind === "draft" || (!items.length && !exps.length && !sheets.length && !jobCount && !open)) return null;
   const recompute = async () => {
     setBusy(true);
     try {

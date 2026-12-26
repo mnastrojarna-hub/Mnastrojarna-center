@@ -51,8 +51,7 @@ const ROTOR = 'MN-QA-05 ROTOR GUI';
   await banner.waitFor({ timeout: 10000 });
   await p.waitForTimeout(2500);
   ok(await banner.isVisible(), 'b) Upravit díl: pruh Zpět do sestavy');
-  await p.getByText('Výkres', { exact: true }).first().click().catch(() => {});
-  await p.getByText('Nový výkres', { exact: true }).first().click();
+  await p.locator('[data-member="drawing"]').first().click(); // R26: klik na člena, který není, ho založí
   await p.waitForTimeout(3000);
   await p.screenshot({ path: S + 'b-vykres.png' });
   // R26: výkres nemá vlastní kartu – je to člen pruhu; zpět na model klikem na Model
