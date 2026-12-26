@@ -425,12 +425,12 @@ lišta a sestava na větvi `claude/w27-lista`.
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| TV27-01 | **[26. 12.: hotovo, sloučeno, nasazuje se]** **Primitiva s N hranami:** N-boký hranol (rozměr přes plochy / přes rohy / strana), N-boký jehlan i komolý, případně klín a prstenec (torus). Šestihran jako výchozí (hlava šroubu). | Tvar vznikne na jeden klik z Primitiv, N jde změnit; textem, STEP i výkres v pořádku. | P1 |
-| TV27-02 | **[26. 12.: hotovo, sloučeno, nasazuje se]** **Vložit další díl do otevřeného dílu jako těleso** (z otevřené karty, ze souboru, z knihovny), bez zakládání sestavy. | Dva díly v jednom souboru na pár kliknutí. | P1 |
-| TV27-03 | **[26. 12.: hotovo, sloučeno, nasazuje se]** **Umístit těleso k tělesu jako vazbou:** plocha na plochu, osa do osy, odsazení, otočení, tažením i číslem. | Čep sedne do díry dvěma kliknutími; po změně rozměru sedí dál. | P1 |
-| TV27-04 | **[26. 12.: hotovo, sloučeno, nasazuje se]** **Sloučit / odečíst / průnik** s živým náhledem, jasným označením „co zůstane“ a „čím“, volba ponechat nástroj, vůle. | Člověk bez návodu odečte jeden díl od druhého. | P1 |
-| TV27-05 | **[26. 12.: hotovo, sloučeno, nasazuje se]** **Pole, zrcadlení, kopie, přesun, otočení, měřítko hotových těles i prvků** s táhly a počtem přímo v modelu, náhled před potvrzením, vynechání kusu klikem. | Klik na objekt → nabídka toho, co s ním jde dělat; vše i na telefonu. | P1 |
-| TV27-06 | **[26. 12.: hotovo, sloučeno, nasazuje se]** **Viditelnost:** vlastní skupina nebo karta pro práci s tělesy a seznam těles, aby se funkce daly najít. | Porovnání se ZW3D: tabulka funkcí, chybějící doplněné nebo v plánu. | P1 |
+| TV27-01 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** **Primitiva s N hranami:** N-boký hranol (rozměr přes plochy / přes rohy / strana), N-boký jehlan i komolý, případně klín a prstenec (torus). Šestihran jako výchozí (hlava šroubu). | Tvar vznikne na jeden klik z Primitiv, N jde změnit; textem, STEP i výkres v pořádku. | P1 |
+| TV27-02 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** **Vložit další díl do otevřeného dílu jako těleso** (z otevřené karty, ze souboru, z knihovny), bez zakládání sestavy. | Dva díly v jednom souboru na pár kliknutí. | P1 |
+| TV27-03 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** **Umístit těleso k tělesu jako vazbou:** plocha na plochu, osa do osy, odsazení, otočení, tažením i číslem. | Čep sedne do díry dvěma kliknutími; po změně rozměru sedí dál. | P1 |
+| TV27-04 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** **Sloučit / odečíst / průnik** s živým náhledem, jasným označením „co zůstane“ a „čím“, volba ponechat nástroj, vůle. | Člověk bez návodu odečte jeden díl od druhého. | P1 |
+| TV27-05 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** **Pole, zrcadlení, kopie, přesun, otočení, měřítko hotových těles i prvků** s táhly a počtem přímo v modelu, náhled před potvrzením, vynechání kusu klikem. | Klik na objekt → nabídka toho, co s ním jde dělat; vše i na telefonu. | P1 |
+| TV27-06 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** **Viditelnost:** vlastní skupina nebo karta pro práci s tělesy a seznam těles, aby se funkce daly najít. | Porovnání se ZW3D: tabulka funkcí, chybějící doplněné nebo v plánu. | P1 |
 | LI27-01 | **[26. 12.: ✅ nasazeno (0.1.0-3df1ba95), živě ověřeno PC i telefon]** **Lišta:** ikony stejně velké nebo větší, výrazně menší prázdné mezery, aby se na počítači nemuselo posouvat. | Karty Tvorba a Sestava se na běžné šířce vejdou, nebo je skryté minimum. | P1 |
 | LI27-02 | **[26. 12.: ✅ nasazeno (0.1.0-3df1ba95), živě ověřeno PC i telefon]** **Nová sestava tam, kde ji člověk hledá:** nabídka Soubor, tlačítko „+“ u karet, horní lišta. | Všude vedle nového dílu a 2D výkresu. | P1 |
 | LI27-03 | **[26. 12.: ✅ nasazeno (0.1.0-3df1ba95), živě ověřeno PC i telefon]** **„Vložit do sestavy“ z dílu:** jasné tlačítko v pásu, v nabídce Soubor a u karty dílu; nabídne novou sestavu nebo otevřenou. | Hotová kostka je v sestavě dvěma kliknutími, i na telefonu. | P1 |
@@ -511,7 +511,7 @@ Zdroj: zkouška agenta GPT ve verzi 0.1.0-6d361579 (sestava 19 podsestav, 48 vlo
 | MG27-06 | Výkresy počítané mimo program, bez vazby na model | Souvisí s VM27: na sestavě vyzkoušet `výkres auto` a listy podsestav; rada agentovi při ručním 2D kreslení, že existuje model |
 | MG27-07 | Počty dílů (48 / 262 / 221 / 1 895) bez vysvětlení, co se počítá | U každého součtu uvést jednotku: vložení, různé díly, výskyty, tělesa |
 | MG27-08 | Agent nemá výsledek ve webovém MNCADu | Po dokončení nabídnout uložení k odkazu a QR; k ověření otevření výsledku na webu (PC i telefon) |
-| MG27-09 | **[26. 12.: hotovo, sloučeno, nasazuje se]** Hlášení ze Supabase 26. 12.: `prvek box` z okna nezměnil těleso | Nový kvádr se nabídne ve stejné poloze jako první, takže se nic nestane. Předat k 3D tvarům: rozumná výchozí poloha nebo jasné vysvětlení před OK |
+| MG27-09 | **[26. 12.: ✅ nasazeno (0.1.0-bc80546a), živě ověřeno PC i telefon]** Hlášení ze Supabase 26. 12.: `prvek box` z okna nezměnil těleso | Nový kvádr se nabídne ve stejné poloze jako první, takže se nic nestane. Předat k 3D tvarům: rozumná výchozí poloha nebo jasné vysvětlení před OK |
 
 ### 6.12f Verze do počítače bez internetu (požadavek majitele 26. 12. 2026, ODLOŽENO)
 
