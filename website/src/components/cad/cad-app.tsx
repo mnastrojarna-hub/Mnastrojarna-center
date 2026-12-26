@@ -225,6 +225,7 @@ import { rebaseDoc } from "@/cad/live/workspace";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
 import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
+import { componentFor, newDocMenu, toAssemblyMenu } from "./w27lista/to-assembly";
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
@@ -3729,9 +3730,26 @@ export function CadApp() {
   }, [liveStart]);
   const newAssembly = (withCurrent = false) => {
     const a = emptyAssembly(withCurrent ? tr("Sestava – {0}", doc.name) : tr("Nová sestava"));
-    if (withCurrent && !isAsm && doc.features.length) a.components = [partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" })];
+    if (withCurrent && !isAsm && doc.features.length) a.components = [componentFor(doc, null)];
     openDocInTab(a);
   };
+  /** aktivní díl do sestavy v jiné kartě (null = nová) – sestava se rovnou otevře, vložený díl je krok Zpět (LI27-03) */
+  const putInAssembly = (asmTab: string | null) => {
+    flushPending("tab");
+    if (!asmTab) return newAssembly(true);
+    const d = histRef.current.present;
+    const beside = Math.round((vp.current?.bounds()?.radius ?? 50) * 2.4);
+    const list = snapshotTabs(docTabsRef.current);
+    const t = list.find((x) => x.id === asmTab);
+    if (!t || t.hist.present.kind !== "assembly") return;
+    const c = componentFor(d, t.hist.present, beside * (t.hist.present.components?.length ?? 0));
+    const next = { ...t.hist.present, components: [...(t.hist.present.components ?? []), c] };
+    dirty.current = true;
+    activateTab(asmTab, list.map((x) => (x.id === asmTab ? { ...x, hist: { past: [...x.hist.past.slice(-80), x.hist.present], present: next, future: [] } } : x)));
+    setAsmSel(c.id);
+    flash(tr("Díl „{0}“ je v sestavě „{1}“. Táhněte ho na místo, nebo ho spojte vazbou.", d.name, next.name));
+  };
+  const toAsmMenu = !isAsm && !asmStack.length && doc.kind !== "draft" && doc.features.length ? () => toAssemblyMenu(tabStrip, putInAssembly) : null;
   /** výchozí název nového dokumentu, který ještě žádná záložka nemá: „Nový díl“, „Nový díl 2“, „Nový díl 3“… */
   const freshName = (base: string) => {
     const taken = new Set([histRef.current.present.name, ...docTabsRef.current.map((t) => t.title)]);
@@ -4788,7 +4806,8 @@ export function CadApp() {
     asmOf: (n) => asmEnvRef.current().asmOf?.(n) ?? null,
     activate: (id) => activateTab(id),
     close: (id) => closeTab(id),
-    newDoc,
+    newMenu: () => newDocMenu({ part: newDoc, asm: () => newAssembly(false), draft: newDraft, open: () => fileInput.current?.click() }),
+    toAsm: toAsmMenu,
     newDrawing,
     openDrawing: openDrawingTab,
     leave: () => void backToAssembly(),
@@ -4852,6 +4871,7 @@ export function CadApp() {
           <div className="mx-1 h-5 w-px bg-white/15 max-sm:hidden" />
           <div className="hidden items-center gap-1 sm:flex">
             <QBtn icon="new" title={tr("Nový díl")} onClick={newDoc} />
+            <QBtn icon="asmNew" title={tr("Nová sestava")} onClick={() => newAssembly(false)} />
             <QBtn icon="open" title={tr("Otevřít / importovat (Ctrl+O)")} onClick={() => fileInput.current?.click()} />
             <QBtn icon="save" title={tr("Uložit projekt (Ctrl+S)")} onClick={() => void saveProject()} />
             <div className="mx-1 h-5 w-px bg-white/15" />
@@ -4990,8 +5010,10 @@ export function CadApp() {
                   className="z-50 w-[300px]"
                   entries={[
                     { id: "new", label: tr("Nový díl"), icon: "new", tone: "file", onClick: newDoc },
+                    { id: "na", label: tr("Nová sestava"), icon: "asmNew", tone: "create", hint: tr("prázdná sestava: vložte do ní díly a spojte je vazbami"), onClick: () => newAssembly(false) },
                     { id: "new2d", label: tr("Nový 2D výkres"), icon: "new2d", tone: "file", hint: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, DXF / DWG"), onClick: newDraft },
                     { id: "open", label: tr("Otevřít / importovat…"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: () => fileInput.current?.click() },
+                    ...(toAsmMenu ? [{ divider: true as const, label: tr("Vložit do sestavy") }, ...toAsmMenu().filter((e) => !("divider" in e)), { divider: true as const }] : []),
                     { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: () => void saveProject() },
                     { id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", tone: "file", onClick: () => void saveProjectAs() },
                     { id: "share", label: tr("Sdílet odkazem…"), icon: "share", tone: "file", disabled: !docHasContent(doc), hint: tr("WhatsApp, e-mail, Teams – příjemce otevře díl v prohlížeči, platnost např. 10 dní"), onClick: () => openShare() },
@@ -5005,8 +5027,6 @@ export function CadApp() {
                     { divider: true, label: tr("Výkres") },
                     { id: "drw", label: tr("Výkres PDF / DXF / DWG…"), icon: "drawingNew", tone: "file", disabled: !hasBody, onClick: openDrawingTab },
                     { divider: true, label: tr("Sestavy") },
-                    { id: "na", label: tr("Nová sestava"), icon: "asmNew", tone: "create", onClick: () => newAssembly(false) },
-                    { id: "nc", label: tr("Sestava z aktuálního dílu"), icon: "asmFromPart", tone: "create", disabled: isAsm || !doc.features.length, onClick: () => newAssembly(true) },
                     { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },
                     { divider: true, label: tr("Ukázky") },
                     ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })),

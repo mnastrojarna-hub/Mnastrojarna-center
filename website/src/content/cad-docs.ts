@@ -524,7 +524,7 @@ export const CAD_DOCS: DocSection[] = [
     blocks: [
       { t: "img", src: `${IMG}/sestava-ram-formy.webp`, alt: "Sestava rámu vstřikovací formy s deskami, vodicími sloupky a pouzdry", caption: "Rám vstřikovací formy vytvořený průvodcem – desky, vodicí sloupky a pouzdra, vyhazovací paket." },
       { t: "ul", items: [
-        "**Nová sestava** nebo **Sestava z aktuálního dílu** (Soubor / pás Sestava). Komponenty: **Vložit díl / model** (soubor .mncad, STEP, STL…), **Normálie** z knihovny, kopie dílů; podsestavy lze vytvořit z vybraných komponent (`Ctrl+klik`), rozpustit nebo otevřít.",
+        "**Nová sestava** je v horní liště, v nabídce Soubor a pod tlačítkem + u karet. Hotový díl dostanete do sestavy tlačítkem **Vložit do sestavy** (řádek pod kartami, na telefonu Do sestavy): bez otevřené sestavy rovnou vznikne nová, jinak si vyberete, do které. Změníte-li potom díl v jeho kartě, sestava nabídne změnu převzít. Komponenty: **Vložit díl / model** (soubor .mncad, STEP, STL…), **Normálie** z knihovny, kopie dílů; podsestavy lze vytvořit z vybraných komponent (`Ctrl+klik`), rozpustit nebo otevřít.",
         "**Strom** vlevo: skrýt / zobrazit, barva, přejmenovat, zafixovat, duplikovat, zrcadlit, kruhové / lineární pole komponent, upravit díl v kontextu.",
         "**Přesun:** gizmo (`G`) se šipkami pro posun a oblouky pro otočení; přesné hodnoty ve formuláři komponenty.",
         "**Vazby:** Kontakt (shodné plochy), Zarovnat (rovnoběžně v rovině), Vystředit / Soustředně (válce), Vzdálenost, Úhel, Rovnoběžně, Pevně. Vazby jsou trvalé – při změně polohy se přepočítají; stav ukazuje strom. Šroub z knihovny vložený klikem do díry dostane vazby automaticky.",
