@@ -251,6 +251,17 @@ describe("RZ27-03, 05 koule a váza", () => {
     expect(dev[1]).toBeCloseTo(150 * (1 - Math.cos(Math.PI / 24)), 1);
     expect(dev[1] / dev[2]).toBeGreaterThan(3.7);
   });
+  it("polokoule: otvor = průměr; přístřih √2·d, pásy bez zbytkového úzkého pásku", () => {
+    const h = D("koule", { d: 300, method: "spin", c2: 300, t: 0.05 });
+    const R = 150; // zadané rozměry jsou ve zkoušce na střed tloušťky
+    expect(Math.max(h.parts[0].w, h.parts[0].h)).toBeCloseTo(2 * Math.SQRT2 * R, 1);
+    expect(() => D("koule", { d: 300, c2: 301 })).toThrow(/větší než průměr/);
+    expect(() => D("koule", { d: 300, c1: 300, c2: 300 })).toThrow(/nezbylo/);
+    const v = D("vaza", { points: "0 120; 80 200; 180 140; 240 90; 280 130", curve: "smooth", method: "band", n: 8 });
+    expect(v.parts.length).toBe(8);
+    const w = v.parts.map((p) => Math.hypot(...p.piece.strip[0].a.map((x, k) => x - p.piece.strip[0].b[k])));
+    expect(Math.min(...w)).toBeGreaterThan(8);
+  });
   it("počet dílků podle povolené odchylky: navržený počet stačí, o jeden méně ne", () => {
     for (const method of ["gore", "band"]) {
       const dv = D("koule", { d: 300, method, n: 0, tol: 1 });
@@ -362,7 +373,7 @@ describe("nesmyslný vstup = srozumitelná česká chyba", () => {
     ["odbocka", { l: 140 }, /nevejde/],
     ["odbocka", { parts: 6 }, /rozřízl otvor/],
     ["kalhoty", { a: 100 }, /překrývají/],
-    ["koule", { c1: 300 }, /Otvor/],
+    ["koule", { c1: 301 }, /Otvor/],
     ["koule", { n: 2 }, /aspoň 3/],
     ["koule", { n: 0, tol: 0.01, d: 5000 }, /víc než 200/],
     ["vaza", { points: "0 100" }, /aspoň dva řádky/],

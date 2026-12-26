@@ -15,8 +15,7 @@
 ✓ 2D výkres „{0}“ v nové záložce (rozvin s kótami, 1:1)	✓ 2D-Zeichnung „{0}“ in neuem Tab (Abwicklung mit Maßen, 1:1)
 ✓ rozvin {0}: {1} – {2}	✓ Abwicklung {0}: {1} – {2}
 0 = navrhne program podle povolené odchylky	0 = das Programm schlägt nach der erlaubten Abweichung vor
-0 = rozvinout přímo plochu modelu	0 = direkt die Fläche des Modells abwickeln
-0,5 = střed tloušťky; ostrý ohyb 0,3–0,45	0,5 = Dickenmitte; scharfe Biegung 0,3–0,45
+neutrální osa: 0,5 = střed tloušťky, ostrý ohyb 0,3–0,45	neutrale Faser: 0,5 = Dickenmitte, scharfe Biegung 0,3–0,45
 Ani dělení po obvodu nestačí – zvolte větší tabuli nebo tvar rozdělte na výšku.	Teilen am Umfang genügt nicht – größere Tafel wählen oder die Form in der Höhe teilen.
 anuloid	Torus
 Celé	Ganz
@@ -40,7 +39,6 @@ Hrdlo	Hals
 Hrdlo trychtýře musí být užší než velký průměr.	Der Trichterhals muss schmaler sein als der große Durchmesser.
 ℹ v dílu je víc tvarů, beru poslední „{0}“ (další: {1})	ℹ im Teil sind mehrere Formen, verwende die letzte „{0}“ (weitere: {1})
 K faktor	K-Faktor
-K faktor (neutrální osa)	K-Faktor (neutrale Achse)
 Kalhotový kus	Hosenstück
 Kde má být šev	Lage der Naht
 klikněte na plochu modelu a dostanete její rozvin, i ze souboru STEP	Fläche des Modells anklicken und ihre Abwicklung erhalten, auch aus einer STEP-Datei
@@ -79,7 +77,6 @@ Odbočka přečnívá přes hlavní trubku: průměr odbočky a dvojnásobek pos
 Odbočka trubky	Rohrabzweig
 ohyby – délka čáry (úhel)	Biegungen – Linienlänge (Winkel)
 Otvor dole	Öffnung unten
-Otvor musí být menší než průměr koule.	Die Öffnung muss kleiner als der Kugeldurchmesser sein.
 Otvor nahoře	Öffnung oben
 Otvor pro odbočku se do hlavní trubky nevejde – délka hlavní trubky musí být víc než {0} mm.	Die Öffnung für den Abzweig passt nicht ins Hauptrohr – es muss länger als {0} mm sein.
 otvorů {0}	{0} Öffnungen
@@ -259,3 +256,7 @@ Zvětšit	Vergrößern
 Zvolte větší tabuli nebo plochu rozdělte.	Größere Tafel wählen oder die Fläche teilen.
 Zvolte větší tabuli nebo svislé dílky.	Größere Tafel oder senkrechte Segmente wählen.
 Zvolte víc pásů nebo větší tabuli.	Mehr Ringe oder eine größere Tafel wählen.
+Otvor nesmí být větší než průměr koule (stejně velký = polokoule).	Die Öffnung darf nicht größer als der Kugeldurchmesser sein (gleich groß = Halbkugel).
+Oba otvory jsou stejné jako průměr koule – z koule by nic nezbylo.	Beide Öffnungen sind gleich dem Kugeldurchmesser – von der Kugel bliebe nichts übrig.
+otvor stejný jako průměr = polokoule	Öffnung gleich dem Durchmesser = Halbkugel
+tloušťka {0} = rozvinout přímo plochu modelu	Dicke {0} = die Modellfläche selbst abwickeln

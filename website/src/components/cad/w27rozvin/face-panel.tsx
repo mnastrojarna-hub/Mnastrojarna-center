@@ -148,9 +148,10 @@ export function FacePatternPanel({ doc, faces: picked, onSelect, onClose }: { do
           </>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <Num label={tr("Tloušťka plechu")} value={t} min={0} hint={tr("0 = rozvinout přímo plochu modelu")} onChange={setT} />
+          <Num label={tr("Tloušťka plechu")} value={t} min={0} onChange={setT} />
           {t > 0 && <Num label={tr("K faktor")} value={k} min={0} suffix="" check={(v) => (v > 1 ? tr("Zadejte {0} až {1}", 0, 1) : null)} onChange={setK} />}
         </div>
+        <p className="text-[11px] text-[#5b6776]">{tr("tloušťka {0} = rozvinout přímo plochu modelu", 0)}</p>
       </div>
       {open && u && (
         <BigWindow title={tr("Rozvin: {0}", `${doc.name} ${faces.map((f) => `F${f + 1}`).join(", ")}`)} onClose={() => setOpen(false)} footer={<Outputs command={cmd} />}>

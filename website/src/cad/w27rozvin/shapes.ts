@@ -189,7 +189,8 @@ export function pchip(x: number[], y: number[]): (u: number) => number {
 export function roundProfile(c: Clean): { pts: Vec2[]; smooth: boolean; r?: number } {
   if (c.shape === "koule") {
     const R = c.p.d / 2;
-    for (const k of ["c1", "c2"]) if (c.p[k] >= c.p.d) err(tr("Otvor musí být menší než průměr koule."));
+    for (const k of ["c1", "c2"]) if (c.p[k] > c.p.d) err(tr("Otvor nesmí být větší než průměr koule (stejně velký = polokoule)."));
+    if (c.p.c1 >= c.p.d && c.p.c2 >= c.p.d) err(tr("Oba otvory jsou stejné jako průměr koule – z koule by nic nezbylo."));
     const f0 = -Math.acos(c.p.c1 / 2 / R);
     const f1 = Math.acos(c.p.c2 / 2 / R);
     const z0 = R * Math.sin(f0);
@@ -302,6 +303,56 @@ function splitBands(p: Vec2[], tol: number): number[] {
   }
   return idx;
 }
+/**
+ * Pásy hladkého profilu dynamickým programováním: pro daný počet (nebo nejmenší počet pro odchylku `tol`) nejmenší možná
+ * největší odchylka a při ní co nejvyrovnanější délky – jinak by hladové dělení nechalo na konci neprakticky úzký pás.
+ */
+function bestBands(p: Vec2[], n: number, tol: number): number[] | null {
+  const max = n || 40;
+  if (max > 40) return null;
+  const st = Math.max(1, Math.ceil((p.length - 1) / 192));
+  const at = Array.from({ length: Math.floor((p.length - 1) / st) + 1 }, (_, i) => i * st);
+  if (at[at.length - 1] !== p.length - 1) at.push(p.length - 1);
+  const N = at.length;
+  const len = [0];
+  for (let i = 1; i < N; i++) len.push(len[i - 1] + d2(p[at[i]], p[at[i - 1]]));
+  const dev = Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => {
+    if (j <= i + 1 && st === 1) return 0;
+    let m = 0;
+    const s = Math.max(1, Math.floor((at[j] - at[i]) / 48));
+    for (let k = at[i] + s; k < at[j]; k += s) m = Math.max(m, segDist(p[k], p[at[i]], p[at[j]]));
+    return m;
+  }));
+  // nejmenší dosažitelná největší odchylka po k pásech
+  const W = [at.map((_, j) => (j ? Infinity : 0))];
+  let k = 0;
+  while (k < max && (n || W[k][N - 1] > tol)) {
+    const prev = W[k++];
+    W.push(at.map((_, j) => {
+      let b = Infinity;
+      for (let i = k - 1; i < j; i++) b = Math.min(b, Math.max(prev[i], dev[i][j]));
+      return b;
+    }));
+  }
+  const top = n ? W[k][N - 1] : tol;
+  if (!(W[k][N - 1] <= top)) return null;
+  let sum = at.map((_, j) => (j ? Infinity : 0));
+  const from: number[][] = [];
+  for (let q = 0; q < k; q++) {
+    const next = at.map(() => Infinity);
+    const f = at.map(() => 0);
+    for (let j = q + 1; j < N; j++) for (let i = q; i < j; i++) {
+      if (dev[i][j] > top + 1e-12) continue;
+      const s = sum[i] + (len[j] - len[i]) ** 2;
+      if (s < next[j]) (next[j] = s), (f[j] = i);
+    }
+    sum = next;
+    from.push(f);
+  }
+  const out = [N - 1];
+  for (let q = k - 1; q >= 0; q--) out.unshift(from[q][out[0]]);
+  return out.map((i) => at[i]);
+}
 /** pásy hladkého profilu pro daný počet, se stejně velkou odchylkou */
 function nBands(p: Vec2[], n: number): number[] {
   let lo = 0;
@@ -351,9 +402,10 @@ function round(c: Clean): Built {
     let idx: number[];
     if (c.p.n) {
       if (c.p.n < 2) err(tr("Pásy musí být aspoň 2."));
-      idx = nBands(prof, c.p.n);
+      idx = bestBands(prof, c.p.n, 0) ?? nBands(prof, c.p.n);
     } else {
-      idx = splitBands(prof, c.p.tol);
+      // dělení počítá odchylku ve vzorcích; výsledek se ověří na celém profilu a při překročení se zpřísní
+      idx = [1, 0.995, 0.98].map((q) => bestBands(prof, 0, c.p.tol * q)).find((q) => q && bandDev(prof, q) <= c.p.tol) ?? splitBands(prof, c.p.tol);
       if (idx.length > 201) err(tr("Na odchylku {0} mm by bylo potřeba víc než 200 dílků – povolte větší odchylku.", fmt(c.p.tol, 3)));
       notes.push(tr("Počet dílků {0} navrhl program podle povolené odchylky {1} mm.", idx.length - 1, fmt(c.p.tol, 3)));
     }

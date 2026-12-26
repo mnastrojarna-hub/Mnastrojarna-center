@@ -12,13 +12,13 @@ type Sheet = {
   inst: number[];
   strip: Ruling[];
   flat: FlatRuling[];
-  lines: { q: number; ta: number; tb: number; n: number }[];
+  lines: { q: number; ta: number; tb: number; n: number; /** číslo patří ke konci b (tam jsou čáry dál od sebe) */ far: boolean }[];
   holes: OnQuad[][];
   seam: { start: boolean; end: boolean; a: boolean; b: boolean };
   disc?: { target: Vec2[]; R: number };
 };
 export type Scene = { sheets: Sheet[]; parts: string[] };
-export type Quad = { part: number; copy: number; p: [Vec3, Vec3, Vec3, Vec3]; /** normála ven */ n: Vec3; holes: Vec3[][]; lines: { a: Vec3; b: Vec3; n: number }[]; edges: { a: Vec3; b: Vec3; seam: boolean }[] };
+export type Quad = { part: number; copy: number; p: [Vec3, Vec3, Vec3, Vec3]; /** normála ven */ n: Vec3; holes: Vec3[][]; lines: { a: Vec3; b: Vec3; n: number; far: boolean }[]; edges: { a: Vec3; b: Vec3; seam: boolean }[] };
 
 const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => v3.add(a, v3.mul(v3.sub(b, a), t));
 const project = (p: Vec2, a: Vec2, b: Vec2) => {
@@ -53,7 +53,8 @@ export function sceneOf(dv: Development, step = (2 * Math.PI) / 72): Scene {
     const keep = thinStrip(pc.strip, step);
     const strip = keep.map((i) => pc.strip[i]);
     const flat = keep.map((i) => pc.flat[i]);
-    const lines = fp.lines.flatMap((l) => {
+    const near = (i: number, s: "a" | "b") => Math.min(...[i - 1, i + 1].filter((j) => fp.lines[j]).map((j) => d2(fp.lines[j][s], fp.lines[i][s])), 1e9);
+    const lines = fp.lines.flatMap((l, li) => {
       let b: { q: number; ta: number; tb: number; e: number } | null = null;
       for (let i = 0; i + 1 < flat.length; i++) {
         const A = project(l.a, flat[i].a, flat[i + 1].a);
@@ -61,7 +62,7 @@ export function sceneOf(dv: Development, step = (2 * Math.PI) / 72): Scene {
         const c = { q: i, ta: A.deg ? B.t : A.t, tb: B.deg ? A.t : B.t, e: A.e + B.e };
         if (!b || c.e < b.e - 1e-9) b = c;
       }
-      return b ? [{ q: b.q, ta: b.ta, tb: b.tb, n: l.n }] : [];
+      return b ? [{ q: b.q, ta: b.ta, tb: b.tb, n: l.n, far: near(li, "b") > 1.3 * near(li, "a") }] : [];
     });
     return { part, inst: pc.inst.length ? pc.inst : [0], strip, flat, lines, holes: pc.holes.map((h) => h.p2.filter((_, i) => i % Math.max(1, Math.floor(h.p2.length / 72)) === 0).map((p) => locate(p, flat))), seam: { start: pc.sides.start === "seam", end: pc.sides.end === "seam", a: pc.sides.a === "seam", b: pc.sides.b === "seam" } };
   });
@@ -110,7 +111,7 @@ export function poseScene(sc: Scene, f: number, only?: number): Quad[] {
         out.push({
           part: s.part, copy, p: [a, b, b2, a2], n: v3.len(x) > 1e-12 ? v3.unit(x) : [0, 0, 1],
           holes: holes.filter((_, h) => i >= hq[h][0] && i <= hq[h][1]).map((h) => h.map(R)),
-          lines: s.lines.filter((l) => l.q === i).map((l) => ({ a: lerp(a, a2, l.ta), b: lerp(b, b2, l.tb), n: l.n })),
+          lines: s.lines.filter((l) => l.q === i).map((l) => ({ a: lerp(a, a2, l.ta), b: lerp(b, b2, l.tb), n: l.n, far: l.far })),
           edges: E.filter((e) => v3.dist(e.a, e.b) > 1e-6),
         });
       }

@@ -5637,7 +5637,7 @@ export function CadApp() {
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}
-        {hud && !active && !sketch && !ctx && !measure && !refPick && (
+        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && (
           <HudBar
             x={hud.x}
             y={hud.y}

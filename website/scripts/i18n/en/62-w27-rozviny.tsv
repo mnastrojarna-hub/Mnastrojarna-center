@@ -15,8 +15,7 @@
 ✓ 2D výkres „{0}“ v nové záložce (rozvin s kótami, 1:1)	✓ 2D drawing “{0}” in a new tab (dimensioned pattern, 1:1)
 ✓ rozvin {0}: {1} – {2}	✓ pattern {0}: {1} – {2}
 0 = navrhne program podle povolené odchylky	0 = the program proposes it from the allowed deviation
-0 = rozvinout přímo plochu modelu	0 = unroll the model face itself
-0,5 = střed tloušťky; ostrý ohyb 0,3–0,45	0.5 = mid-thickness; sharp bend 0.3–0.45
+neutrální osa: 0,5 = střed tloušťky, ostrý ohyb 0,3–0,45	neutral axis: 0.5 = mid-thickness, sharp bend 0.3–0.45
 Ani dělení po obvodu nestačí – zvolte větší tabuli nebo tvar rozdělte na výšku.	Splitting around the girth is not enough – choose a larger sheet or divide the shape by height.
 anuloid	torus
 Celé	Fit
@@ -40,7 +39,6 @@ Hrdlo	Neck
 Hrdlo trychtýře musí být užší než velký průměr.	The funnel neck must be narrower than the large diameter.
 ℹ v dílu je víc tvarů, beru poslední „{0}“ (další: {1})	ℹ the part has several shapes, using the last one “{0}” (others: {1})
 K faktor	K factor
-K faktor (neutrální osa)	K factor (neutral axis)
 Kalhotový kus	Pants branch
 Kde má být šev	Where the seam goes
 klikněte na plochu modelu a dostanete její rozvin, i ze souboru STEP	click a model face and get its flat pattern, also from a STEP file
@@ -79,7 +77,6 @@ Odbočka přečnívá přes hlavní trubku: průměr odbočky a dvojnásobek pos
 Odbočka trubky	Pipe branch
 ohyby – délka čáry (úhel)	bends – line length (angle)
 Otvor dole	Opening at the bottom
-Otvor musí být menší než průměr koule.	The opening must be smaller than the sphere diameter.
 Otvor nahoře	Opening at the top
 Otvor pro odbočku se do hlavní trubky nevejde – délka hlavní trubky musí být víc než {0} mm.	The branch opening does not fit the main pipe – it must be longer than {0} mm.
 otvorů {0}	{0} openings
@@ -259,3 +256,7 @@ Zvětšit	Zoom in
 Zvolte větší tabuli nebo plochu rozdělte.	Choose a larger sheet or divide the face.
 Zvolte větší tabuli nebo svislé dílky.	Choose a larger sheet or vertical gores.
 Zvolte víc pásů nebo větší tabuli.	Choose more bands or a larger sheet.
+Otvor nesmí být větší než průměr koule (stejně velký = polokoule).	The opening must not be larger than the sphere diameter (same size = hemisphere).
+Oba otvory jsou stejné jako průměr koule – z koule by nic nezbylo.	Both openings equal the sphere diameter – nothing would be left of the sphere.
+otvor stejný jako průměr = polokoule	opening equal to the diameter = hemisphere
+tloušťka {0} = rozvinout přímo plochu modelu	thickness {0} = flatten the model face itself

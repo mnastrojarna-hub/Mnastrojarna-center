@@ -57,7 +57,7 @@ export function shapeParams(s: ShapeId): PDef[] {
     case "kalhoty":
       return [P("d1", tr("Průměr vstupu"), 300, 1, MAX), P("d2", tr("Průměr výstupů"), 180, 1, MAX), P("a", tr("Rozteč os výstupů"), 360, 1, MAX), h(tr("Výška"), 350)];
     case "koule":
-      return [P("d", tr("Průměr koule"), 300, 1, MAX), P("c1", tr("Otvor dole"), 0, 0, MAX), P("c2", tr("Otvor nahoře"), 0, 0, MAX)];
+      return [P("d", tr("Průměr koule"), 300, 1, MAX), P("c1", tr("Otvor dole"), 0, 0, MAX), P("c2", tr("Otvor nahoře"), 0, 0, MAX, "mm", { hint: tr("otvor stejný jako průměr = polokoule") })];
     case "vaza":
       return [];
   }
@@ -85,7 +85,7 @@ export function paramUsed(data: Record<string, unknown>, key: string): boolean {
 /** plech, šev a tabule – společné všem tvarům */
 export const commonParams = (): PDef[] => [
   P("t", tr("Tloušťka plechu"), 1, 0.05, 50),
-  P("k", tr("K faktor (neutrální osa)"), 0.5, 0, 1, "", { hint: tr("0,5 = střed tloušťky; ostrý ohyb 0,3–0,45") }),
+  P("k", tr("K faktor"), 0.5, 0, 1, "", { hint: tr("neutrální osa: 0,5 = střed tloušťky, ostrý ohyb 0,3–0,45") }),
   P("seamW", tr("Šířka přídavku na šev"), 10, 0, 500),
   P("seamAngle", tr("Poloha švu"), 0, -360, 360, "°"),
   P("parts", tr("Rozdělit po obvodu na kusů"), 1, 1, 24, "", { int: true }),

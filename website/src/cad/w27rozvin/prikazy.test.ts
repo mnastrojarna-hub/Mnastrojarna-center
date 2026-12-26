@@ -16,9 +16,9 @@ beforeAll(async () => {
   setLang("cs");
   host = await realHost();
 }, 120_000);
-const run = async (text: string) => {
+const run = async (text: string, files: Record<string, Uint8Array> = {}) => {
   const ws = new MemoryWorkspace();
-  const h = { ...host(), inputs: memoryFileSource({}) };
+  const h = { ...host(), inputs: memoryFileSource(files) };
   const r = finalizeReport(await runReport(ws, text, h), { full: true });
   return { r, ws, bad: r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => `${e.code} ${e.text}`), full: r.full ?? "", out: [...(h.files as MemoryFiles).files].map(([name, f]) => ({ ...f, name })) };
 };
@@ -76,6 +76,21 @@ describe("běh skriptu", () => {
     expect(cut[0].length).toBe(1);
     expect(cut[1].length).toBe(1);
     expect(x.full).toMatch(/2D výkres „.*rozvin“ v nové záložce/);
+  }, 120_000);
+  it("STEP tam a zpět: plášť kuželu ze souboru STEP se rozvine stejně jako původní tvar", async () => {
+    const a = await run('nový díl "Kužel"\nrozvin kužel d1=400 d2=200 h=300 t=1\nrozvin stav\nexport step');
+    expect(a.bad).toEqual([]);
+    const step = a.out.find((f) => /\.step$/i.test(f.name))!.data as Uint8Array;
+    // vnější plášť: π · (r1 + r2) · délka strany
+    const area = Math.PI * 300 * Math.hypot(100, 300);
+    const got: number[] = [];
+    for (const f of [1, 2, 3, 4]) {
+      const x = await run(`otevřít "cizi.step"\nrozvin plocha F${f}`, { "cizi.step": step });
+      expect(x.bad).toEqual([]);
+      expect(x.full).toMatch(/exact=yes/);
+      got.push(Number(x.full.match(/ area=(\d+)/)![1]));
+    }
+    expect(Math.abs(Math.max(...got) - area)).toBeLessThan(5);
   }, 120_000);
   it("změna rozměru změní těleso i rozvin; tvar větší než tabule = upozornění", async () => {
     const x = await run('nový díl "K"\nrozvin válec d=200 h=300 t=1\nrozvin stav\nupravit "Válec (i šikmo seříznutý) 1" d=1000 h=900\nrozvin stav');

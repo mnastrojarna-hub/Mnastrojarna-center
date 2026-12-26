@@ -45,18 +45,19 @@ function ShapeForm({ f, doc, onChange }: ExtFormProps) {
   const method = String(data.method ?? shapeChoices(s).find((c) => c.key === "method")?.def ?? "");
 
   const num = (p: PDef) => (
+    <div key={`${s}.${p.key}`}>
     <Num
-      key={`${s}.${p.key}`}
       label={p.label}
       value={Number(data[p.key] ?? p.def)}
       min={p.min < 0 ? undefined : p.min}
       suffix={p.unit}
       step={p.int ? 1 : undefined}
-      hint={p.hint}
       bind={`${f.id}:data.${p.key}`}
       check={(v) => (v < p.min || v > p.max ? tr("Zadejte {0} až {1}", fmt(p.min), fmt(p.max)) : p.int && !Number.isInteger(v) ? tr("Zadejte celé číslo") : null)}
       onChange={(v) => onChange({ [p.key]: v })}
     />
+      {p.hint && <p className="-mt-1 text-[11px] leading-tight text-[#5b6776]">{p.hint}</p>}
+    </div>
   );
   const choice = (c: EDef) => (
     <div key={c.key} data-shape-choice={c.key}>
