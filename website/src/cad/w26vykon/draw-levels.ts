@@ -96,6 +96,26 @@ function keepBiggest(n: number, c: Float32Array, r: Float32Array, v: LevelView, 
 }
 
 /**
+ * Kreslení během načítání sestavy (vlna 27): každá dávka dílů znamená nový snímek, a dokud procesor zároveň počítá sítě, kreslí
+ * počítač bez grafické karty jeden i stovky ms – stránka po tu dobu nereaguje. Když snímky zpomalí, ukazují se jen největší díly,
+ * tolik, kolik se do `BUDGET` ms vejde; ostatní přibudou po načtení. S grafickou kartou se to nikdy nezapne.
+ */
+export class LoadTuner {
+  private keep = Infinity;
+  constructor(private budget = 60) {}
+  reset() {
+    this.keep = Infinity;
+  }
+  /** po snímku s `parts` díly stránka čekala `wait` ms; počet se během jednoho načítání jen snižuje, ať obraz nebliká */
+  frame(parts: number, wait: number) {
+    if (parts >= 20 && wait > this.budget) this.keep = Math.min(this.keep, Math.max(60, Math.round((parts * this.budget) / wait)));
+  }
+  quality(rest: DrawLevel): DrawLevel {
+    return this.keep === Infinity ? rest : { ...rest, keep: this.keep };
+  }
+}
+
+/**
  * Řízení plynulosti: z doby snímků při pohybu volí stupeň `MOTION`. Rozlišení se nesnižuje nikdy – díl musí při otáčení zůstat
  * ostrý (DD27-01); samotný díl a malá sestava (pod BIG_TRIS) se nezjednodušují vůbec. Naučený stupeň si pamatuje, takže další otáčení
  * téže sestavy začne rovnou plynule. Nová podoba sestavy (`reset`) začíná od odhadu podle počtu trojúhelníků.
@@ -112,9 +132,10 @@ export class MotionTuner {
   private max: number = MOTION.length;
   constructor(private slowMs = 26) {}
   reset(tris: number) {
-    this.max = tris < BIG_TRIS ? 0 : this.light ? MOTION_LIGHT.length : MOTION.length;
+    // malá sestava se sama nezjednodušuje; se zapnutým odlehčením ano, ale až když jsou její snímky opravdu pomalé
+    this.max = this.light ? MOTION_LIGHT.length : tris < BIG_TRIS ? 0 : MOTION.length;
     // kdo si odlehčení zapnul, tomu se už seká – začíná se rovnou velkými díly
-    this.level = this.light ? Math.min(this.max, 3) : tris >= HUGE_TRIS ? 2 : tris >= BIG_TRIS ? 1 : 0;
+    this.level = this.light && tris >= BIG_TRIS ? 3 : tris >= HUGE_TRIS ? 2 : tris >= BIG_TRIS ? 1 : 0;
     this.floor = 0;
     this.fast = 0;
     this.ema = 0;

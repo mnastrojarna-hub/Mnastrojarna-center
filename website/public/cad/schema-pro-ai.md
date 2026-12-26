@@ -2665,6 +2665,7 @@ Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, `
 ```
 zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
 zobraz pozadí bílé          # motiv | modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
+zobraz odlehčit pohyb       # velká sestava: při otáčení jen největší díly; normálie [vyp] | jen "Podsestava" | vyp (Zobrazení ▸ Odlehčit)
 zobraz myš touchpad         # zw3d | solidworks | touchpad (Zobrazení ▸ Ovládání myši; touchpad = levé tažení otáčí)
 filtr plocha                # vše | prvek | plocha | hrana | bod | těleso | komponenta | podsestava (Nástroje ▸ Filtr)
 filtr skryté zap            # „Okno vybírá i skryté“; samotné „filtr“ vypíše stav
@@ -4070,6 +4071,13 @@ nepočítá v OCCT. Bez zadání se nic neukládá, obsah je šifrovaný otiskem
 zobrazení, výběr, kusovník a obálka jedou ze sítě, přesné těleso si jádro načte samo při měření, vazbě, kolizi nebo exportu – není
 třeba nic dělat. Stav sestavy to říká řádkem `[lightweight=N exact=M]` (v JSON `detail`). Obálka odlehčených dílů je ze sítě
 (odchylka do tolerance sítě); přesnou dá `měř`. Zrušené otevření nechá v sestavě načtené díly a strom nabídne „Načíst zbývající“.
+
+**Velká sestava se seká (vlna 27).** Otáčení se počítá a kreslí v počítači uživatele, po síti při něm nic nejde. Když nestíhá
+grafika, pomůže `zobraz odlehčit pohyb` (při otáčení jen největší díly, po zastavení zase všechny, obraz zůstává ostrý),
+`zobraz odlehčit normálie` nebo `zobraz odlehčit jen "Podsestava"`; `zobraz odlehčit vyp` vrátí vše, `zobraz odlehčit` vypíše stav.
+Mění se jen 3D okno, model, kusovník ani export ne. `mezipaměť uložit počítač` uloží zobrazení sestavy na disk počítače: příští
+otevření je rychlejší a s menší pamětí, samotné otáčení to nezrychlí. `mezipaměť smazat počítač` uložené smaže, `mezipaměť stav`
+vypíše obsazené a volné místo. V okně programu nabídne totéž karta, když se sestava začne sekat.
 
 **Velká sestava v cloudu (vlna 26).** `mezipaměť uložit cloud [dní N]` uloží jen zašifrované zobrazení dílů (bez názvů, čísel výkresů
 a původního souboru) na 1–30 dní, výchozí 10; pak se samo smaže. `mezipaměť odkaz` vypíše odkaz pro jiné zařízení – klíč je jeho

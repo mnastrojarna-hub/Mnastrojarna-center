@@ -5174,6 +5174,7 @@ export function CadApp() {
                   display={prefs.display}
                   lightMotion={isAsm && light.motion}
                   onMotionFrame={motionFrame}
+                  loading={isAsm && asmLoading > 0}
                   ortho={prefs.ortho}
                   section={section}
                   bodyColor={doc.color}

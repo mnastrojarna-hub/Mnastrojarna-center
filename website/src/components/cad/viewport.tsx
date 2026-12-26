@@ -29,7 +29,7 @@ import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updat
 import { getListHint, subscribeListHint } from "./list-hint";
 import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
-import { MotionTuner } from "@/cad/w26vykon/draw-levels";
+import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
 import { enableBvhRaycast } from "./ray-bvh";
 
@@ -184,6 +184,8 @@ type Props = {
   darkBg?: boolean;
   /** odlehčené zobrazení (vlna 27): v pohybu jen velké díly sestavy */
   lightMotion?: boolean;
+  /** sestava se načítá (díly přibývají po dávkách) */
+  loading?: boolean;
   /** snímek pohybu: doba od minulého a z toho kreslení [ms] */
   onMotionFrame?: (dt: number, draw: number) => void;
   /** Nastavení → Zobrazení: navigační krychle (ViewCube) vpravo nahoře – vypnutá se nekreslí (QA-3 SETV-017, vlna 24 r3) */
@@ -354,6 +356,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   // … i výběr kliknutím: dostane tytéž vlastnosti (režim, filtr, výběr, události výběru)
   usePublishPickProps(props);
 
+  // načteno: díly, které se kvůli pomalému kreslení neukázaly, se dokreslí
+  useEffect(() => {
+    if (!props.loading) S.current?.render();
+  }, [props.loading]);
   useEffect(() => {
     const s = S.current;
     if (!s || s.tuner.light === !!props.lightMotion) return;
@@ -642,8 +648,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     /** kamera se hýbe (nebo ještě nestojí 300 ms) – kreslí se podle stupně plynulosti */
     let moving = false;
     const tuner = new MotionTuner();
+    const loadTuner = new LoadTuner();
+    /** konec posledního snímku při načítání – doba do dalšího snímku = čekání na kartu */
+    let drawnAt = 0;
     const applyQuality = () => {
-      batch.quality = tuner.quality(moving, batch.triangles);
+      const q = tuner.quality(moving, batch.triangles);
+      batch.quality = !moving && propsRef.current.loading ? loadTuner.quality(q) : q;
     };
     /** tlačítko myši / prst drží otáčení – plná kvalita až po uvolnění a zastavení */
     let interacting = false;
@@ -653,6 +663,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       raf = requestAnimationFrame(loop);
       const moved = controls.update();
       const now = performance.now();
+      if (!propsRef.current.loading) loadTuner.reset();
+      else if (drawnAt && !moving) loadTuner.frame(batch.drawn.full + batch.drawn.lod, now - drawnAt);
+      drawnAt = 0;
       if (moved) {
         const dt = now - lastFrameAt;
         lastMoveAt = now;
@@ -680,7 +693,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = performance.now();
           renderer.render(scene, s.camera);
-          drawMs = performance.now() - tRender;
+          drawnAt = performance.now();
+          drawMs = drawnAt - tRender;
           noteFrame(drawMs, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && tuner.level > 0, s.batch.drawn);
           if (s.oldMats.length) {
             for (const mt of s.oldMats) mt.dispose();

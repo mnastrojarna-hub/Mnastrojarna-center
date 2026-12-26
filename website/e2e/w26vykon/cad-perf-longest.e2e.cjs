@@ -22,7 +22,7 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
   const ev = [];
   const names = new Map();
   cdp.on('Tracing.dataCollected', (e) => { for (const x of e.value) if (x.name === 'thread_name') names.set(`${x.pid}:${x.tid}`, x.args.name); else if (x.ph === 'X' || x.name === 'mn-t0') ev.push(x); });
-  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['toplevel', 'devtools.timeline', 'blink.user_timing', 'v8', 'gpu', 'disabled-by-default-devtools.timeline'] }, transferMode: 'ReportEvents' });
+  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['toplevel', 'devtools.timeline', 'blink.user_timing', 'v8', 'gpu', 'gpu.angle', 'disabled-by-default-gpu.service', 'disabled-by-default-gpu.device', 'disabled-by-default-devtools.timeline'] }, transferMode: 'ReportEvents' });
   await p.evaluate(() => performance.mark('mn-t0'));
   const t0 = await p.evaluate(() => performance.getEntriesByName('mn-t0')[0].startTime);
   const w0 = Date.now();
@@ -50,6 +50,14 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
       sum.set(k, s);
     }
     for (const [k, s] of [...sum].sort((a, c) => c[1].ms - a[1].ms).slice(0, 14)) console.log(`    ${Math.round(s.ms)} ms (procesor ${Math.round(s.cpu)}) ${s.n}× ${k}`);
+    // co mezitím dělal proces grafiky (při softwarovém vykreslení na něj stránka čeká)
+    const gpu = new Map();
+    for (const x of ev) if (x.ts < t.ts + t.dur && x.ts + x.dur > t.ts && x.dur >= 3000 && /Gpu|SwiftShader|Viz/i.test(names.get(`${x.pid}:${x.tid}`) || '')) {
+      const g = gpu.get(x.name) || { n: 0, ms: 0, cpu: 0 };
+      g.n++; g.ms += x.dur / 1000; g.cpu += (x.tdur || 0) / 1000;
+      gpu.set(x.name, g);
+    }
+    console.log('    grafika: ' + [...gpu].sort((a, c) => c[1].ms - a[1].ms).slice(0, 16).map(([k, g]) => `${k} ${g.n}× ${Math.round(g.ms)} (${Math.round(g.cpu)})`).join(', '));
     const mark = perf.filter((e) => { return e.t >= at - 5 && e.t - (e.ms || 0) <= at + t.dur / 1000 + 5; });
     console.log('    kroky: ' + mark.filter((e) => e.ms >= 2 || /first|warm/.test(e.stage)).map((e) => `${e.stage} ${Math.round(e.ms)}`).slice(0, 14).join(', '));
   }
