@@ -287,6 +287,8 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     placed.every((b) => b === self || (!segmentHitsCircle(p, a, [b.x, b.y], R + 0.3) && !segmentHitsCircle([b.x, b.y], b.a, p, R + 0.3) && (!anchors || (segDist(p, a, b.a) >= ANCHOR_GAP && segDist([b.x, b.y], b.a, a) >= ANCHOR_GAP)) && (b.mode !== "locked" || !segmentsCross(p, a, [b.x, b.y], b.a)))) && !lines.crosses(p, a);
   /** nejdelší rozumný odkaz pohledu: dál od kotvy je pozice nečitelná (kolo 6 – na A3 byl odkaz 243 mm) */
   const maxLead = (v: BView) => Math.max(40, 0.3 * (v.rect.w + v.rect.h));
+  /** odkaz, který se tím vyhne cizímu dílu, smí být o něco delší – u velkých pohledů ne, tam je mez dlouhá už sama (N22-08) */
+  const clearLead = (v: BView) => Math.max(maxLead(v), Math.min(100, 1.4 * maxLead(v)));
   const missingView: number[] = [];
   // klíče úprav (opakovaná pozice → pos:<n>#k jako vlna E)
   const seen = new Map<number, number>();
@@ -593,7 +595,8 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
           if (L < bound) cands.push({ p: sl.p, a, L });
         }
       cands.sort((x, y) => x.L - y.L);
-      const f0 = foreign([b.x, b.y], b.a, it, v); // zkrácení nesmí vést odkaz přes další cizí díl (vlna 26, N22-08)
+      // zkrácení nesmí vést odkaz přes další cizí díl (vlna 26, N22-08); hodně dlouhý odkaz je ale horší než ten přes díl
+      const f0 = L0 > clearLead(v) ? Infinity : foreign([b.x, b.y], b.a, it, v);
       const best = cands.find((c) => freeFor(c.p, b) && !crossesAny(c.p, c.a, b) && leaderClear(c.p, c.a, b) && foreign(c.p, c.a, it, v) <= f0) ?? null;
       if (best) {
         b.x = best.p[0];
@@ -625,7 +628,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
           if (others.some((o) => dist(o.a, a) < ANCHOR_GAP)) continue;
           for (const sl of slotsAll.get(v.key)!) {
             const L = dist(sl.p, a);
-            if (L <= 1.5 * maxLead(v)) cands.push({ p: sl.p, a, L });
+            if (L <= clearLead(v)) cands.push({ p: sl.p, a, L });
           }
         }
         cands.sort((x, y) => x.L - y.L);
