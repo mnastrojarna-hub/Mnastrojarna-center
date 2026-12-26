@@ -3726,6 +3726,8 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
   const k = ask.suffix === "mm" ? lenScale() : 1;
   const [v, setV] = useState(String(Math.round((ask.value / k) * 1e6) / 1e6).replace(".", ","));
   const [err, setErr] = useState<string | null>(null);
+  // AU26-13: na telefonu se dotaz otevře pod prstem a klik dokončující totéž klepnutí by hned potvrdil výchozí hodnotu
+  const armed = useRef(false);
   const inp = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -3756,7 +3758,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
     }
   };
   return (
-    <div className="absolute z-20 flex items-center gap-1.5 rounded-md border border-[#2563eb] bg-white p-1.5 shadow-xl" style={{ left: `clamp(4px, ${Math.round(pos[0] + 14)}px, max(4px, calc(100% - 290px)))`, top: Math.max(4, pos[1] - 18), maxWidth: "calc(100% - 8px)" }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="absolute z-20 flex items-center gap-1.5 rounded-md border border-[#2563eb] bg-white p-1.5 shadow-xl" style={{ left: `clamp(4px, ${Math.round(pos[0] + 14)}px, max(4px, calc(100% - 290px)))`, top: Math.max(4, pos[1] - 18), maxWidth: "calc(100% - 8px)" }} onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}>
       <span className="pl-1 text-[11px] font-semibold text-[#2563eb]">{ask.label}</span>
       <input title={ask.label}
         ref={inp}
@@ -3775,7 +3777,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
         className="w-24 rounded border border-[#cfd6de] px-1.5 py-0.5 font-mono text-[12.5px] outline-none focus:border-[#2563eb]"
       />
       {ask.suffix && <span className="text-[11px] text-[#6b7785]" data-ask-unit>{ask.suffix === "mm" ? lenUnit() : ask.suffix}</span>}
-      <button type="button" onClick={ok} className="rounded bg-[#2563eb] px-2 py-0.5 text-[11.5px] font-semibold text-white">
+      <button type="button" onPointerDown={() => (armed.current = true)} onClick={(e) => (armed.current || e.detail === 0) && ok()} className="rounded bg-[#2563eb] px-2 py-0.5 text-[11.5px] font-semibold text-white">
         OK
       </button>
       {err && (
