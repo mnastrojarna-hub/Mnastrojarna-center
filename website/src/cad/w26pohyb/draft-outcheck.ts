@@ -8,6 +8,7 @@ import type { DraftModel } from "../draft/model";
 import type { PlotRequest } from "../draft/layout/cmd-plot";
 import type { PlotItem, PlotPage } from "../draft/layout/plot";
 import type { RbPage } from "../drawing-readback";
+import type { Vec2 } from "../types";
 
 export type DraftPrint = { name: string; data: Uint8Array; req: PlotRequest };
 const KEEP = 6;
@@ -35,7 +36,30 @@ const mm = (v: number) => String(Math.round(v * 10) / 10).replace(".", ",");
 const TOL = 0.25;
 type T = { s: string; x: number; y: number };
 
-const textsOf = (p: PlotPage): T[] => p.items.filter((i): i is Extract<PlotItem, { k: "text" }> => i.k === "text" && i.s.trim() !== "").map((i) => ({ s: i.s, x: i.p[0], y: i.p[1] }));
+/**
+ * Texty strany tak, jak je zapisuje PDF: úseky psané písmem; značky, které písmo nemá (↧ ⌴ …), jsou čáry – `marks` = celý text
+ * a body, kterými jejich čáry procházejí.
+ */
+async function expected(p: PlotPage): Promise<{ texts: T[]; marks: { s: string; pts: Vec2[] }[] }> {
+  const { loadPdfFont, symbolLines, textRuns } = await import("../draft/layout/pdf");
+  const font = await loadPdfFont();
+  const texts: T[] = [];
+  const marks: { s: string; pts: Vec2[] }[] = [];
+  for (const i of p.items) {
+    if (i.k !== "text" || !i.s.trim()) continue;
+    if (!font) {
+      texts.push({ s: i.s, x: i.p[0], y: i.p[1] });
+      continue;
+    }
+    const fs = (i.h * font.unitsPerEm) / font.capHeight;
+    const at = (dx: number, dy: number): Vec2 => [i.p[0] + (i.x[0] * dx + i.y[0] * dy) * fs, i.p[1] + (i.x[1] * dx + i.y[1] * dy) * fs];
+    for (const r of textRuns(font, i.s)) {
+      if (r.sym) marks.push({ s: i.s, pts: symbolLines(r.s).flat().map(([x, y]) => at(r.em + x, -y)) });
+      else if (r.s.trim()) texts.push({ s: r.s, x: at(r.em, 0)[0], y: at(r.em, 0)[1] });
+    }
+  }
+  return { texts, marks };
+}
 
 /** poměr velikosti souboru proti rozvržení: rozpětí shodných jedinečných textů (1 = tisk v zadaném měřítku); null = nejde změřit */
 function measured(exp: T[], got: T[]): number | null {
@@ -51,10 +75,10 @@ function measured(exp: T[], got: T[]): number | null {
   return best && best[0] > 5 ? best[1] / best[0] : null;
 }
 
-function checkPage(exp: PlotPage, got: RbPage, errors: string[]): number | null {
+async function checkPage(exp: PlotPage, got: RbPage, errors: string[]): Promise<number | null> {
   const n = exp.name;
   if (Math.abs(exp.w - got.w) > TOL || Math.abs(exp.h - got.h) > TOL) errors.push(tr("„{0}“: papír v souboru {1} × {2} mm, rozvržení má {3} × {4} mm", n, mm(got.w), mm(got.h), mm(exp.w), mm(exp.h)));
-  const want = textsOf(exp);
+  const { texts: want, marks } = await expected(exp);
   const have = got.texts.filter((t) => t.s.trim() !== "").map((t) => ({ s: t.s, x: t.x, y: got.h - t.y }));
   const left = [...have];
   const missing: string[] = [];
@@ -72,6 +96,9 @@ function checkPage(exp: PlotPage, got: RbPage, errors: string[]): number | null 
       if (d > TOL) off++;
     }
   }
+  // značka kreslená čarami musí mít v souboru všechny své body
+  const verts = marks.length ? got.lines.flat() : [];
+  for (const k of marks) if (!missing.includes(k.s) && !k.pts.every(([x, y]) => verts.some((v) => Math.hypot(v[0] - x, got.h - v[1] - y) <= TOL))) missing.push(k.s);
   const show = (l: string[]) => l.slice(0, 3).map((s) => `„${s}“`).join(", ") + (l.length > 3 ? ` … (${l.length})` : "");
   const m = measured(want, have);
   if (missing.length) {
@@ -98,7 +125,7 @@ export async function checkDraftPdf(name: string, data: Uint8Array, pages: PlotP
   }
   if (!errors.length && got.length !== pages.length) errors.push(tr("počet stran: soubor {0}, rozvržení k tisku {1}", got.length, pages.length));
   for (let i = 0; i < Math.min(got.length, pages.length); i++) {
-    const m = checkPage(pages[i], got[i], errors);
+    const m = await checkPage(pages[i], got[i], errors);
     out.push({ name: pages[i].name, w: got[i].w, h: got[i].h, ratio: pages[i].ratio, measured: m, texts: got[i].texts.length });
   }
   const list = out.map((p) => tr("„{0}“ {1} × {2} mm, měřítko {3}{4}, textů {5}", p.name, mm(p.w), mm(p.h), p.ratio, p.measured === null ? tr(" (nezměřeno – málo textů)") : "", p.texts)).join("; ");

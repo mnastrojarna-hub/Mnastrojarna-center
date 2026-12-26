@@ -227,8 +227,9 @@ export class SearchIndex<T = unknown> {
       }
     }
     // překlep: jen když slovo (ani kmen) v rejstříku není – od 4 znaků (u 4 znaků jen záměna / prohození se stejným začátkem)
+    // slovo z glosáře překlepem není („modes“ = režimy, ne „model“)
     let typo = false;
-    if (!known && w.length >= 4 && /^[a-z]+$/.test(w)) {
+    if (!known && !exact.size && w.length >= 4 && /^[a-z]+$/.test(w)) {
       const max = w.length >= 9 ? 2 : 1;
       const before = out.size;
       for (const [f, fs] of this.forms) {
