@@ -808,6 +808,12 @@ html[data-mncad-theme="dark"] .cad-proc > span {
 main:has([data-visbar]) [data-soft-toolbar] {
   top: 56px;
 }
+/* a jeho upozornění uhne otevřenému panelu (řez, měření) vlevo */
+@media (min-width: 1024px) {
+  main:has([data-okno-panel]) [data-soft-note] {
+    left: 330px;
+  }
+}
 /* telefon: 3D obraz končí nad spodním listem (výšku hlásí useSheetInset); hlavička listu na jeden řádek, ať zbude místo na model */
 @media (max-width: 639px) {
   .cad-obraz {

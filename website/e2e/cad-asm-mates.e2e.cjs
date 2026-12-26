@@ -236,7 +236,7 @@ const ASM = { app: 'mnastrojarna-cad', version: 2, name: 'Vazby', kind: 'assembl
   await e.goto(BASE + '/en/cad', { waitUntil: 'networkidle', timeout: 240000 }); await start(e, 'Continue working');
   await run(e, JSON.stringify(ASM)); await e.waitForTimeout(4000);
   const etree = e.locator('aside').first();
-  const epanel = e.locator('aside').filter({ hasText: 'Component ·' });
+  const epanel = e.locator('[data-command-window]').filter({ hasText: 'Component' });
   await etree.getByText('Blok', { exact: true }).first().click();
   await epanel.locator('[data-mate-mode="distance"]').click();
   const erowsA = epanel.locator('[data-face-list="a"] [data-face-row]');

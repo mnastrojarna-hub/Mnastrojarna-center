@@ -255,7 +255,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
   ok(!!co && co.a.ent === 'vertex' && Math.abs(klin[0] - 100) < 1e-6 && Math.abs(klin[1]) < 1e-6 && (Math.abs(klin[2]) < 1e-6 || Math.abs(klin[2] + 10) < 1e-6), 'GUI Shodně: vrchol klínu (V) na horní rovinu rámu – klín sjel z z = 50 na ' + klin[2] + ' (x, y beze změny)');
 
   // ── 7. anglické a německé rozhraní: průvodce vazbou, pohybová studie, protokol – žádný chybějící překlad ──
-  for (const [lang, cont, comp, gearTxt, studyTxt] of [['en', 'Continue working', 'Component ·', 'Gears', 'Motion study'], ['de', 'Weiterarbeiten', 'Komponente ·', 'Zahnräder', 'Bewegungsstudie']]) {
+  for (const [lang, cont, comp, gearTxt, studyTxt] of [['en', 'Continue working', 'Component', 'Gears', 'Motion study'], ['de', 'Weiterarbeiten', 'Komponente', 'Zahnräder', 'Bewegungsstudie']]) {
     const e = await ctx.newPage();
     e.on('pageerror', (x) => errs.push(lang + ': ' + x.message));
     await e.goto(BASE + '/' + lang + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
@@ -264,7 +264,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
     await run(e, JSON.stringify(ASM)); await e.waitForTimeout(4000);
     await run(e, 'assembly mate hinge "Kolo1" Ø6,2 "Držák" Ø6\nassembly mate hinge "Kolo2" Ø8,2 "Držák" Ø8');
     const et = e.locator('aside').first();
-    const ep = e.locator('aside').filter({ hasText: comp });
+    const ep = e.locator('[data-command-window]').filter({ hasText: comp });
     await et.getByText('Kolo1', { exact: true }).first().click();
     await ep.locator('[data-mate-group="mechanical"] > button').first().click();
     await ep.locator('[data-mate-group="advanced"] > button').first().click();
