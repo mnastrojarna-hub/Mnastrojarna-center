@@ -55,3 +55,12 @@ Sestava nese {0} MB dat dílů – do jednoho souboru .mncad ani odkazu se nevej
 soubor má {0} kořenových výrobků místo jednoho	die Datei hat {0} Wurzelprodukte statt eines
 soubor neobsahuje strom sestavy	die Datei enthält keinen Baugruppenbaum
 v podsestavě „{0}“ má soubor {1} výskytů, model {2}	Unterbaugruppe „{0}“ hat in der Datei {1} Vorkommen, im Modell {2}
+Zbylých {0} čeká: paměť na zobrazení je plná, postup je nad stromem.	Die übrigen {0} warten: Der Anzeigespeicher ist voll, Hinweise stehen über dem Baum.
+Paměť na zobrazení je plná. Skryjte díly, které teď nepotřebujete – uvolní místo a další se načtou samy.	Der Anzeigespeicher ist voll. Blenden Sie Teile aus, die Sie gerade nicht brauchen – das schafft Platz und weitere werden automatisch geladen.
+Přidat paměť a načíst	Speicher erweitern und laden
+export podsestavy: otevřený dokument „{0}“ není sestava – celý model exportuje „export {1}“	Export einer Komponente: Das geöffnete Dokument „{0}“ ist keine Baugruppe – das ganze Modell exportiert „exportieren {1}“
+Exportovat podsestavu do STEP	Unterbaugruppe als STEP exportieren
+Exportovat díl do STEP	Teil als STEP exportieren
+Exportuji „{0}“ do STEP…	„{0}“ wird als STEP exportiert…
+Jen tato komponenta jako samostatný soubor STEP s kontrolou zpětným načtením. Ostatní díly sestavy se nenačítají.	Nur diese Komponente als eigene STEP-Datei mit Kontrolle durch Rücklesen. Die übrigen Teile der Baugruppe werden nicht geladen.
+jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mncad	nur eine Komponente der geöffneten Baugruppe (Unterbaugruppe oder Teil; Name in Anführungszeichen oder #Nummer) in eine eigene Datei, mit derselben Kontrolle durch Rücklesen; die Baugruppe bleibt unverändert und ihre übrigen Teile werden nicht geladen; ebenso brep, stl, obj, glb, 3mf, wrl, mncad

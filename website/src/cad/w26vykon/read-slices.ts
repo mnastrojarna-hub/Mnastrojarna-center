@@ -1,13 +1,16 @@
 /** Data dílu velké sestavy z původního souboru na disku (vlna 26, A5): úseky blízko sebe se čtou najednou. */
 import { backBlob } from "../blobs";
 import { tr } from "../i18n";
+import type { Vec3 } from "../types";
+import { notePartSizes } from "./view-budget";
 import { joinSlices, type ProductSlices } from "../formats/step-tree";
 
 const GAP = 65536;
 
 /** zpřístupní data dílů velké sestavy z původního souboru (čtou se až na vyžádání) */
-export function backParts<R extends { parts: { id?: string; slices?: ProductSlices }[] } | null>(file: Blob, split: R): R {
+export function backParts<R extends { parts: { id?: string; slices?: ProductSlices; box?: [Vec3, Vec3] | null }[] } | null>(file: Blob, split: R): R {
   for (const { id, slices } of split?.parts ?? []) if (id && slices) backBlob(id, slices.size, () => readSlices(file, slices));
+  if (split) notePartSizes(split.parts);
   return split;
 }
 

@@ -18,6 +18,8 @@ import { drawExtras } from "../asm-status";
 import type { Code, CodeEntryInit } from "../codes";
 import { assertDrawable, bytesToBase64, drawingGateSheets, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
 import { sha256Hex } from "../host";
+import { findComp } from "../../agent-asm";
+import { componentDoc } from "../../w26vykon/sub-export";
 import { quote } from "../protocol";
 import { rollText } from "../../rollback";
 import type { OutFile } from "../protocol-types";
@@ -786,8 +788,15 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
       return outputsCmd(ctx, cmd);
     case "save":
       return saveProject(ctx, e, cmd, tr("uloženo"));
-    case "export":
-      return export3d(ctx, e, cmd);
+    case "export": {
+      if (!cmd.part) return export3d(ctx, e, cmd);
+      // jen jedna komponenta sestavy (vlna 26, B5): vlastní dokument i klíč výsledků, sestava a její záznamy beze změny
+      const d = runOf(ctx).doc;
+      if (d.kind !== "assembly") throw new Error(tr("export podsestavy: otevřený dokument „{0}“ není sestava – celý model exportuje „export {1}“", d.name, cmd.format));
+      const c = findComp(d, cmd.part);
+      const sub: OpCtx = { ...ctx, run: { ...runOf(ctx), doc: { ...componentDoc(c), name: c.name }, openNew: true, tabbed: false, docId: `${docKeyOf(ctx)}:${c.id}` } as OpCtx["run"] };
+      return export3d(sub, emitter(sub), cmd);
+    }
     case "drawing":
       return exportDrawingCmd(ctx, e, cmd);
     case "sketch":

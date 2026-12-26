@@ -36,16 +36,16 @@ export function LightChip({ c }: { c: AsmComponent }) {
 }
 
 /** souhrn nad stromem sestavy: kolik dílů je odlehčených */
-export function LightInfo({ keys, missing = 0, onResume }: { keys: { key: string }[]; missing?: number; onResume?: () => void }) {
+export function LightInfo({ keys, missing = 0, full, onResume }: { keys: { key: string }[]; missing?: number; /** nenačetly se, protože je plná paměť na zobrazení (B3) */ full?: boolean; onResume?: () => void }) {
   const all = useLight();
   const n = useMemo(() => (all.size ? keys.filter((l) => all.has(l.key)).length : 0), [all, keys]);
   // otevírání zrušené v půlce: díly bez sítě a cesta, jak je dočíst
   if (missing > 0)
     return (
-      <div data-asm-missing={missing} className="flex items-center gap-2 border-b border-[#f1d9a7] bg-[#fff8e6] px-3 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
-        <span className="min-w-0 flex-1">{tr("Nenačtené díly: {0} z {1}.", missing.toLocaleString(cadLocale()), keys.length.toLocaleString(cadLocale()))}</span>
+      <div data-asm-missing={missing} data-asm-full={full || undefined} className="flex items-center gap-2 border-b border-[#f1d9a7] bg-[#fff8e6] px-3 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
+        <span className="min-w-0 flex-1">{tr("Nenačtené díly: {0} z {1}.", missing.toLocaleString(cadLocale()), keys.length.toLocaleString(cadLocale()))}{full ? ` ${tr("Paměť na zobrazení je plná. Skryjte díly, které teď nepotřebujete – uvolní místo a další se načtou samy.")}` : ""}</span>
         <button type="button" data-asm-resume onClick={onResume} className="shrink-0 rounded border border-[#e0c078] bg-white px-2 py-1 font-semibold hover:bg-[#fff3d0]">
-          {tr("Načíst zbývající")}
+          {full ? tr("Přidat paměť a načíst") : tr("Načíst zbývající")}
         </button>
       </div>
     );
