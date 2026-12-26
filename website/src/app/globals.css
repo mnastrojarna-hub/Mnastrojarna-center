@@ -690,3 +690,33 @@ html.has-cursor .cursor-ring {
   .share-cta:not(:disabled) .share-cta-shine,
   .share-cta:not(:disabled) .share-cta-icon { animation: none; }
 }
+
+/* UI26-02: barvy ikon CADu (styl B); na tmavém podkladu třída cad-icons-dark */
+:root {
+  --i-ink: #272425; --i-ref: #2563eb; --i-add: #15883f; --i-cut: #d92e25;
+  --b-1: #fff; --b-2: #dde3ea; --b-3: #b9c2cd; --b-4: #6c7683; --b-paper: #fff; --b-plane: #d3e4ff;
+}
+.cad-icons-dark,
+html[data-mncad-theme="dark"] {
+  --i-ink: #f1f4f7; --i-ref: #78aeff; --i-add: #4ade80; --i-cut: #ff6b62;
+  --b-1: #8e9aa8; --b-2: #66717f; --b-3: #48525e; --b-4: #20262d; --b-paper: #3a4350; --b-plane: #234575;
+}
+
+/* UI26-02: velikost ikon v pásu a nabídkách (Nastavení → Zobrazení → Velikost ikon) */
+:root { --ri-big: 48px; --ri-small: 32px; --ri-font: 13px; }
+:root[data-cad-icons="large"] { --ri-big: 60px; --ri-small: 40px; --ri-font: 15px; }
+:root[data-cad-icons="huge"] { --ri-big: 76px; --ri-small: 52px; --ri-font: 18px; }
+
+/* UI26-03: náhled v nápovědě – kresba se po částech složí, chvíli stojí a začne znovu */
+@keyframes cad-icon-in {
+  0% { opacity: 0; transform: translateY(5px) scale(0.92); }
+  14%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cad-icon-play svg > * { animation: cad-icon-in 3.6s ease-out infinite backwards; transform-origin: 24px 24px; }
+  .cad-icon-play svg > *:nth-child(n + 2) { animation-delay: 0.12s; }
+  .cad-icon-play svg > *:nth-child(n + 4) { animation-delay: 0.28s; }
+  .cad-icon-play svg > *:nth-child(n + 6) { animation-delay: 0.44s; }
+  .cad-icon-play svg > *:nth-child(n + 8) { animation-delay: 0.6s; }
+}

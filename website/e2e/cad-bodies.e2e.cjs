@@ -1,7 +1,7 @@
 // E2E: více těles v dílu (text, formuláře, správce) a textové příkazy doplněné po analýze nástrojů:
 // oblouk / spline / zaoblení rohu ve skice, šikmá díra, více děr, obecný příkaz „prvek“ (i rozšíření), normálie, vložit, výkres.
 // Spuštění (server na :3100): node e2e/cad-bodies.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -4,7 +4,7 @@
 // kanonický skript pustí přes window.mncad.run (sloupec API). Výsledek: <složka>/a18-gui.json. Jen syntetické díly.
 // Spuštění: E2E_BASE=http://localhost:3984 node e2e/cad-w25-a18.e2e.cjs <složka>   (A18_ONLY=id,id… jen vybrané; F6 = kontrola výchozí roviny Rozdělit)
 // Kolo 9 (a18b): recepty pro dřívější mezery (závit … sloučit) a zbylá tlačítka karty Tvorba; scénář bez tlačítka (noGui) = „neaplikovatelné“ s důvodem.
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

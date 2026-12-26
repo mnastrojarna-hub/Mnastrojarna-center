@@ -184,7 +184,7 @@ function EditorBox({ req, api }: { req: EditorReq; api: DraftUiApi }) {
         <button type="button" className={btn} title={tr("Plus mínus")} onClick={() => ins("%%p")}>±</button>
       </div>
       <textarea
-        ref={ta}
+        title={tr("Text poznámky; značky jako Ø, ° a ± vloží tlačítka nad polem")} ref={ta}
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={req.single ? 1 : Math.min(8, Math.max(3, text.split("\n").length + 1))}
@@ -313,7 +313,7 @@ const DIM_COLORS: [string, () => string][] = [["ByBlock", () => tr("DleBloku")],
 function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; onCommit: (raw: string) => void }) {
   const [v, setV] = useState(String(value ?? ""));
   useEffect(() => setV(String(value ?? "")), [value]);
-  if (def.kind === "bool") return <input type="checkbox" checked={!!value} onChange={(e) => onCommit(e.target.checked ? "1" : "0")} data-dimvar={def.key} />;
+  if (def.kind === "bool") return <input type="checkbox" title={def.label()} checked={!!value} onChange={(e) => onCommit(e.target.checked ? "1" : "0")} data-dimvar={def.key} />;
   const codes = DIM_CODE_OPTS[def.key]?.();
   if (codes) {
     const cur = Number(value ?? 0);
@@ -367,7 +367,7 @@ function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; on
       </select>
     );
   // odmítnutá hodnota (hláška u panelu) se v poli nedrží – pole ukáže platnou hodnotu stylu (B64)
-  return <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v === String(value ?? "")) return; onCommit(v === "" && def.kind === "str" ? '""' : v); setV(String(value ?? "")); }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
+  return <input title={def.label()} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v === String(value ?? "")) return; onCommit(v === "" && def.kind === "str" ? '""' : v); setV(String(value ?? "")); }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
 }
 
 function StylesPanel({ api }: { api: DraftUiApi }) {
@@ -481,7 +481,7 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
           {row(
             tr("Písmo"),
             <>
-              <input key={`f${ts.name}${ts.font}`} defaultValue={ts.font} list="annot-fonts" onBlur={(e) => e.target.value !== ts.font && runText(`styl-textu upravit ${q(ts.name)} písmo ${q(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={field} data-textstyle-font />
+              <input title={tr("Písmo textového stylu")} key={`f${ts.name}${ts.font}`} defaultValue={ts.font} list="annot-fonts" onBlur={(e) => e.target.value !== ts.font && runText(`styl-textu upravit ${q(ts.name)} písmo ${q(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={field} data-textstyle-font />
               <datalist id="annot-fonts">
                 {FONTS.map((f) => (
                   <option key={f} value={f} />
@@ -496,9 +496,9 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
               ["oblique", tr("Sklon [°]"), ts.oblique, "sklon"],
             ] as [string, string, number, string][]
           ).map(([k, l, v, w]) =>
-            row(l, <input key={`${k}${ts.name}${v}`} defaultValue={String(v)} onBlur={(e) => e.target.value !== String(v) && runText(`styl-textu upravit ${q(ts.name)} ${w} ${numArg(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, "font-mono")} data-textstyle-var={k} />, k),
+            row(l, <input title={l} key={`${k}${ts.name}${v}`} defaultValue={String(v)} onBlur={(e) => e.target.value !== String(v) && runText(`styl-textu upravit ${q(ts.name)} ${w} ${numArg(e.target.value)}`)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, "font-mono")} data-textstyle-var={k} />, k),
           )}
-          {row(tr("Anotativní"), <input type="checkbox" checked={!!ts.annotative} onChange={(e) => runText(`styl-textu upravit ${q(ts.name)} anotativní ${e.target.checked ? "ano" : "ne"}`)} />)}
+          {row(tr("Anotativní"), <input type="checkbox" title={tr("Velikost textu se řídí měřítkem poznámek")} checked={!!ts.annotative} onChange={(e) => runText(`styl-textu upravit ${q(ts.name)} anotativní ${e.target.checked ? "ano" : "ne"}`)} />)}
         </>
       )}
     </div>
@@ -518,9 +518,9 @@ function groups(api: DraftUiApi): RGroup[] {
       label: tr("Text – odstavce"),
       big: 1,
       items: [
-        c("an-mtext", tr("Odstavcový text"), "text", "MTEXT", [], tr("text v rámečku se zalamováním a formátováním"), "MT"),
-        c("an-textedit", tr("Upravit text"), "edit", "TEXTEDIT", [], tr("text, kóta, odkaz – i poklepáním"), "ED"),
-        { id: "an-textstyle", label: tr("Text: {0}", m.vars.textstyle), icon: "text", menu: [...m.textStyles.map((s) => ({ id: `ts-${s.name}`, label: s.name, icon: (s.name === m.vars.textstyle ? "check" : "text") as CadIconName, onClick: () => void api.run(`styl-textu aktuální ${q(s.name)}`) })), { divider: true as const }, { id: "ts-panel", label: tr("Textové styly…"), icon: "settings" as CadIconName, onClick: () => api.openPanel("annot-styles") }] },
+        c("an-mtext", tr("Odstavcový text"), "text-multi", "MTEXT", [], tr("text v rámečku se zalamováním a formátováním"), "MT"),
+        c("an-textedit", tr("Upravit text"), "text-edit", "TEXTEDIT", [], tr("text, kóta, odkaz – i poklepáním"), "ED"),
+        { id: "an-textstyle", label: tr("Text: {0}", m.vars.textstyle), icon: "text-style", menu: [...m.textStyles.map((s) => ({ id: `ts-${s.name}`, label: s.name, icon: (s.name === m.vars.textstyle ? "check" : "text-style") as CadIconName, onClick: () => void api.run(`styl-textu aktuální ${q(s.name)}`) })), { divider: true as const }, { id: "ts-panel", label: tr("Textové styly…"), icon: "text-style" as CadIconName, onClick: () => api.openPanel("annot-styles") }] },
       ],
     },
     {
@@ -528,52 +528,52 @@ function groups(api: DraftUiApi): RGroup[] {
       big: 1,
       items: [
         c("an-dim", tr("Kóta"), "dimension", "DIM", [], tr("podle objektu: úsečka, kružnice, oblouk"), "DIM"),
-        c("an-dimlinear", tr("Lineární"), "dimension", "DIMLINEAR", [], tr("vodorovná / svislá / natočená"), "DLI"),
-        c("an-dimaligned", tr("Zarovnaná"), "dimension", "DIMALIGNED", [], undefined, "DAL"),
-        c("an-dimangular", tr("Úhlová"), "arc", "DIMANGULAR", [], tr("dvě úsečky, oblouk nebo 3 body"), "DAN"),
-        c("an-dimradius", tr("Poloměr"), "arcCenter", "DIMRADIUS", [], undefined, "DRA", [mi("an-dimradius-r", tr("Poloměr"), "arcCenter", "DIMRADIUS"), mi("an-dimjogged", tr("Zalomená (velký poloměr)"), "arcCenter", "DIMRADIUS", ["_jogged"])]),
-        c("an-dimdiameter", tr("Průměr"), "circle", "DIMDIAMETER", [], undefined, "DDI"),
-        c("an-dimarc", tr("Délka oblouku"), "arc", "DIMARC", [], undefined, "DAR"),
-        c("an-dimordinate", tr("Souřadnicová"), "axes", "DIMORDINATE", [], tr("od počátku 0,0 – X / Y"), "DOR"),
-        c("an-dimbaseline", tr("Základnicová"), "dimension", "DIMBASELINE", [], tr("od 1. čáry poslední kóty"), "DBA"),
-        c("an-dimcontinue", tr("Řetězová"), "dimension", "DIMCONTINUE", [], tr("navazuje na poslední kótu"), "DCO"),
-        c("an-centermark", tr("Značka středu"), "centerline", "CENTERMARK", [], tr("kříž a osy kružnice"), "CM", [mi("an-centermark-c", tr("Značka středu a osy"), "centerline", "CENTERMARK"), mi("an-centerline", tr("Osa mezi dvěma úsečkami"), "centerline", "CENTERMARK", ["_centerline"])]),
+        c("an-dimlinear", tr("Lineární"), "dim-linear", "DIMLINEAR", [], tr("vodorovná / svislá / natočená"), "DLI"),
+        c("an-dimaligned", tr("Zarovnaná"), "dim-aligned", "DIMALIGNED", [], undefined, "DAL"),
+        c("an-dimangular", tr("Úhlová"), "dim-angle", "DIMANGULAR", [], tr("dvě úsečky, oblouk nebo 3 body"), "DAN"),
+        c("an-dimradius", tr("Poloměr"), "dim-radius", "DIMRADIUS", [], undefined, "DRA", [mi("an-dimradius-r", tr("Poloměr"), "dim-radius", "DIMRADIUS"), mi("an-dimjogged", tr("Zalomená (velký poloměr)"), "dim-jogged", "DIMRADIUS", ["_jogged"])]),
+        c("an-dimdiameter", tr("Průměr"), "dim-diameter", "DIMDIAMETER", [], undefined, "DDI"),
+        c("an-dimarc", tr("Délka oblouku"), "dim-arc", "DIMARC", [], undefined, "DAR"),
+        c("an-dimordinate", tr("Souřadnicová"), "dim-ordinate", "DIMORDINATE", [], tr("od počátku 0,0 – X / Y"), "DOR"),
+        c("an-dimbaseline", tr("Základnicová"), "dim-baseline", "DIMBASELINE", [], tr("od 1. čáry poslední kóty"), "DBA"),
+        c("an-dimcontinue", tr("Řetězová"), "dim-continue", "DIMCONTINUE", [], tr("navazuje na poslední kótu"), "DCO"),
+        c("an-centermark", tr("Značka středu"), "center-mark", "CENTERMARK", [], tr("kříž a osy kružnice"), "CM", [mi("an-centermark-c", tr("Značka středu a osy"), "center-mark", "CENTERMARK"), mi("an-centerline", tr("Osa mezi dvěma úsečkami"), "axis-between", "CENTERMARK", ["_centerline"])]),
       ],
     },
     {
       label: tr("Odkazy"),
       big: 1,
       items: [
-        c("an-mleader", tr("Multiodkaz"), "polyline", "MLEADER", [], tr("šipka, zalomení, text"), "MLD"),
-        c("an-tolerance", tr("Tolerance tvaru a polohy"), "table", "TOLERANCE", [], tr("rámeček ISO 1101"), "TOL", GDT_SYMBOLS.map((g) => mi(`an-tol-${g.ch}`, g.label(), "table", "TOLERANCE", [`_${g.ch}`]))),
-        c("an-surfsym", tr("Drsnost povrchu"), "check", "SURFSYM", [], tr("značka ISO 1302"), undefined, [mi("an-surf-removal", tr("S úběrem materiálu"), "check", "SURFSYM", ["_kind", "_removal"]), mi("an-surf-basic", tr("Základní značka"), "check", "SURFSYM", ["_kind", "_basic"]), mi("an-surf-noremoval", tr("Bez úběru materiálu"), "check", "SURFSYM", ["_kind", "_noremoval"])]),
-        c("an-revcloud", tr("Revizní obláček"), "spline", "REVCLOUD", [], tr("obdélník, mnohoúhelník nebo objekt")),
+        c("an-mleader", tr("Multiodkaz"), "leader", "MLEADER", [], tr("šipka, zalomení, text"), "MLD"),
+        c("an-tolerance", tr("Tolerance tvaru a polohy"), "gdt", "TOLERANCE", [], tr("rámeček ISO 1101"), "TOL", GDT_SYMBOLS.map((g) => mi(`an-tol-${g.ch}`, g.label(), `gdt-${g.ch}`, "TOLERANCE", [`_${g.ch}`]))),
+        c("an-surfsym", tr("Drsnost povrchu"), "roughness", "SURFSYM", [], tr("značka ISO 1302"), undefined, [mi("an-surf-removal", tr("S úběrem materiálu"), "rough-removal", "SURFSYM", ["_kind", "_removal"]), mi("an-surf-basic", tr("Základní značka"), "rough-basic", "SURFSYM", ["_kind", "_basic"]), mi("an-surf-noremoval", tr("Bez úběru materiálu"), "rough-noremoval", "SURFSYM", ["_kind", "_noremoval"])]),
+        c("an-revcloud", tr("Revizní obláček"), "revcloud", "REVCLOUD", [], tr("obdélník, mnohoúhelník nebo objekt")),
       ],
     },
     {
       label: tr("Šrafy"),
       big: 1,
       items: [
-        c("an-hatch", tr("Šrafa"), "grid", "HATCH", [], tr("klikněte dovnitř uzavřené oblasti"), "H", [
-          ...pats.map((p) => mi(`an-hatch-${p.name}`, `${p.name} – ${p.desc}`, "grid", "HATCH", ["_pattern", p.name])),
+        c("an-hatch", tr("Šrafa"), "hatch", "HATCH", [], tr("klikněte dovnitř uzavřené oblasti"), "H", [
+          ...pats.map((p) => mi(`an-hatch-${p.name}`, `${p.name} – ${p.desc}`, `hatch-${p.name}`, "HATCH", ["_pattern", p.name])),
           // ostatní vzory knihovny: klikací katalog u výzvy Vzor (U67)
-          mi("an-hatch-more", tr("Další vzory… ({0})", patternLibrary().length), "grid", "HATCH", ["_pattern"]),
+          mi("an-hatch-more", tr("Další vzory… ({0})", patternLibrary().length), "hatchMore", "HATCH", ["_pattern"]),
           { divider: true as const },
-          mi("an-hatch-solid", tr("Plná výplň (SOLID)"), "grid", "HATCH", ["_solid"]),
-          mi("an-hatch-user", tr("Uživatelská (rozteč, úhel)"), "grid", "HATCH", ["_user"]),
-          mi("an-hatch-gradient", tr("Přechod"), "palette", "HATCH", ["_gradient"]),
-          mi("an-hatch-objects", tr("Výběrem objektů"), "select", "HATCH", ["_objects"]),
+          mi("an-hatch-solid", tr("Plná výplň (SOLID)"), "hatchSolid", "HATCH", ["_solid"]),
+          mi("an-hatch-user", tr("Uživatelská (rozteč, úhel)"), "hatchUser", "HATCH", ["_user"]),
+          mi("an-hatch-gradient", tr("Přechod"), "hatchGradient", "HATCH", ["_gradient"]),
+          mi("an-hatch-objects", tr("Výběrem objektů"), "hatchObjects", "HATCH", ["_objects"]),
         ]),
-        c("an-hatchedit", tr("Upravit šrafu"), "edit", "HATCHEDIT", [], tr("vzor, měřítko, úhel, ostrovy"), "HE"),
+        c("an-hatchedit", tr("Upravit šrafu"), "hatchEdit", "HATCHEDIT", [], tr("vzor, měřítko, úhel, ostrovy"), "HE"),
       ],
     },
     {
       label: tr("Styly"),
       big: 1,
       items: [
-        { id: "an-styles", label: tr("Kótovací styly"), icon: "settings", tone: "view", hint: tr("ISO-25, text, šipky, tolerance, měřítko"), kbd: "D", onClick: () => api.openPanel("annot-styles") },
-        { id: "an-curdim", label: tr("Kóty: {0}", curDim), icon: "dimension", menu: dimStyles(m).map((s) => ({ id: `ds-${s.name}`, label: s.name, icon: (s.name === curDim ? "check" : "dimension") as CadIconName, onClick: () => void api.run(`kótovací-styl aktuální ${q(s.name)}`) })) },
-        { id: "an-annoscale", label: tr("Měřítko poznámek {0}", annoScaleLabel(annoMultiplier(m))), icon: "scale", menu: ANNO_SCALES.map((s) => ({ id: `as-${s}`, label: annoScaleLabel(s), icon: (sameAnnoScale(s, annoMultiplier(m)) ? "check" : "scale") as CadIconName, onClick: () => void api.run(`kótovací-styl měřítko-poznámek ${annoScaleLabel(s)}`) })) },
+        { id: "an-styles", label: tr("Kótovací styly"), icon: "dim-style", tone: "view", hint: tr("ISO-25, text, šipky, tolerance, měřítko"), kbd: "D", onClick: () => api.openPanel("annot-styles") },
+        { id: "an-curdim", label: tr("Kóty: {0}", curDim), icon: "dim-current", menu: dimStyles(m).map((s) => ({ id: `ds-${s.name}`, label: s.name, icon: (s.name === curDim ? "check" : "dim-current") as CadIconName, onClick: () => void api.run(`kótovací-styl aktuální ${q(s.name)}`) })) },
+        { id: "an-annoscale", label: tr("Měřítko poznámek {0}", annoScaleLabel(annoMultiplier(m))), icon: "anno-scale", menu: ANNO_SCALES.map((s) => ({ id: `as-${s}`, label: annoScaleLabel(s), icon: (sameAnnoScale(s, annoMultiplier(m)) ? "check" : "anno-scale") as CadIconName, onClick: () => void api.run(`kótovací-styl měřítko-poznámek ${annoScaleLabel(s)}`) })) },
       ],
     },
   ];
@@ -597,8 +597,8 @@ export const annotUi: DraftUiExt = {
     const sel = api.session.sel.map((id) => entityById(list as DraftEntity[], id)).filter((e): e is DraftEntity => !!e);
     if (sel.length !== 1) return [];
     const e = sel[0];
-    if (TEXT_TYPES.has(e.type)) return [{ divider: true as const }, { id: "an-ctx-edit", label: tr("Upravit text"), icon: "edit" as CadIconName, onClick: () => editEntity(api, e.id) }];
-    if (e.type === "hatch") return [{ divider: true as const }, { id: "an-ctx-hatch", label: tr("Upravit šrafu"), icon: "edit" as CadIconName, onClick: () => api.command("HATCHEDIT", [e.id]) }];
+    if (TEXT_TYPES.has(e.type)) return [{ divider: true as const }, { id: "an-ctx-edit", label: tr("Upravit text"), icon: "text-edit" as CadIconName, onClick: () => editEntity(api, e.id) }];
+    if (e.type === "hatch") return [{ divider: true as const }, { id: "an-ctx-hatch", label: tr("Upravit šrafu"), icon: "hatchEdit" as CadIconName, onClick: () => api.command("HATCHEDIT", [e.id]) }];
     return [];
   },
   underlay: (_g, api) => checkStyles(api.model),

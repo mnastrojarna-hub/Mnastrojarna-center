@@ -5,7 +5,7 @@
 //  2. RES9-PRESAH – výstupek vysunutý ze skici přesahující desku: výchozí list ✓, délka desky 100 je určující kóta (ne „(100)“)
 //     a list nemá uzavřený řetězec (R18b – blok „Řetězce a závorky kót“ má 0 nálezů).
 // Spuštění: E2E_BASE=http://localhost:3797 node e2e/cad-w24r11-k.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

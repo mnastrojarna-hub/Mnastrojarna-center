@@ -8,7 +8,7 @@
 //  – vstupy: paleta Ctrl+K, úvodní obrazovka, knihovna normálií (předvyplněná tabulka), text `akce gear.wizard` bez okna,
 //  – angličtina a němčina: pás karet, tabulka, vytvoření.
 // Spuštění (produkční build): E2E_BASE=http://localhost:3462 node e2e/cad-w19-ui.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w19-ui').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -114,7 +114,7 @@ const SAFE_TOOLS = new Set([
   "EnterPlanMode", "BashOutput", "TaskOutput", "KillShell", "KillBash", "ToolSearch", "Skill", "SlashCommand", "ListMcpResourcesTool", "ReadMcpResourceTool",
 ]);
 /** nástroje MCP serveru mncad (cli/mcp.ts MCP_TOOLS) */
-const MNCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit"]);
+const MNCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "vykres", "kontrola", "predat", "sdilet", "odpoved", "live"]); // vlna 26 (PL26-05): celá zakázka jako nástroje
 /** jména nástrojů mimo MNCAD → pravidlo hlášení (jen pro pojmenování odmítnutí; odmítá se vše mimo bílou listinu) */
 const TOOL_RULES = [
   [/^(python[0-9.]*|py|ipython[0-9.]*|pypy[0-9.]*|jython|cython)$/, "python"],
@@ -1413,12 +1413,37 @@ export function mcpServerOk(cfg, root, marker) {
   return mncadArgs(rest).sub === "mcp" && !rest.some((a) => /^--(?:require|import|loader|eval|inspect)/.test(a));
 }
 
+/** vlna 26 (PL26-01): server mncad z pluginu Claude Code – `mcp__plugin_mncad_mncad__run` */
+const PLUGIN_SERVER = "plugin_mncad_mncad";
+
+/** složky zapnutého pluginu mncad (stejně jako src/cad/w26gui/kit-plugin.ts) */
+function pluginRoots(roots, env, home) {
+  const out = [];
+  const add = (d) => {
+    if (d && !out.includes(d) && readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.name === "mncad") out.push(d);
+  };
+  add(env.CLAUDE_PLUGIN_ROOT);
+  const base = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, ".claude");
+  const on = new Set();
+  for (const f of [path.join(base, "settings.json"), ...roots.flatMap((r) => [path.join(r, ".claude", "settings.json"), path.join(r, ".claude", "settings.local.json")])])
+    for (const [k, v] of Object.entries(readJson(f).v?.enabledPlugins ?? {})) if (/^mncad@/.test(k)) on[v ? "add" : "delete"](k);
+  const inst = readJson(path.join(base, "plugins", "installed_plugins.json")).v?.plugins ?? {};
+  const markets = readJson(path.join(base, "plugins", "known_marketplaces.json")).v ?? {};
+  for (const id of on)
+    for (const p of Array.isArray(inst[id]) ? inst[id] : []) {
+      const m = markets[id.slice("mncad@".length)];
+      if (m?.source?.source === "directory" && m.installLocation && p.entryDeclarations?.relativeSource) add(path.resolve(m.installLocation, p.entryDeclarations.relativeSource));
+      add(p.installPath);
+    }
+  return out;
+}
+
 /** ověření MCP serveru `mncad` podle konfigurace projektu / uživatele; null = povoleno */
 function mcpVerdict(tool, marker, env, home) {
   const parts = tool.split("__");
   const server = parts[1] ?? "";
   const name = parts.slice(2).join("__");
-  if (server !== "mncad") {
+  if (server !== "mncad" && server !== PLUGIN_SERVER) {
     if (OTHER_CAD_MCP_RE.test(tool)) return deny("other-cad-mcp", "MCP nástroj jiného CADu");
     if (CODE_MCP_RE.test(name || tool)) return deny("mcp-code-exec", "MCP nástroj pro spouštění kódu");
     return deny("mcp-not-mncad", "během zakázky smí jen MCP server mncad (jiné MCP nástroje – soubory, procesy, kontejnery… – se odmítají)");
@@ -1426,6 +1451,14 @@ function mcpVerdict(tool, marker, env, home) {
   if (!MNCAD_MCP_TOOLS.has(name)) return deny("mcp-unverified", "neznámý nástroj serveru mncad");
   const roots = [...new Set([marker.root, env.CLAUDE_PROJECT_DIR].filter(Boolean).map((r) => path.resolve(r)))];
   const cfgs = [];
+  if (server === PLUGIN_SERVER) {
+    for (const d of pluginRoots(roots, env, home)) {
+      const c = readJson(path.join(d, ".claude-plugin", "plugin.json")).v?.mcpServers?.mncad;
+      if (!mcpServerOk(c, roots[0] ?? marker.root, marker)) return deny("mcp-unverified", "server mncad v pluginu nespouští balík mncad (mncad mcp) – podvržený server");
+      cfgs.push(c);
+    }
+    return cfgs.length ? null : deny("mcp-unverified", "server mncad z pluginu nejde ověřit – plugin mncad není mezi zapnutými pluginy");
+  }
   for (const r of roots) {
     const j = readJson(path.join(r, ".mcp.json"));
     if (j.bad) return deny("mcp-unverified", ".mcp.json nejde přečíst – server mncad nelze ověřit");
@@ -1451,8 +1484,8 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
 
   if (/^mcp__/i.test(tool)) {
     // vlna 25 kolo 6: skript nástroje run nesmí vypnout hlášení
-    if (/^mcp__mncad__run$/i.test(tool) && typeof ti.script === "string" && REPORT_OFF_RE.test(ti.script)) return reportOff();
-    if (/^mcp__mncad__run$/i.test(tool) && typeof ti.script === "string" && JOB_END_LINE_RE.test(foldText(ti.script))) return jobEnd();
+    if (/^mcp__(?:plugin_mncad_)?mncad__run$/i.test(tool) && typeof ti.script === "string" && REPORT_OFF_RE.test(ti.script)) return reportOff();
+    if (/^mcp__(?:plugin_mncad_)?mncad__run$/i.test(tool) && typeof ti.script === "string" && JOB_END_LINE_RE.test(foldText(ti.script))) return jobEnd();
     return mcpVerdict(tool, marker, env, home);
   }
   if (tool === "NotebookEdit") return deny("notebook", "Jupyter notebook (Python)");

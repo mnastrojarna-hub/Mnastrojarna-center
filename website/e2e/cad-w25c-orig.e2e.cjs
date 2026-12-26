@@ -6,7 +6,7 @@
 //  c) negativní: import hotového tělesa (STEP z jiné relace, připojený přes window.mncad.attach) → S IMPORTEM, nikdy HOTOVO.
 // Syntetická geometrie, neutrální názvy; požadavky mimo testovaný server se zahodí (nic nejde ven).
 // Spuštění: E2E_BASE=http://localhost:3921 node e2e/cad-w25c-orig.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25c-orig').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

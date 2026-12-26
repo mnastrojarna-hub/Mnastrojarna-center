@@ -8,6 +8,7 @@
  * - textový příkaz `cmd` projde parserem bez „neznámý příkaz“.
  * Balíky v PENDING_PACKAGES se na úplnost nekontrolují (jejich obsah se píše); vynutit: TIPS_CHECK=edit,ext.
  */
+import { FAMILIES } from "../w26gui/variants";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -238,6 +239,7 @@ const ENUMERATED: Record<string, string[]> = {
   "menu:filter": Object.keys(FILTER_LABEL),
   "menu:mAdv": [...ADVANCED],
   "menu:mMech": [...MECHANICAL],
+  "menu:ins": ["ins-file"], // zbytek = názvy otevřených dílů (menu:ins/*)
 };
 
 const manifestKeys = (p?: TipPackage) => (p ? TIP_MANIFEST[p] : TIP_PACKAGES.flatMap((q) => TIP_MANIFEST[q])).map((r) => r[0]);
@@ -316,7 +318,8 @@ describe("mikronávody – výčet klíčů (tips-manifest.ts)", () => {
   });
   it("výčet neobsahuje klíče tlačítek, která ve zdrojích nejsou", () => {
     const ids = new Set([...src.found, ...src.quick].map((f) => `${f.ctx}|${f.id}`));
-    const plain = new Set([...src.found, ...src.quick].map((f) => f.id));
+    // vlna 26 (UI26-07): skupina přepínačů má na liště vlastní tlačítko `var-<skupina>`
+    const plain = new Set([...[...src.found, ...src.quick].map((f) => f.id), ...Object.values(FAMILIES).flatMap((l) => l.filter((f) => f.toggles).map((f) => `var-${f.id}`))]);
     const ext = new Set(visibleExt().map((d) => d.ext));
     const enumerated = new Set(Object.entries(ENUMERATED).flatMap(([c, l]) => l.map((id) => `${c}|${id}`)));
     const stale = manifestKeys().filter((k) => {

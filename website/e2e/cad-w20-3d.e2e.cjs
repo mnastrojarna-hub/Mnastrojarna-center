@@ -9,7 +9,7 @@
 //  – opravy po kontrole: dotyk na gizmu (dlouhý stisk a tažení = jen gizmo), řez (víčko zakrývá vnitřní hrany a vrcholy),
 //    upozornění náhledu bez WebGL s aktuálními tlačítky, filtr Prvek počítá prvky, kolečko během okna v náhledu.
 // Spuštění: E2E_BASE=http://localhost:3491 node e2e/cad-w20-3d.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w20-3d').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

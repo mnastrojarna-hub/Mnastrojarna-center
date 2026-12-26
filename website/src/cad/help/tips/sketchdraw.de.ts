@@ -458,6 +458,12 @@ export default {
     when: "In Reihen und Spalten zeichnen ohne Maße – Ecken und Mitten auf einer Linie.",
     steps: ["Zum Ein- / Ausschalten klicken; beim Zeichnen der angezeigten Hilfslinie folgen."],
   },
+  "var-snaps": {
+    what: "Liste der Fangpunkte, Hilfslinien und automatischen Beziehungen – jede lässt sich einzeln ein- oder ausschalten.",
+    when: "Der Cursor fängt an der falschen Stelle oder verfehlt Ende, Mitte oder Schnittpunkt.",
+    steps: ["Auf Fang klicken und in der Liste ankreuzen, was gefangen werden soll."],
+    note: "Die Liste bleibt offen; mit Esc oder Klick daneben schließen.",
+  },
   "snap-auto": {
     what: "Fügt beim Zeichnen selbst Beziehungen hinzu: deckungsgleich, horizontal, vertikal, Punkt auf Kurve, Mitte, parallel, senkrecht, tangential.",
     when: "Alltägliches Zeichnen – die Kontur behält gleich ihre Form; für freies Skizzieren ausschalten.",

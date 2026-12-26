@@ -6,7 +6,7 @@
 //  - nálezy kontroly: úkos s ukončením k ploše / rovině / dalšímu, skrz od tělesa, symetricky, rovinné stěny (měřit, STEP),
 //    směr odkazem jen za „směr“, volby jiných příkazů = chyba, číslování názvů, upravit draftCorners
 // Spuštění: E2E_BASE=http://localhost:3371 node e2e/cad-w12-extr.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

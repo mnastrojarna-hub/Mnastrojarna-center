@@ -97,6 +97,22 @@ export default {
     cmd: "revolve 360",
     note: "The profile must not cross the revolve axis.",
   },
+  extrudeCut: {
+    what: "Removes material from the body along a closed sketch – a pocket, cut-out or through opening of any shape.",
+    when: "Pockets, windows and slots that are not round (use Hole for round ones).",
+    select: "A sketch with a closed outline on a face or plane of the body.",
+    steps: ["Click Cut; the last sketch is selected.", "Enter the depth; Reverse direction flips the cut to the other side.", "Check the red preview and confirm."],
+    cmd: "vysunout 5 odebrat",
+    note: "The cut must intersect the body – otherwise try the opposite direction.",
+  },
+  revolveCut: {
+    what: "Removes material by revolving a sketch around an axis – an undercut, tapered chamfer or shaped shaft groove.",
+    when: "Undercuts, ring grooves and shaped recesses on turned parts.",
+    select: "A sketch with a closed outline on one side of the axis.",
+    steps: ["Click Revolved cut; the last sketch is selected.", "Choose the axis and angle (360° = all the way round).", "Check the preview and confirm."],
+    cmd: "rotovat 360 osa x odebrat",
+    note: "The outline must not cross the axis.",
+  },
   sweep: {
     what: "Sweeps a profile along a path – bent tube, handle, rail along a curve.",
     when: "Constant cross-section along a curved path: tube, wire, sealing groove.",

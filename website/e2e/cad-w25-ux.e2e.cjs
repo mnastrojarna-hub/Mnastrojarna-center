@@ -6,7 +6,7 @@
 //  5) telefon: dialog Sdílet s volbou Umístění se vejde na šířku
 // Nic na skutečné úložiště ani produkci (supabase.co / mnastrojarna.cz se ruší). Syntetická geometrie, neutrální názvy.
 // Spuštění: E2E_BASE=http://127.0.0.1:3934 node e2e/cad-w25-ux.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');

@@ -500,6 +500,18 @@ export default {
   },
 
   // ── Assembly › Insert ──
+  "menu:ins/*": {
+    what: "Inserts a part or subassembly that is open in another tab.",
+    when: "You have just modelled the parts and want to assemble them without saving files.",
+    steps: ["Pick the part by name in the Open parts list.", "Move the component into place or add mates."],
+    note: "After changing the part in its tab, refresh the copy with Update.",
+  },
+  "menu:ins/ins-file": {
+    what: "Inserts a part or model from a file: .mncad, STEP, IGES or STL.",
+    when: "A purchased part, a customer's model or a part saved earlier.",
+    steps: ["Click From file… and choose the file.", "Move the component into place or add mates."],
+    note: "STL is only a triangle mesh – faces for mates are limited, prefer STEP.",
+  },
   ins: {
     what: "Inserts a .mncad part or a STEP, IGES, STL… model from a file into the assembly as a component.",
     when: "Assembling from finished parts, bought-in parts from a supplier in STEP.",

@@ -7,7 +7,7 @@
 //   (3) rámeček u řádku kóty výkresu ([data-ann-row]): Petr vybere kótu → čárkovaný rámeček „Petr“ u Jany; klikne do přípony →
 //       plný rámeček, píše „H7“ → u rámečku „Petr · Přípona kóty: H7▍“.
 // Spuštění: E2E_BASE=http://localhost:3796 node e2e/cad-w24r5-live6.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const sharp = require('sharp');
 
@@ -148,7 +148,7 @@ const towards = (before, after, col) => {
   // pás karet: karta Nástroje → Hmotnost (dialog Hmotnostní vlastnosti)
   await B.getByRole('button', { name: 'Nástroje', exact: true }).first().click();
   await sleep(250);
-  const opened = await B.evaluate(() => { const bt = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Hmotnost'); if (!bt) return false; bt.click(); return true; });
+  const opened = await B.evaluate(async () => { const bt = await window.__rib('Hmotnost'); if (!bt) return false; bt.click(); return true; });
   if (!opened) console.log('# tlačítko Hmotnost nenalezeno');
   const tD = await seenAt(A, 'dlg');
   const doingD = await A.locator('[data-live-doing="Petr"]').innerText().catch(() => '');

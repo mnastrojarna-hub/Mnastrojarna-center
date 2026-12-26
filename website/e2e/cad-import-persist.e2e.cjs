@@ -5,7 +5,7 @@
 //  3. výkres → Další modely na listu → Vložit model ze souboru (.mncad této verze): pohled modelu na listu bez varování;
 //  4. (je-li E2E_BIG_DIR/mn-big-10.step) import ~10 MB: data se uloží jednou, další automatická uložení jen odkazy (měří čas).
 // Spuštění: E2E_BASE=http://localhost:3303 [E2E_BIG_DIR=…] node e2e/cad-import-persist.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

@@ -4,7 +4,7 @@
 //  B115 pole s nulovou roztečí odmítnuto · U148 osa kruhového pole z plochy (tlačítko) · U149 text zrcadlení · U150 karta komponenty
 //  U151 odklon nerovnoběžných ploch · U135 rada pro posuv + otáčení · U116 sbalení seznamu exportů · U113 název instance nového dílu
 // Spuštění: E2E_BASE=http://localhost:3715 node e2e/cad-w24r2-m1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

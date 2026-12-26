@@ -630,7 +630,7 @@ registerExt({
 
 // akce (UI): export rozvinu, tabulka ohybů
 registerExt({ ext: "sheet.dxf", label: tr("Rozvin → DXF"), icon: "sheet-dxf", tone: "file", tab: "sheet", group: "Rozvin", order: 1, hint: tr("obrys, díry, čáry ohybů a tabulka ohybů (AutoCAD, laser, ohraňovací lis)"), make: () => ({}), action: true, scope: "both" });
-registerExt({ ext: "sheet.svg", label: tr("Rozvin → SVG"), icon: "sheet-dxf", tone: "file", tab: "sheet", group: "Rozvin", order: 2, hint: tr("rozvin s čarami ohybů pro tisk/náhled"), make: () => ({}), action: true, scope: "both" });
+registerExt({ ext: "sheet.svg", label: tr("Rozvin → SVG"), icon: "sheet-svg", tone: "file", tab: "sheet", group: "Rozvin", order: 2, hint: tr("rozvin s čarami ohybů pro tisk/náhled"), make: () => ({}), action: true, scope: "both" });
 registerExt({ ext: "sheet.table", label: tr("Tabulka ohybů"), icon: "sheet-table", tone: "tool", tab: "sheet", group: "Rozvin", order: 3, hint: tr("pořadí, úhly, poloměry a BA všech ohybů"), make: () => ({}), action: true, scope: "both" });
 
 /** Pomocné exporty pro testy a UI. */

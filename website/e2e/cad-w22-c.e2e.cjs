@@ -37,7 +37,7 @@
 //     data-clash-at → data-clash-focused); korpus 74l – podmínka operace `při motor 1 <= 5` splněná uprostřed kroku, bez kolizí:
 //     krok 1 data-process-state=pierced 314 mm³ (dřív „nezasáhl“, plný)
 // Spuštění: E2E_BASE=http://localhost:3535 node e2e/cad-w22-c.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-w22-c').replace(/\/?$/, '/');

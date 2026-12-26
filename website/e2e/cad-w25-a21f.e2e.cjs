@@ -6,7 +6,7 @@
 //  - kapsa „uprostřed“ → HOTOVO; DE „bei 10/10“ → HOTOVO (window.mncad.run).
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3962): E2E_BASE=http://127.0.0.1:3962 node e2e/cad-w25-a21f.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21f').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

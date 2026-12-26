@@ -9,7 +9,7 @@
  * normálií) a nakonec samotné `<id>`.
  */
 import { getLang, type CadLang } from "@/cad/i18n";
-import { CS_TIPS, TIP_PACKAGES, loadTipPackage, type TipPackage } from "./tips/index";
+import { CS_TIPS, TIP_PACKAGES, loadDraftTips, loadTipPackage, type TipPackage } from "./tips/index";
 
 export type MicroTip = {
   /** jedna věta: co příkaz dělá (do ~110 znaků) */
@@ -70,6 +70,17 @@ export function loadTips(lang: CadLang = getLang()): Promise<TipMap> {
   }));
 }
 
+const draft: Partial<Record<CadLang, TipMap>> = {};
+const draftPending: Partial<Record<CadLang, Promise<TipMap>>> = {};
+/** Návody 2D výkresu (kontext `draft`) – vlastní slovník, aby id „fillet“ v 2D neukázalo návod pro 3D. */
+export function loadDraftTipMap(lang: CadLang = getLang()): Promise<TipMap> {
+  return (draftPending[lang] ??= loadDraftTips(lang).then((m) => {
+    draft[lang] = m;
+    for (const l of listeners) l();
+    return m;
+  }));
+}
+
 /** Přihlášení k načtení dalšího jazyka (vrací odhlášení). */
 export function onTipsLoaded(fn: () => void): () => void {
   listeners.add(fn);
@@ -81,6 +92,14 @@ export function onTipsLoaded(fn: () => void): () => void {
  * a načítání spustí (volající ukáže náhradní bublinu: název, zkratka, krátká nápověda).
  */
 export function lookupTip(id: string, ctx?: string, lang: CadLang = getLang()): MicroTip | null {
+  if (ctx === "draft") {
+    const d = draft[lang];
+    if (!d) {
+      void loadDraftTipMap(lang);
+      return null;
+    }
+    return d[`draft/${id}`] ?? null;
+  }
   const map = merged[lang];
   if (!map) {
     void loadTips(lang);

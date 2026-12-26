@@ -219,7 +219,9 @@ const DECIMAL_COMMA = /^[+-]?\d+,\d+$/;
 
 /** převod textového zadání na vstup výzvy (chyba = InputError s důvodem) */
 export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedOpts = {}): Input {
-  const t = tok.trim();
+  let t = tok.trim();
+  // vzdálenost, úhel a celé číslo: „23,5“ je číslo s desetinnou čárkou, ne bod (bod se tu dá zadat myší, odkazem nebo @x,y)
+  if (p.k !== "point" && p.k !== "text" && /^[+-]?\d+,\d+°?$/.test(t)) t = t.replace(",", ".");
   if (!t) {
     if ("def" in p && p.def !== undefined) return p.k === "kw" ? { k: "kw", id: String(p.def) } : p.k === "text" ? { k: "text", s: String(p.def) } : { k: "num", v: Number(p.def) };
     if ("none" in p && p.none) return { k: "none" };

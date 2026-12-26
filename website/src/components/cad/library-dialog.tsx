@@ -7,6 +7,7 @@ import { GROUPS, LIBRARY, byGroup, defaults, familyById, loadFavorites, makeStan
 import type { BuildResult, CadDoc } from "@/cad/types";
 import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
+import { hasIconB } from "./icons-b";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { MiniViewport } from "./mini-viewport";
 import { Num } from "./props";
@@ -30,16 +31,22 @@ type Props = {
 /** rodiny knihovny, které umí průvodce Pružina (tabulka s výpočtem EN 13906 / DIN 2093) */
 const SPRING_FAMILIES = new Set(["spring", "springExt", "springTorsion", "din2093"]);
 
+/** UI26-02: náhled rodiny (kresba `lib-<id>`), nová rodina bez kresby dostane ikonu druhu tělesa */
+const famIcon = (f: Family) => (hasIconB(`lib-${f.id}`) ? `lib-${f.id}` : (f.icon ?? "part"));
 const GROUP_ICON: Record<string, CadIconName> = {
-  "Spojovací materiál": "thread",
-  "Kolíky a pera": "cylinder",
-  "Pojistné kroužky": "tube",
-  Ložiska: "tube",
-  "Ozubení a řetězy": "settings",
-  Řemenice: "settings",
-  "Ocelové profily a trubky": "box",
-  "Pružiny a těsnění": "sweep",
-  "Normálie forem": "layers",
+  "Spojovací materiál": "lib-iso4017",
+  "Kolíky a pera": "lib-iso2338",
+  "Pojistné kroužky": "lib-din471",
+  Ložiska: "lib-bearing6",
+  "Ozubení a řetězy": "lib-gear",
+  Řemenice: "lib-vpulley",
+  "Ocelové profily a trubky": "lib-ipe",
+  "Pružiny a těsnění": "lib-spring",
+  "Normálie forem": "lib-mGuidePillar",
+  "Hliníkové profily": "lib-tslot",
+  "Lineární technika": "lib-hgh",
+  "Pneumatika a hydraulika": "lib-cyl15552",
+  "Potrubí a příruby": "lib-flangePN16",
 };
 
 /** Knihovna normálií – vyhledávání textem („M8x30“), kategorie, parametry, náhled a vložení. */
@@ -206,12 +213,12 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
           {/* kategorie */}
           <nav className="w-52 shrink-0 overflow-y-auto border-r border-[#e3e8ee] bg-[#f7f9fb] py-2 text-[12.5px]">
             {[
-              { id: null, l: tr("Vše"), n: LIBRARY.length, icon: "layers" as CadIconName },
-              { id: "fav", l: tr("Oblíbené"), n: fav.length, icon: "check" as CadIconName },
-              { id: "recent", l: tr("Nedávno použité"), n: loadLibRecent().length, icon: "undo" as CadIconName },
+              { id: null, l: tr("Vše"), n: LIBRARY.length, icon: "library" as CadIconName },
+              { id: "fav", l: tr("Oblíbené"), n: fav.length, icon: "favorite" as CadIconName },
+              { id: "recent", l: tr("Nedávno použité"), n: loadLibRecent().length, icon: "recent" as CadIconName },
             ].map((g) => (
               <button key={String(g.id)} type="button" onClick={() => { setGroup(g.id); setQ(""); }} className={cn("flex w-full items-center gap-2 px-4 py-1.5 text-left", group === g.id && !q ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
-                <CadIcon name={g.icon} className="h-4 w-4" />
+                <CadIcon name={g.icon} className="h-7 w-7 shrink-0" />
                 <span className="flex-1">{g.l}</span>
                 <span className="font-mono text-[10.5px] text-[#8a95a3]">{g.n}</span>
               </button>
@@ -219,7 +226,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
             <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-[#8a95a3]">{tr("Kategorie")}</p>
             {byGroup().map((g) => (
               <button key={g.group} type="button" onClick={() => { setGroup(g.group); setQ(""); }} className={cn("flex w-full items-center gap-2 px-4 py-1.5 text-left", group === g.group && !q ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
-                <CadIcon name={GROUP_ICON[g.group] ?? "cube"} tone="create" className="h-4 w-4" />
+                <CadIcon name={GROUP_ICON[g.group] ?? "library"} tone="create" className="h-7 w-7 shrink-0" />
                 <span className="flex-1">{tr(g.group)}</span>
                 <span className="font-mono text-[10.5px] text-[#8a95a3]">{g.families.length}</span>
               </button>
@@ -232,7 +239,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
             {listed.map(({ f, v, sub }, i) => (
               <div key={f.id + i} className={cn("group flex items-start gap-2.5 border-b border-[#f0f3f6] px-3 py-2", f.id === famId && (!v || JSON.stringify(v) === JSON.stringify(values)) ? "bg-[#eaf0f6]" : "hover:bg-[#f7f9fb]")}>
                 <button type="button" onClick={() => pick(f, v)} onDoubleClick={() => insert(isAssembly)} className="flex min-w-0 flex-1 items-start gap-2.5 text-left">
-                  <CadIcon name={(f.icon as CadIconName) ?? "cube"} tone="create" className="mt-0.5 h-5 w-5 shrink-0" />
+                  <CadIcon name={famIcon(f)} tone="create" className="mt-0.5 h-8 w-8 shrink-0" />
                   <span className="min-w-0">
                     <span className="block truncate text-[12.5px] font-medium text-[#1f2933]">{tr(f.name)}</span>
                     <span className="block truncate text-[11px] text-[#6b7785]">{sub ?? f.standards.join(" · ")}</span>
@@ -248,7 +255,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
           {/* parametry */}
           <div className="w-[300px] shrink-0 overflow-y-auto border-r border-[#e3e8ee] p-4">
             <div className="mb-3 flex items-start gap-2">
-              <CadIcon name={(family.icon as CadIconName) ?? "cube"} tone="create" className="mt-0.5 h-6 w-6 shrink-0" />
+              <CadIcon name={famIcon(family)} tone="create" className="h-12 w-12 shrink-0" />
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold leading-tight">{tr(family.name)}</p>
                 <p className="text-[11px] text-[#6b7785]">{family.standards.join(" · ")}</p>

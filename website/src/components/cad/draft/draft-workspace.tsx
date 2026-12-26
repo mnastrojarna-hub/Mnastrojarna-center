@@ -480,6 +480,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     }
     if (mod || e.altKey) return;
     if (inCmd) return;
+    // otevřená nabídka pásu (varianty ▼): Esc zavře jen ji, výběr objektů zůstane (vlna 26)
+    if (e.key === "Escape" && document.querySelector("[data-cad-menu]")) return;
     if (e.key === "Escape") {
       stop();
       // otevřená kontextová nabídka: první Esc zavře jen ji, výběr zůstane (U78)
@@ -590,10 +592,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
 
   const ctxEntries = (): RMenuEntry[] => [
     ...(run ? [{ id: "enter", label: tr("Potvrdit (Enter)"), icon: "check" as CadIconName, onClick: () => feedToken("") }, { id: "cancel", label: tr("Zrušit (Esc)"), icon: "x" as CadIconName, onClick: cancelRun }] : []),
-    ...(!run && session.lastCmd ? [{ id: "repeat", label: tr("Opakovat {0}", cmdName(findCommand(session.lastCmd)!)), icon: "redo" as CadIconName, onClick: () => startCommand(session.lastCmd!) }] : []),
-    ...(session.sel.length && !run ? [{ divider: true as const }, { id: "del", label: tr("Smazat ({0})", session.sel.length), icon: "trash" as CadIconName, onClick: () => startCommand("ERASE") }, { id: "pr", label: tr("Vlastnosti"), icon: "edit" as CadIconName, onClick: () => setPanel("properties") }, { id: "li", label: tr("Výpis"), icon: "info" as CadIconName, onClick: () => startCommand("LIST") }] : []),
+    ...(!run && session.lastCmd ? [{ id: "repeat", label: tr("Opakovat {0}", cmdName(findCommand(session.lastCmd)!)), icon: "repeat" as CadIconName, onClick: () => startCommand(session.lastCmd!) }] : []),
+    ...(session.sel.length && !run ? [{ divider: true as const }, { id: "del", label: tr("Smazat ({0})", session.sel.length), icon: "trash" as CadIconName, onClick: () => startCommand("ERASE") }, { id: "pr", label: tr("Vlastnosti"), icon: "props" as CadIconName, onClick: () => setPanel("properties") }, { id: "li", label: tr("Výpis"), icon: "listing" as CadIconName, onClick: () => startCommand("LIST") }] : []),
     { divider: true as const },
-    { id: "all", label: tr("Vybrat vše"), icon: "select" as CadIconName, onClick: () => setSelection(session, list.map((e) => e.id)) },
+    { id: "all", label: tr("Vybrat vše"), icon: "selectAll" as CadIconName, onClick: () => setSelection(session, list.map((e) => e.id)) },
     { id: "ze", label: tr("Zoom – rozsah"), icon: "fit" as CadIconName, onClick: () => canvas.current?.zoomExtents() },
     ...UI_EXTS.flatMap((e) => e.context?.(api) ?? []),
   ];
@@ -639,7 +641,9 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         <div className="min-w-2 flex-1 border-b border-[#d5dbe2]" />
       </div>
       <Ribbon
-        groups={groups[tab].length ? groups[tab] : [{ label: tr("Připravuje se"), items: [{ id: "soon", label: tr("Nástroje této karty doplní další balík"), icon: "info", disabled: true }] }]}
+        ctx="draft"
+        families={`draft:${tab}`}
+        groups={groups[tab].length ? groups[tab] : [{ label: tr("Připravuje se"), items: [{ id: "soon", label: tr("Nástroje této karty doplní další balík"), icon: "soon", disabled: true }] }]}
         right={
           <div className="relative flex items-center gap-2 px-3">
             <button type="button" data-draft-layer-combo onClick={() => setLayerMenu((v) => !v)} className="flex max-w-[200px] items-center gap-1.5 rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12px] hover:bg-[#f3f6f9]" title={tr("Aktuální hladina")}>

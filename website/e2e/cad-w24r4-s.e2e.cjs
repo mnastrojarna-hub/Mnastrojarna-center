@@ -14,7 +14,7 @@
 //  POH-media                 pohyb export webm/png textem: soubor v protokolu téhož běhu (files[], motion.export se snímky a SHA-256,
 //                            řádek F) = stažený soubor
 // Spuštění: E2E_BASE=http://localhost:3805 node e2e/cad-w24r4-s.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');

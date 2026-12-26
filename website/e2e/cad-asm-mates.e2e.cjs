@@ -4,7 +4,7 @@
 // Souosost nabízí jen válcové plochy, kombinace seznamu s kliknutím v modelu, směr pole komponenty (X / Y / Z, obrátit, z plochy
 // v modelu), Enter potvrdí název komponenty, anglické rozhraní bez chybějících překladů.
 // Spuštění: E2E_BASE=http://localhost:3203 node e2e/cad-asm-mates.e2e.cjs <složka>   (výchozí server http://localhost:3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

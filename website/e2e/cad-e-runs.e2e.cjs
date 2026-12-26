@@ -11,7 +11,7 @@
 //     dvakrát = stejné záložky; `nový díl` nepřepíše dokument z setDocument (ℹ doc.name-taken); řádky F souborů skriptu ve
 //     stručném protokolu = CLI; převzetí záložky vidět ve stručném protokolu bez notes (jeden řádek ℹ ×N + Σ reused=); volby run kontrolované
 // Spuštění: E2E_BASE=http://localhost:3522 node e2e/cad-e-runs.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');

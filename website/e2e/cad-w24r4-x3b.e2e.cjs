@@ -5,7 +5,7 @@
 //  3. uložení (ložisko šneku + čep kola: Ukotvit + Závěs) a pohyb o jednu rozteč kola – šnek 0 → 90° (z₁ 4: 1/7 otáčky
 //     = 1 zub kola 12,857°), 4 kroky, kolize v polohách: žádný průnik v 5 polohách, kolo se natočí o 12,857°
 // Spuštění: E2E_BASE=http://localhost:3811 node e2e/cad-w24r4-x3b.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r4-x3b').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

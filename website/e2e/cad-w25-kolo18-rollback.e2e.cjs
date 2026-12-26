@@ -9,7 +9,7 @@
 //  06  telefon 390×844: panel historie, posuvník tažený prstem (dotyk CDP) → díry zašedlé, tlačítko Na konec dopočítá
 // Žádná síť mimo 127.0.0.1 / localhost; hlášení na podvržený místní příjem.
 // Spuštění: E2E_BASE=http://127.0.0.1:4100 node e2e/cad-w25-kolo18-rollback.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-kolo18-rollback').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

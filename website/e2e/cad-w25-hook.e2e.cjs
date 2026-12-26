@@ -2,7 +2,7 @@
 // → automatické hlášení s path=gui na místním podvrženém příjmu, bez názvů souborů a dílů; stejná chyba podruhé
 // se jen započte (žádné nové hlášení), jiný formát = nový otisk. Nic na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3922 node e2e/cad-w25-hook.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-hook').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

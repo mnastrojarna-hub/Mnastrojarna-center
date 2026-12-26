@@ -3,7 +3,7 @@
 // s trojúhelníkem a zóny listu – ručně v prostředí výkresu; textové příkazy (řez natočený, přerušení, uložení, revize,
 // zóny, stav) a export DXF / PDF / DWG / SVG přes window.mncad.
 // Spuštění: E2E_BASE=http://localhost:3332 node e2e/cad-w7-drawing.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w7-drawing').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

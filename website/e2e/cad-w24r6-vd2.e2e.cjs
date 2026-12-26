@@ -11,7 +11,7 @@
 //  R4O1-12 pero na hřídeli souměrně k ose + text kóty × čára jiné kóty v `výkres stav` · R4O1-20 příklad tupého svaru z návodu
 //  bez select.fallback · R4O1-21 návod (schema-pro-ai.md).
 // Spuštění: E2E_BASE=http://localhost:3784 node e2e/cad-w24r6-vd2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

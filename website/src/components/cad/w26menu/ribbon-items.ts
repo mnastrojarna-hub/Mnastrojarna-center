@@ -51,7 +51,7 @@ export function withJobMenus(card: string, groups: RGroup[], c: Ctx): RGroup[] {
     return groups.map((g) => {
       const i = g.items.findIndex((x) => x.id === "hole");
       if (i < 0) return g;
-      const circle: RItem = { id: "holeCircle", label: UI.holeCircle(), icon: "patternCircular", tone: "cut", ...body, hint: tr("celá roztečná kružnice jedním zadáním"), onClick: () => setBoltOpen(true) };
+      const circle: RItem = { id: "holeCircle", label: UI.holeCircle(), icon: "holeCircle", tone: "cut", ...body, hint: tr("celá roztečná kružnice jedním zadáním"), onClick: () => setBoltOpen(true) };
       return { ...g, items: [...g.items.slice(0, i + 1), circle, ...g.items.slice(i + 1)] };
     });
   return groups;

@@ -17,7 +17,7 @@
 //  kolo 5: `stav` stručně nese `springs.lost=1` v = status / D / Σ (i sestava jen s pružinou bez vazeb); „Odebrat pružinu“ v seznamu
 //     vazeb jde textovým příkazem `sestava pružina #k odebrat` (✓ pružina odebrána).
 // Spuštění: E2E_BASE=http://localhost:3533 node e2e/cad-w22-m.e2e.cjs [výstupní složka]   (výchozí = oba průchody, E2E_NOGL=1 jen bez WebGL, E2E_NOGL=0 jen WebGL)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 // průchody s WebGL i bez WebGL v KAŽDÉM výchozím běhu (kolo 7, bod 23 – dřív bez WebGL jen s E2E_NOGL=1); přípona průchodu u kontroly
 const { glPasses } = require('./lib/gl-passes.cjs');
 const PASSES = glPasses(process.env);

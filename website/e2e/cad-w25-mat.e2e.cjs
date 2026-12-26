@@ -2,7 +2,7 @@
 // (čárka v čísle, Enter, Tab, Esc, osa vybraná klikem). Výsledek GUI se musí shodovat s textovou cestou
 // (window.mncad.run): stejný objem, počet těles a obálka. Jen syntetické díly.
 // Spuštění: E2E_BASE=http://localhost:3904 node e2e/cad-w25-mat.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

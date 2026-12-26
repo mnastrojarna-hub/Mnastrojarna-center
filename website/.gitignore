@@ -14,6 +14,7 @@ public/cad/cli/.build-*
 public/cad/cli/latest.json
 public/cad/cli/README.txt
 public/cad/cli/*.tgz
+public/cad/cli/*.mcpb
 
 # CAD i18n – pracovní soubory sestavení slovníků
 .i18n-missing-*.txt

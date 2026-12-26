@@ -1,7 +1,7 @@
 // E2E: jazykové verze CADu – /en/cad a /de/cad: rozhraní, jádro (chybové hlášky), textové příkazy anglicky a německy,
 // stavový text, přepínač jazyka v Nastavení, odkazy na webu, dokumentace EN/DE, žádné chybějící překlady.
 // Spuštění (server na :3100): node e2e/cad-lang.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

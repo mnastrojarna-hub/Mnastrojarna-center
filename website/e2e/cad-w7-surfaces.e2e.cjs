@@ -2,7 +2,7 @@
 // plochy třídy A – přechodová plocha G2, N-stranná výplň, prodloužení G1/G2, řídicí body CV (formulář i text),
 // panel „Návaznost a křivost hran“ a textové příkazy analýzy.
 // Spuštění (server na :3334 nebo E2E_BASE): node e2e/cad-w7-surfaces.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

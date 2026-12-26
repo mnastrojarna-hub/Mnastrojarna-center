@@ -132,7 +132,7 @@ function HelpCard({ failure, core, onRetry, onCopy, onClose, soft }: { failure: 
       )}
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#fff1f0]">
-          <CadIcon name="eye" className="h-6 w-6 text-brand" />
+          <CadIcon name="showComp" className="h-10 w-10 text-brand" />
         </span>
         <div className="min-w-0 pr-6">
           <h2 className="text-[16px] font-semibold text-[#1f2933]">{e.title}</h2>

@@ -1,7 +1,7 @@
 // E2E vlna 25 (stopa VS): konzole Textové příkazy – první řádek jsou pravidla s odkazem a „začni: zakázka začít“,
 // zakázka začít vrátí pravidla (MNCAD-RULES), každá odpověď nese hlavičku stavu J/P, po chybě přijde rada „? <kód> …“.
 // Syntetická geometrie, neutrální názvy. Spuštění (server na :3902): E2E_BASE=http://localhost:3902 node e2e/cad-w25-vs.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

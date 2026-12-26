@@ -458,6 +458,12 @@ export default {
     when: "Drawing in rows and columns without dimensions – corners and centres on one line.",
     steps: ["Click to turn on / off; while drawing follow the guide line shown."],
   },
+  "var-snaps": {
+    what: "List of cursor snaps, guides and automatic constraints – each can be turned on or off separately.",
+    when: "The cursor snaps where it should not, or misses an end, centre or intersection.",
+    steps: ["Click Snaps and tick what should be snapped to in the list."],
+    note: "The list stays open; close it with Esc or by clicking elsewhere.",
+  },
   "snap-auto": {
     what: "Adds constraints while drawing: coincident, horizontal, vertical, point on curve, midpoint, parallel, perpendicular, tangent.",
     when: "Everyday drawing – the outline keeps its shape right away; turn off for free sketching.",

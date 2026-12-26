@@ -7,6 +7,7 @@
  *  – zvolit z nabídky pravého tlačítka / tlačítka ⋯ (střed hrany, střed kružnice, mezi dvěma body, průsečík…).
  * Výběr v 3D směruje aplikace přes `RefPickContext`.
  */
+import { numList } from "@/cad/w26gui/num-list";
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { askNumber } from "./ask-dialog";
 import { tr } from "@/cad/i18n";
@@ -187,13 +188,13 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
     if (r) onChange(r);
   };
   const entries: RMenuEntry[] = [
-    ...(want === "point" || want === "any" || want === "vertex" ? POINT_OPTIONS.filter((o) => want !== "vertex" || ["vertex", "edgeMid", "edgeStart", "edgeEnd", "center", "faceCenter", "percent", "mid", "between", "offset", "project", "intersect", "origin", "xyz"].includes(o.id)).map((o) => ({ id: o.id, label: o.label, icon: o.picks[0]?.want === "edge" ? "edge" : o.picks[0]?.want === "face" ? "face" : "point", hint: o.hint, onClick: () => runOption(o) })) : []),
-    ...(want === "face" || want === "plane" ? [{ id: "face", label: tr("Vybrat plochu klikem"), icon: "face", onClick: pickPlain }] : []),
-    ...(want === "edge" || want === "axis" ? [{ id: "edge", label: tr("Vybrat hranu klikem"), icon: "edge", onClick: pickPlain }] : []),
-    { id: "list", label: tr("Vybrat ze seznamu…"), icon: "table", hint: tr("seznam ploch / hran / vrcholů s filtrem a hledáním"), onClick: () => setList(true) },
+    ...(want === "point" || want === "any" || want === "vertex" ? POINT_OPTIONS.filter((o) => want !== "vertex" || ["vertex", "edgeMid", "edgeStart", "edgeEnd", "center", "faceCenter", "percent", "mid", "between", "offset", "project", "intersect", "origin", "xyz"].includes(o.id)).map((o) => ({ id: o.id, label: o.label, icon: `pt-${o.id}`, hint: o.hint, onClick: () => runOption(o) })) : []),
+    ...(want === "face" || want === "plane" ? [{ id: "face", label: tr("Vybrat plochu klikem"), icon: "pick-face", onClick: pickPlain }] : []),
+    ...(want === "edge" || want === "axis" ? [{ id: "edge", label: tr("Vybrat hranu klikem"), icon: "pick-edge", onClick: pickPlain }] : []),
+    { id: "list", label: tr("Vybrat ze seznamu…"), icon: "pick-list", hint: tr("seznam ploch / hran / vrcholů s filtrem a hledáním"), onClick: () => setList(true) },
     { divider: true },
-    { id: "sel", label: tr("Použít aktuální výběr"), icon: "select", disabled: !ctx?.selectionRefs.length, onClick: useSelection },
-    { id: "clear", label: tr("Vymazat"), icon: "delete", onClick: () => onChange({ kind: want === "face" || want === "plane" ? "face" : want === "edge" || want === "axis" ? "edge" : "vertex", index: -1 }) },
+    { id: "sel", label: tr("Použít aktuální výběr"), icon: "pick-current", disabled: !ctx?.selectionRefs.length, onClick: useSelection },
+    { id: "clear", label: tr("Vymazat"), icon: "clear", onClick: () => onChange({ kind: want === "face" || want === "plane" ? "face" : want === "edge" || want === "axis" ? "edge" : "vertex", index: -1 }) },
   ];
 
   return (

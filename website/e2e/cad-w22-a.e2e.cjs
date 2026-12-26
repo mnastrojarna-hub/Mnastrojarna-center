@@ -12,7 +12,7 @@
 //  9) anglické rozhraní: tytéž stavy panelu
 // 10) totéž (1–2) v náhledu bez WebGL (majitel testoval bez WebGL)
 // Spuštění: E2E_BASE=http://localhost:3531 node e2e/cad-w22-a.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');

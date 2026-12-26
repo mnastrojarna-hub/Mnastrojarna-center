@@ -1,7 +1,7 @@
 // E2E 8. vlna – svary: tupý svar s úpravou ISO 9692-1 (text i formulář), koutový oboustranný, děrový / bodový, tabulka svarů
 // se součty (hmotnost svarového kovu, přídavný materiál), těleso „Svar k“, značky ISO 2553 na výkrese (SVG / DXF / PDF).
 // Spuštění: E2E_BASE=http://localhost:3342 node e2e/cad-w8-welds.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-welds').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -6,7 +6,7 @@
 //  3. výstupek vysunutý ze skici (osazení skicou): výchozí list ✓ s výškou výstupku 12.
 //  4. RES-INT4-SEDLO – deska se sedlem a pružinou jako novým tělesem: výchozí list ✓, výška desky 60 (ne přes vinutí).
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r8-k9.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -19,7 +19,7 @@
 //   E2E_ONLY=http,cross … jen vybrané části (viz ONLY níže)
 //   (server = next start nad produkčním sestavením; potřebuje příkazy php ≥ 5.6 a openssl; starší skript úložiště bere z gitu
 //   a spustí ho jen na PHP ≥ 7.0; MN_SHARE_PHP=<cesta>/scripts/php-docker.sh = úložiště na PHP 5.6 z Dockeru)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn, execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');

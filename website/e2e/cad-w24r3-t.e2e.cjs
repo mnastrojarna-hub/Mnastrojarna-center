@@ -6,7 +6,7 @@
 //                         pole „Obecné geometrické tolerance“ v panelu Razítko; Nastavení → Výkres: drsnost a hrany
 //  K6 / R11               agent v prohlížeči: díra M60×2 – kóta „M60×2-6H“ (třída ISO 965) na listu
 // Spuštění: E2E_BASE=http://localhost:3742 node e2e/cad-w24r3-t.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

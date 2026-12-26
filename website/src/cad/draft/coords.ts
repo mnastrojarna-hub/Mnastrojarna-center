@@ -25,11 +25,11 @@ export type CoordCtx = {
 };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
-const NUM = (s: string) => evalNumber(s);
+const NUM = (s: string) => evalNumber(s, true);
 
 /** je token zápis bodu (bez vyhodnocení odkazů)? */
 export function looksLikePoint(t: string): boolean {
-  return /^[@#]?[^,<]+,[^,<]+$/.test(t) || /^@?[^<,]+<[^<,]+$/.test(t) || t === "@" || /^e\d+\.\w+$/i.test(t) || /^(x|int|pr|sp|per|kol|lot|tan|tec|nea|bli|nae)\(.*\)$/i.test(t);
+  return /^[@#]?[^,<]+,[^,<]+$/.test(t) || /^[@#]?[+-]?\d+,\d+,[+-]?\d+,\d+$/.test(t) || /^@?[^<,]+<[^<,]+$/.test(t) || t === "@" || /^e\d+\.\w+$/i.test(t) || /^(x|int|pr|sp|per|kol|lot|tan|tec|nea|bli|nae)\(.*\)$/i.test(t);
 }
 
 const REF: Record<string, string> = {
@@ -212,7 +212,9 @@ export function parsePoint(tok: string, ctx: CoordCtx): Vec2 | null {
     if (!Number.isFinite(d) || !Number.isFinite(a)) throw new Error(tr("neplatný polární zápis „{0}“ – vzdálenost<úhel, např. @50<30", tok));
     return polar(base, rad(a), d);
   }
-  const parts = s.split(",");
+  let parts = s.split(",");
+  // čtyři čísla = oba údaje s desetinnou čárkou: „10,5,20,25“ = 10,5 a 20,25
+  if (parts.length === 4 && /^[+-]?\d+,\d+,[+-]?\d+,\d+$/.test(s)) parts = [`${parts[0]}.${parts[1]}`, `${parts[2]}.${parts[3]}`];
   if (parts.length === 2) {
     const x = NUM(parts[0]);
     const y = NUM(parts[1]);

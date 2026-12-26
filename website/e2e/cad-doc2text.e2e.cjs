@@ -13,7 +13,7 @@
 //     rozhraní a export pro en / de, pořadí proměnných, „#“ a „//“ v názvech, závěs s dosedacími rovinami a motorem,
 //     smazané vygenerované kóty, výraz vazby s mezerami, stejné názvy prvků, skica založená klikem na plochu
 // Spuštění: E2E_BASE=http://localhost:3442 node e2e/cad-doc2text.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-doc2text').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

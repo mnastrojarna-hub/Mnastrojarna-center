@@ -6,7 +6,7 @@
 //  - pojmenovaný prvek bez nativní podpory (Hirth, rýhování) → K POTVRZENÍ „…který MNCAD nativně nemá“.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3992): E2E_BASE=http://127.0.0.1:3992 node e2e/cad-w25-a21i.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21i').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

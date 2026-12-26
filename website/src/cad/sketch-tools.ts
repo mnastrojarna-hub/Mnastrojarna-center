@@ -53,9 +53,8 @@ export function parseNum(text: string): number {
 }
 
 /**
- * Rozbor zadání: `30` = číslo, `30;20` / `30,20` / `30x20` = absolutní souřadnice (resp. dvě hodnoty),
- * `@30;20` = relativně k poslednímu bodu, `50<45` = polárně (délka<úhel, relativně). Desetinná čárka se přijme
- * jen tam, kde nejde o oddělovač dvou hodnot (`30,5` = dvě hodnoty, `30,5mm`… použijte tečku).
+ * Rozbor zadání: `30`, `23,5` i `23.5` = číslo, `30;20` / `30 20` / `30x20` = absolutní souřadnice (resp. dvě hodnoty),
+ * `@30;20` = relativně k poslednímu bodu, `50<45` = polárně (délka<úhel, relativně).
  */
 export function parseInput(text: string): CoordInput | null {
   let t = text.trim();
@@ -71,7 +70,9 @@ export function parseInput(text: string): CoordInput | null {
   const sepRe = /;|x|×/i;
   let parts: string[];
   if (sepRe.test(t)) parts = t.split(sepRe);
-  else if ((t.match(/,/g) ?? []).length === 1 && t.split(",").every((s) => Number.isFinite(parseNum(s)))) parts = t.split(",");
+  // „23,5“ = desetinné číslo; dvojici oddělí mezera („30 20“, „30, 20“), tečková desetina („30.5,20“) nebo @ („@30,20“ je vždy dvojice)
+  else if (/^\S+\s+\S+$/.test(t) && t.split(/\s+/).every((s) => Number.isFinite(parseNum(s.replace(/,$/, ""))))) parts = t.split(/\s+/).map((s) => s.replace(/,$/, ""));
+  else if ((t.match(/,/g) ?? []).length === 1 && (rel || t.includes(".")) && t.split(",").every((s) => Number.isFinite(parseNum(s)))) parts = t.split(",");
   else parts = [t];
   const nums = parts.map(parseNum);
   if (nums.some((n) => !Number.isFinite(n))) return null;

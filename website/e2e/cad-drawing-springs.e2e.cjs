@@ -2,7 +2,7 @@
 // se na listu spočítají rychle (obal vinutí místo šroubovice), `výkres stav` to uvádí ve Volbách, `výkres pružiny plně`
 // a zaškrtávátko „Pružiny plným tvarem“ ve výkresovém prostředí přepnou list na skutečnou šroubovici a zpět.
 // Spuštění: E2E_BASE=http://localhost:3341 node e2e/cad-drawing-springs.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-drawing-springs').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

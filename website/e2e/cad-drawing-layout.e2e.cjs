@@ -3,7 +3,7 @@
 // překrytí textů, poloviční řez, otočení hlavního pohledu o 90° (kóta z geometrie v otočeném pohledu), skryté hrany bez
 // nové projekce, další model ze souboru na tomtéž listu s vlastním měřítkem, uložení voleb do dokumentu a znovuotevření.
 // Spuštění: E2E_BASE=http://localhost:3202 node e2e/cad-drawing-layout.e2e.cjs <složka>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

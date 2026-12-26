@@ -6,7 +6,7 @@
 //          latest.json) = červené upozornění „nasazeno X / stránka Y“; Nápověda → O aplikaci.
 // Syntetická geometrie, neutrální názvy; požadavky mimo testovaný server se zahodí, hlášení jdou na místní náhradu.
 // Spuštění: E2E_BASE=http://127.0.0.1:4084 node e2e/cad-w25-gui18.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-gui18').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

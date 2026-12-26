@@ -6,7 +6,7 @@
 //  - díra Ø6 ↧10 v čele s drážkami: měřit díry hloubka 10 od roviny vstupu, ne 9,733; odsazení skici řezu 19 není doplněno agentem.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3972): E2E_BASE=http://127.0.0.1:3972 node e2e/cad-w25-a21g.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21g').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -4,7 +4,7 @@
 //    kód job.end-agent patří jen agentovi v zakázce z `mncad start` – GUI se nemění;
 //  - hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Syntetické díly, neutrální názvy. Spuštění (server na :4081): E2E_BASE=http://127.0.0.1:4081 node e2e/cad-w25-obejit18.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-obejit18').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

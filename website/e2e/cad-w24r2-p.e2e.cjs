@@ -6,7 +6,7 @@
 //  QA3-B120 / U156      průvodce rámem: nekladná dutina zablokuje Vytvořit; nad rámem nabídne přestavbu s jeho parametry
 //  QA3-B121             pružina v dílu: Operace „Nové těleso“ založí těleso (pole body)
 // Spuštění: E2E_BASE=http://localhost:3720 node e2e/cad-w24r2-p.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

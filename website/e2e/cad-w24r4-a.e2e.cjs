@@ -5,7 +5,7 @@
 //  SK-068          `skica dokončit` → editor skici se zavře, skica zůstane
 //  SK-069          `skica zavřít` → prázdná skica se smaže, editor se zavře
 // Spuštění: E2E_BASE=http://localhost:3807 node e2e/cad-w24r4-a.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -23,7 +23,8 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   const getDoc = () => p.evaluate(() => window.mncad.getDocument());
   const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const ribbonBtn = (id) => p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
-  const active = async (id) => /bg-\[#fde3e1\]/.test((await ribbonBtn(id).getAttribute('class').catch(() => '')) || '');
+  // uchopení jsou od vlny 26 v nabídce Uchopení se zaškrtnutím
+  const active = async (id) => /^snap-/.test(id) ? (await ribbonBtn(id).getAttribute('aria-checked').catch(() => '')) === 'true' : /bg-\[#fde3e1\]/.test((await ribbonBtn(id).getAttribute('class').catch(() => '')) || '');
   const ribbonTab = async (re) => { await p.getByRole('button', { name: re }).first().click().catch(() => {}); await p.waitForTimeout(300); };
   const ls = (k) => p.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } }, k);
   const canvas = () => p.locator('[data-sketch-canvas]').boundingBox();
@@ -113,12 +114,12 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
     out = await run('uchopení vše vyp');
     await p.waitForTimeout(250);
     const ids = ['end', 'mid', 'center', 'quad', 'int', 'near', 'perp', 'tan', 'origin'];
-    const offAll = await Promise.all(ids.map((k) => active(`snap-${k}`)));
+    const offAll = []; for (const k of ids) offAll.push(await active(`snap-${k}`)); // nabídka je jedna, čte se po řadě
     ok(offAll.every((x) => x === false), `SK-056…SK-064 uchopení vše vyp: všech 9 přepínačů uchopení zhaslo (${offAll.join(',')})`);
     await p.screenshot({ path: S + 'sk-uchopeni-vypnuto.png' });
     out = await run('uchopení vše zap');
     await p.waitForTimeout(250);
-    const onAll = await Promise.all(ids.map((k) => active(`snap-${k}`)));
+    const onAll = []; for (const k of ids) onAll.push(await active(`snap-${k}`)); // nabídka je jedna, čte se po řadě
     ok(onAll.every((x) => x === true), `uchopení vše zap: všech 9 rozsvíceno (${onAll.join(',')})`);
 
     out = await run('uchopení vodítka vyp');

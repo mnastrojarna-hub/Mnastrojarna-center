@@ -2,7 +2,7 @@
 // (posunutý čas), sdílení s heslem u příjemce, příliš velký model pro odkaz (srozumitelná chyba), STEP tam a zpět
 // přes nezávislou importní knihovnu (occt-import-js) se shodou objemu, obnova po „pádu“ (obnovení stránky).
 // Spuštění (server na :3100): node e2e/cad-verify.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

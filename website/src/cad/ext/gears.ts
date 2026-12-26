@@ -448,12 +448,29 @@ export function buildGear(def: AnyKind, raw: Data, ctx: ExtBuildCtx): Shape {
   return ctx.body ? (ctx.body.fuse(tool) as Shape) : tool;
 }
 
+/** UI26-02: každý druh ozubení má vlastní kresbu */
+const GEAR_ICON: Record<string, string> = {
+  "gear.spur": "lib-gear",
+  "gear.helical": "lib-gearHelical",
+  "gear.herringbone": "gear-herringbone",
+  "gear.internal": "lib-gearInternal",
+  "gear.rack": "lib-rack",
+  "gear.bevel": "lib-gearBevel",
+  "gear.hypoid": "gear-hypoid",
+  "gear.worm": "lib-worm",
+  "gear.wormwheel": "lib-wormWheel",
+  "gear.cycloid": "gear-cycloid",
+  "gear.cyclodisc": "gear-cyclodisc",
+  "gear.sprocket": "lib-sprocket",
+  "gear.pulley": "lib-htd",
+  "gear.ratchet": "gear-ratchet",
+};
 for (const kind of GEAR_KINDS) {
   const def = KINDS[kind];
   registerExt({
     ext: def.ext,
     label: def.label,
-    icon: "gear",
+    icon: GEAR_ICON[def.ext] ?? "gear",
     tone: "create",
     tab: "create",
     group: "Kola a ozubení",
@@ -467,4 +484,4 @@ for (const kind of GEAR_KINDS) {
 }
 
 /** Akce „Tabulka ozubení“ (vypíše tabulky všech kol dílu) – její obsluhu v UI doplňuje balík text (components/cad/ext/gears-text-ui.ts). */
-registerExt({ ext: "gear.table", label: tr("Tabulka ozubení"), icon: "gear", tone: "tool", tab: "tools", group: "Kola a ozubení", hidden: true, action: true, scope: "part", hint: tr("vypíše tabulku ozubení všech kol dílu (modul, počet zubů, průměry, rozměr přes zuby a přes kuličky)"), make: () => ({}), report: (doc, arg) => gearTableReport(doc, arg ?? "*") });
+registerExt({ ext: "gear.table", label: tr("Tabulka ozubení"), icon: "gearTable", tone: "tool", tab: "tools", group: "Kola a ozubení", hidden: true, action: true, scope: "part", hint: tr("vypíše tabulku ozubení všech kol dílu (modul, počet zubů, průměry, rozměr přes zuby a přes kuličky)"), make: () => ({}), report: (doc, arg) => gearTableReport(doc, arg ?? "*") });

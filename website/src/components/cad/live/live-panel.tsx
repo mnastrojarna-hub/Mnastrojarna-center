@@ -17,6 +17,7 @@ import type { SelItem } from "../selection";
 import { ShareQr } from "../share-qr";
 import type { PeerSel } from "../viewport";
 import { Btn, Modal } from "../ui";
+import { QrPick } from "../qr-pick";
 import { LIVE_COLORS, useLiveEph, type LiveCtl } from "./use-live";
 
 const POS_KEY = "mn-cad-live-panel";
@@ -110,6 +111,12 @@ function ConnDot({ conn }: { conn: LiveCtl["conn"] }) {
   return <span data-live-conn={conn} title={t} className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", conn === "online" ? "bg-[#1f9d55]" : conn === "limited" ? "bg-[#1f9d55] ring-2 ring-[#e9b949]" : conn === "connecting" ? "animate-pulse bg-[#f08c00]" : "bg-[#9aa5b1]")} />;
 }
 
+/** zpráva, kterou člověk vloží agentovi do chatu (vlna 26, M26-01) */
+export const agentNote = (url: string, edit: boolean): string =>
+  edit
+    ? tr("Připoj se do mé živé relace MNCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join \"{0}\" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.", url)
+    : tr("Podívej se do mé živé relace MNCADu (jen čtení): {0}\nPříkaz: npx mncad live join \"{0}\" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).", url);
+
 /** Odkaz pozvánky: kopírovat + QR (sdílený kodér a komponenta – stejné jako u statického odkazu) */
 function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvite, "role" | "exp" | "id"> & { revoked?: number; replaces?: string; by?: string }; url: string; owner: boolean; onRevoke?: () => void; onFlash: (m: string) => void }) {
   const [qr, setQr] = useState(true);
@@ -152,6 +159,9 @@ function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvit
       {qr && (
         <div className="mt-2">
           <ShareQr url={url} name={edit ? tr("živě-úpravy") : tr("živě-nahlížení")} />
+          <LBtn data-live-agent-note className="mt-2" title={tr("Zkopíruje hotovou zprávu pro agenta (Claude, ChatGPT, Codex…) s odkazem a příkazem, kterým se připojí")} onClick={() => void copyText(agentNote(url, edit)).then((ok) => onFlash(ok ? tr("Pokyn pro agenta zkopírován – vložte ho agentovi do chatu.") : tr("Kopírování se nezdařilo – označte odkaz a zkopírujte ho ručně.")))}>
+            {tr("Pokyn pro agenta")}
+          </LBtn>
         </div>
       )}
     </div>
@@ -736,7 +746,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
 }
 
 /** Dialog připojení: jméno (zapamatuje se), u odkazu bez kódu i kód */
-export function LiveJoinDialog({ ctl }: { ctl: LiveCtl }) {
+export function LiveJoinDialog({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string) => void }) {
   const j = ctl.join;
   const [name, setName] = useState(j?.name ?? "");
   const [code, setCode] = useState(j?.code ?? "");
@@ -783,6 +793,16 @@ export function LiveJoinDialog({ ctl }: { ctl: LiveCtl }) {
             <span className="font-semibold">{tr("Kód nebo odkaz živé relace")}</span>
             <input value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="…/l#Ab3kZ9xQ2m" aria-label={tr("Kód živé relace")} className="mt-1 w-full rounded border border-[#cfd6de] px-2 py-2 font-mono text-[13px] outline-none focus:border-brand" />
           </label>
+        )}
+        {!j.code && (
+          <QrPick
+            paste
+            onError={onFlash}
+            onText={(t) => {
+              setCode(t);
+              if (name.trim()) ctl.submitJoin(t, name);
+            }}
+          />
         )}
         {j.error && (
           <p className="rounded border border-brand/30 bg-[#fff7f6] px-2 py-1.5 text-[12px] text-brand" role="alert" data-live-join-error>

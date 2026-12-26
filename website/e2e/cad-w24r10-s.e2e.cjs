@@ -7,7 +7,7 @@
 //  VER6-SVAR-UHEL         formulář svaru ½V: úhel 80 odmítne pole („smí být nejvýše 75“), 75 projde; V 151 textem ✗ s mezí 150
 //  VER6-RAM-VODITKA       průvodce rámu 140×110 myší: ℹ přesazení v ose X, rám bez skutečných kolizí; délka 100 = ✗ s radou Ø20
 // Spuštění: E2E_BASE=http://localhost:3796 node e2e/cad-w24r10-s.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r10-s').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

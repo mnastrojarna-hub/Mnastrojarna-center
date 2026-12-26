@@ -2,7 +2,7 @@
 // a změně měřítka, bez falešného „kótujte ručně“ u kapsy okótované dokótovat / ruční kótou v řezu, `předat blokováno "důvod"`
 // a předávací zpráva, která neotráví zakázku. Syntetická geometrie, neutrální názvy, bez sítě.
 // Spuštění (server na :3941): E2E_BASE=http://localhost:3941 node e2e/cad-w25-job.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

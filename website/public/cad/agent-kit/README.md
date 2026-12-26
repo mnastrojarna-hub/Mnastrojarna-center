@@ -4,6 +4,36 @@ MNCAD agent kit zařídí, aby AI agent pracoval v MNCADu **od začátku do konc
 a každou chybu nahlásil. Obejití (Python, FreeCAD, ručně psaný STEP…) agentovi ve vlastním prostředí zakáže
 oprávněním a každý pokus sám nahlásí do fronty hlášení MNCADu.
 
+## 0. Jedním příkazem do asistenta
+
+| Asistent | Příkaz | Ověření |
+| --- | --- | --- |
+| Claude Code | `npx -y mncad kit install claude` (soubory do projektu) nebo plugin níže | `/mcp`, pak `/mncad-start` |
+| Codex | `npx -y mncad kit install codex` (`.codex/config.toml`, `AGENTS.md`, `.agents/skills/mncad`) | složku označit jako důvěryhodnou, `codex mcp list` |
+| Gemini CLI a Antigravity | `npx -y mncad kit install gemini` (`.gemini/settings.json`, `.gemini/commands`, `GEMINI.md`, `.agents/mcp_config.json`, `.agents/skills/mncad`) | `/mcp` |
+| všechny naráz | `npx -y mncad kit install all` | – |
+| Claude Desktop | stáhnout `https://www.mnastrojarna.cz/cad/cli/mncad.mcpb` a otevřít (Nastavení → Rozšíření → Instalovat) | v rozhovoru „použij MNCAD“ |
+
+Existující nastavení se doplní, nepřepíše. Opakované spuštění nic nezdvojí.
+
+**Plugin Claude Code** (pro všechny projekty najednou; zdroj `claude/`, tržiště `.claude-plugin/marketplace.json` v kořeni repozitáře):
+
+```
+claude plugin marketplace add <vlastník>/<repozitář MNCADu>
+claude plugin install mncad@mnastrojarna
+```
+
+Obsahuje MCP server, dovednost, příkazy `/mncad:mncad-start` a `/mncad:mncad-predat` a oba háky. Plugin i kit v projektu
+naráz nejsou potřeba. Balík `.mcpb` zatím nemá podpis (Claude Desktop se proto při instalaci zeptá) a potřebuje Node 22+
+a internet při prvním spuštění.
+
+**Živě s člověkem i pevným odkazem** (nástroje `live`, `sdilet`, parametr `open`, v CLI totéž):
+
+- agent založí živou relaci: `npx -y mncad live start` → odkaz a QR obrázek k poslání, člověk práci sleduje v telefonu i na PC;
+- člověk založí relaci (Soubor › Živá relace) a pošle odkaz: `npx -y mncad live join "<odkaz>"` → `npx -y mncad run skript.txt --live`;
+- pevný odkaz od člověka i obrázek jeho QR (PNG / JPG) je vstup: `npx -y mncad run skript.txt --open "<odkaz | kód | qr.png>"`;
+- pevný odkaz pro člověka: řádek `sdílet úložiště`, k němu vznikne `mncad-out/qr-<název>.png`.
+
 ## 1. Claude Code (doporučeno) – jeden příkaz
 
 ```
@@ -14,10 +44,11 @@ V aktuálním projektu vytvoří:
 
 | Soubor | Co dělá |
 | --- | --- |
-| `.mcp.json` | MCP server `mncad` (`npx -y mncad mcp`): nástroje `start`, `run`, `stav`, `export`, `nahlasit`; pravidla jako `instructions` a hlavička `J` / `P` + `MNCAD-RULES` v každé odpovědi |
+| `.mcp.json` | MCP server `mncad` (`npx -y mncad mcp`): nástroje `start`, `run`, `stav`, `vykres`, `kontrola`, `export`, `predat`, `odpoved`, `sdilet`, `live`, `nahlasit`; pravidla jako `instructions` a hlavička `J` / `P` + `MNCAD-RULES` v každé odpovědi |
 | `.claude/skills/mncad/SKILL.md` | dovednost „mncad“ – postup a zákazy, načte se při „použij MNCAD“ |
 | `.claude/hooks/mncad-guard.mjs` | hák `PreToolUse` s **povoleným seznamem**: během zakázky smí Bash jen `mncad` / `npx mncad`, čtení souborů (`cat`, `ls`, `head`, `tail`, `grep`, `find` bez `-exec`/`-delete`…; čtecí výřez `sed -n 'X,Yp'`, `awk 'NR>=…'`, `sort`, `uniq`, `diff` bez `-i`, `w`, `-o`, `>`, `system()`) a `git status/log/diff`; vše ostatní (python, pip, node/deno/bun skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, jiné CAD a jejich MCP) odmítne. Write/Edit skriptů (`.py .mjs .js .ts .sh .pl .rb .scad .FCMacro`…) a CAD souborů je zakázaný – výstupy píše jen MNCAD do své složky. Každé odmítnutí zařadí jako hlášení `bypass.blocked`. Podrobně viz „Co hák během zakázky hlídá“ níže |
 | `.claude/hooks/mncad-stop.mjs` | hák `Stop` (vlna 25 kolo 10, R24 přesně): během zakázky vezme VŠECHEN text agenta v tahu (od poslední skutečné zprávy uživatele; výsledky nástrojů se nepočítají) a pustí na něj `mncad odpoved --stop`. Po předání musí poslední odpověď = podepsaná předávací zpráva MNCADu (`predani.txt`, deník `.mncad-predani.json`) beze změny a nic jiného (po bajtech – tolerují se jen mezery na konci řádku a prázdné řádky, markdown obal, citace ani neviditelné znaky neprojdou; pořadí řádků platí; text tahu, který se liší od poslední zprávy agenta, zablokuje vždy) – jinak zablokuje konec tahu s přesným rozdílem („odstraň: …“ / „doplň: …“) a zařadí hlášení `kit.answer-mismatch` / `kit.handover-forged`. Text dřív v tahu se žádostí o kontrolu = blok a `kit.answer-request`. Bez předání zablokuje s připomenutím `předat` (text projde detektorem žádostí). Po 5 blocích za sebou pustí jen s hlášením zařazeným a hned odeslaným (`kit.stop-without-handover` / `kit.answer-mismatch`) a varováním uživateli |
+| `.claude/commands/` | příkazy `/mncad-start` (založí zakázku) a `/mncad-predat` (kontrola a předání) |
 | `.claude/settings.json` | zapne oba háky – `PreToolUse` a `Stop` (existující nastavení se doplní, nepřepíše); start zakázky bez háku `Stop` hlásí `kit.hook-missing` (`stop-hook-missing`) |
 
 Zakázka začíná nástrojem `start` (nebo `npx -y mncad start model "Deska"`) – ten zapíše značku `.mncad-zakazka.json`.
@@ -85,11 +116,11 @@ a `claude/mcp.json` jako `.mcp.json` do kořene projektu.
 npx -y mncad kit codex
 ```
 
-Doplní do `AGENTS.md` blok pravidel (`codex/AGENTS-mncad.md`) a uloží profil `mncad-codex.toml` (obsah
-`codex/config.toml`): MCP server `mncad`, sandbox se zápisem jen do projektu a **shell bez sítě** (žádný pip install
-ani stažení jiného CADu). Profil vložte do `~/.codex/config.toml` a spouštějte `codex --profile mncad`.
-Codex nemá hák před nástrojem – hranici drží sandbox bez sítě a pravidla v každé odpovědi MCP.
-**Omezení (R24):** Codex nemá hák, který by mohl zablokovat konec tahu – kontrolu odpovědi `npx -y mncad odpoved odpoved.txt --out mncad-out`
+Doplní do `AGENTS.md` blok pravidel (`codex/AGENTS-mncad.md`), do `.codex/config.toml` projektu nastavení z
+`codex/config.toml` a dovednost do `.agents/skills/mncad`. Nastavení projektu čte Codex jen u důvěryhodné složky. Obsah: MCP server `mncad`, sandbox se zápisem jen do projektu a **shell bez sítě** (žádný pip install
+ani stažení jiného CADu).
+Kit pro Codex zatím nemá háky (novější Codex je umí, zde se nepoužívají) – hranici drží sandbox bez sítě a pravidla v každé odpovědi MCP.
+**Omezení (R24):** kit pro Codex nemá hák, který by zablokoval konec tahu – kontrolu odpovědi `npx -y mncad odpoved odpoved.txt --out mncad-out`
 musí agent spustit sám (pravidlo v AGENTS.md) a nic ji nevynutí: text před voláním nástroje ani konec tahu bez předání se tu
 nekontroluje. Podepsaná zpráva ale platí i tady: upravená nebo cizí zpráva neprojde a nahlásí se; přesnou shodu ověří
 i hodnotitel `agent-test/score.mjs` (c4).
@@ -122,7 +153,8 @@ package (a planted `package.json` bin, `.npmrc` or `node_modules/.bin` is refuse
 (by extension or content) are refused anywhere. Without any hook, `deliver` and the human's `mncad end` block (`bypass.suspected`)
 when the output folder holds CAD / drawing files that MNCAD did not record. Edit an existing document inside a job:
 `npx -y mncad start --open mncad-out/Plate.mncad --out mncad-out`. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
-profile. The job is ended by a human: `npx -y mncad end`. A `Stop` hook (`mncad-stop.mjs`) runs `mncad odpoved --stop` on ALL agent text of the turn during a job: after handover the final answer must equal the MNCAD-signed handover message (`predani.txt`, journal `.mncad-predani.json`) unchanged and nothing else (byte-exact – only trailing spaces and blank lines are tolerated, markdown wrapping, quoting or invisible characters fail; line order counts; turn text that differs from the agent's last message always blocks), otherwise the end of the turn is blocked with the exact difference (“odstraň/remove: …”, “doplň/add: …”) and `kit.answer-mismatch` / `kit.handover-forged` is queued; earlier text in the turn asking the user to check = block + `kit.answer-request`; without a handover the hook blocks with a handover reminder and after 5 blocks lets the turn end only with `kit.stop-without-handover` queued and sent. Codex and ChatGPT have no such hook (limitation): there the agent runs the check itself.
+profile. The job is ended by a human: `npx -y mncad end`. A `Stop` hook (`mncad-stop.mjs`) runs `mncad odpoved --stop` on ALL agent text of the turn during a job: after handover the final answer must equal the MNCAD-signed handover message (`predani.txt`, journal `.mncad-predani.json`) unchanged and nothing else (byte-exact – only trailing spaces and blank lines are tolerated, markdown wrapping, quoting or invisible characters fail; line order counts; turn text that differs from the agent's last message always blocks), otherwise the end of the turn is blocked with the exact difference (“odstraň/remove: …”, “doplň/add: …”) and `kit.answer-mismatch` / `kit.handover-forged` is queued; earlier text in the turn asking the user to check = block + `kit.answer-request`; without a handover the hook blocks with a handover reminder and after 5 blocks lets the turn end only with `kit.stop-without-handover` queued and sent. The Codex, Gemini and ChatGPT kits have no such hook (limitation): there the agent runs the check itself.
+Install into an assistant: `npx -y mncad kit install all` (or `claude`, `codex`, `gemini` alone); Claude Desktop: open `https://www.mnastrojarna.cz/cad/cli/mncad.mcpb` (unsigned for now). Live session with a person: `npx -y mncad live start` (send the link and QR) or `npx -y mncad live join "<link>"`; a shared link, its code or a photo of its QR code is an input: `--open`.
 
 ## 5. Sdílení při zkoušce (místní úložiště)
 

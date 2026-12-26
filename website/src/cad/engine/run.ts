@@ -424,6 +424,10 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
       log.coded(null, e.code, { doc: r.doc.name, args: e.args });
     }
     host.ui?.afterRun?.();
+  } else if (r.wrote) {
+    // dokument zapsal už příkaz uprostřed běhu (`výkres`, `uložit`…): aplikace i tak zavře úvodní obrazovku a počká na záložku
+    await ws.settle?.();
+    host.ui?.afterRun?.();
   }
   if (r.openDrawingAfter) host.ui?.openDrawing?.();
   else if (r.closeDrawingAfter) host.ui?.closeDrawing?.(); // VY-010

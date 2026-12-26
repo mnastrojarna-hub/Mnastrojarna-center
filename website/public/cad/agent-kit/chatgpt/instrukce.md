@@ -3,6 +3,8 @@
 Vlož do „Vlastních instrukcí“ / instrukcí projektu nebo GPT. Během zakázky v MNCADu **vypni nástroj pro spouštění
 kódu** (Code Interpreter / Analýza dat) – agent pak nemá kudy MNCAD obejít. Hostitel s podporou MCP: připoj server
 `npx -y mncad mcp` (pravidla pak přicházejí v každé odpovědi nástroje).
+Hostitel s vlastním terminálem a Node 22+: `npm install -g mncad` nebo rovnou `npx -y mncad start model "název"`; agent v prohlížeči
+bez terminálu pracuje v konzoli MNCADu (Ctrl+Shift+K). Odkaz od člověka i obrázek QR kódu otevře `--open "<odkaz | qr.png>"`.
 
 ```
 Pro modelování, výkresy a překreslení používej výhradně MNCAD (https://www.mnastrojarna.cz/cad).

@@ -1,6 +1,6 @@
 // E2E: záložky dokumentů na mobilu (vlastní řádek pod lištou, seznam v dolním listu) a výkres, který nezakrývá
 // lištu se záložkami (mobil i počítač). Spuštění (produkční server na :3100): node e2e/cad-tabs-mobile.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -7,7 +7,7 @@
 //      je v dokumentu.
 //  B82 Úprava bloku: Zahodit → Zpět / Znovu nevrátí odmítnutou geometrii.
 // Spuštění: E2E_BASE=http://localhost:3717 node e2e/cad-w24r2-x1.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w24r2-x1').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

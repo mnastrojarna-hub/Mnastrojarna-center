@@ -13,7 +13,7 @@
 //  K6 prvek adv.mirrorFeatures features="Zkrut" (název) projde a uloží id
 //  K7 kopule Průnik na ploše s dírou uprostřed vyklene plochu (ne celá vrstva)
 // Spuštění: E2E_BASE=http://localhost:3403 node e2e/cad-w13-ext.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -106,7 +106,7 @@ async function open(b, path) {
     // ── 20 + 24. Lem a Ohyb z hrany: zašedlá pole podle volby ──
     await run('nový díl Plech13\nskica XY: obdélník 100 60\nprvek sheet.base sketchId=$last t=2'); await idle();
     await tab('Plech'); await p.waitForTimeout(400);
-    await ribbon(/^Lem/); await p.waitForTimeout(900);
+    await ribbon(/^Lem$/); await p.waitForTimeout(900);
     const off = (key) => p.locator(`fieldset[data-field="${key}"]`).getAttribute('data-off');
     ok((await off('closeAngle')) === '1' && (await off('length')) === null, '20: otevřený lem – Úhel uzavření zašedlý, Délka lemu aktivní');
     await p.locator('xpath=//p[normalize-space()="Typ lemu"]/following-sibling::div[1]//button[normalize-space()="Kapka"]').click(); await p.waitForTimeout(500);
@@ -203,7 +203,7 @@ async function open(b, path) {
     let opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 8000 }).then(() => true, () => false);
     if (!opened) { await p.keyboard.press('s'); opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 8000 }).then(() => true, () => false); }
     await p.waitForTimeout(600);
-    const labels = await p.locator('[data-ribbon] button[aria-label]').evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-label')));
+    const labels = await p.evaluate(() => window.__ribLabels());
     ok(opened && labels.some((l) => /^Skalieren/.test(l)) && !labels.some((l) => /^Maßstab/.test(l)), `25: Skizzenband: „Skalieren“ statt „Maßstab“ (${labels.filter((l) => /Skal|Maßst/.test(l)).join(', ')})`);
     await p.screenshot({ path: S + 'w13-de-sketch.png' });
     await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(300);
