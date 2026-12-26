@@ -136,6 +136,18 @@ function frameMarks(polys: DrawingResult["polys"], fr: Box): [Vec2, Vec2][] {
   return marks;
 }
 
+/** kreslený znak (↧ ⌴ ⌵) stojí v mezeře mezi dvěma kusy téhož popisu – hrana skrz něj je také překryv (vlna 26) */
+function symbolGap(t: DText, texts: readonly DText[]): Box | null {
+  if (!t.u?.startsWith("callout:") || t.rotate) return null;
+  const b = textBox(t);
+  for (const x of texts) {
+    if (x === t || x.u !== t.u || x.y !== t.y || x.size !== t.size || x.rotate) continue;
+    const d = textBox(x)[0] - b[2];
+    if (d > 0.5 && d < 6) return [b[2], b[1] + 0.35, textBox(x)[0], b[3] - 0.35];
+  }
+  return null;
+}
+
 /** Překryvy na hotovém listu (výsledek jádra po `withAnnotations`). */
 export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect" | "zones">): SheetOverlaps {
   const hits: OverlapHit[] = [];
@@ -226,7 +238,8 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
       if (hit(a, b)) push("text-text", union(texts[i].box, texts[j].box), `„${texts[i].t.s}“ × „${texts[j].t.s}“`);
     }
     const g = shrink(texts[i].box, 0.35);
-    if (geo.near(g).some(([p, q]) => segInBox(p, q, g))) push("text-geometry", texts[i].box, `„${texts[i].t.s}“`);
+    const gap = symbolGap(texts[i].t, res.texts);
+    if (geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) push("text-geometry", texts[i].box, `„${texts[i].t.s}“`);
     else if (axisHit(axes, g) || (!(texts[i].t.bold && /^[A-Z]$/.test(texts[i].t.s)) && axisHit(cuts, g))) push("text-axis", texts[i].box, `„${texts[i].t.s}“`);
     if (frame) {
       const tb = texts[i].box;
@@ -382,8 +395,9 @@ export class OverlapProbe {
       const box = textBox(t) as Box;
       const a = shrink(box, 0.25);
       const g = shrink(box, 0.35);
+      const gap = symbolGap(t, texts);
       if (this.boxes.some((b) => hit(a, shrink(b, 0.25)))) n++;
-      else if (this.geo.near(g).some(([p, q]) => segInBox(p, q, g))) n++;
+      else if (this.geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && this.geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) n++;
       else if (axisHit(this.axes, g)) n++; // středová čára přes text (vd1 – R4O1-13)
       else if (this.tables.some((b) => hit(g, b)) || this.balloons.some((b) => hit(g, b))) n++;
       else if (this.frame && !inside(shrink(box, 0.3), this.frame)) n++;

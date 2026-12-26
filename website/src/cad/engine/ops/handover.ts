@@ -157,6 +157,20 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
   const drawings = [...(doc.drawings ?? [])];
   const sidx = drawings.findIndex((s) => s.id === sh.id);
   drawings[sidx] = { ...drawings[sidx], annotations: drawings[sidx].annotations.map((x) => (x.id === a.id ? marked : x)) };
+  // vlna 26: „?“ / „(poloha?)“ text prodlouží – popis u kraje listu pak sahal přes rám; odsune se jako po `výkres tolerance`
+  let movedTxt = "";
+  if (marked !== a && q && ctx.host.kernel.drawing) {
+    const { sheetMeta, sheetOptions } = await import("../../drawing-agent");
+    const { movedText, relayoutEdited } = await import("../../w25drwm16/tol-relayout");
+    const s = drawings[sidx];
+    const o = sheetOptions(s);
+    const base = (await ctx.host.kernel.drawing(doc, sheetMeta(doc, s, sidx) as never, o as never)) as unknown as import("../../drawing").DrawingResult;
+    const m = relayoutEdited(base, s.annotations, a.id, o);
+    if (m.moved) {
+      drawings[sidx] = { ...s, annotations: m.anns };
+      movedTxt = " · " + movedText(m.moved);
+    }
+  }
   r.doc = withDimSource({ ...doc, drawings }, key, entry);
   r.changed = true;
   const pend = pendingDims(r.doc).length; // vlna 25 kolo 5: jen kóty, které na listu jsou
@@ -171,7 +185,7 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
         : entry.src === "change"
           ? tr("✓ {0} {1} – ZÁMĚRNÁ ZMĚNA {2} → {3} ({4})", cmd.ann, label, fmt(entry.from!), fmt(entry.to!), entry.note)
           : tr("✓ {0} {1} – zdroj: {2} ({3})", cmd.ann, label, entry.src === "derived" ? tr("odvozeno") : tr("zadal uživatel"), entry.note);
-  sayKv(ctx, kv([["dim", cmd.ann], ["src", entry?.src ?? "none"], ["pending", pend]]), what);
+  sayKv(ctx, kv([["dim", cmd.ann], ["src", entry?.src ?? "none"], ["pending", pend]]), what + movedTxt);
 }
 
 /** ⚠ za každou NEZDŮVODNĚNOU kótu (nejvýš 6 řádků, zbytek počtem) */
