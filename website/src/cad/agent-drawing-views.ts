@@ -19,7 +19,11 @@ import { parseGenText, type GenCmd } from "./agent-drawing-gen";
 import { parsePosText, type PosCmd } from "./agent-drawing-pos";
 import { parseTplText, type TplCmd } from "./agent-title-tpl";
 
+import type { ViewSetCmd } from "./w27vykres/view-cmd-parse";
+
 export type ViewsCmd =
+  /** vlna 27: nastavení jednoho pohledu a promítnutý pohled (w27vykres/view-cmd-parse.ts) */
+  | ViewSetCmd
   /** `placeTop` = umístění od levého HORNÍHO rohu listu (`umístit x y odshora`), jinak od levého dolního */
   | { op: "aux"; parent?: ViewRef; edge?: [Vec2, Vec2]; mode?: "normal" | "along"; face?: number; dir?: Vec3; flip?: boolean; place?: Vec2; placeTop?: boolean }
   | { op: "aux-del"; label: string }

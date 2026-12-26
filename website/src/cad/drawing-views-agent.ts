@@ -6,6 +6,7 @@
  */
 import { fitLabel } from "./w25g/fit-label"; // vlna 25 kolo 7 (qr): „Ø6? H7 H7“
 import type { ViewsCmd } from "./agent-drawing-views";
+import { applyViewSet } from "./w27vykres/view-cmd";
 import { annotationGeometry, scaleLabel, viewExtent, zoneOf, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type RevisionItem } from "./drawing";
 import { describeFit, fitRows, type FitShow } from "./drawing-fits";
 import { annLabel, agentToSheet, agentToView, findView, resolveAnns, viewToAgent } from "./drawing-marks";
@@ -67,6 +68,9 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
   const o = () => opt(ctx.sheet());
   const warnFor = (res: DrawingResult, re: RegExp) => res.warnings.filter((w) => re.test(w));
   switch (cmd.op) {
+    case "view":
+    case "project":
+      return applyViewSet(ctx, cmd);
     case "gen":
       return applyGenCmd(ctx, cmd);
     case "pos":

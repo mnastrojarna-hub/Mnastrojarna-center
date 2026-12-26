@@ -13,6 +13,10 @@ import type { CadDoc, PlaneName, Vec2, Vec3 } from "./types";
 import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipBreaks, compress1, compressQ, cutSection, decompress1, decompressQ, normBrks, pickParent, type AuxViewOpt, type Brk, type BrokenOutOpt, type CutSectionOpt, type ExtraViewData, type FaceLoops, type ViewBreakOpt } from "./drawing-views";
 import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
 import { fmtDimTol, type DimTol } from "./dim-tol";
+import { clipPolyRect, cropEdges, isoCam, type IsoOpt, type Rect4, type ViewOpt } from "./w27vykres/view-geom";
+import { shadedPng } from "./w27vykres/shade";
+import { dimFrame, edgeMark, gdtFrame, roughMark, type Marks } from "./w27znacky/kresba";
+import { weldSymbolGeometry } from "./ext/weld-symbol";
 import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
 import { ownerMap, type OwnerMap } from "./w26vykres/owner";
@@ -188,7 +192,7 @@ function genCapture(out: GenItem[], id: string, kind: GenItem["kind"], polys: Po
 }
 export type RevisionItem = { rev: string; date: string; note: string; author?: string; /** false = trojúhelníky revize u změněných kót se nekreslí */ marks?: boolean };
 /** Detailní pohled: kruh v pohledu `view` (střed a poloměr v souřadnicích pohledu = mm modelu), měřítko detailu a umístění na listu. */
-export type DetailView = { id: string; label: string; view: string; cx: number; cy: number; r: number; scale: number; at?: Vec2; /** založil `výkres auto` (vlna 26) – místo se po změně rozvržení hledá znovu */ auto?: true };
+export type DetailView = { id: string; label: string; view: string; cx: number; cy: number; r: number; scale: number; at?: Vec2; /** založil `výkres auto` (vlna 26) – místo se po změně rozvržení hledá znovu */ auto?: true; /** detail oknem (vlna 27): poloviční šířka a výška okna v mm modelu; `r` = větší z nich */ win?: Vec2 };
 export type HoleRow = {
   tag: string;
   x: number;
@@ -223,7 +227,7 @@ export type ViewRotation = 0 | 90 | 180 | 270 | 1000;
  * `auto` (Q26-14a, `řez ano`) a `exact` (Q26-14b, `řez XZ Y=-7` – souřadnice zadaná výslovně, nikdy se nevykládá postaru)
  * jsou jen v příkazu: rovinu dosadí `výkres …` a do listu se neukládají.
  */
-export type SectionOpt = { plane: PlaneName; offset: number; kind?: "full" | "half"; normal?: boolean; auto?: boolean; exact?: boolean };
+export type SectionOpt = { plane: PlaneName; offset: number; kind?: "full" | "half"; normal?: boolean; auto?: boolean; exact?: boolean; /** pohled z druhé strany roviny (šipky A–A obráceně), vlna 27 */ flip?: boolean };
 /** zdroj dalšího modelu na listu: komponenta sestavy (podle id), nebo dokument vložený do definice výkresu (kopie) */
 export type ModelSource = { kind: "component"; compId: string } | { kind: "doc"; doc: CadDoc };
 /** pohled jiného modelu na témže listu – vlastní měřítko s popiskem pod pohledem; klíč pohledu pro kóty = `m:<id>` */
@@ -258,6 +262,10 @@ export type DrawingOptions = {
   viewShift?: [number, number];
   /** vlna 26: místo a měřítko izometrie, které vybral `výkres auto` podle hotového listu (levý horní roh obrazu, mm) */
   isoAt?: { x: number; y: number; scale: number };
+  /** vlna 27 (VM27-03): natočení, otočení na listu a styl ISO pohledu (w27vykres/view-geom.ts) */
+  isoView?: IsoOpt;
+  /** vlna 27 (VM27-02, VM27-05): vlastní měřítko, posun a výřez jednotlivých pohledů – klíč front, top…, iso, section, aux:B, cut:C */
+  viewOpts?: Record<string, ViewOpt>;
   centerLines: boolean;
   /** "smart" = Chytré kóty (cad/drawing-dims.ts): kóty podle prvků modelu jako upravitelné poznámky (`auto`) */
   dimensions: "none" | "overall" | "auto" | "smart";
@@ -403,7 +411,7 @@ export type DrawingResult = {
   /** technické podmínky na listu: počet a kde je tabulka */
   techTable?: { rows: number; mode: "above" | "sheet" | "only" };
   /** umístěné detailní pohledy (list: levý horní roh, velikost) */
-  details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number; /** B07b: pohled a kruh detailu v souřadnicích pohledu */ src?: { view: string; cx: number; cy: number; r: number }; /** písmeno u kružnice: místo a náhradní místa [mm listu] */ tag?: { at: Vec2; alts: Vec2[]; c: Vec2; r: number } }[];
+  details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number; /** B07b: pohled a kruh detailu v souřadnicích pohledu */ src?: { view: string; cx: number; cy: number; r: number; win?: Vec2 }; /** písmeno u kružnice: místo a náhradní místa [mm listu] */ tag?: { at: Vec2; alts: Vec2[]; c: Vec2; r: number } }[];
   /**
    * pozice (balónky) – střed kroužku na listu; vlna 22, bod 17: pohled, kotva odkazové čáry `a`, poloměr, způsob umístění
    * (auto / posunutá / zamčená), přiřazení pohledu (ručně / auto) a `lost` = nenašlo se volné místo
@@ -1596,8 +1604,42 @@ const SECTION_CAM: Record<PlaneName, Cam> = {
  * Kamera řezu při otočeném hlavním pohledu: směr pohledu určuje rovina řezu (v modelu), natočení obrazu se bere z pohledu,
  * který se po otočení dívá stejným směrem – řez tak zůstane průmětem hlavního pohledu.
  */
-function sectionCam(plane: PlaneName, rot: ViewRotation): Cam {
-  const base = SECTION_CAM[plane];
+/** vlna 27: název základního pohledu do popisu – jen u pohledu mimo promítací mřížku (vlastní měřítko) */
+const viewTitleOf = (k: string): string => (k === "front" ? tr("Zepředu") : ISO_KEYS.includes(k as ViewKey) ? tr(VIEW_LABEL[k as ViewKey]) : "");
+/** vlna 27: částečný pohled – obsah pohledu ve výřezu a tenká vlnovka na hranách řezu obrazu; null = výřez je mimo pohled */
+function cropView(v: View, c: Rect4): View | null {
+  const f: Rect4 = [v.x0, v.y0, v.x0 + v.w, v.y0 + v.h];
+  const b: Rect4 = [Math.max(c[0], f[0]), Math.max(c[1], f[1]), Math.min(c[2], f[2]), Math.min(c[3], f[3])];
+  if (!(b[2] - b[0] > 1e-6 && b[3] - b[1] > 1e-6)) return null;
+  const polys: Poly[] = v.polys.flatMap((pl) =>
+    clipPolyRect(pl.pts, b).map((pts): Poly => {
+      const a = pl.arc ? subArc(pl.arc, pts) : undefined;
+      return { layer: pl.layer, pts, ...(pl.width ? { width: pl.width } : {}), ...(a ? { arc: a } : {}) };
+    }),
+  );
+  const inB = (q: Vec2) => q[0] >= b[0] - 1e-6 && q[0] <= b[2] + 1e-6 && q[1] >= b[1] - 1e-6 && q[1] <= b[3] + 1e-6;
+  const ents = v.ents.flatMap((e): ViewEnt[] => {
+    if (e.t === "line") return clipPolyRect([e.a, e.b], b).map((p) => ({ ...e, a: p[0], b: p[p.length - 1] }));
+    return Array.from({ length: 13 }, (_, i) => e.a0 + (e.da * i) / 12).every((t) => inB([e.c[0] + e.r * Math.cos(t), e.c[1] + e.r * Math.sin(t)])) ? [e] : [];
+  });
+  for (const pts of cropEdges(b, f, 0.012 * Math.max(b[2] - b[0], b[3] - b[1]))) polys.push({ layer: "thin", pts });
+  return { ...v, polys, ents, x0: b[0], y0: b[1], w: b[2] - b[0], h: b[3] - b[1] };
+}
+/** vlna 27: stínovaný obraz ISO pohledu pod hranami */
+function shadeIso(shape: r.Shape3D, p: Placed): Poly | null {
+  try {
+    const size = Math.max(p.w, p.h);
+    const m = shape.mesh({ tolerance: size / 800, angularTolerance: 0.2 });
+    const box = { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s };
+    return { layer: "thin", pts: [[box.x, box.y], [box.x + box.w, box.y + box.h]], img: { ...box, src: shadedPng(m, p.cam, p), shade: true } };
+  } catch {
+    return null;
+  }
+}
+
+function sectionCam(plane: PlaneName, rot: ViewRotation, flip = false): Cam {
+  const c0 = SECTION_CAM[plane];
+  const base: Cam = flip ? { d: mul(c0.d, -1), x: mul(c0.x, -1) } : c0;
   if (!rot) return base;
   for (const k of ISO_KEYS) {
     const c = camOf(k, rot);
@@ -2111,8 +2153,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   let section: SectionData | null = null;
   if (opts.section) {
     try {
-      section = makeSection(shape, opts.section, sectionCam(opts.section.plane, rot), () => circlesOf(shape), meta.springs, uncut);
-      if (section && ribs) section = ribSection(section, ribs, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => makeSection(s, opts.section!, sectionCam(opts.section!.plane, rot), () => circlesOf(shape), meta.springs)?.loops ?? null);
+      section = makeSection(shape, opts.section, sectionCam(opts.section.plane, rot, opts.section.flip), () => circlesOf(shape), meta.springs, uncut);
+      if (section && ribs) section = ribSection(section, ribs, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => makeSection(s, opts.section!, sectionCam(opts.section!.plane, rot, opts.section!.flip), () => circlesOf(shape), meta.springs)?.loops ?? null);
       if (!section) {
         const badge = tr("Rovina řezu neprotíná těleso – upravte odsazení.");
         warnings.push(badge);
@@ -2127,8 +2169,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   let iso: View | null = null;
   if (opts.views.iso) {
     try {
-      // izometrie je názorný obraz – zůstává ve standardní poloze i při otočeném hlavním pohledu
-      iso = projectView(shape, "iso", CAMS.iso, false, "thin");
+      // izometrie je názorný obraz – zůstává ve standardní poloze i při otočeném hlavním pohledu; natočení a styl volí isoView (vlna 27)
+      iso = projectView(shape, "iso", isoCam(opts.isoView), opts.isoView?.style === "hidden", "thin");
       if (!iso.w) iso = null;
     } catch {
       iso = null;
@@ -2174,6 +2216,26 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   }
 
+  // vlna 27 (VM27-02): částečné pohledy – výřez s tenkou vlnovkou
+  const vopt = (k: string): ViewOpt => opts.viewOpts?.[k] ?? {};
+  const full = new Map<string, { x: number; y: number; w: number; h: number }>();
+  for (const [k, v] of views) {
+    const c = vopt(k).crop;
+    if (!c || k === secKey) continue;
+    full.set(k, { x: v.x0, y: v.y0, w: v.w, h: v.h });
+    const n = cropView(v, c);
+    if (n) views.set(k, n);
+    else {
+      full.delete(k);
+      warnings.push(tr("Výřez pohledu {0} leží mimo díl – kreslí se celý pohled.", viewName(k)));
+    }
+  }
+  /** vlastní měřítko pohledu mimo mřížku; jediný pohled listu má měřítko listu */
+  const ownScale = (k: string): number | null => {
+    const q = vopt(k).scale;
+    return q && q > 0 && Number.isFinite(q) ? q : null;
+  };
+
   // --- mřížka pohledů (sloupce left | center | right | far…, řádky above | center | below)
   const cells: Cell[] = [];
   let farCol = 3;
@@ -2184,6 +2246,10 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
   const centerView = views.get("front") ?? null;
   const sectionCell: Cell | null = section && secKey === "section" ? { v: section.view, col: farCol, row: 1, pad: noPad() } : null;
+  // vlna 27 (VM27-05): pohled s vlastním měřítkem jde z promítací mřížky ven (aspoň jeden pohled v ní zůstane)
+  const loner: Cell[] = [];
+  for (const c of [...cells]) if (ownScale(c.v.key) && cells.length > 1) loner.push(...cells.splice(cells.indexOf(c), 1));
+  const secOwn = sectionCell ? ownScale("section") : null;
   for (const c of sectionCell ? [...cells, sectionCell] : cells) for (const [k, p] of Object.entries(opts.dimPads?.[c.v.key] ?? {})) c.pad[k as Side] = Math.max(c.pad[k as Side], (p ?? 0) + 2);
   const cellOf = (key: string) => (key === "section" ? sectionCell : cells.find((c) => c.v.key === key)) ?? null;
 
@@ -2238,11 +2304,12 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const p = sectionCell!.pad;
     return { l: Math.max(6, p.l), r: Math.max(6, p.r), b: Math.max(6, p.b), t: p.t + 14 };
   };
+  for (const c of loner) extras.push({ v: c.v, pad: { l: Math.max(15, c.pad.l), t: Math.max(16, c.pad.t + 6), r: Math.max(8, c.pad.r), b: Math.max(8, c.pad.b) }, scale: ownScale(c.v.key)!, name: viewName(c.v.key) });
   for (const x of models) {
     const dims = opts.dimensions !== "none" && x.m.view !== "iso";
     extras.push({ v: x.v, pad: { l: dims ? 15 : 5, t: dims ? 15 : 5, r: 5, b: 12 }, scale: x.m.scale, name: x.m.name });
   }
-  for (const x of xt.list) extras.push({ v: x.view, pad: { l: 6, t: 14, r: 6, b: 6 }, scale: "auto", name: x.label, xv: x });
+  for (const x of xt.list) extras.push({ v: x.view, pad: { l: 6, t: 14, r: 6, b: 6 }, scale: ownScale(x.key) ?? "auto", name: x.label, xv: x });
   type Arrangement = { ok: boolean; items: Item[]; W: number; H: number; area: Rect; bounds: Rect; fixed: Rect[]; room: number; /** mřížka leží mimo pás nad razítkem (vedle razítka) */ beside: boolean };
   const arrange = (n: SheetName, s: number, force = false, bp: BomPlan = bomPlanFor(n), tbhOverride?: number): Arrangement | null => {
     const tbh = tbhOverride ?? TB.h + bp.h0 + tablesH;
@@ -2347,9 +2414,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     };
     // řez nejdřív v řadě s hlavním pohledem (promítací čáry); když se tam nevejde, hledá se pro něj volné místo na listu
     const pick = (room: number) => {
-      let grid = sectionCell ? tryGrid([...cells, sectionCell], room) : tryGrid(cells, room);
-      let secFree = false;
-      if (sectionCell && !grid.fits) {
+      let grid = sectionCell && !secOwn ? tryGrid([...cells, sectionCell], room) : tryGrid(cells, room);
+      let secFree = !!secOwn;
+      if (sectionCell && !secOwn && !grid.fits) {
         const base = tryGrid(cells, room);
         if (base.fits || !force) {
           grid = base;
@@ -2409,7 +2476,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       items.push({ v: e.v, pad: e.pad, s: sc, grid: false, name: e.name, lost: true, rect: { x: bounds.x + e.pad.l, y: Math.max(bounds.y, bounds.y + bounds.h - h - e.pad.b), w, h } });
       ok = false;
     };
-    const list: Extra[] = secFree ? [{ v: sectionCell!.v, pad: secPad(), scale: s, alignMain: true }, ...extras] : extras;
+    const list: Extra[] = secFree ? [{ v: sectionCell!.v, pad: secPad(), scale: secOwn ?? s, alignMain: true }, ...extras] : extras;
     for (const e of list) {
       // pomocné pohledy a řezy: při volbě formátu a měřítka v měřítku listu (menší jen jako nouzové umístění)
       const scales = e.scale === "auto" ? (e.xv && !force ? [s] : [s, ...STANDARD_SCALES.filter((x) => x < s - 1e-12).slice(0, 4)]) : [e.scale];
@@ -2569,9 +2636,24 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   }
 
+  // vlna 27 (VM27-02): posun jednoho pohledu tažením – od místa, které dalo rozvržení
+  for (const p of placed.values()) {
+    const m = vopt(p.key).move;
+    if (!m) continue;
+    p.px += m[0];
+    p.py += m[1];
+    const it = itemOf.get(p.key);
+    if (it) it.rect = { ...it.rect, x: p.px, y: p.py };
+  }
+
   // --- geometrie listu
   const polys: Poly[] = [];
   const texts: DText[] = [];
+  // měřítko u pohledu, který ho má jiné než list (ISO 5455)
+  for (const c of loner) {
+    const p = placed.get(c.v.key);
+    if (p && Math.abs(p.s - scale) > 1e-9) texts.push(besideCentring({ x: p.px + (p.w * p.s) / 2, y: p.py - 6, s: `${viewTitleOf(p.key)} (${scaleLabel(p.s)})`.trim(), size: 5, anchor: "middle", bold: true, layer: "text" }, SW, SH));
+  }
   for (const p of placed.values()) for (const pl of p.polys) polys.push(polyToSheet(p, pl, pl.layer));
 
   // řez: šrafy + označení
@@ -2586,7 +2668,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     // jediný pohled v řezu: rovina řezu je zřejmá a není ji kde vyznačit – označení se vynechá (ISO 128-3)
     const lone = secKey !== "section" && !ownViews().some((p) => p !== sec && Math.abs(dot(p.cam.d, PLANE_N[opts.section!.plane])) < 1e-6);
     // vlna 27 (V26-11): na středicí značce rámu uhne nadpis kousek stranou (dřív kvůli tomu `výkres auto` vzalo větší formát)
-    if (!lone) texts.push(besideCentring({ x: sec.px + (sec.w * scale) / 2, y: sec.py - 6 - above, s: "A–A", size: 5, anchor: "middle", bold: true, layer: "text" }, SW, SH));
+    if (!lone) texts.push(besideCentring({ x: sec.px + (sec.w * sec.s) / 2, y: sec.py - 6 - above, s: Math.abs(sec.s - scale) > 1e-9 ? `A–A (${scaleLabel(sec.s)})` : "A–A", size: 5, anchor: "middle", bold: true, layer: "text" }, SW, SH));
     if (section.split) {
       // poloviční řez: hranicí pohledu a řezu je osa souměrnosti
       const a = toSheet(sec, section.split.axis ? [sec.x0, section.split.c] : [section.split.c, sec.y0]);
@@ -2594,7 +2676,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       const u: Vec2 = section.split.axis ? [3, 0] : [0, 3];
       polys.push({ layer: "center", pts: [[a[0] - u[0], a[1] - u[1]], [b[0] + u[0], b[1] + u[1]]] });
     }
-    if (!lone) cuttingPlane(opts.section.plane, opts.section.offset, new Map(ownViews().map((p) => [p.key, p])), polys, texts, warnings);
+    if (!lone) cuttingPlane(opts.section.plane, opts.section.offset, new Map(ownViews().map((p) => [p.key, p])), polys, texts, warnings, section.view.cam);
   }
 
   // pohledy dalších modelů: popisek s názvem a vlastním měřítkem
@@ -2623,7 +2705,18 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const best = opts.isoAt
       ? { x: opts.isoAt.x, y: opts.isoAt.y, w: iso.w * opts.isoAt.scale, h: iso.h * opts.isoAt.scale, s: opts.isoAt.scale }
       : largestFree({ x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 }, busy, iso.w, iso.h, scale * isoCap);
-    if (best && opts.isoNote && opts.isoAt) texts.push({ x: best.x + best.w / 2, y: best.y + best.h + 5, s: scaleLabel(best.s), size: 3.5, anchor: "middle", layer: "text" });
+    // vlna 27 (VM27-03): vlastní měřítko ISO pohledu – střed zůstane, kde by byl, měřítko se napíše pod obraz
+    const isoS = ownScale("iso");
+    if (best && isoS) {
+      const [cx, cy] = [best.x + best.w / 2, best.y + best.h / 2];
+      best.s = isoS;
+      [best.w, best.h] = [iso.w * isoS, iso.h * isoS];
+      [best.x, best.y] = [cx - best.w / 2, cy - best.h / 2];
+    }
+    const isoM = vopt("iso").move;
+    if (best && isoM) [best.x, best.y] = [best.x + isoM[0], best.y + isoM[1]];
+    if (best && isoS) texts.push({ x: best.x + best.w / 2, y: best.y + best.h + 5, s: scaleLabel(best.s), size: 3.5, anchor: "middle", layer: "text" });
+    else if (best && opts.isoNote && opts.isoAt) texts.push({ x: best.x + best.w / 2, y: best.y + best.h + 5, s: scaleLabel(best.s), size: 3.5, anchor: "middle", layer: "text" });
     else if (best && opts.isoNote) {
       // V26-03: jen normalizované měřítko a popis; moc malý obrázek (pod 18 mm) list jen zaplní – vynechá se
       const k = STANDARD_SCALES.find((x) => x <= best.s + 1e-9 && iso!.h * x + 7 <= best.h + 1e-6);
@@ -2632,7 +2725,11 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
     if (best && best.s > 0) {
       const p: Placed = { ...iso, s: best.s, px: best.x + (best.w - iso.w * best.s) / 2, py: best.y + (best.h - iso.h * best.s) / 2 };
-      for (const pl of p.polys) polys.push(polyToSheet(p, pl, "thin"));
+      if (opts.isoView?.style === "shaded") {
+        const img = shadeIso(shape, p);
+        if (img) polys.push(img);
+      }
+      for (const pl of p.polys) polys.push(polyToSheet(p, pl, pl.layer === "hidden" ? "hidden" : "thin"));
       isoRect = { x: p.px, y: p.py, w: iso.w * best.s, h: iso.h * best.s };
       isoPlaced = p;
     }
@@ -2643,7 +2740,11 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const ortho = ownViews();
   if (opts.centerLines) {
     const frame = { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M };
-    for (const p of ortho) centerLines(p, circles, polys, frame, !!meta.gears?.length, weldInView(p.cam, meta.weldArcs), p === sec || xt.list.some((x) => x.kind === "cut" && x.key === p.key));
+    for (const p of ortho) {
+      const n0 = polys.length;
+      centerLines(p, circles, polys, frame, !!meta.gears?.length, weldInView(p.cam, meta.weldArcs), p === sec || xt.list.some((x) => x.kind === "cut" && x.key === p.key));
+      if (full.has(p.key)) polys.push(...polys.splice(n0).flatMap((pl) => clipPolyRect(pl.pts, [p.px - 3, p.py - 3, p.px + p.w * p.s + 3, p.py + p.h * p.s + 3]).map((pts) => ({ ...pl, pts, arc: undefined }))));
+    }
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
     // A–A (obal pružiny se v řezu nešrafuje, osy drátu ho odliší od pouzdra)
     if (meta.springs?.length) for (const p of ortho) for (const pts of springWireLines(p.cam, p.polys, meta.springs, (q) => toSheet(p, q))) polys.push({ layer: "center", pts });
@@ -2656,7 +2757,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const gen = opts.genEdit;
   for (const o of overall) {
     const p = placed.get(o.key);
-    if (!p || !(p.w > 0)) continue;
+    if (!p || !(p.w > 0) || full.has(o.key)) continue; // výřez celkový rozměr neukazuje
     // kóta skrytá / posunutá výběrem ve výkresu: posun kolmo ke kótě mění odsazení od pohledu (nejméně 2 mm)
     const id = `dim:${o.key}:${o.side}`;
     if (gen?.off?.includes(id)) continue;
@@ -2698,7 +2799,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     if (isoRect) occ.addRect(isoRect);
     const hulls = new Map<string, Vec2[]>();
     for (const p of placed.values()) hulls.set(p.key, convexHull(p.polys.filter((pl) => pl.layer !== "hidden").flatMap((pl) => pl.pts.map((q) => toSheet(p, q)))));
-    holeLeaders(ortho, circles, polys, texts, meta.threads ?? [], done, occ, hulls, { x: M_LEFT + 2, y: M + 2, w: SW - M_LEFT - M - 4, h: SH - 2 * M - 4 });
+    holeLeaders(ortho.filter((p) => !full.has(p.key)), circles, polys, texts, meta.threads ?? [], done, occ, hulls, { x: M_LEFT + 2, y: M + 2, w: SW - M_LEFT - M - 4, h: SH - 2 * M - 4 });
   }
 
   // tabulka děr: značky v pohledu
@@ -2751,7 +2852,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const res = detailView(d, p, SW, SH, TBH, polys, texts, details, dBusy, !!opts.isoNote);
     const last = details[details.length - 1];
     if (res && last) dBusy.push({ x: last.x, y: last.y - 8, w: last.w, h: last.h + 8 });
-    if (!res) warnings.push(tr("Detail {0}: v kruhu není žádná geometrie.", d.label));
+    if (!res) warnings.push(tr(d.win ? "Detail {0}: v okně není žádná geometrie." : "Detail {0}: v kruhu není žádná geometrie.", d.label));
   }
   // pozice (balónky) komponent sestavy – po pohledech, bez překryvů s texty, kótami, tabulkami a rámem (vlna 22, bod 17)
   const balloons: NonNullable<DrawingResult["balloons"]> = [];
@@ -3247,9 +3348,12 @@ function faceDir(shape: r.Shape3D, face: number): Vec3 | null {
 
 /** Šrafy řezných ploch pohledu (obrysy v souřadnicích obrazu); u přerušeného pohledu se šrafy v mezeře vynechají. */
 /** `patOf[i]` = vzor šraf řezné plochy i (`sectionHatchPlan`); bez něj výchozí 45° */
-function hatchView(p: Placed, faces: FaceLoops, polys: Poly[], patOf?: number[]) {
+/** vlna 27 (VM27-04): řezné plochy pohledu pro detail z řezu – detail má stejné šrafy jako řez */
+const HATCHED = new WeakMap<Placed, { faces: FaceLoops; patOf?: number[]; spacing: number }[]>();
+function hatchView(p: Placed, faces: FaceLoops, polys: Poly[], patOf?: number[], spacing0?: number) {
   const s = p.s;
-  const spacing = Math.max(1.5, Math.min(4, Math.sqrt(p.w * p.h * s * s) / 25));
+  const spacing = spacing0 ?? Math.max(1.5, Math.min(4, Math.sqrt(p.w * p.h * s * s) / 25));
+  if (spacing0 === undefined) HATCHED.set(p, [...(HATCHED.get(p) ?? []), { faces, patOf, spacing }]);
   // po plochách: sudo-liché pravidlo přes všechny obrysy by vyrušilo šrafy tam, kde se řezné plochy dvou těles překrývají
   // (šrafy leží na společné mřížce listu, sousední plochy na sebe navazují)
   for (const [fi, loops] of faces.entries()) {
@@ -3796,9 +3900,8 @@ function holeLeaders(views: Placed[], circles: Circle[], polys: Poly[], texts: D
 }
 
 /** Čára řezu A–A v nadřazeném pohledu (tenká čerchovaná se silnými konci, šipky ve směru pohledu). */
-function cuttingPlane(plane: PlaneName, offset: number, placed: Map<string, Placed>, polys: Poly[], texts: DText[], warnings: string[]) {
+function cuttingPlane(plane: PlaneName, offset: number, placed: Map<string, Placed>, polys: Poly[], texts: DText[], warnings: string[], cam: Cam = SECTION_CAM[plane]) {
   const n = PLANE_N[plane];
-  const cam = SECTION_CAM[plane];
   const parent = [...placed.values()].find((p) => p.key !== "section" && Math.abs(dot(p.cam.d, n)) < 1e-6);
   if (!parent) {
     warnings.push(tr("Čáru řezu nelze zakreslit – zapněte pohled, ve kterém je rovina řezu vidět jako čára."));
@@ -4397,9 +4500,9 @@ export function nextDetailLabel(opts: Pick<Partial<DrawingOptions>, "details" | 
 }
 
 /** měřítko detailu, v jehož kruhu na listu leží oba body (kóta s vazbou na list – E1); jinak undefined */
+const inDetail = (x: NonNullable<DrawingResult["details"]>[number], q: Vec2) => (x.src?.win ? Math.abs(q[0] - (x.x + x.w / 2)) <= x.w / 2 + 0.5 && Math.abs(q[1] - (x.y + x.h / 2)) <= x.h / 2 + 0.5 : Math.hypot(q[0] - (x.x + x.w / 2), q[1] - (x.y + x.h / 2)) <= x.w / 2 + 0.5);
 export function detailScaleAt(d: Pick<DrawingResult, "details">, a: Vec2, b: Vec2): number | undefined {
-  const inC = (x: NonNullable<DrawingResult["details"]>[number], q: Vec2) => Math.hypot(q[0] - (x.x + x.w / 2), q[1] - (x.y + x.h / 2)) <= x.w / 2 + 0.5;
-  return d.details?.find((x) => x.scale && inC(x, a) && inC(x, b))?.scale;
+  return d.details?.find((x) => x.scale && inDetail(x, a) && inDetail(x, b))?.scale;
 }
 
 /** vzdálenější písmeno detailu spojí s kružnicí tenká čára */
@@ -4412,7 +4515,7 @@ function tagLeader(tag: Vec2, cs: Vec2, rs: number, label: string): Poly | null 
 }
 /** vlna 26 (Q26-01): nadpis pohledu „A–A“ / „POHLED B“, kterým vedou kóty přidané nad pohled, o kus výš na první volné místo */
 function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DText[] {
-  const isTitle = (t: DText) => !!t.bold && t.anchor === "middle" && t.size >= 4.5 && /^\S–\S$|\s\S$/.test(t.s.replace(/\s*\(.*\)$/, ""));
+  const isTitle = (t: DText) => !!t.bold && t.anchor === "middle" && t.size >= 4.5 && /^\S–\S$|\s\S$|^$/.test(t.s.replace(/\s*\(.*\)$/, ""));
   if (!d.texts.some(isTitle)) return d.texts;
   const segsOf = (l: readonly Poly[]) => l.filter((p) => !p.img).flatMap((p) => p.pts.slice(1).map((q, i): [Vec2, Vec2] => [p.pts[i], q]));
   const segs = segsOf(ag.polys);
@@ -4467,12 +4570,21 @@ function freeTags(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): Pick
 function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: number, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["details"]>, busy: readonly Rect[] = [], titled = false): boolean {
   const cs = toSheet(p, [d.cx, d.cy]);
   const rs = d.r * p.s;
-  polys.push({ layer: "thin", pts: circlePts(cs, rs, 48) });
+  const [hx, hy] = d.win ?? [d.r, d.r];
+  const box4 = ([x, y]: Vec2, a: number, b: number): Vec2[] => [[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b], [x - a, y - b]];
+  polys.push({ layer: "thin", pts: d.win ? box4(cs, hx * p.s, hy * p.s) : circlePts(cs, rs, 48) });
   // písmeno vpravo nahoře VNĚ kroužku: nejbližší roh rámečku textu (vlevo dole) leží ≥ 0,6 mm za kružnicí – dřív ležel uvnitř
   // a písmeno křížilo vlastní kroužek (kontrola překryvů listu, vlna 22 bod 17 – fáze 2)
   const k = (rs + 0.6) * Math.SQRT1_2 + 1;
-  let tag: Vec2 = [cs[0] + k, cs[1] - k];
+  let tag: Vec2 = d.win ? [cs[0] + hx * p.s + 1, cs[1] - hy * p.s - 1] : [cs[0] + k, cs[1] - k];
   let alts: Vec2[] = [];
+  if (!titled) {
+    // vlna 27 (VM27-04): písmeno detailu mimo popis řezu a jiné texty – jinak další roh kroužku nebo okna
+    const [ox, oy] = d.win ? [hx * p.s + 1, hy * p.s + 1] : [k, k];
+    const at4: Vec2[] = [tag, [cs[0] + ox, cs[1] + oy + 3.6], [cs[0] - ox - 3.4, cs[1] - oy], [cs[0] - ox - 3.4, cs[1] + oy + 3.6]];
+    const taken = texts.map(textBox);
+    tag = at4.find((q) => !taken.some((b) => q[0] - 1.5 < b[2] && q[0] + 5 > b[0] && q[1] - 5 < b[3] && q[1] + 2 > b[1])) ?? tag;
+  }
   if (titled) {
     // vlna 26 (B7): písmeno mimo obrys dílu – nejbližší místo u kružnice, které nekříží čáry pohledu
     const segs = p.polys.filter((l) => l.layer !== "hatch").flatMap((l) => l.pts.slice(1).map((q, i): [Vec2, Vec2] => [toSheet(p, l.pts[i]), toSheet(p, q)]));
@@ -4489,30 +4601,35 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
   texts.push({ x: tag[0], y: tag[1], s: d.label, size: 5, bold: true, layer: "text" });
   const clipped: { layer: Layer; pts: Vec2[]; arc?: PolyArc }[] = [];
   for (const pl of p.polys)
-    for (const part of clipPolylineToCircle(pl.pts, [d.cx, d.cy], d.r)) {
+    for (const part of d.win ? clipPolyRect(pl.pts, [d.cx - hx, d.cy - hy, d.cx + hx, d.cy + hy]) : clipPolylineToCircle(pl.pts, [d.cx, d.cy], d.r)) {
       // oříznutý oblouk zůstává obloukem (K5): úsek podle krajních bodů části
       const a = pl.arc && !p.brk ? subArc(pl.arc, part) : undefined;
       clipped.push({ layer: pl.layer, pts: part, ...(a ? { arc: a } : {}) });
     }
   if (!clipped.length) return false;
-  const size = 2 * d.r * d.scale;
-  const at0: Vec2 = [Math.min(SW - M - size - 4, p.px + p.w * p.s + 20), Math.max(M + 12, Math.min(SH - M - TBH - size - 10, p.py))];
+  const [sw, sh] = [2 * hx * d.scale, 2 * hy * d.scale];
+  const at0: Vec2 = [Math.min(SW - M - sw - 4, p.px + p.w * p.s + 20), Math.max(M + 12, Math.min(SH - M - TBH - sh - 10, p.py))];
   // rámeček detailu i s popisem „A (2:1)“ nad ním (vd1): výchozí místo, jinak nejbližší volné v rámu (mřížka 2 mm)
-  const boxAt = (q: Vec2): Rect => ({ x: q[0] - 1, y: q[1] - 8, w: size + 2, h: size + 9 });
+  const boxAt = (q: Vec2): Rect => ({ x: q[0] - 1, y: q[1] - 8, w: sw + 2, h: sh + 9 });
   const free = (q: Vec2) => !busy.some((b) => overlaps(boxAt(q), b));
   let at: Vec2 = d.at ?? at0;
   if (!d.at && !free(at0)) {
     const cands: Vec2[] = [];
-    for (let x = M_LEFT + 3; x <= SW - M - size - 3; x += 2) for (let y = M + 10; y <= SH - M - size - 3; y += 2) cands.push([x, y]);
+    for (let x = M_LEFT + 3; x <= SW - M - sw - 3; x += 2) for (let y = M + 10; y <= SH - M - sh - 3; y += 2) cands.push([x, y]);
     cands.sort((a, b) => Math.hypot(a[0] - at0[0], a[1] - at0[1]) - Math.hypot(b[0] - at0[0], b[1] - at0[1]));
     at = cands.find(free) ?? at0;
   }
-  const map = (q: Vec2): Vec2 => [at[0] + (q[0] - (d.cx - d.r)) * d.scale, at[1] + (q[1] - (d.cy - d.r)) * d.scale];
+  const map = (q: Vec2): Vec2 => [at[0] + (q[0] - (d.cx - hx)) * d.scale, at[1] + (q[1] - (d.cy - hy)) * d.scale];
   for (const c of clipped) polys.push({ layer: c.layer, pts: c.pts.map(map), ...(c.arc ? { arc: mapArc(c.arc, map, d.scale) } : {}) });
-  const center: Vec2 = [at[0] + size / 2, at[1] + size / 2];
-  polys.push({ layer: "thin", pts: circlePts(center, size / 2, 64) });
+  const center: Vec2 = [at[0] + sw / 2, at[1] + sh / 2];
+  if (!p.brk?.length) {
+    const lines: Poly[] = [];
+    for (const h of HATCHED.get(p) ?? []) hatchView({ ...p, s: d.scale, x0: d.cx - hx, y0: d.cy - hy, px: at[0], py: at[1] }, h.faces, lines, h.patOf, h.spacing);
+    for (const l of lines) for (const pts of d.win ? clipPolyRect(l.pts, [at[0], at[1], at[0] + sw, at[1] + sh]) : clipPolylineToCircle(l.pts, center, sw / 2)) polys.push({ ...l, pts });
+  }
+  polys.push({ layer: "thin", pts: d.win ? box4(center, sw / 2, sh / 2) : circlePts(center, sw / 2, 64) });
   texts.push({ x: center[0], y: at[1] - 3, s: `${titled ? `${tr("DETAIL")} ` : ""}${d.label} (${scaleLabel(d.scale)})`, size: titled ? 5 : 4.5, bold: true, anchor: "middle", layer: "text" });
-  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: size, h: size, scale: d.scale, src: { view: d.view, cx: d.cx, cy: d.cy, r: d.r }, ...(alts.length > 1 ? { tag: { at: tag, alts, c: cs, r: rs } } : {}) });
+  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: sw, h: sh, scale: d.scale, src: { view: d.view, cx: d.cx, cy: d.cy, r: d.r, ...(d.win ? { win: d.win } : {}) }, ...(alts.length > 1 ? { tag: { at: tag, alts, c: cs, r: rs } } : {}) });
   return true;
 }
 
@@ -4809,6 +4926,7 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
   const body = (polys: Poly[], texts: DText[]) => {
   for (const p of polys) {
     const layer = DXF_LAYER[p.layer];
+    if (p.img?.shade) continue; // vlna 27: stínování jen v SVG a PDF
     if (p.img) {
       // logo: obrys z plných plošek SOLID (pořadí rohů 1-2-4-3) v nejbližší barvě ACI; bez obrysu jen rámeček
       const rs = imageRects(p.img);
@@ -5024,6 +5142,8 @@ export const GDT_LABEL: Record<GdtSymbol, string> = {
   conc: "Soustřednost",
   sym: "Souměrnost",
   runout: "Házení",
+  line: "Tvar čáry",
+  truns: "Celkové házení",
 };
 
 function arrowAt(polys: Poly[], tip: Vec2, dir: Vec2, layer: Layer = "dim") {
@@ -5058,6 +5178,8 @@ function gdtGlyph(polys: Poly[], c: Vec2, sym: GdtSymbol) {
     case "pos": L(circlePts(c, r * 0.7)); L([[x - r * 1.2, y], [x + r * 1.2, y]]); L([[x, y - r * 1.2], [x, y + r * 1.2]]); break;
     case "conc": L(circlePts(c, r * 0.9)); L(circlePts(c, r * 0.45)); break;
     case "sym": L([[x - r, y - r * 0.7], [x + r, y - r * 0.7]]); L([[x - r * 0.6, y], [x + r * 0.6, y]]); L([[x - r, y + r * 0.7], [x + r, y + r * 0.7]]); break;
+    case "line": L(circlePts([x, y + r * 0.5], r * 1.1).filter((p) => p[1] <= y + r * 0.5 + 1e-6).sort((a, b) => a[0] - b[0])); break;
+    case "truns": for (const o of [-1, 1]) { L([[x - r * 0.9 + o, y + r], [x + r * 0.5 + o, y - r * 0.8]]); arrowAt(polys, [x + r * 0.6 + o, y - r], [1.6, -2]); } break;
     case "runout": L([[x - r * 0.9, y + r], [x + r * 0.7, y - r * 0.9]]); arrowAt(polys, [x + r * 0.9, y - r], [1, -1]); break;
   }
 }
@@ -5365,11 +5487,13 @@ export function annotationStatus(d: Pick<DrawingResult, "views">, annotations: D
 }
 
 /** Popisek kóty (hodnota s předponou Ø / R, úhel se °, přípona) – `value` v mm modelu nebo stupních. */
-export function dimLabel(a: Pick<DimAnn, "kind" | "prefix" | "suffix" | "text"> & { tolerance?: DimTol }, value: number): string {
+/** hodnota kóty: nejvýš tři desetinná místa, nebo pevný počet míst (vlna 27, VM27-06) */
+export const dimValueText = (value: number, places: number | undefined, digits: number): string => (places == null ? fmtVal(value, digits) : value.toLocaleString(cadLocale(), { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false }));
+export function dimLabel(a: Pick<DimAnn, "kind" | "prefix" | "suffix" | "text"> & { tolerance?: DimTol; places?: number }, value: number): string {
   const sym = a.kind === "diameter" ? "Ø" : a.kind === "radius" ? "R" : "";
   // R13: strukturovaná tolerance kóty (cad/dim-tol.ts) za hodnotou; úchylky pole ISO 286 doplní fitDev
   const tol = a.tolerance ? ` ${fmtDimTol(a.tolerance)}` : "";
-  const base = `${a.prefix ?? ""}${sym}${fmtVal(value, a.kind === "angle" ? 2 : 3)}${a.kind === "angle" ? "°" : ""}${a.suffix ?? ""}${tol}`;
+  const base = `${a.prefix ?? ""}${sym}${dimValueText(value, a.places, a.kind === "angle" ? 2 : 3)}${a.kind === "angle" ? "°" : ""}${a.suffix ?? ""}${tol}`;
   // text kóty: „<>“ = měřená hodnota (s předponou a příponou) + doplněk („<> TYP“) – vlna 24, kolo 4 (R13); dřív se tiskl doslova
   if (a.text != null) return a.text.split("<>").join(base);
   return base;
@@ -5551,7 +5675,7 @@ export const dimDetailRef = (a: DrawingAnnotation): DetailDimRef | undefined => 
 export function detailToSheet(d: Partial<Pick<DrawingResult, "details">>, label: string, q: Vec2): Vec2 | null {
   const x = d.details?.find((t) => t.label === label);
   if (!x?.src || !x.scale) return null;
-  return [x.x + (q[0] - (x.src.cx - x.src.r)) * x.scale, x.y + (q[1] - (x.src.cy - x.src.r)) * x.scale];
+  return [x.x + x.w / 2 + (q[0] - x.src.cx) * x.scale, x.y + x.h / 2 + (q[1] - x.src.cy) * x.scale];
 }
 
 /**
@@ -5578,9 +5702,9 @@ export function withDetailRef<T extends DrawingAnnotation>(d: Partial<Pick<Drawi
   if (a.type !== "dim" || a.view !== "sheet" || !("a" in a) || !("b" in a) || a.kind === "angle" || dimDetailRef(a)) return a;
   const pa = a.a as Vec2;
   const pb = a.b as Vec2;
-  const x = d.details?.find((t) => t.src && t.scale && [pa, pb].every((q) => Math.hypot(q[0] - (t.x + t.w / 2), q[1] - (t.y + t.h / 2)) <= t.w / 2 + 0.5));
+  const x = d.details?.find((t) => t.src && t.scale && [pa, pb].every((q) => inDetail(t, q)));
   if (!x?.src || !x.scale) return a;
-  const back = (q: Vec2): Vec2 => [x.src!.cx - x.src!.r + (q[0] - x.x) / x.scale!, x.src!.cy - x.src!.r + (q[1] - x.y) / x.scale!];
+  const back = (q: Vec2): Vec2 => [x.src!.cx + (q[0] - x.x - x.w / 2) / x.scale!, x.src!.cy + (q[1] - x.y - x.h / 2) / x.scale!];
   return { ...a, det: { label: x.label, view: x.src.view, p1: back(pa), p2: back(pb) } };
 }
 
@@ -5640,6 +5764,14 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
     // souřadnice pohledu jsou v mm modelu; kóta listu uvnitř zvětšeného detailu se dělí měřítkem detailu (E1 – dřív
     // měřítkem listu: detail 2 : 1 dal dvojnásobek)
     return view === "sheet" ? len / (detailScaleAt(d, at[0], at[1]) ?? d.scaleValue) : len;
+  };
+  /** značka ze společné kresby (w27znacky/kresba.ts) na list */
+  const stamp = (m: Marks, at: (x: number, y: number) => Vec2, rot?: number) => {
+    for (const l of m.lines) polys.push({ layer: "dim", pts: l.pts.map(([x, y]) => at(x, y)), ...(l.fill ? { fill: true } : {}) });
+    for (const t of m.texts) {
+      const [x, y] = at(t.x, t.y);
+      texts.push({ ...t, x, y, layer: "text", ...(rot ? { rotate: rot } : {}) });
+    }
   };
   for (const a of annotations) {
     const t0 = texts.length;
@@ -5745,6 +5877,22 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
       }
       case "note": {
         const at = S(a.view, a.at);
+        if (a.weld) {
+          const tip = a.leader ? S(a.view, a.leader) : at;
+          const g = weldSymbolGeometry(a.weld, at, tip, { flip: at[0] < tip[0] });
+          polys.push(...g.polys);
+          texts.push(...g.texts);
+          break;
+        }
+        if (a.edge) {
+          stamp(edgeMark(a.edge), (x, y) => [at[0] + x, at[1] + y]);
+          if (a.leader) {
+            const tip = S(a.view, a.leader);
+            polys.push({ layer: "dim", pts: [tip, at] });
+            arrowAt(polys, tip, [tip[0] - at[0], tip[1] - at[1]]);
+          }
+          break;
+        }
         const w = Math.max(6, a.text.length * 3.5 * 0.58 + 2);
         if (a.leader) {
           const tip = S(a.view, a.leader);
@@ -5758,10 +5906,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         const t = S(a.view, a.at); // hrot značky leží na povrchu
         // svislá plocha: značka otočená o 90° (čte se zprava)
         const R = (x: number, y: number): Vec2 => (a.rot === -90 ? [t[0] + y, t[1] - x] : [t[0] + x, t[1] + y]);
-        polys.push({ layer: "dim", pts: [R(-2.9, -5), t, R(5.8, -10)] });
-        polys.push({ layer: "dim", pts: [R(5.8, -10), R(17.8, -10)] });
-        const tx = R(6.8, -5.8);
-        texts.push({ x: tx[0], y: tx[1], s: a.ra, size: 3, layer: "text", ...(a.rot === -90 ? { rotate: -90 } : {}) });
+        stamp(roughMark(a), R, a.rot);
         if (a.leader) {
           // značka stojí na vodorovné polici odkazu, odkaz končí šipkou na ploše (ISO 1302)
           const tip = S(a.view, a.leader);
@@ -5775,20 +5920,9 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
       case "gdt": {
         const at = S(a.view, a.at);
         const H = 7;
-        const cells = [7, Math.max(9, a.value.length * 3.5 * 0.6 + 3), ...(a.datum ? [7] : [])];
-        let x = at[0];
         const y = at[1];
-        const rect = (w: number) => polys.push({ layer: "dim", pts: [[x, y], [x + w, y], [x + w, y + H], [x, y + H], [x, y]] });
-        rect(cells[0]);
-        gdtGlyph(polys, [x + cells[0] / 2, y + H / 2], a.symbol);
-        x += cells[0];
-        rect(cells[1]);
-        texts.push({ x: x + cells[1] / 2, y: y + H / 2 + 1.25, s: a.value, size: 3.5, anchor: "middle", layer: "text" });
-        x += cells[1];
-        if (a.datum) {
-          rect(cells[2]);
-          texts.push({ x: x + cells[2] / 2, y: y + H / 2 + 1.25, s: a.datum, size: 3.5, anchor: "middle", bold: true, layer: "text" });
-        }
+        gdtGlyph(polys, [at[0] + H / 2, y + H / 2], a.symbol);
+        stamp(gdtFrame(a.value, a.datum), (dx, dy) => [at[0] + dx, y + dy]);
         if (a.leader) {
           const tip = S(a.view, a.leader);
           polys.push({ layer: "dim", pts: [tip, [at[0], y + H / 2]] });
@@ -5860,6 +5994,8 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         break;
       }
     }
+    // vlna 27 (VM27-06): teoretický rozměr v rámečku, kontrolní v oválu – kolem hodnoty kóty
+    if (a.type === "dim" && a.role && texts.length > t0) polys.push({ layer: "dim", pts: dimFrame(texts[t0], textWidth(texts[t0].s, texts[t0].size), a.role) });
     // trojúhelník revize vpravo od prvního textu poznámky (u osy u jejího konce)
     if (a.rev && !(d.revHide ?? []).includes(a.rev) && (texts.length > t0 || polys.length > p0)) {
       let c: Vec2;

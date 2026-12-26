@@ -4,6 +4,11 @@
  * a listu, přichycení ke geometrii jako myš, značky (poznámka, drsnost, GD&T, základna, text) a ruční kóty, úpravy,
  * rozsahy souřadnic pohledů pro „výkres stav“. Čisté funkce nad výsledkem výkresu – testovatelné v Node.
  */
+import { fitOfSuffix } from "./drawing-fits";
+import { isAuxDim } from "./dim-tol";
+import { symbolText } from "./ext/weld-symbol";
+import { gdtWidth, ringText } from "./w27znacky/kresba";
+import { edgeOf } from "./w27znacky/slova";
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
 import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
@@ -260,8 +265,8 @@ function targetPoint(res: DrawingResult, o: Partial<DrawingOptions>, view: strin
     const placed = res.details?.find((x) => x.label === label);
     if (!d || !placed) throw new Error(tr("detail {0} na listu není – detaily: {1}", label, (o.details ?? []).map((x) => x.label).join(", ") || "—"));
     const q = agentToView(at);
-    if (Math.hypot(q[0] - d.cx, q[1] - d.cy) > d.r * 1.05) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(at), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
-    const sheet: Vec2 = [placed.x + (q[0] - (d.cx - d.r)) * d.scale, placed.y + (q[1] - (d.cy - d.r)) * d.scale];
+    if ((d.win ? Math.abs(q[0] - d.cx) > d.win[0] * 1.05 || Math.abs(q[1] - d.cy) > d.win[1] * 1.05 : Math.hypot(q[0] - d.cx, q[1] - d.cy) > d.r * 1.05)) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(at), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
+    const sheet: Vec2 = [placed.x + (q[0] - (d.cx - (d.win?.[0] ?? d.r))) * d.scale, placed.y + (q[1] - (d.cy - (d.win?.[1] ?? d.r))) * d.scale];
     return { view: "sheet", sheet, what: "", name: tr("detail {0}", label), snapped: false };
   }
   const v = findView(res, o, view);
@@ -410,9 +415,9 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
   const make = (d: Vec2 | null): DrawingAnnotation => {
     switch (mark.type) {
       case "note":
-        return { id, view, type: "note", at: loc(sh(d ?? [8, -8])), leader: loc(anchor), text: mark.text };
+        return { id, view, type: "note", at: loc(sh(d ?? [8, -8])), leader: loc(anchor), text: mark.text, ...(mark.weld ? { weld: mark.weld } : {}), ...(mark.edge ? { edge: mark.edge } : {}) };
       case "roughness":
-        return d ? { id, view, type: "roughness", at: loc(sh(d)), leader: loc(anchor), ra: mark.ra } : { id, view, type: "roughness", at: loc(anchor), ra: mark.ra };
+        return { ...(d ? { id, view, at: loc(sh(d)), leader: loc(anchor) } : { id, view, at: loc(anchor) }), ...mark };
       case "gdt":
         return { id, view, type: "gdt", at: loc(sh(d ?? [5, -14])), leader: loc(anchor), symbol: mark.symbol, value: mark.value, ...(mark.datum ? { datum: mark.datum } : {}) };
       case "datum":
@@ -426,7 +431,7 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
   else {
     // první volné místo popisku (bez překryvu s texty a jinými značkami, uvnitř listu); preferovaná strana podle kóty
     const left = !!out && out[0] < -0.5;
-    const fw = mark.type === "gdt" ? 7 + Math.max(9, mark.value.length * 3.5 * 0.6 + 3) + (mark.datum ? 7 : 0) : mark.type === "note" ? Math.max(6, mark.text.length * 3.5 * 0.58 + 2) : 18;
+    const fw = mark.type === "gdt" ? gdtWidth(mark.value, mark.datum) : mark.type === "note" && mark.weld ? 32 : mark.type === "note" ? Math.max(6, mark.text.length * 3.5 * 0.58 + 2) : 18;
     const R: Vec2[] = mark.type === "gdt" ? [[5, -14], [5, 6], [5, -24], [5, 16], [18, -14], [5, -34]] : mark.type === "note" ? [[8, -8], [8, 12], [8, -18], [8, 22], [20, -8], [8, -28]] : mark.type === "roughness" ? [[12, -6], [12, 10], [12, -18], [0, -18], [24, -6]] : [];
     const L: Vec2[] = R.map(([x, y]) => [-x - fw, y]);
     const cands: (Vec2 | null)[] = mark.type === "datum" || mark.type === "text" ? [null] : [...(mark.type === "roughness" && !left ? [null] : []), ...(left ? [...L, ...R] : [...R, ...L])];
@@ -649,7 +654,7 @@ function detailDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDi
   const inView: Vec2[] = []; // B07b: body v souřadnicích pohledu, ze kterého je detail (vazba kóty na model)
   const toSheetD = (p: Vec2): Vec2 => {
     const q0 = agentToView(p);
-    if (Math.hypot(q0[0] - d.cx, q0[1] - d.cy) > d.r * 1.05) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(p), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
+    if ((d.win ? Math.abs(q0[0] - d.cx) > d.win[0] * 1.05 || Math.abs(q0[1] - d.cy) > d.win[1] * 1.05 : Math.hypot(q0[0] - d.cx, q0[1] - d.cy) > d.r * 1.05)) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(p), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
     // přichycení ke geometrii pohledu, ze kterého je detail (1,5 mm v detailu)
     const s = pv ? snapView(pv, q0, (1.5 * pv.s) / k, "point") : { q: q0, what: null };
     if (s.what) snapped.push(s.what);
@@ -700,6 +705,19 @@ function detailDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDi
 // ---------------------------------------------------------------- úpravy
 
 /** Úprava kóty / značky (výkres upravit): odsazení, text, přípona, hodnota, základna, výška písma, posun značky (`scale` = měřítko pohledu značky). */
+/** druh rozměru (vlna 27): pomocný = v závorce, teoretický = v rámečku a bez tolerance, kontrolní = v oválu */
+export function withDimRole(a: DimAnn, role: "none" | "basic" | "check" | "aux"): DimAnn {
+  const pre = (a.prefix ?? "").replace(/^\s*\(/, "");
+  const suf = (a.suffix ?? "").replace(/\)\s*$/, "");
+  const aux = role === "aux";
+  const n = { ...a, prefix: aux ? `(${pre}` : pre || undefined, suffix: aux ? `${suf})` : suf || undefined, role: role === "basic" || role === "check" ? role : undefined } as DimAnn;
+  if (role === "basic") {
+    delete n.tolerance;
+    if (fitOfSuffix(n.suffix)) delete n.suffix;
+  }
+  return n;
+}
+export const dimRoleOf = (a: DrawingAnnotation): "none" | "basic" | "check" | "aux" => a.role ?? (isAuxDim(a) ? "aux" : "none");
 export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingAnnotation {
   const bad = (k: string) => new Error(tr("{0} nelze u {1} upravit – lze: {2}", k, tr(TYPE_NAME[a.type]), ALLOWED[a.type].join(", ") || "—"));
   const keys = Object.keys(p) as (keyof AnnPatch)[];
@@ -728,18 +746,23 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
         const suf = (n.suffix ?? "").replace(/\)\s*$/, "");
         n = { ...n, prefix: p.aux ? `(${pre}` : opt(pre), suffix: p.aux ? `${suf})` : opt(suf) } as DimAnn;
       }
+      if (p.prefix !== undefined) n = { ...n, prefix: opt(p.prefix) } as DimAnn;
+      if (p.places !== undefined) n = { ...n, places: p.places ?? undefined };
+      if (p.role !== undefined) n = withDimRole(n, p.role);
       return n;
     }
     case "callout":
       return p.suffix !== undefined ? { ...a, tol: opt(p.suffix) } : a;
     case "note":
+      if (p.weld) return { ...a, weld: p.weld, edge: undefined, text: symbolText(p.weld) };
+      if (a.edge && (p.value ?? p.text) !== undefined) return { ...a, edge: edgeOf((p.value ?? p.text)!), text: tr("hrana {0}", edgeOf((p.value ?? p.text)!)) };
       return { ...a, text: p.text ?? a.text };
     case "text":
       return { ...a, text: p.text ?? a.text, size: p.height && p.height > 0 ? p.height : a.size };
     case "roughness":
-      return { ...a, ra: p.text ?? p.value ?? a.ra };
+      return { ...a, ra: p.text ?? p.value ?? a.ra, ...(p.mat !== undefined ? { mat: p.mat ?? undefined } : {}), ...(p.lay !== undefined ? { lay: p.lay || undefined } : {}), ...(p.proc !== undefined ? { proc: opt(p.proc) } : {}), ...(p.around !== undefined ? { around: p.around || undefined } : {}) };
     case "gdt":
-      return { ...a, value: p.value ?? p.text ?? a.value, datum: p.datum !== undefined ? opt(p.datum.toUpperCase()) : a.datum };
+      return { ...a, ...(p.symbol ? { symbol: p.symbol } : {}), value: ringText(p.value ?? p.text ?? a.value), datum: p.datum !== undefined ? opt(ringText(p.datum).toUpperCase().trim().replace(/[\s|]+/g, "|")) : a.datum };
     case "datum":
       return { ...a, label: (p.text ?? p.datum ?? a.label).toUpperCase() };
     case "centerline":
@@ -747,14 +770,14 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
   }
 }
 const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", callout: "popisu", note: "poznámky", text: "textu", roughness: "drsnosti", gdt: "geometrické tolerance", datum: "základny", centerline: "osy" };
-const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná" };
+const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná", role: "druh", places: "místa", prefix: "předpona", mat: "úběr", lay: "směr", proc: "způsob", around: "dokola", symbol: "značka", weld: "svar" };
 const ALLOWED_KEYS: Record<DrawingAnnotation["type"], (keyof AnnPatch)[]> = {
-  dim: ["offset", "text", "suffix", "aux"],
+  dim: ["offset", "text", "prefix", "suffix", "aux", "role", "places"],
   callout: ["suffix", "shift"],
-  note: ["text", "shift"],
+  note: ["text", "value", "weld", "shift"],
   text: ["text", "height", "shift"],
-  roughness: ["text", "value", "shift"],
-  gdt: ["value", "text", "datum", "shift"],
+  roughness: ["text", "value", "mat", "lay", "proc", "around", "shift"],
+  gdt: ["symbol", "value", "text", "datum", "shift"],
   datum: ["text", "datum", "shift"],
   centerline: [],
 };

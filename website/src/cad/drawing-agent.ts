@@ -49,7 +49,7 @@ import { generalTolFields, inheritTitle, parseGeneralTol } from "./title-block";
 import { loadSettings } from "./settings";
 import { MATERIALS, sheetMaterial } from "../lib/mesh-metrics";
 import { withDesignation } from "./material-designation";
-import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec3 } from "./types";
+import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
 import { freezeAnnNos, keepOrder } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek (a1…)
 import { drawingKey, drawingLabel, drawingSets, drawingsLine, inDrawing, nextDrawingName, resolveDrawing, setSheets, sheetCount, sheetPos } from "./drawing-sets";
 import type { DrawingExportResult } from "./drawing-export";
@@ -1942,14 +1942,14 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const res = await computeSheet();
       const H = res.sheet.h;
       // „umístit x y odshora“ = střed od levého horního rohu listu (nezávisí na výšce listu), jinak od levého dolního
-      const placeAt = (scale: number, r: number) => (cmd.place ? (((p) => [p[0] - r * scale, p[1] - r * scale])(cmd.placeTop ? cmd.place : agentToSheet(H, cmd.place)) as [number, number]) : undefined);
+      const placeAt = (scale: number, r: number, win?: Vec2) => (cmd.place ? (((p) => [p[0] - (win?.[0] ?? r) * scale, p[1] - (win?.[1] ?? r) * scale])(cmd.placeTop ? cmd.place : agentToSheet(H, cmd.place)) as [number, number]) : undefined);
       let label: string;
       if (cmd.op === "edit") {
         const i = details.findIndex((d) => d.label === cmd.label);
         if (i < 0) throw new Error(tr("detail {0} na listu není – detaily: {1}", cmd.label, details.map((d) => d.label).join(", ") || "—"));
         const d = details[i];
         const scale = cmd.scale ?? d.scale;
-        details[i] = { ...d, scale, at: cmd.place ? placeAt(scale, d.r) : cmd.scale !== undefined ? undefined : d.at };
+        details[i] = { ...d, scale, at: cmd.place ? placeAt(scale, d.r, d.win) : cmd.scale !== undefined ? undefined : d.at };
         label = d.label;
       } else {
         if (cmd.view.startsWith("detail:")) throw new Error(tr("detail se vytváří z pohledu, ne z jiného detailu"));
@@ -1959,7 +1959,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (c[0] < v.x0 - m || c[0] > v.x0 + v.w + m || c[1] < v.y0 - m || c[1] > v.y0 + v.h + m) throw new Error(tr("střed detailu {0} je mimo pohled {1} – rozsahy ukáže výkres stav", `[${fmtN(cmd.at[0])}; ${fmtN(cmd.at[1])}]`, VIEW_NAME(v.key, o)));
         label = nextDetailLabel({ ...o, details });
         const scale = cmd.scale ?? STANDARD_SCALES.find((x) => x <= res.scaleValue * 2) ?? res.scaleValue * 2;
-        details.push({ id: uid(), label, view: v.key, cx: c[0], cy: c[1], r: cmd.r, scale, ...(cmd.place ? { at: placeAt(scale, cmd.r) } : {}) });
+        details.push({ id: uid(), label, view: v.key, cx: c[0], cy: c[1], r: cmd.r, ...(cmd.win ? { win: cmd.win } : {}), scale, ...(cmd.place ? { at: placeAt(scale, cmd.r, cmd.win) } : {}) });
       }
       setDetails(details);
       // ověření: detail na listu (nebo varování, proč ne)

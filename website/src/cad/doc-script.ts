@@ -1677,7 +1677,7 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
   return { line: `${c.w("drawing")} ${parts.join(" ")}`, keys };
 }
 /** řez v konvenci skici (starší uložený řez má v `offset` souřadnici na ose) – k porovnání uloženého řezu s přečteným řádkem */
-const secNorm = (v: unknown): unknown => (v && typeof v === "object" ? sectionToSketchConvention(v as SectionOpt) : v);
+const secNorm = (v: unknown): unknown => (v && typeof v === "object" ? sectionToSketchConvention({ ...(v as SectionOpt), flip: undefined }) : v); // `flip` píše vlastní řádek (vlna 27)
 /** volby listu bez textového příkazu (jen JSON dokumentu) – ostatní zapisuje doc-script-sheet.ts */
 export const SHEET_UNSUPPORTED = SHEET_JSON_ONLY;
 /** nastavené volby listu, které skript nepřenese (jen JSON, neznámé) – list pak po přečtení vypadá jinak */

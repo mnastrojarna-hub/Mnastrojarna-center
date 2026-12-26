@@ -105,8 +105,11 @@ export type SymbolOpts = {
 export function weldSymbolGeometry(sym: SymbolData, at: Vec2, leader: Vec2, opts: SymbolOpts = {}): { polys: Poly[]; texts: DText[] } {
   const polys: Poly[] = [];
   const texts: DText[] = [];
-  const L = opts.len ?? 30;
   const sx = opts.flip ? -1 : 1;
+  const pre = sym.prefix ?? (sym.kind === "fillet" ? "a" : sym.kind === "plug" || sym.kind === "spot" ? "Ø" : "s");
+  const lenText = sym.length > 0 ? `${sym.count && sym.count > 1 ? `${sym.count}×` : ""}${fmt(sym.length)}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : sym.count && sym.count > 1 ? `${sym.count}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : "";
+  // referenční čára sahá za text na vnější straně značky (vlna 27: dlouhé „3×50 (100)“ končilo přes metodu svařování)
+  const L = Math.max(opts.len ?? 30, 13 + 3 + (opts.flip ? (sym.size > 0 ? `${pre}${fmt(sym.size)}`.length : 0) : lenText.length) * 1.8 + 1);
   const [x, y] = at;
   const xEnd = x + sx * L;
   const line = (pts: Vec2[]) => polys.push({ layer: "dim", pts });
@@ -195,8 +198,6 @@ export function weldSymbolGeometry(sym: SymbolData, at: Vec2, leader: Vec2, opts
     line(pts);
   } else for (const sd of sides) glyph(doubleOf ?? sym.kind, sd);
   // texty: velikost vlevo od značky, délka × počet (rozteč) vpravo; u oboustranných na obou stranách
-  const pre = sym.prefix ?? (sym.kind === "fillet" ? "a" : sym.kind === "plug" || sym.kind === "spot" ? "Ø" : "s");
-  const lenText = sym.length > 0 ? `${sym.count && sym.count > 1 ? `${sym.count}×` : ""}${fmt(sym.length)}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : sym.count && sym.count > 1 ? `${sym.count}${sym.pitch > 0 ? ` (${fmt(sym.pitch)})` : ""}` : "";
   for (const sd of sym.kind === "spot" ? [-1] : sides) {
     const ty = y + base(sd) + sd * (h / 2) + 1.2;
     if (sym.size > 0) texts.push({ x: cx - h / 2 - 1.2, y: ty, s: `${pre}${fmt(sym.size)}`, size: 3, anchor: "end", layer: "dim" });

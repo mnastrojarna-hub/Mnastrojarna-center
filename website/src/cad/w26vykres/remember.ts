@@ -6,7 +6,7 @@
 import type { DrawingOptions } from "../drawing";
 
 const MODEL_BOUND = [
-  "section", "sectionIn", "cuts", "brokenOut", "breaks", "breakScale", "details", "aux", "models", "rotation", "viewShift", "isoAt", "isoNote", "askTitle",
+  "section", "sectionIn", "cuts", "brokenOut", "breaks", "breakScale", "details", "aux", "models", "rotation", "viewShift", "viewOpts", "isoAt", "isoNote", "askTitle",
   "dimPads", "dimRoom", "dimRoomMin", "dimFunctional", "smartGen", "smartOff", "genEdit", "balloonViews", "bomOnly", "holeTableView",
 ] as const satisfies readonly (keyof DrawingOptions)[];
 
