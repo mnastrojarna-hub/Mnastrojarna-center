@@ -47,7 +47,7 @@ const NO_GL = ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--di
     for (let k = 0; k < 6 && !(await input.isVisible().catch(() => false)); k++) { await p.keyboard.press('Control+Shift+K'); await input.waitFor({ timeout: 15000 }).catch(() => {}); }
   };
   const closeConsole = async () => {
-    const modal = p.locator('div.fixed.inset-0.grid.place-items-center').filter({ has: input });
+    const modal = p.locator('[data-modal-backdrop]').filter({ has: input });
     for (let i = 0; i < 3 && (await modal.count()) > 0; i++) { await modal.first().getByRole('button', { name: 'Zavřít', exact: true }).first().click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500); }
   };
   const run = async (text, ms = 300000) => {

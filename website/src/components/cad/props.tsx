@@ -379,7 +379,7 @@ export function Check({ label, value, onChange }: { label: string; value: boolea
 }
 
 /** obrázky operace s tělesem (OK27-02) */
-const OP_ICON: Record<string, string> = { add: "op-add", cut: "op-cut", intersect: "op-intersect", newbody: "op-new" };
+const OP_ICON: Record<string, string> = { add: "op-add", cut: "op-cut", intersect: "op-intersect", newbody: "op-new", new: "op-new" };
 /** prvky bez geometrie – cílové těleso se u nich nevolí */
 const NO_GEOMETRY = new Set<string>(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
 const MODES: { v: BoolMode | "newbody"; l: string }[] = [

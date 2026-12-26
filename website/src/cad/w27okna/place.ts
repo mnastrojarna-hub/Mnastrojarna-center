@@ -11,3 +11,9 @@ export function freeSpot(area: { w: number; h: number }, size: { w: number; h: n
   const n = taken.length;
   return { x: Math.max(0, Math.min(GAP + 28 * n, area.w - size.w)), y: Math.max(0, Math.min(GAP + 28 * n, area.h - size.h, area.h - 80)) };
 }
+/** totéž od pravého dolního rohu (údaje o výběru – nad řádkem štítků s rozměry) */
+export function freeSpotEnd(area: { w: number; h: number }, size: { w: number; h: number }, taken: Box[]): { x: number; y: number } {
+  const h = area.h - 36;
+  const p = freeSpot({ w: area.w, h }, size, taken.map((t) => ({ ...t, x: area.w - t.x - t.w, y: h - t.y - t.h })));
+  return { x: area.w - p.x - size.w, y: Math.max(0, h - p.y - size.h) };
+}

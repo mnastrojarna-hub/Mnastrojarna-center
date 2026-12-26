@@ -200,6 +200,7 @@ async function cube(p, dir) {
       await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => !!window.mncad && !/Načítám (CAD )?jádro/.test(document.body.innerText), null, { timeout: 240000 }); await p.waitForTimeout(800); await K.escAll(p);
       ok((await filter(p)) === 'edge', 'zámek si program pamatuje i po novém otevření');
       await p.locator('footer [data-filter-lock]').click();
+      await K.run(p, DIL); // nové načtení stránky začalo prázdným dílem
     });
     await step('pc-lista', p, async () => {
       await K.escAll(p); await p.locator('[data-cube-home]').click(); await settle(p);
@@ -232,7 +233,7 @@ async function cube(p, dir) {
       await vis('flip').click();
       await p.locator('footer select').first().selectOption('all');
     });
-    await step('pc-okna', p, () => sweep(p, PRIKAZY, 'PC'));
+    await step('pc-okna', p, async () => { await K.run(p, 'skica XY: obdélník 40 30 v 20 15\nskica XY odsazení 60: obdélník 20 10 v 10 10'); await sweep(p, PRIKAZY, 'PC'); });
     ok(p.errs.length === 0, `PC bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();
   }
@@ -286,6 +287,7 @@ async function cube(p, dir) {
       await cmd(p, 'Tvorba', 'hole');
       const w = await box(p, '[data-command-window]'), c = await canvas(p);
       ok(w.x === 0 && w.width === 390 && w.y - c.y > 150, `na telefonu je okno spodní list a nad ním zbývá ${Math.round(w.y - c.y)} px modelu`);
+      ok(Math.abs(c.y + c.height - w.y) < 2, 'obraz modelu končí nad listem, nic z modelu není schované za ním');
       const o = await spill(p, '[data-command-window]'); ok(!o.length, `okno na telefonu nepřetéká do šířky ${o.join(' | ')}`);
       await p.screenshot({ path: `${S}tel-okno.png` });
       await K.escAll(p);
@@ -299,7 +301,7 @@ async function cube(p, dir) {
       await p.screenshot({ path: `${S}tel-lista.png` });
       await p.locator('[data-vis="flip"]').tap();
     });
-    await step('tel-okna', p, () => sweep(p, PRIKAZY, 'telefon'));
+    await step('tel-okna', p, async () => { await K.run(p, 'skica XY: obdélník 40 30 v 20 15\nskica XY odsazení 60: obdélník 20 10 v 10 10'); await sweep(p, PRIKAZY, 'telefon'); });
     ok(p.errs.length === 0, `telefon bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();
   }

@@ -5169,7 +5169,7 @@ export function CadApp() {
                 <span className="absolute left-2 top-2 rounded bg-brand px-2 py-0.5 text-[11.5px] font-semibold text-white">{tr("Neřešitelný krok {0} – zobrazena poslední platná poloha (krok {1})", motionShow.invalid.step, motionShow.invalid.shows)}</span>
               </div>
             )}
-            <div className={cn("absolute inset-0", sketch && "invisible")} style={{ background: bg.css }}>
+            <div className={cn("cad-obraz absolute inset-0", sketch && "invisible")} style={{ background: bg.css }}>
               <ViewportBoundary resetKey={glKey} onError={(error) => setGlError({ error, probe: probeWebGL() })}>
                 <Viewport
                   key={glKey}
@@ -5296,7 +5296,7 @@ export function CadApp() {
             )}
             {/* Inspektor entity */}
             {inspect && inspectOk && inspectOpen && !measure && !sketch && (
-              <FloatPanel title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)}>
+              <FloatPanel end title={inspect.info.title} icon="info" onClose={() => setInspectOpen(false)}>
                 {inspect.info.rows.map(([k, v], i) => (
                   <Row key={i} k={k} v={v} />
                 ))}
@@ -5570,7 +5570,7 @@ export function CadApp() {
               {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
                   (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
               {active && (
-                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className={cn("cad-stav mx-3 shrink-0", featureMissingInput(active) ? "min-h-[2.75rem]" : "h-[2.75rem] overflow-y-auto", (refPick || formPeek !== null) && "max-sm:hidden")}>
+                <div data-form-missing={featureMissingInput(active) ? "1" : undefined} data-form-status={featureMissingInput(active) ? "missing" : viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className={cn("cad-stav mx-3 shrink-0", featureMissingInput(active) ? "min-h-[3.75rem]" : "h-[3.75rem] overflow-y-auto", (refPick || formPeek !== null) && "max-sm:hidden")}>
                   {featureMissingInput(active) ? (
                     <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!)}</p>
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
