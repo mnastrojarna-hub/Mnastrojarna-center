@@ -65,8 +65,6 @@ Sjednotit	Vereinheitlichen
 V sestavě nejsou aspoň dva díly.	Die Baugruppe hat nicht mindestens zwei Teile.
 tentýž díl ve více polohách převést na jeden díl a jeden výkres, zrcadlový hlásit zvlášť	dasselbe Teil in mehreren Lagen zu einem Teil und einer Zeichnung machen, gespiegelte Teile getrennt melden
 stejný díl ve více polohách (N22-09): najde díly totožné po otočení, zrcadlové vypíše zvlášť; sjednotit = jeden díl v místní orientaci, jeden řádek kusovníku a jeden výkres, polohy v sestavě beze změny	dasselbe Teil in mehreren Lagen (N22-09): findet nach Drehung identische Teile, listet gespiegelte getrennt; vereinheitlichen = ein Teil in lokaler Ausrichtung, eine Stücklistenzeile und eine Zeichnung, Lagen in der Baugruppe unverändert
-2D list je starší než model: {0}	2D-Blatt ist älter als das Modell: {0}
-samostatný 2D list je nakreslený podle starší revize modelu: porovnej ho s modelem, uprav, co se změnilo, a potvrď 2d zdroj potvrdit; list se sám nemění	das eigenständige 2D-Blatt ist nach einer älteren Modellrevision gezeichnet: mit dem Modell vergleichen, Geändertes anpassen und mit 2d quelle bestätigen bestätigen; das Blatt ändert sich nicht von selbst
 změnil se název, číslo nebo materiál	Name, Nummer oder Werkstoff hat sich geändert
 model je teď {0}	das Modell ist jetzt {0}
 2D list je starší než model „{0}“: nakreslen podle {1} ({2}), {3} – list se sám nepřekresluje, zkontrolujte ho a pak potvrďte (2d zdroj potvrdit)	das 2D-Blatt ist älter als das Modell „{0}“: gezeichnet nach {1} ({2}), {3} – das Blatt zeichnet sich nicht selbst neu, bitte prüfen und dann bestätigen (2d quelle bestätigen)
@@ -105,3 +103,7 @@ hmotnost sestavy je nepotvrzená ({3}): vypočteno {0} kg, předloha {1} kg, roz
 předpokládaná hustota: {0}	angenommene Dichte: {0}
 bez hmotnosti: {0}	ohne Masse: {0}
 {0} místních popisů (odkazů se šipkou, popisů s textem, značek drsnosti se slovy) – nejvýš {1} na listu: {2} – sluč popisy stejné úpravy, údaje celého dílu dejte do razítka	{0} örtliche Hinweise (Hinweislinien, Beschriftungen mit Text, Rauheitszeichen mit Worten) – höchstens {1} pro Blatt: {2} – Hinweise gleicher Behandlung zusammenfassen, Angaben zum ganzen Teil ins Schriftfeld
+#!dynamic
+2D list je starší než model: {0}	2D-Blatt ist älter als das Modell: {0}
+samostatný 2D list je nakreslený podle starší revize modelu: porovnej ho s modelem, uprav, co se změnilo, a potvrď 2d zdroj potvrdit; list se sám nemění	das eigenständige 2D-Blatt ist nach einer älteren Modellrevision gezeichnet: mit dem Modell vergleichen, Geändertes anpassen und mit 2d quelle bestätigen bestätigen; das Blatt ändert sich nicht von selbst
+listu sestavy chybí celkové rozměry, kusovník, pozice nebo výkresy dílů: doplň je (výkres kusovník ano, výkres pozice; výkresy dílů: výkresy dílů, pak výkres připojit díly); k prohlídce rozpracované sestavy slouží výkres náhled kontrolní (PDF jen pro kontrolu)	dem Baugruppenblatt fehlen Gesamtmaße, Stückliste, Positionen oder Teilezeichnungen: ergänzen Sie sie (zeichnung stückliste ja, zeichnung positionen; Teilezeichnungen: teilezeichnungen, danach zeichnung anhängen teile); zur Durchsicht einer unfertigen Baugruppe dient zeichnung vorschau prüfung (PDF nur zur Kontrolle)
