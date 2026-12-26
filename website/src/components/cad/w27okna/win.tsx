@@ -192,6 +192,7 @@ export function WinPanel({
     window.addEventListener("pointercancel", up);
   };
   useSheetInset(() => ref.current, !!dock);
+  useRootFlag("data-cad-panel", !dock);
   const head = (
     <div
       className="cad-okno-hlava"

@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { getLang, tr } from "@/cad/i18n";
+import { RootFlag } from "../w27okna/root-flag";
 
 const isNumeric = (el: Element | null): el is HTMLInputElement => el instanceof HTMLInputElement && (/^(decimal|numeric)$/.test(el.inputMode) || el.dataset.numFormula !== undefined) && !el.readOnly && !el.disabled;
 
@@ -68,6 +69,7 @@ export function NumKeysBar() {
   ];
   return (
     <div data-num-keys role="toolbar" aria-label={tr("Klávesy pro vzorec")} style={{ bottom }} className="fixed inset-x-0 z-[1200] flex gap-1 border-t border-[#cfd6de] bg-[#eef2f6] p-1 shadow-[0_-4px_14px_rgba(0,0,0,.12)]">
+      <RootFlag name="data-cad-klavesy" />
       {keys.map(([label, ins, title]) => (
         <button
           key={title}

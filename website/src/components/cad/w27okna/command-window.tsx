@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { SheetAside } from "../bottom-sheet";
 import { tr } from "@/cad/i18n";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
+import { useRootFlag } from "./root-flag";
 import { CloseBtn, useSheetInset, WINDOW_MOVED } from "./win";
 
 type Pos = { x: number; y: number };
@@ -45,6 +46,8 @@ export function CommandWindow({ onClose, className, children, over, expand, ...r
   const host = useRef<HTMLSpanElement>(null);
   const win = () => host.current?.nextElementSibling as HTMLElement | null;
   useSheetInset(win);
+  useRootFlag("data-cad-okno", !pos);
+  useRootFlag("data-cad-okno-nad", !pos && !!over);
   const area = () => host.current?.parentElement?.getBoundingClientRect() ?? null;
   /** hlavička musí zůstat na dosah */
   const clamp = (p: Pos): Pos => {
