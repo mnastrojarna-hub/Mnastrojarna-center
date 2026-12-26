@@ -134,13 +134,14 @@ export async function unpackPart(b: Uint8Array, upTo: "lod" | "full" = "full"): 
   const meta = head.meta as Omit<BuildResult, "mesh" | "vertices">;
   const pick = <K extends string>(p: string, keys: readonly K[]) => (keys.every((k) => got.has(`${p}.${k}`)) ? (Object.fromEntries(keys.map((k) => [k, got.get(`${p}.${k}`)])) as Record<K, NumArray>) : null);
   const lod = pick("lod", LOD) as MeshData["lod"] | null;
+  const open = meta.metrics && (meta.metrics.solids === 0 || meta.metrics.free) ? { open: true } : {}; // volné plochy vidět i z rubu
   if (all) {
     const mesh = pick("mesh", MESH) as MeshData | null;
-    if (mesh && lod) mesh.lod = lod;
+    if (mesh) Object.assign(mesh, open, lod ? { lod } : {});
     const vertices = got.get("vertices");
     return { result: { ...meta, mesh, ...(vertices ? { vertices: vertices as unknown as BuildResult["vertices"] } : {}) } as BuildResult, head, level: "full" };
   }
   if (!lod) return null;
-  const mesh: MeshData = { ...lod, faceGroups: new Int32Array([0, lod.triangles.length, 0]), lines: new Float32Array(0), edgeGroups: new Int32Array(0) };
+  const mesh: MeshData = { ...lod, faceGroups: new Int32Array([0, lod.triangles.length, 0]), lines: new Float32Array(0), edgeGroups: new Int32Array(0), ...open };
   return { result: { ...meta, mesh } as BuildResult, head, level: "lod" };
 }

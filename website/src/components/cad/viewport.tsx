@@ -1611,7 +1611,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const opacity = p.bodyOpacity ?? 1;
     const mk = (c: THREE.Color, isBase = false) => {
       if (display === "hiddenLine") return new THREE.MeshBasicMaterial({ color: isBase ? new THREE.Color(0xffffff) : c, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide, clippingPlanes: clipping });
-      const m = new THREE.MeshStandardMaterial({ color: c, metalness: 0.45, roughness: 0.42, envMapIntensity: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.FrontSide, clippingPlanes: clipping });
+      const m = new THREE.MeshStandardMaterial({ color: c, metalness: 0.45, roughness: 0.42, envMapIntensity: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: p.mesh?.open ? THREE.DoubleSide : THREE.FrontSide, clippingPlanes: clipping });
       if (display === "xray" || opacity < 1) {
         m.transparent = true;
         m.opacity = display === "xray" ? Math.min(0.28, opacity) : opacity;
@@ -1952,12 +1952,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       else if (gi.geo.getAttribute("color")) gi.geo.deleteAttribute("color");
       const mats = props.surface === "zebra"
         ? (() => {
-            const zm = new THREE.MeshMatcapMaterial({ matcap: zebraTexture(), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: props.section ? [s.clip] : [] });
+            const zm = new THREE.MeshMatcapMaterial({ side: m.open ? THREE.DoubleSide : THREE.FrontSide, matcap: zebraTexture(), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: props.section ? [s.clip] : [] });
             return new Array(3 + colors.length).fill(zm) as THREE.Material[];
           })()
         : vc
         ? (() => {
-            const vm = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, metalness: 0.08, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: props.section ? [s.clip] : [] });
+            const vm = new THREE.MeshStandardMaterial({ side: m.open ? THREE.DoubleSide : THREE.FrontSide, vertexColors: true, color: 0xffffff, metalness: 0.08, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: props.section ? [s.clip] : [] });
             return new Array(3 + colors.length).fill(vm) as THREE.Material[];
           })()
         : materials(colors);
@@ -2262,7 +2262,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
       const mtx = new THREE.Matrix4().fromArray(c.matrix);
       const op = bodyOpacity(c, display);
-      const shared = useBatch && !c.selected;
+      const shared = useBatch && !c.selected && !c.mesh.open; // díl s volnými plochami má vlastní oboustranný materiál
       const look = shared ? `${c.clash ? "#ff3b30" : c.color}|${op}|${c.dim ? 1 : 0}` : "";
       let hit = shared ? pool.get(look) : undefined;
       if (!hit) {
@@ -2276,6 +2276,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           mat.opacity = op;
           mat.depthWrite = false;
         }
+        if (c.mesh.open) mat.side = THREE.DoubleSide; // volná plocha je vidět i z rubu
         if (display === "wireframe") mat.visible = false;
         mat.userData = { base: c.color };
         if (c.selected && "emissive" in mat) (mat as THREE.MeshStandardMaterial).emissive.set(0x5a0d08);

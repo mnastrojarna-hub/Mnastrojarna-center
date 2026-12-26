@@ -54,6 +54,9 @@ export const RefPickContext = createContext<{
   lastPoint: Vec3 | null;
   /** počty entit aktuálního tělesa (pro „Vybrat ze seznamu…“) */
   counts?: { faces: number; edges: number; vertices: number };
+  /** telefon: formulář sbalený na proužek, aby šlo klepat do modelu – text proužku (počet vybraných); null = formulář otevřený */
+  peek?: string | null;
+  setPeek?: (text: string | null) => void;
 } | null>(null);
 
 let seq = 0;

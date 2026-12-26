@@ -649,5 +649,6 @@ function copyMesh(m: MeshData): MeshData {
     faceGroups: m.faceGroups.slice(),
     lines: m.lines.slice(),
     edgeGroups: m.edgeGroups.slice(),
+    ...(m.open ? { open: true } : {}),
   };
 }

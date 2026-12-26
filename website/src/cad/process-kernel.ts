@@ -107,7 +107,7 @@ function meshOf(s: Shape | null): MeshData | null {
   if (!s) return null;
   try {
     const m = meshArrays(s, MESH_TOL, MESH_ANG);
-    return { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups: m.faceGroups, lines: m.lines, edgeGroups: m.edgeGroups };
+    return { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups: m.faceGroups, lines: m.lines, edgeGroups: m.edgeGroups, ...(m.open ? { open: true } : {}) };
   } catch {
     return null;
   }

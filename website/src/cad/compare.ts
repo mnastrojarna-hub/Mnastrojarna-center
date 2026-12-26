@@ -477,7 +477,7 @@ export function distanceMap(model: Shape, ref: Shape, o: { tolerance: number; me
   o.onDistances?.();
   const distances = distancesToMesh(ix, refined.vertices, { signed: true });
   return {
-    mesh: { vertices: refined.vertices, normals: refined.normals ?? mm.normals, triangles: refined.triangles, faceGroups: refined.faceGroups, lines: mm.lines, edgeGroups: mm.edgeGroups },
+    mesh: { vertices: refined.vertices, normals: refined.normals ?? mm.normals, triangles: refined.triangles, faceGroups: refined.faceGroups, lines: mm.lines, edgeGroups: mm.edgeGroups, ...(mm.open ? { open: true } : {}) },
     distances,
     stats: distanceStats(distances, o.tolerance, { vertices: refined.vertices, triangles: refined.triangles }),
     meshTolerance: tol,

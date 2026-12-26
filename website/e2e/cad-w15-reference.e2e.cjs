@@ -77,7 +77,7 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
 
   // 2. předloha bez připojeného souboru → ✗ s návodem (žádné tiché nic)
   log = await run('předloha "deska-predloha.dxf"');
-  ok(/✗ řádek 1: předloha „deska-predloha\.dxf“: soubor není připojený – připojte ho v konzoli tlačítkem „Připojit soubor…“/.test(log), 'bez souboru: ✗ soubor není připojený + návod: ' + log.slice(-400));
+  ok(/✗ řádek 1: předloha „deska-predloha\.dxf“: soubor není připojený – připojte ho v konzoli tlačítkem „Připojit soubor…“/.test(log), 'bez souboru: ✗ soubor není připojený + návod: ' + (first(log, /^✗.*$/m) || ''));
 
   // 3. Připojit soubor… (GUI konzole) a připojení předlohy
   await openConsole();
