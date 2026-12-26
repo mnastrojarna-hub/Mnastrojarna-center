@@ -310,6 +310,29 @@ async function cube(p, dir) {
       await p.screenshot({ path: `${S}tel-lista.png` });
       await p.locator('[data-vis="flip"]').tap();
     });
+    await step('tel-komponenta', p, async () => {
+      // vložení dílu do sestavy: okno se otevře nízko, vložený díl je vidět, hláška a nápověda se nekryjí
+      await K.run(p, 'nová sestava "Ukázka"\nsestava vložit "Deska" v 0 0 0\nnový díl "Čep"\nválec 10 30');
+      const to = p.locator('[data-to-asm]').first(); await to.scrollIntoViewIfNeeded(); await to.click();
+      const m = p.locator('[data-cad-menu] button').filter({ hasText: 'Do sestavy: Ukázka' }).first(); await m.waitFor({ timeout: 4000 }).then(() => m.click(), () => {});
+      await p.locator('[data-command-window]').waitFor({ timeout: 20000 });
+      const kryje = () => p.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect(); const v = (q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).opacity !== '0'; }; const t = v('[data-toast]') && r('[data-toast]'), n = r('#cad-microtip'), w = r('[data-command-window]'); const x = (a, b) => !!a && !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return { hlaska: !!t, tip: !!n, tn: x(t, n), tw: x(t, w), nw: x(n, w) }; });
+      const vady = []; let hlaska = false;
+      for (let k = 0; k < 12; k++) { const q = await kryje(); hlaska ||= q.hlaska; if (q.tn || q.tw || q.nw) vady.push(JSON.stringify(q)); if (k === 3) await p.screenshot({ path: `${S}tel-vlozeno.png` }); await p.waitForTimeout(150); }
+      ok(hlaska && !vady.length, `po vložení se hláška, nápověda a okno nekryjí ${vady.slice(0, 2).join(' ')}`);
+      const vidi = await p.evaluate(() => { const c = window.mncad.getDocument().components[1].placement.position; const q = window.mncadTest.screenOfPoint([c[0], c[1], c[2] + 15]); return { x: q.x, y: q.y }; });
+      const w = await box(p, '[data-command-window]'), c = await canvas(p);
+      ok(w.height < 190 && c.height > 280, `okno Komponenta začíná nízko (${Math.round(w.height)} px), na model zbývá ${Math.round(c.height)} px`);
+      ok(vidi.x > 0 && vidi.x < 390 && vidi.y > c.y && vidi.y < w.y, `vložený díl je nad oknem vidět (${Math.round(vidi.x)}, ${Math.round(vidi.y)}; okno od ${Math.round(w.y)})`);
+      ok(await p.locator('[data-command-window] .cad-okno-hlavni').isVisible(), 'hlavní tlačítko Upravit díl je vidět i v nízkém okně');
+      await p.screenshot({ path: `${S}tel-komponenta.png` });
+      await p.locator('[data-low-toggle]').tap(); await p.waitForTimeout(300);
+      const o = await spill(p, '[data-command-window]');
+      ok((await box(p, '[data-command-window]')).height > 300 && !o.length, `rozbalené okno Komponenta nepřetéká do šířky ${o.join(' | ')}`);
+      await p.locator('[data-low-toggle]').tap(); await p.waitForTimeout(300);
+      ok((await box(p, '[data-command-window]')).height < 190, 'šipkou se zase sbalí');
+      await K.escAll(p);
+    });
     await step('tel-okna', p, async () => { await K.run(p, 'skica XY: obdélník 40 30 v 20 15\nskica XY odsazení 60: obdélník 20 10 v 10 10'); await sweep(p, PRIKAZY, 'telefon'); });
     ok(p.errs.length === 0, `telefon bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();

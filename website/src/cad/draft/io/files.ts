@@ -3,7 +3,7 @@
  * Zápis: DXF R2000–R2018 (ASCII / binární) a DWG R2000–R2018 přes acad-ts, DXF R12 vlastním zapisovačem (r12.ts).
  * Modul se načítá líně (acad-ts je velký) – v prohlížeči ho používá pracovní vlákno importu (import-worker.ts).
  */
-import { ACadVersion, DwgReader, DwgWriter, DxfReader, DxfWriter } from "@node-projects/acad-ts";
+import { ACadVersion, CadSummaryInfo, DwgReader, DwgWriter, DxfReader, DxfWriter } from "@node-projects/acad-ts";
 import { tr } from "../../i18n";
 import type { DwgVersion } from "../../formats/dwg-versions";
 import type { DraftModel } from "../model";
@@ -76,10 +76,23 @@ export function draftToDxfFile(model: DraftModel, opts: { version?: DxfVersion; 
   return { data: unicode ? new TextEncoder().encode(text) : encodeCp1250(text), text, warnings };
 }
 
-/** 2D model → DWG R2000–R2018 */
-export function draftToDwgFile(model: DraftModel, version: DwgVersion = "R2018"): DraftExportResult {
+/** 2D model → DWG R2000–R2018; `props` = vlastní vlastnosti výkresu (DWGPROPS) – R2000 je zapsat neumí */
+export function draftToDwgFile(model: DraftModel, version: DwgVersion = "R2018", props?: Record<string, string>): DraftExportResult {
   const { doc, warnings } = draftToCad(model, { version, fmt: "dwg" });
+  if (props) {
+    doc.summaryInfo ??= new CadSummaryInfo();
+    for (const [k, v] of Object.entries(props)) doc.summaryInfo.properties.set(k, v);
+  }
   return { data: DwgWriter.writeToBuffer(doc), warnings };
+}
+
+/** vlastní vlastnost výkresu DWG (DWGPROPS); null = výkres ji nemá nebo nejde přečíst */
+export function dwgProperty(bytes: Uint8Array, name: string): string | null {
+  try {
+    return new DwgReader(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer).readSummaryInfo().properties.get(name)?.replace(/\0/g, "") ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** poloha řetězce ASCII v bajtech (bez převodu celého souboru na řetězec) */

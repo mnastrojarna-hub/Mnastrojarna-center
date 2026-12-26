@@ -10,7 +10,7 @@
  * Funkce pracují nad bajty souboru (index začátků a délek entit), vyříznuté soubory kopírují původní bajty beze změny. Velký soubor
  * se čte po blocích z disku (vlna 26, A5 – `ByteSource`), v paměti je jen index a pár stránek.
  */
-import { arraySource, PagedBytes, type ByteSource } from "../w26vykon/byte-source";
+import { arraySource, heldSource, PagedBytes, type ByteSource } from "../w26vykon/byte-source";
 
 export type StepIndex = {
   src: PagedBytes;
@@ -43,9 +43,9 @@ const LISTED = new Set([
   "OVER_RIDING_STYLED_ITEM",
   "MAPPED_ITEM",
 ]);
-/** první písmena typů v `LISTED` (velká i malá) – ostatní entity se nepřevádějí na text */
-const FIRST = new Uint8Array(256);
-for (const t of LISTED) FIRST[t.charCodeAt(0)] = FIRST[t.charCodeAt(0) + 32] = 1;
+/** první písmeno (velké i malé) a délka typů v `LISTED` – ostatní entity (hlavně miliony bodů) se nepřevádějí na text */
+const FIRST = new Uint8Array(256 * 64);
+for (const t of LISTED) for (const c of [t.charCodeAt(0), t.charCodeAt(0) + 32]) FIRST[c * 64 + t.length] = 1;
 
 const C = { hash: 35, quote: 39, semi: 59, eq: 61, lpar: 40, rpar: 41, slash: 47, star: 42, space: 32, nl: 10, cr: 13, tab: 9, comma: 44, zero: 48, nine: 57 };
 const isSpace = (c: number) => c === C.space || c === C.nl || c === C.cr || c === C.tab;
@@ -110,7 +110,7 @@ const BLOCK = 16 * 1048576;
  * `from` = bajty, nebo zdroj čtený po blocích (`block`); příkaz na hranici bloků se přečte celý s dalším blokem.
  */
 export function indexStep(from: Uint8Array | ByteSource, o: { block?: number; onProgress?: (done: number, total: number) => void } = {}): StepIndex {
-  const input = from instanceof Uint8Array ? arraySource(from) : from;
+  const input = from instanceof Uint8Array ? arraySource(from) : heldSource(from);
   const size = input.size;
   let block = input.bytes ? size : (o.block ?? BLOCK);
   /** okno souboru: `w` = bajty od pozice `base` */
@@ -201,7 +201,7 @@ export function indexStep(from: Uint8Array | ByteSource, o: { block?: number; on
     if (isIdent(w[b])) {
       let k = b;
       while (k < e && isIdent(w[k])) k++;
-      if (k - b <= 48 && FIRST[w[b]]) {
+      if (k - b < 64 && FIRST[w[b] * 64 + k - b]) {
         const t = latin1(w, b, k).toUpperCase();
         if (LISTED.has(t)) {
           const l = byType.get(t);
@@ -810,8 +810,15 @@ export function closureWithin(ix: StepIndex, roots: number[], stop: Set<number>)
   return { ids: out.sort((a, b) => a - b), stopped };
 }
 
-/** uvolní pomocné pole uzávěrů (4 bajty na entitu – u souboru o desítkách milionů entit stovky MB) */
-export const dropMarks = () => void (mark = null);
+/**
+ * Konec práce s indexem: uvolní pomocné pole uzávěrů (4 bajty na entitu – u souboru o desítkách milionů entit stovky MB) a data
+ * souboru podržená při čtení po blocích. Bajty předané volajícím (`from` v paměti) zůstávají.
+ */
+export function closeIndex(ix: StepIndex): void {
+  mark = null;
+  B = new Uint8Array(0);
+  ix.src.close();
+}
 
 const enc = new TextEncoder();
 
@@ -871,6 +878,51 @@ export function extractProduct(ix: StepIndex, p: StepProduct, ids = closure(ix, 
   return joinSlices(productSlices(ix, p, ids), (s, e) => ix.src.slice(s, e));
 }
 
+const POW10 = Array.from({ length: 23 }, (_, i) => 10 ** i);
+/** konec čísla přečteného `readNum` */
+let numEnd = 0;
+/**
+ * Desetinné číslo od pozice `i` (mezery kolem se přeskočí) – totéž co `Number(text)`, ale bez textu: až 15 číslic a |exponent| ≤ 22
+ * dá jedno dělení / násobení přesných čísel, tedy správně zaokrouhlený výsledek. Jiný zápis přečte `Number`; NaN = není to číslo.
+ */
+function readNum(b: Uint8Array, i: number, e: number): number {
+  while (i < e && isSpace(b[i])) i++;
+  const st = i;
+  const neg = b[i] === 45;
+  if (neg || b[i] === 43) i++;
+  let m = 0;
+  let digits = 0;
+  let exp = 0;
+  let any = false;
+  for (let dot = false; i < e; i++) {
+    const c = b[i];
+    if (c >= C.zero && c <= C.nine) {
+      any = true;
+      m = m * 10 + (c - C.zero);
+      if (m) digits++;
+      if (dot) exp--;
+    } else if (c === 46 && !dot) dot = true;
+    else break;
+  }
+  if (any && i < e && (b[i] === 69 || b[i] === 101)) {
+    i++;
+    const n = b[i] === 45;
+    if (n || b[i] === 43) i++;
+    let x = 0;
+    const d0 = i;
+    while (i < e && b[i] >= C.zero && b[i] <= C.nine) x = x * 10 + (b[i++] - C.zero);
+    if (i === d0) any = false;
+    exp += n ? -x : x;
+  }
+  const end = i;
+  while (i < e && isSpace(b[i])) i++;
+  numEnd = i;
+  if (!any) return NaN;
+  if (digits > 15 || exp < -22 || exp > 22) return Number(latin1(b, st, end));
+  const v = exp < 0 ? m / POW10[-exp] : m * POW10[exp];
+  return neg ? -v : v;
+}
+
 const POINT = [..."CARTESIAN_POINT"].map((c) => c.charCodeAt(0));
 /**
  * Obálka bodů souboru dílu v mm (CARTESIAN_POINT o třech souřadnicích) bez jádra – pro pořadí načítání podle velikosti na
@@ -888,10 +940,14 @@ export function pointsBox(b: Uint8Array, unitMm = 1): [[number, number, number],
     const s = b.indexOf(C.lpar, k);
     const e = s < 0 ? -1 : b.indexOf(C.rpar, s);
     if (e < 0 || e > n) break;
-    const v = latin1(b, s + 1, e).split(",");
-    if (v.length !== 3) continue;
+    const x0 = readNum(b, s + 1, e);
+    if (b[numEnd] !== C.comma) continue;
+    const y0 = readNum(b, numEnd + 1, e);
+    if (b[numEnd] !== C.comma) continue;
+    const z0 = readNum(b, numEnd + 1, e);
+    if (numEnd !== e) continue;
     for (let j = 0; j < 3; j++) {
-      const x = Number(v[j]) * unitMm;
+      const x = (j ? (j > 1 ? z0 : y0) : x0) * unitMm;
       if (x < lo[j]) lo[j] = x;
       if (x > hi[j]) hi[j] = x;
     }

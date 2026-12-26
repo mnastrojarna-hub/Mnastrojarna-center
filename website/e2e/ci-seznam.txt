@@ -6,6 +6,7 @@ cad-w22-sheet
 cad-w26-menu
 cad-w26-gui
 cad-w26-vykres
+cad-w27-vykres
 cad-w26-m1
 cad-w26-podsestavy
 cad-w7-sheet
@@ -53,3 +54,6 @@ cad-w26-klik-dily ONLY=tel-plochy
 cad-w26-klik-dily ONLY=plech|svarence
 cad-w26-klik-vystup
 cad-w27-okna
+cad-w27-lista E2E_WHO=PC
+cad-w27-lista E2E_WHO=telefon
+cad-perf-responsive

@@ -861,3 +861,15 @@ main:has([data-visbar]) [data-soft-toolbar] {
     bottom: 14px;
   }
 }
+/* telefon: nízké okno = hlavička a patička, obsah až po rozbalení; hláška stojí nad listem a nápovědě ustoupí */
+@media (max-width: 639px) {
+  .cad-okno[data-low] > .overflow-y-auto {
+    display: none;
+  }
+  html[data-cad-list] .cad-hlaska {
+    bottom: calc(var(--cad-list) + 10px);
+  }
+  body:has(#cad-microtip) .cad-hlaska {
+    opacity: 0;
+  }
+}

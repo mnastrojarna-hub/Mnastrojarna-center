@@ -17,9 +17,10 @@ const rad = (d: number) => (d * Math.PI) / 180;
 const deg = (r: number) => Math.round(((r * 180) / Math.PI) * 1e6) / 1e6;
 
 export function mul3(a: Mat3, b: Mat3): Mat3 {
-  const r = new Array(9).fill(0) as Mat3;
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) r[i * 3 + j] += a[i * 3 + k] * b[k * 3 + j];
-  return r;
+  // rozepsáno (vlna 27): u sestavy s tisíci výskyty patřil součin s poli a cykly k nejdražším krokům hlavního vlákna; „0 +“ drží
+  // výsledek bit po bitu stejný (nikdy −0)
+  const e = (i: number, j: number) => 0 + a[i] * b[j] + a[i + 1] * b[j + 3] + a[i + 2] * b[j + 6];
+  return [e(0, 0), e(0, 1), e(0, 2), e(3, 0), e(3, 1), e(3, 2), e(6, 0), e(6, 1), e(6, 2)];
 }
 export function apply3(m: Mat3, v: Vec3): Vec3 {
   return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];

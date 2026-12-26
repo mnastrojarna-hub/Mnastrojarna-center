@@ -45,7 +45,9 @@ const initProbe = () => {
 const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || []).filter((x) => x[0] >= f && x[0] <= t), [from, to]);
 
 (async () => {
-  const file = process.argv[2] || fixture(Number(process.env.E2E_RESP_PARTS || 450));
+  // scripts/e2e-ci.sh dává jako argument složku na výstupy – soubor je to jen tehdy, když jde o soubor
+  const arg = process.argv[2];
+  const file = arg && fs.existsSync(arg) && fs.statSync(arg).isFile() ? arg : fixture(Number(process.env.E2E_RESP_PARTS || 450));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
   await ctx.addInitScript(initProbe);
@@ -78,6 +80,11 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   const marks = [t0 + 1500, ...busy.map((x) => x[0]).filter((x) => x > t0 + 1500 && x < t0 + openMs - 500)];
   for (let i = 1; i < marks.length; i++) gap = Math.max(gap, marks[i] - marks[i - 1]);
   if (openMs > 3000 && marks.length > 1) ok(gap <= 2500, `ukazatel průběhu po celou dobu načítání (největší mezera ${Math.round(gap)} ms)`);
+
+  // strom velké podsestavy se staví po kouscích – po otevření v něm nesmí nic chybět
+  const want = Number((fin ? fin.text : '').match(/: ([\d\s\u00a0]+) komponent/)?.[1].replace(/\D/g, '') || 0);
+  const rows = await p.locator('[data-sub-row]').count();
+  ok(rows >= want && want > 0, `strom sestavy má všechny řádky (${rows} řádků podsestav, ${want} komponent)`);
 
   // ── kontrola kolizí ──
   const k0 = await p.evaluate(() => performance.now());

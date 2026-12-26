@@ -4,7 +4,7 @@ import { guiAdvice } from "@/cad/gui-advice"; // vlna 26 (AU26-07)
 import { evalNumText } from "@/cad/w25gui18/num-expr"; // kolo 18 gui: vzorce v číselných polích
 import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { tr } from "@/cad/i18n";
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, startTransition, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
 import { defaultMoldBase, MOLD_SIZES, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
@@ -33,7 +33,7 @@ import {
 import { uid, type AsmComponent, type CadDoc, type ComponentSource, type Mate, type MateRef, type PlaneName, type Vec3 } from "@/cad/types";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
-import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
+import { flattenLeaves, matrixToPlacement, moreRowsThan } from "./asm-flatten";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
@@ -103,6 +103,7 @@ export function AsmTree({
 }) {
   const comps = doc.components ?? [];
   const groups = groupComponents(comps); // „Normálie“ i „Standard parts“ = jedna skupina (asm-groups.ts)
+  const smallTree = useMemo(() => !moreRowsThan(doc.components ?? [], 200), [doc.components]);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const setComp = (id: string, patch: Partial<AsmComponent>) => onCommit({ ...doc, components: comps.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   return (
@@ -167,7 +168,7 @@ export function AsmTree({
                   <CadIcon name="eye" className="h-3.5 w-3.5" />
                 </button>
               </div>
-              {c.source.kind === "asm" && !closed[c.id] && <SubTree comps={c.source.doc.components ?? []} depth={1} />}
+              {c.source.kind === "asm" && !closed[c.id] && <SubTree comps={c.source.doc.components ?? []} depth={1} now={smallTree} />}
               </div>
             ))}
         </div>
@@ -365,18 +366,25 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
 /**
  * Podsestava ve stromu (jen pro čtení). Kolo 17f: `memo` – výběr komponenty nepřekresluje tisíce řádků podsestav velké
  * sestavy STEP; řádky mimo viditelnou část se nevykreslují (`content-visibility`).
+ * Vlna 27 (A6): obsah velké podsestavy se do stránky přidá přechodem – React ho staví po krátkých kouscích, takže okno při
+ * otevření sestavy s tisíci výskyty nestojí, než se vyrobí všechny řádky. Malá sestava (`now`) je vidět hned.
  */
-const SubTree = memo(function SubTree({ comps, depth }: { comps: AsmComponent[]; depth: number }) {
+const SubTree = memo(function SubTree({ comps, depth, now }: { comps: AsmComponent[]; depth: number; now?: boolean }) {
+  const [on, setOn] = useState(!!now);
+  useEffect(() => {
+    if (!on) startTransition(() => setOn(true));
+  }, [on]);
+  if (!on) return null;
   return (
     <div className="ml-4 border-l border-dotted border-[#cdd5de]">
       {comps.map((c) => (
-        <div key={c.id} style={ROW_CV}>
+        <div key={c.id} data-sub-row="" style={ROW_CV}>
           <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
             {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
             <LightChip c={c} />
           </div>
-          {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} />}
+          {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} now />}
         </div>
       ))}
     </div>

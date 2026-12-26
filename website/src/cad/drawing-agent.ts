@@ -1071,11 +1071,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
       }
       const now = await computeSheet();
-      const sf = proposeSurface(now, sheetOptions(sheet()), sheet().annotations);
+      const { planeNeeds } = await import("./w26vykres/plane-surface");
+      const sf = proposeSurface(now, sheetOptions(sheet()), sheet().annotations, planeNeeds(doc, String((sheet().meta as Record<string, unknown> | undefined)?.roughness ?? "")));
       if (sf.added.length) {
         put({ ...sheet(), annotations: sf.anns });
         log.push(tr("  drsnost – návrh K POTVRZENÍ: {0} (platí po výkres drsnost potvrdit)", sf.added.join(", ")));
       }
+      if (sf.noRoom.length) log.push(tr("  drsnost bez místa na listu – doplňte značku ručně: {0}", sf.noRoom.join(", ")));
       await rate();
       return done({ changed: true, open: true });
     }

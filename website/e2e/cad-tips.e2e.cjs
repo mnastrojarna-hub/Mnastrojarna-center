@@ -107,6 +107,7 @@ async function sweep(p, sel, { menus = false, place = '' } = {}) {
   for (const i of menuBtns) {
     const it = await p.evaluate(PREP, [sel, i]);
     if (!it) continue;
+    if (it.scrolled) await p.waitForTimeout(250); // po posunu pásu zmizí šipka na kraji až v dalším snímku
     await p.mouse.click(it.x, it.y);
     const opened = await p.waitForSelector('[data-cad-menu] [data-tip-id]', { timeout: 4000 }).then(() => true, () => false);
     if (!opened) { res.menuItems.fails.push(`menu:${it.id}: nabídka se neotevřela`); continue; }

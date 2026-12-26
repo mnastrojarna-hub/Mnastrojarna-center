@@ -64,7 +64,10 @@ export type FamilyEnv = {
   asmOf: AsmLookup;
   activate: (id: string) => void;
   close: (id: string) => void;
-  newDoc: () => void;
+  /** co jde založit (tlačítko + u karet) */
+  newMenu: () => RMenuEntry[];
+  /** aktivní díl do sestavy: bez otevřené sestavy rovnou, jinak nabídka; null = není co vložit */
+  toAsm: (() => RMenuEntry[]) | null;
   newDrawing: () => Promise<void> | void;
   openDrawing: () => void;
   leave: () => void;
@@ -540,9 +543,10 @@ export function useFamily(env: FamilyEnv) {
     onRenameDone: env.renameDone,
     onActivate: go,
     onClose: (id) => void close(id),
-    onNew: env.newDoc,
+    newMenu: env.newMenu,
   };
   const stripProps: StripProps = {
+    toAsm: env.toAsm,
     cards,
     activeId: activeCard,
     members,
