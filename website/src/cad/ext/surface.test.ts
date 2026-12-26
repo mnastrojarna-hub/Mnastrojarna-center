@@ -252,3 +252,17 @@ describe("plošné modelování – těleso ↔ plocha, křivky", () => {
     expect(bad.bad[0].error).toMatch(/menší než stoupání/);
   });
 });
+
+describe("vlna 26 AU26-13 – volné plochy se kreslí z obou stran", () => {
+  it("síť pláště nese `open` i při opakované stavbě z mezipaměti, uzavřené těleso ne", async () => {
+    const sk = sketch("s", XY, [rect(40, 30)]);
+    const d = base([sk]);
+    const shell = base([sk, ext(d, "surf.extrude", { sketchId: sk.id, distance: 20 })]);
+    expect((await buildDoc(shell)).mesh?.open).toBe(true);
+    expect((await buildDoc(shell)).mesh?.open).toBe(true);
+    const box = base([{ id: id(), name: "k", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "add" }]);
+    const r1 = await buildDoc(box);
+    expect(r1.metrics?.solids).toBe(1);
+    expect(r1.mesh?.open).toBeUndefined();
+  });
+});

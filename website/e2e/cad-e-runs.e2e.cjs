@@ -32,9 +32,12 @@ const G = [
   /^J job=(none|Z\d{8}-[0-9a-f]{4}) verified=[01] open=\d+ missing=\d+ cmd=(ok|fail|stop) solid=(valid|invalid|unchecked|none) origin=\w+ export=(ok|fail|unchecked|none) link=(verified|broken|unverified|none) rev=\S+$/,
   /^P \S.*$/, /^\? [a-z0-9]+(?:[.-][a-z0-9]+)* \S.* → \S.*$/,
 ];
-const grammarOk = (text) => text.trim().split('\n').every((l) => G.some((re) => re.test(l)));
+const grammarOk = (text) => text.replace(QUEUE, '').trim().split('\n').every((l) => G.some((re) => re.test(l)));
 // vlna 22 (bod 12): Σ nese id běhu (prohlížeč r<n>, CLI r1) – liší se jako čas, proto se porovnává bez něj
-const strip = (s) => s.replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
+// AU26: stav fronty hlášení je vlastnost stroje (prohlížeč pod automatizací má vlastní frontu), ne výsledku – porovnává se bez něj
+// stav fronty hlášení a v přísném běhu řádek NEHLÁŠENO: v CLI jde na stderr, v prohlížeči stojí za protokolem
+const QUEUE = /\nℹ (?:ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+[^\n]*|\n(?:NEHLÁŠENO|UNREPORTED|NICHT GEMELDET): \d+[^\n]*/g;
+const strip = (s) => s.replace(QUEUE, '').replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
 const dLines = (full) => full.split('\n').filter((l) => l.startsWith('D '));
 
 // CLI ze svazku sestaveného s tímto buildem (prebuild → public/cad/cli/<verze>/mncad.mjs)
@@ -156,6 +159,8 @@ const start = async (p, url) => {
     await q.close();
     const cli = cliShort(sc);
     ok(cli.code !== null && cli.text.startsWith('MNCAD/1'), `3: CLI ${latest.version} proběhl (skript ${i + 1}, kód ${cli.code})`);
+    // relaci mezi běhy drží jen CLI – jeho oznámení „relace se nezapsala“ (a započtení do note=) v prohlížeči nemá protějšek
+    if (/^ℹ L- session\.not-saved /m.test(cli.text)) cli.text = cli.text.replace(/\nℹ L- session\.not-saved [^\n]*/, '').replace(/ note=(\d+)/, (_, x) => ` note=${x - 1}`);
     ok(strip(web) === strip(cli.text), `3: skript ${i + 1}: stručný protokol prohlížeče = CLI kromě t=/slow=/mem=${strip(web) === strip(cli.text) ? '' : `\n--- web\n${web}\n--- cli\n${cli.text}`}`);
     if (i === 3) ok(/^D "Jen sestava" asm comp=0 parts=0 V\.sum=-$/m.test(web), '4b B1: prázdná sestava (čerstvá stránka) má řádek D i ve stručném protokolu');
     ok(grammarOk(web) && Buffer.byteLength(web, 'utf8') + 1 <= 2048, `3: skript ${i + 1}: gramatika MNCAD/1, ${Buffer.byteLength(web, 'utf8') + 1} B ≤ 2048`);
@@ -230,8 +235,9 @@ const start = async (p, url) => {
     await rr(THREE.replace(/"S"/g, '"S6"'));
     const sh = await rr(THREE.replace(/"S"/g, '"S6"'), { protocol: 'short' });
     ok(/^ℹ L1,L3,L5 ×3 doc\.reused záložky z dřívějšího běhu použité znovu – obsah nahrazen \(volba „nový“ = nová záložka\): „Deska“, „Čep“, „S6“$/m.test(sh) && / reused=3 /.test(sh) && grammarOk(sh), `6e: stručný protokol bez notes ukáže převzetí jedním řádkem (ℹ ×3 s názvy, Σ reused=3)\n${sh}`);
-    const shn = await rr(THREE.replace(/"S"/g, '"S6"'), { protocol: 'short', notes: true });
+    const shn = await rr(THREE.replace(/"S"/g, '"S6"'), { protocol: 'short', notes: true, budget: 6000 });
     ok((shn.match(/^ℹ L\d+ doc\.reused "/gm) || []).length === 3 && grammarOk(shn), '6e: s notes každé převzetí zvlášť (ℹ L1 / L3 / L5 doc.reused "…")');
+    if ((shn.match(/^ℹ L\d+ doc\.reused "/gm) || []).length !== 3 || !grammarOk(shn)) console.log(shn);
     // 6f – volby run
     const rej = (o) => r.evaluate((o) => window.mncad.run('stav', o).then(() => 'OK', (e) => String(e.message || e)), o);
     ok(/^MNCAD\/1 /.test(await r.evaluate(() => window.mncad.run('stav', 'short'))), '6f: run(text, "short") = stručný protokol');

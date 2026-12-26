@@ -1,7 +1,7 @@
 # Zkoušky v prohlížeči, které musí projít na každé pracovní větvi (.github/workflows/vetev-testy.yml).
 # Jeden název na řádek, bez přípony. Nová zkouška se sem přidá, až když projde.
 cad-w22-m
-cad-w25-a18
+cad-w25-a18 A18_DIL=1/2
 cad-w22-sheet
 cad-w26-menu
 cad-w26-gui
@@ -26,4 +26,28 @@ cad-w15-asm
 cad-w26-vyroba
 cad-w26-vzhled
 cad-w22-a2
+cad-agent-edit
+cad-agent-out
+cad-e-export
+cad-e-runs
+cad-lang
+cad-poly-profile
+cad-viewport-fixes
+cad-w15-reference
+cad-w15-hole
+cad-w16-short
+cad-w8-share
+cad-w20-2d
+cad-w22-a3
+cad-w22-g
+cad-w25-hook
+cad-modules
+cad-w25-a18 A18_DIL=2/2
+cad-tips
 cad-w26-cloud
+cad-w26-klik-skica
+cad-share
+cad-w26-klik-dily ONLY=pc-plochy
+cad-w26-klik-dily ONLY=tel-plochy
+cad-w26-klik-dily ONLY=plech|svarence
+cad-w26-klik-vystup

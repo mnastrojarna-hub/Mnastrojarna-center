@@ -130,7 +130,7 @@ export function MiniViewport({ mesh, color = "#b9c2cc", className, spin = true }
       geo.setIndex(new THREE.BufferAttribute(mesh.triangles, 1));
       geo.computeBoundingSphere();
       const bs = geo.boundingSphere!;
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness: 0.45, roughness: 0.42, envMapIntensity: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness: 0.45, roughness: 0.42, envMapIntensity: 0.95, side: mesh.open ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       const m = new THREE.Mesh(geo, mat);
       m.position.copy(bs.center).negate();
       s.group.add(m);
@@ -181,7 +181,7 @@ function SoftMini({ mesh, color, className }: { mesh: MeshData | null; color: st
     if (!g) return;
     g.clearRect(0, 0, W, H);
     if (!mesh || !mesh.triangles.length) return;
-    const items = [{ vertices: mesh.vertices, triangles: mesh.triangles, normals: mesh.normals, lines: mesh.lines, color: hexToRgb(color) }];
+    const items = [{ vertices: mesh.vertices, triangles: mesh.triangles, normals: mesh.normals, lines: mesh.lines, open: mesh.open, color: hexToRgb(color) }];
     const r = softRender({ width: W, height: H, items, camera: fitCamera(items, basisOf(angles), W, H, 0.8), edgeColor: [27, 36, 48] });
     const img = g.createImageData(W, H);
     img.data.set(r.data);

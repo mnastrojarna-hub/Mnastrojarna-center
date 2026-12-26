@@ -106,6 +106,7 @@ describe("AU26-15 textové příkazy", () => {
   it.each([
     ["kvádr 23,5 40 10", "kvádr 23.5 40 10"],
     ["skica XY: obdélník 23,5 20,5; kružnice 8,5 v 5,5 6,25", "skica XY: obdélník 23.5 20.5; kružnice 8.5 v 5.5 6.25"],
+    ["skica XY: čára 0,00 0,00 40,00 0,00 40,00 20,50", "skica XY: čára 0 0 40 0 40 20.5"], // pevný počet míst není dvojice x,y
     ["skica XY: obdélník 40 20, kružnice 8,5 v 5 5", "skica XY: obdélník 40 20; kružnice 8.5 v 5 5"],
   ])("„%s“ = „%s“", (a, b) => expect(geo(a)).toBe(geo(b)));
   it.each(["skica XY: čára 0,0 10,0 10,10", "skica XY: kružnice 8 v 5,5", "skica XY: obdélník 40,20", "skica XY: bod 5,5"])("dvojice s čárkou „%s“ = hláška, ne jiný tvar", (t) => {

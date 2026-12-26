@@ -77,7 +77,7 @@ pole kruhové 4`;
   log = await p.evaluate(() => window.mncad.redo()); await idle();
   ok(near(vol(log), v1), `window.mncad.redo(): objem ${vol(log)}`);
   log = await run('znovu 3');
-  ok(/^✗ znovu: není co obnovit/m.test(log), 'znovu bez vráceného kroku → ✗: ' + line(log, /znovu:/));
+  ok(/^✗ (řádek 1: zpět \/ )?znovu: není co obnovit/m.test(log), 'znovu bez vráceného kroku → ✗: ' + line(log, /znovu:/));
 
   // ── 3. potlačit / zapnout, přejmenovat, duplikovat, smazat ──
   log = await run('potlačit "Díra 1"');

@@ -1586,6 +1586,10 @@ export function CadApp() {
 
   // ---------- přestavba modelu ----------
   const active = doc.features.find((f) => f.id === activeId) ?? null;
+  // vlna 26 KLIK: na telefonu kryl otevřený Správce historie půlku plochy – po otevření skici nebo prvku ze stromu se zavře
+  useEffect(() => {
+    if ((sketchId || activeId) && window.matchMedia("(max-width: 1023px)").matches) setPanels(false);
+  }, [sketchId, activeId]);
   const activeIndex = active ? doc.features.indexOf(active) : -1;
   const rollback = !!active && (PICK_TYPES.has(active.type) || (active.type === "ext" && !!getExt(active.ext)?.rollback));
   usePickSigs(doc, activeId, liveWith); // otisky vybraných hran/ploch upravovaného prvku (přežijí přečíslování po změně historie)
@@ -2835,13 +2839,16 @@ export function CadApp() {
     [selection],
   );
   useRefPickEscape(refPick, () => setRefPick(null));
+  // telefon: formulář sbalený na proužek, model je volný ke klepání (AU26-13); s jiným prvkem se zase otevře
+  const [formPeek, setFormPeek] = useState<string | null>(null);
   useEffect(() => setRefPick(null), [activeId]);
+  useEffect(() => setFormPeek(null), [activeId]);
   useEffect(() => {
     if (activeId || sketchId || !selection.length || measure) setHud(null);
   }, [activeId, sketchId, selection.length, measure]);
   const refCtxValue = useMemo(
-    () => ({ doc, target: refPick, request: setRefPick, selectionRefs, lastPoint, counts: result?.metrics ? { faces: result.metrics.faces, edges: result.metrics.edges, vertices: Math.floor((result.vertices?.length ?? 0) / 3) } : undefined }),
-    [doc, refPick, selectionRefs, lastPoint, result],
+    () => ({ doc, target: refPick, request: setRefPick, selectionRefs, lastPoint, counts: result?.metrics ? { faces: result.metrics.faces, edges: result.metrics.edges, vertices: Math.floor((result.vertices?.length ?? 0) / 3) } : undefined, peek: formPeek, setPeek: setFormPeek }),
+    [doc, refPick, selectionRefs, lastPoint, result, formPeek],
   );
   const selFaces = selection.filter((x): x is Extract<SelItem, { kind: "face" }> => x.kind === "face" && !x.compId).map((x) => x.index);
   const selEdges = selection.filter((x): x is Extract<SelItem, { kind: "edge" }> => x.kind === "edge" && !x.compId).map((x) => x.index);
@@ -5505,12 +5512,15 @@ export function CadApp() {
             </SheetAside>
           )}
           {(active || (sketch && sketchSel)) && (
-            <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
+            <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className={cn("absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none", !active && tool !== "select" && "max-sm:hidden") /* AU26-13: na telefonu by list entity při kreslení a úpravách zakryl skicu i lištu dalšího kroku */}>
               <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-[#f7f9fb] px-3 py-2 max-sm:touch-none">
                 <CadIcon name={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} className="h-7 w-7 shrink-0" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={active ? `${featureLabel(active)} · ${active.name}` : undefined}>{active ? (active.name.startsWith(featureLabel(active)) ? active.name : `${featureLabel(active)} · ${active.name}`) : tr("Entita skici")}</p>
                 {active ? (
                   <>
+                    <button type="button" data-form-peek aria-pressed={formPeek !== null} title={tr("Klepat v modelu (formulář se sbalí)")} aria-label={tr("Klepat v modelu (formulář se sbalí)")} onClick={() => setFormPeek(formPeek === null ? "" : null)} className={cn("grid h-7 w-7 place-items-center rounded bg-white ring-1 ring-[#cfd6de] sm:hidden", formPeek !== null && "bg-brand/10 ring-brand")}>
+                      <CadIcon name="pick-face" className="h-4 w-4" />
+                    </button>
                     <button type="button" title={okWait === active.id ? tr("OK přijato – čeká na výsledek výpočtu") : tr("OK (Enter)")} data-ok-wait={okWait === active.id ? "1" : undefined} aria-disabled={featureMissingInput(active) ? true : undefined} onClick={okEdit} className={cn(featureMissingInput(active) && "opacity-50", "grid h-7 w-7 place-items-center rounded bg-[#16a34a] text-white shadow-sm hover:bg-[#15803d]", okWait === active.id && "animate-pulse")}>
                       <CadIcon name="check" className="h-4 w-4" />
                     </button>
@@ -5553,7 +5563,15 @@ export function CadApp() {
                   </button>
                 </div>
               )}
-              <div className={cn("min-h-0 flex-1 overflow-y-auto p-4", refPick && "max-sm:hidden")}>
+              {active && formPeek !== null && !refPick && (
+                <div data-form-peek-strip className="flex items-center gap-2 px-3 py-2 sm:hidden">
+                  <p className="min-w-0 flex-1 text-[12.5px] text-[#1f2933]">{formPeek} {tr("Klepejte v modelu nad tímto panelem.")}</p>
+                  <button type="button" className="min-h-[40px] shrink-0 rounded border border-[#cfd6de] px-3 text-[12.5px] hover:bg-[#f3f6f9]" onClick={() => setFormPeek(null)}>
+                    {tr("Zpět do formuláře")}
+                  </button>
+                </div>
+              )}
+              <div className={cn("min-h-0 flex-1 overflow-y-auto p-4", (refPick || (active && formPeek !== null)) && "max-sm:hidden")}>
                 {active && <FeatureProps f={active} doc={doc} onChange={(p) => updateFeature(active.id, p)} />}
                 {sketch &&
                   sketchSel &&
@@ -5577,7 +5595,7 @@ export function CadApp() {
                   })()}
               </div>
               {active && (
-                <div className={cn("flex gap-2 border-t border-[#d5dbe2] p-3", refPick && "max-sm:hidden")}>
+                <div className={cn("flex gap-2 border-t border-[#d5dbe2] p-3", (refPick || formPeek !== null) && "max-sm:hidden")}>
                   <button type="button" data-ok-wait={okWait === active.id ? "1" : undefined} aria-disabled={featureMissingInput(active) ? true : undefined} className={cn(featureMissingInput(active) && "opacity-50", "flex flex-1 items-center justify-center gap-1.5 rounded bg-[#16a34a] py-2 text-[12.5px] font-semibold text-white hover:bg-[#15803d]", okWait === active.id && "animate-pulse")} onClick={okEdit}>
                     <CadIcon name="check" className="h-4 w-4" /> OK
                   </button>

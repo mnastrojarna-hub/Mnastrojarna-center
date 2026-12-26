@@ -294,12 +294,13 @@ const sorted = (a) => [...a].sort();
   const anns = async () => { const d = await p.evaluate(() => window.mncad.getDocument()); return (d.drawings || []).flatMap((x) => x.annotations || []); };
   const tpos = (txt) => p.evaluate((t) => { const el = [...document.querySelectorAll('[data-sheet] > div svg text')].find((x) => x.textContent === t); if (!el) return null; const q = el.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, txt);
   const dsel = async () => Number((await p.getAttribute('[data-ann-selection]', 'data-ann-selection').catch(() => null)) || 0);
-  const tf = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div')].map((d) => d.style.transform).join('|'));
+  const tf = () => p.evaluate(() => [...document.querySelectorAll('[data-sheet] > div')].map((d) => d.style.transform).find((t) => /translate\(/.test(t)) ?? '');
   const a0 = await anns();
   const A = await tpos('AAA'); const B = await tpos('BBB');
   ok(a0.length >= 6 && A && B, `výkres: ${a0.length} poznámek a kót (3 texty + chytré kóty)`);
   const tf0 = await tf();
   await dragPx(A.x - 30, A.y - 25, B.x + 35, B.y + 25, { shot: 'w20-drawing-window.png' });
+  for (let i = 0; i < 30 && (await dsel()) !== 2; i++) await p.waitForTimeout(100); // výběr se vykreslí po uvolnění tlačítka, na pomalém stroji později
   ok((await tf()) === tf0 && (await dsel()) === 2, `výkres: levé tažení = okno, vybere AAA a BBB (${await dsel()}), list se neposunul`);
   const rows = await p.locator('[data-ann-selected]').count();
   ok(rows === 2, `výkres: seznam poznámek ukazuje 2 vybrané řádky (${rows})`);

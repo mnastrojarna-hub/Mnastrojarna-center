@@ -295,7 +295,7 @@ export function buildPickIndex(items: PickItem[], view: PickView): SoftPickIndex
         if ((x0 < -1 && x1 < -1 && x2 < -1) || (x0 > W + 1 && x1 > W + 1 && x2 > W + 1) || (y0 < -1 && y1 < -1 && y2 < -1) || (y0 > H + 1 && y1 > H + 1 && y2 > H + 1)) continue;
         const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
         if (!(area > 1e-12 || area < -1e-12)) continue;
-        if (cull && (area < 0) === p.flip) continue;
+        if (cull && !p.it.open && (area < 0) === p.flip) continue;
         if (cd && cd[a] < 0 && cd[b] < 0 && cd[c] < 0) continue;
         // malý trojúhelník (nejvýš 2 × 2 buňky – naprostá většina jemné sítě): rovnou ohraničení, bez ořezu po řádcích
         const bx0 = Math.floor(((x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2) - PAD) / cellSize), bx1 = Math.floor(((x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2) + PAD) / cellSize);
@@ -439,7 +439,7 @@ export function surfaceAt(ix: SoftPickIndex, x: number, y: number, margin = 0): 
       const d = (e0 * p.cd[a] + e1 * p.cd[b] + e2 * p.cd[c]) * inv;
       if (d < -1e-6 * Math.max(1, ix.radius)) continue;
     }
-    if (ix.cull && !front) continue;
+    if (ix.cull && !front && !p.it.open) continue;
     bestZ = z;
     best = { item: k, tri: t, face: p.faceOf ? p.faceOf[t] : -1, z, point: [0, 0, 0], front, cap: !front && !!ix.clip };
   }

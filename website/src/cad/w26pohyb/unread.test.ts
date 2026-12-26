@@ -25,6 +25,15 @@ describe("AU26-02 nepřečtený zbytek řádku", () => {
       expect(read(l).err, l).toMatch(/nepřečten(?:ý zbytek|á čísla) .*středníkem/);
     expect(read("obdélník 60 40 mm").err).toBe("");
   });
+  it("číslo za základní rovinou skici je její odsazení, další číslo ✗ (dřív se zahodilo)", () => {
+    const off = (l: string) => parseAgentText(l).ops.map((o) => (o.k === "feature" && o.feature.type === "sketch" && o.feature.plane.kind === "base" ? o.feature.plane.offset : null))[0];
+    expect(off("skica XY 30: kružnice 10")).toBe(30);
+    expect(off("skica XY -12,5: kružnice 10")).toBe(-12.5);
+    expect(off("sketch XZ offset 30: circle 10")).toBe(30);
+    expect(off('skica XY název "Deska 2": kružnice 10')).toBe(0);
+    expect(off("skica XY název Deska 2: kružnice 10")).toBe(0);
+    for (const l of ["skica XY 30 40: kružnice 10", "skica XY odsazení 30 40: kružnice 10"]) expect(read(l).err, l).toMatch(/číslo „40“ navíc/);
+  });
   it("ostatní příkazy: slovo i číslo navíc je aspoň ⚠ parse.unused", () => {
     for (const l of ["stav", "sestava vazby", "pohyb krok 18", "kolize tolerance 0,01", "výkres listy", "výkres zóny ano", "předloha stav", "analýza vyp", "záložky", "pohyb spustit", "pole 2 rozteč 60 směr Y", "závit M8 délka 12 v 0 0 0", "výkres revize smazat B"])
       for (const x of [" xyzzy", " 77", ", kružnice 8 v 5 5"]) {

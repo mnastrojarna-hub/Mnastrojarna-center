@@ -28,9 +28,16 @@ export function NumKeysBar() {
     if (!window.matchMedia("(pointer: coarse)").matches) return;
     const inn = (e: FocusEvent) => setEl(isNumeric(e.target as Element) ? (e.target as HTMLInputElement) : null);
     const out = () => setTimeout(() => !isNumeric(document.activeElement) && setEl(null), 0);
+    // Enter hodnotu potvrdí a pole opustí (klávesnice i lišta se zavřou) – jinak lišta zakrývala tlačítko OK formuláře (AU26-13)
+    const enter = (e: KeyboardEvent) => {
+      const t = e.target as HTMLInputElement;
+      if (e.key === "Enter" && isNumeric(t)) setTimeout(() => document.activeElement === t && t.blur(), 0);
+    };
+    document.addEventListener("keydown", enter);
     document.addEventListener("focusin", inn);
     document.addEventListener("focusout", out);
     return () => {
+      document.removeEventListener("keydown", enter);
       document.removeEventListener("focusin", inn);
       document.removeEventListener("focusout", out);
     };

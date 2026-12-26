@@ -8,6 +8,8 @@ const DEC = /^[+-]?\d+,\d+$/;
 const clean = (t: string) => t.replace(/^[øØ⌀∅]/, "").replace(/(?:mm|°)$/i, "");
 /** desetinná část, kterou v čísle nikdo nepíše (10,0 · 40,20) – tak vypadá dvojice souřadnic s čárkou */
 const pairLike = (t: string) => /,\d*0$/.test(t);
+/** „8,00“ nebo „4,07“: souřadnice se s nulou na začátku nepíše, čárka je tedy v celém řádku desetinná (výpis na pevný počet míst) */
+const sureDecimal = (t: string) => /,0\d/.test(t);
 
 /**
  * Hláška, když čísla entity vypadají jako dvojice x,y oddělené čárkou; null = zápis je jednoznačný. `kind` = kanonické slovo,
@@ -16,7 +18,7 @@ const pairLike = (t: string) => /,\d*0$/.test(t);
 export function ambiguousPairs(kind: string, tokens: readonly string[], at: readonly number[] | undefined): string | null {
   const nums = tokens.map(clean).filter((t) => /^[+-]?(?:\d+[.,]?\d*|[.,]\d+)$/.test(t));
   const say = (t: string) => tr("nejednoznačné číslo „{0}“ – čárka v čísle je desetinná ({1}); dvě čísla oddělte mezerou: {2}", t, t.replace(",", "."), t.replace(",", " "));
-  if (["line", "polyline", "arc", "spline"].includes(kind) && nums.length >= 2 && nums.every((t) => DEC.test(t)) && nums.some(pairLike)) return say(nums.find(pairLike)!);
+  if (["line", "polyline", "arc", "spline"].includes(kind) && nums.length >= 2 && nums.every((t) => DEC.test(t)) && nums.some(pairLike) && !nums.some(sureDecimal)) return say(nums.find(pairLike)!);
   // jedno číslo tam, kde patří dvě: poloha „v 5,5“, bod 5,5, obdélník 40,20 (čtverec 40,2 nikdo nepíše s čárkou bez výšky)
   if (at?.length === 1) {
     const i = tokens.findIndex((t) => DEC.test(clean(t)) && Number(clean(t).replace(",", ".")) === at[0]);
