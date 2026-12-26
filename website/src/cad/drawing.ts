@@ -287,6 +287,11 @@ export type DrawingOptions = {
    * columns (sloupce vlevo od razítka), sheet (na samostatném listu – tento list ho nekreslí)
    */
   bomPlace?: "auto" | "above" | "columns" | "sheet";
+  /**
+   * úroveň kusovníku a pozic sestavy (vlna 26, V26-11): parts = všechny díly, subs = podsestavy jako jeden řádek a jedna pozice;
+   * bez hodnoty podle přepínače okna (výchozí díly) – w26podsestavy/bom-level.ts
+   */
+  bomLevel?: "parts" | "subs";
   /** list jen s kusovníkem (sloupce přes celý list, razítko; pohledy se nekreslí) – `výkres kusovník list` */
   bomOnly?: boolean;
   /**
@@ -3982,7 +3987,7 @@ const bomCols = (): [string, number][] => [
   [tr("Rozměr / kat. č."), 26],
   [tr("Ks"), 10], // kolo 17 (S17-12): EN „Qty“, DE „Stk“
   [tr("Materiál"), 28],
-  [tr("Hmotnost"), 22],
+  [tr("Hmotnost/ks"), 22], // V26-11: hodnota je na 1 ks, u počtu > 1 to z „Hmotnost“ nebylo poznat
 ];
 /** oddíly kusovníku na listu (záhlaví oddílu jen při dvou a více druzích položek) */
 const bomSections = (bom?: BomItem[]): boolean => !!bom && kindsIn(bom).length > 1;

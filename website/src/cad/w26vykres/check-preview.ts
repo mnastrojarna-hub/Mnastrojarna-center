@@ -9,6 +9,7 @@ import { exportSheets, renderSheet } from "../drawing-export";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
+import { docLevel, levelExtras } from "../w26podsestavy/bom-level";
 import { partSheets, sheetStateText, type PartSheet } from "./attach";
 
 type Page = Pick<DrawingResult, "sheet" | "polys" | "texts" | "warnings"> & { frameRect?: DrawingResult["frameRect"] };
@@ -101,7 +102,7 @@ export async function checkPreview(d: CadDoc, compute: DrawingCompute, extras: D
   if (d.kind !== "assembly") throw new Error(tr("kontrolní náhled je jen u sestavy – list dílu exportujte příkazem výkres export pdf"));
   if (!d.drawings?.length) throw new Error(tr("sestava nemá list – nejdřív výkres auto"));
   const missing = partSheets(d, partOf).filter((x) => x.state !== "ok");
-  const posOf = new Map((extras.bom ?? []).map((r) => [r.name, r.pos]));
+  const posOf = new Map((levelExtras(extras, docLevel(d)).bom ?? []).map((r) => [r.name, r.pos]));
   const open: string[] = [];
   const sheets: Page[] = [];
   const idx = exportSheets(d, "all");

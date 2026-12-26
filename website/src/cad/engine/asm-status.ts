@@ -8,6 +8,7 @@
 import { balloonItemsOf } from "../w26vykres/asm-items";
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
+import { tr } from "../i18n";
 import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { motionStatusOf, motionStoreOf } from "../motion-cache";
 import { sourceKey, transformPoint } from "../assembly";
@@ -26,6 +27,8 @@ import { cachedPartBuild, makeAsmEnv, type AsmEnvOptions } from "./asm-env";
 import type { KernelApi } from "./kernel";
 import { geometrySig, mateStatusState, notedResults, setMateStatus } from "./result-key";
 import type { Workspace } from "./workspace";
+import { hasSubs, type BomLevel, type LevelSet } from "../w26podsestavy/bom-level";
+import { subLookup } from "../w26podsestavy/sub-sheets";
 
 /**
  * volby stavu sestavy: háčky prostředí sestavy + klíč dokumentu (`Workspace.docKey`, výchozí aktivní záložka); `quick` = bez
@@ -202,6 +205,8 @@ export const bomItemOf = (r: import("../assembly").BomRow): NonNullable<DrawingE
   number: r.number,
   qty: r.qty,
   material: r.material,
+  // V26-11: podsestava – na listu jen její název (sloupec je úzký, „(podsestava, 4 dílů)“ se uřízlo), druh ve sloupci materiálu
+  ...(r.sub ? { name: r.sub, material: tr("podsestava") } : {}),
   massKg: r.massKg,
   ...(r.kind ? { kind: r.kind } : {}),
   ...(r.standard ? { standard: r.standard } : {}),
@@ -231,7 +236,19 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   const cache = ws.asm.cache;
   const bom = bomOf(doc, o.flat ?? true, (c) => partInfo(cache, c));
   // obálky jednotlivých výskytů, i dílů v podsestavách (vlna 26, N22-08 – w26vykres/asm-items.ts)
-  const balloons = balloonItemsOf(doc, bom, leaves, (k) => cache.get(k)?.metrics?.bbox);
+  const itemsOf = (b: typeof bom) => balloonItemsOf(doc, b, leaves, (k) => cache.get(k)?.metrics?.bbox);
+  const balloons = itemsOf(bom);
+  // V26-11: druhá úroveň kusovníku a pozic se počítá, až když ji list chce
+  const level: BomLevel = (o.flat ?? true) ? "parts" : "subs";
+  const sets = new Map<BomLevel, LevelSet>([[level, { bom: bom.map(bomItemOf), balloons }]]);
+  const atLevel = (l: BomLevel): LevelSet => {
+    let s = sets.get(l);
+    if (!s) {
+      const b = bomOf(doc, l === "parts", (c) => partInfo(cache, c));
+      sets.set(l, (s = { bom: b.map(bomItemOf), balloons: itemsOf(b) }));
+    }
+    return s;
+  };
   // starší kopie, jejíž díl v záložce výkres má: R22 ji nepočítá jako „bez výkresu“ (rada je sestava obnovit – vlna 22, bod 22g)
   // díl v záložce podle otisku kopie (sa – stejnojmenné díly, dvě soukolí „Pastorek m2 z20“)
   const partOf: PartLookup = (n, w) => ws.findPart(n, w);
@@ -241,9 +258,10 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
   const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];
   return {
-    ...asmMass(doc, bom),
-    bom: bom.map(bomItemOf),
-    balloons,
+    ...asmMass(doc, level === "parts" ? bom : bomOf(doc, true, (c) => partInfo(cache, c))),
+    ...sets.get(level)!,
+    ...(hasSubs(doc) ? { level, atLevel } : {}),
+    subOf: subLookup(() => ws.listDocs().map((x) => x.doc)),
     ...(partDrawings.length ? { partDrawings } : {}),
     ...(stale.length ? { staleCopies: stale } : {}),
     partOf,

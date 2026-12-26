@@ -69,6 +69,7 @@ import { asmWeldIssues } from "./asm-weld-check";
 import { confirmTitleKeys, prefDefaultKeys } from "./w25g/title-defaults";
 import { asksTitle } from "./w26vykres/proposals";
 import { relayout } from "./w26vykres/relayout";
+import { hasSubs, levelExtras, switchSheets } from "./w26podsestavy/bom-level";
 import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
 import { dropSmartDupes } from "./w25mcpd17/smart-dup"; // kolo 17 (mcpd, AG17-04)
 
@@ -91,6 +92,11 @@ export type DrawingExtras = {
   massOpen?: string;
   bom?: BomItem[];
   balloons?: BalloonItem[];
+  /** V26-11: úroveň, na které jsou `bom` a `balloons` (přepínač okna); `atLevel` = kusovník a pozice na zvolené úrovni listu */
+  level?: import("./w26podsestavy/bom-level").BomLevel;
+  atLevel?: (l: import("./w26podsestavy/bom-level").BomLevel) => import("./w26podsestavy/bom-level").LevelSet;
+  /** V26-11: sestava v záložce podle názvu a otisku kopie (připojení listů podsestav) */
+  subOf?: import("./w26podsestavy/sub-sheets").SubLookup;
   partDrawings?: string[];
   staleCopies?: string[];
   failed?: { name: string; error: string }[];
@@ -300,6 +306,7 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
   // spočítá je jádro / tato funkce z modelu; jinak by je JSON dokument agenta podvrhl mimo kontrolu textu
   const m = withoutGenerated(s.meta as Record<string, unknown>) as Partial<DrawingMeta>;
   const o = s.options as Partial<DrawingOptions>;
+  const lv = levelExtras(extras, o); // V26-11: kusovník a pozice na úrovni zvolené listem
   return {
     ...m,
     name: m.name || doc.name,
@@ -310,8 +317,8 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
     ...(doc.drawings?.[idx] ? { sheetIndex: sheetPos(doc, idx).pos + 1, sheetCount: sheetPos(doc, idx).count } : { sheetIndex: idx + 1, sheetCount: Math.max(1, doc.drawings?.length ?? 1) }),
     ...(extras?.massKg !== undefined ? { massKg: extras.massKg } : {}),
     ...(asksTitle(s) ? { ask: true as const } : {}), // vlna 26 (V26-06)
-    ...(extras?.bom?.length && o.bomTable !== false ? { bom: extras.bom } : {}),
-    ...(extras?.balloons?.length ? { components: extras.balloons } : {}),
+    ...(lv.bom?.length && o.bomTable !== false ? { bom: lv.bom } : {}),
+    ...(lv.balloons?.length ? { components: lv.balloons } : {}),
     // revize modelu do patičky razítka a metadat PDF / DXF (vlna 22, bod 20 – cad/doc-outputs.ts); 2D výkres ji nemá
     ...(doc.kind !== "draft" ? { modelRev: modelId(doc).rev } : {}),
     // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – součást údajů listu (paměť výpočtu listu je rozliší)
@@ -881,11 +888,15 @@ function guardAgentText(doc0: CadDoc, doc: CadDoc): void {
 }
 
 /** připojení listů dílů k sestavě a řádky protokolu (cad/w26vykres/attach.ts) */
-async function attachParts(d: CadDoc, partOf: DrawingExtras["partOf"]): Promise<{ components: CadDoc["components"]; n: number; log: string[] }> {
+async function attachParts(d: CadDoc, x: DrawingExtras | undefined): Promise<{ components: CadDoc["components"]; n: number; log: string[] }> {
   const { attachPartSheets, partSheetLines, partSheets } = await import("./w26vykres/attach");
-  const a = attachPartSheets(d, partOf);
-  const head = a.attached.length ? [tr("✓ připojeny výkresy dílů: {0}", a.attached.join(", "))] : [];
-  return { components: a.components, n: a.attached.length, log: [...head, ...partSheetLines(partSheets({ ...d, components: a.components }, partOf))] };
+  const { attachSubSheets, subSheetLines } = await import("./w26podsestavy/sub-sheets");
+  const a = attachPartSheets(d, x?.partOf);
+  // V26-11: i listy podsestav (`sestava obnovit vše` podsestavy nemění)
+  const b = attachSubSheets({ ...d, components: a.components }, x?.subOf);
+  const head = [...(a.attached.length ? [tr("✓ připojeny výkresy dílů: {0}", a.attached.join(", "))] : []), ...(b.attached.length ? [tr("✓ připojeny výkresy podsestav: {0}", b.attached.join(", "))] : [])];
+  const now = { ...d, components: b.components };
+  return { components: b.components, n: a.attached.length + b.attached.length, log: [...head, ...partSheetLines(partSheets(now, x?.partOf)), ...subSheetLines(now, x?.subOf)] };
 }
 
 async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, env: DrawingEnv): Promise<DrawingCmdResult> {
@@ -895,7 +906,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   if (cmd.k === "attach") {
     // N22-08: listy dílů ze záložek ke kopiím v sestavě – list sestavy se nezakládá ani nemění
     if (doc0.kind !== "assembly") throw new Error(tr("výkres připojit díly je jen u sestavy"));
-    const a = await attachParts(doc0, env.extras?.(doc0)?.partOf);
+    const a = await attachParts(doc0, env.extras?.(doc0));
     return { doc: a.n ? { ...doc0, components: a.components } : doc0, log: a.log, changed: a.n > 0, open: false };
   }
   const doc: CadDoc = { ...doc0, drawings: doc0.drawings?.length ? [...doc0.drawings] : [newSheet(doc0)] };
@@ -974,8 +985,16 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   };
   switch (cmd.k) {
     case "set": {
-      const o = relayout(sheetOptions(sheet()), cmd.opts);
       let summary = cmd.summary;
+      if (cmd.opts.bomLevel) {
+        // V26-11: úroveň platí pro všechny listy výkresu; ruční úpravy pozic patřily jiným číslům
+        if (doc.kind !== "assembly") throw new Error(tr("kusovník po podsestavách – jen výkres sestavy"));
+        if (cmd.opts.bomLevel === "subs" && !hasSubs(doc)) throw new Error(tr("sestava nemá podsestavy – kusovník je vždy po dílech"));
+        const sw = switchSheets(doc.drawings!, setSheets(doc, idx), cmd.opts.bomLevel, extras?.level);
+        doc.drawings = sw.list;
+        if (sw.dropped) summary = [...summary, tr("ruční posuny, zámky a přiřazení pozic zrušeny ({0}) – čísla teď patří jiným položkám", sw.dropped)];
+      }
+      const o = relayout(sheetOptions(sheet()), cmd.opts);
       if (cmd.opts.section?.auto) {
         // Q26-14a: `řez ano` – rovina řezu z geometrie (osa rotačního prvku, jinak střed obálky); protokol řekne, kterou vzal
         const kind = cmd.opts.section.kind;
@@ -1033,7 +1052,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const { autoSheet } = await import("./w26vykres/auto");
       if (doc.kind === "assembly") {
         // N22-08: platné listy dílů rovnou u sestavy (stejně jako výkres připojit díly)
-        const a = await attachParts(doc, extras?.partOf);
+        const a = await attachParts(doc, extras);
         doc.components = a.components;
         log.push(...a.log);
       }
@@ -1473,7 +1492,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (has === undefined) {
           const cur = sheet().meta as Partial<DrawingMeta>;
           const s = newSheet(doc, set.length + 1);
-          list.push(inDrawing({ ...s, name: tr("Kusovník"), options: { ...s.options, bomOnly: true, dimensions: "none" }, meta: { ...inheritTitle(cur), name: cur.name ?? doc.name, number: cur.number ?? "", author: cur.author ?? "", revision: cur.revision ?? "", date: cur.date ?? "", tolerance: cur.tolerance ?? "" } }, drawingKey(sheet())));
+          list.push(inDrawing({ ...s, name: tr("Kusovník"), options: { ...s.options, bomOnly: true, dimensions: "none", ...(sheetOptions(sheet()).bomLevel ? { bomLevel: sheetOptions(sheet()).bomLevel } : {}) }, meta: { ...inheritTitle(cur), name: cur.name ?? doc.name, number: cur.number ?? "", author: cur.author ?? "", revision: cur.revision ?? "", date: cur.date ?? "", tolerance: cur.tolerance ?? "" } }, drawingKey(sheet())));
         }
         const bi = has ?? list.length - 1;
         log.push(tr("✓ kusovník na samostatném listu {0} – list {1} ho nekreslí (zpět: výkres kusovník nad | sloupce)", sheetName(doc, bi), sheetName(doc, idx)));
