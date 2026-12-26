@@ -10,18 +10,20 @@ panel `website/src/components/cad/w26-drawing-auto.tsx`.
 | V26-02 detaily drobných prvků | hotovo | `nalezy.test.ts` (zápich 1,1 mm; hřídel se třemi zápichy) | `details.ts`, `dim-complete.ts` | Výkres auto; panel „Detailní pohledy“ – měřítko výběrem – e2e 04 |
 | V26-03 měřítka u pohledů, menší 3D náhled | hotovo | `etalon.test.ts`, `serie.test.ts` | `free.ts`, `drawing.ts` (`isoAt`) | panel „Pohledy“ → „Menší 3D náhled do volného místa“; „Opravit“ u nálezu – e2e 03 |
 | V26-04 promítání, řez místo skrytých hran | hotovo | `etalon.test.ts`, `serie.test.ts` (0 porušení) | `plan.ts`, `score.ts` | Výkres auto; „Kreslit řez místo pohledu ze stejného směru“ – e2e 01 (hlavní pohled v řezu) |
-| V26-05 drsnost | částečně | `nalezy.test.ts` (návrh „Ra 1,6?“, potvrzení) | `surface.ts`, `proposals.ts` | „Potvrdit návrhy“, „Obecná drsnost u razítka“ výběrem – e2e 02 |
+| V26-05 drsnost, povrch, tepelné zpracování | hotovo (dosedací a těsnicí plochy se samy nepoznají) | `nalezy.test.ts`, `treatment.test.ts` (razítko ze zadání, −5 za chybějící údaj), `fit-callout.test.ts` (drsnost u popisu díry) | `surface.ts`, `proposals.ts`, `treatment.ts` | „Potvrdit návrhy“, „Obecná drsnost u razítka“; pole razítka Tepelné zpracování / Povrchová úprava – e2e 02 |
 | V26-06 razítko, „?“ | hotovo | `nalezy.test.ts` | `proposals.ts` | oddíl Razítko → Číslo výkresu nahradí „?“ – e2e 01, 06 |
-| V26-07 kótování | částečně | `etalon.test.ts`, `serie.test.ts` | `dim-complete.ts`, `drawing.ts` | Výkres auto |
+| V26-07 kótování, zápichy DIN 509 / DIN 76 | hotovo | `etalon.test.ts`, `serie.test.ts`, `undercut.test.ts`, `norm-kernel.test.ts` | `dim-complete.ts`, `undercut.ts`, `drawing.ts` | Výkres auto |
 | V26-08 styl čar a písma | hotovo | `nalezy.test.ts` (2 : 1 ze zpětně čteného PDF) | `drawing-readback.ts`, `score.ts` | součást „Ohodnotit list“ – e2e 03 |
-| V26-09 etalon a skóre | hotovo | `etalon.test.ts` (16 dílů, každý ≥ 95), `nalezy.test.ts` (špatný list < 90) | `etalon.ts`, `score.ts`, `score-sheet.ts` | „Ohodnotit list (0–100)“ – e2e 03 |
+| V26-09 etalon a skóre | hotovo | `etalon.test.ts` (23 dílů, každý ≥ 95), `nalezy.test.ts` (špatný list < 90), `norm-kernel.test.ts` (každá vada z prohlídky = nález a srážka) | `etalon.ts`, `score.ts`, `norm.ts`, `score-sheet.ts` | „Ohodnotit list (0–100)“ – e2e 03 |
 | V26-10 jeden příkaz, příkaz opravy u nálezu | hotovo | `fixes.test.ts` (každý nabízený příkaz projde) | `score.ts`, `engine/ops/handover.ts`, `agent-guide.ts`, `agent-cheatsheet.ts` | „Opravit“ u nálezu – e2e 03 |
-| N19-16 složitý rotační díl | částečně | `nalezy.test.ts` | `details.ts`, `auto.ts` | Výkres auto |
+| N19-16 složitý rotační díl, kolize s id | hotovo | `nalezy.test.ts`, `collisions.test.ts` (id obou objektů, provedený přesun kolizi odstraní) | `details.ts`, `auto.ts`, `collisions.ts` | Výkres auto; text kolize v panelu listu |
 | N22-05 počty tolerancí, prázdný rozsah, min/max vůle | hotovo | `nalezy.test.ts` | `tol-count.ts` | „Kontrola kót – co chybí“ → počty tolerancí – e2e 06 |
 | N22-06 výjimka z R10 s důvodem | hotovo | `nalezy.test.ts` | `tol-why.ts`, `drawing-tolrules.ts` | Tol. u kóty → „Proč platí číselná tolerance“ – e2e 06 |
 | N22-07 souosý vývrt není duplicita | hotovo | `nalezy.test.ts` | `drawing-sheetcheck.ts` | kontrola běží sama, vlastní cestu nemá |
-| N22-10 místo pro text tolerance | částečně | `nalezy.test.ts` | `auto.ts` (`textBeyond`), `frame-gap.ts` | po zadání tolerancí znovu Výkres auto |
-| Q26-01/03 zbytek dokótování | zbývá | – | – | – |
+| N22-10 místo pro text tolerance | hotovo (po zadání tolerance `výkres auto` znovu) | `fit-callout.test.ts`, `nalezy.test.ts` | `drawing-symbols.ts`, `drawing-dims-clear.ts`, `auto.ts` | Tol. u kóty → Výkres auto |
+| Q26-01 šikmé díry, stupňovité vývrty | hotovo | `skew.test.ts` | `auto.ts`, `plan.ts`, `dim-angles.ts` | Výkres auto |
+| Q26-03 soustředné průměry, středy oblouků | hotovo jen strážním testem – na syntetických dílech se nález neopakuje, oprava kódu nebyla | `centers.test.ts` | – | Výkres auto |
+| Dávka A 1–4, B 5–11 (prohlídka ukázek) | hotovo | `norm-kernel.test.ts` | `norm.ts`, `uncut.ts`, `step-cut.ts`, `thread-marks.ts` | Řez komponenty: panel komponenty – e2e 09; lomený řez „Opravit“ – e2e 08 |
 
 ## Nové textové příkazy a jejich tlačítka (pro `w26menu/command-paths.test.ts`)
 
@@ -35,17 +37,21 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 | `výkres náhled auto` / `náhled 1:2 v x y` | Pohledy → **Menší 3D náhled do volného místa** | 03 |
 | `výkres skupina dx dy` | Pohledy → **Posun všech pohledů** (šipky, 5 mm) | 07 |
 | `výkres řez … místo předního` | Řez → **Kreslit řez místo pohledu ze stejného směru** | bez samostatného kroku |
+| `výkres auto lomený řez` | **Opravit** u nálezu „řez neukazuje díry“ | 08 |
+| `sestava komponenta "X" řez ano\|ne\|auto` | panel komponenty → **Řez výkresu podél osy** | 09 |
 | důvod číselné tolerance (N22-06) | Tol. u kóty → **Proč platí číselná tolerance** | 06 |
 
 ## Co zbývá
 
-- **V26-05**: vlastní značku dostávají lícované průměry; dosedací a těsnicí plochy se samy nepoznají. Povrchová úprava a tepelné
-  zpracování se tisknou jen z razítka, když jsou zadané; hodnocení je nehlídá.
-- **V26-07**: zápichy DIN 509/76 se kótují jako obyčejné (v detailu), normovaný popis tvaru zápichu chybí.
-- **N19-16**: výpis kolizí nemá ID obou objektů s návrhem přesunu.
-- **N22-10**: místo se nerezervuje předem; po zadání tolerance je potřeba `výkres auto` znovu. U krátkých osazení s dlouhou tolerancí
-  mohou vynášecí čáry průměru vést přes díl.
-- **Q26-01/03**: kandidáti pro šikmé plochy, skupiny děr, dia-concentric a arc-center se nezačali.
+- **A1**: žebro (prvek `rib`) zůstane bez šraf v řezu rovinou; v lomeném, natočeném a částečném řezu se dál šrafuje. Tloušťku a délku
+  žebra kontrola kót nežádá, takže je list nemusí mít.
+- **V26-05**: dosedací a těsnicí plochy se samy nepoznají, vlastní drsnost dostávají jen lícované průměry a díry.
+- **V26-07 / Q26-01**: poloha šikmé díry na rotačním dílu se kótuje od kraje, ne od osy.
+- Oblouk přes celou šířku oka se kótuje šířkou a polohou středu; popis „R“ list nedostane a kontrola ho nežádá.
+- **N22-10**: po zadání tolerance se list přerovná až po dalším `výkres auto`. Malý díl ve 2 : 1 na A4 s mnoha popisy nemusí mít místo
+  na 3D náhled (−4 body); menší měřítko se zvolí samo jen u dílu bez vlastních drsností.
+- `výkres dokótovat` (bez `výkres auto`) může při odsunutí popisu z rámu vést odkaz přes jinou díru; `výkres auto` ne.
+- **N19-20** (tisk 2D výkresu) není v zadání této stopy a neřešil se.
 
 ## Změny chování
 
@@ -63,3 +69,11 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 - Zlatý snímek `44-help-search`: jen nový text taháku. Test `overlap-layout-fix` (měřítko 1:2): řada děr má jednu kótu, očekávání
   změněno s komentářem.
 - Navržené hodnoty (drsnost, prázdné buňky razítka „?“) drží výstup ve stavu K POTVRZENÍ, dokud je člověk nepotvrdí (R23).
+- Materiál v razítku je jen značka bez přívlastku; úchylky stojí nad sebou, dřív „(+0,021/0)“.
+- Délky hřídele se kótují od čel, shodné průměry jako „2× Ø“, zápich jako „šířka × průměr“ nebo „DIN 509-…“, když sedí všechny rozměry.
+- Žebro dílu se v podélném řezu nešrafuje (`ribs.ts`, `ribs.test.ts`). Díra ústící do osazení pod vrchem dílu už nevede k pohledu zespodu.
+- Plné hřídele, čepy, šrouby, matice, podložky a kolíky se v podélném řezu sestavy nešrafují.
+- Prázdné buňky razítka pro tepelné zpracování, tvrdost a povrch vyplní `výkres auto` doslova ze zadání zakázky.
+- Kóta označená `doplní zákazník` se odsune, když by delší text překryl jiný prvek nebo rám.
+- Hrana procházející znakem hloubky ↧ v popisu díry je překryv; dřív ji kontrola neviděla.
+- Šipka popisu díry se při odsunutí přesadí na bližší stranu kružnice.
