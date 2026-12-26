@@ -38,6 +38,7 @@ import { perfMark } from "./perf-log";
 import { formNotesOfDoc, springMarksOf, springOnlyBodies } from "./drawing-doc";
 import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
 import { asmWeldMarks } from "./asm-weld";
+import { RIBLESS, ribThickness, withoutRibs } from "./w26vykres/ribs";
 import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
 import { isSpringExt } from "./springs/registry";
@@ -515,6 +516,15 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           const marks = threadMarksOf(m.doc);
           if (marks.length) meta = { ...meta, threadMarks: marks };
         }
+        // žebra se v podélném řezu nešrafují (ISO 128-50, vlna 26): druhé těleso bez žeber jen pro list s řezem
+        const bare = m.opts?.section ? withoutRibs(dd) : null;
+        if (bare) {
+          const b = await shapeOfDoc(bare).catch(() => null);
+          if (b) {
+            extra[RIBLESS] = b;
+            meta = { ...meta, ribT: ribThickness(dd) };
+          }
+        }
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
         const geom0 = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
         // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
@@ -535,6 +545,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
         }
         const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
+        extra[RIBLESS]?.delete?.();
         // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
         // vlna 25 (A15-R16): proložené oblouky obrysu ploch volného tvaru (lopatka) nejsou oblouky dílu – R16 je nekontroluje
         const out = { ...out0, views: markCurveArcs(markFreeArcs(withAnchors(out0.views, featureAnchors(m.doc)), brep), brep) }; // vlna 25 kolo 6: i průsečnice ploch

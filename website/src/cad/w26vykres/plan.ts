@@ -75,8 +75,10 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const eye = Math.sign(camOf(near, rotation).d[main]);
   const opens = holes.filter((c) => axisOf(c.dir) === main).reduce((n, c) => {
     const [lo, hi] = [Math.min(c.t0, c.t1), Math.max(c.t0, c.t1)];
-    const top = hi > g.bbox[1][main] - tol;
-    const bot = lo < g.bbox[0][main] + tol;
+    // ústí i do osazení pod vrchem dílu: rovina s normálou ven z díry (dno slepé díry má normálu dovnitř)
+    const face = (at: number, s: number) => g.planes.some((p) => p.n[main] * s > 0.9999 && Math.abs(p.c[main] - at) < tol);
+    const top = hi > g.bbox[1][main] - tol || face(hi, 1);
+    const bot = lo < g.bbox[0][main] + tol || face(lo, -1);
     return n + (top === bot ? 0 : top ? c.r : -c.r);
   }, 0);
   const along: ViewKey = opens * eye < 0 ? ({ front: "front", top: "bottom", left: "right" } as Record<string, ViewKey>)[near] : near;

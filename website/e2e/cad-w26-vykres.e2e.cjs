@@ -4,7 +4,9 @@
 //  03 měřítko 1:5 výběrem → hodnocení hlásí ztráty → „Opravit“ vrátí list ≥ 95; 3D náhled tlačítkem
 //  04 hřídel se zápichem 1,1 mm: „Výkres auto“ → DETAIL A, měřítko detailu výběrem → popis detailu se změní
 //  05 otočení „Bokem“, řez místo pohledu zaškrtnutím
-//  Telefon: 01–03 dotykem přes spodní list „Panel listu“
+//  08 deska se třemi druhy děr: „Opravit“ u nálezu „řez neukazuje díry“ → lomený řez A–A
+//  09 sestava s čepem: panel komponenty „Řez výkresu podél osy“ výběrem → uložená volba, čep v řezu se šrafuje jen s „řezat“
+//  Telefon: 01–03, 06–09 dotykem přes spodní list „Panel listu“
 // Spuštění: E2E_BASE=http://127.0.0.1:3261 website/scripts/zkouska.sh node e2e/cad-w26-vykres.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -17,6 +19,9 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) { fails
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const BUSH = ['nový díl "Pouzdro"', 'válec 40 50', 'válec 50 8', 'díra 28 skrz v 0 0', 'funkční "Díra 1" H7', 'materiál 1.2842'].join('\n');
 const SHAFT = ['nový díl "Hřídel"', 'skica XZ: čára 0 0 0 10 30 10 30 8.5 31.1 8.5 31.1 12 90 12 90 0 0 0', 'rotovat 360 osa X', 'materiál 1.0503'].join('\n');
+
+const DIE = ['nový díl "Střižnice"', 'kvádr 80 60 25', 'díra 10.1 skrz v 40 30', 'díra 8 skrz v 12 12 v 68 48', 'díra závit M8 skrz v 68 12 v 12 48', 'materiál 1.2379'].join('\n');
+const ASM = ['nový díl "Deska S"', 'kvádr 80 60 15', 'díra 16 skrz v 40 30', 'materiál 1.0570', 'nový díl "Čep S"', 'válec 16 60', 'materiál 1.0503', 'nová sestava "Uložení"', 'vložit "Deska S" ukotvit', 'vložit "Čep S" v 40 30 0'].join('\n');
 
 async function openCad(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, ...opts });
@@ -147,6 +152,33 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
         ok(over, 'telefon: panel se vejde na šířku obrazovky');
       }
       await p.screenshot({ path: S + name + '-03.png' });
+
+      // 08 lomený řez jedním klepnutím z nálezu hodnocení
+      await run(p, DIE);
+      await newDrawing(p, tap);
+      await press(p, '[data-drawing-auto]', tap);
+      await done(p);
+      await press(p, '[data-w26-fix="výkres auto lomený řez"]', tap);
+      await done(p);
+      const cuts = JSON.parse(await sheetOf(p)).o.cuts ?? [];
+      ok(cuts.length === 1 && cuts[0].kind === 'stepped' && (await p.locator('[data-w26-fix="výkres auto lomený řez"]').count()) === 0, `${name} 08: Opravit → lomený řez A–A, nález zmizel (skóre ${await score(p)})`);
+      await p.screenshot({ path: S + name + '-08.png' });
+
+      // 09 čep v podélném řezu – ruční volba v panelu komponenty
+      await run(p, ASM);
+      await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => /^(Zavřít|Zpět na model|Model)$/.test(x.innerText.trim()) && x.offsetParent)?.click());
+      await p.waitForTimeout(1500);
+      await p.screenshot({ path: S + name + '-09a.png' });
+      const pin = p.getByText('Čep S', { exact: false }).locator('visible=true').first();
+      if (tap) await pin.tap(); else await pin.click();
+      await p.waitForTimeout(1200);
+      const cs = p.locator('[data-comp-section]').first();
+      await cs.scrollIntoViewIfNeeded();
+      const c0 = await cs.inputValue();
+      await cs.selectOption('cut');
+      await p.waitForTimeout(800);
+      const sec = await p.evaluate(() => JSON.stringify(window.mncad.getDocument().assembly?.components?.map((c) => c.section) ?? window.mncad.getDocument().components?.map((c) => c.section)));
+      ok(c0 === 'auto' && /cut/.test(sec), `${name} 09: volba řezu čepu z panelu komponenty (${c0} → ${sec})`);
 
       if (!tap) {
         // 04 detail

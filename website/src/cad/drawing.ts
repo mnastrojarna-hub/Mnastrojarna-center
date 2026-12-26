@@ -15,6 +15,7 @@ import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
 import { fmtDimTol, type DimTol } from "./dim-tol";
 import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
+import { RIBLESS, ribSection } from "./w26vykres/ribs";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
 import type { PartGeom } from "./drawing-dims-geom";
@@ -103,6 +104,8 @@ export type DrawingMeta = {
   threads?: { r: number; label: string }[];
   /** závity pro kreslení podle ISO 6410-1 – doplní jádro (w26vykres/thread-marks.ts) */
   threadMarks?: ThreadMark[];
+  /** tloušťka žeber dílu [mm] – podélný řez žebra bez šraf (w26vykres/ribs.ts) */
+  ribT?: number;
   /** poznámky k plechu (křížový zlom) – v patičce nad razítkem */
   formNotes?: string[];
   /** kusovník (sestava) – vykreslí se nad razítkem dle ISO 7573 */
@@ -2085,6 +2088,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   if (opts.section) {
     try {
       section = makeSection(shape, opts.section, sectionCam(opts.section.plane, rot), () => circlesOf(shape), meta.springs, uncut);
+      // žebra se podélně neřežou (vlna 26 – w26vykres/ribs.ts); těleso bez žeber dodá kernel-ops
+      if (section && extra[RIBLESS] && meta.ribT) section = ribSection(section, shape, extra[RIBLESS], PLANE_N[opts.section.plane].indexOf(1), meta.ribT, (s) => makeSection(s, opts.section!, sectionCam(opts.section!.plane, rot), () => circlesOf(shape), meta.springs)?.loops ?? null) ?? section;
       if (!section) {
         const badge = tr("Rovina řezu neprotíná těleso – upravte odsazení.");
         warnings.push(badge);
