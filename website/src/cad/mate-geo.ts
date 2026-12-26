@@ -3,8 +3,9 @@
  * z jádra do mezipaměti a převod do souřadnic komponenty nejvyšší úrovně.
  */
 import { apply3, rotMatrix, transformPoint } from "./assembly";
-import type { FaceGeo, PartFace } from "./mates";
-import type { Mate, MateRef, Placement, Vec3 } from "./types";
+import { invPlacementMatrix, matrixToPlacement, mul4, type Leaf } from "./asm-flatten";
+import type { FaceGeo, GeoProvider, PartFace } from "./mates";
+import type { CadDoc, Mate, MateRef, Placement, Vec3 } from "./types";
 
 /** Operace jádra pro geometrii entit listového dílu (klíč = otisk dílu). */
 export type EntOps = {
@@ -69,5 +70,29 @@ export function refGeo(info: PartFace | undefined, rel: Placement): FaceGeo | nu
     ...(info.pts ? { pts: info.pts.map((p) => transformPoint(rel, p)) } : {}),
     ...(info.tris ? { tris: info.tris } : {}),
     ...(info.nrm ? { nrm: info.nrm.map((n) => apply3(R, n) as Vec3) } : {}),
+  };
+}
+
+/** list podle odkazu vazby; seznam listů (`leavesOf`) se rozloží jednou, až při prvním dotazu */
+export function leafFinder(leavesOf: () => readonly Leaf[]): (ref: Pick<MateRef, "leaf" | "compId">) => Leaf | null {
+  let map: Map<string, Leaf> | null = null;
+  return (ref) => (map ??= new Map(leavesOf().map((l) => [l.id, l]))).get(ref.leaf ?? ref.compId) ?? null;
+}
+
+/**
+ * Geometrie ploch vazeb pro řešič v souřadnicích komponenty nejvyšší úrovně (nezávislá na jejím umístění) – aplikace. Platí pro
+ * jeden výpočet nad jedním dokumentem. Řešič se ptá tisíckrát; dřív se kvůli každému dotazu rozkládala celá sestava znovu
+ * (300 dílů s 600 vazbami = 1,3 s zamrzlého okna, 1 000 dílů desítky sekund) – samotné řešení trvá milisekundy (vlna 27, A6).
+ */
+export function leafGeoProvider(doc: CadDoc, leavesOf: () => readonly Leaf[], cache: ReadonlyMap<string, PartFace>): GeoProvider {
+  const leafOf = leafFinder(leavesOf);
+  let tops: Map<string, number[]> | null = null;
+  return (ref) => {
+    if (ref.face < 0 || ref.lost) return null; // ztracená reference (cad/mate-remap.ts): žádná geometrie
+    const leaf = leafOf(ref);
+    if (!leaf) return null;
+    const inv = (tops ??= new Map((doc.components ?? []).map((c) => [c.id, invPlacementMatrix(c.placement)]))).get(ref.compId);
+    // plochy, hrany, vrcholy i síť vačky v souřadnicích komponenty nejvyšší úrovně
+    return inv ? refGeo(cache.get(entKey(leaf.key, ref)), matrixToPlacement(mul4(inv, leaf.matrix))) : null;
   };
 }

@@ -60,7 +60,9 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     const f = x.ok ? (x.data?.file as DraftFile | undefined) : undefined;
     if (!f || (f.text === undefined && !f.base64)) continue;
     const data0 = f.text !== undefined ? new TextEncoder().encode(f.text) : b64ToBytes(f.base64!);
-    const data = origin ? stampDraftOutput(f.name, data0, origin) : data0;
+    const st = origin ? await stampDraftOutput(f.name, data0, origin) : null;
+    if (st?.note) say(ctx, `ℹ ${st.note}`);
+    const data = st?.data ?? data0;
     if (f.link) {
       await deliverFileLink(ctx, { name: f.name, mime: f.mime, data, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" }); // vlna 25 A09: `2d tisk odkaz`
       continue;

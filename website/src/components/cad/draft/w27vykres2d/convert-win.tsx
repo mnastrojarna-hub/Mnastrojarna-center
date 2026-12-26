@@ -1,5 +1,6 @@
 "use client";
 /** Okno Převést (DD27-09): otevřený výkres nebo víc souborů najednou → DXF / DWG / PDF; každý výsledek se zkontroluje zpětným čtením. */
+import type { CadDoc } from "@/cad/types";
 import { useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import type { DraftModel } from "@/cad/draft/model";
@@ -24,7 +25,7 @@ const VERS: [DraftExportVersion, () => string][] = [
 const base = (n: string) => n.replace(/\.[^.]+$/, "");
 const size = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} kB`);
 
-export function ConvertWin({ model, name, start, onClose }: { model: DraftModel; name: string; start?: To; onClose: () => void }) {
+export function ConvertWin({ model, doc, name, start, onClose }: { model: DraftModel; doc: CadDoc; name: string; start?: To; onClose: () => void }) {
   const [rows, setRows] = useState<Row[]>([{ key: 0, name, file: null, state: "wait" }]);
   const [to, setTo] = useState<To>(start ?? "dxf");
   const [ver, setVer] = useState<DraftExportVersion>("R2018");
@@ -35,6 +36,8 @@ export function ConvertWin({ model, name, start, onClose }: { model: DraftModel;
   const reset = (l: Row[]) => l.map((r) => ({ key: r.key, name: r.name, file: r.file, state: "wait" as const }));
   const patch = (key: number, p: Partial<Row>) => setRows((l) => l.map((r) => (r.key === key ? { ...r, ...p } : r)));
 
+  /** otevřený výkres ze zakázky nese v souboru štítek původu jako při tisku (cizí převáděné soubory ne) */
+  const stamped = async (r: Row, n: string, data: Uint8Array): Promise<Uint8Array> => (r.file ? data : ((await (await import("@/cad/w26vyroba/draft-origin")).stampDraftFile(doc, n, data)).data as Uint8Array));
   const run = async () => {
     setBusy(true);
     for (const r of rows) {
@@ -45,11 +48,11 @@ export function ConvertWin({ model, name, start, onClose }: { model: DraftModel;
         if (to === "pdf") {
           const src = r.file ? await draftImport(r.file.name, new Uint8Array(await r.file.arrayBuffer())) : null;
           const pdf = await (await import("@/cad/draft/w27vykres2d/auto-pdf")).autoPdf(src?.model ?? model, base(r.name));
-          patch(r.key, { state: "ok", from: src ? `${src.format.toUpperCase()} ${src.version}` : undefined, note: [pdf.text], out: { name: `${base(r.name)}.pdf`, data: pdf.data, mime: "application/pdf" } });
+          patch(r.key, { state: "ok", from: src ? `${src.format.toUpperCase()} ${src.version}` : undefined, note: [pdf.text], out: { name: `${base(r.name)}.pdf`, data: await stamped(r, `${base(r.name)}.pdf`, pdf.data), mime: "application/pdf" } });
           continue;
         }
         const x = r.file ? await c.convertFile(r.file.name, new Uint8Array(await r.file.arrayBuffer()), to, v) : { ...(await c.exportChecked(model, to, v, base(r.name))), from: undefined };
-        patch(r.key, { state: x.check.ok ? "ok" : "warn", from: x.from, note: x.check.ok ? [tr("Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí", x.check.entities[1], x.check.layers[1])] : x.check.lost, out: { name: x.file.name, data: x.file.data, mime: x.file.mime } });
+        patch(r.key, { state: x.check.ok ? "ok" : "warn", from: x.from, note: x.check.ok ? [tr("Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí", x.check.entities[1], x.check.layers[1])] : x.check.lost, out: { name: x.file.name, data: await stamped(r, x.file.name, x.file.data), mime: x.file.mime } });
       } catch (e) {
         patch(r.key, { state: "err", note: [(e as Error).message] });
         reportGuiError("import.draft-io", e);

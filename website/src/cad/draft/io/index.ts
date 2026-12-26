@@ -40,6 +40,10 @@ export const fromB64 = (s: string): Uint8Array => {
 };
 const safe = (s: string) => (s || "vykres").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
 
+/** poslední zápisy DWG: štítek původu se zapisuje jako vlastnost výkresu, tedy novým zápisem téhož modelu (N19-20) */
+const lastDwgs: { name: string; bytes: number; version: DwgVersion; again: (props: Record<string, string>) => Uint8Array }[] = [];
+export const lastDwg = (name: string, bytes: number) => lastDwgs.find((x) => x.name === name && x.bytes === bytes) ?? null;
+
 /**
  * Export 2D modelu do DXF / DWG. DWG R2000–R2018 (výchozí R2018); DXF R12 (vlastní zapisovač), R2000–R2018
  * (výchozí R2018), `binary` = binární DXF (R2000+).
@@ -59,6 +63,8 @@ export async function draftExport(model0: DraftModel, format: DraftExportFormat,
   if (opts.version === "R12") throw new Error(tr("DWG R12 nelze zapsat – použijte DXF R12 nebo DWG R2000 a novější"));
   const version = (opts.version ?? "R2018") as DwgVersion;
   const r = io.draftToDwgFile(model, version);
+  lastDwgs.unshift({ name, bytes: r.data.length, version, again: (props) => io.draftToDwgFile(model, version, props).data });
+  lastDwgs.length = Math.min(lastDwgs.length, 4);
   return { name, mime: "application/acad", bytes: r.data.length, base64: toB64(r.data), data: r.data, version, warnings: warn(r.warnings) };
 }
 

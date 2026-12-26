@@ -32,7 +32,7 @@ tabulky, bublina pozice, značka svaru, rozteče děr a závity. Všechny řádk
 | SVG, PNG | A(PNG) D L | ▶ | P1 | okno PDF, volba formátu |
 | Dávkový tisk listů do jednoho PDF | A D | ✓ | P2 | PDF všech rozvržení |
 | Načíst PDF jako čáry | A D | ✗ | P3 | samostatný velký celek |
-| Podložený obrázek (fotka výkresu) | A D L Z | ✗ | P2 | |
+| Podložený obrázek (fotka výkresu) | A D L Z | ▶ | P2 | Podložit fotku; do DWG a DXF se neukládá, do PDF ano |
 | Externí reference (XREF) | A D | ✗ | P3 | v prohlížeči není cesta k cizím souborům, program je vypíše |
 | Porovnat dva výkresy | A D | ▶ | P2 | karta Výstup → Porovnat výkresy, `porovnat` |
 | Oprava poškozeného výkresu | A D | ◐ | P3 | při načtení se opravuje sám |

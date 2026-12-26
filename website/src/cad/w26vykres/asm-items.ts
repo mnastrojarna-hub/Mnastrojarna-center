@@ -4,7 +4,7 @@
  * podsestavy pozici na listu nedostal. `group` = podsestava, do které všechny výskyty položky patří (rozdělení pozic do pohledů).
  */
 import { matrixToPlacement, type Leaf } from "../asm-flatten";
-import { transformPoint } from "../assembly";
+import { apply3, rotMatrix } from "../assembly";
 import type { BalloonItem } from "../drawing";
 import type { CadDoc, Vec3 } from "../types";
 import { sectionRule } from "./uncut";
@@ -34,14 +34,16 @@ export function balloonItemsOf(doc: CadDoc, bom: readonly { pos: number; name: s
         const occ = parts.slice(0, parts.indexOf(id) + 1).join("/");
         groups.add(parts.length > 1 && occ !== l.topId ? l.path[0] : "");
         const pl = matrixToPlacement(l.matrix);
+        const R = rotMatrix(pl.rotation); // jednou na výskyt, ne pro každý roh obálky
         const q = per.get(occ) ?? [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
         for (const x of [b[0][0], b[1][0]])
           for (const y of [b[0][1], b[1][1]])
             for (const z of [b[0][2], b[1][2]])
-              transformPoint(pl, [x, y, z]).forEach((w, k) => {
+              for (let k = 0, v = apply3(R, [x, y, z]); k < 3; k++) {
+                const w = v[k] + pl.position[k];
                 q[0][k] = Math.min(q[0][k], w);
                 q[1][k] = Math.max(q[1][k], w);
-              });
+              }
         per.set(occ, q);
       }
     const boxes = [...per.values()];

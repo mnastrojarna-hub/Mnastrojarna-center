@@ -190,7 +190,6 @@ zvětšit rádius aspoň na R{0}, nebo zmenšit hloubku	enlarge the radius to at
 bez tabulky technických podmínek	no table of technical conditions
 celá sestava	whole assembly
 celý díl	whole part
-Číslo plochy (vyberte ji v modelu, nebo číslo napište)	Face number (select the face in the model or type the number)
 Kontrola	Check
 Kontrola (nepovinné)	Check (optional)
 kontrola: {0}	check: {0}
@@ -211,7 +210,6 @@ plocha s odkazem TP {0}	face marked TP {0}
 plocha…	face…
 Podmínka	Condition
 podmínka „{0}“	condition “{0}”
-podmínka [F3 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"] · podmínka 2 "nový text" · podmínka smazat 2|vše · podmínky	condition [F3 | "Hole 1"] "text" [operation "grinding"] [place "…"] [check "…"] · condition 2 "new text" · condition clear 2|all · conditions
 podmínka {0} neexistuje – podmínek je {1}	condition {0} does not exist – there are {1} conditions
 podmínka: „{0}“ je moc dlouhé, nejvýš {1} znaků	condition: “{0}” is too long, at most {1} characters
 podmínka: „{0}“ v modelu není – {1}	condition: “{0}” is not in the model – {1}
@@ -252,7 +250,6 @@ výkres podmínky list: model nemá technické podmínky – nejdřív podmínka
 Výsledek	Result
 Zatím žádná. Sem patří povrch jednotlivých ploch, vyvážení, zkoušky, měření, protokoly nebo odkaz na výkres sestavy.	None yet. This is the place for the finish of individual faces, balancing, tests, measurement, reports or a reference to the assembly drawing.
 2D výkres je prázdný	the 2D drawing is empty
-obsah DXF se liší od výkresu	the DXF content differs from the drawing
 přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky	replay: the 2D drawing differs from the document – part of it was created outside the job journal
 výstup neodpovídá přehranému 2D výkresu: {0}	the output does not match the replayed 2D drawing: {0}
 ℹ pozice {0}: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez	ℹ item {0}: the leader crosses another part – there is no freer place on the sheet; a larger format, another view or a section helps

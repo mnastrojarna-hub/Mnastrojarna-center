@@ -16,7 +16,6 @@ export const REST_HUGE: DrawLevel = { lod: 8, box: 1.2, cull: 0 };
 export const MOTION: readonly DrawLevel[] = [
   { lod: 40, box: 3, cull: 0.5 },
   { lod: 120, box: 8, cull: 1.5 },
-  { lod: 1e9, box: 20, cull: 3 },
 ];
 /** od kolika trojúhelníků všech výskytů se i v klidu kreslí drobné díly hrubší sítí */
 export const HUGE_TRIS = 3_000_000;
@@ -67,24 +66,24 @@ export function levelsOf(n: number, c: Float32Array, r: Float32Array, hasLod: Ui
 }
 
 /**
- * Řízení plynulosti: z doby snímků při pohybu volí stupeň `MOTION` a rozlišení. Naučený stupeň si pamatuje, takže další otáčení
+ * Řízení plynulosti: z doby snímků při pohybu volí stupeň `MOTION`. Rozlišení se nesnižuje nikdy – díl musí při otáčení zůstat
+ * ostrý (DD27-01); samotný díl a malá sestava (pod BIG_TRIS) se nezjednodušují vůbec. Naučený stupeň si pamatuje, takže další otáčení
  * téže sestavy začne rovnou plynule. Nová podoba sestavy (`reset`) začíná od odhadu podle počtu trojúhelníků.
  */
 export class MotionTuner {
-  /** 0 = plná kvalita, 1..3 = stupeň MOTION */
+  /** 0 = plná kvalita, 1..2 = stupeň MOTION */
   level = 0;
-  /** násobek rozlišení (1 → 0,5) */
-  scale = 1;
   private ema = 0;
   /** nejnižší stupeň, který už se ukázal jako pomalý + 1 (pod něj se nevrací – kvalita by přeskakovala) */
   private floor = 0;
   private fast = 0;
+  private max: number = MOTION.length;
   constructor(private slowMs = 26) {}
   reset(tris: number) {
     this.level = tris >= HUGE_TRIS ? 2 : tris >= BIG_TRIS ? 1 : 0;
+    this.max = tris >= BIG_TRIS ? MOTION.length : 0;
     this.floor = 0;
     this.fast = 0;
-    this.scale = 1;
     this.ema = 0;
   }
   /** snímek pohybu trval `dt` ms (jen mezi dvěma po sobě jdoucími snímky); true = kvalita se změnila */
@@ -95,20 +94,15 @@ export class MotionTuner {
       if (this.ema > this.slowMs * 0.7 || this.level <= this.floor) return false;
       if (++this.fast < 8) return false;
       this.fast = 0;
-      return this.set(this.level - 1, this.scale);
+      return this.set(this.level - 1);
     }
     this.fast = 0;
-    const steps = [() => this.level < 1 && this.set(1, this.scale), () => this.scale > 0.75 && this.set(this.level, 0.7), () => this.level < 2 && this.set(2, this.scale), () => this.scale > 0.5 && this.set(this.level, 0.5), () => this.level < 3 && this.set(3, this.scale)];
-    for (const s of steps)
-      if (s()) {
-        this.floor = this.level;
-        return true;
-      }
-    return false;
+    if (this.level >= this.max) return false;
+    this.floor = this.level + 1;
+    return this.set(this.level + 1);
   }
-  private set(level: number, scale: number): boolean {
+  private set(level: number): boolean {
     this.level = level;
-    this.scale = scale;
     this.ema = 0; // nová kvalita se změří od začátku
     return true;
   }

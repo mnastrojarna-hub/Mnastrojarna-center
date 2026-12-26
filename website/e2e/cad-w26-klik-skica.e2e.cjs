@@ -197,7 +197,8 @@ async function flow(b, k) {
     const [fc] = await Promise.all([p.waitForEvent('filechooser'), L.ribbon(p, 'imp')]);
     await fc.setFiles({ name: 'klik.dxf', mimeType: 'application/dxf', buffer: d.bytes });
     await p.waitForTimeout(1000);
-    const go = p.getByRole('button', { name: /^(Importovat|Vložit)/ }).first();
+    // „Vložit do sestavy“ v pruhu dokumentu není tlačítko tohoto okna
+    const go = p.locator('button:not([data-to-asm])').filter({ hasText: /^\s*(Importovat|Vložit)/ }).first();
     if (await go.isVisible()) await L.press(p, go);
     await p.waitForTimeout(600);
     const s = await sketch(p);

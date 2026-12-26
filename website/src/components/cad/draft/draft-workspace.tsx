@@ -219,7 +219,16 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       flash: onFlash,
       // U104: výsledek dialogu uložení – „připraveno“ z příkazu doplní potvrzení uložení, nebo zpráva o zrušení
       download: (name, data, mime) =>
-        void saveFile(name, typeof data === "string" ? data : (data as BlobPart), mime)
+        // vlna 27 (N19-20): soubor uložený klikáním nese týž štítek původu jako z textové cesty
+        void saveFile(
+          name,
+          async () => {
+            const st = await (await import("@/cad/w26vyroba/draft-origin")).stampDraftFile(docRef.current, name, data);
+            if (st.note) log({ text: `ℹ ${st.note}` });
+            return st.data as BlobPart;
+          },
+          mime,
+        )
           .then((f) => log(f ? { text: tr("✓ soubor „{0}“ uložen", f.name || name), kind: "ok" } : { text: tr("✗ uložení „{0}“ zrušeno – soubor nevznikl", name), kind: "err" }))
           .catch((e) => log({ text: tr("✗ uložení „{0}“ selhalo: {1}", name, (e as Error)?.message ?? String(e)), kind: "err" })),
       pickFile: () => fileInput.current?.click(),
@@ -981,7 +990,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
               }}
             />
           )}
-          {win?.k === "convert" && <ConvertWin key={win.to ?? "all"} model={model0} name={doc.name} start={win.to} onClose={closeWin} />}
+          {win?.k === "convert" && <ConvertWin key={win.to ?? "all"} model={model0} doc={doc} name={doc.name} start={win.to} onClose={closeWin} />}
         </main>
         {panel && (
           <aside className={cn("absolute inset-y-0 right-0 z-20 flex flex-col", panel === "layers" ? "w-[min(600px,96vw)]" : "w-[min(360px,92vw)]", " border-l border-[#d5dbe2] bg-white shadow-xl lg:static lg:shadow-none")} data-draft-panel={panel}>

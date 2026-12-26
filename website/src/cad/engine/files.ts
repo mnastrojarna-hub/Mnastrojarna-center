@@ -654,7 +654,9 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
       if (g.loaded.length) note({ code: "drawing.notes-loaded", args: [d.name, (await import("../draft/notes-sort")).loadedDraftText(g.loaded)], level: "warn" });
       const f = await (await import("../draft/io")).draftExport(d.draft, fmt, { name: base });
       for (const w of f.warnings.slice(0, 5)) note({ code: "drawing.warning", text: w, level: "warn" });
-      return [await write(`${base}.${fmt}`, f.mime, f.data, fmt)];
+      const { data, note: why } = await (await import("../w26vyroba/draft-origin")).stampDraftFile(d, f.name, f.data);
+      if (why) note({ code: "drawing.warning", text: why, level: "note" });
+      return [await write(`${base}.${fmt}`, f.mime, data as Uint8Array, fmt)];
     }
     note({ code: "host.app-only", args: [tr("export 2D výkresu do {0}", fmt.toUpperCase())] });
     return [];

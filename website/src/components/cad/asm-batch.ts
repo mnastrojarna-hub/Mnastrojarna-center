@@ -83,6 +83,13 @@ const planes = new Float64Array(24);
 const eye = new THREE.Vector3();
 const fwd = new THREE.Vector3();
 
+/** chvíle klidu hlavního vlákna mezi snímky (nejdéle půl sekundy) */
+const idle = () =>
+  new Promise<void>((r) => {
+    if (typeof requestIdleCallback === "function") requestIdleCallback(() => r(), { timeout: 500 });
+    else setTimeout(r, 50);
+  });
+
 /** Dávky sestavy jednoho 3D okna. */
 export class AsmBatcher {
   readonly group = new THREE.Group();
@@ -341,8 +348,12 @@ export class AsmBatcher {
   /**
    * Přeloží shadery dávek předem na pozadí (KHR_parallel_shader_compile) – jinak je první snímek otevřené sestavy čekal
    * synchronně (na pomalé kartě stovky ms). Volá se jednou po startu 3D okna; materiály dávek pak žijí dál.
+   *
+   * Vlna 27: přeložený program nestačí – strojový kód pro kartu ovladač dodělá až při prvním KRESLENÍ s ním. Každý druh se proto
+   * ještě jednou nakreslí mimo záběr (`view` = kamera okna, null = okno už není), v klidu a po jednom na snímek. Dřív to všechno
+   * padlo do prvních snímků otevírané sestavy (4 × 60–175 ms). Když už se sestava kreslí, nemá to smysl a nic se nedělá.
    */
-  async warmup(renderer: THREE.WebGLRenderer, camera: THREE.Camera, scene: THREE.Scene): Promise<void> {
+  async warmup(renderer: THREE.WebGLRenderer, camera: THREE.Camera, scene: THREE.Scene, view?: () => THREE.Camera | null): Promise<void> {
     const g = new THREE.BoxGeometry(1, 1, 1);
     g.deleteAttribute("uv");
     const e = new THREE.BufferGeometry();
@@ -360,10 +371,52 @@ export class AsmBatcher {
     tmp.group.add(new THREE.Mesh(g, solo[0]), new THREE.LineSegments(e, solo[1]));
     try {
       await renderer.compileAsync(tmp.group, camera, scene);
+      if (!view) return;
+      tmp.drawAll();
+      const at = new THREE.Vector3();
+      const x = new THREE.Vector3();
+      for (const o of tmp.group.children) {
+        await idle();
+        const cam = view();
+        if (!cam || this.slots.size) return;
+        for (const k of tmp.group.children) k.visible = k === o;
+        o.frustumCulled = false;
+        // daleko stranou a za kamerou: karta kreslí, na obrazovce se nezmění ani bod
+        cam.updateMatrixWorld();
+        at.setFromMatrixPosition(cam.matrixWorld).addScaledVector(x.setFromMatrixColumn(cam.matrixWorld, 0), 1e6).addScaledVector(x.setFromMatrixColumn(cam.matrixWorld, 2), 1e6);
+        tmp.group.matrix.makeTranslation(at.x, at.y, at.z);
+        tmp.group.matrixWorldNeedsUpdate = true;
+        scene.add(tmp.group);
+        try {
+          renderer.render(scene, cam);
+        } finally {
+          scene.remove(tmp.group);
+        }
+      }
     } finally {
       tmp.clear();
       g.dispose();
       e.dispose();
+    }
+  }
+
+  /** všechny instance do seznamu pro kartu bez ořezu pohledem (jen `warmup` – jinak ho plní `prepare`) */
+  private drawAll(): void {
+    for (const [key, s] of this.slots) {
+      const bi = inner(s.bm);
+      const lines = key.startsWith("edges");
+      const bytes = lines ? 1 : s.bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
+      bi._multiDrawStarts[0] = 0;
+      bi._multiDrawCounts[0] = bi._geometryInfo[0].count;
+      (bi._indirectTexture.image.data as unknown as Uint32Array)[0] = 0;
+      bi._indirectTexture.needsUpdate = true;
+      bi._multiDrawCount = 1;
+      bi._multiDrawBytesPerElement = bytes;
+      bi._visibilityChanged = false;
+    }
+    if (this.boxes) {
+      this.boxes.setMatrixAt(0, new THREE.Matrix4());
+      this.boxes.count = 1;
     }
   }
 

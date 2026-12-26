@@ -6,6 +6,7 @@ cad-w22-sheet
 cad-w26-menu
 cad-w26-gui
 cad-w26-vykres
+cad-w27-vykres
 cad-w26-m1
 cad-w26-podsestavy
 cad-w7-sheet
@@ -56,3 +57,6 @@ cad-w27-vykres2d W27_JEN=pc-dxf
 cad-w27-vykres2d W27_JEN=pc-dwg
 cad-w27-vykres2d W27_JEN=tel-dxf
 cad-w27-vykres2d W27_JEN=tel-dwg
+cad-w27-lista E2E_WHO=PC
+cad-w27-lista E2E_WHO=telefon
+cad-perf-responsive

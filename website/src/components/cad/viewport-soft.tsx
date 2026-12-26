@@ -710,7 +710,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
     const moving = () => {
-      quality.current = fullMs.current > 45 ? 0.5 : 1;
+      // DD27-01: díl zůstává ostrý i v pohybu; hruběji jen u modelu, který by se bez grafické karty nedal otáčet vůbec
+      quality.current = fullMs.current > 200 ? 0.7 : 1;
       if (settle) clearTimeout(settle);
       settle = setTimeout(() => {
         settle = null;
