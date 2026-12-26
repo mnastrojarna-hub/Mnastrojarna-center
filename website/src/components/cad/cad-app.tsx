@@ -4872,11 +4872,12 @@ export function CadApp() {
               data-env-status="soft"
               onClick={() => window.dispatchEvent(new Event(SOFT_WHY_EVENT))}
               title={softLimitsText()}
-              className="hidden items-center gap-1.5 rounded border border-white/20 px-1.5 py-0.5 font-mono text-[10.5px] text-white/70 hover:border-white/50 hover:text-white lg:flex"
+              className="hidden min-w-[26px] shrink-[999] items-center gap-1.5 overflow-hidden rounded border border-white/20 px-1.5 py-0.5 font-mono text-[10.5px] text-white/70 hover:border-white/50 hover:text-white lg:flex"
             >
-              <CadIcon name="info" className="h-3 w-3" />
-              {softStatusText()}
-              <span className="text-white/45">· {tr("omezení")}</span>
+              <CadIcon name="info" className="h-3 w-3 shrink-0" />
+              <span className="min-w-0 truncate">
+                {softStatusText()} <span className="text-white/45">· {tr("omezení")}</span>
+              </span>
             </button>
           )}
           <span title={core === "ready" ? tr("OCCT · {0}", result ? `${result.ms} ms` : "připraveno") : undefined} data-core-status={core === "error" ? "error" : core === "loading" ? "loading" : busy ? "busy" : stale ? "stale" : "ready"} className={cn("hidden items-center gap-1.5 text-[11.5px] tabular-nums lg:flex", core === "error" ? "text-brand" : "text-white/55")}>

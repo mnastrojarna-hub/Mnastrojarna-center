@@ -108,13 +108,14 @@ export function FamilyCards(p: CardsProps) {
     };
     show();
     const ro = new ResizeObserver(show);
-    ro.observe(row);
+    // šířka místa pro karty, ne samotné řady: tu mění i šipky ‹ ›, a posun karet by pak řada sama vracela zpět
+    ro.observe(row.parentElement ?? row);
     return () => ro.disconnect();
   }, [watch]);
   const by = (d: 1 | -1) => box.current?.scrollBy({ left: d * 200, behavior: "smooth" });
   const arrow = "flex w-5 shrink-0 items-center justify-center self-stretch text-[16px] text-white/80 hover:bg-white/15 hover:text-white";
   return (
-    <div className="flex min-w-0 flex-1 items-stretch self-stretch pl-1">
+    <div className="flex min-w-0 flex-1 items-stretch self-stretch pl-1 lg:min-w-[230px] xl:min-w-[340px] min-[1440px]:min-w-[500px]">
       {edge.l && (
         <button type="button" data-cards-left aria-label={tr("Posunout karty doleva")} onClick={() => by(-1)} className={arrow}>
           ‹

@@ -218,8 +218,20 @@ async function suite(b, name, opts) {
     ok(/25/.test((await run(p, 'stav')).match(/Rozměry:.*/)?.[0] || ''), N('13 rozměry jsou z načteného souboru'));
   }
 
-  // 12
+  // 12 – posun karet na úzkém okně zůstane, kam ho člověk dal (šipky ‹ › ho nevracejí)
   if (!tap) {
+    const size = p.viewportSize();
+    await p.setViewportSize({ width: 1000, height: size.height }); await p.waitForTimeout(500);
+    await run(p, 'záložka "Přípravek"'); await p.waitForTimeout(500);
+    const row = p.locator('[role=tablist]').first();
+    await row.evaluate((e) => { e.scrollLeft = e.scrollWidth; }); await p.waitForTimeout(700);
+    const r = await row.evaluate((e) => [Math.round(e.scrollLeft), e.scrollWidth - e.clientWidth]);
+    ok(r[1] > 20 && r[0] >= r[1] - 25, N('12 posunuté karty zůstaly posunuté'), r);
+    // dlouhý stav v horní liště kartám místo nevezme a lišta nepřeteče
+    const fit = await p.evaluate(() => { const h = document.querySelector('header'); return [document.querySelector('[role=tablist]').clientWidth, h.scrollWidth - h.clientWidth]; });
+    ok(fit[0] >= 80 && fit[1] <= 1, N('12 karty mají v liště místo'), fit);
+    await p.setViewportSize(size); await p.waitForTimeout(500);
+
     const act = async () => (await state(p)).cards.find((c) => c[2])[0];
     const a0 = await act();
     await p.keyboard.press('Alt+PageDown'); await p.waitForTimeout(1200);
