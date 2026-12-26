@@ -19,7 +19,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { threadByName, threadLabel } from "./defaults";
 import { rectRadiusError } from "./sketch";
 import { mergeThreadText, mergeThreadTokens } from "./thread-spec";
-import { allExt } from "./ext/registry";
+import { allExt, getExt } from "./ext/registry";
 import { parseDimension, parseDrawing, type DrawingCmd } from "./agent-drawing";
 import { asmStatusLines, parseAsmText, type AsmCmd } from "./agent-asm";
 import { parseMotionText } from "./agent-motion";
@@ -51,6 +51,7 @@ import type { DraftApiResult } from "./draft/agent";
 import type { DraftStatus } from "./draft/status";
 import { extrudeFromText, extrudeOptTokens, extrudeSummary } from "./agent-extr";
 import { parsePrimLine, primSummary } from "./agent-prim";
+import { parseSolidLine } from "./w27tvary/text";
 import { parseFeatureHelp, type HelpRequest } from "./agent-help";
 import { COMMON_FIELDS, fieldsOf } from "./feature-fields";
 import { gapSummary, parseGapLine } from "./agent-gaps";
@@ -1008,7 +1009,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       // primitiva (kvádr, válec, koule, kužel, trubka, pružina, závit): poloha odkazem, osa směrem, operace (agent-prim.ts);
       // osa / směr / rovina odkazem u rotace, pole, zrcadlení a sražení s úhlem (agent-gaps.ts) – null = běžný zápis níže
       const po = { parse: parseOpts, canon, isKey: (t: string) => FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) };
-      const prim = parsePrimLine(cmd, tokens, po, (t, given) => named(t, given ?? nm), no) ?? parseGapLine(cmd, tokens, po, (t) => named(t, nm), no);
+      const prim = parseSolidLine(tokenize(line)[0] ?? "", tokens, po, (x, given) => given ?? nm ?? `${tr(getExt(x)?.label ?? x)} ${(counts[x] = (counts[x] ?? 0) + 1)}`, no) ?? parsePrimLine(cmd, tokens, po, (t, given) => named(t, given ?? nm), no) ?? parseGapLine(cmd, tokens, po, (t) => named(t, nm), no);
       if (prim) {
         ops.push(prim);
         ownBody = true;
@@ -1889,6 +1890,10 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "koule D [v x y z | na …] [přidat|odebrat|průnik|nové]", en: "sphere", de: "kugel", desc: tr("koule průměr; poloha = střed koule") },
   { cmd: "kužel D1 D2 H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "cone", de: "kegel", desc: tr("kužel / komolý kužel: D1 = průměr podstavy v poloze, D2 = průměr ve výšce H po ose (0 = špička); „odebrat“ = kuželový otvor, zahloubení, sedlo hrotu (v ústí díry na výkrese ⌵ Ø × úhel)") },
   { cmd: "trubka D d H [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "tube", de: "rohr", desc: tr("trubka vnější / vnitřní průměr × délka; poloha = střed podstavy") },
+  { cmd: "nhranol N S H [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "prism", de: "prisma", desc: tr("hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)") },
+  { cmd: "jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "pyramid", de: "pyramide", desc: tr("jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)") },
+  { cmd: "klín X Y Z [nahoře T] [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "wedge", de: "keil", desc: tr("klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)") },
+  { cmd: "prstenec D d [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "torus", de: "torus", desc: tr("prstenec: D = vnější průměr, d = průměr průřezu; poloha = střed prstence") },
   { cmd: "pružina D stoupání P závity N|délka L drát d [v x y z | na …] [osa …] [obráceně] [přidat|odebrat|průnik|nové]", en: "spring", de: "feder", desc: tr("šroubovitá pružina: D = střední průměr (osa drátu), stoupání a počet závitů nebo volná délka, průměr drátu; poloha = začátek osy; EN spring D pitch P turns N wire d, DE feder D steigung P windungen N draht d") },
   { cmd: "kvádr|válec|koule|kužel|trubka|pružina|závit … [v x y z | na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na začátek|konec hrany E2 | na bod \"Bod 1\" | na mezi V1 V5 | na počátek] [osa X|Y|Z|-Z | osa 1 0 1 | osa hrana E3 | osa plocha F2 | osa \"Osa 1\" | osa body V1 V5] [obráceně]", en: "box, cylinder, sphere, cone, tube, spring, thread", de: "quader, zylinder, kugel, kegel, rohr, feder, gewinde", desc: tr("poloha a osa primitiv jako ve formuláři: poloha čísly nebo odkazem na vrchol / hranu / kružnici / plochu (F, E, V jako popisky pro výběr) / pomocný bod; osa X|Y|Z, vektor, podél hrany nebo osy kružnice, normála plochy nebo osa válcové plochy, pomocná osa, dva body; „směr“ = „osa“; EN at V3 / at mid edge E2 / at center circle E5 / axis edge E3, DE bei V3 / bei mitte kante E2 / achse kante E3; odkaz je asociativní (počítá se na tělese před prvkem)") },
   { cmd: "skica XY|XZ|YZ [odsazení N]: entita; entita… · skica počátek x y z normála nx ny nz [osax ux uy uz]: …", en: "sketch", de: "skizze", desc: tr("nová skica na základní nebo obecné rovině (osa X skici se bez zadání zvolí kolmo na normálu); entity i na dalších řádcích") },

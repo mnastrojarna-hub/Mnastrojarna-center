@@ -29,7 +29,7 @@ Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
-Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · těleso otočit o 90 · `strom na konec`
+Jinde: `nhranol 6 18 7,5` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · těleso otočit o 90 · `strom na konec`
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
@@ -268,6 +268,7 @@ předat pdf step
 | `kvádr X Y Z [střed] [v x y z] [osa …] [odebrat|průnik|nové]` | kvádr; roh v poloze, „střed“ = poloha je střed kvádru; `osa` natočí osu Z kvádru |
 | `válec D H [v x y z] [osa X|Y|Z|-Z|x y z|hrana E3|plocha F2|"Osa 1"] [odebrat|průnik|nové]` | válec průměr × výška; poloha = střed podstavy, roste ve směru osy |
 | `koule D [v x y z]` · `kužel D1 D2 H [v …] [osa …]` · `trubka D d H [v …] [osa …]` – vše i `[odebrat|průnik|nové]` | další primitiva (průměry; u kužele D2 = 0 → špička) |
+| `nhranol N S H [klíč|rohy|strana] [natočení A]` · `hranol 6 hran 18 7,5` · `jehlan N S H [nahoře T]` · `klín X Y Z [nahoře T]` · `prstenec D d` – i `[v …] [osa …] [odebrat|průnik|nové]` | tvary s N hranami (3–100; S = přes plochy, `rohy` = přes rohy, `strana` = délka strany), klín se šikmou plochou k +X, prstenec (vnější Ø, Ø průřezu). `hranol X Y Z` bez slova `hran` je kvádr |
 | `pružina D stoupání P závity N|délka L drát d [v …] [osa …]` | šroubovitá pružina (D = střední průměr) |
 | `… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5` · `… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]` | poloha a osa **odkazem** u všech primitiv i u `závit` – viz „Primitiva – poloha a osa odkazem“ |
 | `skica XY|XZ|YZ [odsazení N]: entita; entita…` | skica na základní rovině; entity i na dalších řádcích |
@@ -684,6 +685,14 @@ měřit plocha horní  # F… rovinná plocha · normála +Z …
 ### Primitiva – poloha a osa odkazem, pružina
 
 Kvádr, válec, koule, kužel, trubka, pružina i závit mají **stejné volby jako formulář**: polohu, osu, operaci a těleso.
+
+```
+nhranol 6 18 7,5 v 0 0 40            # šestihran klíč 18, výška 7,5 (hlava M12)
+nhranol 8 30 10 rohy                 # osmihran, 30 přes rohy
+jehlan 4 30 20 nahoře 10 v 60 0 0 nové   # komolý jehlan
+klín 40 20 15 nahoře 10 v 0 60 0 nové    # šikmá plocha padá k +X
+prstenec 40 5 v 60 60 0 nové         # vnější Ø 40, průřez Ø 5
+```
 
 - **Poloha** čísly `v x y z`, nebo **odkazem** (asociativně – počítá se na tělese před prvkem, čísla jako popisky pro výběr):
   `na V3` (vrchol), `na střed hrany E2`, `na střed kružnice E5` (střed kruhové hrany – ústí díry, čep), `na střed plochy F3`

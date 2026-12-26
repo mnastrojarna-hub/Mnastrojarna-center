@@ -29,6 +29,8 @@
  *
  * Čistý modul bez prohlížeče a bez jádra; stejný dokument a volby dají vždy stejný text.
  */
+import { isPrimExt } from "./w27tvary/solids";
+import { primAsNative, primScriptHead } from "./w27tvary/script";
 import { rollIndex } from "./rollback";
 import { denoise, denoiseDeep } from "./w25cli16/num-noise";
 import { FEATURE_LABEL, parseAgentText, type AgentOp } from "./agent";
@@ -981,6 +983,14 @@ function dedicated(p: PartCtx, f: Feature): string[] {
       if (f.ext.startsWith("gear.")) {
         if (f.body && !(isNewBodyMode(f) && hasSolid(p.feats) && f.body === nextBodyName(bodiesAt({ features: p.feats }).names))) return [];
         return gearScriptLines(f, c.lang, n);
+      }
+      // TV27-01: hranol / jehlan / klín / prstenec vlastním příkazem (w27tvary/text.ts)
+      if (isPrimExt(f.ext)) {
+        const head = primScriptHead(f.ext, f.data ?? {}, c.lang, n);
+        const g = primAsNative(f);
+        const ax = axisPart(p, g);
+        const at = placePart(p, g as unknown as Feature & { position: Vec3 });
+        return one(head === null || ax === null || at === null ? null : `${head}${at}${ax}${f.data?.axisFlip === true ? ` ${c.w("reverse")}` : ""}${primMode(p, g)}${bodyPart(p, g as unknown as Feature)}`);
       }
       // pružiny z tabulky: `pružina tlačná d 2 De 20 L0 50 n 8 …` (agent-springs.ts); ostatní rozšíření obecným `prvek`
       return one(springScriptLine(f, c.lang));

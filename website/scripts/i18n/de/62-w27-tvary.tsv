@@ -1,0 +1,80 @@
+# vlna 27 (TV27): tvary s N hranami, práce s tělesy
+— vlastní rozměr —	— eigene Größe —
+{0} (délka klínu nahoře)	{0} (Keillänge oben)
+{0} (délka klínu)	{0} (Keillänge)
+{0} (přes plochy, {1} hran)	{0} (Schlüsselweite, {1} Kanten)
+{0} (přes rohy, {1} hran)	{0} (Eckmaß, {1} Kanten)
+{0} (strana, {1} hran)	{0} (Seite, {1} Kanten)
+{0} (šířka klínu)	{0} (Keilbreite)
+{0} (výška hranolu)	{0} (Prismenhöhe)
+{0} (výška jehlanu)	{0} (Pyramidenhöhe)
+{0} (výška klínu)	{0} (Keilhöhe)
+{0} řídí proměnná – změňte ji ve formuláři.	{0} wird von einer Variablen gesteuert – im Formular ändern.
+{0}: čekám {1} čísla, zadáno {2} – {3}	{0}: {1} Zahlen erwartet, {2} angegeben – {3}
+{0}: délka strany musí být větší než 0.	{0}: Die Seitenlänge muss größer als 0 sein.
+{0}: klíč {1}, výška {2}	{0}: Schlüsselweite {1}, Höhe {2}
+{0}: počet hran je {1} – zadejte {2} až {3} (víc hran už vypadá jako válec: použijte Válec nebo Kužel).	{0}: Kantenzahl ist {1} – {2} bis {3} eingeben (mehr Kanten sehen wie ein Zylinder aus: Zylinder oder Kegel verwenden).
+{0}: počet hran musí být celé číslo ({1}–{2}).	{0}: Die Kantenzahl muss eine ganze Zahl sein ({1}–{2}).
+{0}: rozměr přes plochy (otvor klíče) musí být větší než 0.	{0}: Die Schlüsselweite muss größer als 0 sein.
+{0}: rozměr přes rohy musí být větší než 0.	{0}: Das Eckmaß muss größer als 0 sein.
+{0}: táhněte, nebo klepněte a napište číslo	{0}: ziehen oder antippen und Zahl eingeben
+{0}: výška musí být větší než 0.	{0}: Die Höhe muss größer als 0 sein.
+{0}: za „{1}“ patří číslo – {2}	{0}: Nach „{1}“ gehört eine Zahl – {2}
+0 = ostrá hrana	0 = scharfe Kante
+0 = špička	0 = Spitze
+celé číslo 3 až 100	ganze Zahl 3 bis 100
+Délka dole	Länge unten
+Délka nahoře	Länge oben
+Délka nahoře (0 = ostrá hrana)	Länge oben (0 = scharfe Kante)
+Délka strany	Seitenlänge
+Délka X	Länge X
+Hlava šroubu podle normy (ISO 4014)	Schraubenkopf nach Norm (ISO 4014)
+hranol	Prisma
+Hranol	Prisma
+Hranol (N hran)	Prisma (N Kanten)
+hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)	Prisma mit N Kanten (3–100): S = Schlüsselweite („ecken“ = Eckmaß, „seite“ = Seitenlänge), H = Höhe – Schraubenkopf M12: prisma 6 18 7,5
+jehlan	Pyramide
+Jehlan	Pyramide
+Jehlan (N hran)	Pyramide (N Kanten)
+jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A]	pyramide N S H [oben T] [sw|ecken|seite] [drehung A]
+jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)	Pyramide mit N Kanten; „oben T“ = Pyramidenstumpf mit oberem Maß T (0 = Spitze)
+jehlan se 3 až 100 hranami; s horním rozměrem větším než 0 je komolý	Pyramide mit 3 bis 100 Kanten; mit oberem Maß größer als 0 ein Stumpf
+Jehlan: horní a dolní rozměr jsou stejné – to je hranol, použijte Hranol, nebo horní rozměr změňte.	Pyramide: oberes und unteres Maß sind gleich – das ist ein Prisma; Prisma verwenden oder oberes Maß ändern.
+Jehlan: horní rozměr nesmí být záporný (0 = špička).	Pyramide: Das obere Maß darf nicht negativ sein (0 = Spitze).
+klín	Keil
+Klín	Keil
+klín X Y Z [nahoře T]	keil X Y Z [oben T]
+klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)	Keil: Länge × Breite × Höhe, die Schräge fällt nach +X; „oben T“ = Länge der oberen Fläche (0 = scharfe Kante)
+Klín: délka nahoře nesmí být záporná (0 = ostrá hrana).	Keil: Die Länge oben darf nicht negativ sein (0 = scharfe Kante).
+Klín: délka nahoře se rovná délce dole – to je kvádr, použijte Kvádr, nebo délku nahoře změňte.	Keil: Die Länge oben ist gleich der Länge unten – das ist ein Quader; Quader verwenden oder Länge oben ändern.
+Klín: délka, šířka a výška musí být větší než 0.	Keil: Länge, Breite und Höhe müssen größer als 0 sein.
+kruhový prstenec (O-kroužek, oko) – vnější průměr a průměr průřezu	Kreisring (O-Ring, Öse) – Außendurchmesser und Querschnittdurchmesser
+kvádr se šikmou plochou; délka nahoře 0 = ostrá hrana	Quader mit schräger Fläche; Länge oben 0 = scharfe Kante
+lichý počet hran: přes plochy = dvojnásobek vzdálenosti boku od osy	ungerade Kantenzahl: Schlüsselweite = doppelter Abstand der Seitenfläche von der Achse
+nhranol N S H [klíč|rohy|strana] [natočení A]	prisma N S H [sw|ecken|seite] [drehung A]
+Ø{0} (průřez prstence)	Ø{0} (Ringquerschnitt)
+Ø{0} (vnější průměr prstence)	Ø{0} (Ring-Außendurchmesser)
+Počet hran	Kantenzahl
+Poloha X Y Z	Position X Y Z
+prstenec	Torus
+Prstenec	Torus
+prstenec D d	torus D d
+prstenec: D = vnější průměr, d = průměr průřezu; poloha = střed prstence	Torus: D = Außendurchmesser, d = Querschnittdurchmesser; Position = Ringmitte
+Prstenec: vnější průměr {0} je na průřez {1} malý – musí být větší než dvojnásobek průřezu, jinak zmizí díra uprostřed.	Torus: Der Außendurchmesser {0} ist für den Querschnitt {1} zu klein – er muss größer als der doppelte Querschnitt sein, sonst verschwindet das Loch in der Mitte.
+Prstenec: vnější průměr a průměr průřezu musí být větší než 0.	Torus: Außendurchmesser und Querschnittdurchmesser müssen größer als 0 sein.
+Průměr dole	Durchmesser unten
+Průměr nahoře	Durchmesser oben
+Průměr průřezu	Querschnittdurchmesser
+Přes plochy (klíč)	Schlüsselweite
+přes plochy {0} · přes rohy {1} · strana {2} mm	Schlüsselweite {0} · Eckmaß {1} · Seite {2} mm
+Přes rohy	Eckmaß
+Roh dole	Ecke unten
+Rozměr dole	Maß unten
+Rozměr nahoře	Maß oben
+Rozměr nahoře (0 = špička)	Maß oben (0 = Spitze)
+Rozměr se měří	Das Maß gilt für
+Rozměry můžete táhnout i šipkami přímo v modelu; klepnutím na číslo u šipky ho napíšete přesně.	Die Maße lassen sich auch mit den Pfeilen im Modell ziehen; Zahl am Pfeil antippen, um sie genau einzugeben.
+Střed dole	Mitte unten
+šestihran hlavy šroubu, čtyřhran, trojúhelník… 3 až 100 hran, rozměr přes plochy (klíč), přes rohy nebo délkou strany	Sechskant eines Schraubenkopfs, Vierkant, Dreieck… 3 bis 100 Kanten, Maß als Schlüsselweite, Eckmaß oder Seitenlänge
+Šířka Y	Breite Y
+Vnitřní průměr	Innendurchmesser

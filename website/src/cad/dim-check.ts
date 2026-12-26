@@ -4,6 +4,7 @@
  * (automatické i uživatelské). Automatické kótování je jen pomocný základ – tato kontrola ukáže, co chybí.
  * Čisté funkce (testovatelné v Node).
  */
+import { primDims } from "./w27tvary/dims";
 import { tr } from "./i18n";
 import { threadByName, threadLabel } from "./defaults";
 import { threadOfFeature } from "./thread-spec";
@@ -230,6 +231,8 @@ export function expectedDims(doc: CadDoc, bbox: [Vec3, Vec3] | null, opts: { aux
         break;
       }
       case "ext": {
+        // TV27-01: hranol / jehlan / klín / prstenec – rozměry přímo ze zadání (OK klíče u šestihranu)
+        for (const e of primDims(f.ext, f.data ?? {})) push(out, e.kind, e.value, e.label, src);
         // tažení po šroubovici s profilem závitu: závit M(velký Ø)×stoupání
         const d = f.data ?? {};
         // katalogové označení (thread=M18×1,5) má přednost: poloměr / hloubku / stoupání doplní až stavba (22d)

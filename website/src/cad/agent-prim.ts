@@ -272,6 +272,9 @@ function scan(type: PrimType, tk: string[], isKey: (t: string) => boolean): Scan
   return out;
 }
 
+/** poloha odkazem a osa / směr z řádku tvaru rozšíření (hranol, jehlan, klín, prstenec – w27tvary/text.ts) */
+export const scanPlace = (tk: string[], isKey: (t: string) => boolean): { rest: string[]; posRef?: Ref; dir?: Direction } => scan("cylinder", tk, isKey);
+
 const FLAGS_OK: Record<PrimType, string[]> = {
   box: ["center", "reverse", "cut", "add", "intersect", "newbody"],
   cylinder: ["reverse", "cut", "add", "intersect", "newbody"],

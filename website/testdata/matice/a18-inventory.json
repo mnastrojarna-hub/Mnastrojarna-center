@@ -51,6 +51,34 @@
    ],
    "rows": 2
   },
+  "nhranol": {
+   "cat": "model",
+   "scenarios": [
+    "nhranol"
+   ],
+   "rows": 1
+  },
+  "jehlan": {
+   "cat": "model",
+   "scenarios": [
+    "jehlan"
+   ],
+   "rows": 1
+  },
+  "klín": {
+   "cat": "model",
+   "scenarios": [
+    "klin"
+   ],
+   "rows": 1
+  },
+  "prstenec": {
+   "cat": "model",
+   "scenarios": [
+    "prstenec"
+   ],
+   "rows": 1
+  },
   "pružina": {
    "cat": "model-speciální",
    "scenarios": [
@@ -3964,6 +3992,38 @@
    "where": "Tvorba › Konstrukční prvky",
    "cmd": "díra 9 skrz polárně Ø216 0 polárně Ø216 180",
    "gap": "vlna 26 (AU26-06): dialog Díry na kružnici – e2e cad-w26-menu (PC i telefon), src/cad/w26menu/panel-cmd.kernel.test.ts"
+  },
+  "prim.prism": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "nhranol 6 18 7,5 v 0 0 40",
+   "scenarios": [
+    "nhranol"
+   ]
+  },
+  "prim.pyramid": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "jehlan 4 30 20 nahoře 10",
+   "scenarios": [
+    "jehlan"
+   ]
+  },
+  "prim.wedge": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "klín 40 20 15 nahoře 10",
+   "scenarios": [
+    "klin"
+   ]
+  },
+  "prim.torus": {
+   "cat": "model",
+   "where": "Tvorba › Primitiva",
+   "cmd": "prstenec 40 5",
+   "scenarios": [
+    "prstenec"
+   ]
   },
   "kbd:view.iso": {
    "cat": "zobrazení",

@@ -153,6 +153,10 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     'koule': async () => { await ribbon('sphere'); await typeNum('Průměr', '20'); await typeExact('Střed', ['0', '0', '10']); await confirm(); },
     'kuzel': async () => { await ribbon('cone'); await typeNum('Ø dole', '30'); await typeNum('Ø nahoře', '10'); await typeNum('Výška', '20'); await typeExact('Poloha podstavy', ['0', '0', '0']); await confirm(); },
     'trubka': async () => { await ribbon('tube'); await typeNum('Ø vnější', '30'); await typeNum('Ø vnitřní', '20'); await typeNum('Délka', '40'); await typeExact('Poloha podstavy', ['0', '0', '0']); await confirm(); },
+    'nhranol': async () => { await ribbon('prim.prism'); await typeNum('Počet hran', '6'); await typeNum('Přes plochy (klíč)', '18'); await typeNum('Výška', '7,5'); await confirm(); },
+    'jehlan': async () => { await ribbon('prim.pyramid'); await typeNum('Počet hran', '4'); await typeNum('Rozměr dole', '30'); await typeNum('Rozměr nahoře (0 = špička)', '10'); await typeNum('Výška', '20'); await confirm(); },
+    'klin': async () => { await ribbon('prim.wedge'); await typeNum('Délka dole', '40'); await typeNum('Délka nahoře (0 = ostrá hrana)', '10'); await typeNum('Šířka', '20'); await typeNum('Výška', '15'); await confirm(); },
+    'prstenec': async () => { await ribbon('prim.torus'); await typeNum('Vnější průměr', '40'); await typeNum('Průměr průřezu', '5'); await confirm(); },
     'skica-vysunout': async () => {
       await ribbon('sketch');
       await p.getByRole('button', { name: /Rovina XY/ }).first().click({ timeout: 4000 }).catch(() => {});

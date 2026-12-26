@@ -220,6 +220,7 @@ předat pdf step
 | \`kvádr X Y Z [střed] [v x y z] [osa …] [odebrat|průnik|nové]\` | kvádr; roh v poloze, „střed“ = poloha je střed kvádru; \`osa\` natočí osu Z kvádru |
 | \`válec D H [v x y z] [osa X|Y|Z|-Z|x y z|hrana E3|plocha F2|"Osa 1"] [odebrat|průnik|nové]\` | válec průměr × výška; poloha = střed podstavy, roste ve směru osy |
 | \`koule D [v x y z]\` · \`kužel D1 D2 H [v …] [osa …]\` · \`trubka D d H [v …] [osa …]\` – vše i \`[odebrat|průnik|nové]\` | další primitiva (průměry; u kužele D2 = 0 → špička) |
+| \`nhranol N S H [klíč|rohy|strana] [natočení A]\` · \`hranol 6 hran 18 7,5\` · \`jehlan N S H [nahoře T]\` · \`klín X Y Z [nahoře T]\` · \`prstenec D d\` – i \`[v …] [osa …] [odebrat|průnik|nové]\` | tvary s N hranami (3–100; S = přes plochy, \`rohy\` = přes rohy, \`strana\` = délka strany), klín se šikmou plochou k +X, prstenec (vnější Ø, Ø průřezu). \`hranol X Y Z\` bez slova \`hran\` je kvádr |
 | \`pružina D stoupání P závity N|délka L drát d [v …] [osa …]\` | šroubovitá pružina (D = střední průměr) |
 | \`… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5\` · \`… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]\` | poloha a osa **odkazem** u všech primitiv i u \`závit\` – viz „Primitiva – poloha a osa odkazem“ |
 | \`skica XY|XZ|YZ [odsazení N]: entita; entita…\` | skica na základní rovině; entity i na dalších řádcích |
@@ -636,6 +637,14 @@ měřit plocha horní  # F… rovinná plocha · normála +Z …
 ### Primitiva – poloha a osa odkazem, pružina
 
 Kvádr, válec, koule, kužel, trubka, pružina i závit mají **stejné volby jako formulář**: polohu, osu, operaci a těleso.
+
+\`\`\`
+nhranol 6 18 7,5 v 0 0 40            # šestihran klíč 18, výška 7,5 (hlava M12)
+nhranol 8 30 10 rohy                 # osmihran, 30 přes rohy
+jehlan 4 30 20 nahoře 10 v 60 0 0 nové   # komolý jehlan
+klín 40 20 15 nahoře 10 v 0 60 0 nové    # šikmá plocha padá k +X
+prstenec 40 5 v 60 60 0 nové         # vnější Ø 40, průřez Ø 5
+\`\`\`
 
 - **Poloha** čísly \`v x y z\`, nebo **odkazem** (asociativně – počítá se na tělese před prvkem, čísla jako popisky pro výběr):
   \`na V3\` (vrchol), \`na střed hrany E2\`, \`na střed kružnice E5\` (střed kruhové hrany – ústí díry, čep), \`na střed plochy F3\`

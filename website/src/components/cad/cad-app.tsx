@@ -120,6 +120,7 @@ import { SurfAnalysisPanel } from "./ext/surface-a-ui";
 import { setPerfHost } from "./w26vykon-sample";
 import { SettingsDialog, SHORTCUT_LABELS } from "./settings-dialog";
 import { AgentConsole } from "./agent-console";
+import { TvaryHost, useTvaryGhosts } from "./w27tvary"; // vlna 27 (TV27): tvary s N hranami, práce s tělesy, táhla v modelu
 import { JobMenuHost, jobFileMenu, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
 import { ShareCodeDialog } from "./share-code-dialog";
 import { ShareDialog } from "./share-dialog";
@@ -2451,6 +2452,10 @@ export function CadApp() {
     }
     return bb ? boxRangeText(mirrorPreviewBox(bb, c.placement, plane, offset, mode)) : null;
   };
+  const tvaryGhosts = useTvaryGhosts();
+  const vpPane = useRef<HTMLElement>(null);
+  const getVp = useCallback(() => vp.current, []);
+  const getPane = useCallback(() => vpPane.current, []);
   const mirrorGhosts = useMemo((): Ghost[] | null => {
     const q = mirrorGhostOn;
     const c = q && asmSel ? doc.components?.find((x) => x.id === asmSel) : undefined;
@@ -5073,6 +5078,7 @@ export function CadApp() {
 
           {/* Pracovní plocha */}
           <main
+            ref={vpPane}
             className="relative min-w-0 flex-1 overflow-hidden"
             data-doc-key={docKeyNow}
             data-motor-highlight={isAsm && motorHl ? motorHl.comps.length : undefined}
@@ -5134,7 +5140,7 @@ export function CadApp() {
                   bodyColor={doc.color}
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
-                  ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : null)}
+                  ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : tvaryGhosts)}
                   onGhostPick={cmpShown?.ghostPick}
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
@@ -5168,6 +5174,7 @@ export function CadApp() {
               </>
             )}
 
+            {!isAsm && !glError && <TvaryHost doc={doc} active={active} result={result} busy={!!sketch || !!refPick || !!measure || !!planePick || !!gizmoOn} vp={getVp} box={getPane} update={(id, p) => updateFeature(id, p)} />}
             {/* Měření */}
             {measure && (
               <FloatPanel

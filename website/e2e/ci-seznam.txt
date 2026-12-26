@@ -52,3 +52,5 @@ cad-w26-klik-dily ONLY=pc-plochy
 cad-w26-klik-dily ONLY=tel-plochy
 cad-w26-klik-dily ONLY=plech|svarence
 cad-w26-klik-vystup
+cad-w27-tvary ONLY=pc
+cad-w27-tvary ONLY=tel

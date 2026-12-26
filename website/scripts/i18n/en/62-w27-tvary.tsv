@@ -1,0 +1,80 @@
+# vlna 27 (TV27): tvary s N hranami, práce s tělesy
+— vlastní rozměr —	— custom size —
+{0} (délka klínu nahoře)	{0} (wedge length at the top)
+{0} (délka klínu)	{0} (wedge length)
+{0} (přes plochy, {1} hran)	{0} (across flats, {1} sides)
+{0} (přes rohy, {1} hran)	{0} (across corners, {1} sides)
+{0} (strana, {1} hran)	{0} (side, {1} sides)
+{0} (šířka klínu)	{0} (wedge width)
+{0} (výška hranolu)	{0} (prism height)
+{0} (výška jehlanu)	{0} (pyramid height)
+{0} (výška klínu)	{0} (wedge height)
+{0} řídí proměnná – změňte ji ve formuláři.	{0} is driven by a variable – change it in the form.
+{0}: čekám {1} čísla, zadáno {2} – {3}	{0}: {1} numbers expected, {2} given – {3}
+{0}: délka strany musí být větší než 0.	{0}: the side length must be greater than 0.
+{0}: klíč {1}, výška {2}	{0}: across flats {1}, height {2}
+{0}: počet hran je {1} – zadejte {2} až {3} (víc hran už vypadá jako válec: použijte Válec nebo Kužel).	{0}: the number of sides is {1} – enter {2} to {3} (more sides look like a cylinder: use Cylinder or Cone).
+{0}: počet hran musí být celé číslo ({1}–{2}).	{0}: the number of sides must be a whole number ({1}–{2}).
+{0}: rozměr přes plochy (otvor klíče) musí být větší než 0.	{0}: the size across flats must be greater than 0.
+{0}: rozměr přes rohy musí být větší než 0.	{0}: the size across corners must be greater than 0.
+{0}: táhněte, nebo klepněte a napište číslo	{0}: drag, or tap and type a number
+{0}: výška musí být větší než 0.	{0}: the height must be greater than 0.
+{0}: za „{1}“ patří číslo – {2}	{0}: a number is expected after “{1}” – {2}
+0 = ostrá hrana	0 = sharp edge
+0 = špička	0 = point
+celé číslo 3 až 100	whole number 3 to 100
+Délka dole	Length at the bottom
+Délka nahoře	Length at the top
+Délka nahoře (0 = ostrá hrana)	Length at the top (0 = sharp edge)
+Délka strany	Side length
+Délka X	Length X
+Hlava šroubu podle normy (ISO 4014)	Bolt head per standard (ISO 4014)
+hranol	prism
+Hranol	Prism
+Hranol (N hran)	Prism (N sides)
+hranol s N hranami (3–100): S = rozměr přes plochy (otvor klíče; „rohy“ = přes rohy, „strana“ = délka strany), H = výška – hlava šroubu M12: nhranol 6 18 7,5; totéž „hranol 6 hran 18 7,5“ („hranol X Y Z“ bez slova „hran“ = kvádr)	prism with N sides (3–100): S = size across flats (“corners” = across corners, “side” = side length), H = height – M12 bolt head: prism 6 18 7.5
+jehlan	pyramid
+Jehlan	Pyramid
+Jehlan (N hran)	Pyramid (N sides)
+jehlan N S H [nahoře T] [klíč|rohy|strana] [natočení A]	pyramid N S H [top T] [flats|corners|side] [angle A]
+jehlan s N hranami; „nahoře T“ = komolý jehlan s horním rozměrem T (0 = špička)	pyramid with N sides; “top T” = truncated pyramid with top size T (0 = point)
+jehlan se 3 až 100 hranami; s horním rozměrem větším než 0 je komolý	pyramid with 3 to 100 sides; truncated when the top size is greater than 0
+Jehlan: horní a dolní rozměr jsou stejné – to je hranol, použijte Hranol, nebo horní rozměr změňte.	Pyramid: the top and bottom sizes are equal – that is a prism; use Prism or change the top size.
+Jehlan: horní rozměr nesmí být záporný (0 = špička).	Pyramid: the top size must not be negative (0 = point).
+klín	wedge
+Klín	Wedge
+klín X Y Z [nahoře T]	wedge X Y Z [top T]
+klín: délka × šířka × výška, šikmá plocha padá k +X; „nahoře T“ = délka horní plochy (0 = ostrá hrana)	wedge: length × width × height, the slope falls towards +X; “top T” = length of the top face (0 = sharp edge)
+Klín: délka nahoře nesmí být záporná (0 = ostrá hrana).	Wedge: the length at the top must not be negative (0 = sharp edge).
+Klín: délka nahoře se rovná délce dole – to je kvádr, použijte Kvádr, nebo délku nahoře změňte.	Wedge: the top length equals the bottom length – that is a box; use Box or change the top length.
+Klín: délka, šířka a výška musí být větší než 0.	Wedge: length, width and height must be greater than 0.
+kruhový prstenec (O-kroužek, oko) – vnější průměr a průměr průřezu	circular ring (O-ring, eye) – outer diameter and section diameter
+kvádr se šikmou plochou; délka nahoře 0 = ostrá hrana	box with a sloping face; length at the top 0 = sharp edge
+lichý počet hran: přes plochy = dvojnásobek vzdálenosti boku od osy	odd number of sides: across flats = twice the distance of a side face from the axis
+nhranol N S H [klíč|rohy|strana] [natočení A]	prism N S H [flats|corners|side] [angle A]
+Ø{0} (průřez prstence)	Ø{0} (ring section)
+Ø{0} (vnější průměr prstence)	Ø{0} (ring outer diameter)
+Počet hran	Number of sides
+Poloha X Y Z	Position X Y Z
+prstenec	torus
+Prstenec	Torus
+prstenec D d	torus D d
+prstenec: D = vnější průměr, d = průměr průřezu; poloha = střed prstence	torus: D = outer diameter, d = section diameter; position = ring centre
+Prstenec: vnější průměr {0} je na průřez {1} malý – musí být větší než dvojnásobek průřezu, jinak zmizí díra uprostřed.	Torus: the outer diameter {0} is too small for the section {1} – it must be greater than twice the section, otherwise the hole in the middle disappears.
+Prstenec: vnější průměr a průměr průřezu musí být větší než 0.	Torus: the outer diameter and the section diameter must be greater than 0.
+Průměr dole	Diameter at the bottom
+Průměr nahoře	Diameter at the top
+Průměr průřezu	Section diameter
+Přes plochy (klíč)	Across flats
+přes plochy {0} · přes rohy {1} · strana {2} mm	across flats {0} · across corners {1} · side {2} mm
+Přes rohy	Across corners
+Roh dole	Bottom corner
+Rozměr dole	Size at the bottom
+Rozměr nahoře	Size at the top
+Rozměr nahoře (0 = špička)	Size at the top (0 = point)
+Rozměr se měří	The size is measured
+Rozměry můžete táhnout i šipkami přímo v modelu; klepnutím na číslo u šipky ho napíšete přesně.	You can also drag the sizes by the arrows in the model; tap the number at an arrow to type it exactly.
+Střed dole	Bottom centre
+šestihran hlavy šroubu, čtyřhran, trojúhelník… 3 až 100 hran, rozměr přes plochy (klíč), přes rohy nebo délkou strany	hexagon of a bolt head, square, triangle… 3 to 100 sides, size across flats, across corners or by the side length
+Šířka Y	Width Y
+Vnitřní průměr	Inner diameter

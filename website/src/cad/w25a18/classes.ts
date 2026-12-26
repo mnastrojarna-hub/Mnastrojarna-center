@@ -60,7 +60,7 @@ export const CAT_TESTS: Record<Cat, string[]> = {
 /** první slovo hlavy textového příkazu → kategorie */
 export const FIRST_WORD: Record<string, Cat> = {
   // modelování (hlavy musí mít scénář nebo MODEL_GAPS)
-  kvádr: "model", válec: "model", koule: "model", kužel: "model", trubka: "model", závit: "model",
+  kvádr: "model", válec: "model", koule: "model", kužel: "model", trubka: "model", nhranol: "model", jehlan: "model", klín: "model", prstenec: "model", závit: "model",
   vysunout: "model", vysuň: "model", rotovat: "model", rotuj: "model", díra: "model", prvek: "model",
   zaoblit: "model", zaobli: "model", úkos: "model", srazit: "model", sraz: "model", skořepina: "model",
   pole: "model", zrcadlit: "model", zrcadli: "model", otočit: "model", posunout: "model", šablonovat: "model",
@@ -140,6 +140,10 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   tube: ["trubka"],
   cone: ["kuzel"],
   sphere: ["koule"],
+  "prim.prism": ["nhranol"],
+  "prim.pyramid": ["jehlan"],
+  "prim.wedge": ["klin"],
+  "prim.torus": ["prstenec"],
   hole: ["dira", "dira-zavit"],
   holeCircle: "vlna 26 (AU26-06): dialog Díry na kružnici – e2e cad-w26-menu (PC i telefon), src/cad/w26menu/panel-cmd.kernel.test.ts",
   thread: ["zavit"],

@@ -20,6 +20,7 @@ export const PENDING_PACKAGES: TipPackage[] = [];
 
 /** Rozsah balíků (pro přehled). */
 export const PACKAGE_SCOPE: Record<TipPackage, string> = {
+  tvary: "tvary s N hranami a práce s hotovými tělesy (vlna 27, components/cad/w27tvary)",
   job: "zakázka, předání, kontroly, seznamy děr, zdroje kót, předloha a díry na kružnici (vlna 26, components/cad/w26menu)",
   create: "karta Tvorba – vestavěné příkazy, nabídka Skica (roviny), nabídka Barva plochy",
   edit: "karty Nástroje, Zobrazení, Data a jejich nabídky (filtr, barva, pozadí, myš, export, sestava, ukázky), rychlá lišta u výběru (quick/…), karta Sestava – skupiny Vložit, Normálie, Přesun, Formy a jejich nabídky",
@@ -28,6 +29,12 @@ export const PACKAGE_SCOPE: Record<TipPackage, string> = {
 };
 
 export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
+  tvary: [
+    ["prim.prism", "Hranol", "Tvorba › Primitiva"],
+    ["prim.pyramid", "Jehlan", "Tvorba › Primitiva"],
+    ["prim.wedge", "Klín", "Tvorba › Primitiva"],
+    ["prim.torus", "Prstenec", "Tvorba › Primitiva"],
+  ],
   job: [
     ["job.job", "Zakázka", "Data › Zakázka, Soubor › Zakázka a zadání…"],
     ["job.handover", "Předání", "Data › Zakázka, Soubor › Předání výsledku…"],

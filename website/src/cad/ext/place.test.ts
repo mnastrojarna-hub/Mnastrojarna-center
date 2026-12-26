@@ -46,7 +46,7 @@ describe("rovina a bod prvků rozšíření zadané odkazem", () => {
     // kola a ozubení (vlna 19): všech 14 skrytých prvků gear.* má polohu odkazem `positionRef`
     // vlna 24 kolo 2: Znovu použít nástroj (fromRef/toRef) a řady bodových / děrových svarů (fromRef/toRef) kliknutím
     // vlna 24 kolo 3 (QA3-U37): tvářecí nástroje plechu od referenčního bodu s odsazením (atRef)
-    expect(withPoint.filter((e) => !e.startsWith("gear."))).toEqual(["adv.combineTool", "adv.scaleAbout", "sheet.bridge", "sheet.cardguide", "sheet.collar", "sheet.dimple", "sheet.lance", "sheet.louvre", "sheet.relief", "spring.compression", "spring.disc", "spring.extension", "spring.torsion", "surf.helix", "surf.helixSweep", "weld.plug", "weld.spot"]);
+    expect(withPoint.filter((e) => !e.startsWith("gear."))).toEqual(["adv.combineTool", "adv.scaleAbout", "prim.prism", "prim.pyramid", "prim.torus", "prim.wedge", "sheet.bridge", "sheet.cardguide", "sheet.collar", "sheet.dimple", "sheet.lance", "sheet.louvre", "sheet.relief", "spring.compression", "spring.disc", "spring.extension", "spring.torsion", "surf.helix", "surf.helixSweep", "weld.plug", "weld.spot"]);
     expect(withPoint.filter((e) => e.startsWith("gear."))).toHaveLength(14);
   });
 });
@@ -180,7 +180,7 @@ describe("směr a osa prvků rozšíření zadané odkazem nebo čísly", () => 
 
   it("parametry „direction“ a „axis“ jsou v registru u prvků, které dřív uměly jen X / Y / Z; text `prvek` je převede", () => {
     const withDir = allExt().filter((d) => d.params?.some((p) => p.kind === "direction")).map((d) => d.ext).sort();
-    expect(withDir.filter((e) => !e.startsWith("gear."))).toEqual(["sheet.relief", "spring.compression", "spring.disc", "spring.extension", "spring.torsion", "surf.extrude", "surf.helix", "surf.helixSweep"]);
+    expect(withDir.filter((e) => !e.startsWith("gear."))).toEqual(["prim.prism", "prim.pyramid", "prim.torus", "prim.wedge", "sheet.relief", "spring.compression", "spring.disc", "spring.extension", "spring.torsion", "surf.extrude", "surf.helix", "surf.helixSweep"]);
     expect(withDir.filter((e) => e.startsWith("gear."))).toHaveLength(14); // osa kola `axis`
     const withAxis = allExt().filter((d) => d.params?.some((p) => p.kind === "axis")).map((d) => d.ext).sort();
     expect(withAxis).toEqual(["surf.revolve"]);

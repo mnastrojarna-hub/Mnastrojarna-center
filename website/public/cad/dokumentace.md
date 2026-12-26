@@ -439,6 +439,14 @@ Vystouplý nebo gravírovaný text (písmo Roboto) na libovolné rovině (12 def
 
 Kvádr, Válec, Trubka, Kužel, Koule – poloha čísly nebo odkazem (vrchol, střed kružnice, střed plochy, odvozený bod…), osa X/Y/Z nebo libovolným směrem (vektor, hrana, osa válcové plochy, dva body) a Operace Přidat / Odebrat / Průnik / Nové těleso. Kužel s operací Odebrat tak udělá kuželové sedlo, válec podél vektoru šikmý průchod; kužel s horním průměrem 0 má špičku. Textem např. kužel 20 0 25 v 0 0 70 osa 0 0,5 -0,866 odebrat (kapitola 22).
 
+Tvary s N hranami. Šipka u tlačítka Primitiva nabídne i Hranol, Jehlan, Klín a Prstenec. Hranol a jehlan mají 3 až 100 hran; rozměr se měří přes plochy (otvor klíče), přes rohy, nebo jako délka strany. Výchozí je šestihran a seznam Hlava šroubu podle normy doplní klíč i výšku (M12 → 18 × 7,5). Jehlan s horním rozměrem větším než 0 je komolý, klín s délkou nahoře 0 má ostrou hranu. Boky jsou přesné roviny, ne mnohostěn místo válce. Poloha, osa a Operace fungují stejně jako u kvádru.
+
+Rozměry tažením. Dokud je otevřený formulář primitiva, má tvar v modelu šipky: tažením se mění šířka, výška nebo průměr, klepnutím na číslo u šipky ho napíšete přesně. Rozměr řízený proměnnou se táhnout nedá, program to řekne.
+
+1. Šroub se šestihrannou hlavou: Tvorba › Primitiva › Válec, průměr 12, výška 40, OK.
+2. Šipka u Primitiva › Hranol; v seznamu Hlava šroubu zvolte M12.
+3. V poloze zadejte Z 40 (nebo klikněte na střed horní plochy válce), Operace Přidat, OK.
+
 ### Díra (H) – průvodce
 
 ![Formulář díry s typem, řadou ISO 273, ukončením K dalšímu a polohami děr](https://www.mnastrojarna.cz/cad/docs/dira.webp)
@@ -1270,7 +1278,7 @@ Nápověda → Textové příkazy, zkratka Ctrl+Shift+K, nebo paleta Ctrl+K → 
 | Příkaz | Význam |
 | --- | --- |
 | nový díl [název] · nová sestava | nový dokument v nové záložce |
-| kvádr X Y Z [střed] [v x y z \| na …] [osa …] · válec D H · koule D · kužel D1 D2 H · trubka D d H · pružina D stoupání P závity N drát d – vše [přidat\|odebrat\|průnik\|nové] | primitiva (průměry) s polohou čísly nebo odkazem (na střed kružnice E5, na V3), osou (osa -Z, osa 1 0 1, osa hrana E3) a booleovským režimem; kužel s D2 = 0 má špičku |
+| kvádr X Y Z [střed] [v x y z \| na …] [osa …] · válec D H · koule D · kužel D1 D2 H · trubka D d H · nhranol N S H [klíč\|rohy\|strana] · jehlan N S H [nahoře T] · klín X Y Z [nahoře T] · prstenec D d · pružina D stoupání P závity N drát d – vše [přidat\|odebrat\|průnik\|nové] | primitiva (průměry) s polohou čísly nebo odkazem (na střed kružnice E5, na V3), osou (osa -Z, osa 1 0 1, osa hrana E3) a booleovským režimem; kužel s D2 = 0 má špičku |
 | skica XY\|XZ\|YZ [odsazení N]: kružnice 165; obdélník 60 40 … | skica s entitami (obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, bod, elipsa; „pomocná“ = konstrukční) |
 | vysunout H\|výška H [směr …] [sklon a [k +X]] [symetricky] [skrz\|k tělesu\|k dalšímu\|k ploše F3\|k vrcholu V3] [odebrat] [obráceně] [úkos a [dovnitř\|ven] [břit N]] · rotovat [úhel] [osa X\|Y\|Z] | tvarové prvky z poslední skici; vysunutí i šikmo a s úkosem dovnitř / ven a břitem (viz níže) |
 | díra D [hloubka H [dno ploché \| hrot 118]\|skrz\|k tělesu] v x y [z] [zahloubení D2 H2] [kuželové D2] [závit M8 [jádro \| vrták N]] | bez z = na horní plochu tělesa; u závitu se vrtá tabulkový vrták, jádro = D1 podle ISO 965-1, zadaný průměr má přednost; dno ploché = slepá díra bez kužele |
