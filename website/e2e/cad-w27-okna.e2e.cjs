@@ -310,6 +310,7 @@ async function cube(p, dir) {
       await p.screenshot({ path: `${S}tel-lista.png` });
       await p.locator('[data-vis="flip"]').tap();
     });
+    await step('tel-okna', p, async () => { await K.run(p, 'skica XY: obdélník 40 30 v 20 15\nskica XY odsazení 60: obdélník 20 10 v 10 10'); await sweep(p, PRIKAZY, 'telefon'); });
     await step('tel-komponenta', p, async () => {
       // vložení dílu do sestavy: okno se otevře nízko, vložený díl je vidět, hláška a nápověda se nekryjí
       await K.run(p, 'nová sestava "Ukázka"\nvložit "Deska" v 0 0 0 ukotvit\nnový díl "Čep"\nválec 10 30');
@@ -333,7 +334,6 @@ async function cube(p, dir) {
       ok((await box(p, '[data-command-window]')).height < 190, 'šipkou se zase sbalí');
       await K.escAll(p);
     });
-    await step('tel-okna', p, async () => { await K.run(p, 'skica XY: obdélník 40 30 v 20 15\nskica XY odsazení 60: obdélník 20 10 v 10 10'); await sweep(p, PRIKAZY, 'telefon'); });
     ok(p.errs.length === 0, `telefon bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();
   }

@@ -5417,7 +5417,7 @@ export function CadApp() {
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
             {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-14" />}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
-            {toast && <div data-toast role="status" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
+            {toast && <div data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
             {exportChk && (
               <div data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
                 <span>{exportChk.text}</span>

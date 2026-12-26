@@ -162,6 +162,8 @@ async function edgeClick(p, tag, run, idle) {
   const mode = await p.locator('[data-soft-viewport]').getAttribute('data-soft-pick');
   ok(mode === 'select', `[${tag}] klik: náhled je v režimu výběru (data-soft-pick=${mode}) s filtrem hran`);
   const lostRef = await p.evaluate(() => window.mncad.getDocument().mates[0].b); // ztracený odkaz má v sobě popis zmizelé hrany
+  // panely se otevírají vlevo (OK27-01) – výsledek kolizí by ležel přes levý okraj desky
+  for (const x of await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').all()) await x.click();
   await p.locator('[data-soft-view="top"]').click(); await p.waitForTimeout(700);
   // levý okraj modelu na řádku středu plátna (pozadí = pixel u levého okraje plátna)
   const edgeX = await p.evaluate(() => {
