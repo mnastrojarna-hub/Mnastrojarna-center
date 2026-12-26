@@ -551,7 +551,7 @@ function HudBtn({ it, onClose }: { it: RItem; onClose: () => void }) {
 }
 
 /** Kontextová mini lišta u kurzoru (jako v ZW3D/SolidWorks): nejčastější příkazy pro vybranou entitu na jeden klik. */
-export function HudBar({ x, y, entries, onMore, onClose, max = 4, below }: { /** druhý řádek (co s celým tělesem) */ below?: ReactNode;  x: number; y: number; entries: RMenuEntry[]; onMore: () => void; onClose: () => void; max?: number }) {
+export function HudBar({ x, y, entries, onMore, onClose, max = 4, below }: { /** druhý řádek (co s celým tělesem) */ below?: ReactNode; x: number; y: number; entries: RMenuEntry[]; onMore: () => void; onClose: () => void; max?: number }) {
   const items = entries.filter((e): e is RItem => !("divider" in e) && !e.disabled).slice(0, max);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x + 12, top: y + 14 });
@@ -569,7 +569,7 @@ export function HudBar({ x, y, entries, onMore, onClose, max = 4, below }: { /**
       data-cad-menu
       role="toolbar"
       aria-label={tr("Rychlé příkazy pro výběr")}
-      className="fixed z-[58] flex w-max max-w-[min(420px,calc(100vw-16px))] flex-wrap items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur"
+      className={cn("fixed z-[58] flex items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur", below && "w-max max-w-[min(420px,calc(100vw-16px))] flex-wrap")}
       style={pos}
       onPointerDown={(e) => e.stopPropagation()}
     >
