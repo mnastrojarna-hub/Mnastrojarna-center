@@ -7,7 +7,7 @@ import { partComponent } from "@/cad/assembly";
 import { copyOrigin } from "@/cad/asm-refresh";
 import { groupKey } from "@/cad/asm-groups";
 import { tr } from "@/cad/i18n";
-import type { AsmComponent, CadDoc } from "@/cad/types";
+import type { AsmComponent, CadDoc, Vec3 } from "@/cad/types";
 import type { CadIconName } from "../cad-icons";
 import type { RMenuEntry } from "../ribbon";
 
@@ -42,4 +42,15 @@ export function newDocMenu(o: { part: () => void; asm: () => void; draft: () => 
     { divider: true },
     { id: "open", label: tr("Otevřít / importovat…"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: o.open },
   ];
+}
+
+type View = { current: { bounds: () => { center: Vec3; radius: number }; fit: () => void } | null };
+/** přizpůsobí pohled, jakmile je vložený díl ve scéně (velký díl se může ještě počítat; nejdéle ~15 s) */
+export function fitWhenShown(vp: View, at: Vec3, tries: number) {
+  setTimeout(() => {
+    const b = vp.current?.bounds();
+    const shown = !!b && Math.hypot(b.center[0] - at[0], b.center[1] - at[1], b.center[2] - at[2]) <= b.radius * 1.05;
+    if (shown) vp.current?.fit();
+    else if (tries < 60) fitWhenShown(vp, at, tries + 1);
+  }, tries ? 250 : 600);
 }

@@ -78,7 +78,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process
       await isAsm(2);
       const a2 = await doc();
       ok(a2.name === a1.name && a2.components[1].placement.position[0] > 0 && !a2.components[1].fixed, `${w}: druhý díl přibyl do téže sestavy vedle prvního (x = ${a2.components[1].placement.position[0]})`);
-      await p.waitForTimeout(800);
+      // celý druhý díl je vidět: pravý dolní roh vloženého kvádru leží uvnitř 3D okna
+      const x2 = a2.components[1].placement.position[0];
+      const seen = await p.waitForFunction((x) => { const q = window.mncadTest.screenOfPoint([x + 30, 0, 10]); return q && q.x > 0 && q.x < window.innerWidth && q.y > 0 && q.y < window.innerHeight; }, x2, { timeout: 15000 }).then(() => true, () => false);
+      ok(seen, `${w}: po vložení je vidět i nový díl`);
       await shot('5-dva-dily');
       await p.locator('header button[title="Zpět (Ctrl+Z)"]').click();
       await isAsm(1);

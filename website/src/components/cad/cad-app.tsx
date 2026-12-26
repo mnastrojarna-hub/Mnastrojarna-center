@@ -225,7 +225,7 @@ import { rebaseDoc } from "@/cad/live/workspace";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
 import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
-import { componentFor, newDocMenu, toAssemblyMenu } from "./w27lista/to-assembly";
+import { componentFor, fitWhenShown, newDocMenu, toAssemblyMenu } from "./w27lista/to-assembly";
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
@@ -3745,6 +3745,8 @@ export function CadApp() {
     const c = componentFor(d, t.hist.present, beside * (t.hist.present.components?.length ?? 0));
     const next = { ...t.hist.present, components: [...(t.hist.present.components ?? []), c] };
     dirty.current = true;
+    cameraMemory.drop(t.docId); // starý pohled sestavy by nový díl nechal mimo okno
+    fitWhenShown(vp, c.placement.position, 0);
     activateTab(asmTab, list.map((x) => (x.id === asmTab ? { ...x, hist: { past: [...x.hist.past.slice(-80), x.hist.present], present: next, future: [] } } : x)));
     setAsmSel(c.id);
     flash(tr("Díl „{0}“ je v sestavě „{1}“. Táhněte ho na místo, nebo ho spojte vazbou.", d.name, next.name));
