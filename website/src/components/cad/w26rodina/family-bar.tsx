@@ -402,7 +402,7 @@ export function FamilyPhone({ c, p, outputs }: { c: CardsProps; p: StripProps; o
     const out = cardEntries(c);
     out.push({ divider: true });
     if (p.todo + p.blocked) out.push({ id: "update", label: tr("Aktualizovat vše ({0})", p.todo + p.blocked), icon: "fileRefresh", onClick: p.onUpdate });
-    out.push({ id: "outputs", label: tr("Přehled výstupů a exportů"), icon: "export", onClick: openOutputs });
+    out.push({ id: "outputs", label: tr("Přehled výstupů a exportů"), icon: "outputs", onClick: openOutputs });
     if (p.context.length) out.push({ id: "leave", label: tr("← Zpět do sestavy {0}", p.context[p.context.length - 1]), icon: "asm", onClick: p.onLeave });
     out.push({ id: "new", label: tr("Nový díl v nové záložce"), icon: "new", tone: "create", onClick: c.onNew });
     out.push({ id: "close", label: tr("Zavřít: {0}", p.name), icon: "x", onClick: () => c.onClose(p.activeId) });

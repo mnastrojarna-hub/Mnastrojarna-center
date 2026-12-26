@@ -441,12 +441,12 @@ export function useFamily(env: FamilyEnv) {
     const st = r ? recordState(doc, r) : undefined;
     const out: RMenuEntry[] = [{ divider: true, label: r?.file ?? m.label }];
     if (m.fail || !r) out.push({ id: "again", label: tr("Zkusit export {0} znovu", m.label), icon: m.icon as CadIconName, hint: m.fail?.error, onClick: () => (r ? void update("click", r) : m.fail && m.id !== "pdf" && m.id !== "dxf" ? void E.current.exportModel(m.fail.format as ExportFormat) : create(m.id)) });
-    else if (st === "revision") out.push({ id: "rev", label: tr("Vydat novou revizi a vytvořit soubor"), icon: "drawingNew", hint: m.detail, onClick: () => void update("click", r) });
+    else if (st === "revision") out.push({ id: "rev", label: tr("Vydat novou revizi a vytvořit soubor"), icon: "drawing", hint: m.detail, onClick: () => void update("click", r) });
     else out.push({ id: "upd", label: st === "stale" ? tr("Aktualizovat soubor") : tr("Zapsat soubor znovu"), icon: "fileRefresh", hint: m.detail, onClick: () => void update("click", r) });
-    if (r && ext && m.id === "step" && part) out.push({ id: "load", label: tr("Načíst změněný soubor jako nový tvar"), icon: "open", hint: tr("Výkres a ostatní soubory se přepočítají podle něj."), onClick: () => void linkOf(r)!.handle.getFile().then((f) => loadShape(f, r)) });
-    if (r) out.push({ id: "as", label: tr("Uložit jako…"), icon: "save", onClick: () => (r.what === "model" ? void E.current.exportModel(r.format as ExportFormat) : void createDrawingFile(r.format as DrawingExportFormat)) });
+    if (r && ext && m.id === "step" && part) out.push({ id: "load", label: tr("Načíst změněný soubor jako nový tvar"), icon: "fmt-step", hint: tr("Výkres a ostatní soubory se přepočítají podle něj."), onClick: () => void linkOf(r)!.handle.getFile().then((f) => loadShape(f, r)) });
+    if (r) out.push({ id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", onClick: () => (r.what === "model" ? void E.current.exportModel(r.format as ExportFormat) : void createDrawingFile(r.format as DrawingExportFormat)) });
     if (r && linkOf(r) && m.id === "pdf") out.push({ id: "open", label: tr("Otevřít soubor"), icon: "open", onClick: () => void openFile(r) });
-    if (m.id === "step" && part) out.push({ id: "swap", label: tr("Vyměnit tvar dílu ze souboru STEP…"), icon: "open", hint: tr("Výkres, název a údaje dílu zůstanou, vymění se jen geometrie."), onClick: pickShape });
+    if (m.id === "step" && part) out.push({ id: "swap", label: tr("Vyměnit tvar dílu ze souboru STEP…"), icon: "fmt-step", hint: tr("Výkres, název a údaje dílu zůstanou, vymění se jen geometrie."), onClick: pickShape });
     return out;
   };
 

@@ -126,6 +126,7 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   // schránka: odmítnutí kopírování je oprávnění prohlížeče, ne chyba MNCADu
   { file: "*", snippet: "Kopírování se nezdařilo", reason: "schránka – oprávnění prohlížeče" },
   // kontrola vstupu: hláška vede uživatele k opravě zadání, není to chyba programu
+  { file: "w26rodina/dim-value.tsx", snippet: "return setErr((e as Error).message)", reason: "kontrola zadaného rozměru – rozměr v modelu nejde změnit na tuto hodnotu" },
   { file: "ask-dialog.tsx", snippet: "Zadejte číslo nebo výraz", reason: "kontrola zadaného čísla" },
   { file: "dir-vec-field.tsx", snippet: "setErr(e instanceof Error ? e.message : String(e))", reason: "kontrola zadaného směru" },
   { file: "entity-multi-pick.tsx", snippet: "setRuleErr((e as Error).message)", reason: "kontrola zadaného pravidla výběru" },

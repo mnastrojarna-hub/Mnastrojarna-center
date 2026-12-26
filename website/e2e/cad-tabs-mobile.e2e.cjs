@@ -36,7 +36,7 @@ const tabInfo = (page) => page.locator('[role=tab]').evaluateAll((els) => els.ma
   ok((await picker.boundingBox()).width > 60, 'mobil: název aktivního dokumentu má čitelnou šířku');
   await m.screenshot({ path: S + 'mobile-tabs.png', clip: { x: 0, y: 0, width: 390, height: 130 } });
   await picker.click(); await m.waitForTimeout(600);
-  const item = (re) => m.getByRole('menuitem', { name: re }).first();
+  const item = (re) => m.locator('[data-cad-menu]').getByRole('button', { name: re }).first();
   ok(await item(/Příruba DN50/).isVisible() && await item(/Hřídel s osazením/).isVisible() && await item(/Nová sestava/).isVisible(), 'mobil: seznam otevřených dokumentů ukazuje všechny tři');
   await m.screenshot({ path: S + 'mobile-tabs-list.png' });
   await item(/Příruba DN50/).click(); await m.waitForTimeout(1200);

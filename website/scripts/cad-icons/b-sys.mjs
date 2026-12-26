@@ -72,6 +72,7 @@ export const BSYS = {
   "pick-edge": [G, "Vybrat hranu klikem", mk((k) => { k.poly("base", "top", [[3, 24], [24, 10], [45, 24], [24, 38]]); k.L("ink", 8, [[3, 24], [24, 38]]); k.L("ref", 5, [[3, 24], [24, 38]]); k.cur(24, 20, 1.150); })],
   "pick-point": [G, "Vybrat bod klikem", mk((k) => { k.poly("base", "top", [[3, 18], [24, 4], [45, 18], [24, 32]]); k.D(24, 32, 5.500); k.cur(28, 28, 1); })],
   "pick-body": [G, "Vybrat celé těleso", () => { const k = kit(27); k.blk("ref", 10.500, -6, 7); k.cur(26, 22, 1.150); return k; }],
+  outputs: [G, "Přehled výstupů a exportů", mk((k) => { for (const y of [4, 18, 32]) { k.R("paper", "flat", 3, y, 26, 11, 2); k.S("ink", 2.400, `M8 ${y + 5.500}H23`); } k.arrow("add", [26, 24], [46, 24], 7, 18, 11); })],
   "pick-list": [G, "Vybrat ze seznamu", mk((k) => { for (const [i, y] of [6, 19, 32].entries()) { k.R(i === 1 ? "ref" : "paper", "flat", 3, y, 36, 11, 2); k.S(i === 1 ? "white" : "ink", 2.400, `M9 ${y + 5.500}H30`); } k.cur(28, 24, 1.100); })],
   "pick-current": [G, "Použít aktuální výběr", mk((k) => { k.cur(4, 4, 1.500); k.badge("check", "add", 34, 34, 11); })],
   clear: [G, "Vymazat", mk((k) => { k.poly("cut", "top", [[17, 41], [4, 28], [26, 6], [44, 24], [27, 41]]); k.poly("paper", "flat", [[17, 41], [4, 28], [13, 19], [31, 37], [27, 41]]); k.S("ink", 2.400, "M8 45H42"); })],

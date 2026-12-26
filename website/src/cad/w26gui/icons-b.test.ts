@@ -25,7 +25,9 @@ const names = (src: string) => [...src.replace(/[!=]==\s*"[^"]*"/g, "").matchAll
 
 /** Táž funkce na více místech (pás, kontextová nabídka, paleta příkazů, úvodní obrazovka, skica × 2D výkres). */
 const SAME: Record<string, string[]> = {
-  openTab: ['"osubTab"', '"openPart"', '"open"'],
+  openTab: ['"osubTab"', '"ownTab"', '"openPart"', '"open"'],
+  fileRefresh: ['"update"', '"upd"', '"files"'],
+  "fmt-step": ['"load"', '"swap"', '"step"'],
   showComp: ['"hide"', '"hd"', '"v-show"'],
   hideComp: ['"hide"', '"hd"'],
   trash: ['"del"', '"delete"'],
