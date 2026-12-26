@@ -10,10 +10,11 @@
  *    špatně – místo mlčky otevřeného prázdného CADu.
  */
 import { parseShareHash, shareCodeProblem, type ParsedShare } from "./share";
+import { parseCloudLink, type CloudLink } from "./w26cloud/cloud";
 import { SHARE_ASK_PARAM, SHARE_STASH_KEY } from "./share-code";
 
 /** open = sdílený odkaz k otevření (`hash` = část za # ve tvaru pro odložení), ask = zeptat se na kód */
-export type ShareEntry = { kind: "open"; parsed: ParsedShare; hash: string } | { kind: "ask"; value: string; error?: string } | null;
+export type ShareEntry = { kind: "open"; parsed: ParsedShare; hash: string } | { kind: "ask"; value: string; error?: string } | { kind: "cloud"; link: CloudLink; hash: string } | null;
 
 /** odloží sdílený odkaz (část za #) pro tuto kartu – F5 ho otevře znovu */
 export function stashShare(hash: string) {
@@ -66,6 +67,13 @@ export function readShareEntry(initial: boolean): ShareEntry {
     const q = params.toString();
     history.replaceState(null, "", location.pathname + (q ? `?${q}` : ""));
   };
+  // sestava z cloudové mezipaměti (#c=…, vlna 26 C1)
+  const cloud = parseCloudLink(hash);
+  if (cloud) {
+    stashShare(hash);
+    clean();
+    return { kind: "cloud", link: cloud, hash };
+  }
   const parsed = hash.length > 1 ? parseShareHash(hash) : null;
   if (parsed) {
     const form = stashForm(parsed, hash);
@@ -87,6 +95,8 @@ export function readShareEntry(initial: boolean): ShareEntry {
   }
   if (!initial) return null;
   const kept = stashed();
+  const keptCloud = parseCloudLink(kept);
+  if (keptCloud) return { kind: "cloud", link: keptCloud, hash: kept };
   const old = parseShareHash(kept);
   return old ? { kind: "open", parsed: old, hash: kept } : null;
 }

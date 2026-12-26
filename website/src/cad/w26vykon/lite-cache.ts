@@ -58,11 +58,12 @@ async function shaOfSource(s: ComponentSource, load = false): Promise<string | n
 
 /** díl a otisk jeho obsahu */
 export type LiteSecret = { key: string; secret: string };
-export async function secretsOf(parts: LitePart[]): Promise<LiteSecret[]> {
+/** `load` = data dílů velkého souboru se kvůli otisku přečtou z disku */
+export async function secretsOf(parts: LitePart[], load = false): Promise<LiteSecret[]> {
   const out: LiteSecret[] = [];
   // po skupinách – otisky tisíců dílů najednou by zaplnily frontu mikroúloh hlavního vlákna
   for (let i = 0; i < parts.length; i += 256)
-    for (const x of await Promise.all(parts.slice(i, i + 256).map(async (p) => ({ key: p.key, secret: await shaOfSource(p.source) })))) if (x.secret) out.push(x as LiteSecret);
+    for (const x of await Promise.all(parts.slice(i, i + 256).map(async (p) => ({ key: p.key, secret: await shaOfSource(p.source, load) })))) if (x.secret) out.push(x as LiteSecret);
   return out;
 }
 

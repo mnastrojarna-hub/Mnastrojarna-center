@@ -58,6 +58,41 @@ Stejný stroj, sdílený s další stopou; syntetické sestavy.
 
 Platí pro sítě k prohlížení. S původním STEP uvnitř by se do 1 GB vešly asi 4 sestavy po 249 MB (bez komprese STEP; ta měřena nebyla).
 
+## C1 – šifrovaná cloudová mezipaměť (větev `claude/w26-cloud`, 26. 12. 2026)
+
+Stav: hotovo v programu i na serverové straně, **na ostrém serveru nezapnuto**. Dokud majitel nespustí migraci a nepřepne se `CLOUD_READY`,
+aplikace na cloud neposílá žádný požadavek a nabízí jen „tento počítač“. Postup zapnutí: `supabase-cad/README.md`.
+
+| Bod | Stav | Jak | Test | Cesta |
+|---|---|---|---|---|
+| Otázka u velké sestavy | hotovo | karta v rohu, 4 s po načtení; Ano / Jen do tohoto počítače / Ne + „příště se neptat“; práci neblokuje, bez odpovědi nic neodejde. Sestava postavená skriptem nebo agentem se neptá | `e2e/cad-w26-cloud` PC i 390×844 | sama; kdykoli Soubor → Rychlé znovuotevření sestavy… |
+| Šifrování | hotovo | v prohlížeči AES-256-GCM, náhodný klíč pro každou sestavu; server má jen otisky dvou tokenů (čtení, smazání). Názvy, čísla výkresů, STEP ani otisky dílů se neposílají | `w26cloud/cloud.test.ts` | – |
+| Druhé zařízení | hotovo | odkaz a QR `…/cad#c=<sada>.<klíč>`. Část za # prohlížeč serveru neposílá a stránka ji z adresy hned odstraní. Náhled má jména „Díl N“; přesná práce chce původní soubor. Mazat smí jen zařízení, které ukládalo | e2e | karta → Otevřít na jiném zařízení…; Soubor → Otevřít sdílený dokument… |
+| Znovuotevření | hotovo | stejný soubor se pozná podle otisku všech dílů a verze programu; stahuje a rozšifruje worker. Pořadí: počítač → cloud → výpočet | e2e, `command.test.ts` | otevření souboru |
+| Stropy | hotovo | server: 500 MB celkem, 40 MB sestava, 8 MB soubor, 300 sestav, 100 uložení za den, 2 GB stahování za měsíc. Pak pravdivá hláška a uložení jen v počítači | `supabase-cad/tests/cloud/test.mjs`, e2e | – |
+| Vypršení a smazání | hotovo | výchozí 10 dní (1–30). Server maže soubory přes Storage API, řádek až když soubor opravdu zmizel; neběží-li úklid 6 h, nic nového nepřijme | `test.mjs` kontroluje soubory na disku úložiště | Nastavení → Soubory |
+| Cizí přístup | hotovo | bez tokenu nejde stáhnout, vypsat, přepsat ani smazat; tabulky anonym nevidí | `test.mjs` | – |
+| Textem | hotovo | `mezipaměť [stav]`, `uložit cloud [dní N]`, `uložit počítač`, `odkaz`, `smazat [vše]` | `command.test.ts`, soupis `w25a18` | konzole |
+| CLI | hotovo | `--cloud[=dní]` / `MNCAD_CLOUD`; bez něj žádný požadavek; kopie z repozitáře na skutečný server nikdy | `command.test.ts` | – |
+
+Zkoušky proti skutečnému Storage API, PostgREST a pg_cron v Dockeru (`supabase-cad/tests/cloud/stack.sh`), ne proti ostrému serveru.
+
+Omezení: v cloudu je náhled, ne přesná tělesa. Změní-li se verze programu nebo jediný díl, uloží se sestava znovu. Klíč ztracený s daty
+prohlížeče nejde obnovit. Odkaz do CLI (`otevřít "…#c=…"`) nejde, CLI poradí okno programu. Kdo má odkaz, sestavu vidí.
+
+### Změřeno (prohlížeč, místní Storage API na tomtéž počítači; internet přidá dobu přenosu)
+
+| | 316 dílů / 25 MB | 3 144 dílů / 268 MB |
+|---|---|---|
+| v cloudu | 1,7 MB | 16,8 MB |
+| uložení do cloudu (šifrování i nahrání; práce běží dál, nejdelší úloha 51 / 308 ms) | 1,3 s | 31,5 s |
+| první otevření (výpočet) | 12,2 s | 156 s |
+| znovuotevření z tohoto počítače | 2,1 s | 7,7 s |
+| týž soubor, díly z cloudu | 2,1 s (díly 0,9 s) | 31,4 s (díly 9,9 s, zbytek je čtení struktury STEP) |
+| odkaz na čistém zařízení i s načtením stránky | 3,2 s | 12,0 s |
+
+Přenos navíc při 20 Mb/s: 1,7 MB asi 1 s, 16,8 MB asi 7 s (výpočet, ne měření). Špička paměti cloudové cesty se neměřila.
+
 ## Změřené hranice prohlížeče (25. 12., před touto prací)
 
 | Sestava | STEP | různých dílů / výskytů | první obraz | otevření | druhé otevření | špička paměti (1. / 2.) | otáčení |
