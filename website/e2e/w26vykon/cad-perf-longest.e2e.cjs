@@ -30,6 +30,14 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
   await p.waitForFunction(() => /zobrazena za/.test(document.body.innerText), null, { timeout: 300000, polling: 250 });
   console.log(`otevření ${Date.now() - w0} ms, jader ${process.env.E2E_CORES || 'podle stroje'}`);
   await p.waitForTimeout(1500);
+  const what = process.env.E2E_LONGEST || 'otevření'; // „kolize“ = úlohy při kontrole kolizí téže sestavy
+  let from = 0;
+  if (what === 'kolize') {
+    await p.waitForTimeout(4000);
+    from = await p.evaluate(() => performance.now());
+    await p.evaluate(() => window.mncad.run('kolize'));
+    await p.waitForTimeout(600);
+  }
   const end = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
   await cdp.send('Tracing.end');
   await end;
@@ -37,10 +45,10 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
   const z = ev.find((x) => x.name === 'mn-t0');
   const off = z ? z.ts / 1000 - t0 : 0;
   const main = (x) => names.get(`${x.pid}:${x.tid}`) === 'CrRendererMain' && (!z || x.pid === z.pid);
-  const tasks = ev.filter((x) => main(x) && /RunTask/.test(x.name) && x.dur > 60000).sort((a, b2) => b2.dur - a.dur).filter((x, i, l) => !l.slice(0, i).some((y) => x.ts >= y.ts && x.ts < y.ts + y.dur)).slice(0, 3);
+  const tasks = ev.filter((x) => main(x) && /RunTask/.test(x.name) && x.dur > 40000 && x.ts / 1000 - off >= from).sort((a, b2) => b2.dur - a.dur).filter((x, i, l) => !l.slice(0, i).some((y) => x.ts >= y.ts && x.ts < y.ts + y.dur)).slice(0, 3);
   for (const t of tasks) {
     const at = t.ts / 1000 - off;
-    console.log(`úloha ${Math.round(t.dur / 1000)} ms (procesor ${Math.round((t.tdur || 0) / 1000)} ms), ${Math.round(at - t0)} ms od výběru souboru`);
+    console.log(`úloha ${Math.round(t.dur / 1000)} ms (procesor ${Math.round((t.tdur || 0) / 1000)} ms), ${Math.round(at - (from || t0))} ms od začátku (${what})`);
     const sum = new Map();
     for (const x of ev) if (main(x) && x !== t && x.ts >= t.ts && x.ts + x.dur <= t.ts + t.dur && x.dur >= 3000) {
       const d = x.args?.data || {};

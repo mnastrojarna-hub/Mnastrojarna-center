@@ -22,7 +22,7 @@ case $1 in
     for i in 1 2 3; do echo "zapnuté „Při otáčení jen velké díly“"; E2E_PERF_LIGHT=1 E2E_PERF_PARTS=$p node e2e/cad-perf-orbit.e2e.cjs || true; done ;;
   odezva-*) # první běh po startu stroje je nejpomalejší, proto víc strojů a pár běhů
     for i in 1 2 3; do uptime; node e2e/cad-perf-responsive.e2e.cjs || true; done
-    node e2e/w26vykon/cad-perf-longest.e2e.cjs || true ;;
+    for i in 1 2 3; do E2E_LONGEST=kolize node e2e/w26vykon/cad-perf-longest.e2e.cjs || true; done ;;
   otevreni-*)
     p=${1#otevreni-}
     soubor $p
