@@ -255,7 +255,9 @@ export function useDrawingSelection(o: {
     </div>
   ) : null;
 
-  return { sel, setSel, down, move, up, key, rowClick, removeSel, overlay, hint, busy: !!g };
+  /** poznámka / kóta pod bodem listu */
+  const hitAt = (q: Vec2) => annotationAt(shapes, q, (coarse ? 14 : PICK_PX) / view.z);
+  return { sel, setSel, hitAt, down, move, up, key, rowClick, removeSel, overlay, hint, busy: !!g };
 }
 
 const modeTail = (m: "replace" | "add" | "remove") => (m === "replace" ? undefined : m);

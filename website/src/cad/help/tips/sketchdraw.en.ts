@@ -601,6 +601,59 @@ export default {
   },
 
   // ── Drawing workspace: auxiliary views and sections ──
+  "drawing-ws/ann-weld": {
+    what: "ISO 2553 weld symbol: type, size a/z, length, number of segments and pitch, all around, site weld, process.",
+    when: "A joint of a weldment or a welded-on part in the drawing.",
+    steps: ["Click the edge where the parts are welded.", "Click the symbol position – a window opens to pick the weld type and sizes."],
+    cmd: "drawing symbol weld fillet a5 view front at 40 0",
+    note: "Click an existing symbol to open its settings again.",
+  },
+  "drawing-ws/ann-edge": {
+    what: "Edge condition per ISO 13715: undercut (−), burr (+) or sharp edge (±).",
+    when: "An edge that differs from the general edge note in the title block.",
+    steps: ["Click the edge in the view.", "Click the symbol position and pick the value in the window."],
+    cmd: "drawing symbol edge -0.3 view front at 40 0",
+  },
+  "drawing-ws/vt-project": {
+    what: "Projects another view from a view – left, right, up or down, following the sheet projection method (E or A).",
+    when: "A side, top or rear view is missing.",
+    steps: ["Click the view to project from.", "Click the side where the new view should go (or drag it there)."],
+    cmd: "drawing view project front right",
+    note: "The arrows in the view window do the same.",
+  },
+  "drawing-ws/vt-crop": {
+    what: "Partial view: only the picked area stays on the sheet.",
+    when: "A large part where only a portion needs to be shown.",
+    steps: ["Click the first corner of the area in the view.", "Click the opposite corner."],
+    cmd: "drawing view front crop 0 0 40 30",
+    note: "The Whole view button in the view window restores it.",
+  },
+  "drawing-ws/vt-dwin": {
+    what: "Window detail: a rectangular area at its own scale; letter and area are marked automatically.",
+    when: "An elongated spot where a circle does not fit.",
+    steps: ["Click the first corner of the area in the view.", "Click the opposite corner – the detail goes to a free place."],
+    cmd: "drawing detail front at 45 10 window 30 20 scale 2:1",
+    note: "Change scale and position in the detail window; dimensions in the detail show true size.",
+  },
+  "drawing-ws/dw-iso": {
+    what: "Isometric view with its own orientation, look and scale.",
+    when: "The shop should see at a glance what the part looks like.",
+    steps: ["Click Isometric view – it goes to a free place.", "Pick orientation, rotation, look and scale in the window."],
+    cmd: "drawing view iso direction front-left-top style shaded",
+    note: "The orientation can also be taken from the 3D window.",
+  },
+  "drawing-ws/dw-section": {
+    what: "Full section A–A through the middle of the part; the cutting line, arrows and letter are marked automatically.",
+    when: "Holes, pockets and cavities hidden from outside.",
+    steps: ["Click Section.", "Set the plane position, viewing side and scale in the window."],
+    cmd: "drawing section XZ 0",
+  },
+  "drawing-ws/dw-half": {
+    what: "Half view, half section – divided by the symmetry axis.",
+    when: "Symmetric and turned parts: outside and inside in one view.",
+    steps: ["Click Half section.", "Switch to a full section or move the plane in the window."],
+    cmd: "drawing section XZ 0 half",
+  },
   "drawing-ws/vt-aux": {
     what: "Auxiliary view normal to an inclined face – shows it in its true shape.",
     when: "Inclined faces and holes on them that the principal views distort.",

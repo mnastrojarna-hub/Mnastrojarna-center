@@ -5890,6 +5890,10 @@ export function CadApp() {
             staleCopies={copiesNow}
             partDrawings={asmStaleNow.partDrawings}
             onRunText={(t) => runAgentRef.current(t)}
+            camera3d={() => {
+              const c = vp.current?.camera?.() as { p?: Vec3; t?: Vec3 } | null | undefined;
+              return c?.p && c.t ? [c.p[0] - c.t[0], c.p[1] - c.t[1], c.p[2] - c.t[2]] : null;
+            }}
             onPropsChange={(p, o) => {
               // GUI16-07 (kolo 16): nad aktuálním dokumentem; beze změny žádný krok; v relaci pole razítka bez nového kroku
               const fn = (cur: CadDoc): CadDoc => (Object.entries(p).every(([k, v]) => (cur.props as Record<string, unknown> | undefined)?.[k] === v) ? cur : { ...cur, props: { ...cur.props, ...p } });

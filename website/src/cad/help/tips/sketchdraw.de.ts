@@ -601,6 +601,59 @@ export default {
   },
 
   // ── Zeichnungsarbeitsbereich: Hilfsansichten und Schnitte ──
+  "drawing-ws/ann-weld": {
+    what: "Schweißsymbol nach ISO 2553: Art, Maß a/z, Länge, Anzahl der Abschnitte und Teilung, umlaufend, Baustellennaht, Verfahren.",
+    when: "Verbindung einer Schweißbaugruppe oder ein angeschweißtes Teil in der Zeichnung.",
+    steps: ["Kante anklicken, an der die Teile verschweißt werden.", "Platz des Symbols anklicken – ein Fenster für Nahtart und Maße öffnet sich."],
+    cmd: "zeichnung symbol schweißnaht kehlnaht a5 ansicht vorne bei 40 0",
+    note: "Klick auf ein vorhandenes Symbol öffnet die Einstellungen wieder.",
+  },
+  "drawing-ws/ann-edge": {
+    what: "Werkstückkante nach ISO 13715: Abtragung (−), Grat (+) oder scharfkantig (±).",
+    when: "Eine Kante, die von der allgemeinen Kantenangabe im Schriftfeld abweicht.",
+    steps: ["Kante in der Ansicht anklicken.", "Platz des Symbols anklicken und den Wert im Fenster wählen."],
+    cmd: "zeichnung symbol kante -0,3 ansicht vorne bei 40 0",
+  },
+  "drawing-ws/vt-project": {
+    what: "Projiziert aus einer Ansicht eine weitere – links, rechts, oben oder unten, nach der Projektionsmethode des Blatts (E oder A).",
+    when: "Seitenansicht, Draufsicht oder Rückansicht fehlt.",
+    steps: ["Ansicht anklicken, aus der projiziert wird.", "Die Seite anklicken, auf der die neue Ansicht liegen soll (oder dorthin ziehen)."],
+    cmd: "zeichnung ansicht projizieren vorne rechts",
+    note: "Die Pfeile im Ansichtsfenster tun dasselbe.",
+  },
+  "drawing-ws/vt-crop": {
+    what: "Teilansicht: auf dem Blatt bleibt nur der gewählte Bereich.",
+    when: "Großes Teil, von dem nur ein Ausschnitt gezeigt werden soll.",
+    steps: ["Erste Ecke des Bereichs in der Ansicht anklicken.", "Gegenüberliegende Ecke anklicken."],
+    cmd: "zeichnung ansicht vorne ausschnitt 0 0 40 30",
+    note: "Ganze Ansicht im Ansichtsfenster stellt sie wieder her.",
+  },
+  "drawing-ws/vt-dwin": {
+    what: "Einzelheit per Fenster: rechteckiger Bereich in eigenem Maßstab; Buchstabe und Bereich werden selbst markiert.",
+    when: "Längliche Stelle, für die ein Kreis nicht passt.",
+    steps: ["Erste Ecke des Bereichs in der Ansicht anklicken.", "Gegenüberliegende Ecke anklicken – die Einzelheit kommt an einen freien Platz."],
+    cmd: "zeichnung detail vorne bei 45 10 fenster 30 20 massstab 2:1",
+    note: "Maßstab und Lage im Fenster der Einzelheit ändern; Maße zeigen dort die wahre Größe.",
+  },
+  "drawing-ws/dw-iso": {
+    what: "Isometrische Ansicht mit eigener Orientierung, Darstellung und eigenem Maßstab.",
+    when: "Die Fertigung soll sofort sehen, wie das Teil aussieht.",
+    steps: ["ISO-Ansicht anklicken – sie kommt an einen freien Platz.", "Im Fenster Orientierung, Drehung, Darstellung und Maßstab wählen."],
+    cmd: "zeichnung ansicht iso richtung vorne-links-oben stil schattiert",
+    note: "Die Orientierung lässt sich auch aus dem 3D-Fenster übernehmen.",
+  },
+  "drawing-ws/dw-section": {
+    what: "Vollschnitt A–A durch die Teilmitte; Schnittlinie, Pfeile und Buchstabe werden selbst gesetzt.",
+    when: "Bohrungen, Taschen und Hohlräume, die von außen nicht sichtbar sind.",
+    steps: ["Schnitt anklicken.", "Im Fenster Lage der Ebene, Blickseite und Maßstab einstellen."],
+    cmd: "zeichnung schnitt XZ 0",
+  },
+  "drawing-ws/dw-half": {
+    what: "Halb Ansicht, halb Schnitt – getrennt durch die Symmetrieachse.",
+    when: "Symmetrische Teile und Drehteile: außen und innen in einer Ansicht.",
+    steps: ["Halbschnitt anklicken.", "Im Fenster auf Vollschnitt wechseln oder die Ebene verschieben."],
+    cmd: "zeichnung schnitt XZ 0 halb",
+  },
   "drawing-ws/vt-aux": {
     what: "Hilfsansicht senkrecht auf eine schräge Fläche – zeigt sie in wahrer Gestalt.",
     when: "Schräge Flächen und Bohrungen darauf, die die Hauptansichten verzerren.",
