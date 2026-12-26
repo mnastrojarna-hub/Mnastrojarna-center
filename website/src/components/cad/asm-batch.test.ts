@@ -214,3 +214,42 @@ describe("části dávky (vlna 26, A6)", () => {
     b.dispose();
   });
 });
+
+describe("příprava karty předem (vlna 27)", () => {
+  const run = async (o: { used?: boolean; view?: THREE.Camera | null } = {}) => {
+    const b = new AsmBatcher();
+    if (o.used) b.update(items(9, [box()]), { display: "shadedEdges", clipping: [] });
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(45, 1, 1, 1e5);
+    cam.position.set(100, 200, 300);
+    cam.lookAt(0, 0, 0);
+    const drawn: { kind: string; count: number; inView: boolean }[] = [];
+    const renderer = {
+      compileAsync: async () => undefined,
+      render(sc: THREE.Scene, c: THREE.Camera) {
+        sc.updateMatrixWorld();
+        const [g] = sc.children;
+        const vis = g.children.filter((x) => x.visible);
+        expect(vis).toHaveLength(1);
+        const m = vis[0] as THREE.Mesh & { isBatchedMesh?: boolean; isInstancedMesh?: boolean; isLineSegments?: boolean; _multiDrawCount?: number; _multiDrawCounts?: Int32Array };
+        const p = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld);
+        const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+        drawn.push({ kind: `${m.isBatchedMesh ? "batch" : m.isInstancedMesh ? "boxes" : "solo"}${m.isLineSegments ? "-lines" : ""}`, count: m._multiDrawCount === 1 ? m._multiDrawCounts![0] : -1, inView: f.intersectsSphere(new THREE.Sphere(p, 10)) });
+      },
+    };
+    await b.warmup(renderer as unknown as THREE.WebGLRenderer, cam, scene, () => (o.view === undefined ? cam : o.view));
+    expect(scene.children).toHaveLength(0);
+    return drawn;
+  };
+  it("každý druh kreslení se jednou nakreslí mimo záběr, po jednom na snímek, a ve scéně nic nezůstane", async () => {
+    const d = await run();
+    expect(d.map((x) => x.kind).sort()).toEqual(["batch", "batch-lines", "boxes", "solo", "solo-lines"]);
+    expect(d.every((x) => !x.inView)).toBe(true);
+    expect(d.find((x) => x.kind === "batch")!.count).toBe(36);
+    expect(d.find((x) => x.kind === "batch-lines")!.count).toBe(2);
+  });
+  it("když se sestava už kreslí nebo okno zaniklo, nedělá se nic", async () => {
+    expect(await run({ used: true })).toEqual([]);
+    expect(await run({ view: null })).toEqual([]);
+  });
+});

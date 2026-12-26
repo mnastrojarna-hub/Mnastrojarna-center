@@ -755,7 +755,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       batch, oldMats: [], movingAt: 0, pick: new PickIndex<AsmView>(), tuner, sharedMats: [],
     };
     resize();
-    const warm = setTimeout(() => void batch.warmup(renderer, persp, scene).catch(() => undefined), 800);
+    const warm = setTimeout(() => void batch.warmup(renderer, persp, scene, () => S.current?.camera ?? null).catch(() => undefined), 800);
     const ro = new ResizeObserver(() => {
       resize();
       hintsTick.current(); // štítky entit po změně velikosti 3D okna (otevření formuláře, panelů)
