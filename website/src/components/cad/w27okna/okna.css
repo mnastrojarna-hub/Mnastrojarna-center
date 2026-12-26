@@ -844,6 +844,15 @@ main:has([data-visbar]) [data-soft-toolbar] {
 }
 /* lišta kláves pro vzorec (telefon, w26pohyb/num-keys) nesmí zakrýt patičku s OK */
 @media (max-width: 639px) {
+  /* klepnutí na OK zavře klávesy hned při dotyku: list se vrátí dolů až po něm, jinak by tlačítko ujelo pod prstem */
+  .cad-dialog-pozadi,
+  .cad-okno,
+  .cad-panel {
+    transition: padding-bottom 0s 0.6s, bottom 0s 0.6s;
+  }
+  body:has([data-num-keys]) :is(.cad-dialog-pozadi, .cad-okno, .cad-panel) {
+    transition-delay: 0s;
+  }
   body:has([data-num-keys]) .cad-dialog-pozadi {
     padding-bottom: 57px;
   }
