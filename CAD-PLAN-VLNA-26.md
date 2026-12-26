@@ -434,6 +434,19 @@ lišta a sestava na větvi `claude/w27-lista`.
 | LI27-02 | **Nová sestava tam, kde ji člověk hledá:** nabídka Soubor, tlačítko „+“ u karet, horní lišta. | Všude vedle nového dílu a 2D výkresu. | P1 |
 | LI27-03 | **„Vložit do sestavy“ z dílu:** jasné tlačítko v pásu, v nabídce Soubor a u karty dílu; nabídne novou sestavu nebo otevřenou. | Hotová kostka je v sestavě dvěma kliknutími, i na telefonu. | P1 |
 
+### 6.12d Okna, kostka pohledů, vizuální lišta a výběr (požadavek majitele 26. 12. 2026, PŘED serverem MCP)
+
+Majitel: „Horní menu jsi vylepšil. Teď potřebuju UI a UX všech ostatních oken. Zaměř se na to.“ Větev `claude/w27-okna`, stav `CAD-W27-OKNA.md`.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| OK27-01 | **Okno příkazu vlevo:** Vysunout, Tažení a všechny další se otevřou vlevo hned vedle stromu historie (dnes vpravo). Jde přesunout, místo si pamatuje. | Všechny příkazy stejně, nezakrývá strom ani kostku. | P1 |
+| OK27-02 | **Nový vzhled všech oken:** formuláře příkazů, měření, údaje o ploše, hmotnost, kolize, řez, proměnné, nastavení, export, knihovna, dotazy. Jednotné, přehledné, velké ikony, málo textu, hlavní volby nahoře, zbytek rozbalit. | Seznam všech oken se snímkem před a po; stejné na PC i telefonu. | P1 |
+| OK27-03 | **Kostka pohledů:** klik i na hrany, rohy a sousední strany; i při pohledu shora jde jedním klikem na pravý, levý, přední; šipky pro otočení o 90° a pootočení v rovině. | Z každého pohledu se jde na sousední jedním klikem. | P1 |
+| OK27-04 | **Vizuální lišta uprostřed nahoře pod pásem:** barva dílu a plochy, styl zobrazení, řez, průhlednost, skrýt/ukázat, přizpůsobit, filtr výběru. | Na jeden klik, nezakrývá model, na telefonu se sbalí. | P1 |
+| OK27-05 | **Výběr polem:** tažením vybrat vše, co odpovídá filtru (plochy, hrany, prvky, tělesa, komponenty), s počtem vybraných. | Klik do prázdna a tažení funguje pro každý filtr; ověřeno, ne předpoklad. | P1 |
+| OK27-06 | **Měření nemění filtr natrvalo:** volba hrany platí jen pro měření, po něm se filtr vrátí na výchozí podle druhu dokumentu (díl → díl, sestava → komponenta, výkres a skica → bod/hrana). Zámek „držet trvale“ pro toho, kdo chce. | Po každém příkazu je filtr tam, kde byl; se zámkem zůstane. | P1 |
+
 ### 6.13 Grafika tlačítek a vzhled aplikace (požadavek majitele 21. 12. 2026)
 
 Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000. Každé tlačítko má mít špičkovou 3D ikonu, která ukazuje, co funkce dělá, s barvami.
