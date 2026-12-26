@@ -1,0 +1,140 @@
+# vlna 26, stopa rodina – pruh souborů dílu a sestavy, příkaz rodina, změna rozměru z výkresu
+{0} se dělá z výkresu. Výkres je založený – upravte ho a klepněte na {0} znovu.	The {0} is made from the drawing. The drawing has been created – edit it and click {0} again.
+{0} se sám nepřepsal: kóty bez opory v modelu ({1})	{0} was not rewritten automatically: dimensions with no support in the model ({1})
+{0} zatím není – klepnutím vytvořit	{0} does not exist yet – click to create it
+← Zpět do sestavy {0}	← Back to assembly {0}
+→ K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.	→ To rewrite: {0}. The app rewrites the files right after this command; the file bar shows the progress.
+⚠ {0} zapsáno, ale kóty nemají oporu v modelu: {1}	⚠ {0} written, but dimensions have no support in the model: {1}
+✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit "{0}")	✓ component “{0}” opened in its own tab – the assembly takes over later changes with assembly refresh all (to edit directly in the assembly: assembly edit "{0}")
+✓ Soubory aktualizovány: {0}	✓ Files updated: {0}
+2D výkres – kreslí se přímo	2D drawing – drawn directly
+aktualizace souborů	file update
+Aktualizovat soubor	Update file
+Aktualizovat vše ({0})	Update all ({0})
+Aktualizuji {0} ({1}/{2})	Updating {0} ({1}/{2})
+Alt+Page Up / Page Down předchozí / další karta · Alt+Shift+Page Up / Page Down model / výkres · Alt+Home o úroveň výš	Alt+Page Up / Page Down previous / next tab · Alt+Shift+Page Up / Page Down model / drawing · Alt+Home one level up
+Automatické přepisování souborů je vypnuté. Klepnutím nastavit.	Automatic rewriting of files is off. Click to change.
+Dělat samo	Do automatically
+Díly a podsestavy této sestavy – výběrem se díl otevře ve své kartě	Parts and subassemblies of this assembly – choose one to open it in its own tab
+Díly se od vložení změnily ve svých kartách – převzít změny do sestavy, jejího výkresu a kusovníku	Parts have changed in their own tabs since they were inserted – take the changes into the assembly, its drawing and the BOM
+Díly sestavy	Assembly parts
+Dokument má neuložené změny.	The document has unsaved changes.
+Dřívější soubor „{0}“ zůstal beze změny.	The earlier file “{0}” was left unchanged.
+Export {0} neprošel: {1}	Export {0} failed: {1}
+Exporty: {0} z {1} zastaralých (model nebo výkres se od exportu změnil) – {2} (výpis: exporty)	Exports: {0} of {1} out of date (the model or drawing has changed since the export) – {2} (list: exports)
+hloubka zahloubení	counterbore depth
+Jen text na výkrese	Only the text on the drawing
+Jen text: kóta pak ukazuje jiné číslo, než má model. Kontrola výkresu to ohlásí.	Text only: the dimension then shows a different number than the model. The drawing check will report it.
+K přepsání: {0} → rodina aktualizovat	To rewrite: {0} → family update
+Kóta pak ukazuje jiné číslo, než má model. Kontrola výkresu to ohlásí.	The dimension then shows a different number than the model. The drawing check will report it.
+kótám zmizela geometrie: {0}. Otevřete výkres a přichyťte je znovu, nebo je smažte.	dimensions lost their geometry: {0}. Open the drawing and attach them again, or delete them.
+kóty bez opory ({0})	dimensions without support ({0})
+List je vydaný jako rev. {0}. Vydaný soubor zůstane beze změny, po úpravě vydejte novou revizi.	The sheet is released as rev. {0}. The released file stays unchanged; after editing, release a new revision.
+Mezitím je otevřený jiný dokument – načtení zrušeno.	Another document was opened in the meantime – loading cancelled.
+Model „{0}“ · revize {1}	Model “{0}” · revision {1}
+Model i jeho výkres mají neuložené změny.	The model and its drawing have unsaved changes.
+model se od exportu změnil	the model has changed since the export
+model se od vydání změnil, vydejte novou revizi	the model has changed since the release, release a new revision
+model se změnil, výkres se podle něj přepočítá sám	the model has changed, the drawing recalculates from it automatically
+Model změněn: {0} → {1}. Výkres se přepočítává, Zpět (Ctrl+Z) změnu vrátí.	Model changed: {0} → {1}. The drawing is being recalculated; Undo (Ctrl+Z) reverts the change.
+Načíst	Load
+Načíst ho jako nový tvar dílu? Výkres a ostatní soubory se přepočítají podle něj.	Load it as the new shape of the part? The drawing and the other files will be recalculated from it.
+Načíst nový tvar	Load new shape
+Načíst tvar ze souboru {0}?	Load the shape from file {0}?
+Načíst změněný soubor jako nový tvar	Load the changed file as the new shape
+Náčrt	Sketch
+nedoběhlo	did not finish
+Nechat být	Leave it
+Nejdřív vymodelujte díl – z prázdného modelu soubor nevznikne.	Model the part first – an empty model produces no file.
+neověřeno	not verified
+Nepřepisovat	Do not overwrite
+Nová hodnota	New value
+nová revize?	new revision?
+odpovídá modelu i výkresu	matches the model and the drawing
+Otevřít ve vlastní kartě	Open in its own tab
+po uložení nebo po chvíli klidu, když to prohlížeč dovolí	after saving or after a short pause, if the browser allows it
+Po uložení nebo po chvíli klidu, když to prohlížeč dovolí. Vydaný výkres se nepřepíše nikdy.	After saving or after a short pause, if the browser allows it. A released drawing is never overwritten.
+podsestavy (vazby se převedou), úprava dílu v kontextu sestavy – příkazy mezi upravit a hotovo pracují s dílem a změna se propíše do všech stejných komponent; otevřít = vlastní karta propojená se sestavou, změny pak převezme sestava obnovit vše	sub-assemblies (mates are converted), editing a part in the assembly context – commands between edit and done work on the part and the change goes to all identical components; open = its own tab linked to the assembly, later changes are taken over by assembly refresh all
+Posunout karty doleva	Scroll tabs left
+Posunout karty doprava	Scroll tabs right
+Použito v	Used in
+proměnná {0}	variable {0}
+Průběh exportů ({0})	Export progress ({0})
+průměr zahloubení	counterbore diameter
+Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky.	The body from the file replaces the model features. The drawing and part data stay and are recalculated. Undo (Ctrl+Z) restores the original features.
+Přehled	Overview
+Přehled výstupů a exportů	Overview of outputs and exports
+Přejít na sestavu: {0}	Go to assembly: {0}
+Přepisovat zastaralé soubory	Rewrite out-of-date files
+Přepisovat zastaralé soubory (STEP, PDF, DXF) samo	Rewrite out-of-date files (STEP, PDF, DXF) automatically
+Přepnout na: {0} (díl sestavy {1})	Switch to: {0} (part of assembly {1})
+Přepsat	Overwrite
+Přepsat ho podle nynějšího modelu a výkresu? Změny z jiného programu se ztratí.	Overwrite it from the current model and drawing? Changes made in the other program will be lost.
+Přepsat všechny zastaralé soubory podle nynějšího modelu a výkresu	Rewrite all out-of-date files from the current model and drawing
+Přepsat zastaralé soubory. Vydaný výkres se nepřepíše, program nabídne novou revizi.	Rewrite out-of-date files. A released drawing is not overwritten; the program offers a new revision.
+Převzít změny dílů ({0})	Take over part changes ({0})
+Převzít změny dílů do sestavy	Take part changes into the assembly
+Převzít změny dílů do sestavy samo	Take part changes into the assembly automatically
+při přechodu na sestavu; vypnuto = program to jen nabídne	when switching to the assembly; off = the program only offers it
+Při přechodu na sestavu; vypnuto = program to jen nabídne	When switching to the assembly; off = the program only offers it
+rodina · rodina přejít model|step|výkres|pdf|dxf|nahoru|"Název dílu" · rodina aktualizovat · rodina automatika zapnout|vypnout	family · family go model|step|drawing|pdf|dxf|up|"Part name" · family update · family auto on|off
+rodina automatika: nastavení se neuložilo	family auto: the setting was not saved
+rodina přejít nahoru: díl „{0}“ není v žádné otevřené sestavě	family go up: part “{0}” is not in any open assembly
+rodina přejít: „{0}“ se nepovedlo	family go: “{0}” failed
+rodina přejít: název s uvozovkami nejde zadat	family go: a name with quotation marks cannot be entered
+Rodina souborů	File family
+Rodina souborů: {0}	File family: {0}
+rodina: neznámé „{0}“ – {1}	family: unknown “{0}” – {1}
+Rodina: soubory znovu ({0} z {1})	Family: files made again ({0} of {1})
+Rodina: žádný soubor k přepsání	Family: no file to rewrite
+rozměr {0}	dimension {0}
+Rozměr sestavy určují její díly. Změňte ho v kartě dílu.	The size of an assembly is set by its parts. Change it in the tab of the part.
+Rozměr v modelu už není.	The dimension is no longer in the model.
+Samostatně	Standalone
+Sestava {0}	Assembly {0}
+Sestavy, ve kterých je tento díl použitý	Assemblies in which this part is used
+seznam výstupů, vydaných listů a exportů	list of outputs, released sheets and exports
+Skica „{0}“ se s rozměrem {1} nevyřeší.	Sketch “{0}” cannot be solved with dimension {1}.
+Soubor „{0}“ mezitím změnil jiný program. Program ho bez dotazu nepřepíše.	File “{0}” has been changed by another program in the meantime. The program will not overwrite it without asking.
+Soubor {0} mezitím změnil jiný program	File {0} has been changed by another program in the meantime
+Soubor {0} neobsahuje těleso.	File {0} contains no solid.
+Soubor {0} obsahuje sestavu – otevřete ho ve vlastní kartě.	File {0} contains an assembly – open it in its own tab.
+Soubor {0} změnil jiný program	File {0} was changed by another program
+Soubory dílu	Part files
+soubory jednoho dílu nebo sestavy pohromadě (jako pruh pod kartami): model → STEP → výkres → PDF → DXF a u každého stav (aktuální, zastaralé, není, nová revize); přejít = otevře, a co není, založí; aktualizovat = přepíše zastaralé soubory pod stejným názvem (CLI ve výstupní složce), vydaný výkres nikdy; automatika = přepisovat samo po uložení	files of one part or assembly together (like the bar below the tabs): model → STEP → drawing → PDF → DXF, each with its state (current, out of date, missing, new revision); go = opens it and creates what does not exist; update = rewrites out-of-date files under the same name (CLI in the output folder), never a released drawing; auto = rewrite automatically after saving
+Soubory k aktualizaci: {0}	Files to update: {0}
+Soubory se po uložení nebo po chvíli klidu samy přepíšou, když to prohlížeč dovolí. Klepnutím nastavit.	Files are rewritten automatically after saving or after a short pause, if the browser allows it. Click to change.
+Soubory vytvořeny znovu ({0}) – najdete je ve Stažených, původní soubor prohlížeč přepsat nemůže.	Files created again ({0}) – you will find them in Downloads; the browser cannot overwrite the original file.
+starší záznam, program neví, jestli se výkres od exportu nezměnil	older record, the program does not know whether the drawing has changed since the export
+Tento rozměr v modelu neurčuje jedno číslo. Změňte ho přímo v modelu.	This dimension is not set by a single number in the model. Change it directly in the model.
+Tuto hodnotu má v modelu víc rozměrů, vyberte správný.	Several dimensions in the model have this value, choose the right one.
+Tvar dílu načten ze souboru {0}. Výkres a soubory se přepočítají podle něj.	Part shape loaded from file {0}. The drawing and files are recalculated from it.
+vydáno {0}	released {0}
+Vydaný výkres „{0}“ se nepřepíše → výkres vydat {1}	Released drawing “{0}” is not overwritten → drawing issue {1}
+Vydat novou revizi a vytvořit soubor	Release a new revision and create the file
+Vydat rev. {0}	Release rev. {0}
+Vydat výkres jako revizi {0}?	Release the drawing as revision {0}?
+Výkres a ostatní soubory se přepočítají podle něj.	The drawing and the other files will be recalculated from it.
+výkres a soubory dílu; změny pak převezme i sestava	drawing and files of the part; the assembly then takes over the changes too
+výkres je vydaný jako rev. {0} a od té doby se změnil. Vydaný soubor program nepřepíše, vydejte rev. {1}	the drawing is released as rev. {0} and has changed since. The program will not overwrite the released file; release rev. {1}
+Výkres je vydaný jako rev. {0} a od té doby se změnil. Vydaný soubor zůstane beze změny, vedle něj vznikne soubor revize {1}.	The drawing is released as rev. {0} and has changed since. The released file stays unchanged; a file of revision {1} is created next to it.
+výkres se od exportu změnil	the drawing has changed since the export
+Výkres zatím není – klepnutím založit	No drawing yet – click to create it
+Výkres, název a údaje dílu zůstanou, vymění se jen geometrie.	The drawing, name and part data stay; only the geometry is replaced.
+Vyměnit tvar dílu ze souboru STEP…	Replace the part shape from a STEP file…
+Vytvářím {0}…	Creating {0}…
+Zadejte kladné číslo.	Enter a positive number.
+Zapsat soubor znovu	Write the file again
+zastaralé	out of date
+ZASTARALÝ: {0}, exportujte znovu: {1}	OUT OF DATE: {0}, export again: {1}
+Zavřít „{0}“ bez uložení?	Close “{0}” without saving?
+Zavřít bez uložení	Close without saving
+Zavřít díl i s jeho výkresem (prostřední tlačítko)	Close the part and its drawing (middle button)
+Zkusit export {0} znovu	Try export {0} again
+Změněn jen text kóty na {0}, model má dál {1}.	Only the dimension text changed to {0}, the model still has {1}.
+změněno jinde	changed elsewhere
+Změnit i model	Change the model too
+Změnit i model?	Change the model too?
+Změnit rozměr	Change dimension
+Změnit rozměr – program se zeptá, jestli změnit i model (na listu dvojklik na kótu)	Change dimension – the program asks whether to change the model too (on the sheet, double-click the dimension)
+Změnit rozměr {0}	Change dimension {0}

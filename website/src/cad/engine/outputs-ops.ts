@@ -131,7 +131,7 @@ function overviewText(d: CadDoc, items: readonly StaleItem[]): string {
 type FixRun = { ran: boolean; problems: string[] };
 
 /** podpříkaz (oprava zastaralé položky) jako operace enginu na řádku `přepočítat vše` */
-async function runFix(ctx: OpCtx, text: string): Promise<FixRun> {
+export async function runFix(ctx: OpCtx, text: string): Promise<FixRun> {
   const { parseAgentText } = await import("../agent");
   const prog = parseAgentText(text);
   if (prog.errors.length || !prog.ops.length) return { ran: false, problems: [] };
@@ -421,6 +421,7 @@ async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promi
 
 /** `exporty [vymazat]` · `výstupy [zastaralé]` · `přepočítat vše` · `výkresy dílů` */
 export async function outputsCmd(ctx: OpCtx, cmd: OutputsCmd): Promise<void> {
+  if (cmd.kind === "family") return (await import("./family-op")).familyCmd(ctx, cmd);
   const r = runOf(ctx);
   const d = r.doc;
   if (cmd.kind === "exports") {

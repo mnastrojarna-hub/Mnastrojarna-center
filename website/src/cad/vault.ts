@@ -52,7 +52,10 @@ export const vaultGeneration = () => generation;
 export function wipeStoredDocuments() {
   generation++;
   try {
-    if (typeof indexedDB !== "undefined") indexedDB.deleteDatabase(BLOB_DB);
+    if (typeof indexedDB !== "undefined") {
+      indexedDB.deleteDatabase(BLOB_DB);
+      indexedDB.deleteDatabase("mn-cad-files-v1"); // odkazy na soubory dílů (w26rodina/file-links.ts)
+    }
   } catch {
     /* IndexedDB nedostupné */
   }

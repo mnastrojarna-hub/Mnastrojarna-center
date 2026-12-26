@@ -29,6 +29,7 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
   const res = await applyAsmCmd(r.doc, op.cmd, env);
   let st: RunDocStart | null = null;
   if (res.newTab) {
+    if (res.linkedAsm) [r.doc, r.changed] = [res.linkedAsm, true];
     await flush(ctx);
     r.currentBody = null;
     st = await startRunDoc(ctx, res.doc, { origin: "new" }); // rám formy / komponenta jako kopie – opakovaný běh (engine/runs.ts)

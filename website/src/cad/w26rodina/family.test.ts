@@ -19,13 +19,14 @@ describe("rodina souborů: členové a stavy", () => {
   it("pořadí je stálé a co neexistuje, je „není“", () => {
     expect(familyMembers(part("Deska")).map((m) => [m.id, m.state])).toEqual([["model", "current"], ["step", "none"], ["drawing", "none"], ["pdf", "none"], ["dxf", "none"]]);
   });
-  it("změna modelu: STEP i PDF zastarají, výkres čeká na přepočet", () => {
+  it("změna modelu: STEP i PDF zastarají, výkres se přepočítá sám (hlásí se jen kóty bez opory)", () => {
     let d = withSheet(part("Deska"));
     d = recordExport(d, { what: "model", format: "step", file: "Deska.step" }).doc;
     d = recordExport(d, { what: "drawing", format: "pdf", file: "Deska_vykres.pdf", sheets: ["s1"] }).doc;
     expect([by(d, "step").state, by(d, "drawing").state, by(d, "pdf").state]).toEqual(["current", "current", "current"]);
     const n = higher(d);
-    expect([by(n, "step").state, by(n, "drawing").state, by(n, "pdf").state]).toEqual(["stale", "stale", "stale"]);
+    expect([by(n, "step").state, by(n, "drawing").state, by(n, "pdf").state]).toEqual(["stale", "current", "stale"]);
+    expect(familyMembers(n, { lost: ["80"] }).find((m) => m.id === "drawing")!.state).toBe("stale");
     expect(updatePlan(n)).toMatchObject({ sheets: 1, files: [{ release: "none" }, { release: "none" }], blocked: [] });
   });
   it("změna výkresu jde jen dolů: PDF zastará, model a STEP ne", () => {

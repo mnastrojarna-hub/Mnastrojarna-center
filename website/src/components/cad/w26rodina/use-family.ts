@@ -513,6 +513,9 @@ export function useFamily(env: FamilyEnv) {
     E.current.close(id);
   };
 
+  /** dokument právě otevřený ze souboru .mncad = uložený */
+  const opened = () => void saved.current.set(E.current.key(), E.current.present());
+
   const title = tabs.find((t) => t.id === activeCard) ? doc.name : "";
   const top = env.stack[env.stack.length - 1]?.asm.name;
   const cardsProps: CardsProps = {
@@ -572,6 +575,6 @@ export function useFamily(env: FamilyEnv) {
       if (p) go(p);
     },
   };
-  return { cards: cardsProps, strip: stripProps, keys, onSaved, update, close, go, create, members, plan, openPart };
+  return { cards: cardsProps, strip: stripProps, keys, onSaved, update, close, go, create, members, plan, openPart, opened };
 }
 export type Family = ReturnType<typeof useFamily>;

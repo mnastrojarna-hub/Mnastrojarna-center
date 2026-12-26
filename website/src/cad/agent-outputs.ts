@@ -11,8 +11,9 @@
  * Rozbor volá agent-out.ts `parseOutLine` (výstupy textem) – OutCmd druhů `exports` / `outputs` / `recompute`.
  */
 import { tr } from "./i18n";
+import { parseFamilyLine, type FamilyCmd } from "./w26rodina/family-cmd"; // R26-07
 
-export type OutputsCmd = { kind: "exports"; clear?: boolean } | { kind: "outputs"; stale?: boolean } | { kind: "recompute" } | { kind: "partDrawings"; format?: string; /** Q-U11 (vlna 24): jen plán – co se založí a co vynechá, nic se nemění */ plan?: true };
+export type OutputsCmd = FamilyCmd | { kind: "exports"; clear?: boolean } | { kind: "outputs"; stale?: boolean } | { kind: "recompute" } | { kind: "partDrawings"; format?: string; /** Q-U11 (vlna 24): jen plán – co se založí a co vynechá, nic se nemění */ plan?: true };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const W = (...w: string[]) => new Set(w.map(fold));
@@ -35,6 +36,8 @@ export const outputsUsage = (): string => tr("exporty [vymazat] · výstupy [zas
 /** řádek příkazu výstupů dokumentu, jinak null (jiný příkaz) – `t` = slova řádku, `q` = slovo v uvozovkách */
 export function parseOutputsLine(t: readonly string[], q: readonly boolean[] = []): OutputsCmd | null {
   if (!t.length || q[0]) return null;
+  const fam = parseFamilyLine(t, q);
+  if (fam) return fam;
   const w = t.map(fold);
   const rest = w.slice(1);
   if (EXPORTS.has(w[0])) {

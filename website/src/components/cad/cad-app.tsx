@@ -78,7 +78,7 @@ import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
 import { asmMass } from "@/cad/w26vykres/asm-mass";
 import { FamilyCards, FamilyPhone, FamilyStrip, useFamilyKeys } from "./w26rodina/family-bar"; // R26: karty dílů a pruh souborů
-import { useFamily } from "./w26rodina/use-family";
+import { useFamily, type Family } from "./w26rodina/use-family";
 import { cameraMemory } from "./w26rodina/view-memory";
 import { hasSubs, type BomLevel, type LevelSet } from "@/cad/w26podsestavy/bom-level"; // V26-11
 import { MATERIALS, sheetMaterial, fmtNum, massKg } from "@/lib/mesh-metrics";
@@ -1089,6 +1089,7 @@ export function CadApp() {
       track("cad_agent_run");
     },
     download: (name, data, mime) => writeSaved({ name, handle: null }, data as BlobPart, mime), // výstupy textových příkazů: vždy bez dialogu (w11)
+    family: () => void setTimeout(() => void familyRef.current?.update("click"), 300), // `rodina aktualizovat`: až je výsledek běhu v dokumentu
     settings: (n) => applySettings(n), // `nastavení …` (vlna 24 r4, SET*): jako OK v okně Nastavení
   });
   const hostDepsRef = useRef(hostDeps);
@@ -1096,6 +1097,7 @@ export function CadApp() {
   const engineRef = useRef<{ ws: Workspace; host: EngineHost } | null>(null);
   /** R26: dokument uložen – zastaralé soubory rodiny se mohou přepsat */
   const familySaved = useRef<(key: string, d: CadDoc) => void>(() => undefined);
+  const familyRef = useRef<Family | null>(null);
   /** běží textové příkazy (engine) – přepočet vazeb aplikace pak stav vazeb enginu nepřepíše (dokument běhu je novější) */
   const engineBusy = useRef(0);
   const engineSeq = useRef(0); // pořadí běhů: odložené otevření výkresu nesmí zasáhnout do dalšího běhu
@@ -2066,8 +2068,8 @@ export function CadApp() {
     setTab("create");
     setTimeout(() => vp.current?.setView("iso"), 700);
   };
-  /** podsestava jako samostatný dokument v nové záložce (kopie – jako „sestava otevřít“; úprava v sestavě = editPartInContext) */
-  const openSubCopy = (c: AsmComponent) => c.source.kind === "asm" && (openDocInTab({ ...structuredClone(c.source.doc), name: c.name, kind: "assembly" }), flash(tr("Podsestava „{0}“ otevřena v nové záložce jako kopie – změny se do sestavy nepropíší (úprava v sestavě: Upravit v kontextu).", c.name)));
+  /** díl nebo podsestava ve vlastní kartě, propojené se sestavou (R26-05): změny pak sestava nabídne převzít */
+  const openOwnCard = (c: AsmComponent) => familyRef.current?.openPart(c.id);
   /**
    * „← Zpět do sestavy“: táž funkce jako text `sestava hotovo` (cad/asm-agent.ts `finishContextEdit`, vlna 22 bod 20) – změna dílu
    * do všech stejných komponent, reference vazeb ověřené podle geometrie (ztracená = vazba mimo řešení, komponenta stojí, seznam
@@ -2115,10 +2117,10 @@ export function CadApp() {
     ...(c.source.kind === "asm"
       ? ([
           { id: "osub", label: tr("Upravit podsestavu v kontextu"), icon: "subasmEdit", onClick: () => editPartInContext(c) },
-          { id: "osubTab", label: tr("Otevřít v nové záložce (kopie)"), icon: "openTab", onClick: () => openSubCopy(c) },
+          { id: "osubTab", label: tr("Otevřít ve vlastní kartě"), icon: "openTab", onClick: () => openOwnCard(c) },
           { id: "dis", label: tr("Rozpustit podsestavu"), icon: "subasmDissolve", onClick: () => { commit(dissolveSubassembly(doc, c.id)); setAsmSel(null); setSelection([]); } },
         ] as RMenuEntry[])
-      : [{ id: "edit", label: tr("Upravit díl (v kontextu)"), icon: "partEdit" as const, disabled: c.source.kind !== "part", onClick: () => editPartInContext(c) }]),
+      : [{ id: "edit", label: tr("Upravit díl (v kontextu)"), icon: "partEdit" as const, disabled: c.source.kind !== "part", onClick: () => editPartInContext(c) }, ...(c.source.kind === "part" ? [{ id: "ownTab", label: tr("Otevřít ve vlastní kartě"), icon: "openTab" as const, hint: tr("výkres a soubory dílu; změny pak převezme i sestava"), onClick: () => openOwnCard(c) }] : [])]),
     ...(c.source.kind === "file" ? [{ id: "openPart", label: tr("Otevřít jako díl (přesné těleso k modelování)"), icon: "openTab" as const, onClick: () => openDocInTab(fileComponentAsPart(c)!) }] : []),
     ...lightMenu(c, flash),
     // vlna 26 (B5): jen tato komponenta do souboru – týž příkaz jako v konzoli, průběh a Zrušit v čipu běhu
@@ -3747,6 +3749,7 @@ export function CadApp() {
           return;
         }
         openDocInTab(d);
+        setTimeout(() => familyRef.current?.opened(), 0); // otevřený soubor nemá neuložené změny
         flash(file.size > 2 * 1048576 ? importStartText(d.name, file.size) : tr("Otevřeno: {0}", d.name));
         if (file.size > 2 * 1048576) pendingImport.current = { docId: docId.current, name: d.name, t0: Date.now(), kind: d.kind === "assembly" ? "asm" : "part", bytes: file.size };
         if (drawAfterImport.current) {
@@ -4393,7 +4396,7 @@ export function CadApp() {
                 },
               },
               { id: "dis", label: tr("Rozpustit vybranou"), icon: "subasmDissolve", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => asmSel && commit(dissolveSubassembly(doc, asmSel)) },
-              { id: "open", label: tr("Otevřít v nové záložce (kopie)"), icon: "openTab", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => { const c = doc.components?.find((x) => x.id === asmSel); if (c) openSubCopy(c); } },
+              { id: "open", label: tr("Otevřít ve vlastní kartě"), icon: "openTab", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => { const c = doc.components?.find((x) => x.id === asmSel); if (c) openOwnCard(c); } },
               { id: "edit", label: tr("Upravit v kontextu"), icon: "partEdit", disabled: doc.components?.find((c) => c.id === asmSel)?.source.kind !== "asm", why: tr("Vybraná komponenta není podsestava."), onClick: () => { const c = doc.components?.find((x) => x.id === asmSel); if (c) editPartInContext(c); } },
             ],
           },
@@ -4780,6 +4783,7 @@ export function CadApp() {
     flash,
   });
   familySaved.current = family.onSaved;
+  familyRef.current = family;
   useFamilyKeys(family.keys);
   const outputsPanel = <OutputsPanel doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} jobs={<ExportHistory />} />;
 
@@ -5832,6 +5836,7 @@ export function CadApp() {
             docKey={docId.current}
             onDrawingsChange={(d, o) => writeDrawings(d, o)}
             onDrawingsCommit={(d) => commitWith((cur) => ({ ...cur, drawings: d }))}
+            onModelEdit={(fn) => commitWith(fn)}
             onExported={(e) => recordOutput((cur) => recordExport(cur, e).doc)}
             onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
             onRefindMarks={doc.kind !== "assembly" && doc.kind !== "draft" ? () => void runAgentRef.current("funkční dohledat").then((t) => flash(t.split("\n").find((l) => /^\s*(→|✗)/.test(l)) ?? t.split("\n")[0])) : undefined}
@@ -5897,6 +5902,7 @@ function helpText(shortcuts: Record<string, string> | null | undefined): string 
     tr("{0} vysunutí · {1} díra · {2} zaoblení · {3} sražení (vybrané hrany se použijí rovnou) · {4} nová skica (na vybrané ploše, jinak nabídne roviny)", k("feature.extrude"), k("feature.hole"), k("feature.fillet"), k("feature.chamfer"), k("sketch.new")),
     tr("Enter = OK · Esc = Storno · Delete = smazat prvek · G = posun komponenty v sestavě · R = přepnout posun / otočení u gizma"),
     tr("Ctrl+Z / Ctrl+Y zpět / znovu · Ctrl+S uložit · Ctrl+O otevřít"),
+    tr("Alt+Page Up / Page Down předchozí / další karta · Alt+Shift+Page Up / Page Down model / výkres · Alt+Home o úroveň výš"),
     tr("Ctrl+K paleta příkazů · Ctrl+L knihovna normálií · Ctrl+, nastavení · Ctrl+Shift+K textové příkazy · Ctrl+Shift+L popisky entit"),
     ...(ext ? [tr("Prvky rozšíření: {0}", ext)] : []),
     "",

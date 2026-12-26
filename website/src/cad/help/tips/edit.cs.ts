@@ -638,12 +638,12 @@ export default {
     cmd: 'sestava rozpustit "Vedení"',
   },
   "menu:sub/open": {
-    what: "Otevře kopii vybrané podsestavy jako samostatnou sestavu v nové záložce.",
+    what: "Otevře vybranou podsestavu ve vlastní kartě, propojené se sestavou.",
     when: "Výkres nebo kusovník podsestavy, uložení podsestavy jako vlastního souboru .mncad.",
     select: "Podsestavu (filtr Podsestava nebo ve stromu).",
-    steps: ["Vyberte podsestavu.", "Zvolte Otevřít v nové záložce (kopie)."],
+    steps: ["Vyberte podsestavu.", "Zvolte Otevřít ve vlastní kartě."],
     cmd: 'sestava otevřít "Vedení"',
-    note: "Je to kopie – změny v nové záložce se do sestavy nepropíší. Úprava v sestavě: Upravit v kontextu.",
+    note: "Po změně sestava nabídne převzetí nové podoby. Úprava přímo v sestavě: Upravit v kontextu.",
   },
   "menu:sub/edit": {
     what: "Upraví vybranou podsestavu přímo v sestavě (pruh Úprava podsestavy) – změny se do sestavy vrátí.",

@@ -152,6 +152,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               </div>
               <h3 className="mb-1 mt-5 text-[13px] font-semibold">{tr("Chování")}</h3>
               <Toggle label={tr("Potvrzovat mazání prvků a komponent")} checked={draft.confirmDelete} onChange={(v) => set("confirmDelete", v)} />
+              <Toggle label={tr("Přepisovat zastaralé soubory (STEP, PDF, DXF) samo")} hint={tr("Po uložení nebo po chvíli klidu, když to prohlížeč dovolí. Vydaný výkres se nepřepíše nikdy.")} checked={draft.familyAuto !== false} onChange={(v) => set("familyAuto", v)} />
+              <Toggle label={tr("Převzít změny dílů do sestavy samo")} hint={tr("Při přechodu na sestavu; vypnuto = program to jen nabídne")} checked={draft.familyParts === true} onChange={(v) => set("familyParts", v)} />
               <Toggle label={tr("Mikronávody u ikon")} hint={tr("Po najetí myší (na dotyku dlouhým stiskem) ukáže u ikony pásu karet krátký návod: co dělá, kdy ji použít, co vybrat a jak postupovat")} checked={draft.microTips} onChange={(v) => set("microTips", v)} />
               <Toggle label={tr("Po dokončení skici rovnou nabídnout vysunutí")} hint={tr("Styl Inventor/ZW3D – zrychluje tvorbu prvních těles")} checked={draft.autoExtrude} onChange={(v) => set("autoExtrude", v)} />
               <Toggle label={tr("Úvodní obrazovka při spuštění")} hint={tr("Nedávné soubory, šablony a ukázky")} checked={draft.startScreen} onChange={(v) => set("startScreen", v)} />

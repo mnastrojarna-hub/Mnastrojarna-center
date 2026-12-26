@@ -115,6 +115,7 @@ sdílet úložiště => u:share-dialog.tsx#v šifrovaném úložišti
 odkaz, odkaz kopírovat => u:share-dialog.tsx#Kopírovat odkaz
 odkaz ověřit, výkres ověřit, zakázka ověřit, kontrola přesně, kontrola sestava => g:job.checks
 exporty, výstupy => u:outputs-panel.tsx#Výstupy dokumentu
+rodina => u:w26rodina/family-bar.tsx#Soubory dílu
 přepočítat vše => u:outputs-panel.tsx#Přepočítat vše
 výkres, výkres nový => g:drw
 výkresy dílů => u:asm-panel.tsx#Založit výkresy

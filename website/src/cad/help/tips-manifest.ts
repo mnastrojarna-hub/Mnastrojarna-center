@@ -183,7 +183,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["menu:pin/*", "* (Ø3 × 150, Ø4 × 150, Ø5 × 150, Ø6 × 150, Ø8 × 150, Ø10 × 150)", "Sestava › Normálie › Vyhazovač ▼"],
     ["menu:sub/mk", "Vytvořit z vybraných", "Sestava › Přesun › Podsestava ▼"],
     ["menu:sub/dis", "Rozpustit vybranou", "Sestava › Přesun › Podsestava ▼"],
-    ["menu:sub/open", "Otevřít v nové záložce (kopie)", "Sestava › Přesun › Podsestava ▼"],
+    ["menu:sub/open", "Otevřít ve vlastní kartě", "Sestava › Přesun › Podsestava ▼"],
     ["menu:sub/edit", "Upravit v kontextu", "Sestava › Přesun › Podsestava ▼"],
     ["menu:filter/component", "Komponenta", "Nástroje › Analýza › Filtr: Komponenta ▼"],
     ["menu:filter/subasm", "Podsestava", "Nástroje › Analýza › Filtr: Komponenta ▼"],

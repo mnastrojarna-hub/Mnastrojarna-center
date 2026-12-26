@@ -297,6 +297,8 @@ export type AppHostDeps = Required<Pick<UiHooks, "openSketchId" | "openDrawing" 
   download(name: string, data: Uint8Array, mime: string): Promise<void> | void;
   /** zavřít editor skici (textové `skica dokončit` / `skica zavřít`) */
   closeSketch?(sketchId: string, mode: "finish" | "close"): void;
+  /** `rodina aktualizovat` (R26-07): přepsat soubory cestou pruhu */
+  family(op: "update"): void;
   /** `nastavení …` (engine/ops/settings.ts): použít nové nastavení jako OK v okně Nastavení */
   settings(s: Settings): void;
 };
@@ -331,6 +333,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     restoreKernel: () => get().restoreKernel(),
     afterRun: () => get().afterRun(),
     settings: (s) => get().settings(s),
+    family: (op) => get().family(op),
   };
   // vstupy příkazů (porovnat "ref.step", otevřít "díl.mncad"): soubory přiložené v konzoli / window.mncad.attach
   // předloha PDF (`předloha "výkres.pdf"`): pdf.js z /public/vendor s cestami k písmům a tabulkám znaků

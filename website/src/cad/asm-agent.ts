@@ -70,7 +70,7 @@ import { getLang, tr } from "./i18n";
 import { bomCellIssue, type BomField } from "./drawing-notes-rules";
 import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
-import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
+import { copyFieldsText, linkForTab, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
 import { applySpringCmd, refreshSprings } from "./asm-spring-agent";
@@ -171,6 +171,8 @@ export type AsmResult = {
   mateDoc?: CadDoc;
   /** `doc` je nový dokument do nové záložky (rám formy, otevřená komponenta) */
   newTab?: boolean;
+  /** sestava, která si pamatuje, z čeho karta vznikla (R26-05) – zapíše se před otevřením karty */
+  linkedAsm?: CadDoc;
   /** přepnuto na jinou záložku – `doc` je dokument nově aktivní záložky */
   switched?: boolean;
   /** změnil se zásobník úprav v kontextu (`env.stack`) */
@@ -1203,9 +1205,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const c = findComp(d, cmd.comp);
       const s = c.source;
-      const doc = componentDoc(c);
-      log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena v nové záložce jako kopie – změny se do sestavy nepropíší (úprava v sestavě: sestava upravit \"{0}\")", c.name));
-      return done(doc, true, { newTab: true });
+      const link = linkForTab(d, c.id);
+      const doc = link?.doc ?? componentDoc(c);
+      log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit \"{0}\")", c.name));
+      return done(doc, true, { newTab: true, ...(link && !c.origin ? { linkedAsm: link.asm } : {}) });
     }
     case "bom": {
       asmOnly();

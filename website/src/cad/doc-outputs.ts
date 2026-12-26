@@ -414,7 +414,11 @@ export function outputsStatusLines(doc: CadDoc): string[] {
   }
   if (exps.length) {
     const stale = staleExports(doc, id);
-    L.push(stale.length ? `⚠ ${tr("Exporty: {0} z {1} ze starší revize modelu – {2} (výpis: exporty)", stale.length, exps.length, stale.map((r) => `${formatName(r.format)} „${r.file}“ ${r.modelRev}`).join(", "))}` : tr("Exporty: {0} – všechny z nynější revize modelu (výpis: exporty)", exps.length));
+    const list = stale.map((r) => `${formatName(r.format)} „${r.file}“ ${r.modelRev}`).join(", ");
+    // jen změněný list (model týž) není „starší revize modelu“ (R26-03)
+    const byModel = stale.every((r) => !sameModel(r, id) || r.revStale);
+    if (!stale.length) L.push(tr("Exporty: {0} – všechny z nynější revize modelu (výpis: exporty)", exps.length));
+    else L.push(`⚠ ${byModel ? tr("Exporty: {0} z {1} ze starší revize modelu – {2} (výpis: exporty)", stale.length, exps.length, list) : tr("Exporty: {0} z {1} zastaralých (model nebo výkres se od exportu změnil) – {2} (výpis: exporty)", stale.length, exps.length, list)}`);
   }
   return L;
 }

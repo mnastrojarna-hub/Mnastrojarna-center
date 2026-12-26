@@ -619,7 +619,7 @@ export function sectionReport(s: SectionState | null, bbox?: [Vec3, Vec3] | null
 /* ───────────────────────── nastavení (window.mncad.setSettings) ───────────────────────── */
 // vlna 24 r4 (SET*, stopa n): všechny volby okna Nastavení kromě jazyka, úložiště a zkratek (ty mají vlastní cestu –
 // `nastavení zkratka …`); stejné klíče čte textový příkaz `nastavení <klíč> <hodnota>` (agent-settings.ts)
-export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute", "theme"] as const;
+export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute", "theme", "familyAuto", "familyParts"] as const;
 export type AgentSettingsKey = (typeof AGENT_SETTINGS_KEYS)[number];
 export type AgentSettingsPatch = Partial<Pick<Settings, AgentSettingsKey>>;
 const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)[]>> = {
@@ -637,7 +637,7 @@ const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)
   titleTemplate: ["iso7200", "compact", "toolmaker"],
   theme: ["system", "light", "dark"], // kolo 16 GUI16-05: motiv aplikace
 };
-const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "zoomToCursor", "invertZoom", "showConstraints", "autoRecompute"]);
+const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "zoomToCursor", "invertZoom", "showConstraints", "autoRecompute", "familyAuto", "familyParts"]);
 const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance", "roughness", "edges"]);
 /** hodnoty voleb s výčtem (textový příkaz `nastavení výpis`, chybové hlášky) */
 export const settingsOptions = (k: AgentSettingsKey): readonly (string | number)[] | undefined => (k === "defaultMaterial" ? MATERIALS.map((m) => m.id) : ENUM_SETTINGS[k]);

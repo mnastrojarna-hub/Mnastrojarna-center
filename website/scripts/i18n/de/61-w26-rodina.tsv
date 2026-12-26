@@ -1,0 +1,140 @@
+# vlna 26, stopa rodina – pruh souborů dílu a sestavy, příkaz rodina, změna rozměru z výkresu
+{0} se dělá z výkresu. Výkres je založený – upravte ho a klepněte na {0} znovu.	Die {0}-Datei entsteht aus der Zeichnung. Die Zeichnung ist angelegt – bearbeiten Sie sie und klicken Sie erneut auf {0}.
+{0} se sám nepřepsal: kóty bez opory v modelu ({1})	{0} wurde nicht automatisch überschrieben: Maße ohne Bezug im Modell ({1})
+{0} zatím není – klepnutím vytvořit	{0} gibt es noch nicht – zum Erstellen klicken
+← Zpět do sestavy {0}	← Zurück zur Baugruppe {0}
+→ K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.	→ Zu überschreiben: {0}. Die Anwendung überschreibt die Dateien direkt nach diesem Befehl, den Verlauf zeigt die Dateileiste.
+⚠ {0} zapsáno, ale kóty nemají oporu v modelu: {1}	⚠ {0} geschrieben, aber Maße haben keinen Bezug im Modell: {1}
+✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit "{0}")	✓ Komponente „{0}“ in eigener Registerkarte geöffnet – spätere Änderungen übernimmt die Baugruppe mit baugruppe aktualisieren alle (direkt in der Baugruppe bearbeiten: baugruppe bearbeiten "{0}")
+✓ Soubory aktualizovány: {0}	✓ Dateien aktualisiert: {0}
+2D výkres – kreslí se přímo	2D-Zeichnung – wird direkt gezeichnet
+aktualizace souborů	Aktualisierung der Dateien
+Aktualizovat soubor	Datei aktualisieren
+Aktualizovat vše ({0})	Alle aktualisieren ({0})
+Aktualizuji {0} ({1}/{2})	{0} wird aktualisiert ({1}/{2})
+Alt+Page Up / Page Down předchozí / další karta · Alt+Shift+Page Up / Page Down model / výkres · Alt+Home o úroveň výš	Alt+Bild auf / Bild ab vorherige / nächste Karte · Alt+Umschalt+Bild auf / Bild ab Modell / Zeichnung · Alt+Pos1 eine Ebene höher
+Automatické přepisování souborů je vypnuté. Klepnutím nastavit.	Das automatische Überschreiben der Dateien ist aus. Zum Einstellen klicken.
+Dělat samo	Automatisch ausführen
+Díly a podsestavy této sestavy – výběrem se díl otevře ve své kartě	Teile und Unterbaugruppen dieser Baugruppe – Auswahl öffnet das Teil in eigener Karte
+Díly se od vložení změnily ve svých kartách – převzít změny do sestavy, jejího výkresu a kusovníku	Teile wurden seit dem Einfügen in ihren Karten geändert – Änderungen in Baugruppe, Zeichnung und Stückliste übernehmen
+Díly sestavy	Teile der Baugruppe
+Dokument má neuložené změny.	Das Dokument hat nicht gespeicherte Änderungen.
+Dřívější soubor „{0}“ zůstal beze změny.	Die frühere Datei „{0}“ blieb unverändert.
+Export {0} neprošel: {1}	Export {0} fehlgeschlagen: {1}
+Exporty: {0} z {1} zastaralých (model nebo výkres se od exportu změnil) – {2} (výpis: exporty)	Exporte: {0} von {1} veraltet (Modell oder Zeichnung seit dem Export geändert) – {2} (Liste: exporte)
+hloubka zahloubení	Senkungstiefe
+Jen text na výkrese	Nur der Text auf der Zeichnung
+Jen text: kóta pak ukazuje jiné číslo, než má model. Kontrola výkresu to ohlásí.	Nur Text: Das Maß zeigt dann eine andere Zahl als das Modell. Die Zeichnungsprüfung meldet es.
+K přepsání: {0} → rodina aktualizovat	Zu überschreiben: {0} → familie aktualisieren
+Kóta pak ukazuje jiné číslo, než má model. Kontrola výkresu to ohlásí.	Das Maß zeigt dann eine andere Zahl als das Modell. Die Zeichnungsprüfung meldet es.
+kótám zmizela geometrie: {0}. Otevřete výkres a přichyťte je znovu, nebo je smažte.	Maße haben ihre Geometrie verloren: {0}. Öffnen Sie die Zeichnung und binden Sie sie neu an oder löschen Sie sie.
+kóty bez opory ({0})	Maße ohne Bezug ({0})
+List je vydaný jako rev. {0}. Vydaný soubor zůstane beze změny, po úpravě vydejte novou revizi.	Das Blatt ist als Rev. {0} freigegeben. Die freigegebene Datei bleibt unverändert, nach der Bearbeitung geben Sie eine neue Revision frei.
+Mezitím je otevřený jiný dokument – načtení zrušeno.	Inzwischen ist ein anderes Dokument geöffnet – Laden abgebrochen.
+Model „{0}“ · revize {1}	Modell „{0}“ · Revision {1}
+Model i jeho výkres mají neuložené změny.	Das Modell und seine Zeichnung haben nicht gespeicherte Änderungen.
+model se od exportu změnil	das Modell wurde seit dem Export geändert
+model se od vydání změnil, vydejte novou revizi	das Modell wurde seit der Freigabe geändert, geben Sie eine neue Revision frei
+model se změnil, výkres se podle něj přepočítá sám	das Modell wurde geändert, die Zeichnung wird danach automatisch neu berechnet
+Model změněn: {0} → {1}. Výkres se přepočítává, Zpět (Ctrl+Z) změnu vrátí.	Modell geändert: {0} → {1}. Die Zeichnung wird neu berechnet, Rückgängig (Strg+Z) nimmt die Änderung zurück.
+Načíst	Laden
+Načíst ho jako nový tvar dílu? Výkres a ostatní soubory se přepočítají podle něj.	Als neue Form des Teils laden? Die Zeichnung und die übrigen Dateien werden danach neu berechnet.
+Načíst nový tvar	Neue Form laden
+Načíst tvar ze souboru {0}?	Form aus der Datei {0} laden?
+Načíst změněný soubor jako nový tvar	Geänderte Datei als neue Form laden
+Náčrt	Skizze
+nedoběhlo	nicht abgeschlossen
+Nechat být	So lassen
+Nejdřív vymodelujte díl – z prázdného modelu soubor nevznikne.	Modellieren Sie zuerst das Teil – aus einem leeren Modell entsteht keine Datei.
+neověřeno	nicht geprüft
+Nepřepisovat	Nicht überschreiben
+Nová hodnota	Neuer Wert
+nová revize?	neue Revision?
+odpovídá modelu i výkresu	entspricht Modell und Zeichnung
+Otevřít ve vlastní kartě	In eigener Karte öffnen
+po uložení nebo po chvíli klidu, když to prohlížeč dovolí	nach dem Speichern oder nach kurzer Pause, wenn der Browser es erlaubt
+Po uložení nebo po chvíli klidu, když to prohlížeč dovolí. Vydaný výkres se nepřepíše nikdy.	Nach dem Speichern oder nach kurzer Pause, wenn der Browser es erlaubt. Eine freigegebene Zeichnung wird nie überschrieben.
+podsestavy (vazby se převedou), úprava dílu v kontextu sestavy – příkazy mezi upravit a hotovo pracují s dílem a změna se propíše do všech stejných komponent; otevřít = vlastní karta propojená se sestavou, změny pak převezme sestava obnovit vše	Unterbaugruppen (Verknüpfungen werden übertragen), Bearbeiten eines Teils im Baugruppenkontext – Befehle zwischen bearbeiten und fertig arbeiten mit dem Teil, die Änderung gilt für alle gleichen Komponenten; öffnen = eigene, mit der Baugruppe verbundene Karte, Änderungen übernimmt danach baugruppe aktualisieren alle
+Posunout karty doleva	Karten nach links verschieben
+Posunout karty doprava	Karten nach rechts verschieben
+Použito v	Verwendet in
+proměnná {0}	Variable {0}
+Průběh exportů ({0})	Verlauf der Exporte ({0})
+průměr zahloubení	Senkungsdurchmesser
+Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky.	Der Körper aus der Datei ersetzt die Features des Modells. Zeichnung und Teiledaten bleiben und werden neu berechnet. Rückgängig (Strg+Z) stellt die ursprünglichen Features wieder her.
+Přehled	Übersicht
+Přehled výstupů a exportů	Übersicht der Ausgaben und Exporte
+Přejít na sestavu: {0}	Zur Baugruppe wechseln: {0}
+Přepisovat zastaralé soubory	Veraltete Dateien überschreiben
+Přepisovat zastaralé soubory (STEP, PDF, DXF) samo	Veraltete Dateien (STEP, PDF, DXF) automatisch überschreiben
+Přepnout na: {0} (díl sestavy {1})	Wechseln zu: {0} (Teil der Baugruppe {1})
+Přepsat	Überschreiben
+Přepsat ho podle nynějšího modelu a výkresu? Změny z jiného programu se ztratí.	Nach dem aktuellen Modell und der Zeichnung überschreiben? Änderungen aus dem anderen Programm gehen verloren.
+Přepsat všechny zastaralé soubory podle nynějšího modelu a výkresu	Alle veralteten Dateien nach dem aktuellen Modell und der Zeichnung überschreiben
+Přepsat zastaralé soubory. Vydaný výkres se nepřepíše, program nabídne novou revizi.	Veraltete Dateien überschreiben. Eine freigegebene Zeichnung wird nicht überschrieben, das Programm bietet eine neue Revision an.
+Převzít změny dílů ({0})	Teileänderungen übernehmen ({0})
+Převzít změny dílů do sestavy	Teileänderungen in die Baugruppe übernehmen
+Převzít změny dílů do sestavy samo	Teileänderungen automatisch in die Baugruppe übernehmen
+při přechodu na sestavu; vypnuto = program to jen nabídne	beim Wechsel zur Baugruppe; aus = das Programm bietet es nur an
+Při přechodu na sestavu; vypnuto = program to jen nabídne	Beim Wechsel zur Baugruppe; aus = das Programm bietet es nur an
+rodina · rodina přejít model|step|výkres|pdf|dxf|nahoru|"Název dílu" · rodina aktualizovat · rodina automatika zapnout|vypnout	familie · familie gehe modell|step|zeichnung|pdf|dxf|hoch|"Teilename" · familie aktualisieren · familie automatik ein|aus
+rodina automatika: nastavení se neuložilo	familie automatik: Einstellung wurde nicht gespeichert
+rodina přejít nahoru: díl „{0}“ není v žádné otevřené sestavě	familie gehe hoch: Teil „{0}“ ist in keiner geöffneten Baugruppe
+rodina přejít: „{0}“ se nepovedlo	familie gehe: „{0}“ ist fehlgeschlagen
+rodina přejít: název s uvozovkami nejde zadat	familie gehe: Ein Name mit Anführungszeichen kann nicht angegeben werden
+Rodina souborů	Dateifamilie
+Rodina souborů: {0}	Dateifamilie: {0}
+rodina: neznámé „{0}“ – {1}	familie: unbekannt „{0}“ – {1}
+Rodina: soubory znovu ({0} z {1})	Familie: Dateien neu erstellt ({0} von {1})
+Rodina: žádný soubor k přepsání	Familie: keine Datei zu überschreiben
+rozměr {0}	Maß {0}
+Rozměr sestavy určují její díly. Změňte ho v kartě dílu.	Die Maße der Baugruppe bestimmen ihre Teile. Ändern Sie das Maß in der Karte des Teils.
+Rozměr v modelu už není.	Das Maß gibt es im Modell nicht mehr.
+Samostatně	Eigenständig
+Sestava {0}	Baugruppe {0}
+Sestavy, ve kterých je tento díl použitý	Baugruppen, in denen dieses Teil verwendet wird
+seznam výstupů, vydaných listů a exportů	Liste der Ausgaben, freigegebenen Blätter und Exporte
+Skica „{0}“ se s rozměrem {1} nevyřeší.	Skizze „{0}“ lässt sich mit dem Maß {1} nicht lösen.
+Soubor „{0}“ mezitím změnil jiný program. Program ho bez dotazu nepřepíše.	Die Datei „{0}“ wurde inzwischen von einem anderen Programm geändert. Ohne Rückfrage wird sie nicht überschrieben.
+Soubor {0} mezitím změnil jiný program	Die Datei {0} wurde inzwischen von einem anderen Programm geändert
+Soubor {0} neobsahuje těleso.	Die Datei {0} enthält keinen Körper.
+Soubor {0} obsahuje sestavu – otevřete ho ve vlastní kartě.	Die Datei {0} enthält eine Baugruppe – öffnen Sie sie in einer eigenen Karte.
+Soubor {0} změnil jiný program	Die Datei {0} wurde von einem anderen Programm geändert
+Soubory dílu	Dateien des Teils
+soubory jednoho dílu nebo sestavy pohromadě (jako pruh pod kartami): model → STEP → výkres → PDF → DXF a u každého stav (aktuální, zastaralé, není, nová revize); přejít = otevře, a co není, založí; aktualizovat = přepíše zastaralé soubory pod stejným názvem (CLI ve výstupní složce), vydaný výkres nikdy; automatika = přepisovat samo po uložení	Dateien eines Teils oder einer Baugruppe zusammen (wie die Leiste unter den Karten): Modell → STEP → Zeichnung → PDF → DXF, jeweils mit Zustand (aktuell, veraltet, fehlt, neue Revision); gehe = öffnet und legt Fehlendes an; aktualisieren = überschreibt veraltete Dateien unter gleichem Namen (CLI im Ausgabeordner), nie eine freigegebene Zeichnung; automatik = nach dem Speichern automatisch überschreiben
+Soubory k aktualizaci: {0}	Zu aktualisierende Dateien: {0}
+Soubory se po uložení nebo po chvíli klidu samy přepíšou, když to prohlížeč dovolí. Klepnutím nastavit.	Dateien werden nach dem Speichern oder nach kurzer Pause automatisch überschrieben, wenn der Browser es erlaubt. Zum Einstellen klicken.
+Soubory vytvořeny znovu ({0}) – najdete je ve Stažených, původní soubor prohlížeč přepsat nemůže.	Dateien neu erstellt ({0}) – Sie finden sie unter Downloads, die ursprüngliche Datei kann der Browser nicht überschreiben.
+starší záznam, program neví, jestli se výkres od exportu nezměnil	älterer Eintrag, das Programm weiß nicht, ob die Zeichnung seit dem Export geändert wurde
+Tento rozměr v modelu neurčuje jedno číslo. Změňte ho přímo v modelu.	Dieses Maß wird im Modell nicht durch eine einzelne Zahl bestimmt. Ändern Sie es direkt im Modell.
+Tuto hodnotu má v modelu víc rozměrů, vyberte správný.	Mehrere Maße im Modell haben diesen Wert, wählen Sie das richtige.
+Tvar dílu načten ze souboru {0}. Výkres a soubory se přepočítají podle něj.	Teileform aus der Datei {0} geladen. Zeichnung und Dateien werden danach neu berechnet.
+vydáno {0}	freigegeben {0}
+Vydaný výkres „{0}“ se nepřepíše → výkres vydat {1}	Freigegebene Zeichnung „{0}“ wird nicht überschrieben → zeichnung freigeben {1}
+Vydat novou revizi a vytvořit soubor	Neue Revision freigeben und Datei erstellen
+Vydat rev. {0}	Rev. {0} freigeben
+Vydat výkres jako revizi {0}?	Zeichnung als Revision {0} freigeben?
+Výkres a ostatní soubory se přepočítají podle něj.	Die Zeichnung und die übrigen Dateien werden danach neu berechnet.
+výkres a soubory dílu; změny pak převezme i sestava	Zeichnung und Dateien des Teils; Änderungen übernimmt danach auch die Baugruppe
+výkres je vydaný jako rev. {0} a od té doby se změnil. Vydaný soubor program nepřepíše, vydejte rev. {1}	die Zeichnung ist als Rev. {0} freigegeben und wurde seitdem geändert. Die freigegebene Datei wird nicht überschrieben, geben Sie Rev. {1} frei
+Výkres je vydaný jako rev. {0} a od té doby se změnil. Vydaný soubor zůstane beze změny, vedle něj vznikne soubor revize {1}.	Die Zeichnung ist als Rev. {0} freigegeben und wurde seitdem geändert. Die freigegebene Datei bleibt unverändert, daneben entsteht die Datei der Revision {1}.
+výkres se od exportu změnil	die Zeichnung wurde seit dem Export geändert
+Výkres zatím není – klepnutím založit	Noch keine Zeichnung – zum Anlegen klicken
+Výkres, název a údaje dílu zůstanou, vymění se jen geometrie.	Zeichnung, Name und Teiledaten bleiben, nur die Geometrie wird ausgetauscht.
+Vyměnit tvar dílu ze souboru STEP…	Teileform aus STEP-Datei austauschen…
+Vytvářím {0}…	{0} wird erstellt…
+Zadejte kladné číslo.	Geben Sie eine positive Zahl ein.
+Zapsat soubor znovu	Datei erneut schreiben
+zastaralé	veraltet
+ZASTARALÝ: {0}, exportujte znovu: {1}	VERALTET: {0}, erneut exportieren: {1}
+Zavřít „{0}“ bez uložení?	„{0}“ ohne Speichern schließen?
+Zavřít bez uložení	Ohne Speichern schließen
+Zavřít díl i s jeho výkresem (prostřední tlačítko)	Teil samt Zeichnung schließen (mittlere Taste)
+Zkusit export {0} znovu	Export {0} erneut versuchen
+Změněn jen text kóty na {0}, model má dál {1}.	Nur der Maßtext wurde auf {0} geändert, das Modell hat weiterhin {1}.
+změněno jinde	anderswo geändert
+Změnit i model	Auch das Modell ändern
+Změnit i model?	Auch das Modell ändern?
+Změnit rozměr	Maß ändern
+Změnit rozměr – program se zeptá, jestli změnit i model (na listu dvojklik na kótu)	Maß ändern – das Programm fragt, ob auch das Modell geändert werden soll (auf dem Blatt Doppelklick auf das Maß)
+Změnit rozměr {0}	Maß {0} ändern

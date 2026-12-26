@@ -759,6 +759,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     desc: tr("„dokument“ = všechny listy všech výkresů a u sestavy i výkresy dílů z komponent (každý díl jednou) v jednom PDF, stejné jako --formats auto v CLI; „base64“ za uložit / export / výkres export / skica export = soubor se nestáhne, obsah jde do protokolu (řádek BASE64, nejvýš 2 MB); „odkaz“ = soubor zašifrovaný v úložišti odkazů, protokol vypíše odkaz na stránku ke stažení; „sdílet úložiště“ = jen krátký odkaz (nedostupné úložiště = ✗), „nebo odkaz“ = jinak dlouhý odkaz s ⚠"),
   },
   {
+    cmd: "rodina · rodina přejít model|step|výkres|pdf|dxf|nahoru|\"Díl\" · rodina aktualizovat · rodina automatika zapnout|vypnout",
+    en: "family · family go model|step|drawing|pdf|dxf|up|\"Part\" · family update · family auto on|off",
+    de: "familie · familie gehe modell|step|zeichnung|pdf|dxf|hoch|\"Teil\" · familie aktualisieren · familie automatik ein|aus",
+    desc: tr("soubory jednoho dílu nebo sestavy pohromadě (jako pruh pod kartami): model → STEP → výkres → PDF → DXF a u každého stav (aktuální, zastaralé, není, nová revize); přejít = otevře, a co není, založí; aktualizovat = přepíše zastaralé soubory pod stejným názvem (CLI ve výstupní složce), vydaný výkres nikdy; automatika = přepisovat samo po uložení"),
+  },
+  {
     cmd: "exporty [vymazat] · výstupy [zastaralé] · přepočítat vše · výkresy dílů [A4|A3|A2|A1|A0|plán]",
     en: "exports [clear] · outputs [stale] · recompute all · part drawings [A4|A3|A2|A1|A0|plan]",
     de: "exporte [löschen] · ausgaben [veraltet] · alles neu berechnen · teilezeichnungen [A4|A3|A2|A1|A0|plan]",
