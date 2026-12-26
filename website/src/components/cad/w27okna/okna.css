@@ -1062,6 +1062,9 @@ html[data-mncad-theme="dark"] .cad-dw-chyba {
   }
   .cad-dw-znamenko {
     width: 44px;
+  }
+}
+
 /* náhled bez WebGL má vlastní tlačítka nahoře – o řádek níž, pod lištu zobrazení */
 main:has([data-visbar]) [data-soft-toolbar] {
   top: 56px;
