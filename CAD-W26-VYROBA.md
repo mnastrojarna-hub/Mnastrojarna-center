@@ -21,6 +21,8 @@ a `tech-panel.tsx`. Zkouška v prohlížeči (PC i telefon 390 × 844): `website
 - **Dávka 2D příkazů:** tisk a export se v dávce řádků `2d …` provádějí samostatně, aby štítek počítal přesně řádky před nimi.
 - **Pozice sestavy:** zkrácení dlouhého odkazu už ho nevede přes jiný díl a pozice zkusí vzdálenější řadu i jiný pohled.
   Když čisté místo neexistuje (díl je ve všech pohledech obklopený), stav pozic to napíše a poradí řez nebo další pohled.
+  Zlaté snímky `79b` a `79f` jsou proto nové: odkazů přes jiný díl je v prvním rozmístění `79b` 1 místo 3, na listu se
+  100 pozicemi (`79f`) 56 místo 68; křížení a nevešlých pozic je dál 0.
 - **Tolerance jednoho rozměru v poznámce** („24,5 ±0,05“, „30° ±0,2°“) už se nebere jako nepředepsaná tolerance do razítka.
 - **Hák agent kitu** během zakázky pouští i nástroj `vyrobitelnost`.
 

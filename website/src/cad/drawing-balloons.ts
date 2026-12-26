@@ -620,7 +620,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       let now = foreign([b.x, b.y], b.a, it, v0);
       if (!now) continue;
       const from = b.view;
-      for (const v of b.assigned === "user" ? [v0] : [v0, ...views.filter((w) => w !== v0 && w.seen && visible(it, w) === 0)]) {
+      for (const v of b.assigned === "user" ? [v0] : [v0, ...views.filter((w) => w !== v0 && w.key !== "iso" && w.seen && visible(it, w) === 0)]) {
         if (!now) break;
         const others = placed.filter((o) => o !== b && o.view === v.key);
         const cands: { p: Vec2; a: Vec2; L: number }[] = [];
@@ -635,7 +635,7 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
         for (const c of cands) {
           if (!freeFor(c.p, b)) continue;
           const n = foreign(c.p, c.a, it, v);
-          if (n >= now || crossesAny(c.p, c.a, b) || !leaderClear(c.p, c.a, b)) continue;
+          if (n >= now || (v !== v0 && n > 0) || crossesAny(c.p, c.a, b) || !leaderClear(c.p, c.a, b)) continue;
           Object.assign(b, { view: v.key, x: c.p[0], y: c.p[1], a: c.a });
           now = n;
           moved = true;
