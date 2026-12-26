@@ -482,6 +482,20 @@ Majitel: „Zaměř se i na tvorbu výkresu z modelu: promítnout šikovný pohl
 | VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. | P1 |
 | VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. | P1 |
 
+### 6.12h Velká sestava z disku počítače a pomoc při sekání (požadavek majitele 26. 12. 2026, před verzí do počítače)
+
+Majitel: „Když systém zaznamená sekání, nabídl by stažení modelu do počítače a pracovalo by se dál ve stejném prohlížeči, jen by se model nenačítal, bral by se z počítače.“
+
+Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze sítě se při otáčení nic netahá. Sekání dělá grafika, procesor nebo plná paměť. Uložení na disk proto pomůže otevření a paměti, otáčení pomůže odlehčené kreslení. Program musí poznat příčinu a nabídnout to, co na ni opravdu platí.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| VS27-01 | **Rozpoznání příčiny:** z doby snímků, dlouhých úloh a paměti pozná, zda brzdí grafika, výpočet, nebo paměť. Bez planých poplachů. | Uměle vyvolaná každá příčina správně určena. | P1 |
+| VS27-02 | **Nabídka „Uložit do počítače“:** připravená sestava (sítě, strom, vazby, náhled) se uloží do prostoru prohlížeče na disku; díly se čtou z disku až podle potřeby a z paměti se pouštějí. Ukáže velikost a volné místo, jde smazat, funguje i bez internetu po načtení stránky. | Změřené druhé otevření a špička paměti před/po u 3 000 a 30 000 dílů. | P1 |
+| VS27-03 | **Nabídka „Odlehčit zobrazení“**, když brzdí grafika: v pohybu jen velké díly, zbytek po zastavení; skrýt normálie; pracovat jen s vybranou podsestavou. Ostrost zůstává plná. | Otáčení 30 000 dílů měřitelně plynulejší, číslo v plánu. | P1 |
+| VS27-04 | Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
+| VS27-05 | **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
+
 ### 6.12f Verze do počítače bez internetu (požadavek majitele 26. 12. 2026, ODLOŽENO)
 
 Majitel: „Líbila by se mi desktopová verze pro Windows a Linux (Apple asi ne), stáhnout zdarma a pracovat bez internetu. Ale uděláme to, až bude odladěno: třeba až měsíc nebude žádná chyba, protože pak by se to těžko aktualizovalo.“
