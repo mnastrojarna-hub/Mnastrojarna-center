@@ -191,7 +191,7 @@ export function AskHost() {
   };
   keys.current = { ok: confirm, cancel };
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/30 p-4" data-ask={req.kind} onPointerDown={(e) => e.target === e.currentTarget && cancel()}>
+    <div className="fixed inset-0 z-[90] grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/30 p-4" data-ask={req.kind} onPointerDown={(e) => e.target === e.currentTarget && cancel()}>
       <div
         ref={box}
         role={isConfirm ? "alertdialog" : "dialog"}

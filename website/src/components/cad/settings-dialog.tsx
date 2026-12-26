@@ -105,10 +105,10 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
         </>
       }
     >
-      <div className="-m-4 flex min-h-[460px]">
-        <nav className="w-52 shrink-0 border-r border-[#e3e8ee] bg-[#f7f9fb] py-2">
+      <div className="-m-4 flex min-h-[460px] max-sm:min-h-0 max-sm:flex-col">
+        <nav className="w-52 shrink-0 border-r border-[#e3e8ee] bg-[#f7f9fb] py-2 max-sm:flex max-sm:w-auto max-sm:overflow-x-auto max-sm:border-b max-sm:border-r-0 max-sm:py-0">
           {tabs.map(([t, l, i]) => (
-            <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex w-full items-center gap-2.5 px-4 py-2 text-left text-[12.5px]", tab === t ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
+            <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex w-full items-center gap-2.5 px-4 py-2 text-left text-[13px] max-sm:w-auto max-sm:shrink-0 max-sm:flex-col max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:px-3 max-sm:text-[12px]", tab === t ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930] max-sm:shadow-[inset_0_-3px_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
               <CadIcon name={i} className="h-7 w-7 shrink-0" />
               {l}
             </button>

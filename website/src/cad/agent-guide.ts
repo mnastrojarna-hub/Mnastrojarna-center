@@ -2600,7 +2600,7 @@ Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, \
 
 \`\`\`
 zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
-zobraz pozadí bílé          # modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
+zobraz pozadí bílé          # motiv | modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
 zobraz myš touchpad         # zw3d | solidworks | touchpad (Zobrazení ▸ Ovládání myši; touchpad = levé tažení otáčí)
 filtr plocha                # vše | prvek | plocha | hrana | bod | těleso | komponenta | podsestava (Nástroje ▸ Filtr)
 filtr skryté zap            # „Okno vybírá i skryté“; samotné „filtr“ vypíše stav

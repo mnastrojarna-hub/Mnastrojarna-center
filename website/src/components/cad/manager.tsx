@@ -258,7 +258,7 @@ export function Manager({
             onClick={() => setTab(t)}
             className={cn("flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 py-2 font-medium", tab === t ? "border-brand bg-white text-[#1f2933]" : "border-transparent text-[#5b6776] hover:text-[#1f2933]")}
           >
-            <CadIcon name={i} className="h-3.5 w-3.5" />
+            <CadIcon name={i} className="h-5 w-5 shrink-0" />
             {l}
           </button>
         ))}
@@ -267,7 +267,7 @@ export function Manager({
       {tab === "history" && (
         <div className="min-h-0 flex-1 overflow-y-auto py-1">
           <div className="group flex items-center gap-2 px-3 py-1.5 text-[12px] font-semibold text-[#1f2933]">
-            <CadIcon name="cube" tone="create" className={cn("h-4 w-4", bodyHidden && "opacity-40")} />
+            <CadIcon name="cube" tone="create" className={cn("h-6 w-6 shrink-0", bodyHidden && "opacity-40")} />
             <span className={cn("truncate", bodyHidden && "opacity-50")}>{doc.name}</span>
             {onToggleBody && (
               <button
@@ -296,8 +296,8 @@ export function Manager({
               ["XZ", tr("Rovina XZ")],
               ["YZ", tr("Rovina YZ")],
             ].map(([k, l]) => (
-              <div key={k} className="flex items-center gap-2 px-2 py-[3px] text-[12px] text-[#6b7785]">
-                <CadIcon name="datum" tone="ref" className="h-3.5 w-3.5" />
+              <div key={k} className="flex items-center gap-2 px-2 py-[3px] text-[12.5px] text-[#6b7785]">
+                <CadIcon name="datum" tone="ref" className="h-5 w-6 shrink-0" />
                 {l}
               </div>
             ))}
@@ -338,7 +338,7 @@ export function Manager({
                     data-feature-name={f.name}
                     {...featureStateAttrs(st)}
                     data-picked={picked || undefined}
-                    className={cn("group flex cursor-default items-center gap-2 rounded px-2 py-[3px] text-[12.5px]", isActive ? "bg-[#dbe7f5] text-[#0b1f33]" : picked ? "bg-[#eaf2fb] text-[#0b1f33] ring-1 ring-inset ring-[#8fb3dc]" : "text-[#26303b] hover:bg-[#edf2f7]", (off || rolledRow) && "opacity-45", rolledRow && "italic")}
+                    className={cn("group flex cursor-default items-center gap-2 rounded px-2 py-[3px] text-[12.5px]", isActive ? "bg-[#e3e9f0] font-medium text-[#0b1f33] shadow-[inset_3px_0_0_#E03930]" : picked ? "bg-[#eaf2fb] text-[#0b1f33] ring-1 ring-inset ring-[#8fb3dc]" : "text-[#26303b] hover:bg-[#edf2f7]", (off || rolledRow) && "opacity-45", rolledRow && "italic")}
                     onClick={() => onSelect(f)}
                     onDoubleClick={() => setRenaming(f.id)}
                     onContextMenu={(e) => {

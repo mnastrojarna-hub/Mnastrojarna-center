@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "postinstall": "node scripts/vendor-occt.mjs && node scripts/vendor-pdfjs.mjs",
-    "prebuild": "node scripts/vendor-occt.mjs && node scripts/vendor-pdfjs.mjs && node scripts/cad-cli-build.mjs",
+    "prebuild": "node scripts/vendor-occt.mjs && node scripts/vendor-pdfjs.mjs && node scripts/cad-light-theme.mjs && node scripts/cad-cli-build.mjs",
     "cad:cli": "node scripts/cad-cli-build.mjs",
     "cad:cli:e2e": "node e2e/cad-cli.e2e.cjs",
     "cad:acceptance": "node scripts/cad-acceptance.mjs",

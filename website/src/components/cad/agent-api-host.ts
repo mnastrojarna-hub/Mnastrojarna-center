@@ -166,7 +166,7 @@ function base64ToBytes(s: string): Uint8Array {
 const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
 const isPartDoc = (d: CadDoc) => d.kind !== "assembly";
 const emptyDocLike = (d: CadDoc) => !d.features.length && !d.components?.length;
-const BG_LABEL: Record<ViewBg, string> = { blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
+const BG_LABEL: Record<ViewBg, string> = { auto: "Podle motivu", blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
 const MOUSE_LABEL: Record<ViewMouse, string> = { zw3d: "ZW3D – pravé otáčí, prostřední posouvá", solidworks: "SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá", simple: "Touchpad – levé otáčí, pravé posouvá" };
 const DISPLAY_LABEL: Record<DisplayMode, string> = { shadedEdges: "Stínovaný s hranami", shaded: "Stínovaný", wireframe: "Drátový", hiddenLine: "Skryté hrany", xray: "Průhledný" };
 const unit = (v: Vec3): Vec3 => {

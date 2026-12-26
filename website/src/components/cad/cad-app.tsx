@@ -242,7 +242,13 @@ const EXPORTS: { f: ExportFormat; label: string; ext: string; mime: string; hint
   { f: "wrl", label: tr("VRML (.wrl)"), ext: "wrl", mime: "model/vrml", hint: tr("starší prohlížeče") },
 ];
 
+// UI26-04: „podle motivu“ (výchozí) = klidný neutrální přechod v barvách rozhraní, ve světlém i tmavém motivu; model na něm vystupuje
+const BG_AUTO = {
+  light: "linear-gradient(180deg,#c3c6ca 0%,#dfe1e3 45%,#f5f5f5 100%)",
+  dark: "linear-gradient(180deg,#3d3a3b 0%,#565354 60%,#706d6e 100%)",
+};
 const BACKGROUNDS: Record<string, { label: string; css: string; dark?: boolean }> = {
+  auto: { label: tr("Podle motivu"), css: `linear-gradient(90deg,#dfe1e3 50%,#565354 50%)` },
   blue: { label: tr("Modrošedý přechod"), css: "linear-gradient(180deg,#9fb1c4 0%,#d3dce6 52%,#f3f5f8 100%)" },
   light: { label: tr("Světlý"), css: "radial-gradient(ellipse at center,#ffffff 0%,#eef1f4 70%,#e1e6eb 100%)" },
   dark: { label: tr("Grafit"), css: "linear-gradient(180deg,#2a3038 0%,#3b434e 60%,#4b5562 100%)", dark: true },
@@ -305,7 +311,7 @@ export function CadApp() {
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [panels, setPanels] = useState(false);
   const [prefs, setPrefs] = useState<Settings>(loadSettings);
-  useCadTheme(prefs.theme);
+  const uiTheme = useCadTheme(prefs.theme);
   // velikost ikon (Nastavení → Zobrazení) platí pro pás i nabídky v portálu – proměnné CSS v globals.css
   useEffect(() => {
     document.documentElement.dataset.cadIcons = prefs.iconSize ?? "normal";
@@ -4042,7 +4048,7 @@ export function CadApp() {
   const geomBad = !isAsm && result?.metrics && (result.metrics.valid === false || result.metrics.solids === 0);
   // vlna 22: platnost tělesa, která se nekontrolovala (velké těleso), se ukáže – neprovedená kontrola není „v pořádku“
   const geomUnchecked = !isAsm && !!result?.metrics && !geomBad && result.metrics.valid === undefined;
-  const bg = BACKGROUNDS[prefs.bg] ?? BACKGROUNDS.blue;
+  const bg = !BACKGROUNDS[prefs.bg] || prefs.bg === "auto" ? { label: BACKGROUNDS.auto.label, css: BG_AUTO[uiTheme], dark: uiTheme === "dark" } : BACKGROUNDS[prefs.bg];
   const hasBody = isAsm ? asmViews.length > 0 : !!result?.mesh;
   // okno hmotnosti dílu bez tělesa (Ctrl+Z při otevřeném okně) se zavře – příznak nesmí zůstat a otevřít ho později
   useEffect(() => {
@@ -4761,7 +4767,7 @@ export function CadApp() {
         )}
         <HelpLayer />
         {/* Titulní lišta */}
-        <header className="cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-gradient-to-b from-[#262b31] to-[#1c2025] px-2 text-white/85">
+        <header className="cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-[#272425] px-2 text-white/85">
           <Link href="/" className="flex items-center gap-2 pr-2" title={tr("Zpět na web mnastrojarna.cz")}>
             <LogoMark className="h-6 w-6" />
             <span className="hidden font-display text-[14px] font-bold uppercase tracking-tight text-white sm:inline">
@@ -4800,7 +4806,7 @@ export function CadApp() {
               <span className="text-white/45">· {tr("omezení")}</span>
             </button>
           )}
-          <span data-core-status={core === "error" ? "error" : core === "loading" ? "loading" : busy ? "busy" : stale ? "stale" : "ready"} className={cn("hidden items-center gap-1.5 font-mono text-[10.5px] lg:flex", core === "error" ? "text-brand" : "text-white/55")}>
+          <span data-core-status={core === "error" ? "error" : core === "loading" ? "loading" : busy ? "busy" : stale ? "stale" : "ready"} className={cn("hidden items-center gap-1.5 text-[11.5px] tabular-nums lg:flex", core === "error" ? "text-brand" : "text-white/55")}>
             <span className={cn("h-2 w-2 rounded-full", core === "ready" ? (busy ? "animate-pulse bg-amber-400" : "bg-emerald-400") : core === "loading" ? "animate-pulse bg-amber-400" : "bg-brand")} />
             {core === "loading" ? (
               tr("Načítám jádro OpenCascade…")
@@ -4891,7 +4897,7 @@ export function CadApp() {
           />
         </header>
         {narrow && (
-          <div className="flex h-9 shrink-0 items-stretch bg-[#1c2025] text-white/85">
+          <div className="flex h-9 shrink-0 items-stretch bg-[#272425] text-white/85">
             <div className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto overflow-y-hidden px-1 pt-1 [scrollbar-width:none] [touch-action:pan-x]" role="tablist" aria-label={tr("Otevřené dokumenty")}>
               {tabChips}
             </div>
@@ -5089,6 +5095,7 @@ export function CadApp() {
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
                   showTriad={prefs.showTriad}
+                  darkBg={!!bg.dark}
                   showViewCube={sketchViewCube(prefs.showViewCube, !!sketch)}
                   edgeWidth={prefs.edgeWidth}
                   zoomToCursor={prefs.zoomToCursor}
@@ -5311,7 +5318,7 @@ export function CadApp() {
             )}
 
             {!sketch && prefs.showChips && (
-              <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 font-mono text-[10.5px]", bg.dark ? "text-white/80" : "text-[#26303b]")}>
+              <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 text-[11.5px] font-medium tabular-nums", bg.dark ? "text-white/80" : "text-[#26303b]")}>
                 {/* B10e (U8): během přepočtu jsou rozměry, objem a hmotnost z předchozího výpočtu – zešednou a ukáže se „Počítám…“ */}
                 {viewStale && !isAsm && m && (
                   <Chip dark={bg.dark}>
@@ -5373,7 +5380,7 @@ export function CadApp() {
           {/* Formulář prvku (jako „Options“ v ZW3D) */}
           {isAsm && asmSel && doc.components?.find((c) => c.id === asmSel) && (
             <SheetAside onClose={() => setAsmSel(null)} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
-              <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-3 py-2 max-sm:touch-none">
+              <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-[#f7f9fb] px-3 py-2 max-sm:touch-none">
                 <CadIcon name="cube" tone="create" className="h-7 w-7 shrink-0" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{tr("Komponenta ·")}{" "}{doc.components.find((c) => c.id === asmSel)!.name}</p>
                 <button type="button" className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" onClick={() => setAsmSel(null)} aria-label={tr("Zavřít")}>
@@ -5426,7 +5433,7 @@ export function CadApp() {
           )}
           {(active || (sketch && sketchSel)) && (
             <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
-              <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-3 py-2 max-sm:touch-none">
+              <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-[#f7f9fb] px-3 py-2 max-sm:touch-none">
                 <CadIcon name={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} className="h-7 w-7 shrink-0" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={active ? `${featureLabel(active)} · ${active.name}` : undefined}>{active ? (active.name.startsWith(featureLabel(active)) ? active.name : `${featureLabel(active)} · ${active.name}`) : tr("Entita skici")}</p>
                 {active ? (
@@ -5514,13 +5521,13 @@ export function CadApp() {
         </div>
 
         {/* Řádek příkazů / stav */}
-        <footer className="flex h-7 shrink-0 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856]">
+        <footer className="cad-status flex h-7 shrink-0 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856]">
           <span className="font-semibold text-brand">»</span>
           <span className="min-w-0 flex-1 truncate">{prompt}</span>
           {!sketch && (
-            <label className="flex items-center gap-1 text-[10.5px] text-[#5b6776]" title={tr("Filtr výběru (co se vybírá kliknutím)")}>
+            <label className="flex items-center gap-1.5 text-[11.5px] text-[#5b6776]" title={tr("Filtr výběru (co se vybírá kliknutím)")}>
               {tr("Filtr")}
-              <select value={selFilter} onChange={(e) => setSelFilter(e.target.value as SelFilter)} className="rounded border border-[#c9d1da] bg-white px-1 py-0 text-[11px] text-[#1f2933]">
+              <select value={selFilter} onChange={(e) => setSelFilter(e.target.value as SelFilter)} className="rounded border border-[#c9d1da] bg-white px-1 py-0 text-[11.5px] text-[#1f2933]">
                 {(Object.keys(FILTER_LABEL) as SelFilter[])
                   .filter((f) => (isAsm ? f !== "feature" : f !== "component" && f !== "subasm"))
                   .map((f) => (
@@ -5531,11 +5538,11 @@ export function CadApp() {
               </select>
             </label>
           )}
-          {selection.length > 0 && <span className="rounded bg-brand/10 px-1.5 font-mono text-[10.5px] text-brand-600">{tr("vybráno")}{" "}{selection.length}</span>}
-          {cursor && !sketch && <span data-status-xyz className="hidden font-mono text-[10.5px] text-[#5b6776] md:inline">X {fmtNum(cursor[0] / duScale(prefs), prefs.decimals)} {tr("· Y")}{" "}{fmtNum(cursor[1] / duScale(prefs), prefs.decimals)} {tr("· Z")}{" "}{fmtNum(cursor[2] / duScale(prefs), prefs.decimals)}</span>}
+          {selection.length > 0 && <span className="rounded bg-brand/10 px-1.5 text-[11.5px] font-medium text-brand-600">{tr("vybráno")}{" "}{selection.length}</span>}
+          {cursor && !sketch && <span data-status-xyz className="hidden text-[11.5px] tabular-nums text-[#5b6776] md:inline">X {fmtNum(cursor[0] / duScale(prefs), prefs.decimals)} {tr("· Y")}{" "}{fmtNum(cursor[1] / duScale(prefs), prefs.decimals)} {tr("· Z")}{" "}{fmtNum(cursor[2] / duScale(prefs), prefs.decimals)}</span>}
           {/* skutečná projekce: softwarový náhled (bez WebGL) kreslí VŽDY pravoúhle – nastavená perspektiva platí jen ve WebGL (vlna 22 kolo 6, bod 21) */}
-          <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden font-mono text-[10.5px] text-[#5b6776] sm:inline"><span data-status-unit>{duUnit(prefs)}</span>{" ·"}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
-          <span className="hidden text-[10.5px] text-[#5b6776] lg:inline" data-mouse-hint title={boxHelpText()}>{mouseHint(prefs.mouse, prefs.leftDrag)}</span>
+          <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden text-[11.5px] text-[#5b6776] sm:inline"><span data-status-unit>{duUnit(prefs)}</span>{" ·"}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
+          <span className="hidden text-[11.5px] text-[#5b6776] xl:inline" data-mouse-hint title={boxHelpText()}>{mouseHint(prefs.mouse, prefs.leftDrag)}</span>
           <VersionBadge />
         </footer>
 
@@ -5910,26 +5917,26 @@ function QBtn({ icon, title, onClick, disabled }: { icon: CadIconName; title: st
 }
 
 function Chip({ children, warn, dark }: { children: React.ReactNode; warn?: boolean; dark?: boolean }) {
-  return <span className={cn("rounded border px-2 py-0.5 backdrop-blur", warn ? "border-brand/40 bg-brand/15 text-brand-600" : dark ? "border-white/15 bg-black/30" : "border-[#c9d1da] bg-white/85")}>{children}</span>;
+  return <span className={cn("rounded-md border px-2 py-0.5 backdrop-blur", warn ? "border-brand/40 bg-brand/15 text-brand-600" : dark ? "border-white/15 bg-black/30" : "border-[#c9d1da] bg-white/85")}>{children}</span>;
 }
 
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-[#edf1f5] py-1 text-[12px] last:border-0">
       <span className="text-[#6b7785]">{k}</span>
-      <span className={cn("text-right font-mono", strong ? "text-[14px] font-bold text-[#0b1f33]" : "text-[#26303b]")}>{v}</span>
+      <span className={cn("text-right tabular-nums", strong ? "text-[14px] font-bold text-[#0b1f33]" : "text-[#26303b]")}>{v}</span>
     </div>
   );
 }
 
 function FloatPanel({ title, icon, onClose, children, className, pos = "left-3 top-3", extra }: { title: string; icon: CadIconName; onClose: () => void; children: React.ReactNode; className?: string; pos?: string; extra?: React.ReactNode }) {
   return (
-    <div className={cn("absolute z-20 w-[270px] rounded-md border border-[#cfd6de] bg-white/95 shadow-xl backdrop-blur", pos, className)}>
+    <div className={cn("absolute z-20 w-[270px] cad-pop rounded-xl border border-[#cfd6de] bg-white/95 backdrop-blur", pos, className)}>
       <div className="flex items-center gap-2 border-b border-[#e3e8ee] px-3 py-1.5">
         <CadIcon name={icon} tone="tool" className="h-4 w-4" />
         <p className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{title}</p>
         {extra}
-        <button type="button" onClick={onClose} className="rounded p-0.5 text-[#6b7785] hover:bg-[#eef2f6]" aria-label={tr("Zavřít")}>
+        <button type="button" onClick={onClose} className="grid h-6 w-6 shrink-0 place-items-center rounded text-[#6b7785] hover:bg-[#e3e9f0] hover:text-[#26303b]" aria-label={tr("Zavřít")}>
           <CadIcon name="x" className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -5950,12 +5957,12 @@ function Modal({ title, icon, onClose, children }: { title: string; icon: CadIco
     return () => window.removeEventListener("keydown", esc, true);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center bg-[#0b1220]/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-lg border border-[#cfd6de] bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 rounded-t-lg border-b border-[#e3e8ee] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-4 py-2.5">
+    <div className="fixed inset-0 z-[70] grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#0b1220]/40 p-4 max-sm:p-2" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="cad-pop w-full min-w-0 max-w-lg rounded-xl border border-[#cfd6de] bg-white" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 rounded-t-xl border-b border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2">
           <CadIcon name={icon} tone="tool" className="h-7 w-7 shrink-0" />
-          <p className="flex-1 text-[13.5px] font-semibold">{title}</p>
-          <button type="button" onClick={onClose} className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" aria-label={tr("Zavřít")}>
+          <p className="flex-1 text-[14px] font-semibold">{title}</p>
+          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded text-[#6b7785] hover:bg-[#e3e9f0] hover:text-[#26303b]" aria-label={tr("Zavřít")}>
             <CadIcon name="x" className="h-4 w-4" />
           </button>
         </div>

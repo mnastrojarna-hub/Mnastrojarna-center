@@ -148,7 +148,7 @@ export function Ribbon({ groups: source, right, ctx, families }: { groups: RGrou
           if (el && el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) el.scrollLeft += e.deltaY;
         }}
         data-ribbon-strip
-        className="flex items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-11 border-b border-[#d5dbe2] bg-gradient-to-b from-[#fbfcfd] to-[#eef2f6] px-1 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
+        className="flex items-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-11 border-b border-[#d5dbe2] bg-[#fbfcfd] px-1 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
       >
         {groups.map((g) => {
           const big = g.items.slice(0, g.big ?? g.items.length);
