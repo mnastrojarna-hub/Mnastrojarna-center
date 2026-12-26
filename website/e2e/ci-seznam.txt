@@ -21,3 +21,4 @@ cad-asm-mates
 cad-import-persist
 cad-big-step
 cad-w15-asm
+cad-w26-vyroba

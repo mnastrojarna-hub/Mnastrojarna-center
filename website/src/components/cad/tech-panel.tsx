@@ -28,12 +28,12 @@ export function TechPanel({ doc, run, face }: { doc: CadDoc; run: (cmd: string) 
   useEffect(() => {
     if (face !== undefined && face !== null) setF((x) => (x && (x.n || x.at !== "face") && x.text ? x : { ...(x ?? EMPTY), at: "face", face: face + 1 }));
   }, [face]);
-  const exec = async (cmd: string, done?: () => void) => {
+  const exec = async (cmd: string, good: string, done?: () => void) => {
     setBusy(true);
     try {
       const line = (await run(cmd)).split("\n").map((l) => l.trim()).find((l) => /^[✓✗→]/.test(l)) ?? "";
       const ok = !line.startsWith("✗");
-      setMsg({ ok, t: line.replace(/^[✓✗→]\s*(?:řádek \d+:\s*)?/, "") });
+      setMsg({ ok, t: ok ? good : line.replace(/^✗\s*(?:řádek \d+:\s*)?/, "") });
       if (ok) done?.();
     } catch (e) {
       reportGuiError("model.tech", e);
@@ -46,7 +46,7 @@ export function TechPanel({ doc, run, face }: { doc: CadDoc; run: (cmd: string) 
   const save = () => {
     if (!f) return;
     const at = f.at === "face" ? { face: (f.face ?? 1) - 1 } : f.at ? { feature: nameOf(f.at) } : {};
-    void exec(techCommand({ kind: "cond", ...(f.n ? { n: f.n } : {}), ...at, text: f.text, operation: f.operation, place: f.place, check: f.check }), () => setF(null));
+    void exec(techCommand({ kind: "cond", ...(f.n ? { n: f.n } : {}), ...at, text: f.text, operation: f.operation, place: f.place, check: f.check }), tr("Podmínka je uložená."), () => setF(null));
   };
   const edit = (i: number) => {
     const m = marks[i];
@@ -67,7 +67,7 @@ export function TechPanel({ doc, run, face }: { doc: CadDoc; run: (cmd: string) 
                 <span className="block text-[11px] text-[#5b6776]">{techPlace(doc, m, i + 1, false)}{m.check ? ` · ${tr("kontrola: {0}", m.check)}` : ""}</span>
               </span>
               <button type="button" data-tech-edit={i + 1} title={tr("Upravit podmínku")} aria-label={tr("Upravit podmínku")} onClick={() => edit(i)} className="grid min-h-8 min-w-8 place-items-center rounded hover:bg-[#f3f6f9]"><CadIcon name="edit" className="h-5 w-5" /></button>
-              <button type="button" data-tech-del={i + 1} disabled={busy} title={tr("Smazat podmínku")} aria-label={tr("Smazat podmínku")} onClick={() => void exec(techCommand({ kind: "condClear", n: i + 1 }), () => setF(null))} className="grid min-h-8 min-w-8 place-items-center rounded hover:bg-[#f3f6f9]"><CadIcon name="trash" className="h-5 w-5" /></button>
+              <button type="button" data-tech-del={i + 1} disabled={busy} title={tr("Smazat podmínku")} aria-label={tr("Smazat podmínku")} onClick={() => void exec(techCommand({ kind: "condClear", n: i + 1 }), tr("Podmínka je smazaná."), () => setF(null))} className="grid min-h-8 min-w-8 place-items-center rounded hover:bg-[#f3f6f9]"><CadIcon name="trash" className="h-5 w-5" /></button>
             </li>
           ))}
         </ol>

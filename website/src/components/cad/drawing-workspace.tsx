@@ -2005,9 +2005,11 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               <TechPanel doc={doc} run={onRunText} />
               {techMarks(doc).length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Check checked={opts.techTable !== false && opts.techPlace !== "sheet" && !!(res?.techTable || opts.techTable)} onChange={(v) => void onRunText(`výkres podmínky ${v ? "ano" : "ne"}`)}>
-                    {tr("Tabulka na tomto listu")}
-                  </Check>
+                  {!opts.techOnly && (
+                    <Check checked={opts.techTable !== false && opts.techPlace !== "sheet" && !!(res?.techTable || opts.techTable)} onChange={(v) => void onRunText(`výkres podmínky ${v ? "ano" : "ne"}`)}>
+                      {tr("Tabulka na tomto listu")}
+                    </Check>
+                  )}
                   {!opts.techOnly && opts.techPlace !== "sheet" && (
                     <button type="button" data-tech-sheet title={tr("Kontrolní tabulka na vlastním listu, i s místem pro výsledek a podpis")} onClick={() => void onRunText("výkres podmínky list").then((t) => flash(t.split("\n").find((l) => /^\s*(✓|✗|→)/.test(l))?.trim() ?? tr("List přidán")))} className="flex min-h-8 items-center gap-1.5 rounded-md border border-ink-700/15 px-2 py-1 text-[12px] hover:bg-steel-100">
                       <CadIcon name="techCond" className="h-5 w-5" />

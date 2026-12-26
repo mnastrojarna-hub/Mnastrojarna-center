@@ -257,3 +257,5 @@ přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník za
 výstup neodpovídá přehranému 2D výkresu: {0}	the output does not match the replayed 2D drawing: {0}
 ℹ pozice {0}: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez	ℹ item {0}: the leader crosses another part – there is no freer place on the sheet; a larger format, another view or a section helps
 texty a papír sedí, kresba (čáry, kružnice nebo výplně) se liší	the texts and the paper match, the linework (lines, circles or hatches) differs
+Podmínka je smazaná.	The condition is saved.
+Podmínka je uložená.	The condition is deleted.

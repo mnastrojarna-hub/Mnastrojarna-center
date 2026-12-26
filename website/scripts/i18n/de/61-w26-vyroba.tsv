@@ -257,3 +257,5 @@ přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník za
 výstup neodpovídá přehranému 2D výkresu: {0}	die Ausgabe entspricht nicht der wiederholten 2D-Zeichnung: {0}
 ℹ pozice {0}: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez	ℹ Position {0}: die Bezugslinie führt über ein anderes Teil – auf dem Blatt ist kein freierer Platz; ein größeres Format, eine weitere Ansicht oder ein Schnitt hilft
 texty a papír sedí, kresba (čáry, kružnice nebo výplně) se liší	Texte und Papier stimmen, die Zeichnung (Linien, Kreise oder Füllungen) weicht ab
+Podmínka je smazaná.	Die Vorschrift ist gespeichert.
+Podmínka je uložená.	Die Vorschrift ist gelöscht.

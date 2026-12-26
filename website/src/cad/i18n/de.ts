@@ -9246,6 +9246,8 @@ export const DE: Record<string, string> = {
  "podmínka [F3 | \"Díra 1\"] \"text\" [operace \"broušení\"] [místo \"…\"] [kontrola \"…\"] · podmínka 2 \"nový text\" · podmínka smazat 2|vše · podmínky": "vorschrift [F3 | \"Bohrung 1\"] \"Text\" [arbeitsgang \"Schleifen\"] [ort \"…\"] [prüfung \"…\"] · vorschrift 2 \"neuer Text\" · vorschrift löschen 2|alle · vorschriften",
  "podmínka {0} neexistuje – podmínek je {1}": "Vorschrift {0} gibt es nicht – es sind {1} Vorschriften",
  "podmínka fáze „{0}“ míří na vazbu, která ve skriptu není – fáze se zapíše bez podmínky": "die Bedingung von Phase „{0}“ verweist auf eine Verknüpfung, die nicht im Skript ist – die Phase wird ohne Bedingung geschrieben",
+ "Podmínka je smazaná.": "Die Vorschrift ist gespeichert.",
+ "Podmínka je uložená.": "Die Vorschrift ist gelöscht.",
  "podmínka na konci": "Endbedingung",
  "podmínka na začátku": "Startbedingung",
  "podmínka pro čtenáře": "Bedingung für den Leser",
