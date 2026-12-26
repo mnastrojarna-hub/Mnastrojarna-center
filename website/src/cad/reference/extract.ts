@@ -112,6 +112,22 @@ const GDT: Record<string, string> = { a: "∠", b: "⊥", c: "⏥", d: "⌓", e:
 
 export type ExtractOpts = { name: string; format: RefFormat; version?: string; skipped?: Record<string, number> };
 
+/**
+ * Leží text v buňce tabulky – má čáru shluku aspoň ze tří stran (čtvrtou může být rámeček listu)? Písmena řezu a popisy děr vedle
+ * obdélníkového obrysu mají čáry nejvýš ze dvou stran; dřív stačila obálka a pohled desky se značkami řezu se zahodil jako tabulka.
+ */
+function inCell(p: Vec2, g: readonly GeomItem[]): boolean {
+  const side = [false, false, false, false];
+  for (const { curve: c } of g) {
+    if (c.k !== "line") continue;
+    const k = Math.abs(c.a[0] - c.b[0]) < 1e-6 ? 0 : 1; // 0 = svislá (vlevo / vpravo), 1 = vodorovná (dole / nahoře)
+    const o = 1 - k;
+    if (p[o] < Math.min(c.a[o], c.b[o]) - 1e-6 || p[o] > Math.max(c.a[o], c.b[o]) + 1e-6) continue;
+    side[2 * k + (c.a[k] <= p[k] ? 0 : 1)] = true;
+  }
+  return side.filter(Boolean).length >= 3;
+}
+
 /** výtah z předlohy */
 export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract {
   const t0 = Date.now();
@@ -260,7 +276,7 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
     const isTable = (c: { b: Box; g: GeomItem[] }) => {
       const axis = c.g.every((g) => g.curve.k === "line" && (Math.abs(g.curve.a[0] - g.curve.b[0]) < 1e-6 || Math.abs(g.curve.a[1] - g.curve.b[1]) < 1e-6));
       if (!axis || c.g.length < 6) return false;
-      return texts.filter((t) => inBox(t.p, c.b)).length >= c.g.length / 2;
+      return texts.filter((t) => inBox(t.p, c.b) && inCell(t.p, c.g)).length >= c.g.length / 2;
     };
     vs = vs.filter((c) => !isTable(c));
     // obrys pohledu a kružnice uvnitř (díry) se nedotýkají – sloučit shluky, jejichž obálky se překrývají

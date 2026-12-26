@@ -47,6 +47,8 @@ describe("N21-01 párování pohledů předlohy", () => {
     const b = await runPdf(`${PART}\npředloha "p.pdf"\npředloha výtah pohledy\npředloha kontrola kót\npředloha soupis\npředloha kontrolní výkres\npředloha protokol`, { "p.pdf": await sheetPdf() });
     const all = texts(b.r).join("\n");
     expect(all).toMatch(/pohled 1\.3 B: .*2:1 vlastní měřítko pohledu/);
+    // obrys desky se značkami řezu a popisem díry vedle něj není tabulka – dřív z pohledu zbyly jen kružnice (30 × 30)
+    expect(all).toMatch(/pohled 1\.4: 1\d\d × 60 mm/);
     expect(all).toMatch(/1\.2 A-A × model \(pohled řez XZ \(Y = 30\)\): 2 ✓, 0 ✗/);
     expect(all).toMatch(/1\.3 B × model \(pohled detail z řez XZ \(Y = 30\)\): 1 ✓, 0 ✗/);
     expect(all).toMatch(/celkem: 9 ✓, 0 ✗, 0 bez bodu v modelu, 4 nekontrolováno \(4 pohledů\)/);
