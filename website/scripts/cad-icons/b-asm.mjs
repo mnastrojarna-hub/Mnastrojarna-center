@@ -32,6 +32,7 @@ export const BASM = {
   partEdit: [A, "Upravit díl v kontextu", () => { const k = kit(31, 1.1, 20); k.blk("ref", 8.500, -5, 6); k.pen(27, 27, 1.050); return k; }],
   exactBody: [A, "Načíst přesné těleso (síť → těleso)", () => { const k = kit(34, 1.1, 30); k.poly("paper", "top", [[3, 5], [21, 5], [21, 23], [3, 23]]); k.L("grey", 1.4, [[3, 5], [21, 23]]); k.L("grey", 1.4, [[12, 5], [21, 14]]); k.L("grey", 1.4, [[3, 14], [12, 23]]); k.L("grey", 1.4, [[12, 5], [12, 23]]); k.L("grey", 1.4, [[3, 14], [21, 14]]); k.blk("ref", 7.5, -5, 6); k.V("add", 3, [25, 8], [37, 18], 8); return k; }],
   openTab: [A, "Otevřít v nové záložce", () => { const k = kit(); k.F("paper", "top", "M3 43V10H18L21 4H37L40 10H45V43Z"); k.S("ink", 1.500, "M3 14H45"); mini(k, "ref", 21, 34, 6); k.V("add", 3, [28, 31], [41, 18], 9); return k; }],
+  compStep: [A, "Exportovat komponentu do STEP", () => { const k = kit(); k.S("grey", 1.500, "M3 14L13 9L23 14V26L13 31L3 26Z", "3 2.500"); mini(k, "ref", 14, 40, 6); k.F("paper", "top", "M26 8H40L46 14V34H26Z"); k.L("ink", 1.500, [[30, 19], [42, 19]]); k.L("ink", 1.500, [[30, 24], [42, 24]]); k.V("add", 3, [22, 40], [40, 40], 9); return k; }],
   hideComp: [A, "Skrýt", () => { const k = kit(); eye(k); k.L("ink", 7, [[8, 42], [40, 6]]); k.L("cut", 4, [[8, 42], [40, 6]]); return k; }],
   showComp: [A, "Zobrazit", () => { const k = kit(); eye(k); return k; }],
   showAll: [A, "Zobrazit vše", () => { const k = kit(); eye(k, "ref", 17); mini(k, "add", 10, 38, 3.800); mini(k, "ref", 24, 40, 3.800); mini(k, "yel", 38, 38, 3.800); return k; }],

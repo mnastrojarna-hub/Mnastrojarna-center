@@ -120,6 +120,8 @@ export type ApiHost = {
   setPending: (p: PendingImport | null) => void;
   /** výsledky dílů otevřené sestavy, když jsou načtené všechny (jinak null) */
   asmParts: () => (BuildResult | undefined)[] | null;
+  /** vlna 26 (B3): kolik dílů čeká, protože je plná paměť na zobrazení */
+  asmHeld?: () => number;
   /** textový stav dokumentu (jako window.mncad.status) */
   status: () => Promise<string>;
   exportModel: (format: string) => Promise<void>;
@@ -670,7 +672,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
     await waitFor(() => !!h().asmParts(), 15 * 60_000, tr("Načítání sestavy {0}", file.name));
     await settle(200);
     if (pending) {
-      const out = asmImportOutcome(h().asmParts() ?? [], pending);
+      const out = asmImportOutcome(h().asmParts() ?? [], pending, h().asmHeld?.() ?? 0);
       if (!out.ok) throw new Error(`${out.title}: ${out.body}`);
       line += ` · ${out.text}`;
     }

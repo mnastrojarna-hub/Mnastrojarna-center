@@ -2,10 +2,29 @@
  * Mezipaměť teselací pro CLI (vlna 26, A1): složka zadaná `--cache <složka>` nebo proměnnou MNCAD_CACHE. Bez zadání se nic
  * neukládá. Jeden díl = jeden soubor pojmenovaný otiskem, obsah šifrovaný (lite-cache.ts); složku lze kdykoli smazat.
  */
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { fstatSync, mkdirSync, openSync, readSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { KernelClient } from "../kernel-client";
+import type { ByteSource } from "./byte-source";
 import { makeLiteCache, type LiteBackend, type LiteCache } from "./lite-cache";
+
+/** velký soubor na disku čtený po blocích (A5); popisovač se zavře s koncem běhu */
+export function fsSource(file: string): ByteSource {
+  const fd = openSync(file, "r");
+  const size = fstatSync(fd).size;
+  return {
+    size,
+    read(s, e) {
+      const b = new Uint8Array(Math.max(0, Math.min(e, size) - s));
+      for (let o = 0; o < b.length; ) {
+        const n = readSync(fd, b, o, b.length - o, s + o);
+        if (!n) throw new Error("EOF");
+        o += n;
+      }
+      return b;
+    },
+  };
+}
 
 const EXT = ".mnl";
 const NAME = /^[0-9a-f]{64}\.mnl$/;

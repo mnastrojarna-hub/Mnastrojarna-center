@@ -20,7 +20,7 @@ import { makeSmartDrawing } from "./drawing-dims";
 import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
-import { dropPart, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
+import { dropPart, dropPartData, sourceDoc, asmEnvelope, asmOpBegin, cachedBody, ensureBody, knowSource, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
@@ -34,6 +34,7 @@ import { stampPicks } from "./pick-sigs";
 import { datumDisplay, type DatumDisplay } from "./feat/refs-more";
 import type { CadDoc, MeshData } from "./types";
 import { blobId, missingBlobs, putBlobAs } from "./blobs";
+import { fileSource, type ByteSource } from "./w26vykon/byte-source";
 import { perfMark } from "./perf-log";
 import { formNotesOfDoc, springMarksOf, springOnlyBodies } from "./drawing-doc";
 import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
@@ -47,13 +48,17 @@ import { simplifyMesh } from "./w26vykon/mesh-lod";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
 import { memoryFailure } from "./w25step19/kernel-memory";
-import { exportStats } from "./export-verify";
+import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
 
 /** Volby načtení jádra: `locateFile` = kde emscripten najde `replicad_single.wasm` (jinak vedle svého modulu / svazku). */
-export type KernelInit = { locateFile?: (file: string, prefix: string) => string };
+export type KernelInit = {
+  locateFile?: (file: string, prefix: string) => string;
+  /** vlna 26 (A5): čtení velkého souboru po blocích podle cesty (CLI); worker v prohlížeči čte přímo vybraný `Blob` */
+  openFile?: (path: string) => ByteSource;
+};
 
 let ready: Promise<void> | null = null;
 let initOpts: KernelInit = {};
@@ -206,12 +211,22 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       case "stepSplit": {
         // sestava STEP → díly (každý svůj malý STEP); data dílů si jádro ponechá (klient je už nemusí posílat zpět)
         const t0 = Date.now();
-        const split = splitStepAssembly(m.bytes, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: m.fileName } }));
+        const src = m.file === undefined ? m.bytes : typeof m.file === "string" ? initOpts.openFile!(m.file) : fileSource(m.file);
+        const MB = 1048576;
+        const split = splitStepAssembly(
+          src,
+          (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: m.fileName } }),
+          (done, total) => post({ id: m.id, progress: { phase: "feature", type: "index", index: Math.floor(done / MB) - 1, total: Math.ceil(total / MB), name: m.fileName } }),
+        );
         if (!split) {
           reply(post, m, null);
           break;
         }
         perfMark("kernel.step.split", Date.now() - t0, { index: split.ms.index, tree: split.ms.tree, extract: split.ms.extract, parts: split.parts.length, instances: split.leafInstances });
+        if (m.file !== undefined) {
+          reply(post, m, { ...split, parts: split.parts.map((p) => ({ ...p, id: p.id! })), kept: false }, split.parts.map((p) => p.slices!.ranges.buffer as ArrayBuffer));
+          break;
+        }
         // kolo 17f: celý soubor už není potřeba (díly jsou samostatné kopie) – uvolnit ho dřív, než vzniknou kopie pro UI
         // (u souborů o stovkách MB to snižuje špičku paměti workeru o velikost souboru)
         (m as { bytes: Uint8Array | null }).bytes = null;
@@ -266,6 +281,16 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       case "asmKnow":
         for (const p of m.parts) knowSource(p.key, p.source);
         reply(post, m, true);
+        break;
+      case "asmPartJob": {
+        const doc = m.source.kind === "asm" ? m.source.doc : sourceDoc(m.source);
+        const res = await asmPartJob(doc, m);
+        if (m.drop) dropPartData(m.source);
+        reply(post, m, res, res?.step ? [res.step.buffer as ArrayBuffer] : []);
+        break;
+      }
+      case "stepStats":
+        reply(post, m, await stepStats(m.bytes, m.full, m.exactMax));
         break;
       case "asmBodies":
         reply(post, m, m.keys.filter((k) => !!cachedBody(k)));

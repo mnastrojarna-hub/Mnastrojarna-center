@@ -8,6 +8,7 @@
  * `.mncad` se při uložení vloží zpět jako base64 (`embedBlobs`) – uložené soubory zůstávají samostatné a staré soubory se
  * při otevření převedou na odkazy (`internBlobs`).
  */
+import { tr } from "./i18n";
 import { pruneUnderlays } from "./sketch-underlay";
 import type { CadDoc, Feature } from "./types";
 
@@ -73,21 +74,104 @@ let restoring: { ids: Set<string>; run: () => Promise<void>; job: Promise<void> 
 export function onBlobsLater(ids: Iterable<string>, run: () => Promise<void>): void {
   restoring.push({ ids: new Set(ids), run, job: null });
 }
-/** Dotáhne chybějící data (všechna, nebo jen potřebná pro `refs`); bez čekajících dat skončí hned. */
+// ---------------- data dílů přímo ze souboru na disku (vlna 26, A5 / B2) ----------------
+/**
+ * Díly velké sestavy STEP se do paměti nenačítají: úložiště zná jejich velikost a umí je přečíst z původního souboru, který si
+ * uživatel vybral (nic se nikam nekopíruje). V paměti jsou jen data právě potřebná; po předání jádru se hned pustí
+ * (`releaseBlob`), ostatní po `IDLE_MS` nečinnosti nad `KEEP_BYTES` od nejdéle nepoužitých.
+ */
+const backed = new Map<string, { size: number; load: () => Promise<Uint8Array> }>();
+const KEEP_BYTES = 256 * 1048576;
+const IDLE_MS = 20_000;
+/** načtená data ze souboru podle posledního použití */
+const loaded = new Map<string, number>();
+let ensuring = 0;
+let trimmer: ReturnType<typeof setTimeout> | null = null;
+
+export function backBlob(id: string, size: number, load: () => Promise<Uint8Array>): void {
+  if (!store.has(id)) backed.set(id, { size, load });
+}
+export const hasBackedBlobs = (): boolean => backed.size > 0;
+/** data nejsou v paměti, ale přečtou se ze souboru */
+export const isBackedBlob = (ref: string): boolean => backed.has(blobIdOf(ref));
+/** pustí z paměti data, která jdou znovu přečíst ze souboru */
+export function releaseBlob(ref: string): void {
+  const id = blobIdOf(ref);
+  if (!backed.has(id)) return;
+  store.delete(id);
+  loaded.delete(id);
+}
+/** velikost dat (i nenačtených); undefined = data nejsou */
+export const blobSize = (ref: string): number | undefined => blobOf(ref)?.length ?? backed.get(blobIdOf(ref))?.size;
+
+function trimLater() {
+  if (trimmer || !loaded.size) return;
+  trimmer = setTimeout(() => {
+    trimmer = null;
+    if (ensuring) return trimLater();
+    let bytes = [...loaded.keys()].reduce((s, id) => s + (store.get(id)?.length ?? 0), 0);
+    for (const id of loaded.keys()) {
+      if (bytes <= KEEP_BYTES) break;
+      bytes -= store.get(id)?.length ?? 0;
+      releaseBlob(BLOB_PREFIX + id);
+    }
+  }, IDLE_MS);
+  (trimmer as { unref?: () => void }).unref?.();
+}
+
+async function loadBacked(ids: string[]): Promise<void> {
+  let next = 0;
+  const loop = async (): Promise<void> => {
+    const id = ids[next++];
+    if (id === undefined) return;
+    const b = backed.get(id);
+    if (b && !store.has(id)) {
+      const data = await b.load();
+      if (!store.has(id)) store.set(id, data);
+    }
+    if (b) {
+      loaded.delete(id);
+      loaded.set(id, Date.now());
+    }
+    return loop();
+  };
+  await Promise.all([loop(), loop(), loop(), loop()]);
+}
+
+/** Dotáhne chybějící data pro `refs`; bez `refs` jen data sestav otevřených z mezipaměti. Bez čekajících dat skončí hned. */
 export async function ensureBlobs(refs?: Iterable<string>): Promise<void> {
-  const want = refs ? [...refs].map(blobIdOf).filter((id) => !store.has(id)) : null;
-  for (const r of [...restoring]) {
-    if (want && !want.some((id) => r.ids.has(id))) continue;
-    r.job ??= r.run().finally(() => void (restoring = restoring.filter((x) => x !== r)));
-    await r.job;
+  const ids = refs ? [...refs].map(blobIdOf) : null;
+  const want = ids?.filter((id) => !store.has(id));
+  ensuring++;
+  try {
+    for (const r of [...restoring]) {
+      if (want && !want.some((id) => r.ids.has(id))) continue;
+      r.job ??= r.run().finally(() => void (restoring = restoring.filter((x) => x !== r)));
+      await r.job;
+    }
+    if (ids && backed.size) await loadBacked(ids.filter((id) => backed.has(id)));
+  } finally {
+    ensuring--;
+    trimLater();
   }
 }
-/** čeká některý z odkazů na data dotažená na pozadí? */
+
+/** Nejvíc dat v jednom souboru .mncad / odkazu: base64 celého dokumentu se musí vejít do jednoho textu (mez V8 ≈ 512 MB). */
+export const DOC_DATA_MAX = 360 * 1048576;
+/** Data všech dílů dokumentu do paměti (uložení .mncad, sdílení). Nad mez skončí srozumitelnou chybou dřív, než se začnou číst. */
+export async function ensureDocBlobs(doc: CadDoc): Promise<void> {
+  await ensureBlobs(); // sestava z mezipaměti: nejdřív poznat velikost dat
+  const mb = Math.round(docDataBytes(doc) / 1048576);
+  if (mb > DOC_DATA_MAX / 1048576)
+    throw new Error(tr("Sestava nese {0} MB dat dílů – do jednoho souboru .mncad ani odkazu se nevejde (nejvýš {1} MB). Uložte jen podsestavu, nebo pracujte dál s původním souborem STEP.", mb, DOC_DATA_MAX / 1048576));
+  await ensureBlobs(docBlobRefs(doc));
+}
+/** čeká některý z odkazů na data dotažená na pozadí nebo ze souboru? */
 export const blobsPending = (refs: Iterable<string>): boolean => {
-  if (!restoring.length) return false;
+  if (!restoring.length && !backed.size) return false;
   for (const x of refs) {
     const id = blobIdOf(x);
-    if (!store.has(id) && restoring.some((r) => r.ids.has(id))) return true;
+    if (!store.has(id) && (backed.has(id) || restoring.some((r) => r.ids.has(id)))) return true;
   }
   return false;
 };
@@ -294,7 +378,7 @@ export function missingBlobs(doc: CadDoc): string[] {
 /** Názvy souborů, jejichž data v paměti chybí (pro srozumitelné hlášení). */
 export function missingBlobFiles(doc: CadDoc): string[] {
   const out = new Set<string>();
-  for (const h of holders(doc)) if (isBlobRef(h.data) && !hasBlob(h.data)) out.add(h.fileName || blobIdOf(h.data));
+  for (const h of holders(doc)) if (isBlobRef(h.data) && !hasBlob(h.data) && !isBackedBlob(h.data)) out.add(h.fileName || blobIdOf(h.data));
   return [...out];
 }
 
@@ -305,7 +389,7 @@ export function docDataBytes(doc: CadDoc): number {
   for (const h of holders(doc)) {
     if (seen.has(h.data)) continue;
     seen.add(h.data);
-    n += isBlobRef(h.data) ? (blobOf(h.data)?.length ?? 0) : Math.floor((h.data.length * 3) / 4);
+    n += isBlobRef(h.data) ? (blobSize(h.data) ?? 0) : Math.floor((h.data.length * 3) / 4);
   }
   return n;
 }

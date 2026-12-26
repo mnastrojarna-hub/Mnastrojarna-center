@@ -102,6 +102,7 @@ async function orbit(p) {
     const b = await open(p);
     ok(/zobrazena za/.test(b.text), `podruhé: ${b.text.slice(0, 140)}`);
     Object.assign(out, { secondFirstMs: b.first, secondMs: b.all, secondPeakMB: peak });
+    out.secondPerf = (await p.evaluate(() => window.mncad.perf().filter((e) => /^ui\./.test(e.stage)).map((e) => `${e.stage} ${Math.round(e.ms)}`)).catch(() => [])).slice(0, 12);
     await ctx.close();
   } finally {
     clearInterval(mem);

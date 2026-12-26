@@ -60,9 +60,11 @@ import { sessionAfterRun } from "./session-atomic";
 import { snapshotSession, snapshotter } from "../w25cli16/run-snapshot";
 import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims, wasmHeapMB } from "./node-shims";
+import { withAsmWorkers } from "../w26vykon/asm-jobs";
+import { cliWorkers } from "./part-worker";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
-import { fsLiteCache, withLiteCache } from "../w26vykon/lite-fs";
+import { fsLiteCache, fsSource, withLiteCache } from "../w26vykon/lite-fs";
 import { memRelief, type MemRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
 
 export { strictStopper, opLabel };
@@ -87,6 +89,9 @@ export type JobInit = {
   shareStore?: string;
   /** vlna 26 (A1): složka mezipaměti teselací dílů sestav */
   cacheDir?: string;
+  /** vlna 26 (A8): svazek pro pomocná vlákna s dalšími CAD jádry a limit `--max-mem`, do kterého se mají vejít */
+  entry?: string;
+  maxMemMB?: number;
   /** jen testy (`MNCAD_TEST_FAULT`): throw | exit | fatal | busy:<ms> | grow:<MB> */
   fault?: string;
   /**
@@ -804,9 +809,12 @@ export async function jobMain(): Promise<void> {
   installHostAssets(shims);
   installWasmGrowHook(init.memSab);
   const relief = memRelief(); // vlna 26 (AU26-05): i před převodem a kontrolou souboru, nejen mezi operacemi
-  const transport = inProcessTransport({ ...(init.wasm ? { locateFile: wasmLocator(init.wasm) } : {}), restart: false, beforeRequest: (op) => relief.beforeRequest(wasmHeapMB(), op) });
+  const transport = inProcessTransport({ ...(init.wasm ? { locateFile: wasmLocator(init.wasm) } : {}), openFile: fsSource, restart: false, beforeRequest: (op) => relief.beforeRequest(wasmHeapMB(), op) });
   // vlna 26 (A1): mezipaměť teselací jen na přání (--cache / MNCAD_CACHE)
-  const kernel = init.cacheDir ? withLiteCache(makeKernelClient(transport), fsLiteCache(init.cacheDir, init.version)) : makeKernelClient(transport);
+  // vlna 26 (A8 / B5): velké sestavy (otevření, export, přesná kontrola) po dílech v pomocných vláknech
+  const one = makeKernelClient(transport);
+  const base = init.entry ? withAsmWorkers(one, cliWorkers(init.entry, init, init.maxMemMB ?? 0)) : one;
+  const kernel = init.cacheDir ? withLiteCache(base, fsLiteCache(init.cacheDir, init.version)) : base;
   const st: JobState = { kernel, transport, shims, ws: null, init, relief };
   let loading = true;
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`

@@ -15,6 +15,8 @@
  *   node scripts/gen-perf-asm.mjs --parts 3000 --out /tmp/mn-perf-3000.step   (10× větší – 5 dávek spojených v textu STEP)
  *   node scripts/gen-perf-asm.mjs --parts 450 --simple --out /tmp/mn-perf-450s.step   (díly jen kvádry – odezva hlavního vlákna)
  *   node scripts/gen-perf-asm.mjs --bolts 30000 --out /tmp/mn-perf-b30000.step   (A3: jeden šroub + matice, 30 000 výskytů v modulech)
+ *   node scripts/gen-perf-asm.mjs --from /tmp/mn-perf-3000.step --copies 9 --out /tmp/mn-perf-big.step   (A5: soubor nad 2 GB – zapisuje
+ *       se po částech, každá kopie má vlastní čísla entit, takže její díly jsou pro MNCAD různé)
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -321,6 +323,31 @@ export async function generateBolts({ n = 30000, per = 500, out } = {}) {
   return { bytes: data.length, products: 2, instances: n, ms: Date.now() - t0 };
 }
 
+/** Zopakuje sestavu ze souboru `from` (do ~500 MB) `copies`krát s posunutými čísly entit; do paměti se nevejde víc než jedna kopie. */
+export function repeatStep({ from, copies, out }) {
+  const t0 = Date.now();
+  const txt = fs.readFileSync(from, "latin1");
+  const a = txt.indexOf("DATA;") + 5;
+  const b = txt.lastIndexOf("ENDSEC;");
+  const fd = fs.openSync(out, "w");
+  let bytes = fs.writeSync(fd, txt.slice(0, a), null, "latin1");
+  let max = 0;
+  for (const m of txt.slice(Math.max(a, b - 2_000_000), b).matchAll(/#(\d+)/g)) max = Math.max(max, +m[1]);
+  for (let c = 0; c < copies; c++) {
+    const off = c * max;
+    for (let i = a; i < b; ) {
+      // úsek končí celým příkazem, aby se číslo entity nerozdělilo
+      const e = i + 32e6 >= b ? b : txt.lastIndexOf(";\n", i + 32e6) + 2;
+      const part = txt.slice(i, e);
+      bytes += fs.writeSync(fd, off ? part.replace(/#(\d+)/g, (_, n) => "#" + (+n + off)) : part, null, "latin1");
+      i = e;
+    }
+  }
+  bytes += fs.writeSync(fd, "ENDSEC;\nEND-ISO-10303-21;\n");
+  fs.closeSync(fd);
+  return { bytes, products: copies, instances: 0, ms: Date.now() - t0 };
+}
+
 /** cesta k vygenerovanému souboru v dočasné složce (vytvoří ho jen jednou) */
 export async function ensurePerfAsm({ parts = 300, dir = os.tmpdir(), log } = {}) {
   const file = path.join(dir, `mn-perf-${parts}.step`);
@@ -337,6 +364,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const parts = Number(arg("parts", "300"));
   const bolts = Number(arg("bolts", "0"));
   const out = arg("out", path.join(os.tmpdir(), bolts ? `mn-perf-b${bolts}.step` : `mn-perf-${parts}.step`));
-  const res = bolts ? await generateBolts({ n: bolts, out }) : await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), simple: process.argv.includes("--simple"), log: (s) => console.log(s) });
+  const copies = Number(arg("copies", "0"));
+  const res = copies ? repeatStep({ from: arg("from"), copies, out }) : bolts ? await generateBolts({ n: bolts, out }) : await generatePerfAsm({ parts, out, batch: Number(arg("batch", "600")), simple: process.argv.includes("--simple"), log: (s) => console.log(s) });
   console.log(`${out}: ${(res.bytes / 1048576).toFixed(1)} MB, ${res.products} výrobků, ${res.instances} instancí, ${(res.ms / 1000).toFixed(0)} s`);
 }

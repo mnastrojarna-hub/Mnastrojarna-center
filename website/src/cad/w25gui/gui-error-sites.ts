@@ -78,6 +78,7 @@ export const GUI_ERROR_SITES = {
   "drawing.part-plan": { area: "drawing", file: "asm-panel.tsx", line: "výkresy dílů" },
   // export / import
   "export.step-mail": { area: "export", file: "cad-app.tsx", line: "export step" },
+  "export.part-data": { area: "export", file: "cad-app.tsx", line: "uložit" },
   "import.draft-open": { area: "import", file: "draft/draft-workspace.tsx", line: "2d import" },
   "import.draft-io": { area: "import", file: "draft/ui-io.tsx", line: "2d import dxf" },
   "import.draft-insert": { area: "import", file: "draft/ui-io.tsx", line: "2d vložit" },

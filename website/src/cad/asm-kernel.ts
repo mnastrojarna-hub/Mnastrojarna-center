@@ -128,7 +128,7 @@ function heapGuard() {
   budget = Math.max(64 * 1048576, Math.min(budget, cacheBytes || budget) * 0.5);
 }
 
-function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
+export function sourceDoc(s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc {
   if (s.kind === "part") return s.doc;
   return { app: "mnastrojarna-cad", version: 2, name: s.fileName, material: "ocel", features: [{ id: "imp", name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
 }
@@ -138,6 +138,10 @@ export function dropPart(key: string, s: ComponentSource) {
   const e = cache.get(key);
   if (e) evict(key, e);
   known.delete(key);
+  dropPartData(s);
+}
+/** zahodí data importů dílu (klient je při dalším požadavku pošle znovu) */
+export function dropPartData(s: ComponentSource) {
   for (const ref of blobRefsIn(s)) forgetBlob(ref);
 }
 

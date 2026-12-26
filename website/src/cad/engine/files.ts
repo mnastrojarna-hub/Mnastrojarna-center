@@ -16,7 +16,7 @@ import { sourceKey } from "../assembly";
 import { docSupply, docSupplyLine, makeIncomplete, supplyOf } from "../bom-model";
 import { makeIncompleteText } from "../drawing-openpoints";
 import { modelId } from "../doc-outputs";
-import { embedBlobs, ensureBlobs, missingBlobFiles } from "../blobs";
+import { embedBlobs, ensureDocBlobs, missingBlobFiles } from "../blobs";
 import { docHasContent } from "../draft/doc";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { getLang, tr } from "../i18n";
@@ -151,6 +151,8 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
     // soubor bez jediné plochy = nic se nenačetlo; soubor jen s plochami / skořepinami posoudí exportCheck (✗ out.no-solid, 22c)
     if (!file.solids && !(file.freeShells > 0) && !(file.freeFaces > 0) && !(file.volume > 0)) return checkFailed(label, tr("jádro v souboru nenašlo těleso ani plochy"));
     const c = exportCheck(model, file, label, parts);
+    // vlna 26 (A8): velká sestava – kontrola nad hotovým souborem po dílech, každý v čerstvém jádře
+    if (file.byParts) c.line += ` · ${tr("kontrolováno po dílech ({0} různých), umístění odpovídají", file.byParts)}${file.where ? ` · ${tr("neodpovídá: {0}", file.where)}` : ""}`;
     if (key && c.ok && !c.unusable) {
       checks.delete(key);
       checks.set(key, c);
@@ -176,10 +178,10 @@ export const STEP_STABLE_TIME = "2000-01-01T00:00:00";
  * modelu ve stejném pořadí (ověřuje outputs-kernel.test.ts). Soubor bez rozpoznané hlavičky zůstane beze změny.
  */
 export function stableStep(bytes: Uint8Array): Uint8Array {
+  const head = /FILE_NAME\s*\(\s*'(?:[^']|'')*'\s*,\s*'(\d{4}-\d{2}-\d{2}T[^']*)'/.exec(String.fromCharCode(...bytes.subarray(0, 8192)));
+  if (!head || head[1] === STEP_STABLE_TIME) return bytes; // velká sestava po dílech (w26vykon/asm-jobs.ts) je stálá od začátku
   let text = "";
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); // latin1: znak = bajt
-  const head = /FILE_NAME\s*\(\s*'(?:[^']|'')*'\s*,\s*'(\d{4}-\d{2}-\d{2}T[^']*)'/.exec(text.slice(0, 8192));
-  if (!head) return bytes;
   const at = head.index + head[0].length - 1 - head[1].length;
   let out = text.slice(0, at) + STEP_STABLE_TIME + text.slice(at + head[1].length);
   // výchozí názvy produktů „… translator 8.0 <export>[.<podprodukt>]“ → export 1; id výskytů v sestavě podle pořadí v souboru
@@ -584,7 +586,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   const base = d.name.trim() || "model";
   const write = (name: string, mime: string, data: Uint8Array, format: string) => host.files.write({ name, mime, data, doc: d.name, format });
   if (fmt === "mncad") {
-    await ensureBlobs(); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
+    await ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
     const p = projectFile(d, "");
     const f = await write(`${base}.mncad`, OUT_MIME.mncad, p.data, "mncad");
     f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)

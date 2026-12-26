@@ -38,7 +38,7 @@ export type OutCmd =
   /** projekt .mncad */
   | { kind: "save"; name?: string; deliver?: OutDelivery }
   /** 3D model (mncad = projekt jako u „uložit“); check false = bez kontroly znovunačtením (STEP / BREP) */
-  | { kind: "export"; format: Export3dFormat; name?: string; check?: false; deliver?: OutDelivery }
+  | { kind: "export"; format: Export3dFormat; name?: string; check?: false; deliver?: OutDelivery; /** jen tato komponenta sestavy (vlna 26, B5) */ part?: string }
   /**
    * výkres: list číslem / názvem, „all“ = všechny listy aktivního výkresu jedním souborem, „doc“ = všechny listy všech
    * výkresů dokumentu a u sestavy i výkresy dílů uložené v komponentách (každý zdrojový díl jednou); bez listu aktivní list
@@ -123,6 +123,8 @@ const PREVIEW = W("náhled", "preview", "vorschau");
 const CONTROL = W("kontrolní", "kontrola", "check", "prüfung", "pruefung", "kontrolle");
 /** „bez kontroly“ u exportu STEP / BREP (dvě slova: NO + CHECK, nebo jedno NOCHECK) */
 const CHECK = W("kontroly", "kontrola", "ověření", "check", "verification", "prüfung", "pruefung", "kontrolle");
+/** `export step podsestava "X"` – jen jedna komponenta otevřené sestavy (vlna 26, B5) */
+const PART_KW = W("podsestava", "podsestavu", "komponenta", "komponentu", "subassembly", "component", "unterbaugruppe", "komponente");
 const NOCHECK = W("nocheck", "bezkontroly", "ohneprüfung");
 
 const FORMAT_ALIAS: Record<string, Export3dFormat | OutDrawingFormat> = {
@@ -261,8 +263,11 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
     let deliver = takeDelivery(rest);
     const noCheck = takeNoCheck(rest);
     deliver ??= takeDelivery(rest);
+    // jen s názvem v uvozovkách nebo s #pořadím – `export step podsestava` zůstává název souboru
+    const part = rest.w.length > 1 && !rest.q[0] && PART_KW.has(fold(rest.w[0])) && (rest.q[1] || /^#\d+$/.test(rest.w[1])) ? rest.w[1] : undefined;
+    if (part !== undefined) cut(rest, 0, 2);
     const name = nameOf(rest);
-    return { kind: "export", format: f as Export3dFormat, ...(name ? { name } : {}), ...(noCheck ? { check: false as const } : {}), ...(deliver ? { deliver } : {}) };
+    return { kind: "export", format: f as Export3dFormat, ...(name ? { name } : {}), ...(noCheck ? { check: false as const } : {}), ...(deliver ? { deliver } : {}), ...(part !== undefined ? { part } : {}) };
   }
 
   // výkres náhled kontrolní ["název"] (vlna 26, N22-08)
@@ -476,7 +481,7 @@ export function fileLogLine(what: string, name: string, bytes: number, format: s
  * `valid` = BRepCheck tvaru (rychlá metoda; null / chybí = nezkontrolováno), `validExact` = BRepCheck přesnou metodou (null /
  * chybí = přesná neproběhla), `badFaces` = vadných ploch podle přesné kontroly, `faces` = počet ploch.
  */
-export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number; badFaceIds?: number[]; badEdgeIds?: number[]; exactSkipped?: number; exactChecked?: number; refinedEdges?: number; refinedPcurves?: number; refinedDevBefore?: number; refinedDevAfter?: number; refinedCurves3d?: number; declaredPrecision?: number };
+export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number; badFaceIds?: number[]; badEdgeIds?: number[]; exactSkipped?: number; exactChecked?: number; refinedEdges?: number; refinedPcurves?: number; refinedDevBefore?: number; refinedDevAfter?: number; refinedCurves3d?: number; declaredPrecision?: number; byParts?: number; where?: string };
 /**
  * vlna 24 kolo 4 (x2): doplněk řádku kontroly STEP – p-křivky zpřesněné při zápisu (formats/step-pcurves.ts: hran, odchylka
  * 3D křivek od ploch přes p-křivky před → po) a přesnost uvedená v souboru (UNCERTAINTY). Prázdný, když se nic nezpřesňovalo.
@@ -692,6 +697,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     en: "export",
     de: "exportieren",
     desc: tr("3D model se stáhne bez dialogu; u STEP a BREP kontrola: soubor se znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem, obálka) → „věrná kopie modelu“ jen s objemovým tělesem a po přesné kontrole platnosti souboru (soubor, jak ho načte příjemce, úplnou přesnou kontrolou neprojde = ✗ out.reload-invalid; totéž bez zápisu kontrola přesně step); bez tělesa ✗ out.no-solid, volné plochy vedle tělesa ⚠ out.free-surfaces (i u STL / 3MF a „bez kontroly“ podle modelu); „bez kontroly“ vynechá zpětné čtení"),
+  },
+  {
+    cmd: "export step podsestava \"Název\" [soubor]",
+    en: "export step component",
+    de: "exportieren step komponente",
+    desc: tr("jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mncad"),
   },
   {
     cmd: "export skript [cs|en|de] [název]",

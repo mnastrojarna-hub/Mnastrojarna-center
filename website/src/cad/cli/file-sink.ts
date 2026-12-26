@@ -266,6 +266,12 @@ export class CliFileSource implements FileSource {
     return hit && hit !== name ? this.resolveExact(hit) : null;
   }
 
+  /** soubor na disku pro čtení po blocích (velký STEP, vlna 26 A5) */
+  async open(name: string): Promise<{ name: string; file: Blob; path: string } | null> {
+    const p = this.resolve(name);
+    return p ? { name: path.basename(p), file: await fs.openAsBlob(p), path: p } : null;
+  }
+
   private resolveExact(name: string): string | null {
     if (!name || name.includes("\0")) return null;
     // výslovně zadaný soubor: přesná cesta (relativně k pracovní složce) nebo jen název souboru

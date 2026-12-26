@@ -1,0 +1,60 @@
+/**
+ * Pomocná CAD jádra v CLI (vlna 26, A8 / B5): další vlákna téhož svazku `mncad.mjs`, každé s vlastní instancí OCCT. Totéž, co
+ * dělá prohlížeč dalšími Web Workery – díly velké sestavy se počítají souběžně a paměť jádra se vrací s koncem vlákna.
+ */
+import { availableParallelism } from "node:os";
+import { parentPort, Worker, workerData } from "node:worker_threads";
+import { splitStepAssembly } from "../formats/step-assembly";
+import { setLang, type CadLang } from "../i18n";
+import { makeKernelClient, type KernelClient, type KernelTransport } from "../kernel-client";
+import type { KernelEnvelope } from "../kernel-protocol";
+import type { AsmWorkers } from "../w26vykon/asm-jobs";
+
+export const PART_TAG = "mncad-part";
+/** co pomocné vlákno potřebuje z `workerData` vlákna běhu */
+export type PartInit = { lang: CadLang; version: string; origin?: string; fontsDir: string | null; wasm?: string };
+
+/** co zbývá vláknu běhu, z limitu `--max-mem` [MB] */
+const MAIN_MB = 700;
+/** paměť pomocného jádra: prázdné OCCT a na 1 MB dat dílů zhruba 15 MB */
+const EMPTY_MB = 220;
+const PER_MB = 15;
+
+/** kolik pomocných jader a po kolika MB dat je měnit, aby se úloha vešla do `--max-mem` (0 = bez limitu) */
+export function partBudget(maxMemMB: number, cores = availableParallelism()): { count: number; recycle: number } {
+  const free = maxMemMB > 0 ? Math.max(0, maxMemMB - MAIN_MB) : Infinity;
+  const count = Math.max(1, Math.min(3, cores - 1, Math.floor(free / 500)));
+  const mb = Math.min(120, Math.max(4, (free / count - EMPTY_MB) / PER_MB));
+  return { count, recycle: Math.round(mb * 1048576) };
+}
+
+export function cliWorkers(entry: string, init: PartInit, maxMemMB: number): AsmWorkers {
+  const b = partBudget(maxMemMB);
+  const transport: KernelTransport = {
+    cancellable: true,
+    spawn(on) {
+      const w = new Worker(new URL(entry), { workerData: { mncad: PART_TAG, init: { lang: init.lang, version: init.version, origin: init.origin, fontsDir: init.fontsDir, wasm: init.wasm } } });
+      let alive = true;
+      w.on("message", (m) => alive && on.message(m));
+      w.on("error", (e: Error) => alive && on.message({ fatal: true, error: `${e.name}: ${e.message}` }));
+      return {
+        post: (m) => w.postMessage(m),
+        terminate: () => {
+          alive = false;
+          void w.terminate();
+        },
+      };
+    },
+  };
+  return { count: () => b.count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true };
+}
+
+/** vstup pomocného vlákna (main.ts) */
+export async function partMain(): Promise<void> {
+  const { init } = workerData as { init: PartInit };
+  setLang(init.lang);
+  const [{ installNodeShims }, { installHostAssets, wasmLocator }, { configureKernel, handleKernel }] = await Promise.all([import("./node-shims"), import("./job"), import("../kernel-ops")]);
+  installHostAssets(installNodeShims({ origin: init.origin, fontsDir: init.fontsDir, version: init.version }));
+  if (init.wasm) configureKernel({ locateFile: wasmLocator(init.wasm) });
+  parentPort!.on("message", (m: KernelEnvelope) => void handleKernel(m, (r, t) => parentPort!.postMessage(r, (t ?? []) as never)));
+}

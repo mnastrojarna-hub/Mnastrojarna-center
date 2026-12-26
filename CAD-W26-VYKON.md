@@ -14,16 +14,51 @@ Měřeno 25. 12. 2026 na sdíleném stroji (4 jádra, 16 GB, zátěž 10–20 od
 | A4 | hotovo | ořez pohledem, hrubá síť, obálka pro drobné díly, řízení plynulosti | `draw.test.ts` | otáčení; `cad-perf-orbit` |
 | A6 | částečně | geometrie po kouscích ≤ 12 ms, dávky po částech, mezipaměť čte worker, shadery předem. Zbývá: řešič vazeb a stavba stromu ve workeru (v měřeních nevyčnívaly) | `slices.test.ts`, `asm-batch.test.ts` | otevření z menu; `cad-perf-open`; `cad-perf-responsive` **červená** – viz níže |
 | A9 | hotovo pro sestavy | průběh otevření jako celek, odhad, „bez průběhu N s“, Zrušit ukončí i pomocná jádra a zbytek jde dočíst. CLI `--progress` chodí během výpočtu (dřív celý až na konci) a zhuštěně | `open-progress.test.ts`, `progress-thin.test.ts`, `lite-kernel.test.ts` | ukazatel dole → Zrušit; strom → „Načíst zbývající“; PC i 390×844; `cad-perf-reopen` |
-| A8 | částečně | pomocné jádro díl po odeslání sítě zahodí. Zbývá: export a přesná kontrola 422 těles ve více jádrech | `lite-kernel.test.ts` | bez vlastního ovládání (uvnitř otevření) |
-| B2 | částečně | data velkého STEP drží jen stránka, ne i jádro. Zbývá OPFS a uvolňování podle viditelnosti | `lite-kernel.test.ts` | bez vlastního ovládání |
+| A8 | hotovo | export STEP, zpětná i přesná kontrola velké sestavy (≥ 300 výskytů, ≥ 100 různých dílů nebo ≥ 32 MB) po dílech ve více jádrech; kontroluje se hotový soubor: strom, umístění a každý díl v čerstvém jádře. Pád jádra na paměť → jeden pokus v novém jádře → hláška „Paměť: díl …“. Menší sestavy beze změny | `asm-jobs.test.ts` | Soubor → STEP, průběh „Exportuji díl k/n“, Zrušit; `w26vykon/cad-perf-export` PC i telefon |
+| B4 | hotovo | formát sítí MNL2 (kvantizace, oktaedrické normály, rozdíly, deflate), stejný pro mezipaměť i přenos: 5,5–8,1 % velikosti STEP (cíl ≤ 30 %) | `lite.test.ts` | bez vlastního ovládání (mezipaměť v Nastavení → Soubory) |
+| B2 | hotovo jinak | data dílů nejsou v paměti ani v OPFS: díl = úseky **původního souboru na disku** a čte se z něj. Kopie do OPFS by zabrala stejné místo podruhé a porušila slib, že web nic neukládá. Síť pustí skryté díly, když je paměť plná; díly jen mimo záběr si ji nechávají (kreslí se úsporně, A4) | `big-step.test.ts`, `view-budget.test.ts` | strom → Skrýt / Izolovat; `cad-perf-export` |
+| B3 | hotovo | viditelné díly první, od největšího (velký soubor); rozpočet sítí podle paměti zařízení (850 / 350 / 120 / 12 MB). Co se nevejde, čeká a strom řekne kolik | `view-budget.test.ts` | nad stromem „Přidat paměť a načíst“; `cad-perf-export` PC i telefon |
+| B5 | hotovo | CLI otevírá odlehčeně i bez mezipaměti, `--max-mem` řídí počet a výměnu jader; `export step podsestava "Název"` (i `#k`, i ostatní formáty) | `sub-export.test.ts` | místní nabídka komponenty → „Exportovat podsestavu / díl do STEP“; `cad-perf-export` |
 | B1 | průzkum | viz níže, nic nenasazeno | – | – |
-| A5 | nezačato | index má 32bitové posuny (strop 2 GB); soubor se čte celý do paměti | – | – |
+| A5 | hotovo | soubor nad 64 MB se čte po blocích, posuny 64bitové; STEP 2,32 GB se otevře v prohlížeči i v CLI | `big-step.test.ts` | Soubor → Otevřít, průběh „Čtu soubor STEP – N z M MB“, Zrušit; `w26vykon/cad-perf-huge` |
 | kap. 5 | hotovo | `cad-perf-open` (první obraz, otevření, paměť, otáčení, druhé otevření, JSON, `E2E_PERF_BASE` = zhoršení > 20 % je chyba); „Změřit výkon“ | `w26vykon/cad-perf-sample` | Nastavení → Zobrazení → „Změřit výkon“ → Odeslat výsledek (jen čísla, `perf.sample`); PC i telefon |
 
 Opraveno cestou: Zrušit dřív, než naběhlo jádro, nechalo aplikaci na „CAD jádro se nepodařilo načíst“; na telefonu bylo tlačítko
 Zrušit za okrajem obrazovky; střední sestava se na pomalé kartě dlouho nepřekreslila (rozestup 5 s).
 
-## Změřené hranice prohlížeče
+## Před a po (26. 12. 2026)
+
+Stejný stroj, sdílený s další stopou; syntetické sestavy.
+
+| Co | Před | Po |
+|---|---|---|
+| mezipaměť sítí, 300 dílů / 25,4 MB | 17,4 MB (68 %) | 1,39 MB (5,5 %) |
+| mezipaměť sítí, 3 060 dílů / 249 MB | – | 13,64 MB (5,5 %) |
+| prohlížeč 249 MB: otevření / první obraz / špička | 127 s / 13,8 s / 4,2 GB | 62 s / 19,7 s / 4,0 GB |
+| prohlížeč 249 MB: druhé otevření / špička | 8,3 s / 1,5 GB | 7,1 s / 1,3 GB |
+| prohlížeč 2 320 MB | nešlo (strop 2 GB) | struktura a první obraz 214 s, 5 938 z 40 680 komponent za 641 s, špička 5,7 GB |
+| CLI 249 MB: otevření / špička | 163,6 s / 4,1 GB | 80,6 s / 1,55 GB (`--max-mem 2048`) |
+| CLI 2 320 MB: otevření / špička | nešlo | 716 s / 4,4 GB (`--max-mem 9000`), všech 27 540 dílů |
+| CLI 249 MB: otevření + export STEP | pád na paměť po 208 s, žádný soubor | 230,7 s, soubor 257 MB, kontrola v pořádku, špička 5,6 GB (`--max-mem 8000`) |
+| CLI 300 dílů: otevření + export STEP | 58,1 s, soubor nezkontrolován | 45,8 s, kontrola v pořádku |
+| prohlížeč 300 dílů: export s kontrolou | – | 22 s (PC), 28 s (okno telefonu) |
+
+- **První obraz u 249 MB je pomalejší** (13,8 → 19,7 s): soubor se čte po blocích, ne celý do paměti. Celé otevření je dvakrát rychlejší.
+- U 2,3 GB prohlížeč ukáže jen největší díly. Zbytek čeká, protože by se na kartu ani do paměti stránky nevešel; příkaz „Přidat paměť
+  a načíst“ rozpočet zvětší o polovinu. Měřeno před zvětšením vyrovnávací paměti čtení (512 stránek po 1 MB), první obraz by měl být dřív
+  a špička při čtení až o 0,5 GB vyšší. Soubor byl po měření smazán.
+- Soubor z exportu jedné komponenty má doklad původu „neověřeno“. Pro zakázku se komponenta otevře (`sestava otevřít`) a exportuje jako celek.
+
+## Velikost pro šifrované ukládání do cloudu (podklad pro C1, nic se nezakládalo)
+
+| Sestava | STEP | sítě MNL2 šifrované | do 1 GB | do 100 GB |
+|---|---|---|---|---|
+| 3 060 různých dílů, deskové a rotační | 249 MB | 13,6 MB + struktura (stovky kB) | asi 75 | asi 7 500 |
+| 176 výrobků, volné plochy | 47,5 MB | 3,9 MB | asi 260 | asi 26 000 |
+
+Platí pro sítě k prohlížení. S původním STEP uvnitř by se do 1 GB vešly asi 4 sestavy po 249 MB (bez komprese STEP; ta měřena nebyla).
+
+## Změřené hranice prohlížeče (25. 12., před touto prací)
 
 | Sestava | STEP | různých dílů / výskytů | první obraz | otevření | druhé otevření | špička paměti (1. / 2.) | otáčení |
 |---|---|---|---|---|---|---|---|
@@ -36,7 +71,7 @@ Zrušit za okrajem obrazovky; střední sestava se na pomalé kartě dlouho nep�
   dvakrát spadla. Soubor 1 GB nebyl zkoušen (paměť sdílely ostatní stopy); odhadem by chtěl kolem 15 GB.
 - Druhé otevření potřebuje třetinu paměti a sekundy. Server, který by předem vyrobil soubory MNL1, by tedy odstranil právě to
   nejdražší: první výpočet sítí.
-- Cíl prvního otevření 249 MB do 60 s **splněn není**. Zbytek času jsou sítě dílů v OCCT na čtyřech sdílených jádrech.
+- Cíl prvního otevření 249 MB do 60 s **splněn není** (naposledy 62 s). Zbytek času jsou sítě dílů v OCCT na čtyřech sdílených jádrech.
 - CLI, 300 dílů: poprvé 16,1 s / 900 MB, s mezipamětí 2,1 s / 477 MB, stejný objem.
 
 ## Červené zkoušky
@@ -52,4 +87,4 @@ Zrušit za okrajem obrazovky; střední sestava se na pomalé kartě dlouho nep�
 - Malá zkouška (ne OCCT): skoky po odkazech přibližně +8 %, průchod polem +25 až +280 % (velký rozptyl). Skutečnou ztrátu ukáže až OCCT.
 - Podle caniuse umí Memory64 Chrome od 133 a Firefox od 134, Safari ne. Safari by zůstalo na 32bitovém jádru.
 - Balíček `replicad-opencascadejs` má jen 32bitové sestavení. Vlastní wasm64 = přeložit OCCT i vazby; zde není emscripten.
-- Doporučení: před stavbou dokončit A5 a A8. Na 500 MB strop 4 GB jednoho jádra nenarazil, narazila paměť celé stránky.
+- Doporučení: A5 a A8 jsou hotové, wasm64 zatím nic neodblokuje. Na 500 MB strop 4 GB jednoho jádra nenarazil, narazila paměť celé stránky.

@@ -1,5 +1,5 @@
 /**
- * Mezipaměť teselací (vlna 26, A1): díly sestavy ve formátu MNL1 (lite.ts) na disku uživatele – druhé otevření velké sestavy
+ * Mezipaměť teselací (vlna 26, A1): díly sestavy ve formátu MNL2 (lite.ts) na disku uživatele – druhé otevření velké sestavy
  * pak nepotřebuje OCCT ani dělení souboru STEP.
  *
  * Klíč = obsah dílu (SHA-256) + kvalita sítě + verze programu a jádra: změna dílu zneplatní jen tento díl, nová verze vše.
@@ -8,9 +8,10 @@
  * neukládá názvy ani cesty a obsah je zašifrovaný klíčem odvozeným z původního souboru – bez téhož souboru STEP ho nelze
  * přečíst ani zjistit, čeho se týká. Vymazání: „Vymazat vše uložené v prohlížeči“ nebo vypnutí volby.
  */
-import { BLOB_PREFIX, blobIdOf, blobOf } from "../blobs";
+import { BLOB_PREFIX, blobIdOf, blobOf, ensureBlobs, isBackedBlob, releaseBlob } from "../blobs";
 import type { BuildResult, ComponentSource } from "../types";
 import { packPart, unpackPart } from "./lite";
+import { deflate, inflate } from "./lite-codec";
 
 /** úložiště bloků: IndexedDB (web), složka (CLI), paměť (testy) */
 export type LiteBackend = {
@@ -27,11 +28,17 @@ const sha = async (b: Uint8Array | string) => hex(await crypto.subtle.digest("SH
 
 /** otisk obsahu dat importu (SHA-256) podle id blobu; z manifestu sestavy i bez načtených dat */
 const contentSha = new Map<string, string>();
-async function shaOfBlob(ref: string): Promise<string | null> {
+/** `load` = data dílu velkého souboru se kvůli otisku přečtou z disku (jen při ukládání, ne při otevírání) */
+async function shaOfBlob(ref: string, load = false): Promise<string | null> {
   const id = blobIdOf(ref);
   const hit = contentSha.get(id);
   if (hit) return hit;
-  const b = blobOf(ref);
+  let b = blobOf(ref);
+  if (!b && load && isBackedBlob(ref)) {
+    await ensureBlobs([ref]);
+    b = blobOf(ref);
+    releaseBlob(ref);
+  }
   if (!b) return null;
   const h = await sha(b);
   contentSha.set(id, h);
@@ -39,8 +46,8 @@ async function shaOfBlob(ref: string): Promise<string | null> {
 }
 
 /** otisk obsahu dílu; null = podsestava jako jedno těleso nebo chybí data (neukládá se) */
-async function shaOfSource(s: ComponentSource): Promise<string | null> {
-  if (s.kind === "file") return s.data.startsWith(BLOB_PREFIX) ? shaOfBlob(s.data).then((h) => (h ? sha(`${s.format}|${h}`) : null)) : sha(`${s.format}|${s.data}`);
+async function shaOfSource(s: ComponentSource, load = false): Promise<string | null> {
+  if (s.kind === "file") return s.data.startsWith(BLOB_PREFIX) ? shaOfBlob(s.data, load).then((h) => (h ? sha(`${s.format}|${h}`) : null)) : sha(`${s.format}|${s.data}`);
   if (s.kind === "part") {
     const json = JSON.stringify(s.doc);
     // díl s importem uvnitř: odkaz `mnblob:` nese jen krátký otisk – pro šifrování i klíč je potřeba celý obsah
@@ -63,7 +70,7 @@ export type LiteCache = ReturnType<typeof makeLiteCache>;
 
 export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "light") {
   // verze programu je v soli – jiná verze = jiné záznamy
-  const salt = `mnl1|${kernel}|${quality}|`;
+  const salt = `mnl2|${kernel}|${quality}|`;
   const idOf = (secret: string) => sha(`${salt}id|${secret}`);
   const keyOf = async (secret: string, use: "encrypt" | "decrypt") => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode(`${salt}key|${secret}`)), "AES-GCM", false, [use]);
   const seal = async (secret: string, data: Uint8Array) => {
@@ -83,6 +90,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
   };
   /** díly, které už v úložišti jsou (nezapisují se znovu) */
   const stored = new Set<string>();
+  const later: (() => Promise<void>)[] = [];
 
   return {
     /** Díly nalezené v mezipaměti – po dávkách `onChunk` (obraz přibývá). Vrací klíče nalezených dílů. */
@@ -102,7 +110,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
         const res = await Promise.all(
           ok.map(async (x, k) => {
             const raw = data[k] ? await open(x.secret, data[k]!) : null;
-            const u = raw ? unpackPart(raw) : null;
+            const u = raw ? await unpackPart(raw) : null;
             return u && u.level === "full" && u.head.part === x.secret && u.head.kernel === kernel && u.head.quality === quality ? { key: x.key, result: u.result } : null;
           }),
         );
@@ -129,18 +137,21 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
               const r = resultOf(p.key);
               // díl s chybou se neukládá – příště se zkusí znovu
               if (!r?.mesh?.triangles.length || r.status.some((s) => !s.ok)) return null;
-              const s = await shaOfSource(p.source);
+              const s = await shaOfSource(p.source, true);
               if (!s) return null;
               stored.add(p.key);
-              return { id: await idOf(s), data: (await seal(s, packPart(r, { part: s, quality, kernel }))) as Uint8Array };
+              return { id: await idOf(s), data: (await seal(s, await packPart(r, { part: s, quality, kernel }))) as Uint8Array };
             }),
           )
         ).filter((x): x is { id: string; data: Uint8Array } => !!x);
         if (list.length) await backend.putMany(list);
         n += list.length;
       }
+      for (const f of later.splice(0)) await f();
       return n;
     },
+    /** spustí se po příštím `put` (struktura velké sestavy – otisky dílů jsou pak už spočtené) */
+    afterPut: (f: () => Promise<void>) => void later.push(f),
     /** Struktura sestavy podle otisku celého souboru (bez dělení STEP); `shas` = otisky dílů, aby šly najít i bez jejich dat. */
     async getAssembly<T>(fileSha: string): Promise<T | null> {
       const secret = `asm|${fileSha}`;
@@ -148,8 +159,8 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
       const b = raw ? await open(secret, raw) : null;
       if (!b) return null;
       try {
-        const m = JSON.parse(new TextDecoder().decode(b)) as { v: number; split: T; shas: [string, string][] };
-        if (m.v !== 1) return null;
+        const m = JSON.parse(new TextDecoder().decode(await inflate(b))) as { v: number; split: T; shas: [string, string][] };
+        if (m.v !== 2) return null;
         for (const [id, s] of m.shas) contentSha.set(id, s);
         return m.split;
       } catch {
@@ -159,13 +170,23 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
     async putAssembly(fileSha: string, split: unknown, blobIds: string[]): Promise<void> {
       const shas: [string, string][] = [];
       for (const id of blobIds) {
-        const s = await shaOfBlob(BLOB_PREFIX + id);
+        const s = await shaOfBlob(BLOB_PREFIX + id, true);
         if (s) shas.push([id, s]);
       }
       const secret = `asm|${fileSha}`;
-      await backend.putMany([{ id: await idOf(secret), data: await seal(secret, te.encode(JSON.stringify({ v: 1, split, shas }))) }]);
+      await backend.putMany([{ id: await idOf(secret), data: await seal(secret, await deflate(te.encode(JSON.stringify({ v: 2, split, shas })))) }]);
     },
     fileSha: (b: Uint8Array) => sha(b),
+    /** otisk velkého souboru po blocích 32 MB (otisk otisků) – celý soubor v paměti není */
+    async blobSha(file: Blob, onRead?: (bytes: number) => void): Promise<string> {
+      const STEP = 32 * 1048576;
+      let all = `blocks|${file.size}`;
+      for (let o = 0; o < file.size; o += STEP) {
+        onRead?.(o);
+        all += `|${hex(await crypto.subtle.digest("SHA-256", await file.slice(o, o + STEP).arrayBuffer()))}`;
+      }
+      return sha(all);
+    },
     clear: async () => {
       stored.clear();
       await backend.clear();

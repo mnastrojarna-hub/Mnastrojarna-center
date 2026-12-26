@@ -37,6 +37,8 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
+import { isLoaded, loadPlan, meshBytes, releaseHidden, viewBudget } from "@/cad/w26vykon/view-budget";
+import "@/cad/w26vykon/asm-web"; // vlna 26 (A8): velké sestavy ve více jádrech
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
 import { screwDriveEdit } from "@/cad/asm-screw-drive";
@@ -48,7 +50,7 @@ import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
-import { blobsPending, docBlobRefs, embedBlobs, ensureBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
+import { blobsPending, docBlobRefs, embedBlobs, ensureDocBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
 import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
@@ -379,6 +381,9 @@ export function CadApp() {
   const [asmVer, setAsmVer] = useState(0);
   /** engine vyprázdnil mezipaměti sestavy po restartu jádra → díly zobrazené sestavy načíst znovu */
   const [asmReload, setAsmReload] = useState(0);
+  // vlna 26 (B3): díly čekající na místo v paměti zobrazení; `tight` = rozpočet už nestačil, `extra` = kolikrát ho uživatel zvětšil
+  const [asmHeld, setAsmHeld] = useState(0);
+  const asmMem = useRef({ doc: "", tight: false, extra: 0 });
   const [asmLoading, setAsmLoading] = useState(0);
   const [explode, setExplode] = useState(0);
   /**
@@ -1194,7 +1199,8 @@ export function CadApp() {
     insertPart: (d, g) => insertPart(d, g),
     docId: () => docId.current,
     setPending: (p) => void (pendingImport.current = p),
-    asmParts: () => (isAsm && leaves.every((l) => asmCache.current.has(l.key)) ? leaves.map((l) => asmCache.current.get(l.key)) : null),
+    asmHeld: () => asmHeld,
+    asmParts: () => (isAsm && (asmHeld || leaves.every((l) => asmCache.current.has(l.key))) ? leaves.map((l) => asmCache.current.get(l.key)) : null),
     status: agentStatus,
     exportModel: (f) => exportModel(f as ExportFormat),
     drawEnv: () => drawEnvRef.current,
@@ -1452,7 +1458,7 @@ export function CadApp() {
           return btoa(b);
         };
         if (format === "mncad") {
-          await ensureBlobs();
+          await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
           const p = projectJson(d); // revize modelu v souboru (vlna 22, bod 12)
           const u8 = new TextEncoder().encode(p.json);
@@ -1682,16 +1688,23 @@ export function CadApp() {
    * Uložit / export / sdílet z dokončeného stavu (vlna 22, bod 12): nejdřív bariéra rozepsaných změn, pak počkat na frontu
    * běhů a stavbu (chip „Čekám na dokončení výpočtu…“ se Zrušit – run-chip.tsx). false = čekání zrušeno, akce se neprovede.
    */
-  const waitOutputs = async (what: string): Promise<boolean> => {
+  const waitOutputs = async (what: string, data = false): Promise<boolean> => {
     flushPending(what);
     const ok = await outputGate.wait(what, () => appRuns.busy() || buildBusy(), async () => {
       await appRuns.idle();
       await buildIdle();
     });
-    // vlna 26 (A1): sestava otevřená z mezipaměti – uložení a sdílení potřebují i data dílů, která se dotahují na pozadí
-    if (ok && blobsPending(docBlobRefs(histRef.current.present))) {
+    // vlna 26 (A1, A5): uložení a sdílení (`data`) potřebují i data dílů, která se dotahují na pozadí nebo zůstala v souboru;
+    // export 3D si je bere jádro samo po dílech
+    if (ok && data && blobsPending(docBlobRefs(histRef.current.present))) {
       flash(tr("Dotahuji data dílů ze souboru – {0} proběhne hned potom.", what));
-      await ensureBlobs();
+      try {
+        await ensureDocBlobs(histRef.current.present);
+      } catch (e) {
+        reportGuiError("export.part-data", e);
+        setNotice({ title: tr("Dokument {0} se nepodařilo uložit ani sdílet", histRef.current.present.name), body: (e as Error).message });
+        return false;
+      }
     }
     return ok;
   };
@@ -1774,9 +1787,16 @@ export function CadApp() {
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
   useEffect(() => {
     if (core !== "ready" || !isAsm) return;
-    const need = new Map<string, AsmComponent["source"]>();
-    for (const l of leaves) if (!asmCache.current.has(l.key)) need.set(l.key, l.comp.source);
-    if (!need.size) return;
+    // vlna 26 (B2 / B3): viditelné a velké díly první, jen dokud se sítě vejdou do paměti; skryté díly ji při nedostatku pustí
+    const cache = asmCache.current;
+    const m = asmMem.current;
+    if (m.doc !== docId.current) asmMem.current = Object.assign(m, { doc: docId.current, tight: false, extra: 0 });
+    const need = loadPlan(leaves, (k) => isLoaded(cache.get(k)), m.tight);
+    if (!need.size) return setAsmHeld(0);
+    const room = () => viewBudget(m.extra) - [...new Set(leaves.map((l) => l.key))].reduce((s, k) => s + meshBytes(cache.get(k)), 0);
+    if (m.tight) releaseHidden(leaves, cache);
+    const free = room();
+    if (free <= 0) return setAsmHeld(need.size);
     setAsmLoading((n) => n + 1);
     // po dávkách: obraz se objeví po první dávce a přibývá (velké sestavy STEP)
     // kolo 17f: překreslení sestavy nejvýš ~3× za sekundu (dávky dílů z více jader by jinak překreslovaly celé okno pořád)
@@ -1799,7 +1819,11 @@ export function CadApp() {
         first = false;
         bump();
       } else tmr ??= setTimeout(bump, gap);
-    }, warmGeo)
+    }, warmGeo, free)
+      .then((held) => {
+        if (held) asmMem.current.tight = true;
+        setAsmHeld(held);
+      })
       .catch((e) => {
         flash((e as Error).message);
         reportGuiError("open.asm-parts", e);
@@ -1817,13 +1841,13 @@ export function CadApp() {
   useEffect(() => {
     const p = pendingImport.current;
     if (!p || p.kind !== "asm" || p.docId !== docId.current || !isAsm || !leaves.length) return;
-    if (!leaves.every((l) => asmCache.current.has(l.key))) return;
+    if (!asmHeld && !leaves.every((l) => asmCache.current.has(l.key))) return;
     pendingImport.current = null;
-    const out = asmImportOutcome(leaves.map((l) => asmCache.current.get(l.key)), p);
+    const out = asmImportOutcome(leaves.map((l) => asmCache.current.get(l.key)), p, asmHeld);
     if (out.ok) flash(out.text);
     else setNotice({ title: out.title, body: out.body });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asmVer, leaves]);
+  }, [asmVer, leaves, asmHeld]);
 
   // pohybová studie: zobrazená poloha kroku (bez zápisu do dokumentu)
   // krok pohybové studie: polohy a délky pružin (síť volné pružiny protažená po ose – bez stavby v jádře v každém kroku)
@@ -2043,6 +2067,13 @@ export function CadApp() {
       backBusy.current = false;
     }
   };
+  const exportComp = async (c: AsmComponent) => {
+    const i = (histRef.current.present.components ?? []).findIndex((x) => x.id === c.id);
+    if (i < 0) return;
+    flash(tr("Exportuji „{0}“ do STEP…", c.name));
+    const out = String(await runAgentRef.current(`export step podsestava #${i + 1}`)).split("\n").map((l) => l.trim());
+    flash(out.find((l) => /^[✗⚠]/.test(l)) ?? out.filter((l) => /^✓/.test(l)).pop() ?? out[out.length - 1]);
+  };
   const compMenu = (c: AsmComponent): RMenuEntry[] => [
     // podsestava: úprava v kontextu, kopie v nové záložce, rozpuštění (stejně ve stromu i ve 3D okně); jinak díl
     ...(c.source.kind === "asm"
@@ -2054,6 +2085,8 @@ export function CadApp() {
       : [{ id: "edit", label: tr("Upravit díl (v kontextu)"), icon: "partEdit" as const, disabled: c.source.kind !== "part", onClick: () => editPartInContext(c) }]),
     ...(c.source.kind === "file" ? [{ id: "openPart", label: tr("Otevřít jako díl (přesné těleso k modelování)"), icon: "openTab" as const, onClick: () => openDocInTab(fileComponentAsPart(c)!) }] : []),
     ...lightMenu(c, flash),
+    // vlna 26 (B5): jen tato komponenta do souboru – týž příkaz jako v konzoli, průběh a Zrušit v čipu běhu
+    { id: "expStep", label: c.source.kind === "asm" ? tr("Exportovat podsestavu do STEP") : tr("Exportovat díl do STEP"), icon: "compStep", hint: tr("Jen tato komponenta jako samostatný soubor STEP s kontrolou zpětným načtením. Ostatní díly sestavy se nenačítají."), onClick: () => void exportComp(c) },
     { id: "hide", label: c.hidden ? tr("Zobrazit") : tr("Skrýt"), icon: c.hidden ? "showComp" : "hideComp", onClick: () => setComp(c.id, { hidden: !c.hidden }) },
     { id: "iso", label: tr("Izolovat (skrýt ostatní)"), icon: "isolate", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: x.id !== c.id })) }) },
     { id: "all", label: tr("Zobrazit vše"), icon: "showAll", onClick: () => commit({ ...doc, components: (doc.components ?? []).map((x) => ({ ...x, hidden: false })) }) },
@@ -3518,7 +3551,7 @@ export function CadApp() {
     flushPending("save");
     const t = await pickSaveTarget(`${safeName(histRef.current.present.name)}.mncad`, "application/json");
     if (!t) return;
-    if (!(await waitOutputs(tr("uložení")))) {
+    if (!(await waitOutputs(tr("uložení"), true))) {
       return flash(tr("Uložení zrušeno – soubor nebyl zapsán."));
     }
     const d = histRef.current.present;
@@ -3533,7 +3566,7 @@ export function CadApp() {
     flushPending("save"); // rozepsané pole / list výkresu patří do ukládaného souboru (i Ctrl+S, tlačítko Uložit)
     const t = projectTarget.current;
     if (t?.handle) {
-      if (!(await waitOutputs(tr("uložení")))) return flash(tr("Uložení zrušeno."));
+      if (!(await waitOutputs(tr("uložení"), true))) return flash(tr("Uložení zrušeno."));
       try {
         const d = histRef.current.present;
         const p = projectJson(d);
@@ -3549,7 +3582,7 @@ export function CadApp() {
     await saveProjectAs();
   };
   /** Sdílet: z dokončeného stavu (rozepsané změny zapsané, fronta a stavba doběhly) – jinak se dialog neotevře */
-  const openShare = () => void waitOutputs(tr("sdílení")).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
+  const openShare = () => void waitOutputs(tr("sdílení"), true).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
   // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
   // jedno místo pro všechny zápisy: po každé změně dokumentu / záložek relace sama zjistí rozdíl proti společnému stavu
   const liveCtl = useLive({
@@ -4978,7 +5011,7 @@ export function CadApp() {
             {isAsm ? (
               <>
               {repick.panel}
-              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : leaves.filter((l) => !asmCache.current.has(l.key)).length} onResume={() => setAsmReload((n) => n + 1)} />
+              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : leaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (

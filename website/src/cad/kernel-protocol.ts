@@ -48,6 +48,9 @@ export type KernelReq =
   | { id: number; op: "lang"; lang: CadLang }
   /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
   | { id: number; op: "asmBodies"; keys: string[] }
+  /** vlna 26 (A8): jeden díl velké sestavy v pomocném jádře – míry a / nebo jeho STEP; data dílu se pak zahodí */
+  | { id: number; op: "asmPartJob"; source: ComponentSource; step?: boolean; full?: boolean; exactMax?: number; drop?: boolean }
+  | { id: number; op: "stepStats"; bytes: Uint8Array; full?: boolean; exactMax?: number }
   | { id: number; op: "interference"; doc: CadDoc; opts?: ClashOpts }
   /** přesná obálka sestavy z těles listových dílů (stav sestavy) */
   | { id: number; op: "asmEnvelope"; doc: CadDoc }
@@ -73,7 +76,7 @@ export type KernelReq =
   | { id: number; op: "planeDef"; doc: CadDoc; def: PlaneDef }
   | { id: number; op: "datumGfx"; doc: CadDoc }
   | { id: number; op: "pickSigs"; doc: CadDoc; feature: Feature }
-  | { id: number; op: "stepSplit"; bytes: Uint8Array; fileName: string }
+  | { id: number; op: "stepSplit"; bytes: Uint8Array; fileName: string; /** vlna 26 (A5): velký soubor se čte po blocích (Blob ve workeru, cesta v CLI) – `bytes` prázdné */ file?: Blob | string }
   /** plochy třídy A: návaznost hran, hřebeny křivosti, řídicí body (surf-query.ts); `doc` = postavit nejdřív tento díl */
   | { id: number; op: "surfA"; q: SurfQuery; doc?: CadDoc };
 
@@ -107,6 +110,8 @@ export interface KernelResults {
   asmFace: FaceInfo | null;
   asmKnow: boolean;
   asmBodies: string[];
+  asmPartJob: { step: Uint8Array | null; stats: KernelShapeStats } | null;
+  stepStats: KernelShapeStats;
   interference: Interference[] & { stats?: InterferenceStats };
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };
   clashDetail: ClashDetail[];

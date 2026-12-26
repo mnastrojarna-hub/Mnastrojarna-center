@@ -6,6 +6,7 @@
  * takže ho lze testovat v Node s náhradním jádrem. Geometrie ploch a řešič vazeb jsou stejné jako v panelu sestavy
  * (seznam ploch: `faceRow` / `sortFaceRows`, vazby: `mateFromPending`, `measureMateIn`, `solveMates`).
  */
+import { componentDoc } from "./w26vykon/sub-export";
 import { posDesignations } from "./w26vystup/pos-designation";
 import { shareNumber } from "./w25asm17/bom-number";
 import { copiesText } from "./asm-bulk-text";
@@ -1202,12 +1203,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const c = findComp(d, cmd.comp);
       const s = c.source;
-      const doc: CadDoc =
-        s.kind === "file"
-          ? { app: "mnastrojarna-cad", version: 2, name: c.name, material: c.material ?? "ocel", kind: "part", color: c.color, features: [{ id: uid(), name: `Import ${s.fileName}`, type: "import", fileName: s.fileName, format: s.format, data: s.data }] }
-          : s.kind === "asm"
-            ? { ...clone(s.doc), kind: "assembly" }
-            : { ...clone(s.doc), kind: "part" };
+      const doc = componentDoc(c);
       log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena v nové záložce jako kopie – změny se do sestavy nepropíší (úprava v sestavě: sestava upravit \"{0}\")", c.name));
       return done(doc, true, { newTab: true });
     }

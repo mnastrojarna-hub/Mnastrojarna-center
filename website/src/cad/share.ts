@@ -44,7 +44,7 @@
  *                              "MNQ" 0x01 | příznaky | [sůl 16 B] | iv 12 B | AES-GCM                              (#q=)
  * (hlavička je ověřená jako AAD). Kontejner = délka JSON (uint32 LE) | JSON {v, exp, from, view, doc (odkazy mnblob), bin: [[otisk, délka]…]} | data importů.
  */
-import { blobId, blobOf, docBlobRefs, embedBlobs, ensureBlobs, blobIdOf, putBlobAs } from "./blobs";
+import { blobId, blobOf, docBlobRefs, embedBlobs, ensureDocBlobs, blobIdOf, putBlobAs } from "./blobs";
 import { hostAssets } from "./host-assets";
 import { cadLocale, tr } from "./i18n";
 import { SHARE_CODE_ALPHABET, SHARE_CODE_CLASS, SHARE_CODE_HASH_SRC, SHARE_CODE_LEN } from "./share-code";
@@ -604,7 +604,7 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
 
 /** Sestaví odkaz. Vyhodí chybu s česky formulovaným důvodem (příliš velký dokument, úložiště nedostupné…). */
 export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<ShareResult> {
-  await ensureBlobs(); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
+  await ensureDocBlobs(doc); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const password = o.password?.trim() || "";
   const base = baseUrl(o.base);
   const from = o.from?.trim() || undefined;

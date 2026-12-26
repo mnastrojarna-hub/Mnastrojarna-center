@@ -38,3 +38,29 @@ Otevření: neměřeno (sestava nebyla otevřena ze souboru)	Öffnen: nicht geme
 Otevření dílů: {0} s	Öffnen der Teile: {0} s
 Otáčení: {0} snímků za sekundu	Drehen: {0} Bilder pro Sekunde
 Kontrola kolizí: {0} s	Kollisionsprüfung: {0} s
+{0} má {1} MB a neobsahuje strom výrobku – je to jeden díl. Tak velký díl se do paměti CAD jádra (4 GB) nevejde. Ve zdrojovém programu ho uložte jako sestavu, nebo ho rozdělte na menší soubory.	{0} hat {1} MB und enthält keinen Produktbaum – es ist ein einzelnes Teil. Ein so großes Teil passt nicht in den Speicher des CAD-Kerns (4 GB). Speichern Sie es im Quellprogramm als Baugruppe oder teilen Sie es in kleinere Dateien.
+Čtu soubor STEP – {0} z {1} MB	STEP-Datei wird gelesen – {0} von {1} MB
+díl „{0}“ má v souboru jiné umístění než v modelu	Teil „{0}“ hat in der Datei eine andere Lage als im Modell
+Dokument {0} se nepodařilo uložit ani sdílet	Dokument {0} konnte weder gespeichert noch geteilt werden
+Exportuji díl {0}/{1}: {2}	Teil {0}/{1} wird exportiert: {2}
+Jiná úloha nad velkou sestavou ještě běží – počkejte na její konec, nebo ji zrušte.	Eine andere Aufgabe an der großen Baugruppe läuft noch – warten Sie auf ihr Ende oder brechen Sie sie ab.
+kontrolováno po dílech ({0} různých), umístění odpovídají	Teil für Teil geprüft ({0} verschiedene), Lagen stimmen
+neodpovídá: {0}	stimmt nicht: {0}
+Paměť: díl „{0}“ ({1} MB dat) se nevešel ani do prázdného CAD jádra (4 GB). Skryjte ho, nebo ho ve zdrojovém programu rozdělte.	Speicher: Teil „{0}“ ({1} MB Daten) passte nicht einmal in einen leeren CAD-Kern (4 GB). Blenden Sie es aus oder teilen Sie es im Quellprogramm.
+Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.	Speicher: Die STEP-Datei der gesamten Baugruppe hätte {0} MB, in den Speicher passen höchstens {1} MB. Exportieren Sie die Baugruppe nach Unterbaugruppen.
+Paměť: tato operace potřebuje v jednom CAD jádře přesná tělesa ze {0} MB dat, vejde se nejvýš {1} MB. Udělejte ji nad podsestavou nebo nad vybranými díly.	Speicher: Dieser Vorgang braucht in einem CAD-Kern exakte Körper aus {0} MB Daten, höchstens {1} MB passen hinein. Führen Sie ihn an einer Unterbaugruppe oder an ausgewählten Teilen aus.
+Přesně kontroluji díl {0}/{1}: {2}	Exakte Prüfung von Teil {0}/{1}: {2}
+Původní soubor STEP se od otevření změnil, přesunul nebo smazal – data dílu z něj už nejdou přečíst. Otevřete sestavu znovu.	Die ursprüngliche STEP-Datei wurde seit dem Öffnen geändert, verschoben oder gelöscht – Teiledaten können nicht mehr daraus gelesen werden. Öffnen Sie die Baugruppe erneut.
+Sestava nese {0} MB dat dílů – do jednoho souboru .mncad ani odkazu se nevejde (nejvýš {1} MB). Uložte jen podsestavu, nebo pracujte dál s původním souborem STEP.	Die Baugruppe enthält {0} MB Teiledaten – sie passt nicht in eine .mncad-Datei oder einen Link (höchstens {1} MB). Speichern Sie nur eine Unterbaugruppe oder arbeiten Sie mit der ursprünglichen STEP-Datei weiter.
+soubor má {0} kořenových výrobků místo jednoho	die Datei hat {0} Wurzelprodukte statt eines
+soubor neobsahuje strom sestavy	die Datei enthält keinen Baugruppenbaum
+v podsestavě „{0}“ má soubor {1} výskytů, model {2}	Unterbaugruppe „{0}“ hat in der Datei {1} Vorkommen, im Modell {2}
+Zbylých {0} čeká: paměť na zobrazení je plná, postup je nad stromem.	Die übrigen {0} warten: Der Anzeigespeicher ist voll, Hinweise stehen über dem Baum.
+Paměť na zobrazení je plná. Skryjte díly, které teď nepotřebujete – uvolní místo a další se načtou samy.	Der Anzeigespeicher ist voll. Blenden Sie Teile aus, die Sie gerade nicht brauchen – das schafft Platz und weitere werden automatisch geladen.
+Přidat paměť a načíst	Speicher erweitern und laden
+export podsestavy: otevřený dokument „{0}“ není sestava – celý model exportuje „export {1}“	Export einer Komponente: Das geöffnete Dokument „{0}“ ist keine Baugruppe – das ganze Modell exportiert „exportieren {1}“
+Exportovat podsestavu do STEP	Unterbaugruppe als STEP exportieren
+Exportovat díl do STEP	Teil als STEP exportieren
+Exportuji „{0}“ do STEP…	„{0}“ wird als STEP exportiert…
+Jen tato komponenta jako samostatný soubor STEP s kontrolou zpětným načtením. Ostatní díly sestavy se nenačítají.	Nur diese Komponente als eigene STEP-Datei mit Kontrolle durch Rücklesen. Die übrigen Teile der Baugruppe werden nicht geladen.
+jen jedna komponenta otevřené sestavy (podsestava i díl; název v uvozovkách nebo #pořadí) do samostatného souboru, se stejnou kontrolou zpětným načtením; sestava se nemění a její ostatní díly se nenačítají; stejně brep, stl, obj, glb, 3mf, wrl, mncad	nur eine Komponente der geöffneten Baugruppe (Unterbaugruppe oder Teil; Name in Anführungszeichen oder #Nummer) in eine eigene Datei, mit derselben Kontrolle durch Rücklesen; die Baugruppe bleibt unverändert und ihre übrigen Teile werden nicht geladen; ebenso brep, stl, obj, glb, 3mf, wrl, mncad

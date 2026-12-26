@@ -62,7 +62,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** In-process transport. `o.locateFile` = kde emscripten najde `replicad_single.wasm` (výchozí: vedle modulu / svazku). */
 export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport {
-  if (o.locateFile) configureKernel({ locateFile: o.locateFile });
+  if (o.locateFile) configureKernel({ locateFile: o.locateFile, openFile: o.openFile });
   let cur: { alive: boolean; on: KernelTransportEvents } | null = null;
   /** poslední pád instance tohoto transportu (původní chyba) */
   let lastCrash: string | null = null;
