@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "Wählt in der Baugruppe per Klick ein einzelnes Teil (Komponente).",
     when: "Verschieben, Verknüpfen, Eigenschaften oder Entfernen eines Teils der Baugruppe.",
-    steps: ["Komponente wählen.", "Teil anklicken – rechts öffnet sich der Komponentenbereich; Strg+Klick fügt weitere hinzu."],
+    steps: ["Komponente wählen.", "Teil anklicken – neben dem Baum öffnet sich das Komponentenfenster; Strg+Klick fügt weitere hinzu."],
     note: "Nur in der Baugruppe.",
   },
   "menu:filter/subasm": {

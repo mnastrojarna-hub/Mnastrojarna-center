@@ -784,3 +784,22 @@ html[data-mncad-theme="dark"] .cad-proc > span {
 .cad-volby + .cad-radek {
   margin-top: 8px;
 }
+
+/* menší okna, hlášky a štítky: stejný povrch, okraj a stín jako ostatní okna (umístění a šířku si drží samy) */
+.cad-okno-telo.cad-male {
+  border-color: var(--cad-okno-line);
+  background: var(--cad-okno);
+  color: var(--cad-okno-ink);
+  box-shadow: var(--cad-pop);
+}
+@media (min-width: 640px) {
+  .cad-okno-telo.cad-male {
+    border-radius: 12px;
+  }
+}
+.cad-okno-ok.cad-okno-pozor {
+  background: #c92e26;
+}
+.cad-okno-ok.cad-okno-pozor:hover {
+  background: #a9241d;
+}

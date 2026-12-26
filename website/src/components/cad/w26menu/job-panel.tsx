@@ -67,7 +67,7 @@ export function JobPanel({ doc, tab, run }: Props) {
       data-job-panel={tab}
       data-busy={busy ? 1 : undefined}
       aria-label={tr("Zakázka a předání")}
-      className="fixed inset-x-0 bottom-0 z-[60] flex h-[70vh] flex-col rounded-t-xl border border-[#cfd6de] bg-white text-[12.5px] text-[#26303b] shadow-2xl sm:inset-x-auto sm:bottom-9 sm:right-3 sm:top-[190px] sm:h-auto sm:w-[420px] sm:rounded-md"
+      className="cad-okno-telo cad-male fixed inset-x-0 bottom-0 z-[60] flex h-[70vh] flex-col rounded-t-xl border border-[#cfd6de] bg-white text-[12.5px] text-[#26303b] shadow-2xl sm:inset-x-auto sm:bottom-9 sm:right-3 sm:top-[190px] sm:h-auto sm:w-[420px] sm:rounded-md"
     >
       <header className="flex items-center gap-2 border-b border-[#e3e8ee] px-3 py-1.5">
         <CadIcon name="table" tone="file" className="h-4 w-4" />

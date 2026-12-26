@@ -539,7 +539,7 @@ function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, why: why0
     { k: "limits", l: tr("Mezní") },
   ];
   return (
-    <div ref={ref} data-fit-picker className="fixed z-50 w-80 max-w-[calc(100vw-16px)] rounded-lg border border-ink-700/15 bg-white p-3 text-[12px] shadow-2xl" style={{ left: pos.x, top: pos.y }} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <div ref={ref} data-fit-picker className="cad-okno-telo cad-male fixed z-50 w-80 max-w-[calc(100vw-16px)] rounded-lg border border-ink-700/15 bg-white p-3 text-[12px] shadow-2xl" style={{ left: pos.x, top: pos.y }} onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <p className="mb-2 font-semibold">{tr("Tolerance kóty – {0}{1}", dia ? "Ø" : "", fmt(size))}</p>
       <div className="mb-2 flex rounded-md bg-steel-100 p-0.5" role="tablist">
         {KINDS.map((x) => (

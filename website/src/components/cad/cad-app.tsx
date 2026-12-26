@@ -4690,7 +4690,7 @@ export function CadApp() {
       : gizmoOn
         ? tr("Táhněte šipkami gizma (posun 1 mm) nebo oblouky (otočení 15°) · R přepne režim · Hotovo potvrdí")
       : sketch
-        ? tr("Skica na rovině {0} · kreslete myší, rozměry upravíte v panelu vpravo", planeLabel(sketch.plane))
+        ? tr("Skica na rovině {0} · kreslete myší, rozměry upravíte v okně vlevo", planeLabel(sketch.plane))
         : active
           ? active.type === "fillet" || active.type === "chamfer"
             ? active.edges === "all"

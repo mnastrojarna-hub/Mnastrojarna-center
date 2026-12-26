@@ -43,7 +43,7 @@ export function ColorPicker({ value, onPick, allowBy = true, onClose, at }: { va
   return createPortal(
     <>
       <div className="fixed inset-0 z-[80]" onClick={onClose} />
-      <div className="fixed z-[81] w-[290px] rounded-md border border-[#cfd6de] bg-white p-2 text-[11.5px] shadow-2xl" style={{ left, top }} onClick={(e) => e.stopPropagation()} data-color-picker>
+      <div className="cad-okno-telo cad-male fixed z-[81] w-[290px] rounded-md border border-[#cfd6de] bg-white p-2 text-[11.5px] shadow-2xl" style={{ left, top }} onClick={(e) => e.stopPropagation()} data-color-picker>
         {allowBy && (
           <div className="mb-1.5 flex gap-1">
             <button type="button" className="rounded border px-2 py-0.5 hover:bg-[#eef2f6]" onClick={() => onPick("ByLayer")}>

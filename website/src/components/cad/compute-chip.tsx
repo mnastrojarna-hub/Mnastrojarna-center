@@ -83,7 +83,7 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
       aria-live="polite"
       data-compute={p.phase}
       data-compute-pct={pct ?? undefined}
-      className="pointer-events-auto fixed bottom-12 left-1/2 z-[70] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1 rounded-md sm:flex-nowrap border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
+      className="cad-okno-telo cad-male pointer-events-auto fixed bottom-12 left-1/2 z-[70] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1 rounded-md sm:flex-nowrap border border-[#cdd5de] bg-white px-3 py-2 text-[12.5px] text-[#1f2933] shadow-lg"
     >
       <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
       <span className="min-w-0 max-w-[calc(100vw-160px)] flex-1 truncate sm:max-w-none sm:flex-initial" data-compute-label>

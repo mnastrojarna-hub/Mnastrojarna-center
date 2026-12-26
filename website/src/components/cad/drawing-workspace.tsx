@@ -2456,7 +2456,7 @@ function DimBox({ x, y, title, suffix, offset, offsetLabel, onChange, onOk, onCa
   };
   const cap = "mb-0.5 block text-[10.5px] font-semibold uppercase tracking-wider text-ink-700/50";
   return (
-    <div data-dim-box data-dim-box-state="placed" className="fixed z-[60] w-60 space-y-1.5 rounded-lg border border-emerald-600/40 bg-white p-2.5 shadow-2xl" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
+    <div data-dim-box data-dim-box-state="placed" className="cad-okno-telo cad-male fixed z-[60] w-60 space-y-1.5 rounded-lg border border-emerald-600/40 bg-white p-2.5 shadow-2xl" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
       <p className="text-[11px] font-semibold text-emerald-700">{tr("✓ Kóta vložena")}</p>
       <p data-dim-box-title className="truncate font-mono text-[13px] font-semibold text-brand">
         {title}
@@ -2508,7 +2508,7 @@ function AnnPrompt({ kind, x, y, onDone, onCancel }: { kind: AnnTool; x: number;
     </label>
   );
   return (
-    <div className="fixed z-[60] w-72 space-y-2 rounded-lg border border-ink-700/15 bg-white p-3 shadow-2xl" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="cad-okno-telo cad-male fixed z-[60] w-72 space-y-2 rounded-lg border border-ink-700/15 bg-white p-3 shadow-2xl" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
       {kind === "note" && field("text", tr("Text poznámky"), tr("např. Brousit (krátký popis u plochy)"))}
       {kind === "text" && (
         <>
