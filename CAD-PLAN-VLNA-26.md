@@ -461,10 +461,26 @@ Majitel: „Když otáčím dílem, díl se rozostřuje. Díl musí zůstat ostr
 | DD27-06 | **PDF a další výstupy ze souboru DWG/DXF:** viditelné tlačítko PDF s náhledem, formát, měřítko, na výšku/šířku, celé nebo oknem; soubor je v kartách a v pruhu jako u dílu. | Import → PDF do tří kliků, správné měřítko ověřené zpětným čtením. | P1 |
 | DD27-07 | **Pás 2D jako u dílu:** velké ikony stylu B, skupiny Zobrazit, Změřit, Kóty, Kreslit, Upravit, Měřítko, Vrstvy, Výstup. | Praktické úlohy z dílny projité klikáním na PC i telefonu. | P1 |
 | DD27-08 | **Analýza, co ve 2D chybí:** porovnat s běžnými 2D programy (AutoCAD LT, DraftSight, LibreCAD, 2D část ZW3D) prvek po prvku: umíme a je vidět / umíme a je schované / neumíme. Výsledek jde rovnou do seznamu prací, ne do šuplíku. | Úplná tabulka v `CAD-W27-2D-ANALYZA.md` s prioritou a stavem každé řádky. | P1 |
-| DD27-09 | **Soubor a převody na jednom místě:** nabídka Soubor pro 2D: Otevřít, Uložit, Uložit jako, **Převést** DWG ↔ DXF, do PDF, SVG, PNG; více souborů najednou; volba verze DWG/DXF. | Každý směr ověřen zpětným čtením (počty prvků, rozměry, vrstvy, texty); co formát neunese, program řekne předem. | P1 |
+| DD27-09 | **DWG stejně dobře jako DXF** (majitel: „práce s DWG taky nefunguje“): otevření, měření, úpravy, uložení. **Soubor a převody na jednom místě:** nabídka Soubor pro 2D: Otevřít, Uložit, Uložit jako, **Převést** DWG ↔ DXF, do PDF, SVG, PNG; více souborů najednou; volba verze DWG/DXF. | Každý směr ověřen zpětným čtením (počty prvků, rozměry, vrstvy, texty); co formát neunese, program řekne předem. | P1 |
 | DD27-10 | **Výkres jako skica do 3D:** „Použít jako skicu“ z celého výkresu nebo výběru: výběr pohledu, vynechat rámeček, kóty a texty, spojit volné konce, zavřít obrysy, měřítko a počátek, rovina; pak rovnou Vysunout / Rotovat. Do nového i otevřeného dílu. | DXF desky s dírami → 3D díl klikáním do minuty, rozměry sedí. | P1 |
 | DD27-11 | **Doplnění chybějících prvků podle analýzy** (všechno P1 a P2 z DD27-08): kreslení, úpravy, bloky, šrafy, vrstvy, tabulky, texty, značky, výběr podle vlastností, čištění výkresu, tisk. | V analýze nezůstane otevřená řádka P1/P2 bez důvodu. | P1 |
 | DD27-12 | **Stejně pro lidi i agenty:** co jde klikem, jde i textem a z příkazové řádky (a potom přes server MCP). Dokumentace, tahák a nápověda cs/en/de vždy ve stejném kroku. | Test: každé tlačítko 2D má příkaz a řádek v návodu. | P1 |
+
+### 6.12g Výkres z 3D modelu: všechno nastavitelné a po ruce (požadavek majitele 26. 12. 2026, PŘED serverem MCP)
+
+Majitel: „Zaměř se i na tvorbu výkresu z modelu: promítnout šikovný pohled pod úhlem, měřítko, ISO, nárys, bokorys, půdorys, promítnutí, řez, detail, dokótovat detail, vše zpětně označovat automaticky. ISO pohled: z jaké strany, jak ho otočit. Tolerance ± i − − a + +, znaménka, háčky, drsnosti. Strašně moc věcí se tam nastavuje a je potřeba, aby to všechno šlo. Znovu to analyzuj.“ Větev `claude/w27-vykresy`, analýza `CAD-W27-VYKRES-ANALYZA.md`.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| VM27-01 | **Analýza:** co všechno se na dílenském výkresu nastavuje (ISO 128, 129, 1101, 21920/1302, 286, 2553, 13715, 7200; proti ZW3D, SolidWorks, Inventor): umíme a je vidět / umíme a je schované / neumíme. | Úplná tabulka, každá řádka P1/P2 má výsledek. | P1 |
+| VM27-02 | **Pohledy:** nárys, bokorys zleva i zprava, půdorys, zespodu, zezadu, ISO; promítnutý tažením z jiného pohledu; pomocný pohled kolmo na šikmou plochu; částečný, přerušený; metoda 1 / 3. | Každý klikem i textem, na PC i telefonu. | P1 |
+| VM27-03 | **ISO pohled:** výběr ze čtyř a více natočení, vlastní natočení podle 3D okna, otočení na listu, styl (hrany, stínovaný, skryté hrany), vlastní měřítko. | Náhled před vložením. | P1 |
+| VM27-04 | **Řez a detail:** celý, poloviční, lomený, rotovaný, částečný (vytržení); detail kruhem i oknem s vlastním měřítkem; **okótovat detail i řez**. Označení (A–A, B 2:1, šipky, písmena) se dělá samo a drží při každé změně, bez kolize písmen. | Přidání, smazání i přesun pohledu označení opraví. | P1 |
+| VM27-05 | **Měřítko:** listu i pohledu, normalizovaná řada, vlastní, automatické; zapsané v razítku a u pohledu. | Změna přepočte vzhled, míry ne. | P1 |
+| VM27-06 | **Tolerance kóty se znaménky:** ±, horní/dolní (+/−, +/+, −/−, 0/−), uložení H7/g6 s úchylkami, meze, teoretický, pomocný, kontrolní rozměr, počet míst. Znaménko přepínačem, ne psaním. | Všechny kombinace klikem, kontrola horní > dolní, správně v PDF, DXF a DWG. | P1 |
+| VM27-07 | **Drsnost (háčky), geometrické tolerance, základny, svary, stav hran, texty s odkazem:** vkládání klikem na čáru nebo kótu, paleta s obrázky, souhrnná drsnost nad razítkem. | Každá značka podle normy, drží se modelu. | P1 |
+| VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. | P1 |
+| VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. | P1 |
 
 ### 6.12f Verze do počítače bez internetu (požadavek majitele 26. 12. 2026, ODLOŽENO)
 
