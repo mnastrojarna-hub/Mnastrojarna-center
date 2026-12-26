@@ -1,0 +1,53 @@
+// Vlna 27: z čeho se skládá nejdelší úloha hlavního vlákna při otevření sestavy 450 dílů (stejný postup jako cad-perf-responsive).
+// Nic nehlídá, jen vypíše tři nejdelší úlohy i s vnořenými událostmi prohlížeče a kroky aplikace, které do nich spadly.
+//   E2E_BASE=… E2E_BIG_DIR=… node e2e/w26vykon/cad-perf-longest.e2e.cjs
+const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { startCad } = require('./start.cjs');
+const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
+const file = path.join(process.env.E2E_BIG_DIR || os.tmpdir(), 'mn-perf-450s.step');
+if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '..', '..', 'scripts', 'gen-perf-asm.mjs'), '--parts', '450', '--simple', '--out', file], { stdio: 'inherit', timeout: 600000 });
+
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
+  await startCad(p, BASE);
+  await p.waitForTimeout(1500);
+  const cdp = await b.newBrowserCDPSession();
+  const ev = [];
+  const names = new Map();
+  cdp.on('Tracing.dataCollected', (e) => { for (const x of e.value) if (x.name === 'thread_name') names.set(`${x.pid}:${x.tid}`, x.args.name); else if (x.ph === 'X' || x.name === 'mn-t0') ev.push(x); });
+  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['toplevel', 'devtools.timeline', 'blink.user_timing', 'v8', 'gpu', 'disabled-by-default-devtools.timeline'] }, transferMode: 'ReportEvents' });
+  await p.evaluate(() => performance.mark('mn-t0'));
+  const t0 = await p.evaluate(() => performance.getEntriesByName('mn-t0')[0].startTime);
+  await p.locator('input[type=file]').first().setInputFiles(file);
+  await p.waitForFunction(() => /zobrazena za/.test(document.body.innerText), null, { timeout: 300000, polling: 250 });
+  await p.waitForTimeout(1500);
+  const end = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Tracing.end');
+  await end;
+  const perf = await p.evaluate(() => window.mncad.perf().map((e) => ({ ...e, t: e.at - performance.timeOrigin }))); // t = konec kroku
+  const z = ev.find((x) => x.name === 'mn-t0');
+  const off = z ? z.ts / 1000 - t0 : 0;
+  const main = (x) => names.get(`${x.pid}:${x.tid}`) === 'CrRendererMain' && (!z || x.pid === z.pid);
+  const tasks = ev.filter((x) => main(x) && /RunTask/.test(x.name) && x.dur > 60000).sort((a, b2) => b2.dur - a.dur).filter((x, i, l) => !l.slice(0, i).some((y) => x.ts >= y.ts && x.ts < y.ts + y.dur)).slice(0, 3);
+  for (const t of tasks) {
+    const at = t.ts / 1000 - off;
+    console.log(`úloha ${Math.round(t.dur / 1000)} ms (procesor ${Math.round((t.tdur || 0) / 1000)} ms), ${Math.round(at - t0)} ms od výběru souboru`);
+    const sum = new Map();
+    for (const x of ev) if (main(x) && x !== t && x.ts >= t.ts && x.ts + x.dur <= t.ts + t.dur && x.dur >= 3000) {
+      const d = x.args?.data || {};
+      const k = `${x.name} ${d.functionName || ''} ${(d.url || '').split('/').pop()}${d.lineNumber !== undefined ? ':' + d.lineNumber + ':' + d.columnNumber : ''}`.trim();
+      const s = sum.get(k) || { n: 0, ms: 0, cpu: 0 };
+      s.n++; s.ms += x.dur / 1000; s.cpu += (x.tdur || 0) / 1000;
+      sum.set(k, s);
+    }
+    for (const [k, s] of [...sum].sort((a, c) => c[1].ms - a[1].ms).slice(0, 14)) console.log(`    ${Math.round(s.ms)} ms (procesor ${Math.round(s.cpu)}) ${s.n}× ${k}`);
+    const mark = perf.filter((e) => { return e.t >= at - 5 && e.t - (e.ms || 0) <= at + t.dur / 1000 + 5; });
+    console.log('    kroky: ' + mark.filter((e) => e.ms >= 2 || /first|warm/.test(e.stage)).map((e) => `${e.stage} ${Math.round(e.ms)}`).slice(0, 14).join(', '));
+  }
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
