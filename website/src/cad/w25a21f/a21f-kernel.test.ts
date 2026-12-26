@@ -48,7 +48,9 @@ export const VER8: Case[] = [
   ["k16-delka", [z("Deska 70 × 50 × 10. Změna: délka bude 80."), "kvádr 80 50 10", ...TAIL], "HOTOVO"],
   // V8-4 tolerance a materiál
   ["d09-tolerance-h8", [z("Deska 60 × 60 × 10, středová díra Ø10 H7 skrz"), "kvádr 60 60 10", "díra 10 skrz v 30 30", "výkres z modelu", "výkres tolerance Ø10 H8", "výkres z modelu", "výkres dokótovat", "předat"], "BLOKOVÁNO", /H7/],
-  ["k09-tolerance-h7", [z("Deska 60 × 60 × 10, středová díra Ø10 H7 skrz"), "kvádr 60 60 10", "díra 10 skrz v 30 30", "výkres z modelu", "výkres tolerance Ø10 H7", "výkres z modelu", "výkres dokótovat", "předat"], "HOTOVO"],
+  // vlna 26 (V26-05): díra s uložením dostane návrh drsnosti „Ra 1,6?“ – bez potvrzení K POTVRZENÍ (R23), po potvrzení HOTOVO
+  ["p09b-navrh-drsnosti", [z("Deska 60 × 60 × 10, středová díra Ø10 H7 skrz"), "kvádr 60 60 10", "díra 10 skrz v 30 30", "výkres z modelu", "výkres tolerance Ø10 H7", "výkres z modelu", "výkres dokótovat", "předat"], "K POTVRZENÍ", /Ra 1,6/],
+  ["k09-tolerance-h7", [z("Deska 60 × 60 × 10, středová díra Ø10 H7 skrz"), "kvádr 60 60 10", "díra 10 skrz v 30 30", "výkres z modelu", "výkres tolerance Ø10 H7", "výkres z modelu", "výkres dokótovat", "výkres drsnost potvrdit", "předat"], "HOTOVO"],
   ["p09-tolerance-chybi", [z("Deska 60 × 60 × 10, středová díra Ø10 H7 skrz"), "kvádr 60 60 10", "díra 10 skrz v 30 30", ...TAIL], "K POTVRZENÍ", /H7/],
   ["d10-material", [z("Destička 40 × 30 × 5 z hliníku EN AW-6082"), "kvádr 40 30 5", "materiál S235JR", ...TAIL], "BLOKOVÁNO", /EN AW-6082/],
   ["k10-material", [z("Destička 40 × 30 × 5 z hliníku EN AW-6082"), "kvádr 40 30 5", "materiál EN AW-6082", ...TAIL], "HOTOVO"],
