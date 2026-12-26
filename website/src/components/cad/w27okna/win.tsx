@@ -45,25 +45,26 @@ export function CloseBtn({ onClose, title }: { onClose: () => void; title?: stri
 export function useSheetInset(get: () => HTMLElement | null, off = false) {
   useLayoutEffect(() => {
     const el = get();
-    const root = document.documentElement.style;
     if (!el || off) return;
-    const set = () => {
-      const phone = window.innerWidth < 640 && el.offsetHeight > 0;
-      document.documentElement.toggleAttribute("data-cad-list", phone);
-      if (phone) root.setProperty("--cad-list", `${el.offsetHeight}px`);
-      else root.removeProperty("--cad-list");
-    };
-    set();
-    const ro = new ResizeObserver(set);
+    const ro = new ResizeObserver(sheetInset);
+    sheetInset();
     ro.observe(el);
     return () => {
       ro.disconnect();
-      root.removeProperty("--cad-list");
-      document.documentElement.removeAttribute("data-cad-list");
+      requestAnimationFrame(sheetInset); // až zmizí ze stránky – pod ním může být jiný list
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [off]);
 }
+function sheetInset() {
+  const root = document.documentElement;
+  const h = window.innerWidth < 640 ? Math.max(0, ...[...document.querySelectorAll<HTMLElement>(".cad-okno, .cad-panel")].map((e) => e.offsetHeight)) : 0;
+  root.toggleAttribute("data-cad-list", h > 0);
+  if (h > 0) root.style.setProperty("--cad-list", `${h}px`);
+  else root.style.removeProperty("--cad-list");
+}
+/** naposledy otevřený panel leží nahoře (na telefonu jsou listy přes sebe) */
+const topZ = () => typeof document === "undefined" ? 20 : Math.min(29, Math.max(19, ...[...document.querySelectorAll<HTMLElement>(".cad-panel")].map((e) => +e.style.zIndex || 20)) + 1);
 
 /** okno příkazu se otevřelo, zavřelo nebo přesunulo */
 export const WINDOW_MOVED = "mncad-okno-presun";
@@ -107,6 +108,7 @@ export function WinPanel({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<Pos | null>(null);
   const moved = useRef(false);
+  const [z] = useState(topZ);
   const id = String(icon);
   const area = () => (ref.current?.offsetParent as HTMLElement | null) ?? null;
   const clamp = (p: Pos): Pos => {
@@ -221,7 +223,7 @@ export function WinPanel({
       ref={ref}
       data-okno-panel={id}
       className={cn("cad-panel cad-okno-telo absolute z-20", className)}
-      style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, visibility: pos ? undefined : "hidden" } as React.CSSProperties}
+      style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, visibility: pos ? undefined : "hidden", zIndex: z } as React.CSSProperties}
     >
       {head}
       <div className="cad-panel-obsah">{children}</div>
