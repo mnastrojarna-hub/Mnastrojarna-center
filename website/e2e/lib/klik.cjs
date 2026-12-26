@@ -111,9 +111,12 @@ const peek = async (p, on) => { if (p.kind !== 'tel') return; const b = p.locato
 async function pick(p, kind, test) {
   await peek(p, true);
   await p.evaluate(() => window.mncad.hints(true));
-  await p.waitForTimeout(700);
-  // poloha popisku na displeji (hints() ji dává vůči oknu modelu, ne vůči stránce)
-  const all = (await p.evaluate(() => { const e = new Map([...document.querySelectorAll('[data-hint]')].map((x) => [x.dataset.hint, x.getBoundingClientRect()])); return window.mncad.hints().filter((h) => e.has(h.id)).map((h) => { const r = e.get(h.id); return { ...h, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); })).filter((x) => x.kind === kind && (typeof test === 'number' ? x.index === test : test.test(x.title)));
+  // popisky se počítají po dávkách mezi snímky, na pomalém stroji i sekundy; poloha je na displeji (hints() ji dává vůči oknu modelu)
+  let all = [];
+  for (let i = 0; i < 12 && !all.length; i++) {
+    await p.waitForTimeout(i ? 500 : 700);
+    all = (await p.evaluate(() => { const e = new Map([...document.querySelectorAll('[data-hint]')].map((x) => [x.dataset.hint, x.getBoundingClientRect()])); return window.mncad.hints().filter((h) => e.has(h.id)).map((h) => { const r = e.get(h.id); return { ...h, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); })).filter((x) => x.kind === kind && (typeof test === 'number' ? x.index === test : test.test(x.title)));
+  }
   await p.evaluate(() => window.mncad.hints(false));
   await p.waitForTimeout(250);
   let h = null;

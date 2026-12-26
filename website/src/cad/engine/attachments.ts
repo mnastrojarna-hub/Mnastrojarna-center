@@ -83,11 +83,13 @@ export function attachmentStore(): AttachmentStore {
   };
   const byAt = () => [...files.values()].sort((a, b) => a.at - b.at);
   let seq = 0;
+  const missingAdvice = () => tr(" – připojte ho v konzoli tlačítkem „Připojit soubor…“ a zopakujte příkaz");
   return {
+    missingAdvice,
     list: () => [...files.values()].map((f) => f.name).sort(),
     async read(name: string) {
       const f = files.get(k(name));
-      if (!f) throw new MissingInputError(name, [...files.values()].map((x) => x.name).sort(), tr(" – připojte ho v konzoli tlačítkem „Připojit soubor…“ a zopakujte příkaz"));
+      if (!f) throw new MissingInputError(name, [...files.values()].map((x) => x.name).sort(), missingAdvice());
       return { name: f.name, data: f.data };
     },
     add(name: string, data: Uint8Array, mime?: string) {

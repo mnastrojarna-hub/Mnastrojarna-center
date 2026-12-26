@@ -397,7 +397,8 @@ async function menuExport(b, tag) {
       const name = o?.suggestedName || 'x';
       window.__fs.picked.push(name);
       // zápis čeká na `__fs.gate` (je-li nastavená) – test tak deterministicky změní model, zatímco úloha exportu ještě běží
-      return { name, kind: 'file', createWritable: async () => ({ write: async (blob) => { window.__fs.waiting = true; if (window.__fs.gate) await window.__fs.gate; window.__fs.writes.push([name, blob.size]); }, close: async () => undefined }), remove: async () => void window.__fs.removed.push(name) };
+      // getFile: podle velikosti cíle (0 B = založil ho dialog) aplikace pozná, že prázdný soubor smí odstranit
+      return { name, kind: 'file', getFile: async () => ({ size: window.__fs.writes.filter(([n]) => n === name).map(([, s]) => s).pop() ?? 0 }), createWritable: async () => ({ write: async (blob) => { window.__fs.waiting = true; if (window.__fs.gate) await window.__fs.gate; window.__fs.writes.push([name, blob.size]); }, close: async () => undefined }), remove: async () => void window.__fs.removed.push(name) };
     };
     window.__fs.hold = () => { window.__fs.waiting = false; window.__fs.gate = new Promise((r) => (window.__fs.release = () => { window.__fs.gate = null; r(); })); };
   });
@@ -414,7 +415,7 @@ async function menuExport(b, tag) {
   // odstranění prázdného souboru doběhne těsně po hlášce o zrušení
   await p.waitForFunction(() => window.__fs.removed.length > 0, null, { timeout: 5000 }).catch(() => {});
   const fsLog = await p.evaluate(() => window.__fs);
-  ok(fsLog.picked.length === 1 && fsLog.writes.length === 0 && fsLog.removed.length === 1, `${tag}22h: zrušený export z menu po „Uložit jako“: nic nezapsáno, prázdný soubor odstraněn (fáze při zrušení: ${phase})`);
+  ok(fsLog.picked.length === 1 && fsLog.writes.length === 0 && fsLog.removed.length === 1, `${tag}22h: zrušený export z menu po „Uložit jako“: nic nezapsáno, prázdný soubor odstraněn (fáze při zrušení: ${phase}; ${JSON.stringify([fsLog.picked, fsLog.writes, fsLog.removed])})`);
   // dokončený export z menu: kontrola zpětným načtením jako textové `export step`
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
   await p.getByRole('button', { name: /STEP/ }).first().click();
