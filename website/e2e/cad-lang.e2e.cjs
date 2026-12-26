@@ -81,9 +81,9 @@ const CZ = /Nástroje|Zobrazení|Výkres|Soubor|Nový díl|Načítám|Přepočí
 
   // ── web: odkazy a dokumentace ──
   await p.goto(BASE + '/en', { waitUntil: 'networkidle' });
-  ok((await p.locator('a[href="/en/cad"]').count()) > 0, 'EN web odkazuje na /en/cad');
+  ok((await p.locator('a[href="/en/cad"], a[href="/en/cad/"]').count()) > 0, 'EN web odkazuje na /en/cad');
   await p.goto(BASE + '/de', { waitUntil: 'networkidle' });
-  ok((await p.locator('a[href="/de/cad"]').count()) > 0, 'DE web odkazuje na /de/cad');
+  ok((await p.locator('a[href="/de/cad"], a[href="/de/cad/"]').count()) > 0, 'DE web odkazuje na /de/cad');
   for (const [u, re] of [['/en/cad/documentation', /Documentation|documentation/], ['/de/cad/dokumentation', /Dokumentation/]]) {
     const r = await p.goto(BASE + u, { waitUntil: 'networkidle' });
     const t = await p.locator('main').innerText();

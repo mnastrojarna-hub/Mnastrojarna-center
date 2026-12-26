@@ -70,6 +70,8 @@ import {
   tangentArc,
   tangentPoints,
 } from "@/cad/sketch-tools";
+import { SketchTouchBar, type TouchAction } from "./w26klik/sketch-touch-bar";
+import { useCoarsePointer } from "./w25drwm16-narrow";
 import { LINE_CHAIN_MAX, PASTE_FIX_LIMIT, PASTE_MAX_POINTS, anchorPoints, entitiesFromPoints, fitView, fixedPoint, isDynKey, maxShift, moveAnchors, parseCoordList, pointVisible, pruneRedundant, typedAnchor, type ChainKind, type CoordList } from "@/cad/sketch-kbd";
 import { LongPress, TOUCH_SLOP_PX, TouchTracker, canvasToMm, clickSlop, movedBeyond, pinchView } from "@/cad/sketch-touch";
 import { boxMode, clickMode, mergeSelection, sketchBoxIds, type BoxMods } from "@/cad/box-select-2d";
@@ -733,6 +735,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const [status, setStatus] = useState<SketchAnalysis>(emptyStatus);
   const [opts, setOpts] = useState<DrawOpts>(defaultOpts);
   const [dyn, setDyn] = useState<DynState>(emptyDyn);
+  const touchUi = useCoarsePointer();
   const [trimPreview, setTrimPreview] = useState<Vec2[] | null>(null);
   /** dialog „Body ze seznamu souřadnic“ (pás karet → Nástroje): text a druh křivky */
   const [coordDlg, setCoordDlg] = useState<{ text: string; kind: ChainKind } | null>(null);
@@ -1325,7 +1328,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const spec = dynSpec(tool, pts.length, picks.length, phase, opts);
   const dynT = (key: string) => {
     const i = spec.findIndex((f) => f.key === key);
-    return i >= 0 ? (dyn.texts[i] ?? "") : "";
+    const t = i >= 0 ? (dyn.texts[i] ?? "") : "";
+    // vzorec v poli (dotyková lišta: 2*30, šířka/2 …) se spočítá jako v ostatních číselných polích
+    if (!t.trim() || parseInput(t)) return t;
+    const r = evalNumText(t, getNumScope());
+    return r.ok ? String(r.value) : t;
   };
   const dynNum = (key: string): number | null => {
     const t = dynT(key);
@@ -1441,6 +1448,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   /** Potvrzení zadaných hodnot klávesou Enter (bod se dopočítá z hodnot a poslední polohy kurzoru). */
   const confirmDyn = (): boolean => {
     if (!spec.length || !dynTyped) return false;
+    const bad = spec.find((f) => dynT(f.key).trim() && !parseInput(dynT(f.key)));
+    if (bad) {
+      note(tr("{0}: „{1}“ není číslo ani platný vzorec.", bad.label, dynT(bad.key)));
+      return false;
+    }
     const raw = lastRaw.current ?? pts[pts.length - 1] ?? [0, 0];
     const fake = { detail: 1, shiftKey: false } as React.PointerEvent;
     if (tool === "offset") applyOffset(raw, dynNum("d"));
@@ -2553,6 +2565,18 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   };
 
   // ---------- kontextové menu (pravé tlačítko myši, dlouhý stisk prstem / perem) ----------
+  /** potvrzení výběru nástroje (přesun, kopie, zrcadlení, pole, rozložit…): Enter, pravé tlačítko, na telefonu Pokračovat */
+  const confirmSel = (): boolean => {
+    if (!SEL_TOOLS.has(tool) || phase !== 0 || !sel.size) return false;
+    if (tool === "explode") {
+      doExplode([...sel]);
+      setTool("select");
+    } else if (tool === "construction") {
+      toggleConstruction([...sel]);
+      setTool("select");
+    } else setPhase(1);
+    return true;
+  };
   const openContext = (ev: { clientX: number; clientY: number }) => {
     const raw = toMm(ev.clientX, ev.clientY);
     if (tool !== "select" && (pts.length || picks.length)) {
@@ -2562,16 +2586,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       setPicks([]);
       return;
     }
-    if (SEL_TOOLS.has(tool) && phase === 0 && sel.size) {
-      if (tool === "explode") {
-        doExplode([...sel]);
-        setTool("select");
-      } else if (tool === "construction") {
-        toggleConstruction([...sel]);
-        setTool("select");
-      } else setPhase(1);
-      return;
-    }
+    if (confirmSel()) return;
     const ann = hitAnn(ev.clientX, ev.clientY);
     const id = ann ? null : hitEntity(raw);
     let current = [...sel];
@@ -2701,15 +2716,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       }
       if (e.key === "Enter") {
         if (tool === "polyline" || tool === "spline") return finishPoly(false);
-        if (SEL_TOOLS.has(tool) && phase === 0 && sel.size) {
-          if (tool === "explode") {
-            doExplode([...sel]);
-            setTool("select");
-          } else if (tool === "construction") {
-            toggleConstruction([...sel]);
-            setTool("select");
-          } else setPhase(1);
-        }
+        confirmSel();
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {
@@ -3109,7 +3116,14 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const box = drag.current?.kind === "box" ? drag.current : null;
   const snapGlyph = snapState && cursor && (tool !== "select" || ulMode === "calib") && snapState.kind !== "free" ? snapState : null;
 
-  const prompt = ulMode === "calib" ? (calib.length === 1 ? tr("Kalibrace podkladu: druhý bod (bod fotografie; Shift = přichytit ke skice)") : tr("Kalibrace podkladu: první bod (bod fotografie; Shift = přichytit ke skice)")) : ulMode === "move" ? tr("Táhněte podklad myší") : promptFor(tool, pts.length, picks.length, phase, sel.size);
+  /** další krok nástroje na telefonu (na PC Enter, pravé tlačítko a Esc) */
+  const isPoly = tool === "polyline" || tool === "spline";
+  const touchActions: TouchAction[] = [
+    ...(SEL_TOOLS.has(tool) && phase === 0 && sel.size ? [{ id: "next", label: tr("Pokračovat"), hint: tr("Potvrdit výběr a pokračovat dalším krokem"), icon: "check" as CadIconName, primary: true, onClick: () => void confirmSel() }] : []),
+    ...(isPoly && pts.length > 1 ? [{ id: "finish", label: tr("Dokončit čáru"), hint: tr("Ukončí čáru v posledním bodě"), icon: "finish" as CadIconName, primary: true, onClick: () => finishPoly(false) }] : []),
+    ...(pts.length || picks.length ? [{ id: "cancel", label: (tool === "line" || tool === "centerline") && pts.length ? tr("Konec čáry") : tr("Zrušit krok"), hint: tr("Ukončí rozdělaný krok; hotové čáry zůstanou"), icon: "x" as CadIconName, onClick: () => (clearPts(), setPicks([])) }] : []),
+  ];
+  const prompt = ulMode === "calib" ? (calib.length === 1 ? tr("Kalibrace podkladu: druhý bod (bod fotografie; Shift = přichytit ke skice)") : tr("Kalibrace podkladu: první bod (bod fotografie; Shift = přichytit ke skice)")) : ulMode === "move" ? tr("Táhněte podklad myší") : promptFor(tool, pts.length, picks.length, phase, sel.size, touchUi);
   const dofText =
     status.status === "over"
       ? status.conflicts.length
@@ -3330,7 +3344,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       )}
 
       {/* číselné zadání u kurzoru */}
-      {spec.length > 0 && (cursorPt || dynTyped) && tool !== "select" && (() => {
+      {!touchUi && spec.length > 0 && (cursorPt || dynTyped) && tool !== "select" && (() => {
         const base = cursorPt ?? lastRaw.current ?? pts[pts.length - 1] ?? [0, 0];
         const [px, py] = toPx(base);
         // pole zůstává na plátně, i když psaná souřadnice leží mimo viditelnou část (jinak by zadání zmizelo z očí)
@@ -3360,6 +3374,23 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           </div>
         );
       })()}
+
+      {touchUi && tool !== "select" && !ask && (
+        <SketchTouchBar
+          fields={spec.map((f, i) => ({ key: f.key, label: f.label, suffix: f.suffix === "mm" ? lenUnit(du) : f.suffix, text: dyn.texts[i] ?? "", live: liveValue(f.key) }))}
+          onText={(i, v) =>
+            setDyn((d) => {
+              const texts = [...d.texts];
+              const locked = [...d.locked];
+              texts[i] = v;
+              locked[i] = !!v.trim();
+              return { texts, locked, active: i };
+            })
+          }
+          onConfirm={() => void confirmDyn()}
+          actions={touchActions}
+        />
+      )}
 
       {/* tečny vybraného splinu */}
       {selSpline && <SplineTangentPanel e={selSpline} onChange={(ne) => commitEdit(entities.map((x) => (x.id === ne.id ? ne : x)), constraints, dims, true)} />}
@@ -3540,7 +3571,13 @@ function CoordDialog({ init, close, insert }: { init: { text: string; kind: Chai
 
 const TYPE_LABEL: Record<SketchEntity["type"], string> = { line: "Úsečka", arc: "Oblouk", rect: "Obdélník", circle: "Kružnice", polygon: "Mnohoúhelník", slot: "Drážka", polyline: "Lomená čára", point: "Bod", ellipse: "Elipsa", spline: "Spline" };
 
-function promptFor(tool: SketchTool, n: number, picks: number, phase: number, selN: number): string {
+function promptFor(tool: SketchTool, n: number, picks: number, phase: number, selN: number, touch = false): string {
+  if (touch) {
+    if (SEL_TOOLS.has(tool) && phase === 0) return selN ? tr("Vybráno {0} – klepněte na Pokračovat", selN) : tr("Klepněte na entity, které chcete upravit");
+    if ((tool === "line" || tool === "centerline") && n) return tr("Další bod · Konec čáry ukončí řetěz");
+    if ((tool === "polyline" || tool === "spline") && n) return tr("Další bod · klepnutí na 1. bod čáru uzavře");
+    if (tool === "offset" && picks) return tr("Klepněte na stranu, nebo zadejte vzdálenost");
+  }
   if (SEL_TOOLS.has(tool) && phase === 0) return selN ? tr("Vybráno {0} – Enter / pravé tl. pokračuje", selN) : tr("Vyberte entity (klik nebo okno přidá, Ctrl+Shift odebere), pak Enter");
   switch (tool) {
     case "select":
@@ -3719,7 +3756,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
     }
   };
   return (
-    <div className="absolute z-20 flex items-center gap-1.5 rounded-md border border-[#2563eb] bg-white p-1.5 shadow-xl" style={{ left: Math.max(4, pos[0] + 14), top: Math.max(4, pos[1] - 18) }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="absolute z-20 flex items-center gap-1.5 rounded-md border border-[#2563eb] bg-white p-1.5 shadow-xl" style={{ left: `clamp(4px, ${Math.round(pos[0] + 14)}px, max(4px, calc(100% - 290px)))`, top: Math.max(4, pos[1] - 18), maxWidth: "calc(100% - 8px)" }} onPointerDown={(e) => e.stopPropagation()}>
       <span className="pl-1 text-[11px] font-semibold text-[#2563eb]">{ask.label}</span>
       <input title={ask.label}
         ref={inp}

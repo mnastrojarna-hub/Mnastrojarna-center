@@ -1550,6 +1550,10 @@ export function CadApp() {
 
   // ---------- přestavba modelu ----------
   const active = doc.features.find((f) => f.id === activeId) ?? null;
+  // vlna 26 KLIK: na telefonu kryl otevřený Správce historie půlku plochy – po otevření skici nebo prvku ze stromu se zavře
+  useEffect(() => {
+    if ((sketchId || activeId) && window.matchMedia("(max-width: 1023px)").matches) setPanels(false);
+  }, [sketchId, activeId]);
   const activeIndex = active ? doc.features.indexOf(active) : -1;
   const rollback = !!active && (PICK_TYPES.has(active.type) || (active.type === "ext" && !!getExt(active.ext)?.rollback));
   usePickSigs(doc, activeId, liveWith); // otisky vybraných hran/ploch upravovaného prvku (přežijí přečíslování po změně historie)

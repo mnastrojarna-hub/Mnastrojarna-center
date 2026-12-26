@@ -34,7 +34,9 @@ const G = [
 ];
 const grammarOk = (text) => text.trim().split('\n').every((l) => G.some((re) => re.test(l)));
 // vlna 22 (bod 12): Σ nese id běhu (prohlížeč r<n>, CLI r1) – liší se jako čas, proto se porovnává bez něj
-const strip = (s) => s.replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
+// AU26: stav fronty hlášení je vlastnost stroje (prohlížeč pod automatizací má vlastní frontu), ne výsledku – porovnává se bez něj
+const QUEUE = /\nℹ (?:ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+[^\n]*/g;
+const strip = (s) => s.replace(QUEUE, '').replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/ run=[a-z]+\d+/g, '').trim();
 const dLines = (full) => full.split('\n').filter((l) => l.startsWith('D '));
 
 // CLI ze svazku sestaveného s tímto buildem (prebuild → public/cad/cli/<verze>/mncad.mjs)

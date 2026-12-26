@@ -2,6 +2,8 @@
 # Zkoušky v prohlížeči nad hotovým sestavením. Použití: scripts/e2e-ci.sh <složka out> <složka výstupu> <díl> <počet dílů>
 set -uo pipefail
 out=$1; d=$2; dil=$3; n=$4; port=3291; mkdir -p "$d"
+# CLI ze stejného sestavení (zkoušky porovnávající prohlížeč s CLI)
+[ -d public/cad/cli ] || cp -r "$out/cad/cli" public/cad/cli
 node e2e/lib/static.mjs "$out" $port & srv=$!; trap 'kill $srv' EXIT; sleep 1
 export E2E_BASE=http://127.0.0.1:$port
 bad=0; i=0; ran=0

@@ -877,6 +877,9 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
             return;
           }
           if (extra.length) throw new Error(tr("skica: neznámé slovo „{0}“ – skica XY|XZ|YZ [odsazení N] [název \"…\"]: entity …; skica plocha F3 | rovina \"…\"; výpis skic: skica stav", extra.join(" ")));
+          // číslo hned za základní rovinou („skica XY 30:“) je její odsazení jako u `rozdělit XY 30`; dřív se tiše zahodilo
+          const planeNums = o0.strings.some((w) => PLANES[fold(w)]) ? [...(o0.nums.offset ?? []), ...o0.free] : [];
+          if (planeNums.length > 1) throw new Error(tr("skica: číslo „{0}“ navíc – odsazení roviny se píše skica XY odsazení 30", planeNums[1]));
         }
         // id doplní založená skica; nepovede-li se řádek přečíst, entity bloku ohlásí, že skica nevznikla (nepřidají se do jiné skici)
         const blk: NonNullable<typeof block> & { sketch: SketchTarget } = (block = { sketch: { id: "", line: no } });
@@ -889,7 +892,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         const on = sketchOnSpec(headTokens.slice(1), o);
         const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
         const plane: PlaneName = planeWord ? PLANES[planeWord] : "XY";
-        const f: Feature = { id: uid(), name: named("sketch", o.words.name?.join(" ")), type: "sketch", plane: { kind: "base", name: plane, offset: o.nums.offset?.[0] ?? 0 }, entities: [] };
+        const f: Feature = { id: uid(), name: named("sketch", o.words.name?.join(" ")), type: "sketch", plane: { kind: "base", name: plane, offset: o.nums.offset?.[0] ?? (planeWord ? o.free[0] : undefined) ?? 0 }, entities: [] };
         // obecná rovina: `skica počátek x y z normála nx ny nz [osax ux uy uz]` – osa X skici se bez zadání zvolí kolmo na normálu
         if (o.nums.normal?.length) {
           if (o.nums.normal.length < 3) throw new Error(tr("skica v obecné rovině potřebuje normálu třemi čísly: skica počátek x y z normála nx ny nz [osax ux uy uz]"));

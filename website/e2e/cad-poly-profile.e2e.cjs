@@ -139,7 +139,7 @@ stav`;
   ok(sk.entities[0].closed === false && !sk.entities[0].autoClose, `GUI „Uzavřená“ odškrtnuto → closed=${sk.entities[0].closed}, autoClose=${sk.entities[0].autoClose}`);
   log = await run('kružnice 5 v 100 100\nstav'); await idle();
   sk = await lastSketch();
-  ok(sk.entities[0].closed === false && /e1 čára 3 b\. .* otevřená/.test(log) && !/ℹ/.test(log), 'čára otevřená v GUI zůstane otevřená i po dalším textovém řádku: ' + line(log, /e1 čára/));
+  ok(sk.entities[0].closed === false && /e1 čára 3 b\. .* otevřená/.test(log) && !/ℹ(?! ve frontě neodeslaných)/.test(log), 'čára otevřená v GUI zůstane otevřená i po dalším textovém řádku: ' + line(log, /e1 čára/));
   // velká skica (štítek: obdélník + 300 uzavřených splinů po 30 bodech) – stav i protokol doběhnou
   const spl = [];
   for (let k = 0; k < 300; k++) {

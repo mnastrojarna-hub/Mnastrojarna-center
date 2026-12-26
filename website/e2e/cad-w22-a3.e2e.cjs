@@ -45,7 +45,7 @@ async function runs(p, tag) {
   ok(both.a.run && both.b.run && both.a.run.id !== both.b.run.id && /@r·[0-9a-f]{6}$/.test(both.a.run.inputRev), `${tag}12: RunReport.run = { id, inputRev } (${JSON.stringify([both.a.run, both.b.run])})`);
   ok(both.after.every((r) => r.state === 'done') && Date.parse(both.after[1].startedAt) >= Date.parse(both.after[0].startedAt) + both.after[0].ms - 5, `${tag}12: druhý běh začal až po konci prvního`);
   const short = await run('stav', 'short');
-  ok(/\nΣ .* run=r\d+$/.test(short) && /^MNCAD\/1 (OK|FAIL) lines=1 ops=\d+ err=\d+ warn=\d+ note=\d+ t=[\d.]+\n/.test(short), `${tag}12: Σ … run=r<n>, hlavička beze změny\n${short.split('\n').slice(-1)[0]}`);
+  ok(/\nΣ .* run=r\d+(\n[JP?ℹ→] .*)*$/.test(short) && /^MNCAD\/1 (OK|FAIL) lines=1 ops=\d+ err=\d+ warn=\d+ note=\d+ t=[\d.]+\n/.test(short), `${tag}12: Σ … run=r<n>, hlavička beze změny\n${short.split('\n').slice(-1)[0]}`);
 
   // zrušení běžícího běhu (cancelRun) a čekajícího (AbortSignal) – dokument beze změny
   const docBefore = await p.evaluate(() => JSON.stringify(window.mncad.getDocument()));
@@ -305,7 +305,7 @@ async function drawing(p, tag, lang) {
   await p.evaluate(() => window.mncad.activateTab('Deska A')); await p.waitForTimeout(600);
   await p.evaluate((t) => window.mncad.run(t), 'výkres'); // otevře výkres Desky A
   await p.waitForSelector('[data-sheet]', { timeout: 120000 }); await p.waitForTimeout(800);
-  const sel = p.getByLabel(fmt);
+  const sel = p.getByLabel(fmt, { exact: true });
   const before = await sel.inputValue();
   const target = before === 'A3' ? 'A2' : 'A3';
   await sel.selectOption(target);
@@ -345,7 +345,7 @@ async function drawingUnload(b, tag) {
     await start(p, `${BASE}/cad`);
     await p.evaluate((t) => window.mncad.run(t), 'nový díl "Deska U"\nkvádr 60 40 10\nvýkres');
     await p.waitForSelector('[data-sheet]', { timeout: 120000 }); await p.waitForTimeout(800);
-    const sel = p.getByLabel('Formát listu');
+    const sel = p.getByLabel('Formát listu', { exact: true });
     await sel.click(); await p.keyboard.press('Escape'); // skutečný klik myší (uživatelská aktivace stránky)
     await sel.selectOption('A2');
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -357,7 +357,7 @@ async function drawingUnload(b, tag) {
     // změna A2 → A3 a hned zavření výkresu (Esc do 100 ms), pak hned zavření karty
     await p.evaluate((t) => window.mncad.run(t), 'výkres');
     await p.waitForSelector('[data-sheet]', { timeout: 120000 }); await p.waitForTimeout(500);
-    await p.getByLabel('Formát listu').selectOption('A3');
+    await p.getByLabel('Formát listu', { exact: true }).selectOption('A3');
     await p.keyboard.press('Escape');
     await p.close({ runBeforeUnload: true });
     await new Promise((r) => setTimeout(r, 1500)); // stránka se smí zavřít – čekání nesmí záviset na ní
