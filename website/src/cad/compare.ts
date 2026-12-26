@@ -21,7 +21,7 @@ import { attachDiff, type AttachDiff, type Cyl } from "./w26pohyb/supply-check";
 import * as r from "replicad";
 import { tr } from "./i18n";
 import { deepCopy, meshArrays, shapeResult } from "./build";
-import { checkShape } from "./check";
+import { checkShape, compositionOf } from "./check";
 import { axisAngle } from "./geo-pick";
 import type { Mat3 } from "./assembly";
 import { booleanOnce, MESH_ANGULAR, meshTolerance } from "./fastbool";
@@ -477,7 +477,7 @@ export function distanceMap(model: Shape, ref: Shape, o: { tolerance: number; me
   o.onDistances?.();
   const distances = distancesToMesh(ix, refined.vertices, { signed: true });
   return {
-    mesh: { vertices: refined.vertices, normals: refined.normals ?? mm.normals, triangles: refined.triangles, faceGroups: refined.faceGroups, lines: mm.lines, edgeGroups: mm.edgeGroups, ...(mm.open ? { open: true } : {}) },
+    mesh: { vertices: refined.vertices, normals: refined.normals ?? mm.normals, triangles: refined.triangles, faceGroups: refined.faceGroups, lines: mm.lines, edgeGroups: mm.edgeGroups, ...(compositionOf(model).free ? { open: true } : {}) },
     distances,
     stats: distanceStats(distances, o.tolerance, { vertices: refined.vertices, triangles: refined.triangles }),
     meshTolerance: tol,

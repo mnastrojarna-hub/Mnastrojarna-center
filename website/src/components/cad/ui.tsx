@@ -114,7 +114,7 @@ export function Modal({ title, icon, tone = "tool", onClose, children, width = "
         if (ok) onClose();
       }}
     >
-      <div className={cn("flex max-h-[88vh] w-full flex-col rounded-lg border border-[#cfd6de] bg-white shadow-2xl", width)} onClick={(e) => e.stopPropagation()}>
+      <div className={cn("flex max-h-[88vh] w-full min-w-0 flex-col rounded-lg border border-[#cfd6de] bg-white shadow-2xl", width)} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 rounded-t-lg border-b border-[#e3e8ee] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-4 py-2.5">
           <CadIcon name={icon} tone={tone} className="h-7 w-7 shrink-0" />
           <p className="flex-1 text-[13.5px] font-semibold">{title}</p>
@@ -123,7 +123,7 @@ export function Modal({ title, icon, tone = "tool", onClose, children, width = "
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-2 rounded-b-lg border-t border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2.5">{footer}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2.5">{footer}</div>}
       </div>
     </div>
   );

@@ -30,6 +30,8 @@ export const BSYS = {
   shareQr: [F, "QR kód", mk((k) => { qr(k, 8.500, 8.500, 3.100); })],
   liveStart: [F, "Založit živou relaci", mk((k) => { waves(k, 24, 19); k.badge("plus", "add"); })],
   liveJoin: [F, "Připojit se k živé relaci", mk((k) => { waves(k, 24, 19); k.arrow("add", [24, 47], [24, 27], 5, 14, 9); })],
+  // vlna 26 (C1): sestava, která se příště otevře bleskem (z počítače nebo z cloudu)
+  asmCache: [F, "Rychlé znovuotevření sestavy", mk((k) => { k.F("ref", "top", "M14 26A9 9 0 0 1 13 8A12 12 0 0 1 35 6A10 10 0 0 1 36 26Z"); mini(k, "base", 15, 36, 6.5); k.poly("yel", "flat", [[35, 16], [24, 33], [31, 33], [27, 47], [42, 28], [34, 28], [40, 16]]); })],
   // --- program ---
   settings: [P, "Nastavení", mk((k) => { cog(k, 24, 24, 13.500); })],
   options: [P, "Možnosti", mk((k) => { for (const [y, x] of [[10, 32], [24, 15], [38, 28]]) { k.L("ink", 3, [[4, y], [44, y]]); k.disk("ref", "flat", x, y, 5.500); } })],

@@ -12,6 +12,8 @@ fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3984').replace(/\/$/, '');
 const ONLY = (process.env.A18_ONLY || '').split(',').filter(Boolean);
+// A18_DIL=1/2: jen každý druhý scénář (celá matice trvá přes 18 minut, na GitHubu běží po částech); kontroly F6 a FC má díl 1
+const [DIL, DILU] = (process.env.A18_DIL || '1/1').split('/').map(Number);
 const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/a18-text.json'), 'utf8'));
 
 (async () => {
@@ -286,7 +288,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
 
   const results = [];
   // F6 (kolo 9, a18b): formulář Rozdělit na tělesa / Rozříznout na dílu od Z = 0 otevře rovinu středem obálky, ne chybou
-  if (!ONLY.length || ONLY.includes('F6')) for (const id of ['splitBodies', 'split']) {
+  if (ONLY.length ? ONLY.includes('F6') : DIL === 1) for (const id of ['splitBodies', 'split']) {
     try {
       await run(`nový díl "Zkouska F6 ${id}" nový\nkvádr 40 20 10`); await idle();
       await ribbon(id); await p.waitForTimeout(1500); await idle();
@@ -299,7 +301,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
   }
   // FC (kolo 9, a18b): Barva plochy ▼ (faceColor, menu:faceColor/*, reset) – jen vzhled, v CLI app-only (host.app-only),
   // proto mimo matici: GUI (výběr F1 + položka nabídky) = window.mncad.run `barva plochy F1 #e03930` / `… výchozí` (doc.faceColors)
-  if (!ONLY.length || ONLY.includes('FC')) {
+  if (ONLY.length ? ONLY.includes('FC') : DIL === 1) {
     try {
       const menuItem = (re) => p.getByRole('menuitem', { name: re }).or(p.getByRole('button', { name: re })).filter({ visible: true }).and(p.locator(':not([data-ribbon] *)')).first();
       await run('nový díl "Zkouska FC GUI" nový\nkvádr 20 10 10'); await idle();
@@ -322,7 +324,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
   let n = 0;
   for (const s of lib.SCENARIOS) {
     n++;
-    if (ONLY.length && !ONLY.includes(s.id)) continue;
+    if (ONLY.length ? !ONLY.includes(s.id) : (n - 1) % DILU !== DIL - 1) continue;
     const ref = (REF.scenarios.find((x) => x.id === s.id) || {}).ref;
     // API: kanonický skript přes window.mncad.run
     try {

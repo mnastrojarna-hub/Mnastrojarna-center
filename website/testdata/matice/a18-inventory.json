@@ -1878,6 +1878,26 @@
    "scenarios": [],
    "rows": 1
   },
+  "mezipaměť": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "mezipaměť uložit": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "mezipaměť odkaz": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "mezipaměť smazat": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
   "nahlásit": {
    "cat": "zakázka",
    "scenarios": [],
