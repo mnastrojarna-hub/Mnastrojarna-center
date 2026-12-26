@@ -143,8 +143,8 @@ Majitel chce těžký výpočet přesunout ze stránky a web nechat jen zobrazov
 ### 6.1 Neopravené nebo částečně opravené (kolo 19)
 | ID | Stav | Co zbývá | Kam |
 |---|---|---|---|
-| N19-02 | částečně: pravdivá hláška „paměť“, export po podsestavách, uvolnění modelu před zpětnou kontrolou | zpětná kontrola v čerstvém jádru / po tělesech, nejmenší selhávající kombinace, skutečný test vyčerpání 4 GB | A8, B1 |
-| N19-04 | částečně | A0 souhrnný list sestavy: paměťový rozpočet výkresu, průběžný zápis, žádné tiché zabití procesu; test na velké syntetické sestavě | po A8 |
+| N19-02 | **hotovo** (26. 12., `CAD-W26-M1.md`) – částečně: pravdivá hláška „paměť“, export po podsestavách, uvolnění modelu před zpětnou kontrolou | zpětná kontrola v čerstvém jádru / po tělesech, nejmenší selhávající kombinace, skutečný test vyčerpání 4 GB | A8, B1 |
+| N19-04 | **hotovo** (26. 12., `CAD-W26-M1.md`) – částečně | A0 souhrnný list sestavy: paměťový rozpočet výkresu, průběžný zápis, žádné tiché zabití procesu; test na velké syntetické sestavě | po A8 |
 | N19-16 | ✅ hotovo 26. 12. – odloženo (neutrálně nereprodukováno) | automatické kótování složitého rotačního dílu bez překryvů; seznam kolizí s ID objektů a návrhem přesunu; rozdělení do detailů; zachování schválených kót | vlastní stopa „výkres 26“ |
 | N19-19a | částečně | strukturované technické podmínky s vazbou na plochu/operaci, víc položek, kontrolní tabulky | „výkres 26“ |
 | N19-20 | panel hotový 26. 12. | hotovo: panel Tisk v GUI (prostor, formát, měřítko, varování nesouladu s tlačítkem na rozvržení); zbývá kontrola původu čistě 2D dokumentu | „výkres 26“ |
@@ -211,9 +211,9 @@ Kontrola všech dřívějších požadavků proti kódu a plánům. Hotové věc
 | M26-03 | **U každého hlášení projít i cestu v GUI/UX.** | Pravidlo je jen v promptu noční úlohy, ne v repu (`website/docs/cad-report-operations.md`, `cad-report-repair-task.md`). | Zapsat do obou dokumentů a do AGENTS.md, aby se podle nich řídil i Codex. | P1 (jen dokumentace) |
 | M26-04 | **Vzorce v každém číselném poli.** | Bez vzorce zůstávají: funkční rozměry v Chytrých kótách (`drawing-smart-extra.tsx`), číslo plochy v řezu (`section-panel.tsx`), číselná pole formuláře hlášení (`cad-issue-form.tsx`). Chybí test, který hlídá všechna pole. | Doplnit tři pole. Přidat test, který projde všechny `input type=number`/číselná pole a vyžaduje `NumField` nebo `formulaCommitProps`. | P2 |
 | M26-05 | **Krátký odkaz vždy s QR.** | Do 200 MB ano. Nad 200 MB (velké sestavy) jde záloha přes Supabase nebo dlouhý odkaz a QR není zaručené. | Krátký odkaz na úložiště v Supabase (nebo po částech na hostingu) i nad 200 MB, vždy s QR. Navazuje na C1. | P2 |
-| M26-06 | **M1 – 24 bodů z 19. 11.** | Podle `CAD-M1-OPRAVY.md` 14 bodů částečně (2, 3, 4, 6, 8, 10, 16, 17, 18, 19, 20, 22a, 22g, 22h). Od 4. 12. nikdo neotevřel. | Projít každý bod proti současnému kódu, uzavřené odškrtnout, zbytek převést do stop vlny 26. | P2 |
+| M26-06 | **M1 – 24 bodů z 19. 11.** | **Hotovo až na bod 20** (26. 12., `CAD-W26-M1.md`). Podle `CAD-M1-OPRAVY.md` 14 bodů částečně (2, 3, 4, 6, 8, 10, 16, 17, 18, 19, 20, 22a, 22g, 22h). Od 4. 12. nikdo neotevřel. | Projít každý bod proti současnému kódu, uzavřené odškrtnout, zbytek převést do stop vlny 26. | P2 |
 | M26-07 | **Agent nesmí nic obcházet.** | 13 cest uzavřeno (OB18). Obejití nástrojem mimo hák jde jen nahlásit, ne mu zabránit (záměrná mez prostředí). | Zapsat mez do AGENTS.md. Při každém novém hlášení obejití přidat detektor. Zkoušku obejití přidat do sady (P0–01…). | trvalé |
-| M26-08 | **A15, A18, A21, A22 z vlny 25 a cíl R24 99 %.** | Částečně (stav v `CAD-PLAN-VLNA-25.md`), plán 26 je nevypisoval. | Převzít otevřené podbody do stopy „ověření 26“. | P2 |
+| M26-08 | **A15, A18, A21, A22 z vlny 25 a cíl R24 99 %.** | **Projito** (26. 12., `CAD-W26-M1.md`): A15 a A21 opraveno s mezí, A18 a A22 částečně, R24 99 % otevřené. Částečně (stav v `CAD-PLAN-VLNA-25.md`), plán 26 je nevypisoval. | Převzít otevřené podbody do stopy „ověření 26“. | P2 |
 | M26-09 | **Automatická oprava hlášení (čtvrtek).** | Úloha běží. Celá cesta jednoho syntetického hlášení (odeslání → fronta → noční úloha → oprava → resolved) nebyla ověřena. | Jednou projít syntetické hlášení s kódem `test.synthetic` a ověřit každý krok. | P2 |
 
 **Doplněk majitele 25. 12. 2026 (závazné pro celou vlnu):**

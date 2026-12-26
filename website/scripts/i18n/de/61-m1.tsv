@@ -34,3 +34,4 @@ směr natočení děr {0}: model {1}°, zadání {2}° {3}	Drehrichtung der Bohr
 proti směru hodinových ručiček	gegen den Uhrzeigersinn
 po směru hodinových ručiček	im Uhrzeigersinn
 směr natočení děr {0}: model −{1}° (po směru hodinových ručiček) – zadání směr neuvádí	Drehrichtung der Bohrungen {0}: Modell −{1}° (im Uhrzeigersinn) – die Vorgabe nennt keine Richtung
+K POTVRZENÍ (A21): zadání chce {0} {1}, v modelu ale není pole ani {0} opakovaných prvků – domodeluj je (prvek a pole kruhové {0}), nebo rozdíl potvrdí zákazník (R23)	ZU BESTÄTIGEN (A21): die Vorgabe verlangt {0} {1}, im Modell gibt es aber weder ein Muster noch {0} wiederholte Elemente – modelliere sie (Element und muster kreisförmig {0}), oder der Kunde bestätigt den Unterschied (R23)

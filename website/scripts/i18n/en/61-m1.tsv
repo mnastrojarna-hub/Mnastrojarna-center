@@ -34,3 +34,4 @@ směr natočení děr {0}: model {1}°, zadání {2}° {3}	direction of rotation
 proti směru hodinových ručiček	counter-clockwise
 po směru hodinových ručiček	clockwise
 směr natočení děr {0}: model −{1}° (po směru hodinových ručiček) – zadání směr neuvádí	direction of rotation of holes {0}: model −{1}° (clockwise) – the brief does not state a direction
+K POTVRZENÍ (A21): zadání chce {0} {1}, v modelu ale není pole ani {0} opakovaných prvků – domodeluj je (prvek a pole kruhové {0}), nebo rozdíl potvrdí zákazník (R23)	TO BE CONFIRMED (A21): the brief asks for {0} {1}, but the model has neither a pattern nor {0} repeated features – model them (a feature and pattern circular {0}), or the customer confirms the difference (R23)
