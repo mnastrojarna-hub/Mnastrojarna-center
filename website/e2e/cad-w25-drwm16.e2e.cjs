@@ -225,7 +225,7 @@ const step = async (name, p, fn) => {
     });
     await step('03-phone-sketch', p, async () => {
       await p.evaluate((t) => window.mncad.run(t), 'nový díl "Skica telefon"'); await idle(p); await p.waitForTimeout(1200);
-      await p.locator('button:visible').filter({ hasText: /^\s*Skica/ }).first().tap(); await p.waitForTimeout(600);
+      await p.locator('button:visible').filter({ hasText: /^\s*Skica/, hasNotText: 'telefon' }).first().tap(); await p.waitForTimeout(600);
       await p.locator('button:visible').filter({ hasText: 'Rovina XY (půdorys)' }).first().tap(); await p.waitForTimeout(1500);
       const r = await p.evaluate(() => {
         const bar = document.querySelector('[data-snap-bar]');

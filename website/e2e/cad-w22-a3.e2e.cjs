@@ -305,7 +305,7 @@ async function drawing(p, tag, lang) {
   await p.evaluate(() => window.mncad.activateTab('Deska A')); await p.waitForTimeout(600);
   await p.evaluate((t) => window.mncad.run(t), 'výkres'); // otevře výkres Desky A
   await p.waitForSelector('[data-sheet]', { timeout: 120000 }); await p.waitForTimeout(800);
-  const sel = p.getByLabel(fmt);
+  const sel = p.getByLabel(fmt, { exact: true });
   const before = await sel.inputValue();
   const target = before === 'A3' ? 'A2' : 'A3';
   await sel.selectOption(target);

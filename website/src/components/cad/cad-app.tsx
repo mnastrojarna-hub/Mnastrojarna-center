@@ -4792,7 +4792,7 @@ export function CadApp() {
   familySaved.current = family.onSaved;
   familyRef.current = family;
   useFamilyKeys(family.keys);
-  const outputsPanel = <OutputsPanel doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} jobs={<ExportHistory />} />;
+  const outputsPanel = <OutputsPanel key={`${tabId}|${drawingOpen}`} doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} jobs={<ExportHistory />} />;
 
   // sdílecí pruh: v 3D v ploše, nad samostatným 2D editorem (fixed, jinak by jej editor zakryl – U109)
   const sharedBanner = (pos: string) =>

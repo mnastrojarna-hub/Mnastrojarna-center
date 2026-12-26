@@ -8,7 +8,7 @@
  */
 import { useExportCount } from "./run-chip";
 import { fixAdvice } from "@/cad/w26menu/gui-advice-job"; // vlna 26 (AU26-07)
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { exportLine, exportState, fmtDate, fmtTime, modelId, sheetIssueLine, staleOutputs } from "@/cad/doc-outputs";
 import { tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice";
@@ -43,6 +43,23 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, jobs }: Props
     return () => void openers.delete(f);
   }, []);
   const [last, setLast] = useState<string | null>(null);
+  // okno leží nad modelem i výkresem: zavře se klikem vedle a Escape, aby nezakrývalo tlačítka pod sebou
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", out, true);
+    window.addEventListener("keydown", esc, true);
+    return () => {
+      window.removeEventListener("pointerdown", out, true);
+      window.removeEventListener("keydown", esc, true);
+    };
+  }, [open]);
   const exps = doc.outputs ?? [];
   const jobCount = useExportCount();
   const sheets = (doc.drawings ?? []).filter((s) => s.issued);
@@ -63,7 +80,7 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, jobs }: Props
     }
   };
   return (
-    <div className="flex shrink-0 items-center">
+    <div ref={box} className="flex shrink-0 items-center">
       {open && (
         <div data-outputs-panel className="fixed right-2 top-[calc(var(--cad-top)+4px)] z-[75] max-h-[60vh] w-[380px] max-w-[92vw] cursor-default whitespace-normal overflow-y-auto rounded-md border border-black/10 bg-white/97 p-2.5 text-[12px] text-[#26303b] shadow-xl">
           <div className="mb-1.5 flex items-center gap-2">
