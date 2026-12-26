@@ -49,6 +49,7 @@ export function useSheetInset(get: () => HTMLElement | null, off = false) {
     if (!el || off) return;
     const set = () => {
       const phone = window.innerWidth < 640 && el.offsetHeight > 0;
+      document.documentElement.toggleAttribute("data-cad-list", phone);
       if (phone) root.setProperty("--cad-list", `${el.offsetHeight}px`);
       else root.removeProperty("--cad-list");
     };
@@ -58,6 +59,7 @@ export function useSheetInset(get: () => HTMLElement | null, off = false) {
     return () => {
       ro.disconnect();
       root.removeProperty("--cad-list");
+      document.documentElement.removeAttribute("data-cad-list");
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [off]);

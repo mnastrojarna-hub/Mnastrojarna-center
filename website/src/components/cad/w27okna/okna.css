@@ -819,6 +819,14 @@ main:has([data-visbar]) [data-soft-toolbar] {
   .cad-obraz {
     bottom: var(--cad-list, 0px);
   }
+  /* nad listem je místa málo: kostka uhne modelu zmenšením */
+  html[data-cad-list] [data-viewcube] {
+    transform: scale(0.68);
+    transform-origin: 100% 0;
+  }
+  .cad-okno .cad-stav.h-\[3\.75rem\] {
+    height: 42px;
+  }
   .cad-okno .cad-okno-hlava > div.flex-1 {
     display: flex;
     align-items: center;
