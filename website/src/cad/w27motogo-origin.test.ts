@@ -141,4 +141,16 @@ describe("MG27-03 původ sestavy z vlastních souborů", () => {
     expect(docImports(m2.doc)).toEqual([]);
     expect(originOf(m2.doc, modelRev(m2.doc))).toMatchObject({ kind: "imported", imports: ["cizi.step"] });
   }, 240_000);
+
+  it("cizí STEP schovaný v dílu vloženém jako těleso = S IMPORTEM, i přes díl v dílu a v sestavě", async () => {
+    const step = await make('nový díl "Cizí"\nválec 20 30\nexport step');
+    const bytes = [...step.files.entries()].find(([n]) => n.endsWith(".step"))![1].data;
+    const m = await make('otevřít "cizi.step"\nnázev Vložka\nnový díl "Držák"\nkvádr 50 50 5\nvložit "Vložka" v 0 0 20\nnový díl "Deska"\nkvádr 90 90 5\nvložit "Držák" v 0 0 30', { "cizi.step": bytes });
+    expect(m.doc.name).toBe("Deska");
+    expect(m.doc.features.some((f) => f.type === "import")).toBe(false);
+    expect(docImports(m.doc)).toEqual(["cizi.step"]);
+    expect(originOf(m.doc, modelRev(m.doc)).kind).toBe("imported");
+    const asm = { ...clone(m.doc), kind: "assembly", features: [], components: [{ id: "a", name: "Deska", source: { kind: "part", doc: m.doc }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] } }] } as unknown as CadDoc;
+    expect(docImports(asm)).toEqual(["cizi.step"]);
+  }, 240_000);
 });

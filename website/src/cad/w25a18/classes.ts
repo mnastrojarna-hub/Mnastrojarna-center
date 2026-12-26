@@ -60,11 +60,11 @@ export const CAT_TESTS: Record<Cat, string[]> = {
 /** první slovo hlavy textového příkazu → kategorie */
 export const FIRST_WORD: Record<string, Cat> = {
   // modelování (hlavy musí mít scénář nebo MODEL_GAPS)
-  kvádr: "model", válec: "model", koule: "model", kužel: "model", trubka: "model", závit: "model",
+  kvádr: "model", válec: "model", koule: "model", kužel: "model", trubka: "model", nhranol: "model", jehlan: "model", klín: "model", prstenec: "model", závit: "model",
   vysunout: "model", vysuň: "model", rotovat: "model", rotuj: "model", díra: "model", prvek: "model",
   zaoblit: "model", zaobli: "model", úkos: "model", srazit: "model", sraz: "model", skořepina: "model",
   pole: "model", zrcadlit: "model", zrcadli: "model", otočit: "model", posunout: "model", šablonovat: "model",
-  tažení: "model", text: "model", těleso: "model", rozdělit: "model", kopie: "model", sloučit: "model", rozříznout: "model",
+  tažení: "model", text: "model", těleso: "model", umístit: "model", odečíst: "model", rozdělit: "model", kopie: "model", sloučit: "model", rozříznout: "model",
   // speciální generátory (vlastní testy a návody)
   pružina: "model-speciální", plech: "model-speciální", rozvin: "model-speciální", svar: "model-speciální", kolo: "model-speciální",
   soukolí: "model-speciální", normálie: "model-speciální", katalog: "model-speciální", rám: "model-speciální",
@@ -99,6 +99,7 @@ export const FIRST_WORD: Record<string, Cat> = {
 
 /** modelovací hlavy bez scénáře matice – vedené mezery (důvod / kde jinde testováno) */
 export const MODEL_GAPS: Record<string, string> = {
+  "těleso aktualizovat": "potřebuje druhý otevřený díl, který se mezitím změnil – ověřuje w27tvary/bodies-text.test.ts a e2e cad-w27-telesa",
   // kolo 9 (a18b): všech 12 dřívějších mezer (závit, díra závit, prvek, prvek nápověda, zaoblit eliptické, zaoblit roh,
   // úkos, srazit roh, zrcadlit plocha, text, těleso, sloučit) má scénář v scripts/cad-a18-lib-b.mjs
 };
@@ -106,6 +107,7 @@ export const MODEL_GAPS: Record<string, string> = {
 /** první úsek umístění z TIP_MANIFEST (`where`) → kategorie ovládacího prvku */
 export const GUI_AREA: Record<string, Cat> = {
   Tvorba: "model",
+  Tělesa: "model",
   Nástroje: "kontrola",
   Zobrazení: "zobrazení",
   Data: "soubor",
@@ -140,6 +142,10 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   tube: ["trubka"],
   cone: ["kuzel"],
   sphere: ["koule"],
+  "prim.prism": ["nhranol"],
+  "prim.pyramid": ["jehlan"],
+  "prim.wedge": ["klin"],
+  "prim.torus": ["prstenec"],
   hole: ["dira", "dira-zavit"],
   holeCircle: "vlna 26 (AU26-06): dialog Díry na kružnici – e2e cad-w26-menu (PC i telefon), src/cad/w26menu/panel-cmd.kernel.test.ts",
   thread: ["zavit"],
@@ -166,6 +172,20 @@ export const GUI_MODEL: Record<string, string[] | string> = {
   splitBodies: ["rozdelit"],
   copyBody: ["kopie"],
   combine: ["slouceni"],
+  "body.insert": "potřebuje druhou otevřenou kartu nebo soubor – klik na PC i telefonu ověřuje e2e cad-w27-telesa, text bodies-text.test.ts",
+  "menu:body.insert/body-file": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)",
+  "menu:body.insert/body-library": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)",
+  "menu:body.insert/*": "položka nabídky Vložit díl – klik ověřuje e2e cad-w27-telesa (pc-zdroj)",
+  "body.place": ["umistit"],
+  "body.move": ["posunout"],
+  "body.add": ["slouceni"],
+  "body.cut": ["odecist"],
+  "body.intersect": ["slouceni"],
+  "body.copy": ["kopie"],
+  "body.pattern": ["pole-celeho"],
+  "body.mirror": ["zrcadlit"],
+  "body.scale": "pole Měřítko prvku Přesunout / otočit – klik ověřuje e2e cad-w27-telesa",
+  "body.delete": ["smazat-teleso"],
   delete: ["smazat"],
   datum: ["datum"],
   datumAxis: ["osa"],

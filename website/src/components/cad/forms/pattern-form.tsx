@@ -12,7 +12,7 @@ import { AXES, AXIS_PLANES, Check, Details, ExactVec, Field, Info, Num, PickInfo
 import { AxisField, DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
 import { spacingModePatch } from "@/cad/pattern-spacing";
-import { patternBlockedSources, patternToolsText } from "@/cad/pattern-sources";
+import { WHOLE_BODY, isBodyPattern, patternBlockedSources, patternToolsText } from "@/cad/pattern-sources";
 import { circularAngleError } from "@/cad/pattern-angle";
 
 type PatternF = Extract<Feature, { type: "pattern" }>;
@@ -125,9 +125,13 @@ function SourcePick({ f, toolFeatures, set }: { f: PatternF; toolFeatures: Featu
     const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
     set({ featureIds: next, featureId: next[0] ?? "" });
   };
-  if (!toolFeatures.length) return <Info>{tr("Pole opakuje existující prvek – nejdřív vytvořte díru, vysunutí nebo jiné těleso.")}</Info>;
+  const whole = ids.includes(WHOLE_BODY);
+  const what = <Seg label={tr("Co opakovat")} value={whole ? "body" : "feature"} options={[{ v: "feature", l: tr("Vybrané prvky") }, { v: "body", l: tr("Celé těleso") }]} onChange={(v) => (v === "body" ? set({ featureIds: [WHOLE_BODY], featureId: WHOLE_BODY }) : set({ featureIds: undefined, featureId: toolFeatures[toolFeatures.length - 1]?.id ?? "" }))} />;
+  if (whole) return what;
+  if (!toolFeatures.length) return <>{what}<Info>{tr("Pole opakuje existující prvek – nejdřív vytvořte díru, vysunutí nebo jiné těleso.")}</Info></>;
   return (
     <div>
+      <div className="mb-3">{what}</div>
       <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Opakované prvky")}{" "}{ids.length > 1 && `(${ids.length})`}</p>
       <div className="max-h-36 space-y-0.5 overflow-y-auto rounded-lg border border-ink-700/12 bg-white p-1">
         {toolFeatures.map((t) => (
@@ -180,7 +184,7 @@ function PatternForm({ f, doc, set, b, sketches, toolFeatures }: FeatureFormProp
   return (
     <>
       <SourcePick f={f} toolFeatures={toolFeatures} set={set} />
-      <BlockedSources f={f} doc={doc} />
+      {!isBodyPattern(f) && <BlockedSources f={f} doc={doc} />}
       <Seg label={tr("Druh pole")} value={f.kind} options={KINDS} onChange={switchKind} />
 
       {f.kind === "linear" && (

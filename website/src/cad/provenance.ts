@@ -260,7 +260,15 @@ export function parseJournalText(text: string): { runs: ReplayRun[]; imports: st
 
 /* ───────────────────────── importy v dokumentu ───────────────────────── */
 
-const featureImports = (fs: readonly Feature[] | undefined): string[] => (fs ?? []).filter((f) => f.type === "import").map((f) => (f as Extract<Feature, { type: "import" }>).fileName || tr("importované těleso"));
+// díl vložený do dílu jako těleso (w27tvary/insert.ts, prvek ext `body.insert`) nese snímek zdroje – import se hledá i v něm, do hloubky
+const featureImports = (fs: readonly Feature[] | undefined): string[] =>
+  (fs ?? []).flatMap((f) =>
+    f.type === "import"
+      ? [f.fileName || tr("importované těleso")]
+      : f.type === "ext" && f.data && typeof f.data.doc === "object" && f.data.doc
+        ? featureImports((f.data.doc as Partial<CadDoc>).features)
+        : [],
+  );
 
 /** importy v dokumentu (prvky `import` dílu i dílů komponent sestavy) – bez ohledu na to, jak se tam dostaly */
 export function docImports(doc: CadDoc | null | undefined): string[] {

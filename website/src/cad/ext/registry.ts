@@ -45,6 +45,8 @@ export type ExtBuildCtx = {
   resolveAxis?: (def: AxisDef, sketchId?: string) => { origin: Vec3; dir: Vec3 };
   /** nahradí jiné (neaktivní) těleso dílu, nebo založí nové s tímto názvem (svarový kov) – aktivní těleso vrací `build` */
   putBody?: (name: string, shape: Shape) => void;
+  /** odstraní jiné (neaktivní) těleso dílu (Smazat těleso, TV27-05) */
+  dropBody?: (name: string) => void;
 };
 
 /** Parametr pro automatický formulář. */
@@ -85,7 +87,7 @@ export type ExtParam =
    */
   | { key: string; label: string; kind: "axis"; sketchKey?: string; hint?: string };
 
-export type ExtTab = "create" | "surface" | "sheet" | "weld" | "tools" | "asm" | "drawing";
+export type ExtTab = "create" | "surface" | "sheet" | "weld" | "tools" | "asm" | "drawing" | "body";
 
 export type ExtDef = {
   /** jedinečné id, např. "surf.extrude" */

@@ -88,7 +88,7 @@ describe("engineRun – --open + smyčka enginu (engine/run.ts)", () => {
     const rb = s.rb();
     await engineRun(s.ws, 'název Nový název\nvložit "X"\nkvádr 1 1 1', s.host, rb, { strict: false, open: [] }, hooksLog().hooks);
     expect(codes(rb)).toContain("2 error op.failed");
-    expect(rb.entries.find((e) => e.code === "op.failed")!.text).toMatch(/vložit: otevřený dokument není sestava/);
+    expect(rb.entries.find((e) => e.code === "op.failed")!.text).toMatch(/vložit: díl „X“ není mezi otevřenými záložkami ani v knihovně normálií/);
     expect(s.ws.present()).toMatchObject({ name: "Nový název", features: [{ type: "box" }] });
     expect(() => registerOp("meta", async () => undefined)).toThrow(/meta/);
     expect(() => registerOp("meta", async () => undefined, "jiný vlastník")).toThrow(/meta/);

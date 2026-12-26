@@ -94,6 +94,19 @@ describe("úložiště dat importů podle otisku", () => {
     expect(missingBlobs(lost)).toEqual(["mnblob:00000000feedbeefzz"]);
     expect(missingBlobFiles(lost)).toEqual(["a.step"]);
   });
+  it("díl vložený jako těleso (prvek s vlastním dokumentem): data importu se uloží jednou a po otevření sedí", () => {
+    const raw = bytes(30_000, 13);
+    const inner = internBlobs(part(bytesToB64(raw)));
+    const ref = (inner.features[0] as { data: string }).data;
+    const host: CadDoc = { ...part("x"), features: [{ id: "e", name: "Vložený díl", type: "ext", ext: "body.insert", data: { title: "P", doc: inner } }] };
+    expect(docDataBytes(host)).toBe(raw.length);
+    const saved = embedBlobs(host) as SavedDoc;
+    expect(Object.keys(saved.blobs ?? {})).toEqual([ref.slice(7)]);
+    const dataOf = (d: CadDoc) => (((d.features[0] as unknown as { data: { doc: CadDoc } }).data.doc.features[0] as { data: string }).data);
+    expect(dataOf(internBlobs(JSON.parse(JSON.stringify(saved))))).toBe(ref);
+    expect(b64ToBytes(dataOf(embedBlobs(host, { inline: true })))).toEqual(raw);
+  });
+
   it("chybějící data: seznam a srozumitelná chyba", () => {
     const d = part("mnblob:00000000deadbeefzz");
     expect(missingBlobs(d)).toEqual(["mnblob:00000000deadbeefzz"]);

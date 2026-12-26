@@ -33,7 +33,7 @@ describe("A07: pole importovaného prvku – co lze opakovat a proč, před spu�
   it("pravidla: import / skica / úprava tělesa / potlačený → důvod; nástrojové prvky a rozšíření → bez námitky", () => {
     const doc = { name: "Díl" } as CadDoc;
     const f = (type: string, extra: object = {}) => ({ id: type, name: `P-${type}`, type, ...extra }) as unknown as Feature;
-    expect(patternSourceWhy(f("import"), doc)).toMatch(/načtené těleso \(import\) – nemá nástrojové těleso.*Náhrada: vložte díl „Díl“ do sestavy a použijte pole komponent \(sestava pole "Díl" kruhové N\)/);
+    expect(patternSourceWhy(f("import"), doc)).toMatch(/načtené těleso \(import\) – nemá nástrojové těleso.*Náhrada: opakujte celé těleso .* nebo vložte díl „Díl“ do sestavy a použijte pole komponent \(sestava pole "Díl" kruhové N\)/);
     expect(patternSourceWhy(f("sketch"), doc)).toMatch(/skica nebo pomocný prvek bez tělesa/);
     expect(patternSourceWhy(f("fillet"), doc)).toMatch(/upravuje celé těleso/);
     expect(patternSourceWhy(f("extrude", { suppressed: true }), doc)).toMatch(/potlačený/);

@@ -76,6 +76,7 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
       f.plane.offset = h ?? res.metrics.bbox[1][f.plane.name === "XY" ? 2 : f.plane.name === "XZ" ? 1 : 0];
     }
   }
+  if (f.type === "ext" && f.ext === "body.place") await (await import("../../w27tvary/engine")).anchorPlaceRefs(f, r.doc, ctx.host.kernel);
   // vlna 25 kolo 17 (S17-09): ohyb z hrany / lem bez hran = výchozí rovné hrany obrysu horní plochy (zapsané čísly)
   if (f.type === "ext" && (f.ext === "sheet.flange" || f.ext === "sheet.hem") && !(f.data?.edges as unknown[] | undefined)?.length) {
     const { fillDefaultSheetEdges } = await import("../../w25shdx17/sheet-edges");

@@ -4,11 +4,15 @@
  *
  * Pole opakuje NÁSTROJOVÉ TĚLESO prvku (`ctx.tools` při stavbě – vysunutí, rotace, díra, primitiva, tažení, šablonování, text,
  * závit, pružina; prvek rozšíření rozhodne až stavba). Načtené těleso (import) nástroj nemá – je to celé hotové těleso; dřív se
- * to uživatel dozvěděl až chybou stavby pole. Pole celých těles v dílu není: nativní náhrada je pole komponent v sestavě
- * (`sestava pole "Díl" kruhové N`) nebo nativní prvek místo importu.
+ * to uživatel dozvěděl až chybou stavby pole. Celé těleso opakuje zdroj `$body` (`pole celé …`, TV27-05); v sestavě
+ * je pole komponent (`sestava pole "Díl" kruhové N`).
  */
 import { tr } from "./i18n";
 import type { CadDoc, Feature } from "./types";
+
+/** zdroj pole „celé těleso“ (TV27-05): opakuje se právě aktivní těleso tak, jak je před polem */
+export const WHOLE_BODY = "$body";
+export const isBodyPattern = (f: { featureId?: string; featureIds?: string[] }): boolean => (f.featureIds?.length ? f.featureIds : [f.featureId]).includes(WHOLE_BODY);
 
 /** typy prvků s nástrojovým tělesem (stavba je ukládá do `ctx.tools` – build.ts `toolOf`, feat/refs-more.ts, sweep-loft.ts) */
 export const PATTERN_TOOL_TYPES: ReadonlySet<string> = new Set(["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text", "thread", "spring", "pattern"]);
@@ -20,7 +24,7 @@ export function patternSourceWhy(f: Feature, doc: Pick<CadDoc, "name">): string 
   if (f.suppressed) return tr("„{0}“ je potlačený – nestaví se, nástroj nemá", f.name);
   if (PATTERN_TOOL_TYPES.has(f.type) || f.type === "ext") return null;
   if (f.type === "import")
-    return tr("„{0}“ je načtené těleso (import) – nemá nástrojové těleso, pole opakuje nástroje prvků, ne celá tělesa. Náhrada: vložte díl „{1}“ do sestavy a použijte pole komponent (sestava pole \"{1}\" kruhové N), nebo tvar vymodelujte nativně (vysunutí, šablonování…) a opakujte ten prvek", f.name, doc.name);
+    return tr("„{0}“ je načtené těleso (import) – nemá nástrojové těleso, pole opakuje nástroje prvků, ne celá tělesa. Náhrada: opakujte celé těleso (pole celé N rozteč P), nebo vložte díl „{1}“ do sestavy a použijte pole komponent (sestava pole \"{1}\" kruhové N), nebo tvar vymodelujte nativně (vysunutí, šablonování…) a opakujte ten prvek", f.name, doc.name);
   if (NO_BODY.has(f.type)) return tr("„{0}“ je skica nebo pomocný prvek bez tělesa – opakujte prvek, který z něj vznikl (vysunutí, rotace…)", f.name);
   return tr("„{0}“ upravuje celé těleso – nemá vlastní nástroj, pole ho opakovat neumí; opakujte prvek, který tvar přidal nebo odebral", f.name);
 }
