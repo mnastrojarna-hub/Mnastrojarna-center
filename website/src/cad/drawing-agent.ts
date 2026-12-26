@@ -5,6 +5,7 @@
  * (tolerance, přípona, text) se podle klíče přenesou.
  * Příkazy pracují s aktivním listem (`výkres list N`, záložka listu ve výkresu) – viz `activeSheet`.
  */
+import { splitSuffix } from "./dim-suffix";
 import { whyText } from "./w26vykres/tol-why";
 import { fitPlayLines, tolCounts } from "./w26vykres/tol-count";
 import { valueChanges } from "./drawing-recompute-values";
@@ -147,6 +148,7 @@ function holeTableLine(res: DrawingResult, o?: Partial<DrawingOptions>): string 
 
 // ---------------------------------------------------------------- aktivní list (textové příkazy ↔ výkresové prostředí)
 
+export { splitSuffix };
 let activeId: string | null = null;
 const activeSubs = new Set<(id: string | null) => void>();
 /**
@@ -308,18 +310,6 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
     // R23 (vlna 25): legenda a tabulka kót k potvrzení zákazníkem („45?“) – z dokumentu, ne z uložených údajů listu
     ...(dimLegendLines(doc, s.id).length ? { dimLegend: dimLegendLines(doc, s.id) } : {}),
   };
-}
-
-/**
- * Přípona kóty rozdělená na část, kterou tvoří Chytré kóty samy (stoupání závitu „×1,5“ na začátku; „)“ pomocné kóty
- * a „ (=90)“ stejných roztečí na konci), a úpravu uživatele mezi nimi (tolerance „h6“, „±0,05“, „-6g“).
- */
-export function splitSuffix(a: { prefix?: string; suffix?: string }): { head: string; user: string; tail: string } {
-  const s = a.suffix ?? "";
-  // závit: stoupání „×1,5“ a toleranční třída „-6g“ (R11, vlna 24 – Chytré kóty ji píší samy) jsou část vygenerovaná
-  const head = a.prefix === "M" ? (/^(?:×\d+(?:[.,]\d+)?)?(?:-[3-9][A-Za-z](?:[3-9][A-Za-z])?)?/.exec(s)?.[0] ?? "") : "";
-  const tail = a.prefix === "(" ? (s.endsWith(")") ? ")" : "") : a.prefix && /^\d+× $/.test(a.prefix) ? (/ \(=[^()]*\)$/.exec(s)?.[0] ?? "") : "";
-  return { head, user: s.slice(head.length, s.length - tail.length), tail };
 }
 
 /**

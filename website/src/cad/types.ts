@@ -628,6 +628,8 @@ export type ExportRecord = {
   /** otisk údajů dílu / kusovníku (název, číslo, materiál, druh položky) – jen výkres a CSV kusovníku, které je nesou */
   data?: string;
   sheets?: string[];
+  /** otisk obsahu listů v souboru (R26-03): list upravený po exportu = soubor je starší než výkres; starší záznamy ho nemají */
+  sheetSig?: string;
   rev?: string;
   /** soubor nese písmeno revize listu vydaného z jiné revize modelu (export zastaralého vydaného listu) */
   revStale?: boolean;

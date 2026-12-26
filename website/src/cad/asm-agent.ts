@@ -1332,8 +1332,10 @@ async function refreshCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "refresh" }>, env
   };
   if (!env.partOf) throw new Error(tr("sestava obnovit: díly v záložkách nejsou dostupné"));
   const comps = d.components ?? [];
-  const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part").map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);
-  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly });
+  // R26-05: „vše“ zahrnuje i podsestavy změněné ve své kartě nebo se změněným dílem uvnitř
+  const subs = new Set(cmd.comps === "all" && env.asmOf && !cmd.metaOnly ? staleCopies(d, env.partOf, env.asmOf).filter((x) => x.comp.source.kind === "asm").map((x) => x.comp.id) : []);
+  const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part" || subs.has(c.id)).map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);
+  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly, ...(env.asmOf ? { asmOf: env.asmOf } : {}) });
   for (const x of plan.skipped) log.push(tr("ℹ „{0}“ se neobnovuje: {1}", x.name, x.why));
   const changed = plan.done.filter((x) => x.fields.length || x.geometry);
   for (const x of plan.done) {
