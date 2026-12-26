@@ -103,6 +103,8 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       await act(p, 'b-copy'); const f = await L.last(p);
       ok(f.type === 'copyBody' && f.source === who && (await L.volume(p)) > v, `${kind}: Kopie bere těleso, na které se kliklo (${who})`); await L.okBtn(p);
       await L.pick(p, 'face', /rovin/i); await act(p, 'b-move'); await shot(p, `${kind}-presun`);
+      const g = await p.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect(), b = r('[data-gizmo-bar]'), c = r('[data-viewcube]'), w = r('.cad-okno'), h = [...document.querySelectorAll('[data-gizmo-bar] button')].pop().getBoundingClientRect(); const over = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom; return { kostka: over(b, c), okno: over(b, w), cele: h.right <= b.right + 1 && b.left >= 0 && b.right <= innerWidth }; });
+      ok(!g.kostka && !g.okno && g.cele, `${kind}: pruh přesunu nezakrývá kostku ani okno a „Hotovo“ je celé (${JSON.stringify(g)})`);
       ok((await L.last(p)).type === 'transform', `${kind}: Přesunout otevře posun`); await L.okBtn(p);
       ok(await L.noErrors(p), `${kind}: bez chyb`);
     });

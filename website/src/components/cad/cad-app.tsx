@@ -5350,14 +5350,14 @@ export function CadApp() {
 
             {/* Gizmo */}
             {gizmo && (
-              <div className="absolute left-1/2 top-14 z-20 flex -translate-x-1/2 items-center gap-1 rounded-md border border-[#cfd6de] bg-white/95 p-1 text-[12px] shadow-lg">
-                <span className="px-2 font-semibold">{gizmoOn?.target === "component" ? tr("Přesun komponenty") : tr("Přesun tělesa")}</span>
+              <div data-gizmo-bar className="cad-pruh absolute left-1/2 top-14 z-20 flex -translate-x-1/2 items-center gap-1 rounded-md border border-[#cfd6de] bg-white/95 p-1 text-[12px] shadow-lg">
+                <span className="px-2 font-semibold max-sm:hidden">{gizmoOn?.target === "component" ? tr("Přesun komponenty") : tr("Přesun tělesa")}</span>
                 {(["translate", "rotate"] as const).map((md) => (
                   <button key={md} type="button" onClick={() => gizmoOn && setGizmoOn({ ...gizmoOn, mode: md })} className={cn("rounded px-2 py-1", gizmoOn?.mode === md ? "bg-[#1f2933] text-white" : "hover:bg-[#eef2f6]")}>
                     {md === "translate" ? tr("Posun (1 mm)") : tr("Otočení (15°)")}
                   </button>
                 ))}
-                <button type="button" onClick={() => { setGizmoOn(null); if (gizmoOn?.target === "body") okEdit(); }} className="rounded bg-[#16a34a] px-2.5 py-1 font-semibold text-white hover:bg-[#15803d]">
+                <button type="button" onClick={() => { setGizmoOn(null); if (gizmoOn?.target === "body") okEdit(); }} className="rounded bg-[#15803d] px-2.5 py-1 font-semibold text-white hover:bg-[#166534]">
                   {tr("Hotovo")}
                 </button>
               </div>
