@@ -58,6 +58,8 @@ export type DocSummary = {
   /** objem přesně z B-rep (false = ze sítě, ℹ geom.approx) */
   exact?: boolean;
   mass_kg?: number;
+  /** počet výskytů bez známé hmotnosti: u dílu `m=?`, u sestavy je `mass_kg` jen součet známých (`m.unknown=N`) – MG27-04 */
+  mass_unknown?: number;
   density?: number;
   densityAssumed?: boolean;
   bbox?: [Vec3, Vec3];

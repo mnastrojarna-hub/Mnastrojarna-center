@@ -77,7 +77,7 @@ export default {
   mass: {
     what: "Ukáže hmotnost, objem, povrch a rozměry dílu; v sestavě součet dílů podle jejich materiálů a těžiště.",
     when: "Hmotnost do nabídky nebo kusovníku, kontrola objemu, volba materiálu, těžiště sestavy.",
-    steps: ["Klikněte na Hmotnost.", "Díl: v poli Materiál zvolte materiál (hustota), případně Označení materiálu (razítko).", "Sestava: odečtěte Hmotnost, Těžiště X ; Y ; Z a hmotnosti dílů v tabulce."],
+    steps: ["Klikněte na Hmotnost.", "Díl: v poli Materiál zvolte materiál (hustota), případně Označení materiálu (razítko). Materiál mimo nabídku: Vlastní hustota; nakupovaný díl: Hmotnost kusu.", "Sestava: odečtěte Hmotnost, Těžiště X ; Y ; Z a hmotnosti dílů v tabulce."],
     cmd: "měřit těleso",
     note: "V sestavě se skryté komponenty nepočítají; materiál dílu změníte v dílu (Upravit díl).",
   },

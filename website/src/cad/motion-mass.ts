@@ -7,6 +7,7 @@
  * I = tr(C)·E − C, C = ∫(x−t)(x−t)ᵀ dV. Hmotnost se bere z PŘESNÉHO objemu jádra × hustota (síť dodá jen rozložení – těžiště a tvar
  * tenzoru). Jednotky: mm, kg, kg·mm². Čisté funkce bez jádra.
  */
+import { densityClass, massSig, massSource } from "./mass-model";
 import type { AsmComponent, Vec3 } from "./types";
 
 /**
@@ -14,7 +15,7 @@ import type { AsmComponent, Vec3 } from "./types";
  * u importu materiál komponenty (výchozí ocel). Jediná definice – otisk vstupu dynamické studie (cad/motion-cache.ts) ji čte také,
  * takže změna materiálu dílu výsledek dynamiky zneplatní.
  */
-export const massMaterialId = (c: Pick<AsmComponent, "source" | "material">): string => (c.source.kind === "part" ? c.source.doc.material : (c.material ?? "ocel"));
+export const massMaterialId = (c: AsmComponent): string => densityClass(massSource(c)) + massSig(massSource(c));
 
 /** 3×3 po řádcích */
 export type M3 = [number, number, number, number, number, number, number, number, number];
@@ -79,7 +80,8 @@ export function boxMassProps(mass: number, bbox: [Vec3, Vec3]): MassProps {
 }
 
 /** Hmotnostní vlastnosti dílu: přesný objem jádra × hustota [g/cm³], rozložení ze sítě (jinak obálka). */
-export function partMassProps(o: { volume: number; density: number; bbox?: [Vec3, Vec3]; vertices?: ArrayLike<number>; triangles?: ArrayLike<number> }): MassProps | null {
+export function partMassProps(o: { volume: number; density: number | null; bbox?: [Vec3, Vec3]; vertices?: ArrayLike<number>; triangles?: ArrayLike<number> }): MassProps | null {
+  if (o.density === null) return null; // neznámá hustota (vlna 27) – hmotnost zadá člověk
   const mass = (Math.max(0, o.volume) / 1e6) * o.density;
   if (!(mass > 0)) return null;
   const mp = o.vertices && o.triangles ? meshMassProps(o.vertices, o.triangles) : null;

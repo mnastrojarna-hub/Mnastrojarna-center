@@ -25,7 +25,7 @@ import type { MeasureBody, MeasureCyl } from "../measure";
 import type { ComponentSource, CadDoc, Feature, Vec3 } from "../types";
 import { EXACT_MAX_FACES, validityText, type ValidityResult } from "../validity";
 import { noteValidity } from "./validity-store";
-import { MATERIALS } from "@/lib/mesh-metrics";
+import { densityInfo, effectiveDensity, massSource, pieceMass, type MassSource } from "../mass-model";
 import { densityConfirmed } from "../material-designation";
 import { asmStatus } from "./asm-status";
 import { IDENT } from "./asm-box";
@@ -340,11 +340,10 @@ function holeRowText(r: CheckHoleRow, positions: boolean): string {
 
 /* ───────────────────────── provedení ───────────────────────── */
 
-const densityOf = (mat?: string) => MATERIALS.find((x) => x.id === mat)?.density ?? 7.85;
 /** hustota je jen předpokládaná: materiál zadaný označením (razítko), třída zůstala výchozí ocel (5.2 č. 37) */
 // vlna 25 kolo 8 (a21e, cizí T05): předpoklad jen tam, kde označení třídu hustoty NEPOTVRDÍ (Hardox 400, jiná třída) –
 // „ČSN 11 523“ je ocel → hustota oceli je daná materiálem ze zadání (dřív rho.assumed=1 u každého označení na oceli)
-const assumedDensity = (d: CadDoc | null) => !!d?.materialName?.trim() && !densityConfirmed({ material: d.material ?? "ocel", materialName: d.materialName });
+const assumedDensity = (d: CadDoc | null) => !!d?.materialName?.trim() && !densityConfirmed(d);
 const bboxKv = (b: [Vec3, Vec3]) => `${vec(b[0])}..${vec(b[1])}`;
 const bboxText = (b: [Vec3, Vec3]) => {
   const s = [0, 1, 2].map((i) => loc(b[1][i] - b[0][i], 3));
@@ -355,8 +354,9 @@ const bboxText = (b: [Vec3, Vec3]) => {
 export type PartCheck = {
   part: string;
   volume_mm3: number;
-  mass_kg: number;
-  density: number;
+  /** null = neznámá (materiál s neznámou hustotou – cad/mass-model.ts) */
+  mass_kg: number | null;
+  density: number | null;
   densityAssumed: boolean;
   bbox: [Vec3, Vec3];
   solids: number;
@@ -373,9 +373,10 @@ function sayData(ctx: OpCtx, doc: string, payload: string, data: unknown, texts:
 }
 
 /** změří díl (přesně) a jeho díry */
-async function measurePart(ctx: OpCtx, o: { label: string; doc: CadDoc | null; src: { key: string; source: ComponentSource } | null; holes: boolean; valid: boolean | null }): Promise<{ body: MeasureBody; holes: CheckHole[]; missing: ReturnType<typeof holeTable>["missing"]; check: PartCheck }> {
+async function measurePart(ctx: OpCtx, o: { label: string; doc: CadDoc | null; src: { key: string; source: ComponentSource } | null; mass?: MassSource; holes: boolean; valid: boolean | null }): Promise<{ body: MeasureBody; holes: CheckHole[]; missing: ReturnType<typeof holeTable>["missing"]; check: PartCheck }> {
   const k = ctx.host.kernel;
-  const density = densityOf(o.doc?.material ?? (o.src?.source.kind !== "part" ? "ocel" : undefined));
+  const ms: MassSource = o.mass ?? o.doc ?? {};
+  const density = densityInfo(ms).value;
   const src = o.src ? ({ kind: "comp", key: o.src.key, matrix: IDENT } as const) : ({ kind: "part" } as const);
   const extra = o.src ? { sources: [o.src] } : { doc: o.doc! };
   const rb = await k.measure({ kind: "body", src, label: o.label }, { ...extra, density });
@@ -387,7 +388,7 @@ async function measurePart(ctx: OpCtx, o: { label: string; doc: CadDoc | null; s
     if (rh.kind === "holes") ({ holes, missing } = holeTable(o.doc ?? { features: [] } as unknown as CadDoc, rh.holes, o.doc ? rb.body.bbox : undefined));
   }
   const b = rb.body;
-  return { body: b, holes, missing, check: { part: o.label, volume_mm3: b.volume, mass_kg: b.mass, density, densityAssumed: assumedDensity(o.doc), bbox: b.bbox, solids: b.solids, valid: o.valid, holes: holeRows(holes) } };
+  return { body: b, holes, missing, check: { part: o.label, volume_mm3: b.volume, mass_kg: pieceMass(ms, b.volume) ?? null, density: ms.massEach ? effectiveDensity(ms, b.volume) : density, densityAssumed: assumedDensity(o.doc), bbox: b.bbox, solids: b.solids, valid: o.valid, holes: holeRows(holes) } };
 }
 
 /**
@@ -435,9 +436,9 @@ async function checkPart(ctx: OpCtx, d: CadDoc, cmd: CheckCmd, label = d.name): 
   const assumed = c.densityAssumed;
   const head = `part ${kv([
     ["V", num(c.volume_mm3 / 1000, 3, "cm3")],
-    ["m", num(c.mass_kg, 3, "kg")],
-    ["rho", num(c.density, 3)],
-    ["rho.assumed", assumed ? true : undefined],
+    ["m", c.mass_kg === null ? "?" : num(c.mass_kg, 3, "kg")],
+    ["rho", num(c.density ?? undefined, 3)],
+    ["rho.assumed", assumed && c.density !== null ? true : undefined],
     ["bbox", bboxKv(c.bbox)],
     ["solids", c.solids],
     ["valid", valid ?? undefined],
@@ -445,7 +446,7 @@ async function checkPart(ctx: OpCtx, d: CadDoc, cmd: CheckCmd, label = d.name): 
     ["bad", pv.how === "exact" && valid === false ? pv.v!.badFaces : undefined],
     ["holes", c.holes.reduce((a, r) => a + r.n, 0)],
   ])}`;
-  const text = tr("Kontrola „{0}“: objem {1} cm³ · hmotnost {2} kg (hustota {3} g/cm³{4}) · obálka {5} · těles {6} · {7}", label, loc(c.volume_mm3 / 1000), loc(c.mass_kg), loc(c.density, 3), assumed ? tr(", předpokládaná – materiál zadán jen označením") : "", bboxText(c.bbox), c.solids, validWords(pv));
+  const text = tr("Kontrola „{0}“: objem {1} cm³ · hmotnost {2} kg (hustota {3} g/cm³{4}) · obálka {5} · těles {6} · {7}", label, loc(c.volume_mm3 / 1000), c.mass_kg === null ? "?" : loc(c.mass_kg), c.density === null ? "?" : loc(c.density, 3), c.density === null ? tr(", neznámá – zadej hustota <g/cm³>, hmotnost <kg na kus>, nebo třídu materiálu") : d.massEach ? tr(", z hmotnosti kusu zadané ručně") : d.density ? tr(", vlastní") : assumed ? tr(", předpokládaná – materiál zadán jen označením") : "", bboxText(c.bbox), c.solids, validWords(pv));
   sayData(ctx, label, head, { ...c, validCheck: pv.how }, [text]);
   // přesná kontrola nešla provést (velké těleso / prázdný model) – řekne to, ne mlčky rychlou
   if (cmd.exact && pv.v && pv.v.method !== "exact") coded(ctx, "msg.note", { text: validityText(pv.v, res.metrics.valid ?? null), doc: label });
@@ -501,17 +502,19 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     // `kontrola sestava přesně`: každý různý díl přesnou kontrolou (díl s historií; importovaný soubor jen rychle)
     const pv = pdoc ? await partValidity(ctx, pdoc, fastValid, cmd.exact) : { valid: fastValid, how: "fast" as const };
     const valid = pv.valid;
-    const m = await measurePart(ctx, { label: l.comp.name, doc: pdoc, src: { key: l.key, source: l.comp.source }, holes: withHoles, valid });
-    if (!pdoc) m.check.density = densityOf(l.comp.material ?? "ocel");
+    const m = await measurePart(ctx, { label: l.comp.name, doc: pdoc, src: { key: l.key, source: l.comp.source }, mass: massSource(l.comp), holes: withHoles, valid });
     parts.set(l.key, { leaf: l, n: 1, m });
   }
   // Σ objem a hmotnost přes listy (přesné objemy dílů); obálka přesně z jádra (stav sestavy výše – engine/asm-box.ts)
   let vSum = 0;
   let mSum = 0;
+  let mUnknown = 0; // výskyty bez známé hmotnosti – součet je pak neúplný (MG27-04)
   for (const l of vis) {
     const p = parts.get(l.key)!.m;
     vSum += p.body.volume;
-    mSum += (p.body.volume / 1e6) * (p.check.density ?? 7.85);
+    const kg = pieceMass(massSource(l.comp), p.body.volume);
+    if (kg === undefined) mUnknown++;
+    else mSum += kg;
   }
   const box = st?.bbox ?? null;
   // kolize po třídách (šroub × závit geometricky); objem sjednocení = Σ − průniky dvojic
@@ -532,6 +535,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     ["V.sum", num(vSum / 1000, 3, "cm3")],
     ["V.union", num(vUnion / 1000, 3, "cm3")],
     ["m", num(mSum, 3, "kg")],
+    ["m.unknown", mUnknown || undefined],
     ["bbox", box ? bboxKv(box) : undefined],
     ["mates", mates ? `${mates.ok}/${mates.total}` : undefined],
     ["springs.lost", springs?.lost], // ztracená dosedací plocha pružiny (vlna 22, bod 20)
@@ -555,8 +559,8 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     c.undetermined,
     validN,
     parts.size,
-  ) + (springs ? tr(" · pružiny se ztracenou dosedací plochou: {0}", springs.lost) : "");
-  const data = { assembly: d.name, components: (d.components ?? []).length, parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
+  ) + (springs ? tr(" · pružiny se ztracenou dosedací plochou: {0}", springs.lost) : "") + (mUnknown ? tr(" · hmotnost je NEÚPLNÁ: {0} výskytů bez známé hmotnosti", mUnknown) : "");
+  const data = { assembly: d.name, components: (d.components ?? []).length, parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, ...(mUnknown ? { mass_unknown: mUnknown } : {}), bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
   sayData(ctx, d.name, head, data, [text]);
   for (const x of weldBad) coded(ctx, "asm.weld-invalid", { args: [x.label, x.problems.join("; ")], doc: d.name });
   reportMateConflicts(ctx, d, st?.mateConflicts ?? []); // vazba v konfliktu s důvodem – ⚠ mate.in-conflict (VER6-SLOT-NACTENI)
@@ -569,16 +573,16 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
       `part ${quote(ch.part)} ${kv([
         ["n", p.n],
         ["V", num(ch.volume_mm3 / 1000, 3, "cm3")],
-        ["m", num(ch.mass_kg, 3, "kg")],
-        ["rho", num(ch.density, 3)],
-        ["rho.assumed", ch.densityAssumed ? true : undefined],
+        ["m", ch.mass_kg === null ? "?" : num(ch.mass_kg, 3, "kg")],
+        ["rho", num(ch.density ?? undefined, 3)],
+        ["rho.assumed", ch.densityAssumed && ch.density !== null ? true : undefined],
         ["bbox", bboxKv(ch.bbox)],
         ["solids", ch.solids],
         ["valid", ch.valid ?? undefined],
         ["holes", withHoles ? ch.holes.reduce((a, r) => a + r.n, 0) : undefined],
       ])}`,
     );
-    texts.push(`  ${tr("{0}× „{1}“ – objem {2} cm³ · hmotnost {3} kg · obálka {4} · těles {5}{6}", p.n, ch.part, loc(ch.volume_mm3 / 1000), loc(ch.mass_kg), bboxText(ch.bbox), ch.solids, ch.valid === false ? ` · ${tr("NEPLATNÉ (BRepCheck)")}` : "")}`);
+    texts.push(`  ${tr("{0}× „{1}“ – objem {2} cm³ · hmotnost {3} kg · obálka {4} · těles {5}{6}", p.n, ch.part, loc(ch.volume_mm3 / 1000), ch.mass_kg === null ? "?" : loc(ch.mass_kg), bboxText(ch.bbox), ch.solids, ch.valid === false ? ` · ${tr("NEPLATNÉ (BRepCheck)")}` : "")}`);
     if (withHoles)
       for (const r of ch.holes) {
         rows.push(holeRowKv(r, cmd.positions));

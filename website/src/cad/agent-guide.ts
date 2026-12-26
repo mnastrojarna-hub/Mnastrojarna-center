@@ -974,7 +974,7 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    obálka je **přesná** obálka těles všech viditelných listových dílů v jejich umístění (jádro, ne síť, bez skic a pomocné
    geometrie; i natočené díly, např. otočení 0 0 20).
 6. \`sestava komponenta "Čep" v x y z | posun dx dy dz | otočení rx ry rz | pootočit X 90 | ukotvit | uvolnit | skrýt | zobrazit |
-   barva #hex | název "…" | číslo "…" | skupina "…" | materiál ocel\` (třída hustoty, jiný text = označení do kusovníku;
+   barva #hex | název "…" | číslo "…" | skupina "…" | materiál ocel | hustota 0,6 | hmotnost 3,25\` (třída hustoty, jiný text = označení do kusovníku;
    třída po označení jako u dílu: označení zůstává, odporuje-li mu, \`→ … v razítku zůstává – patří jiné třídě\` + ⚠, ne ✓);
    po přesunu se vazby přepočítají (přesunutá komponenta drží). \`sestava odebrat "X"\` (i s jejími vazbami),
    \`sestava duplikovat "X" [posun 50 0 0]\`, \`sestava izolovat "X"\`, \`sestava zobrazit vše\`.
@@ -1045,7 +1045,9 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    [katalog "…"] [výrobce "…"] [rozměr "…"] [třída "…"]\`. Vyráběný díl bez čísla výkresu nebo bez označení materiálu (v kusovníku
    \`— (třída Ocel)\`) = ⚠ \`bom.make-incomplete\`; výkresy (\`--formats pdf\`, \`výkres export pdf dokument\`) se přibalují jen u vyráběných dílů.
    **Kopie dílu:** \`vložit\` uloží kopii dílu; číslo, materiál, geometrie nebo výkres změněné v záložce dílu PO vložení se do sestavy
-   samy nepromítnou – kusovník, list sestavy a \`stav\` to hlásí ⚠ \`asm.stale-copy\` s příkazem \`sestava obnovit "Deska A"\` (\`vše\`,
+   samy nepromítnou (**ani podsestava** vložená z otevřeného souboru: změň ji, pak v hlavní sestavě \`sestava obnovit vše\`; novou verzi souboru
+   nejdřív \`otevřít "podsestava.mncad"\`; vnořené díly se převezmou v libovolné hloubce; \`sestava obnovit samo ano\` = sestava přebírá změny sama při
+   přechodu na ni, výchozí je jen upozornit) – kusovník, list sestavy a \`stav\` to hlásí ⚠ \`asm.stale-copy\` s příkazem \`sestava obnovit "Deska A"\` (\`vše\`,
    \`údaje\` = jen číslo, materiál a druh). Obnova zachová polohu, vazby (čísla ploch se převedou podle geometrie) a přezdívku; číslo
    zadané na komponentě zůstane. GUI: panel komponenty → „Obnovit z dílu“, Kusovník → „Obnovit z dílů“ (týž příkaz).
    Zastaralou kopii (i po \`upravit\` prvku dílu) hlásí ⚠ \`asm.stale-copy\` také \`kolize\`, \`sestava vazby\` a \`export step\` sestavy
@@ -2703,8 +2705,9 @@ pixely v 3D okně:
   Jakýkoli jiný text se uloží jako **označení materiálu do razítka**. Pozná-li se z označení třída (\`materiál ČSN 11 423\`,
   \`materiál 1.0503\`, \`S235JR\`, \`C45\` → ocel; \`EN AW-6082\` → hliník; \`1.4301\` → nerez; \`CuZn39Pb3\` → mosaz),
   nastaví se i hustota podle ní: \`✓ materiál „ČSN 11 423“ = označení do razítka, třída „Ocel“ (7.85 g/cm³)\` (ℹ
-  \`material.class\`). Nepozná-li se (\`materiál XY-123\`), hustota zůstává podle dosavadní třídy a protokol to napíše
-  (\`→ materiál „XY-123“ uložen jako označení do razítka …\` + ⚠ \`material.density-assumed\` – nikdy ✓). Totéž pravidlo a tytéž
+  \`material.class\`). Nepozná-li se (\`materiál XY-123\`), je **hustota neznámá a hmotnost se neuvádí** (\`m=?\`, razítko pomlčka;
+  \`→ materiál „XY-123“ uložen jako označení do razítka …\` + ⚠ \`material.density-assumed\` – nikdy ✓); zvolil-li jsi předtím jinou třídu než
+  výchozí ocel, počítá se podle ní jako předpoklad (tentýž ⚠). Totéž pravidlo a tytéž
   kódy platí pro \`sestava komponenta "X" materiál "…"\` (\`→ komponenta „X“: materiál „XY-123“ uložen jako označení …\` + ⚠; ✓ jen
   pro ostatní změny téhož příkazu), pro \`výkres razítko materiál="…"\` (ČSN 11 523 na hliníkovém dílu → třída ocel + ℹ) i pro pole
   „Označení materiálu (razítko)“ a pole Materiál v razítku výkresu (ℹ / ⚠ pod polem). Třída zadaná PO označení
@@ -2712,6 +2715,13 @@ pixely v 3D okně:
   (nikdy ✓). Rychlořezná ocel (\`materiál HSS-E-PM\`, \`HSS\`, \`HS6-5-2\`) má vlastní třídu \`hss\` (8,1 g/cm³). Materiál
   \`?\` (\`materiál ?\`, \`výkres razítko materiál="?"\`) je otevřená otázka (R23), ne označení: žádné ⚠ o hustotě, hmotnost
   se neuvádí a bod zůstává K POTVRZENÍ. V JSON jsou to pole \`material\` (id třídy) a \`materialName\`.
+- **Hmotnost (vlna 27):** třídy znají i \`sklo\`, \`smrk\`, \`dub\`, \`osb\`, \`preklizka\`, \`drevotriska\`, \`mdf\`, \`beton\`, \`sadrokarton\`, \`pryz\`, \`eps\`,
+  \`vata\`, plasty \`pa6 pe-hd pp pvc pmma pc ptfe abs pet\` a kovy \`litina bronz olovo zinek\` (poznají se i z označení „Sklo ESG 6“, „OSB 3“, „C24“).
+  Jiný materiál: \`hustota 0,6\` [g/cm³] nebo \`hustota 600 kg/m3\`; nakupovaný díl nakreslený jen obrysem: \`hmotnost 3,25\` [kg na kus]
+  nebo \`hmotnost 850 g\` (má přednost před hustotou); \`hustota auto\` / \`hmotnost auto\` hodnotu zruší. V sestavě
+  \`sestava komponenta "X" hustota 0,6\` / \`hmotnost 3,25\` (i u vloženého STEP). Pořadí: hmotnost kusu > vlastní hustota > třída; zadaná třída vlastní hustotu ruší.
+  Je-li v sestavě díl s neznámou hmotností, součet je **neúplný**: \`m=12.3kg m.unknown=2\`, kusovník i \`stav\` díly jmenují a razítko hmotnost neuvede.
+  JSON: \`mass_unknown\`, u dílu \`mass_kg: null\`. Nikdy z takového součtu nedělej celkovou hmotnost.
 - Nový list vyplní razítko **výchozími hodnotami z Nastavení firmy**: nepředepsané tolerance (ISO 2768-mK), hrany
   (ISO 13715 -0,3) a obecnou drsnost (Ra 3,2) – R9a je vyžaduje, takže export neodmítne. Hodnota z Nastavení je ale jen
   „výchozí – k potvrzení“: výstup listu ji vypíše ℹ \`drawing.title-defaults\` a \`výkres stav\` / \`předat\` ji tak označí, dokud ji
@@ -4039,6 +4049,11 @@ počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tř�
 - **NATIVNÍ – ověřeno přehráním** – deník nemá import, přehrání proběhlo bez ✗ a dalo tentýž model / tytéž kóty;
 - **S IMPORTEM: <soubory>** – v deníku je \`otevřít "….step"\`, \`skica import\`, \`podklad převést\` nebo dokument
   obsahuje importované těleso – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
+  platí to i pro soubor vložený až v podsestavě a pro deník vložené podsestavy;
+- **vlastní soubor \`.mncad\`** (\`otevřít "podsestava.mncad"\` + \`vložit\`) není import, ale ani sám o sobě důkaz: přehraje se
+  i deník každé vložené podsestavy a porovná se každý díl i jeho poloha. Sedí-li vše, má celá sestava NATIVNÍ. Podsestava bez zakázky,
+  ručně upravená nebo se zkráceným deníkem = NEOVĚŘENO s jejím názvem. Proto každou podsestavu dělej v zakázce (\`zakázka začít\`)
+  a u velké sestavy zadej před exportem \`zakázka ověřit\` (nad 400 řádků deníků se samo nepřehrává);
 - **NEOVĚŘENO** – bez zakázky, deník neúplný, přehrání hlásí ✗, model se od přehrání liší (úprava starší historie myší,
   ruční zásah do souboru), nebo deník ještě nebyl přehrán. Prvek přidaný nebo upravený myší na konci historie v běžící
   zakázce se do deníku zapíše jako řádek skriptu (\`gui\`) a přehrání ho ověří; úprava starší části historie myší deník přeruší.

@@ -1727,7 +1727,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (f.material !== undefined) {
         // pole materiálu razítka = totéž pravidlo jako pole razítka v GUI a příkaz `materiál …` (material-designation.ts,
         // vlna 22 kolo 7, bod 22g): ČSN 11 523 → třída ocel; dřív jen text razítka a hustota zůstala podle dosavadní třídy bez ⚠
-        const nd = withDesignation({ material: doc.material, ...(doc.materialName !== undefined ? { materialName: doc.materialName } : {}) }, f.material);
+        const nd = withDesignation({ material: doc.material, ...(doc.materialName !== undefined ? { materialName: doc.materialName } : {}), ...(doc.density ? { density: doc.density } : {}) }, f.material);
+        if (!nd.density) delete doc.density;
         doc.material = nd.material;
         if (nd.materialName) doc.materialName = nd.materialName;
         else delete doc.materialName;

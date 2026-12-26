@@ -111,7 +111,9 @@ import {
   type PartFace,
 } from "./mates";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type LostRef, type Mate, type MateRef, type Vec3 } from "./types";
-import { designationNote, materialConflictLines, withDesignation } from "./material-designation";
+import { designationNote, materialConflictLines, noteText, withClass, withDesignation } from "./material-designation";
+import { massSaid } from "./agent-mass";
+import { massSource, withMass } from "./mass-model";
 import { materialClass } from "./agent-strict";
 import type { ClashDetail, ClashPair } from "./clash-class";
 import type { ClrReq, ClrRes } from "./clearance-types";
@@ -915,7 +917,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       let c: AsmComponent = { ...doc.components!.find((x) => x.id === c0.id)!, placement: { position: [...c0.placement.position] as Vec3, rotation: [...c0.placement.rotation] as Vec3 } };
       const what: string[] = [];
       /** ℹ material.class / ⚠ material.density-assumed k označení materiálu komponenty (jako příkaz dílu `materiál …`) */
-      const matCodes: { code: string; args?: unknown[] }[] = [];
+      const matCodes: { code: string; args?: unknown[]; text?: string }[] = [];
       /** řádek „→ … uložen jako označení“ místo ✓, je-li hustota komponenty jen předpoklad */
       let assumed: string | undefined;
       /** označení komponenty, kterému zadaná třída hustoty odporuje (zůstává v razítku – ⚠) */
@@ -963,6 +965,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         if (c.source.kind === "file") {
           if (!id) throw new Error(tr("materiál importované komponenty: jen třída hustoty – {0}", MATERIALS.map((m) => m.id).join(", ")));
           c.material = id;
+          delete c.density;
         } else {
           // jedno pravidlo s příkazem dílu `materiál …` a polem označení v GUI (material-designation.ts, vlna 22 kolo 6):
           // známá třída = hustota; označení s rozpoznanou třídou (ČSN 11 423 → ocel) nastaví i třídu – ℹ material.class;
@@ -970,12 +973,12 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
           // třída hustoty (`materiál "nerez"`) = jako příkaz dílu `materiál nerez` a nabídka Materiál v GUI: třída se změní, označení
           // v razítku ZŮSTÁVÁ; odporuje-li mu (ČSN 11 423 = ocel, třída nerez) → „→“ + ⚠, ne ✓ (vlna 22 kolo 7 – dřív komponenta
           // označení tiše smazala, díl ho nechal: dva výsledky téhož textu)
-          const sd = id ? { ...c.source.doc, material: id } : withDesignation({ ...c.source.doc }, p.material);
+          const sd = id ? withClass(c.source.doc, id) : withDesignation({ ...c.source.doc }, p.material);
           c = { ...c, source: { kind: "part", doc: sd } };
           const n = sd.materialName?.trim();
           const of = n ? materialClass(n) : null;
           const note = designationNote(sd.materialName, sd.material);
-          if (!id && note) matCodes.push({ code: note.code, args: note.args });
+          if (!id && note && !(sd.density && note.code === "material.density-assumed")) matCodes.push({ code: note.code, args: note.args, ...(note.unknown ? { text: noteText(note) } : {}) });
           else if (id && note && of && of !== id) {
             classConflict = n;
             matCodes.push({ code: note.code, args: note.args });
@@ -986,8 +989,15 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         else if (matCodes.some((x) => x.code === "material.density-assumed") && c.source.kind === "part") {
           // hustota je PŘEDPOKLAD → žádné ✓ pro materiál (jako příkaz dílu `materiál …` v engine/ops/meta.ts): vlastní řádek „→“
           // (ℹ msg.note) vedle ⚠ material.density-assumed; ostatní změny téhož příkazu (poloha, barva …) dál ✓ (vlna 22 kolo 6)
-          assumed = tr("→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – třída se z něj nepoznala, hustota zůstává podle třídy „{2}“ ({3} g/cm³); pro jinou hustotu zadejte: materiál {4}", c0.name, c.source.doc.materialName ?? p.material, cls?.label ?? "?", cls?.density ?? "?", MATERIALS.map((x) => x.id).join("|"));
+          assumed = matCodes.some((x) => x.text) ? tr("→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – hustotu z něj program nezná", c0.name, c.source.doc.materialName ?? p.material) : tr("→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – třída se z něj nepoznala, hustota zůstává podle třídy „{2}“ ({3} g/cm³); pro jinou hustotu zadejte: materiál {4}", c0.name, c.source.doc.materialName ?? p.material, cls?.label ?? "?", cls?.density ?? "?", MATERIALS.map((x) => x.id).join("|"));
         } else what.push(tr("materiál {0}", c.source.kind === "part" && c.source.doc.materialName ? tr("„{0}“ (hustota podle: {1})", c.source.doc.materialName, cls?.label ?? "?") : (cls?.label ?? id ?? p.material)));
+      }
+      if (p.density !== undefined || p.massEach !== undefined) {
+        // MG27-04: vlastní hustota / hmotnost kusu – u dílu v jeho dokumentu, u importovaného souboru na komponentě
+        if (c.source.kind === "asm") throw new Error(tr("hmotnost podsestavy je součet jejích dílů – zadejte ji dílům (sestava upravit \"{0}\")", c.name));
+        const mp = { density: p.density, massEach: p.massEach };
+        c = c.source.kind === "part" ? { ...c, source: { kind: "part", doc: withMass(c.source.doc, mp) } } : withMass(c, mp);
+        for (const f of ["density", "massEach"] as const) if (p[f] !== undefined) what.push(massSaid(f, p[f]!, (n) => fmt(n, 6)));
       }
       if (p.supply) {
         // druh položky kusovníku na komponentě (přepis druhu dílu); kind null = zpět na výchozí druh (bom-model.ts)
@@ -1322,9 +1332,9 @@ export async function bomData(d: CadDoc, env: AsmEnv, structured: boolean): Prom
  * Záznamy ⚠ ke kusovníku (text, CLI, `window.mncad.bom`): zastaralé kopie dílů (díl v záložce se od vložení změnil –
  * `asm.stale-copy` s příkazem `sestava obnovit`) a vyráběné díly bez čísla / bez označení materiálu (`bom.make-incomplete`).
  */
-export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf">): { code: string; text: string }[] {
+export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf" | "asmOf">): { code: string; text: string }[] {
   const out: { code: string; text: string }[] = [];
-  for (const s of staleCopies(d, env.partOf)) out.push({ code: "asm.stale-copy", text: staleCopyText(s) });
+  for (const s of staleCopies(d, env.partOf, env.asmOf)) out.push({ code: "asm.stale-copy", text: staleCopyText(s) });
   for (const w of bomWarnings(rows, staleHints(d, env.partOf))) out.push({ code: "bom.make-incomplete", text: w });
   // díl s označením materiálu jiné třídy, než podle které se počítá hmotnost v kusovníku (22g, kolo 7b)
   for (const x of materialConflictLines(d)) out.push({ code: "material.class-conflict", text: x.text });
@@ -1343,6 +1353,17 @@ async function refreshCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "refresh" }>, env
     const lineCodes = { ...(log.includes(conflictLine) ? { [conflictLine]: "mate.conflict" } : {}), ...extra.lineCodes };
     return { doc, log, changed, ...extra, ...(Object.keys(lineCodes).length ? { lineCodes } : {}) };
   };
+  if (cmd.auto !== undefined) {
+    // vlna 27 (MG27-05): volba patří sestavě (uloží se s ní); výchozí stav = jen upozornit
+    log.push(cmd.auto ? tr("✓ sestava „{0}“ převezme změny otevřených dílů a podsestav sama – jen u kopií, které nejsou upravené v sestavě", d.name) : tr("✓ sestava „{0}“ na změny dílů a podsestav jen upozorní (sestava obnovit vše je převezme)", d.name));
+    const { autoRefresh: _a, ...rest } = d;
+    void _a;
+    d = cmd.auto ? { ...rest, autoRefresh: true } : rest;
+    if (!cmd.auto) return done(d, true);
+    const own = env.partOf ? staleCopies(d, env.partOf, env.asmOf).filter((x) => !x.local.length && !x.legacy).map((x) => `#${x.index + 1}`) : [];
+    if (!own.length) return done(d, true);
+    cmd = { ...cmd, comps: own };
+  }
   if (!env.partOf) throw new Error(tr("sestava obnovit: díly v záložkách nejsou dostupné"));
   const comps = d.components ?? [];
   // R26-05: „vše“ zahrnuje i podsestavy změněné ve své kartě nebo se změněným dílem uvnitř

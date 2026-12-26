@@ -18,7 +18,7 @@ import type { MeasureCyl, MeasureEnt, MeasureReport } from "../measure";
 import { featureCounts } from "../feature-levels";
 import { drawingSets, sheetPos } from "../drawing-sets";
 import type { BuildResult, CadDoc, Vec3 } from "../types";
-import { MATERIALS } from "@/lib/mesh-metrics";
+import { densityInfo, effectiveDensity, pieceMass } from "../mass-model";
 import { docKv, fmtNum, quote } from "./protocol";
 import type { DocSummary } from "./protocol-types";
 
@@ -27,7 +27,7 @@ type Val = string | number | boolean | null | undefined;
 export type KvPairs = (readonly [string, Val] | null | undefined | false)[];
 
 /** hodnota bez mezer a uvozovek zůstane, jinak se dá do uvozovek (názvy, pravidla výběru) */
-const TOKEN = /^[A-Za-z0-9._:/+,-]+$/;
+const TOKEN = /^(?:[A-Za-z0-9._:/+,-]+|\?)$/; // „?“ = neznámá hodnota (m=?)
 const val = (v: Exclude<Val, null | undefined>): string => (typeof v === "boolean" ? (v ? "1" : "0") : typeof v === "number" ? fmtNum(v, 3) : TOKEN.test(v) ? v : quote(v));
 
 /** `k=v k=v …` (bez vynechaných položek) */
@@ -115,7 +115,7 @@ export function measureKv(rep: MeasureReport, comp?: string): string {
       return kv([
         ["comp", comp],
         ["V", num(b.volume / 1000, 3, "cm3")],
-        ["m", num(b.mass, 4, "kg")],
+        ["m", b.solids && b.mass === undefined ? "?" : num(b.mass, 4, "kg")],
         ["area", num(b.area, 3, "mm2")],
         ["bbox", size(b.bbox)],
         ["min", vec(b.bbox[0])],
@@ -161,6 +161,15 @@ export function springsCount(doc: CadDoc): DocSummary["springs"] {
   return lost ? { total: (doc.components ?? []).filter((c) => !!c.spring).length, lost } : undefined;
 }
 
+/** hmotnost a hustota dílu do souhrnu; neznámá hmotnost = `m=?` (mass_unknown), nikdy ocel mlčky (MG27-04) */
+export function massOf(s: DocSummary, doc: CadDoc, volume: number): void {
+  const m = pieceMass(doc, volume);
+  if (m === undefined) s.mass_unknown = 1;
+  else s.mass_kg = m;
+  const rho = doc.massEach ? effectiveDensity(doc, volume) : densityInfo(doc).value;
+  if (rho !== null) s.density = rho;
+}
+
 /**
  * Souhrn dokumentu (`DocSummary`, řádek D) z výsledku stavby a stavu sestavy – společné pro `= status` a řádky D v CLI.
  * Díl: prvky ✓/⚠/✗, objem, obálka, hmotnost podle hustoty třídy materiálu. Sestava: komponenty, různé díly, vazby,
@@ -174,6 +183,7 @@ export function docSummaryOf(doc: CadDoc, res: BuildResult | null, asm?: AsmStat
     s.parts = new Set((doc.components ?? []).map((c) => sourceKey(c.source))).size;
     if (asm?.volume != null) s.volume_mm3 = asm.volume;
     if (asm?.massKg != null) s.mass_kg = asm.massKg;
+    if (asm?.massUnknown) s.mass_unknown = asm.massUnknown;
     if (asm?.bbox) s.bbox = asm.bbox;
     const m = matesCount(doc, asm?.mates);
     if (m) s.mates = m;
@@ -193,11 +203,7 @@ export function docSummaryOf(doc: CadDoc, res: BuildResult | null, asm?: AsmStat
     if (res.metrics.free) s.free = res.metrics.free;
     s.valid = res.metrics.valid ?? null;
     if (typeof s.valid === "boolean") s.validCheck = res.metrics.validCheck ?? "fast";
-    const mt = MATERIALS.find((m) => m.id === doc.material);
-    if (mt) {
-      s.density = mt.density;
-      if (!noSolid) s.mass_kg = (res.metrics.volume / 1e6) * mt.density;
-    }
+    if (!noSolid) massOf(s, doc, res.metrics.volume);
   }
   return s;
 }

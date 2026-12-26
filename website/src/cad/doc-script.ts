@@ -120,6 +120,8 @@ const WORDS = {
   newPart: ["nový díl", "new part", "neu teil"],
   newAsm: ["nová sestava", "new assembly", "neu baugruppe"],
   material: ["materiál", "material", "werkstoff"],
+  density: ["hustota", "density", "dichte"],
+  pieceMass: ["hmotnost", "weight", "gewicht"],
   color: ["barva", "color", "farbe"],
   name: ["název", "name", "name"],
   sketch: ["skica", "sketch", "skizze"],
@@ -1841,6 +1843,9 @@ function emitDocMeta(c: Ctx, doc: CadDoc) {
     else c.note(tr("označení materiálu „{0}“ nejde zapsat příkazem materiál (čte se jako třída materiálu)", doc.materialName));
   }
   if (classAfter) c.line(`${c.w("material")} ${doc.material || "ocel"}`);
+  // vlastní hustota a hmotnost kusu (MG27-04) až za materiálem – zadání třídy vlastní hustotu ruší
+  if (doc.kind !== "assembly" && doc.density) c.line(`${c.w("density")} ${doc.density}`);
+  if (doc.kind !== "assembly" && doc.massEach) c.line(`${c.w("pieceMass")} ${doc.massEach}`);
   if (doc.color && /^#[0-9a-f]{6}$/i.test(doc.color)) c.line(`${c.w("color")} ${doc.color}`);
   // druh položky kusovníku dílu (vlna 22, bod 19): `druh nakupovaný katalog "…" výrobce "…"`
   if (doc.supply && doc.kind !== "assembly") {
@@ -2208,6 +2213,8 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     }
     if (cp.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cp.color)) patch.push(`${c.w("color")} ${cp.color.toLowerCase()}`);
     if (cp.hidden) patch.push(c.w("hide"));
+    if (cp.source.kind === "file" && cp.density) patch.push(`${c.w("density")} ${cp.density}`);
+    if (cp.source.kind === "file" && cp.massEach) patch.push(`${c.w("pieceMass")} ${cp.massEach}`);
     if (cp.section) patch.push(`${c.w("compCut")} ${c.w(cp.section === "cut" ? "cutYes" : "cutNo")}`);
     if (al.patch) patch.push(al.patch);
     if (patch.length) c.line(`${c.w("asm")} ${c.w("comp")} #${k} ${patch.join(" ")}`);

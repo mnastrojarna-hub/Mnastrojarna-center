@@ -59,7 +59,7 @@ export function parseStrictLine(line: string): { on: boolean; except?: string[] 
  * `material.density-assumed`). EN AW-* / Al… → hliník; 1.4xxx, X…CrNi… → nerez; 1.0xxx–1.3xxx, 1.5xxx–1.8xxx, ČSN 1x xxx,
  * S235…, C45…, 42CrMo4… → ocel; CuZn…, 2.0[2-5]xx → mosaz; Cu-ETP, 2.00xx → měď; 3.7xxx, Ti… → titan.
  */
-export function materialClass(designation: string): "ocel" | "nerez" | "hlinik" | "mosaz" | "med" | "titan" | "hss" | null {
+export function materialClass(designation: string): string | null {
   const raw = designation.trim();
   const s = fold(raw).replace(/^(csn|čsn|din|en|iso)\s+(?=\d)/, "").replace(/\s+/g, " ");
   const c = s.replace(/[\s-]/g, "");
@@ -76,7 +76,42 @@ export function materialClass(designation: string): "ocel" | "nerez" | "hlinik" 
   // kolo 18 (pravda): plech DC01…DC06 / DD11 / DX51D, třída pevnosti šroubu 4.6…12.9, pružinový drát VDSiCr / FDSiCr / TDCrV, A2-70 / A4-80
   if (/^d[cdx]\d{2}[a-z]?(\+\w+)?$/.test(c) || /^(4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9)$/.test(c) || /^(vd|fd|td)(si)?(cr|crv|simn|sicrv|sicr)\w*$/.test(c) || /^en10270/.test(c)) return "ocel";
   if (/^a[245](50|70|80)$/.test(c)) return "nerez";
+  if (c === "c24") return "smrk"; // pevnostní třída řeziva EN 338 (ocel C24 není)
   if (/^(s|e|p)\d{3}[a-z0-9+]*$/.test(c) || /^c\d{2}[a-z]?\w*$/.test(c) || /^\d{2}(cr|mn|ni|mo|si|v|crmo|nicr|mncr)\w*$/.test(c) || /^x\d+cr\w*$/.test(c) || /^(11ssmn|9smn)/.test(c)) return "ocel";
+  return otherClass(s, c);
+}
+
+/**
+ * Vlna 27 (MG27-04): litina, bronz, plasty, sklo, dřevo, desky, beton, pryž a izolace podle běžného označení (cs / en / de).
+ * Plněný nebo pěnový materiál (PA6 GF30, pěnová pryž), dvojsklo a kompozit mají jinou hustotu → null (hustotu zadá člověk).
+ */
+function otherClass(s: string, c: string): string | null {
+  if (/(gf|cf|gk|mos)\d{1,2}\b|pen(a|ov)|foam|schaum|mikropor|dvojskl|trojskl|igu|izolacni sklo|insulat\w* glass|isolierglas|laminat|sendvic|sandwich|kompozit|composite/.test(s) && !/polystyren|\beps\b|styropor/.test(s)) return null;
+  const has = (re: RegExp) => re.test(s);
+  if (/^en-?gj[slmv]/.test(s) || /^gj[slmv]\d/.test(c) || has(/^(seda |tvarna )?litina\b|^(grey |gray |ductile )?cast iron\b|^gusseisen\b|^gg-?\d{2}\b|^ggg-?\d{2}\b/)) return "litina";
+  if (/^cusn\d/.test(c) || has(/^(cinov\w* )?bronz\w*\b|^bronze\b/)) return "bronz";
+  if (/^(pa66?|polyamid\w*|nylon)$/.test(c) || has(/^(pa ?6|polyamid|nylon)\b/)) return "pa6";
+  if (has(/^(pe-?hd|hdpe|pe ?(300|500|1000)|polyet\w*|polyat\w*)\b/)) return "pe-hd";
+  if (has(/^(pp(-[hc])?|polypropyl\w*)\b/)) return "pp";
+  if (has(/^(pvc(-u)?|upvc)\b/)) return "pvc";
+  if (has(/^(pmma|plexi\w*|acryl\w*|akryl\w*)\b/)) return "pmma";
+  if (has(/^(pc|polykarbon\w*|polycarbon\w*|lexan|makrolon)\b/)) return "pc";
+  if (has(/^(ptfe|teflon)\b/)) return "ptfe";
+  if (has(/^abs\b/)) return "abs";
+  if (has(/^(pet|pet-p|pet-g|petg)\b/)) return "pet";
+  if (has(/^osb\b|^osb\d/)) return "osb";
+  if (has(/preklizk|plywood|sperrholz|multiplex/)) return has(/smrk|jehlic|borov|spruce|conifer|softwood|pine|fichte|kiefer|nadel/) ? "preklizka-smrk" : "preklizka";
+  if (has(/^(mdf)\b/)) return "mdf";
+  if (has(/^(drevotrisk|dtd\b|dtdl\b|chipboard|particle ?board|spanplatte|laminodeska)/)) return "drevotriska";
+  if (has(/^(sadrokarton|gypsum board|plasterboard|drywall|gipskarton)/)) return "sadrokarton";
+  if (has(/\b(float|tabulove|kalene|tvrzene|cire)? ?sklo\b|^esg\b|^vsg\b|^(float |tempered |toughened |flat )?glass\b|\w*glas\b/) && !has(/skeln|vlakn|glasfaser|fibre|fiber|plexi/)) return "sklo";
+  if (has(/\b(smrk\w*|jehlicnat\w*|spruce|softwood|fichte\w*|kvh|bsh)\b/)) return "smrk";
+  if (has(/\b(dub(ov\w*)?|oak|eiche\w*)\b/)) return "dub";
+  if (has(/^(zelezobeton|reinforced concrete|stahlbeton)/)) return "zelezobeton";
+  if (has(/^(beton|concrete)\b/)) return "beton";
+  if (has(/^(eps\b|penovy polystyren|polystyren penovy|styropor|expanded polystyrene)/)) return "eps";
+  if (has(/^(epdm|nbr|sbr|pryz\w*|guma|rubber|gummi)\b/)) return "pryz";
+  if (has(/^(mineralni vata|kamenna vata|skelna vata|mineral wool|mineralwolle|steinwolle)/)) return "vata";
   return null;
 }
 

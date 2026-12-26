@@ -264,10 +264,16 @@ export type CadDoc = {
   app: "mnastrojarna-cad";
   version: 1 | 2;
   name: string;
+  /** sestava převezme změny otevřených dílů a podsestav sama (`sestava obnovit samo ano`, vlna 27 MG27-05); chybí = jen upozorní */
+  autoRefresh?: boolean;
   /** třída materiálu (hustota) – id z tabulky MATERIALS (ocel, nerez, hlinik…) */
   material: string;
   /** označení materiálu do razítka (volný text, např. „ČSN 11 423“, „1.0503“, „EN AW-6082“) – nezávislé na hustotě */
   materialName?: string;
+  /** vlastní hustota v g/cm³ (přednost před třídou) – cad/mass-model.ts (vlna 27) */
+  density?: number;
+  /** hmotnost kusu v kg zadaná ručně (nakupovaný díl nakreslený obrysem) – přednost před hustotou */
+  massEach?: number;
   /** kdo označení materiálu zapsal (vlna 23, R6 – agent = textová cesta v tomto běhu, loaded = ze souboru otevřeného z disku); chybí = ručně */
   materialBy?: "agent" | "user" | "loaded";
   /** kdo název dokumentu zapsal (vlna 23, D5 – název se tiskne v razítku): agent = textová cesta v tomto běhu, loaded = ze souboru; chybí = ručně */
@@ -398,6 +404,9 @@ export type AsmComponent = {
   section?: "cut" | "whole";
   /** materiál pro kusovník u importovaných souborů */
   material?: string;
+  /** importovaný soubor: vlastní hustota [g/cm³] a hmotnost kusu [kg] (u dílu jsou v jeho dokumentu) – cad/mass-model.ts */
+  density?: number;
+  massEach?: number;
   /** skupina v kusovníku (např. „Desky“, „Normálie“) */
   group?: string;
   /**
@@ -418,7 +427,7 @@ export type SupplyKind = "make" | "standard" | "buy";
 /** druh a údaje položky kusovníku: norma, rozměr, pevnostní třída / tolerance (normálie), katalogové číslo a výrobce (nákup) */
 export type SupplyInfo = { kind?: SupplyKind; standard?: string; size?: string; grade?: string; catalog?: string; vendor?: string; /** vlna 26 N22-12: revize modelu / katalogu a odkaz, odkud model a údaje jsou */ rev?: string; link?: string };
 /** stav dílu v okamžiku vložení / obnovení komponenty: název dílu, otisk geometrie (`sourceKey`) a vlastnosti do kusovníku */
-export type CopyOrigin = { part: string; sig: string; number?: string; material: string; materialName?: string; kind?: SupplyKind; /** otisk výkresů dílu */ drw?: string; /** kopie je proti dílu v záložce v místní orientaci: pootočená [° kolem X, Y, Z], nebo bez posunů a otočení z konce historie (vlna 26 N22-09) */ turn?: Vec3 | "strip" };
+export type CopyOrigin = { part: string; sig: string; number?: string; material: string; materialName?: string; density?: number; massEach?: number; kind?: SupplyKind; /** otisk výkresů dílu */ drw?: string; /** kopie je proti dílu v záložce v místní orientaci: pootočená [° kolem X, Y, Z], nebo bez posunů a otočení z konce historie (vlna 26 N22-09) */ turn?: Vec3 | "strip" };
 
 /**
  * Pružina v sestavě (cad/asm-spring.ts): komponenta s prvkem Pružina (normálie DIN 2095 nebo vlastní díl) mezi dosedací plochou

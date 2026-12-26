@@ -20,6 +20,7 @@ import { shapeMemo } from "./doc-shape";
 import { hashPair } from "./assembly";
 import { geometrySig, modelRev } from "./engine/result-key";
 import { cadLocale, tr } from "./i18n";
+import { massSig, type MassSource } from "./mass-model";
 import { sheetsSig } from "./w26rodina/sheet-sig";
 import type { RevisionItem } from "./drawing";
 import type { CadDoc, DrawingDoc, ExportRecord, IssuedSheet, SupplyInfo } from "./types";
@@ -34,11 +35,13 @@ import type { CadDoc, DrawingDoc, ExportRecord, IssuedSheet, SupplyInfo } from "
 export type ModelId = { rev: string; sig: string; data: string };
 
 type DataTree = (string | null | DataTree | SupplyInfo)[];
+/** vlastní hustota / hmotnost kusu – jen když je zadaná (otisk starších dokumentů se nemění) */
+const massData = (d: MassSource): string[] => (massSig(d) ? [massSig(d)] : []);
 /** údaje dokumentu, které ukazuje razítko / kusovník (bez geometrie, bez náhodných id) */
 function docData(d: CadDoc, depth = 0): DataTree {
-  const out: DataTree = [d.name ?? "", d.material ?? "", d.materialName ?? "", d.props?.number ?? "", d.supply ?? null];
+  const out: DataTree = [d.name ?? "", d.material ?? "", d.materialName ?? "", d.props?.number ?? "", d.supply ?? null, ...massData(d)];
   if (d.kind === "assembly" && depth < 12)
-    out.push((d.components ?? []).map((c): DataTree => [c.name, c.number ?? "", c.material ?? "", c.group ?? "", c.supply ?? null, c.source.kind === "file" ? c.source.fileName : docData(c.source.doc, depth + 1)]));
+    out.push((d.components ?? []).map((c): DataTree => [c.name, c.number ?? "", c.material ?? "", c.group ?? "", c.supply ?? null, ...(c.source.kind === "file" ? massData(c) : []), c.source.kind === "file" ? c.source.fileName : docData(c.source.doc, depth + 1)]));
   return out;
 }
 /** otisk údajů razítka / kusovníku (`ModelId.data`) */
