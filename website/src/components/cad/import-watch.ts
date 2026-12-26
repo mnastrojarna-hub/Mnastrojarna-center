@@ -10,6 +10,7 @@ import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
 import { runSliced } from "@/cad/w26vykon/slices";
 import { liteCache, liteEnabled, trimLite } from "@/cad/w26vykon/lite-idb";
 import { cloudParts } from "@/cad/w26cloud/browser";
+import { cloudState } from "@/cad/w26cloud/state";
 import { meshBytes } from "@/cad/w26vykon/view-budget";
 import { perfMark } from "@/cad/perf-log";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type MeshData } from "@/cad/types";
@@ -48,7 +49,7 @@ export function asmImportOutcome(all: (BuildResult | undefined)[], p: PendingImp
   if (held) return { ok: true, text: base + " " + tr("Zbylých {0} čeká: paměť na zobrazení je plná, postup je nad stromem.", (all.length - results.length).toLocaleString(cadLocale())) };
   if (failed.length) return { ok: true, text: base + " " + tr("{0} dílů se nepodařilo načíst: {1}", failed.length, errors.slice(0, 2).join("; ")) };
   // vlna 26 (A1): dlouhé otevření bez mezipaměti – kde zapnout rychlé znovuotevření
-  if (Date.now() - p.t0 > 20_000 && !liteEnabled()) return { ok: true, text: base + " " + tr("Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.") };
+  if (Date.now() - p.t0 > 20_000 && !liteEnabled() && !cloudState().ask) return { ok: true, text: base + " " + tr("Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.") };
   return { ok: true, text: base };
 }
 

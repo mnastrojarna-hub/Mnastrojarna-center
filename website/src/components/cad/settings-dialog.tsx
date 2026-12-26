@@ -107,8 +107,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
         </>
       }
     >
-      <div className="-m-4 flex min-h-[460px]">
-        <nav className="w-52 shrink-0 border-r border-[#e3e8ee] bg-[#f7f9fb] py-2">
+      <div className="-m-4 flex min-h-[460px] flex-col sm:flex-row">
+        <nav className="grid shrink-0 grid-cols-2 border-b border-[#e3e8ee] bg-[#f7f9fb] py-2 sm:block sm:w-52 sm:border-b-0 sm:border-r">
           {tabs.map(([t, l, i]) => (
             <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex w-full items-center gap-2.5 px-4 py-2 text-left text-[12.5px]", tab === t ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
               <CadIcon name={i} className="h-7 w-7 shrink-0" />

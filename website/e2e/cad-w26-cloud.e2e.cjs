@@ -113,7 +113,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       await startCad(p, BASE);
       await open(p);
       ok((await hits(p)) >= PARTS * 0.9, `${who}: druhé otevření vzalo díly z cloudu (${await hits(p)})`);
-      await p.waitForTimeout(2500);
+      await p.waitForTimeout(6000);
       ok((await p.locator('[data-cloud-card]').count()) === 0, `${who}: u uložené sestavy se znovu neptá`);
       ok(!p.errs.length, `${who}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
 
@@ -154,7 +154,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       // ── smazání z Nastavení ──
       await settings(p);
       await p.locator('[data-cloud-sets]').getByRole('button', { name: 'Smazat', exact: true }).click();
-      await p.getByRole('button', { name: 'OK', exact: true }).last().click();
+      await p.locator('[data-ask]').getByRole('button', { name: 'OK', exact: true }).click();
       await p.getByText('Smazáno z cloudu.').waitFor({ timeout: 20000 });
       ok(srv.stored() === 0, `${who}: po smazání na serveru nezůstal žádný soubor`);
       await dead('smazaná sestava');

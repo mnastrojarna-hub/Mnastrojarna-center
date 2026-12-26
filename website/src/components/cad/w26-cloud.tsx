@@ -145,7 +145,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
         asked.current.add(docKey);
         if (!f) setCard((c) => c ?? { k: "ask", asked: true });
       });
-    }, 1200);
+    }, 4000); // až zmizí hláška o otevření, ať se nepřekrývají
     return () => {
       live = false;
       clearTimeout(t);
@@ -199,7 +199,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
   return (
     <>
       {dialog}
-      <div data-cloud-card={card.k} role={card.k === "fail" ? "alert" : "status"} className="absolute bottom-3 right-3 z-30 w-[340px] max-w-[calc(100%-24px)] rounded-lg border border-[#d5dbe2] bg-white p-3 text-[12.5px] leading-relaxed text-[#26303b] shadow-xl">
+      <div data-cloud-card={card.k} role={card.k === "fail" ? "alert" : "status"} className="absolute bottom-3 right-3 z-[35] w-[340px] max-w-[calc(100%-24px)] rounded-lg border border-[#d5dbe2] bg-white p-3 text-[12.5px] leading-relaxed text-[#26303b] shadow-xl">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             {card.k === "ask" && (
