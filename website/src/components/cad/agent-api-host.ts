@@ -425,7 +425,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       const ok = host.openApp?.(cmd.what, cmd.query) ?? false;
       if (cmd.what === "palette") return { log: [ok ? (cmd.query ? tr("✓ paleta příkazů otevřena – hledá „{0}“", cmd.query) : tr("✓ paleta příkazů otevřena (Ctrl+K)")) : tr("ℹ paletu příkazů se nepodařilo otevřít")] };
       if (cmd.what === "start") return { log: [ok ? tr("✓ úvodní obrazovka otevřena") : tr("ℹ úvodní obrazovku se nepodařilo otevřít")] };
-      const what = cmd.what === "docs" ? tr("dokumentace") : tr("příručka PDF");
+      const what = cmd.what === "docs" ? tr("dokumentace") : cmd.what === "assistants" ? tr("stránka MNCAD pro AI asistenty") : tr("příručka PDF");
       return { log: [ok ? tr("✓ {0} otevřena v nové záložce prohlížeče", what) : tr("ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše", what)] };
     }
     case "settings":

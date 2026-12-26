@@ -97,7 +97,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               e.target.value = "";
             }}
           />
-          <span className="flex-1" />
+          <span className="flex-1 max-sm:h-0 max-sm:basis-full" />
           <Btn onClick={onClose}>{tr("Storno")}</Btn>
           <Btn primary onClick={apply}>
             OK

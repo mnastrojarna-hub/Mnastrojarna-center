@@ -73,7 +73,7 @@ import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareH
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
 import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { copyText } from "@/lib/clipboard";
-import { CAD_LINKS, cadReportHref } from "@/content/cad-links";
+import { CAD_LINKS, cadAssistantsHref, cadReportHref } from "@/content/cad-links";
 import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
 import { asmMass } from "@/cad/w26vykres/asm-mass";
@@ -1233,7 +1233,7 @@ export function CadApp() {
         setStartOpen(true);
         return true;
       }
-      const w = window.open(what === "docs" ? langMeta().docs : CAD_LINKS.pdf, "_blank");
+      const w = window.open(what === "docs" ? langMeta().docs : what === "assistants" ? cadAssistantsHref(getLang()) : CAD_LINKS.pdf, "_blank");
       if (w) w.opener = null;
       return !!w;
     },
@@ -4676,6 +4676,7 @@ export function CadApp() {
       { id: "p.help", label: tr("Klávesové zkratky a ovládání"), group: "Program", icon: "help", run: () => setNotice({ title: tr("Ovládání a zkratky"), body: helpText(prefs.shortcuts) }) },
       { id: "p.docs", label: tr("Dokumentace a návod k obsluze (web)"), group: "Program", icon: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
       { id: "p.pdf", label: tr("Příručka PDF – stáhnout"), group: "Program", icon: "pdfBook", run: () => window.open(CAD_LINKS.pdf, "_blank", "noopener") },
+      { id: "p.assistants", label: tr("MNCAD pro AI asistenty – instalace (web)"), group: "Program", icon: "assistant", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
       { id: "p.share", label: tr("Sdílet odkazem (WhatsApp, e-mail, Teams…)"), group: "Program", icon: "share", run: () => openShare() },
       { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "shareOpen", run: () => setShareAsk({ value: "" }) },
       { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "liveStart", run: () => void liveCtl.start() },
@@ -4696,7 +4697,7 @@ export function CadApp() {
           key={t.id}
           role="tab"
           aria-selected={t.id === tabId}
-          className={cn("group flex h-8 min-w-0 max-w-[280px] shrink-0 items-center gap-1.5 rounded-t-md border-x border-t px-2 text-[12.5px]", t.id === tabId ? "border-white/15 bg-white/[0.09] text-white" : "border-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/85")}
+          className={cn("group flex h-8 min-w-0 max-w-[280px] max-sm:h-10 shrink-0 items-center gap-1.5 rounded-t-md border-x border-t px-2 text-[12.5px]", t.id === tabId ? "border-white/15 bg-white/[0.09] text-white" : "border-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/85")}
           onMouseDown={(e) => {
             if (e.button === 1) {
               e.preventDefault();
@@ -4721,12 +4722,12 @@ export function CadApp() {
             <LiveTabDots ctl={liveCtl} tabId={t.id} />
           </button>
           {t.id === tabId && doc.activeConfig && <span className="rounded bg-[#0e7490] px-1.5 text-[10px] font-semibold">{doc.configs?.find((c) => c.id === doc.activeConfig)?.name}</span>}
-          <button type="button" aria-label={tr("Zavřít {0}", t.title)} title={tr("Zavřít záložku (prostřední tlačítko)")} onClick={() => closeTab(t.id)} className="rounded px-1 text-[14px] leading-none text-white/40 hover:bg-white/15 hover:text-white">
+          <button type="button" aria-label={tr("Zavřít {0}", t.title)} title={tr("Zavřít záložku (prostřední tlačítko)")} onClick={() => closeTab(t.id)} data-tap="wide" className="rounded px-1 text-[14px] leading-none text-white/65 hover:bg-white/15 hover:text-white">
             ×
           </button>
         </div>
       ))}
-      <button type="button" title={tr("Nový díl v nové záložce")} aria-label={tr("Nová záložka")} onClick={newDoc} className="mb-1 grid h-6 w-6 shrink-0 place-items-center rounded text-[16px] leading-none text-white/60 hover:bg-white/10 hover:text-white">
+      <button type="button" title={tr("Nový díl v nové záložce")} aria-label={tr("Nová záložka")} onClick={newDoc} data-tap="wide" className="mb-1 grid h-6 w-6 shrink-0 place-items-center rounded text-[16px] max-sm:mx-3 max-sm:mb-2 leading-none text-white/60 hover:bg-white/10 hover:text-white">
         +
       </button>
       <ActiveTabVisible watch={`${tabId}|${tabStrip.length}`} />
@@ -4758,7 +4759,7 @@ export function CadApp() {
       <AsmPickContext.Provider value={asmPickCtx}>
       <div className="fixed inset-0 flex flex-col bg-[#e9edf1] font-sans text-[#1f2933]" onDragEnter={onDragOver} onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHint(false); }} onDrop={(e) => void onDrop(e)}>
         {dropHint && (
-          <div className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-[#0b1220]/40">
+          <div className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-[#1b191a]/40">
             <div className="rounded-2xl border-2 border-dashed border-white/80 bg-white/95 px-10 py-8 text-center shadow-2xl">
               <p className="text-[17px] font-semibold text-[#1f2933]">{tr("Pusťte soubor – otevře se v nové záložce CADu")}</p>
               <p className="mt-1 text-[12.5px] text-[#6b7785]">{tr("STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, DXF, .mncad · u nativních formátů (Parasolid, SolidWorks…) poradíme převod")}</p>
@@ -4767,14 +4768,14 @@ export function CadApp() {
         )}
         <HelpLayer />
         {/* Titulní lišta */}
-        <header className="cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-[#272425] px-2 text-white/85">
-          <Link href="/" className="flex items-center gap-2 pr-2" title={tr("Zpět na web mnastrojarna.cz")}>
+        <header className="cad-icons-dark flex h-11 shrink-0 items-center gap-1 bg-[#272425] px-2 text-white/85 max-sm:gap-0 max-sm:px-1">
+          <Link href="/" className="flex h-11 items-center gap-2 pr-2 max-sm:w-9 max-sm:justify-center max-sm:pr-0" title={tr("Zpět na web mnastrojarna.cz")}>
             <LogoMark className="h-6 w-6" />
             <span className="hidden font-display text-[14px] font-bold uppercase tracking-tight text-white sm:inline">
-              {tr("Mnástrojárna")}{" "}<span className="text-brand">CAD</span>
+              {tr("Mnástrojárna")}{" "}<span data-logo className="text-brand">CAD</span>
             </span>
           </Link>
-          <div className="mx-1 h-5 w-px bg-white/15" />
+          <div className="mx-1 h-5 w-px bg-white/15 max-sm:hidden" />
           <div className="hidden items-center gap-1 sm:flex">
             <QBtn icon="new" title={tr("Nový díl")} onClick={newDoc} />
             <QBtn icon="open" title={tr("Otevřít / importovat (Ctrl+O)")} onClick={() => fileInput.current?.click()} />
@@ -4860,6 +4861,7 @@ export function CadApp() {
                     { divider: true },
                     { id: "hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), icon: "hintTags", kbd: "Ctrl+Shift+L", active: hintsOn, hint: tr("štítky na plochách, hranách a vrcholech: klik na štítek = klik na entitu; pro AI agenty, automatizaci a dotyk"), onClick: () => setHintsOn((v) => !v) },
                     { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "terminal", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad"), onClick: () => setAgentOpen(true) },
+                    { id: "assistants", label: tr("MNCAD pro AI asistenty – instalace (web)"), icon: "assistant", hint: tr("příkazy pro Claude, Codex a Gemini, aktuální verze – otevře se v nové záložce"), onClick: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
                     { id: "report", label: tr("Nahlásit chybu nebo obtíž"), icon: "report", onClick: () => window.open(cadReportHref(getLang()), "_blank", "noopener") },
                     { id: "about", label: tr("O aplikaci – verze {0}", MNCAD_VERSION), icon: "about", hint: tr("verze MNCADu (stejná jako CLI), nasazená verze webu"), onClick: () => void aboutVersionText().then((body) => setNotice({ title: tr("O aplikaci MNCAD"), body })) },
                     { id: "diag", label: tr("Zkopírovat diagnostiku (bez dat dokumentu)"), icon: "diag", hint: tr("verze programu, prohlížeč, WebGL, jádro, chyba – pro e-mail podpoře"), onClick: () => void copyDiagnostics() },
@@ -4869,7 +4871,7 @@ export function CadApp() {
               </>
             )}
           </div>
-          <button type="button" onClick={toRfq} className="ml-2 whitespace-nowrap rounded bg-brand px-3 py-1 text-[12px] font-semibold text-white shadow hover:bg-brand-600">
+          <button type="button" onClick={toRfq} className="ml-2 whitespace-nowrap rounded bg-brand-600 px-3 py-1 text-[12px] max-sm:ml-0.5 max-sm:px-2 font-semibold text-white shadow hover:bg-brand-600">
             {tr("Poptat")}<span className="hidden sm:inline"> {tr("výrobu")}</span>
           </button>
           <input
@@ -4897,7 +4899,7 @@ export function CadApp() {
           />
         </header>
         {narrow && (
-          <div className="flex h-9 shrink-0 items-stretch bg-[#272425] text-white/85">
+          <div className="flex h-11 shrink-0 items-stretch bg-[#272425] text-white/85">
             <div className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto overflow-y-hidden px-1 pt-1 [scrollbar-width:none] [touch-action:pan-x]" role="tablist" aria-label={tr("Otevřené dokumenty")}>
               {tabChips}
             </div>
@@ -4933,8 +4935,8 @@ export function CadApp() {
 
         {/* Záložky pásu */}
         {/* řádek záložek pásu: na úzké obrazovce vodorovně posuvný (jen vodorovně – žádné svislé „plavání“) */}
-        <div className="flex h-8 shrink-0 items-stretch gap-0.5 overflow-x-auto overflow-y-hidden bg-[#dfe5eb] px-1 [scrollbar-width:none] [touch-action:pan-x]">
-          <div ref={appMenuRef} className="relative shrink-0 border-b border-[#d5dbe2] py-1">
+        <div className="flex h-8 shrink-0 items-stretch gap-0.5 max-sm:h-11 overflow-x-auto overflow-y-hidden bg-[#dfe5eb] px-1 [scrollbar-width:none] [touch-action:pan-x]">
+          <div ref={appMenuRef} className="relative shrink-0 border-b border-[#d5dbe2] py-1 max-sm:py-0">
             <button type="button" onClick={() => setAppMenu((v) => !v)} className="h-full rounded-sm bg-brand px-3 text-[12px] font-semibold text-white hover:bg-brand-600">
               {tr("Soubor")}
             </button>
@@ -5225,7 +5227,7 @@ export function CadApp() {
               </div>
             )}
 
-            <button type="button" className={cn("absolute top-3 z-30 rounded border border-[#cfd6de] bg-white p-2 shadow-sm lg:hidden", panels ? "left-[17.5rem]" : "left-3")} onClick={() => setPanels((p) => !p)} aria-label={tr("Správce historie")}>
+            <button type="button" className={cn("absolute top-3 z-30 rounded border border-[#cfd6de] bg-white p-2 shadow-sm max-sm:grid max-sm:h-11 max-sm:w-11 max-sm:place-items-center lg:hidden", panels ? "left-[17.5rem]" : "left-3")} onClick={() => setPanels((p) => !p)} aria-label={tr("Správce historie")}>
               <CadIcon name="tree" className="h-4 w-4" />
             </button>
 
@@ -5521,7 +5523,7 @@ export function CadApp() {
         </div>
 
         {/* Řádek příkazů / stav */}
-        <footer className="cad-status flex h-7 shrink-0 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856]">
+        <footer className="cad-status flex h-7 shrink-0 max-sm:h-11 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856]">
           <span className="font-semibold text-brand">»</span>
           <span className="min-w-0 flex-1 truncate">{prompt}</span>
           {!sketch && (
@@ -5756,6 +5758,7 @@ export function CadApp() {
               { id: "lib", label: tr("Knihovna normálií"), desc: tr("103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), art: "library", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
               { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), art: "palette", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
               { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), art: "agent", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
+              { id: "assistants", label: tr("Pro AI asistenty"), desc: tr("Jak MNCAD připojit k asistentům Claude, Codex a Gemini: příkazy ke zkopírování (otevře se v nové záložce)."), art: "assist", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },
               { id: "live", label: tr("Živá spolupráce"), desc: tr("Připojit se k živé relaci kolegy nebo agenta kódem či odkazem – práci vidíte a upravujete společně."), art: "live", run: () => { setStartOpen(false); liveCtl.askJoin(); } },
               { id: "settings", label: tr("Nastavení"), desc: tr("Myš jako ZW3D/SolidWorks, jednotky, zkratky, výkresy."), art: "settings", run: () => { setStartOpen(false); setSettingsOpen(true); } },
               { id: "docs", label: tr("Dokumentace"), desc: tr("Kompletní návod k obsluze: 24 kapitol, postupy, FAQ (otevře se v nové záložce)."), art: "docs", run: () => window.open(langMeta().docs, "_blank", "noopener") },
@@ -5957,7 +5960,7 @@ function Modal({ title, icon, onClose, children }: { title: string; icon: CadIco
     return () => window.removeEventListener("keydown", esc, true);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[70] grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#0b1220]/40 p-4 max-sm:p-2" onClick={onClose}>
+    <div className="fixed inset-0 z-[70] grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#1b191a]/40 p-4 max-sm:p-2" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} className="cad-pop w-full min-w-0 max-w-lg rounded-xl border border-[#cfd6de] bg-white" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 rounded-t-xl border-b border-[#e3e8ee] bg-[#f7f9fb] px-4 py-2">
           <CadIcon name={icon} tone="tool" className="h-7 w-7 shrink-0" />

@@ -60,13 +60,28 @@ html[data-mncad-theme] [role="tablist"] {
   color: #fff;
 }
 
-/* telefon: dotyková plocha aspoň 44 × 44 px (WCAG 2.5.5) */
-@media (pointer: coarse) and (max-width: 639px), (pointer: coarse) and (max-height: 500px) {
-  html[data-mncad-theme] :is(button, select, summary, [role="tab"], [role="menuitem"]):not(.cad-cube-face, [data-tap="free"]),
-  html[data-mncad-theme] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"], [type="color"]), textarea):not([data-tap="free"]) {
+/* telefon: dotyková plocha aspoň 44 × 44 px (WCAG 2.5.5). `:where` = nulová váha, větší rozměr z třídy platí dál.
+   data-tap="wide": prvek zůstane malý (štítek, křížek záložky), zvětší se jen neviditelná plocha pro prst */
+@media (pointer: coarse) and (max-width: 639px) {
+  :where(html[data-mncad-theme]) :where(button, select, summary, [role="tab"], [role="menuitem"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"], [type="color"], .sr-only), textarea):where(:not(.cad-cube-face, [data-tap])) {
     min-height: 44px;
   }
-  html[data-mncad-theme] button:not(.cad-cube-face, [data-tap="free"]) {
+  :where(html[data-mncad-theme]) :where(button):where(:not(.cad-cube-face, [data-tap])) {
     min-width: 44px;
+  }
+  html[data-mncad-theme] :is(label:has(> input[type="checkbox"], > input[type="radio"])) {
+    min-height: 44px;
+  }
+  html[data-mncad-theme] [data-tap="wide"] {
+    position: relative;
+  }
+  html[data-mncad-theme] [data-tap="wide"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
   }
 }

@@ -2680,7 +2680,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
             </div>
           </div>
         </div>
-        <button type="button" onClick={() => fitTo("iso")} title={tr("Izometrie (domů)")} className="cad-cube-home absolute -left-11 -top-3 grid h-8 w-8 place-items-center rounded-lg border">
+        <button type="button" onClick={() => fitTo("iso")} title={tr("Izometrie (domů)")} className="cad-cube-home absolute -left-11 -top-3 grid h-8 w-8 max-sm:-left-16 place-items-center rounded-lg border">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 11l9-7 9 7M5 9v11h14V9" />
           </svg>

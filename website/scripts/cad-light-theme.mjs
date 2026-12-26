@@ -65,7 +65,7 @@ export function lightDecl(prop, { c, a }) {
   if (prop === "text" || prop === "placeholder") {
     if (Y > 0.36) return coolGrey(c) || Math.max(...c) - Math.min(...c) < 6 ? (Y < 0.5 ? `color:${LIGHT.muted}` : null) : null; // světlý text patří tmavým plochám
     if (coolGrey(c) && a === 1) return `color:${Y <= 0.045 ? LIGHT.text : Y <= 0.13 ? LIGHT.text2 : LIGHT.muted}`;
-    const bg = rgb(a < 1 ? LIGHT.well : WORST);
+    const bg = rgb(WORST);
     if (a < 1) {
       for (let k = Math.round(a * 100); k <= 100; k++) if (contrast(over(c, bg, k / 100), bg) >= AA + 0.05) return k / 100 === a ? null : `color:rgb(${c.join(" ")} / ${k / 100})`;
       return `color:${hex(darken(c, (x) => contrast(x, bg) >= AA + 0.05))}`;

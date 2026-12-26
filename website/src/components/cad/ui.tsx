@@ -103,7 +103,7 @@ export function Modal({ title, icon, tone = "tool", onClose, children, width = "
   const downOnBackdrop = useRef(false);
   return (
     <div
-      className="fixed inset-0 z-[70] grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#0b1220]/40 p-4 max-sm:p-2"
+      className="fixed inset-0 z-[70] grid grid-cols-[minmax(0,1fr)] place-items-center bg-[#1b191a]/40 p-4 max-sm:p-2"
       data-modal-backdrop
       onPointerDown={(e) => {
         downOnBackdrop.current = e.target === e.currentTarget;
@@ -165,9 +165,9 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
 export function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="block py-1.5">
-      <span className="mb-1 flex items-baseline justify-between text-[11px] font-medium uppercase tracking-wider text-[#5b6776]">
+      <span className="mb-1 flex items-baseline justify-between gap-3 text-[11px] font-medium uppercase tracking-wider text-[#5b6776]">
         {label}
-        {hint && <span className="normal-case tracking-normal text-[#8a95a3]">{hint}</span>}
+        {hint && <span className="text-right normal-case tracking-normal text-[#8a95a3]">{hint}</span>}
       </span>
       {children}
     </label>

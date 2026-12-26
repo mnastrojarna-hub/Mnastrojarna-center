@@ -10,8 +10,8 @@ import type { AppCmd } from "../../agent-app";
 import { exampleWord, programUsage } from "../../agent-app";
 import { EXAMPLES } from "../../defaults";
 import { hostAssets } from "../../host-assets";
-import { langMeta, tr } from "../../i18n";
-import { CAD_LINKS } from "@/content/cad-links";
+import { getLang, langMeta, tr } from "../../i18n";
+import { CAD_LINKS, cadAssistantsHref } from "@/content/cad-links";
 import type { UiApiResult } from "../host";
 import { flush, runOf } from "../run-doc";
 import { freeRunDocName, startRunDoc } from "../runs";
@@ -35,7 +35,7 @@ export function siteOrigin(base?: string): string {
 /** adresy tlačítek Dokumentace a Příručka PDF (jazyk rozhraní) */
 export const appLinks = (base?: string) => {
   const o = siteOrigin(base);
-  return { docs: o + langMeta().docs, manual: o + CAD_LINKS.pdf, md: o + CAD_LINKS.md };
+  return { docs: o + langMeta().docs, manual: o + CAD_LINKS.pdf, md: o + CAD_LINKS.md, assistants: o + cadAssistantsHref(getLang()) };
 };
 
 export async function appOp(cmd: AppCmd, ctx: OpCtx): Promise<void> {
@@ -74,16 +74,19 @@ export async function appOp(cmd: AppCmd, ctx: OpCtx): Promise<void> {
   const links = appLinks(ctx.host.share?.base);
   switch (cmd.what) {
     case null:
-      return say(ctx, tr("Program (Data › Program, Nápověda):"), `  ${tr("dokumentace")} – ${links.docs}`, `  ${tr("příručka")} – ${links.manual}`, `  ${tr("paleta [hledat …]")} – ${tr("paleta příkazů (Ctrl+K)")}`, `  ${tr("úvodní obrazovka")}`, tr("zápis: {0}", programUsage()));
+      return say(ctx, tr("Program (Data › Program, Nápověda):"), `  ${tr("dokumentace")} – ${links.docs}`, `  ${tr("příručka")} – ${links.manual}`, `  ${tr("asistenti")} – ${links.assistants}`, `  ${tr("paleta [hledat …]")} – ${tr("paleta příkazů (Ctrl+K)")}`, `  ${tr("úvodní obrazovka")}`, tr("zápis: {0}", programUsage()));
     case "docs":
       say(ctx, `${tr("Dokumentace")}: ${links.docs}`, `${tr("Text pro agenty (Markdown)")}: ${links.md}`);
+      break;
+    case "assistants":
+      say(ctx, `${tr("MNCAD pro AI asistenty")}: ${links.assistants}`);
       break;
     case "manual":
       say(ctx, `${tr("Příručka PDF")}: ${links.manual}`);
       break;
   }
   if (!ui) {
-    const what = cmd.what === "docs" ? tr("otevřít dokumentaci v prohlížeči") : cmd.what === "manual" ? tr("otevřít příručku PDF v prohlížeči") : cmd.what === "palette" ? tr("paleta příkazů") : tr("úvodní obrazovka");
+    const what = cmd.what === "docs" ? tr("otevřít dokumentaci v prohlížeči") : cmd.what === "manual" ? tr("otevřít příručku PDF v prohlížeči") : cmd.what === "assistants" ? tr("otevřít stránku pro AI asistenty v prohlížeči") : cmd.what === "palette" ? tr("paleta příkazů") : tr("úvodní obrazovka");
     coded(ctx, "ui.no-view", { args: [what] });
     if (cmd.what === "palette") say(ctx, tr("  textem: příkazy píšete rovnou; hledání v nápovědě = nápověda hledat <slova>"));
     return;

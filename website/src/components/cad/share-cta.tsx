@@ -18,7 +18,7 @@ export function ShareCta({ onClick, disabled, title, compact }: { onClick: () =>
       title={title}
       aria-label={tr("Sdílet odkazem")}
       className={cn(
-        "share-cta relative isolate inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-gradient-to-r from-[#E03930] via-[#f0503f] to-[#E03930] font-bold uppercase tracking-wide text-white shadow-[0_6px_18px_-6px_rgba(224,57,48,.9)] ring-1 ring-white/30 transition hover:scale-[1.06] hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:animate-none disabled:opacity-40",
+        "share-cta relative isolate inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-gradient-to-r from-[#C42E26] via-[#D9372E] to-[#C42E26] font-bold uppercase tracking-wide text-white shadow-[0_6px_18px_-6px_rgba(224,57,48,.9)] ring-1 ring-white/30 transition hover:scale-[1.06] hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:animate-none disabled:opacity-40",
         compact ? "h-7 px-2.5 text-[11px]" : "h-8 px-3.5 text-[12px]",
       )}
     >

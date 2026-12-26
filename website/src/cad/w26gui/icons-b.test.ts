@@ -62,6 +62,7 @@ const SAME: Record<string, string[]> = {
   help: ['"p.help"', '"help"'],
   docs: ['"p.docs"', '"docs"'],
   pdfBook: ['"p.pdf"', '"pdf"'],
+  assistant: ['"p.assistants"', '"assistants"'],
   share: ['"p.share"', '"share"'],
   shareOpen: ['"p.sharecode"', '"sharecode"'],
   liveStart: ['"p.livestart"', '"live-start"'],

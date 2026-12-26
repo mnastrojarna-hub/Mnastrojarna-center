@@ -417,6 +417,8 @@ html.has-cursor .cursor-ring {
 .doc .doc-section + .doc-section {
   margin-top: 4rem;
 }
+/* UI26-06: ikona z programu u nadpisu a první buňky tabulky */
+.doc-ico { display: inline-block; vertical-align: middle; margin-right: 0.6rem; flex-shrink: 0; }
 .doc h2 {
   font-family: var(--font-display, var(--font-sans));
   font-weight: 700;
