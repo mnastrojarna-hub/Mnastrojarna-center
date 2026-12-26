@@ -24,6 +24,7 @@ import { placeLegendTable } from "./w25msg2/legend-table";
 import { cutLetterAt } from "./w25drw/cut-letter"; // vlna 25 kolo 11 (drw): písmeno řezu mimo vynášecí čáry
 import { placeSheetQr } from "./drawing-qr";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
+import { drawTechTable, techTableHeight, type TechRow } from "./w26vyroba/tech-table";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
 import type { GearTable } from "./gears/data";
 import type { SpringMark } from "./drawing-doc";
@@ -132,6 +133,8 @@ export type DrawingMeta = {
   /** údaje pružin z tabulky (drawing-springtable.ts – `springDrawTables`), kreslí se při volbě springTable
    *  (pole `springs` níže jsou osy drátu zjednodušených pružin ISO 2162-1 – jiná věc) */
   springData?: SpringDrawTable[];
+  /** technické podmínky dílu / sestavy (vlna 26, N19-19a) – řádky tabulky doplní jádro z modelu (w26vyroba/tech-table.ts) */
+  tech?: TechRow[];
   /** tabulky ozubení kol dílu (`gearTablesOf`, worker je doplní při volbě `gearTable`) – drawing-geartable.ts */
   gears?: GearTable[];
   // ---- razítko (cad/title-block.ts): šablona, logo a další pole – vše volitelné, prázdné = na výkrese se neuvádí
@@ -295,6 +298,12 @@ export type DrawingOptions = {
   bomTable?: boolean;
   /** tabulka děr (souřadnice a průměry děr v půdorysu) */
   holeTable?: boolean;
+  /** tabulka technických podmínek nad razítkem (meta.tech): bez hodnoty = na 1. listu výkresu, má-li model podmínky */
+  techTable?: boolean;
+  /** `sheet` = tabulka je na samostatném listu, tady jen odkaz (výkres podmínky list) */
+  techPlace?: "sheet";
+  /** list jen s kontrolní tabulkou technických podmínek (spolu s `bomOnly` – list bez pohledů) */
+  techOnly?: boolean;
   /** tabulka ozubení kol dílu nad razítkem (meta.gears; drawing-geartable.ts) */
   gearTable?: boolean;
   /** pohled tabulky děr (výchozí horní, jinak přední) – Chytré kóty s polohami děr v tabulce (kótovat … díry tabulka) */
@@ -386,6 +395,8 @@ export type DrawingResult = {
   holeTableInfo?: { view: string; other: { d: number; axis: string }[] };
   /** počet tabulek údajů pružin na listu (volba springTable) */
   springTables?: number;
+  /** technické podmínky na listu: počet a kde je tabulka */
+  techTable?: { rows: number; mode: "above" | "sheet" | "only" };
   /** umístěné detailní pohledy (list: levý horní roh, velikost) */
   details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number; /** B07b: pohled a kruh detailu v souřadnicích pohledu */ src?: { view: string; cx: number; cy: number; r: number }; /** písmeno u kružnice: místo a náhradní místa [mm listu] */ tag?: { at: Vec2; alts: Vec2[]; c: Vec2; r: number } }[];
   /**
@@ -396,7 +407,7 @@ export type DrawingResult = {
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
   balloonInfo?: { lost: number; crossings: number; missingView: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
-  tables?: { kind: "title" | "bom" | "holes" | "springs" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
+  tables?: { kind: "title" | "bom" | "holes" | "springs" | "tech" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
   /** vnitřní obdélník rámu listu */
   frameRect?: { x: number; y: number; w: number; h: number };
   /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
@@ -2032,6 +2043,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
   const opts: DrawingOptions = { ...defaultDrawingOptions, ...options, views: { ...defaultDrawingOptions.views, ...(options.views ?? {}) } };
   // list jen s kusovníkem (výkres kusovník list – vlna 22, bod 17): bez pohledů, sloupce přes celý list
+  if (opts.techOnly) return techOnlySheet(meta, opts);
   if (opts.bomOnly) return bomOnlySheet(meta, opts);
   // řez: odsazení podle verze (konvence skici / starší souřadnice) → souřadnice na ose; dál se počítá jen s ní
   const sec0 = opts.section;
@@ -2052,6 +2064,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // výška pásu nad spodním okrajem: razítko + kusovník + tabulka děr (dlouhá ve dvou sloupcích – výšku dá první)
   // tabulka údajů pružin leží nad tabulkou děr – její výška patří do pásu i do odsazení patičky razítka („Rozměry v mm“, List)
   const springH = opts.springTable ? springTableHeight(meta.springData) : 0;
+  // technické podmínky (vlna 26, N19-19a) nad tabulkou pružin; na samostatném listu = jen řádek s odkazem
+  const techRows = meta.tech ?? [];
+  const techH = !techRows.length ? 0 : opts.techPlace === "sheet" ? 5 : techTableHeight(techRows, TB.w);
   // tabulky ozubení v pravém horním rohu listu (R22, pod tabulkou revizí, drawing-geartable.ts): nejvýš dvě vedle sebe,
   // šířka 110 mm na kolo; výchozí zapnuto (vypíná jen výslovné `gearTable: false`) – do pásu nad razítkem nepatří
   const gearTabs = opts.gearTable !== false ? (meta.gears ?? []) : [];
@@ -2059,7 +2074,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   /** horní hrana pásu tabulek ozubení: pod tabulkou revizí (ta je na M + 6, řádek 6 mm), jinak u horního rámu */
   const gearTop = M + (meta.revisions?.length ? 6 + (meta.revisions.length + 1) * 6 + 3 : 3);
   // tabulky nad razítkem kromě kusovníku (tabulka děr, údaje pružin)
-  const tablesH = holeTableHeight(holeTableColumns(holeRows)[0]) + springH;
+  const tablesH = holeTableHeight(holeTableColumns(holeRows)[0]) + springH + techH;
   // kusovník (vlna 22, bod 17): nad razítkem, dlouhý ve sloupcích vlevo od razítka, nebo na samostatném listu – nikdy tiché
   // zmenšení pohledů na 1:200 ani přetečení přes horní rám (plán podle formátu listu: `bomPlanFor`)
   const bomRows = meta.bom?.length ? bomRowsOf(meta.bom) : [];
@@ -2832,6 +2847,21 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     drawSpringTables(SW - M - TB.w, yTop - holeTableHeight(holeTableColumns(holeRows)[0]), TB.w, meta.springData, polys, texts);
     tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH, w: TB.w, h: springH });
   }
+  if (techH) {
+    const y0 = yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH - techH;
+    if (opts.techPlace === "sheet") texts.push({ x: SW - M - TB.w + 1.5, y: y0 + 3.4, s: tr("Technické podmínky ({0}): samostatný list", techRows.length), size: 2.8, anchor: "start", layer: "text" });
+    else {
+      drawTechTable(SW - M - TB.w, y0, TB.w, techRows, polys, texts);
+      const band: Rect = { x: SW - M - TB.w, y: y0, w: TB.w, h: techH - 3 };
+      tables.push({ kind: "tech", ...band });
+      const hit = ownViews().filter((p) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, band));
+      if (hit.length || y0 < M + 2) {
+        const t = tr("Tabulka technických podmínek ({0}) se na list nevejde – dejte ji na samostatný list (výkres podmínky list), nebo zvolte větší list.", techRows.length);
+        warnings.push(t);
+        issues.push({ level: "warn", code: "drawing.warning", kind: "tech-table-overlap", text: t, data: { rows: techRows.length, views: hit.map((p) => p.key) } });
+      }
+    }
+  }
   let gearBox: Rect | null = null;
   if (gearTabs.length) {
     // pravý horní roh (R22): spodní hrana pásu = horní hrana + výška; překryv s pohledy = varování jako u tabulky děr
@@ -2880,6 +2910,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     ...(issues.length ? { issues } : {}),
     holes: holeRows.length ? holeRows : undefined,
     holeTableInfo: holePick ? { view: holePick.view, other: holePick.other } : undefined,
+    ...(techH ? { techTable: { rows: techRows.length, mode: opts.techPlace === "sheet" ? ("sheet" as const) : ("above" as const) } } : {}),
     ...(opts.springTable ? { springTables: meta.springData?.length ?? 0 } : {}),
     details: details.length ? details : undefined,
     balloons: balloons.length ? balloons : undefined,
@@ -4522,6 +4553,52 @@ function bomOnlySheet(meta: DrawingMeta, opts: DrawingOptions): DrawingResult {
     tables,
     frameRect: { x: M_LEFT, y: M, w: p.W - M_LEFT - M, h: p.H - 2 * M },
     bomLayout: { mode: "only", cols: p.cols.filter((c) => c.length).length, rows: rows.length, hidden: p.hidden },
+    titleBlock: tbInfo,
+  };
+}
+
+/** List jen s kontrolní tabulkou technických podmínek (vlna 26, N19-19a – `výkres podmínky list`): sloupce Výsledek a Podpis k vyplnění. */
+function techOnlySheet(meta: DrawingMeta, opts: DrawingOptions): DrawingResult {
+  const TBS = titleBlockSize(meta);
+  const rows = meta.tech ?? [];
+  const dims = (n: SheetName): [number, number] => (opts.orientation === "portrait" ? [SHEETS[n][1], SHEETS[n][0]] : SHEETS[n]);
+  // tabulka nejvýš 277 mm široká (čitelná i na velkém listu)
+  const width = (n: SheetName) => Math.min(277, dims(n)[0] - M_LEFT - M - 6);
+  const free = (n: SheetName) => dims(n)[1] - 2 * M - TBS.h - 6 - techTableHeight(rows, width(n), true);
+  const sheet: SheetName = opts.sheet !== "auto" ? opts.sheet : (SHEET_ORDER.find((n) => free(n) >= 0) ?? "A0");
+  const [W, H] = dims(sheet);
+  const polys: Poly[] = [];
+  const texts: DText[] = [];
+  const warnings: string[] = [];
+  const issues: DrawingIssue[] = [];
+  const marks = frame(W, H, polys);
+  const tables: NonNullable<DrawingResult["tables"]> = [{ kind: "title", x: W - M - TBS.w, y: H - M - TBS.h, w: TBS.w, h: TBS.h }];
+  if (rows.length) {
+    const w = width(sheet);
+    const yb = drawTechTable(M_LEFT + 3, M + 3, w, rows, polys, texts, true);
+    tables.push({ kind: "tech", x: M_LEFT + 3, y: M + 3, w, h: yb - M - 3 });
+  } else warnings.push(tr("List technických podmínek: model žádné podmínky nemá (podmínka \"…\")."));
+  const tbInfo = drawTitleBlock({ W, H, margin: M, ctx: { sheet, scaleLabel: "—", projection: opts.projection }, meta, polys, texts, above: 0 });
+  trimCentringMarks(marks, tables, W, H);
+  if (free(sheet) < 0) {
+    const t = tr("Technické podmínky ({0}) se na list {1} nevejdou – zvolte větší formát.", rows.length, sheet);
+    warnings.push(t);
+    issues.push({ level: "warn", code: "drawing.warning", kind: "tech-table-overlap", text: t, data: { rows: rows.length, sheet } });
+  }
+  return {
+    sheet: { name: sheet, w: W, h: H },
+    views: [],
+    scale: "—",
+    scaleValue: 1,
+    polys,
+    texts,
+    svg: toSvg(W, H, polys, texts),
+    dxf: toDxf(H, polys, texts),
+    warnings,
+    ...(issues.length ? { issues } : {}),
+    tables,
+    frameRect: { x: M_LEFT, y: M, w: W - M_LEFT - M, h: H - 2 * M },
+    techTable: { rows: rows.length, mode: "only" },
     titleBlock: tbInfo,
   };
 }

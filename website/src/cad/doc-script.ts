@@ -1627,6 +1627,10 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     parts.push(`${c.w("gearTable")} ${c.yn(o.gearTable)}`);
     keys.push("gearTable");
   }
+  if (typeof o.techTable === "boolean" && o.techPlace !== "sheet") {
+    parts.push(`${["podmínky", "conditions", "vorschriften"][c.li]} ${c.yn(o.techTable)}`);
+    keys.push("techTable");
+  }
   if (diff("rotation") && typeof o.rotation === "number") {
     parts.push(`${c.w("rotation")} ${o.rotation === 1000 ? ["bokem", "sideways", "seitlich"][c.li] : n(o.rotation)}`);
     keys.push("rotation");
@@ -1705,6 +1709,16 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
         else {
           how = "same";
           c.note(tr("další výkres „{0}“ se nepodařilo zapsat – list přibude k prvnímu výkresu", String(s.drawing)));
+        }
+      } else if (o.techOnly && list.slice(0, i).some((p) => p.drawing === s.drawing && (p.options as Rec | undefined)?.techPlace === "sheet")) {
+        // list technických podmínek vznikl příkazem `výkres podmínky list` (vlna 26, N19-19a): vybrat ho a přejmenovat
+        how = "sheet";
+        const auto = trIn(c.lang, "Technické podmínky");
+        const sel = `${c.w("drawing")} ${c.w("sheetSel")} ${scriptQuote(auto, true) ?? ""}`;
+        if (check(sel, (cmd) => cmd.k === "sheet" && cmd.op === "select")) c.line(sel);
+        if (s.name !== auto && q) {
+          const l = `${c.w("drawing")} ${c.w("sheetRename")} ${q}`;
+          if (check(l, (cmd) => cmd.k === "sheet" && cmd.op === "rename")) c.line(l);
         }
       } else if (o.bomOnly && list.slice(0, i).some((p) => p.drawing === s.drawing && (p.options as Rec | undefined)?.bomPlace === "sheet")) {
         // list jen s kusovníkem vznikl příkazem `výkres kusovník list` u listu sestavy (vlna 22, bod 17): vybrat ho a přejmenovat
@@ -1924,6 +1938,15 @@ function emitPart(c: Ctx, doc: CadDoc, name: string) {
 function emitFunctional(c: Ctx, doc: CadDoc) {
   for (const m of doc.functional ?? []) {
     const tol = m.tol ? ` ${m.tol}` : "";
+    if (m.kind === "condition") {
+      // technická podmínka (vlna 26, N19-19a): `podmínka F3 "…" operace "…" místo "…" kontrola "…"`
+      const q = (s: string | undefined) => (s ? scriptQuote(s, true) : null);
+      const of = m.feature ? (doc.features.find((x) => x.id === m.feature)?.name ?? doc.components?.find((x) => x.id === m.feature)?.name) : undefined;
+      const word = (i: number) => [["podmínka", "condition", "vorschrift"], ["operace", "operation", "arbeitsgang"], ["místo", "place", "ort"], ["kontrola", "check", "prüfung"]][i][c.li];
+      const more = [m.operation, m.place, m.check].map((x, i) => (x ? ` ${word(i + 1)} ${q(x)}` : "")).join("");
+      if (q(m.text)) c.line(`${word(0)} ${m.face ? `F${m.face.index + 1} ` : of ? `${q(of)} ` : ""}${q(m.text)}${more}`);
+      continue;
+    }
     if (m.kind === "datum") {
       if (m.face && m.label && /^[A-Za-z]$/.test(m.label)) c.line(`${c.w("functionalMark")} ${c.w("datumMark")} ${m.label} F${m.face.index + 1}`);
       else c.note(tr("základnu {0} dílu „{1}“ nejde zapsat na řádek skriptu", m.label ?? m.id, doc.name));

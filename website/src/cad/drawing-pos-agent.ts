@@ -46,7 +46,7 @@ export function positionLines(res: DrawingResult, o: Partial<DrawingOptions>, ov
 export const overlapsOf = (res: DrawingResult, s: DrawingDoc): SheetOverlaps => sheetOverlaps(withAnnotations(res, s.annotations));
 
 /** Provede `výkres pozice …` nad aktivním listem. */
-export async function applyPosCmd(ctx: Ctx, cmd: Exclude<PosCmd, { op: "bomsheet" }>): Promise<{ log: string[]; changed: boolean; open: boolean }> {
+export async function applyPosCmd(ctx: Ctx, cmd: Exclude<PosCmd, { op: "bomsheet" | "techsheet" }>): Promise<{ log: string[]; changed: boolean; open: boolean }> {
   const o = () => ctx.sheet().options as Partial<DrawingOptions>;
   const setOpts = (patch: Partial<DrawingOptions>) => {
     const next = { ...ctx.sheet().options, ...patch } as Record<string, unknown>;

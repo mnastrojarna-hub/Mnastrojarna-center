@@ -223,9 +223,9 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash,
         </p>
       )}
       <div data-dim-functional-marks className="mt-1">
-        {doc.functional?.length ? (
+        {doc.functional?.some((m) => m.kind !== "condition") ? (
           <p className="text-ink-700/70">
-            {tr("Funkční prvky a základny: {0} · tolerance {1}/{2}", doc.functional.map((m) => markLabel(doc, m)).join(", "), r.tol.ok, r.tol.ok + r.tol.missing.length)}
+            {tr("Funkční prvky a základny: {0} · tolerance {1}/{2}", doc.functional.filter((m) => m.kind !== "condition").map((m) => markLabel(doc, m)).join(", "), r.tol.ok, r.tol.ok + r.tol.missing.length)}
           </p>
         ) : (
           <p className="text-ink-700/55">{tr("Tolerance neověřeny – funkční prvky nejsou vyznačené (pravým tlačítkem na plochu v modelu: Označit jako funkční / základnu; textem funkční F7 H7, základna A F3).")}</p>

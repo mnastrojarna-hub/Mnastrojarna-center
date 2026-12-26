@@ -29,6 +29,7 @@ export type DrawingIssueKind =
   | "view-lost"
   /** tabulka děr (dlouhá, na plném listu) překrývá pohledy (`data`: rows, views) */
   | "hole-table-overlap"
+  | "tech-table-overlap"
   /** QR kód odkazu se na list nevešel (vlna 25 a15b – cad/drawing-qr.ts) */
   | "qr"
   /** tabulka R23 „Kóty k potvrzení zákazníkem“ je posunutá mimo rám / přes jiný prvek (vlna 25 kolo 10 – w25msg2/legend-table.ts) */

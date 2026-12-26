@@ -281,7 +281,7 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
     if (ok < chk.length) missing.push(tr("celkové rozměry ({0}/{1}: {2})", ok, chk.length, chk.filter((x) => !x.present).map((x) => x.label).join(", ")));
     const sheets = doc.drawings ?? [];
     const bomHere = !!res.bomLayout || !!res.tables?.some((t) => t.kind === "bom");
-    const bomElsewhere = sheets.some((x) => (x.options as Partial<DrawingOptions> | undefined)?.bomOnly);
+    const bomElsewhere = sheets.some((x) => (x.options as Partial<DrawingOptions> | undefined)?.bomOnly && !(x.options as Partial<DrawingOptions>).techOnly);
     const bom = bomHere || bomElsewhere;
     lines.push(bom ? tr("kusovník ano") : tr("kusovník chybí"));
     if (!bom) missing.push(tr("kusovník (výkres kusovník ano)"));

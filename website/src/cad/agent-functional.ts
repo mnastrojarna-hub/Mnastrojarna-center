@@ -15,9 +15,11 @@
  *    [from 0 to 25]`, DE `behandlung F7 wärme|oberfläche … [von 0 bis 25]`) – výkres = tlustá čerchovaná čára 04.2 + kóta;
  *  - `poznámka zrušit F7|vše` · `úprava zrušit F7|Z1|vše`; `poznámka` / `úprava` samotné = výpis.
  */
+import { parseTechLine, type TechCmd } from "./w26vyroba/tech-parse";
 import { tr } from "./i18n";
 
 export type FunctionalCmd =
+  | TechCmd
   | { kind: "list" }
   /** `target` = slova cíle a tolerance (název prvku může mít mezery – rozdělí je provedení podle názvů prvků dílu) */
   | { kind: "mark"; target: string[] }
@@ -116,6 +118,8 @@ function parsePmiLine(t: string[]): FunctionalCmd | null {
 export function parseFunctionalLine(line: string): FunctionalCmd | null {
   const t = functionalTokens(line.trim());
   if (!t.length) return null;
+  const tech = parseTechLine(line);
+  if (tech) return tech;
   const pmi = parsePmiLine(t);
   if (pmi) return pmi;
   const h = fold(t[0]);

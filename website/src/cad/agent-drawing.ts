@@ -332,6 +332,17 @@ export const VOLBY: OptRow[] = [
     },
   },
   {
+    // technické podmínky z modelu (vlna 26, N19-19a); „podmínky list“ = samostatný list (agent-drawing-pos.ts)
+    words: ["podminky", "conditions", "vorschriften"],
+    help: () => tr("podmínky ano|ne"),
+    read: (t, i, o, sum) => {
+      o.techTable = bool(t[i + 1], tr("tabulka technických podmínek"));
+      o.techPlace = undefined;
+      sum.push(o.techTable ? tr("tabulka technických podmínek") : tr("bez tabulky technických podmínek"));
+      return 2;
+    },
+  },
+  {
     words: ["springtable", "federtabelle"],
     help: () => tr("tabulka pružiny ano|ne"),
     read: (t, i, o, sum) => {

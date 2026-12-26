@@ -592,7 +592,7 @@ const sheetSig = (s: DrawingDoc): string => {
  * bypass-F2): poznámky k plechu, popisy ploch z modelu, kusovník, pozice, svary, tabulky pružin a kol, závity, hmotnost,
  * legenda úprav, revize modelu, číslo listu. Jinak by JSON řádek / `--open` nesl volný text mimo všechny kontroly.
  */
-export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "gears", "springs", "massKg", "threads", "zoneLegend", "dimLegend", "modelRev", "sheetIndex", "sheetCount", "material", "springPart"] as const;
+export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "tech", "gears", "springs", "massKg", "threads", "zoneLegend", "dimLegend", "modelRev", "sheetIndex", "sheetCount", "material", "springPart"] as const;
 /** meta listu bez údajů generátoru (vrací kopii; nic ke smazání = tentýž objekt) */
 export function withoutGenerated<M extends Record<string, unknown>>(m: M): M {
   if (!GENERATED_META.some((k) => k in m)) return m;
@@ -623,7 +623,7 @@ export function stampAgentNotes<T extends Pick<CadDoc, "drawings"> & Partial<Pic
       return { ...s, meta: m, annotations: (s.annotations ?? []).map((a) => ({ ...a, by: keep(a.by) })), by: keep(s.by) };
     });
   }
-  if (doc.functional?.length) out.functional = doc.functional.map((f) => (f.kind === "note" || f.kind === "treatment" ? { ...f, by: keep(f.by) } : f));
+  if (doc.functional?.length) out.functional = doc.functional.map((f) => (f.kind === "note" || f.kind === "treatment" || f.kind === "condition" ? { ...f, by: keep(f.by) } : f));
   // kolo 5 (bypass-F6): texty kusovníku komponent sestavy z JSON / souboru – původ jako ostatní texty
   const comps = (doc as { components?: (Parameters<typeof bomCells>[0] & { textBy?: unknown })[] }).components;
   if (doc.kind === "assembly" && comps?.length) (out as { components?: unknown[] }).components = comps.map((c) => (bomCells(c).length ? { ...c, textBy: keep(c.textBy) } : c));

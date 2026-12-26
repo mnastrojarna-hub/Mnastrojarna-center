@@ -18,6 +18,7 @@ import { type SmartDims, type SmartReport } from "./drawing-dims";
 import { dimDuplicates } from "./drawing-dimdup";
 import { overdeterminedChain, sameSize, toleranceCheck, type ChainMember, type RefTolDim, type TolDim } from "./drawing-functional";
 import { hasDrawnSprings, threadsOfDoc } from "./drawing-doc";
+import { techMarks } from "./w26vyroba/tech-table";
 import { gearTableStatus } from "./drawing-geartable";
 import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
@@ -813,7 +814,7 @@ export function auditErrorPoints(doc: CadDoc, ids?: readonly string[]): string[]
 const ISSUE_LINES = new Set<DrawingCmd["k"]>(["set", "dim", "views"]);
 /** kola dílu pro stav výkresu (sestava = žádná) */
 const gearsOf = (doc: CadDoc) => (doc.kind === "assembly" ? [] : drawingGearTables(doc)); // TG2-TABULKA-2X
-const ISSUE_KINDS = new Set<DrawingIssue["kind"]>(["section-miss", "section-legacy", "sheet-fit", "view-lost", "hole-table-overlap", "gear-table-overlap", "legend-table"]);
+const ISSUE_KINDS = new Set<DrawingIssue["kind"]>(["section-miss", "section-legacy", "sheet-fit", "view-lost", "hole-table-overlap", "tech-table-overlap", "gear-table-overlap", "legend-table"]);
 
 /**
  * Provede příkaz výkresu nad dokumentem – nad aktivním listem (`výkres list N`; chybí-li list, založí se první).
@@ -1457,7 +1458,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (doc.kind !== "assembly") throw new Error(tr("kusovník na samostatném listu – jen výkres sestavy"));
         const list = doc.drawings!;
         const set = setSheets(doc, idx);
-        const has = set.find((k) => (list[k].options as Partial<DrawingOptions>).bomOnly);
+        const has = set.find((k) => (list[k].options as Partial<DrawingOptions>).bomOnly && !(list[k].options as Partial<DrawingOptions>).techOnly);
         put({ ...sheet(), options: { ...sheet().options, bomPlace: "sheet", bomTable: true } });
         if (has === undefined) {
           const cur = sheet().meta as Partial<DrawingMeta>;
@@ -1466,6 +1467,22 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
         const bi = has ?? list.length - 1;
         log.push(tr("✓ kusovník na samostatném listu {0} – list {1} ho nekreslí (zpět: výkres kusovník nad | sloupce)", sheetName(doc, bi), sheetName(doc, idx)));
+        return done({ changed: true, open: true });
+      }
+      if (cmd.cmd.op === "techsheet") {
+        // kontrolní tabulka technických podmínek na samostatném listu (vlna 26, N19-19a) – stejně jako kusovník
+        if (!techMarks(doc).length) throw new Error(tr("výkres podmínky list: model nemá technické podmínky – nejdřív podmínka \"text\""));
+        const list = doc.drawings!;
+        const has = setSheets(doc, idx).find((k) => (list[k].options as Partial<DrawingOptions>).techOnly);
+        if ((sheet().options as Partial<DrawingOptions>).techOnly) throw new Error(tr("výkres podmínky list: aktivní je sám list podmínek – vyberte list s pohledy"));
+        put({ ...sheet(), options: { ...sheet().options, techPlace: "sheet", techTable: true } });
+        if (has === undefined) {
+          const cur = sheet().meta as Partial<DrawingMeta>;
+          const s = newSheet(doc, setSheets(doc, idx).length + 1);
+          list.push(inDrawing({ ...s, name: tr("Technické podmínky"), options: { ...s.options, sheet: "auto", scale: "auto", bomOnly: true, techOnly: true, dimensions: "none" }, meta: { ...inheritTitle(cur), name: cur.name ?? doc.name, number: cur.number ?? "", author: cur.author ?? "", revision: cur.revision ?? "", date: cur.date ?? "", tolerance: cur.tolerance ?? "" } }, drawingKey(sheet())));
+        }
+        const bi = has ?? list.length - 1;
+        log.push(tr("✓ technické podmínky na samostatném listu {0} s místem pro výsledek kontroly – zpět: výkres podmínky ano", sheetName(doc, bi)));
         return done({ changed: true, open: true });
       }
       if (cmd.cmd.op === "tpl") {
@@ -2050,6 +2067,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // tělesa, funkční prvky; nikdy „všech N“ – sestava: jen celkové rozměry (rozměry dílů patří na výkresy dílů)
   const dc = sheetDimCheck(doc, out, anns, o);
   if (dc) L.push(dimCheckLine(dc));
+  else if (o.techOnly) L.push(tr("List jen s technickými podmínkami – pohledy ani kóty nemá"));
   else if (o.bomOnly) L.push(tr("List jen s kusovníkem – pohledy ani kóty nemá"));
   else {
     // sestava: celkové rozměry po osách X / Y / Z jako kontrola listu sestavy (R4O1-15 – osa bez pravoúhlého pohledu chybí)
@@ -2067,6 +2085,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (skippedNow.length) L.push(tr("Vynecháno (nevešlo se nebo nejde okótovat automaticky): {0}", skippedNow.join("; ")));
   // tabulka děr: zapnutá volbou listu, nebo ji zapnuly Chytré kóty (polohy děr tabulkou – B12)
   if (o.holeTable || res.holes?.length) L.push(holeTableLine(res, o));
+  if (res.techTable) L.push(res.techTable.mode === "sheet" ? tr("Technické podmínky: {0}, tabulka na samostatném listu", res.techTable.rows) : tr("Technické podmínky: {0} v tabulce na listu", res.techTable.rows));
   if (o.springTable) L.push(res.springTables ? tr("Tabulka pružiny: {0}× nad razítkem (EN ISO 2162-2)", res.springTables) : tr("Tabulka pružiny: v dílu není pružina z tabulky (pružina tlačná | tažná | zkrutná | talířová)"));
   // tabulka ozubení (drawing-geartable.ts): co je na listu, nebo proč tam není
   if (o.gearTable === true || (o.gearTable !== false && gearsOf(doc).length)) L.push(...(gearsOf(doc).length ? gearTableStatus(gearsOf(doc)) : [tr("Tabulka ozubení: v dílu není žádné kolo – tabulka se nekreslí")]));

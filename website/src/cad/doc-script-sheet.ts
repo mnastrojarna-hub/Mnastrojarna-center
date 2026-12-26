@@ -57,6 +57,7 @@ const WD = {
   author: L("kreslil", "author", "ersteller"),
   functional: L("funkční", "functional", "funktional"),
   holes: L("díry", "holes", "bohrungen"),
+  tech: L("podmínky", "conditions", "vorschriften"),
   springs: L("pružiny", "springs", "federn"),
   springsFull: L("plně", "full", "voll"),
   springsSimple: L("zjednodušeně", "simplified", "vereinfacht"),
@@ -157,7 +158,7 @@ const DETAIL_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ".split("");
 export const SHEET_JSON_ONLY = ["dimRoom", "dimRoomMin", "weldSymbols"];
 /** volby listu, které zapisuje převodník (doc-script.ts + tento modul) nebo počítá aplikace sama */
 const SHEET_KNOWN = new Set([
-  ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "gearTable", "rotation", "zones", "sectionIn", "isoNote", "isoAt"],
+  ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "techTable", "techPlace", "techOnly", "gearTable", "rotation", "zones", "sectionIn", "isoNote", "isoAt"],
   ...["springs", "dimFunctional", "dimHoles", "details", "models", "aux", "cuts", "brokenOut", "breaks", "fitShow", "fitTable", "genEdit", "smartOff"],
   // pozice po pohledech, umístění kusovníku, list jen s kusovníkem (vlna 22, bod 17 – emitPositions)
   ...["balloonViews", "bomPlace", "bomOnly"],
@@ -766,6 +767,11 @@ export function emitPositions(o: SheetOut, doc: CadDoc, s: DrawingDoc, valid?: r
     const l = `${head(o)} ${w(o, "gen")} ${w(o, "lock")} ${k} ${pt(o, at)} ${w(o, "placeTop")}`;
     if (sameCmd(l, { k: "views", cmd: { op: "gen", act: "lock", keys: [k], at } })) o.line(l);
     else fail(tr("zámek pozice"));
+  }
+  if (opts.techPlace === "sheet") {
+    const l = `${head(o)} ${w(o, "tech")} ${w(o, "bomSheet")}`;
+    if (sameCmd(l, { k: "views", cmd: { op: "techsheet" } })) o.line(l);
+    else fail(tr("technické podmínky na samostatném listu"));
   }
   if (opts.bomPlace === "sheet" && doc.kind === "assembly") {
     const l = `${head(o)} ${w(o, "bom")} ${w(o, "bomSheet")}`;
