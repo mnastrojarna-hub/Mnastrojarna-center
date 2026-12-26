@@ -109,6 +109,25 @@ describe("statický odkaz a QR oběma směry", () => {
     }
     expect(await materializeShare("dil.mncad", io, "out")).toBe("dil.mncad");
   });
+  it("kód jen z písmen (bez číslice): existující soubor má přednost, jinak se otevře jako odkaz", async () => {
+    // dřív se takový kód bral za název souboru – asi každý šestý odkaz poslaný jen kódem nešel otevřít
+    let code = "";
+    for (let i = 0; i < 120 && !code; i++) {
+      const r = await runScript(new MemoryWorkspace(), SCRIPT, host());
+      const c = r.shares![0].url.split("#")[1];
+      if (!/[0-9]/.test(c)) code = c;
+    }
+    expect(code, "120 kódů po sobě mělo číslici").not.toBe("");
+    expect(looksLikeLink(code)).toBe(false);
+    const io = { cwd: dir, env: { MNCAD_SHARE_STORE: `${ORIGIN}/cad/share/` } };
+    const f = await materializeShare(code, io, "out");
+    expect(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).name).toBe("Pokus");
+    expect((await readDocument(host(), code)).doc.name).toBe("Pokus");
+    fs.writeFileSync(path.join(dir, code), "soubor");
+    expect(await materializeShare(code, io, "out")).toBe(code);
+    await expect(readDocument(host(), "Hridelkova")).rejects.toMatchObject({ name: "MissingInputError" });
+    expect(await materializeShare("Hridelkova", io, "out")).toBe("Hridelkova");
+  }, 60_000);
   it("pravdivé hlášky: živý odkaz, obrázek bez QR, neexistující kód; názvy souborů se za odkaz nepletou", async () => {
     await expect(readDocument(host(), "https://mnastrojarna.cz/l#Ab3kZ9xQ2m")).rejects.toThrow(/ŽIVÉ relace.*mncad live join/);
     const blank = await qrPng({ version: 1, size: 21, ecc: "M", mask: 0, modules: Array.from({ length: 21 }, () => new Array<boolean>(21).fill(false)) }, 4);

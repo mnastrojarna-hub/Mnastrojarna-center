@@ -38,6 +38,15 @@ describe("N20-03 ověření PDF 2D dokumentu", () => {
     const b = await run(["2d export-pdf", `2d text 10,10 5 0 "Nová poznámka"`, "výkres ověřit výstup pdf"], ws);
     expect(b.r.entries.some((e) => e.code === "drawing.output-mismatch"), texts(b.r).join("\n")).toBe(true);
   }, 120_000);
+  it("značky ↧ ⌴ a otočený text: kreslí se čarami a kontrola je v souboru najde; chybějící značka = neshoda", async () => {
+    const T = ['2d text 10,60 5 0 "2× Ø8,5 ↧20 ⌴ Ø14 ↧9"', '2d text 100,10 5 90 "↧5"'];
+    const { r, ws } = await run([...DOC, ...T, "2d tisk rozvržení Výroba", "2d ověřit-pdf"]);
+    expect(r.entries.filter((e) => e.level === "error").map((e) => e.text), texts(r).join("\n")).toEqual([]);
+    const pages = plotPages(ws.present().draft!, { target: { kind: "all" }, format: "pdf" });
+    const cut = pages.map((p) => ({ ...p, items: p.items.map((i) => (i.k === "text" && i.s === "↧5" ? { ...i, s: " " } : i)) }));
+    expect((await checkDraftPdf("a.pdf", await pagesToPdf(pages, {}), pages)).errors).toEqual([]);
+    expect((await checkDraftPdf("a.pdf", await pagesToPdf(cut, {}), pages)).ok).toBe(false);
+  }, 120_000);
   it("chybný papír, měřítko, počet stran a písmo bez diakritiky se poznají", async () => {
     const { ws } = await run(DOC);
     const m = ws.present().draft!;
