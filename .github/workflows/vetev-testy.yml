@@ -1,91 +1,41 @@
-# Celá brána pro pracovní větve (typy, lint, překlady, vitest, sestavení, zkoušky v prohlížeči) – nic nenasazuje.
-# Do výchozí větve se slučuje jen větev, které tady prošlo všechno.
+# Dočasné: opakování jednoho kroku zkoušky výkresu (hledání náhodné chyby). Nic nenasazuje, do výchozí větve nepatří.
 name: Testy větve
-
 on:
   push:
-    branches: ['claude/w26-*', 'claude/w27-*']
-    paths: ['website/**', '.github/workflows/vetev-testy.yml']
-  workflow_dispatch:
-
+    branches: ['claude/w26-zavod']
 permissions:
   contents: read
-
-concurrency:
-  group: vetev-${{ github.ref }}
-  cancel-in-progress: true
-
+  actions: read
 env:
   MNCAD_REPORT_URL: http://127.0.0.1:9/
-
 defaults:
   run:
     working-directory: website
-
 jobs:
-  kontrola:
+  zavod:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-      - run: npx tsc --noEmit
-      - run: npm run lint
-      - run: node scripts/cad-i18n-build.mjs --check
-
-  testy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        dil: [1, 2, 3, 4, 5, 6, 7, 8]
+        dil: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-      - run: node scripts/cad-cli-build.mjs
-      - run: bash scripts/zkouska.sh npx vitest run --shard=${{ matrix.dil }}/8
-
-  sestaveni:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-      - run: npm run build:ftp
-      - run: tar czf "$RUNNER_TEMP/out.tgz" out
-      - uses: actions/upload-artifact@v4
-        with: { name: web-out, path: '${{ runner.temp }}/out.tgz', retention-days: 2, compression-level: 0 }
-
-  prohlizec:
-    needs: sestaveni
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        dil: [1, 2, 3, 4, 5, 6, 7]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
-      - run: npm ci --no-audit --no-fund
+        with: { node-version: 22 }
       - uses: actions/download-artifact@v4
-        with: { name: web-out, path: '${{ runner.temp }}' }
+        with: { name: web-out, path: '${{ runner.temp }}', run-id: 51942216476, github-token: '${{ github.token }}' }
       - run: tar xzf "$RUNNER_TEMP/out.tgz"
-      - name: Prohlížeč (mimo projekt) a zákaz odesílání do skutečné Supabase
-        run: |
+      - run: |
           echo "127.0.0.1 qoquknfrhhahlmwznvff.supabase.co" | sudo tee -a /etc/hosts
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium)
           echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
-      - run: bash scripts/e2e-ci.sh out "$RUNNER_TEMP/e2e" ${{ matrix.dil }} 7
+      - run: |
+          (node e2e/lib/static.mjs out 3291 > /dev/null 2>&1 &)
+          sleep 1
+          E2E_BASE=http://127.0.0.1:3291 timeout 1200 node e2e/zavod.cjs "$RUNNER_TEMP/z" 1 8 | tee "$RUNNER_TEMP/z.txt"
+          ! grep -q ZTRATA "$RUNNER_TEMP/z.txt"
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: 'e2e-${{ matrix.dil }}', path: '${{ runner.temp }}/e2e', retention-days: 3 }
+        with: { name: 'z-${{ matrix.dil }}', path: '${{ runner.temp }}/z*', retention-days: 2 }
