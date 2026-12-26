@@ -207,24 +207,61 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const h = past.current;
     return () => void (h.t && clearTimeout(h.t));
   }, []);
+  const scheduleRef = useRef<((w: "base" | "over" | "both") => void) | null>(null);
+  /** co je právě na spodním plátně (pro posun beze změny obsahu) */
+  const shown = useRef<{ v: View; model: DraftModel; list: readonly DraftEntity[]; sel: readonly string[]; prefs: DraftPrefs; under: Props["underlay"] } | null>(null);
+  const lastRender = useRef({ ms: 0, drawn: 0 });
   const drawBase = useCallback(() => {
     const c = base.current;
-    const v = view.current;
+    let v = view.current;
     if (!c || !v) return;
     const g = c.getContext("2d");
     if (!g) return;
     const p = pr.current;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = p.prefs.dark ? "#212830" : "#ffffff";
-    g.fillRect(0, 0, c.width, c.height);
-    p.underlay?.(g, v);
-    if (p.prefs.grid) drawGrid(g, v, p.model.vars.grid, p.prefs.dark);
-    const r = drawEntities(g, p.model, p.list, idx(), v, { dark: p.prefs.dark, lwdisplay: p.model.vars.lwdisplay });
-    if (p.sel.length) {
-      const ents = p.sel.map((id) => entityById(p.list as DraftEntity[], id)).filter((e): e is DraftEntity => !!e && layerVisible(p.model, e.layer));
-      drawHighlight(g, p.model, ents, v, { color: p.prefs.dark ? "#5aa9ff" : "#1d6fe0", width: 2, dash: [6, 3], grips: true });
-    }
-    drawUcs(g, v);
+    const paint = (w: View, only?: Box) => {
+      g.fillStyle = p.prefs.dark ? "#212830" : "#ffffff";
+      g.fillRect(0, 0, c.width, c.height);
+      p.underlay?.(g, w);
+      if (p.prefs.grid) drawGrid(g, w, p.model.vars.grid, p.prefs.dark);
+      const res = drawEntities(g, p.model, p.list, idx(), w, { dark: p.prefs.dark, lwdisplay: p.model.vars.lwdisplay, only, ready: () => scheduleRef.current?.("both") });
+      if (p.sel.length) {
+        const ents = p.sel.map((id) => entityById(p.list as DraftEntity[], id)).filter((e): e is DraftEntity => !!e && layerVisible(p.model, e.layer));
+        drawHighlight(g, p.model, ents, w, { color: p.prefs.dark ? "#5aa9ff" : "#1d6fe0", width: 2, dash: [6, 3], grips: true });
+      }
+      return res;
+    };
+    // posun velkého výkresu: hotové body se jen přesunou o celé body displeje (zůstanou ostré) a dokreslí se odkryté pruhy
+    const o = shown.current;
+    const same = !!o && !!st.current.pan && lastRender.current.drawn > 1500 && o.v.scale === v.scale && o.v.w === v.w && o.v.h === v.h && o.v.dpr === v.dpr && o.model === p.model && o.list === p.list && o.sel === p.sel && o.prefs === p.prefs && o.under === p.underlay;
+    const k = v.scale * v.dpr;
+    const dx = same ? Math.round((o.v.cx - v.cx) * k) : 0;
+    const dy = same ? Math.round((v.cy - o.v.cy) * k) : 0;
+    let r: { drawn: number; ms: number };
+    if (same && Math.abs(dx) < c.width / 2 && Math.abs(dy) < c.height / 2) {
+      v = view.current = { ...v, cx: o.v.cx - dx / k, cy: o.v.cy + dy / k };
+      const t0 = performance.now();
+      if (dx || dy) {
+        g.save();
+        g.globalCompositeOperation = "copy";
+        g.drawImage(c, dx, dy);
+        g.restore();
+        const strips = [dx > 0 ? [0, 0, dx, c.height] : [c.width + dx, 0, -dx, c.height], dy > 0 ? [0, 0, c.width, dy] : [0, c.height + dy, c.width, -dy]];
+        for (const [x, y, w, h] of strips) {
+          if (w <= 0 || h <= 0) continue;
+          g.save();
+          g.beginPath();
+          g.rect(x, y, w, h);
+          g.clip();
+          const pad = 40 * v.dpr;
+          const [p0, p1] = [toWorld(v, [(x - pad) / v.dpr, (y + h + pad) / v.dpr]), toWorld(v, [(x + w + pad) / v.dpr, (y - pad) / v.dpr])];
+          paint(v, { x0: p0[0], y0: p0[1], x1: p1[0], y1: p1[1] });
+          g.restore();
+        }
+      }
+      r = { drawn: lastRender.current.drawn, ms: performance.now() - t0 };
+    } else r = paint(v);
+    shown.current = { v, model: p.model, list: p.list, sel: p.sel, prefs: p.prefs, under: p.underlay };
     if (r.drawn > 2000 || r.ms > 30) perfMark("draft.render", r.ms, { drawn: r.drawn, total: p.list.length });
     // pohled pro automatizaci (převod souřadnic výkresu na obrazovku): x = (X − cx)·scale + w/2, y = h/2 − (Y − cy)·scale
     host.current?.setAttribute("data-view", JSON.stringify({ cx: v.cx, cy: v.cy, scale: v.scale, w: v.w, h: v.h, ms: Math.round(r.ms * 10) / 10, drawn: r.drawn }));
@@ -238,7 +275,6 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     }
     settle();
   }, [idx, settle]);
-  const lastRender = useRef({ ms: 0, drawn: 0 });
 
   const drawOver = useCallback(() => {
     const c = over.current;
@@ -250,6 +286,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const s = st.current;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, c.width, c.height);
+    drawUcs(g, v);
     p.overlay?.(g, v);
     if (s.hover && !s.win) {
       const e = entityById(p.list as DraftEntity[], s.hover);
@@ -403,6 +440,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     };
   }, [drawBase, drawOver]);
 
+  scheduleRef.current = schedule;
   // změna modelu / výběru / nastavení → překreslit
   useEffect(() => schedule("both"), [props.model, props.list, props.sel, props.prefs, props.prompt, schedule]);
 
@@ -518,7 +556,9 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       // první kliknutí „na čáru, kružnici nebo bod“: uchopí se jen výrazné body, jinak platí celá čára
       const modes = p.prompt?.k === "point" && p.prompt.pick && !b ? p.prefs.osmodes.filter((k) => STRONG.has(k)) : p.prefs.osmodes;
       const hit = findSnap(p.model, idx(), raw, aperture() / v.scale, new Set(modes), b);
-      if (hit) return { p: hit.p, snap: hit };
+      // „na čáru nebo na bod“: přesně trefená čára má přednost před bodem stranou (prst má okruh větší než malá díra)
+      const line = hit && p.prompt?.k === "point" && p.prompt.pick && !b ? pickEntity(p.model, idx(), raw, Math.min(aperture(), Math.max(0, dist(hit.p, raw) * v.scale - 7)) / v.scale, p.prompt.pick) : null;
+      if (hit && !line) return { p: hit.p, snap: hit };
     }
     let q = raw;
     if (wantPoint && p.prefs.gridSnap) {

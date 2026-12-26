@@ -6,6 +6,7 @@ import { tr } from "../../i18n";
 import type { DraftEntity, DraftModel } from "../model";
 import { kindLabel } from "../kinds";
 import { draftExport, draftImport, type DraftExportFormat, type DraftExportVersion, type DraftFile } from "../io";
+import { withoutImages } from "./image-core";
 import { extents } from "../status";
 import "../layout/types";
 import { shopNumber } from "./measure";
@@ -31,9 +32,10 @@ export function compareModels(a: DraftModel, b: DraftModel): ConvertCheck {
   const [ca, cb] = [count(a.entities), count(b.entities)];
   for (const [t, n] of ca) {
     const k = cb.get(t) ?? 0;
-    if (k < n) lost.push(k === 0 ? tr("{0}: {1} ks se uloží rozložené na čáry a texty", kindLabel(t), n) : tr("{0}: z {1} zůstane {2}, zbytek je rozložený", kindLabel(t), n, k));
+    if (t === "image") lost.push(tr("podložené obrázky ({0}) se do DWG a DXF neuloží, zůstávají jen v projektu a v PDF", n));
+    else if (k < n) lost.push(k === 0 ? tr("{0}: {1} ks se uloží rozložené na čáry a texty", kindLabel(t), n) : tr("{0}: z {1} zůstane {2}, zbytek je rozložený", kindLabel(t), n, k));
   }
-  const [ea, eb] = [extents(a, a.entities), extents(b, b.entities)];
+  const [ea, eb] = [extents(a, withoutImages(a).model.entities), extents(b, b.entities)];
   const sz = (x: typeof ea): [number, number] => (x ? [x.x1 - x.x0, x.y1 - x.y0] : [0, 0]);
   const [sa, sb] = [sz(ea), sz(eb)];
   const tol = 0.005 * Math.max(sa[0], sa[1], 1e-9);

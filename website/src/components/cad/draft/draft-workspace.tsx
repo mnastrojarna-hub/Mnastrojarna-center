@@ -6,6 +6,8 @@
  * (souřadnice, MŘÍŽKA F7, KROK F9, ORTHO F8, POLÁRNÍ F10, UCHOP F3, TLOUŠŤKY). Psaní kamkoli jde do příkazového řádku.
  * Každý dokončený příkaz = jeden krok historie (Ctrl+Z / Ctrl+Y). Balíky fáze B přidávají své prvky přes UI_EXTS.
  */
+import { attachImage, fileToJpeg, imageUi } from "@/cad/draft/w27vykres2d/image";
+import { DraftTx } from "@/cad/draft/tx";
 import { getLang, tr } from "@/cad/i18n";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import "@/cad/draft";
@@ -108,6 +110,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   // textové příkazy okna (`2d panel …`, `2d historie`) ze všech cest agenta – cad/draft/ui-state.ts (2DP-011, 2DP-030)
   useEffect(() => attachDraftView((r) => ("panel" in r ? setPanel(r.panel) : cmdline.current?.history(r.history))), []);
   const fileInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   // nabídka uchopení: pevná poloha nad tlačítkem – stavový řádek má overflow-x-auto a absolutní nabídku by ořízl (B91)
   const pendingWin = useRef<{ word: string; first?: string } | null>(null);
@@ -760,9 +763,32 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     }
   };
 
+  /** fotka nebo sken pod čáry: vloží se přes šířku výkresu, velikost pak srovná Opravit měřítko */
+  const onPhoto = async (f: File) => {
+    try {
+      const src = await fileToJpeg(f);
+      cancelRun();
+      const m = docRef.current.draft ?? model0;
+      const empty = !m.entities.length;
+      const tx = new DraftTx(m, session.space);
+      attachImage({ tx, session, log: (t) => log(typeof t === "string" ? { text: t, kind: "ok" } : t) }, f.name, src);
+      commitModel(tx.model);
+      if (empty) setTimeout(() => canvas.current?.zoomExtents(), 0);
+      onFlash(tr("Fotka je pod výkresem. Skutečnou velikost nastavíte tlačítkem Opravit měřítko: dva body a míra mezi nimi."));
+    } catch (e) {
+      onFlash(tr("Obrázek „{0}“ nejde přečíst. Použijte JPG nebo PNG.", f.name));
+      reportGuiError("import.draft-insert", e);
+    }
+  };
+  useEffect(() => {
+    imageUi.pick = () => photoInput.current?.click();
+    return () => void (imageUi.pick = null);
+  }, []);
+
   const fileEntries = (): RMenuEntry[] => [
     { id: "io-open", label: tr("Otevřít DWG / DXF…"), icon: "dwgOpen" as CadIconName, kbd: "Ctrl+O", tipCtx: "draft", onClick: () => fileInput.current?.click() },
     { id: "io-insert", label: tr("Vložit jiný výkres…"), icon: "dwgInsert" as CadIconName, tipCtx: "draft", onClick: () => groups.output.flatMap((g) => g.items).find((i) => i.id === "io-insert")?.onClick?.() },
+    { id: "photo2d", label: tr("Podložit fotku…"), icon: "photo2d" as CadIconName, tipCtx: "draft", onClick: () => photoInput.current?.click() },
     { divider: true },
     { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save" as CadIconName, kbd: "Ctrl+S", tipCtx: "draft", onClick: onSave },
     { id: "file-dxf", label: tr("Uložit jako DXF"), icon: "fmt-dxf" as CadIconName, onClick: () => openWin("convert", "dxf") },
@@ -1046,6 +1072,18 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) void onFile(f);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        data-draft-photo
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void onPhoto(f);
           e.target.value = "";
         }}
       />

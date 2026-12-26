@@ -5,6 +5,7 @@
  * × měřítko entity (setLineDash v pixelech), tloušťky podle LWDISPLAY, barvy ACI / pravé, ByLayer / ByBlock.
  * Používá ho pracovní plocha (model i papírový prostor) a balík 3 (výřezy, náhled tisku) přes `drawEntities`.
  */
+import { loadedImage, paintImage } from "./w27vykres2d/image-core";
 import { displayHex } from "./colors";
 import { add, boxOf, emptyBox, mul, rot90, xfDet, xfInv, xfMul, xfPt, xfUniform, xfVec, type Affine, type Box } from "./geom";
 import { entityPrims, kindOf, setTextMeasure, textWidth1, type ByBlockStyle, type KindCtx, type Prim, type Seg } from "./kinds";
@@ -38,6 +39,10 @@ export type RenderOpts = {
   plotOnly?: boolean;
   /** tloušťky v mm papíru → px (tisk, PDF) místo zobrazení na obrazovce */
   lwPxPerMm?: number;
+  /** jen objekty zasahující do téhle oblasti [souřadnice výkresu] (dokreslení pruhu při posunu) */
+  only?: Box;
+  /** zavolá se, až se dočte podložený obrázek (překreslení) */
+  ready?: () => void;
   /** barva všech entit (náhled černobílého tisku) */
   mono?: string;
 };
@@ -89,7 +94,7 @@ export function drawEntities(ctx: CanvasRenderingContext2D, model: DraftModel, l
   const t0 = performance.now();
   const box = viewBox(view);
   const kctx: KindCtx = { model };
-  const vis = idx ? inListOrder(list, idx.query(box)) : list;
+  const vis = idx ? inListOrder(list, idx.query(opts.only ?? box)) : list;
   const groups = new Map<string, Group>();
   const texts: { e: DraftEntity; prim: Extract<Prim, { k: "text" }>; color: string; xf: Affine | null }[] = [];
   const fills: { prim: Extract<Prim, { k: "fill" }>; color: string; xf: Affine | null }[] = [];
@@ -115,7 +120,13 @@ export function drawEntities(ctx: CanvasRenderingContext2D, model: DraftModel, l
         g.segs.push({ xf: fr.xf, prim });
       } else if (prim.k === "text") texts.push({ e, prim, color, xf: fr.xf });
       else if (prim.k === "fill") fills.push({ prim, color: prim.mask ? (opts.dark ? "#212830" : "#ffffff") : color, xf: fr.xf });
-      else if (prim.k === "mark") marks.push({ p: prim.p, color, xf: fr.xf });
+      else if (prim.k === "img") {
+        const im = loadedImage(prim.src, opts.ready);
+        if (!im) continue;
+        if (groups.size || fills.length || texts.length || marks.length) flush();
+        const X = (p: Vec2) => dev(view, fr.xf ? xfPt(fr.xf, p) : p);
+        paintImage(ctx, im, X(prim.p), X([prim.p[0] + prim.u[0], prim.p[1] + prim.u[1]]), X([prim.p[0] + prim.v[0], prim.p[1] + prim.v[1]]), prim.fade);
+      } else if (prim.k === "mark") marks.push({ p: prim.p, color, xf: fr.xf });
       else if (prim.k === "sub" && depth < 16) {
         const xf = fr.xf ? xfMul(fr.xf, prim.xf) : prim.xf;
         const bb: ByBlockStyle = prim.byBlock ?? { color: st.color, linetype: st.linetype?.name ?? "Continuous", lineweight: st.lineweight };

@@ -22,6 +22,7 @@ import "./w27vykres2d/cmd-shape";
 import "./w27vykres2d/cmd-note";
 import "./w27vykres2d/cmd-dim2";
 import "./w27vykres2d/compare";
+import "./w27vykres2d/image";
 
 export * from "./model";
 export { newDraftModel, emptyDraftDoc, isDraftDoc, docHasContent, docTabKind, normalizeDraftDoc } from "./doc";

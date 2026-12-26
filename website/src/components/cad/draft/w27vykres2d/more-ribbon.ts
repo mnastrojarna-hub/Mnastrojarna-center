@@ -18,6 +18,7 @@ export const MORE: Record<string, [() => string, CadIconName, string, string[]?]
   breakLine: [() => tr("Čára přerušení"), "breakLine", "BREAKLINE"],
   donut2d: [() => tr("Plný kroužek"), "donut2d", "DONUT"],
   wipeout: [() => tr("Zakrýt místo"), "wipeout", "WIPEOUT"],
+  photo2d: [() => tr("Podložit fotku"), "photo2d", "IMAGEATTACH"],
   copy2d: [() => tr("Kopírovat"), "copy2d", "COPYCLIP"],
   paste2d: [() => tr("Vložit"), "paste2d", "PASTECLIP"],
   cut2d: [() => tr("Vyjmout"), "cut2d", "CUTCLIP"],
@@ -56,7 +57,7 @@ export const moreUi: DraftUiExt = {
     const dark = draftPrefs().dark;
     return {
       home: [{ label: "", items: [b("zoomPrev"), { id: "bgToggle", label: dark ? tr("Světlé pozadí") : tr("Tmavé pozadí"), icon: "bgToggle", onClick: () => void setDraftPrefs({ dark: !dark }) }] }],
-      draw: [g(tr("Díry a drážky"), ["hole2d", "slot2d", "holeCircle2d", "holeGrid2d"], 2), g(tr("Pomocné"), ["tangent2d", "perp2d", "breakLine", "donut2d", "wipeout"])],
+      draw: [g(tr("Díry a drážky"), ["hole2d", "slot2d", "holeCircle2d", "holeGrid2d"], 2), g(tr("Pomocné"), ["tangent2d", "perp2d", "breakLine", "donut2d", "wipeout", "photo2d"])],
       modify: [g(tr("Schránka"), ["copy2d", "paste2d", "cut2d"], 2), g(tr("Výběr"), ["similar2d", "selBy", "invertSel", "count2d", "group2d", "ungroup2d"], 1)],
       layers: [g(tr("Vrstva prvku"), ["layIso", "layUniso", "layMove", "layMerge", "layDel"], 3)],
       annotate: [g(tr("Kóty najednou"), ["qdim", "dimTol", "dimSpace"], 2), g(tr("Tabulky a značky"), ["table2d", "balloon2d", "bom2d", "weld2d"], 2), g(tr("Texty najednou"), ["find2d", "textScale"])],

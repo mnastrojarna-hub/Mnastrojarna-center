@@ -141,6 +141,13 @@ export default {
     cmd: "zakrýt 10,10 40,25",
     note: "Čáry pod ním zůstanou. V DXF a DWG se uloží jako bílá plocha.",
   },
+  "draft/photo2d": {
+    what: "Podloží fotku nebo sken výkresu pod čáry.",
+    when: "Máte výkres jen na papíře a chcete ho obkreslit.",
+    steps: ["Vyberte soubor JPG nebo PNG.", "Přes Opravit měřítko klikněte na dva body se známou mírou a napište ji.", "Obkreslete čáry; fotka je pod nimi zesvětlená."],
+    cmd: "podložit-obrázek \"foto.jpg\" <base64> 0,0 šířka 210",
+    note: "V DWG a DXF se fotka neukládá, zůstane v projektu a v PDF.",
+  },
   "draft/copy2d": {
     what: "Zkopíruje vybrané prvky do schránky.",
     when: "Stejný tvar potřebujete jinde nebo v jiném výkresu.",

@@ -22,6 +22,7 @@ Díry a drážky	Bohrungen und Langlöcher
 Díry v mřížce	Lochraster
 Elipsa – delší průměr	Ellipse – größerer Durchmesser
 Elipsy se narovnaly na kružnice: {0}.	Ellipsen wieder zu Kreisen geworden: {0}.
+Fotka je pod výkresem. Skutečnou velikost nastavíte tlačítkem Opravit měřítko: dva body a míra mezi nimi.	Das Foto liegt unter der Zeichnung. Die wahre Größe stellt Maßstab korrigieren ein: zwei Punkte und das Maß dazwischen.
 Hotovo. Soubor najdete ve stažených.	Fertig. Sie finden die Datei unter Downloads.
 Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.	Fertig: Aus der Zeichnung ist ein 3D-Teil geworden. Dicke im Baum per Doppelklick ändern.
 Imbus	Zylinderschraube
@@ -129,6 +130,8 @@ Oblast pro PDF: klikněte na první roh	Bereich für PDF: klicken Sie auf die er
 Obrys není uzavřený	Die Kontur ist nicht geschlossen
 Obrys není uzavřený, vysunout nejde. Zvětšete spojovanou mezeru, nebo vložte jen skicu a dokreslete ji.	Die Kontur ist nicht geschlossen, Extrudieren geht nicht. Lückenmaß vergrößern oder nur die Skizze einfügen und ergänzen.
 Obrátit výběr	Auswahl umkehren
+Obrázek	Bild
+Obrázek „{0}“ nejde přečíst. Použijte JPG nebo PNG.	Das Bild „{0}“ ist nicht lesbar. JPG oder PNG verwenden.
 Obě stejně	Beide gleich
 Okótovat vše	Alles bemaßen
 Opravit měřítko	Maßstab korrigieren
@@ -145,6 +148,8 @@ Plný kroužek	Voller Ring
 Podle {0} kót: {1}	Nach {0} Maßen: {1}
 Podle čeho	Wonach
 Podle čeho vybrat	Wonach wählen
+Podložit fotku	Foto unterlegen
+Podložit fotku…	Foto unterlegen…
 Poloměr R{0}	Radius R{0}
 Poloměr oblouku	Bogenradius
 Pomocné	Hilfsformen
@@ -262,6 +267,7 @@ Všechno	Alles
 Z čísel kót se chybné měřítko poznat nedá. Klikněte na míru, kterou znáte.	Aus den Maßzahlen lässt sich ein falscher Maßstab nicht erkennen. Klicken Sie auf ein bekanntes Maß.
 Zadejte skutečnou míru větší než nula	Geben Sie ein wirkliches Maß größer als null ein
 Zakrýt místo	Stelle abdecken
+Zesvětlení v %	Aufhellung in %
 Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí	Geprüft: {0} Objekte, {1} Layer, Maße und Texte stimmen
 Změřit	Messen
 Zrušit skupinu	Gruppe auflösen
@@ -321,6 +327,7 @@ není co okótovat	nichts zu bemaßen
 není co vypsat – nejdřív vložte pozice nebo bloky	nichts aufzulisten – zuerst Positionen oder Blöcke einfügen
 není s čím porovnat – otevřete i druhý výkres (Soubor → Otevřít) a vraťte se na tuto kartu	nichts zum Vergleichen – auch die andere Zeichnung öffnen (Datei → Öffnen) und zu dieser Karte zurückkehren
 neznámá verze {0} – R12 (jen DXF), R2000, R2004, R2007, R2010, R2013, R2018	unbekannte Version {0} – R12 (nur DXF), R2000, R2004, R2007, R2010, R2013, R2018
+neznámé pole „{0}“ – dostupná: {1}	unbekanntes Feld „{0}“ – verfügbar: {1}
 neznámý druh díry „{0}“ – závit, průchozí, imbus, zapuštěný	unbekannte Bohrungsart „{0}“ – gewinde, durchgang, zylinder, senk
 neznámý druh svaru – jsou: {0}	unbekannte Nahtart – es gibt: {0}
 neznámý díl – jsou: {0}	unbekanntes Teil – es gibt: {0}
@@ -333,6 +340,7 @@ oblast-tisku 0,0 120,80	druckbereich 0,0 120,80
 obrys rovnou vysunout nebo rotovat	Kontur gleich extrudieren oder drehen
 obrácený výběr	umgekehrte Auswahl
 obrátit-výběr	auswahl-umkehren
+obrázek „{0}“ nejde přečíst – z textového příkazu jen JPEG v base64, tlačítkem i PNG a další	Bild „{0}“ ist nicht lesbar – als Textbefehl nur JPEG in base64, per Schaltfläche auch PNG und weitere
 obvod	Umfang
 odečtené otvory	abgezogene Löcher
 okótuje výběr nebo celý výkres najednou: řetězec vodorovně dole a svisle vlevo, celkové rozměry a průměry děr s počtem	bemaßt die Auswahl oder die ganze Zeichnung auf einmal: Kette unten und links, Gesamtmaße und Bohrungsdurchmesser mit Anzahl
@@ -345,6 +353,11 @@ pata kolmice leží na prodloužení čáry	der Fußpunkt liegt auf der Verläng
 plný kroužek nebo tečka: vnitřní průměr (0 = plná), vnější průměr, střed	voller Ring oder Punkt: Innendurchmesser (0 = voll), Außendurchmesser, Mittelpunkt
 plný-kroužek 0 4 10,10 | plný-kroužek 6 10 10,10	ring-gefüllt 0 4 10,10 | ring-gefüllt 6 10 10,10
 podle míry, kterou znáte	nach einem bekannten Maß
+podložené obrázky ({0}) se do DWG a DXF neuloží, zůstávají jen v projektu a v PDF	untergelegte Bilder ({0}) werden nicht in DWG und DXF gespeichert, sie bleiben nur im Projekt und im PDF
+podložit-obrázek (GUI) | podložit-obrázek "foto.jpg" <base64 JPEG> [0,0] [šířka 210] [zesvětlit 40]	bild-unterlegen (GUI) | bild-unterlegen "foto.jpg" <base64 JPEG> [0,0] [breite 210] [aufhellen 40]
+podložit-obrázek: chybí obsah souboru (JPEG v base64)	bild-unterlegen: Inhalt der Datei fehlt (JPEG in base64)
+podložit-obrázek: neznámá volba {0}	bild-unterlegen: unbekannte Option {0}
+podloží fotku nebo sken výkresu pod čáry; obkreslí se a velikost se nastaví přes Opravit měřítko	legt ein Foto oder einen Scan unter die Linien; nachzeichnen und die Größe mit Maßstab korrigieren einstellen
 podobné	ähnliche
 pohled: rozsah (vše), okno x,y x,y, střed x,y výška, měřítko k, zpět (předchozí pohled)	Ansicht: grenzen (alles), fenster x,y x,y, mitte x,y Höhe, faktor k, vorherig (vorherige Ansicht)
 pole {0} pro rozměr {1} v ISO 286 není	Toleranzfeld {0} gibt es für das Maß {1} in ISO 286 nicht
@@ -476,6 +489,7 @@ závit {0}: chybí stoupání, napište například {0}x1	Gewinde {0}: die Steig
 číslo pozice v kroužku s odkazem na díl; další pozice pokračuje sama, dokud nedáte Hotovo	Positionsnummer im Kreis mit Hinweis auf das Teil; die nächsten folgen von selbst bis Fertig
 Řádek {0}, sloupec {1}	Zeile {0}, Spalte {1}
 šroub {0} v tabulce není – jsou: {1}	Schraube {0} steht nicht in der Tabelle – es gibt: {1}
+šířka musí být větší než nula	die Breite muss größer als null sein
 žádné vrstvy takhle zhasnuté nejsou	so ausgeschaltete Ebenen gibt es nicht
 „{0}“ není číslo ani rozsah (8..10)	„{0}“ ist weder Zahl noch Bereich (8..10)
 − sloupec	− Spalte
@@ -500,6 +514,7 @@ závit {0}: chybí stoupání, napište například {0}x1	Gewinde {0}: die Steig
 ✓ nalezeno a vybráno: {0}	✓ gefunden und gewählt: {0}
 ✓ nový díl „{0}“ ze skicy výkresu – nová záložka	✓ neues Teil „{0}“ aus der Zeichnung – neuer Tab
 ✓ oblast vybrána, tisk: {0}	✓ Bereich gewählt, Druck: {0}
+✓ obrázek „{0}“ podložen ({1}), šířka {2} mm – skutečnou velikost nastavte přes Opravit měřítko	✓ Bild „{0}“ untergelegt ({1}), Breite {2} mm – wahre Größe mit Maßstab korrigieren einstellen
 ✓ okótováno: vodorovně {0}, svisle {1}, průměry {2}	✓ bemaßt: waagerecht {0}, senkrecht {1}, Durchmesser {2}
 ✓ porovnáno s „{0}“: shodných {1}, odebraných {2}, přidaných {3}	✓ verglichen mit „{0}“: gleich {1}, entfernt {2}, hinzugefügt {3}
 ✓ pozic: {0} – kusovník: příkaz kusovník	✓ Positionen: {0} – Stückliste: Befehl stückliste

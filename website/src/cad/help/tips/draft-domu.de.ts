@@ -141,6 +141,13 @@ export default {
     cmd: "zakrýt 10,10 40,25",
     note: "Die Linien darunter bleiben. In DXF und DWG wird es eine weiße Fläche.",
   },
+  "draft/photo2d": {
+    what: "Legt ein Foto oder einen Scan der Zeichnung unter die Linien.",
+    when: "Sie haben die Zeichnung nur auf Papier und wollen sie nachzeichnen.",
+    steps: ["JPG- oder PNG-Datei wählen.", "Mit Maßstab korrigieren zwei Punkte mit bekanntem Maß anklicken und das Maß eingeben.", "Linien nachzeichnen; das Foto darunter ist aufgehellt."],
+    cmd: "podložit-obrázek \"foto.jpg\" <base64> 0,0 šířka 210",
+    note: "DWG und DXF speichern das Foto nicht, es bleibt im Projekt und im PDF.",
+  },
   "draft/copy2d": {
     what: "Kopiert die gewählten Objekte in die Zwischenablage.",
     when: "Die gleiche Form wird anderswo oder in einer anderen Zeichnung gebraucht.",

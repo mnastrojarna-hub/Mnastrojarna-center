@@ -27,6 +27,8 @@ export type Prim =
   | { k: "fill"; rings: Vec2[][]; /** barva papíru místo barvy prvku (zakrytí) */ mask?: boolean }
   /** text: `p` = bod účaří vlevo (po zarovnání), výška, natočení [rad], šířkový faktor, sklon [rad] */
   | { k: "text"; p: Vec2; h: number; rot: number; s: string; font: string; wf: number; oblique: number; bold?: boolean }
+  /** obrázek: levý dolní roh, vektory celé šířky a výšky, data: adresa, zesvětlení v % */
+  | { k: "img"; p: Vec2; u: Vec2; v: Vec2; src: string; fade: number }
   /** bod (vzhled dle PDMODE / PDSIZE) */
   | { k: "mark"; p: Vec2 }
   /** nekonečná přímka / polopřímka – vykreslí se oříznutá na okno */

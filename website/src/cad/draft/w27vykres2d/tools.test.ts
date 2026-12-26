@@ -159,9 +159,27 @@ describe("kóty", () => {
     expect(t).toEqual(expect.arrayContaining(["120", "80", "15", "45", "4× ⌀9", "⌀20"].map((x) => expect.stringMatching(new RegExp(x.replace("⌀", "[⌀Øø]"))))));
     expect(t).toHaveLength(4 + 1 + 4 + 1 + 2);
   });
+  it("závitová díra se okótuje závitem", async () => {
+    const { m } = await ok("obdélník 0,0 120,80; díra M8 30,40 80,40; rychlé-kóty");
+    expect(m.entities.flatMap((e) => (e.type === "dimension" && e.kind === "diameter" ? [e.text] : []))).toEqual(["2× M8"]);
+  });
   it("okótování od základny", async () => {
     const { m } = await ok(`${DESKA}; rychlé-kóty vše od-základny`);
     expect(m.entities.filter((e) => e.type === "dimension").map((e) => txt(e, m)).slice(0, 4)).toEqual(["15", "60", "105", "120"]);
+  });
+  it("podložená fotka: pod čarami, měřítko, PDF ano, DXF ne a řekne to", async () => {
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 0, 50, 0, 100, 3]), Buffer.alloc(9), Buffer.from([0xff, 0xd9])]).toString("base64");
+    const { m } = await ok(`${DESKA}; podložit-obrázek "foto.jpg" ${jpg} 0,0 šířka 200`);
+    const e = m.entities[0];
+    expect(e).toMatchObject({ type: "image", p: [0, 0], u: [200, 0], v: [0, 100], fade: 40 });
+    const { plotModel } = await import("../layout/plot");
+    const { pagesToPdf } = await import("../layout/pdf");
+    const pdf = new TextDecoder("latin1").decode(await pagesToPdf([plotModel(m, { size: "A3", landscape: true, ratio: 1 })], { font: null, compress: false }));
+    expect(pdf).toContain("/Filter /DCTDecode");
+    expect(pdf).toMatch(/q \/GS40 gs 200 0 0 100 [\d.]+ [\d.]+ cm \/Im0 Do Q/);
+    const { draftExport } = await import("../io");
+    const f = await draftExport(m, "dxf", { version: "R2018" });
+    expect(f.warnings[0]).toMatch(/obrázky \(1\)/);
   });
   it("srovnat kóty dá stejný rozestup", async () => {
     const { m } = await ok("kóta-lineární 0,0 30,0 15,-10; kóta-lineární 0,0 60,0 15,-14; kóta-lineární 0,0 90,0 15,-40; srovnat-kóty e1 e2 e3 rozestup 8");

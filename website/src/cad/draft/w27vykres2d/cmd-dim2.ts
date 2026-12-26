@@ -8,7 +8,7 @@ import { dimGeom } from "../annot/kinds-annot";
 import type { DDimension } from "../annot/types";
 import { registerCommand, type Choice, type CmdGen } from "../commands";
 import { nothing, pickObjects, unlocked } from "../edit/shared";
-import { add, dot, mul, rad, sub, unit, type Box } from "../geom";
+import { add, dist, dot, mul, rad, sub, unit, type Box } from "../geom";
 import { isVisible } from "../layers";
 import type { DraftEntity, Vec2 } from "../model";
 import { extents } from "../status";
@@ -163,9 +163,17 @@ registerCommand({
       // popisek patří k díře nejvíc vpravo nahoře, tam se nekříží s řetězci dole a vlevo
       const h = [...list].sort((a, b) => b.c[0] + b.c[1] - a.c[0] - a.c[1])[0];
       const u: Vec2 = [Math.SQRT1_2, Math.SQRT1_2];
-      addDim(c, newDim(c, { kind: "diameter", chord: add(h.c, mul(u, h.r)), far: sub(h.c, mul(u, h.r)), ...(h.r * 2 < step * 2 ? { textPos: add(h.c, mul(u, h.r + step)) } : {}), ...(list.length > 1 ? { text: `${list.length}× <>` } : {}) } as Parameters<typeof newDim>[1]));
+      // závit (tenký tříčtvrteční oblouk kolem díry) se kótuje závitem, ne předvrtáním
+      const th = [...c.tx.entities].find((e) => e.type === "arc" && dist(e.c, h.c) < 1e-3 * h.r && e.r > 1.02 * h.r && e.r < 1.4 * h.r && Math.abs(((((e.a1 - e.a0) % 360) + 360) % 360) - 270) < 20);
+      const what = th?.type === "arc" ? `M${+(2 * th.r).toFixed(2)}` : "<>";
+      const text = list.length > 1 ? `${list.length}× ${what}` : what;
+      const chars = text.replace("<>", `Ø${+(2 * h.r).toFixed(2)}`).length;
+      const small = h.r < step;
+      addDim(c, newDim(c, { kind: "diameter", chord: add(h.c, mul(u, h.r)), far: sub(h.c, mul(u, h.r)), ...(small ? { textPos: add(h.c, mul(u, h.r + step * (0.29 * chars + 0.46))) } : {}), ...(text !== "<>" ? { text } : {}) } as Parameters<typeof newDim>[1]));
       q++;
     }
+    // kóty leží vně dílu: celý výkres i s nimi zůstane vidět
+    if (c.interactive) c.session.zoom = { kind: "extents" };
     c.log(tr("✓ okótováno: vodorovně {0}, svisle {1}, průměry {2}", S.x.length - 1, S.y.length - 1, q));
   },
 });

@@ -141,6 +141,13 @@ export default {
     cmd: "zakrýt 10,10 40,25",
     note: "The lines underneath stay. DXF and DWG store it as a white area.",
   },
+  "draft/photo2d": {
+    what: "Puts a photo or scan of a drawing under the lines.",
+    when: "You only have the drawing on paper and want to trace it.",
+    steps: ["Choose a JPG or PNG file.", "With Fix scale click two points of a known size and type it.", "Trace the lines; the photo under them is faded."],
+    cmd: "podložit-obrázek \"foto.jpg\" <base64> 0,0 šířka 210",
+    note: "DWG and DXF do not store the photo, it stays in the project and in the PDF.",
+  },
   "draft/copy2d": {
     what: "Copies the selected objects to the clipboard.",
     when: "You need the same shape elsewhere or in another drawing.",

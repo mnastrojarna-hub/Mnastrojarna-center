@@ -2038,6 +2038,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Víc děr najednou | \`2d díry-na-kružnici 60,40 100 6 M8\` · \`2d díry-v-mřížce 15,15 2 2 90 50 9\` |
 | Drážka | \`2d drážka 10 20,40 60,40\` |
 | Tečna, kolmice, přerušení, tečka, zakrytí | \`2d tečna e1@10,10 e2@50,10\` · \`2d kolmice 60,40 e3\` · \`2d čára-přerušení 40,-5 40,85\` · \`2d plný-kroužek 0 4 10,10\` · \`2d zakrýt 10,10 40,25\` |
+| Obkreslit výkres z papíru | \`2d podložit-obrázek "foto.jpg" <base64 JPEG> 0,0 šířka 210 zesvětlit 40\` (leží pod čárami; do DWG / DXF se neukládá, do PDF ano) |
 | Kopírovat i do jiného výkresu | \`2d kopírovat-do-schránky e3 e5\` · \`2d vyjmout e3\` · \`2d vložit-ze-schránky 200,0\` |
 | Vybrat všechny stejné díry | \`2d vybrat-podobné e4\` · \`2d vybrat-podle průměr 8..10\` · \`2d obrátit-výběr\` |
 | Spočítat díry a díly | \`2d spočítat\` |

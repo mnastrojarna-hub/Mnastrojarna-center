@@ -22,6 +22,7 @@ Díry a drážky	Holes and slots
 Díry v mřížce	Hole grid
 Elipsa – delší průměr	Ellipse – longer diameter
 Elipsy se narovnaly na kružnice: {0}.	Ellipses straightened back to circles: {0}.
+Fotka je pod výkresem. Skutečnou velikost nastavíte tlačítkem Opravit měřítko: dva body a míra mezi nimi.	The photo is under the drawing. Set the real size with Fix scale: two points and the size between them.
 Hotovo. Soubor najdete ve stažených.	Done. You will find the file in your downloads.
 Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.	Done: the drawing is now a 3D part. Double-click in the tree to change the thickness.
 Imbus	Socket screw
@@ -129,6 +130,8 @@ Oblast pro PDF: klikněte na první roh	Area for PDF: click the first corner
 Obrys není uzavřený	The outline is not closed
 Obrys není uzavřený, vysunout nejde. Zvětšete spojovanou mezeru, nebo vložte jen skicu a dokreslete ji.	The outline is not closed, so it cannot be extruded. Increase the joined gap, or insert only the sketch and complete it.
 Obrátit výběr	Invert selection
+Obrázek	Image
+Obrázek „{0}“ nejde přečíst. Použijte JPG nebo PNG.	The image “{0}” cannot be read. Use JPG or PNG.
 Obě stejně	Both equally
 Okótovat vše	Dimension all
 Opravit měřítko	Fix scale
@@ -145,6 +148,8 @@ Plný kroužek	Solid ring
 Podle {0} kót: {1}	According to {0} dimensions: {1}
 Podle čeho	By what
 Podle čeho vybrat	Select by what
+Podložit fotku	Underlay photo
+Podložit fotku…	Underlay photo…
 Poloměr R{0}	Radius R{0}
 Poloměr oblouku	Arc radius
 Pomocné	Helper shapes
@@ -262,6 +267,7 @@ Všechno	Everything
 Z čísel kót se chybné měřítko poznat nedá. Klikněte na míru, kterou znáte.	A wrong scale cannot be recognised from the dimension numbers. Click a size you know.
 Zadejte skutečnou míru větší než nula	Enter a real size greater than zero
 Zakrýt místo	Cover a place
+Zesvětlení v %	Fade in %
 Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí	Checked: {0} objects, {1} layers, sizes and texts match
 Změřit	Measure
 Zrušit skupinu	Ungroup
@@ -321,6 +327,7 @@ není co okótovat	nothing to dimension
 není co vypsat – nejdřív vložte pozice nebo bloky	nothing to list – insert balloons or blocks first
 není s čím porovnat – otevřete i druhý výkres (Soubor → Otevřít) a vraťte se na tuto kartu	nothing to compare with – open the other drawing too (File → Open) and come back to this tab
 neznámá verze {0} – R12 (jen DXF), R2000, R2004, R2007, R2010, R2013, R2018	unknown version {0} – R12 (DXF only), R2000, R2004, R2007, R2010, R2013, R2018
+neznámé pole „{0}“ – dostupná: {1}	unknown field “{0}” – available: {1}
 neznámý druh díry „{0}“ – závit, průchozí, imbus, zapuštěný	unknown hole type “{0}” – thread, through, socket, countersink
 neznámý druh svaru – jsou: {0}	unknown weld type – available: {0}
 neznámý díl – jsou: {0}	unknown part – available: {0}
@@ -333,6 +340,7 @@ oblast-tisku 0,0 120,80	plot-area 0,0 120,80
 obrys rovnou vysunout nebo rotovat	extrude or revolve the outline right away
 obrácený výběr	inverted selection
 obrátit-výběr	selectinvert
+obrázek „{0}“ nejde přečíst – z textového příkazu jen JPEG v base64, tlačítkem i PNG a další	image “{0}” cannot be read – a text command takes only JPEG in base64, the button also PNG and others
 obvod	perimeter
 odečtené otvory	subtracted holes
 okótuje výběr nebo celý výkres najednou: řetězec vodorovně dole a svisle vlevo, celkové rozměry a průměry děr s počtem	dimensions the selection or the whole drawing at once: a chain below and on the left, overall sizes and hole diameters with counts
@@ -345,6 +353,11 @@ pata kolmice leží na prodloužení čáry	the foot of the perpendicular lies o
 plný kroužek nebo tečka: vnitřní průměr (0 = plná), vnější průměr, střed	a solid ring or dot: inner diameter (0 = solid), outer diameter, centre
 plný-kroužek 0 4 10,10 | plný-kroužek 6 10 10,10	donut 0 4 10,10 | donut 6 10 10,10
 podle míry, kterou znáte	by a size you know
+podložené obrázky ({0}) se do DWG a DXF neuloží, zůstávají jen v projektu a v PDF	underlaid images ({0}) are not saved to DWG and DXF, they stay only in the project and in the PDF
+podložit-obrázek (GUI) | podložit-obrázek "foto.jpg" <base64 JPEG> [0,0] [šířka 210] [zesvětlit 40]	imageattach (GUI) | imageattach "photo.jpg" <base64 JPEG> [0,0] [width 210] [fade 40]
+podložit-obrázek: chybí obsah souboru (JPEG v base64)	imageattach: the file content is missing (JPEG in base64)
+podložit-obrázek: neznámá volba {0}	imageattach: unknown option {0}
+podloží fotku nebo sken výkresu pod čáry; obkreslí se a velikost se nastaví přes Opravit měřítko	puts a photo or scan of a drawing under the lines; trace it and set the size with Fix scale
 podobné	similar
 pohled: rozsah (vše), okno x,y x,y, střed x,y výška, měřítko k, zpět (předchozí pohled)	view: extents (all), window x,y x,y, center x,y height, scale k, previous (previous view)
 pole {0} pro rozměr {1} v ISO 286 není	zone {0} does not exist in ISO 286 for the size {1}
@@ -476,6 +489,7 @@ závit {0}: chybí stoupání, napište například {0}x1	thread {0}: the pitch 
 číslo pozice v kroužku s odkazem na díl; další pozice pokračuje sama, dokud nedáte Hotovo	a balloon with a part number pointing to the part; the next numbers continue until you choose Done
 Řádek {0}, sloupec {1}	Row {0}, column {1}
 šroub {0} v tabulce není – jsou: {1}	screw {0} is not in the table – available: {1}
+šířka musí být větší než nula	the width must be greater than zero
 žádné vrstvy takhle zhasnuté nejsou	no layers are turned off this way
 „{0}“ není číslo ani rozsah (8..10)	“{0}” is neither a number nor a range (8..10)
 − sloupec	− column
@@ -500,6 +514,7 @@ závit {0}: chybí stoupání, napište například {0}x1	thread {0}: the pitch 
 ✓ nalezeno a vybráno: {0}	✓ found and selected: {0}
 ✓ nový díl „{0}“ ze skicy výkresu – nová záložka	✓ new part "{0}" from the drawing sketch – new tab
 ✓ oblast vybrána, tisk: {0}	✓ area selected, print: {0}
+✓ obrázek „{0}“ podložen ({1}), šířka {2} mm – skutečnou velikost nastavte přes Opravit měřítko	✓ image “{0}” placed underneath ({1}), width {2} mm – set the real size with Fix scale
 ✓ okótováno: vodorovně {0}, svisle {1}, průměry {2}	✓ dimensioned: horizontally {0}, vertically {1}, diameters {2}
 ✓ porovnáno s „{0}“: shodných {1}, odebraných {2}, přidaných {3}	✓ compared with “{0}”: same {1}, removed {2}, added {3}
 ✓ pozic: {0} – kusovník: příkaz kusovník	✓ balloons: {0} – parts list: command bom
