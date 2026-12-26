@@ -60,6 +60,16 @@ export function flattenLeaves(doc: CadDoc, o: { springMesh?: boolean } = {}): Le
   return out;
 }
 
+/** má strom víc než `max` řádků (komponenty i vnořené)? – dál než k mezi se nepočítá */
+export function moreRowsThan(comps: readonly AsmComponent[], max: number): boolean {
+  let n = 0;
+  const walk = (l: readonly AsmComponent[]): boolean => {
+    n += l.length;
+    return n > max || l.some((c) => c.source.kind === "asm" && walk(c.source.doc.components ?? []));
+  };
+  return walk(comps);
+}
+
 /** Vytvoří podsestavu z vybraných komponent nejvyšší úrovně (zachová jejich polohu). */
 export function makeSubassembly(doc: CadDoc, ids: string[], name = "Podsestava"): CadDoc {
   const set = new Set(ids);

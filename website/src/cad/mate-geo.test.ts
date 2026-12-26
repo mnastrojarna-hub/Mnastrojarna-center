@@ -1,6 +1,6 @@
 /** Vlna 27 (A6): geometrie vazeb pro řešič – sestava se rozloží jednou na výpočet a čísla se proti dřívějšku nezmění. */
 import { describe, expect, it } from "vitest";
-import { flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4 } from "./asm-flatten";
+import { flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, moreRowsThan, mul4 } from "./asm-flatten";
 import { apply3, emptyAssembly, mul3, partComponent, rotMatrix, transformPoint, type Mat3 } from "./assembly";
 import type { Leaf } from "./asm-flatten";
 import { entKey, leafGeoProvider, refGeo } from "./mate-geo";
@@ -80,4 +80,11 @@ describe("součiny matic a obálky pozic: rozepsaný výpočet dá tatáž čís
     });
     expect(apply3(rotMatrix([0, 0, 90]), [1, 0, 0])[1]).toBeCloseTo(1, 12);
   });
+});
+
+it("velikost stromu se počítá i s vnořenými řádky", () => {
+  const { d } = chain(9);
+  const s = makeSubassembly(d, d.components!.slice(3, 7).map((c) => c.id)); // 5 komponent + podsestava se 4 = 10 řádků
+  expect(moreRowsThan(s.components!, 9)).toBe(true);
+  expect(moreRowsThan(s.components!, 10)).toBe(false);
 });
