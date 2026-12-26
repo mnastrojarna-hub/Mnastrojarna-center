@@ -25,7 +25,7 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
     const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${who}-${n}.png`) }); };
     const session = async (cloud) => {
       const ctx = await b.newContext({ viewport: view, hasTouch: phone, isMobile: phone, locale: 'cs-CZ' });
-      if (cloud) await ctx.addInitScript((u) => { window.__mncadCloud = u; }, srv.url);
+      if (cloud !== null) await ctx.addInitScript((u) => { window.__mncadCloud = u; }, cloud ? srv.url : 'off');
       const p = await ctx.newPage();
       p.errs = [];
       p.on('pageerror', (e) => p.errs.push(e.message));
@@ -62,6 +62,21 @@ execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-
       await p.getByRole('button', { name: 'Soubor', exact: true }).first().click();
       ok(await p.getByText('Rychlé znovuotevření sestavy…').isVisible(), `${who}: s otázkou na obrazovce jde dál pracovat`);
       await p.keyboard.press('Escape');
+      await ctx.close();
+
+      // ── výchozí nastavení webu: cloud se nabídne, ale před odpovědí ani po „Ne“ na server nic neodejde ──
+      ({ ctx, p } = await session(null));
+      const asked = [];
+      await ctx.route(/supabase\.co/, (r) => { asked.push(r.request().url()); return r.abort(); });
+      await startCad(p, BASE);
+      await open(p);
+      await card(p, 'ask').waitFor({ timeout: 30000 });
+      ok((await card(p, 'ask').getByText(/cloudu/).count()) > 0, `${who}: výchozí web nabízí uložení do cloudu`);
+      await shot(p, '1-dotaz-vychozi');
+      await card(p, 'ask').getByRole('button', { name: 'Zavřít' }).click();
+      await p.waitForTimeout(1500);
+      const sent = asked.filter((u) => /cad_cloud|cad-cloud/.test(u));
+      ok(!sent.length, `${who}: bez souhlasu na cloud nic neodešlo${sent.length ? ` – ${sent[0]}` : ''}`);
       await ctx.close();
 
       // ── odmítnutí: nic neodejde ──
