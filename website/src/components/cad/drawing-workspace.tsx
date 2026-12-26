@@ -17,6 +17,7 @@ import { flushSync } from "react-dom";
 import { cad } from "@/cad/client";
 import { internBlobs } from "@/cad/blobs";
 import { freeTextLines, linesOf, NOTE_MAX_LINES, stampOrigin } from "@/cad/drawing-notes-rules";
+import { portableOptions } from "@/cad/w26vykres/remember";
 import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDrawingOptions, nextDetailLabel, dimFromPicks, dimLabel, GDT_LABEL, isRadialDim, LAYER_STYLE, pickViewEnt, scaleLabel, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, viewAt, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DimPick, type DimSel, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type NewDim, type PlacedView, type RevisionItem, type SheetName, type ViewKey, type ViewRotation } from "@/cad/drawing";
 import { withDetailRef } from "@/cad/drawing"; // B07b (kolo 4)
 import { defaultEdgeVariant, twoEdgeDim, twoEdgeVariants, type DimVariantKey } from "@/cad/drawing-dim-variants"; // B07c (kolo 4)
@@ -198,7 +199,7 @@ function loadOpts(): DrawingOptions {
     const raw = localStorage.getItem(OPTS_KEY);
     const old = raw ? null : localStorage.getItem(OPTS_KEY_V1);
     if (raw || old) {
-      const o = JSON.parse((raw ?? old)!) as Partial<DrawingOptions>;
+      const o = portableOptions(JSON.parse((raw ?? old)!) as Partial<DrawingOptions>);
       // v1 ukládala i dřívější výchozí „skryté hrany zapnuté“ – nový výkres je má vypnuté
       if (old) delete o.hidden;
       // řez, otočení a další modely patří ke konkrétnímu modelu – nový výkres začíná bez nich
@@ -590,7 +591,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   };
   useEffect(() => {
     try {
-      localStorage.setItem(OPTS_KEY, JSON.stringify({ ...opts, section: undefined, rotation: undefined, models: undefined, genEdit: undefined }));
+      localStorage.setItem(OPTS_KEY, JSON.stringify(portableOptions(opts)));
     } catch {
       /* nedostupné úložiště */
     }

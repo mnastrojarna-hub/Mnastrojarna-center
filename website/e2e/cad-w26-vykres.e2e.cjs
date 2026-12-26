@@ -169,7 +169,9 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => /^(Zavřít|Zpět na model|Model)$/.test(x.innerText.trim()) && x.offsetParent)?.click());
       await p.waitForTimeout(1500);
       await p.screenshot({ path: S + name + '-09a.png' });
-      const pin = p.getByText('Čep S', { exact: false }).locator('visible=true').first();
+      // telefon: strom je schovaný za tlačítkem; stejné jméno má i záložka dokumentu, proto řádek stromu
+      if (tap) { await p.getByRole('button', { name: 'Správce historie' }).locator('visible=true').first().tap().catch(() => {}); await p.waitForTimeout(700); }
+      const pin = p.locator('aside').getByText('Čep S', { exact: true }).locator('visible=true').first();
       if (tap) await pin.tap(); else await pin.click();
       await p.waitForTimeout(1200);
       const cs = p.locator('[data-comp-section]').first();
