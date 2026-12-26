@@ -10,6 +10,8 @@ export type ByteSource = {
   read(s: number, e: number): Uint8Array;
   /** celý soubor, když už v paměti je */
   bytes?: Uint8Array;
+  /** kolik stránek po 1 MB se vyplatí podržet (jen během dělení souboru) */
+  pages?: number;
 };
 
 /** Soubor v prohlížeči; jen ve workeru. Změní-li se soubor na disku během čtení, čtení vyhodí chybu. */
@@ -17,7 +19,9 @@ export function fileSource(f: Blob): ByteSource {
   const Reader = (globalThis as unknown as { FileReaderSync?: new () => { readAsArrayBuffer(b: Blob): ArrayBuffer } }).FileReaderSync;
   if (!Reader) throw new Error("FileReaderSync");
   const r = new Reader();
-  return { size: f.size, read: (s, e) => new Uint8Array(r.readAsArrayBuffer(f.slice(s, e))) };
+  // čtení z `Blob` je proti disku v Node pomalé (stojí i cestu mezi procesy) – podle paměti zařízení se podrží víc stránek
+  const gb = (globalThis as { navigator?: { deviceMemory?: number } }).navigator?.deviceMemory ?? 8;
+  return { size: f.size, pages: gb >= 8 ? 512 : gb >= 4 ? 256 : 64, read: (s, e) => new Uint8Array(r.readAsArrayBuffer(f.slice(s, e))) };
 }
 
 export const arraySource = (b: Uint8Array): ByteSource => ({ size: b.length, bytes: b, read: (s, e) => b.subarray(s, e) });
@@ -36,7 +40,7 @@ export class PagedBytes {
   readonly size: number;
   constructor(
     private src: ByteSource,
-    private pages = 64,
+    private pages = src.pages ?? 64,
   ) {
     this.size = src.size;
     this.whole = src.bytes; // soubor už v paměti: žádné stránky

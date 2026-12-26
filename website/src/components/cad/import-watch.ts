@@ -144,8 +144,15 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
         }
         onChunk(res);
       });
-    // po částech, aby se u obří sestavy nerozbalilo víc sítí, než se vejde
-    for (let i = 0; i < parts.length && room > 0 && !cancelled; i += room === Infinity ? parts.length : 256) for (const k of await take(room === Infinity ? parts : parts.slice(i, i + 256)).catch(() => [])) hits.add(k);
+    // po částech, aby se u obří sestavy nerozbalilo víc sítí, než se vejde: podle první části se odhadne, kolik dílů ještě vzít
+    let size = room === Infinity ? parts.length : 256;
+    for (let i = 0; i < parts.length && room > 0 && !cancelled; ) {
+      const before = room;
+      const got = await take(parts.slice(i, i + size)).catch(() => new Set<string>());
+      for (const k of got) hits.add(k);
+      i += size;
+      if (got.size && room !== Infinity) size = Math.max(256, Math.floor((room / ((before - room) / got.size)) * 0.8));
+    }
     if (hits.size) {
       elsewhere.push(...parts.filter((p) => hits.has(p.key)));
       rest = parts.filter((p) => !hits.has(p.key));
