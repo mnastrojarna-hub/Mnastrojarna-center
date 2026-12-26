@@ -886,10 +886,14 @@ html[data-cad-vis] [data-soft-toolbar] {
     opacity: 0;
   }
 }
+/* krátká hláška je jen text – nesmí vzít klik tomu, co je pod ní */
+.cad-hlaska[data-toast] {
+  pointer-events: none;
+}
 /* lišta přehrávání pohybu (dole nad modelem): panely končí nad ní, okno příkazu jí uhne stranou, na telefonu stojí nad listem */
 @media (min-width: 640px) {
   html[data-cad-prehravac] .cad-panel {
-    max-height: calc(100% - var(--win-y) - 98px);
+    max-height: calc(100% - var(--win-y) - var(--cad-prehravac, 78px) - 20px);
   }
 }
 @media (min-width: 1024px) {

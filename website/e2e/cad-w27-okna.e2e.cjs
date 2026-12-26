@@ -233,6 +233,15 @@ async function cube(p, dir) {
       await vis('flip').click();
       await p.locator('footer select').first().selectOption('all');
     });
+    await step('cislo-ramecek', p, async () => {
+      await K.escAll(p); await cmd(p, 'Plech', 'sheet.shape');
+      const f = p.locator('[data-shape-form] [data-num-box] input').first(); await f.scrollIntoViewIfNeeded(); await f.focus(); await p.waitForTimeout(300);
+      const r = await p.evaluate(() => { const e = document.activeElement, h = document.querySelector('[data-num-hint]'), n = h.parentElement.querySelector('[data-num-box]').getBoundingClientRect(); return { out: getComputedStyle(e).outlineStyle, box: getComputedStyle(e.parentElement).boxShadow, gap: h.getBoundingClientRect().top - n.bottom }; });
+      ok(r.out === 'none' && r.box !== 'none', `pole s jednotkou má jediný rámeček (${r.box})`);
+      ok(r.gap >= 4, `vysvětlivka se nedotýká pole (mezera ${Math.round(r.gap)} px)`);
+      await p.locator('[data-shape-form]').screenshot({ path: `${S}13-staceny-tvar.png` });
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+    });
     await step('pc-okna', p, async () => { await K.run(p, 'skica XY: obdélník 40 30 v 20 15\nskica XY odsazení 60: obdélník 20 10 v 10 10'); await sweep(p, PRIKAZY, 'PC'); });
     ok(p.errs.length === 0, `PC bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();

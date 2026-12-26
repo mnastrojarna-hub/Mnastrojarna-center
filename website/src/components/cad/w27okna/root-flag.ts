@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect } from "react";
+import { createElement, useLayoutEffect, useRef } from "react";
 
 const count = new Map<string, number>();
 /**
@@ -24,4 +24,21 @@ export function useRootFlag(name: string, on = true) {
 export function RootFlag({ name }: { name: string }) {
   useRootFlag(name);
   return null;
+}
+
+/** jako RootFlag, navíc výška rodiče v px do proměnné `--<name bez data->` (lišta přehrávání po exportu povyroste o hlášení) */
+export function RootSize({ name }: { name: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useRootFlag(name);
+  useLayoutEffect(() => {
+    const box = ref.current?.parentElement;
+    if (!box) return;
+    const root = document.documentElement;
+    const put = () => root.style.setProperty(name.replace(/^data/, "-"), `${box.offsetHeight}px`);
+    const ro = new ResizeObserver(put);
+    put();
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [name]);
+  return createElement("i", { ref, hidden: true });
 }
