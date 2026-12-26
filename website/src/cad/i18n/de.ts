@@ -2342,6 +2342,7 @@ export const DE: Record<string, string> = {
  "2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, DXF / DWG": "2D-CAD wie AutoCAD: Ebenen, Linientypen, Befehlszeile, DXF / DWG",
  "2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, uchopení, DXF / DWG – myší i textem.": "2D-CAD wie AutoCAD: Ebenen, Linientypen, Befehlszeile, Objektfang, DXF / DWG – mit der Maus und per Text.",
  "2D list je starší než model „{0}“: nakreslen podle {1} ({2}), {3} – list se sám nepřekresluje, zkontrolujte ho a pak potvrďte (2d zdroj potvrdit)": "das 2D-Blatt ist älter als das Modell „{0}“: gezeichnet nach {1} ({2}), {3} – das Blatt zeichnet sich nicht selbst neu, bitte prüfen und dann bestätigen (2d quelle bestätigen)",
+ "2D list je starší než model: {0}": "2D-Blatt ist älter als das Modell: {0}",
  "2D list se po změně modelu sám nepřekreslí. Vyberte model, podle kterého je nakreslený – když se změní, list to ohlásí.": "Ein 2D-Blatt zeichnet sich nach einer Modelländerung nicht selbst neu. Wählen Sie das Modell, nach dem es gezeichnet ist – bei einer Änderung meldet es das Blatt.",
  "2D profil na rovině nebo ploše": "2D-Profil auf einer Ebene oder Fläche",
  "2D výkres": "2D-Zeichnung",

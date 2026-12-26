@@ -65,7 +65,6 @@ Sjednotit	Unify
 V sestavě nejsou aspoň dva díly.	The assembly does not have at least two parts.
 tentýž díl ve více polohách převést na jeden díl a jeden výkres, zrcadlový hlásit zvlášť	turn the same part in several positions into one part and one drawing, report mirrored parts separately
 stejný díl ve více polohách (N22-09): najde díly totožné po otočení, zrcadlové vypíše zvlášť; sjednotit = jeden díl v místní orientaci, jeden řádek kusovníku a jeden výkres, polohy v sestavě beze změny	the same part in several positions (N22-09): finds parts identical after rotation, lists mirrored ones separately; unify = one part in local orientation, one BOM row and one drawing, positions in the assembly unchanged
-2D list je starší než model: {0}	2D sheet is older than the model: {0}
 samostatný 2D list je nakreslený podle starší revize modelu: porovnej ho s modelem, uprav, co se změnilo, a potvrď 2d zdroj potvrdit; list se sám nemění	the standalone 2D sheet was drawn from an older model revision: compare it with the model, edit what changed and confirm with 2d source confirm; the sheet never changes by itself
 změnil se název, číslo nebo materiál	the name, number or material has changed
 model je teď {0}	the model is now {0}
@@ -105,3 +104,5 @@ hmotnost sestavy je nepotvrzená ({3}): vypočteno {0} kg, předloha {1} kg, roz
 předpokládaná hustota: {0}	assumed density: {0}
 bez hmotnosti: {0}	without mass: {0}
 {0} místních popisů (odkazů se šipkou, popisů s textem, značek drsnosti se slovy) – nejvýš {1} na listu: {2} – sluč popisy stejné úpravy, údaje celého dílu dejte do razítka	{0} local notes (leaders, callouts with text, roughness symbols with words) – at most {1} per sheet: {2} – merge notes of the same treatment, put data of the whole part in the title block
+#!dynamic
+2D list je starší než model: {0}	2D sheet is older than the model: {0}
