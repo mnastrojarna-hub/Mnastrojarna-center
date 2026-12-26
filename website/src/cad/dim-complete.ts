@@ -770,7 +770,11 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         }
         // šikmá díra (směr vektorem, kolo 7b – dřív celá „nezkontrolováno“): poloha BODU VSTUPU v osách kolmých na převládající
         // složku směru (vrtá se z plochy kolmé na ni); úhel osy kontrola kót nečte – vypíše se jako nezkontrolovaný
-        const ka: 0 | 1 | 2 = ax ? ax.k : ([0, 1, 2] as const).reduce((m, k) => (Math.abs(dir[k]) > Math.abs(dir[m]) ? k : m), 0 as 0 | 1 | 2);
+        const kDom = ([0, 1, 2] as const).reduce((m, k) => (Math.abs(dir[k]) > Math.abs(dir[m]) ? k : m), 0 as 0 | 1 | 2);
+        // Q26-01 (vlna 26): vstup leží na stěně obálky – vrtá se z ní, i když je díra ve 45° nebo položitější (dřív se poloha
+        // podél stěny nežádala: díra 45° z horní plochy na x 70 neměla na listu kótu 70)
+        const onFace = ([0, 1, 2] as const).filter((k) => Math.abs(dir[k]) > 1e-3 && !!bbox && (eq(f.position[k], bbox[0][k]) || eq(f.position[k], bbox[1][k])));
+        const ka: 0 | 1 | 2 = ax ? ax.k : onFace.length && !onFace.includes(kDom) ? onFace[0] : kDom;
         // M1-18: úhel osy šikmé díry (směr ve dvou osách modelu) je položka – kóta úhlu s ramenem na ose díry v pohledu, kde
         // osa leží v rovině pohledu (dřív jen „nezkontrolováno“); složený úhel (osa šikmo ke všem třem osám) kontrola nečte
         if (!ax && dir.filter((x) => Math.abs(x) > 1e-6).length === 2) {
@@ -1576,6 +1580,16 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     for (const [q, t] of tolsOf) q.tols = t;
     // souosost s obalovým Ø a roztečná kružnice s popisem „rovnoměrně“ určují polohy os bez souřadnicových kót (OPP1-17)
     coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked, featureNames(doc).teeth);
+    // Q26-01 (vlna 26): díra kolmá na šikmou plochu, jejíž sklon list určuje – úhel osy je tím dán (samostatná kóta by byla druhá)
+    const slopes = reqs.flatMap((q) => (q.status === "ok" && q.ang?.kind === "plane" ? [q.ang.n, ...(q.ang.alts ?? []).map((x) => x.n)] : []));
+    for (const q of reqs) {
+      const a = q.ang;
+      if (a?.kind !== "axis" || !isMissing(q)) continue;
+      if (slopes.some((n) => Math.abs(dot(unit(n), unit(a.dir))) > 0.999998)) {
+        q.status = "ok";
+        delete q.why;
+      }
+    }
     // R4O1-11: úhel určený délkami a zároveň kótou úhlu bez závorky = předurčený rozměr (jeden má být pomocný „(…)“)
     for (const q of reqs) {
       if (!q.byLengths || !q.ang) continue;

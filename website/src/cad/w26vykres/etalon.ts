@@ -94,4 +94,8 @@ export const ETALON: Etalon[] = [
     id: "svarenec", name: "Svařenec", max: "A4",
     model: ['nový díl "Konzola"', "kvádr 100 60 10", "kvádr 10 60 70 v 0 0 10", "svar koutový a5 hrany E10", "materiál 1.0570"],
   },
+  // Q26-01: šikmé díry (pomocný pohled, úhel osy, poloha vstupu) a stupňovitý vývrt přes celý díl
+  { id: "sikma-dira", name: "Příložka se šikmou dírou", max: "A3", need: ["section"], model: ['nový díl "Příložka šikmá"', "kvádr 80 50 30 v 0 0 0", "díra průměr 6 hloubka 15 v 70 25 30 směr -1 0 -1", "díra průměr 8 skrz v 20 25 30", "materiál 1.0570"] },
+  { id: "klin", name: "Klín s dírou kolmo na šikmou plochu", max: "A4", need: ["section"], model: ['nový díl "Klín"', "skica XZ: čára 0 0 80 0 80 20 40 45 0 45 0 0", "vysunout 30", "díra průměr 6 hloubka 12 v 60 -15 32,5 směr -0.53 0 -0.848", "materiál 1.0570"] },
+  { id: "vyvrty", name: "Kotouč se stupňovitým vývrtem", max: "A4", need: ["section"], model: ['nový díl "Kotouč"', "skica XZ: čára 10 0 40 0 40 12 25 12 25 20 18 20 18 15 14 15 14 5 10 5 10 0", "rotovat 360 osa Z", "materiál 1.0570"] },
 ];

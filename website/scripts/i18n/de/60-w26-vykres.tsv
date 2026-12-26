@@ -99,7 +99,7 @@ Pohledy posunuté	Ansichten verschoben
 {0}: závit až na dno díry {1} mm nejde vyříznout – chybí hloubka předvrtání (závit nejvýš asi {2})	{0}: Gewinde bis zum Grund der {1} mm tiefen Bohrung ist nicht herstellbar – Kernlochüberlauf fehlt (Gewinde höchstens etwa {2})
 detaily nejdou zleva doprava v pořadí písmen	Einzelheiten laufen nicht von links nach rechts in Buchstabenreihenfolge
 ℹ lomený řez není potřeba – rovný řez ukazuje všechny druhy děr	ℹ abgesetzter Schnitt nicht nötig – der gerade Schnitt zeigt alle Bohrungsarten
-kóta vede poznámkou nad razítkem	ein Maß läuft durch die Notiz über dem Schriftfeld
+kóta vede poznámkou nad razítkem nebo nadpisem řezu	ein Maß läuft durch die Notiz über dem Schriftfeld oder durch die Schnittbezeichnung
 mezní úchylky v řádku místo nad sebou: {0}	Grenzabmaße in der Zeile statt übereinander: {0}
 Neřezat – kreslit celou	Nicht schneiden – ganz zeichnen
 norma	Norm

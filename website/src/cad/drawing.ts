@@ -4346,9 +4346,37 @@ function tagLeader(tag: Vec2, cs: Vec2, rs: number, label: string): Poly | null 
   const at = (t: number): Vec2 => [cs[0] + ((m[0] - cs[0]) / D) * t, cs[1] + ((m[1] - cs[1]) / D) * t];
   return { layer: "thin", pts: [at(rs), at(D - 3)], u: `tag:${label}` };
 }
+/** vlna 26 (Q26-01): nadpis pohledu „A–A“ / „POHLED B“, kterým vedou kóty přidané nad pohled, o kus výš na první volné místo */
+function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DText[] {
+  const isTitle = (t: DText) => !!t.bold && t.anchor === "middle" && t.size >= 4.5 && /^\S–\S$|\s\S$/.test(t.s.replace(/\s*\(.*\)$/, ""));
+  if (!d.texts.some(isTitle)) return d.texts;
+  const segsOf = (l: readonly Poly[]) => l.filter((p) => !p.img).flatMap((p) => p.pts.slice(1).map((q, i): [Vec2, Vec2] => [p.pts[i], q]));
+  const segs = segsOf(ag.polys);
+  const all = [...segs, ...segsOf(d.polys)];
+  const boxes = ag.texts.map((t) => textBox(t));
+  type Box = [number, number, number, number];
+  const hits = (b: Box, o: readonly (readonly number[])[]) => o.some((q) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
+  return d.texts.map((t) => {
+    if (!isTitle(t)) return t;
+    const at = (dy: number): Box => {
+      const b = textBox({ ...t, y: t.y - dy });
+      return [b[0] - 1, b[1] - 0.2, b[2] + 1, b[3] + 0.2];
+    };
+    if (!boxHitsSegs(at(0), segs) && !hits(at(0), boxes)) return t;
+    const others = [...boxes, ...d.texts.filter((q) => q !== t).map((q) => textBox(q))];
+    for (let dy = 2; dy <= 36; dy += 2) {
+      const b = at(dy);
+      if (d.frameRect && b[1] < d.frameRect.y + 2) break;
+      if (!boxHitsSegs(b, all) && !hits(b, others)) return { ...t, y: t.y - dy };
+    }
+    return t;
+  });
+}
+
 /** vlna 26 (B7): písmeno detailu, kterým vede čára kóty, na další volné místo u kružnice (kóty zná až hotový list) */
 function freeTags(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): Pick<DrawingResult, "polys" | "texts"> {
-  let { polys, texts } = d;
+  let { polys } = d;
+  let texts = freeTitles(d, ag);
   if (!d.details?.some((x) => x.tag)) return { polys, texts };
   const segs = ag.polys.filter((p) => !p.img).flatMap((p) => p.pts.slice(1).map((q, i): [Vec2, Vec2] => [p.pts[i], q]));
   const boxes = ag.texts.map((t) => textBox(t));

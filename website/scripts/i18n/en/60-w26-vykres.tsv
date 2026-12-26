@@ -99,7 +99,7 @@ Pohledy posunuté	Views moved
 {0}: závit až na dno díry {1} mm nejde vyříznout – chybí hloubka předvrtání (závit nejvýš asi {2})	{0}: a thread down to the bottom of the {1} mm hole cannot be tapped – drilling depth allowance missing (thread at most about {2})
 detaily nejdou zleva doprava v pořadí písmen	details do not run left to right in letter order
 ℹ lomený řez není potřeba – rovný řez ukazuje všechny druhy děr	ℹ a stepped section is not needed – the straight section shows every kind of hole
-kóta vede poznámkou nad razítkem	a dimension runs through the note above the title block
+kóta vede poznámkou nad razítkem nebo nadpisem řezu	a dimension runs through the note above the title block or through the section title
 mezní úchylky v řádku místo nad sebou: {0}	limit deviations written in line instead of stacked: {0}
 Neřezat – kreslit celou	Do not section – draw whole
 norma	standard

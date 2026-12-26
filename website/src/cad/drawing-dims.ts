@@ -947,6 +947,12 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
   function boreDims() {
   const bores = g.cyls.filter((x) => !x.ext && co(x)).sort((a, b) => a.r - b.r);
   const done = new Set<string>();
+  // Q26-01 (vlna 26): hloubky stupňů vývrtu, které na sebe navazují přes celý díl, uzavřou s celkovou délkou řetězec (R18b
+  // „5 + 10 + 5 = 20“) – nejdelší nefunkční z nich je pomocná „(10)“ jako u vnějších osazení
+  const steps = bores.filter((b, i) => bores.findIndex((o) => fmtDim(o.r) === fmtDim(b.r)) === i && b.t1 - b.t0 < tMax - tMin - 1e-3).sort((a, b) => a.t0 - b.t0);
+  const chained = steps.length > 1 && Math.abs(steps[0].t0 - tMin) < 1e-3 && Math.abs(steps[steps.length - 1].t1 - tMax) < 1e-3 && steps.every((b, i) => !i || Math.abs(b.t0 - steps[i - 1].t1) < 1e-3);
+  const refStep = chained ? chooseReference(steps.map((b) => b.t1 - b.t0), tMax - tMin, c.functional).ref : null;
+  const auxStep = typeof refStep === "number" ? steps[refStep] : null;
   for (const b of bores) {
     const k = fmtDim(b.r);
     if (done.has(k)) continue;
@@ -987,7 +993,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
       if (res && !through) {
         const sr = [-b.r, b.r].find((q) => onVisibleLine(sec, QS(b.t0, q)) && onVisibleLine(sec, QS(b.t1, q)));
         const dSides: Side[] = (sr ?? -1) < 0 ? (hz ? ["top", "bottom"] : ["left", "right"]) : hz ? ["bottom", "top"] : ["right", "left"];
-        if (sr != null) lin(c, sec, { key: `bore:${k}:d`, dir: hz ? "h" : "v", a: QS(b.t0, sr), b: QS(b.t1, sr), sides: dSides }, fmtDim(depth));
+        if (sr != null) lin(c, sec, { key: `bore:${k}:d`, dir: hz ? "h" : "v", a: QS(b.t0, sr), b: QS(b.t1, sr), sides: dSides, ...(b === auxStep ? { prefix: "(", suffix: ")" } : {}) }, fmtDim(depth));
         else c.skipped.push(tr("{0}: hloubka vrtání není v řezu vidět – kótujte ji ručně", lines[0]));
       }
       continue;

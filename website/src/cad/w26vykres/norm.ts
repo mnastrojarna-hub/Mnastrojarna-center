@@ -151,11 +151,15 @@ export function leadersThroughHoles(p: RbPage): number {
 
 /** B5: čára kóty vede poznámkou nad razítkem */
 export function crossedNotes(p: RbPage): boolean {
+  // nadpis řezu „A–A“, přes který vede kótovací čára
+  const thin = segs(p.lines);
+  const hit = (b: [number, number, number, number]) => thin.some((s) => Math.max(s[0][0], s[1][0]) > b[0] && Math.min(s[0][0], s[1][0]) < b[2] && Math.max(s[0][1], s[1][1]) > b[1] && Math.min(s[0][1], s[1][1]) < b[3] && len(s) > 2);
+  if (p.texts.some((q) => /^[A-Z]–[A-Z]$/.test(q.s.trim()) && q.size >= 4 && hit([q.x + 0.3, q.y - 0.7 * q.size, q.x + 1.6 * q.size, q.y - 0.2]))) return true;
   const t = p.texts.find((q) => q.s.trim() === tr("Rozměry v mm"));
   if (!t) return false;
   const w = t.s.length * t.size * 0.5;
   const b: [number, number, number, number] = [t.x - 0.3, t.y - t.size - 0.3, t.x + w, t.y + 0.5];
-  return segs(p.lines).some((s) => Math.max(s[0][0], s[1][0]) > b[0] && Math.min(s[0][0], s[1][0]) < b[2] && Math.max(s[0][1], s[1][1]) > b[1] && Math.min(s[0][1], s[1][1]) < b[3] && len(s) > 2);
+  return hit(b);
 }
 
 /** B8: řetězec pěti a více kót za sebou v jedné řadě (tolerance se sčítají); `dims` = změřené kóty stránky */
@@ -229,7 +233,7 @@ export function normFinds(p: RbPage, x: NormInfo, dims: Parameters<typeof longCh
   if (ro.length) out.push({ pts: 6, text: tr("značka drsnosti nestojí na ploše, nebo její odkaz jde přes obrys: {0}", ro.join(", ")), fix: "výkres auto" });
   const lh = leadersThroughHoles(p);
   if (lh) out.push({ key: "overlaps", pts: 4, text: tr("odkaz popisu vede přes jinou díru: {0}×", lh), fix: "výkres auto" });
-  if (crossedNotes(p)) out.push({ key: "overlaps", pts: 4, text: tr("kóta vede poznámkou nad razítkem"), fix: "výkres auto" });
+  if (crossedNotes(p)) out.push({ key: "overlaps", pts: 4, text: tr("kóta vede poznámkou nad razítkem nebo nadpisem řezu"), fix: "výkres auto" });
   const ch = longChain(dims);
   if (ch.length) out.push({ key: "dims", pts: 4, text: tr("řetězec kót {0} sčítá tolerance – kótujte od čela nebo dosedacího osazení", ch.join(" | ")), fix: "výkres auto" });
   const tw = twinDias(dims);

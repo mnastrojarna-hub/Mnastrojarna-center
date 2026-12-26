@@ -20,6 +20,7 @@ import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
 import { markFilled } from "../w25g/fill-mark";
 import { freeSpot, occupancy } from "./free";
+import { nextViewLetter } from "../drawing-views-agent";
 import { moveDims, planDetails } from "./details";
 import { isProposal } from "./proposals";
 import { connectionDims } from "./asm";
@@ -115,6 +116,9 @@ const TIERS: { n: SheetName; min: number }[] = [
 /** největší rozumné měřítko: zvětšují se jen malé díly (drobné prvky většího dílu patří do detailu, ne zvětšit celý list) */
 const maxScale = (size: number) => (size > 90 ? 1 : size > 25 ? 2 : size > 10 ? 5 : 10);
 
+/** pomocné pohledy přidané automaticky (při dalším `výkres auto` se určí znovu) */
+const AUX_ID = "w26-aux";
+
 /** kóty a texty blíž než 4 mm k rámu (na listu leží, ale stísněně) – rozhoduje mezi listem na šířku a na výšku */
 const nearFrame = (e: Eval): number => {
   const f = e.res.frameRect;
@@ -167,7 +171,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   });
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
-    isoNote: true, dimPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
+    aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
   };
   const optsOf = (p: ViewPlan, x: Partial<DrawingOptions>): Partial<DrawingOptions> => ({
     ...base, views: viewsOf(p.views, false), rotation: p.rotation, section: p.section, sectionIn: p.sectionIn, ...x,
@@ -190,6 +194,16 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       plan = p;
     }
     if (!e.missing) break;
+  }
+  // Q26-01: šikmá díra (osa mimo směry pohledů) – pomocný pohled ve směru její osy; přidá se, jen když tím ubude chybějících kót
+  const skew = (top!.res.smart?.report.angSkipped ?? []).flatMap((x) => (x.kind === "hole" ? [x.dir] : [])).filter((d, i, l) => l.findIndex((q) => Math.abs(q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) > 0.999) === i);
+  for (const d of skew.slice(0, 2)) {
+    if (!top!.missing) break;
+    const old = base.aux;
+    base.aux = [...(old ?? []), { id: `${AUX_ID}${old?.length ?? 0}`, label: nextViewLetter({ ...base, section: plan.section } as DrawingOptions), dir: [-d[0], -d[1], -d[2]] }];
+    const e = await evalSheet(c, s0, optsOf(plan, { sheet: "A2" }), own);
+    if (e.missing < top!.missing && !e.lost) top = e;
+    else base.aux = old;
   }
   // vlna 26 (A3): lomený řez přes všechny druhy děr místo rovného; ručně přidaný řez, který je všechny ukáže, rovný nahradí taky
   if (plan.section && (want.step || base.cuts?.length)) {

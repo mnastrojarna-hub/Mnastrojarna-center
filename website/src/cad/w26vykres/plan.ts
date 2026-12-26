@@ -99,7 +99,19 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
     const best = [...rows].sort((a, b) => b[1] - a[1])[0];
     if (best) section = sectionAt(PLANE[across], best[0]);
   }
-  const plan = (views: ViewKey[]): ViewPlan => ({ views, rotation, section: section && views.includes(second) ? section : null, ...(section && views.includes(second) ? { sectionIn: second } : {}) });
+  // Q26-01: díl jen se šikmou dírou – řez rovinou její osy (jinak na listu není osa, od které se úhel kótuje)
+  let secIn: ViewKey = second;
+  if (!section) {
+    const skew = g.cyls.filter((c) => isHole(c) && axisOf(c.dir) === null).sort((a, b) => b.r - a.r);
+    for (const c of skew) {
+      const host = [second, along].find((q) => Math.abs(c.dir[look(q, rotation)]) < 1e-3);
+      if (!host) continue;
+      section = sectionAt(PLANE[look(host, rotation)], r3(c.p[look(host, rotation)]));
+      secIn = host;
+      break;
+    }
+  }
+  const plan = (views: ViewKey[]): ViewPlan => ({ views, rotation, section: section && views.includes(secIn) ? section : null, ...(section && views.includes(secIn) ? { sectionIn: secIn } : {}) });
   const third = keys.find((q) => q !== along && q !== second)!;
   return { kind: "prismatic", size, list: [plan([second, along]), plan([second, third]), plan([second, along, third])] };
 }
