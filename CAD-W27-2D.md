@@ -18,7 +18,7 @@ na počítači 1440 × 900 a v rozměru telefonu 390 × 844, zvlášť z DXF a z
 ## Po: počet kliknutí
 
 Počítá se každé kliknutí i klepnutí včetně míst ve výkresu, psaní čísel ne. Po = spočítala automatická zkouška, na počítači i telefonu
-stejně. Před = nejkratší cesta podle tlačítek a snímků původního programu; na telefonu k ní patřilo ještě posouvání pásu.
+stejně. Před je přibližné: nejkratší cesta odečtená z tlačítek a snímků původního programu, ne změřená; na telefonu k ní patřilo ještě posouvání pásu.
 
 | Úloha | Před | Po |
 |---|---|---|
