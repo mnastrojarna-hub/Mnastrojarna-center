@@ -950,8 +950,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    Protokol napíše stav vazby (ok / konflikt) a novou polohu: \`✓ vazba Souosost „Čep“ F2 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]\`.
 4. \`sestava vazby\` – očíslovaný výpis (druh, komponenty a plochy, hodnota, stav); \`sestava vazba 3 hodnota=8\`,
    \`… obráceně\`, \`… potlačit\`, \`… zapnout\`, \`… smazat\` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
-   \`sestava vazby přepočítat\` (EN \`assembly mates resolve\`, DE \`baugruppe verknüpfungen neuberechnen\`) = tlačítko Přepočítat
-   vazby: polohy podle vazeb se zapíší do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
+   \`sestava vazby přepočítat\` (EN \`assembly mates resolve\`, DE \`baugruppe verknüpfungen neuberechnen\`) = tlačítko Přepočítat vazby.
+   \`sestava volnosti\` (EN \`assembly freedom\`, DE \`baugruppe freiheitsgrade\`) = tlačítko Stupně volnosti u seznamu vazeb: kolik
+   a jakých pohybů každé komponentě zbývá (posuv / natočení po osách), co jen omezuje mez a co pohání motor; dokument nemění.
+   \`sestava vazby přepočítat\` zapíše polohy podle vazeb do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
    ⚠ dodá i „v uložených polohách nesplněno: „Kardan A → B“ odchylka 11,447°“ – které vazby a o kolik uložený stav porušuje (např.
    dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
    pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (\`… v konfliktu: vazba Drážka: oba
@@ -1606,7 +1608,8 @@ ukazuje \`window.mncad.exports()\`. CLI \`--progress\` vypisuje fáze jménem (\
 (model | convert | verify | write), \`data.progress\` (\`build 2/2 …\`). **Mez paměti (kolo 19):** \`--max-mem\` nad pamětí
 stroje / kontejneru (i \`--max-mem 0\`) CLI sníží na 85 % paměti stroje (stderr „ℹ mez paměti běhu snížena na … MB“) – velký
 list (souhrnný list A0 sestavy) pak skončí ✗ \`run.memory\`, ne zabitím procesu (kód 137, žádné PDF); proces zabitý zvenku
-ohlásí další volání \`mncad\` jako \`run.killed\` s poslední operací a pamětí procesu (\`rss=…MB\`). Soubor STEP nese revizi v hlavičce (\`FILE_DESCRIPTION(('Open CASCADE Model','MNCAD model revision
+se pozná příště. Vlna 26: dojde-li během běhu volná paměť stroje (berou ji i jiné programy), běh se zastaví sám ✗ \`run.memory\` „stroji
+docházela paměť…“; po nárazu na \`--max-mem\` hláška řekne mez, se kterou jde běh zopakovat. Zabitý proces hlásí další volání \`mncad\` jako \`run.killed\` s poslední operací a pamětí procesu (\`rss=…MB\`). Soubor STEP nese revizi v hlavičce (\`FILE_DESCRIPTION(('Open CASCADE Model','MNCAD model revision
 r\\X\\B7a1b2c3'),…)\`). Záznam exportu v dokumentu (\`exporty\`, panel Výstupy) nese úlohu – stav, čas \`⏱ 0,4 s\`, fáze a
 kontrolu (\`kontrola ✓\` jen s provedenou kontrolou) – a revizi EXPORTOVANÉHO modelu: změní-li se model během exportu,
 záznam je hned zastaralý. Selhání převodu řekne fázi, zprávu jádra a stav modelu (těleso, prvky s chybou).
