@@ -334,6 +334,18 @@ Majitel: výkresy se výrazně zlepšily, ale pořád nejsou dost strojařské. 
 | V26-10 | ✅ hotovo 26. 12. – **Výchozí chování pro agenta.** | `výkres auto` (a `předat`) provede vše výše bez dalších parametrů. Návod agentům: jeden příkaz, potom jen opravit, co kontrola vypíše. Kontrola vrací konkrétní příkaz opravy. | Zkouška: agent s pokynem „udělej výkres v MNCADu“ → skóre ≥ 95 bez ručních zásahů. | P1 |
 | V26-11 | **Výkres sestavy po podsestavách** (majitel 26. 12.). Pozice, počty a hmotnosti plochého kusovníku na listu jsou ověřené správně, ale list neumí ukázat podsestavu jako jednu pozici a plán výkresů podsestavy vynechává. | `výkres kusovník podsestavy` i přepínač v okně výkresu: podsestava = jedna pozice s číslem výkresu a počtem; vlastní list každé podsestavy; `výkresy dílů` zahrne i podsestavy. | Zkušební nástroj ze dvou skupin: hlavní list se 2 pozicemi, dva listy podsestav, součet hmotností sedí. | P1 |
 
+**Rodina souborů dílu a sestavy (majitel 26. 12. 2026) – větev `claude/w26-rodina`.** Z jednoho dílu vzniká MNCAD, STEP, výkres, PDF, DXF; uživatel mezi nimi musí na hlavní obrazovce na první pohled vidět vztah, stav a jedním klikem přejít.
+
+| Kód | Co | Řešení | Pr. |
+|---|---|---|---|
+| R26-01 | **Pruh rodiny pod záložkami** (PC i telefon) | Cesta `Sestava › Podsestava › Díl` a pod ní členové v pořadí Model (MNCAD) → STEP → Výkres (listy) → PDF → DXF / náčrt. U každého ikona, název, stav: aktuální / zastaralé / nevytvořeno. Klik = přejít; u nevytvořeného = vytvořit. Záložky téže rodiny jsou vizuálně seskupené. Ze sestavy na díl a zpět, z dílu na všechny sestavy, kde je použitý. | P0 |
+| R26-02 | **Změna modelu jde dolů** | Výkres se přepočítá hned (dnes ano), kóty bez opory se ohlásí. STEP, PDF a DXF zastarají a po uložení se samy přepíšou do stejného souboru, když to prohlížeč dovolí (Chrome / Edge na PC, udělené povolení); jinak jedno tlačítko „Aktualizovat vše (n)“. | P0 |
+| R26-03 | **Změna výkresu jde jen dolů** | Zastará a přepíše se jen PDF/DXF výkresu, model a STEP ne. Přepis rozměru modelové kóty na výkrese se zeptá: „Změnit i model?“ Tolerance, poznámky a umístění se neptají. | P0 |
+| R26-04 | **Změna STEP** | STEP je výstup modelu. Když se soubor na disku změní jinde, program to pozná a nabídne načtení jako nový tvar dílu; výkres a další soubory se pak přepočítají. Díl vzniklý z importovaného STEP: výměna souboru zachová výkres. | P1 |
+| R26-05 | **Sestava** | Změna dílu v záložce se nabídne / po zapnutí sama propíše do sestav, kde je použitý, a do jejich výkresu, kusovníku a exportů. | P1 |
+| R26-06 | **Pojistky** | Vydaný výkres se nikdy nepřepíše potichu – nabídne se nová revize. Soubor změněný jiným programem se nepřepíše bez dotazu. Export s chybou nebo zamítnutý kontrolou starý soubor nezničí. Automatika jde vypnout. | P0 |
+| R26-07 | **Totéž textem** | Příkazy pro přehled rodiny, přechod a aktualizaci (cs/en/de), CLI přepíše soubory ve složce výstupu; stav rodiny v protokolu. | P1 |
+
 Souvisí: N19-16 (automatické kótování rotačního dílu), N19-19a (technické podmínky), N22-08 (list sestavy), N20-10 (asociativita listů).
 
 ### 6.11 Staré testy – co se musí znovu projet (majitel: „chybí tam ty staré testy“)

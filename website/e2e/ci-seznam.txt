@@ -22,3 +22,4 @@ cad-import-persist
 cad-big-step
 cad-w15-asm
 cad-w26-vzhled
+cad-w26-cloud

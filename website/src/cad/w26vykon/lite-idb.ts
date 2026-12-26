@@ -5,7 +5,7 @@
 import { MNCAD_VERSION } from "../w25gui18/app-version";
 import type { BuildResult } from "../types";
 import { canDeflate } from "./lite-codec";
-import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache } from "./lite-cache";
+import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache, type LitePart } from "./lite-cache";
 
 export const LITE_DB = "mn-cad-lite-v1";
 const FLAG = "mn-cad-lite-cache-v1";
@@ -127,6 +127,19 @@ export async function wipeLite(): Promise<void> {
 let cache: LiteCache | null = null;
 /** mezipaměť aplikace; null = vypnutá */
 export const liteCache = (): LiteCache | null => (liteEnabled() ? (cache ??= inWorker(makeLiteCache(idbLiteBackend, MNCAD_VERSION))) : null);
+
+/** struktura naposledy otevřených souborů – zapíše se, zapne-li si uživatel uložení do počítače až po otevření (C1) */
+let later: ((c: LiteCache) => Promise<void>)[] = [];
+export const onLiteLater = (f: (c: LiteCache) => Promise<void>) => void (later = [...later, f].slice(-3));
+/** Zapne mezipaměť a uloží do ní už otevřené díly. */
+export async function saveLiteNow(parts: LitePart[], resultOf: (key: string) => BuildResult | null | undefined): Promise<void> {
+  await setLiteEnabled(true);
+  const c = liteCache();
+  if (!c) return;
+  await c.put(parts, resultOf);
+  for (const f of later.splice(0)) await f(c);
+  await trimLite();
+}
 
 /** Čtení a rozšifrování mimo hlavní vlákno (lite.worker.ts); nejde-li worker spustit, čte se v hlavním vlákně. */
 function inWorker(c: LiteCache): LiteCache {

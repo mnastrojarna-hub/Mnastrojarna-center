@@ -126,6 +126,10 @@ import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSuba
 import { measureApi } from "./agent-measure-run";
 import { cancelOpen } from "@/cad/w26vykon/open-progress";
 import { LightInfo, lightMenu } from "./w26vykon-light";
+import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
+import { CloudError } from "@/cad/w26cloud/net";
+import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
+import { parseCloudLink, type CloudLink } from "@/cad/w26cloud/cloud";
 import { AsmProps, AsmTree, BomTable, MoldWizard, matePrompt, mateSelection, type PendingMate } from "./asm-panel";
 import { bomNotesOf, partDrawingsNote } from "./asm-supply";
 import { bomPartInfo } from "@/cad/bom-model";
@@ -370,6 +374,7 @@ export function CadApp() {
   const [glError, setGlError] = useState<RenderFailure | null>(null);
   const [glKey, setGlKey] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
+  const [cloudViews, setCloudViews] = useState<ReadonlyMap<string, CloudView>>(new Map());
   /** konzole Textové příkazy (AI agenti, automatizace) */
   const [agentOpen, setAgentOpen] = useState(false);
   /** popisky entit (F1 / E2 / V3 / P1) pro výběr myší bez trefování – AI agenti, automatizace, dotyk */
@@ -790,8 +795,8 @@ export function CadApp() {
   };
   const closeTab = (id: string) => {
     flushPending("close");
-    if (shared && id === shared.tabId) {
-      setShared(null);
+    if ((shared && id === shared.tabId) || cloudViews.has(id)) {
+      if (shared && id === shared.tabId) setShared(null);
       try {
         sessionStorage.removeItem("mn-cad-share");
       } catch {
@@ -919,10 +924,28 @@ export function CadApp() {
     if (r.reason === "invalid" || r.reason === "network") reportGuiError("open.share");
     return { reason: r.reason, text: openErrorText(r.reason, r.exp, parsed.kind, r) }; // useknutý × poškozený odkaz (bod 16)
   };
+  /** sestava z cloudové mezipaměti (odkaz s klíčem, vlna 26 C1); null = otevřeno, jinak text chyby */
+  const openCloud = async (link: CloudLink): Promise<string | null> => {
+    setStartOpen(false);
+    flash(tr("Otevírám sestavu z cloudu…"));
+    try {
+      const { doc: d, view } = await openCloudLink(link);
+      const id = openDocInTabRef.current(d);
+      setCloudViews((m) => new Map(m).set(id, view));
+      setShareAsk(null);
+      return null;
+    } catch (e) {
+      const why = e instanceof CloudError ? e.reason : "";
+      if (why !== "network") clearShareStash();
+      if (why === "network" || why === "damaged" || !why) reportGuiError("open.cloud", e);
+      return (e as Error).message;
+    }
+  };
   /** sdílený odkaz z adresy (načtení stránky, odkaz vložený do adresy otevřeného CADu) nebo žádost o zadání kódu */
   const openShareEntry = (entry: ShareEntry) => {
     if (!entry) return;
     if (entry.kind === "ask") return setShareAsk({ value: entry.value, error: entry.error });
+    if (entry.kind === "cloud") return void openCloud(entry.link).then((err) => err && setNotice({ title: tr("Sestavu z cloudu nelze otevřít"), body: err }));
     const { parsed } = entry;
     void openParsedShare(parsed, entry.hash).then((fail) => {
       if (!fail) return;
@@ -943,6 +966,8 @@ export function CadApp() {
       liveJoinRef.current(liveCodeFrom(text));
       return null;
     }
+    const cloud = parseCloudLink(text);
+    if (cloud) return openCloud(cloud);
     const parsed = parseShareInput(text);
     if (!parsed) return shareCodeProblem(text);
     const fail = await openParsedShare(parsed, shareInputHash(text));
@@ -4680,6 +4705,7 @@ export function CadApp() {
       { id: "p.share", label: tr("Sdílet odkazem (WhatsApp, e-mail, Teams…)"), group: "Program", icon: "share", run: () => openShare() },
       { id: "p.sharecode", label: tr("Otevřít sdílený dokument – zadat kód nebo odkaz"), group: "Program", icon: "shareOpen", run: () => setShareAsk({ value: "" }) },
       { id: "p.livestart", label: tr("Živá relace – založit (odkaz a QR kód)"), group: "Program", icon: "liveStart", run: () => void liveCtl.start() },
+      ...(isAsm ? [{ id: "p.cloud", label: tr("Rychlé znovuotevření sestavy – uložit v počítači nebo v cloudu"), group: "Program", icon: "asmCache" as const, run: showCloudCard }] : []),
       { id: "p.livejoin", label: tr("Připojit se k živé relaci – kód, odkaz nebo obrázek QR"), group: "Program", icon: "liveJoin", run: () => liveCtl.askJoin() },
       { id: "p.agent", label: tr("Textové příkazy – pro AI agenty a automatizaci"), group: "Program", icon: "terminal", kbd: "Ctrl+Shift+K", run: () => setAgentOpen(true) },
       { id: "p.hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), group: "Program", icon: "hintTags", kbd: "Ctrl+Shift+L", run: () => setHintsOn((v) => !v) },
@@ -4955,6 +4981,7 @@ export function CadApp() {
                     { id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", tone: "file", onClick: () => void saveProjectAs() },
                     { id: "share", label: tr("Sdílet odkazem…"), icon: "share", tone: "file", disabled: !docHasContent(doc), hint: tr("WhatsApp, e-mail, Teams – příjemce otevře díl v prohlížeči, platnost např. 10 dní"), onClick: () => openShare() },
                     { id: "sharecode", label: tr("Otevřít sdílený dokument…"), icon: "shareOpen", tone: "file", hint: tr("Zadejte kód (10 znaků) nebo vložte odkaz, který vám někdo poslal"), onClick: () => setShareAsk({ value: "" }) },
+                    { id: "cloud", label: tr("Rychlé znovuotevření sestavy…"), icon: "asmCache", tone: "file", disabled: !isAsm || !docHasContent(doc), hint: tr("Uloží zobrazení sestavy v tomto počítači, případně zašifrované v cloudu – příště se otevře mnohem rychleji, i na jiném zařízení"), onClick: showCloudCard },
                     { id: "live-start", label: liveStatus === "live" ? tr("Živá relace – odkaz a QR kód…") : tr("Živá relace – založit…"), icon: "liveStart", tone: "file", hint: tr("Kolega nebo AI agent vidí model živě a může upravovat s vámi; dostanete odkaz a QR kód"), onClick: () => void liveCtl.start() },
                     { id: "live-join", label: tr("Připojit se k živé relaci…"), icon: "liveJoin", tone: "file", disabled: liveStatus === "live", hint: tr("Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě"), onClick: () => liveCtl.askJoin() },
                     { divider: true, label: tr("Export 3D") },
@@ -5310,6 +5337,8 @@ export function CadApp() {
               <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} progress={clashProgress} onStop={() => (clashStop.current = true)} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
             )}
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
+            {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-2" />}
+            <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
             {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
             {!sketch && <OutputsPanel doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} />}
             {exportChk && (
