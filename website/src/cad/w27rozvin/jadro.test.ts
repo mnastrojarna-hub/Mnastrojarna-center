@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Vec2, Vec3 } from "../types";
 import { develop, verify, type Development } from "./develop";
 import { curvePoints, d2, polyArea, polyLen2, polyLen3, v3 } from "./geom";
-import { defaults, type ShapeId } from "./spec";
+import { defaults, SHAPES, type ShapeId } from "./spec";
 
 const D = (shape: ShapeId, o: Record<string, unknown> = {}): Development => develop({ ...defaults(shape), t: 1, k: 0.5, ref: "mid", ...o });
 const side = (dv: Development, i: number, s: "a" | "b") => polyLen2(dv.parts[i].piece.flat.map((x) => x[s]));
@@ -291,6 +291,15 @@ describe("RZ27-03, 05 koule a váza", () => {
 });
 
 describe("šev, dělení, tabule", () => {
+  it("obrys ke stříhání (úsečky a oblouky) drží plochu a rozměr rozvinu", () => {
+    for (const s of SHAPES)
+      for (const p of D(s).parts) {
+        const cut = curvePoints(p.cut);
+        const holes = p.holes.reduce((a, h) => a + Math.abs(polyArea(curvePoints(h))), 0);
+        // chyba plochy nejvýš obvod × přesnost obrysu 0,01 mm
+        expect(Math.abs(Math.abs(polyArea(cut)) - holes - p.area), `${s} ${p.name}`).toBeLessThan(0.01 * polyLen2(cut));
+      }
+  });
   it("přeplátování přidá šířku jednou, zámek třikrát; čára švu zůstane", () => {
     const w = Math.PI * 200;
     expect(D("valec", { d: 200, seam: "lap", seamW: 12 }).parts[0].w).toBeCloseTo(w + 12, 3);
