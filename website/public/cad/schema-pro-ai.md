@@ -4054,6 +4054,13 @@ zobrazení, výběr, kusovník a obálka jedou ze sítě, přesné těleso si j�
 třeba nic dělat. Stav sestavy to říká řádkem `[lightweight=N exact=M]` (v JSON `detail`). Obálka odlehčených dílů je ze sítě
 (odchylka do tolerance sítě); přesnou dá `měř`. Zrušené otevření nechá v sestavě načtené díly a strom nabídne „Načíst zbývající“.
 
+**Velká sestava v cloudu (vlna 26).** `mezipaměť uložit cloud [dní N]` uloží jen zašifrované zobrazení dílů (bez názvů, čísel výkresů
+a původního souboru) na 1–30 dní, výchozí 10; pak se samo smaže. `mezipaměť odkaz` vypíše odkaz pro jiné zařízení – klíč je jeho
+součástí, neposílej ho nikomu bez pokynu uživatele. `mezipaměť smazat [vše]` smaže hned, `mezipaměť stav` vypíše uložené.
+V CLI jen s `--cloud[=dní]` (nebo `MNCAD_CLOUD=1`), bez něj se nic neposílá a stejná sestava se z cloudu ani nečte. V okně programu
+se nejdřív zeptá člověka (ℹ `cloud.asked`) – sám za něj nerozhoduj. ✗ `cloud.failed` (plno, vypnuto, vypršelo) model nemění: pracuj
+dál s původním souborem. Odkaz `…/cad#c=…` otevírá okno programu, CLI ne: je to náhled bez přesných těles.
+
 ## Doklad původu – štítek NATIVNÍ – `zakázka ověřit`, `zakázka deník`, `mncad overit`
 
 Deník zakázky (každý řádek skriptu od `zakázka začít`) je zároveň **doklad původu**: MNCAD ho přehraje v čisté relaci

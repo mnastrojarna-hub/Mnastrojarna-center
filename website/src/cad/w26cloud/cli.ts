@@ -20,7 +20,7 @@ export function cloudInit(opt: string | true | undefined, env: Record<string, st
   if (!v || (typeof v === "string" && /^(0|off|vyp|aus|false|no)$/i.test(v))) return null;
   const url = env.MNCAD_CLOUD_URL?.trim().replace(/\/+$/, "");
   // MNCAD_CLOUD=1 je „zapnout“, --cloud=1 jeden den
-  const days = opt !== undefined ? clampDays(v) : Number(v) > 1 ? clampDays(v) : CLOUD_DAYS;
+  const days = opt !== undefined ? (opt === true ? CLOUD_DAYS : clampDays(opt)) : Number(v) > 1 ? clampDays(v) : CLOUD_DAYS;
   return { days, ...(url && /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)(:|$))/.test(url) ? { url } : block ? { block: true } : {}) };
 }
 
