@@ -35,7 +35,7 @@ const dataKey = async (key: Uint8Array) => crypto.subtle.importKey("raw", (await
 export const readToken = async (key: Uint8Array) => b64u(await derive(key, "read"));
 
 /** uzel stromu bez názvů: `p` = číslo dílu, `c` = podsestava */
-type Node = { x: [number, number, number, number, number, number]; p?: number; c?: Node[]; k?: string; m?: string; h?: 1 };
+type Node = { x: [number, number, number, number, number, number]; p?: number; c?: Node[]; k?: string; h?: 1 };
 export type Manifest = {
   v: number;
   /** verze programu, která sítě spočítala */
@@ -46,6 +46,8 @@ export type Manifest = {
   /** díly: otisk obsahu, začátek a délka v proudu bloků */
   parts: [string, number, number][];
   tree: Node[];
+  /** díly bez sítě (nešly načíst) – v náhledu z odkazu chybí */
+  miss?: number;
 };
 export type CloudPart = { key: string; sha: string; result: BuildResult };
 
@@ -58,6 +60,8 @@ function treeOf(comps: readonly AsmComponent[], index: Map<string, number>, dept
     const c = springEffective(c0);
     const { position: p, rotation: r } = c.placement;
     const n: Node = { x: [p[0], p[1], p[2], r[0], r[1], r[2]], ...(c.color ? { k: c.color } : {}), ...(c.hidden ? { h: 1 as const } : {}) };
+    const own = c.source.kind === "part" ? c.source.doc.color : undefined;
+    if (own && !c.color) n.k = own;
     if (c.source.kind === "asm") n.c = treeOf(c.source.doc.components ?? [], index, depth + 1);
     else {
       const i = index.get(sourceKey(c.source));
@@ -69,13 +73,15 @@ function treeOf(comps: readonly AsmComponent[], index: Map<string, number>, dept
   return out;
 }
 
-/** jen to, co je potřeba k zobrazení a měření ze sítě – texty stavu a názvy těles ne */
+/** jen to, co je potřeba k zobrazení, výběru a mírám – texty stavu a názvy těles ne */
 function strip(r: BuildResult): BuildResult {
-  return { status: r.status.map((s) => ({ id: s.id, ok: true })), mesh: r.mesh, metrics: r.metrics, ...(r.vertices ? { vertices: r.vertices } : {}), ms: 0 };
+  const bodies = r.bodies?.map((b, i) => ({ ...b, name: String(i + 1) }));
+  return { ...(bodies ? { bodies } : {}), status: r.status.map((s) => ({ id: s.id, ok: true })), mesh: r.mesh, metrics: r.metrics, ...(r.vertices ? { vertices: r.vertices } : {}), ms: 0 };
 }
 
+export type SealOptions = { each?: (n: number) => void | Promise<void>; fileMax?: number; /** otisky dílů, které síť nemají */ missing?: string[] };
 /** Zašifruje sestavu. `each` = kolik dílů už je hotových (a místo pro přestávku, aby se nezasekla stránka). */
-export async function sealSet(doc: CadDoc, parts: CloudPart[], key: Uint8Array, app: string, o: { each?: (n: number) => void | Promise<void>; fileMax?: number } = {}): Promise<Uint8Array[]> {
+export async function sealSet(doc: CadDoc, parts: CloudPart[], key: Uint8Array, app: string, o: SealOptions = {}): Promise<Uint8Array[]> {
   const max = (o.fileMax ?? FILE_MAX) - SEAL;
   const index = new Map(parts.map((p, i) => [p.key, i]));
   const at: Manifest["parts"] = [];
@@ -110,7 +116,8 @@ export async function sealSet(doc: CadDoc, parts: CloudPart[], key: Uint8Array, 
   }
   flush();
   const n = plain.length + 1;
-  const m: Manifest = { v: CLOUD_V, app, find: await asmFind(parts.map((p) => p.sha)), files: plain.length, parts: at, tree: treeOf(doc.components ?? [], index) };
+  const miss = o.missing ?? [];
+  const m: Manifest = { v: CLOUD_V, app, find: await asmFind([...parts.map((p) => p.sha), ...miss]), files: plain.length, parts: at, tree: treeOf(doc.components ?? [], index), ...(miss.length ? { miss: miss.length } : {}) };
   const k = await dataKey(key);
   const aad = (i: number) => `mncad-cloud|${CLOUD_V}|${i}|${n}`;
   const out = [await seal(k, await deflate(te.encode(JSON.stringify(m))), aad(0))];

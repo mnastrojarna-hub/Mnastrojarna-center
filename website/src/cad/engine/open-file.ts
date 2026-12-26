@@ -14,6 +14,7 @@ import type { EngineHost } from "./host";
 
 export type OpenedDoc = { doc: CadDoc; file: string; note?: string };
 
+import { parseCloudLink } from "../w26cloud/cloud";
 import { stripModelRev } from "./project-json";
 
 const isDocJson = (v: unknown): v is CadDoc => !!v && typeof v === "object" && typeof (v as CadDoc).name === "string" && Array.isArray((v as CadDoc).features);
@@ -27,6 +28,7 @@ export async function readDocument(host: Pick<EngineHost, "inputs" | "kernel">, 
     const s = await sh.openSharedDoc(link);
     return { doc: stampAgentNotes(internBlobs(stripModelRev(s.doc)), "loaded"), file, note: sh.sharedNote(s) };
   };
+  if (parseCloudLink(name)) throw new Error(tr("Sestavu z cloudu otevřete v okně programu: Soubor → Otevřít sdílený dokument."));
   if (sh.looksLikeLink(name)) return shared(name, tr("sdílený odkaz"));
   const step = /\.(step|stp)$/i.test(name) ? await host.inputs.open?.(name) : null;
   if (step && step.file.size > BIG_STEP) {

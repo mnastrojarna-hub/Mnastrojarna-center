@@ -4,6 +4,8 @@ import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; //
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { LiteCacheSetting } from "./w26vykon-light";
+import { CloudSetting } from "./w26-cloud";
+import { wipeCloud } from "@/cad/w26cloud/browser";
 import { PerfSampleSetting } from "./w26vykon-sample";
 import { wipeLite } from "@/cad/w26vykon/lite-idb";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
@@ -460,6 +462,7 @@ function StorageSettings() {
   const wipe = async () => {
     if (!(await askConfirm(tr("Smazat všechny dokumenty uložené v tomto prohlížeči? Nastavení zůstane."), { danger: true }))) return;
     wipeStoredDocuments();
+    void wipeCloud(); // i sestavy uložené v cloudu (vlna 26, C1)
     void wipeLite(); // i mezipaměť zobrazovacích sítí (vlna 26, A1)
     setMsg(tr("Uložené dokumenty byly smazány."));
     notifyVault();
@@ -513,6 +516,7 @@ function StorageSettings() {
       )}
       {msg && <p className="text-[12px] text-[#1f2933]">{msg}</p>}
       <LiteCacheSetting />
+      <CloudSetting />
     </div>
   );
 }

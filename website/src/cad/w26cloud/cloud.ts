@@ -35,9 +35,10 @@ async function lanes(n: number, one: (i: number) => Promise<void>): Promise<void
 export type SaveProgress = { phase: "seal" | "send"; done: number; total: number };
 
 /** Zašifruje sestavu a uloží ji na `days` dní. Nic neposílá dřív, než je hotové šifrování a sestava se vejde do stropu. */
-export async function saveSet(doc: CadDoc, parts: CloudPart[], app: string, o: { days: number; signal?: AbortSignal; onProgress?: (p: SaveProgress) => void }): Promise<CloudRecord> {
+export async function saveSet(doc: CadDoc, parts: CloudPart[], app: string, o: { days: number; missing?: string[]; signal?: AbortSignal; onProgress?: (p: SaveProgress) => void }): Promise<CloudRecord> {
   const key = crypto.getRandomValues(new Uint8Array(32));
   const files = await sealSet(doc, parts, key, app, {
+    missing: o.missing,
     each: async (n) => {
       o.signal?.throwIfAborted();
       o.onProgress?.({ phase: "seal", done: n, total: parts.length });
@@ -57,7 +58,7 @@ export async function saveSet(doc: CadDoc, parts: CloudPart[], app: string, o: {
       o.onProgress?.({ phase: "send", done: (sent += files[i].length), total: bytes });
     });
     const c = await rpc("cad_cloud_commit", { p_id: id, p_delete: del }, o.signal);
-    return { id, key: b64u(key), del, at: Date.now(), exp: Date.parse(String(c.expires_at)), parts: parts.length, bytes, find: await asmFind(parts.map((p) => p.sha)), app };
+    return { id, key: b64u(key), del, at: Date.now(), exp: Date.parse(String(c.expires_at)), parts: parts.length, bytes, find: await asmFind([...parts.map((p) => p.sha), ...(o.missing ?? [])]), app };
   } catch (e) {
     // nedokončené nahrávání hned uklidit (kdyby to nešlo, server ho smaže sám do hodiny)
     await rpc("cad_cloud_delete", { p_id: id, p_delete: del }).catch(() => undefined);

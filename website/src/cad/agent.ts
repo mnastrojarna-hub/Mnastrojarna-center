@@ -61,6 +61,7 @@ import { newDocTail, type NewDocMode } from "./agent-runs";
 import type { RunApiOptions } from "./engine/run-protocol";
 import { parseReferenceLine, REFERENCE_COMMANDS, type RefCmd } from "./reference/parse";
 import { parseOpenLine, type OpenOp } from "./agent-open";
+import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { polylineClose, takeCloseWords } from "./poly-close";
@@ -172,6 +173,8 @@ export type AgentOp =
   | { k: "strict"; on: boolean; except?: string[]; line: number }
   /** zádrhel od agenta a řízení automatického hlášení: nahlásit "…" / nahlásit vyp (agent-issue.ts, vlna 25 hl) */
   | IssueOp
+  /** rychlé znovuotevření velké sestavy: mezipaměť uložit cloud … (agent-cloud.ts, vlna 26 C1) */
+  | CloudOp
   /** zakázka agenta: zakázka začít [druh] ["název"] · zakázka stav · zakázka konec (vlna 25 – cad/job.ts, engine/ops/job.ts) */
   | { k: "job"; cmd: import("./job").JobCmd; line: number }
   /** přesnost a předání: překreslit, vymodelovat podle, výkres z modelu, předat, kóta aN … (vlna 25 r23 – cad/handover-parse.ts) */
@@ -728,6 +731,12 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (issue) {
         endBlock();
         ops.push({ k: "issue", cmd: issue, line: no });
+        return;
+      }
+      const cloud = parseCloudLine(line);
+      if (cloud) {
+        endBlock();
+        ops.push({ k: "cloud", cmd: cloud, line: no });
         return;
       }
       // přísný režim od tohoto řádku: přísně [vyp] [kromě kód,…] (EN strict, DE streng) – agent-strict.ts, engine/strict.ts
@@ -2043,6 +2052,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...HANDOVER_COMMANDS,
   ...CHECK_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
+  { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
   { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },
 ];
 

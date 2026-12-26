@@ -1,0 +1,342 @@
+"use client";
+/**
+ * Cloudová mezipaměť velkých sestav v okně (vlna 26, C1).
+ *
+ *  - karta v rohu se u velké sestavy jednou zeptá, kam ji uložit pro rychlé znovuotevření; práci neblokuje a bez odpovědi se
+ *    nic neodešle. Dokud server funkci nemá, nabízí jen „tento počítač“;
+ *  - odkaz a QR pro jiné zařízení, pruh sestavy otevřené odkazem, volby v Nastavení → Soubory.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cadLocale, tr } from "@/cad/i18n";
+import type { BuildResult, CadDoc } from "@/cad/types";
+import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
+import { findSaved, partsOf, saveAsm } from "@/cad/w26cloud/asm";
+import { isServed, keepView, removeSaved, type CloudView } from "@/cad/w26cloud/browser";
+import { cloudLink, type CloudLink, type SaveProgress } from "@/cad/w26cloud/cloud";
+import { CLOUD_DAYS_MAX, cloudConfig } from "@/cad/w26cloud/config";
+import { isViewDoc } from "@/cad/w26cloud/format";
+import { setCloudHost } from "@/cad/w26cloud/host";
+import { CloudError } from "@/cad/w26cloud/net";
+import { clampDays, cloudState, onCloudState, updateCloudState, type CloudRecord, type CloudState } from "@/cad/w26cloud/state";
+import { isBigAsm } from "@/cad/w26vykon/asm-jobs";
+import { liteEnabled, saveLiteNow } from "@/cad/w26vykon/lite-idb";
+import { askConfirm } from "./ask-dialog";
+import { CadIcon } from "./cad-icons";
+import { scriptOwnsBuild } from "./gui-auto-report-browser";
+import { reportGuiError } from "./gui-error-report";
+import { ShareQr } from "./share-qr";
+import { Num } from "./props";
+import { Btn, Modal } from "./ui";
+
+const day = (t: number) => new Date(t).toLocaleDateString(cadLocale());
+const mb = (n: number) => (n / 1048576).toLocaleString(cadLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+/** chyba přenosu nebo dat se nahlásí; strop, vypnutý cloud a zrušení jsou stav, ne chyba */
+const isFault = (e: unknown) => !(e instanceof CloudError) || ["network", "damaged", "incomplete"].includes(e.reason);
+const pageUrl = () => (typeof location !== "undefined" && location.protocol.startsWith("http") ? location.href.split(/[?#]/)[0] : undefined);
+
+/** volby cloudu – překreslí se po každé změně */
+export function useCloudState(): CloudState {
+  const [s, set] = useState<CloudState>(() => ({ ask: true, auto: false, days: 10, sets: [] }));
+  useEffect(() => {
+    const f = () => set(cloudState());
+    f();
+    return onCloudState(f);
+  }, []);
+  return s;
+}
+
+/** Odkaz a QR kód: sestava na jiném zařízení. Klíč je jen v odkazu. */
+export function CloudLinkDialog({ rec, onClose }: { rec: CloudLink & { exp: number }; onClose: () => void }) {
+  const url = cloudLink(rec, pageUrl());
+  const [note, setNote] = useState<string | null>(null);
+  const copy = () => navigator.clipboard.writeText(url).then(() => setNote(tr("Odkaz zkopírován ✓")), () => setNote(tr("Označte odkaz a zkopírujte ho ručně.")));
+  return (
+    <Modal title={tr("Otevřít sestavu na jiném zařízení")} icon="share" tone="file" onClose={onClose} width="max-w-lg" footer={<Btn onClick={onClose}>{tr("Zavřít")}</Btn>}>
+      <div className="space-y-3 text-[12.5px] leading-relaxed text-[#3c4856]" data-cloud-link>
+        <p>{tr("Na druhém zařízení naskenujte kód nebo otevřete odkaz. Platí do {0}.", day(rec.exp))}</p>
+        <div className="flex gap-2">
+          <input readOnly value={url} aria-label={tr("Odkaz na sestavu")} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded border border-[#cfd6de] px-2 py-1.5 font-mono text-[12px]" />
+          <Btn primary onClick={() => void copy()}>{tr("Kopírovat")}</Btn>
+        </div>
+        {note && <p role="status">{note}</p>}
+        <p className="rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[#7a5600]">{tr("Klíč k sestavě je součástí odkazu. Kdo odkaz dostane, sestavu uvidí – posílejte ho jen tomu, komu ji chcete ukázat.")}</p>
+        <ShareQr url={url} name="sestava" />
+      </div>
+    </Modal>
+  );
+}
+
+type Card = { k: "ask"; asked?: boolean } | { k: "busy"; p: SaveProgress | null; local?: boolean } | { k: "done"; rec: CloudRecord | null; text: string } | { k: "fail"; text: string };
+/** „Rychlé znovuotevření sestavy…“ v nabídce Soubor, v paletě i z textového příkazu otevře kartu */
+let openCard: (() => void) | null = null;
+export const showCloudCard = () => openCard?.();
+
+const AUTO_IDLE = 20_000;
+const AUTO_GAP = 600_000;
+
+export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKey: string; /** celá sestava je načtená a nic se nepočítá */ ready: boolean; resultOf: (key: string) => BuildResult | undefined }) {
+  const st = useCloudState();
+  const [card, setCard] = useState<Card | null>(null);
+  const [never, setNever] = useState(false);
+  const [link, setLink] = useState<CloudRecord | null>(null);
+  const asked = useRef(new Set<string>());
+  const last = useRef(new Map<string, { id: string; at: number }>());
+  const ctl = useRef<AbortController | null>(null);
+  const cur = useRef({ doc, docKey, resultOf });
+  cur.current = { doc, docKey, resultOf };
+  const big = ready && doc.kind === "assembly" && !isViewDoc(doc) && isBigAsm(doc);
+
+  const toLocal = useCallback(async (d: CadDoc) => {
+    if (!liteEnabled()) await saveLiteNow(partsOf(d), (k) => cur.current.resultOf(k));
+  }, []);
+  const save = useCallback(async (where: "cloud" | "local", quiet = false) => {
+    if (ctl.current) return;
+    const { doc: d, docKey: key } = cur.current;
+    const c = (ctl.current = new AbortController());
+    let rec: CloudRecord | null = null;
+    let text = "";
+    let failed = false;
+    if (where === "cloud") {
+      setCard({ k: "busy", p: null });
+      try {
+        rec = await saveAsm(d, (k) => cur.current.resultOf(k), MNCAD_VERSION, { days: cloudState().days, signal: c.signal, onProgress: (p) => setCard({ k: "busy", p }) });
+        text = tr("Sestava je uložená v cloudu do {0} ({1} MB).", day(rec.exp), mb(rec.bytes));
+        // novější podoba téže sestavy nahradí starší
+        const old = cloudState().sets.find((x) => x.id === last.current.get(key)?.id && x.id !== rec!.id);
+        if (old) void removeSaved(old).catch(() => undefined);
+        last.current.set(key, { id: rec.id, at: Date.now() });
+      } catch (e) {
+        last.current.set(key, { id: last.current.get(key)?.id ?? "", at: Date.now() });
+        if (c.signal.aborted) {
+          ctl.current = null;
+          return setCard(quiet ? null : { k: "done", rec: null, text: tr("Ukládání zrušeno. V cloudu nic nezůstalo.") });
+        }
+        failed = true;
+        text = (e as Error).message;
+        if (isFault(e)) reportGuiError("share.cloud", e);
+      }
+    }
+    // „Ano“ ukládá i do tohoto počítače: další otevření pak cloud nepotřebuje a při plném cloudu zůstane aspoň tady
+    if (!quiet || failed) {
+      try {
+        setCard({ k: "busy", p: null, local: true });
+        await toLocal(d);
+        text += (text ? " " : "") + (where === "local" ? tr("Sestava je uložená v tomto počítači. Příště se stejný soubor otevře mnohem rychleji.") : failed ? tr("Zůstala uložená jen v tomto počítači.") : "");
+      } catch (e) {
+        failed = true;
+        text = `${text} ${tr("Do tohoto počítače se sestavu nepodařilo uložit: {0}", (e as Error).message)}`.trim();
+        reportGuiError("share.cloud", e);
+      }
+    }
+    ctl.current = null;
+    setCard(quiet && !failed ? null : failed ? { k: "fail", text } : { k: "done", rec, text: text.trim() });
+  }, [toLocal]);
+
+  // dotaz: jednou pro každou sestavu, jen člověku (sestavu postavenou skriptem nebo agentem nechá být)
+  useEffect(() => {
+    if (!big || asked.current.has(docKey)) return;
+    if (scriptOwnsBuild()) return void asked.current.add(docKey);
+    const s = cloudState();
+    if (!s.ask || s.auto || (!cloudConfig() && liteEnabled()) || partsOf(doc).some((p) => isServed(p.key))) return;
+    let live = true;
+    const t = setTimeout(() => {
+      void findSaved(partsOf(doc), MNCAD_VERSION).catch(() => null).then((f) => {
+        if (!live || asked.current.has(docKey)) return;
+        asked.current.add(docKey);
+        if (!f) setCard((c) => c ?? { k: "ask", asked: true });
+      });
+    }, 1200);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [big, doc, docKey]);
+
+  // „ukládat bez ptaní“: až se sestava 20 s nemění, nejvýš jednou za 10 minut
+  useEffect(() => {
+    if (!big || !st.auto || !cloudConfig() || scriptOwnsBuild()) return;
+    const wait = Math.max(AUTO_IDLE, AUTO_GAP - (Date.now() - (last.current.get(docKey)?.at ?? 0)));
+    const t = setTimeout(() => {
+      void findSaved(partsOf(doc), MNCAD_VERSION).catch(() => null).then((f) => {
+        if (!f && !ctl.current && cur.current.doc === doc) void save("cloud", true);
+      });
+    }, last.current.has(docKey) ? wait : AUTO_IDLE);
+    return () => clearTimeout(t);
+  }, [big, doc, docKey, st.auto, save]);
+
+  // karta patří sestavě, u které vznikla
+  useEffect(() => setCard((c) => (c?.k === "ask" || c?.k === "done" ? null : c)), [docKey]);
+  useEffect(() => {
+    openCard = () => {
+      if (!ctl.current) setCard({ k: "ask" });
+    };
+    setCloudHost({
+      allowed: () => cloudState().auto,
+      days: () => cloudState().days,
+      ask: () => openCard?.(),
+      resultOf: (k) => cur.current.resultOf(k),
+      local: toLocal,
+      localOn: liteEnabled,
+    });
+    return () => {
+      openCard = null;
+      setCloudHost(null);
+    };
+  }, [toLocal]);
+
+  const dialog = link && <CloudLinkDialog rec={link} onClose={() => setLink(null)} />;
+  if (!card) return dialog;
+  const cloud = !!cloudConfig();
+  const answer = (a: "cloud" | "local" | "no") => {
+    asked.current.add(cur.current.docKey);
+    if (never) updateCloudState((s) => ({ ...s, ask: false, auto: a === "cloud" }));
+    setNever(false);
+    if (a === "no") setCard(null);
+    else void save(a);
+  };
+  const can = doc.kind === "assembly" && !isViewDoc(doc) && !!doc.components?.length;
+  const pct = card.k === "busy" && card.p ? Math.round((100 * card.p.done) / Math.max(1, card.p.total)) : 0;
+  return (
+    <>
+      {dialog}
+      <div data-cloud-card={card.k} role={card.k === "fail" ? "alert" : "status"} className="absolute bottom-3 right-3 z-30 w-[340px] max-w-[calc(100%-24px)] rounded-lg border border-[#d5dbe2] bg-white p-3 text-[12.5px] leading-relaxed text-[#26303b] shadow-xl">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            {card.k === "ask" && (
+              <>
+                <p className="font-semibold">{tr("Otevírat tuto sestavu příště rychleji?")}</p>
+                <p className="mt-1 text-[12px] text-[#4a5664]">
+                  {cloud
+                    ? tr("Program může uložit její zobrazení. Do cloudu jde zašifrované, bez názvů a čísel výkresů, a po {0} dnech se samo smaže. Klíč zůstane jen u vás.", st.days)
+                    : tr("Program může uložit její zobrazení v tomto počítači. Je zašifrované a bez názvů. Nikam se neposílá.")}
+                </p>
+              </>
+            )}
+            {card.k === "busy" && (
+              <p>{card.local ? tr("Ukládám do tohoto počítače…") : card.p?.phase === "send" ? tr("Posílám do cloudu… {0} %", pct) : tr("Připravuji a šifruji… {0} %", pct)}</p>
+            )}
+            {(card.k === "done" || card.k === "fail") && <p className={card.k === "fail" ? "text-[#8a2a22]" : ""}>{card.text}</p>}
+          </div>
+          {card.k !== "busy" && (
+            <button type="button" onClick={() => setCard(null)} aria-label={tr("Zavřít")} className="-mr-1 -mt-1 rounded p-1 text-[#6b7785] hover:bg-[#f3f6f9]">
+              <CadIcon name="x" className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        {card.k === "ask" && (
+          <>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {cloud && <Btn primary disabled={!can || !ready} onClick={() => answer("cloud")}>{tr("Ano, do cloudu")}</Btn>}
+              <Btn primary={!cloud} disabled={!can || !ready} onClick={() => answer("local")}>{cloud ? tr("Jen do tohoto počítače") : tr("Ano, do tohoto počítače")}</Btn>
+              <Btn onClick={() => answer("no")}>{tr("Ne")}</Btn>
+            </div>
+            {!can && <p className="mt-1 text-[11.5px] text-[#6b7785]">{tr("Nejdřív otevřete sestavu.")}</p>}
+            <label className="mt-2 flex items-center gap-2 text-[12px] text-[#4a5664]">
+              <input type="checkbox" data-cloud-never checked={never} onChange={(e) => setNever(e.target.checked)} className="h-4 w-4 accent-[#E03930]" />
+              {tr("Příště se neptat a udělat totéž")}
+            </label>
+          </>
+        )}
+        {card.k === "busy" && (
+          <div className="mt-2 flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded bg-[#eef2f6]">
+              <div className="h-full bg-brand transition-all" style={{ width: `${card.local ? 100 : card.p?.phase === "send" ? 40 + pct * 0.6 : pct * 0.4}%` }} />
+            </div>
+            {!card.local && <Btn onClick={() => ctl.current?.abort(new Error("stop"))}>{tr("Zrušit")}</Btn>}
+          </div>
+        )}
+        {card.k === "done" && card.rec && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Btn onClick={() => { setLink(card.rec); setCard(null); }}>{tr("Otevřít na jiném zařízení…")}</Btn>
+            <Btn danger onClick={() => { const r = card.rec!; void removeSaved(r).then(() => setCard({ k: "done", rec: null, text: tr("Smazáno z cloudu.") }), (e) => { reportGuiError("share.cloud", e); setCard({ k: "fail", text: (e as Error).message }); }); }}>{tr("Smazat z cloudu")}</Btn>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** pruh nad sestavou otevřenou odkazem: je to náhled, ne původní soubor */
+export function CloudViewBar({ view, pos }: { view: CloudView; pos: string }) {
+  const [hide, setHide] = useState(false);
+  const st = useCloudState();
+  const kept = st.sets.some((r) => r.id === view.link.id);
+  if (hide) return null;
+  return (
+    <div role="status" data-cloud-view={view.parts} className={`${pos} left-1/2 flex w-max max-w-[94%] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#cfd6de] bg-white/95 px-3 py-1.5 text-[12px] text-[#26303b] shadow`}>
+      <span className="min-w-0 flex-1 basis-[220px]">
+        <strong>{tr("Sestava z cloudu – jen k prohlížení.")}</strong> {tr("Názvy v ní nejsou. K přesné práci otevřete původní soubor. Platí do {0}.", day(view.exp))}
+        {view.miss ? ` ${tr("Chybí dílů: {0}.", view.miss)}` : ""}
+      </span>
+      {view.app === MNCAD_VERSION && (
+        <button type="button" data-cloud-keep disabled={kept} title={tr("Stejný původní soubor se pak na tomto zařízení otevře rychle z cloudu")} onClick={() => keepView(view)} className="whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 py-1 hover:border-brand/50 disabled:opacity-60">
+          {kept ? tr("Zapamatováno ✓") : tr("Zapamatovat zde")}
+        </button>
+      )}
+      <button type="button" onClick={() => setHide(true)} aria-label={tr("Skrýt")} className="rounded p-1 text-[#6b7785] hover:bg-[#f3f6f9]">
+        <CadIcon name="x" className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+/** Nastavení → Soubory: dotaz u velkých sestav, ukládání do cloudu a seznam uloženého */
+export function CloudSetting() {
+  const st = useCloudState();
+  const [cloud, setCloud] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [link, setLink] = useState<CloudRecord | null>(null);
+  useEffect(() => setCloud(!!cloudConfig()), []);
+  const remove = async (l: CloudRecord[]) => {
+    if (!(await askConfirm(l.length > 1 ? tr("Smazat z cloudu všechny uložené sestavy ({0})?", l.length) : tr("Smazat sestavu z cloudu? Odkaz na ni přestane platit."), { danger: true }))) return;
+    try {
+      for (const r of l) await removeSaved(r);
+      setMsg(tr("Smazáno z cloudu."));
+    } catch (e) {
+      reportGuiError("share.cloud", e);
+      setMsg((e as Error).message);
+    }
+  };
+  return (
+    <div className="space-y-2 border-t border-[#e3e8ee] pt-3 text-[12.5px]" data-cloud-setting>
+      <label className="flex items-start gap-2">
+        <input type="checkbox" data-cloud-askbox checked={st.ask} onChange={(e) => { const ask = e.target.checked; updateCloudState((s) => ({ ...s, ask, auto: ask ? false : s.auto })); }} className="mt-0.5 h-4 w-4 accent-[#E03930]" />
+        <span>{tr("U velké sestavy se zeptat, jestli ji uložit pro rychlé znovuotevření")}</span>
+      </label>
+      {(cloud || st.sets.length > 0) && (
+        <>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" data-cloud-auto disabled={!cloud} checked={st.auto} onChange={(e) => { const auto = e.target.checked; updateCloudState((s) => ({ ...s, auto, ask: auto ? false : s.ask })); }} className="mt-0.5 h-4 w-4 accent-[#E03930]" />
+            <span>
+              <strong>{tr("Velké sestavy ukládat do cloudu bez ptaní")}</strong>
+              <span className="block text-[12px] leading-relaxed text-[#4a5664]">
+                {tr("Ukládá se jen zobrazení dílů, zašifrované už v tomto prohlížeči. Názvy, čísla výkresů ani původní soubor se neposílají. Klíč máte jen vy – v tomto prohlížeči a v odkazu, který si vytvoříte.")}
+              </span>
+            </span>
+          </label>
+          <div data-cloud-days className="max-w-[260px]">
+            <Num label={tr("Smazat z cloudu za")} value={st.days} min={1} suffix={tr("dní")} check={(v) => (v >= 1 && v <= CLOUD_DAYS_MAX && Number.isInteger(v) ? null : tr("Zadejte celé dny od 1 do {0}.", CLOUD_DAYS_MAX))} onChange={(v) => updateCloudState((s) => ({ ...s, days: clampDays(v) }))} />
+          </div>
+          {st.sets.length > 0 && (
+            <ul className="space-y-1" data-cloud-sets={st.sets.length}>
+              {st.sets.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-2 rounded border border-[#e3e8ee] bg-[#f6f8fa] px-2 py-1.5 text-[12px]">
+                  <span className="min-w-0 flex-1 basis-[180px]">{tr("Sestava z {0}: {1} dílů, {2} MB, platí do {3}", new Date(r.at).toLocaleString(cadLocale(), { dateStyle: "short", timeStyle: "short" }), r.parts.toLocaleString(cadLocale()), mb(r.bytes), day(r.exp))}</span>
+                  <Btn onClick={() => setLink(r)}>{tr("Odkaz a QR")}</Btn>
+                  {r.del ? (
+                    <Btn danger onClick={() => void remove([r])}>{tr("Smazat")}</Btn>
+                  ) : (
+                    <Btn title={tr("Smazat ji z cloudu může jen zařízení, které ji uložilo")} onClick={() => void removeSaved(r)}>{tr("Zapomenout")}</Btn>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {st.sets.length > 1 && <Btn danger onClick={() => void remove(st.sets)}>{tr("Smazat z cloudu vše")}</Btn>}
+        </>
+      )}
+      {msg && <p role="status" className="text-[12px]">{msg}</p>}
+      {link && <CloudLinkDialog rec={link} onClose={() => setLink(null)} />}
+    </div>
+  );
+}
