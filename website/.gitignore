@@ -25,3 +25,6 @@ cad-acceptance.json
 # CLI mncad – výchozí složka výstupů `mncad run` (--out mncad-out): pracovní výstupy, nikdy do repa (vlna 24, REG-2-5)
 mncad-out/
 netguard.log
+
+# záznam síťového hlídače ze zkoušek
+/netguard.log
