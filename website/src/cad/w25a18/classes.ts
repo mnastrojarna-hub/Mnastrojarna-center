@@ -36,7 +36,7 @@ export type Cat =
 /** kde je kategorie pokrytá jinými testy (sloupec „jiné testy“ matice); vzory test ověří proti souborům */
 export const CAT_TESTS: Record<Cat, string[]> = {
   model: ["src/cad/w25a18/a18-parity.test.ts", "src/cad/w25mat/*.test.ts", "src/cad/agent-prim.test.ts", "src/cad/agent-extr.test.ts", "src/cad/agent-more.test.ts"],
-  "model-speciální": ["src/cad/agent-gears.test.ts", "src/cad/agent-springs.test.ts", "src/cad/agent-welds.test.ts", "src/cad/agent-sheet.test.ts", "src/cad/ext/sheetmetal*.test.ts"],
+  "model-speciální": ["src/cad/agent-gears.test.ts", "src/cad/agent-springs.test.ts", "src/cad/agent-welds.test.ts", "src/cad/agent-sheet.test.ts", "src/cad/w27rozvin/*.test.ts", "src/cad/ext/sheetmetal*.test.ts"],
   skica: ["src/cad/agent-sketch-text.test.ts", "src/cad/sketch*.test.ts", "e2e/cad-sketch-kbd.e2e.cjs"],
   výkres: ["src/cad/agent-drawing*.test.ts", "src/cad/drawing*.test.ts"],
   sestava: ["src/cad/agent-asm.test.ts", "src/cad/asm-*.test.ts", "src/cad/mates*.test.ts", "src/cad/agent-clash.test.ts"],
@@ -66,7 +66,7 @@ export const FIRST_WORD: Record<string, Cat> = {
   pole: "model", zrcadlit: "model", zrcadli: "model", otočit: "model", posunout: "model", šablonovat: "model",
   tažení: "model", text: "model", těleso: "model", rozdělit: "model", kopie: "model", sloučit: "model", rozříznout: "model",
   // speciální generátory (vlastní testy a návody)
-  pružina: "model-speciální", plech: "model-speciální", svar: "model-speciální", kolo: "model-speciální",
+  pružina: "model-speciální", plech: "model-speciální", rozvin: "model-speciální", svar: "model-speciální", kolo: "model-speciální",
   soukolí: "model-speciální", normálie: "model-speciální", katalog: "model-speciální", rám: "model-speciální",
   druh: "model-speciální",
   // skica

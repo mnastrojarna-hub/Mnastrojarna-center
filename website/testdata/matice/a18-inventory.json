@@ -391,6 +391,36 @@
    "scenarios": [],
    "rows": 1
   },
+  "rozvin": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rozvin tvary": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rozvin stav": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rozvin export": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rozvin výkres": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rozvin plocha": {
+   "cat": "model-speciální",
+   "scenarios": [],
+   "rows": 1
+  },
   "svar koutový": {
    "cat": "model-speciální",
    "scenarios": [],
@@ -3677,6 +3707,16 @@
    "cat": "model-speciální",
    "where": "Plech › Rozvin",
    "cmd": "akce sheet.svg"
+  },
+  "sheet.shape": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvary a rozviny",
+   "cmd": "rozvin kužel d1=400 d2=200 h=300 t=1"
+  },
+  "sheet.unrollFace": {
+   "cat": "model-speciální",
+   "where": "Plech › Tvary a rozviny",
+   "cmd": "rozvin plocha F3 export dxf"
   },
   "sheet.table": {
    "cat": "model-speciální",

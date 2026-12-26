@@ -68,6 +68,8 @@ import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
+import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
+import { shapeSummary } from "./w27rozvin/source";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
 import { ambiguousPairs } from "./w26pohyb/decimal-text"; // vlna 26 AU26-15
@@ -186,7 +188,9 @@ export type AgentOp =
   /** přesnost a předání: překreslit, vymodelovat podle, výkres z modelu, předat, kóta aN … (vlna 25 r23 – cad/handover-parse.ts) */
   | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number }
   /** kontrola vyrobitelnosti dílu: vyrobitelnost [technologie] [mez=hodnota] (vlna 26, AU26-11 – cad/w26vyroba) */
-  | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number };
+  | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number }
+  /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
+  | { k: "develop"; cmd: import("./w27rozvin/parse").DevelopCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
 export type AgentError = { line: number; text: string; message: string; code?: string };
 /** varování rozboru řádku (tichá změna zápisu – CAD-HEADLESS-NAVRH.md 5.2): kód protokolu a argumenty jeho textu */
@@ -798,6 +802,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (dfm) {
         endBlock();
         ops.push({ k: "dfm", cmd: dfm, line: no });
+        return;
+      }
+      // rozvin (vlna 27): tvar = prvek historie, stav / export / výkres / plocha = operace – null = jiný příkaz
+      const dev = parseDevelopLine(line, no, (l) => `${l} ${(counts[`ext:${l}`] = (counts[`ext:${l}`] ?? 0) + 1)}`);
+      if (dev) {
+        endBlock();
+        ops.push(dev);
         return;
       }
       // funkční prvky a základny: funkční F7 H7 · základna A F3 (vlna 22, bod 18 – agent-functional.ts) – null = jiný příkaz
@@ -1787,7 +1798,7 @@ export function featureSummary(f: Feature, doc?: CadDoc): string {
     case "combine":
       return tr("{0} „{1}“ {2} „{3}“{4}", f.op === "cut" ? tr("odebrat od") : f.op === "intersect" ? tr("průnik") : tr("sjednotit"), f.target || tr("aktivní"), f.op === "cut" ? "−" : f.op === "intersect" ? "∩" : "+", f.tool, f.keepTool ? tr(", nástroj ponechán") : "");
     default:
-      return sheetSummary(f) || weldSummary(f) || springSummary(f) || gearSummary(f);
+      return sheetSummary(f) || shapeSummary(f) || weldSummary(f) || springSummary(f) || gearSummary(f);
   }
 }
 /** Stav sestavy pro textový stav (počítá aplikace z načtených komponent). */
@@ -1952,6 +1963,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
   { cmd: "rozříznout XY|XZ|YZ [odsazení N] [obráceně]", en: "split YZ offset 15 [reverse]", de: "trennen YZ versatz 15 [umkehren]", desc: tr("prvek Rozříznout (tlačítko Split / Trennen): rovina řízne těleso a ponechá stranu −osy, „obráceně“ stranu +osy; na dvě tělesa = rozdělit (EN splitbodies)") },
   ...SHEET_COMMANDS,
+  ...DEVELOP_COMMANDS,
   ...WELD_COMMANDS,
   ...SPRING_COMMANDS,
   ...GEAR_COMMANDS,
