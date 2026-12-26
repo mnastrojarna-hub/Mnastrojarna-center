@@ -1,5 +1,5 @@
 /**
- * Mezipaměť teselací (vlna 26, A1): díly sestavy ve formátu MNL1 (lite.ts) na disku uživatele – druhé otevření velké sestavy
+ * Mezipaměť teselací (vlna 26, A1): díly sestavy ve formátu MNL2 (lite.ts) na disku uživatele – druhé otevření velké sestavy
  * pak nepotřebuje OCCT ani dělení souboru STEP.
  *
  * Klíč = obsah dílu (SHA-256) + kvalita sítě + verze programu a jádra: změna dílu zneplatní jen tento díl, nová verze vše.
@@ -11,6 +11,7 @@
 import { BLOB_PREFIX, blobIdOf, blobOf } from "../blobs";
 import type { BuildResult, ComponentSource } from "../types";
 import { packPart, unpackPart } from "./lite";
+import { deflate, inflate } from "./lite-codec";
 
 /** úložiště bloků: IndexedDB (web), složka (CLI), paměť (testy) */
 export type LiteBackend = {
@@ -63,7 +64,7 @@ export type LiteCache = ReturnType<typeof makeLiteCache>;
 
 export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "light") {
   // verze programu je v soli – jiná verze = jiné záznamy
-  const salt = `mnl1|${kernel}|${quality}|`;
+  const salt = `mnl2|${kernel}|${quality}|`;
   const idOf = (secret: string) => sha(`${salt}id|${secret}`);
   const keyOf = async (secret: string, use: "encrypt" | "decrypt") => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode(`${salt}key|${secret}`)), "AES-GCM", false, [use]);
   const seal = async (secret: string, data: Uint8Array) => {
@@ -102,7 +103,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
         const res = await Promise.all(
           ok.map(async (x, k) => {
             const raw = data[k] ? await open(x.secret, data[k]!) : null;
-            const u = raw ? unpackPart(raw) : null;
+            const u = raw ? await unpackPart(raw) : null;
             return u && u.level === "full" && u.head.part === x.secret && u.head.kernel === kernel && u.head.quality === quality ? { key: x.key, result: u.result } : null;
           }),
         );
@@ -132,7 +133,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
               const s = await shaOfSource(p.source);
               if (!s) return null;
               stored.add(p.key);
-              return { id: await idOf(s), data: (await seal(s, packPart(r, { part: s, quality, kernel }))) as Uint8Array };
+              return { id: await idOf(s), data: (await seal(s, await packPart(r, { part: s, quality, kernel }))) as Uint8Array };
             }),
           )
         ).filter((x): x is { id: string; data: Uint8Array } => !!x);
@@ -148,8 +149,8 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
       const b = raw ? await open(secret, raw) : null;
       if (!b) return null;
       try {
-        const m = JSON.parse(new TextDecoder().decode(b)) as { v: number; split: T; shas: [string, string][] };
-        if (m.v !== 1) return null;
+        const m = JSON.parse(new TextDecoder().decode(await inflate(b))) as { v: number; split: T; shas: [string, string][] };
+        if (m.v !== 2) return null;
         for (const [id, s] of m.shas) contentSha.set(id, s);
         return m.split;
       } catch {
@@ -163,7 +164,7 @@ export function makeLiteCache(backend: LiteBackend, kernel: string, quality = "l
         if (s) shas.push([id, s]);
       }
       const secret = `asm|${fileSha}`;
-      await backend.putMany([{ id: await idOf(secret), data: await seal(secret, te.encode(JSON.stringify({ v: 1, split, shas }))) }]);
+      await backend.putMany([{ id: await idOf(secret), data: await seal(secret, await deflate(te.encode(JSON.stringify({ v: 2, split, shas })))) }]);
     },
     fileSha: (b: Uint8Array) => sha(b),
     clear: async () => {

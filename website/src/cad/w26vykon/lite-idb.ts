@@ -4,6 +4,7 @@
  */
 import { MNCAD_VERSION } from "../w25gui18/app-version";
 import type { BuildResult } from "../types";
+import { canDeflate } from "./lite-codec";
 import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache } from "./lite-cache";
 
 export const LITE_DB = "mn-cad-lite-v1";
@@ -104,7 +105,7 @@ export async function trimLite(max = LITE_MAX): Promise<number> {
 
 export const liteEnabled = (): boolean => {
   try {
-    return typeof indexedDB !== "undefined" && !!globalThis.crypto?.subtle && localStorage.getItem(FLAG) === "1";
+    return canDeflate && typeof indexedDB !== "undefined" && !!globalThis.crypto?.subtle && localStorage.getItem(FLAG) === "1";
   } catch {
     return false;
   }

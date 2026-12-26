@@ -1,4 +1,4 @@
-/** Vlna 26, A1: odlehčený formát MNL1 a mezipaměť teselací – jen syntetická geometrie. */
+/** Vlna 26, A1: odlehčený formát MNL2 a mezipaměť teselací – jen syntetická geometrie. */
 import { describe, expect, it } from "vitest";
 import { blobIdOf, ensureBlobs, blobsPending, onBlobsLater, putBlob, putBlobAs, BLOB_PREFIX, blobId } from "../blobs";
 import { sourceKey } from "../assembly";
@@ -24,31 +24,78 @@ const box = (s: number): BuildResult =>
 const id = { part: "p", quality: "light", kernel: "k1" };
 const file = (t: string): ComponentSource => ({ kind: "file", fileName: "TAJNY-NAZEV.step", format: "step", data: putBlob(new TextEncoder().encode(t.repeat(50))) });
 
-describe("formát MNL1", () => {
-  it("zabalí a rozbalí díl beze ztráty", () => {
+/** válec z plátů (hladké normály, kruhové hrany) – tvarem i velikostí jako skutečná síť dílu z jádra */
+function cylinder(n: number, r: number, h: number, at: [number, number, number] = [0, 0, 0]): BuildResult {
+  const v: number[] = [];
+  const nn: number[] = [];
+  const t: number[] = [];
+  const lines: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const [c, s] = [Math.cos((2 * Math.PI * i) / n), Math.sin((2 * Math.PI * i) / n)];
+    v.push(at[0] + r * c, at[1] + r * s, at[2], at[0] + r * c, at[1] + r * s, at[2] + h);
+    nn.push(c, s, 0, c, s, 0);
+    if (i < n) t.push(2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 2, 2 * i + 3, 2 * i + 1);
+    if (i < n) for (const j of [i, i + 1]) lines.push(at[0] + r * Math.cos((2 * Math.PI * j) / n), at[1] + r * Math.sin((2 * Math.PI * j) / n), at[2]);
+  }
+  const mesh = { vertices: new Float32Array(v), normals: new Float32Array(nn), triangles: new Uint32Array(t), faceGroups: new Int32Array([0, t.length, 0]), lines: new Float32Array(lines), edgeGroups: new Int32Array([0, lines.length / 3, 0]) };
+  return { ...box(r), mesh: { ...mesh, lod: { vertices: mesh.vertices, normals: mesh.normals, triangles: mesh.triangles } } } as unknown as BuildResult;
+}
+
+describe("formát MNL2", () => {
+  it("zabalí a rozbalí díl; hodnoty na mřížce beze ztráty", async () => {
     const r = box(10);
-    const u = unpackPart(packPart(r, id))!;
+    const u = (await unpackPart(await packPart(r, id)))!;
     expect(u.level).toBe("full");
     expect(u.result).toEqual(r);
     // čte i blok na nezarovnaném místě většího souboru (server posílá víc dílů za sebou)
-    const b = packPart(r, id);
+    const b = await packPart(r, id);
     const big = new Uint8Array(b.length + 3);
     big.set(b, 3);
-    expect(unpackPart(big.subarray(3))!.result).toEqual(r);
+    expect((await unpackPart(big.subarray(3)))!.result).toEqual(r);
+    // díl bez sítě (jen stav a míry)
+    const { mesh: _m, ...bare } = r;
+    expect((await unpackPart(await packPart({ ...bare, mesh: null } as BuildResult, id)))!.result).toEqual({ ...bare, mesh: null });
   });
-  it("začátek bloku stačí na hrubou úroveň, jiná verze se odmítne", () => {
-    const b = packPart(box(10), id);
-    const h = liteHeader(b)!;
+  it("komprese: poloha do 0,00025 mm, normála do 0,1°, indexy a skupiny přesně, blok pod 20 % původních polí", async () => {
+    for (const [r, tol] of [[cylinder(720, 123.4567, 987.654, [5000.123, -3000.77, 12.3]), 0.00026], [cylinder(720, 0.05, 0.3), 2 ** -19]] as const) {
+      const b = await packPart(r, id);
+      const got = (await unpackPart(b))!.result.mesh!;
+      const src = r.mesh!;
+      for (const k of ["vertices", "lines"] as const) for (let i = 0; i < src[k].length; i++) if (!(Math.abs(got[k][i] - src[k][i]) <= tol)) throw new Error(`${k}[${i}] ${got[k][i]} × ${src[k][i]}`);
+      for (let i = 0; i < src.normals.length; i += 3) {
+        const [a, c] = [src.normals.subarray(i, i + 3), got.normals.subarray(i, i + 3)];
+        if (Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) > (0.1 * Math.PI) / 180) throw new Error(`normála ${i / 3}`);
+      }
+      for (const k of ["triangles", "faceGroups", "edgeGroups"] as const) expect(got[k]).toEqual(src[k]);
+      const plain = (["vertices", "normals", "triangles", "lines"] as const).reduce((s, k) => s + src[k].byteLength, 0) + src.vertices.byteLength * 2 + src.triangles.byteLength;
+      expect(b.length / plain).toBeLessThan(0.2);
+      // všechna pole v jednom bufferu – přenos z workeru je bez kopírování
+      expect(new Set([got.vertices.buffer, got.lines.buffer, got.lod!.vertices.buffer]).size).toBe(1);
+    }
+  });
+  it("neplatná čísla a nulové normály se uloží beze změny", async () => {
+    const r = cylinder(8, 5, 5);
+    r.mesh!.vertices[4] = NaN;
+    r.mesh!.normals.fill(0, 3, 6);
+    const got = (await unpackPart(await packPart(r, id)))!.result.mesh!;
+    expect(got.vertices).toEqual(r.mesh!.vertices);
+    expect(got.normals).toEqual(r.mesh!.normals);
+  });
+  it("začátek bloku stačí na hrubou úroveň, jiná verze a poškozený blok se odmítnou", async () => {
+    const b = await packPart(box(10), id);
+    const h = (await liteHeader(b))!;
     expect(h.head.levels.map((l) => l.id)).toEqual(["lod", "full"]);
-    const part = unpackPart(b.slice(0, h.data + h.head.levels[0].need))!;
+    const part = (await unpackPart(b.slice(0, h.data + h.head.levels[0].need)))!;
     expect(part.level).toBe("lod");
     expect(part.result.mesh!.triangles.length).toBe(3);
     expect(part.result.metrics!.bbox[1]).toEqual([10, 10, 10]);
-    expect(unpackPart(b.slice(0, h.data + 8))).toBeNull();
-    const other = b.slice();
-    const at = new TextDecoder().decode(b.subarray(8, h.data)).indexOf('"v":1');
-    other[8 + at + 4] = 0x39; // "v":9
-    expect(unpackPart(other)).toBeNull();
+    expect((await unpackPart(b, "lod"))!.level).toBe("lod");
+    expect(await unpackPart(b.slice(0, h.data + 8))).toBeNull();
+    for (const at of [3, 12]) {
+      const other = b.slice();
+      other[at] ^= 0x5a;
+      expect(await unpackPart(other)).toBeNull();
+    }
   });
 });
 
@@ -82,7 +129,7 @@ describe("mezipaměť teselací", () => {
     const bad = { ...box(5), status: [{ id: "imp", ok: false, error: "x" }] } as BuildResult;
     expect(await makeLiteCache(be, "k1").put(parts, (k) => (k === parts[0].key ? bad : res.get(k)))).toBe(2);
     const dump = [...be.map.entries()].map(([k, v]) => k + new TextDecoder("latin1").decode(v)).join("");
-    expect(dump).not.toMatch(/TAJNY|MNL1|triangles|bbox/);
+    expect(dump).not.toMatch(/TAJNY|MNL|triangles|bbox/);
     // poškozený záznam = díl se spočítá znovu, žádná výjimka
     for (const v of be.map.values()) v[20] ^= 0xff;
     expect((await all(makeLiteCache(be, "k1"))).size).toBe(0);
