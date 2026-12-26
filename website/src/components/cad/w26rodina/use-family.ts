@@ -90,6 +90,9 @@ const mimeOf = (f: string) => (f === "step" ? "application/step" : f === "stl" ?
 /** obsah dokumentu bez záznamů o souborech */
 const contentOf = (d: CadDoc) => JSON.stringify({ ...d, outputs: undefined, exportFailures: undefined });
 
+/** co udělá načtení změněného souboru (jediný dotaz) */
+const loadBody = (d: CadDoc) => (d.features.some((f) => f.type !== "import") ? tr("Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky.") : tr("Načíst ho jako nový tvar dílu? Výkres a ostatní soubory se přepočítají podle něj."));
+
 export function useFamily(env: FamilyEnv) {
   const E = useRef(env);
   E.current = env;
@@ -168,7 +171,7 @@ export function useFamily(env: FamilyEnv) {
   }, [doc.outputs]);
 
   /** nový tvar dílu ze souboru STEP: výkres, název a údaje zůstanou, vymění se jen geometrie (jeden krok Zpět) */
-  const loadShape = async (file: File, own?: ExportRecord) => {
+  const loadShape = async (file: File, own?: ExportRecord, asked = false) => {
     const env0 = E.current;
     const key = env0.key();
     env0.flash(tr("Načítám {0}…", file.name));
@@ -181,7 +184,7 @@ export function useFamily(env: FamilyEnv) {
       const imports = cur.features.filter((f) => f.type === "import");
       const only = imports.length === 1 ? imports[0] : undefined;
       const f = { id: only?.id ?? Math.random().toString(36).slice(2, 10), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) } as Feature;
-      if (!only && cur.features.length && !(await askConfirm(tr("Načíst tvar ze souboru {0}?", file.name), { body: tr("Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky."), ok: tr("Načíst") }))) return;
+      if (!asked && !only && cur.features.length && !(await askConfirm(tr("Načíst tvar ze souboru {0}?", file.name), { body: tr("Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky."), ok: tr("Načíst") }))) return;
       E.current.commitWith((d) => internBlobs({ ...d, features: only ? d.features.map((x) => (x.id === only.id ? f : x)) : [f] }));
       if (own) {
         const at = new Date().toISOString();
@@ -226,7 +229,7 @@ export function useFamily(env: FamilyEnv) {
         const k = `${r.id}|${file.lastModified}|${file.size}`;
         if (offered.current.has(k)) return;
         offered.current.add(k);
-        if (await askConfirm(tr("Soubor {0} změnil jiný program", r.file), { body: tr("Načíst ho jako nový tvar dílu? Výkres a ostatní soubory se přepočítají podle něj."), ok: tr("Načíst nový tvar"), cancel: tr("Nechat být") })) await loadRef.current(file, r);
+        if (await askConfirm(tr("Soubor {0} změnil jiný program", r.file), { body: loadBody(d), ok: tr("Načíst nový tvar"), cancel: tr("Nechat být") })) await loadRef.current(file, r, true);
       });
     };
     window.addEventListener("focus", on);

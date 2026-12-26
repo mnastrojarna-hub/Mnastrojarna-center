@@ -213,7 +213,6 @@ async function suite(b, name, opts) {
     await run(p, 'záložka "Kolík"');
     await p.evaluate(async ([a, c]) => { window.__touch(a, await window.__files[c].data.text()); window.dispatchEvent(new Event('focus')); }, [own, other]);
     await answer(/^Načíst nový tvar$/);
-    await answer(/^Načíst$/);
     ok(await until(p, () => { const d = window.mncad.getDocument(); return d.name === 'Kolík' && d.features.length === 1 && d.features[0].type === 'import' && d.drawings?.length === 1; }), N('13 nový tvar načtený, název a výkres dílu zůstaly'), await p.evaluate(() => { const d = window.mncad.getDocument(); return [d.name, d.features.map((x) => x.type), d.drawings?.length]; }));
     ok(await member(p, 'step', 'current', 30000), N('13 soubor po načtení odpovídá modelu'), await state(p));
     ok(/25/.test((await run(p, 'stav')).match(/Rozměry:.*/)?.[0] || ''), N('13 rozměry jsou z načteného souboru'));
