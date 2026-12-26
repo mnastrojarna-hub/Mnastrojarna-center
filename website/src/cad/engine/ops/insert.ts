@@ -13,7 +13,7 @@ import { coded, say, type OpHandler } from "./util";
 
 export const insertOp: OpHandler<"insert"> = async (op, ctx) => {
   const r = runOf(ctx);
-  if (r.doc.kind !== "assembly") throw new Error(tr("vložit: otevřený dokument není sestava – nejdřív „nová sestava“"));
+  if (r.doc.kind !== "assembly") return (await import("../../w27tvary/insert-op")).insertAsBody(op, ctx); // TV27-02: do dílu = další těleso
   const src = ctx.ws.findPart(op.tab);
   // kolo 17 (asm, S17-06): otevřená sestava = podsestava (w25asm17/insert-asm.ts)
   if (!src && (await import("../../w25asm17/insert-op")).insertSubassembly(op, ctx)) return;

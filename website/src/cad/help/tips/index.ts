@@ -15,11 +15,12 @@ import edit from "./edit.cs";
 import ext from "./ext.cs";
 import job from "./job.cs"; // vlna 26 (AU26-06)
 import sketchdraw from "./sketchdraw.cs";
+import tvary from "./tvary.cs"; // vlna 27 (TV27)
 
-export const TIP_PACKAGES = ["create", "edit", "sketchdraw", "ext", "job"] as const;
+export const TIP_PACKAGES = ["create", "edit", "sketchdraw", "ext", "job", "tvary"] as const;
 export type TipPackage = (typeof TIP_PACKAGES)[number];
 
-export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext, job };
+export const CS_TIPS: Record<TipPackage, Record<string, MicroTip>> = { create, edit, sketchdraw, ext, job, tvary };
 
 type Mod = Promise<{ default: Record<string, MicroTip> }>;
 const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
@@ -29,6 +30,7 @@ const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
     sketchdraw: () => import("./sketchdraw.en"),
     ext: () => import("./ext.en"),
     job: () => import("./job.en"),
+    tvary: () => import("./tvary.en"),
   },
   de: {
     create: () => import("./create.de"),
@@ -36,6 +38,7 @@ const LOADERS: Record<"en" | "de", Record<TipPackage, () => Mod>> = {
     sketchdraw: () => import("./sketchdraw.de"),
     ext: () => import("./ext.de"),
     job: () => import("./job.de"),
+    tvary: () => import("./tvary.de"),
   },
 };
 
