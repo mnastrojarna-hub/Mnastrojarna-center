@@ -21,7 +21,7 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
 (async () => {
   const b = await L.chromium.launch({ args: L.GL });
   for (const kind of ['pc', 'tel']) {
-    if (!['odecet', 'zmena', 'zdroj', 'klik', 'pole', 'seznam'].some((x) => wants(`${kind}-${x}`))) continue;
+    if (!['odecet', 'zmena', 'tazeni', 'zdroj', 'klik', 'pole', 'seznam'].some((x) => wants(`${kind}-${x}`))) continue;
     const p = await L.openCad(b, kind, SHOT ? { deviceScaleFactor: 2 } : {});
     await step(`${kind}-odecet`, p, async () => {
       await L.run(p, CEP); await L.run(p, DESKA);
@@ -58,6 +58,18 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       const txt = await p.evaluate(() => JSON.stringify(window.mncad.getDocument()));
       await L.run(p, 'nový díl "Prázdný"'); await p.evaluate((t) => window.mncad.setDocument(JSON.parse(t)), txt); await L.idle(p);
       ok(near(await L.volume(p), v) && (await L.noErrors(p)), `${kind}: uložený díl se otevře stejně`);
+    });
+    if (kind === 'pc') await step('pc-tazeni', p, async () => {
+      // tažením šipky výšky v modelu: válec posazený na horní plochu hranolu jde s ní, objem válce drží (mezera ani zanoření nevznikne)
+      await L.escAll(p); await L.run(p, 'nový díl "Tah"\nnhranol 6 40 20\nválec 20 30 v 60 0 0 nové');
+      await L.tab(p, 'Tělesa'); await L.ribbon(p, 'body.place'); await L.pick(p, 'face', /^Plocha 2 · rovin/); await L.pick(p, 'face', /^Plocha ([4-9]|\d\d) · rovin.*(\+Z|0; 0; 1)/); await L.idle(p); await L.okBtn(p);
+      const vyska = async () => Number((/Z (-?[\d,.]+)…(-?[\d,.]+)/.exec(await L.status(p)) ?? [])[2]?.replace(',', '.'));
+      const z0 = await vyska();
+      await p.locator('[data-feature-row]').filter({ hasText: 'Hranol' }).first().click(); await L.idle(p);
+      const h = p.locator('[data-handle="h"], [data-handle="height"]').first(); await h.waitFor(); const q = await h.boundingBox();
+      await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2 - i * 8); await p.mouse.up(); await L.idle(p); await L.okBtn(p);
+      const vh = (await p.evaluate(() => window.mncad.getDocument().features[0].data.height)); const z1 = await vyska();
+      ok(vh > 21 && near(z0, 50) && near(z1, vh + 30) && (await L.noErrors(p)), `pc: po tažení výšky hranolu (20 → ${vh}) válec sedí dál na jeho ploše (${z0} → ${z1})`);
     });
     if (kind === 'pc') await step('pc-zdroj', p, async () => {
       // otevřený zdroj se změnil → jen upozornění; těleso se změní až po kliknutí. Soubor .mncad a normálie jako těleso.
