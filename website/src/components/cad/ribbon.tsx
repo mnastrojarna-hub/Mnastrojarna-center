@@ -569,7 +569,7 @@ export function HudBar({ x, y, entries, onMore, onClose, max = 4, below }: { /**
       data-cad-menu
       role="toolbar"
       aria-label={tr("Rychlé příkazy pro výběr")}
-      className={cn("fixed z-[58] flex items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur", below && "w-max max-w-[min(420px,calc(100vw-16px))] flex-wrap")}
+      className={cn("fixed z-[58] flex items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur", below ? "w-max max-w-[min(420px,calc(100vw-16px))] flex-wrap" : undefined)}
       style={pos}
       onPointerDown={(e) => e.stopPropagation()}
     >

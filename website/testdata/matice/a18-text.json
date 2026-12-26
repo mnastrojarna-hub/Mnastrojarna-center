@@ -2119,8 +2119,8 @@
    "ref": {
     "V": 41424.778,
     "bbox": [
-     0,
-     90,
+     -90,
+     40,
      -10,
      40,
      0,
@@ -2140,40 +2140,40 @@
     {
      "path": "text-cs",
      "kind": "kanonický",
-     "line": "umístit 2 F3 k F9",
+     "line": "umístit 2 F2 k F9",
      "status": "prošlo",
      "detail": "V=41424.778 F=9 E=15 S=2 [box,cylinder,ext]"
     },
     {
      "path": "text-en",
      "kind": "kanonický",
-     "line": "place 2 F3 at F9",
+     "line": "place 2 F2 at F9",
      "status": "prošlo"
     },
     {
      "path": "text-de",
      "kind": "kanonický",
-     "line": "platzieren 2 F3 an F9",
+     "line": "platzieren 2 F2 an F9",
      "status": "prošlo"
     },
     {
      "path": "lidské",
      "kind": "bez diakritiky",
-     "line": "umistit 2 F3 k F9",
+     "line": "umistit 2 F2 k F9",
      "status": "prošlo"
     },
     {
      "path": "lidské",
      "kind": "předložka na",
-     "line": "umístit 2 F3 na F9",
+     "line": "umístit 2 F2 na F9",
      "status": "prošlo"
     },
     {
      "path": "překlep",
      "kind": "chybí druhá plocha",
-     "line": "umístit 2 F3 k",
+     "line": "umístit 2 F2 k",
      "status": "prošlo",
-     "detail": "✗ parse.error chyba zápisu: umístit: k „F3“ chybí druhá plocha nebo hrana – umístit <těleso> <plocha nebo hrana na něm> k <plocha nebo hrana jinde> [další dvojice] [odsazení N] [obráceně] [natočit úhe"
+     "detail": "✗ parse.error chyba zápisu: umístit: k „F2“ chybí druhá plocha nebo hrana – umístit <těleso> <plocha nebo hrana na něm> k <plocha nebo hrana jinde> [další dvojice] [odsazení N] [obráceně] [natočit úhe"
     }
    ]
   },

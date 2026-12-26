@@ -43,7 +43,7 @@ export function ShapeForm({ f, doc, onChange, setFeature }: ExtFormProps) {
       {poly && (
         <>
           <div>
-            <Num label={tr("Počet hran")} value={v("n")} suffix="" min={3} max={100} step={1} bind={`${f.id}:data.n`} check={(x) => (Number.isInteger(x) && x >= 3 && x <= 100 ? null : tr("celé číslo 3 až 100"))} onChange={(x) => onChange({ n: x })} />
+            <Num label={tr("Počet hran")} value={v("n")} suffix="" max={100} step={1} bind={`${f.id}:data.n`} check={(x) => (Number.isInteger(x) && x >= 3 && x <= 100 ? null : tr("celé číslo 3 až 100"))} onChange={(x) => onChange({ n: x })} />
             <div className="mt-1 flex gap-1" data-n-quick>
               {[3, 4, 5, 6, 8, 12].map((k) => (
                 <button key={k} type="button" aria-pressed={n === k} aria-label={tr("{0} hran", k)} onClick={() => onChange({ n: k, ...(f.ext === PYRAMID && (v("angle") === 45 || v("angle") === 0) ? { angle: k === 4 ? 45 : 0 } : {}) })} className={`min-h-8 flex-1 rounded border text-[12.5px] font-medium ${n === k ? "border-brand bg-brand/10 text-brand" : "border-[#cfd6de] hover:bg-[#f3f6f9]"}`}>

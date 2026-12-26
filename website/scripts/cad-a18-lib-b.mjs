@@ -97,10 +97,10 @@ export const SCENARIOS_B = [
   },
   {
     id: "umistit", title: "umístit těleso k jinému", heads: ["umístit"], setup: "kvádr 40 40 20\nválec 20 30 v 80 0 0 nové",
-    cmd: { cs: "umístit 2 F3 k F9", en: "place 2 F3 at F9", de: "platzieren 2 F3 an F9" },
-    human: [{ kind: "bez diakritiky", line: "umistit 2 F3 k F9" }, { kind: "předložka na", line: "umístit 2 F3 na F9" }],
-    typo: [{ kind: "chybí druhá plocha", line: "umístit 2 F3 k" }],
-    gui: "Tělesa › Umístit k: klik na podstavu válce, klik na horní plochu kvádru, OK",
+    cmd: { cs: "umístit 2 F2 k F9", en: "place 2 F2 at F9", de: "platzieren 2 F2 an F9" },
+    human: [{ kind: "bez diakritiky", line: "umistit 2 F2 k F9" }, { kind: "předložka na", line: "umístit 2 F2 na F9" }],
+    typo: [{ kind: "chybí druhá plocha", line: "umístit 2 F2 k" }],
+    gui: "Tělesa › Umístit k: klik na horní podstavu válce, klik na horní plochu kvádru, OK",
   },
   {
     id: "odecist", title: "odečíst těleso s vůlí", heads: ["odečíst"], setup: "kvádr 40 40 20\nválec 10 30 v 20 20 0 nové",

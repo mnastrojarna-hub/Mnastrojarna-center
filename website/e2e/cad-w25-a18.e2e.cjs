@@ -7,7 +7,7 @@
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
-const { pick: pickKlik } = require('./lib/klik.cjs');
+const { pick: pickKlik, tab: tabKlik } = require('./lib/klik.cjs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
@@ -40,6 +40,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
   // + `měřit pomocné` (kolo 9): poloha osy / bodu / souřadného systému – bez tělesa by se porovnal jen typ ve stromu
   const shot = async () => { await idle(); return lib.parseMetrics(await run('měřit pomocné\nměřit těleso\nstav')); };
   const ribbon = async (id) => {
+    if (id.startsWith('body.')) await tabKlik(p, 'Tělesa'); // karta Tělesa (vlna 27)
     const btn = p.locator(`[data-ribbon] [data-tip-id="${id}"] button`).first();
     await btn.waitFor({ timeout: 20000 });
     await btn.scrollIntoViewIfNeeded().catch(() => {}); // pás po skicáři může zůstat odrolovaný (kolo 9)
