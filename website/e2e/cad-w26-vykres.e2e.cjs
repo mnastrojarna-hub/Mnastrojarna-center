@@ -91,7 +91,7 @@ const done = (p) => p.waitForFunction(() => { const b = document.querySelector('
 const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score').then(Number);
 
 (async () => {
-  const b = await chromium.launch({ args: GL });
+  const b = await chromium.launch({ args: GL, env: { ...process.env, LC_ALL: 'C.UTF-8' } });
   for (const [name, opts] of [['PC', {}], ['telefon', PHONE]]) {
     const tap = name === 'telefon';
     try {

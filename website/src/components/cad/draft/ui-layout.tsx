@@ -24,7 +24,7 @@ import { drawEntities, toScreen, type View } from "@/cad/draft/render";
 import { blockAttDefs, blockUseCount, findBlock } from "@/cad/draft/layout/blocks";
 import { syncGeometry, viewportContent } from "@/cad/draft/layout/kinds";
 import { loadPdfFont, pagesToPdf } from "@/cad/draft/layout/pdf";
-import { plotSpaceNote } from "@/cad/w25vykres19/plot-check";
+import { plotSpaceNote, shortRatio } from "@/cad/w25vykres19/plot-check";
 import { styleFromTable, plotPages, type PlotRequest } from "@/cad/draft/layout/cmd-plot";
 import { blockWordPrompts } from "@/cad/draft/layout/cmd-blocks";
 import { layoutWordPrompts } from "@/cad/draft/layout/cmd-layout";
@@ -829,7 +829,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
     g.fillRect(0, 0, W, pg.h * k + 16);
     drawPage(g, pg, k, [(W - pg.w * k) / 2, 8]);
     setPgInfo({ w: pg.w, h: pg.h, outside: pages.reduce((n, x) => n + (x.outside ?? 0), 0) });
-    setInfo(tr("{0} · {1} × {2} mm · měřítko {3}{4}", req.target.kind === "model" ? tr("prostor modelu") : pg.name, Math.round(pg.w * 10) / 10, Math.round(pg.h * 10) / 10, pg.ratio, pages.length > 1 ? ` · ${tr("{0} stran", pages.length)}` : ""));
+    setInfo(tr("{0} · {1} × {2} mm · měřítko {3}{4}", req.target.kind === "model" ? tr("prostor modelu") : pg.name, Math.round(pg.w * 10) / 10, Math.round(pg.h * 10) / 10, shortRatio(pg.ratio), pages.length > 1 ? ` · ${tr("{0} stran", pages.length)}` : ""));
   }, [req, m]);
   const sel = (label: string, value: string, opts: [string, string][], on: (v: string) => void, attr?: string) => (
     <label className="flex items-center gap-1">
