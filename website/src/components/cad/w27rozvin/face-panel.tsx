@@ -10,7 +10,7 @@ import { tr } from "@/cad/i18n";
 import type { CadDoc, Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { curvePoints } from "@/cad/w27rozvin/geom";
-import { facePrecision, faceReport, type FacePart, type FaceUnroll } from "@/cad/w27rozvin/face-flat";
+import { facePrecision, type FacePart, type FaceUnroll } from "@/cad/w27rozvin/face-flat";
 import { fmt } from "@/cad/w27rozvin/spec";
 import { reportGuiError } from "../gui-error-report";
 import { Num } from "../props";
@@ -70,7 +70,7 @@ function FaceMap({ p, className }: { p: FacePart; className?: string }) {
 }
 function FaceResult({ u, big }: { u: FaceUnroll; big?: boolean }) {
   return (
-    <div className={big ? "grid gap-3 lg:grid-cols-2" : "space-y-2"}>
+    <div className={big ? (u.parts.length > 1 ? "grid gap-3 lg:grid-cols-2" : "") : "space-y-2"}>
       {u.parts.map((p) => (
         <div key={p.name}>
           <FaceMap p={p} className={big ? (u.parts.length > 1 ? "h-[40vh]" : "h-[60vh]") : "h-36"} />
@@ -156,7 +156,7 @@ export function FacePatternPanel({ doc, faces: picked, onSelect, onClose }: { do
       {open && u && (
         <BigWindow title={tr("Rozvin: {0}", `${doc.name} ${faces.map((f) => `F${f + 1}`).join(", ")}`)} onClose={() => setOpen(false)} footer={<Outputs command={cmd} />}>
           <FaceResult u={u} big />
-          <pre className="mt-3 whitespace-pre-wrap font-sans text-[12px] leading-relaxed text-[#26303b]">{faceReport(u).join("\n")}</pre>
+          {[...u.warnings, ...u.notes].map((w) => <p key={w} className="mt-2 text-[12px] leading-relaxed text-[#26303b]">{w}</p>)}
         </BigWindow>
       )}
     </FloatPanel>

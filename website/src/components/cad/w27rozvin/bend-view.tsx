@@ -77,7 +77,7 @@ export function BendView({ dv, only, big, className }: { dv: Development; only?:
     items.sort((a, b) => a.z - b.z);
     const label = big && f > 0.02;
     c.lineJoin = c.lineCap = "round";
-    const marks: { t: string; at: Vec2; z: number; i: number }[] = [];
+    const marks: { t: string; at: Vec2; v: Vec3; i: number }[] = [];
     items.forEach(({ q, p, n }, ii) => {
       const front = n[2] > 0;
       const N: Vec3 = front ? n : [-n[0], -n[1], -n[2]];
@@ -119,7 +119,7 @@ export function BendView({ dv, only, big, className }: { dv: Development; only?:
         c.setLineDash([]);
         if (label && front && Math.hypot(a[0] - b[0], a[1] - b[1]) > 24) {
           const u = l.far ? 0.88 : 0.12;
-          marks.push({ t: String(l.n), at: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], z: V(l.a)[2] * (1 - u) + V(l.b)[2] * u, i: ii });
+          marks.push({ t: String(l.n), at: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], v: V([0, 1, 2].map((k) => l.a[k] * (1 - u) + l.b[k] * u) as Vec3), i: ii });
         }
       }
       for (const e of q.edges) {
@@ -131,7 +131,7 @@ export function BendView({ dv, only, big, className }: { dv: Development; only?:
       }
     });
     // čísla až nakonec, aby je sousední plocha neuřízla; číslo za jinou plochou a číslo přes číslo se vynechá
-    const eps = 0.06 * Math.max(hi[0] - lo[0], hi[1] - lo[1]);
+    const eps = 0.02 * Math.max(hi[0] - lo[0], hi[1] - lo[1]);
     const done: Vec2[] = [];
     const inside = (q: Vec2, P: Vec2[]) => {
       let r = false;
@@ -141,8 +141,10 @@ export function BendView({ dv, only, big, className }: { dv: Development; only?:
     c.font = "600 11px Roboto, Arial, sans-serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
+    // hloubka plochy přesně pod číslem (rovina plošky), ne její průměr – u dlouhých plošek se liší i o desítky mm
+    const depth = (o: (typeof items)[number], v: Vec3) => (Math.abs(o.n[2]) < 0.02 ? o.z : o.p[0][2] - (o.n[0] * (v[0] - o.p[0][0]) + o.n[1] * (v[1] - o.p[0][1])) / o.n[2]);
     for (const k of [...marks].reverse()) {
-      if (done.some((d) => Math.hypot(d[0] - k.at[0], d[1] - k.at[1]) < 14) || items.some((o, i) => i > k.i && o.z > k.z + eps && inside(k.at, o.p.map(X)))) continue;
+      if (done.some((d) => Math.hypot(d[0] - k.at[0], d[1] - k.at[1]) < 14) || items.some((o, i) => i !== k.i && inside(k.at, o.p.map(X)) && depth(o, k.v) > k.v[2] + eps)) continue;
       done.push(k.at);
       c.lineWidth = 3;
       c.strokeStyle = "rgba(255,255,255,.85)";
