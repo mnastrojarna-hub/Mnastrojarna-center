@@ -22,7 +22,7 @@ Stupně: **A** = nová stavba okna (hlavička, volby obrázkem, velká pole, st�
 | Entita skici | klik na čáru ve skice | `cad-app.tsx`, `props.tsx` (`EntityProps`) | A |
 | Komponenta (poloha, vazby, zrcadlení) | klik na díl v sestavě | `asm-panel.tsx` | A hlavička a patička, vnitřek B; oprava přetékání do šířky |
 
-## Panely nad modelem (otevřou se na volném místě vlevo, nepřekrývají se)
+## Panely nad modelem (otevřou se na volném místě vlevo, údaje o výběru vpravo dole; nepřekrývají se)
 
 | Okno | Kde se otevře | Soubor | Stupeň |
 | --- | --- | --- | --- |

@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { tr } from "@/cad/i18n";
-import { freeSpot, type Box } from "@/cad/w27okna/place";
+import { freeSpot, freeSpotEnd, type Box } from "@/cad/w27okna/place";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
 
@@ -39,6 +39,30 @@ export function CloseBtn({ onClose, title }: { onClose: () => void; title?: stri
   );
 }
 
+/**
+ * Telefon: spodní list ukrojí z 3D okna svou výšku (`--cad-list`), takže model zůstane celý vidět nad ním a neschová se za list.
+ */
+export function useSheetInset(get: () => HTMLElement | null, off = false) {
+  useLayoutEffect(() => {
+    const el = get();
+    const root = document.documentElement.style;
+    if (!el || off) return;
+    const set = () => {
+      const phone = window.innerWidth < 640 && el.offsetHeight > 0;
+      if (phone) root.setProperty("--cad-list", `${el.offsetHeight}px`);
+      else root.removeProperty("--cad-list");
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.removeProperty("--cad-list");
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [off]);
+}
+
 /** Údaj „popisek – hodnota“. */
 export function WinRow({ k, v, strong, mono = true }: { k: string; v: React.ReactNode; strong?: boolean; mono?: boolean }) {
   return (
@@ -59,6 +83,7 @@ export function WinPanel({
   width = 300,
   dock,
   extra,
+  end,
 }: {
   title: string;
   icon: CadIconName;
@@ -71,6 +96,8 @@ export function WinPanel({
   dock?: HTMLElement | null;
   /** tlačítka v hlavičce (před Zavřít) */
   extra?: React.ReactNode;
+  /** otevřít vpravo dole místo vlevo nahoře */
+  end?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<Pos | null>(null);
@@ -93,7 +120,7 @@ export function WinPanel({
       const r = x.getBoundingClientRect();
       if (r.width && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) others.push({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
     }
-    setPos(freeSpot({ w: a.clientWidth, h: a.clientHeight }, { w: el.offsetWidth, h: el.offsetHeight }, others));
+    setPos((end ? freeSpotEnd : freeSpot)({ w: a.clientWidth, h: a.clientHeight }, { w: el.offsetWidth, h: el.offsetHeight }, others));
   };
   useLayoutEffect(() => {
     if (dock) return;
@@ -142,6 +169,7 @@ export function WinPanel({
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
+  useSheetInset(() => ref.current, !!dock);
   const head = (
     <div
       className="cad-okno-hlava"

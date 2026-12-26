@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { SheetAside } from "../bottom-sheet";
 import { tr } from "@/cad/i18n";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
-import { CloseBtn } from "./win";
+import { CloseBtn, useSheetInset } from "./win";
 
 type Pos = { x: number; y: number };
 const KEY = "mncad.w27.window";
@@ -36,6 +36,7 @@ export function CommandWindow({ onClose, className, children, over, ...rest }: {
   const [pos, setPos] = useState<Pos | null>(null);
   const host = useRef<HTMLSpanElement>(null);
   const win = () => host.current?.nextElementSibling as HTMLElement | null;
+  useSheetInset(win);
   const area = () => host.current?.parentElement?.getBoundingClientRect() ?? null;
   /** hlavička musí zůstat na dosah */
   const clamp = (p: Pos): Pos => {

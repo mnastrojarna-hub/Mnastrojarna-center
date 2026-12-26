@@ -1,4 +1,4 @@
-import { freeSpot, type Box } from "./place";
+import { freeSpot, freeSpotEnd, type Box } from "./place";
 import { describe, expect, it } from "vitest";
 import { SIDES, cellsOf, cross, dirKey, faceOn, labelTurns, neg, rolledUp, sideOf, sidesIn, type V3 } from "./cube";
 import { choose, loadFilter, lock, onCommand, onDocKind, saveFilter, shownFilter, type FilterState } from "./filter-state";
@@ -78,6 +78,11 @@ describe("místo panelu", () => {
       taken.push(p);
     }
     expect(taken[1]).toMatchObject({ x: 12, y: 12 });
+  });
+  it("údaje o výběru vpravo dole", () => {
+    expect(freeSpotEnd(area, size, [])).toEqual({ x: 688, y: 352 });
+    const p = { ...freeSpotEnd(area, size, [{ x: 688, y: 352, ...size }]), ...size };
+    expect(over(p, { x: 688, y: 352, ...size })).toBe(false);
   });
   it("není-li volno, zůstane hlavička v okně", () => {
     const p = freeSpot({ w: 320, h: 200 }, { w: 300, h: 400 }, [{ x: 0, y: 0, w: 320, h: 200 }]);

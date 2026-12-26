@@ -239,7 +239,7 @@ input.cad-okno-jmeno:focus {
   order: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   padding: 4px 0;
 }
 .cad-okno-ok,
@@ -384,7 +384,8 @@ input.cad-okno-jmeno:focus {
   min-height: 36px;
   font-size: 14px;
 }
-:is(.cad-okno, .cad-okno-telo) [data-num-formula] {
+:is(.cad-okno, .cad-okno-telo) [data-num-formula],
+.cad-okno input.font-mono:not([type="checkbox"], .cad-okno-jmeno) {
   font-family: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -802,4 +803,28 @@ html[data-mncad-theme="dark"] .cad-proc > span {
 }
 .cad-okno-ok.cad-okno-pozor:hover {
   background: #a9241d;
+}
+/* náhled bez WebGL má vlastní tlačítka nahoře – o řádek níž, pod lištu zobrazení */
+main:has([data-visbar]) [data-soft-toolbar] {
+  top: 56px;
+}
+/* telefon: 3D obraz končí nad spodním listem (výšku hlásí useSheetInset); hlavička listu na jeden řádek, ať zbude místo na model */
+@media (max-width: 639px) {
+  .cad-obraz {
+    bottom: var(--cad-list, 0px);
+  }
+  .cad-okno .cad-okno-hlava > div.flex-1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cad-okno .cad-okno-hlava > div.flex-1 > .cad-okno-titul {
+    flex: 0 1 auto;
+  }
+  .cad-okno .cad-okno-hlava > div.flex-1 > .cad-okno-jmeno {
+    flex: 1 1 40px;
+    width: 40px;
+    min-width: 0;
+    margin: 0;
+  }
 }
