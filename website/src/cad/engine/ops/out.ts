@@ -15,6 +15,8 @@ import { materialConflictLines } from "../../material-designation";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
 import type { CadDoc } from "../../types";
 import { drawExtras } from "../asm-status";
+import { drawingMemo } from "../sheet-eval";
+import { sheetStateText } from "../../w26vykres/attach";
 import type { Code, CodeEntryInit } from "../codes";
 import { assertDrawable, bytesToBase64, drawingGateSheets, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
 import { sha256Hex } from "../host";
@@ -390,6 +392,20 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
 }
 
 /* ───────────────────────── kontrola hotového výstupu (vlna 24, R19) ───────────────────────── */
+
+/** `výkres náhled kontrolní` (vlna 26, N22-08): PDF „jen pro kontrolu“ – není výstup pro výrobu, do záznamu exportů se nepíše */
+async function checkPreviewCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "checkPreview" }>): Promise<void> {
+  const d = runOf(ctx).doc;
+  const { checkPreview } = await import("../../w26vykres/check-preview");
+  const extras = await drawExtras(ctx.ws, ctx.host.kernel, d, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
+  const p = await checkPreview(d, drawingMemo(ctx.host.kernel), extras, (n, w) => ctx.ws.findPart(n, w));
+  const { drawingsToPdf } = await import("../../pdf");
+  const blob = await drawingsToPdf(p.sheets, tr("Kontrolní náhled – {0}", d.name), ctx.host.fonts ? await ctx.host.fonts() : undefined);
+  const base = (cmd.name ?? `${d.name}`).replace(/\.pdf$/i, "");
+  const f: Out = { name: outFileName(`${base}_JEN-PRO-KONTROLU`, "nahled", ["pdf"]), mime: "application/pdf", data: new Uint8Array(await blob.arrayBuffer()), format: "pdf-check" };
+  if (!(await deliver(ctx, e, f, tr("kontrolní náhled, listů {0}", p.sheets.length), tr("PDF jen pro kontrolu – není pro výrobu"), cmd.deliver ?? "file", "note"))) return;
+  e.code("msg.note", { text: p.missing.length ? tr("díly bez platného výkresu ({0}): {1}", p.missing.length, p.missing.map((m) => `${m.name} – ${sheetStateText(m)}`).join("; ")) : tr("všechny vyráběné díly mají platný výkres") });
+}
 
 type OutSheet = number | string | "all" | "doc";
 type RunFile = { data: Uint8Array; format: OutDrawingFormat; sheet?: OutSheet };
@@ -790,6 +806,8 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
       return export3d(ctx, e, cmd);
     case "drawing":
       return exportDrawingCmd(ctx, e, cmd);
+    case "checkPreview":
+      return checkPreviewCmd(ctx, e, cmd);
     case "sketch":
       return exportSketch(ctx, e, cmd);
     case "share":

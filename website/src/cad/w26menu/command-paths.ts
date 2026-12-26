@@ -123,6 +123,7 @@ výkresy dílů => u:asm-panel.tsx#Založit výkresy
 výkres výkresy => g:drawing-ws/drawingSel
 výkres zavřít => g:drawing-ws/close
 výkres auto => u:w26-drawing-auto.tsx#Výkres auto
+výkres připojit => u:w26-drawing-auto.tsx#Připojit výkresy dílů
 výkres hodnocení => u:w26-drawing-auto.tsx#Ohodnotit list (0–100)
 výkres náhled => u:drawing-workspace.tsx#Menší 3D náhled do volného místa
 výkres skupina => u:drawing-workspace.tsx#Posun všech pohledů

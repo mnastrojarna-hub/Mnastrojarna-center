@@ -1,6 +1,6 @@
 "use client";
 
-import { sectionRule } from "@/cad/w26vykres/uncut";
+import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withDesignation } from "@/cad/material-designation";
 import { ShareOriginBadge } from "./share-origin-badge";
 import { ShareHandoverBadge } from "./share-handover-badge";
@@ -2395,43 +2395,7 @@ export function CadApp() {
   // pozice (balónky) pro výkres sestavy: světové obalové kvádry komponent podle řádků kusovníku
   const balloonItems = useMemo(() => {
     if (!isAsm) return undefined;
-    const out: import("@/cad/drawing").BalloonItem[] = [];
-    const leafIdx = new Map(leaves.map((l, i) => [l, i] as const));
-    const grow = (bb: [Vec3, Vec3] | null, w: Vec3): [Vec3, Vec3] => {
-      if (!bb) return [[...w] as Vec3, [...w] as Vec3];
-      for (let k = 0; k < 3; k++) {
-        bb[0][k] = Math.min(bb[0][k], w[k]);
-        bb[1][k] = Math.max(bb[1][k], w[k]);
-      }
-      return bb;
-    };
-    // listy podle komponenty nejvyšší úrovně (dřív řádky × listy × includes – u velké sestavy stovky ms při každé dávce)
-    const byTop = new Map<string, typeof leaves>();
-    for (const l of leaves) {
-      if (l.hidden) continue;
-      const a = byTop.get(l.topId);
-      if (a) a.push(l);
-      else byTop.set(l.topId, [l]);
-    }
-    for (const r of bom) {
-      let bb: [Vec3, Vec3] | null = null;
-      // obálky jednotlivých výskytů – kotva odkazové čáry pozice na prvním (vlna 22, bod 17)
-      const per = new Map<string, [Vec3, Vec3]>();
-      const mine = [...new Set(r.ids)].flatMap((id) => byTop.get(id) ?? []).sort((a, b) => leafIdx.get(a)! - leafIdx.get(b)!);
-      for (const l of mine) {
-        const m = asmCache.current.get(l.key)?.metrics?.bbox;
-        if (!m) continue;
-        const pl = matrixToPlacement(l.matrix);
-        for (const x of [m[0][0], m[1][0]]) for (const y of [m[0][1], m[1][1]]) for (const z of [m[0][2], m[1][2]]) {
-          const w = transformPoint(pl, [x, y, z]);
-          bb = grow(bb, w);
-          per.set(l.topId, grow(per.get(l.topId) ?? null, w));
-        }
-      }
-      const boxes = r.ids.map((id) => per.get(id)).filter((b): b is [Vec3, Vec3] => !!b);
-      if (bb) out.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}), ...sectionRule(doc, r.ids) });
-    }
-    return out;
+    return balloonItemsOf(doc, bom, leaves, (k) => asmCache.current.get(k)?.metrics?.bbox);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAsm, bom, leaves, asmVer, doc.components]);
   // ---------- výběr entit, inspektor, měření ----------

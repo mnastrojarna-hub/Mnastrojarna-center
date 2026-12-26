@@ -15,6 +15,7 @@ import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
 import { fmtDimTol, type DimTol } from "./dim-tol";
 import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
+import { ownerMap, type OwnerMap } from "./w26vykres/owner";
 import { RIBLESS, ribSection } from "./w26vykres/ribs";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
@@ -169,7 +170,7 @@ export type DrawingMeta = {
 export type PmiMark = { id: string; kind: "note" | "treatment"; face: number; text: string; geom?: { t: "plane"; n: Vec3; c: Vec3 } | { t: "cyl"; axis: Vec3; c: Vec3; r: number } | { t: "other"; c: Vec3 }; what?: "heat" | "surface"; from?: number; to?: number; ref?: string };
 
 /** pozice sestavy: číslo, název, obálka všech výskytů a (vlna 22, bod 17) obálky jednotlivých výskytů – kotva odkazu na prvním */
-export type BalloonItem = { pos: number; name: string; bbox: [Vec3, Vec3]; boxes?: [Vec3, Vec3][]; /** ruční volba řezu komponenty: řezat / neřezat podélně (w26vykres/uncut.ts) */ section?: "cut" | "whole" };
+export type BalloonItem = { pos: number; name: string; bbox: [Vec3, Vec3]; boxes?: [Vec3, Vec3][]; /** ruční volba řezu komponenty: řezat / neřezat podélně (w26vykres/uncut.ts) */ section?: "cut" | "whole"; /** podsestava, do které všechny výskyty patří (N22-08) */ group?: string };
 /**
  * úpravy vygenerovaných objektů listu (DrawingOptions.genEdit): skryté, posunuté (relativně k automatické poloze) a zamčené
  * pozice (`lock` – absolutní střed balónku na listu, přežije přepočet i nové rozmístění ostatních; vlna 22, bod 17)
@@ -2736,7 +2737,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const blocked: Rect[] = [{ x: SW - M - TB.w - 2, y: SH - M - TBH - 2, w: TB.w + 2, h: TBH + 2 }];
     if (bomPlan.mode === "columns" && bomPlan.cols.length > 1) blocked.push({ x: SW - M - TB.w - (bomPlan.cols.length - 1) * BOM_W - 2, y: SH - M - TBH - 2, w: (bomPlan.cols.length - 1) * BOM_W + 2, h: TBH + 2 });
     if (meta.revisions?.length) blocked.push({ x: SW - M - 124 - 2, y: M, w: 126, h: 6 + (meta.revisions.length + 1) * 6 + 2 });
-    balloonInfo = drawBalloons(meta.components, ortho, isoPlaced, centerView ? centerView.key : null, opts, polys, texts, balloons, blocked, { x: M_LEFT + 2, y: M + 2, w: SW - M_LEFT - M - 4, h: SH - 2 * M - 4 }, { edit: gen, out: generated });
+    balloonInfo = drawBalloons(meta.components, ortho, isoPlaced, centerView ? centerView.key : null, opts, polys, texts, balloons, blocked, { x: M_LEFT + 2, y: M + 2, w: SW - M_LEFT - M - 4, h: SH - 2 * M - 4 }, { edit: gen, out: generated }, (p) => {
+      // N22-08: která součást je v pohledu vidět – kotva na viditelné ploše, odkaz mimo cizí díly (w26vykres/owner.ts)
+      const cut = opts.section && section && p.key === secKey ? opts.section : null;
+      if (cut?.kind === "half") return null;
+      const n = cut ? PLANE_N[cut.plane] : null;
+      return ownerMap(shape, meta.components!, p.cam, { x0: p.x0, y0: p.y0, w: p.w, h: p.h }, cut && n ? { depth: cut.offset * dot(n, p.cam.d), keep: (i) => !!uncut?.keep(i, [{ n, at: cut.offset }]), sig: uncut?.sig ?? "" } : undefined);
+    });
   }
 
   // značky svarů ISO 2553 z 3D svarů (drawing-welds.ts)
@@ -4523,7 +4530,7 @@ export const BALLOON_VIEWS = ["front", "top", "left", "right", "back", "bottom",
  * výměny proti křížení, zamčené a posunuté pozice) a kresba: kroužek s číslem, odkazová čára k první viditelné části
  * komponenty zakončená tečkou. Vrací souhrn (nevešlé, křížení, chybějící pohledy).
  */
-function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null, mainKey: string | null, opts: DrawingOptions, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["balloons"]>, blocked: Rect[], bounds: Rect, gen: { edit?: GenEdit; out: GenItem[] }): NonNullable<DrawingResult["balloonInfo"]> {
+function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null, mainKey: string | null, opts: DrawingOptions, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["balloons"]>, blocked: Rect[], bounds: Rect, gen: { edit?: GenEdit; out: GenItem[] }, ownerOf: (p: Placed) => OwnerMap | null = () => null): NonNullable<DrawingResult["balloonInfo"]> {
   const R = 4;
   const byKey = new Map<string, Placed>(ortho.filter((p) => (BALLOON_VIEWS as readonly string[]).includes(p.key)).map((p) => [p.key, p]));
   if (isoP) byKey.set("iso", isoP);
@@ -4534,7 +4541,9 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
   }
   const views: BView[] = order.map((k) => {
     const p = byKey.get(k)!;
-    return { key: k, rect: { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, project: (q: Vec3) => toSheet(p, proj(p.cam, q)), pad: opts.dimPads?.[k] };
+    const own = p.brk ? null : ownerOf(p);
+    const seen = own && { at: (q: Vec2) => own.at([p.x0 + (q[0] - p.px) / p.s, p.y0 + (q[1] - p.py) / p.s]), spots: (i: number) => own.spots(i).map((x) => ({ p: toSheet(p, x.p), d: x.d * p.s })), area: (i: number) => own.area(i) * p.s * p.s };
+    return { key: k, rect: { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, project: (q: Vec3) => toSheet(p, proj(p.cam, q)), pad: opts.dimPads?.[k], ...(seen ? { seen } : {}) };
   });
   // překážky: texty a kóty listu, ostatní pohledy (řez, pomocné, modely), razítko, tabulky
   const obstacles: Rect[] = [...blocked];
@@ -4550,7 +4559,7 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
       for (let i = 0; i + 1 < pl.pts.length; i++) dimLines.push([pl.pts[i], pl.pts[i + 1]]);
     }
   for (const p of ortho) if (!byKey.has(p.key) || byKey.get(p.key) !== p) obstacles.push({ x: p.px - 1, y: p.py - 1, w: p.w * p.s + 2, h: p.h * p.s + 2 });
-  const lay = layoutBalloons({ items: items.map((it) => ({ pos: it.pos, name: it.name, boxes: it.boxes?.length ? it.boxes : [it.bbox] })), views, ...(opts.sectionIn ? { nested: true } : {}), assign: opts.balloonViews, edit: gen.edit, obstacles, bounds, R, lines: dimLines });
+  const lay = layoutBalloons({ items: items.map((it) => ({ pos: it.pos, name: it.name, boxes: it.boxes?.length ? it.boxes : [it.bbox], ...(it.group ? { group: it.group } : {}) })), views, ...(opts.sectionIn ? { nested: true } : {}), assign: opts.balloonViews, edit: gen.edit, obstacles, bounds, R, lines: dimLines });
   for (const b of lay.placed) {
     const [np, nt] = [polys.length, texts.length];
     polys.push({ layer: "dim", pts: circlePts([b.x, b.y], R, 32) });

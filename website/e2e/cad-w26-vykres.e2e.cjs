@@ -6,7 +6,8 @@
 //  05 otočení „Bokem“, řez místo pohledu zaškrtnutím
 //  08 deska se třemi druhy děr: „Opravit“ u nálezu „řez neukazuje díry“ → lomený řez A–A
 //  09 sestava s čepem: panel komponenty „Řez výkresu podél osy“ výběrem → uložená volba, čep v řezu se šrafuje jen s „řezat“
-//  Telefon: 01–03, 06–09 dotykem přes spodní list „Panel listu“
+//  10 list sestavy (N22-08): „Připojit výkresy dílů“ převezme list čepu ze záložky, „Náhled jen pro kontrolu“ stáhne označené PDF a vypíše díl bez výkresu
+//  Telefon: 01–03, 06–10 dotykem přes spodní list „Panel listu“
 // Spuštění: E2E_BASE=http://127.0.0.1:3261 website/scripts/zkouska.sh node e2e/cad-w26-vykres.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -181,6 +182,23 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       await p.waitForTimeout(800);
       const sec = await p.evaluate(() => JSON.stringify(window.mncad.getDocument().assembly?.components?.map((c) => c.section) ?? window.mncad.getDocument().components?.map((c) => c.section)));
       ok(c0 === 'auto' && /cut/.test(sec), `${name} 09: volba řezu čepu z panelu komponenty (${c0} → ${sec})`);
+
+      // 10 výkresy dílů u sestavy a kontrolní náhled
+      await run(p, 'výkres auto\nzáložka "Čep S"\nvýkres auto\nzáložka "Uložení"');
+      await run(p, 'výkres přepočítat');
+      await settle(p);
+      const partSheets = () => p.evaluate(() => window.mncad.getDocument().components.map((c) => c.source.doc.drawings?.length ?? 0).join('|'));
+      const ps0 = await partSheets();
+      await press(p, '[data-w26-attach]', tap);
+      await done(p);
+      ok(ps0 === '0|0' && (await partSheets()) === '0|1' && /Čep S/.test(await p.locator('[data-w26-info]').innerText()), `${name} 10: list čepu připojen k sestavě (${ps0} → ${await partSheets()})`);
+      const dl = p.waitForEvent('download', { timeout: 60000 });
+      await press(p, '[data-w26-preview]', tap);
+      const pdf = (await dl).suggestedFilename();
+      await done(p);
+      const inf = await p.locator('[data-w26-info]').innerText();
+      ok(/JEN-PRO-KONTROLU\.pdf$/.test(pdf) && /Deska S – výkres chybí/.test(inf), `${name} 10: kontrolní náhled ${pdf} vyjmenuje díl bez výkresu`);
+      await p.screenshot({ path: S + name + '-10.png' });
 
       if (!tap) {
         // 04 detail

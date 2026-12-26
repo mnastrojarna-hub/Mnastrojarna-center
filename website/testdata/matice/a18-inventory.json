@@ -842,10 +842,15 @@
    "scenarios": [],
    "rows": 1
   },
-  "výkres náhled": {
+  "výkres připojit": {
    "cat": "výkres",
    "scenarios": [],
    "rows": 1
+  },
+  "výkres náhled": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 2
   },
   "výkres skupina": {
    "cat": "výkres",

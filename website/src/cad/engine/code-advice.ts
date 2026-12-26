@@ -231,7 +231,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.dims-incomplete": A("prvku chybí kóta velikosti nebo polohy: výkres dokótovat, nebo kóta ručně; R23: chybí-li v předloze, zeptej se nebo označ „?“", "draw"),
   "drawing.detail-without-dims": A("detail bez kót nemá smysl: dokótuj detail nebo ho odstraň", "draw"),
   "drawing.dia-concentric": A("soustředné kružnice: kótuj průměry v řezu nebo bokorysu, ne v kruhovém pohledu", "draw"),
-  "drawing.asm-incomplete": A("listu sestavy chybí celkové rozměry, kusovník, pozice nebo výkresy dílů: doplň je (výkres kusovník ano, výkres pozice)", "draw"),
+  "drawing.asm-incomplete": A("listu sestavy chybí celkové rozměry, kusovník, pozice nebo výkresy dílů: doplň je (výkres kusovník ano, výkres pozice; výkresy dílů: výkresy dílů, pak výkres připojit díly); k prohlídce rozpracované sestavy slouží výkres náhled kontrolní (PDF jen pro kontrolu)", "draw"),
   "drawing.gear-table-missing": A("díl s ozubením nemá tabulku ozubení: výkres tabulka ozubení ano", "draw"),
   "drawing.arc-center": A("střed oblouku není určen: přidej značku středu nebo kótu polohy středu ve dvou osách", "draw"),
   "drawing.dim-detached": A("kóta po změně modelu neleží na geometrii: přiřaď ji znovu nebo smaž a dokótuj", "draw"),

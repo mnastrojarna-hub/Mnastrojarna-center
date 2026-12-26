@@ -181,6 +181,8 @@ export const B2D = {
   // --- rozvržení ---
   drawing: [L, "Výkres", mk((k) => { page(k); k.S("ref", 2.600, "M10 16H18V23H27V31H10Z"); k.S("ref", 2.200, "M33 16H40V23H33Z"); k.R("cut", "flat", 30, 31, 13, 8); })],
   drawingNew: [L, "Nový výkres z modelu", () => { const k = kit(); page(k); mini(k, "ref", 17, 30, 6.500); k.badge("plus", "add"); return k; }],
+  drawingAttach: [L, "Připojit výkresy dílů k sestavě", mk((k) => { k.sheet(2, 3, 24, 30, 7); k.S("ref", 2.200, "M7 15H15V21H20V27H7Z"); k.sheet(22, 15, 24, 30, 7); k.R("add", "flat", 27, 28, 13, 9, 1); k.S("cut", 3, "M9 39V44H27M14 44H18"); k.V("cut", 3, [9, 45], [9, 36], 8); })],
+  drawingCheck: [L, "Náhled sestavy jen pro kontrolu", mk((k) => { k.sheet(4, 2, 32, 43, 9); k.S("ink", 2, "M9 13H22M9 19H30"); k.S("ref", 2.400, "M9 25H20V33H9Z"); k.disk("ref", "plane", 31, 31, 9.500); k.C("ink", 2.800, 31, 31, 9.500); k.S("ink", 4.600, "M38 38L45 45"); k.S("cut", 3.400, "M31 25.500V32M31 36.200V36.400"); })],
   drawingOpen: [L, "Otevřít výkres", mk((k) => { k.F("yel", "right", "M3 42V8H18L22 13H40V42Z"); k.F("paper", "top", "M10 18H38V36H10Z"); k.S("ref", 2.200, "M14 22H21V27H28V32H14Z"); k.F("yel", "flat", "M3 42L10 25H46L39 42Z"); })],
   layoutNew: [L, "Nové rozvržení s rámečkem a razítkem", mk((k) => { page(k); k.S("ink", 1.600, "M7 13H41V39H7Z"); k.R("cut", "flat", 25, 30, 16, 9); k.badge("plus", "add", 12, 12, 8.500); })],
   layoutPlain: [L, "Rozvržení bez rámečku", mk((k) => { page(k); k.badge("plus", "add", 24, 25, 8.500); })],

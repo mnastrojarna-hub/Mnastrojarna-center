@@ -1562,6 +1562,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           {onRunText && (
             <DrawingAutoPanel
               run={onRunText}
+              assembly={doc.kind === "assembly"}
               ann={ann}
               generalRa={meta.roughness ?? ""}
               hasSheetEdits={ann.some((a) => !a.auto)}

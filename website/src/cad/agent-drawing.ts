@@ -97,6 +97,8 @@ export type DrawingCmd =
   /** VY-010 (kolo 4): zavřít výkresové prostředí (tlačítko „Zavřít výkres“) – výkres zůstává v dokumentu */
   | { k: "close" }
   /** vlna 26 (V26-09, V26-10): `výkres auto [A4…A0]` – celý strojařský list jedním příkazem (cad/w26vykres/auto.ts) */
+  /** vlna 26 (N22-08): `výkres připojit díly` – platné listy dílů ze záložek ke kopiím v sestavě (w26vykres/attach.ts) */
+  | { k: "attach" }
   | { k: "auto"; sheet?: Exclude<DrawingOptions["sheet"], "auto">; /** `výkres auto lomený řez` – řez lomenou čarou přes všechny druhy děr místo rovného */ step?: true }
   /** razítko (prázdné = vypsat); pole včetně šablony a loga – cad/agent-title.ts */
   | { k: "title"; fields: Partial<Record<TitleCmdField, string>> }
@@ -467,6 +469,7 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   if (!tokens.length) return null;
   const auto = parseAuto(tokens); // vlna 26 (V26-10): výkres auto [A4…A0]
   if (auto) return auto;
+  if (tokens.length === 2 && ATTACH_W.includes(fold(tokens[0])) && ["dily", "vykresy", "parts", "teile"].includes(fold(tokens[1]))) return { k: "attach" };
   if (tokens.length === 1 && SCORE_W.includes(fold(tokens[0]))) return { k: "score" };
   const dck = parseDimCheck(tokens);
   if (dck) return dck;
@@ -507,6 +510,8 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
 const SCORE_W = ["hodnoceni", "skore", "score", "rating", "bewertung"];
 const AUTO_W = ["auto", "automaticky", "automatic", "automatically", "automatisch"];
 /** `výkres auto` = celý list; `výkres auto A3` = totéž na daném formátu; `… lomený řez` = řez přes všechny druhy děr. S dalšími volbami (`výkres auto pohledy …`) dál formát automaticky. */
+/** `výkres připojit díly` (EN drawing attach parts, DE zeichnung anhängen teile) */
+const ATTACH_W = ["pripojit", "attach", "anhangen", "anhaengen"];
 function parseAuto(tokens: string[]): DrawingCmd | null {
   if (!AUTO_W.includes(fold(tokens[0])) || tokens.length > 4) return null;
   let sheet: "A4" | null = null;

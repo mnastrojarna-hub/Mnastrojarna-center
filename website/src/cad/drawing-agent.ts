@@ -867,10 +867,24 @@ function guardAgentText(doc0: CadDoc, doc: CadDoc): void {
   throw new CodedError(f.code, [f.sheet >= 0 ? sheetTitle(doc, f.sheet) : sheetTitle(doc, activeSheetIndex(doc)), fresh.length > 1 ? `${f.text} ${tr("(a dalších {0}: {1})", fresh.length - 1, fresh.slice(1, 3).map((x) => x.text.split(" – ")[0]).join(" · "))}` : f.text]);
 }
 
+/** připojení listů dílů k sestavě a řádky protokolu (cad/w26vykres/attach.ts) */
+async function attachParts(d: CadDoc, partOf: DrawingExtras["partOf"]): Promise<{ components: CadDoc["components"]; n: number; log: string[] }> {
+  const { attachPartSheets, partSheetLines, partSheets } = await import("./w26vykres/attach");
+  const a = attachPartSheets(d, partOf);
+  const head = a.attached.length ? [tr("✓ připojeny výkresy dílů: {0}", a.attached.join(", "))] : [];
+  return { components: a.components, n: a.attached.length, log: [...head, ...partSheetLines(partSheets({ ...d, components: a.components }, partOf))] };
+}
+
 async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, env: DrawingEnv): Promise<DrawingCmdResult> {
   // VY-010 (kolo 4): `výkres zavřít` = tlačítko „Zavřít výkres“ – aplikace se vrátí do modelu, list se nezakládá ani nemění
   if (cmd.k === "close") return { doc: doc0, log: [tr("✓ výkres zavřen – zpět v modelu; výkres zůstává v dokumentu")], changed: false, open: false, close: true };
   if (doc0.kind === "assembly" && cmd.k === "dim" && cmd.mode === "smart") throw new Error(tr("Chytré kóty jsou pro díly – u sestavy použijte „kótovat celkově“ a pozice"));
+  if (cmd.k === "attach") {
+    // N22-08: listy dílů ze záložek ke kopiím v sestavě – list sestavy se nezakládá ani nemění
+    if (doc0.kind !== "assembly") throw new Error(tr("výkres připojit díly je jen u sestavy"));
+    const a = await attachParts(doc0, env.extras?.(doc0)?.partOf);
+    return { doc: a.n ? { ...doc0, components: a.components } : doc0, log: a.log, changed: a.n > 0, open: false };
+  }
   const doc: CadDoc = { ...doc0, drawings: doc0.drawings?.length ? [...doc0.drawings] : [newSheet(doc0)] };
   const created = !doc0.drawings?.length;
   if (created) syncDocTemplates(doc);
@@ -1004,6 +1018,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     case "auto": {
       // vlna 26 (V26-09, V26-10): strojařský list jedním příkazem – pohledy, formát, měřítko, řez, detaily, kóty, drsnost, razítko
       const { autoSheet } = await import("./w26vykres/auto");
+      if (doc.kind === "assembly") {
+        // N22-08: platné listy dílů rovnou u sestavy (stejně jako výkres připojit díly)
+        const a = await attachParts(doc, extras?.partOf);
+        doc.components = a.components;
+        log.push(...a.log);
+      }
       const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
       put(r.sheet);
       log.push(...r.log);

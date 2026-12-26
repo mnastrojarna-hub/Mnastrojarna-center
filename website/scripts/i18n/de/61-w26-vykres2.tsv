@@ -1,0 +1,31 @@
+# vlna 26, stopa vykres (2. část): list sestavy, tisk, starší list, stejné díly
+· bez výkresu: {0} → výkresy dílů, pak výkres připojit díly	· ohne Zeichnung: {0} → teilezeichnungen, danach zeichnung anhängen teile
+· nepřipojeno – díl v záložce má jinou geometrii než kopie v sestavě: {0} → {1}	· nicht angehängt – das Teil im Tab hat eine andere Geometrie als die Kopie in der Baugruppe: {0} → {1}
+· nepřipojeno – výkres je starší než model dílu: {0} → v záložce dílu výkres přepočítat	· nicht angehängt – die Zeichnung ist älter als das Teilemodell: {0} → im Tab des Teils zeichnung neu berechnen
+· výkresy vyráběných dílů {0}/{1}	· Zeichnungen der Fertigungsteile {0}/{1}
+✓ připojeny výkresy dílů: {0}	✓ Teilezeichnungen angehängt: {0}
+díl v záložce má jinou geometrii než sestava	das Teil im Tab hat eine andere Geometrie als die Baugruppe
+Díly bez platného výkresu ({0})	Teile ohne gültige Zeichnung ({0})
+díly bez platného výkresu ({0}): {1}	Teile ohne gültige Zeichnung ({0}): {1}
+JEN PRO KONTROLU – NENÍ PRO VÝROBU	NUR ZUR PRÜFUNG – NICHT FÜR DIE FERTIGUNG
+JEN PRO KONTROLU – NENÍ PRO VÝROBU · díly bez platného výkresu: {0} (seznam na konci)	NUR ZUR PRÜFUNG – NICHT FÜR DIE FERTIGUNG · Teile ohne gültige Zeichnung: {0} (Liste am Ende)
+Ke kopiím dílů v sestavě připojí platné výkresy ze záložek – jen když geometrie dílu souhlasí	Hängt gültige Zeichnungen aus den Tabs an die Teilekopien der Baugruppe an – nur wenn die Geometrie übereinstimmt
+Kontrolní náhled – {0}	Prüfvorschau – {0}
+kontrolní náhled je jen u sestavy – list dílu exportujte příkazem výkres export pdf	die Prüfvorschau gibt es nur für Baugruppen – ein Teileblatt mit zeichnung export pdf ausgeben
+kontrolní náhled, listů {0}	Prüfvorschau, Blätter: {0}
+Náhled jen pro kontrolu	Vorschau nur zur Prüfung
+Otevřené body listu ({0})	Offene Punkte des Blatts ({0})
+PDF jen pro kontrolu – není pro výrobu	PDF nur zur Prüfung – nicht für die Fertigung
+PDF sestavy s razítkem „jen pro kontrolu“ a seznamem dílů bez platného výkresu – není pro výrobu	Baugruppen-PDF mit Stempel „nur zur Prüfung“ und Liste der Teile ohne gültige Zeichnung – nicht für die Fertigung
+Připojit výkresy dílů	Teilezeichnungen anhängen
+sestava nemá list – nejdřív výkres auto	die Baugruppe hat kein Blatt – zuerst zeichnung auto
+sestava obnovit vše	baugruppe aktualisieren alle
+sestava obnovit vše v záložce podsestavy, pak ji vložit znovu	baugruppe aktualisieren alle im Tab der Unterbaugruppe, danach neu einfügen
+u sestavy: připojí ke kopiím dílů (i v podsestavách) platné výkresy ze záložek, jen když geometrie dílu souhlasí – ostatní vypíše s příkazem opravy (výkres auto sestavy to dělá sám); kontrolní náhled = PDF „jen pro kontrolu“ se seznamem dílů bez platného výkresu, výrobní export neúplné sestavy zůstává zakázaný	bei einer Baugruppe: hängt gültige Zeichnungen aus den Tabs an die Teilekopien an (auch in Unterbaugruppen), nur wenn die Geometrie übereinstimmt – der Rest wird mit dem Korrekturbefehl aufgelistet (zeichnung auto der Baugruppe macht das selbst); Prüfvorschau = PDF „nur zur Prüfung“ mit Liste der Teile ohne gültige Zeichnung, die Fertigungsausgabe einer unvollständigen Baugruppe bleibt gesperrt
+všechny vyráběné díly mají platný výkres	alle Fertigungsteile haben eine gültige Zeichnung
+Všechny vyráběné díly mají platný výkres.	Alle Fertigungsteile haben eine gültige Zeichnung.
+výkres chybí	Zeichnung fehlt
+výkres je starší než model dílu	die Zeichnung ist älter als das Teilemodell
+výkres má díl v záložce – připojit	das Teil im Tab hat eine Zeichnung – anhängen
+výkres připojen	Zeichnung angehängt
+výkres připojit díly je jen u sestavy	zeichnung anhängen teile gibt es nur bei Baugruppen

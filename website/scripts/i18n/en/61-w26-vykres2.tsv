@@ -1,0 +1,31 @@
+# vlna 26, stopa vykres (2. část): list sestavy, tisk, starší list, stejné díly
+· bez výkresu: {0} → výkresy dílů, pak výkres připojit díly	· without a drawing: {0} → part drawings, then drawing attach parts
+· nepřipojeno – díl v záložce má jinou geometrii než kopie v sestavě: {0} → {1}	· not attached – the part in the tab has different geometry than the copy in the assembly: {0} → {1}
+· nepřipojeno – výkres je starší než model dílu: {0} → v záložce dílu výkres přepočítat	· not attached – the drawing is older than the part model: {0} → drawing recompute in the part tab
+· výkresy vyráběných dílů {0}/{1}	· drawings of made parts {0}/{1}
+✓ připojeny výkresy dílů: {0}	✓ part drawings attached: {0}
+díl v záložce má jinou geometrii než sestava	the part in the tab has different geometry than the assembly
+Díly bez platného výkresu ({0})	Parts without a valid drawing ({0})
+díly bez platného výkresu ({0}): {1}	parts without a valid drawing ({0}): {1}
+JEN PRO KONTROLU – NENÍ PRO VÝROBU	FOR CHECKING ONLY – NOT FOR PRODUCTION
+JEN PRO KONTROLU – NENÍ PRO VÝROBU · díly bez platného výkresu: {0} (seznam na konci)	FOR CHECKING ONLY – NOT FOR PRODUCTION · parts without a valid drawing: {0} (list at the end)
+Ke kopiím dílů v sestavě připojí platné výkresy ze záložek – jen když geometrie dílu souhlasí	Attaches valid drawings from the tabs to the part copies in the assembly – only when the part geometry matches
+Kontrolní náhled – {0}	Check preview – {0}
+kontrolní náhled je jen u sestavy – list dílu exportujte příkazem výkres export pdf	the check preview is for assemblies only – export a part sheet with drawing export pdf
+kontrolní náhled, listů {0}	check preview, sheets: {0}
+Náhled jen pro kontrolu	Preview for checking only
+Otevřené body listu ({0})	Open points of the sheet ({0})
+PDF jen pro kontrolu – není pro výrobu	PDF for checking only – not for production
+PDF sestavy s razítkem „jen pro kontrolu“ a seznamem dílů bez platného výkresu – není pro výrobu	Assembly PDF stamped “for checking only” with a list of parts without a valid drawing – not for production
+Připojit výkresy dílů	Attach part drawings
+sestava nemá list – nejdřív výkres auto	the assembly has no sheet – run drawing auto first
+sestava obnovit vše	assembly refresh all
+sestava obnovit vše v záložce podsestavy, pak ji vložit znovu	assembly refresh all in the subassembly tab, then insert it again
+u sestavy: připojí ke kopiím dílů (i v podsestavách) platné výkresy ze záložek, jen když geometrie dílu souhlasí – ostatní vypíše s příkazem opravy (výkres auto sestavy to dělá sám); kontrolní náhled = PDF „jen pro kontrolu“ se seznamem dílů bez platného výkresu, výrobní export neúplné sestavy zůstává zakázaný	for an assembly: attaches valid drawings from the tabs to the part copies (also in subassemblies), only when the part geometry matches – the rest is listed with the fixing command (drawing auto of an assembly does it itself); check preview = PDF “for checking only” with a list of parts without a valid drawing, production export of an incomplete assembly stays forbidden
+všechny vyráběné díly mají platný výkres	all made parts have a valid drawing
+Všechny vyráběné díly mají platný výkres.	All made parts have a valid drawing.
+výkres chybí	drawing missing
+výkres je starší než model dílu	the drawing is older than the part model
+výkres má díl v záložce – připojit	the part in the tab has a drawing – attach it
+výkres připojen	drawing attached
+výkres připojit díly je jen u sestavy	drawing attach parts is for assemblies only
