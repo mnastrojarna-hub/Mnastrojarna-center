@@ -79,6 +79,11 @@ describe("místo panelu", () => {
     }
     expect(taken[1]).toMatchObject({ x: 12, y: 12 });
   });
+  it("vysoký panel se radši zkrátí, než by zajel pod okno příkazu", () => {
+    const okno = { x: 0, y: 0, w: 320, h: 700 };
+    const p = freeSpot({ w: 1200, h: 700 }, { w: 320, h: 680 }, [okno, { x: 420, y: 8, w: 460, h: 40 }]);
+    expect(p).toEqual({ x: 332, y: 60 });
+  });
   it("údaje o výběru vpravo dole", () => {
     expect(freeSpotEnd(area, size, [])).toEqual({ x: 688, y: 352 });
     const p = { ...freeSpotEnd(area, size, [{ x: 688, y: 352, ...size }]), ...size };

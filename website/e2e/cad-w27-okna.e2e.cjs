@@ -265,6 +265,15 @@ async function cube(p, dir) {
       ok(!o.length, `okno Komponenta nepřetéká do šířky ${o.join(' | ')}`);
       await p.screenshot({ path: `${S}02-komponenta.png` });
     });
+    await step('sestava-uhne', p, async () => {
+      await K.escAll(p); await anywhere(p, 'motion');
+      const m = '[data-okno-panel]'; await p.locator(m).first().waitFor();
+      await p.locator('aside').first().getByText(/Čep/).first().click(); await p.waitForTimeout(500);
+      const w = await box(p, '[data-command-window]'), q = await box(p, m);
+      ok(q.x >= w.x + w.width - 1, `otevřený panel uhne oknu komponenty (${Math.round(q.x)} ≥ ${Math.round(w.x + w.width)})`);
+      await p.screenshot({ path: `${S}02-panel-uhne.png` });
+      await p.locator('[data-okno-panel] [data-panel-head] [aria-label="Zavřít"]').first().click(); await K.escAll(p);
+    });
     await step('sestava-okna', p, async () => { await K.escAll(p); await sweep(p, SESTAVA, 'sestava'); });
     ok(p.errs.length === 0, `sestava bez chyb stránky ${p.errs.join(' | ')}`);
     await p.context().close();

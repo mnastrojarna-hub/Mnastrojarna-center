@@ -65,6 +65,9 @@ export function useSheetInset(get: () => HTMLElement | null, off = false) {
   }, [off]);
 }
 
+/** okno příkazu se otevřelo, zavřelo nebo přesunulo */
+export const WINDOW_MOVED = "mncad-okno-presun";
+
 /** Údaj „popisek – hodnota“. */
 export function WinRow({ k, v, strong, mono = true }: { k: string; v: React.ReactNode; strong?: boolean; mono?: boolean }) {
   return (
@@ -135,12 +138,27 @@ export function WinPanel({
   }, [!!dock]);
   useEffect(() => {
     if (dock) return;
-    const fit = () => (moved.current ? setPos((p) => (p ? clamp(p) : p)) : place());
+    const fit = () => {
+      const saved = moved.current ? readAll()[id] : null;
+      if (!saved) return moved.current ? setPos((p) => (p ? clamp(p) : p)) : place();
+      // zapamatované místo zakrývá okno příkazu → panel jen dočasně uhne, po jeho zavření se vrátí
+      const o = area()?.getBoundingClientRect();
+      const w = document.querySelector("[data-command-window]")?.getBoundingClientRect();
+      const el = ref.current;
+      const p = clamp(saved);
+      const hit = o && el && w && w.width && o.left + p.x < w.right && o.left + p.x + el.offsetWidth > w.left && o.top + p.y < w.bottom && o.top + p.y + el.offsetHeight > w.top;
+      if (hit) place();
+      else setPos(p);
+    };
     const a = area();
     if (!a) return;
     const ro = new ResizeObserver(fit);
     ro.observe(a);
-    return () => ro.disconnect();
+    window.addEventListener(WINDOW_MOVED, fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener(WINDOW_MOVED, fit);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!dock]);
 

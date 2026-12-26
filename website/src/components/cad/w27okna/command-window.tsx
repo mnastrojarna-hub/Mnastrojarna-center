@@ -3,12 +3,12 @@
  * Okno příkazu (OK27-01): stojí vlevo hned vedle stromu historie. Za hlavičku (`data-sheet-grip`) jde odtáhnout kamkoliv nad
  * model, místo se pamatuje; dvojklik na hlavičku nebo puštění u stromu ho vrátí. Na telefonu je to spodní list (SheetAside).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { SheetAside } from "../bottom-sheet";
 import { tr } from "@/cad/i18n";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
-import { CloseBtn, useSheetInset } from "./win";
+import { CloseBtn, useSheetInset, WINDOW_MOVED } from "./win";
 
 type Pos = { x: number; y: number };
 const KEY = "mncad.w27.window";
@@ -52,6 +52,11 @@ export function CommandWindow({ onClose, className, children, over, ...rest }: {
     return () => window.removeEventListener("resize", fit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // panely nad modelem uhnou oknu, které se otevřelo nebo přesunulo (win.tsx)
+  useLayoutEffect(() => {
+    window.dispatchEvent(new Event(WINDOW_MOVED));
+  }, [pos, over]);
+  useEffect(() => () => void setTimeout(() => window.dispatchEvent(new Event(WINDOW_MOVED))), []);
   const home = () => {
     setPos(null);
     save(null);
