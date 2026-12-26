@@ -78,7 +78,7 @@ const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;
     if (view.width < 600) await p.locator('button[aria-label="Správce historie"]').first().click().catch(() => undefined);
     const start = async () => {
       await p.getByRole('button', { name: 'Soubor', exact: true }).first().click();
-      await p.getByRole('button', { name: /STEP/ }).first().click();
+      await p.getByRole('button', { name: /STEP AP214/ }).first().click();
     };
     const running = () => p.waitForFunction(() => /(Exportuji|Přesně kontroluji) díl \d/.test(document.querySelector('[data-compute-label]')?.textContent || ''), null, { timeout: 180000, polling: 50 });
     await start();

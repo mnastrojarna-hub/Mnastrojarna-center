@@ -407,7 +407,7 @@ async function menuExport(b, tag) {
   await p.evaluate((t) => window.mncad.run(t), THREAD('Menu export', 40));
   await p.evaluate(() => window.mncad.idle());
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await p.getByRole('button', { name: /STEP/ }).first().click();
+  await p.getByRole('button', { name: /STEP AP214/ }).first().click();
   await p.waitForSelector('[data-export-job][data-export-state="running"]', { timeout: 30000 });
   const phase = await p.locator('[data-export-job]').last().getAttribute('data-export-phase');
   await p.locator('[data-export-cancel]').last().click();
@@ -418,7 +418,7 @@ async function menuExport(b, tag) {
   ok(fsLog.picked.length === 1 && fsLog.writes.length === 0 && fsLog.removed.length === 1, `${tag}22h: zrušený export z menu po „Uložit jako“: nic nezapsáno, prázdný soubor odstraněn (fáze při zrušení: ${phase}; ${JSON.stringify([fsLog.picked, fsLog.writes, fsLog.removed])})`);
   // dokončený export z menu: kontrola zpětným načtením jako textové `export step`
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await p.getByRole('button', { name: /STEP/ }).first().click();
+  await p.getByRole('button', { name: /STEP AP214/ }).first().click();
   await p.waitForSelector('[data-export-job][data-export-state="done"]', { timeout: 300000 });
   const done = p.locator('[data-export-job][data-export-state="done"]').last();
   // kolo 4 + stopa x2 (vědomá úprava, viz exports()): soubor závitu šroubovicí se zpřesněnými p-křivkami po načtení přesnou
@@ -440,7 +440,7 @@ async function menuExport(b, tag) {
   // zápis souboru (poslední fáze úlohy) podrží brána – změna modelu tak nastane jistě uprostřed úlohy, ne až po jejím konci
   // (dřív Ctrl+Z ve fázi kontroly: krátká kontrola doběhla dřív, Zpět pak vrátilo i hotový záznam a test měřil něco jiného)
   await p.evaluate(() => window.__fs.hold());
-  await p.getByRole('button', { name: /STEP/ }).first().click();
+  await p.getByRole('button', { name: /STEP AP214/ }).first().click();
   await p.waitForSelector('[data-export-job][data-export-state="running"]', { timeout: 30000 });
   await p.waitForFunction(() => window.__fs.waiting === true, null, { timeout: 300000 });
   // Ctrl+Z z klávesnice (ne window.mncad.undo – to je textový běh a čekal by ve frontě za exportem)
@@ -478,7 +478,7 @@ async function undoAfterExport(p, tag) {
   await p.evaluate(() => window.mncad.idle());
   const nDone = await p.locator('[data-export-job][data-export-state="done"]').count();
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await p.getByRole('button', { name: /STEP/ }).first().click();
+  await p.getByRole('button', { name: /STEP AP214/ }).first().click();
   await p.waitForFunction((n) => document.querySelectorAll('[data-export-job][data-export-state="done"]').length > n, nDone, { timeout: 300000 });
   await p.waitForFunction(() => (window.mncad.getDocument().outputs || []).some((r) => /Deska.U/.test(r.file)), null, { timeout: 30000 });
   const rec = await p.evaluate(() => (window.mncad.getDocument().outputs || []).filter((r) => /Deska.U/.test(r.file)).slice(-1)[0]);

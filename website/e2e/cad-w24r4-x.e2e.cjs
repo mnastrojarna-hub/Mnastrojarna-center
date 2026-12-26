@@ -57,7 +57,7 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
     // dřívější úlohy podle window.mncad.exports() – sbalený seznam (U116) je v DOM nemá a po rozbalení by se počítaly jako nové
     const before = await p.evaluate(() => [...new Set([...window.mncad.exports().map((x) => x.id), ...[...document.querySelectorAll('[data-export-job]')].map((e) => e.getAttribute('data-export-job'))])]);
     await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-    await p.getByRole('button', { name: /STEP/ }).first().click();
+    await p.getByRole('button', { name: /STEP AP214/ }).first().click();
     const h = await p.waitForFunction((before) => [...document.querySelectorAll('[data-export-job]:is([data-export-state="done"], [data-export-state="error"])')].find((e) => !before.includes(e.getAttribute('data-export-job'))), before, { timeout: 300000 });
     const check = await h.evaluate((e) => e.getAttribute('data-export-check'));
     const rec = await p.evaluate(() => ((window.mncad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);
