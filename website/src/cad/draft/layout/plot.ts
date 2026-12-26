@@ -106,7 +106,8 @@ const ellLoc = (c: Vec2, rx: number, ry: number, rot: number): Affine => {
   return [cs * rx, sn * rx, -sn * ry, cs * ry, c[0], c[1]];
 };
 const xfScale = (m: Affine) => Math.sqrt(Math.abs(xfDet(m)));
-const same = (a: Vec2, b: Vec2) => Math.abs(a[0] - b[0]) < 1e-12 && Math.abs(a[1] - b[1]) < 1e-12;
+// mm papíru: konec oblouku dopočtený ze středu a úhlu se od vrcholu liší zaokrouhlením – jinak by se uzavřená křivka rozpadla a „Z“ přidalo falešnou čáru
+const same = (a: Vec2, b: Vec2) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
 /** cesta z úseků (Bézier pro oblouky – plná čára) */
 function segsToCmds(segs: Seg[], closed: boolean | undefined, xf: Affine): PathCmd[] {

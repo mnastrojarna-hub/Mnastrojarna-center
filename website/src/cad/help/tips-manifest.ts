@@ -348,6 +348,8 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["sheet.unfold", "Rozvinout", "Plech › Rozvin"],
     ["sheet.dxf", "Rozvin → DXF", "Plech › Rozvin"],
     ["sheet.svg", "Rozvin → SVG", "Plech › Rozvin"],
+    ["sheet.shape", "Stáčený tvar", "Plech › Tvary a rozviny"],
+    ["sheet.unrollFace", "Rozvin plochy", "Plech › Tvary a rozviny"],
     ["sheet.table", "Tabulka ohybů", "Plech › Rozvin"],
     ["sheet.louvre", "Žaluzie", "Plech › Tvarování"],
     ["sheet.dimple", "Prolis (důlek)", "Plech › Tvarování"],
