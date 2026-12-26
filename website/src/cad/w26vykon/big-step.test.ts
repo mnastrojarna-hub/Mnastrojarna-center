@@ -7,7 +7,7 @@ import { backBlob, blobId, blobOf, blobsPending, blobSize, BLOB_PREFIX, ensureBl
 import { splitStepAssembly } from "../formats/step-assembly";
 import { indexStep, pointsBox, typeOf } from "../formats/step-tree";
 import { emptyDoc, type CadDoc } from "../types";
-import type { ByteSource } from "./byte-source";
+import { heldSource, PagedBytes, type ByteSource } from "./byte-source";
 import { fsSource } from "./lite-fs";
 import { readSlices } from "./read-slices";
 
@@ -115,6 +115,53 @@ describe("index STEP po blocích", () => {
     expect(c.parts[3].box).toEqual([[3, 0, 0], [13, 20, 3.5]]);
     writeFileSync(file, "ISO-10303-21; zmeneno");
     await expect(readSlices(blob, c.parts[0].slices!)).rejects.toThrow(/změnil/);
+  });
+  it("soubor do povolených stránek se z disku přečte jednou, větší po stránkách – výsledek je stejný", () => {
+    const b = enc.encode(asm(4000)); // přes 1 MB, úseky dílů tedy přecházejí hranici stránek
+    expect(b.length).toBeGreaterThan(2 * 1048576);
+    const a = splitStepAssembly(b)!;
+    const run = (pages?: number) => {
+      const reads: [number, number][] = [];
+      const c = splitStepAssembly({ size: b.length, pages, read: (s, e) => (reads.push([s, e]), b.slice(s, e)) })!;
+      expect(c.nodes).toEqual(a.nodes);
+      expect(c.parts.map((p) => p.id)).toEqual(a.parts.map((p) => blobId(p.bytes)));
+      return reads;
+    };
+    // vlna 27: dřív 4 000 dílů = tisíce malých čtení (v prohlížeči každé kolem milisekundy)
+    expect(run()).toEqual([[0, b.length]]);
+    const paged = run(2);
+    expect(paged.length).toBeGreaterThan(1);
+    expect(paged.length).toBeLessThan(200);
+  });
+  it("krátký úsek přes hranici stránek se složí ze stránek, dlouhý se čte rovnou", () => {
+    const b = Uint8Array.from({ length: 3 * 1048576 }, (_, i) => (i * 31) >> 3);
+    let n = 0;
+    const p = new PagedBytes({ size: b.length, read: (s, e) => (n++, b.slice(s, e)) }, 2);
+    expect(p.slice(1048570, 1048590)).toEqual(b.slice(1048570, 1048590));
+    expect(p.slice(1048500, 1048600)).toEqual(b.slice(1048500, 1048600));
+    expect(n).toBe(2);
+    expect(p.slice(10, 2 * 1048576 + 10)).toEqual(b.slice(10, 2 * 1048576 + 10));
+    expect(n).toBe(3);
+  });
+  it("podržený soubor se po rozdělení z paměti pustí, vstup volajícího ne", () => {
+    const b = enc.encode(asm(3));
+    const held = heldSource({ size: b.length, read: (s, e) => b.slice(s, e) });
+    expect(held.bytes).toBeUndefined();
+    held.read(0, b.length);
+    const all = held.bytes!;
+    expect(all).toEqual(b);
+    held.close!();
+    expect(all.length).toBe(0);
+    splitStepAssembly(b);
+    expect(b.length).toBeGreaterThan(0);
+  });
+  it("souřadnice bodů se čtou přesně jako Number(text)", () => {
+    let r = 7;
+    const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
+    const nums = ["0.", "-0.", "+1.5", ".5", "1E3", "-1.E-3", "1.e+05", "123456789.12345678", "1.7976931348623157E308", "4.9E-324", "0.1", "1.E-23", "9007199254740993.", "0.000000000000000000000001"];
+    for (let i = 0; i < 3000; i++) nums.push(((rnd() - 0.5) * 10 ** Math.floor(rnd() * 12 - 4)).toString().toUpperCase(), ((rnd() - 0.5) * 1000).toFixed(Math.floor(rnd() * 14)));
+    for (const t of nums) expect([t, pointsBox(enc.encode(`#1=CARTESIAN_POINT('',(${t}, ${t} ,1.));`))![0].slice(0, 2)]).toEqual([t, [Number(t), Number(t)]]);
+    for (const t of ["", "x", "1.E", "1.2.3", "#4", "-"]) expect(pointsBox(enc.encode(`#1=CARTESIAN_POINT('',(1.,${t},1.));`))).toBeNull();
   });
   it("obálka bodů přepočte jednotky a přeskočí cizí zápis", () => {
     expect(pointsBox(enc.encode("#1=CARTESIAN_POINT ( 'a' , ( 1. , -2.E0 , 3.) ) ;\n#2 = CARTESIAN_POINT('',(5.,6.));\n#3 = LINE('',#1);"), 25.4)).toEqual([[25.4, -50.8, 3 * 25.4], [25.4, -50.8, 3 * 25.4]]);

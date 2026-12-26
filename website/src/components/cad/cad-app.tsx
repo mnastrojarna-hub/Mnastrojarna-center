@@ -30,7 +30,7 @@ import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
-import { ensureMateRefs, entKey, refGeo } from "@/cad/mate-geo";
+import { ensureMateRefs, entKey, leafFinder, leafGeoProvider } from "@/cad/mate-geo";
 import { springComps, springDrift, springDriftText, springSeatMates, withSprings } from "@/cad/asm-spring";
 import { conflictText, solveStatic } from "@/cad/mates-static";
 import { springRunNote } from "./asm-spring-props";
@@ -229,6 +229,7 @@ import { rebaseDoc } from "@/cad/live/workspace";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 import { browserHandoverTail } from "@/cad/w25h/handover-browser";
 import { insertOpenPartMenu } from "./w25shdx17/insert-open-part";
+import { componentFor, fitWhenShown, newDocMenu, toAssemblyMenu } from "./w27lista/to-assembly";
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
@@ -2019,7 +2020,8 @@ export function CadApp() {
     if (!isAsm) return [];
     const comps = (motionLeaves ?? leaves).filter((l) => !l.hidden);
     const centers = new Map<string, Vec3>();
-    for (const l of comps) {
+    const tops = new Map((doc.components ?? []).map((c) => [c.id, c]));
+    for (const l of explode ? comps : []) {
       const r = asmCache.current.get(l.key);
       const b = r?.metrics?.bbox;
       if (b) centers.set(l.id, transformPoint(matrixToPlacement(l.matrix), [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2]));
@@ -2043,7 +2045,7 @@ export function CadApp() {
       m[12] += off[0];
       m[13] += off[1];
       m[14] += off[2];
-      const top = (doc.components ?? []).find((c) => c.id === l.topId);
+      const top = tops.get(l.topId);
       out.push({
         id: l.id,
         topId: l.topId,
@@ -2181,23 +2183,15 @@ export function CadApp() {
     setMeasure(false);
   };
   // ---------- trvalé vazby: geometrie ploch a řešič ----------
-  const leafOf = (ref: MateRef, d: CadDoc) => {
-    const ls = isAsm && d === doc ? leaves : flattenLeaves(d);
-    return ls.find((l) => l.id === (ref.leaf ?? ref.compId)) ?? null;
-  };
-  /** geometrie plochy v souřadnicích komponenty nejvyšší úrovně (nezávislá na jejím umístění) */
-  const geoProvider = (d: CadDoc) => (ref: MateRef): FaceGeo | null => {
-    const leaf = leafOf(ref, d);
-    if (!leaf || ref.face < 0 || ref.lost) return null; // ztracená reference (cad/mate-remap.ts): žádná geometrie
-    const top = d.components?.find((c) => c.id === ref.compId);
-    if (!top) return null;
-    // plochy, hrany, vrcholy i síť vačky (cad/mate-geo.ts) v souřadnicích komponenty nejvyšší úrovně
-    return refGeo(mateGeo.current.get(entKey(leaf.key, ref)), matrixToPlacement(mul4(invPlacementMatrix(top.placement), leaf.matrix)));
-  };
+  const leavesFor = (d: CadDoc) => () => (isAsm && d === doc ? leaves : flattenLeaves(d));
+  /** geometrie plochy v souřadnicích komponenty nejvyšší úrovně (nezávislá na jejím umístění); platí pro jeden výpočet */
+  const geoProvider = (d: CadDoc) => leafGeoProvider(d, leavesFor(d), mateGeo.current);
   /** doplní chybějící geometrii ploch, hran, vrcholů a sítí vaček (a indexy válcových ploch u normálií) – async přes worker */
-  const ensureMateGeo = (d: CadDoc): Promise<Mate[]> =>
+  const ensureMateGeo = (d: CadDoc): Promise<Mate[]> => {
+    const leafOf = leafFinder(leavesFor(d));
     // i dosedací plochy pružin (pomocné „vazby“ se odříznou) – délka pružin po přepočtu (cad/asm-spring.ts)
-    ensureMateRefs([...(d.mates ?? []), ...springSeatMates(d)], (ref) => leafOf(ref, d)?.key ?? null, mateGeo.current, { face: (k, i) => cad.mateFace(k, i), ent: (k, i, e) => cad.mateEnt(k, i, e), cylFace: (k, r) => cad.cylFace(k, r) }).then((m) => m.slice(0, d.mates?.length ?? 0));
+    return ensureMateRefs([...(d.mates ?? []), ...springSeatMates(d)], (ref) => leafOf(ref)?.key ?? null, mateGeo.current, { face: (k, i) => cad.mateFace(k, i), ent: (k, i, e) => cad.mateEnt(k, i, e), cylFace: (k, r) => cad.cylFace(k, r) }).then((m) => m.slice(0, d.mates?.length ?? 0));
+  };
   /** stráže pozdních odpovědí (engine/run-queue.ts SeqGuard): přepočet vazeb, kontrola kolizí */
   const mateGuard = useRef(new SeqGuard());
   const clashGuard = useRef(new SeqGuard());
@@ -3751,9 +3745,28 @@ export function CadApp() {
   }, [liveStart]);
   const newAssembly = (withCurrent = false) => {
     const a = emptyAssembly(withCurrent ? tr("Sestava – {0}", doc.name) : tr("Nová sestava"));
-    if (withCurrent && !isAsm && doc.features.length) a.components = [partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" })];
+    if (withCurrent && !isAsm && doc.features.length) a.components = [componentFor(doc, null)];
     openDocInTab(a);
   };
+  /** aktivní díl do sestavy v jiné kartě (null = nová) – sestava se rovnou otevře, vložený díl je krok Zpět (LI27-03) */
+  const putInAssembly = (asmTab: string | null) => {
+    flushPending("tab");
+    if (!asmTab) return newAssembly(true);
+    const d = histRef.current.present;
+    const beside = Math.round((vp.current?.bounds()?.radius ?? 50) * 2.4);
+    const list = snapshotTabs(docTabsRef.current);
+    const t = list.find((x) => x.id === asmTab);
+    if (!t || t.hist.present.kind !== "assembly") return;
+    const c = componentFor(d, t.hist.present, beside * (t.hist.present.components?.length ?? 0));
+    const next = { ...t.hist.present, components: [...(t.hist.present.components ?? []), c] };
+    dirty.current = true;
+    cameraMemory.drop(t.docId); // starý pohled sestavy by nový díl nechal mimo okno
+    fitWhenShown(vp, c.placement.position, 0);
+    activateTab(asmTab, list.map((x) => (x.id === asmTab ? { ...x, hist: { past: [...x.hist.past.slice(-80), x.hist.present], present: next, future: [] } } : x)));
+    setAsmSel(c.id);
+    flash(tr("Díl „{0}“ je v sestavě „{1}“. Táhněte ho na místo, nebo ho spojte vazbou.", d.name, next.name));
+  };
+  const toAsmMenu = !isAsm && !asmStack.length && doc.kind !== "draft" && doc.features.length ? () => toAssemblyMenu(tabStrip, putInAssembly) : null;
   /** výchozí název nového dokumentu, který ještě žádná záložka nemá: „Nový díl“, „Nový díl 2“, „Nový díl 3“… */
   const freshName = (base: string) => {
     const taken = new Set([histRef.current.present.name, ...docTabsRef.current.map((t) => t.title)]);
@@ -4850,7 +4863,8 @@ export function CadApp() {
     asmOf: (n) => asmEnvRef.current().asmOf?.(n) ?? null,
     activate: (id) => activateTab(id),
     close: (id) => closeTab(id),
-    newDoc,
+    newMenu: () => newDocMenu({ part: newDoc, asm: () => newAssembly(false), draft: newDraft, open: () => fileInput.current?.click() }),
+    toAsm: toAsmMenu,
     newDrawing,
     openDrawing: openDrawingTab,
     leave: () => void backToAssembly(),
@@ -4914,6 +4928,7 @@ export function CadApp() {
           <div className="mx-1 h-5 w-px bg-white/15 max-sm:hidden" />
           <div className="hidden items-center gap-1 sm:flex">
             <QBtn icon="new" title={tr("Nový díl")} onClick={newDoc} />
+            <QBtn icon="asmNew" title={tr("Nová sestava")} onClick={() => newAssembly(false)} />
             <QBtn icon="open" title={tr("Otevřít / importovat (Ctrl+O)")} onClick={() => fileInput.current?.click()} />
             <QBtn icon="save" title={tr("Uložit projekt (Ctrl+S)")} onClick={() => void saveProject()} />
             <div className="mx-1 h-5 w-px bg-white/15" />
@@ -5052,8 +5067,10 @@ export function CadApp() {
                   className="z-50 w-[300px]"
                   entries={[
                     { id: "new", label: tr("Nový díl"), icon: "new", tone: "file", onClick: newDoc },
+                    { id: "na", label: tr("Nová sestava"), icon: "asmNew", tone: "create", hint: tr("prázdná sestava: vložte do ní díly a spojte je vazbami"), onClick: () => newAssembly(false) },
                     { id: "new2d", label: tr("Nový 2D výkres"), icon: "new2d", tone: "file", hint: tr("2D CAD jako AutoCAD: hladiny, typy čar, příkazový řádek, DXF / DWG"), onClick: newDraft },
                     { id: "open", label: tr("Otevřít / importovat…"), icon: "open", tone: "file", kbd: "Ctrl+O", onClick: () => fileInput.current?.click() },
+                    ...(toAsmMenu ? [{ divider: true as const, label: tr("Vložit do sestavy") }, ...toAsmMenu().filter((e) => !("divider" in e)), { divider: true as const }] : []),
                     { id: "save", label: tr("Uložit projekt (.mncad)"), icon: "save", tone: "file", kbd: "Ctrl+S", onClick: () => void saveProject() },
                     { id: "saveAs", label: tr("Uložit jako…"), icon: "saveAs", tone: "file", onClick: () => void saveProjectAs() },
                     { id: "share", label: tr("Sdílet odkazem…"), icon: "share", tone: "file", disabled: !docHasContent(doc), hint: tr("WhatsApp, e-mail, Teams – příjemce otevře díl v prohlížeči, platnost např. 10 dní"), onClick: () => openShare() },
@@ -5067,8 +5084,6 @@ export function CadApp() {
                     { divider: true, label: tr("Výkres") },
                     { id: "drw", label: tr("Výkres PDF / DXF / DWG…"), icon: "drawingNew", tone: "file", disabled: !hasBody, onClick: openDrawingTab },
                     { divider: true, label: tr("Sestavy") },
-                    { id: "na", label: tr("Nová sestava"), icon: "asmNew", tone: "create", onClick: () => newAssembly(false) },
-                    { id: "nc", label: tr("Sestava z aktuálního dílu"), icon: "asmFromPart", tone: "create", disabled: isAsm || !doc.features.length, onClick: () => newAssembly(true) },
                     { id: "mold", label: tr("Rám vstřikovací formy…"), icon: "moldFrame", tone: "create", onClick: () => setMoldOpen(true) },
                     { divider: true, label: tr("Ukázky") },
                     ...EXAMPLES.map((ex) => ({ id: ex.id, label: ex.label, icon: "example" as CadIconName, onClick: () => loadExample(ex.make) })),

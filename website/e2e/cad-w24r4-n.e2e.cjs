@@ -294,7 +294,8 @@ async function zoomChecks(A, canvasSel, tag) {
   // ═══ B46 / SETG-019: výchozí materiál nového dílu ═══
   await safe('B46', async () => {
     await run('nastavení materiál hliník');
-    await p.getByRole('button', { name: 'Nová záložka', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Nová záložka', exact: true }).first().click(); // od vlny 27 nabídka: díl / sestava / 2D výkres
+    await p.locator('[data-cad-menu]').getByText('Nový díl', { exact: true }).first().click();
     await p.waitForTimeout(800);
     const m1 = (await getDoc()).material;
     await run('nový díl "Mat text"');

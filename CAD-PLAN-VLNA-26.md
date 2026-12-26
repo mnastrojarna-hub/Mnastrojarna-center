@@ -97,7 +97,7 @@ Majitel chce těžký výpočet přesunout ze stránky a web nechat jen zobrazov
 | A3 | **[Stav 26. 12.: hotovo, viz `CAD-W26-VYKON.md`]** **Instance**: stejný díl vložený N× = jedna geometrie, N transformací (InstancedMesh / BatchedMesh). | 1–2 dny | 30 000 instancí šroubu bez nárůstu paměti × N |
 | A4 | **[Stav 26. 12.: hotovo, viz `CAD-W26-VYKON.md`]** **LOD a priorita kreslení**: drobné a vzdálené díly hrubší síť nebo obálka; při otáčení jen viditelné (ořez pohledem); po zastavení se doplní plná kvalita. | 2 dny | orbit 300 dílů ≥ 30 fps (swiftshader relativně), 3 000 dílů ≥ 20 fps |
 | A5 | **[Stav 26. 12.: hotovo, viz `CAD-W26-VYKON.md`]** **Streamované čtení STEP**: `File.stream()` po blocích do workeru (Transferable), index po blocích s 64bitovými posuny (dnes Int32 → strop 2 GB), díly jako řezy souboru. Paměť ≤ 1,5× soubor. | 4–5 dní | syntetický 2,5 GB STEP se otevře v odlehčeném režimu; paměť změřena |
-| A6 | **[Stav 26. 12.: částečně: zbývá řešič vazeb a stavba stromu mimo hlavní vlákno; první obraz 249 MB 19,7 s (dřív 13,8 s)]** **Nic těžkého na hlavním vlákně**: řešič vazeb pohybu, přepočet kusovníku, stavba stromu a příprava sítí ve workerech. | 2–3 dny | nejdelší zásek ≤ 200 ms při otevírání, pohybu i výběru (Long Tasks API) |
+| A6 | **[Stav 26. 12.: hotovo jinak, viz `CAD-W26-VYKON.md`: první obraz 249 MB 7,4 s; řešič vazeb a strom zrychlené na hlavním vlákně, worker není potřeba]** **Nic těžkého na hlavním vlákně**: řešič vazeb pohybu, přepočet kusovníku, stavba stromu a příprava sítí ve workerech. | 2–3 dny | nejdelší zásek ≤ 200 ms při otevírání, pohybu i výběru (Long Tasks API) |
 | A7 | **[Stav 26. 12.: hotovo, viz `CAD-W26-POHYB.md`]** **Kolize – jemná fáze nad sítěmi**: trojúhelník–trojúhelník nad BVH s chord tolerancí; OCCT jen pro sporné dvojice s limitem; dvojice se rozdělí do víc jader. | 3 dny | kolize 422 těles ≤ 300 s, výsledek se shoduje s přesnou metodou na syntetické sadě |
 | A8 | **[Stav 26. 12.: hotovo, viz `CAD-W26-VYKON.md`]** **Víc instancí jádra** (pool workerů, každé ≤ 4 GB): sítě, kolize, přesná kontrola po tělesech, zpětná kontrola exportu v čerstvém jádru (dokončení N19-02). | 3 dny | export + přesná kontrola 422 těles projde, nebo pravdivá hláška „paměť“ s nejmenší selhávající kombinací |
 | A9 | **[Stav 26. 12.: hotovo, viz `CAD-W26-VYKON.md` (pro sestavy)]** **Průběh vždy**: fáze, číslo dílu/prvku, % a odhad, čas od posledního posunu, zrušit. Platí pro GUI i CLI (`--progress`). | 1 den | e2e: každá operace > 0,3 s ukáže průběh, Zrušit funguje |
@@ -431,9 +431,9 @@ lišta a sestava na větvi `claude/w27-lista`.
 | TV27-04 | **Sloučit / odečíst / průnik** s živým náhledem, jasným označením „co zůstane“ a „čím“, volba ponechat nástroj, vůle. | Člověk bez návodu odečte jeden díl od druhého. | P1 |
 | TV27-05 | **Pole, zrcadlení, kopie, přesun, otočení, měřítko hotových těles i prvků** s táhly a počtem přímo v modelu, náhled před potvrzením, vynechání kusu klikem. | Klik na objekt → nabídka toho, co s ním jde dělat; vše i na telefonu. | P1 |
 | TV27-06 | **Viditelnost:** vlastní skupina nebo karta pro práci s tělesy a seznam těles, aby se funkce daly najít. | Porovnání se ZW3D: tabulka funkcí, chybějící doplněné nebo v plánu. | P1 |
-| LI27-01 | **Lišta:** ikony stejně velké nebo větší, výrazně menší prázdné mezery, aby se na počítači nemuselo posouvat. | Karty Tvorba a Sestava se na běžné šířce vejdou, nebo je skryté minimum. | P1 |
-| LI27-02 | **Nová sestava tam, kde ji člověk hledá:** nabídka Soubor, tlačítko „+“ u karet, horní lišta. | Všude vedle nového dílu a 2D výkresu. | P1 |
-| LI27-03 | **„Vložit do sestavy“ z dílu:** jasné tlačítko v pásu, v nabídce Soubor a u karty dílu; nabídne novou sestavu nebo otevřenou. | Hotová kostka je v sestavě dvěma kliknutími, i na telefonu. | P1 |
+| LI27-01 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **Lišta:** ikony stejně velké nebo větší, výrazně menší prázdné mezery, aby se na počítači nemuselo posouvat. | Karty Tvorba a Sestava se na běžné šířce vejdou, nebo je skryté minimum. | P1 |
+| LI27-02 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **Nová sestava tam, kde ji člověk hledá:** nabídka Soubor, tlačítko „+“ u karet, horní lišta. | Všude vedle nového dílu a 2D výkresu. | P1 |
+| LI27-03 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **„Vložit do sestavy“ z dílu:** jasné tlačítko v pásu, v nabídce Soubor a u karty dílu; nabídne novou sestavu nebo otevřenou. | Hotová kostka je v sestavě dvěma kliknutími, i na telefonu. | P1 |
 
 ### 6.12d Okna, kostka pohledů, vizuální lišta a výběr (požadavek majitele 26. 12. 2026, PŘED serverem MCP)
 
@@ -454,7 +454,7 @@ Majitel: „Když otáčím dílem, díl se rozostřuje. Díl musí zůstat ostr
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| DD27-01 | **Díl při otáčení nikdy neztratí ostrost:** plné rozlišení za každého pohybu, i u velkých sestav a na telefonu. | Měřeno: rozlišení při pohybu = v klidu; zapsané snímky/s. | P1 |
+| DD27-01 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **Díl při otáčení nikdy neztratí ostrost:** plné rozlišení za každého pohybu, i u velkých sestav a na telefonu. | Měřeno: rozlišení při pohybu = v klidu; zapsané snímky/s. | P1 |
 | DD27-02 | **2D výkres ostrý vždy:** překreslí se sám při přiblížení, posunu i změně okna, čáry i texty. | Snímky při 1×, 10× a 100× přiblížení, i při pohybu. | P1 |
 | DD27-03 | **Viditelná tlačítka v 2D:** přiblížit, oddálit, přizpůsobit, lupa oknem, posun; na PC i telefonu. | Bez kolečka myši jde celý výkres prohlédnout. | P1 |
 | DD27-04 | **Změřit a okótovat jedním klikem:** velká tlačítka Změřit a Kóta; přichytávání na konec, střed, průsečík, kružnici; délka, vodorovně, svisle, úhel, Ø, R, plocha. | Nováček okótuje obdélník s dírou bez návodu. | P1 |
