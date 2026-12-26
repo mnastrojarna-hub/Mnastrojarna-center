@@ -3,7 +3,7 @@
 # Změna tohoto souboru na pracovní větvi měření spustí. Každé číslo se měří třikrát.
 set -e
 # Co měřit příštím pushem. Všechny sady: odezva-a..d (první otevření na čtyřech strojích), otaceni-300|3000|6000|b30000, otevreni-3000|b30000.
-SADY="odezva-a odezva-b"
+SADY="odezva-a odezva-b odezva-c odezva-d"
 [ "$1" = seznam ] && { printf '["%s"]\n' "${SADY// /\",\"}"; exit 0; }
 cd "$(dirname "$0")/../.."
 export E2E_BIG_DIR="${E2E_BIG_DIR:-${RUNNER_TEMP:-/tmp}/mereni}" E2E_BASE="${E2E_BASE:-http://127.0.0.1:4191}"
@@ -22,7 +22,7 @@ case $1 in
     for i in 1 2 3; do echo "zapnuté „Při otáčení jen velké díly“"; E2E_PERF_LIGHT=1 E2E_PERF_PARTS=$p node e2e/cad-perf-orbit.e2e.cjs || true; done ;;
   odezva-*) # první běh po startu stroje je nejpomalejší, proto víc strojů a pár běhů
     for i in 1 2 3; do uptime; node e2e/cad-perf-responsive.e2e.cjs || true; done
-    for i in 1 2 3; do E2E_LONGEST=kolize node e2e/w26vykon/cad-perf-longest.e2e.cjs || true; done ;;
+    for i in 1; do E2E_LONGEST=kolize node e2e/w26vykon/cad-perf-longest.e2e.cjs || true; done ;;
   otevreni-*)
     p=${1#otevreni-}
     soubor $p
