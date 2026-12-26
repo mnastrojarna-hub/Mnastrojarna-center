@@ -71,7 +71,7 @@ const controls = (p, root) => p.evaluate((sel) => {
     const name = (e.getAttribute('aria-label') || (id && document.getElementById(id)?.textContent) || (e.labels && [...e.labels].map((l) => l.textContent).join(' ')) || (e.matches('select, input, textarea') ? '' : e.textContent) || e.title || e.closest('label')?.textContent || e.placeholder || '').trim();
     const tag = `<${e.tagName.toLowerCase()} "${(name || e.className || '').toString().slice(0, 60)}" ${Math.round(r.width)}×${Math.round(r.height)}>`;
     if (!name) out.noName.push(tag);
-    if (e.matches('.cad-cube-face')) continue; // stěny kostky mají šikmou plochu; hrany a rohy jsou i v kartě Zobrazení
+    if (e.matches('[data-cube-dir]')) continue; // strany, hrany a rohy kostky mají šikmou plochu; stejné pohledy jsou na šipkách 44 px kolem ní a v kartě Zobrazení
     let w = r.width; let h = r.height;
     const l = e.matches('input[type="checkbox"], input[type="radio"]') ? e.closest('label') : null;
     if (l) { const q = l.getBoundingClientRect(); w = q.width; h = q.height; }
@@ -146,7 +146,7 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
     await taps(p, 'B hlavní obrazovka');
     for (const n of ['Poptat', 'Soubor']) ok(await inView(p, p.getByRole('button', { name: n }).first()), `B „${n}“ je celé na obrazovce`);
     // domeček a kostka se nepřekrývají středy
-    const hit = await p.locator('.cad-cube-home').evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.cad-cube-home') === e; });
+    const hit = await p.locator('[data-cube-home]').evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-cube-home]') === e; });
     ok(hit, 'B domeček vedle pohledové kostky jde trefit');
     await p.getByRole('button', { name: 'Správce historie' }).tap();
     await p.waitForTimeout(500);
@@ -179,7 +179,7 @@ const avg = (c) => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c || ''); return
     const icons = await p.evaluate(() => [...document.querySelectorAll('svg[data-icon-set], svg[data-icon]')].filter((s) => s.getAttribute('aria-hidden') !== 'true' && !s.getAttribute('aria-label')).length);
     ok(icons === 0, `C obrázky ikon čtečka přeskočí (${icons} bez aria-hidden)`);
     // pohledová kostka klávesnicí
-    const face = p.locator('.cad-cube-face').first();
+    const face = p.locator('[data-cube-dir][tabindex="0"]').first();
     await p.keyboard.press('Tab');
     await face.focus();
     const ring = await face.evaluate((e) => { const c = getComputedStyle(e); return `${c.outlineStyle} ${c.outlineWidth} ${c.boxShadow}`; });
