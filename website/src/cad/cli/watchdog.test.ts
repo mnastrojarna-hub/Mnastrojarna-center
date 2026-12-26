@@ -50,7 +50,7 @@ beforeAll(() => {
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const req = (): JobRequest => ({ script: "a\nb\nc\nd\ne\nf\ng\n", lang: "cs", strict: false, open: [], formats: "auto", allDocs: false, noOutputOnError: false, share: false, inputs: { kind: "memory", files: {} }, out: { kind: "memory" }, saveSession: false });
-const thread = (fault: string, maxMemMB = 0, rssGuard = false) => new JobThread({ entry: pathToFileURL(entry).href, init: { lang: "cs", version: "test", fontsDir: null, fault }, maxMemMB, rssGuard });
+const thread = (fault: string, maxMemMB = 0, rssGuard = false, freeMB?: () => number) => new JobThread({ entry: pathToFileURL(entry).href, init: { lang: "cs", version: "test", fontsDir: null, fault }, maxMemMB, rssGuard, ...(freeMB ? { freeMB } : {}) });
 const report = (o: Outcome) => (o as { report: RunReport }).report;
 
 describe("hlídač vlákna běhu", () => {
@@ -127,6 +127,12 @@ describe("hlídač vlákna běhu", () => {
     const t = thread("busy", 1, true);
     const o = await t.run(req(), { deadline: Date.now() + 20_000, timeoutSec: 20, lang: "cs" });
     expect(o.kind).toBe("memory");
+  });
+  it("vlna 26 (N19-04): stroji dochází paměť → běh se zastaví sám s hláškou (dřív kód 137 bez slova)", async () => {
+    const t = thread("grow", 0, true, () => 100);
+    const o = await t.run(req(), { deadline: Date.now() + 20_000, timeoutSec: 20, lang: "cs" });
+    expect(o.kind).toBe("memory");
+    expect(report(o).entries.at(-1)).toMatchObject({ code: "run.memory", text: expect.stringMatching(/^stroji docházela paměť \(volných 100 MB, běh používal \d+ MB\).*pouštějte je po jednom/) });
   });
   it("Ctrl+C → run.interrupted, kód 130", async () => {
     const t = thread("busy");

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import { killedIssue } from "../w25obejit18/run-record";
+import { machineStarved } from "../w26pohyb/mem-start";
 import { retryMemoryHint, cgroupLimitMB, effectiveMaxMem, killedMemoryHint } from "./mem-budget";
 
 describe("N19-04 – paměťový rozpočet běhu", () => {
@@ -38,5 +39,11 @@ describe("vlna 26 (M1): mez --max-mem, se kterou jde běh zopakovat", () => {
     expect(retryMemoryHint(2048, 2049, 7000, p)).toMatch(/--max-mem 7168$/);
     expect(retryMemoryHint(2048, 2049, 500, p)).toMatch(/rozdělte práci na menší běhy/);
     expect(retryMemoryHint(2048, 2049, 60000, p)).toMatch(/--max-mem 13568$/);
+  });
+  it("stroji dochází paměť: velký běh se zastaví sám; malý nebo dost paměti ne", () => {
+    expect(machineStarved(200, 3000)).toBe(true);
+    expect(machineStarved(200, 300)).toBe(false);
+    expect(machineStarved(900, 3000)).toBe(false);
+    expect(machineStarved(0, 3000)).toBe(false); // nečitelné /proc/meminfo
   });
 });
