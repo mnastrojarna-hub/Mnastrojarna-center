@@ -63,6 +63,8 @@ class Ctx {
   readonly cyl: Map<number, GCyl>;
   readonly plane: Map<number, DfmFacts["geom"]["planes"][number]>;
   readonly free: number;
+  /** kužely s jedinou kruhovou hranou (špička vrtáku, hrot): výtah geometrie je řadí mimo `cones`, druh plochy je ale známý */
+  readonly tips: number[];
   constructor(
     readonly doc: CadDoc,
     readonly f: DfmFacts,
@@ -74,7 +76,8 @@ class Ctx {
     });
     this.cyl = new Map(f.geom.cyls.map((c) => [c.face, c]));
     this.plane = new Map(f.geom.planes.map((c) => [c.face, c]));
-    this.free = f.geom.others?.length ?? 0;
+    this.tips = (f.geom.others ?? []).filter((x) => x.type === "CONE" && x.arcs.length === 1).map((x) => x.face);
+    this.free = (f.geom.others?.length ?? 0) - this.tips.length;
   }
 
   run(id: DfmCheckId): Out {
@@ -167,8 +170,8 @@ class Ctx {
   }
 
   /** volné plochy: hrany a válce na nich kontrola nevidí */
-  freeform(o: Out): void {
-    if (this.free) o.why.push({ code: "freeform", v: this.free });
+  freeform(o: Out, n = this.free): void {
+    if (n) o.why.push({ code: "freeform", v: n });
   }
 
   /** stěna mezi dírou a okrajem dílu / sousední dírou */
@@ -418,6 +421,7 @@ class Ctx {
         ...g.cyls.filter((c) => !par(c.dir, d)).map((c) => c.face),
         ...g.cones.filter((c) => !(taper && par(c.dir, d) && Math.abs(c.r1 - c.r0) <= Math.tan((taper * Math.PI) / 180) * (c.t1 - c.t0) + 1e-6)).map((c) => c.face),
         ...g.tori.map((c) => c.face),
+        ...this.tips,
       ];
       if (!best || bad.length < best.bad.length || (bad.length === best.bad.length && area(bad) < area(best.bad))) best = { d, bad, free: (g.others ?? []).map((x) => x.face) };
     }
@@ -446,7 +450,7 @@ class Ctx {
 
   /** 3D tisk: díl leží na desce svou nejnižší plochou, staví se po +Z */
   overhang(o: Out): void {
-    this.freeform(o);
+    this.freeform(o, this.free + this.tips.length); // sklon špičky z výtahu neznáme
     const g = this.f.geom;
     const z0 = g.bbox[0][2];
     const put = (face: number, a: number) => {

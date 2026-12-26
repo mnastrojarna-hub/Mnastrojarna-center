@@ -34,6 +34,18 @@ describe("špatné díly: právě očekávaný nález", () => {
   }, 60000);
 });
 
+describe("neprůchozí díra (špička vrtáku)", () => {
+  it("obrábění: kužel dna není neposouzená volná plocha", async () => {
+    const r = await check(['nový díl "Vzorek"', "kvádr 100 60 30", "díra 8 hloubka 15 v 50 30"]);
+    expect(r.findings).toEqual([]);
+    expect(r.checks.filter((c) => c.state === "undetermined")).toEqual([]);
+  }, 60000);
+  it("drát: špičku vyříznout nejde", async () => {
+    const r = await check(['nový díl "Vzorek"', "kvádr 100 60 30", "díra 8 hloubka 15 v 50 30"], "wire");
+    expect(r.checks.find((c) => c.id === "wire.shape")?.state).toBe("found");
+  }, 60000);
+});
+
 describe("správné díly: žádný planý poplach", () => {
   it.each(GOOD.map((b) => [b.id, b] as const))("%s", async (_id, b) => {
     expect((await check(['nový díl "Vzorek"', ...b.model], b.tech)).findings).toEqual([]);
