@@ -1,0 +1,15 @@
+  drsnost bez místa na listu – doplňte značku ručně: {0}	  Rauheit ohne Platz auf dem Blatt – Zeichen von Hand ergänzen: {0}
+plochy s odkazem TP {0} ({1}×)	Flächen mit Hinweis TP {0} ({1}×)
+{0} výkresu z modelu se zpětně neporovnává – ověřte PDF nebo DXF téhož listu	{0} einer Modellzeichnung wird nicht zurückverglichen – PDF oder DXF desselben Blatts prüfen
+{0}: štítek původu DWG R2000 zapsat neumí – původ doložte souborem DWG R2004 a novějším, DXF nebo PDF	{0}: DWG R2000 kann das Herkunftsetikett nicht aufnehmen – Herkunft mit DWG ab R2004, DXF oder PDF belegen
+Čísla ploch (vyberte je v modelu, nebo napište, např. 3, 5)	Flächennummern (im Modell wählen oder eintippen, z. B. 3, 5)
+dosedací plocha	Auflagefläche
+funkční plocha	Funktionsfläche
+těsnicí plocha	Dichtfläche
+kresba SVG se liší od výkresu	die SVG-Zeichnung weicht vom Zeichnungsdokument ab
+obrázek PNG se s výkresem porovnat nedá – ověřen je jen štítek a deník	ein PNG-Bild lässt sich nicht mit der Zeichnung vergleichen – geprüft sind nur Etikett und Journal
+obsah {0} se liší od výkresu	der {0}-Inhalt weicht von der Zeichnung ab
+ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mncad	Herkunft prüfen: Format „{0}“ – prüfbar sind STEP, PDF, DXF, DWG, SVG, PNG und .mncad
+podmínka: nejvýš {0} ploch na jednu podmínku	Vorschrift: höchstens {0} Flächen je Vorschrift
+SVG nemá údaj, z jakého tisku vzniklo	das SVG enthält keine Angabe, aus welchem Druck es stammt
+podmínka [F3 | F3 F5 | "Díra 1"] "text" [operace "broušení"] [místo "…"] [kontrola "…"] · podmínka 2 "nový text" · podmínka smazat 2|vše · podmínky	vorschrift [F3 | F3 F5 | "Bohrung 1"] "Text" [arbeitsgang "Schleifen"] [ort "…"] [prüfung "…"] · vorschrift 2 "neuer Text" · vorschrift löschen 2|alle · vorschriften

@@ -12,15 +12,18 @@ import { runOf } from "../engine/run-doc";
 import { tr } from "../i18n";
 import type { CadDoc, FunctionalMark } from "../types";
 import type { TechCmd } from "./tech-parse";
+import { facesOf } from "./tech-faces";
 import { techLine, techMarks } from "./tech-table";
 
 export const TECH_MAX = 30;
 export const TECH_TEXT_MAX = 200;
 export const TECH_FIELD_MAX = 80;
+export const TECH_FACES_MAX = 12;
 
 /** slova zkoušky, měření a dokladu */
 const INSPECT = /kontrol|ov[ěe][řr]|m[ěe][řr]|protokol|atest|zkou[šs]|doklad|certifik|inspect|check|verif|measur|report|test|pr[üu]f|mess|nachweis|zeugnis/i;
 
+const faceKey = (m: FunctionalMark) => facesOf(m).map((f) => f.face!.index).sort((a, b) => a - b).join(",");
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
 export async function techOp(cmd: TechCmd, ctx: OpCtx, geo: { faceGeom: (i: number) => Promise<FunctionalMark["geom"]>; printOf: (i: number) => Promise<FunctionalMark["print"] | null> }): Promise<void> {
@@ -63,9 +66,16 @@ export async function techOp(cmd: TechCmd, ctx: OpCtx, geo: { faceGeom: (i: numb
   let target: Partial<FunctionalMark> = {};
   if (cmd.face !== undefined) {
     if (d.kind === "assembly") throw new Error(tr("podmínka: v sestavě se místo píše slovy nebo názvem komponenty, plocha F… patří dílu"));
-    const geom = await geo.faceGeom(cmd.face);
-    const print = await geo.printOf(cmd.face);
-    target = { face: { index: cmd.face }, ...(geom ? { geom } : {}), ...(print ? { print } : {}), rev: modelRev(d) };
+    const at = async (i: number) => {
+      const geom = await geo.faceGeom(i);
+      const print = await geo.printOf(i);
+      return { face: { index: i }, ...(geom ? { geom } : {}), ...(print ? { print } : {}), rev: modelRev(d) };
+    };
+    if ((cmd.also?.length ?? 0) >= TECH_FACES_MAX) throw new Error(tr("podmínka: nejvýš {0} ploch na jednu podmínku", TECH_FACES_MAX));
+    target = await at(cmd.face);
+    const also = [];
+    for (const i of cmd.also ?? []) also.push(await at(i));
+    if (also.length) target.also = also;
   } else if (cmd.feature) {
     const f = [...d.features, ...(d.components ?? [])].find((x) => fold(x.name) === fold(cmd.feature!));
     if (!f) throw new Error(tr("podmínka: „{0}“ v modelu není – {1}", cmd.feature, [...d.features, ...(d.components ?? [])].map((x) => x.name).join(", ") || "—"));
@@ -74,7 +84,7 @@ export async function techOp(cmd: TechCmd, ctx: OpCtx, geo: { faceGeom: (i: numb
   let id = old?.id;
   for (let n = 1; !id; n++) if (!all.some((m) => m.id === `f${n}`)) id = `f${n}`;
   const mark: FunctionalMark = { id, kind: "condition", by: "agent", ...target, text: cmd.text, ...(cmd.operation ? { operation: cmd.operation } : {}), ...(cmd.place ? { place: cmd.place } : {}), ...(cmd.check ? { check: cmd.check } : {}) };
-  const same = mine.find((m) => m !== old && fold(m.text!) === fold(cmd.text) && m.face?.index === mark.face?.index && m.feature === mark.feature && (m.operation ?? "") === (mark.operation ?? "") && (m.place ?? "") === (mark.place ?? ""));
+  const same = mine.find((m) => m !== old && fold(m.text!) === fold(cmd.text) && faceKey(m) === faceKey(mark) && m.feature === mark.feature && (m.operation ?? "") === (mark.operation ?? "") && (m.place ?? "") === (mark.place ?? ""));
   if (same) throw new Error(tr("podmínka: stejná už je zapsaná jako č. {0}", mine.indexOf(same) + 1));
   const next = old ? all.map((m) => (m === old ? mark : m)) : [...all, mark];
   const n = old ? cmd.n! : mine.length + 1;

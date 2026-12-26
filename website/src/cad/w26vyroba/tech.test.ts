@@ -4,7 +4,7 @@ import type { DrawingDoc } from "../types";
 import { sheetMeta, sheetOptions } from "../drawing-agent";
 import { docToScript } from "../doc-script";
 import { testKit } from "../w26vykres/testkit";
-import { parseTechLine } from "./tech-parse";
+import { parseTechLine, techCommand } from "./tech-parse";
 import { techMarks, techRowsOf, wrapText } from "./tech-table";
 import { textWidth } from "../drawing-symbols";
 
@@ -37,6 +37,11 @@ describe("rozbor příkazu", () => {
     expect(parseTechLine("podmínka smazat 2")).toEqual({ kind: "condClear", n: 2 });
     expect(parseTechLine("podmínky")).toEqual({ kind: "condList" });
     expect(parseTechLine("bedingung fest e1")).toBeNull();
+  });
+  it("víc ploch najednou (vlna 27) a zpět do příkazu", () => {
+    const c = { kind: "cond", face: 2, also: [4, 7], text: "Bez rysek" };
+    for (const l of ["podmínka F3, F5, F8 \"Bez rysek\"", "podmínka F3,F5 F8 F3 \"Bez rysek\"", "condition f3,f5,f8 \"Bez rysek\""]) expect(parseTechLine(l), l).toEqual(c);
+    expect(parseTechLine(techCommand(c as never))).toEqual(c);
   });
   it("neúplný příkaz je srozumitelná chyba s návodem", () => {
     for (const l of ["podmínka F3", "podmínka bez uvozovek", "podmínka \"a\" kontrola", "podmínka smazat", "podmínka smazat 0"]) expect(() => parseTechLine(l), l).toThrow(/podmínka/);
@@ -87,6 +92,22 @@ describe("podmínky v modelu a na výkresu", () => {
     const res = await sheetOf(c.doc!, 0);
     expect(res.techTable).toBeUndefined();
     expect(res.texts.some((x) => x.s === "TP 1")).toBe(false);
+  }, 240_000);
+
+  it("jedna podmínka na dvou plochách: odkaz TP u každé, jeden řádek tabulky, skript a změna modelu vazbu zachovají", async () => {
+    const L = [...PART, "podmínka F1, F3 \"Bez rysek\" operace \"broušení\"", "podmínka F3 \"Změřit rovinnost\"", "výkres A3", "výkres pohledy přední horní levý"];
+    const { doc, errors, txt } = await run(L);
+    expect(errors.filter((e) => /podm/i.test(e.text)), txt).toEqual([]);
+    expect(techRowsOf(doc!)[0].place).toBe("plochy s odkazem TP 1 (2×) · operace broušení");
+    const t = (await sheetOf(doc!, 0)).texts.map((x) => x.s);
+    expect(t).toEqual(expect.arrayContaining(["TP 1", "TP 1, 2"]));
+    const again = await run([docToScript(doc!, { lang: "cs" }).text]);
+    expect(techMarks(again.doc!)[0].also?.map((x) => x.face?.index)).toEqual([2]);
+    expect((await run([...L, "podmínka F3, F1 \"Bez rysek\" operace \"broušení\""])).txt).toMatch(/stejná už je zapsaná/);
+    // po změně modelu se dohledá každá plocha zvlášť
+    const c = await run([...L, "díra 6 skrz v 60 25", "výkres stav"]);
+    expect(techMarks(c.doc!)[0].also).toHaveLength(1);
+    expect((await sheetOf(c.doc!, 0)).texts.filter((x) => /^TP 1/.test(x.s)).length, c.txt).toBeGreaterThanOrEqual(2);
   }, 240_000);
 
   it("kontrolní tabulka na samostatném listu se sloupci k vyplnění", async () => {

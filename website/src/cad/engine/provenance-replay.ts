@@ -12,6 +12,7 @@
  * Výsledek přehrání drží jen tato relace (`rememberProof`); štítek výstupu se z něj počítá v `originFor`.
  */
 import { draftOutputDiff } from "../w26vyroba/draft-origin";
+import { fileOriginOf, ORIGIN_PROP } from "../w26vyroba/origin-file";
 import { tr } from "../i18n";
 import { jobOf, type CadJob } from "../job";
 import { verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, pdfOriginOf, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
@@ -266,8 +267,10 @@ async function journalFrom(host: EngineHost, name: string): Promise<JournalIn> {
 /** štítek z výstupu ještě před přehráním (počet řádků deníku v okamžiku exportu) */
 async function stampOf(format: string, data: Uint8Array): Promise<StampInfo | null> {
   if (format === "step" || format === "stp") return stepOriginOf(data);
+  if (format === "svg" || format === "png") return fileOriginOf(format, data);
+  if (format === "dwg") return parseOriginMachine((await import("../draft/io/files")).dwgProperty(data, ORIGIN_PROP) ?? "");
   if (format === "dxf") {
-    const c = dxfOriginOf(new TextDecoder().decode(data.subarray(0, 4096)));
+    const c = fileOriginOf(format, data) ?? dxfOriginOf(new TextDecoder().decode(data.subarray(0, 4096)));
     if (c) return c;
   }
   if (format === "pdf") {
@@ -298,7 +301,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   const j = await journalFrom(host, journalName);
   const out = await host.inputs.read(outputName);
   const format = extOf(out.name);
-  if (!["step", "stp", "pdf", "dxf", "mncad", "json"].includes(format)) throw new Error(tr("ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF a .mncad", format || out.name));
+  if (!["step", "stp", "pdf", "dxf", "dwg", "svg", "png", "mncad", "json"].includes(format)) throw new Error(tr("ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF, DWG, SVG, PNG a .mncad", format || out.name));
   const reasons: string[] = [];
   let mismatch = false;
   const stamp = await stampOf(format, out.data);
@@ -343,16 +346,20 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   const doc = rp.doc ?? (rp.ws.tabs().length ? rp.ws.present() : null);
   if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")));
   const replayGeo = doc ? await geoOf(host.kernel, doc) : null;
-  if (format === "pdf" || format === "dxf") {
+  if (["pdf", "dxf", "dwg", "svg", "png"].includes(format)) {
     if (!doc || !hasSheets(doc)) {
       mismatch = true;
       reasons.push(tr("přehraný model nemá list výkresu – výstup {0} z tohoto deníku nevznikl", format.toUpperCase()));
+    } else if (format === "png") {
+      reasons.push(tr("obrázek PNG se s výkresem porovnat nedá – ověřen je jen štítek a deník"));
     } else if (doc.kind === "draft") {
       const e = await draftOutputDiff(doc, out.name, format, out.data);
       if (e) {
         mismatch = true;
         reasons.push(tr("výstup neodpovídá přehranému 2D výkresu: {0}", e));
       }
+    } else if (format !== "pdf" && format !== "dxf") {
+      reasons.push(tr("{0} výkresu z modelu se zpětně neporovnává – ověřte PDF nebo DXF téhož listu", format.toUpperCase()));
     } else {
       const { drawingGateSheets } = await import("./files");
       const { verifyFile } = await import("../drawing-outgate");
@@ -392,7 +399,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   const clean = !mismatch && !rp.errors.length && !j.dropped && !!doc && (!!stamp || format === "mncad" || format === "json");
   const verdict: FileVerdict["kind"] = imp.length ? "imported" : clean ? "native" : "undetermined";
   // není poslední revize (rN/rM)? – jen u výstupu, který jinak sedí (engine/output-latest.ts)
-  const latest = !mismatch && format !== "mncad" && format !== "json" ? await (await import("./output-latest")).latestOf(host, { runs: j.runs, lines: j.lines, at: stamp?.lines ?? null, format, name, kind, outGeo, data: out.data }) : null;
+  const latest = !mismatch && format !== "mncad" && format !== "json" ? await (await import("./output-latest")).latestOf(host, { runs: j.runs, lines: j.lines, at: stamp?.lines ?? null, stampRev: stamp?.rev ?? null, format, name, kind, outGeo, data: out.data }) : null;
   const docName = doc?.name || name || outDoc?.name || "";
   return { ...(docName ? { doc: docName } : {}), latest, kind: verdict, mismatch, format, imports: imp, journal: fp, job: j.id === "-" ? null : j.id, stamp, geo: outGeo ? geoFingerprint(outGeo) : null, replayGeo: replayGeo ? geoFingerprint(replayGeo) : null, lines: rp.lines, runs: rp.runs, reasons: verdict === "native" ? [] : reasons };
 }

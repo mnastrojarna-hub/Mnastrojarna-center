@@ -8,6 +8,7 @@ import { textWidth } from "../drawing-symbols";
 import { tr } from "../i18n";
 import { fmt } from "../springs/types";
 import type { CadDoc, FunctionalMark } from "../types";
+import { facesOf } from "./tech-faces";
 
 export type TechRow = { n: number; text: string; place: string; check: string };
 
@@ -23,8 +24,8 @@ export const techMarks = (doc: Pick<CadDoc, "functional">): FunctionalMark[] => 
 /** místo a operace podmínky pro tabulku; číslo plochy modelu na papír nepatří – nahrazuje ho odkaz „TP n“ na výkresu */
 export function techPlace(doc: Pick<CadDoc, "features" | "components">, m: FunctionalMark, n: number, sheet = true): string {
   const f = m.feature ? (doc.features.find((x) => x.id === m.feature)?.name ?? doc.components?.find((x) => x.id === m.feature)?.name ?? tr("prvek už v modelu není")) : "";
-  const dia = m.geom?.t === "cyl" ? `Ø${num(2 * m.geom.r)}` : "";
-  const face = m.face ? (sheet ? [tr("plocha s odkazem TP {0}", n), dia].filter(Boolean).join(", ") : [`F${m.face.index + 1}`, dia].filter(Boolean).join(" ")) : "";
+  const faces = facesOf(m).map((x) => ({ n: x.face!.index + 1, dia: x.geom?.t === "cyl" ? `Ø${num(2 * x.geom.r)}` : "" }));
+  const face = !faces.length ? "" : sheet ? [faces.length > 1 ? tr("plochy s odkazem TP {0} ({1}×)", n, faces.length) : tr("plocha s odkazem TP {0}", n), ...new Set(faces.map((x) => x.dia))].filter(Boolean).join(", ") : faces.map((x) => [`F${x.n}`, x.dia].filter(Boolean).join(" ")).join(", ");
   return [face, f, m.place ?? "", m.operation ? tr("operace {0}", m.operation) : ""].filter(Boolean).join(" · ") || tr("celý díl");
 }
 
@@ -37,14 +38,15 @@ export const techRowsOf = (doc: Pick<CadDoc, "functional" | "features" | "compon
 /** odkazy k plochám: víc podmínek téže plochy = jeden odkaz „TP 1, 3“ */
 export function techPmi(doc: Pick<CadDoc, "functional" | "kind">): PmiMark[] {
   if (doc.kind === "assembly" || doc.kind === "draft") return [];
-  const by = new Map<number, { m: FunctionalMark; n: number[] }>();
-  techMarks(doc).forEach((m, i) => {
-    if (!m.face) return;
-    const g = by.get(m.face.index);
-    if (g) g.n.push(i + 1);
-    else by.set(m.face.index, { m, n: [i + 1] });
-  });
-  return [...by.values()].map(({ m, n }) => ({ id: m.id, kind: "note", face: m.face!.index, text: `TP ${n.join(", ")}`, ...(m.geom ? { geom: m.geom } : {}) }));
+  const by = new Map<number, { id: string; geom?: FunctionalMark["geom"]; n: number[] }>();
+  techMarks(doc).forEach((m, i) =>
+    facesOf(m).forEach((x, k) => {
+      const g = by.get(x.face!.index);
+      if (g) g.n.push(i + 1);
+      else by.set(x.face!.index, { id: k ? `${m.id}-${k + 1}` : m.id, ...(x.geom ? { geom: x.geom } : {}), n: [i + 1] });
+    }),
+  );
+  return [...by].map(([face, { id, geom, n }]) => ({ id, kind: "note", face, text: `TP ${n.join(", ")}`, ...(geom ? { geom } : {}) }));
 }
 
 /** zalomení textu do šířky (mm); slovo delší než sloupec se rozdělí */
