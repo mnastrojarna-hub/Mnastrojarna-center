@@ -29,6 +29,7 @@ ZW3D se ověřoval jen ve veřejných návodech uvedených dole. Co v nich není
 | Funkce | Kde to je klikáním | Textem |
 | --- | --- | --- |
 | Hranol, jehlan (i komolý), klín, prstenec; N 3–100; přes plochy / přes rohy / délka strany | Tvorba › Primitiva ▾ | `nhranol 6 18 7,5` · `jehlan 4 30 20 nahoře 10` · `klín 40 20 15` · `prstenec 40 5` |
+| Druhý tvar stojí na vrchu dílu, při Odebrat je zapuštěný; když nic nemění, okno řekne proč (MG27-09) | Tvorba › Primitiva ▾ | v textu se poloha píše |
 | Vložit díl jako těleso (otevřená karta, soubor .mncad / STEP / IGES / STL, normálie) | Tělesa › Vložit díl ▾ | `vložit "Čep" v 0 0 0` · `vložit "šroub M8x30"` |
 | Aktualizace vloženého dílu – nabídne se, sama se neprovede | lišta nad modelem, okno vloženého dílu | `těleso aktualizovat` |
 | Umístit k: plocha na plochu, osa do osy, odsazení, obráceně, natočení, víc dvojic; drží po změně rozměru | Tělesa › Umístit k (dvě kliknutí) | `umístit "Čep" F3 k F12` |

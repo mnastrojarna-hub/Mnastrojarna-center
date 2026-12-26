@@ -236,3 +236,10 @@ pole z celého aktivního tělesa (i načteného); kruhové: pole celé kruhové
 posadí těleso na jiné: rovina k rovině dosedne, čep a díra se srovnají do osy; drží i po změně rozměru. Víc dvojic: umístit "Čep" F3 k F12 F1 k F6	setzt einen Körper an einen anderen: Ebene liegt auf Ebene, Zapfen und Bohrung teilen die Achse; hält auch nach Maßänderung. Mehrere Paare: platzieren "Zapfen" F3 an F12 F1 an F6
 převezme změny otevřených dílů, které jsou v dílu vložené jako tělesa (vložit "Díl" v otevřeném dílu); samo se nikdy neaktualizuje	übernimmt Änderungen geöffneter Teile, die hier als Körper eingefügt sind (einfügen "Teil" im geöffneten Teil); nie automatisch
 sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie) · v otevřeném dílu: vloží otevřený díl nebo normálii (vložit "šroub M8x30") jako další těleso	Baugruppe: fügt ein Teil aus einer geöffneten Registerkarte als Komponente ein (Verknüpfungen per Text: baugruppe verknüpfung …, siehe unten); „als "K48"“ = Instanz-Alias – Verweis in Verknüpfungen statt #k, im Baum in [ ], die Stückliste verwendet ihn nicht · eine offene Baugruppe wird als Unterbaugruppe eingefügt (Kopie) · im geöffneten Teil: fügt ein geöffnetes Teil oder Normteil (einfügen "schraube M8x30") als weiteren Körper ein
+Tvar se tělesa nedotýká, takže nic neodebere.	Die Form berührt den Körper nicht und entfernt daher nichts.
+Zapustit do tělesa	In den Körper versenken
+Posune tvar doprostřed vrchu dílu a do poloviny ho zapustí.	Verschiebt die Form in die Mitte der Teiloberseite und versenkt sie zur Hälfte.
+Celé těleso leží uvnitř tvaru, takže průnik nic neořízne.	Der ganze Körper liegt in der Form, der Schnitt entfernt daher nichts.
+Tvar leží celý uvnitř tělesa, takže nic nepřidá.	Die Form liegt ganz im Körper und fügt daher nichts hinzu.
+Posadit na vrch	Oben aufsetzen
+Posune tvar na vrch dílu, doprostřed.	Verschiebt die Form in die Mitte der Teiloberseite.

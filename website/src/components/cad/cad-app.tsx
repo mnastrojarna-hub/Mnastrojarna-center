@@ -47,6 +47,8 @@ import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPa
 import { uniqueTabTitle } from "@/cad/engine/runs";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
+import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
+import { ShapeHint } from "./w27tvary/shape-hint";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
@@ -644,11 +646,18 @@ export function CadApp() {
     flushPending("rollbar");
     commitWith((d) => setRollIndex(d, k), viaKeys ? "rollbar" : undefined);
   };
+  // MG27-09: nový tvar stojí na vrchu dílu (ne uvnitř prvního tvaru); přepnutí na Odebrat ho zapustí (w27tvary/start.ts)
+  const shapeStart = useRef<ShapeStart | null>(null);
+  const seated = (f: Feature): Feature => {
+    const s = startShape(f, result?.metrics?.bbox);
+    if (s.start) shapeStart.current = s.start;
+    return s.f;
+  };
   const updateFeature = (id: string, patch: FeaturePatch, record = true) => {
     // funkčně nad aktuálním dokumentem: změna hloubky těsně následovaná změnou názvu se nepřepíše zastaralou kopií dokumentu;
     // psaní názvu prvku po znacích = jeden krok Zpět (klíč slučování)
     const nameOnly = typeof patch === "object" && patch !== null && Object.keys(patch).length === 1 && "name" in patch;
-    const fn = (d: CadDoc): CadDoc => ({ ...d, features: d.features.map((f) => (f.id === id ? ({ ...f, ...(typeof patch === "function" ? patch(f) : patch) } as Feature) : f)) });
+    const fn = (d: CadDoc): CadDoc => ({ ...d, features: d.features.map((f) => (f.id === id ? followMode(f, { ...f, ...(typeof patch === "function" ? patch(f) : patch) } as Feature, shapeStart.current) : f)) });
     if (record) commitWith(fn, nameOnly ? `name:${id}` : undefined);
     else liveWith(fn);
   };
@@ -3201,7 +3210,7 @@ export function CadApp() {
     if (def.pick?.kind === "faces" && selFaces.length) extra[def.pick.key] = selFaces;
     if (def.pick?.kind === "edges" && selEdges.length) extra[def.pick.key] = selEdges;
     try {
-      const f = newExtFeature(doc, def.ext, extra);
+      const f = seated(newExtFeature(doc, def.ext, extra));
       commit({ ...doc, features: [...doc.features, f] });
       beginEdit(f.id, doc);
       track("cad_feature", { type: def.ext });
@@ -3240,7 +3249,7 @@ export function CadApp() {
       return;
     }
     // F6 (vlna 25 kolo 9, a18b): Rozdělit / Rozříznout – výchozí rovina středem obálky dílu, ne v 0 (w25a18/split-default.ts)
-    const f = withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox);
+    const f = seated(withCenteredSplit(newFeature(doc, type, extra), result?.metrics?.bbox));
     // těleso zvolené ve správci jako aktivní: nový prvek pracuje s ním (jinak s naposledy upraveným tělesem)
     if (doc.activeBody && !NO_BODY_TYPES.has(type) && type !== "combine" && type !== "copyBody") {
       const bs = bodiesAt(doc);
@@ -5581,7 +5590,7 @@ export function CadApp() {
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
                     <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
-                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {guiAdvice(statusOf(formResult, active.id)!.warning)}</p>
+                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}><ShapeHint f={active} result={formResult} text={guiAdvice(statusOf(formResult, active.id)!.warning)} onPlace={(x) => updateFeature(active.id, x)} /></p>
                   ) : formUnknown && formLast?.ok === false ? (
                     <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
                   ) : (

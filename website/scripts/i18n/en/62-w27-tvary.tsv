@@ -236,3 +236,10 @@ pole z celého aktivního tělesa (i načteného); kruhové: pole celé kruhové
 posadí těleso na jiné: rovina k rovině dosedne, čep a díra se srovnají do osy; drží i po změně rozměru. Víc dvojic: umístit "Čep" F3 k F12 F1 k F6	puts a body onto another one: a plane seats on a plane, a pin and a hole share an axis; it holds when sizes change. More pairs: place "Pin" F3 at F12 F1 at F6
 převezme změny otevřených dílů, které jsou v dílu vložené jako tělesa (vložit "Díl" v otevřeném dílu); samo se nikdy neaktualizuje	takes over changes of open parts that are inserted in this part as bodies (insert "Part" in an open part); it never updates by itself
 sestava: vloží díl z otevřené záložky jako komponentu (vazby textem: sestava vazba …, viz níže); „jako "K48"“ = přezdívka instance – odkaz ve vazbách místo #k, ve stromu v [ ], kusovník ji nepoužívá · otevřená sestava se vloží jako podsestava (kopie) · v otevřeném dílu: vloží otevřený díl nebo normálii (vložit "šroub M8x30") jako další těleso	assembly: inserts a part from an open tab as a component (mates by text: assembly mate …, see below); “as "K48"” = instance alias – reference in mates instead of #k, shown in [ ] in the tree, not used by the BOM · an open assembly is inserted as a subassembly (a copy) · in an open part: inserts an open part or a standard part (insert "screw M8x30") as one more body
+Tvar se tělesa nedotýká, takže nic neodebere.	The shape does not touch the body, so it removes nothing.
+Zapustit do tělesa	Sink into the body
+Posune tvar doprostřed vrchu dílu a do poloviny ho zapustí.	Moves the shape to the middle of the part top and sinks it halfway.
+Celé těleso leží uvnitř tvaru, takže průnik nic neořízne.	The whole body lies inside the shape, so the intersection trims nothing.
+Tvar leží celý uvnitř tělesa, takže nic nepřidá.	The whole shape lies inside the body, so it adds nothing.
+Posadit na vrch	Set on top
+Posune tvar na vrch dílu, doprostřed.	Moves the shape to the middle of the part top.

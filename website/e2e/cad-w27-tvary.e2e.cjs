@@ -37,7 +37,7 @@ const clear = async (p) => { await L.escAll(p); await L.run(p, 'nový díl'); };
 (async () => {
   const b = await L.chromium.launch({ args: L.GL });
   for (const kind of ['pc', 'tel']) {
-    if (!wants(`${kind}-hranol`) && !wants(`${kind}-tahla`) && !wants(`${kind}-ostatni`) && !wants(`${kind}-sroub`) && !wants(`${kind}-soubor`)) continue;
+    if (!wants(`${kind}-hranol`) && !wants(`${kind}-tahla`) && !wants(`${kind}-ostatni`) && !wants(`${kind}-sroub`) && !wants(`${kind}-soubor`) && !wants(`${kind}-druhy`)) continue;
     const p = await L.openCad(b, kind, SHOT ? { deviceScaleFactor: 2 } : {});
     await step(`${kind}-hranol`, p, async () => {
       if (kind === 'pc') { await p.locator('[data-variants-open="create/prim"]').click(); await p.waitForTimeout(400); await shot(p, 'pc-nabidka-primitiva'); await p.keyboard.press('Escape'); }
@@ -90,12 +90,30 @@ const clear = async (p) => { await L.escAll(p); await L.run(p, 'nový díl'); };
       await L.ribbon(p, 'cylinder'); await L.field(p, 'Průměr', '12'); await L.field(p, 'Výška', '40'); await L.okBtn(p);
       await L.ribbon(p, 'prim.prism');
       await p.getByLabel('Hlava šroubu podle normy (ISO 4014)').selectOption('M12'); await L.idle(p);
-      const det = p.locator('details[data-exact-xyz]').first(); if ((await det.getAttribute('open')) === null) await L.press(p, det.locator('summary'));
-      const z = det.getByLabel('Z', { exact: true }).first(); await z.fill('40'); await z.press('Enter'); await L.idle(p);
       const v = prism(6, 18, 7.5) + (Math.PI * 36 * 40) / 1000;
-      ok(near(await L.volume(p), v, 0.03), `${kind}: šroub M12 s hlavou ${await L.volume(p)} cm³ (vzorec ${v.toFixed(3)})`);
+      ok(near(await L.volume(p), v, 0.03), `${kind}: šroub M12 – hlava se sama posadí na dřík, ${await L.volume(p)} cm³ (vzorec ${v.toFixed(3)})`);
       await shot(p, `${kind}-sroub`); await L.okBtn(p);
       ok((await L.feats(p)).length === 2 && (await L.noErrors(p)), `${kind}: šroub jsou dva prvky bez chyb`);
+    });
+    await step(`${kind}-druhy`, p, async () => {
+      // MG27-09: druhý tvar z okna těleso vždy změní – Přidat stojí navrchu, Odebrat se zapustí; bez upozornění už před OK
+      const warn = () => p.locator('[data-form-warning]').count();
+      for (const id of ['box', 'cylinder', 'tube', 'cone', 'sphere', 'prim.prism', 'prim.pyramid', 'prim.wedge', 'prim.torus']) {
+        await clear(p); await L.ribbon(p, id); await L.okBtn(p); const v0 = await L.volume(p);
+        await L.ribbon(p, id); await L.idle(p); const [v1, w1] = [await L.volume(p), await warn()];
+        await L.button(p, 'Odebrat'); await L.idle(p); const [v2, w2] = [await L.volume(p), await warn()];
+        await L.okBtn(p);
+        ok(v1 > v0 + 0.001 && v2 < v0 - 0.001 && !w1 && !w2 && (await L.noErrors(p)), `${kind}: ${id} na ${id}: přidat ${v0} → ${v1}, odebrat → ${v2} cm³, bez upozornění`);
+      }
+      await clear(p); await L.ribbon(p, 'box'); await L.okBtn(p); await L.ribbon(p, 'box'); await L.idle(p);
+      const det = p.locator('details[data-exact-xyz]').first(); if ((await det.getAttribute('open')) === null) await L.press(p, det.locator('summary'));
+      const z = det.getByLabel('Z', { exact: true }).first(); await z.fill('0'); await z.press('Enter'); await L.idle(p);
+      ok(/leží celý uvnitř tělesa/.test(await p.locator('[data-form-warning]').innerText()), `${kind}: kvádr posunutý do prvního → okno před OK řekne proč`);
+      ok(await p.locator('[data-shape-seat]').evaluate((e) => { let q = e.parentElement; const r = e.getBoundingClientRect(); while (q) { const b = q.getBoundingClientRect(); if (/auto|scroll|hidden/.test(getComputedStyle(q).overflowY) && (r.bottom > b.bottom + 1 || r.top < b.top - 1)) return false; q = q.parentElement; } return true; }), `${kind}: tlačítko „Posadit na vrch“ je vidět celé`);
+      await shot(p, `${kind}-uvnitr`);
+      await L.press(p, p.locator('[data-shape-seat]')); await L.idle(p);
+      ok(near(await L.volume(p), 96) && !(await warn()), `${kind}: „Posadit na vrch“ to napraví (${await L.volume(p)} cm³)`);
+      await shot(p, `${kind}-druhy`); await L.okBtn(p);
     });
     await step(`${kind}-soubor`, p, async () => {
       const v0 = await L.volume(p); const txt = await p.evaluate(() => JSON.stringify(window.mncad.getDocument()));
