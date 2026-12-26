@@ -98,3 +98,5 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 - `2d stav`, tisk a export 2D listu se zdrojovým modelem hlásí ⚠ `draft.outdated`, když se model změnil.
 - Kontrola popisků R/Ø vidí i bloky a výřezy, takže u starších 2D výkresů může přibýt ⚠ `draft.radius-label`.
 - Hmotnost sestavy s nepotvrzenou hustotou dílu nebo s dílem bez hmotnosti už v protokolu předlohy není SHODA. Razítko beze změny.
+- Pozice sestavy se rozdělují do všech pohledů tak, aby odkaz nevedl přes cizí díl (N22-08). Podle toho jsou upravené zlaté snímky
+  `79b-drawing-balloons` a `79f-balloons-100-a1` (v obou dál 0 křížení, 0 nevešlo se; list se 100 pozicemi prohlédnut).

@@ -2426,6 +2426,8 @@ nebo na samostatném listu – pohledy se kvůli němu nikdy tiše nezmenší (�
 \`\`\`
 výkres pozice                              # pozice po pohledech, ručně / zamčené, překryvy a křížení odkazů
 výkres pozice pohled horní 1-12,15         # pozice 1–12 a 15 k půdorysu (pohled auto = zpět automaticky)
+výkres připojit díly                       # sestava: platné výkresy dílů ze záložek ke kopiím dílů (geometrie musí souhlasit)
+výkres náhled kontrolní "Celek"            # PDF „jen pro kontrolu“ se seznamem dílů bez výkresu; výrobní export neúplné sestavy je dál zakázaný
 výkres pozice zamknout 7                   # poloha na listu zůstane i po změně modelu (= výkres vygenerované zamknout pos:7)
 výkres vygenerované posun pos:7 5 -3       # ruční posun (zamčená pozice se posune i se zámkem)
 výkres kusovník sloupce                    # nad | sloupce | auto; výkres kusovník list = samostatný list „Kusovník“
