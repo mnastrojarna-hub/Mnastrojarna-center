@@ -9,6 +9,15 @@ const L = require('./lib/klik.cjs');
 const { ok, step, wants } = L.suite('cad-w27-telesa', process.argv[2]);
 const near = (a, b, t = 0.02) => Math.abs(a - b) <= t;
 const SHOT = process.env.SHOTS;
+/** okno příkazu: na PC vlevo hned vedle historie, na telefonu nad ním zůstává vidět model (majitel, OK27-01/02) */
+const winOk = async (p, kind, co) => {
+  const r = await p.evaluate(() => {
+    const w = document.querySelector('[data-command-window]').getBoundingClientRect(), t = [...document.querySelectorAll('aside')].map((e) => e.getBoundingClientRect()).find((q) => q.width > 0), c = document.querySelector('.cad-obraz canvas').getBoundingClientRect();
+    return { strom: t ? Math.round(t.right) : 0, okno: Math.round(w.left), model: Math.round(Math.min(w.top, c.bottom) - c.top), sirka: Math.round(c.right - w.right) };
+  });
+  if (kind === 'pc') ok(Math.abs(r.okno - r.strom) <= 2 && r.sirka > 500, `pc: okno ${co} stojí vlevo hned vedle historie (${JSON.stringify(r)})`);
+  else ok(r.model >= 150, `tel: nad oknem ${co} zůstává ${r.model} px modelu`);
+};
 const shot = async (p, n) => { if (SHOT) await p.screenshot({ path: `${SHOT}/${n}.png` }); };
 const bodies = (p) => p.evaluate(() => window.mncad.run('výpis')).then(String);
 const act = async (p, id) => { const b = p.locator(`[data-body-act="${id}"]`).first(); await b.waitFor(); await L.press(p, b); await L.idle(p); };
@@ -32,7 +41,7 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       await L.menuItem(p, 'Čep'); await L.idle(p); await shot(p, `${kind}-vlozeno`);
       ok((await L.last(p)).ext === 'body.insert' && (await L.last(p)).data.title === 'Čep', `${kind}: Čep vložen jako těleso z otevřené karty`);
       ok(near(await L.volume(p), v0 + (Math.PI * 100 * 40) / 1000, 0.05), `${kind}: v dílu jsou deska a čep vedle sebe (${await L.volume(p)})`);
-      await tap(p, form(p, '[data-insert-place]')); await L.idle(p); await shot(p, `${kind}-umistit-1`);
+      await tap(p, form(p, '[data-insert-place]')); await L.idle(p); await shot(p, `${kind}-umistit-1`); await winOk(p, kind, 'umistit');
       await L.pick(p, 'face', /^Plocha [1-3] · zakřivená/); await shot(p, `${kind}-umistit-2`);
       await L.pick(p, 'edge', /délka ≈ 31[.,]4/); /* kružnice díry Ø10 */ await L.idle(p); await shot(p, `${kind}-umisteno`);
       const f = await L.last(p);
@@ -43,7 +52,7 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       ok(c.type === 'combine' && c.op === 'cut' && c.tool === 'Čep', `${kind}: Odečíst samo pozná, že zůstane deska a nástroj je Čep (${c.target} − ${c.tool})`);
       const h = 96 - (Math.PI * 100 * 20) / 1000;
       ok(near(await L.volume(p), h), `${kind}: deska mínus čep ${await L.volume(p)} (vzorec ${h.toFixed(3)})`);
-      await L.field(p, 'Vůle na každou stranu', '0,1'); await L.idle(p); await shot(p, `${kind}-odecist-vule`);
+      await L.field(p, 'Vůle na každou stranu', '0,1'); await L.idle(p); await shot(p, `${kind}-odecist-vule`); await winOk(p, kind, 'odecist');
       const h2 = 96 - (Math.PI * 10.1 ** 2 * 20) / 1000;
       ok(near(await L.volume(p), h2), `${kind}: s vůlí 0,1 na stranu ${await L.volume(p)} (vzorec ${h2.toFixed(3)})`);
       await L.okBtn(p); ok(await L.noErrors(p), `${kind}: bez chyb`); await shot(p, `${kind}-hotovo`);
@@ -110,7 +119,7 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
     });
     await step(`${kind}-pole`, p, async () => {
       await L.escAll(p); await L.run(p, 'nový díl "Pole"\nválec 20 10'); const v = await L.volume(p);
-      await L.tab(p, 'Tělesa'); await L.ribbon(p, 'body.pattern'); await L.idle(p); await L.peek(p, true); await shot(p, `${kind}-pole`);
+      await L.tab(p, 'Tělesa'); await L.ribbon(p, 'body.pattern'); await L.idle(p); await L.peek(p, true); await shot(p, `${kind}-pole`); await winOk(p, kind, 'pole');
       ok(near(await L.volume(p), 3 * v, 0.03), `${kind}: pole celého tělesa 3 kusy (${await L.volume(p)})`);
       await tap(p, p.getByLabel('Přidat kus')); await L.idle(p);
       ok(near(await L.volume(p), 4 * v, 0.03), `${kind}: + přidá kus (${await L.volume(p)})`);
