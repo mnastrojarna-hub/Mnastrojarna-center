@@ -535,7 +535,7 @@ async function zoomChecks(A, canvasSel, tag) {
       await q.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
       await q.waitForFunction(() => !!window.mncad, null, { timeout: 240000 }).catch(() => {});
       await q.waitForTimeout(3000);
-      const vis = await q.getByText(/Prázdný díl: skica/).first().isVisible().catch(() => false);
+      const vis = await q.locator('[data-start-screen]').first().isVisible().catch(() => false);
       await q.screenshot({ path: S + `setg016-${vis ? 'uvod' : 'bez'}.png` }).catch(() => {});
       await q.close();
       return vis;

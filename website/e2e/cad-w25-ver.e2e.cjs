@@ -46,7 +46,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails
     await p.locator('input[name=step]').fill('3');
     await p.getByRole('button', { name: 'Odeslat hlášení' }).click();
     await p.getByText('Přijetí hlášení se nepodařilo potvrdit.').waitFor({ timeout: 15000 });
-    ok(intake.length === 1 && intake[0].body.p_report.source === 'browser' && intake[0].body.p_report.step === 3 && intake[0].body.p_report.version === 'unknown', `první pokus: 1 požadavek, pole ${JSON.stringify(intake[0]?.body?.p_report)}`);
+    ok(intake.length === 1 && intake[0].body.p_report.source === 'browser' && intake[0].body.p_report.step === 3 && intake[0].body.p_report.version !== 'unknown' && /^\d+\.\d+\.\d+/.test(intake[0].body.p_report.version), `první pokus: 1 požadavek, pole ${JSON.stringify(intake[0]?.body?.p_report)}`);
     ok(/^sb_publishable_/.test(intake[0].apikey), 'v hlavičce je jen veřejný publishable klíč');
     const firstId = intake[0].body.p_request_id;
     const stored = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mncad.pending-issue-report:')));

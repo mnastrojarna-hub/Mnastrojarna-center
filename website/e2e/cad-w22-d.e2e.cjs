@@ -381,7 +381,7 @@ async function scenario(args, label) {
   await p.keyboard.press('Escape').catch(() => {});
   await openConsole();
   log = await run('záložka "Deska R"\nvýkres stav');
-  ok(!/drawing\.dim-detached|neodpovídají geometrii/.test(log) && /přední: 30 \*/.test(log), `${label}: kolo 3 – po potvrzení v GUI text bez ⚠, kóta 30 *`);
+  ok(!/drawing\.dim-detached|neodpovídají geometrii/.test(log) && /přední: [^\n]*(?:^|[ ·])30 \*(?! ⚠)/.test(log), `${label}: kolo 3 – po potvrzení v GUI text bez ⚠, kóta 30 *`);
   // ── kolo 4 / 6: ztracená ruční kóta (hrana zmizela) – „⚠ Vybrat znovu“ (data-dim-repick), klik na novou hranu a umístění
   //    → kóta zůstane s týmž id, ⚠ zmizí, text bez drawing.dim-detached
   log = await run('nový díl "Deska L"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nvýkres kóta svisle pohled přední 60 0 60 10 odsazení 10 text \"(10)\"');
@@ -419,7 +419,7 @@ async function scenario(args, label) {
   await p.keyboard.press('Escape').catch(() => {});
   await openConsole();
   log = await run('záložka "Deska L"\nvýkres stav');
-  ok(!/drawing\.dim-detached|neodpovídají geometrii/.test(log) && /přední: \(10\) \*/.test(log), `${label}: kolo 6 – po novém výběru text bez ⚠, kóta „(10)“ s textem uživatele – ` + line(log, /přední:/));
+  ok(!/drawing\.dim-detached|neodpovídají geometrii/.test(log) && /přední: [^\n]*\(10\) \*(?! ⚠)/.test(log), `${label}: kolo 6 – po novém výběru text bez ⚠, kóta „(10)“ s textem uživatele – ` + line(log, /přední:/));
   log = await run('nový díl "Deska S"\nkvádr 50 30 10\nnová sestava "Nástroj S"\nvložit "Deska S" ukotvit\nzáložka "Deska S"\nmateriál 1.2379\nzáložka "Nástroj S"\nvýkres A3');
   ok(/starší než díl/.test(log) && !/✓ výkres: list „List 1“ vyhodnocen bez nálezů/.test(log), `${label}: kolo 3 – list sestavy se zastaralou kopií bez „bez nálezů“`);
   await run('výkres');

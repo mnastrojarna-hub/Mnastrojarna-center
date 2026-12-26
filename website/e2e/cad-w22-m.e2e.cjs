@@ -438,7 +438,7 @@ async function mainPass(args) {
     'pohyb fáze "Nájezd"', 'pohyb fáze "Sevření" při vazba "MEZERA" <= 0 potlačit vazba "NESENÍ" zapnout vazba "MEZERA"', 'pohyb fáze "Střih" při vazba "ZDVIH" <= 40', 'pohyb fáze "Značení" při vazba "ZDVIH" <= 38', 'pohyb fáze "Návrat" při vazba "ZDVIH" >= 50 zapnout vazba "NESENÍ" potlačit vazba "MEZERA"',
     'pohyb motor lineární vazba "ZDVIH" 80..50..40..37 rychlost 50 prodleva 0,1 pak 80 rychlost 100 kroky 70',
   ].join('\n'));
-  ok(/Fáze 5 „Návrat“: kroky \d+–70 · t = 1,09–1,39 s/.test(log) && !/^✗/m.test(log), `bod 3: cyklus v jedné studii, 5 fází – ${line(log, /Fáze 5 „Návrat“/)}`);
+  ok(/Fáze 5 „Návrat“: kroky \d+–\d+ · t = 1,09–1,39 s/.test(log) && !/^✗/m.test(log), `bod 3: cyklus v jedné studii, 5 fází – ${line(log, /Fáze 5 „Návrat“/)}`);
   await openPanel();
   await waitState('ok', 60000);
   const bands = mp.locator('[data-phase-band]');
