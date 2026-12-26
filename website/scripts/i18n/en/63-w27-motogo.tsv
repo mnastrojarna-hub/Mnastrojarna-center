@@ -83,3 +83,5 @@ vložený dokument „{0}“ nemá deník – jeho původ nejde doložit	embedde
 vložený dokument „{0}“ není ověřený: {1}	embedded document “{0}” is not verified: {1}
 vložený dokument „{0}“ se odkazuje sám na sebe	embedded document “{0}” refers to itself
 díly nejde změřit: {0}	parts that cannot be measured: {0}
+neznámý – zvolte třídu nebo zadejte hustotu	unknown – choose a class or enter the density
+deník neobsahuje vložení dílů – zakázka začala až po nich (zakázka začít zadej jako první)	the journal does not contain the insertion of the parts – the job started after them (enter job start first)

@@ -40,7 +40,7 @@ export async function asmTreeDiff(kernel: Kernel, doc: CadDoc, replayed: CadDoc)
   if (modelRev(doc) === modelRev(replayed)) return [];
   const a = flattenLeaves(doc);
   const b = flattenLeaves(replayed);
-  if (a.length !== b.length) return [tr("dílů v sestavě {0} × {1}", a.length, b.length)];
+  if (a.length !== b.length) return [b.length || !a.length ? tr("dílů v sestavě {0} × {1}", a.length, b.length) : tr("deník neobsahuje vložení dílů – zakázka začala až po nich (zakázka začít zadej jako první)")];
   const out: string[] = [];
   const cache = new Map<string, Measured | null>();
   const of = async (l: (typeof a)[number]) => {

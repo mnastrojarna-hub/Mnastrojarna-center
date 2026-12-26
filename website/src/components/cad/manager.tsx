@@ -2,7 +2,7 @@
 
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { withClass, withDesignation } from "@/cad/material-designation";
-import { MassFields } from "./mass-fields";
+import { classValue, MassFields, UnknownOption } from "./mass-fields";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
 import { useRef, useState } from "react";
@@ -417,7 +417,8 @@ export function Manager({
       <div className="shrink-0 space-y-2 border-t border-[#d5dbe2] bg-[#f7f9fb] p-3">
         <label className="block">
           <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Materiál")}</span>
-          <select value={doc.material} onChange={(e) => onCommit(withClass(doc, e.target.value))} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px]">
+          <select value={classValue(doc)} onChange={(e) => onCommit(withClass(doc, e.target.value))} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12.5px]">
+            <UnknownOption doc={doc} />
             {MATERIALS.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.label} ({x.density} {tr("g/cm³)")}

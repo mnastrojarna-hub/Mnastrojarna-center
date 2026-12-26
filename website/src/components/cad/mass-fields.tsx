@@ -71,6 +71,13 @@ export function MassFields<T extends MassSource>({ doc, onChange }: { doc: T; on
   );
 }
 
+/** hodnota nabídky Materiál: u neznámého materiálu prázdná (jinak by ukazovala ocel, podle které se nepočítá, a nešla znovu zvolit) */
+export const classValue = (doc: MassSource): string => {
+  const r = densityInfo(doc);
+  return r.by === "unknown" ? "" : r.by === "class" ? r.cls : (doc.material ?? r.cls);
+};
+export const UnknownOption = ({ doc }: { doc: MassSource }) => (classValue(doc) ? null : <option value="" disabled>{tr("neznámý – zvolte třídu nebo zadejte hustotu")}</option>);
+
 /** popisek třídy, podle které se hmotnost počítá, nebo proč ne (řádek Hustota, čip dole) */
 export function densityLabel(doc: MassSource): string {
   const r = densityInfo(doc);

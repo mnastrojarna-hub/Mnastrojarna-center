@@ -4,7 +4,7 @@ import { balloonItemsOf } from "@/cad/w26vykres/asm-items";
 import { densityConfirmed, withClass, withDesignation } from "@/cad/material-designation";
 import { densityInfo, effectiveDensity, massSource, pieceMass } from "@/cad/mass-model";
 import { bomMass } from "@/cad/w26vykres/asm-mass";
-import { densityLabel, materialChip, MassFields } from "./mass-fields";
+import { classValue, densityLabel, materialChip, MassFields, UnknownOption } from "./mass-fields";
 import { ShareOriginBadge } from "./share-origin-badge";
 import { ShareHandoverBadge } from "./share-handover-badge";
 import { sharedHandover, type SharedHandover } from "@/cad/share-handover";
@@ -5668,7 +5668,8 @@ export function CadApp() {
           <Modal title={tr("Hmotnostní vlastnosti")} icon="mass" onClose={() => setMassOpen(false)}>
             <label className="mb-3 block">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Materiál")}</span>
-              <select value={doc.material} onChange={(e) => commit(withClass(doc, e.target.value))} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[13px]">
+              <select value={classValue(doc)} onChange={(e) => commit(withClass(doc, e.target.value))} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[13px]">
+                <UnknownOption doc={doc} />
                 {MATERIALS.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.label} ({x.density} {tr("g/cm³)")}

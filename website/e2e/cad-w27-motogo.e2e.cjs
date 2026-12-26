@@ -21,15 +21,20 @@ async function flow(b, kind) {
     const name = dlg(p).locator('input[type="text"]').first();
     await name.fill('Sklo ESG 6'); await name.press('Enter'); await p.waitForTimeout(500);
     ok(/Hmotnost 15(,0+)? kg/.test(await massText(p)), `${kind}: sklo 1000×1000×6 = 15 kg – ${/Hmotnost [^O]*/.exec(await massText(p))?.[0].slice(0, 80)}`);
-    await name.fill('XY-123'); await name.press('Enter'); await p.waitForTimeout(500);
-    await dlg(p).locator('select').first().waitFor();
+    await p.screenshot({ path: `${S}${kind}-sklo.png` });
+    await close(p);
     await K.run(p, 'nový díl "Neznámý"\nkvádr 100 100 100\nmateriál XY-123');
-    if (!(await p.locator('[data-mass-field="density"]').count())) await openMass(p);
+    await openMass(p);
     ok(/neznámá/.test(await massText(p)), `${kind}: neznámé označení = hmotnost neznámá, ne podle oceli`);
+    const cls = dlg(p).locator('select').first();
+    ok((await cls.inputValue()) === '', `${kind}: nabídka Materiál neukazuje ocel, když je materiál neznámý`);
+    await cls.selectOption('ocel'); await p.waitForTimeout(400);
+    ok((await K.doc(p)).density === 7.85 && /Hmotnost 7,850* kg/.test(await massText(p)), `${kind}: zvolená třída Ocel platí i u neznámého označení`);
+    await set(p, 'density', '');
     await set(p, 'density', 'abc');
     ok((await dlg(p).locator('[role="alert"]').count()) === 1 && (await K.doc(p)).density === undefined, `${kind}: neplatná hustota se vysvětlí a nezapíše`);
     await set(p, 'density', '0,6');
-    ok((await K.doc(p)).density === 0.6 && /Hmotnost 0,6 kg/.test(await massText(p)), `${kind}: vlastní hustota 0,6 (čárka) → 0,6 kg`);
+    ok((await K.doc(p)).density === 0.6 && /Hmotnost 0,60* kg/.test(await massText(p)), `${kind}: vlastní hustota 0,6 (čárka) → 0,6 kg`);
     await set(p, 'density', '(0.5+0,7)/2');
     ok((await K.doc(p)).density === 0.6, `${kind}: výraz s tečkou i čárkou`);
     await p.screenshot({ path: `${S}${kind}-hustota.png` });
@@ -43,7 +48,7 @@ async function flow(b, kind) {
   });
   await step(`${kind}-kusovnik`, p, async () => {
     await K.run(p, 'nový díl "Kov"\nkvádr 100 100 100\nnová sestava "Celek M"\nvložit "Kov" ukotvit\nvložit "Neznámý" v 300 0 0');
-    await K.tab(p, 'Data'); await K.ribbon(p, 'bom');
+    await K.tab(p, 'Sestava'); await K.ribbon(p, 'bom');
     const t = await massText(p);
     ok(/7,85/.test(t) && /neúplná|NEÚPLNÁ/i.test(t), `${kind}: kusovník – součet označený jako neúplný`);
     await p.screenshot({ path: `${S}${kind}-kusovnik.png` });
@@ -64,7 +69,7 @@ async function flow(b, kind) {
     await K.press(p, p.locator('[data-refresh-btn="sub"]').first()); await p.waitForTimeout(600); await K.idle(p);
     ok((await parts()) === 2 && (await p.locator('[data-copy-stale]').count()) === 0, `${kind}: „Obnovit podsestavu“ převzalo změnu, upozornění zmizelo`);
     await K.run(p, 'záložka "Rám"\nvložit "Nosník" v 0 90 0\nzáložka "Hala"');
-    await K.escAll(p); await K.tab(p, 'Data'); await K.ribbon(p, 'bom');
+    await K.escAll(p); await K.tab(p, 'Sestava'); await K.ribbon(p, 'bom');
     const btn = p.locator('[data-refresh-btn="bom"]').first(); await btn.waitFor(); await btn.scrollIntoViewIfNeeded();
     await p.screenshot({ path: `${S}${kind}-kusovnik-obnova.png` });
     await K.press(p, btn); await p.waitForTimeout(600); await K.idle(p);

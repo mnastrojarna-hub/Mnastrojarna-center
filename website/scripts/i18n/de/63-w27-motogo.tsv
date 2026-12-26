@@ -83,3 +83,5 @@ vložený dokument „{0}“ nemá deník – jeho původ nejde doložit	das ein
 vložený dokument „{0}“ není ověřený: {1}	das eingebettete Dokument „{0}“ ist nicht verifiziert: {1}
 vložený dokument „{0}“ se odkazuje sám na sebe	das eingebettete Dokument „{0}“ verweist auf sich selbst
 díly nejde změřit: {0}	Teile, die nicht messbar sind: {0}
+neznámý – zvolte třídu nebo zadejte hustotu	unbekannt – Klasse wählen oder Dichte eingeben
+deník neobsahuje vložení dílů – zakázka začala až po nich (zakázka začít zadej jako první)	das Protokoll enthält das Einfügen der Teile nicht – der Auftrag begann erst danach (auftrag beginnen zuerst eingeben)
