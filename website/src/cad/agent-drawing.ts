@@ -138,6 +138,9 @@ const NO = new Set(["ne", "no", "nein", "off", "false", "vypnout", "vyp", "zadny
 /** umístění kusovníku (cs / en / de) */
 const BOM_ABOVE = ["nad", "nadrazitkem", "above", "oben", "uber", "ueber"];
 const BOM_COLS = ["sloupce", "sloupcich", "vesloupcich", "columns", "cols", "spalten"];
+/** úroveň kusovníku a pozic (V26-11) */
+const BOM_SUBS = ["podsestavy", "popodsestavach", "subassemblies", "subs", "baugruppen", "unterbaugruppen"];
+const BOM_PARTS = ["dily", "podilech", "parts", "teile", "einzelteile"];
 const BOM_AUTO = ["auto", "automaticky", "automatic", "automatisch"];
 
 const VIEW_WORDS: Record<string, ViewKey | "iso"> = {
@@ -366,7 +369,7 @@ export const VOLBY: OptRow[] = [
   },
   {
     words: ["kusovnik", "bom", "stuckliste", "partslist"],
-    help: () => tr("kusovník ano|ne|nad|sloupce|auto|list"),
+    help: () => tr("kusovník ano|ne|nad|sloupce|auto|list|podsestavy|díly"),
     read: (t, i, o, sum) => {
       // umístění kusovníku (vlna 22, bod 17): nad razítkem, ve sloupcích vlevo od razítka, automaticky (list = samostatný list – agent-drawing-pos.ts)
       const v = fold(t[i + 1] ?? "");
@@ -374,6 +377,11 @@ export const VOLBY: OptRow[] = [
         o.bomTable = true;
         o.bomPlace = BOM_ABOVE.includes(v) ? "above" : BOM_COLS.includes(v) ? "columns" : "auto";
         sum.push(o.bomPlace === "above" ? tr("kusovník nad razítkem") : o.bomPlace === "columns" ? tr("kusovník ve sloupcích vlevo od razítka") : tr("kusovník automaticky (nad razítkem, dlouhý ve sloupcích)"));
+        return 2;
+      }
+      if (BOM_SUBS.includes(v) || BOM_PARTS.includes(v)) {
+        o.bomLevel = BOM_SUBS.includes(v) ? "subs" : "parts";
+        sum.push(o.bomLevel === "subs" ? tr("kusovník a pozice po podsestavách") : tr("kusovník a pozice po dílech"));
         return 2;
       }
       o.bomTable = bool(t[i + 1], tr("kusovník"));

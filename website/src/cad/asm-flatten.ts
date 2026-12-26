@@ -2,6 +2,7 @@
 import { tr } from "@/cad/i18n";
 import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, placementMatrix, sourceKey, type BomRow, type Mat3 } from "@/cad/assembly";
 import { springEffective, springMeshMatrix } from "@/cad/asm-spring-geom";
+import { compNumber } from "@/cad/bom-model";
 import { springCoilView } from "@/cad/spring-coil-mesh";
 import type { MeshData } from "@/cad/types";
 import { uid, type AsmComponent, type CadDoc, type Placement } from "@/cad/types";
@@ -140,7 +141,7 @@ export function bomOf(doc: CadDoc, flat: boolean, info0: (c: AsmComponent) => { 
   const subs = new Map<string, BomRow>();
   for (const c of top) {
     if (c.source.kind !== "asm") continue;
-    const k = `${sourceKey(c.source)}|${c.source.doc.name}|${c.number ?? ""}`; // podle zdroje jako díly – přejmenovaná instance řádek nerozdělí
+    const k = `${sourceKey(c.source)}|${c.source.doc.name}|${compNumber(c) ?? ""}`; // podle zdroje jako díly – přejmenovaná instance řádek nerozdělí
     const r = subs.get(k);
     if (r) {
       r.qty++;
@@ -148,8 +149,10 @@ export function bomOf(doc: CadDoc, flat: boolean, info0: (c: AsmComponent) => { 
       continue;
     }
     const leaves = flattenLeaves({ ...doc, components: [c] });
-    const mass = leaves.reduce((s, l) => s + (info(l.comp).massKg ?? 0), 0);
-    subs.set(k, { pos: 0, name: tr("{0} (podsestava, {1} dílů)", c.source.doc.name?.trim() || c.name, leaves.length), number: c.number, qty: 1, material: "—", massKg: mass, group: "Podsestavy", ids: [c.id] });
+    const kg = leaves.map((l) => info(l.comp).massKg);
+    // díl bez známé hmotnosti: řádek hmotnost neuvede (součet bez něj by lhal)
+    const mass = kg.some((m) => m == null) ? undefined : kg.reduce<number>((s, m) => s + m!, 0);
+    subs.set(k, { pos: 0, name: tr("{0} (podsestava, {1} dílů)", c.source.doc.name?.trim() || c.name, leaves.length), sub: c.source.doc.name?.trim() || c.name, number: compNumber(c), qty: 1, material: "—", massKg: mass, group: "Podsestavy", ids: [c.id] });
   }
   const rows = [...subs.values(), ...parts];
   rows.forEach((r, i) => (r.pos = i + 1));

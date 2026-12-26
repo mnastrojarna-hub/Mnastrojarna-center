@@ -296,6 +296,8 @@ const WORDS = {
   bomAbove: ["nad", "above", "oben"],
   bomColumns: ["sloupce", "columns", "spalten"],
   bomAuto: ["auto", "auto", "auto"],
+  bomSubs: ["podsestavy", "subassemblies", "baugruppen"],
+  bomParts: ["díly", "parts", "teile"],
   balloons: ["balónky", "balloons", "positionsnummern"],
   projection: ["promítání", "projection", "projektion"],
   dimension: ["kótovat", "dimension", "bemaßen"],
@@ -1651,6 +1653,11 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
   } else if (typeof o.bomTable === "boolean") {
     parts.push(`${c.w("bom")} ${c.yn(o.bomTable)}`);
     keys.push("bomTable");
+  }
+  if (o.bomLevel === "subs" || o.bomLevel === "parts") {
+    // V26-11: úroveň kusovníku a pozic
+    parts.push(`${c.w("bom")} ${c.w(o.bomLevel === "subs" ? "bomSubs" : "bomParts")}`);
+    keys.push("bomLevel");
   }
   flag("balloons", "balloons");
   // promítání se zapíše vždy: nový list při čtení dostane promítání z Nastavení čtenáře (sheetPrefs) – bez řádku by přehrání

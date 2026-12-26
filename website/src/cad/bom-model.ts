@@ -68,8 +68,11 @@ export function stdParts(designation: string | undefined): { standard?: string; 
 /** díl je jen importovaný model (STEP / IGES bez vlastních prvků) – výchozí druh nakupovaný */
 export const importOnly = (d: CadDoc): boolean => d.features.length > 0 && d.features.every((f) => f.type === "import");
 
-/** číslo výkresu / normy řádku: z komponenty, jinak z vlastností vloženého dílu */
-export const compNumber = (c: AsmComponent): string | undefined => c.number?.trim() || (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : undefined) || undefined;
+/** číslo výkresu / normy řádku: z komponenty, jinak z vlastností vloženého dílu; podsestava (V26-11) i z razítka svého listu */
+export const compNumber = (c: AsmComponent): string | undefined =>
+  c.number?.trim() ||
+  (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : c.source.kind === "asm" ? c.source.doc.props?.number?.trim() || c.source.doc.drawings?.map((s) => (s.meta as { number?: unknown }).number).find((n): n is string => typeof n === "string" && !!n.trim())?.trim() : undefined) ||
+  undefined;
 
 /** výchozí druh dílu bez ruční volby a důvod (pro výpis a GUI „výchozí: …“) */
 export function defaultSupply(c: AsmComponent): { kind: SupplyKind; why: "file" | "import" | "library" | "own" } {
