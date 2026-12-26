@@ -447,6 +447,20 @@ Majitel: „Horní menu jsi vylepšil. Teď potřebuju UI a UX všech ostatních
 | OK27-05 | **Výběr polem:** tažením vybrat vše, co odpovídá filtru (plochy, hrany, prvky, tělesa, komponenty), s počtem vybraných. | Klik do prázdna a tažení funguje pro každý filtr; ověřeno, ne předpoklad. | P1 |
 | OK27-06 | **Měření nemění filtr natrvalo:** volba hrany platí jen pro měření, po něm se filtr vrátí na výchozí podle druhu dokumentu (díl → díl, sestava → komponenta, výkres a skica → bod/hrana). Zámek „držet trvale“ pro toho, kdo chce. | Po každém příkazu je filtr tam, kde byl; se zámkem zůstane. | P1 |
 
+### 6.12e Ostrý obraz a práce s 2D výkresem DWG/DXF (požadavek majitele 26. 12. 2026, PŘED serverem MCP)
+
+Majitel: „Když otáčím dílem, díl se rozostřuje. Díl musí zůstat ostrý.“ „2D výkres, DWG nebo DXF, nemám možnost jednoduše změřit nebo okótovat, chybí tlačítka přiblížit, oddálit. Když nesedí kóty (měřítko), nejde to upravit, ani když je jiné měřítko v jedné a druhé ose. Nejde to pořádně vyexportovat jako PDF. Dostatečně UI, UX tomu chybí tlačítka.“ Větev `claude/w27-2d`, stav `CAD-W27-2D.md`.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| DD27-01 | **Díl při otáčení nikdy neztratí ostrost:** plné rozlišení za každého pohybu, i u velkých sestav a na telefonu. | Měřeno: rozlišení při pohybu = v klidu; zapsané snímky/s. | P1 |
+| DD27-02 | **2D výkres ostrý vždy:** překreslí se sám při přiblížení, posunu i změně okna, čáry i texty. | Snímky při 1×, 10× a 100× přiblížení, i při pohybu. | P1 |
+| DD27-03 | **Viditelná tlačítka v 2D:** přiblížit, oddálit, přizpůsobit, lupa oknem, posun; na PC i telefonu. | Bez kolečka myši jde celý výkres prohlédnout. | P1 |
+| DD27-04 | **Změřit a okótovat jedním klikem:** velká tlačítka Změřit a Kóta; přichytávání na konec, střed, průsečík, kružnici; délka, vodorovně, svisle, úhel, Ø, R, plocha. | Nováček okótuje obdélník s dírou bez návodu. | P1 |
+| DD27-05 | **Měřítko podle známé míry:** klik na dva body nebo kótu, napíšu správnou míru a výkres se srovná; zvlášť osa X a Y; volba celý výkres / výběr; kóty ukazují správně. | Výkres s chybným měřítkem v jedné i ve dvou osách sedí po dvou krocích; jde vrátit. | P1 |
+| DD27-06 | **PDF a další výstupy ze souboru DWG/DXF:** viditelné tlačítko PDF s náhledem, formát, měřítko, na výšku/šířku, celé nebo oknem; soubor je v kartách a v pruhu jako u dílu. | Import → PDF do tří kliků, správné měřítko ověřené zpětným čtením. | P1 |
+| DD27-07 | **Pás 2D jako u dílu:** velké ikony stylu B, skupiny Zobrazit, Změřit, Kóty, Kreslit, Upravit, Měřítko, Vrstvy, Výstup. | Praktické úlohy z dílny projité klikáním na PC i telefonu. | P1 |
+
 ### 6.13 Grafika tlačítek a vzhled aplikace (požadavek majitele 21. 12. 2026)
 
 Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000. Každé tlačítko má mít špičkovou 3D ikonu, která ukazuje, co funkce dělá, s barvami.
