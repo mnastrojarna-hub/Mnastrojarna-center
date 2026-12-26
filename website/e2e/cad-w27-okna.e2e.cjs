@@ -312,7 +312,7 @@ async function cube(p, dir) {
     });
     await step('tel-komponenta', p, async () => {
       // vložení dílu do sestavy: okno se otevře nízko, vložený díl je vidět, hláška a nápověda se nekryjí
-      await K.run(p, 'nová sestava "Ukázka"\nsestava vložit "Deska" v 0 0 0\nnový díl "Čep"\nválec 10 30');
+      await K.run(p, 'nová sestava "Ukázka"\nvložit "Deska" v 0 0 0 ukotvit\nnový díl "Čep"\nválec 10 30');
       const to = p.locator('[data-to-asm]').first(); await to.scrollIntoViewIfNeeded(); await to.click();
       const m = p.locator('[data-cad-menu] button').filter({ hasText: 'Do sestavy: Ukázka' }).first(); await m.waitFor({ timeout: 4000 }).then(() => m.click(), () => {});
       await p.locator('[data-command-window]').waitFor({ timeout: 20000 });

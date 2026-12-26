@@ -5321,7 +5321,7 @@ export function CadApp() {
                 <span>
                   {doc.kind === "assembly" ? tr("Úprava podsestavy") : tr("Úprava dílu")} {tr("v sestavě „")}{parentAsm.asm.name}“{asmStack.length > 1 ? tr(" (úroveň {0})", asmStack.length) : ""}
                 </span>
-                <button type="button" data-back-to-asm onClick={() => void backToAssembly()} className="rounded bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#2563eb] hover:bg-blue-50">
+                <button type="button" data-back-to-asm onClick={() => void backToAssembly()} className="rounded bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#272425] hover:bg-[#eef2f6]">
                   {tr("← Zpět do sestavy")}
                 </button>
               </div>

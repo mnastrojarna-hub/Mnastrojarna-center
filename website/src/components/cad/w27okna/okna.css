@@ -875,6 +875,10 @@ main:has([data-visbar]) [data-soft-toolbar] {
   .cad-okno[data-low] > .overflow-y-auto {
     display: none;
   }
+  .cad-hlaska {
+    width: max-content;
+    max-width: calc(100% - 24px);
+  }
   html[data-cad-list] .cad-hlaska {
     bottom: calc(var(--cad-list) + 10px);
   }
