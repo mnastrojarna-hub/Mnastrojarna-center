@@ -29,3 +29,5 @@ výkres je starší než model dílu	the drawing is older than the part model
 výkres má díl v záložce – připojit	the part in the tab has a drawing – attach it
 výkres připojen	drawing attached
 výkres připojit díly je jen u sestavy	drawing attach parts is for assemblies only
+tloušťka žebra {0} – {1}	rib thickness {0} – {1}
+výška žebra {0} – {1} {2}	rib height {0} – {1} {2}

@@ -16,7 +16,7 @@ import { fmtDimTol, type DimTol } from "./dim-tol";
 import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
 import { ownerMap, type OwnerMap } from "./w26vykres/owner";
-import { RIBLESS, ribSection } from "./w26vykres/ribs";
+import { RIBLESS, ribSection, ribsOf, type Ribs } from "./w26vykres/ribs";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
 import type { PartGeom } from "./drawing-dims-geom";
@@ -2085,12 +2085,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   if (hv0) for (const h of holeRows) Object.assign(h, { x: Math.round((h.c[0] - hv0.x0) * 1000) / 1000, y: Math.round((hv0.y0 + hv0.h - h.c[1]) * 1000) / 1000 });
   // plné hřídele, čepy, kolíky, šrouby … sestavy se podélně neřežou (ISO 128-50, vlna 26 – w26vykres/uncut.ts)
   const uncut = uncutOf(() => (shape as unknown as { solids?: r.Shape3D[] }).solids ?? [], (i) => fullCylinders((shape as unknown as { solids: r.Shape3D[] }).solids[i]), meta.components);
+  // žebra se podélně neřežou (vlna 26 – w26vykres/ribs.ts); těleso bez žeber dodá kernel-ops
+  const ribs = extra[RIBLESS] && meta.ribT ? ribsOf(shape, extra[RIBLESS], meta.ribT) : null;
   let section: SectionData | null = null;
   if (opts.section) {
     try {
       section = makeSection(shape, opts.section, sectionCam(opts.section.plane, rot), () => circlesOf(shape), meta.springs, uncut);
-      // žebra se podélně neřežou (vlna 26 – w26vykres/ribs.ts); těleso bez žeber dodá kernel-ops
-      if (section && extra[RIBLESS] && meta.ribT) section = ribSection(section, shape, extra[RIBLESS], PLANE_N[opts.section.plane].indexOf(1), meta.ribT, (s) => makeSection(s, opts.section!, sectionCam(opts.section!.plane, rot), () => circlesOf(shape), meta.springs)?.loops ?? null) ?? section;
+      if (section && ribs) section = ribSection(section, ribs, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => makeSection(s, opts.section!, sectionCam(opts.section!.plane, rot), () => circlesOf(shape), meta.springs)?.loops ?? null);
       if (!section) {
         const badge = tr("Rovina řezu neprotíná těleso – upravte odsazení.");
         warnings.push(badge);
@@ -2129,7 +2130,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     }
   }
   // --- částečné řezy, pomocné pohledy, řezy lomenou čarou a přerušení (cad/drawing-views.ts)
-  const xt = extraViewsOf(shape, opts, views, section, warnings, meta.springs, uncut);
+  const xt = extraViewsOf(shape, opts, views, section, warnings, meta.springs, uncut, ribs);
   section = xt.section;
   let faceThreads: ReturnType<typeof threadsOn> = [];
   if (meta.threadMarks?.length) {
@@ -3110,7 +3111,7 @@ type Extras = { section: SectionData | null; list: ExtraViewData[]; boLoops: Map
  * Úpravy pohledů před rozvržením: částečné řezy (nahradí obraz pohledu uvnitř oblasti), pomocné pohledy a řezy lomenou
  * čarou (nové pohledy umístěné mimo mřížku) a přerušení (zkrácení pohledů, ve kterých směr přerušení leží).
  */
-function extraViewsOf(shape: r.Shape3D, opts: DrawingOptions, views: Map<ViewKey, View>, section0: SectionData | null, warnings: string[], springs: SpringMark[] = [], uncut?: Uncut): Extras {
+function extraViewsOf(shape: r.Shape3D, opts: DrawingOptions, views: Map<ViewKey, View>, section0: SectionData | null, warnings: string[], springs: SpringMark[] = [], uncut?: Uncut, ribs?: Ribs | null): Extras {
   let section = section0;
   const boLoops = new Map<string, FaceLoops>();
   for (const b of opts.brokenOut ?? []) {
@@ -3120,7 +3121,7 @@ function extraViewsOf(shape: r.Shape3D, opts: DrawingOptions, views: Map<ViewKey
       continue;
     }
     try {
-      const res = brokenOut(shape, b, v, opts.hidden && opts.hiddenInSections === true, projectView, springs, uncut);
+      const res = brokenOut(shape, b, v, opts.hidden && opts.hiddenInSections === true, projectView, springs, uncut, ribs);
       views.set(b.view as ViewKey, res.view);
       boLoops.set(b.view, [...(boLoops.get(b.view) ?? []), ...res.loops]);
     } catch (e) {
@@ -3151,7 +3152,7 @@ function extraViewsOf(shape: r.Shape3D, opts: DrawingOptions, views: Map<ViewKey
       continue;
     }
     try {
-      list.push(cutSection(shape, c, pv, opts.hidden && opts.hiddenInSections === true, projectView, springs, uncut));
+      list.push(cutSection(shape, c, pv, opts.hidden && opts.hiddenInSections === true, projectView, springs, uncut, ribs));
     } catch (e) {
       warnings.push(tr("Řez {0}–{0}: {1}", c.label, errText(e)));
     }

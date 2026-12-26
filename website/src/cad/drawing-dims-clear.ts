@@ -56,6 +56,17 @@ function collinear(a: Seg, b: Seg): boolean {
   return hi - lo > 1;
 }
 
+/** kótovací čára délkové kóty na listu: poloha řady a rozsah podél ní (jen vodorovné / svislé) */
+function rowOf(base: Pick<DrawingResult, "views">, a: DrawingAnnotation): { k: 0 | 1; at: number; lo: number; hi: number } | null {
+  if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical") || (a as { ord?: boolean }).ord || !base.views.some((v) => v.key === a.view)) return null;
+  const k = a.kind === "horizontal" ? 1 : 0;
+  const A = annToSheet(base.views, a.view, a.a);
+  const B = annToSheet(base.views, a.view, a.b);
+  return { k, at: A[k] + a.offset, lo: Math.min(A[1 - k], B[1 - k]), hi: Math.max(A[1 - k], B[1 - k]) };
+}
+/** vlna 26: řady kót blíž než tolik splývají (rozestup řad je 7 mm; „40“ stála 1 mm od „60“) */
+const TIGHT = 5;
+
 /** obdélník pohledu na listu [x0, y0, x1, y1] */
 function viewRect(v: PlacedView): [number, number, number, number] {
   return [v.px, v.py, v.px + v.w * v.s, v.py + v.h * v.s];
@@ -224,6 +235,7 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     // čáry poznámek (osy, značky středů), přes které by přesunutý text jinak padl
     const probe = new OverlapProbe({ polys: [...base.polys, ...agO.polys], texts: ctxTexts, balloons: base.balloons, tables: base.tables, frameRect: base.frameRect });
     const ctxDims: Seg[] = [...dimSegs(base.polys), ...dimSegs(agO.polys)];
+    const rows = others.flatMap((o) => rowOf(base, o) ?? []);
     const score = (c: Movable): [number, number, number] => {
       const g0 = annotationGeometry(base, [c]);
       const g = symbolsAsGeometry({ ...g0, texts: placeDevs(ctxTexts, g0) });
@@ -249,7 +261,9 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       let self = 0;
       const tb = t.filter((x) => x.s.trim()).map((x) => textBox(x));
       for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) if (tb[p][0] + 0.25 < tb[q][2] - 0.25 && tb[q][0] + 0.25 < tb[p][2] - 0.25 && tb[p][1] + 0.25 < tb[q][3] - 0.25 && tb[q][1] + 0.25 < tb[p][3] - 0.25) self++;
-      return [probe.textHits(t) + over + own + self, cross, spread(base, c)];
+      const row = rowOf(base, c);
+      const tight = row ? rows.filter((o) => o.k === row.k && Math.abs(o.at - row.at) > 0.8 && Math.abs(o.at - row.at) < TIGHT && Math.min(o.hi, row.hi) - Math.max(o.lo, row.lo) > 1).length : 0;
+      return [probe.textHits(t) + over + own + self + tight, cross, spread(base, c)];
     };
     const better = (x: [number, number, number], y: [number, number, number]) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2] - 1e-6;
     const now = score(a);

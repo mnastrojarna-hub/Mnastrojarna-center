@@ -517,7 +517,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           if (marks.length) meta = { ...meta, threadMarks: marks };
         }
         // žebra se v podélném řezu nešrafují (ISO 128-50, vlna 26): druhé těleso bez žeber jen pro list s řezem
-        const bare = m.opts?.section ? withoutRibs(dd) : null;
+        const bare = m.opts?.section || m.opts?.cuts?.length || m.opts?.brokenOut?.length ? withoutRibs(dd) : null;
         if (bare) {
           const b = await shapeOfDoc(bare).catch(() => null);
           if (b) {

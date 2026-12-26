@@ -54,37 +54,68 @@ const onPoly = (p: Vec2, l: readonly Vec2[]) =>
     return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]) < 1e-2;
   });
 
-/**
- * Řez s nešrafovanými žebry. `cut(tvar)` = řezné plochy tvaru v téže rovině, `k` = osa normály roviny řezu, `t` = tloušťka žebra.
- * null = rovina žádné žebro podélně neřeže (řez zůstane, jaký je).
- */
-export function ribSection<T extends Sec>(full: T, shape: r.Shape3D, bare: r.Shape3D, k: number, t: number, cut: (s: r.Shape3D) => FaceLoops | null): T | null {
+/** rovina řezu (ramena řezu): normála a poloha */
+export type RibPlane = { n: Vec3; at: number };
+/** žebra jednoho listu: díl bez žeber, jednotlivá žebra (objemový rozdíl) a největší tloušťka */
+export type Ribs = { bare: r.Shape3D; solids: r.Shape3D[]; t: number };
+
+export function ribsOf(shape: r.Shape3D, bare: r.Shape3D, t: number): Ribs | null {
   const diff = shape.clone().cut(bare.clone()) as r.Shape3D;
   const solids = ((diff as unknown as { solids?: r.Shape3D[] }).solids ?? [diff]) as r.Shape3D[];
+  return solids.length ? { bare, solids, t } : null;
+}
+
+/** skutečný rozsah tělesa podél směru (body hran – obálka v osách by šikmé žebro nadhodnotila) */
+function extentAlong(s: r.Shape3D, n: Vec3): [number, number] {
+  let [lo, hi] = [Infinity, -Infinity];
+  for (const e of s.edges)
+    for (let i = 0; i <= 8; i++) {
+      const p = e.pointAt(i / 8);
+      const v = p.x * n[0] + p.y * n[1] + p.z * n[2];
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    }
+  return [lo, hi];
+}
+
+/**
+ * Řez s nešrafovanými žebry – pro řez rovinou, lomený, natočený i částečný. `cut(tvar)` = řezné plochy tvaru týmž řezem,
+ * `planes` = roviny ramen řezu. Žebro je řezané podélně, když ho některé rameno protíná a žebro má kolmo k němu jen svou
+ * tloušťku; napříč nebo šikmo přeříznuté se šrafuje dál. null = žádné podélně řezané žebro (řez zůstane, jaký je).
+ */
+export function ribHatch(polys: readonly { layer: string; pts: Vec2[] }[], ribs: Ribs, planes: readonly RibPlane[], cut: (s: r.Shape3D) => FaceLoops | null): { loops: FaceLoops; lines: Vec2[][]; whole: { name: string; polys: Vec2[][] } } | null {
   const across: FaceLoops = [];
   const whole: Vec2[][] = [];
   const lines: Vec2[][] = [];
-  for (const s of solids) {
-    const [lo, hi] = s.boundingBox.bounds as [Vec3, Vec3];
+  for (const s of ribs.solids) {
     const loops = cut(s);
     if (!loops?.length) continue;
-    if (hi[k] - lo[k] > t * 1.02 + 0.01) {
+    const along = planes.some((p) => {
+      const [lo, hi] = extentAlong(s, p.n);
+      return hi - lo <= ribs.t * 1.02 + 0.01 && p.at > lo - 1e-6 && p.at < hi + 1e-6;
+    });
+    if (!along) {
       across.push(...loops);
       continue;
     }
     for (const l of loops) {
       whole.push(chainLoop(l));
-      // hranice žebra a tělesa: hrany, které na obraze ještě nejsou
+      // hranice žebra a tělesa: hrany, které na obraze ještě nejsou (tenká čára = okraj částečného řezu)
       lines.push(...l.filter((e) => ![0.21, 0.5, 0.77].every((q) => {
         const i = Math.min(e.length - 2, Math.floor(q * (e.length - 1)));
         const f = q * (e.length - 1) - i;
         const m: Vec2 = [e[i][0] + (e[i + 1][0] - e[i][0]) * f, e[i][1] + (e[i + 1][1] - e[i][1]) * f];
-        return full.view.polys.some((p) => p.layer === "visible" && onPoly(m, p.pts));
+        return polys.some((p) => (p.layer === "visible" || p.layer === "thin") && onPoly(m, p.pts));
       })));
     }
   }
   if (!whole.length) return null;
-  const base = cut(bare);
-  if (!base) return null;
-  return { ...full, loops: [...base, ...across], loopSolid: undefined, whole: [...(full.whole ?? []), { name: "žebro", polys: whole }], view: { ...full.view, polys: [...full.view.polys, ...lines.map((pts) => ({ layer: "visible", pts }))] } };
+  const base = cut(ribs.bare);
+  return base ? { loops: [...base, ...across], lines, whole: { name: "žebro", polys: whole } } : null;
+}
+
+/** řez rovinou A–A s nešrafovanými žebry */
+export function ribSection<T extends Sec>(full: T, ribs: Ribs, plane: RibPlane, cut: (s: r.Shape3D) => FaceLoops | null): T {
+  const x = ribHatch(full.view.polys, ribs, [plane], cut);
+  return x ? { ...full, loops: x.loops, loopSolid: undefined, whole: [...(full.whole ?? []), x.whole], view: { ...full.view, polys: [...full.view.polys, ...x.lines.map((pts) => ({ layer: "visible", pts }))] } } : full;
 }

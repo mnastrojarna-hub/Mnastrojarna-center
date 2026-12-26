@@ -895,6 +895,27 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         if (general && (f.mode === "cut" || cutTool)) c.unchecked.push(tr("poloha obecného obrysu {0} (lomená čára, oblouk, spline)", f.name));
         break;
       }
+      case "rib": {
+        // vlna 26 (A1): žebro – tloušťka jako velikost (dřív ji dávaly jen polohy obou stěn) a u šikmé hrany výška konce na stěně
+        const sk = doc.features.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
+        const axes = sk ? planeAxes(sk.plane) : null;
+        // čára žebra: úsečka nebo otevřená lomená čára (`skica …: čára x y x y`)
+        const lines = (sk?.entities ?? []).flatMap((e): [Vec2, Vec2][] => (e.construction ? [] : e.type === "line" ? [[e.a, e.b]] : e.type === "polyline" ? e.points.slice(1).map((p, i): [Vec2, Vec2] => [e.points[i], p]) : []));
+        const kn = axes ? ([0, 1, 2] as const).find((j) => !axes.includes(j)) : undefined;
+        if (!sk || !axes || kn === undefined || !lines.length) break;
+        const ends = lines.map(([p, q]): [Vec3, Vec3] => [sketchPt(sk.plane, ...p)!, sketchPt(sk.plane, ...q)!]);
+        const [a, b] = ends[0];
+        const mid: Vec3 = [0, 1, 2].map((k) => (a[k] + b[k]) / 2) as Vec3;
+        // tloušťka kolmo na rovinu skici, nebo v rovině skici kolmo na rovnoběžnou čáru s osou
+        const kt = f.direction === "normal" ? kn : lines.length === 1 ? axes.find((k) => eq(a[k], b[k])) : undefined;
+        if (kt !== undefined) addReq(c, { id: `rib:${f.id}`, kind: "size", label: tr("tloušťka žebra {0} – {1}", f.name, fmt(f.thickness)), source: f.name, featureId: f.id, dim: "lin", value: f.thickness, axis: kt, span: [mid[kt] - f.thickness / 2, mid[kt] + f.thickness / 2], point: mid });
+        if (f.direction === "normal" && lines.length === 1 && axes.every((k) => !eq(a[k], b[k]))) {
+          const k = axes[1];
+          const top = a[k] > b[k] ? a : b;
+          if (interior(bbox, k, top[k], top[k])) addReq(c, { id: `ribend:${f.id}`, kind: "pos", label: tr("výška žebra {0} – {1} {2}", f.name, AXN[k], fmt(top[k])), source: f.name, featureId: f.id, dim: "lin", value: top[k], axis: k, at: [top[k]], point: top });
+        }
+        break;
+      }
       case "thread":
       case "ext": {
         // R8 (vlna 24, kolo 4 – VER-R8 / REG-1-1): závit má dva rozměry – označení (Ø, párování hodnotou výše) a DÉLKU podél osy;

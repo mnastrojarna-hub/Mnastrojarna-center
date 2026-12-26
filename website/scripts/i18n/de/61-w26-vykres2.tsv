@@ -29,3 +29,5 @@ výkres je starší než model dílu	die Zeichnung ist älter als das Teilemodel
 výkres má díl v záložce – připojit	das Teil im Tab hat eine Zeichnung – anhängen
 výkres připojen	Zeichnung angehängt
 výkres připojit díly je jen u sestavy	zeichnung anhängen teile gibt es nur bei Baugruppen
+tloušťka žebra {0} – {1}	Rippendicke {0} – {1}
+výška žebra {0} – {1} {2}	Rippenhöhe {0} – {1} {2}
