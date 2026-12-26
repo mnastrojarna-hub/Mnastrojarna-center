@@ -249,6 +249,8 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     await worker(null, true);
     await tail;
     perfMark("ui.asm.all", Date.now() - t0, { parts: parts.length, helpers });
+    // vlna 27: hlavní jádro po velké sestavě drží stovky MB prázdné haldy – nové dostane zdroje dílů hned níž (asmKnow)
+    if (heavy && elsewhere.length && cad.recycle()) perfMark("ui.kernel.recycle", 0);
     // zápis do mezipaměti až po zobrazení, na pozadí – otevření na něj nečeká
     if (lite && built.size) void lite.put([...rest, ...fromCloud], (k) => built.get(k)).then(() => trimLite()).catch(() => undefined);
     // data dílů pro přesné operace dotáhnout hned na pozadí (uložení, měření, export pak nečekají)

@@ -17,6 +17,7 @@ case $1 in
     for p in 300 3000 6000 b30000; do
       soubor $p
       for i in 1 2 3; do uptime; E2E_PERF_PARTS=$p node e2e/cad-perf-orbit.e2e.cjs || true; done
+      case $p in 6000|b30000) for i in 1 2 3; do echo "odlehčené otáčení $p"; E2E_PERF_LIGHT=1 E2E_PERF_PARTS=$p node e2e/cad-perf-orbit.e2e.cjs || true; done;; esac
       rm -f "$E2E_BIG_DIR/mn-perf-$p.step"
     done ;;
   otevreni-*)

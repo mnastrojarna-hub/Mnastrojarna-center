@@ -19,7 +19,7 @@ import { setCloudHost } from "@/cad/w26cloud/host";
 import { CloudError } from "@/cad/w26cloud/net";
 import { clampDays, cloudState, onCloudState, updateCloudState, type CloudRecord, type CloudState } from "@/cad/w26cloud/state";
 import { isBigAsm } from "@/cad/w26vykon/asm-jobs";
-import { liteEnabled, saveLiteNow } from "@/cad/w26vykon/lite-idb";
+import { diskRoom, liteEnabled, saveLiteNow, wipeLite, type DiskRoom } from "@/cad/w26vykon/lite-idb";
 import { askConfirm } from "./ask-dialog";
 import { CadIcon } from "./cad-icons";
 import { scriptOwnsBuild } from "./gui-auto-report-browser";
@@ -30,6 +30,8 @@ import { Btn, Modal } from "./ui";
 
 const day = (t: number) => new Date(t).toLocaleDateString(cadLocale());
 const mb = (n: number) => (n / 1048576).toLocaleString(cadLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+/** volné místo bývá v gigabajtech */
+const size = (n: number) => (n >= 1e9 ? `${(n / 1073741824).toLocaleString(cadLocale(), { maximumFractionDigits: 0 })} GB` : `${mb(n)} MB`);
 /** chyba přenosu nebo dat se nahlásí; strop, vypnutý cloud a zrušení jsou stav, ne chyba */
 const isFault = (e: unknown) => !(e instanceof CloudError) || ["network", "damaged", "incomplete"].includes(e.reason);
 const pageUrl = () => (typeof location !== "undefined" && location.protocol.startsWith("http") ? location.href.split(/[?#]/)[0] : undefined);
@@ -66,7 +68,7 @@ export function CloudLinkDialog({ rec, onClose }: { rec: CloudLink & { exp: numb
   );
 }
 
-type Card = { k: "ask"; asked?: boolean } | { k: "busy"; p: SaveProgress | null; local?: boolean } | { k: "done"; rec: CloudRecord | null; text: string } | { k: "fail"; text: string };
+type Card = { k: "ask"; asked?: boolean } | { k: "busy"; p: SaveProgress | null; local?: number } | { k: "done"; rec: CloudRecord | null; text: string } | { k: "fail"; text: string };
 /** „Rychlé znovuotevření sestavy…“ v nabídce Soubor, v paletě i z textového příkazu otevře kartu */
 let openCard: (() => void) | null = null;
 export const showCloudCard = () => openCard?.();
@@ -78,6 +80,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
   const st = useCloudState();
   const [card, setCard] = useState<Card | null>(null);
   const [never, setNever] = useState(false);
+  const [disk, setDisk] = useState<{ doc: string; room: DiskRoom } | null>(null);
   const [link, setLink] = useState<CloudRecord | null>(null);
   const asked = useRef(new Set<string>());
   const last = useRef(new Map<string, { id: string; at: number }>());
@@ -87,7 +90,11 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
   const big = ready && doc.kind === "assembly" && !isViewDoc(doc) && isBigAsm(doc);
 
   const toLocal = useCallback(async (d: CadDoc) => {
-    if (!liteEnabled()) await saveLiteNow(partsOf(d), (k) => cur.current.resultOf(k));
+    const parts = partsOf(d);
+    const get = (k: string) => cur.current.resultOf(k);
+    const r = await diskRoom(parts, get);
+    if (r.free !== null && r.need > r.free) throw new Error(tr("na disku není dost místa: je potřeba asi {0} MB, prohlížeč má volných {1} MB", mb(r.need), mb(r.free)));
+    await saveLiteNow(parts, get, { signal: ctl.current?.signal, onStep: (n, all) => ctl.current && setCard({ k: "busy", p: null, local: Math.round((100 * n) / Math.max(1, all)) }) });
   }, []);
   const save = useCallback(async (where: "cloud" | "local", quiet = false) => {
     if (ctl.current) return;
@@ -119,10 +126,14 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     // „Ano“ ukládá i do tohoto počítače: další otevření pak cloud nepotřebuje a při plném cloudu zůstane aspoň tady
     if (!quiet || failed) {
       try {
-        setCard({ k: "busy", p: null, local: true });
+        setCard({ k: "busy", p: null, local: 0 });
         await toLocal(d);
         text += (text ? " " : "") + (where === "local" ? tr("Sestava je uložená v tomto počítači. Příště se stejný soubor otevře mnohem rychleji.") : failed ? tr("Zůstala uložená jen v tomto počítači.") : "");
       } catch (e) {
+        if (c.signal.aborted) {
+          ctl.current = null;
+          return setCard({ k: "done", rec, text: `${text} ${tr("Ukládání do počítače zrušeno.")}`.trim() });
+        }
         failed = true;
         text = `${text} ${tr("Do tohoto počítače se sestavu nepodařilo uložit: {0}", (e as Error).message)}`.trim();
         reportGuiError("share.cloud", e);
@@ -177,12 +188,31 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
       resultOf: (k) => cur.current.resultOf(k),
       local: toLocal,
       localOn: liteEnabled,
+      localRoom: async () => {
+        const r = await diskRoom([], () => null);
+        return { ...r.saved, free: r.free };
+      },
+      wipeLocal: async () => {
+        const { saved } = await diskRoom([], () => null);
+        await wipeLite();
+        return saved;
+      },
     });
     return () => {
       openCard = null;
       setCloudHost(null);
     };
   }, [toLocal]);
+
+  // velikost a volné místo u otázky na uložení
+  const asking = card?.k === "ask";
+  useEffect(() => {
+    if (!asking || !ready) return;
+    let live = true;
+    const key = cur.current.docKey;
+    void diskRoom(partsOf(cur.current.doc), (k) => cur.current.resultOf(k)).then((room) => live && setDisk({ doc: key, room }), () => undefined);
+    return () => void (live = false);
+  }, [asking, ready]);
 
   const dialog = link && <CloudLinkDialog rec={link} onClose={() => setLink(null)} />;
   if (!card) return dialog;
@@ -194,6 +224,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     if (a === "no") setCard(null);
     else void save(a);
   };
+  const room = card.k === "ask" && disk && disk.doc === docKey ? disk.room : null;
   const can = doc.kind === "assembly" && !isViewDoc(doc) && !!doc.components?.length;
   const pct = card.k === "busy" && card.p ? Math.round((100 * card.p.done) / Math.max(1, card.p.total)) : 0;
   return (
@@ -210,10 +241,16 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
                     ? tr("Program může uložit její zobrazení. Do cloudu jde zašifrované, bez názvů a čísel výkresů, a po {0} dnech se samo smaže. Klíč zůstane jen u vás.", st.days)
                     : tr("Program může uložit její zobrazení v tomto počítači. Je zašifrované a bez názvů. Nikam se neposílá.")}
                 </p>
+                {room && (
+                  <p data-disk-need={room.need} className="mt-1 text-[12px] text-[#4a5664]">
+                    {room.free === null ? tr("V počítači zabere asi {0} MB.", mb(room.need)) : tr("V počítači zabere asi {0} MB, volno je {1}.", mb(room.need), size(room.free))}
+                    {room.saved.count > 0 ? ` ${tr("Už uložené sestavy: {0} MB.", mb(room.saved.bytes))}` : ""}
+                  </p>
+                )}
               </>
             )}
             {card.k === "busy" && (
-              <p>{card.local ? tr("Ukládám do tohoto počítače…") : card.p?.phase === "send" ? tr("Posílám do cloudu… {0} %", pct) : tr("Připravuji a šifruji… {0} %", pct)}</p>
+              <p>{card.local !== undefined ? tr("Ukládám do tohoto počítače… {0} %", card.local) : card.p?.phase === "send" ? tr("Posílám do cloudu… {0} %", pct) : tr("Připravuji a šifruji… {0} %", pct)}</p>
             )}
             {(card.k === "done" || card.k === "fail") && <p className={card.k === "fail" ? "text-[#8a2a22]" : ""}>{card.text}</p>}
           </div>
@@ -240,9 +277,9 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
         {card.k === "busy" && (
           <div className="mt-2 flex items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded bg-[#eef2f6]">
-              <div className="h-full bg-brand transition-all" style={{ width: `${card.local ? 100 : card.p?.phase === "send" ? 40 + pct * 0.6 : pct * 0.4}%` }} />
+              <div className="h-full bg-brand transition-all" style={{ width: `${card.local !== undefined ? card.local : card.p?.phase === "send" ? 40 + pct * 0.6 : pct * 0.4}%` }} />
             </div>
-            {!card.local && <Btn onClick={() => ctl.current?.abort(new Error("stop"))}>{tr("Zrušit")}</Btn>}
+            <Btn onClick={() => ctl.current?.abort(new Error("stop"))}>{tr("Zrušit")}</Btn>
           </div>
         )}
         {card.k === "done" && card.rec && (

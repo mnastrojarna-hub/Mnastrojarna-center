@@ -34,6 +34,24 @@ function items(n: number, shapes: { geo: THREE.BufferGeometry; edges: THREE.Buff
 const batches = (b: AsmBatcher) => b.group.children as THREE.BatchedMesh[];
 
 describe("asm-batch", () => {
+  it("po nakreslení pustí druhou kopii vrcholů z paměti stránky; nahraná neúplně zůstane, nový díl založí dávku znovu (vlna 27)", () => {
+    const b = new AsmBatcher();
+    const a = box();
+    b.update(items(4, [a]), { display: "shadedEdges", clipping: [] });
+    const pos = () => batches(b)[0].geometry.getAttribute("position") as THREE.BufferAttribute;
+    expect(b.compact()).toBe(0); // karta ještě nic nedostala
+    expect(pos().array.length).toBeGreaterThan(0);
+    for (const m of batches(b)) for (const x of [...Object.values(m.geometry.attributes), m.geometry.getIndex()]) (x as THREE.BufferAttribute | null)?.onUploadCallback();
+    expect(b.compact()).toBeGreaterThan(0);
+    expect(pos().array.length).toBe(0);
+    const kept = batches(b)[0];
+    b.update(items(9, [a]).slice(0, 5), { display: "shadedEdges", clipping: [] }); // stejný díl víckrát: dávka zůstává
+    expect(batches(b)[0]).toBe(kept);
+    b.update(items(5, [a, box()]), { display: "shadedEdges", clipping: [] });
+    expect(batches(b)[0]).not.toBe(kept);
+    expect(Array.from(pos().array).some((v) => v !== 0)).toBe(true);
+  });
+
   // vlna 26 (A4): dřív se během pohybu drobné díly jen skrývaly (`cullSmall`), teď o podrobnosti každého dílu rozhoduje
   // `prepare` podle `quality` – zkouška hlídá totéž chování (jen drobné, ne vyjmuté, v klidu vše) nad skutečným seznamem pro kartu
   it("během pohybu se drobné díly nekreslí (vyjmutý ano), po zastavení se vrátí; přiblížené se kreslí", () => {

@@ -1,7 +1,7 @@
 // Vlna 26 (A3, A4): hrubší síť dílu, volba podrobnosti podle velikosti na obrazovce, řízení plynulosti a předvýběr pod kurzorem.
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BIG_TRIS, HUGE_TRIS, levelsOf, MotionTuner, MOTION, REST, REST_HUGE } from "./draw-levels";
+import { BIG_TRIS, HUGE_TRIS, levelsOf, MotionTuner, MOTION, MOTION_LIGHT, REST, REST_HUGE } from "./draw-levels";
 import { simplifyMesh } from "./mesh-lod";
 import { nearRay } from "./near-ray";
 
@@ -48,6 +48,19 @@ describe("volba podrobnosti", () => {
     expect(run(c, r, REST)).toEqual([0, 0, 0, 0, 3]);
     expect(run(c, r, MOTION[1], 0)).toEqual([0, 0, 2, 3, 3]); // bez hrubší sítě zůstává plná
   });
+  it("odlehčení (VS27-03): v pohybu jen největší díly, ze stejných vždy tytéž", () => {
+    const n = 5000;
+    const c = Array.from({ length: n * 3 }, () => 0);
+    const r = Array.from({ length: n }, (_, i) => (i < 40 ? 100 : 5));
+    const q = { ...MOTION[1], keep: 600 };
+    const a = run(c, r, q);
+    expect(a.slice(0, 40).every((l) => l !== 3)).toBe(true);
+    const shown = a.filter((l) => l !== 3).length;
+    expect(shown).toBeGreaterThan(560);
+    expect(shown).toBeLessThan(640);
+    expect(run(c, r, q)).toEqual(a);
+    expect(run(c.slice(0, 1500), r.slice(0, 500), q).every((l) => l !== 3)).toBe(true); // malá sestava celá
+  });
   it("kamera uvnitř obalové koule dílu = plná síť", () => expect(run([0, 0, 900], [400])).toEqual([0]));
 });
 
@@ -76,6 +89,20 @@ describe("řízení plynulosti", () => {
     t.reset(HUGE_TRIS);
     expect(t.level).toBe(2);
     expect(t.quality(false, HUGE_TRIS)).toEqual(REST_HUGE);
+  });
+  it("odlehčení jen v pohybu a jen u velké sestavy; na rychlé kartě se díly vrátí", () => {
+    const t = new MotionTuner();
+    t.light = true;
+    t.reset(1000);
+    expect(t.quality(true, 1000)).toEqual(REST);
+    t.reset(HUGE_TRIS);
+    expect(t.quality(true, HUGE_TRIS)).toEqual(MOTION_LIGHT[2]);
+    expect(t.quality(false, HUGE_TRIS)).toEqual(REST_HUGE);
+    for (let i = 0; i < 9; i++) t.frame(80);
+    expect(t.quality(true, HUGE_TRIS).keep).toBe(150);
+    t.reset(HUGE_TRIS);
+    for (let i = 0; i < 9; i++) t.frame(8);
+    expect(t.quality(true, HUGE_TRIS).keep).toBeUndefined();
   });
 });
 

@@ -13,6 +13,10 @@ export type CloudHost = {
   /** uloží sestavu do tohoto počítače */
   local?(doc: CadDoc): Promise<void>;
   localOn?(): boolean;
+  /** kolik je v tomto počítači uložené a kolik je místa */
+  localRoom?(): Promise<{ count: number; bytes: number; free: number | null }>;
+  /** smaže z tohoto počítače všechny uložené sestavy; vrací, kolik jich bylo */
+  wipeLocal?(): Promise<{ count: number; bytes: number }>;
 };
 let host: CloudHost | null = null;
 export const setCloudHost = (h: CloudHost | null) => void (host = h);

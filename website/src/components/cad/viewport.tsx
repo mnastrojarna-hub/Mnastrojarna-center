@@ -182,6 +182,10 @@ type Props = {
   showTriad?: boolean;
   /** tmavé pozadí okna (UI26-04): drátový model a čáry skic světle, aby na něm byly vidět */
   darkBg?: boolean;
+  /** odlehčené zobrazení (vlna 27): v pohybu jen velké díly sestavy */
+  lightMotion?: boolean;
+  /** snímek pohybu: doba od minulého a z toho kreslení [ms] */
+  onMotionFrame?: (dt: number, draw: number) => void;
   /** Nastavení → Zobrazení: navigační krychle (ViewCube) vpravo nahoře – vypnutá se nekreslí (QA-3 SETV-017, vlna 24 r3) */
   showViewCube?: boolean;
   /** síla hran z Nastavení → Zobrazení (2 = „Silné“, SETV-014) */
@@ -349,6 +353,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   const softOn = useSoftViewActive();
   // … i výběr kliknutím: dostane tytéž vlastnosti (režim, filtr, výběr, události výběru)
   usePublishPickProps(props);
+
+  useEffect(() => {
+    const s = S.current;
+    if (!s || s.tuner.light === !!props.lightMotion) return;
+    s.tuner.light = !!props.lightMotion;
+    s.tuner.reset(s.batch.triangles);
+  }, [props.lightMotion]);
 
   // ---------- popisky entit (F1 / E2 / V3) ----------
   const [hintList, setHintList] = useState<Hint[]>([]);
@@ -626,6 +637,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let lastFrameAt = 0;
     let lastMoveAt = 0;
     let prevMoved = false;
+    /** doba posledního kreslení (volání karty) */
+    let drawMs = 0;
     /** kamera se hýbe (nebo ještě nestojí 300 ms) – kreslí se podle stupně plynulosti */
     let moving = false;
     const tuner = new MotionTuner();
@@ -645,7 +658,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         lastMoveAt = now;
         if (S.current) S.current.movingAt = now;
         // doba snímku jen mezi dvěma po sobě jdoucími snímky pohybu (i pomalými – ty se mají právě zachytit)
-        if (prevMoved && dt < 5000) tuner.frame(dt);
+        if (prevMoved && dt < 5000) {
+          tuner.frame(dt);
+          propsRef.current.onMotionFrame?.(dt, drawMs);
+        }
         moving = true;
         applyQuality();
       } else if (moving && !interacting && now - lastMoveAt > 300) {
@@ -654,6 +670,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         dirty = true;
       } else if (!moving) applyQuality();
       prevMoved = moved;
+      // sestava se 10 s nemění a poslední podoba je nakreslená – druhá kopie vrcholů v paměti stránky už není potřeba
+      if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
       if (moved || dirty) {
         lastFrameAt = now;
         const s = S.current;
@@ -662,7 +680,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = performance.now();
           renderer.render(scene, s.camera);
-          noteFrame(performance.now() - tRender, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && tuner.level > 0, s.batch.drawn);
+          drawMs = performance.now() - tRender;
+          noteFrame(drawMs, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && tuner.level > 0, s.batch.drawn);
           if (s.oldMats.length) {
             for (const mt of s.oldMats) mt.dispose();
             s.oldMats = [];
@@ -744,6 +763,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
 
     const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+    tuner.light = !!propsRef.current.lightMotion;
     S.current = {
       renderer, scene, persp, orthoCam, camera: persp, key, controls, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,

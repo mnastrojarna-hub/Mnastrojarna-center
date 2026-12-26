@@ -133,6 +133,8 @@ import { measureApi } from "./agent-measure-run";
 import { cancelOpen } from "@/cad/w26vykon/open-progress";
 import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
+import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
+import { isStdLeaf, lightLeaves, setLightView } from "@/cad/w26vykon/light-view";
 import { CloudError } from "@/cad/w26cloud/net";
 import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
 import { parseCloudLink, type CloudLink } from "@/cad/w26cloud/cloud";
@@ -1826,6 +1828,13 @@ export function CadApp() {
 
   // ---------- sestava: sítě dílů (mezipaměť podle obsahu) ----------
   const leaves = useMemo(() => (isAsm ? flattenLeaves(doc) : []), [isAsm, doc]);
+  // vlna 27 (VS27-03): co 3D okno ukazuje – skryté normálie / jen vybraná podsestava; dokument se nemění
+  const light = useLightView();
+  const lightDoc = docId.current;
+  const viewLeaves = useMemo(() => lightLeaves(leaves, light, lightDoc), [leaves, light, lightDoc]);
+  const lightHidden = useMemo(() => (viewLeaves === leaves ? 0 : viewLeaves.reduce((n, l, i) => n + Number(l.hidden && !leaves[i].hidden), 0)), [viewLeaves, leaves]);
+  const bigAsm = isAsm && leaves.length >= 100;
+  const stdCount = useMemo(() => (bigAsm || light.std ? leaves.filter((l) => !l.hidden && isStdLeaf(l)).length : 0), [bigAsm, light.std, leaves]);
   // Sestava › Pružina mezi díly: výběr dosedacích ploch a tabulka (components/cad/springs/spring-between.tsx)
   const springPick = useSpringBetween({ doc, isAsm, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
   // U12: značka svaru ISO 2553 v sestavě – klik na hranu spoje a druhou komponentu → `sestava svar …` (asm-weld-dialog.tsx)
@@ -1844,10 +1853,10 @@ export function CadApp() {
     const cache = asmCache.current;
     const m = asmMem.current;
     if (m.doc !== docId.current) asmMem.current = Object.assign(m, { doc: docId.current, tight: false, extra: 0 });
-    const need = loadPlan(leaves, (k) => isLoaded(cache.get(k)), m.tight);
+    const need = loadPlan(viewLeaves, (k) => isLoaded(cache.get(k)), m.tight);
     if (!need.size) return setAsmHeld(0);
     const room = () => viewBudget(m.extra) - [...new Set(leaves.map((l) => l.key))].reduce((s, k) => s + meshBytes(cache.get(k)), 0);
-    if (m.tight) releaseHidden(leaves, cache);
+    if (m.tight) releaseHidden(viewLeaves, cache);
     const free = room();
     if (free <= 0) return setAsmHeld(need.size);
     setAsmLoading((n) => n + 1);
@@ -1889,7 +1898,8 @@ export function CadApp() {
         }
         setAsmLoading((n) => n - 1);
       });
-  }, [leaves, core, isAsm, asmReload]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `viewLeaves` se mění s `leaves`
+  }, [viewLeaves, core, isAsm, asmReload]);
   // otevřená sestava: všechny díly načtené → ohlásit výsledek (úspěch / díly, které se nenačetly)
   useEffect(() => {
     const p = pendingImport.current;
@@ -1998,7 +2008,7 @@ export function CadApp() {
 
   const asmViews = useMemo<AsmView[]>(() => {
     if (!isAsm) return [];
-    const comps = (motionLeaves ?? leaves).filter((l) => !l.hidden);
+    const comps = (motionLeaves ? lightLeaves(motionLeaves, light, lightDoc) : viewLeaves).filter((l) => !l.hidden);
     const centers = new Map<string, Vec3>();
     const tops = new Map((doc.components ?? []).map((c) => [c.id, c]));
     for (const l of explode ? comps : []) {
@@ -2043,7 +2053,24 @@ export function CadApp() {
     for (const sc of pv?.scrap ?? []) out.push({ id: sc.id, topId: sc.topId, key: sc.key, mesh: sc.mesh, matrix: sc.matrix, color: "#9c5b3c", solid: true });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAsm, leaves, motionLeaves, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, motorHl, motionShow.proc, procMeshVer]);
+  }, [isAsm, viewLeaves, motionLeaves, light, lightDoc, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, motorHl, motionShow.proc, procMeshVer]);
+
+  const lightPick = useMemo(() => {
+    const c = asmSel && (doc.components?.length ?? 0) > 1 ? doc.components!.find((x) => x.id === asmSel) : undefined;
+    return c ? { id: c.id, name: c.alias ?? c.name } : null;
+  }, [asmSel, doc.components]);
+  /** Zobrazení → Odlehčit (vlna 27): tytéž volby jako karta při sekání */
+  const lightEntries = (): RMenuEntry[] => {
+    const here = light.doc === docKeyNow;
+    return [
+      { id: "lv-motion", label: tr("Při otáčení jen velké díly"), icon: "mouse", active: light.motion, hint: tr("U velké sestavy, když nestíhá grafika. Po zastavení jsou vidět zase všechny díly, obraz zůstává ostrý."), onClick: () => setLightView({ motion: !light.motion }) },
+      { id: "lv-std", label: tr("Skrýt normálie"), icon: "hideComp", active: here && light.std, disabled: !stdCount && !(here && light.std), why: tr("V sestavě nejsou vidět žádné normálie."), hint: tr("Jen na obrazovce. V sestavě, kusovníku i exportu normálie zůstávají."), onClick: () => setLightView(here ? { std: !light.std } : { doc: docKeyNow, std: true, focus: null }) },
+      { id: "lv-focus", label: here && light.focus ? tr("Zase ukázat celou sestavu") : tr("Ukázat jen vybranou podsestavu"), icon: "isolate", active: here && !!light.focus, disabled: !lightPick && !(here && light.focus), why: tr("Nejdřív vyberte podsestavu nebo díl ve stromu."), onClick: () => setLightView(here && light.focus ? { focus: null } : { doc: docKeyNow, focus: lightPick!.id, ...(here ? {} : { std: false }) }) },
+      { divider: true },
+      { id: "lv-disk", label: tr("Uložit do počítače pro rychlé otevření…"), icon: "asmCache", onClick: showCloudCard },
+      { id: "lv-ask", label: tr("Nabídnout pomoc, když se sestava seká"), icon: "help", active: light.ask, onClick: () => setLightView({ ask: !light.ask }) },
+    ];
+  };
 
   const asmPartInfo = useCallback(
     // jedna funkce materiálu a hmotnosti pro aplikaci, text i CLI (bom-model.ts – označení, třída v jazyce, normálie = třída pevnosti)
@@ -4535,6 +4562,7 @@ export function CadApp() {
         label: tr("Kamera"),
         big: 1,
         items: [
+          ...(isAsm ? [{ id: "light", label: tr("Odlehčit"), icon: "asmCache" as CadIconName, tone: "view" as Tone, active: light.motion || (light.doc === docKeyNow && (light.std || !!light.focus)), menu: lightEntries(), hint: tr("velká sestava plynuleji: při otáčení jen velké díly, bez normálií, jen vybraná podsestava") }] : []),
           { id: "fit", label: tr("Přizpůsobit"), icon: "fit", tone: "view", kbd: "F", onClick: () => vp.current?.fit() },
           { id: "persp", label: tr("Perspektiva"), icon: "perspective", tone: "view", active: !prefs.ortho, onClick: () => setPref("ortho", false) },
           { id: "ortho", label: tr("Pravoúhlá"), icon: "ortho", tone: "view", kbd: "P", active: prefs.ortho, onClick: () => setPref("ortho", true) },
@@ -5078,7 +5106,7 @@ export function CadApp() {
             {isAsm ? (
               <>
               {repick.panel}
-              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : leaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
+              <LightInfo keys={leaves} missing={asmLoading || core !== "ready" ? 0 : viewLeaves.filter((l) => !l.hidden && !isLoaded(asmCache.current.get(l.key))).length} full={asmHeld > 0} onResume={() => { if (asmHeld) asmMem.current.extra++; setAsmReload((n) => n + 1); }} />
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
@@ -5144,6 +5172,8 @@ export function CadApp() {
                   onContext={vpContext}
                   onCursor={setCursor}
                   display={prefs.display}
+                  lightMotion={isAsm && light.motion}
+                  onMotionFrame={motionFrame}
                   ortho={prefs.ortho}
                   section={section}
                   bodyColor={doc.color}
@@ -5389,6 +5419,8 @@ export function CadApp() {
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
             {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-2" />}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
+            {isAsm && <LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} />}
+            {bigAsm && <SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} />}
             {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
             {exportChk && (
               <div data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>

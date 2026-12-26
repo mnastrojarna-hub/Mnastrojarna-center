@@ -134,6 +134,27 @@ describe("mezipaměť teselací", () => {
     for (const v of be.map.values()) v[20] ^= 0xff;
     expect((await all(makeLiteCache(be, "k1"))).size).toBe(0);
   });
+  it("smazáno v jiné kartě nebo úklidem: po novém otevření se díly zase uloží", async () => {
+    const be = memoryBackend();
+    const c = makeLiteCache(be, "k1");
+    await c.put(parts, (k) => res.get(k));
+    await be.clear(); // druhá karta
+    expect((await all(c)).size).toBe(0);
+    expect(await c.put(parts, (k) => res.get(k))).toBe(3);
+    expect((await all(c)).size).toBe(3);
+  });
+  it("přerušené ukládání: zapsané díly platí, zbytek se doplní; plný disk nic nepředstírá", async () => {
+    const be = memoryBackend();
+    const c = makeLiteCache(be, "k1");
+    const stop = new AbortController();
+    await expect(c.put(parts, (k) => res.get(k), 1, { signal: stop.signal, onStep: (n) => n === 1 && stop.abort() })).rejects.toThrow();
+    expect((await all(makeLiteCache(be, "k1"))).size).toBe(2); // rozepsaná skupina se dopíše, další už ne
+    const full = { ...be, putMany: async () => Promise.reject(Object.assign(new Error("x"), { name: "QuotaExceededError" })) };
+    const d = makeLiteCache(full, "k2");
+    await expect(d.put(parts, (k) => res.get(k))).rejects.toThrow();
+    full.putMany = be.putMany as never;
+    expect(await d.put(parts, (k) => res.get(k))).toBe(3); // nepovedený zápis se nepovažuje za uložený
+  });
   it("struktura sestavy podle obsahu souboru, díly se najdou i bez svých dat", async () => {
     const be = memoryBackend();
     const c = makeLiteCache(be, "k1");

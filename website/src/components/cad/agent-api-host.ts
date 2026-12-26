@@ -5,7 +5,9 @@
  *    clearSelection, action, export skici DXF (`exportFile("dxf")`) a save (projekt .mncad bez dialogu, agent-out-host.ts).
  * Aplikace (cad-app.tsx) předá přístup ke svému stavu objektem `ApiHost` (obnovuje se při každém vykreslení).
  */
+import { findComp } from "@/cad/agent-asm";
 import { isEmptyDoc } from "@/cad/engine/files";
+import { lightView, setLightView } from "@/cad/w26vykon/light-view";
 import { shareContent } from "@/cad/engine/share-content";
 import { shareSnap } from "@/cad/share-stale";
 import type { Dispatch, SetStateAction } from "react";
@@ -272,6 +274,22 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       if (p.bg) out.push(tr("✓ pozadí 3D okna: {0}", tr(BG_LABEL[p.bg])));
       if (p.mouse) out.push(tr("✓ ovládání myši: {0}", tr(MOUSE_LABEL[p.mouse])));
       return { log: out };
+    }
+    case "lightView": {
+      // vlna 27 (VS27-03): tytéž volby jako Zobrazení → Odlehčit; mění jen 3D okno
+      const c = cmd.cmd;
+      if (c.on !== undefined && c.what === "motion") setLightView({ motion: c.on });
+      if (d.kind !== "assembly" && (c.what === "std" || c.what === "focus")) throw new Error(tr("zobraz odlehčit: normálie a podsestavu jde skrýt jen v sestavě"));
+      const here = lightView().doc === host.docId();
+      if (c.what === "std" && c.on !== undefined) setLightView({ doc: host.docId(), std: c.on, ...(here ? {} : { focus: null }) });
+      if (c.what === "focus") {
+        setLightView({ doc: host.docId(), focus: findComp(d, c.name ?? "").id, ...(here ? {} : { std: false }) });
+      }
+      if (c.what === "off") setLightView({ motion: false, std: false, focus: null });
+      const v = lightView();
+      const mine = v.doc === host.docId();
+      const name = mine && v.focus ? (d.components?.find((x) => x.id === v.focus)?.name ?? "") : "";
+      return { log: [`lightview motion=${v.motion ? "on" : "off"} std=${mine && v.std ? "hidden" : "shown"} only=${name ? JSON.stringify(name) : "all"}`, tr("✓ odlehčení: při otáčení {0}, normálie {1}, {2}", v.motion ? tr("jen velké díly") : tr("všechny díly"), mine && v.std ? tr("skryté") : tr("vidět"), name ? tr("jen „{0}“", name) : tr("celá sestava"))] };
     }
     case "pickFilter": {
       // a2 (kolo 4, NA-003): filtr výběru (co se vybírá kliknutím) a „Okno vybírá i skryté“ – jako nabídka Filtr

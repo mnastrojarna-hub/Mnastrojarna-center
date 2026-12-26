@@ -5,8 +5,9 @@
  * číselnými poli – 30 000 komponent projde za ~1 ms, bez objektů three.js.
  */
 
-/** meze poloměru dílu na obrazovce v pixelech: menší než `cull` se nekreslí, než `box` = obálka, než `lod` = hrubší síť bez hran */
-export type DrawLevel = { lod: number; box: number; cull: number };
+/** meze poloměru dílu na obrazovce v pixelech: menší než `cull` se nekreslí, než `box` = obálka, než `lod` = hrubší síť bez hran;
+ * `keep` = nejvýš tolik dílů, a to těch na obrazovce největších */
+export type DrawLevel = { lod: number; box: number; cull: number; keep?: number };
 
 /** klid, běžná sestava: vše plnou sítí */
 export const REST: DrawLevel = { lod: 0, box: 0, cull: 0 };
@@ -17,6 +18,8 @@ export const MOTION: readonly DrawLevel[] = [
   { lod: 40, box: 3, cull: 0.5 },
   { lod: 120, box: 8, cull: 1.5 },
 ];
+/** odlehčené zobrazení, které si uživatel zapnul (VS27-03): v pohybu jen velké díly, po zastavení zase všechny */
+export const MOTION_LIGHT: readonly DrawLevel[] = [...MOTION, { ...MOTION[1], keep: 600 }, { ...MOTION[1], keep: 150 }];
 /** od kolika trojúhelníků všech výskytů se i v klidu kreslí drobné díly hrubší sítí */
 export const HUGE_TRIS = 3_000_000;
 /** od kolika trojúhelníků začne otáčení rovnou prvním stupněm (první snímky už nejsou pomalé) */
@@ -62,7 +65,34 @@ export function levelsOf(n: number, c: Float32Array, r: Float32Array, hasLod: Ui
     out[i] = lv;
     cnt[lv]++;
   }
+  if (q.keep !== undefined && n - cnt[HIDDEN] > q.keep) keepBiggest(n, c, r, v, q.keep, out, cnt);
   return cnt;
+}
+
+/** koše velikostí po ~4 % (logaritmicky) – řazení desítek tisíc dílů v každém snímku by stálo víc než ušetřené kreslení */
+const bins = new Uint32Array(512);
+let binOf = new Uint16Array(0);
+/** Nechá jen `keep` na obrazovce největších dílů. Ze stejně velkých (tisíce šroubů) vždy tytéž, ať obraz v pohybu nebliká. */
+function keepBiggest(n: number, c: Float32Array, r: Float32Array, v: LevelView, keep: number, out: Uint8Array, cnt: number[]) {
+  if (binOf.length < n) binOf = new Uint16Array(n);
+  bins.fill(0);
+  const [ex, ey, ez] = v.eye;
+  for (let i = 0; i < n; i++) {
+    if (out[i] === HIDDEN) continue;
+    const d = v.persp ? Math.max(1e-6, Math.hypot(c[i * 3] - ex, c[i * 3 + 1] - ey, c[i * 3 + 2] - ez)) : 1;
+    const b = (binOf[i] = Math.max(0, Math.min(511, Math.round(Math.log(Math.max(1e-9, (r[i] / d) * v.k)) * 25 + 128))));
+    bins[b]++;
+  }
+  let left = keep;
+  let cut = 511;
+  for (; cut > 0 && bins[cut] <= left; cut--) left -= bins[cut];
+  const part = left / Math.max(1, bins[cut]);
+  for (let i = 0; i < n; i++) {
+    if (out[i] === HIDDEN || binOf[i] > cut || (binOf[i] === cut && ((i * 0.6180339887498949) % 1) < part)) continue;
+    cnt[out[i]]--;
+    cnt[HIDDEN]++;
+    out[i] = HIDDEN;
+  }
 }
 
 /**
@@ -71,7 +101,9 @@ export function levelsOf(n: number, c: Float32Array, r: Float32Array, hasLod: Ui
  * téže sestavy začne rovnou plynule. Nová podoba sestavy (`reset`) začíná od odhadu podle počtu trojúhelníků.
  */
 export class MotionTuner {
-  /** 0 = plná kvalita, 1..2 = stupeň MOTION */
+  /** odlehčené zobrazení (VS27-03): smí v pohybu kreslit i jen velké díly */
+  light = false;
+  /** 0 = plná kvalita, 1.. = stupeň MOTION, s odlehčením MOTION_LIGHT */
   level = 0;
   private ema = 0;
   /** nejnižší stupeň, který už se ukázal jako pomalý + 1 (pod něj se nevrací – kvalita by přeskakovala) */
@@ -80,8 +112,9 @@ export class MotionTuner {
   private max: number = MOTION.length;
   constructor(private slowMs = 26) {}
   reset(tris: number) {
-    this.level = tris >= HUGE_TRIS ? 2 : tris >= BIG_TRIS ? 1 : 0;
-    this.max = tris >= BIG_TRIS ? MOTION.length : 0;
+    this.max = tris < BIG_TRIS ? 0 : this.light ? MOTION_LIGHT.length : MOTION.length;
+    // kdo si odlehčení zapnul, tomu se už seká – začíná se rovnou velkými díly
+    this.level = this.light ? Math.min(this.max, 3) : tris >= HUGE_TRIS ? 2 : tris >= BIG_TRIS ? 1 : 0;
     this.floor = 0;
     this.fast = 0;
     this.ema = 0;
@@ -108,7 +141,7 @@ export class MotionTuner {
   }
   /** meze kreslení: v pohybu podle stupně, v klidu plná kvalita (obří sestava s neviditelným zjednodušením) */
   quality(moving: boolean, tris: number): DrawLevel {
-    if (moving && this.level > 0) return MOTION[this.level - 1];
+    if (moving && this.level > 0) return MOTION_LIGHT[this.level - 1];
     return tris >= HUGE_TRIS ? REST_HUGE : REST;
   }
 }

@@ -382,6 +382,16 @@ export function makeKernelClient(t: KernelTransport) {
       inst = null;
       for (const p of waiting) p.reject(new CadCancelled());
     },
+    /**
+     * Vymění nečinné jádro za nové: paměť WASM jen roste, po velké sestavě by jádro drželo stovky MB až do zavření okna. Zdroje
+     * dílů zná klient, přesné těleso si nové jádro postaví samo. Když jádro něco počítá, nestane se nic (false).
+     */
+    recycle: (): boolean => {
+      if (t.cancellable === false || !inst || pending.size) return false;
+      inst.terminate();
+      inst = null;
+      return true;
+    },
     interference: (doc: CadDoc, opts?: ClashOpts) => call({ op: "interference", doc, ...(opts ? { opts } : {}) }),
     /** přesná obálka sestavy z těles listových dílů v jejich umístění (OCCT, ne síť) – řádek „Sestava: … obálka“ ve stavu */
     asmEnvelope: (doc: CadDoc) => call({ op: "asmEnvelope", doc }),

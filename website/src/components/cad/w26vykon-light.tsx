@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { sourceKey } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
-import { liteCache, liteEnabled, setLiteEnabled } from "@/cad/w26vykon/lite-idb";
+import { liteCache, liteEnabled, setLiteEnabled, wipeLite } from "@/cad/w26vykon/lite-idb";
 import type { AsmComponent } from "@/cad/types";
 import { isCancelled } from "@/cad/kernel-client";
 import { reportGuiError } from "./gui-error-report";
@@ -110,7 +110,9 @@ export function LightProp({ c }: { c: AsmComponent }) {
 export function LiteCacheSetting() {
   const [on, setOn] = useState(false);
   const [size, setSize] = useState<{ count: number; bytes: number } | null>(null);
+  const [free, setFree] = useState<number | null>(null);
   useEffect(() => setOn(liteEnabled()), []);
+  useEffect(() => void navigator.storage?.estimate?.().then((e) => setFree(e.quota === undefined ? null : Math.max(0, e.quota - (e.usage ?? 0))), () => undefined), []);
   useEffect(() => {
     if (on) void liteCache()?.size().then(setSize, () => setSize(null));
     else setSize(null);
@@ -124,9 +126,14 @@ export function LiteCacheSetting() {
           <span className="block text-[12px] leading-relaxed text-[#4a5664]">
             {tr("Zobrazovací sítě dílů se uloží v tomto prohlížeči, takže stejný soubor STEP se příště otevře mnohem rychleji. Neukládají se názvy ani soubor; data jsou zašifrovaná a otevře je jen ten, kdo má stejný soubor. Vypnutím se smažou.")}
           </span>
-          {on && size && <span className="block text-[11.5px] text-[#6b7785]">{tr("Uloženo: {0} dílů, {1} MB", size.count, (size.bytes / 1048576).toLocaleString(cadLocale(), { maximumFractionDigits: 1 }))}</span>}
+          {on && size && <span className="block text-[11.5px] text-[#6b7785]">{tr("Uloženo: {0} dílů, {1} MB", size.count, (size.bytes / 1048576).toLocaleString(cadLocale(), { maximumFractionDigits: 1 }))}{free !== null ? ` · ${tr("volno: {0} GB", (free / 1073741824).toLocaleString(cadLocale(), { maximumFractionDigits: 1 }))}` : ""}</span>}
         </span>
       </label>
+      {on && !!size?.count && (
+        <button type="button" data-lite-wipe onClick={() => void wipeLite().then(() => setSize({ count: 0, bytes: 0 }))} className="ml-6 mt-1.5 rounded border border-[#cdd5de] px-2 py-1 text-[12px] hover:border-brand hover:text-brand">
+          {tr("Smazat uložené sestavy z počítače")}
+        </button>
+      )}
     </div>
   );
 }
