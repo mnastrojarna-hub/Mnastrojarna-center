@@ -1553,7 +1553,7 @@ export function humanError(e: unknown): string {
 type DocResult = BuildResult & { body: Shape | null };
 /** poslední výsledek `buildDoc` – tentýž dokument podruhé (ověřovací stavba konzole a hned nato stavba aplikace, opakovaný „stav“) se nepočítá znovu */
 let lastDocResult: { key: string; res: DocResult } | null = null;
-const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(), normals: m.normals.slice(), triangles: m.triangles.slice(), faceGroups: m.faceGroups.slice(), lines: m.lines.slice(), edgeGroups: m.edgeGroups.slice() });
+const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(), normals: m.normals.slice(), triangles: m.triangles.slice(), faceGroups: m.faceGroups.slice(), lines: m.lines.slice(), edgeGroups: m.edgeGroups.slice(), ...(m.open ? { open: true } : {}) });
 /** kopie výsledku: pole sítě se do UI předávají přenosem (původní pole tím zanikají) a těleso si jádro po další stavbě uvolní */
 const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyMeshData(x.mesh) : null, vertices: x.vertices?.slice(), status: x.status.map((s) => ({ ...s })), body: x.body ? (x.body.clone() as Shape) : null });
 
@@ -1719,7 +1719,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
     paramErrors,
     body,
     ms: Date.now() - t0,
-    mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, lines: m.lines, edgeGroups },
+    mesh: { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups, lines: m.lines, edgeGroups, ...(solids === 0 || free ? { open: true } : {}) },
     metrics: { volume, area, bbox: bb, faces: faces.length, edges: edges.length, valid, solids, ...(free ? { free } : {}), ...(big ? { approx: true } : {}), ...(volumeFailed ? { volumeFailed: true } : {}) },
     vertices: safeVertices(body),
   };

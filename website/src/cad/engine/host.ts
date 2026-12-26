@@ -24,7 +24,7 @@ export type OutWrite = { name: string; mime: string; data: Uint8Array; doc: stri
 /** výstupy: prohlížeč = stažení bez dialogu (w11 `writeSaved`), CLI = `<out>/`, serve = paměť relace */
 export type FileSink = { write(f: OutWrite): Promise<OutFile> };
 /** vstupy: CLI = `--files DIR` a složka skriptu, serve = jen klíče `body.files`, prohlížeč = přiložené soubory */
-export type FileSource = { read(name: string): Promise<{ name: string; data: Uint8Array }>; list(): string[]; /** vlna 26 (A5): soubor na disku k čtení po blocích (CLI); null = není, čte se `read` */ open?(name: string): Promise<{ name: string; file: Blob; path: string } | null> };
+export type FileSource = { read(name: string): Promise<{ name: string; data: Uint8Array }>; list(): string[]; /** rada k chybějícímu souboru (prohlížeč: kterým tlačítkem ho připojit), připojí se za seznam dostupných */ missingAdvice?: () => string; /** vlna 26 (A5): soubor na disku k čtení po blocích (CLI); null = není, čte se `read` */ open?(name: string): Promise<{ name: string; file: Blob; path: string } | null> };
 
 /** výsledek příkazu `api` provedeného aplikací (agent-api-host.ts `runApiCmd`) */
 export type UiApiResult = { log: string[]; doc?: CadDoc; added?: Feature[]; open?: CadDoc };
@@ -193,8 +193,10 @@ export class MissingInputError extends Error {
   constructor(
     readonly fileName: string,
     readonly available: string[],
+    /** co má udělat člověk u obrazovky (prohlížeč: tlačítko, kterým se soubor připojí) */
+    advice = "",
   ) {
-    super(tr("soubor „{0}“ není k dispozici – dostupné: {1}", fileName, available.join(", ") || "—"));
+    super(tr("soubor „{0}“ není k dispozici – dostupné: {1}", fileName, available.join(", ") || "—") + advice);
     this.name = "MissingInputError";
   }
 }

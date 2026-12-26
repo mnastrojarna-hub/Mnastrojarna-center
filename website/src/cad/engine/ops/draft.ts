@@ -4,6 +4,7 @@ import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { coded, say, type OpHandler } from "./util";
 import { isCode } from "../codes";
+import { originForDraftFiles, stampDraftOutput } from "../../w26vyroba/draft-origin";
 import { deliverFileLink } from "../link-qr";
 
 /** soubor příkazu 2D výkresu (`2d export dwg|dxf`, `2d tisk`, `2d wblock`, `2d atrext` …) z `results[].data.file` */
@@ -47,10 +48,12 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
   st?.report();
   // Textová cesta nemá GUI (`ui.download` chybí v CLI i v enginu prohlížeče): soubor, který příkaz vyrobil, doručí hostitel
   // (CLI = výstupní složka + řádek F protokolu, prohlížeč = stejný FileSink jako `výkres export …`). Dřív hlásil ✓ bez souboru.
+  const origin = await originForDraftFiles(ctx, res.results);
   for (const x of res.results) {
     const f = x.ok ? (x.data?.file as DraftFile | undefined) : undefined;
     if (!f || (f.text === undefined && !f.base64)) continue;
-    const data = f.text !== undefined ? new TextEncoder().encode(f.text) : b64ToBytes(f.base64!);
+    const data0 = f.text !== undefined ? new TextEncoder().encode(f.text) : b64ToBytes(f.base64!);
+    const data = origin ? stampDraftOutput(f.name, data0, origin) : data0;
     if (f.link) {
       await deliverFileLink(ctx, { name: f.name, mime: f.mime, data, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" }); // vlna 25 A09: `2d tisk odkaz`
       continue;

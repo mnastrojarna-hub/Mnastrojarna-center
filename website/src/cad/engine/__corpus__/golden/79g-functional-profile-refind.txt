@@ -1,7 +1,6 @@
 === run 1 ===
 ✓ nový díl „Deska P“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
-⚠ řádek 5: nevyužitá slova: 20
 → Skica 1 (sketch) přidán – výsledek po výpočtu níže
 ✓ 1 entita do skici „Skica 1“ (e1)
 → Vysunutí 1 (extrude) přidán – výsledek po výpočtu níže

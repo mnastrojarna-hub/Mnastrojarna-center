@@ -45,6 +45,8 @@ import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawi
 import type { SmartDims } from "@/cad/drawing-dims";
 import { DWG_VERSIONS, type DwgVersion } from "@/cad/formats/dwg-versions";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type GdtSymbol, type PlaneName, type Vec2, type Vec3 } from "@/cad/types";
+import { TechPanel } from "./tech-panel";
+import { techMarks } from "@/cad/w26vyroba/tech-table";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { cn } from "@/lib/cn";
 import { ShareCta } from "./share-cta";
@@ -362,6 +364,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
 
   // načtení listu (při otevření a při přepnutí listu; po změně listu zvenku – textové příkazy „výkres …“, „kótovat“)
   const wrote = useRef(JSON.stringify(drawings ?? null));
+  const drawingsRef = useRef(drawings);
+  drawingsRef.current = drawings;
   const loadSheet = () => {
     const sv = sheets[sheetIdx];
     dirty.current = false;
@@ -512,7 +516,15 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   // uložení do dokumentu (po změně kót, voleb nebo razítka)
   useEffect(() => {
     if (!dirty.current || !onDrawingsChange) return;
-    const t = setTimeout(persistNow, 500);
+    let t: ReturnType<typeof setTimeout>;
+    const save = (left: number) => {
+      if (!dirty.current) return;
+      // výkres se právě změnil zvenku a list ho ještě nenačetl: uložení starého stavu by změnu přepsalo → chvíli počkat
+      // (po načtení je dirty = false a není co ukládat)
+      if (left > 0 && JSON.stringify(drawingsRef.current ?? null) !== wrote.current) t = setTimeout(() => save(left - 1), 60);
+      else persistRef.current();
+    };
+    t = setTimeout(() => save(10), 500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ann, opts, meta, sheetName]);
@@ -635,6 +647,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const sheetId = sheets[sheetIdx]?.id ?? "";
   const legend = dimLegendLines(doc, sheetId);
   const computeSheet = () => cad.drawing(doc, { ...meta, ...(asksTitle({ options: opts as unknown as Record<string, unknown> }) ? { ask: true as const } : {}), ...(legend.length ? { dimLegend: legend } : {}), threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
+  /** číslo výpočtu, ze kterého je `res` */
+  const resSeq = useRef(0);
   /** náhled odpovídá aktuálním polím (false = přepočet ještě běží nebo čeká na prodlevu) */
   const fresh = useRef(false);
   useEffect(() => {
@@ -647,6 +661,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
         const d = await computeSheet();
         if (id !== seq.current) return;
         fresh.current = true;
+        resSeq.current = id;
         setRes(d);
         setError(null);
         setMs(Math.round(performance.now() - t0));
@@ -697,6 +712,9 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const smart = (res as (DrawingResult & { smart?: SmartDims }) | null)?.smart;
   useEffect(() => {
     if (!res) return;
+    // výsledek dopočítaný ve chvíli, kdy se list mezitím změnil zvenku (textový příkaz „výkres auto“): nový výpočet už běží.
+    // Sloučení starého výsledku by právě načtené poznámky přepsalo předchozími (zmizely návrhy „Ra 1,6?“ i tlačítko Potvrdit návrhy)
+    if (resSeq.current !== seq.current) return;
     if (opts.dimensions === "smart" && smart) {
       const m = mergeSmart(ann, opts, smart, false, res.views);
       if (!m) return;
@@ -2018,6 +2036,27 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
             {gearCount > GEAR_TABLES_MAX && <GearTablesAll doc={doc} n={gearCount} />}
           </Section>
 
+          {onRunText && (
+            // vlna 26 (N19-19a): technické podmínky dílu / sestavy – zápis do modelu, tabulka na listu
+            <Section title={tr("Technické podmínky")}>
+              <TechPanel doc={doc} run={onRunText} />
+              {techMarks(doc).length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {!opts.techOnly && (
+                    <Check checked={opts.techTable !== false && opts.techPlace !== "sheet" && !!(res?.techTable || opts.techTable)} onChange={(v) => void onRunText(`výkres podmínky ${v ? "ano" : "ne"}`)}>
+                      {tr("Tabulka na tomto listu")}
+                    </Check>
+                  )}
+                  {!opts.techOnly && opts.techPlace !== "sheet" && (
+                    <button type="button" data-tech-sheet title={tr("Kontrolní tabulka na vlastním listu, i s místem pro výsledek a podpis")} onClick={() => void onRunText("výkres podmínky list").then((t) => flash(t.split("\n").find((l) => /^\s*(✓|✗|→)/.test(l))?.trim() ?? tr("List přidán")))} className="flex min-h-8 items-center gap-1.5 rounded-md border border-ink-700/15 px-2 py-1 text-[12px] hover:bg-steel-100">
+                      <CadIcon name="techCond" className="h-5 w-5" />
+                      {tr("Na samostatný list")}
+                    </button>
+                  )}
+                </div>
+              )}
+            </Section>
+          )}
           <Section title={tr("Detailní pohledy")}>
             {(opts.details ?? []).length === 0 && <p className="text-[11px] text-ink-700/50">{tr("Nástroj „Detail“ (L): střed, poloměr, umístění.")}</p>}
             {(opts.details ?? []).map((d) => (

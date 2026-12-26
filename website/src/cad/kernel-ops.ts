@@ -41,6 +41,7 @@ import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
 import { asmWeldMarks } from "./asm-weld";
 import { RIBLESS, ribThickness, withoutRibs } from "./w26vykres/ribs";
 import { pmiMarksOf } from "./pmi-marks";
+import { techPmi, techRowsOf } from "./w26vyroba/tech-table";
 import { springDrawTables } from "./drawing-springtable";
 import { isSpringExt } from "./springs/registry";
 import { drawingGearTables } from "./gears/data";
@@ -50,6 +51,7 @@ import { isFatalKernelError } from "./kernel-errors";
 import { memoryFailure } from "./w25step19/kernel-memory";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
+import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
 
@@ -503,6 +505,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // vlna 26 N20-08: průběh po plochách (n z N) – dřív minuty beze změny
         reply(post, m, await withExactProgress((done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }), () => validityOfDoc(m.doc, m.maxFaces !== undefined ? { maxFaces: m.maxFaces } : {})));
         break;
+      case "dfm":
+        reply(post, m, await dfmOfDoc(m.doc, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
+        break;
       case "drawing": {
         // těleso se přestaví jen při změně geometrie (razítko, název, materiál, poznámky těleso nemění – ty jsou rychlé)
         // závity se kreslí zjednodušeně (kružnice + označení) – modelované šroubovice se pro výkres potlačí (jejich přesná projekce trvá minuty);
@@ -524,6 +529,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         if (!meta.welds && m.doc.kind === "assembly" && m.doc.asmWelds?.length) meta = { ...meta, welds: asmWeldMarks(m.doc) };
         // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – výkres je bere z modelu, ne z poznámek listu
         if (!meta.pmi && m.doc.functional?.some((x) => x.kind === "note" || x.kind === "treatment")) meta = { ...meta, pmi: pmiMarksOf(m.doc) };
+        // technické podmínky (vlna 26, N19-19a): tabulka na 1. listu výkresu (nebo podle volby), k plochám odkazy „TP n“
+        if (!meta.tech && m.opts?.techTable !== false && (m.opts?.techTable || m.opts?.techOnly || m.opts?.techPlace || (meta.sheetIndex ?? 1) <= 1)) {
+          const rows = techRowsOf(m.doc);
+          if (rows.length) meta = { ...meta, tech: rows, ...(m.opts?.techOnly ? {} : { pmi: [...(meta.pmi ?? []), ...techPmi(m.doc)] }) };
+        }
         // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres
         // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
         if (m.opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(m.doc) };
@@ -649,5 +659,6 @@ function copyMesh(m: MeshData): MeshData {
     faceGroups: m.faceGroups.slice(),
     lines: m.lines.slice(),
     edgeGroups: m.edgeGroups.slice(),
+    ...(m.open ? { open: true } : {}),
   };
 }

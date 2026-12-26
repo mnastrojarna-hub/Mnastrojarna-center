@@ -96,6 +96,20 @@ export default {
   },
 
   // ── Tools › Parametrisation, Moulds ──
+  techCond: {
+    what: "Numbers the requirements of a part or assembly: face finish, balancing, testing, measurement, reports, assembly drawing.",
+    when: "When the requirements do not fit the notes above the title block or apply to one face or operation only.",
+    steps: ["Select a face and click Technical conditions.", "Write the condition, optionally the operation and how it is checked.", "The drawing puts them in a table and marks the face TP 1."],
+    cmd: "condition F3 \"No scratches\" check \"visual\"",
+    note: "Inspection table on its own sheet: button On its own sheet in the drawing.",
+  },
+  dfm: {
+    what: "Finds places on the part that will be hard to make: deep holes, sharp inside corners, thin walls, holes near bends, tight tolerances.",
+    when: "Before quoting or releasing to production – machining, wire EDM, laser, bent sheet and 3D printing.",
+    steps: ["Click Manufacturability and choose the Technology.", "Click a finding – the model shows the face; each finding says why and how to fix it.", "Adjust the Limits to your machines."],
+    cmd: "manufacturability machining",
+    note: "Part only. Findings never block anything; whatever cannot be decided is listed as undetermined.",
+  },
   vars: {
     what: "Switches the left panel to the Variables tab – named dimensions that form fields can refer to.",
     when: "Parametric part: changing one dimension (d, t, L) recomputes the whole model.",

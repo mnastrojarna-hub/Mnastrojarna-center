@@ -1518,6 +1518,7 @@ function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: numb
 
 /** popisek značky: „F7“, „Díra 1“, „základna A (F3)“ */
 export function markLabel(doc: Pick<CadDoc, "features">, m: FunctionalMark): string {
+  if (m.kind === "condition") return tr("podmínka „{0}“", m.text ?? "");
   if (m.profile) return tr("profil {0}", doc.features.find((f) => f.id === m.profile)?.name ?? m.profile);
   const what = m.feature ? (doc.features.find((f) => f.id === m.feature)?.name ?? m.feature) : m.face ? `F${m.face.index + 1}` : "?";
   return m.kind === "datum" ? tr("základna {0} ({1})", m.label ?? "?", what) : what;

@@ -127,7 +127,7 @@ const linkValue = async (dlg, page, notEqual) => {
   const field = s1.getByLabel('Kód sdíleného dokumentu');
   const codeDlg = s1.locator('div.fixed.z-\\[70\\]:not([role=status])');
   ok(await field.waitFor({ timeout: 120000 }).then(() => true, () => false) && /Otevřít sdílený dokument/.test(await codeDlg.innerText()) && !(await s1.getByText('Pokračovat v práci').isVisible().catch(() => false)), '/s bez kódu: dialog „Otevřít sdílený dokument“ s polem pro kód (bez úvodní obrazovky)');
-  ok(s1.url() === CAD, `/s bez kódu přesměruje na /cad (parametr kod aplikace z adresy odstraní: ${s1.url()})`);
+  ok(s1.url().replace(/\/$/, '') === CAD, `/s bez kódu přesměruje na /cad (parametr kod aplikace z adresy odstraní: ${s1.url()})`);
   await field.fill('Ab3kZ9xQ2'); await field.press('Enter');
   ok(await s1.getByText(/Kód má 10 znaků, zadáno je 9/).isVisible({ timeout: 5000 }).catch(() => false) && await field.isVisible(), 'kód o 9 znacích: hláška říká, co je špatně, dialog zůstává');
   await field.fill('Ab3kZ9xQ0m'); await field.press('Enter');
@@ -159,7 +159,7 @@ const linkValue = async (dlg, page, notEqual) => {
   await s3.goto(CAD.replace(/\/cad$/, '/s') + '#Zz99999999', { waitUntil: 'networkidle', timeout: 180000 });
   const f3 = s3.getByLabel('Kód sdíleného dokumentu');
   await f3.waitFor({ timeout: 60000 }).catch(() => {});
-  ok(s3.url() === CAD && (await f3.inputValue().catch(() => '')) === 'Zz99999999' && /Dokument s tímto kódem v úložišti není\. Zkontrolujte kód/.test(await s3.locator('body').innerText()), 'kód bez úložiště / neznámý kód (/s#Zz99999999): pole s kódem k opravě a radou zkontrolovat kód; část za # z adresy odstraněna');
+  ok(s3.url().replace(/\/$/, '') === CAD && (await f3.inputValue().catch(() => '')) === 'Zz99999999' && /Dokument s tímto kódem v úložišti není\. Zkontrolujte kód/.test(await s3.locator('body').innerText()), 'kód bez úložiště / neznámý kód (/s#Zz99999999): pole s kódem k opravě a radou zkontrolovat kód; část za # z adresy odstraněna');
   ok((await s3.evaluate(() => sessionStorage.getItem('mn-cad-share'))) === null, 'neznámý kód se na kartu nepřilepí');
   await ctx3.close();
 

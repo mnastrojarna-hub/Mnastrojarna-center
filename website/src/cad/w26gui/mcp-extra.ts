@@ -11,8 +11,10 @@ import type { McpEngine, ToolResult } from "../cli/mcp";
 import type { RunReport } from "../engine/protocol-types";
 import type { LiveOut } from "./live-cmd";
 
+import { DFM_TECHS } from "../w26vyroba/dfm-types";
+
 type Json = Record<string, unknown>;
-export const MCP_EXTRA = ["vykres", "kontrola", "predat", "sdilet", "odpoved", "live"] as const;
+export const MCP_EXTRA = ["vykres", "kontrola", "vyrobitelnost", "predat", "sdilet", "odpoved", "live"] as const;
 export type McpExtraName = (typeof MCP_EXTRA)[number];
 export type McpLiveArgs = { action: "start" | "join" | "status" | "link" | "get" | "end"; link?: string; name?: string; edit?: boolean };
 
@@ -27,6 +29,12 @@ export function mcpExtraDefs(): Json[] {
       inputSchema: { type: "object", properties: { options: str("volby příkazu, např. `měřítko 1:2 list A3` (nepovinné)") }, additionalProperties: false },
     },
     { name: "kontrola", title: "kontrola přesně / exact check", description: "Přesná kontrola tělesa a dokumentu (`kontrola přesně`) – před předáním.", inputSchema: empty },
+    {
+      name: "vyrobitelnost",
+      title: "kontrola vyrobitelnosti / manufacturability check",
+      description: "Najde na aktivním dílu místa, která půjdou těžko vyrobit (hluboké a malé díry, ostré vnitřní rohy, tenké stěny, výběh závitů, díry u ohybu, tolerance). Každý nález říká kde, proč a návrh opravy. Nálezy nic neblokují; bez nálezu netvrď, že je díl vyrobitelný – řekni, co se kontrolovalo a co zůstalo neurčené.",
+      inputSchema: { type: "object", properties: { technology: { type: "string", enum: [...DFM_TECHS, "auto"], description: "výchozí auto = podle dílu" }, limits: str("vlastní meze, např. `holeDepth=8 wallMin=1.5` (nepovinné)") }, additionalProperties: false },
+    },
     {
       name: "predat",
       title: "předat / deliver",
@@ -79,6 +87,13 @@ export async function callExtra(engine: McpEngine, name: string, args: Json): Pr
     }
     case "kontrola":
       return engine.exec("kontrola přesně", { strict: false, formats: "none", share: false });
+    case "vyrobitelnost": {
+      const t = opt("technology");
+      const l = opt("limits");
+      if (t === null || (t && ![...DFM_TECHS, "auto"].includes(t))) return bad("technology", [...DFM_TECHS, "auto"].join(" | "));
+      if (l === null || (l && !/^[A-Za-z]+=[\d.,]+(\s+[A-Za-z]+=[\d.,]+)*$/.test(l))) return bad("limits", "mez=číslo …");
+      return engine.exec(`vyrobitelnost ${t || "auto"}${l ? ` ${l}` : ""}`, { strict: false, formats: "none", share: false });
+    }
     case "predat": {
       const s = view("share");
       if (!s.ok) return bad("share", "model | drawing");

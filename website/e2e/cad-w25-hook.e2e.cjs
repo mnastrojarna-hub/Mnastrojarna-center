@@ -9,7 +9,8 @@ fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:3922').replace(/\/$/, '');
 const SECRET = ['Tajny', 'Zakaznik', 'Omega', '.step', '.stl', '://', '/home/', '/tmp/'];
-const clean = (body) => !SECRET.some((s) => body.includes(s));
+// název souboru je v hlášení nahrazený „<name>“; samotná přípona za ním nic neprozrazuje
+const clean = (body) => !SECRET.some((s) => body.replace(/<name>\.(step|stl)/g, '<name>').includes(s));
 const rep = (x) => { try { return JSON.parse(x.body).p_report || {}; } catch { return {}; } };
 const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 200)); return pred(); };
 
@@ -65,7 +66,7 @@ const waitFor = async (pred, ms) => { const t0 = Date.now(); while (!pred() && D
   ok(!!r3 && /^import stl /.test(rep(r3).operation || '') && clean(r3.body), `import STL: nové hlášení „${r3 ? rep(r3).operation : '-'}“`);
   await closeNotice();
 
-  ok(greqs.every((x) => clean(x.body)), `všechna hlášení (${greqs.length}) bez názvů a cest`);
+  ok(greqs.every((x) => clean(x.body)), `všechna hlášení (${greqs.length}) bez názvů a cest${greqs.filter((x) => !clean(x.body)).map((x) => `\n   ${SECRET.filter((s) => x.body.includes(s)).join(' ')}: ${x.body.slice(0, 1500)}`).join('')}`);
   ok(real.length === 0, `žádný požadavek na skutečný příjem (${real.length})`);
   ok(errs.length === 0, `bez chyb stránky (${errs.slice(0, 2).join(' | ')})`);
   fs.writeFileSync(S + 'hook-reports.json', JSON.stringify(greqs.map((x) => { let id = null; try { id = JSON.parse(x.body).p_request_id; } catch {} return { at: x.at, id, ...rep(x) }; }), null, 1));

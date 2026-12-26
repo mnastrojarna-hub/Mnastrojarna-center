@@ -3383,7 +3383,7 @@ i v běhu, který skončil ✗), zůstane agentův: `uložit` + `otevřít` ani 
    **kusovník sestavy** (`sestava komponenta … název / materiál / katalog / výrobce / rozměr / třída / přezdívka`): pokyn
    nebo věta = ✗, v materiálu jen označení (tepelné zpracování a tvrdost do razítka výkresu dílu); název, přezdívka
    a skupina jsou jmenná fráze, ne poznámka – až 100 znaků / 14 slov (kolo 19: „Rám s kladkami a dvěma válci posuvu“
-   projde, nezkracujte). **Zákaz vad** („Bez rysek a vrubů“) je technická podmínka plochy, ne povrchová úprava:
+   projde, nezkracujte). **Zákaz vad** („Bez rysek a vrubů“) je technická podmínka plochy (`podmínka F3 "…"`), ne povrchová úprava:
    `poznámka F3 "Bez rysek a vrubů"` (buňka povrch i `úprava F… povrchová` ji odmítnou). **Lokální tolerance**
    označených rozměrů („d a t ±0,1“) zůstane poznámkou a nepřepíše nepředepsané tolerance razítka. **Popisek pohledu**
    (detail, pomocný pohled, řez) je jen písmeno („B“, „A-A“, „Detail C“), název pohledu jiného modelu jmenná fráze.
@@ -4622,6 +4622,80 @@ F pdf "Deska_vykresy.pdf" 79021B sheets=1
 O https://www.mnastrojarna.cz/cad#q=Ab3kZ9xQ2m.0f8KxZ1v3QpL7cR2mT9wYA exp=2026-11-24 mode=self
 … 1 entries 27355B in protocol-full.txt
 ```
+
+## Technické podmínky dílu a sestavy (`podmínka …`)
+
+Požadavky, které se nevejdou do pěti řádků nad razítkem nebo platí jen pro jednu plochu či operaci, se zapisují jako
+očíslované položky modelu: povrch jednotlivých ploch, vyvážení, NDT, měření na CMM, předání protokolu, odkaz na výkres sestavy.
+Výkres z nich sám kreslí tabulku (číslo, podmínka, místo nebo operace, kontrola) a k plochám dává odkaz TP 1.
+
+| Příkaz | Význam |
+| --- | --- |
+| `podmínka F3 "Povrch bez rysek a otlaků, Ra 0,4" operace "broušení" kontrola "vizuálně"` | podmínka plochy; výkres k ní nakreslí odkaz se šipkou TP 1 |
+| `podmínka "Díra 1" "Změřit na souřadnicovém stroji" kontrola "CMM, protokol"` | podmínka prvku (v sestavě komponenty) podle názvu |
+| `podmínka "Vyvážit G2,5 dle ISO 21940-11 při 12 345 ot/min" kontrola "protokol o vyvážení"` | podmínka celého dílu nebo sestavy |
+| `podmínka "Montáž dle výkresu sestavy V-100" místo "dosedací plochy"` | místo popsané slovy |
+| `podmínka 2 "Bez otlaků"` · `podmínka smazat 2` · `podmínka smazat vše` · `podmínky` | nahradit celou podmínku č. 2, smazat (ostatní se přečíslují), vypsat |
+| `výkres podmínky ano` · `výkres podmínky ne` · `výkres podmínky list` | tabulka na listu; `list` = kontrolní tabulka na samostatném listu se sloupci Výsledek a Podpis |
+
+- Do limitu pěti řádků ani místních popisů se podmínky nepočítají. Nejvýš 30 podmínek, text do 200 znaků; dlouhý se v tabulce zalomí.
+- Tabulka je na prvním listu výkresu. Když se na list nevejde, výkres to nahlásí a poradí samostatný list.
+- Údaj celého dílu, který má pole v razítku (materiál, tvrdost, všeobecné tolerance, obecná drsnost), příkaz odmítne a poradí
+  `výkres razítko …`. U jedné plochy nebo operace je dovolený.
+- Po změně modelu se plocha podmínky hledá stejně jako u popisů; nenajde-li se, výkres to nahlásí a odkaz nekreslí.
+- Čistě 2D výkres (`2d nový`) model nemá, podmínky se tam píší textem: `2d text 20,40 3.5 0 "1. Bez rysek a otlaků"`.
+- V okně: **Nástroje › Analýza › Technické podmínky**, pravým tlačítkem na plochu **Technická podmínka plochy**, ve výkresu oddíl
+  Technické podmínky.
+
+## Kontrola vyrobitelnosti dílu (`vyrobitelnost …`)
+
+**`vyrobitelnost [díl "A"] [obrábění | drát | laser | plech | tisk | auto] [mez=hodnota …]`** (EN `manufacturability`, DE
+`fertigbarkeit`; v aplikaci Nástroje › Analýza › Vyrobitelnost, v MCP nástroj `vyrobitelnost`, bez skriptu
+`mncad vyrobitelnost díl.mncad drát`) najde na dílu místa, která půjdou těžko vyrobit. Bez technologie se zvolí podle dílu:
+díl s prvkem plechu = ohýbaný plech, jinak obrábění. V sestavě se kontroluje díl názvem.
+
+- Každý nález říká **co**, **kde** (čísla ploch a souřadnice; v panelu klik plochu vybere a přiblíží), **proč** a **návrh** opravy.
+- Nález je upozornění: nic neblokuje, nemění model, stav předání ani kód ukončení.
+- Bez nálezu výpis říká „Kontrola nic nenašla“ a vyjmenuje, co se kontrolovalo. **Neříkejte z toho „díl je vyrobitelný“** –
+  upnutí, tuhost, materiál a cenu kontrola neposuzuje.
+- Co kontrola určit neumí (volná plocha, závit bez zadané hloubky, vymodelovaný závit, svařenec, tolerance bez rozměru), vypíše
+  jako **neurčeno** s důvodem.
+- Strojová část: `tech= checks= findings= clean= none= undetermined=`, řádek `N1 <kontrola> faces= at= …` na nález a
+  `? <kontrola> <důvod>` na neurčené.
+
+```
+nový díl "Blok"
+kvádr 60 40 15
+díra 10 skrz v 5,8 20
+vyrobitelnost obrábění
+vyrobitelnost holeDepth=8 wallMin=1,5
+vyrobitelnost meze
+```
+
+Mez zadaná v příkazu platí jen pro tento řádek; trvale se mění v panelu (Meze). Výchozí hodnoty jsou mírné – mají najít zjevné
+potíže, ne kárat běžný díl. Upravte je podle svých strojů:
+
+| mez | výchozí | proč právě tolik |
+|---|---|---|
+| `holeDepth` | 10× průměr | běžný šroubovitý vrták s vyplachováním jde do 8–10× D, dál je to hluboké vrtání |
+| `holeMin` | Ø1 mm | menší vrtáky se bez rychloběžného vřetena lámou; střižné dírky se jiskří |
+| `holeEdge`, `wallMin` | 0,25× průměr, nejméně 1 mm, nejvýš 3 mm | tenčí stěna se při vrtání vyboulí nebo protrhne; nad 3 mm drží i u velkých děr |
+| `cornerDepth` | 6× průměr frézy | dlouhé stopkové frézy se vyrábějí běžně do 5–6× D; rádius rohu = poloměr frézy |
+| `threadRunout` | 2,5× stoupání | krátký výběh podle DIN 76 (závitník má náběh 2–3 závity); u čepu výběh nebo zápich k osazení |
+| `threadDepth` | 4× průměr | nosnost závitu v oceli dál než 1–1,5× D neroste; 4× D je rezerva i pro hliník |
+| `wireRadius` | R0,16 mm | drát Ø0,25 a jiskrová mezera nechají asi R0,15; Ø0,1 zvládne méně – mez snižte |
+| `wireStart` | Ø1 mm | do menší dírky se drát těžko navléká |
+| `laserThick` | 25 mm | běžný vláknový laser v konstrukční oceli |
+| `laserHole`, `laserEdge` | 1× tloušťka | menší díra se propálí nepřesně, užší můstek se přehřeje; díry se závitem se nehlásí (vrtají se) |
+| `bendRadius` | 1× tloušťka | menší vnitřní poloměr může u pevnějších plechů praskat (DIN 6935); měkký plech snese méně |
+| `bendHole` | 2× tloušťka od ohybu | bližší díra se při ohýbání protáhne |
+| `bendFlange` | 4× tloušťka + poloměr | lem musí ležet na obou hranách matrice s otvorem asi 8× t |
+| `printWall`, `printHole`, `printAngle` | 1 mm, Ø2 mm, 45° | obvyklé meze tisku z drátu i prášku bez podpor; díl se posuzuje tak, jak stojí, směr +Z |
+| `itMachining`, `itWire` | IT6 | přesné soustružení, vystružení a dokončovací řez drátem; IT5 a méně = broušení, lapování |
+| `itLaser`, `itSheet`, `itPrint` | IT13 | řez ± 0,1–0,2 mm, ohyb ± 0,2–0,5 mm, tisk ± 0,2 mm; přesnější rozměr se dokončuje |
+
+Tolerance se berou z funkčních prvků (`funkční … H7`) a z kót výkresů dílu; stupeň IT se počítá z velikosti rozměru. Nad 3000 ploch
+se zkontrolují jen díry a tolerance, zbytek je neurčený.
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (`kontrola`, `porovnat`, `kolize`)
 

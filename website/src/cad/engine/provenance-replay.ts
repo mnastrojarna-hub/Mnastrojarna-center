@@ -11,9 +11,10 @@
  *
  * Výsledek přehrání drží jen tato relace (`rememberProof`); štítek výstupu se z něj počítá v `originFor`.
  */
+import { draftOutputDiff } from "../w26vyroba/draft-origin";
 import { tr } from "../i18n";
 import { jobOf, type CadJob } from "../job";
-import { verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
+import { verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, pdfOriginOf, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
 import type { JobLogEntry } from "../job";
 import type { CadDoc } from "../types";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
@@ -111,7 +112,7 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
   if (job.dropped) reasons.push(tr("deník je neúplný – {0} nejstarších řádků vypuštěno nad limit", job.dropped));
   if (s.imports.length || docImports(doc).length) reasons.push(tr("model obsahuje import: {0}", [...new Set([...s.imports, ...docImports(doc)])].join(", ")));
   const geo = await geoOf(host.kernel, doc);
-  const dims = await dimsOf(host, ws, doc).catch(() => null);
+  const dims = doc.kind === "draft" ? null : await dimsOf(host, ws, doc).catch(() => null);
   let replayGeo: GeoPrint | null = null;
   let replayDims: { fp: string } | null = null;
   const rp = await replayRuns(host, s.runs, doc.name, doc.kind, doc);
@@ -128,7 +129,10 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
         if (d.length) reasons.push(tr("geometrie přehrání se liší: {0}", d.join(", ")));
       }
     }
-    if (hasSheets(doc) || hasSheets(rp.doc)) {
+    // samostatný 2D výkres (vlna 26, N19-20) nemá listy modelu – porovná se celý obsah výkresu, ne kóty listů
+    if (doc.kind === "draft") {
+      if (modelRev(doc) !== modelRev(rp.doc)) reasons.push(tr("přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky"));
+    } else if (hasSheets(doc) || hasSheets(rp.doc)) {
       replayDims = await dimsOf({ ...host, kernel: alignedKernel(host.kernel, doc) }, rp.ws, rp.doc).catch(() => null);
       if ((dims?.fp ?? "-") !== (replayDims?.fp ?? "-")) reasons.push(tr("kóty výkresu přehrání se liší ({0} × {1} kót)", dims?.n ?? 0, (replayDims as { n?: number } | null)?.n ?? 0));
     }
@@ -266,6 +270,10 @@ async function stampOf(format: string, data: Uint8Array): Promise<StampInfo | nu
     const c = dxfOriginOf(new TextDecoder().decode(data.subarray(0, 4096)));
     if (c) return c;
   }
+  if (format === "pdf") {
+    const c = pdfOriginOf(data); // tisk 2D výkresu
+    if (c) return c;
+  }
   if (format === "pdf" || format === "dxf") {
     const { readDrawingFile } = await import("../drawing-readback");
     try {
@@ -339,6 +347,12 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
     if (!doc || !hasSheets(doc)) {
       mismatch = true;
       reasons.push(tr("přehraný model nemá list výkresu – výstup {0} z tohoto deníku nevznikl", format.toUpperCase()));
+    } else if (doc.kind === "draft") {
+      const e = await draftOutputDiff(doc, out.name, format, out.data);
+      if (e) {
+        mismatch = true;
+        reasons.push(tr("výstup neodpovídá přehranému 2D výkresu: {0}", e));
+      }
     } else {
       const { drawingGateSheets } = await import("./files");
       const { verifyFile } = await import("../drawing-outgate");
@@ -349,6 +363,11 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
         mismatch = true;
         reasons.push(tr("list výstupu neodpovídá přehranému modelu: {0}", v.check.errors.slice(0, 3).join("; ")));
       } else if (v.check.state === "unverified") reasons.push(v.check.line);
+    }
+  } else if (outDoc?.kind === "draft" || doc?.kind === "draft") {
+    if (!outDoc || !doc || outDoc.kind !== doc.kind || modelRev(outDoc) !== modelRev(doc)) {
+      mismatch = true;
+      reasons.push(tr("přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky"));
     }
   } else if (outGeo || replayGeo) {
     if (!outGeo || !replayGeo) {

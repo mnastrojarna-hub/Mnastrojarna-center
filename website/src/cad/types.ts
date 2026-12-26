@@ -463,6 +463,11 @@ export type MeshData = {
   lines: Float32Array;
   /** [start, count, edgeIndex] po trojicích (start/count v bodech) */
   edgeGroups: Int32Array;
+  /**
+   * vlna 26 (AU26-13): těleso má volné plochy (jen plášť, nebo plocha vedle tělesa) – kreslí a vybírají se z obou stran.
+   * Uzavřené těleso rub nemá vidět, proto se u něj odvrácené stěny dál vynechávají (rychlost, řez).
+   */
+  open?: boolean;
   /** vlna 26 (A4): hrubší síť jen pro kreslení malého / vzdáleného dílu velké sestavy (w26vykon/mesh-lod.ts) */
   lod?: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array };
 };
@@ -581,7 +586,7 @@ export type FunctionalMark = {
    * `note` = popis plochy v modelu (PMI, vlna 23 R2) – výkres ho kreslí odkazovou čarou se šipkou / tečkou na ploše;
    * `treatment` = oblastní tepelná / povrchová úprava plochy (R3) – výkres ji kreslí tlustou čerchovanou čarou 04.2
    */
-  kind: "functional" | "datum" | "note" | "treatment";
+  kind: "functional" | "datum" | "note" | "treatment" | "condition";
   label?: string;
   feature?: string;
   /** profil jako celek (vlna 22, bod 18 – kolo 7b): id skici – všechny rozměry a polohy jejích obrysů jsou funkční */
@@ -596,6 +601,10 @@ export type FunctionalMark = {
   rev?: string;
   /** text popisu (`note`) nebo předpis úpravy (`treatment`, např. „58+2 HRC“, „Eht 0,8“, „černit“) – krátký, jeden řádek */
   text?: string;
+  /** technická podmínka (`condition`, vlna 26 N19-19a – w26vyroba/tech-table.ts): operace, místo slovy a způsob kontroly */
+  operation?: string;
+  place?: string;
+  check?: string;
   /** druh oblastní úpravy (`treatment`): tepelná / povrchová */
   what?: "heat" | "surface";
   /** rozsah oblasti podél plochy v pohledu [mm modelu od začátku plochy] – chybí = celá plocha */

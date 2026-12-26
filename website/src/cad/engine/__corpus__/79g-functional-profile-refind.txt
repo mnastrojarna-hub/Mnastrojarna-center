@@ -2,7 +2,7 @@
 # poloha šikmé díry v bodě vstupu a skica na ploše rovnoběžné se základní rovinou
 nový díl "Deska P"
 kvádr 100 60 20
-skica XY 20
+skica XY
 obdélník 30 20 v 50 30
 vysunout 5 odebrat
 funkční profil "Vysunutí 1" ±0,02
