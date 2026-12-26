@@ -171,7 +171,7 @@ const num = (s) => Number(String(s).replace(',', '.'));
   ok(/font-semibold/.test(await panel.locator('[data-motion-mode-btn="dyn"]').getAttribute('class')), 'panel: přepínač na Dynamika');
   ok(await panel.locator('[data-motion-dyn]').isVisible(), 'panel: nastavení dynamiky (krok, gravitace, tlumení, hmotnosti, síly)');
   const massIn = panel.locator('[data-motion-mass="Stírací deska"]');
-  ok((await massIn.inputValue()) === '2.4', 'panel: ruční hmotnost stírací desky 2,4 kg');
+  ok((await massIn.inputValue()).replace(',', '.') === '2.4', 'panel: ruční hmotnost stírací desky 2,4 kg');
   if (!(await panel.locator('[data-motion-chart]').isVisible().catch(() => false))) await panel.locator('[data-motion-run]').click();
   await panel.locator('[data-motion-chart]').waitFor({ timeout: 180000 });
   const series = await panel.locator('[data-motion-chart] polyline[data-series]').count();

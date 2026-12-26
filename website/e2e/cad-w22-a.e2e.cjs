@@ -289,11 +289,8 @@ const browsers = [];
   log = await run('sestava upravit "Deska K"\nkonfigurace aktivní žádná\nsestava hotovo');
   ok(/vrácen do sestavy/.test(log), 'K: konfigurace dílu přepnuta v kontextu sestavy (výstupek zasahuje do přidržovače)');
   await idle();
-  ok(await waitState('stale'), 'K po změně konfigurace dílu (bez posunu komponent): panel Kolize „neplatí“');
-  const k1 = await panel();
-  ok(k1 && !/Bez kolizí|Bez průniku|✓/.test(k1.text) && /Zkontrolovat znovu/.test(k1.text), 'K: žádná zelená z dřívější konfigurace, nabídnuto „Zkontrolovat znovu“');
-  await p.locator('[data-clash-recheck]').click();
-  ok(await waitState('clash'), 'K: nová kontrola → kolize výstupku s přidržovačem');
+  // kontrola se po změně dílu přepočítá sama (dřív se čekalo na „neplatí“ a klik na Zkontrolovat znovu)
+  ok(await waitState('clash'), 'K po změně konfigurace dílu (bez posunu komponent): panel se sám přepočítal → kolize výstupku s přidržovačem');
   const k2 = await panel();
   ok(k2 && /Kolize \(1\)/.test(k2.text) && k2.rev !== k0.rev, `K: Kolize (1) s jinou revizí modelu (${k0 && k0.rev} → ${k2 && k2.rev})`);
   await p.screenshot({ path: `${S}w22a-8-config.png` });

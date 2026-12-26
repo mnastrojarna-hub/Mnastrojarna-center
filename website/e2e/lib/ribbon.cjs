@@ -85,6 +85,12 @@ function patch(loc) {
   for (const m of ['click', 'tap', 'hover', 'isVisible', 'isDisabled', 'isEnabled', 'textContent', 'innerText', 'getAttribute', 'boundingBox', 'waitFor']) {
     const orig = proto[m];
     proto[m] = async function (...a) {
+      // úvodní stránka (vlna 26) kryje lištu: starší scénář klikal hned na lištu – zavře se klávesou Esc, jako to udělá člověk
+      if ((m === 'click' || m === 'tap') && (await this.page().locator('[data-start-screen]').count()) && (await this.count()) && !(await this.first().evaluate((el) => !!el.closest('[data-start-screen], [data-modal-backdrop], [role="dialog"]')).catch(() => true))) {
+        await this.page().evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+        await this.page().keyboard.press('Escape');
+        await this.page().locator('[data-start-screen]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+      }
       const id = ID.exec(this._selector ?? '')?.[1];
       if (id && (await openVariants(this.page(), id).catch(() => false))) {
         const menu = this.page().locator(`[data-cad-menu] [data-tip-id="${id}"] button`).first();
@@ -94,8 +100,19 @@ function patch(loc) {
         if (!['click', 'tap', 'hover', 'boundingBox'].includes(m)) await this.page().keyboard.press('Escape');
         return r;
       }
-      if (id && m === 'boundingBox') await this.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); // pás je od vlny 26 posuvný
-      if (!id && ['click', 'tap', 'hover', 'isDisabled'].includes(m) && /^((?:\[data-draft-workspace\] >> )internal:role=button|(?:\[data-draft-workspace\] )?\[data-ribbon\] ?(?! *\[data-variants-open)\S|\[data-cad-menu\]|internal:role=button)/.test(this._selector ?? '')) {
+      if (id && m === 'boundingBox') {
+        // pás je od vlny 26 posuvný a dojíždí plynule: poloha platí, až když se tlačítko přestane hýbat
+        await this.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'center' }), undefined, { timeout: 3000 }).catch(() => {}); // na střed: kraj pásu kryje šipka
+        let r = await orig.apply(this, a);
+        for (let i = 0; i < 20; i++) {
+          await this.page().waitForTimeout(80);
+          const n = await orig.apply(this, a);
+          if (r && n && Math.abs(r.x - n.x) < 0.5 && Math.abs(r.y - n.y) < 0.5) return n;
+          r = n;
+        }
+        return r;
+      }
+      if (!id && ['click', 'tap', 'hover', 'isDisabled', ...(/^button >>/.test(this._selector ?? '') ? ['waitFor'] : [])].includes(m) && /^((?:\[data-draft-workspace\] >> )internal:role=button|(?:\[data-draft-workspace\] )?\[data-ribbon\] ?(?! *\[data-variants-open)\S|\[data-cad-menu\]|internal:role=button|button >> internal:has-text)/.test(this._selector ?? '')) {
         await this.waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
         const v = (await this.count()) ? null : await inVariants(this);
         if (v === 'heading') return m === 'isDisabled' ? false : undefined;
