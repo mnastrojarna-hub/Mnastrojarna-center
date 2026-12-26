@@ -109,7 +109,8 @@ function CardChip({ c, p }: { c: Card; p: CardsProps }) {
             onChange={(e) => p.onRename(e.target.value)}
             onBlur={p.onRenameDone}
             onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && (e.target as HTMLInputElement).blur()}
-            className="w-[min(32vw,150px)] min-w-0 bg-transparent font-semibold outline-none"
+            style={{ width: `${Math.min(22, Math.max(5, p.name.length + 1.5))}ch` }}
+            className="min-w-0 bg-transparent font-semibold outline-none"
             aria-label={tr("Název dokumentu")}
           />
         ) : (
@@ -152,7 +153,7 @@ export type StripProps = {
   onUpdate: () => void;
   busy: string | null;
   auto: boolean;
-  onAuto: () => void;
+  autoMenu: () => RMenuEntry[];
 };
 
 /** rozbalovací nabídka pod tlačítkem (na telefonu spodní list) */
@@ -170,9 +171,21 @@ function MenuButton({ entries, children, className, title, ...rest }: { entries:
 }
 
 function MemberFace({ m, on, phone }: { m: Member; on: boolean; phone?: boolean }) {
+  // telefon: ikona nad názvem a značka stavu – všech pět členů je vidět naráz, stav slovy je ve vysvětlivce a v nabídce
+  if (phone)
+    return (
+      <span className="flex flex-col items-center leading-none">
+        <CadIcon name={m.icon} className={cn("h-7 w-7 shrink-0", m.state === "none" && "opacity-40")} />
+        <span className={cn("whitespace-nowrap text-[11px] text-[#1f2933]", on ? "font-bold" : "font-medium")}>
+          {m.label}
+          {m.id !== "model" && <b aria-hidden className={cn("ml-0.5", TONE[m.state])}>{MARK[m.state]}</b>}
+          {m.id !== "model" && <span className="sr-only"> {m.note}</span>}
+        </span>
+      </span>
+    );
   return (
     <>
-      <CadIcon name={m.icon} className={cn("shrink-0", phone ? "h-7 w-7" : "h-[30px] w-[30px]", m.state === "none" && "opacity-40")} />
+      <CadIcon name={m.icon} className={cn("h-7 w-7 shrink-0", m.state === "none" && "opacity-40")} />
       <span className="flex min-w-0 flex-col items-start leading-[1.15]">
         <span className={cn("whitespace-nowrap text-[12.5px]", on ? "font-bold text-[#1f2933]" : "font-semibold text-[#26303b]")}>{m.label}</span>
         <span className={cn("whitespace-nowrap text-[11px]", m.id === "model" ? "text-[#5b6776]" : TONE[m.state])}>
@@ -191,14 +204,14 @@ function Members({ p, phone }: { p: StripProps; phone?: boolean }) {
         const on = m.id === p.view;
         const cls = cn(
           "relative flex h-full shrink-0 items-center gap-1.5 text-left",
-          phone ? "min-w-[44px] px-2" : "px-2.5",
+          phone ? "min-w-[44px] justify-center px-1.5" : "px-2.5",
           on ? "bg-white shadow-[inset_0_-3px_0_0_#E03930]" : "hover:bg-white/70",
         );
         const attrs = { "data-member": m.id, "data-state": m.state };
         const direct = m.id === "model" || m.id === "drawing" || (m.state === "none" && !m.rec);
         return (
           <span key={m.id} className="flex shrink-0 items-stretch">
-            {i > 0 && (
+            {i > 0 && !phone && (
               <span aria-hidden className="flex items-center text-[12px] text-[#8a95a3]">
                 →
               </span>
@@ -253,12 +266,12 @@ function Actions({ p, phone }: { p: StripProps; phone?: boolean }) {
           ↻ {tr("Aktualizovat vše ({0})", p.todo + p.blocked)}
         </button>
       ) : null}
-      <button type="button" role="switch" aria-checked={p.auto} data-family-auto={p.auto ? "on" : "off"} onClick={p.onAuto} title={p.auto ? tr("Soubory se po uložení nebo po chvíli klidu samy přepíšou, když to prohlížeč dovolí. Klepnutím vypnout.") : tr("Automatické přepisování souborů je vypnuté. Klepnutím zapnout.")} className={cn("flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11.5px] text-[#5b6776] hover:bg-white", h)}>
+      <MenuButton data-family-auto={p.auto ? "on" : "off"} entries={p.autoMenu} title={p.auto ? tr("Soubory se po uložení nebo po chvíli klidu samy přepíšou, když to prohlížeč dovolí. Klepnutím nastavit.") : tr("Automatické přepisování souborů je vypnuté. Klepnutím nastavit.")} className={cn("flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11.5px] text-[#5b6776] hover:bg-white", h)}>
         <span aria-hidden className={cn("flex h-3.5 w-6 items-center rounded-full p-0.5", p.auto ? "justify-end bg-[#15803d]" : "justify-start bg-[#8a95a3]")}>
           <span className="h-2.5 w-2.5 rounded-full bg-white" />
         </span>
         {tr("Automaticky")}
-      </button>
+      </MenuButton>
     </>
   );
 }
@@ -317,6 +330,7 @@ export function FamilyPhone({ c, p }: { c: CardsProps; p: StripProps }) {
       out.push({ id: x.id, label: `${"↳ ".repeat(x.depth)}${x.id === p.activeId ? p.name : x.title}`, icon: cardIcon(x.kind), active: x.id === p.activeId, hint: c.pending(x.id) ? tr("Soubory k aktualizaci: {0}", c.pending(x.id)) : undefined, onClick: () => c.onActivate(x.id) });
     }
     out.push({ divider: true });
+    if (p.todo + p.blocked) out.push({ id: "update", label: tr("Aktualizovat vše ({0})", p.todo + p.blocked), icon: "fileRefresh", onClick: p.onUpdate });
     if (p.context.length) out.push({ id: "leave", label: tr("← Zpět do sestavy {0}", p.context[p.context.length - 1]), icon: "asm", onClick: p.onLeave });
     out.push({ id: "new", label: tr("Nový díl v nové záložce"), icon: "new", tone: "create", onClick: c.onNew });
     out.push({ id: "close", label: tr("Zavřít: {0}", p.name), icon: "x", onClick: () => c.onClose(p.activeId) });
@@ -327,7 +341,7 @@ export function FamilyPhone({ c, p }: { c: CardsProps; p: StripProps }) {
     <div data-family-phone className="flex h-11 shrink-0 items-stretch border-b border-[#cfd6de] bg-[#eef2f6]">
       <div role="tablist" aria-label={tr("Otevřené dokumenty")} className="flex shrink-0 border-r border-[#8a95a3]/50 bg-white">
         <div role="tab" aria-selected className="flex">
-          <MenuButton data-family-picker={p.cards.length} entries={entries} title={tr("Seznam otevřených dokumentů")} className="flex h-full max-w-[42vw] items-center gap-1 px-1.5 text-left text-[#1f2933]">
+          <MenuButton data-family-picker={p.cards.length} entries={entries} title={tr("Seznam otevřených dokumentů")} className="flex h-full max-w-[34vw] items-center gap-1 px-1.5 text-left text-[#1f2933]">
             <CadIcon name={cardIcon(me?.kind ?? "part")} className="h-7 w-7 shrink-0" />
             <span className="flex min-w-0 flex-col leading-[1.15]">
               {parent && <span className="truncate text-[10.5px] text-[#5b6776]">{parent} ›</span>}

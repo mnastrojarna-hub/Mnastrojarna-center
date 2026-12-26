@@ -1388,7 +1388,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   ];
 
   return (
-    <div data-drawing-workspace className="fixed inset-x-0 bottom-0 top-[76px] z-30 flex flex-col bg-[#4b5058] text-[12.5px] text-ink-700 sm:top-10">
+    <div data-drawing-workspace className="fixed inset-x-0 bottom-0 top-[var(--cad-top,76px)] z-30 flex flex-col bg-[#4b5058] text-[12.5px] text-ink-700">
       {/* horní lišta */}
       <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x] max-sm:gap-1.5 max-sm:px-2">
         <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>

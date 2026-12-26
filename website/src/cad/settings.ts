@@ -63,6 +63,10 @@ export type Settings = {
   titleTemplateDefault?: string;
   /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
   autoRecompute?: boolean;
+  /** R26: zastaralé soubory (STEP, PDF, DXF) se po uložení nebo po chvíli klidu přepíšou samy (nezadáno = zapnuto) */
+  familyAuto?: boolean;
+  /** R26-05: změna dílu v jeho kartě se do sestavy převezme sama, jakmile se na ni přejde (nezadáno = vypnuto, jen nabídne) */
+  familyParts?: boolean;
   // zkratky (příkaz → klávesa)
   shortcuts: Record<string, string>;
 };

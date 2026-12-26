@@ -21,6 +21,7 @@ export const BSYS = {
   insertOpen: [F, "Vložit otevřený díl", mk((k) => { k.F("paper", "top", "M3 40V8H18L21 2H37L40 8H45V40Z"); mini(k, "ref", 24, 25, 6); k.arrow("add", [24, 27], [24, 47], 6, 16, 9); })],
   save: [F, "Uložit", mk((k) => { floppy(k); })],
   saveAs: [F, "Uložit jako", mk((k) => { floppy(k, 2, 5, 35); k.pen(27, 33, 1.050); })],
+  fileRefresh: [F, "Aktualizovat soubor podle modelu a výkresu", mk((k) => { k.sheet(3, 3, 26, 34, 8); k.disk("paper", "flat", 33, 32, 14); k.A("add", 4.5, 33, 32, 9.5, -60, 80); k.A("add", 4.5, 33, 32, 9.5, 120, 260); k.N("add", "flat", "M41 39.5L31 45.5L30.5 35.5Z"); k.N("add", "flat", "M25 24.500L35 18.500L35.500 28.500Z"); })],
   savePart: [F, "Uložit díl z komponenty", mk((k) => { floppy(k, 2, 2, 31); mini(k, "add", 36, 37, 6); })],
   rfq: [F, "Poptat výrobu", () => { const k = kit(); k.R("paper", "flat", 3, 14, 34, 26, 2); k.L("ink", 2, [[4, 15], [20, 29], [36, 15]]); k.poly("base", "right", [[22, 45], [22, 30], [29, 25], [29, 30], [36, 25], [36, 30], [43, 25], [45, 25], [45, 45]]); k.R("yel", "flat", 26, 35, 5, 5); k.R("yel", "flat", 35, 35, 5, 5); return k; }],
   export: [F, "Export", () => { const k = kit(29, 1.1, 17); k.box("base", -7.500, -7.500, -5, 7.500, 7.500, 9); k.arrow("add", [16, 27], [47, 27], 7.500, 20, 12.500); return k; }],

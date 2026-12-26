@@ -634,7 +634,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   void lang;
 
   return (
-    <div data-draft-workspace className="fixed inset-x-0 bottom-0 top-[76px] z-30 flex flex-col bg-[#e9edf1] text-[12.5px] text-[#1f2933] sm:top-10">
+    <div data-draft-workspace className="fixed inset-x-0 bottom-0 top-[var(--cad-top,76px)] z-30 flex flex-col bg-[#e9edf1] text-[12.5px] text-[#1f2933]">
       {/* karty pásu */}
       <div className="flex h-8 shrink-0 items-stretch gap-0.5 overflow-x-auto overflow-y-hidden bg-[#dfe5eb] px-1 [scrollbar-width:none]">
         <span className="mr-1 flex shrink-0 items-center gap-1 self-center rounded-sm bg-[#1f2933] px-2 py-1 text-[11px] font-semibold text-white">

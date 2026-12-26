@@ -74,6 +74,15 @@ export async function pickSaveTarget(suggested: string, mime: string): Promise<S
   return { name, handle: null };
 }
 
+/** soubor zapsaný přímo na disk (oprávnění prohlížeče k souboru) – R26: rodina souborů si ho pamatuje pro příští přepsání */
+export type WrittenFile = { name: string; handle: FileSystemFileHandle; mtime: number; size: number };
+const written: WrittenFile[] = [];
+/** naposledy zapsaný soubor toho názvu (vyzvednutím se zapomene) */
+export function takeWritten(name: string): WrittenFile | null {
+  const i = written.findIndex((x) => x.name === name);
+  return i < 0 ? null : written.splice(i, 1)[0];
+}
+
 /** Zapíše data do cíle z `pickSaveTarget` (handle) nebo spustí stažení. */
 export async function writeSaved(target: SavedFile, data: BlobPart, mime: string): Promise<void> {
   const blob = new Blob([data], { type: mime });
@@ -81,6 +90,13 @@ export async function writeSaved(target: SavedFile, data: BlobPart, mime: string
     const ws = await target.handle.createWritable();
     await ws.write(blob);
     await ws.close();
+    try {
+      const f = await target.handle.getFile();
+      written.unshift({ name: target.name, handle: target.handle, mtime: f.lastModified, size: f.size });
+      written.length = Math.min(written.length, 12);
+    } catch {
+      /* soubor je zapsaný; bez jeho času se příště nepřepíše sám */
+    }
     return;
   }
   const url = URL.createObjectURL(blob);
