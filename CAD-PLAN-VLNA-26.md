@@ -497,6 +497,22 @@ Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze 
 | VS27-04 | Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
 | VS27-05 | **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
 
+### 6.12i MG27 – nálezy z velké sestavy kreslené agentem (26. 12. 2026)
+
+Zdroj: zkouška agenta GPT ve verzi 0.1.0-6d361579 (sestava 19 podsestav, 48 vložení, 1 895 výskytů, 10 391 ploch, 20 listů). Data jsou jen lokálně, do repozitáře nesmí. Přehráno 26. 12. na živé 0.1.0-3df1ba95.
+
+| Č. | Nález | Stav na 0.1.0-3df1ba95 / úkol |
+|---|---|---|
+| MG27-01 | Propad výkonu v dlouhé relaci (146 dokumentů, 486 s) | Už neplatí: 1 700 řádků, 242 dokumentů za 13,4 s (bez exportu); rozvaděč sám 6,4 s místo 25 s. Zbývá: běh přes `--resume` s přibývajícími dokumenty (1/50/100/150) a hlídací test |
+| MG27-02 | Přísná kontrola STEP nad 5 000 ploch nic neověřila (`check=unchecked`, `verified=0`) | Už neplatí při `run --strict`: `check=ok`, `verified=1`. Zbývá ověřit `--resume` + `kontrola sestava přesně step` a rady, které posílají do přísného režimu, i když už běží |
+| MG27-03 | Sestava z vlastních `.mncad` má `origin=imported` | **Platí.** `otevřít "x.mncad"` se v deníku počítá jako import (`provenance.ts` replayLine/lineImports). Rozlišit: vlastní dokument s ověřeným deníkem = nativní řetězec; vlastní bez důkazu = neověřeno; cizí STEP/BREP = s importem. Nesmí jít podvrhnout |
+| MG27-04 | Sklo, OSB, smrk, překližka s hustotou oceli; vlastní hustotu nejde zadat | **Platí.** Doplnit materiály (dřevo, desky, sklo, beton, pryž, izolace…), vlastní hustotu a ruční hmotnost kusu (i nakupované díly) textem i v okně; neznámý materiál = hmotnost neznámá, ne tichá ocel; součet označit jako neúplný |
+| MG27-05 | Změna podsestavy se nepromítne do sestavy | Částečně: `sestava obnovit vše` a tlačítko Obnovit z dílů existují, agent je nenašel. Ověřit podsestavy ze souborů a vnořené, upozornit na novější verzi, volitelně obnovovat samo |
+| MG27-06 | Výkresy počítané mimo program, bez vazby na model | Souvisí s VM27: na sestavě vyzkoušet `výkres auto` a listy podsestav; rada agentovi při ručním 2D kreslení, že existuje model |
+| MG27-07 | Počty dílů (48 / 262 / 221 / 1 895) bez vysvětlení, co se počítá | U každého součtu uvést jednotku: vložení, různé díly, výskyty, tělesa |
+| MG27-08 | Agent nemá výsledek ve webovém MNCADu | Po dokončení nabídnout uložení k odkazu a QR; k ověření otevření výsledku na webu (PC i telefon) |
+| MG27-09 | Hlášení ze Supabase 26. 12.: `prvek box` z okna nezměnil těleso | Nový kvádr se nabídne ve stejné poloze jako první, takže se nic nestane. Předat k 3D tvarům: rozumná výchozí poloha nebo jasné vysvětlení před OK |
+
 ### 6.12f Verze do počítače bez internetu (požadavek majitele 26. 12. 2026, ODLOŽENO)
 
 Majitel: „Líbila by se mi desktopová verze pro Windows a Linux (Apple asi ne), stáhnout zdarma a pracovat bez internetu. Ale uděláme to, až bude odladěno: třeba až měsíc nebude žádná chyba, protože pak by se to těžko aktualizovalo.“
