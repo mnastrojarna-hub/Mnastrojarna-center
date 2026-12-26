@@ -52,6 +52,9 @@ export type ExtUi = {
   pick?: (f: Extract<Feature, { type: "ext" }>) => { kind: "faces" | "edges"; key: string } | undefined;
 };
 
+/** API akcí okna aplikace pro formuláře (export a výkres z formuláře tvaru jdou stejnou cestou jako konzole); plní cad-app */
+export const extApiRef: { current: (() => ExtActionApi) | null } = { current: null };
+
 const ui = new Map<string, ExtUi>();
 export function registerExtUi(ext: string, def: ExtUi) {
   ui.set(ext, { ...(ui.get(ext) ?? {}), ...def });

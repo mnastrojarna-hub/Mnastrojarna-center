@@ -367,6 +367,20 @@ export default {
     steps: ["Blechteil fertigstellen.", "Auf Abwicklung → SVG klicken – die Datei wird heruntergeladen."],
     cmd: "aktion sheet.svg",
   },
+  "sheet.shape": {
+    what: "Erzeugt eine aus Blech gerollte Form und zeigt sofort das flache Blech.",
+    when: "Kegel, Trichter, Übergang eckig auf rund, Segmentbogen, Abzweig, Kugel oder Vase nach Durchmessern.",
+    steps: ["Auf das Bild der Form klicken.", "Maße, Blechdicke und Naht eintragen.", "Große Abwicklung: Blech mit dem Schieber rollen, dann DXF, SVG oder PDF 1:1 speichern."],
+    cmd: "abwickeln kegel d1=400 d2=200 h=300 t=1",
+    note: "Bei Kugel und glatter Vase ist die Abwicklung immer genähert – die größte Abweichung in mm wird angezeigt.",
+  },
+  "sheet.unrollFace": {
+    what: "Wickelt die angeklickte Fläche des Modells samt Öffnungen ab.",
+    when: "Ein Teil aus einer fremden STEP-Datei, dessen flaches Blech Sie brauchen.",
+    steps: ["Auf Fläche abwickeln klicken.", "Fläche anklicken; für mehrere Flächen „weitere Flächen hinzufügen“ einschalten.", "DXF, SVG oder PDF 1:1 speichern."],
+    cmd: "abwickeln fläche F3 export dxf",
+    note: "Ebene, Zylinder und Kegel sind genau. Bei anderen Flächen zeigt die Farbe, wo das Blech gestreckt oder gestaucht wird.",
+  },
   "sheet.table": {
     what: "Gibt die Biegetabelle aus: Reihenfolge, Winkel, Radien und Biegezugaben BA.",
     when: "Daten für die Abkantpresse, Kontrolle der Abwicklung und der Zuschnittlänge.",

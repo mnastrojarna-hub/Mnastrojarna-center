@@ -3,6 +3,8 @@
 cad-w22-m
 cad-w25-a18 A18_DIL=1/2
 cad-w22-sheet
+cad-w27-rozvin ONLY=pc
+cad-w27-rozvin ONLY=telefon
 cad-w26-menu
 cad-w26-gui
 cad-w26-vykres
