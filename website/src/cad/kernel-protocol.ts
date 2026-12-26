@@ -25,6 +25,7 @@ import type { BodyInfo, BuildResult, CadDoc, ComponentSource, ExportFormat, Face
 import type { SplitPart, StepSplit } from "./formats/step-assembly";
 import type { KernelShapeStats } from "./export-verify";
 import type { ValidityResult } from "./validity";
+import type { FaceUnroll } from "./w27rozvin/face-flat";
 import type { DfmFacts } from "./w26vyroba/dfm-types";
 import type { PerfEntry } from "./perf-log";
 
@@ -43,6 +44,8 @@ export type KernelReq =
   | { id: number; op: "validity"; doc: CadDoc; maxFaces?: number }
   /** vlna 26 (AU26-11): fakta o tělese pro kontrolu vyrobitelnosti (w26vyroba/dfm-kernel.ts) – na mezích nezávisí */
   | { id: number; op: "dfm"; doc: CadDoc }
+  /** vlna 27 (RZ27-04): rozvin vybraných ploch modelu (w27rozvin/face-kernel.ts) */
+  | { id: number; op: "unroll"; doc: CadDoc; faces: number[]; opts?: { t?: number; k?: number; sheet?: [number, number] } }
   /** `offset`/`total` = pořadí dávky v celém načítání sestavy (průběh „díl k z n“) */
   | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number; /** přidat hrubší síť pro kreslení (A4) */ lod?: boolean; /** pomocné jádro (A8): těleso i data dílu hned po odeslání sítě zahodit */ drop?: boolean }
   | { id: number; op: "asmFace"; key: string; index: number }
@@ -110,6 +113,7 @@ export interface KernelResults {
   exportStats: { model: KernelShapeStats; file: KernelShapeStats };
   validity: ValidityResult;
   dfm: DfmFacts;
+  unroll: FaceUnroll;
   asmParts: { key: string; result: BuildResult }[];
   asmFace: FaceInfo | null;
   asmKnow: boolean;

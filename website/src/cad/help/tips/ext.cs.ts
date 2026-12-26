@@ -367,6 +367,20 @@ export default {
     steps: ["Dokončete plechový díl.", "Klikněte na Rozvin → SVG – soubor se stáhne."],
     cmd: "akce sheet.svg",
   },
+  "sheet.shape": {
+    what: "Vytvoří tvar stočený z plechu a hned ukáže, jak má vypadat rovný plech.",
+    when: "Kužel, trychtýř, přechod ze čtverce na kruh, koleno, odbočka, koule nebo váza podle průměrů.",
+    steps: ["Klikněte na obrázek tvaru.", "Vyplňte rozměry, tloušťku plechu a šev.", "Rozvin ve velkém: posuvníkem plech stočte a uložte DXF, SVG nebo PDF 1:1."],
+    cmd: "rozvin kužel d1=400 d2=200 h=300 t=1",
+    note: "U koule a hladké vázy je rozvin vždy přibližný – program vypíše největší odchylku v mm.",
+  },
+  "sheet.unrollFace": {
+    what: "Rozvine plochu, na kterou v modelu kliknete, i s otvory.",
+    when: "Díl z cizího souboru STEP, u kterého potřebujete tvar plechu.",
+    steps: ["Klikněte na Rozvin plochy.", "Klikněte na plochu; pro víc ploch zapněte „přidávat další plochy“.", "Uložte DXF, SVG nebo PDF 1:1."],
+    cmd: "rozvin plocha F3 export dxf",
+    note: "Rovina, válec a kužel jsou přesné. U ostatních ploch barva ukáže, kde se plech musí natáhnout nebo stlačit.",
+  },
   "sheet.table": {
     what: "Vypíše tabulku ohybů: pořadí, úhly, poloměry a přídavky BA.",
     when: "Podklad pro ohraňovací lis, kontrola rozvinu a délky přířezu.",
