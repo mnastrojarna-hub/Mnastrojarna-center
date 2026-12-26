@@ -30,7 +30,7 @@ import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
-import { ensureMateRefs, entKey, refGeo } from "@/cad/mate-geo";
+import { ensureMateRefs, entKey, leafFinder, leafGeoProvider } from "@/cad/mate-geo";
 import { springComps, springDrift, springDriftText, springSeatMates, withSprings } from "@/cad/asm-spring";
 import { conflictText, solveStatic } from "@/cad/mates-static";
 import { springRunNote } from "./asm-spring-props";
@@ -2000,7 +2000,8 @@ export function CadApp() {
     if (!isAsm) return [];
     const comps = (motionLeaves ?? leaves).filter((l) => !l.hidden);
     const centers = new Map<string, Vec3>();
-    for (const l of comps) {
+    const tops = new Map((doc.components ?? []).map((c) => [c.id, c]));
+    for (const l of explode ? comps : []) {
       const r = asmCache.current.get(l.key);
       const b = r?.metrics?.bbox;
       if (b) centers.set(l.id, transformPoint(matrixToPlacement(l.matrix), [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2]));
@@ -2024,7 +2025,7 @@ export function CadApp() {
       m[12] += off[0];
       m[13] += off[1];
       m[14] += off[2];
-      const top = (doc.components ?? []).find((c) => c.id === l.topId);
+      const top = tops.get(l.topId);
       out.push({
         id: l.id,
         topId: l.topId,
@@ -2162,23 +2163,15 @@ export function CadApp() {
     setMeasure(false);
   };
   // ---------- trvalé vazby: geometrie ploch a řešič ----------
-  const leafOf = (ref: MateRef, d: CadDoc) => {
-    const ls = isAsm && d === doc ? leaves : flattenLeaves(d);
-    return ls.find((l) => l.id === (ref.leaf ?? ref.compId)) ?? null;
-  };
-  /** geometrie plochy v souřadnicích komponenty nejvyšší úrovně (nezávislá na jejím umístění) */
-  const geoProvider = (d: CadDoc) => (ref: MateRef): FaceGeo | null => {
-    const leaf = leafOf(ref, d);
-    if (!leaf || ref.face < 0 || ref.lost) return null; // ztracená reference (cad/mate-remap.ts): žádná geometrie
-    const top = d.components?.find((c) => c.id === ref.compId);
-    if (!top) return null;
-    // plochy, hrany, vrcholy i síť vačky (cad/mate-geo.ts) v souřadnicích komponenty nejvyšší úrovně
-    return refGeo(mateGeo.current.get(entKey(leaf.key, ref)), matrixToPlacement(mul4(invPlacementMatrix(top.placement), leaf.matrix)));
-  };
+  const leavesFor = (d: CadDoc) => () => (isAsm && d === doc ? leaves : flattenLeaves(d));
+  /** geometrie plochy v souřadnicích komponenty nejvyšší úrovně (nezávislá na jejím umístění); platí pro jeden výpočet */
+  const geoProvider = (d: CadDoc) => leafGeoProvider(d, leavesFor(d), mateGeo.current);
   /** doplní chybějící geometrii ploch, hran, vrcholů a sítí vaček (a indexy válcových ploch u normálií) – async přes worker */
-  const ensureMateGeo = (d: CadDoc): Promise<Mate[]> =>
+  const ensureMateGeo = (d: CadDoc): Promise<Mate[]> => {
+    const leafOf = leafFinder(leavesFor(d));
     // i dosedací plochy pružin (pomocné „vazby“ se odříznou) – délka pružin po přepočtu (cad/asm-spring.ts)
-    ensureMateRefs([...(d.mates ?? []), ...springSeatMates(d)], (ref) => leafOf(ref, d)?.key ?? null, mateGeo.current, { face: (k, i) => cad.mateFace(k, i), ent: (k, i, e) => cad.mateEnt(k, i, e), cylFace: (k, r) => cad.cylFace(k, r) }).then((m) => m.slice(0, d.mates?.length ?? 0));
+    return ensureMateRefs([...(d.mates ?? []), ...springSeatMates(d)], (ref) => leafOf(ref)?.key ?? null, mateGeo.current, { face: (k, i) => cad.mateFace(k, i), ent: (k, i, e) => cad.mateEnt(k, i, e), cylFace: (k, r) => cad.cylFace(k, r) }).then((m) => m.slice(0, d.mates?.length ?? 0));
+  };
   /** stráže pozdních odpovědí (engine/run-queue.ts SeqGuard): přepočet vazeb, kontrola kolizí */
   const mateGuard = useRef(new SeqGuard());
   const clashGuard = useRef(new SeqGuard());

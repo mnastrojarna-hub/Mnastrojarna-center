@@ -79,6 +79,11 @@ const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || [
   for (let i = 1; i < marks.length; i++) gap = Math.max(gap, marks[i] - marks[i - 1]);
   if (openMs > 3000 && marks.length > 1) ok(gap <= 2500, `ukazatel průběhu po celou dobu načítání (největší mezera ${Math.round(gap)} ms)`);
 
+  // strom velké podsestavy se staví po kouscích – po otevření v něm nesmí nic chybět
+  const want = Number((fin ? fin.text : '').match(/: ([\d\s\u00a0]+) komponent/)?.[1].replace(/\D/g, '') || 0);
+  const rows = await p.locator('[data-sub-row]').count();
+  ok(rows >= want && want > 0, `strom sestavy má všechny řádky (${rows} řádků podsestav, ${want} komponent)`);
+
   // ── kontrola kolizí ──
   const k0 = await p.evaluate(() => performance.now());
   const log = String(await p.evaluate(() => window.mncad.run('kolize')).catch((e) => 'chyba: ' + e.message));

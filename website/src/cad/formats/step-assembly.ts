@@ -12,7 +12,7 @@ import type { AsmComponent, CadDoc, Vec3 } from "../types";
 import { uid } from "../types";
 import { blobId } from "../blobs";
 import type { ByteSource } from "../w26vykon/byte-source";
-import { closure, closureWithin, dropMarks, hasGeometry, indexStep, joinSlices, pointsBox, productSlices, stepTree, type ProductSlices, type StepIndex, type StepProduct, type StepTree } from "./step-tree";
+import { closeIndex, closure, closureWithin, hasGeometry, indexStep, joinSlices, pointsBox, productSlices, stepTree, type ProductSlices, type StepIndex, type StepProduct, type StepTree } from "./step-tree";
 
 /**
  * Díl vyříznutý ze sestavy. `own` = vlastní tělesa sestavy / podsestavy `pd` (výrobek s dětmi, který má i svou geometrii –
@@ -61,6 +61,14 @@ export function splitStepAssembly(from: Uint8Array | ByteSource, onProgress?: (d
   const t0 = Date.now();
   const lazy = !(from instanceof Uint8Array);
   const ix: StepIndex = indexStep(from, { onProgress: onIndex });
+  try {
+    return splitIndexed(ix, lazy, t0, onProgress);
+  } finally {
+    closeIndex(ix);
+  }
+}
+
+function splitIndexed(ix: StepIndex, lazy: boolean, t0: number, onProgress?: (done: number, total: number) => void): StepSplit | null {
   const t1 = Date.now();
   const tree: StepTree | null = stepTree(ix);
   const t2 = Date.now();
@@ -101,7 +109,6 @@ export function splitStepAssembly(from: Uint8Array | ByteSource, onProgress?: (d
     parts.push({ pd: p.pd, name: p.name, color: p.color, ...data(p, ids) });
     onProgress?.(++k, leaves.length);
   }
-  dropMarks();
   if (!parts.length) return null;
   const extraRoots = tree.loose.filter((pd) => parts.some((x) => x.pd === pd));
   return { roots: [...tree.roots, ...extraRoots], nodes, parts, leafInstances: tree.leafInstances + extraRoots.length, empty, ms: { index: t1 - t0, tree: t2 - t1, extract: Date.now() - t2 }, incomplete: !ix.complete };

@@ -24,9 +24,8 @@ export type Leaf = {
 };
 
 export function mul4(a: number[], b: number[]): number[] {
-  const r = new Array(16).fill(0);
-  for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) for (let k = 0; k < 4; k++) r[c * 4 + rr] += a[k * 4 + rr] * b[c * 4 + k];
-  return r;
+  const e = (c: number, r: number) => 0 + a[r] * b[c] + a[r + 4] * b[c + 1] + a[r + 8] * b[c + 2] + a[r + 12] * b[c + 3];
+  return [e(0, 0), e(0, 1), e(0, 2), e(0, 3), e(4, 0), e(4, 1), e(4, 2), e(4, 3), e(8, 0), e(8, 1), e(8, 2), e(8, 3), e(12, 0), e(12, 1), e(12, 2), e(12, 3)];
 }
 
 export function matrixToPlacement(m: number[]): Placement {
@@ -59,6 +58,16 @@ export function flattenLeaves(doc: CadDoc, o: { springMesh?: boolean } = {}): Le
   };
   walk(doc.components ?? [], IDENT, "", null, [], false);
   return out;
+}
+
+/** má strom víc než `max` řádků (komponenty i vnořené)? – dál než k mezi se nepočítá */
+export function moreRowsThan(comps: readonly AsmComponent[], max: number): boolean {
+  let n = 0;
+  const walk = (l: readonly AsmComponent[]): boolean => {
+    n += l.length;
+    return n > max || l.some((c) => c.source.kind === "asm" && walk(c.source.doc.components ?? []));
+  };
+  return walk(comps);
 }
 
 /** Vytvoří podsestavu z vybraných komponent nejvyšší úrovně (zachová jejich polohu). */
