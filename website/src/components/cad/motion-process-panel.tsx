@@ -31,7 +31,8 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
   const comps = (doc.components ?? []);
   // obrobek je díl; nástroj smí být i podsestava (střižník s hlavou)
   const works = comps.filter((c) => c.source.kind !== "asm");
-  const mates = (doc.mates ?? []).filter((m) => !m.suppressed);
+  // potlačená vazba polohu neřídí, ale její hodnota se dá měřit – jako podmínka v textu (vlna 26, M1)
+  const mates = (doc.mates ?? []).filter((m) => m.type !== "lock" && m.type !== "fixed");
   const name = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
   const [kind, setKind] = useState<ProcessOp["kind"]>("cut");
   const [tool, setTool] = useState("");
@@ -147,6 +148,7 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
             {mates.map((m) => (
               <option key={m.id} value={m.id}>
                 {mateWord(m, doc)}
+                {m.suppressed ? ` ${tr("(jen měří)")}` : ""}
               </option>
             ))}
           </select>

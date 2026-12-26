@@ -29,3 +29,8 @@ Stupně volnosti: 0 – sestava je plně určená (pevných komponent {0}, drže
 vazba podmínky v sestavě není	die Verknüpfung der Bedingung ist nicht in der Baugruppe
 Vybrat komponentu v sestavě	Komponente in der Baugruppe auswählen
 ; díl se tím rozdělil na {0} samostatná tělesa	; das Teil wurde dadurch in {0} getrennte Körper geteilt
+(jen měří)	(misst nur)
+směr natočení děr {0}: model {1}°, zadání {2}° {3}	Drehrichtung der Bohrungen {0}: Modell {1}°, Vorgabe {2}° {3}
+proti směru hodinových ručiček	gegen den Uhrzeigersinn
+po směru hodinových ručiček	im Uhrzeigersinn
+směr natočení děr {0}: model −{1}° (po směru hodinových ručiček) – zadání směr neuvádí	Drehrichtung der Bohrungen {0}: Modell −{1}° (im Uhrzeigersinn) – die Vorgabe nennt keine Richtung

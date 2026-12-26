@@ -29,3 +29,8 @@ Stupně volnosti: 0 – sestava je plně určená (pevných komponent {0}, drže
 vazba podmínky v sestavě není	the condition's mate is not in the assembly
 Vybrat komponentu v sestavě	Select the component in the assembly
 ; díl se tím rozdělil na {0} samostatná tělesa	; this split the part into {0} separate bodies
+(jen měří)	(measures only)
+směr natočení děr {0}: model {1}°, zadání {2}° {3}	direction of rotation of holes {0}: model {1}°, brief {2}° {3}
+proti směru hodinových ručiček	counter-clockwise
+po směru hodinových ručiček	clockwise
+směr natočení děr {0}: model −{1}° (po směru hodinových ručiček) – zadání směr neuvádí	direction of rotation of holes {0}: model −{1}° (clockwise) – the brief does not state a direction
