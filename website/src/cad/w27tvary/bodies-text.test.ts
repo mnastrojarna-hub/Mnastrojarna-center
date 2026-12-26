@@ -72,4 +72,29 @@ describe("práce s tělesy textem", () => {
     expect(f("pattern whole 3 spacing 20 direction X skip 1")).toMatchObject({ featureId: "$body", skip: [1], count: 3 });
     for (const [t, re] of [["umístit 2 F1 k", /chybí druhá plocha/], ["umístit 2", /nejdřív dvojice/], ["odečíst 1", /dvě tělesa/], ["odečíst 1 2 vůle", /kladné číslo/], ["odečíst 1 2 vůle -1", /kladné číslo/], ["umístit 2 F0 k F1", /začínají 1/]] as const) expect(parseAgentText(t).errors[0]?.message, t).toMatch(re);
   });
+
+  it("česky, anglicky a německy stejný výsledek; pole hlásí středy kusů pro značky v modelu", async () => {
+    const base = ["kvádr 40 40 20", "válec 20 30 v 80 0 0 nové"];
+    const vol = async (l: string) => {
+      const r = await run([...base, l, "stav"]);
+      expect(bad(r.out), l + r.out).toEqual([]);
+      return r.out.match(/objem [\d ,\s]+cm³/)?.[0];
+    };
+    for (const [cs, en, de] of [
+      ["umístit 2 F3 k F9", "place 2 F3 at F9", "platzieren 2 F3 an F9"],
+      ["odečíst 1 2 vůle 0,1", "subtract 1 2 clearance 0.1", "abziehen 1 2 spiel 0,1"],
+      ["pole celé 3 rozteč 50 vynechat 1", "pattern whole 3 spacing 50 skip 1", "muster ganz 3 abstand 50 auslassen 1"],
+      ["smazat těleso 1", "delete body 1", "löschen körper 1"],
+    ]) {
+      const a = await vol(cs);
+      expect(await vol(en), en).toBe(a);
+      expect(await vol(de), de).toBe(a);
+    }
+    const p = await run(["válec 20 10", "pole celé 3 rozteč 30 směr X vynechat 1"]);
+    const st = (await E!.host({}).kernel.build(p.doc)).status!.at(-1)!;
+    expect(st.info).toBeUndefined();
+    const spots = (st.data as { spots: { i: number; p: number[] }[] }).spots;
+    expect(spots.map((s) => s.i)).toEqual([0, 1, 2]);
+    expect(spots.map((s) => Math.round(s.p[0]))).toEqual([0, 30, 60]);
+  }, T);
 });

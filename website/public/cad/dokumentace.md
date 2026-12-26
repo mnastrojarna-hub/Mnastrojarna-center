@@ -540,6 +540,21 @@ Zrcadlit lze i jen vybrané prvky (díry, výstupky): ve formuláři zvolte „V
 
 Díl může obsahovat několik samostatných těles. Vždy jedno je aktivní – s ním pracují nové prvky. Další těleso vznikne operací Nové těleso u vysunutí, rotace nebo primitiva, nebo nástroji ve skupině Tvorba → Tělesa: Rozdělit na tělesa (rovina rozdělí těleso na dvě), Kopie tělesa (posunutá kopie) a Sloučit tělesa (sjednotit, odebrat nebo průnik dvou těles, volitelně s ponecháním nástroje). Jakmile má díl víc těles, správce historie ukáže jejich seznam s objemy – kliknutím se těleso stane aktivním – a formuláře prvků nabídnou pole Těleso, kterým prvek zamíříte na jiné než aktivní těleso.
 
+### Karta Tělesa: vložit díl, umístit, sloučit, odečíst
+
+Karta Tělesa je pro práci s hotovými tvary uvnitř jednoho dílu, bez sestavy. Vložit díl nabídne díly z ostatních karet, soubor (.mncad, STEP, IGES, STL) a knihovnu normálií; vložený díl je v historii jedním krokem. Když otevřený zdrojový díl později změníte, objeví se nabídka Aktualizovat – sám program nic nepřepíše.
+
+Umístit k posadí těleso na místo dvěma kliknutími: nejdřív plocha nebo osa tělesa, které se posune, potom místo, kam přijde. Rovná plocha dosedne na plochu, čep a díra se srovnají do osy. Podle potřeby doplníte odsazení, otočení na druhou stranu, natočení a další dvojici. Poloha drží i po změně rozměrů; když ji už splnit nejde, krok zčervená a napíše proč.
+
+Sloučit, Odečíst, Průnik: zelené těleso zůstane, oranžové je nástroj. U odečtení zadáte vůli na každou stranu a můžete nástroj v dílu ponechat. Když se tělesa neprotínají, program napíše, jak velká je mezi nimi mezera.
+
+Klik na hotové těleso ukáže, co s ním jde udělat: umístit, přesunout, otočit, kopírovat, pole, zrcadlit, sloučit, odečíst, měřítko, smazat. Totéž nabízí tlačítko ⋯ v seznamu těles ve správci historie; okem se tam těleso skryje. Pole má v modelu na každém kusu číslo – klikem kus vynecháte – a pod modelem počet s tlačítky − a +; rozteč táhnete šipkou.
+
+1. Deska mínus jiný díl: otevřete oba díly a přejděte na desku.
+2. Karta Tělesa › Vložit díl › název druhého dílu.
+3. Posadit na místo (Umístit k…): klikněte na čep a pak do díry desky, OK.
+4. Tělesa › Odečíst, zadejte vůli, třeba 0,1, OK.
+
 ### Reference: Rovina, Osa, Bod, Souřadný systém
 
 ![Formulář pomocné osy s definicí Globální osa a živým popisem vyřešené osy](https://www.mnastrojarna.cz/cad/docs/pomocna-osa.webp)
@@ -1289,7 +1304,7 @@ Nápověda → Textové příkazy, zkratka Ctrl+Shift+K, nebo paleta Ctrl+K → 
 | skica počátek x y z normála nx ny nz [osax …] | skica na obecné rovině |
 | díra D skrz [obousměrně] … · díra D … směr vx vy vz · díra D … sklon 13,5 · díra D skrz v x y z v x y z | díra skrz jen ve směru vrtání / na obě strany · šikmá díra · více děr naráz |
 | rotovat [úhel] [odebrat\|přidat\|průnik\|nové] | rotace s booleovským režimem (vysoustružení profilu) |
-| těleso 2 · rozdělit XY odsazení 10 jako Spodek · kopie těleso 2 posun 0 0 30 · sloučit 1 2 odebrat | více těles v dílu; „… nové těleso Název“ a „… těleso 2“ u prvků |
+| těleso 2 · rozdělit XY odsazení 10 jako Spodek · kopie těleso 2 posun 0 0 30 · sloučit 1 2 odebrat · vložit "Čep" · umístit "Čep" F3 k F12 · odečíst 1 2 vůle 0,1 · pole celé 4 rozteč 20 · smazat těleso 2 · těleso aktualizovat | více těles v dílu; vložený díl, usazení k ploše nebo ose a odečet s vůlí; „… nové těleso Název“ a „… těleso 2“ u prvků |
 | prvek <typ\|rozšíření> klíč=hodnota … | kterýkoli typ prvku i prvek rozšíření bez JSON, např. prvek adv.twist sketch=$last height=30 angle=45 |
 | prvek nápověda <typ> · nápověda díra · prvek nápověda | vypíše všechna pole typu prvku pro příkazy prvek a upravit – název, jednotku, povolené hodnoty, výchozí hodnotu; bez typu přehled všech typů |
 | normálie M8x30 · vložit "Hřídel" v 0 0 10 ukotvit · výkres | díl z knihovny · komponenta sestavy z otevřené záložky · výkres dokumentu |

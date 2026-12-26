@@ -21,7 +21,29 @@ ZW3D se ověřoval jen ve veřejných návodech uvedených dole. Co v nich není
 | Scale rovnoměrné i nerovnoměrné (3) | máme, ale nejde najít | TV27-05 |
 | Trim / Divide (3) | máme (Rozříznout, Rozdělit na tělesa) | – |
 | Pravé tlačítko na tělese nabídne jen příkazy pro tělesa, filtr výběru Shape (5) | klik nabídl jen úpravy hrany a plochy | TV27-05 |
-| Fill Pattern, Variable Pattern (4) | chybí | viz „Co chybí a proč“ |
+| Fill Pattern (4) | máme (druh pole Výplň) | – |
+| Variable Pattern (4) | chybí | viz „Co chybí a proč“ |
+
+## Stav po vlně 27
+
+| Funkce | Kde to je klikáním | Textem |
+| --- | --- | --- |
+| Hranol, jehlan (i komolý), klín, prstenec; N 3–100; přes plochy / přes rohy / délka strany | Tvorba › Primitiva ▾ | `nhranol 6 18 7,5` · `jehlan 4 30 20 nahoře 10` · `klín 40 20 15` · `prstenec 40 5` |
+| Vložit díl jako těleso (otevřená karta, soubor .mncad / STEP / IGES / STL, normálie) | Tělesa › Vložit díl ▾ | `vložit "Čep" v 0 0 0` · `vložit "šroub M8x30"` |
+| Aktualizace vloženého dílu – nabídne se, sama se neprovede | lišta nad modelem, okno vloženého dílu | `těleso aktualizovat` |
+| Umístit k: plocha na plochu, osa do osy, odsazení, obráceně, natočení, víc dvojic; drží po změně rozměru | Tělesa › Umístit k (dvě kliknutí) | `umístit "Čep" F3 k F12` |
+| Sloučit / Odečíst / Průnik, vůle na stranu, ponechat nástroj, barvy zůstane / nástroj, živý náhled | Tělesa › Spojit a odečíst | `odečíst 1 2 vůle 0,1` · `sloučit 1 2` |
+| Celé těleso: přesunout, otočit, kopie, pole, zrcadlit, měřítko, smazat | klik na těleso, ⋯ v seznamu těles, karta Tělesa | `pole celé 4 rozteč 20 vynechat 2` · `smazat těleso 2` |
+| Pole v modelu: značky kusů (klik = vynechat), − / + počet, šipka rozteče | okno pole | `vynechat 2` |
+| Seznam těles s viditelností | strom historie › Tělesa, oko | – |
+
+## Co chybí a proč
+
+- **Kusy pole jako samostatná tělesa.** Kopie z pole patří ke stejnému tělesu (i když se nedotýkají). Samostatné kusy dá Kopie tělesa nebo Rozdělit na tělesa. Změna by přepsala výsledek starších souborů, proto není potichu.
+- **Pole s různým rozměrem kusů (Variable Pattern).** Formát pole drží jeden tvar; potřebovalo by vlastní přepočet zdrojového prvku pro každý kus. Zatím: samostatné prvky řízené proměnnou.
+- **Nerovnoměrné měřítko** v okně Měřítko není; měřítko je stejné ve všech osách.
+- **Vložit celou sestavu jako tělesa.** Vkládá se jeden díl. Ze sestavy nejdřív Sestava › Odvozený díl.
+- **Sledování souboru na disku.** Díl vložený ze souboru je vlastní kopie; prohlížeč soubor na disku sledovat nemůže. Nabídka aktualizace platí pro díly otevřené v záložkách.
 
 ## Zdroje
 

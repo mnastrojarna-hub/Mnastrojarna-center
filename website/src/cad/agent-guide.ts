@@ -258,7 +258,8 @@ předat pdf step
 | lidské zápisy | parser přijme \`kruhové pole 6\`, \`pole kruhové 6 90°\` (= úhel 90), \`kolem osy Z\`, \`1,5 rad\` (převede na °), \`rozteč 25 mm\`, \`pole 4x\`, \`rozteč -25\` (= opačný směr), \`zaoblit R2\`, \`srazit 1x45°\`, \`rotuj\`, \`zrcadli\`, \`vysuň\`, \`zaobli\`, \`sraz\`. Překlep klíčového slova (\`hlubka\`, \`kolm\`, \`rotvoat\`) = ✗ „myslíte …?“ a nic se neprovede – nikdy tiše jiný výsledek. Záporný úhel kruhového pole = opačný smysl; \`rotovat -90 osa Z\` = 90° kolem −Z, bez osy ✗. Neznámá rovina zrcadlení = ✗. Pole pole (\`pole …\` po \`pole …\`) opakuje celé předchozí pole (pole z pole, vlna 25). |
 | ⚠ „Zrcadlení celého tělesa zaplnilo díru“ | \`zrcadlit\` sjednotí těleso s jeho zrcadlovým obrazem – u dílu souměrného podle roviny překryje dřívější díru (díra pak v geometrii chybí); jen díru zrcadlí \`prvek adv.mirrorFeatures features="Díra 1" plane=YZ\` |
 | \`text "ABC" výška 10 hloubka 1 v 0 0\` (obecně \`text "…" výška H hloubka D v x y [z] [XY|XZ|YZ] [úhel N] [gravírovat]\`) | nápis vystouplý / s \`gravírovat\` vyrytý; neznámé slovo (\`hlubka\`) = ✗ s radou |
-| \`těleso N\` · \`rozdělit XY|XZ|YZ [odsazení N] [jako Název]\` · \`kopie [těleso N] [posun dx dy dz] [jako Název]\` · \`sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]\` | více těles v dílu (viz níže) |
+| \`těleso N\` · \`rozdělit XY|XZ|YZ [odsazení N] [jako Název]\` · \`kopie [těleso N] [posun dx dy dz] [jako Název]\` · \`sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]\` | více těles v dílu (viz níže) |
+| \`vložit "Díl"\` (v dílu) · \`umístit "Čep" F3 k F12 [odsazení N] [obráceně] [natočit A]\` · \`odečíst 1 2 [vůle N] [ponechat]\` · \`pole celé N rozteč P [vynechat 2 3]\` · \`smazat těleso N\` · \`těleso aktualizovat\` | jiný díl jako těleso, usazení, odečet, pole celého tělesa (viz níže) |
 | \`prvek <typ|rozšíření> klíč=hodnota …\` | kterýkoli typ prvku i prvek rozšíření bez JSON (viz níže) |
 | \`normálie <označení> [v x y z]\` | díl z knihovny (M8x30, ložisko 6204, pero 8x7x40): v dílu nová záložka, v sestavě komponenta |
 | \`vložit "název záložky" [v x y z] [otočení rx ry rz] [ukotvit] [jako "K48"]\` | sestava: vloží díl z otevřené záložky jako komponentu; \`jako\` (EN \`as\`, DE \`als\`) = přezdívka instance pro vazby místo #k |
@@ -720,6 +721,16 @@ Díl má vždy jedno **aktivní těleso**, se kterým pracují prvky, a libovoln
   Starší JSON bez \`"pos": 1\` drží původní význam (XZ: odsazení po normále −Y).
 - \`kopie těleso Spodek posun 0 0 -30 jako Kopie\` – další těleso jako posunutá kopie.
 - \`sloučit 1 Čep [odebrat|průnik] [ponechat]\` – sjednotí (odečte, pronikne) nástrojové těleso do cílového; \`ponechat\` nástroj nezruší.
+- \`vložit "Čep" [v x y z] [otočení rx ry rz] [jako "Kolík"]\` – v otevřeném DÍLU vloží jiný otevřený díl jako další těleso; není-li
+  otevřený, hledá se v normáliích (\`vložit "šroub M8x30"\`). Díl drží stav z vložení: po změně zdroje ho převezme až
+  \`těleso aktualizovat\` (nikdy samo). STEP: nejdřív \`otevřít "díl.step"\`, pak \`vložit\`.
+- \`umístit "Čep" F3 k F12\` – posadí těleso: rovina na rovinu dosedne proti sobě, válcová plocha / kruhová hrana s válcovou se srovná do
+  osy. První z dvojice je plocha (F) nebo hrana (E) na posouvaném tělese, druhá na jiném; čísla dává \`výpis\`. Další dvojice hned za
+  sebou: \`umístit "Čep" F3 k F12 F1 k F6\` (osa a dosednutí). Volby: \`odsazení N\`, \`obráceně\`, \`natočit A\`. Prvek \`body.place\` se
+  po změně rozměru přepočítá; nejde-li splnit, je u něj ✗ s důvodem.
+- \`odečíst 1 "Čep" vůle 0,1 [ponechat]\` – od prvního tělesa odečte druhé zvětšené o vůli na každou stranu (= \`sloučit … odebrat vůle\`).
+  Neprotínající se tělesa = ⚠ s mezerou v mm.
+- \`pole celé 4 rozteč 20 směr X vynechat 2\` · \`pole celé kruhové 6 osa Z\` – pole z celého aktivního tělesa, i načteného.
 - Číslo místo názvu (\`těleso 2\`, \`kopie těleso 2\`, \`sloučit 1 2\`) = N. těleso dílu v pořadí vzniku, i když se jmenuje jinak
   (po \`rozdělit … jako Vrch\` je \`těleso 2\` = „Vrch“; protokol to řekne ℹ \`body.by-number\`). Číslo mimo rozsah = ✗ se seznamem
   těles s čísly.

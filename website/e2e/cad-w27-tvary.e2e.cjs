@@ -50,7 +50,7 @@ const clear = async (p) => { await L.escAll(p); await L.run(p, 'nový díl'); };
       ok(near(await L.volume(p), prism(6, 18, 7.5)), `${kind}: přepnutí na „přes rohy“ tvar nezmění`);
       await L.button(p, 'Přes plochy (klíč)'); await L.button(p, '8 hran'); await L.idle(p);
       ok(near(await L.volume(p), prism(8, 18, 7.5)), `${kind}: 8 hran jedním klepnutím → ${await L.volume(p)}`);
-      await L.field(p, 'Počet hran', '2'); await p.waitForTimeout(300);
+      await L.field(p, 'Počet hran', '2'); await p.waitForFunction(() => /celé číslo 3 až 100/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => undefined);
       ok(/celé číslo 3 až 100/.test(await p.evaluate(() => document.body.innerText)), `${kind}: 2 hrany → česká rada`);
       await L.field(p, 'Počet hran', '6'); await L.idle(p);
       await shot(p, `${kind}-hranol`);

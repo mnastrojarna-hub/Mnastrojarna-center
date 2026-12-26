@@ -15,6 +15,7 @@ import { DROP, PLACE } from "./bodies-ext";
 import { INSERT, bodyNameFor, insertFeature, insertOf, insertState, insertWhy, refreshInserts } from "./insert";
 import { WHOLE_BODY } from "../pattern-sources";
 import { PRISM } from "./solids";
+import { bodyFeature, type BodyAct } from "./actions";
 
 beforeAll(async () => {
   const oc = await (opencascade as unknown as (o: object) => Promise<unknown>)({
@@ -247,5 +248,30 @@ describe("celá tělesa: pole, zrcadlení, smazání (TV27-05)", () => {
     const s = await buildShape(d1);
     expect(r.measureVolume(s.body as never)).toBeCloseTo(24000 - PI * 25 * 10, 2);
     expect(d1.features[1]).toMatchObject({ type: "ext", ext: INSERT });
+  });
+  it("STEP výsledku (deska mínus vložený díl) se načte zpět se stejným objemem", async () => {
+    const d = docOf("Deska", [box(60, 40, 10)]);
+    const s = await buildShape({ ...d, features: [...d.features, insertFeature(d, pin(), "tab", { place: { position: [30, 20, -10] } }), comb("Těleso 1", "Čep", "cut", { clearance: 0.1 })] });
+    const back = await r.importSTEP((s.body as unknown as { blobSTEP: () => Blob }).blobSTEP());
+    expect(r.measureVolume(back as never)).toBeCloseTo(24000 - PI * 5.1 ** 2 * 10, 2);
+  });
+  it("akce s tělesem: každá použije kliknuté těleso a prvek jde postavit; bez druhého tělesa řekne proč", async () => {
+    const one = docOf("D", [box(20, 20, 20)]);
+    const two = docOf("D", [box(20, 20, 20), box(20, 20, 20, [10, 0, 0], { mode: "new", body: "Těleso 2" })]);
+    const use: Record<BodyAct, (f: Feature) => unknown> = {
+      place: (f) => (f as F<"ext">).data.body, move: (f) => f.body, rotate: (f) => f.body, scale: (f) => f.body, copy: (f) => (f as F<"copyBody">).source,
+      pattern: (f) => f.body, mirror: (f) => f.body, add: (f) => (f as F<"combine">).target, cut: (f) => (f as F<"combine">).target, intersect: (f) => (f as F<"combine">).target, drop: (f) => (f as F<"ext">).data.body,
+    };
+    for (const a of Object.keys(use) as BodyAct[]) {
+      expect("why" in bodyFeature(docOf("D", []), a), a).toBe(true);
+      expect("why" in bodyFeature(one, a), a).toBe(["place", "add", "cut", "intersect", "drop"].includes(a));
+      const r2 = bodyFeature(two, a, "Těleso 1", 20);
+      if ("why" in r2) throw new Error(r2.why);
+      expect(use[a](r2.f), a).toBe("Těleso 1");
+      if (a !== "place") {
+        const { st } = await build({ ...two, features: [...two.features, r2.f] });
+        expect(st.ok, `${a}: ${st.error}`).toBe(true);
+      }
+    }
   });
 });

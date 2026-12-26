@@ -14,12 +14,13 @@ export const needsTwo = (a: BodyAct) => TWO.has(a);
 export const whyTwo = () => tr("Díl má zatím jedno těleso. Druhé přidá Vložit díl, nebo tvar s operací Nové těleso.");
 
 /** nový prvek pro akci; `name` = těleso, na které se kliklo (bez něj aktivní) */
-export function bodyFeature(doc: CadDoc, a: BodyAct, name?: string): BodyActResult {
+export function bodyFeature(doc: CadDoc, a: BodyAct, name?: string, width?: number): BodyActResult {
   const bs = bodiesAt(doc);
   if (!bs.started) return { why: tr("Model je zatím prázdný – nejdřív vytvořte nebo vložte těleso.") };
   const chosen = name && bs.names.includes(name) ? name : null;
   const body = chosen ?? (doc.activeBody && bs.names.includes(doc.activeBody) ? doc.activeBody : bs.active);
   if (needsTwo(a) && bs.names.length < 2) return { why: whyTwo() };
+  const step = width && width > 0 ? Math.max(1, Math.ceil((width * 1.25) / 5) * 5) : 40; // kopie vedle sebe, ne přes sebe
   const own = bs.names.length > 1 ? { body } : {};
   const others = bs.names.filter((n) => n !== body);
   switch (a) {
@@ -29,13 +30,13 @@ export function bodyFeature(doc: CadDoc, a: BodyAct, name?: string): BodyActResu
     }
     case "move":
     case "rotate":
-      return { f: { ...newFeature(doc, "transform"), ...own } as Feature, gizmo: a === "move" ? "translate" : "rotate" };
+      return { f: { ...newFeature(doc, "transform"), name: `${a === "move" ? tr("Přesunout") : tr("Otočit")} ${doc.features.filter((f) => f.type === "transform").length + 1}`, ...own } as Feature, gizmo: a === "move" ? "translate" : "rotate" };
     case "scale":
       return { f: { ...newFeature(doc, "transform"), name: tr("Měřítko {0}", doc.features.filter((f) => f.type === "transform").length + 1), ...own } as Feature };
     case "copy":
-      return { f: { ...newFeature(doc, "copyBody"), source: body, translate: [20, 0, 0], newName: bs.names.length > 1 || body !== "Těleso 1" ? bodyNameFor(doc, tr("{0} – kopie", body)) : nextBodyName(bs.names) } as Feature };
+      return { f: { ...newFeature(doc, "copyBody"), source: body, translate: [step, 0, 0], newName: bs.names.length > 1 || body !== "Těleso 1" ? bodyNameFor(doc, tr("{0} – kopie", body)) : nextBodyName(bs.names) } as Feature };
     case "pattern":
-      return { f: { id: uid(), name: tr("Pole tělesa {0}", doc.features.filter((f) => f.type === "pattern").length + 1), type: "pattern", featureId: WHOLE_BODY, featureIds: [WHOLE_BODY], kind: "linear", count: 3, spacing: 40, direction: [1, 0, 0], ...own } as Feature };
+      return { f: { id: uid(), name: tr("Pole tělesa {0}", doc.features.filter((f) => f.type === "pattern").length + 1), type: "pattern", featureId: WHOLE_BODY, featureIds: [WHOLE_BODY], kind: "linear", count: 3, spacing: step, direction: [1, 0, 0], ...own } as Feature };
     case "mirror":
       return { f: { ...newFeature(doc, "mirror"), ...own } as Feature };
     case "add":

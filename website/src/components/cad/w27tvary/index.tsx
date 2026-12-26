@@ -5,9 +5,13 @@ import type { BuildResult, CadDoc, Feature } from "@/cad/types";
 import { handlesOf, placeOf, previewOf } from "@/cad/w27tvary/handles";
 import type { ViewportHandle } from "../viewport";
 import { DragHandles, type DragHandle } from "./drag-handles";
+import { PatternTools } from "./pattern-tools";
 import { ghostOf, setGhosts } from "./store";
 
 export { useTvaryGhosts } from "./store";
+export { bodyGizmo, moveGhost } from "./move-body";
+export { BodyRow, StaleInserts, useBodies } from "./use-bodies";
+export { useBodyBefore, useBodyView } from "./view";
 
 export type TvaryHostProps = {
   doc: CadDoc;
@@ -28,6 +32,9 @@ export function TvaryHost(p: TvaryHostProps) {
   const hs = useMemo(() => (on && active ? handlesOf(active, place) : []), [on, active, place]);
   const list: DragHandle[] = hs.map((h) => ({ id: h.id, label: h.label, at: h.at, dir: h.dir, value: h.value, gain: h.gain, min: h.min, prefix: h.round, locked: !!doc.bindings?.[`${active!.id}:${h.key}`] }));
   useEffect(() => () => setGhosts("shape", null), []);
+  // průhledný obraz posouvaného tělesa zmizí, jakmile je model přepočítaný
+  useEffect(() => setGhosts("move", null), [result]);
+  if (on && active?.type === "pattern") return <PatternTools key={active.id} f={active} doc={doc} result={result} vp={p.vp} box={p.box} update={(x) => p.update(active.id, x)} />;
   if (!list.length || !active) return null;
   const patchOf = (id: string, v: number) => hs.find((h) => h.id === id)?.set(v) ?? {};
   return (

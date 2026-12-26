@@ -972,7 +972,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   /** Dokončení prvku: kontrola, že se operace projevila a že výsledek je platné objemové těleso → ✓ / ⚠ / ✗. */
   const finish = (f: Feature, next: Shape | null): Shape | null => {
     const info = takeFeatureInfo(); // výsledek prvku (svarový kov) do stavu
-    const extra = info ? { info: info.text, ...(info.data ? { data: info.data } : {}) } : {};
+    const extra = info ? { ...(info.text ? { info: info.text } : {}), ...(info.data ? { data: info.data } : {}) } : {};
     if (next === body || !next) {
       // prvek bez změny tělesa (kosmetický závit, pomocná geometrie…) může mít hlášku stavitele (nestandardní stoupání – 22d)
       const early = takeFeatureNotes();

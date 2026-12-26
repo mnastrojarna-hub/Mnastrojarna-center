@@ -21,7 +21,7 @@ import type { BoolMode, Feature, SketchPlane, Vec2, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
 import { joinCopies, JOIN_VERIFY_FACES } from "./loft-join";
 import { countSub } from "../check";
-import { noteFeatureWarning } from "../feature-notes";
+import { noteFeatureInfo, noteFeatureWarning } from "../feature-notes";
 import { registerPatternTool } from "./pattern-tool";
 import { WHOLE_BODY } from "../pattern-sources";
 
@@ -397,10 +397,25 @@ export function patternInstances(f: PatternF, ctx: FeatCtx, tools: Tool[]): Inst
   }
 }
 
+const SPOTS_MAX = 60;
+/** středy všech kusů i s vynechanými (TV27-05): značky v modelu – klik kus vynechá nebo vrátí (components/cad/w27tvary) */
+function noteSpots(f: PatternF, ctx: FeatCtx, tools: Tool[], inst: Inst[]) {
+  try {
+    const all = f.skip?.length ? patternInstances({ ...f, skip: [] }, ctx, tools) : inst;
+    if (!all.length || all.length > SPOTS_MAX) return;
+    const c = bboxCenter(tools.map((t) => t.tool));
+    const spots = [{ i: 0, p: c }, ...all.map(({ i, xf }) => ({ i, p: (xf(r.makeVertex(c) as unknown as Shape) as unknown as r.Vertex).asTuple() as Vec3 }))];
+    noteFeatureInfo("", { spots });
+  } catch {
+    /* značky jsou jen pomůcka – pole se postaví i bez nich */
+  }
+}
+
 registerFeatureBuilder("pattern", (f, ctx) => {
   if (!ctx.body) throw new Error(tr("Není těleso."));
   const tools = sourceTools(f, ctx);
   const inst = patternInstances(f, ctx, tools);
+  noteSpots(f, ctx, tools, inst);
   if (!inst.length) return null;
   const out = applyInstances(ctx.body, tools, inst, !!f.geometryOnly);
   if (f.kind === "circular" && !f.geometryOnly && tools.length) {

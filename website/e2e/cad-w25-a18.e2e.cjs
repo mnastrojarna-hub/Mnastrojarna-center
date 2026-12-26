@@ -7,6 +7,7 @@
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
+const { pick: pickKlik } = require('./lib/klik.cjs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
@@ -218,7 +219,11 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
       await typeNum('Odsazení', '5'); await typeExactAny(['5', '5']); await confirm();
     },
     'teleso': async () => { await ribbon('fillet'); await selectIn('Těleso', 'Těleso 2').catch(() => p.getByRole('combobox', { name: /^Těleso, na kterém/ }).first().selectOption('Těleso 2')); await typeNum('Poloměr', '1'); await pickRule('svislé'); await confirm(); },
-    'slouceni': async () => { await ribbon('combine'); await selectIn('Nástrojové těleso', 'Těleso 2'); await btn('Sjednotit'); await confirm(); },
+    'slouceni': async () => { await ribbon('combine'); await selectIn('Nástrojové těleso', 'Těleso 2'); await click(p.locator('[data-combine-op="add"]').first()); await confirm(); },
+    'umistit': async () => { await ribbon('body.place'); await p.locator('[data-place-form]').waitFor(); await pickKlik(p, 'face', 1); await pickKlik(p, 'face', 8); await confirm(); },
+    'odecist': async () => { await ribbon('body.cut'); await selectIn('Cílové těleso', 'Těleso 1'); await selectIn('Nástrojové těleso', 'Těleso 2'); await typeNum('Vůle na každou stranu', '0,1'); await confirm(); },
+    'pole-celeho': async () => { await ribbon('body.pattern'); await typeNum('Počet kusů', '3'); await typeNum('Rozteč', '20'); await confirm(); },
+    'smazat-teleso': async () => { await ribbon('body.delete'); await selectIn('Které těleso smazat', 'Těleso 1'); await confirm(); },
     'rozriznout': async () => { await ribbon('split'); await click(p.getByRole('button', { name: /^YZ/ }).filter({ visible: true }).first()); await typeNum('Poloha roviny (X)', '15'); await btn('Stranu −X'); await confirm(); },
     'zebro': async () => { await ribbon('rib'); await selectHaving('Skica 1', true); await typeNum('Tloušťka', '4'); await btn('V rovině skici'); await confirm(); },
     'pruzina': async () => { await ribbon('spring'); await tableRow(/^průměr drátu d/, '2'); await tableRow(/^vnější průměr De/, '20'); await tableRow(/^volná délka L0/, '50'); await tableRow(/^činné závity n/, '8'); await btn('Vytvořit'); await idle(); },

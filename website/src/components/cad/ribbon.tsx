@@ -1,7 +1,7 @@
 "use client";
 
 import { tr } from "@/cad/i18n";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
@@ -346,7 +346,7 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
 export function Dropdown({ entries, close, className, anchor, tipCtx, describe, focusFirst, keepOpen }: { entries: RMenuEntry[]; close: () => void; className?: string; anchor?: HTMLElement | null; tipCtx?: string; /** pod názvem položky jedna věta, co dělá */ describe?: boolean; focusFirst?: boolean; keepOpen?: boolean }) {
   const list = entries.map((e, i) =>
     "divider" in e ? (
-      <div key={i} className="my-1 border-t border-[#e6eaef]">
+      <div key={i} className={cn("my-1", i > 0 && "border-t border-[#e6eaef]")}>
         {e.label && <p className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#5b6776]">{e.label}</p>}
       </div>
     ) : (
@@ -551,7 +551,7 @@ function HudBtn({ it, onClose }: { it: RItem; onClose: () => void }) {
 }
 
 /** Kontextová mini lišta u kurzoru (jako v ZW3D/SolidWorks): nejčastější příkazy pro vybranou entitu na jeden klik. */
-export function HudBar({ x, y, entries, onMore, onClose, max = 4 }: { x: number; y: number; entries: RMenuEntry[]; onMore: () => void; onClose: () => void; max?: number }) {
+export function HudBar({ x, y, entries, onMore, onClose, max = 4, below }: { /** druhý řádek (co s celým tělesem) */ below?: ReactNode;  x: number; y: number; entries: RMenuEntry[]; onMore: () => void; onClose: () => void; max?: number }) {
   const items = entries.filter((e): e is RItem => !("divider" in e) && !e.disabled).slice(0, max);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x + 12, top: y + 14 });
@@ -569,7 +569,7 @@ export function HudBar({ x, y, entries, onMore, onClose, max = 4 }: { x: number;
       data-cad-menu
       role="toolbar"
       aria-label={tr("Rychlé příkazy pro výběr")}
-      className="fixed z-[58] flex items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur"
+      className="fixed z-[58] flex w-max max-w-[min(420px,calc(100vw-16px))] flex-wrap items-center gap-0.5 rounded-lg border border-[#cfd6de] bg-white/95 p-1 shadow-[0_8px_24px_-8px_rgba(15,23,42,.35)] backdrop-blur"
       style={pos}
       onPointerDown={(e) => e.stopPropagation()}
     >
@@ -579,6 +579,7 @@ export function HudBar({ x, y, entries, onMore, onClose, max = 4 }: { x: number;
       <button type="button" title={tr("Další příkazy (pravé tlačítko)")} onClick={onMore} className="h-11 min-w-[40px] rounded-md px-2 text-[20px] [@media(pointer:coarse)]:h-12 [@media(pointer:coarse)]:min-w-[48px] leading-none text-[#6b7785] hover:bg-[#e3e9f0]">
         ⋯
       </button>
+      {below}
     </div>
   );
 }

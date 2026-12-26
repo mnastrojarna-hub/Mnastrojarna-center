@@ -25,3 +25,11 @@ export const useTvaryGhosts = (): Ghost[] | null =>
     () => shown,
     () => null,
   );
+
+// ---------- akce s tělesem z formulářů (dodá cad-app přes TvaryHost) ----------
+import type { BodyAct } from "@/cad/w27tvary/actions";
+import type { CadDoc } from "@/cad/types";
+type Acts = { run: (a: BodyAct, name?: string) => void; partOf: (name: string) => CadDoc | null };
+let acts: Acts = { run: () => undefined, partOf: () => null };
+export const setBodyActs = (a: Acts) => void (acts = a);
+export const bodyActs = (): Acts => acts;
