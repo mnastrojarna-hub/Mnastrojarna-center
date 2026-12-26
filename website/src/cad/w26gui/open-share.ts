@@ -20,6 +20,12 @@ export function looksLikeLink(name: string): boolean {
   if (/^https?:\/\//i.test(t) || /^[\w.-]+\.[a-z]{2,}\/[^\s]*#/i.test(t)) return true;
   return /^[1-9A-HJ-NP-Za-km-z]{10}$/.test(t) && /[0-9]/.test(t) && /[A-Za-z]/.test(t);
 }
+/**
+ * Kód odkazu bez jediné číslice (asi každý šestý) vypadá jako název souboru – za odkaz se bere, až když takový soubor není.
+ */
+export const maybeCode = (name: string): boolean => /^[1-9A-HJ-NP-Za-km-z]{10}$/.test(strip(PASS.exec(name)?.[1] ?? name));
+/** velké písmeno uvnitř slova za malým – náhodný kód, ne překlep v názvu (rozhoduje jen o hlášce) */
+export const surelyCode = (name: string): boolean => maybeCode(name) && /[a-z][A-Z]/.test(name);
 export const IMAGE_RE = /\.(png|jpe?g|webp|gif|heic)$/i;
 
 /** odkaz z obrázku QR; chyba s návodem, když v obrázku žádný čitelný není */

@@ -9,14 +9,15 @@ import { recordOutput, sha256 } from "../w25hook2/out-ledger";
 import { UsageError } from "../cli/args";
 import { prepareOutDir } from "../cli/file-sink";
 import { guardedShareStore } from "../cli/share-guard";
-import { IMAGE_RE, isImage, linkFromImage, looksLikeLink, openSharedDoc } from "./open-share";
+import { IMAGE_RE, isImage, linkFromImage, looksLikeLink, maybeCode, openSharedDoc, surelyCode } from "./open-share";
 
 export async function materializeShare(open: string, io: { cwd: string; env: Record<string, string | undefined> }, out: string): Promise<string> {
   const cwd = io.cwd;
   try {
     let link = open;
-    if (!looksLikeLink(open)) {
-      const p = path.resolve(cwd, open);
+    const p = path.resolve(cwd, open);
+    const guess = !looksLikeLink(open) && maybeCode(open) && !fs.existsSync(p); // kód jen z písmen, soubor toho jména není
+    if (!guess && !looksLikeLink(open)) {
       if (!IMAGE_RE.test(open) || !fs.existsSync(p)) return open;
       const b = new Uint8Array(fs.readFileSync(p));
       if (!isImage(b)) return open;
@@ -24,7 +25,13 @@ export async function materializeShare(open: string, io: { cwd: string; env: Rec
     }
     // samotný kód (bez adresy webu): úložiště webu, na který sdílí i CLI (v testech a zdrojovém stromu vypnuté)
     const own = guardedShareStore(io.env, undefined) ?? `${(io.env.MNCAD_ORIGIN || "https://mnastrojarna.cz").replace(/\/$/, "")}/cad/share/`;
-    const s = await openSharedDoc(link, /:\/\//.test(link) ? {} : { store: /^https?:/i.test(own) ? own : null });
+    let s: Awaited<ReturnType<typeof openSharedDoc>>;
+    try {
+      s = await openSharedDoc(link, /:\/\//.test(link) ? {} : { store: /^https?:/i.test(own) ? own : null });
+    } catch (e) {
+      if (guess && !surelyCode(open)) return open;
+      throw e;
+    }
     const dir = prepareOutDir(path.resolve(cwd, out));
     const stem = plainName(s.doc.name);
     let file = path.join(dir, `${stem}.mncad`);
