@@ -82,6 +82,7 @@ function patch(loc) {
   if (patched) return;
   patched = true;
   const proto = Object.getPrototypeOf(loc);
+  const waitFor = proto.waitFor; // původní čekání – obalené by tady volalo samo sebe donekonečna
   for (const m of ['click', 'tap', 'hover', 'isVisible', 'isDisabled', 'isEnabled', 'textContent', 'innerText', 'getAttribute', 'boundingBox', 'waitFor']) {
     const orig = proto[m];
     proto[m] = async function (...a) {
@@ -113,7 +114,7 @@ function patch(loc) {
         return r;
       }
       if (!id && ['click', 'tap', 'hover', 'isDisabled', ...(/^button >>/.test(this._selector ?? '') ? ['waitFor'] : [])].includes(m) && /^((?:\[data-draft-workspace\] >> )internal:role=button|(?:\[data-draft-workspace\] )?\[data-ribbon\] ?(?! *\[data-variants-open)\S|\[data-cad-menu\]|internal:role=button|button >> internal:has-text)/.test(this._selector ?? '')) {
-        await this.waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
+        await waitFor.call(this, { state: 'attached', timeout: 1500 }).catch(() => {});
         const v = (await this.count()) ? null : await inVariants(this);
         if (v === 'heading') return m === 'isDisabled' ? false : undefined;
         if (v) return orig.apply(v, a);

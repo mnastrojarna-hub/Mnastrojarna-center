@@ -916,8 +916,10 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     const el = canvas.current;
     if (!el || !res) return;
     const { w, h } = res.sheet;
-    const z = Math.min((el.clientWidth - 48) / w, (el.clientHeight - 48) / h);
-    setViewTf({ z, x: (el.clientWidth - w * z) / 2, y: (el.clientHeight - h * z) / 2 });
+    // na telefonu leží nahoře stav listu a dole tlačítka „Panel listu“ a lupa – list se vejde mezi ně, ať nezakrývají razítko
+    const [top, bottom] = el.clientWidth < 640 ? [44, 60] : [24, 24];
+    const z = Math.min((el.clientWidth - 48) / w, (el.clientHeight - top - bottom) / h);
+    setViewTf({ z, x: (el.clientWidth - w * z) / 2, y: top + (el.clientHeight - top - bottom - h * z) / 2 });
   }, [res]);
   useLayoutEffect(() => {
     if (!res) return;

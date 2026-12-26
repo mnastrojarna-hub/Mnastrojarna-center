@@ -174,6 +174,7 @@ import { appRuns, guardApi, motionSignalHold, outputGate, runsSnapshot, textRun 
 import { MEDIA_WAIT_S, mediaIntoRun, nextMotionMedia } from "./run-host"; // POH-media (vlna 24, kolo 4): soubor exportu snímků v protokolu běhu
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
+import { ActiveTabVisible } from "./active-tab-visible";
 import { ComputeStatus } from "./compute-status";
 import { exportRun, recordExportJob, type ExportRunDeps } from "./export-run";
 import { failedPhaseOf, failText, recordExportFailure } from "@/cad/export-failures";
@@ -4722,6 +4723,7 @@ export function CadApp() {
       <button type="button" title={tr("Nový díl v nové záložce")} aria-label={tr("Nová záložka")} onClick={newDoc} className="mb-1 grid h-6 w-6 shrink-0 place-items-center rounded text-[16px] leading-none text-white/60 hover:bg-white/10 hover:text-white">
         +
       </button>
+      <ActiveTabVisible watch={`${tabId}|${tabStrip.length}`} />
     </>
   );
 
