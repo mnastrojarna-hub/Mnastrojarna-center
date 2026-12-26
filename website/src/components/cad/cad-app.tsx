@@ -134,6 +134,7 @@ import { cancelOpen } from "@/cad/w26vykon/open-progress";
 import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
+import { sameViews } from "./w27velke/same-views";
 import { isStdLeaf, lightLeaves, setLightView } from "@/cad/w26vykon/light-view";
 import { CloudError } from "@/cad/w26cloud/net";
 import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
@@ -2006,7 +2007,8 @@ export function CadApp() {
   if (overlayFor.current.o !== surfSt.overlay) overlayFor.current = { o: surfSt.overlay, key: `${docKeyNow}|${viewSigNow}` };
   const surfOverlayShown = surfSt.overlay && overlayFor.current.key === `${docKeyNow}|${viewSigNow}` ? surfSt.overlay : null;
 
-  const asmViews = useMemo<AsmView[]>(() => {
+  const lastViews = useRef<AsmView[]>([]);
+  const nextViews = useMemo<AsmView[]>(() => {
     if (!isAsm) return [];
     const comps = (motionLeaves ? lightLeaves(motionLeaves, light, lightDoc) : viewLeaves).filter((l) => !l.hidden);
     const centers = new Map<string, Vec3>();
@@ -2054,6 +2056,8 @@ export function CadApp() {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAsm, viewLeaves, motionLeaves, light, lightDoc, asmVer, explode, asmSel, mate, clashEntry, clashValid, doc.clashRules, doc.clashTol, motorHl, motionShow.proc, procMeshVer]);
+  /** beze změny obrazu totéž pole – 3D okno se nepřestavuje (vlna 27, w27velke/same-views.ts) */
+  const asmViews = useMemo(() => (lastViews.current = !motionShow.proc && sameViews(lastViews.current, nextViews) ? lastViews.current : nextViews), [nextViews, motionShow.proc]);
 
   const lightPick = useMemo(() => {
     const c = asmSel && (doc.components?.length ?? 0) > 1 ? doc.components!.find((x) => x.id === asmSel) : undefined;

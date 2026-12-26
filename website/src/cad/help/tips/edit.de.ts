@@ -253,6 +253,13 @@ export default {
     cmd: "farbe #b9c2cc",
     note: "Nur Aussehen – der Werkstoff für die Masse wird getrennt gewählt (Masse, linker Bereich).",
   },
+  light: {
+    what: "Große Baugruppe flüssiger: Beim Drehen werden nur die größten Teile gezeichnet, Normteile lassen sich ausblenden und nur die gewählte Unterbaugruppe zeigen.",
+    when: "Drehen oder Arbeiten mit einer großen Baugruppe ruckelt.",
+    steps: ["Öffnen Sie das Menü Entlasten und schalten Sie ein, was Sie brauchen.", "Nach dem Drehen sind wieder alle Teile sichtbar.", "Die Leiste unten im 3D-Fenster hat die Schaltfläche Alles zeigen."],
+    cmd: "ansicht entlasten bewegung",
+    note: "Es ändert sich nur der Bildschirm – Baugruppe, Stückliste und Export bleiben vollständig.",
+  },
   bg: {
     what: "Ändert den Hintergrund des 3D-Fensters: nach dem Design der Anwendung, blaugrauer Verlauf, hell, graphit oder weiß.",
     when: "Besserer Kontrast beim Arbeiten, weißer Hintergrund für Bilder und Druck.",

@@ -124,6 +124,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["wireframe", "Drátový", "Zobrazení › Styl zobrazení"],
     ["hiddenLine", "Skryté hrany", "Zobrazení › Styl zobrazení"],
     ["xray", "Průhledný", "Zobrazení › Styl zobrazení"],
+    ["light", "Odlehčit", "Zobrazení › Kamera"],
     ["fit", "Přizpůsobit", "Zobrazení › Kamera"],
     ["persp", "Perspektiva", "Zobrazení › Kamera"],
     ["ortho", "Pravoúhlá", "Zobrazení › Kamera"],
