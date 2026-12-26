@@ -22,7 +22,7 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
   const ev = [];
   const names = new Map();
   cdp.on('Tracing.dataCollected', (e) => { for (const x of e.value) if (x.name === 'thread_name') names.set(`${x.pid}:${x.tid}`, x.args.name); else if (x.ph === 'X' || x.name === 'mn-t0') ev.push(x); });
-  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['toplevel', 'devtools.timeline', 'blink.user_timing', 'v8', 'gpu', 'gpu.angle', 'disabled-by-default-gpu.service', 'disabled-by-default-gpu.device', 'disabled-by-default-devtools.timeline'] }, transferMode: 'ReportEvents' });
+  await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['toplevel', 'cc', 'viz', 'blink', 'base', 'mojom', 'v8.wasm', 'disabled-by-default-v8.wasm', 'disabled-by-default-v8.gc', 'sequence_manager', 'renderer.scheduler', 'devtools.timeline', 'blink.user_timing', 'v8', 'gpu', 'gpu.angle', 'disabled-by-default-gpu.service', 'disabled-by-default-gpu.device', 'disabled-by-default-devtools.timeline'] }, transferMode: 'ReportEvents' });
   await p.evaluate(() => performance.mark('mn-t0'));
   const t0 = await p.evaluate(() => performance.getEntriesByName('mn-t0')[0].startTime);
   const w0 = Date.now();
@@ -66,6 +66,13 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
       gpu.set(x.name, g);
     }
     console.log('    grafika: ' + [...gpu].sort((a, c) => c[1].ms - a[1].ms).slice(0, 16).map(([k, g]) => `${k} ${g.n}× ${Math.round(g.ms)} (${Math.round(g.cpu)})`).join(', '));
+    // ostatní vlákna stránky (pomocná jádra, úklid paměti): co se s úlohou překrývá a trvá aspoň 10 ms
+    const oth = new Map();
+    for (const x of ev) if (!main(x) && x.ts < t.ts + t.dur && x.ts + x.dur > t.ts && x.dur >= 10000) {
+      const k = `${names.get(`${x.pid}:${x.tid}`)}#${x.tid} ${x.name}`;
+      oth.set(k, `${Math.round((x.ts - t.ts) / 1000)}+${Math.round(x.dur / 1000)} (${Math.round((x.tdur || 0) / 1000)})`);
+    }
+    console.log('    vlákna: ' + [...oth].slice(0, 24).map(([k, v]) => `${k} ${v}`).join(', '));
     const mark = perf.filter((e) => { return e.t >= at - 5 && e.t - (e.ms || 0) <= at + t.dur / 1000 + 5; });
     console.log('    kroky: ' + mark.filter((e) => e.ms >= 2 || /first|warm/.test(e.stage)).map((e) => `${e.stage} ${Math.round(e.ms)}`).slice(0, 14).join(', '));
   }
