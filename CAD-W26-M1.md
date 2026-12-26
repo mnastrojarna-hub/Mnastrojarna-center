@@ -16,7 +16,7 @@ Stav k 26. 12. 2026, větev `claude/w26-m1`. Bod je uzavřený jen podle skuteč
 | 17 | opraveno | Sestava 100 dílů na A1: 0 křížení odkazů, 0 překryvů. | Vědomá mez: odkaz přes geometrii cizích dílů se nepočítá (ISO 6433). Na M1 neověřeno. | korpus 79f |
 | 18 | opraveno, s mezí | Šikmá díra se zakótuje a výkres se vydá (100/100, PDF ověřeno). | Vědomá mez: skica v šikmé rovině zůstává ⚠ „nezkontrolováno“, nikdy falešné ✓. | vlastní běh CLI s exportem PDF |
 | 19 | opraveno | Příkaz `výkresy dílů` založí listy vyráběných dílů sám. | – | vlastní běh CLI |
-| 20 | částečně | `přepočítat vše` a nový výběr dosedací plochy pružiny v panelu existují. | Klik na dosedací plochu pružiny a na vrchol ve WebGL není ověřen prohlížečem. | korpus 78, `greens-d`; klik jen v kódu |
+| 20 | opraveno | `přepočítat vše` funguje; ztracenou dosedací plochu pružiny, hranu i vrchol jde vybrat znovu klikem do modelu, s WebGL i bez něj. | – | korpus 78, `greens-d`; e2e `cad-w22-a2` 149/0 (běh 51938625151), nově v `ci-seznam.txt` |
 | 22a | opraveno | Závity šroubovicí M36×3 (vnější i vnitřní), M64 a M100×6 jsou platné i po zpětném načtení STEP. | – | `w26m1/zavit-velky-kernel.test` 4/4 |
 | 22g | opraveno, s mezí | Zastaralou kopii dílu v sestavě hlásí ⚠ `asm.stale-copy`, obnoví ji `sestava obnovit`. | Čeká na rozhodnutí majitele: samočinné propsání údajů dílu do sestavy. | vlastní běh CLI |
 | 22h | opraveno, s mezí | Neúspěšné exporty se ukládají do dokumentu (`exportFailures`), průběh je po dílech. | Vědomá mez: převod jednoho STEP je jedno volání jádra bez vnitřního průběhu. | `w22/r7-a-kernel`; `w26vykon/asm-jobs` |
