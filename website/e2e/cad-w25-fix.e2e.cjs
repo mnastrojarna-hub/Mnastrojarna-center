@@ -8,7 +8,7 @@
 //          nabídne „Otevřít PDF v prohlížeči“ a s &open PDF rovnou otevře; úložiště = místní php -S (store.php)
 //  item 1  obnovené přísné e2e (w7, w12, w24r3-r) se spustí proti stejnému serveru jako podřízené procesy
 // Spuštění: E2E_BASE=http://127.0.0.1:3914 node e2e/cad-w25-fix.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const os = require('os');
 const net = require('net');

@@ -114,7 +114,7 @@ export function useSpringBetween(o: { doc: CadDoc; isAsm: boolean; leaves: Leaf[
     onFace,
     prompt,
     dialog,
-    ribbonItem: { id: "springBetween", label: tr("Pružina mezi díly"), icon: "sweep", tone: "pattern" as const, active: !!pick, disabled: !o.isAsm || comps.length < 2, why: tr("Sestava potřebuje aspoň dva díly."), onClick: () => (pick ? setPick(null) : setPick({})), hint: tr("klik na díru nebo plochu A a protější plochu B – tabulka pružiny, do všech děr vzoru") },
+    ribbonItem: { id: "springBetween", label: tr("Pružina mezi díly"), icon: "springBetween", tone: "pattern" as const, active: !!pick, disabled: !o.isAsm || comps.length < 2, why: tr("Sestava potřebuje aspoň dva díly."), onClick: () => (pick ? setPick(null) : setPick({})), hint: tr("klik na díru nebo plochu A a protější plochu B – tabulka pružiny, do všech děr vzoru") },
   };
 }
 

@@ -2,7 +2,7 @@
 //   zakladatel A + jedna další upravující (E) + 8 nahlížejících (každý ve vlastním kontextu prohlížeče, polovina jako telefon).
 //   Měří zpoždění potvrzené změny od příkazu u A / E po dokument u všech ostatních (stejné hodiny stroje); 11. se nevejde.
 // Spuštění: E2E_BASE=http://localhost:3791 node e2e/cad-w24r5-live10.e2e.cjs <složka>
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

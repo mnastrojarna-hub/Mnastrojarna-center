@@ -5,7 +5,7 @@
 //  S17-13  konzole aplikace: `pohyb graf poloha` v kinematické studii vypíše hodnoty (dřív ✗ „jen dynamická studie“).
 //  S17-09/10  konzole aplikace: plech bez edges ✓ + `akce sheet.dxf` vrátí soubor rozvinu (cesta okna beze změny).
 // Spuštění: E2E_BASE=http://localhost:4064 node e2e/cad-w25-shdx.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-shdx').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -48,7 +48,7 @@ export function FloatPanel({
     return createPortal(
       <div data-float-docked className={cn("flex h-full flex-col border-l border-[#cfd6de] bg-white", className)} style={{ width }}>
         <div className="flex select-none items-center gap-2 border-b border-[#e3e8ee] px-3 py-1.5">
-          <CadIcon name={icon} tone={tone} className="h-4 w-4" />
+          <CadIcon name={icon} tone={tone} className="h-6 w-6 shrink-0" />
           <p className="flex-1 text-[12.5px] font-semibold">{title}</p>
           {extra}
           {onClose && (
@@ -73,7 +73,7 @@ export function FloatPanel({
         onPointerMove={(e) => drag.current && setPos({ x: Math.max(0, e.clientX - drag.current.dx), y: Math.max(0, e.clientY - drag.current.dy) })}
         onPointerUp={() => (drag.current = null)}
       >
-        <CadIcon name={icon} tone={tone} className="h-4 w-4" />
+        <CadIcon name={icon} tone={tone} className="h-6 w-6 shrink-0" />
         <p className="flex-1 text-[12.5px] font-semibold">{title}</p>
         {extra && <span onPointerDown={(e) => e.stopPropagation()}>{extra}</span>}
         {onClose && (
@@ -116,7 +116,7 @@ export function Modal({ title, icon, tone = "tool", onClose, children, width = "
     >
       <div className={cn("flex max-h-[88vh] w-full flex-col rounded-lg border border-[#cfd6de] bg-white shadow-2xl", width)} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 rounded-t-lg border-b border-[#e3e8ee] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-4 py-2.5">
-          <CadIcon name={icon} tone={tone} className="h-5 w-5" />
+          <CadIcon name={icon} tone={tone} className="h-7 w-7 shrink-0" />
           <p className="flex-1 text-[13.5px] font-semibold">{title}</p>
           <button type="button" onClick={onClose} className="rounded p-1 text-[#6b7785] hover:bg-[#e3e9f0]" aria-label={tr("Zavřít")}>
             <CadIcon name="x" className="h-4 w-4" />
@@ -178,7 +178,7 @@ export const inputCls = "w-full rounded border border-[#cfd6de] bg-white px-2.5 
 export const selectCls = inputCls;
 
 /** Segmentový přepínač. */
-export function Segmented<T extends string | number | boolean>({ value, options, onChange, size = "md" }: { value: T; options: { v: T; l: string; title?: string }[]; onChange: (v: T) => void; size?: "sm" | "md" }) {
+export function Segmented<T extends string | number | boolean>({ value, options, onChange, size = "md" }: { value: T; options: { v: T; l: string; title?: string; icon?: CadIconName }[]; onChange: (v: T) => void; size?: "sm" | "md" }) {
   return (
     <div className="flex rounded-md bg-[#eef2f6] p-0.5">
       {options.map((o) => (
@@ -189,6 +189,7 @@ export function Segmented<T extends string | number | boolean>({ value, options,
           onClick={() => onChange(o.v)}
           className={cn("flex-1 rounded px-2 font-medium transition", size === "sm" ? "py-0.5 text-[11.5px]" : "py-1 text-[12.5px]", value === o.v ? "bg-white text-[#1f2933] shadow-sm" : "text-[#5b6776] hover:text-[#1f2933]")}
         >
+          {o.icon && <CadIcon name={o.icon} className="mx-auto h-9 w-9" />}
           {o.l}
         </button>
       ))}

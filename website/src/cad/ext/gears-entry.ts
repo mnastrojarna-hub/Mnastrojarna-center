@@ -10,7 +10,7 @@ import { registerExt } from "./registry";
 registerExt({
   ext: "gear.wizard",
   label: tr("Kola a ozubení"),
-  icon: "gear",
+  icon: "gears",
   tone: "create",
   tab: "create",
   group: "Kola a ozubení",

@@ -6,7 +6,7 @@
 //  - zkušební příruba (talíř Ø120 × 12, náboj, 4× Ø10 na roztečné Ø90) přes window.mncad.run → HOTOVO.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3942): E2E_BASE=http://127.0.0.1:3942 node e2e/cad-w25-a21.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

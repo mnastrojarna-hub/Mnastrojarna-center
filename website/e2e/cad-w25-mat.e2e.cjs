@@ -2,7 +2,7 @@
 // (čárka v čísle, Enter, Tab, Esc, osa vybraná klikem). Výsledek GUI se musí shodovat s textovou cestou
 // (window.mncad.run): stejný objem, počet těles a obálka. Jen syntetické díly.
 // Spuštění: E2E_BASE=http://localhost:3904 node e2e/cad-w25-mat.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -168,6 +168,24 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3904').replace(/\/$/, ''
     ok(same(g, t), `rotovat: GUI = text (${fmt(g)} · ${fmt(t)})`);
     const t2 = await textPath('Rotovat text 2', 'skica XZ: obdélník 10 30 roh 5 0\nrotuj 270° kolem osy Z');
     ok(same(t2, t), `rotovat: lidský zápis „rotuj 270° kolem osy Z“ = kanonický (${fmt(t2)})`);
+  });
+
+  // ── 5. Rotací vyříznout (varianta tlačítka Rotovat, vlna 26): operace Odebrat je předvolená ──
+  await step('rotaci-vyriznout', async () => {
+    const pre = 'kvádr 60 60 20 v -30 -30 0\nskica XZ: obdélník 10 8 roh 5 6';
+    await run(`nový díl "Vyříznout GUI"\n${pre}`);
+    await idle();
+    await ribbon('revolveCut');
+    await typeNum('Úhel', '360', 'Tab');
+    await p.getByRole('combobox', { name: 'Osa rotace' }).first().selectOption('global').catch(async () => p.locator('select').filter({ has: p.locator('option[value="global"]') }).first().selectOption('global'));
+    await p.waitForTimeout(400);
+    await p.locator('div.flex.gap-1').getByRole('button', { name: 'Z', exact: true }).first().click();
+    await confirm();
+    const f = (await getDoc()).features.find((x) => x.type === 'revolve');
+    ok(f && f.mode === 'cut', `rotací vyříznout: tlačítko předvolilo Odebrat (${f && f.mode})`);
+    const g = await shot();
+    const t = await textPath('Vyříznout text', `${pre}\nrotovat 360 osa Z odebrat`);
+    ok(same(g, t) && t.V < 72000 - 1, `rotací vyříznout: GUI = text (${fmt(g)} · ${fmt(t)})`);
   });
 
   ok(!errs.length, `bez chyb stránky (${errs.slice(0, 3).join(' | ')})`);

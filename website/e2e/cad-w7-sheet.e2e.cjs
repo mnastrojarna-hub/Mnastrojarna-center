@@ -2,7 +2,7 @@
 // Ručně (pás karet Plech → formulář → klik na plochu / body číselně → OK) i textem (window.mncad.run: CS / EN / DE,
 // obecný příkaz „prvek“, stav), rozvin DXF / tabulka (vrstva FORM) a poznámka KŘÍŽOVÝ ZLOM na výkrese.
 // Spuštění (server na E2E_BASE, výchozí :3335): node e2e/cad-w7-sheet.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w7-sheet').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -38,7 +38,7 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   await run('nový díl Plech ručně\n' + PLATE); await idle();
   ok(Math.abs((await vol()) - 48) < 0.01, `základní plech 200 × 120 × 2 = ${await vol()} cm³`);
   await p.getByRole('button', { name: 'Plech', exact: true }).first().click(); await p.waitForTimeout(600);
-  for (const n of ['Žaluzie', 'Prolis (důlek)', 'Žebro podél dráhy', 'Výstřih (jazýček)', 'Můstek', 'Lem díry (límec)', 'Vodítko desky', 'Křížový zlom']) ok(await p.getByRole('button', { name: n, exact: true }).first().isVisible(), `pás karet Plech → Tvarování: tlačítko „${n}“`);
+  for (const n of ['Žaluzie', 'Prolis (důlek)', 'Žebro podél dráhy', 'Výstřih (jazýček)', 'Můstek', 'Lem díry (límec)', 'Vodítko desky', 'Křížový zlom']) ok(await p.evaluate(async (l) => { const x = !!(await window.__rib(l)); await window.__ribClose(); return x; }, n), `pás karet Plech → Tvarování: tlačítko „${n}“`);
   await ribbon('Žaluzie');
   let f = await last();
   ok(f.type === 'ext' && f.ext === 'sheet.louvre' && /Žaluzie/.test(f.name), `pás karet „Žaluzie“ založí prvek sheet.louvre (${f.name})`);
@@ -126,7 +126,7 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   ok(/export odmítnut – výkres agenta musí být dokótovaný celý \(R8\)/.test(refused), 'výkres SVG výchozího listu agenta: ✗ R8 (kóty neúplné) – ' + refused.slice(0, 100));
   await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres').click(); });
   await p.waitForTimeout(400);
-  await p.evaluate(() => [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Nový výkres').click());
+  await p.evaluate(async () => (await window.__rib('Nový výkres')).click());
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 }); await idle(); await p.waitForTimeout(3000);
   const svgD = await p.evaluate(() => window.mncad.exportDrawing('svg'));
   ok(b64(svgD.base64).includes('KŘÍŽOVÝ ZLOM 1,5° nahoru'), 'výkres SVG (list z GUI): poznámka „KŘÍŽOVÝ ZLOM 1,5° nahoru“');

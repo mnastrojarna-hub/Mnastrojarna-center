@@ -108,7 +108,7 @@ export function CommandPalette({ commands, onClose, extra, initial }: { commands
                   onClick={() => run(c)}
                   className={cn("flex w-full items-center gap-3 px-4 py-1.5 text-left text-[13px] disabled:opacity-40", i === sel ? "bg-[#eaf0f6]" : "")}
                 >
-                  <CadIcon name={c.icon ?? "cube"} tone={c.tone} className="h-4 w-4 shrink-0" />
+                  <CadIcon name={c.icon ?? "cube"} tone={c.tone} className="h-8 w-8 shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{c.label}</span>
                     {(q || c.hint) && <span className="block truncate text-[11px] text-[#8a95a3]">{q ? c.group : ""}{q && c.hint ? " · " : ""}{c.hint ?? ""}</span>}

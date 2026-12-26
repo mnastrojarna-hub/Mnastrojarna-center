@@ -6,7 +6,7 @@
 //  - `kóta aN doplní zákazník poloha` → „?“ jen u polohy („poloha?“), stav K POTVRZENÍ.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3982): E2E_BASE=http://127.0.0.1:3982 node e2e/cad-w25-a21e.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

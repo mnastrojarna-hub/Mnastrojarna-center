@@ -500,6 +500,18 @@ export default {
   },
 
   // ── Sestava › Vložit ──
+  "menu:ins/*": {
+    what: "Vloží do sestavy díl nebo podsestavu, která je otevřená v jiné záložce.",
+    when: "Díly jste právě vymodelovali a chcete je složit bez ukládání do souboru.",
+    steps: ["Vyberte díl podle názvu v seznamu Otevřené díly.", "Komponentu posuňte na místo nebo přidejte vazby."],
+    note: "Po změně dílu v jeho záložce obnovte kopii tlačítkem Aktualizovat.",
+  },
+  "menu:ins/ins-file": {
+    what: "Vloží do sestavy díl nebo model ze souboru: .mncad, STEP, IGES nebo STL.",
+    when: "Nakupovaný díl, model od zákazníka nebo dříve uložený díl.",
+    steps: ["Klikněte na Ze souboru… a vyberte soubor.", "Komponentu posuňte na místo nebo přidejte vazby."],
+    note: "STL je jen síť trojúhelníků – plochy pro vazby má omezené, raději STEP.",
+  },
   ins: {
     what: "Vloží do sestavy díl .mncad nebo model STEP, IGES, STL… ze souboru jako komponentu.",
     when: "Sestavování z hotových dílů, nakupované díly od dodavatele ve STEP.",

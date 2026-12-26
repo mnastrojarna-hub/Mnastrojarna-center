@@ -20,6 +20,7 @@ import { dimValue } from "@/cad/drawing-marks";
 import { nextViewLetter, viewNameOf } from "@/cad/drawing-views-agent";
 import { uid, type DrawingAnnotation, type Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
+import { CadIcon } from "./cad-icons";
 import { TipBox, microTipsEnabled } from "./micro-tip";
 
 export type ViewTool = "aux" | "stepped" | "aligned" | "bo" | "bo1" | "break";
@@ -248,6 +249,7 @@ export function ViewToolsSection({ vt, opts, set }: { vt: ViewTools; opts: Drawi
           // mikronávod: klíč „drawing-ws/vt-<id>“ (src/cad/help/tips)
           <TipBox key={t.id} tip={{ id: `vt-${t.id}`, ctx: "drawing-ws", label: t.label(), hint: t.hint() }} className="flex">
             <button type="button" data-view-tool={t.id} title={microTipsEnabled() ? undefined : t.hint()} onClick={() => vt.setTool(vt.tool === t.id ? null : t.id)} className={cn("w-full rounded-md border px-1 py-1.5 text-[11.5px] leading-tight", vt.tool === t.id ? "border-brand bg-brand/10 font-semibold text-brand" : "border-ink-700/15 hover:bg-steel-100")}>
+              <CadIcon name={`vt-${t.id}`} className="mx-auto mb-0.5 h-10 w-10" />
               {t.label()}
             </button>
           </TipBox>

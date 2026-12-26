@@ -1,7 +1,7 @@
 // E2E 7. vlna – tvary: zaoblení se setbackem, eliptické / kuželosečkové zaoblení, úkos s dělicí křivkou a stupňovitý úkos.
 // Ručně (pás karet → formulář → OK) i textem (window.mncad.run: CS / EN / DE, obecný příkaz „prvek“, stav).
 // Spuštění (server na E2E_BASE, výchozí :3333): node e2e/cad-w7-shapes.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w7-shapes').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

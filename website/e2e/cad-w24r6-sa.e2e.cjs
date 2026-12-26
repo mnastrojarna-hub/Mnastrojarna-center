@@ -10,7 +10,7 @@
 //  REG4-3-2 / VER4-b-AS-526       graf vůle: zjemněné minimum 0 mm mezi kroky v textu i jako bod grafu panelu
 //  REG4-3-6                       ukázka příruba 2× textem i z nabídky Ukázky: „Příruba DN50 (2)“ / „(3)“, záložka "…" jednoznačná
 // Spuštění: E2E_BASE=http://localhost:3787 node e2e/cad-w24r6-sa.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-w24r6-sa').replace(/\/?$/, '/');

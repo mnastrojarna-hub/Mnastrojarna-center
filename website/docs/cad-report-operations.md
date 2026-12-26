@@ -19,6 +19,23 @@ Níže popsaný postup se `systemd` a `psql` je **záložní cesta** (Codex nebo
 - **Stavy:** ve frontě klienta → přijato (potvrzené `p_request_id`) → `triaged` → `resolved` | `dismissed`. Agent vidí jen první dva (`mncad report --status`).
 - **Vývojová kopie:** CLI/MCP/hák z checkoutu repozitáře nebo pod vitestem na skutečný příjem nepošle (důvod ve frontě „vývojová kopie“). Testovací hlášení, která přesto přijdou (verze z checkoutu, zakázky ze zkoušek), označ `dismissed` s poznámkou „test z integrace“.
 
+## Každé hlášení i klikáním v menu (závazné, M26-03)
+
+Co selhalo agentovi textem, CLI nebo MCP, vyzkoušejte a opravte i pro člověka: pás karet, kontextová nabídka, panel, myš a číselná pole, na počítači i v telefonu. Chybějící nebo nepoužitelná cesta v menu je chyba se stejnou prioritou.
+
+1. Najděte cestu v menu ke stejné funkci a projděte ji se syntetickým dílem. Číselné pole musí vzít `23,5` i `23.5`.
+2. Výsledek musí být stejný jako z příkazu a hláška srozumitelná bez znalosti příkazů.
+3. Přidejte klikací e2e (Playwright, `website/e2e/`). Skryté varianty v pásu rozbalí `website/e2e/lib/ribbon.cjs`.
+4. U každé opravy zapište „GUI: cesta v menu + e2e“, nebo důvod, proč cesta v menu není (jen provoz CLI, háku nebo serveru).
+
+## Hlášení obejití (závazné, M26-07)
+
+Hák kitu odmítne známé cesty mimo MNCAD. Nástroji, který běží mimo hák (jiný hostitel, příkaz na jiném stroji), zabránit neumí: obejití tam jde jen poznat a nahlásit (`bypass.suspected`, kontrola výstupní složky v `předat` a `mncad end`). Po každém novém hlášení obejití přidejte:
+
+1. zákaz v háku `mncad-guard.mjs`, jde-li cestu zavřít, jinak detektor výstupu;
+2. test, který bez opravy projde touto cestou (vzor `website/src/cad/w25obejit18`), a případ do sady zkoušek obejití;
+3. test, že podobná poctivá práce se neblokuje.
+
 ## Přístup ke čtení
 
 Samostatná [migrace CAD](../../supabase-cad/README.md) vytváří funkci `cad_agent_report_queue` a role. Pro pravidelný běh dejte přihlašovací databázové roli úlohy pouze členství v `cad_agent_report_reader`. Připojení uložte do soukromého profilu `psql` a použijte `CAD_FEEDBACK_PGSERVICE`. Použijte ověřené TLS připojení (`sslmode=verify-full`) a soukromé soubory `PGSERVICEFILE` a `PGPASSFILE`, jsou-li potřeba.
@@ -116,7 +133,8 @@ Je-li fronta prázdná, pracovní kopie nevznikne. Selže-li asistent po založe
 1. Porovnejte změny na větvi `repair/cad-feedback-YYYY-MM-DD` s načteným základem. Prověřte obsah proti reprodukci z hlášení a spusťte cílené zkoušky i příslušnou širší kontrolu. U exportu znovu načtěte výstup v MNCADu.
 2. Otevřete návrh PR s popisem opravy a výsledkem zkoušek. Do souborů, popisu PR ani výpisů CI nevkládejte frontu, původní texty, interní ID, pracovní cesty, zákaznická data ani tajemství. Syntetickou reprodukci lze přiložit po kontrole obsahu.
 3. V soukromé frontě označte přijatý případ `triaged`: hlavní cesta (čtvrteční noční úloha) tokenem `node website/scripts/cad-report-queue.mjs --set-status triaged --id <uuid>`, záložní cesta přes `psql` funkcí `cad_agent_set_report_status` s oddělenou rolí `cad_agent_report_maintainer`. Stav `resolved` patří ověřené přijaté opravě, `dismissed` posouzenému nerelevantnímu případu nebo duplikátu. Odůvodnění uchovávejte v soukromé frontě. Neověřený případ ponechte `new`.
-4. Správce při týdenním vydání schválí a sloučí ověřené PR. Sestaví a publikuje web standardním postupem. Migraci zavádí samostatně podle [postupu projektu CAD](../../supabase-cad/README.md). Časovač nastaví po potvrzení migrace, soukromého čtení a přihlášení asistenta.
+4. Ověřte verze: `node website/scripts/cad-version.mjs` vypíše verzi zdrojového stromu, nasazeného webu a npm (`latest.json` je v `.gitignore`, v čistém klonu proto chybí a verzi gitu z něj číst nejde).
+5. Správce při týdenním vydání schválí a sloučí ověřené PR. Sestaví a publikuje web standardním postupem. Migraci zavádí samostatně podle [postupu projektu CAD](../../supabase-cad/README.md). Časovač nastaví po potvrzení migrace, soukromého čtení a přihlášení asistenta.
 
 ## Třídění podle oprav kola 19 (stopa vstup)
 

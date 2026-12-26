@@ -25,6 +25,29 @@ export function versionState(page: string, deployed: string | null): VersionStat
   return deployed === page ? "same" : "differs";
 }
 
+/** vlna 26 (M26-02): verze balíku na npm – pořadí verzí s otiskem místo čísla určuje čas vydání, ne porovnání textu */
+export type NpmVersion = { version: string; at: string };
+export function parseNpmPackage(json: unknown): NpmVersion | null {
+  const j = json as { "dist-tags"?: { latest?: unknown }; time?: Record<string, unknown> } | null;
+  const version = parseLatestVersion({ version: j?.["dist-tags"]?.latest });
+  const at = version ? j?.time?.[version] : undefined;
+  return version && typeof at === "string" ? { version, at } : null;
+}
+/** npm proti nasazenému webu (`built` z latest.json) */
+export function npmState(npm: NpmVersion | null, deployed: string | null, built: string | null): "same" | "newer" | "older" | "unknown" {
+  if (!npm || !deployed) return "unknown";
+  if (npm.version === deployed) return "same";
+  if (!built) return "unknown";
+  return Date.parse(npm.at) > Date.parse(built) ? "newer" : "older";
+}
+export function npmLine(npm: NpmVersion | null, deployed: string | null, built: string | null): string {
+  const st = npmState(npm, deployed, built);
+  if (!npm) return tr("Verzi na npm se nepodařilo zjistit.");
+  if (st === "newer") return tr("Na npm je novější verze {0} (vydaná {1}) – web se aktualizuje při dalším nasazení.", npm.version, npm.at.slice(0, 10));
+  if (st === "older") return tr("Na npm je starší verze {0} (vydaná {1}) – web je napřed, npm se vydává zvlášť.", npm.version, npm.at.slice(0, 10));
+  return st === "same" ? tr("Na npm je stejná verze {0}.", npm.version) : tr("Na npm je verze {0} (vydaná {1}).", npm.version, npm.at.slice(0, 10));
+}
+
 /** řádky pro O aplikaci / patičku */
 export function versionLines(page: string, deployed: string | null, error?: string | null): string[] {
   const st = versionState(page, deployed);

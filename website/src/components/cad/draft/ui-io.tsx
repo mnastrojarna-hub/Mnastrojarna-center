@@ -411,12 +411,12 @@ function IoPanel({ api }: { api: DraftUiApi }) {
 
 const quickExport = (api: DraftUiApi): RMenuEntry[] => [
   { divider: true, label: "DXF" },
-  ...DXF_VERSIONS.map((v) => ({ id: `dxf-${v}`, label: `DXF ${VER_HINT[v]}`, icon: "export" as CadIconName, onClick: () => void api.run(exportLine("dxf", v, false)) })),
-  { id: "dxf-bin", label: tr("DXF binární (R2018)"), icon: "export" as CadIconName, onClick: () => void api.run(exportLine("dxf", "R2018", true)) },
+  ...DXF_VERSIONS.map((v) => ({ id: `dxf-${v}`, label: `DXF ${VER_HINT[v]}`, icon: "fmt-dxf" as CadIconName, onClick: () => void api.run(exportLine("dxf", v, false)) })),
+  { id: "dxf-bin", label: tr("DXF binární (R2018)"), icon: "fmt-dxf" as CadIconName, onClick: () => void api.run(exportLine("dxf", "R2018", true)) },
   { divider: true, label: "DWG" },
-  ...DXF_VERSIONS.filter((v) => v !== "R12").map((v) => ({ id: `dwg-${v}`, label: `DWG ${VER_HINT[v]}`, icon: "export" as CadIconName, onClick: () => void api.run(exportLine("dwg", v, false)) })),
+  ...DXF_VERSIONS.filter((v) => v !== "R12").map((v) => ({ id: `dwg-${v}`, label: `DWG ${VER_HINT[v]}`, icon: "fmt-dwg" as CadIconName, onClick: () => void api.run(exportLine("dwg", v, false)) })),
   { divider: true },
-  { id: "opts", label: tr("Možnosti exportu…"), icon: "settings" as CadIconName, onClick: () => api.openPanel("io") },
+  { id: "opts", label: tr("Možnosti exportu…"), icon: "dwgOptions" as CadIconName, onClick: () => api.openPanel("io") },
 ];
 
 export const ioUi: DraftUiExt = {
@@ -430,10 +430,10 @@ export const ioUi: DraftUiExt = {
           label: tr("DWG / DXF"),
           big: 3,
           items: [
-            { id: "io-open", label: tr("Otevřít DXF / DWG"), icon: "open", tone: "file", kbd: "Ctrl+O", hint: tr("nová záložka, průběh a Zrušit u velkých souborů"), onClick: () => openIn("open") },
-            { id: "io-insert", label: tr("Vložit výkres"), icon: "import", tone: "file", hint: tr("obsah DXF / DWG do otevřeného výkresu (vybrané, jeden krok zpět)"), onClick: () => openIn("merge") },
-            { id: "io-export", label: tr("Uložit jako…"), icon: "export", tone: "file", hint: tr("DWG / DXF ve zvolené verzi (R12–R2018, binární DXF)"), menu: quickExport(api) },
-            { id: "io-panel", label: tr("Možnosti DWG / DXF"), icon: "settings", active: false, onClick: () => api.openPanel("io") },
+            { id: "io-open", label: tr("Otevřít DXF / DWG"), icon: "dwgOpen", tone: "file", kbd: "Ctrl+O", hint: tr("nová záložka, průběh a Zrušit u velkých souborů"), onClick: () => openIn("open") },
+            { id: "io-insert", label: tr("Vložit výkres"), icon: "dwgInsert", tone: "file", hint: tr("obsah DXF / DWG do otevřeného výkresu (vybrané, jeden krok zpět)"), onClick: () => openIn("merge") },
+            { id: "io-export", label: tr("Uložit jako…"), icon: "dwgExport", tone: "file", hint: tr("DWG / DXF ve zvolené verzi (R12–R2018, binární DXF)"), menu: quickExport(api) },
+            { id: "io-panel", label: tr("Možnosti DWG / DXF"), icon: "dwgOptions", active: false, onClick: () => api.openPanel("io") },
           ],
         },
       ],

@@ -3,7 +3,7 @@
 //   upravuje) i A zapisují čas každé nové polohy bodu v dokumentu (stejné hodiny stroje). Zpoždění = čas u B − čas u A
 //   pro tutéž polohu; cíl L2: tažení < 150 ms. Na konci táhne B a měří se opačný směr; poslední poloha je u obou stejná.
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r5-live5.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

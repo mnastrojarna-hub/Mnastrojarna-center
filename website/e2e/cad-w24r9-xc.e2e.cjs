@@ -9,7 +9,7 @@
 //  brána        synteticky poškozený STEP (e2e/lib/step-damage.cjs) otevřený a exportovaný z menu → úloha „fail“,
 //               ✗ NEPROJDE úplnou přesnou kontrolou, nikdy „věrná kopie“
 // Spuštění: E2E_BASE=http://localhost:3793 node e2e/cad-w24r9-xc.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const { damageStepEdge } = require('./lib/step-damage.cjs');
 const S = (process.argv[2] || '/tmp/e2e-w24r9-xc').replace(/\/?$/, '/');

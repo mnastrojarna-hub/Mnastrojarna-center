@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 // E2E zadávacích polí (vysunutí: ukončení / 2 směry / tenká stěna; díra: více poloh, k ploše, k tělesu, výběr odkazu klikem)
 // a otisků výběru hran (zaoblení hrany vybrané ze seznamu přežije přečíslování hran po vložení díry před zaoblení).
 // Spuštění: E2E_BASE=http://localhost:3100 node e2e/cad-refs.e2e.cjs <složka>

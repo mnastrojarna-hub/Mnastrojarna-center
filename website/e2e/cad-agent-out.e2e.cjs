@@ -17,7 +17,7 @@
 //    `sdílet` NEJKRATŠÍ odkaz <web>/s#<KÓD 10 znaků> + kód po skupinách; `odkaz` ho zopakuje; odkaz se otevře v nové kartě
 //    (bez příkazu php se tato část přeskočí)
 // Spuštění: E2E_BASE=http://localhost:3361 node e2e/cad-agent-out.e2e.cjs <složka pro výstupy>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const net = require('net');

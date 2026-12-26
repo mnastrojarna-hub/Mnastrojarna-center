@@ -8,7 +8,7 @@
 //  KEY-039    skica 24 × 12 s kótou odsazenou nad obrys: pravé tlačítko → Zobrazit vše → hodnota 24 je na plátně
 //  SK-BG-001…4 podklad textem nad podkladem vloženým ve skicáři: kalibrovat, posun, převést (PDF), strana, odebrat
 // Spuštění: E2E_BASE=http://localhost:3808 node e2e/cad-w24r4-a2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

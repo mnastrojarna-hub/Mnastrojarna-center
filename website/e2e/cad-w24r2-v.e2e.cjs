@@ -7,7 +7,7 @@
 //    E10 (vložení víceřádkového TEXT), E7 (o + dvě souřadnice), U97 (Hladiny výřezu otevře seznam), U102 (Zavřít
 //    pravého panelu viditelný), U109 (sdílecí pruh nad 2D editorem)
 // Spuštění: E2E_BASE=http://localhost:3711 node e2e/cad-w24r2-v.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const zlib = require('zlib');
 const S = (process.argv[2] || '/tmp/e2e-w24r2-v').replace(/\/?$/, '/');

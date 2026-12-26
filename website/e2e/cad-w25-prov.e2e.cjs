@@ -6,7 +6,7 @@
 //  c) úprava mimo deník (smazání prvku myší v Historii – díra zmizí, deník ji má) → sdílet → příjemce: Ověřit = NEOVĚŘENO;
 //  d) telefon (390×844): pruh se štítkem a tlačítkem se vejde, bez vodorovného posuvníku.
 // Spuštění: E2E_BASE=http://localhost:3912 node e2e/cad-w25-prov.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-prov').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

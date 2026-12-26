@@ -60,7 +60,7 @@ export function ColorPicker({ value, onPick, allowBy = true, onClose, at }: { va
         <div className="mt-2 flex items-center gap-1.5">
           <span className="text-[#6b7785]">{tr("Pravá barva")}</span>
           <input type="color" value={hexOk ?? lastOk} onChange={(e) => { setHex(e.target.value); setLastOk(e.target.value); }} className="h-6 w-8" aria-label={tr("Pravá barva")} />
-          <input value={hex} onChange={(e) => { setHex(e.target.value); const ok = parseHexInput(e.target.value); if (ok) setLastOk(ok); }} onKeyDown={(e) => { if (e.key === "Enter" && hexOk) onPick(hexOk); }} className={cn(field, "w-24 font-mono", !hexOk && "border-[#dc2626] bg-[#fef2f2]")} aria-invalid={!hexOk} data-hex-input />
+          <input title={tr("Barva jako #rrggbb")} value={hex} onChange={(e) => { setHex(e.target.value); const ok = parseHexInput(e.target.value); if (ok) setLastOk(ok); }} onKeyDown={(e) => { if (e.key === "Enter" && hexOk) onPick(hexOk); }} className={cn(field, "w-24 font-mono", !hexOk && "border-[#dc2626] bg-[#fef2f2]")} aria-invalid={!hexOk} data-hex-input />
           <button type="button" className="rounded bg-brand px-2 py-0.5 font-semibold text-white disabled:opacity-40" disabled={!hexOk} onClick={() => { if (hexOk) onPick(hexOk); }} data-hex-ok>
             OK
           </button>
@@ -176,7 +176,7 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
                     {edit?.name === l.name ? (
                       <input
                         autoFocus
-                        value={edit.value}
+                        title={tr("Nový název hladiny – Enter potvrdí, Esc zruší")} value={edit.value}
                         onChange={(e) => setEdit({ ...edit, value: e.target.value })}
                         onBlur={() => {
                           if (edit.value !== l.name)
@@ -262,7 +262,7 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
       {sel && findLayer(model, sel) && (
         <div className="border-t border-[#e3e8ee] p-2">
           <label className="text-[11px] text-[#6b7785]">{tr("Popis hladiny {0}", sel)}</label>
-          <input key={sel} defaultValue={findLayer(model, sel)?.desc ?? ""} onBlur={(e) => { const v = e.target.value; if (v !== (findLayer(model, sel)?.desc ?? "")) apply((m) => setLayer(m, sel, { desc: v })); }} onKeyDown={(e) => e.stopPropagation()} className={field} />
+          <input title={tr("Popis hladiny – uloží se po opuštění pole")} key={sel} defaultValue={findLayer(model, sel)?.desc ?? ""} onBlur={(e) => { const v = e.target.value; if (v !== (findLayer(model, sel)?.desc ?? "")) apply((m) => setLayer(m, sel, { desc: v })); }} onKeyDown={(e) => e.stopPropagation()} className={field} />
         </div>
       )}
     </div>
@@ -421,7 +421,7 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
               f.readonly ? (
                 <span className="font-mono text-[11.5px]">{String(f.value)}</span>
               ) : f.kind === "bool" ? (
-                <input type="checkbox" checked={!!f.value && f.value !== "0"} onChange={(e) => patchAll((x) => kindOf(x)!.setField(x, f.key, e.target.checked ? "1" : "0", kctx))} />
+                <input type="checkbox" title={f.label} checked={!!f.value && f.value !== "0"} onChange={(e) => patchAll((x) => kindOf(x)!.setField(x, f.key, e.target.checked ? "1" : "0", kctx))} />
               ) : (
                 <TextInput key={`${single.id}:${f.key}:${f.value}`} value={String(f.value).replace(/°$/, "")} mono={f.kind !== "text"} data-field={f.key} onCommit={(raw) => patchAll((x) => kindOf(x)!.setField(x, f.key, raw, kctx))} />
               ),

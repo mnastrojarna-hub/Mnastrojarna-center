@@ -20,7 +20,7 @@
 //  NAB-157         výkres export pdf dokument · export step base64 · export step odkaz (php úložiště → stránka ke stažení,
 //                  SHA-256 = base64) · sdílet úložiště / nebo odkaz
 // Spuštění: E2E_BASE=http://localhost:3810 node e2e/cad-w24r4-n.e2e.cjs <složka>  (E2E_ONLY=B49,SURF = jen vybrané oddíly)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const os = require('os');
 const net = require('net');
@@ -72,7 +72,7 @@ async function openApp(ctx) {
   const safe = async (name, fn) => { if (ONLY && !ONLY.some((n) => name.startsWith(n))) return; try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const featRow = async (pred) => { const d = await getDoc(); const f = d.features.find(pred); await p.locator(`[data-feature-row="${f.id}"]`).first().click(); await p.waitForTimeout(500); return f; };
   const tab = (name) => p.getByRole('button', { name, exact: true }).first().click().then(() => p.waitForTimeout(400));
-  const clickRibbon = async (label) => { await p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
+  const clickRibbon = async (label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
   const blur = () => p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
   const hints = async () => { await p.evaluate(() => window.mncad.hints(true)); await p.waitForTimeout(900); return p.evaluate(() => window.mncad.hints(true)); };
   const openSettings = async (tabName) => { await blur(); await p.keyboard.press('Control+,'); await p.waitForTimeout(500); await p.getByRole('button', { name: new RegExp('^' + tabName + '$') }).last().click(); await p.waitForTimeout(300); };
@@ -564,7 +564,9 @@ async function zoomChecks(A, canvasSel, tag) {
       await p.mouse.move(bx.x + bx.width * 0.6 + 140, bx.y + bx.height * 0.8 - 30, { steps: 8 });
       await p.mouse.up();
       await p.waitForTimeout(1000);
-      const h1 = spreadOf(await A.hints());
+      let h1 = spreadOf(await A.hints());
+      // štítky se přepočtou až po doběhnutí tlumeného otáčení (na vytíženém stroji i několik sekund) – čeká se na změnu, nejvýš 8 s
+      for (let i = 0; i < 8 && h0 && h1 && Math.hypot(h1.cx - h0.cx, h1.cy - h0.cy) + Math.abs(h1.d - h0.d) < 1; i++) { await p.waitForTimeout(1000); h1 = spreadOf(await A.hints()); }
       await p.keyboard.press('Escape');
       return h0 && h1 ? Math.hypot(h1.cx - h0.cx, h1.cy - h0.cy) + Math.abs(h1.d - h0.d) : NaN;
     };

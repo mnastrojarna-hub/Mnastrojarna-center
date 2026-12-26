@@ -1,0 +1,254 @@
+# vlna 26, stopa gui – živý a statický odkaz, seskupení pásu, vysvětlivky, kit do asistentů
+ (nahlíží)	 (sieht zu)
+, odesílatel {0}	, Absender {0}
+, platí do {0}	, gültig bis {0}
+„{0}“ je odkaz do ŽIVÉ relace, ne na uložený dokument – připojte se k ní: mncad live join <odkaz> (MCP nástroj live), v aplikaci Soubor › Připojit se k živé relaci.	„{0}“ ist ein Link zu einer LIVE-Sitzung, nicht zu einem gespeicherten Dokument – treten Sie bei: mncad live join <Link> (MCP-Werkzeug live), in der App Datei › Live-Sitzung beitreten.
+„{0}“ je odkaz na soubor (např. PDF), ne na model – otevřete ho v prohlížeči; k modelu si vyžádejte odkaz z menu Sdílet.	„{0}“ ist ein Link zu einer Datei (z. B. PDF), nicht zu einem Modell – öffnen Sie ihn im Browser; für das Modell bitten Sie um einen Link aus dem Menü Teilen.
+„{0}“ je statický odkaz (snímek), ne živá relace – otevřete ho: mncad run skript.txt --open "{0}"	„{0}“ ist ein statischer Link (Momentaufnahme), keine Live-Sitzung – öffnen: mncad run skript.txt --open "{0}"
+„{0}“ není sdílený odkaz Mnástrojárna CAD ani kód odkazu.	„{0}“ ist kein geteilter Link von Mnástrojárna CAD und kein Link-Code.
+✓ odchod z živé relace (relace člověka běží dál)	✓ Live-Sitzung verlassen (die Sitzung der Person läuft weiter)
+✓ připojeno do živé relace jako „{0}“ ({1}); v relaci: {2}	✓ der Live-Sitzung als „{0}“ beigetreten ({1}); in der Sitzung: {2}
+✓ stav živé relace uložen: {0} – pokračuj s ním: mncad run skript.txt --open {0}	✓ Stand der Live-Sitzung gespeichert: {0} – damit weiterarbeiten: mncad run skript.txt --open {0}
+✓ živá relace ukončena – odkazy přestaly platit, sledujícím zůstal poslední stav	✓ Live-Sitzung beendet – die Links gelten nicht mehr, Zuschauer behalten den letzten Stand
+✓ živá relace už běží – stejný odkaz platí dál	✓ die Live-Sitzung läuft bereits – derselbe Link gilt weiter
+✓ živá relace založena – drží na pozadí i mezi běhy	✓ Live-Sitzung angelegt – sie bleibt im Hintergrund auch zwischen den Läufen bestehen
+✗ připojení k živé relaci selhalo: {0}	✗ Beitritt zur Live-Sitzung fehlgeschlagen: {0}
+✗ živou relaci se nepodařilo založit: {0}	✗ die Live-Sitzung konnte nicht angelegt werden: {0}
+Atributy bloků	Blockattribute
+Barva jako #rrggbb	Farbe als #rrggbb
+Barvy se převedou na šedou.	Farben werden in Grau umgewandelt.
+bez odpovědi – podrobnosti v {0}	keine Antwort – Einzelheiten in {0}
+Čtu QR kód…	QR-Code wird gelesen…
+Dál pracuj normálně ze stejné složky (mncad run …, MCP nástroj run) – každá operace se člověku ukáže sama, i v dalších bězích. Konec: mncad live end.	Arbeite normal im selben Ordner weiter (mncad run …, MCP-Werkzeug run) – die Person sieht jeden Schritt von selbst, auch in weiteren Läufen. Ende: mncad live end.
+Další varianty: {0}	Weitere Varianten: {0}
+Dělení a slučování těles	Körper teilen und vereinen
+Díly ze sestavy, svary, forma	Teile aus Baugruppe, Schweißnähte, Form
+Díra a závit	Bohrung und Gewinde
+Dotazy na výkres	Zeichnungsabfragen
+Druhy svarů	Nahtarten
+držitel relace neběží – další mncad run (nebo mncad live start) ji obnoví pod stejným odkazem	der Sitzungshalter läuft nicht – der nächste mncad run (oder mncad live start) stellt ihn unter demselben Link wieder her
+Hladina podle objektu	Layer nach Objekt
+ℹ v této složce žádná živá relace neběží	ℹ in diesem Ordner läuft keine Live-Sitzung
+ℹ v živé relaci zatím není žádný dokument	ℹ in der Live-Sitzung gibt es noch kein Dokument
+Import, export a podklad	Import, Export und Unterlage
+Jak daleko se díly sestavy od sebe rozestoupí	Wie weit die Teile der Baugruppe auseinanderrücken
+k poslání člověku	zum Senden an eine Person
+Klepnutím otevřete výběr barvy.	Klicken öffnet die Farbauswahl.
+Klepnutím rozbalíte nebo sbalíte podrobnosti.	Klicken klappt die Einzelheiten auf oder zu.
+Klepnutím se příkaz provede.	Klicken führt den Befehl aus.
+Klepnutím vyberete soubor z počítače nebo telefonu.	Klicken wählt eine Datei vom Computer oder Telefon.
+Klepnutím zvolíte tuto možnost{0}.	Klicken wählt diese Möglichkeit{0}.
+Kolega nebo AI agent vidí model živě a může upravovat s vámi; dostanete odkaz a QR kód	Ein Kollege oder KI-Agent sieht das Modell live und kann mit Ihnen bearbeiten; Sie erhalten Link und QR-Code
+Kontrola:	Prüfung:
+Kontroly modelu	Modellprüfungen
+Kopírovat obrázek	Bild kopieren
+Kružnice a elipsa	Kreis und Ellipse
+Kusovník a rozložení	Stückliste und Explosion
+List bude otočený na šířku.	Das Blatt liegt im Querformat.
+List bude otočený na výšku.	Das Blatt steht im Hochformat.
+mncad live join: „{0}“ není odkaz ani kód živé relace (…/l#KÓD)	mncad live join: „{0}“ ist kein Link oder Code einer Live-Sitzung (…/l#CODE)
+mncad live start: soubor „{0}“ neexistuje	mncad live start: Datei „{0}“ existiert nicht
+Načte aktuální tvar a údaje z otevřeného dílu.	Lädt die aktuelle Form und Daten aus dem geöffneten Teil.
+Nahradí kopie v sestavě aktuálními díly ze záložek.	Ersetzt die Kopien in der Baugruppe durch die aktuellen Teile aus den Registern.
+Najde díly, které do sebe zasahují.	Findet Teile, die sich durchdringen.
+Napište číslo nebo výpočet (např. 23,5 nebo 23.5, 40/2+1); čárka i tečka platí stejně. Enter potvrdí.	Zahl oder Rechnung eingeben (z. B. 23,5 oder 23.5, 40/2+1); Komma und Punkt gelten gleich. Enter bestätigt.
+Napište odpověď a potvrďte Enterem	Antwort eingeben und mit Enter bestätigen
+Napište text; uloží se po Enteru nebo opuštění pole.	Text eingeben; er wird mit Enter oder beim Verlassen des Feldes gespeichert.
+Název pohledu kamery – Enter uloží, Esc zruší	Name der Kameraansicht – Enter speichert, Esc bricht ab
+Název stavu dílu	Name des Teilezustands
+Největší	Am größten
+Neuloží rozdělané změny.	Speichert die offenen Änderungen nicht.
+neznámý příkaz „{0}“ – start, run, live, serve, mcp, end, kit, help, version, selftest, report	unbekannter Befehl „{0}“ – start, run, live, serve, mcp, end, kit, help, version, selftest, report
+Node {0} (potřeba 22 a novější)	Node {0} (22 oder neuer nötig)
+Normálie do sestavy	Normteile in die Baugruppe
+Nová plocha	Neue Fläche
+Nové prvky budou používat tuto položku.	Neue Elemente verwenden diesen Eintrag.
+Nový název hladiny – Enter potvrdí, Esc zruší	Neuer Layername – Enter bestätigt, Esc bricht ab
+Nový název prvku – Enter potvrdí, Esc zruší	Neuer Name des Features – Enter bestätigt, Esc bricht ab
+Nový tvar se přidá k tělesu.	Die neue Form wird zum Körper hinzugefügt.
+Obarví plochu podle křivosti – náhlá změna barvy je vada tvaru.	Färbt die Fläche nach Krümmung – ein plötzlicher Farbwechsel ist ein Formfehler.
+Obdélník a mnohoúhelník	Rechteck und Vieleck
+Obrátí směr na opačnou stranu.	Kehrt die Richtung um.
+Obrázek PNG nejde přečíst (poškozený soubor).	Das PNG-Bild ist nicht lesbar (beschädigte Datei).
+Obrázek QR kódu…	QR-Code-Bild…
+Obrázek s QR kódem musí být PNG nebo JPG{0} – uložte ho v jednom z těchto formátů, nebo pošlete přímo odkaz.	Das Bild mit dem QR-Code muss PNG oder JPG sein{0} – speichern Sie es in einem dieser Formate oder senden Sie direkt den Link.
+Obrázek zkopírován ✓	Bild kopiert ✓
+odebere materiál podle skici	entfernt Material nach der Skizze
+odebere materiál rotací skici kolem osy	entfernt Material durch Drehen der Skizze um eine Achse
+Odkaz a obláček	Führungslinie und Wolke
+Odkaz je chráněný heslem – otevřete ho s heslem: otevřít "<odkaz>" heslo <heslo>	Der Link ist kennwortgeschützt – mit Kennwort öffnen: otevřít "<Link>" heslo <Kennwort>
+Odkaz je jen k nahlížení: model přečteš (mncad run skript.txt --live), změny se nepošlou – vyžádej si odkaz „K úpravám“.	Der Link ist nur zum Ansehen: Sie können das Modell lesen (mncad run skript.txt --live), Änderungen werden nicht gesendet – bitten Sie um einen Link „Zum Bearbeiten“.
+Odkaz, kód nebo obrázek QR kódu od kolegy nebo od agenta – uvidíte jeho práci živě	Link, Code oder QR-Code-Bild von einem Kollegen oder Agenten – Sie sehen die Arbeit live
+Odsadit a promítnout	Versetzen und projizieren
+Odstraní položku; vrátíte ji krokem Zpět (Ctrl+Z).	Entfernt den Eintrag; Rückgängig (Strg+Z) holt ihn zurück.
+Odznačí všechno vybrané.	Hebt die gesamte Auswahl auf.
+omezené spojení	eingeschränkte Verbindung
+Oříznout a rozdělit	Trimmen und teilen
+Oříznout, prodloužit, přerušit, spojit	Stutzen, dehnen, brechen, verbinden
+Oříznout, prodloužit, rozdělit	Stutzen, dehnen, teilen
+Otevře položku k úpravě hodnot.	Öffnet den Eintrag zum Bearbeiten der Werte.
+ověř příkazem /mcp	mit dem Befehl /mcp prüfen
+ověř příkazem /mcp, začni /mncad-start	mit dem Befehl /mcp prüfen, mit /mncad-start beginnen
+pás karet a nabídky; co se do šířky nevejde, posune se kolečkem, tažením nebo šipkami na krajích	Menüband und Menüs; was nicht in die Breite passt, lässt sich mit Mausrad, Ziehen oder den Pfeilen am Rand verschieben
+Písmo textového stylu	Schrift des Textstils
+Po každé změně modelu se výstup přepočítá sám.	Nach jeder Modelländerung wird das Ergebnis von selbst neu berechnet.
+Pohyb a pružiny	Bewegung und Federn
+Pokyn pro agenta	Anweisung für den Agenten
+Pokyn pro agenta zkopírován – vložte ho agentovi do chatu.	Anweisung für den Agenten kopiert – fügen Sie sie in den Chat des Agenten ein.
+Pole a zrcadlení	Muster und Spiegeln
+Popis hladiny – uloží se po opuštění pole	Layerbeschreibung – wird beim Verlassen des Feldes gespeichert
+Posun, kopie, otočení, měřítko	Verschieben, kopieren, drehen, skalieren
+Pošli člověku tento odkaz i QR kód (obrázek). Otevře ho v telefonu i na počítači a vidí konstrukci živě, nic nemůže změnit. Platí do {0}.	Senden Sie der Person diesen Link und den QR-Code (Bild). Sie öffnet ihn am Telefon oder Computer und sieht die Konstruktion live, kann aber nichts ändern. Gültig bis {0}.
+Pošli člověku tento odkaz i QR kód. Smí model i UPRAVOVAT; jeho změny stáhneš příkazem mncad live get. Platí do {0}.	Senden Sie der Person diesen Link und den QR-Code. Sie darf das Modell auch BEARBEITEN; ihre Änderungen holen Sie mit mncad live get. Gültig bis {0}.
+Potvrdí hodnoty a zavře okno (Enter).	Bestätigt die Werte und schließt das Fenster (Enter).
+Potvrdí výběr a vrátí se zpět.	Bestätigt die Auswahl und geht zurück.
+Pracuj ze stejné složky s přepínačem --live (mncad run skript.txt --live [--live-tab "název"]); v MCP stačí nástroj run. Připojení drží i mezi běhy. Odchod: mncad live end.	Arbeiten Sie im selben Ordner mit dem Schalter --live (mncad run skript.txt --live [--live-tab "Name"]); in MCP genügt das Werkzeug run. Die Verbindung bleibt auch zwischen den Läufen bestehen. Verlassen: mncad live end.
+Právě zvolená možnost{0}.	Die aktuell gewählte Möglichkeit{0}.
+Profily a rám	Profile und Rahmen
+Prohlížeč obrázek do schránky nepustil – použijte Stáhnout PNG.	Der Browser hat das Bild nicht in die Zwischenablage gelassen – nutzen Sie PNG herunterladen.
+Proměnné a stavy dílu	Variablen und Teilezustände
+Pruhy na ploše ukážou zlomy a hladkost návaznosti.	Streifen auf der Fläche zeigen Knicke und die Glätte des Übergangs.
+Přepnout díl do tohoto stavu	Teil in diesen Zustand umschalten
+Přepočítá model, výkresy i kopie dílů v sestavě.	Berechnet das Modell, die Zeichnungen und die Teilekopien in der Baugruppe neu.
+Přesun a měřítko	Verschieben und skalieren
+Přesunout, kopírovat, otočit, měřítko	Verschieben, kopieren, drehen, skalieren
+Přidá novou položku do seznamu.	Fügt der Liste einen neuen Eintrag hinzu.
+Přidá řádek do tabulky revizí na výkresu.	Fügt der Revisionstabelle der Zeichnung eine Zeile hinzu.
+Přímé úpravy ploch	Direkte Flächenbearbeitung
+připojeno k relaci člověka: {0} ({1})	mit der Sitzung der Person verbunden: {0} ({1})
+Připojit se k živé relaci – kód, odkaz nebo obrázek QR	Live-Sitzung beitreten – Code, Link oder QR-Code-Bild
+Připojit se k živé relaci…	Live-Sitzung beitreten…
+QR kód odkazu (obrázek)	QR-Code des Links (Bild)
+QR kód odkazu se nepodařilo zapsat: {0}	der QR-Code des Links konnte nicht geschrieben werden: {0}
+QR kód odkazu: {0} – pošli člověku odkaz i tento obrázek; telefon po naskenování otevře model i výkresy	QR-Code des Links: {0} – senden Sie der Person den Link und dieses Bild; das Telefon öffnet nach dem Scannen Modell und Zeichnungen
+QR kód: dlouhý odkaz ({0} znaků) se do QR nevejde – krátký odkaz s QR dá úložiště: sdílet úložiště (dokument nad limitem úložiště pošli jako soubor .mncad)	QR-Code: der lange Link ({0} Zeichen) passt nicht in einen QR – einen kurzen Link mit QR gibt der Speicher: sdílet úložiště (ein Dokument über dem Speicherlimit als .mncad-Datei senden)
+Rotací vyříznout	Rotationsschnitt
+Rotovat / Rotací vyříznout	Rotieren / Rotationsschnitt
+Roviny, osy, body	Ebenen, Achsen, Punkte
+Rozbalte seznam a vyberte hodnotu; vybírat jde i šipkami na klávesnici.	Liste öffnen und einen Wert wählen; auch mit den Pfeiltasten.
+Rozdělaná práce se v prohlížeči uloží zašifrovaná vaším heslem.	Ihre Arbeit wird im Browser mit Ihrem Kennwort verschlüsselt gespeichert.
+Rozdělit a rozměřit	Teilen und messen
+Sdílený odkaz jako vstup: --open "https://…/s#KÓD", kód nebo obrázek QR kódu (PNG / JPG) – také příkaz otevřít "…" a mncad start --open. Ke každému krátkému odkazu běhu vznikne ve --out obrázek qr-<název>.png pro člověka.	Geteilter Link als Eingabe: --open "https://…/s#CODE", der Code oder ein QR-Code-Bild (PNG / JPG) – auch der Befehl otevřít "…" und mncad start --open. Zu jedem kurzen Link eines Laufs entsteht in --out ein Bild qr-<Name>.png für die Person.
+server mncad v {0}	Server mncad in {0}
+Skořepina, úkos, žebro	Schale, Formschräge, Rippe
+složku označ jako důvěryhodnou a ověř příkazem codex mcp list	den Ordner als vertrauenswürdig markieren und mit codex mcp list prüfen
+Smaže uloženou práci a nastavení z tohoto počítače. Nejde vrátit.	Löscht gespeicherte Arbeit und Einstellungen von diesem Computer. Nicht umkehrbar.
+Spline a bod	Spline und Punkt
+Spočítá polohy dílů v celém čase studie.	Berechnet die Teilepositionen über die gesamte Zeit der Studie.
+Spočítá výsledek znovu podle aktuálního modelu.	Berechnet das Ergebnis aus dem aktuellen Modell neu.
+Spoje profilů	Profilverbindungen
+spojení se nepodařilo navázat: {0}	die Verbindung konnte nicht aufgebaut werden: {0}
+spojení se obnovuje	Verbindung wird wiederhergestellt
+spojení: {0} · v relaci: {1} · odesláno změn: {2}	Verbindung: {0} · in der Sitzung: {1} · gesendete Änderungen: {2}
+spusť claude v této složce, potvrď server a zadej /mncad-start	claude in diesem Ordner starten, den Server bestätigen und /mncad-start eingeben
+Stáhne jedno PDF se všemi listy.	Lädt ein PDF mit allen Blättern herunter.
+Stáhne jednotlivé snímky pohybu jako obrázky.	Lädt die einzelnen Bewegungsbilder herunter.
+Stáhne naměřené hodnoty jako tabulku.	Lädt die Messwerte als Tabelle herunter.
+Stáhne protokol k tisku nebo odeslání.	Lädt das Protokoll zum Drucken oder Senden herunter.
+Stáhne tabulku, kterou otevře Excel.	Lädt eine Tabelle herunter, die Excel öffnet.
+Stáhne vypočtené hodnoty jako tabulku pro Excel.	Lädt die berechneten Werte als Excel-Tabelle herunter.
+Strojní součásti	Maschinenelemente
+Táhněte jezdcem, jemně šipkami vlevo a vpravo.	Schieber ziehen, fein mit den Pfeilen links und rechts.
+Tažení a spojení profilů	Austragung und Übergang
+Text poznámky; značky jako Ø, ° a ± vloží tlačítka nad polem	Notiztext; Zeichen wie Ø, ° und ± fügen die Tasten über dem Feld ein
+Tlačítko panelu „{0}“ – klepnutím se příkaz provede.	Taste des Bereichs „{0}“ – Klicken führt den Befehl aus.
+Tvarování plechu	Blechumformung
+Ukončí rozdělaný krok bez změny (Esc).	Beendet den laufenden Schritt ohne Änderung (Esc).
+Uloží pohyb jako video ve formátu WebM.	Speichert die Bewegung als WebM-Video.
+Uloží pohyb jako video.	Speichert die Bewegung als Video.
+Uloží zadané údaje.	Speichert die eingegebenen Daten.
+Úprava křivek	Kurven bearbeiten
+Úsečka, křivka, přímka	Linie, Polylinie, Konstruktionslinie
+Úsečka, lomená čára, osa	Linie, Polylinie, Mittellinie
+Uzamkne úložiště; pro další práci bude potřeba heslo.	Sperrt den Speicher; zum Weiterarbeiten ist das Kennwort nötig.
+Uzavře zadávání bodů a příkaz provede.	Beendet die Punkteingabe und führt den Befehl aus.
+Už jste v živé relaci – nejdřív ji ukončete (panel živé relace dole).	Sie sind bereits in einer Live-Sitzung – beenden Sie sie zuerst (Bereich der Live-Sitzung unten).
+V obrázku „{0}“ není čitelný QR kód – pošlete ostřejší nebo větší snímek (celý kód i s bílým okrajem), nebo přímo odkaz.	Im Bild „{0}“ ist kein lesbarer QR-Code – senden Sie ein schärferes oder größeres Bild (der ganze Code mit weißem Rand) oder direkt den Link.
+V obrázku není čitelný QR kód – vyfoťte ho zblízka, rovně a celý i s bílým okrajem, nebo vložte odkaz.	Im Bild ist kein lesbarer QR-Code – fotografieren Sie ihn nah, gerade und ganz mit weißem Rand oder fügen Sie den Link ein.
+v této složce agent žádnou živou relaci nezaložil – mncad live start	in diesem Ordner hat der Agent keine Live-Sitzung angelegt – mncad live start
+Vazby dotyku	Berührungsbedingungen
+Vazby sestavy	Baugruppenverknüpfungen
+Vazby směru	Richtungsbedingungen
+Vazby velikosti a polohy	Größen- und Lagebedingungen
+Velikost ikon	Symbolgröße
+Velikost textu se řídí měřítkem poznámek	Die Textgröße folgt dem Beschriftungsmaßstab
+Velké	Groß
+Větší	Größer
+Vlastnosti a pořadí objektů	Objekteigenschaften und Reihenfolge
+Vloží zvolený prvek do dokumentu.	Fügt das gewählte Element in das Dokument ein.
+Všechny čáry budou černé.	Alle Linien werden schwarz.
+Všechny hladiny	Alle Layer
+Vybere hrany nebo plochy ze seznamu či podle pravidla, bez klikání do modelu.	Wählt Kanten oder Flächen aus einer Liste oder nach einer Regel, ohne ins Modell zu klicken.
+Vybere obrázek nebo fotku QR kódu a přečte z ní odkaz (jde i Ctrl+V)	Bild oder Foto des QR-Codes wählen und den Link daraus lesen (auch Strg+V)
+Vybere všechny hrany tělesa.	Wählt alle Kanten des Körpers.
+Vybrat tuto plochu pro vazbu	Diese Fläche für die Verknüpfung wählen
+Výplň a přechod	Füllen und Übergang
+Vypne zebru i mapu křivosti.	Schaltet Zebra und Krümmungskarte aus.
+Vypnuto – klepnutím zapnete.	Aus – Klicken schaltet ein.
+Vyřadí položku ze seznamu, model kolem zůstane.	Entfernt den Eintrag aus der Liste, das Modell bleibt.
+Výřez a úleva	Ausschnitt und Freistich
+Vyříznout	Ausschneiden
+Výstupy rozvinu	Ausgaben der Abwicklung
+Výstupy svařence	Ausgaben der Schweißkonstruktion
+Vysunout / Vyříznout	Austragen / Ausschneiden
+Vysvětlí, co prohlížeči chybí, a poradí nápravu.	Erklärt, was dem Browser fehlt, und wie man es behebt.
+Výtisk zachová barvy čar.	Der Ausdruck behält die Linienfarben.
+Vytvořit a uložit blok	Block erstellen und speichern
+Z ploch těleso	Körper aus Flächen
+Zadejte kód, který vám odesílatel poslal (10 znaků, záleží na velikosti písmen), nebo vložte celý odkaz či obrázek QR kódu. Přijme se i odkaz do živé relace.	Geben Sie den Code des Absenders ein (10 Zeichen, Groß-/Kleinschreibung beachten) oder fügen Sie den ganzen Link oder ein QR-Code-Bild ein. Auch ein Link zu einer Live-Sitzung geht.
+Zahodí výsledek a začne nové měření.	Verwirft das Ergebnis und beginnt eine neue Messung.
+Základ plechu	Blechgrundlage
+Základní pohledy	Standardansichten
+Základní tělesa	Grundkörper
+Založí proměnnou, kterou pak napíšete do kót místo čísla.	Legt eine Variable an, die Sie dann statt einer Zahl in Maße schreiben.
+Záložky: {0}	Register: {0}
+Zamění oba poloměry.	Vertauscht die beiden Radien.
+Zamění obě vzdálenosti sražení.	Vertauscht die beiden Fasenabstände.
+Zaoblení a sražení	Rundungen und Fasen
+Zaoblit a srazit roh	Ecke abrunden und fasen
+Zaoblit a zkosit	Abrunden und fasen
+Zapíše nastavené hodnoty do modelu, okno zůstane otevřené.	Schreibt die Werte ins Modell, das Fenster bleibt offen.
+Zapne nebo vypne jednotlivá uchopení kurzoru, vodítka a automatické vazby.	Schaltet einzelne Fangpunkte, Hilfslinien und automatische Bedingungen ein oder aus.
+Zapnuto – klepnutím vypnete.	Ein – Klicken schaltet aus.
+zatím nikdo	noch niemand
+Zavře okno bez změny (Esc).	Schließt das Fenster ohne Änderung (Esc).
+Zavře okno; provedené změny zůstanou.	Schließt das Fenster; vorgenommene Änderungen bleiben.
+ze sdíleného odkazu {0}{1}{2} – snímek: další úpravy odesílatele se sem samy nepřenesou	aus dem geteilten Link {0}{1}{2} – eine Momentaufnahme: spätere Änderungen des Absenders kommen nicht von selbst hierher
+Zkopíruje hotovou zprávu pro agenta (Claude, ChatGPT, Codex…) s odkazem a příkazem, kterým se připojí	Kopiert eine fertige Nachricht für den Agenten (Claude, ChatGPT, Codex…) mit Link und Beitrittsbefehl
+Zkopíruje obrázek QR kódu do schránky (vložit do chatu, e-mailu, dokumentu)	Kopiert das QR-Code-Bild in die Zwischenablage (für Chat, E-Mail, Dokument)
+Zkopíruje technické údaje pro nahlášení chyby.	Kopiert die technischen Angaben für eine Fehlermeldung.
+Změna druhu čar	Linienart ändern
+Změní název; odkazy na položku zůstanou platné.	Ändert den Namen; Verweise auf den Eintrag bleiben gültig.
+Zopakuje poslední krok, který se nepovedl.	Wiederholt den letzten fehlgeschlagenen Schritt.
+Zrcadlit a pole	Spiegeln und Muster
+Zvětší list na nejbližší větší formát.	Vergrößert das Blatt auf das nächstgrößere Format.
+Zvolí měřítko tak, aby se výkres vešel na list.	Wählt den Maßstab so, dass die Zeichnung auf das Blatt passt.
+Živá relace – odkaz a QR kód…	Live-Sitzung – Link und QR-Code…
+Živá relace – založit (odkaz a QR kód)	Live-Sitzung – anlegen (Link und QR-Code)
+Živá relace – založit…	Live-Sitzung – anlegen…
+živá relace agenta „{0}“: {1}	Live-Sitzung des Agenten „{0}“: {1}
+živá relace není založená nebo skončila – založte ji: mncad live start (nebo se připojte: mncad live join <odkaz>)	die Live-Sitzung existiert nicht oder ist beendet – anlegen: mncad live start (oder beitreten: mncad live join <Link>)
+Živě s člověkem: mncad live start = agent založí relaci a dostane odkaz + QR k nahlížení, člověk sleduje konstrukci v telefonu i na počítači; mncad live join <odkaz> = agent se připojí k relaci, kterou člověk založil v menu, a pracuje s --live. Relace drží na pozadí přes všechny běhy v této složce.	Live mit einer Person: mncad live start = der Agent legt eine Sitzung an und erhält Link + QR zum Ansehen, die Person verfolgt die Konstruktion am Telefon oder Computer; mncad live join <Link> = der Agent tritt einer Sitzung bei, die die Person im Menü angelegt hat, und arbeitet mit --live. Die Sitzung bleibt im Hintergrund über alle Läufe in diesem Ordner bestehen.
+živě: jen nahlížel(a), nic se neposlalo	live: nur angesehen, nichts gesendet
+živě: odesláno změn {0} (relace běží dál, sleduje {1})	live: Änderungen gesendet {0} (die Sitzung läuft weiter, es schaut zu {1})
+živě: odloženo změn {0} – spojení se obnovuje, odejdou samy hned po něm (relace běží dál)	live: Änderungen zurückgestellt {0} – die Verbindung wird wiederhergestellt, sie gehen danach von selbst hinaus (die Sitzung läuft weiter)
+živě: práci sleduje: {0} ({1})	live: es sehen zu: {0} ({1})
+živě: záložka „{0}“ relace člověka ({1}, {2}); v relaci: {3}	live: Register „{0}“ der Sitzung der Person ({1}, {2}); in der Sitzung: {3}
+Podívej se do mé živé relace MNCADu (jen čtení): {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join).	Sieh dir meine MNCAD-Live-Sitzung an (nur lesen): {0}\nBefehl: npx mncad live join "{0}" und dann npx mncad run skript.txt --live (oder das MCP-Werkzeug live, action join).
+Připoj se do mé živé relace MNCADu a pracuj přímo v ní: {0}\nPříkaz: npx mncad live join "{0}" a potom npx mncad run skript.txt --live (nebo MCP nástroj live, action join, a dál nástroj run). Každou změnu hned vidím.	Tritt meiner MNCAD-Live-Sitzung bei und arbeite direkt darin: {0}\nBefehl: npx mncad live join "{0}" und dann npx mncad run skript.txt --live (oder das MCP-Werkzeug live, action join, danach das Werkzeug run). Ich sehe jede Änderung sofort.
+Na npm je novější verze {0} (vydaná {1}) – web se aktualizuje při dalším nasazení.	Auf npm gibt es eine neuere Version {0} (veröffentlicht {1}) – das Web wird beim nächsten Bereitstellen aktualisiert.
+Na npm je starší verze {0} (vydaná {1}) – web je napřed, npm se vydává zvlášť.	Auf npm gibt es eine ältere Version {0} (veröffentlicht {1}) – das Web ist voraus, npm wird getrennt veröffentlicht.
+Na npm je stejná verze {0}.	Auf npm ist dieselbe Version {0}.
+Na npm je verze {0} (vydaná {1}).	Auf npm ist Version {0} (veröffentlicht {1}).
+Verzi na npm se nepodařilo zjistit.	Die npm-Version konnte nicht ermittelt werden.
+Skica, vysunutí, díry, zaoblení, pole a další prvky tělesa.	Skizze, Austragung, Bohrungen, Rundungen, Muster und weitere Körper-Features.
+Kreslení skici: čáry, vazby, úpravy a uchopení.	Skizzieren: Linien, Bedingungen, Bearbeitung und Fang.
+Tvorba a úpravy ploch, uzavření ploch do tělesa.	Flächen erstellen und bearbeiten, Flächen zum Körper schließen.
+Plech: základ, ohyby, výřezy, tvarování a rozvin.	Blech: Grundblech, Biegungen, Ausschnitte, Umformung und Abwicklung.
+Rámy z profilů, svary a jejich tabulky.	Rahmen aus Profilen, Schweißnähte und ihre Tabellen.
+Vkládání dílů, vazby, normálie, pohyb a kusovník.	Teile einfügen, Verknüpfungen, Normteile, Bewegung und Stückliste.
+Měření, hmotnost, kontroly modelu, proměnné a stavy dílu.	Messen, Masse, Modellprüfungen, Variablen und Teilezustände.
+Pohledy, styl zobrazení, řez a vzhled modelu.	Ansichten, Darstellung, Schnitt und Aussehen des Modells.
+Výkres z modelu a jeho otevření.	Zeichnung aus dem Modell und ihr Öffnen.
+Ukládání, otevření, export a sdílení odkazem s QR.	Speichern, Öffnen, Export und Teilen per Link mit QR-Code.
+neznámý příkaz „{0}“ – start, run, davka, live, serve, mcp, end, kit, help, version, selftest, report	unbekannter Befehl „{0}“ – start, run, davka, live, serve, mcp, end, kit, help, version, selftest, report

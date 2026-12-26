@@ -17,10 +17,10 @@ export function insertOpenPartMenu(tabs: OpenTab[], activeId: string, pick: (d: 
   const items: RItem[] = parts.map((t) => ({
     id: `ins-open-${t.id}`,
     label: tr("Otevřený díl: {0}", t.hist.present.name || t.title),
-    icon: "open",
+    icon: "insertOpen",
     tone: "file",
     hint: tr("vloží díl z otevřené záložky jako komponentu (kopie – úprava v kontextu ji změní jen v sestavě)"),
     onClick: () => pick(structuredClone(t.hist.present)),
   }));
-  return [{ divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mncad, STEP, IGES, STL)"), icon: "open", tone: "file", onClick: fromFile }];
+  return [{ divider: true, label: tr("Otevřené díly") }, ...items, { divider: true }, { id: "ins-file", label: tr("Ze souboru… (.mncad, STEP, IGES, STL)"), icon: "import", tone: "file", onClick: fromFile }];
 }

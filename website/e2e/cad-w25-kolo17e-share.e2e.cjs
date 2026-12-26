@@ -9,7 +9,7 @@
 // uložení) → krátký odkaz na 90 dní s pravdivou poznámkou.
 // Spuštění: E2E_BASE=http://localhost:3417 node e2e/cad-w25-kolo17e-share.e2e.cjs <složka pro snímky>
 //   (next start nad produkčním sestavením – kvůli přesměrování /s → /cad; potřebuje php ≥ 5.6)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const net = require('net');

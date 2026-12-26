@@ -181,9 +181,9 @@ export function Manager({
     onRoll
       ? [
           { divider: true },
-          { id: "rollHere", label: tr("Vrátit sem (posuvník nad prvek)"), icon: "undo", onClick: () => onRoll(i) },
-          { id: "rollAfter", label: tr("Vrátit za prvek (posuvník pod prvek)"), icon: "undo", onClick: () => onRoll(i + 1) },
-          ...(roll < nFeat ? [{ id: "rollEnd", label: tr("Posuvník na konec (dopočítat vše)"), icon: "redo" as const, onClick: () => onRoll(nFeat) }] : []),
+          { id: "rollHere", label: tr("Vrátit sem (posuvník nad prvek)"), icon: "rollHere", onClick: () => onRoll(i) },
+          { id: "rollAfter", label: tr("Vrátit za prvek (posuvník pod prvek)"), icon: "rollAfter", onClick: () => onRoll(i + 1) },
+          ...(roll < nFeat ? [{ id: "rollEnd", label: tr("Posuvník na konec (dopočítat vše)"), icon: "rollEnd" as const, onClick: () => onRoll(nFeat) }] : []),
         ]
       : [];
   const rollBar = onRoll ? (
@@ -224,10 +224,10 @@ export function Manager({
   ) : null;
   const featureMenu = (f: Feature): RMenuEntry[] => [
     { id: "edit", label: f.type === "sketch" ? tr("Upravit skicu") : tr("Upravit parametry"), icon: "edit", onClick: () => onSelect(f) },
-    { id: "rename", label: tr("Přejmenovat"), icon: "text", onClick: () => setRenaming(f.id) },
-    { id: "supp", label: f.suppressed ? tr("Zapnout prvek") : tr("Potlačit prvek"), icon: "eye", onClick: () => setFeatures(doc.features.map((x) => (x.id === f.id ? ({ ...x, suppressed: !x.suppressed } as Feature) : x))) },
-    ...(onMarkProfile && (f.type === "sketch" || ("sketchId" in f && typeof (f as { sketchId?: unknown }).sketchId === "string")) ? [{ id: "fnprof", label: tr("Označit profil jako funkční"), icon: "check" as const, onClick: () => onMarkProfile(f) }] : []),
-    { id: "dup", label: tr("Duplikovat"), icon: "copy", onClick: () => {
+    { id: "rename", label: tr("Přejmenovat"), icon: "rename", onClick: () => setRenaming(f.id) },
+    { id: "supp", label: f.suppressed ? tr("Zapnout prvek") : tr("Potlačit prvek"), icon: "suppress", onClick: () => setFeatures(doc.features.map((x) => (x.id === f.id ? ({ ...x, suppressed: !x.suppressed } as Feature) : x))) },
+    ...(onMarkProfile && (f.type === "sketch" || ("sketchId" in f && typeof (f as { sketchId?: unknown }).sketchId === "string")) ? [{ id: "fnprof", label: tr("Označit profil jako funkční"), icon: "functional" as const, onClick: () => onMarkProfile(f) }] : []),
+    { id: "dup", label: tr("Duplikovat"), icon: "duplicate", onClick: () => {
       const i = doc.features.findIndex((x) => x.id === f.id);
       const copy = { ...structuredClone(f), id: uid(), name: `${f.name} (kopie)` } as Feature;
       const next = [...doc.features];
@@ -346,11 +346,11 @@ export function Manager({
                       onContext(e.clientX, e.clientY, featureMenu(f));
                     }}
                   >
-                    <CadIcon name={featureIcon(f)} tone={((featureTone(f) as Tone | undefined) ?? FEATURE_TONE[f.type] ?? "create") as Tone} className="h-4 w-4 shrink-0" />
+                    <CadIcon name={featureIcon(f)} tone={((featureTone(f) as Tone | undefined) ?? FEATURE_TONE[f.type] ?? "create") as Tone} className="h-6 w-6 shrink-0" />
                     {renaming === f.id ? (
                       <input
                         autoFocus
-                        defaultValue={f.name}
+                        title={tr("Nový název prvku – Enter potvrdí, Esc zruší")} defaultValue={f.name}
                         className="min-w-0 flex-1 rounded border border-brand px-1 text-[12.5px] outline-none"
                         onClick={(e) => e.stopPropagation()}
                         onBlur={(e) => {
@@ -629,9 +629,9 @@ function Configs({ doc, values, onCommit }: { doc: CadDoc; values: Record<string
       {configs.map((c) => (
         <div key={c.id} className="mb-1 rounded border border-[#e3e8ee]">
           <div className={cn("flex items-center gap-2 px-2 py-1.5", doc.activeConfig === c.id && "bg-[#dbe7f5]")}>
-            <input type="radio" checked={doc.activeConfig === c.id} onChange={() => onCommit({ ...doc, activeConfig: c.id })} className="accent-[#E03930]" />
+            <input type="radio" title={tr("Přepnout díl do tohoto stavu")} checked={doc.activeConfig === c.id} onChange={() => onCommit({ ...doc, activeConfig: c.id })} className="accent-[#E03930]" />
             <input
-              defaultValue={c.name}
+              title={tr("Název stavu dílu")} defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value !== c.name && set(configs.map((x) => (x.id === c.id ? { ...x, name: e.target.value.trim() } : x)))}
               className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 font-medium hover:border-[#cfd6de] focus:border-brand focus:outline-none"
             />

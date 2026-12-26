@@ -60,7 +60,7 @@ export function LightInfo({ keys, missing = 0, onResume }: { keys: { key: string
 /** položka místní nabídky komponenty (strom i 3D okno) */
 export function lightMenu(c: AsmComponent, flash: (t: string) => void): RMenuEntry[] {
   if (c.source.kind !== "file" || !cad.lightParts().has(sourceKey(c.source))) return [];
-  return [{ id: "exact", label: tr("Načíst přesné těleso"), icon: "download", hint: EXPLAIN(), onClick: () => void runExact(c, flash) } as RMenuEntry];
+  return [{ id: "exact", label: tr("Načíst přesné těleso"), icon: "exactBody", hint: EXPLAIN(), onClick: () => void runExact(c, flash) } as RMenuEntry];
 }
 async function runExact(c: AsmComponent, flash: (t: string) => void) {
   try {

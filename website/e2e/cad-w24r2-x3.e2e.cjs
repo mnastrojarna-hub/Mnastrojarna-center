@@ -6,7 +6,7 @@
 //  U100 rozpor razítka v panelu atributů · U108 přesah papíru v panelu tisku · U110 / U111 DPI s vysvětlením a limitem
 //  U105 vložení výkresu → hned Přesunout s náhledem · U104 zrušené uložení = zpráva o zrušení
 // Spuštění: E2E_BASE=http://localhost:3719 node e2e/cad-w24r2-x3.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-w24r2-x3').replace(/\/?$/, '/');

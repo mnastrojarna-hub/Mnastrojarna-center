@@ -23,7 +23,7 @@
 //     se stejným objemem, PDF má razítko, odkaz z protokolu otevře model v nové kartě
 //  – page.on('dialog') nesmí vystřelit nikdy, žádné chyby stránky.
 // Spuštění: E2E_BASE=http://localhost:3364 node e2e/cad-agent-journey.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const S = (process.argv[2] || '/tmp/e2e-journey').replace(/\/?$/, '/');

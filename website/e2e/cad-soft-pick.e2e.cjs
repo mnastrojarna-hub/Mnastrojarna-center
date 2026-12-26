@@ -12,7 +12,7 @@
 //    velká síť: index se při přibližování nestaví na každý pohyb myši, popisky bez dlouhých úloh,
 //  – žádné systémové dialogy, žádné chyby stránky.
 // Spuštění: E2E_BASE=http://localhost:3363 node e2e/cad-soft-pick.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

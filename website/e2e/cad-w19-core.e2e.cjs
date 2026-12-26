@@ -7,7 +7,7 @@
 //  – nálezy revize: výchozí cykloidní soukolí s vazbou, řádek z brífu s nábojem Ø40, stejné kolo po sjednocení a odebrání,
 //  – anglické rozhraní: souhrn `stav` přeložený (spur …).
 // Spuštění (produkční build): E2E_BASE=http://localhost:3461 node e2e/cad-w19-core.e2e.cjs <složka pro snímky>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w19-core').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

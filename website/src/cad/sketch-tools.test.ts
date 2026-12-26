@@ -36,7 +36,14 @@ describe("číselné zadání u kurzoru", () => {
     expect(parseInput("25")).toEqual({ kind: "num", v: 25 });
     expect(parseInput("2*10+5")).toEqual({ kind: "num", v: 25 });
     expect(parseInput("30;20")).toEqual({ kind: "abs", v: [30, 20] });
-    expect(parseInput("30,20")).toEqual({ kind: "abs", v: [30, 20] });
+    // vlna 26 (přání majitele): „23,5“ musí být desetinné číslo jako „23.5“ – dřív se tiše vzalo jako dvojice 23 a 5
+    expect(parseInput("30,20")).toEqual({ kind: "num", v: 30.2 });
+    expect(parseInput("23.5")).toEqual({ kind: "num", v: 23.5 });
+    expect(parseInput("30 20")).toEqual({ kind: "abs", v: [30, 20] });
+    expect(parseInput("30,5 20,25")).toEqual({ kind: "abs", v: [30.5, 20.25] });
+    expect(parseInput("30, 20")).toEqual({ kind: "abs", v: [30, 20] });
+    expect(parseInput("30.5,20")).toEqual({ kind: "abs", v: [30.5, 20] });
+    expect(parseInput("@30,20")).toEqual({ kind: "rel", v: [30, 20] });
     expect(parseInput("30x20")).toEqual({ kind: "abs", v: [30, 20] });
     expect(parseInput("@10;-5")).toEqual({ kind: "rel", v: [10, -5] });
     expect(parseInput("50<90")).toEqual({ kind: "polar", len: 50, ang: 90 });

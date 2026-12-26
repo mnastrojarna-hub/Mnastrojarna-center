@@ -7,7 +7,7 @@
 //           (na výšku i na šířku), klepnutí na OK projde; obsah aplikace je odsunutý o výšku lišty.
 //   OPP-6   nahlížející se jménem zakladatele (Jana) je v seznamu „nahlíží“ s ⚠ „není zakladatel“.
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r5-live4.e2e.cjs <složka>
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');

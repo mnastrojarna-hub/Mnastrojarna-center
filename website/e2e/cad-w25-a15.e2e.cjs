@@ -4,7 +4,7 @@
 //  B) 4a.6 č. 3 – syntetická chyba v CLI, API (mncad serve) a GUI → hlášení na místním podvrženém příjmu do minuty,
 //     bez názvů dílů a souborů; GUI s cestou path=gui. Nic na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3915 node e2e/cad-w25-a15.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');

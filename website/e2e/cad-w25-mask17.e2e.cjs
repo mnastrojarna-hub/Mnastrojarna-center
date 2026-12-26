@@ -8,7 +8,7 @@
 //      Zobrazit vše je v liště skici vidět, netrefí ho jiný prvek a mění pohled skici; po Zavřít je krychle zpět a dotyk ji trefí
 // Hlášení jen na místní příjem (localStorage mncad.report.url / podvržená trasa), požadavky mimo 127.0.0.1 / localhost se ruší.
 // Spuštění: E2E_BASE=http://127.0.0.1:4065 node e2e/cad-w25-mask17.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-mask17').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

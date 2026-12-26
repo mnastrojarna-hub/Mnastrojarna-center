@@ -2,7 +2,7 @@
 // skrz jako „reference“ (export STEP přes window.mncad.exportFile), dialog Nástroje → Porovnat s referencí: rozdíl objemů,
 // seznam oblastí, barevná mapa na modelu (pixely plátna), klik na oblast, ruční posun reference, export CSV, změna modelu.
 // Spuštění: E2E_BASE=http://localhost:3204 node e2e/cad-compare.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

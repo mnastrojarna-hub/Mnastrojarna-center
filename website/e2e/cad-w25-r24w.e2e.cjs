@@ -5,7 +5,7 @@
 //    název „Check fixture B“ a poznámky „Deburr and clean“, „Verify flatness with surface plate“ ✗ nedají.
 // Syntetická geometrie, neutrální názvy, žádná síť mimo místní server. Spuštění:
 //   E2E_BASE=http://localhost:4001 node e2e/cad-w25-r24w.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

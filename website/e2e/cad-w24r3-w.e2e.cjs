@@ -5,7 +5,7 @@
 //  výrobního výkresu · MOT-UI-003 stopa bodu komponenty · SITE-UI-001 poptat výrobu · GEAR-UI-001 3D náhled před vložením
 //  7b-d: strom → „Označit profil jako funkční“, kontrola kót → „Dohledat podle geometrie“
 // Spuštění: E2E_BASE=http://localhost:3751 node e2e/cad-w24r3-w.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -65,7 +65,7 @@ async function open(b, o = {}) {
     const run = (t) => p.evaluate((t) => window.mncad.run(t), t).then(String);
     const idle = () => p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {});
     const tab = (n) => p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, n).then(() => p.waitForTimeout(300));
-    const rib = (l) => p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, l).then(() => p.waitForTimeout(500));
+    const rib = (l) => p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, l).then(() => p.waitForTimeout(500));
     const gl = env.id === 'gl';
     const CANVAS = gl ? '[data-gl-host] canvas' : '[data-soft-canvas]';
     // statistika pixelů plátna 3D okna / náhledu (bez pozadí): počet, tmavé, sytě červené / modré / zelené, otisk
@@ -388,7 +388,8 @@ async function open(b, o = {}) {
       await openFiles();
       const rl = p.locator('[data-settings-recent-limit]');
       await rl.fill('0');
-      const inval = await p.locator('[data-settings-recent-invalid]').isVisible().catch(() => false);
+      await rl.press('Tab'); // od vlny 25 kola 18 (vzorce v polích) hlásí chybu samo pole po potvrzení; dřív věta pod ním už při psaní
+      const inval = (await rl.getAttribute('aria-invalid')) === 'true';
       await rl.fill('3');
       await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(1500);
       const keys3 = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mn-cad-doc-') && k !== 'mn-cad-doc-v1').length);

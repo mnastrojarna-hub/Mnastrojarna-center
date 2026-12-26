@@ -3,7 +3,7 @@
 // jedno hlášení na otisk (stejná chyba podruhé se jen započte), bez názvů souborů, dílů a textu chyby.
 // Nic na skutečný příjem (supabase.co / mnastrojarna.cz).
 // Spuštění: E2E_BASE=http://127.0.0.1:3935 node e2e/cad-w25-gui.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-gui').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -67,7 +67,7 @@ let b = null;
   ok(await openSketch(), 'skica otevřena');
   const importDxf = async () => {
     const fc = p.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
-    await p.evaluate(() => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Import DXF…'); if (!b) throw new Error('tlačítko Import DXF…'); b.click(); });
+    await p.evaluate(async () => { const b = await window.__rib('Import DXF…'); if (!b) throw new Error('tlačítko Import DXF…'); b.click(); });
     const ch = await fc;
     ok(!!ch, 'skica: Import DXF… otevřel výběr souboru');
     if (ch) await ch.setFiles({ name: 'Tajny-Zakaznik-Omega.dxf', mimeType: 'application/dxf', buffer: junkDxf });

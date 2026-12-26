@@ -4,7 +4,7 @@
 // razítka poklepáním, úprava bloku (pruh Uložit), Ctrl+P = panel Tisk s náhledem, tisk PDF textem – velikost stránky A3
 // a délka čáry na papíře = délka v modelu × měřítko (rozbalení obsahu PDF v prohlížeči), EXPORT-PDF, PNG.
 // Spuštění (server na :3100): E2E_BASE=http://localhost:3100 node e2e/cad-w9-layout.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

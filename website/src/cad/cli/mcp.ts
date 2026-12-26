@@ -36,19 +36,23 @@ import { cliVersion, SESSION_FILE } from "./main";
 import { mcpJobInit } from "../w25mcpx/mcp-init"; // kolo 12 (mcpx): pojistka úložiště odkazů jako CLI
 import { JobThread } from "./watchdog";
 import { mcpBoundJob, mcpResume } from "../w25jobfix/mcp-job";
+import { callExtra, MCP_EXTRA, mcpAnswer, mcpExtraDefs, mcpLive, runStructured, type McpLiveArgs } from "../w26gui/mcp-extra"; // vlna 26 (PL26-05, M26-01)
 import { effectiveMaxMem } from "../w25vykres19/mem-budget"; // kolo 19 (N19-04)
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
-export const MCP_TOOLS = ["start", "run", "stav", "export", "nahlasit"] as const;
+export const MCP_TOOLS = ["start", "run", "stav", "export", "nahlasit", ...MCP_EXTRA] as const;
 export type McpToolName = (typeof MCP_TOOLS)[number];
 
-export type ToolResult = { text: string; isError?: boolean; agent?: AgentState | null; /** kolo 17 (mcpd, AG17-05): řádek P bez stavu zakázky */ pLine?: string };
+export type ToolResult = { text: string; isError?: boolean; agent?: AgentState | null; /** kolo 17 (mcpd, AG17-05): řádek P bez stavu zakázky */ pLine?: string; /** vlna 26: obrázky PNG (QR odkazů) a strojová část odpovědi */ images?: Uint8Array[]; structured?: Record<string, unknown> };
 
 /** výpočetní strana serveru (skutečná = vlákno jádra; testy dodají náhradu) */
 export interface McpEngine {
   readonly version: string;
-  start(kind: string | undefined, title: string | undefined): Promise<ToolResult>;
+  start(kind: string | undefined, title: string | undefined, extra?: McpStartExtra): Promise<ToolResult>;
+  /** vlna 26 (M26-01, PL26-05) */
+  live?(a: McpLiveArgs): Promise<ToolResult>;
+  answer?(text: string): Promise<ToolResult>;
   exec(script: string, o: McpExecOpts): Promise<ToolResult>;
   report(text: string): Promise<ToolResult>;
   close(): Promise<void>;
@@ -57,6 +61,8 @@ export interface McpEngine {
 }
 
 type Json = Record<string, unknown>;
+/** vlna 26: `open` = .mncad / sdílený odkaz / kód / obrázek QR; `brief` = zadání doslova */
+export type McpStartExtra = { open?: string; brief?: string };
 /** volby běhu nástroje (vlna 25 kolo 8: `jobOutputs` = run v zakázce zapíše .mncad jako CLI, `aliasPrior` = export jedno jméno) */
 export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean; /** kolo 17 (mcpd, AG17-06): plný protokol = CLI --full */ full?: boolean };
 type RpcId = string | number | null;
@@ -92,7 +98,7 @@ export function mcpToolDefs(): Json[] {
       name: "start",
       title: "zakázka začít / job start",
       description: "Začne zakázku MNCADu (EN job start, DE Auftrag beginnen): založí dokument se zakázkou ve výstupní složce, vrátí ID zakázky, závazná pravidla s otiskem a celý text povinných kapitol návodu. Volej jako první.",
-      inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy (výchozí model)" }, title: str("název dílu / zakázky (bez zákaznických údajů)") }, additionalProperties: false },
+      inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy (výchozí model)" }, title: str("název dílu / zakázky (bez zákaznických údajů)"), brief: str("zadání uživatele DOSLOVA (nepovinné; = příkaz `zadání \"…\"`, předání s ním porovná rozměry)"), open: str("pokračovat na existujícím modelu: soubor .mncad, sdílený odkaz …/s#KÓD, kód, nebo obrázek QR kódu (PNG / JPG)") }, additionalProperties: false },
     },
     {
       name: "run",
@@ -118,6 +124,7 @@ export function mcpToolDefs(): Json[] {
       description: "Nahlásí zádrhel nebo chybu MNCADu do fronty hlášení (bez souborů a geometrie; z textu MNCAD zamaskuje jen tajemství a kontakty, technický text nechá). Hlas každou chybu i zádrhel, i ten, který šel obejít.",
       inputSchema: { type: "object", properties: { text: str("co nešlo / co chybí, nejmenší reprodukce textovým příkazem") }, required: ["text"], additionalProperties: false },
     },
+    ...mcpExtraDefs(),
   ];
 }
 
@@ -130,11 +137,12 @@ export class McpServer {
   ) {}
 
   /** text odpovědi nástroje s hlavičkou J / P a řádkem otisku pravidel */
-  private finish(r: ToolResult): { content: { type: "text"; text: string }[]; isError?: boolean } {
+  private finish(r: ToolResult): Json {
     if (r.agent) this.header = headerLines(r.agent);
     const head = this.header ?? (r.pLine ? [NO_JOB_HEADER()[0], r.pLine] : NO_JOB_HEADER());
     const text = `${r.text.replace(/\n+$/, "")}\n${head.join("\n")}\n${rulesLine(this.lang)}`;
-    return { content: [{ type: "text", text }], ...(r.isError ? { isError: true } : {}) };
+    const images = (r.images ?? []).map((b) => ({ type: "image", data: Buffer.from(b).toString("base64"), mimeType: "image/png" }));
+    return { content: [{ type: "text", text }, ...images], ...(r.structured ? { structuredContent: r.structured } : {}), ...(r.isError ? { isError: true } : {}) };
   }
 
   private async call(name: string, args: Json): Promise<ToolResult> {
@@ -146,7 +154,11 @@ export class McpServer {
         const title = s("title");
         if (kind === null) return bad("kind", "string");
         if (title === null) return bad("title", "string");
-        return this.engine.start(kind, title);
+        const open = s("open");
+        const brief = s("brief");
+        if (open === null) return bad("open", "string");
+        if (brief === null) return bad("brief", "string");
+        return this.engine.start(kind, title, ...(open || brief ? [{ ...(open ? { open } : {}), ...(brief ? { brief } : {}) }] : []));
       }
       case "run": {
         const script = s("script");
@@ -177,7 +189,7 @@ export class McpServer {
         return this.engine.report(text.trim());
       }
       default:
-        return { text: tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")), isError: true };
+        return (await callExtra(this.engine, name, args)) ?? { text: tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")), isError: true };
     }
   }
 
@@ -255,7 +267,9 @@ export class NodeMcpEngine implements McpEngine {
     return t;
   }
 
-  async start(kind: string | undefined, title: string | undefined): Promise<ToolResult> {
+  live = (a: McpLiveArgs) => mcpLive(a, this.io, this.outDir);
+  answer = (text: string) => mcpAnswer(text, this.io, this.outDir, this.version);
+  async start(kind: string | undefined, title: string | undefined, extra: McpStartExtra = {}): Promise<ToolResult> {
     const { startJobFile } = await import("./start");
     const words = [...(kind ? [kind] : []), ...(title ? [title] : [])];
     let s: ReturnType<typeof startJobFile>;
@@ -274,9 +288,11 @@ export class NodeMcpEngine implements McpEngine {
     try {
       // vlna 25 kolo 4 (hook2): běžící zakázku nikdo nepřepíše (kit.marker-overwrite)
       await (await import("../w25hook2/start-guard")).guardStart({ cwd: this.io.cwd, env: this.io.env, version: this.version, out: this.outDir, via: "mcp" });
-      s = startJobFile({ cmd: "start", words, out: this.outDir, json: false, lang: this.a.lang }, this.io.cwd);
+      const open = extra.open ? await (await import("../w26gui/open-share-file")).materializeShare(extra.open, this.io, this.outDir) : undefined;
+      const sa = { cmd: "start" as const, words, out: this.outDir, json: false, lang: this.a.lang, ...(open ? { open } : {}) };
+      s = open ? (await import("../w25hook2/start-open")).startOpenFile(sa, this.io.cwd) : startJobFile(sa, this.io.cwd);
     } catch (e) {
-      return { text: e instanceof UsageError ? e.message : String(e), isError: true, ...(mc.mcpBlockedStartP(this.io.cwd) ? { pLine: mc.mcpBlockedStartP(this.io.cwd)! } : {}) };
+      return { text: e instanceof UsageError || extra.open ? (e as Error).message : String(e), isError: true, ...(mc.mcpBlockedStartP(this.io.cwd) ? { pLine: mc.mcpBlockedStartP(this.io.cwd)! } : {}) };
     }
     const file = path.resolve(this.io.cwd, s.result.file);
     const report = (await import("../w25f/job-report-lock")).reportSnapshot(this.io.env, { noReport: this.a.noReport, version: this.version, defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
@@ -288,8 +304,10 @@ export class NodeMcpEngine implements McpEngine {
     this.thread = null;
     this.saved = null;
     this.pendingOpen = file;
-    const opened = await this.exec("", { strict: false, formats: "none", share: false });
-    return { text: `${kit.length ? kit.join("\n") + "\n\n" : ""}${s.text}\n\n${opened.text}`, isError: opened.isError, agent: opened.agent };
+    // vlna 26 (PL26-05): zadání uživatele rovnou jako první řádek zakázky (uvozovky v textu → typografické, příkaz je má kolem)
+    const brief = extra.brief?.replace(/"/g, "”").replace(/\s*[\r\n]+\s*/g, " ").trim();
+    const opened = await this.exec(brief ? `zadání "${brief}"` : "", { strict: false, formats: "none", share: false });
+    return { text: `${kit.length ? kit.join("\n") + "\n\n" : ""}${s.text}\n\n${opened.text}`, isError: opened.isError, agent: opened.agent, ...(opened.structured ? { structured: opened.structured } : {}) };
   }
 
   async exec(script: string, o: McpExecOpts): Promise<ToolResult> {
@@ -301,8 +319,10 @@ export class NodeMcpEngine implements McpEngine {
       fresh = true;
     }
     const open = this.pendingOpen ? [this.pendingOpen] : [];
+    const liveBox = await (await import("../w26gui/live-cmd")).liveForRun(this.io, true).catch(() => null); // vlna 26 (M26-01)
     const req: JobRequest = {
       script,
+      ...(liveBox ? { liveBox } : {}),
       lang: this.a.lang,
       strict: o.strict,
       open,
@@ -343,8 +363,11 @@ export class NodeMcpEngine implements McpEngine {
     const over = (await import("../w25mcpd17/mcp-full")).mcpOverflowLines(fin, this.outDir, !!o.full); // kolo 17 (mcpd, AG17-06)
     // vlna 25 kolo 8 (r24s): předávací zpráva MNCADu (predani.txt) i v odpovědi nástroje run
     const hb = (await import("../w25h/answer-check")).handoverAfterRun(outcome.report, null, this.outDir, this.io.cwd);
+    const qr = await (await import("../w26gui/share-qr-out")).shareQrs(outcome.report, this.outDir, this.io.cwd); // vlna 26: QR odkazů
+    lines.push(...qr.lines);
+    if (liveBox) lines.push(...outcome.report.entries.filter((e) => e.code === "live.joined" || e.code === "live.left").map((e) => `ℹ ${e.text}`));
     const text = [...(bound ? [bound] : []), (o.full ? (fin.full ?? fin.protocol) : fin.protocol).replace(/\n+$/, ""), ...over, ...lines, ...(hb ? [hb] : [])].join("\n");
-    return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null };
+    return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null, structured: runStructured(outcome.report, fin.agent), ...(qr.qrs.length ? { images: qr.qrs.map((q) => q.png) } : {}) };
   }
 
   private bound = false; // kolo 17 (mcpd): start s pokračováním ho nuluje – naváže relaci zakázky

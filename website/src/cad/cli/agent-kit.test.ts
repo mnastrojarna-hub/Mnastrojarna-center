@@ -252,7 +252,7 @@ describe("mncad report --bypass, mncad kit", () => {
   });
 
   it("kopie pravidel v kitu jsou shodné s agent-strict-policy.ts", () => {
-    for (const f of ["claude/skills/mncad/SKILL.md", "codex/AGENTS-mncad.md", "chatgpt/instrukce.md"]) expect(fs.readFileSync(path.join(KIT, f), "utf8"), f).toContain(AGENT_RULES_SHORT.cs);
+    for (const f of ["claude/skills/mncad/SKILL.md", "codex/AGENTS-mncad.md", "gemini/GEMINI.md", "chatgpt/instrukce.md"]) expect(fs.readFileSync(path.join(KIT, f), "utf8"), f).toContain(AGENT_RULES_SHORT.cs);
     expect(fs.readFileSync(path.join(KIT, "chatgpt/instrukce.md"), "utf8")).toContain(AGENT_RULES_SHORT.en);
     const settings = JSON.parse(fs.readFileSync(path.join(KIT, "claude/settings.json"), "utf8")) as { hooks: { PreToolUse: { matcher: string }[] } };
     expect(settings.hooks.PreToolUse[0].matcher).toBe("*");

@@ -1,6 +1,6 @@
 // Vlna 25 (stopa ver): formulář /cad/report odesílá jen přes podvržený příjem. Žádný požadavek mimo místní server neodejde.
 // Spuštění: E2E_BASE=http://localhost:3905 node e2e/cad-w25-ver.e2e.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 
 const BASE = (process.env.E2E_BASE || 'http://localhost:3905').replace(/\/$/, '');
 let fails = 0;

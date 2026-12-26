@@ -5,7 +5,7 @@
 //  M1-18    šikmá díra: u Ø díry bez pohledu podél osy tlačítko „Pomocný pohled“ → POHLED B na listu → „Doplnit vše“
 //           doplní Ø, úhel osy a polohy (n/n); textová cesta window.mncad.run('výkres dokótovat') pohled založí sama.
 // Spuštění: E2E_BASE=http://localhost:3814 node e2e/cad-w24r4-vr.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

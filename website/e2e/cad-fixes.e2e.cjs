@@ -2,7 +2,7 @@
 // ztráta rychlé změny ve formuláři, formát výkresu při okamžitém zavření, kusovník (číslo dílu, označení materiálu),
 // protokol agenta až po výpočtu (⚠ / ✓ / ✗), stav sestavy a kolize v textovém stavu, závit M18×1,5 v díře, patička bez automatické poznámky.
 // Spuštění (server na :3100): node e2e/cad-fixes.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

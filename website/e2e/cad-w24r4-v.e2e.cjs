@@ -8,7 +8,7 @@
 //  B07b                        kóta naklikaná v kruhu detailu má vazbu na detail (det); po změně měřítka detailu hodnota 4.
 //  GUI-B08 / K1-7              panel listu sestavy: „připojovací rozměry 0/3“ (volné díry ukotvené základny) a co chybí.
 // Spuštění: E2E_BASE=http://localhost:3802 node e2e/cad-w24r4-v.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

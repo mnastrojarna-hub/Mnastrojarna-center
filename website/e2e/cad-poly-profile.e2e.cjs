@@ -10,7 +10,7 @@
 //     „Uzavřená“ v GUI vydrží další textový řádek, velká skica (300 splinů) – stav nespadne
 //  6. žádný systémový dialog (window.alert / confirm / prompt) během celého testu
 // Spuštění: E2E_BASE=http://localhost:3362 node e2e/cad-poly-profile.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

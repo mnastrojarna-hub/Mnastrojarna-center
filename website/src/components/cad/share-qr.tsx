@@ -2,7 +2,7 @@
 
 import { tr } from "@/cad/i18n";
 import { encodeQr, qrDrawCanvas, qrSvg, QrTooLong, type QrCode } from "@/cad/qr";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Btn } from "./ui";
 
 const fileBase = (name: string) => `qr-${name.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "odkaz"}`;
@@ -31,6 +31,7 @@ export function ShareQr({ url, name, onUsed }: { url: string; name: string; onUs
       return { err: (e as Error).message };
     }
   }, [url]);
+  const [note, setNote] = useState<string | null>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if ("q" in res && cv.current) qrDrawCanvas(res.q, cv.current, 4);
@@ -52,6 +53,19 @@ export function ShareQr({ url, name, onUsed }: { url: string; name: string; onUs
     onUsed?.();
     save(`${fileBase(name)}.svg`, new Blob([qrSvg(q, { px: (q.size + 8) * 10 })], { type: "image/svg+xml" }));
   };
+  // vlna 26 (M26-01): obrázek rovnou do schránky – vložit do chatu agenta / e-mailu
+  const copyPng = async () => {
+    onUsed?.();
+    const c = document.createElement("canvas");
+    qrDrawCanvas(q, c, 10);
+    try {
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob! })]);
+      setNote(tr("Obrázek zkopírován ✓"));
+    } catch {
+      setNote(tr("Prohlížeč obrázek do schránky nepustil – použijte Stáhnout PNG."));
+    }
+  };
   return (
     <div className="flex flex-wrap items-center gap-3" data-share-qr={q.version}>
       <canvas ref={cv} role="img" aria-label={tr("QR kód odkazu")} data-qr-text={url} className="h-[132px] w-[132px] rounded border border-[#e3e8ee] bg-white [image-rendering:pixelated]" />
@@ -61,10 +75,14 @@ export function ShareQr({ url, name, onUsed }: { url: string; name: string; onUs
           <Btn onClick={png} title={tr("Stáhne QR kód jako obrázek PNG")}>
             {tr("Stáhnout PNG")}
           </Btn>
+          <Btn onClick={() => void copyPng()} title={tr("Zkopíruje obrázek QR kódu do schránky (vložit do chatu, e-mailu, dokumentu)")}>
+            {tr("Kopírovat obrázek")}
+          </Btn>
           <Btn onClick={svg} title={tr("Stáhne QR kód jako vektorový SVG (pro tisk)")}>
             {tr("Stáhnout SVG")}
           </Btn>
         </div>
+        {note && <p data-share-qr-note role="status">{note}</p>}
       </div>
     </div>
   );

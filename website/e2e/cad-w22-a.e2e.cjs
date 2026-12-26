@@ -12,7 +12,7 @@
 //  9) anglické rozhraní: tytéž stavy panelu
 // 10) totéž (1–2) v náhledu bez WebGL (majitel testoval bez WebGL)
 // Spuštění: E2E_BASE=http://localhost:3531 node e2e/cad-w22-a.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -289,11 +289,8 @@ const browsers = [];
   log = await run('sestava upravit "Deska K"\nkonfigurace aktivní žádná\nsestava hotovo');
   ok(/vrácen do sestavy/.test(log), 'K: konfigurace dílu přepnuta v kontextu sestavy (výstupek zasahuje do přidržovače)');
   await idle();
-  ok(await waitState('stale'), 'K po změně konfigurace dílu (bez posunu komponent): panel Kolize „neplatí“');
-  const k1 = await panel();
-  ok(k1 && !/Bez kolizí|Bez průniku|✓/.test(k1.text) && /Zkontrolovat znovu/.test(k1.text), 'K: žádná zelená z dřívější konfigurace, nabídnuto „Zkontrolovat znovu“');
-  await p.locator('[data-clash-recheck]').click();
-  ok(await waitState('clash'), 'K: nová kontrola → kolize výstupku s přidržovačem');
+  // kontrola se po změně dílu přepočítá sama (dřív se čekalo na „neplatí“ a klik na Zkontrolovat znovu)
+  ok(await waitState('clash'), 'K po změně konfigurace dílu (bez posunu komponent): panel se sám přepočítal → kolize výstupku s přidržovačem');
   const k2 = await panel();
   ok(k2 && /Kolize \(1\)/.test(k2.text) && k2.rev !== k0.rev, `K: Kolize (1) s jinou revizí modelu (${k0 && k0.rev} → ${k2 && k2.rev})`);
   await p.screenshot({ path: `${S}w22a-8-config.png` });
@@ -316,9 +313,10 @@ const browsers = [];
   // vlna 22 C2: bez průniku ≠ bez kolize – panel říká „No intersection · clearance not checked“ a nikde ✓
   ok(/No intersection · clearance not checked/.test(eOk) && !/✓/.test(eOk) && /“Sestava A”|„Sestava A“/.test(eOk) && /positions from the document/.test(eOk), `EN: „No intersection · clearance not checked“ (bez ✓) s hlavičkou (dokument · poloha)\n   ${eOk.replace(/\n/g, ' | ')}`);
   await runE('sestava komponenta "Přidržovač" v 40 10 5');
-  ok(await stateE('stale'), 'EN: po posunu komponenty stav stale');
+  // po posunu se kontrola přepočítá sama a najde průnik
+  ok(await stateE('clash'), 'EN: po posunu komponenty se panel sám přepočítal → průnik');
   const eSt = await textE();
-  ok(/Interference: not valid/.test(eSt) && /Not valid – the assembly has changed since the check\./.test(eSt) && /Check again/.test(eSt) && !/✓/.test(eSt), `EN: „Interference: not valid“ + „Check again“, žádné ✓\n   ${eSt.replace(/\n/g, ' | ')}`);
+  ok(/Interferences \(1\)/.test(eSt) && !/✓/.test(eSt), `EN: „Interferences (1)“, žádné ✓\n   ${eSt.replace(/\n/g, ' | ')}`);
   await runE('záložka "Sestava B"');
   ok(await stateE('unchecked'), 'EN: přepnutí na sestavu B → stav unchecked');
   const eUn = await textE();

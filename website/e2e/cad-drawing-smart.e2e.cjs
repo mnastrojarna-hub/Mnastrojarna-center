@@ -4,7 +4,7 @@
 // deska z příkladu C: popis díry se značkou hloubky (↧ jako čáry), tolerance, export PDF; volba Chytré kóty / řetězově /
 // od základny a tlačítko Přegenerovat kóty; window.mncad.drawingStatus().
 // Spuštění: E2E_BASE=http://localhost:3208 node e2e/cad-drawing-smart.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-smart').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

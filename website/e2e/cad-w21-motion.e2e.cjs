@@ -9,7 +9,7 @@
 //    (napětí, Ln + Sa, ✗ L0 ≤ Ln) i v souhrnu pohybu (⚠ dotyk závitů), a max bez rázu, `sestava pružina nápověda`, fyzicky
 //    správný pérový kolík (bez ⚠).
 // Spuštění: E2E_BASE=http://localhost:3502 node e2e/cad-w21-motion.e2e.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
@@ -171,7 +171,7 @@ const num = (s) => Number(String(s).replace(',', '.'));
   ok(/font-semibold/.test(await panel.locator('[data-motion-mode-btn="dyn"]').getAttribute('class')), 'panel: přepínač na Dynamika');
   ok(await panel.locator('[data-motion-dyn]').isVisible(), 'panel: nastavení dynamiky (krok, gravitace, tlumení, hmotnosti, síly)');
   const massIn = panel.locator('[data-motion-mass="Stírací deska"]');
-  ok((await massIn.inputValue()) === '2.4', 'panel: ruční hmotnost stírací desky 2,4 kg');
+  ok((await massIn.inputValue()).replace(',', '.') === '2.4', 'panel: ruční hmotnost stírací desky 2,4 kg');
   if (!(await panel.locator('[data-motion-chart]').isVisible().catch(() => false))) await panel.locator('[data-motion-run]').click();
   await panel.locator('[data-motion-chart]').waitFor({ timeout: 180000 });
   const series = await panel.locator('[data-motion-chart] polyline[data-series]').count();

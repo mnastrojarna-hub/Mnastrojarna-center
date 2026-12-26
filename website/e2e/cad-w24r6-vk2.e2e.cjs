@@ -7,7 +7,7 @@
 //  R4O1-7         `výkres vydat A` po změně modelu = ✗ s radou `výkres vydat B`; GUI pruh „Vydat novou revizi B“ vydá B.
 //  R4O1-15        list sestavy přední + iso: `výkres stav` = celkové rozměry 2/3 (ne 0/0), přední + horní = 3/3.
 // Spuštění: E2E_BASE=http://localhost:3782 node e2e/cad-w24r6-vk2.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

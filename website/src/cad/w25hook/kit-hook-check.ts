@@ -23,6 +23,7 @@ import { cliReporter } from "../cli/auto-report-cli";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
 import { stopHookPaths } from "../w25r24m/stop-hook-state";
 import { codexProject, hookIntegrity } from "../w25obejit18/kit-integrity";
+import { claudeHome, pluginRoots } from "../w26gui/kit-plugin";
 
 export const KIT_HOOK_MISSING = "kit.hook-missing";
 export const KIT_SETTINGS_CHANGED = "kit.settings-changed";
@@ -101,13 +102,14 @@ function guardPaths(settings: unknown, proj: string): string[] {
 export function kitHookState(cwd: string, env: Env, home: string = env.HOME || os.homedir()): KitHookState {
   const proj = claudeProjectDir(cwd, env);
   const files = [path.join(proj, ".claude", "settings.json"), path.join(proj, ".claude", "settings.local.json")];
-  const userSettings = path.join(home, ".claude", "settings.json");
+  const userSettings = path.join(claudeHome(env, home), "settings.json");
   if (!files.includes(userSettings)) files.push(userSettings);
   const h = crypto.createHash("sha256");
   const why: string[] = [];
   const guards: string[] = [];
   let disabled = false;
   let anySettings = false;
+  const parsed: unknown[] = [];
   files.forEach((f, i) => {
     const t = readText(f);
     h.update(`${i}\u0000${t ?? "-"}\u0001`);
@@ -122,13 +124,17 @@ export function kitHookState(cwd: string, env: Env, home: string = env.HOME || o
     }
     if ((v as { disableAllHooks?: unknown })?.disableAllHooks === true) disabled = true;
     guards.push(...guardPaths(v, proj));
+    parsed.unshift(v); // projekt přebíjí uživatele
   });
+  // vlna 26 (PL26-01): háky z pluginu Claude Code (hooks/hooks.json ve složce pluginu)
+  const plug = pluginRoots(env, home, parsed);
+  for (const d of plug) guards.push(path.join(d, "hooks", "mncad-guard.mjs"));
   const present = guards.filter((g) => readText(g) !== null);
   // vlna 25 kolo 9 (r24m): povinná kontrola odpovědi = hák Stop mncad-stop.mjs (w25r24m/stop-hook-state.ts)
-  const stops = stopHookPaths(files.map(readText), proj);
+  const stops = [...stopHookPaths(files.map(readText), proj), ...plug.map((d) => path.join(d, "hooks", "mncad-stop.mjs"))];
   for (const g of [...new Set(stops)].sort()) h.update(`s\u0000${readText(g) ?? "-"}\u0001`);
   for (const g of [...new Set(guards)].sort()) h.update(`g\u0000${readText(g) ?? "-"}\u0001`);
-  if (!anySettings) why.push("no-settings");
+  if (!anySettings && !guards.length) why.push("no-settings");
   else if (!guards.length) why.push("hook-not-in-settings");
   else if (!present.length) why.push("hook-file-missing");
   else if (!stops.some((g) => readText(g) !== null)) why.push("stop-hook-missing");

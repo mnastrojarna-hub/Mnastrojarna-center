@@ -11,7 +11,7 @@
 //  B08 / K1-7         panel na listu sestavy: „Kontrola listu sestavy“ a co chybí (výkresy dílů).
 //  Q-U11              Kusovník › Výrobní dokumentace: nejdřív plán (nic se nezaloží), „Založit výkresy“ založí i díl mimo záložku.
 // Spuštění: E2E_BASE=http://localhost:3743 node e2e/cad-w24r3-d.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

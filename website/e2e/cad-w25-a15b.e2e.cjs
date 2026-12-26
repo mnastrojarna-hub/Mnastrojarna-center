@@ -7,7 +7,7 @@
 //  5) A21: odkaz na výkres s kótou „?“ otevřený jako příjemce ukáže pruh K POTVRZENÍ
 // Nic na skutečné úložiště ani produkci (supabase.co / mnastrojarna.cz se ruší). Syntetická geometrie, neutrální názvy.
 // Spuštění: E2E_BASE=http://127.0.0.1:3923 node e2e/cad-w25-a15b.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');

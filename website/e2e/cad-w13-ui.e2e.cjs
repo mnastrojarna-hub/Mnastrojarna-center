@@ -5,7 +5,7 @@
 //  8 Otevřít v sestavě = nová záložka, Import do sestavy = komponenta, 9 skryté těleso jde znovu zobrazit (3 cesty),
 //  10 Souřadnice otevře skrytý panel Vlastnosti, 11 skupiny uložené česky a ve stromu přeložené / sloučené, 12 G nepřesune ukotvenou komponentu.
 // Spuštění: E2E_BASE=http://localhost:3401 node e2e/cad-w13-ui.e2e.cjs [složka]   (ONLY=1,2,… jen vybrané)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -30,8 +30,8 @@ const doc = (p) => p.evaluate(() => window.mncad.getDocument());
 const tabs = (p) => p.evaluate(() => window.mncad.tabs());
 const clickTab = (p, name) => p.evaluate((n) => { const row = document.querySelector('[data-ribbon]').previousElementSibling; const b = [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === n); if (!b) throw new Error('karta ' + n); b.click(); }, name);
 const btnSel = (l) => [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l);
-const ribbonBtn = (p, label) => p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); return b ? { disabled: b.disabled, active: /bg-\[#fde3e1\]/.test(b.className) } : null; }, label);
-const clickRibbon = async (p, label) => { await p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(350); };
+const ribbonBtn = (p, label) => p.evaluate(async (l) => { const b = await window.__rib(l); const r = b ? { disabled: b.disabled, active: /bg-\[#fde3e1\]/.test(b.className) } : null; await window.__ribClose(); return r; }, label);
+const clickRibbon = async (p, label) => { await p.evaluate(async (l) => { const b = await window.__rib(l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(350); };
 // nabídky pásu a rychlá lišta mají data-cad-menu, kontextová nabídka (pravé tlačítko) je pevná vrstva .fixed
 const MENU = '[data-cad-menu] button, div.fixed button';
 const clickMenu = async (p, label) => { await p.evaluate(([l, sel]) => { const b = [...document.querySelectorAll(sel)].find((x) => x.innerText.trim() === l); if (!b) throw new Error('položka ' + l); b.click(); }, [label, MENU]); await p.waitForTimeout(400); };

@@ -5,7 +5,7 @@
 // prodlevy, fokus klávesnicí, vypnutí v Nastavení (nativní title zpět), dlouhý stisk na dotyku (bez spuštění příkazu),
 // angličtina a němčina (líně načtené balíky), snímky ve světlém a tmavém prostředí.
 // Spuštění: E2E_BASE=http://localhost:3100 node e2e/cad-tips.e2e.cjs <složka>   (PHASE=a|b|c pro jen část)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -222,13 +222,13 @@ async function hoverKey(p, sel) {
     await p.mouse.click(mi.it.x, mi.it.y); await p.waitForTimeout(1500);
     const sk = await sweep(p, '[data-ribbon] [data-tip-id]', { menus: true, place: 'díl › Skica' });
     report('díl › karta Skica (sketch)', sk);
-    // nejvyšší hustota pásu (malá tlačítka jen ikonou) v užším okně
+    // užší okno: od vlny 26 (UI26-02) se tlačítka nezmenšují ani neztrácejí popisek, pás se posouvá (dřív hustota 2 = jen ikony)
     await p.setViewportSize({ width: 1024, height: 760 }); await p.waitForTimeout(800);
-    const dens = await p.evaluate(() => document.querySelector('[data-ribbon]').getAttribute('data-ribbon-density'));
-    const small = await hoverKey(p, '[data-ribbon] [data-tip-id="con-perpendicular"]');
-    ok(dens === '2' && small.info && small.info.kind === 'full' && inside(small.info) && !overlap(small.info.rect, small.it.rect), `malé tlačítko jen s ikonou při hustotě ${dens}: návod v okně, tlačítko nezakrývá`);
+    const dens = await p.evaluate(() => { const s = document.querySelector('[data-ribbon-strip]'); return s.scrollWidth > s.clientWidth && [...s.querySelectorAll('[data-tip-id] button')].every((b) => b.textContent.trim()); });
+    const small = await hoverKey(p, '[data-ribbon] [data-variants="sketch/conDir"] [data-tip-id]');
+    ok(dens && small.info && small.info.kind === 'full' && inside(small.info) && !overlap(small.info.rect, small.it.rect), `tlačítko v posuvném pásu: návod v okně, tlačítko nezakrývá`);
     await p.screenshot({ path: S + 'tips-small-icon.png' });
-    const edge = await hoverKey(p, '[data-ribbon] [data-tip-id="snap-auto"]');
+    const edge = await hoverKey(p, '[data-ribbon] [data-tip-id="var-snaps"]');
     ok(edge.info && inside(edge.info) && !overlap(edge.info.rect, edge.it.rect), 'tlačítko u pravého okraje: bublina přitažená do okna');
     await p.screenshot({ path: S + 'tips-right-edge.png' });
     await p.setViewportSize({ width: 1430, height: 880 }); await p.waitForTimeout(600);
@@ -289,7 +289,10 @@ async function hoverKey(p, sel) {
     await clickTab(dp, 'Tvorba'); await dp.waitForTimeout(300);
     const dk = await hoverKey(dp, '[data-ribbon] [data-tip-id="fillet"]');
     const colors = await dp.evaluate(() => { const t = document.querySelector('#cad-microtip'); const cs = getComputedStyle(t); return { bg: cs.backgroundColor, fg: cs.color }; });
-    ok(dk.info && dk.info.kind === 'full' && /255, 255, 255/.test(colors.bg) && !/255, 255, 255/.test(colors.fg), `tmavé pozadí: bublina čitelná (pozadí ${colors.bg}, text ${colors.fg})`);
+    // aplikace má od vlny 25 vlastní tmavý vzhled, bublina v něm není bílá – rozhoduje kontrast (WCAG AA 4,5 : 1)
+    const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map((x) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const [la, lb] = [lum(colors.bg), lum(colors.fg)].sort((x, y) => y - x);
+    ok(dk.info && dk.info.kind === 'full' && (la + 0.05) / (lb + 0.05) >= 4.5, `tmavé pozadí: bublina čitelná (pozadí ${colors.bg}, text ${colors.fg})`);
     await dp.screenshot({ path: S + 'tips-dark.png' });
     // vypnutí v Nastavení → bez bubliny, nativní title zpět
     await park(dp);
@@ -312,7 +315,8 @@ async function hoverKey(p, sel) {
     await open(tp, '/cad');
     await run(tp, 'nový díl Dotyk\nkvádr 60 40 20');
     const before = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    const rb = await tp.evaluate(PREP, ['[data-ribbon] [data-tip-id="box"]', 0]);
+    // skupina variant (Kvádr ▼) od vlny 26 na podržení varianty rozbalí; návod na podržení má tlačítko mimo skupinu (Skica) a každá varianta v nabídce
+    const rb = await tp.evaluate(PREP, ['[data-ribbon] [data-tip-id="sketch"]', 0]); await tp.waitForTimeout(400);
     const cdp = await tctx.newCDPSession(tp);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x, y: rb.y }] });
     await tp.waitForTimeout(900);
@@ -321,15 +325,15 @@ async function hoverKey(p, sel) {
     await tp.waitForTimeout(900);
     const formOpen = await tp.getByRole('button', { name: 'OK', exact: true }).count();
     const after = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    ok(lt && lt.kind === 'full' && lt.title === 'Kvádr', 'dlouhý stisk na dotyku ukáže návod');
+    ok(lt && lt.kind === 'full' && lt.title === 'Skica', 'dlouhý stisk na dotyku ukáže návod');
     ok(after === before && formOpen === 0, `dlouhý stisk příkaz nespustí (prvků ${before} → ${after}, formulář ${formOpen})`);
     ok(!!(await tipInfo(tp)), 'po zvednutí prstu návod zůstane, dokud se neklepne jinam');
     await tp.screenshot({ path: S + 'tips-touch.png' });
-    await tp.touchscreen.tap(6, 700); await tp.waitForTimeout(400);
+    await tp.touchscreen.tap(140, 590); await tp.waitForTimeout(400); // prázdné místo v historii; na (6, 700) je teď pole Materiál a to má vlastní nápovědu
     ok(!(await tipInfo(tp)), 'klepnutí jinam návod skryje');
     await tp.touchscreen.tap(rb.x, rb.y); await tp.waitForTimeout(1200);
     const after2 = await tp.evaluate(() => window.mncad.getDocument().features.length);
-    const form2 = await tp.getByRole('button', { name: 'OK', exact: true }).count();
+    const form2 = (await tp.getByRole('button', { name: 'OK', exact: true }).count()) + (await tp.locator('[data-cad-menu] [data-tip-id="xy"]').count());
     ok(after2 === before + 1 || form2 > 0, `běžné klepnutí příkaz spustí (prvků ${before} → ${after2}, formulář ${form2})`);
     ok(!(await tipInfo(tp)), 'po klepnutí žádná bublina');
     await tp.close();

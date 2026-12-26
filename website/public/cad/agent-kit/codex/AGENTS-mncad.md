@@ -4,7 +4,7 @@
 PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, bez tajemství a kontaktů. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny a nic jiného – otázky ke kótám „?“ už ve zprávě jsou.
 Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
 
-- Pracuj přes MCP server `mncad` (nástroje `start`, `run`, `stav`, `export`, `nahlasit`); bez MCP přes CLI
+- Pracuj přes MCP server `mncad` (nástroje `start`, `run`, `vykres`, `kontrola`, `stav`, `export`, `predat`, `sdilet`, `odpoved`, `live`, `nahlasit`); bez MCP přes CLI
   `npx -y mncad start …` / `npx -y mncad run … --out mncad-out --strict` / `npx -y mncad report "…"`.
 - Během zakázky (soubor `.mncad-zakazka.json` existuje) nespouštěj Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh ani
   jiný CAD a nepiš ručně soubory CADu ani výkresu (`.mncad/.step/.stl/.dxf/.pdf/.svg`…) nikde.
@@ -13,6 +13,8 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
   `npx -y mncad odpoved odpoved.txt --out mncad-out` (Codex nemá hák Stop – kontrolu spouštíš sám). Zprávu nikdy
   neupravuj; znovu ji vypíše `npx -y mncad zprava --out mncad-out`.
   Soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`).
+- Člověk chce konstrukci sledovat: nástroj `live` (operace `start`) nebo `npx -y mncad live start` – hned mu pošli odkaz a QR.
+  Poslal-li ti odkaz či QR on: `live` `join` (živá relace), nebo `start` s `open` = odkaz / obrázek QR (hotový dokument).
 - Existující dokument upravuj v zakázce: `npx -y mncad start --open mncad-out/Deska.mncad --out mncad-out`.
 - Zadání uživatele zapiš doslova hned po `zakázka začít` (`zadání "…"`); pokyn zákazníka ke změně jako doplněk doslova
   `zadání doplnit "…"` (EN `brief amend`, DE `vorgabe ergänzen`) – nic nemaž; splněný doplněk = HOTOVO, znění je ve

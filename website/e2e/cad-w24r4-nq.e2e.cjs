@@ -12,7 +12,7 @@
 //  Q-X9           průvodce kolem: 3D náhled v režimu náhledu s časem „náhled N ms · přesný po Vytvořit“.
 //  A5             velké STL (72 tis. trojúhelníků) se otevře jako referenční síť: přepínač ve vlastnostech, měření na síti.
 // Spuštění: E2E_BASE=http://localhost:3811 node e2e/cad-w24r4-nq.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -458,6 +458,12 @@ export default {
     when: "Kreslení v řadě a pod sebou bez kót – rohy a středy na jedné přímce.",
     steps: ["Kliknutím zapněte / vypněte; při kreslení sledujte zobrazené vodítko."],
   },
+  "var-snaps": {
+    what: "Seznam uchopení kurzoru, vodítek a automatických vazeb – každé jde zapnout nebo vypnout zvlášť.",
+    when: "Kurzor se chytá, kam nemá, nebo naopak mine konec, střed či průsečík.",
+    steps: ["Klikněte na Uchopení a v seznamu zaškrtněte, co se má chytat."],
+    note: "Seznam zůstane otevřený, zavřete ho klávesou Esc nebo klikem jinam.",
+  },
   "snap-auto": {
     what: "Při kreslení přidává vazby samo: totožnost, vodorovně, svisle, bod na křivce, střed, rovnoběžně, kolmo, tečně.",
     when: "Běžné kreslení – obrys rovnou drží tvar; vypněte pro volné skicování.",

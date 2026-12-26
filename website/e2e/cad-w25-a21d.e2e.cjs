@@ -6,7 +6,7 @@
 //  - bod 4: „místo 40 bude 42“ nejednoznačné → K POTVRZENÍ, ne BLOKOVÁNO.
 // Syntetické díly, neutrální názvy, hlášení jen na místní podvržený příjem (nic na supabase.co / mnastrojarna.cz).
 // Spuštění (server na :3971): E2E_BASE=http://127.0.0.1:3971 node e2e/cad-w25-a21d.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w25-a21d').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -3,7 +3,7 @@
 // textové příkazy `2d …` a window.mncad.draft (strukturované výsledky), zpět, uložení a znovuotevření .mncad,
 // DXF export → import (hladiny), 20 000 entit (vykreslení).
 // Spuštění (server na :3100): E2E_BASE=http://localhost:3100 node e2e/cad-w9-core.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

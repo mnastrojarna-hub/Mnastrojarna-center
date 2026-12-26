@@ -5,7 +5,7 @@
 //  B) WebGL zapnuté (SwiftShader): nic se nemění – kreslí 3D okno, náhled se neobjeví; panel „Řez modelem“:
 //     poloha zapsaná číslem / výrazem posune rovinu ořezu, rovina z vybrané plochy, normála vektorem, otočení strany.
 // Spuštění: E2E_BASE=http://localhost:3203 node e2e/cad-nowebgl.e2e.cjs <složka pro výstupy>   (výchozí server :3100)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -2,7 +2,7 @@
 // nabídky, nápověda, soubory a diagnostika fungují dál; jádro OCCT počítá i bez 3D okna.
 // Místo 3D okna je softwarový náhled modelu; příčina a postup jsou pod tlačítkem „Proč nevidím 3D?“.
 // Spuštění (výchozí server :3100): E2E_BASE=http://localhost:3100 node e2e/cad-webgl.e2e.cjs <složka pro výstupy>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

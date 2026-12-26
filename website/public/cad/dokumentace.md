@@ -122,6 +122,12 @@ V jednom okně může být otevřeno více dílů, sestav a výkresů najednou �
 
 Tlačítka jsou seskupená a každá skupina má pod sebou název (Skica, Tvar, Primitiva, Konstrukční prvky, Úpravy…; ve skice Uchopení, Kreslení, Úpravy, Vazby, Kóty, Nástroje). Popisek tlačítka i název skupiny jsou psané čitelným písmem; po najetí myší se zobrazí mikronávod (viz níže).
 
+Hlavní příkazy mají ikonu 48 px, vedlejší 32 px. Pás se při nedostatku místa nezmenšuje, posouvá se: kolečkem, tažením myší, prstem, klávesami se šipkami nebo šipkami na krajích. Ještě větší ikony a písmo zapnete v Nastavení, položka Velikost ikon.
+
+Podobné příkazy sdílejí jedno tlačítko, například Kvádr, Válec, Trubka, Kužel, Koule a Kopule. Klik spustí naposledy použitou variantu, šipka ▼, podržení nebo klávesa šipka dolů ukáže ostatní. Vysvětlivku má každé tlačítko, pole i volba: najeďte myší, na telefonu podržte.
+
+Desetinnou čárku i tečku berou všechna pole stejně (23,5 = 23.5). Souřadnice bodu proto oddělujte středníkem nebo mezerou: 30;20, 30 20.
+
 | Záložka | Obsah |
 | --- | --- |
 | Soubor | Nový díl / sestava / 2D výkres, otevřít a importovat, uložit projekt, sdílet odkazem, otevřít sdílený dokument, export 3D, výkres, rám vstřikovací formy, ukázkové díly, knihovna normálií, nastavení, klávesové zkratky, poptávka výroby. |
@@ -1124,6 +1130,13 @@ Tlačítko Sdílet je v horní liště vedle Nápovědy, v nabídce Soubor → S
 - Sdílíte-li z výkresové záložky, příjemci se po otevření rovnou zobrazí výkres; model s historií má také.
 - Otevřený sdílený dokument přežije obnovení stránky (F5) v téže kartě; po zavření karty je pryč – u příjemce se nic neukládá.
 
+### QR kód a živá relace
+
+- Ke krátkému odkazu ukáže dialog i QR kód: naskenujte ho telefonem, nebo ho zkopírujte či stáhněte jako obrázek PNG.
+- Dostali jste obrázek nebo fotku QR kódu? Soubor → Otevřít sdílený dokument… → Obrázek QR kódu…; jde i vložení Ctrl+V.
+- Živá relace ukazuje práci hned, ne jako snímek: Soubor → Živá relace – založit dá odkaz a QR k nahlížení nebo k úpravám. Druhý se připojí odkazem, nebo přes Soubor → Připojit se k živé relaci…
+- AI agenta připojíte tlačítkem Pokyn pro agenta: zkopíruje zprávu s odkazem a příkazem. Agent může relaci založit i sám (npx -y mncad live start) a poslat vám odkaz s QR.
+
 ### Platnost, heslo, odesílatel, zneplatnění
 
 - Platnost 1, 7, 10, 30 nebo 90 dní. Po vypršení se odkaz neotevře („Platnost sdíleného odkazu vypršela“) a zašifrovaný soubor se ze serveru smaže – dokument prostě sdílejte znovu.
@@ -1233,7 +1246,7 @@ Zkratky 3D i nástrojů skici se mění v Nastavení → Klávesové zkratky (sk
 - Rozbalovací nabídky pásu a formuláře prvků se otevírají jako spodní listy, takže model zůstává vidět; výběr entit do pole odkazu funguje dotykem, dlouhý stisk na poli nabídne způsoby zadání a výběr ze seznamu.
 - Záložky otevřených dokumentů (díly, sestavy, výkresy) mají na telefonu vlastní řádek pod horní lištou, takže jsou vždy vidět. Tlačítko s počtem dokumentů vpravo otevře seznam všech otevřených záložek s přepnutím, novou záložkou a zavřením. Výkres se otevírá pod tímto řádkem – mezi dílem a výkresem lze přepínat kdykoli.
 - Skica dotykem: jeden prst dělá totéž co levé tlačítko myši (klepnutím kreslíte a vybíráte, tažením přesouváte entity, úchyty a kóty – tažení začne až po posunutí prstu asi o 8 px). Dlouhý stisk na místě otevře stejnou kontextovou nabídku jako pravé tlačítko a ukončí rozkreslený krok. Dvěma prsty skicu posouváte a roztažením nebo sevřením přibližujete.
-- Pás karet se při nedostatku místa sám zhustí (malá tlačítka bez pevné šířky, potom jen ikony s popiskem v bublině) a místo posuvníku má po stranách šipky; posouvá se i prstem. Paleta příkazů a knihovna fungují stejně jako na počítači. Pro produktivní práci doporučujeme tablet s klávesnicí nebo počítač.
+- Pás karet má velké ikony i v telefonu (dotyková plocha nejméně 48 px) a posouvá se prstem nebo šipkami na krajích; varianty příkazu se otevřou jako seznam zdola. Paleta příkazů a knihovna fungují stejně jako na počítači. Pro produktivní práci doporučujeme tablet s klávesnicí nebo počítač.
 
 ## 22. Pro AI agenty a automatizaci
 

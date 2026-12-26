@@ -4,7 +4,7 @@
  */
 import { tr } from "../i18n";
 import { directFileUrl, lastQrTarget, linkQr, rememberQrTarget, verifyFileLink } from "../share-file-verify";
-import { QrTooLong } from "../qr";
+import { encodeQr, QrTooLong } from "../qr";
 import type { Code, CodeEntryInit } from "./codes";
 import { coded, say, type OpCtx } from "./ops/util";
 import { plainName } from "./files";
@@ -28,6 +28,9 @@ export async function qrLinkCmd(ctx: OpCtx, e: Emit, deliver: Deliver): Promise<
   const name = `qr-${plainName(t.name || runOf(ctx).doc.name)}.svg`;
   const f = await deliver({ name, mime: "image/svg+xml", data: new TextEncoder().encode(q.svg), format: "svg" }, tr("QR kód odkazu"), tr("verze {0}, {1}×{1} modulů", q.version, q.modules));
   if (!f) return;
+  // vlna 26 (M26-01 doplněk): i PNG – chat, e-mail a telefon SVG neukážou
+  const { qrPng } = await import("../w26gui/image-file");
+  await deliver({ name: name.replace(/svg$/, "png"), mime: "image/png", data: await qrPng(encodeQr(t.url), 12), format: "png" }, tr("QR kód odkazu (obrázek)"), tr("k poslání člověku"));
   ctx.report.measure(ctx.line, "link", `act=qr kind=${t.kind} version=${q.version} modules=${q.modules} chars=${t.url.length} file=${JSON.stringify(f.name)} url=${t.url}`, { doc: runOf(ctx).doc.name, data: { act: "qr", kind: t.kind, version: q.version, modules: q.modules, url: t.url, file: f.name } });
 }
 

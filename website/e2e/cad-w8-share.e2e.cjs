@@ -8,7 +8,7 @@
 // bez úložiště = dlouhý odkaz s vysvětlením, window.mncad.share() → mode "self", mobil.
 // Spuštění: E2E_BASE=http://localhost:3341 node e2e/cad-w8-share.e2e.cjs <složka pro snímky>
 //   (výchozí server http://localhost:3341 – next start nebo next dev, kvůli přesměrování /s → /cad; potřebuje příkaz php ≥ 5.6; MN_SHARE_PHP=<cesta>/scripts/php-docker.sh = PHP 5.6 z Dockeru)
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const { spawn, execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');

@@ -10,7 +10,7 @@
 //    Σ hmotnost = stav; přesun dosedací desky v panelu bez vazeb; panel zruší tuhost / doraz; Duplikovat bez přezdívky;
 //    název ≠ přezdívka jiné komponenty; přezdívka ve vazbě
 // Spuštění: E2E_BASE=http://localhost:3423 node e2e/cad-w15-asm.e2e.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 const CAD = BASE + '/cad';

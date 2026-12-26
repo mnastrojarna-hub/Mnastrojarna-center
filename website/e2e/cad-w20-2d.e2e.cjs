@@ -2,7 +2,7 @@
 //   2D výkres (draft), skica a výkres dílu. Okno zleva doprava = celé uvnitř, zprava doleva = křížení; bez modifikátoru
 //   nahradí (ve výzvě „Vyberte objekty“ přidá), Ctrl / Shift přidá, Ctrl+Shift / Alt odebere, Esc zruší jen okno.
 // Spuštění: E2E_BASE=http://localhost:3492 node e2e/cad-w20-2d.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w20-2d').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

@@ -2,7 +2,7 @@
 // (materiál ČSN 11 423, tolerance/hrany jen na vyžádání, závit M6 místo Ø5, kontrola kót, jednorázový nástroj Text)
 // → sdílet → otevřít jinde → porovnat geometrii a všechny údaje razítka → export STEP bez dialogu → znovu import → objem.
 // Spuštění (server na :3100): node e2e/cad-plate-roundtrip.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

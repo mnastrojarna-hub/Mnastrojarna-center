@@ -8,7 +8,7 @@
 //   ostatní pokračují s novými klíči), ukončení relace (C dostane místní kopii).
 // Spuštění: E2E_BASE=http://localhost:3791 node e2e/cad-w24r5-live.e2e.cjs <složka>
 //   (server next dev / next start – kvůli přesměrování /l → /cad?zive=1; prohlížeč potřebuje přístup na wss://…supabase.co)
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/ribbon.cjs');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');

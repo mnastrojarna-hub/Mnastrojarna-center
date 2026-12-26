@@ -1,6 +1,6 @@
 // Native loft profile selection and feature form keyboard controls (MNCAD-A04/A05).
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 
 const base = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, '');
 

@@ -6,7 +6,7 @@
 //                       kóta patní kružnice nástrojem Kóta (klávesa D, Ø průměr, klik na oblouk patní kružnice, umístění, Enter)
 //                       není chyba: bez ✗ / ⚠, kontrola kót dál úplná, bez duplicit.
 // Spuštění: E2E_BASE=http://localhost:3795 node e2e/cad-w24r10-v.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

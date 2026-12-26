@@ -4,6 +4,7 @@
  * UI tvářecích nástrojů plechu a křížového zlomu: ikony, formuláře (plocha, body umístění klikem i číselně, parametry
  * s živou kontrolou rozměrů), klik do modelu = plocha + bod umístění, výzva v řádku příkazů.
  */
+import { numList } from "@/cad/w26gui/num-list";
 import { numText } from "../w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 import { tr } from "@/cad/i18n";
 import { parseCoords } from "@/cad/w26pohyb/decimal-text";

@@ -128,8 +128,10 @@ export const KBD_PREFIX: Record<string, Cat> = { view: "zobrazení", tool: "klá
  */
 export const GUI_MODEL: Record<string, string[] | string> = {
   sketch: ["skica-vysunout"],
-  extrude: ["skica-vysunout", "odebrat"],
+  extrude: ["skica-vysunout"],
+  extrudeCut: ["odebrat"],
   revolve: ["rotovat"],
+  revolveCut: "vlna 26 (UI26-07): varianta tlačítka Rotovat s předvolbou Odebrat – e2e cad-w25-mat krok „rotací vyříznout“ (GUI = text)",
   sweep: ["tazeni"],
   loft: ["sablonovat"],
   text: ["text", "adv-textoncyl"],

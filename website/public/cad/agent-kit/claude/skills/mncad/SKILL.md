@@ -12,7 +12,7 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 
 1. **MCP (první volba).** Když máš nástroje `mcp__mncad__*`: `start` (druh model / výkres / sestava / překreslení
    a název) → přečti CELÝ vrácený text (pravidla a povinné kapitoly) → `run` s textovými příkazy MNCADu → `stav` →
-   `export` → `nahlasit` pro každou chybu a zádrhel. Každá odpověď končí hlavičkou `J` / `P` a otiskem `MNCAD-RULES`:
+   `vykres` (výkres a jeho kontrola) → `kontrola` → `export` → `predat` → `odpoved` (ověří text odpovědi); `nahlasit` pro každou chybu a zádrhel. Každá odpověď končí hlavičkou `J` / `P` a otiskem `MNCAD-RULES`:
    drž se řádku `P` (pravidlo pro další krok) a rady `?` u chyby.
 2. **CLI (když MCP chybí).**
    `npx -y mncad start model "Deska" --out mncad-out` → `npx -y mncad run skript.txt --open "mncad-out/Deska.mncad" --out mncad-out --strict`
@@ -30,6 +30,10 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
    pravdivý stav; rozpoznání žádostí a tvrzení v ostatním textu je jen druhá, heuristická vrstva (blok jen při vysoké
    jistotě, slabší podezření se samo nahlásí jako `r24.suspect`; odložené sady napoprvé: 87–92 % nepravdivých tvrzení,
    100 % žádostí, 3,8–4,8 % poctivých vět planě) – nespoléhej na ni ani ji neobcházej.
+   **Odkazy a živá práce.** Dostaneš-li odkaz, kód nebo obrázek QR kódu MNCADu, je to vstup: `open` nástroje `start` / `run`
+   (CLI `--open "<odkaz | kód | qr.png>"`); odkaz do živé relace (`…/l#…`) připoj nástrojem `live` (action `join`) a pracuj
+   dál nástrojem `run`. Chce-li člověk práci sledovat, založ relaci: `live` (action `start`) → pošli odkaz a QR. Hotový
+   model pro člověka: `sdilet` → krátký odkaz a obrázek QR.
 4. **Změna na pokyn zákazníka.** Hned po `zakázka začít` zapiš zadání doslova (`zadání "…"`). Pokyn zákazníka ke změně
    zapiš jako doplněk doslova: `zadání doplnit "Pokyn zákazníka: středový otvor zvětšit z Ø40 na Ø42 H7, ostatní beze
    změny."` (EN `brief amend "…"`, DE `vorgabe ergänzen "…"`) – původní zadání zůstává celé, nic nemaž. Pak uprav model

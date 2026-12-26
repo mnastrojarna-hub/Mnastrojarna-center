@@ -1,7 +1,7 @@
 // E2E „jako člověk“: díl namodelovaný výhradně myší a klávesnicí v běžném UI (pás karet, skica, formuláře prvků,
 // výběr ploch a hran přes popisky F1 / E2) – bez textových příkazů a bez JSON. Textový stav se čte jen pro ověření.
 // Spuštění (server na :3100): node e2e/cad-human.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });

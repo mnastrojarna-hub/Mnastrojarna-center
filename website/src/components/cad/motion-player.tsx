@@ -205,7 +205,7 @@ export function MotionPlayer({
             </button>
           ) : (
             <span className="flex items-center gap-1">
-              <input data-player-view-name autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => (e.key === "Enter" ? saveView(naming) : e.key === "Escape" ? setNaming(null) : undefined)} className="w-[120px] rounded border border-[#cfd6de] px-1 py-0.5 text-[11.5px]" />
+              <input data-player-view-name title={tr("Název pohledu kamery – Enter uloží, Esc zruší")} autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => (e.key === "Enter" ? saveView(naming) : e.key === "Escape" ? setNaming(null) : undefined)} className="w-[120px] rounded border border-[#cfd6de] px-1 py-0.5 text-[11.5px]" />
               <button type="button" data-player-view-ok onClick={() => saveView(naming)} className={btn}>
                 OK
               </button>

@@ -3,7 +3,7 @@
 // zpět = jeden krok, táhnutí úchopu s uchopením na koncový bod, klik na úchop → ÚCHOP (mezera = další režim),
 // Esc zruší táhnutí, textové příkazy přes window.mncad.draft (pole, ekvidistanta, zamčená hladina, EN / DE názvy).
 // Spuštění (server na :3381): E2E_BASE=http://localhost:3381 node e2e/cad-w9-edit.e2e.cjs <složka>
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
@@ -46,7 +46,8 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.waitForTimeout(300);
   const rb = (t) => p.locator('[data-draft-workspace] [data-ribbon] button').filter({ hasText: t }).first();
   const vis = [];
-  for (const t of ['Posun', 'Kopie', 'Otočit', 'Zrcadlit', 'Oříznout', 'Zaoblit', 'Ekvidistanta', 'Obdélníkové', 'Polární', 'Přenést vlastnosti']) if (await rb(t).count()) vis.push(t);
+  const vse = await p.evaluate(() => window.__ribLabels()); // od vlny 26 i příkazy ve skupinách variant
+  for (const t of ['Posun', 'Kopie', 'Otočit', 'Zrcadlit', 'Oříznout', 'Zaoblit', 'Ekvidistanta', 'Obdélníkové', 'Polární', 'Přenést vlastnosti']) if ((await rb(t).count()) || vse.some((l) => l.includes(t))) vis.push(t);
   ok(vis.length === 10, `karta Úpravy: skupiny Upravit, Pole, Uspořádat (${vis.join(', ')})`);
   await p.screenshot({ path: S + 'w9-edit-ribbon.png' });
 

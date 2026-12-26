@@ -81,7 +81,7 @@ export const SCENARIOS = [
       { kind: "jednotka mm", line: "vysunout 4mm odebrat obráceně" },
     ],
     typo: [{ kind: "překlep volby", line: "vysunout 4 odebrta obráceně" }],
-    gui: "Tvorba › Vysunout: Vzdálenost 4, Opačný směr, Operace Odebrat, OK",
+    gui: "Tvorba › Vysunout ▾ Vyříznout: Vzdálenost 4, Opačný směr, OK",
   },
   {
     id: "rotovat", title: "rotovat", heads: ["rotovat", "rotuj"], setup: "skica XZ: obdélník 10 30 roh 5 0",
