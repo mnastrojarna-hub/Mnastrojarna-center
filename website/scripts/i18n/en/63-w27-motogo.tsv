@@ -85,3 +85,7 @@ vložený dokument „{0}“ se odkazuje sám na sebe	embedded document “{0}�
 díly nejde změřit: {0}	parts that cannot be measured: {0}
 neznámý – zvolte třídu nebo zadejte hustotu	unknown – choose a class or enter the density
 deník neobsahuje vložení dílů – zakázka začala až po nich (zakázka začít zadej jako první)	the journal does not contain the insertion of the parts – the job started after them (enter job start first)
+{0} komponent ({1} různých dílů)	{0} components ({1} distinct parts)
+vloženo komponent {0} (z toho podsestav {1}) · různých dílů {2} · výskytů dílů celkem {3}	inserted components {0} (of which subassemblies {1}) · distinct parts {2} · part occurrences in total {3}
+{0} vložených · {1} výskytů dílů ·	{0} inserted · {1} part occurrences ·
+ℹ podsestava „{0}“ nemá záznam, ze které sestavy vznikla (starší soubor); otevřená sestava stejného názvu se liší – převzít ji: sestava obnovit {1}	ℹ subassembly “{0}” has no record of the assembly it came from (older file); the open assembly of the same name differs – take it over: assembly refresh {1}

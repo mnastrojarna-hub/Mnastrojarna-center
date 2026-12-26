@@ -11,7 +11,7 @@ import { rollKv } from "../rollback";
 import type { AsmStatus, StaleNote } from "../agent";
 import { outputsKv } from "../doc-outputs";
 import { clashCountsKv } from "../clash-report";
-import { sourceKey } from "../assembly";
+import { asmCounts } from "../asm-counts";
 import { mateLost } from "../mates";
 import { lostSpringComps } from "../spring-lost";
 import type { MeasureCyl, MeasureEnt, MeasureReport } from "../measure";
@@ -170,6 +170,12 @@ export function massOf(s: DocSummary, doc: CadDoc, volume: number): void {
   if (rho !== null) s.density = rho;
 }
 
+/** počty sestavy do souhrnu: podsestavy a výskyty dílů jen u vnořené sestavy (MG27-07) */
+export function asmCountFields(d: CadDoc): Pick<DocSummary, "components" | "parts" | "subs" | "occurrences"> {
+  const c = asmCounts(d);
+  return { components: c.inserted, parts: c.parts, ...(c.subs ? { subs: c.subs, occurrences: c.occ } : {}) };
+}
+
 /**
  * Souhrn dokumentu (`DocSummary`, řádek D) z výsledku stavby a stavu sestavy – společné pro `= status` a řádky D v CLI.
  * Díl: prvky ✓/⚠/✗, objem, obálka, hmotnost podle hustoty třídy materiálu. Sestava: komponenty, různé díly, vazby,
@@ -179,8 +185,7 @@ export function docSummaryOf(doc: CadDoc, res: BuildResult | null, asm?: AsmStat
   const s: DocSummary = { ref: doc.name, name: doc.name, kind: doc.kind === "assembly" ? "assembly" : doc.kind === "draft" ? "draft" : "part" };
   if (doc.drawings?.length) s.sheets = doc.drawings.length;
   if (s.kind === "assembly") {
-    s.components = doc.components?.length ?? 0;
-    s.parts = new Set((doc.components ?? []).map((c) => sourceKey(c.source))).size;
+    Object.assign(s, asmCountFields(doc));
     if (asm?.volume != null) s.volume_mm3 = asm.volume;
     if (asm?.massKg != null) s.mass_kg = asm.massKg;
     if (asm?.massUnknown) s.mass_unknown = asm.massUnknown;

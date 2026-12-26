@@ -64,7 +64,11 @@ export type DocSummary = {
   densityAssumed?: boolean;
   bbox?: [Vec3, Vec3];
   components?: number;
+  /** různé díly v celém stromu (vlna 27, MG27-07: ne podsestavy) */
   parts?: number;
+  /** vložené podsestavy a výskyty dílů v celém stromu – jen u sestavy s podsestavami */
+  subs?: number;
+  occurrences?: number;
   mates?: { total: number; ok: number; conflict: number; missing: number; suppressed: number; /** ztracené reference (vlna 22, bod 20) */ lost?: number };
   /** pružiny sestavy: jen když má některá ztracenou dosedací plochu (řádek D / Σ `springs.lost=N`, vlna 22, bod 20) */
   springs?: { total: number; lost: number };

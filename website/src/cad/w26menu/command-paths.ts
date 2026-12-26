@@ -21,6 +21,7 @@ nový díl => g:newpart
 nová sestava => g:menu:asm/na
 název => u:manager.tsx#Název
 kvádr => g:box
+hustota => u:mass-fields.tsx#Vlastní hustota (g/cm³)
 válec => g:cylinder
 koule => g:sphere
 kužel => g:cone

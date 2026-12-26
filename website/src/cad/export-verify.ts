@@ -104,7 +104,8 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false, exactMax 
   // Q-B06: nad EXACT_AUTO_FACES ploch přesná kontrola po tělesech (každé do EXACT_AUTO_FACES ploch, celkem do EXACT_MAX_FACES)
   // N19-21: přesná kontrola téže geometrie (otisk BREP + verze jádra + metoda) z mezipaměti – w25step19/exact-cache.ts
   // kolo 19 (pravda, N19-14): `kontrola přesně step` posune mez na EXACT_MAX_FACES (`exactMax`) – soubor nad 400 ploch jde přesně ověřit
-  const big = exact && c.faces > exactMax && c.faces <= EXACT_MAX_FACES && c.solids > 1 ? cachedExact(s, c.faces, `solid:${exactMax}`, () => exactCheckBySolid(s, exactMax)) : null;
+  // MG27-02 (vlna 27): výslovná kontrola sestavy nad 5 000 ploch běží po tělesech dál (dřív nic neověřila a radila totéž znovu)
+  const big = exact && c.faces > exactMax && (c.faces <= EXACT_MAX_FACES || exactMax >= EXACT_MAX_FACES) && c.solids > 1 ? cachedExact(s, c.faces, `solid:${exactMax}`, () => exactCheckBySolid(s, exactMax)) : null;
   const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= exactMax ? cachedExact(s, c.faces, "exact", () => exactCheck(s)) : null);
   const part = big ? { exactChecked: big.checked, exactSkipped: big.skipped } : {};
   const ids = x && x.valid === false ? { ...(x.badFaceIds?.length ? { badFaceIds: x.badFaceIds } : {}), ...(x.badEdgeIds?.length ? { badEdgeIds: x.badEdgeIds } : {}) } : {};

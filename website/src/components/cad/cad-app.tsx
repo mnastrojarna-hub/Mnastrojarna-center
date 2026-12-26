@@ -27,6 +27,7 @@ import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, r
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/drawing-recompute";
 import { staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
+import { asmCounts, countsText as asmCountsText } from "@/cad/asm-counts";
 import { asmOfWs, staleIn } from "@/cad/w25asm17/stale-guard";
 import { OutputsPanel } from "./outputs-panel";
 import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
@@ -1939,6 +1940,7 @@ export function CadApp() {
     void [clashEntry, mateRec, resVer, motionVer];
     return doc.kind === "draft" ? [] : staleResults(engineRef.current!.ws, docKeyNow, doc);
   }, [doc, docKeyNow, clashEntry, mateRec, resVer, motionVer]);
+  const asmCnt = useMemo(() => asmCounts(doc), [doc]);
   const copiesNow = useMemo(() => {
     void asmVer;
     return isAsm ? (engineRef.current ? staleIn(doc, engineRef.current.ws) : []).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
@@ -5430,7 +5432,7 @@ export function CadApp() {
                 )}
                 {isAsm ? (
                   <>
-                    <Chip dark={bg.dark}>{doc.components?.length ?? 0} {tr("komponent ·")}{" "}{bom.length} {tr("položek kusovníku")}</Chip>
+                    <Chip dark={bg.dark}><span title={asmCountsText(asmCnt)} data-asm-counts>{asmCnt.subs ? tr("{0} vložených · {1} výskytů dílů ·", asmCnt.inserted, asmCnt.occ) : `${asmCnt.inserted} ${tr("komponent ·")}`}{" "}{bom.length} {tr("položek kusovníku")}</span></Chip>
                     <Chip dark={bg.dark}><span data-mass-chip={bomMass(bom).unknown || undefined}>{tr("Hmotnost")}{" "}{bomMass(bom).unknown ? "≥ " : ""}{fmtNum(bomMass(bom).kg, 2)} kg{bomMass(bom).unknown ? ` · ${tr("neúplná")}` : ""}</span></Chip>
                     {asmLoading > 0 && <Chip dark={bg.dark}>{tr("Stavím komponenty…")}</Chip>}
                   </>

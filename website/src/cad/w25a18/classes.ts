@@ -84,7 +84,7 @@ export const FIRST_WORD: Record<string, Cat> = {
   měřit: "kontrola", stav: "kontrola", kontrola: "kontrola", přepočítat: "kontrola", vyrobitelnost: "kontrola", podmínka: "výkres", podmínky: "výkres",
   zakázka: "zakázka", přísně: "zakázka", předat: "zakázka", zadání: "zakázka", nahlásit: "zakázka",
   // soubor a dokument
-  nový: "dokument", nová: "dokument", název: "dokument", záložky: "dokument", záložka: "dokument", zavřít: "dokument",
+  nový: "dokument", nová: "dokument", název: "dokument", hustota: "dokument", záložky: "dokument", záložka: "dokument", zavřít: "dokument",
   otevřít: "soubor", uložit: "soubor", export: "soubor", exporty: "soubor", výstupy: "soubor", rodina: "soubor", sdílet: "soubor", odkaz: "soubor", mezipaměť: "soubor",
   // úpravy stromu
   smazat: "úpravy", upravit: "úpravy", potlačit: "úpravy", zapnout: "úpravy", přejmenovat: "úpravy", přesunout: "úpravy",

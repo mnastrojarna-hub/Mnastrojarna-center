@@ -107,7 +107,7 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
   const out: StaleCopy[] = [];
   (asm.components ?? []).forEach((c, index) => {
     if (asmOf && c.source.kind === "asm") {
-      if (subStale(c, partOf, asmOf)) out.push({ comp: c, index, part: c.origin?.part ?? c.source.doc.name, stale: ["geometry"], local: subLocal(c) ? ["geometry"] : [], legacy: !c.origin && !!subTab(c, asmOf) });
+      if (subStale(c, partOf, asmOf)) out.push({ comp: c, index, part: c.origin?.part ?? c.name, stale: ["geometry"], local: subLocal(c) ? ["geometry"] : [], legacy: false });
       return;
     }
     const name = originName(c);
@@ -125,12 +125,20 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
 const asmKey = (d: CadDoc) => `${sourceKey({ kind: "asm", doc: d })}|${docDataSig(d)}`;
 /** podsestava v kartě, je-li jiná než při otevření a než kopie v sestavě */
 function subTab(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
-  if (c.source.kind !== "asm") return null;
-  // vlna 27 (MG27-05): podsestava vložená bez otisku (dřívější soubory) se pozná podle názvu dokumentu; směr změny pak není znám
-  const t = asmOf(c.origin?.part ?? c.source.doc.name);
-  if (!t || t.kind !== "assembly" || t === c.source.doc) return null;
+  if (c.source.kind !== "asm" || !c.origin) return null;
+  const t = asmOf(c.origin.part);
+  if (!t || t.kind !== "assembly") return null;
   const k = asmKey(t);
-  return k !== c.origin?.sig && k !== asmKey(c.source.doc) ? t : null;
+  return k !== c.origin.sig && k !== asmKey(c.source.doc) ? t : null;
+}
+/**
+ * Podsestava bez záznamu původu (vložená textem do vlny 27) a otevřená sestava STEJNÉHO NÁZVU s jiným obsahem: shoda názvu není
+ * důkaz, proto se nehlásí jako starší a „vše“ ji nepřepíše – převezme ji jen výslovné `sestava obnovit "Rám"` (MG27-05).
+ */
+export function sameNameSub(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
+  if (c.source.kind !== "asm" || c.origin) return null;
+  const t = asmOf(c.source.doc.name);
+  return t && t.kind === "assembly" && asmKey(t) !== asmKey(c.source.doc) ? t : null;
 }
 const subLocal = (c: AsmComponent) => c.source.kind === "asm" && !!c.origin && asmKey(c.source.doc) !== c.origin.sig;
 const subStale = (c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup): boolean => c.source.kind === "asm" && (!!subTab(c, asmOf) || staleCopies(c.source.doc, partOf, asmOf).length > 0);
@@ -216,7 +224,7 @@ export type RefreshPlan = { doc: CadDoc; done: RefreshDone[]; skipped: { name: s
  * a výkresů. Poloha, natočení, přezdívka, barva, skupina, pružina a vazby zůstávají; číslo zadané na komponentě (přepis
  * v sestavě) zůstává, převzaté číslo se obnoví. Čistá funkce – přečíslování ploch vazeb dělá volající.
  */
-export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: PartLookup, o: { metaOnly?: boolean; asmOf?: AsmLookup } = {}): RefreshPlan {
+export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: PartLookup, o: { metaOnly?: boolean; asmOf?: AsmLookup; /** podsestavy vyjmenované v příkazu – i bez záznamu původu, podle názvu */ named?: boolean } = {}): RefreshPlan {
   const done: RefreshDone[] = [];
   const skipped: RefreshPlan["skipped"] = [];
   const want = new Set(targets);
@@ -224,9 +232,9 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
     if (!want.has(c.id)) return c;
     if (c.source.kind === "asm" && o.asmOf && !o.metaOnly) {
       // podsestava: nejdřív její nynější stav z vlastní karty, pak změněné díly uvnitř (do libovolné hloubky)
-      const tab = subTab(c, o.asmOf);
+      const tab = subTab(c, o.asmOf) ?? (o.named ? sameNameSub(c, o.asmOf) : null);
       const base = tab ? (JSON.parse(JSON.stringify(tab)) as CadDoc) : c.source.doc;
-      const inner = refreshPlan(base, staleCopies(base, partOf, o.asmOf).map((x) => x.comp.id), partOf, o);
+      const inner = refreshPlan(base, staleCopies(base, partOf, o.asmOf).map((x) => x.comp.id), partOf, { ...o, named: false });
       const next: AsmComponent = { ...c, source: { kind: "asm", doc: { ...inner.doc, kind: "assembly" } }, ...(tab ? { origin: subOrigin(tab) } : c.origin ? { origin: { ...c.origin, sig: subLocal(c) ? c.origin.sig : asmKey(inner.doc) } } : {}) };
       const changed = !!tab || inner.done.length > 0;
       done.push({ id: c.id, name: c.name, fields: changed ? ["geometry"] : [], local: tab && subLocal(c) ? ["geometry"] : [], geometry: sourceKey(c.source) !== sourceKey(next.source) });

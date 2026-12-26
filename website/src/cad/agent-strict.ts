@@ -79,6 +79,10 @@ export function materialClass(designation: string): string | null {
   if (/^a[245](50|70|80)$/.test(c)) return "nerez";
   if (c === "c24") return "smrk"; // pevnostní třída řeziva EN 338 (ocel C24 není)
   if (/^(s|e|p)\d{3}[a-z0-9+]*$/.test(c) || /^c\d{2}[a-z]?\w*$/.test(c) || /^\d{2}(cr|mn|ni|mo|si|v|crmo|nicr|mncr)\w*$/.test(c) || /^x\d+cr\w*$/.test(c) || /^(11ssmn|9smn)/.test(c)) return "ocel";
+  // označení začínající normou oceli („EN 10132-4-51CrV4“ talířové pružiny, „EN 10025-2 S355J2“); EN 10088 = korozivzdorná
+  const std = /(?:^|\b(?:en|iso) ?)10(\d{3})(?:-(\d))?\b/.exec(fold(raw)); // i v závorce: „patentovaný drát SH (EN 10270-1)“
+  if (std && (std[1] === "088" || (std[1] === "270" && std[2] === "3"))) return "nerez";
+  if (std && /^(025|083|084|089|130|132|139|149|210|219|268|270|277|305|346)$/.test(std[1])) return "ocel";
   // vlna 27: běžné oceli a slova, která dřív prošla jen díky výchozí oceli (staré soubory musí dát stejnou hmotnost)
   if (/^(100cr6|11smn\w*|l\d{3}\w*|b\d{3}[abc]?|h[cx]?\d{3}[a-z]+|gs?\d{2}(mn|cr|ni|mo)\w*|\d{2}(cr|mn|ni|mo|si|v)\w*\+\w+|\d{2,3}(crmn|crv|crsi|sicr|simn|mnb)\w*)$/.test(c)) return "ocel";
   if (/^(cuzn|cw[56]\d{2}[a-z])/.test(c)) return "mosaz";

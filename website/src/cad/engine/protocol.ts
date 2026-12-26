@@ -401,7 +401,9 @@ export function docKv(d: DocSummary): string {
   const kv: string[] = [];
   if (d.kind === "assembly") {
     if (d.components !== undefined) kv.push(`comp=${d.components}`);
+    if (d.subs) kv.push(`subs=${d.subs}`);
     if (d.parts !== undefined) kv.push(`parts=${d.parts}`);
+    if (d.occurrences !== undefined) kv.push(`occ=${d.occurrences}`);
     if (d.mates) kv.push(`mates=${matesStr(d.mates)}`);
     kv.push(`V.sum=${volCm3(d.volume_mm3)}`);
     if (d.volume_union_mm3 !== undefined) kv.push(`V.union=${volCm3(d.volume_union_mm3)}`);

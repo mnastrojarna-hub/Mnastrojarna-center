@@ -26,6 +26,7 @@ import type { ComponentSource, CadDoc, Feature, Vec3 } from "../types";
 import { EXACT_MAX_FACES, validityText, type ValidityResult } from "../validity";
 import { noteValidity } from "./validity-store";
 import { densityInfo, effectiveDensity, massSource, pieceMass, type MassSource } from "../mass-model";
+import { asmCounts, countsText } from "../asm-counts";
 import { densityConfirmed } from "../material-designation";
 import { asmStatus } from "./asm-status";
 import { IDENT } from "./asm-box";
@@ -465,7 +466,7 @@ async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<vo
   const k = ctx.host.kernel;
   const ms = await modelSolids(k, ctx.ws, d, asmHooks(ctx));
   const data = stampStepRev(await modelBytes(k, d, "step"), exportModelRev(d));
-  const c = await verifyExport(k, d, data, "step", ms?.parts, false, EXACT_MAX_FACES); // kolo 19 (pravda, N19-14): soubor přesně i nad 400 ploch
+  const c = await verifyExport(k, d, data, "step", ms?.parts, true, EXACT_MAX_FACES); // kolo 19 (pravda, N19-14): soubor přesně i nad 400 ploch; `full` = platnost bez meze ploch (dřív rada na přísný režim, i když běžel – MG27-02)
   if (d === runOf(ctx).doc) (await import("../w25pravda19/file-exact")).noteFileExact(ctx.ws, docKeyOf(ctx), d, c);
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
   if (c.ok && c.level === "note") return coded(ctx, "msg.note", { text, doc: label });
@@ -529,9 +530,12 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   const mates = matesCount(d, st?.mates);
   const springs = springsCount(d);
   const validN = [...parts.values()].filter((p) => p.m.check.valid !== false).length;
+  const cnt = { ...asmCounts(d), parts: parts.size, occ: vis.length };
   const head = `asm ${kv([
     ["comp", (d.components ?? []).length],
+    ["subs", cnt.subs || undefined],
     ["parts", parts.size],
+    ["occ", cnt.subs ? vis.length : undefined],
     ["V.sum", num(vSum / 1000, 3, "cm3")],
     ["V.union", num(vUnion / 1000, 3, "cm3")],
     ["m", num(mSum, 3, "kg")],
@@ -543,10 +547,9 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   ])} clash=${clashKvShort(cls.counts)} valid=${validN}/${parts.size}`;
   const c = cls.counts;
   const text = tr(
-    "Kontrola sestavy „{0}“: {1} komponent ({2} různých dílů) · objem Σ {3} cm³, sjednocení {4} cm³ · hmotnost Σ {5} kg · obálka {6}{7} · kolize {8} (šroub v závitu {9}, pod hlavou {10}, skutečné {11}, nevyhodnotitelné {12}) · platných dílů {13} z {14}",
+    "Kontrola sestavy „{0}“: {1} · objem Σ {2} cm³, sjednocení {3} cm³ · hmotnost Σ {4} kg · obálka {5}{6} · kolize {7} (šroub v závitu {8}, pod hlavou {9}, skutečné {10}, nevyhodnotitelné {11}) · platných různých dílů {12} z {13}",
     d.name,
-    (d.components ?? []).length,
-    parts.size,
+    countsText(cnt),
     loc(vSum / 1000),
     loc(vUnion / 1000),
     loc(mSum),
@@ -560,13 +563,13 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     validN,
     parts.size,
   ) + (springs ? tr(" · pružiny se ztracenou dosedací plochou: {0}", springs.lost) : "") + (mUnknown ? tr(" · hmotnost je NEÚPLNÁ: {0} výskytů bez známé hmotnosti", mUnknown) : "");
-  const data = { assembly: d.name, components: (d.components ?? []).length, parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, ...(mUnknown ? { mass_unknown: mUnknown } : {}), bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
+  const data = { assembly: d.name, components: (d.components ?? []).length, ...(cnt.subs ? { subs: cnt.subs, occurrences: cnt.occ } : {}), parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, ...(mUnknown ? { mass_unknown: mUnknown } : {}), bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
   sayData(ctx, d.name, head, data, [text]);
   for (const x of weldBad) coded(ctx, "asm.weld-invalid", { args: [x.label, x.problems.join("; ")], doc: d.name });
   reportMateConflicts(ctx, d, st?.mateConflicts ?? []); // vazba v konfliktu s důvodem – ⚠ mate.in-conflict (VER6-SLOT-NACTENI)
   // výpis po dílech (nejnižší priorita rozpočtu stručného protokolu)
   const rows: string[] = [];
-  const texts: string[] = [tr("Díly ({0}):", parts.size)];
+  const texts: string[] = [tr("Různé díly ({0}), počet výskytů před názvem:", parts.size)];
   for (const p of parts.values()) {
     const ch = p.m.check;
     rows.push(

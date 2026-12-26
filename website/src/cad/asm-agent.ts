@@ -70,7 +70,7 @@ import { getLang, tr } from "./i18n";
 import { bomCellIssue, type BomField } from "./drawing-notes-rules";
 import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
-import { copyFieldsText, linkForTab, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
+import { copyFieldsText, linkForTab, refreshPlan, sameNameSub, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
 import { assemblyFreedom, freedomKv, freedomLines } from "./w26m1/volnosti";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
@@ -1369,8 +1369,10 @@ async function refreshCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "refresh" }>, env
   // R26-05: „vše“ zahrnuje i podsestavy změněné ve své kartě nebo se změněným dílem uvnitř
   const subs = new Set(cmd.comps === "all" && env.asmOf && !cmd.metaOnly ? staleCopies(d, env.partOf, env.asmOf).filter((x) => x.comp.source.kind === "asm").map((x) => x.comp.id) : []);
   const ids = cmd.comps === "all" ? comps.filter((c) => c.source.kind === "part" || subs.has(c.id)).map((c) => c.id) : cmd.comps.map((r) => findComp(d, r).id);
-  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly, ...(env.asmOf ? { asmOf: env.asmOf } : {}) });
+  const plan = refreshPlan(d, ids, env.partOf, { metaOnly: cmd.metaOnly, named: cmd.comps !== "all" && cmd.auto === undefined, ...(env.asmOf ? { asmOf: env.asmOf } : {}) });
   for (const x of plan.skipped) log.push(tr("ℹ „{0}“ se neobnovuje: {1}", x.name, x.why));
+  if (cmd.comps === "all" && env.asmOf)
+    for (const [i, c] of comps.entries()) if (!cmd.metaOnly && sameNameSub(c, env.asmOf)) log.push(tr("ℹ podsestava „{0}“ nemá záznam, ze které sestavy vznikla (starší soubor); otevřená sestava stejného názvu se liší – převzít ji: sestava obnovit {1}", c.name, c.alias ? `"${c.alias}"` : `#${i + 1}`));
   const changed = plan.done.filter((x) => x.fields.length || x.geometry);
   for (const x of plan.done) {
     if (!x.fields.length && !x.geometry) log.push(tr("✓ komponenta „{0}“ už odpovídá dílu v záložce", x.name));

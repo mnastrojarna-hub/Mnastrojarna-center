@@ -66,13 +66,18 @@ describe("MG27-05 podsestavy ze souborů", () => {
     expect((w2.present().components![0].source as { doc: CadDoc }).doc.components).toHaveLength(1);
   }, 120_000);
 
-  it("dřívější soubor bez otisku podsestavy se také pozná", async () => {
+  it("dřívější soubor bez záznamu původu: shoda názvu není důkaz – nehlásí se, převezme ji jen výslovný příkaz", async () => {
     const ws = await mainOf(await subDoc());
     const d = JSON.parse(JSON.stringify(ws.present())) as CadDoc;
     for (const c of d.components!) delete c.origin;
     ws.commit(d);
-    expect(staleIn(ws.present(), ws)).toEqual([]);
     await ws.openInTab(await subDoc('\nvložit "Nosník" v 0 90 0'), { origin: "open" });
-    expect(staleIn(d, ws)[0]).toMatchObject({ legacy: true, part: "Rám" });
+    expect(staleIn(d, ws).map((x) => x.comp.name)).not.toContain("Rám");
+    const r = await runReal('záložka "Celek"\nsestava obnovit vše', {}, ws);
+    expect(all(r)).toMatch(/podsestava „Rám“ nemá záznam.*sestava obnovit #1/);
+    expect((ws.present().components![0].source as { doc: CadDoc }).doc.components).toHaveLength(2);
+    await runReal("sestava obnovit #1", {}, ws);
+    expect((ws.present().components![0].source as { doc: CadDoc }).doc.components).toHaveLength(3);
+    expect(ws.present().components![0].origin?.part).toBe("Rám");
   }, 120_000);
 });

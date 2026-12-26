@@ -85,3 +85,7 @@ vložený dokument „{0}“ se odkazuje sám na sebe	das eingebettete Dokument 
 díly nejde změřit: {0}	Teile, die nicht messbar sind: {0}
 neznámý – zvolte třídu nebo zadejte hustotu	unbekannt – Klasse wählen oder Dichte eingeben
 deník neobsahuje vložení dílů – zakázka začala až po nich (zakázka začít zadej jako první)	das Protokoll enthält das Einfügen der Teile nicht – der Auftrag begann erst danach (auftrag beginnen zuerst eingeben)
+{0} komponent ({1} různých dílů)	{0} Komponenten ({1} verschiedene Teile)
+vloženo komponent {0} (z toho podsestav {1}) · různých dílů {2} · výskytů dílů celkem {3}	eingefügte Komponenten {0} (davon Unterbaugruppen {1}) · verschiedene Teile {2} · Teilevorkommen insgesamt {3}
+{0} vložených · {1} výskytů dílů ·	{0} eingefügt · {1} Teilevorkommen ·
+ℹ podsestava „{0}“ nemá záznam, ze které sestavy vznikla (starší soubor); otevřená sestava stejného názvu se liší – převzít ji: sestava obnovit {1}	ℹ Unterbaugruppe „{0}“ hat keinen Vermerk, aus welcher Baugruppe sie stammt (ältere Datei); die offene Baugruppe gleichen Namens weicht ab – übernehmen: baugruppe aktualisieren {1}

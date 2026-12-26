@@ -4467,6 +4467,9 @@ a třídy kolizí v krocích, na konci motory (průběh, začátek > konec, smě
 ⚠ L364 clash.real "Střižný nástroj": v pohybu „Horní deska“ × „Pružina“ od kroku 3 (t = 0,15 s): kroků 38, dvojic komponent 4, …
 ```
 
+Počty v sestavě mají vždy jednotku: `comp=` vložené komponenty (podsestava = 1), `subs=` z toho podsestavy, `parts=` různé díly (podle tvaru) v celém
+stromu, `occ=` výskyty dílů v celém stromu (kusy); `subs` a `occ` jen u sestavy s podsestavami, `těles` u STEP = tělesa v souboru.
+
 Řádek `D` sestavy v CLI/HTTP nese komponenty, různé díly, vazby, `V.sum`, `V.union`, hmotnost, **přesnou** obálku
 (`bbox=320x220x304` – natočené díly změřené jádrem, ne rohy jejich lokálních obálek) a třídy kolizí. Sestava se před
 souhrnem postaví celá – i otevřená z JSON / `--open` / relace: ⚠/✗ prvků dílů jejích komponent jdou do protokolu (jednou
@@ -4588,8 +4591,8 @@ symbolickým odkazem (ℹ `out.renamed`).
     (počítá se do značky přebytku), v JSON `share.url` a v konzoli (`URL: …`). Krátké odkazy úložiště se nezkracují.
     `odkaz` vypíše poslední odkaz znovu (i řádek O).
   - **Každý odkaz běhu má vlastní výpis `=`** (vlna 22): `= L<n> link "<dokument>" url=<adresa> mode=self|store|link
-    exp=<YYYY-MM-DD|none> view=model|drawing pw=0|1 bytes=<obsah> chars=<délka odkazu> content=part|asm|draft comp=<komponent>
-    parts=<různých dílů> sheets=<listů výkresu> files=<příloh> [features=<prvků dílu>]` – tři `sdílet` v jednom běhu = tři výpisy
+    exp=<YYYY-MM-DD|none> view=model|drawing pw=0|1 bytes=<obsah> chars=<délka odkazu> content=part|asm|draft comp=<vložených komponent>
+    [subs=<z toho podsestav>] parts=<různých dílů> [occ=<výskytů dílů>] sheets=<listů výkresu> files=<příloh> [features=<prvků dílu>]` – tři `sdílet` v jednom běhu = tři výpisy
     s třemi adresami (stručný i plný protokol, JSON `entries[].data` a `shares[]`; `share` = poslední, řádek O). Dlouhý
     odkaz má ve výpisu `=` zkrácenou adresu `…(<délka>chars)` – celá je v JSON a na řádku O (poslední odkaz) a v plném
     protokolu (řádek O pro každý odkaz). Konzole prohlížeče vypíše u každého odkazu `URL: …` a `obsah odkazu: …`.
@@ -4781,7 +4784,7 @@ z jiné záložky vypíše `= … check "Beta" part …` (i JSON `entries[].doc`
 - JSON `data` dílu: `{ part, volume_mm3, mass_kg, density, densityAssumed, bbox, solids, valid, holes }`, řádek děr
   `{ d, through, depth?, bottom?, tipAngle?, tipDepth?, thread?, threadDepth?, cbore?: [Ø, hloubka], csink?: [Ø, úhel], axis,
   positions, n, features }` – `axis` = jednotkový směr vrtání, `positions` = středy vstupů, `features` = spojené prvky.
-- V sestavě (`kontrola` v otevřené sestavě nebo `kontrola sestava`): jeden souhrnný řádek `asm comp= parts= V.sum= V.union= m=
+- V sestavě (`kontrola` v otevřené sestavě nebo `kontrola sestava`): jeden souhrnný řádek `asm comp= subs= parts= occ= V.sum= V.union= m=
   bbox= mates= clash=N(thread=…,underhead=…,real=…,undetermined=…) valid=K/N` a výpis `parts=N` s řádkem
   `part "Název" n=ks V= m= rho= bbox= solids= valid=` na každý různý díl (výpis má v rozpočtu stručného protokolu nejnižší
   prioritu – celý je v `protocol-full.txt`). `V.sum` = součet objemů komponent, `V.union` = sjednocení bez překryvů

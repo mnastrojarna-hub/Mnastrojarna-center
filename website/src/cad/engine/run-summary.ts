@@ -12,12 +12,12 @@
  */
 import { sheetOverlapsOf } from "./sheet-eval";
 import { flattenLeaves } from "../asm-flatten";
-import { sourceKey } from "../assembly";
 import { clashStale } from "../clash-class";
 import { entryCounts } from "../clash-report";
 import { docHasContent } from "../draft/doc";
 import { featureCounts } from "../feature-levels";
 import { tr } from "../i18n";
+import { asmCountFields } from "./kv";
 import type { CadDoc } from "../types";
 import { cachedPartBuild } from "./asm-env";
 import { asmStatus } from "./asm-status";
@@ -95,12 +95,11 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
     if (ov !== null) s.overlaps = ov;
   }
   if (s.kind === "assembly") {
-    s.components = d.components?.length ?? 0;
-    s.parts = new Set((d.components ?? []).map((c) => sourceKey(c.source))).size;
+    Object.assign(s, asmCountFields(d));
     // ztracená dosedací plocha pružiny je vlastnost dokumentu (jako ztracená reference vazby) – `springs.lost=N` (vlna 22, bod 20)
     const sp = springsCount(d);
     if (sp) s.springs = sp;
-    if (ws && s.components > 0)
+    if (ws && (s.components ?? 0) > 0)
       try {
         // stav vazeb a kolize pod klíčem dokumentu záložky (přejmenování ho nezmění); chybějící stav vazeb se přepočítá
         const st = await asmStatus(ws, kernel, d, key !== undefined ? { key } : {});
