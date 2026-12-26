@@ -77,6 +77,7 @@ import { CAD_LINKS, cadReportHref } from "@/content/cad-links";
 import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
 import { asmMass } from "@/cad/w26vykres/asm-mass";
+import { hasSubs, type BomLevel, type LevelSet } from "@/cad/w26podsestavy/bom-level"; // V26-11
 import { MATERIALS, sheetMaterial, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
@@ -2434,6 +2435,20 @@ export function CadApp() {
     return balloonItemsOf(doc, bom, leaves, (k) => asmCache.current.get(k)?.metrics?.bbox);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAsm, bom, leaves, asmVer, doc.components]);
+  /** V26-11: kusovník a pozice na úrovni, kterou si list zvolil (díly / podsestavy) – druhá úroveň se počítá, až když ji list chce */
+  const bomAt = useMemo(() => {
+    if (!hasSubs(doc)) return undefined;
+    const memo = new Map<BomLevel, LevelSet>();
+    return (l: BomLevel): LevelSet => {
+      let s = memo.get(l);
+      if (!s) {
+        const b = (l === "parts") === bomFlat ? bom : bomOf(doc, l === "parts", asmPartInfo);
+        memo.set(l, (s = { bom: b.map(bomItemOf), balloons: balloonItemsOf(doc, b, leaves, (k) => asmCache.current.get(k)?.metrics?.bbox) }));
+      }
+      return s;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc.components, bom, bomFlat, leaves, asmVer, asmPartInfo]);
   // ---------- výběr entit, inspektor, měření ----------
   const srcOf = (it: SelItem): ShapeSrc => {
     const cid = it.kind !== "feature" ? it.compId : undefined;
@@ -5796,13 +5811,15 @@ export function CadApp() {
               const next = withDesignation(doc, v);
               if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material)) commit(next);
             }}
-            massKg={isAsm ? bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0) : densityConfirmed(doc) ? massKg(result!.metrics!.volume, mat.density) : undefined}
+            massKg={isAsm ? (bomAt?.("parts").bom ?? bom).reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0) : densityConfirmed(doc) ? massKg(result!.metrics!.volume, mat.density) : undefined}
             failed={failedNow}
             open={openNow}
             materialLabel={isAsm ? tr("dle kusovníku") : doc.materialName?.trim() || sheetMaterial(mat.label)}
             bom={isAsm ? bom.map(bomItemOf) : undefined}
             drawings={doc.drawings}
             balloons={balloonItems}
+            bomLevel={bomFlat ? "parts" : "subs"}
+            bomAt={bomAt}
             docKey={docId.current}
             onDrawingsChange={(d, o) => writeDrawings(d, o)}
             onDrawingsCommit={(d) => commitWith((cur) => ({ ...cur, drawings: d }))}
