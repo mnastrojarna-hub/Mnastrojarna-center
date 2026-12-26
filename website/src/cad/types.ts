@@ -221,7 +221,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; rolled?:
   /** Prvek z modulu rozšíření (plochy, plech, pokročilé modelování…) – definice v `cad/ext/registry.ts`, data podle modulu. */
   | { type: "ext"; ext: string; data: Record<string, unknown> }
   /** Více těles: booleovská operace dvou těles dílu (výsledek do `target`, `tool` se volitelně ponechá). */
-  | { type: "combine"; target: string; tool: string; op: "add" | "cut" | "intersect"; keepTool: boolean }
+  | { type: "combine"; target: string; tool: string; op: "add" | "cut" | "intersect"; keepTool: boolean; /** odečíst s vůlí [mm na stranu]: nástroj se před odečtením zvětší (TV27-04) */ clearance?: number }
   /** Více těles: rozříznutí tělesa rovinou na dvě samostatná tělesa (kladná strana si nechá název, záporná = `nameB`). */
   | { type: "splitBodies"; plane: PlaneName; offset: number; nameB?: string; planeDef?: PlaneDef }
   /** Více těles: kopie tělesa jako nové těleso s posunutím. */

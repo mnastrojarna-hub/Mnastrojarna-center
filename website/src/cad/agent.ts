@@ -52,6 +52,7 @@ import type { DraftStatus } from "./draft/status";
 import { extrudeFromText, extrudeOptTokens, extrudeSummary } from "./agent-extr";
 import { parsePrimLine, primSummary } from "./agent-prim";
 import { parseSolidLine } from "./w27tvary/text";
+import { parseBodiesLine, patternExtras, takeClearance } from "./w27tvary/text-bodies";
 import { parseFeatureHelp, type HelpRequest } from "./agent-help";
 import { COMMON_FIELDS, fieldsOf } from "./feature-fields";
 import { gapSummary, parseGapLine } from "./agent-gaps";
@@ -144,7 +145,7 @@ export type AgentOp =
    */
   | { k: "select"; feature: Feature; rule: Rule; line: number; into?: { path: string; kind: "faces" | "edges" }; /** referenční plocha pravidlem (`srazit 2 úhel 30 plocha horní` – RPL-68) */ faceRule?: Rule }
   /** další prvky pracují s tímto tělesem dílu (více těles) */
-  | { k: "body"; name: string; line: number }
+  | { k: "body"; name: string; /** těleso aktualizovat = vložené díly podle otevřených (TV27-02) */ refresh?: true; line: number }
   /** normálie z knihovny podle textu („M8x30“, „ložisko 6204“): v dílu nová záložka, v sestavě komponenta */
   | { k: "library"; query: string; at?: Vec3; line: number }
   /** sestava: vloží komponentu z otevřené záložky (díl podle názvu) */
@@ -844,6 +845,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         ops.push({ k: "feature", feature: f, line: no });
         return;
       }
+      // TV27: umístit k, odečíst, smazat těleso, těleso aktualizovat (w27tvary/text-bodies.ts) – null = jiný příkaz
+      const bl = parseBodiesLine(tokenize(line), (label) => `${label} ${(counts[label] = (counts[label] ?? 0) + 1)}`);
+      if (bl) {
+        endBlock();
+        ops.push("refresh" in bl ? { k: "body", name: "", refresh: true, line: no } : { k: "feature", feature: bl.feature, line: no });
+        return;
+      }
       const ed = parseEditLine(line, block !== null, no);
       if (ed) {
         if ("pop" in ed) {
@@ -986,7 +994,8 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
       // označení závitu s mezerami („m18 x 1,5“, „M18 ×1.5“) = jedno slovo u závitu a díry (vlna 22, bod 22d – thread-spec.ts)
       // lidské zápisy (kolem osy Z, 90°, 1,5 rad, 4x, R2, 1x45° – vlna 25, agent-human.ts)
-      const tokens = humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon);
+      const px = patternExtras(cmd, humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon)); // pole: „celé“, „vynechat 2 3“ (w27tvary)
+      const tokens = px.tokens;
       // díra: dno ploché, hrot N, jádro / vrták [N], M8 (agent-hole.ts); hodnota názvu / materiálu… zůstane obecnému parseru
       // díra polárně Ø216 11,25 = poloha na roztečné kružnici ze zadaného průměru (vlna 25 kolo 4, agent-hole-polar.ts)
       const hx = cmd === "hole" ? holeTextExtras(polarHoleTokens(tokens) ?? tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
@@ -1239,14 +1248,15 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           // sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] – tělesa číslem (2 = „Těleso 2“) nebo názvem v uvozovkách
           const names: string[] = [];
           const flags = new Set<string>();
-          for (const t of tokens) {
+          const cl = takeClearance(tokens);
+          for (const t of cl.tokens) {
             const c = canon(t);
             if (c === "body") continue;
             if (c === "cut" || c === "intersect" || c === "add" || c === "keep") flags.add(c);
             else names.push(bodyName([t]));
           }
           if (names.length !== 2) throw new Error(tr("sloučit potřebuje dvě tělesa: sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] – např. sloučit 1 2 odebrat"));
-          ops.push({ k: "feature", feature: { id: uid(), name: named("combine", nm), type: "combine", target: names[0], tool: names[1], op: flags.has("cut") ? "cut" : flags.has("intersect") ? "intersect" : "add", keepTool: flags.has("keep") }, line: no });
+          ops.push({ k: "feature", feature: { id: uid(), name: named("combine", nm), type: "combine", target: names[0], tool: names[1], op: flags.has("cut") ? "cut" : flags.has("intersect") ? "intersect" : "add", keepTool: flags.has("keep"), ...(cl.clearance && flags.has("cut") ? { clearance: cl.clearance } : {}) }, line: no });
           return;
         }
         case "library": {
@@ -1319,6 +1329,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
       } finally {
         // „nové“ bez názvu = nové těleso s dalším volným názvem (doplní aplikace); u prvního tělesa dílu se nic nemění
+        if (px.apply) for (const op of ops.slice(before)) if (op.k === "feature") px.apply(op.feature);
         const body = ownBody ? "" : targetBody || (o.flags.has("newbody") ? "$new" : "");
         if (body) for (const op of ops.slice(before)) if ((op.k === "feature" || op.k === "select") && !op.feature.body) op.feature.body = body;
         if (switched && ops.length > before && UNUSED_CHECK[cmd]) {
@@ -1776,7 +1787,7 @@ export function featureSummary(f: Feature, doc?: CadDoc): string {
     case "copyBody":
       return tr("kopie tělesa {0}, posun [{1}]", f.source ? `„${f.source}“` : tr("(aktivní)"), f.translate.map((v) => fmt(v)).join("; "));
     case "combine":
-      return tr("{0} „{1}“ {2} „{3}“{4}", f.op === "cut" ? tr("odebrat od") : f.op === "intersect" ? tr("průnik") : tr("sjednotit"), f.target || tr("aktivní"), f.op === "cut" ? "−" : f.op === "intersect" ? "∩" : "+", f.tool, f.keepTool ? tr(", nástroj ponechán") : "");
+      return tr("{0} „{1}“ {2} „{3}“{4}", f.op === "cut" ? tr("odebrat od") : f.op === "intersect" ? tr("průnik") : tr("sjednotit"), f.target || tr("aktivní"), f.op === "cut" ? "−" : f.op === "intersect" ? "∩" : "+", f.tool, (f.clearance && f.op === "cut" ? tr(", vůle {0} mm", fmt(f.clearance)) : "") + (f.keepTool ? tr(", nástroj ponechán") : ""));
     default:
       return sheetSummary(f) || weldSummary(f) || springSummary(f) || gearSummary(f);
   }

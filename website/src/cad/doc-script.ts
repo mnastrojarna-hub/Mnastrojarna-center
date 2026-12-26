@@ -30,6 +30,7 @@
  * Čistý modul bez prohlížeče a bez jádra; stejný dokument a volby dají vždy stejný text.
  */
 import { isPrimExt } from "./w27tvary/solids";
+import { isBodyPattern, WHOLE_BODY } from "./pattern-sources";
 import { primAsNative, primScriptHead } from "./w27tvary/script";
 import { rollIndex } from "./rollback";
 import { denoise, denoiseDeep } from "./w25cli16/num-noise";
@@ -206,6 +207,9 @@ const WORDS = {
   shift: ["posun", "offset", "versatz"],
   combine: ["sloučit", "combine", "kombinieren"],
   keep: ["ponechat", "keep", "behalten"],
+  clearance: ["vůle", "clearance", "spiel"],
+  whole: ["celé", "whole", "ganz"],
+  skip: ["vynechat", "skip", "auslassen"],
   feature: ["prvek", "feature", "element"],
   yes: ["ano", "yes", "ja"],
   no: ["ne", "no", "nein"],
@@ -698,6 +702,7 @@ function planRefs(doc: CadDoc): { keepId: Set<string>; byName: Set<string> } {
 /* ───────────────────────── zrcadlo doplnění prvku v aplikaci (prepare) ───────────────────────── */
 /** odkaz na skicu / prvek tak, jak ho čte aplikace (`refId` v cad-app.tsx): id, `$last`, název (poslední shoda bez ohledu na velikost písmen) */
 function resolveRef(v: unknown, what: "sketch" | "feature", feats: Feature[]): unknown {
+  if (v === WHOLE_BODY) return v;
   if (typeof v !== "string" || feats.some((x) => x.id === v)) return v;
   if (v === "$last") {
     const hit = what === "sketch" ? lastSketch(feats) : feats[feats.length - 1];
@@ -1127,18 +1132,21 @@ function dedicated(p: PartCtx, f: Feature): string[] {
     }
     case "pattern": {
       const prev = p.feats[p.feats.length - 1];
-      if (!prev || f.featureId !== prev.id) return [];
+      const whole = isBodyPattern(f); // celé těleso a vynechané kusy (TV27-05)
+      const head = `${c.w("pattern")}${whole ? ` ${c.w("whole")}` : ""}`;
+      const skip = f.skip?.length ? ` ${c.w("skip")} ${f.skip.join(" ")}` : "";
+      if (!whole && (!prev || f.featureId !== prev.id)) return [];
       if (f.kind === "linear") {
         const dir = (def: Direction | undefined, v: readonly number[]) => (def ? dirText(p, def, false) : dirWord(v));
         const d1 = dir(f.dirDef, f.direction);
         if (!d1) return [];
-        let s = `${c.w("pattern")} ${n(f.count)} ${c.w("spacing")} ${n(f.spacing)} ${c.w("direction")} ${d1}`;
+        let s = `${head} ${n(f.count)} ${c.w("spacing")} ${n(f.spacing)} ${c.w("direction")} ${d1}`;
         if (f.count2 !== undefined && f.spacing2 !== undefined) {
           const d2 = dir(f.dirDef2, f.direction2 ?? [0, 1, 0]);
           if (!d2) return [];
           s += ` ${n(f.count2)} ${c.w("spacing")} ${n(f.spacing2)} ${c.w("direction")} ${d2}`;
         }
-        return [s + bodyPart(p, f)];
+        return [s + skip + bodyPart(p, f)];
       }
       if (f.kind === "circular") {
         let ax = f.axis !== "Z" ? ` ${c.w("axis")} ${f.axis}` : "";
@@ -1147,7 +1155,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
           if (!t) return [];
           ax = ` ${c.w("axis")} ${t}`;
         }
-        return [`${c.w("pattern")} ${c.w("circular")} ${n(f.count)}${f.angle !== 360 ? ` ${c.w("angle")} ${n(f.angle)}` : ""}${ax}${atPart(c, f.center)}${bodyPart(p, f)}`];
+        return [`${head} ${c.w("circular")} ${n(f.count)}${f.angle !== 360 ? ` ${c.w("angle")} ${n(f.angle)}` : ""}${ax}${atPart(c, f.center)}${skip}${bodyPart(p, f)}`];
       }
       return [];
     }
@@ -1182,7 +1190,7 @@ function dedicated(p: PartCtx, f: Feature): string[] {
     case "combine": {
       const a = scriptQuote(f.target, true);
       const b = scriptQuote(f.tool, true);
-      return one(!a || !b || !f.target || !f.tool ? null : `${c.w("combine")} ${a} ${b}${f.op === "cut" ? ` ${c.w("cut")}` : f.op === "intersect" ? ` ${c.w("intersect")}` : ""}${f.keepTool ? ` ${c.w("keep")}` : ""}`);
+      return one(!a || !b || !f.target || !f.tool ? null : `${c.w("combine")} ${a} ${b}${f.op === "cut" ? ` ${c.w("cut")}` : f.op === "intersect" ? ` ${c.w("intersect")}` : ""}${f.keepTool ? ` ${c.w("keep")}` : ""}${f.clearance ? ` ${c.w("clearance")} ${n(f.clearance)}` : ""}`);
     }
     default:
       return [];

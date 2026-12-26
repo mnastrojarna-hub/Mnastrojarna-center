@@ -12,4 +12,5 @@ import "./springs";
 import "./gears";
 import "./derived";
 import "../w27tvary/prims";
+import "../w27tvary/bodies-ext";
 export * from "./registry";

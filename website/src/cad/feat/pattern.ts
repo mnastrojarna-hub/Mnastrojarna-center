@@ -23,6 +23,7 @@ import { joinCopies, JOIN_VERIFY_FACES } from "./loft-join";
 import { countSub } from "../check";
 import { noteFeatureWarning } from "../feature-notes";
 import { registerPatternTool } from "./pattern-tool";
+import { WHOLE_BODY } from "../pattern-sources";
 
 type Shape = r.Shape3D;
 type PatternF = Extract<Feature, { type: "pattern" }>;
@@ -56,6 +57,7 @@ export function sourceTools(f: PatternF, ctx: FeatCtx): Tool[] {
   const ids = [...new Set((f.featureIds?.length ? f.featureIds : [f.featureId]).filter(Boolean))];
   if (!ids.length) throw new Error(tr(ERR_SOURCE));
   return ids.map((id) => {
+    if (id === WHOLE_BODY) return { tool: ctx.body!.clone() as Shape, mode: "add" as BoolMode }; // celé těleso (TV27-05)
     const t = ctx.tools.get(id);
     if (t) return t;
     const src = ctx.doc.features.find((x) => x.id === id);

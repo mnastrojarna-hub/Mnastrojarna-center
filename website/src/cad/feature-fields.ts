@@ -425,12 +425,13 @@ export function featureFields(): FieldTable {
       },
     },
     combine: {
-      cmd: tr("sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]"),
+      cmd: tr("sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat] [vůle N]"),
       fields: {
         target: { k: "body", desc: tr("cílové těleso"), text: tr("sloučit <cíl> <nástroj>") },
         tool: { k: "body", desc: tr("nástrojové těleso"), text: tr("sloučit <cíl> <nástroj>") },
         op: { k: "enum", values: ["add", "cut", "intersect"], desc: tr("operace"), text: tr("odebrat|průnik") },
         keepTool: B(tr("ponechat nástrojové těleso"), tr("ponechat")),
+        clearance: N(tr("vůle na stranu při odečtení"), "mm", tr("vůle N")),
       },
     },
     splitBodies: {
