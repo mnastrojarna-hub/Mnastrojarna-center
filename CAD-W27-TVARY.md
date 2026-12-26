@@ -18,7 +18,7 @@ ZW3D se ověřoval jen ve veřejných návodech uvedených dole. Co v nich není
 | Pattern Geometry – pole celých těles: lineární, kruhové, mnohoúhelník, po křivce, bod–bod, na ploše (3, 4) | máme 5 druhů, ale jen pro prvky; celé těleso opakovat nešlo | TV27-05 |
 | Vynechání kusu pole klepnutím (Toggle) (3, 4) | chybí | TV27-05 |
 | Mirror Geometry × Mirror Feature (3, 4) | máme pro aktivní těleso a pro prvky | TV27-05 |
-| Scale rovnoměrné i nerovnoměrné (3) | máme, ale nejde najít | TV27-05 |
+| Scale rovnoměrné i nerovnoměrné (3) | rovnoměrné máme, ale nejde najít; nerovnoměrné chybí | TV27-05 |
 | Trim / Divide (3) | máme (Rozříznout, Rozdělit na tělesa) | – |
 | Pravé tlačítko na tělese nabídne jen příkazy pro tělesa, filtr výběru Shape (5) | klik nabídl jen úpravy hrany a plochy | TV27-05 |
 | Fill Pattern (4) | máme (druh pole Výplň) | – |
