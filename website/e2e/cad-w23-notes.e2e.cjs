@@ -101,7 +101,7 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
 
   // ── člověk v GUI: nástroj Text, dlouhá věta – bez blokace, jen rada ──
   const LONG = 'Ruční poznámka: díl po tepelném zpracování zkontrolovat, pokud není uvedeno jinak, a předat do expedice.';
-  await p.locator('[data-drawing-workspace] aside').getByRole('button', { name: 'Text', exact: true }).first().click();
+  await p.locator('[data-drawing-workspace] [data-ann-tool="text"]').click();
   const svg = p.locator('[data-sheet] > div svg').first();
   const box = await svg.boundingBox();
   await p.mouse.click(box.x + box.width * 0.12, box.y + box.height * 0.62);
