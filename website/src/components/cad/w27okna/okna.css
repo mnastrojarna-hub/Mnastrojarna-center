@@ -828,3 +828,13 @@ main:has([data-visbar]) [data-soft-toolbar] {
     margin: 0;
   }
 }
+/* lišta kláves pro vzorec (telefon, w26pohyb/num-keys) nesmí zakrýt patičku s OK */
+@media (max-width: 639px) {
+  body:has([data-num-keys]) .cad-dialog-pozadi {
+    padding-bottom: 57px;
+  }
+  body:has([data-num-keys]) .cad-okno,
+  body:has([data-num-keys]) .cad-panel {
+    bottom: 14px;
+  }
+}

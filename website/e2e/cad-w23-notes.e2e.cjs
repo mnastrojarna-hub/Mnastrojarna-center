@@ -40,7 +40,7 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
     }
   };
   const closeConsole = async () => {
-    const modal = p.locator('div.fixed.inset-0.grid.place-items-center').filter({ has: input });
+    const modal = p.locator('[data-modal-backdrop]').filter({ has: input });
     for (let i = 0; i < 3 && (await modal.count()) > 0; i++) {
       await modal.first().getByRole('button', { name: 'Zavřít', exact: true }).first().click({ timeout: 5000 }).catch(() => {});
       await p.waitForTimeout(500);
