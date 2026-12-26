@@ -171,6 +171,7 @@ Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kar
 → upraveno a1: 100 → 100 (odsazení 30) – výsledek po vyhodnocení listu níže
 → Kvádr 1: size.0 100 → 110 – výsledek po výpočtu níže
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní · kóty: Chytré kóty (řetězově)
+Změna modelu na listu (1): 100 → 110 – výkres změny hotovo
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (3, z toho vygenerovaných 3):
   přední: 110 · 20

@@ -40,7 +40,7 @@ export function DrawingBar({ groups, opts, set }: { groups: BarGroup[]; opts: Dr
       <div role="group" aria-label={tr("List")} className="cad-dw-skupina">
         <div className="flex flex-1 flex-col justify-center gap-1 px-1">
           <SheetScale value={opts.scale} onChange={(v) => set("scale", v)} auto={tr("Měřítko auto")} label={tr("Měřítko listu")} data="sheet" />
-          <select data-dw-format aria-label={tr("Formát listu")} value={opts.sheet} onChange={(e) => set("sheet", e.target.value as DrawingOptions["sheet"])} className="cad-dw-pole">
+          <select data-dw-format aria-label={tr("Formát")} value={opts.sheet} onChange={(e) => set("sheet", e.target.value as DrawingOptions["sheet"])} className="cad-dw-pole">
             <option value="auto">{tr("Formát auto")}</option>
             {(["A4", "A3", "A2", "A1", "A0"] as SheetName[]).map((s) => (
               <option key={s} value={s}>

@@ -800,7 +800,7 @@
   "výkres značka": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 2
+   "rows": 3
   },
   "výkres skryté": {
    "cat": "výkres",
@@ -810,7 +810,7 @@
   "výkres upravit": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 2
+   "rows": 3
   },
   "výkres smazat": {
    "cat": "výkres",
@@ -835,7 +835,7 @@
   "výkres detail": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 1
+   "rows": 2
   },
   "výkres model": {
    "cat": "výkres",
@@ -843,6 +843,21 @@
    "rows": 1
   },
   "výkres pohled": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 3
+  },
+  "výkres změny": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres ukázat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres najít": {
    "cat": "výkres",
    "scenarios": [],
    "rows": 1
@@ -3404,6 +3419,46 @@
    "cat": "výkres",
    "where": "pracovní plocha výkresu",
    "cmd": "výkres značka středu pohled horní střed 40 0"
+  },
+  "drawing-ws/ann-weld": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka svar koutový a5 pohled přední v 40 0"
+  },
+  "drawing-ws/ann-edge": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres značka hrana -0,3 pohled přední v 40 0"
+  },
+  "drawing-ws/vt-project": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled promítnout přední vpravo"
+  },
+  "drawing-ws/vt-crop": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled přední výřez 0 0 40 30"
+  },
+  "drawing-ws/vt-dwin": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres detail přední v 45 10 okno 30 20 měřítko 2:1"
+  },
+  "drawing-ws/dw-iso": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres pohled iso směr přední-levý-horní styl stínovaný"
+  },
+  "drawing-ws/dw-section": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez XZ 0"
+  },
+  "drawing-ws/dw-half": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres řez XZ 0 poloviční"
   },
   "drawing-ws/vt-aux": {
    "cat": "výkres",
