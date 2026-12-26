@@ -442,6 +442,14 @@ Vystouplý nebo gravírovaný text (písmo Roboto) na libovolné rovině (12 def
 
 Kvádr, Válec, Trubka, Kužel, Koule – poloha čísly nebo odkazem (vrchol, střed kružnice, střed plochy, odvozený bod…), osa X/Y/Z nebo libovolným směrem (vektor, hrana, osa válcové plochy, dva body) a Operace Přidat / Odebrat / Průnik / Nové těleso. Kužel s operací Odebrat tak udělá kuželové sedlo, válec podél vektoru šikmý průchod; kužel s horním průměrem 0 má špičku. Textem např. kužel 20 0 25 v 0 0 70 osa 0 0,5 -0,866 odebrat (kapitola 22).
 
+Tvary s N hranami. Šipka u tlačítka Primitiva nabídne i Hranol, Jehlan, Klín a Prstenec. Hranol a jehlan mají 3 až 100 hran; rozměr se měří přes plochy (otvor klíče), přes rohy, nebo jako délka strany. Výchozí je šestihran a seznam Hlava šroubu podle normy doplní klíč i výšku (M12 → 18 × 7,5). Jehlan s horním rozměrem větším než 0 je komolý, klín s délkou nahoře 0 má ostrou hranu. Boky jsou přesné roviny, ne mnohostěn místo válce. Poloha, osa a Operace fungují stejně jako u kvádru. Další tvar v dílu se nabídne posazený na vrchu dílu, uprostřed; po přepnutí na Odebrat se do dílu zapustí. Když tvar těleso nemění, okno řekne proč a jedním tlačítkem ho přesadí.
+
+Rozměry tažením. Dokud je otevřený formulář primitiva, má tvar v modelu šipky: tažením se mění šířka, výška nebo průměr, klepnutím na číslo u šipky ho napíšete přesně. Rozměr řízený proměnnou se táhnout nedá, program to řekne.
+
+1. Šroub se šestihrannou hlavou: Tvorba › Primitiva › Válec, průměr 12, výška 40, OK.
+2. Šipka u Primitiva › Hranol; v seznamu Hlava šroubu zvolte M12.
+3. Hlava se posadí na vrch dříku sama, Operace Přidat, OK.
+
 ### Díra (H) – průvodce
 
 ![Formulář díry s typem, řadou ISO 273, ukončením K dalšímu a polohami děr](https://www.mnastrojarna.cz/cad/docs/dira.webp)
@@ -534,6 +542,21 @@ Zrcadlit lze i jen vybrané prvky (díry, výstupky): ve formuláři zvolte „V
 ### Více těles v dílu
 
 Díl může obsahovat několik samostatných těles. Vždy jedno je aktivní – s ním pracují nové prvky. Další těleso vznikne operací Nové těleso u vysunutí, rotace nebo primitiva, nebo nástroji ve skupině Tvorba → Tělesa: Rozdělit na tělesa (rovina rozdělí těleso na dvě), Kopie tělesa (posunutá kopie) a Sloučit tělesa (sjednotit, odebrat nebo průnik dvou těles, volitelně s ponecháním nástroje). Jakmile má díl víc těles, správce historie ukáže jejich seznam s objemy – kliknutím se těleso stane aktivním – a formuláře prvků nabídnou pole Těleso, kterým prvek zamíříte na jiné než aktivní těleso.
+
+### Karta Tělesa: vložit díl, umístit, sloučit, odečíst
+
+Karta Tělesa je pro práci s hotovými tvary uvnitř jednoho dílu, bez sestavy. Vložit díl nabídne díly z ostatních karet, soubor (.mncad, STEP, IGES, STL) a knihovnu normálií; vložený díl je v historii jedním krokem. Když otevřený zdrojový díl později změníte, objeví se nabídka Aktualizovat – sám program nic nepřepíše.
+
+Umístit k posadí těleso na místo dvěma kliknutími: nejdřív plocha nebo osa tělesa, které se posune, potom místo, kam přijde. Rovná plocha dosedne na plochu, čep a díra se srovnají do osy. Podle potřeby doplníte odsazení, otočení na druhou stranu, natočení a další dvojici. Poloha drží i po změně rozměrů; když ji už splnit nejde, krok zčervená a napíše proč.
+
+Sloučit, Odečíst, Průnik: zelené těleso zůstane, oranžové je nástroj. U odečtení zadáte vůli na každou stranu a můžete nástroj v dílu ponechat. Když se tělesa neprotínají, program napíše, jak velká je mezi nimi mezera.
+
+Klik na hotové těleso ukáže, co s ním jde udělat: umístit, přesunout, otočit, kopírovat, pole, zrcadlit, sloučit, odečíst, měřítko, smazat. Totéž nabízí tlačítko ⋯ v seznamu těles ve správci historie; okem se tam těleso skryje. Pole má v modelu na každém kusu číslo – klikem kus vynecháte – a pod modelem počet s tlačítky − a +; rozteč táhnete šipkou.
+
+1. Deska mínus jiný díl: otevřete oba díly a přejděte na desku.
+2. Karta Tělesa › Vložit díl › název druhého dílu.
+3. Posadit na místo (Umístit k…): klikněte na čep a pak do díry desky, OK.
+4. Tělesa › Odečíst, zadejte vůli, třeba 0,1, OK.
 
 ### Reference: Rovina, Osa, Bod, Souřadný systém
 
@@ -1289,7 +1312,7 @@ Nápověda → Textové příkazy, zkratka Ctrl+Shift+K, nebo paleta Ctrl+K → 
 | Příkaz | Význam |
 | --- | --- |
 | nový díl [název] · nová sestava | nový dokument v nové záložce |
-| kvádr X Y Z [střed] [v x y z \| na …] [osa …] · válec D H · koule D · kužel D1 D2 H · trubka D d H · pružina D stoupání P závity N drát d – vše [přidat\|odebrat\|průnik\|nové] | primitiva (průměry) s polohou čísly nebo odkazem (na střed kružnice E5, na V3), osou (osa -Z, osa 1 0 1, osa hrana E3) a booleovským režimem; kužel s D2 = 0 má špičku |
+| kvádr X Y Z [střed] [v x y z \| na …] [osa …] · válec D H · koule D · kužel D1 D2 H · trubka D d H · nhranol N S H [klíč\|rohy\|strana] · jehlan N S H [nahoře T] · klín X Y Z [nahoře T] · prstenec D d · pružina D stoupání P závity N drát d – vše [přidat\|odebrat\|průnik\|nové] | primitiva (průměry) s polohou čísly nebo odkazem (na střed kružnice E5, na V3), osou (osa -Z, osa 1 0 1, osa hrana E3) a booleovským režimem; kužel s D2 = 0 má špičku |
 | skica XY\|XZ\|YZ [odsazení N]: kružnice 165; obdélník 60 40 … | skica s entitami (obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, bod, elipsa; „pomocná“ = konstrukční) |
 | vysunout H\|výška H [směr …] [sklon a [k +X]] [symetricky] [skrz\|k tělesu\|k dalšímu\|k ploše F3\|k vrcholu V3] [odebrat] [obráceně] [úkos a [dovnitř\|ven] [břit N]] · rotovat [úhel] [osa X\|Y\|Z] | tvarové prvky z poslední skici; vysunutí i šikmo a s úkosem dovnitř / ven a břitem (viz níže) |
 | díra D [hloubka H [dno ploché \| hrot 118]\|skrz\|k tělesu] v x y [z] [zahloubení D2 H2] [kuželové D2] [závit M8 [jádro \| vrták N]] | bez z = na horní plochu tělesa; u závitu se vrtá tabulkový vrták, jádro = D1 podle ISO 965-1, zadaný průměr má přednost; dno ploché = slepá díra bez kužele |
@@ -1300,7 +1323,7 @@ Nápověda → Textové příkazy, zkratka Ctrl+Shift+K, nebo paleta Ctrl+K → 
 | skica počátek x y z normála nx ny nz [osax …] | skica na obecné rovině |
 | díra D skrz [obousměrně] … · díra D … směr vx vy vz · díra D … sklon 13,5 · díra D skrz v x y z v x y z | díra skrz jen ve směru vrtání / na obě strany · šikmá díra · více děr naráz |
 | rotovat [úhel] [odebrat\|přidat\|průnik\|nové] | rotace s booleovským režimem (vysoustružení profilu) |
-| těleso 2 · rozdělit XY odsazení 10 jako Spodek · kopie těleso 2 posun 0 0 30 · sloučit 1 2 odebrat | více těles v dílu; „… nové těleso Název“ a „… těleso 2“ u prvků |
+| těleso 2 · rozdělit XY odsazení 10 jako Spodek · kopie těleso 2 posun 0 0 30 · sloučit 1 2 odebrat · vložit "Čep" · umístit "Čep" F3 k F12 · odečíst 1 2 vůle 0,1 · pole celé 4 rozteč 20 · smazat těleso 2 · těleso aktualizovat | více těles v dílu; vložený díl, usazení k ploše nebo ose a odečet s vůlí; „… nové těleso Název“ a „… těleso 2“ u prvků |
 | prvek <typ\|rozšíření> klíč=hodnota … | kterýkoli typ prvku i prvek rozšíření bez JSON, např. prvek adv.twist sketch=$last height=30 angle=45 |
 | prvek nápověda <typ> · nápověda díra · prvek nápověda | vypíše všechna pole typu prvku pro příkazy prvek a upravit – název, jednotku, povolené hodnoty, výchozí hodnotu; bez typu přehled všech typů |
 | normálie M8x30 · vložit "Hřídel" v 0 0 10 ukotvit · výkres | díl z knihovny · komponenta sestavy z otevřené záložky · výkres dokumentu |

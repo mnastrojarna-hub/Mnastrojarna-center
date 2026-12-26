@@ -22,6 +22,7 @@ import { AxisField, DirectionField, ExtentField, PlaneDefField, RefField, RefLis
 import { Hint, Info, PickedChips } from "./w27okna/parts";
 import "./forms/index";
 import { getFeatureForm } from "./forms/registry";
+import { CombineForm } from "./w27tvary/body-forms";
 import { HoleBottomField, TapDrillField, TappedHeadField, threadPatch } from "./forms/hole-fields";
 import { CustomThreadField, ThreadClassField } from "./forms/thread-gui";
 import { ExtrudeDraftFields, ExtrudeHeightCheck } from "./extrude-fields";
@@ -463,7 +464,7 @@ export function FeatureProps({
     ) : null;
   /** cílové těleso prvku – nabízí se, jakmile má díl víc těles (prvky pro práci s tělesy mají vlastní pole) */
   const bodyPick =
-    bs.names.length > 1 && !makesNewBody && !NO_GEOMETRY.has(f.type) && f.type !== "combine" && f.type !== "copyBody" ? (
+    bs.names.length > 1 && !makesNewBody && !NO_GEOMETRY.has(f.type) && f.type !== "combine" && f.type !== "copyBody" && !(f.type === "ext" && f.ext.startsWith("body.")) ? (
       <Field label={tr("Těleso")}>
         <select className={selectCls} aria-label={tr("Těleso, na kterém prvek pracuje")} value={f.body && bs.names.includes(f.body) ? f.body : ""} onChange={(e) => set({ body: e.target.value || undefined })}>
           <option value="">{tr("naposledy aktivní ({0})", bs.active)}</option>
@@ -521,39 +522,8 @@ export function FeatureProps({
                 <Info>{tr("Kopie je samostatné těleso dílu – dá se dál upravovat, nebo sloučit s jiným tělesem (Sloučit tělesa).")}</Info>
               </>
             );
-          case "combine": {
-            const target = f.target && bs.names.includes(f.target) ? f.target : "";
-            const targetName = target || bs.active;
-            const tools = bs.names.filter((n) => n !== targetName);
-            return (
-              <>
-                {bs.names.length < 2 && <Info>{tr("Díl má zatím jedno těleso. Druhé vznikne operací „Nové těleso“ u vysunutí či primitiva, rozdělením (Rozdělit na tělesa) nebo kopií (Kopie tělesa).")}</Info>}
-                <Field label={tr("Cílové těleso (výsledek)")}>
-                  <select className={selectCls} aria-label={tr("Cílové těleso")} value={target} onChange={(e) => set({ target: e.target.value })}>
-                    <option value="">{tr("aktivní ({0})", bs.active)}</option>
-                    {bs.names.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={tr("Nástrojové těleso")}>
-                  <select className={selectCls} aria-label={tr("Nástrojové těleso")} value={f.tool && tools.includes(f.tool) ? f.tool : ""} onChange={(e) => set({ tool: e.target.value })}>
-                    <option value="">{tr("— vyberte těleso —")}</option>
-                    {tools.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Seg label={tr("Operace")} value={f.op} options={[{ v: "add", l: tr("Sjednotit") }, { v: "cut", l: tr("Odebrat") }, { v: "intersect", l: tr("Průnik") }]} onChange={(v) => set({ op: v })} />
-                <Check label={tr("Ponechat nástrojové těleso")} value={f.keepTool} onChange={(v) => set({ keepTool: v })} />
-                <Info>{tr("Výsledek zůstane v cílovém tělese; nástrojové těleso zanikne, pokud ho neponecháte.")}</Info>
-              </>
-            );
-          }
+          case "combine":
+            return <CombineForm f={f} doc={doc} set={set} />;
           case "ext":
             return <ExtForm f={f} doc={doc} set={set} sketches={sketches} toolFeatures={toolFeatures} />;
           case "sketch":
