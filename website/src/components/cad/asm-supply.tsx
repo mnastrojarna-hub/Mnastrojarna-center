@@ -9,7 +9,7 @@
  */
 import { bomWarnings } from "@/cad/agent-asm";
 import type { BomRow } from "@/cad/assembly";
-import { copyFieldsText, copyState, originName, staleCopies, staleCopyText, staleHints } from "@/cad/asm-refresh";
+import { type AsmLookup, copyFieldsText, copyState, originName, staleCopies, staleCopyText, staleHints } from "@/cad/asm-refresh";
 import { defaultSupply, supplyOf, supplyOptions, supplyWord } from "@/cad/bom-model";
 import { tr } from "@/cad/i18n";
 import { materialConflictLines } from "@/cad/material-designation";
@@ -25,11 +25,11 @@ export type PartLookup = (name: string, want?: CopyOrigin) => CadDoc | null;
  * upozornění k tabulce Kusovník: zastaralé kopie dílů (s obnovou) a co chybí vyráběným dílům – stejné texty jako příkaz
  * `kusovník` (asm-agent.ts: `bomWarnings(rows, staleHints(…))` – u starší kopie rada `sestava obnovit #N`, bod 22g, kolo 6)
  */
-export function bomNotesOf(doc: CadDoc, rows: BomRow[], partOf: PartLookup): { text: string; stale?: boolean }[] {
+export function bomNotesOf(doc: CadDoc, rows: BomRow[], partOf: PartLookup, asmOf?: AsmLookup): { text: string; stale?: boolean }[] {
   if (doc.kind !== "assembly") return [];
   // + díly s označením materiálu jiné třídy, než podle které je hmotnost v tabulce (22g, kolo 7b – stejný text jako `kusovník`)
   // B10d / Q-X7: okno Kusovník je GUI – hlášky radí tlačítko a panel, ne textové příkazy (ty zůstávají v konzoli a CLI)
-  return [...staleCopies(doc, partOf).map((s) => ({ text: staleCopyText(s, true), stale: true })), ...bomWarnings(rows, staleHints(doc, partOf), true).map((text) => ({ text })), ...materialConflictLines(doc).map((x) => ({ text: x.text }))];
+  return [...staleCopies(doc, partOf, asmOf).map((s) => ({ text: staleCopyText(s, true), stale: true })), ...bomWarnings(rows, staleHints(doc, partOf), true).map((text) => ({ text })), ...materialConflictLines(doc).map((x) => ({ text: x.text }))];
 }
 
 /**
@@ -73,8 +73,25 @@ function SupplyText({ id, title, value, placeholder, onCommit }: { id: string; t
   );
 }
 
-export function AsmSupplyFields({ c, doc, onChange, onRun, partOf }: { c: AsmComponent; doc: CadDoc; onChange: (p: Partial<AsmComponent>) => void; onRun?: (text: string) => void; partOf?: PartLookup }) {
-  if (c.source.kind === "asm") return null;
+/** podsestava starší než její otevřená sestava nebo díl uvnitř (vlna 27, MG27-05) – totéž upozornění a tlačítko jako u dílu */
+function SubStale({ c, doc, onRun, partOf, asmOf }: { c: AsmComponent; doc: CadDoc; onRun?: (text: string) => void; partOf?: PartLookup; asmOf?: AsmLookup }) {
+  const s = partOf && asmOf ? staleCopies(doc, partOf, asmOf).find((x) => x.comp.id === c.id) : undefined;
+  if (!s) return null;
+  return (
+    <div data-copy-stale="asm" className="rounded border border-[#f0c36d] bg-[#fff8e6] p-2 text-[11.5px] leading-snug text-[#7a5300]">
+      <p>⚠ {tr("Podsestava je starší než otevřená sestava „{0}“ nebo její díly.", s.part)}</p>
+      {(s.local.length > 0 || s.legacy) && <p className="mt-1">{tr("Kopie může mít i vlastní úpravy – obnova je přepíše.")}</p>}
+      {onRun && (
+        <button type="button" data-refresh-btn="sub" onClick={() => onRun(`sestava obnovit ${c.alias ? `"${c.alias}"` : `#${s.index + 1}`}`)} className="mt-1.5 rounded bg-brand px-2 py-1 text-[11.5px] font-semibold text-white hover:bg-brand-600">
+          {tr("Obnovit podsestavu")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function AsmSupplyFields({ c, doc, onChange, onRun, partOf, asmOf }: { c: AsmComponent; doc: CadDoc; onChange: (p: Partial<AsmComponent>) => void; onRun?: (text: string) => void; partOf?: PartLookup; asmOf?: AsmLookup }) {
+  if (c.source.kind === "asm") return <SubStale c={c} doc={doc} onRun={onRun} partOf={partOf} asmOf={asmOf} />;
   const s = supplyOf(c);
   const def = defaultSupply(c);
   const set = (patch: Partial<SupplyInfo>) => {

@@ -34,7 +34,7 @@ import { freshenRunDoc } from "./spring-fresh";
 import { statusKv } from "./kv";
 import { ConsoleLog } from "./console";
 import { changedFrom, modelSig } from "./accept";
-import { staleGuard } from "../w25asm17/stale-guard";
+import { autoRefresh, staleGuard } from "../w25asm17/stale-guard";
 import { geoCopyDiffers } from "../w25asm17/geo-edit";
 import { MissingInputError, OutPathError, type EngineHost } from "./host";
 import "./ops";
@@ -46,6 +46,7 @@ import { withValidity } from "./validity-store";
 import { saveRefused } from "../w26menu/refused-sheet";
 import { journalRows, jobStartLine, recordRunJournal } from "./job-run";
 import { MAX_DEPTH } from "../assembly";
+import { massSig } from "../mass-model";
 import type { Workspace } from "./workspace";
 
 /** háčky běhu pro hlídače CLI (průběh, rozpracovaná operace) a přísný režim */
@@ -200,6 +201,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         run.touched = [];
         hooks.opStart?.(op.line, label);
         const t0 = now();
+        await autoRefresh(op, ctx, (o2) => runEngineOp(o2, ctx)); // MG27-05: sestava obnovit samo ano
         staleGuard(op, ctx); // kolo 17 (asm, S17-01): kolize / vazby / export sestavy ze zastaralé kopie dílu = ⚠ na řádku příkazu
         let failed = false;
         try {
@@ -487,7 +489,7 @@ function partMetaChange(a: import("../types").CadDoc, b: import("../types").CadD
   if (a.name !== b.name || a.kind !== b.kind) return [];
   const out: string[] = [];
   if ((a.props?.number ?? "").trim() !== (b.props?.number ?? "").trim()) out.push(tr("číslo"));
-  if (a.material !== b.material || (a.materialName ?? "").trim() !== (b.materialName ?? "").trim()) out.push(tr("materiál"));
+  if (a.material !== b.material || (a.materialName ?? "").trim() !== (b.materialName ?? "").trim() || massSig(a) !== massSig(b)) out.push(tr("materiál"));
   if ((a.supply?.kind ?? "") !== (b.supply?.kind ?? "")) out.push(tr("druh"));
   return out;
 }

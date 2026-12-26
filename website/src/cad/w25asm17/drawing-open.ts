@@ -4,7 +4,7 @@
  * otevřené body výstupu (R21) → stav PRACOVNÍ s razítkem. Kontrola, která platí pro dřívější stav sestavy (clash.stale),
  * se nepočítá – o té řekne `kolize` / `stav`.
  */
-import { staleCopies } from "../asm-refresh";
+import { staleIn } from "./stale-guard";
 import { clashStale, countClasses } from "../clash-class";
 import { entryClashes } from "../clash-report";
 import { tr } from "../i18n";
@@ -20,7 +20,7 @@ export function asmDrawingOpenPoints(ws: Workspace, key: string, d: CadDoc): str
     if (c.real) out.push(tr("sestava má skutečnou kolizi ({0}) – oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu", c.real));
     if (c.undetermined) out.push(tr("kolize sestavy nevyhodnocena ({0} dvojic) – kolize znovu", c.undetermined));
   }
-  const stale = staleCopies(d, (n, w) => ws.findPart(n, w)).filter((s) => s.stale.includes("geometry"));
+  const stale = staleIn(d, ws).filter((s) => s.stale.includes("geometry"));
   if (stale.length) out.push(tr("komponenta je starší kopie dílu (geometrie): {0} – sestava obnovit", stale.map((s) => s.comp.alias ?? s.comp.name).join(", ")));
   return out;
 }
