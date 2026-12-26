@@ -92,7 +92,9 @@ export async function flush(ctx: OpCtx): Promise<void> {
 export function startDoc(ctx: OpCtx, d: CadDoc, o: { openNew?: boolean; origin?: RunOrigin } = {}): void {
   const r = runOf(ctx);
   // zakázka (vlna 25 – cad/job.ts) přechází na dokumenty, které běh založí za ní (`zakázka začít` → `nový díl …`)
-  const job = activeJob(r.doc);
+  // vlna 27 (MG27-03): zakázka začatá tímto během má přednost před zakázkou souboru, který běh mezitím otevřel (`zakázka začít`,
+  // `otevřít "podsestava.mncad"`, `nová sestava` – sestava dřív převzala zakázku i deník poslední otevřené podsestavy)
+  const job = r.runJob?.ended ? null : (r.runJob ?? activeJob(r.doc));
   r.doc = job && !d.job ? { ...d, job } : d;
   r.openNew = o.openNew ?? true;
   r.origin = o.origin ?? "new";
