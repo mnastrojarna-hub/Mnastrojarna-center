@@ -33,6 +33,14 @@ describe("MCP – nástroje celé zakázky", () => {
     expect(calls.map((c) => c.s)).toEqual(["výkres z modelu list A3", "kontrola přesně", "předat", 'sdílet úložiště výkres bez omezení heslo "a b nový díl"', "sdílet úložiště model dní 5"]);
     expect(calls[2].o).toMatchObject({ strict: true, share: "drawing" });
   });
+  it("vyrobitelnost: technologie a meze jen v povoleném tvaru (AU26-11)", async () => {
+    const { e, calls } = fake();
+    await callExtra(e, "vyrobitelnost", {});
+    await callExtra(e, "vyrobitelnost", { technology: "wire", limits: "wireRadius=0.2 wallMin=1,5" });
+    expect((await callExtra(e, "vyrobitelnost", { technology: "kovárna" }))!.isError).toBe(true);
+    expect((await callExtra(e, "vyrobitelnost", { limits: "x=1\nzakázka konec" }))!.isError).toBe(true);
+    expect(calls.map((c) => c.s)).toEqual(["vyrobitelnost auto", "vyrobitelnost wire wireRadius=0.2 wallMin=1,5"]);
+  });
   it("vadné hodnoty odmítne a nic nespustí; cizí nástroj vrátí null", async () => {
     const { e, calls, live } = fake();
     for (const [n, a] of [["vykres", { options: "a\nzakázka konec" }], ["predat", { share: "x" }], ["sdilet", { days: 91 }], ["sdilet", { password: 1 }], ["odpoved", {}], ["live", { action: "join" }], ["live", { action: "kill" }], ["live", { action: "start", edit: "ano" }]] as const) expect((await callExtra(e, n, a as Record<string, unknown>))?.isError, `${n} ${JSON.stringify(a)}`).toBe(true);

@@ -227,6 +227,7 @@ předat, předat blokováno, předat odblokovat => g:job.handover
 přísně => u:w26menu/job-panel.tsx#Přísný režim
 kontrola => g:adv.check
 vyrobitelnost => g:dfm
+vyrobitelnost meze => u:dfm-panel.tsx#Meze
 porovnat => g:compare
 sestava => g:asm
 sestava plochy => no: textový výpis čísel ploch pro agenta; v okně se plocha vybere kliknutím nebo v panelu komponenty

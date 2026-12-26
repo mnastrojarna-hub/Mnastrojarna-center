@@ -557,6 +557,11 @@ async function mainInner(argv: string[], io: Io): Promise<number> {
         const { cmdVerify } = await import("./overit");
         return await cmdVerify(args, io, cmdRun);
       }
+      case "vyrobitelnost": {
+        // vlna 26 (AU26-11): kontrola vyrobitelnosti souboru – jen čte
+        const { cmdDfm } = await import("./vyrobitelnost");
+        return await cmdDfm(args, io, cmdRun);
+      }
       case "run":
         return await cmdRun(args, io);
       case "davka": // vlna 26 N22-14: dávka přes mnoho skriptů, položky izolovaně

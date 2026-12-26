@@ -1878,6 +1878,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "vyrobitelnost": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vyrobitelnost meze": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "nahlásit": {
    "cat": "zakázka",
    "scenarios": [],
@@ -2452,6 +2462,11 @@
   "compare": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza"
+  },
+  "dfm": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "vyrobitelnost obrábění"
   },
   "vars": {
    "cat": "kontrola",

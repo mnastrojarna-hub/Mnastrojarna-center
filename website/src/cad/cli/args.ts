@@ -102,7 +102,7 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
 export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang; bypass?: string; tool?: string; /** kolo 18 (OB18-10): třída cíle odmítnutí háku */ target?: string };
 /** vlna 26 (M26-01): `mncad live start|join|status|link|get|end` – živá relace přes víc běhů (w26gui/live-cmd.ts); hold = vnitřní proces držitele */
 export type LiveArgs = { cmd: "live"; op: "start" | "join" | "status" | "link" | "get" | "end" | "hold"; link?: string; name: string; edit: boolean; fresh: boolean; open?: string; out: string; hours: number; json: boolean; lang: CadLang };
-export type CliArgs = LiveArgs | RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | AnswerArgs | MessageArgs | BatchArgs;
+export type CliArgs = LiveArgs | RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | McpArgs | EndArgs | KitArgs | VerifyArgs | DfmArgs | AnswerArgs | MessageArgs | BatchArgs;
 /** vlna 25 kolo 8 (r24s): `mncad odpoved <soubor|-> [--zprava predani.txt] [--out DIR] [--json]` – odpověď agenta = předávací zpráva MNCADu (w25h/answer-check.ts) */
 export type AnswerArgs = { cmd: "odpoved"; answer: string; message?: string; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 9 (r24m): volání z háku Stop kitu – neúspěch se nahlásí */ stop?: boolean; /** kolo 10 (r24z): texty agenta dřív v tahu (detektor žádostí) */ before?: string; /** kolo 10 (r24z): pojistka háku Stop – hlášení zařadit a hned odeslat */ final?: boolean };
 /** vlna 25 kolo 9 (r24m): `mncad zprava [--out DIR] [--json]` – předávací zprávu znovu zapíše z deníku předání (w25r24m/answer-gate.ts) */
@@ -113,6 +113,8 @@ export type EndArgs = { cmd: "end"; lang: CadLang };
 export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "gemini" | "all"; force: boolean; lang: CadLang };
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
 export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang; /** kolo 19 (N19-22): limity jako u `run` */ timeout?: number; maxMem?: number };
+/** `mncad vyrobitelnost <díl> [technologie] [mez=…]` – kontrola vyrobitelnosti souboru (vlna 26, AU26-11 – cli/vyrobitelnost.ts) */
+export type DfmArgs = { cmd: "vyrobitelnost"; file: string; words: string[]; json: boolean; lang: CadLang; timeout: number; maxMem: number };
 /** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json] [--full]` – zakázka agenta (vlna 25, cli/start.ts) */
 export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string; /** kolo 19 (N19-23): celý text kapitol na stdout */ full?: boolean; /** vlna 26 (M26-01): rovnou založit živou relaci pro člověka */ live?: boolean };
 
@@ -372,6 +374,11 @@ export function parseArgs(argv: string[]): CliArgs {
     if (p.pos.length !== 2) throw new UsageError(p.pos.length > 2 ? tr("nadbytečný argument „{0}“", p.pos[2]) : tr("mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník"));
     return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
   }
+  if (cmd === "vyrobitelnost" || cmd === "manufacturability" || cmd === "fertigbarkeit" || cmd === "dfm") {
+    const p = parseOpts(rest, { json: { kind: "flag" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" } }, "vyrobitelnost");
+    if (!p.pos.length) throw new UsageError(tr("mncad vyrobitelnost <díl.mncad|step> [obrábění|drát|laser|plech|tisk] [mez=hodnota] – chybí soubor"));
+    return { cmd: "vyrobitelnost", file: p.pos[0], words: p.pos.slice(1), json: p.opts.has("json"), lang: langOpt(p), timeout: intOpt(p, "timeout", DEFAULTS.timeout, 0, 86_400), maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576) };
+  }
   if (cmd === "odpoved" || cmd === "odpověď" || cmd === "odpoveď" || cmd === "answer" || cmd === "antwort") {
     const p = parseOpts(rest, { zprava: { kind: "value" }, message: { kind: "value" }, nachricht: { kind: "value" }, out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, stop: { kind: "flag" }, before: { kind: "value" }, final: { kind: "flag" } }, "odpoved");
     if (p.pos.length !== 1) throw new UsageError(p.pos.length > 1 ? tr("nadbytečný argument „{0}“", p.pos[1]) : tr("mncad odpoved <odpověď.txt|-> [--zprava mncad-out/predani.txt] – chybí soubor s odpovědí agenta"));
@@ -489,6 +496,7 @@ export function usageText(): string {
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
     "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",
+    "  mncad vyrobitelnost <díl.mncad|step> [obrábění|drát|laser|plech|tisk] [mez=hodnota …] [--json] [--timeout 300] [--max-mem 2048] [--lang cs|en|de]",
     "  mncad odpoved <odpověď.txt|-> [--zprava predani.txt] [--out DIR] [--json] [--stop [--before F] [--final]] [--lang cs|en|de]",
     "  mncad zprava [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
@@ -507,7 +515,7 @@ export function usageText(): string {
     tr("Sdílený odkaz jako vstup: --open \"https://…/s#KÓD\", kód nebo obrázek QR kódu (PNG / JPG) – také příkaz otevřít \"…\" a mncad start --open. Ke každému krátkému odkazu běhu vznikne ve --out obrázek qr-<název>.png pro člověka."),
     tr("Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní."),
     tr("Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám bez tajemství a kontaktů (bez souborů a geometrie); fronta neodeslaných je v --out/mncad-reports.json. Vypnout jen mimo zakázku: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp (v zakázce se neuplatní – kit.report-disabled, smazaná značka kit.marker-missing). Zádrhel: mncad report \"…\" nebo řádek nahlásit \"…\" (kód 0 i při hlášení bezpečně ve frontě)."),
-    tr("MCP server a agent kit (první volba pro agenty): mncad mcp = nástroje start, run, stav, vykres, kontrola, export, predat, odpoved, sdilet, live, nahlasit s pravidly v každé odpovědi; mncad kit install claude|codex|gemini|all = dovednost, nastavení a v Claude Code i hák (odmítne Python, FreeCAD a ruční CAD soubory během zakázky a nahlásí to); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md"),
+    tr("MCP server a agent kit (první volba pro agenty): mncad mcp = nástroje start, run, stav, vykres, kontrola, vyrobitelnost, export, predat, odpoved, sdilet, live, nahlasit s pravidly v každé odpovědi; mncad kit install claude|codex|gemini|all = dovednost, nastavení a v Claude Code i hák (odmítne Python, FreeCAD a ruční CAD soubory během zakázky a nahlásí to); zakázku ukončí člověk: mncad end. Návod: https://www.mnastrojarna.cz/cad/agent-kit/README.md"),
     tr("Doklad původu: mncad overit přehraje deník zakázky v čisté relaci a porovná výstup; kód 0 jen pro NATIVNÍ – ověřeno přehráním, 1 pro S IMPORTEM / NEOVĚŘENO / nesoulad."),
     tr("Rychlé znovuotevření sestav: --cache DIR (nebo MNCAD_CACHE) uloží sítě dílů do složky; beze změny dílu se příště nepočítají. Bez zadání se nic neukládá, obsah je šifrovaný otiskem souboru, složku lze kdykoli smazat."),
     tr("Prostředí: MNCAD_LANG = jazyk · MNCAD_WASM = jádro replicad_single.wasm jinde než vedle mncad.mjs · MNCAD_FONTS = složka písem · MNCAD_ORIGIN = adresa odkazů"),

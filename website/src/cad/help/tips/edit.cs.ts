@@ -97,7 +97,7 @@ export default {
 
   // ── Nástroje › Parametrizace, Formy ──
   dfm: {
-    what: "Najde na dílu místa, která půjdou těžko vyrobit: hluboké díry, ostré vnitřní rohy, tenké stěny, díry u ohybu, přísné tolerance.",
+    what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",
     when: "Před nabídkou nebo předáním do výroby – obrábění, drát, laser, ohýbaný plech i 3D tisk.",
     steps: ["Klikněte na Vyrobitelnost a zvolte Technologii.", "Klikněte na nález – model ukáže plochu; u nálezu je proč a návrh opravy.", "V Mezích upravte hodnoty podle svých strojů."],
     cmd: "vyrobitelnost obrábění",
