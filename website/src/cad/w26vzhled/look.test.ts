@@ -10,8 +10,7 @@ import { ICONS_B } from "@/components/cad/icons-b.data";
 import { DEFAULT_SETTINGS } from "../settings";
 
 const WEB = path.resolve(__dirname, "../../..");
-type Theme = typeof import("../../../scripts/cad-light-theme.mjs");
-let T: Theme;
+let T: typeof import("../../../scripts/cad-light-theme.mjs");
 beforeAll(async () => {
   T = await import("../../../scripts/cad-light-theme.mjs");
 });
@@ -24,7 +23,7 @@ describe("světlá paleta", () => {
     const bg = T.rgb(T.WORST);
     const bad: string[] = [];
     let n = 0;
-    for (const cls of T.usedClasses() as string[]) {
+    for (const cls of T.usedClasses()) {
       const m = /^text-(.+)$/.exec(cls);
       const col = m && T.parse(m[1]);
       if (!col || T.lum(col.c) > 0.36) continue; // světlý text patří tmavým plochám (lišta, konzole)
