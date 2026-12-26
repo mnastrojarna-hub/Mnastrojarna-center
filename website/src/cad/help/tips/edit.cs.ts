@@ -96,6 +96,13 @@ export default {
   },
 
   // ── Nástroje › Parametrizace, Formy ──
+  dfm: {
+    what: "Najde na dílu místa, která půjdou těžko vyrobit: hluboké díry, ostré vnitřní rohy, tenké stěny, díry u ohybu, přísné tolerance.",
+    when: "Před nabídkou nebo předáním do výroby – obrábění, drát, laser, ohýbaný plech i 3D tisk.",
+    steps: ["Klikněte na Vyrobitelnost a zvolte Technologii.", "Klikněte na nález – model ukáže plochu; u nálezu je proč a návrh opravy.", "V Mezích upravte hodnoty podle svých strojů."],
+    cmd: "vyrobitelnost obrábění",
+    note: "Jen v dílu. Nálezy nic neblokují; co kontrola určit neumí, vypíše jako neurčeno.",
+  },
   vars: {
     what: "Přepne levý panel na záložku Proměnné – pojmenované rozměry, na které se odkazují pole formulářů.",
     when: "Parametrický díl: změna jednoho rozměru (d, t, L) přepočítá celý model.",

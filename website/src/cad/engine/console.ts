@@ -20,7 +20,7 @@ import { codeText } from "./codes";
 import type { ReportBuilder } from "./protocol";
 
 /** druh výpisu `=` podle druhu operace */
-const LISTING: Record<string, string> = { measure: "measure", status: "status", asm: "asm", drawingCmd: "drawing", info: "help", surf: "surf", draft: "draft", edit: "edit", clash: "clash", api: "api", out: "out", check: "check", compare: "compare" };
+const LISTING: Record<string, string> = { measure: "measure", status: "status", asm: "asm", drawingCmd: "drawing", info: "help", surf: "surf", draft: "draft", edit: "edit", clash: "clash", api: "api", out: "out", check: "check", compare: "compare", dfm: "dfm" };
 
 export class ConsoleLog {
   /** řádky operací s řádkem skriptu (konzole je vypíše seřazené podle řádku, stabilně) */

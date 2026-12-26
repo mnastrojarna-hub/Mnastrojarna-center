@@ -81,7 +81,7 @@ export const FIRST_WORD: Record<string, Cat> = {
   // sestava a pohyb
   sestava: "sestava", vložit: "sestava", kolize: "sestava", pohyb: "pohyb",
   // kontrola, zakázka
-  měřit: "kontrola", stav: "kontrola", kontrola: "kontrola", přepočítat: "kontrola",
+  měřit: "kontrola", stav: "kontrola", kontrola: "kontrola", přepočítat: "kontrola", vyrobitelnost: "kontrola",
   zakázka: "zakázka", přísně: "zakázka", předat: "zakázka", zadání: "zakázka", nahlásit: "zakázka",
   // soubor a dokument
   nový: "dokument", nová: "dokument", název: "dokument", záložky: "dokument", záložka: "dokument", zavřít: "dokument",

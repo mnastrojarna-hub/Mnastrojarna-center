@@ -226,6 +226,7 @@ zakázka začít, zakázka stav, zakázka konec, zakázka deník, zadání, zad�
 předat, předat blokováno, předat odblokovat => g:job.handover
 přísně => u:w26menu/job-panel.tsx#Přísný režim
 kontrola => g:adv.check
+vyrobitelnost => g:dfm
 porovnat => g:compare
 sestava => g:asm
 sestava plochy => no: textový výpis čísel ploch pro agenta; v okně se plocha vybere kliknutím nebo v panelu komponenty

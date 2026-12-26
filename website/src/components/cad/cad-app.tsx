@@ -104,6 +104,7 @@ import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
+import { DfmPanel } from "./dfm-panel"; // vlna 26 (AU26-11): kontrola vyrobitelnosti
 import { CompareDialog, type CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { curvatureReport } from "@/cad/agent-api";
@@ -423,6 +424,7 @@ export function CadApp() {
   const startByAgent = useRef(false); // `program úvodní obrazovka`: běh ji po skončení nezavře (DA-031)
   const [startOpen, setStartOpen] = useState(false);
   const [moldTools, setMoldTools] = useState(false);
+  const [dfmOpen, setDfmOpen] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
   const [surface, setSurface] = useState<SurfaceSetup>({ mode: "none", limit: 1 });
   // plochy třídy A: panel analýzy, překryv v 3D okně a gizmo řídicího bodu (surf-overlay.ts)
@@ -4401,6 +4403,7 @@ export function CadApp() {
           { id: "mass", label: tr("Hmotnost"), icon: "mass", tone: "tool", disabled: !hasBody, why: WHY_BODY, onClick: () => setMassOpen(true), hint: tr("objem, plocha, hmotnost") },
           { id: "section", label: tr("Řez"), icon: "section", tone: "tool", kbd: "X", active: !!section, disabled: !hasBody, why: WHY_BODY, onClick: toggleSection },
           { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
+          { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
         ],
       },
       {
@@ -5265,6 +5268,19 @@ export function CadApp() {
               />
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
+            {dfmOpen && !isAsm && (
+              <DfmPanel
+                key={docKeyNow}
+                doc={buildDocView}
+                prefs={prefs.dfm}
+                onPrefs={(dfm) => applySettings({ ...prefs, dfm })}
+                onPick={(faces, at) => {
+                  setSelection(faces.map((index) => ({ kind: "face", index })));
+                  if (at) vp.current?.focus(at, m ? Math.max(4, 0.25 * Math.hypot(...[0, 1, 2].map((k) => m.bbox[1][k] - m.bbox[0][k]))) : 10);
+                }}
+                onClose={() => setDfmOpen(false)}
+              />
+            )}
             {compareOpen && !isAsm && <CompareDialog doc={buildDocView} vp={vp} onView={showCmpView} onClose={() => setCompareOpen(false)} />}
             {isAsm && springPick.dialog}
             {isAsm && asmWeld.dialog}

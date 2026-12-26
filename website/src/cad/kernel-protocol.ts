@@ -25,6 +25,7 @@ import type { BodyInfo, BuildResult, CadDoc, ComponentSource, ExportFormat, Face
 import type { SplitPart, StepSplit } from "./formats/step-assembly";
 import type { KernelShapeStats } from "./export-verify";
 import type { ValidityResult } from "./validity";
+import type { DfmFacts } from "./w26vyroba/dfm-types";
 import type { PerfEntry } from "./perf-log";
 
 /** Požadavek na jádro (dřív `Req` v `cad.worker.ts`). `id` přidělí klient; odpověď nese totéž `id`. */
@@ -40,6 +41,8 @@ export type KernelReq =
   | { id: number; op: "exportStats"; doc: CadDoc; bytes: Uint8Array; format: "step" | "brep"; full?: boolean; exactMax?: number }
   /** přesná kontrola platnosti tělesa dokumentu (BRepCheck přesnou metodou, vlna 22 bod 22a – validity-kernel.ts) */
   | { id: number; op: "validity"; doc: CadDoc; maxFaces?: number }
+  /** vlna 26 (AU26-11): fakta o tělese pro kontrolu vyrobitelnosti (w26vyroba/dfm-kernel.ts) – na mezích nezávisí */
+  | { id: number; op: "dfm"; doc: CadDoc }
   /** `offset`/`total` = pořadí dávky v celém načítání sestavy (průběh „díl k z n“) */
   | { id: number; op: "asmParts"; parts: { key: string; source: ComponentSource }[]; offset?: number; total?: number; /** přidat hrubší síť pro kreslení (A4) */ lod?: boolean; /** pomocné jádro (A8): těleso i data dílu hned po odeslání sítě zahodit */ drop?: boolean }
   | { id: number; op: "asmFace"; key: string; index: number }
@@ -106,6 +109,7 @@ export interface KernelResults {
   export: ArrayBuffer;
   exportStats: { model: KernelShapeStats; file: KernelShapeStats };
   validity: ValidityResult;
+  dfm: DfmFacts;
   asmParts: { key: string; result: BuildResult }[];
   asmFace: FaceInfo | null;
   asmKnow: boolean;

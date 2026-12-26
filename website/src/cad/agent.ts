@@ -63,6 +63,7 @@ import { parseReferenceLine, REFERENCE_COMMANDS, type RefCmd } from "./reference
 import { parseOpenLine, type OpenOp } from "./agent-open";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
+import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
 import { ambiguousPairs } from "./w26pohyb/decimal-text"; // vlna 26 AU26-15
@@ -175,7 +176,9 @@ export type AgentOp =
   /** zakázka agenta: zakázka začít [druh] ["název"] · zakázka stav · zakázka konec (vlna 25 – cad/job.ts, engine/ops/job.ts) */
   | { k: "job"; cmd: import("./job").JobCmd; line: number }
   /** přesnost a předání: překreslit, vymodelovat podle, výkres z modelu, předat, kóta aN … (vlna 25 r23 – cad/handover-parse.ts) */
-  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number };
+  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number }
+  /** kontrola vyrobitelnosti dílu: vyrobitelnost [technologie] [mez=hodnota] (vlna 26, AU26-11 – cad/w26vyroba) */
+  | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
 export type AgentError = { line: number; text: string; message: string; code?: string };
 /** varování rozboru řádku (tichá změna zápisu – CAD-HEADLESS-NAVRH.md 5.2): kód protokolu a argumenty jeho textu */
@@ -763,6 +766,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (chk) {
         endBlock();
         ops.push({ ...chk, line: no } as CheckOp);
+        return;
+      }
+      // kontrola vyrobitelnosti (vlna 26, AU26-11) – null = jiný příkaz
+      const dfm = parseDfmLine(line);
+      if (dfm) {
+        endBlock();
+        ops.push({ k: "dfm", cmd: dfm, line: no });
         return;
       }
       // funkční prvky a základny: funkční F7 H7 · základna A F3 (vlna 22, bod 18 – agent-functional.ts) – null = jiný příkaz
@@ -2042,6 +2052,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...REFERENCE_COMMANDS,
   ...HANDOVER_COMMANDS,
   ...CHECK_COMMANDS,
+  ...DFM_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },
 ];

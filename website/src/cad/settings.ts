@@ -63,6 +63,8 @@ export type Settings = {
   titleTemplateDefault?: string;
   /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
   autoRecompute?: boolean;
+  /** vlna 26 (AU26-11): kontrola vyrobitelnosti – zvolená technologie a vlastní meze (jen odlišné od výchozích) */
+  dfm?: { tech?: import("./w26vyroba/dfm-types").DfmTech | "auto"; limits?: Partial<import("./w26vyroba/dfm-types").DfmLimits> };
   // zkratky (příkaz → klávesa)
   shortcuts: Record<string, string>;
 };

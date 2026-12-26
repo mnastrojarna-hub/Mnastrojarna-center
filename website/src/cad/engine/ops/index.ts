@@ -9,6 +9,7 @@ import { bodyOp } from "./body";
 import { checkOp } from "../check";
 import { compareOp } from "../compare-text";
 import { clashOp } from "./clash";
+import { dfmOp } from "./dfm";
 import { docOp } from "./doc";
 import { draftOp } from "./draft";
 import { drawingOp } from "./drawing";
@@ -79,6 +80,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   functional: functionalOp,
   job: jobOp,
   handover: handoverOp,
+  dfm: dfmOp,
 };
 
 /** zaregistruje obsluhy všech druhů operací (opakované volání je bez účinku) */

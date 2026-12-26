@@ -96,6 +96,13 @@ export default {
   },
 
   // ── Tools › Parametrisation, Moulds ──
+  dfm: {
+    what: "Finds places on the part that will be hard to make: deep holes, sharp inside corners, thin walls, holes near bends, tight tolerances.",
+    when: "Before quoting or releasing to production – machining, wire EDM, laser, bent sheet and 3D printing.",
+    steps: ["Click Manufacturability and choose the Technology.", "Click a finding – the model shows the face; each finding says why and how to fix it.", "Adjust the Limits to your machines."],
+    cmd: "manufacturability machining",
+    note: "Part only. Findings never block anything; whatever cannot be decided is listed as undetermined.",
+  },
   vars: {
     what: "Switches the left panel to the Variables tab – named dimensions that form fields can refer to.",
     when: "Parametric part: changing one dimension (d, t, L) recomputes the whole model.",

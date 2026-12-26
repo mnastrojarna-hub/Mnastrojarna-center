@@ -96,6 +96,13 @@ export default {
   },
 
   // ── Werkzeuge › Parametrisierung, Formen ──
+  dfm: {
+    what: "Findet Stellen am Teil, die schwer herzustellen sind: tiefe Bohrungen, scharfe Innenecken, dünne Wände, Bohrungen an Biegungen, enge Toleranzen.",
+    when: "Vor Angebot oder Freigabe – Zerspanung, Drahterodieren, Laser, Biegeteile und 3D-Druck.",
+    steps: ["Auf Fertigbarkeit klicken und die Technologie wählen.", "Auf einen Befund klicken – das Modell zeigt die Fläche; jeder Befund nennt Grund und Vorschlag.", "Die Grenzwerte an die eigenen Maschinen anpassen."],
+    cmd: "fertigbarkeit zerspanung",
+    note: "Nur im Bauteil. Befunde blockieren nichts; was nicht bestimmbar ist, wird als unbestimmt aufgeführt.",
+  },
   vars: {
     what: "Schaltet den linken Bereich auf die Registerkarte Variablen – benannte Maße, auf die sich Formularfelder beziehen.",
     when: "Parametrisches Teil: Ändern eines Maßes (d, t, L) berechnet das ganze Modell neu.",

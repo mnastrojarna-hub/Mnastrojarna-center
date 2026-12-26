@@ -63,6 +63,8 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   issue: "output",
   job: "output",
   // předání je výstup (vlna 25 kolo 5); zadání a zdroj kóty jsou text uživatele / agenta – přehrají se, nikdy nejsou import
+  /** kontrola vyrobitelnosti jen čte (vlna 26, AU26-11) */
+  dfm: "output",
   handover: (op) => (op.cmd.op === "deliver" ? "output" : "model"),
 };
 
