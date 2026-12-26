@@ -15,3 +15,4 @@ Vybráno {0} – klepněte na Pokračovat	{0} selected – tap Continue
 Zrušit krok	Cancel step
 skica: číslo „{0}“ navíc – odsazení roviny se píše skica XY odsazení 30	sketch: extra number “{0}” – write the plane offset as sketch XY offset 30
 {0}: „{1}“ není číslo ani platný vzorec.	{0}: “{1}” is neither a number nor a valid formula.
+ – připojte ho v konzoli tlačítkem „Připojit soubor…“ a zopakujte příkaz	 – attach it in the console with the “Attach file…” button and repeat the command

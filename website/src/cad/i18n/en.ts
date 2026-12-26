@@ -120,6 +120,7 @@ export const EN: Record<string, string> = {
  " – přepsáno i v: {0}": " – also rewritten in: {0}",
  " – přepsány úpravy v sestavě: {0}": " – overwrote changes made in the assembly: {0}",
  " – příkaz {0} je teď bez klávesy": " – command {0} now has no key",
+ " – připojte ho v konzoli tlačítkem „Připojit soubor…“ a zopakujte příkaz": " – attach it in the console with the “Attach file…” button and repeat the command",
  " – rozměr {0} je nyní funkční (pomocnou kótou řetězu je {1})": " – size {0} is now functional (the chain's reference dimension is {1})",
  " – rozměr {0} je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance {1}": " – size {0} is now functional; the chain would be over-determined, so the reference dimension is the functional size without a tolerance {1}",
  " – smazáno i {0} entit": " – {0} entities deleted as well",

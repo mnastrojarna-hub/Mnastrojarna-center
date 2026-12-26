@@ -193,8 +193,10 @@ export class MissingInputError extends Error {
   constructor(
     readonly fileName: string,
     readonly available: string[],
+    /** co má udělat člověk u obrazovky (prohlížeč: tlačítko, kterým se soubor připojí) */
+    advice = "",
   ) {
-    super(tr("soubor „{0}“ není k dispozici – dostupné: {1}", fileName, available.join(", ") || "—"));
+    super(tr("soubor „{0}“ není k dispozici – dostupné: {1}", fileName, available.join(", ") || "—") + advice);
     this.name = "MissingInputError";
   }
 }

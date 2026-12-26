@@ -6,6 +6,8 @@
  * dalšího kroku. Jen dotykové ovládání; na PC zůstává zadání u kurzoru.
  */
 import { tr } from "@/cad/i18n";
+import { evalNumText } from "@/cad/w25gui18/num-expr";
+import { getNumScope } from "@/cad/w25gui18/num-scope";
 import { CadIcon, type CadIconName } from "../cad-icons";
 
 export type TouchField = { key: string; label: string; suffix?: string; text: string; live: string };
@@ -23,6 +25,8 @@ export function SketchTouchBar({ fields, onText, onConfirm, actions }: { fields:
             autoComplete="off"
             aria-label={f.label}
             title={f.label}
+            // pole bere vzorce i proměnné; nečitelný zápis je vidět hned, ne až po potvrzení
+            aria-invalid={(f.text.trim() !== "" && !evalNumText(f.text, getNumScope()).ok) || undefined}
             value={f.text}
             placeholder={f.live}
             onChange={(e) => onText(i, e.target.value)}
@@ -31,7 +35,7 @@ export function SketchTouchBar({ fields, onText, onConfirm, actions }: { fields:
               e.preventDefault();
               onConfirm();
             }}
-            className="h-10 w-full min-w-0 rounded border border-[#cfd6de] bg-white px-2 text-[15px] text-[#1f2933]"
+            className="h-10 w-full min-w-0 rounded border border-[#cfd6de] bg-white px-2 text-[15px] text-[#1f2933] aria-[invalid]:border-red-500"
           />
         </label>
       ))}

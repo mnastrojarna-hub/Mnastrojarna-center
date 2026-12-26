@@ -120,6 +120,7 @@ export const DE: Record<string, string> = {
  " – přepsáno i v: {0}": " – auch umgeschrieben in: {0}",
  " – přepsány úpravy v sestavě: {0}": " – Änderungen in der Baugruppe überschrieben: {0}",
  " – příkaz {0} je teď bez klávesy": " – Befehl {0} hat jetzt keine Taste",
+ " – připojte ho v konzoli tlačítkem „Připojit soubor…“ a zopakujte příkaz": " – hängen Sie sie in der Konsole über die Schaltfläche „Datei anhängen…“ an und wiederholen Sie den Befehl",
  " – rozměr {0} je nyní funkční (pomocnou kótou řetězu je {1})": " – Maß {0} ist jetzt funktional (Hilfsmaß der Kette ist {1})",
  " – rozměr {0} je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance {1}": " – Maß {0} ist jetzt funktional; die Kette wäre überbestimmt, Hilfsmaß ist daher das funktionale Maß ohne Toleranz {1}",
  " – smazáno i {0} entit": " – auch {0} Objekte gelöscht",

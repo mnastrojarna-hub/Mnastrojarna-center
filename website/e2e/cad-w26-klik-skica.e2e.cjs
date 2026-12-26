@@ -122,7 +122,8 @@ async function flow(b, k) {
     // hodnota kóty: kontextová nabídka na popisku (PC pravé tlačítko, telefon dlouhý stisk) › Upravit hodnotu
     const lb = await p.locator('[data-sketch-canvas] text').filter({ hasText: /^50/ }).first().boundingBox();
     const [x, y] = [lb.x + lb.width / 2, lb.y + lb.height / 2];
-    if (k === 'tel') { const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.waitForTimeout(700); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); } else { await L.ribbon(p, 'select'); await p.mouse.click(x, y, { button: 'right' }); }
+    // po položení kóty zůstane otevřené pole s hodnotou – klepnutí do prázdna ho zavře (hodnota zůstane), pak nástroj Vybrat
+    if (k === 'tel') { await L.sk(p, await L.sketchView(p), [20, 25]); await L.ribbon(p, 'select'); const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.waitForTimeout(700); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); } else { await L.ribbon(p, 'select'); await p.mouse.click(x, y, { button: 'right' }); }
     await p.waitForTimeout(300);
     const edit = p.getByText(/Upravit hodnotu/).first();
     if (await edit.isVisible()) { await L.press(p, edit); await p.waitForTimeout(200); const i = p.locator('input:focus'); await i.fill('2*32,5'); await i.press('Enter'); await p.waitForTimeout(400); }

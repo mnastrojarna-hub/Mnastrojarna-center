@@ -411,6 +411,8 @@ async function menuExport(b, tag) {
   const phase = await p.locator('[data-export-job]').last().getAttribute('data-export-phase');
   await p.locator('[data-export-cancel]').last().click();
   await p.waitForSelector('[data-export-job][data-export-state="cancelled"]', { timeout: 60000 });
+  // odstranění prázdného souboru doběhne těsně po hlášce o zrušení
+  await p.waitForFunction(() => window.__fs.removed.length > 0, null, { timeout: 5000 }).catch(() => {});
   const fsLog = await p.evaluate(() => window.__fs);
   ok(fsLog.picked.length === 1 && fsLog.writes.length === 0 && fsLog.removed.length === 1, `${tag}22h: zrušený export z menu po „Uložit jako“: nic nezapsáno, prázdný soubor odstraněn (fáze při zrušení: ${phase})`);
   // dokončený export z menu: kontrola zpětným načtením jako textové `export step`
