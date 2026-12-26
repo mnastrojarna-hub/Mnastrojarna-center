@@ -122,7 +122,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     cheatTitle: "Tahák: nejčastější příkazy",
     cheatText: "Stejné příkazy píšete i sami v MNCADu (Ctrl+Shift+K). Ikona odpovídá tlačítku v programu.",
     cheat: cheat([
-      ["new", "Nový díl", 'nový díl "Deska"'], ["box", "Kvádr", "kvádr 100 60 12"], ["cylinder", "Válec", "válec 20 30 v 50 30 12"], ["hole", "Díra", "díra 9 skrz v 50 10"],
+      ["new", "Nový díl", 'nový díl "Deska"'], ["box", "Kvádr", "kvádr 100 60 12"], ["hole", "Díra", "díra 9 skrz v 50 10"],
       ["hole-tap", "Závit", "díra závit M8 hloubka 10 v 50 50"], ["fillet", "Zaoblení", "zaoblit 2 hrany svislé"], ["chamfer", "Sražení", "srazit 1 hrany horní"], ["pattern", "Pole", "pole 2 rozteč 80 směr X"],
       ["screw", "Normálie", "normálie M8x30"], ["asmInsert", "Vložit do sestavy", 'vložit "Deska" v 0 0 0 ukotvit'], ["drawing", "Výkres", "výkres auto"], ["fmt-step", "STEP", "export step"], ["share", "Odkaz a QR", "sdílet"],
     ]),
@@ -203,7 +203,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     cheatTitle: "Cheat sheet: the most used commands",
     cheatText: "You can type the same commands in MNCAD yourself (Ctrl+Shift+K). The icon matches the button in the program.",
     cheat: cheat([
-      ["new", "New part", 'new part "Plate"'], ["box", "Box", "box 100 60 12"], ["cylinder", "Cylinder", "cylinder 20 30 at 50 30 12"], ["hole", "Hole", "hole 9 through at 50 10"],
+      ["new", "New part", 'new part "Plate"'], ["box", "Box", "box 100 60 12"], ["hole", "Hole", "hole 9 through at 50 10"],
       ["hole-tap", "Thread", "hole thread M8 depth 10 at 50 50"], ["fillet", "Fillet", "fillet 2 edges vertical"], ["chamfer", "Chamfer", "chamfer 1 edges top"], ["pattern", "Pattern", "pattern 2 spacing 80 direction X"],
       ["screw", "Standard part", "library M8x30"], ["asmInsert", "Insert into assembly", 'insert "Plate" at 0 0 0 fixed'], ["drawing", "Drawing", "drawing auto"], ["fmt-step", "STEP", "export step"], ["share", "Link and QR", "share"],
     ]),
@@ -284,7 +284,7 @@ export const CAD_ASSISTANTS: Record<Locale, Page> = {
     cheatTitle: "Spickzettel: die häufigsten Befehle",
     cheatText: "Dieselben Befehle können Sie in MNCAD selbst eingeben (Strg+Umschalt+K). Das Symbol entspricht der Schaltfläche im Programm.",
     cheat: cheat([
-      ["new", "Neues Teil", 'neues teil "Platte"'], ["box", "Quader", "quader 100 60 12"], ["cylinder", "Zylinder", "zylinder 20 30 bei 50 30 12"], ["hole", "Bohrung", "bohrung 9 durch bei 50 10"],
+      ["new", "Neues Teil", 'neues teil "Platte"'], ["box", "Quader", "quader 100 60 12"], ["hole", "Bohrung", "bohrung 9 durch bei 50 10"],
       ["hole-tap", "Gewinde", "bohrung gewinde M8 tiefe 10 bei 50 50"], ["fillet", "Verrundung", "verrunden 2 kanten senkrecht"], ["chamfer", "Fase", "fase 1 kanten oben"], ["pattern", "Muster", "muster 2 abstand 80 richtung X"],
       ["screw", "Normteil", "normteil M8x30"], ["asmInsert", "In Baugruppe einfügen", 'einfügen "Platte" bei 0 0 0 fixieren'], ["drawing", "Zeichnung", "zeichnung auto"], ["fmt-step", "STEP", "exportieren step"], ["share", "Link und QR", "freigeben"],
     ]),

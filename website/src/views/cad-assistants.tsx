@@ -114,7 +114,7 @@ export function CadAssistantsView({ locale }: { locale: Locale }) {
           <p className="mt-4 max-w-2xl leading-relaxed text-ink-700/80">{t.cheatText}</p>
           <ul data-cheat className="mt-8 grid gap-px overflow-hidden rounded-xl border border-ink-700/15 bg-ink-700/15 sm:grid-cols-2 lg:grid-cols-3">
             {t.cheat.map((c) => (
-              <li key={c.cmd} className="flex items-center gap-4 bg-white p-4 last:sm:col-span-full">
+              <li key={c.cmd} className="flex items-center gap-4 bg-white p-4">
                 <IconB name={c.icon} className="h-12 w-12 shrink-0" />
                 <span className="min-w-0">
                   <strong className="block">{c.name}</strong>
@@ -125,7 +125,7 @@ export function CadAssistantsView({ locale }: { locale: Locale }) {
           </ul>
           <h2 className="mt-14 font-display text-2xl font-bold">{t.linksTitle}</h2>
           <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
-            {[...t.links, { icon: "pdfBook", label: locale === "cs" ? "Návod a dokumentace MNCADu" : locale === "en" ? "MNCAD documentation" : "MNCAD-Dokumentation", href: cadDocsHref(locale) }].map((l) => (
+            {[...t.links, { icon: "web", label: locale === "cs" ? "Návod a dokumentace MNCADu" : locale === "en" ? "MNCAD documentation" : "MNCAD-Dokumentation", href: cadDocsHref(locale) }].map((l) => (
               <li key={l.href}>
                 <a href={l.href} className="flex min-h-[56px] items-center gap-3 font-medium underline decoration-ink-700/35 underline-offset-4 hover:text-brand-600">
                   <IconB name={l.icon} className="h-9 w-9 shrink-0" /> {l.label}
