@@ -3,7 +3,7 @@
 {0} se sám nepřepsal: kóty bez opory v modelu ({1})	{0} wurde nicht automatisch überschrieben: Maße ohne Bezug im Modell ({1})
 {0} zatím není – klepnutím vytvořit	{0} gibt es noch nicht – zum Erstellen klicken
 ← Zpět do sestavy {0}	← Zurück zur Baugruppe {0}
-→ K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.	→ Zu überschreiben: {0}. Die Anwendung überschreibt die Dateien direkt nach diesem Befehl, den Verlauf zeigt die Dateileiste.
+K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.	Zu überschreiben: {0}. Die Anwendung überschreibt die Dateien direkt nach diesem Befehl, den Verlauf zeigt die Dateileiste.
 ⚠ {0} zapsáno, ale kóty nemají oporu v modelu: {1}	⚠ {0} geschrieben, aber Maße haben keinen Bezug im Modell: {1}
 ✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit "{0}")	✓ Komponente „{0}“ in eigener Registerkarte geöffnet – spätere Änderungen übernimmt die Baugruppe mit baugruppe aktualisieren alle (direkt in der Baugruppe bearbeiten: baugruppe bearbeiten "{0}")
 ✓ Soubory aktualizovány: {0}	✓ Dateien aktualisiert: {0}

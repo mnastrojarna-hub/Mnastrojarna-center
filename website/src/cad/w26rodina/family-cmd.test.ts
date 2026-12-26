@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseFamilyLine } from "./family-cmd";
-import { formatRun } from "../engine/run-protocol";
-import { runScript } from "../engine/run";
+import { formatRun, runReport } from "../engine/run-protocol";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import type { KernelApi } from "../engine/kernel";
@@ -35,11 +34,11 @@ const kernel = {
 describe("rodina souborů textem: provedení", () => {
   const run = async (text: string, ui?: EngineHost["ui"]) => {
     const host = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => 0, ...(ui ? { ui } : {}) } as EngineHost;
-    const stale = { ...doc, outputs: [{ id: "x", format: "step", what: "model", file: "Deska.step", rev: "r·000000", at: "2026-01-01T00:00:00Z" }] } as unknown as CadDoc;
+    const stale = { ...doc, outputs: [{ id: "x", format: "step", what: "model", file: "Deska.step", modelRev: "r·000000", sig: "0", at: "2026-01-01T00:00:00Z" }] } as unknown as CadDoc;
     const ws = new MemoryWorkspace();
     ws.commit(stale);
-    const r = await runScript(ws, text, host);
-    return `${r.console ?? ""}\n${formatRun(r, { protocol: "short" })}`;
+    const r = await runReport(ws, text, host);
+    return `${r.console ?? ""}\n${formatRun(r, { protocol: "json" })}`;
   };
   it("výpis ukáže stav a strojovou část", async () => {
     const t = await run("rodina");

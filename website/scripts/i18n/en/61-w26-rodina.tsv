@@ -3,7 +3,7 @@
 {0} se sám nepřepsal: kóty bez opory v modelu ({1})	{0} was not rewritten automatically: dimensions with no support in the model ({1})
 {0} zatím není – klepnutím vytvořit	{0} does not exist yet – click to create it
 ← Zpět do sestavy {0}	← Back to assembly {0}
-→ K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.	→ To rewrite: {0}. The app rewrites the files right after this command; the file bar shows the progress.
+K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.	To rewrite: {0}. The app rewrites the files right after this command; the file bar shows the progress.
 ⚠ {0} zapsáno, ale kóty nemají oporu v modelu: {1}	⚠ {0} written, but dimensions have no support in the model: {1}
 ✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit "{0}")	✓ component “{0}” opened in its own tab – the assembly takes over later changes with assembly refresh all (to edit directly in the assembly: assembly edit "{0}")
 ✓ Soubory aktualizovány: {0}	✓ Files updated: {0}

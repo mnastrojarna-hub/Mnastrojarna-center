@@ -49,7 +49,7 @@ async function update(ctx: OpCtx): Promise<void> {
   const ui = ctx.host.ui?.family;
   if (ui) {
     ui("update");
-    return say(0, [tr("→ K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.", p.files.map((x) => x.rec.file).join(", "))]);
+    return say(0, [tr("K přepsání: {0}. Aplikace soubory přepíše hned po tomto příkazu, průběh ukazuje pruh souborů.", p.files.map((x) => x.rec.file).join(", "))]);
   }
   const L: string[] = [];
   let done = 0;
