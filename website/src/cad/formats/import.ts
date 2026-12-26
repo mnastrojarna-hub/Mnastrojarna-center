@@ -3,6 +3,7 @@
  * Vše ostatní je v import-core.ts (načítá ho i engine v Node – bez `client.ts`, CAD-HEADLESS-NAVRH.md kap. 2.2, 2.5).
  */
 import { BLOB_PREFIX, hasBlob, onBlobsLater } from "../blobs";
+import { onLiteLater } from "../w26vykon/lite-idb";
 import { backParts } from "../w26vykon/read-slices";
 import type { ProductSlices } from "./step-tree";
 import { perfMark } from "../perf-log";
@@ -10,15 +11,22 @@ import { prepareImportWith, type ImportResult, type StepFileSplitter, type StepS
 
 export * from "./import-core";
 
+const slimSplit = <P extends { bytes: Uint8Array }, S extends { parts: P[] }>(split: S) => ({ ...split, parts: split.parts.map(({ bytes: _b, ...p }) => (void _b, p)) });
+
 /**
  * Vlna 26 (A1): sestava, kterou už mezipaměť zná (stejný obsah souboru), se nedělí – strom výrobku je z mezipaměti a data dílů
  * se dotáhnou na pozadí pomocným jádrem (`onBlobsLater`), aby hlavní jádro zůstalo volné.
  */
-const defaultSplitter: StepSplitter = async (bytes, fileName) => {
+const splitterFor = (file: File): StepSplitter => async (bytes, fileName) => {
   const { cad, makeMeshHelper } = await import("../client");
   const { liteCache } = await import("../w26vykon/lite-idb");
   const lite = liteCache();
-  if (!lite) return cad.stepSplit(bytes, fileName);
+  if (!lite) {
+    const split = await cad.stepSplit(bytes, fileName);
+    // uložení do počítače si uživatel může zvolit až po otevření (vlna 26, C1)
+    if (split) onLiteLater(async (c) => c.putAssembly(await c.fileSha(new Uint8Array(await file.arrayBuffer())), slimSplit(split), split.parts.map((p) => p.id)));
+    return split;
+  }
   type Split = NonNullable<Awaited<ReturnType<typeof cad.stepSplit>>>;
   const fileSha = await lite.fileSha(bytes);
   const known = await lite.getAssembly<Split>(fileSha).catch(() => null);
@@ -38,8 +46,7 @@ const defaultSplitter: StepSplitter = async (bytes, fileName) => {
   }
   const split = await cad.stepSplit(bytes, fileName);
   if (split) {
-    const slim = { ...split, parts: split.parts.map(({ bytes: _b, ...p }) => (void _b, p)) };
-    void lite.putAssembly(fileSha, slim, split.parts.map((p) => p.id)).catch(() => undefined);
+    void lite.putAssembly(fileSha, slimSplit(split), split.parts.map((p) => p.id)).catch(() => undefined);
   }
   return split;
 };
@@ -49,12 +56,18 @@ type SavedSlices = { h: string; r: number[]; t: string; n: number };
 const packSlices = (s: ProductSlices): SavedSlices => ({ h: new TextDecoder().decode(s.head), r: [...s.ranges], t: new TextDecoder().decode(s.tail), n: s.size });
 const openSlices = (s: SavedSlices): ProductSlices => ({ head: new TextEncoder().encode(s.h), ranges: Float64Array.from(s.r), tail: new TextEncoder().encode(s.t), size: s.n });
 
+const savedSplit = <P extends { bytes: Uint8Array; slices?: ProductSlices }, R extends object>({ parts, ...rest }: R & { parts: P[] }) => ({ ...rest, parts: parts.map(({ bytes: _b, slices, ...p }) => (void _b, { ...p, s: packSlices(slices!) })) });
+
 /** Velký soubor (A5) po blocích z disku; známá sestava se z mezipaměti otevře bez indexování – úseky dílů už zná. */
 const bigSplitter: StepFileSplitter = async (file, fileName) => {
   const { cad } = await import("../client");
   const { liteCache } = await import("../w26vykon/lite-idb");
   const lite = liteCache();
-  if (!lite) return backParts(file, await cad.stepSplitFile(file, fileName));
+  if (!lite) {
+    const split = backParts(file, await cad.stepSplitFile(file, fileName));
+    if (split) onLiteLater(async (c) => c.putAssembly(await c.blobSha(file), savedSplit(split), split.parts.map((p) => p.id)));
+    return split;
+  }
   type Split = NonNullable<Awaited<ReturnType<typeof cad.stepSplitFile>>>;
   type Saved = Omit<Split, "parts"> & { parts: (Omit<Split["parts"][number], "bytes" | "slices"> & { s: SavedSlices })[] };
   const { beginOpen } = await import("../w26vykon/open-progress");
@@ -77,7 +90,7 @@ const bigSplitter: StepFileSplitter = async (file, fileName) => {
   }
   const split = backParts(file, await cad.stepSplitFile(file, fileName));
   if (split) {
-    const slim: Saved = { ...split, parts: split.parts.map(({ bytes: _b, slices, ...p }) => (void _b, { ...p, s: packSlices(slices!) })) };
+    const slim = savedSplit(split);
     // otisky dílů se počítají až při ukládání sítí – soubor se kvůli nim před prvním obrazem nečte podruhé
     lite.afterPut(() => lite.putAssembly(fileSha, slim, split.parts.map((p) => p.id)));
   }
@@ -85,6 +98,6 @@ const bigSplitter: StepFileSplitter = async (file, fileName) => {
 };
 
 /** Rozpozná formát podle přípony i obsahu a připraví data pro jádro / skicu (sestavu STEP dělí klient jádra `cad`). */
-export function prepareImport(file: File, splitter: StepSplitter = defaultSplitter): Promise<ImportResult> {
-  return prepareImportWith(file, splitter, splitter === defaultSplitter ? bigSplitter : undefined);
+export function prepareImport(file: File, splitter?: StepSplitter): Promise<ImportResult> {
+  return prepareImportWith(file, splitter ?? splitterFor(file), splitter ? undefined : bigSplitter);
 }

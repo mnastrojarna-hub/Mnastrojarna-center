@@ -9,6 +9,8 @@ import { beginOpen } from "@/cad/w26vykon/open-progress";
 import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
 import { runSliced } from "@/cad/w26vykon/slices";
 import { liteCache, liteEnabled, trimLite } from "@/cad/w26vykon/lite-idb";
+import { cloudParts } from "@/cad/w26cloud/browser";
+import { cloudState } from "@/cad/w26cloud/state";
 import { meshBytes } from "@/cad/w26vykon/view-budget";
 import { perfMark } from "@/cad/perf-log";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type MeshData } from "@/cad/types";
@@ -47,7 +49,7 @@ export function asmImportOutcome(all: (BuildResult | undefined)[], p: PendingImp
   if (held) return { ok: true, text: base + " " + tr("Zbylých {0} čeká: paměť na zobrazení je plná, postup je nad stromem.", (all.length - results.length).toLocaleString(cadLocale())) };
   if (failed.length) return { ok: true, text: base + " " + tr("{0} dílů se nepodařilo načíst: {1}", failed.length, errors.slice(0, 2).join("; ")) };
   // vlna 26 (A1): dlouhé otevření bez mezipaměti – kde zapnout rychlé znovuotevření
-  if (Date.now() - p.t0 > 20_000 && !liteEnabled()) return { ok: true, text: base + " " + tr("Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.") };
+  if (Date.now() - p.t0 > 20_000 && !liteEnabled() && !cloudState().ask) return { ok: true, text: base + " " + tr("Příště rychleji: Nastavení → Soubory → Rychlé znovuotevření velkých sestav.") };
   return { ok: true, text: base };
 }
 
@@ -121,8 +123,10 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
   const pool: ReturnType<typeof makeMeshHelper>[] = [];
   // Zrušit ukončí celé otevření: čtení z mezipaměti, hlavní i pomocná jádra (dřív jen hlavní – a jen když zrovna počítalo)
   let cancelled = false;
+  const net = new AbortController();
   const run = beginOpen("asmParts", parts.length, () => {
     cancelled = true;
+    net.abort();
     for (const k of pool) k.shutdown();
     cad.cancel();
   });
@@ -130,6 +134,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     if (cancelled) throw new CadCancelled();
   };
   let rest = parts;
+  let fromCloud: typeof parts = [];
   let held = 0;
   if (lite) {
     const hits = new Set<string>();
@@ -157,6 +162,31 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       elsewhere.push(...parts.filter((p) => hits.has(p.key)));
       rest = parts.filter((p) => !hits.has(p.key));
       perfMark("ui.lite.hits", Date.now() - t0, { hits: hits.size, parts: parts.length });
+    }
+  }
+  // vlna 26 (C1): potom sestava uložená v cloudu nebo otevřená odkazem (nic uloženého = žádný požadavek)
+  if (rest.length > 0 && !cancelled) {
+    let fail: unknown;
+    const hits = await cloudParts(rest, (res) => {
+      if (cancelled) return;
+      run.step((done += res.length));
+      for (const r of res) {
+        inflight.delete(r.key);
+        room -= meshBytes(r.result);
+        if (lite) built.set(r.key, r.result);
+      }
+      onChunk(res);
+    }, { signal: net.signal, more: () => room > 0 && !cancelled }).catch((e) => ((fail = e), new Set<string>()));
+    if (fail && !cancelled) {
+      for (const p of parts) inflight.delete(p.key);
+      run.end();
+      throw fail;
+    }
+    if (hits.size) {
+      fromCloud = parts.filter((p) => hits.has(p.key));
+      elsewhere.push(...fromCloud);
+      rest = rest.filter((p) => !hits.has(p.key));
+      perfMark("ui.cloud.hits", Date.now() - t0, { hits: hits.size, parts: parts.length });
     }
   }
   // vlna 26 (B2): u velké sestavy si ani hlavní jádro díly nenechává (přesné těleso postaví, až bude potřeba) a pomocné jádro
@@ -220,7 +250,7 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     await tail;
     perfMark("ui.asm.all", Date.now() - t0, { parts: parts.length, helpers });
     // zápis do mezipaměti až po zobrazení, na pozadí – otevření na něj nečeká
-    if (lite && built.size) void lite.put(rest, (k) => built.get(k)).then(() => trimLite()).catch(() => undefined);
+    if (lite && built.size) void lite.put([...rest, ...fromCloud], (k) => built.get(k)).then(() => trimLite()).catch(() => undefined);
     // data dílů pro přesné operace dotáhnout hned na pozadí (uložení, měření, export pak nečekají)
     setTimeout(() => void ensureBlobs().catch(() => undefined), 1500);
     return held;

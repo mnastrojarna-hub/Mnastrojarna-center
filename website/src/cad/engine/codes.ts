@@ -335,6 +335,12 @@ export const CODES = [
   { code: "report.off", level: "note", key: "vypnutí automatického hlášení chyb: mimo zakázku platí do „nahlásit zap“, během zakázky se neuplatní (kit.report-disabled)", short: true },
   { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde bez tajemství a kontaktů (vypnout: nahlásit vyp)", short: true },
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
+  // cloudová mezipaměť velké sestavy (vlna 26, C1 – engine/ops/cloud.ts)
+  { code: "cloud.saved", level: "note", key: "sestava uložena do cloudu: {0} dílů, {1} MB, smaže se {2} – odkaz pro jiné zařízení: mezipaměť odkaz", short: true },
+  { code: "cloud.asked", level: "note", key: "v okně programu se objevil dotaz – do cloudu se uloží, až ho člověk potvrdí", short: true },
+  { code: "cloud.local", level: "note", key: "sestava uložena v tomto počítači", short: true },
+  { code: "cloud.deleted", level: "note", key: "smazáno z cloudu: {0}", short: true },
+  { code: "cloud.failed", level: "error", key: "mezipaměť: {0}" },
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
   { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },
   // kolo 18 (obejit, OB18-05): zakázku se značkou ukončuje jen člověk (mncad end), ne řádek skriptu
