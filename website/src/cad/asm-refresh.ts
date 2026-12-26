@@ -14,6 +14,7 @@
  * Čisté funkce; přečíslování ploch vazeb po obnově geometrie a přepočet vazeb dělá asm-agent.ts (`case "refresh"`).
  */
 import { hashPair, sourceKey } from "./assembly";
+import { docDataSig } from "./doc-outputs";
 import { tr } from "./i18n";
 import { turned } from "./w26vykres/turn-doc";
 import type { AsmComponent, CadDoc, CopyOrigin } from "./types";
@@ -119,19 +120,35 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
 
 /* ── podsestavy (R26-05): podsestava otevřená ve své kartě nese otisk `origin`; díly uvnitř se hledají i bez ní ── */
 
-const asmKey = (d: CadDoc) => sourceKey({ kind: "asm", doc: d });
+/** geometrie i údaje kusovníku (číslo, materiál dílu uvnitř podsestavy) */
+const asmKey = (d: CadDoc) => `${sourceKey({ kind: "asm", doc: d })}|${docDataSig(d)}`;
 /** podsestava v kartě, je-li jiná než při otevření a než kopie v sestavě */
 function subTab(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
   if (c.source.kind !== "asm" || !c.origin) return null;
   const t = asmOf(c.origin.part);
   if (!t || t.kind !== "assembly") return null;
   const k = asmKey(t);
-  return k !== c.origin.sig && k !== sourceKey(c.source) ? t : null;
+  return k !== c.origin.sig && k !== asmKey(c.source.doc) ? t : null;
 }
-const subLocal = (c: AsmComponent) => c.source.kind === "asm" && !!c.origin && sourceKey(c.source) !== c.origin.sig;
+const subLocal = (c: AsmComponent) => c.source.kind === "asm" && !!c.origin && asmKey(c.source.doc) !== c.origin.sig;
 const subStale = (c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup): boolean => c.source.kind === "asm" && (!!subTab(c, asmOf) || staleCopies(c.source.doc, partOf, asmOf).length > 0);
 /** otisk podsestavy v okamžiku otevření ve vlastní kartě – od něj se pozná, že se tam změnila */
 export const subOrigin = (d: CadDoc): CopyOrigin => ({ part: d.name, sig: asmKey(d), material: d.material });
+
+/**
+ * Otevření komponenty ve vlastní kartě (R26-05): dokument karty a sestava, která si zapamatuje otisk – od té chvíle program
+ * pozná, že se díl nebo podsestava v kartě změnily, a nabídne změnu převzít. Otisk dostanou všechny stejné kopie.
+ */
+export function linkForTab(asm: CadDoc, compId: string): { doc: CadDoc; asm: CadDoc } | null {
+  const c = asm.components?.find((x) => x.id === compId);
+  if (!c || c.source.kind === "file") return null;
+  const sub = c.source.kind === "asm";
+  const doc: CadDoc = { ...(JSON.parse(JSON.stringify(c.source.doc)) as CadDoc), kind: sub ? "assembly" : "part", ...(sub ? { name: c.name } : {}) };
+  const k = sourceKey(c.source);
+  const origin = sub ? subOrigin(doc) : copyOrigin(doc);
+  const components = asm.components!.map((x): AsmComponent => (x.source.kind !== c.source.kind || sourceKey(x.source) !== k || (sub && x.name !== c.name) ? x : { ...x, origin, ...(sub ? { source: { kind: "asm" as const, doc } } : {}) }));
+  return { doc, asm: { ...asm, components } };
+}
 
 /**
  * Zastaralá kopie, jejíž díl v záložce už má údaj, který kopii v sestavě chybí (číslo, označení materiálu, výkres): kusovník
