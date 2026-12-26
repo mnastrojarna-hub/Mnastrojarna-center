@@ -20,16 +20,16 @@
 Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
-Spusť jako jeden skript. „Jinde:“ = samostatné příklady.
+Je to jeden skript. „Jinde:“ = samostatné příklady.
 
 ### Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
-Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 0` za instanci.
+Velká sestava: bloky `nový díl "…"`, pak `vložit "…" v 100 0 0` za instanci.
 
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
-Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · těleso otočit o 90 · `strom na konec`
+Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · `rozvin tvary` · těleso otočit o 90 · `strom na konec`
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
@@ -1671,6 +1671,31 @@ došla paměť (halda … MB z 4096 MB); nejde o vadu topologie modelu“ s post
 ostatní dokumenty. Zápis STEP ořízne p-křivku sdílenou dvěma hranami na rozsah hrany (šikmý otvor přes zaoblení – soubor
 po načtení přesně platný bez navýšení tolerance). Neplatné těleso jen z importu: ✗ `solid.invalid` řekne, že vadu má
 vstupní soubor (`data.source` = `import`), ne prvek stromu.
+
+### Rozviny stáčených tvarů a ploch (`rozvin …`, EN `develop …`, DE `abwickeln …`)
+
+`rozvin <tvar> klíč=hodnota …` = prvek historie: skutečné těleso s tloušťkou plechu, rozvin se počítá z týchž rozměrů.
+Tvary: válec, kužel, trychtýř, výstředný, čtverec (na kruh), přechod, koleno, odbočka, kalhoty, koule, váza; klíče a výchozí
+hodnoty tvaru vypíše `rozvin tvary kužel`. Společné: `t` tloušťka, `k` faktor, `ref=outer|mid|inner` (co rozměry znamenají),
+`seam=butt|lap|lock seamW=10`, `parts=2` (rozdělit po obvodu), `tabule=2000x1000`. `rozvin stav` má řádek `=` s `exact=yes|no`,
+`dev=` (největší odchylka složeného tvaru v mm) a `fits=`. **Koule a hladká váza jsou vždy `exact=no`** – odchylku uveďte v odpovědi.
+`rozvin plocha F3 [F5 …] [t=2 k=0,4]` rozvine plochy hotového modelu i s otvory: `exact=yes` jen u roviny, válce a kužele, jinak
+`stretch=` / `compress=` v %. Výstupy: `rozvin export dxf|svg|pdf [A3]` (PDF 1:1 po listech), `rozvin výkres` (2D výkres s kótami).
+
+```
+nový díl Trychtýř
+rozvin trychtýř d1=300 d2=60 h=200 h2=80 t=1 seam=lap seamW=10
+rozvin stav
+rozvin export dxf
+upravit "Trychtýř 1" d1=320        # změní těleso i rozvin
+rozvin plocha F1                   # rozvin jedné plochy hotového tělesa (čísla ploch ukáže stav)
+```
+
+Po jednom příkladu na tvar: `rozvin válec d=200 h=300 cut=30` · `rozvin výstředný d1=400 d2=200 h=300 e=100` ·
+`rozvin čtverec a=300 b=300 d=200 h=300` · `rozvin přechod p1=rect a=400 b=250 p2=poly a2=200 n2=6 h=300` ·
+`rozvin koleno d=200 ang=90 rs=300 seg=5` · `rozvin odbočka d1=250 l=500 d2=150 h=300 ang=60` ·
+`rozvin kalhoty d1=300 d2=180 a=360 h=350` · `rozvin koule d=300 method=gore n=8` ·
+`rozvin váza points="0 120; 80 200; 180 140; 240 90; 280 130" method=band tol=1`.
 
 ### Plech – tvářecí nástroje a křížový zlom (`plech …`, EN `sheet …`, DE `blech …`)
 

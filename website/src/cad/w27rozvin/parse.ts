@@ -5,8 +5,7 @@
  *   rozvin plocha F3 [F5 …] [export dxf|svg|pdf [A3]] [výkres] [t=2 k=0,4]
  */
 import { tr } from "../i18n";
-import { getExt } from "../ext/registry";
-import { emptyDoc, uid, type Feature } from "../types";
+import { uid, type Feature } from "../types";
 import { allChoices, allParams, clean, defaults, shapeLabel, SHAPES, type ShapeId } from "./spec";
 import { SHAPE_EXT } from "./source";
 import type { PatternFormat } from "./draft";
@@ -153,9 +152,7 @@ export function parseDevelopLine(line: string, no: number, name: (label: string)
   // tvar
   const shape = SHAPE_WORD[h];
   if (!shape) return bad(1);
-  const def = getExt(SHAPE_EXT);
-  if (!def) throw new Error(tr("rozvin: modul stáčených tvarů není načten"));
-  const data: Record<string, unknown> = { ...def.make(emptyDoc("")), ...defaults(shape) };
+  const data: Record<string, unknown> = { ...defaults(shape), mode: "new" };
   const nums = new Map(allParams(shape).map((p) => [p.key.toLowerCase(), p]));
   const enums = new Map(allChoices(shape).map((c) => [c.key.toLowerCase(), c]));
   let label: string | undefined;

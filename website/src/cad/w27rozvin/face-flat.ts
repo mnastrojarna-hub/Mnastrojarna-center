@@ -227,14 +227,15 @@ export function unrollFaces(d: UnrollData, o: { t?: number; k?: number; sheet?: 
       }
     }
     if (t > 0) notes.push(tr("{0}: neutrální osa se u obecné a spojené plochy bere ve středu tloušťky (K = 0,5).", label));
-    // šev uzavřené plochy: rozříznutý, nebo spojený (kopule) – platí varianta, kde se plech méně natahuje
+    // šev uzavřené plochy: spojený (kopule zůstane vcelku); řez ve švu jen tam, kde natažení aspoň o polovinu sníží
     const bad = (l: FlatMesh[]) => Math.max(...l.map((x) => Math.max(x.max, -x.min)));
     const open = weldMesh(d, g, t / 2);
     const shut = weldMesh(d, g, t / 2, true);
     let flats = tryFlat(open);
     if (shut.p.length < open.p.length && (!flats.ok || bad(flats.ok) > DEVELOPABLE)) {
       const b = tryFlat(shut);
-      if (b.ok && (!flats.ok || bad(b.ok) < bad(flats.ok))) flats = b;
+      if (b.ok && (!flats.ok || bad(flats.ok) > 0.5 * bad(b.ok))) flats = b;
+      else if (flats.ok) for (const x of flats.ok) x.cut = true;
     }
     if (!flats.ok) throw flats.error;
     for (const fl of flats.ok) {

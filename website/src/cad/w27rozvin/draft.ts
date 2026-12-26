@@ -116,13 +116,19 @@ export function patternModel(pt: Pattern, o: { dims?: boolean; texts?: boolean; 
   return { model: m, placed, size: h };
 }
 
-/** SVG v měřítku 1:1 (mm) */
-export async function patternSvg(pt: Pattern): Promise<string> {
-  const { model } = patternModel(pt);
+/** SVG v měřítku 1:1 (mm); `page` = zmenšit na tuto šířku papíru (náhled – čáry a písmo zůstanou čitelné) */
+export async function patternSvg(pt: Pattern, o: { dims?: boolean; texts?: boolean; width?: number; page?: number } = {}): Promise<string> {
+  const { model } = patternModel(pt, o);
   const { extents } = await import("../draft/status");
   const { pageToSvg } = await import("../draft/layout/raster");
   const e = extents(model, model.entities)!;
   const M = 10;
+  if (o.page) {
+    const m = 0.02 * Math.max(e.x1 - e.x0, e.y1 - e.y0);
+    const [x0, y0, bw, bh] = [e.x0 - m, e.y0 - m, e.x1 - e.x0 + 2 * m, e.y1 - e.y0 + 2 * m];
+    const k = o.page / Math.max(bw, bh);
+    return pageToSvg(plotModel(model, { size: `${(bw * k).toFixed(2)}x${(bh * k).toFixed(2)}`, landscape: bw > bh, ratio: k, margin: 0, window: [[x0, y0], [x0 + bw, y0 + bh]] }), pt.title);
+  }
   const [w, h] = [e.x1 - e.x0 + 2 * M, e.y1 - e.y0 + 2 * M].map((v) => Math.ceil(v));
   return pageToSvg(plotModel(model, { size: `${w}x${h}`, landscape: w > h, ratio: 1, margin: 0, window: [[e.x0 - M, e.y0 - M], [e.x0 - M + w, e.y0 - M + h]] }), pt.title);
 }

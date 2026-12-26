@@ -44,6 +44,13 @@ describe("rozbor příkazu", () => {
     expect(one('rozvin pdf 610x5000 "Kužel 1"')).toMatchObject({ cmd: { op: "export", format: "pdf", paper: "610x5000", name: "Kužel 1" } });
     expect(one("rozvin plocha F3 F5 t=2 k=0,4 export dxf")).toMatchObject({ cmd: { op: "face", faces: [2, 4], t: 2, k: 0.4, format: "dxf" } });
     expect(one("kvádr 10 10 10")).toBeNull();
+    // anglicky a německy tak, jak to píše nápověda
+    for (const l of ["develop status", "abwickeln status"]) expect(one(l), l).toMatchObject({ cmd: { op: "status" } });
+    for (const l of ["develop drawing", "abwickeln zeichnung"]) expect(one(l), l).toMatchObject({ cmd: { op: "drawing" } });
+    for (const l of ["develop face F3", "abwickeln fläche F3"]) expect(one(l), l).toMatchObject({ cmd: { op: "face", faces: [2] } });
+    for (const l of ["develop shapes cone", "abwickeln formen kegel"]) expect(one(l), l).toMatchObject({ cmd: { op: "shapes", shape: "kuzel" } });
+    expect(data('develop vase sketch="Profile"')).toMatchObject({ sketchId: "Profile" });
+    expect(data('abwickeln vase skizze="Profil"')).toMatchObject({ sketchId: "Profil" });
   });
   it("chyby zápisu jsou srozumitelné a řádek neprojde tiše", () => {
     for (const [l, re] of [["rozvin krychle a=5", /nerozumím „krychle“/], ["rozvin kužel d9=5", /nemá rozměr „d9“/], ["rozvin kužel d1=x", /není číslo/], ["rozvin kužel d1=-5", /musí být/], ["rozvin kužel šev=lepený", /neznámá volba/], ["rozvin plocha", /chybí číslo plochy/], ["rozvin export docx", /dxf, svg nebo pdf/], ["rozvin kužel d1=400 d2=", /číslo/]] as const) expect(() => one(l), l).toThrow(re);

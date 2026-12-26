@@ -86,9 +86,11 @@ describe("rozvin plochy modelu", () => {
     // polokoule R 100 bez řezu: kruh; stejná plocha dá R = √2·100, zploštění s nejmenším natažením vyjde blízko
     expect(p.w / p.h).toBeCloseTo(1, 1);
     expect(Math.abs(p.w / 2 - 141)).toBeLessThan(5);
-    // nezávisle: tatáž polokoule na pravidelné síti vyšla +20 % / −27 %
-    expect(p.stretch).toBeCloseTo(0.2, 1);
-    expect(p.compress).toBeCloseTo(0.27, 1);
+    // nezávisle: osově souměrná úloha řešená jako obyčejná diferenciální rovnice (min ∫[(r′−1)² + (r/sin θ−1)²] sin θ dθ)
+    // dá průměr 277,25 mm, natažení uprostřed 18,1 % a stlačení na okraji 27,9 %
+    expect(Math.abs(p.w - 277.25)).toBeLessThan(1);
+    expect(Math.abs(p.stretch - 0.181)).toBeLessThan(0.03);
+    expect(Math.abs(p.compress - 0.279)).toBeLessThan(0.03);
     expect(p.map!.tri.length).toBe(p.map!.strain.length);
     expect(faceReport(u).join("\n")).toMatch(/PŘIBLIŽNÝ/);
     expect(u.warnings.join()).toMatch(/natáhnout/);

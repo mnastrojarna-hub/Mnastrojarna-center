@@ -71,6 +71,45 @@ export function components(m: Mesh): Mesh[] {
   return [...out.values()].map(({ p, t }) => ({ p, t }));
 }
 
+/**
+ * Lepší trojúhelníky na stejných bodech: společná hrana dvou trojúhelníků se překlopí, když proti ní leží úhly se součtem
+ * nad 180° (Delaunay). Síť z jádra mívá dlouhé jehly a natažení na nich vychází nadsazené. Přes znatelný ohyb se nepřeklápí.
+ */
+export function improve(m: Mesh): Mesh {
+  const t = m.t.map((x) => [...x] as [number, number, number]);
+  const n = m.p.length;
+  const own = new Map<number, number>();
+  const set = (i: number) => t[i].forEach((a, k) => own.set(a * n + t[i][(k + 1) % 3], i));
+  t.forEach((_, i) => set(i));
+  const normal = (a: number, b: number, c: number) => v3.cross(v3.sub(m.p[b], m.p[a]), v3.sub(m.p[c], m.p[a]));
+  const ang = (o: number, a: number, b: number) => {
+    const [u, w] = [v3.sub(m.p[a], m.p[o]), v3.sub(m.p[b], m.p[o])];
+    return Math.atan2(v3.len(v3.cross(u, w)), v3.dot(u, w));
+  };
+  const cosOf = (u: Vec3, w: Vec3) => v3.dot(u, w) / (v3.len(u) * v3.len(w) || 1);
+  const queue = [...own.keys()];
+  for (let steps = 0; queue.length && steps < 60 * m.t.length; steps++) {
+    const e = queue.pop()!;
+    const [a, b] = [Math.floor(e / n), e % n];
+    const [i, j] = [own.get(a * n + b), own.get(b * n + a)];
+    if (i === undefined || j === undefined) continue;
+    const c = t[i].find((v) => v !== a && v !== b)!;
+    const d = t[j].find((v) => v !== a && v !== b)!;
+    if (own.has(c * n + d) || own.has(d * n + c) || ang(c, a, b) + ang(d, a, b) < Math.PI + 1e-6) continue;
+    const [n1, n2] = [normal(a, b, c), normal(b, a, d)];
+    const [n3, n4] = [normal(a, d, c), normal(d, b, c)];
+    if (cosOf(n1, n2) < 0.97 || Math.min(cosOf(n3, n1), cosOf(n3, n2), cosOf(n4, n1), cosOf(n4, n2)) < 0.94) continue;
+    own.delete(a * n + b);
+    own.delete(b * n + a);
+    t[i] = [a, d, c];
+    t[j] = [d, b, c];
+    set(i);
+    set(j);
+    queue.push(a * n + d, d * n + b, b * n + c, c * n + a);
+  }
+  return { p: m.p, t };
+}
+
 /** rozřízne pás mezi dvěma okraji nejkratší cestou po hranách */
 function cutBetween(m: Mesh, A: number[], B: number[]): Mesh {
   const nb = new Map<number, Map<number, number>>();
@@ -269,7 +308,7 @@ function flattenDisc(m: Mesh, iters: number): { uv: Vec2[]; strain: Float64Array
   // Metrika „rovný plech → tvar“ (2×2 v souřadnicích rozvinu) zprůměrovaná přes sousední trojúhelníky podle obsahu: sám
   // trojúhelník může být úzká jehla, u které by protažení napříč ukazovalo jen chybu sítě. Hlavní protažení = odmocniny vl. čísel.
   const strain = new Float64Array(m.t.length);
-  const acc = new Float64Array(4 * n);
+  let acc = new Float64Array(4 * n);
   m.t.forEach((t, ti) => {
     const q = loc[ti].q;
     const [U, V, W] = t.map((i) => uv[i]);
@@ -285,6 +324,15 @@ function flattenDisc(m: Mesh, iters: number): { uv: Vec2[]; strain: Float64Array
     const M = [k11 * k11 + k21 * k21, k11 * k12 + k21 * k22, k12 * k12 + k22 * k22];
     for (const i of t) for (let k = 0; k < 4; k++) acc[4 * i + k] += k < 3 ? w * M[k] : w;
   });
+  // druhý průchod přes sousedy: jeden vrchol mezi jehlami by jinak nadsadil hlášené maximum
+  for (let pass = 0; pass < 1; pass++) {
+    const next = new Float64Array(4 * n);
+    for (const t of m.t) for (let k = 0; k < 4; k++) {
+      const s = acc[4 * t[0] + k] + acc[4 * t[1] + k] + acc[4 * t[2] + k];
+      for (const i of t) next[4 * i + k] += s;
+    }
+    acc = next;
+  }
   let [mx, mn] = [0, 0];
   const eig = (A: number, B: number, C: number): [number, number] => {
     const h = Math.hypot((A - C) / 2, B);
@@ -306,7 +354,8 @@ function flattenDisc(m: Mesh, iters: number): { uv: Vec2[]; strain: Float64Array
 }
 
 /** zploštění souvislé sítě; uzavřený pás (trubka z více ploch) se sám rozřízne, když to rozvin zlepší */
-export function flattenMesh(m: Mesh, iters = 200): FlatMesh {
+export function flattenMesh(m0: Mesh, iters = 200): FlatMesh {
+  const m = improve(m0);
   const loops = boundary(m);
   if (!loops.length) err(tr("Rozvin plochy: vybraná plocha je úplně uzavřená a do roviny rozložit nejde – vyberte jen její část, nebo použijte tvar Koule či Váza (dílky)."));
   const edges = new Set(m.t.flatMap(([a, b, c]) => [[a, b], [b, c], [c, a]].map(([i, j]) => (i < j ? `${i},${j}` : `${j},${i}`))));

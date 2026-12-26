@@ -367,6 +367,20 @@ export default {
     steps: ["Finish the sheet-metal part.", "Click Flat pattern → SVG – the file is downloaded."],
     cmd: "action sheet.svg",
   },
+  "sheet.shape": {
+    what: "Creates a shape rolled from sheet metal and shows the flat sheet right away.",
+    when: "Cone, funnel, square to round, segmented elbow, branch, sphere or a vase from its diameters.",
+    steps: ["Click the picture of the shape.", "Fill in the dimensions, sheet thickness and seam.", "Large flat pattern: roll the sheet with the slider and save DXF, SVG or 1:1 PDF."],
+    cmd: "develop cone d1=400 d2=200 h=300 t=1",
+    note: "For a sphere and a smooth vase the pattern is always approximate – the largest deviation in mm is shown.",
+  },
+  "sheet.unrollFace": {
+    what: "Unrolls the face you click in the model, including its holes.",
+    when: "A part from someone else's STEP file whose flat sheet you need.",
+    steps: ["Click Unroll face.", "Click the face; for several faces turn on “keep adding faces”.", "Save DXF, SVG or 1:1 PDF."],
+    cmd: "develop face F3 export dxf",
+    note: "Plane, cylinder and cone are exact. For other faces the colour shows where the sheet must stretch or shrink.",
+  },
   "sheet.table": {
     what: "Lists the bend table: order, angles, radii and bend allowances BA.",
     when: "Data for the press brake, checking the flat pattern and blank length.",

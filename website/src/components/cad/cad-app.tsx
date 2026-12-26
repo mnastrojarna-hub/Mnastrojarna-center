@@ -97,7 +97,8 @@ import { LogoMark } from "../logo";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import { ShareCta } from "./share-cta";
 import { CommandPalette, type Command } from "./command-palette";
-import { extPickOf, getExtUi, type ExtActionApi } from "./ext";
+import { extApiRef, extPickOf, getExtUi, type ExtActionApi } from "./ext";
+import { FacePatternPanel } from "./w27rozvin/face-panel"; // vlna 27 (RZ27-04): rozvin plochy modelu
 import { setDerivedAsmLookup } from "./ext/derived-ui";
 import { refMeasure } from "@/cad/ref-mesh";
 import { asmDocOf } from "@/cad/derived-part";
@@ -438,6 +439,7 @@ export function CadApp() {
   const [startOpen, setStartOpen] = useState(false);
   const [moldTools, setMoldTools] = useState(false);
   const [dfmOpen, setDfmOpen] = useState(false);
+  const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
   const [surface, setSurface] = useState<SurfaceSetup>({ mode: "none", limit: 1 });
@@ -3144,7 +3146,16 @@ export function CadApp() {
     runText: (t) => runAgentRef.current(t),
     refs: { selectionRefs, counts: refCtxValue.counts },
   });
+  useEffect(() => {
+    extApiRef.current = extActionApi;
+  });
   const addExt = (def: ExtDef) => {
+    if (def.ext === "sheet.unrollFace") {
+      if (isAsm) return flash(WHY_PART);
+      if (!hasBody) return flash(WHY_BODY);
+      setSelFilter(unrollOpen ? "all" : "face"); // klik vybere plochu, ne hranu
+      return setUnrollOpen(!unrollOpen);
+    }
     if (def.action) {
       void getExtUi(def.ext)?.action?.(extActionApi());
       return;
@@ -5322,6 +5333,9 @@ export function CadApp() {
                   <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} face={isAsm ? undefined : (selFaces[selFaces.length - 1] ?? null)} />
                 </div>
               </UiPanel>
+            )}
+            {unrollOpen && !isAsm && (
+              <FacePatternPanel key={docKeyNow} doc={buildDocView} faces={selFaces} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} onClose={() => { setUnrollOpen(false); setSelFilter("all"); }} />
             )}
             {dfmOpen && !isAsm && (
               <DfmPanel

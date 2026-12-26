@@ -1,0 +1,261 @@
+# Vlna 27 – rozviny složitých tvarů (RZ27)
+{0} – kus {1} z {2}	{0} – Teil {1} von {2}
+{0} – rozvin	{0} – Abwicklung
+{0} kusů	{0} Stück
+{0} listů {1}: přehled a rozvin 1:1	{0} Blätter {1}: Übersicht und Abwicklung 1:1
+{0} mm – přeměřte	{0} mm – nachmessen
+{0} musí být {1} až {2} {3} (zadáno {4})	{0} muss {1} bis {2} {3} sein (eingegeben {4})
+{0} musí být celé číslo (zadáno {1})	{0} muss eine ganze Zahl sein (eingegeben {1})
+{0}: „{1}“ není číslo	{0}: „{1}“ ist keine Zahl
+{0}: neutrální osa se u obecné a spojené plochy bere ve středu tloušťky (K = 0,5).	{0}: Bei allgemeinen und verbundenen Flächen liegt die neutrale Achse in der Dickenmitte (K = 0,5).
+{0}: neznámá volba „{1}“ ({2})	{0}: unbekannte Option „{1}“ ({2})
+{0}: plech se musí natáhnout až o {1} % a stlačit až o {2} % – bez tváření (tažení, vyklepání) z jednoho kusu nevznikne. Zvažte dílky nebo pásy.	{0}: Das Blech muss bis zu {1} % gestreckt und bis zu {2} % gestaucht werden – ohne Umformen (Ziehen, Treiben) entsteht es nicht aus einem Stück. Segmente oder Ringe erwägen.
+{0}: uzavřený pás je rozříznutý nejkratší cestou – tam vyjde šev.	{0}: Das geschlossene Band ist auf dem kürzesten Weg aufgeschnitten – dort liegt die Naht.
+{0}{1}: přístřih {2} × {3} mm, plocha {4} dm²	{0}{1}: Zuschnitt {2} × {3} mm, Fläche {4} dm²
+✓ 2D výkres „{0}“ v nové záložce (rozvin s kótami, 1:1)	✓ 2D-Zeichnung „{0}“ in neuem Tab (Abwicklung mit Maßen, 1:1)
+✓ rozvin {0}: {1} – {2}	✓ Abwicklung {0}: {1} – {2}
+0 = navrhne program podle povolené odchylky	0 = das Programm schlägt nach der erlaubten Abweichung vor
+0 = rozvinout přímo plochu modelu	0 = direkt die Fläche des Modells abwickeln
+0,5 = střed tloušťky; ostrý ohyb 0,3–0,45	0,5 = Dickenmitte; scharfe Biegung 0,3–0,45
+Ani dělení po obvodu nestačí – zvolte větší tabuli nebo tvar rozdělte na výšku.	Teilen am Umfang genügt nicht – größere Tafel wählen oder die Form in der Höhe teilen.
+anuloid	Torus
+Celé	Ganz
+Čar stáčení po obvodu	Rolllinien am Umfang
+čáry stáčení – délka	Rolllinien – Länge
+čáry stáčení 0–{0}: všechny {1} mm, rozteč {2} mm	Rolllinien 0–{0}: alle {1} mm, Abstand {2} mm
+Čtverec na kruh	Viereck auf Kreis
+Délka hlavní trubky	Länge des Hauptrohrs
+Délka hrdla	Länge des Halses
+Délka odbočky od osy	Länge des Abzweigs ab Achse
+dílek ohýbat jen po délce podle tvaru, napříč zůstává rovný	Segment nur in Längsrichtung nach der Form biegen, quer bleibt es gerade
+Dílek rozdělte po délce na {0} částí nebo zvolte vodorovné pásy.	Segment der Länge nach in {0} Teile teilen oder waagerechte Ringe wählen.
+dolní polovina	untere Hälfte
+DXF	DXF
+Hlavní trubka	Hauptrohr
+Hloubka dole	Tiefe unten
+Hloubka nahoře	Tiefe oben
+horní polovina	obere Hälfte
+hotový	fertig
+Hrdlo	Hals
+Hrdlo trychtýře musí být užší než velký průměr.	Der Trichterhals muss schmaler sein als der große Durchmesser.
+ℹ v dílu je víc tvarů, beru poslední „{0}“ (další: {1})	ℹ im Teil sind mehrere Formen, verwende die letzte „{0}“ (weitere: {1})
+K faktor	K-Faktor
+K faktor (neutrální osa)	K-Faktor (neutrale Achse)
+Kalhotový kus	Hosenstück
+Kde má být šev	Lage der Naht
+klikněte na plochu modelu a dostanete její rozvin, i ze souboru STEP	Fläche des Modells anklicken und ihre Abwicklung erhalten, auch aus einer STEP-Datei
+Klikněte v modelu na plochu, kterou chcete rozvinout.	Klicken Sie im Modell auf die Fläche, die abgewickelt werden soll.
+Koleno ze segmentů	Segmentbogen
+Kruh	Kreis
+Kruhový přístřih	Runder Zuschnitt
+Kruhový přístřih je spočítaný ze stejné plochy při stejné tloušťce; po obvodu se plech stlačí až o {0} % a natáhne až o {1} %. Přídavek na ořez okraje si připočtěte.	Der runde Zuschnitt ist aus gleicher Fläche bei gleicher Dicke berechnet; am Umfang wird das Blech bis zu {0} % gestaucht und bis zu {1} % gestreckt. Zugabe zum Beschneiden des Rands hinzurechnen.
+list {0} z {1}	Blatt {0} von {1}
+měřítko 1:1 v mm	Maßstab 1:1 in mm
+Mezi průměry	Zwischen den Durchmessern
+Mezi těmito tvary nejde udělat plášť bez zvlnění – zmenšete sklon nebo posun vršku.	Zwischen diesen Formen entsteht kein Mantel ohne Wellen – Neigung oder Versatz oben verringern.
+místo tabulky: otevřená čára zdola nahoru, svislá osa skici = osa tvaru	statt der Tabelle: offene Linie von unten nach oben, senkrechte Skizzenachse = Achse der Form
+modrá = čáry stáčení, červená = ohyb, zelená = šev; čísla jsou stejná jako na tvaru	blau = Rolllinien, rot = Biegung, grün = Naht; die Nummern stimmen mit der Form überein
+Na odchylku {0} mm by bylo potřeba víc než 200 dílků – povolte větší odchylku.	Für die Abweichung {0} mm wären mehr als 200 Teile nötig – größere Abweichung erlauben.
+Na tabuli {0} × {1} mm se nevejde: {2}. {3}	Passt nicht auf die Tafel {0} × {1} mm: {2}. {3}
+Na tento úhel je segmentů málo – přidejte segment.	Zu wenige Segmente für diesen Winkel – ein Segment hinzufügen.
+Náhled se nepovedl spočítat.	Die Vorschau konnte nicht berechnet werden.
+Náhled tvaru z plechu, tažením se otáčí	Vorschau der Blechform, zum Drehen ziehen
+natáhnout +{0} %	strecken +{0} %
+Natočení dole	Drehung unten
+Natočení nahoře	Drehung oben
+Natupo	Stumpf
+Navrhnout	Vorschlagen
+Navrhuji {0} dílků.	Vorschlag: {0} Teile.
+Navrhuji rozdělit po obvodu na {0} kusů.	Vorschlag: am Umfang in {0} Teile teilen.
+Nebo profil ze skici	Oder Profil aus Skizze
+Neznámý formát papíru „{0}“ – použijte A4, A3, A2, A1, A0 nebo rozměr 610x5000	Unbekanntes Papierformat „{0}“ – A4, A3, A2, A1, A0 oder Maß 610x5000 verwenden
+Neznámý tvar „{0}“. Tvary: {1}	Unbekannte Form „{0}“. Formen: {1}
+Noha	Bein
+Obě nohy jsou stejné; spojují se podél čáry v rovině souměrnosti.	Beide Beine sind gleich; sie treffen sich an der Linie in der Symmetrieebene.
+Odbočka	Abzweig
+Odbočka je krátká: od osy hlavní trubky musí mít víc než {0} mm.	Der Abzweig ist zu kurz: ab der Achse des Hauptrohrs muss er länger als {0} mm sein.
+Odbočka mimo osu	Abzweig neben der Achse
+Odbočka přečnívá přes hlavní trubku: průměr odbočky a dvojnásobek posunu mimo osu nesmí dát víc než průměr hlavní trubky ({0} mm).	Der Abzweig steht über das Hauptrohr hinaus: Durchmesser plus doppelter Versatz darf den Durchmesser des Hauptrohrs ({0} mm) nicht überschreiten.
+Odbočka trubky	Rohrabzweig
+ohyby – délka čáry (úhel)	Biegungen – Linienlänge (Winkel)
+Otvor dole	Öffnung unten
+Otvor musí být menší než průměr koule.	Die Öffnung muss kleiner als der Kugeldurchmesser sein.
+Otvor nahoře	Öffnung oben
+Otvor pro odbočku se do hlavní trubky nevejde – délka hlavní trubky musí být víc než {0} mm.	Die Öffnung für den Abzweig passt nicht ins Hauptrohr – es muss länger als {0} mm sein.
+otvorů {0}	{0} Öffnungen
+otvorů v rozvinu: {0}	Öffnungen in der Abwicklung: {0}
+Ovál (elipsa)	Oval (Ellipse)
+Papír {0} je na tisk rozvinu moc malý	Papier {0} ist zum Drucken der Abwicklung zu klein
+Papír pro PDF	Papier für das PDF
+Pás {0}	Ring {0}
+Pásy musí být aspoň 2.	Mindestens 2 Ringe sind nötig.
+PDF 1:1	PDF 1:1
+Plášť	Mantel
+plech {0} mm, K = {1}	Blech {0} mm, K = {1}
+Plech je na tento průměr moc tlustý – vnitřní průměr by vyšel nulový nebo záporný.	Das Blech ist für diesen Durchmesser zu dick – der Innendurchmesser wäre null oder negativ.
+plocha {0} dm²	Fläche {0} dm²
+Plynule	Glatt
+Počet dílků	Anzahl der Teile
+Počet dílků {0} navrhl program podle povolené odchylky {1} mm.	Das Programm schlägt {0} Teile für die erlaubte Abweichung {1} mm vor.
+Počet segmentů	Anzahl der Segmente
+Počet stran dole	Seitenzahl unten
+Počet stran nahoře	Seitenzahl oben
+Podle úhlu	Nach Winkel
+Poloha švu	Nahtlage
+Poloměr osy kolena	Radius der Bogenachse
+Poloměr osy kolena musí být větší než poloměr trubky ({0} mm), jinak se segmenty uvnitř ohybu protnou.	Der Radius der Bogenachse muss größer als der Rohrradius ({0} mm) sein, sonst schneiden sich die Segmente innen im Bogen.
+Posun horního středu	Versatz der oberen Mitte
+Posun kruhu do hloubky	Versatz des Kreises in der Tiefe
+Posun kruhu do šířky	Versatz des Kreises in der Breite
+Posun vršku do hloubky	Versatz oben in der Tiefe
+Posun vršku do šířky	Versatz oben in der Breite
+Povolená odchylka od tvaru	Erlaubte Abweichung von der Form
+Profil přechodu nesmí mít zářezy (musí být vypuklý) – rozdělte tvar na víc přechodů.	Das Profil des Übergangs darf keine Einbuchtungen haben (muss konvex sein) – Form in mehrere Übergänge teilen.
+Profil ze skici	Profil aus Skizze
+Profil ze skici: čára musí zdola nahoru pořád stoupat (u výšky {0} mm neroste) – vodorovné a převislé části rozdělte do dalšího tvaru.	Profil aus Skizze: Die Linie muss von unten nach oben stetig steigen (bei Höhe {0} mm steigt sie nicht) – waagerechte und überhängende Teile in eine weitere Form legen.
+Profil ze skici: čára přechází přes svislou osu – celý profil musí ležet na jedné straně osy.	Profil aus Skizze: Die Linie kreuzt die senkrechte Achse – das ganze Profil muss auf einer Seite der Achse liegen.
+Profil ze skici: čáry na sebe nenavazují – spojte jejich konce.	Profil aus Skizze: Die Linien schließen nicht aneinander an – Enden verbinden.
+Profil ze skici: nakreslete jen otevřenou čáru od spodku k vršku (úsečky, oblouky, křivku) – uzavřený tvar nejde stočit kolem osy.	Profil aus Skizze: Nur eine offene Linie von unten nach oben zeichnen (Strecken, Bögen, Kurve) – eine geschlossene Form lässt sich nicht um die Achse rollen.
+Profil ze skici: skica je prázdná – nakreslete čáru od spodku k vršku, svislá osa skici je osa tvaru.	Profil aus Skizze: Die Skizze ist leer – Linie von unten nach oben zeichnen, die senkrechte Skizzenachse ist die Achse der Form.
+Profil ze skici: skica není před prvkem v historii – vyberte ji znovu.	Profil aus Skizze: Die Skizze steht nicht vor dem Element im Verlauf – neu auswählen.
+Průměr dole	Durchmesser unten
+Průměr hlavní trubky	Durchmesser des Hauptrohrs
+Průměr hrdla	Durchmesser des Halses
+Průměr koule	Kugeldurchmesser
+Průměr nahoře	Durchmesser oben
+Průměr nesmí být nulový dole i nahoře.	Der Durchmesser darf nicht unten und oben null sein.
+Průměr odbočky	Durchmesser des Abzweigs
+průměr přístřihu {0} mm	Zuschnittdurchmesser {0} mm
+Průměr trubky	Rohrdurchmesser
+Průměr vstupu	Durchmesser des Eingangs
+Průměr výstupů	Durchmesser der Ausgänge
+Průměry podle výšky (odspodu)	Durchmesser nach Höhe (von unten)
+PŘEHLED – není v měřítku. Další listy jsou 1:1: tiskněte „skutečná velikost“ a přeměřte úsečku 100 mm.	ÜBERSICHT – nicht maßstäblich. Die weiteren Blätter sind 1:1: in „Originalgröße“ drucken und die 100-mm-Linie nachmessen.
+Přechod dvou tvarů	Übergang zweier Formen
+Přeplátování	Überlappung
+Při dělení na {0} kusů by se rozřízl otvor pro odbočku – zvolte méně kusů.	Beim Teilen in {0} Stücke würde die Öffnung für den Abzweig zerschnitten – weniger Stücke wählen.
+Přidat řádek pod	Zeile darunter einfügen
+přidávat další plochy (navazující se rozvinou dohromady)	weitere Flächen hinzufügen (angrenzende werden zusammen abgewickelt)
+přístřih {0} × {1} mm	Zuschnitt {0} × {1} mm
+Přístřih počítá s plným rovným dnem o průměru {0} mm; otvor se vystřihne až po vytlačení.	Der Zuschnitt rechnet mit vollem ebenem Boden, Durchmesser {0} mm; die Öffnung erst nach dem Drücken ausschneiden.
+Rovně	Gerade
+rovný	flach
+Rovný konec navíc	Zusätzliches gerades Ende
+Rozdělit po obvodu na kusů	Am Umfang teilen in Stücke
+Rozteč os výstupů	Achsabstand der Ausgänge
+Rozvíjím…	Wickle ab…
+Rozvin „{0}“ – {1}: plech {2} mm, K = {3}, rozměry {4}, šev {5}	Abwicklung „{0}“ – {1}: Blech {2} mm, K = {3}, Maße {4}, Naht {5}
+rozvin <tvar> klíč=hodnota … · rozvin stav · rozvin export dxf|svg|pdf [A3] · rozvin výkres · rozvin plocha F3 · rozvin tvary (tvary: {0})	abwickeln <Form> Schlüssel=Wert … · abwickeln status · abwickeln export dxf|svg|pdf [A3] · abwickeln zeichnung · abwickeln fläche F3 · abwickeln formen (Formen: {0})
+Rozvin 1:1 by na {0} zabral {1} listů – zvolte větší papír (A1, A0 nebo šířku role, třeba 610x5000).	Die Abwicklung 1:1 bräuchte auf {0} {1} Blätter – größeres Papier wählen (A1, A0 oder Rollenbreite, etwa 610x5000).
+rozvin export: dxf, svg nebo pdf (pdf tiskne 1:1 po listech, papír A4–A0 nebo 610x5000)	abwickeln export: dxf, svg oder pdf (pdf druckt 1:1 auf Blätter, Papier A4–A0 oder 610x5000)
+Rozvin je přesný (plocha se stočí bez natažení)	Die Abwicklung ist genau (die Fläche rollt sich ohne Dehnung)
+Rozvin je PŘIBLIŽNÝ: plech se natáhne až o {0} % a stlačí až o {1} %	Die Abwicklung ist GENÄHERT: Das Blech wird bis zu {0} % gestreckt und bis zu {1} % gestaucht
+Rozvin je přibližný: složený tvar se od zadaného liší nejvýš o {0} mm	Die Abwicklung ist genähert: Die zusammengesetzte Form weicht höchstens {0} mm von der vorgegebenen ab
+Rozvin je přibližný: velikost přístřihu podle stejné plochy	Die Abwicklung ist genähert: Zuschnittgröße aus gleicher Fläche
+Rozvin plechu	Blechabwicklung
+rozvin plocha: chybí číslo plochy – rozvin plocha F3 [F5 …] (čísla ukáže „stav“ nebo popisky výběru)	abwickeln fläche: Flächennummer fehlt – abwickeln fläche F3 [F5 …] (Nummern zeigt „status“ oder die Beschriftung der Auswahl)
+rozvin plocha: K faktor musí být 0 až 1	abwickeln fläche: K-Faktor muss 0 bis 1 sein
+rozvin plocha: tloušťka musí být 0 až 50 mm	abwickeln fläche: Dicke muss 0 bis 50 mm sein
+Rozvin plochy	Fläche abwickeln
+Rozvin plochy {0}	Abwicklung der Fläche {0}
+rozvin plochy hotového modelu (i načteného STEP) včetně otvorů: rovina, válec a kužel přesně, ostatní plochy přibližně s vypsaným natažením a stlačením v %; t a k posunou rozvin z plochy na neutrální osu plechu	Abwicklung einer Fläche des fertigen Modells (auch geladenes STEP) samt Öffnungen: Ebene, Zylinder und Kegel genau, andere Flächen genähert mit Streckung und Stauchung in %; t und k verschieben die Abwicklung auf die neutrale Achse des Blechs
+Rozvin plochy:	Fläche abwickeln:
+Rozvin plochy: model nemá žádné těleso.	Fläche abwickeln: Das Modell hat keinen Körper.
+Rozvin plochy: plech {0} mm je na válec o poloměru {1} mm moc tlustý.	Fläche abwickeln: Das Blech {0} mm ist für einen Zylinder mit Radius {1} mm zu dick.
+Rozvin plochy: plocha F{0} v modelu není (ploch je {1})	Fläche abwickeln: Fläche F{0} ist nicht im Modell (Flächen: {1})
+Rozvin plochy: vybraná plocha je úplně uzavřená a do roviny rozložit nejde – vyberte jen její část, nebo použijte tvar Koule či Váza (dílky).	Fläche abwickeln: Die gewählte Fläche ist ganz geschlossen und lässt sich nicht flach legen – nur einen Teil wählen oder die Form Kugel oder Vase (Segmente) verwenden.
+Rozvin plochy: vybrané plochy dohromady tvoří tvar s uchem (jako prstenec) – vyberte je po částech.	Fläche abwickeln: Die gewählten Flächen bilden eine Form mit Henkel (wie ein Ring) – in Teilen auswählen.
+Rozvin plochy: vybrané plochy na sebe navazují s opačnou orientací nebo se jich na jedné hraně stýká víc – vyberte je po částech.	Fläche abwickeln: Die gewählten Flächen treffen mit entgegengesetzter Orientierung aufeinander oder mehr als zwei an einer Kante – in Teilen auswählen.
+rozvin přímo plochy modelu (bez posunu na neutrální osu)	Abwicklung direkt der Modellfläche (ohne Verschiebung auf die neutrale Achse)
+Rozvin se nepovedl. Zkuste vybrat méně ploch.	Abwickeln fehlgeschlagen. Weniger Flächen auswählen.
+rozvin stáčeného tvaru: rozměry přístřihů, délky čar stáčení a ohybů, poloměry zakružení, největší odchylka od tvaru (dev v mm) a zda se vejde na tabuli; DXF s vrstvami OBRYS, STACENI, OHYBY, SEV, TEXT, KOTY, PDF 1:1 po listech se značkami na slepení, výkres = nová záložka 2D výkresu s kótami	Abwicklung einer gerollten Form: Zuschnittmaße, Längen der Roll- und Biegelinien, Rollradien, größte Abweichung von der Form (dev in mm) und ob sie auf die Tafel passt; DXF mit Layern OBRYS, STACENI, OHYBY, SEV, TEXT, KOTY, PDF 1:1 auf Blättern mit Klebemarken, zeichnung = neuer 2D-Zeichnungs-Tab mit Maßen
+Rozvin tohoto tvaru se nepodařilo spočítat – zkontrolujte rozměry.	Die Abwicklung dieser Form konnte nicht berechnet werden – Maße prüfen.
+Rozvin ve velkém	Abwicklung groß
+Rozvin ve velkém a výstupy	Abwicklung groß und Ausgaben
+rozvin: „{0}“ patří jen k váze	abwickeln: „{0}“ gehört nur zur Vase
+Rozvin: {0}	Abwicklung: {0}
+rozvin: mode = new, add, cut nebo intersect	abwickeln: mode = new, add, cut oder intersect
+rozvin: nerozumím „{0}“ – {1}	abwickeln: „{0}“ nicht verstanden – {1}
+rozvin: otevřený dokument není díl – otevřete díl se stáčeným tvarem nebo plochou	abwickeln: Das offene Dokument ist kein Teil – ein Teil mit gerollter Form oder Fläche öffnen
+rozvin: tabule se zadává jako 2000x1000	abwickeln: Tafel als 2000x1000 eingeben
+rozvin: tvar „{0}“ v dílu není – jsou tu: {1}	abwickeln: Form „{0}“ ist nicht im Teil – vorhanden: {1}
+rozvin: tvar {0} nemá rozměr „{1}“ – {2}	abwickeln: Form {0} hat kein Maß „{1}“ – {2}
+rozvin: v dílu není žádný stáčený tvar – vytvořte ho třeba příkazem rozvin kužel d1=400 d2=200 h=300 t=1, nebo rozviňte plochu: rozvin plocha F3	abwickeln: Im Teil ist keine gerollte Form – eine erzeugen, etwa abwickeln kegel d1=400 d2=200 h=300 t=1, oder eine Fläche abwickeln: abwickeln fläche F3
+řádky „výška průměr“ oddělené středníkem: 0 120; 80 200; 180 140	Zeilen „Höhe Durchmesser“ mit Semikolon getrennt: 0 120; 80 200; 180 140
+Segment {0}	Segment {0}
+Sklon vršku	Neigung oben
+Smazat řádek	Zeile löschen
+Stáčené tvary (rozvin <tvar> klíč=hodnota …; společné: t, k, ref, seam, seamW, parts, lines, sheetW, sheetH):	Gerollte Formen (abwickeln <Form> Schlüssel=Wert …; gemeinsam: t, k, ref, seam, seamW, parts, lines, sheetW, sheetH):
+Stáčený tvar	Gerollte Form
+stáčený tvar z plechu: skutečné těleso s tloušťkou i rozvin z týchž rozměrů. rozvin kužel d1=400 d2=200 h=300 t=1 ref=outer|mid|inner seam=butt|lap|lock seamW=10; koule a váza method=gore|band|spin n=8 (0 = navrhnout podle tol=1); váza points="0 120; 80 200; 180 140" nebo skica="Profil"; klíče a výchozí hodnoty vypíše rozvin tvary kužel; úprava: upravit "Kužel 1" d1=450	gerollte Blechform: echter Körper mit Dicke und Abwicklung aus denselben Maßen. abwickeln kegel d1=400 d2=200 h=300 t=1 ref=outer|mid|inner seam=butt|lap|lock seamW=10; Kugel und Vase method=gore|band|spin n=8 (0 = nach tol=1 vorschlagen); Vase points="0 120; 80 200; 180 140" oder skizze="Profil"; Schlüssel und Vorgaben zeigt abwickeln formen kegel; ändern: ändern "Kegel 1" d1=450
+stlačit −{0} %	stauchen −{0} %
+Stočit	Rollen
+Stočit / rozvinout plech	Blech rollen / abwickeln
+Stočitelná plocha: rozvin vyšel prakticky bez natažení (nejvýš {0} %)	Abwickelbare Fläche: praktisch ohne Dehnung (höchstens {0} %)
+Strana k vám je vnější strana tvaru – stáčí se a ohýbá směrem od vás.	Die Ihnen zugewandte Seite ist die Außenseite der Form – sie wird von Ihnen weg gerollt und gebogen.
+SVG	SVG
+Svislé dílky	Senkrechte Segmente
+Svislý dílek	Senkrechtes Segment
+Svislých dílků musí být aspoň 3.	Mindestens 3 senkrechte Segmente sind nötig.
+Šev	Naht
+Šev a čáry stáčení	Naht und Rolllinien
+Šikmé řezy se protnou – na nejkratší straně by nezbyl žádný plech. Zvětšete výšku nebo zmenšete úhel.	Die schrägen Schnitte kreuzen sich – auf der kürzesten Seite bliebe kein Blech. Höhe vergrößern oder Winkel verkleinern.
+Šikmý řez dole	Schräger Schnitt unten
+Šikmý řez nahoře	Schräger Schnitt oben
+Šikmý vršek zasahuje pod spodek – zvětšete výšku nebo zmenšete sklon.	Die schräge Oberkante reicht unter die Unterkante – Höhe vergrößern oder Neigung verkleinern.
+šířka dílku {0} mm, délka {1} mm	Segmentbreite {0} mm, Länge {1} mm
+Šířka dole	Breite unten
+Šířka nahoře	Breite oben
+Šířka přídavku na šev	Breite der Nahtzugabe
+Tabule – délka	Tafel – Länge
+Tabule – šířka	Tafel – Breite
+Tabule plechu	Blechtafel
+Tabulka průměrů potřebuje aspoň dva řádky (výška a průměr).	Die Durchmessertabelle braucht mindestens zwei Zeilen (Höhe und Durchmesser).
+Tabulka průměrů: nulový průměr smí být jen úplně dole nebo úplně nahoře (řádek {0}).	Durchmessertabelle: Durchmesser null nur ganz unten oder ganz oben (Zeile {0}).
+Tabulka průměrů: průměr v řádku {0} je záporný.	Durchmessertabelle: Der Durchmesser in Zeile {0} ist negativ.
+Tabulka průměrů: řádek „{0}“ nerozumím – pište výšku a průměr, řádky oddělte středníkem (0 120; 80 200)	Durchmessertabelle: Zeile „{0}“ nicht verstanden – Höhe und Durchmesser schreiben, Zeilen mit Semikolon trennen (0 120; 80 200)
+Tabulka průměrů: řádek {0} není číslo.	Durchmessertabelle: Zeile {0} ist keine Zahl.
+Tabulka průměrů: výšky musí odshora dolů v tabulce růst (řádek {0}: {1} po {2}).	Durchmessertabelle: Die Höhen müssen in der Tabelle nach unten zunehmen (Zeile {0}: {1} nach {2}).
+Tabulka výška a průměr	Tabelle Höhe und Durchmesser
+Těleso tohoto tvaru se nepodařilo vytvořit – zkontrolujte rozměry.	Der Körper dieser Form konnte nicht erzeugt werden – Maße prüfen.
+Trychtýř	Trichter
+Tvar dole	Form unten
+Tvar nahoře	Form oben
+Údaje pro dílnu	Angaben für die Werkstatt
+Úhel kolena	Bogenwinkel
+Úhel odbočky	Winkel des Abzweigs
+Uzavřený tvar se dělá ze dvou polovin spojených na největším průměru.	Eine geschlossene Form entsteht aus zwei Hälften, verbunden am größten Durchmesser.
+Válec (i šikmo seříznutý)	Zylinder (auch schräg geschnitten)
+válec, kužel, trychtýř, přechod, koleno, koule, váza… → těleso i rozvin plechu	Zylinder, Kegel, Trichter, Übergang, Bogen, Kugel, Vase… → Körper und Blechabwicklung
+Váza podle průměrů	Vase nach Durchmessern
+včetně obou krajních – ty jsou poloviční	einschließlich der beiden äußeren – diese sind halb
+Velký průměr	Großer Durchmesser
+Vnější	Außen
+Vnitřní	Innen
+Vodorovné pásy	Waagerechte Ringe
+vrstvy OBRYS (stříhat), STACENI, OHYBY, SEV, TEXT, KOTY	Layer OBRYS (schneiden), STACENI, OHYBY, SEV, TEXT, KOTY
+Všechny díly	Alle Teile
+Vybrané plochy: {0}	Gewählte Flächen: {0}
+Výkres s kótami	Zeichnung mit Maßen
+výseč: velký poloměr {0} mm, malý poloměr {1} mm, úhel {2}°	Sektor: großer Radius {0} mm, kleiner Radius {1} mm, Winkel {2}°
+Výstředný kužel	Exzentrischer Kegel
+Výstupy kalhotového kusu se překrývají – rozteč os musí být větší než jejich průměr ({0} mm).	Die Ausgänge überlappen – der Achsabstand muss größer als ihr Durchmesser ({0} mm) sein.
+Výška kužele	Kegelhöhe
+Výška v ose	Höhe in der Achse
+vytažená plocha	extrudierte Fläche
+Z čeho tvar složit	Woraus zusammensetzen
+Zadané rozměry jsou	Eingegebene Maße sind
+Zadejte {0} až {1}	{0} bis {1} eingeben
+Zadejte celé číslo	Ganze Zahl eingeben
+zakružit kuželově, vrcholový úhel {0}°	kegelig rollen, Spitzenwinkel {0}°
+zakružit kuželově: vnitřní poloměr dole {0} mm, nahoře {1} mm	kegelig rollen: Innenradius unten {0} mm, oben {1} mm
+zakružit na vnitřní poloměr {0} mm	auf Innenradius {0} mm rollen
+Zaoblení rohů {0} mm je větší než polovina kratší strany.	Eckenrundung {0} mm ist größer als die halbe kürzere Seite.
+Zaoblení rohů dole	Eckenrundung unten
+Zaoblení rohů nahoře	Eckenrundung oben
+Zastavit	Anhalten
+Zmenšit	Verkleinern
+Zvětšit	Vergrößern
+Zvolte větší tabuli nebo plochu rozdělte.	Größere Tafel wählen oder die Fläche teilen.
+Zvolte větší tabuli nebo svislé dílky.	Größere Tafel oder senkrechte Segmente wählen.
+Zvolte víc pásů nebo větší tabuli.	Mehr Ringe oder eine größere Tafel wählen.

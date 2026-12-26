@@ -26,6 +26,9 @@ function params(): ExtParam[] {
   ];
 }
 
+/** panel v aplikaci (components/cad/w27rozvin/face-panel.tsx), otevírá cad-app; bez aplikace příkaz `rozvin plocha F3` */
+export const UNROLL_EXT = "sheet.unrollFace";
+registerExt({ ext: UNROLL_EXT, label: tr("Rozvin plochy"), icon: "sheet-face", tone: "tool", tab: "sheet", group: "Tvary a rozviny", big: true, order: 1, action: true, make: () => ({}), hint: tr("klikněte na plochu modelu a dostanete její rozvin, i ze souboru STEP") });
 registerExt({
   ext: SHAPE_EXT,
   label: tr("Stáčený tvar"),
