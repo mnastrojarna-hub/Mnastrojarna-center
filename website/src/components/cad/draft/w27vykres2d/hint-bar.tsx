@@ -12,12 +12,12 @@ export function HintBar({ prompt, title, nav, onKeyword, onEnter, onCancel, win 
   const enter = !nav && !!prompt && (prompt.k === "select" || ("none" in prompt && !!prompt.none));
   return (
     <div className={cn("pointer-events-none absolute inset-x-0 top-2 z-[14] flex justify-center px-2", win && "sm:pl-[372px]")}>
-      <div data-draft-hint className="pointer-events-auto flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-[#272425] px-3 py-1.5 text-white shadow-lg max-sm:gap-y-0 max-sm:px-2.5 max-sm:py-1">
+      <div data-draft-hint className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-[#272425] px-3 py-1.5 text-white shadow-lg max-sm:gap-y-0 max-sm:px-2.5 max-sm:py-1">
         <span className="min-w-0 text-[14px] font-medium leading-snug max-sm:text-[13px]">
           {title && !nav && <span className="mr-1.5 text-[#ff9d97] max-sm:hidden">{title}</span>}
           {msg}
         </span>
-        <span className="flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+        <span className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none]">
           {kws.slice(0, 12).map((k) => (
             <button key={k.id} type="button" data-hint-kw={k.id} onClick={() => onKeyword(k.id)} className="min-h-[32px] shrink-0 rounded-lg bg-white/15 px-2.5 text-[13px] hover:bg-white/25 max-sm:min-h-[44px]">
               {kwLabel(k).replace(/-/g, " ")}

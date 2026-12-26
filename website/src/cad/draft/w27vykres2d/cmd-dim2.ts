@@ -3,7 +3,7 @@ import { tr } from "../../i18n";
 import { fmtDimTol, parseDimTol, type DimTol } from "../../dim-tol";
 import { fitDeviations } from "../../drawing-fits";
 import { addDim, newDim } from "../annot/cmd-dim";
-import { dimSizes, noteSizes } from "../annot/dimgeom";
+import { dimSizes, dimTextAt, noteSizes } from "../annot/dimgeom";
 import { dimGeom } from "../annot/kinds-annot";
 import type { DDimension } from "../annot/types";
 import { registerCommand, type Choice, type CmdGen } from "../commands";
@@ -167,9 +167,10 @@ registerCommand({
       const th = [...c.tx.entities].find((e) => e.type === "arc" && dist(e.c, h.c) < 1e-3 * h.r && e.r > 1.02 * h.r && e.r < 1.4 * h.r && Math.abs(((((e.a1 - e.a0) % 360) + 360) % 360) - 270) < 20);
       const what = th?.type === "arc" ? `M${+(2 * th.r).toFixed(2)}` : "<>";
       const text = list.length > 1 ? `${list.length}× ${what}` : what;
-      const chars = text.replace("<>", `Ø${+(2 * h.r).toFixed(2)}`).length;
-      const small = h.r < step;
-      addDim(c, newDim(c, { kind: "diameter", chord: add(h.c, mul(u, h.r)), far: sub(h.c, mul(u, h.r)), ...(small ? { textPos: add(h.c, mul(u, h.r + step * (0.29 * chars + 0.46))) } : {}), ...(text !== "<>" ? { text } : {}) } as Parameters<typeof newDim>[1]));
+      const d = newDim(c, { kind: "diameter", chord: add(h.c, mul(u, h.r)), far: sub(h.c, mul(u, h.r)), ...(text !== "<>" ? { text } : {}) } as Parameters<typeof newDim>[1]);
+      // popisek malé díry stojí venku nad odkazovou čárou, velké uvnitř
+      const at = add(h.c, mul(u, h.r + step * 0.5));
+      addDim(c, h.r < step ? { ...d, textPos: dimTextAt({ ...d, id: "~", layer: "0" } as DDimension, 2 * h.r, at, Math.PI / 4, c.kctx(), 1) } : d);
       q++;
     }
     // kóty leží vně dílu: celý výkres i s nimi zůstane vidět

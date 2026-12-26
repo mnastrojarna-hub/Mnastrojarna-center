@@ -49,7 +49,11 @@ Plátno má přesně tolik bodů jako displej (zkoušeno 2880 bodů na 1440 šir
 pohledu, velikosti i hustoty displeje. Nic se nezvětšuje jako obrázek, ani při pohybu. Měření na 60 500 prvcích, všechny najednou vidět,
 na vytíženém počítači bez grafické karty:
 
-@PERF
+| Posun (zvětšeno proti celému výkresu) | Před | Po |
+|---|---|---|
+| celý výkres, vidět 60 500 prvků | 383 ms na snímek | 33 ms |
+| 3× | 333 ms | 67 ms |
+| 18× | 67 ms | 67 ms |
 
 Při posunu se hotové body přesunou o celé body displeje a dokreslí se jen odkrytý pruh. Změna přiblížení kreslí vše znovu.
 

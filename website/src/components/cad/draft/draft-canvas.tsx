@@ -177,7 +177,11 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       const p = pr.current;
       if (!v) return [];
       const crossing = w.force ? w.force === "crossing" : isCrossing(w.a, w.b);
-      const r = rectFrom(toWorld(v, w.a), toWorld(v, w.b));
+      // křížení bere i čáru přesně pod hranou okna (jinak by rozhodlo zaokrouhlení na pixel)
+      const px = crossing ? 1 : 0;
+      const [x0, x1] = w.a[0] < w.b[0] ? [w.a[0] - px, w.b[0] + px] : [w.a[0] + px, w.b[0] - px];
+      const [y0, y1] = w.a[1] < w.b[1] ? [w.a[1] - px, w.b[1] + px] : [w.a[1] + px, w.b[1] - px];
+      const r = rectFrom(toWorld(v, [x0, y0]), toWorld(v, [x1, y1]));
       const ids = windowSelect(p.model, idx(), r, crossing);
       const filt = p.prompt?.k === "select" ? p.prompt.filter : undefined;
       if (!filt) return ids;
