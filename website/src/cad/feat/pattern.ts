@@ -8,6 +8,7 @@
  * Zdrojem je nástrojové těleso dřívějšího prvku (`ctx.tools`), lze jich opakovat více naráz (`featureIds`).
  * Referenční bod zdroje (po křivce / podle skici / výplň) = střed obalového kvádru nástroje.
  */
+import { overlapShare, patternOverlapNote } from "../w26m1/pole-prekryv";
 import { cutAll, fuseAll } from "../fastbool";
 import { tr } from "../i18n";
 import * as r from "replicad";
@@ -20,6 +21,7 @@ import type { BoolMode, Feature, SketchPlane, Vec2, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
 import { joinCopies, JOIN_VERIFY_FACES } from "./loft-join";
 import { countSub } from "../check";
+import { noteFeatureWarning } from "../feature-notes";
 import { registerPatternTool } from "./pattern-tool";
 
 type Shape = r.Shape3D;
@@ -399,6 +401,11 @@ registerFeatureBuilder("pattern", (f, ctx) => {
   const inst = patternInstances(f, ctx, tools);
   if (!inst.length) return null;
   const out = applyInstances(ctx.body, tools, inst, !!f.geometryOnly);
+  if (f.kind === "circular" && !f.geometryOnly && tools.length) {
+    // vlna 26 (A15): 16 děr Ø10 na Ø30 se překrývá – dřív ✓ bez slova (w26m1/pole-prekryv.ts)
+    const note = patternOverlapNote(overlapShare(tools[0].tool, inst[0].xf), inst.length + 1, tools[0].mode === "cut" ? countSub(out, "SOLID") - countSub(ctx.body, "SOLID") : 0, countSub(out, "SOLID"));
+    if (note) noteFeatureWarning(note);
+  }
   registerPatternTool(f.id, ctx, tools, inst.map((x) => x.xf)); // MAT-O1: pole z pole (feat/pattern-tool.ts)
   return out;
 });

@@ -157,9 +157,10 @@ export function MotionPlayer({
         data-motion-compact={compact ? "1" : "0"}
         data-player-state={state}
         data-player-view={act?.id ?? ""}
-        className="absolute bottom-3 left-1/2 z-30 w-[min(860px,calc(100%-24px))] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white/95 px-2 py-1.5 text-[12px] shadow-xl backdrop-blur"
+        className={cn("absolute bottom-3 left-1/2 z-30 w-[min(860px,calc(100%-24px))] -translate-x-1/2 rounded-md border border-[#cfd6de] bg-white/95 px-2 py-1.5 text-[12px] shadow-xl backdrop-blur", !compact && "max-sm:w-fit")}
       >
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* vlna 26 (M1): na telefonu lišta zakrývala otevřený panel studie (tlačítko Přidat operaci) – vedle panelu, který má totéž, zůstane jen přehrát / Lišta / zavřít */}
+        <div className={cn("flex flex-wrap items-center gap-1.5", !compact && "max-sm:[&>*]:hidden max-sm:[&>[data-player-close]]:block max-sm:[&>[data-player-compact]]:block max-sm:[&>[data-player-play]]:block")}>
           <CadIcon name="transform" tone="pattern" className="h-4 w-4 shrink-0" />
           {res && cur ? (
             <>

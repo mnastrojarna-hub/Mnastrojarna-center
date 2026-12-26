@@ -17,6 +17,7 @@ import { materialFamily } from "../material-designation";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import type { GeomFinding } from "../w25a21/brief-geom";
 import { currentMaterials } from "../w25a21i/brief-material-change";
+import { changedKind } from "../w26m1/zmena-druhu"; // vlna 26 (M1): „Materiál nově hliník“
 import { materialIsChange } from "../w25a21j/material-change";
 
 /** označení materiálu v textu – čísla uvnitř nejsou rozměry */
@@ -83,9 +84,14 @@ export function briefMaterialKind(texts: readonly string[]): string | null {
   return hits.length === 1 ? hits[0] : null;
 }
 
+/** „Místo S235 použít hliník“ – označení za „místo / instead of / statt“ je starý materiál, nový je druh */
+const withoutOld = (s: string): string =>
+  MATERIAL_RES.reduce((t, re) => t.replace(new RegExp(`(?<![\\p{L}])(?:místo|namísto|misto|instead\\s+of|rather\\s+than|statt|anstatt|from|von)\\s+(?:materiálu\\s+|oceli\\s+|steel\\s+|stahl\\s+)?(?:${re.source})`, "giu"), " "), s);
+
 /** nálezy materiálu: model `material` (třída) + `materialName` (označení) proti zadání */
 export function materialFindings(texts: readonly string[], doc: { material?: string; materialName?: string }): GeomFinding[] {
-  const want = currentMaterials(texts) ?? briefMaterials(texts); // kolo 12 (a21i): „Materiál nově AlMg3“ – platí nový materiál
+  const newKind = changedKind(texts.flatMap((t) => t.split(/(?<=[.!?;])\s+|\n+/u)), KIND, fold, (s) => briefMaterials([withoutOld(s)]).length > 0);
+  const want = newKind ? [] : (currentMaterials(texts) ?? briefMaterials(texts)); // kolo 12 (a21i): „Materiál nově AlMg3“ – platí nový materiál
   // třída hustoty nesoucí rovnou označení („1.2311“ z `materiál 1.2311`) je označení materiálu i bez `materialName`
   const name = doc.materialName?.trim() || (doc.material && briefMaterials([doc.material]).length ? doc.material : undefined);
   const fam = materialFamily(doc.material ?? "ocel");
@@ -95,7 +101,7 @@ export function materialFindings(texts: readonly string[], doc: { material?: str
     if (want.some((w) => sameMaterial(w, name))) return [];
     return [{ kind: "mismatch", text: tr("materiál: zadání {0}, model {1}", want.join(" / "), name) }];
   }
-  const kind = briefMaterialKind(texts);
+  const kind = newKind ?? briefMaterialKind(texts);
   if (!kind) return [];
   const got = name ? (materialClass(name) ?? null) : fam;
   const label = (id: string) => MATERIALS.find((m) => m.id === id)?.label ?? id;

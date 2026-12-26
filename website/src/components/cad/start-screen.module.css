@@ -1,11 +1,11 @@
 /* Úvodní obrazovka CADu (UI26-09). Nosný prvek jsou ilustrace; karty jsou klidné plochy bez stínů a přechodů. */
 .root {
-  --bg: #e6eaee;
+  --bg: #ebe9e9;
   --card: #ffffff;
-  --well: #f3f6f9;
-  --line: #c3cbd4;
+  --well: #f6f5f5;
+  --line: #cac6c7;
   --ink: #272425;
-  --muted: #50565d;
+  --muted: #565354;
   --brand: #b8251e;
   --hero: #272425;
   --hero-line: #272425;
@@ -89,7 +89,7 @@
   white-space: nowrap;
 }
 .cont:hover {
-  background: #dfe4ea;
+  background: #e4e1e2;
 }
 
 .scroll {
@@ -194,7 +194,7 @@
 /* další akce: jedna lišta, ne další karty */
 .tools {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(9, 1fr);
   padding: 6px;
   border-radius: 10px;
   background: var(--card);
@@ -459,7 +459,7 @@
     margin: 0;
   }
   .tools {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
   .lower {
     grid-template-columns: minmax(0, 1fr);

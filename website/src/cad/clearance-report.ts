@@ -7,11 +7,13 @@
  * pohybu říká, JAK se kontrolovalo (diskrétně v polohách s největším posunem mezi nimi / spojitě i mezi polohami / částečně –
  * kde ne a proč); vůle s limitem se za splněnou vydává jen tehdy, když ji zjemnění potvrdilo i mezi polohami.
  */
+import { oneStep } from "./w26m1/krok"; // jeden krok v jednotném čísle
 import { fmtNum } from "./engine/protocol";
 import { betweenSteps, fmtPt, leafLabel, nf, stepHasFault } from "./clash-report";
 import { tr } from "./i18n";
 import { clearanceOf, stepTravel, type ClearancePair, type SweepInfo } from "./motion-clearance";
-import type { CadDoc, Placement, Vec3 } from "./types";
+import { MATE_LABEL } from "./mates";
+import type { CadDoc, Mate, Placement, Vec3 } from "./types";
 import { sweepCoverage } from "./w26pohyb/motion-open";
 
 /** podíl v % – 100 jen při úplném pokrytí */
@@ -131,6 +133,17 @@ export function sweepKv(res: Res): string[] {
 
 /** dvojice pod limitem (nejmenší první) */
 const belowPairs = (pairs: readonly ClearancePair[], limit: number | null) => (limit === null ? [] : pairs.filter((p) => p.min && p.min.d < limit));
+/**
+ * Klouzavý dotyk vedení (vlna 26, M26-06 bod 6): v režimu „pohyblivé“ je nulová vůle dvojice, kterou k sobě přímo drží vazba (čep
+ * v díře na Souosost, deska na desce kontaktem), zadaná vazbou – není to nález o limitu, ale údaj o uložení. Vrací vazbu, jinak null.
+ * Výslovně zadaná dvojice (`pohyb vůle "A" "B"`) se posuzuje vždy podle limitu.
+ */
+const GUIDE_TYPES = new Set(["mate", "concentric", "hinge", "slot", "width", "tangent", "cam", "coincident", "screw", "path"]);
+export function guideMate(doc: Pick<CadDoc, "mates">, c: { moving: boolean }, p: ClearancePair): Mate | null {
+  if (!c.moving || !p.min?.exact || p.min.d > 1e-4) return null;
+  return (doc.mates ?? []).find((m) => !m.suppressed && (GUIDE_TYPES.has(m.type) || (m.type === "distance" && !m.value)) && ((m.a.compId === p.a && m.b.compId === p.b) || (m.a.compId === p.b && m.b.compId === p.a))) ?? null;
+}
+const mateName = (m: Mate) => m.name ?? tr(MATE_LABEL[m.type]);
 /** úseky mezi kroky pod limitem: „17 a 18“, „17 a 18, 40 a 41“ */
 const segText = (segs: readonly [number, number][]) => segs.map(([a, b]) => tr("{0} a {1}", a, b)).join(", ");
 
@@ -159,9 +172,11 @@ export function clearanceSummaryLines(res: Res, doc: CadDoc): string[] {
     if (L !== null) {
       // polohy kroků pod limitem a úseky MEZI kroky zvlášť (kolo 6: minimum mezi kroky 17 a 18 se nepočítá jako „krok 18“)
       const bb = p.belowBetween ?? [];
-      if (m.d < L && p.below.length) lim = tr(" · ⚠ pod limitem {0} mm v {1} z {2} poloh (kroky {3})", mm(L), p.below.length, of, stepRanges(p.below)) + (bb.length ? tr("; mezi kroky {0}", segText(bb)) : "");
+      const g = guideMate(doc, c, p);
+      if (g) lim = tr(" · dotyk podle vazby „{0}“ (vedení, limit se nepoužije)", mateName(g));
+      else if (m.d < L && p.below.length) lim = oneStep(tr(" · ⚠ pod limitem {0} mm v {1} z {2} poloh (kroky {3})", mm(L), p.below.length, of, stepRanges(p.below))) + (bb.length ? tr("; mezi kroky {0}", segText(bb)) : "");
       else if (m.d < L && bb.length) lim = tr(" · ⚠ pod limitem {0} mm mezi kroky {1} (v polohách kroků nad limitem)", mm(L), segText(bb));
-      else if (m.d < L) lim = tr(" · ⚠ pod limitem {0} mm v {1} z {2} poloh (kroky {3})", mm(L), p.below.length, of, stepRanges(p.below)) + (m.between ? tr(" · mezi polohami") : "");
+      else if (m.d < L) lim = oneStep(tr(" · ⚠ pod limitem {0} mm v {1} z {2} poloh (kroky {3})", mm(L), p.below.length, of, stepRanges(p.below))) + (m.between ? tr(" · mezi polohami") : "");
       else if (refine && !p.unproven && !invalid.length) lim = tr(" · limit {0} mm dodržen v celém pohybu (spojitě i mezi polohami)", mm(L));
       else lim = tr(" · limit {0} mm dodržen v {1} polohách (mezi polohami nepotvrzeno)", mm(L), of);
     }
@@ -183,7 +198,12 @@ export function clearanceCodes(res: Res, doc: CadDoc): ClrCode[] {
   const ext = clearanceOf(res as never);
   const c = ext.clearance;
   if (c && c.limit !== null) {
-    for (const p of belowPairs(c.pairs, c.limit).slice(0, 8)) {
+    const under = belowPairs(c.pairs, c.limit);
+    for (const p of under) {
+      const g = guideMate(doc, c, p);
+      if (g) out.push({ code: "clash.guide", args: [compName(doc, p.a), compName(doc, p.b), mateName(g)], text: tr("„{0}“ × „{1}“ po sobě kloužou podle vazby „{2}“ – vůle 0 je zadaná vazbou, limit se na ni nepoužije", compName(doc, p.a), compName(doc, p.b), mateName(g)) + (res.collisionsChecked ? "" : tr("; zda se díly neprostupují, ukáže pohyb kolize")) });
+    }
+    for (const p of under.filter((x) => !guideMate(doc, c, x)).slice(0, 8)) {
       const m = p.min!;
       const a = compName(doc, p.a);
       const b = compName(doc, p.b);
@@ -191,7 +211,7 @@ export function clearanceCodes(res: Res, doc: CadDoc): ClrCode[] {
       const bb = p.belowBetween ?? [];
       const head = !p.below.length && bb.length
         ? tr("vůle „{0}“ × „{1}“ {2} mm < {3} mm mezi kroky {4} (nejmenší {5})", a, b, mm(m.d), mm(c.limit), segText(bb), whereText(m))
-        : tr("vůle „{0}“ × „{1}“ {2} mm < {3} mm v krocích {4} (nejmenší {5})", a, b, mm(m.d), mm(c.limit), stepRanges(p.below) || "–", whereText(m)) + (bb.length ? tr("; mezi kroky {0}", segText(bb)) : "");
+        : oneStep(tr("vůle „{0}“ × „{1}“ {2} mm < {3} mm v krocích {4} (nejmenší {5})", a, b, mm(m.d), mm(c.limit), stepRanges(p.below) || "–", whereText(m))) + (bb.length ? tr("; mezi kroky {0}", segText(bb)) : "");
       out.push({ code: "clash.clearance", args: [a, b, mm(m.d), mm(c.limit)], text: `${head}${place}` });
     }
   }
@@ -298,9 +318,9 @@ export function clearanceApi(res: Res, doc: CadDoc) {
 }
 
 /** počet sledovaných dvojic s vůlí pod limitem (verdikt `stav` motion=warn – motion-cache.ts `motionVerdict`) */
-export function clearanceBelowCount(res: Res): number {
+export function clearanceBelowCount(res: Res, doc?: Pick<CadDoc, "mates">): number {
   const c = clearanceOf(res as never).clearance;
-  return c ? belowPairs(c.pairs, c.limit).length : 0;
+  return c ? belowPairs(c.pairs, c.limit).filter((p) => !doc || !guideMate(doc, c, p)).length : 0;
 }
 
 /** věta do řádku „Pohyb:“ ve `stav` (prázdné bez sledované vůle) */

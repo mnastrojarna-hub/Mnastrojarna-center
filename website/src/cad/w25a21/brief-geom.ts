@@ -13,6 +13,7 @@
  *     mimo zadání, kapsa / drážka / výřez, zaoblení, sražení, skořepina, závit, o kterých zadání mlčí.
  * S předlohou (soupis kót) díry a prvky kontroluje protokol předlohy (R12) – zde jen díry, jejichž průměr předloha nemá.
  */
+import { turnDirection } from "../w26m1/smer-natoceni";
 import { pocketDepthFindings } from "../w25a21m/pocket-depth";
 import { threadByName } from "../defaults";
 import { tr } from "../i18n";
@@ -221,7 +222,13 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
       const md = (a: number, s: number) => ((a % s) + s) % s;
       const at = (a: number, want: number) => [want, -want].some((w) => { const d = md(a - w, step); return Math.min(d, step - d) < 0.05; });
       if (bh.ang !== undefined) {
-        if (!rs.some((x) => at(x.a, bh.ang!))) mis(tr("úhel díry {0}: model {1}°, zadání {2}°", name, fmt(md(rs[0].a, step)), fmt(bh.ang)));
+        // vlna 26 (M1, A21): +15° a −15° jsou zrcadlová pole – směr hodinových ručiček ze zadání musí sedět, bez směru otázka
+        const near = (w: number) => rs.some((x) => { const d = md(x.a - w, step); return Math.min(d, step - d) < 0.05; });
+        const dir = turnDirection(bh.text);
+        const mirrored = /°/.test(bh.text) && uv(H[0]).k === 2 && Math.abs(md(2 * bh.ang, step)) > 0.1 && Math.abs(md(2 * bh.ang, step) - step) > 0.1;
+        if (mirrored && dir && at(rs[0].a, bh.ang) && !near(dir * bh.ang)) mis(tr("směr natočení děr {0}: model {1}°, zadání {2}° {3}", name, fmt(-dir * bh.ang), fmt(bh.ang), dir > 0 ? tr("proti směru hodinových ručiček") : tr("po směru hodinových ručiček")));
+        else if (mirrored && !dir && rs.some((x) => at(x.a, bh.ang!)) && !near(bh.ang)) add(tr("směr natočení děr {0}: model −{1}° (po směru hodinových ručiček) – zadání směr neuvádí", name, fmt(bh.ang)));
+        else if (!rs.some((x) => at(x.a, bh.ang!))) mis(tr("úhel díry {0}: model {1}°, zadání {2}°", name, fmt(md(rs[0].a, step)), fmt(bh.ang)));
       } else if (!rs.some((x) => md(x.a, 90) < 0.05 || md(x.a, 90) > 89.95)) {
         // kolo 6 (a21c): „rovnoměrně na roztečné kružnici“ – rozmístění souměrné k ose (aspoň jedna díra na ose X / Y) je
         // dané zadáním; natočené pole (žádná díra na ose) = úhlová poloha doplněná agentem

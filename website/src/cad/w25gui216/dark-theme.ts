@@ -149,10 +149,12 @@ export function darkenForWhite(c: RGB): RGB {
 }
 
 /** tmavá plocha za světlé pozadí `c` (odstín zachován u pastelových štítků) */
+/** modrošedá plocha rozhraní (#f3f6f9, #eef2f6, #dfe5eb …): sytost HSL má u světlých barev vysokou, ale barevný štítek to není – v tmavém motivu patří k antracitu (UI26-04) */
+const coolGrey = ([r, g, b]: RGB) => b >= g && g >= r && b - r <= 16 && !(b >= 251 && b - r >= 10);
 function darkSurface(c: RGB): RGB {
   const [h, s] = rgbHsl(c);
   const Y = luminance(c);
-  if (s > 0.25 && Y < 0.985) return hslRgb(h, Math.min(0.45, s * 0.5), 0.17);
+  if (s > 0.25 && Y < 0.985 && !coolGrey(c)) return hslRgb(h, Math.min(0.45, s * 0.5), 0.17);
   return Y >= 0.96 ? S("s1") : Y >= 0.88 ? S("s2") : Y >= 0.75 ? S("s3") : hexRgb("#3c393a")!.slice(0, 3) as RGB;
 }
 function darkBorder(c: RGB): RGB {

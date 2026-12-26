@@ -297,7 +297,7 @@ export function motionVerdict(res: MotionResult, d: CadDoc): { state: MotionVerd
   const notes = motionMotorNotes(res, d).length + processWarnCount(res, d);
   const mid = betweenFaultCount(res, d); // průnik nalezený zjemněním mezi kroky (vlna 22, bod 6) = také kolize
   // sledovaná vůle pod limitem (⚠ clash.clearance) = upozornění – dřív `motion=ok`, i když text stavu ⚠ vůle měl (vlna 22, bod 6)
-  const below = clearanceBelowCount(res);
+  const below = clearanceBelowCount(res, d);
   const state: MotionVerdict = res.conflictSteps || invalidMotionSteps(res).length ? "conflict" : hit || mid ? "clash" : notes || below ? "warn" : !res.collisionsChecked ? "mates-ok" : "ok";
   return { state, hit, notes };
 }

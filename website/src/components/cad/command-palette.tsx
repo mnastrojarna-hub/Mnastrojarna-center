@@ -69,7 +69,7 @@ export function CommandPalette({ commands, onClose, extra, initial }: { commands
 
   let lastGroup = "";
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#0b1220]/35 pt-[12vh]" onClick={onClose}>
+    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-[#1b191a]/35 pt-[12vh]" onClick={onClose}>
       <div className="w-full max-w-xl overflow-hidden rounded-lg border border-[#cfd6de] bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-[#e3e8ee] px-3">
           <CadIcon name="measure" className="h-4 w-4 text-[#8a95a3]" />

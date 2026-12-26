@@ -1463,6 +1463,11 @@
    "scenarios": [],
    "rows": 2
   },
+  "sestava volnosti": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
   "sestava rozložit": {
    "cat": "sestava",
    "scenarios": [],
@@ -1759,6 +1764,26 @@
    "rows": 1
   },
   "sdílet úložiště": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rodina": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rodina přejít": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rodina aktualizovat": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "rodina automatika": {
    "cat": "soubor",
    "scenarios": [],
    "rows": 1

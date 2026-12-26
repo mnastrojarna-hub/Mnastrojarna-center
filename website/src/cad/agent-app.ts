@@ -3,7 +3,7 @@
  *
  *   ukázka [příruba | hřídel | úhelník | madlo | čep | přechod | 1–6]   ukázkový díl jako nový dokument v nové záložce
  *                                                                        (Data › Ukázky › Ukázkové díly); bez názvu = výpis
- *   program dokumentace | příručka | paleta [hledat …] | úvodní obrazovka   Data › Program / Nápověda (bez slova = výpis)
+ *   program dokumentace | příručka | asistenti | paleta [hledat …] | úvodní obrazovka   Data › Program / Nápověda (bez slova = výpis)
  *
  * Rozbor je čistý (Node); provedení je v engine/ops/app.ts (ukázka a adresy i v CLI), okno aplikace otevře
  * agent-api-host.ts (paleta, úvodní obrazovka, nová záložka prohlížeče). Bez aplikace ℹ ui.no-view – nikdy tiché ✓.
@@ -11,7 +11,7 @@
 import { EXAMPLES } from "./defaults";
 import { getLang, tr } from "./i18n";
 
-export type AppWhat = "docs" | "manual" | "palette" | "start";
+export type AppWhat = "docs" | "manual" | "assistants" | "palette" | "start";
 export type AppCmd =
   | { kind: "example"; id: string | null }
   | { kind: "app"; what: AppWhat | null; query?: string }
@@ -35,6 +35,7 @@ const PROGRAM_HEADS = set("program", "programm", "app");
 const WHAT: [Set<string>, AppWhat][] = [
   [set("dokumentace", "dokumentaci", "návod", "docs", "documentation", "help-web", "dokumentation", "doku", "anleitung"), "docs"],
   [set("příručka", "příručku", "pdf", "manual", "handbook", "handbuch"), "manual"],
+  [set("asistenti", "asistent", "asistenty", "ai", "assistants", "assistant", "assistenten", "assistent", "ki"), "assistants"],
   [set("paleta", "paletu", "palette", "příkazy", "commands", "befehle", "befehlspalette"), "palette"],
   [set("úvodní", "úvod", "start", "home", "welcome", "startbildschirm", "startseite", "willkommen"), "start"],
 ];
@@ -64,7 +65,7 @@ export function findExample(arg: string): (typeof EXAMPLES)[number] | null {
 }
 
 export const exampleUsage = () => tr("ukázka {0} (nebo číslo 1–{1}) – bez názvu výpis ukázek", EXAMPLES.map((e) => exampleWord(e.id)).join(" | "), EXAMPLES.length);
-export const programUsage = () => tr("program dokumentace | příručka | paleta [hledat …] | úvodní obrazovka");
+export const programUsage = () => tr("program dokumentace | příručka | asistenti | paleta [hledat …] | úvodní obrazovka");
 
 /**
  * Rozbor řádku (všechna slova); null = jiný příkaz. Chybný zápis známého příkazu vyhodí chybu se zápisem (nikdy tichá oprava).

@@ -158,7 +158,7 @@ describe("rozbor: sestava … česky, anglicky, německy", () => {
   });
 
   it("chyby: srozumitelná hláška s výčtem / použitím", () => {
-    expect(err("sestava blabla")).toMatch(/neznámý podpříkaz sestavy „blabla“ – podpříkazy: plochy, vazba, vazby, komponenta/);
+    expect(err("sestava blabla")).toMatch(/neznámý podpříkaz sestavy „blabla“ – podpříkazy: plochy, vazba, vazby, volnosti, komponenta/);
     expect(err('sestava vazba kontakt "A"')).toMatch(/chybí cílová komponenta B/);
     expect(err("sestava vazba")).toMatch(/sestava vazba kontakt\|zarovnat/);
     expect(err('sestava vazba kontakt "A" F1 "B" F2 hodnota 5')).toMatch(/hodnotu má jen vazba Vzdálenost a Úhel/);

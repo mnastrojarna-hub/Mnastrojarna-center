@@ -78,7 +78,10 @@ export async function openPoints(sheets: readonly GateSheet[], extra: readonly s
     const at = multi ? `${s.name}: ` : "";
     for (const w of s.warnings ?? []) out.push(at + w);
     if (s.lost) out.push(at + tr("Kóty a poznámky bez geometrie: {0}", s.lost));
-    const ov = overlapIssueText(sheetOverlaps(s.out));
+    // vlna 26 (M1, A18): i otevřený bod jmenuje kótu id listu a1…aN („čára kóty a5“, dřív vnitřní „fzzw1nb“, které výkres upravit nezná)
+    const all = sheetOverlaps(s.out);
+    const ref = s.out.annRefs;
+    const ov = overlapIssueText(ref ? { ...all, hits: all.hits.map((h) => ({ ...h, what: h.what.replace(/\S+$/, (id) => ref[id] ?? id) })) } : all);
     if (ov) out.push(at + tr("překryvy na listu: {0}", ov));
   }
   out.push(...extra);

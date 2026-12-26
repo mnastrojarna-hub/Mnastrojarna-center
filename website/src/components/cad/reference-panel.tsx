@@ -139,7 +139,7 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
 
   return (
     <div data-ref-panel data-ref-state={state} className="fixed inset-x-2 bottom-2 top-14 z-[60] flex flex-col overflow-hidden rounded-lg border border-[#cfd6de] bg-white text-[12px] shadow-2xl sm:left-auto sm:w-[600px]">
-      <div className="flex items-center gap-2 border-b border-[#e3e8ee] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-[#e3e8ee] bg-[#f7f9fb] px-3 py-2">
         <p className="flex-1 text-[13px] font-semibold">{tr("Kontrola podle předlohy")}</p>
         <span data-ref-badge className={cn("rounded px-2 py-0.5 text-[11px] font-bold", state === "ok" ? "bg-emerald-600 text-white" : state === "work" ? "bg-brand text-white" : "bg-steel-100 text-ink-700/70")}>
           {state === "ok" ? tr("OVĚŘENO") : state === "work" ? tr("PRACOVNÍ – NEOVĚŘENO") : tr("bez předlohy")}

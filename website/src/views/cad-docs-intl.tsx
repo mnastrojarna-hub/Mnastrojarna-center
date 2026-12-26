@@ -1,3 +1,4 @@
+import { IconB } from "@/components/cad/icons-b";
 import Link from "next/link";
 import { CtaBand, PageHero, SectionHeading } from "@/components/blocks";
 import { DocsSearch, DocsSearchBar } from "@/components/docs-search";
@@ -316,7 +317,10 @@ export function CadDocsIntlView({ locale }: { locale: L }) {
         <div className="container grid max-w-5xl gap-8 md:grid-cols-3">
           {[t.lang, t.docs, t.privacy].map((b, i) => (
             <div key={b.h} id={["lang", "docs", "privacy"][i]} className="rounded-2xl border border-ink-700/10 bg-white p-6" data-doc-search>
-              <h2 className="font-display text-xl font-bold uppercase text-ink-700">{b.h}</h2>
+              <h2 className="font-display text-xl font-bold uppercase text-ink-700">
+                <IconB name={["web", "docs", "lock"][i]} className="doc-ico h-10 w-10" />
+                {b.h}
+              </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-ink-700/75">{rich(b.text)}</p>
               {"links" in b && (
                 <ul className="mt-4 space-y-2 text-[15px]">
