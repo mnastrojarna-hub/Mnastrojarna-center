@@ -15,7 +15,7 @@ import { tr } from "@/cad/i18n";
 import { cardPath, cardRoot, type Card, type Member, type MemberId, type MemberState } from "@/cad/w26rodina/family";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import { Dropdown, type RMenuEntry } from "../ribbon";
-import { ActiveTabVisible } from "../active-tab-visible";
+import { openOutputs } from "../outputs-panel";
 
 export const cardIcon = (k: Card["kind"]): CadIconName => (k === "assembly" ? "asm" : k === "draft" ? "draft2d" : "part");
 
@@ -49,44 +49,126 @@ export type CardsProps = {
   onNew: () => void;
 };
 
-export function FamilyCards(p: CardsProps) {
-  // skupiny: sestava se svými díly v jednom rámečku
-  const groups: Card[][] = [];
-  for (const c of p.cards) {
-    if (c.depth && groups.length) groups[groups.length - 1].push(c);
-    else groups.push([c]);
+/** strom všech karet (PC i telefon): sestava, pod ní podsestavy a díly; u karty počet souborů k aktualizaci */
+function cardEntries(p: CardsProps): RMenuEntry[] {
+  const out: RMenuEntry[] = [];
+  let root = "";
+  for (const x of p.cards) {
+    const r = cardRoot(p.cards, x.id);
+    const group = p.cards.some((y) => y.parentId === r);
+    if (r !== root) out.push(group ? { divider: true, label: tr("Sestava {0}", p.cards.find((y) => y.id === r)?.title ?? "") } : root && p.cards.some((y) => y.parentId === root) ? { divider: true, label: tr("Samostatně") } : { divider: true, ...(root ? {} : { label: tr("Otevřené dokumenty") }) });
+    root = r;
+    const n = p.pending(x.id);
+    out.push({ id: x.id, label: `${"\u2003\u2002".repeat(x.depth)}${x.id === p.activeId ? p.name : x.title}`, icon: cardIcon(x.kind), active: x.id === p.activeId, hint: n ? tr("Soubory k aktualizaci: {0}", n) : undefined, onClick: () => p.onActivate(x.id) });
   }
+  return out;
+}
+
+/** posuvná řada: kam se dá posunout */
+function useEdges(ref: React.RefObject<HTMLDivElement | null>, watch: string) {
+  const [edge, setEdge] = useState({ l: false, r: false });
+  useEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const look = () => {
+      const l = row.scrollLeft > 2;
+      const r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2;
+      setEdge((o) => (o.l === l && o.r === r ? o : { l, r }));
+    };
+    look();
+    row.addEventListener("scroll", look, { passive: true });
+    const ro = new ResizeObserver(look);
+    ro.observe(row);
+    for (const c of Array.from(row.children)) ro.observe(c);
+    return () => {
+      row.removeEventListener("scroll", look);
+      ro.disconnect();
+    };
+  }, [ref, watch]);
+  return edge;
+}
+
+export function FamilyCards(p: CardsProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const watch = `${p.activeId}|${p.name}|${p.cards.map((c) => c.id).join()}`;
+  const edge = useEdges(box, watch);
+  // aktivní karta je vidět celá a nestojí pod přichycenou sestavou
+  useEffect(() => {
+    const row = box.current;
+    if (!row) return;
+    const show = () => {
+      const on = row.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!on) return;
+      const root = on.dataset.group ? row.querySelector<HTMLElement>(`[data-root="${CSS.escape(on.dataset.group)}"]`) : null;
+      const r = row.getBoundingClientRect();
+      const o = on.getBoundingClientRect();
+      const left = r.left + (root && root !== on ? root.offsetWidth : 0);
+      if (o.left < left || o.width > r.right - left) row.scrollLeft += o.left - left;
+      else if (o.right > r.right) row.scrollLeft += o.right - r.right;
+    };
+    show();
+    const ro = new ResizeObserver(show);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [watch]);
+  const by = (d: 1 | -1) => box.current?.scrollBy({ left: d * 200, behavior: "smooth" });
+  const arrow = "flex w-5 shrink-0 items-center justify-center self-stretch text-[16px] text-white/80 hover:bg-white/15 hover:text-white";
   return (
-    <>
-      {groups.map((g) => (
-        <div key={g[0].id} role="presentation" data-card-group={g.length > 1 ? g[0].title : undefined} className={cn("flex shrink-0 items-end", g.length > 1 && "rounded-t-lg border-x border-t border-[#8a95a3]/45 bg-white/[0.05] px-0.5")}>
-          {g.map((c) => (
-            <CardChip key={c.id} c={c} p={p} />
-          ))}
-        </div>
-      ))}
-      <button type="button" title={tr("Nový díl v nové záložce")} aria-label={tr("Nová záložka")} onClick={p.onNew} className="mb-1 grid h-6 w-6 shrink-0 place-items-center rounded text-[16px] leading-none text-white/60 hover:bg-white/10 hover:text-white">
+    <div className="flex min-w-0 flex-1 items-stretch self-stretch pl-1">
+      {edge.l && (
+        <button type="button" data-cards-left aria-label={tr("Posunout karty doleva")} onClick={() => by(-1)} className={arrow}>
+          ‹
+        </button>
+      )}
+      <div ref={box} role="tablist" aria-label={tr("Otevřené dokumenty")} className="flex min-w-0 items-end overflow-x-auto overflow-y-hidden pt-1 [scrollbar-width:none] [touch-action:pan-x]">
+        {p.cards.map((c, i) => (
+          <CardChip key={c.id} c={c} p={p} first={i === 0} />
+        ))}
+      </div>
+      {edge.r && (
+        <button type="button" data-cards-right aria-label={tr("Posunout karty doprava")} onClick={() => by(1)} className={arrow}>
+          ›
+        </button>
+      )}
+      <button type="button" title={tr("Nový díl v nové záložce")} aria-label={tr("Nová záložka")} onClick={p.onNew} className="mx-0.5 grid h-7 w-7 shrink-0 place-items-center self-center rounded text-[17px] leading-none text-white/70 hover:bg-white/10 hover:text-white">
         +
       </button>
-      <ActiveTabVisible watch={`${p.activeId}|${p.cards.map((c) => c.id).join()}`} />
-    </>
+      {p.cards.length > 1 && (
+        <MenuButton data-family-picker={p.cards.length} entries={() => cardEntries(p)} title={tr("Seznam otevřených dokumentů")} className="flex h-7 items-center gap-1 self-center whitespace-nowrap rounded border border-white/25 px-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/10">
+          {p.cards.length} <span className="text-[8px]">▼</span>
+        </MenuButton>
+      )}
+    </div>
   );
 }
 
-function CardChip({ c, p }: { c: Card; p: CardsProps }) {
+function CardChip({ c, p, first }: { c: Card; p: CardsProps; first: boolean }) {
   const on = c.id === p.activeId;
   const n = p.pending(c.id);
   const title = on ? p.name : c.title;
   const parent = c.parentId ? p.cards.find((x) => x.id === c.parentId)?.title : undefined;
+  // skupina sestavy: společný podklad a linka nahoře, sestava první a při posunu zůstává vlevo; podsestava s díly je o stupeň světlejší
+  const root = cardRoot(p.cards, c.id);
+  const group = p.cards.some((x) => x.parentId === root);
+  const head = group && c.id === root;
+  const sub = c.depth > 1 || (c.depth === 1 && p.cards.some((x) => x.parentId === c.id));
   return (
     <div
       role="tab"
+      data-group={group ? root : undefined}
+      data-root={head ? c.id : undefined}
       aria-selected={on}
       data-card={c.title}
       data-depth={c.depth}
       className={cn(
-        "group relative flex h-9 min-w-0 max-w-[280px] shrink-0 items-center gap-1.5 rounded-t-md px-2 text-[12.5px]",
-        on ? "bg-[#eef2f6] font-semibold text-[#1f2933] [--i-add:#15883f] [--i-cut:#d92e25] [--i-ink:#272425] [--i-ref:#2563eb]" : "text-white/75 hover:bg-white/10 hover:text-white",
+        "group relative flex h-9 items-center gap-1 px-1.5 text-[12.5px]",
+        on ? "max-w-[280px] shrink-0 rounded-t-md" : "min-w-[76px] max-w-[190px] shrink",
+        head && "sticky left-0 z-[1] shrink-0 border-r border-white/25",
+        (head || !group) && !first && "ml-1.5",
+        !on && group && "border-t-2 border-t-[#7fa6d6]",
+        on
+          ? "bg-[#eef2f6] font-semibold text-[#1f2933] [--i-add:#15883f] [--i-cut:#d92e25] [--i-ink:#272425] [--i-ref:#2563eb]"
+          : cn("text-white/85 hover:text-white", head ? "bg-[#3d4650] font-bold hover:bg-[#4d5864]" : sub ? "bg-[#46505c] hover:bg-[#566270]" : group ? "bg-[#353d46] hover:bg-[#4d5864]" : "rounded-t-md hover:bg-white/10"),
       )}
       onMouseDown={(e) => {
         if (e.button !== 1) return;
@@ -95,12 +177,7 @@ function CardChip({ c, p }: { c: Card; p: CardsProps }) {
       }}
     >
       {on && <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] rounded-t-md bg-brand" />}
-      {c.depth > 0 && (
-        <span aria-hidden className={cn("shrink-0 text-[13px]", on ? "text-[#5b6776]" : "text-white/45")}>
-          {"›".repeat(Math.min(3, c.depth))}
-        </span>
-      )}
-      <button type="button" className="flex min-w-0 items-center gap-1.5" onClick={() => p.onActivate(c.id)} title={on ? tr("Aktivní dokument – název lze přepsat") : parent ? tr("Přepnout na: {0} (díl sestavy {1})", c.title, parent) : tr("Přepnout na: {0}", c.title)}>
+      <button type="button" className="flex min-w-0 items-center gap-1" onClick={() => p.onActivate(c.id)} title={on ? tr("Aktivní dokument – název lze přepsat") : parent ? tr("Přepnout na: {0} (díl sestavy {1})", c.title, parent) : tr("Přepnout na: {0}", c.title)}>
         <CadIcon name={cardIcon(c.kind)} className="h-6 w-6 shrink-0" />
         {on && p.inAsm && <span className="max-w-[90px] shrink truncate font-normal text-[#5b6776]">{p.inAsm} ›</span>}
         {on ? (
@@ -114,13 +191,13 @@ function CardChip({ c, p }: { c: Card; p: CardsProps }) {
             aria-label={tr("Název dokumentu")}
           />
         ) : (
-          <span className="truncate font-medium">{c.title}</span>
+          <span className={cn("truncate", head ? "font-bold" : "font-medium")}>{c.title}</span>
         )}
         {p.dots(c.id)}
       </button>
       {on && p.config && <span className="rounded bg-[#0e7490] px-1.5 text-[10px] font-semibold text-white">{p.config}</span>}
       {n > 0 && <span data-card-pending={n} title={tr("Soubory k aktualizaci: {0}", n)} className="h-2 w-2 shrink-0 rounded-full bg-[#f59e0b]" />}
-      <button type="button" aria-label={tr("Zavřít {0}", title)} title={tr("Zavřít díl i s jeho výkresem (prostřední tlačítko)")} onClick={() => p.onClose(c.id)} className={cn("rounded px-1 text-[15px] leading-none", on ? "text-[#5b6776] hover:bg-black/10 hover:text-black" : "text-white/45 hover:bg-white/15 hover:text-white")}>
+      <button type="button" aria-label={tr("Zavřít {0}", title)} title={tr("Zavřít díl i s jeho výkresem (prostřední tlačítko)")} onClick={() => p.onClose(c.id)} className={cn("rounded px-1 text-[15px] leading-none", on ? "text-[#5b6776] hover:bg-black/10 hover:text-black" : "absolute right-0 top-1/2 -translate-y-1/2 bg-[#22272d] text-white opacity-0 focus-visible:opacity-100 group-hover:opacity-100")}>
         ×
       </button>
     </div>
@@ -276,7 +353,7 @@ function Actions({ p, phone }: { p: StripProps; phone?: boolean }) {
   );
 }
 
-export function FamilyStrip(p: StripProps) {
+export function FamilyStrip(p: StripProps & { outputs?: React.ReactNode }) {
   const path = cardPath(p.cards, p.activeId);
   const crumbs = [...path.slice(0, -1).map((c) => ({ id: c.id, label: c.title, icon: cardIcon(c.kind), go: () => p.onCard(c.id) })), ...p.context.map((n, i) => ({ id: `ctx${i}`, label: n, icon: "asm" as CadIconName, go: p.onLeave }))];
   return (
@@ -302,14 +379,16 @@ export function FamilyStrip(p: StripProps) {
       </div>
       <div className="flex shrink-0 items-center gap-1 px-1.5">
         <Actions p={p} />
+        {p.outputs}
       </div>
     </nav>
   );
 }
 
-export function FamilyPhone({ c, p }: { c: CardsProps; p: StripProps }) {
+export function FamilyPhone({ c, p, outputs }: { c: CardsProps; p: StripProps; outputs?: React.ReactNode }) {
   const me = p.cards.find((x) => x.id === p.activeId);
   const box = useRef<HTMLDivElement>(null);
+  const edge = useEdges(box, `${p.activeId}|${p.members.length}|${p.todo}`);
   // po přepnutí je aktivní člen vidět
   useEffect(() => {
     const row = box.current;
@@ -320,17 +399,10 @@ export function FamilyPhone({ c, p }: { c: CardsProps; p: StripProps }) {
     if (o.left < r.left || o.right > r.right) row.scrollLeft += o.left - r.left - 8;
   }, [p.view, p.activeId]);
   const entries = (): RMenuEntry[] => {
-    const out: RMenuEntry[] = [];
-    let root = "";
-    for (const x of p.cards) {
-      const r = cardRoot(p.cards, x.id);
-      const group = p.cards.some((y) => y.parentId === r);
-      if (r !== root) out.push(group ? { divider: true, label: tr("Sestava {0}", p.cards.find((y) => y.id === r)?.title ?? "") } : root && p.cards.some((y) => y.parentId === root) ? { divider: true, label: tr("Samostatně") } : { divider: true, ...(root ? {} : { label: tr("Otevřené dokumenty") }) });
-      root = r;
-      out.push({ id: x.id, label: `${"↳ ".repeat(x.depth)}${x.id === p.activeId ? p.name : x.title}`, icon: cardIcon(x.kind), active: x.id === p.activeId, hint: c.pending(x.id) ? tr("Soubory k aktualizaci: {0}", c.pending(x.id)) : undefined, onClick: () => c.onActivate(x.id) });
-    }
+    const out = cardEntries(c);
     out.push({ divider: true });
     if (p.todo + p.blocked) out.push({ id: "update", label: tr("Aktualizovat vše ({0})", p.todo + p.blocked), icon: "fileRefresh", onClick: p.onUpdate });
+    out.push({ id: "outputs", label: tr("Přehled výstupů a exportů"), icon: "export", onClick: openOutputs });
     if (p.context.length) out.push({ id: "leave", label: tr("← Zpět do sestavy {0}", p.context[p.context.length - 1]), icon: "asm", onClick: p.onLeave });
     out.push({ id: "new", label: tr("Nový díl v nové záložce"), icon: "new", tone: "create", onClick: c.onNew });
     out.push({ id: "close", label: tr("Zavřít: {0}", p.name), icon: "x", onClick: () => c.onClose(p.activeId) });
@@ -338,7 +410,7 @@ export function FamilyPhone({ c, p }: { c: CardsProps; p: StripProps }) {
   };
   const parent = p.context[p.context.length - 1] ?? p.cards.find((x) => x.id === me?.parentId)?.title;
   return (
-    <div data-family-phone className="flex h-11 shrink-0 items-stretch border-b border-[#cfd6de] bg-[#eef2f6]">
+    <div data-family-phone className="relative flex h-11 shrink-0 items-stretch border-b border-[#cfd6de] bg-[#eef2f6]">
       <div role="tablist" aria-label={tr("Otevřené dokumenty")} className="flex shrink-0 border-r border-[#8a95a3]/50 bg-white">
         <div role="tab" aria-selected className="flex">
           <MenuButton data-family-picker={p.cards.length} entries={entries} title={tr("Seznam otevřených dokumentů")} className="flex h-full max-w-[34vw] items-center gap-1 px-1.5 text-left text-[#1f2933]">
@@ -359,8 +431,10 @@ export function FamilyPhone({ c, p }: { c: CardsProps; p: StripProps }) {
         <Members p={p} phone />
         <div className="flex shrink-0 items-center gap-1 px-2">
           <Actions p={p} phone />
+          {outputs}
         </div>
       </div>
+      {edge.r && <span aria-hidden data-strip-more className="pointer-events-none absolute inset-y-0 right-0 flex w-7 items-center justify-end bg-gradient-to-l from-[#c9d3de] to-transparent pr-0.5 text-[18px] font-bold text-[#26303b]">›</span>}
     </div>
   );
 }

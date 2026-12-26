@@ -80,3 +80,18 @@ export async function makeDrawingFile(doc0: CadDoc, format: DrawingExportFormat,
     open: gate.state.open,
   };
 }
+
+/** kóty nevydaných listů, kterým v nynějším modelu zmizela geometrie (popisy) – výkres přitom nemusí být otevřený */
+export async function lostDims(doc: CadDoc, extras: DrawingExtras): Promise<string[]> {
+  const X = await import("@/cad/drawing-export");
+  const R = await import("@/cad/drawing-recompute");
+  const compute: DrawingCompute = (d, m, o) => cad.drawing(d, m, o);
+  const id = modelId(doc);
+  const out: string[] = [];
+  for (const [i, sheet] of (doc.drawings ?? []).entries()) {
+    if (sheet.issued || !sheet.annotations?.length) continue;
+    const s = await X.renderSheet(doc, i, compute, extras);
+    out.push(...R.recomputeSheet(sheet, s.out.views, id, doc).orphans.map((o) => R.orphanLabel(o)));
+  }
+  return out;
+}

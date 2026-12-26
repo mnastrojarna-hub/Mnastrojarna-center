@@ -7,7 +7,7 @@
  * Bez zastaralých položek je odznak neutrální („Výstupy · model r·…“) – nikdy zelený.
  */
 import { fixAdvice } from "@/cad/w26menu/gui-advice-job"; // vlna 26 (AU26-07)
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { exportLine, exportState, fmtDate, fmtTime, modelId, sheetIssueLine, staleOutputs } from "@/cad/doc-outputs";
 import { tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice";
@@ -23,18 +23,29 @@ type Props = {
   copies: readonly { name: string; why: string; fix?: string }[];
   /** `přepočítat vše` přes engine; vrací text protokolu */
   onRecompute: () => Promise<string>;
-  /** posun nad spodní lištu */
-  bottom?: number;
+  /** exporty této relace (fáze, čas, kontrola) – run-chip.tsx */
+  jobs?: React.ReactNode;
 };
 
-export function OutputsPanel({ doc, analyses, copies, onRecompute, bottom = 40 }: Props) {
+/** otevření panelu odjinud (nabídka karet na telefonu) */
+const openers = new Set<() => void>();
+export const openOutputs = () => openers.forEach((f) => f());
+
+export function OutputsPanel({ doc, analyses, copies, onRecompute, jobs }: Props) {
   const items = useMemo(() => staleOutputs(doc, { analyses, copies }), [doc, analyses, copies]);
   const mid = useMemo(() => modelId(doc), [doc]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const f = () => setOpen(true);
+    openers.add(f);
+    return () => void openers.delete(f);
+  }, []);
   const [last, setLast] = useState<string | null>(null);
   const exps = doc.outputs ?? [];
   const sheets = (doc.drawings ?? []).filter((s) => s.issued);
+  // soubory a listy ukazuje pruh sám; číslo tady je jen to, co v pruhu vidět není (uložené analýzy; změněné díly má tlačítko „Převzít změny“)
+  const other = items.filter((x) => x.kind === "analysis").length;
   if (doc.kind === "draft" || (!items.length && !exps.length && !sheets.length && !open)) return null;
   const recompute = async () => {
     setBusy(true);
@@ -50,9 +61,9 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, bottom = 40 }
     }
   };
   return (
-    <div className="absolute right-3 z-20 flex flex-col items-end gap-1" style={{ bottom }}>
+    <div className="flex shrink-0 items-center">
       {open && (
-        <div data-outputs-panel className="max-h-[60vh] w-[380px] max-w-[92vw] overflow-y-auto rounded-md border border-black/10 bg-white/97 p-2.5 text-[12px] text-[#26303b] shadow-xl">
+        <div data-outputs-panel className="fixed right-2 top-[calc(var(--cad-top)+4px)] z-[75] max-h-[60vh] w-[380px] max-w-[92vw] cursor-default whitespace-normal overflow-y-auto rounded-md border border-black/10 bg-white/97 p-2.5 text-[12px] text-[#26303b] shadow-xl">
           <div className="mb-1.5 flex items-center gap-2">
             <strong>{tr("Výstupy dokumentu")}</strong>
             <span data-model-rev={mid.rev} className="font-mono text-[11px] text-ink-700/60">
@@ -105,6 +116,7 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, bottom = 40 }
               ))}
             </>
           )}
+          {jobs}
           <button type="button" data-recompute-all disabled={busy} onClick={() => void recompute()} className="mt-2 w-full rounded border border-brand bg-brand px-2 py-1 font-semibold text-white hover:bg-brand/90 disabled:opacity-50">
             {busy ? tr("Přepočítávám…") : tr("Přepočítat vše")}
           </button>
@@ -119,9 +131,12 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, bottom = 40 }
         type="button"
         data-outputs-chip={items.length}
         onClick={() => setOpen((o) => !o)}
-        className={cn("rounded-full border px-2.5 py-0.5 text-[11.5px] shadow", items.length ? "border-amber-400 bg-amber-50 font-semibold text-amber-900" : "border-black/10 bg-white/90 text-ink-700/70")}
+        aria-expanded={open}
+        title={items.length ? `${tr("Zastaralé výstupy: {0}", items.length)} – ${tr("seznam výstupů, vydaných listů a exportů")}` : tr("Výstupy · model {0}", mid.rev)}
+        className="flex h-7 min-w-7 items-center gap-1 whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 text-[12px] font-medium text-[#26303b] hover:border-brand/60 max-sm:h-[34px]"
       >
-        {items.length ? `⚠ ${tr("Zastaralé výstupy: {0}", items.length)}` : tr("Výstupy · model {0}", mid.rev)}
+        {tr("Přehled")}
+        {other > 0 && <span className="font-semibold text-[#b45309]">⚠ {other}</span>}
       </button>
     </div>
   );

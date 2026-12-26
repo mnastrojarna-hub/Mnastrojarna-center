@@ -82,6 +82,7 @@ export type FamilyEnv = {
 
 const safeName = (s: string) => (s || "vykres").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
 
+const NONE: string[] = [];
 /** klid po poslední změně, než se soubory přepíšou samy */
 const QUIET_MS = 8000;
 const mimeOf = (f: string) => (f === "step" ? "application/step" : f === "stl" ? "model/stl" : f === "3mf" ? "model/3mf" : "application/octet-stream");
@@ -123,10 +124,35 @@ export function useFamily(env: FamilyEnv) {
   };
 
   /* ── soubory ── */
+  // R26-02: po změně modelu se zkontrolují kóty výkresu, i když není otevřený (u velké sestavy až při otevření / exportu)
+  const [lostAt, setLost] = useState<{ doc: string; list: string[] }>({ doc: "", list: [] });
+  const lost = lostAt.doc === docId ? lostAt.list : NONE;
+  const sig = useMemo(() => (doc.kind !== "draft" && doc.drawings?.some((s) => !s.issued && s.annotations?.length) ? modelId(doc).sig : ""), [doc]);
+  const anns = lost.length ? doc.drawings : undefined; // při ztracených kótách i po úpravě výkresu
+  useEffect(() => {
+    if (!sig) return setLost((o) => (o.list.length ? { doc: docId, list: [] } : o));
+    if (env.big) return;
+    let live = true;
+    let t = setTimeout(async function look() {
+      if (E.current.busy()) return void (t = setTimeout(look, 1000));
+      const d = E.current.present();
+      try {
+        const { lostDims } = await import("./drawing-file");
+        const list = await lostDims(d, E.current.extras());
+        if (live) setLost((o) => (o.doc === docId && !o.list.length && !list.length ? o : { doc: docId, list }));
+      } catch {
+        // list nejde spočítat (prázdný model) – o kótách se nic netvrdí, chybu ukáže otevřený výkres
+      }
+    }, 1200);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [sig, docId, env.big, anns]);
   const members = useMemo(() => {
     void linkVer;
-    return familyMembers(doc, { external });
-  }, [doc, external, linkVer]);
+    return familyMembers(doc, { external, lost });
+  }, [doc, external, linkVer, lost]);
   const plan = useMemo(() => updatePlan(doc), [doc]);
 
   const checkDisk = useCallback(async () => {

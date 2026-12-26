@@ -96,7 +96,7 @@ function recordDetail(doc: CadDoc, r: ExportRecord, st: MemberState): string {
 const RANK: MemberState[] = ["error", "external", "revision", "stale", "unknown", "current", "none"];
 
 /** soubory změněné jiným programem (id záznamu) – zjišťuje jen prohlížeč s přístupem k souboru a CLI ve složce výstupu */
-export type FamilyExtra = { external?: ReadonlySet<string> };
+export type FamilyExtra = { external?: ReadonlySet<string>; /** kóty bez opory v nynějším modelu (popisy) */ lost?: readonly string[] };
 
 function fileMember(doc: CadDoc, id: ModelId, mid: MemberId, label: string, formats: readonly string[], extra: FamilyExtra, what?: ExportRecord["what"]): Member {
   const recs = latestRecords(doc).filter((r) => formats.includes(r.format) && (!what || r.what === what));
@@ -130,18 +130,20 @@ export function familyMembers(doc: CadDoc, extra: FamilyExtra = {}): Member[] {
     const issued = sheets.filter((s) => s.issued);
     const old = issued.filter((s) => !sameModel(s.issued!, id));
     const od = outdatedSheets(doc, id);
-    const state: MemberState = old.length ? "revision" : od.length ? "stale" : "current";
+    // nevydaný výkres se z modelu přepočítá sám, takže zastaralý není; čeká jen vydaný list, nebo kóty, kterým zmizela geometrie
+    const lost = extra.lost ?? [];
+    const state: MemberState = old.length ? "revision" : lost.length ? "stale" : "current";
     const lists = listsText(sheets.length);
     out.push({
       id: "drawing",
       label: tr("Výkres"),
       icon: "drawing",
       state,
-      note: state === "current" && issued.length ? `${lists} · ${tr("rev. {0}", issued[issued.length - 1].issued!.rev)}` : state === "current" ? lists : `${lists} · ${stateText(state)}`,
+      note: state === "current" && issued.length ? `${lists} · ${tr("rev. {0}", issued[issued.length - 1].issued!.rev)}` : state === "current" ? lists : old.length ? `${lists} · ${stateText(state)}` : tr("kóty bez opory ({0})", lost.length),
       detail:
         `${tr("Výkres")}: ${lists}` +
         (issued.length ? ` · ${tr("vydáno {0}", issued.map((s) => `„${s.name}“ ${tr("rev. {0}", s.issued!.rev)}`).join(", "))}` : "") +
-        (old.length ? ` – ${tr("model se od vydání změnil, vydejte novou revizi")}` : od.length ? ` – ${tr("model se změnil, kóty listu čekají na přepočet")}` : ""),
+        (old.length ? ` – ${tr("model se od vydání změnil, vydejte novou revizi")}` : lost.length ? ` – ${tr("kótám zmizela geometrie: {0}. Otevřete výkres a přichyťte je znovu, nebo je smažte.", lost.slice(0, 5).join(", "))}` : od.length ? ` – ${tr("model se změnil, výkres se podle něj přepočítá sám")}` : ""),
       sheets: { total: sheets.length, issued: issued.length },
     });
   }

@@ -187,7 +187,7 @@ import { exportRun, recordExportJob, type ExportRunDeps } from "./export-run";
 import { failedPhaseOf, failText, recordExportFailure } from "@/cad/export-failures";
 import { exportModelRev } from "@/cad/engine/export-job";
 import type { ExportFormat3d } from "@/cad/engine/export-job";
-import { ExportList, RunWaitChip } from "./run-chip";
+import { ExportHistory, ExportList, RunWaitChip } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
@@ -4781,6 +4781,7 @@ export function CadApp() {
   });
   familySaved.current = family.onSaved;
   useFamilyKeys(family.keys);
+  const outputsPanel = <OutputsPanel doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} jobs={<ExportHistory />} />;
 
   // sdílecí pruh: v 3D v ploše, nad samostatným 2D editorem (fixed, jinak by jej editor zakryl – U109)
   const sharedBanner = (pos: string) =>
@@ -4836,9 +4837,7 @@ export function CadApp() {
           {narrow ? (
             <span className="flex-1" />
           ) : (
-            <div className="flex min-w-0 flex-1 items-end gap-0.5 self-stretch overflow-x-auto overflow-y-hidden px-1 pt-1 [scrollbar-width:none] [touch-action:pan-x]" role="tablist" aria-label={tr("Otevřené dokumenty")}>
-              <FamilyCards {...family.cards} />
-            </div>
+            <FamilyCards {...family.cards} />
           )}
           {glError && (
             // stav PROSTŘEDÍ (vlna 22, bod 21): softwarový náhled běží – neutrálně, odděleně od stavu jádra a modelu vedle;
@@ -4855,7 +4854,7 @@ export function CadApp() {
               <span className="text-white/45">· {tr("omezení")}</span>
             </button>
           )}
-          <span data-core-status={core === "error" ? "error" : core === "loading" ? "loading" : busy ? "busy" : stale ? "stale" : "ready"} className={cn("hidden items-center gap-1.5 font-mono text-[10.5px] lg:flex", core === "error" ? "text-brand" : "text-white/55")}>
+          <span title={core === "ready" ? tr("OCCT · {0}", result ? `${result.ms} ms` : "připraveno") : undefined} data-core-status={core === "error" ? "error" : core === "loading" ? "loading" : busy ? "busy" : stale ? "stale" : "ready"} className={cn("hidden items-center gap-1.5 font-mono text-[10.5px] lg:flex", core === "error" ? "text-brand" : "text-white/55")}>
             <span className={cn("h-2 w-2 rounded-full", core === "ready" ? (busy ? "animate-pulse bg-amber-400" : "bg-emerald-400") : core === "loading" ? "animate-pulse bg-amber-400" : "bg-brand")} />
             {core === "loading" ? (
               tr("Načítám jádro OpenCascade…")
@@ -4868,7 +4867,8 @@ export function CadApp() {
                 {tr("Výpočet zrušen · přepočítat")}
               </button>
             ) : (
-              tr("OCCT · {0}", result ? `${result.ms} ms` : "připraveno")
+              // klidový stav: tečka s vysvětlivkou, místo patří kartám dílů (R26)
+              <span className="sr-only">{tr("OCCT · {0}", result ? `${result.ms} ms` : "připraveno")}</span>
             )}
           </span>
           <ComputeStatus />
@@ -4890,7 +4890,7 @@ export function CadApp() {
               className={cn("flex h-7 items-center gap-1 rounded px-1.5 text-[12px] font-medium text-white/85 hover:bg-white/10", helpMenu && "bg-white/10")}
             >
               <CadIcon name="help" className="h-7 w-7" />
-              <span className="hidden md:inline">{tr("Nápověda")}</span>
+              <span className="hidden min-[1700px]:inline">{tr("Nápověda")}</span>
             </button>
             {helpMenu && (
               <>
@@ -4945,7 +4945,7 @@ export function CadApp() {
             }}
           />
         </header>
-        {narrow ? <FamilyPhone c={family.cards} p={family.strip} /> : <FamilyStrip {...family.strip} />}
+        {narrow ? <FamilyPhone c={family.cards} p={family.strip} outputs={outputsPanel} /> : <FamilyStrip {...family.strip} outputs={outputsPanel} />}
 
         {/* Záložky pásu */}
         {/* řádek záložek pásu: na úzké obrazovce vodorovně posuvný (jen vodorovně – žádné svislé „plavání“) */}
@@ -5327,7 +5327,6 @@ export function CadApp() {
             {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-2" />}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
             {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
-            {!sketch && <OutputsPanel doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} />}
             {exportChk && (
               <div data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
                 <span>{exportChk.text}</span>
