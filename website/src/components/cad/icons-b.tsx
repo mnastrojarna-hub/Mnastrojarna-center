@@ -30,7 +30,8 @@ function layers(name: string): Layer[] {
   return l;
 }
 
-const IconB = memo(function IconB({ name, className }: { name: string; className: string }) {
+/** přímé použití mimo CAD (stránky webu): kresba bez sady a bez skriptu v prohlížeči */
+export const IconB = memo(function IconB({ name, className }: { name: string; className: string }) {
   const uid = useId();
   return (
     <svg viewBox="0 0 48 48" className={className} data-icon={name} data-icon-set="b" aria-hidden>

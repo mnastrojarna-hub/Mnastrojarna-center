@@ -9,6 +9,8 @@ import { RevealObserver } from "./reveal-observer";
 import { WebUpdate } from "./web-update";
 import { display, mono, sans } from "../app/fonts";
 import "../app/globals.css";
+import "../app/cad-light.css";
+import "../app/cad-ui.css";
 
 export function rootMetadata(locale: Locale): Metadata {
   const t = getDict(locale);

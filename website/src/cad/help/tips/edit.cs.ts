@@ -254,7 +254,7 @@ export default {
     note: "Jen vzhled – materiál pro hmotnost se volí zvlášť (Hmotnost, levý panel).",
   },
   bg: {
-    what: "Změní pozadí 3D okna: modrošedý přechod, světlé, grafitové nebo bílé.",
+    what: "Změní pozadí 3D okna: podle motivu aplikace, modrošedý přechod, světlé, grafitové nebo bílé.",
     when: "Lepší kontrast při práci, bílé pozadí pro snímky a tisk.",
     steps: ["Otevřete nabídku Pozadí a klikněte na variantu."],
     note: "Volba se uloží do nastavení programu (Nastavení › Zobrazení).",

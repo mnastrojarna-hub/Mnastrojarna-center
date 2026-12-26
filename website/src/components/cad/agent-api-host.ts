@@ -166,7 +166,7 @@ function base64ToBytes(s: string): Uint8Array {
 const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
 const isPartDoc = (d: CadDoc) => d.kind !== "assembly";
 const emptyDocLike = (d: CadDoc) => !d.features.length && !d.components?.length;
-const BG_LABEL: Record<ViewBg, string> = { blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
+const BG_LABEL: Record<ViewBg, string> = { auto: "Podle motivu", blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
 const MOUSE_LABEL: Record<ViewMouse, string> = { zw3d: "ZW3D – pravé otáčí, prostřední posouvá", solidworks: "SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá", simple: "Touchpad – levé otáčí, pravé posouvá" };
 const DISPLAY_LABEL: Record<DisplayMode, string> = { shadedEdges: "Stínovaný s hranami", shaded: "Stínovaný", wireframe: "Drátový", hiddenLine: "Skryté hrany", xray: "Průhledný" };
 const unit = (v: Vec3): Vec3 => {
@@ -425,7 +425,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       const ok = host.openApp?.(cmd.what, cmd.query) ?? false;
       if (cmd.what === "palette") return { log: [ok ? (cmd.query ? tr("✓ paleta příkazů otevřena – hledá „{0}“", cmd.query) : tr("✓ paleta příkazů otevřena (Ctrl+K)")) : tr("ℹ paletu příkazů se nepodařilo otevřít")] };
       if (cmd.what === "start") return { log: [ok ? tr("✓ úvodní obrazovka otevřena") : tr("ℹ úvodní obrazovku se nepodařilo otevřít")] };
-      const what = cmd.what === "docs" ? tr("dokumentace") : tr("příručka PDF");
+      const what = cmd.what === "docs" ? tr("dokumentace") : cmd.what === "assistants" ? tr("stránka MNCAD pro AI asistenty") : tr("příručka PDF");
       return { log: [ok ? tr("✓ {0} otevřena v nové záložce prohlížeče", what) : tr("ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše", what)] };
     }
     case "settings":

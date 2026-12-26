@@ -211,9 +211,9 @@ export function sketchShortcutAction(shortcuts: Record<string, string> | null | 
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  rev: 5,
+  rev: 6,
   display: "shadedEdges",
-  bg: "blue",
+  bg: "auto",
   ortho: false,
   showGrid: false,
   askWhereToSave: true,
@@ -287,6 +287,11 @@ function readStored(): Settings | null {
         if (!s.roughness?.trim()) s.roughness = DEFAULT_SETTINGS.roughness;
         if (!s.edges?.trim()) s.edges = DEFAULT_SETTINGS.edges;
         s.rev = 5;
+      }
+      // rev 6 (vlna 26, UI26-04): výchozí pozadí 3D okna se řídí motivem; modrošedá uložená jen jako dřívější výchozí se převede
+      if (s.rev < 6) {
+        if (s.bg === "blue") s.bg = "auto";
+        s.rev = 6;
       }
       return { ...DEFAULT_SETTINGS, ...s, gridStep: cleanGridStep(s.gridStep), shortcuts: withDefaultShortcuts(s.shortcuts) };
     }

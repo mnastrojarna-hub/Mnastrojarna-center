@@ -69,7 +69,7 @@ export type ApiCmd =
   /** nastavení <klíč> <hodnota> · výpis · výchozí · export · import · zkratka (agent-settings.ts) – provádí engine */
   | SettingsCmd;
 /** pozadí 3D okna (Zobrazení ▸ Pozadí) */
-export type ViewBg = "blue" | "light" | "dark" | "white";
+export type ViewBg = "auto" | "blue" | "light" | "dark" | "white";
 /** ovládání myši (Zobrazení ▸ Ovládání myši) */
 export type ViewMouse = "zw3d" | "solidworks" | "simple";
 export type ViewPrefPatch = { ortho?: boolean; bg?: ViewBg; mouse?: ViewMouse; leftDrag?: "window" | "orbit" };
@@ -220,6 +220,7 @@ const PERSP_WORDS = set("perspektiva", "perspektivní", "perspektivni", "perspek
 const PROJ_FILLER = set("promítání", "promitani", "projekce", "projection", "projektion", "kamera", "camera");
 const BG_HEADS = set("pozadí", "pozadi", "background", "hintergrund");
 const BG_WORDS: [Set<string>, ViewBg][] = [
+  [set("motiv", "motivu", "auto", "automaticky", "theme", "motif", "thema"), "auto"],
   [set("modré", "modre", "modrošedé", "modrosede", "modrošedý", "modrosedy", "přechod", "prechod", "blue", "gradient", "blau", "verlauf"), "blue"],
   [set("světlé", "svetle", "světlý", "svetly", "light", "hell"), "light"],
   [set("grafit", "tmavé", "tmave", "tmavý", "tmavy", "dark", "graphite", "dunkel", "graphit"), "dark"],
@@ -258,7 +259,7 @@ const usage = {
   ejectors: () => tr("vyhazovače [Ø 6] [rozteč 60] [směr +Z] [díry|sestava]"),
   cooling: () => tr("chlazení [Ø8] [hloubka 15] [větve 4] [přesah 10] [směr +Z] [díl|sestava]"),
   shrink: () => tr("smrštění 0,5 (%) · smrštění ABS|PP|PA6…"),
-  viewPref: () => tr("zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad"),
+  viewPref: () => tr("zobraz pravoúhlá|perspektiva · zobraz pozadí motiv|modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad"),
   filter: () => tr("filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr (výpis)"),
 };
 
@@ -494,7 +495,7 @@ function parseViewPref(rest: string[]): ApiCmd | null {
   if (BG_HEADS.has(w[0])) {
     const opts = w.slice(1);
     const hit = BG_WORDS.find(([ws]) => opts.length === 1 && ws.has(opts[0]));
-    if (!hit) throw new Error(tr("zobraz pozadí: {0} – volby: modré | světlé | grafit | bílé", opts.length ? tr("neznámá volba „{0}“", rest.slice(1).join(" ")) : tr("chybí volba")));
+    if (!hit) throw new Error(tr("zobraz pozadí: {0} – volby: motiv | modré | světlé | grafit | bílé", opts.length ? tr("neznámá volba „{0}“", rest.slice(1).join(" ")) : tr("chybí volba")));
     return { kind: "viewPref", patch: { bg: hit[1] } };
   }
   if (MOUSE_HEADS.has(w[0])) {
@@ -630,7 +631,7 @@ const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)
   sheet: ["auto", "A4", "A3", "A2", "A1", "A0"],
   projection: ["E", "A"],
   display: ["shadedEdges", "shaded", "wireframe", "hiddenLine", "xray"],
-  bg: ["blue", "light", "dark", "white"],
+  bg: ["auto", "blue", "light", "dark", "white"],
   mouse: ["zw3d", "solidworks", "simple"],
   leftDrag: ["window", "orbit"],
   edgeWidth: [1, 2],

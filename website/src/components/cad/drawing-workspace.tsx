@@ -1390,7 +1390,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   ];
 
   return (
-    <div data-drawing-workspace className="fixed inset-x-0 bottom-0 top-[76px] z-30 flex flex-col bg-[#4b5058] text-[12.5px] text-ink-700 sm:top-10">
+    <div data-drawing-workspace className="fixed inset-x-0 bottom-0 top-[88px] z-30 flex flex-col bg-[#565354] text-[12.5px] text-ink-700 sm:top-10">
       {/* horní lišta */}
       <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-black/10 bg-white px-3 [scrollbar-width:none] [touch-action:pan-x] max-sm:gap-1.5 max-sm:px-2">
         <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
@@ -1497,7 +1497,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
         </Btn>
       </header>
       {/* listy výkresu */}
-      <div className="flex h-8 shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-black/10 bg-[#dfe5eb] px-3 [scrollbar-width:none] [touch-action:pan-x]">
+      <div className="flex h-8 shrink-0 items-end gap-1 max-sm:h-11 overflow-x-auto overflow-y-hidden border-b border-black/10 bg-[#dfe5eb] px-3 [scrollbar-width:none] [touch-action:pan-x]">
         {sets.length > 1 && (
           <TipBox tip={dwTip({ id: "drawingSel", label: tr("Výkres dílu") }, tr("přepnutí mezi výkresy tohoto dílu / sestavy"))} className="mb-0.5 mr-1 flex shrink-0">
             <select data-drawing-select value={group} onChange={(e) => switchDrawing(e.target.value)} aria-label={tr("Výkres dílu")} title={tipsOn ? undefined : tr("Výkres dílu")} className="rounded border border-black/10 bg-white px-1.5 py-0.5 text-[12px] font-semibold text-ink-700 outline-none">
@@ -1534,23 +1534,23 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
             <IssueBadge doc={doc} sheet={"issued" in sh ? sh : undefined} mid={mid} />
             {mid && "options" in sh && <OutdatedBadge od={sheetOutdated(doc, sh, mid)} />}
             {sheets.length > 1 && (
-              <button type="button" title={tr("Odstranit list")} onClick={() => removeSheet(i)} className="hidden text-ink-700/40 hover:text-brand group-hover:inline">
+              <button type="button" title={tr("Odstranit list")} onClick={() => removeSheet(i)} data-tap="wide" className="hidden text-ink-700/40 hover:text-brand group-hover:inline">
                 ×
               </button>
             )}
           </div>
         ))}
         <TipBox tip={dwTip({ id: "sheetAdd", label: tr("Přidat list"), why: tr("Výkres bez dokumentu výkresu nemá další listy.") }, undefined, !onDrawingsChange)} className="mb-0.5 shrink-0">
-          <button type="button" onClick={addSheet} disabled={!onDrawingsChange} className="rounded px-2 py-0.5 text-[12px] text-ink-700/60 hover:bg-white/60 hover:text-brand disabled:pointer-events-none disabled:opacity-40" title={tipsOn ? undefined : tr("Přidat list")}>
+          <button type="button" onClick={addSheet} disabled={!onDrawingsChange} className="rounded px-2 py-0.5 text-[12px] text-ink-700/80 hover:bg-white/60 hover:text-brand disabled:pointer-events-none disabled:opacity-40" title={tipsOn ? undefined : tr("Přidat list")}>
             {tr("+ List")}
           </button>
         </TipBox>
         <TipBox tip={dwTip({ id: "drawingAdd", label: tr("Nový výkres"), why: tr("Výkres bez dokumentu výkresu nemá další listy.") }, tr("další výkres tohoto dílu se samostatnými listy („Výkres 2“…)"), !onDrawingsChange)} className="mb-0.5 shrink-0">
-          <button type="button" data-drawing-add onClick={addDrawing} disabled={!onDrawingsChange} className="rounded px-2 py-0.5 text-[12px] text-ink-700/60 hover:bg-white/60 hover:text-brand disabled:pointer-events-none disabled:opacity-40" title={tipsOn ? undefined : tr("Nový výkres")}>
+          <button type="button" data-drawing-add onClick={addDrawing} disabled={!onDrawingsChange} className="rounded px-2 py-0.5 text-[12px] text-ink-700/80 hover:bg-white/60 hover:text-brand disabled:pointer-events-none disabled:opacity-40" title={tipsOn ? undefined : tr("Nový výkres")}>
             {tr("+ Výkres")}
           </button>
         </TipBox>
-        <span className="ml-auto pb-1 text-[11px] text-ink-700/45">
+        <span className="ml-auto pb-1 text-[11px] text-ink-700/80">
           {tr("List")}{" "}{sheetIdx + 1}/{Math.max(1, sheets.length)}
           {mid ? <span data-model-rev={mid.rev}>{" · "}{tr("model {0}", mid.rev)}</span> : null}
         </span>
@@ -2274,9 +2274,9 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
 
           <PanelOpenButton open={panelOpen} onOpen={() => setPanelOpen(true)} />
           {/* zoom */}
-          <div data-drawing-zoom className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+          <div data-drawing-zoom className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-white/95 p-1 text-ink-700 shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
             <ZoomBtn tip={dwTip({ id: "zoomOut", label: tr("Oddálit") })} onClick={() => setViewTf((v) => zoomAt(v, 1 / 1.25, canvas.current))}>−</ZoomBtn>
-            <span className="w-12 text-center font-mono text-[11px] text-ink-700/70">{Math.round((view.z / 3.78) * 100)} %</span>
+            <span className="w-12 text-center text-[11.5px] tabular-nums text-ink-700/70">{Math.round((view.z / 3.78) * 100)} %</span>
             <ZoomBtn tip={dwTip({ id: "zoomIn", label: tr("Přiblížit") })} onClick={() => setViewTf((v) => zoomAt(v, 1.25, canvas.current))}>+</ZoomBtn>
             <TipBox tip={dwTip({ id: "fitSheet", label: tr("Celý list"), kbd: "F" }, tr("Přizpůsobit (F)"))} className="flex">
               <button type="button" className="rounded-md px-2 py-1 text-[11.5px] font-medium hover:bg-steel-100" onClick={fit} title={tipsOn ? undefined : tr("Přizpůsobit (F)")}>
@@ -2286,7 +2286,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           </div>
 
           {/* stavový řádek */}
-          <div data-drawing-status className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 font-mono text-[11px] max-sm:bottom-auto max-sm:right-3 max-sm:top-2">
+          <div data-drawing-status className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-2 text-[11.5px] tabular-nums max-sm:bottom-auto max-sm:right-3 max-sm:top-2">
             <span className="rounded-full bg-white/90 px-3 py-1 text-ink-700/70">{busy ? tr("Přepočítávám…") : res ? tr("{0} {1}×{2} mm · {3} · {4} ms", res.sheet.name, res.sheet.w, res.sheet.h, res.scale, ms) : "—"}</span>
             {res?.warnings.map((w) => (
               <span key={w} className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">

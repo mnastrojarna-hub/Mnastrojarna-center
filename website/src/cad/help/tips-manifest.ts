@@ -132,7 +132,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["bg", "Pozadí", "Zobrazení › Vzhled"],
     ["mouse", "Ovládání myši", "Zobrazení › Vzhled"],
     ["menu:color/*", "* (Ocel, Hliník, Mosaz, Litina, Modrá, Žlutá, Červená, Černá)", "Zobrazení › Vzhled › Barva tělesa ▼"],
-    ["menu:bg/*", "* (Modrošedý přechod, Světlý, Grafit, Bílý (tisk))", "Zobrazení › Vzhled › Pozadí ▼"],
+    ["menu:bg/*", "* (Podle motivu, Modrošedý přechod, Světlý, Grafit, Bílý (tisk))", "Zobrazení › Vzhled › Pozadí ▼"],
     ["menu:mouse/zw3d", "ZW3D – pravé otáčí, prostřední posouvá", "Zobrazení › Vzhled › Ovládání myši ▼"],
     ["menu:mouse/solidworks", "SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá", "Zobrazení › Vzhled › Ovládání myši ▼"],
     ["menu:mouse/simple", "Touchpad – levé otáčí, pravé posouvá", "Zobrazení › Vzhled › Ovládání myši ▼"],

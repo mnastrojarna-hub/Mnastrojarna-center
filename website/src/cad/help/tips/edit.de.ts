@@ -254,7 +254,7 @@ export default {
     note: "Nur Aussehen – der Werkstoff für die Masse wird getrennt gewählt (Masse, linker Bereich).",
   },
   bg: {
-    what: "Ändert den Hintergrund des 3D-Fensters: blaugrauer Verlauf, hell, graphit oder weiß.",
+    what: "Ändert den Hintergrund des 3D-Fensters: nach dem Design der Anwendung, blaugrauer Verlauf, hell, graphit oder weiß.",
     when: "Besserer Kontrast beim Arbeiten, weißer Hintergrund für Bilder und Druck.",
     steps: ["Menü Hintergrund öffnen und eine Variante anklicken."],
     note: "Die Wahl wird in den Programmeinstellungen gespeichert (Einstellungen › Ansicht).",

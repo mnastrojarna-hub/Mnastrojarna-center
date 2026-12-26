@@ -39,7 +39,7 @@ describe("ZO-015/018/019: zobraz pravoúhlá | perspektiva | pozadí | myš", ()
     expect(api("zobraz přizpůsobit")).toEqual({ kind: "fit" });
   });
   it("neznámá volba = chyba s výčtem voleb (nic se tiše neuhádne)", () => {
-    expect(() => api("zobraz pozadí zelené")).toThrow(/modré \| světlé \| grafit \| bílé/);
+    expect(() => api("zobraz pozadí zelené")).toThrow(/motiv \| modré \| světlé \| grafit \| bílé/);
     expect(() => api("zobraz pozadí")).toThrow(/chybí volba/);
     expect(() => api("zobraz myš blender")).toThrow(/zw3d .* solidworks .* touchpad/);
   });

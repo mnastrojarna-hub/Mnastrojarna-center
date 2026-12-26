@@ -254,7 +254,7 @@ export default {
     note: "Appearance only – the material for the mass is chosen separately (Mass, left panel).",
   },
   bg: {
-    what: "Changes the 3D window background: blue-grey gradient, light, graphite or white.",
+    what: "Changes the 3D window background: by the application theme, blue-grey gradient, light, graphite or white.",
     when: "Better contrast while working, white background for pictures and printing.",
     steps: ["Open the Background menu and click a variant."],
     note: "The choice is saved in the program settings (Settings › View).",

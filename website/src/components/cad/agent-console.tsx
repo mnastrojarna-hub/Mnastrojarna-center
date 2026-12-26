@@ -313,7 +313,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
             </div>
           )}
           {report && shownView === "summary" && (
-            <pre data-console-summary aria-label={tr("Souhrn běhu")} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded border border-[#cfd6de] bg-[#1f2933] p-2 font-mono text-[11.5px] leading-[1.35] text-[#e6edf3]">
+            <pre data-console-summary data-mncad-dark aria-label={tr("Souhrn běhu")} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded border border-[#cfd6de] bg-[#1f2933] p-2 font-mono text-[11.5px] leading-[1.35] text-[#e6edf3]">
               {summary}
             </pre>
           )}
@@ -418,7 +418,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
 function EntryList({ report, runId, level, doc, q }: { report: NonNullable<RunRecord["report"]>; runId?: string; level: LevelFilter; doc: string; q: string }) {
   const list = filterEntries(report, { level, doc, q });
   return (
-    <div data-console-entries={list.length} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto rounded border border-[#cfd6de] bg-[#1f2933] p-1.5 font-mono text-[11px] leading-[1.35] text-[#e6edf3]">
+    <div data-mncad-dark data-console-entries={list.length} className="h-[calc(14*1.35em+2.5rem)] min-h-[200px] overflow-auto rounded border border-[#cfd6de] bg-[#1f2933] p-1.5 font-mono text-[11px] leading-[1.35] text-[#e6edf3]">
       {!list.length && <p className="p-1 text-[#8a95a3]">{tr("Žádný záznam neodpovídá filtru.")}</p>}
       {list.map((e) => (
         <details key={e.id} data-entry-id={entryRef(runId, e.id)} data-entry-level={e.level} className="border-b border-[#2c3742] last:border-0">

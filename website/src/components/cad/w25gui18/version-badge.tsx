@@ -83,7 +83,7 @@ export function VersionBadge() {
         data-version-state={st}
         title={lines.join("\n")}
         onClick={() => setOpen((v) => !v)}
-        className={st === "differs" ? "rounded bg-[#fde3e1] px-1.5 font-mono text-[10.5px] font-semibold text-[#b3261e]" : "rounded px-1 font-mono text-[10.5px] text-[#5b6776] hover:bg-[#eef2f6]"}
+        className={st === "differs" ? "rounded bg-[#fde3e1] px-1.5 text-[11.5px] tabular-nums font-semibold text-[#b3261e]" : "rounded px-1 text-[11.5px] tabular-nums text-[#5b6776] hover:bg-[#eef2f6]"}
       >
         {st === "differs" ? tr("⚠ jiná verze webu: nasazeno {0} / stránka {1}", d.version!, MNCAD_VERSION) : `MNCAD ${MNCAD_VERSION}`}
       </button>

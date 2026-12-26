@@ -506,6 +506,16 @@ function scenes(B) {
         pathS("M24 54l18 15-18 15", "none", "#5FE08A", 7) +
         ln([52, 87], [80, 87], "#5FE08A", 7),
     },
+    assist: {
+      ...S,
+      bodies: B.cube,
+      fit: [44, 18, 116, 88],
+      under: (at, C) =>
+        pathS("M22 6h118a14 14 0 0 1 14 14v68a14 14 0 0 1-14 14H64L36 126v-24H22A14 14 0 0 1 8 88V20A14 14 0 0 1 22 6Z", C.paper, C.ink, 4),
+      over: (at, C) =>
+        pathS("M112 92h46a11 11 0 0 1 11 11v16a11 11 0 0 1-11 11h-2v12l-15-12h-29a11 11 0 0 1-11-11v-16a11 11 0 0 1 11-11Z", C.ref, C.ink, 4) +
+        [119, 135, 151].map((x) => `<circle cx="${x}" cy="111" r="4.6" fill="#fff"/>`).join(""),
+    },
     settings: {
       ...S,
       over: (at, C) =>
