@@ -1,0 +1,156 @@
+/* Okna, kostka a lišta zobrazení (vlna 27, OK27). Barvy z logomanuálu: antracit #272425, šedá #6C6D6F, červená #E03930. */
+
+html[data-mncad-theme] {
+  --cad-okno: #ffffff;
+  --cad-okno-head: #f6f5f5;
+  --cad-okno-line: #d3cfd0;
+  --cad-okno-soft: #e7e4e5;
+  --cad-okno-ink: #272425;
+  --cad-okno-ink2: #5a5859;
+  --cad-okno-hover: #eeecec;
+  --cad-okno-on: #ecebeb;
+}
+html[data-mncad-theme="dark"] {
+  --cad-okno: #211f20;
+  --cad-okno-head: #292728;
+  --cad-okno-line: #474345;
+  --cad-okno-soft: #363334;
+  --cad-okno-ink: #ecebeb;
+  --cad-okno-ink2: #b9b4b6;
+  --cad-okno-hover: #323031;
+  --cad-okno-on: #3b3839;
+}
+
+/* ── okno příkazu ── */
+.cad-okno {
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  background: var(--cad-okno);
+}
+@media (min-width: 640px) {
+  .cad-okno {
+    position: absolute;
+    left: 60px;
+    top: 12px;
+    width: 320px;
+    max-height: calc(100% - 24px);
+    border: 1px solid var(--cad-okno-line);
+    border-radius: 12px;
+    box-shadow: var(--cad-pop);
+    overflow: hidden;
+  }
+  .cad-okno [data-sheet-grip] {
+    cursor: move;
+    user-select: none;
+  }
+  .cad-okno[data-command-window="free"] {
+    left: var(--win-x);
+    top: var(--win-y);
+    z-index: 31;
+    max-height: calc(100% - var(--win-y) - 8px);
+  }
+}
+@media (min-width: 1024px) {
+  /* domácí místo: sloupec hned za stromem historie; v dokumentu zůstává za kreslicí plochou kvůli pořadí klávesou Tab */
+  .cad-okno[data-command-window="home"] {
+    position: static;
+    order: -1;
+    flex-shrink: 0;
+    max-height: none;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 639px) {
+  .cad-okno {
+    position: absolute;
+    inset: auto 0 0;
+    max-height: 58vh;
+    border-top: 1px solid var(--cad-okno-line);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px -8px rgb(39 36 37 / 0.35);
+  }
+}
+/* ── pohledová kostka ── */
+.cad-cube-face:hover {
+  background: var(--cad-cube);
+  border-color: var(--cad-cube-line);
+}
+.cad-cube-cell.is-hot {
+  background: #c92e26;
+}
+.cad-cube-cell:focus-visible {
+  outline: 2px solid #c92e26;
+  outline-offset: -2px;
+}
+.cad-cube-label {
+  color: var(--cad-cube-ink);
+}
+.cad-cube-label.is-hot {
+  color: #fff;
+}
+.cad-cube-btn {
+  color: var(--cad-cube-ink);
+  opacity: 0.72;
+  transition: background-color 0.12s, color 0.12s, opacity 0.12s;
+}
+.cad-cube-btn:hover,
+.cad-cube-btn:focus-visible {
+  opacity: 1;
+  background: #c92e26;
+  color: #fff;
+}
+
+/* ── volba velkými obrázky (filtr, operace, druh díry…) ── */
+.cad-volby {
+  display: flex;
+  gap: 4px;
+}
+.cad-volba {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 5px 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--cad-okno-ink2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+.cad-volba:hover {
+  background: var(--cad-okno-hover);
+  color: var(--cad-okno-ink);
+}
+.cad-volba[aria-pressed="true"] {
+  border-color: var(--cad-okno-ink2);
+  background: var(--cad-okno-on);
+  color: var(--cad-okno-ink);
+  font-weight: 700;
+}
+.cad-zamek {
+  color: var(--cad-okno-ink2);
+}
+.cad-zamek:hover {
+  background: var(--cad-okno-hover);
+}
+.cad-zamek[aria-pressed="true"] {
+  color: #c92e26;
+}
+html[data-mncad-theme="dark"] .cad-zamek[aria-pressed="true"] {
+  color: #ff8a80;
+}
+
+/* pole v okně se vždy vejdou na šířku (fieldset jinak drží šířku svého nejdelšího řádku) */
+.cad-okno fieldset,
+.cad-okno [data-sheet-grip] ~ * {
+  min-width: 0;
+}

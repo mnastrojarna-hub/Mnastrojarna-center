@@ -205,7 +205,9 @@ import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Wa
 import type { PlaneDef, Ref } from "@/cad/refs";
 import { holeFromFace, threadFromFace } from "@/cad/face-preset";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
-import { SheetAside } from "./bottom-sheet";
+import { CommandWindow } from "./w27okna/command-window";
+import { FilterRow, FilterStatus } from "./w27okna/filter-pick";
+import { usePickFilter } from "./w27okna/use-pick-filter";
 import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
 import { SketchDxfImportDialog, pickDxfFile } from "./sketch-dxf-import";
 import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
@@ -333,7 +335,8 @@ export function CadApp() {
   const [showGrid, setShowGrid] = useState(() => loadSettings().showGrid); // z Nastavení (dřív vždy vypnuto)
   const [measure, setMeasure] = useState(false);
   // výběr entit, inspektor, měření
-  const [selFilter, setSelFilter] = useState<SelFilter>("all");
+  const pf = usePickFilter(doc.kind === "assembly"); // filtr si příkaz jen půjčuje (OK27-06, w27okna)
+  const selFilter = pf.filter, setSelFilter = pf.setFilter;
   const [selection, setSelection] = useState<SelItem[]>([]);
   const boxThroughOn = useBoxThrough(); // výběr oknem i skrytých entit (filtr výběru)
   const boxOwners = useMemo(featureOwnerCache, []); // filtr Prvek: plocha → prvek pro počítadlo okna i výběr (cad.faceOwner)
@@ -2784,7 +2787,6 @@ export function CadApp() {
     if (featSel && !selection.some((x) => x.kind === "feature" && featSel[x.featureId])) setFeatSel(null);
   }, [selection, featSel]);
   useEffect(() => {
-    setSelFilter(isAsm ? "component" : "all");
     setSelection([]);
     setInspect(null);
     setGizmoOn(null);
@@ -3434,6 +3436,9 @@ export function CadApp() {
     cancelEdit();
   };
 
+  // OK27-06: filtr patří běžícímu příkazu; měření začíná s filtrem Vše, i když je mimo něj Komponenta nebo Prvek
+  const pickOwner = measure ? "measure" : (activeId ?? (refPick || asmPick ? "ref" : mate ? "mate" : boltPick || springPick.active || repick.active ? "pick" : planePick ? "plane" : null));
+  useLayoutEffect(() => pf.setCommand(pickOwner, measure && ["component", "subasm", "feature"].includes(selFilter) ? "all" : undefined), [pickOwner]); // eslint-disable-line react-hooks/exhaustive-deps
   // ---------- výběr v modelu ----------
   const FACE_PICK = new Set<string>(["shell", "hole", "draft", "pushPull", "deleteFace", "offsetFace", "thicken"]);
   const pickMode: PickMode = refPick
@@ -5059,7 +5064,7 @@ export function CadApp() {
 
         <div className="relative flex min-h-0 flex-1">
           {/* Správce */}
-          <aside className={cn("absolute inset-y-0 left-0 z-20 w-[270px] shrink-0 flex-col border-r border-[#d5dbe2] bg-white shadow-xl lg:static lg:flex lg:shadow-none", panels ? "flex" : "hidden")}>
+          <aside className={cn("absolute inset-y-0 left-0 z-20 w-[270px] shrink-0 flex-col border-r border-[#d5dbe2] bg-white shadow-xl lg:static lg:order-[-2] lg:flex lg:shadow-none", panels ? "flex" : "hidden")}>
             {isAsm ? (
               <>
               {repick.panel}
@@ -5187,13 +5192,7 @@ export function CadApp() {
                   ) : null
                 }
               >
-                <div className="mb-2 flex flex-wrap gap-1">
-                  {(["all", "vertex", "edge", "face", "body"] as SelFilter[]).map((f) => (
-                    <button key={f} type="button" onClick={() => setSelFilter(f)} className={cn("rounded px-1.5 py-0.5 text-[11px]", selFilter === f ? "bg-[#1f2933] text-white" : "bg-[#eef2f6] hover:bg-[#e3e9f0]")}>
-                      {tr(FILTER_LABEL[f])}
-                    </button>
-                  ))}
-                </div>
+                <FilterRow pf={pf} only={["all", "vertex", "edge", "face", "body"]} />
                 {measureSel.map((it, i) => (
                   <Row key={i} k={`${i + 1}.`} v={measureItemLabel(it)} />
                 ))}
@@ -5444,7 +5443,7 @@ export function CadApp() {
 
           {/* Formulář prvku (jako „Options“ v ZW3D) */}
           {isAsm && asmSel && doc.components?.find((c) => c.id === asmSel) && (
-            <SheetAside onClose={() => setAsmSel(null)} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
+            <CommandWindow onClose={() => setAsmSel(null)}>
               <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-[#f7f9fb] px-3 py-2 max-sm:touch-none">
                 <CadIcon name="cube" tone="create" className="h-7 w-7 shrink-0" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{tr("Komponenta ·")}{" "}{doc.components.find((c) => c.id === asmSel)!.name}</p>
@@ -5494,10 +5493,10 @@ export function CadApp() {
                   <CadIcon name="trash" className="h-4 w-4" />
                 </button>
               </div>
-            </SheetAside>
+            </CommandWindow>
           )}
           {(active || (sketch && sketchSel)) && (
-            <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className={cn("absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none", !active && tool !== "select" && "max-sm:hidden") /* AU26-13: na telefonu by list entity při kreslení a úpravách zakryl skicu i lištu dalšího kroku */}>
+            <CommandWindow onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className={cn(!active && tool !== "select" && "max-sm:hidden") /* AU26-13: na telefonu by list entity při kreslení a úpravách zakryl skicu i lištu dalšího kroku */}>
               <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-[#f7f9fb] px-3 py-2 max-sm:touch-none">
                 <CadIcon name={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} className="h-7 w-7 shrink-0" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={active ? `${featureLabel(active)} · ${active.name}` : undefined}>{active ? (active.name.startsWith(featureLabel(active)) ? active.name : `${featureLabel(active)} · ${active.name}`) : tr("Entita skici")}</p>
@@ -5592,7 +5591,7 @@ export function CadApp() {
                   </button>
                 </div>
               )}
-            </SheetAside>
+            </CommandWindow>
           )}
         </div>
 
@@ -5601,18 +5600,7 @@ export function CadApp() {
           <span className="font-semibold text-brand">»</span>
           <span className="min-w-0 flex-1 truncate">{prompt}</span>
           {!sketch && (
-            <label className="flex items-center gap-1.5 text-[11.5px] text-[#5b6776]" title={tr("Filtr výběru (co se vybírá kliknutím)")}>
-              {tr("Filtr")}
-              <select value={selFilter} onChange={(e) => setSelFilter(e.target.value as SelFilter)} className="rounded border border-[#c9d1da] bg-white px-1 py-0 text-[11.5px] text-[#1f2933]">
-                {(Object.keys(FILTER_LABEL) as SelFilter[])
-                  .filter((f) => (isAsm ? f !== "feature" : f !== "component" && f !== "subasm"))
-                  .map((f) => (
-                    <option key={f} value={f}>
-                      {tr(FILTER_LABEL[f])}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <FilterStatus pf={pf} isAsm={isAsm} />
           )}
           {selection.length > 0 && <span className="rounded bg-brand/10 px-1.5 text-[11.5px] font-medium text-brand-600">{tr("vybráno")}{" "}{selection.length}</span>}
           {cursor && !sketch && <span data-status-xyz className="hidden text-[11.5px] tabular-nums text-[#5b6776] md:inline">X {fmtNum(cursor[0] / duScale(prefs), prefs.decimals)} {tr("· Y")}{" "}{fmtNum(cursor[1] / duScale(prefs), prefs.decimals)} {tr("· Z")}{" "}{fmtNum(cursor[2] / duScale(prefs), prefs.decimals)}</span>}
