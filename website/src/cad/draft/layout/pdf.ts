@@ -6,6 +6,7 @@
  */
 import type { PathCmd, PlotItem, PlotPage, RGB } from "./plot";
 import { parseTtf, type TtfFont } from "./ttf";
+import { SYMBOL_EM, glyphLines } from "../../drawing-symbols";
 import { hostPdfFontBytes } from "../../w25vykres19/plot-font";
 
 const PT = 72 / 25.4;
@@ -137,19 +138,31 @@ function pageContent(p: PlotPage, font: TtfFont | null, used: Map<number, number
       if (gs.fill !== fc) out.push(`${fc} rg`), (gs.fill = fc);
       const cap = font ? font.capHeight / font.unitsPerEm : 0.718;
       const fs = it.h / cap;
-      const m = [it.x[0] * fs, it.x[1] * fs, it.y[0] * fs, it.y[1] * fs, it.p[0], it.p[1]].map(pn).join(" ");
-      let str: string;
-      if (font) {
+      const show = (at: readonly number[], str: string) => out.push(`BT /F1 1 Tf ${[it.x[0] * fs, it.x[1] * fs, it.y[0] * fs, it.y[1] * fs, at[0], at[1]].map(pn).join(" ")} Tm ${str} Tj ET`);
+      if (!font) {
+        show(it.p, latin(it.s));
+        continue;
+      }
+      const at = (dx: number, dy = 0): [number, number] => [it.p[0] + (it.x[0] * dx + it.y[0] * dy) * fs, it.p[1] + (it.x[1] * dx + it.y[1] * dy) * fs];
+      for (const r of textRuns(font, it.s)) {
+        if (r.sym) {
+          out.push(`q ${fc} RG ${pn(0.1 * it.h)} w 1 J 1 j`);
+          for (const l of symbolLines(r.s)) {
+            l.forEach(([x, y], k) => out.push(`${at(r.em + x, -y).map(pn).join(" ")} ${k ? "l" : "m"}`));
+            out.push("S");
+          }
+          out.push("Q");
+          continue;
+        }
         let hex = "";
-        for (const ch of it.s) {
+        for (const ch of r.s) {
           const cp = ch.codePointAt(0)!;
           const g = font.glyph(cp);
           if (!used.has(g)) used.set(g, cp);
           hex += g.toString(16).padStart(4, "0");
         }
-        str = `<${hex}>`;
-      } else str = latin(it.s);
-      out.push(`BT /F1 1 Tf ${m} Tm ${str} Tj ET`);
+        show(at(r.em), `<${hex}>`);
+      }
     }
   }
   while (stack.length) {
@@ -178,6 +191,29 @@ function toUnicodeCMap(used: Map<number, number>): string {
   }
   lines.push("endcmap", "CMapName currentdict /CMap defineresource pop", "end", "end");
   return lines.join("\n");
+}
+
+/** čáry značky, kterou písmo nemá; neznámý znak = ⚠ */
+export const symbolLines = (ch: string) => {
+  const l = glyphLines(ch);
+  return l.length ? l : glyphLines("⚠");
+};
+/**
+ * Text → úseky psané písmem a značky kreslené čarami (`sym`), `em` = posun od začátku. Znak, který písmo nemá (↧ ⌴ ⌵ ⌀ …),
+ * by jinak vyšel jako prázdný čtvereček. Podle stejného rozdělení čte soubor zpět `2d ověřit-pdf`.
+ */
+export function textRuns(font: TtfFont, s: string): { s: string; em: number; sym: boolean }[] {
+  const out: { s: string; em: number; sym: boolean }[] = [];
+  let em = 0;
+  for (const ch of s) {
+    const g = font.glyph(ch.codePointAt(0)!);
+    const last = out[out.length - 1];
+    if (g === 0) out.push({ s: ch, em, sym: true });
+    else if (last && !last.sym) last.s += ch;
+    else out.push({ s: ch, em, sym: false });
+    em += g === 0 ? SYMBOL_EM : font.advance(g) / font.unitsPerEm;
+  }
+  return out;
 }
 
 export type PdfOpts = { title?: string; font?: TtfFont | null; compress?: boolean };
