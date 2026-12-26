@@ -133,3 +133,4 @@ kolize: {0}	Kollisionen: {0}
 {0} (zbude překryvů {1})	{0} (verbleibende Überlappungen: {1})
 samostatný přesun nepomůže – výkres auto	einzelnes Verschieben hilft nicht – zeichnung auto
 výkres upravit {0} posun="{1} {2}"	zeichnung bearbeiten {0} verschiebung="{1} {2}"
+strojařskost listu 0–100: pod 95 proveď příkazy za šipkou „→“ u jednotlivých ztrát a hodnocení zopakuj (výkres hodnocení)	Zeichnungsqualität des Blatts 0–100: unter 95 die Befehle nach dem Pfeil „→“ bei jedem Abzug ausführen und das Blatt erneut bewerten (zeichnung bewertung)
