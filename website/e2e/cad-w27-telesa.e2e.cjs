@@ -2,6 +2,9 @@
 // vloží jako těleso, dvěma kliknutími sedne čepem do díry, odečte se s vůlí; po změně rozměru sedí dál (číslem i tažením); klik na
 // těleso nabídne přesun, kopii, pole, zrcadlení; pole má v modelu značky a počet; seznam těles má skrytí. Objemy proti výpočtu.
 // Spuštění: E2E_BASE=http://127.0.0.1:3377 node e2e/cad-w27-telesa.e2e.cjs <složka>   (ONLY=pc-odecet … jen část)
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const L = require('./lib/klik.cjs');
 const { ok, step, wants } = L.suite('cad-w27-telesa', process.argv[2]);
 const near = (a, b, t = 0.02) => Math.abs(a - b) <= t;
@@ -18,7 +21,7 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
 (async () => {
   const b = await L.chromium.launch({ args: L.GL });
   for (const kind of ['pc', 'tel']) {
-    if (!['odecet', 'zmena', 'klik', 'pole', 'seznam'].some((x) => wants(`${kind}-${x}`))) continue;
+    if (!['odecet', 'zmena', 'zdroj', 'klik', 'pole', 'seznam'].some((x) => wants(`${kind}-${x}`))) continue;
     const p = await L.openCad(b, kind, SHOT ? { deviceScaleFactor: 2 } : {});
     await step(`${kind}-odecet`, p, async () => {
       await L.run(p, CEP); await L.run(p, DESKA);
@@ -55,6 +58,29 @@ const DESKA = 'nový díl "Deska"\nkvádr 80 60 20\ndíra 10 skrz v 55 30';
       const txt = await p.evaluate(() => JSON.stringify(window.mncad.getDocument()));
       await L.run(p, 'nový díl "Prázdný"'); await p.evaluate((t) => window.mncad.setDocument(JSON.parse(t)), txt); await L.idle(p);
       ok(near(await L.volume(p), v) && (await L.noErrors(p)), `${kind}: uložený díl se otevře stejně`);
+    });
+    if (kind === 'pc') await step('pc-zdroj', p, async () => {
+      // otevřený zdroj se změnil → jen upozornění; těleso se změní až po kliknutí. Soubor .mncad a normálie jako těleso.
+      await L.escAll(p); await L.run(p, 'nový díl "Kolík"\nválec 20 40'); const kolik = await p.evaluate(() => JSON.stringify(window.mncad.getDocument())); const krok = await p.evaluate(() => window.mncad.exportFile('step').then((r) => r.base64));
+      await L.run(p, 'nový díl "Blok"\nkvádr 40 40 20'); await L.tab(p, 'Tělesa'); await L.ribbon(p, 'body.insert'); await L.menuItem(p, 'Kolík'); await L.idle(p); await L.okBtn(p);
+      const v = await L.volume(p);
+      await L.run(p, 'záložka "Kolík"\nupravit "Válec 1" radius=12\nzáložka "Blok"');
+      const n = p.locator('[data-insert-stale]').first(); await n.waitFor(); await shot(p, 'pc-zdroj-zmena');
+      ok(near(await L.volume(p), v), `pc: změna zdroje sama nic neudělá (${await L.volume(p)})`);
+      await tap(p, n.getByRole('button', { name: /Aktualizovat/ })); await L.idle(p);
+      ok(near(await L.volume(p), 32 + (Math.PI * 144 * 40) / 1000), `pc: po kliknutí na Aktualizovat platí nový stav (${await L.volume(p)})`);
+      let cekam = await L.volume(p); await L.tab(p, 'Tělesa');
+      for (const [nazev, data] of [['kolik-zkouska.mncad', kolik], ['kolik-zkouska.step', Buffer.from(krok, 'base64')]]) {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mncad-telesa-')); fs.writeFileSync(path.join(dir, nazev), data);
+        await L.ribbon(p, 'body.insert'); const [ch] = await Promise.all([p.waitForEvent('filechooser'), L.menuItem(p, /Ze souboru/)]); await ch.setFiles(path.join(dir, nazev));
+        cekam += (Math.PI * 100 * 40) / 1000;
+        for (let i = 0; i < 40 && !near(await L.volume(p), cekam); i++) await p.waitForTimeout(500);
+        fs.rmSync(dir, { recursive: true, force: true });
+        ok((await L.last(p)).ext === 'body.insert' && (await L.last(p)).data.from === 'file' && near(await L.volume(p), cekam), `pc: ${nazev} je další těleso (${await L.volume(p)})`); await L.okBtn(p);
+      }
+      await L.ribbon(p, 'body.insert'); await L.menuItem(p, /normálie/); await p.waitForTimeout(600); await shot(p, 'pc-normalie');
+      await tap(p, p.getByRole('button', { name: /Vložit do dílu jako těleso/ }).first()); await L.idle(p);
+      ok((await L.last(p)).ext === 'body.insert' && (await L.last(p)).data.from === 'library' && (await L.noErrors(p)), `pc: normálie je další těleso (${(await L.last(p)).data.title})`); await L.okBtn(p);
     });
     await step(`${kind}-klik`, p, async () => {
       await L.escAll(p); await L.run(p, 'nový díl "Kostky"\nkvádr 40 40 20\nkvádr 20 20 30 v 60 0 0 nové');

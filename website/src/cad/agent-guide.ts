@@ -728,7 +728,7 @@ Díl má vždy jedno **aktivní těleso**, se kterým pracují prvky, a libovoln
   osy. První z dvojice je plocha (F) nebo hrana (E) na posouvaném tělese, druhá na jiném; čísla dává \`výpis\`. Další dvojice hned za
   sebou: \`umístit "Čep" F3 k F12 F1 k F6\` (osa a dosednutí). Volby: \`odsazení N\`, \`obráceně\`, \`natočit A\`. Prvek \`body.place\` se
   po změně rozměru přepočítá; nejde-li splnit, je u něj ✗ s důvodem.
-- \`odečíst 1 "Čep" vůle 0,1 [ponechat]\` – od prvního tělesa odečte druhé zvětšené o vůli na každou stranu (= \`sloučit … odebrat vůle\`).
+- \`odečíst 1 "Čep" vůle 0,1\` (na konci může být \`ponechat\`) – od prvního tělesa odečte druhé zvětšené o vůli na každou stranu (= \`sloučit … odebrat vůle\`).
   Neprotínající se tělesa = ⚠ s mezerou v mm.
 - \`pole celé 4 rozteč 20 směr X vynechat 2\` · \`pole celé kruhové 6 osa Z\` – pole z celého aktivního tělesa, i načteného.
 - Číslo místo názvu (\`těleso 2\`, \`kopie těleso 2\`, \`sloučit 1 2\`) = N. těleso dílu v pořadí vzniku, i když se jmenuje jinak

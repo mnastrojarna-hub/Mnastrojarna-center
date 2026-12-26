@@ -63,7 +63,6 @@ export function useBodies(h: Host) {
     const r = bodyFeature(doc, a, name, box ? box[1][0] - box[0][0] : undefined);
     if ("why" in r) return flash(r.why);
     toFit.current = a === "copy" || a === "pattern";
-    if (a === "place" && window.innerWidth < 640) setTimeout(() => live.current.fit(), 500); // telefon: panel zakryje část modelu
     add(r.f, { gizmo: r.gizmo, keep: !!active && isInsert(active) });
   };
   const insertDoc = (src: CadDoc, from: InsertFrom) => {

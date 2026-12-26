@@ -431,7 +431,7 @@ export function featureFields(): FieldTable {
         tool: { k: "body", desc: tr("nástrojové těleso"), text: tr("sloučit <cíl> <nástroj>") },
         op: { k: "enum", values: ["add", "cut", "intersect"], desc: tr("operace"), text: tr("odebrat|průnik") },
         keepTool: B(tr("ponechat nástrojové těleso"), tr("ponechat")),
-        clearance: N(tr("vůle na stranu při odečtení"), "mm", tr("vůle N")),
+        clearance: N(tr("vůle na stranu při odečtení"), "mm", tr("vůle N"), true),
       },
     },
     splitBodies: {
