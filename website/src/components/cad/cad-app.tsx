@@ -2067,12 +2067,12 @@ export function CadApp() {
   const lightEntries = (): RMenuEntry[] => {
     const here = light.doc === docKeyNow;
     return [
-      { id: "lv-motion", label: tr("Při otáčení jen velké díly"), icon: "mouse", active: light.motion, hint: tr("U velké sestavy, když nestíhá grafika. Po zastavení jsou vidět zase všechny díly, obraz zůstává ostrý."), onClick: () => setLightView({ motion: !light.motion }) },
-      { id: "lv-std", label: tr("Skrýt normálie"), icon: "hideComp", active: here && light.std, disabled: !stdCount && !(here && light.std), why: tr("V sestavě nejsou vidět žádné normálie."), hint: tr("Jen na obrazovce. V sestavě, kusovníku i exportu normálie zůstávají."), onClick: () => setLightView(here ? { std: !light.std } : { doc: docKeyNow, std: true, focus: null }) },
-      { id: "lv-focus", label: here && light.focus ? tr("Zase ukázat celou sestavu") : tr("Ukázat jen vybranou podsestavu"), icon: "isolate", active: here && !!light.focus, disabled: !lightPick && !(here && light.focus), why: tr("Nejdřív vyberte podsestavu nebo díl ve stromu."), onClick: () => setLightView(here && light.focus ? { focus: null } : { doc: docKeyNow, focus: lightPick!.id, ...(here ? {} : { std: false }) }) },
+      { id: "lv-motion", icon: "asmLight", label: tr("Při otáčení jen velké díly"), active: light.motion, hint: tr("U velké sestavy, když nestíhá grafika. Po zastavení jsou vidět zase všechny díly, obraz zůstává ostrý."), onClick: () => setLightView({ motion: !light.motion }) },
+      { id: "lv-std", icon: "hideComp", label: tr("Skrýt normálie"), active: here && light.std, disabled: !stdCount && !(here && light.std), why: tr("V sestavě nejsou vidět žádné normálie."), hint: tr("Jen na obrazovce. V sestavě, kusovníku i exportu normálie zůstávají."), onClick: () => setLightView(here ? { std: !light.std } : { doc: docKeyNow, std: true, focus: null }) },
+      { id: "lv-focus", icon: "isolate", label: here && light.focus ? tr("Zase ukázat celou sestavu") : tr("Ukázat jen vybranou podsestavu"), active: here && !!light.focus, disabled: !lightPick && !(here && light.focus), why: tr("Nejdřív vyberte podsestavu nebo díl ve stromu."), onClick: () => setLightView(here && light.focus ? { focus: null } : { doc: docKeyNow, focus: lightPick!.id, ...(here ? {} : { std: false }) }) },
       { divider: true },
       { id: "lv-disk", label: tr("Uložit do počítače pro rychlé otevření…"), icon: "asmCache", onClick: showCloudCard },
-      { id: "lv-ask", label: tr("Nabídnout pomoc, když se sestava seká"), icon: "help", active: light.ask, onClick: () => setLightView({ ask: !light.ask }) },
+      { id: "lv-ask", icon: "asmLight", label: tr("Nabídnout pomoc, když se sestava seká"), active: light.ask, onClick: () => setLightView({ ask: !light.ask }) },
     ];
   };
 
@@ -4566,7 +4566,7 @@ export function CadApp() {
         label: tr("Kamera"),
         big: 1,
         items: [
-          ...(isAsm ? [{ id: "light", label: tr("Odlehčit"), icon: "asmCache" as CadIconName, tone: "view" as Tone, active: light.motion || (light.doc === docKeyNow && (light.std || !!light.focus)), menu: lightEntries(), hint: tr("velká sestava plynuleji: při otáčení jen velké díly, bez normálií, jen vybraná podsestava") }] : []),
+          ...(isAsm ? [{ id: "light", label: tr("Odlehčit"), icon: "asmLight" as CadIconName, tone: "view" as Tone, active: light.motion || (light.doc === docKeyNow && (light.std || !!light.focus)), menu: lightEntries(), hint: tr("velká sestava plynuleji: při otáčení jen velké díly, bez normálií, jen vybraná podsestava") }] : []),
           { id: "fit", label: tr("Přizpůsobit"), icon: "fit", tone: "view", kbd: "F", onClick: () => vp.current?.fit() },
           { id: "persp", label: tr("Perspektiva"), icon: "perspective", tone: "view", active: !prefs.ortho, onClick: () => setPref("ortho", false) },
           { id: "ortho", label: tr("Pravoúhlá"), icon: "ortho", tone: "view", kbd: "P", active: prefs.ortho, onClick: () => setPref("ortho", true) },

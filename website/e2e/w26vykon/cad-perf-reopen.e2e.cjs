@@ -23,6 +23,10 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
 
 const probe = () => {
   window.__lt = [];
+  // hláška o otevření zmizí sama – při dlouhém kreslení dřív, než se na ni test zeptá: zapsat ji hned, jak vznikne
+  addEventListener('DOMContentLoaded', () => new MutationObserver((l) => {
+    for (const m of l) for (const n of m.addedNodes.length ? m.addedNodes : [m.target]) if (/zobrazena za|se nepodařilo/.test(n.textContent || '')) window.__done = Date.now();
+  }).observe(document.body, { subtree: true, childList: true, characterData: true }));
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch { /* bez API */ }
 };
 /** položka červené nabídky Soubor */
@@ -43,7 +47,7 @@ const idle = async (p) => {
   await p.waitForTimeout(700);
   return p.waitForFunction(() => { window.__idle = document.querySelector('[data-compute]') ? 0 : (window.__idle || 0) + 1; return window.__idle > 10; }, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
 };
-const done = (p) => p.waitForFunction(() => /zobrazena za|se nepodařilo/.test(document.body.innerText), null, { timeout: 1200000, polling: 100 }).then(() => Date.now());
+const done = (p) => p.waitForFunction(() => window.__done, null, { timeout: 1200000, polling: 100 }).then((h) => h.jsonValue());
 const firstImage = (p, id) => p.waitForFunction((n) => { const s = window.__mncadRender?.stats(); return s && s.objects > n; }, id, { timeout: 600000, polling: 100 }).then(() => Date.now(), () => NaN);
 
 async function session(b, dir, view) {
@@ -61,7 +65,7 @@ const dbBytes = (p) => p.evaluate(async () => {
   const l = await indexedDB.databases();
   if (!l.some((d) => d.name === 'mn-cad-lite-v1')) return 0;
   const d = await new Promise((r, j) => { const q = indexedDB.open('mn-cad-lite-v1'); q.onsuccess = () => r(q.result); q.onerror = j; });
-  const n = d.objectStoreNames.contains('info') ? await new Promise((r) => { const q = d.transaction('info').objectStore('info').getAll(); q.onsuccess = () => r(q.result.reduce((s, x) => s + x.n, 0)); }) : 0;
+  const n = d.objectStoreNames.contains('info') ? await new Promise((r) => { const q = d.transaction('info').objectStore('info').getAll(); q.onsuccess = () => r(q.result.reduce((s, x) => s + (x.n || 0), 0)); }) : 0;
   d.close();
   return n;
 });

@@ -18,6 +18,19 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-velke-'));
 const file = path.join(tmp, 'sestava.step');
 execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-perf-asm.mjs'), '--parts', String(PARTS), '--out', file], { stdio: 'ignore', timeout: 300000 });
 
+/** odmítne prohlížeč zápis 200 kB pro nedostatek místa? */
+const probeFull = () => new Promise((res) => {
+  const q = indexedDB.open('mn-probe', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('a');
+  q.onerror = () => res(true);
+  q.onsuccess = () => {
+    const t = q.result.transaction('a', 'readwrite');
+    t.objectStore('a').put(new Uint8Array(2e5), 1);
+    const end = (full) => { q.result.close(); indexedDB.deleteDatabase('mn-probe'); res(full); };
+    t.oncomplete = () => end(false);
+    t.onabort = () => end(true);
+  };
+});
 /** umělé brzdy: __slowGl = každé kreslení trvá déle, __slowJs = práce stránky mezi snímky, __fullMem = skoro plná paměť */
 const brakes = () => {
   window.__mncadCloud = 'off';
@@ -74,7 +87,14 @@ const brakes = () => {
       await p.mouse.move(x, y);
       await p.mouse.down({ button: 'right' });
       let hit = false;
-      for (let i = 0, t = Date.now(); Date.now() - t < ms && !(hit = await stop()); i++) { await p.mouse.move(x + Math.sin(i / 5) * 90, y + Math.cos(i / 7) * 60); await p.waitForTimeout(25); }
+      // myš se hýbe dál, i když stránka nestíhá (nejvýš 4 pohyby čekají) – jako ruka člověka
+      let wait = 0;
+      for (let i = 0, t = Date.now(), at = 0; Date.now() - t < ms; i++) {
+        if (wait < 4) { wait++; void p.mouse.move(x + Math.sin(i / 5) * 90, y + Math.cos(i / 7) * 60).catch(() => undefined).then(() => wait--); }
+        await p.waitForTimeout(25);
+        if (Date.now() - at > 400) { at = Date.now(); if ((hit = await stop())) break; }
+      }
+      for (let k = 0; wait && k < 200; k++) await p.waitForTimeout(50);
       await p.mouse.up({ button: 'right' });
       await p.keyboard.press('Escape'); // na telefonu může puštění pravého tlačítka otevřít místní nabídku
       return hit;
@@ -146,6 +166,8 @@ const brakes = () => {
       const cdp = await ctx.newCDPSession(p);
       const origin = new URL(BASE).origin;
       await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 20000 });
+      // Chromium si volné místo pamatuje asi 30 s: počkat, až plný disk opravdu platí
+      ok(await until(() => p.evaluate(probeFull), 60000), `${who}: disk je plný`);
       await light(p, 'Uložit do počítače pro rychlé otevření…');
       await p.getByRole('button', { name: 'Ano, do tohoto počítače' }).click();
       await cloud(p, 'fail').waitFor({ timeout: 30000 });
@@ -197,10 +219,14 @@ const brakes = () => {
       await cloud(p, 'ask').getByRole('button', { name: 'Zavřít' }).click({ timeout: 8000 }).catch(() => undefined);
 
       step = 'výpočet a paměť';
-      await p.evaluate(() => { window.__slowJs = 400; });
+      await p.evaluate(() => { window.__slowJs = 250; });
       await rotate(p, 12000, async () => (await causes(p)).length > 0);
       ok((await causes(p))[0] === 'compute' && (await slow(p).count()) === 0, `${who}: brzdí-li práce stránky, příčina = výpočet a nic nepomáhajícího se nenabízí (${(await causes(p)).join(', ')})`);
-      await p.evaluate(() => { window.__slowJs = 0; window.__fullMem = true; });
+      await p.close();
+      p = await page(fresh);
+      await open(p);
+      await cloud(p, 'ask').getByRole('button', { name: 'Zavřít' }).click({ timeout: 8000 }).catch(() => undefined);
+      await p.evaluate(() => { window.__fullMem = true; });
       ok(await until(() => slow(p).isVisible(), 40000), `${who}: plná paměť → karta`);
       ok((await slow(p).getAttribute('data-slow-card')) === 'memory' && (await slow(p).locator('[data-slow-help="std"]').isVisible()), `${who}: příčina = paměť, nabízí ukázat jen část`);
       await shot(p, '6-pamet');

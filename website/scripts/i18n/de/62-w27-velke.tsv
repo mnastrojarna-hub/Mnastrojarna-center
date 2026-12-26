@@ -49,3 +49,5 @@ zobraz odlehčit: normálie a podsestavu jde skrýt jen v sestavě	ansicht entla
 zobraz odlehčit: použijte pohyb [vyp], normálie [vyp], jen "název" nebo #číslo, vyp	ansicht entlasten: bewegung [aus], normteile [aus], nur "Name" oder #Nummer, aus verwenden
 Zrušit výpočet	Berechnung abbrechen
 odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit), mění jen 3D okno: při otáčení jen největší díly, bez normálií, jen jedna komponenta nejvyšší úrovně; vyp = vše zpět; bez volby vypíše stav; model, kusovník a export zůstávají celé	entlastete Ansicht einer großen Baugruppe (Ansicht ▸ Entlasten), ändert nur das 3D-Fenster: beim Drehen nur die größten Teile, ohne Normteile, nur eine Komponente der obersten Ebene; aus = alles zurück; ohne Option wird der Zustand ausgegeben; Modell, Stückliste und Export bleiben vollständig
+Sestava je uložená v tomto počítači.	Die Baugruppe ist auf diesem Computer gespeichert.
+Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.	Das beschleunigt diese Baugruppe kaum: Sie hat nur {0} verschiedene Teile, die Zeit braucht das Zeichnen aller Stücke.

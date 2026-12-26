@@ -49,3 +49,5 @@ zobraz odlehčit: normálie a podsestavu jde skrýt jen v sestavě	view lighten:
 zobraz odlehčit: použijte pohyb [vyp], normálie [vyp], jen "název" nebo #číslo, vyp	view lighten: use motion [off], fasteners [off], only "name" or #number, off
 Zrušit výpočet	Cancel calculation
 odlehčené zobrazení velké sestavy (Zobrazení ▸ Odlehčit), mění jen 3D okno: při otáčení jen největší díly, bez normálií, jen jedna komponenta nejvyšší úrovně; vyp = vše zpět; bez volby vypíše stav; model, kusovník a export zůstávají celé	lighter view of a large assembly (View ▸ Lighten), changes only the 3D window: only the largest parts while rotating, no standard parts, only one top-level component; off = back to everything; without an option prints the state; model, BOM and export stay complete
+Sestava je uložená v tomto počítači.	The assembly is saved on this computer.
+Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.	This will hardly speed up this assembly: it has only {0} different parts and the time goes into drawing all the pieces.

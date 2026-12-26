@@ -2642,6 +2642,11 @@
    "where": "Zobrazení › Styl zobrazení",
    "cmd": "zobraz průhledný"
   },
+  "light": {
+   "cat": "zobrazení",
+   "where": "Zobrazení › Kamera",
+   "cmd": "zobraz odlehčit pohyb"
+  },
   "fit": {
    "cat": "zobrazení",
    "where": "Zobrazení › Kamera",

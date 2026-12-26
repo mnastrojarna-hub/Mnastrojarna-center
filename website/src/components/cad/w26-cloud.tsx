@@ -19,6 +19,7 @@ import { setCloudHost } from "@/cad/w26cloud/host";
 import { CloudError } from "@/cad/w26cloud/net";
 import { clampDays, cloudState, onCloudState, updateCloudState, type CloudRecord, type CloudState } from "@/cad/w26cloud/state";
 import { isBigAsm } from "@/cad/w26vykon/asm-jobs";
+import { diskHelps } from "@/cad/w26vykon/disk-helps";
 import { diskRoom, liteEnabled, saveLiteNow, wipeLite, type DiskRoom } from "@/cad/w26vykon/lite-idb";
 import { askConfirm } from "./ask-dialog";
 import { CadIcon } from "./cad-icons";
@@ -89,6 +90,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
   cur.current = { doc, docKey, resultOf };
   const big = ready && doc.kind === "assembly" && !isViewDoc(doc) && isBigAsm(doc);
 
+  const helps = useCallback((d: CadDoc) => diskHelps(partsOf(d).map((p) => p.key), (k) => cur.current.resultOf(k)), []);
   const toLocal = useCallback(async (d: CadDoc) => {
     const parts = partsOf(d);
     const get = (k: string) => cur.current.resultOf(k);
@@ -128,7 +130,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
       try {
         setCard({ k: "busy", p: null, local: 0 });
         await toLocal(d);
-        text += (text ? " " : "") + (where === "local" ? tr("Sestava je uložená v tomto počítači. Příště se stejný soubor otevře mnohem rychleji.") : failed ? tr("Zůstala uložená jen v tomto počítači.") : "");
+        text += (text ? " " : "") + (where === "local" ? (helps(d) ? tr("Sestava je uložená v tomto počítači. Příště se stejný soubor otevře mnohem rychleji.") : tr("Sestava je uložená v tomto počítači.")) : failed ? tr("Zůstala uložená jen v tomto počítači.") : "");
       } catch (e) {
         if (c.signal.aborted) {
           ctl.current = null;
@@ -141,14 +143,14 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     }
     ctl.current = null;
     setCard(quiet && !failed ? null : failed ? { k: "fail", text } : { k: "done", rec, text: text.trim() });
-  }, [toLocal]);
+  }, [toLocal, helps]);
 
   // dotaz: jednou pro každou sestavu, jen člověku (sestavu postavenou skriptem nebo agentem nechá být)
   useEffect(() => {
     if (!big || asked.current.has(docKey)) return;
     if (scriptOwnsBuild()) return void asked.current.add(docKey);
     const s = cloudState();
-    if (!s.ask || s.auto || (!cloudConfig() && liteEnabled()) || partsOf(doc).some((p) => isServed(p.key))) return;
+    if (!s.ask || s.auto || (!cloudConfig() && liteEnabled()) || partsOf(doc).some((p) => isServed(p.key)) || !helps(doc)) return;
     let live = true;
     const t = setTimeout(() => {
       void findSaved(partsOf(doc), MNCAD_VERSION).catch(() => null).then((f) => {
@@ -161,7 +163,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
       live = false;
       clearTimeout(t);
     };
-  }, [big, doc, docKey]);
+  }, [big, doc, docKey, helps]);
 
   // „ukládat bez ptaní“: až se sestava 20 s nemění, nejvýš jednou za 10 minut
   useEffect(() => {
@@ -241,6 +243,11 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
                     ? tr("Program může uložit její zobrazení. Do cloudu jde zašifrované, bez názvů a čísel výkresů, a po {0} dnech se samo smaže. Klíč zůstane jen u vás.", st.days)
                     : tr("Program může uložit její zobrazení v tomto počítači. Je zašifrované a bez názvů. Nikam se neposílá.")}
                 </p>
+                {ready && can && !helps(doc) && (
+                  <p data-disk-nohelp className="mt-1 text-[12px] font-semibold text-[#8a5a00]">
+                    {tr("Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.", partsOf(doc).length)}
+                  </p>
+                )}
                 {room && (
                   <p data-disk-need={room.need} className="mt-1 text-[12px] text-[#4a5664]">
                     {room.free === null ? tr("V počítači zabere asi {0} MB.", mb(room.need)) : tr("V počítači zabere asi {0} MB, volno je {1}.", mb(room.need), size(room.free))}
