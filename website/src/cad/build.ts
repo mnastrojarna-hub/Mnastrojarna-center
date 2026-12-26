@@ -739,6 +739,10 @@ function revolveTool(f: RevolveF, ctx: Ctx): Shape {
   // A4: úhel mimo (0; 360] se tiše neořezává (−360 dříve dalo 0,01° a jiný objem) – odmítnout s vysvětlením
   for (const [w, a] of [[tr("Úhel"), f.angle], [tr("Úhel (směr 2)"), f.angle2 ?? 0]] as const)
     if (!Number.isFinite(a) || a < 0 || a > 360) throw new Error(tr("{0} rotace {1}° je mimo rozsah 0–360° – pro opačný směr použijte volbu Směr nebo jinou osu.", w, a));
+  // UK27: osa kolmá na rovinu skici otočí profil sám v sobě – vznikla „platná“ plocha s objemem 0 (skica XZ + „osa Y“ = osa modelu)
+  const nz = plane.zDir;
+  if (Math.abs(nz.x * ax.dir[0] + nz.y * ax.dir[1] + nz.z * ax.dir[2]) > 0.9999 * Math.hypot(...ax.dir))
+    throw new Error(tr("Osa rotace je kolmá na rovinu skici – těleso by nemělo objem. Zvolte osu ležící v rovině skici (bez volby osy se použije svislá osa Y skici)."));
   const a1 = Math.max(0.01, Math.min(360, f.angle || 360));
   const rev = (dir: Vec3, angle: number) => prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
   let s = rev(ax.dir, a1);

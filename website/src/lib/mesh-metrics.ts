@@ -80,6 +80,9 @@ export const MATERIALS = [
   { id: "1.2516", get label() { return tr("1.2516 – vyhazovače"); }, density: 7.85 },
   // Q26-14d: rychlořezná ocel (HSS, HSS-E, HSS-E-PM, HS6-5-2 …) – hustota 8,1 g/cm³ (podle slitiny 8,0–8,2), ne 7,85 jako konstrukční ocel
   { id: "hss", get label() { return tr("HSS (rychlořezná ocel)"); }, density: 8.1 },
+  // vlna 27 (UK27-05): skříň z šedé litiny a těsnění z pryže – dřív se vážily jako ocel
+  { id: "litina", get label() { return tr("Litina"); }, density: 7.2 },
+  { id: "pryz", get label() { return tr("Pryž"); }, density: 1.3 },
 ] as const;
 
 /** značka materiálu do razítka a kusovníku: bez poznámky katalogu o použití („1.7131 (16MnCr5) – vedení“ → „1.7131 (16MnCr5)“) */

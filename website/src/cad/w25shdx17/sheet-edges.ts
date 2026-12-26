@@ -23,6 +23,7 @@ type Edge = Shape["edges"][number];
 const vt = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 const norm = (a: Vec3): Vec3 => {
   const l = Math.hypot(...a) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
@@ -39,6 +40,24 @@ function extentAlong(f: Face, n: Vec3): number {
       hi = Math.max(hi, d);
     }
   return Number.isFinite(lo) ? hi - lo : 0;
+}
+
+/**
+ * Vede bodem p některá rovná hrana plochy? Boční plocha obrysu může být sloučená s čely už ohnutých přírub v téže rovině
+ * (krabice ohýbaná nadvakrát: dvě příruby přes celou délku, pak zbylé dvě) – celá je pak vyšší než t, ale u hrany je to
+ * pořád pruh tloušťky: přesně t pod hranou leží protější hrana (vlna 27, UK27-04).
+ */
+function edgeAt(f: Face, p: Vec3, tol: number): boolean {
+  return f.edges.some((e) => {
+    if (e.geomType !== "LINE") return false;
+    const a = vt(e.startPoint);
+    const d = sub(vt(e.endPoint), a);
+    const l = Math.hypot(...d);
+    if (l < 1e-9) return false;
+    const k = dot(sub(p, a), d) / (l * l);
+    if (k < 0 || k > 1) return false;
+    return Math.hypot(...sub(sub(p, a), mul(d, k))) < tol;
+  });
 }
 
 export type OutlineEdge = { index: number; flatN: Vec3; side: Face; mid: Vec3 };
@@ -58,10 +77,12 @@ export function outlineEdge(r: Rep, body: Shape, index: number, t: number): Outl
   const side = ranked[ranked.length - 1].f;
   const flatN = norm(vt(flat.normalAt(flat.center)));
   const w = extentAlong(side, flatN);
-  if (Math.abs(w - t) > Math.max(0.01, t * 0.02)) return null;
   const a = vt(edge.startPoint);
   const b = vt(edge.endPoint);
-  return { index, flatN, side, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] };
+  const mid: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  const tol = Math.max(0.01, t * 0.02);
+  if (Math.abs(w - t) > tol && !(w > t && edgeAt(side, sub(mid, mul(flatN, t)), tol))) return null;
+  return { index, flatN, side, mid };
 }
 
 /**

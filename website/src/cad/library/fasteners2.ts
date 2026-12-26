@@ -1,6 +1,6 @@
 /** Spojovací materiál 2: šrouby s křížovou drážkou, pojistné a přírubové matice, pružné/zubové/těžké podložky, závrtné šrouby, křídlové a očkové díly, nýty, samořezné šrouby. */
 import { tr } from "../i18n";
-import { uid, type Feature, type Vec2 } from "../types";
+import { uid, type Feature, type Vec2, type Vec3 } from "../types";
 import { has, length, metric, nums, score } from "./parse-util";
 import { METRIC, METRIC_SIZES, NUT, WASHER } from "./tables";
 import type { Family, ParamSchema, Values } from "./types";
@@ -253,11 +253,10 @@ export const eyeBolt: Family = {
     const size = str(v.size, "M12");
     const m = METRIC[size] ?? METRIC.M12;
     const e = EYE[size] ?? EYE.M12;
-    const ring: Vec2[] = [];
-    const rc = e.D / 2 + e.d2 / 2; // střed prstence
-    for (let i = 0; i < 20; i++) ring.push([rc + (e.d2 / 2) * Math.cos((2 * Math.PI * i) / 20), e.b + e.D / 2 + e.d2 / 2 + (e.d2 / 2) * Math.sin((2 * Math.PI * i) / 20)]);
-    const sk = { id: uid(), name: "Oko – průřez", type: "sketch" as const, plane: { kind: "base" as const, name: "XZ" as const, offset: 0 }, entities: [{ id: uid(), type: "polyline" as const, closed: true, points: ring }] };
-    return part(tr("Šroub s okem {0}", size), mat(str(v.grade)), [cyl(tr("Dřík"), m.d, e.b, 0, "new"), cyl(tr("Límec"), e.d2 * 2.2, e.b * 0.3, e.b * 0.7, "add"), sk, { id: uid(), name: "Oko", type: "revolve", sketchId: sk.id, angle: 360, axis: "x", mode: "add" }, chamferAll(m.p * 0.4), thread(size, 0, e.b * 0.7)], tr("DIN 580 – {0}", size), "#5b6670");
+    const rc = e.D / 2 + e.d2 / 2; // poloměr střednice prstence
+    // oko = prstenec s osou Y ve středu oka (UK27: dřív se otáčel kolem osy X modelu – vznikl kotouč Ø117 oddělený od dříku)
+    const sk = { id: uid(), name: "Oko – průřez", type: "sketch" as const, plane: { kind: "custom" as const, origin: [0, 0, e.b + rc] as Vec3, normal: [0, 0, 1] as Vec3, xDir: [1, 0, 0] as Vec3 }, entities: [{ id: uid(), type: "circle" as const, cx: rc, cy: 0, r: e.d2 / 2 }] };
+    return part(tr("Šroub s okem {0}", size), mat(str(v.grade)), [cyl(tr("Dřík"), m.d, e.b, 0, "new"), cyl(tr("Límec"), e.d2 * 2.2, e.b * 0.3, e.b * 0.7, "add"), sk, { id: uid(), name: "Oko", type: "revolve", sketchId: sk.id, angle: 360, axis: "y", mode: "add" }, chamferAll(m.p * 0.4), thread(size, 0, e.b * 0.7)], tr("DIN 580 – {0}", size), "#5b6670");
   },
 };
 

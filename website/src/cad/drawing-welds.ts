@@ -103,9 +103,34 @@ function segHitsRect(A: Vec2, B: Vec2, r: Rect): boolean {
  */
 export function weldSymbolsOnSheet(marks: WeldMark[], views: WeldView[], polys: Poly[], texts: DText[], bounds: { left: number; right: number; top: number; bottom: number }, busy: Rect[] = [], cross: [Vec2, Vec2][] = []): { placed: number; legend: number } {
   const used: Rect[] = [];
+  /** odkazové čáry už umístěných značek */
+  const leads: [Vec2, Vec2][] = [];
   let placed = 0;
   const legend: WeldMark[] = [];
   const L = 30;
+  /** nejlevnější volné místo do 90 mm od svaru v pohledu `v` (délka odkazu + křížení odkazů značek, kót a textů) */
+  const nearest = (v: WeldView, a: WeldAnchor, sym: SymbolData, rectOf: (k: Vec2, f: boolean) => Rect, crossed: (A: Vec2, B: Vec2) => number) => {
+    const tip = v.at(a.p);
+    const near = busy.filter((b) => b.x < tip[0] + 135 && b.x + b.w > tip[0] - 135 && b.y < tip[1] + 105 && b.y + b.h > tip[1] - 105);
+    const own = (u: Rect) => Math.abs(u.x - v.rect[0]) < 1e-6 && Math.abs(u.y - v.rect[1]) < 1e-6;
+    const others = views.filter((o) => o !== v).map((o) => ({ x: o.rect[0], y: o.rect[1], w: o.rect[2], h: o.rect[3] }));
+    let best: { knee: Vec2; flip: boolean; tipAt: Vec2; sym: SymbolData; ok: boolean; cost: number } | null = null;
+    for (let j = -18; j <= 18; j++)
+      for (let i = -18; i <= 18; i++) {
+        const k: Vec2 = [tip[0] + i * 5, tip[1] + j * 5];
+        const len = Math.hypot(i * 5, j * 5);
+        // vodorovný a svislý odkaz splývá s hranami
+        if (len < 12 || len > 90 || !i || !j || (best && len >= best.cost)) continue;
+        for (const f of [k[0] < tip[0], k[0] >= tip[0]]) {
+          const rr = rectOf(k, f);
+          if (rr.x < bounds.left || rr.x + rr.w > bounds.right || rr.y < bounds.top || rr.y + rr.h > bounds.bottom) continue;
+          if (used.some((u) => hit(u, rr)) || near.some((u) => hit(u, rr)) || leads.some(([c, d]) => segHitsRect(c, d, rr)) || others.some((o) => segHitsRect(tip, k, o)) || used.some((u) => segHitsRect(tip, k, u)) || cross.some(([c, d]) => segmentsCross(tip, k, c, d) || segHitsRect(c, d, rr))) continue;
+          const cost = len + 80 * crossed(tip, k) + 6 * near.filter((u) => !own(u) && segHitsRect(tip, k, u)).length;
+          if (!best || cost < best.cost) best = { knee: k, flip: f, tipAt: tip, sym, ok: true, cost };
+        }
+      }
+    return best;
+  };
   for (const m of marks) {
     if (!m.anchor || !views.length) {
       legend.push(m);
@@ -194,8 +219,16 @@ export function weldSymbolsOnSheet(marks: WeldMark[], views: WeldView[], polys: 
     let r = first;
     for (const v of order.slice(1)) if (!r.ok) r = place(v, false);
     for (const v of order) if (!r.ok) r = place(v, true);
+    // vlna 27 (UK27-02): svařenec s mnoha svary – odkaz přes půl listu nebo přes odkaz jiné značky → kratší místo poblíž svaru
+    const crossed = (A: Vec2, B: Vec2) => leads.filter(([c, d]) => segmentsCross(A, B, c, d)).length;
+    const cost = (q: { knee: Vec2; tipAt: Vec2 }) => Math.hypot(q.knee[0] - q.tipAt[0], q.knee[1] - q.tipAt[1]) + 80 * crossed(q.tipAt, q.knee);
+    if (r.ok && cost(r) > 60) {
+      const near = order.map((v) => nearest(v, a, m.sym, rectOf, crossed)).filter((x) => x !== null);
+      for (const c of near) if (c.cost < cost(r) - 15) r = c;
+    }
     if (!r.ok) r = { ...first, knee: [Math.max(bounds.left + L + 14, Math.min(bounds.right - L - 14, first.knee[0])), Math.max(bounds.top + 10, Math.min(bounds.bottom - 8, first.knee[1]))] };
     used.push(rectOf(r.knee, r.flip));
+    leads.push([r.tipAt, r.knee]);
     const g = weldSymbolGeometry(r.sym, r.knee, r.tipAt, { flip: r.flip, len: L });
     const [np, nt] = [polys.length, texts.length];
     polys.push(...g.polys);

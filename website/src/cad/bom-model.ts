@@ -109,7 +109,7 @@ export function supplyOf(c: AsmComponent): Supply {
 /* ───────────────────────── materiál a hmotnost ───────────────────────── */
 
 /** české klíče tříd materiálu (MATERIALS.label se překládá při načtení modulu – v CLI ještě před volbou jazyka) */
-const CLASS_KEY: Record<string, string> = { ocel: "Ocel", nerez: "Nerez", hlinik: "Hliník", mosaz: "Mosaz", med: "Měď", titan: "Titan", pom: "POM (plast)" };
+const CLASS_KEY: Record<string, string> = { ocel: "Ocel", nerez: "Nerez", hlinik: "Hliník", mosaz: "Mosaz", med: "Měď", titan: "Titan", pom: "POM (plast)", litina: "Litina", pryz: "Pryž" };
 /** třída materiálu (hustota) v jazyce rozhraní v okamžiku volání; označení oceli (1.2311 …) beze změny */
 export function materialClassLabel(id: string | undefined): string {
   const k = id ?? "ocel";
