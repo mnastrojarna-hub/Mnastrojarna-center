@@ -230,4 +230,10 @@ export default {
     when: "Rychlé předání výkresu kolegovi, zákazníkovi nebo dodavateli k nahlédnutí.",
     steps: ["Klikněte Sdílet odkazem.", "Zkopírujte odkaz a pošlete ho."],
   },
+  "draft/src-model": {
+    what: "Zapíše, podle které revize dílu nebo sestavy je 2D list nakreslený, a porovná ji s nynějším modelem.",
+    when: "Samostatný 2D list kreslený podle modelu; po změně modelu se sám nepřekreslí.",
+    steps: ["Klikněte Zdrojový model.", "Vyberte díl nebo sestavu a klikněte Nastavit.", "Když se objeví List je starší než model, list upravte a potvrďte List odpovídá modelu."],
+    note: "Textem: 2d zdroj \"Příruba\", potvrzení 2d zdroj potvrdit.",
+  },
 } satisfies Record<string, MicroTip>;

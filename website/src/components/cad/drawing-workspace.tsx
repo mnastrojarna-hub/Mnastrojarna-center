@@ -52,7 +52,7 @@ import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
 import { AnnFitRev, FitsSection, useViewTools, ViewToolsOverlay, ViewToolsSection } from "./drawing-views-panel";
 import { useDrawingSelection } from "./drawing-select";
 import { NarrowExport, PanelOpenButton } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-02)
-import { movedText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
+import { movedText, othersText, overlapNote, relayoutEdited } from "@/cad/w25drwm16/tol-relayout";
 import { sheetOverlaps } from "@/cad/drawing-overlaps";
 import { SheetAside } from "./bottom-sheet";
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
@@ -1779,7 +1779,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                         // kolo 16 (drwm, GUI16-01): delší text (tolerance) se odsune bez překryvu – jako `výkres tolerance`
                         const r = relayoutEdited(res, ann.map((x) => (x.id === a.id ? next : x)), a.id, opts);
                         setAnn(r.anns);
-                        if (r.moved) flash(movedText(r.moved));
+                        if (r.moved || r.others) flash(((r.moved ? movedText(r.moved) : "") + othersText(r.others)).replace(/^ · /, ""));
                         markDirty();
                       }}
                     />

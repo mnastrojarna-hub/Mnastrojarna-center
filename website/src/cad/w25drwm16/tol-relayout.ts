@@ -11,7 +11,9 @@
  */
 import { tr } from "../i18n";
 import type { DrawingOptions, DrawingResult } from "../drawing";
-import { clearDims, type ClearMove } from "../drawing-dims-clear";
+import { clearDims, poseMove, type ClearMove } from "../drawing-dims-clear";
+import { clearAutoOverlaps } from "../w26koty/auto-clear";
+import { moveCallouts } from "../w26vykres/frame-gap";
 import { centerCheck } from "../drawing-centers";
 import { OVERLAP_KINDS, overlapKindText, type SheetOverlaps } from "../drawing-overlaps";
 import type { DrawingAnnotation } from "../types";
@@ -22,16 +24,29 @@ const fmt1 = (n: number) => String(Math.round(n * 10) / 10);
  * Poznámky listu po změně kóty / popisu `id` (tolerance, přípona): text, který se teď překrývá s obrysem, jiným textem,
  * čarou nebo rámem, se odsune. `base` = výsledek listu BEZ poznámek (jako `computeSheet`). Bez překryvu se nic nemění.
  */
-export function relayoutEdited(base: DrawingResult | null, anns: readonly DrawingAnnotation[], id: string, opts: Pick<Partial<DrawingOptions>, "centerLines"> = {}): { anns: DrawingAnnotation[]; moved: ClearMove | null } {
+export function relayoutEdited(base: DrawingResult | null, anns: readonly DrawingAnnotation[], id: string, opts: Pick<Partial<DrawingOptions>, "centerLines"> = {}): { anns: DrawingAnnotation[]; moved: ClearMove | null; /** sousední kóty a popisy, které uhnuly (N22-10) */ others?: number } {
   if (!base) return { anns: [...anns], moved: null };
   const a = anns.find((x) => x.id === id);
   if (!a || (a.type !== "dim" && a.type !== "callout")) return { anns: [...anns], moved: null };
   const now = centerCheck(base.views, anns, opts).ok;
   const cl = clearDims(base, anns, [id], (cand) => centerCheck(base.views, cand, opts).ok >= now);
-  if (!cl.moved.length) return { anns: [...anns], moved: null };
-  const out = cl.anns.map((x) => (x.id === id ? ({ ...x, placed: "user" } as DrawingAnnotation) : x));
-  return { anns: out, moved: cl.moved[0] };
+  // vlna 26 (N22-10): text s úchylkami se pořád nevejde – uhnou sousední kóty a popisy (ne ty, které člověk umístil rukou),
+  // aby kvůli toleranci nebylo potřeba znovu `výkres auto`; přijme se jen úbytek překryvů. Kontrola listu hlídá texty délkových
+  // kót, `moveCallouts` i popisy děr přeťaté kótou.
+  const ac = clearAutoOverlaps(base, cl.anns, opts);
+  const mc = moveCallouts(base, ac.anns);
+  const ids = new Set([...cl.moved, ...ac.moved].map((m) => m.id).concat(mc.filter((x, i) => x !== ac.anns[i]).map((x) => x.id)));
+  if (!ids.size) return { anns: [...anns], moved: null };
+  const at = mc.find((x) => x.id === id)!;
+  return {
+    anns: mc.map((x) => (ids.has(x.id) ? ({ ...x, placed: "user" } as DrawingAnnotation) : x)),
+    moved: at === a ? null : poseMove(base, a, at),
+    others: [...ids].filter((x) => x !== id).length,
+  };
 }
+
+/** „ · uhnuly sousední kóty: 2“ (příkaz i GUI) */
+export const othersText = (n: number | undefined): string => (n ? tr(" · uhnuly sousední kóty a popisy: {0}", n) : "");
 
 /** hláška k přesunu (toast GUI) */
 export function movedText(m: ClearMove): string {

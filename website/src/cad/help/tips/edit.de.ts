@@ -669,4 +669,11 @@ export default {
     cmd: "baugruppe abgeleitet teil",
     note: "Das Teil merkt sich die Baugruppe; im Formular wählen Sie Vereinigen (Schweißgruppe) × Getrennte Volumen.",
   },
+  sameParts: {
+    what: "Findet Teile, die nach Drehung identisch sind, und macht daraus nach Bestätigung ein Teil mit einer Zeichnung.",
+    when: "Dasselbe Teil ist für jede Lage in der Baugruppe einzeln modelliert oder importiert.",
+    steps: ["Auf Gleiche Teile klicken.", "Liste prüfen; gespiegelte Teile stehen getrennt.", "Mit Vereinheitlichen bestätigen."],
+    cmd: "baugruppe gleiche teile vereinheitlichen",
+    note: "Die Lagen in der Baugruppe ändern sich nicht. Gespiegelte Teile sowie andere Zeichnungsnummer oder anderer Werkstoff bleiben getrennt.",
+  },
 } satisfies Record<string, MicroTip>;

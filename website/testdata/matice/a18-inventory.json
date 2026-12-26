@@ -1608,6 +1608,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "sestava stejné": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
   "sestava svar": {
    "cat": "sestava",
    "scenarios": [],
@@ -1675,6 +1680,11 @@
   },
   "zavřít záložku": {
    "cat": "dokument",
+   "scenarios": [],
+   "rows": 1
+  },
+  "2d zdroj": {
+   "cat": "2d",
    "scenarios": [],
    "rows": 1
   },
@@ -2781,6 +2791,11 @@
    "cat": "sestava",
    "where": "Sestava › Díl ze sestavy",
    "cmd": "sestava odvozený díl"
+  },
+  "sameParts": {
+   "cat": "sestava",
+   "where": "Sestava › Díl ze sestavy",
+   "cmd": "sestava stejné díly sjednotit"
   },
   "menu:screw/*": {
    "cat": "sestava",
@@ -4132,6 +4147,7 @@
   "share",
   "spline",
   "splinedit",
+  "src-model",
   "stretch",
   "text",
   "text2",

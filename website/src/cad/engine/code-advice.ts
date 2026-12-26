@@ -221,6 +221,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "material.class-conflict": A("označení a třída materiálu si odporují: oprav označení, nebo zvol třídu z hlášky", "material"),
   "drawing.warning": A(DRAW_FIX, "drawCmd"),
   "drawing.section-miss": A("rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)", "drawCmd"),
+  "draft.outdated": A("samostatný 2D list je nakreslený podle starší revize modelu: porovnej ho s modelem, uprav, co se změnilo, a potvrď 2d zdroj potvrdit; list se sám nemění", "outText"),
   "draft.plot-space-mismatch": A("tisk 2D z prostoru modelu, dokument má uložené rozvržení: vytiskni rozvržení (2d tisk rozvržení <název>) nebo všechna (2d export-pdf); prostor modelu vědomě: 2d tisk model", "outText"),
   "drawing.section-legacy": A("starší zápis odsazení řezu: opiš z hlášky dnešní tvar (výkres řez XZ odsazení N), nebo zadej rovinu souřadnicí (výkres řez XZ Y=-7), případně nech rovinu vybrat (výkres řez ano)", "drawCmd"),
   "drawing.overlap": A("prvky listu se překrývají: kótu odsaď (výkres upravit <id> odsazení=…), poznámku, textový popisek i popis díry posuň (výkres upravit <id> posun=\"dx dy\"); formát a měřítko listu měň jen příkazem z „oprava ověřená MNCADem“ v textu hlášení", "drawSteps"),

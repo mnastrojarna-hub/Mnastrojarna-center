@@ -11,7 +11,9 @@ type DraftFile = { name: string; mime: string; text?: string; base64?: string; l
 
 export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
   const r = runOf(ctx);
-  const res = await (await import("../../draft/agent")).applyDraftText(r.doc, op.text);
+  // rozepsaný díl téhož běhu ještě není v záložce – pro porovnání revize zdrojového modelu platí jeho nynější stav
+  const [start, base] = [r.doc, ctx.ws.present()];
+  const res = await (await import("../../draft/agent")).applyDraftText(r.doc, op.text, { docs: () => ctx.ws.listDocs().map((x) => (x.doc === base ? start : x.doc)), ...(ctx.host.now ? { now: ctx.host.now } : {}) });
   let st: RunDocStart | null = null;
   if (res.newDoc) {
     await flush(ctx);

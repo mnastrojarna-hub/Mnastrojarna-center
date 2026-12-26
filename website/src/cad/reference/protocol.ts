@@ -34,6 +34,8 @@ export type ProtoCtx = {
   massKg?: number;
   /** N20-11: hmotnost z předpokládané hustoty – porovná se, ale řádek nikdy není SHODA */
   massAssumedKg?: number;
+  /** sestava: díly, kvůli nimž je hmotnost jen předpokládaná (w26vykres/asm-mass.ts) */
+  massOpen?: string;
   /** kusovník sestavy (pozice, počet, název, materiál); díl = undefined */
   bom?: readonly ProtoBomRow[];
   kind?: "part" | "assembly" | "draft";
@@ -216,9 +218,12 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
       case "bom":
         return bomRow(it, c, row);
       case "mass": {
-        if (c.massKg === undefined && c.massAssumedKg !== undefined && it.num) {
+        if ((c.massKg === undefined || c.massOpen) && c.massAssumedKg !== undefined && it.num) {
           const d = (100 * (c.massAssumedKg - it.num)) / it.num;
-          const note = tr("hustota je předpokládaná (material.density-assumed): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – zadejte třídu materiálu (materiál ocel / nerez / hliník …)", fmt(Math.round(c.massAssumedKg * 1000) / 1000), fmt(it.num), `${d > 0 ? "+" : ""}${fmt(Math.round(d * 10) / 10)}`);
+          const nums = [fmt(Math.round(c.massAssumedKg * 1000) / 1000), fmt(it.num), `${d > 0 ? "+" : ""}${fmt(Math.round(d * 10) / 10)}`] as const;
+          const note = c.massOpen
+            ? tr("hmotnost sestavy je nepotvrzená ({3}): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – u dílů zadejte třídu materiálu", ...nums, c.massOpen)
+            : tr("hustota je předpokládaná (material.density-assumed): vypočteno {0} kg, předloha {1} kg, rozdíl {2} % – zadejte třídu materiálu (materiál ocel / nerez / hliník …)", ...nums);
           return Math.abs(d) > 1 ? row("mismatch", { actual: `${fmt(Math.round(c.massAssumedKg * 1000) / 1000)} kg`, note }) : row("missing", { note });
         }
         if (c.massKg === undefined) return row("missing", { note: tr("hmotnost modelu není známa") });

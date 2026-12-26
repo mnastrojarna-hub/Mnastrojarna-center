@@ -1027,6 +1027,10 @@ export function mirroredPlacement(p: Placement, plane: PlaneName3, offset = 0): 
   return { position: pos, rotation: eulerXYZ(mul3(mul3(S, rotMatrix(p.rotation)), S)) };
 }
 
+/** zdroj jako díl s historií (importovaný soubor = díl s prvkem Import) */
+export const partOfSource = (s: Exclude<ComponentSource, { kind: "asm" }>): CadDoc =>
+  s.kind === "part" ? s.doc : { ...emptyDoc(s.fileName.replace(/\.[^.]+$/, "")), features: [{ id: uid(), name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] };
+
 /**
  * Zdroj komponenty zrcadlený v jejích vlastních souřadnicích rovinou kolmou na osu `k` přes počátek (Q-U07). Spolu s
  * `mirroredPlacement` dá přesný zrcadlový obraz: S·(R·x + p) + 2·o·e = (S·R·S)·(S·x) + p'. Díl = na konec historie prvek Zrcadlení
@@ -1040,8 +1044,7 @@ export function mirrorSource(s: ComponentSource, k: 0 | 1 | 2): ComponentSource 
     const feats: Feature[] = names.map((b) => ({ id: uid(), name: names.length > 1 ? tr("Zrcadlový díl – {0}", b) : tr("Zrcadlový díl"), type: "mirror", plane, offset: 0, keepOriginal: false, ...(names.length > 1 ? { body: b } : {}) }));
     return { ...d, name: tr("{0} (zrcadlový)", d.name), features: [...d.features, ...feats] };
   };
-  if (s.kind === "part") return { kind: "part", doc: mirrorPart(s.doc) };
-  if (s.kind === "file") return { kind: "part", doc: mirrorPart({ ...emptyDoc(s.fileName.replace(/\.[^.]+$/, "")), features: [{ id: uid(), name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] }) };
+  if (s.kind !== "asm") return { kind: "part", doc: mirrorPart(partOfSource(s)) };
   const sub = s.doc;
   return { kind: "asm", doc: { ...sub, name: tr("{0} (zrcadlová)", sub.name), components: (sub.components ?? []).map((c) => ({ ...c, placement: mirroredPlacement(c.placement, plane, 0), source: mirrorSource(c.source, k) })) } };
 }

@@ -5720,8 +5720,10 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         const code = fitOfSuffix(a.tol);
         const m = code ? /Ø(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "") : null;
         const fitSize = m ? Number(m[1].replace(",", ".")) : 0;
-        const dev = code && m ? fitSuffix(fitSize, code, a.tolShow ?? d.fitShow ?? "dev") : "";
-        calloutGeometry(polys, texts, a, (q) => S(a.view, q), devWidth(dev));
+        // vlna 26 (A4): dvojice číselných úchylek stojí nad sebou za popisem (dřív „Ø6 +0,021/−0,012 skrz“ v řádku)
+        const pair = !code && /^[+−-]?\d+(?:[.,]\d+)?\/[+−-]?\d+(?:[.,]\d+)?$/.test((a.tol ?? "").trim()) ? a.tol!.trim() : "";
+        const dev = pair || (code && m ? fitSuffix(fitSize, code, a.tolShow ?? d.fitShow ?? "dev") : "");
+        calloutGeometry(polys, texts, pair ? { ...a, tol: undefined } : a, (q) => S(a.view, q), devWidth(dev));
         // značka skupiny děr u každé díry (souřadnicové kóty – který popis patří ke které díře)
         if (a.tag && a.tags?.length) {
           const pv = d.views.find((v) => v.key === a.view);
@@ -5744,7 +5746,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         if (code && m && first) {
           fits.push({ label: calloutFirst(a), size: fitSize, code });
           if (dev) pushDev(first, dev, true);
-        }
+        } else if (pair && first) pushDev(first, pair, true);
         break;
       }
       case "centerline": {

@@ -15,6 +15,7 @@
  */
 import { hashPair, sourceKey } from "./assembly";
 import { tr } from "./i18n";
+import { turned } from "./w26vykres/turn-doc";
 import type { AsmComponent, CadDoc, CopyOrigin } from "./types";
 
 /** co se na kopii liší: geometrie, číslo, materiál (třída nebo označení), druh položky, výkresy dílu */
@@ -73,7 +74,8 @@ export function copyState(c: AsmComponent, part: CadDoc | null | undefined): Cop
   if (c.source.kind !== "part" || !part || part.kind === "assembly" || part.kind === "draft") return null;
   const now = copyOrigin(part);
   const copy = copyOrigin(c.source.doc);
-  if (c.origin) return { stale: diff(c.origin, now, true), local: diff(c.origin, copy, true), legacy: false };
+  // N22-09: kopie otočená do místní orientace má jinou historii než díl v záložce záměrně
+  if (c.origin) return { stale: diff(c.origin, now, true), local: diff(c.origin, copy, true).filter((f) => !(c.origin!.turn && f === "geometry")), legacy: false };
   return { stale: diff(copy, now, false), local: [], legacy: true };
 }
 
@@ -150,11 +152,12 @@ export function staleCopyText(s: StaleCopy, gui = false): string {
 /** otisk po obnově: celá obnova = díl teď; jen údaje = údaje dílu teď, geometrie a výkresy z dřívějšího otisku (nejsou obnovené) */
 function metaOrigin(c: AsmComponent, part: CadDoc, metaOnly: boolean): CopyOrigin {
   const now = copyOrigin(part);
-  if (!metaOnly) return now;
+  const turn = c.origin?.turn ? { turn: c.origin.turn } : {};
+  if (!metaOnly) return { ...now, ...turn };
   const { drw: _d, ...rest } = now;
   void _d;
   const prev = c.origin ?? copyOrigin(c.source.kind === "part" ? c.source.doc : part);
-  return { ...rest, sig: prev.sig, ...(prev.drw ? { drw: prev.drw } : {}) };
+  return { ...rest, sig: prev.sig, ...(prev.drw ? { drw: prev.drw } : {}), ...turn };
 }
 
 export type RefreshDone = { id: string; name: string; fields: CopyField[]; local: CopyField[]; geometry: boolean; keptNumber?: string };
@@ -186,7 +189,7 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
     const old = c.source.doc;
     const fresh: CadDoc = o.metaOnly
       ? { ...old, material: part.material, materialName: part.materialName, props: { ...(old.props ?? {}), number: part.props?.number }, supply: part.supply }
-      : { ...(JSON.parse(JSON.stringify(part)) as CadDoc), kind: "part" };
+      : { ...turned(JSON.parse(JSON.stringify(part)) as CadDoc, c.origin?.turn), kind: "part" };
     if (!fresh.materialName) delete fresh.materialName;
     if (!fresh.supply) delete fresh.supply;
     if (fresh.props && !fresh.props.number) delete fresh.props.number;

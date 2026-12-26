@@ -41,6 +41,10 @@ export type DraftUiApi = {
   download: (name: string, data: Uint8Array | string, mime: string) => void;
   /** otevře dokument v nové záložce (import) */
   openDoc: (d: CadDoc) => void;
+  /** otevřené díly a sestavy (zdrojový model listu – N20-10) */
+  models?: () => CadDoc[];
+  /** zapíše dokument (ne jen model kresby) jako jeden krok historie */
+  setDoc?: (d: CadDoc) => void;
   /** překreslit plátno (po změně stavu rozšíření) */
   redraw: () => void;
 };

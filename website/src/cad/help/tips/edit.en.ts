@@ -669,4 +669,11 @@ export default {
     cmd: "assembly derived part",
     note: "The part remembers the assembly; the feature form switches Merge (weldment) × Separate volumes.",
   },
+  sameParts: {
+    what: "Finds parts that are identical after rotation and, once confirmed, turns them into one part with one drawing.",
+    when: "The same part is modelled or imported separately for every position in the assembly.",
+    steps: ["Click Identical parts.", "Check the list; mirrored parts are listed separately.", "Confirm with Unify."],
+    cmd: "assembly same parts unify",
+    note: "Positions in the assembly do not change. A mirrored part or a different drawing number or material stays separate.",
+  },
 } satisfies Record<string, MicroTip>;

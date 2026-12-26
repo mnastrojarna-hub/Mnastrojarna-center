@@ -26,3 +26,13 @@ export function plotSpaceLines(m: DraftModel, intent: PlotIntent, pages: PlotPag
   if (intent.explicitModel) return [tr("ℹ {0} – dokument má uložené rozvržení {1}; tisk rozvržení: {2}", head, saved, cmd)];
   return [tr("⚠ {0} – dokument má uložené rozvržení {1} s vlastním formátem a měřítkem; aktivní je prostor modelu, tisk tedy NEodpovídá uloženému výkresu – tisk rozvržení: {2} (nebo vše: export-pdf)", head, saved, cmd)];
 }
+
+/** panel Tisk: nesoulad tisku z prostoru modelu s uloženými rozvrženími (bez textových příkazů; null = v pořádku) */
+export function plotSpaceNote(m: DraftModel, target: string, pages: PlotPage[]): string | null {
+  const ls = layoutsOf(m);
+  if (target !== "model" || !ls.length || !pages.length) return null;
+  const l = ls[0];
+  const p = pages[0];
+  const size = `${Math.round(p.w)}×${Math.round(p.h)} mm`;
+  return tr("Tiskne se prostor modelu: {0}, měřítko {1}. Uložené rozvržení „{2}“ má {3} a vlastní měřítko – tisk mu neodpovídá.", size, p.ratio, l.name, l.paper?.size ?? `${Math.round(l.paper?.w ?? 0)}×${Math.round(l.paper?.h ?? 0)} mm`);
+}

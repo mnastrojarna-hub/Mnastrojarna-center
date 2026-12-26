@@ -240,6 +240,7 @@ export const CODES = [
   /** odsazení řezu ve starším zápisu (souřadnice na ose) vyloženo postaru – automatický výklad vstupu (přísný režim = ✗) */
   { code: "drawing.section-legacy", level: "warn", key: "starší zápis odsazení řezu vyložen postaru: {0}" },
   /** vlna 26 (Q26-05): tisk 2D dokumentu z prostoru modelu, který má uložené rozvržení – dřív obecné msg.warn bez obsahu v hlášení */
+  { code: "draft.outdated", level: "warn", key: "2D list je starší než model: {0}" },
   { code: "draft.plot-space-mismatch", level: "warn", key: "tisk z prostoru modelu neodpovídá uloženému rozvržení: {0}" },
   { code: "drawing.overlap", level: "warn", key: "překryv na listu {0}: {1}" },
   // kusovník se na list nevejde ani ve sloupcích (vlna 22, bod 17) – rada: větší formát / kusovník na samostatném listu

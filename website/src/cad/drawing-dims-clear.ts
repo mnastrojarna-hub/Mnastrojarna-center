@@ -15,6 +15,7 @@ import { textBox } from "./drawing";
 import { segmentsCross } from "./drawing-balloons";
 import { annToSheet } from "./drawing";
 import { symbolsAsGeometry } from "./drawing-symbols";
+import { throughHole } from "./w26vykres/leader-hole";
 import type { DrawingAnnotation, Vec2 } from "./types";
 
 type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
@@ -212,6 +213,9 @@ function pose(base: Pick<DrawingResult, "views">, a: Movable): ClearMove["from"]
   return { offset: a.offset, ...(a.kind === "diameter" || a.kind === "radius" ? { ang: a.ang } : {}), ...("jog" in a && a.jog ? { jog: a.jog } : {}) };
 }
 
+/** přesun kóty / popisu mezi dvěma stavy pro hlášení */
+export const poseMove = (base: Pick<DrawingResult, "views">, a: Movable, b: DrawingAnnotation): ClearMove => ({ id: a.id, from: pose(base, a), to: pose(base, b as Movable) });
+
 /**
  * Kóty `ids` bez překryvů: u každé (v pořadí listu) se zkusí kandidáti polohy a vybere ten s nejmenším počtem překryvů textu
  * (pak čar přes texty a přes jiné kótovací čáry, pak nejblíž prvku). `guard(next)` = přesun nesmí zhoršit kontrolu listu
@@ -272,6 +276,12 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       .map((c) => ({ c, s: score(c) }))
       .filter((x) => x.s[0] < now[0])
       .sort((x, y) => (better(x.s, y.s) ? -1 : better(y.s, x.s) ? 1 : 0));
+    // vlna 26 (B6): odkaz popisu přes jinou díru jen tehdy, když bez něj překryv odstranit nejde
+    const view = a.type === "callout" ? base.views.find((x) => x.key === a.view) : undefined;
+    if (view) {
+      const bad = new Map(ranked.map((x) => [x, x.c.type === "callout" && throughHole(view, x.c)]));
+      ranked.sort((x, y) => Number(bad.get(x)) - Number(bad.get(y)));
+    }
     for (const { c } of ranked) {
       const next = anns.map((b, k) => (k === i ? c : b));
       if (guard && !guard(next)) continue;

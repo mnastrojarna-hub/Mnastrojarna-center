@@ -669,4 +669,11 @@ export default {
     cmd: "sestava odvozený díl",
     note: "Díl si pamatuje sestavu; ve formuláři prvku přepnete Sloučit (svařenec) × Oddělené objemy.",
   },
+  sameParts: {
+    what: "Najde díly, které jsou totožné po otočení, a po potvrzení je převede na jeden díl s jedním výkresem.",
+    when: "Tentýž díl je v sestavě vymodelovaný nebo importovaný zvlášť pro každou polohu.",
+    steps: ["Klikněte na Stejné díly.", "Projděte seznam; zrcadlové díly jsou vypsané zvlášť.", "Potvrďte Sjednotit."],
+    cmd: "sestava stejné díly sjednotit",
+    note: "Polohy v sestavě se nezmění. Zrcadlový díl nebo jiné číslo výkresu a materiál zůstanou samostatné.",
+  },
 } satisfies Record<string, MicroTip>;

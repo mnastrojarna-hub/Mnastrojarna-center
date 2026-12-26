@@ -16,6 +16,7 @@ import { entryClashes, statusPairs } from "../clash-report";
 import type { DrawingExtras } from "../drawing-agent";
 import type { MateStatus } from "../mates";
 import type { AsmComponent, BuildResult, CadDoc, Vec3 } from "../types";
+import { asmMass } from "../w26vykres/asm-mass";
 import { MATERIALS, massKg } from "@/lib/mesh-metrics";
 import { densityConfirmed } from "../material-designation";
 import { bomPartInfo, type BomPartInfo } from "../bom-model";
@@ -240,7 +241,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
   const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];
   return {
-    massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0),
+    ...asmMass(doc, bom),
     bom: bom.map(bomItemOf),
     balloons,
     ...(partDrawings.length ? { partDrawings } : {}),

@@ -31,7 +31,7 @@ import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
 import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
-import { clearDims } from "./drawing-dims-clear";
+import { othersText, relayoutEdited } from "./w25drwm16/tol-relayout";
 import { leaderIssue } from "./drawing-notes-place";
 import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
@@ -86,6 +86,8 @@ export type DrawingExtras = {
   massKg?: number;
   /** N20-11: hmotnost z předpokládané hustoty (označení bez třídy) – do razítka nejde, protokol předlohy ji uvede s poznámkou */
   massAssumedKg?: number;
+  /** N20-11: sestava – díly, kvůli nimž je hmotnost jen předpokládaná */
+  massOpen?: string;
   bom?: BomItem[];
   balloons?: BalloonItem[];
   partDrawings?: string[];
@@ -1412,12 +1414,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       let movedTxt = "";
       if (h.type === "dim" || h.type === "callout") {
         const base = views === res.views ? res : await computeSheet();
-        const cl = clearDims(base, next, [h.id], (cand) => centerCheck(base.views, cand, so).ok >= centerCheck(base.views, next, so).ok);
-        if (cl.moved.length) {
-          laid = cl.anns;
-          const m = cl.moved[0];
+        const cl = relayoutEdited(base, next, h.id, so);
+        laid = cl.anns;
+        if (cl.moved) {
+          const m = cl.moved;
           movedTxt = m.to.ang !== undefined ? tr(" · odsunuto bez překryvu (odkaz {0}°, {1} mm)", fmtN(((-m.to.ang % 360) + 360) % 360), fmtN(m.to.offset)) : tr(" · odsunuto bez překryvu (odsazení {0})", fmtN(m.to.offset));
         }
+        movedTxt += othersText(cl.others);
       }
       // N22-06: důvod výjimky patří k této toleranci – nová tolerance bez důvodu starý důvod zruší
       laid = laid.map((a) => (a.id === h.id ? (({ tolWhy: _w, ...q }) => ({ ...q, ...(cmd.why ? { tolWhy: cmd.why } : {}) }) as DrawingAnnotation)(a) : a));

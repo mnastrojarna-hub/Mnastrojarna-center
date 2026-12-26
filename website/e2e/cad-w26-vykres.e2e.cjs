@@ -7,7 +7,9 @@
 //  08 deska se třemi druhy děr: „Opravit“ u nálezu „řez neukazuje díry“ → lomený řez A–A
 //  09 sestava s čepem: panel komponenty „Řez výkresu podél osy“ výběrem → uložená volba, čep v řezu se šrafuje jen s „řezat“
 //  10 list sestavy (N22-08): „Připojit výkresy dílů“ převezme list čepu ze záložky, „Náhled jen pro kontrolu“ stáhne označené PDF a vypíše díl bez výkresu
-//  Telefon: 01–03, 06–10 dotykem přes spodní list „Panel listu“
+//  11 sestava: „Stejné díly“ (N22-09) najde totéž těleso ve dvou polohách a po potvrzení nechá jeden řádek kusovníku
+//  12 2D list: „Zdrojový model“ (N20-10) – po změně dílu štítek „List je starší než model“, potvrzení ho zruší; panel Tisk (N19-20) hlásí prostor modelu a tlačítko přepne na rozvržení
+//  Telefon: 01–03, 06–12 dotykem přes spodní list „Panel listu“
 // Spuštění: E2E_BASE=http://127.0.0.1:3261 website/scripts/zkouska.sh node e2e/cad-w26-vykres.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -23,6 +25,9 @@ const SHAFT = ['nový díl "Hřídel"', 'skica XZ: čára 0 0 0 10 30 10 30 8.5 
 
 const DIE = ['nový díl "Střižnice"', 'kvádr 80 60 25', 'díra 10.1 skrz v 40 30', 'díra 8 skrz v 12 12 v 68 48', 'díra závit M8 skrz v 68 12 v 12 48', 'materiál 1.2379'].join('\n');
 const ASM = ['nový díl "Deska S"', 'kvádr 80 60 15', 'díra 16 skrz v 40 30', 'materiál 1.0570', 'nový díl "Čep S"', 'válec 16 60', 'materiál 1.0503', 'nová sestava "Uložení"', 'vložit "Deska S" ukotvit', 'vložit "Čep S" v 40 30 0'].join('\n');
+
+const SAME = ['nový díl "Kostka A"', 'kvádr 40 20 10', 'díra 6 skrz v 10 10', 'nový díl "Kostka B"', 'kvádr 20 40 10', 'díra 6 skrz v 10 10', 'nová sestava "Dvojice"', 'vložit "Kostka A" ukotvit', 'vložit "Kostka B" v 80 0 0'].join('\n');
+const FLAT = ['nový díl "Příložka"', 'kvádr 60 40 10 v 0 0 0', '2d nový "Příložka – list"', '2d obdélník 0,0 60,40', '2d rozvržení nové Hlavni A3'].join('\n');
 
 async function openCad(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, ...opts });
@@ -57,6 +62,23 @@ async function newDrawing(p, tap) {
   const btn = p.locator('[data-ribbon] [data-tip-id="drw"] button').first();
   if (tap) await btn.tap(); else await btn.click();
   await settle(p);
+}
+/** příkaz pásu – na tlačítku, nebo ve variantách skupiny (PC i telefon) */
+async function ribbonAny(p, id, tap) {
+  const sel = `[data-ribbon] [data-tip-id="${id}"] button`;
+  if (!(await p.locator(sel).count())) {
+    const key = await p.evaluate((x) => [...document.querySelectorAll('[data-ribbon] [data-variants]')].find((f) => (f.getAttribute('data-variant-ids') ?? '').split(' ').some((y) => y === x || y.endsWith('/' + x)))?.getAttribute('data-variants'), id);
+    const o = p.locator(`[data-variants-open="${key}"]`).first();
+    await o.scrollIntoViewIfNeeded();
+    if (tap) await o.tap(); else await o.click();
+    const v = p.locator(`[data-cad-menu] [data-variant="${id}"], [data-cad-menu] [data-variant$="/${id}"]`).first();
+    await v.scrollIntoViewIfNeeded();
+    if (tap) await v.tap(); else await v.click();
+    return;
+  }
+  const l = p.locator(sel).first();
+  await l.scrollIntoViewIfNeeded();
+  if (tap) await l.tap(); else await l.click();
 }
 /** klepnutí na prvek panelu listu (na telefonu se nejdřív otevře spodní list) */
 async function press(p, sel, tap) {
@@ -199,6 +221,48 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       const inf = await p.locator('[data-w26-info]').innerText();
       ok(/JEN-PRO-KONTROLU\.pdf$/.test(pdf) && /Deska S – výkres chybí/.test(inf), `${name} 10: kontrolní náhled ${pdf} vyjmenuje díl bez výkresu`);
       await p.screenshot({ path: S + name + '-10.png' });
+
+      // 11 stejné díly ve více polohách
+      await run(p, SAME);
+      await p.waitForFunction(() => window.mncad.getDocument().components?.length === 2, null, { timeout: 60000 });
+      const names = () => p.evaluate(() => [...new Set(window.mncad.getDocument().components.map((c) => c.source.doc.name))].join('|'));
+      const n0 = await names();
+      await ribbonAny(p, 'sameParts', tap);
+      await p.locator('[data-ask-ok]').waitFor({ timeout: 120000 });
+      const ask = await p.locator('[data-ask-body]').innerText();
+      if (tap) await p.locator('[data-ask-ok]').tap(); else await p.locator('[data-ask-ok]').click();
+      await p.waitForFunction(() => new Set(window.mncad.getDocument().components.map((c) => c.source.doc.name)).size === 1, null, { timeout: 180000 }).catch(() => {});
+      await p.waitForFunction(() => /✓/.test(document.querySelector('[data-ask-body]')?.innerText || ''), null, { timeout: 60000 }).catch(() => {});
+      ok(n0 === 'Kostka A|Kostka B' && (await names()).split('|').length === 1, `${name} 11: Stejné díly – dva díly na jeden (${n0} → ${await names()}; „${ask.split('\n')[0]}“)`);
+      await p.screenshot({ path: S + name + '-11.png' });
+      await p.locator('[data-ask-ok]').click().catch(() => {});
+
+      // 12 zdrojový model 2D listu a nesoulad tisku
+      await run(p, FLAT);
+      await p.waitForSelector('[data-draft-workspace]', { timeout: 90000 });
+      const tab2d = async (t) => { const l = p.locator(`[data-draft-tab="${t}"]`); await l.scrollIntoViewIfNeeded(); if (tap) await l.tap(); else await l.click(); await p.waitForTimeout(300); };
+      const btn2d = async (t) => { const l = p.locator('[data-draft-workspace] [data-ribbon] button').filter({ hasText: t }).first(); await l.scrollIntoViewIfNeeded(); if (tap) await l.tap(); else await l.click(); await p.waitForTimeout(500); };
+      const hit = async (q) => { const l = p.locator(q).first(); await l.scrollIntoViewIfNeeded(); if (tap) await l.tap(); else await l.click(); await p.waitForTimeout(600); };
+      await tab2d('output');
+      await btn2d('Zdrojový model');
+      await p.locator('[data-draft-source-pick]').selectOption('Příložka');
+      await hit('[data-draft-source-link]');
+      ok((await p.locator('[data-draft-source]').getAttribute('data-draft-source')) === 'ok' && !(await p.locator('[data-draft-outdated]').count()), `${name} 12: list podle modelu Příložka`);
+      await run(p, 'záložka "Příložka"\ndíra 8 skrz v 30 20 10\nzáložka "Příložka – list"');
+      await p.waitForSelector('[data-draft-outdated]', { timeout: 60000 });
+      await hit('[data-draft-outdated]');
+      await p.screenshot({ path: S + name + '-12-starsi.png' });
+      ok((await p.locator('[data-draft-source]').getAttribute('data-draft-source')) === 'outdated', `${name} 12: po změně dílu „List je starší než model“`);
+      await hit('[data-draft-source-confirm]');
+      ok(!(await p.locator('[data-draft-outdated]').count()), `${name} 12: potvrzení štítek zruší`);
+      await tab2d('output');
+      await btn2d('Tisk / PDF');
+      const target = p.locator('[data-plot="target"]');
+      await target.selectOption('model');
+      await p.waitForSelector('[data-plot-space="model"]', { timeout: 15000 });
+      await p.screenshot({ path: S + name + '-12-tisk.png' });
+      await hit('[data-plot-use-layout]');
+      ok(!(await p.locator('[data-plot-space="model"]').count()), `${name} 12: panel Tisk hlásí prostor modelu, tlačítko přepne na rozvržení`);
 
       if (!tap) {
         // 04 detail

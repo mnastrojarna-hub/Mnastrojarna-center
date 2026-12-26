@@ -5,6 +5,7 @@
  */
 import { newRadiusLines } from "../w26pohyb/radius-label";
 import { tr } from "../i18n";
+import { checksSource, draftOutdatedText, isSourceCmd, runSourceCmd, sourceLine, sourceState } from "../w26vykres/draft-source";
 import type { CadDoc } from "../types";
 import "./index";
 import { runScriptAsync, splitScript, tokenize } from "./commands";
@@ -40,7 +41,7 @@ export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc;
  * Provede text 2D příkazů nad dokumentem (bez GUI). `2d nový [název] [mm|cm|m|in]` založí nový výkres (newDoc –
  * aplikace ho otevře v nové záložce); ostatní příkazy pracují s otevřeným 2D výkresem.
  */
-export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftApplyResult> {
+export async function applyDraftText(doc: CadDoc, text: string, env: { /** otevřené dokumenty (N20-10: revize zdrojového modelu listu) */ docs?: () => CadDoc[]; now?: () => number } = {}): Promise<DraftApplyResult> {
   const log: string[] = [];
   const logSrc: number[] = [];
   const results: DraftCmdResult[] = [];
@@ -73,6 +74,29 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
       log.push(`✗ ${msg}`);
       results.push({ cmd: t[0] ?? "", input: line, ok: false, log: [], error: msg, created: [], changed: [], deleted: [] });
       continue;
+    }
+    // N20-10: list a jeho zdrojový model
+    if (isSourceCmd(t[0])) {
+      try {
+        const r = runSourceCmd(cur, t.slice(1), env.docs?.() ?? [], new Date(env.now?.() ?? Date.now()).toISOString());
+        log.push(...r.log);
+        if (r.doc !== cur) {
+          cur = r.doc as typeof cur;
+          if (newDoc) newDoc = cur;
+          else changed = true;
+        }
+        results.push({ cmd: "SOURCE", input: line, ok: true, log: r.log, created: [], changed: [], deleted: [], data: { source: cur.draftSource ?? null } });
+      } catch (e) {
+        log.push(`✗ ${(e as Error).message}`);
+        results.push({ cmd: "SOURCE", input: line, ok: false, log: [], error: (e as Error).message, created: [], changed: [], deleted: [] });
+      }
+      continue;
+    }
+    if (cur.draftSource && checksSource(t[0])) {
+      const st = sourceState(cur, env.docs?.() ?? []);
+      const old = draftOutdatedText(st);
+      if (old) logCode[log.push(`⚠ ${old}`) - 1] = "draft.outdated";
+      else log.push(tr("· {0}", sourceLine(st)));
     }
     const model = cur.draft as DraftModel;
     const s = sessionFor(model);

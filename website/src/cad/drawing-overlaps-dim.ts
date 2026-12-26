@@ -69,7 +69,9 @@ export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly 
     // tělo písma v souřadnicích textu (y dolů, účaří y = 0): bez pásma u účaří / nad verzálkami a bez krajů textu – šířka je
     // odhad (0,6 výšky na znak; „1,5“ je ve skutečnosti užší), čára těsně u konce textu se nepočítá
     const inset = Math.max(0.3, 0.15 * w);
-    const core: [number, number, number, number] = [x0 + inset, -0.7 * t.size, x0 + w - inset, -0.12 * t.size];
+    // vlna 26: odhad je nepřesný jen na straně, kam text roste – u textu od začátku je levý kraj přesný (čára přes „R“ je překryv)
+    const [li, ri] = [t.anchor === "middle" || t.anchor === "end" ? inset : 0.3, t.anchor === "end" ? 0.3 : inset];
+    const core: [number, number, number, number] = [x0 + li, -0.7 * t.size, x0 + w - ri, -0.12 * t.size];
     if (core[2] <= core[0]) continue;
     const rad = ((t.rotate ?? 0) * Math.PI) / 180;
     const c = Math.cos(rad);

@@ -230,4 +230,10 @@ export default {
     when: "Quickly passing a drawing to a colleague, customer or supplier for viewing.",
     steps: ["Click Share by link.", "Copy the link and send it."],
   },
+  "draft/src-model": {
+    what: "Records which revision of a part or assembly the 2D sheet was drawn from and compares it with the current model.",
+    when: "A standalone 2D sheet drawn from a model; it does not redraw itself when the model changes.",
+    steps: ["Click Source model.", "Choose the part or assembly and click Set.", "When Sheet is older than the model appears, edit the sheet and confirm Sheet matches the model."],
+    note: "As text: 2d source \"Flange\", confirm with 2d source confirm.",
+  },
 } satisfies Record<string, MicroTip>;
