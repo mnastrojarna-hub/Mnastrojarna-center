@@ -1,0 +1,58 @@
+name: Klik dev
+on:
+  push:
+    branches: ['claude/w26-klik-dev']
+permissions: { contents: read, actions: read }
+concurrency: { group: klik-dev, cancel-in-progress: false }
+env: { MNCAD_REPORT_URL: 'http://127.0.0.1:9/' }
+defaults: { run: { working-directory: website } }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.a.outputs.m }}', run: '${{ steps.a.outputs.run }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: a
+        run: |
+          echo "run=$(cat e2e/dev-run.txt)" >> $GITHUB_OUTPUT
+          echo "m=$(jq -R . e2e/dev-seznam.txt | jq -sc 'map(select(length>0))')" >> $GITHUB_OUTPUT
+  sestaveni:
+    needs: plan
+    if: needs.plan.outputs.run == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:ftp
+      - run: tar czf "$RUNNER_TEMP/out.tgz" out
+      - uses: actions/upload-artifact@v4
+        with: { name: web-out, path: '${{ runner.temp }}/out.tgz', retention-days: 2, compression-level: 0 }
+  e2e:
+    needs: [plan, sestaveni]
+    if: always() && needs.plan.result == 'success' && needs.sestaveni.result != 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { t: '${{ fromJSON(needs.plan.outputs.m) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: web-out, path: '${{ runner.temp }}', run-id: '${{ needs.plan.outputs.run || github.run_id }}', github-token: '${{ github.token }}' }
+      - run: tar xzf "$RUNNER_TEMP/out.tgz"
+      - run: |
+          echo "127.0.0.1 qoquknfrhhahlmwznvff.supabase.co" | sudo tee -a /etc/hosts
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium)
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - run: |
+          [ -d public/cad/cli ] || cp -r out/cad/cli public/cad/cli
+          node e2e/lib/static.mjs out 3291 & sleep 1
+          bad=0; IFS=';' read -ra ts <<< "${{ matrix.t }}"; k=0
+          for t in "${ts[@]}"; do set -- $t; n=$1; shift; k=$((k+1)); d="$RUNNER_TEMP/e2e/$k-$n"; mkdir -p "$d"
+          D="$d/" E2E_BASE=http://127.0.0.1:3291 env "$@" X=1 node e2e/$n.e2e.cjs "$d/" 2>&1 | tee "$d/log.txt"; [ ${PIPESTATUS[0]} = 0 ] || bad=1; done; exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'e2e-${{ strategy.job-index }}', path: '${{ runner.temp }}/e2e', retention-days: 2 }

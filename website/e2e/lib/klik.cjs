@@ -87,7 +87,7 @@ async function ribbon(p, id) {
 /** položka otevřené nabídky podle textu */
 const menuItem = async (p, text) => { const m = p.locator('[data-cad-menu]').getByRole('button', { name: text }).first(); await m.waitFor(); await m.scrollIntoViewIfNeeded(); await press(p, m); await p.waitForTimeout(350); };
 const button = async (p, name) => { const b = p.getByRole('button', { name, exact: typeof name === 'string' }).first(); await b.waitFor(); await b.scrollIntoViewIfNeeded(); await press(p, b); await p.waitForTimeout(250); };
-const okBtn = async (p) => { await button(p, 'OK'); await idle(p); };
+const okBtn = async (p) => { await peek(p, false); await button(p, 'OK'); await idle(p); };
 /** číslo do pole podle názvu */
 const field = async (p, label, v) => { const i = p.getByLabel(label, { exact: true }).first(); await i.waitFor(); await i.scrollIntoViewIfNeeded(); await i.fill(String(v)); await i.press('Enter'); await p.waitForTimeout(250); };
 
@@ -105,17 +105,22 @@ async function sketchView(p) {
 /** klik do skici v milimetrech */
 const sk = async (p, v, mm) => { const [x, y] = v.at(mm); await pressAt(p, x, y); };
 
-/** klik na plochu / hranu modelu: popisky (Ctrl+Shift+L) ukážou, kde je; klikne se na to místo v okně modelu */
+/** telefon: formulář sbalit na proužek (true) / zase otevřít (false), ať jde klepat do modelu */
+const peek = async (p, on) => { if (p.kind !== 'tel') return; const b = p.locator('[data-form-peek]').first(); if (!(await b.isVisible().catch(() => false)) || ((await b.getAttribute('aria-pressed')) === 'true') === on) return; await press(p, b); await p.waitForTimeout(400); };
+/** klik na plochu / hranu modelu: popisky (Ctrl+Shift+L) ukážou, kde je; klikne se na to místo v okně modelu, které nic nezakrývá */
 async function pick(p, kind, test) {
+  await peek(p, true);
   await p.evaluate(() => window.mncad.hints(true));
   await p.waitForTimeout(700);
-  const h = (await p.evaluate(() => window.mncad.hints())).filter((x) => x.kind === kind && (typeof test === 'number' ? x.index === test : test.test(x.title)));
+  const all = (await p.evaluate(() => window.mncad.hints())).filter((x) => x.kind === kind && (typeof test === 'number' ? x.index === test : test.test(x.title)));
   await p.evaluate(() => window.mncad.hints(false));
   await p.waitForTimeout(250);
-  if (!h.length) throw new Error(`${kind} ${test} není vidět`);
-  await pressAt(p, h[0].x, h[0].y);
+  let h = null;
+  for (const x of all) if (!h && (await p.evaluate(([a, b]) => document.elementFromPoint(a, b)?.tagName === 'CANVAS', [x.x, x.y]))) h = x;
+  if (!h) throw new Error(`${kind} ${test} není ${all.length ? 'volně přístupná (něco ji zakrývá)' : 'vidět'}`);
+  await pressAt(p, h.x, h.y);
   await p.waitForTimeout(400);
-  return h[0];
+  return h;
 }
 
 /** stažení souboru kliknutím `act`; vrátí název a bajty */
@@ -176,4 +181,4 @@ function read3mf(b) {
   return meshOf(pts, tri);
 }
 
-module.exports = { chromium, GL, DEVICES, BASE, suite, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, field, sketchView, sk, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };
+module.exports = { chromium, GL, DEVICES, BASE, suite, openCad, idle, run, doc, feats, last, status, noErrors, volume, press, pressAt, tab, ribbon, menuItem, button, okBtn, field, sketchView, sk, peek, pick, download, escAll, readStl, readObj, readGlb, readWrl, read3mf };

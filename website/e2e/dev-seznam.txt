@@ -1,0 +1,5 @@
+cad-w26-klik-vystup ONLY=vydani|pohyb;cad-w26-klik-vystup ONLY=export;cad-w26-klik-vystup ONLY=davka;cad-w22-g
+cad-w26-klik-dily ONLY=pc;cad-w22-a3
+cad-w26-klik-dily ONLY=tel;cad-e-runs
+cad-w26-klik-skica ONLY=tel;cad-w8-share;cad-w15-hole;cad-agent-edit
+cad-poly-profile;cad-w15-reference;cad-w25-hook;cad-w16-short

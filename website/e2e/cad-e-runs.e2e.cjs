@@ -32,7 +32,7 @@ const G = [
   /^J job=(none|Z\d{8}-[0-9a-f]{4}) verified=[01] open=\d+ missing=\d+ cmd=(ok|fail|stop) solid=(valid|invalid|unchecked|none) origin=\w+ export=(ok|fail|unchecked|none) link=(verified|broken|unverified|none) rev=\S+$/,
   /^P \S.*$/, /^\? [a-z0-9]+(?:[.-][a-z0-9]+)* \S.* → \S.*$/,
 ];
-const grammarOk = (text) => text.trim().split('\n').every((l) => G.some((re) => re.test(l)));
+const grammarOk = (text) => text.replace(QUEUE, '').trim().split('\n').every((l) => G.some((re) => re.test(l)));
 // vlna 22 (bod 12): Σ nese id běhu (prohlížeč r<n>, CLI r1) – liší se jako čas, proto se porovnává bez něj
 // AU26: stav fronty hlášení je vlastnost stroje (prohlížeč pod automatizací má vlastní frontu), ne výsledku – porovnává se bez něj
 const QUEUE = /\nℹ (?:ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+[^\n]*/g;

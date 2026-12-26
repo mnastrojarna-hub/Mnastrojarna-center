@@ -935,6 +935,13 @@ export function PickInfo({
   const [details, setDetails] = useState(false);
   // aktuální výběr v modelu (vybraný před otevřením formuláře), který ve výběru prvku ještě není
   const fromSel = list ? [...new Set((ctx?.selectionRefs ?? []).filter((r) => r.kind === (list.kind === "faces" ? "face" : "edge")).map((r) => (r as { index: number }).index))].filter((i) => !list.value.includes(i)) : [];
+  // telefon: sbalený formulář ukazuje, kolik toho je vybráno (AU26-13)
+  const peekText = `${n} ${what} ${tr("vybráno.")}`;
+  const peeking = ctx?.peek != null;
+  const setPeek = ctx?.setPeek;
+  useEffect(() => {
+    if (peeking) setPeek?.(peekText);
+  }, [peeking, peekText, setPeek]);
   return (
     <div className="rounded-lg border border-dashed border-brand/40 bg-brand/5 p-3 text-[12px] text-ink-700" data-pick-info={list?.kind}>
       <p>

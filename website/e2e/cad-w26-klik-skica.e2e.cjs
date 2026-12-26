@@ -17,25 +17,25 @@ const dir = (e) => Math.atan2(e.b[1] - e.a[1], e.b[0] - e.a[0]);
 const line = (a, b, more = {}) => ({ type: 'line', a, b, ...more });
 const circ = (cx, cy, r, more = {}) => ({ type: 'circle', cx, cy, r, ...more });
 
-const FRAME = 'úsečka -30 -25 30 -25, úsečka -30 35 30 35'; // rám pohledu: body kreslení neleží pod lištou uchopení
+const FRAME = 'úsečka -30 -25 30 -25, úsečka -30 35 30 35'; // rám pohledu: body kreslení neleží pod lištou uchopení; kreslí se po 10 mm, ať je krok mřížky 1, 2 i 5 mm
 const OK = 'OK'; // potvrzení výběru nebo konec čáry: PC Enter, telefon tlačítko lišty
 const v = (n) => ({ v: String(n) }); // hodnota do dotazu
 
 const KRESLENI = [
   ['line', [[-20, 10], [10, 10]], (s) => has(s, line([-20, 10], [10, 10]))],
   ['centerline', [[-20, 10], [10, 10]], (s) => has(s, line([-20, 10], [10, 10], { construction: true }))],
-  ['rect', [[-25, 10], [-5, 15]], (s) => has(s, { type: 'rect', cx: -15, cy: 12.5, w: 20, h: 5 })],
+  ['rect', [[-20, 10], [0, 20]], (s) => has(s, { type: 'rect', cx: -10, cy: 15, w: 20, h: 10 })],
   ['rectCenter', [[10, 0], [20, 10]], (s) => has(s, { type: 'rect', cx: 10, cy: 0, w: 20, h: 20 })],
-  ['rect3', [[-20, 10], [0, 10], [0, 15]], (s) => has(s, { type: 'rect', cx: -10, cy: 12.5, w: 20, h: 5 })],
-  ['circle', [[15, 0], [20, 0]], (s) => has(s, circ(15, 0, 5))],
-  ['circle2', [[10, 0], [20, 0]], (s) => has(s, circ(15, 0, 5))],
-  ['circle3', [[10, 0], [20, 0], [15, 5]], (s) => has(s, circ(15, 0, 5))],
-  ['arc', [[10, 0], [20, 0], [15, 5]], (s) => has(s, { type: 'arc', a: [10, 0], b: [15, 5], c: [20, 0] })],
+  ['rect3', [[-20, 10], [0, 10], [0, 20]], (s) => has(s, { type: 'rect', cx: -10, cy: 15, w: 20, h: 10 })],
+  ['circle', [[10, 0], [20, 0]], (s) => has(s, circ(10, 0, 10))],
+  ['circle2', [[0, 0], [20, 0]], (s) => has(s, circ(10, 0, 10))],
+  ['circle3', [[0, 0], [20, 0], [10, 10]], (s) => has(s, circ(10, 0, 10))],
+  ['arc', [[0, 0], [20, 0], [10, 10]], (s) => has(s, { type: 'arc', a: [0, 0], b: [10, 10], c: [20, 0] })],
   ['arcCenter', [[10, 0], [20, 0], [10, 10]], (s) => has(s, { type: 'arc', a: [20, 0], c: [10, 10] })],
-  ['ellipse', [[10, 0], [20, 0], [10, 5]], (s) => has(s, { type: 'ellipse', cx: 10, cy: 0, rx: 10, ry: 5 })],
+  ['ellipse', [[0, 0], [20, 0], [0, 10]], (s) => has(s, { type: 'ellipse', cx: 0, cy: 0, rx: 20, ry: 10 })],
   ['polygon', [[10, 0], [20, 0]], (s) => has(s, { type: 'polygon', cx: 10, cy: 0, r: 10, sides: 6 })],
-  ['slot', [[0, 10], [20, 10], [20, 15]], (s) => has(s, { type: 'slot', cx: 10, cy: 10, length: 30, width: 10 })],
-  ['slotArc', [[0, 0], [20, 0], [0, 20], [0, 25]], (s) => s.entities.filter((e) => e.type === 'arc').length === 4],
+  ['slot', [[0, 10], [20, 10], [20, 20]], (s) => has(s, { type: 'slot', cx: 10, cy: 10, length: 40, width: 20 })],
+  ['slotArc', [[0, 0], [20, 0], [0, 20], [0, 30]], (s) => s.entities.filter((e) => e.type === 'arc').length === 4],
   ['point', [[10, 10]], (s) => has(s, { type: 'point', p: [10, 10] })],
   ['polyline', [[0, 0], [20, 0], [20, 20], OK], (s) => s.entities.some((e) => e.type === 'polyline' && near(e.points, [[0, 0], [20, 0], [20, 20]]))],
   ['spline', [[0, 0], [20, 10], [30, 0], OK], (s) => s.entities.some((e) => e.type === 'spline' && near(e.points, [[0, 0], [20, 10], [30, 0]]))],
@@ -45,7 +45,7 @@ const UPRAVY = [
   ['trim', [[20, 0]], (s) => has(s, line([-30, 0], [0, 0])) && s.entities.length === 4, 'úsečka -30 0 30 0, úsečka 0 -20 0 20'],
   ['extend', [[8, 0]], (s) => has(s, line([-30, 0], [30, 0])), 'úsečka -30 0 10 0, úsečka 30 -20 30 20'],
   ['split', [[10, 0]], (s) => has(s, line([-30, 0], [10, 0])) && has(s, line([10, 0], [30, 0])), 'úsečka -30 0 30 0'],
-  ['offset', [[20, 0], [25, 0]], (s) => has(s, circ(0, 0, 20)) && has(s, circ(0, 0, 25)), 'kružnice 40 v 0 0'],
+  ['offset', [[20, 0], [30, 0]], (s) => has(s, circ(0, 0, 20)) && has(s, circ(0, 0, 30)), 'kružnice 40 v 0 0'],
   ['fillet', [[0, 0], [30, 15], v(5)], (s) => has(s, line([-30, 0], [25, 0])) && has(s, { type: 'arc', a: [25, 0], c: [30, 5] }), 'úsečka -30 0 30 0, úsečka 30 0 30 30'],
   ['chamfer', [[0, 0], [30, 15], v('2*2,5')], (s) => has(s, line([25, 0], [30, 5])), 'úsečka -30 0 30 0, úsečka 30 0 30 30'],
   ['move', [[5, 0], OK, [0, 0], [20, 10]], (s) => has(s, circ(20, 10, 5)) && !has(s, circ(0, 0, 5)), 'kružnice 10 v 0 0'],
@@ -53,7 +53,7 @@ const UPRAVY = [
   ['rotate', [[10, 0], OK, [0, 0], [20, 0], [0, 20]], (s) => has(s, line([0, 0], [0, 20])), 'úsečka 0 0 20 0'],
   ['scale', [[5, 0], OK, [0, 0], [10, 0], [20, 0]], (s) => has(s, circ(0, 0, 10)), 'kružnice 10 v 0 0'],
   ['mirror', [[20, 0], OK, [0, 10]], (s) => has(s, circ(-15, 0, 5)) && has(s, circ(15, 0, 5)), 'kružnice 10 v 15 0, úsečka 0 -20 0 20'],
-  ['patternLinear', [[5, 0], OK, [0, 0], [15, 0], v(3)], (s) => has(s, circ(15, 0, 5)) && has(s, circ(30, 0, 5)), 'kružnice 10 v 0 0'],
+  ['patternLinear', [[5, 0], OK, [0, 0], [20, 0], v(3)], (s) => has(s, circ(20, 0, 5)) && has(s, circ(40, 0, 5)), 'kružnice 10 v 0 0'],
   ['patternCircular', [[23, 0], OK, [0, 0], v(4), v(360)], (s) => has(s, circ(0, 20, 3)) && has(s, circ(-20, 0, 3)) && has(s, circ(0, -20, 3)), 'kružnice 6 v 20 0'],
   ['explode', [[10, 10], OK], (s) => !s.entities.some((e) => e.type === 'rect') && has(s, line([-20, -10], [20, -10])) && s.entities.length === 6, 'obdélník 40 20 v 0 0'],
   ['construction', [[5, 0], OK], (s) => has(s, circ(0, 0, 5, { construction: true })), 'kružnice 10 v 0 0'],
@@ -120,11 +120,11 @@ async function flow(b, k) {
     let s = await play(p, 'dimension', [[0, 0], [0, 10]], 'úsečka -30 0 20 0');
     ok(s.dims?.length === 1 && s.dims[0].type === 'length' && near(s.dims[0].value, 50), `${k}: kóta délky 50 na úsečce`);
     // hodnota kóty: kontextová nabídka na popisku (PC pravé tlačítko, telefon dlouhý stisk) › Upravit hodnotu
-    const view = await L.sketchView(p);
-    const [x, y] = view.at([-5, 10]);
+    const lb = await p.locator('[data-sketch-canvas] text').filter({ hasText: /^50/ }).first().boundingBox();
+    const [x, y] = [lb.x + lb.width / 2, lb.y + lb.height / 2];
     if (k === 'tel') { const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.waitForTimeout(700); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); } else { await L.ribbon(p, 'select'); await p.mouse.click(x, y, { button: 'right' }); }
     await p.waitForTimeout(300);
-    const edit = p.getByRole('button', { name: /Upravit hodnotu/ }).first();
+    const edit = p.getByText(/Upravit hodnotu/).first();
     if (await edit.isVisible()) { await L.press(p, edit); await p.waitForTimeout(200); const i = p.locator('input:focus'); await i.fill('2*32,5'); await i.press('Enter'); await p.waitForTimeout(400); }
     s = await sketch(p);
     ok(near(len(E(s, 0)), 65), `${k}: změna kóty na 2*32,5 protáhne úsečku na 65 mm (${len(E(s, 0)).toFixed(2)})`);

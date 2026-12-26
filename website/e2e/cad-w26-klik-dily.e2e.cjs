@@ -1,0 +1,150 @@
+// Vlna 26, stopa KLIK (AU26-13): plochy, plech a svařence SKUTEČNÝM KLIKÁNÍM na PC (1440×900) i na telefonu (390×844).
+// Textem se založí jen výchozí skica nebo těleso; příkaz se vybere z pásu, plocha nebo hrana se klikne v modelu (telefon:
+// formulář se tlačítkem „Klepat v modelu“ sbalí na proužek), čísla se zapíší do polí a potvrdí OK. Ověřuje se stav stromu
+// a objem proti výpočtu; plochy se přitom zesílí na plech známé tloušťky, takže objem hlídá jejich velikost.
+// Spuštění: E2E_BASE=http://127.0.0.1:3377 node e2e/cad-w26-klik-dily.e2e.cjs <složka>   (ONLY=tel-plech … jen část)
+const L = require('./lib/klik.cjs');
+const { S, ok, step, wants } = L.suite('cad-w26-klik-dily', process.argv[2]);
+
+/** pořadí hrany, jejíž střed leží v bodě (souřadnice z měření, ne odhad z obrazovky) */
+async function edgeAt(p, pt) {
+  const n = Number((/hran (\d+)/.exec(await L.status(p)) || [])[1] || 0);
+  let best = { i: -1, d: 1e9 };
+  for (let i = 0; i < n; i++) {
+    const e = await p.evaluate((l) => window.mncad.measure(l).then((r) => r.report && r.report.entity, () => null), 'E' + (i + 1));
+    if (!e || !e.start) continue;
+    const m = e.mid || e.start.map((x, k) => (x + e.end[k]) / 2);
+    const d = Math.hypot(...m.map((x, k) => x - pt[k]));
+    if (d < best.d) best = { i, d };
+  }
+  if (best.d > 0.5) throw new Error(`hrana se středem ${pt} v modelu není`);
+  return best.i;
+}
+const TOP = ['face', /normála \+Z/];
+const edge = (...pt) => ['edge', pt];
+const F = (label, v) => ({ label, v });
+const B = (button) => ({ button });
+const V = (want, tol = 0.01) => (v) => (Array.isArray(want) ? want : [want]).some((w) => Math.abs(v - w) <= tol + w * 0.002) || `objem ${v} cm³, čekáno ${want}`;
+/** hotovou plochu zesílit na `t` a zkontrolovat objem (plocha sama objem nemá) */
+const thick = (t, want, tol) => async (p) => { await L.ribbon(p, 'surf.thicken'); await L.field(p, 'Tloušťka', t); await L.okBtn(p); return V(want, tol)(await L.volume(p)); };
+
+const PLANAR = 'skica XY: obdélník 40 30\nprvek surf.planar sketchId=$last';
+const TUBE = 'skica XY: kružnice 20\nprvek surf.extrude sketchId=$last distance=30';
+const LIDS = '\nskica XY: kružnice 20\nprvek surf.planar sketchId=$last\nskica XY odsazení 30: kružnice 20\nprvek surf.planar sketchId=$last';
+const HALF = 'skica XY: oblouk -10 0 0 10 10 0; úsečka 10 0 -10 0\nprvek surf.extrude sketchId=$last distance=20';
+const BOX = 'kvádr 40 30 20 v 0 0 0';
+const PI = Math.PI;
+// [příkaz, výchozí tvar, kroky formuláře, ověření]
+const PLOCHY = [
+  ['surf.extrude', 'skica XZ: úsečka 0 0 40 0', [F('Vzdálenost', '2*10')], thick(2, 1.6)],
+  ['surf.revolve', 'skica XZ: úsečka 10 0 10 30', [], thick(2, [(PI * 44 * 30) / 1000, (PI * 36 * 30) / 1000])],
+  ['surf.planar', 'skica XY: obdélník 40 30', [], thick('2,5', 3)],
+  ['surf.sweep', 'skica XY: úsečka -5 0 5 0\nskica XZ: úsečka 0 0 0 40', [], thick(2, 0.8)],
+  ['surf.loft', 'skica XY: úsečka 0 0 20 0\nskica XY odsazení 30: úsečka 0 0 20 0', [], thick(2, 1.2)],
+  ['surf.helixSweep', '', [], V(0.79, 0.02)],
+  ['surf.offset', PLANAR, [F('Odsazení', 5)], thick(2, [2.4, 4.8])],
+  ['surf.extend', PLANAR, [TOP, F('Délka prodloužení', 10)], thick(2, 6)],
+  ['surf.extendEdge', PLANAR, [edge(20, 0, 0), F('Délka prodloužení', 10)], thick(2, 3)],
+  ['surf.replaceFace', BOX, [TOP, F('Posun', 5)], V(30)],
+  ['surf.cv', PLANAR, [TOP]],
+  ['surf.trimPlane', PLANAR, [B('YZ')], thick(2, 1.2)],
+  ['surf.trimSketch', PLANAR + '\nskica XY: kružnice 10', [], thick(2, (PI * 25 * 2) / 1000)],
+  ['surf.split', BOX, [F('Poloha roviny', 5)], V(24)],
+  ['surf.sew', TUBE + LIDS, []],
+  ['surf.close', TUBE + LIDS, [], V((PI * 100 * 30) / 1000)],
+  ['surf.thicken', PLANAR, [F('Tloušťka', 4)], V(4.8)],
+  ['surf.helix', '', [F('Stoupání', 3)]],
+  ['surf.section', BOX, [F('Odsazení', 10)]],
+  ['surf.project', BOX + '\nskica XY odsazení 40: kružnice 10 v 20 15', [TOP]],
+  ['surf.fill', TUBE, [edge(-10, 0, 30)]],
+  ['surf.patch', HALF, [edge(0, 0, 20), edge(0, 10, 20)]],
+  ['surf.blend', 'skica XZ: úsečka 0 0 40 0\nprvek surf.extrude sketchId=$last distance=20\nskica XZ: úsečka 0 20 40 20\nprvek surf.extrude sketchId=$last distance=20', [edge(20, 0, 0), edge(20, 0, 20)]],
+];
+const SHEET = 'skica XY: obdélník 200 120\nprvek sheet.base sketchId=$last t=2 r=1';
+const PLECH = [
+  ['sheet.base', 'skica XY: obdélník 100 60', [F('Tloušťka plechu', '1,5')], V(9)],
+  ['sheet.flange', SHEET, [edge(100, 0, 2)], (v) => v > 48.5 || `objem ${v}`],
+  ['sheet.hem', SHEET, [edge(100, 0, 2)], (v) => v > 48.2 || `objem ${v}`],
+  ['sheet.bend', SHEET + '\nskica XY odsazení 2: úsečka 0 -60 0 60', [], (v) => Math.abs(v - 48) < 0.5 || `objem ${v}`],
+  ['sheet.cut', SHEET + '\nskica XY: kružnice 10', [], V(48 - (PI * 25 * 2) / 1000)],
+  ['sheet.relief', SHEET, []],
+  ['sheet.rib', SHEET + '\nskica XY odsazení 2: úsečka -40 0 40 0', [], (v) => v > 48 || `objem ${v}`],
+  ['sheet.louvre', SHEET, [TOP], (v) => v > 48 && v < 49 || `objem ${v}`],
+  ['sheet.dimple', SHEET, [TOP], (v) => v > 47.9 && v < 49 || `objem ${v}`],
+  ['sheet.lance', SHEET, [TOP], (v) => v > 47.5 && v < 49 || `objem ${v}`],
+  ['sheet.bridge', SHEET, [TOP], (v) => v > 47.5 && v < 49 || `objem ${v}`],
+  ['sheet.collar', SHEET, [TOP], (v) => v > 47 && v < 49 || `objem ${v}`],
+  ['sheet.cardguide', SHEET, [TOP], (v) => v > 47 && v < 49 || `objem ${v}`],
+  ['sheet.bead', SHEET + '\nskica XY odsazení 2: úsečka -40 0 40 0', [], (v) => v > 47.9 || `objem ${v}`],
+  ['sheet.crossbreak', SHEET, [F('Úhel zlomu', 1)]],
+];
+const TJOINT = 'kvádr 200 100 12 v -100 0 0\nkvádr 10 100 80 v -5 0 12 nové';
+const LAP = 'kvádr 100 60 6 v 0 0 0\nkvádr 100 60 6 v 0 0 6 nové';
+const TUBEBAR = 'skica XY: úsečka 0 0 500 0\nprvek weld.member sketchId=$last';
+const SVARENCE = [
+  ['weld.member', 'skica XY: úsečka 0 0 500 0', [F('Tloušťka stěny t', 4)], (v) => v > 260 && v < 300 || `objem ${v}`],
+  ['weld.frame', '', [], (v) => v > 0 || `objem ${v}`],
+  ['weld.plate', '', [F('Šířka', 100), F('Výška', '2*40'), F('Tloušťka', 10)], V(80)],
+  ['weld.trim', TUBEBAR, [B('YZ'), F('Odsazení roviny', 300)], (v) => v > 60 && v < 200 || `objem ${v}`],
+  ['weld.endCap', TUBEBAR, [['face', /normála -X/]], (v) => v > 210.5 || `objem ${v}`],
+  ['weld.gusset', 'kvádr 200 100 12 v -100 0 0\nkvádr 10 100 80 v -5 0 12', [['face', /normála \+X.*/, [5, 0, 1]], TOP], (v) => v > 320 || `objem ${v}`],
+  ['weld.bead', TJOINT, [edge(-5, 50, 12), F('Účinná tloušťka a', 5)], V([322.5, 325])],
+  ['weld.groove', TJOINT, [edge(-5, 50, 12)], (v) => v > 315 || `objem ${v}`],
+  ['weld.plug', LAP, [TOP]],
+  ['weld.spot', LAP, [TOP]],
+  ['weld.symbol', TJOINT, []],
+];
+
+async function flow(b, k) {
+  const parts = [['plochy', 'Plochy', PLOCHY], ['plech', 'Plech', PLECH], ['svarence', 'Svařence', SVARENCE]];
+  for (const [part, tabName, rows] of parts) {
+    if (!rows.some(([id]) => wants(`${k}-${part}-${id}`))) continue;
+    const p = await L.openCad(b, k); // nová karta na každou část, ať se paměť jádra nesčítá
+    for (const [id, prep, acts, check] of rows)
+      await step(`${k}-${part}-${id}`, p, async () => {
+        const log = await L.run(p, `nový díl "Klik"${prep ? '\n' + prep : ''}`);
+        if (!(await L.noErrors(p))) throw new Error('výchozí tvar: ' + (log.split('\n').find((l) => /^✗/.test(l)) || ''));
+        const n0 = (await L.feats(p)).length;
+        await L.tab(p, tabName);
+        await L.ribbon(p, id);
+        for (const a of acts) {
+          if (Array.isArray(a)) await L.pick(p, a[0], Array.isArray(a[1]) ? await edgeAt(p, a[1]) : a[1]);
+          else if (a.button) { await L.peek(p, false); await L.button(p, a.button); }
+          else { await L.peek(p, false); await L.field(p, a.label, a.v); }
+        }
+        await L.okBtn(p);
+        const f = (await L.feats(p))[n0];
+        let good = !!f && f.ext === id && (await L.noErrors(p));
+        let why = good ? '' : (await L.status(p)).split('\n').filter((l) => /✗|⚠/.test(l)).slice(0, 2).join(' / ').slice(0, 300) || `prvek ${f && (f.ext || f.type)}`;
+        if (good && check) { const r = await (check.constructor.name === 'AsyncFunction' ? check(p) : check(await L.volume(p))); if (r !== true) { good = false; why = String(r); } if (good && !(await L.noErrors(p))) { good = false; why = 'chyba po zesílení'; } }
+        if (!ok(good, `${k}: ${tabName} › ${id} klikáním${good ? ` (objem ${await L.volume(p)} cm³)` : ': ' + why}`)) await p.screenshot({ path: `${S}${k}-${id}.png` });
+      });
+    await step(`${k}-${part}-vystupy`, p, async () => {
+      if (part === 'plech') {
+        await L.run(p, `nový díl "Klik"\n${SHEET}`);
+        await L.tab(p, tabName);
+        const dxf = await L.download(p, () => L.ribbon(p, 'sheet.dxf'));
+        ok(/\.dxf$/i.test(dxf.name) && /LINE/.test(dxf.bytes.toString('latin1')), `${k}: Rozvin → DXF (${dxf.name}, ${dxf.bytes.length} B)`);
+        const svg = await L.download(p, () => L.ribbon(p, 'sheet.svg'));
+        ok(/<svg/.test(svg.bytes.toString('utf8')), `${k}: Rozvin → SVG (${svg.name})`);
+        await L.ribbon(p, 'sheet.unfold'); await L.idle(p);
+        const okb = p.getByRole('button', { name: 'OK', exact: true }).first(); if (await okb.isVisible()) await L.okBtn(p);
+        ok((await L.feats(p)).some((f) => f.ext === 'sheet.unfold') && (await L.noErrors(p)), `${k}: Rozvinout klikáním`);
+      }
+      if (part === 'svarence') {
+        await L.run(p, `nový díl "Klik"\n${TUBEBAR}`);
+        await L.tab(p, tabName);
+        await L.ribbon(p, 'weld.cutList'); await p.waitForTimeout(800);
+        ok(/500/.test(await p.evaluate(() => [...document.querySelectorAll('[role="dialog"], [data-float-panel], table')].map((e) => e.innerText).join(' ') || document.body.innerText)), `${k}: Kusovník řezů ukáže délku 500`);
+      }
+    });
+    ok(p.errs.length === 0, `${k}-${part}: žádná chyba stránky ${p.errs[0] || ''}`);
+    await p.context().close();
+  }
+}
+
+(async () => {
+  const b = await L.chromium.launch({ args: L.GL });
+  for (const k of ['pc', 'tel']) await flow(b, k);
+  await b.close();
+})().catch((e) => { ok(false, 'pád zkoušky: ' + String(e).slice(0, 400)); process.exit(1); });

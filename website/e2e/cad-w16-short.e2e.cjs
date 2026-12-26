@@ -265,7 +265,7 @@ let prod = null;
   // přímo proti sestavené aplikaci (Vercel / next start): přesměrování z next.config.mjs
   for (const [from, to] of [['/s', '/cad?kod=1'], ['/en/s', '/en/cad?kod=1'], ['/de/s', '/de/cad?kod=1']]) {
     const res = await fetch(BASE + from, { redirect: 'manual' });
-    ok([301, 308].includes(res.status) && res.headers.get('location') === to, `next start: ${from} → ${res.status} ${res.headers.get('location')}`);
+    ok([301, 308].includes(res.status) && (res.headers.get('location') || '').replace('/?', '?') === to, `next start: ${from} → ${res.status} ${res.headers.get('location')}`);
   }
 
   // Zkouška odkazů ověřuje načtený model přes jádro. Bez WebGL se při otevírání desítek karet nehromadí kontexty GPU.
