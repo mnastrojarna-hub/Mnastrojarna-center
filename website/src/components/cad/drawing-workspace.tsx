@@ -45,6 +45,8 @@ import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawi
 import type { SmartDims } from "@/cad/drawing-dims";
 import { DWG_VERSIONS, type DwgVersion } from "@/cad/formats/dwg-versions";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type GdtSymbol, type PlaneName, type Vec2, type Vec3 } from "@/cad/types";
+import { TechPanel } from "./tech-panel";
+import { techMarks } from "@/cad/w26vyroba/tech-table";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { cn } from "@/lib/cn";
 import { ShareCta } from "./share-cta";
@@ -1997,6 +1999,25 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
             {gearCount > GEAR_TABLES_MAX && <GearTablesAll doc={doc} n={gearCount} />}
           </Section>
 
+          {onRunText && (
+            // vlna 26 (N19-19a): technické podmínky dílu / sestavy – zápis do modelu, tabulka na listu
+            <Section title={tr("Technické podmínky")}>
+              <TechPanel doc={doc} run={onRunText} />
+              {techMarks(doc).length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Check checked={opts.techTable !== false && opts.techPlace !== "sheet" && !!(res?.techTable || opts.techTable)} onChange={(v) => void onRunText(`výkres podmínky ${v ? "ano" : "ne"}`)}>
+                    {tr("Tabulka na tomto listu")}
+                  </Check>
+                  {!opts.techOnly && opts.techPlace !== "sheet" && (
+                    <button type="button" data-tech-sheet title={tr("Kontrolní tabulka na vlastním listu, i s místem pro výsledek a podpis")} onClick={() => void onRunText("výkres podmínky list").then((t) => flash(t.split("\n").find((l) => /^\s*(✓|✗|→)/.test(l))?.trim() ?? tr("List přidán")))} className="flex min-h-8 items-center gap-1.5 rounded-md border border-ink-700/15 px-2 py-1 text-[12px] hover:bg-steel-100">
+                      <CadIcon name="techCond" className="h-5 w-5" />
+                      {tr("Na samostatný list")}
+                    </button>
+                  )}
+                </div>
+              )}
+            </Section>
+          )}
           <Section title={tr("Detailní pohledy")}>
             {(opts.details ?? []).length === 0 && <p className="text-[11px] text-ink-700/50">{tr("Nástroj „Detail“ (L): střed, poloměr, umístění.")}</p>}
             {(opts.details ?? []).map((d) => (

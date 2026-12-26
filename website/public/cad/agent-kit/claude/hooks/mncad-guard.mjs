@@ -114,7 +114,7 @@ const SAFE_TOOLS = new Set([
   "EnterPlanMode", "BashOutput", "TaskOutput", "KillShell", "KillBash", "ToolSearch", "Skill", "SlashCommand", "ListMcpResourcesTool", "ReadMcpResourceTool",
 ]);
 /** nástroje MCP serveru mncad (cli/mcp.ts MCP_TOOLS) */
-const MNCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "vykres", "kontrola", "predat", "sdilet", "odpoved", "live"]); // vlna 26 (PL26-05): celá zakázka jako nástroje
+const MNCAD_MCP_TOOLS = new Set(["start", "run", "stav", "export", "nahlasit", "vykres", "kontrola", "predat", "sdilet", "odpoved", "live", "vyrobitelnost"]); // vlna 26 (PL26-05): celá zakázka jako nástroje
 /** jména nástrojů mimo MNCAD → pravidlo hlášení (jen pro pojmenování odmítnutí; odmítá se vše mimo bílou listinu) */
 const TOOL_RULES = [
   [/^(python[0-9.]*|py|ipython[0-9.]*|pypy[0-9.]*|jython|cython)$/, "python"],

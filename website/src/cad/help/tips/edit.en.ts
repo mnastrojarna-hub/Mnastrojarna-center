@@ -96,6 +96,13 @@ export default {
   },
 
   // ── Tools › Parametrisation, Moulds ──
+  techCond: {
+    what: "Numbers the requirements of a part or assembly: face finish, balancing, testing, measurement, reports, assembly drawing.",
+    when: "When the requirements do not fit the notes above the title block or apply to one face or operation only.",
+    steps: ["Select a face and click Technical conditions.", "Write the condition, optionally the operation and how it is checked.", "The drawing puts them in a table and marks the face TP 1."],
+    cmd: "condition F3 \"No scratches\" check \"visual\"",
+    note: "Inspection table on its own sheet: button On its own sheet in the drawing.",
+  },
   dfm: {
     what: "Finds places on the part that will be hard to make: deep holes, sharp inside corners, thin walls, holes near bends, tight tolerances.",
     when: "Before quoting or releasing to production – machining, wire EDM, laser, bent sheet and 3D printing.",

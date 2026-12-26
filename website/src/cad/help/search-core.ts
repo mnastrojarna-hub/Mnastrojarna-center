@@ -220,7 +220,8 @@ export class SearchIndex<T = unknown> {
     for (const o of this.syn.get(w) ?? []) put(o, 0.85);
     const exact = new Map(out);
     // začátek slova: kmen dotazu je začátkem kmene rejstříku (od 4 znaků; 3znakový kmen jen u krátkých slov)
-    if (s.length >= 3) {
+    // (kmen, který odříznutím koncovky zkrátil na 3 znaky slovo z glosáře, začátek jiného slova není: „modes“ ≠ „model“)
+    if (s.length >= 4 || (s.length === 3 && !(w.length >= 5 && exact.size))) {
       for (const k of this.post.keys()) {
         if (k === s || !k.startsWith(s)) continue;
         if (s.length >= 4 || k.length <= 5) put(k, s.length >= 5 ? 0.75 : 0.6);

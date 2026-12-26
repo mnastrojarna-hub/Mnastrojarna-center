@@ -63,6 +63,7 @@ export const GUI_ERROR_SITES = {
   "model.sheetmetal-table": { area: "model", file: "ext/sheetmetal-ui.tsx", line: "plech tabulka" },
   "model.surface": { area: "model", file: "ext/surface-a-ui.tsx", line: "plocha kontrola" },
   "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
+  "model.tech": { area: "model", file: "tech-panel.tsx", line: "podmínky" },
   "model.wall": { area: "model", file: "ext/advanced-ui.tsx", line: "analýza tloušťky" },
   // skica a 2D kreslení
   "sketch.csys": { area: "sketch", file: "cad-app.tsx", line: "skica rovina" },

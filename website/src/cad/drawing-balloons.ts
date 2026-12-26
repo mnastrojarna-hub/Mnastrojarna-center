@@ -36,7 +36,7 @@ export type PlacedBalloon = {
   /** nenašlo se volné místo – leží na nejlepším možném (kontrola překryvů ho započte) */
   lost?: boolean;
 };
-export type BalloonLayout = { placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[] };
+export type BalloonLayout = { placed: PlacedBalloon[]; lost: number; crossings: number; /** pozice s přiřazeným pohledem, který na listu není */ missingView: number[]; /** pozice, jejichž odkaz vede přes jiný díl nebo pohled (jen s mapou viditelnosti, N22-08) */ through: number[] };
 
 export type BalloonInput = {
   items: BItem[];
@@ -593,12 +593,52 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
           if (L < bound) cands.push({ p: sl.p, a, L });
         }
       cands.sort((x, y) => x.L - y.L);
-      const best = cands.find((c) => freeFor(c.p, b) && !crossesAny(c.p, c.a, b) && leaderClear(c.p, c.a, b)) ?? null;
+      const f0 = foreign([b.x, b.y], b.a, it, v); // zkrácení nesmí vést odkaz přes další cizí díl (vlna 26, N22-08)
+      const best = cands.find((c) => freeFor(c.p, b) && !crossesAny(c.p, c.a, b) && leaderClear(c.p, c.a, b) && foreign(c.p, c.a, it, v) <= f0) ?? null;
       if (best) {
         b.x = best.p[0];
         b.y = best.p[1];
         b.a = best.a;
         moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+
+  // 3c) přeplněný list (vlna 26, N22-08 zbytek): řady kolem pohledu se plní zevnitř, takže pozice mohla dostat blízké místo,
+  //     odkud odkaz vede přes cizí díl, i když vnější řada nebo jiný pohled nabízí čisté. Taková pozice se zkusí přesunout –
+  //     nejdřív ve svém pohledu, pak v dalším, kde je díl vidět. Přesun nikdy nepřidá křížení a cizích dílů musí ubýt.
+  for (let pass = 0; pass < (inp.relocate === false || !mapped ? 0 : 3); pass++) {
+    let moved = false;
+    for (const b of results) {
+      const it = itemOf.get(b.id);
+      const v0 = vmap.get(b.view);
+      if (!it || !v0 || b.lost || edit.move?.[b.id]) continue;
+      let now = foreign([b.x, b.y], b.a, it, v0);
+      if (!now) continue;
+      const from = b.view;
+      for (const v of b.assigned === "user" ? [v0] : [v0, ...views.filter((w) => w !== v0 && w.seen && visible(it, w) === 0)]) {
+        if (!now) break;
+        const others = placed.filter((o) => o !== b && o.view === v.key);
+        const cands: { p: Vec2; a: Vec2; L: number }[] = [];
+        for (const a of anchorsIn(it, v).slice(0, 14)) {
+          if (others.some((o) => dist(o.a, a) < ANCHOR_GAP)) continue;
+          for (const sl of slotsAll.get(v.key)!) {
+            const L = dist(sl.p, a);
+            if (L <= 1.5 * maxLead(v)) cands.push({ p: sl.p, a, L });
+          }
+        }
+        cands.sort((x, y) => x.L - y.L);
+        for (const c of cands) {
+          if (!freeFor(c.p, b)) continue;
+          const n = foreign(c.p, c.a, it, v);
+          if (n >= now || crossesAny(c.p, c.a, b) || !leaderClear(c.p, c.a, b)) continue;
+          Object.assign(b, { view: v.key, x: c.p[0], y: c.p[1], a: c.a });
+          now = n;
+          moved = true;
+          if (!n) break;
+        }
+        if (b.view !== from) break;
       }
     }
     if (!moved) break;
@@ -629,7 +669,9 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       b.mode = "moved";
     }
   }
-  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView };
+  const itemAt = new Map(shown.map((x) => [x.id, x.it]));
+  const through = placed.filter((b) => vmap.get(b.view)?.seen && foreign([b.x, b.y], b.a, itemAt.get(b.id)!, vmap.get(b.view)!) > 0).map((b) => b.pos);
+  return { placed, lost: placed.filter((b) => b.lost).length, crossings: countCrossings(placed), missingView, through };
 }
 
 /** počet křížení odkazových čar (dvojice) */

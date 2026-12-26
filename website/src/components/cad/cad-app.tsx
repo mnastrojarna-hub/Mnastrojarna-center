@@ -104,6 +104,7 @@ import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
+import { TechPanel } from "./tech-panel"; // vlna 26 (N19-19a): technické podmínky
 import { DfmPanel } from "./dfm-panel"; // vlna 26 (AU26-11): kontrola vyrobitelnosti
 import { CompareDialog, type CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
@@ -118,7 +119,7 @@ import { AgentConsole } from "./agent-console";
 import { JobMenuHost, jobFileMenu, useJobPanel, withJobMenus } from "./w26menu"; // vlna 26 (AU26-06): zakázka, předání, kontroly, předloha, díry na kružnici
 import { ShareCodeDialog } from "./share-code-dialog";
 import { ShareDialog } from "./share-dialog";
-import { Btn, Modal as UiModal } from "./ui";
+import { Btn, FloatPanel as UiPanel, Modal as UiModal } from "./ui";
 import { StartScreen } from "./start-screen";
 import { usePickSigs } from "./use-pick-sigs";
 import { docBefore } from "./entity-multi-pick";
@@ -425,6 +426,7 @@ export function CadApp() {
   const [startOpen, setStartOpen] = useState(false);
   const [moldTools, setMoldTools] = useState(false);
   const [dfmOpen, setDfmOpen] = useState(false);
+  const [techOpen, setTechOpen] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
   const [surface, setSurface] = useState<SurfaceSetup>({ mode: "none", limit: 1 });
   // plochy třídy A: panel analýzy, překryv v 3D okně a gizmo řídicího bodu (surf-overlay.ts)
@@ -2948,6 +2950,7 @@ export function CadApp() {
         // funkční plocha / základna pro kontrolu kót výkresu (vlna 22, bod 18) – text přes engine jako konzole a CLI
         { id: "fn", label: tr("Označit jako funkční"), icon: "functional", tone: "tool", onClick: () => void runAgentRef.current(`funkční F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) },
         { id: "dt", label: tr("Označit jako základnu"), icon: "datumMark", tone: "tool", onClick: () => { const used = new Set((doc.functional ?? []).filter((m) => m.kind === "datum").map((m) => m.label)); const L = "ABCDEFGHJKLMNPRSTUVWXYZ".split("").find((x) => !used.has(x)) ?? "Z"; void runAgentRef.current(`funkční základna ${L} F${it.index + 1}`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])); } },
+        { id: "techCond", label: tr("Technická podmínka plochy"), icon: "techCond", tone: "tool", onClick: () => { setSelection([it]); setTechOpen(true); } },
         meas,
         props,
         ...COLOR_MENU((c) => setFaceColor(faces, c), tr("Barva plochy")),
@@ -4403,6 +4406,7 @@ export function CadApp() {
           { id: "mass", label: tr("Hmotnost"), icon: "mass", tone: "tool", disabled: !hasBody, why: WHY_BODY, onClick: () => setMassOpen(true), hint: tr("objem, plocha, hmotnost") },
           { id: "section", label: tr("Řez"), icon: "section", tone: "tool", kbd: "X", active: !!section, disabled: !hasBody, why: WHY_BODY, onClick: toggleSection },
           { id: "compare", label: tr("Porovnat s referencí"), icon: "compare", tone: "tool", active: compareOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setCompareOpen((v) => !v), hint: tr("odchylky od modelu zákazníka (STEP): objemy, chybějící prvky, barevná mapa") },
+          { id: "techCond", label: tr("Technické podmínky"), icon: "techCond", tone: "tool", active: techOpen, onClick: () => setTechOpen((v) => !v), hint: tr("povrch ploch, vyvážení, zkoušky, měření, protokoly – s tabulkou na výkresu") },
           { id: "dfm", label: tr("Vyrobitelnost"), icon: "dfm", tone: "tool", active: dfmOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setDfmOpen((v) => !v), hint: tr("co na dílu půjde těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, ohyby, tolerance") },
         ],
       },
@@ -5268,6 +5272,13 @@ export function CadApp() {
               />
             )}
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
+            {techOpen && (
+              <UiPanel title={tr("Technické podmínky")} icon="techCond" onClose={() => setTechOpen(false)} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)} initial={{ x: 8, y: typeof window !== "undefined" && window.innerWidth < 640 ? Math.max(12, Math.round(window.innerHeight * 0.3)) : 12 }}>
+                <div className="max-h-[46vh] overflow-y-auto sm:max-h-[70vh]">
+                  <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} face={isAsm ? undefined : (selFaces[selFaces.length - 1] ?? null)} />
+                </div>
+              </UiPanel>
+            )}
             {dfmOpen && !isAsm && (
               <DfmPanel
                 key={docKeyNow}

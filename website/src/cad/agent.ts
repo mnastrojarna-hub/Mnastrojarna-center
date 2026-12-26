@@ -55,6 +55,7 @@ import { parseFeatureHelp, type HelpRequest } from "./agent-help";
 import { COMMON_FIELDS, fieldsOf } from "./feature-fields";
 import { gapSummary, parseGapLine } from "./agent-gaps";
 import { OUT_COMMANDS, outTokens, parseOutLine, type MncadOutApi, type OutOp } from "./agent-out";
+import { DRAFT_OUT_RE } from "./w26vyroba/draft-origin";
 import { TECH_COMMAND } from "./w26vyroba/tech-parse";
 import { techLine, techMarks } from "./w26vyroba/tech-table";
 import { FUNCTIONAL_COMMAND, parseFunctionalLine, PMI_COMMAND, type FunctionalCmd } from "./agent-functional";
@@ -721,7 +722,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         const undo = draftUndoLine(dl);
         const prev = ops[ops.length - 1];
         if (undo) for (const op of parseAgentText(undo).ops) ops.push({ ...op, line: no });
-        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl)) {
+        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl) && !DRAFT_OUT_RE.test(dl) && !DRAFT_OUT_RE.test(prev.text)) {
           // navazující 2D řádky = jeden běh (rychlost); protokol ale ukazuje skutečný řádek každého členu dávky (TXT-04)
           prev.text += `\n${dl}`;
           (prev.lines ??= [prev.line]).push(no);

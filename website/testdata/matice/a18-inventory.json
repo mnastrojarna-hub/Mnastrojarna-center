@@ -597,6 +597,26 @@
    "scenarios": [],
    "rows": 2
   },
+  "podmínka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podmínka smazat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podmínky": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres podmínky": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "poznámka": {
    "cat": "výkres",
    "scenarios": [],
@@ -2467,6 +2487,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "vyrobitelnost obrábění"
+  },
+  "techCond": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "podmínka F3 \"Bez rysek\" operace \"broušení\" kontrola \"vizuálně\""
   },
   "vars": {
    "cat": "kontrola",

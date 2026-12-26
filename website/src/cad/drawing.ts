@@ -405,7 +405,7 @@ export type DrawingResult = {
    */
   balloons?: { pos: number; x: number; y: number; id?: string; view?: string; a?: Vec2; r?: number; mode?: "auto" | "moved" | "locked"; assigned?: "user" | "auto"; lost?: boolean }[];
   /** souhrn pozic: nevešlé, křížení odkazových čar, pozice přiřazené pohledu, který na listu není */
-  balloonInfo?: { lost: number; crossings: number; missingView: number[] };
+  balloonInfo?: { lost: number; crossings: number; missingView: number[]; /** odkaz vede přes jiný díl (N22-08) */ through?: number[] };
   /** tabulky listu (razítko, kusovník – i jeho další sloupce, tabulka děr, pružin, revizí) – obdélníky pro kontrolu překryvů */
   tables?: { kind: "title" | "bom" | "holes" | "springs" | "tech" | "revisions" | "r23"; x: number; y: number; w: number; h: number }[];
   /** vnitřní obdélník rámu listu */
@@ -4656,7 +4656,7 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
     gen.out.push({ id: b.id, kind: "balloon", polys: [polys[np].pts], rects: texts.slice(nt).map(textBox) });
     tagUnit(`pos:${b.pos}`, polys, np, texts, nt);
   }
-  return { lost: lay.lost, crossings: lay.crossings, missingView: lay.missingView };
+  return { lost: lay.lost, crossings: lay.crossings, missingView: lay.missingView, ...(lay.through.length ? { through: lay.through } : {}) };
 }
 
 /**

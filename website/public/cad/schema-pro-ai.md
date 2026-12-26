@@ -3368,7 +3368,7 @@ i v běhu, který skončil ✗), zůstane agentův: `uložit` + `otevřít` ani 
    **kusovník sestavy** (`sestava komponenta … název / materiál / katalog / výrobce / rozměr / třída / přezdívka`): pokyn
    nebo věta = ✗, v materiálu jen označení (tepelné zpracování a tvrdost do razítka výkresu dílu); název, přezdívka
    a skupina jsou jmenná fráze, ne poznámka – až 100 znaků / 14 slov (kolo 19: „Rám s kladkami a dvěma válci posuvu“
-   projde, nezkracujte). **Zákaz vad** („Bez rysek a vrubů“) je technická podmínka plochy, ne povrchová úprava:
+   projde, nezkracujte). **Zákaz vad** („Bez rysek a vrubů“) je technická podmínka plochy (`podmínka F3 "…"`), ne povrchová úprava:
    `poznámka F3 "Bez rysek a vrubů"` (buňka povrch i `úprava F… povrchová` ji odmítnou). **Lokální tolerance**
    označených rozměrů („d a t ±0,1“) zůstane poznámkou a nepřepíše nepředepsané tolerance razítka. **Popisek pohledu**
    (detail, pomocný pohled, řez) je jen písmeno („B“, „A-A“, „Detail C“), název pohledu jiného modelu jmenná fráze.
@@ -4599,6 +4599,30 @@ F pdf "Deska_vykresy.pdf" 79021B sheets=1
 O https://www.mnastrojarna.cz/cad#q=Ab3kZ9xQ2m.0f8KxZ1v3QpL7cR2mT9wYA exp=2026-11-24 mode=self
 … 1 entries 27355B in protocol-full.txt
 ```
+
+## Technické podmínky dílu a sestavy (`podmínka …`)
+
+Požadavky, které se nevejdou do pěti řádků nad razítkem nebo platí jen pro jednu plochu či operaci, se zapisují jako
+očíslované položky modelu: povrch jednotlivých ploch, vyvážení, NDT, měření na CMM, předání protokolu, odkaz na výkres sestavy.
+Výkres z nich sám kreslí tabulku (číslo, podmínka, místo nebo operace, kontrola) a k plochám dává odkaz TP 1.
+
+| Příkaz | Význam |
+| --- | --- |
+| `podmínka F3 "Povrch bez rysek a otlaků, Ra 0,4" operace "broušení" kontrola "vizuálně"` | podmínka plochy; výkres k ní nakreslí odkaz se šipkou TP 1 |
+| `podmínka "Díra 1" "Změřit na souřadnicovém stroji" kontrola "CMM, protokol"` | podmínka prvku (v sestavě komponenty) podle názvu |
+| `podmínka "Vyvážit G2,5 dle ISO 21940-11 při 12 345 ot/min" kontrola "protokol o vyvážení"` | podmínka celého dílu nebo sestavy |
+| `podmínka "Montáž dle výkresu sestavy V-100" místo "dosedací plochy"` | místo popsané slovy |
+| `podmínka 2 "Bez otlaků"` · `podmínka smazat 2` · `podmínka smazat vše` · `podmínky` | nahradit celou podmínku č. 2, smazat (ostatní se přečíslují), vypsat |
+| `výkres podmínky ano` · `výkres podmínky ne` · `výkres podmínky list` | tabulka na listu; `list` = kontrolní tabulka na samostatném listu se sloupci Výsledek a Podpis |
+
+- Do limitu pěti řádků ani místních popisů se podmínky nepočítají. Nejvýš 30 podmínek, text do 200 znaků; dlouhý se v tabulce zalomí.
+- Tabulka je na prvním listu výkresu. Když se na list nevejde, výkres to nahlásí a poradí samostatný list.
+- Údaj celého dílu, který má pole v razítku (materiál, tvrdost, všeobecné tolerance, obecná drsnost), příkaz odmítne a poradí
+  `výkres razítko …`. U jedné plochy nebo operace je dovolený.
+- Po změně modelu se plocha podmínky hledá stejně jako u popisů; nenajde-li se, výkres to nahlásí a odkaz nekreslí.
+- Čistě 2D výkres (`2d nový`) model nemá, podmínky se tam píší textem: `2d text 20,40 3.5 0 "1. Bez rysek a otlaků"`.
+- V okně: **Nástroje › Analýza › Technické podmínky**, pravým tlačítkem na plochu **Technická podmínka plochy**, ve výkresu oddíl
+  Technické podmínky.
 
 ## Kontrola vyrobitelnosti dílu (`vyrobitelnost …`)
 

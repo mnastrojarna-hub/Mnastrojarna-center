@@ -74,3 +74,11 @@ export const TECH_COMMAND = {
   en: "condition F3 \"No scratches\" operation \"grinding\" check \"visual\" / condition clear 2|all / conditions",
   de: "vorschrift F3 \"Ohne Riefen\" arbeitsgang \"Schleifen\" prüfung \"Sichtprüfung\" / vorschrift löschen 2|alle / vorschriften",
 };
+
+/** příkaz pro panel (GUI) – týž zápis, jaký čte `parseTechLine`; uvozovky a konce řádků v textu se nahradí */
+export function techCommand(c: Exclude<TechCmd, { kind: "condList" }>): string {
+  if (c.kind === "condClear") return `podmínka smazat ${c.n === "all" ? "vše" : c.n}`;
+  const q = (s: string) => `"${s.replace(/"/g, "”").replace(/\s+/g, " ").trim()}"`;
+  const more = ([["operace", c.operation], ["místo", c.place], ["kontrola", c.check]] as const).filter(([, v]) => v?.trim()).map(([k, v]) => ` ${k} ${q(v!)}`).join("");
+  return `podmínka${c.n ? ` ${c.n}` : ""}${c.face !== undefined ? ` F${c.face + 1}` : c.feature ? ` ${q(c.feature)}` : ""} ${q(c.text)}${more}`;
+}

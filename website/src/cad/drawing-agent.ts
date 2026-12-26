@@ -42,7 +42,7 @@ import { staleKept } from "./w25drw5/stale-feature"; // vlna 25 kolo 14 (drw5): 
 import { r23KeepSuffix } from "./w25mcpx/tol-keep-mark"; // vlna 25 kolo 12 (mcpx)
 import { parseTolArg, tolRuleIssues } from "./drawing-tolrules";
 import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
-import { cadLocale, getLang, tr } from "./i18n";
+import { cadLocale, dictOf, getLang, tr } from "./i18n";
 import { applyGeneralTol, applyTitleFields, titleRevisionCheck, titleStatusLines, titleValueProblem, type TitleCmdField } from "./agent-title";
 import { generalTolFields, inheritTitle, parseGeneralTol } from "./title-block";
 import { loadSettings } from "./settings";
@@ -186,10 +186,20 @@ export function sheetsLine(doc: CadDoc, active = activeSheetIndex(doc)): string 
   return sets.length > 1 ? `${drawingsLine(doc, active)}\n${tr("Výkres „{0}“ – {1}", sets.find((x) => x.sheets.includes(active))?.name ?? "", line)}` : line;
 }
 /** List aktivního výkresu podle čísla (od 1) nebo názvu → index v doc.drawings – chyba se seznamem listů. */
+/**
+ * Automatický název listu kusovníku a technických podmínek v kterémkoli jazyce: skript anglické konzole najde list i v českém
+ * rozhraní, kde vznikl s českým názvem (vlna 26, N19-19a).
+ */
+function isAutoSheetName(s: { options?: unknown }, ref: string): boolean {
+  const o = (s.options ?? {}) as Partial<DrawingOptions>;
+  const key = o.techOnly ? "Technické podmínky" : o.bomOnly ? "Kusovník" : null;
+  return !!key && (["cs", "en", "de"] as const).some((l) => (dictOf(l)?.[key] ?? key).toLowerCase() === ref.trim().toLowerCase());
+}
+
 export function resolveSheet(doc: CadDoc, ref: SheetRef): number {
   const list = doc.drawings ?? [];
   const set = list.length ? setSheets(doc, activeSheetIndex(doc)) : [];
-  const i = typeof ref === "number" ? (set[ref - 1] ?? -1) : (set.find((k) => list[k].name.toLowerCase() === ref.trim().toLowerCase()) ?? -1);
+  const i = typeof ref === "number" ? (set[ref - 1] ?? -1) : (set.find((k) => list[k].name.toLowerCase() === ref.trim().toLowerCase()) ?? set.find((k) => isAutoSheetName(list[k], ref)) ?? -1);
   if (i >= 0 && i < list.length) return i;
   throw new Error(tr("list {0} neexistuje – {1}; nový list: výkres list nový \"název\"", typeof ref === "number" ? ref : `„${ref}“`, sheetsLine(doc)));
 }
