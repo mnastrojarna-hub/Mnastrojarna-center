@@ -431,9 +431,9 @@ lišta a sestava na větvi `claude/w27-lista`.
 | TV27-04 | **Sloučit / odečíst / průnik** s živým náhledem, jasným označením „co zůstane“ a „čím“, volba ponechat nástroj, vůle. | Člověk bez návodu odečte jeden díl od druhého. | P1 |
 | TV27-05 | **Pole, zrcadlení, kopie, přesun, otočení, měřítko hotových těles i prvků** s táhly a počtem přímo v modelu, náhled před potvrzením, vynechání kusu klikem. | Klik na objekt → nabídka toho, co s ním jde dělat; vše i na telefonu. | P1 |
 | TV27-06 | **Viditelnost:** vlastní skupina nebo karta pro práci s tělesy a seznam těles, aby se funkce daly najít. | Porovnání se ZW3D: tabulka funkcí, chybějící doplněné nebo v plánu. | P1 |
-| LI27-01 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **Lišta:** ikony stejně velké nebo větší, výrazně menší prázdné mezery, aby se na počítači nemuselo posouvat. | Karty Tvorba a Sestava se na běžné šířce vejdou, nebo je skryté minimum. | P1 |
-| LI27-02 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **Nová sestava tam, kde ji člověk hledá:** nabídka Soubor, tlačítko „+“ u karet, horní lišta. | Všude vedle nového dílu a 2D výkresu. | P1 |
-| LI27-03 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **„Vložit do sestavy“ z dílu:** jasné tlačítko v pásu, v nabídce Soubor a u karty dílu; nabídne novou sestavu nebo otevřenou. | Hotová kostka je v sestavě dvěma kliknutími, i na telefonu. | P1 |
+| LI27-01 | **[26. 12.: ✅ nasazeno (0.1.0-3df1ba95), živě ověřeno PC i telefon]** **Lišta:** ikony stejně velké nebo větší, výrazně menší prázdné mezery, aby se na počítači nemuselo posouvat. | Karty Tvorba a Sestava se na běžné šířce vejdou, nebo je skryté minimum. | P1 |
+| LI27-02 | **[26. 12.: ✅ nasazeno (0.1.0-3df1ba95), živě ověřeno PC i telefon]** **Nová sestava tam, kde ji člověk hledá:** nabídka Soubor, tlačítko „+“ u karet, horní lišta. | Všude vedle nového dílu a 2D výkresu. | P1 |
+| LI27-03 | **[26. 12.: ✅ nasazeno (0.1.0-3df1ba95), živě ověřeno PC i telefon]** **„Vložit do sestavy“ z dílu:** jasné tlačítko v pásu, v nabídce Soubor a u karty dílu; nabídne novou sestavu nebo otevřenou. | Hotová kostka je v sestavě dvěma kliknutími, i na telefonu. | P1 |
 
 ### 6.12d Okna, kostka pohledů, vizuální lišta a výběr (požadavek majitele 26. 12. 2026, PŘED serverem MCP)
 
@@ -454,7 +454,7 @@ Majitel: „Když otáčím dílem, díl se rozostřuje. Díl musí zůstat ostr
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| DD27-01 | **[26. 12.: hotovo na `claude/w27-lista`, sloučeno, nasazuje se]** **Díl při otáčení nikdy neztratí ostrost:** plné rozlišení za každého pohybu, i u velkých sestav a na telefonu. | Měřeno: rozlišení při pohybu = v klidu; zapsané snímky/s. | P1 |
+| DD27-01 | **[26. 12.: ✅ nasazeno (0.1.0-3df1ba95), živě ověřeno PC i telefon]** **Díl při otáčení nikdy neztratí ostrost:** plné rozlišení za každého pohybu, i u velkých sestav a na telefonu. | Měřeno: rozlišení při pohybu = v klidu; zapsané snímky/s. | P1 |
 | DD27-02 | **2D výkres ostrý vždy:** překreslí se sám při přiblížení, posunu i změně okna, čáry i texty. | Snímky při 1×, 10× a 100× přiblížení, i při pohybu. | P1 |
 | DD27-03 | **Viditelná tlačítka v 2D:** přiblížit, oddálit, přizpůsobit, lupa oknem, posun; na PC i telefonu. | Bez kolečka myši jde celý výkres prohlédnout. | P1 |
 | DD27-04 | **Změřit a okótovat jedním klikem:** velká tlačítka Změřit a Kóta; přichytávání na konec, střed, průsečík, kružnici; délka, vodorovně, svisle, úhel, Ø, R, plocha. | Nováček okótuje obdélník s dírou bez návodu. | P1 |
