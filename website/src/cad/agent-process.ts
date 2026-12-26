@@ -231,7 +231,6 @@ export async function applyProcessCmd(d: CadDoc, cmd: ProcessCmd, study: MotionS
   const target = findComp(d, cmd.target);
   if (tool.id === target.id) throw new Error(tr("proces: nástroj a obrobek musí být různé komponenty – „{0}“", tool.name));
   if (target.source.kind === "asm") throw new Error(tr("procesní operace: obrobek „{0}“ musí být díl, ne podsestava", target.name));
-  if (tool.source.kind === "asm") throw new Error(tr("procesní operace: nástroj „{0}“ musí být díl, ne podsestava", tool.name));
   let at: ProcessOp["at"];
   const c = cmd.at;
   if (c) {
@@ -245,7 +244,7 @@ export async function applyProcessCmd(d: CadDoc, cmd: ProcessCmd, study: MotionS
     }
   }
   const op: ProcessOp = { id: uid(), kind: cmd.kind, tool: tool.id, target: target.id, ...(cmd.depth !== undefined ? { depth: cmd.depth } : {}), ...(at ? { at } : {}), ...(cmd.scrap ? { scrap: cmd.scrap } : {}), ...(cmd.name ? { name: cmd.name } : {}) };
-  const p = condProblem(op, study);
+  const p = condProblem(op, study, d.mates);
   if (p) throw new Error(tr("proces: {0}", p));
   list.push(op);
   study.process = list;

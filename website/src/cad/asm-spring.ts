@@ -7,6 +7,7 @@
  * Síla F = c · (L0 − L), když je zadaná tuhost c [N/mm]. Geometrie dosedacích ploch je v souřadnicích komponenty nejvyšší
  * úrovně (GeoProvider jako u vazeb), polohy komponent z dokumentu (u pohybové studie z kroku).
  */
+import { oneStep } from "./w26m1/krok"; // jeden krok v jednotném čísle
 import { instanceRef, transformPoint } from "./assembly";
 import { springMotionCheck } from "./asm-spring-check";
 import { springGeom, springPosRound, springRound, springShapeLen, springWorldAxis } from "./asm-spring-geom";
@@ -286,8 +287,8 @@ export function springMotionLines(doc: CadDoc, steps: { i: number; t: number; sp
     // pevnost, nejmenší mezery a vzpěr při nejkratší dosažené délce (EN 13906-1, cad/asm-spring-check.ts)
     const chk = springMotionCheck(c, Math.min(...L))?.issues.map((x) => x.text) ?? [];
     const more = chk.length ? `; ${chk.join("; ")}` : "";
-    if (bad.length) items.push({ c, text: (ref) => `✗ ${head(ref)}${body} – ${tr("pod délkou na doraz v krocích {0} (vzdálenost ploch min {1} mm)", span(bad), fmt(Math.min(...seat), 3))}${more}` });
-    else if (loose.length) items.push({ c, text: (ref) => `⚠ ${head(ref)}${body} – ${tr("nedosedá v krocích {0} (mezera max {1} mm)", span(loose), fmt(Math.max(...seat) - c.spring!.free, 3))}${more}` });
+    if (bad.length) items.push({ c, text: (ref) => `✗ ${head(ref)}${body} – ${oneStep(tr("pod délkou na doraz v krocích {0} (vzdálenost ploch min {1} mm)", span(bad), fmt(Math.min(...seat), 3)))}${more}` });
+    else if (loose.length) items.push({ c, text: (ref) => `⚠ ${head(ref)}${body} – ${oneStep(tr("nedosedá v krocích {0} (mezera max {1} mm)", span(loose), fmt(Math.max(...seat) - c.spring!.free, 3)))}${more}` });
     // na dorazu Ln ve VŠECH krocích: pružina se nepohnula z bloku – ne „✓“ (kinematika pružinou netlačí; polohu drží jen vazby /
     // preference) – vlna 22, bod 2, kolo 6
     else if (solid !== undefined && rows.length > 1 && L.every((v) => v <= solid + 1e-6)) items.push({ c, text: (ref) => `⚠ ${head(ref)}${body} – ${tr("po celou studii stlačená na doraz Ln (blok) – síla {0} N je jen odvozená z polohy; zkontrolujte polohu dílů (kinematika pružinou netlačí: pohyb kvazistatika)", fmt(fr.length ? Math.max(...fr) : 0, 1))}${more}` });

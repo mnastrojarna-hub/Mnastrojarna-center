@@ -219,14 +219,15 @@ export function MotionPhases({ doc, study, onStudy, flash }: { doc: CadDoc; stud
               </ul>
             </details>
           )}
-          <label className="block text-[10.5px] text-[#4a5664]">
+          {/* dynamika platí pro celou studii – fáze vlastní režim nemá (motion-phases.ts phaseProblems) */}
+          {(study.mode !== "dynamic" || form.mode) && <label className="block text-[10.5px] text-[#4a5664]">
             {tr("Režim fáze")}
             <select data-phase-mode value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value as Form["mode"] })} className="mt-0.5 w-full rounded border border-[#cfd6de] bg-white px-2 py-1 text-[12px]">
               <option value="">{tr("jako studie")}</option>
               <option value="kinematic">{tr("kinematika")}</option>
               <option value="quasistatic">{tr("kvazistatika")}</option>
             </select>
-          </label>
+          </label>}
           <div className="flex gap-1.5">
             <button type="button" data-phase-save disabled={missingRef} onClick={save} className="flex-1 rounded bg-brand py-1 text-[12px] font-semibold text-white hover:bg-brand-600 disabled:opacity-50">
               {form.i === null ? tr("Přidat fázi") : tr("Uložit fázi")}

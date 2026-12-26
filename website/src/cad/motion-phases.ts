@@ -43,6 +43,8 @@ export type PhaseRun = {
   conflictSteps: number;
   stopped: number;
   invalid: number;
+  /** podmínka hodnoty platila po celou dobu od začátku předchozí fáze (čeká se na novou hranu) */
+  held?: boolean;
   /** hodnota podmínky v kroku, kdy nastala (nebo nejbližší dosažená hodnota, když nenastala) */
   value?: number;
 };
@@ -72,6 +74,12 @@ export function condMet(c: MotionCond, p: CondProbe): boolean {
   const tol = "mate" in c ? COND_MATE_TOL : 1e-9;
   return c.op === "<=" ? v <= c.value + tol : v >= c.value - tol;
 }
+/** další nenastalá fáze, jejíž podmínka hodnoty platila bez přestávky (nikdy se „nenabila“) → příznak do protokolu */
+export function markHeld(runs: PhaseRun[], armed: boolean[], phases: MotionPhase[], cur: number): void {
+  const r = runs[cur + 1];
+  const c = phases[cur + 1]?.start;
+  if (cur >= 0 && r && !r.reached && c && !("t" in c) && !armed[cur + 1]) r.held = true;
+}
 /** lineární odhad okamžiku splnění podmínky hodnoty mezi dvěma kroky */
 export function crossTime(c: MotionCond, a: { t: number; v: number }, b: { t: number; v: number }): number {
   if ("t" in c) return c.t;
@@ -82,7 +90,7 @@ export function crossTime(c: MotionCond, a: { t: number; v: number }, b: { t: nu
 }
 
 /** popis vazby pro podmínku: „ZDVIH“ / „Vzdálenost Přidržovač → Deska A“ */
-function mateWord(m: Mate | undefined, doc: CadDoc): string {
+export function mateWord(m: Mate | undefined, doc: CadDoc): string {
   if (!m) return "?";
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
   return m.name ?? `${tr(MATE_LABEL[m.type])} ${nm(m.a.compId)} → ${nm(m.b.compId)}`;
@@ -128,7 +136,9 @@ export function phaseLines(runs: PhaseRun[], doc: CadDoc, study: Pick<MotionStud
       out.push(
         before && !before.reached
           ? tr("⚠ fáze {0} „{1}“ nenastala – čeká na fázi {2} „{3}“, která nezačala (podmínka {4} se nevyhodnocovala)", r.index + 1, r.name, before.index + 1, before.name, cond)
-          : tr("⚠ fáze {0} „{1}“ nenastala – podmínka {2} do konce studie nesplněna{3}", r.index + 1, r.name, cond, r.value !== undefined ? tr(" (nejblíž {0})", motorNum(r.value)) : ""),
+          : r.held
+            ? tr("⚠ fáze {0} „{1}“ nenastala – podmínka {2} platila už od začátku předchozí fáze a nikdy nepřestala (čeká se na nové splnění)", r.index + 1, r.name, cond)
+            : tr("⚠ fáze {0} „{1}“ nenastala – podmínka {2} do konce studie nesplněna{3}", r.index + 1, r.name, cond, r.value !== undefined ? tr(" (nejblíž {0})", motorNum(r.value)) : ""),
       );
       continue;
     }
@@ -158,6 +168,14 @@ export function phaseFindings(runs: PhaseRun[], doc: CadDoc, study: Pick<MotionS
           code: "motion.phase-unreached" as const,
           args: [r.name, cond, before.name],
           text: tr("fáze „{0}“ nenastala: čeká na předchozí fázi „{1}“, která nezačala – podmínka {2} se nevyhodnocovala; opravte nejdřív fázi „{1}“", r.name, before.name, cond),
+        };
+      // podmínka platila celou dobu od začátku předchozí fáze: fáze čeká na HRANU – dřív text tvrdil „nesplnila se (nejbližší 57,5)“
+      const c0 = study.phases?.find((p) => p.id === r.id)?.start;
+      if (r.held && c0 && !("t" in c0))
+        return {
+          code: "motion.phase-unreached" as const,
+          args: [r.name, cond, r.value !== undefined ? motorNum(r.value) : "?"],
+          text: tr("fáze „{0}“ nenastala: podmínka {1} platila už od začátku předchozí fáze a nikdy nepřestala – fáze začne, až podmínka přestane platit a znovu nastane; upravte hodnotu, znaménko nebo dejte čas (pohyb fáze N upravit od T s)", r.name, cond),
         };
       const near = r.value !== undefined ? motorNum(r.value) : "?";
       return {
@@ -250,8 +268,11 @@ export function phaseProblems(study: MotionStudy, mates: Mate[]): string[] {
             : tr("fáze {0} „{1}“: motor {2} začíná až s pozdější fází {3} – podmínka by nikdy nenastala; podmínku dejte na jiný motor / vazbu / čas", i + 1, ph.name, mi + 1, pj + 1),
         );
     }
-    if (ph.mode === "dynamic" || (study.mode === "dynamic" && (study.phases?.length ?? 0) > 0))
-      out.push(tr("fáze {0} „{1}“: dynamika po fázích zatím není – fáze počítá kinematika nebo kvazistatika (dynamika = celá studie bez fází)", i + 1, ph.name));
+    // dynamika počítá celou studii najednou (hmotnosti a rychlosti přecházejí mezi fázemi) – jednotlivá fáze režim přepnout nemůže
+    if (ph.mode === "dynamic" && study.mode !== "dynamic")
+      out.push(tr("fáze {0} „{1}“: dynamiku nejde zapnout jen pro jednu fázi – zapněte ji pro celou studii (pohyb dynamika), fáze pak počítá všechny", i + 1, ph.name));
+    if (study.mode === "dynamic" && ph.mode && ph.mode !== "dynamic")
+      out.push(tr("fáze {0} „{1}“: studie běží jako dynamika a fáze má vlastní režim ({2}) – nastavte fázi na automaticky, nebo studii vraťte: pohyb automaticky", i + 1, ph.name, levelName({ level: ph.mode })));
   });
   return out;
 }

@@ -1463,6 +1463,11 @@
    "scenarios": [],
    "rows": 2
   },
+  "sestava volnosti": {
+   "cat": "sestava",
+   "scenarios": [],
+   "rows": 1
+  },
   "sestava rozložit": {
    "cat": "sestava",
    "scenarios": [],

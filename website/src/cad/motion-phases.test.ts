@@ -185,9 +185,10 @@ describe("bod 3 – celý cyklus v jedné studii (fáze)", () => {
     }
   });
 
-  it("dynamika po fázích zatím není – výslovná chyba, ne tiché ignorování", async () => {
+  // vlna 26 (M26-06 bod 3): fáze v dynamice už platí (w26m1/dynamika-faze.test.ts), dynamikou ale nemůže být jen jedna fáze studie
+  it("dynamika jen pro jednu fázi nejde – výslovná chyba s radou, ne tiché ignorování", async () => {
     const env = fakeEnv();
-    await expect(runLines(cell(), env, ...SETUP.slice(0, 2), 'pohyb fáze "D" dynamika')).rejects.toThrow(/dynamika po fázích zatím není/);
+    await expect(runLines(cell(), env, ...SETUP.slice(0, 2), 'pohyb fáze "D" dynamika')).rejects.toThrow(/dynamiku nejde zapnout jen pro jednu fázi/);
   });
 });
 

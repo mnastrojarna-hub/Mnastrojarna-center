@@ -571,6 +571,13 @@ function keyValues(text: string): [string, string][] {
   return out;
 }
 
+/** prvky, které bez odkazu na skicu, hranu nebo bod postavit nejde – ukázka zápisu do chyby */
+const NEEDS_REF: Partial<Record<(typeof FEATURE_TYPES)[number], string>> = {
+  rib: 'prvek rib sketchId="Skica 2" thickness=3',
+  datumAxis: 'prvek datumAxis def={"kind":"global","axis":"Z"} length=100',
+  datumPoint: 'prvek datumPoint ref={"kind":"xyz","p":[30,20,40]}',
+  csys: 'prvek csys origin={"kind":"xyz","p":[0,0,40]} xDir={"kind":"axis","axis":"X"} zDir={"kind":"axis","axis":"Z"} size=20',
+};
 /**
  * Obecný příkaz `prvek <typ> klíč=hodnota …` – přístup ke všem typům prvků i prvkům rozšíření bez JSON.
  * Typ = název typu (sweep, loft, draft…), id rozšíření (sheet.bend) nebo jeho popisek („Ohyb plechu“).
@@ -587,6 +594,8 @@ function parseGenericFeature(rest: string, named: (type: Feature["type"], name?:
   const ext = base ? undefined : allExt().find((d) => fold(d.ext) === fw || fold(d.label) === fw || fold(d.labelSrc ?? "") === fw);
   if (!base && !ext) throw new Error(tr("neznámý typ prvku „{0}“ – typy: {1}; rozšíření: {2}", word, FEATURE_TYPES.join(", "), allExt().map((d) => d.ext).join(", ")));
   if (ext?.action) throw new Error(tr("„{0}“ není prvek, ale akce (bez prvku v historii) – spusťte ji příkazem: akce {1}", ext.label, ext.ext));
+  const bare = base && !pairs.length ? NEEDS_REF[base] : undefined; // vlna 26 (A18): dřív jen obecná chyba stavby bez ukázky
+  if (bare) throw new Error(tr("prvek {0} potřebuje, na čem stojí – např. {1}", base, bare));
   const nameAt = pairs.findIndex(([k]) => ["name", "nazev"].includes(fold(k)));
   const name = nameAt >= 0 ? pairs.splice(nameAt, 1)[0][1] : undefined;
   let into: { path: string; kind: "faces" | "edges" } | undefined;
@@ -2013,6 +2022,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "sestava · sestava plochy \"<komponenta>\" [rovinné|válcové]", en: "assembly, assembly faces", de: "baugruppe, baugruppe flächen", desc: tr("sestava: výpis komponent (poloha, natočení, ukotvení, viditelnost, vazby); plochy komponenty pro vazby – F-číslo, druh, normála / osa a Ø, střed v souřadnicích sestavy, plocha / délka") },
   { cmd: "sestava vazba kontakt|zarovnat|vystředit|souosost|vzdálenost|úhel|rovnoběžně \"<A>\" <plocha A> \"<B>\" <plocha B> [hodnota N] [obráceně] [název \"…\"] · sestava vazba ukotvit \"<A>\"", en: "assembly mate", de: "baugruppe verknüpfung", desc: tr("trvalá vazba jako v panelu sestavy: plocha = F12 (sestava plochy) nebo pravidlo +Z|-X|horní|spodní|největší|nejmenší|válcová|rovinná|Ø8|R4; bez hodnoty se u Vzdálenosti / Úhlu vezme naměřená; po vazbě se sestava přepočítá a protokol napíše stav vazby a novou polohu komponenty") },
   { cmd: "sestava vazby · sestava vazba <č.|\"název\"> hodnota=N|obráceně|potlačit|zapnout|smazat", en: "assembly mates", de: "baugruppe verknüpfungen", desc: tr("výpis vazeb (číslo, druh, komponenty a plochy, hodnota, stav ok / konflikt) a úprava vazby podle čísla nebo názvu; po změně se vazby přepočítají") },
+  { cmd: "sestava volnosti", en: "assembly freedom", de: "baugruppe freiheitsgrade", desc: tr("stupně volnosti sestavy podle vazeb: kolik a jakých pohybů každé komponentě zbývá (posuv / natočení po osách, spřažený pohyb), co je omezené mezí a co pohání motor; = tlačítko Volnosti u seznamu vazeb. Dokument se nemění") },
   { cmd: "sestava vazby přepočítat", en: "assembly mates resolve", de: "baugruppe verknüpfungen neuberechnen", desc: tr("= tlačítko Přepočítat vazby: polohy komponent podle vazeb se zapíší do dokumentu (po ⚠ „polohy v dokumentu vazbám neodpovídají“, např. u ručně psaného JSON); konflikt = polohy beze změny") },
   { cmd: "sestava rozložit [N %] · sestava složit", en: "assembly explode [N], assembly collapse", de: "baugruppe explodieren [N], baugruppe zusammenfügen", desc: tr("= posuvník Rozložený pohled ve 3D okně: bez čísla 120 %, rozsah 0–300 %, složit = 0 %; mění jen pohled, ne polohy v dokumentu; bez aplikace ℹ ui.no-view") },
   { cmd: "sestava vazba <č.> plocha [a|b] <plocha>", en: "assembly mate face", de: "baugruppe verknüpfung fläche", desc: tr("nová plocha strany vazby – oprava ztracené reference: po úpravě dílu v kontextu (sestava hotovo, Zpět do sestavy) se plochy vazeb ověří podle geometrie; plocha, která zmizela nebo jde na víc míst, je ✗ mate.lost a vazba je mimo řešení (komponenta stojí); plocha = F-číslo nebo pravidlo jako u nové vazby, bez strany = ztracená strana") },

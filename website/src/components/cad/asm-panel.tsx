@@ -43,6 +43,8 @@ import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
 import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
 import { CadIcon } from "./cad-icons";
+import { AsmFreedom } from "./w26m1-freedom";
+import type { Freedom } from "@/cad/w26m1/volnosti";
 import { LightChip, LightProp } from "./w26vykon-light";
 import { DirVecField } from "./dir-vec-field";
 import { ExactVec, Num, Vec } from "./props";
@@ -68,6 +70,7 @@ export function AsmTree({
   onRepickSpring,
   repickMate,
   onRun,
+  onFreedom,
 }: {
   doc: CadDoc;
   selected: string | null;
@@ -87,6 +90,8 @@ export function AsmTree({
   mateState?: "ok" | "stale" | "unchecked";
   /** přepočítat vazby */
   onResolve?: () => void;
+  /** rozbor stupňů volnosti (vlna 26, M26-06 bod 2) */
+  onFreedom?: () => Promise<{ freedom: Freedom; lines: string[] }>;
   /** ztracená reference vazby (vlna 22, bod 20): začít nový výběr plochy strany `side` (klik do modelu nebo seznam ploch) */
   onRepick?: (mateId: string, side: "a" | "b" | "c" | "d") => void;
   /** ztracená dosedací plocha pružiny: nový výběr klikem do modelu / ze seznamu ploch (kolo 7, bod 20 – mate-repick.tsx) */
@@ -168,6 +173,7 @@ export function AsmTree({
         </div>
       ))}
       <MatesList doc={doc} status={mateStatus} state={mateState} onCommit={onCommit} onResolve={onResolve} onSelect={onSelect} onRepick={onRepick} onRepickSpring={onRepickSpring} repickMate={repickMate} onRun={onRun} />
+      {onFreedom && (doc.components?.length ?? 0) > 1 && <AsmFreedom doc={doc} run={onFreedom} onSelect={onSelect} />}
     </div>
   );
 }

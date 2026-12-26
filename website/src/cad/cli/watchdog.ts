@@ -26,6 +26,8 @@ import { EXPORT_PHASES, exportPhaseText } from "../engine/export-phases";
 import type { DoneFile, FromJob, JobInit, JobRequest, Mem, SelftestResult, ToJob } from "./job";
 import type { RunStamp } from "../engine/run-queue";
 import { interruptedState, type RunSnap } from "../w25cli16/run-snapshot";
+import { retryMemoryHint } from "../w25vykres19/mem-budget";
+import { freeMemoryMB, machineStarved } from "../w26pohyb/mem-start";
 import { stallDetail } from "../w25pravda19/timeout-detail";
 
 /** počet řádků skriptu (koncový konec řádku netvoří další řádek) */
@@ -108,6 +110,8 @@ export type ThreadOptions = {
   /** `mncad run`: hlídat i RSS celého procesu (jediné vlákno) */
   rssGuard?: boolean;
   onEvent?: (e: ThreadEvent) => void;
+  /** volná paměť stroje (MB) – v testech podvržená */
+  freeMB?: () => number;
   /** interval čtení RSS (ms) */
   pollMs?: number;
   /**
@@ -247,12 +251,24 @@ export class JobThread {
     return this.terminating;
   }
 
+  private polls = 0;
+  /** běh zastavila docházející paměť stroje, ne `--max-mem` */
+  private starved: { freeMB: number; usedMB: number } | null = null;
+
   private pollMem() {
     if (this.dead) return;
     const wasm = this.wasmMB;
     const rss = this.o.rssGuard ? process.memoryUsage.rss() / 1048576 : 0;
     const used = this.o.rssGuard ? Math.max(rss, wasm) : wasm + this.lastMem.jsMB;
     if (this.cur) this.cur.peak = Math.max(this.cur.peak, used);
+    // vlna 26 (M1, N19-04): paměť stroje berou i jiné programy – zastavit dřív, než běh zabije systém (kód 137, bez hlášky)
+    if (this.o.rssGuard && this.cur && ++this.polls % 3 === 0) {
+      const free = (this.o.freeMB ?? freeMemoryMB)();
+      if (machineStarved(free, used)) {
+        this.starved = { freeMB: free, usedMB: Math.round(used) };
+        return void this.kill("memory", `rss ${Math.round(rss)} MB, machine free ${free} MB`);
+      }
+    }
     if (this.o.maxMemMB > 0 && used > this.o.maxMemMB) void this.kill("memory", this.o.rssGuard && rss >= wasm ? `rss ${Math.round(rss)} MB` : `wasm ${wasm} MB + js ${this.lastMem.jsMB} MB`);
   }
 
@@ -347,6 +363,9 @@ export class JobThread {
     for (const e of c.entries) rb.add(e);
     for (const op of c.ops) rb.op(op.line, op.op, op.ms);
     const line = c.inFlight?.line ?? null;
+    const starved = kind === "memory" ? this.starved : null;
+    const head = starved ? tr("stroji docházela paměť (volných {0} MB, běh používal {1} MB) – běh se zastavil sám, jinak by ho ukončil systém bez hlášky (kód 137)", starved.freeMB, starved.usedMB) : null;
+    const more = starved ? tr(" – ukončete jiné výpočty, pouštějte je po jednom (mncad davka) a běh zopakujte") : kind === "memory" && this.o.maxMemMB ? retryMemoryHint(this.o.maxMemMB, c.peak, freeMemoryMB()) : "";
     const args = kind === "timeout" ? [c.call.timeoutSec] : kind === "memory" ? [this.o.maxMemMB] : kind === "crash" ? [detail] : [];
     // poslední fáze a průběh rozpracované operace: „časový limit 10 s vypršel (ve fázi: přestavba modelu, 2/2)“ + data.phase /
     // data.progress (vlna 22 kolo 6, bod 22h – dřív jen op a detail, nebylo vidět, co běželo)
@@ -357,7 +376,7 @@ export class JobThread {
     rb.code(INTERRUPTION_CODE[kind], {
       line,
       args,
-      ...(where || stall ? { text: `${codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${stall?.text ?? ""}` } : {}),
+      ...(where || stall || more ? { text: `${head ?? codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${stall?.text ?? ""}${more}` } : {}),
       data: { op: c.inFlight?.op ?? null, detail, ...(where ? { phase: where.phase, ...(where.progress ? { progress: where.progress } : {}) } : {}), ...(stall ? { stall: stall.data } : {}) },
     });
     rb.memory(c.peak);

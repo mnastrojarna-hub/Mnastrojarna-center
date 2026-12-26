@@ -6,6 +6,7 @@ cad-w22-sheet
 cad-w26-menu
 cad-w26-gui
 cad-w26-vykres
+cad-w26-m1
 cad-w26-podsestavy
 cad-w7-sheet
 cad-agent-drawing
@@ -23,4 +24,5 @@ cad-import-persist
 cad-big-step
 cad-w15-asm
 cad-w26-vzhled
+cad-w22-a2
 cad-w26-cloud

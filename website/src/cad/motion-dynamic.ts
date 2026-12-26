@@ -34,11 +34,12 @@ import { springRateOf } from "./asm-spring-check";
 import { springGeom, type SpringGeom } from "./asm-spring-geom";
 import { getLang, tr } from "./i18n";
 import { kinCluster, kinCtx, MATE_LABEL, mateLost, memoGeo, solveMates, type GeoProvider } from "./mates";
-import { DEG, L, add, cross, dot, expRot, kinResidual, len, pivotOf, placementOf, poseOf, resNorm, rigidGroups, scale, solvePoses, sub, syncGroups, unit, wrap, worldOf, dofValue, type Pose } from "./mates-kin";
+import { DEG, L, add, cross, dot, expRot, initMate, kinResidual, len, pivotOf, placementOf, poseOf, resNorm, rigidGroups, scale, solvePoses, sub, syncGroups, unit, wrap, worldOf, dofValue, type Pose } from "./mates-kin";
 import type { CompInertia, M3, MassSource } from "./motion-mass";
-import { motorProblem, poseDoc, rotationAngleDeg, runMotion, START0_EPS, type MotionClashes, type MotionResult, type MotionStep, type MotionTiming } from "./motion";
-import type { MateDev } from "./motion-quasi";
-import { JUMP_EPS, motorAt as modelMotorAt, motorIsAbsolute } from "./motor-model";
+import { condMateValues, motorProblem, poseDoc, rotationAngleDeg, runMotion, START0_EPS, type MotionClashes, type MotionResult, type MotionStep, type MotionTiming } from "./motion";
+import { condMet, condValue, markHeld, phaseProblems, type CondProbe, type MotionEvent, type PhaseRun } from "./motion-phases";
+import { isLimitMate, limitGap, type MateDev } from "./motion-quasi";
+import { JUMP_EPS, motorAt as modelMotorAt, motorIsAbsolute, motorKeys, motorStartTime, profileAt } from "./motor-model";
 import type { AsmComponent, CadDoc, Mate, MateRef, MotionDynamic, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
 
 /** gravitační zrychlení [mm/s²] */
@@ -185,11 +186,19 @@ export async function runDynamic(
 
   // 1) výchozí stav: vyřešená sestava (jako kinematická studie)
   const s0 = solveMates(doc, geo);
-  const mates = (s0.mates ?? doc.mates ?? []).filter((m) => !m.suppressed && !mateLost(m)); // ztracená reference = mimo pohyb (bod 20)
+  const phases = study.phases ?? [];
+  // vazby, které fáze zapíná / potlačuje (vlna 26, M26-06 bod 3): zapínaná smí nést motor i podmínku, i když je v dokumentu potlačená
+  const enabledLater = new Set(phases.flatMap((p) => p.enable ?? []));
+  const switched = new Set([...enabledLater, ...phases.flatMap((p) => p.suppress ?? [])]);
+  const mates = (s0.mates ?? doc.mates ?? []).filter((m) => (!m.suppressed || enabledLater.has(m.id)) && !mateLost(m)).map((m) => (m.suppressed ? { ...m, suppressed: false } : m)); // ztracená reference = mimo pohyb (bod 20)
+  /** vazby, které právě neplatí (potlačené v dokumentu nebo fází); definice podle id – zapnutá vazba zachytí nynější polohu */
+  const off = new Set((s0.mates ?? doc.mates ?? []).filter((m) => m.suppressed).map((m) => m.id));
+  const defs = new Map(mates.map((m) => [m.id, m] as const));
   for (const mo of study.motors) {
-    const p = motorProblem(mo, s0.mates ?? doc.mates ?? []); // ztracená reference: vlastní hláška (bod 20)
+    const p = motorProblem(mo, (s0.mates ?? doc.mates ?? []).map((m) => (m.suppressed && enabledLater.has(m.id) ? { ...m, suppressed: false } : m))); // ztracená reference: vlastní hláška (bod 20)
     if (p) throw new Error(tr("motor {0}: {1}", study.motors.indexOf(mo) + 1, p));
   }
+  for (const p of phaseProblems(study, s0.mates ?? doc.mates ?? [])) throw new Error(p);
   for (const ld of D.loads ?? []) if (!mates.some((m) => m.id === ld.mate)) throw new Error(tr("síla na vazbě: vazba v sestavě není (smazaná nebo potlačená)"));
   const g = memoGeo(geo);
   const poses = new Map<string, Pose>(s0.components.map((c) => [c.id, poseOf(c.placement)] as const));
@@ -208,6 +217,7 @@ export async function runDynamic(
     return m ? dofValue(m, mo.kind, c0) : null;
   });
   const motorJumps = study.motors.some((mo, i) => {
+    if (mo.phase && (mo.phase !== phases[0]?.id || phases[0]?.start)) return false; // motor fáze v t = 0 ještě nejede
     const m = mates.find((x) => x.id === mo.mate);
     if (!m) return false;
     const want = motorAt(mo, 0, duration);
@@ -217,7 +227,7 @@ export async function runDynamic(
   });
   if (motorJumps && springComps(doc).length) {
     try {
-      const q = await runMotion(doc, geo, { motors: study.motors, duration, steps: 1, mode: "quasistatic" });
+      const q = await runMotion(doc, geo, { motors: study.motors, duration, steps: 1, mode: "quasistatic", ...(phases.length ? { phases } : {}) });
       const p0 = q.steps[0]?.status ? null : q.steps[0]?.place;
       if (p0)
         for (const [id, pl] of Object.entries(p0)) {
@@ -248,8 +258,21 @@ export async function runDynamic(
     const abs = motorIsAbsolute(mo, m);
     const v0 = docV[study.motors.indexOf(mo)] ?? dofValue(m, mo.kind, ctx);
     if (v0 === null) throw new Error(tr("motor {0}: chybí geometrie vazby „{1}“", study.motors.indexOf(mo) + 1, m.name ?? tr(MATE_LABEL[m.type])));
-    return { mo, m, abs, v0, target: 0 };
+    const start: number | null = mo.phase ? null : motorStartTime(mo);
+    return { mo, m, abs, v0, target: 0, start, prof: motorKeys(mo, duration, start ?? 0), started: false };
   });
+  // vazbu pohání motor, který na ní začal NEJPOZDĚJI (stejné pravidlo jako kinematika); motor fáze před začátkem nepohání (vazba drží
+  // vlastní hodnotu), motor s časovým oknem před začátkem drží svou výchozí hodnotu, dokud vazbu nepřevezme jiný
+  let tActive = 0;
+  const active = (x: (typeof motors)[number]): boolean => {
+    if (off.has(x.m.id) || x.start === null) return false;
+    const on = (y: (typeof motors)[number]) => y.start !== null && y.start <= tActive + 1e-9;
+    const same = motors.filter((y) => y.m.id === x.m.id && y.start !== null);
+    if (same.length === 1) return true;
+    const run = same.filter(on);
+    const pick = run.length ? Math.max(...run.map((y) => y.start!)) : Math.min(...same.map((y) => y.start!));
+    return Math.abs(x.start - pick) <= 1e-12;
+  };
   // motor na mezi v dynamice (vlna 22, bod 8 – kolo 6): mez vazby, kterou předepsaný pohyb motoru porušuje (doraz v rozporu
   // s motorem), = „stop“ (výchozí): motory od toho okamžiku drží hodnotu posledního platného snímku; „chyba“: snímky za mezí jsou
   // neplatné (zobrazí poslední platnou polohu). Dřív se volba přijala a v dynamice neměla účinek.
@@ -260,13 +283,16 @@ export async function runDynamic(
   const frozenDir: number[] = study.motors.map(() => 0);
   const limitMode = (i: number): "stop" | "error" => (study.motors[i]?.atLimit === "error" ? "error" : "stop");
   const anyFrozen = () => frozen.some((f) => f !== null);
-  const setTime = (t: number) =>
+  const wantAt = (x: (typeof motors)[number], t: number) => profileAt(x.prof, t);
+  const setTime = (t: number, probeOnly = false) => {
+    if (!probeOnly) tActive = t;
     motors.forEach((x, i) => {
-      const w = motorAt(x.mo, t, duration);
+      const w = wantAt(x, t);
       const f = frozen[i];
       if (f !== null && Math.sign(w - f) !== frozenDir[i]) frozen[i] = null; // profil couvl na dosažitelnou stranu meze
       x.target = frozen[i] ?? w;
     });
+  };
   /**
    * motory, kterých se porušená mez týká: pohánějí díl (tuhé těleso) některé z porušených mezí; když žádný (mez porušená přes řetěz
    * dalších dílů), všechny – volba „na mezi“ jednoho motoru tak neplatí pro motor, který s mezí nesouvisí
@@ -278,8 +304,8 @@ export async function runDynamic(
       for (const c of m ? [m.a.compId, m.b.compId] : []) if (bodyOf.has(c)) bs.add(bodyOf.get(c)!);
     }
     const out = new Set<number>();
-    motors.forEach((x, i) => [x.m.a.compId, x.m.b.compId].some((c) => bs.has(bodyOf.get(c) ?? -1)) && out.add(i));
-    return out.size ? out : new Set(motors.map((_, i) => i));
+    motors.forEach((x, i) => active(x) && [x.m.a.compId, x.m.b.compId].some((c) => bs.has(bodyOf.get(c) ?? -1)) && out.add(i));
+    return out.size ? out : new Set(motors.flatMap((x, i) => (active(x) ? [i] : [])));
   };
   /** motory „stop“ dotčené mezemi `ids`, které v tomto kroku jely (cíl se změnil), zastaví na hodnotě `prev` ve směru, kterým jely */
   const freezeMoving = (prev: number[], ids: string[]): boolean => {
@@ -295,10 +321,13 @@ export async function runDynamic(
     });
     return any;
   };
-  const absMate = new Map(motors.filter((x) => x.abs).map((x) => [x.m.id, x]));
+  /** motor, který právě určuje hodnotu vazby (Vzdálenost, Drážka s polohou) */
+  const absOf = (id: string) => motors.findLast((x) => x.abs && x.m.id === id && active(x));
+  const absMate = new Set(motors.filter((x) => x.abs).map((x) => x.m.id));
   const seeds = new Set(mates.flatMap((m) => [m.a, m.b, m.c, m.d].flatMap((r) => (r ? [r.compId] : []))));
   const cl = kinCluster(mates, seeds, isFixed);
-  const groups = rigidGroups(mates, comps.map((c) => c.id), isFixed);
+  // zámek, který některá fáze zapíná nebo potlačuje, není tuhá skupina – drží ho rovnice, dokud platí
+  const groups = rigidGroups(mates.filter((m) => !switched.has(m.id)), comps.map((c) => c.id), isFixed);
   const inCluster = new Set(cl.vars);
   syncGroups(poses, groups, [...groups.fixedRoots].filter((r) => groups.members.get(r)!.some((m) => inCluster.has(m.id))));
   const roots = new Set<string>();
@@ -347,8 +376,11 @@ export async function runDynamic(
 
   // 3) zbytky vazeb (rovnosti – meze odděleně), motory, meze a pružiny
   const live = mates.filter((m) => m.type !== "fixed" && !groups.tree.has(m.id));
-  const eqOf = (m: Mate): number[] | null => {
-    const mm = absMate.has(m.id) ? { ...m, value: absMate.get(m.id)!.target } : m;
+  const eqOf = (m0: Mate): number[] | null => {
+    if (off.has(m0.id)) return null;
+    const m = defs.get(m0.id) ?? m0;
+    const drv = absMate.has(m.id) ? absOf(m.id) : undefined;
+    const mm = drv ? { ...m, value: drv.target } : m;
     const r = kinResidual(mm, ctx);
     if (!r) return null;
     // meze nejsou rovnosti: Mez vzdálenosti = jen rovnoběžnost rovin, Mez úhlu nic, Drážka bez polohy = bez konců drážky
@@ -360,7 +392,12 @@ export async function runDynamic(
     motors.flatMap((x) => {
       if (x.abs) return [];
       const v = dofValue(x.m, x.mo.kind, ctx);
-      if (v === null) return [];
+      if (v === null) return [0];
+      if (!active(x)) {
+        // motor nepohání: žádná rovnice, úhel se ale dál rozbaluje (hodnota vazby, podmínka fáze)
+        if (x.mo.kind === "rotary") ctx.ang(`motor:${x.mo.id}`, v - x.v0);
+        return [0];
+      }
       if (x.mo.kind === "rotary") return [(ctx.ang(`motor:${x.mo.id}`, v - x.v0) - x.target / DEG) * L];
       return [v - x.v0 - x.target];
     });
@@ -444,6 +481,12 @@ export async function runDynamic(
     if (s.solid !== undefined) {
       const sp = s;
       limits.push({ id: `spring:${s.c.id}`, label: tr("pružina „{0}“ na doraz Ln {1} mm", s.c.name, fmt(s.solid!, 3)), min: s.solid, scale: 1, unit: "mm", value: () => { const x = seatOf(sp); return x ? x.tB - x.tA : null; } });
+    }
+  // mez vazby, kterou fáze potlačila (nebo ještě nezapnula), neplatí
+  for (const l of limits)
+    if (switched.has(l.id)) {
+      const val = l.value;
+      l.value = () => (off.has(l.id) ? null : val());
     }
   const boundRes = (list: Limit[]): number[] =>
     list.map((l) => {
@@ -605,7 +648,7 @@ export async function runDynamic(
     const r0 = eqRes();
     const J = jac(eqRes, r0);
     const dtt = Math.max(1e-7, dt * 1e-3);
-    setTime(t + dtt);
+    setTime(t + dtt, true);
     const r1 = eqRes();
     setTime(t);
     const rows: EqRow[] = [];
@@ -754,8 +797,96 @@ export async function runDynamic(
   };
   const kinetic = (V: Float64Array) => bodies.reduce((s, b, i) => s + 0.5 * b.mass * (V[i * 6] ** 2 + V[i * 6 + 1] ** 2 + V[i * 6 + 2] ** 2) + 0.5 * dot([V[i * 6 + 3], V[i * 6 + 4], V[i * 6 + 5]], mv(Iw(i), [V[i * 6 + 3], V[i * 6 + 4], V[i * 6 + 5]])), 0) * 1e-6;
 
+  // fáze studie (vlna 26, M26-06 bod 3): podmínky v poloze konce integračního kroku, nastavení fáze platí od dalšího kroku
+  const runs: PhaseRun[] = phases.map((ph, i) => ({ id: ph.id, name: ph.name, index: i, reached: false, mode: "dynamic", conflictSteps: 0, stopped: 0, invalid: 0 }));
+  const events: MotionEvent[] = [];
+  const starts: NonNullable<MotionResult["starts"]> = [];
+  const armed = phases.map((_, i) => i === 0);
+  let cur = -1;
+  let frame = 0;
+  const isRot = (m: Mate) => m.type === "angle" || m.type === "hinge" || m.type === "limitAngle";
+  const probeMates = new Map((doc.mates ?? []).filter((m) => !defs.has(m.id) && !mateLost(m)).map((m) => [m.id, m] as const));
+  const mate0 = new Map([...mates, ...probeMates.values()].map((m) => [m.id, dofValue(m, isRot(m) ? "rotary" : "linear", ctx)] as const));
+  const probeAt = (t: number): CondProbe => ({
+    t,
+    mate: (id) => {
+      const m = defs.get(id) ?? probeMates.get(id);
+      if (!m) return null;
+      if (isLimitMate(m)) return limitGap(m, ctx)?.g ?? null;
+      const v = dofValue(m, isRot(m) ? "rotary" : "linear", ctx);
+      if (v === null || motorIsAbsolute({ kind: "linear" }, m)) return v;
+      const v0 = mate0.get(id) ?? v;
+      return isRot(m) ? wrap(v - v0) * DEG : v - v0;
+    },
+    motor: (id) => {
+      const x = motors.find((y) => y.mo.id === id);
+      const v = x ? dofValue(x.m, x.mo.kind, ctx) : null;
+      if (!x || v === null) return null;
+      return x.abs ? v : x.mo.kind === "rotary" ? ctx.ang(`motor:${x.mo.id}`, v - x.v0) * DEG : v - x.v0;
+    },
+  });
+  /** motory, které od času `t` začínají pohánět: skok proti začátku motoru se nahlásí (⚠ motion.start-jump) */
+  const noteStarts = (t: number) => {
+    for (const x of motors) {
+      if (x.started || x.start === null || x.start > t + 1e-9 || !active(x)) continue;
+      x.started = true;
+      const v = probeAt(t).motor(x.mo.id);
+      const from = profileAt(x.prof, x.start);
+      if (t > 0 && v !== null && Math.abs(v - from) > JUMP_EPS + Math.abs(profileAt(x.prof, t) - from)) starts.push({ motor: motors.indexOf(x), step: frame, t: x.start, value: v, from });
+    }
+  };
+  /** posoudí začátek dalších fází v čase `t`; true = některá začala (vazby nebo pohony se změnily) */
+  const advancePhases = (t: number): boolean => {
+    let changed = false;
+    for (let guard = 0; guard < phases.length && cur + 1 < phases.length; guard++) {
+      const i = cur + 1;
+      const ph = phases[i];
+      const c = ph.start;
+      let tau: number | null = null;
+      if (!c) {
+        const own = i ? motors.filter((x) => x.mo.phase === phases[i - 1].id) : [];
+        const end = Math.max(0, ...own.map((x) => (x.start === null || x.prof.after.mode !== "hold" ? Infinity : x.prof.keys[x.prof.keys.length - 1].t)));
+        if (!i) tau = 0;
+        else if (!own.length) tau = t > (runs[i - 1].t ?? 0) + 1e-12 ? t : null;
+        else if (end <= t + 1e-9) tau = Math.max(end, runs[i - 1].t ?? 0);
+      } else if ("t" in c) tau = c.t <= t + 1e-9 ? Math.max(c.t, runs[i - 1]?.t ?? 0) : null;
+      else {
+        const pr = probeAt(t);
+        const v = condValue(c, pr);
+        if (v !== null) runs[i].value = runs[i].value === undefined ? v : c.op === "<=" ? Math.min(runs[i].value!, v) : Math.max(runs[i].value!, v);
+        if (!condMet(c, pr)) armed[i] = true;
+        else if (armed[i]) tau = t;
+      }
+      if (tau === null) break;
+      cur = i;
+      Object.assign(runs[i], { reached: true, step: frame, t: tau });
+      events.push({ kind: "phase", id: ph.id, step: frame, t: tau });
+      for (const id of ph.suppress ?? []) off.add(id);
+      for (const id of ph.enable ?? []) {
+        if (!off.has(id)) continue;
+        off.delete(id);
+        const m = defs.get(id);
+        if (!m) continue;
+        const base: Mate = { ...m, rel: undefined, phase: undefined };
+        if (m.type === "distance") base.value = dofValue(m, "linear", ctx) ?? m.value;
+        defs.set(id, initMate(base, ctx));
+      }
+      for (const x of motors)
+        if (x.mo.phase === ph.id && x.start === null) {
+          x.start = tau;
+          x.prof = motorKeys(x.mo, duration, tau);
+        }
+      const nx = phases[i + 1]?.start;
+      if (nx && !("t" in nx)) armed[i + 1] = !condMet(nx, probeAt(t));
+      changed = true;
+    }
+    return changed;
+  };
+
   // 5) výchozí stav: poloha na vazbách a mezích, rychlost podle motorů
+  advancePhases(0);
   setTime(0);
+  noteStarts(0);
   if (nb) solvePoses(poses, vars, posRes, { maxIter: 60, groups });
   rec = new Map();
   eqRes();
@@ -811,7 +942,6 @@ export async function runDynamic(
   let A0 = nb ? accel(V) : new Float64Array(0);
   let lastA = new Float64Array(nv);
   const peaks: Record<string, DynPeak> = Object.fromEntries(bodies.map((b, i) => [b.id, { v: Math.hypot(V[i * 6], V[i * 6 + 1], V[i * 6 + 2]), tv: 0, a: 0, ta: 0 }]));
-  let frame = 0;
   const limitBroken = (l: Limit) => {
     const v = l.value();
     return v !== null && ((l.min !== undefined && v < l.min - 1e-3) || (l.max !== undefined && v > l.max + 1e-3));
@@ -841,7 +971,7 @@ export async function runDynamic(
     if (!stepInvalid) validTgt = motors.map((x) => x.target);
   };
   const record = async (k: number, t: number, Vn: Float64Array, Aac: Float64Array, stepMs: number) => {
-    const conflicts = live.filter((m) => resNorm(eqOf(m)) > 1e-3).map((m) => m.id);
+    const conflicts = live.filter((m) => !off.has(m.id) && resNorm(eqOf(m)) > 1e-3).map((m) => m.id);
     driveRes().forEach((r, i) => {
       if (Math.abs(r) > 1e-3) conflicts.push(`motor:${motors.filter((x) => !x.abs)[i]?.mo.id}`);
     });
@@ -861,7 +991,7 @@ export async function runDynamic(
       if (P) place[c.id] = placementOf(P);
     }
     // motor na mezi (kolo 6): porušená mez při předepsaném pohybu motoru
-    const wanted = hasMotors ? motors.map((x) => motorAt(x.mo, t, duration)) : [];
+    const wanted = hasMotors ? motors.map((x) => wantAt(x, t)) : [];
     // motor „chyba“, který žádá jinou hodnotu než v posledním platném kroku (jede, NEBO po dojezdu stojí za mezí), a porušená
     // mez = neplatný snímek (`stepInvalid` integračního kroku snímku, invalidAt); motory „stop“ zastaví. Dřív (kolo 6b) jen motor,
     // který v tomto snímku jel: motor, který dojel za mez a tam stál (rychlost 30.35 → zdvih skončí v 1 s), dal kroky 6–12 s Deskou A
@@ -888,6 +1018,8 @@ export async function runDynamic(
     if (conflicts.length) conflictSteps++;
     if (status === "invalid" && lastValid) for (const id of Object.keys(place)) place[id] = lastValid.place[id] ?? place[id];
     const row: DynMotionStep = { i: frame++, t, motors: hasMotors && (anyFrozen() || status) ? wanted : motors.map((x) => x.target), place, conflicts };
+    const cm = condMateValues(study, probeAt(t).mate);
+    if (cm) row.condMates = cm;
     // neplatný snímek bez `dyn`: stav integrátoru za mezí (těleso protlačené dorazem) není poloha ani rychlost dílu (kolo 7)
     if (status !== "invalid") {
       const dyn: Record<string, DynStepBody> = {};
@@ -915,6 +1047,14 @@ export async function runDynamic(
       lastTargets = motors.map((x) => x.target);
     }
     // neplatný snímek: pružiny posledního platného (délka i síla – síla integrátoru za mezí je nefyzikální)
+    if (cur >= 0) {
+      row.phase = cur;
+      const run = runs[cur];
+      run.end = row.i;
+      if (conflicts.length) run.conflictSteps++;
+      if (status === "stopped") run.stopped++;
+      if (status === "invalid") run.invalid++;
+    }
     if (hasSprings && status === "invalid" && lastValid?.springs) row.springs = { ...lastValid.springs };
     else if (hasSprings) {
       row.springs = springSteps(poseDoc(doc, place), g);
@@ -959,6 +1099,7 @@ export async function runDynamic(
       const prevT = motors.map((x) => x.target);
       setTime(t1);
       markStep(prevT);
+      if (phases.length) advancePhases(t1);
       if (k % every === 0 || k === nSteps) await record(k, t1, V, new Float64Array(0), 0);
       continue;
     }
@@ -1094,6 +1235,18 @@ export async function runDynamic(
         if (!jolt && aa > pk.a) Object.assign(pk, { a: aa, ta: t1 });
       });
     }
+    // začátek fáze: nové vazby a pohony platí od této polohy; rychlost se na ně promítne (zachycení dílu = nepružný ráz, úbytek
+    // pohybové energie jde do dotyků)
+    if (phases.length && advancePhases(t1)) {
+      setTime(t1);
+      rowsEq = eqRows(t1);
+      const e1 = energy(V);
+      V = project(V, rowsEq);
+      A0 = accel(V);
+      eContact -= energy(V) - e1;
+      for (const l of limits) prevBound.set(l.id, atBound(l, l.value()));
+    }
+    noteStarts(t1);
     const stepMs = now() - tStep;
     timing.solveMs += stepMs;
     if (k % every === 0 || k === nSteps) await record(k, t1, V, Aac, stepMs);
@@ -1104,6 +1257,7 @@ export async function runDynamic(
     }
   }
   timing.ms = now() - tStart;
+  markHeld(runs, armed, phases, cur);
   // končí-li výpočet neplatným krokem, „na konci“ = poslední platný krok (stav integrátoru za mezí je nefyzikální)
   const eEnd = stepInvalid ? eValid : energy(V);
   // vztažná energie: pohybová energie (nebo práce sil / ztráta tlumením) – ne celková energie s polohovou energií tíže nebo
@@ -1136,6 +1290,8 @@ export async function runDynamic(
     timing,
     motorInfo: motors.map((x) => ({ abs: x.abs, current: x.abs ? x.v0 : 0 })),
     ...(start0.length ? { start0 } : {}),
+    ...(runs.length ? { phases: runs, events } : {}),
+    ...(starts.length ? { starts } : {}),
     dynamic: info,
   };
 }

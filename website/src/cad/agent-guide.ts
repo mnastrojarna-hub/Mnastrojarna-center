@@ -950,8 +950,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    Protokol napíše stav vazby (ok / konflikt) a novou polohu: \`✓ vazba Souosost „Čep“ F2 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]\`.
 4. \`sestava vazby\` – očíslovaný výpis (druh, komponenty a plochy, hodnota, stav); \`sestava vazba 3 hodnota=8\`,
    \`… obráceně\`, \`… potlačit\`, \`… zapnout\`, \`… smazat\` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
-   \`sestava vazby přepočítat\` (EN \`assembly mates resolve\`, DE \`baugruppe verknüpfungen neuberechnen\`) = tlačítko Přepočítat
-   vazby: polohy podle vazeb se zapíší do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
+   \`sestava vazby přepočítat\` (EN \`assembly mates resolve\`, DE \`baugruppe verknüpfungen neuberechnen\`) = tlačítko Přepočítat vazby.
+   \`sestava volnosti\` (EN \`assembly freedom\`, DE \`baugruppe freiheitsgrade\`) = tlačítko Stupně volnosti u seznamu vazeb: kolik
+   a jakých pohybů každé komponentě zbývá (posuv / natočení po osách), co jen omezuje mez a co pohání motor; dokument nemění.
+   \`sestava vazby přepočítat\` zapíše polohy podle vazeb do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
    ⚠ dodá i „v uložených polohách nesplněno: „Kardan A → B“ odchylka 11,447°“ – které vazby a o kolik uložený stav porušuje (např.
    dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
    pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (\`… v konfliktu: vazba Drážka: oba
@@ -1213,7 +1215,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   nenastala = ⚠ \`motion.phase-unreached\`; motor fáze, jehož začátek nesedí na hodnotu vazby v okamžiku začátku = ⚠ \`motion.start-jump\`.
   Podmínka na Mezi vzdálenosti / úhlu měří mezeru meze; podmínku na vazbě bez hodnoty (zámek, shoda, rovnoběžnost …) odmítne už
   \`pohyb fáze\` (✗ „nejde měřit“). Fáze, která čeká na předchozí nezačatou fázi, to řekne („čeká na předchozí fázi „X“, která nezačala“).
-  Strojově na konci řádku \`phases=<nastalé>/<všechny>\`, motor s úseky \`m1=keys:80>50>40>37>80:---+\`. Dynamika po fázích zatím není.
+  Strojově na konci řádku \`phases=<nastalé>/<všechny>\`, motor s úseky \`m1=keys:80>50>40>37>80:---+\`. Fáze platí i v dynamice
+  (\`pohyb dynamika\` pro celou studii; režim jen jedné fáze dynamikou být nemůže = ✗ s radou).
   Restart = vždy z dokumentu (studie dokument nemění); fáze a úseky jdou i do převodu dokument → skript.
 - **Procesní vrstva – střih a otisk řízený pohybem (vlna 22, bod 4):** \`pohyb proces střih "Razník" "Plech"\` (EN \`motion process cut\`,
   DE \`bewegung prozess schnitt\`) – v každém kroku se PŮVODNÍ obrobek protne s nástrojem v poloze kroku, průniky se sčítají (postupný
@@ -1235,7 +1238,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   tam a zpět: razník plechem projde); profil nesedí na kroky = „začátek … mezi kroky nezjištěn“ (⚠ \`motion.process-between\`), strop mezipoloh se posuzuje pro každou operaci zvlášť (jiná operace obrobku nezjištěna → \`odebráno nejméně …\`, kv \`removed=…+\`); nejdou-li spočítat (dynamika, řešič bez řešení), úsek by potřeboval víc než 64 mezipoloh
   (tenký nástroj, dlouhý krok) nebo spojitá kontrola kolizí najde nástroj × obrobek mezi kroky a procesní vrstva ne = ⚠ \`motion.process-between\`
   „výsledek procesu nezjištěn“ s důvodem a stav výrobku \`nezjištěn\`, nikdy „plný“ ani „nezasáhl“. Víc operací: hotový výsledek má přednost – \`děrovaný + v záběru\`. \`pohyb krok N\` vypíše stav výrobku a hloubku zásahu; \`stav\` stav na konci. Dokument se NEMĚNÍ:
-  krok 0 / restart = plný obrobek (výsledek je odvozený výsledek studie). Obrobek i nástroj = díl (ne podsestava). Víc operací na
+  krok 0 / restart = plný obrobek (výsledek je odvozený výsledek studie). Obrobek = díl; nástroj smí být i podsestava (razník s hlavou).
+  Začátek \`při vazba "VÝŠKA" <= 45\` měří i vazbu, kterou motor nepohání (i potlačenou – ta jen měří). Víc operací na
   TÉMŽE obrobku se kombinuje: stav obrobku = obrobek − sjednocení odebraných objemů všech operací v kroku (druhý střih do téže díry
   nic nepřidá: \`proc=2 removed=314.159 scrap=1\`, řádek \`„Plech“: 2 operací, celkem odebráno 314,159 mm³ (sjednocení …; součet
   operací 628,319 mm³)\`), 3D ukáže obrobek po všech operacích; bez kombinace z jádra jen dolní mez \`removed=…+\` a ⚠.
@@ -1604,7 +1608,8 @@ ukazuje \`window.mncad.exports()\`. CLI \`--progress\` vypisuje fáze jménem (\
 (model | convert | verify | write), \`data.progress\` (\`build 2/2 …\`). **Mez paměti (kolo 19):** \`--max-mem\` nad pamětí
 stroje / kontejneru (i \`--max-mem 0\`) CLI sníží na 85 % paměti stroje (stderr „ℹ mez paměti běhu snížena na … MB“) – velký
 list (souhrnný list A0 sestavy) pak skončí ✗ \`run.memory\`, ne zabitím procesu (kód 137, žádné PDF); proces zabitý zvenku
-ohlásí další volání \`mncad\` jako \`run.killed\` s poslední operací a pamětí procesu (\`rss=…MB\`). Soubor STEP nese revizi v hlavičce (\`FILE_DESCRIPTION(('Open CASCADE Model','MNCAD model revision
+se pozná příště. Vlna 26: dojde-li během běhu volná paměť stroje (berou ji i jiné programy), běh se zastaví sám ✗ \`run.memory\` „stroji
+docházela paměť…“; po nárazu na \`--max-mem\` hláška řekne mez, se kterou jde běh zopakovat. Zabitý proces hlásí další volání \`mncad\` jako \`run.killed\` s poslední operací a pamětí procesu (\`rss=…MB\`). Soubor STEP nese revizi v hlavičce (\`FILE_DESCRIPTION(('Open CASCADE Model','MNCAD model revision
 r\\X\\B7a1b2c3'),…)\`). Záznam exportu v dokumentu (\`exporty\`, panel Výstupy) nese úlohu – stav, čas \`⏱ 0,4 s\`, fáze a
 kontrolu (\`kontrola ✓\` jen s provedenou kontrolou) – a revizi EXPORTOVANÉHO modelu: změní-li se model během exportu,
 záznam je hned zastaralý. Selhání převodu řekne fázi, zprávu jádra a stav modelu (těleso, prvky s chybou).
@@ -3652,6 +3657,7 @@ třídí. Nejčastější:
 | \`clash.thread\` ℹ, \`clash.underhead\` ℹ / \`clash.real\` ⚠ | \`kolize\`, \`kontrola sestava\` i \`pohyb … kolize\` (v poloze kroku) třídí stejně – geometricky v jádře (oddíl **Kolize šroub × závit** níže): šroub v závitové díře (průnik souosý s dírou v mezikruží díry) / prstenec u vstupu díry / skutečná kolize (i šroub v plném materiálu vedle děr, šroub mimo osu); v pohybu jeden ⚠ za každou dvojici dílů (první krok, počet kroků) | jen \`clash.real\` řešit; \`pohyb krok N\` vypíše kolize kroku |
 | \`clash.undetermined\` ⚠ / \`clash.hidden\` ℹ | dvojici jádro nevyhodnotilo (booleovská operace selhala; vlna 25: přesný průnik vyšel prázdný, ale sítě obou dílů se protínají – objem je odhad ze sítí, NEOVĚŘENO, nahlásit) nebo závit má neznámé označení (G 1/4, UNC…) / skryté komponenty se nekontrolují | závit zadat metricky (\`závit M10\`) |
 | \`clash.touch\` ℹ / \`clash.work\` ℹ / \`clash.stale\` ⚠ | dotyk – průnik tenčí než \`kolize tolerance\` (výchozí 0,01 mm) / pracovní kontakt podle pravidla \`kolize pravidlo pracovní …\` v okně operace / \`kolize seznam\` nad kontrolou z dřívějšího stavu sestavy | dotyk a pracovní kontakt nejsou závada; \`clash.stale\` → \`kolize\` znovu; jádrová díra bez závitu = \`clash.undetermined\` s nápovědou (\`díra … závit M12\` nebo \`kolize pravidlo závit\`) |
+| \`clash.guide\` ℹ | \`pohyb vůle pohyblivé\`: dvojice drží v dotyku přímo vazba (čep v díře, deska na desce) – vůle 0 je zadaná, limit se na ni nepoužije | průnik ukáže \`pohyb kolize\`; dvojici zadanou jménem (\`pohyb vůle "A" "B"\`) limit posuzuje vždy |
 | \`clash.clearance\` ⚠ / \`clash.uncertain\` ⚠ / \`clash.discrete\` ℹ | vůle sledované dvojice pod limitem \`pohyb vůle … min L\` / kolize mezi polohami nepotvrzeny (dotyk bez objemu při natáčení, mez zjemnění) / kolize kontrolovány jen v polohách (\`pohyb kolize diskrétně\`) | vůle: místo a kroky v textu, \`pohyb krok N\`; nepotvrzeno: jemnější kroky \`pohyb kroky N\`; diskrétně: \`pohyb kolize spojitě\` |
 | \`feature.warning\` ⚠ / \`feature.failed\` ✗ / \`feature.unverified\` ⚠ | výsledek stavby prvku; prvek bez výsledku stavby **nikdy není ✓** | |
 | \`thread.tip-tangent\` / \`thread.no-reach\` / \`thread.wrong-side\` / \`thread.pitch-nonstandard\` ⚠ | závit: špička profilu tečná k povrchu, drážka celá v materiálu (skrytý kanál), drážka ústí do povrchu jen špičkou, stoupání mimo ISO 261 – text = hláška prvku | \`přísně kromě thread.pitch-nonstandard\` |

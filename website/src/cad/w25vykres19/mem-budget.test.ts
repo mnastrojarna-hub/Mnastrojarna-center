@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import { killedIssue } from "../w25obejit18/run-record";
-import { cgroupLimitMB, effectiveMaxMem, killedMemoryHint } from "./mem-budget";
+import { machineStarved } from "../w26pohyb/mem-start";
+import { retryMemoryHint, cgroupLimitMB, effectiveMaxMem, killedMemoryHint } from "./mem-budget";
 
 describe("N19-04 – paměťový rozpočet běhu", () => {
   it("--max-mem 0 / nad pamětí stroje se sníží na 85 % (cgroup i RAM) a CLI to řekne", () => {
@@ -29,5 +30,20 @@ describe("N19-04 – paměťový rozpočet běhu", () => {
     expect(killedIssue(run, "0.1.0").actual).toMatch(/rss=2900MB/);
     expect(killedMemoryHint(2900, { totalMB: 3000, cgroupMB: null })).toMatch(/nejspíš vyčerpaná paměť \(velký list, A0 sestavy\) – rozdělte list nebo exportujte po listech/);
     expect(killedMemoryHint(300, { totalMB: 3000, cgroupMB: null })).toBe("");
+  });
+});
+
+describe("vlna 26 (M1): mez --max-mem, se kterou jde běh zopakovat", () => {
+  const p = { totalMB: 16000, cgroupMB: null };
+  it("stroj dovolí víc → číslo; nedovolí → rozdělit; nikdy nad rozpočet stroje", () => {
+    expect(retryMemoryHint(2048, 2049, 7000, p)).toMatch(/--max-mem 7168$/);
+    expect(retryMemoryHint(2048, 2049, 500, p)).toMatch(/rozdělte práci na menší běhy/);
+    expect(retryMemoryHint(2048, 2049, 60000, p)).toMatch(/--max-mem 13568$/);
+  });
+  it("stroji dochází paměť: velký běh se zastaví sám; malý nebo dost paměti ne", () => {
+    expect(machineStarved(200, 3000)).toBe(true);
+    expect(machineStarved(200, 300)).toBe(false);
+    expect(machineStarved(900, 3000)).toBe(false);
+    expect(machineStarved(0, 3000)).toBe(false); // nečitelné /proc/meminfo
   });
 });
