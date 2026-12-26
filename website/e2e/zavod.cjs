@@ -90,12 +90,40 @@ async function press(p, sel, tap) {
 const done = (p) => p.waitForFunction(() => { const b = document.querySelector('[data-drawing-auto]'); return b && !b.disabled; }, null, { timeout: 180000 }).then(() => settle(p));
 const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score').then(Number);
 
-(async()=>{ const T=+process.argv[3]||4; const N=+process.argv[4]||4;
- const b=await chromium.launch({args:GL});
- const one=async(k)=>{ const p=await openCad(b,{}); const c=await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate',{rate:T});
-  await run(p,BUSH); await newDrawing(p,false);
-  await p.evaluate(()=>{ window.__l=[]; const t0=performance.now(); let last=''; const f=()=>{ const d=window.mncad.getDocument(); const s=d.drawings[d.drawings.length-1]; const v=JSON.stringify({btn:!!document.querySelector('[data-w26-confirm]'),ws:!!document.querySelector('[data-drawing-workspace]'),n:d.drawings.length,ann:s&&s.annotations.length,q:s&&s.annotations.filter(a=>/\?/.test(a.ra||'')).length,sec:s&&s.options.sectionIn,busy:document.querySelector('[data-drawing-auto]')?.disabled}); if(v!==last){last=v; window.__l.push(Math.round(performance.now()-t0)+' '+v);} }; setInterval(f,10); });
-  await press(p,'[data-drawing-auto]',false); await done(p); const q=await openCad(b,{}); await run(q,BUSH+'\nvýkres auto'); await settle(q); await q.context().close(); await p.waitForTimeout(1500);
-  const l=await p.evaluate(()=>window.__l); const okk=/"btn":true/.test(l[l.length-1]); console.log(k, okk?'OK':'ZTRATA', l.length); if(!okk){ console.log(l.join('\n')); console.log((await p.evaluate(()=>document.body.innerText)).slice(0,900)); await p.screenshot({path:S+'ztrata-'+k+'.png'}); } await p.context().close(); };
- for(let i=0;i<N;i+=2) await Promise.all([one(i),one(i+1)].map(q=>q.catch(e=>console.log('err',String(e).slice(0,200)))));
- await b.close(); })();
+
+(async () => { const N=+process.argv[3]||12;
+ for (let r=0;r<N;r++) { const name='PC',opts={},tap=false; let page=null;
+  const b = await chromium.launch({ args: GL, env: { ...process.env, LC_ALL: 'C.UTF-8' } });
+  try {
+      const p = (page = await openCad(b, opts));
+      ok(!/^✗/m.test(await run(p, BUSH)), `${name}: díl vznikl`);
+      await p.evaluate(()=>{ window.__l=[]; const t0=performance.now(); let last=''; setInterval(()=>{ const d=window.mncad.getDocument(); const s=(d.drawings??[]).at(-1); const v=JSON.stringify({doc:d.name,btn:!!document.querySelector('[data-w26-confirm]'),auto:!!document.querySelector('[data-w26-auto]'),ws:!!document.querySelector('[data-drawing-workspace]'),n:(d.drawings??[]).length,ann:s&&s.annotations.map(a=>(a.auto??a.type)+(a.ra?':'+a.ra:'')).join('|'),sec:s&&s.options.sectionIn,gen:s&&String(s.options.smartGen).slice(0,40),busy:document.querySelector('[data-drawing-auto]')?.disabled}); if(v!==last){last=v; window.__l.push(Math.round(performance.now()-t0)+' '+v);} },10); });
+      await newDrawing(p, tap);
+      await press(p, '[data-drawing-auto]', tap);
+      await done(p);
+      const sc = await score(p);
+      ok(sc >= 95, `${name} 01: Výkres auto z menu – skóre ${sc}`);
+      await p.screenshot({ path: S + name + '-01.png' });
+      const t1 = await texts(p);
+      const gui = await sheetOf(p);
+      // jediný pohled kreslený rovnou v řezu osou (sectionIn) popis A–A ani čáru řezu nemá – není v čem ji nakreslit
+      ok(JSON.parse(gui).o.sectionIn === 'front' && t1.some((x) => /^Ra 1,6\?$/.test(x)) && t1.some((x) => /H7/.test(x)), `${name} 01: hlavní pohled v řezu, H7 a navržená drsnost na listu`);
+      ok(t1.filter((x) => x === '?').length >= 2, `${name} 01: nevyplněné číslo výkresu a kreslil jsou v razítku „?“`);
+      // táž sada příkazem v čisté aplikaci
+      const q = await openCad(b, {});
+      await run(q, BUSH + '\nvýkres auto');
+      await settle(q);
+      const cmd = await sheetOf(q);
+      ok(gui === cmd, `${name} 01: list z menu = list z příkazu výkres auto`);
+      if (gui !== cmd) { fs.writeFileSync(S + name + '-gui.json', gui); fs.writeFileSync(S + name + '-cmd.json', cmd); }
+      await q.context().close();
+
+
+      await p.waitForTimeout(1500);
+      const okk = await p.locator('[data-w26-confirm]').count();
+      console.log(r + (okk ? ' OK' : ' ZTRATA'));
+      if (!okk) { console.log((await p.evaluate(()=>window.__l)).join('\n')); console.log(p.errs.join('|')); await p.screenshot({path:S+'ztrata-'+r+'.png'}); fs.writeFileSync(S+'ztrata-'+r+'.txt', await p.evaluate(()=>document.body.innerText)); }
+  } catch (e) { console.log(r+' err '+String(e).slice(0,300)); }
+  await b.close();
+ }
+})();

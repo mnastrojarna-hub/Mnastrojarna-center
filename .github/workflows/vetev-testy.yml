@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dil: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        dil: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +34,7 @@ jobs:
       - run: |
           (node e2e/lib/static.mjs out 3291 > /dev/null 2>&1 &)
           sleep 1
-          E2E_BASE=http://127.0.0.1:3291 timeout 1200 node e2e/zavod.cjs "$RUNNER_TEMP/z" 1 8 | tee "$RUNNER_TEMP/z.txt"
+          E2E_BASE=http://127.0.0.1:3291 timeout 1200 node e2e/zavod.cjs "$RUNNER_TEMP/z" 14 | tee "$RUNNER_TEMP/z.txt"
           ! grep -q ZTRATA "$RUNNER_TEMP/z.txt"
       - uses: actions/upload-artifact@v4
         if: failure()
