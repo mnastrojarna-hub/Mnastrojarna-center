@@ -95,6 +95,7 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
         lines: c.mesh.lines,
         faceGroups: c.mesh.faceGroups,
         edgeGroups: c.mesh.edgeGroups,
+        open: c.mesh.open,
         points: c.vertices ?? null,
         matrix: c.matrix,
         color: c.selected ? mix(base, SEL, 0.3) : base,
@@ -116,7 +117,7 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
   for (const [k, v] of Object.entries(sc.faceColors ?? {})) fc[Number(k)] = hexToRgb(v);
   // kolo 7: průhlednost tělesa dílu (tlačítko Průhledné) jako ve 3D okně; styl Průhledný 0,3
   const op = sc.display === "xray" ? 0.3 : (sc.bodyOpacity ?? 1);
-  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, vertexColors: sc.vertexColors && sc.vertexColors.length === m.vertices.length ? sc.vertexColors : null, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
+  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, open: m.open, points: points ?? null, faceColors: fc, vertexColors: sc.vertexColors && sc.vertexColors.length === m.vertices.length ? sc.vertexColors : null, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
 }
 
 /** Zvýraznění ploch, těles a komponent (výběr, entita pod kurzorem, plochy formuláře) – barvy ploch a sítí. */

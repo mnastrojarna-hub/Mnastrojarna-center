@@ -189,7 +189,7 @@ export function withRefMeshes(mesh: MeshData | null, refs: RefMesh[]): MeshData 
     vo += r.vertices.length;
     to += r.triangles * 3;
   }
-  return { vertices, normals, triangles, faceGroups: Int32Array.from(groups), lines: base.lines, edgeGroups: base.edgeGroups };
+  return { vertices, normals, triangles, faceGroups: Int32Array.from(groups), lines: base.lines, edgeGroups: base.edgeGroups, ...(mesh?.open || refs.some((r) => r.volume === null) ? { open: true } : {}) };
 }
 
 /** Prvky Import s referenční sítí, které se postavily (ne potlačené, bez chyby). */

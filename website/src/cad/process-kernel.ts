@@ -23,6 +23,7 @@ import { pairIntersection, partEntry } from "./asm-kernel";
 import { meshArrays } from "./build";
 import { PROC_MAX_OPS, PROC_MAX_SUB, procKey, type ProcReq, type ProcRes, type ProcState, type ProcStep } from "./process-types";
 import type { MeshData, Vec3 } from "./types";
+import { compositionOf } from "./check";
 
 type Shape = r.Shape3D;
 
@@ -107,7 +108,7 @@ function meshOf(s: Shape | null): MeshData | null {
   if (!s) return null;
   try {
     const m = meshArrays(s, MESH_TOL, MESH_ANG);
-    return { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups: m.faceGroups, lines: m.lines, edgeGroups: m.edgeGroups };
+    return { vertices: m.vertices, normals: m.normals, triangles: m.triangles, faceGroups: m.faceGroups, lines: m.lines, edgeGroups: m.edgeGroups, ...(compositionOf(s).free ? { open: true } : {}) };
   } catch {
     return null;
   }

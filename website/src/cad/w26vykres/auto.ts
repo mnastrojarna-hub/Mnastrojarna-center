@@ -16,6 +16,7 @@ import { annotationGeometry, textBox, scaleLabel, STANDARD_SCALES, withAnnotatio
 import { fillDims, sheetDimCheck } from "../drawing-dimcheck";
 import { awayFromFrame, clearCutLetters, crossedLetters, moveCallouts, overlapsAll, shiftFromFrame, tightAtFrame } from "./frame-gap";
 import { clearDims } from "../drawing-dims-clear";
+import { sheetOverlaps } from "../drawing-overlaps";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "../types";
 import { markFilled } from "../w25g/fill-mark";
@@ -310,7 +311,16 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const full = withAnnotations(e.res, e.anns);
     const n = tightAtFrame(full).length;
     const d = n ? shiftFromFrame(full) : null;
-    if (!d) return e;
+    if (!d) {
+      // V26-11: nadpis řezu („A–A“) na středicí značce rámu – pohledy kousek níž nebo stranou, ne větší formát
+      if (!e.overlaps || !sheetOverlaps(full).hits.some((h) => h.kind === "text-frame")) return e;
+      const old = e.o.viewShift ?? [0, 0];
+      for (const [dx, dy] of [[0, 8], [14, 0], [-14, 0], [14, 8], [-14, 8]]) {
+        const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: [old[0] + dx, old[1] + dy], smartGen: undefined } as Partial<DrawingOptions>, own);
+        if (!e2.lost && bad(e2) < bad(e) && e2.overlaps < e.overlaps && tightAtFrame(withAnnotations(e2.res, e2.anns)).length <= n) return e2;
+      }
+      return e;
+    }
     const e2 = await evalSheet(c, s0, { ...e.o, scale: e.res.scaleValue, viewShift: d, smartGen: undefined } as Partial<DrawingOptions>, own);
     return !e2.lost && bad(e2) <= bad(e) && tightAtFrame(withAnnotations(e2.res, e2.anns)).length < n ? e2 : e;
   };

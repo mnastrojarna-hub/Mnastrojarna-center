@@ -597,6 +597,26 @@
    "scenarios": [],
    "rows": 2
   },
+  "podmínka": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podmínka smazat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "podmínky": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
+  "výkres podmínky": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "poznámka": {
    "cat": "výkres",
    "scenarios": [],
@@ -1903,6 +1923,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "vyrobitelnost": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "vyrobitelnost meze": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2497,6 +2527,16 @@
   "compare": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza"
+  },
+  "dfm": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "vyrobitelnost obrábění"
+  },
+  "techCond": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "podmínka F3 \"Bez rysek\" kontrola \"vizuálně\""
   },
   "vars": {
    "cat": "kontrola",

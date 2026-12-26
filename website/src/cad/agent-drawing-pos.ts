@@ -16,7 +16,9 @@ export type PosCmd =
   | { op: "pos"; act: "list" }
   | { op: "pos"; act: "view"; view: string; positions: number[] | "all" }
   | { op: "pos"; act: "lock" | "unlock"; positions: number[] | "all" }
-  | { op: "bomsheet" };
+  | { op: "bomsheet" }
+  /** kontrolní tabulka technických podmínek na samostatný list (vlna 26, N19-19a) */
+  | { op: "techsheet" };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const W = (...w: string[]) => new Set(w);
@@ -40,6 +42,9 @@ export const POS_VIEW_WORDS: Record<string, string> = {
   iso: "iso", izometrie: "iso", isometrie: "iso", isometric: "iso", isometrisch: "iso", izo: "iso",
 };
 
+/** `výkres podmínky …` (EN conditions, DE vorschriften) – totéž slovo jako volba listu (agent-drawing.ts) */
+export const TECH_W = new Set(["podminky", "conditions", "vorschriften"]);
+
 export const POS_USE = () => tr("výkres pozice · výkres pozice pohled přední|horní|levý|pravý|zadní|spodní|izometrie|auto <pozice: 1-12,15 | vše> · výkres pozice zamknout|odemknout <pozice> · výkres kusovník list");
 
 function positionsOf(rt: RawTok[]): number[] | "all" {
@@ -60,6 +65,7 @@ export function parsePosText(rt: RawTok[]): PosCmd | null {
   if (!h || h.q || h.key) return null;
   const f = fold(h.s);
   if (BOM_W.has(f)) return rt.length === 2 && !rt[1].q && SHEET_W.has(fold(rt[1].s)) ? { op: "bomsheet" } : null;
+  if (TECH_W.has(f)) return rt.length === 2 && !rt[1].q && SHEET_W.has(fold(rt[1].s)) ? { op: "techsheet" } : null;
   if (!POS_W.has(f)) return null;
   const a = rt[1];
   if (!a) return { op: "pos", act: "list" };

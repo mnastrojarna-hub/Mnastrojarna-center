@@ -40,9 +40,10 @@
 → výkres: A3, na šířku, pohledy přední, horní – výsledek po vyhodnocení listu níže
 → výkres: kusovník nad razítkem – výsledek po vyhodnocení listu níže
 → výkres: pozice komponent (balónky) – výsledek po vyhodnocení listu níže
-Pozice: 12 (přední 11, horní 1) · přiřazené ručně 0 · posunuté 0 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
-  přední: 1–8, 10–12
-  horní: 9
+Pozice: 12 (přední 10, horní 2) · přiřazené ručně 0 · posunuté 0 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
+  přední: 1, 3–8, 10–12
+  horní: 2, 9
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 → pozice 1–4 → pohled horní – výsledek po vyhodnocení listu níže
@@ -79,6 +80,7 @@ Vygenerované kóty a pozice upravené: posunuté pos:7 [0; 6] · zamčené pos:
 Pozice: 12 (přední 7, horní 5) · přiřazené ručně 4 · posunuté 1 · zamčené 1 · nevešlo se 0 · křížení odkazů 0
   přední: 5–8, 10–12
   horní: 1–4, 9
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
@@ -104,27 +106,31 @@ Sestava: 12 komponent (12 dílů po rozložení podsestav) · obálka 95 × 40 �
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
 === run 2 ===
 ✓ komponenta „Deska 12“ vložena do sestavy
-Pozice: 12 (přední 7, horní 5) · přiřazené ručně 4 · posunuté 1 · zamčené 1 · nevešlo se 0 · křížení odkazů 0
-  přední: 5–8, 10–12
-  horní: 1–4, 9
+Pozice: 12 (přední 5, horní 7) · přiřazené ručně 4 · posunuté 1 · zamčené 1 · nevešlo se 0 · křížení odkazů 0
+  přední: 5–8, 12
+  horní: 1–4, 9–11
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 → výkres: kusovník ve sloupcích vlevo od razítka – výsledek po vyhodnocení listu níže
 → pozice 6 odemčeny – rozmístí se automaticky – výsledek po vyhodnocení listu níže
-Pozice: 12 (přední 7, horní 5) · přiřazené ručně 4 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
-  přední: 5–8, 10–12
-  horní: 1–4, 9
+Pozice: 12 (přední 6, horní 6) · přiřazené ručně 4 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
+  přední: 5–8, 10, 12
+  horní: 1–4, 9, 11
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 → pozice 1–4: pohled automaticky – výsledek po vyhodnocení listu níže
-Pozice: 12 (přední 10, horní 2) · přiřazené ručně 0 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
-  přední: 2–8, 10–12
-  horní: 1, 9
+Pozice: 12 (přední 8, horní 4) · přiřazené ručně 0 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
+  přední: 3–8, 10, 12
+  horní: 1–2, 9, 11
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
-Pozice: 12 (přední 10, horní 2) · přiřazené ručně 0 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
-  přední: 2–8, 10–12
-  horní: 1, 9
+Pozice: 12 (přední 8, horní 4) · přiřazené ručně 0 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
+  přední: 3–8, 10, 12
+  horní: 1–2, 9, 11
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
@@ -135,15 +141,17 @@ Sestava: 13 komponent (13 dílů po rozložení podsestav) · obálka 95 × 70 �
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
 === run 3 ===
 → pozice 1–2 → pohled horní – výsledek po vyhodnocení listu níže
-Pozice: 12 (přední 9, horní 3) · přiřazené ručně 2 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
-  přední: 3–8, 10–12
-  horní: 1–2, 9
+Pozice: 12 (přední 8, horní 4) · přiřazené ručně 2 · posunuté 1 · zamčené 0 · nevešlo se 0 · křížení odkazů 0
+  přední: 3–8, 10, 12
+  horní: 1–2, 9, 11
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 → pozice 3 zamčeny na místě – přepočet ani nové rozmístění ostatních je neposune (výkres pozice odemknout 3) – výsledek po vyhodnocení listu níže
-Pozice: 12 (přední 9, horní 3) · přiřazené ručně 2 · posunuté 1 · zamčené 1 · nevešlo se 0 · křížení odkazů 0
-  přední: 3–8, 10–12
-  horní: 1–2, 9
+Pozice: 12 (přední 8, horní 4) · přiřazené ručně 2 · posunuté 1 · zamčené 1 · nevešlo se 0 · křížení odkazů 0
+  přední: 3–8, 10, 12
+  horní: 1–2, 9, 11
+ℹ pozice 7: odkaz vede přes jiný díl – na listu není volnější místo; pomůže větší formát, další pohled nebo řez
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 → kusovník na samostatném listu 2 „Kusovník“ – list 1 „List 1“ ho nekreslí (zpět: výkres kusovník nad | sloupce) · list 1 „List 1“ – výsledek po vyhodnocení listu níže

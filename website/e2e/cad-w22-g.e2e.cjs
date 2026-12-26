@@ -38,7 +38,8 @@ const cli = (script, extra = [], lang = 'cs') => {
   return (r.stdout || '').trim();
 };
 // časy, paměť a náhodná id prvků se mezi běhy liší
-const norm = (s) => s.replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/\bid [a-z0-9]{1,9}\]/g, 'id #]').replace(/ · [\d.,]+ s$/gm, '').trim();
+// AU26: stav fronty hlášení je vlastnost stroje (prohlížeč pod automatizací má vlastní frontu), ne výsledku – porovnává se bez něj
+const norm = (s) => s.replace(/\nℹ (?:ve frontě neodeslaných hlášení|unsent reports in queue|nicht gesendete Meldungen in der Warteschlange): \d+[^\n]*/g, '').replace(/ t=[\d.]+/g, '').replace(/ slow=\S+/g, '').replace(/ mem=\d+MB/g, '').replace(/\bid [a-z0-9]{1,9}\]/g, 'id #]').replace(/ · [\d.,]+ s$/gm, '').trim();
 const linesOf = (full, re) => full.split('\n').filter((l) => re.test(l));
 /** řádky skriptu, které mají ✓ i ✗ (pravidlo 22i: nesmí být žádný) */
 const greenThenRed = (full) => {

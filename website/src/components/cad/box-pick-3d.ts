@@ -99,7 +99,7 @@ export function hitsToSel(h: BoxHits, metas: BoxMeta[], spec: BoxSpec): SelItem[
 
 /** Síť ke scéně výběru oknem: síť dílu / komponenty, topologické vrcholy, matice umístění, id komponenty. */
 export type BoxMeshIn = {
-  mesh: { vertices: Float32Array; triangles: Uint32Array; faceGroups?: Int32Array | null; lines?: Float32Array | null; edgeGroups?: Int32Array | null };
+  mesh: { vertices: Float32Array; triangles: Uint32Array; faceGroups?: Int32Array | null; lines?: Float32Array | null; edgeGroups?: Int32Array | null; open?: boolean };
   points?: Float32Array | null;
   matrix?: ArrayLike<number> | null;
   meta: BoxMeta;

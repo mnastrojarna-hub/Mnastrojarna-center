@@ -55,6 +55,9 @@ import { parseFeatureHelp, type HelpRequest } from "./agent-help";
 import { COMMON_FIELDS, fieldsOf } from "./feature-fields";
 import { gapSummary, parseGapLine } from "./agent-gaps";
 import { OUT_COMMANDS, outTokens, parseOutLine, type MncadOutApi, type OutOp } from "./agent-out";
+import { DRAFT_OUT_RE } from "./w26vyroba/draft-origin";
+import { TECH_COMMAND } from "./w26vyroba/tech-parse";
+import { techLine, techMarks } from "./w26vyroba/tech-table";
 import { FUNCTIONAL_COMMAND, parseFunctionalLine, PMI_COMMAND, type FunctionalCmd } from "./agent-functional";
 import { stripLineComment } from "./agent-comment";
 import { newDocTail, type NewDocMode } from "./agent-runs";
@@ -64,6 +67,7 @@ import { parseOpenLine, type OpenOp } from "./agent-open";
 import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
+import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
 import { ambiguousPairs } from "./w26pohyb/decimal-text"; // vlna 26 AU26-15
@@ -178,7 +182,9 @@ export type AgentOp =
   /** zakázka agenta: zakázka začít [druh] ["název"] · zakázka stav · zakázka konec (vlna 25 – cad/job.ts, engine/ops/job.ts) */
   | { k: "job"; cmd: import("./job").JobCmd; line: number }
   /** přesnost a předání: překreslit, vymodelovat podle, výkres z modelu, předat, kóta aN … (vlna 25 r23 – cad/handover-parse.ts) */
-  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number };
+  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number }
+  /** kontrola vyrobitelnosti dílu: vyrobitelnost [technologie] [mez=hodnota] (vlna 26, AU26-11 – cad/w26vyroba) */
+  | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
 export type AgentError = { line: number; text: string; message: string; code?: string };
 /** varování rozboru řádku (tichá změna zápisu – CAD-HEADLESS-NAVRH.md 5.2): kód protokolu a argumenty jeho textu */
@@ -728,7 +734,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         const undo = draftUndoLine(dl);
         const prev = ops[ops.length - 1];
         if (undo) for (const op of parseAgentText(undo).ops) ops.push({ ...op, line: no });
-        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl)) {
+        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl) && !DRAFT_OUT_RE.test(dl) && !DRAFT_OUT_RE.test(prev.text)) {
           // navazující 2D řádky = jeden běh (rychlost); protokol ale ukazuje skutečný řádek každého členu dávky (TXT-04)
           prev.text += `\n${dl}`;
           (prev.lines ??= [prev.line]).push(no);
@@ -781,6 +787,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (chk) {
         endBlock();
         ops.push({ ...chk, line: no } as CheckOp);
+        return;
+      }
+      // kontrola vyrobitelnosti (vlna 26, AU26-11) – null = jiný příkaz
+      const dfm = parseDfmLine(line);
+      if (dfm) {
+        endBlock();
+        ops.push({ k: "dfm", cmd: dfm, line: no });
         return;
       }
       // funkční prvky a základny: funkční F7 H7 · základna A F3 (vlna 22, bod 18 – agent-functional.ts) – null = jiný příkaz
@@ -895,6 +908,9 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
             return;
           }
           if (extra.length) throw new Error(tr("skica: neznámé slovo „{0}“ – skica XY|XZ|YZ [odsazení N] [název \"…\"]: entity …; skica plocha F3 | rovina \"…\"; výpis skic: skica stav", extra.join(" ")));
+          // číslo hned za základní rovinou („skica XY 30:“) je její odsazení jako u `rozdělit XY 30`; dřív se tiše zahodilo
+          const planeNums = o0.strings.some((w) => PLANES[fold(w)]) ? [...(o0.nums.offset ?? []), ...o0.free] : [];
+          if (planeNums.length > 1) throw new Error(tr("skica: číslo „{0}“ navíc – odsazení roviny se píše skica XY odsazení 30", planeNums[1]));
         }
         // id doplní založená skica; nepovede-li se řádek přečíst, entity bloku ohlásí, že skica nevznikla (nepřidají se do jiné skici)
         const blk: NonNullable<typeof block> & { sketch: SketchTarget } = (block = { sketch: { id: "", line: no } });
@@ -907,7 +923,7 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         const on = sketchOnSpec(headTokens.slice(1), o);
         const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
         const plane: PlaneName = planeWord ? PLANES[planeWord] : "XY";
-        const f: Feature = { id: uid(), name: named("sketch", o.words.name?.join(" ")), type: "sketch", plane: { kind: "base", name: plane, offset: o.nums.offset?.[0] ?? 0 }, entities: [] };
+        const f: Feature = { id: uid(), name: named("sketch", o.words.name?.join(" ")), type: "sketch", plane: { kind: "base", name: plane, offset: o.nums.offset?.[0] ?? (planeWord ? o.free[0] : undefined) ?? 0 }, entities: [] };
         // obecná rovina: `skica počátek x y z normála nx ny nz [osax ux uy uz]` – osa X skici se bez zadání zvolí kolmo na normálu
         if (o.nums.normal?.length) {
           if (o.nums.normal.length < 3) throw new Error(tr("skica v obecné rovině potřebuje normálu třemi čísly: skica počátek x y z normála nx ny nz [osax ux uy uz]"));
@@ -1817,6 +1833,8 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
   if (res?.bodies && res.bodies.length > 1) lines.push(tr("Tělesa: {0}", res.bodies.map((b) => `${b.name}${b.active ? tr(" (aktivní)") : ""} ${fmt(b.volume / 1000, 2)} cm³`).join(" · ")));
   // popisy a oblastní úpravy ploch v modelu (vlna 23, R2 / D7 – jeden zdroj s výkresem, jako ve stromu prvků)
   const pmi = doc.kind === "assembly" ? [] : (doc.functional ?? []).filter((m) => (m.kind === "note" || m.kind === "treatment") && m.text);
+  const tech = techMarks(doc);
+  if (tech.length) lines.push(tr("Technické podmínky ({0}): {1}", tech.length, tech.map((m, i) => techLine(doc, m, i + 1)).join("; ")));
   if (pmi.length) lines.push(tr("Popisy ploch ({0}): {1}", pmi.length, pmi.map((m) => `${m.face?.index !== undefined ? `F${m.face.index + 1}` : "F?"} ${m.kind === "note" ? `„${m.text}“` : tr("úprava {0} „{1}“", m.what === "surface" ? tr("povrchová") : tr("tepelná"), m.text ?? "")}`).join(" · ")));
   if (res?.metrics) {
     const [a, b] = res.metrics.bbox;
@@ -1926,6 +1944,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,levý,pravý,zadní,spodní,iso] [řez XZ|YZ|XY [odsazení N|Y=N]|ano|ne] [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [promítání E|A]", en: "drawing A3 landscape scale 1:2 views front,top,iso section XZ offset 0 hidden no axes yes holetable no projection E", de: "zeichnung A3 quer maßstab 1:2 ansichten vorne,oben,iso schnitt XZ versatz 0 verdeckt nein achsen ja bohrungstabelle nein projektion E", desc: tr("volby listu výkresu (aktivní list – výkres list N; jinak první) a otevření výkresu; nové výkresy mají Chytré kóty") },
   { cmd: "kótovat [chytře|celkově|nic] [řetězově|od základny]", en: "dimension smart chain / dimension smart baseline / dimension overall / dimension none", de: "bemaßen intelligent kette / bemaßen intelligent basis / bemaßen gesamt / bemaßen keine", desc: tr("(pře)generuje Chytré kóty podle prvků modelu – nahradí jen vygenerované, vlastní kóty zůstanou; vypíše počet kót podle pohledů a co se nevešlo") },
   { cmd: "výkres tolerance <kóta> <tolerance> · výkres poznámka \"…\" · výkres poznámka přidat \"…\" · výkres nepředepsané ISO 2768-mK · výkres razítko geometrie=\"ISO 2768-2 K\" · výkres hrany ISO 13715 … · výkres drsnost Ra 3,2", en: "drawing tolerance Ø40 h6, drawing note, drawing general ISO 2768-mK, drawing edges ISO 13715, drawing roughness Ra 3.2", de: "zeichnung toleranz Ø40 h6, zeichnung notiz, zeichnung allgemein ISO 2768-mK, zeichnung kanten ISO 13715, zeichnung rauheit Ra 3,2", desc: tr("tolerance ke kótě podle číselné hodnoty modelu nebo id (Ø40 h6, 74,175 -0,005, M8 6H, a12 ±0,1); nepředepsané tolerance, obecné geometrické tolerance, hrany a obecná drsnost do buněk razítka (u dílu povinné – R9a: chybí-li u agenta, ✗ drawing.title-tolerances-missing a export se odmítne; nový list je má z Nastavení firmy); poznámka = jeden krátký heslovitý řádek (údaj razítka v ní se přesune do razítka, věta = ✗)") },
+  { cmd: TECH_COMMAND.cmd + " · výkres podmínky ano|ne|list", en: TECH_COMMAND.en + " / drawing conditions yes|no|sheet", de: TECH_COMMAND.de + " / zeichnung vorschriften ja|nein|blatt", desc: tr("technické podmínky dílu nebo sestavy (povrch plochy, vyvážení, NDT, měření, protokol, odkaz na výkres sestavy): každá má číslo, místo nebo operaci a způsob kontroly; výkres je kreslí v tabulce a k ploše dá odkaz TP n; list = kontrolní tabulka na samostatném listu") },
   { cmd: PMI_COMMAND.cmd, en: PMI_COMMAND.en, de: PMI_COMMAND.de, desc: tr("popis plochy a oblastní tepelná / povrchová úprava v modelu (vlna 23): výkres je přebírá – popis jako odkaz se šipkou na plochu, úpravu jako tlustou čerchovanou čáru 04.2 s kótou rozsahu a značkou Z1; text krátce (≤ 40 znaků, heslovitě); vysvětlivka úpravy se počítá do 5 řádků nad razítkem") },
   { cmd: "výkres list <N|\"název\"> · výkres list nový [\"název\"] · výkres list přejmenovat [N] \"název\" · výkres list smazat N · výkres listy", en: "drawing sheet 2 / drawing sheet new \"Detail\" / drawing sheet rename 2 \"Main\" / drawing sheet delete 2 / drawing sheets", de: "zeichnung blatt 2 / zeichnung blatt neu \"Detail\" / zeichnung blatt umbenennen 2 \"Haupt\" / zeichnung blatt löschen 2 / zeichnung blätter", desc: tr("listy výkresu: další příkazy výkresu pracují s vybraným listem a výkres se otevře na něm; „výkres list A3“ dál znamená formát") },
   { cmd: "výkres razítko název=\"…\" číslo=\"…\" kreslil=\"…\" revize=\"…\" datum=\"…\" materiál=\"…\" · výkres revize <znak> \"popis\" [datum …] · výkres revize smazat <znak>", en: "drawing titleblock name=\"Flange\" number=\"MN-1\" author=\"AI\" revision=A date=2026-11-13 material=\"1.0503\" / drawing revision B \"new hole\" date 2026-11-13 / drawing revision delete B", de: "zeichnung schriftfeld benennung=\"Flansch\" nummer=\"MN-1\" ersteller=\"AI\" revision=A datum=13.11.2026 werkstoff=\"1.0503\" / zeichnung änderung B \"Bohrung\" datum 13.11.2026 / zeichnung änderung löschen B", desc: tr("razítko listu (číslo, kreslil a revize i do vlastností dokumentu, materiál do označení materiálu) a tabulka revizí") },
@@ -2061,6 +2080,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...REFERENCE_COMMANDS,
   ...HANDOVER_COMMANDS,
   ...CHECK_COMMANDS,
+  ...DFM_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
   { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },

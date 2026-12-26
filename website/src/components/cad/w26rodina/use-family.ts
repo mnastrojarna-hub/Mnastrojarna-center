@@ -257,10 +257,10 @@ export function useFamily(env: FamilyEnv) {
       if (f.mismatch) return fail(tr("soubor neodpovídá listu: {0}", f.mismatch));
       if (f.lost.length && mode === "auto") return tr("{0} se sám nepřepsal: kóty bez opory v modelu ({1})", formatName(r.format), f.lost.slice(0, 3).join(", "));
       await writeSaved(target, f.data as BlobPart, f.mime);
-      // přepočítané listy zapsat, jen když je mezitím nikdo neupravil
+      // přepočítané listy zapsat, jen když je mezitím nikdo neupravil (ani rozepsaně v otevřeném výkresu)
       if (f.drawings) {
         const now = E.current.key() === key ? E.current.present() : null;
-        if (!now || now.drawings === d.drawings) env0.writeDrawings(f.drawings, { key, record: false });
+        if (!now || (now.drawings === d.drawings && !E.current.busy())) env0.writeDrawings(f.drawings, { key, record: false });
       }
       env0.record(key, (cur) => recordExport(cur, { what: "drawing", format: r.format, file: target.name, sheets: f.sheets, sheetSig: f.sheetSig, from: d, ...(f.rev ? { rev: f.rev } : {}) }).doc);
       return f.lost.length ? tr("⚠ {0} zapsáno, ale kóty nemají oporu v modelu: {1}", target.name, f.lost.slice(0, 3).join(", ")) : null;

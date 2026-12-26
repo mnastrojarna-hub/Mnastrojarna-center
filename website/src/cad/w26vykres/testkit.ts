@@ -17,7 +17,7 @@ export async function testKit() {
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (f) => (f.endsWith(".wasm") ? WASM : f) }));
   await kernel.init();
-  return async (lines: string[]) => {
+  const run = async (lines: string[]) => {
     clearDrawingMemo();
     const files = memoryFileSink();
     const host = { kernel, files, inputs: memoryFileSource({}), now: () => Date.now() } as unknown as EngineHost;
@@ -25,4 +25,5 @@ export async function testKit() {
     const r = await runScript(ws, lines.join("\n"), host);
     return { r, ws, files: files.files, txt: formatConsole(r), doc: ws.present(), errors: r.entries.filter((e) => e.level === "error") };
   };
+  return Object.assign(run, { kernel });
 }

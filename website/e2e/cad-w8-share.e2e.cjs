@@ -197,8 +197,9 @@ let browser = null;
   const hops = [];
   r.on('response', (res) => { if (res.request().isNavigationRequest() && res.status() >= 300 && res.status() < 400) hops.push(`${res.status()} ${new URL(res.url()).pathname} → ${res.headers().location}`); });
   await r.goto(url2, { waitUntil: 'networkidle', timeout: 240000 });
-  ok(hops.length === 1 && /^30[18] \/s → \/cad\?kod=1$/.test(hops[0]), `odkaz /s#KÓD: server přesměruje na /cad?kod=1 (${hops.join(' | ')})`);
-  ok(r.url() === CAD, `po přesměrování je příjemce na /cad; část za # i parametr kod jsou z adresy hned odstraněny (${r.url()})`);
+  ok(hops.length === 1 && /^30[18] \/s → \/cad\/?\?kod=1$/.test(hops[0]), `odkaz /s#KÓD: server přesměruje na /cad?kod=1 (${hops.join(' | ')})`);
+  ok(r.url().replace(/\/$/, '') === CAD, // koncové lomítko přidá server (statický web)
+    `po přesměrování je příjemce na /cad; část za # i parametr kod jsou z adresy hned odstraněny (${r.url()})`);
   ok((await r.evaluate(() => sessionStorage.getItem('mn-cad-share'))) === '#' + codeOf(url2), 'část za # přežila přesměrování (kód odložen do sessionStorage)');
   await coreReady(r); await r.waitForTimeout(4000);
   ok(/Sdílený dokument/.test(await r.locator('[role=status]').first().innerText().catch(() => '')), 'příjemce vidí pruh „Sdílený dokument“');

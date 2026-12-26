@@ -115,7 +115,7 @@ const near = (a, b, tol = 0.01) => Number.isFinite(a) && Math.abs(a - b) <= tol;
     await csD.fill('7'); await csD.press('Tab'); await p.waitForTimeout(2500);
     ok(await p.locator('[data-head-warning]').isVisible().catch(() => false), 'formulář: kuželové Ø7 < M8 → upozornění ⚠ ve formuláři');
     await p.screenshot({ path: S + 'w15-hole-form-csink.png' });
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300); // Esc opustí číselné pole – zkratky v poli neplatí
+    await p.getByRole('button', { name: 'OK', exact: true }).first().click(); await p.waitForTimeout(1500); // potvrzení formuláře; Esc je dnes Storno i v číselném poli (změna by se zahodila)
     await p.keyboard.press('Control+Shift+K');
     await input.waitFor({ timeout: 20000 });
     log = await run('stav');

@@ -44,6 +44,8 @@ export type SoftItem = {
   matrix?: ArrayLike<number> | null;
   /** jen hrany, bez výplně ploch (potlačená / zprůhledněná komponenta) */
   wire?: boolean;
+  /** volné plochy – kreslí se i z rubu (`MeshData.open`) */
+  open?: boolean;
   /** barva hran této sítě (výchozí `edgeColor` scény) */
   edgeColor?: RGB | null;
   color: RGB;
@@ -572,7 +574,7 @@ export function softRender(o: SoftOptions): SoftResult {
           }
           // přivrácená plocha: proti směru hodin při pohledu od kamery (osa y obrazu míří dolů → záporná plocha)
           const front = area < 0 !== flip;
-          if (!front && (cull || pass === 2)) continue;
+          if (!front && ((cull && !it.open) || pass === 2)) continue;
           const z0 = SZ[a], z1 = SZ[b], z2 = SZ[c];
           const dzdx = ((z1 - z0) * (y2 - y0) - (z2 - z0) * (y1 - y0)) * inv;
           const dzdy = ((z2 - z0) * (x1 - x0) - (z1 - z0) * (x2 - x0)) * inv;

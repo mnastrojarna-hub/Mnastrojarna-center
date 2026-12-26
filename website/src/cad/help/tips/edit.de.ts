@@ -96,6 +96,20 @@ export default {
   },
 
   // ── Werkzeuge › Parametrisierung, Formen ──
+  techCond: {
+    what: "Nummeriert Anforderungen an Teil oder Baugruppe: Oberflächen, Wuchten, Prüfungen, Messung, Protokolle, Baugruppenzeichnung.",
+    when: "Wenn die Anforderungen nicht in die Hinweise über dem Schriftfeld passen oder nur für eine Fläche oder einen Arbeitsgang gelten.",
+    steps: ["Wählen Sie eine Fläche und klicken Sie auf Technische Vorschriften.", "Schreiben Sie die Vorschrift, bei Bedarf Arbeitsgang und Prüfung.", "Die Zeichnung setzt sie in eine Tabelle und markiert die Fläche mit TP 1."],
+    cmd: "vorschrift F3 \"Ohne Riefen\" prüfung \"Sichtprüfung\"",
+    note: "Prüftabelle auf eigenem Blatt: in der Zeichnung die Schaltfläche Auf eigenes Blatt.",
+  },
+  dfm: {
+    what: "Findet Stellen am Teil, die schwer herzustellen sind: tiefe Bohrungen, scharfe Innenecken, dünne Wände, Bohrungen an Biegungen, enge Toleranzen.",
+    when: "Vor Angebot oder Freigabe – Zerspanung, Drahterodieren, Laser, Biegeteile und 3D-Druck.",
+    steps: ["Auf Fertigbarkeit klicken und die Technologie wählen.", "Auf einen Befund klicken – das Modell zeigt die Fläche; jeder Befund nennt Grund und Vorschlag.", "Die Grenzwerte an die eigenen Maschinen anpassen."],
+    cmd: "fertigbarkeit zerspanung",
+    note: "Nur im Bauteil. Befunde blockieren nichts; was nicht bestimmbar ist, wird als unbestimmt aufgeführt.",
+  },
   vars: {
     what: "Schaltet den linken Bereich auf die Registerkarte Variablen – benannte Maße, auf die sich Formularfelder beziehen.",
     when: "Parametrisches Teil: Ändern eines Maßes (d, t, L) berechnet das ganze Modell neu.",

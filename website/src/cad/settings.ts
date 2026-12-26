@@ -67,6 +67,8 @@ export type Settings = {
   familyAuto?: boolean;
   /** R26-05: změna dílu v jeho kartě se do sestavy převezme sama, jakmile se na ni přejde (nezadáno = vypnuto, jen nabídne) */
   familyParts?: boolean;
+  /** vlna 26 (AU26-11): kontrola vyrobitelnosti – zvolená technologie a vlastní meze (jen odlišné od výchozích) */
+  dfm?: { tech?: import("./w26vyroba/dfm-types").DfmTech | "auto"; limits?: Partial<import("./w26vyroba/dfm-types").DfmLimits> };
   // zkratky (příkaz → klávesa)
   shortcuts: Record<string, string>;
 };

@@ -420,5 +420,23 @@ export function stampDxfOrigin(text: string, o: Origin): string {
 }
 export const dxfOriginOf = (text: string) => parseOriginMachine(/^999\r?\nMNCAD origin:[^\n]*/m.exec(text.slice(0, 4096))?.[0] ?? "");
 
+/**
+ * Štítek původu v PDF tisku samostatného 2D výkresu (vlna 26, N19-20): komentář PDF před `startxref`. Na papíře vidět není –
+ * 2D výkres má vlastní razítko a pod něj se nic nedokresluje; tabulka odkazů souboru se posunem nemění (leží před ním).
+ */
+export function stampPdfOrigin(bytes: Uint8Array, o: Origin, extra = ""): Uint8Array {
+  const from = Math.max(0, bytes.length - 2048);
+  const tail = latin1(bytes.subarray(from));
+  const at = tail.lastIndexOf("startxref");
+  if (at < 0 || pdfOriginOf(bytes)) return bytes;
+  const ins = bytesOf(`${extra}%MNCAD origin: ${originAscii(o)}; ${originMachine(o)}\n`);
+  const out = new Uint8Array(bytes.length + ins.length);
+  out.set(bytes.subarray(0, from + at), 0);
+  out.set(ins, from + at);
+  out.set(bytes.subarray(from + at), from + at + ins.length);
+  return out;
+}
+export const pdfOriginOf = (bytes: Uint8Array) => parseOriginMachine(/%MNCAD origin:[^\n]*/.exec(latin1(bytes.subarray(Math.max(0, bytes.length - 4096))))?.[0] ?? "");
+
 /** štítek z textu PDF (razítko původu na listu – řádek „Původ MNCAD“ čte čtečka PDF; strojové pole je v Info Keywords) */
 export const pdfKeywordsOrigin = (keywords: string) => parseOriginMachine(keywords);

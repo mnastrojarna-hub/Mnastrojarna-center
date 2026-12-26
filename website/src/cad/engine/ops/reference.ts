@@ -42,7 +42,7 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
   if (cmd.kind === "load" && !cmd.data) {
     const { refInputIssue, pdfAppOnlyArg, unsupportedArgs } = await import("../../w25vstup19/reference-input");
     const issue = refInputIssue(cmd.name, files.get(cmd.name) ?? null, host.inputs.list(), !!host.pdfjs);
-    if (issue?.kind === "missing") return void coded(ctx, "file.missing", { args: [issue.name, issue.available] });
+    if (issue?.kind === "missing") return void coded(ctx, "file.missing", { args: [issue.name, issue.available + (host.inputs.missingAdvice?.() ?? "")] });
     if (issue?.kind === "unsupported") return void coded(ctx, "reference.unsupported", { args: unsupportedArgs(issue) });
     if (issue?.kind === "app-only") return void coded(ctx, "host.app-only", { args: [pdfAppOnlyArg(issue.name)] });
   }

@@ -38,6 +38,7 @@ const sheetCanon = (d) => {
   for (const k of ['aux', 'cuts', 'details', 'brokenOut', 'breaks', 'models'])
     if (Array.isArray(o[k])) o[k] = o[k].map(({ id, ...x }) => (x.source && x.source.kind === 'component' ? { ...x, source: { kind: 'component', comp: d.components.findIndex((c) => c.id === x.source.compId) } } : x));
   const m = { ...s.meta };
+  delete m.prefDefaults; // odkud hodnota je (buňky vyplněné z Nastavení); skript je zapíše výslovně, údaj razítka to není
   if (m.logo) m.logo = { w: m.logo.w, h: m.logo.h, trace: m.logo.trace };
   return stable(round({ options: o, meta: m }));
 };
@@ -233,7 +234,7 @@ let b;
     await settle(q, name);
     return { d1, sc, d2: await docIn(q), e1: errLines(l1), e2: errLines(l2) };
   };
-  const filled = (m) => Object.fromEntries(Object.entries(m).filter(([k, v]) => v !== '' && v !== undefined && k !== 'date'));
+  const filled = (m) => Object.fromEntries(Object.entries(m).filter(([k, v]) => v !== '' && v !== undefined && k !== 'date' && k !== 'prefDefaults'));
   // E1: razítko dalšího listu – list 2 (založený před vyplněním listu 1) nepřevezme šablonu, číslo, revizi, zákazníka, tolerance
   const e1 = await trip(['nový díl "E1 dva listy"', 'kvádr 80 60 10', 'výkres A3 pohledy přední,horní', 'výkres list nový "Detaily"', 'výkres A4 pohledy přední,horní,iso', 'výkres list 1', 'výkres razítko šablona=nástrojářská číslo="D-7" zákazník="Zákazník G" polotovar="P 10×80×60" úhly="±0°30′" geometrie="ISO 2768-2 K"', 'výkres nepředepsané desetinná ±0,2 ±0,1 ±0,02 ±0,01', 'výkres revize A "první vydání" datum 3.3.2026'], 'E1 dva listy');
   ok(!e1.e2.length, `E1: skript v novém sezení bez ✗ ${J(e1.e2)}`);

@@ -45,7 +45,7 @@ async function runs(p, tag) {
   ok(both.a.run && both.b.run && both.a.run.id !== both.b.run.id && /@r·[0-9a-f]{6}$/.test(both.a.run.inputRev), `${tag}12: RunReport.run = { id, inputRev } (${JSON.stringify([both.a.run, both.b.run])})`);
   ok(both.after.every((r) => r.state === 'done') && Date.parse(both.after[1].startedAt) >= Date.parse(both.after[0].startedAt) + both.after[0].ms - 5, `${tag}12: druhý běh začal až po konci prvního`);
   const short = await run('stav', 'short');
-  ok(/\nΣ .* run=r\d+$/.test(short) && /^MNCAD\/1 (OK|FAIL) lines=1 ops=\d+ err=\d+ warn=\d+ note=\d+ t=[\d.]+\n/.test(short), `${tag}12: Σ … run=r<n>, hlavička beze změny\n${short.split('\n').slice(-1)[0]}`);
+  ok(/\nΣ .* run=r\d+(\n[JP?ℹ→] .*)*$/.test(short) && /^MNCAD\/1 (OK|FAIL) lines=1 ops=\d+ err=\d+ warn=\d+ note=\d+ t=[\d.]+\n/.test(short), `${tag}12: Σ … run=r<n>, hlavička beze změny\n${short.split('\n').slice(-1)[0]}`);
 
   // zrušení běžícího běhu (cancelRun) a čekajícího (AbortSignal) – dokument beze změny
   const docBefore = await p.evaluate(() => JSON.stringify(window.mncad.getDocument()));
@@ -397,7 +397,8 @@ async function menuExport(b, tag) {
       const name = o?.suggestedName || 'x';
       window.__fs.picked.push(name);
       // zápis čeká na `__fs.gate` (je-li nastavená) – test tak deterministicky změní model, zatímco úloha exportu ještě běží
-      return { name, kind: 'file', createWritable: async () => ({ write: async (blob) => { window.__fs.waiting = true; if (window.__fs.gate) await window.__fs.gate; window.__fs.writes.push([name, blob.size]); }, close: async () => undefined }), remove: async () => void window.__fs.removed.push(name) };
+      // getFile: podle velikosti cíle (0 B = založil ho dialog) aplikace pozná, že prázdný soubor smí odstranit
+      return { name, kind: 'file', getFile: async () => ({ size: window.__fs.writes.filter(([n]) => n === name).map(([, s]) => s).pop() ?? 0 }), createWritable: async () => ({ write: async (blob) => { window.__fs.waiting = true; if (window.__fs.gate) await window.__fs.gate; window.__fs.writes.push([name, blob.size]); }, close: async () => undefined }), remove: async () => void window.__fs.removed.push(name) };
     };
     window.__fs.hold = () => { window.__fs.waiting = false; window.__fs.gate = new Promise((r) => (window.__fs.release = () => { window.__fs.gate = null; r(); })); };
   });
@@ -411,8 +412,10 @@ async function menuExport(b, tag) {
   const phase = await p.locator('[data-export-job]').last().getAttribute('data-export-phase');
   await p.locator('[data-export-cancel]').last().click();
   await p.waitForSelector('[data-export-job][data-export-state="cancelled"]', { timeout: 60000 });
+  // odstranění prázdného souboru doběhne těsně po hlášce o zrušení
+  await p.waitForFunction(() => window.__fs.removed.length > 0, null, { timeout: 5000 }).catch(() => {});
   const fsLog = await p.evaluate(() => window.__fs);
-  ok(fsLog.picked.length === 1 && fsLog.writes.length === 0 && fsLog.removed.length === 1, `${tag}22h: zrušený export z menu po „Uložit jako“: nic nezapsáno, prázdný soubor odstraněn (fáze při zrušení: ${phase})`);
+  ok(fsLog.picked.length === 1 && fsLog.writes.length === 0 && fsLog.removed.length === 1, `${tag}22h: zrušený export z menu po „Uložit jako“: nic nezapsáno, prázdný soubor odstraněn (fáze při zrušení: ${phase}; ${JSON.stringify([fsLog.picked, fsLog.writes, fsLog.removed])})`);
   // dokončený export z menu: kontrola zpětným načtením jako textové `export step`
   await p.getByRole('button', { name: 'Soubor', exact: true }).click();
   await p.getByRole('button', { name: /STEP/ }).first().click();

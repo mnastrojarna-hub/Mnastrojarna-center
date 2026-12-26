@@ -21,7 +21,8 @@ export async function latestOf(host: EngineHost, a: { runs: readonly ReplayRun[]
   const rev = (doc.kind ?? "part") === "part" ? modelRev(doc) : null;
   let ok = false;
   if (a.format === "pdf" || a.format === "dxf") {
-    if (doc.kind === "draft" || doc.drawings?.length) {
+    if (doc.kind === "draft") ok = !(await (await import("../w26vyroba/draft-origin")).draftOutputDiff(doc, `vystup.${a.format}`, a.format, a.data));
+    else if (doc.drawings?.length) {
       const { drawingGateSheets } = await import("./files");
       const { verifyFile } = await import("../drawing-outgate");
       const g = await drawingGateSheets({ kernel: host.kernel, ws: rp.ws, ...(host.fonts ? { fonts: host.fonts } : {}) }, doc, "doc");

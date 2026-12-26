@@ -96,6 +96,20 @@ export default {
   },
 
   // ── Nástroje › Parametrizace, Formy ──
+  techCond: {
+    what: "Očísluje požadavky na díl nebo sestavu: povrch ploch, vyvážení, zkoušky, měření, protokoly, výkres sestavy.",
+    when: "Když se požadavky nevejdou do poznámek nad razítkem nebo platí jen pro jednu plochu či operaci.",
+    steps: ["Vyberte plochu a klikněte na Technické podmínky.", "Napište podmínku, případně operaci a způsob kontroly.", "Výkres z nich nakreslí tabulku a k ploše dá odkaz TP 1."],
+    cmd: "podmínka F3 \"Bez rysek\" kontrola \"vizuálně\"",
+    note: "Kontrolní tabulka na samostatný list: ve Výkresu tlačítko Na samostatný list.",
+  },
+  dfm: {
+    what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",
+    when: "Před nabídkou nebo předáním do výroby – obrábění, drát, laser, ohýbaný plech i 3D tisk.",
+    steps: ["Klikněte na Vyrobitelnost a zvolte Technologii.", "Klikněte na nález – model ukáže plochu; u nálezu je proč a návrh opravy.", "V Mezích upravte hodnoty podle svých strojů."],
+    cmd: "vyrobitelnost obrábění",
+    note: "Jen v dílu. Nálezy nic neblokují; co kontrola určit neumí, vypíše jako neurčeno.",
+  },
   vars: {
     what: "Přepne levý panel na záložku Proměnné – pojmenované rozměry, na které se odkazují pole formulářů.",
     when: "Parametrický díl: změna jednoho rozměru (d, t, L) přepočítá celý model.",
