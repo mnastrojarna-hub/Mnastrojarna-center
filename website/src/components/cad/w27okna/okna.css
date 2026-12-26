@@ -824,6 +824,15 @@ main:has([data-visbar]) [data-soft-toolbar] {
     transform: scale(0.68);
     transform-origin: 100% 0;
   }
+  /* zmenšená tlačítka kolem kostky mají dál plochu pro prst 44 px */
+  html[data-cad-list] [data-viewcube] .cad-cube-btn::after {
+    content: "";
+    position: absolute;
+    inset: 50%;
+    width: 65px;
+    height: 65px;
+    transform: translate(-50%, -50%);
+  }
   .cad-okno .cad-stav.h-\[3\.75rem\] {
     height: 42px;
   }
