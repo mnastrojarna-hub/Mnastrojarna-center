@@ -60,7 +60,8 @@ Platí pro sítě k prohlížení. S původním STEP uvnitř by se do 1 GB vešl
 
 ## C1 – šifrovaná cloudová mezipaměť (větev `claude/w26-cloud`, 26. 12. 2026)
 
-Stav: hotovo v programu i na serverové straně, **na ostrém serveru nezapnuto**. Dokud majitel nespustí migraci a nepřepne se `CLOUD_READY`,
+Stav: **zapnuto 26. 12. 2026** (web f6153165, verze 0.1.0-81935acf). Živě: 316 dílů uloženo za 5,5 s (1,7 MB), odkaz na zařízení o velikosti telefonu 10,5 s,
+druhé otevření 6,1 s místo 10,9 s, po smazání soubor hned nedostupný i v mezipaměti před serverem. S `CLOUD_READY = false`
 aplikace na cloud neposílá žádný požadavek a nabízí jen „tento počítač“. Postup zapnutí: `supabase-cad/README.md`.
 
 | Bod | Stav | Jak | Test | Cesta |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Místní Supabase (databáze + Storage API + PostgREST) pro zkoušku cloudové mezipaměti MNCADu. Nic nejde na ostrý projekt.
-#   stack.sh up      spustí kontejnery, nasadí migraci ../../migrations/20261226120000_cad_cloud_cache.sql a bránu na 127.0.0.1:8700
+#   stack.sh up      spustí kontejnery, nasadí migraci ../../migrations/20261226120000_cad_cloud_cache.sql, opravu 20261226190000 a bránu na 127.0.0.1:8700
 #   stack.sh down    kontejnery i data smaže
 #   stack.sh psql …  dotaz do databáze;   stack.sh files   soubory, které úložiště opravdu má na disku
 # Klíče jsou náhodné a platí jen pro tyto kontejnery.
@@ -29,7 +29,7 @@ case "${1:-up}" in
       -e DATABASE_URL="postgres://supabase_storage_admin:test@127.0.0.1:$PG/postgres" -e FILE_SIZE_LIMIT=52428800 -e STORAGE_BACKEND=file -e FILE_STORAGE_BACKEND_PATH=/data -e TENANT_ID=stub -e REGION=stub -e GLOBAL_S3_BUCKET=stub -e ENABLE_IMAGE_TRANSFORMATION=false supabase/storage-api:v1.112.46 >/dev/null
     for _ in $(seq 60); do curl -sf "http://127.0.0.1:$ST/status" >/dev/null && break; sleep 1; done
     # úklid v testu volá bránu na tomto počítači; jinak je migrace beze změny
-    sed "s#'https://qoquknfrhhahlmwznvff.supabase.co'#'http://127.0.0.1:$GW'#" "$here/../../migrations/20261226120000_cad_cloud_cache.sql" |
+    sed "s#'https://qoquknfrhhahlmwznvff.supabase.co'#'http://127.0.0.1:$GW'#" "$here/../../migrations/20261226120000_cad_cloud_cache.sql" "$here/../../migrations/20261226190000_cad_cloud_read_operation.sql" |
       docker exec -i -e PGPASSWORD=test mncad-cloud-db psql -q -U "${CLOUD_ROLE:-postgres}" -h 127.0.0.1 -p $PG -d postgres -v ON_ERROR_STOP=1 >"$D/migration.log"
     docker run -d --name mncad-cloud-rest --network host -e PGRST_DB_URI="postgres://authenticator:test@127.0.0.1:$PG/postgres" -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$SECRET" -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=$RS postgrest/postgrest:v16.8 >/dev/null
     ANON="$ANON" ST=$ST RS=$RS GW=$GW nohup node "$here/gateway.mjs" >"$D/gateway.log" 2>&1 &
