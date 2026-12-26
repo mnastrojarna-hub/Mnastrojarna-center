@@ -94,8 +94,9 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
   const b = await chromium.launch({ args: GL, env: { ...process.env, LC_ALL: 'C.UTF-8' } });
   for (const [name, opts] of [['PC', {}], ['telefon', PHONE]]) {
     const tap = name === 'telefon';
+    let page = null; // při pádu kroku se uloží obrázek a text stránky
     try {
-      const p = await openCad(b, opts);
+      const p = (page = await openCad(b, opts));
       ok(!/^✗/m.test(await run(p, BUSH)), `${name}: díl vznikl`);
       await newDrawing(p, tap);
       await press(p, '[data-drawing-auto]', tap);
@@ -288,7 +289,13 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       }
       ok(p.errs.length === 0, `${name}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
       await p.context().close();
-    } catch (e) { ok(false, `${name}: ${String(e).slice(0, 400)}`); }
+    } catch (e) {
+      ok(false, `${name}: ${String(e).slice(0, 400)}`);
+      if (page && !page.isClosed()) {
+        await page.screenshot({ path: S + name + '-pad.png' }).catch(() => {});
+        fs.writeFileSync(S + name + '-pad.txt', await page.evaluate(() => { const d = window.mncad?.getDocument(); return `${location.href}\n${JSON.stringify(d?.drawings)}\n${document.body.innerText}`; }).catch(String));
+      }
+    }
   }
   await b.close();
   console.log(fails ? `\nCHYBY: ${fails}` : '\nVšechny kontroly prošly');

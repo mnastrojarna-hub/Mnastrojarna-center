@@ -93,4 +93,33 @@ describe("sestava s podsestavami (skutečné jádro)", () => {
     const y = await run([...ASM.slice(0, 19), "výkres A4", "výkres kusovník podsestavy"]);
     expect(y.errors.map((e) => e.text).join("\n")).toMatch(/sestava nemá podsestavy/);
   }, 300_000);
+
+  it("nadpis řezu na středicí značce rámu se vyřeší posunem pohledů, ne větším formátem", async () => {
+    const GROUP = `nový díl "Základna"
+kvádr 200 120 25
+díra 30 skrz v 40 60
+díra 30 skrz v 160 60
+materiál 1.0570
+nový díl "Pouzdro dolní"
+válec 30 25
+díra 20 skrz v 0 0
+materiál 1.2842
+nový díl "Sloupek"
+válec 20 120
+materiál 1.7131
+nový díl "Střižnice"
+kvádr 60 40 20
+díra 24 skrz v 30 20
+materiál 1.2379
+nová sestava "Spodní skupina"
+vložit "Základna" ukotvit
+vložit "Pouzdro dolní" v 40 60 0
+vložit "Pouzdro dolní" v 160 60 0
+vložit "Sloupek" v 40 60 0
+vložit "Sloupek" v 160 60 0
+vložit "Střižnice" v 70 40 25`.split("\n");
+    const x = await run([...GROUP, "výkres auto", "výkres stav"]);
+    expect(x.txt).toMatch(/výkres auto: A4 na výšku, měřítko 1:2/);
+    expect(x.txt).toMatch(/Překryvy na listu: 0 /);
+  }, 300_000);
 });

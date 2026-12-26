@@ -79,7 +79,7 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 - **N20-10**: list si model pamatuje podle názvu otevřené záložky; zavřený model se hlásí jako „nejde porovnat“.
 - Pořadí pozic plochého listu (V26-11): u zkušebního nástroje je vpravo shora 6-3-5. Řada 1–7 podle čísel by vedla odkazy přes cizí díly,
   a tomu dává rozmístění přednost (N22-08). Malá bezpečná změna to neřeší; chce to společné hledání řady na dvou stranách pohledu.
-- `výkres auto` zvolil pro spodní skupinu 200 × 120 mm list A1 v měřítku 1:1; volba formátu sestavy se V26-11 netýkala.
+- Opraveno 26. 12.: `výkres auto` volil pro skupinu 200 × 120 mm list A1, protože nadpis řezu „A–A“ ležel na středicí značce rámu. Pohledy se teď posunou a stačí A4 1:2 (`auto.ts`, `shifted`).
 
 ## Změny chování
 
