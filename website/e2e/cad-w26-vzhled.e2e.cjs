@@ -76,6 +76,7 @@ const controls = (p, root) => p.evaluate((sel) => {
     const l = e.matches('input[type="checkbox"], input[type="radio"]') ? e.closest('label') : null;
     if (l) { const q = l.getBoundingClientRect(); w = q.width; h = q.height; }
     if (e.dataset.tap === 'wide') { const a = getComputedStyle(e, '::after'); w = Math.max(w, parseFloat(a.width) || 0); h = Math.max(h, parseFloat(a.height) || 0); }
+    if (e.closest('[data-viewcube]')) { const a = getComputedStyle(e, '::after'); const k = r.width / e.offsetWidth; if (a.content !== 'none') { w = Math.max(w, parseFloat(a.width) * k || 0); h = Math.max(h, parseFloat(a.height) * k || 0); } } // nad otevřeným listem je kostka menší, plocha pro prst zůstává
     if (e.matches('input[type="range"], input[type="color"]')) continue;
     if (w < 43.5 || h < 43.5) out.small.push(tag);
   }

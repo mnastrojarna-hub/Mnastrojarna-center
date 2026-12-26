@@ -73,6 +73,8 @@ Stupně: **A** = nová stavba okna (hlavička, volby obrázkem, velká pole, st�
 | Kontextová nabídka, mini lišta u kurzoru, rozbalovací nabídky | pravé tlačítko, klik | `ribbon.tsx` | – součást horní lišty, tu dělá souběžná větev |
 | Strom historie, Proměnné, Stavy | vlevo | `manager.tsx`, `cad-app.tsx` | – nejsou vyskakovací okna; mění je souběžná větev |
 | Boční panel výkresu, plechu a rozvinu | Výkres | `drawing-workspace.tsx` | – mění ho souběžná větev výkresů |
+| Rozvin plochy | karta Plech | `w27rozvin/face-panel.tsx` | B |
+| Průvodce Rozvin tvaru (velké okno) | karta Plech | `w27rozvin/shape-form.tsx` | – nové okno souběžné větve přes celou plochu, vzhled drží s programem |
 | Úvodní obrazovka | start | `start-screen.tsx` | – mění ji souběžná větev |
 | Paleta příkazů, mikronávody | `Ctrl+K`, najetí | `command-palette.tsx`, `micro-tip.tsx` | – vzhled z vlny 26 vyhovuje |
 | Krátké hlášky dole | podle události | `cad-app.tsx` | – vyhovují, jen na stejném místě |

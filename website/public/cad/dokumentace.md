@@ -203,7 +203,7 @@ Záložka Historie ukazuje strom prvků v pořadí stavby: kliknutím prvek vybe
 
 ### Okno příkazu (vedle stromu historie)
 
-Každý příkaz má okno hned vedle stromu historie: nahoře ikona, název příkazu a jméno prvku (kliknutím ho přepíšete), pod ním hlavní volby jako obrázky, rozměry a méně časté volby v rozbalovacích oddílech, dole OK a Storno. Tažením za hlavičku okno přesunete, místo si program pamatuje pro všechny příkazy; dvojklik na hlavičku ho vrátí ke stromu. Vybrané plochy a hrany jsou štítky, křížkem je z výběru odeberete. Značka „i“ ukáže vysvětlivku po najetí nebo kliknutí. Stejně se chovají i ostatní panely (měření, údaje, řez, kontroly): otevřou se na volném místě, nepřekrývají se a místo si pamatují. Na telefonu je okno spodní list a nad ním zůstává vidět model.
+Každý příkaz má okno hned vedle stromu historie: nahoře ikona, název příkazu a jméno prvku (kliknutím ho přepíšete), pod ním hlavní volby jako obrázky, rozměry a méně časté volby v rozbalovacích oddílech, dole OK a Storno. Tažením za hlavičku okno přesunete, místo si program pamatuje pro všechny příkazy; dvojklik na hlavičku ho vrátí ke stromu. Vybrané plochy a hrany jsou štítky, křížkem je z výběru odeberete. Značka „i“ ukáže vysvětlivku po najetí nebo kliknutí. Stejně se chovají i ostatní panely (měření, údaje, řez, kontroly): otevřou se na volném místě, nepřekrývají se a místo si pamatují. Na telefonu je okno spodní list a nad ním zůstává vidět model. Okno dílu v sestavě tam začíná nízko, jen s názvem a tlačítkem Upravit díl; šipkou v hlavičce se rozbalí.
 
 Každý prvek má formulář s názvem, parametry a tlačítky OK (Enter) a Storno (Esc). Během úprav se model živě přepočítává; u prvků pracujících s plochami nebo hranami se zobrazuje stav před prvkem, aby šlo pohodlně vybírat. Číselná pole přijímají výrazy (25/2, 10+5*2) i proměnné (=d*3, viz kapitola 16). Pokročilé volby vysunutí jsou sbalené v sekci „Začátek, směr, tenká stěna, úkos, kroucení…“.
 
@@ -616,6 +616,22 @@ Modelování plechových dílů s ohyby a rozvinem pro laser, vysekávání a oh
 - Základní plech z uzavřené skici; Ohyb z hrany (Shift+F) s délkou, úhlem a polohou; Lem podél hrany; Ohyb podle čáry ve skice.
 - Výřez skicou skrz plech, Rohová úleva, Prolis (žebro) pro vyztužení.
 - Rozvinout zobrazí rozvinutý tvar s čarami ohybů; Rozvin → DXF / SVG exportuje obrys (hladina OBRYS) a ohyby pro výrobu; Tabulka ohybů vypíše úhly, poloměry a odpočty.
+
+### Stáčené tvary: trychtýř, koleno, koule, váza
+
+Karta Plech → Stáčený tvar je průvodce pro klempíře. Vyberete obrázek tvaru, vyplníte rozměry a hned vidíte dvě věci: hotový tvar a rovný plech, ze kterého se stočí. Posuvníkem plech plynule stočíte a zase rozvinete. Umí válec i šikmo seříznutý, kužel, trychtýř, výstředný kužel, čtverec na kruh, přechod dvou libovolných tvarů, koleno ze segmentů, odbočku trubky s otvorem, kalhotový kus, kouli a vázu podle tabulky výšek a průměrů nebo podle čáry ze skici.
+
+- Plech: tloušťka, K faktor (neutrální osa) a zda jsou zadané rozměry vnější, střední nebo vnitřní. Šev natupo, přeplátovaný nebo na zámek i s přídavkem; polohu švu navrhne program nebo ji zadáte úhlem.
+- Přesnost se vždy vypíše. Válec, kužel, přechody, koleno a odbočka jsou přesné. Koule a hladká váza se z rovného plechu přesně udělat nedají: skládají se ze svislých dílků nebo vodorovných pásů a program napíše největší odchylku od tvaru v mm. Víc dílků = menší odchylka; při počtu 0 ho program navrhne podle povolené odchylky. Kruhový přístřih je na tlačení nebo tažení a počítá se ze stejné plochy.
+- Rozvin ve velkém: očíslované čáry stáčení a ohybů (stejná čísla na tvaru i na plechu), rozměry přístřihů, poloměry zakružení a výstupy DXF, SVG, výkres s kótami a PDF 1:1 po listech A4 až A0 se značkami na slepení. PDF tiskněte ve skutečné velikosti a přeměřte úsečku 100 mm.
+- Tabule plechu: když se rozvin na tabuli nevejde, program to řekne a navrhne, na kolik kusů ho rozdělit.
+- Tvar je skutečné těleso s tloušťkou – jde do STEP, výkresu i sestavy – a změna rozměru změní i rozvin.
+
+### Rozvin plochy modelu
+
+Karta Plech → Rozvin plochy: klikněte na plochu dílu, třeba ze souboru STEP od zákazníka, a dostanete její rozvin i s otvory. Rovina, válec a kužel jsou přesné. Ostatní plochy se zploští přibližně: barva ukazuje, kde se plech musí natáhnout (červená) a kde stlačit (modrá), a program vypíše nejvyšší hodnotu v procentech. Víc navazujících ploch rozvinete dohromady volbou „přidávat další plochy“. S tloušťkou 0 se rozvine přímo plocha modelu, s tloušťkou plechu se rozvin posune na neutrální osu.
+
+Textem: rozvin kužel d1=400 d2=200 h=300 t=1, rozvin stav, rozvin export dxf, rozvin export pdf A3, rozvin výkres, rozvin plocha F3 export dxf; seznam tvarů a jejich rozměrů vypíše rozvin tvary.
 
 ### Tvářecí nástroje a křížový zlom
 

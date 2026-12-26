@@ -323,7 +323,7 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     let cs = (await doc(p)).components.map((c) => [c.name, c.color]);
     ok(cs.find((x) => x[0] === 'Čep')[1] === '#e03930' && cs.find((x) => x[0] === 'Deska')[1] !== '#e03930', `#5 barva vybrané komponenty (${JSON.stringify(cs)})`);
     // výběr zrušit klikem do prázdného místa 3D okna
-    const cv = await p.evaluate(() => { const r = document.querySelector('main canvas').getBoundingClientRect(); return { x: r.left + 60, y: r.top + 120 }; });
+    const cv = await p.evaluate(() => { const r = document.querySelector('main canvas').getBoundingClientRect(); return { x: r.right - 380, y: r.bottom - 110 }; }); // vlevo leží okno Komponenta
     await p.mouse.click(cv.x, cv.y);
     await p.waitForTimeout(500);
     await clickTab(p, 'Zobrazení');

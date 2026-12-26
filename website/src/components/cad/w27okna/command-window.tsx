@@ -3,12 +3,13 @@
  * Okno příkazu (OK27-01): stojí vlevo hned vedle stromu historie. Za hlavičku (`data-sheet-grip`) jde odtáhnout kamkoliv nad
  * model, místo se pamatuje; dvojklik na hlavičku nebo puštění u stromu ho vrátí. Na telefonu je to spodní list (SheetAside).
  */
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { SheetAside } from "../bottom-sheet";
 import { tr } from "@/cad/i18n";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
-import { CloseBtn, useSheetInset } from "./win";
+import { useRootFlag } from "./root-flag";
+import { CloseBtn, useSheetInset, WINDOW_MOVED } from "./win";
 
 type Pos = { x: number; y: number };
 const KEY = "mncad.w27.window";
@@ -32,11 +33,21 @@ function save(p: Pos | null) {
   }
 }
 
-export function CommandWindow({ onClose, className, children, over, ...rest }: { onClose: () => void; /** okno otevřené výběrem v modelu: leží nad kreslicí plochou, aby se obraz pod kurzorem neposunul */ over?: boolean; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
+/** null = okno se na telefonu nesbaluje */
+const Low = createContext<boolean | null>(null);
+
+export function CommandWindow({ onClose, className, children, over, expand, ...rest }: { /** telefon: rozbalit (běží vazba, její kroky jsou uvnitř) */ expand?: boolean; onClose: () => void; /** okno otevřené výběrem v modelu: leží nad kreslicí plochou, aby se obraz pod kurzorem neposunul */ over?: boolean; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
   const [pos, setPos] = useState<Pos | null>(null);
+  /** telefon: okno otevřené výběrem (po vložení dílu, klikem na díl) začíná nízko – hlavička a hlavní tlačítko, model je vidět */
+  const [low, setLow] = useState(!!over);
+  useEffect(() => {
+    if (expand) setLow(false);
+  }, [expand]);
   const host = useRef<HTMLSpanElement>(null);
   const win = () => host.current?.nextElementSibling as HTMLElement | null;
   useSheetInset(win);
+  useRootFlag("data-cad-okno", !pos);
+  useRootFlag("data-cad-okno-nad", !pos && !!over);
   const area = () => host.current?.parentElement?.getBoundingClientRect() ?? null;
   /** hlavička musí zůstat na dosah */
   const clamp = (p: Pos): Pos => {
@@ -52,6 +63,11 @@ export function CommandWindow({ onClose, className, children, over, ...rest }: {
     return () => window.removeEventListener("resize", fit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // panely nad modelem uhnou oknu, které se otevřelo nebo přesunulo (win.tsx)
+  useLayoutEffect(() => {
+    window.dispatchEvent(new Event(WINDOW_MOVED));
+  }, [pos, over]);
+  useEffect(() => () => void setTimeout(() => window.dispatchEvent(new Event(WINDOW_MOVED))), []);
   const home = () => {
     setPos(null);
     save(null);
@@ -97,12 +113,14 @@ export function CommandWindow({ onClose, className, children, over, ...rest }: {
         {...rest}
         data-command-window={pos ? "free" : "home"}
         data-over={over || undefined}
+        data-low={(over && low) || undefined}
+        onClick={(e) => over && window.innerWidth < 640 && (grip(e.target) || (e.target as HTMLElement).closest("[data-low-toggle]")) && setLow((v) => !v)}
         style={pos ? ({ "--win-x": `${pos.x}px`, "--win-y": `${pos.y}px` } as React.CSSProperties) : undefined}
         onPointerDown={down}
         onDoubleClick={(e) => grip(e.target) && home()}
         className={cn("cad-okno", className)}
       >
-        {children}
+        <Low.Provider value={over ? low : null}>{children}</Low.Provider>
       </SheetAside>
     </>
   );
@@ -110,6 +128,7 @@ export function CommandWindow({ onClose, className, children, over, ...rest }: {
 
 /** Hlavička okna: velká ikona, název příkazu a pod ním jméno prvku (u příkazu jde přepsat). Za ni se okno přetahuje. */
 export function CommandHead({ icon, tone, title, name, onName, onClose, peek, onPeek, children }: { icon: CadIconName; tone: Tone; title: string; name?: string; onName?: (n: string) => void; onClose: () => void; /** telefon: sbalit a klepat v modelu */ peek?: boolean; onPeek?: () => void; children?: React.ReactNode }) {
+  const low = useContext(Low);
   const what = tr("Klepat v modelu (formulář se sbalí)");
   return (
     <div data-sheet-grip className="cad-okno-hlava max-sm:touch-none" title={tr("Tažením přesunout · dvojklik vrátí na místo")}>
@@ -129,6 +148,11 @@ export function CommandHead({ icon, tone, title, name, onName, onClose, peek, on
         </button>
       )}
       {children}
+      {low !== null && (
+        <button type="button" data-low-toggle aria-expanded={!low} title={low ? tr("Rozbalit okno") : tr("Sbalit okno")} aria-label={low ? tr("Rozbalit okno") : tr("Sbalit okno")} className="cad-okno-btn sm:hidden">
+          <CadIcon name="chevronDown" className={cn("h-6 w-6", low && "rotate-180")} />
+        </button>
+      )}
       <CloseBtn onClose={onClose} />
     </div>
   );

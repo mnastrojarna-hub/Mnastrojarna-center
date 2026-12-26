@@ -242,6 +242,7 @@ const sorted = (a) => [...a].sort();
   ok(J(await ssel()) === J([L2]), `skica: Ctrl+Shift + okno odebere (${J(await ssel())})`);
   await dragS([65, 25], [20, 2], { esc: true }); // od pravého okraje – vlevo leží okno vybrané úsečky (OK27-01)
   ok(J(await ssel()) === J([L2]), `skica: Esc během tažení zruší okno, výběr zůstane (${J(await ssel())})`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); // zrušit výběr, ať okno úsečky uvolní levý okraj
   // nález W20-2d: klik s modifikátory jako ve 2D výkresu – Ctrl/Shift přepne, Ctrl+Shift / Alt jen odebere (i na úchopu)
   const clickS = async (X, Y, mods = []) => { const [x, y] = await sat(X, Y); await clickPx(x, y, mods, 700); };
   const d45 = 5 / Math.SQRT2;

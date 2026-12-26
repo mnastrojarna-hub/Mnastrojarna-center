@@ -10,6 +10,7 @@ import { tr } from "@/cad/i18n";
 import { freeSpot, freeSpotEnd, type Box } from "@/cad/w27okna/place";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "../cad-icons";
+import { useRootFlag } from "./root-flag";
 
 const KEY = "mncad.w27.panels";
 type Pos = { x: number; y: number };
@@ -45,25 +46,29 @@ export function CloseBtn({ onClose, title }: { onClose: () => void; title?: stri
 export function useSheetInset(get: () => HTMLElement | null, off = false) {
   useLayoutEffect(() => {
     const el = get();
-    const root = document.documentElement.style;
     if (!el || off) return;
-    const set = () => {
-      const phone = window.innerWidth < 640 && el.offsetHeight > 0;
-      document.documentElement.toggleAttribute("data-cad-list", phone);
-      if (phone) root.setProperty("--cad-list", `${el.offsetHeight}px`);
-      else root.removeProperty("--cad-list");
-    };
-    set();
-    const ro = new ResizeObserver(set);
+    const ro = new ResizeObserver(sheetInset);
+    sheetInset();
     ro.observe(el);
     return () => {
       ro.disconnect();
-      root.removeProperty("--cad-list");
-      document.documentElement.removeAttribute("data-cad-list");
+      requestAnimationFrame(sheetInset); // až zmizí ze stránky – pod ním může být jiný list
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [off]);
 }
+function sheetInset() {
+  const root = document.documentElement;
+  const h = window.innerWidth < 640 ? Math.max(0, ...[...document.querySelectorAll<HTMLElement>(".cad-okno, .cad-panel")].map((e) => e.offsetHeight)) : 0;
+  root.toggleAttribute("data-cad-list", h > 0);
+  if (h > 0) root.style.setProperty("--cad-list", `${h}px`);
+  else root.style.removeProperty("--cad-list");
+}
+/** naposledy otevřený panel leží nahoře (na telefonu jsou listy přes sebe) */
+const topZ = () => typeof document === "undefined" ? 20 : Math.min(29, Math.max(19, ...[...document.querySelectorAll<HTMLElement>(".cad-panel")].map((e) => +e.style.zIndex || 20)) + 1);
+
+/** okno příkazu se otevřelo, zavřelo nebo přesunulo */
+export const WINDOW_MOVED = "mncad-okno-presun";
 
 /** Údaj „popisek – hodnota“. */
 export function WinRow({ k, v, strong, mono = true }: { k: string; v: React.ReactNode; strong?: boolean; mono?: boolean }) {
@@ -104,6 +109,7 @@ export function WinPanel({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<Pos | null>(null);
   const moved = useRef(false);
+  const [z] = useState(topZ);
   const id = String(icon);
   const area = () => (ref.current?.offsetParent as HTMLElement | null) ?? null;
   const clamp = (p: Pos): Pos => {
@@ -117,7 +123,7 @@ export function WinPanel({
     if (!a || !el) return;
     const o = a.getBoundingClientRect();
     const others: Box[] = [];
-    for (const x of document.querySelectorAll<HTMLElement>("[data-okno-panel], [data-viewcube], [data-visbar], [data-command-window], [data-okno-pevne], [data-soft-toolbar], [data-soft-note]")) {
+    for (const x of document.querySelectorAll<HTMLElement>("[data-okno-panel], [data-viewcube], [data-visbar], [data-command-window], [data-okno-pevne], [data-soft-note], [data-motion-player]")) {
       if (x === el || x.contains(el)) continue;
       const r = x.getBoundingClientRect();
       if (r.width && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) others.push({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
@@ -135,12 +141,27 @@ export function WinPanel({
   }, [!!dock]);
   useEffect(() => {
     if (dock) return;
-    const fit = () => (moved.current ? setPos((p) => (p ? clamp(p) : p)) : place());
+    const fit = () => {
+      const saved = moved.current ? readAll()[id] : null;
+      if (!saved) return moved.current ? setPos((p) => (p ? clamp(p) : p)) : place();
+      // zapamatované místo zakrývá okno příkazu → panel jen dočasně uhne, po jeho zavření se vrátí
+      const o = area()?.getBoundingClientRect();
+      const w = document.querySelector("[data-command-window]")?.getBoundingClientRect();
+      const el = ref.current;
+      const p = clamp(saved);
+      const hit = o && el && w && w.width && o.left + p.x < w.right && o.left + p.x + el.offsetWidth > w.left && o.top + p.y < w.bottom && o.top + p.y + el.offsetHeight > w.top;
+      if (hit) place();
+      else setPos(p);
+    };
     const a = area();
     if (!a) return;
     const ro = new ResizeObserver(fit);
     ro.observe(a);
-    return () => ro.disconnect();
+    window.addEventListener(WINDOW_MOVED, fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener(WINDOW_MOVED, fit);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!dock]);
 
@@ -172,6 +193,7 @@ export function WinPanel({
     window.addEventListener("pointercancel", up);
   };
   useSheetInset(() => ref.current, !!dock);
+  useRootFlag("data-cad-panel", !dock);
   const head = (
     <div
       className="cad-okno-hlava"
@@ -203,7 +225,7 @@ export function WinPanel({
       ref={ref}
       data-okno-panel={id}
       className={cn("cad-panel cad-okno-telo absolute z-20", className)}
-      style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, visibility: pos ? undefined : "hidden" } as React.CSSProperties}
+      style={{ "--win-w": `${width}px`, "--win-x": `${pos?.x ?? 12}px`, "--win-y": `${pos?.y ?? 12}px`, visibility: pos ? undefined : "hidden", zIndex: z } as React.CSSProperties}
     >
       {head}
       <div className="cad-panel-obsah">{children}</div>

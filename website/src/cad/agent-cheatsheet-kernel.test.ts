@@ -92,7 +92,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
 
   /** kolo 16 (CLI16-06): ukázka „zpět“ z taháku vypadla (zpět vrací celý běh, agenta mátla)
    *  ukázky za „Jinde:“ podle pořadí v taháku (stejné ve všech jazycích) – kontext česky (engine čte cs / en / de v každém běhu) */
-  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, treeEnd: 8, contact: 9, weld: 10, rotary: 11, drawingBom: 12, shareDays: 13, stepLink: 14, compare: 15, reference: 16, refInventory: 17, refControl: 18, refItem: 19, refPos: 20, refCheck: 21, refSheets: 22 } as const;
+  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, develop: 8, treeEnd: 9, contact: 10, weld: 11, rotary: 12, drawingBom: 13, shareDays: 14, stepLink: 15, compare: 16, reference: 17, refInventory: 18, refControl: 19, refItem: 20, refPos: 21, refCheck: 22, refSheets: 23 } as const;
 
   it.each(LANGS)(
     "%s: samostatné ukázky za „Jinde:“ fungují ve svém kontextu",
@@ -114,6 +114,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         e[SAMPLE.treeEnd], // kolo 18: posuvník stromu na konci = ℹ, žádná změna
         'nový díl "Pružina"',
         e[SAMPLE.spring],
+        e[SAMPLE.develop], // vlna 27: výpis stáčených tvarů
         'nový díl "Deska"',
         "kvádr 100 60 12",
         "díra 21 hloubka 8 dno ploché v 25 30",

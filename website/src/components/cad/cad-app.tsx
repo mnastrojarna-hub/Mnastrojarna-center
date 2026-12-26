@@ -98,7 +98,8 @@ import { LogoMark } from "../logo";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import { ShareCta } from "./share-cta";
 import { CommandPalette, type Command } from "./command-palette";
-import { extPickOf, getExtUi, type ExtActionApi } from "./ext";
+import { extApiRef, extPickOf, getExtUi, type ExtActionApi } from "./ext";
+import { FacePatternPanel } from "./w27rozvin/face-panel"; // vlna 27 (RZ27-04): rozvin plochy modelu
 import { setDerivedAsmLookup } from "./ext/derived-ui";
 import { refMeasure } from "@/cad/ref-mesh";
 import { asmDocOf } from "@/cad/derived-part";
@@ -444,6 +445,7 @@ export function CadApp() {
   const [startOpen, setStartOpen] = useState(false);
   const [moldTools, setMoldTools] = useState(false);
   const [dfmOpen, setDfmOpen] = useState(false);
+  const [unrollOpen, setUnrollOpen] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
   const [surface, setSurface] = useState<SurfaceSetup>({ mode: "none", limit: 1 });
@@ -3157,7 +3159,16 @@ export function CadApp() {
     runText: (t) => runAgentRef.current(t),
     refs: { selectionRefs, counts: refCtxValue.counts },
   });
+  useEffect(() => {
+    extApiRef.current = extActionApi;
+  });
   const addExt = (def: ExtDef) => {
+    if (def.ext === "sheet.unrollFace") {
+      if (isAsm) return flash(WHY_PART);
+      if (!hasBody) return flash(WHY_BODY);
+      setSelFilter(unrollOpen ? "all" : "face"); // klik vybere plochu, ne hranu
+      return setUnrollOpen(!unrollOpen);
+    }
     if (def.action) {
       void getExtUi(def.ext)?.action?.(extActionApi());
       return;
@@ -5346,11 +5357,11 @@ export function CadApp() {
             </button>
 
             {parentAsm && (
-              <div className="absolute left-1/2 top-14 z-30 flex -translate-x-1/2 items-center gap-3 rounded-md bg-[#2563eb] px-3 py-1.5 text-[12.5px] text-white shadow-lg">
+              <div className="absolute left-1/2 top-14 z-30 flex -translate-x-1/2 items-center gap-3 rounded-md bg-[#272425] px-3 py-1.5 text-[12.5px] text-white shadow-lg">
                 <span>
                   {doc.kind === "assembly" ? tr("Úprava podsestavy") : tr("Úprava dílu")} {tr("v sestavě „")}{parentAsm.asm.name}“{asmStack.length > 1 ? tr(" (úroveň {0})", asmStack.length) : ""}
                 </span>
-                <button type="button" data-back-to-asm onClick={() => void backToAssembly()} className="rounded bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#2563eb] hover:bg-blue-50">
+                <button type="button" data-back-to-asm onClick={() => void backToAssembly()} className="rounded bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#272425] hover:bg-[#eef2f6]">
                   {tr("← Zpět do sestavy")}
                 </button>
               </div>
@@ -5394,6 +5405,9 @@ export function CadApp() {
                   <TechPanel key={docKeyNow} doc={doc} run={(t) => runAgentRef.current(t)} sel={isAsm ? undefined : selFaces} />
                 </div>
               </FloatPanel>
+            )}
+            {unrollOpen && !isAsm && (
+              <FacePatternPanel key={docKeyNow} doc={buildDocView} faces={selFaces} onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))} onClose={() => { setUnrollOpen(false); setSelFilter("all"); }} />
             )}
             {dfmOpen && !isAsm && (
               <DfmPanel
@@ -5446,7 +5460,7 @@ export function CadApp() {
             {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
             {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} pos="absolute bottom-24 z-20 sm:bottom-auto sm:top-14" />}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
-            {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
+            {toast && <div data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
             {exportChk && (
               <div data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>
                 <span>{exportChk.text}</span>
@@ -5516,7 +5530,7 @@ export function CadApp() {
 
           {/* Formulář prvku (jako „Options“ v ZW3D) */}
           {isAsm && asmSel && doc.components?.find((c) => c.id === asmSel) && (
-            <CommandWindow over onClose={() => setAsmSel(null)}>
+            <CommandWindow over expand={mate?.compId === asmSel} onClose={() => setAsmSel(null)}>
               <CommandHead icon="cube" tone="create" title={tr("Komponenta")} name={doc.components.find((c) => c.id === asmSel)!.name} onClose={() => setAsmSel(null)} />
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <AsmProps
@@ -5658,7 +5672,7 @@ export function CadApp() {
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}
-        {hud && !active && !sketch && !ctx && !measure && !refPick && (
+        {hud && !active && !sketch && !ctx && !measure && !refPick && !unrollOpen && (
           <HudBar
             x={hud.x}
             y={hud.y}

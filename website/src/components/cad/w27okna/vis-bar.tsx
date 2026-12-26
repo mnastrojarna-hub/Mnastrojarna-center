@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import { Dropdown, type RGroup, type RItem, type RMenuEntry } from "../ribbon";
 import { FilterLock } from "./filter-pick";
+import { useRootFlag } from "./root-flag";
 import type { PickFilterCtl } from "./use-pick-filter";
 
 const KEY = "mncad.w27.visbar";
@@ -47,6 +48,7 @@ function BarBtn({ id, icon, label, onClick, active, disabled, menu, text, swatch
 
 export function VisBar({ groups, hasBody, color, transparent, onTransparent, hidden, hideLabel, onHide, pf }: VisBarProps) {
   const [open, setOpen] = useState(true);
+  useRootFlag("data-cad-vis");
   useEffect(() => {
     try {
       const v = localStorage.getItem(KEY);
