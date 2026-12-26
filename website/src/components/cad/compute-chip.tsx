@@ -18,8 +18,12 @@ const STALL_MS = 5_000;
 export function progressLabel(p: CadProgress): string {
   if (p.op === "compare" && p.phase === "feature" && p.type === undefined && p.id === undefined) return tr("Porovnání {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   if (p.op === "compare" && p.phase === "start") return tr("Porovnávám s referenčním modelem…");
+  if (p.op === "stepSplit" && p.type === "index") return tr("Čtu soubor STEP – {0} z {1} MB", Math.max(0, p.index + 1), p.total);
   if (p.op === "stepSplit") return p.phase === "feature" ? tr("Čtu strukturu sestavy STEP – díl {0}/{1}", p.index + 1, p.total) : tr("Čtu strukturu sestavy STEP…");
   if (p.op === "asmParts" && p.phase === "feature") return tr("Načítám díl {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
+  // vlna 26 (A8): velká sestava po dílech ve více jádrech
+  if (p.type === "asm" && p.op === "export") return tr("Exportuji díl {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
+  if (p.type === "asm") return tr("Přesně kontroluji díl {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
   // kroky uvnitř převodu STEP (bod 22h kolo 7, formats/export.ts writeStepFile): přenos tvaru / zápis textu / čtení souboru
   if (p.op === "export" && p.phase === "feature") return tr("Export – krok {0}/{1} převodu{2}", p.index + 1, p.total, p.name ? ` (${p.name})` : "");
   if ((p.op === "validity" || p.op === "exportStats") && p.phase === "feature") return tr("Přesná kontrola: plocha {0}/{1}", p.index + 1, p.total);

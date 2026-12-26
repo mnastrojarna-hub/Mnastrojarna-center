@@ -19,7 +19,7 @@ import type { MeasureQuery } from "./measure";
 import type { SurfQuery } from "./surf-query";
 import type { PlaneDef, Ref } from "./refs";
 import type { CadDoc, ComponentSource, ExportFormat, Feature, Vec3 } from "./types";
-import { blobIdOf, blobOf, blobRefsIn, blobsPending, ensureBlobs, putBlobAs } from "./blobs";
+import { blobIdOf, blobOf, blobSize, hasBackedBlobs, blobRefsIn, blobsPending, ensureBlobs, putBlobAs, releaseBlob } from "./blobs";
 import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText } from "./kernel-errors";
 import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults, StepSplitResult } from "./kernel-protocol";
@@ -72,6 +72,11 @@ export class CadCancelled extends Error {
   }
 }
 export const isCancelled = (e: unknown): e is CadCancelled => e instanceof CadCancelled;
+
+/** nejvíc dat dílů ze souboru v jednom požadavku na jádro (strop haldy WASM je 4 GB) */
+const ONE_CALL_MAX = 1024 * 1048576;
+/** jádro ve vlákně CLI: díly velkého souboru se stavějí po skupinách, aby jejich data nebyla v paměti všechna najednou */
+const GROUP_BYTES = 64 * 1048576;
 
 /** klient jádra (`cad` v prohlížeči, jádro vlákna běhu v CLI) */
 export type KernelClient = ReturnType<typeof makeKernelClient>;
@@ -207,7 +212,14 @@ export function makeKernelClient(t: KernelTransport) {
         knownRefs.set(p.key, [...blobRefsIn(p.source)]);
         knownSrc.set(p.key, p.source);
       }
-      const refs = t.sharedBlobs && !knownRefs.size ? new Set<string>() : op === "asmKnow" ? new Set<string>() : keyRefs(msg, blobRefsIn(msg));
+      const refs = t.sharedBlobs && !knownRefs.size && !hasBackedBlobs() ? new Set<string>() : op === "asmKnow" ? new Set<string>() : keyRefs(msg, blobRefsIn(msg));
+      // velká sestava: data, která by jádro muselo dostat najednou, se nevejdou – pravdivá hláška dřív, než dojde paměť
+      const need = hasBackedBlobs() ? [...refs].reduce((s, ref) => s + (sent.has(blobIdOf(ref)) ? 0 : (blobSize(ref) ?? 0)), 0) : 0;
+      if (need > ONE_CALL_MAX) {
+        pending.delete(id);
+        reject(new Error(tr("Paměť: tato operace potřebuje v jednom CAD jádře přesná tělesa ze {0} MB dat, vejde se nejvýš {1} MB. Udělejte ji nad podsestavou nebo nad vybranými díly.", Math.round(need / 1048576), ONE_CALL_MAX / 1048576)));
+        return;
+      }
       const send = () => {
         if (!pending.has(id)) return; // mezitím zrušeno
         const wk = w();
@@ -224,8 +236,15 @@ export function makeKernelClient(t: KernelTransport) {
             bytes += b.length;
             sent.add(bid);
           }
+        if (t.sharedBlobs && hasBackedBlobs()) {
+          // jádro ve vlákně CLI čte ze společného úložiště – data se pustí až po jeho odpovědi
+          const p = pending.get(id)!;
+          const free = () => refs.forEach(releaseBlob);
+          pending.set(id, { ...p, resolve: (v) => (free(), p.resolve(v)), reject: (e) => (free(), p.reject(e)) });
+        }
         const tp = performance.now();
         wk.post((blobs ? { id, ...msg, blobs } : { id, ...msg }) as unknown as KernelEnvelope);
+        for (const ref of blobs ? refs : []) releaseBlob(ref); // data ze souboru už má jádro – v paměti stránky nezůstanou
         // jádro si data po této dávce nenechá – další požadavek na tentýž soubor je pošle znovu
         if ((msg as { drop?: boolean }).drop) for (const ref of refs) sent.delete(blobIdOf(ref));
         const dt = performance.now() - tp;
@@ -295,8 +314,27 @@ export function makeKernelClient(t: KernelTransport) {
     exportStats: (doc: CadDoc, bytes: Uint8Array, format: "step" | "brep", full?: boolean, exactMax?: number) => call({ op: "exportStats", doc, bytes, format, ...(full ? { full } : {}), ...(exactMax ? { exactMax } : {}) }),
     /** přesná kontrola platnosti tělesa (BRepCheck přesnou metodou) – `maxFaces` = nad tolik ploch se neprovede */
     validity: (doc: CadDoc, maxFaces?: number) => call({ op: "validity", doc, ...(maxFaces !== undefined ? { maxFaces } : {}) }),
+    /** vlna 26 (A8): jeden díl velké sestavy (pomocné jádro): míry a / nebo jeho STEP; `null` = díl nemá těleso */
+    asmPartJob: (source: ComponentSource, o: { step?: boolean; full?: boolean; exactMax?: number }) => call({ op: "asmPartJob", source, ...o, ...(t.sharedBlobs ? {} : { drop: true }) }),
+    /** míry jednoho dílu ze souboru STEP (zpětná kontrola velké sestavy) */
+    stepStats: (bytes: Uint8Array, full?: boolean, exactMax?: number) => call({ op: "stepStats", bytes, ...(full ? { full } : {}), ...(exactMax ? { exactMax } : {}) }),
     /** díly sestavy; `offset`/`total` = pořadí dávky v celém načítání (pro průběh „díl k z n“) */
-    asmParts: (parts: { key: string; source: ComponentSource }[], offset = 0, total = parts.length, lod = false, drop = false) => call({ op: "asmParts", parts, offset, total, ...(lod ? { lod } : {}), ...(drop && !t.sharedBlobs ? { drop } : {}) }),
+    asmParts: async (parts: { key: string; source: ComponentSource }[], offset = 0, total = parts.length, lod = false, drop = false): Promise<KernelResults["asmParts"]> => {
+      const one = (l: typeof parts, at: number) => call({ op: "asmParts", parts: l, offset: at, total, ...(lod ? { lod } : {}), ...(drop && !t.sharedBlobs ? { drop } : {}) });
+      if (!t.sharedBlobs || !hasBackedBlobs()) return one(parts, offset);
+      const out: KernelResults["asmParts"] = [];
+      for (let i = 0; i < parts.length; ) {
+        const l: typeof parts = [];
+        for (let n = 0; i < parts.length && (!l.length || n < GROUP_BYTES); i++) {
+          const refs = [...blobRefsIn(parts[i].source)];
+          n += refs.reduce((s, r) => s + (blobSize(r) ?? 0), 0);
+          if (refs.length) knownRefs.set(parts[i].key, refs); // vyřazené těleso se postaví znovu – data se k němu dotáhnou
+          l.push(parts[i]);
+        }
+        out.push(...(await one(l, offset + out.length)));
+      }
+      return out;
+    },
     /**
      * Sestava STEP → díly (každý svůj STEP). `null` = soubor není sestava. Data dílů zůstávají v jádře a ukládají se i
      * u klienta (pro uložení .mncad a nové jádro po pádu).
@@ -312,6 +350,10 @@ export function makeKernelClient(t: KernelTransport) {
         }
       return res;
     },
+    /**
+     * Velký soubor STEP (A5) → díly bez dat, jen úseky původního souboru (volající je zpřístupní `backParts`). `path` = cesta pro jádro ve vlákně CLI; v prohlížeči čte worker přímo z vybraného souboru.
+     */
+    stepSplitFile: (file: Blob, fileName: string, path?: string): Promise<StepSplitResult> => call({ op: "stepSplit", bytes: new Uint8Array(0), fileName, file: path ?? file }),
     /** odběr pádů jádra (po pádu se spustí nové) – UI zobrazí zprávu (`reason`) a přestaví model; `raw` = původní chyba */
     onRestart: (fn: (reason: string, raw: string) => void) => {
       restartListeners.add(fn);

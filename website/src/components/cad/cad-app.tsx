@@ -37,6 +37,7 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
+import "@/cad/w26vykon/asm-web"; // vlna 26 (A8): velké sestavy ve více jádrech
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
 import { screwDriveEdit } from "@/cad/asm-screw-drive";
@@ -48,7 +49,7 @@ import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
-import { blobsPending, docBlobRefs, embedBlobs, ensureBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
+import { blobsPending, docBlobRefs, embedBlobs, ensureDocBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
 import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
@@ -1450,7 +1451,7 @@ export function CadApp() {
           return btoa(b);
         };
         if (format === "mncad") {
-          await ensureBlobs();
+          await ensureDocBlobs(d);
           const lost = missingBlobFiles(d);
           const p = projectJson(d); // revize modelu v souboru (vlna 22, bod 12)
           const u8 = new TextEncoder().encode(p.json);
@@ -1680,16 +1681,22 @@ export function CadApp() {
    * Uložit / export / sdílet z dokončeného stavu (vlna 22, bod 12): nejdřív bariéra rozepsaných změn, pak počkat na frontu
    * běhů a stavbu (chip „Čekám na dokončení výpočtu…“ se Zrušit – run-chip.tsx). false = čekání zrušeno, akce se neprovede.
    */
-  const waitOutputs = async (what: string): Promise<boolean> => {
+  const waitOutputs = async (what: string, data = false): Promise<boolean> => {
     flushPending(what);
     const ok = await outputGate.wait(what, () => appRuns.busy() || buildBusy(), async () => {
       await appRuns.idle();
       await buildIdle();
     });
-    // vlna 26 (A1): sestava otevřená z mezipaměti – uložení a sdílení potřebují i data dílů, která se dotahují na pozadí
-    if (ok && blobsPending(docBlobRefs(histRef.current.present))) {
+    // vlna 26 (A1, A5): uložení a sdílení (`data`) potřebují i data dílů, která se dotahují na pozadí nebo zůstala v souboru;
+    // export 3D si je bere jádro samo po dílech
+    if (ok && data && blobsPending(docBlobRefs(histRef.current.present))) {
       flash(tr("Dotahuji data dílů ze souboru – {0} proběhne hned potom.", what));
-      await ensureBlobs();
+      try {
+        await ensureDocBlobs(histRef.current.present);
+      } catch (e) {
+        setNotice({ title: tr("Dokument {0} se nepodařilo uložit ani sdílet", histRef.current.present.name), body: (e as Error).message });
+        return false;
+      }
     }
     return ok;
   };
@@ -3552,7 +3559,7 @@ export function CadApp() {
     flushPending("save");
     const t = await pickSaveTarget(`${safeName(histRef.current.present.name)}.mncad`, "application/json");
     if (!t) return;
-    if (!(await waitOutputs(tr("uložení")))) {
+    if (!(await waitOutputs(tr("uložení"), true))) {
       return flash(tr("Uložení zrušeno – soubor nebyl zapsán."));
     }
     const d = histRef.current.present;
@@ -3567,7 +3574,7 @@ export function CadApp() {
     flushPending("save"); // rozepsané pole / list výkresu patří do ukládaného souboru (i Ctrl+S, tlačítko Uložit)
     const t = projectTarget.current;
     if (t?.handle) {
-      if (!(await waitOutputs(tr("uložení")))) return flash(tr("Uložení zrušeno."));
+      if (!(await waitOutputs(tr("uložení"), true))) return flash(tr("Uložení zrušeno."));
       try {
         const d = histRef.current.present;
         const p = projectJson(d);
@@ -3583,7 +3590,7 @@ export function CadApp() {
     await saveProjectAs();
   };
   /** Sdílet: z dokončeného stavu (rozepsané změny zapsané, fronta a stavba doběhly) – jinak se dialog neotevře */
-  const openShare = () => void waitOutputs(tr("sdílení")).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
+  const openShare = () => void waitOutputs(tr("sdílení"), true).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
   // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
   // jedno místo pro všechny zápisy: po každé změně dokumentu / záložek relace sama zjistí rozdíl proti společnému stavu
   const liveCtl = useLive({

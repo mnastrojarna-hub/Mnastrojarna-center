@@ -12,6 +12,7 @@ import { shapeOfDoc } from "./asm-kernel";
 import { cachedExact } from "./w25step19/exact-cache";
 import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
+import { writeStepFile } from "./formats/export";
 import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
 import type { CadDoc, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
@@ -67,6 +68,9 @@ export type KernelShapeStats = {
   refinedCurves3d?: number;
   /** soubor STEP: přesnost uvedená v souboru (UNCERTAINTY) [mm] */
   declaredPrecision?: number;
+  /** velká sestava kontrolovaná po dílech (w26vykon/asm-jobs.ts): kolik různých dílů a které neodpovídají */
+  byParts?: number;
+  where?: string;
 };
 
 export { EXPORT_VALID_FACES } from "./validity";
@@ -234,6 +238,45 @@ function retolExact(s: r.AnyShape): { valid: boolean; badFaces: number; maxTol: 
   }
 }
 
+/** Načte soubor a změří ho (těleso smaže volající). */
+async function readStats(bytes: Uint8Array, format: "step" | "brep", full: boolean, exactMax: number): Promise<{ shape: r.AnyShape; stats: KernelShapeStats }> {
+  const file: r.AnyShape = format === "step" ? await r.importSTEP(new Blob([bytes as BlobPart])) : importBREP(new TextDecoder().decode(bytes));
+  if (!file || (file as { isNull?: boolean }).isNull) throw new Error(tr("soubor neobsahuje žádný tvar"));
+  try {
+    const stats = shapeStats(file, true, full, exactMax);
+    if (format === "step") {
+      // vlna 24 kolo 4 (x2): zpřesnění p-křivek při zápisu a přesnost uvedená v souboru – do řádku kontroly
+      const rf = readStepRefine(bytes);
+      if (rf) Object.assign(stats, { refinedEdges: rf.edges, refinedPcurves: rf.pcurves, refinedDevBefore: rf.devBefore, refinedDevAfter: rf.devAfter }, rf.curves3d ? { refinedCurves3d: rf.curves3d } : {});
+      const unc = readStepUncertainty(bytes);
+      if (unc !== null) stats.declaredPrecision = unc;
+    }
+    return { shape: file, stats };
+  } catch (e) {
+    free(file);
+    throw e;
+  }
+}
+
+/** vlna 26 (A8): míry jednoho dílu znovu načteného ze souboru velké sestavy (čerstvé jádro) */
+export async function stepStats(bytes: Uint8Array, full = false, exactMax = EXACT_AUTO_FACES): Promise<KernelShapeStats> {
+  const { shape, stats } = await readStats(bytes, "step", full, exactMax);
+  free(shape);
+  return stats;
+}
+
+/** vlna 26 (A8): jeden díl velké sestavy – soubor STEP a / nebo míry modelu; `null` = díl nemá těleso */
+export async function asmPartJob(doc: CadDoc, o: { step?: boolean; full?: boolean; exactMax?: number }): Promise<{ step: Uint8Array | null; stats: KernelShapeStats } | null> {
+  const body = await shapeOfDoc(doc);
+  if (!body) return null;
+  try {
+    const max = o.exactMax ?? EXACT_AUTO_FACES;
+    return { stats: shapeStats(body, max > 0, o.full === true, max), step: o.step ? writeStepFile(body) : null };
+  } finally {
+    free(body);
+  }
+}
+
 /**
  * Model (díl / sestava) a znovu načtený soubor STEP / BREP – míry pro porovnání (`exportCheck` v agent-out.ts). Soubor se
  * kontroluje i přesnou metodou (do `EXACT_AUTO_FACES` ploch, 22a); model přesně jen tehdy, když soubor přesnou kontrolou
@@ -255,16 +298,9 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
   body = null;
   let file: r.AnyShape | null = null;
   try {
-    file = format === "step" ? await r.importSTEP(new Blob([bytes as BlobPart])) : importBREP(new TextDecoder().decode(bytes));
-    if (!file || (file as { isNull?: boolean }).isNull) throw new Error(tr("soubor neobsahuje žádný tvar"));
-    const fileStats = shapeStats(file, true, full, exactMax);
-    if (format === "step") {
-      // vlna 24 kolo 4 (x2): zpřesnění p-křivek při zápisu a přesnost uvedená v souboru – do řádku kontroly
-      const rf = readStepRefine(bytes);
-      if (rf) Object.assign(fileStats, { refinedEdges: rf.edges, refinedPcurves: rf.pcurves, refinedDevBefore: rf.devBefore, refinedDevAfter: rf.devAfter }, rf.curves3d ? { refinedCurves3d: rf.curves3d } : {});
-      const unc = readStepUncertainty(bytes);
-      if (unc !== null) fileStats.declaredPrecision = unc;
-    }
+    const got = await readStats(bytes, format, full, exactMax);
+    file = got.shape;
+    const fileStats = got.stats;
     // soubor přesně neplatný: příčina doložená přepočtem tolerancí (jen nad načteným souborem, viz retolExact)
     const rt = fileStats.validExact === false ? retolExact(file) : null;
     if (rt) Object.assign(fileStats, { retolValid: rt.valid, retolMaxTol: rt.maxTol }, rt.valid ? {} : { retolBadFaces: rt.badFaces });

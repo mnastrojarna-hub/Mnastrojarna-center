@@ -6,7 +6,7 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { cad, CadCancelled, makeMeshHelper } from "@/cad/client";
 import { beginOpen } from "@/cad/w26vykon/open-progress";
-import { blobOf, ensureBlobs, isBlobRef } from "@/cad/blobs";
+import { blobSize, ensureBlobs, isBlobRef } from "@/cad/blobs";
 import { runSliced } from "@/cad/w26vykon/slices";
 import { liteCache, liteEnabled, trimLite } from "@/cad/w26vykon/lite-idb";
 import { perfMark } from "@/cad/perf-log";
@@ -61,7 +61,7 @@ export function fileComponentAsPart(c: AsmComponent): CadDoc | null {
 
 /** klíče, které se právě načítají (opakované spuštění efektu je nepožádá znovu) */
 const inflight = new Set<string>();
-const sizeOf = (s: ComponentSource): number => (s.kind === "file" ? (isBlobRef(s.data) ? (blobOf(s.data)?.length ?? 0) : s.data.length * 0.75) : 50_000);
+const sizeOf = (s: ComponentSource): number => (s.kind === "file" ? (isBlobRef(s.data) ? (blobSize(s.data) ?? 0) : s.data.length * 0.75) : 50_000);
 
 /** Rozdělí díly na dávky: první malá (rychlý první obraz), další do ~3 MB dat nebo 16 dílů. */
 export function chunkParts<T extends { source: ComponentSource }>(parts: T[], first = 4, maxBytes = 3 * 1048576, maxParts = 16): T[][] {
@@ -82,6 +82,11 @@ export function chunkParts<T extends { source: ComponentSource }>(parts: T[], fi
   if (cur.length) out.push(cur);
   return out;
 }
+
+/** data dílů, od kterých se sestava načítá v úsporném režimu paměti */
+const HEAVY_BYTES = 64 * 1048576;
+/** po kolika bajtech dat dílů se pomocné jádro vymění */
+const RECYCLE_BYTES = 120 * 1048576;
 
 /**
  * Načte díly sestavy po dávkách; `onChunk` dostane výsledky každé dávky hned (obraz přibývá). Chyba jádra (pád) ukončí
@@ -136,6 +141,9 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
       perfMark("ui.lite.hits", Date.now() - t0, { hits: hits.size, parts: parts.length });
     }
   }
+  // vlna 26 (B2): u velké sestavy si ani hlavní jádro díly nenechává (přesné těleso postaví, až bude potřeba) a pomocné jádro
+  // se po ~120 MB dat dílů vymění za nové – halda WASM jen roste, sama se nikdy nezmenší
+  const heavy = rest.reduce((s, p) => s + sizeOf(p.source), 0) > HEAVY_BYTES;
   const queue = chunkParts(rest);
   const offName = cad.onProgress((p) => p?.op === "asmParts" && p.phase === "feature" && run.step(done, p.name));
   const helpers = typeof Worker === "undefined" ? 0 : helperCount(rest.length);
@@ -152,16 +160,22 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     // hlavní jádro bere dávky z fronty; pomocná jádra (kolo 17f: sítě dílů paralelně na více jádrech procesoru) také –
     // selže-li pomocné jádro (paměť), jeho dávka se vrátí do fronty hlavnímu
     const worker = async (k: (typeof pool)[number] | null) => {
+      let used = 0;
       for (;;) {
         stop();
         const ch = queue.shift();
         if (!ch) return;
         if (!k) {
-          const res = await cad.asmParts(ch, done, parts.length, true);
-          own.push(...ch);
+          const res = await cad.asmParts(ch, done, parts.length, true, heavy);
+          (heavy ? elsewhere : own).push(...ch);
           finish(ch, res);
           continue;
         }
+        if (heavy && used > RECYCLE_BYTES) {
+          k.shutdown(); // další požadavek spustí novou instanci
+          used = 0;
+        }
+        used += ch.reduce((s, p) => s + sizeOf(p.source), 0);
         let res: { key: string; result: BuildResult }[];
         try {
           res = await k.asmParts(ch, done, parts.length, true, true);

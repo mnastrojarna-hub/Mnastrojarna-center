@@ -38,3 +38,20 @@ Otevření: neměřeno (sestava nebyla otevřena ze souboru)	Opening: not measur
 Otevření dílů: {0} s	Opening of parts: {0} s
 Otáčení: {0} snímků za sekundu	Rotation: {0} frames per second
 Kontrola kolizí: {0} s	Collision check: {0} s
+{0} má {1} MB a neobsahuje strom výrobku – je to jeden díl. Tak velký díl se do paměti CAD jádra (4 GB) nevejde. Ve zdrojovém programu ho uložte jako sestavu, nebo ho rozdělte na menší soubory.	{0} is {1} MB and has no product tree – it is a single part. A part this large does not fit in the CAD kernel memory (4 GB). Save it as an assembly in the source program, or split it into smaller files.
+Čtu soubor STEP – {0} z {1} MB	Reading STEP file – {0} of {1} MB
+díl „{0}“ má v souboru jiné umístění než v modelu	part “{0}” has a different position in the file than in the model
+Dokument {0} se nepodařilo uložit ani sdílet	Document {0} could not be saved or shared
+Exportuji díl {0}/{1}: {2}	Exporting part {0}/{1}: {2}
+Jiná úloha nad velkou sestavou ještě běží – počkejte na její konec, nebo ji zrušte.	Another job on the large assembly is still running – wait for it to finish or cancel it.
+kontrolováno po dílech ({0} různých), umístění odpovídají	checked part by part ({0} different), positions match
+neodpovídá: {0}	does not match: {0}
+Paměť: díl „{0}“ ({1} MB dat) se nevešel ani do prázdného CAD jádra (4 GB). Skryjte ho, nebo ho ve zdrojovém programu rozdělte.	Memory: part “{0}” ({1} MB of data) did not fit even in an empty CAD kernel (4 GB). Hide it, or split it in the source program.
+Paměť: soubor STEP celé sestavy by měl {0} MB, do paměti se vejde nejvýš {1} MB. Exportujte sestavu po podsestavách.	Memory: the STEP file of the whole assembly would be {0} MB, at most {1} MB fit in memory. Export the assembly by subassemblies.
+Paměť: tato operace potřebuje v jednom CAD jádře přesná tělesa ze {0} MB dat, vejde se nejvýš {1} MB. Udělejte ji nad podsestavou nebo nad vybranými díly.	Memory: this operation needs exact bodies from {0} MB of data in one CAD kernel, at most {1} MB fit. Run it on a subassembly or on selected parts.
+Přesně kontroluji díl {0}/{1}: {2}	Exact check of part {0}/{1}: {2}
+Původní soubor STEP se od otevření změnil, přesunul nebo smazal – data dílu z něj už nejdou přečíst. Otevřete sestavu znovu.	The original STEP file has been changed, moved or deleted since it was opened – part data can no longer be read from it. Open the assembly again.
+Sestava nese {0} MB dat dílů – do jednoho souboru .mncad ani odkazu se nevejde (nejvýš {1} MB). Uložte jen podsestavu, nebo pracujte dál s původním souborem STEP.	The assembly carries {0} MB of part data – it does not fit in one .mncad file or link (at most {1} MB). Save only a subassembly, or keep working with the original STEP file.
+soubor má {0} kořenových výrobků místo jednoho	the file has {0} root products instead of one
+soubor neobsahuje strom sestavy	the file contains no assembly tree
+v podsestavě „{0}“ má soubor {1} výskytů, model {2}	subassembly “{0}” has {1} instances in the file, {2} in the model
