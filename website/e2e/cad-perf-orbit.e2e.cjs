@@ -57,6 +57,7 @@ const rstats = (p) => p.evaluate(() => (window.__mncadRender ? window.__mncadRen
 async function measure(browser, file) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   await ctx.addInitScript(initProbe);
+  if (process.env.E2E_CORES) await ctx.addInitScript((n) => Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => n }), Number(process.env.E2E_CORES));
   if (process.env.E2E_PERF_LIGHT) await ctx.addInitScript(() => localStorage.setItem('mn-cad-light-view-v1', '{"motion":true,"ask":false}')); // Zobrazení → Odlehčit (vlna 27)
   const p = await ctx.newPage();
   const errs = [];

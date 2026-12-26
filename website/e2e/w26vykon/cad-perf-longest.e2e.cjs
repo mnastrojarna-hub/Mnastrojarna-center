@@ -14,6 +14,8 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
+  // jako stroj s jiným počtem jader procesoru (podle něj se volí počet pomocných jader CADu)
+  if (process.env.E2E_CORES) await p.addInitScript((n) => Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => n }), Number(process.env.E2E_CORES));
   await startCad(p, BASE);
   await p.waitForTimeout(1500);
   const cdp = await b.newBrowserCDPSession();
@@ -23,8 +25,10 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
   await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['toplevel', 'devtools.timeline', 'blink.user_timing', 'v8', 'gpu', 'disabled-by-default-devtools.timeline'] }, transferMode: 'ReportEvents' });
   await p.evaluate(() => performance.mark('mn-t0'));
   const t0 = await p.evaluate(() => performance.getEntriesByName('mn-t0')[0].startTime);
+  const w0 = Date.now();
   await p.locator('input[type=file]').first().setInputFiles(file);
   await p.waitForFunction(() => /zobrazena za/.test(document.body.innerText), null, { timeout: 300000, polling: 250 });
+  console.log(`otevření ${Date.now() - w0} ms, jader ${process.env.E2E_CORES || 'podle stroje'}`);
   await p.waitForTimeout(1500);
   const end = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
   await cdp.send('Tracing.end');

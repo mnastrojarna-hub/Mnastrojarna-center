@@ -2,7 +2,7 @@
 # Sady měření výkonu velkých sestav (.github/workflows/mereni-vykonu.yml; jde pustit i ručně: bash e2e/w26vykon/mereni.sh otaceni).
 # Změna tohoto souboru na pracovní větvi měření spustí. Každé číslo se měří třikrát.
 set -e
-[ "$1" = seznam ] && { echo '["odezva-a","odezva-b","odezva-c"]'; exit 0; }
+[ "$1" = seznam ] && { echo '["odezva-4a","odezva-4b","odezva-4c","odezva-3a","odezva-3b","odezva-3c","odezva-2a","odezva-2b","jadra-4","jadra-3"]'; exit 0; }
 cd "$(dirname "$0")/../.."
 export E2E_BIG_DIR="${E2E_BIG_DIR:-${RUNNER_TEMP:-/tmp}/mereni}" E2E_BASE="${E2E_BASE:-http://127.0.0.1:4191}"
 mkdir -p "$E2E_BIG_DIR"
@@ -20,8 +20,12 @@ case $1 in
       case $p in 6000|b30000) for i in 1 2 3; do echo "odlehčené otáčení $p"; E2E_PERF_LIGHT=1 E2E_PERF_PARTS=$p node e2e/cad-perf-orbit.e2e.cjs || true; done;; esac
       rm -f "$E2E_BIG_DIR/mn-perf-$p.step"
     done ;;
+  jadra-*) # doba otevření 3 000 dílů podle počtu jader procesoru
+    soubor 3000
+    for i in 1 2; do uptime; E2E_CORES=${1#jadra-} E2E_PERF_PARTS=3000 node e2e/cad-perf-orbit.e2e.cjs || true; done ;;
   odezva-*) # první běh po startu stroje je nejpomalejší, proto víc strojů a pár běhů
-    for i in 1 2 3; do uptime; node e2e/w26vykon/cad-perf-longest.e2e.cjs || true; done ;;
+    c=${1#odezva-}
+    for i in 1 2 3; do uptime; E2E_CORES=${c%[abc]} node e2e/w26vykon/cad-perf-longest.e2e.cjs || true; done ;;
   otevreni-*)
     p=${1#otevreni-}
     soubor $p

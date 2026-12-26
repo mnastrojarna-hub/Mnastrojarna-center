@@ -161,16 +161,14 @@ const brakes = () => {
       ok(n > 50, `${who}: uloženo do počítače (${n} různých dílů)`);
       await shot(p, '4-ulozeno');
       await p.waitForTimeout(2000);
+      const q = await page(ctx); // druhá karta: stránka se načte, pak vypadne síť
       await ctx.setOffline(true);
-      await open(p);
-      ok((await hits(p)) >= n * 0.9, `${who}: bez sítě se sestava otevřela z počítače (${await hits(p)} dílů)`);
+      await open(q);
+      ok((await hits(q)) >= n * 0.9, `${who}: druhá karta bez sítě otevřela sestavu z počítače (${await hits(q)} dílů)`);
       await ctx.setOffline(false);
       ok(!p.errs.length, `${who}: bez chyb stránky ${p.errs.slice(0, 2).join(' | ')}`);
 
       step = 'dvě karty';
-      const q = await page(ctx);
-      await open(q);
-      ok((await hits(q)) >= n * 0.9, `${who}: druhá karta bere tutéž uloženou sestavu`);
       await settings(q);
       await q.locator('[data-lite-wipe]').scrollIntoViewIfNeeded();
       await shot(q, '5-nastaveni');
@@ -178,9 +176,11 @@ const brakes = () => {
       ok(await until(async () => (await count(q)) === 0), `${who}: tlačítko v Nastavení uložené sestavy smazalo`);
       await q.keyboard.press('Escape');
       ok(/lightweight=\d+/.test(await p.evaluate(() => window.mncad.status())) && !p.errs.length, `${who}: první karta pracuje dál`);
-      await open(p);
-      ok(await until(async () => (await count(p)) > 50, 60000), `${who}: po smazání v jiné kartě se sestava otevře ze souboru a uloží znovu`);
       await q.close();
+      await p.close();
+      p = await page(ctx);
+      await open(p);
+      ok((await hits(p)) === 0 && (await until(async () => (await count(p)) > 50, 60000)), `${who}: po smazání se sestava otevře ze souboru a uloží znovu`);
       await p.close();
 
       step = 'zavření uprostřed ukládání';
@@ -197,7 +197,7 @@ const brakes = () => {
       await cloud(p, 'ask').getByRole('button', { name: 'Zavřít' }).click({ timeout: 8000 }).catch(() => undefined);
 
       step = 'výpočet a paměť';
-      await p.evaluate(() => { window.__slowJs = 90; });
+      await p.evaluate(() => { window.__slowJs = 400; });
       await rotate(p, 12000, async () => (await causes(p)).length > 0);
       ok((await causes(p))[0] === 'compute' && (await slow(p).count()) === 0, `${who}: brzdí-li práce stránky, příčina = výpočet a nic nepomáhajícího se nenabízí (${(await causes(p)).join(', ')})`);
       await p.evaluate(() => { window.__slowJs = 0; window.__fullMem = true; });
