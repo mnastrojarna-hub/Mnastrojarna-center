@@ -23,6 +23,7 @@ import { freeSpot, occupancy } from "./free";
 import { nextViewLetter } from "../drawing-views-agent";
 import { moveDims, planDetails } from "./details";
 import { isProposal } from "./proposals";
+import { surfaceNeeds } from "./surface";
 import { connectionDims } from "./asm";
 import { missedHoles } from "./step-cut";
 import { planAssembly, planViews, type ViewPlan } from "./plan";
@@ -83,7 +84,7 @@ export async function evalSheet(c: AutoCtx, s0: DrawingDoc, opts: Partial<Drawin
   if (fill && overlapsAll(withAnnotations(res, anns))) {
     anns = textBeyond(res, anns);
     sheet = { ...sheet, annotations: anns };
-    const c = clearDims(res, anns, anns.filter((a) => a.type === "dim" && a.view !== "sheet" && a.placed !== "user").map((a) => a.id));
+    const c = clearDims(res, anns, anns.filter((a) => (a.type === "dim" || (a.type === "callout" && !!a.tol)) && a.view !== "sheet" && a.placed !== "user").map((a) => a.id));
     if (c.moved.length) {
       anns = c.anns;
       sheet = { ...sheet, annotations: anns };
@@ -157,7 +158,7 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
 
 const bad = (e: Eval) => (e.lost ? 1000 : 0) + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
-export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean } = {}): Promise<AutoSheetResult> {
+export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean; /** největší měřítko (druhý průchod, když se vedle pohledů nevejde 3D náhled) */ cap?: number } = {}): Promise<AutoSheetResult> {
   const log: string[] = [];
   const s0 = c.doc.drawings![c.idx];
   const o0 = sheetOptions(s0);
@@ -331,7 +332,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   };
   // 2. formát a měřítko
   const tiers = want.sheet ? [{ n: want.sheet, min: 0 }] : TIERS;
-  const cap = maxScale(plans.size);
+  const cap = Math.min(maxScale(plans.size), want.cap ?? Infinity);
   let best: Eval | null = null;
   let detailed: { e: Eval; left: number; notes: string[] } | null = null;
   const why: string[] = [];
@@ -361,6 +362,12 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       cands[i] = await evalSheet(c, s0, optsOf(plan, { sheet: t.n, orientation: e.o.orientation, scale: e.res.scaleValue }), own);
       if (best === e) best = null;
       if (!best || bad(cands[i]) < bad(best)) best = cands[i];
+    }
+    // překryv, který dělá jen kóta u rámu (delší popis s úchylkami, N22-10), odstraní posun pohledů – ne menší měřítko
+    for (const [i, e] of cands.entries()) {
+      if (e.lost || !e.overlaps) continue;
+      cands[i] = await shifted(e);
+      if (best === e || !best || bad(cands[i]) < bad(best)) best = cands[i];
     }
     const ok = cands.filter((e) => !e.lost).filter((e) => e.missing <= top!.missing && !e.overlaps && !e.skipped).sort((a, b) => b.res.scaleValue - a.res.scaleValue || nearFrame(a) - nearFrame(b));
     if (ok.length) {
@@ -400,6 +407,12 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       best = e;
       break;
     }
+  }
+  // V26-03: zvětšený malý díl zabral list a na 3D náhled nezbylo místo → menší normalizované měřítko (nejmíň 1:1) s náhledem
+  if (ir && !best.o.views.iso && best.res.scaleValue > 1 + 1e-9 && want.cap === undefined && !surfaceNeeds(best.res, best.anns).length) {
+    const less = STANDARD_SCALES.filter((x) => x < best!.res.scaleValue - 1e-9 && x >= 1 - 1e-9)[0];
+    const r = less ? await autoSheet(c, { ...want, cap: less }) : null;
+    if (r && (r.sheet.options as Partial<DrawingOptions>).views?.iso && !overlapsAll(withAnnotations(r.res, r.sheet.annotations)) && (r.dc?.items.filter(isMissing).length ?? 0) <= best.missing) return r;
   }
   const sheetName = best.res.sheet.name;
   log.push(tr("✓ výkres auto: {0} {1}, měřítko {2}, pohledy {3}{4}{5}", sheetName, best.o.orientation === "portrait" ? tr("na výšku") : tr("na šířku"), scaleLabel(best.res.scaleValue), plan.views.join(", "), plan.section ? tr(" (řez {0})", plan.section.plane) : "", best.o.views.iso ? tr(", izometrie") : ""));

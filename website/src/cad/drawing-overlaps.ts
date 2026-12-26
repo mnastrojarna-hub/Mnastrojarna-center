@@ -221,6 +221,8 @@ export function sheetOverlaps(res: Pick<DrawingResult, "polys" | "texts" | "ball
     const a = shrink(texts[i].box, 0.25);
     for (let j = i + 1; j < texts.length; j++) {
       const b = shrink(texts[j].box, 0.25);
+      // úchylky „+0,015 / 0“ těsně za vlastním popiskem (šířka popisku je tu odhad, ne skutečné písmo)
+      if (texts[i].t.u && texts[i].t.u === texts[j].t.u && [texts[i].t, texts[j].t].some((q) => q.size === 2.2)) continue;
       if (hit(a, b)) push("text-text", union(texts[i].box, texts[j].box), `„${texts[i].t.s}“ × „${texts[j].t.s}“`);
     }
     const g = shrink(texts[i].box, 0.35);

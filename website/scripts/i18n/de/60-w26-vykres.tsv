@@ -129,3 +129,7 @@ menší 3D náhled s vlastním měřítkem, posun všech pohledů (mm listu, y d
 {0} ze zadání („{1}“) na výkrese chybí; doplň: výkres razítko {2}="{1}"	{0} aus der Aufgabe („{1}“) fehlt auf der Zeichnung; ergänzen: zeichnung schriftfeld {2}="{1}"
 povrch	oberflächenbehandlung
 tepelné	wärmebehandlung
+kolize: {0}	Kollisionen: {0}
+{0} (zbude překryvů {1})	{0} (verbleibende Überlappungen: {1})
+samostatný přesun nepomůže – výkres auto	einzelnes Verschieben hilft nicht – zeichnung auto
+výkres upravit {0} posun="{1} {2}"	zeichnung bearbeiten {0} verschiebung="{1} {2}"

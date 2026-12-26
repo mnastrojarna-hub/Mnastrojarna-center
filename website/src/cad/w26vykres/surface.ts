@@ -2,10 +2,11 @@
  * Vlna 26 (V26-05): navržená drsnost lícovaných průměrů – značka na kótě s tolerancí, která drsnost ještě nemá.
  * Obecná drsnost je v razítku (R9a); značku dostane jen plocha, kde tolerance žádá hladší povrch. Hodnota je návrh („?“).
  */
-import type { DrawingAnnotation, Vec2 } from "../types";
+import type { DrawingAnnotation, Vec2, Vec3 } from "../types";
 import type { DrawingOptions, DrawingResult } from "../drawing";
 import { annToSheet, sheetToAnn, annotationGeometry, boxHitsSegs, textBox, withAnnotations } from "../drawing";
 import { dimValue, makeMark, shortId } from "../drawing-marks";
+import { textBox as realBox } from "../drawing-symbols";
 import { sheetOverlaps } from "../drawing-overlaps";
 import { allElementOverlaps } from "../w25pravda18/overlap-all";
 import type { DimCompleteResult } from "../dim-complete";
@@ -30,8 +31,7 @@ export function surfaceNeeds(res: DrawingResult, anns: readonly DrawingAnnotatio
  * Značka přímo na ploše (ISO 1302): u díry na spodní stěně v řezu (značka stojí v dutině), u čepu na horním obrysu; kóta
  * měřená vodorovně = svislá plocha, značka otočená. Vrací první místo bez překryvu od středu plochy, jinak null.
  */
-export function onSurface(res: DrawingResult, anns: readonly DrawingAnnotation[], i: number, ra: string): DrawingAnnotation | null {
-  const a = anns[i];
+export function onSurface(res: DrawingResult, anns: readonly DrawingAnnotation[], i: number, ra: string, a: DrawingAnnotation = anns[i]): DrawingAnnotation | null {
   if (a.type !== "dim" || (a.kind !== "vertical" && a.kind !== "horizontal")) return null;
   const v = res.views.find((x) => x.key === a.view);
   if (!v?.ents || v.brk?.length) return null;
@@ -63,8 +63,7 @@ export function onSurface(res: DrawingResult, anns: readonly DrawingAnnotation[]
 }
 
 /** Značka vedle dílu s odkazem, jehož šipka končí přímo na ploše (čep nebo díra, horní i spodní obrys) – když se na plochu sama nevejde. `cross` = smí přejít tenkou vynášecí čáru. */
-function leadSurface(res: DrawingResult, anns: readonly DrawingAnnotation[], i: number, ra: string, cross = false): DrawingAnnotation | null {
-  const a = anns[i];
+function leadSurface(res: DrawingResult, anns: readonly DrawingAnnotation[], i: number, ra: string, cross = false, a: DrawingAnnotation = anns[i]): DrawingAnnotation | null {
   if (a.type !== "dim" || (a.kind !== "vertical" && a.kind !== "horizontal")) return null;
   const v = res.views.find((x) => x.key === a.view);
   if (!v?.ents || v.brk?.length) return null;
@@ -137,14 +136,86 @@ function onDimLine(res: DrawingResult, anns: readonly DrawingAnnotation[], i: nu
   return cands.sort((x, y) => x.L - y.L).find((q) => !leaderCrosses(res, q.ann) && allElementOverlaps(withAnnotations(res, [...anns, q.ann]), true).length <= lines && !leaderOnText(res, now, q.ann) && sheetOverlaps(withAnnotations(res, [...anns, q.ann])).total <= base)?.ann ?? null;
 }
 
+const cross3 = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** díra popsaná odkazem v půdorysu → její stěny v řezu jako kóta průměru (jen pro umístění značky; na list se nekreslí) */
+function calloutInSection(res: DrawingResult, a: Extract<DrawingAnnotation, { type: "callout" }>, d: number, code: string): DrawingAnnotation | null {
+  const v = res.views.find((x) => x.key === a.view);
+  const ring = v?.ents?.find((e) => e.t === "arc" && Math.abs(2 * e.r - d) < 1e-2 && Math.abs(Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) - e.r) < 0.05 * d);
+  if (!v?.cam || ring?.t !== "arc") return null;
+  /** osy pohledu v modelu: x doprava, y dolů */
+  const axes = (c: { d: Vec3; x: Vec3 }): [Vec3, Vec3] => [c.x, cross3(c.d, c.x).map((q) => -q) as Vec3];
+  const [X, Y] = axes(v.cam);
+  const P: Vec3 = [0, 1, 2].map((k) => ring.c[0] * X[k] + ring.c[1] * Y[k]) as Vec3;
+  for (const s of res.views) {
+    if (!s.cam || !(s.sec || s.key === "section" || s.key.startsWith("cut:"))) continue;
+    const ax = axes(s.cam);
+    for (const k of [0, 1] as const) {
+      if (Math.abs(dot3(ax[k], v.cam.d)) > 1e-4) continue;
+      const c = dot3(P, ax[k]);
+      const wall = (x: number) => (s.ents ?? []).find((e) => e.t === "line" && !e.hidden && Math.abs(e.a[k] - x) < 1e-2 && Math.abs(e.b[k] - x) < 1e-2);
+      const w = wall(c - d / 2);
+      if (!w || w.t !== "line" || !wall(c + d / 2)) continue;
+      const at = (x: number): Vec2 => (k === 0 ? [x, w.a[1]] : [w.a[0], x]);
+      const edge = (x: number) => { const l = wall(x)!; return l.t === "line" ? l.a[k] : x; };
+      return { id: a.id, type: "dim", view: s.key, kind: k === 0 ? "horizontal" : "vertical", a: at(edge(c - d / 2)), b: at(edge(c + d / 2)), offset: 8, prefix: "Ø", tolerance: { kind: "fit", code } } as DrawingAnnotation;
+    }
+  }
+  return null;
+}
+
+/** značka drsnosti díry s popisem: na stěně díry v řezu, jinak u police popisu (na jejím volném konci, nebo vedle s odkazem) */
+function onCallout(res: DrawingResult, anns: readonly DrawingAnnotation[], i: number, d: number, ra: string): DrawingAnnotation | null {
+  const a = anns[i];
+  if (a.type !== "callout") return null;
+  const code = toleratedDia(a, undefined)?.tol;
+  const cut = code?.kind === "fit" ? calloutInSection(res, a, d, code.code) : null;
+  const wall = cut && (onSurface(res, anns, i, ra, cut) ?? leadSurface(res, anns, i, ra, false, cut));
+  if (wall) return wall;
+  const v = res.views.find((x) => x.key === a.view);
+  const shelf = annotationGeometry(res, [a]).polys.find((p) => !p.fill && p.layer === "dim" && p.pts.length === 3)?.pts;
+  if (!v || !shelf) return null;
+  const s = shelf[2];
+  const now = withAnnotations(res, [...anns]);
+  const base = sheetOverlaps(now).total;
+  const lines = allElementOverlaps(now, true).length;
+  const tight = tightAtFrame(now).length;
+  const ok = (q: DrawingAnnotation, cross = false) => {
+    const r = withAnnotations(res, [...anns, q]);
+    return !leaderCrosses(res, q) && !leaderOnText(res, now, q) && sheetOverlaps(r).total <= base && (cross || allElementOverlaps(r, true).length <= lines) && tightAtFrame(r).length <= tight;
+  };
+  if (s[0] > shelf[1][0]) {
+    // police vpravo: hrot na jejím konci, značka stojí za textem
+    const q = { id: `${a.id}-ra`, view: a.view, type: "roughness", at: sheetToAnn(v, [s[0], s[1]]), ra } as DrawingAnnotation;
+    const segs = [...res.polys, ...now.polys].filter((p) => p.layer !== "hatch" && !p.fill && !p.img).flatMap((p) => p.pts.slice(1).map((e, j): [Vec2, Vec2] => [p.pts[j], e]));
+    if (!boxHitsSegs([s[0] - 3.4, s[1] - 10.6, s[0] + 18.4, s[1] - 0.4], segs) && ok(q)) return q;
+  }
+  // vedle police s odkazem: nejbližší místo bez čar a textů, i uvnitř obrysu dílu (popis díry tam stojí taky)
+  const all = now.polys.filter((p) => p.layer !== "hatch" && !p.img).flatMap((p) => p.pts.slice(1).map((e, j): [Vec2, Vec2] => [p.pts[j], e]));
+  const texts = now.texts.map((x) => textBox(x));
+  const free = (b: [number, number, number, number]) => !boxHitsSegs(b, all) && !texts.some((q) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
+  const cands: { ann: DrawingAnnotation; L: number }[] = [];
+  for (let dx = -44; dx <= 32; dx += 2)
+    for (let dy = -30; dy <= 30; dy += 2) {
+      const at: Vec2 = [s[0] + dx, s[1] + dy];
+      const L = Math.hypot((dx >= 0 ? dx - 4 : dx + 8), dy);
+      if (L < 5 || L > 34 || Math.abs(dy) < 2 || !free([at[0] - 5, at[1] - 11, at[0] + 20, at[1] + 1.5])) continue;
+      cands.push({ ann: { id: `${a.id}-ra`, view: a.view, type: "roughness", at: sheetToAnn(v, at), leader: sheetToAnn(v, s), ra } as DrawingAnnotation, L });
+    }
+  const near = cands.sort((x, y) => x.L - y.L).slice(0, 60);
+  // odkaz smí napříč přejít tenkou vynášecí čáru, jen když jiné místo není
+  return (near.find((q) => ok(q.ann)) ?? near.find((q) => ok(q.ann, true)))?.ann ?? null;
+}
+
 /** odkaz značky nesmí jít přes text (ani se ho dotknout) */
 function leaderOnText(res: DrawingResult, now: DrawingResult, ann: DrawingAnnotation): boolean {
   const g = annotationGeometry(res, [ann]).polys.filter((p) => !p.fill);
   const l = g[g.length - 1]?.pts;
   if (!l || l.length !== 2) return false;
   return now.texts.some((t) => {
-    const b = textBox(t);
-    return boxHitsSegs([b[0] - 0.4, b[1] - 0.4, b[2] + 0.4, b[3] + 0.4], [[l[0], l[1]]]);
+    const b = realBox(t); // skutečná šířka písma – odhad přesahoval volný konec police a odkaz k ní nikdy neprošel
+    return boxHitsSegs([b.x0 - 0.4, b.y0 - 0.4, b.x1 + 0.4, b.y1 + 0.4], [[l[0], l[1]]]);
   });
 }
 
@@ -170,7 +241,7 @@ export function proposeSurface(res: DrawingResult, o: Partial<DrawingOptions>, a
   // značky drsnosti uživatele zůstávají jediné – kde drsnost předepsal sám, MNCAD nic nenavrhuje
   if (anns.some((a) => a.type === "roughness")) return { anns: out, added };
   for (const n of surfaceNeeds(res, anns)) {
-    const flat = onSurface(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra)) ?? onDimLine(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra), true);
+    const flat = onCallout(res, out, n.ann, n.d, raText(n.ra)) ?? onSurface(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra)) ?? onDimLine(res, out, n.ann, raText(n.ra)) ?? leadSurface(res, out, n.ann, raText(n.ra), true);
     if (flat) {
       out.push(flat);
       added.push(`Ø${n.d} ${raText(n.ra)}`);

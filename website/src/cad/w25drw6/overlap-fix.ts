@@ -101,7 +101,13 @@ export async function overlapIssueWithFix(ov: SheetOverlaps, res: DrawingResult,
   const { overlapIssueText } = await import("../drawing-overlaps");
   const named = await withSheetIds(ov, stored);
   const text = overlapIssueText(named);
-  if (!text || !named.byKind["text-dim"]) return text;
+  if (!text) return text;
+  if (!named.byKind["text-dim"]) {
+    // vlna 26 (N19-16): ostatní kolize s id obou objektů a ověřeným přesunem
+    const m = await import("../w26vykres/collisions");
+    const list = m.collisionNote(m.collisions(res, anns, stored));
+    return list ? `${text}; ${list}` : text;
+  }
   const note = fixNote(await overlapFixCommand(res, anns, stored), true);
   return note ? `${text}; ${note}` : text;
 }

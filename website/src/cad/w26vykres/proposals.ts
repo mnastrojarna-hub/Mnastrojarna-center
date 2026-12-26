@@ -49,6 +49,10 @@ export function toleratedDia(a: DrawingAnnotation, value: number | undefined): {
     return t && value ? { tol: t.tol, d: value } : null;
   }
   if (a.type !== "callout") return null;
+  // tolerance z příkazu / tlačítka Tol. stojí u popisu zvlášť (`tol`), v řádku „Ø10 skrz“ není
+  const own = /Ø\s*(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "");
+  const fit = own ? fitOfSuffix(a.tol) : null;
+  if (own && fit) return { tol: { kind: "fit", code: fit }, d: Number(own[1].replace(",", ".")) };
   for (const l of a.lines) {
     const m = /Ø\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z]{1,2}\d{1,2})(?!\d)/.exec(l);
     const code = m ? fitOfSuffix(m[2]) : null;

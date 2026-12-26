@@ -4850,7 +4850,7 @@ function fitTable(d: DrawingResult, rows: ReturnType<typeof fitRows>, polys: Pol
 
 import type { DrawingAnnotation, GdtSymbol } from "./types";
 import type { DetailDimRef } from "./types"; // B07b (kolo 4)
-import { calloutGeometry, calloutLines, symbolsAsGeometry } from "./drawing-symbols";
+import { calloutGeometry, calloutLines, symbolsAsGeometry, textWidth } from "./drawing-symbols";
 import { ordinateGeom } from "./drawing-ordinate";
 import { bindAnchors, followAnchors } from "./drawing-anchors"; // R15b (vlna 24 kolo 6)
 import { sheetDate } from "./w25drwm16/sheet-locale"; // kolo 16 (drwm, GUI16-04)
@@ -5394,16 +5394,22 @@ export type AnnGeometry = {
  * Polohy úchylek uložení u popisku kóty (mm listu): za popiskem „(+0,025/0)“, za popiskem nad sebou (horní / dolní úchylka),
  * na druhé straně kótovací čáry / police, před popiskem. Výchozí je první; `withAnnotations` vybere první bez překryvu.
  */
+const DEV_PAIR = /^\(?([^/·()]+)\/([^/·()]+)\)?$/;
+/** šířka úchylek za popiskem s mezerou [mm listu] */
+const devWidth = (dev: string): number => {
+  const m = DEV_PAIR.exec(dev);
+  return dev ? 1 + (m ? Math.max(textWidth(m[1], 2.2), textWidth(m[2], 2.2)) : textWidth(dev, DEV_SIZE)) : 0;
+};
 function devAlts(label: DText, dev: string, movable = false): DText[][] {
   const rad = ((label.rotate ?? 0) * Math.PI) / 180;
   const u: Vec2 = [Math.cos(rad), Math.sin(rad)];
   const n: Vec2 = [Math.sin(rad), -Math.cos(rad)];
-  const lw = label.s.length * label.size * CHAR_W;
+  const lw = textWidth(label.s, label.size); // skutečná šířka – odhad 0,6 nechával před úchylkami mezeru až 4 mm (N22-10)
   const [s0, s1] = label.anchor === "middle" ? [-lw / 2, lw / 2] : label.anchor === "end" ? [-lw, 0] : [0, lw];
   const at = (t: number, k: number): Vec2 => [label.x + u[0] * t + n[0] * k, label.y + u[1] * t + n[1] * k];
   const T = (p: Vec2, s: string, anchor: DText["anchor"], size = DEV_SIZE): DText => ({ x: p[0], y: p[1], s, size, anchor, rotate: label.rotate, layer: "dim" });
   // mezní úchylky nad sebou (ISO 129-1, vlna 26): horní nad dolní; do závorky v řádku jen, když se nad sebe nevejdou
-  const m = /^\(?([^/·()]+)\/([^/·()]+)\)?$/.exec(dev);
+  const m = DEV_PAIR.exec(dev);
   const pile = (s: number, a: "start" | "end") => [T(at(s, DEV_SIZE * 0.95), m![1], a, 2.2), T(at(s, -0.2), m![2], a, 2.2)];
   const out: DText[][] = [];
   if (m) out.push(pile(s1 + 1, "start"), pile(s0 - 1, "end"));
@@ -5475,8 +5481,10 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
   const fits: AnnGeometry["fits"] = [];
   const devs: AnnGeometry["devs"] = [];
   /** úchylky za popiskem (poslední vložený text) s náhradními polohami */
-  const pushDev = (label: DText, dev: string) => {
-    const alts = devAlts(label, dev, texts[texts.length - 1] === label);
+  const pushDev = (label: DText, dev: string, shelf = false) => {
+    // popis s odkazem: úchylky vždy na polici za prvním řádkem (místo na ní mají, N22-10)
+    const all = devAlts(label, dev, texts[texts.length - 1] === label);
+    const alts = shelf ? all.slice(0, 1) : all;
     devs.push({ at: texts.length, n: alts[0].length, alts });
     texts.push(...alts[0]);
   };
@@ -5690,7 +5698,12 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         break;
       }
       case "callout": {
-        calloutGeometry(polys, texts, a, (q) => S(a.view, q));
+        // popis díry s polem tolerance (Ø12H7 skrz): úchylky za prvním řádkem
+        const code = fitOfSuffix(a.tol);
+        const m = code ? /Ø(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "") : null;
+        const fitSize = m ? Number(m[1].replace(",", ".")) : 0;
+        const dev = code && m ? fitSuffix(fitSize, code, a.tolShow ?? d.fitShow ?? "dev") : "";
+        calloutGeometry(polys, texts, a, (q) => S(a.view, q), devWidth(dev));
         // značka skupiny děr u každé díry (souřadnicové kóty – který popis patří ke které díře)
         if (a.tag && a.tags?.length) {
           const pv = d.views.find((v) => v.key === a.view);
@@ -5709,15 +5722,10 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
             texts.push(cands.find((t) => !boxHitsSegs(textBox(t), segs)) ?? cands[0]);
           }
         }
-        // popis díry s polem tolerance (Ø12H7 skrz): úchylky za prvním řádkem
-        const code = fitOfSuffix(a.tol);
-        const m = code ? /Ø(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "") : null;
         const first = texts[t0];
         if (code && m && first) {
-          const size = Number(m[1].replace(",", "."));
-          fits.push({ label: calloutFirst(a), size, code });
-          const dev = fitSuffix(size, code, a.tolShow ?? d.fitShow ?? "dev");
-          if (dev) pushDev(first, dev);
+          fits.push({ label: calloutFirst(a), size: fitSize, code });
+          if (dev) pushDev(first, dev, true);
         }
         break;
       }
@@ -5785,7 +5793,7 @@ export function placeDevs(sheetTexts: DText[], ag: AnnGeometry): DText[] {
     // varianta s posunutým popiskem (3 texty) nahrazuje i popisek kóty před úchylkami
     const lab = labelBox.get(dv.at - 1);
     const moves = (alt: DText[]) => alt.length === 3;
-    const clearText = (alt: DText[]) => alt.every((t) => !boxes.some((b) => !(b === lab && moves(alt)) && overlaps(shrink(textBox(t)), b)));
+    const clearText = (alt: DText[]) => alt.every((t) => !boxes.some((b) => b !== lab && overlaps(shrink(textBox(t)), b)));
     const clearOwn = (alt: DText[]) => !own.length || !allElementOverlaps({ polys: own, texts: alt }).some((h) => h.kind === "text-ext");
     const pick = dv.alts.find((alt) => clearText(alt) && clearOwn(alt)) ?? dv.alts.find(clearText) ?? dv.alts[0];
     if (moves(pick)) {
