@@ -15,6 +15,7 @@
  * Klíče úprav zůstávají `pos:<číslo>` (vlna E, `výkres vygenerované …`).
  */
 import type { Vec2, Vec3 } from "./types";
+import { clockwiseRing, ringDisorder, ringSpots } from "./w26podsestavy/ring-order";
 
 export type BRect = { x: number; y: number; w: number; h: number };
 /** pohled pro pozice: klíč, obdélník geometrie na listu, promítnutí bodu modelu na list, místo pro kóty po stranách */
@@ -65,6 +66,8 @@ export type BalloonInput = {
 
 /** odkaz nesmí vést blíž než toto ke kotvě jiné pozice (kontrola listu hlásí pod 1 mm – drawing-overlaps.ts) [mm] */
 const ANCHOR_GAP = 1.5;
+/** nejvíc pozic, které se řadí podle čísel – víc jich obíhá pohled podle polohy dílů */
+const ORDER_MAX = 12;
 /** odkaz přes cizí součást: raději o tolik mm delší odkaz odjinud (N22-08) */
 const FOREIGN = 40;
 /** vzdálenost bodu c od úsečky ab */
@@ -304,8 +307,8 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
    * cizí součásti, přes které odkaz z balónku `p` ke kotvě `a` vede (N22-08): počet součástí, u jiného pohledu na trase
    * pohled jako celek. Bez mapy viditelnosti 0 (rozmístění po obálkách jako dřív).
    */
-  const foreign = (p: Vec2, a: Vec2, it: BItem, v: BView): number => {
-    if (!v.seen) return 0;
+  const foreignIds = (p: Vec2, a: Vec2, it: BItem, v: BView): Set<number | string> => {
+    if (!v.seen) return new Set();
     const me = indexOf.get(it)!;
     const L = dist(p, a);
     const ids = new Set<number | string>();
@@ -315,8 +318,9 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
       if (o !== -1 && o !== me) ids.add(o);
       for (const w of views) if (w !== v && q[0] > w.rect.x && q[0] < w.rect.x + w.rect.w && q[1] > w.rect.y && q[1] < w.rect.y + w.rect.h) ids.add(w.key);
     }
-    return ids.size;
+    return ids;
   };
+  const foreign = (p: Vec2, a: Vec2, it: BItem, v: BView): number => foreignIds(p, a, it, v).size;
   const anchorsIn = (it: BItem, v: BView): Vec2[] => {
     // skutečně viditelné plochy součásti; tečka se na ni musí vejít (0,7 mm), jinak nejhlubší bod
     const sp = v.seen?.spots(indexOf.get(it)!);
@@ -475,10 +479,10 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     const out = [first, ...anchorsIn(it, v).slice(0, v.seen ? 14 : 9)].filter((c, i, all) => all.findIndex((d) => dist(c, d) < 1e-6) === i && okA(c));
     return out.length ? out : [first];
   };
-  const tryPlace = (x: Rest, lim: number, strict: boolean): boolean => {
+  const tryPlace = (x: Rest, lim: number, strict: boolean, long = false): boolean => {
     for (const v of x.prefs) {
       const cands = strict ? anchorCands(x.it, v) : [anchorPick(x.it, v)];
-      const Lmax = maxLead(v);
+      const Lmax = long ? clearLead(v) : maxLead(v);
       let best: { p: Vec2; a: Vec2; cost: number } | null = null;
       const slots = slotsAll.get(v.key)!.filter((sl) => sl.ring < lim && free(sl.p));
       cands.forEach((a, ai) => {
@@ -505,6 +509,8 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     return false;
   };
   for (let lim = 1; lim <= RINGS && pending.length; lim++) pending = pending.filter((x) => !tryPlace(x, lim, true));
+  // vlna 27 (V26-11): o něco delší čistý odkaz je lepší než krátký přes kótu (`výkres auto` by kvůli němu vzalo větší formát)
+  pending = pending.filter((x) => !tryPlace(x, RINGS, true, true));
   // odkaz bez průchodu balónkem nejde: volné místo i tak (kontrola překryvů ho započte)
   pending = pending.filter((x) => !tryPlace(x, RINGS, false));
   // nikde místo: nejbližší slot v rámu (i přes překážky) – kontrola překryvů listu ho započte
@@ -647,20 +653,82 @@ export function layoutBalloons(inp: BalloonInput): BalloonLayout {
     if (!moved) break;
   }
 
-  // vlna 26 (B11): sestava v řezu – pozice v jedné řadě u řezu v pořadí 1-2-3, odkazy se nekříží a nevedou do jiného pohledu
-  if (inp.nested && views[0] && results.length > 1 && results.length === placed.length && placed.every((b) => b.assigned === "auto") && !Object.keys(edit.move ?? {}).length) {
-    const v = views[0];
-    const list = [...rest].sort((p, q) => p.it.pos - q.it.pos);
-    const found = orderedRow(v, list.map((x) => ({ it: x.it, a: anchorsIn(x.it, v) })), R, (p) => inRect(box(p), inp.bounds) && !occ.hit(box(p)), (p, a) => lines.crosses(p, a), (p, a, i) => FOREIGN * foreign(p, a, list[i].it, v), !!v.seen);
-    // řada má přednost před volným rozmístěním, jen když nevede přes víc cizích součástí (N22-08)
-    const over = (l: { p: Vec2; a: Vec2; it: BItem; v: BView }[]) => l.reduce((n, q) => n + foreign(q.p, q.a, q.it, q.v), 0);
-    const now = over(placed.map((b) => ({ p: [b.x, b.y] as Vec2, a: b.a, it: itemOf.get(b.id)!, v: vmap.get(b.view)! })));
-    if (found && (!v.seen || over(found.row.map((q, i) => ({ ...q, it: list[i].it, v }))) <= now || placed.some((b) => b.lost) || countCrossings(placed) > 0))
-      list.forEach((x, i) => {
-        const b = placed.find((o) => o.id === x.id)!;
-        Object.assign(b, { view: v.key, x: found.row[i].p[0], y: found.row[i].p[1], a: found.row[i].a });
+  // vlna 26 (B11), vlna 27: pozice v řadách podle čísel – jedna řada u řezu 1-2-3, jinak po směru hodin kolem pohledu
+  // ruční posun pořadí nevypíná: je to rozdíl proti automatické poloze (krok 4), jinak by posun jedné pozice přeskládal ostatní
+  const hands = placed.some((b) => b.mode === "locked");
+  if (views[0] && !hands && results.length > 1 && results.length === placed.length - placed.filter((b) => b.lost).length && placed.length <= ORDER_MAX) {
+    const freeBut = (p: Vec2, own: readonly PlacedBalloon[]) => inRect(box(p), inp.bounds) && !occ.hit(box(p)) && placed.every((b) => own.includes(b) || dist([b.x, b.y], p) >= 2 * R + 1);
+    type Lead = { p: Vec2; a: Vec2; it: BItem; v: BView };
+    const over = (l: Lead[]) => l.reduce((n, q) => n + foreign(q.p, q.a, q.it, q.v), 0);
+    /**
+     * Řada má přednost před volným rozmístěním, jen když se list nezhorší (N22-08): odkazy nevedou přes víc cizích součástí,
+     * nebo vedou jen přes ty, přes které už stejně vedou (deska pod řezem: tři pozice pod ní, čtvrtá se přidá do řady).
+     */
+    const better = (row: { p: Vec2; a: Vec2 }[], own: PlacedBalloon[], v: BView) => {
+      if (!v.seen || own.some((b) => b.lost) || countCrossings(placed) > 0) return true;
+      const ids = (l: Lead[]) => l.map((q) => foreignIds(q.p, q.a, q.it, q.v));
+      const now = ids(own.map((b) => ({ p: [b.x, b.y], a: b.a, it: itemOf.get(b.id)!, v: vmap.get(b.view)! })));
+      const then = ids(row.map((q, i) => ({ ...q, it: itemOf.get(own[i].id)!, v })));
+      const sum = (l: Set<number | string>[]) => l.reduce((n, x) => n + x.size, 0);
+      const known = new Set(now.flatMap((x) => [...x]));
+      return sum(then) <= sum(now) || (Math.max(...then.map((x) => x.size)) <= 1 && then.every((x) => [...x].every((k) => known.has(k))));
+    };
+    const put = (row: { p: Vec2; a: Vec2 }[], own: PlacedBalloon[], v: BView) =>
+      own.forEach((b, i) => {
+        Object.assign(b, { view: v.key, x: row[i].p[0], y: row[i].p[1], a: row[i].a });
         delete b.lost;
       });
+    /** pozice `own` (podle čísel) kolem pohledu po směru hodin */
+    const ring = (v: BView, own: PlacedBalloon[]) => {
+      const its = own.map((b) => itemOf.get(b.id)!);
+      const rest0 = placed.filter((b) => !own.includes(b));
+      const gap = 2 * R + 2;
+      let best: { row: { p: Vec2; a: Vec2 }[]; cost: number } | null = null;
+      for (let k = 0; k < 3; k++) {
+        const spots = ringSpots(v.rect, (s) => Math.max(8, (v.pad?.[s] ?? 0) + 3) + R + k * gap).filter((s) => freeBut(s.p, own));
+        const found = clockwiseRing({
+          spots, gap, anchors: its.map((it) => anchorsIn(it, v).slice(0, v.seen ? 14 : 9)),
+          cost: (p, a, i) => {
+            const L = dist(p, a);
+            if (L > clearLead(v) || lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3))) return null;
+            return L + FOREIGN * foreign(p, a, its[i], v);
+          },
+          clash: (x, y) => segmentsCross(x.p, x.a, y.p, y.a) || segmentHitsCircle(x.p, x.a, y.p, R + 0.3) || segmentHitsCircle(y.p, y.a, x.p, R + 0.3) || segDist(x.p, x.a, y.a) < ANCHOR_GAP || segDist(y.p, y.a, x.a) < ANCHOR_GAP,
+        });
+        if (found && (!best || found.cost + 10 * k < best.cost)) best = { row: found.row, cost: found.cost + 10 * k };
+      }
+      return best && better(best.row, own, v) ? best : null;
+    };
+    const line = (v: BView, own: PlacedBalloon[], turned: boolean) => {
+      const its = own.map((b) => itemOf.get(b.id)!);
+      const rest0 = placed.filter((b) => !own.includes(b));
+      const hits = (p: Vec2, a: Vec2) => lines.crosses(p, a) || rest0.some((o) => segmentsCross(p, a, [o.x, o.y], o.a) || segmentHitsCircle(p, a, [o.x, o.y], R + 0.3) || segmentHitsCircle([o.x, o.y], o.a, p, R + 0.3));
+      const r = orderedRow(v, its.map((it) => ({ it, a: anchorsIn(it, v) })), R, (p) => freeBut(p, own), hits, (p, a, i) => FOREIGN * foreign(p, a, its[i], v), turned);
+      return r && better(r.row, own, v) ? r : null;
+    };
+    /** nejlepší uspořádání podle čísel: jedna řada, jinak po směru hodin; `turned` = nouzově i řada čtená obráceně */
+    const arrange = (v: BView, own: PlacedBalloon[], turned: boolean) => {
+      const cross = (r: { row: { p: Vec2; a: Vec2 }[] }) => over(r.row.map((q, i) => ({ ...q, it: itemOf.get(own[i].id)!, v })));
+      const one = line(v, own, false);
+      const round = !one || cross(one) ? ring(v, own) : null;
+      return one && (!round || cross(one) <= cross(round)) ? one : (round ?? (turned ? line(v, own, true) : null));
+    };
+    const all = [...placed].sort((p, q) => p.pos - q.pos);
+    const v = views[0];
+    let done = false;
+    if (inp.nested && placed.every((b) => b.assigned === "auto") && (!v.seen || all.every((b) => visible(itemOf.get(b.id)!, v) < Infinity))) {
+      const found = arrange(v, all, !!v.seen);
+      if (found) put(found.row, all, v);
+      done = !!found;
+    }
+    // pozice rozdělené do víc pohledů: řada u každého zvlášť
+    if (!done && mapped)
+      for (const w of views) {
+        const own = all.filter((b) => b.view === w.key);
+        if (own.length < 2 || !ringDisorder(own.map((b) => ({ n: b.pos, c: [b.x, b.y] })))) continue;
+        const r = arrange(w, own, false);
+        if (r) put(r.row, own, w);
+      }
   }
 
   // 4) ručně posunuté (relativně k automatické poloze)

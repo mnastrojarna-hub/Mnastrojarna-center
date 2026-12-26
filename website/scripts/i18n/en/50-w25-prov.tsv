@@ -24,7 +24,6 @@ NATIVNÍ – ověřeno přehráním	NATIVE – verified by replay
 NEOVĚŘENO	UNVERIFIED
 obálka {0} × {1}	bounding box {0} × {1}
 objem {0} × {1} mm³	volume {0} × {1} mm³
-ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF a .mncad	verify origin: format “{0}” – STEP, PDF, DXF and .mncad can be verified
 Ověřuji…	Verifying…
 ploch {0} × {1}	faces {0} × {1}
 podklad skici převedený na entity	sketch underlay converted to entities

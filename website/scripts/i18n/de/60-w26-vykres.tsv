@@ -15,7 +15,7 @@
 {0} strojařskost listu (měřeno z PDF): {1}/100 · {2} · změřené měřítko {3} · změřeno kót {4}	{0} Zeichnungsgüte des Blatts (aus dem PDF gemessen): {1}/100 · {2} · gemessener Maßstab {3} · gemessene Maße {4}
 {0}: {1} překryvů, chybí {2} kót	{0}: {1} Überdeckungen, {2} Maße fehlen
 {0}: detaily drobných prvků se nevejdou ({1})	{0}: Einzelheiten kleiner Elemente passen nicht ({1})
-{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota="Ra …"	{0}ZU BESTÄTIGEN (Vorschlag von MNCAD): Rauheit {1} – nach der Toleranz vorgeschlagen, die Aufgabe nennt sie nicht; mit zeichnung rauheit bestätigen bestätigen oder mit zeichnung bearbeiten aN wert="Ra …" ändern
+{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance nebo označené plochy, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota="Ra …"	{0}ZU BESTÄTIGEN (Vorschlag von MNCAD): Rauheit {1} – nach der Toleranz oder der markierten Fläche vorgeschlagen, die Aufgabe nennt sie nicht; mit zeichnung rauheit bestätigen bestätigen oder mit zeichnung bearbeiten aN wert="Ra …" ändern
 {0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo="…" kreslil="…" materiál="…"	{0}ZU BESTÄTIGEN (Vorschlag von MNCAD): Schriftfeld – es fehlt {1} (auf dem Blatt „?“); ergänzen mit zeichnung schriftfeld nummer="…" gezeichnet="…" material="…"
 ✓ potvrzeno {0} navržených značek drsnosti	✓ {0} vorgeschlagene Rauheitszeichen bestätigt
 ✓ výkres auto: {0} {1}, měřítko {2}, pohledy {3}{4}{5}	✓ zeichnung auto: {0} {1}, Maßstab {2}, Ansichten {3}{4}{5}

@@ -6,6 +6,8 @@
  */
 import { lineDashOf, lineWidthOf, type RbPage } from "../drawing-readback";
 import { tr } from "../i18n";
+import { segInBox } from "../drawing-overlaps";
+import { ringDisorder } from "../w26podsestavy/ring-order";
 import type { Vec2 } from "../types";
 
 export type NormFind = { pts: number; text: string; fix: string; /** nález čitelnosti (překryvy, kótování), jinak norma */ key?: "overlaps" | "dims" | "details" | "title" };
@@ -15,6 +17,7 @@ export type NormInfo = {
   /** obrysy součástí, které se podélně neřežou */ whole?: { name: string; polys: Vec2[][] }[];
   threads?: SheetThread[];
   /** závit až na dno díry (název, hloubka, nejvýš možná délka závitu) */ deepTaps?: { name: string; depth: number; len: number }[];
+  /** číslo pozice → pohled, ke kterému patří */ balloonViews?: Record<string, string>;
   /** díry, které žádný řez neukazuje, a příkaz na doporučený řez */ missed?: { what: string; cmd: string };
 };
 
@@ -163,7 +166,7 @@ export function leadersThroughHoles(p: RbPage): number {
 export function crossedNotes(p: RbPage): boolean {
   // nadpis řezu „A–A“, přes který vede kótovací čára
   const thin = segs(p.lines);
-  const hit = (b: [number, number, number, number]) => thin.some((s) => Math.max(s[0][0], s[1][0]) > b[0] && Math.min(s[0][0], s[1][0]) < b[2] && Math.max(s[0][1], s[1][1]) > b[1] && Math.min(s[0][1], s[1][1]) < b[3] && len(s) > 2);
+  const hit = (b: [number, number, number, number]) => thin.some((s) => len(s) > 2 && segInBox(s[0], s[1], b)); // šikmý odkaz jen skutečným průchodem (vlna 27)
   if (p.texts.some((q) => /^[A-Z]–[A-Z]$/.test(q.s.trim()) && q.size >= 4 && hit([q.x + 0.3, q.y - 0.7 * q.size, q.x + 1.6 * q.size, q.y - 0.2]))) return true;
   const t = p.texts.find((q) => q.s.trim() === tr("Rozměry v mm"));
   if (!t) return false;
@@ -210,8 +213,11 @@ export function detailOrder(p: RbPage): boolean {
 /** B10: v poli Materiál je i stav nebo použití („– kalená“, „– vedení“) */
 export const materialExtra = (v: string | null): string | null => (v && /\s[–-]\s*\p{L}/u.test(v) ? v : null);
 
-/** B11: čísla pozic v kroužku nejsou v pořadí podél řady nebo neleží u jednoho pohledu v řadě */
-export function balloonOrder(p: RbPage): string | null {
+/**
+ * B11: čísla pozic nejdou u svého pohledu po směru hodin v řadách (ISO 6433). `views` = pohled pozice; bez něj se list bere jako
+ * jeden pohled. Kroužky a čísla jsou z papíru.
+ */
+export function balloonOrder(p: RbPage, views: Record<string, string> = {}): string | null {
   const rings = p.lines.flatMap((l) => {
     if (l.length < 13) return [];
     const [x, y] = [l.map((q) => q[0]), l.map((q) => q[1])];
@@ -223,8 +229,9 @@ export function balloonOrder(p: RbPage): string | null {
     return t ? [{ n: Number(t.s.trim()), c: o.c }] : [];
   }).sort((q, r) => q.n - r.n);
   if (b.length < 2 || b.length > 8) return null; // víc pozic obíhá pohled dokola
-  const mono = (k: 0 | 1) => b.every((q, i) => !i || q.c[k] > b[i - 1].c[k]) && b.every((q) => near(q.c[1 - k], b[0].c[1 - k], 0.2));
-  return mono(0) || mono(1) ? null : [...b].sort((q, r) => q.c[0] - r.c[0]).map((q) => q.n).join("-");
+  const groups = new Map<string, typeof b>();
+  for (const q of b) groups.set(views[q.n] ?? "", [...(groups.get(views[q.n] ?? "") ?? []), q]);
+  return [...groups.values()].flatMap((g) => ringDisorder(g) ?? []).join(" · ") || null;
 }
 
 export function normFinds(p: RbPage, x: NormInfo, dims: Parameters<typeof longChain>[0] = [], material: string | null = null, assembly = false): NormFind[] {
@@ -251,7 +258,7 @@ export function normFinds(p: RbPage, x: NormInfo, dims: Parameters<typeof longCh
   if (detailOrder(p)) out.push({ key: "details", pts: 3, text: tr("detaily nejdou zleva doprava v pořadí písmen"), fix: "výkres auto" });
   const mx = materialExtra(material);
   if (mx) out.push({ key: "title", pts: 3, text: tr("v poli Materiál je i stav nebo použití: {0}", mx), fix: 'výkres razítko materiál="…"' });
-  const bo = assembly ? balloonOrder(p) : null;
+  const bo = assembly ? balloonOrder(p, x.balloonViews) : null;
   if (bo) out.push({ key: "details", pts: 3, text: tr("pozice nejsou v řadě podle čísel: {0}", bo), fix: "výkres auto" });
   return out;
 }

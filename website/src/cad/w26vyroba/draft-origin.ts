@@ -6,19 +6,21 @@
 import type { DraftCmdResult } from "../draft/session";
 import type { OpCtx } from "../engine/ops/util";
 import { tr } from "../i18n";
-import { stampDxfOrigin, stampPdfOrigin, type Origin } from "../provenance";
+import { originAscii, originMachine, stampPdfOrigin, type Origin } from "../provenance";
 import type { CadDoc } from "../types";
 import type { PlotRequest } from "../draft/layout/cmd-plot";
-import { lastPrint } from "../w26pohyb/draft-outcheck";
+import { lastImage, lastPrint } from "../w26pohyb/draft-outcheck";
+import { fileOriginText, isBinaryDxf, ORIGIN_PROP, originValue, stampBinaryDxf, stampPng, stampSvg, svgWithoutStamp } from "./origin-file";
 
 /** příkaz 2D výkresu, který zapíše soubor – v dávce řádků `2d …` je vždy sám, aby štítek počítal přesně řádky před ním */
 export const DRAFT_OUT_RE = /^(?:-?(?:tisk|tisknout|plot|print|drucken)|export\S*|uložit-jako|saveas|dxfout)(?:\s|$)/i;
 
+const FILE_RE = /\.(pdf|dxf|dwg|svg|png)$/i;
 type FileData = { name: string; text?: string; base64?: string } | undefined;
 
-/** štítek pro soubory právě provedeného příkazu; null = žádné PDF / DXF, nebo dokument bez zakázky */
+/** štítek pro soubory právě provedeného příkazu; null = žádný výkres, nebo dokument bez zakázky */
 export async function originForDraftFiles(ctx: OpCtx, results: readonly DraftCmdResult[]): Promise<Origin | null> {
-  if (!results.some((x) => x.ok && /\.(pdf|dxf)$/i.test((x.data?.file as FileData)?.name ?? ""))) return null;
+  if (!results.some((x) => x.ok && FILE_RE.test((x.data?.file as FileData)?.name ?? ""))) return null;
   const { ensureForOutput, exportOriginFor } = await import("../engine/provenance-replay");
   const { runOf } = await import("../engine/run-doc");
   await ensureForOutput(ctx);
@@ -31,10 +33,15 @@ const printTag = (req: PlotRequest | undefined): string => {
   const { name: _n, link: _l, dpi: _d, ...rest } = req;
   return `%MNCAD print: ${encodeURIComponent(JSON.stringify(rest))}\n`;
 };
+/** zadání tisku ze štítku SVG / PNG (`print=…`) */
+const printArg = (name: string): string => printTag(lastImage(name)).replace("%MNCAD print: ", "print=").trim();
 const latin = (d: Uint8Array) => new TextDecoder("latin1").decode(d);
 
 function printReqOf(data: Uint8Array): PlotRequest | null {
-  const m = /%MNCAD print: (\S+)/.exec(latin(data.subarray(Math.max(0, data.length - 6144))));
+  return printReqOfText(latin(data.subarray(Math.max(0, data.length - 6144))));
+}
+function printReqOfText(text: string): PlotRequest | null {
+  const m = /(?:%MNCAD print: |print=)(\S+)/.exec(text);
   try {
     const r = m ? (JSON.parse(decodeURIComponent(m[1])) as PlotRequest) : null;
     return r && typeof r === "object" && ["layout", "model", "all"].includes(r.target?.kind) ? { ...r, format: "pdf" } : null;
@@ -70,11 +77,34 @@ async function samePrint(doc: CadDoc, data: Uint8Array, req: PlotRequest): Promi
   }
 }
 
-/** PDF a textové DXF se štítkem; binární DXF a ostatní formáty beze změny */
-export function stampDraftOutput(name: string, data: Uint8Array, o: Origin): Uint8Array {
-  if (/\.pdf$/i.test(name)) return stampPdfOrigin(data, o, printTag(lastPrint(name)?.req));
-  if (/\.dxf$/i.test(name) && !new TextDecoder("latin1").decode(data.subarray(0, 18)).startsWith("AutoCAD Binary")) return new TextEncoder().encode(stampDxfOrigin(new TextDecoder().decode(data), o));
-  return data;
+/** soubor 2D výkresu se štítkem; `note` = proč ho soubor nemá */
+export async function stampDraftOutput(name: string, data: Uint8Array, o: Origin): Promise<{ data: Uint8Array; note?: string }> {
+  if (/\.pdf$/i.test(name)) return { data: stampPdfOrigin(data, o, printTag(lastPrint(name)?.req)) };
+  if (/\.svg$/i.test(name)) return { data: stampSvg(data, o, printArg(name)) };
+  if (/\.png$/i.test(name)) return { data: stampPng(data, o, printArg(name)) };
+  if (/\.dwg$/i.test(name)) {
+    const { lastDwg } = await import("../draft/io");
+    const w = lastDwg(name, data.length);
+    if (!w || w.version === "R2000") return { data, note: tr("{0}: štítek původu DWG R2000 zapsat neumí – původ doložte souborem DWG R2004 a novějším, DXF nebo PDF", name) };
+    return { data: w.again({ [ORIGIN_PROP]: originValue(o) }) };
+  }
+  if (!/\.dxf$/i.test(name)) return { data };
+  if (isBinaryDxf(data)) return { data: stampBinaryDxf(data, o) };
+  // po bajtech: DXF před R2007 je v cp1250, převod přes UTF-8 by zničil diakritiku
+  if (/^\s*999\r?\nMNCAD origin/.test(latin(data.subarray(0, 200)))) return { data };
+  const head = new TextEncoder().encode(`999\nMNCAD origin: ${originAscii(o)}; ${originMachine(o)}\n`);
+  const out = new Uint8Array(head.length + data.length);
+  out.set(head);
+  out.set(data, head.length);
+  return { data: out };
+}
+
+/** soubor uložený klikáním v aplikaci (Tisk, Exportovat, příkazový řádek výkresu): týž štítek jako z textové cesty */
+export async function stampDraftFile(doc: CadDoc, name: string, data: string | Uint8Array): Promise<{ data: string | Uint8Array; note?: string }> {
+  if (!FILE_RE.test(name)) return { data };
+  const { exportOriginFor } = await import("../engine/provenance-replay");
+  const o = exportOriginFor(doc);
+  return o ? stampDraftOutput(name, typeof data === "string" ? new TextEncoder().encode(data) : data, o) : { data };
 }
 
 /** v čem se soubor liší od 2D výkresu; null = odpovídá */
@@ -88,14 +118,25 @@ export async function draftOutputDiff(doc: CadDoc, name: string, format: string,
     if (!r.ok) return r.errors.slice(0, 3).join("; ") || r.line;
     return req ? tr("texty a papír sedí, kresba (čáry, kružnice nebo výplně) se liší") : null;
   }
+  if (format === "svg") {
+    const req = printReqOfText(fileOriginText("svg", data));
+    if (!req) return tr("SVG nemá údaj, z jakého tisku vzniklo");
+    try {
+      const [{ plotPages }, { pageToSvg }] = await Promise.all([import("../draft/layout/cmd-plot"), import("../draft/layout/raster")]);
+      const p = plotPages(doc.draft, req)[0];
+      return pageToSvg(p, p.name) === svgWithoutStamp(data) ? null : tr("kresba SVG se liší od výkresu");
+    } catch (e) {
+      return tr("{0} nejde přečíst zpět: {1}", name, (e as Error).message);
+    }
+  }
   const [{ draftFromFile }, { draftExport }, { modelRev }] = await Promise.all([import("../draft/io/files"), import("../draft/io"), import("../engine/result-key")]);
-  const read = (d: Uint8Array) => draftFromFile("vystup.dxf", d);
+  const read = (d: Uint8Array) => draftFromFile(`vystup.${format}`, d);
   try {
     const got = read(data);
-    const f = await draftExport(doc.draft, "dxf", { version: got.version as never });
+    const f = await draftExport(doc.draft, format as "dxf" | "dwg", { version: got.version as never });
     const want = read(f.text !== undefined ? new TextEncoder().encode(f.text) : (f.data as Uint8Array));
     const rev = (model: typeof got.model) => modelRev({ ...doc, draft: model });
-    return rev(got.model) === rev(want.model) ? null : tr("obsah DXF se liší od výkresu");
+    return rev(got.model) === rev(want.model) ? null : tr("obsah {0} se liší od výkresu", format.toUpperCase());
   } catch (e) {
     return tr("{0} nejde přečíst zpět: {1}", name, (e as Error).message);
   }

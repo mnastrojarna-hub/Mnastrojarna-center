@@ -18,12 +18,12 @@ Větev `claude/w26-pohyb`. Testy: `website/src/cad/w26pohyb/*.test.ts` (když ne
 | N20-03 | hotovo | `2d ověřit-pdf`: strany, papír, měřítko, texty s diakritikou (`draft-outcheck.ts`) | `draft-outcheck` | Tisk ▸ Ověřit PDF – `kresleni` |
 | N21-05 | hotovo | šrafa po zrcadlení a přesunu zůstane na místě se stejnou plochou (`hatch-links.ts`) | `hatch-links` | 2D ▸ Zrcadlit – `kresleni` |
 | N21-02 | hotovo | úhly skupin děr: totožná kóta skupiny jen jednou (`hole-groups.ts`) | `hole-groups` | výkres ▸ Dokótovat (stejná funkce) – bez vlastního e2e |
-| N21-03 | částečně | limity poznámek ve 2D na rozvržení, ne na soubor (`draft-sheets.ts`); u výkresu dílu dál na celý dokument (pravidlo R4) | `draft-sheets` | `2d stav` v konzoli – bez vlastního e2e |
+| N21-03 | hotovo | limity poznámek ve 2D na rozvržení, ne na soubor (`draft-sheets.ts`); u výkresu dílu se odkazy počítají po listech, pět řádků poznámek patří jen na hlavní list (záměr, pravidlo R4) | `draft-sheets` | `2d stav` v konzoli – bez vlastního e2e |
 | N20-08 | hotovo | přesná kontrola hlásí průběh po plochách, jde zrušit (`exact-progress.ts`) | `exact-progress` | ukazatel průběhu – bez vlastního e2e |
 | N20-06 | hotovo | `--continue` od opraveného řádku (`continue-run.ts`) | `continue-run` | konzole ▸ Pokračovat od řádku N – `pokracovani` |
 | N22-14 | hotovo | `mncad davka`: skripty po jednom, pád jednoho nezastaví ostatní (`batch.ts`) | `batch` | jen CLI (více procesů a složek); v GUI pokračuje jednotlivý běh |
 | Q26-07 | hotovo | otevřené body dílů v předání sestavy (`part-open.ts`) | `part-open` | stejný příkaz `předat` v konzoli – vlastní tlačítko nemá |
-| N21-04 | hotovo | ⚠ `draft.radius-label`: „R12“ na oblouku R10 (`radius-label.ts`); texty v blocích a odkazy z rozvržení do modelu se nehlídají | `radius-label` | 2D ▸ Odkaz (stejný příkaz) – `kresleni` |
+| N21-04 | hotovo | ⚠ `draft.radius-label`: „R12“ na oblouku R10 (`radius-label.ts`); hlídá i texty v blocích a odkazy z rozvržení do modelu | `radius-label` | 2D ▸ Odkaz (stejný příkaz) – `kresleni` |
 | N20-09 | hotovo | varování před nedostatkem paměti (`mem-start.ts`) | `batch` | jen CLI (paměť procesu) |
 | N20-11 | částečně | hmotnost předlohy proti předpokládané hustotě: do 1 % CHYBÍ s vysvětlením, nad 1 % NESHODA; sestavy ne | `ref-mass` | protokol v panelu předlohy – bez vlastního e2e |
 | N22-11 | hotovo | diagram kanálů do SVG (`motion-diagram.ts`) | `motion-diagram` | panel Pohyb ▸ Diagram kanálů – `pohyb` |
