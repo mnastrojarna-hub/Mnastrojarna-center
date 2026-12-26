@@ -66,6 +66,7 @@ const SAME: Record<string, string[]> = {
   shareOpen: ['"p.sharecode"', '"sharecode"'],
   liveStart: ['"p.livestart"', '"live-start"'],
   liveJoin: ['"p.livejoin"', '"live-join"'],
+  asmCache: ['"p.cloud"', '"cloud"'],
   terminal: ['"p.agent"', '"agent"', '"agent-run"'],
   hintTags: ['"p.hints"', '"hints"'],
   new2d: ['"new2d"', '"draft"'],

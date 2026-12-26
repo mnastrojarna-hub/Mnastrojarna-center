@@ -1908,6 +1908,26 @@
    "scenarios": [],
    "rows": 1
   },
+  "mezipaměť": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "mezipaměť uložit": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "mezipaměť odkaz": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "mezipaměť smazat": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
   "nahlásit": {
    "cat": "zakázka",
    "scenarios": [],
@@ -2491,7 +2511,7 @@
   "techCond": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
-   "cmd": "podmínka F3 \"Bez rysek\" operace \"broušení\" kontrola \"vizuálně\""
+   "cmd": "podmínka F3 \"Bez rysek\" kontrola \"vizuálně\""
   },
   "vars": {
    "cat": "kontrola",

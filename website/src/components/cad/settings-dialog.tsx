@@ -4,6 +4,8 @@ import { NumField, formulaCommitProps, numText } from "./w25gui18/num-field"; //
 import { templateText } from "@/cad/title-templates";
 import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { LiteCacheSetting } from "./w26vykon-light";
+import { CloudSetting } from "./w26-cloud";
+import { wipeCloud } from "@/cad/w26cloud/browser";
 import { PerfSampleSetting } from "./w26vykon-sample";
 import { wipeLite } from "@/cad/w26vykon/lite-idb";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
@@ -105,8 +107,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
         </>
       }
     >
-      <div className="-m-4 flex min-h-[460px]">
-        <nav className="w-52 shrink-0 border-r border-[#e3e8ee] bg-[#f7f9fb] py-2">
+      <div className="-m-4 flex min-h-[460px] flex-col sm:flex-row">
+        <nav className="grid shrink-0 grid-cols-2 border-b border-[#e3e8ee] bg-[#f7f9fb] py-2 sm:block sm:w-52 sm:border-b-0 sm:border-r">
           {tabs.map(([t, l, i]) => (
             <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex w-full items-center gap-2.5 px-4 py-2 text-left text-[12.5px]", tab === t ? "bg-white font-semibold text-brand shadow-[inset_3px_0_0_#E03930]" : "text-[#3c4856] hover:bg-white/70")}>
               <CadIcon name={i} className="h-7 w-7 shrink-0" />
@@ -460,6 +462,7 @@ function StorageSettings() {
   const wipe = async () => {
     if (!(await askConfirm(tr("Smazat všechny dokumenty uložené v tomto prohlížeči? Nastavení zůstane."), { danger: true }))) return;
     wipeStoredDocuments();
+    void wipeCloud(); // i sestavy uložené v cloudu (vlna 26, C1)
     void wipeLite(); // i mezipaměť zobrazovacích sítí (vlna 26, A1)
     setMsg(tr("Uložené dokumenty byly smazány."));
     notifyVault();
@@ -513,6 +516,7 @@ function StorageSettings() {
       )}
       {msg && <p className="text-[12px] text-[#1f2933]">{msg}</p>}
       <LiteCacheSetting />
+      <CloudSetting />
     </div>
   );
 }

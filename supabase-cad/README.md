@@ -57,6 +57,31 @@ a založte nový podle kroků 2–4.
 Regresní zkouška: [test čtecího tokenu](tests/test_cad_agent_report_reader_token.sql) (po obou migracích, v transakci,
 s rollbackem). Ověřeno na PostgreSQL 16 se syntetickými rolemi `anon`, `authenticated`, `service_role`.
 
+## Cloudová mezipaměť velkých sestav (vlna 26, C1)
+
+[Migrace](migrations/20261226120000_cad_cloud_cache.sql) založí soukromé úložiště `cad-cloud` a pět funkcí `cad_cloud_*`.
+Server drží jen zašifrované soubory s náhodnými názvy, jejich velikost a dobu platnosti. Klíč, názvy, čísla výkresů ani otisky
+dílů nikdy nedostane. Stačí tarif zdarma.
+
+Postup pro majitele (jednou):
+
+1. V SQL Editoru projektu `qoquknfrhhahlmwznvff` (tarif Free) spusťte celou migraci. Sama zapne rozšíření `pg_cron` a `pg_net`
+   a naplánuje úklid každých 10 minut.
+2. Ověřte `select public.cad_cloud_status();` → `{"ok": true, …}`. `reason: cleanup` znamená, že úklid vypršelých
+   sestav přes 6 hodin neběží; server pak nic nového nepřijme.
+3. Řekněte agentovi „zapni cloud“: v `website/src/cad/w26cloud/config.ts` změní `CLOUD_READY` na `true` a web se nasadí
+   (totéž sestavení s `NEXT_PUBLIC_CAD_CLOUD=on`). Do té doby aplikace na server neposílá žádný požadavek.
+
+Pevné stropy (tabulka `cad_cloud_private.settings`): celkem 500 MB, sestava 40 MB, soubor 8 MB, 300 sestav, nejvýš 30 dní,
+100 uložení za den (20 z jednoho zařízení), 100 otevření z jednoho zařízení za den, 2 GB stahování za měsíc. Free má 1 GB a 5 GB
+na celou organizaci, zbytek je rezerva. Po dosažení stropu server uložení odmítne a sestava zůstane jen v počítači.
+
+Vypnutí hned a bez nasazení webu: `update cad_cloud_private.settings set enabled = false;` (uložené sestavy se dál samy mažou).
+Smazat vše: `update cad_cloud_private.sets set expires_at = now();` – soubory zmizí při nejbližších úklidech.
+
+Zkouška proti místní Supabase v Dockeru (skutečné Storage API, PostgREST, pg_cron): `CLOUD_DIR=/tmp/cad-cloud
+supabase-cad/tests/cloud/stack.sh up` a `node supabase-cad/tests/cloud/test.mjs`.
+
 ## Kvóty příjmu podle zdroje, otisku a verze (vlna 25, kolo 2)
 
 [Migrace kvót](migrations/20261211150000_cad_agent_report_quota.sql) se spouští po obou předchozích. Nahrazuje jedinou

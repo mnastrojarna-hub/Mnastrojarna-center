@@ -64,6 +64,7 @@ import { withAsmWorkers } from "../w26vykon/asm-jobs";
 import { cliWorkers } from "./part-worker";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
+import { installCloud, withCloud, type CloudInit } from "../w26cloud/cli";
 import { fsLiteCache, fsSource, withLiteCache } from "../w26vykon/lite-fs";
 import { memRelief, type MemRelief } from "../w25gui18/mem-relief"; // kolo 18 gui (bod 4): špička paměti CLI
 
@@ -89,6 +90,8 @@ export type JobInit = {
   shareStore?: string;
   /** vlna 26 (A1): složka mezipaměti teselací dílů sestav */
   cacheDir?: string;
+  /** vlna 26 (C1): cloudová mezipaměť povolená přepínačem --cloud */
+  cloud?: CloudInit;
   /** vlna 26 (A8): svazek pro pomocná vlákna s dalšími CAD jádry a limit `--max-mem`, do kterého se mají vejít */
   entry?: string;
   maxMemMB?: number;
@@ -814,7 +817,10 @@ export async function jobMain(): Promise<void> {
   // vlna 26 (A8 / B5): velké sestavy (otevření, export, přesná kontrola) po dílech v pomocných vláknech
   const one = makeKernelClient(transport);
   const base = init.entry ? withAsmWorkers(one, cliWorkers(init.entry, init, init.maxMemMB ?? 0)) : one;
-  const kernel = init.cacheDir ? withLiteCache(base, fsLiteCache(init.cacheDir, init.version)) : base;
+  // vlna 26 (C1): bez --cloud žádný požadavek; složka --cache má přednost
+  installCloud(init.cloud);
+  const far = init.cloud ? withCloud(base, init.version) : base;
+  const kernel = init.cacheDir ? withLiteCache(far, fsLiteCache(init.cacheDir, init.version)) : far;
   const st: JobState = { kernel, transport, shims, ws: null, init, relief };
   let loading = true;
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`

@@ -22,6 +22,8 @@ import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type 
 import { exportPhaseText } from "../engine/export-phases";
 import { withHeader } from "../engine/agent-header";
 import { KILLED_CMD, startWatchdog } from "../w26pohyb/run-watchdog"; // vlna 26 (N22-13)
+import { cloudInit } from "../w26cloud/cli";
+import { detectDevCopy } from "../w25hlaseni19/dev-copy";
 import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** pomocné CAD jádro (part-worker.ts `PART_TAG`) – literál, aby hlavní vlákno nenačítalo graf vlákna běhu */
@@ -169,6 +171,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const init = jobInit(io, a.lang, guardedShareStore(io.env, a.shareStore)); // dřív než výstupní složka: špatné MNCAD_WASM = kód 3 bez zápisu
   const cache = a.cache ?? io.env.MNCAD_CACHE?.trim(); // vlna 26 (A1)
   if (cache) init.cacheDir = path.resolve(io.cwd, cache);
+  const cloud = cloudInit(a.cloud, io.env, !!detectDevCopy(io.entry)); // vlna 26 (C1)
+  if (cloud) init.cloud = cloud;
   let script: string;
   let scriptDir: string | null = null;
   try {

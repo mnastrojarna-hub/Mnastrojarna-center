@@ -22,6 +22,7 @@ import { infoOp } from "./info";
 import { jobOp } from "./job";
 import { handoverOp } from "./handover";
 import { insertOp } from "./insert";
+import { cloudOp } from "./cloud";
 import { issueOp } from "./issue";
 import { libraryOp } from "./library";
 import { measureOp } from "./measure";
@@ -76,6 +77,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   info: infoOp,
   strict: strictOp,
   issue: issueOp,
+  cloud: cloudOp,
   reference: referenceOp,
   functional: functionalOp,
   job: jobOp,

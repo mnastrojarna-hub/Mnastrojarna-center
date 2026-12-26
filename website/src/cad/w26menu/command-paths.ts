@@ -281,6 +281,10 @@ zavřít záložku => u:cad-app.tsx#Zavřít: {0}
 2d hladina => u:draft/draft-panels.tsx#správce hladin
 2d zdroj => u:draft/ui-source.tsx#Zdrojový model
 2d stav => no: textový výpis 2D výkresu pro agenta; v okně je výkres vidět a údaje jsou v panelech vpravo
+mezipaměť => u:w26-cloud.tsx#Sestava z {0}: {1} dílů
+mezipaměť uložit => u:w26-cloud.tsx#Ano, do cloudu
+mezipaměť odkaz => u:w26-cloud.tsx#Otevřít na jiném zařízení…
+mezipaměť smazat => u:w26-cloud.tsx#Smazat z cloudu
 nahlásit => u:cad-app.tsx#Nahlásit chybu nebo obtíž
 `;
 
