@@ -114,7 +114,7 @@ export function drawEntities(ctx: CanvasRenderingContext2D, model: DraftModel, l
         if (!g) groups.set(key, (g = { color, width, dash, segs: [] }));
         g.segs.push({ xf: fr.xf, prim });
       } else if (prim.k === "text") texts.push({ e, prim, color, xf: fr.xf });
-      else if (prim.k === "fill") fills.push({ prim, color, xf: fr.xf });
+      else if (prim.k === "fill") fills.push({ prim, color: prim.mask ? (opts.dark ? "#212830" : "#ffffff") : color, xf: fr.xf });
       else if (prim.k === "mark") marks.push({ p: prim.p, color, xf: fr.xf });
       else if (prim.k === "sub" && depth < 16) {
         const xf = fr.xf ? xfMul(fr.xf, prim.xf) : prim.xf;

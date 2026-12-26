@@ -59,7 +59,7 @@ function fields(src: string): Tag[] {
 }
 
 const NUMERIC_TAG = /type="number"|inputMode="(decimal|numeric)"|Number\(e(?:vent)?\.(target|currentTarget)\.value|parseFloat\(e(?:vent)?\./;
-const FORMULA_AWARE = /formulaCommitProps|numText\(|evalNumText\(|evalExpr\(|isFormulaText|<NumField\b|parseFunctionalList\(|faceNoOf\(|issueNumber\(/;
+const FORMULA_AWARE = /formulaCommitProps|numText\(|evalNumText\(|evalExpr\(|isFormulaText|<NumField\b|parseFunctionalList\(|faceNoOf\(|issueNumber\(|shopParse\(/; // shopParse = míra dílny ve 2D (čárka, tečka i vzorec, w27vykres2d/rescale.ts)
 const READS_NUMBER = /\bNumber\(|\bparseFloat\(/;
 
 /**

@@ -44,6 +44,12 @@ import { HintBar } from "./w27vykres2d/hint-bar";
 import { drawMeasured, MeasureCard, placeCard } from "./w27vykres2d/measure-card";
 import { PdfWin } from "./w27vykres2d/pdf-win";
 import { dismissDone } from "./ui-io";
+import { tableOf } from "@/cad/draft/w27vykres2d/table";
+import { TableWin } from "./w27vykres2d/table-win";
+import { CountCard } from "./w27vykres2d/count-card";
+import { withGroups } from "@/cad/draft/w27vykres2d/cmd-pick";
+import { clipOf } from "@/cad/draft/w27vykres2d/cmd-clip";
+import { setDraftDocs } from "@/cad/draft/w27vykres2d/compare";
 import { SketchWin } from "./w27vykres2d/sketch-win";
 import { ScaleWin } from "./w27vykres2d/scale-win";
 import { ZoomBar } from "./w27vykres2d/zoom-bar";
@@ -110,8 +116,11 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const coordsRef = useRef<HTMLSpanElement>(null);
   // DD27: výsledek měření, okna (měřítko, PDF, převod), náhled opravy měřítka, režim posunu a lupy
   const [measured, setMeasured] = useState<Measurement | null>(null);
+  const [counted, setCounted] = useState<{ title: string; rows: { label: string; n: number }[] } | null>(null);
+  // ostatní otevřené výkresy pro porovnání
+  useEffect(() => setDraftDocs(models ?? null), [models]);
   const card = useRef<HTMLDivElement>(null);
-  const [win, setWin] = useState<{ k: "scale"; ref: ScaleRef | null } | { k: "pdf"; window: [Vec2, Vec2] | null } | { k: "convert"; to?: "dxf" | "dwg" | "pdf" } | { k: "sketch" } | null>(null);
+  const [win, setWin] = useState<{ k: "scale"; ref: ScaleRef | null } | { k: "pdf"; window: [Vec2, Vec2] | null } | { k: "convert"; to?: "dxf" | "dwg" | "pdf" } | { k: "sketch" } | { k: "table"; id?: string } | null>(null);
   const [preview, setPreview] = useState<DraftModel | null>(null);
   const [nav, setNavState] = useState<DraftNav>(null);
   const [fileMenu, setFileMenu] = useState<HTMLElement | null>(null);
@@ -188,6 +197,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const c = canvas.current;
     if (!z || !c) return;
     if (z.kind === "extents") c.zoomExtents();
+    else if (z.kind === "previous") c.zoomPrevious();
     else if (z.kind === "window") c.zoomWindow(z.box);
     else if (z.kind === "center") {
       const v = c.getView();
@@ -214,6 +224,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       measured: (m) => setMeasured(m),
       scaleRef: (r) => setWin({ k: "scale", ref: r }),
       openPart: (p) => partRef.current?.(p),
+      counted: (title, rows) => setCounted({ title, rows }),
       plotArea: (w) => {
         picking.current = false;
         setWin({ k: "pdf", window: w });
@@ -251,6 +262,9 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     } else {
       if (!r.error && r.def.id === "BEDIT" && session.space.startsWith("block:")) beditAnchor.current = docRef.current;
       if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
+      // výsledek v novém výkresu (porovnání)
+      const nm = r.error ? undefined : (r.data.newModel as DraftModel | undefined);
+      if (nm) onOpenDoc(normalizeDraftDoc({ ...emptyDraftDoc(String(r.data.name ?? tr("Výkres"))), draft: nm }));
     }
     if (!r.error && r.def.id === "BCLOSE" && !session.space.startsWith("block:")) beditAnchor.current = null;
     if (res.created.length) session.lastCreated = res.created;
@@ -391,6 +405,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     cancelRun();
     canvas.current?.setNav(null);
     setMeasured(null);
+    setCounted(null);
     const def = findCommand(name);
     if (again && def) repeat.current = def.id;
     if (!def) return log({ text: tr("✗ neznámý příkaz „{0}“", name), kind: "err" });
@@ -494,7 +509,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   // klik / okno z plátna: nahradit, přidat, odebrat, přepnout (pravidla: cad/box-select-2d.ts)
   const onSelect = (ids: string[], mode: ClickMode) => {
     pendingWin.current = null;
-    setSelection(session, mergeSelection(session.sel, ids, mode));
+    setSelection(session, mergeSelection(session.sel, withGroups(list, ids), mode));
   };
 
   // ---------------------------------------------------------------- klávesy (psaní kamkoli → příkazový řádek)
@@ -543,6 +558,14 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       setSelection(session, list.filter((x) => !findLayer(model, x.layer)?.frozen && findLayer(model, x.layer)?.on !== false).map((x) => x.id));
       return;
     }
+    // schránka výkresu; označený text na stránce se kopíruje běžně
+    if (mod && !inCmd && !e.shiftKey && !e.altKey && (k === "c" || k === "x" || k === "v")) {
+      if (k !== "v" && (String(window.getSelection?.() ?? "") || !session.sel.length)) return;
+      if (k === "v" && !clipOf()) return;
+      stop();
+      startCommand(k === "c" ? "COPYCLIP" : k === "x" ? "CUTCLIP" : "PASTECLIP");
+      return;
+    }
     if (mod || e.altKey) return;
     if (inCmd) return;
     // otevřená nabídka pásu (varianty ▼): Esc zavře jen ji, výběr objektů zůstane (vlna 26)
@@ -586,7 +609,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     command: (name, pre) => startCommand(name, pre, !pre?.length && /^DIM(LINEAR|ALIGNED|ANGULAR|RADIUS|DIAMETER|ARC|ORDINATE)?$/.test(findCommand(name)?.id ?? "")),
     nav,
     setNav: (n) => canvas.current?.setNav(n),
-    openWin: (w, to) => openWin(w, to),
+    openWin: (w, to, id) => openWin(w, to, id),
     run: async (text) => {
       const lines = text.split(/\r?\n|;/).map((x) => x.trim()).filter(Boolean);
       const out: DraftCmdResult[] = [];
@@ -630,7 +653,17 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (win?.k === "scale") cancelRun();
     setWin(null);
   };
-  const openWin = (w: "scale" | "pdf" | "convert" | "sketch", to?: "dxf" | "dwg" | "pdf") => {
+  // telefon: okno měřítka zabere spodek plátna, výkres se proto posune nad něj a po zavření zase zpět
+  const scaleStep = win?.k === "scale" ? (win.ref ? 2 : 1) : 0;
+  const scaleWas = useRef(0);
+  useEffect(() => {
+    if (scaleWas.current === scaleStep) return;
+    scaleWas.current = scaleStep;
+    if (window.innerWidth >= 640) return;
+    const t = setTimeout(() => canvas.current?.zoomExtents(), 30);
+    return () => clearTimeout(t);
+  }, [scaleStep]);
+  const openWin = (w: "scale" | "pdf" | "convert" | "sketch" | "table", to?: "dxf" | "dwg" | "pdf", id?: string) => {
     cancelRun();
     setMeasured(null);
     setPreview(null);
@@ -639,7 +672,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       startCommand("SCALEFIX", ["_window"]);
     } else {
       flushPending("draft-file");
-      setWin(w === "pdf" ? { k: "pdf", window: null } : w === "sketch" ? { k: "sketch" } : { k: "convert", to });
+      setWin(w === "pdf" ? { k: "pdf", window: null } : w === "sketch" ? { k: "sketch" } : w === "table" ? { k: "table", id } : { k: "convert", to });
     }
   };
   const pickPdfArea = () => {
@@ -857,6 +890,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
               onScale={session.space === "model" && ["length", "distance", "diameter", "radius", "dimension"].includes(measured.kind) ? () => scaleFrom(measured) : null}
             />
           )}
+          {counted && <CountCard {...counted} onClose={() => setCounted(null)} />}
           <ZoomBar nav={nav} onNav={(n) => canvas.current?.setNav(n)} onZoom={(k) => canvas.current?.zoomBy(k)} onFit={() => canvas.current?.zoomExtents()} />
           {win?.k === "scale" && (
             <ScaleWin
@@ -905,6 +939,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
                 const r = await runLine(line);
                 if (r.ok) setWin(null);
                 return { ok: r.ok, text: r.error ?? "" };
+              }}
+            />
+          )}
+          {win?.k === "table" && (
+            <TableWin
+              key={win.id ?? "new"}
+              rows={win.id ? tableOf(model0, win.id) : null}
+              onClose={closeWin}
+              onApply={(text) => {
+                const id = win.id;
+                setWin(null);
+                if (id) void runLine(`TABLEDIT ${id} "${text}"`);
+                else startCommand("TABLE", [text]);
               }}
             />
           )}

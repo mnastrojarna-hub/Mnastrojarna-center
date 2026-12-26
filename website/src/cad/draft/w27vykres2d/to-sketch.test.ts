@@ -38,6 +38,12 @@ describe("výkres jako skica", () => {
     expect(c).toContainEqual([60, 40, 15]);
     expect(c).toContainEqual([105, 15, 4.5]);
   });
+  it("samotná deska s poměrem stran listu (120 × 80, 297 × 210) není rámeček: obrys zůstane", () => {
+    for (const [w, h] of [[120, 80], [297, 210]]) {
+      const s = draftToSketch(model(`obdélník 0,0 ${w},${h}; kružnice 60,40 15; kružnice 15,15 4.5; čára ${w / 2},0 ${w / 2},10`), {});
+      expect([s.left.frame, s.size, s.entities.filter((e) => e.type === "circle").length]).toEqual([0, [w, h], 2]);
+    }
+  });
   it("druhý pohled, všechny pohledy a výběr", () => {
     const m = model(SHEET);
     const b = draftToSketch(m, { view: 1 });

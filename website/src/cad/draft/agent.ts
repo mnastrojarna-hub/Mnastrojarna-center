@@ -9,6 +9,7 @@ import { checksSource, draftOutdatedText, isSourceCmd, runSourceCmd, sourceLine,
 import type { CadDoc } from "../types";
 import "./index";
 import { runScriptAsync, splitScript, tokenize, type DraftPart } from "./commands";
+import { setDraftDocs } from "./w27vykres2d/compare";
 import { withFeatures } from "./w27vykres2d/part-doc";
 import { draftLine, draftUndoLine, setDraftStatusHook } from "./prefix";
 import { emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "./doc";
@@ -43,6 +44,7 @@ export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc;
  * aplikace ho otevře v nové záložce); ostatní příkazy pracují s otevřeným 2D výkresem.
  */
 export async function applyDraftText(doc: CadDoc, text: string, env: { /** otevřené dokumenty (N20-10: revize zdrojového modelu listu) */ docs?: () => CadDoc[]; now?: () => number } = {}): Promise<DraftApplyResult> {
+  if (env.docs) setDraftDocs(env.docs);
   const log: string[] = [];
   const logSrc: number[] = [];
   const results: DraftCmdResult[] = [];

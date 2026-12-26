@@ -2,6 +2,8 @@
  * Výkres jako skica do 3D dílu (DD27-10): vybere obrys (celý výkres, jeden pohled nebo výběr), vynechá rámeček s razítkem, kóty,
  * texty, šrafy a osy, spojí volné konce do zadané mezery, odstraní dvojité čáry a převede na milimetry s počátkem v rohu nebo středu.
  */
+import { unitMm } from "../layout/util";
+import { frameOf } from "./sheet";
 import { checkProfile, type ProfileReport } from "../../profile-check";
 import { clusterPoints } from "../../point-cluster";
 import { uid, type SketchEntity, type Vec2 } from "../../types";
@@ -103,7 +105,7 @@ export function draftToSketch(m: DraftModel, o: ToSketchOpts = {}): ToSketch {
   });
   let list = [...groups.values()];
   if (all && !want) {
-    const drop = frameGroups(list, all, tol);
+    const drop = frameGroups(list, all, tol, unitMm(m));
     left.frame = drop.reduce((n, g) => n + g.idx.length, 0);
     list = list.filter((g) => !drop.includes(g));
   }
@@ -155,7 +157,7 @@ function union(n: number) {
 }
 
 /** rámeček listu: vnější obdélník v poměru formátu (1:√2) kolem všeho, a vodorovné a svislé čáry, které se ho dotýkají (razítko, dělení) */
-function frameGroups<G extends { idx: number[]; box: Box; straight: boolean }>(list: G[], all: Box, tol: number): G[] {
+function frameGroups<G extends { idx: number[]; box: Box; straight: boolean }>(list: G[], all: Box, tol: number, u: number): G[] {
   const [W, H] = [all.x1 - all.x0, all.y1 - all.y0];
   const r = Math.max(W, H) / Math.max(1e-9, Math.min(W, H));
   const drop: G[] = [];
@@ -174,6 +176,10 @@ function frameGroups<G extends { idx: number[]; box: Box; straight: boolean }>(l
       if (touch || inTitle) (drop.push(g), (again = true));
     }
   }
+  // samotný obdélník je díl (deska 120 × 80 má skoro poměr listu): list se pozná podle razítka, dvojitého rámečku a rozměru papíru
+  const title = drop.length - big.length;
+  const paper = !!frameOf([W * u, H * u]);
+  if (!(title >= 3 || (paper && big.length >= 2))) return [];
   return drop;
 }
 

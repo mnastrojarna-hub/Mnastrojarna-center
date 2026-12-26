@@ -41,14 +41,21 @@ export type DraftCanvasHandle = {
   windowMode: (kind: "window" | "crossing" | null) => void;
   /** přiblížit / oddálit kolem středu plátna (tlačítka + a −) */
   zoomBy: (k: number) => void;
+  /** předchozí pohled (zpátky přes přiblížení a posuny) */
+  zoomPrevious: () => void;
   /** režim myši a prstu: „pan“ = tažení posouvá, „zoom“ = další tažení (nebo klepnutí) přiblíží vybrané místo; null = běžný */
   setNav: (m: DraftNav) => void;
 };
 /** celý výkres pod nápovědou příkazu (HintBar nahoře): na dost vysokém plátně zůstane nahoře volných 52 px */
-const fitUnderHint = (b: Parameters<typeof fitView>[0], w: number, h: number, dpr: number): View => {
+const fitUnderHint = (b: Parameters<typeof fitView>[0], w: number, h: number, dpr: number, el: HTMLElement | null): View => {
   const top = h > 260 ? 52 : 0;
-  const v = fitView(b, w, h - top, dpr);
-  return { ...v, h, cy: v.cy + top / 2 / v.scale };
+  // vpravo jsou tlačítka pohledu, na telefonu dole otevřené okno (spodní list): celý výkres se vejde vedle nich
+  const right = w > 300 ? 60 : 0;
+  const host = el?.getBoundingClientRect();
+  const win = host && w < 640 ? el?.closest("[data-draft-workspace]")?.querySelector("[data-draft-win]")?.getBoundingClientRect() : null;
+  const low = win && host ? Math.min(Math.max(0, host.top + h - win.top), Math.max(0, h - top - 90)) : 0;
+  const v = fitView(b, w - right, h - top - low, dpr);
+  return { ...v, w, h, cx: v.cx + right / 2 / v.scale, cy: v.cy + (top - low) / 2 / v.scale };
 };
 
 export type DraftNav = "pan" | "zoom" | null;
@@ -183,6 +190,23 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
   );
 
   // ---------------------------------------------------------------- vykreslení
+  /** pohledy, u kterých se kreslení na chvíli zastavilo – „předchozí pohled“ se k nim vrací */
+  const past = useRef<{ list: View[]; now: View | null; t: ReturnType<typeof setTimeout> | null }>({ list: [], now: null, t: null });
+  const sameView = (a: View | null, b: View | null) => !!a && !!b && a.cx === b.cx && a.cy === b.cy && a.scale === b.scale;
+  const settle = useCallback(() => {
+    const h = past.current;
+    if (h.t) clearTimeout(h.t);
+    h.t = setTimeout(() => {
+      const v = view.current;
+      if (!v || sameView(v, h.now)) return;
+      if (h.now) h.list = [...h.list.slice(-30), h.now];
+      h.now = v;
+    }, 500);
+  }, []);
+  useEffect(() => {
+    const h = past.current;
+    return () => void (h.t && clearTimeout(h.t));
+  }, []);
   const drawBase = useCallback(() => {
     const c = base.current;
     const v = view.current;
@@ -212,7 +236,8 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       host.current?.setAttribute("data-boxsel", JSON.stringify({ ...prev, total: Math.round((performance.now() - bs.boxT0) * 10) / 10 }));
       bs.boxT0 = 0;
     }
-  }, [idx]);
+    settle();
+  }, [idx, settle]);
   const lastRender = useRef({ ms: 0, drawn: 0 });
 
   const drawOver = useCallback(() => {
@@ -352,7 +377,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
       }
       if (!view.current) {
         const ex = extents(pr.current.model, pr.current.list);
-        view.current = ex ? fitUnderHint(ex, w, h, dpr) : { cx: 150, cy: 100, scale: Math.min(w / 340, h / 230), w, h, dpr };
+        view.current = ex ? fitUnderHint(ex, w, h, dpr, el) : { cx: 150, cy: 100, scale: Math.min(w / 340, h / 230), w, h, dpr };
       } else view.current = { ...view.current, w, h, dpr };
       drawBase();
       drawOver();
@@ -385,7 +410,7 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     const v = view.current;
     if (!v) return;
     const ex = extents(pr.current.model, pr.current.list);
-    view.current = ex ? fitUnderHint(ex, v.w, v.h, v.dpr) : { ...v, cx: 150, cy: 100, scale: Math.min(v.w / 340, v.h / 230) };
+    view.current = ex ? fitUnderHint(ex, v.w, v.h, v.dpr, host.current) : { ...v, cx: 150, cy: 100, scale: Math.min(v.w / 340, v.h / 230) };
     schedule("both");
   }, [schedule]);
 
@@ -430,6 +455,15 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         const v = view.current;
         if (!v) return;
         view.current = { ...v, scale: Math.max(1e-9, Math.min(1e8, v.scale * k)) };
+        schedule("both");
+      },
+      zoomPrevious: () => {
+        const h = past.current;
+        const v = view.current;
+        if (!v) return;
+        const to = !sameView(v, h.now) && h.now ? h.now : h.list.pop();
+        if (!to) return;
+        h.now = view.current = { ...v, cx: to.cx, cy: to.cy, scale: to.scale };
         schedule("both");
       },
       zoomWindow: (b) => {
@@ -927,6 +961,17 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     pr.current.onCursor(null);
     schedule("over");
   };
+
+  // klepnutí na plátno nesmí doběhnout jako „myší klik“ do okna nebo tlačítka, které se pod prstem mezitím otevřelo
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const stop = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("touchend", stop, { passive: false });
+    return () => el.removeEventListener("touchend", stop);
+  }, []);
 
   // kolečko bez posouvání stránky (pasivní posluchač React nestačí)
   useEffect(() => {

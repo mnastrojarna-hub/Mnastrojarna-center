@@ -2034,6 +2034,31 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Příkaz (cs · en) | Zápis |
 |---|---|
 | nový · new | \`2d nový Deska [mm / cm / m / in]\` – nová záložka s 2D výkresem |
+| Díra s osami, závit, imbus | \`2d díra M8 15,15 105,65\` |
+| Víc děr najednou | \`2d díry-na-kružnici 60,40 100 6 M8\` · \`2d díry-v-mřížce 15,15 2 2 90 50 9\` |
+| Drážka | \`2d drážka 10 20,40 60,40\` |
+| Tečna, kolmice, přerušení, tečka, zakrytí | \`2d tečna e1@10,10 e2@50,10\` · \`2d kolmice 60,40 e3\` · \`2d čára-přerušení 40,-5 40,85\` · \`2d plný-kroužek 0 4 10,10\` · \`2d zakrýt 10,10 40,25\` |
+| Kopírovat i do jiného výkresu | \`2d kopírovat-do-schránky e3 e5\` · \`2d vyjmout e3\` · \`2d vložit-ze-schránky 200,0\` |
+| Vybrat všechny stejné díry | \`2d vybrat-podobné e4\` · \`2d vybrat-podle průměr 8..10\` · \`2d obrátit-výběr\` |
+| Spočítat díry a díly | \`2d spočítat\` |
+| Držet prvky pohromadě | \`2d seskupit e3 e4\` · \`2d zrušit-skupinu e3\` |
+| Vidět jen obrys, uklidit vrstvy | \`2d nechat-vrstvu e3\` · \`2d vrstvy-zpět\` · \`2d na-vrstvu e3 OSY\` · \`2d sloučit-vrstvu e3 OBRYS\` · \`2d smazat-vrstvu e3\` |
+| Okótovat celý díl najednou | \`2d rychlé-kóty\` |
+| Tolerance: ±, +/+, −/−, H7 | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 bez\` |
+| Srovnat kóty nad sebou | \`2d srovnat-kóty e5 e6 e7\` |
+| Tabulka, i z Excelu | \`2d tabulka "Poz;Název\\n1;Deska" 150,80\` · \`2d upravit-tabulku e5 "Poz;Název\\n1;Víko"\` |
+| Čísla pozic a kusovník | \`2d pozice 1 60,40 90,70\` · \`2d kusovník 150,80\` |
+| Značka svaru ISO 2553 | \`2d svar koutový a5 60,40 90,70 kolem\` |
+| Změnit text všude | \`2d najít "M8" "M10"\` · \`2d výška-textů vše 5\` |
+| Šroub, matice, podložka, ložisko | \`2d normálie šroub M8x30 bok 60,40\` |
+| Co je v nové revizi jinak | \`2d porovnat "deska stará"\` |
+| Vrátit pohled, změnit pozadí | \`2d zoom zpět\` · \`2d režimy pozadí světlé\` |
+| Změřit | \`2d změřit e3\` · \`2d změřit 0,0 120,0\` · \`2d změřit plocha 60,40\` |
+| Opravit měřítko podle míry | \`2d opravit-měřítko e5 120\` · \`2d opravit-měřítko 0,0 60,0 jen-x 120\` · \`2d opravit-měřítko poměr 2 1\` |
+| Výkres jako skica do 3D | \`2d použít-jako-skicu vysunout 12\` · \`2d použít-jako-skicu pohled 2 rotovat x\` |
+| Hladina podle objektu | \`2d hladinaobjektu e3\` (nastaví aktuální) · \`2d vypnout-hladinu-objektu e3\` · \`2d zmrazit-hladinu-objektu e3\` · \`2d zamknout-hladinu-objektu e3\` |
+| Oblast tisku | \`2d oblast-tisku 0,0 120,80\` |
+| Kontrola převodu, návrh listu | \`2d ověřit-převod dwg R2010\` · \`2d navrhni-list\` |
 | čára · line (L) | \`2d čára 0,0 100,0 @0,50 @-100,0 uzavřít\` (\`zpět\` vrátí úsek) |
 | křivka · pline (PL) | \`2d křivka 0,0 100,0 oblouk 100,50 úsečka 0,50 uzavřít\` · \`šířka 2 2\` · \`oblouk druhý x,y x,y\` |
 | kružnice · circle (C) | \`2d kružnice 50,25 20\` · \`… průměr 40\` · \`3b p1 p2 p3\` · \`2b p1 p2\` · \`ttp e1@x,y e2@x,y r\` |

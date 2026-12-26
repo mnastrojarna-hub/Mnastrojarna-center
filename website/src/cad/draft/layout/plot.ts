@@ -239,7 +239,7 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
       ring.forEach((p, i) => cmds.push({ k: i ? "L" : "M", p: xfPt(fr.xf, p) }));
       cmds.push({ k: "Z" });
     }
-    if (cmds.length) c.out.push({ k: "fill", cmds, color });
+    if (cmds.length) c.out.push({ k: "fill", cmds, color: prim.mask ? [255, 255, 255] : color });
   } else if (prim.k === "text") {
     if (!prim.s) return;
     const d0: Vec2 = [Math.cos(prim.rot), Math.sin(prim.rot)];

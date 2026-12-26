@@ -154,8 +154,8 @@ function pdfLines(buf) {
     await task('b', 'okótovat', async () => {
       const n = (await ents()).filter((e) => e.type === 'dimension').length;
       await rib('an-dim');
-      await hit(120, 30);
-      await hit(135, 40);
+      if (tel) { await hit(30, 80); await hit(60, 92); }
+      else { await hit(120, 30); await hit(135, 40); }
       await hit(60 + 15 * Math.SQRT1_2, 40 + 15 * Math.SQRT1_2);
       await hit(85, 60);
       await tap(css('[data-hint-done], [data-hint-cancel]'));
@@ -279,8 +279,8 @@ function pdfLines(buf) {
       await p.waitForTimeout(3500);
       const d = await p.evaluate(() => { const x = window.mncad.getDocument(); return { f: x.features.map((q) => q.type), c: x.features[0].entities.filter((e) => e.type === 'circle').length, d: x.features[1].distance }; });
       ok(d.f.join() === 'sketch,extrude' && d.d === 12 && d.c >= 3, `${id} (i): z desky je 3D díl s dírami (${JSON.stringify(d)})`);
-      const v = JSON.stringify(await p.evaluate(() => window.mncad.run('změřit objem')).catch((e) => String(e)));
-      ok(/\d/.test(v), `${id} (i): těleso má objem (${v.slice(0, 160)})`);
+      const v = JSON.stringify(await p.evaluate(() => window.mncad.run('měřit těleso')).catch((e) => String(e)));
+      ok(/✓|mm³|cm³/.test(v) && !/✗/.test(v), `${id} (i): těleso má objem (${v.slice(0, 160)})`);
       await shot('i-dil');
     });
     ok(!p.errs.length, `${id}: bez chyb v konzoli (${p.errs.slice(0, 2)})`);

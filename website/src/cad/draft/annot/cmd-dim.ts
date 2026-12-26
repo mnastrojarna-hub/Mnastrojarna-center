@@ -54,7 +54,7 @@ export const KD = {
 const list = (c: CmdCtx) => spaceEntities(c.tx.model, c.session.space) ?? c.tx.model.entities;
 const kctx = (c: CmdCtx): KindCtx => c.kctx();
 /** nová kóta aktuálním stylem; anotativní styl (DIMANNO) = anotativní kóta (výřezy rozvržení ji kreslí v měřítku výřezu) */
-const newDim = (c: CmdCtx, d: Omit<DDimension, "id" | "layer" | "type">): Omit<DDimension, "id" | "layer"> => {
+export const newDim = (c: CmdCtx, d: Omit<DDimension, "id" | "layer" | "type">): Omit<DDimension, "id" | "layer"> => {
   const m = c.tx.model;
   const style = currentDimStyle(m);
   const k = autoScale(c);
@@ -85,7 +85,7 @@ export function readableScale(size: number): number {
 const tmp = (d: Omit<DDimension, "id" | "layer">): DDimension => ({ ...d, id: "~dim", layer: "0" }) as DDimension;
 
 /** vytvoří kótu a vypíše naměřenou hodnotu */
-function addDim(c: CmdCtx, d: Omit<DDimension, "id" | "layer">): string {
+export function addDim(c: CmdCtx, d: Omit<DDimension, "id" | "layer">): string {
   ensureDimStyles(c);
   const k = autoScale(c);
   if (k !== 1) {

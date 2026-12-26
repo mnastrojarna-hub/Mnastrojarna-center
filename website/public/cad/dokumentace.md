@@ -930,6 +930,37 @@ Otevřete DWG nebo DXF a zůstaňte na kartě Výkres. Každé tlačítko řekne
 - Výkres jako skica do 3D: program sám vynechá rámeček s razítkem, kóty, texty, šrafy, osy a na přání nechá i čárkované hrany. Když je na výkresu víc pohledů, každý je zvlášť a vybíráte ten, ze kterého má být díl. Drobné mezery mezi čarami spojí (výchozí 0,05 mm). V náhledu je uzavřený obrys černý, neuzavřený červený; neuzavřený vysunout nejde, ale skicu vložíte a dokreslíte. Díra uvnitř obrysu je rovnou dírou v dílu. Volba do otevřeného dílu přidá materiál nebo ho odebere (2d použít-jako-skicu pohled 2 rovina XZ vysunout 5 odebrat do "Deska").
 - Převod se kontroluje: hotový soubor se hned přečte zpět a porovnají se počty objektů, vrstvy, texty a rozměr výkresu. Co zvolený formát neunese (například R12 bez listů a elips), uvidíte před uložením. DWG zapisuje program ve verzích 2000 až 2018; R12 a R14 jen jako DXF.
 
+### Všechno z dílny na jeden klik
+
+Nejčastější tlačítka jsou i na kartě Výkres. Totéž jde z příkazového řádku a pro agenty se slovem 2d na začátku.
+
+| Potřebuji | Kliknu | Textem |
+| --- | --- | --- |
+| Díra s osami, závit, imbus | karta Kreslení, Díra: napsat 9, 9/15, M8 nebo M8-imbus a klikat na středy | 2d díra M8 15,15 105,65 |
+| Víc děr najednou | Díry na kružnici, Díry v mřížce | 2d díry-na-kružnici 60,40 100 6 M8 · 2d díry-v-mřížce 15,15 2 2 90 50 9 |
+| Drážka | Drážka: šířka a dva středy | 2d drážka 10 20,40 60,40 |
+| Tečna, kolmice, přerušení, tečka, zakrytí | karta Kreslení, skupina Pomocné: Tečna, Kolmice, Čára přerušení, Plný kroužek, Zakrýt místo | 2d tečna e1@10,10 e2@50,10 · 2d kolmice 60,40 e3 · 2d čára-přerušení 40,-5 40,85 · 2d plný-kroužek 0 4 10,10 · 2d zakrýt 10,10 40,25 |
+| Kopírovat i do jiného výkresu | Kopírovat, Vyjmout, Vložit nebo Ctrl+C, Ctrl+X, Ctrl+V | 2d kopírovat-do-schránky e3 e5 · 2d vyjmout e3 · 2d vložit-ze-schránky 200,0 |
+| Vybrat všechny stejné díry | karta Úpravy: Vybrat podobné, Vybrat podle míry, Obrátit výběr | 2d vybrat-podobné e4 · 2d vybrat-podle průměr 8..10 · 2d obrátit-výběr |
+| Spočítat díry a díly | Spočítat (výběr nebo celý výkres) | 2d spočítat |
+| Držet prvky pohromadě | Seskupit, Zrušit skupinu | 2d seskupit e3 e4 · 2d zrušit-skupinu e3 |
+| Vidět jen obrys, uklidit vrstvy | Nechat jen vrstvu, Vrstvy zpět, na kartě Hladiny Na jinou vrstvu, Sloučit vrstvu, Smazat vrstvu | 2d nechat-vrstvu e3 · 2d vrstvy-zpět · 2d na-vrstvu e3 OSY · 2d sloučit-vrstvu e3 OBRYS · 2d smazat-vrstvu e3 |
+| Okótovat celý díl najednou | Okótovat vše | 2d rychlé-kóty |
+| Tolerance: ±, +/+, −/−, H7 | Tolerance kóty, kóta a hodnota | 2d tolerance-kóty e5 "-0,1 -0,3" · 2d tolerance-kóty e5 H7 · 2d tolerance-kóty e5 bez |
+| Srovnat kóty nad sebou | Srovnat kóty, první zůstane | 2d srovnat-kóty e5 e6 e7 |
+| Tabulka, i z Excelu | Tabulka: vyplnit nebo vložit Ctrl+V, umístit; poklepáním se otevře znovu | 2d tabulka "Poz;Název\|1;Deska" 150,80 · 2d upravit-tabulku e5 "Poz;Název\|1;Víko" |
+| Čísla pozic a kusovník | Pozice, pak Kusovník | 2d pozice 1 60,40 90,70 · 2d kusovník 150,80 |
+| Značka svaru ISO 2553 | Svar: druh, velikost, místo, značka | 2d svar koutový a5 60,40 90,70 kolem |
+| Změnit text všude | Najít a nahradit, Výška textů | 2d najít "M8" "M10" · 2d výška-textů vše 5 |
+| Šroub, matice, podložka, ložisko | karta Bloky, Díl z normy | 2d normálie šroub M8x30 bok 60,40 |
+| Co je v nové revizi jinak | otevřít obě, Porovnat výkresy na kartě Výstup | 2d porovnat "deska stará" |
+| Vrátit pohled, změnit pozadí | Předchozí pohled, Tmavé pozadí / Světlé pozadí | 2d zoom zpět · 2d režimy pozadí světlé |
+
+- Porovnání revizí udělá nový výkres: shodné šedě, odebrané červeně, přidané zeleně. Porovnává tvary a texty, ne vrstvy a barvy.
+- Tolerance se do DWG a DXF ukládají jako skutečná tolerance kóty, ne jako přepsaný text. U H7 program vypíše úchylky podle ISO 286.
+- Skupiny a znovuotevření tabulky umí jen MNCAD. V DWG a DXF je tabulka blok z čar a textů, který uvidí každý program; skupina se nepřenáší.
+- Zakryté místo je v DWG a DXF bílá plocha, čáry pod ní zůstávají.
+
 ### První výkres za pět minut
 
 1. Nový 2D výkres (úvodní obrazovka). Jednotky jsou milimetry, kreslí se vždy ve skutečné velikosti 1:1.
@@ -1016,7 +1047,7 @@ V modelu se kreslí vždy 1:1 v jednotkách výkresu. Měřítko se volí až na
 | DXF R12 | ano | ano (jen textový) | pro CAM a starší programy: elipsy a spline jako lomené křivky (odchylka do 0,005 mm), odstavcový text jako jednořádkový, šrafy rozložené na čáry, bez rozvržení; názvy velkými písmeny bez diakritiky |
 
 - Co se přenáší: hladiny (barva, typ čáry, tloušťka, stavy, popis), typy čar, textové a kótovací styly, bloky s atributy, rozvržení s papírem a výřezy, body, úsečky, přímky, polopřímky, křivky, kružnice, oblouky, elipsy, spline, texty, kóty všech druhů, odkazy, šrafy, tolerance a jednotky výkresu.
-- Co se převede jinak: vyplněné plochy SOLID / TRACE se načtou jako plná šrafa, 3DFACE jako uzavřená křivka, MLINE jako křivky, tabulka jako vložení bloku, obrázek a WIPEOUT jen jako rám. Entity, které 2D výkres nezobrazuje (3D tělesa, oblasti), se uchovají a při uložení zapíšou zpět.
+- Co se převede jinak: vyplněné plochy SOLID / TRACE se načtou jako plná šrafa, 3DFACE jako uzavřená křivka, MLINE jako křivky, tabulka jako vložení bloku, obrázek a cizí WIPEOUT jen jako rám. Entity, které 2D výkres nezobrazuje (3D tělesa, oblasti), se uchovají a při uložení zapíšou zpět.
 - Co se nenačte: externí reference (XREF) – hláška je vyjmenuje. Všechno, co se převedlo jinak nebo nepřevedlo, je v hlášce po otevření a v panelu Možnosti DWG / DXF.
 - Jednotky výkresu (mm, cm, m, palce) se ukládají do souboru; změna jednotek geometrii nepřepočítá, jen říká, v čem čísla jsou.
 - Velké soubory: čtení běží na pozadí s průběhem a tlačítkem Zrušit. Automatické testy hlídají, že se zkušební DXF o 10 MB načte do 5 sekund a DWG o 20 MB do 15 sekund; na pomalejším počítači to trvá déle.

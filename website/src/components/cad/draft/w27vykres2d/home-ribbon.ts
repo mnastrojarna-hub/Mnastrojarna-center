@@ -19,13 +19,13 @@ const LABEL = {
 };
 /** skladba karty: [skupina, velká tlačítka, vedlejší]; id nová i z ostatních karet */
 export const HOME: [keyof typeof LABEL, string[], string[]][] = [
-  ["view", ["zoomFit"], ["zoomWin", "pan"]],
+  ["view", ["zoomFit"], ["zoomWin", "pan", "zoomPrev", "bgToggle"]],
   ["meas", ["meas"], ["measAngle", "measArea"]],
-  ["dim", ["an-dim"], ["an-dimdiameter", "an-dimangular", "an-dimradius", "an-dimcontinue"]],
-  ["draw", ["line", "circle"], ["rect", "text"]],
-  ["edit", ["erase"], ["move", "trim"]],
+  ["dim", ["an-dim", "qdim"], ["an-dimdiameter", "an-dimangular", "an-dimradius", "an-dimcontinue", "dimTol"]],
+  ["draw", ["line", "circle", "hole2d"], ["rect", "text", "slot2d", "table2d"]],
+  ["edit", ["erase"], ["move", "trim", "copy2d", "paste2d"]],
   ["scale", ["scaleFix"], []],
-  ["layers", ["lm"], ["loff", "lall"]],
+  ["layers", ["lm"], ["layIso", "layUniso"]],
   ["out", ["use3d", "pdf2d", "convert2d"], []],
 ];
 

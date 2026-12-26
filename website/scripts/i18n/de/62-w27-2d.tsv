@@ -1,21 +1,33 @@
++ sloupec	+ Spalte
++ řádek	+ Zeile
 2018 a novější	2018 und neuer
 Barvy	Farben
 Bod, který zůstane na místě	Punkt, der an seinem Platz bleibt
 Body jsou na stejném místě	Die Punkte liegen an derselben Stelle
+Buňky tabulky (sloupce ;, řádky |)	Zellen der Tabelle (Spalten ;, Zeilen |)
+Buňky z Excelu vložte přes Ctrl+V. První řádek je záhlaví.	Zellen aus Excel mit Strg+V einfügen. Die erste Zeile ist der Kopf.
 Celý výkres	Ganze Zeichnung
 Co opravit	Was korrigieren
 Co z toho udělat	Was daraus machen
 Co z výkresu	Was aus der Zeichnung
 DWG umíme zapsat pro AutoCAD 2000 až 2018 a novější. Kontroluje se zpětným čtením tady v programu. Když to příjemci nevadí, pošlete radši DXF.	DWG wird für AutoCAD 2000 bis 2018 und neuer geschrieben. Geprüft wird durch Zurücklesen hier im Programm. Wenn es dem Empfänger recht ist, senden Sie lieber DXF.
+Do které vrstvy sloučit?	In welche Ebene zusammenführen?
 Do otevřeného dílu {0}	In offenes Teil {0}
+Druh svaru	Nahtart
 Dva body {0}	Zwei Punkte {0}
 Délka křivky	Kurvenlänge
 Délka čáry	Linienlänge
+Díl z normy	Normteil
+Díry a drážky	Bohrungen und Langlöcher
+Díry v mřížce	Lochraster
 Elipsa – delší průměr	Ellipse – größerer Durchmesser
 Elipsy se narovnaly na kružnice: {0}.	Ellipsen wieder zu Kreisen geworden: {0}.
 Hotovo. Soubor najdete ve stažených.	Fertig. Sie finden die Datei unter Downloads.
 Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.	Fertig: Aus der Zeichnung ist ein 3D-Teil geworden. Dicke im Baum per Doppelklick ändern.
+Imbus	Zylinderschraube
 Jako výkres	Wie Zeichnung
+Jaká díra? Průměr 9, zahloubení 9/15, závit M8, M8-imbus	Welche Bohrung? Durchmesser 9, Senkung 9/15, Gewinde M8, M8-zylinder
+Jaký text hledat?	Welchen Text suchen?
 Jen X	Nur X
 Jen Y	Nur Y
 Jen skicu	Nur Skizze
@@ -24,27 +36,63 @@ Jen čísla kót	Nur Maßzahlen
 Jiná míra	Anderes Maß
 Kam	Wohin
 Klikněte dovnitř plochy, kterou chcete změřit	Klicken Sie in die Fläche, die Sie messen möchten
+Klikněte na bod, ze kterého má kolmice vést	Punkt anklicken, von dem die Senkrechte ausgeht
+Klikněte na druhou kružnici poblíž místa dotyku	Zweiten Kreis nahe am Berührpunkt anklicken
 Klikněte na druhý bod	Klicken Sie auf den zweiten Punkt
 Klikněte na druhý bod nebo na čáru (změří kolmou vzdálenost)	Klicken Sie auf den zweiten Punkt oder eine Linie (misst den senkrechten Abstand)
+Klikněte na konec	Ende anklicken
 Klikněte na kótu nebo čáru, u které znáte skutečnou míru, nebo na první ze dvou bodů	Klicken Sie auf ein Maß oder eine Linie mit bekannter Größe oder auf den ersten von zwei Punkten
+Klikněte na kótu, která má mít toleranci	Maß anklicken, das eine Toleranz bekommen soll
+Klikněte na místo svaru	Stelle der Naht anklicken
 Klikněte na protější roh	Klicken Sie auf die gegenüberliegende Ecke
+Klikněte na prvek, jehož vrstva má zaniknout	Objekt anklicken, dessen Ebene verschwinden soll
+Klikněte na prvek, jehož vrstva má zůstat	Objekt anklicken, dessen Ebene bleiben soll
+Klikněte na prvek, jehož vrstva se má smazat	Objekt anklicken, dessen Ebene gelöscht werden soll
+Klikněte na první kružnici poblíž místa dotyku	Ersten Kreis nahe am Berührpunkt anklicken
+Klikněte na první roh místa, které chcete zakrýt	Erste Ecke der Stelle anklicken, die abgedeckt werden soll
+Klikněte na skupinu	Gruppe anklicken
+Klikněte na střed	Mittelpunkt anklicken
+Klikněte na střed druhého konce	Mittelpunkt des anderen Endes anklicken
+Klikněte na střed první (levé dolní) díry	Mittelpunkt der ersten (linken unteren) Bohrung anklicken
+Klikněte na střed prvního konce drážky	Mittelpunkt des ersten Endes anklicken
+Klikněte na střed roztečné kružnice	Mittelpunkt des Lochkreises anklicken
+Klikněte na tabulku	Tabelle anklicken
+Klikněte na vzor, například na jednu díru	Muster anklicken, zum Beispiel eine Bohrung
+Klikněte na začátek přerušení	Anfang des Bruchs anklicken
+Klikněte na čáru, ke které má být kolmá	Linie anklicken, zu der sie senkrecht sein soll
 Klikněte na čáru, kružnici nebo na první ze dvou bodů	Klicken Sie auf eine Linie, einen Kreis oder den ersten von zwei Punkten
 Klikněte ve výkresu na kótu nebo čáru, u které znáte skutečnou míru. Nebo klikněte na dva body.	Klicken Sie in der Zeichnung auf ein Maß oder eine Linie mit bekannter Größe. Oder auf zwei Punkte.
+Klikněte, kam díl vložit	Anklicken, wohin das Teil kommt
+Klikněte, kam patří levý horní roh kusovníku	Anklicken, wohin die linke obere Ecke der Stückliste gehört
+Klikněte, kam patří levý horní roh tabulky	Anklicken, wohin die linke obere Ecke der Tabelle gehört
+Klikněte, kam patří značka	Anklicken, wohin das Symbol gehört
+Klikněte, kam patří číslo	Anklicken, wohin die Nummer gehört
+Klikněte, kam vložit prvky ze schránky ({0})	Anklicken, wohin die Objekte aus der Zwischenablage kommen ({0})
+Kolik děr vedle sebe	Wie viele Bohrungen nebeneinander
+Kolik řad nad sebou	Wie viele Reihen übereinander
 Kolikrát zvětšit (osa X)	Wievielfach vergrößern (X-Achse)
+Kolmice	Senkrechte
 Kolmá vzdálenost	Senkrechter Abstand
 Konec (Esc)	Ende (Esc)
 Kružnice a oblouky se změnily na elipsy: {0}.	Kreise und Bögen wurden zu Ellipsen: {0}.
 Které osy	Welche Achsen
+Který díl?	Welches Teil?
+Který pohled	Welche Ansicht
+Kusů	Stück
 Kóta psaná ručně	Von Hand geschriebenes Maß
 Kóta {0}	Maß {0}
 Kóta – skutečná míra ve výkresu	Maß – tatsächliche Größe in der Zeichnung
+Kóty najednou	Maße auf einmal
 Kóty průměrů a poloměrů na elipsách zkontrolujte ručně: {0}.	Durchmesser- und Radiusmaße an Ellipsen bitte prüfen: {0}.
 Kóty s ručně napsaným číslem, které nesouhlasí: {0}.	Maße mit geschriebener Zahl, die nicht stimmt: {0}.
 Křivky a bloky rozdělené na jednotlivé čáry: {0}.	Polylinien und Blöcke in einzelne Linien geteilt: {0}.
 Levý dolní roh	Ecke unten links
+Ložisko	Lager
 Lupa oknem	Zoom Fenster
 Lupa: táhněte obdélník kolem místa	Lupe: Rechteck um die Stelle ziehen
 Lupa: táhněte obdélník kolem místa, které chcete zvětšit	Lupe: Ziehen Sie ein Rechteck um die Stelle, die Sie vergrößern möchten
+M8 průchozí	M8 Durchgang
+M8 zapuštěný	M8 Senkkopf
 Míra ve skutečnosti nesouhlasí – opravit měřítko výkresu	Das Maß stimmt nicht mit der Wirklichkeit überein – Maßstab korrigieren
 Místo není uvnitř uzavřeného obrysu – klikněte dovnitř tvaru	Die Stelle liegt nicht in einer geschlossenen Kontur – klicken Sie in die Form
 Měřítko délek kóty (DIMLFAC), podle které se opravuje	Längenfaktor (DIMLFAC) des Maßes, nach dem korrigiert wird
@@ -52,23 +100,37 @@ Měřítko na papíru	Maßstab auf dem Papier
 Měřítko opraveno	Maßstab korrigiert
 Měřítko se opravuje v modelu. Přepněte dole z listu na Model.	Der Maßstab wird im Modell korrigiert. Wechseln Sie unten vom Blatt zu Modell.
 Na jaký soubor	In welche Datei
+Na jinou vrstvu	Auf andere Ebene
+Na kterou vrstvu? (novou napište)	Auf welche Ebene? (neue eingeben)
 Na list se nevejde {0} objektů. Zvolte menší měřítko nebo větší papír.	{0} Objekte passen nicht auf das Blatt. Wählen Sie einen kleineren Maßstab oder größeres Papier.
 Na listech zkontrolujte výřezy a kóty: osy X a Y se změnily různě.	Prüfen Sie Ansichtsfenster und Maße auf den Blättern: X und Y wurden verschieden geändert.
 Nad osou není žádný obrys	Über der Achse gibt es keine Kontur
 Nad osou není žádný obrys. Vyberte druhou osu nebo jiný pohled.	Über der Achse gibt es keine Kontur. Andere Achse oder andere Ansicht wählen.
+Najít a nahradit	Suchen und ersetzen
+Nalezeno {0}. Čím nahradit? (Enter = jen vybrat)	Gefunden {0}. Wodurch ersetzen? (Enter = nur wählen)
+Napište hledaný text	Gesuchten Text eingeben
+Napište míru, například 9 nebo rozsah 8..10	Maß eingeben, zum Beispiel 9, oder Bereich 8..10
 Napište tloušťku, například 12	Dicke eingeben, zum Beispiel 12
 Napište číslo, například 120 nebo 25,4	Geben Sie eine Zahl ein, zum Beispiel 120 oder 25,4
+Natočení (0 = osa vodorovně)	Drehung (0 = Achse waagerecht)
+Nechat jen vrstvu	Nur diese Ebene
 Nejdřív ve výkresu něco vyberte	Wählen Sie zuerst etwas in der Zeichnung aus
 Nejdřív vyberte objekty, kterých se měřítko týká	Wählen Sie zuerst die Objekte, für die der Maßstab gilt
 Nenačetlo se: {0}	Nicht geladen: {0}
 Není z čeho udělat skicu	Es gibt nichts für eine Skizze
 Nesedí? Měřítko	Falsch? Maßstab
 Nešlo přepočítat, zůstalo beze změny: {0}.	Nicht umrechenbar, unverändert geblieben: {0}.
+Nic tu není.	Hier ist nichts.
+Nová tabulka	Neue Tabelle
+Nová výška písma v mm	Neue Schrifthöhe in mm
+ODEBRANE	ENTFERNT
 Oblast nemá plochu – vyberte dva protější rohy	Der Bereich hat keine Fläche – wählen Sie zwei gegenüberliegende Ecken
 Oblast pro PDF: klikněte na první roh	Bereich für PDF: klicken Sie auf die erste Ecke
 Obrys není uzavřený	Die Kontur ist nicht geschlossen
 Obrys není uzavřený, vysunout nejde. Zvětšete spojovanou mezeru, nebo vložte jen skicu a dokreslete ji.	Die Kontur ist nicht geschlossen, Extrudieren geht nicht. Lückenmaß vergrößern oder nur die Skizze einfügen und ergänzen.
+Obrátit výběr	Auswahl umkehren
 Obě stejně	Beide gleich
+Okótovat vše	Alles bemaßen
 Opravit měřítko	Maßstab korrigieren
 Opravit podle čísel kót	Nach Maßzahlen korrigieren
 Osa Y (Enter = stejně)	Y-Achse (Enter = gleich)
@@ -78,16 +140,26 @@ Otevřeno: {0}	Geöffnet: {0}
 Otevřít DWG / DXF…	DWG / DXF öffnen…
 Otočení listu	Blattausrichtung
 PDF výkresu {0}	PDF der Zeichnung {0}
+PRIDANE	HINZU
+Plný kroužek	Voller Ring
 Podle {0} kót: {1}	Nach {0} Maßen: {1}
+Podle čeho	Wonach
+Podle čeho vybrat	Wonach wählen
 Poloměr R{0}	Radius R{0}
 Poloměr oblouku	Bogenradius
+Pomocné	Hilfsformen
+Porovnat výkresy	Zeichnungen vergleichen
+Porovnání {0}	Vergleich {0}
 Posun pohledu	Ansicht verschieben
 Posun: táhněte výkresem	Verschieben: Zeichnung ziehen
 Použít jako skicu do 3D…	Als 3D-Skizze verwenden…
 Použít přesně {0}×	Genau {0}× verwenden
 Použít výkres jako skicu do 3D	Zeichnung als 3D-Skizze verwenden
+Pozice {0}: klikněte na díl	Position {0}: Teil anklicken
 Pro verzi programu	Für Programmversion
+Průměr roztečné kružnice	Lochkreisdurchmesser
 Průměr Ø{0}	Durchmesser Ø{0}
+Předchozí pohled	Vorherige Ansicht
 Převod umí DWG a DXF	Die Umwandlung kann DWG und DXF
 Převádím…	Wird umgewandelt…
 Převést DWG / DXF	DWG / DXF umwandeln
@@ -100,15 +172,31 @@ Připravuji…	Wird vorbereitet…
 R12, staré stroje a CAM	R12, alte Maschinen und CAM
 Rotace z výkresu	Drehung aus Zeichnung
 Rotovat do 3D	In 3D drehen
+Rozestup	Abstand
 Rozměr výkresu	Zeichnungsgröße
+Rozměr, například M8x30	Größe, zum Beispiel M8x30
+Rozměr, například {0}	Größe, zum Beispiel {0}
 Rozteč rovnoběžných čar	Abstand paralleler Linien
+Rozteč svisle	Abstand senkrecht
+Rozteč vodorovně	Abstand waagerecht
 Ručně psané kóty, které nesedí, přepsat na skutečnou míru	Geschriebene Maße, die nicht stimmen, durch das wirkliche Maß ersetzen
 Ručně přepsané kóty vrácené na skutečnou míru: {0}.	Geschriebene Maße auf das wirkliche Maß zurückgesetzt: {0}.
+SHODNE	GLEICH
+Schránka	Zwischenablage
+Se kterým starším výkresem porovnat?	Mit welcher älteren Zeichnung vergleichen?
+Seskupit	Gruppieren
 Skica do 3D	Skizze in 3D
 Skica z výkresu je ve stromu. Vyberte ji a dejte Vysunout nebo Rotovat.	Die Skizze aus der Zeichnung ist im Baum. Auswählen und Extrudieren oder Drehen.
 Skica z výkresu {0}	Skizze aus Zeichnung {0}
 Skutečná míra v mm	Wirkliches Maß in mm
+Sloučit vrstvu	Ebene zusammenführen
+Smazat vrstvu	Ebene löschen
 Spojit volné konce do	Offene Enden verbinden bis
+Spočítat	Zählen
+Srovnat kóty	Maße ausrichten
+Svar	Schweißnaht
+Světlé pozadí	Heller Hintergrund
+Tabulky a značky	Tabellen und Symbole
 Tahle míra je svislá, osu X podle ní opravit nejde. Vyberte vodorovnou.	Dieses Maß ist senkrecht, damit lässt sich X nicht korrigieren. Wählen Sie ein waagerechtes.
 Tahle míra je svislá. Pro osu X vyberte vodorovnou.	Dieses Maß ist senkrecht. Für die X-Achse wählen Sie ein waagerechtes.
 Tahle míra je vodorovná, osu Y podle ní opravit nejde. Vyberte svislou.	Dieses Maß ist waagerecht, damit lässt sich Y nicht korrigieren. Wählen Sie ein senkrechtes.
@@ -117,50 +205,99 @@ Takovou délku změnou jedné osy získat nejde. Vyberte vodorovnou nebo svislou
 Tenhle pohled ve výkresu není; pohledů: {0}	Diese Ansicht gibt es nicht; Ansichten: {0}
 Text kóty je přepsaný ručně, neřídí se výkresem.	Der Maßtext ist von Hand geschrieben und folgt nicht der Zeichnung.
 Texty a kóty uvnitř bloků se roztáhly s blokem. Rozložte je, pokud na nich záleží.	Texte und Maße in Blöcken wurden mitgestreckt. Lösen Sie die Blöcke auf, wenn sie wichtig sind.
+Texty najednou	Texte auf einmal
 Teď ve výkresu	Jetzt in der Zeichnung
 Tloušťka v mm	Dicke in mm
+Tmavé pozadí	Dunkler Hintergrund
 Tohle formát neunese:	Das kann das Format nicht aufnehmen:
+Tolerance kóty	Maßtoleranz
+Tolerance: ±0,1 nebo +0,2 -0,1 nebo H7	Toleranz: ±0,1 oder +0,2 -0,1 oder H7
 U tohoto objektu se délka určit nedá. Klikněte na kótu, čáru nebo kružnici.	Die Länge dieses Objekts ist nicht bestimmbar. Klicken Sie auf ein Maß, eine Linie oder einen Kreis.
 Udělat kótu	Maß erstellen
 Uloženo	Gespeichert
 Uložit PDF, PNG nebo SVG…	PDF, PNG oder SVG speichern…
 Uložit jako DWG	Als DWG speichern
 Uložit jako DXF	Als DXF speichern
+Uložit tabulku	Tabelle speichern
 Uložit výkres jako PDF s náhledem	Zeichnung als PDF mit Vorschau speichern
 Uložit vše ({0})	Alle speichern ({0})
 Uložit {0}	{0} speichern
+Umístit do výkresu	In Zeichnung platzieren
+Upravit tabulku	Tabelle bearbeiten
 Ve výkresu je nakreslený rámeček {0}, list se mu přizpůsobil.	Die Zeichnung enthält einen {0}-Rahmen, das Blatt wurde angepasst.
 Ve výkresu není čára, ze které by šla udělat skica	In der Zeichnung ist keine Linie für eine Skizze
 Ve výkresu nic není	Die Zeichnung ist leer
 Velikost písma a šipek kót je přizpůsobená výkresu (DIMSCALE {0}); změna: Kótovací styly	Schrift und Pfeile der Maße an die Zeichnung angepasst (DIMSCALE {0}); ändern: Bemaßungsstile
+Velikost zalomení	Größe der Zacke
+Velikost, například a5, z6 nebo a4 3x50(100)	Größe, zum Beispiel a5, z6 oder a4 3x50(100)
 Vezme se vnější obrys nad osou uprostřed pohledu. Vnitřní díry doplňte v dílu.	Es gilt die Außenkontur über der Achse in Ansichtsmitte. Innenbohrungen im Teil ergänzen.
 Vložit jiný výkres…	Andere Zeichnung einfügen…
 Vložit skicu	Skizze einfügen
+Vnitřní průměr (0 = plná tečka)	Innendurchmesser (0 = voller Punkt)
+Volba	Option
+Volby svaru	Optionen der Naht
+Vrstva prvku	Ebene des Objekts
 Vrstvy	Layer
+Vrstvy zpět	Ebenen zurück
+Vyberte kóty, první zůstane na místě	Maße wählen, das erste bleibt an seiner Stelle
+Vyberte název	Namen wählen
+Vyberte prvky	Objekte wählen
+Vyberte prvky do skupiny	Objekte für die Gruppe wählen
+Vyberte texty a kóty	Texte und Maße wählen
+Vyberte, co chcete vyjmout	Wählen, was ausgeschnitten werden soll
+Vyberte, co chcete zkopírovat	Wählen, was kopiert werden soll
+Vyberte, co okótovat	Wählen, was bemaßt werden soll
 Vybrat oknem	Mit Fenster wählen
+Vybrat podle míry	Nach Maß wählen
+Vybrat podobné	Ähnliche wählen
+Vyjmout	Ausschneiden
 Vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, osy {3}, čárkované hrany {4}.	Weggelassen: Rahmen und Schriftfeld {0}, Maße {1}, Texte {2}, Achsen {3}, gestrichelte Kanten {4}.
 Vysunout do 3D	In 3D extrudieren
 Vysunutí z výkresu	Extrusion aus Zeichnung
 Vzít i čárkované hrany	Auch gestrichelte Kanten nehmen
 Výkres i kóty	Zeichnung und Maße
 Výkresy	Zeichnungen
+Výška textů	Texthöhe
 Všechno	Alles
 Z čísel kót se chybné měřítko poznat nedá. Klikněte na míru, kterou znáte.	Aus den Maßzahlen lässt sich ein falscher Maßstab nicht erkennen. Klicken Sie auf ein bekanntes Maß.
 Zadejte skutečnou míru větší než nula	Geben Sie ein wirkliches Maß größer als null ein
+Zakrýt místo	Stelle abdecken
 Zkontrolováno: {0} objektů, {1} vrstev, rozměry i texty souhlasí	Geprüft: {0} Objekte, {1} Layer, Maße und Texte stimmen
 Změřit	Messen
+Zrušit skupinu	Gruppe auflösen
 a dalších {0} kót	und {0} weitere Maße
+bod leží přímo na čáře, kolmice by měla nulovou délku	der Punkt liegt auf der Linie, die Senkrechte hätte die Länge null
 celý obrys	ganze Kontur
 chybí bloky: {0}	fehlende Blöcke: {0}
+chybí délka, napište například {0}x30	die Länge fehlt, zum Beispiel {0}x30 eingeben
+chybí místo pozice	die Stelle der Position fehlt
+chybí střed díry	der Mittelpunkt der Bohrung fehlt
 chybí vrstvy: {0}	fehlende Layer: {0}
+do skupiny patří aspoň dva prvky	eine Gruppe braucht mindestens zwei Objekte
+doplní toleranci k vybraným kótám: ±0,1, +0,2 -0,1, obě úchylky plus nebo obě minus, uložení H7; „bez“ ji odebere	ergänzt die gewählten Maße um eine Toleranz: ±0,1, +0,2 -0,1, beide Abmaße plus oder beide minus, Passung H7; „ohne“ entfernt sie
 doplněk	Ergänzung
+drážka 10 20,40 60,40 | drážka 10 20,40 40 (délka mezi středy vodorovně)	langloch 10 20,40 60,40 | langloch 10 20,40 40 (Abstand der Mittelpunkte waagerecht)
+drážka se zaoblenými konci: šířka a dva středy	Langloch mit runden Enden: Breite und zwei Mittelpunkte
 délka čáry	Linienlänge
 díl „{0}“ není otevřený	Teil „{0}“ ist nicht geöffnet
+díra 9 15,15 105,65 | díra M8 60,40 | díra M8-imbus 20,20 | díra 9/15 20,20 bez-os	bohrung 9 15,15 105,65 | bohrung M8 60,40 | bohrung M8-zylinder 20,20 | bohrung 9/15 20,20 ohne-achsen
+díra i s osami: průměr 9, zahloubení 9/15, závit M8, průchozí M8-průchozí, pro imbus M8-imbus, zapuštěná M8-zapuštěný; střed klikem, dokud nedáte Hotovo	Bohrung mit Achsen: Durchmesser 9, Senkung 9/15, Gewinde M8, Durchgang M8-durchgang, für Zylinderkopf M8-zylinder, gesenkt M8-senk; Mittelpunkte anklicken bis Fertig
+díra „{0}“: napište průměr (9), průměr a zahloubení (9/15) nebo závit (M8)	Bohrung „{0}“: Durchmesser (9), Durchmesser und Senkung (9/15) oder Gewinde (M8) eingeben
+díry rovnoměrně na roztečné kružnici, s osami a roztečnou kružnicí: střed, průměr rozteče, počet, díra, úhel první díry	Bohrungen gleichmäßig auf dem Lochkreis, mit Achsen und Lochkreis: Mittelpunkt, Lochkreisdurchmesser, Anzahl, Bohrung, Winkel der ersten Bohrung
+díry v řadách a sloupcích: první díra, počet sloupců a řad, rozteč X a Y, díra	Bohrungen in Reihen und Spalten: erste Bohrung, Anzahl Spalten und Reihen, Abstand X und Y, Bohrung
+díry-na-kružnici 60,40 100 6 M8 | díry-na-kružnici 60,40 100 6 9 45	lochkreis 60,40 100 6 M8 | lochkreis 60,40 100 6 9 45
+díry-v-mřížce 15,15 2 2 90 50 9 | díry-v-mřížce 0,0 5 1 20 0 M6	lochraster 15,15 2 2 90 50 9 | lochraster 0,0 5 1 20 0 M6
 hřídel	Welle
 i víc souborů najednou	auch mehrere Dateien auf einmal
 jednotek	Einheiten
+jednotky přepočteny: × {0}	Einheiten umgerechnet: × {0}
 ke středu	zur Mitte
+kolmice 60,40 e3	senkrechte 60,40 e3
+kolmice z bodu na čáru nebo kružnici	Senkrechte von einem Punkt auf eine Linie oder einen Kreis
+konce drážky jsou na stejném místě	die Enden des Langlochs liegen an derselben Stelle
+kopírovat-do-schránky e3 e5 | kopírovat-do-schránky vše	in-zwischenablage e3 e5 | in-zwischenablage alle
 kratší průměr	kleinerer Durchmesser
+kusovník 150,80	stückliste 150,80
 kóta ukazuje	das Maß zeigt
 laser, CNC, CAM	Laser, CNC, CAM
 list z výkresu	Blatt aus der Zeichnung
@@ -168,40 +305,118 @@ listy: z {0} zůstane {1}	Blätter: von {0} bleiben {1}
 milimetry se četly jako palce	Millimeter wurden als Zoll gelesen
 měřítko musí být kladné číslo	der Maßstab muss eine positive Zahl sein
 měřítko už sedí	der Maßstab stimmt schon
+na-vrstvu e3 e5 OSY	auf-ebene e3 e5 OSY
+najde text v popiscích, kótách, odkazech a razítku; s druhým údajem ho všude nahradí (i v listech a blocích)	findet Text in Beschriftungen, Maßen, Hinweisen und im Schriftfeld; mit zweiter Angabe wird er überall ersetzt (auch in Blättern und Blöcken)
+najít "M8" | najít "M8" "M10" | najít "starý text" ""	suchen "M8" | suchen "M8" "M10" | suchen "alter Text" ""
 nakresleno zmenšené {0}	verkleinert gezeichnet {0}
 nakresleno zvětšené {0}	vergrößert gezeichnet {0}
 napsaný text	geschriebener Text
+nastaví výšku více textů a kót najednou, texty zůstanou na svém místě	setzt die Höhe mehrerer Texte und Maße auf einmal, die Texte bleiben an ihrer Stelle
 navrhne papír, orientaci a normalizované měřítko, do kterého se výkres vejde	schlägt Papier, Ausrichtung und Normmaßstab vor, in den die Zeichnung passt
 navrhni-list | navrhni-list A4	blatt-vorschlag | blatt-vorschlag A4
+nechat-vrstvu e3 | vrstvy-zpět	ebene-isolieren e3 | ebenen-zurück
+nechá svítit jen vrstvy vybraných prvků a ostatní zhasne; „všechny vrstvy zpět“ je zase rozsvítí	lässt nur die Ebenen der gewählten Objekte an und schaltet die übrigen aus; „ebenen-zurück“ schaltet sie wieder ein
 nejlíp čitelné	am besten lesbar
+není co okótovat	nichts zu bemaßen
+není co vypsat – nejdřív vložte pozice nebo bloky	nichts aufzulisten – zuerst Positionen oder Blöcke einfügen
+není s čím porovnat – otevřete i druhý výkres (Soubor → Otevřít) a vraťte se na tuto kartu	nichts zum Vergleichen – auch die andere Zeichnung öffnen (Datei → Öffnen) und zu dieser Karte zurückkehren
 neznámá verze {0} – R12 (jen DXF), R2000, R2004, R2007, R2010, R2013, R2018	unbekannte Version {0} – R12 (nur DXF), R2000, R2004, R2007, R2010, R2013, R2018
+neznámý druh díry „{0}“ – závit, průchozí, imbus, zapuštěný	unbekannte Bohrungsart „{0}“ – gewinde, durchgang, zylinder, senk
+neznámý druh svaru – jsou: {0}	unbekannte Nahtart – es gibt: {0}
+neznámý díl – jsou: {0}	unbekanntes Teil – es gibt: {0}
+neznámý údaj – použijte průměr, poloměr, délka, text, vrstva nebo blok	unbekannte Angabe – durchmesser, radius, länge, text, ebene oder block verwenden
+normálie šroub M8x30 bok 60,40 | normálie matice M8 shora 60,40 | normálie ložisko 6204 bok 0,0 90	normteil schraube M8x30 seite 60,40 | normteil mutter M8 oben 60,40 | normteil lager 6204 seite 0,0 90
 náhled, papír, měřítko	Vorschau, Papier, Maßstab
 násobek {0}	Faktor {0}
+obdélník má nulovou velikost	das Rechteck hat die Größe null
 oblast-tisku 0,0 120,80	druckbereich 0,0 120,80
 obrys rovnou vysunout nebo rotovat	Kontur gleich extrudieren oder drehen
+obrácený výběr	umgekehrte Auswahl
+obrátit-výběr	auswahl-umkehren
 obvod	Umfang
 odečtené otvory	abgezogene Löcher
+okótuje výběr nebo celý výkres najednou: řetězec vodorovně dole a svisle vlevo, celkové rozměry a průměry děr s počtem	bemaßt die Auswahl oder die ganze Zeichnung auf einmal: Kette unten und links, Gesamtmaße und Bohrungsdurchmesser mit Anzahl
 opravit-měřítko e5 120 | opravit-měřítko 0,0 10,0 jen-x 120 | opravit-měřítko poměr 25.4 | opravit-měřítko poměr 2 1 | opravit-měřítko samo	massstab-korrigieren e5 120 | massstab-korrigieren 0,0 10,0 nur-x 120 | massstab-korrigieren faktor 25.4 | massstab-korrigieren faktor 2 1 | massstab-korrigieren automatisch
 opraví měřítko výkresu podle známé míry, i zvlášť v ose X a Y; volby Poměr, Samo (podle čísel kót), Jen-X, Jen-Y, Jen-vybrané, Jen-kóty, Opravit-texty	korrigiert den Maßstab nach einem bekannten Maß, auch getrennt in X und Y; Optionen Faktor, Automatisch (nach Maßzahlen), Nur-X, Nur-Y, Nur-Auswahl, Nur-Bemaßung, Texte-korrigieren
 osa X {0}×, osa Y {1}×	X-Achse {0}×, Y-Achse {1}×
 ověřit-převod dwg | ověřit-převod dwg R2010 | ověřit-převod dxf R12	export-prüfen dwg | export-prüfen dwg R2010 | export-prüfen dxf R12
 papír {0} × {1} mm	Papier {0} × {1} mm
+pata kolmice leží na prodloužení čáry	der Fußpunkt liegt auf der Verlängerung der Linie
+plný kroužek nebo tečka: vnitřní průměr (0 = plná), vnější průměr, střed	voller Ring oder Punkt: Innendurchmesser (0 = voll), Außendurchmesser, Mittelpunkt
+plný-kroužek 0 4 10,10 | plný-kroužek 6 10 10,10	ring-gefüllt 0 4 10,10 | ring-gefüllt 6 10 10,10
 podle míry, kterou znáte	nach einem bekannten Maß
+podobné	ähnliche
+pohled: rozsah (vše), okno x,y x,y, střed x,y výška, měřítko k, zpět (předchozí pohled)	Ansicht: grenzen (alles), fenster x,y x,y, mitte x,y Höhe, faktor k, vorherig (vorherige Ansicht)
+pole {0} pro rozměr {1} v ISO 286 není	Toleranzfeld {0} gibt es für das Maß {1} in ISO 286 nicht
+porovnat "deska stará"	vergleichen "platte alt"
+porovná otevřený výkres s jiným otevřeným (starším): nový výkres ukáže shodné šedě, odebrané červeně, přidané zeleně	vergleicht die offene Zeichnung mit einer anderen offenen (älteren): eine neue Zeichnung zeigt Gleiches grau, Entferntes rot, Hinzugefügtes grün
 použít-jako-skicu | použít-jako-skicu vysunout 12 | použít-jako-skicu pohled 2 mezera 0.2 rovina XZ | použít-jako-skicu rotovat x | použít-jako-skicu vysunout 5 do "Deska"	als-skizze | als-skizze extrudieren 12 | als-skizze ansicht 2 lücke 0.2 ebene XZ | als-skizze drehen x | als-skizze extrudieren 5 in "Platte"
+pozice 1 60,40 90,70 | pozice 3 e5@10,10 30,30	positionsnummer 1 60,40 90,70 | positionsnummer 3 e5@10,10 30,30
 prevedene-vykresy	umgewandelte-zeichnungen
+přesune vybrané prvky na jinou vrstvu; vrstvu, která ještě není, založí	verschiebt die gewählten Objekte auf eine andere Ebene; fehlt sie, wird sie angelegt
+přesune všechno z vrstvy vybraného prvku na jinou vrstvu (i v blocích a listech) a prázdnou vrstvu smaže	verschiebt alles von der Ebene des gewählten Objekts auf eine andere (auch in Blöcken und Blättern) und löscht die leere Ebene
 převádím…	wird umgewandelt…
+přidané vrstvy: {0}	hinzugefügte Ebenen: {0}
 rovina je XY, XZ nebo YZ	die Ebene ist XY, XZ oder YZ
+rozdělí skupinu zpátky na jednotlivé prvky	teilt eine Gruppe wieder in einzelne Objekte
 rozměr výkresu se liší: {0} → {1}	die Zeichnungsgröße weicht ab: {0} → {1}
+rozsvítí vrstvy, které zhasl příkaz „nechat jen vrstvu“	schaltet die mit „ebene-isolieren“ ausgeschalteten Ebenen wieder ein
+rozteč nesmí být nula	der Abstand darf nicht null sein
+rychlé-kóty | rychlé-kóty e1 e2 e3 | rychlé-kóty vše od-základny	schnellbemaßung | schnellbemaßung e1 e2 e3 | schnellbemaßung alle basislinie
+schránka je prázdná – nejdřív něco zkopírujte (Ctrl+C)	die Zwischenablage ist leer – zuerst etwas kopieren (Strg+C)
+seskupit e3 e4 e5	gruppieren e3 e4 e5
 shora	von oben
+sloučit-vrstvu e3 OBRYS	ebenen-zusammenführen e3 OBRYS
+smazat-vrstvu e3	ebene-löschen e3
+smaže vrstvu vybraného prvku i se vším, co na ní je	löscht die Ebene des gewählten Objekts mit allem, was darauf liegt
 spojeno mezer: {0}	Lücken verbunden: {0}
 spojnice konců	Verbindung der Enden
+spojí vybrané prvky do skupiny, která se vybírá jedním klikem	verbindet die gewählten Objekte zu einer Gruppe, die ein Klick wählt
+společná tečna dvou kružnic nebo oblouků; ze čtyř možných vezme tu nejblíž místům kliknutí	gemeinsame Tangente zweier Kreise oder Bögen; von vier möglichen gilt die nächste zu den Klicks
+spočítat | spočítat e3 e5 e8 | spočítat hladina OBRYS	zählen | zählen e3 e5 e8 | zählen ebene OBRYS
+spočítá díry podle průměru, vložené bloky podle názvu a ostatní prvky podle druhu; bez výběru celý výkres	zählt Bohrungen nach Durchmesser, Blöcke nach Namen und andere Objekte nach Art; ohne Auswahl die ganze Zeichnung
+srovnat-kóty e5 e6 e7 | srovnat-kóty e5 e6 e7 rozestup 10	maßlinienabstand e5 e6 e7 | maßlinienabstand e5 e6 e7 abstand 10
+srovná rovnoběžné kóty do stejných rozestupů od první vybrané; rozestup 0 je dá do jedné řady	bringt parallele Maße auf gleichen Abstand ab dem ersten gewählten; Abstand 0 legt sie in eine Reihe
+svar koutový a5 60,40 90,70 | svar koutový "a4 3x50(100)" 60,40 90,70 kolem | svar V s10 0,0 20,20	schweißnaht kehlnaht a5 60,40 90,70 | schweißnaht kehlnaht "a4 3x50(100)" 60,40 90,70 umlaufend | schweißnaht V s10 0,0 20,20
+tabulka "Poz;Název;Ks|1;Deska;2|2;Šroub M8;4" 150,80	tabelle "Pos;Name;Stück|1;Platte;2|2;Schraube M8;4" 150,80
+tabulka je prázdná	die Tabelle ist leer
 tenhle objekt se změřit nedá	dieses Objekt lässt sich nicht messen
+text „{0}“ ve výkresu není	der Text „{0}“ kommt in der Zeichnung nicht vor
 texty se liší: {0}	Texte weichen ab: {0}
+tečna e1@10,10 e2@50,10	tangente e1@10,10 e2@50,10
 tisk, e-mail	Druck, E-Mail
+tolerance „{0}“ není čitelná – napište ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3 nebo H7	die Toleranz „{0}“ ist nicht lesbar – ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3 oder H7 eingeben
+tolerance-kóty e5 ±0,1 | tolerance-kóty e5 "+0,2 -0,1" | tolerance-kóty e5 "-0,1 -0,3" | tolerance-kóty e5 H7 | tolerance-kóty e5 bez	maßtoleranz e5 ±0,1 | maßtoleranz e5 "+0,2 -0,1" | maßtoleranz e5 "-0,1 -0,3" | maßtoleranz e5 H7 | maßtoleranz e5 ohne
+tyhle dvě kružnice společnou tečnu nemají	diese zwei Kreise haben keine gemeinsame Tangente
 udělá z výkresu skicu 3D dílu: bez rámečku, kót, textů a os; volby pohled 1…, vše, vybrané, mezera, měřítko, střed, rovina XY/XZ/YZ, vysunout N, rotovat x/y, do „Díl“	macht aus der Zeichnung eine 3D-Skizze ohne Rahmen, Maße, Texte und Achsen; Optionen Ansicht 1…, alles, gewählte, Lücke, Maßstab, Mitte, Ebene XY/XZ/YZ, extrudieren N, drehen x/y, in „Teil“
+upravit-tabulku e5 | upravit-tabulku e5 "Poz;Název|1;Deska"	tabelle-bearbeiten e5 | tabelle-bearbeiten e5 "Pos;Name|1;Platte"
 uzavřených obrysů {0}	geschlossene Konturen {0}
+ve výběru není žádná kóta	in der Auswahl ist kein Maß
+ve výběru není žádný text ani kóta	in der Auswahl ist weder Text noch Maß
+ve výkresu je moc různých rozměrů ({0}) – vyberte jen část	die Zeichnung hat zu viele verschiedene Maße ({0}) – nur einen Teil wählen
+velikost svaru se píše a5, z6, s10 nebo a4 3x50(100)	die Nahtgröße schreibt man a5, z6, s10 oder a4 3x50(100)
+vložit-ze-schránky 200,0 | vložit-ze-schránky původní	aus-zwischenablage 200,0 | aus-zwischenablage gleiche
+vloží kusovník podle pozic a vložených bloků (počty spočítá); názvy pak upravíte poklepáním na tabulku	fügt eine Stückliste aus Positionen und Blöcken ein (zählt sie); Namen per Doppelklick auf die Tabelle ändern
+vloží normalizovaný díl jako blok: šroub, imbus, matice, podložka, ložisko; pohled shora nebo z boku; kusovník ho spočítá	fügt ein Normteil als Block ein: Schraube, Zylinderschraube, Mutter, Scheibe, Lager; Drauf- oder Seitenansicht; die Stückliste zählt es
+vloží prvky ze schránky na zvolené místo (levý dolní roh), i z jiného výkresu; vrstvy, styly a bloky přidá, jednotky přepočte (Ctrl+V)	fügt die Objekte aus der Zwischenablage an der gewählten Stelle ein (linke untere Ecke), auch aus einer anderen Zeichnung; ergänzt Ebenen, Stile und Blöcke, rechnet Einheiten um (Strg+V)
+vloží tabulku: buňky oddělené středníkem, řádky svislou čárou; první řádek je záhlaví; bod je levý horní roh	fügt eine Tabelle ein: Zellen durch Semikolon getrennt, Zeilen durch senkrechten Strich; die erste Zeile ist der Kopf; der Punkt ist die linke obere Ecke
+vnější průměr musí být větší než vnitřní	der Außendurchmesser muss größer als der Innendurchmesser sein
+vrstva je zamčená: {0}	die Ebene ist gesperrt: {0}
+vrstva zůstala, používá ji ještě blok nebo list	die Ebene blieb, ein Block oder Blatt verwendet sie noch
+vrstva „{0}“ ve výkresu není	die Ebene „{0}“ gibt es in der Zeichnung nicht
+vrstvy-zpět	ebenen-zurück
 vybere dvěma rohy část výkresu pro PDF a vypíše hotový příkaz tisku; v okně otevře náhled PDF	wählt mit zwei Ecken einen Teil der Zeichnung für das PDF und gibt den fertigen Druckbefehl aus; im Fenster öffnet es die PDF-Vorschau
+vybere prvky podle míry nebo obsahu: průměr, poloměr, délka, text, vrstva, blok; hodnota i rozsah 8..10	wählt Objekte nach Maß oder Inhalt: durchmesser, radius, länge, text, ebene, block; Wert oder Bereich 8..10
+vybere vše, co teď vybrané není	wählt alles, was jetzt nicht gewählt ist
+vybere všechny podobné prvky: díry stejného průměru, stejné bloky, texty stejné výšky, čáry na stejné vrstvě; „jen-druh“ na rozměr nehledí	wählt alle ähnlichen Objekte: Bohrungen gleichen Durchmessers, gleiche Blöcke, Texte gleicher Höhe, Linien derselben Ebene; „nur-art“ achtet nicht auf das Maß
+vyberte aspoň dvě rovné kóty	mindestens zwei gerade Maße wählen
+vyberte jinou cílovou vrstvu	eine andere Zielebene wählen
+vybraný prvek ve skupině není	das gewählte Objekt ist in keiner Gruppe
+vybrat-podle průměr 9 | vybrat-podle délka 100..150 | vybrat-podle text "M8" | vybrat-podle vrstva OSY	wählen-nach durchmesser 9 | wählen-nach länge 100..150 | wählen-nach text "M8" | wählen-nach ebene OSY
+vybrat-podobné e4 | vybrat-podobné e4 jen-druh	ähnliche-wählen e4 | ähnliche-wählen e4 nur-art
 vybráno, změnit	gewählt, ändern
+vyjme vybrané prvky do schránky (Ctrl+X)	schneidet die gewählten Objekte in die Zwischenablage aus (Strg+X)
+vyjmout e3 e5	ausschneiden e3 e5
 vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, šrafy {3}, osy {4}, neviditelné hrany {5}, dvojité čáry {6}	weggelassen: Rahmen und Schriftfeld {0}, Maße {1}, Texte {2}, Schraffuren {3}, Achsen {4}, verdeckte Kanten {5}, doppelte Linien {6}
 výkres je v centimetrech, nebo nakreslený 1:10	die Zeichnung ist in Zentimetern oder 1:10 gezeichnet
 výkres je v metrech	die Zeichnung ist in Metern
@@ -209,38 +424,109 @@ výkres je v mikrometrech	die Zeichnung ist in Mikrometern
 výkres je v palcích	die Zeichnung ist in Zoll
 výkres je ve stopách	die Zeichnung ist in Fuß
 výkres {0} × {1} mm	Zeichnung {0} × {1} mm
+výkres „{0}“ otevřený není – otevřené: {1}	die Zeichnung „{0}“ ist nicht offen – offen sind: {1}
+výkresy jsou stejné	die Zeichnungen sind gleich
+výška-textů e3 e5 3.5 | výška-textů vše 5	texthöhe e3 e5 3.5 | texthöhe alle 5
 z boku	von der Seite
 za „rotovat“ patří osa x nebo y	nach „drehen“ gehört Achse x oder y
 za „{0}“ patří číslo	nach „{0}“ gehört eine Zahl
+zahloubení musí být větší než díra	die Senkung muss größer als die Bohrung sein
+zakryje místo výkresu barvou papíru (obdélník ze dvou rohů); co se nakreslí potom, je vidět; v DXF a DWG je to bílá plocha	deckt eine Stelle mit der Papierfarbe ab (Rechteck aus zwei Ecken); später Gezeichnetes ist sichtbar; in DXF und DWG ist es eine weiße Fläche
+zakrýt 10,10 40,25	abdecken 10,10 40,25
+zalomená čára přerušení dílu mezi dvěma body	Bruchlinie eines Teils zwischen zwei Punkten
+založena nová vrstva „{0}“	neue Ebene „{0}“ angelegt
+zapuštěná hlava {0} v tabulce není	der Senkkopf {0} steht nicht in der Tabelle
 ze zdroje se nenačetlo: {0}	aus der Quelle nicht gelesen: {0}
 zepředu	von vorne
+zkopíruje vybrané prvky do schránky; vložit je jde i do jiného otevřeného výkresu (Ctrl+C)	kopiert die gewählten Objekte in die Zwischenablage; einfügen geht auch in eine andere offene Zeichnung (Strg+C)
 zkusí převod do DWG nebo DXF ve zvolené verzi, přečte výsledek zpět a vypíše, co by se změnilo (soubor neuloží)	versucht die Umwandlung in DWG oder DXF in der gewählten Version, liest das Ergebnis zurück und listet Änderungen auf (speichert keine Datei)
+změní buňky vložené tabulky; bez nových buněk vypíše ty současné	ändert die Zellen einer eingefügten Tabelle; ohne neue Zellen gibt es die jetzigen aus
 změřit e3 | změřit 0,0 120,0 | změřit úhel e1 e2 | změřit plocha 50,20	nachmessen e3 | nachmessen 0,0 120,0 | nachmessen winkel e1 e2 | nachmessen fläche 50,20
 změří čáru, kružnici, oblouk, kótu, dva body, kolmou vzdálenost, rozteč čar, úhel nebo plochu	misst Linie, Kreis, Bogen, Maß, zwei Punkte, senkrechten Abstand, Linienabstand, Winkel oder Fläche
+značka svaru podle ISO 2553: druh, velikost (a5, z6, a4 3x50(100)), místo svaru a místo značky; volby kolem, montážní, oboustranný	Schweißsymbol nach ISO 2553: Art, Größe (a5, z6, a4 3x50(100)), Stelle der Naht und Stelle des Symbols; Optionen umlaufend, baustelle, beidseitig
+zoom rozsah | okno x,y x,y | střed x,y výška | měřítko k | zpět	zoom grenzen | fenster x,y x,y | mitte x,y Höhe | faktor k | vorherig
+zoom rozsah | zoom okno 0,0 100,100 | zoom střed 50,50 200 | zoom zpět	zoomen grenzen | zoomen fenster 0,0 100,100 | zoomen mitte 50,50 200 | zoomen vorherig
+zrušit-skupinu e3	gruppe-auflösen e3
+závit {0}: chybí stoupání, napište například {0}x1	Gewinde {0}: die Steigung fehlt, zum Beispiel {0}x1 eingeben
 {0} (otevřený)	{0} (geöffnet)
 {0} (vejde se na list)	{0} (passt auf das Blatt)
+{0} imbus	{0} Zylinderkopf
 {0} stran, první {1} × {2} mm, měřítko {3}	{0} Seiten, die erste {1} × {2} mm, Maßstab {3}
+{0} zapuštěný	{0} Senkkopf
 {0} × {1} {2}, objektů {3}	{0} × {1} {2}, Objekte {3}
 {0} – díl	{0} – Teil
+{0} „{1}“ v tabulce není – jsou: {2}	{0} „{1}“ steht nicht in der Tabelle – es gibt: {2}
 {0}: jaká je skutečná míra v mm?	{0}: wie groß ist das wirkliche Maß in mm?
+{0}: klikněte na střed díry	{0}: Mittelpunkt der Bohrung anklicken
 {0}: z {1} zůstane {2}, zbytek je rozložený	{0}: von {1} bleiben {2}, der Rest ist zerlegt
 {0}: {1} ks se uloží rozložené na čáry a texty	{0}: {1} St. werden in Linien und Texte zerlegt gespeichert
 Úhel mezi čarami	Winkel zwischen Linien
+Úhel první díry od vodorovné osy	Winkel der ersten Bohrung zur waagerechten Achse
 Úhel se měří mezi dvěma různými rovnými čarami	Ein Winkel wird zwischen zwei verschiedenen geraden Linien gemessen
 Úhel: klikněte na druhou čáru	Winkel: klicken Sie auf die zweite Linie
 Úhel: klikněte na první čáru	Winkel: klicken Sie auf die erste Linie
 úhel k předchozí čáře	Winkel zur vorigen Linie
 Černě	Schwarz
+Čára přerušení	Bruchlinie
 Čára {0}	Linie {0}
+Číslo první pozice	Nummer der ersten Position
 čára, kružnice nebo dva body	Linie, Kreis oder zwei Punkte
+čára-přerušení 40,-5 40,85 | čára-přerušení 40,-5 40,85 4	bruchlinie 40,-5 40,85 | bruchlinie 40,-5 40,85 4
 čáry zůstanou	Linien bleiben
+číslo pozice v kroužku s odkazem na díl; další pozice pokračuje sama, dokud nedáte Hotovo	Positionsnummer im Kreis mit Hinweis auf das Teil; die nächsten folgen von selbst bis Fertig
+Řádek {0}, sloupec {1}	Zeile {0}, Spalte {1}
+šroub {0} v tabulce není – jsou: {1}	Schraube {0} steht nicht in der Tabelle – es gibt: {1}
+žádné vrstvy takhle zhasnuté nejsou	so ausgeschaltete Ebenen gibt es nicht
+„{0}“ není číslo ani rozsah (8..10)	„{0}“ ist weder Zahl noch Bereich (8..10)
+− sloupec	− Spalte
+− řádek	− Zeile
+⚠ blok stejného jména už tu je, použil se zdejší: {0}	⚠ ein Block gleichen Namens ist schon da, der hiesige wurde verwendet: {0}
 ⚠ kóta {0}: napsáno {1}, ve výkresu {2}	⚠ Maß {0}: geschrieben {1}, in der Zeichnung {2}
+⚠ na zamčených vrstvách zůstalo beze změny: {0}	⚠ auf gesperrten Ebenen unverändert: {0}
+⚠ výkresy mají různé jednotky ({0} a {1}), porovnávají se čísla tak, jak jsou	⚠ die Zeichnungen haben verschiedene Einheiten ({0} und {1}); verglichen werden die Zahlen, wie sie sind
+⚠ {0} kót není rovnoběžných s první, zůstaly beze změny	⚠ {0} Maße sind nicht parallel zum ersten und blieben unverändert
 ⚠ {0} {1}: rozdíly po zpětném načtení	⚠ {0} {1}: Unterschiede nach dem Zurücklesen
 ✓ Měřítko opraveno {0}×, objektů {1}	✓ Maßstab korrigiert {0}×, Objekte {1}
 ✓ Měřítko opraveno: osa X {0}×, osa Y {1}×, objektů {2}	✓ Maßstab korrigiert: X-Achse {0}×, Y-Achse {1}×, Objekte {2}
+✓ bez tolerance, kót {0}	✓ ohne Toleranz, Maße {0}
+✓ celý výkres, prvků {0}:	✓ ganze Zeichnung, Objekte {0}:
+✓ drážka {0} × {1} mm, mezi středy {2}	✓ Langloch {0} × {1} mm, zwischen den Mittelpunkten {2}
+✓ kolmice, délka {0} mm	✓ Senkrechte, Länge {0} mm
+✓ kroužků: {0}	✓ Ringe: {0}
+✓ kusovník, řádků {0}	✓ Stückliste, Zeilen {0}
 ✓ list {0} {1}, měřítko {2}	✓ Blatt {0} {1}, Maßstab {2}
+✓ na vrstvě „{0}“ prvků: {1}	✓ auf Ebene „{0}“ Objekte: {1}
+✓ nahrazeno {0}×: „{1}“ → „{2}“	✓ ersetzt {0}×: „{1}“ → „{2}“
+✓ nalezeno a vybráno: {0}	✓ gefunden und gewählt: {0}
 ✓ nový díl „{0}“ ze skicy výkresu – nová záložka	✓ neues Teil „{0}“ aus der Zeichnung – neuer Tab
 ✓ oblast vybrána, tisk: {0}	✓ Bereich gewählt, Druck: {0}
+✓ okótováno: vodorovně {0}, svisle {1}, průměry {2}	✓ bemaßt: waagerecht {0}, senkrecht {1}, Durchmesser {2}
+✓ porovnáno s „{0}“: shodných {1}, odebraných {2}, přidaných {3}	✓ verglichen mit „{0}“: gleich {1}, entfernt {2}, hinzugefügt {3}
+✓ pozic: {0} – kusovník: příkaz kusovník	✓ Positionen: {0} – Stückliste: Befehl stückliste
 ✓ skica přidána do dílu „{0}“	✓ Skizze in Teil „{0}“ eingefügt
 ✓ skica z výkresu: {0} × {1} mm, čar {2}, uzavřených obrysů {3}, pohled {4} z {5}	✓ Skizze aus Zeichnung: {0} × {1} mm, Linien {2}, geschlossene Konturen {3}, Ansicht {4} von {5}
+✓ skupina z {0} prvků	✓ Gruppe aus {0} Objekten
+✓ skupina zrušena, prvků {0}	✓ Gruppe aufgelöst, Objekte {0}
+✓ smazáno prvků {0} z vrstvy {1}	✓ {0} Objekte von Ebene {1} gelöscht
+✓ srovnáno kót {0}, rozestup {1}	✓ Maße ausgerichtet {0}, Abstand {1}
+✓ svar: {0}	✓ Naht: {0}
+✓ svítí jen: {0} (zhasnuto {1}) – zpět: vrstvy-zpět	✓ nur an: {0} (ausgeschaltet {1}) – zurück: ebenen-zurück
+✓ tabulka upravena: {0} × {1}	✓ Tabelle geändert: {0} × {1}
+✓ tabulka {0} × {1} (řádky × sloupce), {2}	✓ Tabelle {0} × {1} (Zeilen × Spalten), {2}
+✓ tečna, délka {0} mm	✓ Tangente, Länge {0} mm
+✓ tolerance {0}, kót {1}	✓ Toleranz {0}, Maße {1}
+✓ ve schránce prvků: {0} – vložte je Ctrl+V, i do jiného výkresu	✓ Objekte in der Zwischenablage: {0} – einfügen mit Strg+V, auch in eine andere Zeichnung
+✓ ve výběru, prvků {0}:	✓ in der Auswahl, Objekte {0}:
+✓ vloženo prvků: {0}	✓ eingefügte Objekte: {0}
+✓ vloženo: {0}	✓ eingefügt: {0}
+✓ vyjmuto prvků: {0} – vložte je Ctrl+V	✓ ausgeschnittene Objekte: {0} – einfügen mit Strg+V
+✓ výška {0} mm, prvků {1}	✓ Höhe {0} mm, Objekte {1}
+✓ zakryto {0} × {1} mm	✓ abgedeckt {0} × {1} mm
+✓ zase svítí vrstvy: {0}	✓ Ebenen wieder an: {0}
 ✓ {0} {1}: po zpětném načtení všechno souhlasí ({2} objektů, {3} vrstev)	✓ {0} {1}: nach dem Zurücklesen stimmt alles ({2} Objekte, {3} Layer)
+✓ {0} → „{1}“, prvků {2}	✓ {0} → „{1}“, Objekte {2}
+✓ {0}: děr {1}	✓ {0}: Bohrungen {1}
+✓ {0}: vybráno {1}	✓ {0}: gewählt {1}
+✓ {0}× {1} na rozteči Ø{2}	✓ {0}× {1} auf Lochkreis Ø{2}
+✓ {0}× {1}, rozteč {2} × {3}	✓ {0}× {1}, Abstand {2} × {3}
+✓ čára přerušení	✓ Bruchlinie

@@ -256,8 +256,10 @@ export function styleOf(e: DraftEntity): Partial<DraftEntity> {
 
 /** entita bez id a handle (kopie) */
 export function asNew(e: DraftEntity): NewEntity {
-  const { id: _id, ext, ...rest } = e as DraftEntity & { ext?: DraftEntity["ext"] };
+  // kopie do skupiny předlohy nepatří
+  const { id: _id, ext, grp: _grp, ...rest } = e as DraftEntity & { ext?: DraftEntity["ext"] };
   void _id;
+  void _grp;
   const o = rest as Record<string, unknown>;
   if (ext?.xdata) o.ext = { xdata: ext.xdata };
   return o as unknown as NewEntity;
