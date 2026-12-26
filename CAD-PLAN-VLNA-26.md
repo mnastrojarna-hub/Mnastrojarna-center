@@ -389,6 +389,21 @@ Cíl: uživatel si MNCAD přidá do svého AI asistenta jedním klikem nebo jedn
 
 **Poznámka k ověření:** pravidla obchodů a formáty pluginů (Claude, ChatGPT, Gemini) se rychle mění. Před implementací každého bodu ověřit aktuální dokumentaci výrobce; podle ní upravit formát manifestu a postup zařazení do adresáře. Zveřejnění v cizím obchodě je krok navenek → vždy se souhlasem majitele (účet, název, popis, podmínky).
 
+### 6.12a Rozviny složitých tvarů pro klempíře (požadavek majitele 26. 12. 2026)
+
+Zadání majitele: „rozviny mega složitých tvarů, abych viděl, jak má vypadat plech“ – váza, koule, trychtýř, stáčení podle osy
+a průměrů. Dnešní karta Plech rozvine jen díl z rovin a ohybů. Pracuje se na větvi `claude/w27-rozviny`, stav v `CAD-W27-ROZVINY.md`.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| RZ27-01 | **Přesné rozviny stáčených tvarů:** válec i šikmo seříznutý, kužel a komolý kužel, trychtýř (kužel + hrdlo), šikmý a výstředný kužel. | Rozvin se shoduje s výpočtem; po zpětném stočení sedí délky hran a výška. | P1 |
+| RZ27-02 | **Přechodové a potrubní kusy:** čtverec/obdélník na kruh (i výstředný), obecný přechod mezi dvěma profily, segmentové koleno, odbočka a průnik trubek (rozvin trubky i otvor v ní), kalhotový kus. | Každý kus má svůj rozvin; hrany, které se svařují, mají stejnou délku. | P1 |
+| RZ27-03 | **Tvary zakřivené dvěma směry (koule, váza, zvon, libovolný profil kolem osy):** nejdou rozvinout přesně, proto volba: svislé dílky (melounové), vodorovné pásy z kuželů, nebo kruhový přístřih na kovotlačení. Počet dílků zadá člověk nebo ho program navrhne z povolené odchylky. | Program vždy napíše největší odchylku od tvaru v mm; víc dílků = menší odchylka. | P1 |
+| RZ27-04 | **Rozvin libovolné plochy modelu** (i načtený STEP): klik na plochy → rozvin. Stočitelná plocha přesně, ostatní přibližně s barevnou mapou, kde se plech natáhne a kde zmáčkne, v %. | Válcová a kuželová plocha přesně; koule nikdy nevypadá jako přesná. | P1 |
+| RZ27-05 | **Zadání tvaru podle osy a průměrů:** tabulka výška × průměr (nebo profil ze skici), rovné nebo plynulé spojení → 3D tvar + rozvin. | Váza z pěti průměrů bez kreslení skici. | P1 |
+| RZ27-06 | **Podklad pro dílnu:** tloušťka a neutrální osa, rozměr vnější/vnitřní/střední, místo a druh švu (natupo, přeplátování, zámek) s přídavkem, čáry stáčení a ohybů s čísly, popis dílků, poloměry pro zakružovačku. Výstup DXF, SVG, PDF 1:1 (i na více listů se značkami) a výkres s kótami. | Vytištěné 1:1 a stočené z papíru sedí; DXF má správné hladiny. | P1 |
+| RZ27-07 | **Ovládání:** průvodce s obrázky tvarů v kartě Plech (PC i telefon), textové příkazy pro agenty, 3D náhled a rozvin vedle sebe, plynulé stočení posuvníkem. Upozornění, když se rozvin nevejde na tabuli, a návrh dělení. | Každý tvar zvládne klikáním člověk i textem agent; chyby se hlásí samy. | P1 |
+
 ### 6.13 Grafika tlačítek a vzhled aplikace (požadavek majitele 21. 12. 2026)
 
 Majitel: tlačítka vypadají jako starší „béčková“ grafika z roku 2000. Každé tlačítko má mít špičkovou 3D ikonu, která ukazuje, co funkce dělá, s barvami.
