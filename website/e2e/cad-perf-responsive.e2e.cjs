@@ -45,7 +45,9 @@ const initProbe = () => {
 const lts = (p, from, to = Infinity) => p.evaluate(([f, t]) => (window.__lt || []).filter((x) => x[0] >= f && x[0] <= t), [from, to]);
 
 (async () => {
-  const file = process.argv[2] || fixture(Number(process.env.E2E_RESP_PARTS || 450));
+  // scripts/e2e-ci.sh dává jako argument složku na výstupy – soubor je to jen tehdy, když jde o soubor
+  const arg = process.argv[2];
+  const file = arg && fs.existsSync(arg) && fs.statSync(arg).isFile() ? arg : fixture(Number(process.env.E2E_RESP_PARTS || 450));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } });
   await ctx.addInitScript(initProbe);
