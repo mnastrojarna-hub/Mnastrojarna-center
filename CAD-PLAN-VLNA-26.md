@@ -460,6 +460,25 @@ Majitel: „Když otáčím dílem, díl se rozostřuje. Díl musí zůstat ostr
 | DD27-05 | **Měřítko podle známé míry:** klik na dva body nebo kótu, napíšu správnou míru a výkres se srovná; zvlášť osa X a Y; volba celý výkres / výběr; kóty ukazují správně. | Výkres s chybným měřítkem v jedné i ve dvou osách sedí po dvou krocích; jde vrátit. | P1 |
 | DD27-06 | **PDF a další výstupy ze souboru DWG/DXF:** viditelné tlačítko PDF s náhledem, formát, měřítko, na výšku/šířku, celé nebo oknem; soubor je v kartách a v pruhu jako u dílu. | Import → PDF do tří kliků, správné měřítko ověřené zpětným čtením. | P1 |
 | DD27-07 | **Pás 2D jako u dílu:** velké ikony stylu B, skupiny Zobrazit, Změřit, Kóty, Kreslit, Upravit, Měřítko, Vrstvy, Výstup. | Praktické úlohy z dílny projité klikáním na PC i telefonu. | P1 |
+| DD27-08 | **Analýza, co ve 2D chybí:** porovnat s běžnými 2D programy (AutoCAD LT, DraftSight, LibreCAD, 2D část ZW3D) prvek po prvku: umíme a je vidět / umíme a je schované / neumíme. Výsledek jde rovnou do seznamu prací, ne do šuplíku. | Úplná tabulka v `CAD-W27-2D-ANALYZA.md` s prioritou a stavem každé řádky. | P1 |
+| DD27-09 | **Soubor a převody na jednom místě:** nabídka Soubor pro 2D: Otevřít, Uložit, Uložit jako, **Převést** DWG ↔ DXF, do PDF, SVG, PNG; více souborů najednou; volba verze DWG/DXF. | Každý směr ověřen zpětným čtením (počty prvků, rozměry, vrstvy, texty); co formát neunese, program řekne předem. | P1 |
+| DD27-10 | **Výkres jako skica do 3D:** „Použít jako skicu“ z celého výkresu nebo výběru: výběr pohledu, vynechat rámeček, kóty a texty, spojit volné konce, zavřít obrysy, měřítko a počátek, rovina; pak rovnou Vysunout / Rotovat. Do nového i otevřeného dílu. | DXF desky s dírami → 3D díl klikáním do minuty, rozměry sedí. | P1 |
+| DD27-11 | **Doplnění chybějících prvků podle analýzy** (všechno P1 a P2 z DD27-08): kreslení, úpravy, bloky, šrafy, vrstvy, tabulky, texty, značky, výběr podle vlastností, čištění výkresu, tisk. | V analýze nezůstane otevřená řádka P1/P2 bez důvodu. | P1 |
+| DD27-12 | **Stejně pro lidi i agenty:** co jde klikem, jde i textem a z příkazové řádky (a potom přes server MCP). Dokumentace, tahák a nápověda cs/en/de vždy ve stejném kroku. | Test: každé tlačítko 2D má příkaz a řádek v návodu. | P1 |
+
+### 6.12f Verze do počítače bez internetu (požadavek majitele 26. 12. 2026, ODLOŽENO)
+
+Majitel: „Líbila by se mi desktopová verze pro Windows a Linux (Apple asi ne), stáhnout zdarma a pracovat bez internetu. Ale uděláme to, až bude odladěno: třeba až měsíc nebude žádná chyba, protože pak by se to těžko aktualizovalo.“
+
+**Nezačínat dřív, než platí:** (1) server MCP hotový a nasazený, (2) 30 dní po sobě bez nové vážné chyby (pád, ztráta dat, špatná geometrie nebo výkres) ve frontě hlášení, (3) dva čtvrteční běhy po sobě bez takové opravy, (4) souhlas majitele. Páteční přehled uvádí, kolikátý den bez vážné chyby běží.
+
+| ID | Co | Hotovo, když | Priorita |
+|---|---|---|---|
+| PC27-01 | Instalace pro Windows a Linux ze stejného kódu jako web, vše uvnitř (jádro, písma, knihovna, návod). | Čistý počítač s odpojenou sítí: díl, sestava, výkres, PDF, DXF, DWG, STEP. | P3 |
+| PC27-02 | Otevírání souborů dvojklikem, ukládání přímo na disk. | .mncad, STEP, DXF, DWG. | P3 |
+| PC27-03 | Aktualizace: po připojení nabídne novou verzi, stahuje jen změny, jde se vrátit. | Přechod přes dvě verze bez ztráty nastavení a souborů. | P3 |
+| PC27-04 | Hlášení chyb bez internetu se uloží a odejde až po připojení (stejná pravidla ochrany dat). | Ověřeno odpojením a připojením. | P3 |
+| PC27-05 | Podpis instalace pro Windows (jinak systém varuje); placený certifikát jen po schválení ceny majitelem. | Rozhodnutí majitele. | P3 |
 
 ### 6.13 Grafika tlačítek a vzhled aplikace (požadavek majitele 21. 12. 2026)
 
