@@ -315,6 +315,13 @@ export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, it
     return makeManualDim(res, o, { kind: "angle", view: dim.view, l1: dim.l1, l2: dim.l2 }, (dim.r ? Math.max(12, dim.r * s) : 12) + 7 * n).ann;
   }
   const ann = withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
+  // Q26-01: slepá šikmá díra v pomocném pohledu – popis „Ø6 ↧15“ (hloubka se v pohledu podél osy jinak okótovat nedá)
+  if (dim.kind === "diameter" && dim.view.startsWith("aux:") && item.holes?.depth && ann.type === "dim" && ann.kind === "diameter") {
+    const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
+    const [cx, cy] = ann.c;
+    const tip: Vec2 = [cx + ann.r * Math.SQRT1_2, cy - ann.r * Math.SQRT1_2];
+    return { id: ann.id, view: dim.view, type: "callout", tip, at: [tip[0] + 8 / s, tip[1] - 8 / s], lines: [`${dimLabel(ann, 2 * ann.r)} ↧${fmtR(item.holes.depth)}`], circle: { c: ann.c, r: ann.r }, ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
+  }
   // C4: Ø válce z boku = délková kóta s předponou „Ø“ (počet kusů skupiny „2× Ø…“)
   if ("prefix" in dim && dim.prefix && ann.type === "dim") {
     const cnt = item.entity ? Number(/^(\d+)× /.exec(item.label)?.[1] ?? 1) : 1;

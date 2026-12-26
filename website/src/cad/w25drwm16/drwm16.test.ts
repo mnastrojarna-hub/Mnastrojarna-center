@@ -50,11 +50,23 @@ async function build(): Promise<MemoryWorkspace> {
 const hole10 = (anns: DrawingAnnotation[]) => anns.find((a): a is Extract<DrawingAnnotation, { type: "callout" }> => a.type === "callout" && /^Ø10/.test(a.lines[0] ?? ""))!;
 /** GUI „Tol.“ → H7: totéž, co dělá AnnFitRev (`tol` popisu díry) */
 const withH7 = (anns: DrawingAnnotation[]) => anns.map((a) => (a.id === hole10(anns).id ? ({ ...a, tol: "H7" } as DrawingAnnotation) : a));
+/**
+ * Vlna 26 (N22-10): úchylka dnes leží na polici popisu a na výchozím listu nic nepřekryje. Repro GUI16-01 proto stojí na popisu,
+ * který uživatel přisunul k obrysu: bez tolerance je list čistý, delší text s H7 obrys přetne (místo se najde výpočtem).
+ */
+function tight(x: Sheet): Sheet {
+  const h = hole10(x.anns);
+  for (let dx = -40; dx <= 60; dx += 1) for (const dy of [6, 10, 14, -6, -10]) {
+    const anns = x.anns.map((a) => (a.id === h.id ? ({ ...h, at: [h.tip[0] + dx, h.tip[1] + dy] } as DrawingAnnotation) : a));
+    if (Math.abs(dx) > 2 && !sheetOverlaps(withAnnotations(x.res, anns)).total && sheetOverlaps(withAnnotations(x.res, withH7(anns))).total) return { ...x, anns };
+  }
+  throw new Error("místo pro repro nenalezeno");
+}
 const sheetTexts = (r: DrawingResult) => r.texts.map((t) => t.s);
 
 describe("GUI16-01: tolerance přidaná v GUI nesmí překrýt obrys ani čáry bez varování", () => {
   it("repro: samotná úprava pole (stará cesta GUI) dá překryv – kontrola listu ho vidí a GUI řádek ho ohlásí", async () => {
-    const x = await sheetOf(await build());
+    const x = tight(await sheetOf(await build()));
     expect(sheetOverlaps(withAnnotations(x.res, x.anns)).total).toBe(0);
     const raw = withH7(x.anns);
     const ov = sheetOverlaps(withAnnotations(x.res, raw));
@@ -64,14 +76,15 @@ describe("GUI16-01: tolerance přidaná v GUI nesmí překrýt obrys ani čáry 
   }, 300_000);
 
   it("oprava: GUI po změně tolerance popis odsune (stejná sonda jako `výkres tolerance`), list bez překryvu, hodnota a cíl stejné", async () => {
-    const x = await sheetOf(await build());
+    const x = tight(await sheetOf(await build()));
     const raw = withH7(x.anns);
     const h = hole10(raw);
     const r = relayoutEdited(x.res, raw, h.id, x.opts);
     expect(r.moved).not.toBeNull();
     const after = hole10(r.anns);
     expect(after.tol).toBe("H7");
-    expect(after.tip).toEqual(h.tip); // odkaz míří pořád na tutéž díru
+    // odkaz míří pořád na tutéž díru; vlna 26 (N22-10): šipka stojí na straně kružnice, odkud odkaz přichází – ne vždy v témž bodě
+    for (const t of [h.tip, after.tip]) expect(Math.hypot(t[0] - 21.14, t[1] + 13.67)).toBeCloseTo(5, 2);
     expect(after.lines).toEqual(h.lines);
     expect(after.placed).toBe("user"); // přesun přežije přegenerování
     const ov = sheetOverlaps(withAnnotations(x.res, r.anns));
@@ -88,7 +101,7 @@ describe("GUI16-04: generované texty listu v jazyce listu, jeden desetinný odd
   it("cs list → en: popisy děr „thru“, datum a Ra/hrany s tečkou; H7 i ruční poloha zůstanou; zpět cs → „skrz“ a čárka", async () => {
     setLang("cs");
     const ws = await build();
-    const cs = await sheetOf(ws);
+    const cs = tight(await sheetOf(ws));
     const h7 = relayoutEdited(cs.res, withH7(cs.anns), hole10(cs.anns).id, cs.opts).anns;
     const csTexts = sheetTexts(withAnnotations(cs.res, h7)).join(" ¦ ");
     expect(csTexts).toMatch(/Ø10H7 skrz/);

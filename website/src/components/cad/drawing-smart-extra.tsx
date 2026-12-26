@@ -102,8 +102,9 @@ export function SmartDimsExtra({ opts, set }: { opts: Pick<DrawingOptions, "dimF
 
 /** Výsledek `výkres kontrola tolerancí` v panelu Kontrola kót (funkční rozměry bez tolerance). */
 export function TolCheckBlock({ views, ann, opts }: { views: PlacedView[]; ann: DrawingAnnotation[]; opts: Partial<DrawingOptions> }) {
-  if (!opts.dimFunctional?.length) return null;
   const r = tolCheckLines(views, ann, opts);
+  // N22-05 (vlna 26): i list bez „funkčních“ rozměrů, ale s tolerovanými kótami ukáže, co se (ne)kontrolovalo
+  if (!opts.dimFunctional?.length && !/^ℹ/.test(r.lines[0] ?? "")) return null;
   return (
     <div data-tol-check className="mt-1.5 border-t border-ink-700/10 pt-1">
       {r.lines.map((l, i) => (

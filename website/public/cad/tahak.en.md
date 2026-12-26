@@ -28,7 +28,7 @@ Part check: `status` · `sketch status` · `measure body` · `measure holes` · 
 Bolt into a hole only after the dynamics (a free part would fall under gravity): `assembly bolt "D1" Ø9`. Elsewhere: `motion motor rotary "K48" 0..360 step 5`
 
 ## Drawing (part tab)
-`tab "Plate"` · `drawing A3 scale 1:1 views front,top,iso` · `drawing section XZ offset -30` (plane Y = 30; without the offset it lies on the face) · `dimension smart functional 100` · `drawing tolerance 100 ±0.05` · `drawing tolerance Ø21 H7`
+`tab "Plate"` · `drawing auto` (whole sheet) · `drawing score` · `drawing section XZ offset -30` (plane Y = 30; without the offset it lies on the face) · `dimension smart functional 100` · `drawing tolerance 100 ±0.05` · `drawing tolerance Ø21 H7`
 `drawing autodimension` (else export ✗) · `drawing titleblock template=iso7200` · `drawing general ISO 2768-mK` (+ Ra 3.2, edges ISO 13715 = Settings defaults, confirm) · `drawing titleblock hardness="58 HRC" roughness="Ra 3.2"` (data in the title block, ≤ 5 short lines above it, revision = change, face notes as leaders) · `drawing sheet new "Detail"` · `dimension none` · `drawing detail front at 25 8 radius 6` · `drawing dim vertical view detail A 25 4 25 12` · `drawing status all` (duplicates ⚠, overlaps) · `drawing recompute` (after a model change) · `drawing export pdf all` · `drawing verify output` (file read back; READY only without ✗ and open points, else WORKING + list). Elsewhere (assembly drawing): `drawing bom yes`
 
 ## Outputs and links

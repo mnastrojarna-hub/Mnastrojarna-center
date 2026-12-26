@@ -18,6 +18,7 @@
  * - **výsledek nikdy neříká „kompletní“ ani „všech N“** – říká, co se zkontrolovalo (velikosti a/b, polohy c/d), co chybí
  *   a co se nekontroluje.
  */
+import { undercuts, withoutUndercuts } from "./w26vykres/undercut";
 import { dimTextHidesValue } from "./drawing-notes-rules";
 import { tr } from "./i18n";
 import { auxInfo, countOf, expectedDims, presentDims, type DimKind } from "./dim-check";
@@ -326,7 +327,11 @@ function factLabel(a: DrawingAnnotation, value: number): string {
 /** Fakta kót listu: délkové kóty (osa modelu + souřadnice konců), kružnice a popisy (střed v pohledu), osy souměrnosti, tabulka děr. */
 export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAnnotation[], holeRows: readonly CheckHoleRow[] = [], bakedTexts: readonly { s: string; layer?: string }[] = []): Facts {
   const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [], cham: [], overridden: [], depth: [], ang: [] };
-  anns.forEach((a, i) => {
+  anns.forEach((a0, i) => {
+    // kóta v detailu je kóta dílu: měří se body v pohledu, ze kterého je detail (vlna 26, V26-02) – jinak by se rozměr
+    // přesunutý do detailu hlásil jako chybějící a „dokótovat“ by ho přidalo do nahuštěného pohledu znovu
+    const det = a0.type === "dim" && "a" in a0 && (a0.kind === "horizontal" || a0.kind === "vertical") ? (a0 as { det?: { view: string; p1: Vec2; p2: Vec2 } }).det : undefined;
+    const a = det ? ({ ...a0, view: det.view, a: det.p1, b: det.p2 } as DrawingAnnotation) : a0;
     const v = views.find((x) => x.key === a.view);
     const cam = v?.cam;
     if (!cam) return;
@@ -368,7 +373,14 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       // kótovací čára: odsazení [mm listu] od prvního bodu (jako drawing.ts – vodorovná y = a.y + odsazení, svislá x = a.x + …)
       const sc = v?.s;
       const line = sc && a.kind !== "aligned" ? wo(dir === "h" ? [a.a[0], a.a[1] + a.offset / sc] : [a.a[0] + a.offset / sc, a.a[1]]) : NaN;
-      f.lin.push({ i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord, ...(isAuxDim(a) ? { aux: true } : {}) });
+      const lin: LinFact = { i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^(?:\d+\s*×\s*)?[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord, ...(isAuxDim(a) ? { aux: true } : {}) };
+      f.lin.push(lin);
+      // vlna 26 (B8): zápich „1,3 × Ø23,8“ – Ø dna v příponě délkové kóty
+      const gd = new RegExp(`^\\s*×\\s*Ø\\s*${NUM}`).exec(a.suffix ?? "");
+      if (gd) f.circ.push({ i, view: a.view, cam, c: a.a, tip: a.a, value: num(gd[1]), kind: "dia", count: 1, depth: [], tol: "", label: factLabel(a, value) });
+      // vlna 26 (V26-07): „2× 175 (=350)“ určuje polohu KAŽDÉ díry řady – další články řetězu mají stejnou řadu a toleranci
+      const n = a.kind !== "aligned" && /\(=\s*\d/.test(a.suffix ?? "") ? Number(/^\s*(\d+)×/.exec(a.prefix ?? "")?.[1] ?? 1) : 1;
+      for (let q = 1; q < Math.min(n, 100); q++) f.lin.push({ ...lin, c1: c1 + q * (c2 - c1), c2: c2 + q * (c2 - c1), o1: lin.o2 });
       return;
     }
     if (a.type === "dim" && (a.kind === "diameter" || a.kind === "radius")) {
@@ -758,7 +770,11 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         }
         // šikmá díra (směr vektorem, kolo 7b – dřív celá „nezkontrolováno“): poloha BODU VSTUPU v osách kolmých na převládající
         // složku směru (vrtá se z plochy kolmé na ni); úhel osy kontrola kót nečte – vypíše se jako nezkontrolovaný
-        const ka: 0 | 1 | 2 = ax ? ax.k : ([0, 1, 2] as const).reduce((m, k) => (Math.abs(dir[k]) > Math.abs(dir[m]) ? k : m), 0 as 0 | 1 | 2);
+        const kDom = ([0, 1, 2] as const).reduce((m, k) => (Math.abs(dir[k]) > Math.abs(dir[m]) ? k : m), 0 as 0 | 1 | 2);
+        // Q26-01 (vlna 26): vstup leží na stěně obálky – vrtá se z ní, i když je díra ve 45° nebo položitější (dřív se poloha
+        // podél stěny nežádala: díra 45° z horní plochy na x 70 neměla na listu kótu 70)
+        const onFace = ([0, 1, 2] as const).filter((k) => Math.abs(dir[k]) > 1e-3 && !!bbox && (eq(f.position[k], bbox[0][k]) || eq(f.position[k], bbox[1][k])));
+        const ka: 0 | 1 | 2 = ax ? ax.k : onFace.length && !onFace.includes(kDom) ? onFace[0] : kDom;
         // M1-18: úhel osy šikmé díry (směr ve dvou osách modelu) je položka – kóta úhlu s ramenem na ose díry v pohledu, kde
         // osa leží v rovině pohledu (dřív jen „nezkontrolováno“); složený úhel (osa šikmo ke všem třem osám) kontrola nečte
         if (!ax && dir.filter((x) => Math.abs(x) > 1e-6).length === 2) {
@@ -1029,6 +1045,14 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
       take(x.i, x.tol);
     }
     have += new Set(h.centers.flatMap((p) => inTable(f, views, p))).size;
+    // vlna 26 (V26-07): Ø díry v podélném pohledu / řezu – délková kóta „Ø“ přes osu díry (dřív jen shoda textu, takže tolerance
+    // H7 na té kótě funkční díře nestačila a export se odmítl)
+    if (have < h.n && q.dim === "dia")
+      for (const x of f.lin) {
+        if (!x.dia || !eq(x.value, q.value) || Math.abs(h.dir[x.k]) > 1e-3 || !h.centers.some((c) => eq((x.c1 + x.c2) / 2, c[x.k]))) continue;
+        have += Math.max(1, Number(/^\s*(\d+)\s*×/.exec(x.label)?.[1] ?? 1));
+        take(x.i, x.tol);
+      }
     // žádná kóta / popis na díře skupiny (kóty zapečené v pohledu, díry zadané odkazem, popis mimo kružnici): počet z textů
     // kót „4× Ø10“ hodnotou – i tak se počet kusů hlídá, a výsledek to říká
     let byText = false;
@@ -1479,6 +1503,8 @@ export type SheetInput = {
 
 /** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
 export function checkSheet(inp: SheetInput): DimCompleteResult {
+  // V26-07: popis „DIN 509-…“ / „DIN 76-…“ na listu dává rádius i výběh zápichu – samostatné kóty se pro ně nežádají
+  if (inp.brep && inp.annotations.some((x) => /DIN (509|76)-/.test(JSON.stringify(x)))) inp = { ...inp, brep: withoutUndercuts(inp.brep, undercuts(inp.brep, inp.doc)) };
   const { doc } = inp;
   // RES-INT4-SEDLO: výtah bez tělesa pružiny vedle desky – obálka dílu je obálka desky (pohledy kreslí i pružinu, ta by výšku
   // desky 60 nahradila 66 přes vinutí a polohy horní plochy a dna sedla by „chyběly“)
@@ -1554,6 +1580,16 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     for (const [q, t] of tolsOf) q.tols = t;
     // souosost s obalovým Ø a roztečná kružnice s popisem „rovnoměrně“ určují polohy os bez souřadnicových kót (OPP1-17)
     coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked, featureNames(doc).teeth);
+    // Q26-01 (vlna 26): díra kolmá na šikmou plochu, jejíž sklon list určuje – úhel osy je tím dán (samostatná kóta by byla druhá)
+    const slopes = reqs.flatMap((q) => (q.status === "ok" && q.ang?.kind === "plane" ? [q.ang.n, ...(q.ang.alts ?? []).map((x) => x.n)] : []));
+    for (const q of reqs) {
+      const a = q.ang;
+      if (a?.kind !== "axis" || !isMissing(q)) continue;
+      if (slopes.some((n) => Math.abs(dot(unit(n), unit(a.dir))) > 0.999998)) {
+        q.status = "ok";
+        delete q.why;
+      }
+    }
     // R4O1-11: úhel určený délkami a zároveň kótou úhlu bez závorky = předurčený rozměr (jeden má být pomocný „(…)“)
     for (const q of reqs) {
       if (!q.byLengths || !q.ang) continue;
@@ -1605,6 +1641,13 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     if (q.status === "missing") {
       q.tolState = "missing";
       tolMissing.push(q);
+      continue;
+    }
+    // vlna 26 (N22-05): poloha souosé díry (osa dílu) kótu nemá a mít nemá – není co tolerovat; souosost předepisuje ⌖ / ◎ nebo obecná třída
+    // (jen souosé s obalovým Ø – poloha určená osou souměrnosti hranolu je u funkčního prvku dál ✗ bez tolerance, R9c)
+    if (q.kind === "pos" && !(q.anns ?? []).length && !have.length && (q.coax || q.why !== tr("osa souměrnosti"))) {
+      q.tolState = "ok";
+      tolOk++;
       continue;
     }
     if (!have.length) q.tolState = "missing";

@@ -507,7 +507,9 @@ export function fieldValue(k: string, meta: DrawingMeta, ctx: TitleCtx): string 
     case "chamferTol": return s(meta.chamferTol) || (g?.kind === "iso2768" ? `ISO 2768-${g.lin}` : "");
     default: {
       const v = (meta as unknown as Record<string, unknown>)[k];
-      return typeof v === "string" ? v.trim() : "";
+      // vlna 26 (V26-06): list z `výkres auto` prázdnou povinnou buňku přizná otazníkem (R23)
+      const t = typeof v === "string" ? v.trim() : "";
+      return t || (meta.ask && (k === "number" || k === "author" || k === "material") ? "?" : "");
     }
   }
 }
@@ -667,7 +669,9 @@ export function drawTitleBlock(a: TitleDrawArgs): TitleBlockInfo {
   const noteRow = [meta.note?.trim() ?? "", keys.has("sheet") ? "" : tr("List {0}/{1}", meta.sheetIndex ?? 1, meta.sheetCount ?? 1), meta.modelRev ? tr("Model {0}", meta.modelRev) : ""].filter(Boolean);
   const footer = footerLines([req.join(" · "), ...(meta.zoneLegend ?? []), ...(meta.dimLegend ?? []), noteRow.join(" · ")].filter(Boolean), def.w);
   const ny = y - a.above;
-  footer.lines.forEach((l, i) => Tx(x, ny - 1.8 - (footer.lines.length - 1 - i) * footer.pitch, l, footer.size));
+  // vlna 26: list na výšku – razítko sahá k levému rámu (ISO 5457: 20 mm); text patičky by ležel přes jeho čáru
+  const fx = x <= 20.5 ? x + 1.5 : x;
+  footer.lines.forEach((l, i) => Tx(fx, ny - 1.8 - (footer.lines.length - 1 - i) * footer.pitch, l, footer.size));
   return {
     template: tpl,
     x,

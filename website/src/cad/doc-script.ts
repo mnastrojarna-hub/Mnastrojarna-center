@@ -249,6 +249,9 @@ const WORDS = {
   size: ["rozměr", "size", "größe"],
   grade: ["třída", "class", "klasse"],
   hide: ["skrýt", "hide", "ausblenden"],
+  compCut: ["řez", "section", "schnitt"],
+  cutYes: ["ano", "yes", "ja"],
+  cutNo: ["ne", "no", "nein"],
   mate: ["vazba", "mate", "verknüpfung"],
   value: ["hodnota", "value", "wert"],
   flip: ["obráceně", "flip", "umkehren"],
@@ -1603,8 +1606,9 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
   if (diff("section") && o.section && typeof o.section === "object") {
     // text píše odsazení jako u skici (podél normály roviny, vlna 15); starší uložený řez má v `offset` souřadnici na ose
     const s = sectionToSketchConvention(o.section as SectionOpt) as { plane: string; offset: number; kind?: string };
-    parts.push(`${c.w("section")} ${s.plane} ${c.w("offset")} ${n(s.offset ?? 0)}${s.kind === "half" ? ` ${c.w("half")}` : s.kind === "full" ? ` ${c.w("full")}` : ""}`);
+    parts.push(`${c.w("section")} ${s.plane} ${c.w("offset")} ${n(s.offset ?? 0)}${s.kind === "half" ? ` ${c.w("half")}` : s.kind === "full" ? ` ${c.w("full")}` : ""}${typeof o.sectionIn === "string" && VIEW_WORDS[o.sectionIn] ? ` ${["místo", "instead", "statt"][c.li]} ${VIEW_WORDS[o.sectionIn][c.li]}` : ""}`);
     keys.push("section");
+    if (o.sectionIn) keys.push("sectionIn");
   }
   const flag = (k: string, word: WordKey) => {
     if (!diff(k) || typeof o[k] !== "boolean") return;
@@ -1624,8 +1628,21 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     keys.push("gearTable");
   }
   if (diff("rotation") && typeof o.rotation === "number") {
-    parts.push(`${c.w("rotation")} ${n(o.rotation)}`);
+    parts.push(`${c.w("rotation")} ${o.rotation === 1000 ? ["bokem", "sideways", "seitlich"][c.li] : n(o.rotation)}`);
     keys.push("rotation");
+  }
+  if (o.isoNote === true) {
+    // vlna 26: 3D náhled v menším měřítku s popisem
+    const ia = o.isoAt as { x: number; y: number; scale: number } | undefined;
+    const pw = [["náhled", "v"], ["preview", "at"], ["vorschau", "bei"]][c.li];
+    parts.push(ia ? `${pw[0]} ${scaleText(ia.scale)} ${pw[1]} ${n(ia.x)} ${n(ia.y)}` : `${pw[0]} auto`);
+    keys.push("isoNote", ...(ia ? ["isoAt"] : []));
+  }
+  if (Array.isArray(o.viewShift)) {
+    // vlna 26: posun celé skupiny pohledů (mm listu)
+    const [sx, sy] = o.viewShift as [number, number];
+    parts.push(`${["skupina", "group", "gruppe"][c.li]} ${n(sx)} ${n(sy)}`);
+    keys.push("viewShift");
   }
   if (o.bomTable !== false && (o.bomPlace === "above" || o.bomPlace === "columns" || o.bomPlace === "auto")) {
     // umístění kusovníku (vlna 22, bod 17) – volba zapne i kusovník
@@ -2160,6 +2177,7 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
     }
     if (cp.color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cp.color)) patch.push(`${c.w("color")} ${cp.color.toLowerCase()}`);
     if (cp.hidden) patch.push(c.w("hide"));
+    if (cp.section) patch.push(`${c.w("compCut")} ${c.w(cp.section === "cut" ? "cutYes" : "cutNo")}`);
     if (al.patch) patch.push(al.patch);
     if (patch.length) c.line(`${c.w("asm")} ${c.w("comp")} #${k} ${patch.join(" ")}`);
   }

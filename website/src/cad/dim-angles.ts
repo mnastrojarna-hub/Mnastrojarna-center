@@ -255,6 +255,10 @@ export function angSuggest(q: AngReq, views: readonly GeoView[]): (DimSuggestion
           const m = lineOf(e.a, e.b);
           if (!m || !par(m.u, pa.w)) continue;
           const d = Math.abs(m.u[0] * (P[1] - e.a[1]) - m.u[1] * (P[0] - e.a[0]));
+          // rameno musí hranu překrývat: patka kolmice ze vstupu leží na hraně nebo těsně u ní (Q26-01 – nejbližší hrana
+          // jinde, než díra začíná, rameno nedá a úhel dřív zůstal neokótovaný, i když ho dává další hrana)
+          const t = (P[0] - e.a[0]) * m.u[0] + (P[1] - e.a[1]) * m.u[1];
+          if (t < -4 || t > Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) + 4) continue;
           if (!best || d < best.d - 1e-6) best = { e, w: m.u, d };
         }
       }

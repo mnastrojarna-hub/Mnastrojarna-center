@@ -5,6 +5,7 @@
  * `ensureLeaves` postaví všechny listové díly sestavy dřív, než se z nich počítá stav, kusovník, kolize, kontrola nebo
  * souhrn – bez toho byl objem Σ neznámý (P2: Σ = NaN) podle toho, zda aplikace díly zrovna stihla načíst.
  */
+import { sectionRule } from "../w26vykres/uncut";
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
 import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
@@ -228,7 +229,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   const leaves = await ensureLeaves(ws, kernel, doc, o);
   const cache = ws.asm.cache;
   const bom = bomOf(doc, o.flat ?? true, (c) => partInfo(cache, c));
-  const balloons: { pos: number; name: string; bbox: [Vec3, Vec3]; boxes?: [Vec3, Vec3][] }[] = [];
+  const balloons: import("../drawing").BalloonItem[] = [];
   for (const r of bom) {
     const bb = leavesBox(
       cache,
@@ -236,7 +237,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     );
     // obálky jednotlivých výskytů (kotva odkazové čáry na prvním, ne ve středu obálky všech kusů – vlna 22, bod 17)
     const boxes = r.ids.map((id) => leavesBox(cache, leaves.filter((l) => l.topId === id && !l.hidden))).filter((b): b is [Vec3, Vec3] => !!b);
-    if (bb) balloons.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}) });
+    if (bb) balloons.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}), ...sectionRule(doc, r.ids) });
   }
   // starší kopie, jejíž díl v záložce výkres má: R22 ji nepočítá jako „bez výkresu“ (rada je sestava obnovit – vlna 22, bod 22g)
   // díl v záložce podle otisku kopie (sa – stejnojmenné díly, dvě soukolí „Pastorek m2 z20“)

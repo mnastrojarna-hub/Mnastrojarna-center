@@ -1,0 +1,135 @@
+# vlna 26, stopa vykres: výkres auto, hodnocení listu, návrhy K POTVRZENÍ (V26-01 až 10, N22-05/06)
+  detail {0} ({1}): kóty drobného prvku – {2}	  Einzelheit {0} ({1}): Maße eines kleinen Elements – {2}
+  drsnost – návrh K POTVRZENÍ: {0} (platí po výkres drsnost potvrdit)	  Rauheit – Vorschlag ZU BESTÄTIGEN: {0} (gilt nach zeichnung rauheit bestätigen)
+  počty: tolerované kóty na listu {0} · funkční rozměry {1} · převzaté z předlohy {2} · skutečně zkontrolované kóty {3}	  Anzahl: tolerierte Maße auf dem Blatt {0} · Funktionsmaße {1} · aus der Vorlage übernommen {2} · tatsächlich geprüfte Maße {3}
+  tolerance z modelu: {0} {1}	  Toleranz aus dem Modell: {0} {1}
+  větší formát, protože se díl na menší čitelně nevejde: {0}	  größeres Format, weil das Teil auf ein kleineres nicht lesbar passt: {0}
+ (řez {0})	 (Schnitt {0})
+, izometrie	, Isometrie
+! tolerance z modelu {0} {1}: {2}	! Toleranz aus dem Modell {0} {1}: {2}
+· bez nálezu	· ohne Befund
+· list nemá navrženou drsnost k potvrzení	· das Blatt hat keine vorgeschlagene Rauheit zu bestätigen
+· nálezů {0}	· {0} Befunde
+„{0}“ nemá normalizované měřítko v popisu	„{0}“ hat keinen genormten Maßstab in der Beschriftung
+{0} pro díl {1} mm – vejde se na menší formát	{0} für ein Teil von {1} mm – passt auf ein kleineres Format
+{0} strojařskost listu (měřeno z PDF): {1}/100 · {2} · změřené měřítko {3} · změřeno kót {4}	{0} Zeichnungsgüte des Blatts (aus dem PDF gemessen): {1}/100 · {2} · gemessener Maßstab {3} · gemessene Maße {4}
+{0}: {1} překryvů, chybí {2} kót	{0}: {1} Überdeckungen, {2} Maße fehlen
+{0}: detaily drobných prvků se nevejdou ({1})	{0}: Einzelheiten kleiner Elemente passen nicht ({1})
+{0}K POTVRZENÍ (návrh MNCADu): drsnost {1} – návrh podle tolerance, zadání ji neuvádí; potvrďte výkres drsnost potvrdit, nebo přepište výkres upravit aN hodnota="Ra …"	{0}ZU BESTÄTIGEN (Vorschlag von MNCAD): Rauheit {1} – nach der Toleranz vorgeschlagen, die Aufgabe nennt sie nicht; mit zeichnung rauheit bestätigen bestätigen oder mit zeichnung bearbeiten aN wert="Ra …" ändern
+{0}K POTVRZENÍ (návrh MNCADu): razítko – chybí {1} (na listu „?“); doplňte výkres razítko číslo="…" kreslil="…" materiál="…"	{0}ZU BESTÄTIGEN (Vorschlag von MNCAD): Schriftfeld – es fehlt {1} (auf dem Blatt „?“); ergänzen mit zeichnung schriftfeld nummer="…" gezeichnet="…" material="…"
+✓ potvrzeno {0} navržených značek drsnosti	✓ {0} vorgeschlagene Rauheitszeichen bestätigt
+✓ výkres auto: {0} {1}, měřítko {2}, pohledy {3}{4}{5}	✓ zeichnung auto: {0} {1}, Maßstab {2}, Ansichten {3}{4}{5}
+3D náhled {0}	3D-Vorschau {0}
+3D náhled není menší než pohledy ({0})	die 3D-Vorschau ist nicht kleiner als die Ansichten ({0})
+3D náhled umístěn	3D-Vorschau platziert
+3D náhled v menším měřítku s popisem	3D-Vorschau in kleinerem Maßstab mit Beschriftung
+Bokem	Seitlich
+DETAIL	EINZELHEIT
+detail {0} nemá na pohledu kružnici s písmenem	Einzelheit {0} hat in der Ansicht keinen Kreis mit Buchstaben
+detaily	Einzelheiten
+dlouhý díl stojí – délka {0} je svisle	das lange Teil steht – die Länge {0} ist senkrecht
+doložená výjimka z R10 – {0}	begründete Ausnahme von R10 – {0}
+důvod výjimky tolerance je prázdný – napište, proč číselná tolerance platí: výkres tolerance Ø5,4 ±0,005 důvod "průstřih 0,05 na stranu"	der Grund für die Toleranzausnahme ist leer – schreiben Sie, warum die Zahlentoleranz gilt: zeichnung toleranz Ø5,4 ±0,005 grund "Schneidspalt 0,05 je Seite"
+Formát listu pro Výkres auto	Blattformat für Auto-Zeichnung
+hlavní pohled z boku (osa Y vodorovně)	Hauptansicht von der Seite (Y-Achse waagerecht)
+chybí {0} rozměrů dílu	{0} Maße des Teils fehlen
+chybí obecná drsnost u razítka	allgemeine Rauheit am Schriftfeld fehlt
+izometrie bez popisu měřítka	Isometrie ohne Maßstabsangabe
+K POTVRZENÍ – otevřené body jsou návrhy MNCADu nebo kóty „?“ (R23), soubor nese razítko PRACOVNÍ: {0}	ZU BESTÄTIGEN – die offenen Punkte sind Vorschläge von MNCAD oder „?“-Maße (R23), die Datei trägt den Stempel ARBEITSSTAND: {0}
+kótování	Bemaßung
+Kreslím list…	Blatt wird gezeichnet…
+Kreslit řez místo pohledu ze stejného směru	Schnitt statt der Ansicht aus derselben Richtung zeichnen
+lícovaný průměr bez vlastní drsnosti: {0} z {1}	Passdurchmesser ohne eigene Rauheit: {0} von {1}
+list {0} × {1} mm není formát ISO 216	Blatt {0} × {1} mm ist kein Format nach ISO 216
+list nemá délkové kóty	das Blatt hat keine Längenmaße
+Menší 3D náhled do volného místa	Kleinere 3D-Vorschau in den freien Platz
+Měřím list…	Blatt wird gemessen…
+měřítko {0} není z řady ISO 5455	Maßstab {0} gehört nicht zur Reihe ISO 5455
+měřítko nejde na papíře ověřit – žádná délková kóta	der Maßstab ist auf dem Papier nicht prüfbar – kein Längenmaß
+na listu není 3D náhled s měřítkem	auf dem Blatt ist keine 3D-Vorschau mit Maßstab
+na papíře změřeno měřítko {0}, razítko uvádí {1}	auf dem Papier gemessener Maßstab {0}, Schriftfeld nennt {1}
+náhled auto|ne|1:2 v x y (3D náhled v menším měřítku, mm od levého horního rohu listu)	vorschau auto|nein|1:2 bei x y (3D-Vorschau in kleinerem Maßstab, mm von der linken oberen Blattecke)
+náhled: měřítko a místo levého horního rohu, např. výkres náhled 1:2 v 250 20, nebo náhled auto	Vorschau: Maßstab und Lage der linken oberen Ecke, z. B. zeichnung vorschau 1:2 bei 250 20, oder vorschau auto
+nahuštěné kóty drobných prvků ({0}) patří do detailu ve větším měřítku	gedrängte Maße kleiner Elemente ({0}) gehören in eine Einzelheit in größerem Maßstab
+Navržená drsnost k potvrzení: {0}	Vorgeschlagene Rauheit zu bestätigen: {0}
+nechte prázdné, když důvod není	leer lassen, wenn es keinen Grund gibt
+Nejmenší	Kleinstes
+nevybráno	nicht gewählt
+Obecná drsnost u razítka	Allgemeine Rauheit am Schriftfeld
+Ohodnotit list (0–100)	Blatt bewerten (0–100)
+Opravit	Beheben
+otočení 0|90|180|270|bokem	drehung 0|90|180|270|seitlich
+písmo menší než 1,8 mm: {0}×	Schrift kleiner als 1,8 mm: {0}×
+pohled „{0}“ není zarovnaný v průmětu s hlavním pohledem a nemá označení	Ansicht „{0}“ ist nicht zur Hauptansicht ausgerichtet und hat keine Bezeichnung
+pohledy v normalizovaném měřítku	Ansichten in genormtem Maßstab
+poloha dlouhého dílu	Lage des langen Teils
+popis řezu nebo detailu je menší než 3,5 mm	die Schnitt- oder Einzelheitbezeichnung ist kleiner als 3,5 mm
+Potvrdit návrhy	Vorschläge bestätigen
+prázdná buňka razítka „{0}“	leeres Schriftfeld-Feld „{0}“
+Proč platí číselná tolerance (průstřih, vedení, nakupovaný díl)	Warum die Zahlentoleranz gilt (Schneidspalt, Führung, Kaufteil)
+promítání a popisy pohledů	Projektion und Ansichtsbezeichnungen
+překryvy	Überdeckungen
+razítko nemá buňku „{0}“	das Schriftfeld hat kein Feld „{0}“
+razítko uvádí formát {0}, list je {1}	das Schriftfeld nennt Format {0}, das Blatt ist {1}
+řez … místo <pohled>: přední, horní, levý, pravý, zadní nebo spodní, např. výkres řez XZ odsazení 0 místo přední	schnitt … statt <ansicht>: vorne, oben, links, rechts, hinten oder unten, z. B. zeichnung schnitt XZ versatz 0 statt vorne
+řez {0} nemá na listu čáru řezu se dvěma písmeny	Schnitt {0} hat auf dem Blatt keine Schnittlinie mit zwei Buchstaben
+Sám zvolí pohledy, formát, měřítko, řez, detaily, kóty i drsnost podle tolerancí.	Wählt Ansichten, Format, Maßstab, Schnitt, Einzelheiten, Maße und Rauheit nach den Toleranzen selbst.
+styl čar a písma	Linien- und Schriftstil
+šrafy všech dílů řezu mají stejný směr	die Schraffur aller Teile im Schnitt hat dieselbe Richtung
+tloušťky čar nejsou 2 : 1 (tlustá {0}, tenká {1} mm)	Linienbreiten sind nicht 2 : 1 (breit {0}, schmal {1} mm)
+v razítku chybí hlavní měřítko	im Schriftfeld fehlt der Hauptmaßstab
+v razítku chybí značka promítání	im Schriftfeld fehlt das Projektionszeichen
+Vlastní kóty a poznámky na listu zůstanou.	Eigene Maße und Notizen auf dem Blatt bleiben.
+Výkres auto	Auto-Zeichnung
+výkres auto: model je prázdný – nejdřív vymodelujte díl	zeichnung auto: das Modell ist leer – zuerst das Teil modellieren
+Vyplnit	Ausfüllen
+výkres z modelu: díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu, výkres by neodpovídal modelu	Zeichnung aus Modell: Bohrung „{0}“ hat den Körper nicht verändert (zweite Bohrung an derselben Stelle oder außerhalb des Teils) – löschen oder Lage korrigieren, die Zeichnung würde nicht zum Modell passen
+kóty blíž než 4 mm k rámu listu: {0}	Maße näher als 4 mm am Blattrahmen: {0}
+díra „{0}“ těleso nezměnila (druhá díra na stejném místě nebo mimo díl) – smažte ji nebo opravte polohu	Bohrung „{0}“ hat den Körper nicht verändert (zweite Bohrung an derselben Stelle oder außerhalb des Teils) – löschen oder Lage korrigieren
+skupina dx dy (posun všech pohledů, mm listu, y dolů)	gruppe dx dy (Verschiebung aller Ansichten, Blatt-mm, y nach unten)
+skupina: posun dx dy v mm, např. výkres skupina 10 0	gruppe: Verschiebung dx dy in mm, z. B. zeichnung gruppe 10 0
+posun pohledů {0} {1} mm	Ansichten um {0} {1} mm verschoben
+Posun všech pohledů	Alle Ansichten verschieben
+Posunout pohledy vlevo o 5 mm	Ansichten um 5 mm nach links verschieben
+Posunout pohledy vpravo o 5 mm	Ansichten um 5 mm nach rechts verschieben
+Posunout pohledy nahoru o 5 mm	Ansichten um 5 mm nach oben verschieben
+Posunout pohledy dolů o 5 mm	Ansichten um 5 mm nach unten verschieben
+Pohledy posunuté	Ansichten verschoben
+, řez ano|ne|auto	, schnitt ja|nein|auto
+{0}: závit až na dno díry {1} mm nejde vyříznout – chybí hloubka předvrtání (závit nejvýš asi {2})	{0}: Gewinde bis zum Grund der {1} mm tiefen Bohrung ist nicht herstellbar – Kernlochüberlauf fehlt (Gewinde höchstens etwa {2})
+detaily nejdou zleva doprava v pořadí písmen	Einzelheiten laufen nicht von links nach rechts in Buchstabenreihenfolge
+ℹ lomený řez není potřeba – rovný řez ukazuje všechny druhy děr	ℹ abgesetzter Schnitt nicht nötig – der gerade Schnitt zeigt alle Bohrungsarten
+kóta vede poznámkou nad razítkem nebo nadpisem řezu	ein Maß läuft durch die Notiz über dem Schriftfeld oder durch die Schnittbezeichnung
+mezní úchylky v řádku místo nad sebou: {0}	Grenzabmaße in der Zeile statt übereinander: {0}
+Neřezat – kreslit celou	Nicht schneiden – ganz zeichnen
+norma	Norm
+odkaz popisu vede přes jinou díru: {0}×	Hinweislinie läuft über eine andere Bohrung: {0}×
+osa v plném materiálu řezu – díra, kterou řez neprochází: {0}×	Mittellinie im vollen Schnittmaterial – Bohrung, die der Schnitt nicht trifft: {0}×
+Plné hřídele, čepy, kolíky, šrouby, matice, podložky, klíny a kuličky se v podélném řezu neřežou a nešrafují (ISO 128-50)	Volle Wellen, Zapfen, Stifte, Schrauben, Muttern, Scheiben, Keile und Kugeln werden im Längsschnitt nicht geschnitten und nicht schraffiert (ISO 128-50)
+podélný řez podle druhu součásti (hřídele, čepy a spojovací díly se neřežou)	Längsschnitt nach Bauteilart (Wellen, Zapfen und Verbindungselemente werden nicht geschnitten)
+Podle druhu součásti (ISO 128)	Nach Bauteilart (ISO 128)
+pozice nejsou v řadě podle čísel: {0}	Positionen stehen nicht in einer Reihe nach Nummern: {0}
+řetězec kót {0} sčítá tolerance – kótujte od čela nebo dosedacího osazení	die Maßkette {0} summiert Toleranzen – von der Stirnfläche oder Anlageschulter bemaßen
+řez komponenty: čekám ano (řezat), ne (podélně neřezat – hřídel, čep, šroub) nebo auto, ne „{0}“	Komponentenschnitt: erwartet ja (schneiden), nein (längs nicht schneiden – Welle, Zapfen, Schraube) oder auto, nicht „{0}“
+řez neukazuje díry: {0} – doplňte lomený nebo další řez	der Schnitt zeigt diese Bohrungen nicht: {0} – abgesetzten oder weiteren Schnitt ergänzen
+Řez výkresu podél osy	Zeichnungsschnitt längs der Achse
+Řezat a šrafovat	Schneiden und schraffieren
+sestava komponenta "{0}" řez ne	baugruppe komponente "{0}" schnitt nein
+součást šrafovaná v podélném řezu, ač se podélně neřeže (ISO 128): {0}	Bauteil im Längsschnitt schraffiert, obwohl es längs nicht geschnitten wird (ISO 128): {0}
+stejný průměr je okótovaný vícekrát ({0}) – stačí jednou s počtem „2× …“	derselbe Durchmesser ist mehrfach bemaßt ({0}) – einmal mit Anzahl „2× …“ genügt
+v podélném řezu se neřeže	wird im Längsschnitt nicht geschnitten
+v podélném řezu se řeže	wird im Längsschnitt geschnitten
+v poli Materiál je i stav nebo použití: {0}	das Feld Werkstoff enthält auch Zustand oder Verwendung: {0}
+závit bez tenké 3/4 kružnice druhého průměru (ISO 6410): {0}×	Gewinde ohne dünnen 3/4-Kreis des zweiten Durchmessers (ISO 6410): {0}×
+značka drsnosti nestojí na ploše, nebo její odkaz jde přes obrys: {0}	das Rauheitszeichen steht nicht auf der Fläche oder seine Hinweislinie kreuzt die Kontur: {0}
+celý strojařský list jedním příkazem (formát, měřítko, pohledy, řez, detaily, 3D náhled, kóty, drsnost jako návrh); „lomený řez“ vede řez přes všechny druhy děr; hodnocení = skóre 0–100 ze zpětně čteného PDF s příkazem opravy u každé ztráty	vollständiges Zeichnungsblatt mit einem Befehl (Format, Maßstab, Ansichten, Schnitt, Einzelheiten, 3D-Vorschau, Maße, Rauheit als Vorschlag); „abgesetzt schnitt“ führt den Schnitt durch alle Bohrungsarten; Bewertung = 0–100 aus der zurückgelesenen PDF mit Korrekturbefehl zu jedem Abzug
+menší 3D náhled s vlastním měřítkem, posun všech pohledů (mm listu, y dolů) a řez kreslený na místě pohledu	kleinere 3D-Vorschau mit eigenem Maßstab, Verschieben aller Ansichten (Blatt-mm, y nach unten) und Schnitt anstelle einer Ansicht
+  razítko ze zadání: {0}	  Schriftfeld aus der Aufgabe: {0}
+{0} ze zadání („{1}“) na výkrese chybí	{0} aus der Aufgabe („{1}“) fehlt auf der Zeichnung
+{0} ze zadání („{1}“) na výkrese chybí; doplň: výkres razítko {2}="{1}"	{0} aus der Aufgabe („{1}“) fehlt auf der Zeichnung; ergänzen: zeichnung schriftfeld {2}="{1}"
+povrch	oberflächenbehandlung
+tepelné	wärmebehandlung
+kolize: {0}	Kollisionen: {0}
+{0} (zbude překryvů {1})	{0} (verbleibende Überlappungen: {1})
+samostatný přesun nepomůže – výkres auto	einzelnes Verschieben hilft nicht – zeichnung auto
+výkres upravit {0} posun="{1} {2}"	zeichnung bearbeiten {0} verschiebung="{1} {2}"

@@ -14,6 +14,7 @@ import type { Vec2, Vec3 } from "./types";
 import type { Cam, Layer, Poly, View, ViewEnt } from "./drawing";
 import type { SpringMark } from "./drawing-doc";
 import { inSpringEnvelope } from "./drawing-springs";
+import type { CutPlane, Uncut } from "./w26vykres/uncut";
 
 // ---------------------------------------------------------------- volby (uložené v DrawingOptions)
 
@@ -390,7 +391,8 @@ const apart = (a: [Vec3, Vec3], b: [Vec3, Vec3]) => [0, 1, 2].some((k) => a[1][k
  * zvlášť je platný argument. Těleso mimo obalový kvádr nástroje se nepočítá: u odebrání zůstane celé, u průniku zmizí.
  * Tvar s jedním tělesem se počítá jako dřív.
  */
-export function booleanEach(shape: Shape3, tool: Shape3, op: "cut" | "intersect"): Shape3 {
+/** `keep(i)` = těleso i zůstane celé (součást, která se podélně neřeže – w26vykres/uncut.ts); "drop" = vynechá se */
+export function booleanEach(shape: Shape3, tool: Shape3, op: "cut" | "intersect", keep?: (i: number) => boolean | "drop"): Shape3 {
   const run = (s: Shape3) => (op === "cut" ? s.cut(tool) : s.intersect(tool)) as Shape3;
   let solids: Shape3[] = [];
   try {
@@ -402,7 +404,12 @@ export function booleanEach(shape: Shape3, tool: Shape3, op: "cut" | "intersect"
   const tb = tool.boundingBox.bounds as [Vec3, Vec3];
   const out: Shape3[] = [];
   const drop: Shape3[] = [];
-  for (const s of solids) {
+  for (const [i, s] of solids.entries()) {
+    const k = keep?.(i);
+    if (k) {
+      (k === "drop" ? drop : out).push(s);
+      continue;
+    }
     if (apart(s.boundingBox.bounds as [Vec3, Vec3], tb)) {
       if (op === "cut") out.push(s);
       else drop.push(s);
@@ -518,6 +525,8 @@ export type ExtraViewData = {
   path?: Vec2[];
   arrows?: { at: Vec2; dir: Vec2 }[];
   at?: Vec2;
+  /** obrysy součástí, které se podélně neřežou (ISO 128-50) – kontrola, že v nich nejsou šrafy */
+  whole?: { name: string; polys: Vec2[][] }[];
 };
 
 const keyOf = (o: object) => JSON.stringify(o);
@@ -568,7 +577,7 @@ export function pickParent(views: { key: string; cam: Cam }[], d: Vec3): string 
  * rodičovského pohledu), u natočeného řezu otočí část za šikmým ramenem do roviny hlavního ramena. Šrafují se plochy
  * ležící v rovinách ramen; čáry skoků (zalomení) a hrany dělení u natočeného řezu se v řezu nekreslí.
  */
-export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden: boolean, project: ProjectFn, springs: SpringMark[] = []): ExtraViewData {
+export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden: boolean, project: ProjectFn, springs: SpringMark[] = [], uncut?: Uncut): ExtraViewData {
   const P = parent.cam;
   const pts = c.pts;
   if (pts.length < 2) throw new Error(tr("řez potřebuje alespoň dva body čáry řezu"));
@@ -588,6 +597,7 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
   const { cam } = neighborCam(P, d);
   const n3 = d; // normála hlavní roviny řezu (k pozorovateli)
   let body: Shape3 | null;
+  let planes: CutPlane[] = []; // roviny ramen řezu (součásti, které se podélně neřežou)
   let loops: FaceLoops;
   let drops: { o: Vec2; u: Vec2 }[] = [];
   const imgD = projQ(cam, P.d); // obraz směru rodiče v řezu (čáry skoků a dělení leží v tomto směru)
@@ -599,7 +609,16 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
     const a0: Vec2 = [pts[0][0] - first[0] * E, pts[0][1] - first[1] * E];
     const an: Vec2 = [pts[pts.length - 1][0] + last[0] * E, pts[pts.length - 1][1] + last[1] * E];
     const poly: Vec2[] = [a0, ...pts, an, [an[0] + s1[0] * E, an[1] + s1[1] * E], [a0[0] + s1[0] * E, a0[1] + s1[1] * E]];
-    body = cached(shape, keyOf({ k: "step", P, poly, T0, T1 }), () => booleanEach(shape, prism(P, poly, T0, T1), "cut"));
+    planes = pts.slice(1).flatMap((q, i): CutPlane[] => {
+      const dir = unit2([q[0] - pts[i][0], q[1] - pts[i][1]]);
+      const n = unit(dirTo3(P, [-dir[1], dir[0]]));
+      if (Math.abs(dot(n, n3)) < 0.1) return [];
+      const t = (p: Vec2) => p[0] * dir[0] + p[1] * dir[1];
+      const lo = i === 0 ? -Infinity : t(pts[i]);
+      const hi = i === pts.length - 2 ? Infinity : t(q);
+      return [{ n, at: dot(n, imgTo3(P, pts[i])), inside: (p3) => t(projQ(P, p3)) >= lo && t(projQ(P, p3)) <= hi }];
+    });
+    body = cached(shape, keyOf({ k: "step", P, poly, T0, T1, u: uncut?.sig }), () => booleanEach(shape, prism(P, poly, T0, T1), "cut", uncut && ((i) => uncut.keep(i, planes))));
     if (!body) throw new Error(tr("řez {0}–{0} se nepodařilo vytvořit", c.label));
     // šrafují se plochy v rovinách ramen kolmých na směr pohledu (skoky jsou vidět z boku)
     loops = [];
@@ -635,9 +654,10 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
     const q1 = quad(u1, s1);
     const q2 = quad(u2, s2);
     const V3 = imgTo3(P, Vx);
-    body = cached(shape, keyOf({ k: "align", P, q1, q2, T0, T1 }), () => {
-      const p1 = booleanEach(shape, prism(P, q1, T0, T1), "intersect");
-      const p2 = booleanEach(shape, prism(P, q2, T0, T1), "intersect");
+    planes = [{ n: n3, at: dot(n3, V3) }];
+    body = cached(shape, keyOf({ k: "align", P, q1, q2, T0, T1, u: uncut?.sig }), () => {
+      const p1 = booleanEach(shape, prism(P, q1, T0, T1), "intersect", uncut && ((i) => uncut.keep(i, planes)));
+      const p2 = booleanEach(shape, prism(P, q2, T0, T1), "intersect", uncut && ((i) => uncut.keep(i, planes) && "drop"));
       // otočení v obraze o +th (z u2 do −u1) = otočení v modelu o −th kolem směru pohledu rodiče
       const p2r = p2.rotate((-th * 180) / Math.PI, V3, P.d) as Shape3;
       return r.makeCompound([p1, p2r]) as unknown as Shape3;
@@ -650,21 +670,21 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
   const view = project(body, key, cam, hidden);
   for (const dr of drops) view.polys = dropOnLine(view.polys, dr.o, dr.u, Math.max(1e-3, 1e-5 * (view.w + view.h)));
   const a3 = imgTo3(P, pts[0]);
-  return { kind: "cut", key, label: c.label, parent: c.parent, view, loops, arrow, anchorParent: pts[0], anchorView: projQ(cam, a3), path: pts, arrows, at: c.at };
+  return { kind: "cut", key, label: c.label, parent: c.parent, view, loops, arrow, anchorParent: pts[0], anchorView: projQ(cam, a3), path: pts, arrows, at: c.at, ...(uncut ? { whole: uncut.outlines(planes).map((o) => ({ name: o.name, polys: o.polys.map((l) => l.map((q) => projQ(cam, q))) })) } : {}) };
 }
 
 /**
  * Částečný řez v pohledu: materiál uvnitř oblasti se odebere od přední strany do hloubky `depth`; uvnitř oblasti se
  * kreslí obraz řezu, vně původní pohled, hranice tenkou čarou od ruky a řezné plochy (v hloubce řezu) se šrafují.
  */
-export function brokenOut(shape: Shape3, b: BrokenOutOpt, view: View, hidden: boolean, project: ProjectFn, springs: SpringMark[] = []): { view: View; loops: FaceLoops; boundary: Vec2[] } {
+export function brokenOut(shape: Shape3, b: BrokenOutOpt, view: View, hidden: boolean, project: ProjectFn, springs: SpringMark[] = [], uncut?: Uncut): { view: View; loops: FaceLoops; boundary: Vec2[] } {
   const poly = brokenOutPolygon(b);
   if (poly.length < 3) throw new Error(tr("částečný řez: oblast potřebuje alespoň 3 body"));
   if (!(b.depth > 0)) throw new Error(tr("částečný řez: hloubka musí být kladná"));
   const cam = view.cam;
   const [, front] = spanAlong(shape, cam.d);
   const tCut = front - b.depth;
-  const body = cached(shape, keyOf({ k: "bo", cam, poly, tCut }), () => booleanEach(shape, prism(cam, poly, tCut, front + 10), "cut"));
+  const body = cached(shape, keyOf({ k: "bo", cam, poly, tCut, u: uncut?.sig }), () => booleanEach(shape, prism(cam, poly, tCut, front + 10), "cut", uncut && ((i) => uncut.keep(i, [{ n: cam.d, at: tCut }]))));
   if (!body) throw new Error(tr("částečný řez se nepodařilo vytvořit"));
   const cutView = project(body, `${view.key}#bo`, cam, hidden);
   const polys: Poly[] = [];

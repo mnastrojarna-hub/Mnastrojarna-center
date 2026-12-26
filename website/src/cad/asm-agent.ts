@@ -923,6 +923,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         c.hidden = p.hidden || undefined;
         what.push(p.hidden ? tr("skrytá") : tr("zobrazená"));
       }
+      if (p.section) {
+        c.section = p.section === "auto" ? undefined : p.section;
+        what.push(p.section === "cut" ? tr("v podélném řezu se řeže") : p.section === "whole" ? tr("v podélném řezu se neřeže") : tr("podélný řez podle druhu součásti (hřídele, čepy a spojovací díly se neřežou)"));
+      }
       if (p.color) {
         c.color = p.color;
         what.push(tr("barva {0}", p.color));

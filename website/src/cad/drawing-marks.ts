@@ -9,6 +9,7 @@ import { VIEW_CS } from "./agent-drawing";
 import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines } from "./drawing-symbols";
+import { segInBox } from "./drawing-overlaps";
 import { sameSize } from "./drawing-functional";
 import { tr } from "./i18n";
 import { bindAnchors } from "./drawing-anchors"; // R15b (kolo 6)
@@ -81,7 +82,7 @@ export function findDims(views: PlacedView[], anns: DrawingAnnotation[], target:
     if (a.type === "dim") {
       const label = dimLabel({ kind: a.kind, prefix: a.prefix === "(" ? "" : a.prefix, text: a.text }, dimValue(views, a)).replace(/^\d+× /, "");
       if (label === t) return true;
-      const lp = a.kind === "diameter" ? "Ø" : a.kind === "radius" ? "R" : /^[ØM]/.exec(a.prefix ?? "")?.[0] ?? "";
+      const lp = a.kind === "diameter" ? "Ø" : a.kind === "radius" ? "R" : /^(?:\d+× )?([ØM])/.exec(a.prefix ?? "")?.[1] ?? "";
       // úhel jen se značkou ° (45° = úhel, 45 = délka); úhel na setiny stupně jako popisek
       if ((a.kind === "angle") !== /°$/.test(t)) return false;
       return lp === pre && (a.kind === "angle" ? Math.abs(Math.round(dimValue(views, a) * 100) / 100 - tn) < 1e-9 : sameSize(tn, dimValue(views, a)));
@@ -433,13 +434,20 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
     const W = res.sheet.w;
     const H = res.sheet.h;
     ann = make(cands[0]);
-    for (const c of cands) {
-      const a = make(c);
-      const b = bodyBox(res, a);
-      if (!b || b[0] < 12 || b[1] < 12 || b[2] > W - 12 || b[3] > H - 12) continue;
-      if (obst.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) continue;
-      ann = a;
-      break;
+    // vlna 26: rámeček tolerance ani poznámka nemají ležet přes hrany dílu – nejdřív místo bez hran (i dál od kóty), pak jako dřív
+    const edges = mark.type === "gdt" || mark.type === "note" ? res.polys.filter((p) => !p.fill && !p.img && (p.layer === "visible" || p.layer === "thin")) : null;
+    const far: Vec2[] = edges ? [20, 32, 44].flatMap((y) => [-12, 5, 24, 40].flatMap((x): Vec2[] => (left ? [[-x - fw, -y], [-x - fw, y]] : [[x, -y], [x, y]]))) : [];
+    for (const strict of edges ? [true, false] : [false]) {
+      const hit = (strict ? [...cands, ...far] : cands).map(make).find((a) => {
+        const b = bodyBox(res, a);
+        if (!b || b[0] < 12 || b[1] < 12 || b[2] > W - 12 || b[3] > H - 12) return false;
+        if (obst.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) return false;
+        return !strict || !edges!.some((p) => p.pts.some((q, i) => i > 0 && segInBox(p.pts[i - 1], q, b as [number, number, number, number])));
+      });
+      if (hit) {
+        ann = hit;
+        break;
+      }
     }
   }
   return { ann, where: `${tr(MARK_NAME[mark.type])} ${annLabel(res.views, ann)} → ${where}`, attached };

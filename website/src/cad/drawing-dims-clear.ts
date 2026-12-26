@@ -75,13 +75,16 @@ function calloutCandidates(base: Pick<DrawingResult, "views">, a: CallA, v: Plac
   const R = viewRect(v);
   const T = annToSheet(base.views, a.view, a.tip);
   const out: CallA[] = [];
+  // N22-10 (vlna 26): šipka popisu díry stojí na straně kružnice, odkud odkaz přichází – odkaz nevede přes vnitřek díry
+  const ring = (v.ents ?? []).find((e): e is Extract<NonNullable<PlacedView["ents"]>[number], { t: "arc" }> => e.t === "arc" && Math.abs(Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) - e.r) < 1e-2 * Math.max(1, e.r));
   for (const ang of ANGS) {
     const t = (ang * Math.PI) / 180;
     const u: Vec2 = [Math.cos(t), Math.sin(t)];
     const ex = exitDist(R, T, u);
     const ls = new Set<number>([6, 10, 15]);
     if (Number.isFinite(ex) && ex > 0) for (const m of [5, 10, 16, 23]) ls.add(Math.round((ex + m) * 10) / 10);
-    for (const L of ls) out.push({ ...a, at: [a.tip[0] + (u[0] * L) / v.s, a.tip[1] + (u[1] * L) / v.s] });
+    const tip: Vec2 = ring ? [Math.round((ring.c[0] + ring.r * u[0]) * 1e4) / 1e4, Math.round((ring.c[1] + ring.r * u[1]) * 1e4) / 1e4] : a.tip;
+    for (const L of ls) out.push({ ...a, tip, at: [tip[0] + (u[0] * L) / v.s, tip[1] + (u[1] * L) / v.s] });
   }
   return out;
 }

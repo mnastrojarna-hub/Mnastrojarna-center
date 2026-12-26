@@ -102,6 +102,7 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompu
   }
   // R23 (vlna 25): kóty k potvrzení zákazníkem (odhad / dodá zákazník) – K POTVRZENÍ, nikdy HOTOVO (cad/dim-source.ts)
   out.push(...(await import("./dim-source")).dimSourceOpenPoints(doc));
+  out.push(...(await import("./w26vykres/proposals")).proposalPoints(doc)); // vlna 26 (V26-05, V26-06)
   // AU26-03: ✗ auditu textu listu (R4/R5/R7, text agenta) – export textem takový list odmítne, brána v okně aplikace a zpětné
   // čtení souboru o něm dřív nevěděly a psaly „HOTOVO pro výrobu – audit bez ✗“
   if (doc.kind !== "draft" && doc.drawings?.length) out.push(...(await import("./drawing-agent")).auditErrorPoints(doc, o.sheets));

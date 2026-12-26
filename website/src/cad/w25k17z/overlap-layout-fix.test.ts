@@ -46,11 +46,14 @@ describe("drawing.overlap: formát / měřítko jen ověřené zkouškou", () =>
       }
     }, 300_000);
 
-  it("odstraněný obecný příklad `výkres měřítko 1:2` by list zhoršil (důvod opravy)", async () => {
+  // vlna 26 (V26-07, záměrná změna očekávání): řada děr má jednu kótu „7× 4 (=28)“ místo řetězu osmi kót, takže menší měřítko
+  // tento list už nezhorší (dřív 1 → 9 překryvů). Pravidlo zůstává: rada nejmenuje formát ani měřítko, které neověřila.
+  it("řada děr s jednou kótou: ani výkres měřítko 1:2 list nezhorší a rady zůstávají jen ověřené", async () => {
     const a = await run([...S, STAV], "cs");
     const b = await run([...S, "výkres měřítko 1:2", STAV], "cs");
-    expect(b.overlaps).toBeGreaterThan(a.overlaps);
-    for (const l of b.warn) expect(unverifiedLayout(l), l).toEqual([]);
+    expect(b.out).toMatch(/7× 4 \(=28\)/);
+    expect(b.overlaps).toBeLessThanOrEqual(a.overlaps);
+    for (const l of [...a.warn, ...b.warn]) expect(unverifiedLayout(l), l).toEqual([]);
   }, 300_000);
 
   it("statické rady (CODE_ADVICE, tipy podle druhu) neobsahují neověřený formát / měřítko", async () => {

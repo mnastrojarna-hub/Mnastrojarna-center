@@ -74,6 +74,7 @@ export const GUI_ERROR_SITES = {
   // výkres
   "drawing.compute": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres list" },
   "drawing.logo": { area: "drawing", file: "drawing-title-panel.tsx", line: "výkres logo" },
+  "drawing.auto": { area: "drawing", file: "w26-drawing-auto.tsx", line: "výkres auto" }, // vlna 26: panel Výkres auto / hodnocení
   "drawing.part-plan": { area: "drawing", file: "asm-panel.tsx", line: "výkresy dílů" },
   // export / import
   "export.step-mail": { area: "export", file: "cad-app.tsx", line: "export step" },

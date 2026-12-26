@@ -270,7 +270,8 @@ describe("revize, zóny a uložení", () => {
     const dim: DrawingAnnotation = { id: "d1", view: "top", type: "dim", kind: "diameter", c: [0, 0], r: 20, ang: 45, offset: 8, suffix: "H7", rev: "B" };
     const out = withAnnotations(d, [dim]);
     const texts = out.texts.map((t) => t.s);
-    expect(texts).toEqual(expect.arrayContaining(["Ø40H7", "(+0,025/0)", "B", "Tabulka uložení (ISO 286)", "+0,025", "40,025", "40,000"]));
+    // vlna 26 (A4): mezní úchylky nad sebou podle ISO 129-1, dřív v řádku v závorce
+    expect(texts).toEqual(expect.arrayContaining(["Ø40H7", "+0,025", "0", "B", "Tabulka uložení (ISO 286)", "+0,025", "40,025", "40,000"]));
     // zóna trojúhelníku revize B v tabulce revizí
     const zoneTxt = out.texts.filter((t) => /^[A-D][1-6]$/.test(t.s) && !d.texts.some((x) => x.s === t.s && x.x === t.x && x.y === t.y));
     expect(zoneTxt.length).toBe(1);
@@ -280,7 +281,7 @@ describe("revize, zóny a uložení", () => {
     expect(out.dxf).toContain("Tabulka ulo\\U+017Een\\U+00ED (ISO 286)");
     const dwg = await drawingToDwg(out, { version: "R2018" });
     const tx = ([...DwgReader.readFromStream(dwg).entities!] as unknown as { objectName: string; value?: string }[]).filter((e) => e.objectName === "TEXT").map((e) => e.value ?? "");
-    expect(tx).toEqual(expect.arrayContaining(["Zóna", "První vydání", "Díra Ø40 H7", "(+0,025/0)", zoneTxt[0].s]));
+    expect(tx).toEqual(expect.arrayContaining(["Zóna", "První vydání", "Díra Ø40 H7", "+0,025", zoneTxt[0].s]));
     const pdf = await drawingToPdf({ ...out, title: "Díl" }, { regular: font("Roboto-Regular.ttf"), bold: font("Roboto-Bold.ttf") });
     expect(pdf.size).toBeGreaterThan(10_000);
     // revize bez trojúhelníků
@@ -291,7 +292,7 @@ describe("revize, zóny a uložení", () => {
   it("úchylky: jen značka / mezní rozměry podle listu i kóty, uložení H7/g6 dvojicí", () => {
     const d = makeDrawing(plate(), meta, { dimensions: "none", fitShow: "limits" });
     const base: DrawingAnnotation = { id: "d1", view: "top", type: "dim", kind: "diameter", c: [0, 0], r: 20, ang: 45, offset: 8, suffix: "H7" };
-    expect(annotationGeometry(d, [base]).texts.map((t) => t.s)).toEqual(["Ø40H7", "(40,025/40,000)"]);
+    expect(annotationGeometry(d, [base]).texts.map((t) => t.s)).toEqual(["Ø40H7", "40,025", "40,000"]); // vlna 26 (A4): mezní rozměry nad sebou
     expect(annotationGeometry(d, [{ ...base, tolShow: "code" }]).texts.map((t) => t.s)).toEqual(["Ø40H7"]);
     expect(annotationGeometry({ ...d, fitShow: undefined }, [{ ...base, suffix: " H7/g6" }]).texts.map((t) => t.s)).toEqual(["Ø40 H7/g6", "(+0,025/0 · −0,009/−0,025)"]);
     // přípona, která není uložení, se nemění
@@ -300,7 +301,7 @@ describe("revize, zóny a uložení", () => {
     const dd = makeDrawing(plate(), meta, { dimensions: "none" });
     const g0 = annotationGeometry(dd, [base]);
     const A = g0.texts[1];
-    const free = withAnnotations(dd, [base]).texts.find((t) => t.s === "(+0,025/0)")!;
+    const free = withAnnotations(dd, [base]).texts.find((t) => t.s === "+0,025")!; // vlna 26 (A4): horní úchylka nad dolní
     expect([free.x, free.y]).toEqual([A.x, A.y]);
     const blocked = withAnnotations({ ...dd, texts: [...dd.texts, { x: A.x + 2, y: A.y, s: "XXXXXXXX", size: 3.5 }] }, [base]);
     const moved = blocked.texts.filter((t) => t.s === "(+0,025/0)" || t.s === "+0,025" || t.s === "0");

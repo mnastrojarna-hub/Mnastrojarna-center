@@ -395,7 +395,8 @@ export function handoverState(i: HandoverInput): { state: HandoverState; counts:
   };
   const otherOpen = i.open.filter((x) => !isConfirmOpen(x)).length; // kolo 17a (w25k17z/confirm-open.ts): i EN „TO CONFIRM (A21)“
   const blocked = i.errors > 0 || i.solid === "invalid" || i.solid === "unchecked" || counts.unjustified > 0 || counts.mismatch > 0 || (rc.missing ?? 0) > 0 || (i.ref.need && !i.ref.ok) || i.detached.length > 0 || otherOpen > 0;
-  const state: HandoverState = blocked ? "blokovano" : counts.estimate + counts.missing + (counts.added ?? 0) > 0 ? "k-potvrzeni" : "hotovo";
+  // vlna 26 (V26-05): jakýkoli otevřený bod (i návrh drsnosti „Ra 1,6?“) = nikdy HOTOVO
+  const state: HandoverState = blocked ? "blokovano" : counts.estimate + counts.missing + (counts.added ?? 0) > 0 || i.open.length > 0 ? "k-potvrzeni" : "hotovo";
   return { state, counts };
 }
 

@@ -218,7 +218,7 @@ function arrowTo(polys: Poly[], tip: Vec2, dir: Vec2) {
 }
 
 /** Geometrie popisu: (osová kružnice) + odkazová čára se šipkou + police + řádky textu. `S` = souřadnice pohledu → list. */
-export function calloutGeometry(polys: Poly[], texts: DText[], a: Callout, S: (q: Vec2) => Vec2) {
+export function calloutGeometry(polys: Poly[], texts: DText[], a: Callout, S: (q: Vec2) => Vec2, /** místo pro mezní úchylky za prvním řádkem [mm listu] (N22-10) */ tail = 0) {
   if (a.circle) {
     const n = 72;
     const pts: Vec2[] = [];
@@ -229,8 +229,9 @@ export function calloutGeometry(polys: Poly[], texts: DText[], a: Callout, S: (q
   const K = S(a.at);
   const lines = calloutLines(a);
   const right = K[0] >= T[0];
-  const w = Math.max(6, ...lines.map((l) => textWidth(l, CALLOUT_SIZE))) + 2;
+  const w = Math.max(6, ...lines.map((l, i) => textWidth(l, CALLOUT_SIZE) + (i ? 0 : tail))) + 2;
   polys.push({ layer: "dim", pts: [T, K, [K[0] + (right ? w : -w), K[1]]] });
   arrowTo(polys, T, [T[0] - K[0], T[1] - K[1]]);
-  texts.push(...calloutTexts(K, lines, right));
+  // text vlevo od zlomu odkazu ustoupí o šířku úchylek – ty pak leží na polici, ne přes odkazovou čáru
+  texts.push(...calloutTexts(K, lines, right).map((t, i) => (tail && !right && !i ? { ...t, x: t.x - tail } : t)));
 }

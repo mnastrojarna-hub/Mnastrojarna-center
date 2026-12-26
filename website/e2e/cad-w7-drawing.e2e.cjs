@@ -111,7 +111,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.locator('[data-fit-letter]').selectOption('H');
   await p.locator('[data-fit-grade]').selectOption('7');
   await p.locator('[data-fit-apply]').click();
-  ok(await waitText('(+0,018/0)'), 'popis díry Ø12H7 s úchylkami (+0,018/0) na listu');
+  ok(await waitText('+0,018'), 'popis díry Ø12H7 s úchylkami +0,018 / 0 na listu');
   await p.locator('[data-fit-table]').check();
   ok(await waitText('Tabulka uložení (ISO 286)'), 'Tabulka uložení na listu');
 
@@ -139,7 +139,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   const dxfText = Buffer.from(dxf.base64, 'base64').toString('utf8');
   ok(dxfText.includes('POHLED B') && dxfText.includes('\\U+0158EZ C\\U+2013C') && dxfText.includes('Tabulka ulo\\U+017Een\\U+00ED (ISO 286)') && dxfText.includes('Z\\U+00F3na'), 'DXF: POHLED B, ŘEZ C–C, Tabulka uložení, Zóna');
   const svg = Buffer.from((await ex('svg')).base64, 'base64').toString('utf8');
-  ok(['POHLED B', 'ŘEZ C–C', '(+0,018/0)', 'Tabulka uložení (ISO 286)', '>Zóna<'].every((s) => svg.includes(s)), 'SVG: pohledy, řezy, úchylky, tabulky');
+  ok(['POHLED B', 'ŘEZ C–C', '+0,018', 'Tabulka uložení (ISO 286)', '>Zóna<'].every((s) => svg.includes(s)), 'SVG: pohledy, řezy, úchylky, tabulky');
   const pdf = await ex('pdf');
   ok(pdf.mime === 'application/pdf' && pdf.bytes > 20000, `PDF ${pdf.bytes} B`);
   const dwg = await ex('dwg');

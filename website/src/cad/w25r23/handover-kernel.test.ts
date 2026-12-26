@@ -75,7 +75,8 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     const r3 = await runScript(ws, ["výkres přepočítat", "výkres stav", "výkres export pdf"].join("\n"), h);
     const t3 = formatConsole(r3);
     expect(t3).toMatch(/přední: Ø140 · 20/);
-    expect(t3).toMatch(/horní: Ø90 · 8× Ø10 skrz rovnoměrně/);
+    // vlna 26 (V26-04, záměrná změna): `výkres z modelu` kreslí přírubu v řezu vodorovně a kruhový pohled vedle (levý) – ne horní
+    expect(t3).toMatch(/(horní|levý): Ø90 · 8× Ø10 skrz rovnoměrně/);
     expect(t3).toMatch(/Kontrola kót: velikosti 5\/5 · polohy 3\/3/);
     const p3 = await pdfText(h);
     expect(p3).toMatch(/Ø140/);

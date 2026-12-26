@@ -5,6 +5,8 @@
  * (tolerance, přípona, text) se podle klíče přenesou.
  * Příkazy pracují s aktivním listem (`výkres list N`, záložka listu ve výkresu) – viz `activeSheet`.
  */
+import { whyText } from "./w26vykres/tol-why";
+import { fitPlayLines, tolCounts } from "./w26vykres/tol-count";
 import { valueChanges } from "./drawing-recompute-values";
 import { applyTemplate, defaultTemplateRec, deleteTemplate, findTemplate, removeTemplate, sameName, saveTemplate, settingsPersist, templateFromMeta, templatesLine, templateText, withDocTemplate, type TitleTemplateRec } from "./title-templates";
 import { overlapIssueText, sheetOverlaps } from "./drawing-overlaps";
@@ -43,7 +45,7 @@ import { cadLocale, getLang, tr } from "./i18n";
 import { applyGeneralTol, applyTitleFields, titleRevisionCheck, titleStatusLines, titleValueProblem, type TitleCmdField } from "./agent-title";
 import { generalTolFields, inheritTitle, parseGeneralTol } from "./title-block";
 import { loadSettings } from "./settings";
-import { MATERIALS } from "../lib/mesh-metrics";
+import { MATERIALS, sheetMaterial } from "../lib/mesh-metrics";
 import { withDesignation } from "./material-designation";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec3 } from "./types";
 import { freezeAnnNos, keepOrder } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek (a1…)
@@ -64,6 +66,8 @@ import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
 import { asmWeldIssues } from "./asm-weld-check";
 import { confirmTitleKeys, prefDefaultKeys } from "./w25g/title-defaults";
+import { asksTitle } from "./w26vykres/proposals";
+import { relayout } from "./w26vykres/relayout";
 import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
 import { dropSmartDupes } from "./w25mcpd17/smart-dup"; // kolo 17 (mcpd, AG17-04)
 
@@ -106,7 +110,7 @@ export const partDrawingOf = (extras: Pick<DrawingExtras, "partDrawings"> | unde
  * `input` = soubor vstupů hostitele podle názvu (CLI `--files`, HTTP `body.files`, připojené soubory konzole) – logo razítka
  * a šablony hlavičky názvem souboru i bez prohlížeče (vlna 22, bod 22j)
  */
-export type DrawingEnv = { extras?: (doc: CadDoc) => DrawingExtras; tabs?: () => { title: string; doc: CadDoc }[]; referenceDims?: (doc: CadDoc) => RefTolDim[]; input?: (name: string) => Promise<{ name: string; bytes: Uint8Array } | null> };
+export type DrawingEnv = { extras?: (doc: CadDoc) => DrawingExtras; tabs?: () => { title: string; doc: CadDoc }[]; referenceDims?: (doc: CadDoc) => RefTolDim[]; input?: (name: string) => Promise<{ name: string; bytes: Uint8Array } | null>; /** texty zadání zakázky (vlna 26, V26-05) */ brief?: () => Promise<string[]> };
 
 /** číslo do protokolu: na setiny, desetinná čárka podle jazyka (EN 6.8, CS / DE 6,8) */
 const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", getLang() === "en" ? "." : ",");
@@ -272,7 +276,7 @@ export function sheetOptions(s: DrawingDoc): DrawingOptions {
 }
 
 /** Označení materiálu do razítka jako ve výkresovém prostředí (vlastní označení, jinak třída materiálu; sestava dle kusovníku). */
-export const materialLabel = (doc: CadDoc) => (doc.kind === "assembly" ? tr("dle kusovníku") : doc.materialName?.trim() || (MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0]).label);
+export const materialLabel = (doc: CadDoc) => (doc.kind === "assembly" ? tr("dle kusovníku") : doc.materialName?.trim() || sheetMaterial((MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0]).label));
 
 /**
  * Údaje razítka pro výpočet výkresu z dokumentu (jako výkresové prostředí): materiál, závity, číslo listu, dnešní datum,
@@ -292,6 +296,7 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
     // číslo listu v jeho výkresu (razítko „List 1/2“); list mimo dokument (ještě neuložený první list) = idx
     ...(doc.drawings?.[idx] ? { sheetIndex: sheetPos(doc, idx).pos + 1, sheetCount: sheetPos(doc, idx).count } : { sheetIndex: idx + 1, sheetCount: Math.max(1, doc.drawings?.length ?? 1) }),
     ...(extras?.massKg !== undefined ? { massKg: extras.massKg } : {}),
+    ...(asksTitle(s) ? { ask: true as const } : {}), // vlna 26 (V26-06)
     ...(extras?.bom?.length && o.bomTable !== false ? { bom: extras.bom } : {}),
     ...(extras?.balloons?.length ? { components: extras.balloons } : {}),
     // revize modelu do patičky razítka a metadat PDF / DXF (vlna 22, bod 20 – cad/doc-outputs.ts); 2D výkres ji nemá
@@ -393,7 +398,7 @@ function keepPlacement(keep: DrawingAnnotation, o: DrawingAnnotation) {
 }
 
 /** vygenerovaná poznámka s úpravou uživatele (tolerance / přípona, vlastní text, revize, zobrazení úchylek, ruční poloha) */
-function userEdited(a: DrawingAnnotation): boolean {
+export function userEdited(a: DrawingAnnotation): boolean {
   if (a.rev || a.tolShow || a.placed) return true;
   if (a.type === "dim") return !!a.tolerance || !!splitSuffix(a).user.trim() || a.text !== undefined;
   return a.type === "callout" && (!!a.tol?.trim() || calloutMarked(a));
@@ -440,7 +445,7 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
     // dostal „✓ … není co kontrolovat“ a vypadalo to, že tolerance prošly kontrolou. Teď ℹ s počty a id tolerovaných kót.
     const tol = dims.filter((d) => !d.reference && d.tolerance);
     if (tol.length)
-      return { lines: [tr("ℹ kontrola tolerancí: rozsah kontroly je prázdný – funkčních rozměrů 0, tolerovaných kót na listu {0}: {1}; tyto kóty se NEKONTROLOVALY (nejsou označené jako funkční – kótovat … funkční …) a tolerované kóty předlohy nejsou připojené", tol.length, tol.slice(0, 12).map(at).join(", ") + (tol.length > 12 ? " …" : ""))], issues: [] };
+      return { lines: [tr("ℹ kontrola tolerancí: rozsah kontroly je prázdný – funkčních rozměrů 0, tolerovaných kót na listu {0}: {1}; tyto kóty se NEKONTROLOVALY (nejsou označené jako funkční – kótovat … funkční …) a tolerované kóty předlohy nejsou připojené", tol.length, tol.slice(0, 12).map(at).join(", ") + (tol.length > 12 ? " …" : "")), tolCounts(dims, rows), ...fitPlayLines(dims, at)], issues: [] };
     return { lines: [tr("✓ kontrola tolerancí: list nemá funkční rozměry (kótovat … funkční …) ani tolerované kóty předlohy – není co kontrolovat")], issues: [] };
   }
   const issues: DrawingIssue[] = [];
@@ -459,7 +464,7 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
   const head = refDims === null
     ? issues.length ? tr("⚠ kontrola tolerancí: bez tolerance {0} z {1} funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)", issues.length, rows.length) : tr("✓ kontrola tolerancí: všech {0} funkčních rozměrů má toleranci (předloha není připojena – kóty předlohy se nekontrolují)", rows.length)
     : issues.length ? tr("⚠ kontrola tolerancí: bez tolerance {0} z {1} rozměrů (funkčních {2}, z předlohy {3})", issues.length, rows.length, nf, rows.filter((r) => r.kind === "reference").length) : tr("✓ kontrola tolerancí: všech {0} rozměrů má toleranci (funkčních {1}, z předlohy {2})", rows.length, nf, rows.filter((r) => r.kind === "reference").length);
-  return { lines: [head, ...body], issues };
+  return { lines: [head, ...body, ...fitPlayLines(dims, at), tolCounts(dims, rows)], issues };
 }
 
 // ---------------------------------------------------------------- popisky a duplicity
@@ -924,6 +929,13 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     }
     return res;
   };
+  /** vlna 26: strojařskost listu ze zpětně čteného PDF do protokolu (řádky) i jako ℹ drawing.score */
+  const rate = async () => {
+    const [{ scoreLines }, { scoreSheet }] = [await import("./w26vykres/score"), await import("./w26vykres/score-sheet")];
+    const l = scoreLines(await scoreSheet(doc, idx, compute, extras, await env.brief?.()));
+    log.push(...l);
+    issues.push({ level: "note", code: "drawing.score", kind: "other", text: l.map((x) => x.trim()).join(" · "), sheetId: sheet().id });
+  };
   const done = (r: Omit<DrawingCmdResult, "doc" | "log">): DrawingCmdResult => {
     // u více listů se k výsledku připíše list, se kterým příkaz pracoval
     if (setSheets(doc, idx).length > 1 && cmd.k !== "sheet" && cmd.k !== "status") {
@@ -935,7 +947,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   };
   switch (cmd.k) {
     case "set": {
-      const o = { ...sheetOptions(sheet()), ...cmd.opts };
+      const o = relayout(sheetOptions(sheet()), cmd.opts);
       let summary = cmd.summary;
       if (cmd.opts.section?.auto) {
         // Q26-14a: `řez ano` – rovina řezu z geometrie (osa rotačního prvku, jinak střed obálky); protokol řekne, kterou vzal
@@ -988,6 +1000,57 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
       }
       return done({ changed: true, open: true });
+    }
+    case "auto": {
+      // vlna 26 (V26-09, V26-10): strojařský list jedním příkazem – pohledy, formát, měřítko, řez, detaily, kóty, drsnost, razítko
+      const { autoSheet } = await import("./w26vykres/auto");
+      const r = await autoSheet({ doc, idx, compute, ...(extras ? { extras } : {}) }, { ...(cmd.sheet ? { sheet: cmd.sheet } : {}), ...(cmd.step ? { step: true } : {}) });
+      put(r.sheet);
+      log.push(...r.log);
+      // tepelné zpracování, tvrdost a povrchová úprava doslova ze zadání do prázdných buněk razítka
+      const brief = doc.kind === "assembly" ? undefined : await env.brief?.();
+      if (brief?.length) {
+        const t = (await import("./w26vykres/treatment")).fillTreatments(sheet().meta as Record<string, unknown>, brief);
+        if (t.added.length) {
+          put({ ...sheet(), meta: t.meta });
+          log.push(tr("  razítko ze zadání: {0}", t.added.join(", ")));
+        }
+      }
+      // tolerance předepsané v modelu (`funkční "Díra 1" H7`) na jejich kóty, pak návrh drsnosti lícovaných ploch
+      const { modelTolerances, proposeSurface } = await import("./w26vykres/surface");
+      for (const t of modelTolerances(r.dc, r.res, sheet().annotations)) {
+        try {
+          const i = sheet().annotations.findIndex((a) => a.id === t.ann);
+          if (i < 0) continue;
+          doc.drawings = (await applyCmd(doc, { k: "tol", target: shortId(i, sheet().annotations), tol: t.tol }, compute, env)).doc.drawings;
+          log.push(tr("  tolerance z modelu: {0} {1}", t.label, t.tol));
+        } catch (e) {
+          log.push(tr("! tolerance z modelu {0} {1}: {2}", t.label, t.tol, e instanceof Error ? e.message : String(e)));
+        }
+      }
+      const now = await computeSheet();
+      const sf = proposeSurface(now, sheetOptions(sheet()), sheet().annotations);
+      if (sf.added.length) {
+        put({ ...sheet(), annotations: sf.anns });
+        log.push(tr("  drsnost – návrh K POTVRZENÍ: {0} (platí po výkres drsnost potvrdit)", sf.added.join(", ")));
+      }
+      await rate();
+      return done({ changed: true, open: true });
+    }
+    case "score": {
+      await rate();
+      return done({ changed: created, open: false });
+    }
+    case "confirm": {
+      const { confirmProposals } = await import("./w26vykres/proposals");
+      const r = confirmProposals(sheet().annotations);
+      if (!r.n) {
+        log.push(tr("· list nemá navrženou drsnost k potvrzení"));
+        return done({ changed: false, open: false });
+      }
+      put({ ...sheet(), annotations: r.anns });
+      log.push(tr("✓ potvrzeno {0} navržených značek drsnosti", r.n));
+      return done({ changed: true, open: false });
     }
     case "meta": {
       const m = { ...(sheet().meta as Record<string, unknown>) };
@@ -1336,9 +1399,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           movedTxt = m.to.ang !== undefined ? tr(" · odsunuto bez překryvu (odkaz {0}°, {1} mm)", fmtN(((-m.to.ang % 360) + 360) % 360), fmtN(m.to.offset)) : tr(" · odsunuto bez překryvu (odsazení {0})", fmtN(m.to.offset));
         }
       }
+      // N22-06: důvod výjimky patří k této toleranci – nová tolerance bez důvodu starý důvod zruší
+      laid = laid.map((a) => (a.id === h.id ? (({ tolWhy: _w, ...q }) => ({ ...q, ...(cmd.why ? { tolWhy: cmd.why } : {}) }) as DrawingAnnotation)(a) : a));
       put({ ...sheet(), annotations: laid });
       const dev = iso ? fitSuffix(nominal, iso, cmd.show ?? h.tolShow ?? so.fitShow ?? "dev") : "";
-      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, laid.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted + movedTxt);
+      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, laid.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted + movedTxt + (cmd.why ? " · " + whyText(cmd.why) : ""));
       return done({ changed: true, open: false });
     }
     case "qr": {
@@ -1932,7 +1997,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const where = has ? (n > 1 ? tr(" (list {0}/{1})", pos + 1, n) : "") : tr(" (zatím neuložený – výchozí volby)");
   L.push(tr("Výkres „{0}“{1}: list {2} {3} · měřítko {4} · pohledy: {5} · kóty: {6}", s.name, where, res.sheet.name, o.orientation === "portrait" ? tr("na výšku") : tr("na šířku"), res.scale, [...views.map((v) => VIEW_NAME(v.key, o)), ...(o.views.iso ? [VIEW_NAME("iso")] : [])].join(", ") || "—", mode));
   if (first) L.push(sheetsLine(doc, activeSheetIndex(doc)));
-  const extra = [o.rotation ? tr("otočení {0}°", o.rotation) : "", o.section ? sectionStatusText(o.section, o.section.kind === "half" ? tr("poloviční") : tr("celý")) : "", o.bomTable === false ? tr("bez kusovníku") : "", o.balloons === false ? tr("bez balónků") : "", hasDrawnSprings(doc) ? (o.springs === "full" ? tr("pružiny plně (šroubovice)") : tr("pružiny zjednodušeně (ISO 2162-1)")) : ""].filter(Boolean);
+  const extra = [o.rotation === 1000 ? tr("hlavní pohled z boku (osa Y vodorovně)") : o.rotation ? tr("otočení {0}°", o.rotation) : "", o.section ? sectionStatusText(o.section, o.section.kind === "half" ? tr("poloviční") : tr("celý")) : "", o.bomTable === false ? tr("bez kusovníku") : "", o.balloons === false ? tr("bez balónků") : "", hasDrawnSprings(doc) ? (o.springs === "full" ? tr("pružiny plně (šroubovice)") : tr("pružiny zjednodušeně (ISO 2162-1)")) : ""].filter(Boolean);
   if (extra.length) L.push(tr("Volby: {0}", extra.join(" · ")));
   const dims = anns.filter((a) => a.type === "dim" || a.type === "callout");
   L.push(tr("Kóty a popisy ({0}, z toho vygenerovaných {1}):", dims.length, dims.filter((a) => a.auto).length));
@@ -2045,7 +2110,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // pravidla poznámek (vlna 23, R1/R4/R5/R7) → ⚠ / ℹ na řádku `výkres stav`
   issues.push(...notesSheetIssues(doc, idx, res));
   // překryvy na listu → ⚠ drawing.overlap s počtem a radou na řádku `výkres stav` (bod 17)
-  const ovText0 = ov.byKind["text-dim"] ? await (await import("./w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, sh.annotations) : overlapIssueText(ov); // kolo 15 (drw6): id listu aN + ověřená oprava
+  const ovText0 = await (await import("./w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, sh.annotations); // kolo 15 (drw6): id listu aN + ověřená oprava
   const ovText = await (await import("./w25k17z/overlap-layout-fix")).withLayoutFix(ovText0, doc, idx, compute, extras, ov.total); // kolo 17a: formát / měřítko jen ověřené zkouškou
   if (ovText) issues.push({ level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text: ovText, sheetId: sh.id, data: { total: ov.total, byKind: ov.byKind, crossings: ov.crossings } });
   // odkazová čára přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap s radou

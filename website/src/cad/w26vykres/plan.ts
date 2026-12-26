@@ -1,0 +1,132 @@
+/**
+ * Vlna 26 (V26-04): které pohledy strojařský list potřebuje – čistá úvaha nad výtahem tělesa (PartGeom), bez výpočtu listu.
+ *
+ * * Rotační díl: hlavní pohled osou vodorovně (poloha při soustružení); dutý se kreslí rovnou v řezu, plný bez řezu (plný
+ *   hřídel se podélně neřeže). Pohled ve směru osy jen u prvků mimo osu (roztečné díry, plošky, ozubení).
+ * * Hranolový díl: nárys + pohled ve směru děr, druhý z nich v řezu dírou se zahloubením, závitem nebo dutinou – řez místo
+ *   skrytých hran. Dlouhý díl leží na listu podélně (AU26-12). Třetí pohled jen, když kótám dva nestačí (auto.ts).
+ */
+import { sectionAt } from "../drawing-section";
+import { camOf, type DrawingOptions, type ViewKey, type ViewRotation } from "../drawing";
+import { gearAxis, turnedAxis } from "../drawing-dims";
+import type { GCyl, PartGeom } from "../drawing-dims-geom";
+import type { PlaneName, Vec3 } from "../types";
+
+export type ViewPlan = { views: ViewKey[]; rotation: ViewRotation; section: DrawingOptions["section"]; sectionIn?: ViewKey };
+export type PartKind = "turned" | "prismatic" | "assembly";
+export type Plans = { kind: PartKind; /** od nejúspornějšího */ list: ViewPlan[]; /** hlavní rozměr dílu [mm] */ size: number };
+
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const axisOf = (v: Vec3): 0 | 1 | 2 | null => {
+  const k = [0, 1, 2].find((i) => Math.abs(v[i]) > 0.9999);
+  return k === undefined ? null : (k as 0 | 1 | 2);
+};
+const dist = (a: { dir: Vec3; p: Vec3 }, q: Vec3) => {
+  const d: Vec3 = [q[0] - a.p[0], q[1] - a.p[1], q[2] - a.p[2]];
+  const t = dot(d, a.dir);
+  return Math.hypot(d[0] - t * a.dir[0], d[1] - t * a.dir[1], d[2] - t * a.dir[2]);
+};
+const coaxial = (a: { dir: Vec3; p: Vec3 }, b: { dir: Vec3; p: Vec3 }, tol: number) => Math.abs(dot(a.dir, b.dir)) > 0.9999 && dist(a, b.p) < tol;
+/** plná válcová díra (ne zaoblení rohu kapsy) */
+const isHole = (c: GCyl) => !c.ext && ((c as { sweep?: number }).sweep ?? 0) > 5.8;
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+/** rovina řezu podle osy na ni kolmé */
+const PLANE: PlaneName[] = ["YZ", "XZ", "XY"];
+
+/** natočení hlavního pohledu, při kterém osa modelu `k` leží na listu vodorovně */
+export const lying = (k: number): ViewRotation => (k === 2 ? 90 : k === 1 ? 1000 : 0);
+
+/** `tips` = poloměry hlavových kružnic ozubení dílu (dim-brep.ts featureNames().teeth) */
+export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
+  const ext = [0, 1, 2].map((i) => g.bbox[1][i] - g.bbox[0][i]);
+  const size = Math.max(...ext);
+  const tol = 1e-4 * size + 1e-3;
+  /** osa modelu ve směru pohledu `key` */
+  const look = (key: ViewKey, rot: ViewRotation) => axisOf(camOf(key, rot).d) ?? 1;
+  const t = turnedAxis(g) ?? gearAxis(g, tips);
+  if (t) {
+    const k = axisOf(t.ax.dir)!;
+    const on = (x: { dir: Vec3; p: Vec3 }) => coaxial(t.ax, x, tol);
+    const hollow = g.cyls.some((c) => !c.ext && on(c)) || g.cones.some((c) => !c.ext && on(c) && c.t1 - c.t0 > 0.05 * size);
+    // prvky mimo osu: díry a válce s jinou osou, roviny nekolmé na osu (plošky, drážky, boky zubů)
+    const holes = g.cyls.filter((c) => !c.ext && !on(c));
+    const offAxis = g.cyls.some((c) => !on(c)) || g.planes.some((p) => Math.abs(Math.abs(dot(p.n, t.ax.dir)) - 1) > 1e-3) || (g.others?.length ?? 0) > 0;
+    const rotation = lying(k);
+    const n = look("front", rotation); // rovina řezu osou dílu = rovina hlavního pohledu
+    const cutHoles = holes.some((c) => Math.abs(dot(c.dir, t.ax.dir)) > 0.9999 || Math.abs(c.dir[n]) < 1e-3);
+    const section = hollow || cutHoles ? sectionAt(PLANE[n], r3(t.ax.p[n])) : null;
+    const base = { rotation, section, ...(section ? { sectionIn: "front" as const } : {}) };
+    // pohled ve směru osy; druhý podélný pohled (drážka pera, příčná díra) kolmo na hlavní
+    const sets: ViewKey[][] = offAxis ? [["front", "left"], ["front", "top"], ["front", "left", "top"]] : [["front"], ["front", "left"]];
+    return { kind: "turned", size, list: sets.map((views) => ({ views, ...base })) };
+  }
+  const holes = g.cyls.filter((c) => isHole(c) && axisOf(c.dir) !== null);
+  const dirCount = [0, 1, 2].map((k) => holes.filter((c) => axisOf(c.dir) === k).length);
+  // hlavní směr děr; při shodě (i bez děr) nejmenší rozměr – pohled na největší plochu dílu nese obrys
+  const thin = ext.indexOf(Math.min(...ext));
+  const top = Math.max(...dirCount);
+  const main = top && dirCount[2] === top ? 2 : top ? dirCount.indexOf(top) : thin;
+  // dlouhý díl podélně na list
+  const long = ext.indexOf(size);
+  const rotation: ViewRotation = [0, 1, 2].every((i) => i === long || size >= 1.4 * ext[i]) ? lying(long) : 0;
+  const keys: ViewKey[] = ["front", "top", "left"];
+  const near = keys.find((q) => look(q, rotation) === main)!;
+  // slepé díry a zahloubení musí být vidět: ústí na odvrácené straně → opačný pohled (zprava, zespodu)
+  const eye = Math.sign(camOf(near, rotation).d[main]);
+  const opens = holes.filter((c) => axisOf(c.dir) === main).reduce((n, c) => {
+    const [lo, hi] = [Math.min(c.t0, c.t1), Math.max(c.t0, c.t1)];
+    // ústí i do osazení pod vrchem dílu: rovina s normálou ven z díry (dno slepé díry má normálu dovnitř)
+    const face = (at: number, s: number) => g.planes.some((p) => p.n[main] * s > 0.9999 && Math.abs(p.c[main] - at) < tol);
+    const top = hi > g.bbox[1][main] - tol || face(hi, 1);
+    const bot = lo < g.bbox[0][main] + tol || face(lo, -1);
+    return n + (top === bot ? 0 : top ? c.r : -c.r);
+  }, 0);
+  const along: ViewKey = opens * eye < 0 ? ({ front: "front", top: "bottom", left: "right" } as Record<string, ViewKey>)[near] : near;
+  const second: ViewKey = along === "front" ? "left" : "front";
+  let section: DrawingOptions["section"] = null;
+  const group = holes.filter((c) => axisOf(c.dir) === main);
+  if (group.length) {
+    // rovina rovnoběžná s osou děr v pohledu `second`: řada, která ukáže nejvíc – zahloubení, závit (dva poloměry na ose), dno
+    const across = look(second, rotation);
+    const rows = new Map<number, number>();
+    for (const c of group) {
+      const same = group.filter((q) => coaxial(c, q, tol));
+      const radii = new Set(same.map((q) => Math.round(q.r * 100)));
+      const s = Math.min(...same.map((q) => Math.min(q.t0, q.t1)));
+      const e = Math.max(...same.map((q) => Math.max(q.t0, q.t1)));
+      const blind = s > g.bbox[0][main] + tol || e < g.bbox[1][main] - tol;
+      const q = r3(c.p[across]);
+      rows.set(q, (rows.get(q) ?? 0) + 1 + (radii.size > 1 ? 4 : 0) + (blind ? 3 : 0) + c.r / size);
+    }
+    const best = [...rows].sort((a, b) => b[1] - a[1])[0];
+    if (best) section = sectionAt(PLANE[across], best[0]);
+  }
+  // Q26-01: díl jen se šikmou dírou – řez rovinou její osy (jinak na listu není osa, od které se úhel kótuje)
+  let secIn: ViewKey = second;
+  if (!section) {
+    const skew = g.cyls.filter((c) => isHole(c) && axisOf(c.dir) === null).sort((a, b) => b.r - a.r);
+    for (const c of skew) {
+      const host = [second, along].find((q) => Math.abs(c.dir[look(q, rotation)]) < 1e-3);
+      if (!host) continue;
+      section = sectionAt(PLANE[look(host, rotation)], r3(c.p[look(host, rotation)]));
+      secIn = host;
+      break;
+    }
+  }
+  const plan = (views: ViewKey[]): ViewPlan => ({ views, rotation, section: section && views.includes(secIn) ? section : null, ...(section && views.includes(secIn) ? { sectionIn: secIn } : {}) });
+  const third = keys.find((q) => q !== along && q !== second)!;
+  return { kind: "prismatic", size, list: [plan([second, along]), plan([second, third]), plan([second, along, third])] };
+}
+
+/**
+ * Sestava: nárys v řezu středem (je vidět, jak díly do sebe zapadají) a půdorys; sestava se neotáčí – kreslí se v pracovní
+ * poloze. `views` = přední a horní pohled spočítaného listu (z nich obálka sestavy).
+ */
+export function planAssembly(views: readonly { key: string; x0: number; y0: number; w: number; h: number }[]): Plans {
+  const f = views.find((v) => v.key === "front");
+  const t = views.find((v) => v.key === "top");
+  const size = Math.max(f?.w ?? 0, f?.h ?? 0, t?.h ?? 0);
+  const section = t ? sectionAt("XZ", r3(-(t.y0 + t.h / 2))) : null;
+  const cut: ViewPlan = { views: ["front", "top"], rotation: 0, section, ...(section ? { sectionIn: "front" as const } : {}) };
+  return { kind: "assembly", size, list: [cut, { views: ["front", "top"], rotation: 0, section: null }] };
+}

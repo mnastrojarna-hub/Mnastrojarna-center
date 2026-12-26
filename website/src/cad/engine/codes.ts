@@ -315,6 +315,8 @@ export const CODES = [
   { code: "drawing.output-verified", level: "note", short: true, key: "kontrola výstupu: {0}" },
   { code: "drawing.output-working", level: "warn", key: "stav výstupu {0}" },
   { code: "drawing.output-ready", level: "note", short: true, key: "stav výstupu {0}" },
+  // vlna 26 (V26-09, V26-10): strojařskost listu 0–100 ze zpětně čteného PDF, ke každé ztrátě příkaz opravy
+  { code: "drawing.score", level: "note", short: true, key: "list {0}: {1}" },
   { code: "drawing.title-defaults", level: "note", short: true, key: "výkres: {0}" },
   // vlna 25 kolo 4: jediné otevřené body jsou kóty „?“ (R23) – stav K POTVRZENÍ, přísný režim nezastaví (cad/drawing-confirm.ts)
   { code: "drawing.output-confirm", level: "note", short: true, key: "stav výstupu {0}" },

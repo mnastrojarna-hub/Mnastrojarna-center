@@ -7,6 +7,7 @@ import { concentricRadii, pickRadius } from "../w25cli16/callout-circle";
 import { tr } from "../i18n";
 import { leaderDims } from "../w26pohyb/ref-callouts";
 import { labelName, ownViewScales, VIEW_LABEL } from "../w26pohyb/ref-views";
+import { joinStackedDevs } from "../w26vykres/stacked-devs";
 import { frameZoneTexts, toleranceFrames } from "../w26pohyb/ref-frames";
 // druhy entit 2D modelu (křivky, obálky vložení…) – v aplikaci se jinak registrují až s otevřením 2D výkresu
 import "../draft/index";
@@ -116,7 +117,8 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
   const t0 = Date.now();
   const sheets = findSheets(model);
   const skip = new Set(sheets.flatMap((s) => s.frameIds));
-  const { geom, texts } = flatten(model, { skip });
+  const { geom, texts: rawTexts } = flatten(model, { skip });
+  const texts = joinStackedDevs(rawTexts); // vlna 26: úchylky nad sebou patří k popisu, nejsou to kóty
   const acm = acmObjects(model);
   const sheetOf = (p: Vec2) => sheetAt(sheets, p);
   const sheetN = (n: number) => sheets.find((s) => s.n === n);
