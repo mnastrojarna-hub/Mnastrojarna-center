@@ -1501,6 +1501,18 @@ export type SheetInput = {
   brep?: PartGeom;
 };
 
+/** Je kužel zaobleným rohem úkosu `d`: stejný sklon k ose a tečný (vrchol leží v rovině) k nejméně dvěma různým stěnám úkosu? */
+export function cornerOfDraft(c: AngReq, d: Pick<DimReq, "ang" | "value">): boolean {
+  if (c.kind !== "cone" || d.ang?.kind !== "plane" || Math.abs(c.r1 - c.r0) < 1e-9) return false;
+  const ax = unit(c.dir);
+  const half = Math.atan2(Math.abs(c.r1 - c.r0), Math.abs(c.t1 - c.t0));
+  if (Math.abs((half * 180) / Math.PI - d.value) > 0.05) return false;
+  const apex = add(c.p, mul(ax, (c.r0 * c.t1 - c.r1 * c.t0) / (c.r0 - c.r1)));
+  const walls = [{ p: d.ang.p, n: d.ang.n }, ...(d.ang.alts ?? [])].map((w) => ({ p: w.p, n: unit(w.n) }));
+  const tangent = walls.filter((w) => Math.abs(Math.abs(dot(w.n, ax)) - Math.sin(half)) < 1e-4 && Math.abs(dot(w.n, add(apex, mul(w.p, -1)))) < 0.01);
+  return tangent.some((w) => Math.abs(dot(w.n, tangent[0].n)) < 0.9999);
+}
+
 /** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
 export function checkSheet(inp: SheetInput): DimCompleteResult {
   // V26-07: popis „DIN 509-…“ / „DIN 76-…“ na listu dává rádius i výběh zápichu – samostatné kóty se pro ně nežádají
@@ -1586,6 +1598,15 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       const a = q.ang;
       if (a?.kind !== "axis" || !isMissing(q)) continue;
       if (slopes.some((n) => Math.abs(dot(unit(n), unit(a.dir))) > 0.999998)) {
+        q.status = "ok";
+        delete q.why;
+      }
+    }
+    // vlna 26 (A3): zaoblený roh úkosu je kužel tečný ke dvěma úkosovým stěnám – jeho sklon dává kóta úkosu. Osa rohu se do řezu
+    // nekreslí (ISO 128: osy jen u řezaných děr), druhá kóta téhož úhlu by neměla rameno a byla by nadbytečná.
+    const drafts = reqs.filter((q) => q.status === "ok" && q.id.startsWith("brep:draft:") && q.ang?.kind === "plane");
+    for (const q of reqs) {
+      if (q.ang?.kind === "cone" && isMissing(q) && drafts.some((d) => cornerOfDraft(q.ang!, d))) {
         q.status = "ok";
         delete q.why;
       }
