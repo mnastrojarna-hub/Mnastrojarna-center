@@ -72,6 +72,7 @@ import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
 import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
+import { assemblyFreedom, freedomKv, freedomLines } from "./w26m1/volnosti";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
 import { applySpringCmd, refreshSprings } from "./asm-spring-agent";
 import { applySpringNew, applySpringPattern, springHelpLines } from "./asm-spring-between";
@@ -773,6 +774,13 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       if (st === "missing") log.push(tr("⚠ plochu vazby se nepodařilo načíst z jádra – sestava vazby po dostavění dílů vazbu přepočítá"));
       log.push(...solveNotes(s.doc, s));
       return done(s.doc, true, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
+    }
+    case "freedom": {
+      asmOnly();
+      if (!d.components?.length) throw new Error(tr("sestava nemá žádné komponenty – stupně volnosti není z čeho určit"));
+      const f = await assemblyFreedom(d, env);
+      log.push(...freedomLines(f));
+      return done(d, false, { kv: freedomKv(f) });
     }
     case "mates": {
       asmOnly();

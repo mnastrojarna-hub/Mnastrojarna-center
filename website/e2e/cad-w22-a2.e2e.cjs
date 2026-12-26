@@ -14,7 +14,8 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const S = (process.argv[2] || '/tmp/e2e-w22-a2').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
-const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
+// zpráva na jeden řádek: očekávané „✗ ztracená reference“ z protokolu by brána (e2e-ci.sh) spočítala jako selhání
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + String(m).replace(/\s*\n\s*/g, ' | ')); if (!c) process.exitCode = 1; };
 const BASE = (process.env.E2E_BASE || 'http://localhost:3531').replace(/\/$/, '');
 
 const SETUP = [

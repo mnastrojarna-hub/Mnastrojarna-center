@@ -1823,7 +1823,8 @@ export function hatch(segsPolys: Vec2[][], spacing = 2.5, angleDeg = 45): Vec2[]
 
 // ---------------------------------------------------------------- formát čísel
 
-const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());
+// vlna 26 (M1): bez oddělovače tisíců jako ostatní kóty – „3 225,25“ četla kontrola listu jako 3 a sestava nad 1 m nešla exportovat (EN „1,501.93“)
+const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale(), { useGrouping: false });
 
 // ---------------------------------------------------------------- hlavní funkce
 
@@ -4960,7 +4961,7 @@ import { allElementOverlaps } from "./w25pravda18/overlap-all"; // Q26-02: úchy
 const calloutFirst = (a: Extract<DrawingAnnotation, { type: "callout" }>) => calloutLines(a)[0] ?? "";
 
 /** hodnota kóty: desetinná místa modelu až na tisíciny bez koncových nul (74,175 – ne 74,18; B7), úhel na setiny stupně */
-export const fmtVal = (n: number, digits = 3) => (Math.round(n * 10 ** digits) / 10 ** digits || 0).toLocaleString(cadLocale(), { maximumFractionDigits: digits });
+export const fmtVal = (n: number, digits = 3) => (Math.round(n * 10 ** digits) / 10 ** digits || 0).toLocaleString(cadLocale(), { maximumFractionDigits: digits, useGrouping: false });
 
 /** souřadnice pohledu → list; `view: "sheet"` = už v mm listu */
 export function annToSheet(views: PlacedView[], view: string, q: Vec2): Vec2 {

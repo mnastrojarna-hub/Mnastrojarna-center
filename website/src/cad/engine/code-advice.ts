@@ -169,6 +169,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "clash.work": A(INFO, "check"),
   "clash.clearance": A("vůle je pod limitem: uprav polohu, geometrii nebo limit vůle podle zadání; pak pohyb kolize znovu", "motion"),
   "clash.uncertain": A("kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) a spusť znovu", "motion"),
+  "clash.guide": A(INFO, "motion"),
   "clash.discrete": A(INFO, "motion"),
   "clash.stale": A("výpis kolizí je starý: spusť kolize znovu", "check"),
   "clash.incomplete": A("kolize nejsou zkontrolované celé: spusť kolize pokračovat (počítá jen zbývající dvojice, hotové jsou uložené); do té doby výsledek uveď jako NEOVĚŘENO s pokrytím v %", "check"),

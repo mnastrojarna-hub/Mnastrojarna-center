@@ -22,6 +22,16 @@ export function freeMemoryMB(read: () => string | null = () => {
   return kb ? Math.floor(Number(kb) / 1024) : Math.floor(os.freemem() / 1048576);
 }
 
+/** pod touto volnou pamětí stroje už systém zabíjí procesy (MB) */
+export const DANGER_FREE_MB = 350;
+/** běh menší než tohle nemá smysl zastavovat – paměť drží někdo jiný (MB) */
+const WORTH_STOPPING_MB = 800;
+/**
+ * N19-04 (M1): paměť dojde i běhu pod `--max-mem`, když ji mezitím vezmou jiné programy – list A0 sestavy pak skončil zabitím
+ * (kód 137) bez výsledku a bez hlášky. Hlídač proto čte i volnou paměť stroje a běh zastaví sám, dokud to jde říct.
+ */
+export const machineStarved = (freeMB: number, usedMB: number): boolean => freeMB > 0 && freeMB < DANGER_FREE_MB && usedMB > WORTH_STOPPING_MB;
+
 /** varování před během (null = paměti je dost) */
 export function lowMemoryNote(maxMemMB: number, freeMB: number = freeMemoryMB()): string | null {
   const need = Math.min(LOW_FREE_MB, maxMemMB > 0 ? maxMemMB : LOW_FREE_MB);

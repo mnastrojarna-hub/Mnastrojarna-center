@@ -968,8 +968,8 @@ export function MotionPanel({
           </div>
           )}
         </div>
-        {/* fáze studie (vlna 22, bod 3): nájezd, sevření, střih, návrat v jedné časové ose – kinematika / kvazistatika */}
-        {study.mode !== "dynamic" && <MotionPhases doc={doc} study={study} onStudy={setStudy} flash={flash} />}
+        {/* fáze studie (vlna 22, bod 3): nájezd, sevření, střih, návrat v jedné časové ose; vlna 26: i v dynamice */}
+        <MotionPhases doc={doc} study={study} onStudy={setStudy} flash={flash} />
         <div className="grid grid-cols-2 gap-2">
           <Num label={tr("Délka studie")} value={study.duration} step={study.mode === "dynamic" ? 0.1 : 0.5} min={0.01} suffix="s" onChange={(v) => v > 0 && setStudy({ duration: v })} />
           {study.mode !== "dynamic" && <Num label={tr("Počet kroků")} value={study.steps} step={6} min={1} suffix="" onChange={(v) => setStudy({ steps: Math.max(1, Math.min(2000, Math.round(v))) })} />}
