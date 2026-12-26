@@ -2,6 +2,7 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
+import { grownTool, missText } from "./w27tvary/combine-tool";
 import { rollIndex } from "./rollback";
 import { cadLocale, tr } from "./i18n";
 import { hostFont } from "./host-assets";
@@ -971,7 +972,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   /** Dokončení prvku: kontrola, že se operace projevila a že výsledek je platné objemové těleso → ✓ / ⚠ / ✗. */
   const finish = (f: Feature, next: Shape | null): Shape | null => {
     const info = takeFeatureInfo(); // výsledek prvku (svarový kov) do stavu
-    const extra = info ? { info: info.text, ...(info.data ? { data: info.data } : {}) } : {};
+    const extra = info ? { ...(info.text ? { info: info.text } : {}), ...(info.data ? { data: info.data } : {}) } : {};
     if (next === body || !next) {
       // prvek bez změny tělesa (kosmetický závit, pomocná geometrie…) může mít hlášku stavitele (nestandardní stoupání – 22d)
       const early = takeFeatureNotes();
@@ -1044,7 +1045,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     const notes = takeFeatureNotes(); // přiblížení / nedosažená návaznost ohlášené stavitelem (feature-notes.ts)
     let warnCode = takeFeatureNoteCode(); // kód hlášky stavitele (thread.tip-tangent …) – protokol ho použije místo feature.warning
     notes.push(profileNote(f, sketches, false)); // vada profilu skici (křížení, mezera, překryv…) – profile-check.ts
-    if (notes.some(Boolean)) warning = [warning, ...notes].filter(Boolean).join(" ");
+    if (notes.some(Boolean)) warning = [f.type === "combine" ? "" : warning, ...notes].filter(Boolean).join(" ");
     const levels: Pick<FeatureStatus, "effect" | "body"> = { body: { ...comp, valid: changing && sig && sig.faces <= FEATURE_CHECK_FACES ? valid : null, ...(changing && sig && sig.faces <= FEATURE_CHECK_FACES ? {} : { why: changing ? ("feature-faces" as const) : ("feature-none" as const) }) } };
     // QA3-U17: plášť / plochy → objemové těleso (Uzavřít do tělesa): „objem“ pláště není objem tělesa – účinek = nové těleso
     const becameSolid = !!body && compBefore?.solids === 0 && comp.solids > 0;
@@ -1321,7 +1322,16 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           // ponechaný nástroj: operace pracuje s jeho nezávislou kopií, aby výsledek s nástrojem nesdílel plochy
           const toolShape = f.keepTool ? deepCopy(others.get(toolName)!) : others.get(toolName)!;
           const target = body!;
-          next = f.op === "cut" ? target.cut(toolShape) : f.op === "intersect" ? target.intersect(toolShape) : target.fuse(toolShape);
+          if (f.op === "cut" && f.clearance) next = target.cut(grownTool(toolShape, f.clearance));
+          else next = f.op === "cut" ? target.cut(toolShape) : f.op === "intersect" ? target.intersect(toolShape) : target.fuse(toolShape);
+          {
+            // TV27-04: tělesa, která se neprotínají – důvod místo obecného „prvek těleso nezměnil“ (w27tvary/combine-tool.ts)
+            const [v0, v1] = [r.measureVolume(target), next ? r.measureVolume(next) : 0];
+            const missed = f.op === "cut" ? Math.abs(v0 - v1) <= 1e-9 * Math.max(1, v0) : f.op === "intersect" ? !(v1 > 1e-6) : solidsOf(next).length > solidsOf(target).length;
+            const why = missed ? missText(target, toolShape, f.op, targetName, toolName) : null;
+            if (why && f.op === "intersect") throw new Error(why);
+            if (why) noteFeatureWarning(why);
+          }
           if (!f.keepTool) others.delete(toolName);
           break;
         }
@@ -1437,7 +1447,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
             if (name === activeName) throw new Error(tr("Aktivní těleso vrací prvek výsledkem stavby."));
             others.set(name, shape); // svarový kov (weld-kernel.ts): nové těleso / úprava dalšího tělesa
           };
-          const out = await def.build(f.data ?? {}, { body, sketches, doc, index: i, featureId: f.id, tools, bodies: new Map<string, Shape>([...(body ? [[activeName, body] as [string, Shape]] : []), ...others]), activeBody: activeName, resolvePlane: (pd) => resolvePlaneDef(rctx(ctxOf()), pd), resolvePoint: (ref) => pointOf(rctx(ctxOf()), ref, tr("bod prvku")), resolveDirection: (dd, base) => resolveDirection(rctx(ctxOf()), dd, base ?? { normal: [0, 0, 1] }), resolveAxis: (ad, sid) => resolveAxis(rctx(ctxOf()), ad, sid ? (sketches.get(sid) ?? null) : null), putBody });
+          const dropBody = (name: string) => void others.delete(name);
+          const out = await def.build(f.data ?? {}, { body, sketches, doc, index: i, featureId: f.id, tools, bodies: new Map<string, Shape>([...(body ? [[activeName, body] as [string, Shape]] : []), ...others]), activeBody: activeName, resolvePlane: (pd) => resolvePlaneDef(rctx(ctxOf()), pd), resolvePoint: (ref) => pointOf(rctx(ctxOf()), ref, tr("bod prvku")), resolveDirection: (dd, base) => resolveDirection(rctx(ctxOf()), dd, base ?? { normal: [0, 0, 1] }), resolveAxis: (ad, sid) => resolveAxis(rctx(ctxOf()), ad, sid ? (sketches.get(sid) ?? null) : null), putBody, dropBody });
           if (out !== null && out !== undefined) next = out; // null = prvek bez geometrie (těleso zůstává)
           break;
         }

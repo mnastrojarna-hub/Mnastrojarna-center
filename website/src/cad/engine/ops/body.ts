@@ -6,6 +6,16 @@ import { coded, say, type OpHandler } from "./util";
 
 export const bodyOp: OpHandler<"body"> = async (op, ctx) => {
   const r = runOf(ctx);
+  if (op.refresh) {
+    const { refreshInserts } = await import("../../w27tvary/insert");
+    const got = refreshInserts(r.doc, (n) => ctx.ws.findPart(n));
+    if (got.done.length) {
+      r.doc = got.doc;
+      r.changed = true;
+      say(ctx, tr("✓ vložené díly aktualizovány: {0}", got.done.map((n) => `„${n}“`).join(", ")));
+    } else say(ctx, got.current.length + got.closed.length ? tr("vložené díly odpovídají otevřeným – není co aktualizovat{0}", got.closed.length ? tr(" (zavřené, nezjištěno: {0})", got.closed.join(", ")) : "") : tr("díl nemá vložený díl spojený s otevřenou záložkou"));
+    return;
+  }
   const bs = bodiesAt(r.doc);
   // RPL-05_telesa: `těleso 2` = „Těleso 2“, jinak 2. těleso dílu (po `rozdělit … jako Horní`) – výpis s čísly
   const name = bodyRef(bs.names, op.name);
