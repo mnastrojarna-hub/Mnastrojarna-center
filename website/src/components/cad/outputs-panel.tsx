@@ -133,7 +133,7 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, jobs }: Props
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         title={items.length ? `${tr("Zastaralé výstupy: {0}", items.length)} – ${tr("seznam výstupů, vydaných listů a exportů")}` : tr("Výstupy · model {0}", mid.rev)}
-        className="flex h-7 min-w-7 items-center gap-1 whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 text-[12px] font-medium text-[#26303b] hover:border-brand/60 max-sm:h-[34px]"
+        className="flex h-7 min-w-7 items-center gap-1 whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 text-[12px] font-medium text-[#26303b] hover:border-brand/60 max-sm:h-11 max-sm:min-w-11"
       >
         {tr("Přehled")}
         {other > 0 && <span className="font-semibold text-[#b45309]">⚠ {other}</span>}

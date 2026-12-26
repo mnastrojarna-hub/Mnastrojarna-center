@@ -23,3 +23,4 @@ cad-import-persist
 cad-big-step
 cad-w15-asm
 cad-w26-cloud
+cad-w26-rodina

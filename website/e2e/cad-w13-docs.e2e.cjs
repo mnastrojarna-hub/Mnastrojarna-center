@@ -1,7 +1,7 @@
 // E2E (vlna 13, balík docs): chyby tlačítek sestavy, výkresu a skici nalezené při psaní mikronávodů.
 //  13 Podsestava › Vytvořit z vybraných: bez výběru neaktivní s důvodem; počítá výběr ve stromu (klik, Ctrl+klik).
 //  13b Ve 3D okně: klik + Ctrl+klik přidá, další Ctrl+klik komponentu ubere – nezůstane vybraná ve stromu ani v podsestavě.
-//  14 Podsestava › Otevřít v nové záložce (kopie) = nová záložka; Upravit v kontextu = úprava v téže záložce; pravé tlačítko
+//  14 Podsestava › Otevřít ve vlastní kartě = vlastní karta propojená se sestavou; Upravit v kontextu = úprava v téže záložce; pravé tlačítko
 //     na podsestavě ve stromu nabízí totéž co ve 3D okně.
 //  15 Výkres › Nový výkres podruhé založí Výkres 2 (doc.drawings +1) – v dílu i v sestavě (15a); Otevřít výkres ▼; přepínač
 //     výkresů a + Výkres; Ctrl+Z hned po + Výkres vrátí jen nový výkres.
@@ -119,20 +119,20 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       await treeRow(p, sub.name).click({ button: 'right' }); await p.waitForTimeout(500);
       const cm = await ctxItems(p);
       const has = (t) => cm.some((x) => x.t === t && !x.d);
-      ok(has('Upravit podsestavu v kontextu') && has('Otevřít v nové záložce (kopie)') && has('Rozpustit podsestavu') && has('Uložit podsestavu (.mncad)') && !cm.some((x) => /^Upravit díl|^Uložit díl/.test(x.t)), '14: pravé tlačítko na podsestavě ve stromu ' + JSON.stringify(cm.map((x) => x.t + (x.d ? '(off)' : ''))));
+      ok(has('Upravit podsestavu v kontextu') && has('Otevřít ve vlastní kartě') && has('Rozpustit podsestavu') && has('Uložit podsestavu (.mncad)') && !cm.some((x) => /^Upravit díl|^Uložit díl/.test(x.t)), '14: pravé tlačítko na podsestavě ve stromu ' + JSON.stringify(cm.map((x) => x.t + (x.d ? '(off)' : ''))));
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       // vlna 24 (QA3-U05): Esc zavře jen kontextovou nabídku a výběr nezruší – podsestava vybraná pravým tlačítkem zůstává
       // vybraná (dřív Esc výběr zrušil a sada ji klikem vybírala znovu; teď by ten klik výběr přepnul na „nic“)
       ok(/bg-\[#dbe7f5\]/.test(await treeRow(p, sub.name).getAttribute('class')), '14: Esc zavře nabídku, podsestava zůstane vybraná (QA3-U05)');
       await clickRibbon(p, 'Podsestava'); await p.waitForTimeout(300);
       m = await menuItems(p);
-      ok(m.some((x) => x.t === 'Otevřít v nové záložce (kopie)' && !x.d) && m.some((x) => x.t === 'Upravit v kontextu' && !x.d), '14: nabídka má Otevřít v nové záložce (kopie) a Upravit v kontextu: ' + JSON.stringify(m.map((x) => x.t)));
+      ok(m.some((x) => x.t === 'Otevřít ve vlastní kartě' && !x.d) && m.some((x) => x.t === 'Upravit v kontextu' && !x.d), '14: nabídka má Otevřít ve vlastní kartě a Upravit v kontextu: ' + JSON.stringify(m.map((x) => x.t)));
       const t0 = await tabs(p);
-      await clickMenu(p, 'Otevřít v nové záložce'); await p.waitForTimeout(1500);
+      await clickMenu(p, 'Otevřít ve vlastní kartě'); await p.waitForTimeout(1500);
       const t1 = await tabs(p);
       const act = t1.find((t) => t.active);
-      ok(t1.length === t0.length + 1 && act && act.kind === 'assembly' && act.title === sub.name, `14: Otevřít v nové záložce → záložek ${t0.length} → ${t1.length}, aktivní ${act && act.kind}:${act && act.title}`);
-      ok(!(await bodyHas(p, /Úprava podsestavy/)) && (await bodyHas(p, /otevřena v nové záložce jako kopie/)), '14: bez pruhu Úprava podsestavy, hláška o kopii');
+      ok(t1.length === t0.length + 1 && act && act.kind === 'assembly' && act.title === sub.name, `14: Otevřít ve vlastní kartě → záložek ${t0.length} → ${t1.length}, aktivní ${act && act.kind}:${act && act.title}`);
+      ok(!(await bodyHas(p, /Úprava podsestavy/)) && (await p.locator('[data-family-path]').count()) === 1, '14: bez pruhu Úprava podsestavy, v pruhu je cesta k sestavě (R26)');
       ok((await doc(p)).components.length === 2, '14: kopie podsestavy má své 2 komponenty');
       await p.evaluate(() => window.mncad.activateTab('Test')); await p.waitForTimeout(1500);
       await treeRow(p, sub.name).click(); await p.waitForTimeout(300);

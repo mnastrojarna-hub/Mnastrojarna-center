@@ -425,11 +425,11 @@ async function menuExport(b, tag) {
   await p.waitForTimeout(10000);
   // vlna 24 (U116): dokončené exporty se po 6 s sbalí do štítku „Exporty (N) ▴“ (plovoucí seznam nesmí trvale zakrývat panel)
   // – záznam v relaci zůstává a štítek ho jedním klikem rozbalí
-  const folded = p.locator('[data-export-list-folded]');
-  const foldedText = await folded.innerText().catch(() => '');
-  ok(/^Exporty \(\d+\) ▴$/.test(foldedText.trim()) && !(await done.isVisible()), `${tag}22h: 10 s po konci seznam exportů sbalený do štítku „${foldedText.trim()}“`);
-  await folded.click();
-  ok(await done.isVisible(), `${tag}22h: záznam exportu zůstal i 10 s po konci (štítek ho rozbalí)`);
+  // R26: sbalený seznam je v pruhu souborů pod tlačítkem „Přehled“
+  ok((await p.locator('[data-export-list]').count()) === 0, `${tag}22h: 10 s po konci se seznam exportů sbalil`);
+  await p.locator('[data-outputs-chip]').first().click();
+  ok(await p.locator('[data-export-history] [data-export-job][data-export-state="done"]').last().isVisible(), `${tag}22h: záznam exportu zůstal i 10 s po konci (Přehled ho ukáže)`);
+  await p.locator('[data-outputs-chip]').first().click();
   // kolo 3 (falešná zelená): model změněný BĚHEM exportu z menu (Ctrl+Z, když převod běží) – záznam v dokumentu nese revizi
   // exportovaného modelu a je hned zastaralý, lišta ✓ kontroly se neukáže, hláška to řekne; úloha (stav, čas) je v dokumentu
   const nDone = await p.locator('[data-export-job][data-export-state="done"]').count();

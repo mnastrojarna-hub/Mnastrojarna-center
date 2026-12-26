@@ -315,7 +315,7 @@ const ACT = "flex shrink-0 items-center gap-1 whitespace-nowrap rounded border b
 function Actions({ p, phone }: { p: StripProps; phone?: boolean }) {
   const me = p.cards.find((c) => c.id === p.activeId);
   const used = (me?.usedIn ?? []).map((id) => p.cards.find((c) => c.id === id)).filter((c): c is Card => !!c);
-  const h = phone ? "h-[34px]" : "h-7";
+  const h = phone ? "h-11" : "h-7";
   return (
     <>
       {p.parts.length > 0 && !p.context.length && (
@@ -410,7 +410,7 @@ export function FamilyPhone({ c, p, outputs }: { c: CardsProps; p: StripProps; o
   };
   const parent = p.context[p.context.length - 1] ?? p.cards.find((x) => x.id === me?.parentId)?.title;
   return (
-    <div data-family-phone className="relative flex h-11 shrink-0 items-stretch border-b border-[#cfd6de] bg-[#eef2f6]">
+    <div data-family-phone className="relative flex h-[45px] shrink-0 items-stretch border-b border-[#cfd6de] bg-[#eef2f6]">
       <div role="tablist" aria-label={tr("Otevřené dokumenty")} className="flex shrink-0 border-r border-[#8a95a3]/50 bg-white">
         <div role="tab" aria-selected className="flex">
           <MenuButton data-family-picker={p.cards.length} entries={entries} title={tr("Seznam otevřených dokumentů")} className="flex h-full max-w-[34vw] items-center gap-1 px-1.5 text-left text-[#1f2933]">

@@ -55,9 +55,9 @@ const ROTOR = 'MN-QA-05 ROTOR GUI';
   await p.getByText('Nový výkres', { exact: true }).first().click();
   await p.waitForTimeout(3000);
   await p.screenshot({ path: S + 'b-vykres.png' });
-  const closeDrawing = p.locator('button[aria-label^="Zavřít Výkres"]');
-  ok(await closeDrawing.count() > 0, 'b) záložka výkresu otevřena');
-  await closeDrawing.first().click();
+  // R26: výkres nemá vlastní kartu – je to člen pruhu; zpět na model klikem na Model
+  ok(await p.locator('[data-member="drawing"][aria-current]').count() > 0, 'b) výkres otevřen (člen pruhu)');
+  await p.locator('[data-member="model"]').first().click();
   await p.waitForTimeout(1500);
   await p.screenshot({ path: S + 'b-po-zavreni.png' });
   ok(await banner.isVisible(), 'b) po zavření výkresu pruh Zpět do sestavy zůstal');

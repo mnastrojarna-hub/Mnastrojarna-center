@@ -4712,6 +4712,7 @@ export const EN: Record<string, string> = {
  "ℹ čára se zaoblenými rohy je otevřená – uzavírací úsečka by ji křížila nebo překrývala v {0} (neplatný obrys); „uzavřít“ ji uzavře": "ℹ the polyline with rounded corners is open – the closing line would cross or overlap it at {0} (invalid contour); “close” closes it",
  "ℹ čára se zaoblenými rohy uzavřena úsečkou {0} – konce nebyly napojené; „otevřená“ ji nechá otevřenou": "ℹ the polyline with rounded corners closed by line {0} – its ends were not joined; “open” keeps it open",
  "ℹ čára se zaoblenými rohy uzavřena úsečkou {0} – navazuje na {1}, ale uzavřený obrys s nimi netvoří; „otevřená“ ji nechá otevřenou": "ℹ the polyline with rounded corners closed by line {0} – it joins {1}, but does not form a closed contour with them; “open” keeps it open",
+ "ℹ díl „{0}“ už svou kartu má; tahle ukazuje podobu ze sestavy, na původní kartu: rodina přejít \"{0}\"": "ℹ part “{0}” already has its own tab; this one shows the shape from the assembly, for the original tab: family go \"{0}\"",
  "ℹ díra v [{0}; {1}] začíná na čele {2} (obvod díry) – v ose je povrch níž ({3}, drážka / prohlubeň); hloubka se měří od čela": "ℹ hole at [{0}; {1}] starts on the face {2} (hole rim) – the surface on the axis is lower ({3}, groove / recess); depth is measured from the face",
  "ℹ Dokola: vypnuto": "ℹ All around: off",
  "ℹ Dokola: zapnuto (značka platí pro celý obvod)": "ℹ All around: on (the symbol applies to the whole contour)",

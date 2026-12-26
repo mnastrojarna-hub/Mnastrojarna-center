@@ -1208,6 +1208,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       const link = linkForTab(d, c.id);
       const doc = link?.doc ?? componentDoc(c);
       log.push(s.kind === "file" ? tr("✓ komponenta „{0}“ otevřena jako díl v nové záložce (přesné těleso k modelování)", c.name) : tr("✓ komponenta „{0}“ otevřena ve vlastní kartě – změny pak převezme sestava příkazem sestava obnovit vše (úprava přímo v sestavě: sestava upravit \"{0}\")", c.name));
+      // díl z karty se mezitím mohl změnit: otevírá se podoba ze sestavy, na kartu vede rodina přejít (R26)
+      if (s.kind === "part" && env.partOf?.(doc.name)) log.push(tr("ℹ díl „{0}“ už svou kartu má; tahle ukazuje podobu ze sestavy, na původní kartu: rodina přejít \"{0}\"", doc.name));
       return done(doc, true, { newTab: true, ...(link && !c.origin ? { linkedAsm: link.asm } : {}) });
     }
     case "bom": {

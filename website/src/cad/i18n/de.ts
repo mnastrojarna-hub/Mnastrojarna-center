@@ -4712,6 +4712,7 @@ export const DE: Record<string, string> = {
  "ℹ čára se zaoblenými rohy je otevřená – uzavírací úsečka by ji křížila nebo překrývala v {0} (neplatný obrys); „uzavřít“ ji uzavře": "ℹ die Polylinie mit verrundeten Ecken ist offen – die Schließlinie würde sie bei {0} kreuzen oder überlappen (ungültige Kontur); „schließen“ schließt sie",
  "ℹ čára se zaoblenými rohy uzavřena úsečkou {0} – konce nebyly napojené; „otevřená“ ji nechá otevřenou": "ℹ die Polylinie mit verrundeten Ecken mit Linie {0} geschlossen – die Enden waren nicht verbunden; „offen“ lässt sie offen",
  "ℹ čára se zaoblenými rohy uzavřena úsečkou {0} – navazuje na {1}, ale uzavřený obrys s nimi netvoří; „otevřená“ ji nechá otevřenou": "ℹ die Polylinie mit verrundeten Ecken mit Linie {0} geschlossen – sie schließt an {1} an, bildet mit ihnen aber keine geschlossene Kontur; „offen“ lässt sie offen",
+ "ℹ díl „{0}“ už svou kartu má; tahle ukazuje podobu ze sestavy, na původní kartu: rodina přejít \"{0}\"": "ℹ Teil „{0}“ hat bereits eine eigene Karte; diese zeigt die Form aus der Baugruppe, zur ursprünglichen Karte: familie gehe \"{0}\"",
  "ℹ díra v [{0}; {1}] začíná na čele {2} (obvod díry) – v ose je povrch níž ({3}, drážka / prohlubeň); hloubka se měří od čela": "ℹ Bohrung bei [{0}; {1}] beginnt an der Stirnfläche {2} (Bohrungsrand) – in der Achse liegt die Oberfläche tiefer ({3}, Nut / Vertiefung); die Tiefe wird ab der Stirnfläche gemessen",
  "ℹ Dokola: vypnuto": "ℹ Ringsum: aus",
  "ℹ Dokola: zapnuto (značka platí pro celý obvod)": "ℹ Ringsum: ein (Symbol gilt für den ganzen Umriss)",

@@ -147,9 +147,10 @@ const DOC = {
   await p.evaluate(() => window.mncad.exportFile('stl')).catch(() => null);
   ok(await p.locator('[data-export-list]').isVisible().catch(() => false), 'U116: po exportu seznam Exporty viditelný');
   await p.waitForTimeout(7000);
-  ok((await p.locator('[data-export-list]').count()) === 0 && (await p.locator('[data-export-list-folded]').isVisible()), 'U116: dokončené exporty sbalené do štítku (nezakrývají panel)');
-  await p.locator('[data-export-list-folded]').click(); await p.waitForTimeout(300);
-  ok(await p.locator('[data-export-list]').isVisible(), 'U116: štítek seznam znovu rozbalí');
+  ok((await p.locator('[data-export-list]').count()) === 0 && (await p.locator('[data-outputs-chip]').first().isVisible()), 'U116: dokončené exporty sbalené (nezakrývají panel)');
+  await p.locator('[data-outputs-chip]').first().click(); await p.waitForTimeout(300); // R26: seznam je v Přehledu v pruhu souborů
+  ok(await p.locator('[data-export-history]').isVisible(), 'U116: Přehled exporty ukáže');
+  await p.locator('[data-outputs-chip]').first().click();
 
   // ── U135: motor posuvu na Souososti s rotačním motorem ──
   const sLog = await run(p, 'sestava vazba souosost "Cep" Ø20 "Kolo hnací" Ø40').catch((e) => 'ERR ' + e.message);

@@ -108,9 +108,12 @@ function ExportRow({ e, now }: { e: RunEntry; now: number }) {
 }
 
 /** seznam „Exporty“ této relace (zůstává po konci exportu; zavírací křížek ho jen schová) */
+/** exporty, které spustila automatika rodiny (R26): seznam se kvůli nim sám neotevře, průběh ukazuje pruh; chyba se ukáže */
+export const quietExports = new Set<string>();
+
 export function ExportList() {
   useRuns();
-  const list = appRuns.list("export");
+  const list = appRuns.list("export").filter((e) => !quietExports.has(e.id) || (isFinal(e.state) && e.state !== "done"));
   const [hidden, setHidden] = useState<number>(0);
   const live = list.some((e) => !isFinal(e.state));
   const now = useTick(live);

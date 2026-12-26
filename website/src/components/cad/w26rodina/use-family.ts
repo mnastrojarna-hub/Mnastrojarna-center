@@ -9,6 +9,7 @@
  *  * vydaný výkres se nepřepíše, nabídne se nová revize a soubor vznikne vedle vydaného;
  *  * nový obsah se zapíše, až když je hotový a prošel kontrolou – chyba starý soubor nezničí.
  */
+import { quietExports } from "../run-chip";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import type { CadDoc, DrawingDoc, ExportFormat, ExportRecord, Feature } from "@/cad/types";
@@ -245,6 +246,7 @@ export function useFamily(env: FamilyEnv) {
       if (r.what === "model") {
         const deps = { ...env0.exportDeps(mimeOf(r.format)), doc: () => d, docKey: () => key };
         const h = exportRun(env0.runs, { format: r.format as Parameters<typeof exportRun>[1]["format"], label: `${formatName(r.format)} · ${target.name}`, source: "menu", target }, deps);
+        if (mode === "auto") quietExports.add(h.id);
         const job = await h.done;
         if (!job.data) return fail(job.check?.line ?? tr("soubor nebyl zapsán"), "verify");
         env0.record(key, (cur) => recordExportJob(cur, { format: r.format, file: target.name, job, id: h.id, ms: env0.runs.get(h.id)?.ms }).doc);
