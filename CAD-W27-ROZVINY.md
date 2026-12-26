@@ -44,3 +44,17 @@ Rozhraní: `website/src/components/cad/w27rozvin/` (průvodce, velké okno, pane
 - Přesný rozvin přechodů, kolena a odbočky je rozvin ideálního tvaru; skutečné tloušťkové kolize u ostrého styku segmentů
   (ubroušení hran) si řeší dílna.
 - Kruhový přístřih a zploštění obecné plochy nejsou simulace tváření.
+
+## Ověření
+
+- `src/cad/w27rozvin/*.test.ts`: každý tvar proti nezávislému výpočtu, zpětné stočení, délky svařovaných hran, plochy, mezní případy.
+- Rozvin kulové plochy: osově souměrná úloha řešená jako diferenciální rovnice dá pro polokouli R 100 přístřih Ø277,25,
+  natažení 18,1 % a stlačení 27,9 %. Síť dává Ø277,1, 20,7 % a 26,5 %.
+- STEP tam a zpět: plášť kuželu z cizího STEP se rozvine s plochou podle vzorce.
+- DXF se čte zpět, PDF má měřítko 1:1 (test souřadnic v souboru).
+- Klikáním: `ONLY=pc` a `ONLY=telefon`, obojí v `website/e2e/ci-seznam.txt`.
+
+## Dělení vázy na pásy
+
+Dynamické programování (`bestBands`): nejmenší možná největší odchylka a při ní co nejvyrovnanější šířky pásů.
+Hladové dělení nechávalo na konci nepoužitelný proužek 1,8 mm.
