@@ -5919,6 +5919,7 @@ export function CadApp() {
             staleCopies={copiesNow}
             partDrawings={asmStaleNow.partDrawings}
             onRunText={(t) => runAgentRef.current(t)}
+            bbox={m ? m.bbox : undefined}
             onShowInModel={isAsm ? undefined : showInModel}
             find={drwFind}
             onFound={() => setDrwFind(null)}

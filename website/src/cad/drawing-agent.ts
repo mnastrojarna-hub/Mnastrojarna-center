@@ -371,6 +371,10 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
         }
         // R13: strukturovaná tolerance kóty (cad/dim-tol.ts) jde s kótou
         if (o.tolerance && !keep.tolerance) keep.tolerance = o.tolerance;
+        // vlna 27 (VM27-06): druh kóty, desetinná místa a vlastní předpona zůstanou i po změně modelu
+        if (o.role) keep.role = o.role;
+        if (o.places !== undefined) keep.places = o.places;
+        if (!keep.prefix && o.prefix && !/^(\d+×\s*)?[MØR□]?$/.test(o.prefix)) keep.prefix = o.prefix;
       }
       if (keep.type === "callout" && o.type === "callout" && o.tol) keep.tol = o.tol;
       // ruční poloha (odsazení / posun) vygenerované kóty a popisu přežije přegenerování po změně modelu (vlna 22, bod 17)
@@ -411,7 +415,7 @@ function keepPlacement(keep: DrawingAnnotation, o: DrawingAnnotation) {
 
 /** vygenerovaná poznámka s úpravou uživatele (tolerance / přípona, vlastní text, revize, zobrazení úchylek, ruční poloha) */
 export function userEdited(a: DrawingAnnotation): boolean {
-  if (a.rev || a.tolShow || a.placed) return true;
+  if (a.rev || a.tolShow || a.placed || a.role || a.places !== undefined) return true;
   if (a.type === "dim") return !!a.tolerance || !!splitSuffix(a).user.trim() || a.text !== undefined;
   return a.type === "callout" && (!!a.tol?.trim() || calloutMarked(a));
 }

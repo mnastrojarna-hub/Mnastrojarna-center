@@ -7,7 +7,7 @@ import { dimLabel, type DimAnn, type DrawingResult } from "@/cad/drawing";
 import { dimRoleOf, dimValue, patchAnn } from "@/cad/drawing-marks";
 import type { AnnPatch } from "@/cad/agent-drawing";
 import { dimTolOf, parseDimTol as parse } from "@/cad/dim-tol";
-import { SYMBOL_TYPES, symbolData, type SymbolData } from "@/cad/ext/weld-symbol";
+import { SYMBOL_TYPES, symbolData, weldSymbolGeometry, type SymbolData } from "@/cad/ext/weld-symbol";
 import { tr } from "@/cad/i18n";
 import type { DrawingAnnotation, GdtSymbol } from "@/cad/types";
 import { datumCells, dimFrame, edgeMark, LAYS, ringText, roughMark, type Marks, type RoughSym } from "@/cad/w27znacky/kresba";
@@ -41,7 +41,7 @@ const PROCS = [tr("broušeno"), tr("frézováno"), tr("soustruženo"), tr("lešt
 /** náhled značky ze stejné kresby, jaká jde na výkres */
 export function MarkPic({ m, box }: { m: Marks; box: [number, number, number, number] }) {
   return (
-    <svg viewBox={box.join(" ")} className="h-14 w-full" aria-hidden>
+    <svg viewBox={box.join(" ")} className={box[2] < 20 ? "h-full w-full" : "h-14 w-full"} aria-hidden>
       {m.lines.map((l, i) => (
         <polyline key={i} points={l.pts.map((p) => p.join(",")).join(" ")} fill={l.fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth=".4" />
       ))}
@@ -271,6 +271,11 @@ function GdtFields({ a, patch }: { a: Extract<DrawingAnnotation, { type: "gdt" }
     </>
   );
 }
+/** značka svaru obrázkem: stejná kresba jako na listu */
+const weldPic = (w: SymbolData): Marks => {
+  const g = weldSymbolGeometry(w, [0, 0], [-5, 6]);
+  return { lines: g.polys.map((l) => ({ pts: l.pts, ...(l.fill ? { fill: true as const } : {}) })), texts: g.texts.map((t) => ({ ...t, anchor: t.anchor === "middle" ? ("middle" as const) : undefined, bold: undefined })), w: 0 };
+};
 function WeldFields({ w, patch }: { w: SymbolData; patch: (p: AnnPatch) => void }) {
   const up = (p: Partial<SymbolData>) => patch({ weld: symbolData({ ...w, ...p } as Record<string, unknown>) });
   const num = (k: "size" | "length" | "count" | "pitch" | "angle" | "gap", l: string) => (
@@ -280,7 +285,14 @@ function WeldFields({ w, patch }: { w: SymbolData; patch: (p: AnnPatch) => void 
   );
   return (
     <>
-      <Tiles data="weld-kind" cols={4} value={w.kind} onChange={(kind) => up({ kind, prefix: undefined })} list={SYMBOL_TYPES.map((t) => ({ v: t.v, l: t.l }))} />
+      <MarkPic m={weldPic(w)} box={[-7, -8, 48, 16]} />
+      <Tiles
+        data="weld-kind"
+        cols={4}
+        value={w.kind}
+        onChange={(kind) => up({ kind, prefix: undefined })}
+        list={SYMBOL_TYPES.map((t) => ({ v: t.v, l: t.l, draw: <span className="block h-7 w-12"><MarkPic m={weldPic(symbolData({ kind: t.v, size: 0 }))} box={[6, -5, 14, 10]} /></span> }))}
+      />
       {w.kind === "fillet" && <Tiles data="weld-prefix" cols={2} value={w.prefix ?? "a"} onChange={(prefix) => up({ prefix })} list={[{ v: "a", l: tr("a – výška svaru") }, { v: "z", l: tr("z – rameno svaru") }]} />}
       {num("size", tr("Velikost [mm]"))}
       {num("length", tr("Délka [mm], 0 = celá"))}

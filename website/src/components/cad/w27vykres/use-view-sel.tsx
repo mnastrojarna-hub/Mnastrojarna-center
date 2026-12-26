@@ -38,9 +38,18 @@ export function useViewSel(o: {
   const [drag, setDrag] = useState<Vec2 | null>(null);
   const d = useRef<Down | null>(null);
   const { res } = o;
-  // pohled z listu zmizel (jiný list, vypnutí) – okno se zavře
+  // pohled z listu zmizel (jiný list, vypnutí) – okno se zavře; nový pohled (řez jedním klikem) se teprve počítá
+  const seen = useRef<string | null>(null);
   useEffect(() => {
-    if (sel && res && !rectOf(res, sel)) setSel(null);
+    seen.current = null;
+  }, [sel]);
+  useEffect(() => {
+    if (!sel || !res) return;
+    if (rectOf(res, sel)) seen.current = sel;
+    else if (seen.current === sel) {
+      seen.current = null;
+      setSel(null);
+    }
   }, [res, sel]);
   useEffect(() => {
     if (!o.enabled) setSel(null);

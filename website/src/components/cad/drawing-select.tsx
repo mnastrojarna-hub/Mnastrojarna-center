@@ -250,7 +250,7 @@ export function useDrawingSelection(o: {
   }
   // kolo 16 (drwm, GUI16-02): na dotykovém displeji nápověda pro myš (okno, Ctrl/Shift, tlačítka myši) list nezakrývá
   const hint = enabled && res && !(coarse && !sel.length) ? (
-    <div data-ann-hint className="pointer-events-none absolute left-3 top-3 max-w-[min(560px,70%)] rounded-md bg-white/90 px-2 py-1 text-[11px] text-ink-700/70 shadow">
+    <div data-ann-hint className="pointer-events-none absolute left-3 top-3 max-sm:top-11 max-w-[min(560px,70%)] rounded-md bg-white/90 px-2 py-1 text-[11px] text-ink-700/70 shadow">
       {sel.length && coarse ? tr("Vybráno {0} · táhněte = posun", sel.length) : sel.length ? tr("Vybráno {0} · Delete smaže · táhněte = posun · šipky posunou o 1 mm (Shift 10 mm) · Esc zruší výběr", sel.length) : tr("Okno ⇢ celé uvnitř · ⇠ křížení · Ctrl/Shift přidá · Ctrl+Shift odebere · posun listu: prostřední / pravé tlačítko")}
     </div>
   ) : null;

@@ -83,7 +83,16 @@ async function flow(b, name, opts, tap) {
   await run(p, DIL);
   await newDrawing(p, tap);
   ok(await p.locator('[data-drawing-bar]').isVisible(), `${name}: pás výkresu je vidět`);
+  /** část zkoušky: chyba v jedné nezastaví ostatní, po ní se zavře okno i nástroj */
+  const part = async (id, fn) => {
+    try { await fn(); } catch (e) {
+      ok(false, `${name} ${id}: ${String(e).slice(0, 400)}`);
+      await shot(p, `${name}-${id}-chyba`);
+      if (await p.locator('[data-drawing-workspace]').count()) await close(p, tap).catch(() => {});
+    }
+  };
   // 01 pohledy
+  await part('01', async () => {
   const n0 = (await views(p)).map((v) => v.key);
   await press(p, '[data-view-tool="project"]', tap);
   await click(p, 'front', 0.5, 0.5, tap);
@@ -122,7 +131,9 @@ async function flow(b, name, opts, tap) {
   }
   await press(p, '[data-dw-move] [data-by="0"]', tap); await calc(p);
   await close(p, tap);
+  });
   // 02 řez, detail oknem, výřez
+  await part('02', async () => {
   await press(p, '[data-dw="half"]', tap);
   await calc(p);
   ok(await win(p, 'section') && (await texts(p)).some((t) => /A.A/.test(t)), `${name}: poloviční řez jedním klikem a jeho okno`);
@@ -147,7 +158,9 @@ async function flow(b, name, opts, tap) {
   await press(p, '[data-dw-act="crop-off"]', tap); await calc(p);
   ok(Math.abs((await views(p)).find((v) => v.key === vk).w - w0) < 0.1, `${name}: celý pohled zpět`);
   await close(p, tap);
+  });
   // 03 kóta
+  await part('03', async () => {
   await run(p, 'kótovat'); await calc(p);
   await clickText(p, /^50$/, tap);
   ok(await win(p, 'dim'), `${name}: klik na kótu otevřel její nastavení`);
@@ -156,16 +169,18 @@ async function flow(b, name, opts, tap) {
   await press(p, '[data-dw-volba="role"] [data-v="none"]', tap);
   await press(p, '[data-dw-volba="tol-kind"] [data-v="dev"]', tap);
   await press(p, '[data-dw-volba="tol-form"] [data-v="mm"]', tap);
-  ok(/−0,1.*−0,2|-0,1.*-0,2/s.test((await texts(p)).join(' ')), `${name}: tolerance −/− na listu`);
+  ok(/−0,05[^]*−0,1/.test((await texts(p)).join(' ')), `${name}: tolerance −0,05/−0,1 na listu`);
   await press(p, '[data-dw-sign="lower"]', tap);
   ok(await p.locator('[data-dw-tol-err]').isVisible().catch(() => false), `${name}: prohozené meze okno ohlásí`);
   await press(p, '[data-dw-act="tol-swap"]', tap);
-  ok(!(await p.locator('[data-dw-tol-err]').count()) && /\+0,2/.test((await texts(p)).join(' ')), `${name}: Prohodit meze → +0,2/−0,1`);
+  ok(!(await p.locator('[data-dw-tol-err]').count()) && /\+0,1/.test((await texts(p)).join(' ')), `${name}: Prohodit meze → +0,1/−0,05`);
   await press(p, '[data-dw-volba="places"] [data-v="2"]', tap);
   ok((await texts(p)).some((t) => /^50,00/.test(t)), `${name}: dvě desetinná místa`);
   await shot(p, name + '-03-tolerance');
   await close(p, tap);
+  });
   // 04 značky
+  await part('04', async () => {
   await press(p, '[data-ann-tool="weld"]', tap);
   await click(p, 'front', 0, 0.8, tap); await click(p, 'front', -0.12, 0.62, tap);
   ok(await win(p, 'weld'), `${name}: značka svaru vložená, okno otevřené`);
@@ -182,7 +197,9 @@ async function flow(b, name, opts, tap) {
   await press(p, '[data-dw-volba="edge"] [data-v="+0,3"]', tap);
   ok((await texts(p)).some((t) => /\+0,3/.test(t)), `${name}: otřep +0,3 na listu`);
   await close(p, tap);
+  });
   // 05 změna modelu a vazba na 3D
+  await part('05', async () => {
   await run(p, 'upravit "Kvádr 1" size=100;40;50'); await calc(p);
   const rc = p.locator('[data-drawing-recompute], [data-outdated-recompute], button:has-text("Přepočítat výkres")').first();
   if (await rc.isVisible().catch(() => false)) { if (tap) await rc.tap(); else await rc.click(); await calc(p); }
@@ -205,6 +222,7 @@ async function flow(b, name, opts, tap) {
     ok(Number(await p.locator('[data-ann-selection]').getAttribute('data-ann-selection').catch(() => 0)) >= 1, `${name}: prvek modelu našel své kóty na výkrese`);
     await shot(p, name + '-05-zpet');
   }
+  });
   await p.context().close();
 }
 

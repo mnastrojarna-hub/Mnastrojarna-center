@@ -4600,7 +4600,11 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
     const [ox, oy] = d.win ? [hx * p.s + 1, hy * p.s + 1] : [k, k];
     const at4: Vec2[] = [tag, [cs[0] + ox, cs[1] + oy + 3.6], [cs[0] - ox - 3.4, cs[1] - oy], [cs[0] - ox - 3.4, cs[1] + oy + 3.6]];
     const taken = texts.map(textBox);
-    tag = at4.find((q) => !taken.some((b) => q[0] - 1.5 < b[2] && q[0] + 5 > b[0] && q[1] - 5 < b[3] && q[1] + 2 > b[1])) ?? tag;
+    const clear = (q: Vec2) => !taken.some((b) => q[0] - 1.5 < b[2] && q[0] + 5 > b[0] && q[1] - 5 < b[3] && q[1] + 2 > b[1]);
+    // a pokud to jde, ani na čáře pohledu (roh obrysu, hrana díry) – nejdřív rohy, pak vedle stran
+    const segs = p.polys.filter((l) => l.layer !== "hatch").flatMap((l) => l.pts.slice(1).map((q, i): [Vec2, Vec2] => [toSheet(p, l.pts[i]), toSheet(p, q)]));
+    const sides: Vec2[] = [[cs[0] + ox, cs[1] + 1.8], [cs[0] - ox - 3.4, cs[1] + 1.8], [cs[0] - 1.7, cs[1] - oy], [cs[0] - 1.7, cs[1] + oy + 3.6]];
+    tag = [...at4, ...sides].find((q) => clear(q) && !boxHitsSegs([q[0] - 0.4, q[1] - 4, q[0] + 3.8, q[1] + 0.4], segs)) ?? at4.find(clear) ?? tag;
   }
   if (titled) {
     // vlna 26 (B7): písmeno mimo obrys dílu – nejbližší místo u kružnice, které nekříží čáry pohledu

@@ -24,6 +24,14 @@ it("změna rozměru, přidaná díra a smazaný prvek jsou na listu označené, 
   expect(h.ws.present().drawings![0].changes).toBeUndefined();
 }, 240000);
 
+it("změna modelu nechá kótě druh, desetinná místa, předponu i toleranci", async () => {
+  const r = await run([...DIL, 'výkres upravit 80 místa=2 předpona="cca "', "výkres upravit 40 druh=kontrolní", "výkres tolerance 80 -0,1 -0,3", 'upravit "Kvádr 1" size=100;40;50', "výkres přepočítat", "výkres stav"]);
+  expect(r.errors.map((e) => e.text)).toEqual([]);
+  const ann = r.ws.present().drawings![0].annotations;
+  expect(ann.find((a) => a.type === "dim" && a.tolerance)).toMatchObject({ places: 2, prefix: "cca ", tolerance: { upper: -0.1, lower: -0.3 } });
+  expect(ann.some((a) => a.role === "check")).toBe(true);
+}, 180000);
+
 it("výkres ukázat a najít: kóta řekne místo a řídicí rozměr, prvek své kóty", async () => {
   const r = await run([...DIL, "výkres ukázat 50", 'výkres najít "Kvádr 1"', "výkres ukázat a99", 'výkres najít "Nic"']);
   expect(r.errors).toHaveLength(2);

@@ -163,8 +163,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
     const n1 = ((await getDoc()).drawings?.[0]?.annotations || []).filter((a) => a.type === 'roughness').length;
     ok(n1 === n0, `C11: značek drsnosti beze změny (${n0} → ${n1})`);
     const [ex, ey] = T(60, 60.3); await p.mouse.move(ex, ey); await p.mouse.click(ex, ey); await p.waitForTimeout(600);
-    const formUp = await p.evaluate(() => document.activeElement && document.activeElement.tagName === 'INPUT');
-    ok(formUp, 'C11: klik u obrysu otevře formulář drsnosti');
+    ok(await p.locator('[data-dw-win="roughness"]').isVisible(), 'C11: klik u obrysu vloží značku a otevře její nastavení');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await closeDrawing();
