@@ -57,7 +57,8 @@ import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
-import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
+import { edgesOfFaces, edgesOfPlace, type Place } from "@/cad/w27vykres/in-model";
+import { emptyDoc, uid, type MeshData, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
 import { attachAgentState, withHeader } from "@/cad/engine/agent-state";
 import { agentPolicyInfo, jobStartLine } from "@/cad/agent-entry";
 import { AGENT_API_VERSION, AGENT_COMMANDS, parseAgentText } from "@/cad/agent";
@@ -890,6 +891,21 @@ export function CadApp() {
   };
   const openDrawingTabRef = useRef(openDrawingTab);
   openDrawingTabRef.current = openDrawingTab;
+  // vlna 27 (VM27-08): kóta / značka výkresu → místo v 3D modelu a zpět
+  const [showPlace, setShowPlace] = useState<{ place: Place; labels: string[]; title: string } | null>(null);
+  const [drwFind, setDrwFind] = useState<{ mesh: MeshData; edges: number[]; features: string[] } | null>(null);
+  const showInModel = (p: { place: Place; labels: string[]; title: string }) => {
+    setShowPlace(p);
+    const t = docTabsRef.current.find((x) => x.id === tabId);
+    if (t?.kind === "drawing" && t.srcTabId) activateTab(t.srcTabId);
+    else setDrawingOpen(false);
+  };
+  const showInDrawing = (f: { edges?: number[]; faces?: number[]; features?: string[] }) => {
+    const mesh = result?.mesh;
+    if (!mesh) return flash(tr("Model se ještě počítá."));
+    setDrwFind({ mesh, edges: [...(f.edges ?? []), ...(f.faces?.length ? edgesOfFaces(mesh, f.faces) : [])], features: f.features ?? [] });
+    openDrawingTabRef.current();
+  };
   const closeDrawingRef = useRef(() => {});
   closeDrawingRef.current = () => {
     const t = docTabs.find((x) => x.id === tabId);
@@ -4718,6 +4734,9 @@ export function CadApp() {
     const ent = entityMenu(item);
     const entries: RMenuEntry[] = [
       ...ent,
+      ...(!isAsm && doc.drawings?.length && (item?.kind === "face" || item?.kind === "edge")
+        ? ([{ id: "in-drw", label: tr("Ukázat na výkrese"), icon: "drawing", tone: "tool", onClick: () => showInDrawing(item.kind === "face" ? { faces: selFaces.length ? selFaces : [item.index] } : { edges: selEdges.length ? selEdges : [item.index] }) }] as RMenuEntry[])
+        : []),
       ...(ent.length ? ([{ divider: true, label: tr("Zobrazení") }] as RMenuEntry[]) : []),
       ...(bodyHidden && !isAsm ? ([{ id: "v-show", label: tr("Zobrazit těleso"), icon: "showComp", onClick: () => setBodyHidden(false) }] as RMenuEntry[]) : []),
       { id: "v-fit", label: tr("Přizpůsobit"), icon: "fit", kbd: "F", onClick: () => vp.current?.fit() },
@@ -4745,6 +4764,16 @@ export function CadApp() {
     ];
     setCtx({ x, y, entries });
   };
+
+  // vlna 27 (VM27-08): po návratu z výkresu označit v modelu hrany, ke kterým kóta / značka patří
+  useEffect(() => {
+    if (!showPlace || drawingOpen || !result?.mesh) return;
+    const edges = edgesOfPlace(result.mesh, showPlace.place);
+    setShowPlace(null);
+    setSelection(edges.map((index) => ({ kind: "edge", index })));
+    flash((edges.length ? tr("{0}: označeno v modelu", showPlace.title) : tr("{0}: v modelu na tom místě žádná hrana není", showPlace.title)) + (showPlace.labels.length ? tr(" · řídí {0}", showPlace.labels.join(", ")) : ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPlace, drawingOpen, result]);
 
   setNumScope(resolved.values); // kolo 18 gui: proměnné aktivního modelu pro vzorce ve všech číselných polích
   const paramCtx = useMemo(
@@ -5100,7 +5129,7 @@ export function CadApp() {
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onFreedom={async () => { const m = await import("@/cad/w26m1/volnosti"); const freedom = await m.assemblyFreedom(doc, asmEnvRef.current()); return { freedom, lines: m.freedomLines(freedom) }; }} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
-              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
+              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onShowInDrawing={doc.drawings?.length && !isAsm && doc.kind !== "draft" ? (f) => showInDrawing({ features: [f.id] }) : undefined} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onRoll={doc.kind !== "assembly" && doc.kind !== "draft" ? rollTo : undefined} busy={busy} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
             )}
           </aside>
 
@@ -5890,6 +5919,9 @@ export function CadApp() {
             staleCopies={copiesNow}
             partDrawings={asmStaleNow.partDrawings}
             onRunText={(t) => runAgentRef.current(t)}
+            onShowInModel={isAsm ? undefined : showInModel}
+            find={drwFind}
+            onFound={() => setDrwFind(null)}
             camera3d={() => {
               const c = vp.current?.camera?.() as { p?: Vec3; t?: Vec3 } | null | undefined;
               return c?.p && c.t ? [c.p[0] - c.t[0], c.p[1] - c.t[1], c.p[2] - c.t[2]] : null;

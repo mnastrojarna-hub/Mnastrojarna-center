@@ -575,7 +575,10 @@ export type DrawingDoc = {
    * zapíše ho založení listu a `výkres přepočítat` / tlačítko Přepočítat (ne úprava listu). Chybí = starší dokument (nezastaralý).
    */
   basis?: { rev: string; sig: string };
+  /** vlna 27 (VM27-08): co na listu změnila změna modelu a člověk to ještě nevzal na vědomí (cad/w27vykres/changes.ts) */
+  changes?: SheetChange[];
 };
+export type SheetChange = { id: string; kind: "value" | "new" | "gone"; was?: string; now?: string };
 
 /**
  * Funkční prvek / základna v modelu (bod 18): prvek historie (díra, kapsa…) nebo plocha (index + otisk) se snímkem geometrie

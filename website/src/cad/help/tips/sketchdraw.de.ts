@@ -605,7 +605,7 @@ export default {
     what: "Schweißsymbol nach ISO 2553: Art, Maß a/z, Länge, Anzahl der Abschnitte und Teilung, umlaufend, Baustellennaht, Verfahren.",
     when: "Verbindung einer Schweißbaugruppe oder ein angeschweißtes Teil in der Zeichnung.",
     steps: ["Kante anklicken, an der die Teile verschweißt werden.", "Platz des Symbols anklicken – ein Fenster für Nahtart und Maße öffnet sich."],
-    cmd: "zeichnung symbol schweißnaht kehlnaht a5 ansicht vorne bei 40 0",
+    cmd: "zeichnung symbol naht kehlnaht a5 ansicht vorne bei 40 0",
     note: "Klick auf ein vorhandenes Symbol öffnet die Einstellungen wieder.",
   },
   "drawing-ws/ann-edge": {
@@ -639,7 +639,7 @@ export default {
     what: "Isometrische Ansicht mit eigener Orientierung, Darstellung und eigenem Maßstab.",
     when: "Die Fertigung soll sofort sehen, wie das Teil aussieht.",
     steps: ["ISO-Ansicht anklicken – sie kommt an einen freien Platz.", "Im Fenster Orientierung, Drehung, Darstellung und Maßstab wählen."],
-    cmd: "zeichnung ansicht iso richtung vorne-links-oben stil schattiert",
+    cmd: "zeichnung ansicht iso richtung vorne-links-oben schattiert",
     note: "Die Orientierung lässt sich auch aus dem 3D-Fenster übernehmen.",
   },
   "drawing-ws/dw-section": {

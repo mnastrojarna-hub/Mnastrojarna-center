@@ -71,3 +71,26 @@ it("nastavení pohledů přežije skript dokumentu a zpětné přečtení", asyn
   for (const k of ["isoView", "viewOpts", "section"] as const) expect(b[k], k).toEqual(a[k]);
   expect(b.details!.map(({ id: _i, at: _a, ...d }) => d)).toEqual(a.details!.map(({ id: _i, at: _a, ...d }) => d));
 }, 240000);
+
+it("PDF, DXF i DWG přečtené zpátky nesou všechna znaménka tolerancí, druhy kót a značky", async () => {
+  const r = await run([
+    ...DIL,
+    "výkres pohled iso styl stínovaný měřítko 1:2",
+    "výkres pohled horní výřez 0 -40 50 0",
+    "výkres detail řez v 20 40 okno 20 16 měřítko 2:1",
+    'výkres značka drsnost Ra 1,6 s úběrem způsob "broušeno" směr ⊥ dokola pohled přední v 80 10',
+    "výkres značka tolerance poloha Ø0,1(M) A B(M) C pohled přední v 20 26",
+    "výkres značka svar koutový a5 délka 50 počet 3 rozteč 100 kolem metoda 135 pohled přední v 0 30",
+    "výkres značka hrana ±0,05 pohled přední v 80 50",
+    "výkres tolerance 50 +0,3 +0,1",
+    "výkres tolerance 80 -0,1 -0,3",
+    "výkres tolerance 40 0 -0,2",
+    "výkres stav",
+    "výkres ověřit výstup pdf",
+    "výkres ověřit výstup dxf",
+    "výkres ověřit výstup dwg",
+  ]);
+  expect(r.errors.map((e) => e.text)).toEqual([]);
+  for (const f of ["PDF", "DXF", "DWG"]) expect(r.txt).toMatch(new RegExp(`${f}[^\n]*ověřen`));
+  expect(r.txt).toMatch(/okno 20 × 16/);
+}, 300000);

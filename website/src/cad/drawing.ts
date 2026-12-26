@@ -4515,8 +4515,10 @@ function tagLeader(tag: Vec2, cs: Vec2, rs: number, label: string): Poly | null 
 }
 /** vlna 26 (Q26-01): nadpis pohledu „A–A“ / „POHLED B“, kterým vedou kóty přidané nad pohled, o kus výš na první volné místo */
 function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DText[] {
+  // vlna 27 (VM27-04): písmeno u šipky řezu („A“) pod kótou nebo popisem díry → nejbližší volné místo okolo
+  const isMark = (t: DText) => !!t.bold && t.anchor === "middle" && t.size === 5 && /^[A-Z]$/.test(t.s);
   const isTitle = (t: DText) => !!t.bold && t.anchor === "middle" && t.size >= 4.5 && /^\S–\S$|\s\S$|^$/.test(t.s.replace(/\s*\(.*\)$/, ""));
-  if (!d.texts.some(isTitle)) return d.texts;
+  if (!d.texts.some((t) => isTitle(t) || isMark(t))) return d.texts;
   const segsOf = (l: readonly Poly[]) => l.filter((p) => !p.img).flatMap((p) => p.pts.slice(1).map((q, i): [Vec2, Vec2] => [p.pts[i], q]));
   const segs = segsOf(ag.polys);
   const all = [...segs, ...segsOf(d.polys)];
@@ -4524,6 +4526,21 @@ function freeTitles(d: DrawingResult, ag: { polys: Poly[]; texts: DText[] }): DT
   type Box = [number, number, number, number];
   const hits = (b: Box, o: readonly (readonly number[])[]) => o.some((q) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
   return d.texts.map((t) => {
+    if (isMark(t)) {
+      const at = (dx: number, dy: number): Box => {
+        const b = textBox({ ...t, x: t.x + dx, y: t.y + dy });
+        return [b[0] - 0.6, b[1] - 0.2, b[2] + 0.6, b[3] + 0.2];
+      };
+      if (!boxHitsSegs(at(0, 0), segs) && !hits(at(0, 0), boxes)) return t;
+      const others = [...boxes, ...d.texts.filter((q) => q !== t).map((q) => textBox(q))];
+      for (let r = 2.5; r <= 12.5; r += 2.5)
+        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) {
+          const b = at(dx * r, dy * r);
+          if (d.frameRect && (b[0] < d.frameRect.x || b[1] < d.frameRect.y || b[2] > d.frameRect.x + d.frameRect.w || b[3] > d.frameRect.y + d.frameRect.h)) continue;
+          if (!boxHitsSegs(b, all) && !hits(b, others)) return { ...t, x: t.x + dx * r, y: t.y + dy * r };
+        }
+      return t;
+    }
     if (!isTitle(t)) return t;
     const at = (dy: number): Box => {
       const b = textBox({ ...t, y: t.y - dy });

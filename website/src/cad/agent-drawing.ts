@@ -21,6 +21,7 @@ import { SECTION_AXIS, sectionAt, sectionText } from "./drawing-section";
 import type { GdtSymbol, PlaneName, Vec2 } from "./types";
 import { symbolText, type SymbolData } from "./ext/weld-symbol";
 import { ringText, type RoughSym } from "./w27znacky/kresba";
+import { parseFeedback, type FeedbackCmd } from "./w27vykres/feedback-cmd";
 import { edgeOf, layOf, matOf, roughWordsOf, weldOfWords } from "./w27znacky/slova";
 import { parseViewSet } from "./w27vykres/view-cmd-parse";
 import { titleFieldOf, titleUsage, type TitleCmdField } from "./agent-title";
@@ -122,6 +123,7 @@ export type DrawingCmd =
   | { k: "cmark"; view: ViewRef; c: Vec2; r?: number }
   /** přepočet výkresu po změně modelu (vlna 24, R15 – cad/drawing-recompute.ts): aktivní list, `all` = všechny listy dokumentu */
   | { k: "recompute"; all?: boolean }
+  | FeedbackCmd
   /** úprava kóty / značky podle id (a1…) nebo popisku */
   | { k: "edit"; target: string; patch: AnnPatch }
   /** smazání kót / značek: id nebo popisky, „vlastní“ = všechny vlastní, „vše“ = všechny */
@@ -499,6 +501,8 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   const rt = rawTokens(raw ?? tokens.map((t) => (/\s/.test(t) ? `"${t}"` : t)).join(" "));
   const vs = parseViewSet(rt); // vlna 27: měřítko, posun, výřez, natočení a styl jednoho pohledu
   if (vs) return { k: "views", cmd: vs };
+  const fb = parseFeedback(rt); // vlna 27: výkres změny / ukázat / najít
+  if (fb) return fb;
   const vw = parseDrawingViews(rt);
   if (vw) return vw.op === "fit-set" ? { k: "tol", target: vw.target, tol: vw.code, fit: true, ...(vw.show ? { show: vw.show } : {}) } : { k: "views", cmd: vw };
   const qr = parseDrawingQr(rt); // vlna 25 a15b: nativní QR kód odkazu na listu (cad/agent-drawing-qr.ts)

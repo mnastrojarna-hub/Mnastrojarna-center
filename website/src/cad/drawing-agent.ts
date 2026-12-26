@@ -23,8 +23,10 @@ import { techMarks } from "./w26vyroba/tech-table";
 import { gearTableStatus } from "./drawing-geartable";
 import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
+import { addChanges, changeText, diffAnns } from "./w27vykres/changes";
+import { applyFeedback } from "./w27vykres/feedback-cmd";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
-import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
+import { annLabel, annList, agentToSheet, agentToView, detailSize, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, isMissing, itemText, missingItems, type DimReq } from "./dim-complete";
 import { agentSheet, dimAuxGuard, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
@@ -953,7 +955,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     const res = await compute(doc, sheetMeta(doc, sheet(), idx, extras), o);
     if (res.smart && o.dimensions === "smart") {
       const m = mergeSmart(sheet().annotations, o, res.smart, false, res.views);
-      if (m) put({ ...sheet(), options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: m.annotations });
+      if (m) {
+        const changes = sheetOutdated(doc, sheet()) ? addChanges(sheet().changes, diffAnns(res.views, sheet().annotations, m.annotations)) : sheet().changes;
+        put({ ...sheet(), ...(changes ? { changes } : {}), options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: m.annotations });
+      }
     }
     return res;
   };
@@ -1169,6 +1174,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       for (const s of rep.skipped) issue("dims-skipped", tr("! vynecháno: {0}", s));
       return done({ changed: true, open: true });
     }
+    case "feedback": {
+      const r = await applyFeedback({ doc, sheet, put, compute: computeSheet }, cmd);
+      log.push(...r.log);
+      return done({ changed: r.changed, open: false });
+    }
     case "recompute": {
       // R15: přepočet výkresu po změně modelu – kóty dostanou nové hodnoty (tolerance a styl zůstanou), osiřelé kóty se
       // vypíšou (nesmažou), razítko přepočtu = nynější model; potom znovu kontrola úplnosti kót a překryvů (R15e). Nálezy
@@ -1185,7 +1195,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const o = sheetOptions(s0);
         const r = recomputeSheet(s0, res.views, id, doc);
         if (r.changed) {
-          put(r.sheet);
+          const changes = addChanges(s0.changes, diffAnns(res.views, s0.annotations, r.sheet.annotations));
+          put({ ...r.sheet, ...(changes ? { changes } : {}) });
           any = true;
         }
         const name = s0.name || tr("List {0}", j + 1);
@@ -1819,7 +1830,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const made = makeMark(res, o, anns, cmd.mark, cmd.target, cmd.shift);
       const where = made.where;
       let ann: DrawingAnnotation = { ...made.ann, by: "agent" };
-      if (cmd.mark.type === "note") {
+      if (cmd.mark.type === "note" && !cmd.mark.edge) {
         const v = cmd.mark.text.trim();
         // R2: místní popis = odkaz na geometrii (kóta / popis, bod, hrana, kružnice pohledu); volný bod ani místo na listu ne
         // odkaz na kótu není místní popis plochy – šipka míří na plochu nebo hranu (R2)
@@ -1967,7 +1978,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const d = details.find((x) => x.label === label)!;
       const p = chk.details?.find((x) => x.label === label);
       const warn = chk.warnings.filter((w) => w.includes(` ${label}`));
-      log.push(p ? tr("✓ detail {0} (pohled {1}, střed {2}, r {3}, {4}) – na listu x {5}…{6}, y {7}…{8}", label, VIEW_NAME(d.view, o), `[${fmtN(viewToAgent([d.cx, d.cy])[0])}; ${fmtN(viewToAgent([d.cx, d.cy])[1])}]`, fmtN(d.r), scaleLabel(d.scale), fmtN(p.x), fmtN(p.x + p.w), fmtN(H - (p.y + p.h)), fmtN(H - p.y)) : tr("⚠ detail {0} uložen, ale na listu není: {1}", label, warn.join("; ") || "—"));
+      log.push(p ? tr("✓ detail {0} (pohled {1}, střed {2}, {3}, {4}) – na listu x {5}…{6}, y {7}…{8}", label, VIEW_NAME(d.view, o), `[${fmtN(viewToAgent([d.cx, d.cy])[0])}; ${fmtN(viewToAgent([d.cx, d.cy])[1])}]`, detailSize(d), scaleLabel(d.scale), fmtN(p.x), fmtN(p.x + p.w), fmtN(H - (p.y + p.h)), fmtN(H - p.y)) : tr("⚠ detail {0} uložen, ale na listu není: {1}", label, warn.join("; ") || "—"));
       return done({ changed: true, open: true });
     }
     case "model": {
@@ -2045,8 +2056,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (o.dimensions === "smart" && res.smart) {
     const m = mergeSmart(anns, o, res.smart, false, res.views);
     if (m) {
+      const changes = sheetOutdated(doc, s) ? addChanges(s.changes, diffAnns(res.views, anns, m.annotations)) : s.changes;
       anns = m.annotations;
-      doc.drawings![idx] = { ...s, options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: anns };
+      doc.drawings![idx] = { ...s, ...(changes ? { changes } : {}), options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: anns };
       changed = true;
       if (m.userLost) res = { ...res, warnings: [...res.warnings, lostEditsText(m.userLost)] };
     }
@@ -2057,6 +2069,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const mode = o.dimensions === "smart" ? tr("Chytré kóty ({0})", o.dimStyle === "baseline" ? tr("od základny") : tr("řetězově")) : o.dimensions === "auto" ? tr("Auto + Ø (zapečené)") : o.dimensions === "overall" ? tr("jen celkové (zapečené)") : tr("bez automatických kót");
   const where = has ? (n > 1 ? tr(" (list {0}/{1})", pos + 1, n) : "") : tr(" (zatím neuložený – výchozí volby)");
   L.push(tr("Výkres „{0}“{1}: list {2} {3} · měřítko {4} · pohledy: {5} · kóty: {6}", s.name, where, res.sheet.name, o.orientation === "portrait" ? tr("na výšku") : tr("na šířku"), res.scale, [...views.map((v) => VIEW_NAME(v.key, o)), ...(o.views.iso ? [VIEW_NAME("iso")] : [])].join(", ") || "—", mode));
+  const chg = doc.drawings![idx].changes;
+  if (chg?.length) L.push(tr("Změna modelu na listu ({0}): {1} – výkres změny hotovo", chg.length, chg.slice(0, 8).map((c) => changeText(c)).join(", ") + (chg.length > 8 ? " …" : "")));
   if (first) L.push(sheetsLine(doc, activeSheetIndex(doc)));
   const extra = [o.rotation === 1000 ? tr("hlavní pohled z boku (osa Y vodorovně)") : o.rotation ? tr("otočení {0}°", o.rotation) : "", o.section ? sectionStatusText(o.section, o.section.kind === "half" ? tr("poloviční") : tr("celý")) : "", o.bomTable === false ? tr("bez kusovníku") : "", o.balloons === false ? tr("bez balónků") : "", hasDrawnSprings(doc) ? (o.springs === "full" ? tr("pružiny plně (šroubovice)") : tr("pružiny zjednodušeně (ISO 2162-1)")) : ""].filter(Boolean);
   if (extra.length) L.push(tr("Volby: {0}", extra.join(" · ")));

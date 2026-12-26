@@ -718,6 +718,8 @@ export function withDimRole(a: DimAnn, role: "none" | "basic" | "check" | "aux")
   return n;
 }
 export const dimRoleOf = (a: DrawingAnnotation): "none" | "basic" | "check" | "aux" => a.role ?? (isAuxDim(a) ? "aux" : "none");
+/** velikost oblasti detailu: kruh „r 15“, okno „okno 30 × 20“ (celá šířka a výška) */
+export const detailSize = (d: { r: number; win?: readonly [number, number] }) => (d.win ? tr("okno {0} × {1}", fmtN(2 * d.win[0]), fmtN(2 * d.win[1])) : `r ${fmtN(d.r)}`);
 export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingAnnotation {
   const bad = (k: string) => new Error(tr("{0} nelze u {1} upravit – lze: {2}", k, tr(TYPE_NAME[a.type]), ALLOWED[a.type].join(", ") || "—"));
   const keys = Object.keys(p) as (keyof AnnPatch)[];
@@ -772,7 +774,7 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
 const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", callout: "popisu", note: "poznámky", text: "textu", roughness: "drsnosti", gdt: "geometrické tolerance", datum: "základny", centerline: "osy" };
 const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná", role: "druh", places: "místa", prefix: "předpona", mat: "úběr", lay: "směr", proc: "způsob", around: "dokola", symbol: "značka", weld: "svar" };
 const ALLOWED_KEYS: Record<DrawingAnnotation["type"], (keyof AnnPatch)[]> = {
-  dim: ["offset", "text", "prefix", "suffix", "aux", "role", "places"],
+  dim: ["offset", "text", "suffix", "prefix", "aux", "role", "places"],
   callout: ["suffix", "shift"],
   note: ["text", "value", "weld", "shift"],
   text: ["text", "height", "shift"],
@@ -800,7 +802,7 @@ export function viewRangeLines(res: DrawingResult, o: Partial<DrawingOptions>): 
   }
   for (const d of o.details ?? []) {
     const p = res.details?.find((x) => x.label === d.label);
-    L.push(tr("  detail {0} (z pohledu {1}, střed {2}, r {3}, {4}){5}", d.label, NAME(d.view, o), fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r), scaleLabel(d.scale), p ? tr(" · na listu x {0}…{1}, y {2}…{3}", fmtN(p.x), fmtN(p.x + p.w), fmtN(H - (p.y + p.h)), fmtN(H - p.y)) : tr(" · není na listu")));
+    L.push(tr("  detail {0} (z pohledu {1}, střed {2}, {3}, {4}){5}", d.label, NAME(d.view, o), fmtP(viewToAgent([d.cx, d.cy])), detailSize(d), scaleLabel(d.scale), p ? tr(" · na listu x {0}…{1}, y {2}…{3}", fmtN(p.x), fmtN(p.x + p.w), fmtN(H - (p.y + p.h)), fmtN(H - p.y)) : tr(" · není na listu")));
   }
   return L;
 }
