@@ -2,7 +2,9 @@
 # Sady měření výkonu velkých sestav (.github/workflows/mereni-vykonu.yml; jde pustit i ručně: bash e2e/w26vykon/mereni.sh otaceni-300).
 # Změna tohoto souboru na pracovní větvi měření spustí. Každé číslo se měří třikrát.
 set -e
-[ "$1" = seznam ] && { echo '["odezva-a","odezva-b","odezva-c","odezva-d","otaceni-300","otaceni-3000","otaceni-6000","otaceni-b30000","otevreni-3000","otevreni-b30000"]'; exit 0; }
+# Co měřit příštím pushem. Všechny sady: odezva-a..d (první otevření na čtyřech strojích), otaceni-300|3000|6000|b30000, otevreni-3000|b30000.
+SADY="odezva-a odezva-b odezva-c odezva-d"
+[ "$1" = seznam ] && { printf '["%s"]\n' "${SADY// /\",\"}"; exit 0; }
 cd "$(dirname "$0")/../.."
 export E2E_BIG_DIR="${E2E_BIG_DIR:-${RUNNER_TEMP:-/tmp}/mereni}" E2E_BASE="${E2E_BASE:-http://127.0.0.1:4191}"
 mkdir -p "$E2E_BIG_DIR"
