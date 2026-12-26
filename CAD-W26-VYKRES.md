@@ -77,3 +77,6 @@ Všechny jsou v zobrazení Výkres, v panelu listu.
 - Kóta označená `doplní zákazník` se odsune, když by delší text překryl jiný prvek nebo rám.
 - Hrana procházející znakem hloubky ↧ v popisu díry je překryv; dřív ji kontrola neviděla.
 - Šipka popisu díry se při odsunutí přesadí na bližší stranu kružnice.
+- Nový výkres v GUI si dál pamatuje obecné volby posledního listu, ale ne řezy, detaily, posuny a funkční rozměry jiného dílu (`remember.ts`).
+- Výtah předlohy z PDF čte úchylky psané nad sebou jako toleranci kóty, ne jako další kótu „0“ (`stacked-devs.ts`).
+- Rámeček tolerance a poznámka hledají nejdřív místo mimo hrany dílu.
