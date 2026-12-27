@@ -33,7 +33,6 @@ if (!fs.existsSync(file)) execFileSync(process.execPath, [path.join(__dirname, '
   const what = process.env.E2E_LONGEST || 'otevření'; // „kolize“ = úlohy při kontrole kolizí téže sestavy
   let from = 0;
   if (what === 'kolize') {
-    await p.waitForTimeout(4000);
     from = await p.evaluate(() => performance.now());
     await p.evaluate(() => window.mncad.run('kolize'));
     await p.waitForTimeout(600);
