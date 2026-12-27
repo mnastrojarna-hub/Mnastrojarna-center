@@ -1,0 +1,28 @@
+# Vlna 27 – otvory v rozvinu plechu, díra začínající v materiálu
+{0}: otvor vede přes ohyb. V rozvinu je obrys podle neutrálního vlákna, takže stěny otvoru budou po ohnutí šikmé – přesný otvor vyvrtejte až po ohnutí.	{0}: the opening runs across a bend. The flat pattern shows its outline along the neutral line, so its walls will be slanted after bending – drill a precise hole after bending.
+{0}: příruba s materiálem uvnitř je kratší než její ohyb – prodlužte ji.	{0}: the flange with material inside is shorter than its bend – make it longer.
+{0}: sražení nebo zaoblení hran rozvin nekreslí – dělá se po vyřezání.	{0}: the flat pattern does not draw edge chamfers or fillets – they are made after cutting.
+{0}: svar do rozvinu nepatří – dělá se po ohnutí.	{0}: a weld does not belong in the flat pattern – it is made after bending.
+{0}: v rozvinu je jen průchozí otvor, zahloubení se dělá po vyřezání.	{0}: the flat pattern has only the through hole; the counterbore or countersink is made after cutting.
+{0}: výřez neleží na rovné ploše plechu – rozvin bez něj by byl špatně.	{0}: the cut-out does not lie on a flat face of the sheet – the flat pattern would be wrong without it.
+{0}: výřez nemá skicu – rozvin bez něj by byl špatně.	{0}: the cut-out has no sketch – the flat pattern would be wrong without it.
+{0}: závit se v rozvinu nekreslí – řeže se do vypáleného otvoru.	{0}: the flat pattern does not draw the thread – it is tapped into the cut hole.
+bez jádra nejde určit, co z plechu odebral.	without the geometry kernel it is not possible to tell what it removed from the sheet.
+Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).	The hole point [{0}] lies inside the material – the hole also removed {1} mm above it. Enter a point on the surface you drill from; when drilling from below, reverse the direction (direction 0 0 1).
+díra neprojde plechem skrz kolmo na jeho plochu (slepá díra, vrták podél příruby nebo do hrany). Veďte ji skrz plochu, nebo ji pro rozvin potlačte a vyvrtejte po ohnutí.	the hole does not go through the sheet square to its face (blind hole, drill running along a flange or into an edge). Take it through the face, or suppress it for the flat pattern and drill it after bending.
+neodebírá celou tloušťku plechu. Kapsu pro rozvin potlačte a vyrobte ji po vyřezání.	it does not remove the full sheet thickness. Suppress the pocket for the flat pattern and machine it after cutting.
+obrys otvoru se nepodařilo uzavřít.	the outline of the opening could not be closed.
+obrys přes ohyb se nepodařilo uzavřít. Posuňte otvor mimo ohyb.	the outline across the bend could not be closed. Move the opening away from the bend.
+obrys u ohybu se nepodařilo určit. Posuňte otvor dál od ohybu.	the outline next to the bend could not be found. Move the opening further from the bend.
+obrys v ohybu se nepodařilo určit. Posuňte otvor mimo ohyb.	the outline in the bend could not be found. Move the opening away from the bend.
+otvor není kolmý na plochu plechu. Rozvin se řeže kolmo, takže by po ohnutí neseděl. Zadejte ho kolmo k ploše.	the opening is not square to the sheet face. The flat pattern is cut square, so it would not fit after bending. Place it square to the face.
+po jeho odebrání by rozvin nebyl jeden souvislý plech.	after removing it the flat pattern would not be one connected sheet.
+prvek se nepostavil ({0}). Opravte ho, nebo ho potlačte.	the feature did not build ({0}). Fix it or suppress it.
+přidává na plech materiál, a ten rozvin nezná. Díl k rozvinutí stavte jen prvky z karty Plech a otvory.	it adds material to the sheet, which the flat pattern does not know. Build a part for unfolding only with features from the Sheet metal tab and openings.
+Rozvin zastaven – otvor se do plochého dílu nepodařilo vyříznout. Zkontrolujte, že otvory leží v obrysu a nepřekrývají se.	Flat pattern stopped – an opening could not be cut into the flat part. Check that the openings lie inside the outline and do not overlap.
+Rozvin zastaven – prvek „{0}“ v něm nejde správně zakreslit: {1}	Flat pattern stopped – feature “{0}” cannot be drawn in it correctly: {1}
+těleso plechu po něm v modelu není.	the sheet body is not in the model after it.
+v ohybu neprojde celou tloušťkou plechu. Posuňte otvor mimo ohyb, nebo ho veďte skrz.	it does not go through the full sheet thickness in the bend. Move the opening away from the bend or take it through.
+zasahuje mimo rovné plochy a ohyby plechu (například do tvářeného prvku) – v rozvinu by {0} % odebraného materiálu chybělo.	it reaches outside the flat faces and bends of the sheet (for example into a formed feature) – {0} % of the removed material would be missing in the flat pattern.
+#!dynamic
+díra začíná uvnitř materiálu a bere i kus nad bodem: zadej bod na povrchu, odkud se vrtá (bez z = povrch), při vrtání zespodu obrať směr	the hole starts inside the material and also removes a piece above the point: enter a point on the surface you drill from (without z = the surface); when drilling from below, reverse the direction

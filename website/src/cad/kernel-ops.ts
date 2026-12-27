@@ -53,6 +53,7 @@ import { memoryFailure } from "./w25step19/kernel-memory";
 import { asmPartJob, exportStats, stepStats } from "./export-verify";
 import { validityOfDoc } from "./validity-kernel";
 import { dfmOfDoc } from "./w26vyroba/dfm-kernel";
+import { kernelLayout } from "./ext/sheetmetal-flat-kernel";
 import { unrollOfDoc } from "./w27rozvin/face-kernel";
 import { withExactProgress } from "./w26pohyb/exact-progress";
 import type { KernelEnvelope, KernelPost, KernelReqOp, KernelResults } from "./kernel-protocol";
@@ -507,6 +508,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       case "validity":
         // vlna 26 N20-08: průběh po plochách (n z N) – dřív minuty beze změny
         reply(post, m, await withExactProgress((done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } }), () => validityOfDoc(m.doc, m.maxFaces !== undefined ? { maxFaces: m.maxFaces } : {})));
+        break;
+      case "sheetFlat":
+        reply(post, m, await kernelLayout(m.doc));
         break;
       case "unroll":
         reply(post, m, await unrollOfDoc(m.doc, m.faces, m.opts));

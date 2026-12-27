@@ -411,12 +411,12 @@ Majitel: dnešní ukázky „vypadají, jako když se to učil kreslit prvák“
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| UK27-01 | **Složitý postupový nástroj:** pás plechu a aspoň 10 skutečných kroků (hledáček, děrování, nástřih, tažení, kalibrace, lem a závit, ražení, ohyby, boční střih klínem, oddělení), stojánek, sloupky, pružiny, šrouby, kolíky. Pohyb zdvihu s kontrolou kolizí, kusovník, výkres sestavy s pozicemi. | Z pásu je vidět vznik dílu krok po kroku; nástroj se otevře a zavře bez skutečné kolize. | P1 |
-| UK27-02 | **Svařenec** místo jednoduchého úhelníku: svary viditelné v modelu a značky na výkrese. | Housenky svarů jsou vidět na první pohled. | P1 |
-| UK27-03 | **Hřídel jako z převodovky:** osazení, zápichy, drážky pro pera, závit, drážkování nebo ozubení, čepy s tolerancí a drsností, výkres. | Nástrojař v ní vidí skutečný díl. | P1 |
-| UK27-04 | **Plechový díl** s ohyby, žaluziemi, prolisy, lemy a rozvinem; po dokončení RZ27 i ukázka složitého rozvinu (přechod čtverec na kruh, váza). | Model i rozvin na jeden klik. | P1 |
-| UK27-05 | **Další složitá sestava** (převodovka s ozubením, ložisky a skříní, s pohybem). Slabé ukázky nahradit nebo vylepšit, přechodový kus zůstává. | Každá ukázka předvádí jinou schopnost. | P1 |
-| UK27-06 | **Jednotný vzhled a rychlost:** stejný styl náhledů, u každé ukázky krátce, co předvádí; velké ukázky se stahují až po kliknutí a otevřou se rychle i na telefonu. | Úvodní stránka se nezpomalí; ukázky mají zkoušku otevření PC i telefon. | P1 |
+| UK27-01 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Složitý postupový nástroj:** pás plechu a aspoň 10 skutečných kroků (hledáček, děrování, nástřih, tažení, kalibrace, lem a závit, ražení, ohyby, boční střih klínem, oddělení), stojánek, sloupky, pružiny, šrouby, kolíky. Pohyb zdvihu s kontrolou kolizí, kusovník, výkres sestavy s pozicemi. | Z pásu je vidět vznik dílu krok po kroku; nástroj se otevře a zavře bez skutečné kolize. | P1 |
+| UK27-02 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Svařenec** místo jednoduchého úhelníku: svary viditelné v modelu a značky na výkrese. | Housenky svarů jsou vidět na první pohled. | P1 |
+| UK27-03 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Hřídel jako z převodovky:** osazení, zápichy, drážky pro pera, závit, drážkování nebo ozubení, čepy s tolerancí a drsností, výkres. | Nástrojař v ní vidí skutečný díl. | P1 |
+| UK27-04 | **[27. 12.: plechový díl hotový na větvi `claude/w27-ukazky-2`; chybí ukázka složitého rozvinu]** **Plechový díl** s ohyby, žaluziemi, prolisy, lemy a rozvinem; po dokončení RZ27 i ukázka složitého rozvinu (přechod čtverec na kruh, váza). | Model i rozvin na jeden klik. | P1 |
+| UK27-05 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Další složitá sestava** (převodovka s ozubením, ložisky a skříní, s pohybem). Slabé ukázky nahradit nebo vylepšit, přechodový kus zůstává. | Každá ukázka předvádí jinou schopnost. | P1 |
+| UK27-06 | **[27. 12.: hotovo na větvi `claude/w27-ukazky-2`, zveřejnění čeká na souhlas majitele]** **Jednotný vzhled a rychlost:** stejný styl náhledů, u každé ukázky krátce, co předvádí; velké ukázky se stahují až po kliknutí a otevřou se rychle i na telefonu. | Úvodní stránka se nezpomalí; ukázky mají zkoušku otevření PC i telefon. | P1 |
 
 ### 6.12c Práce s 3D tvary, lišta a cesta do sestavy (požadavek majitele 26. 12. 2026, celé PŘED serverem MCP)
 
@@ -441,12 +441,12 @@ Majitel: „Horní menu jsi vylepšil. Teď potřebuju UI a UX všech ostatních
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| OK27-01 | **Okno příkazu vlevo:** Vysunout, Tažení a všechny další se otevřou vlevo hned vedle stromu historie (dnes vpravo). Jde přesunout, místo si pamatuje. | Všechny příkazy stejně, nezakrývá strom ani kostku. | P1 |
-| OK27-02 | **Nový vzhled všech oken:** formuláře příkazů, měření, údaje o ploše, hmotnost, kolize, řez, proměnné, nastavení, export, knihovna, dotazy. Jednotné, přehledné, velké ikony, málo textu, hlavní volby nahoře, zbytek rozbalit. | Seznam všech oken se snímkem před a po; stejné na PC i telefonu. | P1 |
-| OK27-03 | **Kostka pohledů:** klik i na hrany, rohy a sousední strany; i při pohledu shora jde jedním klikem na pravý, levý, přední; šipky pro otočení o 90° a pootočení v rovině. | Z každého pohledu se jde na sousední jedním klikem. | P1 |
-| OK27-04 | **Vizuální lišta uprostřed nahoře pod pásem:** barva dílu a plochy, styl zobrazení, řez, průhlednost, skrýt/ukázat, přizpůsobit, filtr výběru. | Na jeden klik, nezakrývá model, na telefonu se sbalí. | P1 |
-| OK27-05 | **Výběr polem:** tažením vybrat vše, co odpovídá filtru (plochy, hrany, prvky, tělesa, komponenty), s počtem vybraných. | Klik do prázdna a tažení funguje pro každý filtr; ověřeno, ne předpoklad. | P1 |
-| OK27-06 | **Měření nemění filtr natrvalo:** volba hrany platí jen pro měření, po něm se filtr vrátí na výchozí podle druhu dokumentu (díl → díl, sestava → komponenta, výkres a skica → bod/hrana). Zámek „držet trvale“ pro toho, kdo chce. | Po každém příkazu je filtr tam, kde byl; se zámkem zůstane. | P1 |
+| OK27-01 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Okno příkazu vlevo:** Vysunout, Tažení a všechny další se otevřou vlevo hned vedle stromu historie (dnes vpravo). Jde přesunout, místo si pamatuje. | Všechny příkazy stejně, nezakrývá strom ani kostku. | P1 |
+| OK27-02 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Nový vzhled všech oken:** formuláře příkazů, měření, údaje o ploše, hmotnost, kolize, řez, proměnné, nastavení, export, knihovna, dotazy. Jednotné, přehledné, velké ikony, málo textu, hlavní volby nahoře, zbytek rozbalit. | Seznam všech oken se snímkem před a po; stejné na PC i telefonu. | P1 |
+| OK27-03 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Kostka pohledů:** klik i na hrany, rohy a sousední strany; i při pohledu shora jde jedním klikem na pravý, levý, přední; šipky pro otočení o 90° a pootočení v rovině. | Z každého pohledu se jde na sousední jedním klikem. | P1 |
+| OK27-04 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Vizuální lišta uprostřed nahoře pod pásem:** barva dílu a plochy, styl zobrazení, řez, průhlednost, skrýt/ukázat, přizpůsobit, filtr výběru. | Na jeden klik, nezakrývá model, na telefonu se sbalí. | P1 |
+| OK27-05 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Výběr polem:** tažením vybrat vše, co odpovídá filtru (plochy, hrany, prvky, tělesa, komponenty), s počtem vybraných. | Klik do prázdna a tažení funguje pro každý filtr; ověřeno, ne předpoklad. | P1 |
+| OK27-06 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20]** **Měření nemění filtr natrvalo:** volba hrany platí jen pro měření, po něm se filtr vrátí na výchozí podle druhu dokumentu (díl → díl, sestava → komponenta, výkres a skica → bod/hrana). Zámek „držet trvale“ pro toho, kdo chce. | Po každém příkazu je filtr tam, kde byl; se zámkem zůstane. | P1 |
 
 ### 6.12e Ostrý obraz a práce s 2D výkresem DWG/DXF (požadavek majitele 26. 12. 2026, PŘED serverem MCP)
 
@@ -491,11 +491,11 @@ Skutečnost: model se už dnes počítá a kreslí v počítači uživatele; ze 
 
 | ID | Co | Hotovo, když | Priorita |
 |---|---|---|---|
-| VS27-01 | **Rozpoznání příčiny:** z doby snímků, dlouhých úloh a paměti pozná, zda brzdí grafika, výpočet, nebo paměť. Bez planých poplachů. | Uměle vyvolaná každá příčina správně určena. | P1 |
-| VS27-02 | **Nabídka „Uložit do počítače“:** připravená sestava (sítě, strom, vazby, náhled) se uloží do prostoru prohlížeče na disku; díly se čtou z disku až podle potřeby a z paměti se pouštějí. Ukáže velikost a volné místo, jde smazat, funguje i bez internetu po načtení stránky. | Změřené druhé otevření a špička paměti před/po u 3 000 a 30 000 dílů. | P1 |
-| VS27-03 | **Nabídka „Odlehčit zobrazení“**, když brzdí grafika: v pohybu jen velké díly, zbytek po zastavení; skrýt normálie; pracovat jen s vybranou podsestavou. Ostrost zůstává plná. | Otáčení 30 000 dílů měřitelně plynulejší, číslo v plánu. | P1 |
-| VS27-04 | Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
-| VS27-05 | **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
+| VS27-01 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Rozpoznání příčiny:** z doby snímků, dlouhých úloh a paměti pozná, zda brzdí grafika, výpočet, nebo paměť. Bez planých poplachů. | Uměle vyvolaná každá příčina správně určena. | P1 |
+| VS27-02 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Nabídka „Uložit do počítače“:** připravená sestava (sítě, strom, vazby, náhled) se uloží do prostoru prohlížeče na disku; díly se čtou z disku až podle potřeby a z paměti se pouštějí. Ukáže velikost a volné místo, jde smazat, funguje i bez internetu po načtení stránky. | Změřené druhé otevření a špička paměti před/po u 3 000 a 30 000 dílů. | P1 |
+| VS27-03 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Nabídka „Odlehčit zobrazení“**, když brzdí grafika: v pohybu jen velké díly, zbytek po zastavení; skrýt normálie; pracovat jen s vybranou podsestavou. Ostrost zůstává plná. | Otáčení 30 000 dílů měřitelně plynulejší, číslo v plánu. | P1 |
+| VS27-04 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** Nabídka přijde jednou, česky a stručně, s odpovědí „Už se neptat“; stejné volby v Zobrazení. | PC i telefon klikáním. | P1 |
+| VS27-05 | **[27. 12.: ✅ nasazeno (0.1.0-172e0e12), brána 20/20; měřeno bez skutečné grafické karty a telefonu]** **Přeměřit otáčení v plném rozlišení** (po DD27-01) a opravit čísla v `CAD-W26-VYKON.md`. | 300 / 3 000 / 6 000 / 30 000 dílů. | P1 |
 
 Stav 26. 12. 2026 (větev `claude/w27-velke`, podrobná čísla v `CAD-W26-VYKON.md`):
 

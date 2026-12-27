@@ -67,7 +67,7 @@ html[data-mncad-theme="dark"] {
   .cad-okno {
     position: absolute;
     inset: auto 0 0;
-    max-height: min(58vh, 62%);
+    max-height: min(58vh, 66%);
     border-top: 1px solid var(--cad-okno-line);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -12px 32px -8px rgb(39 36 37 / 0.35);
@@ -1064,6 +1064,11 @@ html[data-cad-vis] [data-soft-toolbar] {
   }
   .cad-okno .cad-stav.h-\[3\.75rem\] {
     height: 42px;
+  }
+  /* klidný stav („v pořádku“, „náhled ukazuje model před prvkem“) na telefonu místo nebere – patří rozměrům; hláška si vezme
+     svou výšku zdola, pole nahoře se neposunou */
+  .cad-okno .cad-stav:is([data-form-status="ok"], [data-form-status="pending"]):not(:has([data-form-ok-wait])) {
+    display: none;
   }
   /* výstraha a chyba (i s tlačítkem nápravy) musí být čitelná celá; OK je pod ní a nehne se */
   .cad-okno .cad-stav.h-\[3\.75rem\]:is([data-form-status="warning"], [data-form-status="error"]) {

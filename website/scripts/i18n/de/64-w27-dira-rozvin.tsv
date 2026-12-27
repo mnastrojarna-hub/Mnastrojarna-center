@@ -1,0 +1,28 @@
+# Vlna 27 – otvory v rozvinu plechu, díra začínající v materiálu
+{0}: otvor vede přes ohyb. V rozvinu je obrys podle neutrálního vlákna, takže stěny otvoru budou po ohnutí šikmé – přesný otvor vyvrtejte až po ohnutí.	{0}: Die Öffnung verläuft über eine Biegung. Die Abwicklung zeigt den Umriss entlang der neutralen Faser, die Wände stehen nach dem Biegen daher schräg – eine genaue Bohrung erst nach dem Biegen bohren.
+{0}: příruba s materiálem uvnitř je kratší než její ohyb – prodlužte ji.	{0}: Der Flansch mit Material innen ist kürzer als seine Biegung – verlängern Sie ihn.
+{0}: sražení nebo zaoblení hran rozvin nekreslí – dělá se po vyřezání.	{0}: Fasen und Verrundungen von Kanten zeichnet die Abwicklung nicht – sie entstehen nach dem Zuschnitt.
+{0}: svar do rozvinu nepatří – dělá se po ohnutí.	{0}: Eine Schweißnaht gehört nicht in die Abwicklung – sie entsteht nach dem Biegen.
+{0}: v rozvinu je jen průchozí otvor, zahloubení se dělá po vyřezání.	{0}: Die Abwicklung enthält nur die Durchgangsbohrung, die Senkung entsteht nach dem Zuschnitt.
+{0}: výřez neleží na rovné ploše plechu – rozvin bez něj by byl špatně.	{0}: Der Ausschnitt liegt nicht auf einer ebenen Blechfläche – ohne ihn wäre die Abwicklung falsch.
+{0}: výřez nemá skicu – rozvin bez něj by byl špatně.	{0}: Der Ausschnitt hat keine Skizze – ohne ihn wäre die Abwicklung falsch.
+{0}: závit se v rozvinu nekreslí – řeže se do vypáleného otvoru.	{0}: Das Gewinde zeichnet die Abwicklung nicht – es wird in die geschnittene Bohrung geschnitten.
+bez jádra nejde určit, co z plechu odebral.	ohne den Geometriekern lässt sich nicht bestimmen, was es vom Blech entfernt hat.
+Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).	Der Bohrpunkt [{0}] liegt im Material – die Bohrung hat auch {1} mm darüber entfernt. Geben Sie einen Punkt auf der Oberfläche an, von der gebohrt wird; beim Bohren von unten die Richtung umkehren (richtung 0 0 1).
+díra neprojde plechem skrz kolmo na jeho plochu (slepá díra, vrták podél příruby nebo do hrany). Veďte ji skrz plochu, nebo ji pro rozvin potlačte a vyvrtejte po ohnutí.	Die Bohrung geht nicht senkrecht durch das Blech (Sackloch, Bohrer entlang eines Flansches oder in die Kante). Führen Sie sie durch die Fläche oder unterdrücken Sie sie für die Abwicklung und bohren Sie nach dem Biegen.
+neodebírá celou tloušťku plechu. Kapsu pro rozvin potlačte a vyrobte ji po vyřezání.	es entfernt nicht die ganze Blechdicke. Unterdrücken Sie die Tasche für die Abwicklung und fertigen Sie sie nach dem Zuschnitt.
+obrys otvoru se nepodařilo uzavřít.	der Umriss der Öffnung ließ sich nicht schließen.
+obrys přes ohyb se nepodařilo uzavřít. Posuňte otvor mimo ohyb.	der Umriss über die Biegung ließ sich nicht schließen. Verschieben Sie die Öffnung aus der Biegung.
+obrys u ohybu se nepodařilo určit. Posuňte otvor dál od ohybu.	der Umriss an der Biegung ließ sich nicht bestimmen. Verschieben Sie die Öffnung weiter von der Biegung weg.
+obrys v ohybu se nepodařilo určit. Posuňte otvor mimo ohyb.	der Umriss in der Biegung ließ sich nicht bestimmen. Verschieben Sie die Öffnung aus der Biegung.
+otvor není kolmý na plochu plechu. Rozvin se řeže kolmo, takže by po ohnutí neseděl. Zadejte ho kolmo k ploše.	die Öffnung steht nicht senkrecht zur Blechfläche. Die Abwicklung wird senkrecht geschnitten, sie würde nach dem Biegen nicht passen. Setzen Sie sie senkrecht zur Fläche.
+po jeho odebrání by rozvin nebyl jeden souvislý plech.	nach dem Entfernen wäre die Abwicklung kein zusammenhängendes Blech.
+prvek se nepostavil ({0}). Opravte ho, nebo ho potlačte.	das Feature wurde nicht gebaut ({0}). Korrigieren oder unterdrücken Sie es.
+přidává na plech materiál, a ten rozvin nezná. Díl k rozvinutí stavte jen prvky z karty Plech a otvory.	es fügt dem Blech Material hinzu, das die Abwicklung nicht kennt. Bauen Sie ein Teil zum Abwickeln nur mit Features der Registerkarte Blech und Öffnungen.
+Rozvin zastaven – otvor se do plochého dílu nepodařilo vyříznout. Zkontrolujte, že otvory leží v obrysu a nepřekrývají se.	Abwicklung gestoppt – eine Öffnung ließ sich nicht in das flache Teil schneiden. Prüfen Sie, dass die Öffnungen im Umriss liegen und sich nicht überlappen.
+Rozvin zastaven – prvek „{0}“ v něm nejde správně zakreslit: {1}	Abwicklung gestoppt – Feature „{0}“ lässt sich darin nicht richtig zeichnen: {1}
+těleso plechu po něm v modelu není.	der Blechkörper ist danach nicht mehr im Modell.
+v ohybu neprojde celou tloušťkou plechu. Posuňte otvor mimo ohyb, nebo ho veďte skrz.	es geht in der Biegung nicht durch die ganze Blechdicke. Verschieben Sie die Öffnung aus der Biegung oder führen Sie sie durch.
+zasahuje mimo rovné plochy a ohyby plechu (například do tvářeného prvku) – v rozvinu by {0} % odebraného materiálu chybělo.	es reicht über die ebenen Flächen und Biegungen hinaus (zum Beispiel in ein Umformelement) – in der Abwicklung würden {0} % des entfernten Materials fehlen.
+#!dynamic
+díra začíná uvnitř materiálu a bere i kus nad bodem: zadej bod na povrchu, odkud se vrtá (bez z = povrch), při vrtání zespodu obrať směr	die Bohrung beginnt im Material und entfernt auch ein Stück über dem Punkt: gib einen Punkt auf der Oberfläche an, von der gebohrt wird (ohne z = Oberfläche); beim Bohren von unten die Richtung umkehren

@@ -146,6 +146,27 @@ async function flow(b, k) {
         ok(/\.dxf$/i.test(dxf.name) && /LINE/.test(dxf.bytes.toString('latin1')), `${k}: Rozvin → DXF (${dxf.name}, ${dxf.bytes.length} B)`);
         const svg = await L.download(p, () => L.ribbon(p, 'sheet.svg'));
         ok(/<svg/.test(svg.bytes.toString('utf8')), `${k}: Rozvin → SVG (${svg.name})`);
+        // vlna 27: díra kliknutá do základny a do šikmé příruby musí být v DXF, slepá díra výstup zastaví (dřív ji rozvin vynechal)
+        await L.run(p, `nový díl "Klik"\n${SHEET}`);
+        await L.tab(p, tabName); await L.ribbon(p, 'sheet.flange');
+        await L.pick(p, 'edge', await edgeAt(p, [100, 0, 2])); await L.peek(p, false); await L.field(p, 'Úhel ohybu', 45); await L.field(p, 'Délka příruby', 60); await L.okBtn(p);
+        const s45 = Math.SQRT1_2;
+        // vnitřní líc příruby: oblouk R1 končí v [100 + s; 3 − s], těžiště líce je o 30 mm dál po sklonu
+        const inner = [100 + s45 + 30 * s45, 0, 3 - s45 + 30 * s45];
+        for (const [at, d] of [[[0, 0, 2], 8], [inner, 12]]) {
+          await L.tab(p, 'Tvorba'); await L.ribbon(p, 'hole');
+          await L.pick(p, 'face', await faceAt(p, at)); await L.peek(p, false);
+          await L.field(p, 'Průměr', d); await L.okBtn(p);
+        }
+        await L.tab(p, tabName);
+        const holes = await L.download(p, () => L.ribbon(p, 'sheet.dxf'));
+        const radii = [...holes.bytes.toString('latin1').matchAll(/\nARC\n[\s\S]*?\n40\n([\d.]+)/g)].map((m) => +m[1]).sort((x, y) => x - y);
+        ok((await L.noErrors(p)) && radii.join() === '4,4,6,6', `${k}: díry kliknuté do základny a do příruby 45° jsou v DXF (poloměry ${radii.join(', ') || 'žádné'})`);
+        await L.run(p, 'díra 5 hloubka 1 v -50 0 2'); await L.tab(p, tabName);
+        const got = p.waitForEvent('download', { timeout: 15000 }).catch(() => null);
+        await L.ribbon(p, 'sheet.dxf');
+        ok(!(await got) && /Rozvin zastaven/.test(await p.evaluate(() => document.body.innerText)), `${k}: slepá díra Rozvin → DXF zastaví s vysvětlením, soubor nevznikne`); await p.keyboard.press('Escape');
+        await L.run(p, `nový díl "Klik"\n${SHEET}\ndíra 8 skrz v 0 0`); await L.tab(p, tabName);
         await L.ribbon(p, 'sheet.unfold'); await L.idle(p);
         const okb = p.getByRole('button', { name: 'OK', exact: true }).first(); if (await okb.isVisible()) await L.okBtn(p);
         ok((await L.feats(p)).some((f) => f.ext === 'sheet.unfold') && (await L.noErrors(p)), `${k}: Rozvinout klikáním`);

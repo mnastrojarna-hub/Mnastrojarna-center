@@ -3658,7 +3658,9 @@ export function CadApp() {
       const k = [0, 1, 2].reduce((a, b) => (Math.abs(n[b]) > Math.abs(n[a]) ? b : a), 0);
       const axis = (["X", "Y", "Z"] as const)[k];
       const round = (v: number) => Math.round(v * 100) / 100;
-      updateFeature(active.id, { position: point.map(round) as [number, number, number], axis, flip: n[k] < 0 } as Partial<Feature>);
+      // šikmá plocha (příruba pod 45°): vrtá se kolmo k ní, ne podle nejbližší osy – šikmá díra by v ohnutém plechu neseděla
+      const dirDef = Math.abs(n[k]) < 0.99999 ? { kind: "vector" as const, v: n.map((c) => Math.round(c * 1e6) / 1e6) as [number, number, number] } : undefined;
+      updateFeature(active.id, { position: point.map(round) as [number, number, number], axis, flip: !dirDef && n[k] < 0, dirDef } as Partial<Feature>);
     }
   };
 

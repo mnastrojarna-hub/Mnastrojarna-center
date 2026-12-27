@@ -55,7 +55,9 @@ const near = (a, b, tol = 0.01) => Number.isFinite(a) && Math.abs(a - b) <= tol;
 
     // ════════ B3: polohy po skupinách ════════
     let log = await run('nový díl W15 B3\nkvádr 40 40 30\nkvádr 20 40 10 v 0 0 30\ndíra 5 skrz v 10 10 v 30 10 v 30 30 5');
-    ok(/✓ Díra 1 \(hole\)/.test(log) && !/^[✗⚠]/m.test(log), 'B3: „díra 5 skrz v 10 10 v 30 10 v 30 30 5“ → ✓ Díra 1, bez ⚠ / ✗');
+    // třetí díra začíná uvnitř materiálu (z = 5): program to řekne, jiné upozornění ani chyba být nesmí
+    const warn = log.split('\n').filter((l) => /^\s*[✗⚠]/.test(l));
+    ok(/Díra 1 \(hole\)/.test(log) && warn.length > 0 && warn.every((l) => /Bod díry \[30; 30; 5\] leží uvnitř materiálu/.test(l)), `B3: „díra 5 skrz v 10 10 v 30 10 v 30 30 5“ → Díra 1, jediné upozornění = třetí bod leží uvnitř materiálu (${warn.length}× ${(warn[0] || '-').slice(0, 160)})`);
     ok(/· polohy \(3\): \[10; 10; 40\] \[30; 10; 30\] \[30; 30; 5\]/.test(log), 'B3: stav – tři polohy, z = povrch v místě každé díry (40 / 30) a zadané 5');
     log = await run('měřit těleso');
     const full = 40 * 40 * 30 + 20 * 40 * 10;
