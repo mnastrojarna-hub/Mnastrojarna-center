@@ -246,3 +246,20 @@ Server majitel schválil, **platit se začne, až bude vše hotové a funkční*
 3. **Podmínky objednání:** opravy nasazené; fronta hlášení bez vážných chyb; účty a tarify projdou celý oběh; verze A projde na
    běžném stroji 30 úloh najednou, pád jedné úlohy a útok jedné firmy na data druhé; stejná zadání přes běžný chat a přes Work porovnaná;
    zálohy, obnova a dohled vyzkoušené; velikost stroje určená z měření. Teprve potom vybrat stroj a předložit cenu majiteli.
+
+## Hlášení chyb bez mezer (HL28, zadání majitele 27. 12. 2026) – hned po nasazení větve `claude/w27-nasazeni-f`
+Majitel: každá chyba MNCADu se zaznamená a odejde sama do Supabase (projekt CADu), nikdo na nic nekliká. Ochrany cizího prostředí
+(např. ChatGPT) se neobcházejí. Do hlášení nepatří model, výkres ani data zákazníka.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| HL28-01 | Neodeslaná hlášení jedou s projektem `.mncad` a po otevření na našem webu odejdou sama | e2e `cad-w28-neodeslana` PC + telefon | **na větvi**, čeká na bránu |
+| HL28-02 | Hlášení v projektu zašifrovat veřejným klíčem, dešifrovat jen u nás. **Dnes jsou v souboru jako čitelný text.** Návrh musí říct, kdo a kde drží soukromý klíč | bez klíče nejde přečíst; staré soubory se dál odešlou | |
+| HL28-03 | Soupis všech míst, kde může vzniknout chyba (web, pomocná jádra, výpočet, CLI, MCP, sdílení, PHP, pád procesu a karty, nedostatek paměti, chybný výsledek bez hlášky), a u každého cesta k nahlášení | tabulka bez prázdného řádku a test, který nové místo bez hlášení nepustí | |
+| HL28-04 | Cesty, kde projekt nikdo na webu neotevře: jen STEP nebo PDF z prostředí bez internetu, živý odkaz, nenačtený soubor | každá má cestu, nebo přiznanou mez v návodu | |
+| HL28-05 | Kontrola úplnosti: umělá chyba na každém místě musí dorazit do zkušebního příjmu | počet vyvolaných = počet přijatých | |
+| HL28-06 | Po nasazení opravy ověřit opravu na webu a teprve potom označit staré hlášení za vyřešené | žádné opravené hlášení nezůstane otevřené | |
+
+## Rozpracované k 28. 12. 2026
+- Telefon: kompaktní lišty, skrytí pásu a spodního panelu – na větvi `claude/w27-nasazeni-f`, čeká na bránu.
+- Výkresy z auditu vodní turbíny (automatické kótování, překryvy, kóty mimo list) – větev `claude/w27-vt430`, neslučovat, dokud neprojdou 3 testy.
