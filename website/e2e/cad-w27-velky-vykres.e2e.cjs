@@ -1,11 +1,11 @@
-// Vlna 27, MG27-06 – výkres velké sestavy SKUTEČNÝM KLIKÁNÍM, PC (1440×900) i telefon (390×844), syntetická sestava 24 podsestav /
-// 312 těles / 65 různých dílů:
+// Vlna 27, MG27-06 – výkres velké sestavy SKUTEČNÝM KLIKÁNÍM, PC (1440×900) i telefon (390×844), syntetická sestava 48 podsestav /
+// 624 těles / 65 různých dílů:
 //   otevření výkresu → průběh s textem → Zrušit → Promítnout znovu → list → Výkres auto → list celý v okně, kusovník po podsestavách;
 //   po ručním zvětšení a jiném formátu se list znovu přizpůsobí; stránka při výpočtu reaguje.
 // Spuštění: E2E_BASE=http://127.0.0.1:4084 node e2e/cad-w27-velky-vykres.e2e.cjs <složka>   (ONLY=tel …)
 const K = require('./lib/klik.cjs');
 const { S, ok, step, wants } = K.suite('cad-w27-velky-vykres', process.argv[2]);
-const [KINDS, PLATES, PINS, COPIES] = [8, 8, 5, 3];
+const [KINDS, PLATES, PINS, COPIES] = [8, 8, 5, 6];
 function script() {
   const L = ['nový díl "Kolík"', 'válec 6 20', 'materiál 1.7131'];
   for (let k = 0; k < KINDS; k++) for (let p = 0; p < PLATES; p++) L.push(`nový díl "Deska ${k + 1}-${p + 1}"`, `kvádr ${100 + 4 * k} ${60 + 3 * p} ${6 + (p % 3)}`, `díra ${8 + p} skrz v 40 30`, 'materiál 1.0570');
@@ -39,16 +39,16 @@ async function flow(b, kind) {
     await K.run(p, script());
     await K.tab(p, 'Výkres'); await K.ribbon(p, 'drw');
     await p.evaluate(() => { window.__lag = 0; let l = performance.now(); setInterval(() => { const n = performance.now(); window.__lag = Math.max(window.__lag, n - l); l = n; }, 50); });
-    const label = p.locator('[data-compute-label]');
-    await p.waitForFunction(() => /^Výkres: .* \d+\/\d+/.test(document.querySelector('[data-compute-label]')?.textContent || ''), null, { timeout: 60000, polling: 50 });
-    ok(true, `${kind}: průběh říká, co se dělá – ${await label.innerText().catch(() => 'už hotovo')}`);
-    await p.screenshot({ path: `${S}${kind}-prubeh.png` });
+    // rychlý stroj: Zrušit hned po prvním kroku s počtem dílů, snímek průběhu až z opakovaného výpočtu
+    const label = await p.waitForFunction(() => /^Výkres: .* \d+\/\d+/.exec(document.querySelector('[data-compute-label]')?.textContent || '')?.[0], null, { timeout: 60000, polling: 50 });
     await K.press(p, p.locator('[data-compute-cancel]'));
+    ok(true, `${kind}: průběh říká, co se dělá – ${await label.jsonValue()}`);
     const again = p.locator('[data-drawing-again]'); await again.waitFor({ timeout: 15000 });
     ok(!(await p.evaluate(() => window.mncad.progress())), `${kind}: Zrušit výpočet ukončí`);
     ok(/zrušen/i.test(await again.locator('..').innerText()), `${kind}: okno řekne, že je výpočet zrušený`);
     await p.waitForTimeout(500); await p.screenshot({ path: `${S}${kind}-zruseno.png` });
-    await K.press(p, again); await sheetShown(p); await K.idle(p); await p.waitForTimeout(600); await K.idle(p);
+    await K.press(p, again); await p.locator('[data-compute-label]').waitFor({ timeout: 5000 }).catch(() => {}); await p.screenshot({ path: `${S}${kind}-prubeh.png` });
+    await sheetShown(p); await K.idle(p); await p.waitForTimeout(600); await K.idle(p);
     const f = await fits(p);
     ok(f.in && f.free, `${kind}: Promítnout znovu nakreslí list a celý se vejde do okna (${f.format})`);
     ok((await K.doc(p)).drawings[0].options.bomLevel === 'subs', `${kind}: první list má kusovník a pozice po podsestavách`);
@@ -65,7 +65,7 @@ async function flow(b, kind) {
     ok(f.in && f.free && f.full > 0.8, `${kind}: po Výkres auto je vidět celý list přes okno (${f.format}, ${Math.round(f.full * 100)} %)`);
     await p.screenshot({ path: `${S}${kind}-auto.png` });
     const st = await K.run(p, 'výkres stav');
-    ok(/pozice a kusovník souhlasí: řádků 8, kusů 24/.test(st), `${kind}: pozice = kusovník = model (8 podsestav, 24 kusů)`);
+    ok(/pozice a kusovník souhlasí: řádků 8, kusů 48/.test(st), `${kind}: pozice = kusovník = model (8 podsestav, 48 kusů)`);
   });
   ok(!p.errs.length, `${kind}: bez chyb stránky ${p.errs.join(' | ')}`);
   await p.context().close();
