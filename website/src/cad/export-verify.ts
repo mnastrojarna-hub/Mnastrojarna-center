@@ -100,13 +100,15 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false, exactMax 
   box.delete();
   const c = solidComposition(s);
   const free = compositionOf(s).free;
-  const valid = full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
   // Q-B06: nad EXACT_AUTO_FACES ploch přesná kontrola po tělesech (každé do EXACT_AUTO_FACES ploch, celkem do EXACT_MAX_FACES)
   // N19-21: přesná kontrola téže geometrie (otisk BREP + verze jádra + metoda) z mezipaměti – w25step19/exact-cache.ts
   // kolo 19 (pravda, N19-14): `kontrola přesně step` posune mez na EXACT_MAX_FACES (`exactMax`) – soubor nad 400 ploch jde přesně ověřit
   // MG27-02 (vlna 27): výslovná kontrola sestavy nad 5 000 ploch běží po tělesech dál (dřív nic neověřila a radila totéž znovu)
-  const big = exact && c.faces > exactMax && (c.faces <= EXACT_MAX_FACES || exactMax >= EXACT_MAX_FACES) && c.solids > 1 ? cachedExact(s, c.faces, `solid:${exactMax}`, () => exactCheckBySolid(s, exactMax)) : null;
+  const big = exact && c.faces > exactMax && (c.faces <= EXACT_MAX_FACES || exactMax >= EXACT_MAX_FACES) && c.solids > 1 ? (c.faces > EXACT_MAX_FACES ? exactCheckBySolid(s, exactMax) : cachedExact(s, c.faces, `solid:${exactMax}`, () => exactCheckBySolid(s, exactMax))) : null;
   const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= exactMax ? cachedExact(s, c.faces, "exact", () => exactCheck(s)) : null);
+  // přesně platná jsou všechna tělesa a nic mimo ně není: rychlá kontrola celku by jen znovu zabrala paměť (velká sestava, MG27-02)
+  const all = big?.valid === true && !big.skipped && !c.freeShells && !c.freeFaces;
+  const valid = all ? true : full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
   const part = big ? { exactChecked: big.checked, exactSkipped: big.skipped } : {};
   const ids = x && x.valid === false ? { ...(x.badFaceIds?.length ? { badFaceIds: x.badFaceIds } : {}), ...(x.badEdgeIds?.length ? { badEdgeIds: x.badEdgeIds } : {}) } : {};
   const vx = x ? x.valid : null;
