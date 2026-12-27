@@ -65,7 +65,7 @@ function pdfLines(buf) {
     await p.waitForSelector('[data-draft-workspace]');
     const run = async (t) => { const r = await p.evaluate((t) => window.mncad.draft(t), t); const bad = (r.results || []).filter((x) => !x.ok); if (bad.length) throw new Error(`vzor: ${bad.map((x) => `${x.cmd}: ${x.error}`)}`); return r; };
     await run('hladina nová OBRYS barva 7 tloušťka 0.5; hladina nová OSY barva 1 typčáry CENTER; hladina nová POPIS barva 3; hladina aktuální OBRYS; čára 0,0 120,0; čára 120,0 120,80; čára 120,80 0,80; čára 0,80 0,0; kružnice 60,40 průměr 30; kružnice 15,15 průměr 9; kružnice 105,65 průměr 9; hladina aktuální OSY; čára 60,-5 60,85; hladina aktuální POPIS; styl-textu nový ISOCP písmo isocp.shx; text 20,-14 5 0 "Půdorys – příliš žluťoučký kůň"; hladina aktuální 0; kóta-lineární 0,0 120,0 60,-24');
-    await run('kružnice 15,65 průměr 9; blok DIRA 15,65 last; vložit DIRA 105,15');
+    await run('hladina aktuální OBRYS; kružnice 15,65 průměr 9; blok DIRA 15,65 last; vložit DIRA 105,15; hladina aktuální 0');
     const save = async (key, t) => { const r = await run(t); const f = r.results.at(-1).data.file; files[key] = { name: `${key}.${/dwg/.test(t) ? 'dwg' : 'dxf'}`, mimeType: 'application/octet-stream', buffer: f.text !== undefined ? Buffer.from(f.text, 'utf8') : Buffer.from(f.base64, 'base64') }; };
     await run('opravit-měřítko poměr 0.03937007874015748');
     for (const f of ['dxf', 'dwg']) await save(`palce-${f}`, `export ${f}`);
