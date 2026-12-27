@@ -456,6 +456,29 @@
 }
 
 /* tablet, menší okno a zvětšení */
+/* bez nedávných souborů je pravý sloupec krátký: vedle něj stojí jen první ukázka, ostatní jdou přes celou šířku */
+@media (min-width: 1181px) {
+  .lower:not([data-recent]) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px 24px;
+  }
+  .lower:not([data-recent]) > section,
+  .lower:not([data-recent]) .examples {
+    display: contents;
+  }
+  .lower:not([data-recent]) > section > h2,
+  .lower:not([data-recent]) .example[data-wide] {
+    grid-column: 1 / span 4;
+  }
+  .lower:not([data-recent]) .example {
+    grid-column: span 2;
+  }
+  .lower:not([data-recent]) > aside {
+    grid-column: 5 / -1;
+    grid-row: 1 / span 2;
+  }
+}
+
 @media (max-width: 1180px) {
   .main {
     grid-template-columns: 1fr 1fr;

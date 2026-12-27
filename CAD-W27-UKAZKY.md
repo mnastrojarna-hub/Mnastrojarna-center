@@ -17,8 +17,10 @@ modelování přišlo. Všechna geometrie je vlastní, vymyšlená; normálie je
 | 7 | `čep` | Čep M20 | závit, stavy, rovnice |
 
 Starší `příruba`, `hřídel`, `úhelník`, `madlo` příkaz dál otevře, v nabídce ani na úvodní stránce už nejsou.
-**Místo pro osmou ukázku** (složitý rozvin, zbytek UK27-04) je v mřížce úvodní stránky připravené: doplní se po sloučení
-rozvinů položkou v `EXAMPLES` (`src/cad/defaults.ts`), generátorem v `scripts/cad-ukazky/` a obrázkem.
+Úvodní stránka na počítači: nástroj vedle nápovědy, pod nimi šest ukázek ve dvou plných řadách přes celou šířku. Když
+jsou v pravém sloupci nedávné soubory, zůstávají všechny ukázky v levých dvou třetinách, taky bez mezery v řadě.
+**Osmá ukázka** (složitý rozvin, zbytek UK27-04) se doplní položkou v `EXAMPLES` (`src/cad/defaults.ts`), generátorem
+v `scripts/cad-ukazky/` a obrázkem. Mřížku je pak potřeba znovu vyrovnat, sedm menších buněk po třech nevyjde.
 
 ## 2. Postupový nástroj – výpočty
 
@@ -112,6 +114,10 @@ Opravené (testy `src/cad/w27ukazky/opravy.test.ts`):
 13. Kontrola kolizí celého nástroje na zatíženém počítači padala na nedostatek paměti jádra (4 GB). Stejný díl použitý
     v sestavě vícekrát (25 stejných šroubů) se stavěl 25× souběžně. Teď se staví jednou a výpočet navíc po nárůstu paměti
     udělá krátkou pauzu na úklid. Místo pádu trvá kontrola 220 s, na zatíženém počítači 425 s, špička 2,6 GB.
+14. Šroub s okem z knihovny měl zkosení i na dosedací ploše límce: 6 vadných ploch ve STEP a falešná kolize s víkem.
+15. Přesná kontrola platnosti počítala stejný díl znovu pro každý kus sestavy. Teď jednou.
+16. Příkaz pro sestavu varoval „posun o 0 mm“, i když se nic neposunulo.
+17. Protilehlé slepé díry na výkrese: kóta si vzala válec z druhé strany dílu.
 
 Neopravené (větší zásah):
 
@@ -129,3 +135,34 @@ Neopravené (větší zásah):
 11. Koule sjednocená s dvěma souosými kroužky v některých úhlech (šev koule přes řez): model platný, ale STEP má po načtení
     jiný objem. Kontrola exportu soubor zadrží, model je v pořádku. Obejít jde koulí z rotace.
 12. Každý řádek `pohyb motor` přepočítá celou studii. Skript proto nejdřív nastaví 2 kroky a plný počet až na konci.
+
+## 6. Ověření
+
+| | Postupový nástroj | Převodovka |
+| --- | --- | --- |
+| Druhů dílů / kusů | 102 / 294 | 33 / 53 |
+| Hmotnost | 362,98 kg | 24,27 kg |
+| Vazby | 20/20 | 5/5 |
+| Pohyb | 5 motorů, 78 kroků, bez střetu | 1 motor |
+| Kolize | skutečné 0, neurčené 0, šroub v závitu 110 | skutečné 0, neurčené 0, šroub v závitu 22 |
+| STEP po zpětném načtení | 294 těles, objem 0,0000 %, věrná kopie | 53 těles, objem 0,0000 %, věrná kopie |
+| Přesná kontrola těles | 294 bez vady | 33/33 druhů bez vady |
+
+Kolize nástroje byly spočítané při otevření 0, 2, 4, 12, 16, 27 a 60 mm nad dolní úvratí, vždy 0 skutečných.
+Mezi těmito polohami hlídá průběh zdvihu pohybová studie. Hřídel, svařenec (34 těles) a kryt: STEP věrný.
+
+Listy sestav nemají překryvy a jejich vlastní kontrola projde. Výkresy jednotlivých vyráběných dílů (nástroj 82,
+převodovka 22) v ukázkách nejsou, `výkres stav` je proto dál vyžaduje a list je PRACOVNÍ.
+
+**Otevření** (klik na úvodní stránce → první obraz, místní server, software kreslení bez grafické karty):
+
+| Ukázka | Počítač | Telefon (rozměr 390 × 844) | Soubor |
+| --- | --- | --- | --- |
+| Postupový nástroj | 2,2 s | 2,4 s | 2,85 MB |
+| Převodovka | 1,5 s | 1,3 s | 1,59 MB |
+
+Ostatní soubory: kryt 0,15, hřídel 0,08, svařenec 0,05 MB; přechod a čep jsou v kódu. Web narostl o 4,6 MB, ty se
+stáhnou až po kliknutí. Na síti se k času připočte stažení souboru.
+
+**Otáčení** (stejné prostředí, procesor zatížený souběžnými úlohami; medián): nástroj počítač 532 ms, telefon 56 ms na
+snímek; převodovka 188 ms a 71 ms. S grafickou kartou ani na skutečném telefonu měřeno nebylo.
