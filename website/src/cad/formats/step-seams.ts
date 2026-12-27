@@ -287,6 +287,9 @@ export function reseamSpheres(shape: r.AnyShape, dbg?: (m: string) => void, turn
           const R = n[12];
           const border = uses.flat().filter((u) => kindOf(u) === "other");
           if (border.some((u) => u.rep.kind !== "2")) return;
+          // jen okraj s vrcholem v pólu; plocha s jediným pólem uvnitř se zapíše správně tak, jak je
+          const inPole = (u: Use) => [u.rep.f, u.rep.l].some((t) => Math.abs(at((u.rep as { c2: number }).c2, Number(t))[1]) > HALF_PI - 1e-6);
+          if (!border.some(inPole)) return;
           const O = v3(0);
           const c3 = curves3(border.map((u) => u.ed));
           if (!c3) return;
