@@ -56,6 +56,21 @@ describe("klouzání v sestavě (jádro)", async () => {
     const r = await go([...PARTS, ...GUIDE("Pouzdro"), 'pohyb motor lineární vazba "Z" -20..-50 tam a zpět', "pohyb kroky 13 čas 2 kolize"]);
     expect([r.codes.has("clash.uncertain"), r.codes.has("clash.real")]).toEqual([false, false]);
   }, 120_000);
+  it("přidržovač stojí na plechu až do začátku návratu: mezi kroky se nezaboří (nastavení další fáze platí až od jejího začátku)", async () => {
+    const r = await go([
+      'nový díl "Plech"', "kvádr 80 80 1", 'nový díl "Deska"', "kvádr 80 80 10", 'nový díl "Přidržovač"', "kvádr 30 30 8",
+      'nová sestava "S"', 'vložit "Plech" ukotvit', 'vložit "Deska" v 0 0 40', 'vložit "Přidržovač" v 5 5 11',
+      'sestava vazba vzdálenost "Deska" spodní "Plech" horní hodnota 39 název "ZDVIH"',
+      'sestava vazba zarovnat "Deska" +X "Plech" +X', 'sestava vazba zarovnat "Deska" +Y "Plech" +Y',
+      'sestava vazba zámek "Přidržovač" "Deska" název "NESENÍ"',
+      'sestava vazba vzdálenost "Přidržovač" spodní "Plech" horní hodnota 10 název "MEZERA"', 'sestava vazba "MEZERA" potlačit',
+      'pohyb fáze "Nájezd"',
+      'pohyb fáze "Sevření" při vazba "MEZERA" <= 0 potlačit vazba "NESENÍ" zapnout vazba "MEZERA"',
+      'pohyb fáze "Návrat" při vazba "ZDVIH" >= 30 zapnout vazba "NESENÍ" potlačit vazba "MEZERA"',
+      'pohyb motor lineární vazba "ZDVIH" 39..27 pak 39 kroky 24 kolize',
+    ]);
+    expect([r.codes.has("clash.real"), r.codes.has("clash.uncertain")]).toEqual([false, false]);
+  }, 120_000);
   it("desky s dírami klouzající po sobě: spojitě bez průniku; čep napříč pohybu deska dál najde", async () => {
     const plates = ['nový díl "Deska"', "kvádr 200 120 20", "díra 9 skrz v 30 60 20", "díra 9 skrz v 100 60 20", 'nový díl "Vozík"', "kvádr 60 60 15", "díra 5 skrz v 10 10 15", "díra M6 průchozí v 45 45 15", 'nový díl "Kolík"', "válec 10 40"];
     const asm = (y: number) => ['nová sestava "S"', 'vložit "Deska" ukotvit', 'vložit "Vozík" v 0 30 20', `vložit "Kolík" ukotvit v 100 ${y} 20.5`, 'sestava vazba vzdálenost "Vozík" -X "Deska" -X 0 název "Z"', 'pohyb motor lineární vazba "Z" 0..-140 tam a zpět', "pohyb kroky 7 čas 2 kolize"];
