@@ -179,11 +179,13 @@ Nejdelší úloha stránky, 4 stroje GitHubu po 5 kolech, obě sestavení stří
 
 | | výchozí větev 97336907 | tahle větev |
 |---|---|---|
-| otevření: medián (rozptyl) | 193 ms (94–396) | 110 ms (79–194) |
-| otevření: přes 200 ms | 9 z 20 | 0 z 20 |
-| kontrola kolizí: medián (rozptyl) | 116 ms (61–190) | bez dlouhé úlohy (0–59) |
-| délka otevření, medián | 3,7 s | 3,3 s |
+| otevření: medián (rozptyl) | 274 ms (148–421) | 103 ms (0–215) |
+| otevření: přes 200 ms | 15 z 20 | 1 z 20 |
+| kontrola kolizí: medián (rozptyl) | 146 ms (74–305) | 50 ms (0–90) |
+| délka otevření, medián | 5,4 s | 4,9 s |
 
+- Totéž sestavení základu vyšlo ve třech měřeních 193, 241 a 274 ms: kolísá rychlost přidělených strojů, proto se srovnává jen
+  v rámci téhož stroje. Zbylé úlohy kolem 100 ms jsou čekání na procesor, který při otevření plně zaměstnávají pomocná jádra.
 - **Co byla ta úloha:** z 90 % čekání stránky na vykreslení celé sestavy (převzetí obrazu z plátna), vlastní práce stránky 5–15 ms. Bez
   grafické karty kreslí procesor, o který se ve stejnou chvíli dělí s jádrem CADu. Podle vytížení stroje vyšlo 90 až 400 ms.
 - **Úprava:** velká sestava se bez grafické karty v klidu kreslí stranou a do okna se překopíruje až hotová
