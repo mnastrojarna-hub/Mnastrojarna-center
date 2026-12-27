@@ -80,7 +80,7 @@ const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (awa
   const srv = await fakeCloud();
   let odkaz = '';
   for (const kind of ['pc', 'tel']) {
-    if (process.env.ONLY && !['3d', 'mnoho', 'smes', 'vypocet', 'chyba', 'vykres', '2d', 'sdileny'].some((n) => wants(`${kind}-${n}`))) continue;
+    if (process.env.ONLY && !['3d', 'mnoho', 'smes', 'vypocet', 'list', 'chyba', 'vykres', '2d', 'sdileny'].some((n) => wants(`${kind}-${n}`))) continue;
     const p = await K.openCad(b, kind);
     await p.context().unroute((u) => !(u.hostname === '127.0.0.1' || u.hostname === 'localhost')).catch(() => {});
     await p.evaluate(SOUBORY);
@@ -197,6 +197,24 @@ const uklid = async (p) => { await drz(p, false); for (let i = 0; i < 40 && (awa
       await cisto(p, 'výpočet, export a okno prvku'); await shot('vypocet-a-export');
       await K.idle(p); await K.escAll(p);
       await uklid(p);
+    });
+
+    if (kind === 'tel') await step('tel-list', p, async () => {
+      // formulář prvku je na telefonu spodní list přes většinu obrazu; řádek průběhu dřív zakryl jeho volby (Přidat, Odebrat)
+      await drz(p, true);
+      await soubor(p, /^STL/);
+      await p.waitForFunction(() => window.__fs.fronta.length > 0, null, { timeout: 60000 });
+      await K.tab(p, 'Tvorba'); await K.ribbon(p, 'cylinder'); await K.peek(p, false);
+      await p.waitForTimeout(600);
+      const q = await p.evaluate(() => {
+        const z = document.querySelector('[data-task-stack]').getBoundingClientRect();
+        const l = [...document.querySelectorAll('[data-bottom-sheet]')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.top < innerHeight);
+        return { z: [z.top, z.bottom, z.height].map(Math.round), l: l.map((r) => Math.round(r.top)) };
+      });
+      ok(q.l.length > 0 && q.z[2] >= 44 && q.z[0] >= 0 && q.l.every((t) => q.z[1] <= t + 1), `průběh stojí nad otevřeným formulářem (průběh ${q.z[0]}–${q.z[1]}, formulář od ${q.l.join(', ')})`);
+      await shot('list-a-prubeh');
+      await K.press(p, p.getByRole('button', { name: 'Přidat', exact: true }).first());
+      await K.escAll(p); await uklid(p);
     });
 
     await step(`${kind}-vykres`, p, async () => {
