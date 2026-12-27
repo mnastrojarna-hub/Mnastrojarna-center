@@ -60,6 +60,7 @@ import { ShareCta } from "./share-cta";
 import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
 import { AnnFitRev, FitsSection, useViewTools, VIEW_TOOLS, ViewToolActive, ViewToolsOverlay, ViewToolsSection, type ViewTool } from "./drawing-views-panel";
 import { arrangeAnns, arrangeViews, layoutSig, settleAnn } from "@/cad/w27vykres/arrange";
+import { blockedText, roomForRows, roomText, rowHits, slideTexts, smartKeys, takeOver } from "@/cad/w27vykres/neat";
 import { DrawingBar, type BarItem } from "./w27vykres/bar"; // vlna 27 (VM27-09): pás výkresu a okna nastavení
 import { useNarrow } from "./w27vykres/fields";
 import { ViewWin } from "./w27vykres/view-win";
@@ -1137,12 +1138,46 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     };
   }, []);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  /**
+   * Po vložení, posunu nebo zarovnání kót (= tidyDims v cad/drawing-agent.ts): hodnota uhne ose a obrysu hned; když řada leží
+   * přes jiný pohled nebo rám, pohledy se rozestoupí, a když na to list nemá místo, hláška řekne proč.
+   */
+  const rowSeq = useRef(0);
+  const tidyDims = (list: DrawingAnnotation[], ids: readonly string[], keepText = false): DrawingAnnotation[] => {
+    const n = ++rowSeq.current;
+    if (!res) return list;
+    const out = keepText ? list : slideTexts(res, list, ids).anns;
+    if (opts.rowPads || rowHits(res, out, new Set(ids)).length)
+      setTimeout(async () => {
+        if (n !== rowSeq.current || resSeq.current !== seq.current) return;
+        const r = await roomForRows((o) => computeSheet(o as DrawingOptions), res, opts, out, ids).catch((e) => (reportGuiError("drawing.rows", e), null));
+        if (!r || n !== rowSeq.current) return;
+        if (r.next) {
+          const rowPads = r.next.opts.rowPads;
+          setOpts((o) => ({ ...o, rowPads }));
+          if (!r.back) flash(tr("Pohledy se rozestoupily, aby se řada kót vešla mezi ně."));
+        } else if (r.blocked.length) {
+          const i = out.findIndex((a) => a.id === r.blocked[0].id);
+          flash(blockedText(shortId(i, out), r.blocked[0].over));
+        }
+      }, 250);
+    return out;
+  };
+  // smazaná řada kót: pohledy, které jí uhnuly, se vrátí k sobě
+  const annWas = useRef({ sheet: sheetIdx, n: ann.length });
+  useEffect(() => {
+    const was = annWas.current;
+    annWas.current = { sheet: sheetIdx, n: ann.length };
+    if (opts.rowPads && was.sheet === sheetIdx && ann.length < was.n) tidyDims(ann, [], true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ann.length, sheetIdx]);
   // výběr poznámek a kót kliknutím / oknem, posun a smazání více najednou (drawing-select.tsx)
   const bsel = useDrawingSelection({
     res,
     ann,
     setAnn,
-    onSmartOff: (keys) => setOpts((o) => ({ ...o, smartOff: [...(o.smartOff ?? []), ...keys] })),
+    onSmartOff: (keys, back) => setOpts((o) => smartKeys(o, keys, back) as DrawingOptions),
+    onMoved: (list, ids) => setAnn(tidyDims(list, ids)),
     onGenEdit: (f) => setOpts((o) => ({ ...o, genEdit: f(o.genEdit) })),
     markDirty,
     view,
@@ -1197,7 +1232,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       return markDirty();
     }
     const r = res ? relayoutEdited(res, list, next.id, opts) : { anns: list, moved: null };
-    setAnn(r.anns);
+    const was = ann.find((x) => x.id === next.id) as { jog?: number } | undefined;
+    setAnn(next.type === "dim" ? tidyDims(r.anns, [next.id], (next as { jog?: number }).jog !== undefined && (next as { jog?: number }).jog !== was?.jog) : r.anns);
     if (res && (r.moved || r.others)) flash(((r.moved ? movedText(r.moved) : "") + othersText(r.others)).replace(/^ · /, ""));
     markDirty();
   };
@@ -1291,7 +1327,21 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     // poznámka / text z GUI = ruční (vlna 23, R6): pravidla poznámek pro agenty člověka neomezují, jen nenápadně radí
     const a1: DrawingAnnotation = a0.type === "note" || a0.type === "text" ? { ...a0, by: "user" } : a0;
     // B07b (kolo 4): kóta naklikaná v detailu = vazba na model (souřadnice pohledu, ze kterého je detail)
-    const a = res ? withDetailRef(res, a1) : a1;
+    const to = res ? takeOver(res.views, ann, withDetailRef(res, a1)) : { ann: a1, twins: [] };
+    const a = to.ann;
+    if (res && a.type === "dim") {
+      // vlna 27 (VM27-11): vygenerovaná kóta téhož rozměru zmizí (rozměr jen jednou), hodnota mimo osu, řada mezi pohledy
+      const rest = ann.filter((x) => !to.twins.includes(x));
+      setAnn(tidyDims(settleAnn(res, [...rest, a], a.id, opts).anns, [a.id]));
+      if (to.twins.length) {
+        setOpts((o) => smartKeys(o, to.twins.map((t) => t.auto!), []) as DrawingOptions);
+        flash(tr("Vlastní kóta nahradila vygenerovanou kótu téhož rozměru."));
+      }
+      markDirty();
+      setAnnPts([]);
+      if (ONE_SHOT.has(a.type) && !repeatTool) setAnnTool(null);
+      return;
+    }
     // vlna 27 (kolo 2): obsazené místo → nejbližší volné; kóty a popisy, které rozmístil program, uhnou
     const put = res && a.type !== "centerline" && a.type !== "arclen" && a.type !== "cloud" ? settleAnn(res, [...ann, a], a.id, opts) : null;
     if (put && (put.moved || put.others)) {
@@ -1764,7 +1814,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
             try {
               const r = alignDims(res.views, ann, selRows, mode, (a) => shortId(ann.indexOf(a), ann), step);
               if (!r.moved.length) return flash(tr("Kóty už zarovnané jsou."));
-              setAnn(() => r.anns);
+              setAnn(tidyDims(r.anns, r.moved));
               markDirty();
             } catch (e) {
               flash((e as Error).message); // zarovnání: jiný výběr
@@ -2224,7 +2274,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                       title={tr("Smazat")}
                       onClick={() => {
                         setAnn((l) => freezeAnnNos(l).filter((_, k) => k !== i)); // vlna 25 kolo 5: id ostatních kót se nemění
-                        if (a.auto) setOpts((o) => ({ ...o, smartOff: [...(o.smartOff ?? []), a.auto!] }));
+                        if (a.auto || a.covers) setOpts((o) => smartKeys(o, a.auto ? [a.auto] : [], a.covers ?? []) as DrawingOptions);
                         markDirty();
                       }}
                       className="text-ink-700/40 hover:text-brand"
@@ -2261,6 +2311,9 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               </select>
             </Row>
             <Seg value={opts.orientation} onChange={(v) => set("orientation", v)} options={[{ v: "landscape", l: tr("Na šířku") }, { v: "portrait", l: tr("Na výšku") }]} />
+            <Check checked={!!opts.balance} onChange={(v) => set("balance", v || undefined)}>
+              <span data-balance>{tr("Pohledy vyváženě po ploše listu")}</span>
+            </Check>
             <Row label={tr("Měřítko")}>
               <select className={inputCls} value={scaleValue} onChange={(e) => set("scale", e.target.value === "auto" ? "auto" : Number(e.target.value))}>
                 <option value="auto">{tr("Automaticky")}</option>

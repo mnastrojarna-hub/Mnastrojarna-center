@@ -77,6 +77,7 @@ export const GUI_ERROR_SITES = {
   "sketch.draft-annot": { area: "sketch", file: "draft/ui-annot.tsx", line: "2d text" },
   "sketch.draft-scale": { area: "sketch", file: "draft/ui-layout.tsx", line: "2d měřítko" },
   // výkres
+  "drawing.rows": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóty zarovnat" },
   "drawing.compute": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres list" },
   "drawing.logo": { area: "drawing", file: "drawing-title-panel.tsx", line: "výkres logo" },
   "drawing.auto": { area: "drawing", file: "w26-drawing-auto.tsx", line: "výkres auto" }, // vlna 26: panel Výkres auto / hodnocení

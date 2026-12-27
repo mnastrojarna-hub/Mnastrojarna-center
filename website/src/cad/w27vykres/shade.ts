@@ -100,11 +100,10 @@ const b64 = (u: Uint8Array): string => {
   return btoa(s);
 };
 
-/**
- * Stínovaný obrázek (PNG v data URL) sítě v kameře `cam`, výřez `box` v souřadnicích obrazu (y dolů). Pozadí je bílé.
- * `px` = delší strana v bodech.
- */
-export function shadedPng(mesh: { vertices: ArrayLike<number>; triangles: ArrayLike<number> }, cam: IsoCam, box: { x0: number; y0: number; w: number; h: number }, px = 900): string {
+type Mesh = { vertices: ArrayLike<number>; triangles: ArrayLike<number> };
+type ViewBox = { x0: number; y0: number; w: number; h: number };
+/** paměť hloubek a jas sítě v kameře */
+function raster(mesh: Mesh, cam: IsoCam, box: ViewBox, px: number) {
   const k = px / Math.max(box.w, box.h, 1e-9);
   const W = Math.max(2, Math.round(box.w * k));
   const H = Math.max(2, Math.round(box.h * k));
@@ -142,6 +141,45 @@ export function shadedPng(mesh: { vertices: ArrayLike<number>; triangles: ArrayL
         }
       }
   }
+  return { z, g, W, H, P, k };
+}
+
+/**
+ * Viditelné úseky prostorových úseček: části, které v kameře nezakrývá žádná plocha sítě (osy rozložené sestavy nevedou přes
+ * díly). Úseky kratší než `min` (mm modelu) se vynechají.
+ */
+export function visibleRuns(mesh: Mesh, cam: IsoCam, box: ViewBox, lines: readonly [Vec3, Vec3][], min = 0, px = 900): [Vec3, Vec3][] {
+  const { z, W, H, P, k } = raster(mesh, cam, box, px);
+  const eps = 2.5 / k;
+  return lines.flatMap(([a, b]): [Vec3, Vec3][] => {
+    const [A, B] = [P(a), P(b)];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1])));
+    const seen = (t: number) => {
+      const [x, y] = [Math.floor(A[0] + (B[0] - A[0]) * t), Math.floor(A[1] + (B[1] - A[1]) * t)];
+      return x < 0 || y < 0 || x >= W || y >= H || z[y * W + x] <= A[2] + (B[2] - A[2]) * t + eps;
+    };
+    const at = (t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const out: [Vec3, Vec3][] = [];
+    let from = -1;
+    for (let i = 0; i <= n + 1; i++) {
+      const on = i <= n && seen(i / n);
+      if (on && from < 0) from = i;
+      if (!on && from >= 0) {
+        if (((i - 1 - from) / n) * L > min) out.push([at(from / n), at((i - 1) / n)]);
+        from = -1;
+      }
+    }
+    return out;
+  });
+}
+
+/**
+ * Stínovaný obrázek (PNG v data URL) sítě v kameře `cam`, výřez `box` v souřadnicích obrazu (y dolů). Pozadí je bílé.
+ * `px` = delší strana v bodech.
+ */
+export function shadedPng(mesh: { vertices: ArrayLike<number>; triangles: ArrayLike<number> }, cam: IsoCam, box: { x0: number; y0: number; w: number; h: number }, px = 900): string {
+  const { g, W, H } = raster(mesh, cam, box, px);
   const raw = new Uint8Array((W + 1) * H);
   for (let y = 0; y < H; y++) raw.set(g.subarray(y * W, (y + 1) * W), y * (W + 1) + 1);
   const hd = new Uint8Array(13);

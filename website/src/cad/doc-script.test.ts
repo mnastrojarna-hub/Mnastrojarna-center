@@ -297,12 +297,13 @@ describe("výkresy", () => {
     const r = docToScript(d);
     const l = body(r.text);
     // promítání se zapíše vždy (vlna 24, kolo 6 – R4O2-2: nový list ho při čtení bere z Nastavení čtenáře)
-    expect(l).toContain("výkres A3 měřítko 1:2 pohledy přední,horní,iso řez XZ odsazení 5 poloviční skryté ano tabulka děr ano promítání E");
+    // starší list bez volby rozmístění (vlna 27): zapíše se „nahoře“, jinak by ho nový list při čtení vyvážil
+    expect(l).toContain("výkres A3 měřítko 1:2 pohledy přední,horní,iso řez XZ odsazení 5 poloviční skryté ano tabulka děr ano rozmístění nahoře promítání E");
     // R9a (vlna 24): ISO 2768-mK, Ra 3,2, hrany a šablonu bere nový list z Nastavení – řádek je proto zapíše vždy (R4O2-2)
     expect(l).toContain('výkres razítko šablona=iso7200 číslo="MN-7" kreslil="AI" datum="14. 11. 2026" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3"');
     expect(l).toContain("kótovat chytře");
     expect(l).toContain('výkres list nový "Detail"');
-    expect(l).toContain("výkres A4 na výšku měřítko 2:1 pohledy přední promítání E");
+    expect(l).toContain("výkres A4 na výšku měřítko 2:1 pohledy přední rozmístění nahoře promítání E");
     expect(l).toContain("kótovat nic");
     expect(r.stats.sheets).toBe(2);
     expect(r.notes.join(" ")).toContain("úpravy vygenerovaných kót");

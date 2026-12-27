@@ -15,7 +15,7 @@ import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipB
 import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
 import { fmtDimTol, type DimTol } from "./dim-tol";
 import { clipPolyRect, cropEdges, isoCam, type IsoOpt, type Rect4, type TangentMode, type ViewOpt } from "./w27vykres/view-geom";
-import { shadedPng } from "./w27vykres/shade";
+import { shadedPng, visibleRuns } from "./w27vykres/shade";
 import { arcLenGeom, resolveArcLen } from "./w27vykres/arc-len";
 import { cloudLine, cloudMark } from "./w27vykres/cloud";
 import { dimFrame, edgeMark, gdtFrame, roughMark, type Marks } from "./w27znacky/kresba";
@@ -45,6 +45,7 @@ import { fastBounds } from "./fastbox";
 import { edgePaths, splitPaths } from "./w27velky/edge-paths";
 import { explodeShape, type ExplodedShape } from "./w27vykres/explode-shape";
 import { uniqueLines } from "./w27vykres/explode";
+import { balancedShift } from "./w27vykres/balance";
 import { shapeBox, occsOf, perTurn, type Occ } from "./w27velky/parts";
 import { drawStep } from "./w27velky/progress";
 import { short, taped, tapeReplay } from "./w27ukazky/tape";
@@ -272,6 +273,8 @@ export type DrawingOptions = {
   askTitle?: false;
   /** vlna 26 (V26-01): posun celé skupiny pohledů (mm listu, y dolů), který `výkres auto` spočítal z hotových kót */
   viewShift?: [number, number];
+  /** vlna 27 (VM27-11): vyvážené rozmístění pohledů po ploše listu (nové listy); bez volby zůstávají vlevo nahoře */
+  balance?: boolean;
   /** vlna 26: místo a měřítko izometrie, které vybral `výkres auto` podle hotového listu (levý horní roh obrazu, mm) */
   isoAt?: { x: number; y: number; scale: number };
   /** vlna 27 (VM27-03): natočení, otočení na listu a styl ISO pohledu (w27vykres/view-geom.ts) */
@@ -297,6 +300,8 @@ export type DrawingOptions = {
   dimRoomMin?: number;
   /** místo pro kóty vedle jednotlivých pohledů [mm listu] (Chytré kóty: podle jejich skutečného rozmístění v předchozím průchodu) */
   dimPads?: Record<string, Partial<Record<"l" | "t" | "r" | "b", number>>>;
+  /** vlna 27 (VM27-11): místo pro ručně odsazené řady kót po stranách pohledů [mm listu] – w27vykres/neat.ts */
+  rowPads?: Record<string, Partial<Record<"l" | "t" | "r" | "b", number>>>;
   /** pozice komponent (balónky) – jen sestavy s meta.components */
   balloons?: boolean;
   /**
@@ -1770,6 +1775,14 @@ function cropView(v: View, c: Rect4): View | null {
   for (const pts of cropEdges(b, f, 0.012 * Math.max(b[2] - b[0], b[3] - b[1]))) polys.push({ layer: "thin", pts });
   return { ...v, polys, ents, x0: b[0], y0: b[1], w: b[2] - b[0], h: b[3] - b[1] };
 }
+/** osy montáže rozložené sestavy jen tam, kde je nezakrývá díl (kratší než 1,5 mm listu se nekreslí) */
+function seenTrails(e: ExplodedShape, p: Placed): [Vec3, Vec3][] {
+  try {
+    return visibleRuns(e.shape.mesh({ tolerance: Math.max(p.w, p.h) / 400, angularTolerance: 0.3 }), p.cam, p, e.trails, 1.5 / p.s);
+  } catch {
+    return e.trails;
+  }
+}
 /** vlna 27: stínovaný obraz ISO pohledu pod hranami */
 function shadeIso(shape: r.Shape3D, p: Placed): Poly | null {
   try {
@@ -2452,7 +2465,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const loner: Cell[] = [];
   for (const c of [...cells]) if (ownScale(c.v.key) && cells.length > 1) loner.push(...cells.splice(cells.indexOf(c), 1));
   const secOwn = sectionCell ? ownScale("section") : null;
-  for (const c of sectionCell ? [...cells, sectionCell] : cells) for (const [k, p] of Object.entries(opts.dimPads?.[c.v.key] ?? {})) c.pad[k as Side] = Math.max(c.pad[k as Side], (p ?? 0) + 2);
+  for (const c of sectionCell ? [...cells, sectionCell] : cells) for (const [k, p] of [...Object.entries(opts.dimPads?.[c.v.key] ?? {}), ...Object.entries(opts.rowPads?.[c.v.key] ?? {})]) c.pad[k as Side] = Math.max(c.pad[k as Side], (p ?? 0) + 2);
   const cellOf = (key: string) => (key === "section" ? sectionCell : cells.find((c) => c.v.key === key)) ?? null;
 
   // --- plán kót, které potřebují místo vedle pohledu (řady průměrů soustružených os)
@@ -2522,7 +2535,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const fixed: Rect[] = [{ x: W - M - TB.w - 3, y: H - M - tbh - 12, w: TB.w + 3, h: tbh + 12 }];
     const gearRect: Rect | null = gearTabs.length ? { x: W - M - gearTableWidth(gearTabs) - 3, y: gearTop - 3, w: gearTableWidth(gearTabs) + 3, h: gearH + 3 } : null;
     if (gearRect) fixed.push(gearRect);
-    if (meta.revisions?.length) fixed.push({ x: W - M - 124 - 3, y: M, w: 127, h: 6 + (meta.revisions.length + 1) * 6 + 3 });
+    const revRect: Rect | null = meta.revisions?.length ? { x: W - M - 124 - 3, y: M, w: 127, h: 6 + (meta.revisions.length + 1) * 6 + 3 } : null;
+    if (revRect) fixed.push(revRect);
     // další sloupce kusovníku vlevo od razítka (dosedají na spodní rám, výška celého pásu)
     if (bp.mode === "columns" && bp.cols.length > 1) fixed.push({ x: W - M - TB.w - (bp.cols.length - 1) * BOM_W - 3, y: H - M - tbh - 3, w: (bp.cols.length - 1) * BOM_W + 3, h: tbh + 3 });
     const frame: Rect = { x: M_LEFT, y: M, w: W - M_LEFT - M, h: H - 2 * M };
@@ -2574,6 +2588,19 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       // tabulka ozubení v pravém horním rohu (R22) leží v ploše pro pohledy: mřížka (s místem pro kóty) do ní nesmí – jinak
       // poloha vedle tabulek, jinak menší měřítko (OPP1-23: kolo bez náboje Ø64 na A3 2 : 1 – „Tabulka ozubení překrývá pohled“)
       if (fits && gearRect && feet.some((f) => overlaps({ ...f, x: f.x + off[0], y: f.y + off[1] }, gearRect))) fits = false;
+      // vlna 27 (VM27-11): tabulka revizí je v témže rohu – pohled ani jeho nadpis („A–A“) nesmí ležet přes ni; mřížka se
+      // posune dolů, jinak doleva, a když není kam, hledá se místo jako vedle razítka
+      if (fits && revRect) {
+        const body = rects.map((q, i) => inflate({ ...q, x: q.x + off[0], y: q.y + off[1] }, { l: 2, r: 2, b: 2, t: list[i].v.key === "section" ? 14 : overall.some((o) => o.key === list[i].v.key && o.side === "t") ? 17 : 2 }));
+        const hit = body.filter((f) => overlaps(f, revRect));
+        if (hit.length) {
+          const down = revRect.y + revRect.h - Math.min(...hit.map((f) => f.y));
+          const left = Math.max(...hit.map((f) => f.x + f.w)) - revRect.x;
+          if (ext.y + off[1] + ext.h + down <= area.y + area.h + 1e-6) off[1] += down;
+          else if (ext.x + off[0] - left >= area.x - 1e-6) off[0] -= left;
+          else fits = false;
+        }
+      }
       let beside = false;
       if (!fits && ext.w <= frame.w + 1e-6 && ext.h <= frame.h + 1e-6) {
         // Pás nad razítkem nestačí (vysoké razítko – nástrojářská šablona 180×64, tabulky): než se zmenší měřítko, mřížka se
@@ -2825,6 +2852,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const [SW, SH] = [arr.W, arr.H];
 
   // bez izometrie se celé rozvržení vystředí do volné plochy listu (s izometrií zůstává vlevo nahoře a izometrie dostane zbytek; s náhledem na zadaném místě se střed nemění)
+  let centered = false;
   if (!iso || opts.isoAt) {
     const foot = (it: Item) => inflate(it.rect, it.grid ? atLeast(it.pad, DIM_ROOM + arr.room) : it.pad);
     const bb = boundsOf(arr.items.map(foot));
@@ -2833,7 +2861,36 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const moved = arr.items.map((it) => ({ ...it, rect: { ...it.rect, x: it.rect.x + dx, y: it.rect.y + dy } }));
     // pohledy mimo mřížku nesmí po posunu vyjet z rámu ani do razítka
     // (volné rozvržení: ani pohledy mřížky, které sahají vedle razítka)
-    if (moved.every((it) => (it.grid && !loose && !arr.beside) || it.lost || (inside(foot(it), it.grid ? { x: M_LEFT, y: M, w: arr.W - M_LEFT - M, h: arr.H - 2 * M } : arr.bounds) && !arr.fixed.some((f) => overlaps(foot(it), f))))) arr.items = moved;
+    if (moved.every((it) => (it.grid && !loose && !arr.beside) || it.lost || (inside(foot(it), it.grid ? { x: M_LEFT, y: M, w: arr.W - M_LEFT - M, h: arr.H - 2 * M } : arr.bounds) && !arr.fixed.some((f) => overlaps(foot(it), f))))) {
+      arr.items = moved;
+      centered = true;
+    }
+  }
+
+  // vlna 27 (VM27-11): vyvážené rozmístění – celá skupina pohledů po volné ploše listu, ISO pohled se kvůli tomu nezmenší
+  // (vystředěný list bez ISO pohledu už vyvážený je)
+  if (opts.balance && !centered && !opts.isoNote && !opts.viewShift && !opts.details?.length && !arr.items.some((it) => it.lost || (!it.grid && xt.list.some((x) => x.key === it.v.key && x.at)))) {
+    const isoCap = scale * (opts.balloons && meta.components?.length ? 1 : ISO_SCALE);
+    const room = { x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 };
+    const d = balancedShift({
+      views: arr.items.map((it) => it.rect),
+      feet: arr.items.map((it) => inflate(it.rect, it.grid ? atLeast(it.pad, DIM_ROOM + arr.room) : it.pad)),
+      fixed: arr.fixed,
+      frame: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M },
+      ...(iso && !opts.isoAt ? { iso: (dx: number, dy: number) => {
+        const b = largestFree(room, [...arr.items.map((it) => inflate({ ...it.rect, x: it.rect.x + dx, y: it.rect.y + dy }, it.grid ? atLeast(it.pad, 10) : it.pad)), ...arr.fixed], iso!.w, iso!.h, isoCap);
+        return b && { x: b.x + (b.w - iso!.w * b.s) / 2, y: b.y + (b.h - iso!.h * b.s) / 2, w: iso!.w * b.s, h: iso!.h * b.s, s: b.s };
+      } } : {}),
+    });
+    if (d) arr.items = arr.items.map((it) => ({ ...it, rect: { ...it.rect, x: it.rect.x + d[0], y: it.rect.y + d[1] } }));
+  }
+  // celková kóta nad pohledem u samého rámu: je-li dole místo, skupina se posune o chybějící milimetry
+  if (opts.balance && !opts.viewShift) {
+    const top = Math.min(Infinity, ...arr.items.flatMap((it) => (overall.some((o) => o.key === it.v.key && o.side === "t") ? [it.rect.y - 9 - 1.2 - dimTextSize() - 2.5 - M] : [])));
+    if (top < -1e-6) {
+      const at = arr.items.map((it) => ({ ...it, rect: { ...it.rect, y: it.rect.y - top } }));
+      if (at.every((it) => { const q = inflate(it.rect, { l: 2, r: 2, t: 2, b: 5 }); return q.y + q.h <= SH - M && !arr.fixed.some((f) => overlaps(q, f)); })) arr.items = at;
+    }
   }
 
   // vlna 26: posun celé skupiny pohledů podle skutečných kót – až po vystředění (to zná jen odhad místa pro ně)
@@ -2967,7 +3024,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
         if (img) polys.push(img);
       }
       for (const pl of p.polys) polys.push(polyToSheet(p, pl, pl.layer === "hidden" ? "hidden" : "thin"));
-      if (exploded) for (const l of uniqueLines(exploded.trails.map(([a, b]) => [toSheet(p, proj(p.cam, a)), toSheet(p, proj(p.cam, b))]))) polys.push({ layer: "center", pts: l });
+      if (exploded) for (const l of uniqueLines(seenTrails(exploded, p).map(([a, b]) => [toSheet(p, proj(p.cam, a)), toSheet(p, proj(p.cam, b))]))) polys.push({ layer: "center", pts: l });
       isoRect = { x: p.px, y: p.py, w: iso.w * best.s, h: iso.h * best.s };
       isoPlaced = p;
     }

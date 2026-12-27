@@ -444,3 +444,30 @@ Sám	Auto
 podle toho, jak do sebe díly zapadají	danach, wie die Teile ineinandergreifen
 sestava rozebraná po ose montáže s pozicemi dílů	Baugruppe entlang der Montageachse zerlegt, mit Positionen
 rozložený pohled sestavy na listu: díly odsunuté po ose montáže s osami a pozicemi; ostatní pohledy zůstanou složené	Explosionsansicht auf dem Blatt: Teile entlang der Montageachse mit Achsen und Positionen; andere Ansichten bleiben zusammengebaut
+ – nahrazuje vygenerovanou kótu {0} téhož rozměru	 – ersetzt das erzeugte Maß {0} derselben Größe
+hodnota délkové kóty podél kótovací čáry [mm listu, kladně vpravo nebo nahoru]; auto = nejbližší místo mimo osu, obrys a cizí text	Wert eines Längenmaßes entlang der Maßlinie [mm auf dem Blatt, positiv nach rechts oder oben]; auto = nächster Platz frei von Achsen, Konturen und anderem Text
+indukčně	induktiv
+Metoda pájení (ISO 4063)	Lötverfahren (ISO 4063)
+naměkko plamenem	Flammweichlöten
+pájený (lepený) spoj podle ISO 2553: plošný nebo šikmý, metoda ISO 4063 (912 plamenem, 916 indukčně, 921 v peci, 942 naměkko) a pájka ve vidličce; velikost není povinná	Löt- (Klebe-)verbindung nach ISO 2553: flächig oder schräg, Verfahren nach ISO 4063 (912 Flamme, 916 induktiv, 921 Ofen, 942 weich) und Lot in der Gabel; das Maß ist optional
+Pájený plošný	Gelötet flächig
+Pájený šikmý	Gelötet schräg
+Pájka	Lot
+plamenem	Flamme
+pohledy se rozestoupily, aby se řada kót vešla mezi ně	Ansichten sind auseinandergerückt, damit die Maßreihe dazwischen passt
+Pohledy se rozestoupily, aby se řada kót vešla mezi ně.	Die Ansichten sind auseinandergerückt, damit die Maßreihe dazwischen passt.
+pohledy vlevo nahoře	Ansichten oben links
+pohledy vyváženě po ploše listu	Ansichten ausgewogen auf dem Blatt
+Pohledy vyváženě po ploše listu	Ansichten ausgewogen auf dem Blatt
+pohledy vyváženě po ploše listu (nové listy samy), nebo namačkané vlevo nahoře jako dřív; měřítko se nemění	Ansichten ausgewogen auf dem Blatt (neue Blätter von selbst) oder wie früher oben links; der Maßstab bleibt
+Posun hodnoty podél čáry [mm]	Wert entlang der Linie verschieben [mm]
+rozmístění vyvážené|nahoře (pohledy po celé ploše listu, nebo vlevo nahoře)	anordnung ausgewogen|oben (Ansichten auf dem ganzen Blatt oder oben links)
+rozmístění: vyvážené (po celé ploše listu) nebo nahoře (vlevo nahoře)	Anordnung: ausgewogen (auf dem ganzen Blatt) oder oben (oben links)
+řada kóty {0} leží přes: {1} – list pro ni nemá místo. Zmenšete odsazení, zvolte větší formát nebo menší měřítko.	die Reihe des Maßes {0} liegt über: {1} – das Blatt hat dafür keinen Platz. Abstand verkleinern, größeres Format oder kleineren Maßstab wählen.
+text podél čáry se posouvá jen u délkové kóty	nur ein Längenmaß kann seinen Text entlang der Linie verschieben
+v peci	Ofen
+Vlastní kóta nahradila vygenerovanou kótu téhož rozměru.	Ihr Maß hat das erzeugte Maß derselben Größe ersetzt.
+Volné místo	Freier Platz
+výkres upravit: posun-textu= je číslo v mm listu (kladně vpravo nebo nahoru), nebo auto	zeichnung bearbeiten: textversatz= ist eine Zahl in mm auf dem Blatt (positiv nach rechts oder oben) oder auto
+pohledy se vrátily blíž k sobě, řady kót už tolik místa nepotřebují	Ansichten sind wieder zusammengerückt, die Maßreihen brauchen den Platz nicht mehr
+víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	mehrere Zeilen auf einmal mit Schrägstrich trennen: Ø0,2 A B / Ø0,05 A

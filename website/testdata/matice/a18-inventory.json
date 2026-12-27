@@ -862,7 +862,7 @@
   "výkres značka": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 4
+   "rows": 5
   },
   "výkres skryté": {
    "cat": "výkres",
@@ -872,7 +872,7 @@
   "výkres upravit": {
    "cat": "výkres",
    "scenarios": [],
-   "rows": 5
+   "rows": 6
   },
   "výkres smazat": {
    "cat": "výkres",
@@ -913,6 +913,11 @@
    "cat": "výkres",
    "scenarios": [],
    "rows": 6
+  },
+  "výkres rozmístění": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
   },
   "výkres uspořádat": {
    "cat": "výkres",

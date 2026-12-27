@@ -190,9 +190,10 @@ export function moveAnnotations(views: PlacedView[], anns: readonly DrawingAnnot
  * Smazání vybraných poznámek. `smartOff` = klíče smazaných vygenerovaných kót (Chytré kóty je při přegenerování
  * nevrátí – stejně jako smazání jedné kóty křížkem v seznamu).
  */
-export function deleteAnnotations(anns: readonly DrawingAnnotation[], ids: readonly string[]): { anns: DrawingAnnotation[]; smartOff: string[]; removed: number } {
+export function deleteAnnotations(anns: readonly DrawingAnnotation[], ids: readonly string[]): { anns: DrawingAnnotation[]; smartOff: string[]; /** vygenerované kóty, které smazaná vlastní kóta nahrazovala – zase se generují */ back?: string[]; removed: number } {
   const set = new Set(ids);
   const keep = anns.filter((a) => !set.has(a.id));
   const smartOff = anns.filter((a) => set.has(a.id) && a.auto).map((a) => a.auto!);
-  return { anns: keep, smartOff, removed: anns.length - keep.length };
+  const back = anns.flatMap((a) => (set.has(a.id) ? (a.covers ?? []) : []));
+  return { anns: keep, smartOff, ...(back.length ? { back } : {}), removed: anns.length - keep.length };
 }

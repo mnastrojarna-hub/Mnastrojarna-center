@@ -11,6 +11,7 @@ import { clearAutoOverlaps } from "../w26koty/auto-clear";
 import { moveCallouts, overlapsAll } from "../w26vykres/frame-gap";
 import { relayoutEdited } from "../w25drwm16/tol-relayout";
 import { freeMark, shapeClashes, tidyMarks } from "./spread";
+import { slideTexts } from "./neat";
 import { withViewOpt } from "./view-cmd";
 
 /** volby bez ručních míst pohledů, které leží přes jiný pohled (null = pohledy se nepřekrývají nebo nemají ruční místo) */
@@ -29,8 +30,12 @@ export function arrangeViews(res: DrawingResult, o: Partial<DrawingOptions>): Pa
 /** kóty, popisy a značky bez překryvu; `all` = i ručně umístěné (výslovný příkaz) */
 export function arrangeAnns(res: DrawingResult, anns0: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, all = false): { anns: DrawingAnnotation[]; before: number; after: number; moved: string[] } {
   const total = (a: DrawingAnnotation[]) => overlapsAll(withAnnotations(res, a));
+  // hodnoty vlastních kót, které leží na ose nebo obrysu, uhnou podél kótovací čáry
+  const slide = all ? slideTexts(res, anns0, anns0.flatMap((a) => (a.type === "dim" && !a.auto ? [a.id] : []))) : null;
+  const slid = slide?.moved ?? [];
+  if (slide) anns0 = slide.anns;
   const before = total([...anns0]);
-  if (!before) return { anns: [...anns0], before, after: 0, moved: [] };
+  if (!before) return { anns: [...anns0], before, after: 0, moved: slid };
   const free = all ? anns0.map((a) => (a.placed === "user" ? ({ ...a, placed: undefined } as DrawingAnnotation) : a)) : [...anns0];
   let best = [...anns0];
   let n = before;
@@ -49,7 +54,7 @@ export function arrangeAnns(res: DrawingResult, anns0: readonly DrawingAnnotatio
   const moved = best.filter((a) => pose(old.get(a.id)) !== pose(a)).map((a) => a.id);
   // co se nepohnulo, zůstane označené jako dřív; co přesunul příkaz, přežije přegenerování Chytrých kót
   best = best.map((a) => (!moved.includes(a.id) ? (old.get(a.id) ?? a) : a.auto ? ({ ...a, placed: "user" } as DrawingAnnotation) : a));
-  return { anns: best, before, after: n, moved };
+  return { anns: best, before, after: n, moved: [...new Set([...slid, ...moved])] };
 }
 
 export const overlapsOn = (res: DrawingResult, anns: DrawingAnnotation[]) => sheetOverlaps(withAnnotations(res, anns));
@@ -76,4 +81,4 @@ export function settleAnn(res: DrawingResult, anns: readonly DrawingAnnotation[]
 
 /** co určuje rozvržení listu – změna znamená, že značky a pohledy mohou ležet jinde */
 export const layoutSig = (o: Partial<DrawingOptions>) =>
-  JSON.stringify([o.sheet, o.scale, o.orientation, o.projection, o.views, o.section, (o.aux ?? []).map((x) => x.id), (o.cuts ?? []).map((x) => x.id), (o.details ?? []).map((x) => [x.label, x.scale]), Object.entries(o.viewOpts ?? {}).map(([k, v]) => [k, v?.scale])]);
+  JSON.stringify([o.rowPads, o.sheet, o.scale, o.orientation, o.projection, o.views, o.section, (o.aux ?? []).map((x) => x.id), (o.cuts ?? []).map((x) => x.id), (o.details ?? []).map((x) => [x.label, x.scale]), Object.entries(o.viewOpts ?? {}).map(([k, v]) => [k, v?.scale])]);

@@ -606,7 +606,7 @@ export default {
     when: "A joint of a weldment or a welded-on part in the drawing.",
     steps: ["Click the edge where the parts are welded.", "Click the symbol position – a window opens to pick the weld type and sizes."],
     cmd: "drawing symbol weld fillet a5 view front at 40 0",
-    note: "Click an existing symbol to open its settings again.",
+    note: "Click an existing symbol to open its settings again. Brazed joint: pick Brazed surface or Brazed inclined, no size needed.",
   },
   "drawing-ws/ann-edge": {
     what: "Edge condition per ISO 13715: undercut (−), burr (+) or sharp edge (±).",

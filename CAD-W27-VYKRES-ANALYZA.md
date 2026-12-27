@@ -160,4 +160,4 @@ P1 = dílna to potřebuje často, P2 = občas, P3 = výjimečně.
 | Revizní obláček kolem změny | – | **HOTOVO 27. 12.:** dva kliky, písmeno poslední revize samo; `výkres obláček …` |
 | Úhel a rozteč šraf po řezech ručně | – | **HOTOVO 27. 12.:** okno řezu, `výkres pohled řez šrafy úhel 30 rozteč 4,5`, zpět „Podle listu“ |
 | Hromadné zarovnání vybraných kót do řady | – | **HOTOVO 27. 12.:** vybrat oknem, V jedné řadě / Řady nad sebou s roztečí; `výkres kóty zarovnat …`, `výkres kóty rozestoupit … po 7` |
-| Značky pájených a lepených spojů | P3 | poznámka s odkazem |
+| Značky pájených a lepených spojů | – | **HOTOVO 27. 12.:** okno svaru, Pájený plošný / šikmý, metoda a pájka; `výkres značka svar pájený metoda 912 pájka "Ag 156" …` |

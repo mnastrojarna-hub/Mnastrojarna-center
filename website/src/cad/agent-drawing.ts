@@ -50,7 +50,7 @@ export type ManualDim =
 /** Pole razítka. */
 export type TitleField = "name" | "number" | "author" | "revision" | "date" | "material" | "tolerance" | "edges" | "note";
 /** Úprava kóty / značky (výkres upravit). */
-export type AnnPatch = { offset?: number; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2; /** kóta pomocná v závorce „(…)“ (ISO 129-1, vlna 24 R18) – ano / ne */ aux?: boolean; /** druh rozměru (vlna 27): běžný, teoretický, kontrolní, pomocný */ role?: "none" | "basic" | "check" | "aux"; /** desetinná místa hodnoty, null = automaticky */ places?: number | null; prefix?: string; /** drsnost: úběr, směr stop, způsob, dokola */ mat?: "remove" | "none" | null; lay?: "" | RoughSym["lay"]; proc?: string; around?: boolean; /** geometrická tolerance: charakteristika */ symbol?: GdtSymbol; /** další řádky rámečku ([] = jen jeden řádek) */ rows?: GdtRow[]; /** zalomený poloměr */ bend?: boolean; weld?: SymbolData };
+export type AnnPatch = { offset?: number; /** hodnota kóty podél kótovací čáry [mm listu, kladně vpravo / nahoru], null = najde si volné místo */ slide?: number | null; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2; /** kóta pomocná v závorce „(…)“ (ISO 129-1, vlna 24 R18) – ano / ne */ aux?: boolean; /** druh rozměru (vlna 27): běžný, teoretický, kontrolní, pomocný */ role?: "none" | "basic" | "check" | "aux"; /** desetinná místa hodnoty, null = automaticky */ places?: number | null; prefix?: string; /** drsnost: úběr, směr stop, způsob, dokola */ mat?: "remove" | "none" | null; lay?: "" | RoughSym["lay"]; proc?: string; around?: boolean; /** geometrická tolerance: charakteristika */ symbol?: GdtSymbol; /** další řádky rámečku ([] = jen jeden řádek) */ rows?: GdtRow[]; /** zalomený poloměr */ bend?: boolean; weld?: SymbolData };
 
 export type DrawingCmd =
   | ExtraCmd
@@ -481,6 +481,20 @@ export const VOLBY: OptRow[] = [
     },
   },
   {
+    // vlna 27 (VM27-11): vyvážené rozmístění pohledů po ploše listu (nové listy) nebo přisazení vlevo nahoru
+    words: ["rozmisteni", "placement", "anordnung"],
+    help: () => tr("rozmístění vyvážené|nahoře (pohledy po celé ploše listu, nebo vlevo nahoře)"),
+    needs: (v) => /^(vyvaz|balanc|ausgewog|nahor|top|oben)/.test(fold(v ?? "")),
+    read: (t, i, o, sum) => {
+      const v = fold(t[i + 1] ?? "");
+      if (/^(vyvaz|balanc|ausgewog)/.test(v)) o.balance = true;
+      else if (/^(nahor|top|oben)/.test(v)) o.balance = undefined;
+      else throw new Error(tr("rozmístění: vyvážené (po celé ploše listu) nebo nahoře (vlevo nahoře)"));
+      sum.push(o.balance ? tr("pohledy vyváženě po ploše listu") : tr("pohledy vlevo nahoře"));
+      return 2;
+    },
+  },
+  {
     words: ["promitani", "projection", "projektion"],
     help: () => tr("promítání E|A"),
     read: (t, i, o, sum) => {
@@ -789,6 +803,7 @@ const TITLE_W: Record<string, TitleField> = {
 };
 const PATCH_W: Record<string, keyof AnnPatch> = {
   odsazeni: "offset", offset: "offset", versatz: "offset", abstand: "offset",
+  "posun-textu": "slide", posuntextu: "slide", "text-shift": "slide", textshift: "slide", textversatz: "slide", "text-versatz": "slide",
   text: "text",
   pripona: "suffix", suffix: "suffix", zusatz: "suffix",
   hodnota: "value", value: "value", wert: "value",
@@ -1246,6 +1261,11 @@ function parseEdit(rt: RawTok[]): DrawingCmd {
       const n = toNum(t.s);
       if (!Number.isFinite(n)) throw new Error(tr("výkres upravit: {0} musí být číslo", t.key));
       patch[k] = n;
+    } else if (k === "slide") {
+      // posun-textu=12 (mm listu podél kótovací čáry, kladně vpravo / nahoru), auto = najde si volné místo
+      const n = fold(t.s) === "auto" ? null : toNum(t.s);
+      if (n !== null && !(Number.isFinite(n) && Math.abs(n) <= 500)) throw new Error(tr("výkres upravit: posun-textu= je číslo v mm listu (kladně vpravo nebo nahoru), nebo auto"));
+      patch.slide = n;
     } else if (k === "aux") {
       // pomocná=ano|ne (vlna 24, R18): kóta v závorce – jen pomocná odvozená, nikdy funkční / tolerovaná
       const f = fold(t.s);

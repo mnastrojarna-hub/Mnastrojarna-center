@@ -32,11 +32,11 @@ describe("w25 msg2 – výkres (T02, T04)", () => {
   }, 600_000);
 
   it("T04-3: tabulka r23 na A0 bez překryvu s rámem; posun r23 se uloží, posun mimo rám ohlásí ⚠", async () => {
-    const out = await run([...HUB, "díra 7 skrz v 90 0 12", "pole kruhové 12 osa Z", "díra 5 hloubka 8 v 25 0 60", "pole kruhové 2 osa Z", "výkres A0 pohledy přední,horní,iso", "výkres řez XZ odsazení 0", "kótovat", "výkres dokótovat", "kóta a8 doplní zákazník poloha", "kóta a7 doplní zákazník poloha", "výkres stav", 'výkres upravit r23 posun="-600 0"', "výkres stav", 'výkres upravit r23 posun="0 900"', "výkres stav"]);
+    const out = await run([...HUB, "díra 7 skrz v 90 0 12", "pole kruhové 12 osa Z", "díra 5 hloubka 8 v 25 0 60", "pole kruhové 2 osa Z", "výkres A0 pohledy přední,horní,iso rozmístění nahoře", "výkres řez XZ odsazení 0", "kótovat", "výkres dokótovat", "kóta a8 doplní zákazník poloha", "kóta a7 doplní zákazník poloha", "výkres stav", 'výkres upravit r23 posun="-600 0"', "výkres stav", 'výkres upravit r23 posun="0 900"', "výkres stav"]);
     expect(out.slice(0, out.indexOf("L17 "))).not.toMatch(/drawing\.overlap/);
     const pos = [...out.matchAll(/Tabulka „Kóty k potvrzení zákazníkem“ \(id r23\): x (-?\d+)…\d+, y (-?\d+)…/g)].map((m) => [Number(m[1]), Number(m[2])]);
     expect(pos).toHaveLength(3);
-    // kolo 11 (drw): tabulka hledá místo s odstupem od pohledů (místo pro kóty) – na tomto listu vpravo nahoře, posun proto doleva
+    // kolo 11 (drw): tabulka hledá místo s odstupem od pohledů (místo pro kóty) – na tomto listu vpravo nahoře, posun proto doleva; `rozmístění nahoře` drží rozvržení, pro které jsou posuny zadané (vlna 27: nový list jinak pohledy vyváží)
     expect(pos[1]).toEqual([pos[0][0] - 600, pos[0][1]]);
     expect(out).toMatch(/upravena tabulka r23 \(Kóty k potvrzení zákazníkem\): posun 0 900 \(celkem [−-]600 900\)/);
     expect(out).toMatch(/^⚠ L18 drawing\.warning .*\(r23\) přesahuje rám/m);

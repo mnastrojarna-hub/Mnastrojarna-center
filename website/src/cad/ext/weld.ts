@@ -30,6 +30,7 @@ import {
   type MemberLayout,
   type Section,
 } from "./weld-layout";
+import { isBraze } from "./weld-symbol";
 import type { Feature, Vec2, Vec3 } from "../types";
 import { buildBead, buildGroove, buildPlug, buildSpot, symbolAnchor } from "./weld-kernel";
 import { PREPS, PROCESSES } from "./weld-calc";
@@ -586,7 +587,7 @@ registerExt({
   rollback: true,
   make: (_doc, extra) => ({ kind: "fillet", size: 4, length: 0, pitch: 0, allAround: false, field: false, otherSide: false, both: false, process: "", note: "", edges: (extra?.edges as number[]) ?? [] }),
   params: [
-    { key: "kind", label: tr("Typ svaru"), kind: "enum", options: SYMBOL_TYPES },
+    { key: "kind", label: tr("Typ svaru"), kind: "enum", options: SYMBOL_TYPES.filter((t) => !isBraze(t.v)) },
     { key: "size", label: tr("Velikost a / s"), kind: "number", min: 0, step: 0.5 },
     { key: "length", label: tr("Délka svaru"), kind: "number", min: 0, hint: tr("délka do Tabulky svarů; 0 = neuvedena (délka i objem 0)") },
     { key: "pitch", label: tr("Rozteč (přerušovaný)"), kind: "number", min: 0 },

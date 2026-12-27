@@ -108,6 +108,8 @@ export class DimLayout {
     for (const x of d.extraViews ?? []) if (x.form === "revolved") this.boxes.push({ x0: x.x, y0: x.y, x1: x.x + x.w, y1: x.y + x.h });
     // čára řezu A–A (vlna 26): text kóty přes její silný konec je nečitelný stejně jako přes osu
     for (const p of d.polys) if ((p.layer === "center" || p.layer === "cut") && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
+    // vlna 27: hodnota kóty nepatří na centrovací značku rámu (ISO 5457)
+    this.axes.push([[0, H / 2], [25, H / 2]], [[W - 15, H / 2], [W, H / 2]], [[W / 2, 0], [W / 2, 15]], [[W / 2, H - 15], [W / 2, H]]);
     this.area = { x0: 21, y0: 11, x1: W - 11, y1: H - 11 };
   }
 

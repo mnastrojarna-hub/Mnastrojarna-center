@@ -142,6 +142,7 @@ výkres auto => u:w26-drawing-auto.tsx#Výkres auto
 výkres připojit => u:w26-drawing-auto.tsx#Připojit výkresy dílů
 výkres hodnocení => u:w26-drawing-auto.tsx#Ohodnotit list (0–100)
 výkres náhled => u:drawing-workspace.tsx#Menší 3D náhled do volného místa
+výkres rozmístění => u:drawing-workspace.tsx#Pohledy vyváženě po ploše listu
 výkres skupina => u:drawing-workspace.tsx#Posun všech pohledů
 výkres stav => no: textový výpis listu pro agenta (souřadnice, id); v okně je list vidět a kontroly mají panely
 výkres list, výkres listy => g:drawing-ws/sheetAdd

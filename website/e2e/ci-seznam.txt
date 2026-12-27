@@ -12,6 +12,7 @@ cad-w27-vykres
 cad-w27-vykres-okna
 cad-w27-vykres-doplnky
 cad-w27-vykres-doplnky4
+cad-w27-vykres-doplnky6
 cad-w27-vykres-cisty
 cad-w26-m1
 cad-w26-podsestavy

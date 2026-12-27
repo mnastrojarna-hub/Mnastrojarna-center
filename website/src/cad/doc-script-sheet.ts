@@ -162,12 +162,12 @@ const DETAIL_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ".split("");
 export const SHEET_JSON_ONLY = ["dimRoom", "dimRoomMin", "weldSymbols"];
 /** volby listu, které zapisuje převodník (doc-script.ts + tento modul) nebo počítá aplikace sama */
 const SHEET_KNOWN = new Set([
-  ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "techTable", "techPlace", "techOnly", "gearTable", "rotation", "zones", "sectionIn", "isoNote", "isoAt"],
+  ...["sheet", "orientation", "scale", "projection", "views", "hidden", "section", "centerLines", "dimensions", "dimStyle", "balloons", "bomTable", "holeTable", "springTable", "techTable", "techPlace", "techOnly", "gearTable", "rotation", "zones", "sectionIn", "isoNote", "isoAt", "balance"],
   ...["springs", "dimFunctional", "dimHoles", "details", "models", "aux", "cuts", "brokenOut", "breaks", "fitShow", "fitTable", "genEdit", "smartOff"],
   // pozice po pohledech, umístění kusovníku, list jen s kusovníkem (vlna 22, bod 17 – emitPositions)
   ...["balloonViews", "bomPlace", "bomOnly", "bomLevel", "overview"],
   // vnitřní (zapíše je výpočet listu): otisk generování Chytrých kót, místo pro kóty po pohledech, měřítko mezery přerušení, pohled tabulky děr
-  ...["smartGen", "dimPads", "breakScale", "holeTableView"],
+  ...["smartGen", "dimPads", "rowPads", "breakScale", "holeTableView"],
   // vnitřní (kolo 18, AG1-02): otisk chybějících položek po posledním `výkres dokótovat` (w25pravda18/fill-repeat.ts)
   "fillTried",
   // vlna 27: nastavení jednotlivých pohledů a ISO pohledu (w27vykres/view-cmd.ts › viewSetLines)

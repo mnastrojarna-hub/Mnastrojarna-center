@@ -16,7 +16,7 @@ type Lin = Extract<DrawingAnnotation, { type: "dim" }> & { kind: "horizontal" | 
 const isLin = (a: DrawingAnnotation): a is Lin => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && !a.ord && !a.text;
 
 /** vzdálenost řady od obrysu (kladně ven) a rozsah kóty podél ní [mm listu] */
-function row(v: PlacedView, a: Lin) {
+export function dimRow(v: PlacedView, a: Pick<Lin, "kind" | "a" | "b" | "offset">) {
   const k = a.kind === "horizontal" ? 1 : 0;
   const at = (q: Vec2, i: 0 | 1) => (i ? v.py + (q[1] - v.y0) * v.s : v.px + (q[0] - v.x0) * v.s);
   const pos = at(a.a, k) + a.offset;
@@ -32,7 +32,7 @@ export function rowsOutside(views: readonly PlacedView[], anns: readonly Drawing
   const k = rowScale();
   const cand = out.flatMap((a, i) => {
     const v = ids.has(a.id) && isLin(a) ? views.find((x) => x.key === a.view) : undefined;
-    return v ? [{ i, v, r: row(v, a as Lin) }] : [];
+    return v ? [{ i, v, r: dimRow(v, a as Lin) }] : [];
   });
   cand.sort((p, q) => p.r.dist - q.r.dist);
   for (const { i, v, r } of cand) {
@@ -41,7 +41,7 @@ export function rowsOutside(views: readonly PlacedView[], anns: readonly Drawing
     const inner = r.side > 0 ? -1 : -(1.2 + dimTextSize() + 0.8);
     if (r.dist <= inner) continue;
     let d = r.dist >= FIRST * k - 0.05 ? r.dist : FIRST * k;
-    const other = out.flatMap((b, j) => (j !== i && isLin(b) && b.view === a.view && b.kind === a.kind ? [row(v, b)] : [])).filter((b) => b.side === r.side && Math.min(b.to, r.to) - Math.max(b.from, r.from) > 1);
+    const other = out.flatMap((b, j) => (j !== i && isLin(b) && b.view === a.view && b.kind === a.kind ? [dimRow(v, b)] : [])).filter((b) => b.side === r.side && Math.min(b.to, r.to) - Math.max(b.from, r.from) > 1);
     // řady, které teprve přijdou na řadu, uhnou samy
     const fixed = other.filter((b) => !cand.some((c) => Math.abs(c.r.pos - b.pos) < 1e-6 && c.r.dist > r.dist + 1e-6));
     for (let guard = 0; guard < 12; guard++) {

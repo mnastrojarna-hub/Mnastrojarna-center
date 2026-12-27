@@ -606,7 +606,7 @@ export default {
     when: "Spoj svařence nebo přivařený díl na výkrese.",
     steps: ["Klikněte na hranu, kde se díly svařují.", "Klikněte na místo značky – otevře se okno, kde vyberete druh a rozměry svaru."],
     cmd: "výkres značka svar koutový a5 pohled přední v 40 0",
-    note: "Klik na hotovou značku otevře nastavení znovu.",
+    note: "Klik na hotovou značku otevře nastavení znovu. Pájený spoj: druh Pájený plošný nebo Pájený šikmý, bez velikosti.",
   },
   "drawing-ws/ann-edge": {
     what: "Stav hrany podle ISO 13715: úběr (−), otřep (+) nebo ostrá hrana (±).",

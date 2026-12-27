@@ -100,7 +100,7 @@ export function boxOf(res: DrawingResult, a: DrawingAnnotation, pad = 3): [Vec2,
 }
 
 type Ctx = { sheet: () => DrawingDoc; put: (s: DrawingDoc) => void; compute: () => Promise<DrawingResult>; uid: () => string };
-export async function applyExtra(ctx: Ctx, cmd: ExtraCmd): Promise<{ log: string[]; changed: boolean; ann?: DrawingAnnotation }> {
+export async function applyExtra(ctx: Ctx, cmd: ExtraCmd): Promise<{ log: string[]; changed: boolean; ann?: DrawingAnnotation; /** posunuté řady kót */ rows?: string[] }> {
   const res = await ctx.compute();
   const o = ctx.sheet().options as Partial<DrawingOptions>;
   const anns = ctx.sheet().annotations;
@@ -115,7 +115,7 @@ export async function applyExtra(ctx: Ctx, cmd: ExtraCmd): Promise<{ log: string
     if (!r.moved.length) return { log: [tr("ℹ kóty už zarovnané jsou")], changed: false };
     ctx.put({ ...ctx.sheet(), annotations: r.anns });
     const list = r.moved.map((id) => shortId(anns.findIndex((a) => a.id === id), anns)).join(", ");
-    return { log: [cmd.mode === "row" ? tr("✓ kóty v jedné řadě, posunuto: {0}", list) : tr("✓ řady kót po {0} mm, posunuto: {1}", nf(cmd.step ?? 7 * rowScale()), list)], changed: true };
+    return { log: [cmd.mode === "row" ? tr("✓ kóty v jedné řadě, posunuto: {0}", list) : tr("✓ řady kót po {0} mm, posunuto: {1}", nf(cmd.step ?? 7 * rowScale()), list)], changed: true, rows: r.moved };
   }
   if (cmd.op === "arclen") {
     const v = findView(res, o, cmd.view);

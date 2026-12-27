@@ -35,9 +35,10 @@ describe("w26 žebro v podélném řezu", () => {
       "výkres řez natočený horní body -2 0 65 0 78 12 umístit 260 200",
       "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf",
     ]);
-    for (const e of x.errors) expect(e.text).toMatch(/^list List 1: kóty neúplné – chybí 5 /); // jen nález před dokótováním
+    for (const e of x.errors) expect(e.text).toMatch(/^list List 1: kóty neúplné – chybí 4 /); // jen nález před dokótováním; výšku žebra 40 kótují Chytré kóty hned
     expect(x.txt).toMatch(/tloušťka žebra Žebro 1 – 6/);
-    expect(x.txt).toMatch(/výška žebra Žebro 1 – Z 40/);
+    const ann = x.doc.drawings![0].annotations;
+    expect(ann.some((d) => d.type === "dim" && d.view === "front" && d.kind === "vertical" && Math.abs(Math.abs(d.a[1] - d.b[1]) - 40) < 1e-6)).toBe(true);
     expect(x.txt).toMatch(/velikosti 6\/6 · polohy 10\/10/);
     const pdf = [...x.files.entries()].find(([n]) => n.endsWith(".pdf"))![1];
     const page = (await readPdfPages(pdf.data))[0];

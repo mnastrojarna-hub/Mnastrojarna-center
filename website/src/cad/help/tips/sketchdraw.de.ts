@@ -606,7 +606,7 @@ export default {
     when: "Verbindung einer Schweißbaugruppe oder ein angeschweißtes Teil in der Zeichnung.",
     steps: ["Kante anklicken, an der die Teile verschweißt werden.", "Platz des Symbols anklicken – ein Fenster für Nahtart und Maße öffnet sich."],
     cmd: "zeichnung symbol naht kehlnaht a5 ansicht vorne bei 40 0",
-    note: "Klick auf ein vorhandenes Symbol öffnet die Einstellungen wieder.",
+    note: "Klick auf ein vorhandenes Symbol öffnet die Einstellungen wieder. Lötverbindung: Gelötet flächig oder Gelötet schräg, ohne Maß.",
   },
   "drawing-ws/ann-edge": {
     what: "Werkstückkante nach ISO 13715: Abtragung (−), Grat (+) oder scharfkantig (±).",

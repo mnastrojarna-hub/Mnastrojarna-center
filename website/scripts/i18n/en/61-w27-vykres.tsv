@@ -444,3 +444,30 @@ Sám	Auto
 podle toho, jak do sebe díly zapadají	by how the parts fit into each other
 sestava rozebraná po ose montáže s pozicemi dílů	assembly taken apart along its axis with part balloons
 rozložený pohled sestavy na listu: díly odsunuté po ose montáže s osami a pozicemi; ostatní pohledy zůstanou složené	exploded assembly view on the sheet: parts moved along the assembly axis with centre lines and balloons; other views stay assembled
+ – nahrazuje vygenerovanou kótu {0} téhož rozměru	 – replaces the generated dimension {0} of the same size
+hodnota délkové kóty podél kótovací čáry [mm listu, kladně vpravo nebo nahoru]; auto = nejbližší místo mimo osu, obrys a cizí text	value of a linear dimension along its dimension line [sheet mm, positive right or up]; auto = nearest place clear of axes, outlines and other text
+indukčně	induction
+Metoda pájení (ISO 4063)	Brazing process (ISO 4063)
+naměkko plamenem	flame soldering
+pájený (lepený) spoj podle ISO 2553: plošný nebo šikmý, metoda ISO 4063 (912 plamenem, 916 indukčně, 921 v peci, 942 naměkko) a pájka ve vidličce; velikost není povinná	brazed (bonded) joint per ISO 2553: surface or inclined, ISO 4063 process (912 flame, 916 induction, 921 furnace, 942 soft) and filler in the tail; the size is optional
+Pájený plošný	Brazed surface
+Pájený šikmý	Brazed inclined
+Pájka	Filler metal
+plamenem	flame
+pohledy se rozestoupily, aby se řada kót vešla mezi ně	views moved apart so the row of dimensions fits between them
+Pohledy se rozestoupily, aby se řada kót vešla mezi ně.	Views moved apart so the row of dimensions fits between them.
+pohledy vlevo nahoře	views at top left
+pohledy vyváženě po ploše listu	views balanced over the sheet
+Pohledy vyváženě po ploše listu	Balance views over the sheet
+pohledy vyváženě po ploše listu (nové listy samy), nebo namačkané vlevo nahoře jako dřív; měřítko se nemění	views balanced over the sheet (new sheets by default) or packed at top left as before; the scale does not change
+Posun hodnoty podél čáry [mm]	Value shift along the line [mm]
+rozmístění vyvážené|nahoře (pohledy po celé ploše listu, nebo vlevo nahoře)	placement balanced|top (views over the whole sheet, or at top left)
+rozmístění: vyvážené (po celé ploše listu) nebo nahoře (vlevo nahoře)	placement: balanced (over the whole sheet) or top (top left)
+řada kóty {0} leží přes: {1} – list pro ni nemá místo. Zmenšete odsazení, zvolte větší formát nebo menší měřítko.	the row of dimension {0} lies over: {1} – the sheet has no room for it. Reduce the offset, choose a larger format or a smaller scale.
+text podél čáry se posouvá jen u délkové kóty	only a linear dimension can shift its text along the line
+v peci	furnace
+Vlastní kóta nahradila vygenerovanou kótu téhož rozměru.	Your dimension replaced the generated one of the same size.
+Volné místo	Free place
+výkres upravit: posun-textu= je číslo v mm listu (kladně vpravo nebo nahoru), nebo auto	drawing edit: text-shift= is a number in sheet mm (positive right or up), or auto
+pohledy se vrátily blíž k sobě, řady kót už tolik místa nepotřebují	views moved closer again, the rows of dimensions no longer need the room
+víc řádků najednou oddělte lomítkem: Ø0,2 A B / Ø0,05 A	separate several rows at once with a slash: Ø0.2 A B / Ø0.05 A

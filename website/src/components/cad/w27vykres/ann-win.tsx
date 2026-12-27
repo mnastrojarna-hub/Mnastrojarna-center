@@ -5,10 +5,10 @@
  */
 import { useState } from "react";
 import { dimLabel, type DimAnn, type DrawingResult } from "@/cad/drawing";
-import { dimRoleOf, dimValue, patchAnn } from "@/cad/drawing-marks";
+import { dimRoleOf, dimValue, patchAnn, slideSign } from "@/cad/drawing-marks";
 import type { AnnPatch } from "@/cad/agent-drawing";
 import { dimTolOf, parseDimTol as parse } from "@/cad/dim-tol";
-import { SYMBOL_TYPES, symbolData, weldSymbolGeometry, type SymbolData } from "@/cad/ext/weld-symbol";
+import { BRAZE_METHODS, SYMBOL_TYPES, isBraze, symbolData, weldSymbolGeometry, type SymbolData } from "@/cad/ext/weld-symbol";
 import { tr } from "@/cad/i18n";
 import type { DrawingAnnotation, GdtRow, GdtSymbol } from "@/cad/types";
 import { arcLenText, arcLenValue, findArc, resolveArcLen, type ArcLenAnn } from "@/cad/w27vykres/arc-len";
@@ -198,6 +198,21 @@ function DimFields({ a, res, patch, onChange, onValue }: { a: DimAnn; res: Drawi
           <TolEdit tol={tol && tol.src !== "text" ? tol.tol : null} nominal={value} hole={null} onChange={(t) => onChange(withDimTol(a, t))} />
         </Field>
       )}
+      {(a.kind === "horizontal" || a.kind === "vertical" || a.kind === "aligned") && !a.ord && (
+        <Field label={tr("Odsazení kótovací čáry [mm]")}>
+          <NumField data-dw-num="offset" aria-label={tr("Odsazení kótovací čáry [mm]")} className="cad-dw-pole w-20" value={Math.abs(a.offset)} live={false} onValue={(offset) => offset >= 0 && patch({ offset })} />
+        </Field>
+      )}
+      {(a.kind === "horizontal" || a.kind === "vertical" || a.kind === "aligned") && !a.ord && (
+        <Field label={tr("Posun hodnoty podél čáry [mm]")} stack>
+          <span className="flex items-center gap-1.5">
+            <NumField data-dw-num="slide" aria-label={tr("Posun hodnoty podél čáry [mm]")} className="cad-dw-pole w-20" value={(a.jog ?? 0) * slideSign(a)} live={false} onValue={(slide) => patch({ slide })} />
+            <Act data="slide-auto" icon="dw-arrange" onClick={() => patch({ slide: null })}>
+              {tr("Volné místo")}
+            </Act>
+          </span>
+        </Field>
+      )}
       <Field label={tr("Desetinná místa")} stack>
         <Tiles data="places" cols={5} value={a.places == null ? "auto" : String(a.places)} onChange={(v) => patch({ places: v === "auto" ? null : Number(v) })} list={["auto", "0", "1", "2", "3"].map((v) => ({ v, l: v === "auto" ? tr("Podle hodnoty") : v }))} />
       </Field>
@@ -373,18 +388,24 @@ function WeldFields({ w, patch }: { w: SymbolData; patch: (p: AnnPatch) => void 
         data="weld-kind"
         cols={4}
         value={w.kind}
-        onChange={(kind) => up({ kind, prefix: undefined })}
+        onChange={(kind) => up({ kind, prefix: undefined, ...(isBraze(kind) === isBraze(w.kind) ? {} : isBraze(kind) ? { size: 0, count: undefined, pitch: 0, process: "912" } : { size: w.size || 5, process: undefined, filler: undefined }) })}
         list={SYMBOL_TYPES.map((t) => ({ v: t.v, l: t.l, draw: <span className="block h-7 w-12"><MarkPic m={weldPic(symbolData({ kind: t.v, size: 0 }))} box={[6, -5, 14, 10]} /></span> }))}
       />
       {w.kind === "fillet" && <Tiles data="weld-prefix" cols={2} value={w.prefix ?? "a"} onChange={(prefix) => up({ prefix })} list={[{ v: "a", l: tr("a – výška svaru") }, { v: "z", l: tr("z – rameno svaru") }]} />}
       {num("size", tr("Velikost [mm]"))}
       {num("length", tr("Délka [mm], 0 = celá"))}
-      {num("count", tr("Počet úseků"))}
-      {num("pitch", tr("Rozteč úseků [mm]"))}
-      {w.kind !== "fillet" && num("angle", tr("Úhel rozevření [°]"))}
+      {!isBraze(w.kind) && num("count", tr("Počet úseků"))}
+      {!isBraze(w.kind) && num("pitch", tr("Rozteč úseků [mm]"))}
+      {w.kind !== "fillet" && w.kind !== "surface" && num("angle", tr("Úhel rozevření [°]"))}
       {w.kind !== "fillet" && num("gap", tr("Mezera [mm]"))}
-      <Field label={tr("Metoda svařování")}>
-        <TextField data="weld-process" label={tr("Metoda svařování")} value={w.process ?? ""} placeholder="135" onCommit={(process) => up({ process })} />
+      {isBraze(w.kind) && <Tiles data="weld-braze" cols={2} value={w.process ?? null} onChange={(process) => up({ process })} list={BRAZE_METHODS.map((m) => ({ v: m.v, l: `${m.v} ${m.l}` }))} />}
+      {isBraze(w.kind) && (
+        <Field label={tr("Pájka")}>
+          <TextField data="weld-filler" label={tr("Pájka")} value={w.filler ?? ""} placeholder="Ag 156" onCommit={(filler) => up({ filler })} />
+        </Field>
+      )}
+      <Field label={isBraze(w.kind) ? tr("Metoda pájení (ISO 4063)") : tr("Metoda svařování")}>
+        <TextField data="weld-process" label={tr("Metoda svařování")} value={w.process ?? ""} placeholder={isBraze(w.kind) ? "912" : "135"} onCommit={(process) => up({ process })} />
       </Field>
       {([["allAround", tr("Svar kolem dokola")], ["field", tr("Montážní svar")], ["otherSide", tr("Svar na druhé straně")], ["both", tr("Oboustranný")]] as const).map(([k, l]) => (
         <label key={k} className="cad-dw-zaskrt">

@@ -438,7 +438,7 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
   else {
     // první volné místo popisku (bez překryvu s texty a jinými značkami, uvnitř listu); preferovaná strana podle kóty
     const left = !!out && out[0] < -0.5;
-    const fw = mark.type === "gdt" ? gdtWidth(mark.value, mark.datum, mark.rows) : mark.type === "note" && mark.weld ? 32 : mark.type === "note" ? Math.max(6, mark.text.length * 3.5 * 0.58 + 2) : 18;
+    const fw = mark.type === "gdt" ? gdtWidth(mark.value, mark.datum, mark.rows) : mark.type === "note" && mark.weld ? 32 + (mark.weld.filler ? 1.6 * mark.weld.filler.length : 0) : mark.type === "note" ? Math.max(6, mark.text.length * 3.5 * 0.58 + 2) : 18;
     const R: Vec2[] = mark.type === "gdt" ? [[5, -14], [5, 6], [5, -24], [5, 16], [18, -14], [5, -34]] : mark.type === "note" ? [[8, -8], [8, 12], [8, -18], [8, 22], [20, -8], [8, -28]] : mark.type === "roughness" ? [[12, -6], [12, 10], [12, -18], [0, -18], [24, -6]] : [];
     const L: Vec2[] = R.map(([x, y]) => [-x - fw, y]);
     const cands: (Vec2 | null)[] = mark.type === "datum" || mark.type === "text" ? [null] : [...(mark.type === "roughness" && !left ? [null] : []), ...(left ? [...L, ...R] : [...R, ...L])];
@@ -747,6 +747,11 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
     case "dim": {
       let n: DimAnn = { ...a };
       if (p.offset !== undefined) n = { ...n, offset: isRadialDim(n) ? p.offset : n.kind === "angle" ? Math.max(1, Math.abs(p.offset)) : (n.offset < 0 ? -1 : 1) * p.offset, ...(n.auto ? { placed: "user" as const } : {}) } as DimAnn;
+      if (p.slide !== undefined) {
+        if (n.kind !== "horizontal" && n.kind !== "vertical" && n.kind !== "aligned") throw new Error(tr("text podél čáry se posouvá jen u délkové kóty"));
+        // kladně vpravo / nahoru; `jog` je ve směru a → b (pohled má y dolů)
+        n = { ...n, jog: p.slide ? p.slide * slideSign(n) : undefined, ...(n.auto ? { placed: "user" as const } : {}) };
+      }
       if (p.text !== undefined) n = { ...n, text: opt(p.text) };
       if (p.suffix !== undefined) n = { ...n, suffix: opt(p.suffix) };
       if (p.aux !== undefined) {
@@ -794,9 +799,11 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
   }
 }
 const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", callout: "popisu", note: "poznámky", text: "textu", roughness: "drsnosti", gdt: "geometrické tolerance", datum: "základny", centerline: "osy", arclen: "délky oblouku", cloud: "obláčku" };
-const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná", role: "druh", rows: "řádky", bend: "zalomení", places: "místa", prefix: "předpona", mat: "úběr", lay: "směr", proc: "způsob", around: "dokola", symbol: "značka", weld: "svar" };
+/** směr „vpravo / nahoru“ proti směru kóty a → b */
+export const slideSign = (n: { kind: string; a: Vec2; b: Vec2 }): 1 | -1 => ((n.kind === "vertical" || (n.kind === "aligned" && Math.abs(n.b[0] - n.a[0]) < 1e-6) ? n.a[1] - n.b[1] : n.b[0] - n.a[0]) < 0 ? -1 : 1);
+const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", slide: "posun-textu", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná", role: "druh", rows: "řádky", bend: "zalomení", places: "místa", prefix: "předpona", mat: "úběr", lay: "směr", proc: "způsob", around: "dokola", symbol: "značka", weld: "svar" };
 const ALLOWED_KEYS: Record<DrawingAnnotation["type"], (keyof AnnPatch)[]> = {
-  dim: ["offset", "text", "suffix", "prefix", "aux", "role", "places", "bend"],
+  dim: ["offset", "slide", "text", "suffix", "prefix", "aux", "role", "places", "bend"],
   arclen: ["offset", "text", "suffix", "prefix", "places"],
   cloud: ["value", "shift"],
   callout: ["suffix", "shift"],
