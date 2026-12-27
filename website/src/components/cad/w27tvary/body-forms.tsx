@@ -210,7 +210,7 @@ export function CombineForm({ f, doc, set }: { f: CombineF; doc: CadDoc; set: (p
     <div className="flex items-stretch gap-1.5 rounded-lg border-2 bg-white p-1.5" style={{ borderColor: color }} data-combine-slot={side}>
       <span className="w-2 shrink-0 rounded" style={{ background: color }} />
       <label className="min-w-0 flex-1">
-        <span className="block text-[11.5px] font-semibold" style={{ color }}>{title}</span>
+        <span className="block text-[11.5px] font-semibold">{title}</span>
         <select className={selectCls} aria-label={side === "target" ? tr("Cílové těleso") : tr("Nástrojové těleso")} value={value} onChange={(e) => set({ [side]: e.target.value, ...(e.target.value === (side === "target" ? tool : target) ? { [side === "target" ? "tool" : "target"]: value } : {}) })}>
           {!value && <option value="">{tr("— vyberte těleso —")}</option>}
           {bs.names.map((n) => (

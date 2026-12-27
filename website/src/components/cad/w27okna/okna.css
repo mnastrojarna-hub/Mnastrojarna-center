@@ -1038,8 +1038,15 @@ html[data-cad-vis] [data-soft-toolbar] {
     min-height: 44px;
   }
 }
-html[data-mncad-theme="dark"] .cad-okno-telo [data-bom-notes] {
-  color: #e9b44c;
+html[data-mncad-theme="dark"] body [data-bom-notes] {
+  color: #e9b44c !important;
+}
+/* rozbalovací pole bez vlastní barvy by dostalo šedou od prohlížeče */
+html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) select {
+  background-color: var(--cad-okno);
+}
+html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].text-\[\#0e7490\] {
+  color: #5fd0ec !important;
 }
 /* značka chyby / varování ve sbalené hlavičce a na záložce listu */
 .cad-znacka {
