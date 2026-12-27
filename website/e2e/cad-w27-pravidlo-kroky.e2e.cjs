@@ -18,24 +18,31 @@ async function pass(name, ctxOpts) {
   await p.waitForFunction(() => !!(window.mncad && window.mncad.run), null, { timeout: 240000 });
   const log = String(await p.evaluate((x) => window.mncad.run(x), MODEL));
   ok(!/^✗/m.test(log) && /skutečné/.test(log), 'model s kolizí v pohybu');
-  // okna panelů (na telefonu leží přes sebe) – klik přímo na prvek
   const cp = p.locator('[data-clash-panel]').first();
   if (!(await cp.count())) {
     await p.getByRole('button', { name: 'Sestava', exact: true }).first().click().catch(() => {});
     await p.locator('button', { hasText: 'Kolize' }).first().click();
   }
   await cp.waitFor({ state: 'attached', timeout: 30000 });
-  await cp.locator('[data-clash-rule-add]').first().dispatchEvent('click');
+  // telefon: okna jsou karty jednoho listu
+  const card = async (t) => {
+    if (name !== 'telefon') return;
+    await p.locator('.cad-list-zal:visible', { hasText: t }).first().click();
+  };
+  await card('Kolize');
+  await cp.locator('[data-clash-rule-add]').first().click();
   const form = p.locator('[data-clash-rule-form]');
-  if (SHOTS) await p.screenshot({ path: `${SHOTS}/w27-okna-${name}.png` });
+  await p.waitForTimeout(500);
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/w27-okna-${name === "počítač" ? "pc" : "tel"}.png` });
   await form.locator('[data-clash-rule-mode]').selectOption('steps');
   await form.locator('[data-clash-rule-k1]').fill('4');
   await form.locator('[data-clash-rule-k1]').press('Tab');
-  if (SHOTS) await p.screenshot({ path: `${SHOTS}/w27-pravidlo-${name}.png` });
-  await form.locator('[data-clash-rule-save]').dispatchEvent('click');
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/w27-pravidlo-${name === "počítač" ? "pc" : "tel"}.png` });
+  await form.locator('[data-clash-rule-save]').click();
   const rule = p.locator('[data-clash-rule]').first();
   await rule.waitFor({ state: 'attached', timeout: 15000 });
   ok(/v krocích 0–4 \(čas 0–0,333 s\)/.test((await rule.textContent()) ?? ''), 'pravidlo v krocích ukazuje i čas – ' + (await rule.textContent()));
+  await card('Pohyb');
   const mp = p.locator('[data-motion-panel]');
   const steps = mp.locator('label', { hasText: 'Počet kroků' }).locator('input').first();
   await steps.fill('48');
