@@ -1,10 +1,11 @@
 "use client";
 
 import { tr } from "@/cad/i18n";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { perfMark } from "@/cad/perf-log";
 import { noteFrame } from "@/cad/render-stats";
+import { tipSpot } from "@/cad/w27okna/tip-place";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
@@ -32,6 +33,9 @@ import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch"
 import { MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
 import { enableBvhRaycast } from "./ray-bvh";
+import { sideOf } from "@/cad/w27okna/cube";
+import { cubeCam, setCamUp } from "./w27okna/cube-cam";
+import { ViewCube, type ViewCubeHandle } from "./w27okna/view-cube";
 
 /** A5 (w24r4): bod kliknutí na referenční síť přichycený k vrcholu zasaženého trojúhelníku (měření nad trojúhelníky) */
 function refMeshPoint(h: THREE.Intersection): Vec3 {
@@ -329,7 +333,10 @@ function makeGeo(m: MeshData): GeoInfo {
  */
 export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(props, ref) {
   const host = useRef<HTMLDivElement>(null);
-  const cubeRef = useRef<HTMLDivElement>(null);
+  const cubeRef = useRef<ViewCubeHandle>(null);
+  const cubeNav = useMemo(() => cubeCam(() => S.current, () => updateOrthoRef.current()), []); // pohledová kostka (w27okna)
+  const updateOrthoRef = useRef<() => void>(() => {});
+  updateOrthoRef.current = updateOrthoFrustum;
   const triadRef = useRef<SVGSVGElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const gapLabelRef = useRef<HTMLDivElement>(null);
@@ -676,11 +683,22 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           syncLabels(s.camera);
           // QA2-10 (w24r4): směr pohledu (od cíle ke kameře, zaokrouhlený) pro e2e – Zpět / Znovu kameru nemění
           el.dataset.camDir = v3.copy(s.camera.position).sub(s.controls.target).normalize().toArray().map((x) => Math.round(x * 1000) / 1000).join(",");
+          el.dataset.camUp = v3.setFromMatrixColumn(s.camera.matrixWorld, 1).toArray().map((x) => Math.round(x * 100) / 100 || 0).join(",");
           // Q-X8 (w24r4): velikost záběru (vzdálenost kamery / zoom pravoúhlé) – po rozložení sestavy se pohled přizpůsobí
           el.dataset.camSpan = String(Math.round((s.camera === s.orthoCam ? s.persp.position.distanceTo(s.controls.target) / (s.orthoCam.zoom || 1) : s.camera.position.distanceTo(s.controls.target)) * 10) / 10);
         }
         dirty = false;
       }
+    };
+    // nápověda u kurzoru se vyhne popiskům naměřených hodnot (majitel: hodnota musí být vidět)
+    let tipAt = { x: 0, y: 0 };
+    const putTip = () => {
+      const t = tipRef.current;
+      if (!t || t.style.display === "none") return;
+      const o = el.getBoundingClientRect();
+      const keep = [...(labelsRef.current?.children ?? [])].map((c) => c.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }));
+      const p = tipSpot(tipAt, { w: t.offsetWidth, h: t.offsetHeight }, { w: el.clientWidth, h: el.clientHeight }, keep);
+      t.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     };
     const syncLabels = (cam: THREE.Camera) => {
       const box = labelsRef.current;
@@ -696,6 +714,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         d.style.display = hidden ? "none" : "block";
         d.style.transform = `translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px) translate(-50%, -50%)`;
       });
+      if (labels.length) putTip();
       // popisek úsečky vůle (vlna 22, bod 6) uprostřed mezi nejbližšími body
       const gp = propsRef.current.gap;
       const gd = gapLabelRef.current;
@@ -709,8 +728,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       cam.updateMatrixWorld();
       m4.copy(cam.matrixWorldInverse);
       const e = m4.elements;
-      const css = [e[0], -e[1], e[2], 0, e[4], -e[5], e[6], 0, e[8], -e[9], e[10], 0, 0, 0, 0, 1];
-      if (cubeRef.current) cubeRef.current.style.transform = `translateZ(-60px) matrix3d(${css.map((v) => v.toFixed(6)).join(",")})`;
+      cubeRef.current?.sync(e);
       const t = triadRef.current;
       if (t) {
         const axesDef: [number, number][] = [
@@ -1193,12 +1211,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         t.removeAttribute("data-pick-tip");
         return;
       }
-      const { x, y } = localXY(ev);
+      tipAt = localXY(ev);
       t.textContent = text;
       t.setAttribute("data-pick-tip", text);
       t.setAttribute("data-pick-count", String(n));
       t.style.display = "block";
-      t.style.transform = `translate(${Math.round(x + 14)}px, ${Math.round(y + 16)}px)`;
+      putTip();
     };
     const setLoupe = (ev: { clientX: number; clientY: number } | null) => {
       const f = loupeRef.current;
@@ -2431,6 +2449,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       right: [1, 0, 0],
       left: [-1, 0, 0],
     };
+    setCamUp(s); // pojmenovaný pohled ruší pootočení obrazu
     const d = new THREE.Vector3(...dirs[v]).normalize();
     const dist = fitDistance(s.radius, s.persp.fov, s.persp.aspect); // na výšku rozhoduje vodorovný úhel (w26gui/fit-distance.ts)
     s.persp.position.copy(s.center).addScaledVector(d, dist);
@@ -2470,13 +2489,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     camera: () => {
       if (softView.current) return softView.current.camera?.() ?? null;
       const s = S.current;
-      return s ? { p: s.persp.position.toArray(), n: [s.persp.near, s.persp.far], o: s.orthoCam.position.toArray(), z: s.orthoCam.zoom, t: s.controls.target.toArray() } : null;
+      return s ? { p: s.persp.position.toArray(), n: [s.persp.near, s.persp.far], o: s.orthoCam.position.toArray(), z: s.orthoCam.zoom, t: s.controls.target.toArray(), u: s.persp.up.toArray() } : null;
     },
     setCamera: (c: unknown) => {
       if (softView.current) return softView.current.setCamera?.(c);
       const s = S.current;
-      const v = c as { p: [number, number, number]; n: [number, number]; o: [number, number, number]; z: number; t: [number, number, number] } | null;
+      const v = c as { p: [number, number, number]; n: [number, number]; o: [number, number, number]; z: number; t: [number, number, number]; u?: [number, number, number] } | null;
       if (!s || !v?.p) return;
+      setCamUp(s, v.u ? new THREE.Vector3(...v.u) : undefined);
       s.persp.position.fromArray(v.p);
       [s.persp.near, s.persp.far] = v.n;
       s.persp.updateProjectionMatrix();
@@ -2509,6 +2529,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (softView.current) return softView.current.setViewState?.(c);
       const s = S.current;
       if (!s || !(c.height > 0)) return;
+      setCamUp(s);
       const d = new THREE.Vector3(...c.dir);
       if (Math.abs(d.z) > 0.99999 * d.length()) d.y -= 1e-4 * Math.sign(d.z || 1); // pohled shora / zdola (osa nahoru = Z)
       d.normalize();
@@ -2596,21 +2617,6 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     },
   }));
 
-  /** stěny krychle ve světových souřadnicích: n = normála ven, u = směr nahoru na stěně */
-  const faces: { v: ViewName; label: string; n: Vec3; u: Vec3 }[] = [
-    { v: "front", label: tr("Přední"), n: [0, -1, 0], u: [0, 0, 1] },
-    { v: "back", label: tr("Zadní"), n: [0, 1, 0], u: [0, 0, 1] },
-    { v: "right", label: tr("Pravý"), n: [1, 0, 0], u: [0, 0, 1] },
-    { v: "left", label: tr("Levý"), n: [-1, 0, 0], u: [0, 0, 1] },
-    { v: "top", label: tr("Horní"), n: [0, 0, 1], u: [0, 1, 0] },
-    { v: "bottom", label: tr("Spodní"), n: [0, 0, -1], u: [0, -1, 0] },
-  ];
-  const faceMatrix = (n: Vec3, u: Vec3) => {
-    const r: Vec3 = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]];
-    const d: Vec3 = [-u[0], -u[1], -u[2]];
-    return `matrix3d(${[...r, 0, ...d, 0, ...n, 0, n[0] * 32, n[1] * 32, n[2] * 32, 1].join(",")})`;
-  };
-
   return (
     <div className={softOn ? "invisible absolute inset-0" : "absolute inset-0"}>
       <div ref={host} data-gl-host data-projection-gl={props.ortho ? "ortho" : "persp"} data-grid={props.showGrid === false ? "off" : "on"} className="absolute inset-0" />
@@ -2625,7 +2631,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       {/* popisky kót měření */}
       <div ref={labelsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
         {(props.measure?.labels ?? []).map((l, i) => (
-          <div key={i} className="absolute left-0 top-0 whitespace-nowrap rounded border border-brand/40 bg-white/95 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-brand-600 shadow">
+          <div key={i} data-measure-label className="absolute left-0 top-0 whitespace-nowrap rounded border border-brand/40 bg-white/95 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-brand-600 shadow">
             {l.text}
           </div>
         ))}
@@ -2657,32 +2663,15 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           ))}
         </div>
       )}
-      {/* ViewCube (Nastavení → Navigační krychle; vypnutá = skrytá, pohledy dál z pásu Zobrazení a klávesami) */}
-      <div className={`absolute right-6 top-6 z-10 select-none${props.showViewCube === false ? " hidden" : ""}`} data-viewcube={props.showViewCube === false ? "off" : "on"} style={{ perspective: 600 }}>
-        <div className="relative h-[64px] w-[64px]" style={{ transformStyle: "preserve-3d" }}>
-          <div ref={cubeRef} className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
-            <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
-              {faces.map((f) => (
-                <button
-                  key={f.v}
-                  type="button"
-                  onClick={() => fitTo(f.v)}
-                  className="absolute inset-0 cad-cube-face grid place-items-center border text-[11px] font-bold uppercase leading-none [backface-visibility:hidden]"
-                  style={{ transform: faceMatrix(f.n, f.u) }}
-                  title={tr("Pohled: {0}", f.label)}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <button type="button" onClick={() => fitTo("iso")} title={tr("Izometrie (domů)")} className="cad-cube-home absolute -left-11 -top-3 grid h-8 w-8 max-sm:-left-16 place-items-center rounded-lg border">
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 11l9-7 9 7M5 9v11h14V9" />
-          </svg>
-        </button>
-      </div>
+      {/* Pohledová kostka (Nastavení → Navigační krychle; vypnutá = skrytá, pohledy dál z pásu Zobrazení a klávesami) */}
+      <ViewCube
+        ref={cubeRef}
+        hidden={props.showViewCube === false}
+        onGo={(d) => cubeNav.fly(() => (sideOf(d) ? fitTo(sideOf(d)!) : (fitTo("iso"), cubeNav.look(d))))}
+        onHome={() => cubeNav.fly(() => fitTo("iso"))}
+        onRoll={cubeNav.roll}
+        onOrbit={cubeNav.orbit}
+      />
       {/* osový kříž */}
       <svg ref={triadRef} viewBox="0 0 72 72" className={`pointer-events-none absolute bottom-10 left-3 z-10 h-[72px] w-[72px]${props.showTriad === false ? " hidden" : ""}`} data-triad aria-hidden>
         {["#E03930", "#16A34A", "#2563EB"].map((c, i) => (

@@ -173,7 +173,7 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
               disabled={!a || !b || a === b || !(free > 0)}
               // 0 = zrušit dřív zadanou hodnotu (blok 0 = délka na doraz z modelu, tuhost 0 = bez síly) – jinak by stará hodnota zůstala
               onClick={() => onRun(`sestava pružina ${ref(c.id)} mezi ${ref(a)}${seatA?.comp === a ? ` ${seatA.spec}` : ""} ${ref(b)}${seatB?.comp === b ? ` ${seatB.spec}` : ""} volná ${free}${solid > 0 || s?.solid !== undefined ? ` blok ${solid}` : ""}${rate > 0 || s?.rate !== undefined ? ` tuhost ${rate}` : ""}`)}
-              className="flex-1 rounded bg-[#2563eb] py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-40"
+              className="cad-okno-storno flex-1 disabled:opacity-40"
             >
               {s ? tr("Upravit pružinu") : tr("Nastavit pružinu")}
             </button>

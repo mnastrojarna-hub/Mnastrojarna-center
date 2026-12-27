@@ -41,12 +41,12 @@ const ASM = { app: 'mnastrojarna-cad', version: 2, name: 'Vazby', kind: 'assembl
   await p.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 }); await start(p);
 
   const tree = p.locator('aside').first();
-  const panel = p.locator('aside').filter({ hasText: 'Komponenta ·' });
+  const panel = p.locator('[data-command-window]').filter({ hasText: 'Komponenta' });
   /** vybere komponentu ve stromu (pravý panel pak patří jí) */
   const select = async (name) => {
-    if (await panel.getByText('Komponenta · ' + name, { exact: false }).isVisible().catch(() => false)) return;
+    if (await panel.locator('.cad-okno-jmeno', { hasText: name }).isVisible().catch(() => false)) return;
     await tree.getByText(name, { exact: true }).first().click();
-    await panel.getByText('Komponenta · ' + name, { exact: false }).waitFor({ timeout: 5000 });
+    await panel.locator('.cad-okno-jmeno', { hasText: name }).waitFor({ timeout: 5000 });
   };
   const rows = (step) => panel.locator(`[data-face-list="${step}"] [data-face-row]`);
   const pickRow = async (step, text) => { const r = rows(step).filter({ hasText: text }).first(); await r.waitFor({ timeout: 20000 }); await r.click(); };
@@ -236,7 +236,7 @@ const ASM = { app: 'mnastrojarna-cad', version: 2, name: 'Vazby', kind: 'assembl
   await e.goto(BASE + '/en/cad', { waitUntil: 'networkidle', timeout: 240000 }); await start(e, 'Continue working');
   await run(e, JSON.stringify(ASM)); await e.waitForTimeout(4000);
   const etree = e.locator('aside').first();
-  const epanel = e.locator('aside').filter({ hasText: 'Component ·' });
+  const epanel = e.locator('[data-command-window]').filter({ hasText: 'Component' });
   await etree.getByText('Blok', { exact: true }).first().click();
   await epanel.locator('[data-mate-mode="distance"]').click();
   const erowsA = epanel.locator('[data-face-list="a"] [data-face-row]');

@@ -162,7 +162,7 @@ function EditorBox({ req, api }: { req: EditorReq; api: DraftUiApi }) {
   const font = (api.model.textStyles.find((x) => x.name.toLowerCase() === (req.style ?? api.model.vars.textstyle).toLowerCase())?.font ?? "Arial").replace(/[|;{}\\]/g, "");
   const btn = "rounded border border-[#cfd6de] bg-white px-1.5 py-0.5 text-[11.5px] hover:bg-[#eef2f6]";
   return (
-    <div className="fixed z-[90] rounded-md border border-[#9fb3c8] bg-white p-2 text-[12px] text-[#1f2933] shadow-2xl" style={{ left, top, width: W }} data-annot-editor onKeyDown={(e) => e.stopPropagation()}>
+    <div className="cad-okno-telo cad-male fixed z-[90] rounded-md border border-[#9fb3c8] bg-white p-2 text-[12px] text-[#1f2933] shadow-2xl" style={{ left, top, width: W }} data-annot-editor onKeyDown={(e) => e.stopPropagation()}>
       <div className="mb-1 flex items-center gap-1">
         <span className="flex-1 truncate font-semibold">{req.title}</span>
         <span className="text-[10.5px] text-[#6b7785]">{tr("Ctrl+Enter = OK, Esc = zrušit")}</span>

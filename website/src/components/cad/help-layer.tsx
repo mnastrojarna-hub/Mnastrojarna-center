@@ -75,6 +75,8 @@ export function HelpLayer() {
     let cur: HTMLElement | null = null;
     let held = false;
     let start = { x: 0, y: 0 };
+    /** místo posledního stisku myši, dokud se ukazatel nepohne: tlačítko, které se tam teprve objevilo, vysvětlivku samo neukáže */
+    let rest: { x: number; y: number } | null = null;
     const stop = () => clearTimeout(timer);
     const leave = () => {
       stop();
@@ -92,7 +94,7 @@ export function HelpLayer() {
     const over = (e: PointerEvent) => {
       if (e.pointerType === "touch" || !microTipsEnabled()) return;
       const el = target(e.target);
-      if (el === cur) return;
+      if (el === cur || (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) < 4)) return;
       leave();
       if (!el || e.buttons || (document.querySelector("[data-cad-menu][role=menu]") && !el.closest("[data-cad-menu]"))) return;
       cur = el;
@@ -101,6 +103,7 @@ export function HelpLayer() {
     const down = (e: PointerEvent) => {
       stop();
       held = false;
+      rest = e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY };
       if (e.pointerType !== "touch" || !microTipsEnabled()) return hideTip();
       const el = target(e.target, true);
       if (!el || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
@@ -108,6 +111,7 @@ export function HelpLayer() {
       timer = setTimeout(() => (held = show(el)), HOLD);
     };
     const move = (e: PointerEvent) => {
+      if (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) >= 4) rest = null;
       if (e.pointerType === "touch" && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop();
     };
     const up = (e: PointerEvent) => e.pointerType === "touch" && stop();

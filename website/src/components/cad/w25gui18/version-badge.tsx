@@ -88,7 +88,7 @@ export function VersionBadge() {
         {st === "differs" ? tr("⚠ jiná verze webu: nasazeno {0} / stránka {1}", d.version!, MNCAD_VERSION) : `MNCAD ${MNCAD_VERSION}`}
       </button>
       {open && (
-        <span data-version-info data-npm-state={npmState(n ?? null, d.version, d.built ?? null)} role="dialog" className="absolute bottom-6 right-0 z-50 w-[min(320px,90vw)] whitespace-pre-line rounded-md border border-[#cfd6de] bg-white p-2 text-[11px] leading-snug text-[#33404d] shadow-xl">
+        <span data-version-info data-npm-state={npmState(n ?? null, d.version, d.built ?? null)} role="dialog" className="cad-okno-telo cad-male absolute bottom-6 right-0 z-50 w-[min(320px,90vw)] whitespace-pre-line rounded-md border border-[#cfd6de] bg-white p-2 text-[11px] leading-snug text-[#33404d] shadow-xl">
           {lines.join("\n")}
         </span>
       )}

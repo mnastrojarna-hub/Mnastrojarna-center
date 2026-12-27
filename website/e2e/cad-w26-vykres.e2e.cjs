@@ -203,6 +203,7 @@ const score = (p) => p.locator('[data-w26-score]').getAttribute('data-w26-score'
       const pin = p.locator('aside').getByText('Čep S', { exact: true }).locator('visible=true').first();
       if (tap) await pin.tap(); else await pin.click();
       await p.waitForTimeout(1200);
+      if (tap) { await p.locator('[data-low-toggle]').tap(); await p.waitForTimeout(300); } // okno dílu začíná na telefonu nízko (OK27-02)
       const cs = p.locator('[data-comp-section]').first();
       await cs.scrollIntoViewIfNeeded();
       const c0 = await cs.inputValue();

@@ -59,7 +59,7 @@ export default {
   "menu:filter/component": {
     what: "V sestavě vybere kliknutím jednotlivý díl (komponentu).",
     when: "Přesun, vazby, vlastnosti nebo odebrání jednoho dílu sestavy.",
-    steps: ["Zvolte Komponenta.", "Klikněte na díl – vpravo se otevře panel komponenty; Ctrl+klik přidá další."],
+    steps: ["Zvolte Komponenta.", "Klikněte na díl – vedle stromu se otevře okno komponenty; Ctrl+klik přidá další."],
     note: "Jen v sestavě.",
   },
   "menu:filter/subasm": {

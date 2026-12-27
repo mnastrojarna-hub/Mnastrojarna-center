@@ -130,7 +130,7 @@ export function FacePatternPanel({ doc, faces: picked, onSelect, onClose }: { do
   const u = faces.length ? fresh?.u : undefined;
   const cmd = (w: string) => `rozvin plocha ${faces.map((f) => `F${f + 1}`).join(" ")}${t ? ` t=${t} k=${k}` : ""} ${w}`;
   return (
-    <FloatPanel title={tr("Rozvin plochy")} icon="sheet-face" tone="tool" onClose={onClose} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)} initial={{ x: 8, y: phone ? Math.round(window.innerHeight * 0.34) : 12 }}>
+    <FloatPanel title={tr("Rozvin plochy")} icon="sheet-face" tone="tool" onClose={onClose} width={typeof window === "undefined" ? 320 : Math.min(320, window.innerWidth - 16)}>
       <div data-face-panel={!faces.length ? "empty" : fresh?.err ? "error" : u ? "done" : "busy"} data-face-list={faces.map((f) => f + 1).join(",")} className={cn("space-y-2 overflow-y-auto", phone ? "max-h-[36vh]" : "max-h-[68vh]")}>
         <p className="text-[12.5px] text-[#26303b]">{faces.length ? tr("Vybrané plochy: {0}", faces.map((f) => `F${f + 1}`).join(", ")) : tr("Klikněte v modelu na plochu, kterou chcete rozvinout.")}</p>
         <label className="flex min-h-9 items-center gap-2 text-[12.5px]">

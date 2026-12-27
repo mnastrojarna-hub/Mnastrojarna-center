@@ -106,7 +106,7 @@ Postup, který vás provede od prázdného dílu k výkresu v PDF a souboru STEP
 
 ## 3. Obrazovka a ovládání
 
-Rozložení vychází ze ZW3D a SolidWorks: pás karet nahoře, správce historie vlevo, 3D okno uprostřed, formulář prvku vpravo a řádek výzev dole.
+Rozložení vychází ze ZW3D a SolidWorks: pás karet nahoře, správce historie vlevo, okno příkazu hned vedle něj, 3D okno a řádek výzev dole.
 
 ![Pás karet Tvorba: Skica, Tvar, Primitiva, Konstrukční prvky, Úpravy, Přímé úpravy, Základní editace, Reference, Knihovna](https://www.mnastrojarna.cz/cad/docs/ribbon-tvorba.webp)
 
@@ -188,19 +188,22 @@ Záložka Historie ukazuje strom prvků v pořadí stavby: kliknutím prvek vybe
 
 ### 3D okno
 
-- Navigační krychle (ViewCube) vpravo nahoře: klik na stěnu / hranu / roh = pohled, ikona domečku = izometrie.
+- Pohledová kostka vpravo nahoře: klik na stranu, hranu nebo roh otočí model do daného pohledu, tažením za kostku se model otáčí volně, domeček vrátí základní pohled. Při pohledu přímo na jednu stranu jsou kolem kostky šipky na čtyři sousední strany a dvě obloukové šipky, které obraz pootočí o 90°. Popisky zůstávají čitelné v každém natočení. Přechod je plynulý; kdo má v systému omezený pohyb, uvidí cílový pohled hned.
+- Lišta zobrazení uprostřed nahoře: barva (vybrané plochy nebo komponenty, bez výběru celý díl), styl zobrazení, průhlednost, řez, skrýt / zobrazit, přizpůsobit a filtr výběru. Šipkou vpravo se sbalí na jedno tlačítko, na telefonu začíná sbalená.
 - Osový kříž vlevo dole, mřížka v základní rovině, informační štítky dole (rozměry obalového kvádru, objem, hmotnost podle materiálu).
 - Výběr: klik vybere entitu podle filtru (Vše / Prvek / Plocha / Hrana / Bod / Těleso; v sestavě Komponenta / Podsestava). Ctrl+klik přidává do výběru, Esc ruší.
 - Výběr oknem: stiskněte levé tlačítko a táhněte. Zleva doprava je okno (modrý plný rámeček) – vybere jen entity, které leží celé uvnitř; zprava doleva je křížení (zelený čárkovaný rámeček) – vybere i entity, kterých se rámeček jen dotkne. U rámečku se průběžně ukazuje, co se vybere („12 ploch · 30 hran“). Bez klávesy okno výběr nahradí, s Ctrl nebo Shift přidá, s Ctrl+Shift nebo Alt odebere; Esc tažení zruší. Krátký klik (do 4 px) dál vybírá jednu entitu. Co se vybírá, určuje filtr: Vše = plochy dílu, v sestavě komponenty; ostatní podle názvu. Okno bere jen viditelné entity; Nástroje → Filtr → Okno vybírá i skryté vybere i zakryté (styl Drátový a Průhledný vždy). Při řezu se nevybírá nic pod víčkem řezu. Oknem lze plnit i formuláře prvků (hrany do Zaoblit / Srazit, plochy do Skořepiny, Úkosu…) a nástroj Měření (víc než dvě entity = součet délek hran a obsahů ploch). Okno nezačne na gizmu ani na úchytu.
 - Mini lišta: po výběru plochy, hrany, bodu nebo tělesa se u kurzoru objeví 3–4 nejčastější příkazy (např. plocha → Nová skica na ploše, Vytáhnout / Zatlačit, Odsadit plochu, Odstranit plochu); „⋯“ otevře úplnou kontextovou nabídku.
 - Pravé tlačítko: kontextová nabídka podle entity (zaoblit hranu, skica na ploše, měřit odsud, barva plochy, vlastnosti…) plus pohledy, styl a filtr výběru.
-- Inspektor: po výběru jedné entity se vpravo dole ukáže panel s údaji (typ plochy, obsah, střed, normála, poloměr, osa; u hrany délka, typ křivky; u tělesa objem, povrch, hmotnost, těžiště).
+- Údaje o výběru: po výběru jedné entity se vpravo dole ukáže panel s údaji (typ plochy, obsah, střed, normála, poloměr, osa; u hrany délka, typ křivky; u tělesa objem, povrch, hmotnost, těžiště).
 
 ![Mini lišta u kurzoru po kliknutí na válcovou plochu a inspektor s údaji o ploše](https://www.mnastrojarna.cz/cad/docs/mini-lista.webp)
 
 *Mini lišta a inspektor plochy – nejčastější příkazy na jeden klik, údaje bez hledání v nabídkách.*
 
-### Formulář prvku (vpravo)
+### Okno příkazu (vedle stromu historie)
+
+Každý příkaz má okno hned vedle stromu historie: nahoře ikona, název příkazu a jméno prvku (kliknutím ho přepíšete), pod ním hlavní volby jako obrázky, rozměry a méně časté volby v rozbalovacích oddílech, dole OK a Storno. Tažením za hlavičku okno přesunete, místo si program pamatuje pro všechny příkazy; dvojklik na hlavičku ho vrátí ke stromu. Okna se nepřekrývají: když na všechna není místo, starší se sbalí do hlavičky a šipkou ho zase rozbalíte. Vybrané plochy a hrany jsou štítky, křížkem je z výběru odeberete. Značka „i“ ukáže vysvětlivku po najetí nebo kliknutí. Stejně se chovají i ostatní panely (měření, údaje, řez, kontroly): otevřou se na volném místě, nepřekrývají se a místo si pamatují. Na telefonu je okno spodní list a nad ním zůstává vidět model. Okno dílu v sestavě tam začíná nízko, jen s názvem a tlačítkem Upravit díl; šipkou v hlavičce se rozbalí.
 
 Každý prvek má formulář s názvem, parametry a tlačítky OK (Enter) a Storno (Esc). Během úprav se model živě přepočítává; u prvků pracujících s plochami nebo hranami se zobrazuje stav před prvkem, aby šlo pohodlně vybírat. Číselná pole přijímají výrazy (25/2, 10+5*2) i proměnné (=d*3, viz kapitola 16). Pokročilé volby vysunutí jsou sbalené v sekci „Začátek, směr, tenká stěna, úkos, kroucení…“.
 
@@ -208,7 +211,7 @@ Vzorce v každém číselném poli: kterékoli číselné pole programu – rozm
 
 ### Řádek výzev a stavový řádek (dole)
 
-Vlevo program říká, co očekává („Zaoblení: klikáním vyberte hrany v modelu (vybráno 3) · nebo „Ze seznamu / pravidlem…“ ve formuláři · Enter = OK“), vpravo je filtr výběru, počet vybraných entit, souřadnice kurzoru, jednotky a schéma myši.
+Vlevo program říká, co očekává („Zaoblení: klikáním vyberte hrany v modelu (vybráno 3) · nebo „Ze seznamu / pravidlem…“ ve formuláři · Enter = OK“), vpravo je filtr výběru se zámkem, počet vybraných entit, souřadnice kurzoru, jednotky a schéma myši. Filtr zvolený uvnitř příkazu (třeba Hrana při měření) platí jen pro něj a po dokončení i po Esc se vrátí předchozí: u dílu Vše, v sestavě Komponenta. Zámek vedle filtru ho podrží trvale, i po novém otevření programu.
 
 ### Průběh a zrušení výpočtu
 

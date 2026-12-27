@@ -13,6 +13,7 @@
  * Dokud je dotaz otevřený nebo čeká ve frontě, `askBusy()` vrací true – klávesové zkratky aplikace se pak neprovedou
  * (jako u systémového okna, které stránku blokuje): druhé rychlé Delete tak nepoloží druhé potvrzení.
  */
+import { cn } from "@/lib/cn";
 import { getNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
@@ -204,7 +205,7 @@ export function AskHost() {
         aria-modal="true"
         aria-label={req.title}
         aria-describedby={req.body ? `ask-body-${req.id}` : undefined}
-        className="w-full max-w-[380px] rounded-lg border border-[#cdd5de] bg-white p-4 text-[13px] text-[#1f2933] shadow-2xl"
+        className="cad-okno-telo cad-male w-full max-w-[400px] rounded-xl border p-5 text-[13px] text-[#1f2933] shadow-2xl"
         onKeyDown={(e) => {
           // dotaz má klávesy pro sebe – Enter / Esc nesmí zároveň potvrdit nebo zrušit rozpracovaný prvek pod ním
           e.stopPropagation();
@@ -218,11 +219,11 @@ export function AskHost() {
         }}
       >
         {isConfirm ? (
-          <p className="font-medium leading-snug" data-ask-title>
+          <p className="text-[15px] font-bold leading-snug" data-ask-title>
             {req.title}
           </p>
         ) : (
-          <label className="block font-medium leading-snug" htmlFor={`ask-${req.id}`} data-ask-title>
+          <label className="block text-[15px] font-bold leading-snug" htmlFor={`ask-${req.id}`} data-ask-title>
             {req.title}
           </label>
         )}
@@ -258,7 +259,7 @@ export function AskHost() {
         )}
         <div className="mt-3 flex justify-end gap-2">
           {!(isConfirm && req.cancel === null) && (
-            <button type="button" data-ask-cancel className="rounded border border-[#cdd5de] px-3 py-1.5 hover:bg-[#f3f6f9]" onClick={cancel}>
+            <button type="button" data-ask-cancel className="cad-okno-storno" onClick={cancel}>
               {req.cancel || tr("Storno")}
             </button>
           )}
@@ -266,7 +267,7 @@ export function AskHost() {
             type="button"
             ref={okBtn}
             data-ask-ok
-            className={req.danger ? "rounded bg-brand px-4 py-1.5 font-semibold text-white hover:bg-brand-600" : "rounded bg-[#16a34a] px-4 py-1.5 font-semibold text-white hover:bg-[#15803d]"}
+            className={cn("cad-okno-ok min-w-[96px]", req.danger && "cad-okno-pozor")}
             onClick={confirm}
           >
             {req.ok || "OK"}

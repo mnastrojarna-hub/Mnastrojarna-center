@@ -254,7 +254,7 @@ export function StaleInserts({ names, onRefresh }: { names: string[]; onRefresh:
   const [off, setOff] = useState("");
   if (!names.length || off === key) return null;
   return (
-    <div role="status" data-insert-stale className="absolute left-1/2 top-2 z-20 flex max-w-[calc(100%-16px)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-[#f0c36d] bg-[#fff8e6] px-3 py-2 text-[12.5px] text-[#5c3d00] shadow-lg">
+    <div role="status" data-insert-stale className="absolute left-1/2 top-16 z-20 flex max-w-[calc(100%-16px)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-[#f0c36d] bg-[#fff8e6] px-3 py-2 text-[12.5px] text-[#5c3d00] shadow-lg">
       <span>{names.length > 1 ? tr("Vložené díly {0} se od vložení změnily.", names.map((n) => `„${n}“`).join(", ")) : tr("Vložený díl „{0}“ se od vložení změnil.", names[0])}</span>
       <button type="button" className={cn("min-h-8 rounded bg-brand px-3 font-semibold text-white hover:bg-brand-600")} onClick={onRefresh}>
         {tr("Aktualizovat")}

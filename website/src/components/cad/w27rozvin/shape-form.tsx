@@ -56,7 +56,7 @@ function ShapeForm({ f, doc, onChange }: ExtFormProps) {
       check={(v) => (v < p.min || v > p.max ? tr("Zadejte {0} až {1}", fmt(p.min), fmt(p.max)) : p.int && !Number.isInteger(v) ? tr("Zadejte celé číslo") : null)}
       onChange={(v) => onChange({ [p.key]: v })}
     />
-      {p.hint && <p className="-mt-1 text-[11px] leading-tight text-[#5b6776]">{p.hint}</p>}
+      {p.hint && <p data-num-hint className="mt-1.5 text-[11.5px] leading-snug text-[#5b6776]">{p.hint}</p>}
     </div>
   );
   const choice = (c: EDef) => (
@@ -95,7 +95,7 @@ function ShapeForm({ f, doc, onChange }: ExtFormProps) {
             <PatternView pt={pt} className="pointer-events-none h-32" />
           </button>
           <Accuracy dv={dv} />
-          <Btn primary className="mt-2 w-full" onClick={() => setOpen(true)}>
+          <Btn className="mt-2 w-full" onClick={() => setOpen(true)}>
             <span data-shape-open>{tr("Rozvin ve velkém a výstupy")}</span>
           </Btn>
         </div>

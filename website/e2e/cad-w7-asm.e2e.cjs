@@ -63,9 +63,9 @@ sestava vazba závěs "Kolo2" Ø8,2 "Držák" Ø8`);
 
   // ── 2. GUI: Ozubená kola z panelu komponenty (seznamy entit, poměr z poloměrů) ──
   const tree = p.locator('aside').first();
-  const panel = p.locator('aside').filter({ hasText: 'Komponenta ·' });
+  const panel = p.locator('[data-command-window]').filter({ hasText: 'Komponenta' });
   await tree.getByText('Kolo1', { exact: true }).first().click();
-  await panel.getByText('Komponenta · Kolo1', { exact: false }).waitFor({ timeout: 8000 });
+  await panel.locator('.cad-okno-jmeno', { hasText: 'Kolo1' }).waitFor({ timeout: 8000 });
   await panel.locator('[data-mate-group="mechanical"] > button').first().click();
   const kinBtns = await panel.locator('[data-mate-group] [data-mate-mode]').count();
   await panel.locator('[data-mate-group="advanced"] > button').first().click();
@@ -95,7 +95,7 @@ sestava vazba závěs "Kolo2" Ø8,2 "Držák" Ø8`);
 
   // ── 2b. GUI: Mez vzdálenosti (pokročilá vazba s mezemi min / max předvyplněnými z aktuální polohy) ──
   await tree.getByText('Píst', { exact: true }).first().click();
-  await panel.getByText('Komponenta · Píst', { exact: false }).waitFor({ timeout: 8000 });
+  await panel.locator('.cad-okno-jmeno', { hasText: 'Píst' }).waitFor({ timeout: 8000 });
   if (!(await panel.locator('[data-mate-mode="limitDistance"]').isVisible().catch(() => false))) await panel.locator('[data-mate-group="advanced"] > button').first().click();
   await panel.locator('[data-mate-mode="limitDistance"]').click();
   const la = panel.locator('[data-ent-list="a"] [data-ent-row]');
@@ -235,7 +235,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
   ok(/✓ vazba Dráha „Kulička“ F1 → „Vačka“ E\d+: ok/.test(log) && Math.abs(Math.hypot(kp[0] - 5, kp[1]) - 20) < 1e-3 && Math.abs(kp[2] - 10) < 1e-3, 'dráha: střed kuličky na horní kružnici vačky Ø40 (hrana z jádra) – ' + kp.map((v) => v.toFixed(3)).join('; '));
   // vrchol (GUI seznam vrcholů) na rovinu – vazba Shodně
   await tree.getByText('Klín', { exact: true }).first().click();
-  await panel.getByText('Komponenta · Klín', { exact: false }).waitFor({ timeout: 8000 });
+  await panel.locator('.cad-okno-jmeno', { hasText: 'Klín' }).waitFor({ timeout: 8000 });
   if (!(await panel.locator('[data-mate-mode="coincident"]').isVisible().catch(() => false))) await panel.locator('[data-mate-group="advanced"] > button').first().click();
   await panel.locator('[data-mate-mode="coincident"]').click();
   const va = panel.locator('[data-ent-list="a"] [data-ent-row]');
@@ -255,7 +255,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
   ok(!!co && co.a.ent === 'vertex' && Math.abs(klin[0] - 100) < 1e-6 && Math.abs(klin[1]) < 1e-6 && (Math.abs(klin[2]) < 1e-6 || Math.abs(klin[2] + 10) < 1e-6), 'GUI Shodně: vrchol klínu (V) na horní rovinu rámu – klín sjel z z = 50 na ' + klin[2] + ' (x, y beze změny)');
 
   // ── 7. anglické a německé rozhraní: průvodce vazbou, pohybová studie, protokol – žádný chybějící překlad ──
-  for (const [lang, cont, comp, gearTxt, studyTxt] of [['en', 'Continue working', 'Component ·', 'Gears', 'Motion study'], ['de', 'Weiterarbeiten', 'Komponente ·', 'Zahnräder', 'Bewegungsstudie']]) {
+  for (const [lang, cont, comp, gearTxt, studyTxt] of [['en', 'Continue working', 'Component', 'Gears', 'Motion study'], ['de', 'Weiterarbeiten', 'Komponente', 'Zahnräder', 'Bewegungsstudie']]) {
     const e = await ctx.newPage();
     e.on('pageerror', (x) => errs.push(lang + ': ' + x.message));
     await e.goto(BASE + '/' + lang + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
@@ -264,7 +264,7 @@ sestava vazba vačka "Zdvihátko" -Y "Vačka" válcová Ø40`);
     await run(e, JSON.stringify(ASM)); await e.waitForTimeout(4000);
     await run(e, 'assembly mate hinge "Kolo1" Ø6,2 "Držák" Ø6\nassembly mate hinge "Kolo2" Ø8,2 "Držák" Ø8');
     const et = e.locator('aside').first();
-    const ep = e.locator('aside').filter({ hasText: comp });
+    const ep = e.locator('[data-command-window]').filter({ hasText: comp });
     await et.getByText('Kolo1', { exact: true }).first().click();
     await ep.locator('[data-mate-group="mechanical"] > button').first().click();
     await ep.locator('[data-mate-group="advanced"] > button').first().click();

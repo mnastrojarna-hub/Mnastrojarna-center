@@ -23,6 +23,7 @@ import { hasIconB } from "./icons-b";
 import { loadSettings } from "@/cad/settings";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { RootFlag } from "./w27okna/root-flag";
 
 export type TipSpec = {
   /** id tlačítka = klíč návodu */
@@ -329,6 +330,7 @@ export function MicroTipLayer() {
       className="pointer-events-none fixed z-[130] w-max max-w-[min(340px,calc(100vw-16px))] select-none overflow-hidden rounded-lg border border-[#cfd6de] bg-white px-3 py-2 text-left text-[12px] leading-snug text-[#26303b] shadow-[0_12px_32px_-8px_rgba(15,23,42,.38)]"
       style={pos ? { left: pos.left, top: pos.top, maxHeight: pos.maxH } : { left: 0, top: 0, visibility: "hidden" }}
     >
+      <RootFlag name="data-cad-tip" />
       <div className="flex items-start gap-3">
         {spec.icon && hasIconB(spec.icon) && (
           <span data-tip-preview className="cad-icon-play -ml-1 shrink-0 rounded-md bg-[#f3f6f9] p-1">

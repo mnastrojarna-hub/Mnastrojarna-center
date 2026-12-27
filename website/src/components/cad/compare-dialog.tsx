@@ -297,7 +297,7 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
   const noiseVol = res ? (res.extra?.noise.volume ?? 0) + (res.missing?.noise.volume ?? 0) : 0;
 
   return (
-    <FloatPanel title={tr("Porovnat s referenčním modelem")} icon="xray" onClose={onClose} width={width} initial={{ x: 12, y: 12 }}>
+    <FloatPanel title={tr("Porovnat s referenčním modelem")} icon="xray" onClose={onClose} width={width}>
       <div data-compare-dialog className="-mx-3 -my-3 max-h-[calc(100vh-190px)] overflow-y-auto px-3 py-3 text-[12px]">
         {/* soubor reference */}
         <input
