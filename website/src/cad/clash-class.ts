@@ -121,6 +121,8 @@ export type TapFeature = {
   dir: Vec3 | null;
   /** body na ose (polohy díry); null = polohy odkazem nebo opakované polem / zrcadlením (určí se jen z geometrie) */
   points: Vec3[] | null;
+  /** zadaná délka závitu (prvek Závit) */
+  len?: number;
 };
 
 const AXV: Record<string, Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
@@ -147,7 +149,7 @@ export function tappedFeatures(doc: CadDoc | null | undefined): TapFeature[] {
       out.push({ id: f.id, name: f.name, designation: h.thread!, D: nominalDiameter(h.thread), drillR: holeDrillD(h) / 2, dir, points: pts && !repeated(f) ? pts : null });
     } else if (f.type === "thread" && (f as ThreadF).internal) {
       const t = f as ThreadF;
-      out.push({ id: f.id, name: f.name, designation: t.designation, D: nominalDiameter(t.designation), drillR: null, dir: t.dirDef?.kind === "vector" ? unit(t.dirDef.v) : AXV[t.axis] ?? AXV.Z, points: repeated(f) ? null : [t.position] });
+      out.push({ id: f.id, name: f.name, designation: t.designation, D: nominalDiameter(t.designation), drillR: null, dir: t.dirDef?.kind === "vector" ? unit(t.dirDef.v) : AXV[t.axis] ?? AXV.Z, len: t.length, points: repeated(f) ? null : [t.position] });
     } else {
       // vnitřní závit Tažením po šroubovici s označením (thread=M18×1,5) – stejně jako prvek Závit (thread-spec.ts, vlna 22 bod 22d)
       const th = threadOfFeature(f);
@@ -162,7 +164,13 @@ export function tappedFeatures(doc: CadDoc | null | undefined): TapFeature[] {
 /** Geometrická díra (válcová plocha díry z jádra) ve vlastních souřadnicích dílu. */
 export type GeoHole = { r: number; axis: Vec3; entry: Vec3; drill: Vec3; length: number; through: boolean };
 /** Díra se závitem: geometrie díry + označení závitového prvku. */
-export type TapHole = GeoHole & { designation: string; D: number | null; feature: string };
+export type TapHole = GeoHole & {
+  designation: string;
+  D: number | null;
+  feature: string;
+  /** o kolik zadaná délka závitu přesahuje válcovou stěnu díry (sražení matice) před vstupem a za koncem [mm] */
+  ext?: [number, number];
+};
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -184,9 +192,20 @@ export function matchTapHoles(features: readonly TapFeature[], holes: readonly G
   const out: TapHole[] = [];
   for (const h of holes) {
     const f = tapFeatureOf(features, h.r, h.axis, h.entry);
-    if (f) out.push({ ...h, designation: f.designation, D: f.D, feature: f.id });
+    if (f) out.push({ ...h, designation: f.designation, D: f.D, feature: f.id, ...threadExt(f, h) });
   }
   return out;
+}
+
+/** Závit zadaný delší než válcová stěna díry: sražení na koncích (nejvýš do hloubky závitu) patří k pásmu závitu. */
+function threadExt(f: TapFeature, h: GeoHole): { ext?: [number, number] } {
+  const p = f.points?.length === 1 ? f.points[0] : null;
+  if (!p || !f.len || !f.dir || f.D === null) return {};
+  const lim = f.D / 2 - h.r;
+  const at = (k: number) => dot([p[0] + f.dir![0] * k - h.entry[0], p[1] + f.dir![1] * k - h.entry[1], p[2] + f.dir![2] * k - h.entry[2]], h.drill);
+  const [a, b] = [at(0), at(f.len)];
+  const ext: [number, number] = [Math.min(lim, Math.max(0, -Math.min(a, b))), h.through ? Math.min(lim, Math.max(0, Math.max(a, b) - h.length)) : 0];
+  return ext[0] > 1e-6 || ext[1] > 1e-6 ? { ext } : {};
 }
 
 /** závitový prvek díry o poloměru `r` s osou `axis` procházející bodem `at` (null = díra bez závitového prvku) */

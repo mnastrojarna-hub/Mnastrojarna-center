@@ -122,8 +122,9 @@ function cylindersOf(s: Shape): { o: Vec3; d: Vec3; r: number }[] {
 /** mezikruží pásma závitu díry `h` (jmenovitý průměr D): [r − ε, D/2 + ε] × [vstup − ε, vstup + délka + ε] */
 function bandTube(h: TapHole, D: number): Shape | null {
   const eps = CLASH_RULE.eps;
-  const start = sub(h.entry, mul(h.drill, eps));
-  const len = h.length + 2 * eps;
+  const [e0, e1] = h.ext ?? [0, 0];
+  const start = sub(h.entry, mul(h.drill, eps + e0));
+  const len = h.length + 2 * eps + e0 + e1;
   const outer = r.makeCylinder(D / 2 + eps, len, start as never, h.drill as never) as Shape;
   const inner = r.makeCylinder(Math.max(0.01, h.r - eps), len, start as never, h.drill as never) as Shape;
   try {

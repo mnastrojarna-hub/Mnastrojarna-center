@@ -57,7 +57,7 @@ async function open(b, path = '/cad') {
     await ribbonBtn('gear.wizard').click(); clicks++;
     ok(await wizardOpen('gallery'), 'pás karet › Tvorba › Kola a ozubení otevře galerii druhů');
     const tiles = await p.locator(`${W} [data-gear-kind]`).count();
-    ok(tiles === 15, `galerie: 14 druhů + Soukolí (${tiles} dlaždic s obrázkem)`);
+    ok(tiles === 16, `galerie: 15 druhů + Soukolí (${tiles} dlaždic s obrázkem)`);
     await p.screenshot({ path: S + 'w19-ui-gallery.png' });
     await wiz('[data-gear-kind="spur"]').click(); clicks++;
     ok(await wizardOpen('table'), 'klik na dlaždici Čelní → tabulka druhu');
