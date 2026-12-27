@@ -236,3 +236,13 @@ Kde norma tvar neurčuje, je díl **obecný obrys** a je tak označený; do výr
 
 Čísla norem před zpracováním ověřit v platném vydání. Všechny body: PC, telefon, příkazy cs/en/de, MCP, návod pro AI. Pořadí po trubkách:
 PN28-01, 02, 03, 04, 05, EL28-01, 02, PN28-06, EL28-03, 04, 05. AI tím dostane skutečné díly pro stroje a přípravky (KV28-04).
+
+## Pořadí k serveru (majitel 27. 12. 2026)
+Server majitel schválil, **platit se začne, až bude vše hotové a funkční**. Do té doby nic neobjednávat, vše připravit.
+1. **SV28-A – první verze serveru z dnešního CLI:** stejný výpočetní program v kontejneru, za ním fronta, přihlášení, oddělené úlohy,
+   meze paměti a času, obrázky a protokol zpět přes MCP. Je nejrychlejší a z podstaty počítá stejně jako GPT Work dnes.
+   Jádro má strop 4 GB paměti na úlohu, na běžné díly a střední sestavy stačí.
+2. **SV28-B – nativní jádro** (SV28-01 a 03) pro velké sestavy, až bude A hotové a změřené.
+3. **Podmínky objednání:** opravy nasazené; fronta hlášení bez vážných chyb; účty a tarify projdou celý oběh; verze A projde na
+   běžném stroji 30 úloh najednou, pád jedné úlohy a útok jedné firmy na data druhé; stejná zadání přes běžný chat a přes Work porovnaná;
+   zálohy, obnova a dohled vyzkoušené; velikost stroje určená z měření. Teprve potom vybrat stroj a předložit cenu majiteli.
