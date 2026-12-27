@@ -18,6 +18,8 @@ type NewAnn = DrawingAnnotation extends infer T ? (T extends unknown ? Omit<T, "
 export type LinReq = { key: string; view: string; dir: "h" | "v"; a: Vec2; b: Vec2; sides: Side[]; prefix?: string; suffix?: string; text?: string; minRow?: number };
 /** požadavek na popis s odkazem: šipka v `tip` (souřadnice pohledu) */
 export type CallReq = {
+  /** týž popis podruhé – stejné díry z protějšího čela v pohledu z jejich strany (vlna 27) */
+  opp?: boolean;
   key: string;
   view: string;
   tip: Vec2;

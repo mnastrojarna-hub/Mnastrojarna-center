@@ -414,7 +414,7 @@ function flushCalls(c: Ctx) {
   for (const q of c.calls.splice(0)) call(c, q.req, q.what);
 }
 function call(c: Ctx, req: CallReq, what: string, quiet = false): boolean {
-  const m = `C:${req.lines.join("|")}`;
+  const m = `C:${req.lines.join("|")}${req.opp ? `@${req.view}` : ""}`;
   if (c.seen.has(m)) return true;
   if (c.lay.placeCall(req)) {
     c.seen.add(m);
@@ -1043,7 +1043,7 @@ function unfoldNormal(doc: CadDoc, f: HoleF): Vec3 | null {
   return sk?.type === "sketch" ? planeNormal(sk.plane) : null;
 }
 type HoleInst = { line: GAxis; head: number };
-type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number };
+type HoleGroup = { /** řádky popisu pro jednu díru (počet se doplní) */ lines: string[]; f: HoleF; inst: HoleInst[]; dir: Vec3; head: number; /** stejné slepé díry z protějšího čela na týchž osách */ opp?: { f: HoleF; inst: HoleInst[] }[] };
 
 function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean) {
   const g = c.g;
@@ -1095,7 +1095,12 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const key = `${base.join("|")}#${dir.map((v) => r3(Math.abs(v))).join()}`;
     const e = groups.get(key);
     const inst = lines.map((l) => ({ line: l, head }));
-    if (e) e.inst.push(...inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol))));
+    if (e) {
+      const fresh = inst.filter((x) => !e.inst.some((y) => sameAxis(y.line, x.line, tol)));
+      // vlna 27 (UK27-09): stejné slepé díry z protějšího čela na společných osách nejsou tytéž díry – mají popis v pohledu ze své strany
+      if (!fresh.length && f.depth > 0 && drilledFromViewer(f, dir) !== drilledFromViewer(e.f, dir)) (e.opp ??= []).push({ f, inst });
+      e.inst.push(...fresh);
+    }
     else groups.set(key, { lines: base, f, inst, dir, head });
     out.push(...lines);
   }
@@ -1208,6 +1213,12 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const tag = peers.length > 1 && peers.includes(grp) ? String.fromCharCode(65 + Math.min(25, peers.indexOf(grp))) : undefined;
     if (tag) callLines[0] += ` (${tag})`;
     callQ(c, { key: `hole:${grp.f.id}`, view: fv.key, tip: rings[0].c, lines: callLines, rings, ...(tag ? { tag } : {}) }, callLines[0]);
+    for (const o of grp.opp ?? []) {
+      const ov = fvs.find((v) => v.key !== fv!.key && o.inst.some((h) => visibleArc(v, P(v, h.line.p), h.head) || visibleArc(v, P(v, h.line.p), holeR(o.f))));
+      if (!ov) continue;
+      const or = o.inst.map((h) => ({ c: P(ov, h.line.p), r: Math.max(h.head, major) }));
+      callQ(c, { key: `hole:${o.f.id}`, view: ov.key, tip: or[0].c, lines: grp.lines.map((l, i) => (i === 0 && or.length > 1 ? `${or.length}× ${l}` : l)), rings: or, opp: true }, callLines[0]);
+    }
   }
 }
 

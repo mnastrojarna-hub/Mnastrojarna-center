@@ -79,6 +79,22 @@ sestava vazba kontakt "Kostka" -Z "Podsestava A" +Z@"Spodní deska"\nsestava vaz
     expect(same).not.toMatch(/v geometrii nenalezena/);
   }, 60_000);
 
+  it("svar přes víc hran oběhne roh bez mezery, na konci drží na hraně (UK27-09)", async () => {
+    const t = await run(`nový díl "Patka"\nkvádr 100 100 10\nkvádr 12 50 40 v 44 0 10 nové těleso "Žebro"\nsvar koutový a4 hrana u 44 25 10; 50 50 10; 56 25 10\nstav`);
+    // 16 mm² × 112 mm + dva rohy (čtvrtkužel π·z³/12, z = 4·√2)
+    expect(t).toMatch(/délka 112 mm .* objem 1,887 cm³/);
+    expect(t).not.toMatch(/^[✗⚠]/m);
+    // svar kolem stojiny: všechny čtyři rohy, smyčka hran nejde popořadě
+    const k = await run(`nový díl "Patka"\nkvádr 100 100 10\nkvádr 12 50 40 v 44 25 10 nové těleso "Stojina"\nsvar koutový a4 hrana u 56 50 10 kolem\nstav`);
+    expect(k).toMatch(/délka 124 mm .* objem 2,174 cm³/);
+  }, 60_000);
+
+  it("stejné slepé závity z obou čel mají popis v každém pohledu (UK27-09)", async () => {
+    const t = await run(`nový díl "Hranol"\nkvádr 60 60 80\ndíra závit M8 hloubka 18 v 15 15 80 v 45 45 80\ndíra závit M8 hloubka 18 v 15 15 0 v 45 45 0 směr 0 0 1\nvýkres A2 na šířku pohledy přední,horní,spodní\nkótovat chytře díry souřadnicově\nvýkres stav`);
+    expect(t).toMatch(/horní: .*2× M8-6H ↧18/);
+    expect(t).toMatch(/spodní: .*2× M8-6H ↧18/);
+  }, 60_000);
+
   it("vazba na díl uvnitř podsestavy: plocha pravidlem a název dílu s mezerami", async () => {
     const t = await run(`nový díl "Sloupek dlouhý"\nválec 20 60\nnový díl "Základová deska"\nkvádr 100 100 10\ndíra 20 skrz v 50 50 10\nnová sestava "Spodek"\nvložit "Základová deska" v 0 0 0 ukotvit\nvložit "Sloupek dlouhý" v 50 50 0 ukotvit\nnový díl "Vrchní deska"\nkvádr 100 100 10\ndíra 20 skrz v 50 50 10\nnová sestava "Nástroj"\nvložit "Spodek" ukotvit\nvložit "Vrchní deska" v 3 4 90\nsestava vazba souosost "Vrchní deska" Ø20 "Spodek" Ø20@"Sloupek dlouhý"\nsestava vazba vzdálenost "Vrchní deska" -Z "Spodek" +Z@"Základová deska" 40`);
     expect(t.split("\n").filter((l) => /^✗/.test(l))).toEqual([]);
