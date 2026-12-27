@@ -92,15 +92,19 @@ export function HelpLayer() {
       showTip(() => ({ id: "control", ctx: "help", label: h.title, hint: own && own !== h.title ? own : h.text, place: el.closest("[data-cad-menu]") ? "side" : "below" }), el);
       return true;
     };
-    const over = (e: PointerEvent) => {
+    /** prvek najel pod stojící myš – vysvětlí se, jakmile se myš opravdu pohne */
+    let ghost = false;
+    const over = (e: PointerEvent, moved?: true) => {
       if (e.pointerType === "touch" || !microTipsEnabled()) return;
       const el = target(e.target);
-      if (el === cur || (el && ghostHover(e)) || (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) < 4)) return;
+      ghost = !!el && !moved && ghostHover(e);
+      if (el === cur || ghost || (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) < 4)) return;
       leave();
       if (!el || e.buttons || (document.querySelector("[data-cad-menu][role=menu]") && !el.closest("[data-cad-menu]"))) return;
       cur = el;
       timer = setTimeout(() => cur === el && show(el), DELAY);
     };
+    const hover = (e: PointerEvent) => over(e);
     const down = (e: PointerEvent) => {
       stop();
       held = false;
@@ -114,7 +118,11 @@ export function HelpLayer() {
     const move = (e: PointerEvent) => {
       if (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) >= 4) {
         rest = null;
-        if (!cur) over(e); // prvek, který se po zavření okna objevil pod myší, vysvětlí se až po pohybu
+        ghost = true; // prvek, který se po zavření okna objevil pod myší, vysvětlí se až po pohybu
+      }
+      if (ghost && Math.hypot(e.movementX, e.movementY) > 0) {
+        ghost = false;
+        if (!cur) over(e, true);
       }
       // vlna 27: bublina z klávesnice (fokus se po zavření okna vrátil na prvek) zmizí i odjetím myší
       if (e.pointerType !== "touch" && cur && !cur.contains(e.target as Node) && target(e.target) !== cur && Math.hypot(e.movementX, e.movementY) > 0) leave();
@@ -137,7 +145,7 @@ export function HelpLayer() {
     };
     const keys = (e: KeyboardEvent) => (key = e.key);
     document.addEventListener("keydown", keys, true);
-    document.addEventListener("pointerover", over, true);
+    document.addEventListener("pointerover", hover, true);
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointermove", move, true);
     document.addEventListener("pointerup", up, true);
@@ -149,7 +157,7 @@ export function HelpLayer() {
     return () => {
       stop();
       document.removeEventListener("keydown", keys, true);
-      document.removeEventListener("pointerover", over, true);
+      document.removeEventListener("pointerover", hover, true);
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointermove", move, true);
       document.removeEventListener("pointerup", up, true);
