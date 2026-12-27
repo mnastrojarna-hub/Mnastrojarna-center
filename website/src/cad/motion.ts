@@ -76,6 +76,11 @@ export type MotionStep = {
   place: Record<string, Placement>;
   /** vazby (id), které se v kroku nepodařilo splnit; „motor:…“ = motor nedosáhl hodnoty */
   conflicts: string[];
+  /**
+   * úhel [°], který komponenta urazila od předchozího kroku, spočtený přes mezikroky (vlna 27) – jen když se za krok něco otočí
+   * o víc než 90°. Rozdíl poloh dvou kroků zná jen nejkratší cestu a z 622° za krok dělal 98°.
+   */
+  turned?: Record<string, number>;
   /** hodnoty vazeb, na které čeká procesní operace a které nepohání motor (vlna 26, M26-06 bod 4) – id vazby → mm / ° */
   condMates?: Record<string, number>;
   /** stopa bodu (světové souřadnice) */
@@ -447,6 +452,9 @@ export async function runMotion(
     rec = null;
     tState = t;
   };
+  /** polohy mezikroků od posledního zapsaného kroku studie (čas → polohy) – skutečná dráha natočení (MotionStep.turned) */
+  const legs = new Map<number, Record<string, Placement>>();
+  let keepLegs = true;
   /** dopočítá polohy mezikroků před časem `t`, když se za krok něco otočí o víc než 90° (jinak nic nedělá) */
   const advanceTo = (t: number, solve: (t: number) => string) => {
     const run = motors.map((x, i) => ({ prof: x.prof, gain: x.start !== null && x.start < t ? gains[i] : 0 }));
@@ -455,6 +463,7 @@ export async function runMotion(
     for (const tm of substepTimes(tState, t, run)) {
       if (solve(tm) === "invalid") return;
       recordAngles(tm);
+      if (keepLegs) legs.set(tm, Object.fromEntries([...poses].map(([id, P]) => [id, placementOf(P)])));
     }
   };
   const solveSub = (tm: number): string => {
@@ -640,6 +649,7 @@ export async function runMotion(
     const tKeep = tNow;
     const keepAng = { state, tState, tPose };
     tNow = tm; // aktivní motory podle času mezipolohy (okna / fáze, vlna 22 bod 3)
+    keepLegs = false;
     try {
       for (const [id, pl] of Object.entries(seed)) if (poses.has(id)) poses.set(id, poseOf(pl));
       if (betweenFrom && substepTimes(betweenFrom.t, tKeep, motors.map((x, i) => ({ prof: x.prof, gain: gains[i] }))).length) {
@@ -665,6 +675,7 @@ export async function runMotion(
       motors.forEach((x, i) => (x.target = targets[i]));
       tNow = tKeep;
       ({ state, tState, tPose } = keepAng);
+      keepLegs = true;
     }
   };
   /**
@@ -800,6 +811,12 @@ export async function runMotion(
       if (P) place[c.id] = placementOf(P);
     }
     const row: MotionStep = { i: k, t, motors: vals, place, conflicts, ...(times[k].k === null ? { extra: true } : {}) };
+    const last = steps[steps.length - 1];
+    if (last && legs.size && out.status !== "invalid") {
+      const path = [last.place, ...[...legs].filter(([x]) => x > last.t && x < t).sort((a, b) => a[0] - b[0]).map((x) => x[1]), place];
+      row.turned = Object.fromEntries(Object.keys(place).map((id) => [id, path.slice(1).reduce((a, q, i) => a + (path[i][id] && q[id] ? rotationAngleDeg(path[i][id].rotation, q[id].rotation) : 0), 0)] as const).filter((x) => x[1] > 1e-9));
+    }
+    legs.clear();
     const cm = condMateValues(study, mateNow);
     if (cm) row.condMates = cm;
     if (out.status !== "ok") {

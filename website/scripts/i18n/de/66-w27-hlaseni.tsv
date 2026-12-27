@@ -17,3 +17,7 @@ Vyhovuje	i. O.
 kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvné měřítko" 20,150	prüftabelle "Ø20 h6;Messschraube|30 ±0,1;Messschieber" 20,150
 podmínky "Vyvážit G2,5;protokol o vyvážení|NDT 100 % ploch;atest" 20,280	vorschriften "Auswuchten G2,5;Auswuchtprotokoll|ZfP 100 % der Flächen;Zeugnis" 20,280
 podmínky: nejvýš {0}	Bedingungen: höchstens {0}
+; {0} se po sobě pohybují v dotyku ({1}) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice	; {0} gleiten in Berührung ({1}) – mehr Schritte bestätigen es nicht, es hilft ein echtes Spiel im Modell (Bohrung größer als Bolzen) oder die eigene Beurteilung des Paars
+díly	Teile
+dvojice	Paare
+kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách	Kollisionen zwischen den Stellungen in {0} Abschnitten nicht bestätigt (ab Schritt {1}) – dort nur in den Stellungen

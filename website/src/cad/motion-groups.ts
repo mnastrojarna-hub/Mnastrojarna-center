@@ -21,7 +21,7 @@ const ROT_EPS_DEG = 1e-4;
 const STILL_MM = 1e-3;
 
 /** výsledek studie potřebný pro skupiny (cad/motion.ts MotionResult – bez cyklického importu) */
-type StepsLike = { steps: { place: Record<string, Placement> }[]; comps: { id: string; name: string }[]; motors?: { mate: string }[]; mates?: Mate[] };
+type StepsLike = { steps: { place: Record<string, Placement>; /** úhel přes mezikroky (motion.ts MotionStep.turned) */ turned?: Record<string, number> }[]; comps: { id: string; name: string }[]; motors?: { mate: string }[]; mates?: Mate[] };
 
 export type RigidGroup = {
   /** vedoucí komponenta (název skupiny): kořen zámků, komponenta poháněné vazby, jinak první v pořadí dokumentu */
@@ -81,7 +81,7 @@ export function rigidMotionGroups(res: StepsLike, doc?: Pick<CadDoc, "components
     let delta: Vec3 = [0, 0, 0];
     let turn = 0;
     let path = 0;
-    for (let k = 1; k < sr.length; k++) path += angleDeg(sr[k - 1].R, sr[k].R);
+    for (let k = 1; k < sr.length; k++) path += steps[k].turned ? (steps[k].turned![id] ?? 0) : angleDeg(sr[k - 1].R, sr[k].R);
     for (const x of sr) {
       const d: Vec3 = [x.p[0] - p0[0], x.p[1] - p0[1], x.p[2] - p0[2]];
       const h = Math.hypot(d[0], d[1], d[2]);

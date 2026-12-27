@@ -150,6 +150,7 @@ předat pdf step
   bodů. Výrobu schvaluje vždy člověk; žádný z těchto řádků ho nenahrazuje. Soupis z dávky také není schválení.
 - **Otevřený bod v dílu platí i pro sestavu.** \`předat\` sestavy vypíše otevřené body dílů jako \`díl „Deska“: …\` –
   dokončete je v dílu (\`předat\` v jeho záložce), potom předejte sestavu.
+  Týž stav má i výkres, PDF a kusovník sestavy (\`výkres export\`, \`výkres ověřit výstup\`): HOTOVO jen bez otevřených bodů dílů.
 - **Řez na skutečné souřadnici.** \`výkres řez XZ odsazení -30\` = rovina Y = 30 (normála XZ míří do −Y, proto minus);
   \`výkres řez YZ odsazení 40\` = X = 40, \`výkres řez XY odsazení 6\` = Z = 6. Protokol vždy napíše \`(rovina Y = 30)\`.
 - **Další poznámka nad razítkem.** \`výkres poznámka "…"\` dosavadní poznámku **nahradí** (řekne to v protokolu). Další řádek
@@ -194,7 +195,7 @@ předat pdf step
 - \`pohyb skupina "Šnek" "Kolo"\` omezí kontrolu kolizí studie na jmenované díly a díly s nimi spojené vazbami; protokol
   napíše, kolik dílů zůstalo mimo. Celá sestava znovu: \`pohyb skupina vše\`.
 - \`pohyb pokračovat 120\` dopočítá úseky mezi polohami, které se nestihly potvrdit. Úseky, kde se díly dotýkají, víc času
-  nevyřeší – protokol to u nich říká.
+  nevyřeší – protokol to u nich říká a dvojice jmenuje; pomůže skutečná vůle v modelu (díra větší než čep).
 - Krok, ve kterém se pohyb obrací (krajní poloha zdvihu), studie doplní sama jako další polohu: maximum zdvihu je pak
   skutečné, ne nejbližší z mřížky kroků.
 - \`pohyb diagram kanály\` vypíše kanály studie; \`pohyb diagram kanály "Píst Z" "Klika RX" rozbalit\` nakreslí je do SVG
@@ -4157,7 +4158,7 @@ počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tř�
 
 - **NATIVNÍ – ověřeno přehráním** – deník nemá import, přehrání proběhlo bez ✗ a dalo tentýž model / tytéž kóty;
 - **S IMPORTEM: <soubory>** – v deníku je \`otevřít "….step"\`, \`skica import\`, \`podklad převést\` nebo dokument
-  obsahuje importované těleso – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
+  obsahuje importované těleso (předloha k \`překreslit\` / \`vymodelovat podle\` import není) – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
   platí to i pro soubor vložený až v podsestavě a pro deník vložené podsestavy;
 - **vlastní soubor \`.mncad\`** (\`otevřít "podsestava.mncad"\` + \`vložit\`) není import, ale ani sám o sobě důkaz: přehraje se
   i deník každé vložené podsestavy a porovná se každý díl i jeho poloha. Sedí-li vše, má celá sestava NATIVNÍ. Podsestava bez zakázky,
@@ -4231,6 +4232,13 @@ předat
   soubor není mezi vstupy = ✗ \`file.missing\` se seznamem dostupných (CLI \`--files\`), jiný formát = ✗ \`reference.unsupported\`,
   PDF v hostiteli bez pdf.js = ✗ \`host.app-only\` s přechodem do prohlížeče se stejnou zakázkou (uložený .mncad otevřít v aplikaci,
   připojit tentýž PDF, zopakovat) – bez druhé chyby „připojte soubor přes --files“. CLI \`mncad\` PDF čte samo (kolo 18).
+- **Překreslení podle nativního modelu MNCADu (\`.mncad\`):** čísla neopisuj do zadání – předlohou je výkres zdrojového modelu.
+  1) \`mncad run zdroj.txt --open Zdroj.mncad --out zdroj-out\` se řádky \`výkres dokótovat\` a \`výkres export dxf\`,
+  2) v nové zakázce (jiná složka) \`mncad run dil.txt --files zdroj-out --out mncad-out\`:
+  \`zakázka začít překreslení "Zdroj"\` → \`nový díl "Zdroj"\` → prvky podle stromu zdroje a \`materiál …\` → \`výkres razítko číslo="…" kreslil="…"\` →
+  \`překreslit "Zdroj_vykres.dxf"\` → \`výkres z modelu\` → \`předat\`. Kóty, materiál i razítko dostanou zdroj „originál P…“, takže
+  \`handover.unsourced\` nepřijde a původ zůstane NATIVNÍ (předloha není import). Jen výkres hotového modelu bez překreslení: pokračuj
+  v jeho zakázce (\`mncad start --open Zdroj.mncad --out …\`) – zadání se zdroji rozměrů je v ní.
 - \`výkres z modelu [A3] [řez ano|ne]\` – výrobní list (vedle kontrolního výkresu, nikdy přes něj): pohledy, řez
   rotačního dílu, osy, Chytré kóty z geometrie, obecné tolerance ISO 2768-mK, vazba na revizi modelu. Po změně modelu
   (\`upravit "Válec 1" radius=70\`, \`upravit "Pole 1" count=8\`) je list ze starší revize **VAZBA NA MODEL ODPOJENA**

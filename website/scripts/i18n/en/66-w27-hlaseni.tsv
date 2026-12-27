@@ -17,3 +17,7 @@ Vyhovuje	Pass
 kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvné měřítko" 20,150	inspection-table "Ø20 h6;micrometer|30 ±0.1;caliper" 20,150
 podmínky "Vyvážit G2,5;protokol o vyvážení|NDT 100 % ploch;atest" 20,280	conditions "Balance G2.5;balancing report|NDT 100 % of faces;certificate" 20,280
 podmínky: nejvýš {0}	conditions: {0} at most
+; {0} se po sobě pohybují v dotyku ({1}) – víc kroků to nepotvrdí, pomůže skutečná vůle v modelu (díra větší než čep) nebo vlastní posouzení dvojice	; {0} slide in contact ({1}) – more steps will not confirm it, a real clearance in the model (hole larger than the pin) or your own judgement of the pair will
+díly	parts
+dvojice	pairs
+kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách	collisions between poses not confirmed in {0} segments (from step {1}) – there only at the poses

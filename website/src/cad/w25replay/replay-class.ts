@@ -67,7 +67,9 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   /** kontrola vyrobitelnosti jen čte (vlna 26, AU26-11) */
   dfm: "output",
   develop: "output",
-  handover: (op) => (op.cmd.op === "deliver" ? "output" : "model"),
+  // vlna 27: překreslit / vymodelovat podle jen skládá příkazy předlohy (připojení, soupis, kontrolní list, protokol) – do
+  // modelu nic nevnáší. Dřív se název předlohy bral jako import, a každé překreslení tak bylo S IMPORTEM = BLOKOVÁNO.
+  handover: (op) => (op.cmd.op === "deliver" || op.cmd.op === "redraw" ? "output" : "model"),
 };
 
 /** podpříkaz výkresu: QR bez adresy čte poslední odkaz běhu; revize / vydání bez data čte dnešní datum */
