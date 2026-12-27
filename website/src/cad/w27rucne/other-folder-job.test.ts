@@ -37,7 +37,7 @@ it("MG27-15: rozdílné id v řádku zakázky a v J je vysvětlené, stejné bez
   const job = (id: string) => ({ v: 1 as const, id, kind: "model" as const, started: "2026-01-01T00:00:00Z", rules: "x", docs: "x", journal: [] });
   const doc = { ...emptyDoc("A"), job: job("Z20260101-aaaa") } as CadDoc;
   const p = (id: string, code?: string, d: CadDoc = doc) =>
-    agentState({ counts: { errors: 0, warnings: 0 }, docs: [], entries: [{ line: 1, level: code ? "error" : "measure", text: code ? "x" : `job=${id} kind=model rules=1 docs=2`, ...(code ? { code } : {}) }] } as unknown as Parameters<typeof agentState>[0], d).header[1];
+    agentState({ counts: { errors: 0, warnings: 0 }, docs: [], files: [], entries: [{ line: 1, level: code ? "error" : "measure", text: code ? "x" : `job=${id} kind=model rules=1 docs=2`, ...(code ? { code } : {}) }] } as unknown as Parameters<typeof agentState>[0], d).header[1];
   expect(p("Z20260101-aaaa")).not.toContain("J patří zakázce");
   expect(p("Z20260101-bbbb")).toMatch(/J patří zakázce Z20260101-aaaa .*Z20260101-bbbb/);
   // model mimo zakázku po ✗ job.active: rada neposílá zpět na `zakázka začít` (kruh)

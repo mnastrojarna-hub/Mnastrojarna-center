@@ -242,8 +242,8 @@ export const CODES = [
   /** odsazení řezu ve starším zápisu (souřadnice na ose) vyloženo postaru – automatický výklad vstupu (přísný režim = ✗) */
   { code: "drawing.section-legacy", level: "warn", key: "starší zápis odsazení řezu vyložen postaru: {0}" },
   /** vlna 26 (Q26-05): tisk 2D dokumentu z prostoru modelu, který má uložené rozvržení – dřív obecné msg.warn bez obsahu v hlášení */
-  { code: "draft.manual-drawing", level: "error", key: "{0}" },
-  { code: "draft.manual-purpose", level: "warn", key: "{0}" },
+  { code: "draft.manual-drawing", level: "error", key: "ručně kreslený výkres modelu: {0}" },
+  { code: "draft.manual-purpose", level: "warn", key: "ručně kreslený list s účelem: {0}" },
   { code: "draft.outdated", level: "warn", key: "2D list je starší než model: {0}" },
   { code: "draft.plot-space-mismatch", level: "warn", key: "tisk z prostoru modelu neodpovídá uloženému rozvržení: {0}" },
   { code: "drawing.overlap", level: "warn", key: "překryv na listu {0}: {1}" },
