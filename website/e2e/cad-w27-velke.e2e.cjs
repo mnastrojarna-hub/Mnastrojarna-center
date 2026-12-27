@@ -207,7 +207,11 @@ const brakes = () => {
       await q.locator('[data-lite-wipe]').click();
       ok(await until(async () => (await count(q)) === 0), `${who}: tlačítko v Nastavení uložené sestavy smazalo`);
       await q.keyboard.press('Escape');
-      ok(/lightweight=\d+/.test(await p.evaluate(() => window.mncad.status())) && !p.errs.length, `${who}: první karta pracuje dál`);
+      // s jediným jádrem program pomocná vlákna nepouští a všechny díly jsou přesné – řádek o odlehčení tam být nemá, sestava musí být celá
+      const st = String(await p.evaluate(() => window.mncad.status()));
+      const one = (await p.evaluate(() => navigator.hardwareConcurrency)) === 1;
+      const whole = Number(parts(st)) === 172 && (one ? !/lightweight=/.test(st) : /lightweight=\d+/.test(st));
+      ok(whole && !p.errs.length, `${who}: první karta pracuje dál${whole ? '' : ` (stav: ${st.slice(0, 600)})`} ${p.errs.slice(0, 2).join(' | ')}`);
       await q.close();
       await p.close();
       p = await page(ctx);
@@ -230,7 +234,10 @@ const brakes = () => {
 
       step = 'výpočet a paměť';
       await p.evaluate(() => { window.__slowJs = 250; });
-      await rotate(p, 12000, async () => (await causes(p)).length > 0);
+      // rozhoduje se nejméně ze 6 snímků; na pomalém stroji trvá jeden i přes sekundu
+      await rotate(p, 40000, async () => (await causes(p)).length > 0);
+      const seenWin = await p.evaluate(() => window.mncad.perf().filter((e) => e.stage === 'ui.slow.window').map((e) => `${(e.info ?? e.data ?? e).cause || 'nejisté'}: práce stránky ${(e.info ?? e.data ?? e).own} %, ${(e.info ?? e.data ?? e).frames} snímků za ${e.ms} ms`));
+      console.log(`${who}: posouzení ${seenWin.join(' | ') || 'žádné'}`);
       ok((await causes(p))[0] === 'compute' && (await slow(p).count()) === 0, `${who}: brzdí-li práce stránky, příčina = výpočet a nic nepomáhajícího se nenabízí (${(await causes(p)).join(', ')})`);
       await p.close();
       p = await page(fresh);

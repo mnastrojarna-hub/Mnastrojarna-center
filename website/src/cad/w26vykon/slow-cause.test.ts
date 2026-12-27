@@ -11,9 +11,13 @@ const run = (n: number, f: Partial<MotionFrame> | ((i: number) => Partial<Motion
 };
 
 describe("rozpoznání příčiny", () => {
-  it("grafika: snímky dlouhé, stránka sama skoro nepracuje (i když to prohlížeč neumí změřit)", () => {
+  it("grafika: snímky dlouhé, stránka sama skoro nepracuje", () => {
     expect(run(100, { dt: 120, script: 6 })).toBe("graphics");
-    expect(run(100, { dt: 120, draw: 90, script: null })).toBe("graphics");
+  });
+  it("prohlížeč práci stránky neměří (Safari, Firefox): grafika se netvrdí, běžící výpočet a paměť ano", () => {
+    expect(run(200, { dt: 120, draw: 90, script: null })).toBeNull();
+    expect(run(200, { dt: 120, script: null, busy: true })).toBe("compute");
+    expect(new SlowWatch().memory({ fill: null, held: 3 })).toBe("memory");
   });
   it("výpočet: práce stránky, nebo běžící výpočet v jádře", () => {
     expect(run(100, { dt: 120, script: 95 })).toBe("compute");
@@ -40,8 +44,8 @@ describe("rozpoznání příčiny", () => {
     const w = new SlowWatch();
     const r = [[405, 248], [388, 249], [384, 249], [392, 248], [389, 255], [420, 0], [395, 0], [395, 246]].map(([dt, script]) => w.frame({ dt, draw: 2, script, busy: false })).filter(Boolean);
     expect(r).toEqual([]);
-    expect(w.own).toBeGreaterThan(0.35);
-    expect(w.own).toBeLessThan(0.5);
+    expect(w.last!.own).toBeGreaterThan(0.35);
+    expect(w.last!.own).toBeLessThan(0.5);
   });
   it.each([1, 3, 5])("hlášení o práci stránky zpožděné o %i snímků se přiřadí ke správnému snímku", (late) => {
     const verdict = (script: number) => {
@@ -65,6 +69,14 @@ describe("rozpoznání příčiny", () => {
     const w = new SlowWatch();
     const r = Array.from({ length: 120 }, (_, i) => c.push({ end: i * 80, dt: 80, draw: 1, busy: false }).map((f) => w.frame(f))).flat();
     expect(r.filter(Boolean)[0]).toBe("graphics");
+  });
+  it("velmi pomalý stroj (snímky 0,6 až 2 s): rozhodne se, i když se do 3 s nevejde dost snímků", () => {
+    for (const dt of [600, 900, 2100]) {
+      expect(run(6, { dt, script: dt * 0.66 })).toBe("compute");
+      expect(run(6, { dt, script: 20 })).toBe("graphics");
+      expect(run(5, { dt, script: 20 })).toBeNull();
+      expect(run(60, { dt, script: dt * 0.42 })).toBeNull();
+    }
   });
   it("skončil-li výpočet v půlce, rozhodne převaha", () => {
     expect(run(100, (i) => ({ dt: 120, busy: i < 5 }))).toBe("graphics");

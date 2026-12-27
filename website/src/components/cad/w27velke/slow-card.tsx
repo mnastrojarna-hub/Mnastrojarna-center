@@ -68,7 +68,7 @@ export function SlowCard(p: Props) {
     const tell = (c: SlowCause | null) => {
       const q = cur.current;
       if (!c || asked.current.has(q.docKey) || scriptOwnsBuild()) return;
-      perfMark("ui.slow.cause", 0, { cause: c, own: Math.round(w.own * 100) });
+      perfMark("ui.slow.cause", 0, { cause: c });
       const busy = cad.busy();
       if (!helpFor(c, { motion: lightView().motion, std: lightView().std ? 0 : q.std, focus: !!q.pick, disk: liteEnabled(), busy }).length) return;
       // jen jedna karta naráz: dokud visí otázka na uložení, počká se na další pomalé otáčení
@@ -79,7 +79,13 @@ export function SlowCard(p: Props) {
     feed = (dt, draw) => {
       if (document.visibilityState !== "visible") return;
       const f = { dt, draw, busy: cad.busy() };
-      for (const x of meter ? meter.clock.push({ ...f, end: performance.now() }) : [{ ...f, script: null }]) tell(w.frame(x));
+      for (const x of meter ? meter.clock.push({ ...f, end: performance.now() }) : [{ ...f, script: null }]) {
+        const was = w.last;
+        const c = w.frame(x);
+        // podklady rozhodnutí do záznamu výkonu – i u nejisté příčiny, kdy se nic nenabízí
+        if (w.last !== was && w.last) perfMark("ui.slow.window", w.last.ms, { cause: c ?? "", own: Math.round(w.last.own * 100), blind: Math.round(w.last.blind * 100), frames: w.last.frames });
+        tell(c);
+      }
     };
     const t = setInterval(() => tell(w.memory({ fill: memFill(), held: cur.current.held })), 5000);
     return () => {

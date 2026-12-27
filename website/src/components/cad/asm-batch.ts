@@ -17,6 +17,7 @@
  * 57 ms na snímek. Obálky drobných dílů kreslí jedna `InstancedMesh`.
  */
 import * as THREE from "three";
+import { BAKE_MAX_V, bakedShader, SlotBake, type BakePart } from "./w27velke/asm-bake";
 import { BOX, FULL, HIDDEN, levelsOf, LOD, REST, type DrawLevel } from "@/cad/w26vykon/draw-levels";
 
 /** vrstva objektů komponent, které zastupuje dávka (raycast je vidí, kamera ne) */
@@ -48,8 +49,8 @@ export type BatchStyle = { display: string; clipping: THREE.Plane[] };
 
 /** která podoba pole už je v paměti karty */
 const uploaded = new WeakMap<THREE.BufferAttribute, number>();
-const attrsOf = (bm: THREE.BatchedMesh) => [...Object.values(bm.geometry.attributes), bm.geometry.getIndex()].filter((a): a is THREE.BufferAttribute => !!a);
-type Slot = { bm: THREE.BatchedMesh; geoIds: Map<THREE.BufferGeometry, number>; capV: number; capI: number; capN: number; /** pole vrcholů má už jen karta (`compact`) */ sealed?: boolean };
+const attrsOf = (g: THREE.BufferGeometry) => [...Object.values(g.attributes), g.getIndex()].filter((a): a is THREE.BufferAttribute => !!a);
+type Slot = { bm: THREE.BatchedMesh; geoIds: Map<THREE.BufferGeometry, number>; capV: number; capI: number; capN: number; /** pole vrcholů má už jen karta (`compact`) */ sealed?: boolean; /** geometrie dávky (bm.geometry může být předpočítaná) */ base: THREE.BufferGeometry; /** díly v pořadí instancí a jejich předpočítaná podoba */ parts: BakePart[]; bake?: SlotBake };
 
 const isIndexed = (g: THREE.BufferGeometry) => !!g.getIndex();
 const vCount = (g: THREE.BufferGeometry) => g.getAttribute("position")?.count ?? 0;
@@ -57,6 +58,8 @@ const iCount = (g: THREE.BufferGeometry) => g.getIndex()?.count ?? 0;
 const v4 = new THREE.Vector4();
 /** nad tolik výskytů se neprůhledná tělesa neřadí zepředu dozadu (řazení by stálo víc než ušetřené překreslení) */
 const SORT_MAX = 2000;
+/** jak dlouho se sestava nesmí změnit, než se začnou předpočítávat vrcholy */
+const BAKE_WAIT_MS = 400;
 
 /**
  * Dávka se dělí po tolika vrcholech (vlna 26, A6): plná část se už nemění, takže při načítání velké sestavy se s každou
@@ -78,7 +81,7 @@ type BmInternals = {
 };
 const inner = (bm: THREE.BatchedMesh) => bm as unknown as BmInternals;
 /** instance dílu v dávce: dávka, číslo instance a rozsah plné / hrubší geometrie v bajtech */
-type Ref = { bm: THREE.BatchedMesh; id: number; start: number; count: number; lStart: number; lCount: number };
+type Ref = { bm: THREE.BatchedMesh; id: number; start: number; count: number; lStart: number; lCount: number; /** pořadí v dávce */ k: number };
 
 const pv = new THREE.Matrix4();
 const frustum = new THREE.Frustum();
@@ -136,13 +139,14 @@ export class AsmBatcher {
   private mat(key: string, style: BatchStyle): THREE.Material {
     let m = this.mats.get(key);
     if (!m) {
-      if (key === "edges") m = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true });
+      if (key.startsWith("edges")) m = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true });
       else if (key.startsWith("hidden")) m = new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       else m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.45, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       if (key.endsWith(":t")) {
         m.transparent = true;
         m.depthWrite = false;
       }
+      if (key.includes(":b")) bakedShader(m);
       this.mats.set(key, m);
     }
     // řez: stejná rovina (objekt `clip` okna) – změna jen při zapnutí / vypnutí řezu
@@ -196,7 +200,7 @@ export class AsmBatcher {
       o.isLineSegments = true;
     }
     if (key.startsWith("faces:o")) bm.renderOrder = 0;
-    s = { bm, geoIds: new Map(), capV, capI, capN };
+    s = { bm, geoIds: new Map(), capV, capI, capN, base: bm.geometry, parts: [] };
     this.slots.set(key, s);
     this.group.add(bm);
     return s;
@@ -211,10 +215,49 @@ export class AsmBatcher {
   private drop(key: string) {
     const s = this.slots.get(key);
     if (!s) return;
+    this.unbake(s);
+    s.bake?.dispose();
     this.group.remove(s.bm);
     s.bm.dispose();
-    s.bm.geometry.dispose();
+    s.base.dispose();
     this.slots.delete(key);
+  }
+
+  // ── předpočítané vrcholy (w27velke/asm-bake.ts) ──
+  /** kreslit z předpočítaných vrcholů (jen bez grafické karty) */
+  bakeOn = false;
+  private bakeAt = 0;
+  private style: BatchStyle = { display: "", clipping: [] };
+  /** zpět na geometrii dávky – jen s ní umí `BatchedMesh` přidávat a mazat díly */
+  private unbake(s: Slot) {
+    if (s.bm.geometry === s.base) return;
+    s.bm.geometry = s.base;
+    s.bm.material = this.mats.get(this.matKey(s.bm.name.slice(10), false))!;
+  }
+  private matKey(slot: string, baked: boolean): string {
+    const b = baked ? ":b" : "";
+    return slot.startsWith("edges") ? `edges${b}` : `${this.style.display === "hiddenLine" ? "hidden" : "std"}${b}${slot.startsWith("faces:t") ? ":t" : ""}`;
+  }
+  /** sestava se chvíli nemění a předpočítání ještě není hotové */
+  get bakePending(): boolean {
+    return this.bakeAt > 0;
+  }
+  /** kousek předpočítání (nejdéle `ms`); true = hotovo, překreslit */
+  bakeStep(now: number, ms: number): boolean {
+    if (!this.bakeAt || now < this.bakeAt) return false;
+    const slots = [...this.slots].filter(([, s]) => s.parts.length);
+    if (slots.reduce((n, [, s]) => n + SlotBake.vertices(s.parts), 0) > BAKE_MAX_V) {
+      this.bakeAt = 0;
+      return false;
+    }
+    for (const [key, s] of slots) {
+      if (s.bake?.geo) continue;
+      s.bake ??= new SlotBake(s.parts, key.startsWith("edges"), key.startsWith("faces:t"));
+      s.bake.step(ms);
+      return false; // další kousek v příštím snímku
+    }
+    this.bakeAt = 0;
+    return slots.length > 0;
   }
 
   /**
@@ -223,6 +266,12 @@ export class AsmBatcher {
    */
   update(items: BatchItem[], style: BatchStyle) {
     this.changedAt = performance.now();
+    for (const s of this.slots.values()) {
+      this.unbake(s);
+      s.parts = [];
+    }
+    this.style = style;
+    this.bakeAt = 0;
     this.inst.clear();
     const n = (this.n = items.length);
     this.c = new Float32Array(n * 3);
@@ -266,14 +315,14 @@ export class AsmBatcher {
     let instances = 0;
     for (const [key, list] of Object.entries(kinds).flatMap(([kind, l]) => this.split(kind, l, items))) {
       const lines = key.startsWith("edges");
-      const mat = this.mat(lines ? "edges" : `${hidden ? "hidden" : "std"}${key.startsWith("faces:t") ? ":t" : ""}`, style);
+      const mat = this.mat(this.matKey(key, false), style);
       const geos = [...new Set(list.map((i) => (lines ? items[i].edges! : items[i].geo)))];
       const lods = lines ? [] : [...new Set(list.flatMap((i) => (items[i].lod ? [items[i].lod!] : [])))];
       const s = this.slot(key, mat, lines, [...geos, ...lods], list.length);
       const bm = s.bm;
       this.clearInstances(bm);
       for (const g of [...geos, ...lods]) if (!s.geoIds.has(g)) s.geoIds.set(g, bm.addGeometry(g));
-      for (const a of attrsOf(bm)) if (!s.sealed) a.onUpload(() => void uploaded.set(a, a.version));
+      for (const a of attrsOf(bm.geometry)) if (!s.sealed) a.onUpload(() => void uploaded.set(a, a.version));
       const info = inner(bm)._geometryInfo;
       const bytes = lines ? 1 : bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
       for (const i of list) {
@@ -284,11 +333,20 @@ export class AsmBatcher {
         bm.setMatrixAt(id, it.matrix);
         const c = lines ? it.edgeColor! : it.faceColor!;
         bm.setColorAt(id, v4.set(c.r, c.g, c.b, lines ? it.edgeAlpha : it.faceAlpha));
+        s.parts.push({ geo: lines ? it.edges! : it.geo, lod: lines ? null : (it.lod ?? null), matrix: it.matrix, id });
         const proxy = lines ? it.edgeProxy! : it.faceProxy!;
         proxy.layers.set(PROXY_LAYER);
         this.inst.set(proxy, { bm, id });
-        (lines ? this.edgeRef : this.faceRef)[i] = { bm, id, start: info[gid].start * bytes, count: info[gid].count, lStart: info[lid].start * bytes, lCount: info[lid].count };
+        (lines ? this.edgeRef : this.faceRef)[i] = { bm, id, start: info[gid].start * bytes, count: info[gid].count, lStart: info[lid].start * bytes, lCount: info[lid].count, k: s.parts.length - 1 };
         if (!lines && lid !== gid) this.hasLod[i] = 1;
+      }
+      if (s.bake && !s.bake.matches(s.parts)) {
+        s.bake.dispose();
+        s.bake = undefined;
+      }
+      if (this.bakeOn) {
+        this.mat(this.matKey(key, true), style);
+        if (!s.bake?.geo) this.bakeAt = this.changedAt + BAKE_WAIT_MS;
       }
       vertices += geos.reduce((a, g) => a + vCount(g), 0);
       geometries += geos.length;
@@ -310,7 +368,7 @@ export class AsmBatcher {
     this.changedAt = 0;
     let n = 0;
     for (const s of this.slots.values()) {
-      const attrs = attrsOf(s.bm);
+      const attrs = attrsOf(s.base);
       // jen pole, která karta opravdu má celá (ještě nenakreslená dávka si je nechá)
       if (s.sealed || !attrs.every((a) => uploaded.get(a) === a.version)) continue;
       s.sealed = true;
@@ -402,10 +460,12 @@ export class AsmBatcher {
     try {
       await renderer.compileAsync(tmp.group, camera, scene);
       if (!view) return;
-      tmp.drawAll();
       const at = new THREE.Vector3();
       const x = new THREE.Vector3();
-      for (const o of tmp.group.children) {
+      const passes = this.bakeOn ? [false, true] : [false];
+      for (const [o, baked] of passes.flatMap((b) => tmp.group.children.map((k) => [k, b] as const))) {
+        if (baked && !(o as THREE.BatchedMesh).isBatchedMesh) continue;
+        tmp.drawAll(baked);
         await idle();
         const cam = view();
         if (!cam || this.slots.size) return;
@@ -431,11 +491,17 @@ export class AsmBatcher {
   }
 
   /** všechny instance do seznamu pro kartu bez ořezu pohledem (jen `warmup` – jinak ho plní `prepare`) */
-  private drawAll(): void {
+  private drawAll(baked: boolean): void {
     for (const [key, s] of this.slots) {
+      if (baked && s.bm.geometry === s.base) {
+        s.bake = new SlotBake(s.parts, key.startsWith("edges"), false);
+        s.bake.step(1000);
+        s.bm.geometry = s.bake.geo!;
+        s.bm.material = this.mat(this.matKey(key, true), this.style);
+      }
       const bi = inner(s.bm);
       const lines = key.startsWith("edges");
-      const bytes = lines ? 1 : s.bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
+      const bytes = baked ? 4 : lines ? 1 : s.base.getIndex()!.array.BYTES_PER_ELEMENT;
       bi._multiDrawStarts[0] = 0;
       bi._multiDrawCounts[0] = bi._geometryInfo[0].count;
       (bi._indirectTexture.image.data as unknown as Uint32Array)[0] = 0;
@@ -513,6 +579,13 @@ export class AsmBatcher {
       const bi = inner(s.bm);
       const lines = key.startsWith("edges");
       const refs = lines ? this.edgeRef : this.faceRef;
+      // předpočítané vrcholy, až jsou hotové u všech dávek – obraz se přepne naráz
+      const bake = this.bakeOn && !this.bakeAt ? s.bake : undefined;
+      if (!bake?.geo) this.unbake(s);
+      else if (s.bm.geometry !== bake.geo) {
+        s.bm.geometry = bake.geo;
+        s.bm.material = this.mats.get(this.matKey(key, true))!;
+      }
       const order: number[] = [];
       for (let i = 0; i < n; i++) {
         const ref = refs[i];
@@ -540,13 +613,14 @@ export class AsmBatcher {
         const i = order[j];
         const ref = refs[i]!;
         const low = !lines && lv[i] !== FULL && this.hasLod[i];
-        bi._multiDrawStarts[j] = low ? ref.lStart : ref.start;
-        bi._multiDrawCounts[j] = low ? ref.lCount : ref.count;
+        const b = bake?.geo ? bake.range : null;
+        bi._multiDrawStarts[j] = b ? (low ? b.lStart : b.start)[ref.k] : low ? ref.lStart : ref.start;
+        bi._multiDrawCounts[j] = b ? (low ? b.lCount : b.count)[ref.k] : low ? ref.lCount : ref.count;
         ind[j] = ref.id;
         if (!lines) d.triangles += (low ? ref.lCount : ref.count) / 3;
       }
       bi._multiDrawCount = order.length;
-      bi._multiDrawBytesPerElement = lines ? 1 : s.bm.geometry.getIndex()!.array.BYTES_PER_ELEMENT;
+      bi._multiDrawBytesPerElement = bake?.geo ? 4 : lines ? 1 : s.base.getIndex()!.array.BYTES_PER_ELEMENT;
       bi._visibilityChanged = false;
       bi._indirectTexture.needsUpdate = true;
     }
