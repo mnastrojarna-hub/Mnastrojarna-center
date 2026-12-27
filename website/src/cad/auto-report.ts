@@ -381,6 +381,20 @@ export class AutoReporter {
     return !!q;
   }
 
+  /** hlášení převzatá ze souboru projektu (w28hlaseni/unsent.ts), která odtud ještě neodešla */
+  undelivered(list: readonly CadIssueRequest[]): CadIssueRequest[] {
+    return list.filter((r) => !this.state.seen[`file:${r.p_request_id}`]?.id);
+  }
+  /** zařadí převzatá hlášení a hned je odešle; vrací, kolik jich zůstalo ve frontě */
+  async adopt(list: readonly CadIssueRequest[]): Promise<number> {
+    const fresh = this.undelivered(list).filter((r) => !this.state.queue.some((q) => q.request.p_request_id === r.p_request_id));
+    for (const request of fresh) this.state.queue.push({ fp: `file:${request.p_request_id}`, request, tries: 0 });
+    capQueue(this.state, this.o.maxQueue ?? 50, (d) => this.overflowItem(d));
+    this.save();
+    await this.flush(list.length + 10);
+    return list.filter((r) => this.state.queue.some((q) => q.request.p_request_id === r.p_request_id)).length;
+  }
+
   get enabled(): boolean {
     return !this.o.optOut && !this.state.disabled;
   }

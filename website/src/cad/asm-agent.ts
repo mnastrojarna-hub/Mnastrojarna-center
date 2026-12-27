@@ -6,6 +6,7 @@
  * takže ho lze testovat v Node s náhradním jádrem. Geometrie ploch a řešič vazeb jsou stejné jako v panelu sestavy
  * (seznam ploch: `faceRow` / `sortFaceRows`, vazby: `mateFromPending`, `measureMateIn`, `solveMates`).
  */
+import { jobOf } from "./job";
 import { recolor } from "./asm-color";
 import { componentDoc } from "./w26vykon/sub-export";
 import { posDesignations } from "./w26vystup/pos-designation";
@@ -442,7 +443,7 @@ export type ContextEditResult = {
  */
 export async function finishContextEdit(top: { asm: CadDoc; key: string }, d: CadDoc, env: AsmEnv): Promise<ContextEditResult> {
   const sub = d.kind === "assembly";
-  const src: ComponentSource = sub ? { kind: "asm", doc: embedded(d, "assembly") } : { kind: "part", doc: embedded(d, "part") };
+  const src: ComponentSource = sub ? { kind: "asm", doc: embedded(d, "assembly", jobOf(top.asm)?.id) } : { kind: "part", doc: embedded(d, "part") };
   let count = 0;
   const comps = (top.asm.components ?? []).map((c) => {
     if (c.source.kind === "file" || sourceKey(c.source) !== top.key) return c;

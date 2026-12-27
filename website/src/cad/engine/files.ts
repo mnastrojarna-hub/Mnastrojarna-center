@@ -27,6 +27,7 @@ import { getLang, tr } from "../i18n";
 import { materialConflictLines } from "../material-designation";
 import { staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { staleIn } from "../w25asm17/stale-guard";
+import type { CadIssueRequest } from "../issue-report";
 import type { PdfFonts } from "../pdf";
 import { CodedError } from "./codes";
 import { isControlSheet } from "../reference/print";
@@ -119,10 +120,10 @@ export type Produced = {
 /* ───────────────────────── projekt .mncad ───────────────────────── */
 
 /** projekt .mncad: data, kontrola zpětného čtení (počet prvků / komponent) a importy bez dat */
-export function projectFile(d: CadDoc, name: string): Produced & { count: number; asm: boolean; docName: string; lost: string[]; modelRev: string } {
+export function projectFile(d: CadDoc, name: string, unsent: readonly CadIssueRequest[] = []): Produced & { count: number; asm: boolean; docName: string; lost: string[]; modelRev: string } {
   const lost = missingBlobFiles(d);
   // revize modelu v souboru (vlna 22, bod 12 – engine/project-json.ts)
-  const { json, modelRev } = projectJson(d);
+  const { json, modelRev } = projectJson(d, 1, unsent);
   const data = new TextEncoder().encode(json);
   const back = JSON.parse(json) as CadDoc;
   const asm = back.kind === "assembly";

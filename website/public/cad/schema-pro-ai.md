@@ -3978,8 +3978,9 @@ Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI),
 protokoly; tajemství a kontakty (tokeny, hesla, tajné části odkazů, e-maily, telefony, domovskou složku) MNCAD zamaskuje. Volný text zádrhele (`nahlásit "…"`, `mncad report "…"`, MCP `nahlasit`, `--input`, formulář) odejde, jak ho agent napsal – technické údaje (materiály, úpravy, tolerance) i názvy zůstanou, maskují se jen tajemství a kontakty. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
 Hlášení jde na `https://www.mnastrojarna.cz/cad/report/` – na web, ze kterého MNCAD máš; otevřená v prohlížeči adresa řekne, čí
 je a co přijímá. Neodeslané čeká ve frontě (CLI `--out/mncad-reports.json`, prohlížeč localStorage) a odejde příště.
-Když tvoje prostředí odeslání nepovolí, zákaz neobcházej: přilož `mncad-reports.json` k výstupům (do ZIPu) a člověku napiš,
-kolik hlášení čeká. První odeslání
+Když tvoje prostředí odeslání nepovolí, zákaz neobcházej. `uložit` přidá čekající
+hlášení z předchozích běhů do souboru `.mncad` a vypíše jejich počet; projekt proto ulož v posledním běhu a předej ho. Člověku vždy napiš, kolik hlášení odešlo a kolik jich čeká –
+čekající nese uložený projekt `.mncad` s sebou a po otevření v MNCADu na webu se odešlou samy. Ke sdílenému odkazu se nepřidávají. První odeslání
 vypíše ℹ oznámení; přísný běh končí řádkem `NEHLÁŠENO: n` – nula znamená, že každá chyba má potvrzené ID.
 V testech, CI, vývojových sestaveních a při `npm run mncad` ze zdrojového stromu se na skutečnou adresu nic neodesílá (jen fronta; vědomě odeslat `MNCAD_REPORT=1`). Formát: /cad/report-api.md.
 

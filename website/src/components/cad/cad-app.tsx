@@ -200,6 +200,7 @@ import { exportNotes } from "./w27oznameni/export-notes";
 import { InfoBars, SharedBar } from "./w27oznameni/info-bars";
 import { fileButtons } from "./w27oznameni/save-op";
 import { StackSlot, Toast } from "./w27oznameni/slot";
+import { offerUnsent, UnsentCard } from "./w28hlaseni/unsent-card";
 import { TaskStack } from "./w27oznameni/stack";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
@@ -3980,8 +3981,10 @@ export function CadApp() {
     }
     if (ext === "mncad" || ext === "json") {
       try {
-        const d = internBlobs(stripModelRev(JSON.parse(await file.text()) as CadDoc)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
+        const raw = JSON.parse(await file.text()) as CadDoc;
+        const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
         if (d.app !== "mnastrojarna-cad") throw new Error();
+        offerUnsent(raw); // vlna 28: hlášení, která agent neodeslal
         if (toAsm && d.kind !== "assembly" && d.kind !== "draft") {
           insertPart(d, tr("Díly"));
           flash(tr("Díl {0} vložen do sestavy.", d.name));
@@ -5666,6 +5669,7 @@ export function CadApp() {
             {isAsm && <StackSlot name="note"><LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} /></StackSlot>}
             {bigAsm && <StackSlot name="question2"><SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} /></StackSlot>}
             {bigAsm && <StackSlot name="note"><GpuNote parts={leaves.length} active={core === "ready" && !asmLoading} /></StackSlot>}
+            <UnsentCard />
             <Toast text={toast} />
             {!sketch && prefs.showChips && (
               <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 max-sm:bottom-1 max-sm:left-2 max-sm:right-2 max-sm:gap-1 text-[11.5px] font-medium tabular-nums", bg.dark ? "text-white/80" : "text-[#26303b]")}>

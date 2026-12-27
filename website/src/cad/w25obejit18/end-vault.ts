@@ -51,7 +51,7 @@ export async function endVault(o: { env: Record<string, string | undefined>; ver
       }
   }
   if (d.sent) lines.push(tr("ℹ mncad end: doručeno {0} hlášení zakázky {1}", d.sent, o.job));
-  if (d.pending.length) lines.push(tr("⚠ mncad end: {0} hlášení zakázky {1} NEDORUČENO ({2}; {3}) – zůstávají v trvalé schránce ~/.mncad/jobs a odešle je mncad report --flush", d.pending.length, o.job, codesOf(d.pending), url ? tr("příjem nedostupný") : t.off ? tr("hlášení vypnuté v tomto prostředí") : (t.reason ?? "-")));
+  if (d.pending.length) lines.push(tr("⚠ mncad end: {0} hlášení zakázky {1} NEDORUČENO ({2}; {3}) – zůstávají v trvalé schránce ~/.mncad/jobs a odešle je mncad report --flush; počet napiš člověku, uložený projekt .mncad je nese s sebou a po otevření v MNCADu na webu se odešlou samy", d.pending.length, o.job, codesOf(d.pending), url ? tr("příjem nedostupný") : t.off ? tr("hlášení vypnuté v tomto prostředí") : (t.reason ?? "-")));
   closeVault(o.job, new Date().toISOString());
   return { lines, rc };
 }

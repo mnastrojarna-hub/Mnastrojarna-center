@@ -135,7 +135,9 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
   // kolo 19 (pravda, N19-17): deník zakázky v souboru až po tento řádek (w25pravda19/save-journal.ts) – ne starší než model
   const d = (await import("../../w25pravda19/save-journal")).docWithRunJournal(ctx.report, runOf(ctx).doc, ctx.line ?? null);
   await (await import("../../blobs")).ensureDocBlobs(d); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
-  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name));
+  const unsent = cmd.deliver ? [] : (ctx.host.unsentReports?.() ?? []); // vlna 28: jen do souboru na disk, ne k odkazu
+  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name), unsent);
+  if (unsent.length) e.console(tr("ℹ projekt nese {0} neodeslaných hlášení chyb – po otevření v MNCADu na webu se odešlou samy; napiš člověku jejich počet", unsent.length));
   const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)

@@ -95,3 +95,4 @@ cad-w27-oznameni ONLY=tel
 cad-w27-mcp ONLY=A,B
 cad-w27-mcp ONLY=C,D
 cad-w28-mobil
+cad-w28-neodeslana

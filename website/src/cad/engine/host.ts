@@ -103,6 +103,8 @@ export type EngineHost = {
   now?: () => number;
   /** vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (CLI / MCP – w25hook2/out-ledger.ts) */
   outScan?: () => { foreign: number; exts: string[]; files: string[] };
+  /** vlna 28: neodeslaná hlášení relace do uloženého projektu (CLI / MCP – w28hlaseni/unsent.ts) */
+  unsentReports?: () => import("../issue-report").CadIssueRequest[];
   /** MG27-13: soubory modelů ve výstupní složce (název a obsah), ke kterým by agent neměl kreslit výkres ručně */
   outModels?: FileSource;
   /** kolo 18 (obejit, OB18-05): zakázka agenta ze značky v pracovní složce – `zakázka konec` / `začít` ve skriptu ji nesmí obejít */

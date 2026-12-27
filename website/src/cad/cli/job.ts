@@ -64,6 +64,7 @@ import type { Formats, OutFormat, ShareView, StrictOpt } from "./args";
 import { CliFileSink, CliFileSource } from "./file-sink";
 import { editedOutputs } from "../w27rucne/edited-outputs";
 import { outScanOf } from "../w25hook2/out-ledger";
+import { unsentFrom } from "../w28hlaseni/unsent-dir";
 import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
 import { modelRev } from "../engine/result-key";
 import { interimFormats } from "./interim-outputs";
@@ -562,6 +563,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const inputs = req.inputs.kind === "dirs" ? new CliFileSource(req.inputs.roots, req.inputs.explicit) : memoryFileSource(req.inputs.files);
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }; // kolo 18: předloha PDF i v CLI
+  if (req.out.kind === "dir") host.unsentReports = unsentFrom(req.out.dir);
   if (req.out.kind === "dir") host.outScan = outScanOf(req.out.dir); // vlna 25 kolo 4 (hook2): druhá linie proti obejití
   // vlna 27: průběžný zápis hotových částí – přerušený pohyb s kolizemi i kontrola velké sestavy pokračují stejným příkazem
   const journal = req.out.kind === "dir" && !req.recompute ? journalIn(req.out.dir, `${KERNEL_ID}|${st.init.version}`) : null;
