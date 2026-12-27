@@ -6,12 +6,12 @@
  */
 import { sourceKey } from "./assembly";
 import { tr } from "./i18n";
-import type { CadDoc } from "./types";
+import type { AsmComponent, CadDoc } from "./types";
 
 export type AsmCounts = { inserted: number; subs: number; parts: number; occ: number };
 
-export function asmCounts(doc: CadDoc): AsmCounts {
-  const keys = new Set<string>();
+/** vložené komponenty, podsestavy a výskyty dílů – jen projití stromu, bez otisků obsahu (pás pod modelem se počítá při každé změně) */
+export function asmOccurrences(doc: CadDoc, leaf?: (s: AsmComponent["source"]) => void): Omit<AsmCounts, "parts"> {
   const memo = new Map<CadDoc, number>();
   const count = (d: CadDoc, trail: readonly CadDoc[]): number => {
     const hit = memo.get(d);
@@ -21,16 +21,21 @@ export function asmCounts(doc: CadDoc): AsmCounts {
     for (const c of d.components ?? []) {
       if (c.source.kind === "asm") n += count(c.source.doc, [...trail, d]);
       else {
-        keys.add(sourceKey(c.source));
+        leaf?.(c.source);
         n++;
       }
     }
     memo.set(d, n);
     return n;
   };
-  const occ = count(doc, []);
   const comps = doc.components ?? [];
-  return { inserted: comps.length, subs: comps.filter((c) => c.source.kind === "asm").length, parts: keys.size, occ };
+  return { inserted: comps.length, subs: comps.filter((c) => c.source.kind === "asm").length, occ: count(doc, []) };
+}
+
+export function asmCounts(doc: CadDoc): AsmCounts {
+  const keys = new Set<string>();
+  const n = asmOccurrences(doc, (s) => void keys.add(sourceKey(s)));
+  return { ...n, parts: keys.size };
 }
 
 /** „48 komponent (z toho 19 podsestav) · 262 různých dílů · 1895 výskytů dílů“; bez podsestav jen první dvě čísla */
