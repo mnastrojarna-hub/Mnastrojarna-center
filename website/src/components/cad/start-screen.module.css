@@ -253,7 +253,7 @@
   grid-column: 1 / -1;
 }
 .example[data-wide] .examplePic {
-  max-width: 800px;
+  max-width: 960px;
   margin: 0 auto;
 }
 .exampleShort {

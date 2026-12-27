@@ -148,7 +148,7 @@ export function StartScreen({
               <div className={s.examples}>
                 {examples.map((e, i) => (
                   <button key={e.id} type="button" onClick={e.run} data-start-example={e.id} data-wide={i === 0 || undefined} className={s.example}>
-                    <Pic name={e.art} dark={dark} w={i === 0 ? 840 : 480} h={i === 0 ? 560 : 320} lazy className={s.examplePic} />
+                    <Pic name={e.art} dark={dark} w={i === 0 ? 900 : 480} h={i === 0 ? 600 : 320} lazy className={s.examplePic} />
                     <span className={s.exampleName}>{e.label}</span>
                     <span className={s.exampleShort}>{e.short}</span>
                   </button>

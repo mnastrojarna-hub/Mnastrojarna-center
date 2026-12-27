@@ -3,7 +3,7 @@
 export const POHLEDY = {
   // vrchní a stírací část zvednuté a říznuté v ose pásu, razníky a hledáčky celé – je vidět každý krok
   tool: { az: 28, el: 24, rez: [1, 1, -1], rezSk: /Vrchní|Stírací/, krome: /Tažník|Razník|Ohybník|Raznice|Lemovník|Hledáček|Přidržovač|Vřeteno|jednotky|kolíku|Závitník|kolo/, posun: { "Vrchní část nástroje": [0, 0, 110], "Stírací část": [0, 0, 55] }, bez: /^(Stírací pružina)$/ },
-  gearbox: { az: 35, el: 30, posun: { "Víko převodovky": [0, 0, 95] } },
+  gearbox: { az: 20, el: 30, posun: { "Víko převodovky": [0, 0, 52] } },
   weldment: { az: 28, el: 26 },
   cover: { az: 32, el: 32 },
   gearshaft: { az: 30, el: 24 },
