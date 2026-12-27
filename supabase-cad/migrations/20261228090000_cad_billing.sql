@@ -15,12 +15,18 @@ begin;
 create schema cad_billing_private;
 revoke all on schema cad_billing_private from public, anon, authenticated, service_role;
 
+-- Kontrolní číslice IBAN (mod 97): překlep v čísle účtu by poslal platby jinam. Jen české účty, QR platba je v Kč.
+create function cad_billing_private.iban_ok(p text) returns boolean language sql immutable set search_path = ''
+as $$ select case when p ~ '^CZ[0-9]{22}$' then (substr(p, 5) || '1235' || substr(p, 3, 2))::numeric % 97 = 1 else false end $$;
+
 create table cad_billing_private.settings (
   id boolean primary key default true check (id),
   enabled boolean not null default false,
   due_days integer not null default 14 check (due_days between 1 and 90),
   -- kolik dní po konci zaplaceného období ještě vše běží (s upozorněním)
-  grace_days integer not null default 14 check (grace_days between 0 and 90)
+  grace_days integer not null default 14 check (grace_days between 0 and 90),
+  -- účet pro platby (IBAN); zadá správce, stránka ho dostane jen u nezaplacené výzvy
+  account text check (account is null or cad_billing_private.iban_ok(account))
 );
 insert into cad_billing_private.settings default values;
 
@@ -98,7 +104,7 @@ create table cad_billing_private.payments (
   amount bigint not null check (amount > 0),
   symbol bigint,
   matched bigint references cad_billing_private.requests (symbol),
-  -- proč se nespárovala: symbol | castka | zaplaceno | zruseno
+  -- proč se nespárovala: symbol | castka | zaplaceno | zruseno; mimo = správce ji označil, že k tarifům nepatří
   problem text,
   imported_at timestamptz not null default now()
 );
@@ -183,7 +189,17 @@ begin
 end;
 $$;
 
--- Co smí přihlášený. Nepřihlášený nebo bez firmy = tarif zdarma.
+-- Nezaplacené výzvy firmy, nejstarší první.
+create function cad_billing_private.to_pay(p_firm uuid) returns jsonb
+language sql stable set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('symbol', r.symbol, 'plan', p.name, 'months', r.months, 'total', r.total, 'due_on', r.due_on,
+      'overdue', r.due_on < cad_billing_private.today()) order by r.issued_on, r.symbol), '[]')
+    from cad_billing_private.requests r join cad_billing_private.plans p on p.code = r.plan
+    where r.firm_id = p_firm and r.paid_on is null and r.void_at is null
+$$;
+
+-- Co smí přihlášený. Nepřihlášený nebo bez firmy = tarif zdarma. Vypnuté tarify pozná jen správce (musí je mít jak zapnout).
 create function public.cad_billing_me() returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -192,21 +208,25 @@ declare
   f cad_billing_private.firms;
   p cad_billing_private.plans;
   st text;
+  adm boolean := exists (select 1 from cad_billing_private.admins where user_id = auth.uid());
+  pay jsonb;
 begin
   select * into s from cad_billing_private.settings;
-  if not s.enabled then return jsonb_build_object('enabled', false); end if;
+  if not s.enabled then return jsonb_build_object('enabled', false) || case when adm then '{"admin": true}'::jsonb else '{}'::jsonb end; end if;
   f := cad_billing_private.my_firm();
   st := case when f.id is null then 'free' else cad_billing_private.state(f) end;
   select * into p from cad_billing_private.plans where code = case when f.id is null then 'zdarma' else cad_billing_private.effective(f) end;
+  pay := cad_billing_private.to_pay(f.id);
   return jsonb_build_object(
-    'enabled', true, 'state', st, 'firm', f.name, 'ordered', f.plan,
-    'admin', exists (select 1 from cad_billing_private.admins where user_id = auth.uid()),
+    'enabled', true, 'state', st, 'firm', f.name, 'admin', adm,
+    'ordered', (select name from cad_billing_private.plans where code = f.plan),
+    'firm_admin', exists (select 1 from cad_billing_private.members where user_id = auth.uid() and role = 'admin'),
     'until', case st when 'active' then f.paid_until when 'trial' then f.trial_until when 'grace' then f.paid_until + s.grace_days end,
+    'paid_until', f.paid_until, 'blocked_reason', f.blocked_reason,
     'plan', to_jsonb(p) - 'sort' - 'month_price',
     'compute_used', coalesce((select used from cad_billing_private.usage where firm_id = f.id and metric = 'compute_minutes'
       and month = date_trunc('month', cad_billing_private.today())::date), 0),
-    'to_pay', coalesce((select jsonb_agg(jsonb_build_object('symbol', r.symbol, 'total', r.total, 'due_on', r.due_on) order by r.issued_on)
-      from cad_billing_private.requests r where r.firm_id = f.id and r.paid_on is null and r.void_at is null), '[]'));
+    'to_pay', pay, 'account', case when pay <> '[]' then s.account end);
 end;
 $$;
 
@@ -276,6 +296,7 @@ begin
   perform cad_billing_private.need_admin();
   return jsonb_build_object(
     'enabled', (select enabled from cad_billing_private.settings),
+    'account', (select account from cad_billing_private.settings),
     'plans', (select jsonb_agg(to_jsonb(p) order by p.sort) from cad_billing_private.plans p),
     'firms', coalesce((select jsonb_agg(jsonb_build_object(
         'id', f.id, 'name', f.name, 'ico', f.ico, 'email', f.email, 'plan', f.plan, 'state', cad_billing_private.state(f),
@@ -283,10 +304,9 @@ begin
         'members', (select count(*) from cad_billing_private.members m where m.firm_id = f.id),
         'overdue', (select coalesce(sum(r.total), 0) from cad_billing_private.requests r where r.firm_id = f.id and r.paid_on is null
           and r.void_at is null and r.due_on < cad_billing_private.today()),
-        'to_pay', coalesce((select jsonb_agg(jsonb_build_object('symbol', r.symbol, 'total', r.total, 'due_on', r.due_on) order by r.issued_on)
-          from cad_billing_private.requests r where r.firm_id = f.id and r.paid_on is null and r.void_at is null), '[]')
+        'to_pay', cad_billing_private.to_pay(f.id)
       ) order by f.name) from cad_billing_private.firms f), '[]'),
-    'unmatched', coalesce((select jsonb_agg(to_jsonb(y) order by y.received_on) from cad_billing_private.payments y where y.matched is null), '[]'));
+    'unmatched', coalesce((select jsonb_agg(to_jsonb(y) order by y.received_on) from cad_billing_private.payments y where y.matched is null and y.problem <> 'mimo'), '[]'));
 end;
 $$;
 
@@ -303,6 +323,31 @@ begin
   insert into cad_billing_private.members (firm_id, email, role) values (fid, lower(btrim(p_email)), 'admin');
   perform cad_billing_private.note(fid, 'firm.create', jsonb_build_object('plan', p_plan, 'trial', p_trial_days));
   return fid;
+end;
+$$;
+
+-- Zkušební doba firmy, která už je založená. Zaplacené období nemění.
+create function public.cad_billing_admin_trial(p_firm uuid, p_plan text, p_days integer) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform cad_billing_private.need_admin();
+  if p_plan = 'zdarma' or p_days is null or p_days not between 1 and 90 then raise exception 'Zkušební doba je 1 až 90 dní placeného tarifu' using errcode = '22023'; end if;
+  update cad_billing_private.firms set plan = p_plan, trial_until = cad_billing_private.today() + p_days
+    where id = p_firm and coalesce(paid_until < cad_billing_private.today(), true);
+  if not found then raise exception 'Firma má zaplaceno, zkušební dobu nepotřebuje' using errcode = '22023'; end if;
+  perform cad_billing_private.note(p_firm, 'trial', jsonb_build_object('plan', p_plan, 'days', p_days));
+end;
+$$;
+
+create function public.cad_billing_admin_account(p_iban text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform cad_billing_private.need_admin();
+  if not cad_billing_private.iban_ok(p_iban) then raise exception 'Číslo účtu nesedí, zkontrolujte ho' using errcode = '22023'; end if;
+  update cad_billing_private.settings set account = p_iban;
+  perform cad_billing_private.note(null, 'account', jsonb_build_object('account', p_iban));
 end;
 $$;
 
@@ -418,7 +463,7 @@ begin
 end;
 $$;
 
--- Nespárovanou platbu přiřadí správce ručně (překlep v symbolu, zaplaceno víc najednou…).
+-- Nespárovanou platbu přiřadí správce ručně (překlep v symbolu, zaplaceno víc najednou…). Symbol null = platba k tarifům nepatří.
 create function public.cad_billing_admin_assign(p_ref text, p_symbol bigint) returns void
 language plpgsql security definer set search_path = ''
 as $$
@@ -427,6 +472,11 @@ begin
   perform cad_billing_private.need_admin();
   select * into y from cad_billing_private.payments where ref = p_ref and matched is null for update;
   if y.ref is null then raise exception 'Nespárovaná platba není' using errcode = '22023'; end if;
+  perform cad_billing_private.note(null, 'assign', jsonb_build_object('ref', p_ref, 'amount', y.amount, 'symbol', p_symbol));
+  if p_symbol is null then
+    update cad_billing_private.payments set problem = 'mimo' where ref = p_ref;
+    return;
+  end if;
   perform 1 from cad_billing_private.requests where symbol = p_symbol and paid_on is null and void_at is null for update;
   if not found then raise exception 'Výzva není, je zaplacená, nebo zrušená' using errcode = '22023'; end if;
   update cad_billing_private.payments set matched = p_symbol where ref = p_ref;
