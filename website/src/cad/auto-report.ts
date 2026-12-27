@@ -248,6 +248,8 @@ function modelState(run: RunReport): string {
     .join(" ");
 }
 
+const OUTSIDE_CAUSE: ReadonlySet<string> = new Set(["share.fallback-link", "share.store-unavailable"]);
+
 export type Candidate = { fp: string; report: CadIssueReport; trigger: "error" | "warn" | "stop" | "interrupt" | "friction" | "bypass" };
 
 /** hlášení z jednoho běhu (bez deduplikace); `vocab` jen pro testy */
@@ -256,6 +258,8 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
   const lines = info.script.split(/\r?\n/);
   const out: Candidate[] = [];
   const base = (e: Entry) => {
+    // vlna 27: příčina mimo model (nedostupné úložiště odkazů) je jedna, ať ji potká „sdílet“, --share nebo jiné znění řádku
+    if (e.code && OUTSIDE_CAUSE.has(e.code)) return { op: "sdílet", feature: "sdilet" };
     const raw = e.line ? (lines[e.line - 1] ?? "") : "";
     const op = raw.trim() ? maskCommand(raw, vocab) : `(${info.path})`;
     const feature = raw.trim() ? featureOf(raw, vocab) : "-";

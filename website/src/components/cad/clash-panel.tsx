@@ -18,6 +18,7 @@
  * („4× Přidržovač × Šroub M12 [#3, #4, #5, #6]“), u položky instance a místo průniku. Pravidla dokumentu (pracovní kontakt
  * operace, závit bez prvku, tolerance dotyku – cad/clash-rules.ts) se uplatní hned bez nové kontroly (geometrie se nemění).
  */
+import { windowOf } from "@/cad/w27hlaseni31/rule-window";
 import { useMemo, useState } from "react";
 import type { ClashClass } from "@/cad/clash-class";
 import { CLASS_ORDER, className, countsText, entryClashes, faultLeafIds, groupClashes, groupPairText, groupVolText, placeText, ruleText, undeterminedWhy, type ClashGroup } from "@/cad/clash-report";
@@ -314,7 +315,7 @@ function WorkRuleForm({ g, doc, onCancel, onSave }: { g: ClashGroup; doc: CadDoc
         </div>
       )}
       <div className="flex gap-1">
-        <button type="button" data-clash-rule-save onClick={() => onSave(mode === "steps" ? { steps: [k0, k1] } : mode === "mate" && mate ? { mate, from: v0, to: v1 } : undefined)} className="rounded border border-brand bg-[#fde3e1] px-2 py-0.5 text-brand-600">
+        <button type="button" data-clash-rule-save onClick={() => onSave(mode === "steps" ? { steps: [k0, k1], ...(windowOf(doc) ? { of: windowOf(doc) } : {}) } : mode === "mate" && mate ? { mate, from: v0, to: v1 } : undefined)} className="rounded border border-brand bg-[#fde3e1] px-2 py-0.5 text-brand-600">
           {tr("Uložit pravidlo")}
         </button>
         <button type="button" onClick={onCancel} className="rounded border border-[#cfd6de] px-2 py-0.5">

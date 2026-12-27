@@ -61,7 +61,7 @@ const PARSE_FIX = "oprav zápis řádku podle nápovědy (nápověda hledat <př
  * Rada ke každému kódu (cs – zdroj pro `tr`). Text: proč to vadí / co se stalo a oprava jako příkaz MNCADu nebo nativní postup.
  */
 export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
-  "run.timeout": A("výpočet nedoběhl v limitu: zjednoduš krok (méně prvků v jednom běhu, hrubší síť) nebo zvyš --timeout; běžící příkaz neopakuj, jinak nahlas", "run"),
+  "run.timeout": A("výpočet nedoběhl v limitu: zjednoduš krok (méně prvků v jednom běhu, hrubší síť) nebo zvyš --timeout (stejný příkaz a --out: hotové kolize pohybu a kontroly dílů se převezmou); běžící příkaz neopakuj, jinak nahlas", "run"),
   "run.memory": A("nedostatek paměti: rozděl model na menší běhy nebo zvyš --max-mem; při opakování nahlas (mncad report) s nejmenší reprodukcí", "run"),
   "run.crash": A(REPORT, "run"),
   "run.interrupted": A("běh byl přerušen zvenku: dokument zůstal v posledním zapsaném stavu – spusť skript znovu od posledního ✓", "run"),
@@ -169,6 +169,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "clash.touch": A(INFO, "check"),
   "clash.work": A(INFO, "check"),
   "clash.clearance": A("vůle je pod limitem: uprav polohu, geometrii nebo limit vůle podle zadání; pak pohyb kolize znovu", "motion"),
+  "clash.resumed": A(INFO, "motion"),
   "clash.uncertain": A("kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) nebo dopočítej (pohyb pokračovat); dvojici v dotyku potvrdí jen vůle v modelu nebo vlastní posouzení", "motion"),
   "clash.guide": A(INFO, "motion"),
   "clash.discrete": A(INFO, "motion"),

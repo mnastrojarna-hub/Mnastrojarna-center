@@ -15,6 +15,8 @@ import { motionMotorNotes } from "../motion";
 import { runDynamic } from "../motion-dynamic";
 import type { CompInertia } from "../motion-mass";
 import { emptyDoc, type AsmComponent, type CadDoc, type Mate, type MotionStudy, type Vec3 } from "../types";
+import { candidatesFromRun } from "../auto-report";
+import { materialConflicts } from "../material-designation";
 import { fileLedger } from "./day-ledger";
 
 afterEach(() => setLang("cs"));
@@ -131,5 +133,22 @@ describe("porovnání: význam oblasti", () => {
   });
   it("skutečná drážka zůstává drážkou", () => {
     expect(g({ size: [20, 20, 2], surfaces: [{ kind: "torus", r: 1, n: 1 }] })).toMatch(/chybí drážka \/ zápich R1/);
+  });
+});
+
+describe("materiál katalogového dílu a výpadek úložiště odkazů", () => {
+  const part = (o: object) => ({ kind: "part", name: "Nástroj", materialName: "HSS-E-PM", material: "ocel", ...o });
+  it("rychlořezná ocel u třídy ocel není rozpor; hliník ano; vlastní hmotnost nebo hustota třídu nepoužívá", () => {
+    expect(materialConflicts(part({}))).toEqual([]);
+    expect(materialConflicts(part({ material: "hlinik" })).map((x) => x.note.code)).toEqual(["material.class-conflict"]);
+    expect(materialConflicts(part({ material: "hlinik", massEach: 0.2 }))).toEqual([]);
+    expect(materialConflicts(part({ material: "hlinik", density: 8.1 }))).toEqual([]);
+  });
+  it("sdílet na řádku a --share na konci = jeden otisk hlášení", () => {
+    const e = (line: number | null) => ({ level: "warn", code: "share.fallback-link", line, text: `krátký odkaz se nepodařil – použit dlouhý odkaz (${line ?? 5} znaků)` }) as unknown as Entry;
+    const run = { entries: [e(1), e(null)], docs: [], counts: { errors: 0, warnings: 2, ops: 1 }, ms: 5 } as unknown as RunReport;
+    const c = candidatesFromRun(run, { script: "sdílet model bez omezení", path: "cli", source: "cli", version: "0.1.0-x" } as Parameters<typeof candidatesFromRun>[1]);
+    expect(new Set(c.map((x) => x.fp)).size).toBe(1);
+    expect(new Set(c.map((x) => x.report.operation)).size).toBe(1);
   });
 });

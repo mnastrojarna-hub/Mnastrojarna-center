@@ -70,7 +70,7 @@ export type UiHooks = {
 };
 
 /** výsledky dvojic (klíč = obsah dílů + vzájemná poloha) – po přerušeném běhu se počítá jen zbytek */
-export type PairStore = { load(): Record<string, PairRecord>; save(fresh: Record<string, PairRecord>): void };
+export type PairStore = { load(): Record<string, PairRecord>; save(fresh: Record<string, PairRecord>): void; /** průběžný zápis malých dávek (kroky pohybu, vlna 27) */ append?(fresh: Record<string, PairRecord>): void; /** zařazení nalezených dvojic (závit, dotyk, skutečná…) */ classes?: { load(): Record<string, unknown>; append(fresh: Record<string, unknown>): void } };
 
 export type EngineHost = {
   kernel: KernelApi;
@@ -93,6 +93,8 @@ export type EngineHost = {
    * verify | write; CLI `--progress` je vypíše jménem, prohlížeč je ukáže u běhu (RunTracker)
    */
   phase?: (op: string, phase: string) => void;
+  /** průběh pohybové studie: hotový krok `k` z `n` (0…n); `clash` = s kolizemi (vlna 27 – průběh a odhad času a paměti v CLI) */
+  motionStep?: (k: number, n: number, clash: boolean) => void;
   limits?: { maxMemMB: number };
   now?: () => number;
   /** vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (CLI / MCP – w25hook2/out-ledger.ts) */

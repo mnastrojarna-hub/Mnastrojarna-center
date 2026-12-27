@@ -280,8 +280,9 @@ export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: num
   return runStored(
     slot,
     d,
-    async (cancel, onStep) => {
+    async (cancel, step0) => {
       const doc = await studyDoc(d, env);
+      const onStep: typeof step0 = env.onMotionStep ? (k, n) => (step0?.(k, n), env.onMotionStep!(k, n, !!study!.collisions)) : step0;
       // kolize v kroku: jádro kontroluje přírůstkově (dvojice se stejnou vzájemnou polohou se nepočítají znovu); počty jdou do časů studie;
       // dvojice se hned zařadí (šroub v závitu / skutečná… – clash-motion.ts), s cestami listů a místem průniku
       const collide0 = collideClassified(env);

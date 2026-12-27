@@ -1658,6 +1658,11 @@ došla paměť (halda … MB z 4096 MB); nejde o vadu topologie modelu“ s post
 ostatní dokumenty. Zápis STEP ořízne p-křivku sdílenou dvěma hranami na rozsah hrany (šikmý otvor přes zaoblení – soubor
 po načtení přesně platný bez navýšení tolerance). Neplatné těleso jen z importu: ✗ \`solid.invalid\` řekne, že vadu má
 vstupní soubor (\`data.source\` = \`import\`), ne prvek stromu.
+**Přerušený dlouhý výpočet pokračuje** (vlna 27): kolize pohybu po polohách a kontrola dílů velké sestavy (platnost před exportem,
+zpětné načtení STEP) se průběžně zapisují do výstupní složky (\`.mncad-prubeh.jsonl\`). Po zabití, \`--timeout\` nebo \`--max-mem\`
+pusťte stejný příkaz se stejným \`--out\`: hotové se převezme (ℹ \`clash.resumed\`) a výsledek je stejný jako bez přerušení;
+i jemnější kroky převezmou společné polohy. Změněný díl a jiná verze programu se počítají znovu, \`mncad overit\` nepřebírá nic.
+Dlouhý pohyb s kolizemi po prvních polohách sám vypíše odhad času a paměti (i bez \`--progress\`).
 
 ### Rozviny stáčených tvarů a ploch (\`rozvin …\`, EN \`develop …\`, DE \`abwickeln …\`)
 
@@ -4909,6 +4914,8 @@ je přenáší. \`kolize seznam [skutečné|závit|dotyk|pracovní|závady|vše]
 počítá jen kroky se skutečnou (nebo nevyhodnotitelnou) kolizí, šrouby v závitu zvlášť (\`thread=\`), na konci \`touch=\` /
 \`work=\` (jen nenulové). Panel Kolize: přepínače tříd s počty (\`data-clash-filter\`), skupiny (\`data-clash-group\`,
 \`data-clash-cls\`), u závady „Pracovní kontakt…“ / „Je to závit“, pravidla a tolerance dotyku; ve 3D svítí jen listy se závadou.
+Okno \`kroky K0..K1\` zadané po výpočtu kolizí patří k tomu počtu kroků: po změně (120 → 240) se přepočítá podle času a výpis
+ukáže obojí (\`v krocích 80–200 (čas …; zadáno kroky 40–100 z 120)\`); hláška nabídne i okno podle zdvihu, které na počtu kroků nezávisí.
 
 **Vůle a spojitá kontrola v pohybu** (vlna 22, bod 6): **žádný průnik není „bez kolizí“ ani „nic nedře“.** Statická \`kolize\` bez
 průniku hlásí \`kolize: žádný průnik (objem nad 0,001 mm³) – N komponent · vůle nekontrolována\` (žádné ✓), panel Kolize „Bez průniku ·

@@ -19,6 +19,12 @@
  */
 import { drawStepText } from "../w27velky/progress";
 import { pairStoreIn } from "../w26pohyb/pair-store";
+import { freeMemoryMB } from "../w26pohyb/mem-start";
+import { KERNEL_ID } from "../w25step19/exact-cache";
+import { journalIn, type Journal } from "../w27hlaseni31/journal";
+import { MotionEstimate } from "../w27hlaseni31/motion-resume";
+import type { StatsStore } from "../w27hlaseni31/part-stats";
+import type { KernelShapeStats } from "../export-verify";
 import { attachAgentState } from "../engine/agent-state";
 import fs from "node:fs";
 import path from "node:path";
@@ -111,6 +117,8 @@ export type JobOut = { kind: "dir"; dir: string } | { kind: "memory" };
 
 /** jeden běh skriptu (CLI `run`, HTTP `POST /run`) */
 export type JobRequest = {
+  /** ověření výstupu: počítat vše znovu, nic z dřívějších běhů (vlna 27) */
+  recompute?: boolean;
   script: string;
   lang: CadLang;
   strict: StrictOpt;
@@ -151,7 +159,7 @@ export type FromJob =
   | { t: "ready"; ms: number; mem: Mem }
   | { t: "op-start"; id: number; line: number | null; op: string }
   | { t: "op-end"; id: number; line: number | null; op: string; ms: number; entries: Entry[]; files: OutFile[]; mem: Mem }
-  | { t: "progress"; id: number; op: string; index?: number; total?: number; name?: string; phase?: string }
+  | { t: "progress"; id: number; op: string; index?: number; total?: number; name?: string; phase?: string; /** věta pro člověka i bez --progress (vlna 27: odhad dlouhého pohybu) */ note?: string }
   /** identita běhu (id + revize vstupu) – hlídač ji dá i do protokolu přerušeného běhu */
   | { t: "run"; id: number; run: RunStamp }
   | { t: "done"; id: number; report: RunReport; files: DoneFile[]; session?: Uint8Array; mem: Mem }
@@ -492,7 +500,7 @@ function hostFonts(): Pick<EngineHost, "fonts" | "textFont"> {
 
 /* ───────────────────────── vlákno ───────────────────────── */
 
-type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit; relief: MemRelief };
+type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit; relief: MemRelief; /** hotové části výpočtu v nynější výstupní složce (vlna 27) */ journal: { now: Journal | null } };
 
 function post(m: FromJob, transfer?: ArrayBuffer[]) {
   parentPort!.postMessage(m, transfer);
@@ -552,7 +560,15 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }; // kolo 18: předloha PDF i v CLI
   if (req.out.kind === "dir") host.outScan = outScanOf(req.out.dir); // vlna 25 kolo 4 (hook2): druhá linie proti obejití
-  if (req.out.kind === "dir") host.pairs = pairStoreIn(req.out.dir); // vlna 26 (N22-03): hotové dvojice kolizí přežijí ukončený běh
+  // vlna 27: průběžný zápis hotových částí – přerušený pohyb s kolizemi i kontrola velké sestavy pokračují stejným příkazem
+  const journal = req.out.kind === "dir" && !req.recompute ? journalIn(req.out.dir, `${KERNEL_ID}|${st.init.version}`) : null;
+  st.journal.now = journal;
+  const estimate = new MotionEstimate();
+  host.motionStep = (k, n, clash) => {
+    const note = clash ? estimate.step(k, n, Date.now(), { rssMB: Math.round(process.memoryUsage().rss / 1048576), freeMB: freeMemoryMB(), maxMB: st.init.maxMemMB ?? 0 }) : null;
+    post({ t: "progress", id, op: "asm:motion", index: k, total: n + 1, name: tr("poloha pohybu"), ...(note ? { note } : {}) });
+  };
+  if (journal && req.out.kind === "dir") host.pairs = pairStoreIn(req.out.dir, journal, st.init.version); // vlna 26 (N22-03): hotové dvojice kolizí přežijí ukončený běh
   if (req.out.kind === "dir") host.outModels = new CliFileSource([req.out.dir]); // MG27-13
   if (req.agentJob) host.agentJob = req.agentJob; // kolo 18 (obejit, OB18-05)
   const rb = new ReportBuilder({ lang: req.lang, lines: scriptLines(req.script), strict: !!req.strict });
@@ -653,6 +669,8 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {
+    journal?.flush();
+    st.journal.now = null;
     if (live) await live.finish().catch(() => undefined);
     closeDrawingMemo();
     closeSheets();
@@ -822,12 +840,16 @@ export async function jobMain(): Promise<void> {
   // vlna 26 (A1): mezipaměť teselací jen na přání (--cache / MNCAD_CACHE)
   // vlna 26 (A8 / B5): velké sestavy (otevření, export, přesná kontrola) po dílech v pomocných vláknech
   const one = makeKernelClient(transport);
-  const base = init.entry ? withAsmWorkers(one, cliWorkers(init.entry, init, init.maxMemMB ?? 0)) : one;
+  const journal: JobState["journal"] = { now: null };
+  const read = new WeakMap<Journal, Record<string, KernelShapeStats>>();
+  const statsOf = (j: Journal) => read.get(j) ?? (read.set(j, j.load("s:")), read.get(j)!);
+  const stats: StatsStore = { get: (k) => (journal.now ? statsOf(journal.now)[k] : undefined), put: (k, v) => journal.now?.add("s:", { [k]: v }) };
+  const base = init.entry ? withAsmWorkers(one, cliWorkers(init.entry, init, init.maxMemMB ?? 0, stats)) : one;
   // vlna 26 (C1): bez --cloud žádný požadavek; složka --cache má přednost
   installCloud(init.cloud);
   const far = init.cloud ? withCloud(base, init.version) : base;
   const kernel = init.cacheDir ? withLiteCache(far, fsLiteCache(init.cacheDir, init.version)) : far;
-  const st: JobState = { kernel, transport, shims, ws: null, init, relief };
+  const st: JobState = { kernel, transport, shims, ws: null, init, relief, journal };
   let loading = true;
   // pád WASM: hlídač ukončí vlákno (kód 4, ✗ run.crash s původní chybou); nové jádro ve vlákně se nespouští (`restart: false`
   // – požadavky do ukončení vlákna hned skončí chybou pádu)

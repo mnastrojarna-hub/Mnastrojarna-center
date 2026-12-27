@@ -28,7 +28,7 @@ export function partBudget(maxMemMB: number, cores = availableParallelism()): { 
   return { count, recycle: Math.round(mb * 1048576) };
 }
 
-export function cliWorkers(entry: string, init: PartInit, maxMemMB: number): AsmWorkers {
+export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stats?: AsmWorkers["stats"]): AsmWorkers {
   const b = partBudget(maxMemMB);
   const transport: KernelTransport = {
     cancellable: true,
@@ -46,7 +46,7 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number): Asm
       };
     },
   };
-  return { count: () => b.count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true };
+  return { count: () => b.count, recycle: b.recycle, make: (): KernelClient => makeKernelClient(transport), split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
 }
 
 /** vstup pomocného vlákna (main.ts) */

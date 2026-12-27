@@ -15,3 +15,15 @@ díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (p�
 výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	the result is free fall of an unsupported part: first add a support per motion.unsupported and run the study again
 model je tu větší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	the model is larger than the reference here: end face, shoulder or recess of a different size (region edge R{0})
 model je tu menší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	the model is smaller than the reference here: end face, shoulder or recess of a different size (region edge R{0})
+  totéž podle zdvihu (nezávisí na počtu kroků): kolize pravidlo … pohyb {0} {1}..{2}	  the same by stroke (does not depend on the step count): clash rule … motion {0} {1}..{2}
+ – hotové části (kolize po polohách, kontrola dílů velké sestavy) zůstaly ve výstupní složce: pusťte stejný příkaz se stejným --out, dopočítá se jen zbytek	 – finished parts (clashes by position, part checks of a large assembly) stayed in the output folder: run the same command with the same --out, only the rest is computed
+; zadáno kroky {0}–{1} z {2}	; entered as steps {0}–{1} of {2}
+{0} min	{0} min
+{0} h	{0} h
+{0} s	{0} s
+čas {0}–{1} s	time {0}–{1} s
+hotové dvojice se průběžně ukládají do výstupní složky – po přerušení pusťte stejný příkaz se stejným --out, pokračuje, kde skončil	finished pairs are saved to the output folder as they come – after an interruption run the same command with the same --out, it continues where it stopped
+k dispozici je asi {0} MB, běh nemusí doběhnout: pouštějte výpočty po jednom, případně jen skupinu dílů (pohyb skupina "A" "B")	about {0} MB is available, the run may not finish: run one computation at a time, or only a group of parts (motion group "A" "B")
+pohyb s kolizemi: hotovo {0} z {1} poloh, zbývá asi {2}; paměť běhu {3} MB, na konci asi {4} MB	motion with clashes: {0} of {1} positions done, about {2} left; run memory {3} MB, about {4} MB at the end
+poloha pohybu	motion position
+kolize: {0} dvojic převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek	clashes: {0} pairs taken from an earlier run in this output folder – only the rest was computed

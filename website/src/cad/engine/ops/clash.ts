@@ -22,6 +22,7 @@ import type { Workspace } from "../workspace";
 import type { Interference, InterferenceStats } from "../../asm-kernel";
 import type { CadDoc } from "../../types";
 import { motionStateOf, motionStoreOf } from "../../motion-cache";
+import { windowOf, windowSteps, windowStroke } from "../../w27hlaseni31/rule-window";
 import { asmHooks, coded, say, sayKv, type OpCtx, type OpHandler } from "./util";
 
 /**
@@ -160,10 +161,18 @@ export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
   }
   if (cmd.op === "export") return exportCmd(ctx, d, cmd.file);
   const changed = cmd.op === "check" ? null : applyClashDocCmd(d, cmd);
+  // okno v krocích patří ke studii, ve které uživatel kolize viděl (jiný počet kroků ho přepočítá podle času – vlna 27)
+  const seen = cmd.op === "rule" && cmd.steps ? motionOf(ctx, d) : null;
+  let stroke: ReturnType<typeof windowStroke> = null;
+  if (changed?.rule?.when?.steps && seen?.collisionsChecked) {
+    const of = windowOf(d);
+    if (of) changed.rule.when.of = of;
+    stroke = windowStroke(d, windowSteps(changed.rule.when, of)!, seen.steps);
+  }
   if (changed) {
     r.doc = changed.doc;
     r.changed = true;
-    if (changed.rule) say(ctx, tr("✓ pravidlo kolizí {0}", ruleText(changed.doc, changed.rule)));
+    if (changed.rule) say(ctx, tr("✓ pravidlo kolizí {0}", ruleText(changed.doc, changed.rule)), ...(stroke ? [tr("  totéž podle zdvihu (nezávisí na počtu kroků): kolize pravidlo … pohyb {0} {1}..{2}", stroke.mate, nf(stroke.from, 3), nf(stroke.to, 3))] : []));
     else if (changed.removed) say(ctx, tr("✓ odebráno pravidel kolizí: {0}", changed.removed.length));
     else say(ctx, tr("✓ tolerance dotyku {0} mm (průnik tenčí = dotyk, ne kolize)", nf(touchTol(changed.doc), 6)));
     // uložená kontrola zůstává platná (geometrie se nezměnila) – třídy po nových pravidlech ukáže `kolize seznam` / `stav`

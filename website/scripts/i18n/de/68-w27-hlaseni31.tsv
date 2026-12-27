@@ -15,3 +15,15 @@ díl v dynamice padá: přidej vazbu, která ho podepře ve směru gravitace (p�
 výsledek je volný pád nepodepřeného dílu: nejdřív doplň oporu podle motion.unsupported a studii spusť znovu	das Ergebnis ist der freie Fall eines nicht abgestützten Teils: zuerst die Abstützung nach motion.unsupported ergänzen und die Studie neu starten
 model je tu větší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier größer als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})
 model je tu menší než reference: čelo, osazení nebo vybrání v jiném rozměru (hrana oblasti R{0})	das Modell ist hier kleiner als die Referenz: Stirnfläche, Absatz oder Aussparung in anderem Maß (Kante des Bereichs R{0})
+  totéž podle zdvihu (nezávisí na počtu kroků): kolize pravidlo … pohyb {0} {1}..{2}	  dasselbe nach Hub (unabhängig von der Schrittzahl): kollision regel … bewegung {0} {1}..{2}
+ – hotové části (kolize po polohách, kontrola dílů velké sestavy) zůstaly ve výstupní složce: pusťte stejný příkaz se stejným --out, dopočítá se jen zbytek	 – fertige Teile (Kollisionen je Lage, Teileprüfung einer großen Baugruppe) blieben im Ausgabeordner: denselben Befehl mit demselben --out starten, nur der Rest wird berechnet
+; zadáno kroky {0}–{1} z {2}	; eingegeben als Schritte {0}–{1} von {2}
+{0} min	{0} min
+{0} h	{0} h
+{0} s	{0} s
+čas {0}–{1} s	Zeit {0}–{1} s
+hotové dvojice se průběžně ukládají do výstupní složky – po přerušení pusťte stejný příkaz se stejným --out, pokračuje, kde skončil	fertige Paare werden laufend im Ausgabeordner gespeichert – nach einem Abbruch denselben Befehl mit demselben --out starten, er setzt dort fort, wo er endete
+k dispozici je asi {0} MB, běh nemusí doběhnout: pouštějte výpočty po jednom, případně jen skupinu dílů (pohyb skupina "A" "B")	etwa {0} MB sind verfügbar, der Lauf wird eventuell nicht fertig: Berechnungen einzeln starten oder nur eine Teilegruppe (bewegung gruppe "A" "B")
+pohyb s kolizemi: hotovo {0} z {1} poloh, zbývá asi {2}; paměť běhu {3} MB, na konci asi {4} MB	Bewegung mit Kollisionen: {0} von {1} Lagen fertig, noch etwa {2}; Speicher des Laufs {3} MB, am Ende etwa {4} MB
+poloha pohybu	Lage der Bewegung
+kolize: {0} dvojic převzato z dřívějšího běhu této výstupní složky – počítal se jen zbytek	Kollisionen: {0} Paare aus einem früheren Lauf in diesem Ausgabeordner übernommen – nur der Rest wurde berechnet

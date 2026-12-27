@@ -99,6 +99,7 @@ export type ThreadEvent =
   | { t: "op-start"; line: number | null; op: string; at: number }
   | { t: "op-end"; line: number | null; op: string; ms: number; mem: Mem; /** kolo 18 (obejit, OB18-09): nové záznamy operace – průběžný zápis běhu */ entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] }
   | { t: "progress"; op: string; index?: number; total?: number; name?: string; phase?: string }
+  | { t: "note"; text: string }
   | { t: "dead"; reason: string };
 
 export type ThreadOptions = {
@@ -321,6 +322,7 @@ export class JobThread {
       case "progress":
         trackProgress(c, m);
         c.progressAt = Date.now();
+        if (m.note) this.o.onEvent?.({ t: "note", text: m.note });
         this.o.onEvent?.({ t: "progress", op: m.op, index: m.index, total: m.total, name: m.name, ...(m.phase ? { phase: m.phase } : {}) });
         break;
       case "snap":
