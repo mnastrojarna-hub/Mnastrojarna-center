@@ -28,7 +28,7 @@ export const JOB_KINDS: readonly JobKind[] = ["model", "drawing", "assembly", "r
 export type JobResult = "ok" | "note" | "warn" | "error" | "stop";
 
 /** jeden řádek deníku zakázky: řádek skriptu (null = bez řádku), čas ISO, příkaz (zkrácený), výsledek, kódy hlášek */
-export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string; /** řádek zapsaný za akci GUI (cad/job-gui.ts) */ gui?: true; /** vlna 25 kolo 6: vyřešený tvar řádku závislého na stavu mimo dokument (w25replay/replay-class.ts) – přehrání ho použije místo `cmd` */ rec?: string };
+export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string; /** řádek zapsaný za akci GUI (cad/job-gui.ts) */ gui?: true; /** vlna 25 kolo 6: vyřešený tvar řádku závislého na stavu mimo dokument (w25replay/replay-class.ts) – přehrání ho použije místo `cmd` */ rec?: string; /** vlna 27 (MG27-03): vlastní dokument, který řádek `otevřít "….mncad"` otevřel (název a revize modelu) – doklad původu podle něj najde vložený dokument */ own?: { name: string; rev: string } };
 
 export type CadJob = {
   v: 1;

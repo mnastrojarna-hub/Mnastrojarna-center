@@ -238,6 +238,7 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
   let skipped = 0;
   let skippedFaces = 0;
   let anyBad = false;
+  const good: unknown[] = [];
   const badF: Subshape[] = [];
   const badE: Subshape[] = [];
   const keepBad = (subs: Subshape[], ids: number[], bad: Subshape[]) => {
@@ -256,9 +257,6 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
     }
   };
   const all = countSub(shape, "FACE");
-  // opakovaný díl sestavy (vlna 27): totéž těleso jinde má stejný verdikt – 12 stejných pružin se neprověřuje 12×
-  type Partner = { IsPartner(x: unknown): boolean };
-  const good: { w: Partner; n: number }[] = [];
   try {
     for (const s of list) {
       const n = countSub(s, "FACE");
@@ -270,11 +268,12 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
         continue;
       }
       checked++;
-      const w = s.wrapped as unknown as Partner;
-      if (good.some((g) => g.n === n && w.IsPartner(g.w))) continue;
+      // vlna 27 (MG27-02): opakovaný díl (tatáž geometrie, jen jiná poloha – výskyty v sestavě i v souboru STEP) stačí ověřit jednou
+      const w = s.wrapped as unknown as { IsPartner(x: unknown): boolean };
+      if (good.some((g) => w.IsPartner(g))) continue;
       const x = exactCheck(s);
       if (x.valid) {
-        good.push({ w, n });
+        good.push(s.wrapped);
         continue;
       }
       anyBad = true;

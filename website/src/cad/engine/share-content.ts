@@ -7,6 +7,7 @@
  *
  * Čistý modul (bez jádra a sítě) – smí ho importovat engine, CLI i aplikace.
  */
+import { asmCounts, countsText } from "../asm-counts";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import type { ShareInfo, ShareMode } from "./protocol-types";
@@ -17,8 +18,11 @@ export type ShareContent = {
   kind: "part" | "assembly" | "draft";
   /** komponenty sestavy (0 u dílu) */
   comp: number;
-  /** různé díly sestavy podle názvu zdroje (0 u dílu) */
+  /** různé díly v celém stromu sestavy (0 u dílu) */
   parts: number;
+  /** jen u sestavy s podsestavami: vložené podsestavy a výskyty dílů v celém stromu */
+  subs?: number;
+  occ?: number;
   /** listy výkresu (DrawingDoc = list) */
   sheets: number;
   /** přiložená data: importované soubory (STEP, IGES…) a podklady skic (PDF, obrázky) */
@@ -49,7 +53,7 @@ function importFiles(doc: CadDoc, seen: Set<string>, depth = 0): void {
 export function shareContent(doc: CadDoc): ShareContent {
   const kind = doc.kind === "assembly" ? "assembly" : doc.kind === "draft" ? "draft" : "part";
   const comps = doc.components ?? [];
-  const partNames = new Set(comps.map((c) => (c.source as { doc?: CadDoc }).doc?.name ?? c.name));
+  const cnt = kind === "assembly" ? asmCounts(doc) : null;
   const files = new Set<string>();
   importFiles(doc, files);
   const underlays = Object.keys((doc as { underlays?: Record<string, unknown> }).underlays ?? {}).length;
@@ -57,7 +61,8 @@ export function shareContent(doc: CadDoc): ShareContent {
     doc: doc.name,
     kind,
     comp: kind === "assembly" ? comps.length : 0,
-    parts: kind === "assembly" ? partNames.size : 0,
+    parts: cnt?.parts ?? 0,
+    ...(cnt?.subs ? { subs: cnt.subs, occ: cnt.occ } : {}),
     sheets: doc.drawings?.length ?? 0,
     files: files.size + underlays,
     features: kind === "part" ? (doc.features?.length ?? 0) : 0,
@@ -67,11 +72,11 @@ export function shareContent(doc: CadDoc): ShareContent {
 const KIND_KV: Record<ShareContent["kind"], string> = { part: "part", assembly: "asm", draft: "draft" };
 
 /** strojová část obsahu: `content=asm comp=2 parts=2 sheets=0 files=0` (název dokumentu je v hlavičce výpisu) */
-export const shareContentKv = (c: ShareContent): string => `content=${KIND_KV[c.kind]} comp=${c.comp} parts=${c.parts} sheets=${c.sheets} files=${c.files}${c.kind === "part" ? ` features=${c.features}` : ""}`;
+export const shareContentKv = (c: ShareContent): string => `content=${KIND_KV[c.kind]} comp=${c.comp}${c.subs ? ` subs=${c.subs}` : ""} parts=${c.parts}${c.occ !== undefined ? ` occ=${c.occ}` : ""} sheets=${c.sheets} files=${c.files}${c.kind === "part" ? ` features=${c.features}` : ""}`;
 
 /** lidský popis obsahu: „sestava „X“ – komponent 2, různých dílů 2, listů výkresu 0, příloh 0“ */
 export function shareContentText(c: ShareContent): string {
-  if (c.kind === "assembly") return tr("sestava „{0}“ – komponent {1}, různých dílů {2}, listů výkresu {3}, příloh {4}", c.doc, c.comp, c.parts, c.sheets, c.files);
+  if (c.kind === "assembly") return tr("sestava „{0}“ – {1}, listů výkresu {2}, příloh {3}", c.doc, countsText({ inserted: c.comp, subs: c.subs ?? 0, parts: c.parts, occ: c.occ ?? c.comp }), c.sheets, c.files);
   if (c.kind === "draft") return tr("2D výkres „{0}“ – příloh {1}", c.doc, c.files);
   return tr("díl „{0}“ – prvků {1}, listů výkresu {2}, příloh {3}", c.doc, c.features, c.sheets, c.files);
 }

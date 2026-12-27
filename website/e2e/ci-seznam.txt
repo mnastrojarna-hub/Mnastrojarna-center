@@ -63,6 +63,8 @@ cad-w27-vykres2d W27_JEN=tel-dwg
 cad-w27-lista E2E_WHO=PC
 cad-w27-lista E2E_WHO=telefon
 cad-perf-responsive
+cad-w27-motogo ONLY=pc
+cad-w27-motogo ONLY=tel
 cad-w27-tvary ONLY=pc
 cad-w27-tvary ONLY=tel
 cad-w27-telesa ONLY=pc

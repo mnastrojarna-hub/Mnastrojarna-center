@@ -30,6 +30,10 @@ export interface RunState {
   openNew: boolean;
   /** nový dokument už v tomto běhu záložku dostal (`flush`) – další změny jdou do ní, nevzniká druhá záložka */
   tabbed?: boolean;
+  /** sestava, u které už běh zkusil převzít změny sám (w25asm17/stale-guard.ts `autoRefresh`) */
+  autoSeen?: string;
+  /** zakázka začatá tímto během (`zakázka začít`) – patří dokumentům, které běh založí za ní, i když mezitím otevře soubor s jinou zakázkou */
+  runJob?: import("../../job").CadJob;
   /**
    * klíč nového dokumentu (`Workspace.docKey`) ještě před jeho záložkou – `flush` ho předá `openInTab` jako `docId`, takže
    * stav vazeb a kolizí zapsaný před zápisem do záložky k dokumentu patří i potom (`docKeyOf` v run-doc.ts)

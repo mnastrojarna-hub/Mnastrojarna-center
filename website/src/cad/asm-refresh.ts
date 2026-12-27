@@ -16,6 +16,7 @@
 import { hashPair, sourceKey } from "./assembly";
 import { docDataSig } from "./doc-outputs";
 import { tr } from "./i18n";
+import { massSig } from "./mass-model";
 import { turned } from "./w26vykres/turn-doc";
 import type { AsmComponent, CadDoc, CopyOrigin } from "./types";
 
@@ -52,14 +53,14 @@ export function copyOrigin(part: CadDoc): CopyOrigin {
   const number = part.props?.number?.trim();
   const materialName = part.materialName?.trim();
   const drw = drawSig(part);
-  return { part: part.name, sig: geoSig(part), ...(number ? { number } : {}), material: part.material, ...(materialName ? { materialName } : {}), ...(part.supply?.kind ? { kind: part.supply.kind } : {}), ...(drw ? { drw } : {}) };
+  return { part: part.name, sig: geoSig(part), ...(number ? { number } : {}), material: part.material, ...(materialName ? { materialName } : {}), ...(part.density ? { density: part.density } : {}), ...(part.massEach ? { massEach: part.massEach } : {}), ...(part.supply?.kind ? { kind: part.supply.kind } : {}), ...(drw ? { drw } : {}) };
 }
 
 function diff(a: CopyOrigin, b: CopyOrigin, geometry: boolean): CopyField[] {
   const out: CopyField[] = [];
   if (geometry && a.sig !== b.sig) out.push("geometry");
   if ((a.number ?? "") !== (b.number ?? "")) out.push("number");
-  if ((a.material ?? "ocel") !== (b.material ?? "ocel") || (a.materialName ?? "") !== (b.materialName ?? "")) out.push("material");
+  if ((a.material ?? "ocel") !== (b.material ?? "ocel") || (a.materialName ?? "") !== (b.materialName ?? "") || massSig(a) !== massSig(b)) out.push("material");
   if ((a.kind ?? "") !== (b.kind ?? "")) out.push("kind");
   if (geometry && (a.drw ?? "") !== (b.drw ?? "")) out.push("drawing");
   return out;
@@ -130,6 +131,15 @@ function subTab(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
   const k = asmKey(t);
   return k !== c.origin.sig && k !== asmKey(c.source.doc) ? t : null;
 }
+/**
+ * Podsestava bez záznamu původu (vložená textem do vlny 27) a otevřená sestava STEJNÉHO NÁZVU s jiným obsahem: shoda názvu není
+ * důkaz, proto se nehlásí jako starší a „vše“ ji nepřepíše – převezme ji jen výslovné `sestava obnovit "Rám"` (MG27-05).
+ */
+export function sameNameSub(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
+  if (c.source.kind !== "asm" || c.origin) return null;
+  const t = asmOf(c.source.doc.name);
+  return t && t.kind === "assembly" && asmKey(t) !== asmKey(c.source.doc) ? t : null;
+}
 const subLocal = (c: AsmComponent) => c.source.kind === "asm" && !!c.origin && asmKey(c.source.doc) !== c.origin.sig;
 const subStale = (c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup): boolean => c.source.kind === "asm" && (!!subTab(c, asmOf) || staleCopies(c.source.doc, partOf, asmOf).length > 0);
 /** otisk podsestavy v okamžiku otevření ve vlastní kartě – od něj se pozná, že se tam změnila */
@@ -173,6 +183,12 @@ export function staleHints(asm: CadDoc, partOf: PartLookup | undefined): Map<str
 /** text ⚠ jedné zastaralé kopie s příkazem, který ji obnoví */
 export function staleCopyText(s: StaleCopy, gui = false): string {
   const ref = s.comp.alias ? `"${s.comp.alias}"` : `#${s.index + 1}`;
+  if (s.comp.source.kind === "asm") {
+    const t = gui
+      ? tr("podsestava „{0}“ je v sestavě starší než otevřená sestava „{1}“ nebo její díly – převzít: tlačítko „Obnovit z dílů“", s.comp.name, s.part)
+      : tr("podsestava „{0}“ je v sestavě starší než otevřená sestava „{1}“ nebo její díly – převzít: sestava obnovit {2} (všechny: sestava obnovit vše)", s.comp.name, s.part, ref);
+    return s.local.length || s.legacy ? `${t} ${tr("(pozor: kopie může mít i vlastní úpravy – obnova je přepíše)")}` : t;
+  }
   // B10d (U7): v GUI tlačítko místo textového příkazu
   if (gui) {
     const g = s.legacy
@@ -208,7 +224,7 @@ export type RefreshPlan = { doc: CadDoc; done: RefreshDone[]; skipped: { name: s
  * a výkresů. Poloha, natočení, přezdívka, barva, skupina, pružina a vazby zůstávají; číslo zadané na komponentě (přepis
  * v sestavě) zůstává, převzaté číslo se obnoví. Čistá funkce – přečíslování ploch vazeb dělá volající.
  */
-export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: PartLookup, o: { metaOnly?: boolean; asmOf?: AsmLookup } = {}): RefreshPlan {
+export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: PartLookup, o: { metaOnly?: boolean; asmOf?: AsmLookup; /** podsestavy vyjmenované v příkazu – i bez záznamu původu, podle názvu */ named?: boolean } = {}): RefreshPlan {
   const done: RefreshDone[] = [];
   const skipped: RefreshPlan["skipped"] = [];
   const want = new Set(targets);
@@ -216,9 +232,9 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
     if (!want.has(c.id)) return c;
     if (c.source.kind === "asm" && o.asmOf && !o.metaOnly) {
       // podsestava: nejdřív její nynější stav z vlastní karty, pak změněné díly uvnitř (do libovolné hloubky)
-      const tab = subTab(c, o.asmOf);
+      const tab = subTab(c, o.asmOf) ?? (o.named ? sameNameSub(c, o.asmOf) : null);
       const base = tab ? (JSON.parse(JSON.stringify(tab)) as CadDoc) : c.source.doc;
-      const inner = refreshPlan(base, staleCopies(base, partOf, o.asmOf).map((x) => x.comp.id), partOf, o);
+      const inner = refreshPlan(base, staleCopies(base, partOf, o.asmOf).map((x) => x.comp.id), partOf, { ...o, named: false });
       const next: AsmComponent = { ...c, source: { kind: "asm", doc: { ...inner.doc, kind: "assembly" } }, ...(tab ? { origin: subOrigin(tab) } : c.origin ? { origin: { ...c.origin, sig: subLocal(c) ? c.origin.sig : asmKey(inner.doc) } } : {}) };
       const changed = !!tab || inner.done.length > 0;
       done.push({ id: c.id, name: c.name, fields: changed ? ["geometry"] : [], local: tab && subLocal(c) ? ["geometry"] : [], geometry: sourceKey(c.source) !== sourceKey(next.source) });
@@ -237,9 +253,11 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
     const st = copyState(c, part)!;
     const old = c.source.doc;
     const fresh: CadDoc = o.metaOnly
-      ? { ...old, material: part.material, materialName: part.materialName, props: { ...(old.props ?? {}), number: part.props?.number }, supply: part.supply }
+      ? { ...old, material: part.material, materialName: part.materialName, density: part.density, massEach: part.massEach, props: { ...(old.props ?? {}), number: part.props?.number }, supply: part.supply }
       : { ...turned(JSON.parse(JSON.stringify(part)) as CadDoc, c.origin?.turn), kind: "part" };
     if (!fresh.materialName) delete fresh.materialName;
+    if (!fresh.density) delete fresh.density;
+    if (!fresh.massEach) delete fresh.massEach;
     if (!fresh.supply) delete fresh.supply;
     if (fresh.props && !fresh.props.number) delete fresh.props.number;
     // číslo převzaté z dílu (GUI je při vložení kopíruje i na komponentu) se obnoví; jiné číslo = přepis v sestavě, zůstane

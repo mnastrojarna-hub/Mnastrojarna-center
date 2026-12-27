@@ -6,15 +6,17 @@
  * a těžiště) jednou pro každý zdroj; stejný díl vložený vícekrát se neměří znovu, jen se přenese maticí umístění.
  * Čistá funkce bez jádra (testy v asm-mass.test.ts).
  */
+import { effectiveDensity, pieceMass, type MassSource } from "./mass-model";
 import type { Vec3 } from "./types";
 
 /** Změřený díl ve vlastních souřadnicích (mm, mm³, mm²). `com` = těžiště (chybí-li, díl se do těžiště nezapočte). */
 export type PartMass = { volume: number; area: number; com?: Vec3; bbox: [Vec3, Vec3] };
 
-/** Listový díl sestavy: zdroj (`key`), světová matice (4×4 po sloupcích), hustota g/cm³, popisky. */
-export type MassLeaf = { id: string; name: string; key: string; matrix: number[]; density: number; material: string };
+/** Listový díl sestavy: zdroj (`key`), světová matice (4×4 po sloupcích), údaje hmotnosti (mass-model.ts), popisky. */
+export type MassLeaf = { id: string; name: string; key: string; matrix: number[]; mass: MassSource; material: string };
 
-export type MassRow = { id: string; name: string; material: string; density: number; volume: number; massKg: number; com: Vec3 | null };
+/** `massKg` / `density` null = neznámá (materiál bez hustoty) – v součtu není */
+export type MassRow = { id: string; name: string; material: string; density: number | null; volume: number; massKg: number | null; com: Vec3 | null; /** hmotnost kusu zadaná ručně */ manual?: true };
 
 export type AsmMass = {
   /** kg */
@@ -31,6 +33,8 @@ export type AsmMass = {
   rows: MassRow[];
   /** díly, které se nepodařilo změřit (názvy) – v součtech nejsou */
   missing: string[];
+  /** díly s neznámou hmotností (názvy) – součet a těžiště jsou bez nich, tedy neúplné (MG27-04) */
+  unknown: string[];
 };
 
 /** bod přenesený maticí 4×4 (po sloupcích, jako placementMatrix) */
@@ -44,6 +48,7 @@ export const massOf = (volumeMm3: number, density: number) => (volumeMm3 / 1e6) 
 export function asmMassProps(leaves: MassLeaf[], parts: Map<string, PartMass | null | undefined>): AsmMass {
   const rows: MassRow[] = [];
   const missing: string[] = [];
+  const unknown: string[] = [];
   let mass = 0;
   let volume = 0;
   let area = 0;
@@ -56,13 +61,15 @@ export function asmMassProps(leaves: MassLeaf[], parts: Map<string, PartMass | n
       missing.push(l.name);
       continue;
     }
-    const m = massOf(p.volume, l.density);
+    const kg = pieceMass(l.mass, p.volume);
+    if (kg === undefined) unknown.push(l.name);
+    const m = kg ?? 0;
     const com = p.com ? applyMatrix(l.matrix, p.com) : null;
-    rows.push({ id: l.id, name: l.name, material: l.material, density: l.density, volume: p.volume, massKg: m, com });
+    rows.push({ id: l.id, name: l.name, material: l.material, density: effectiveDensity(l.mass, p.volume), volume: p.volume, massKg: kg ?? null, com, ...(l.mass.massEach ? { manual: true as const } : {}) });
     mass += m;
     volume += p.volume;
     area += p.area;
-    if (com) {
+    if (com && m > 0) {
       for (let k = 0; k < 3; k++) mom[k] += m * com[k];
       momMass += m;
     }
@@ -76,7 +83,7 @@ export function asmMassProps(leaves: MassLeaf[], parts: Map<string, PartMass | n
       }
     }
   }
-  rows.sort((x, y) => y.massKg - x.massKg);
+  rows.sort((x, y) => (y.massKg ?? -1) - (x.massKg ?? -1));
   const cog = momMass > 0 ? (mom.map((v) => v / momMass) as Vec3) : null;
-  return { massKg: mass, volume, area, cog, bbox, rows, missing };
+  return { massKg: mass, volume, area, cog, bbox, rows, missing, unknown };
 }

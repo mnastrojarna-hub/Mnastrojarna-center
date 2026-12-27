@@ -17,9 +17,10 @@
  * Čisté funkce bez Reactu – stejné v prohlížeči i v CLI. Kusovník na listu (drawing.ts `partsList`) a balík D4 (čitelnost
  * listu) staví na stejných polích řádku.
  */
-import { MATERIALS, massKg } from "@/lib/mesh-metrics";
+import { MATERIALS } from "@/lib/mesh-metrics";
 import { groupKey } from "./asm-groups";
 import { getLang, tr } from "./i18n";
+import { densityClass, massSource, pieceMass } from "./mass-model";
 import type { AsmComponent, BuildResult, CadDoc, SupplyInfo, SupplyKind } from "./types";
 
 /** pořadí oddílů kusovníku */
@@ -109,7 +110,7 @@ export function supplyOf(c: AsmComponent): Supply {
 /* ───────────────────────── materiál a hmotnost ───────────────────────── */
 
 /** české klíče tříd materiálu (MATERIALS.label se překládá při načtení modulu – v CLI ještě před volbou jazyka) */
-const CLASS_KEY: Record<string, string> = { ocel: "Ocel", nerez: "Nerez", hlinik: "Hliník", mosaz: "Mosaz", med: "Měď", titan: "Titan", pom: "POM (plast)", litina: "Litina", pryz: "Pryž" };
+const CLASS_KEY: Record<string, string> = { ocel: "Ocel", nerez: "Nerez", hlinik: "Hliník", mosaz: "Mosaz", med: "Měď", titan: "Titan", pom: "POM (plast)", litina: "Litina", bronz: "Bronz (cínový)" };
 /** třída materiálu (hustota) v jazyce rozhraní v okamžiku volání; označení oceli (1.2311 …) beze změny */
 export function materialClassLabel(id: string | undefined): string {
   const k = id ?? "ocel";
@@ -117,7 +118,6 @@ export function materialClassLabel(id: string | undefined): string {
   const mt = MATERIALS.find((x) => x.id === k);
   return (mt?.label ?? k).split(" – ")[0];
 }
-const densityOf = (id: string | undefined) => MATERIALS.find((x) => x.id === (id ?? "ocel"))?.density ?? 7.85;
 
 export type BomPartInfo = { material?: string; massKg?: number; /** vyráběný díl bez označení materiálu – v kusovníku jen třída */ noDesignation?: boolean };
 
@@ -127,8 +127,9 @@ export type BomPartInfo = { material?: string; massKg?: number; /** vyráběný 
  */
 export function bomPartInfo(c: AsmComponent, r: BuildResult | null | undefined): BomPartInfo {
   const part = c.source.kind === "part" ? c.source.doc : undefined;
-  const matId = part ? part.material : (c.material ?? "ocel");
-  const mass = r?.metrics ? massKg(r.metrics.volume, densityOf(matId)) : undefined;
+  const src = massSource(c);
+  const matId = densityClass(src);
+  const mass = r?.metrics ? pieceMass(src, r.metrics.volume) : src.massEach;
   const named = part?.materialName?.trim();
   const cls = materialClassLabel(matId);
   if (c.source.kind === "asm") return { massKg: mass };

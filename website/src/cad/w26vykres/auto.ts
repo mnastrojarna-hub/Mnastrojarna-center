@@ -189,8 +189,13 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   let plan = plans.list[0];
   let top: Eval | null = null;
   for (const p0 of plans.list) {
-    const p = { ...p0, views: [...new Set([...p0.views, ...need])] };
-    const e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+    let p: ViewPlan = { ...p0, views: [...new Set([...p0.views, ...need])] };
+    let e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+    // vlna 27 (MG27-06): střed obálky může ležet v mezeře mezi díly (dva rámy vedle sebe) – prázdný řez se nekreslí
+    if (p.section && e.res.issues?.some((i) => i.kind === "section-miss")) {
+      p = { ...p, section: null, sectionIn: undefined };
+      e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
+    }
     if (!top || e.missing < top.missing) {
       top = e;
       plan = p;

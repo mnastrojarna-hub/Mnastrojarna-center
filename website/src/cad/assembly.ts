@@ -5,6 +5,7 @@
 import { groupKey, groupLabel } from "./asm-groups";
 import { bomCsvText, supplyOf, supplyRank, type BomLine } from "./bom-model";
 import { cadLocale, tr } from "./i18n";
+import { massSig } from "./mass-model";
 import { springEffective } from "./asm-spring-geom";
 import { bodiesAt } from "./bodies";
 import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
@@ -247,7 +248,7 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     // číslo výkresu: z komponenty, jinak z vlastností vloženého dílu (props.number) – ať se do kusovníku dostane
     const number = c.number?.trim() || (c.source.kind === "part" ? c.source.doc.props?.number?.trim() : undefined) || undefined;
     // zdroj = obsah dílu (sourceKey) + jeho název a materiál – dva různé díly se stejnou geometrií zůstanou dvě položky
-    const mat = c.source.kind === "part" ? `${c.source.doc.material ?? ""}/${c.source.doc.materialName ?? ""}` : (c.material ?? "");
+    const mat = c.source.kind === "part" ? `${c.source.doc.material ?? ""}/${c.source.doc.materialName ?? ""}${massSig(c.source.doc)}` : `${c.material ?? ""}${massSig(c)}`;
     // druh položky a údaje normálie / nákupu (bom-model.ts) – jiný druh nebo katalog = jiná položka
     const s = supplyOf(c);
     // kolo 18 (NS18-04): normálie s označením = jedna položka (každé `normálie M8x30` je nový dokument s jinými id prvků)

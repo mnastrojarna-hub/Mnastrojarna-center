@@ -130,7 +130,7 @@ function subShape(shape: Shape, ref: EntRef): r.AnyShape | null {
  * `lists` (Q-U12a): předem načtené seznamy ploch / hran – replicad `shape.faces` / `shape.edges` prochází při KAŽDÉM přístupu
  * celou topologii, takže popis všech n hran stál O(n²) (rám 1164 hran ≈ 11 s). Seznam všech entit je načte jednou.
  */
-export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { faces?: readonly unknown[]; edges?: readonly unknown[] }): EntityInfo {
+export function entityInfo(shape: Shape, ref: EntRef, density: number | null = 7.85, lists?: { faces?: readonly unknown[]; edges?: readonly unknown[] }): EntityInfo {
   const oc = r.getOC() as unknown as OcAny;
   if (ref.kind === "point") return { title: tr("Bod"), rows: [[tr("Souřadnice"), fv(ref.point)]], point: ref.point };
   if (ref.kind === "vertex") {
@@ -151,7 +151,7 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { 
     const rows: Row[] = [
       [tr("Objem"), `${f(vol, 2)} mm³`],
       [tr("Povrch"), `${f(area, 2)} mm²`],
-      [tr("Hmotnost (ρ {0})", f(density, 2)), `${f((vol / 1e6) * density, 4)} kg`],
+      density === null ? [tr("Hmotnost"), tr("neznámá – zadejte hustotu nebo hmotnost kusu")] : [tr("Hmotnost (ρ {0})", f(density, 2)), `${f((vol / 1e6) * density, 4)} kg`],
       [tr("Rozměry"), fv(sub(bb[1], bb[0]), 2) + " mm"],
       [tr("Plochy / hrany"), `${shape.faces.length} / ${shape.edges.length}`],
     ];

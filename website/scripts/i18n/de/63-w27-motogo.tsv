@@ -1,0 +1,94 @@
+ – NEÚPLNÁ, bez známé hmotnosti: {0}	 – UNVOLLSTÄNDIG, ohne bekannte Masse: {0}
+ – NEÚPLNÁ: {0} výskytů bez známé hmotnosti	 – UNVOLLSTÄNDIG: {0} Vorkommen ohne bekannte Masse
+ · hmotnost je NEÚPLNÁ: {0} výskytů bez známé hmotnosti	 · die Masse ist UNVOLLSTÄNDIG: {0} Vorkommen ohne bekannte Masse
+– neúplná: {0} ks bez známé hmotnosti	– unvollständig: {0} Stk. ohne bekannte Masse
+, neznámá – zadej hustota <g/cm³>, hmotnost <kg na kus>, nebo třídu materiálu	, unbekannt – dichte <g/cm³>, gewicht <kg je Stück> oder eine Werkstoffklasse angeben
+, vlastní	, eigene
+, z hmotnosti kusu zadané ručně	, aus dem von Hand eingegebenen Stückgewicht
+{0} (hmotnost zadaná ručně)	{0} (Masse von Hand eingegeben)
+{0} (hustota neznámá)	{0} (Dichte unbekannt)
+{0}, hmotnost kusu {1} kg zadaná ručně	{0}, Stückgewicht {1} kg von Hand eingegeben
+→ hmotnost kusu {0} kg zadaná ručně má přednost před hustotou; zrušíš ji: hmotnost auto	→ das von Hand eingegebene Stückgewicht {0} kg hat Vorrang vor der Dichte; aufheben: gewicht auto
+→ komponenta „{0}“: materiál „{1}“ uložen jako označení do razítka – hustotu z něj program nezná	→ Komponente „{0}“: Werkstoff „{1}“ als Bezeichnung fürs Schriftfeld gespeichert – seine Dichte kennt das Programm nicht
+→ materiál „{0}“ uložen jako označení do razítka – hustotu z něj program nezná	→ Werkstoff „{0}“ als Bezeichnung fürs Schriftfeld gespeichert – seine Dichte kennt das Programm nicht
+→ vlastní hustota {0} g/cm³ zrušena – platí třída materiálu	→ eigene Dichte {0} g/cm³ aufgehoben – es gilt die Werkstoffklasse
+≥ {0} kg (neúplná: {1} dílů bez hmotnosti)	≥ {0} kg (unvollständig: {1} Teile ohne Masse)
+✓ díl „{0}“: {1}	✓ Teil „{0}“: {1}
+✓ materiál „{0}“ = označení do razítka, vlastní hustota {1} g/cm³ zůstává	✓ Werkstoff „{0}“ = Bezeichnung fürs Schriftfeld, die eigene Dichte {1} g/cm³ bleibt
+ABS (plast)	ABS (Kunststoff)
+Beton	Beton
+Bronz (cínový)	Bronze (Zinnbronze)
+Dřevotříska	Spanplatte
+Dub (tvrdé dřevo)	Eiche (Hartholz)
+EPS (pěnový polystyren)	EPS (Styropor)
+Hmotnost kusu (kg)	Stückgewicht (kg)
+hmotnost kusu {0} kg (zadaná ručně)	Stückgewicht {0} kg (von Hand eingegeben)
+hmotnost kusu z objemu a hustoty	Stückgewicht aus Volumen und Dichte
+hmotnost neznámá	Masse unbekannt
+hmotnost podsestavy je součet jejích dílů – zadejte ji dílům (sestava upravit "{0}")	die Masse einer Unterbaugruppe ist die Summe ihrer Teile – bei den Teilen angeben (baugruppe bearbeiten "{0}")
+hmotnost: čekám hmotnost jednoho kusu v kg (např. hmotnost 3,25 nebo hmotnost 850 g) nebo auto, ne „{0}“	gewicht: erwartet wird die Masse eines Stücks in kg (z. B. gewicht 3,25 oder gewicht 850 g) oder auto, nicht „{0}“
+hustota	Dichte
+hustota a hmotnost: v sestavě se zadávají komponentě – sestava komponenta "…" hustota 0,6 nebo hmotnost 3,25	Dichte und Gewicht: in einer Baugruppe an der Komponente angeben – baugruppe komponente "…" dichte 0,6 oder gewicht 3,25
+Hustota materiálu, který v nabídce není. Prázdné pole = podle třídy. Číslo s čárkou i tečkou, i výraz.	Dichte eines Werkstoffs, der nicht in der Liste steht. Leer = nach Klasse. Komma oder Punkt, auch Ausdrücke.
+hustota neznámá	Dichte unbekannt
+hustota podle třídy materiálu	Dichte nach Werkstoffklasse
+hustota: čekám číslo v g/cm³ od 0 do {0} (např. hustota 0,6 nebo hustota 600 kg/m3) nebo auto, ne „{1}“	dichte: erwartet wird eine Zahl in g/cm³ von 0 bis {0} (z. B. dichte 0,6 oder dichte 600 kg/m3) oder auto, nicht „{1}“
+K POTVRZENÍ (A21): materiál „{0}“ – hustotu program nezná, hmotnost dílu se neuvádí; zadej hustota <g/cm³>, hmotnost <kg na kus>, nebo třídu (materiál ocel), nebo ji potvrď u uživatele (R23)	ZU BESTÄTIGEN (A21): Werkstoff „{0}“ – die Dichte ist dem Programm unbekannt, die Teilemasse wird nicht angegeben; dichte <g/cm³>, gewicht <kg je Stück> oder eine Klasse (werkstoff stahl) angeben oder beim Benutzer bestätigen (R23)
+materiál „{0}“: hustotu program nezná – hmotnost dílu je neznámá a součet sestavy neúplný; zadej hustota <g/cm³>, hmotnost <kg na kus>, nebo třídu (materiál ocel)	Werkstoff „{0}“: die Dichte ist dem Programm unbekannt – die Teilemasse ist unbekannt und die Baugruppensumme unvollständig; dichte <g/cm³>, gewicht <kg je Stück> oder eine Klasse (werkstoff stahl) angeben
+MDF (deska)	MDF (Platte)
+neúplná	unvollständig
+neznámá – zadejte hustotu nebo hmotnost kusu	unbekannt – Dichte oder Stückgewicht angeben
+Olovo	Blei
+OSB (deska)	OSB (Platte)
+PA6 (polyamid)	PA6 (Polyamid)
+PE-HD (polyetylen)	PE-HD (Polyethylen)
+PET (plast)	PET (Kunststoff)
+Pryž	Gummi
+předpoklad	Annahme
+Překližka (bříza)	Sperrholz (Birke)
+Překližka-smrk (jehličnatá)	Sperrholz (Nadelholz)
+PTFE (teflon)	PTFE (Teflon)
+PVC (tvrdé)	PVC (hart)
+Sádrokarton	Gipskarton
+Sklo	Glas
+Skutečná hmotnost jednoho kusu, třeba nakupovaného dílu nakresleného jen obrysem. Má přednost před hustotou. Prázdné pole = z objemu.	Tatsächliche Masse eines Stücks, z. B. eines nur als Hülle gezeichneten Kaufteils. Hat Vorrang vor der Dichte. Leer = aus dem Volumen.
+Smrk (jehličnaté řezivo C24)	Fichte (Nadelschnittholz C24)
+Součet je neúplný: {0} dílů nemá známou hmotnost ({1}). Zadejte jim materiál, hustotu nebo hmotnost kusu.	Die Summe ist unvollständig: {0} Teile haben keine bekannte Masse ({1}). Geben Sie Werkstoff, Dichte oder Stückgewicht an.
+Vata (minerální rohož)	Mineralwolle (Matte)
+Vlastní hustota (g/cm³)	Eigene Dichte (g/cm³)
+vlastní hustota {0} g/cm³	eigene Dichte {0} g/cm³
+vlastní hustota materiálu (g/cm³) nebo hmotnost jednoho kusu (kg) u dílu; v sestavě: sestava komponenta „X“ hustota … / hmotnost …; auto = zpět podle třídy a objemu	eigene Werkstoffdichte (g/cm³) oder Masse eines Stücks (kg) am Teil; in der Baugruppe: baugruppe komponente „X“ dichte … / gewicht …; auto = zurück zu Klasse und Volumen
+zadaná ručně	von Hand eingegeben
+Zinek	Zink
+Železobeton	Stahlbeton
+„{0}“: jiná geometrie dílu	„{0}“: andere Teilegeometrie
+„{0}“: jiná poloha	„{0}“: andere Lage
+„{0}“: skrytí se liší	„{0}“: Sichtbarkeit weicht ab
+(pozor: kopie může mít i vlastní úpravy – obnova je přepíše)	(Achtung: die Kopie kann eigene Änderungen haben – die Aktualisierung überschreibt sie)
+✓ sestava „{0}“ na změny dílů a podsestav jen upozorní (sestava obnovit vše je převezme)	✓ Baugruppe „{0}“ weist auf geänderte Teile und Unterbaugruppen nur hin (baugruppe aktualisieren alle übernimmt sie)
+✓ sestava „{0}“ převezme změny otevřených dílů a podsestav sama – jen u kopií, které nejsou upravené v sestavě	✓ Baugruppe „{0}“ übernimmt Änderungen offener Teile und Unterbaugruppen selbst – nur bei Kopien, die nicht in der Baugruppe geändert wurden
+✓ sestava „{0}“ vložena jako podsestava ({1} komponent){2} – kopie: po změně sestavy „{0}“ zadej sestava obnovit vše	✓ Baugruppe „{0}“ als Unterbaugruppe eingefügt ({1} Komponenten){2} – Kopie: nach Änderung der Baugruppe „{0}“ baugruppe aktualisieren alle eingeben
+ano nebo ne	ja oder nein
+dílů v sestavě {0} × {1}	Teile in der Baugruppe {0} × {1}
+Kopie může mít i vlastní úpravy – obnova je přepíše.	Die Kopie kann eigene Änderungen haben – die Aktualisierung überschreibt sie.
+Obnovit podsestavu	Unterbaugruppe aktualisieren
+podsestava „{0}“ je v sestavě starší než otevřená sestava „{1}“ nebo její díly – převzít: sestava obnovit {2} (všechny: sestava obnovit vše)	Unterbaugruppe „{0}“ in der Baugruppe ist älter als die offene Baugruppe „{1}“ oder ihre Teile – übernehmen: baugruppe aktualisieren {2} (alle: baugruppe aktualisieren alle)
+podsestava „{0}“ je v sestavě starší než otevřená sestava „{1}“ nebo její díly – převzít: tlačítko „Obnovit z dílů“	Unterbaugruppe „{0}“ in der Baugruppe ist älter als die offene Baugruppe „{1}“ oder ihre Teile – übernehmen: Schaltfläche „Aus Teilen aktualisieren“
+Podsestava je starší než otevřená sestava „{0}“ nebo její díly.	Die Unterbaugruppe ist älter als die offene Baugruppe „{0}“ oder ihre Teile.
+sestava obnovit samo: čekám ano nebo ne, ne „{0}“	baugruppe aktualisieren automatisch: erwartet wird ja oder nein, nicht „{0}“
+sestava se liší od přehrání deníku: {0}	die Baugruppe weicht von der Wiedergabe des Protokolls ab: {0}
+soubor „{0}“ z deníku není v sestavě ani po ruce – jeho původ nejde doložit	Datei „{0}“ aus dem Protokoll ist weder in der Baugruppe noch vorhanden – ihre Herkunft ist nicht belegbar
+těžiště sestavy se liší	der Baugruppenschwerpunkt weicht ab
+vložený dokument „{0}“ nemá deník – jeho původ nejde doložit	das eingebettete Dokument „{0}“ hat kein Protokoll – seine Herkunft ist nicht belegbar
+vložený dokument „{0}“ není ověřený: {1}	das eingebettete Dokument „{0}“ ist nicht verifiziert: {1}
+vložený dokument „{0}“ se odkazuje sám na sebe	das eingebettete Dokument „{0}“ verweist auf sich selbst
+díly nejde změřit: {0}	Teile, die nicht messbar sind: {0}
+neznámý – zvolte třídu nebo zadejte hustotu	unbekannt – Klasse wählen oder Dichte eingeben
+deník neobsahuje vložení dílů – zakázka začala až po nich (zakázka začít zadej jako první)	das Protokoll enthält das Einfügen der Teile nicht – der Auftrag begann erst danach (auftrag beginnen zuerst eingeben)
+{0} komponent ({1} různých dílů)	{0} Komponenten ({1} verschiedene Teile)
+vloženo komponent {0} (z toho podsestav {1}) · různých dílů {2} · výskytů dílů celkem {3}	eingefügte Komponenten {0} (davon Unterbaugruppen {1}) · verschiedene Teile {2} · Teilevorkommen insgesamt {3}
+{0} vložených · {1} výskytů dílů ·	{0} eingefügt · {1} Teilevorkommen ·
+ℹ podsestava „{0}“ nemá záznam, ze které sestavy vznikla (starší soubor); otevřená sestava stejného názvu se liší – převzít ji: sestava obnovit {1}	ℹ Unterbaugruppe „{0}“ hat keinen Vermerk, aus welcher Baugruppe sie stammt (ältere Datei); die offene Baugruppe gleichen Namens weicht ab – übernehmen: baugruppe aktualisieren {1}
+Chcete model otevřít v prohlížeči na počítači nebo telefonu? Napište „uložit odkaz“ – uloží se pod krátký odkaz s QR kódem.	Möchten Sie das Modell im Browser am Computer oder Telefon öffnen? Antworten Sie „Link speichern“ – es wird unter einem kurzen Link mit QR-Code gespeichert.
+ℹ výsledek je jen v souborech, na webu není. Požádá-li uživatel o odkaz: předat odkaz (krátký odkaz a QR, model se otevře v prohlížeči na počítači i telefonu)	ℹ das Ergebnis liegt nur als Dateien vor, nicht im Web. Bittet der Benutzer um einen Link: übergeben link (kurzer Link und QR, das Modell öffnet sich im Browser am Computer und Telefon)
+ℹ ručně kreslený 2D výkres nemá vazbu na model „{0}“, který je v relaci. Výkres z modelu s kótami, které se změní s ním: záložka "{0}" a výkres auto	ℹ eine von Hand gezeichnete 2D-Zeichnung ist nicht mit dem Modell „{0}“ dieser Sitzung verknüpft. Zeichnung aus dem Modell, deren Maße ihm folgen: tab "{0}" und zeichnung auto

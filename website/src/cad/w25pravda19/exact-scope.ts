@@ -45,10 +45,10 @@ const VOLUME = new Set(["step", "brep"]);
 /** soubory STEP / BREP běhu bez přesné kontroly (soubor odpovídá modelu, ale „PŘESNĚ NEOVĚŘENO“) */
 export const uncheckedFiles = (r: ReportPart): string[] => r.files.filter((f) => VOLUME.has(f.format) && f.check?.unchecked).map((f) => f.name);
 
-/** díly, jejichž platnost v běhu s exportem STEP / BREP stojí jen na rychlé kontrole (přesná před exportem vynechána) */
+/** (MG27-02: jen díly nad mezí – malý díl se kontroluje sám a rada „nad 400 ploch“ u něj neplatila) díly, jejichž platnost v běhu s exportem STEP / BREP stojí jen na rychlé kontrole (přesná před exportem vynechána) */
 export function fastOnlyParts(r: ReportPart): string[] {
   if (!r.files.some((f) => VOLUME.has(f.format))) return [];
-  return r.docs.filter((d) => d.kind === "part" && d.valid === true && d.validCheck !== "exact").map((d) => d.name);
+  return r.docs.filter((d) => d.kind === "part" && d.valid === true && d.validCheck !== "exact" && (d.faces === undefined || d.faces > EXACT_AUTO_FACES)).map((d) => d.name);
 }
 
 /** řádek P při `export=unchecked` (null = export ověřen / bez výstupu) */
