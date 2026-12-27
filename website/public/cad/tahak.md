@@ -35,7 +35,7 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → znovu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
 
 ## 2D výkres
-`2d nový "P"` · `2d čára 0,0 100,0` · `2d opravit-měřítko poměr 2` · `2d export dwg`
+`2d nový "P"` · `2d čára 0,0 100,0` · `2d export dwg` (model: výkres auto)
 
 ## Kontrola proti předloze
 Jinde (--files): `otevřít "z.dwg"` · `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `kóta a2 doplní zákazník poloha` · `zadání doplnit "…"` · `předat` (= predani.txt) · `předat blokováno "…"` · `výkres výkresy 1`

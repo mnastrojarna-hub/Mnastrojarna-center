@@ -25,6 +25,7 @@ Při opravě aplikace pracuj se zdrojovým kódem a regresními testy v repozit�
 
 - **Každá oprava i v menu (M26-03):** co selhalo agentovi textem, CLI nebo MCP, vyzkoušej a oprav i pro člověka v klikacím menu (pás, kontextová nabídka, panel; počítač i telefon) a přidej klikací e2e. Chybějící cesta v menu = chyba se stejnou prioritou. Postup: [provoz hlášení](website/docs/cad-report-operations.md).
 - **Mez ochrany proti obejití (M26-07):** hák zavírá známé cesty mimo MNCAD; nástroji, který běží mimo hák, zabránit neumí – takové obejití MNCAD jen pozná podle výstupů a nahlásí (`bypass.suspected`). Pravidlo platí i tam. Každé nové hlášení obejití = nový zákaz nebo detektor + test.
+- **Výkres modelu dělá MNCAD z modelu (MG27-13):** `výkres auto`, u sestavy bez výkresů dílů `výkres auto přehled`. Kreslit ho ve 2D po souřadnicích je obejití – MNCAD ho zastaví (`draft.manual-drawing`) a nahlásí; skicu, schéma nebo předlohu označ `2d účel …`. Hotový výstup (STEP, PDF, DXF) neupravuj skriptem ani editorem (`out.edited`): co výstupu chybí, nahlas a oprav v MNCADu.
 - **Verze:** `node website/scripts/cad-version.mjs` porovná zdrojový strom, nasazený web a npm.
 
 Úplný postup, bezpečné hlášení a pokyny pro hostitele jsou v publikovaném návodu. [Striktní režim pro agenty](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md)

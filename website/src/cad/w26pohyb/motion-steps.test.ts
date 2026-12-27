@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { FaceGeo, GeoProvider } from "../mates";
+import { rigidMotionGroups } from "../motion-groups";
 import { runMotion, rotationAngleDeg, type MotionResult } from "../motion";
 import { emptyDoc, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionStudy, type Placement, type Vec3 } from "../types";
 
@@ -50,6 +51,14 @@ describe("N22-01 motor nad 180° za krok", () => {
       // převod platí v součtu otáček, ne jen modulo: 3 888° motoru
       expect(a.steps[a.steps.length - 1].motors[0]).toBeCloseTo(3888, 6);
     });
+  it("celkové natočení ve výpisu počítá skutečné otáčky, ne nejkratší cestu mezi kroky (vlna 27)", async () => {
+    for (const steps of [12, 30, 45, 120]) {
+      const g = rigidMotionGroups(await runMotion(drive(3), geo, study(steps)));
+      const path = (id: string) => g.moving.find((x) => x.ids.includes(id))!.path!;
+      expect(path("Motor"), `${steps} kroků`).toBeCloseTo(3888, 2);
+      expect(path("Pastorek"), `${steps} kroků`).toBeCloseTo(3 * 3888, 1);
+    }
+  });
   it("mezipolohy pro spojitou kontrolu mezi kroky se dopočtou i nad 180° za krok", async () => {
     let bad = 0;
     let n = 0;

@@ -83,7 +83,7 @@ import { copyText } from "@/lib/clipboard";
 import { CAD_LINKS, cadAssistantsHref, cadReportHref } from "@/content/cad-links";
 import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
-import { asmMass } from "@/cad/w26vykres/asm-mass";
+import { asmMass, assumedDensityParts } from "@/cad/w26vykres/asm-mass";
 import { FamilyCards, FamilyPhone, FamilyStrip, useFamilyKeys } from "./w26rodina/family-bar"; // R26: karty dílů a pruh souborů
 import { useFamily, type Family } from "./w26rodina/use-family";
 import { cameraMemory } from "./w26rodina/view-memory";
@@ -144,6 +144,7 @@ import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
 import { sameViews } from "./w27velke/same-views";
+import { GpuNote } from "./w27velke/gpu-note";
 import { isStdLeaf, lightLeaves, setLightView } from "@/cad/w26vykon/light-view";
 import { CloudError } from "@/cad/w26cloud/net";
 import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
@@ -217,7 +218,7 @@ import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, t
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
 import { AsmMassDialog } from "./asm-mass-dialog";
-import { allColored, colorComponents, colorTargets, recolor } from "@/cad/asm-color";
+import { allColored, colorComponents, colorTargets, componentPaint, paintDoc, recolor } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
 import type { PlaneDef, Ref } from "@/cad/refs";
@@ -1249,6 +1250,20 @@ export function CadApp() {
   const runAgentRef = useRef(runAgentText);
   const jobPanel = useJobPanel();
   runAgentRef.current = runAgentText;
+  const activateTabRef = useRef(activateTab);
+  activateTabRef.current = activateTab;
+  /** `přepočítat vše` tlačítkem (MG27-17): běh projde i karty podsestav a dílů – kdo ho spustil z výkresu, zůstane ve výkrese */
+  const recomputeAll = async (): Promise<string> => {
+    const from = docTabsRef.current.find((t) => t.id === tabIdRef.current);
+    const sheets = (await import("@/cad/drawing-agent")).activeSheet;
+    const sheet = sheets.get();
+    const out = await runAgentRef.current("přepočítat vše");
+    if (from?.kind === "drawing" && tabIdRef.current !== from.id && docTabsRef.current.some((t) => t.id === from.id)) {
+      if (sheet) sheets.set(sheet);
+      activateTabRef.current(from.id);
+    }
+    return out;
+  };
   // GUI-B09: formulář odvozeného dílu čte sestavy záložek (stav vazby na zdroj, Obnovit ze sestavy)
   useEffect(() => {
     setDerivedAsmLookup((n) => asmDocOf(engineRef.current?.ws.listDocs().map((x) => x.doc) ?? [], n));
@@ -2101,6 +2116,7 @@ export function CadApp() {
       m[13] += off[1];
       m[14] += off[2];
       const top = tops.get(l.topId);
+      const paint = componentPaint(l.comp, r?.bodies);
       out.push({
         id: l.id,
         topId: l.topId,
@@ -2108,7 +2124,8 @@ export function CadApp() {
         mesh,
         vertices: l.coil || pm ? undefined : r?.vertices,
         matrix: m,
-        color: l.comp.color ?? top?.color ?? "#b9c2cc",
+        color: paint.color ?? top?.color ?? "#b9c2cc",
+        ...(paint.faces ? { faceColors: paint.faces } : {}),
         selected: l.topId === asmSel || l.topId === mate?.compId || !!motorHl?.comps.includes(l.topId),
         clash: clashIds.has(l.id),
         solid: !!l.coil || r?.metrics?.solids !== 0, // vlna 22: plochy bez objemu = v řezu bez čela
@@ -3975,7 +3992,7 @@ export function CadApp() {
       }
       const base = isAsm || doc.kind === "draft" || docHasContent(doc) ? emptyDoc(file.name.replace(/\.[^.]+$/, "")) : { ...doc, name: doc.name === "Nový díl" ? file.name.replace(/\.[^.]+$/, "") : doc.name };
       if (res.kind === "body" && toAsm) {
-        insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8" });
+        insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8", ...paintDoc(res.paint) });
         pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "asm", bytes: file.size };
         flash(importStartText(file.name, file.size));
         return;
@@ -3983,7 +4000,7 @@ export function CadApp() {
       if (res.kind === "body") {
         const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data };
         if (res.ref && f.type === "import") f.ref = true; // A5 (w24r4): velká síť = referenční síť
-        openDocInTab({ ...base, kind: "part", features: [...base.features, f] }); // každý model ve vlastní záložce
+        openDocInTab({ ...base, kind: "part", ...paintDoc(res.paint), features: [...base.features, f] }); // každý model ve vlastní záložce
         // úspěch se ohlásí až po výpočtu a zobrazení (settleImport); do té doby průběh s časem a Zrušit
         pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size };
         flash(res.note ? `${res.note} ${importStartText(file.name, file.size)}` : importStartText(file.name, file.size));
@@ -5032,7 +5049,7 @@ export function CadApp() {
   familySaved.current = family.onSaved;
   familyRef.current = family;
   useFamilyKeys(family.keys);
-  const outputsPanel = <OutputsPanel key={`${tabId}|${drawingOpen}`} doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} jobs={<ExportHistory />} />;
+  const outputsPanel = <OutputsPanel key={`${tabId}|${drawingOpen}`} doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={recomputeAll} jobs={<ExportHistory />} />;
 
   /** pruh sdíleného dokumentu patří záložce s dokumentem z odkazu (i jejímu výkresu) */
   const sharedHere = !!shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId);
@@ -5601,6 +5618,7 @@ export function CadApp() {
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
             {isAsm && <StackSlot name="note"><LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} /></StackSlot>}
             {bigAsm && <StackSlot name="question2"><SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} /></StackSlot>}
+            {bigAsm && <StackSlot name="note"><GpuNote parts={leaves.length} active={core === "ready" && !asmLoading} /></StackSlot>}
             <Toast text={toast} />
             {!sketch && prefs.showChips && (
               <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 text-[11.5px] font-medium tabular-nums", bg.dark ? "text-white/80" : "text-[#26303b]")}>
@@ -5881,8 +5899,9 @@ export function CadApp() {
             </div>
             <BomTable
               rows={bom}
+              assumed={assumedDensityParts(doc)}
               notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null, (n) => (engineRef.current ? asmOfWs(engineRef.current.ws)(n) : null))}
-              onRefresh={() => void runAgentRef.current(`sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
+              onRefresh={() => void (doc.drawings?.length ? recomputeAll() : runAgentRef.current(`sestava obnovit vše`)).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
               onPartDrawings={() => void runAgentRef.current("výkresy dílů").then((out) => flash(partDrawingsNote(out)), (e) => flash((e as Error).message))}
               onPartDrawingsPlan={() => runAgentRef.current("výkresy dílů plán").then(partDrawingsNote)}
               onCsv={() => download(`${safeName(doc.name)}_kusovnik.csv`, bomCsv(bom), "text/csv;charset=utf-8")}
@@ -6080,7 +6099,7 @@ export function CadApp() {
             onDrawingsCommit={(d) => commitWith((cur) => ({ ...cur, drawings: d }))}
             onModelEdit={(fn) => commitWith(fn)}
             onExported={(e) => recordOutput((cur) => recordExport(cur, e).doc)}
-            onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
+            onRecomputeAll={() => void recomputeAll().then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
             onRefindMarks={doc.kind !== "assembly" && doc.kind !== "draft" ? () => void runAgentRef.current("funkční dohledat").then((t) => flash(t.split("\n").find((l) => /^\s*(→|✗)/.test(l)) ?? t.split("\n")[0])) : undefined}
             staleCopies={copiesNow}
             partDrawings={asmStaleNow.partDrawings}

@@ -24,13 +24,14 @@ function partsOf(asm: CadDoc, partOf: PartLookup | undefined, seen = new Map<str
   return seen;
 }
 
-export async function partOpenPoints(doc: CadDoc, partOf?: PartLookup): Promise<string[]> {
+/** `state: false` = bez odhadu hustoty (stav dílu patří do předání; výstup listu ho nehlásí ani u samotného dílu) */
+export async function partOpenPoints(doc: CadDoc, partOf?: PartLookup, o: { state?: boolean } = {}): Promise<string[]> {
   if (doc.kind !== "assembly") return [];
   const out: string[] = [];
   for (const [name, part] of partsOf(doc, partOf)) {
     if (part.kind === "assembly" || part.kind === "draft") continue;
     const own = await docOpenPoints(part);
-    own.push(...stateWarnOpen(part, own));
+    if (o.state !== false) own.push(...stateWarnOpen(part, own));
     const h = part.dimSources?.handover;
     if (h?.state === "blokovano") own.push(tr("poslední předání dílu BLOKOVÁNO (otevřených bodů {0}) – dokonči ho v dílu (předat)", h.open));
     // bod k potvrzení začíná dál slovem stavu (předání ho třídí podle začátku) – díl je za ním

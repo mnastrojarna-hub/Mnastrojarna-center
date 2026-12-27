@@ -35,7 +35,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 `speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`
 
 ## 2D-Zeichnung
-`2d neu "P"` · `2d linie 0,0 100,0` · `2d massstab-korrigieren faktor 2` · `2d export dwg`
+`2d neu "P"` · `2d linie 0,0 100,0` · `2d export dwg` (Modell: zeichnung auto)
 
 ## Prüfen gegen eine Vorlage
 Sonst (--files): `öffnen "z.dwg"` · `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `maß a2 kunde lage` · `vorgabe ergänzen "…"` · `übergeben` (= predani.txt) · `übergeben blockiert "…"` · `zeichnung zeichnungen 1`

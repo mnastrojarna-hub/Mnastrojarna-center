@@ -19,9 +19,12 @@ import { parseUnits } from "./units";
 import { draftDimTextHints, draftExportGuard, draftNotesGuard, stampDraftAgent, type DraftNotesFinding } from "./agent-notes";
 import { loadedDraftText } from "./notes-sort";
 import type { DraftModel, DraftUnits } from "./model";
+import { drawsByHand, handDrawn, handText, isPurposeCmd, MANUAL_CODE, purposeText, PURPOSE_CODE, runPurposeCmd, type HandState, type NearModel } from "../w27rucne/manual-draft";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 
+/** příkazy, které z výkresu dělají výstup */
+const OUTPUT_W = /^-?(tisk|tisknout|plot|print|drucken|export\S*|dxfout|saveas|ulozit-jako)$/;
 const NEW = ["novy", "nova", "new", "neu"];
 
 export { draftLine, draftUndoLine };
@@ -43,7 +46,7 @@ export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc;
  * Provede text 2D příkazů nad dokumentem (bez GUI). `2d nový [název] [mm|cm|m|in]` založí nový výkres (newDoc –
  * aplikace ho otevře v nové záložce); ostatní příkazy pracují s otevřeným 2D výkresem.
  */
-export async function applyDraftText(doc: CadDoc, text: string, env: { /** otevřené dokumenty (N20-10: revize zdrojového modelu listu) */ docs?: () => CadDoc[]; now?: () => number } = {}): Promise<DraftApplyResult> {
+export async function applyDraftText(doc: CadDoc, text: string, env: { /** otevřené dokumenty (N20-10: revize zdrojového modelu listu) */ docs?: () => CadDoc[]; now?: () => number; /** model ze vstupů a výstupní složky (MG27-13) */ nearModel?: () => Promise<NearModel | null> } = {}): Promise<DraftApplyResult> {
   if (env.docs) setDraftDocs(env.docs);
   const log: string[] = [];
   const logSrc: number[] = [];
@@ -53,6 +56,10 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
   let newDoc: CadDoc | undefined;
   let changed = false;
   let into: DraftApplyResult["into"];
+  // MG27-13: ruční kreslení modelu – STOP se zapíše jednou, další kreslicí příkazy listu se neprovedou
+  let near: Promise<NearModel | null> | undefined;
+  const handOf = (d: CadDoc): Promise<HandState | null> => handDrawn(d as Parameters<typeof handDrawn>[0], env.docs?.() ?? [], env.nearModel ? () => (near ??= env.nearModel!()) : undefined);
+  const stopped = new Set<string>();
   // řádky vstupu zvlášť (splitScript dělí stejně: „\n“, pak „;“ mimo uvozovky) – každý záznam protokolu zná svůj řádek
   const items = text.split(/\r?\n/).flatMap((raw, src) => splitScript(raw).map((line) => ({ line, src })));
   let prevSrc = 0;
@@ -96,6 +103,33 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
       }
       continue;
     }
+    if (isPurposeCmd(t[0])) {
+      try {
+        const r = runPurposeCmd(cur, t.slice(1));
+        for (const l of r.log) if (log.push(l) && r.code) logCode[log.length - 1] = r.code;
+        if (r.doc !== cur) {
+          cur = r.doc as typeof cur;
+          if (newDoc) newDoc = cur;
+          else changed = true;
+        }
+        results.push({ cmd: "PURPOSE", input: line, ok: true, log: r.log, created: [], changed: [], deleted: [], data: { purpose: cur.draft?.ext?.purpose ?? null } });
+      } catch (e) {
+        log.push(`✗ ${(e as Error).message}`);
+        results.push({ cmd: "PURPOSE", input: line, ok: false, log: [], error: (e as Error).message, created: [], changed: [], deleted: [] });
+      }
+      continue;
+    }
+    if (OUTPUT_W.test(fold(t[0] ?? ""))) {
+      const h = await handOf(cur);
+      if (h) {
+        const msg = tr("výstup odmítnut – {0}", handText(h));
+        logCode[log.push(`✗ ${msg}`) - 1] = MANUAL_CODE;
+        results.push({ cmd: t[0] ?? "", input: line, ok: false, log: [], error: msg, created: [], changed: [], deleted: [] });
+        continue;
+      }
+      const u = cur.draft.ext?.purpose;
+      if (u) logCode[log.push(`⚠ ${purposeText(u)}`) - 1] = PURPOSE_CODE;
+    }
     if (cur.draftSource && checksSource(t[0])) {
       const st = sourceState(cur, env.docs?.() ?? []);
       const old = draftOutdatedText(st);
@@ -119,6 +153,17 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
     // co příkaz agenta zapsal nebo změnil, je text agenta (D1)
     const r = r0.model !== model ? { ...r0, model: stampDraftAgent(model, r0.model) } : r0;
     const res = r.results[0];
+    const byHand = !!res?.ok && r.model !== model && drawsByHand(res.cmd, res.created.length);
+    if (byHand) {
+      const h = await handOf(cur);
+      if (h) {
+        const msg = handText(h);
+        if (!stopped.has(model.id)) logCode[log.push(`✗ ${msg}`) - 1] = MANUAL_CODE;
+        stopped.add(model.id);
+        results.push({ ...res, ok: false, error: msg, created: [], changed: [], deleted: [] });
+        continue;
+      }
+    }
     // pravidla textu výkresu pro agenty (vlna 23 – cad/draft/agent-notes.ts): text, který by je porušil, se nepřijme
     if (res?.ok && r.model !== model) {
       const bad = draftNotesGuard(model, r.model);
@@ -171,7 +216,7 @@ export async function applyDraftText(doc: CadDoc, text: string, env: { /** otev�
     if (res?.ok && r.model !== model) for (const l of newRadiusLines(model, r.model, log)) logCode[log.push(l) - 1] = "draft.radius-label"; // N21-04: i po úpravě textu nebo oblouku
     if (res?.ok && r.model !== model) log.push(...draftDimTextHints(model, r.model)); // Q26-10: text tvaru kóty → rada „kótujte“
     if (r.model !== model) {
-      cur = { ...cur, draft: r.model };
+      cur = { ...cur, draft: r.model, ...(byHand ? { draftHand: { n: (cur.draftHand?.n ?? 0) + 1 } } : {}) };
       if (!newDoc) changed = true;
       else newDoc = cur;
       pruneSelection(s, r.model);

@@ -18,9 +18,10 @@
  * HRANY / TOLERANCE / DRSNOST a MATERIAL heslovitě, NAZEV / CISLO_VYKRESU / KRESLIL bez údajů razítka a pokynů).
  */
 import { dictOf, tr } from "../i18n";
-import { cellValueProblem, classifyNote, DIM_TEXT_MAX, DRAFT_TEXT_TYPES, LEADER_MAX_CHARS, lineCount, NOTE_MAX_LEADERS, NOTE_MAX_LINES, noteStyle, processWords, TITLE_FREE_MAX, TITLE_VALUE_MAX, titleDataIn, titleDataLabel, type Origin, type TitleDataKey } from "../drawing-notes-rules";
+import { cellValueProblem, classifyNote, DIM_TEXT_MAX, DRAFT_TEXT_TYPES, LEADER_MAX_CHARS, lineCount, NOTE_MAX_CHARS, NOTE_MAX_LEADERS, NOTE_MAX_LINES, noteStyle, processWords, TITLE_FREE_MAX, TITLE_VALUE_MAX, titleDataIn, titleDataLabel, type Origin, type TitleDataKey } from "../drawing-notes-rules";
 import { TITLE_BLOCK_LABEL_KEYS, TITLE_BLOCK_LITERALS } from "./layout/sheets";
 import type { DraftEntity, DraftModel } from "./model";
+import { isSheetLabel } from "../w27rucne/sheet-labels";
 import { addSheets, sheetName, sheetsOfSpace, MODEL_SHEET, type OnSheets } from "../w26pohyb/draft-sheets";
 
 /** atribut technického pásu razítka 2D výkresu pro pole razítka (R1) */
@@ -101,7 +102,7 @@ type X = DraftEntity & { s?: string; w?: number; h?: number; text?: string; attr
 function textItem(e: X): { text: string; lines: number } | null {
   const ls = e.type === "mtext" ? mtextLines(e.s ?? "") : [String(e.s ?? "").trim()].filter(Boolean);
   const text = ls.join("\n");
-  if (!text || (ls.length === 1 && isLabel(ls[0]))) return null;
+  if (!text || (ls.length === 1 && (isLabel(ls[0]) || isSheetLabel(ls[0]) || titleLabels().has(ls[0])))) return null;
   const perLine = e.type === "mtext" && (e.w ?? 0) > 0 && (e.h ?? 0) > 0 ? Math.max(8, Math.floor((e.w ?? 0) / ((e.h ?? 2.5) * 0.6))) : Infinity;
   return { text, lines: ls.reduce((n, l) => n + Math.max(lineCount(l), Number.isFinite(perLine) ? Math.ceil(l.length / perLine) : 1), 0) };
 }
@@ -131,6 +132,13 @@ function itemsOf(m: DraftModel): Item[] {
   // definice razítka rozvržení: pevné popisky buněk („Název“, „Materiál“ …) poznámkou nejsou – hodnoty nesou atributy
   // vložení. Pozná se podle obsahu, ne podle jména (kolo 4, bod 4): text, který v razítku rozvržení není (MTEXT agenta
   // v bloku „ISO7200_TITLE“), se počítá jako každý jiný text bloku × počet vložení.
+  // vlna 27: tabulka programu (kusovník, technické podmínky, kontrolní tabulka) má vlastní rámeček a záhlaví – buňky nejsou řádky
+  // poznámek nad razítkem (dřív kusovník od tří řádků agentovi odmítl limit); věta v buňce prosté tabulky poznámkou zůstává
+  const cell = new Set((m.blocks ?? []).filter((b) => b.table && (b.table.kind || (b.table.head && (b.table.rows[0]?.length ?? 0) > 1))).map((b) => b.name));
+  const inCell = (space: string, t: string): boolean => {
+    const b = space.startsWith("block:") && cell.has(space.slice(6)) ? m.blocks!.find((x) => x.name === space.slice(6)) : undefined;
+    return !!b && (!!b.table!.kind || t.length <= NOTE_MAX_CHARS);
+  };
   const lists = [...spaces.map((s) => ({ ...s, mult: 1, title: false })), ...(m.blocks ?? []).map((b) => ({ space: `block:${b.name}`, list: b.entities, mult: inserts.get(b.name) ?? 0, title: b.name === TITLE_BLOCK_NAME }))];
   for (const { space, list, mult, title } of lists) {
     for (const e of list) {
@@ -142,6 +150,7 @@ function itemsOf(m: DraftModel): Item[] {
       if (title && e.type === "attdef" && (TECH_TAGS.has(x.tag ?? "") || FREE_TAGS.has(x.tag ?? "") || TITLE_ATTDEF_TAGS.has(x.tag ?? ""))) continue;
       if (e.type === "text" || e.type === "mtext") {
         const t = textItem(x);
+        if (t && inCell(space, t.text)) continue;
         if (t && isChartLabel(e.layer, t.text)) continue; // N22-11: popis osy / legendy grafu
         if (t && mult > 0) out.push({ on, key, text: t.text, kind: "free", lines: t.lines * mult, by, ...(isDimFormText(t.text) ? { dimForm: true } : {}) });
       } else if (e.type === "attdef") {

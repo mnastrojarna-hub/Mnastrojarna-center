@@ -260,7 +260,7 @@ export default {
     when: "Soupis děr, dílů, materiálu nebo variant rozměrů.",
     steps: ["Vyplňte buňky, nebo je vložte z Excelu.", "Klikněte na Umístit do výkresu a na místo."],
     cmd: 'tabulka "Poz;Ks|1;4" 150,80',
-    note: "Poklepáním na tabulku ji znovu otevřete. V DXF a DWG ji uvidí každý program.",
+    note: "Nahoře v okně zvolte i Technické podmínky nebo Kontrolní tabulku měr. Poklepáním na tabulku ji znovu otevřete. V DXF a DWG ji uvidí každý program.",
   },
   "draft/balloon2d": {
     what: "Číslo dílu v kroužku s odkazem na díl.",

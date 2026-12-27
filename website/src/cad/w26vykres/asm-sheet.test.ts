@@ -117,3 +117,35 @@ describe("list sestavy se skutečným jádrem", () => {
     expect(x.doc!.drawings ?? []).toHaveLength(0); // příkaz list sestavy nezakládá
   }, 180_000);
 });
+
+describe("přehledový list sestavy (MG27-12)", () => {
+  it("příkaz ve třech jazycích, výkres auto přehled", () => {
+    for (const s of ["přehled ano", "overview yes", "übersicht ja", "přehled"]) expect(parseDrawing(s.split(" "))).toMatchObject({ k: "set", opts: { overview: true } });
+    expect(parseDrawing(["přehled", "ne"])).toMatchObject({ opts: { overview: false } });
+    expect(parseDrawing(["auto", "A3", "přehled"])).toEqual({ k: "auto", sheet: "A3", overview: true });
+  });
+
+  it("bez výkresů dílů: výrobní list se nevydá, přehledový ano, s větou v patičce a otevřeným bodem", async () => {
+    const { runReal } = await import("../w26drobnosti/real-run");
+    const { MemoryWorkspace } = await import("../engine/memory-workspace");
+    const build = 'nový díl "Trám"\nkvádr 300 40 40\nnová sestava "Rám"\nvložit "Trám" ukotvit\nvložit "Trám" v 0 0 40\n';
+    const a = await runReal(`${build}výkres auto\nvýkres export dxf`, {}, new MemoryWorkspace());
+    expect(a.entries.filter((e) => e.level === "error").map((e) => e.code)).toEqual(["drawing.asm-incomplete"]);
+    const ws = new MemoryWorkspace();
+    const b = await runReal(`${build}výkres auto přehled\nvýkres export dxf`, {}, ws);
+    expect(b.entries.filter((e) => e.level === "error")).toEqual([]);
+    expect(b.entries.some((e) => e.code === "drawing.overview" && e.level === "warn")).toBe(true);
+    expect(b.entries.some((e) => e.code === "drawing.output-working")).toBe(true); // zapsáno, jako pracovní
+    // list dílu přehledový být nemůže
+    const c = await runReal('nový díl "Trám"\nkvádr 300 40 40\nvýkres přehled', {}, new MemoryWorkspace());
+    expect(c.entries.some((e) => e.level === "error")).toBe(true);
+  }, 120_000);
+
+  it("plochá sestava hranou k nárysu dostane bokorys místo půdorysu", async () => {
+    const { planAssembly } = await import("./plan");
+    const v = (x: number, y: number, z: number) => [{ key: "front", x0: 0, y0: -z, w: x, h: z }, { key: "top", x0: 0, y0: -y, w: x, h: y }];
+    expect(planAssembly(v(60, 2300, 2600)).list[0]).toMatchObject({ views: ["front", "left"], sectionIn: "front" });
+    expect(planAssembly(v(2300, 60, 2600)).list[0].views).toEqual(["front", "top"]);
+    expect(planAssembly(v(1400, 780, 64)).list[0].views).toEqual(["front", "top"]);
+  });
+});

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fmtDate } from "@/cad/doc-outputs";
 import { tr } from "@/cad/i18n";
 import { draftOutdatedText, sourceModels, sourceOf, sourceState, withSource } from "@/cad/w26vykres/draft-source";
+import { purposeLabel, purposeText, type DraftPurpose } from "@/cad/w27rucne/manual-draft";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
 import type { DraftUiApi, DraftUiExt } from "./ui-ext";
@@ -71,12 +72,57 @@ function SourcePanel({ api }: { api: DraftUiApi }) {
   );
 }
 
+/** MG27-13: účel ručně kresleného listu (`2d účel`) – tiskne se na okraj listu, člověk ho tu vidí, zapíše i zruší */
+function PurposePanel({ api }: { api: DraftUiApi }) {
+  const now = api.doc.draft?.ext?.purpose;
+  const [kind, setKind] = useState<DraftPurpose["kind"]>("sketch");
+  const [why, setWhy] = useState("");
+  const put = (p: DraftPurpose | null) => {
+    const { purpose: _old, ...ext } = api.doc.draft!.ext ?? {};
+    void _old;
+    api.setDoc?.({ ...api.doc, draft: { ...api.doc.draft!, ext: p ? { ...ext, purpose: p } : ext } });
+  };
+  return (
+    <details className="border-t border-[#e3e8ee] p-2 text-[12px]" data-draft-purpose={now?.kind ?? ""} open={!!now}>
+      <summary className="cursor-pointer py-1 font-medium">{tr("List není výkres modelu")}</summary>
+      {now ? (
+        <div className="space-y-1.5 pt-1">
+          <p className="text-[#92400e]">{purposeText(now)}</p>
+          <button type="button" data-draft-purpose-drop className={btn} onClick={() => put(null)}>
+            {tr("Zrušit účel listu")}
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-1.5 pt-1">
+          <p className="text-[11px] leading-snug text-[#6b7785]">{tr("Skica, schéma nebo předloha: účel a důvod se vytisknou na okraj listu, aby ho nikdo nebral jako výrobní výkres.")}</p>
+          <select aria-label={tr("Účel listu")} data-draft-purpose-kind className="w-full rounded border border-[#cfd6de] bg-white px-1.5 py-1.5" value={kind} onChange={(e) => setKind(e.target.value as DraftPurpose["kind"])}>
+            {(["sketch", "schema", "reference", "other"] as const).map((k) => (
+              <option key={k} value={k}>
+                {purposeLabel(k)}
+              </option>
+            ))}
+          </select>
+          <input aria-label={tr("Důvod")} data-draft-purpose-why className="w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5" placeholder={tr("proč list nevzniká z modelu")} value={why} onChange={(e) => setWhy(e.target.value)} />
+          <button type="button" data-draft-purpose-set className={btn} disabled={why.trim().length < 10} onClick={() => put({ kind, why: why.trim() })}>
+            {tr("Zapsat na list")}
+          </button>
+        </div>
+      )}
+    </details>
+  );
+}
+
 export const sourceUi: DraftUiExt = {
   id: "source",
   ribbon: (api) => ({
     output: [{ label: tr("Model"), items: [{ id: "src-model", label: tr("Zdrojový model"), icon: "draftSource", hint: tr("podle které revize modelu je list nakreslený; po změně modelu upozorní"), onClick: () => api.openPanel("source") }] }],
   }),
-  panels: { source: { title: () => tr("Zdrojový model"), icon: "draftSource", render: (api) => <SourcePanel api={api} /> } },
+  panels: { source: { title: () => tr("Zdrojový model"), icon: "draftSource", render: (api) => (
+        <>
+          <SourcePanel api={api} />
+          <PurposePanel api={api} />
+        </>
+      ) } },
   statusLeft: (api) => {
     const text = api.doc.draftSource ? draftOutdatedText(sourceState(api.doc, api.models?.() ?? [])) : null;
     return text ? (

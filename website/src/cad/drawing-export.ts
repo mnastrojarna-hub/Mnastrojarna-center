@@ -13,7 +13,7 @@ import { DWG_VERSIONS } from "./formats/dwg-versions";
 import { writeZip } from "./formats/zip";
 import { tr } from "./i18n";
 import { generalTolOf } from "./title-block";
-import type { CadDoc } from "./types";
+import type { DrawingAnnotation, CadDoc } from "./types";
 import { agentSheet, dimAuxGuard, dimExportWarnings, dimsGate, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
 import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
 import { refGate, refSource, refStateDeep } from "./reference/gate";
@@ -149,7 +149,7 @@ export function toBase64(u8: Uint8Array): string {
 export const controlSheetPoint = (name: string) => tr("list „{0}“ je kontrolní výkres – příloha protokolu 1 : 1 (R12), ne výrobní výkres; výrobní list: výkres výkresy 1", name);
 
 /** Hotový list výkresu (výpočet jako výkresové prostředí včetně Chytrých kót, které ještě nejsou na listu). */
-export type SheetOut = { out: DrawingResult; meta: DrawingMeta; name: string; lost: number; warnings: string[] };
+export type SheetOut = { out: DrawingResult; meta: DrawingMeta; name: string; lost: number; warnings: string[]; /** poznámky listu po doplnění Chytrých kót */ anns: DrawingAnnotation[] };
 
 /** list `idx` dokumentu (index v doc.drawings) – výpočet jako výkresové prostředí; engine/files.ts z něj skládá listy celého dokumentu */
 export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean; /** kusovník CSV: obsah listu (tabulky R22) se nekontroluje */ csv?: boolean } = {}): Promise<SheetOut> {
@@ -212,7 +212,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // (šikmá díra / kužel, které list sám kryje – pomocný pohled podél osy, M1-18 – nejsou vynechané)
   const skipped = has ? smartSkippedText(s.annotations, res, o, skipCovered(res.smart?.report, res.views, anns, dc)) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
-  return { out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...offSheet, ...(skipped ? [skipped] : []), ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : []), ...(ctl ? [controlSheetPoint(s.name)] : [])] };
+  return { anns, out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...offSheet, ...(skipped ? [skipped] : []), ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : []), ...(ctl ? [controlSheetPoint(s.name)] : [])] };
 }
 
 /**

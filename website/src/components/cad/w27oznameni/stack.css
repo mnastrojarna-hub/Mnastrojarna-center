@@ -33,7 +33,7 @@ html[data-zas-vpravo] [data-info-chips] {
   pointer-events: auto;
 }
 /* karty, které se do zásobníku vkládají (odlehčení, uložení sestavy), si nesou starou plovoucí polohu */
-.cad-zas-misto > :is([data-slow-card], [data-cloud-card], [data-light-bar]) {
+.cad-zas-misto > :is([data-slow-card], [data-cloud-card], [data-light-bar], [data-gpu-note]) {
   position: static;
   width: auto;
   max-width: none;

@@ -31,6 +31,7 @@ import {
   type PendingMate,
 } from "@/cad/mates";
 import { uid, type AsmComponent, type CadDoc, type ComponentSource, type Mate, type MateRef, type PlaneName, type Vec3 } from "@/cad/types";
+import { recolor } from "@/cad/asm-color";
 import { bomMass } from "@/cad/w26vykres/asm-mass";
 import { MassFields } from "./mass-fields";
 import { MATERIALS, fmtNum } from "@/lib/mesh-metrics";
@@ -376,17 +377,23 @@ const SubTree = memo(function SubTree({ comps, depth, now }: { comps: AsmCompone
   useEffect(() => {
     if (!on) startTransition(() => setOn(true));
   }, [on]);
+  // po blocích, ne po řádcích: prohlížeč u každého takového prvku v každém snímku zjišťuje, jestli je vidět (starý Chrome 9 ms u 2 447 řádků)
+  const chunks = useMemo(() => Array.from({ length: Math.ceil(comps.length / 24) }, (_, i) => comps.slice(i * 24, (i + 1) * 24)), [comps]);
   if (!on) return null;
   return (
     <div className="ml-4 border-l border-dotted border-[#cdd5de]">
-      {comps.map((c) => (
-        <div key={c.id} data-sub-row="" style={ROW_CV}>
+      {chunks.map((part) => (
+        <div key={part[0].id} style={{ contentVisibility: "auto", containIntrinsicSize: `auto ${part.length * 22}px` }}>
+          {part.map((c) => (
+        <div key={c.id} data-sub-row="">
           <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
             {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
             <LightChip c={c} />
           </div>
           {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} now />}
+        </div>
+          ))}
         </div>
       ))}
     </div>
@@ -1035,7 +1042,7 @@ export function AsmProps({
       )}
       <label className="block">
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Barva")}</span>
-        <input type="color" value={c.color ?? "#b9c2cc"} onChange={(e) => onChange({ color: e.target.value })} className="h-8 w-full cursor-pointer rounded border border-[#cfd6de]" />
+        <input type="color" value={c.color ?? "#b9c2cc"} onChange={(e) => onChange(recolor(c, e.target.value))} className="h-8 w-full cursor-pointer rounded border border-[#cfd6de]" />
       </label>
       {c.source.kind === "file" && (
         <label className="block">
@@ -1072,7 +1079,7 @@ export function AsmProps({
  * Kusovník – tabulka + CSV. Při více druzích položek oddíly Vyráběné díly / Normálie / Nakupované díly (bom-model.ts);
  * upozornění (`notes`): kopie dílu starší než díl v záložce (s tlačítkem Obnovit z dílu) a co chybí vyráběným dílům.
  */
-export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
+export function BomTable({ rows, onCsv, onDrawing, notes = [], assumed = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; /** MG27-16: díly s předpokládanou hustotou */ assumed?: string[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
   const [plan, setPlan] = useState<string | null>(null);
   const sum = bomMass(rows);
   const sections = kindsIn(rows).length > 1 && !rows.some((r) => (r.level ?? 0) > 0);
@@ -1146,6 +1153,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
         <span className="text-[12px] text-[#5b6776]">
           {tr("Celkem")}{" "}{rows.reduce((s, r) => s + r.qty, 0)} {tr("ks ·")}{" "}{sum.unknown ? "≥ " : ""}{fmtNum(sum.kg, 2)} kg
           {sum.unknown > 0 && <span data-bom-mass-unknown={sum.unknown} className="ml-1 text-[#9a5b00]">{tr("– neúplná: {0} ks bez známé hmotnosti", sum.unknown)}</span>}
+          {assumed.length > 0 && <span data-bom-mass-assumed={assumed.length} className="ml-1 text-[#9a5b00]" title={assumed.join(", ")}>{tr("– z předpokladů: hustota {0} dílů je jen předpokládaná", assumed.length)}</span>}
         </span>
         <span className="flex-1" />
         <button type="button" onClick={onCsv} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]">

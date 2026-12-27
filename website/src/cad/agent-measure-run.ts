@@ -26,19 +26,21 @@ export async function runMeasure(kernel: MeasureKernel, d: CadDoc, cmd: MeasureC
   if (cmd.kind === "datums") throw new Error(tr("měřit pomocné vypisuje engine (osy, body, souřadné systémy)"));
   const asm = d.kind === "assembly";
   const leaves = asm ? flattenLeaves(d) : [];
-  const names = () => leaves.map((l) => l.comp.name).join(", ") || "—";
+  const names = () => leaves.map((l) => leafRef(d, leaves, l)).join(", ") || "—";
   const sources = new Map<string, ComponentSource>();
   let mass: MassSource = d;
   // fronta 24. 12. (`měřit těleso` v sestavě): rada jmenuje přesný platný příkaz pro to, co se měřilo (těleso / díry / válce), se
   // skutečným názvem komponenty – dřív jen příklad pro plochy „měřit Hřídel:F3 Deska:F1“
   const what = cmd.kind === "body" ? tr("těleso") : cmd.kind === "holes" ? tr("díry") : cmd.kind === "cylinders" ? tr("válce") : null;
   const quoted = (n: string) => (/[\s:]/.test(n) ? `"${n}"` : n);
-  const srcOf = (comp?: string): { src: ShapeSrc; prefix: string } => {
+  const srcOf = (comp0?: string): { src: ShapeSrc; prefix: string } => {
+    // sestava s jedinou komponentou (vlna 27): není z čeho vybírat – měří se ta, popisek ji jmenuje
+    const comp = comp0 ?? (leaves.length === 1 ? "#1" : undefined);
     if (!asm) {
       if (comp) throw new Error(tr("„{0}:“ – komponentu lze uvést jen v sestavě; v dílu stačí F3, E5, V2", comp));
       return { src: { kind: "part" }, prefix: "" };
     }
-    if (!comp && what && leaves.length) throw new Error(tr("v sestavě uveďte komponentu: měřit {0}:{1} – komponenty: {2}; hmotnost a obálku celé sestavy ukáže: stav", quoted(leaves[0].comp.name), what, names()));
+    if (!comp && what && leaves.length) throw new Error(tr("v sestavě uveďte komponentu: měřit {0}:{1} – komponenty: {2}; hmotnost a obálku celé sestavy ukáže: stav", quoted(leafRef(d, leaves, leaves[0])), what, names()));
     if (!comp) throw new Error(tr("v sestavě uveďte komponentu: měřit Hřídel:F3 Deska:F1 – komponenty: {0}", names()));
     // název, cesta nebo pořadí #2 (stejně pojmenované komponenty) – shodně s výběrem (leaf-ref.ts)
     const leaf = leafByRef(d, leaves, comp);
@@ -52,7 +54,7 @@ export async function runMeasure(kernel: MeasureKernel, d: CadDoc, cmd: MeasureC
     const items: MeasureItem[] = cmd.items.map((it) => {
       if (it.ref.kind === "point") return { src: { kind: "part" }, ref: it.ref, label: it.label };
       const { src, prefix } = srcOf(it.comp);
-      return { src, ref: it.ref, label: it.comp ? prefix + it.label.slice(it.label.lastIndexOf(":") + 1) : it.label };
+      return { src, ref: it.ref, label: prefix ? prefix + it.label.slice(it.label.lastIndexOf(":") + 1) : it.label };
     });
     // bod v sestavě: měří se proti tělesu komponenty druhé entity
     const real = items.find((x) => x.ref.kind !== "point");

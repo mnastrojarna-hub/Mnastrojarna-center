@@ -76,6 +76,9 @@ function subShapes(oc: StepOC, wrapped: unknown, kind: "SOLID" | "SHELL" | "FACE
   return out;
 }
 
+/** počet ploch tvaru v pořadí zápisu do STEP */
+export const faceCount = (shape: r.AnyShape): number => subShapes(r.getOC() as unknown as StepOC, shape.wrapped, "FACE").length;
+
 /** Chyba zapisovače STEP s příčinou: krok (přenos / zápis / čtení), stav jádra a složení tvaru (vlna 22 kolo 7, bod 22h). */
 export class StepWriteError extends Error {
   constructor(

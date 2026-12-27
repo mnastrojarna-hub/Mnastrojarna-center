@@ -34,6 +34,16 @@ describe("spojitost kontroly kolizí – štítek a strojová pole", () => {
   });
 });
 
+describe("clash.uncertain u klouzavého dotyku (vlna 27)", () => {
+  it("jmenuje dvojici a neradí víc kroků", () => {
+    const sw = sweep({ mode: "partial", unproven: 2, unprovenContact: 2, unprovenAt: [3, 4], open: [{ a: "s", b: "v", why: "contact", step: 3 }] as never });
+    const [c] = clearanceCodes({ steps: steps(10), collisionsChecked: true, sweep: sw } as never, { ...doc, motion: undefined });
+    expect(c!.code).toBe("clash.uncertain");
+    expect(c!.text).toMatch(/„Střižník“ × „Vodítko“/);
+    expect(c!.text).not.toMatch(/jemnější kroky: pohyb kroky N/);
+  });
+});
+
 describe("sledovaná vůle – souhrn, kód, strojová pole, CSV, krok, úsečka", () => {
   const res = { steps: steps(10), collisionsChecked: false, clearance: clr({}) };
   it("pod limitem: ⚠ v souhrnu i kódu s místem a kroky; strojová pole clear.*", () => {

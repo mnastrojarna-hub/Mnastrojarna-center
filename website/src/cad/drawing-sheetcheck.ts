@@ -263,6 +263,9 @@ function axisOf3(v: Vec3): 0 | 1 | 2 | null {
 /** výsledek kontroly listu sestavy (B08 / K1-7) */
 export type AsmSheetCheck = { lines: string[]; issues: DrawingIssue[]; missing: string[] };
 
+/** otevřený bod přehledového listu */
+const overviewText = (missing: number, of: number) => (missing ? tr("přehledový list – pro výrobu dílů nestačí: bez výkresu {0} z {1} vyráběných dílů", missing, of) : tr("přehledový list – všechny vyráběné díly mají svůj výkres"));
+
 /**
  * B08 / K1-7: list sestavy musí mít celkové rozměry, kusovník, pozice a každý vyráběný díl svůj výkres (úplnost kót dílů
  * kontrolují výkresy dílů). `partHasDrawing` = díl v záložce má výkres (kopie v sestavě bývá starší – hostitel ví víc).
@@ -306,17 +309,19 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   // výkresy dílů jsou samostatné dokumenty: hlásí je výslovná kontrola (výkres stav / kontrola kót / panel), ne samočinné
   // vyhodnocení listu na konci bloku (to posuzuje obsah listu – sestava se kreslí dřív než výkresy dílů)
   const sheetOnly = missing.length;
-  if (noDrw.length) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
+  if (noDrw.length && !o.overview) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
   if (o.bomLevel === "subs") {
     // V26-11: kusovník po podsestavách odkazuje na výkresy podsestav – bez nich nejde podle listu sestavit
     const subs = subAssemblies(doc, (c) => sourceKey(c.source), true);
     const no = subs.filter((x) => !x.doc.drawings?.length).map((x) => x.name);
     if (subs.length) lines.push(tr("výkresy podsestav {0}/{1}", subs.length - no.length, subs.length));
-    if (no.length) missing.push(tr("výkres podsestavy: {0} (výkresy dílů, pak výkres připojit díly)", no.slice(0, 6).join(", ") + (no.length > 6 ? tr(" a dalších {0}", no.length - 6) : "")));
+    if (no.length && !o.overview) missing.push(tr("výkres podsestavy: {0} (výkresy dílů, pak výkres připojit díly)", no.slice(0, 6).join(", ") + (no.length > 6 ? tr(" a dalších {0}", no.length - 6) : "")));
   }
   const bad = opt.parts === false ? missing.slice(0, sheetOnly) : missing;
   const head = tr("Kontrola listu sestavy: {0}", lines.join(" · ")) + (connChecked ? tr("; úplnost kót dílů kontrolují výkresy dílů") : tr(" · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů"));
   const issues: DrawingIssue[] = bad.length ? [{ level: opt.agent ? "error" : "warn", code: "drawing.asm-incomplete", kind: "asm-incomplete", text: tr("list sestavy neúplný – chybí: {0}", bad.join("; ")), data: { missing: bad, agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }] : [];
+  // MG27-12: přehledový list – chybějící výkresy dílů export nezastaví, ale zůstanou vidět jako otevřený bod výstupu
+  if (o.overview) issues.push({ level: "warn", code: "drawing.overview", kind: "other", text: overviewText(noDrw.length, sup.make.length), data: { missing: noDrw.length, of: sup.make.length }, ...(s?.id ? { sheetId: s.id } : {}) });
   return { lines: [head], issues, missing };
 }
 

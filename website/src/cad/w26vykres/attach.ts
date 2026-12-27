@@ -101,6 +101,6 @@ export function partSheetLines(list: readonly PartSheet[]): string[] {
   const [mis, out, no] = [of("mismatch"), of("outdated"), of("missing")];
   if (mis.length) L.push(tr("· nepřipojeno – díl v záložce má jinou geometrii než kopie v sestavě: {0} → {1}", names(mis), mis.some((x) => x.inSub) ? tr("sestava obnovit vše v záložce podsestavy, pak ji vložit znovu") : tr("sestava obnovit vše")));
   if (out.length) L.push(tr("· nepřipojeno – výkres je starší než model dílu: {0} → v záložce dílu výkres přepočítat", names(out)));
-  if (no.length) L.push(tr("· bez výkresu: {0} → výkresy dílů, pak výkres připojit díly", names(no)));
+  if (no.length) L.push(tr("· bez výkresu: {0} → výkresy dílů, pak výkres připojit díly; přehled celku bez výkresů dílů (dispozice): výkres přehled ano", names(no)));
   return L;
 }

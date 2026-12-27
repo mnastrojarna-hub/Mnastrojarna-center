@@ -106,6 +106,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
         if (st?.volume != null) s.volume_mm3 = st.volume;
         if (st?.massKg != null) s.mass_kg = st.massKg;
         if (st?.massUnknown) s.mass_unknown = st.massUnknown;
+        if (st?.massAssumed) s.mass_assumed = st.massAssumed;
         // obálka přesně z jádra (asmStatus → engine/asm-box.ts; zkouška 959: rohy lokálních obálek natočených dílů ji zvětšily o 3 mm)
         if (st?.bbox) s.bbox = st.bbox;
         reportLeafParts(d, ws, rb);
