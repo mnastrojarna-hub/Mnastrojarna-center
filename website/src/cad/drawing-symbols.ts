@@ -10,6 +10,7 @@
  */
 import type { DText, Poly } from "./drawing";
 import type { DrawingAnnotation, Vec2 } from "./types";
+import { dimEnd, dimTextSize, lineWidth, withSep } from "./w27vykres/dim-look";
 
 /** znaky kreslené jako geometrie */
 export const GLYPHS = "↧⌴⌵";
@@ -183,6 +184,8 @@ export type Callout = Extract<DrawingAnnotation, { type: "callout" }>;
 export const CALLOUT_SIZE = 3.5;
 /** řádkování víceřádkového popisu [mm] */
 export const CALLOUT_LEAD = 5.2;
+/** řádkování podle velikosti písma stylu listu */
+export const calloutLead = () => (CALLOUT_LEAD * dimTextSize()) / CALLOUT_SIZE;
 
 /** první řádek s tolerancí za prvním označením (M8 → M8-6H, Ø8,5 → Ø8,5H7, jinak na konec) */
 export function calloutLines(a: Pick<Callout, "lines" | "tol">): string[] {
@@ -201,21 +204,12 @@ export function calloutLines(a: Pick<Callout, "lines" | "tol">): string[] {
 export function calloutTexts(K: Vec2, lines: string[], right: boolean): DText[] {
   return lines.map((s, i) => ({
     x: K[0] + (right ? 1 : -1),
-    y: i === 0 ? K[1] - 1 : K[1] + CALLOUT_SIZE + 0.4 + (i - 1) * CALLOUT_LEAD,
-    s,
-    size: CALLOUT_SIZE,
+    y: i === 0 ? K[1] - 1 : K[1] + dimTextSize() + 0.4 + (i - 1) * calloutLead(),
+    s: withSep(s),
+    size: dimTextSize(),
     anchor: right ? ("start" as const) : ("end" as const),
     layer: "dim" as const,
   }));
-}
-
-function arrowTo(polys: Poly[], tip: Vec2, dir: Vec2) {
-  const l = 3;
-  const w = 0.8;
-  const d = Math.hypot(dir[0], dir[1]) || 1;
-  const ux = dir[0] / d;
-  const uy = dir[1] / d;
-  polys.push({ layer: "dim", fill: true, pts: [tip, [tip[0] - ux * l - uy * w, tip[1] - uy * l + ux * w], [tip[0] - ux * l + uy * w, tip[1] - uy * l - ux * w], tip] });
 }
 
 /** Geometrie popisu: (osová kružnice) + odkazová čára se šipkou + police + řádky textu. `S` = souřadnice pohledu → list. */
@@ -230,9 +224,9 @@ export function calloutGeometry(polys: Poly[], texts: DText[], a: Callout, S: (q
   const K = S(a.at);
   const lines = calloutLines(a);
   const right = K[0] >= T[0];
-  const w = Math.max(6, ...lines.map((l, i) => textWidth(l, CALLOUT_SIZE) + (i ? 0 : tail))) + 2;
-  polys.push({ layer: "dim", pts: [T, K, [K[0] + (right ? w : -w), K[1]]] });
-  arrowTo(polys, T, [T[0] - K[0], T[1] - K[1]]);
+  const w = Math.max(6, ...lines.map((l, i) => textWidth(l, dimTextSize()) + (i ? 0 : tail))) + 2;
+  polys.push({ layer: "dim", pts: [T, K, [K[0] + (right ? w : -w), K[1]]], ...lineWidth() });
+  dimEnd(polys, T, [T[0] - K[0], T[1] - K[1]], false);
   // text vlevo od zlomu odkazu ustoupí o šířku úchylek – ty pak leží na polici, ne přes odkazovou čáru
   texts.push(...calloutTexts(K, lines, right).map((t, i) => (tail && !right && !i ? { ...t, x: t.x - tail } : t)));
 }

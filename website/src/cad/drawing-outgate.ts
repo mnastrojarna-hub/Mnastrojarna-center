@@ -42,7 +42,7 @@ export function stampWorking(out: DrawingResult, n: number): DrawingResult {
   const x = (out.frameRect?.x ?? 20) + 2;
   const y = Math.max(3.2, (out.frameRect?.y ?? 10) - 3);
   const texts = [...out.texts, { x, y, s: workingStampText(n), size: 3, bold: true, brand: true, layer: "text" as const, u: STAMP_UNIT }];
-  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts) };
+  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts, out.dimLook) };
 }
 
 /** jednotka razítka původu na listu (vlna 25, kap. 4a.3 – cad/provenance.ts) */
@@ -58,7 +58,7 @@ export function stampOrigin(out: DrawingResult, text: string): DrawingResult {
   const x = (fr?.x ?? 20) + 2;
   const y = fr ? Math.min(out.sheet.h - 1.2, fr.y + fr.h + Math.max(2.4, (out.sheet.h - fr.y - fr.h) * 0.6)) : out.sheet.h - 2;
   const texts = [...out.texts, { x, y, s: text, size: 2, layer: "text" as const, u: ORIGIN_UNIT }];
-  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts) };
+  return { ...out, texts, svg: toSvg(out.sheet.w, out.sheet.h, out.polys, texts), dxf: toDxf(out.sheet.h, out.polys, texts, out.dimLook) };
 }
 
 /** text razítka původu (jakýkoli jazyk – rozhoduje strojová značka na konci) */

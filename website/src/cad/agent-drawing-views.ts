@@ -2,6 +2,7 @@
  * Textové příkazy výkresu pro další pohledy, řezy, uložení a revize (vlna 7) – čistý parser bez jádra (Node testy):
  * - `výkres pohled pomocný <rodič> hrana x1 y1 x2 y2 [podél] [otočit] [umístit x y]` · `… plocha F7` · `… směr dx dy dz` · `výkres pohled pomocný smazat B`
  * - `výkres řez zalomený|natočený <rodič> body x1 y1 x2 y2 … [otočit] [umístit x y]` · `výkres řez smazat B`
+ * - `výkres řez vynesený|sklopený <rodič> x 50 | y 20 | body x1 y1 x2 y2` (průřez – jen řezná plocha; vynesený i `[otočit] [umístit x y]`)
  * - `výkres řez částečný <pohled> body x1 y1 x2 y2 x3 y3 … hloubka 12 [křivka]` · `výkres řez částečný smazat [n|vše]`
  * - `výkres přerušení <pohled> x|y od 50 do 250 [mezera 8] [vlnovka|cikcak]` · `výkres přerušení smazat [n|vše]`
  * - `výkres uložení <kóta> H7 [zobrazení odchylky|mezní|značka]` · `výkres uložení tabulka ano|ne` · `výkres uložení zobrazení …`
@@ -18,16 +19,19 @@ import type { Vec2, Vec3 } from "./types";
 import { parseGenText, type GenCmd } from "./agent-drawing-gen";
 import { parsePosText, type PosCmd } from "./agent-drawing-pos";
 import { parseTplText, type TplCmd } from "./agent-title-tpl";
+import { parseLook, type LookCmd } from "./w27vykres/dim-look-cmd";
 
 import type { ViewSetCmd } from "./w27vykres/view-cmd-parse";
 
 export type ViewsCmd =
   /** vlna 27: nastavení jednoho pohledu a promítnutý pohled (w27vykres/view-cmd-parse.ts) */
   | ViewSetCmd
+  /** styl kót listu a uložené styly (w27vykres/dim-look-cmd.ts) */
+  | LookCmd
   /** `placeTop` = umístění od levého HORNÍHO rohu listu (`umístit x y odshora`), jinak od levého dolního */
   | { op: "aux"; parent?: ViewRef; edge?: [Vec2, Vec2]; mode?: "normal" | "along"; face?: number; dir?: Vec3; flip?: boolean; place?: Vec2; placeTop?: boolean }
   | { op: "aux-del"; label: string }
-  | { op: "cut"; kind: "stepped" | "aligned"; parent: ViewRef; pts: Vec2[]; flip?: boolean; place?: Vec2; placeTop?: boolean }
+  | { op: "cut"; kind: "stepped" | "aligned"; parent: ViewRef; pts: Vec2[]; flip?: boolean; place?: Vec2; placeTop?: boolean; /** vynesený / sklopený průřez (přímá čára) */ form?: "removed" | "revolved"; /** čára přes celý pohled místo bodů: `x 50`, `y 20` */ across?: { axis: "x" | "y"; at: number } }
   | { op: "cut-del"; label: string }
   | { op: "bo"; view: ViewRef; pts: Vec2[]; depth: number; spline?: boolean }
   | { op: "bo-del"; which: number | "all" }
@@ -60,6 +64,9 @@ const AUX_W = W("pomocny", "pomocna", "auxiliary", "aux", "hilfsansicht", "hilfs
 const SECTION_W = W("rez", "section", "schnitt");
 const STEP_W = W("zalomeny", "lomeny", "stupnovity", "stepped", "offset", "step", "abgesetzt", "abgesetzter", "versetzt", "versetzter");
 const ALIGN_W = W("natoceny", "otoceny", "aligned", "revolved", "rotated", "gedreht", "gedrehter", "ausgerichtet", "ausgerichteter");
+const REMOVED_W = W("vyneseny", "removed", "herausgezogen", "herausgezogener");
+const TURNED_W = W("otoceny");
+const REVOLVED_W = W("sklopeny", "revolved", "umgeklappt", "umgeklappter", "eingeklappt");
 const PARTIAL_W = W("castecny", "vylomeny", "partial", "broken-out", "brokenout", "teilschnitt", "ausbruch", "teil");
 const BREAK_W = W("preruseni", "break", "breaks", "unterbrechung", "bruch", "zkraceni", "verkurzung");
 const FIT_W = W("ulozeni", "fit", "fits", "passung", "passungen", "licovani");
@@ -162,6 +169,8 @@ export function parseDrawingViews(rt: RawTok[]): ViewsCmd | null {
   if (gen) return gen;
   const pos = parsePosText(rt);
   if (pos) return pos;
+  const look = parseLook(rt);
+  if (look) return look;
   const tpl = parseTplText(rt);
   if (tpl) return tpl;
   // výkres pohled pomocný … (výkres pohledy přední,horní = volba pohledů – zůstává)
@@ -169,9 +178,12 @@ export function parseDrawingViews(rt: RawTok[]): ViewsCmd | null {
   if (AUX_W.has(f)) return parseAux(rt.slice(1));
   if (SECTION_W.has(f)) {
     if (kw(rt[1], STEP_W)) return parseCut("stepped", rt.slice(2));
+    if (kw(rt[1], REMOVED_W)) return parseCut("stepped", rt.slice(2), "removed");
+    // „revolved“ a „otočený“ se 3 body zůstává natočený řez, s přímou čarou je to sklopený průřez
+    if (kw(rt[1], REVOLVED_W) || (kw(rt[1], TURNED_W) && straight(rt.slice(2)))) return parseCut("stepped", rt.slice(2), "revolved");
     if (kw(rt[1], ALIGN_W)) return parseCut("aligned", rt.slice(2));
     if (kw(rt[1], PARTIAL_W)) return parseBrokenOut(rt.slice(2));
-    if (kw(rt[1], DEL_W)) return { op: "cut-del", label: letter(rt[2], tr("výkres řez smazat <písmeno> – řez lomenou čarou (B, C…); řez A–A vypne: výkres řez ne")) };
+    if (kw(rt[1], DEL_W)) return { op: "cut-del", label: /^s\d+$/i.test(rt[2]?.s ?? "") ? rt[2].s.toUpperCase() : letter(rt[2], tr("výkres řez smazat <písmeno> – řez lomenou čarou nebo vynesený (B, C…), sklopený S1, S2…; řez A–A vypne: výkres řez ne")) };
     return null;
   }
   if (PARTIAL_W.has(f)) return parseBrokenOut(rt.slice(1));
@@ -246,17 +258,32 @@ function parseAux(rt: RawTok[]): ViewsCmd {
   return cmd;
 }
 
-function parseCut(kind: "stepped" | "aligned", rt: RawTok[]): ViewsCmd {
-  const usage = kind === "stepped" ? tr("výkres řez zalomený <rodič> body x1 y1 x2 y2 x3 y3 … [otočit] [umístit x y]") : tr("výkres řez natočený <rodič> body x1 y1 xv yv x2 y2 (konec hlavního ramena, vrchol, konec natočeného ramena) [otočit] [umístit x y]");
+/** čára řezu je přímá: `x 50`, `y=20` nebo právě 2 body */
+const straight = (rt: RawTok[]) => rt.some((t, i) => axisLine(rt, i)) || rt.filter((t) => isNum(t)).length === 4 && !rt.some((t) => kw(t, PLACE_W));
+function axisLine(rt: RawTok[], i: number): { line: { axis: "x" | "y"; at: number }; n: number } | null {
+  const t = rt[i];
+  if (!t || t.q) return null;
+  if (t.key && /^[xy]$/i.test(t.key) && isNum({ s: t.s } as RawTok)) return { line: { axis: t.key.toLowerCase() as "x" | "y", at: num(t.s) }, n: 1 };
+  if (!t.key && /^[xy]$/i.test(t.s) && isNum(rt[i + 1])) return { line: { axis: t.s.toLowerCase() as "x" | "y", at: num(rt[i + 1].s) }, n: 2 };
+  return null;
+}
+
+function parseCut(kind: "stepped" | "aligned", rt: RawTok[], form?: "removed" | "revolved"): ViewsCmd {
+  const usage = form === "removed" ? tr("výkres řez vynesený <rodič> x 50 | y 20 | body x1 y1 x2 y2 [otočit] [umístit x y]") : form ? tr("výkres řez sklopený <rodič> x 50 | y 20 | body x1 y1 x2 y2") : kind === "stepped" ? tr("výkres řez zalomený <rodič> body x1 y1 x2 y2 x3 y3 … [otočit] [umístit x y]") : tr("výkres řez natočený <rodič> body x1 y1 xv yv x2 y2 (konec hlavního ramena, vrchol, konec natočeného ramena) [otočit] [umístit x y]");
   if (!rt.length) throw new Error(usage);
   const [parent, k] = viewTok(rt, 0, tr("řez"));
   let pts: Vec2[] = [];
   let flip = false;
   let place: Vec2 | undefined;
   let placeTop = false;
+  let line: { axis: "x" | "y"; at: number } | undefined;
   for (let i = k; i < rt.length; ) {
     const t = rt[i];
-    if (kw(t, POINTS_W) || isNum(t)) {
+    const ax = form ? axisLine(rt, i) : null;
+    if (ax) {
+      line = ax.line;
+      i += ax.n;
+    } else if (kw(t, POINTS_W) || isNum(t)) {
       const n = nums(rt, kw(t, POINTS_W) ? i + 1 : i);
       if (n.length % 2) throw new Error(tr("řez: body jsou dvojice čísel x y"));
       pts = pairs(n);
@@ -264,7 +291,7 @@ function parseCut(kind: "stepped" | "aligned", rt: RawTok[]): ViewsCmd {
     } else if (kw(t, FLIP_W)) {
       flip = true;
       i++;
-    } else if (kw(t, PLACE_W)) {
+    } else if (kw(t, PLACE_W) && form !== "revolved") {
       const n = nums(rt, i + 1);
       if (n.length < 2) throw new Error(tr("umístit x y (mm listu od levého dolního rohu)"));
       place = [n[0], n[1]];
@@ -275,8 +302,8 @@ function parseCut(kind: "stepped" | "aligned", rt: RawTok[]): ViewsCmd {
       }
     } else throw new Error(tr("řez: nečekané „{0}“ – {1}", t.s, usage));
   }
-  if (kind === "aligned" ? pts.length !== 3 : pts.length < 2) throw new Error(usage);
-  return { op: "cut", kind, parent, pts, ...(flip ? { flip } : {}), ...(place ? { place } : {}), ...(place && placeTop ? { placeTop } : {}) };
+  if (form ? (line ? pts.length > 0 : pts.length !== 2) : kind === "aligned" ? pts.length !== 3 : pts.length < 2) throw new Error(usage);
+  return { op: "cut", kind, parent, pts, ...(form ? { form } : {}), ...(line ? { across: line } : {}), ...(flip ? { flip } : {}), ...(place ? { place } : {}), ...(place && placeTop ? { placeTop } : {}) };
 }
 
 function parseBrokenOut(rt: RawTok[]): ViewsCmd {

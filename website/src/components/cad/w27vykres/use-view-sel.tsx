@@ -3,20 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import type { DrawingOptions, DrawingResult } from "@/cad/drawing";
 import type { Vec2 } from "@/cad/types";
-import { withViewOpt } from "@/cad/w27vykres/view-cmd";
+import { cutShiftInside, withCutShift, withViewOpt } from "@/cad/w27vykres/view-cmd";
 
 type R = { x: number; y: number; w: number; h: number };
 export function rectOf(res: DrawingResult, k: string): R | null {
   if (k === "iso") return res.isoRect ?? null;
   if (k.startsWith("detail:")) return res.details?.find((d) => d.id === k.slice(7)) ?? null;
+  const s = res.extraViews?.find((x) => x.key === k && x.form === "revolved");
+  if (s) return s;
   const v = res.views.find((x) => x.key === k);
   return v ? { x: v.px, y: v.py, w: v.w * v.s, h: v.h * v.s } : null;
 }
 const inside = (r: R, q: Vec2, m = 0) => q[0] >= r.x - m && q[0] <= r.x + r.w + m && q[1] >= r.y - m && q[1] <= r.y + r.h + m;
-/** pohled pod bodem listu: detail, ISO, pak nejmenší pohled */
+/** pohled pod bodem listu: detail, průřez sklopený do pohledu, ISO, pak nejmenší pohled */
 export function viewKeyAt(res: DrawingResult, q: Vec2): string | null {
   const d = res.details?.find((x) => inside(x, q));
   if (d) return `detail:${d.id}`;
+  const s = res.extraViews?.find((x) => x.form === "revolved" && inside(x, q));
+  if (s) return s.key;
   if (res.isoRect && inside(res.isoRect, q)) return "iso";
   const l = res.views.filter((v) => !v.key.startsWith("m") && inside(rectOf(res, v.key)!, q)).sort((a, b) => a.w * a.h * a.s ** 2 - b.w * b.h * b.s ** 2);
   return l[0]?.key ?? null;
@@ -90,6 +94,11 @@ export function useViewSel(o: {
           const id = c.key.slice(7);
           const at = res.details?.find((x) => x.id === id);
           if (at) o.patch({ details: o.opts.details?.map((x) => (x.id === id ? { ...x, at: [at.x + by[0], at.y + by[1]] as Vec2 } : x)) });
+        } else if (res.extraViews?.some((x) => x.key === c.key && x.form === "revolved")) {
+          // sklopený průřez se tažením posune po pohledu (čára řezu v modelu)
+          const v = res.views.find((x) => x.key === res.extraViews!.find((y) => y.key === c.key)!.parent);
+          const cut = o.opts.cuts?.find((x) => x.label === c.key!.slice(4));
+          if (v && cut) o.patch(withCutShift(o.opts, cut.label, cutShiftInside(cut.pts, v, [by[0] / v.s, by[1] / v.s])));
         } else {
           const m = o.opts.viewOpts?.[c.key]?.move ?? [0, 0];
           o.patch(withViewOpt(o.opts, c.key, { move: [m[0] + by[0], m[1] + by[1]] }));

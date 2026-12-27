@@ -145,7 +145,7 @@ describe("sada ikon B", () => {
       ...Object.keys(MATE_LABEL).map((t) => `mate-${t === "mate" ? "contact" : t}`),
       ...Object.keys(FILTER_LABEL).map((f) => `flt-${f}`),
       ...Object.keys(SNAP_LABEL).map((k) => `snap-${k}`),
-      ...["aux", "stepped", "aligned", "bo", "bo1", "break"].map((k) => `vt-${k}`),
+      ...["aux", "stepped", "aligned", "removed", "revolved", "bo", "bo1", "break"].map((k) => `vt-${k}`),
       ...Object.values(CON_INFO).map((c) => c.icon),
       ...Object.values(FAMILIES).flatMap((l) => l.map((f) => f.toggles?.icon).filter((x) => x !== undefined)),
     ];

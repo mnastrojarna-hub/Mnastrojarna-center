@@ -14,6 +14,7 @@ import { VIEW_CS } from "./agent-drawing";
 import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines } from "./drawing-symbols";
+import { dimTextSize } from "./w27vykres/dim-look";
 import { segInBox } from "./drawing-overlaps";
 import { sameSize } from "./drawing-functional";
 import { tr } from "./i18n";
@@ -302,7 +303,7 @@ export function dimAnchorDir(views: PlacedView[], a: DrawingAnnotation): { p: Ve
     const rad = (a.ang * Math.PI) / 180;
     const u: Vec2 = [Math.cos(rad), Math.sin(rad)];
     const K: Vec2 = [C[0] + u[0] * (R + a.offset), C[1] + u[1] * (R + a.offset)];
-    return shelfEnd(K, u[0] >= 0, dimLabel(a, a.kind === "diameter" ? 2 * a.r : a.r).length * 2.05 + 2);
+    return shelfEnd(K, u[0] >= 0, dimLabel(a, a.kind === "diameter" ? 2 * a.r : a.r).length * 2.05 * (dimTextSize() / 3.5) + 2);
   }
   if (a.kind === "angle") {
     const g = angleGeom(S(a.a), S(a.b), S(a.a2), S(a.b2), a.ang);

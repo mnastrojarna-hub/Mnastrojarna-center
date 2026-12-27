@@ -284,7 +284,7 @@ export function importSettingsChecked(json: string, cur: Settings, file = ""): {
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(tr("nastavení import „{0}“: {1}", file, tr("Soubor není nastavení Mnástrojárna CAD.")));
   const errs: string[] = [];
-  let next = { ...imp, titleTemplates: imp.titleTemplates ?? cur.titleTemplates } as Settings;
+  let next = { ...imp, titleTemplates: imp.titleTemplates ?? cur.titleTemplates, dimLooks: imp.dimLooks ?? cur.dimLooks, dimLookDefault: imp.dimLooks ? imp.dimLookDefault : cur.dimLookDefault } as Settings;
   // hodnota ze souboru, ne ta, kterou importSettings už „opravil“ (gridStep −5 → 0)
   for (const k of KEYS) {
     if (!(k in raw) && !(k in imp)) continue;
@@ -407,7 +407,7 @@ export function settingsStep(cmd: SettingsCmd, cur: Settings, importText?: strin
         return { next, changed: [cmd.key], log: [tr("✓ nastavení {0} = {1} (výchozí) · {2}", cmd.key, shown(v), tr(KEY_LABEL[cmd.key]))] };
       }
       // jako Obnovit výchozí + OK; uložené šablony hlavičky (panel Razítko) zůstanou – nejsou volbou okna
-      const next: Settings = { ...DEFAULT_SETTINGS, shortcuts: withDefaultShortcuts(), titleTemplates: cur.titleTemplates, titleTemplateDefault: undefined };
+      const next: Settings = { ...DEFAULT_SETTINGS, shortcuts: withDefaultShortcuts(), titleTemplates: cur.titleTemplates, titleTemplateDefault: undefined, dimLooks: cur.dimLooks, dimLookDefault: undefined };
       const changed = KEYS.filter((k) => JSON.stringify((cur as Record<string, unknown>)[k]) !== JSON.stringify((next as Record<string, unknown>)[k]));
       const keys = Object.keys(next.shortcuts).filter((id) => shortcutOf(cur.shortcuts, id) !== next.shortcuts[id]).length;
       return { next, changed, log: [tr("✓ nastavení obnoveno na výchozí: změněno {0} klíčů{1}, zkratek {2}; uložené šablony hlavičky zůstávají", changed.length, changed.length ? ` (${changed.join(", ")})` : "", keys)] };

@@ -179,6 +179,7 @@ překreslit, vymodelovat podle => g:job.template
 kóty zdroje => g:job.dims
 výkres otočení => u:drawing-workspace.tsx#Otočení hlavního pohledu
 výkres řez => g:drawing-ws/vt-stepped
+výkres styl => g:drawing-ws/dw-dimlook
 výkres kusovník => u:drawing-positions-panel.tsx#Umístění kusovníku
 výkres balónky => u:drawing-workspace.tsx#Pozice komponent – balónky (
 výkres pozice, výkres vygenerované => u:drawing-positions-panel.tsx#Pozice a překryvy

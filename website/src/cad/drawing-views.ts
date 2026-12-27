@@ -52,6 +52,11 @@ export type CutSectionOpt = {
   /** směr pohledu na opačnou stranu */
   flip?: boolean;
   at?: Vec2;
+  /**
+   * průřez (ISO 128-3) – jen řezná plocha, přímá čára řezu: `removed` = vynesený vedle pohledu (s označením), `revolved` = sklopený
+   * do pohledu na místě řezu (tenký obrys, bez označení; `label` S1, S2… je jen jméno v seznamu)
+   */
+  form?: "removed" | "revolved";
 };
 
 /** Částečný řez: uzavřená oblast v pohledu (souřadnice pohledu) a hloubka od přední strany materiálu [mm]. */
@@ -455,7 +460,7 @@ function prism(cam: Cam, poly: Vec2[], t0: number, t1: number): Shape3 {
 }
 
 /** Rovinné plochy tělesa ležící v rovině (normála n, n·p = c) – obrysy pro šrafování v obraze `cam` po plochách; `keep` = další podmínka na střed plochy. */
-function planeLoops(shape: Shape3, n: Vec3, c: number, cam: Cam, keep?: (center: Vec3) => boolean, springs: SpringMark[] = []): FaceLoops {
+function planeLoops(shape: Shape3, n: Vec3, c: number, cam: Cam, keep?: (center: Vec3) => boolean, springs: SpringMark[] = [], /** sem se vloží nalezené plochy */ found?: r.Face[]): FaceLoops {
   const loops: FaceLoops = [];
   const tol = Math.max(1e-4, diag(shape) * 1e-6) * 10;
   for (const f of shape.faces) {
@@ -476,6 +481,7 @@ function planeLoops(shape: Shape3, n: Vec3, c: number, cam: Cam, keep?: (center:
       // řez obalem zjednodušené pružiny (ISO 2162-1) se nešrafuje – jako v řezu A–A (drawing.ts)
       if (springs.length && inSpringEnvelope(face.flat(), springs, tol)) continue;
       if (face.length) loops.push(face.map((pts) => pts.map((q) => projQ(cam, q))));
+      if (face.length) found?.push(f);
     } catch {
       /* plocha bez geometrie */
     }
@@ -529,6 +535,11 @@ export type ExtraViewData = {
   at?: Vec2;
   /** obrysy součástí, které se podélně neřežou (ISO 128-50) – kontrola, že v nich nejsou šrafy */
   whole?: { name: string; polys: Vec2[][] }[];
+  form?: CutSectionOpt["form"];
+  /** sklopený průřez: obrysy řezných ploch kolem bodu `inPlace.o` rodiče (osy obrazu rodiče, měřítko rodiče), osa ve směru `u` */
+  inPlace?: { o: Vec2; u: Vec2; loops: FaceLoops; t: [number, number] };
+  /** počet oddělených částí průřezu – víc než jedna patří podle ISO 128-3 kreslit jako řez */
+  parts?: number;
 };
 
 const keyOf = (o: object) => JSON.stringify(o);
@@ -584,6 +595,7 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
   const pts = c.pts;
   if (pts.length < 2) throw new Error(tr("řez potřebuje alespoň dva body čáry řezu"));
   if (c.kind === "aligned" && pts.length !== 3) throw new Error(tr("natočený řez: zadejte 3 body – konec hlavního ramena, vrchol (střed otočení) a konec natočeného ramena"));
+  if (c.form && pts.length !== 2) throw new Error(tr("průřez: čára řezu je přímá – zadejte 2 body"));
   const E = 2 * diag(ref) + 10;
   const [tlo, thi] = spanAlong(ref, P.d);
   const T0 = tlo - 5;
@@ -605,6 +617,7 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
   let drops: { o: Vec2; u: Vec2 }[] = [];
   const imgD = projQ(cam, P.d); // obraz směru rodiče v řezu (čáry skoků a dělení leží v tomto směru)
   const arrows: { at: Vec2; dir: Vec2 }[] = [];
+  const cutFaces: r.Face[] = [];
   if (c.kind === "stepped") {
     for (let i = 0; i + 1 < pts.length; i++) if (len2([pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]]) < 1e-9) throw new Error(tr("řez: dva shodné body čáry řezu"));
     const first = u1;
@@ -640,7 +653,7 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
         ...planeLoops(body, ln, dot(ln, o3), cam, (ctr) => {
           const t = dot(sub(ctr, o3), dirTo3(P, dir));
           return t >= tMin && t <= tMax;
-        }, springs),
+        }, springs, cutFaces),
       );
     }
     for (let i = 1; i + 1 < pts.length; i++) drops.push({ o: projQ(cam, imgTo3(P, pts[i])), u: imgD });
@@ -673,6 +686,7 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
     drops = [{ o: projQ(cam, V3), u: imgD }];
     arrows.push({ at: pts[0], dir: arrow }, { at: pts[2], dir: [-s2[0], -s2[1]] });
   }
+  if (c.form) return profile(c, pts, loops, cutFaces, { P, cam, arrow, project, key, arrows });
   const view = project(body, key, cam, hidden);
   for (const dr of drops) view.polys = dropOnLine(view.polys, dr.o, dr.u, Math.max(1e-3, 1e-5 * (view.w + view.h)));
   // žebra se v podélném řezu nešrafují ani v řezu lomeném a natočeném (ISO 128-50, w26vykres/ribs.ts)
@@ -684,6 +698,33 @@ export function cutSection(shape: Shape3, c: CutSectionOpt, parent: View, hidden
   const outs = [...(uncut ? uncut.outlines(planes).map((o) => ({ name: o.name, polys: o.polys.map((l) => l.map((q) => projQ(cam, q))) })) : []), ...(rib ? [rib.whole] : [])];
   const a3 = imgTo3(P, pts[0]);
   return { kind: "cut", key, label: c.label, parent: c.parent, view, loops, arrow, anchorParent: pts[0], anchorView: projQ(cam, a3), path: pts, arrows, at: c.at, ...(outs.length ? { whole: outs } : {}) };
+}
+
+/** Průřez (ISO 128-3): jen řezná plocha bez hran za rovinou řezu – vynesený vedle pohledu, nebo sklopený do rodičovského pohledu. */
+function profile(c: CutSectionOpt, pts: Vec2[], loops: FaceLoops, faces: r.Face[], x: { P: Cam; cam: Cam; arrow: Vec2; project: ProjectFn; key: string; arrows: { at: Vec2; dir: Vec2 }[] }): ExtraViewData {
+  if (!faces.length) throw new Error(tr("čára řezu neprotíná díl"));
+  const { P, cam } = x;
+  const anchorView = projQ(cam, imgTo3(P, pts[0]));
+  const base = { kind: "cut" as const, key: x.key, label: c.label, parent: c.parent, loops, arrow: x.arrow, anchorParent: pts[0], anchorView, path: pts, arrows: x.arrows, at: c.at, form: c.form, parts: faces.length };
+  const view = x.project(r.makeCompound(faces) as unknown as Shape3, x.key, cam, false);
+  if (c.form !== "revolved") return { ...base, view };
+  // otočení roviny řezu o 90° kolem čáry řezu: délka podél čáry zůstává, hloubka dílu se položí napříč (střed průřezu na čáru)
+  const u = unit2([pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]]);
+  const [iu, id] = [projQ(cam, dirTo3(P, u)), projQ(cam, P.d)];
+  const tw = (q: Vec2): Vec2 => {
+    const e: Vec2 = [q[0] - anchorView[0], q[1] - anchorView[1]];
+    return [e[0] * iu[0] + e[1] * iu[1], e[0] * id[0] + e[1] * id[1]];
+  };
+  const all = loops.flat(2).map(tw);
+  const box = (k: 0 | 1): [number, number] => [Math.min(...all.map((q) => q[k])), Math.max(...all.map((q) => q[k]))];
+  const [t, w] = [box(0), box(1)];
+  const [t0, wc] = [(t[0] + t[1]) / 2, (w[0] + w[1]) / 2];
+  const n = x.arrow;
+  return {
+    ...base,
+    view,
+    inPlace: { o: [pts[0][0] + u[0] * t0, pts[0][1] + u[1] * t0], u, t: [t[0] - t0, t[1] - t0], loops: loops.map((f) => f.map((l) => l.map((q) => { const [a, b] = tw(q); return [u[0] * (a - t0) + n[0] * (b - wc), u[1] * (a - t0) + n[1] * (b - wc)] as Vec2; }))) },
+  };
 }
 
 /**
