@@ -8,6 +8,7 @@
  * tabulky (hladiny, typy čar, textové a kótovací styly), XDATA a handle; co model neumí, je v `ext` a zapíše se zpět.
  * Velké soubory se čtou v pracovním vlákně (průběh, Zrušit). Soubory balíku: draft/io/*.
  */
+import { withoutImages } from "../w27vykres2d/image-core";
 import { getLang, tr } from "../../i18n";
 import { registerCommand } from "../commands";
 import type { DraftModel } from "../model";
@@ -47,21 +48,24 @@ export const lastDwg = (name: string, bytes: number) => lastDwgs.find((x) => x.n
  * Export 2D modelu do DXF / DWG. DWG R2000–R2018 (výchozí R2018); DXF R12 (vlastní zapisovač), R2000–R2018
  * (výchozí R2018), `binary` = binární DXF (R2000+).
  */
-export async function draftExport(model: DraftModel, format: DraftExportFormat, opts: { name?: string; version?: DraftExportVersion; binary?: boolean } = {}): Promise<DraftFile> {
+export async function draftExport(model0: DraftModel, format: DraftExportFormat, opts: { name?: string; version?: DraftExportVersion; binary?: boolean } = {}): Promise<DraftFile> {
   const io = await import("./files");
+  // podložený obrázek DWG ani DXF uvnitř souboru neunesou: vynechá se a řekne se to
+  const { model, n: pics } = withoutImages(model0);
+  const warn = (w: string[]) => (pics ? [tr("podložené obrázky ({0}) se do DWG a DXF neuloží, zůstávají jen v projektu a v PDF", pics), ...w] : w);
   const name = `${safe(opts.name ?? "vykres")}.${format}`;
   if (format === "dxf") {
     const version = opts.version ?? "R2018";
     const binary = !!opts.binary && version !== "R12";
     const r = io.draftToDxfFile(model, { version, binary });
-    return { name, mime: "image/vnd.dxf", bytes: r.data.length, ...(binary ? { base64: toB64(r.data) } : { text: r.text }), data: r.data, version: binary ? `${version} binary` : version, warnings: r.warnings };
+    return { name, mime: "image/vnd.dxf", bytes: r.data.length, ...(binary ? { base64: toB64(r.data) } : { text: r.text }), data: r.data, version: binary ? `${version} binary` : version, warnings: warn(r.warnings) };
   }
   if (opts.version === "R12") throw new Error(tr("DWG R12 nelze zapsat – použijte DXF R12 nebo DWG R2000 a novější"));
   const version = (opts.version ?? "R2018") as DwgVersion;
   const r = io.draftToDwgFile(model, version);
   lastDwgs.unshift({ name, bytes: r.data.length, version, again: (props) => io.draftToDwgFile(model, version, props).data });
   lastDwgs.length = Math.min(lastDwgs.length, 4);
-  return { name, mime: "application/acad", bytes: r.data.length, base64: toB64(r.data), data: r.data, version, warnings: r.warnings };
+  return { name, mime: "application/acad", bytes: r.data.length, base64: toB64(r.data), data: r.data, version, warnings: warn(r.warnings) };
 }
 
 /** text poznámky importu */

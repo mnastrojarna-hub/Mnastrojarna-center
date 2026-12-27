@@ -15,11 +15,14 @@ import { pruneSelection, pushHist, setSelection, touch, type DraftCmdResult, typ
 import { directDistance } from "./snap";
 import { spatialIndex } from "./spatial";
 import { DraftTx } from "./tx";
+import type { Feature } from "../types";
+import type { Measurement } from "./w27vykres2d/measure";
+import type { ScaleRef } from "./w27vykres2d/rescale";
 import { evalNumber, fmtAng, fmtLen, fmtPt, normDeg } from "./units";
 
 /** klíčové slovo výzvy (popisky ve třech jazycích; `_id` = anglický zápis vždy) */
 /** volba výzvy; `alias` = zkratky AutoCADu, které nejsou začátkem názvu (TRIM: T = cuTting edges, O = mOde, R = eRase) */
-export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[]; on?: boolean };
+export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[]; on?: boolean; /** volba pro text a agenty – tlačítko v nápovědě nad plátnem nemá */ quiet?: boolean };
 /** přepínací volba s viditelným stavem (☑ / ☐ v GUI, aria-pressed) – stav se počítá při každé výzvě znovu */
 export const kwOn = (k: Kw, on: boolean): Kw => ({ ...k, on });
 /** položka klikací nabídky textové výzvy (název stylu, vzoru, bloku, barvy…): `v` = zadání, `label` = popisek, `swatch` = barva vzorku */
@@ -30,7 +33,8 @@ export const kw = (id: string, cs: string, en: string, de: string, alias?: strin
 export type Preview = (p: Vec2) => NewEntity[];
 
 export type Prompt =
-  | { k: "point"; msg: string; base?: Vec2; kw?: Kw[]; none?: boolean; preview?: Preview; dir?: Vec2 }
+  /** bod; `pick` = místo bodu jde kliknout i na objekt (čára, kružnice…) – příkaz pak dostane `ent` s místem kliknutí (DD27-04) */
+  | { k: "point"; msg: string; base?: Vec2; kw?: Kw[]; none?: boolean; preview?: Preview; dir?: Vec2; pick?: (e: DraftEntity) => boolean }
   /** vzdálenost: číslo, nebo bod (vzdálenost od `base`); `pt` = bod se předá jako bod (orientace podle bodu) */
   | { k: "dist"; msg: string; base?: Vec2; kw?: Kw[]; def?: number; none?: boolean; preview?: Preview; min?: number; pt?: boolean }
   /** úhel ve stupních, nebo bod (úhel směru od `base`); `pt` = bod se předá jako bod */
@@ -65,6 +69,8 @@ export type Input =
 export type CmdGen = Generator<Prompt, void, Input>;
 
 /** GUI háčky (v textovém režimu chybí) */
+/** prvky 3D dílu z výkresu; `into` = název otevřeného dílu, null = nový díl */
+export type DraftPart = { features: Feature[]; into: string | null; name: string };
 export type DraftUiHooks = {
   /** otevře panel pracovní plochy (layers, properties… – balíky přidávají své) */
   openPanel?: (panel: string) => void;
@@ -76,6 +82,16 @@ export type DraftUiHooks = {
   pickFile?: () => void;
   /** název dokumentu (výchozí název souboru) */
   docName?: () => string;
+  /** výsledek měření – ukáže se velkým písmem u kurzoru (DD27-04) */
+  measured?: (m: Measurement) => void;
+  /** vybraná známá míra – otevře okno opravy měřítka s náhledem (DD27-05) */
+  scaleRef?: (r: ScaleRef) => void;
+  /** vybraná oblast pro PDF (dva rohy) */
+  plotArea?: (w: [Vec2, Vec2]) => void;
+  /** skica z výkresu → nový nebo otevřený díl (DD27-10) */
+  openPart?: (p: DraftPart) => void;
+  /** výsledek počítání – karta s tabulkou (DD27-11) */
+  counted?: (title: string, rows: { label: string; n: number }[]) => void;
 };
 
 export type CmdCtx = {
@@ -242,6 +258,7 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
       return { k: "num", v };
     }
     case "point": {
+      if (p.pick && /^e\d+(@.+)?$/i.test(t)) return tokenToInput(t, { k: "entity", msg: p.msg, filter: p.pick }, cctx, opts);
       if (isNum) {
         const base = p.base;
         if (!base) throw new InputError(tr("samotné číslo („{0}“) je vzdálenost od předchozího bodu – tady zadejte bod x,y", tok));

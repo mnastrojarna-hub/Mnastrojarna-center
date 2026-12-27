@@ -1,6 +1,6 @@
 /** `2d …`: 2D výkres (cad/draft/agent.ts) – `2d nový` = nová záložka, ostatní příkazy nad otevřeným 2D výkresem. */
 import { b64ToBytes } from "../../blobs";
-import { flush, runOf } from "../run-doc";
+import { flush, runOf, startDoc } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { coded, say, type OpHandler } from "./util";
 import { isCode } from "../codes";
@@ -20,6 +20,13 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     await flush(ctx);
     r.currentBody = null;
     st = await startRunDoc(ctx, res.newDoc, { origin: "new" }); // `2d nový "A"` podruhé = záložka „A“ z dřívějšího běhu (engine/runs.ts)
+  } else if (res.into) {
+    // skica z výkresu do otevřeného dílu (DD27-10): přepne na jeho záložku, jeden krok historie
+    await flush(ctx);
+    r.currentBody = null;
+    const tab = ctx.ws.tabs().find((t) => t.kind === "part" && t.title === res.into!.from.name);
+    if (tab) await ctx.ws.activate(tab.id);
+    startDoc(ctx, res.into.doc, { openNew: !tab });
   } else if (res.changed) {
     r.doc = res.doc;
     r.changed = true;
