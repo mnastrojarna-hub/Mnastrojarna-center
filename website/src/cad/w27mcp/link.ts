@@ -129,9 +129,10 @@ export async function getJob(store: LiveStore, code: string): Promise<ScriptJob 
   const k = await jobKeys(code);
   return checkJob(await openObj(k, await store.get(k.script), "script"));
 }
+/** výsledek platí nejdéle do konce platnosti odkazu – zápis ji neprodlužuje */
 export async function putResult(store: LiveStore, code: string, r: JobResult): Promise<boolean> {
   const k = await jobKeys(code);
-  return store.put(k.result, await sealObj(k, r, "result"), k.resultToken, JOB_DAYS);
+  return store.put(k.result, await sealObj(k, r, "result"), k.resultToken, JOB_DAYS, { only: true });
 }
 export async function getResult(store: LiveStore, code: string): Promise<JobResult | null> {
   const k = await jobKeys(code);

@@ -92,7 +92,7 @@ export function remoteToolDefs(): Json[] {
       name: "otevrit",
       title: "otevřít a přepočítat v MNCADu / open and compute in MNCAD",
       description:
-        "Use this when the script passes kontrola_zapisu. Stores the script encrypted for 10 days and returns a link and QR code; when the user opens it, MNCAD computes the script in the browser and shows the 3D model, drawings and log. Anyone with the link can see the content. A script with errors gets no link. | Odkaz a QR, který skript v prohlížeči sám přepočítá.",
+        "Use this when the script passes kontrola_zapisu. Stores an encrypted copy of the script and returns a link and QR code; the link stops working after 10 days. When the user opens it, MNCAD computes the script in the browser and shows the 3D model, drawings and log. Anyone with the link can see the content. A script with errors gets no link. | Odkaz a QR, který skript v prohlížeči sám přepočítá.",
       inputSchema: obj({ script: SCRIPT, title: str("název pro člověka / title shown to the user", { maxLength: 120 }), lang: LANG }, ["script"]),
       outputSchema: out({ url: { type: "string" }, code: { type: "string" }, expires: { type: "string" }, returns_result: { type: "boolean" }, issues: ISSUES }),
       annotations: { title: "MNCAD: open in browser", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },

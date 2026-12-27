@@ -12,6 +12,8 @@ Jedna složka pro čtyři hostitele. Všechny používají tentýž server `http
 Server model nepočítá: dá pravidla, zkontroluje zápis a vydá odkaz. Model spočítá MNCAD v prohlížeči člověka, výsledek si
 asistent přečte nástrojem `stav`. Kdo chce soubory rovnou na počítači, použije místní plugin `mncad` (potřebuje Node.js 22+).
 
+Skript server při kontrole přečte a uloží jen zašifrovanou kopii. Odkaz přestane platit po 10 dnech; do té doby obsah vidí každý, kdo ho má.
+
 ## Než se podá žádost do katalogu ChatGPT
 
 Žádost podává majitel. Chybí jen to, co jde doplnit až po spuštění serveru:
@@ -22,3 +24,4 @@ asistent přečte nástrojem `stav`. Kdo chce soubory rovnou na počítači, pou
 
 **English:** one folder for Claude Code, ChatGPT, Codex and Gemini CLI. All use the remote server `https://www.mnastrojarna.cz/mcp`;
 nothing to install, no sign-in. The server checks the script and issues a link, MNCAD computes the model in the user's browser.
+The server reads the script to check it and stores only an encrypted copy. The link stops working after 10 days; until then anyone who has it can see the content.

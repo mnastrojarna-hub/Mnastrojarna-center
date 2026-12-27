@@ -1,5 +1,5 @@
 /** Vzdálený MCP server (vlna 27): nástroje, obě éry protokolu, odmítnutí, limity, hlášení – bez sítě. */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryStore } from "../live/php";
 import { decodePng } from "../w26gui/image-file";
 import { BODY_MAX, MODERN } from "./http";
@@ -243,6 +243,40 @@ describe("hlášení", () => {
     expect(sent[1].p_report.actual).toContain("závit nejde");
     expect(sent[1].p_report.actual).not.toContain("a@b.cz");
     expect(shapeOf('díra 12 v 5 5 název "Abc"')).toBe('díra # v # # název "*"');
+    expect(shapeOf("zakázka začít model Tajfun Praha 7")).toBe("zakázka začít model * * #");
+  });
+  it("skript, klíč, kód ani odkaz se nedostanou do hlášení ani do výpisu serveru", async () => {
+    const out: unknown[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((k) => vi.spyOn(console, k).mockImplementation((...a) => void out.push(a)));
+    const { call, sent, later, store } = setup();
+    const ok = (await call("otevrit", { script: "kvádr 10 20 30 # Tajfun", title: "Tajfun" })).structuredContent;
+    const code = ok.code as string;
+    await call("kontrola_zapisu", { script: `Tajfunek\nkvádr Tajfun deska Tajfun\nblbost ${ok.url}\nblbost ${code}` });
+    await call("otevrit", { script: "blbost Tajfun 12" });
+    await call("stav", { code: `x${code}` });
+    await call("odkaz", { url: `https://evil.example/#m=${code}` });
+    const plain = "abcdefghijkABCDEFGHJKm"; // kód bez číslice
+    await call("nahlasit", { text: `nejde ${plain} ani ${ok.url}` });
+    await Promise.all(later);
+    spies.forEach((x) => x.mockRestore());
+    expect(out).toEqual([]);
+    expect(sent.length).toBeGreaterThan(2);
+    const all = JSON.stringify(sent);
+    for (const x of ["Tajfun ", "Tajfun\"", code, plain]) expect(all).not.toContain(x);
+    // uložená kopie je šifrovaná
+    for (const v of (store as MemoryStore).slots.values()) expect(Buffer.from(v.data).toString("latin1")).not.toContain("kv");
+  });
+  it("výsledek platnost odkazu neprodlouží a po vypršení se nezapíše", async () => {
+    const st = new MemoryStore();
+    const code = newJobCode();
+    await putJob(st, code, { v: 1, script: "kvádr 1 1 1", title: "", lang: "cs", at: 1 });
+    const slot = st.slots.get((await jobKeys(code)).result)!;
+    slot.exp -= 5 * 86_400_000;
+    const exp = slot.exp;
+    expect(await putResult(st, code, { v: 1, state: "done", at: 2, ok: true })).toBe(true);
+    expect(st.slots.get((await jobKeys(code)).result)!.exp).toBe(exp);
+    st.slots.get((await jobKeys(code)).result)!.exp = 1;
+    expect(await putResult(st, code, { v: 1, state: "done", at: 3, ok: true })).toBe(false);
   });
   it("příjem mimo provoz nástroj neshodí a položka odejde později", async () => {
     const s = setup();

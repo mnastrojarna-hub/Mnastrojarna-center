@@ -11,7 +11,7 @@ import { checkScript } from "./check";
 import { handleMcp, type McpHandlers } from "./http";
 import { Limiter, LIMITS } from "./limits";
 import { SITE } from "./link";
-import { RemoteReporter } from "./report";
+import { RemoteReporter, shapeOfMessage } from "./report";
 import { callRemoteTool, headLines, LOCAL_ONLY, REMOTE_TOOLS, remoteToolDefs, langOf, type Json, type RemoteTool, type ToolOut } from "./tools";
 import { TX, type RLang } from "./texts";
 
@@ -105,8 +105,8 @@ export function makeServer(o: ServerOptions): (req: Request) => Promise<Response
   const note = async (name: string, args: Json, r: ToolOut, lang: RLang) => {
     if (name === "kontrola_zapisu" || (name === "otevrit" && r.structured.issues)) {
       if (typeof args.script === "string") reporter.check(name, r.check ?? (await checkScript(args.script, lang)));
-    } else if (name === "hledat") reporter.auto("friction", "mcp.help-miss", `mcp hledat: ${String(args.query ?? "").slice(0, 80)}`, "nápověda najde zápis", "nic nenalezeno");
-    else if (name !== "nahlasit") reporter.auto("friction", `mcp.${name}`, `mcp ${name}`, "nástroj splní účel", r.text.split("\n")[0]);
+    } else if (name === "hledat") reporter.auto("friction", "mcp.help-miss", `mcp hledat: ${shapeOfMessage(String(args.query ?? ""), "").slice(0, 80)}`, "nápověda najde zápis", "nic nenalezeno");
+    else if (name !== "nahlasit") reporter.auto("friction", `mcp.${name}`, `mcp ${name}`, "nástroj splní účel", shapeOfMessage(r.text.split("\n")[0], ""));
   };
   const busy = (s: number, lang: RLang): ToolOut => ({ text: `✗ ${TX[lang].busy(s)}`, structured: { ok: false, verified: false, next: TX[lang].busy(s) }, isError: true, head: { cmd: "fail", open: 0, next: TX[lang].busy(s) } });
 
