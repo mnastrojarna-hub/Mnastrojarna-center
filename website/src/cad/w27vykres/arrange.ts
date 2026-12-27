@@ -9,7 +9,8 @@ import { withAnnotations } from "../drawing";
 import type { DrawingAnnotation } from "../types";
 import { clearAutoOverlaps } from "../w26koty/auto-clear";
 import { moveCallouts, overlapsAll } from "../w26vykres/frame-gap";
-import { shapeClashes, tidyMarks } from "./spread";
+import { relayoutEdited } from "../w25drwm16/tol-relayout";
+import { freeMark, shapeClashes, tidyMarks } from "./spread";
 import { withViewOpt } from "./view-cmd";
 
 /** volby bez ručních míst pohledů, které leží přes jiný pohled (null = pohledy se nepřekrývají nebo nemají ruční místo) */
@@ -52,3 +53,27 @@ export function arrangeAnns(res: DrawingResult, anns0: readonly DrawingAnnotatio
 }
 
 export const overlapsOn = (res: DrawingResult, anns: DrawingAnnotation[]) => sheetOverlaps(withAnnotations(res, anns));
+
+const pose = (a: DrawingAnnotation) => JSON.stringify({ ...a, placed: 0 });
+/**
+ * Právě vložená nebo přepsaná značka, kóta či popis: najde si místo bez překryvu (totéž, co dělá textový příkaz) a kóty a popisy,
+ * které umístil program, jí uhnou. `moved` = místo, kam uživatel klikl, bylo obsazené.
+ */
+export function settleAnn(res: DrawingResult, anns: readonly DrawingAnnotation[], id: string, o: Partial<DrawingOptions>): { anns: DrawingAnnotation[]; moved: boolean; others: number } {
+  const a = anns.find((x) => x.id === id);
+  if (!a) return { anns: [...anns], moved: false, others: 0 };
+  let next = [...anns];
+  if (a.type === "dim" || a.type === "callout") next = relayoutEdited(res, next, id, o).anns;
+  else if (a.placed !== "user") {
+    const f = freeMark(res, next, a);
+    if (f !== a) next = next.map((x) => (x.id === id ? f : x));
+  }
+  if (overlapsAll(withAnnotations(res, next))) next = arrangeAnns(res, next, o).anns;
+  const old = new Map(anns.map((x) => [x.id, x]));
+  const diff = next.filter((x) => pose(old.get(x.id)!) !== pose(x)).map((x) => x.id);
+  return { anns: next, moved: diff.includes(id), others: diff.filter((x) => x !== id).length };
+}
+
+/** co určuje rozvržení listu – změna znamená, že značky a pohledy mohou ležet jinde */
+export const layoutSig = (o: Partial<DrawingOptions>) =>
+  JSON.stringify([o.sheet, o.scale, o.orientation, o.projection, o.views, o.section, (o.aux ?? []).map((x) => x.id), (o.cuts ?? []).map((x) => x.id), (o.details ?? []).map((x) => [x.label, x.scale]), Object.entries(o.viewOpts ?? {}).map(([k, v]) => [k, v?.scale])]);

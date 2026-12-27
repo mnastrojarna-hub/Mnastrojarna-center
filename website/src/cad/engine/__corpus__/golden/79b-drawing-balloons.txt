@@ -191,11 +191,11 @@ Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
 Přepočet: list spočítaný z modelu r·?, model je teď r·? – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi
-Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
+Překryvy na listu: 1 (kóta × jiný pohled 1) – pohledy přes sebe: výkres uspořádat, menší měřítko nebo větší formát (výkres auto)
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
   přední (x = X, y = Z): x 0…110, y 0…20 mm · 1:1 · na listu x 34…144, y 166…186
   horní (x = X, y = Y): x 0…110, y 0…60 mm · 1:1 · na listu x 34…144, y 82…142
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+⚠ řádek 7: překryv na listu List 1: 1 překryvů – kóta × jiný pohled 1; např. kóta a1 × pohled horní – pohledy přes sebe: výkres uspořádat, menší měřítko nebo větší formát (výkres auto); kolize: a1 (kóta a1 × pohled horní) → výkres upravit a1 odsazení=24 (zbude překryvů 0); oprava ověřená MNCADem: výkres měřítko 1:2 (překryvů na listu 1 → 0)
 ✓ Kvádr 1 (box) · přidáno 132000 mm³ · těleso platné
 
 Dokument: „Deska K“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

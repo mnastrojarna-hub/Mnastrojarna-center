@@ -181,7 +181,8 @@ function hitsOf(M: MarkBody, c: Ctx, pad = 0): OverlapHit[] {
     const b = grow(b0, pad - 0.35);
     const bc = corners(b);
     if (c.geo.some(([p, q]) => cuts(p, q, bc))) add("mark-view", b0, tr("obrys dílu"));
-    for (const s of c.shapes) if (s.key !== M.view && clash(bc, s.hull)) add("mark-view", b0, tr("pohled {0}", shapeName(s.key)));
+    // od cizího pohledu má značka odstup aspoň 1 mm (praporek svaru končil přesně na hraně řezu)
+    for (const s of c.shapes) if (s.key !== M.view && clash(corners(grow(b0, pad + 1.5)), s.hull)) add("mark-view", b0, tr("pohled {0}", shapeName(s.key)));
     for (const t of c.tables) if (meet(b, t)) add("mark-view", b0, tr("tabulka"));
     if (c.frame && (b[0] < c.frame[0] || b[1] < c.frame[1] || b[2] > c.frame[2] || b[3] > c.frame[3])) add("mark-view", b0, tr("rám listu"));
     for (const o of c.marks) if (o.id !== M.id && o.body.some((x) => meet(b, grow(x, -0.35)))) add("mark-mark", b0, `„${o.name}“`);
@@ -307,6 +308,17 @@ function candidates(d: DrawingResult, a: DrawingAnnotation): DrawingAnnotation[]
     return list;
   }
   if (!MOVABLE.has(a.type) || !("at" in a)) return [a];
+  // šipka na kružnici (tolerance polohy díry): odkaz míří do středu, takže se šipka po kružnici posouvá za rámečkem
+  const tip = "leader" in a ? a.leader : undefined;
+  const circ = tip && v ? (v.ents ?? []).find((e): e is Extract<NonNullable<PlacedView["ents"]>[number], { t: "arc" }> => e.t === "arc" && Math.abs(e.da) > 6.2 && Math.abs(Math.hypot(tip[0] - e.c[0], tip[1] - e.c[1]) - e.r) < 0.2 / v.s) : undefined;
+  if (circ)
+    return ring(S(a.at)).map((q, i) => {
+      if (!i) return a;
+      const p = loc(q);
+      const l = Math.hypot(p[0] - circ.c[0], p[1] - circ.c[1]);
+      if (l < circ.r * 1.05) return a;
+      return { ...a, at: p, leader: [r3(circ.c[0] + ((p[0] - circ.c[0]) * circ.r) / l), r3(circ.c[1] + ((p[1] - circ.c[1]) * circ.r) / l)] } as DrawingAnnotation;
+    });
   return ring(S(a.at)).map((q, i) => (i ? ({ ...a, at: loc(q) } as DrawingAnnotation) : a));
 }
 

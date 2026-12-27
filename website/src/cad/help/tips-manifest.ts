@@ -318,6 +318,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["drawing-ws/dw-iso", "ISO pohled", "pracovní plocha výkresu"],
     ["drawing-ws/dw-section", "Řez", "pracovní plocha výkresu"],
     ["drawing-ws/dw-half", "Poloviční řez", "pracovní plocha výkresu"],
+    ["drawing-ws/dw-arrange", "Uspořádat", "pracovní plocha výkresu"],
     ["drawing-ws/vt-aux", "Pomocný pohled", "pracovní plocha výkresu"],
     ["drawing-ws/vt-stepped", "Zalomený řez", "pracovní plocha výkresu"],
     ["drawing-ws/vt-aligned", "Natočený řez", "pracovní plocha výkresu"],

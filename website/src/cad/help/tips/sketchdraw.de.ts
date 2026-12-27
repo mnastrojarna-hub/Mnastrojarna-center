@@ -648,6 +648,12 @@ export default {
     steps: ["Schnitt anklicken.", "Im Fenster Lage der Ebene, Blickseite und Maßstab einstellen."],
     cmd: "zeichnung schnitt XZ 0",
   },
+  "drawing-ws/dw-arrange": {
+    what: "Stellt Ansichten, Maße und Zeichen, die übereinander liegen, an den nächsten freien Platz.",
+    when: "Unten steht die Warnung vor einer Überlappung, oder eine Ansicht kam dazu bzw. das Blatt wurde kleiner.",
+    steps: ["Anordnen anklicken.", "Bleiben Überlappungen, größeres Format oder kleineren Maßstab wählen."],
+    cmd: "zeichnung anordnen",
+  },
   "drawing-ws/dw-half": {
     what: "Halb Ansicht, halb Schnitt – getrennt durch die Symmetrieachse.",
     when: "Symmetrische Teile und Drehteile: außen und innen in einer Ansicht.",

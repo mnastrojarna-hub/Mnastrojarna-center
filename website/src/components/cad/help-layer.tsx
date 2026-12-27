@@ -83,6 +83,7 @@ export function HelpLayer() {
       if (cur) hideTipOf(cur); // tlačítko pásu, na které se právě přejelo, už svou bublinu odpočítává
       cur = null;
     };
+    let key = "";
     const show = (el: HTMLElement) => {
       const own = el.title || el.closest<HTMLElement>("[title]")?.title;
       const info = controlInfo(el);
@@ -111,7 +112,12 @@ export function HelpLayer() {
       timer = setTimeout(() => (held = show(el)), HOLD);
     };
     const move = (e: PointerEvent) => {
-      if (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) >= 4) rest = null;
+      if (rest && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) >= 4) {
+        rest = null;
+        if (!cur) over(e); // prvek, který se po zavření okna objevil pod myší, vysvětlí se až po pohybu
+      }
+      // vlna 27: bublina z klávesnice (fokus se po zavření okna vrátil na prvek) zmizí i odjetím myší
+      if (e.pointerType !== "touch" && cur && !cur.contains(e.target as Node) && Math.hypot(e.movementX, e.movementY) > 0) leave();
       if (e.pointerType === "touch" && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop();
     };
     const up = (e: PointerEvent) => e.pointerType === "touch" && stop();
@@ -124,10 +130,13 @@ export function HelpLayer() {
     const focus = (e: FocusEvent) => {
       if (!microTipsEnabled()) return;
       const el = target(e.target);
+      if (key !== "Tab" && !key.startsWith("Arrow")) return; // fokus vrácený po Esc nebo Enteru bublinu neukáže
       if (!el || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || !el.matches(":focus-visible")) return; // u psaní by bublina překážela
       cur = el;
       show(el);
     };
+    const keys = (e: KeyboardEvent) => (key = e.key);
+    document.addEventListener("keydown", keys, true);
     document.addEventListener("pointerover", over, true);
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointermove", move, true);
@@ -139,6 +148,7 @@ export function HelpLayer() {
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {
       stop();
+      document.removeEventListener("keydown", keys, true);
       document.removeEventListener("pointerover", over, true);
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointermove", move, true);

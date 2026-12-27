@@ -223,3 +223,25 @@ vazba listu na model: co se na listu po přepočtu liší (jiná hodnota kóty, 
 Způsob výroby	Production process
 okno {0} × {1}	window {0} × {1}
 Vytržení 1 klikem	Break-out by 1 click
+⚠ zbylé překryvy: větší formát nebo menší měřítko (výkres auto, výkres A3)	⚠ remaining overlaps: larger sheet or smaller scale (drawing auto, drawing A3)
+✓ list uspořádán: překryvů {0} → {1}, přesunuto {2}	✓ sheet arranged: overlaps {0} → {1}, moved {2}
+Hotovo, na listu se nic nepřekrývá (přesunuto {0}).	Done, nothing overlaps on the sheet (moved {0}).
+ℹ na listu se nic nepřekrývá	ℹ nothing overlaps on the sheet
+ℹ značky přesunuty na volné místo: {0}	ℹ marks moved to a free place: {0}
+kóta × jiný pohled	dimension × another view
+Místo bylo obsazené – značka stojí vedle. Tažením ji posunete.	The place was occupied – the mark stands beside it. Drag to move it.
+Na listu se nic nepřekrývá.	Nothing overlaps on the sheet.
+obrys dílu	part outline
+odkaz popisu {0}	callout leader {0}
+pohled × pohled	view × view
+pohledy	views
+Pohledy by ležely přes sebe – postaveny na volné místo. Tažením je posunete jinam.	The views would overlap – placed in a free spot. Drag to move them.
+pohledy přes sebe: výkres uspořádat, menší měřítko nebo větší formát (výkres auto)	views over each other: drawing arrange, smaller scale or larger sheet (drawing auto)
+pohledy, kóty a značky, které leží přes sebe, postaví na volná místa	moves views, dimensions and marks lying over each other to free places
+pohledy, kóty a značky, které na listu leží přes sebe, postaví na volná místa (i ručně umístěné); co se nevejde, řekne s radou na větší formát nebo menší měřítko	moves views, dimensions and marks that overlap on the sheet to free places (also manually placed ones); what does not fit is reported with advice on a larger sheet or a smaller scale
+rám listu	sheet frame
+tabulka	table
+Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.	Overlaps left: {0}. Choose a larger sheet or a smaller scale.
+značka × pohled	mark × view
+značka × značka nebo text	mark × mark or text
+značky na volné místo: výkres uspořádat	marks to a free place: drawing arrange

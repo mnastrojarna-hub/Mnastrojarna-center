@@ -7,50 +7,36 @@ import { STANDARD_SCALES, scaleLabel, type DrawingOptions, type SheetName } from
 import { tr } from "@/cad/i18n";
 import { cn } from "@/lib/cn";
 import { askText } from "../ask-dialog";
-import { CadIcon, type CadIconName } from "../cad-icons";
-import { TipBox, microTipsEnabled } from "../micro-tip";
+import type { CadIconName } from "../cad-icons";
+import { Ribbon } from "../ribbon";
 
 export type BarItem = { id: string; icon: CadIconName; label: string; hint: string; kbd?: string; on?: boolean; run: () => void; data?: Record<string, string>; tip: string };
-export type BarGroup = { label: string; items: BarItem[] };
+export type BarGroup = { label: string; /** kolik prvních je velkých */ big: number; items: BarItem[] };
 
-function BarBtn({ t }: { t: BarItem }) {
-  return (
-    <TipBox tip={{ id: t.tip, ctx: "drawing-ws", label: t.label, kbd: t.kbd, hint: t.hint }} className="flex">
-      <button type="button" {...t.data} data-dw={t.id} aria-pressed={!!t.on} title={microTipsEnabled() ? undefined : t.kbd ? `${t.hint} (${t.kbd})` : t.hint} onClick={t.run} className="cad-volba cad-dw-btn">
-        <CadIcon name={t.icon} className="h-8 w-8" />
-        <span>{t.label}</span>
-      </button>
-    </TipBox>
-  );
-}
-
+/** Pás výkresu = stejný pás karet jako u modelu a u 2D výkresu (velké ikony, skupiny, posun do stran). */
 export function DrawingBar({ groups, opts, set }: { groups: BarGroup[]; opts: DrawingOptions; set: <K extends keyof DrawingOptions>(k: K, v: DrawingOptions[K]) => void }) {
   return (
-    <div data-drawing-bar className="cad-okno-telo cad-dw-bar">
-      {groups.map((g) => (
-        <div key={g.label} role="group" aria-label={g.label} className="cad-dw-skupina">
-          <div className="flex">
-            {g.items.map((t) => (
-              <BarBtn key={t.id} t={t} />
-            ))}
+    <div data-drawing-bar>
+      <Ribbon
+        ctx="drawing-ws"
+        groups={groups.map((g) => ({ label: g.label, big: g.big, items: g.items.map((t) => ({ id: t.tip, label: t.label, icon: t.icon, hint: t.hint, kbd: t.kbd, active: !!t.on, onClick: t.run, data: { ...t.data, "data-dw": t.id } })) }))}
+        right={
+          <div role="group" aria-label={tr("List")} className="flex shrink-0 select-none flex-col border-l border-[#d5dbe2] px-2 pt-1">
+            <div className="flex flex-1 flex-col justify-center gap-1.5">
+              <SheetScale value={opts.scale} onChange={(v) => set("scale", v)} auto={tr("Měřítko auto")} label={tr("Měřítko listu")} data="sheet" />
+              <select data-dw-format aria-label={tr("Formát")} value={opts.sheet} onChange={(e) => set("sheet", e.target.value as DrawingOptions["sheet"])} className="cad-dw-pole">
+                <option value="auto">{tr("Formát auto")}</option>
+                {(["A4", "A3", "A2", "A1", "A0"] as SheetName[]).map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="mt-0.5 border-t border-[#d5dbe2]/80 pb-1 pt-1 text-center text-[13px] font-semibold tracking-wide text-[#3f4a57]">{tr("List")}</p>
           </div>
-          <p>{g.label}</p>
-        </div>
-      ))}
-      <div role="group" aria-label={tr("List")} className="cad-dw-skupina">
-        <div className="flex flex-1 flex-col justify-center gap-1 px-1">
-          <SheetScale value={opts.scale} onChange={(v) => set("scale", v)} auto={tr("Měřítko auto")} label={tr("Měřítko listu")} data="sheet" />
-          <select data-dw-format aria-label={tr("Formát")} value={opts.sheet} onChange={(e) => set("sheet", e.target.value as DrawingOptions["sheet"])} className="cad-dw-pole">
-            <option value="auto">{tr("Formát auto")}</option>
-            {(["A4", "A3", "A2", "A1", "A0"] as SheetName[]).map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-        <p>{tr("List")}</p>
-      </div>
+        }
+      />
     </div>
   );
 }

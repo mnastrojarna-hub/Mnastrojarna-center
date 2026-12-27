@@ -3324,6 +3324,7 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | \`výkres upravit a3 druh=teoretický|kontrolní|pomocný|běžný místa=2 předpona="4× "\` · \`výkres tolerance a3 -0,1 -0,3\` | druh kóty (rámeček / ovál / závorka), desetinná místa; úchylky se znaménky i +/+ a −/−; horní < dolní = ✗ |
 | \`výkres značka drsnost Ra 1,6 s úběrem způsob "broušeno" směr ⊥ dokola pohled přední v 80 10\` · \`výkres značka tolerance poloha Ø0,1(M) A B(M) C …\` | úplná značka drsnosti a rámeček s Ø, Ⓜ / Ⓛ a až třemi základnami |
 | \`výkres značka svar koutový a5 délka 50 počet 3 rozteč 100 kolem metoda 135 pohled přední v 0 30\` · \`výkres značka hrana -0,3 pohled přední v 80 50\` | svar ISO 2553 a stav hrany ISO 13715 přímo na hranu pohledu |
+| \`výkres uspořádat\` | pohledy, kóty a značky přes sebe postaví na volná místa; nová značka nebo pohled si volné místo najde i bez příkazu; en \`drawing arrange\`, de \`zeichnung anordnen\` |
 | \`výkres změny\` · \`výkres změny hotovo\` · \`výkres ukázat a3\` · \`výkres najít "Díra 1"\` | co na listu změnila změna modelu (jiná hodnota, nová, zaniklá), místo kóty v modelu a rozměr, který ji řídí, kóty prvku; en \`drawing changes / show / find\`, de \`zeichnung modelländerungen / zeigen / finden\` |
 | \`výkres model "Hřídel" [pohled horní] [měřítko 1:2]\` · \`výkres model smazat "Hřídel"\` | další model na listu: komponenta sestavy nebo otevřená záložka |
 | \`výkres stav list 2\` · \`výkres stav vše\` | stav zvoleného / všech listů (přehled listů, souřadnice, id, razítko, revize) |

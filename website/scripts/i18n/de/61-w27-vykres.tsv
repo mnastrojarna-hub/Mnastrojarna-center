@@ -223,3 +223,25 @@ vazba listu na model: co se na listu po přepočtu liší (jiná hodnota kóty, 
 Způsob výroby	Fertigungsverfahren
 okno {0} × {1}	Fenster {0} × {1}
 Vytržení 1 klikem	Ausbruch mit 1 Klick
+⚠ zbylé překryvy: větší formát nebo menší měřítko (výkres auto, výkres A3)	⚠ übrige Überlappungen: größeres Format oder kleinerer Maßstab (zeichnung auto, zeichnung A3)
+✓ list uspořádán: překryvů {0} → {1}, přesunuto {2}	✓ Blatt angeordnet: Überlappungen {0} → {1}, verschoben {2}
+Hotovo, na listu se nic nepřekrývá (přesunuto {0}).	Fertig, auf dem Blatt überlappt nichts (verschoben {0}).
+ℹ na listu se nic nepřekrývá	ℹ auf dem Blatt überlappt nichts
+ℹ značky přesunuty na volné místo: {0}	ℹ Zeichen an freien Platz verschoben: {0}
+kóta × jiný pohled	Maß × andere Ansicht
+Místo bylo obsazené – značka stojí vedle. Tažením ji posunete.	Der Platz war belegt – das Zeichen steht daneben. Durch Ziehen verschieben.
+Na listu se nic nepřekrývá.	Auf dem Blatt überlappt nichts.
+obrys dílu	Teilkontur
+odkaz popisu {0}	Hinweislinie {0}
+pohled × pohled	Ansicht × Ansicht
+pohledy	Ansichten
+Pohledy by ležely přes sebe – postaveny na volné místo. Tažením je posunete jinam.	Die Ansichten würden überlappen – auf freien Platz gestellt. Durch Ziehen verschieben.
+pohledy přes sebe: výkres uspořádat, menší měřítko nebo větší formát (výkres auto)	Ansichten übereinander: zeichnung anordnen, kleinerer Maßstab oder größeres Format (zeichnung auto)
+pohledy, kóty a značky, které leží přes sebe, postaví na volná místa	stellt übereinander liegende Ansichten, Maße und Zeichen an freie Plätze
+pohledy, kóty a značky, které na listu leží přes sebe, postaví na volná místa (i ručně umístěné); co se nevejde, řekne s radou na větší formát nebo menší měřítko	stellt Ansichten, Maße und Zeichen, die auf dem Blatt übereinander liegen, an freie Plätze (auch von Hand gesetzte); was nicht passt, wird mit Rat zu größerem Format oder kleinerem Maßstab gemeldet
+rám listu	Blattrahmen
+tabulka	Tabelle
+Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.	Verbleibende Überlappungen: {0}. Größeres Format oder kleineren Maßstab wählen.
+značka × pohled	Zeichen × Ansicht
+značka × značka nebo text	Zeichen × Zeichen oder Text
+značky na volné místo: výkres uspořádat	Zeichen an freien Platz: zeichnung anordnen

@@ -909,6 +909,11 @@
    "scenarios": [],
    "rows": 3
   },
+  "výkres uspořádat": {
+   "cat": "výkres",
+   "scenarios": [],
+   "rows": 1
+  },
   "výkres změny": {
    "cat": "výkres",
    "scenarios": [],
@@ -3563,6 +3568,11 @@
    "cat": "výkres",
    "where": "pracovní plocha výkresu",
    "cmd": "výkres řez XZ 0 poloviční"
+  },
+  "drawing-ws/dw-arrange": {
+   "cat": "výkres",
+   "where": "pracovní plocha výkresu",
+   "cmd": "výkres uspořádat"
   },
   "drawing-ws/vt-aux": {
    "cat": "výkres",

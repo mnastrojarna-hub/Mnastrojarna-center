@@ -184,6 +184,7 @@ výkres pozice, výkres vygenerované => u:drawing-positions-panel.tsx#Pozice a 
 výkres pružiny => u:drawing-workspace.tsx#Tabulka údajů pružiny
 výkres skryté => u:drawing-workspace.tsx#Skryté hrany (čárkovaně)
 výkres změny => u:w27vykres/changes-bar.tsx#Vzít na vědomí
+výkres uspořádat => g:drawing-ws/dw-arrange
 výkres ukázat => u:w27vykres/ann-win.tsx#Ukázat v modelu
 výkres najít => u:cad-app.tsx#Ukázat na výkrese
 výkres detail => g:drawing-ws/ann-detail

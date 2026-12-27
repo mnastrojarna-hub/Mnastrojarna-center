@@ -481,7 +481,7 @@ Majitel: „Zaměř se i na tvorbu výkresu z modelu: promítnout šikovný pohl
 | VM27-06 | **Tolerance kóty se znaménky:** ±, horní/dolní (+/−, +/+, −/−, 0/−), uložení H7/g6 s úchylkami, meze, teoretický, pomocný, kontrolní rozměr, počet míst. Znaménko přepínačem, ne psaním. | Všechny kombinace klikem, kontrola horní > dolní, správně v PDF, DXF a DWG. **HOTOVO:** zpětné čtení PDF, DXF i DWG ve zkoušce | P1 |
 | VM27-07 | **Drsnost (háčky), geometrické tolerance, základny, svary, stav hran, texty s odkazem:** vkládání klikem na čáru nebo kótu, paleta s obrázky, souhrnná drsnost nad razítkem. | Každá značka podle normy, drží se modelu. **HOTOVO** | P1 |
 | VM27-08 | **Zpětná vazba s modelem:** kóta, značka i označení ukáže své místo ve 3D a naopak; změna modelu výkres opraví a změněné označí. | Ověřeno na změně rozměru, přidání díry, smazání prvku. **HOTOVO** | P1 |
-| VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. **HOTOVO:** 12, 20 a 13 kliků; „před“ jen spočítáno z rozložení | P1 |
+| VM27-09 | **Ovládání:** pás výkresu s velkými ikonami, klik na pohled/kótu/značku otevře přehledné nastavení, běžné volby na jeden klik. | Výkres hřídele, frézovaného dílu a svařence celý jen klikáním; počty kliků před a po. **HOTOVO:** 12, 20 a 13 kliků; „před“ jen spočítáno z rozložení. Druhé kolo: pás stejný jako u modelu, nic na listu přes nic (`výkres uspořádat`), měřítko 1:1 přednostně | P1 |
 
 ### 6.12h Velká sestava z disku počítače a pomoc při sekání (požadavek majitele 26. 12. 2026, před verzí do počítače)
 

@@ -128,4 +128,34 @@ Celkem hřídel 12, držák 20, svařenec 13 kliků.
 
 - Skryté hrany a osy se zapínají pro celý list, ne pro jeden pohled. Metoda promítání 1 / 3 je dál v panelu listu.
 - Razítko, kusovník a revize mají dosavadní formuláře v panelu, jen je nad ním pás a okno vybraného prvku.
+- Vložený pohled se staví na volné místo, ale ne podle obsahu: u řídkého listu může zůstat prázdná část.
 - Písmeno základny a písmeno detailu se můžou shodovat (oboje začíná A); písmeno základny jde přepsat v jejím okně.
+
+## Druhé kolo po prohlídce listů (27. 12. 2026)
+
+- **Nic přes sebe.** Kontrola překryvů nově zná pohled × pohled, kótu × jiný pohled a značku × pohled, značku, text, kótu,
+  tabulku i rám. Tatáž kontrola běží už při vložení: nový pohled, kóta a značka si najdou nejbližší volné místo. Po změně
+  formátu, měřítka nebo sady pohledů se rozestaví znovu. Otevření starého listu ani změna modelu nic nepřesouvá.
+- Co uživatel posune sám, zůstane. Když tím vznikne překryv, list to řekne a tlačítko **Uspořádat** (`výkres uspořádat`) ho odstraní.
+- **Měřítko.** Nový výkres volí 1:1, dokud se díl vejde na A4 nebo A3, až pak menší měřítko. Hřídel 120 mm je tak na A4 v 1:1.
+- **Pás výkresu** je tentýž pás karet jako u modelu a u 2D výkresu: ikony 48 px, vedlejší 32 px ve dvou řadách, skupiny, posun.
+- Základna a šipka tolerance stojí na hraně v místě kliknutí, dřív se chytaly nejbližšího vrcholu nebo konce osy.
+- Po změně formátu se celý list znovu vejde na obrazovku.
+
+## Co ještě chybí proti běžným CAD (druhá analýza)
+
+P1 = dílna to potřebuje často, P2 = občas, P3 = výjimečně.
+
+| Co chybí | P | Jak to jde dnes |
+|---|---|---|
+| Skryté hrany, tečné hrany a osy zvlášť pro každý pohled | P1 | jen pro celý list, ISO zvlášť |
+| Nový výkres bez „Výkres auto“ neokótuje úhel a polohu šikmé plochy | P1 | Výkres auto nebo Kontrola kót, Doplnit |
+| Vynesený a sklopený průřez (ISO 128-3) | P1 | celý řez s vlastním měřítkem |
+| Styl kót a písma podniku uložený jako šablona | P1 | výška písma u textu, šablona jen pro razítko |
+| Kóta délky oblouku a lomená kóta velkého poloměru | P2 | poznámka s odkazem |
+| Rozložená sestava jako pohled na listu | P2 | rozložení jen v 3D okně |
+| Složený rámeček geometrické tolerance (dvě řady, spojovací kóta) | P2 | dva samostatné rámečky |
+| Revizní obláček kolem změny | P2 | značka revize a tabulka změn |
+| Úhel a rozteč šraf po dílech ručně | P2 | program je střídá sám |
+| Hromadné zarovnání vybraných kót do řady | P2 | Uspořádat nebo tažení po jedné |
+| Značky pájených a lepených spojů | P3 | poznámka s odkazem |

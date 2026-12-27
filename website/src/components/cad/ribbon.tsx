@@ -35,6 +35,8 @@ export type RItem = {
   split?: Split;
   /** klíč varianty ve skupině */
   vkey?: string;
+  /** další atributy tlačítka (přepínače nástrojů výkresu) */
+  data?: Record<string, string>;
 };
 export type RMenuEntry = RItem | { divider: true; label?: string };
 /** Skupina pásu: první `big` položek jsou velká tlačítka (ikona 48 px), zbytek vedlejší (32 px) ve sloupcích po dvou. */
@@ -296,6 +298,8 @@ function RibbonBtn({ it, ctx, big }: { it: RItem; ctx?: string; big?: boolean })
           title={t.on ? undefined : tip(it)}
           aria-keyshortcuts={it.kbd || undefined}
           aria-label={big ? undefined : it.label}
+          aria-pressed={it.data ? !!it.active : undefined}
+          {...it.data}
           onClick={() => (it.menu && !sp ? (m.open ? m.setOpen(false) : openMenu()) : run(it))}
           onKeyDown={(e) => {
             if (menu && e.key === "ArrowDown") {

@@ -648,6 +648,12 @@ export default {
     steps: ["Klikněte na Řez.", "V okně nastavte polohu roviny, stranu pohledu a měřítko."],
     cmd: "výkres řez XZ 0",
   },
+  "drawing-ws/dw-arrange": {
+    what: "Pohledy, kóty a značky, které leží přes sebe, postaví na nejbližší volné místo.",
+    when: "Dole svítí výstraha o překryvu, nebo jste přidali pohled či zmenšili list.",
+    steps: ["Klikněte na Uspořádat.", "Když překryvy zbudou, zvolte větší formát nebo menší měřítko."],
+    cmd: "výkres uspořádat",
+  },
   "drawing-ws/dw-half": {
     what: "Polovina pohled, polovina řez – dělí je osa souměrnosti.",
     when: "Souměrné a soustružené díly: v jednom pohledu tvar zvenku i uvnitř.",

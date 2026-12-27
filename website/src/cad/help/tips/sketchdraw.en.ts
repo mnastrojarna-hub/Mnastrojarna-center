@@ -648,6 +648,12 @@ export default {
     steps: ["Click Section.", "Set the plane position, viewing side and scale in the window."],
     cmd: "drawing section XZ 0",
   },
+  "drawing-ws/dw-arrange": {
+    what: "Moves views, dimensions and marks that lie over each other to the nearest free place.",
+    when: "The overlap warning is lit, or you added a view or reduced the sheet.",
+    steps: ["Click Arrange.", "If overlaps remain, choose a larger sheet or a smaller scale."],
+    cmd: "drawing arrange",
+  },
   "drawing-ws/dw-half": {
     what: "Half view, half section – divided by the symmetry axis.",
     when: "Symmetric and turned parts: outside and inside in one view.",
