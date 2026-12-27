@@ -10,6 +10,7 @@
  */
 import * as r from "replicad";
 import { tr } from "./i18n";
+import { shapeBox } from "./w27velky/parts";
 import type { Vec2, Vec3 } from "./types";
 import type { Cam, Layer, Poly, View, ViewEnt } from "./drawing";
 import type { SpringMark } from "./drawing-doc";
@@ -431,7 +432,7 @@ export function booleanEach(shape: Shape3, tool: Shape3, op: "cut" | "intersect"
 
 /** rozsah tělesa podél směru */
 function spanAlong(shape: Shape3, d: Vec3): [number, number] {
-  const [[x0, y0, z0], [x1, y1, z1]] = shape.boundingBox.bounds as [Vec3, Vec3];
+  const [[x0, y0, z0], [x1, y1, z1]] = shapeBox(shape as unknown as Parameters<typeof shapeBox>[0]);
   let lo = Infinity;
   let hi = -Infinity;
   for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) {
@@ -442,7 +443,7 @@ function spanAlong(shape: Shape3, d: Vec3): [number, number] {
   return [lo, hi];
 }
 const diag = (shape: Shape3) => {
-  const [[x0, y0, z0], [x1, y1, z1]] = shape.boundingBox.bounds as [Vec3, Vec3];
+  const [[x0, y0, z0], [x1, y1, z1]] = shapeBox(shape as unknown as Parameters<typeof shapeBox>[0]);
   return Math.hypot(x1 - x0, y1 - y0, z1 - z0);
 };
 

@@ -46,7 +46,7 @@ export const resultLines = (t: string): string[] =>
 const RA = ["0,4", "0,8", "1,6", "3,2", "6,3", "12,5"];
 const FORMATS = ["", "A4", "A3", "A2", "A1"];
 
-export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle, assembly }: { /** list sestavy: připojení výkresů dílů a kontrolní náhled (N22-08) */ assembly?: boolean; run: (cmd: string) => Promise<string>; ann: readonly DrawingAnnotation[]; /** obecná drsnost v razítku */ generalRa: string; /** list už nese ruční kóty nebo poznámky */ hasSheetEdits: boolean; /** ukázat pole razítka, kterých se nález týká */ onTitle: () => void }) {
+export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle, onSheet, assembly }: { /** `výkres auto` nakreslil list (první řádek hodnocení) */ onSheet?: (head: string) => void; /** list sestavy: připojení výkresů dílů a kontrolní náhled (N22-08) */ assembly?: boolean; run: (cmd: string) => Promise<string>; ann: readonly DrawingAnnotation[]; /** obecná drsnost v razítku */ generalRa: string; /** list už nese ruční kóty nebo poznámky */ hasSheetEdits: boolean; /** ukázat pole razítka, kterých se nález týká */ onTitle: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [score, setScore] = useState<ScoreView | null>(null);
   const [msg, setMsg] = useState<{ bad: boolean; text: string } | null>(null);
@@ -65,6 +65,7 @@ export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle, 
       if (!bad && rate) t = await run("výkres hodnocení");
       const s = readScore(t);
       if (s) setScore(s);
+      if (!bad && cmd.startsWith("výkres auto")) onSheet?.(s?.head ?? tr("List je hotový"));
       if (tell && !bad) setInfo(resultLines(t));
       if (bad) setMsg({ bad: true, text: bad });
     } catch (e) {

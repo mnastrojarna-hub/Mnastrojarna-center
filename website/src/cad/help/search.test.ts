@@ -233,7 +233,7 @@ describe("hodnocení na otázkách agenta", () => {
     const head = (lang: CadLang, n: number) => {
       setLang(lang);
       // rozpočet na n řádků: kompaktní odpověď nemá záhlaví, proto přes dotaz s rozpočtem a kontrolu textu záhlaví
-      const a = searchAnswer("kusovník", lang, n === 1 ? 200 : n === 3 ? 330 : 1536);
+      const a = searchAnswer("kusovník", lang, n === 1 ? 200 : n === 3 ? 400 : 1536);
       return a.lines[0];
     };
     expect(head("cs", 1)).toMatch(/– 1 nejlepší výsledek \(/);

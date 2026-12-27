@@ -61,6 +61,8 @@ import { movedText, othersText, overlapNote, relayoutEdited } from "@/cad/w25drw
 import { sheetOverlaps } from "@/cad/drawing-overlaps";
 import { SheetAside } from "./bottom-sheet";
 import { levelExtras, levelOf, switchLevel, switchSheets, type BomLevel, type LevelSet } from "@/cad/w26podsestavy/bom-level"; // V26-11
+import { bomAuto } from "@/cad/w27velky/bom-auto"; // vlna 27: výkres velké sestavy
+import { BIG_SOLIDS } from "@/cad/w27velky/progress";
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { genEditCount } from "@/cad/drawing-boxsel";
 import { TitleBlockSection } from "./drawing-title-panel";
@@ -233,6 +235,11 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   /** V26-11: kusovník a pozice na úrovni zvolené listem; `bothLevels` = doplňky pro výpočet všech listů (každý má svou volbu) */
   const bothLevels = useMemo(() => ({ bom: bom0, balloons: balloons0, ...(bomAt ? { level: bomLevel ?? ("parts" as const), atLevel: bomAt } : {}) }), [bom0, balloons0, bomAt, bomLevel]);
   const { bom, balloons } = useMemo(() => levelExtras(bothLevels, { bomLevel: opts.bomLevel }), [bothLevels, opts.bomLevel]);
+  /** nový list velké sestavy: kusovník a pozice po podsestavách, když by se díly na list čitelně nevešly (vlna 27, w27velky/bom-auto.ts) */
+  const largeBom = (o: DrawingOptions): DrawingOptions => {
+    const level = bomAuto(doc, o, bothLevels).level;
+    return level ? { ...o, bomLevel: level } : o;
+  };
   /** `isNew` = nový list: autor a nepředepsané tolerance z Nastavení → Výkres (B55); uložený list má své */
   const freshMeta = (isNew = false): DrawingMeta => ({
     name: doc.name,
@@ -379,7 +386,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     dirty.current = false;
     if (sv?.options) setOpts({ ...defaultDrawingOptions, ...(sv.options as Partial<DrawingOptions>), views: { ...defaultDrawingOptions.views, ...((sv.options as Partial<DrawingOptions>).views ?? {}) } });
     else {
-      const o = loadOpts();
+      const o = largeBom(loadOpts());
       setOpts(o);
       // dokument bez výkresu: první list se uloží hned – výkres existuje, jakmile je otevřený (Otevřít výkres ▼, další
       // Nový výkres = „Výkres 2“), i když se na něm nic nezmění (sestava bez Chytrých kót); bez kroku historie (Zpět by ho
@@ -397,6 +404,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     setDimSel([]);
     setDimBox(null);
   };
+  /** další spočítaný list se zobrazí celý (ne v posunu a zvětšení předchozího) */
+  const refit = useRef(false);
   const loadRef = useRef(loadSheet);
   loadRef.current = loadSheet;
   useEffect(() => loadRef.current(), [sheetIdx, group]);
@@ -421,6 +430,10 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       setSheetIdxRaw(i);
       return;
     }
+    // vlna 27 (MG27-06): příkaz (`výkres auto`) změnil formát, měřítko nebo pohledy → nový list se přizpůsobí oknu
+    const o = (sheets[sheetIdx]?.options ?? {}) as Partial<DrawingOptions>;
+    const look = (x: Partial<DrawingOptions>) => JSON.stringify([x.sheet, x.scale, x.orientation, x.views, x.section, x.bomLevel, x.bomPlace]);
+    if (saved && look({ ...opts, ...o }) !== look(opts)) refit.current = true;
     loadRef.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawings]);
@@ -573,7 +586,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     const cur = sheets.length ? [...sheets] : [];
     cur[sheetIdx] = stampOrigin(saved, sheetDoc(), "user");
     const n = cur.length + 1;
-    cur.push({ id: uid(), name: tr("List {0}", n), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "", roughness: meta.roughness || sheetPrefs().meta.roughness, edges: meta.edges || sheetPrefs().meta.edges } as Record<string, unknown>, annotations: [] });
+    cur.push({ id: uid(), name: tr("List {0}", n), options: largeBom(newSheetOptions()) as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "", roughness: meta.roughness || sheetPrefs().meta.roughness, edges: meta.edges || sheetPrefs().meta.edges } as Record<string, unknown>, annotations: [] });
     dirty.current = false;
     emit(cur);
     setSheetIdx(n - 1, cur[n - 1].id);
@@ -596,7 +609,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     // Chytrých kót bez kroku); založení výkresu je další, samostatný krok – Ctrl+Z hned potom vrátí jen nový výkres
     const base = persistNow() ?? all;
     const name = nextDrawingName({ drawings: base } as CadDoc);
-    const first: DrawingDoc = inDrawing({ id: uid(), name: tr("List {0}", 1), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "", roughness: meta.roughness || sheetPrefs().meta.roughness, edges: meta.edges || sheetPrefs().meta.edges } as Record<string, unknown>, annotations: [] }, name);
+    const first: DrawingDoc = inDrawing({ id: uid(), name: tr("List {0}", 1), options: largeBom(newSheetOptions()) as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "", roughness: meta.roughness || sheetPrefs().meta.roughness, edges: meta.edges || sheetPrefs().meta.edges } as Record<string, unknown>, annotations: [] }, name);
     const out = fin([...base, first]);
     dirty.current = false;
     wrote.current = JSON.stringify(out);
@@ -654,7 +667,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   // vlna 26: „?“ v prázdných buňkách razítka listu z `výkres auto` (V26-06) a legenda kót k potvrzení (R23) stejně jako v listu z příkazu
   const sheetId = sheets[sheetIdx]?.id ?? "";
   const legend = dimLegendLines(doc, sheetId);
-  const computeSheet = () => cad.drawing(doc, { ...meta, ...(asksTitle({ options: opts as unknown as Record<string, unknown> }) ? { ask: true as const } : {}), ...(legend.length ? { dimLegend: legend } : {}), threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
+  const [again, setAgain] = useState(0); // promítnout znovu po Zrušit (vlna 27)
+  const computeSheet = (o: DrawingOptions = opts) => cad.drawing(doc, { ...meta, ...(asksTitle({ options: opts as unknown as Record<string, unknown> }) ? { ask: true as const } : {}), ...(legend.length ? { dimLegend: legend } : {}), threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, o);
   /** číslo výpočtu, ze kterého je `res` */
   const resSeq = useRef(0);
   /** náhled odpovídá aktuálním polím (false = přepočet ještě běží nebo čeká na prodlevu) */
@@ -666,6 +680,12 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     const t = setTimeout(async () => {
       const t0 = performance.now();
       try {
+        // vlna 27: první list velké sestavy hned s nárysem a půdorysem, další pohledy a 3D náhled se doplní
+        if (!res && (bom0 ?? []).reduce((n, b) => n + b.qty, 0) >= BIG_SOLIDS) {
+          const d0 = await computeSheet({ ...opts, views: { front: true, top: opts.views.top, left: false, right: false, back: false, bottom: false, iso: false } });
+          if (id !== seq.current) return;
+          setRes(d0);
+        }
         const d = await computeSheet();
         if (id !== seq.current) return;
         fresh.current = true;
@@ -681,7 +701,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     }, 220);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, mid, meta, threads, opts, bom, showBom, balloons, sheetIdx, sheets.length]);
+  }, [doc, mid, meta, threads, opts, bom, showBom, balloons, sheetIdx, sheets.length, again]);
 
   const set = <K extends keyof DrawingOptions>(k: K, v: DrawingOptions[K]) => {
     markDirty();
@@ -973,12 +993,14 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   useLayoutEffect(() => {
     if (!res) return;
     const key = `${saved?.id ?? ""}|${res.sheet.name}-${res.sheet.w}`;
-    if (fitted.current !== key) {
+    if (fitted.current !== key || refit.current) {
+      const again = refit.current || (fitted.current?.startsWith(`${saved?.id ?? ""}|`) ?? false); // týž list jiné velikosti: starý posun neplatí
       fitted.current = key;
+      refit.current = false;
       // R26-01: zpět na listu je člověk tam, kde byl (posun a zvětšení), je-li plátno stejně velké
       const el = canvas.current;
       const m = sheetMemory.get(saved?.id);
-      if (m && el && m.w === el.clientWidth && m.h === el.clientHeight) setViewTf({ x: m.x, y: m.y, z: m.z });
+      if (!again && m && el && m.w === el.clientWidth && m.h === el.clientHeight) setViewTf({ x: m.x, y: m.y, z: m.z });
       else fit();
     }
   }, [res, fit, saved?.id]);
@@ -1641,6 +1663,12 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           {onRunText && (
             <DrawingAutoPanel
               run={onRunText}
+              // na telefonu panel zakrývá list – po dokončení se zavře a výsledek řekne hláška
+              onSheet={(head) => {
+                if (window.innerWidth >= 640) return;
+                setPanelOpen(false);
+                flash(head);
+              }}
               assembly={doc.kind === "assembly"}
               ann={ann}
               generalRa={meta.roughness ?? ""}
@@ -2314,7 +2342,16 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
               </div>
             </div>
           )}
-          {error && <div className="absolute left-1/2 top-4 -translate-x-1/2 rounded-lg bg-brand px-4 py-2 text-[13px] text-white shadow-lg">{error}</div>}
+          {error && (
+            <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-lg bg-brand px-4 py-2 text-[13px] text-white shadow-lg">
+              {error}
+              {!busy && (
+                <button type="button" data-drawing-again className="ml-3 rounded border border-white/60 px-2 py-0.5 font-semibold hover:bg-white/15" onPointerDown={(e) => e.stopPropagation()} onClick={() => (setError(null), setAgain((n) => n + 1))}>
+                  {tr("Promítnout znovu")}
+                </button>
+              )}
+            </div>
+          )}
           {res?.issues?.some((i) => i.kind === "sheet-fit") && opts.scale !== "auto" && (
             // Q-U12d (vlna 24): ruční měřítko, ve kterém se pohledy nevejdou (překryjí razítko / kóty) – přeskládat jedním klikem
             <div data-fit-warning className="absolute left-1/2 top-4 z-10 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 text-[12px] text-amber-900 shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
