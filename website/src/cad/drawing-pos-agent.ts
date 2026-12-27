@@ -15,7 +15,7 @@ import { tr } from "./i18n";
 import type { DrawingDoc, Vec2 } from "./types";
 
 type Ctx = { sheet: () => DrawingDoc; put: (s: DrawingDoc) => void; compute: () => Promise<DrawingResult> };
-const viewName = (k: string) => tr(VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
+const viewName = (k: string) => k === "section" ? tr("řez A–A") : tr(VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
 
 /** řádky stavu: pozice po pohledech, kusovník, překryvy (`ov` = výsledek kontroly překryvů hotového listu) */
 export function positionLines(res: DrawingResult, o: Partial<DrawingOptions>, ov: SheetOverlaps | null): string[] {

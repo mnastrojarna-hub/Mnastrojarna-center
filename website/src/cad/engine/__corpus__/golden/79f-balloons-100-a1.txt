@@ -310,6 +310,7 @@ Kóty a popisy (0, z toho vygenerovaných 0):
 Duplicity: žádné
 Kontrola kót: celkové rozměry 3/3 (sestava – rozměry dílů se kontrolují na výkresech dílů)
 Kontrola listu sestavy: celkové rozměry 3/3 · kusovník ano · pozice 100 · výkresy vyráběných dílů 0/100 · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů
+pozice a kusovník souhlasí: řádků 100, kusů 100
 U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Nástroj · číslo — · kreslil — · revize — · datum ?.?.???? · materiál dle kusovníku
 Revize: žádné

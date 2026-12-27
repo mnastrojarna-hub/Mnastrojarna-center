@@ -2579,6 +2579,12 @@ díly. Změna úrovně pozice přečísluje, proto ruční posuny, zámky a při
 `výkres export pdf doc` (hlavní list, podsestavy a díly v jednom PDF). List po podsestavách bez výkresu podsestavy =
 `drawing.asm-incomplete`. V okně výkresu: panel „Pozice a překryvy“ › „Řádky a pozice“. Sloupec „Hmotnost/ks“ je vždy na 1 kus.
 
+**Velká sestava** (vlna 27): `výkres auto` i první list sestavy s více než 60 řádky kusovníku a s podsestavami dostane kusovník a
+pozice po podsestavách a řekne to v protokolu; všechny díly = `výkres kusovník díly` a znovu `výkres auto` (dlouhý kusovník jde na
+samostatný list „Kusovník“). Ruční volba úrovně nebo umístění platí. Řádek „pozice a kusovník souhlasí: řádků N, kusů M“ (`výkres auto`,
+`výkres stav`) = každá pozice na listu je v kusovníku a obráceně a počty odpovídají výskytům v modelu; „nesouhlasí“ vyjmenuje rozdíly –
+list nepředávejte. Od 100 těles se promítá každý díl jednou; postup vypisuje `--progress`. Sestavu 1 900 těles nakreslí CLI asi za minutu.
+
 Kontrola překryvů celého listu (`výkres stav` řádek „Překryvy na listu“, konec běhu ⚠ `drawing.overlap` s počtem a radou,
 řádek D `overlaps=` jen po kontrole všech listů): balónek × balónek / text / tabulka / rám / geometrie pohledu, odkazová
 čára × balónek, text × text (kóty × kóty), text × geometrie, tabulka × pohled, text přes rám. „Překryvy 0“ znamená, že
