@@ -18,6 +18,7 @@ import "./feat/index";
 import { getFeatureBuilder } from "./feat/registry";
 import { resolvePicks } from "./pick-sigs";
 import { countFaces, importBody, wasmMB } from "./formats/kernel-import";
+import { breatheAt } from "./kernel-breathe";
 import { perfMark } from "./perf-log";
 import { missingBlobs } from "./blobs";
 import { BIG_FACES, meshMetrics, meshParams, quickDiag, withMeshQuality, type MeshQuality } from "./mesh-budget";
@@ -1165,6 +1166,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   };
 
   for (let i = start; i < doc.features.length && i <= untilIndex; i++) {
+    await breatheAt(wasmMB() * 1048576); // mezi prvky: díl s desítkami řezů jinak nechá v haldě stovky MB mrtvých tvarů
     const { feature: f, warnings: pickWarn, error: pickErr } = picksFor(doc.features[i]);
     if (f.suppressed) {
       status.push({ id: f.id, ok: true, suppressed: true }); // nestaví se: stav „potlačen“ (ℹ), ne ✓ (feature-levels.ts)

@@ -139,9 +139,9 @@ async function phone(b, name) {
 
   // ── 9. položka nabídky dál funguje klepnutím (gesto nerozbilo klik) ──
   await openFileMenu(p);
-  await p.locator(SHEET).getByRole('button', { name: /Příruba DN50/ }).tap();
+  await p.locator(SHEET).getByRole('button', { name: /Čep M20/ }).tap();
   await p.waitForTimeout(3500);
-  ok(!(await sheetOpen(p)) && (await p.locator('[role=tab]').count()) >= 1 && /Příruba/.test(await p.evaluate(() => [...document.querySelectorAll('[role=tab]')].map((t) => (t.querySelector('input') ? t.querySelector('input').value : t.textContent)).join('|'))), `${name}: klepnutí na položku (Příruba DN50) ji otevřelo a list zavřelo`);
+  ok(!(await sheetOpen(p)) && (await p.locator('[role=tab]').count()) >= 1 && /Čep/.test(await p.evaluate(() => [...document.querySelectorAll('[role=tab]')].map((t) => (t.querySelector('input') ? t.querySelector('input').value : t.textContent)).join('|'))), `${name}: klepnutí na položku (Příruba DN50) ji otevřelo a list zavřelo`);
   ok((await navIndex(p)) === idx0, `${name}: historie po výběru položky na původním místě`);
 
   // ── 10. panel prvku (Kvádr) je na mobilu spodní list: tažení za záhlaví zavře (= Storno), Zpět zavře ──

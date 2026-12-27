@@ -1,5 +1,6 @@
 // Vlna 26 (UI26-09): obrázky úvodní obrazovky CADu.
-//  * ukázkové modely = SKUTEČNÉ modely z jádra (EXAMPLES v src/cad/defaults.ts se postaví a vykreslí),
+//  * ukázkové modely = SKUTEČNÉ modely z jádra (EXAMPLES v src/cad/defaults.ts se postaví a vykreslí); velké ukázky
+//    (public/cad/ukazky/*.mnu) v barvách svých dílů – scripts/cad-ukazky/pohledy.mjs,
 //  * ilustrace akcí = tělesa z téhož jádra + kreslené části (papír, okno, složka), jeden úhel pohledu 2 : 1 a jedna paleta.
 // Styl B – Ilustrace: tři ploché odstíny, jednotný obrys; zelená = přidaný materiál, červená = odebraný (stěny děr),
 // modrá = reference, šedá = základ. Světlá a tmavá sada (obrys se v tmavém režimu obrátí); prohlížeč načte jen jednu.
@@ -9,6 +10,8 @@ import path from "node:path";
 import opentype from "opentype.js";
 import sharp from "sharp";
 import { load, WEB } from "./cad-harness/bundle.mjs";
+import { renderExample } from "./cad-harness/example-view.mjs";
+import { POHLEDY, scena } from "./cad-ukazky/pohledy.mjs";
 
 const OUT = path.join(WEB, "public", "cad", "start");
 const SS = 3; // převzorkování
@@ -49,8 +52,6 @@ const DARK_PAL = {
   refP: pal("#4C86E8", "#2B62C4", "#1C4691"),
   brassP: pal("#D79A25", "#B27A12", "#83590B"),
 };
-/** natočení modelu před společným pohledem (osa ležícího hřídele apod.): z = nahoru */
-const TURN = { shaft: "x", bolt: "x" };
 
 const norm = (v) => {
   const l = Math.hypot(...v) || 1;
@@ -626,13 +627,25 @@ const only = process.argv.slice(2); // jen vybrané obrázky
 if (!only.length) fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const all = scenes(K.sceneMeshes());
-for (const { id, mesh, threads } of await K.exampleMeshes()) all[`ex-${id}`] = { bodies: [{ role: "steel", mesh, threads }], W: 480, H: 320, fit: [12, 12, 468, 308], turn: TURN[id] };
+const small = Object.fromEntries((await K.exampleMeshes()).map((m) => [m.id, m]));
 const sum = [0, 0];
 for (const [id, sc] of Object.entries(all)) {
   if (only.length && !only.includes(id)) continue;
   for (const [i, C] of [LIGHT_PAL, DARK_PAL].entries()) {
     const f = path.join(OUT, `${id}${i ? "-t" : ""}.webp`);
     await (await render(sc, C)).toFile(f);
+    sum[i] += fs.statSync(f).size / 1024;
+    if (!i) console.log(`${id}.webp  ${(fs.statSync(f).size / 1024).toFixed(1)} kB`);
+  }
+}
+// ukázky (velké ze souborů .mnu, malé z jádra): skutečné barvy dílů, první (postupový nástroj) přes dva sloupce
+for (const [n, ex] of K.EXAMPLES.entries()) {
+  const id = `ex-${ex.id}`;
+  if (only.length && !only.includes(id)) continue;
+  const o = POHLEDY[ex.id], items = ex.file ? scena((await K.fileExample(WEB, ex.file)).items, o) : [{ ...small[ex.id], color: o.barva ?? small[ex.id].color, matrix: o.matice }];
+  for (const [i, C] of [LIGHT_PAL, DARK_PAL].entries()) {
+    const f = path.join(OUT, `${id}${i ? "-t" : ""}.webp`);
+    await (await renderExample(items, { ...o, w: n ? 480 : 984, h: 320, ink: i ? "#0E1114" : C.ink, gain: i ? 1.12 : 1 })).webp({ quality: 78, alphaQuality: 85, effort: 6 }).toFile(f);
     sum[i] += fs.statSync(f).size / 1024;
     if (!i) console.log(`${id}.webp  ${(fs.statSync(f).size / 1024).toFixed(1)} kB`);
   }

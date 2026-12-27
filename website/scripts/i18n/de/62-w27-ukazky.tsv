@@ -1,0 +1,25 @@
+Osa rotace je kolmá na rovinu skici – těleso by nemělo objem. Zvolte osu ležící v rovině skici (bez volby osy se použije svislá osa Y skici).	Die Drehachse steht senkrecht auf der Skizzenebene – der Körper hätte kein Volumen. Wählen Sie eine Achse in der Skizzenebene (ohne Achsangabe wird die senkrechte Y-Achse der Skizze verwendet).
+{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@"Název dílu"	{0}Komponente „{1}“ hat kein Teil „{2}“ – Fläche eines Teils in der Unterbaugruppe: +Z@"Teilname"
+✓ ukázka „{0}“ – nová záložka (sestava, komponent {1})	✓ Beispiel „{0}“ – neuer Tab (Baugruppe, Komponenten: {1})
+✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu (sestava, komponent {1})	✓ Beispiel „{0}“ – Tab aus einem früheren Lauf wiederverwendet (Baugruppe, Komponenten: {1})
+Drážkování, pero, závit a tolerance	Keilwelle, Passfeder, Gewinde, Toleranzen
+Dva stupně, ložiska, skříň, pohyb	Zwei Stufen, Lager, Gehäuse, Bewegung
+Housenky svarů, značky, obrábění po svaření	Schweißnähte, Symbole, Bearbeitung danach
+Hřídel převodovky	Getriebewelle
+Jeden díl, víc velikostí	Ein Teil, mehrere Größen
+Ohyby, lemy, žaluzie, prolisy a rozvin	Biegungen, Umschläge, Kiemen, Abwicklung
+Plechový kryt s rozvinem	Blechhaube mit Abwicklung
+Plynulý přechod čtverce na kruh	Stufenloser Übergang Quadrat zu Kreis
+Postupový nástroj, 16 kroků	Folgeverbundwerkzeug, 16 Stufen
+Pryž	Gummi
+Převodovka se šikmými zuby	Getriebe mit Schrägverzahnung
+Soubor ukázky je poškozený – obnovte stránku a zkuste to znovu.	Die Beispieldatei ist beschädigt – laden Sie die Seite neu und versuchen Sie es erneut.
+Stahování ukázky zrušeno.	Download des Beispiels abgebrochen.
+Stahuji ukázku – {0} z {1} MB	Beispiel wird geladen – {0} von {1} MB
+Stahuji ukázku…	Beispiel wird geladen…
+Střih, tažení, závit, ražení, ohyby a pohyb zdvihu	Schneiden, Tiefziehen, Gewinde, Prägen, Biegen und Hubbewegung
+Svařovaný ložiskový stojan	Geschweißter Lagerbock
+Ukázku se nepodařilo stáhnout ({0}). Zkontrolujte připojení k internetu a zkuste to znovu.	Das Beispiel konnte nicht geladen werden ({0}). Prüfen Sie die Internetverbindung und versuchen Sie es erneut.
+Oběžná dráha – profil	Laufbahn – Profil
+Kulička – profil	Kugel – Profil
+Oběžné dráhy	Laufbahnen

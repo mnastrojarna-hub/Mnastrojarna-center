@@ -519,11 +519,33 @@ export function exampleFunnel(): CadDoc {
   };
 }
 
-export const EXAMPLES = [
-  { id: "flange", label: tr("Příruba DN50"), make: exampleFlange },
-  { id: "shaft", label: tr("Hřídel s osazením"), make: exampleShaft },
-  { id: "bracket", label: tr("Úhelník – konzola"), make: exampleBracket },
-  { id: "handle", label: tr("Madlo s patkami (tažení)"), make: exampleHandle },
-  { id: "bolt", label: tr("Čep M20 (závit, stavy, rovnice)"), make: exampleBolt },
-  { id: "funnel", label: tr("Přechodový kus (šablonování)"), make: exampleFunnel },
+export type Example = {
+  id: string;
+  label: string;
+  /** pár slov, co ukázka předvádí */
+  short: string;
+  /** malá ukázka vznikne v prohlížeči */
+  make?: () => CadDoc;
+  /** velká ukázka: soubor public/cad/ukazky/<file>.mnu, stáhne se až po kliknutí (w27ukazky/load.ts) */
+  file?: string;
+  /** sestava, která má hlavní obsah uvnitř: otevře se rozložená (ovladač „Rozložený pohled“, 0 = složená) */
+  explode?: number;
+};
+/** Ukázky na úvodní obrazovce, v Data › Ukázky a v příkazu `ukázka`. Velké vyrábí scripts/cad-ukazky/vyrob.mjs. */
+export const EXAMPLES: Example[] = [
+  { id: "tool", label: tr("Postupový nástroj, 16 kroků"), short: tr("Střih, tažení, závit, ražení, ohyby a pohyb zdvihu"), file: "postupovy-nastroj", explode: 0.6 },
+  { id: "gearbox", label: tr("Převodovka se šikmými zuby"), short: tr("Dva stupně, ložiska, skříň, pohyb"), file: "prevodovka", explode: 0.9 },
+  { id: "weldment", label: tr("Svařovaný ložiskový stojan"), short: tr("Housenky svarů, značky, obrábění po svaření"), file: "svarenec" },
+  { id: "cover", label: tr("Plechový kryt s rozvinem"), short: tr("Ohyby, lemy, žaluzie, prolisy a rozvin"), file: "plechovy-kryt" },
+  { id: "gearshaft", label: tr("Hřídel převodovky"), short: tr("Drážkování, pero, závit a tolerance"), file: "hridel-prevodovky" },
+  { id: "funnel", label: tr("Přechodový kus (šablonování)"), short: tr("Plynulý přechod čtverce na kruh"), make: exampleFunnel },
+  { id: "bolt", label: tr("Čep M20 (závit, stavy, rovnice)"), short: tr("Jeden díl, víc velikostí"), make: exampleBolt },
 ];
+/** Dřívější jednoduché ukázky: na obrazovce už nejsou, `ukázka příruba` a spol. je dál otevře. */
+export const OLD_EXAMPLES: Example[] = [
+  { id: "flange", label: tr("Příruba DN50"), short: "", make: exampleFlange },
+  { id: "shaft", label: tr("Hřídel s osazením"), short: "", make: exampleShaft },
+  { id: "bracket", label: tr("Úhelník – konzola"), short: "", make: exampleBracket },
+  { id: "handle", label: tr("Madlo s patkami (tažení)"), short: "", make: exampleHandle },
+];
+export const exampleById = (id: string): Example | undefined => [...EXAMPLES, ...OLD_EXAMPLES].find((e) => e.id === id);

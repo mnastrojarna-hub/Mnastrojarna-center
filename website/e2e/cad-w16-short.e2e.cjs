@@ -198,8 +198,7 @@ const volumeOf = async (page) => {
   return /(?:objem|volume|Volumen) (?:Σ )?([\d\s ,.]+) cm³/.exec(st)?.[1]?.trim() ?? null;
 };
 const loadFlange = async (page) => {
-  await page.getByRole('button', { name: 'Soubor', exact: true }).click();
-  await page.getByRole('button', { name: /Příruba DN50/ }).click();
+  await page.waitForFunction(() => !!window.mncad); await page.evaluate(() => window.mncad.run('ukázka příruba')); // starší ukázka: v nabídce od vlny 27 není
   await page.waitForTimeout(3500);
 };
 const dlgOf = (page) => page.locator('div.fixed.z-\\[70\\]');

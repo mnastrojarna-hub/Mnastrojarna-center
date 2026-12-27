@@ -7,6 +7,7 @@
  *    prohlížeč hledá obsah odkazu `#q=` v `<origin stránky>/cad/share/` (`selfStoreBase`).
  * 2. obal `fetch`: `/fonts/*` a `<origin>/fonts/*` čte ze složky písem vedle svazku (`pdf.ts`, `build.ts`,
  *    `feat/refs-more.ts`, `ext/advanced.ts`); vše ostatní jde na síť s hlavičkou `User-Agent: mncad/<verze>`.
+ *    `/cad/ukazky/*` (velké ukázky) čte ze souboru vedle programu, jinak z webu.
  * 3. paměť vlákna: velikost haldy WASM (háček `WebAssembly.Memory.prototype.grow` → sdílená paměť hlídače) a vzorek paměti.
  *
  * Jádro samo je od balíku B1 in-process klient `makeKernelClient(inProcessTransport())` (kernel-client.ts,
@@ -96,6 +97,12 @@ export function installNodeShims(o: ShimOptions): InstalledShims {
       if (!file || !fs.existsSync(file)) return new Response(tr("písmo „{0}“ není ve složce písem", font), { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
       fontsRead.push(font);
       return new Response(new Uint8Array(fs.readFileSync(file)), { status: 200, headers: { "content-type": "font/ttf" } });
+    }
+    // vlna 27 (UK27): velké ukázky nejsou v balíčku npm – kopie vedle programu (web, repozitář), jinak soubor z webu
+    const ex = /^\/cad\/ukazky\/([\w-]+\.mnu)$/.exec(url)?.[1];
+    if (ex) {
+      const near = o.fontsDir ? [path.join(o.fontsDir, "../../../ukazky", ex), path.join(o.fontsDir, "../cad/ukazky", ex)].find((f) => fs.existsSync(f)) : undefined;
+      return near ? new Response(new Uint8Array(fs.readFileSync(near)), { status: 200 }) : prevFetch(`${DEFAULT_ORIGIN}${url}`, { ...init, headers: { "user-agent": ua } });
     }
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     if (!headers.has("user-agent")) headers.set("user-agent", ua);

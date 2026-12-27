@@ -1,5 +1,5 @@
 // Vlna 24, kolo 4, stopa v (výkres z protokolů TEXT/GUI 4. 12.) – GUI regrese:
-//  TG2-VYK-48 / VYK-ROZ-07/08  Soubor › Příruba DN50, list bez kót, panel „Co chybí“: „Doplnit“ u Ø88 kótu přidá a kontrola ji
+//  TG2-VYK-48 / VYK-ROZ-07/08  příruba DN50, list bez kót, panel „Co chybí“: „Doplnit“ u Ø88 kótu přidá a kontrola ji
 //                              započte; „Doplnit vše“ → výška 48 (ne 46,5) na listu; opakované dokótování nepřidá duplicitu.
 //  TXT-08                      tlačítko DXF: bublina „Kóty jsou objekty DIMENSION – v jiném CADu je jde upravit“.
 //  VY-010                      `výkres zavřít` (window.mncad.run) zavře výkresové prostředí jako tlačítko Zavřít, list zůstane.
@@ -54,12 +54,11 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3802').replace(/\/$/, ''
   const smap = async () => { const g = await geo(); return (x, y) => [g.l + x * g.k, g.t + y * g.k]; };
   const focusWs = async () => { await p.locator('[data-drawing-workspace] header p').first().click().catch(() => {}); };
 
-  // ═════════════ TG2-VYK-48 / VYK-ROZ-07/08: příruba z nabídky Soubor, „Doplnit“ Ø88, „Doplnit vše“ ═════════════
+  // ═════════════ TG2-VYK-48 / VYK-ROZ-07/08: příruba, „Doplnit“ Ø88, „Doplnit vše“ ═════════════
   await step('priruba', async () => {
-    await p.getByRole('button', { name: 'Soubor', exact: true }).click();
-    await p.getByRole('button', { name: /Příruba DN50/ }).first().click(); await p.waitForTimeout(3000);
+    await p.waitForFunction(() => !!window.mncad); await p.evaluate(() => window.mncad.run('ukázka příruba')); await p.waitForTimeout(3000);
     const log = await openDrawing('výkres A4 na výšku pohledy horní,pravý\nkótovat nic\nvýkres');
-    ok(!/^✗ (?!.*kót)/m.test(log), 'příruba z nabídky Soubor, list A4 horní + pravý bez kót');
+    ok(!/^✗ (?!.*kót)/m.test(log), 'příruba, list A4 horní + pravý bez kót');
     await openCheck();
     const dc = p.locator('[data-dim-check]').first();
     const size0 = await dc.getAttribute('data-dim-size');

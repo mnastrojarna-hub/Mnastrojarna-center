@@ -26,6 +26,11 @@ describe("UK27-05: litina a pryž mají svou hustotu", () => {
 });
 
 describe("UK27: opravy z ukázkových modelů", () => {
+  it("prázdný první řádek neposune čísla řádků (kontrola díry nečte slova sousedního řádku)", async () => {
+    const t = await run(`\n\nnový díl "D"\nkvádr 100 100 40\ndíra 13 skrz v 10 10 40\ndíra závit M14x1.5 hloubka 14 v 30 30 40`);
+    expect(t).toMatch(/✓ L6 Díra 2/);
+    expect(t).not.toMatch(/hole\.tap-diameter/);
+  });
   it("rotace kolem osy kolmé na rovinu skici = srozumitelná chyba, ne platné těleso s nulovým objemem", async () => {
     const bad = await run(`nový díl "Kroužek"\nskica XZ: obdélník 5 10 v 20 0\nrotace 360 osa Y\nstav`);
     expect(bad).toContain("Osa rotace je kolmá na rovinu skici");
@@ -59,5 +64,30 @@ nový díl "Kostka"\nkvádr 10 10 10\nnová sestava "Celek"\nvložit "Podsestava
 sestava vazba kontakt "Kostka" -Z "Podsestava A" +Z@"Spodní deska"\nsestava vazba kontakt "Kostka" -Z "Podsestava A" +Z@"Jiná deska"`);
     expect(t).toMatch(/„Kostka“ poloha \[5; 5; 10\]/);
     expect(t).toContain("nemá díl „Jiná deska“");
+  }, 60_000);
+
+  it("slepé závitové díry proti sobě na jedné ose: na výkrese jsou popsané obě", async () => {
+    const t = await run(`nový díl "Hranol"\nkvádr 40 40 80\ndíra závit M8 hloubka 20 v 20 20 80\ndíra závit M10 hloubka 20 v 20 20 0 směr 0 0 1\nvýkres A3 na šířku pohledy přední,horní,spodní\nvýkres kontrola kót`);
+    expect(t).not.toMatch(/v geometrii nenalezena/);
+    const same = await run(`nový díl "Hranol"\nkvádr 40 40 80\ndíra závit M8 hloubka 20 v 20 20 80\ndíra závit M8 hloubka 20 v 20 20 0 směr 0 0 1\nvýkres A3 na šířku pohledy přední,horní,spodní\nvýkres kontrola kót`);
+    expect(same).not.toMatch(/v geometrii nenalezena/);
+  }, 60_000);
+
+  it("vazba na díl uvnitř podsestavy: plocha pravidlem a název dílu s mezerami", async () => {
+    const t = await run(`nový díl "Sloupek dlouhý"\nválec 20 60\nnový díl "Základová deska"\nkvádr 100 100 10\ndíra 20 skrz v 50 50 10\nnová sestava "Spodek"\nvložit "Základová deska" v 0 0 0 ukotvit\nvložit "Sloupek dlouhý" v 50 50 0 ukotvit\nnový díl "Vrchní deska"\nkvádr 100 100 10\ndíra 20 skrz v 50 50 10\nnová sestava "Nástroj"\nvložit "Spodek" ukotvit\nvložit "Vrchní deska" v 3 4 90\nsestava vazba souosost "Vrchní deska" Ø20 "Spodek" Ø20@"Sloupek dlouhý"\nsestava vazba vzdálenost "Vrchní deska" -Z "Spodek" +Z@"Základová deska" 40`);
+    expect(t.split("\n").filter((l) => /^✗/.test(l))).toEqual([]);
+    expect(t.match(/✓ .*vazba/g)?.length).toBeGreaterThanOrEqual(2);
+  }, 60_000);
+
+  it("vložit převezme barvu dílu, stejně jako vložení z aplikace", async () => {
+    const ws = new MemoryWorkspace();
+    await runReport(ws, `nový díl "Víčko"\nválec 20 5\nbarva #e08030\nnová sestava "S"\nvložit "Víčko" ukotvit`, host());
+    expect(ws.present().components![0].color?.toLowerCase()).toBe("#e08030");
+  });
+
+  it("kryté ložisko jde uložit do STEP a po načtení má stejný objem", async () => {
+    const t = await run(`normálie ložisko 6204\nexport step\nnová sestava "S"\nvložit "Ložisko 6204-2RS" v 10 20 30 otočení 90 0 0\nexport step\nnormálie ložisko 6205\nnormálie ložisko 6207\nnormálie ložisko 608\nexport step`);
+    expect(t.match(/věrná kopie modelu/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(t).not.toMatch(/out\.(check-failed|reload-invalid)/);
   }, 60_000);
 });

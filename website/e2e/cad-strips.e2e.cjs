@@ -41,7 +41,7 @@ const strips = (page) => page.evaluate(() => [...document.querySelectorAll('*')]
   const sheet = m.locator('div.z-\\[95\\]');
   ok(await sheet.getByRole('button', { name: 'Nový díl', exact: true }).isVisible() && await sheet.getByRole('button', { name: 'Uložit jako…' }).isVisible(), 'mobil: nabídka Soubor se otevře celá (spodní list), nic není oříznuté');
   await m.screenshot({ path: S + 'mobile-file-menu.png' });
-  await sheet.getByRole('button', { name: /Příruba DN50/ }).click(); await m.waitForTimeout(3500);
+  await sheet.getByRole('button', { name: /Čep M20/ }).click(); await m.waitForTimeout(3500);
   // lišta výkresu: posuvná, Zavřít dosažitelné
   await m.getByRole('button', { name: 'Soubor', exact: true }).click();
   await m.locator('div.z-\\[95\\]').getByRole('button', { name: /Výkres PDF/ }).click(); await m.waitForTimeout(2500);

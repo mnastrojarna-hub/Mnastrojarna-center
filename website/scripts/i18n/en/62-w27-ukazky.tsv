@@ -1,0 +1,25 @@
+Osa rotace je kolmá na rovinu skici – těleso by nemělo objem. Zvolte osu ležící v rovině skici (bez volby osy se použije svislá osa Y skici).	The revolve axis is perpendicular to the sketch plane – the body would have no volume. Choose an axis lying in the sketch plane (without an axis option, the vertical Y axis of the sketch is used).
+{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@"Název dílu"	{0}component “{1}” has no part “{2}” – face of a part in a subassembly: +Z@"Part name"
+✓ ukázka „{0}“ – nová záložka (sestava, komponent {1})	✓ example “{0}” – new tab (assembly, components: {1})
+✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu (sestava, komponent {1})	✓ example “{0}” – tab from an earlier run reused (assembly, components: {1})
+Drážkování, pero, závit a tolerance	Splines, key, thread and tolerances
+Dva stupně, ložiska, skříň, pohyb	Two stages, bearings, housing, motion
+Housenky svarů, značky, obrábění po svaření	Weld beads, symbols, machining after welding
+Hřídel převodovky	Gearbox shaft
+Jeden díl, víc velikostí	One part, several sizes
+Ohyby, lemy, žaluzie, prolisy a rozvin	Bends, hems, louvres, dimples, flat pattern
+Plechový kryt s rozvinem	Sheet metal cover with flat pattern
+Plynulý přechod čtverce na kruh	Smooth transition from square to round
+Postupový nástroj, 16 kroků	Progressive die, 16 stations
+Pryž	Rubber
+Převodovka se šikmými zuby	Helical gearbox
+Soubor ukázky je poškozený – obnovte stránku a zkuste to znovu.	The example file is damaged – reload the page and try again.
+Stahování ukázky zrušeno.	Example download cancelled.
+Stahuji ukázku – {0} z {1} MB	Downloading the example – {0} of {1} MB
+Stahuji ukázku…	Downloading the example…
+Střih, tažení, závit, ražení, ohyby a pohyb zdvihu	Piercing, drawing, tapping, coining, bending and press stroke
+Svařovaný ložiskový stojan	Welded bearing pedestal
+Ukázku se nepodařilo stáhnout ({0}). Zkontrolujte připojení k internetu a zkuste to znovu.	The example could not be downloaded ({0}). Check the internet connection and try again.
+Oběžná dráha – profil	Raceway – profile
+Kulička – profil	Ball – profile
+Oběžné dráhy	Raceways
