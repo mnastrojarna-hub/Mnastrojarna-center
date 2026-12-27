@@ -210,3 +210,29 @@ Repozitář zůstává veřejný. Web se má umět nasadit i potom, bez hesla a 
   před přepnutím.
 - **NS28-03:** zkoušky útoků: cizí repozitář, jiná větev, prošlý doklad, změněný podpis, `alg: none`, změněný balík, opakované odeslání.
 - **NS28-04:** instalace modulu pro Claude Code z malého veřejného repozitáře nebo z webu a menší brána kvůli minutám.
+
+## Pneumatika (PN28, zadání majitele 27. 12. 2026)
+**Dnes je:** válce ISO 15552 a ISO 6432, nástrčná šroubení. První dodavatel pro označení a odkazy: **Festo**, další SMC a Camozzi.
+Platí pravidla z NO28: vlastní tvary podle norem a připojovacích rozměrů, data výrobce jen se souhlasem nebo jako STEP vložený uživatelem.
+Kde norma tvar neurčuje, je díl **obecný obrys** a je tak označený; do výroby se nahradí modelem výrobce.
+
+| Bod | Co | Hotovo, když |
+| --- | --- | --- |
+| PN28-01 | Pohony: válce ISO 15552, ISO 6432, kompaktní ISO 21287, s vedením, bezpístnicové, kyvné a rotační pohony, chapadla paralelní a úhlová; příruby, patky, vidlice, kyvná oka, kloubové hlavice, snímače polohy | zdvih je parametr, píst se v sestavě pohybuje, připojení sedí na normu |
+| PN28-02 | Rozvodiče: ruční, pneumatické a elektropneumatické 3/2, 5/2, 5/3 (ISO 5599-1, ISO 15407), připojení NAMUR, ventilové terminály a lišty, cívky a konektory | funkce, závity a příkon v údajích dílu |
+| PN28-03 | Úprava vzduchu: filtr, regulátor, maznice, náběhový a uzavírací ventil, tlakový spínač, manometr, odvod kondenzátu, vzdušník | skládá se do sestavy jednotky |
+| PN28-04 | Drobné: škrticí a zpětné ventily, rychloodvětrání, tlumiče hluku, šroubení, spojky, hadice, vakuové ejektory a přísavky | hadice vede mezi přípojkami (společné s TR28-06), hlídá poloměr ohybu |
+| PN28-05 | **Návrh podle úlohy:** síla, zdvih, čas, tlak, poloha → průměr válce, vzpěr pístnice, tlumení, spotřeba vzduchu, rozvodič a škrcení | ručně spočtené příklady; výsledek je návrh s uvedenou rezervou |
+| PN28-06 | **Pneumatické schéma** značkami ISO 1219 ve 2D, čísla prvků shodná se sestavou a kusovníkem, krokový diagram | chybějící napojení a rozdíl schéma × sestava se nahlásí |
+
+## Elektroinstalace (EL28, zadání majitele 27. 12. 2026)
+| Bod | Co | Hotovo, když |
+| --- | --- | --- |
+| EL28-01 | Rozvaděč: skříně, montážní desky, lišty DIN EN 60715, žlaby, svorky, jističe, chrániče, stykače, relé, zdroje, řídicí systém a měniče jako obrysy s rozměry a šířkou v modulech | díly se samy nacvaknou na lištu, hlídá se místo a odstupy |
+| EL28-02 | Na stroji: indukční, optické a magnetické snímače M8 až M30, koncové spínače, tlačítka a signálky 22 mm, majáky, nouzové zastavení, bezpečnostní zámky a závory, motory podle IEC 60072, serva | upevnění a výřez do plechu se udělá jedním krokem |
+| EL28-03 | Kabely: průchodky, konektory M8 a M12, energetické řetězy, trubky a lišty; vedení kabelu, délka, poloměr ohybu, zaplnění žlabu | délky v kusovníku |
+| EL28-04 | Výkres rozvaděče, vrtání desky, štítky a seznam přístrojů | |
+| EL28-05 | Elektrické schéma značkami IEC 60617 | až po EL28-01 až 03; návrh zapojení a ochran kontroluje a podepisuje elektrikář s oprávněním |
+
+Čísla norem před zpracováním ověřit v platném vydání. Všechny body: PC, telefon, příkazy cs/en/de, MCP, návod pro AI. Pořadí po trubkách:
+PN28-01, 02, 03, 04, 05, EL28-01, 02, PN28-06, EL28-03, 04, 05. AI tím dostane skutečné díly pro stroje a přípravky (KV28-04).
