@@ -377,17 +377,23 @@ const SubTree = memo(function SubTree({ comps, depth, now }: { comps: AsmCompone
   useEffect(() => {
     if (!on) startTransition(() => setOn(true));
   }, [on]);
+  // po blocích, ne po řádcích: prohlížeč u každého takového prvku v každém snímku zjišťuje, jestli je vidět (starý Chrome 9 ms u 2 447 řádků)
+  const chunks = useMemo(() => Array.from({ length: Math.ceil(comps.length / 24) }, (_, i) => comps.slice(i * 24, (i + 1) * 24)), [comps]);
   if (!on) return null;
   return (
     <div className="ml-4 border-l border-dotted border-[#cdd5de]">
-      {comps.map((c) => (
-        <div key={c.id} data-sub-row="" style={ROW_CV}>
+      {chunks.map((part) => (
+        <div key={part[0].id} style={{ contentVisibility: "auto", containIntrinsicSize: `auto ${part.length * 22}px` }}>
+          {part.map((c) => (
+        <div key={c.id} data-sub-row="">
           <div className={cn("flex items-center gap-2 px-2 py-[2px] text-[12px] text-[#4a5664]", c.hidden && "opacity-45")} style={{ paddingLeft: 8 + depth * 2 }}>
             {c.source.kind === "asm" ? <CadIcon name="layers" tone="create" className="h-3.5 w-3.5 shrink-0" /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/20" style={{ background: c.color ?? "#b9c2cc" }} />}
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
             <LightChip c={c} />
           </div>
           {c.source.kind === "asm" && <SubTree comps={c.source.doc.components ?? []} depth={depth + 1} now />}
+        </div>
+          ))}
         </div>
       ))}
     </div>

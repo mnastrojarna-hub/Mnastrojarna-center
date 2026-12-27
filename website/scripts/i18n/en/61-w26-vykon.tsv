@@ -32,7 +32,7 @@ Změří otevřenou sestavu: jak dlouho se otevírala, jak plynule se otáčí a
 Změřit výkon	Measure performance
 Zkopírováno.	Copied.
 Kopírovat výsledek	Copy result
-Odejdou jen tato čísla a velikost sestavy – žádný název, soubor ani tvar.	Only these numbers and the assembly size are sent – no name, file or shape.
+Odejdou jen tato čísla, velikost sestavy a název grafiky počítače – žádný název dílu, soubor ani tvar.	Only these numbers, the assembly size and the name of the computer’s graphics are sent – no part name, file or shape.
 Odeslat výsledek	Send result
 Otevření: neměřeno (sestava nebyla otevřena ze souboru)	Opening: not measured (the assembly was not opened from a file)
 Otevření dílů: {0} s	Opening of parts: {0} s
