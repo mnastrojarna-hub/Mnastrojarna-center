@@ -279,11 +279,14 @@ function buildCycloDisc(def: AnyKind, i: CycloDiscIn, c: CycloDiscC): Built {
 
 // ---------------- šnek a šnekové kolo ----------------
 
+/** jedna plocha závitu nejvýš přes třetinu otáčky (víc = jádro při sjednocení s válcem chybuje) */
+const WORM_ARC = TAU / 3;
+
 function buildWorm(def: AnyKind, i: WormIn, c: WormC): Built {
   const g: BodyG = { tipR: c.da / 2, rootR: c.df / 2, m: i.m };
   const o: BodyOpts = { ...i.body, b: c.L, hubD: i.shaftD, hubL: i.shaftL, hubSide: "both" };
   const tau = ((i.hand === "left" ? -1 : 1) * TAU) / c.pz;
-  const thread = (z0: number, z1: number, opts: VolumeOpts = {}) => sweptProfileSolid(wormTransverse(i, c), [helixStations(z0, z1, tau, c.L / 2, 0, 0.09)], opts);
+  const thread = (z0: number, z1: number, opts: VolumeOpts = {}) => sweptProfileSolid(wormTransverse(i, c), [helixStations(z0, z1, tau, c.L / 2, 0, 0.09)], { ...opts, helixArc: WORM_ARC });
   /** čepy hřídele přišité přímo do pláště závitu (bez booleovské operace): víko závitu má otvor Ø čepu, čepy a díra jsou stěny */
   const withJournals = (): Shape | null => {
     const rj = i.shaftD / 2;

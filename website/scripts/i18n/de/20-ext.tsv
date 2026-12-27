@@ -20,7 +20,6 @@ vypnuto = jen topologie (uzavřenost, orientace, návaznost) – rychlejší	aus
 za začátek ohybu; 0 = tloušťka plechu	über den Biegebeginn hinaus; 0 = Blechdicke
 za začátek ohybu; 0 = tloušťka plechu ({0} mm)	über den Biegebeginn hinaus; 0 = Blechdicke ({0} mm)
 zahnutý okraj – otevřený, uzavřený nebo kapka	umgelegter Rand – offen, geschlossen oder Tropfen
-{0}: úleva ohybu se v rozvinu nekreslí – zářezy doplňte ručně.	{0}: der Biegefreistich wird in der Abwicklung nicht gezeichnet – Einschnitte bitte manuell ergänzen.
 Kromě základního tělesa tu nejsou žádné prvky k zrcadlení – celé těleso zrcadlí vestavěné Zrcadlení.	Außer dem Basiskörper gibt es keine Features zum Spiegeln – den ganzen Körper spiegelt das eingebaute Spiegeln.
 Prvek „{0}“ v historii před zrcadlením není – prvky s tělesem: {1}	Feature „{0}“ steht nicht vor dem Spiegeln in der Historie – Features mit Körper: {1}
 Základna kopule (R {0} mm ve středu plochy) leží celá mimo materiál plochy – nad dírou nebo mimo obrys. Zvětšete poloměr.	Die Kuppelbasis (R {0} mm in der Flächenmitte) liegt ganz außerhalb des Flächenmaterials – über einer Bohrung oder außerhalb der Kontur. Radius vergrößern.

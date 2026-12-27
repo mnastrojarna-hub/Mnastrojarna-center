@@ -549,25 +549,25 @@ function contourAreaOf(c: CPt[]): number {
 
 // ---------------- koutový svar (housenka) ----------------
 
-type BeadEdge = { edge: R.Edge; solid: Shape; entry: BodyEntry; /** číslo hrany z výběru (E{label}) – kolo 17 S17-11 */ label?: number; /** druhá strana stěny (oboustranný svar) */ partner?: boolean };
+type BeadEdge = { edge: R.Edge; solid: Shape; entry: BodyEntry; /** číslo hrany z výběru (E{label}) – kolo 17 S17-11 */ label?: number; /** druhá strana stěny (oboustranný svar) */ partner?: boolean; /** svar kolem: dosedací plocha, po jejímž obvodu se svařuje (W27-P2-6) */ seat?: R.Face };
 
 /** Kout pro housenku na hraně: bod v rohu, ramena l1 (po stěně) a l2 (po druhé ploše), tečna. */
-type Corner = { P: Vec3; e: Vec3; l1: Vec3; l2: Vec3; gap: number; /** vypouklá hrana na jiném dílu: ten díl a normála dosedací plochy k němu (kolo 17 S17-11) */ other?: Shape; jn?: Vec3 };
+type Corner = { P: Vec3; e: Vec3; l1: Vec3; l2: Vec3; gap: number; /** vypouklá hrana na jiném dílu: ten díl a normála dosedací plochy k němu (kolo 17 S17-11) */ other?: Shape; jn?: Vec3; seat?: R.Face };
 
 function cornerAt(o: OC, be: BeadEdge, P: Vec3, e: Vec3, others: Shape[]): Corner {
   const adj = adjacentFaces(be.solid, be.edge);
   if (adj.length !== 2) throw new Error(tr("Hrana musí ležet mezi dvěma plochami tělesa."));
   const ca = concaveAt(o, adj[0], adj[1], P, e);
-  if (ca.concave) return { P, e, l1: ca.a.t, l2: ca.b.t, gap: 0 };
+  if (ca.concave && !be.seat) return { P, e, l1: ca.a.t, l2: ca.b.t, gap: 0 };
   // vypouklá hrana dílu, který stojí na jiném dílu: plocha J se dotýká druhého dílu, kout tvoří stěna W a povrch druhého dílu
-  const m = [0, 1].map((k) => ({ k, m: otherMember(o, add(P, mul(k === 0 ? ca.a.t : ca.b.t, 0.05)), k === 0 ? ca.a.n : ca.b.n, others) })).filter((x) => x.m && x.m.gap <= 3);
+  const m = [0, 1].map((k) => ({ k, m: otherMember(o, add(P, mul(k === 0 ? ca.a.t : ca.b.t, 0.05)), k === 0 ? ca.a.n : ca.b.n, others) })).filter((x) => x.m && x.m.gap <= 3 && (!be.seat || adj[x.k].isSame(be.seat)));
   if (!m.length) throw new Error(tr("Hrana není vnitřní (konkávní) a nedotýká se jiného dílu – housenka se dělá do koutu mezi dvěma plochami nebo dvěma díly."));
   m.sort((a, b) => a.m!.gap - b.m!.gap);
   const jn = m[0].k === 0 ? ca.a.n : ca.b.n;
   const w = m[0].k === 0 ? ca.b : ca.a;
   const l2 = norm(sub(w.n, mul(jn, dot(w.n, jn))));
   const gap = m[0].m!.gap;
-  return { P: add(P, mul(jn, gap)), e, l1: w.t, l2, gap, other: m[0].m!.solid, jn };
+  return { P: add(P, mul(jn, gap)), e, l1: w.t, l2, gap, other: m[0].m!.solid, jn, seat: adj[m[0].k] };
 }
 
 /** Těleso housenky na jedné hraně (rovná: hranol po úsecích, oblouk: rotace). */
@@ -628,27 +628,38 @@ async function beadOnEdge(o: OC, be: BeadEdge, z: number, spansOf: (L: number) =
   throw new Error(tr("Housenku lze vést po rovné hraně nebo oblouku (hrana {0}).", edge.geomType));
 }
 
-/** Uzavřená smyčka koutu, na které leží hrana (svar kolem): drát plochy, jehož všechny hrany jsou kout. */
-function aroundLoop(o: OC, be: BeadEdge, others: Shape[], label: number): R.Edge[] {
+/**
+ * Uzavřená smyčka koutu, na které leží hrana (svar kolem). Díl stojící na jiném dílu: obvod dosedací plochy, kterou se ho dotýká
+ * – jen hrany, u kterých se dotýká právě tahle plocha; vnitřní kout tělesa: drát plochy, jehož všechny hrany jsou vnitřní.
+ * W27-P2-6: dřív se vzal drát kterékoli plochy, u které „nějaký“ kout měly všechny hrany – vedle stojící díl (do 3 mm) stačil,
+ * aby svar pokračoval po svislých hranách stěny, které k obvodu nepatří.
+ */
+function aroundLoop(o: OC, be: BeadEdge, others: Shape[], label: number): { edges: R.Edge[]; seat?: R.Face } {
   const adj = adjacentFaces(be.solid, be.edge);
-  for (const f of adj) {
-    const wires = (f as unknown as { wires: R.Wire[] }).wires ?? [];
-    for (const w of wires) {
+  const mid = (x: R.Edge) => [vt(x.pointAt(0.5)), norm(vt(x.tangentAt(0.5)))] as const;
+  let first: Corner | null = null;
+  try {
+    first = cornerAt(o, be, ...mid(be.edge), others);
+  } catch {
+    /* hrana sama není kout → hláška níže */
+  }
+  const seat = first?.seat;
+  // dosedací plocha dílu: nejdřív ta, kterou se hrana dotýká nejtěsněji, pak druhá (hrana v koutu dvou dílů)
+  const seats = seat ? [seat, ...adj.filter((f) => !f.isSame(seat))] : [];
+  const ways = first ? (seat ? seats.map((f) => ({ f, seat: f as R.Face | undefined })) : adj.map((f) => ({ f, seat: undefined }))) : [];
+  for (const way of ways)
+    for (const w of (way.f as unknown as { wires: R.Wire[] }).wires ?? []) {
       const edges = w.edges;
       if (!edges.some((x) => x.isSame(be.edge)) || (edges.length < 2 && !be.edge.isClosed)) continue;
       const ok = edges.every((x) => {
         try {
-          const P = vt(x.pointAt(0.5));
-          const e = norm(vt(x.tangentAt(0.5)));
-          cornerAt(o, { ...be, edge: x }, P, e, others);
-          return true;
+          return !!cornerAt(o, { ...be, edge: x, seat: way.seat }, ...mid(x), others).seat === !!way.seat;
         } catch {
           return false;
         }
       });
-      if (ok) return edges;
+      if (ok) return { edges, seat: way.seat };
     }
-  }
   throw new Error(tr("Kolem hrany {0} není uzavřený kout (svar kolem potřebuje uzavřenou smyčku, např. profil postavený na desce).", label));
 }
 
@@ -736,7 +747,8 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
     const be: BeadEdge = { edge: item, solid: ownerSolid(entry, item, "edge"), entry, label: idx + 1 };
     const others = allSolids.filter((s) => !s.isSame(be.solid));
     if (b.allAround) {
-      for (const x of aroundLoop(o, be, others, idx + 1)) addItem({ ...be, edge: x });
+      const loop = aroundLoop(o, be, others, idx + 1);
+      for (const x of loop.edges) addItem({ ...be, edge: x, seat: loop.seat });
       continue;
     }
     addItem(be);
@@ -755,6 +767,7 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
   const done: { it: BeadEdge; res: Awaited<ReturnType<typeof beadOnEdge>>; z: number }[] = [];
   const unsupported: string[] = []; // kolo 17 (S17-11)
   const overhang: string[] = [];
+  let hidden = 0;
   for (const it of items) {
     const others = allSolids.filter((s) => !s.isSame(it.solid));
     const e0 = it.edge.geomType === "LINE" ? norm(sub(vt(it.edge.endPoint), vt(it.edge.startPoint))) : norm(vt(it.edge.tangentAt(0.5)));
@@ -766,6 +779,14 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
     const sup = kk.other && kk.jn ? (await import("../w25shdx17/weld-support")).legSupport(it.edge, kk, fs.z, (p) => inside(o, p, kk.other!)) : "full";
     if (sup !== "full") (sup === "none" ? unsupported : overhang).push(!it.label ? "?" : it.partner ? tr("druhá strana E{0}", it.label) : `E${it.label}`);
     if (sup === "none") continue;
+    // W27-P2-6: v koutu stojí jiný díl (žebro opřené o stěnu) – svar by ležel celý uvnitř něj
+    if (b.allAround && kk.jn) {
+      const q = add(kk.P, mul(add(kk.l1, kk.l2), fs.z * 0.3));
+      if (others.some((s) => inside(o, q, s))) {
+        hidden++;
+        continue;
+      }
+    }
     const res = await beadOnEdge(o, it, fs.z, spans, others);
     done.push({ it, res, z: fs.z });
     shapes.push(...res.shapes);
@@ -774,6 +795,7 @@ export async function buildBead(data: Record<string, unknown>, ctx: ExtBuildCtx,
     if (anchors.length < 2) anchors.push({ p: add(res.corner.P, mul(add(res.corner.l1, res.corner.l2), fs.z / 2)), dir: e0, out: norm(add(res.corner.l1, res.corner.l2)) });
   }
   if (unsupported.length) noteFeatureWarning(tr("svar vynechán na {0} z {1} hran ({2}) – pod ramenem svaru není plocha druhého dílu (svar by visel ve vzduchu)", unsupported.length, items.length, [...new Set(unsupported)].join(", ")), "weld.unsupported");
+  if (hidden) noteFeatureWarning(tr("svar kolem vynechán na {0} z {1} hran – v koutu tam stojí jiný díl a svar by byl uvnitř něj; obvod tedy není svařený celý", hidden, items.length), "weld.unsupported");
   if (overhang.length) noteFeatureWarning(tr("svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje jeho plochu; zkraťte svar nebo vyberte jinou hranu", [...new Set(overhang)].join(", ")), "weld.overhang");
   if (!shapes.length && unsupported.length) throw new Error(tr("Pod ramenem svaru není na žádné vybrané hraně plocha druhého dílu ({0}) – vyberte hranu, kde stěna stojí na druhém dílu.", unsupported.join(", ")));
   if (!shapes.length) throw new Error(tr("Housenka je prázdná – zkontrolujte délku úseku a rozteč."));
