@@ -1097,6 +1097,12 @@ html[data-cad-vis] [data-soft-toolbar] {
   .cad-okno .cad-stav.h-\[3\.75rem\] {
     height: 42px;
   }
+  /* výstraha a chyba (i s tlačítkem nápravy) musí být čitelná celá; OK je pod ní a nehne se */
+  .cad-okno .cad-stav.h-\[3\.75rem\]:is([data-form-status="warning"], [data-form-status="error"]) {
+    height: auto;
+    min-height: 42px;
+    max-height: 96px;
+  }
   .cad-okno .cad-okno-hlava > div.flex-1 {
     display: flex;
     align-items: center;
@@ -1166,5 +1172,20 @@ html[data-cad-vis] [data-soft-toolbar] {
 @media (max-width: 639px) {
   html[data-cad-list] [data-motion-player] {
     bottom: calc(var(--cad-list) + 8px);
+  }
+}
+/* telefon: pruh s ovládáním (přesun tělesa, počet kusů) stojí nad spodním listem, ne přes kostku a model */
+@media (max-width: 639px) {
+  .cad-pruh.cad-pruh {
+    top: auto;
+    bottom: 8px;
+    width: max-content;
+    max-width: calc(100% - 16px);
+  }
+  html[data-cad-list] .cad-pruh.cad-pruh {
+    bottom: calc(var(--cad-list) + 8px);
+  }
+  .cad-pruh button {
+    white-space: nowrap;
   }
 }
