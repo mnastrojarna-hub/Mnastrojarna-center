@@ -5,7 +5,7 @@ name: MNCAD MCP deploy
 
 on:
   push:
-    branches: [main]
+    branches: [claude/cnc-sales-os-ai-cbR2f] # výchozí větev, ze které jde i web
     paths:
       - website/src/cad/**
       - website/scripts/cad-mcp-remote-build.mjs
