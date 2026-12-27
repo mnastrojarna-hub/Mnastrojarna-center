@@ -330,6 +330,10 @@ html[data-mncad-theme="dark"] .cad-zas-hlaska {
   html:has(.cad-zas-otazka > *) [data-info-chips] {
     display: none;
   }
+  /* otevřený spodní list (vybraný díl, formulář prvku) už bere spodek obrazu – otázka by zakryla střed modelu, počká */
+  html:has([data-bottom-sheet]) .cad-zas-otazka {
+    display: none;
+  }
   .cad-zas-hlava,
   .cad-zas-shrnuti,
   .cad-zas-tl,
