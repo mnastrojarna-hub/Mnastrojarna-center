@@ -14178,6 +14178,7 @@ export const DE: Record<string, string> = {
  "Svar {0}": "Naht {0}",
  "svar {0}: co změnit? – typ, velikost, délka, kolem, montážní… nebo smazat": "Naht {0}: was ändern? – Typ, Größe, Länge, ringsum, Baustelle… oder löschen",
  "Svar I potřebuje mezeru větší než 0.": "Eine I-Naht braucht einen Spalt größer als 0.",
+ "svar kolem vynechán na {0} z {1} hran – v koutu tam stojí jiný díl a svar by byl uvnitř něj; obvod tedy není svařený celý": "umlaufende Naht an {0} von {1} Kanten ausgelassen – dort steht ein anderes Teil in der Ecke und die Naht läge darin; der Umfang ist also nicht ganz verschweißt",
  "svar koutový a5 60,40 90,70 | svar koutový \"a4 3x50(100)\" 60,40 90,70 kolem | svar V s10 0,0 20,20": "schweißnaht kehlnaht a5 60,40 90,70 | schweißnaht kehlnaht \"a4 3x50(100)\" 60,40 90,70 umlaufend | schweißnaht V s10 0,0 20,20",
  "Svar na druhé straně": "Naht auf der Gegenseite",
  "svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje jeho plochu; zkraťte svar nebo vyberte jinou hranu": "die Naht an den Kanten {0} liegt nur teilweise auf dem anderen Teil – der Schenkel steht über dessen Fläche hinaus; Naht kürzen oder andere Kante wählen",

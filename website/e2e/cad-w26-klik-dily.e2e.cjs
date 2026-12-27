@@ -205,6 +205,13 @@ async function flow(b, k) {
         }
       }
       if (part === 'svarence') {
+        // W27-P2-6: svar kolem žebra opřeného o stěnu – hrana u stěny se vynechá a hlásí, svar jde jen po volném obvodu
+        await L.run(p, 'nový díl "Klik"\nkvádr 200 200 10 v -100 -100 0\nkvádr 12 200 100 v -100 -100 10\nkvádr 60 12 60 v -88 -6 10 nové');
+        await L.tab(p, tabName); await L.ribbon(p, 'weld.bead');
+        await L.pick(p, 'edge', await edgeAt(p, [-58, -6, 10])); await L.peek(p, false);
+        await L.press(p, p.getByRole('checkbox', { name: 'Kolem', exact: true }).first()); await L.okBtn(p);
+        const wst = await L.status(p);
+        ok((await L.noErrors(p)) && /délka 132/.test(wst) && /svar kolem vynechán na 1 z 4 hran/.test(wst), `${k}: Svar kolem žebra u stěny: ${(/délka \d+[^·]*/.exec(wst) || ['?'])[0].trim()}, vynechaná hrana se hlásí`);
         await L.run(p, `nový díl "Klik"\n${TUBEBAR}`);
         await L.tab(p, tabName);
         await L.ribbon(p, 'weld.cutList'); await p.waitForTimeout(800);

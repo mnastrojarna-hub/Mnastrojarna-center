@@ -14178,6 +14178,7 @@ export const EN: Record<string, string> = {
  "Svar {0}": "Weld {0}",
  "svar {0}: co změnit? – typ, velikost, délka, kolem, montážní… nebo smazat": "weld {0}: what to change? – type, size, length, all around, field… or delete",
  "Svar I potřebuje mezeru větší než 0.": "A square (I) weld needs a gap greater than 0.",
+ "svar kolem vynechán na {0} z {1} hran – v koutu tam stojí jiný díl a svar by byl uvnitř něj; obvod tedy není svařený celý": "all-around weld left out on {0} of {1} edges – another part stands in the corner there and the weld would be inside it; the outline is therefore not welded all the way",
  "svar koutový a5 60,40 90,70 | svar koutový \"a4 3x50(100)\" 60,40 90,70 kolem | svar V s10 0,0 20,20": "weld fillet a5 60,40 90,70 | weld fillet \"a4 3x50(100)\" 60,40 90,70 all-around | weld V s10 0,0 20,20",
  "Svar na druhé straně": "Weld on the other side",
  "svar na hranách {0} jen zčásti leží na druhém dílu – rameno přesahuje jeho plochu; zkraťte svar nebo vyberte jinou hranu": "the weld on edges {0} lies only partly on the other part – the leg overhangs its face; shorten the weld or pick another edge",
