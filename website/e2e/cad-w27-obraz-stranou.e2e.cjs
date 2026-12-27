@@ -44,6 +44,7 @@ const save = (p, key, name) => SHOTS && p.evaluate((k) => { const d = window.__o
     ];
     for (const [name, file, dpr] of sets) {
       const p = await (await b.newContext({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: dpr })).newPage();
+      await p.addInitScript(() => localStorage.setItem('mncad.cpu3d', 'off')); // zkouší se obraz WebGL; kreslení ve vláknech má cad-w27-bez-karty
       const errs = [];
       p.on('pageerror', (e) => errs.push(e.message));
       let size = { width: 1200, height: 800, dpr };

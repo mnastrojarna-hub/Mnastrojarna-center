@@ -19,6 +19,9 @@ export type WebGLProbe = {
 };
 
 /** Ověří, zda prohlížeč poskytne WebGL kontext (zkouší WebGL 2, pak WebGL 1). Bez vedlejších účinků. */
+/** kreslí WebGL procesor? SwiftShader (Chrome), llvmpipe (Linux), „Microsoft Basic Render Driver“ / WARP (Windows bez ovladače karty) */
+export const isSoftwareGl = (name: string) => /swiftshader|llvmpipe|softpipe|software|disabled|basic render|\bwarp\b/i.test(name);
+
 export function probeWebGL(): WebGLProbe {
   const none = (reason: string): WebGLProbe => ({ ok: false, api: null, vendor: null, renderer: null, software: false, reason });
   if (typeof document === "undefined") return none(tr("mimo prohlížeč"));
@@ -31,7 +34,7 @@ export function probeWebGL(): WebGLProbe {
     const dbg = gl.getExtension("WEBGL_debug_renderer_info") as { UNMASKED_VENDOR_WEBGL: number; UNMASKED_RENDERER_WEBGL: number } | null;
     const vendor = String(dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
     const renderer = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    const software = /swiftshader|llvmpipe|softpipe|software|disabled/i.test(`${vendor} ${renderer}`);
+    const software = isSoftwareGl(`${vendor} ${renderer}`);
     try {
       (gl.getExtension("WEBGL_lose_context") as { loseContext: () => void } | null)?.loseContext();
     } catch {

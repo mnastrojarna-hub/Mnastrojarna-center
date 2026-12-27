@@ -146,6 +146,7 @@ import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
 import { sameViews } from "./w27velke/same-views";
+import { GpuNote } from "./w27velke/gpu-note";
 import { isStdLeaf, lightLeaves, setLightView } from "@/cad/w26vykon/light-view";
 import { CloudError } from "@/cad/w26cloud/net";
 import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
@@ -5615,6 +5616,7 @@ export function CadApp() {
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
             {isAsm && <LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} />}
             {bigAsm && <SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} />}
+            {bigAsm && <GpuNote parts={leaves.length} active={core === "ready" && !asmLoading} />}
             {toast && <Notice base={56} watch={toast} data-toast aria-live="polite" className="cad-hlaska absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</Notice>}
             {exportChk && (
               <Notice base={96} watch={exportChk} data-export-check={exportChk.level} data-export-format={exportChk.format} role={exportChk.level === "ok" || exportChk.level === "note" ? "status" : "alert"} className={`absolute bottom-24 left-1/2 z-30 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-[12px] shadow-xl ${exportChk.level === "error" ? "border-red-300 bg-red-50 text-red-900" : exportChk.level === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : exportChk.level === "note" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`}>

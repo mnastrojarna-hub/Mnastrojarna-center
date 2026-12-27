@@ -32,6 +32,7 @@ import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
 import { CamInertia, JUMP_MS } from "./w27velke/cam-inertia";
 import { ASYNC_PARTS, AsyncPaint } from "./w27velke/async-paint";
+import { CpuPaint, cpuView } from "./w27velke/cpu-paint";
 import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
 import { enableBvhRaycast } from "./ray-bvh";
@@ -118,6 +119,10 @@ export type ViewportHandle = {
   /** kamera nezávislá na způsobu kreslení (uložené pohledy pohybové studie): směr od cíle ke kameře, cíl, viditelná výška [mm] */
   viewState?: () => NeutralCam | null;
   setViewState?: (c: NeutralCam) => void;
+  /** „Změřit výkon“: otočí pohled o `rad` stejnou cestou jako tažení myší (kvalita v pohybu, setrvačnost); null = puštění tlačítka */
+  dragOrbit?: (rad: number | null) => void;
+  /** čím se kreslí a jak velké je plátno */
+  drawInfo?: () => { mode: "threads" | "webgl"; renderer: string; w: number; h: number };
   /** testovací háček: souřadnice klienta světového bodu (jen WebGL; null = mimo okno) */
   screenOfPoint?: (p: Vec3) => { x: number; y: number } | null;
   /** živý odkaz (L3): výběr kolegů – jejich vybrané plochy, hrany, vrcholy a komponenty jejich barvou (vlastní vrstva pohledu) */
@@ -216,6 +221,8 @@ type GeoInfo = { geo: THREE.BufferGeometry; edges: THREE.BufferGeometry; /** hru
 type SnapCand = { item: SelItem; p: THREE.Vector3 };
 
 type St = {
+  /** velkou sestavu kreslí vlákna, ne WebGL (w27velke/cpu-paint.ts) */
+  cpuOn: () => boolean;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   persp: THREE.PerspectiveCamera;
@@ -585,7 +592,6 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const asmGroup = new THREE.Group();
     scene.add(asmGroup);
     const batch = new AsmBatcher();
-    batch.bakeOn = probe.software;
     scene.add(batch.group);
     // zástupné objekty dávek (až 60 000) se nehýbou: matice se přepočítají jen po přestavbě sestavy nebo u kreslených zvlášť
     const updateAll = asmGroup.updateMatrixWorld.bind(asmGroup);
@@ -668,6 +674,39 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let drawnAt = 0;
     /** bez grafické karty se velká sestava v klidu kreslí stranou, ať okno nečeká (w27velke/async-paint.ts) */
     const side = AsyncPaint.create(renderer, probe.software);
+    /** bez grafické karty se velká sestava v pohybu a při každé změně kreslí rasterizérem ve vláknech (w27velke/cpu-paint.ts) */
+    const cpu = side ? CpuPaint.create(el, renderer.domElement, probe.software) : null;
+    /** obraz WebGL je starší než scéna nebo pohled; naposledy se něco změnilo v `glStaleAt` */
+    let glStale = false;
+    /** rozměr okna; čtení z prvku by v každém snímku vynutilo rozložení celé stránky */
+    const size = { w: el.clientWidth, h: el.clientHeight };
+    let cpuPosed = "";
+    batch.bakeOn = probe.software && !cpu; // vrcholy se předpočítávají jen pro pohyb přes WebGL
+    let glStaleAt = 0;
+    let cpuShown = 0;
+    if (cpu)
+      cpu.onFrame = (ms, mv) => {
+        const now = performance.now();
+        const st = cpu.stats;
+        noteFrame(ms, { triangles: st.tris, calls: 0, lines: st.lines }, asmGroup.children.length, renderer.getPixelRatio(), mv && cpu.tuner.level > 1, { full: st.parts, lod: 0, box: 0, hidden: st.hidden, triangles: st.tris });
+        el.dataset.cpuFrames = String(cpu.frames);
+        el.dataset.cpuLevel = String(cpu.tuner.level);
+        if (mv && cpuShown && now - cpuShown < 5000) propsRef.current.onMotionFrame?.(now - cpuShown, 0);
+        cpuShown = mv ? now : 0;
+      };
+    const cpuParts = () => (S.current ? [...S.current.pick.byId.values()] : []);
+    const cpuSync = () => {
+      const s = S.current!;
+      const changed = cpu!.sync(cpuParts(), (o) => s.asmGeo.get(o.userData.key as string)?.lod ?? null, [grid, sketchGroup, overlay, hilite, snapGroup, tc.getHelper()]);
+      // světové matice jinak počítá až kreslení WebGL; bez nich by výběr hledal díly v počátku
+      if (changed) scene.updateMatrixWorld();
+      return changed;
+    };
+    const cpuPose = () => {
+      const s = S.current!;
+      const pr = renderer.getPixelRatio();
+      return cpuView(s.camera, key, Math.round(size.w * pr), Math.round(size.h * pr), propsRef.current.section ? s.clip : null);
+    };
     /** při načítání mezi dvěma obrazy aspoň tak dlouho volno, jak dlouho se kreslil – procesor patří počítání dílů */
     let paintHold = 0;
     /** po změně velikosti je plátno prázdné – kreslit hned */
@@ -690,6 +729,25 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     });
     /** hustota bodů, pro kterou je plátno – po přetažení okna na jemnější monitor nebo přiblížení stránky (Ctrl +) by obraz zůstal hrubý */
     let dpr = window.devicePixelRatio;
+    /** po obraze WebGL: uvolnit staré materiály, změřit první vykreslení */
+    const drawn = (s: St, from: number) => {
+      for (const mt of s.oldMats) mt.dispose();
+      s.oldMats = [];
+      if (uploadMark) {
+        perfMark("ui.three.firstRender", performance.now() - uploadMark.t0, { renderMs: Math.round(performance.now() - from), triangles: uploadMark.tris, kind: uploadMark.kind });
+        uploadMark = null;
+      }
+    };
+    /** po každém snímku: kostka, popisky a údaje o pohledu pro zkoušky */
+    const marks = (s: St) => {
+      syncCube(s.camera);
+      syncLabels(s.camera);
+      // QA2-10 (w24r4): směr pohledu (od cíle ke kameře, zaokrouhlený) pro e2e – Zpět / Znovu kameru nemění
+      el.dataset.camDir = v3.copy(s.camera.position).sub(s.controls.target).normalize().toArray().map((x) => Math.round(x * 1000) / 1000).join(",");
+      el.dataset.camUp = v3.setFromMatrixColumn(s.camera.matrixWorld, 1).toArray().map((x) => Math.round(x * 100) / 100 || 0).join(",");
+      // Q-X8 (w24r4): velikost záběru (vzdálenost kamery / zoom pravoúhlé) – po rozložení sestavy se pohled přizpůsobí
+      el.dataset.camSpan = String(Math.round((s.camera === s.orthoCam ? s.persp.position.distanceTo(s.controls.target) / (s.orthoCam.zoom || 1) : s.camera.position.distanceTo(s.controls.target)) * 10) / 10);
+    };
     const loop = () => {
       raf = requestAnimationFrame(loop);
       if (dpr !== window.devicePixelRatio) resize();
@@ -711,13 +769,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         if (prevMoved && dt < 5000) {
           tuner.frame(dt);
           if (S.current) S.current.frameMs = dt;
-          propsRef.current.onMotionFrame?.(dt, drawMs);
+          if (!cpu?.on) propsRef.current.onMotionFrame?.(dt, drawMs); // z vláken hlásí každý ukázaný snímek `cpu.onFrame`
         }
         moving = true;
         applyQuality();
       } else if (moving && !interacting && (inertia.landed || now - lastMoveAt > 300)) {
         moving = false; // kamera stojí: plná kvalita
         inertia.settle();
+        cpu?.tuner.rest();
         applyQuality();
         dirty = true;
       } else if (!moving) applyQuality();
@@ -726,6 +785,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
       // bez grafické karty: v klidu předpočítat vrcholy, otáčení je pak rychlejší (w27velke/asm-bake.ts)
       if (batch.bakePending && !moving && !interacting && !propsRef.current.loading && batch.bakeStep(now, 8)) dirty = true;
+      const cpuOn = !!cpu && !cpu.dead && !!S.current && asmGroup.children.length >= 2 * ASYNC_PARTS && !loupeAt; // díl = plochy + hrany
+      if (cpuOn && (moved || dirty) && side?.pending) side.cancel();
       const done = !!side?.ready();
       // scéna se mezitím změnila (řez, barva, výběr): zastaralý obraz neukazovat a hned kreslit nový. Podruhé za sebou už ano,
       // jinak by při stálých změnách (přejíždění myší) okno stálo; při načítání každý hotový obraz ukazuje nové díly.
@@ -740,8 +801,51 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         // další obraz až v příštím snímku – jinak by stránka při převzetí tohohle čekala i na něj
         el.dataset.asyncFrames = String(side.frames);
       }
+      // ── bez grafické karty: pohyb i změny hned z vláken, WebGL až po chvíli klidu a mimo ──
+      if (cpuOn && S.current) {
+        const s = S.current;
+        const cam = s.camera;
+        if (moved || dirty) {
+          if (cam === s.orthoCam ? key.parent !== orthoCam : key.parent !== persp) cam.add(key);
+          const first = !cpu.on;
+          const changed = first || !moved ? cpuSync() : false;
+          // stejný pohled i scéna (React jen překreslil okno): obraz platí
+          const pose = `${cam.matrixWorld.elements.join()}|${cam.projectionMatrix.elements.join()}|${size.w}x${size.h}`;
+          if (changed || pose !== cpuPosed || paintNow || first) {
+            cpuPosed = pose;
+            cpu.request(cpuPose, moving || interacting);
+            glStale = true;
+            glStaleAt = now;
+          }
+          paintNow = false;
+          dirty = false;
+          lastFrameAt = now;
+          marks(s);
+        } else if (presented) cpu.hide();
+        else if (glStale && !moving && !interacting && !side!.pending && now - glStaleAt > 120) {
+          // vyhladit – obraz z vláken má v klidu všechny podrobnosti. WebGL by ve starém Chrome trval vteřiny na všech jádrech a zdržel by
+          // další otáčení, proto se dělá jen pro řez (šrafy čel rasterizér nemá) a po klidu tím delším, čím déle trval posledně
+          const fine = cpu.refine();
+          if (fine && !propsRef.current.section && !propsRef.current.loading) {
+            glStale = false;
+            drawn(s, performance.now());
+          }
+          const calm = glStale && fine && now - glStaleAt > Math.min(4000, Math.max(500, side!.took * 1.5));
+          if (calm && !propsRef.current.loading && !batch.bakePending && side!.begin()) {
+            glStale = false;
+            const t = performance.now();
+            renderer.render(scene, cam);
+            side!.end();
+            drawMs = performance.now() - t;
+            drawn(s, t);
+          }
+        }
+      } else if (cpu?.on) {
+        cpu.hide();
+        dirty = true;
+      }
       const aside = !!side && !moving && !interacting && !paintNow && asmGroup.children.length >= 2 * ASYNC_PARTS; // díl = plochy + hrany, i vybraný (kreslí se mimo dávky)
-      if ((moved || dirty) && !(aside && (presented || side!.pending || now < paintHold))) {
+      if (!cpuOn && (moved || dirty) && !(aside && (presented || side!.pending || now < paintHold))) {
         lastFrameAt = now;
         const s = S.current;
         if (s) {
@@ -756,28 +860,15 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           drawMs = drawnAt - tRender;
           if (waiting) drawnAt = 0; // stránka nečeká, není co měřit
           noteFrame(drawMs, renderer.info.render, s.asmGroup.children.length, renderer.getPixelRatio(), moving && tuner.level > 0, s.batch.drawn);
-          if (s.oldMats.length) {
-            for (const mt of s.oldMats) mt.dispose();
-            s.oldMats = [];
-          }
           if (loupeAt) drawLoupe(s.camera, loupeAt);
           if (waiting) side!.end();
-          if (uploadMark) {
-            perfMark("ui.three.firstRender", performance.now() - uploadMark.t0, { renderMs: Math.round(performance.now() - tRender), triangles: uploadMark.tris, kind: uploadMark.kind });
-            uploadMark = null;
-          }
-          syncCube(s.camera);
-          syncLabels(s.camera);
-          // QA2-10 (w24r4): směr pohledu (od cíle ke kameře, zaokrouhlený) pro e2e – Zpět / Znovu kameru nemění
-          el.dataset.camDir = v3.copy(s.camera.position).sub(s.controls.target).normalize().toArray().map((x) => Math.round(x * 1000) / 1000).join(",");
-          el.dataset.camUp = v3.setFromMatrixColumn(s.camera.matrixWorld, 1).toArray().map((x) => Math.round(x * 100) / 100 || 0).join(",");
-          // Q-X8 (w24r4): velikost záběru (vzdálenost kamery / zoom pravoúhlé) – po rozložení sestavy se pohled přizpůsobí
-          el.dataset.camSpan = String(Math.round((s.camera === s.orthoCam ? s.persp.position.distanceTo(s.controls.target) / (s.orthoCam.zoom || 1) : s.camera.position.distanceTo(s.controls.target)) * 10) / 10);
+          drawn(s, tRender);
+          marks(s);
         }
         dirty = false;
       }
       // obraz v okně odpovídá scéně a pohled stojí (e2e: kdy je co porovnávat)
-      const settled = dirty || moving || moved || interacting || side?.pending || batch.bakePending ? "" : "1";
+      const settled = dirty || moving || moved || interacting || side?.pending || batch.bakePending || (cpuOn && (glStale || !cpu!.idle)) ? "" : "1";
       if (el.dataset.settled !== settled) el.dataset.settled = settled;
     };
     // nápověda u kurzoru se vyhne popiskům naměřených hodnot (majitel: hodnota musí být vidět)
@@ -844,6 +935,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
+      size.w = w;
+      size.h = h;
       dpr = window.devicePixelRatio;
       renderer.setPixelRatio(Math.min(dpr, 2));
       renderer.setSize(w, h);
@@ -857,6 +950,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
     tuner.light = !!propsRef.current.lightMotion;
     S.current = {
+      cpuOn: () => !!cpu?.on,
       renderer, scene, persp, orthoCam, camera: persp, key, controls, inertia, frameMs: 0, tc, proxy, gizmoStart: new THREE.Matrix4(), dragStarts: new Map(), model, overlay, hilite, sketchGroup, asmGroup,
       asmGeo: new Map(), grid, hoverFace: -1, hoverEdge: -1, hoverItem: null, snapCands: [], snapGroup, radius: 100, center: new THREE.Vector3(), clip, render,
       batch, oldMats: [], movingAt: 0, pick: new PickIndex<AsmView>(), tuner, sharedMats: [],
@@ -1632,6 +1726,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       clearTimeout(warm);
       batch.dispose();
       side?.dispose();
+      cpu?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       S.current = null;
@@ -2431,6 +2526,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         });
       const st = caps?.[ci];
       if (st) {
+        mesh.userData.capHex = st.hex; // čelo řezu kreslené bez karty (cpu-paint.ts)
         // nese id komponenty (gizmo ho posune s tělem), ale `cap: true` ho vyřadí z výběru, najetí myší, okna a rozměru scény
         // + průchody šablony (čelo jen tam, kde je rovina řezu uvnitř tělesa – ne přes celou siluetu v šikmém pohledu)
         s.asmGroup.add(...capMeshes(g.geo, st, s.clip, mtx, { id: c.id, topId: c.topId ?? c.id, key: c.key }, ci, pr));
@@ -2643,6 +2739,18 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.inertia.stop();
       s.controls.update();
       s.render();
+    },
+    dragOrbit: (rad) => {
+      const c = S.current?.controls as unknown as (OrbitControls & { _rotateLeft: (a: number) => void }) | undefined;
+      if (!c) return;
+      if (rad === null) return c.dispatchEvent({ type: "end" } as never);
+      c.dispatchEvent({ type: "start" } as never);
+      c._rotateLeft(rad);
+    },
+    drawInfo: () => {
+      const cv = host.current?.querySelector("canvas");
+      const p = probeWebGL();
+      return { mode: S.current?.cpuOn() ? "threads" : "webgl", renderer: p.renderer ?? "?", w: cv?.width ?? 0, h: cv?.height ?? 0 };
     },
     screenOfPoint: (p: Vec3) => {
       const s = S.current;
