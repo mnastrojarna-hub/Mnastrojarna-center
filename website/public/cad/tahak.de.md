@@ -1,7 +1,7 @@
 # Spickzettel für KI-Agenten – Mnástrojárna CAD
 
-Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
-CLI: `mncad start model "Platte" --out o` → `mncad run a.txt --open o/Platte.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
+Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
+CLI: `mncad start model "Platte" --out o` → `mncad run a.txt --open o/Platte.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
 Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
 Ein Skript. „Sonst:“ = Einzelbeispiele.
 

@@ -15,6 +15,7 @@ type T = {
   next: { start: string; hledat: string; navod: string; fix: string; open: string; opened: string; waiting: string; running: string; failed: string; done: string; reported: string; link: string; error: string };
   empty: string;
   tooLong: (c: number, l: number) => string;
+  longLine: string;
   unknownHint: string;
   later: string;
   blocked: Record<Blocked, string>;
@@ -76,6 +77,7 @@ export const TX: Record<RLang, T> = {
     },
     empty: "skript je prázdný",
     tooLong: (c, l) => `skript je moc dlouhý (nejvýš ${c} znaků a ${l} řádků) – rozděl ho`,
+    longLine: "řádek je moc dlouhý (nejvýš 4 000 znaků, bez dlouhých mezer) – rozděl ho",
     unknownHint: "zápis najdeš nástrojem hledat",
     later: "tento příkaz provede až MNCAD v prohlížeči (soubor, tisk nebo jiný dokument) – kontrola zápisu ho neposuzuje",
     blocked: {
@@ -142,6 +144,7 @@ export const TX: Record<RLang, T> = {
     },
     empty: "the script is empty",
     tooLong: (c, l) => `the script is too long (at most ${c} characters and ${l} lines) – split it`,
+    longLine: "the line is too long (at most 4,000 characters, no long gaps) – split it",
     unknownHint: "find the syntax with the tool hledat",
     later: "this command is executed by MNCAD in the browser (file, plot or another document) – the syntax check does not judge it",
     blocked: {
@@ -208,6 +211,7 @@ export const TX: Record<RLang, T> = {
     },
     empty: "das Skript ist leer",
     tooLong: (c, l) => `das Skript ist zu lang (höchstens ${c} Zeichen und ${l} Zeilen) – aufteilen`,
+    longLine: "die Zeile ist zu lang (höchstens 4 000 Zeichen, ohne lange Lücken) – aufteilen",
     unknownHint: "Schreibweise mit dem Werkzeug hledat suchen",
     later: "diesen Befehl führt erst MNCAD im Browser aus (Datei, Druck oder anderes Dokument) – die Syntaxprüfung bewertet ihn nicht",
     blocked: {

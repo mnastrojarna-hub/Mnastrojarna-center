@@ -64,6 +64,12 @@ export async function checkScript(text: string, lang: RLang): Promise<CheckResul
     add({ line: 0, level: "error", code: "remote.too-long", text: t.tooLong(SCRIPT_MAX, SCRIPT_LINES_MAX) });
     return out;
   }
+  // řádek přes 4 000 znaků (mimo JSON) nebo dlouhá mezera: rozbor takového textu roste s druhou mocninou délky
+  const wide = src.findIndex((l) => (l.length > 4_000 && !/^\s{0,200}[[{]/.test(l)) || /\s{200}/.test(l));
+  if (wide >= 0) {
+    add({ line: wide + 1, level: "error", code: "remote.long-line", text: t.longLine });
+    return out;
+  }
   const prog = parseAgentText(text);
   out.commands = prog.ops.length;
   out.draftFirst = prog.ops[0]?.k === "draft";

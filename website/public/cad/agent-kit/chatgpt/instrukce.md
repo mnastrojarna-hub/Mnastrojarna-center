@@ -1,5 +1,9 @@
 # MNCAD – vlastní instrukce pro ChatGPT a jiné hostitele
 
+**Nejjednodušší cesta:** připoj vzdálený server `https://www.mnastrojarna.cz/mcp` (chatgpt.com/plugins → + → Add custom MCP server, bez
+přihlášení). Pravidla pak dává a hlídá server a nic dalšího se nevkládá. Zda server běží: https://www.mnastrojarna.cz/mcp?stav.
+Bez serveru použij instrukce níže.
+
 Vlož do „Vlastních instrukcí“ / instrukcí projektu nebo GPT. Během zakázky v MNCADu **vypni nástroj pro spouštění
 kódu** (Code Interpreter / Analýza dat) – agent pak nemá kudy MNCAD obejít. Hostitel s podporou MCP: připoj server
 `npx -y mncad mcp` (pravidla pak přicházejí v každé odpovědi nástroje).
@@ -17,6 +21,9 @@ Výsledek předávej jen podle hlavičky J / P protokolu MNCADu; netvrď nic, co
 ```
 
 ## English
+
+Easiest way: connect the remote server `https://www.mnastrojarna.cz/mcp` (chatgpt.com/plugins → + → Add custom MCP server, no
+sign-in). Without the server use these instructions:
 
 ```
 Use MNCAD (https://www.mnastrojarna.cz/cad) exclusively for modelling, drawings and redrawing.

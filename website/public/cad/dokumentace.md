@@ -1009,6 +1009,7 @@ Nejčastější tlačítka jsou i na kartě Výkres. Totéž jde z příkazovéh
 | Tolerance: ±, +/−, +/+, −/−, 0/−, H7, meze | Tolerance kóty (nebo dvojklik na kótu), v okně vybrat způsob a znaménka | 2d tolerance-kóty e5 "-0,1 -0,3" · 2d tolerance-kóty e5 H7 · 2d tolerance-kóty e5 meze 25,2 24,9 · 2d tolerance-kóty e5 vypsat · 2d tolerance-kóty e5 bez |
 | Srovnat kóty nad sebou | Srovnat kóty, první zůstane | 2d srovnat-kóty e5 e6 e7 |
 | Tabulka, i z Excelu | Tabulka: vyplnit nebo vložit Ctrl+V, umístit; poklepáním se otevře znovu | 2d tabulka "Poz;Název\|1;Deska" 150,80 · 2d upravit-tabulku e5 "Poz;Název\|1;Víko" |
+| Technické podmínky, kontrolní tabulka měr | Tabulka, nahoře vybrat druh; číslování, číslo výkresu a revizi doplní program | 2d podmínky "Vyvážit G2,5;protokol" 20,280 · 2d kontrolní-tabulka "Ø20 h6;mikrometr" 230,280 |
 | Čísla pozic a kusovník | Pozice, pak Kusovník | 2d pozice 1 60,40 90,70 · 2d kusovník 150,80 |
 | Značka svaru ISO 2553 | Svar: druh, velikost, místo, značka | 2d svar koutový a5 60,40 90,70 kolem |
 | Změnit text všude | Najít a nahradit, Výška textů | 2d najít "M8" "M10" · 2d výška-textů vše 5 |
@@ -1530,6 +1531,8 @@ Prohlížeč bez grafické akcelerace (například headless Chrome bez grafické
 - Pohybová studie s kolizemi: pohyb motor rotační "Klika" 0..360 krok 5 kolize spočítá polohy všech komponent v každém kroku včetně kontroly kolizí; pohyb stav vypíše rozsah pohybu, kolize po třídách (kroky se skutečnou kolizí, šrouby v závitu zvlášť, první skutečná kolize s instancí a místem) a vazby, které pohyb porušuje, pohyb krok 12 polohy v jednom kroku a pohyb export csv tabulku do protokolu. Přes API window.mncad.motion().
 
 ### Běh bez prohlížeče: příkazová řádka mncad
+
+Bez instalace: vzdálený server https://www.mnastrojarna.cz/mcp – adresu vložíte do nastavení asistenta (Claude, ChatGPT, Codex, Gemini CLI; postup na https://www.mnastrojarna.cz/cad/asistenti). Asistent skript zkontroluje a pošle odkaz s QR kódem. Po otevření ho MNCAD hned přepočítá, ukáže výsledek a protokol a vrátí ho asistentovi. Skript z odkazu se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.
 
 Nejrychlejší cesta: npx -y mncad – balík mncad na npm (https://www.npmjs.com/package/mncad) se stáhne a spustí jedním příkazem, bez instalace: npx -y mncad start model "Deska" --out mncad-out → npx -y mncad run skript.txt --open mncad-out/Deska.mncad --out mncad-out. AI agent s podporou MCP připojí server npx -y mncad mcp (minimální nastavení { "mcpServers": { "mncad": { "command": "npx", "args": ["-y", "mncad", "mcp"] } } }). Licence programu je v souboru LICENSE.txt balíku (zdarma pro osobní i komerční použití), licence knihoven třetích stran zvlášť v THIRD_PARTY_LICENSES.txt.
 

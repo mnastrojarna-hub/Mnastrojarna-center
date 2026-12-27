@@ -11,14 +11,14 @@
  *    (tools.ts – `verified` zůstává 0).
  *  – když úložiště neběží, skript se vejde do delšího odkazu `/cad#k=<data>`; výsledek se pak zpět nevrací.
  */
-import { aesKey, b64u, concatBytes, fromUtf8, pack, randomB58, seal, unb64u, unpack, unseal, utf8 } from "../live/crypto";
+import { aesKey, b64u, concatBytes, fromUtf8, pack, randomB58, seal, unb64u, unseal, utf8 } from "../live/crypto";
 import type { LiveStore } from "../live/php";
 import { SHARE_CODE_CLASS } from "../share-code";
 
 export const JOB_CODE_LEN = 22;
 /** nejdelší skript, který server i prohlížeč přijmou [znaky / řádky] */
 export const SCRIPT_MAX = 100_000;
-export const SCRIPT_LINES_MAX = 2_000;
+export const SCRIPT_LINES_MAX = 1_000;
 /** platnost skriptu a výsledku ve slotech [dny] (strop úložiště je 10) */
 export const JOB_DAYS = 10;
 /** nejdelší vložený odkaz (#k=…); delší adresy aplikace na telefonu ořezávají */
@@ -66,9 +66,27 @@ async function openObj<T>(k: JobKeys, b: Uint8Array | null, aad: string): Promis
   const p = b ? await unseal(k.key, b, `${LABEL} ${aad}`) : null;
   if (!p) return null;
   try {
-    return JSON.parse(fromUtf8(await unpack(p))) as T;
+    return JSON.parse(fromUtf8(await unpackMax(p))) as T;
   } catch {
     return null;
+  }
+}
+
+/** rozbalení se stropem: obsah slotu i odkazu může být cizí a malý balík by jinak zaplnil paměť serveru */
+const UNPACK_MAX = 1_000_000;
+async function unpackMax(b: Uint8Array): Promise<Uint8Array> {
+  if (b[0] !== 1) return b.subarray(1);
+  const rd = new Blob([b.subarray(1) as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const parts: Uint8Array[] = [];
+  for (let n = 0; ; ) {
+    const { done, value } = await rd.read();
+    if (done) return concatBytes(...parts);
+    n += value.length;
+    if (n > UNPACK_MAX) {
+      void rd.cancel().catch(() => undefined);
+      throw new Error("too big");
+    }
+    parts.push(value);
   }
 }
 
@@ -132,7 +150,7 @@ export async function readInline(data: string): Promise<ScriptJob | null> {
     const b = unb64u(data);
     const p = b.subarray(6);
     if (p.length < 2 || p.length > 64_000 || b64u(await sum(p)) !== b64u(b.subarray(0, 6))) return null;
-    return checkJob(JSON.parse(fromUtf8(await unpack(p))));
+    return checkJob(JSON.parse(fromUtf8(await unpackMax(p))));
   } catch {
     return null;
   }

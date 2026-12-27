@@ -17,8 +17,8 @@
 
 ## Tahák pro AI agenty – Mnástrojárna CAD
 
-Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
-CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
+Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
+CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` `--timeout` `--max-mem` · MCP www.mnastrojarna.cz/mcp · `await window.mncad.run(text)`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
 „Jinde:“ = příklady zvlášť.
 
@@ -68,6 +68,10 @@ Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost z
 - **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.
 - **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.
 
+> **Bez instalace: vzdálený MCP server** `https://www.mnastrojarna.cz/mcp` (Claude, ChatGPT, Codex, Gemini CLI). Nástroje
+> `start`, `hledat`, `navod`, `kontrola_zapisu`, `otevrit`, `stav`, `odkaz`, `nahlasit`. Model nepočítá: skript zkontroluje
+> a vydá odkaz, přepočet udělá MNCAD v prohlížeči člověka a výsledek vrátí `stav`. Bez něj model není hotový ani ověřený.
+>
 > **První volba pro agenty: MCP server a MNCAD agent kit.** Agent s podporou MCP (Claude Code, Claude Desktop, Codex,
 > Cursor…) připojí server `npx -y mncad mcp` – nástroje `start` (zakázka začít), `run` (textové příkazy), `stav`,
 > `export` a `nahlasit`; pravidla přijdou jako instrukce serveru a každá odpověď nástroje končí hlavičkou J / P
@@ -198,6 +202,7 @@ předat pdf step
   bodů. Výrobu schvaluje vždy člověk; žádný z těchto řádků ho nenahrazuje. Soupis z dávky také není schválení.
 - **Otevřený bod v dílu platí i pro sestavu.** `předat` sestavy vypíše otevřené body dílů jako `díl „Deska“: …` –
   dokončete je v dílu (`předat` v jeho záložce), potom předejte sestavu.
+  Týž stav má i výkres, PDF a kusovník sestavy (`výkres export`, `výkres ověřit výstup`): HOTOVO jen bez otevřených bodů dílů.
 - **Řez na skutečné souřadnici.** `výkres řez XZ odsazení -30` = rovina Y = 30 (normála XZ míří do −Y, proto minus);
   `výkres řez YZ odsazení 40` = X = 40, `výkres řez XY odsazení 6` = Z = 6. Protokol vždy napíše `(rovina Y = 30)`.
 - **Další poznámka nad razítkem.** `výkres poznámka "…"` dosavadní poznámku **nahradí** (řekne to v protokolu). Další řádek
@@ -242,7 +247,7 @@ předat pdf step
 - `pohyb skupina "Šnek" "Kolo"` omezí kontrolu kolizí studie na jmenované díly a díly s nimi spojené vazbami; protokol
   napíše, kolik dílů zůstalo mimo. Celá sestava znovu: `pohyb skupina vše`.
 - `pohyb pokračovat 120` dopočítá úseky mezi polohami, které se nestihly potvrdit. Úseky, kde se díly dotýkají, víc času
-  nevyřeší – protokol to u nich říká.
+  nevyřeší – protokol to u nich říká a dvojice jmenuje; pomůže skutečná vůle v modelu (díra větší než čep).
 - Krok, ve kterém se pohyb obrací (krajní poloha zdvihu), studie doplní sama jako další polohu: maximum zdvihu je pak
   skutečné, ne nejbližší z mřížky kroků.
 - `pohyb diagram kanály` vypíše kanály studie; `pohyb diagram kanály "Píst Z" "Klika RX" rozbalit` nakreslí je do SVG
@@ -2146,6 +2151,8 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | Tolerance: ±, +/−, +/+, −/−, 0/−, H7, meze | `2d tolerance-kóty e5 "-0,1 -0,3"` · `2d tolerance-kóty e5 H7` · `2d tolerance-kóty e5 meze 25,2 24,9` · `2d tolerance-kóty e5 vypsat` · `2d tolerance-kóty e5 bez` |
 | Srovnat kóty nad sebou | `2d srovnat-kóty e5 e6 e7` |
 | Tabulka, i z Excelu | `2d tabulka "Poz;Název\n1;Deska" 150,80` · `2d upravit-tabulku e5 "Poz;Název\n1;Víko"` |
+| Technické podmínky 2D výkresu | `2d podmínky "Vyvážit G2,5;protokol|NDT 100 % ploch;atest" 20,280` – program je očísluje |
+| Kontrolní tabulka měr | `2d kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvka" 230,280` – prázdné sloupce Naměřeno a Vyhovuje |
 | Čísla pozic a kusovník | `2d pozice 1 60,40 90,70` · `2d kusovník 150,80` |
 | Značka svaru ISO 2553 | `2d svar koutový a5 60,40 90,70 kolem` |
 | Změnit text všude | `2d najít "M8" "M10"` · `2d výška-textů vše 5` |
@@ -2947,7 +2954,9 @@ pixely v 3D okně:
   `výkres značka středu pohled horní střed 40 -216,78 [r 250]` (EN `drawing mark center view top center 40 -216.78`,
   DE `zeichnung symbol mittelpunkt ansicht oben mitte 40 -216,78`) – střed v mm modelu v rovině pohledu jako u
   `výkres kóta poloměr`; bez shody ✗ se seznamem oblouků pohledu (nic se nepřichytí jinam). Kóta smí končit ve středu
-  mimo pohled (`výkres kóta vodorovně pohled horní 0 0 30 -40`). `výkres stav` vypíše „Středy oblouků (R16): 1/2 určeno
+  mimo pohled (`výkres kóta vodorovně pohled horní 0 0 30 -40`). Leží-li střed mimo díl (zářez v obvodu, velký poloměr na
+  hraně), stačí poloměr a **poloha obou konců oblouku**, nebo střed na jiné okótované kružnici a jedna souřadnice; `výkres
+  dokótovat` konce oblouku okótuje sám. `výkres stav` vypíše „Středy oblouků (R16): 1/2 určeno
   – R75 [pohled horní, střed 30; −40]: chybí poloha středu vodorovně“; list agenta = ✗ `drawing.arc-center` a **export
   odmítnut**, člověk ⚠ a blok „Středy oblouků“ s tlačítkem Doplnit značky středu. **Tečný oblouk** (G1 – na obou koncích
   z něj pokračuje hrana dopředu: zaoblení, ohyb plechu, prolis, lem díry, R2,5 tvářeného prvku) má střed určený tečností a R
@@ -4202,7 +4211,7 @@ počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tř�
 
 - **NATIVNÍ – ověřeno přehráním** – deník nemá import, přehrání proběhlo bez ✗ a dalo tentýž model / tytéž kóty;
 - **S IMPORTEM: <soubory>** – v deníku je `otevřít "….step"`, `skica import`, `podklad převést` nebo dokument
-  obsahuje importované těleso – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
+  obsahuje importované těleso (předloha k `překreslit` / `vymodelovat podle` import není) – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
   platí to i pro soubor vložený až v podsestavě a pro deník vložené podsestavy;
 - **vlastní soubor `.mncad`** (`otevřít "podsestava.mncad"` + `vložit`) není import, ale ani sám o sobě důkaz: přehraje se
   i deník každé vložené podsestavy a porovná se každý díl i jeho poloha. Sedí-li vše, má celá sestava NATIVNÍ. Podsestava bez zakázky,
@@ -4276,6 +4285,13 @@ předat
   soubor není mezi vstupy = ✗ `file.missing` se seznamem dostupných (CLI `--files`), jiný formát = ✗ `reference.unsupported`,
   PDF v hostiteli bez pdf.js = ✗ `host.app-only` s přechodem do prohlížeče se stejnou zakázkou (uložený .mncad otevřít v aplikaci,
   připojit tentýž PDF, zopakovat) – bez druhé chyby „připojte soubor přes --files“. CLI `mncad` PDF čte samo (kolo 18).
+- **Překreslení podle nativního modelu MNCADu (`.mncad`):** čísla neopisuj do zadání – předlohou je výkres zdrojového modelu.
+  1) `mncad run zdroj.txt --open Zdroj.mncad --out zdroj-out` se řádky `výkres dokótovat` a `výkres export dxf`,
+  2) v nové zakázce (jiná složka) `mncad run dil.txt --files zdroj-out --out mncad-out`:
+  `zakázka začít překreslení "Zdroj"` → `nový díl "Zdroj"` → prvky podle stromu zdroje a `materiál …` → `výkres razítko číslo="…" kreslil="…"` →
+  `překreslit "Zdroj_vykres.dxf"` → `výkres z modelu` → `předat`. Kóty, materiál i razítko dostanou zdroj „originál P…“, takže
+  `handover.unsourced` nepřijde a původ zůstane NATIVNÍ (předloha není import). Jen výkres hotového modelu bez překreslení: pokračuj
+  v jeho zakázce (`mncad start --open Zdroj.mncad --out …`) – zadání se zdroji rozměrů je v ní.
 - `výkres z modelu [A3] [řez ano|ne]` – výrobní list (vedle kontrolního výkresu, nikdy přes něj): pohledy, řez
   rotačního dílu, osy, Chytré kóty z geometrie, obecné tolerance ISO 2768-mK, vazba na revizi modelu. Po změně modelu
   (`upravit "Válec 1" radius=70`, `upravit "Pole 1" count=8`) je list ze starší revize **VAZBA NA MODEL ODPOJENA**
@@ -4530,7 +4546,7 @@ Chování, na které se lze spolehnout (v aplikaci i v CLI):
 - Po restartu jádra (pád WASM, zrušený výpočet) se mezipaměti sestavy vyprázdní (ℹ `asm.kernel-restarted` u `stav`,
   `kolize`, `výkres` i příkazů sestavy) a díly se postaví znovu; plocha dílu, kterou jádro ani po novém postavení
   nevrátí, je ✗ `asm.face-missing`.
-- `pohyb export csv` v CLI/HTTP zapíše soubor `<sestava>-pohyb.csv` (řádek F); výpis CSV zůstává i v protokolu.
+- `pohyb export csv` v CLI/HTTP zapíše soubor `<sestava>-pohyb.csv` (řádek F, po zápisu přečtený zpět: `check=ok`); výpis CSV zůstává i v protokolu.
 
 Výpisy `=` stručného protokolu CLI/HTTP mají strojovou část **stejnou v cs/en/de** (`= <řádek> <druh> "<dokument>"
 <klíč=hodnota …>`; čísla s tečkou, jednotka přilepená, vektory `x,y,z`, rozměry `AxBxC`, názvy v uvozovkách):
@@ -4774,7 +4790,12 @@ Výkres z nich sám kreslí tabulku (číslo, podmínka, místo nebo operace, ko
 - Údaj celého dílu, který má pole v razítku (materiál, tvrdost, všeobecné tolerance, obecná drsnost), příkaz odmítne a poradí
   `výkres razítko …`. U jedné plochy nebo operace je dovolený.
 - Po změně modelu se plocha podmínky hledá stejně jako u popisů; nenajde-li se, výkres to nahlásí a odkaz nekreslí.
-- Čistě 2D výkres (`2d nový`) model nemá, podmínky se tam píší textem: `2d text 20,40 3.5 0 "1. Bez rysek a otlaků"`.
+- Čistě 2D výkres (`2d nový`) model nemá. Podmínky se zapisují do očíslované tabulky na list:
+  `2d podmínky "Vyvážit G2,5;protokol o vyvážení|NDT 100 % ploch;atest" 20,280` (podmínky odděluje svislá čára, za středníkem je
+  kontrola, na konci levý horní roh). Změna: `2d upravit-tabulku e5 "…"`.
+- Kontrolní tabulka 2D výkresu: `2d kontrolní-tabulka "Ø20 h6;mikrometr|30 ±0,1;posuvka" 230,280`. Sloupce Naměřeno a Vyhovuje
+  zůstanou prázdné k vyplnění na papíře. Nadpis nese číslo výkresu a revizi z razítka listu a po změně razítka se přepíše.
+- Buňky tabulky se do pěti řádků poznámek nepočítají. V okně 2D výkresu: **Poznámky › Tabulka**, nahoře druh tabulky.
 - V okně: **Nástroje › Analýza › Technické podmínky**, pravým tlačítkem na plochu **Technická podmínka plochy**, ve výkresu oddíl
   Technické podmínky.
 

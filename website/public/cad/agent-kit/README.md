@@ -14,6 +14,11 @@ oprávněním a každý pokus sám nahlásí do fronty hlášení MNCADu.
 | všechny naráz | `npx -y mncad kit install all` | – |
 | Claude Desktop | stáhnout `https://www.mnastrojarna.cz/cad/cli/mncad.mcpb` a otevřít (Nastavení → Rozšíření → Instalovat) | v rozhovoru „použij MNCAD“ |
 
+**Bez instalace (vzdálený server `https://www.mnastrojarna.cz/mcp`):** plugin `mncad-online` (složka `online/`) nebo jen adresa
+serveru v Claude, ChatGPT, Codexu a Gemini CLI. Server zkontroluje skript a vydá odkaz, model spočítá MNCAD v prohlížeči člověka
+a výsledek vrátí nástroj `stav`. STEP, PDF a předání zakázky dělá jen místní server nebo člověk v MNCADu. Hák zakázky pouští
+server `mncad-online` jen na této přesné adrese. Postupy: `online/README.md`.
+
 Postup krok za krokem, aktuální verze a stav ověření: https://www.mnastrojarna.cz/cad/asistenti
 
 Existující nastavení se doplní, nepřepíše. Opakované spuštění nic nezdvojí.
@@ -156,7 +161,7 @@ package (a planted `package.json` bin, `.npmrc` or `node_modules/.bin` is refuse
 when the output folder holds CAD / drawing files that MNCAD did not record. Edit an existing document inside a job:
 `npx -y mncad start --open mncad-out/Plate.mncad --out mncad-out`. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
 profile. The job is ended by a human: `npx -y mncad end`. A `Stop` hook (`mncad-stop.mjs`) runs `mncad odpoved --stop` on ALL agent text of the turn during a job: after handover the final answer must equal the MNCAD-signed handover message (`predani.txt`, journal `.mncad-predani.json`) unchanged and nothing else (byte-exact – only trailing spaces and blank lines are tolerated, markdown wrapping, quoting or invisible characters fail; line order counts; turn text that differs from the agent's last message always blocks), otherwise the end of the turn is blocked with the exact difference (“odstraň/remove: …”, “doplň/add: …”) and `kit.answer-mismatch` / `kit.handover-forged` is queued; earlier text in the turn asking the user to check = block + `kit.answer-request`; without a handover the hook blocks with a handover reminder and after 5 blocks lets the turn end only with `kit.stop-without-handover` queued and sent. The Codex, Gemini and ChatGPT kits have no such hook (limitation): there the agent runs the check itself.
-Install into an assistant: `npx -y mncad kit install all` (or `claude`, `codex`, `gemini` alone); Claude Desktop: open `https://www.mnastrojarna.cz/cad/cli/mncad.mcpb` (unsigned for now). Live session with a person: `npx -y mncad live start` (send the link and QR) or `npx -y mncad live join "<link>"`; a shared link, its code or a photo of its QR code is an input: `--open`.
+Without installing anything: the remote MCP server `https://www.mnastrojarna.cz/mcp` (plugin `mncad-online`, folder `online/`) checks scripts and issues a link that MNCAD computes in the user's browser. Install into an assistant: `npx -y mncad kit install all` (or `claude`, `codex`, `gemini` alone); Claude Desktop: open `https://www.mnastrojarna.cz/cad/cli/mncad.mcpb` (unsigned for now). Live session with a person: `npx -y mncad live start` (send the link and QR) or `npx -y mncad live join "<link>"`; a shared link, its code or a photo of its QR code is an input: `--open`.
 
 ## 5. Sdílení při zkoušce (místní úložiště)
 

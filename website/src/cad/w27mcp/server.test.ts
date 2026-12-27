@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { MemoryStore } from "../live/php";
 import { decodePng } from "../w26gui/image-file";
-import { checkScript } from "./check";
 import { BODY_MAX, MODERN } from "./http";
+import { checkScript } from "./check";
 import { getJob, getResult, inlineLink, jobKeys, newJobCode, parseScriptLink, putJob, putResult, readInline } from "./link";
 import { shapeOf } from "./report";
 import { makeServer } from "./server";
@@ -286,5 +286,21 @@ describe("odkaz", () => {
     expect(await readInline("AAAA".repeat(10))).toBeNull();
     const noise = Array.from(crypto.getRandomValues(new Uint8Array(9000)), (x) => x.toString(36)).join("");
     expect(await inlineLink({ v: 1, script: noise, title: "", lang: "cs", at: 0 })).toBeNull();
+  });
+
+  it("malý balík, který se rozbalí do obra, se zahodí", async () => {
+    const z = new Uint8Array(await new Response(new Blob([new Uint8Array(8_000_000)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+    const p = new Uint8Array(z.length + 1);
+    p[0] = 1;
+    p.set(z, 1);
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", p)).subarray(0, 6);
+    expect(await readInline(Buffer.concat([sum, p]).toString("base64url"))).toBeNull();
+  });
+
+  it("zlomyslně dlouhý řádek a tisíce chybných řádků server nezdrží", async () => {
+    const t = performance.now();
+    expect((await checkScript("kvádr" + " ".repeat(90_000) + "x", "cs")).entries[0].code).toBe("remote.long-line");
+    expect(performance.now() - t).toBeLessThan(500);
+    expect((await checkScript(Array.from({ length: 1000 }, (_, k) => `blbost${k}`).join("\n"), "cs")).ok).toBe(false);
   });
 });

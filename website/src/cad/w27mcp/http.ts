@@ -111,10 +111,13 @@ export async function handleMcp(req: Request, h: McpHandlers): Promise<Response>
   const headVer = req.headers.get("mcp-protocol-version");
   const modern = typeof bodyVer === "string" || method === "server/discover" || (headVer !== null && !(LEGACY as readonly string[]).includes(headVer) && method !== "initialize");
   if (modern) {
+    if (typeof bodyVer === "string" && headVer !== null && headVer !== bodyVer) return send(400, rpcError(id, -32020, "Header MCP-Protocol-Version does not match _meta"));
     const asked = typeof bodyVer === "string" ? bodyVer : headVer;
     if (asked !== null && asked !== MODERN) return send(400, rpcError(id, -32022, "Unsupported protocol version", { supported: SUPPORTED, requested: String(asked).slice(0, 40) }));
     const mismatch = headerMismatch(req, method, params, typeof bodyVer === "string" ? bodyVer : null, headVer);
     if (mismatch) return send(400, rpcError(id, -32020, mismatch));
+    // spec 2026-07-28: verze a schopnosti klienta nese každý požadavek
+    for (const k of ["protocolVersion", "clientCapabilities"]) if (meta[META + k] === undefined) return send(400, rpcError(id, -32602, `Invalid params: missing _meta["${META}${k}"]`));
   }
   const done = (result: Json) =>
     send(200, { jsonrpc: "2.0", id, result: modern ? { resultType: "complete", ...result, _meta: { ...(isObj(result._meta) ? result._meta : {}), [`${META}serverInfo`]: h.serverInfo } } : result });
@@ -151,9 +154,8 @@ export async function handleMcp(req: Request, h: McpHandlers): Promise<Response>
 
 /** nová éra: hlavičky musí souhlasit s tělem (brána podle nich směruje a omezuje) */
 function headerMismatch(req: Request, method: string, params: Json, bodyVer: string | null, headVer: string | null): string | null {
-  if (bodyVer === null) return `Missing _meta["${META}protocolVersion"]`;
+  if (bodyVer === null) return null; // chybějící pole _meta řeší handleMcp (-32602)
   if (headVer === null) return "Missing header MCP-Protocol-Version";
-  if (headVer !== bodyVer) return "Header MCP-Protocol-Version does not match _meta";
   const m = req.headers.get("mcp-method");
   if (m === null) return "Missing header Mcp-Method";
   if (m.trim() !== method) return "Header Mcp-Method does not match the request method";

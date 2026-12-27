@@ -150,13 +150,31 @@ export function typoOf(word: string, words: Iterable<string>): string | null {
   return hit;
 }
 const typoCache = new WeakMap<Set<string>, { size: number; hits: Map<string, string | null> }>();
+/** množina písmen slova jako bitová maska */
+const letterCache = new Map<string, number>();
+function letters(s: string): number {
+  let m = letterCache.get(s);
+  if (m === undefined) {
+    m = 0;
+    for (let i = 0; i < s.length; i++) m |= 1 << s.charCodeAt(i) % 32;
+    if (letterCache.size > 20_000) letterCache.clear();
+    letterCache.set(s, m);
+  }
+  return m;
+}
 function nearest(w: string, words: Iterable<string>): string | null {
   const lim = w.length >= 7 ? 2 : 1;
   const minKey = w.length === 3 ? 4 : 3; // „úhl“ → „úhel“, „axs“ → „axis“; tříznaková slova jen proti delším klíčům
   let best: string | null = null;
   let bd = Infinity;
+  const mw = letters(w);
   for (const k of words) {
     if (k === w || Math.abs(k.length - w.length) > lim || k.length < minKey) continue;
+    // jedna úprava změní nejvýš dvě písmena množiny – většina klíčů odpadne bez výpočtu vzdálenosti
+    let x = mw ^ letters(k);
+    let n = 0;
+    for (; x; x &= x - 1) n++;
+    if (n > 2 * lim) continue;
     const dd = editDistance(w, k);
     if (dd <= lim && dd < bd) {
       bd = dd;

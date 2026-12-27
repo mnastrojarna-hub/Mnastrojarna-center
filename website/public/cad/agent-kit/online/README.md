@@ -7,7 +7,7 @@ Jedna složka pro čtyři hostitele. Všechny používají tentýž server `http
 | Claude Code | `.claude-plugin/plugin.json` | `claude plugin marketplace add mnastrojarna-hub/Mnastrojarna-center`, potom `claude plugin install mncad-online@mnastrojarna` |
 | ChatGPT | `plugin.json`, `mcp.json` | zatím ručně: adresa serveru v režimu pro vývojáře; složka je připravená k žádosti o zařazení |
 | Codex | `plugin.json`, `mcp.json` | `codex mcp add mncad-online --url https://www.mnastrojarna.cz/mcp` |
-| Gemini CLI | `gemini-extension.json` | `gemini mcp add --transport http mncad-online https://www.mnastrojarna.cz/mcp` |
+| Gemini CLI | `gemini-extension.json` | `gemini mcp add -s user --transport http mncad-online https://www.mnastrojarna.cz/mcp` |
 
 Server model nepočítá: dá pravidla, zkontroluje zápis a vydá odkaz. Model spočítá MNCAD v prohlížeči člověka, výsledek si
 asistent přečte nástrojem `stav`. Kdo chce soubory rovnou na počítači, použije místní plugin `mncad` (potřebuje Node.js 22+).

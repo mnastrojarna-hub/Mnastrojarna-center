@@ -18,7 +18,7 @@ describe("plugin mncad-online", () => {
   it("Claude Code, ChatGPT / Codex i Gemini míří na tutéž adresu a tržiště plugin nabízí", () => {
     expect(json(".claude-plugin/plugin.json").mcpServers).toEqual({ "mncad-online": { type: "http", url: URL_ } });
     expect(json("mcp.json").mcpServers["mncad-online"]).toMatchObject({ type: "streamable-http", url: URL_ });
-    expect(json("gemini-extension.json").mcpServers["mncad-online"].httpUrl).toBe(URL_);
+    expect(json("gemini-extension.json").mcpServers["mncad-online"]).toMatchObject({ type: "http", url: URL_ });
     const m = JSON.parse(fs.readFileSync(path.join(WEB, "../.claude-plugin/marketplace.json"), "utf8"));
     for (const p of m.plugins) expect(JSON.parse(fs.readFileSync(path.join(WEB, "..", p.source, ".claude-plugin/plugin.json"), "utf8")).name).toBe(p.name);
     expect(m.plugins.map((p: { name: string }) => p.name)).toEqual(["mncad", "mncad-online"]);
