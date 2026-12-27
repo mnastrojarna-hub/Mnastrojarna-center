@@ -6,7 +6,8 @@
 import { tr } from "../../i18n";
 import { dimTolImplausible, fmtDimTol, parseDimTol, signText, type DimTol } from "../../w27znacky/tolerance";
 import { dimGeom } from "../annot/kinds-annot";
-import { fmtDimLen, resolveDimStyle } from "../annot/dimstyle";
+import { keepDimText } from "../annot/dimgeom";
+import { resolveDimStyle } from "../annot/dimstyle";
 import type { DDimension } from "../annot/types";
 import { checkDimText, parseDimText } from "../io/dimtext";
 import { unitMm } from "../layout/util";
@@ -144,6 +145,9 @@ export function writeDimTol(m: DraftModel, e: DDimension, t: DimTol | null): DDi
   const o = overridesOf(m, e, literal ? null : t, nominal);
   if (o) n.overrides = o;
   else delete n.overrides;
+  // text se dvěma řádky je vyšší: posune se tak, aby zůstal celý nad čarou
+  const at = keepDimText(e, n, { model: m });
+  if (at) n.textPos = at;
   // text z původního souboru už neplatí
   const x = (n as { ext?: Record<string, unknown> }).ext;
   if (x?.shown !== undefined) {
@@ -171,4 +175,3 @@ export function dimLook(m: DraftModel, e: DDimension): { main: string; up?: stri
   const main = s.replace(/\{(?:\\H[^;]*;)?\\S[^;]*;\}/, "").replace(/\\[ACHQTWcfhqtw][^;]*;|\\[LlOoKk]|[{}]/g, "").replace(/\\P/g, " ");
   return { main, ...(k ? { up: k[1], lo: k[2] } : {}) };
 }
-export const dimSize = (m: DraftModel, e: DDimension, v: number) => fmtDimLen(v, resolveDimStyle(m, e.style, e.overrides), { lfac: false });

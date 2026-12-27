@@ -1,6 +1,6 @@
 "use client";
 /** Okno Tolerance kóty (DD27-13): stejné zadání jako ve výkresu z modelu (TolEdit), nahoře je vidět, co bude na výkresu. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DDimension } from "@/cad/draft/annot/types";
 import { layerLocked } from "@/cad/draft/layers";
 import type { DraftModel } from "@/cad/draft/model";
@@ -21,6 +21,14 @@ export function DimTolWin({ model, list, sel, onApply, onText, onClose }: { mode
   const sent = useRef<{ key: string; tol: DimTol } | null>(null);
   // klik vedle nebo provedený příkaz výběr zruší – okno zůstane u poslední kóty
   const last = useRef<string[]>([]);
+  // malý telefon: po volbě způsobu zadání se pole posunou do dohledu
+  const body = useRef<HTMLDivElement>(null);
+  const kindRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const k = body.current?.querySelector('[data-dw-volba="tol-kind"] [aria-pressed="true"]')?.getAttribute("data-v") ?? undefined;
+    if (kindRef.current !== undefined && k !== kindRef.current) [...(body.current?.querySelectorAll("[data-dw-num]") ?? [])].at(-1)?.scrollIntoView({ block: "nearest" });
+    kindRef.current = k;
+  });
   const dims = list.filter((e) => e.type === "dimension") as unknown as DDimension[];
   const now = sel.filter((id) => dims.some((d) => d.id === id));
   if (now.length) last.current = now;
@@ -64,13 +72,15 @@ export function DimTolWin({ model, list, sel, onApply, onText, onClose }: { mode
     // na telefonu je náhled v záhlaví: v krátkém listu by při vyplňování odjel z dohledu
     <Win2D id="dimtol" title={title} icon="dimTol" onClose={onClose} footer={foot} extra={<Look look={look} className="px-2 text-[17px] sm:hidden" />}>
       <Look look={look} className="mb-2 min-h-[52px] px-2 text-[24px] max-sm:hidden" />
-      <p className="mb-2 text-[12.5px]" data-dimtol-info>
+      <div ref={body} className="flex flex-col">
+      <p className="mb-2 text-[12.5px] max-sm:order-last max-sm:mb-0 max-sm:mt-2" data-dimtol-info>
         {ids.length > 1 ? tr("Kót: {0}, tolerance bude na všech.", ids.length) : tr("Kóta {0}", e.id)}
         {dev && ` · ${tr("vyrobit od {0} do {1}", fmt(r.nominal + dev.lower), fmt(r.nominal + dev.upper))}`}
       </p>
       {locked && <p className={WIN_WARN}>{tr("Hladina „{0}“ je zamčená – odemkněte ji, pak půjde tolerance změnit.", e.layer)}</p>}
       {!locked && <TolEdit tol={tol} nominal={r.angular ? 0 : r.nominal} unit={unit} kinds={r.angular ? ["none", "sym", "dev"] : mm ? undefined : ["none", "sym", "dev", "limits"]} onChange={(t) => void apply(t)} />}
       {err && <p role="alert" className="cad-dw-chyba" data-dimtol-err>{err}</p>}
+      </div>
     </Win2D>
   );
 }

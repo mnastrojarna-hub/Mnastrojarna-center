@@ -18,7 +18,7 @@ import { entityBox, entityCurves, kindOf, type KindCtx } from "../kinds";
 import { textFrame } from "../kinds-core";
 import type { DraftColor, DraftEntity, DraftModel, DText, NewEntity, Vec2 } from "../model";
 import { UNITS } from "../units";
-import { resolveDimStyle } from "../annot/dimstyle";
+import { fileMinus, resolveDimStyle } from "../annot/dimstyle";
 import { chunks, geomKey, H_ALIGN, MNCAD_APP, V_ALIGN } from "./common";
 import { dimensionGeometry, leaderGeometry, mtextAsText, toleranceGeometry } from "./dimgeom";
 import { dstyleRecords } from "./to-cad";
@@ -576,7 +576,7 @@ function writeEntity(ctx: Ctx, w: W, e: DraftEntity) {
       const d = e as DDimension;
       const parts = explodeOf(ctx, e) ?? dimensionGeometry(d, ctx.model).ents;
       const name = ctx.blockNames.anon("*D");
-      ctx.extra.push({ name, ents: parts });
+      ctx.extra.push({ name, ents: parts.map((x) => (x.type === "mtext" || x.type === "text" ? ({ ...x, s: fileMinus((x as unknown as { s: string }).s) } as NewEntity) : x)) });
       common(ctx, w, "DIMENSION", e);
       w.g(2, name);
       const z: Vec2 = [0, 0];

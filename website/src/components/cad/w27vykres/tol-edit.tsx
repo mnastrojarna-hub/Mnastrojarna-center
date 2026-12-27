@@ -112,6 +112,7 @@ export function TolEdit({ tol, nominal, hole, unit = "mm", kinds, onChange }: { 
       {kind === "dev" && (
         <>
           <Tiles data="tol-form" cols={5} value={devForm(devValue(u), devValue(l))} onChange={form} list={DEV_FORMS.map((f) => ({ v: f.id, l: f.label }))} />
+          <div className="cad-dw-dvojice">
           {([[tr("Horní úchylka"), u, (d: SignedDev) => dev(d, l), "upper"], [tr("Dolní úchylka"), l, (d: SignedDev) => dev(u, d), "lower"]] as const).map(([label, d, on, id]) => (
             <Field key={id} label={label}>
               <span className="flex items-center gap-1">
@@ -121,6 +122,7 @@ export function TolEdit({ tol, nominal, hole, unit = "mm", kinds, onChange }: { 
               </span>
             </Field>
           ))}
+          </div>
         </>
       )}
       {kind === "fit" && (
@@ -143,14 +145,14 @@ export function TolEdit({ tol, nominal, hole, unit = "mm", kinds, onChange }: { 
         </>
       )}
       {kind === "limits" && tol?.kind === "limits" && (
-        <>
+        <div className="cad-dw-dvojice">
           <Field label={inUnit(tr("Největší rozměr [mm]"), unit)}>
             <NumField data-dw-num="tol-max" aria-label={inUnit(tr("Největší rozměr [mm]"), unit)} className="cad-dw-pole w-24" value={tol.max} live={false} onValue={(n) => (n > tol.min ? send({ ...tol, max: n }) : setErr({ t: tr("Největší rozměr musí být větší než nejmenší.") }))} />
           </Field>
           <Field label={inUnit(tr("Nejmenší rozměr [mm]"), unit)}>
             <NumField data-dw-num="tol-min" aria-label={inUnit(tr("Nejmenší rozměr [mm]"), unit)} className="cad-dw-pole w-24" value={tol.min} live={false} onValue={(n) => (n < tol.max ? send({ ...tol, min: n }) : setErr({ t: tr("Největší rozměr musí být větší než nejmenší.") }))} />
           </Field>
-        </>
+        </div>
       )}
       {err && (
         <p role="alert" data-dw-tol-err className="cad-dw-chyba">

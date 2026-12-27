@@ -92,7 +92,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
 
   /** kolo 16 (CLI16-06): ukázka „zpět“ z taháku vypadla (zpět vrací celý běh, agenta mátla)
    *  ukázky za „Jinde:“ podle pořadí v taháku (stejné ve všech jazycích) – kontext česky (engine čte cs / en / de v každém běhu) */
-  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, develop: 8, treeEnd: 9, contact: 10, weld: 11, rotary: 12, drawingBom: 13, shareDays: 14, stepLink: 15, compare: 16, reference: 17, refInventory: 18, refControl: 19, refItem: 20, refPos: 21, refCheck: 22, refSheets: 23 } as const;
+  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, develop: 8, treeEnd: 9, contact: 10, weld: 11, rotary: 12, drawingBom: 13, shareDays: 14, stepLink: 15, openDwg: 16, compare: 17, reference: 18, refInventory: 19, refControl: 20, refItem: 21, refPos: 22, refCheck: 23, refSheets: 24 } as const;
 
   it.each(LANGS)(
     "%s: samostatné ukázky za „Jinde:“ fungují ve svém kontextu",
@@ -144,7 +144,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
       }
       // mimo zkoušku zůstávají jen ukázky, které potřebují něco mimo engine: úložiště odkazů
       // na síti a vstupní soubory zákazníka – jejich zápis hlídá rozbor (agent-cheatsheet.test.ts)
-      const outside = [SAMPLE.shareDays, SAMPLE.stepLink, SAMPLE.compare, SAMPLE.reference, SAMPLE.refInventory, SAMPLE.refControl, SAMPLE.refItem, SAMPLE.refCheck];
+      const outside = [SAMPLE.shareDays, SAMPLE.stepLink, SAMPLE.openDwg, SAMPLE.compare, SAMPLE.reference, SAMPLE.refInventory, SAMPLE.refControl, SAMPLE.refItem, SAMPLE.refCheck];
       expect(outside.map((i) => typeof e[i])).toEqual(Array(outside.length).fill("string"));
     },
     240_000,

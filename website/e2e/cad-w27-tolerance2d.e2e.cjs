@@ -1,6 +1,6 @@
 // E2E: tolerance kóty ve 2D výkresu (DD27-13) jen klikáním – nakreslený výkres, otevřené DXF a otevřené DWG, na počítači i na telefonu.
 // Okno z tlačítka i dvojklikem, všechny druhy a znaménka, čárka, tečka i vzorec v poli, uložení do DXF a DWG a znovu otevření.
-// Spuštění: E2E_BASE=http://localhost:3471 [W27_JEN=pc-nakresleny,tel-dwg] node e2e/cad-w27-tolerance2d.e2e.cjs <složka na snímky>
+// Spuštění: E2E_BASE=http://localhost:3471 [W27_JEN=pc | tel-dwg] node e2e/cad-w27-tolerance2d.e2e.cjs <složka na snímky>
 const { chromium } = require('./lib/ribbon.cjs');
 const { citelnost } = require('./lib/citelnost.cjs');
 const fs = require('fs');
@@ -16,7 +16,7 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const dev of ['pc', 'tel']) for (const src of ['nakresleny', 'dxf', 'dwg']) {
     const id = `${dev}-${src}`, tel = dev === 'tel';
-    if (JEN.length && !JEN.includes(id)) continue;
+    if (JEN.length && !JEN.some((j) => id === j || id.startsWith(`${j}-`))) continue;
     const ctx = await b.newContext({ acceptDownloads: true, ...DEV[dev] });
     await ctx.addInitScript(() => { try { localStorage.setItem('mncad.report.url', 'http://127.0.0.1:9/'); } catch {} Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
     await ctx.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname) || /mncad_report|supabase/.test(u.href), (r) => r.abort());
@@ -49,6 +49,11 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
       const volba = (k, v) => tap(css(`[data-dw-volba="${k}"] [data-v="${v}"]`));
       const pole = async (k, v) => { const l = css(`[data-dw-num="${k}"]`); await l.fill(v); await l.press('Enter'); await p.waitForTimeout(250); };
       const je = async (chci, vidi, co) => { const [t, l] = [await tol(), await look()]; ok(t === chci && l === vidi, `${id}: ${co} → ${t}, na výkresu „${l}“${t === chci && l === vidi ? '' : ` (má být ${chci}, „${vidi}“)`}`); };
+      /** pole jsou po volbě vidět celá: v rozích i uprostřed leží pole samo, ne patička ani plátno (vzor cad-w27-okna, tel-okno) */
+      const cela = async (ids, co) => {
+        const v = await p.evaluate((ids) => ids.map((k) => { const e = document.querySelector(`[data-dw-num="${k}"]`); const r = e.getBoundingClientRect(); return [[r.left + 4, r.top + 3], [r.right - 4, r.top + 3], [r.left + 4, r.bottom - 3], [r.right - 4, r.bottom - 3]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || !!t.closest('[data-num-box]')?.contains(e)); }); }), ids);
+        ok(v.every(Boolean), `${id}: po volbě ${co} jsou obě pole vidět celá bez posouvání (${v})`);
+      };
       const shot = async (n) => {
         const c = await citelnost(p, '[data-draft-win]', tel);
         ok(!c.kontrast.length && !c.dotyk.length, `${id}: okno „${n}“ je čitelné ${JSON.stringify([...c.kontrast, ...c.dotyk].slice(0, 4)).replace('[]', '')}`);
@@ -72,9 +77,10 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
       await pole('tol-sym', '0.2');
       await je('±0,2', '60±0,2', 'desetinná tečka');
       await volba('tol-kind', 'dev');
+      await cela(['tol-upper', 'tol-lower'], 'Úchylky');
       await pole('tol-upper', '0,3');
       await pole('tol-lower', '0,2/2');
-      await je('+0,3/−0,1', '60 +0,3 -0,1', '+/− a vzorec v poli');
+      await je('+0,3/−0,1', '60 +0,3 −0,1', '+/− a vzorec v poli');
       await shot('uchylky');
       await tap(css('[data-dw-sign="lower"]'));
       await je('+0,3/+0,1', '60 +0,3 +0,1', '+/+ přepnutím znaménka');
@@ -89,6 +95,7 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
       await je('H7', '60 H7', 'uložení');
       await shot('ulozeni');
       await volba('tol-kind', 'limits');
+      await cela(['tol-max', 'tol-min'], 'Mezní');
       await pole('tol-max', '60,2');
       await pole('tol-min', '59.9');
       await je('(60,2/59,9)', '60,2 59,9', 'meze');
@@ -100,8 +107,8 @@ const VZOR = 'čára 0,0 60,0; čára 60,0 60,40; čára 60,40 0,40; čára 0,40
       const posledni = await tol();
       await tap(css('[data-dimtol-ok]'));
       ok(!(await p.locator('[data-dimtol-look]:visible').count()), `${id}: Hotovo okno zavře`);
-      if (tel) { await hit(-12, 20); await tap(css('[data-draft-workspace] [data-ribbon] [data-tip-id="dimTol"] button')); } else await hit(-12, 20, 2);
-      ok(await p.locator('[data-dimtol-look]:visible').count(), `${id}: ${tel ? 'vybraná kóta a tlačítko' : 'dvojklik na druhou kótu'} otevře okno`);
+      await hit(-12, 20, 2);
+      ok(await p.locator('[data-dimtol-look]:visible').count(), `${id}: ${tel ? 'dvojí klepnutí' : 'dvojklik'} na druhou kótu otevře okno`);
       ok((await look()) === '40', `${id}: okno drží druhou kótu (${await look()})`);
       await tap(css('[data-dimtol-ok]'));
 

@@ -142,6 +142,7 @@ Náhled kóty	Maßvorschau
 ODEBRANE	ENTFERNT
 Oblast nemá plochu – vyberte dva protější rohy	Der Bereich hat keine Fläche – wählen Sie zwei gegenüberliegende Ecken
 Oblast pro PDF: klikněte na první roh	Bereich für PDF: klicken Sie auf die erste Ecke
+Obrys do dílu: otevřít "{0}" jako skicu.	Kontur in ein Teil: öffnen "{0}" als Skizze.
 Obrys není uzavřený	Die Kontur ist nicht geschlossen
 Obrys není uzavřený, vysunout nejde. Zvětšete spojovanou mezeru, nebo vložte jen skicu a dokreslete ji.	Die Kontur ist nicht geschlossen, Extrudieren geht nicht. Lückenmaß vergrößern oder nur die Skizze einfügen und ergänzen.
 Obrátit výběr	Auswahl umkehren
@@ -300,6 +301,7 @@ Vysunout do 3D	In 3D extrudieren
 Vysunutí z výkresu	Extrusion aus Zeichnung
 Vzdálenost obou čar	Abstand der beiden Linien
 Vzít i čárkované hrany	Auch gestrichelte Kanten nehmen
+Výkres DWG nebo DXF: --open vykres.dwg nebo řádek otevřít "vykres.dwg" ze složky --files = 2D výkres; otevřít "obrys.dxf" jako skicu = obrys do nového dílu.	DWG- oder DXF-Zeichnung: --open zeichnung.dwg oder die Zeile öffnen "zeichnung.dwg" aus dem Ordner --files = 2D-Zeichnung; öffnen "kontur.dxf" als Skizze = Kontur in ein neues Teil.
 Výkres i kóty	Zeichnung und Maße
 Výkresy	Zeichnungen
 Výška textů	Texthöhe
@@ -345,6 +347,7 @@ hmotnost 10 ocel 60,40 | hmotnost 5 1.4301 60,40 200,40	blechgewicht 10 stahl 60
 hmotnost plechu z výkresu: tloušťka, materiál a klik dovnitř obrysu; otvory odečte a víc kusů sečte	Blechgewicht aus der Zeichnung: Dicke, Werkstoff und Klick in die Kontur; Löcher werden abgezogen, mehrere Teile addiert
 hřídel	Welle
 i víc souborů najednou	auch mehrere Dateien auf einmal
+import (GUI) | import sloučit (GUI) | import "vykres.dxf" | import "vykres.dxf" <base64> | import "deska.dwg" <base64> sloučit	importieren (GUI) | importieren einfügen (GUI) | importieren "zeichnung.dxf" | importieren "zeichnung.dxf" <base64> | importieren "platte.dwg" <base64> einfügen
 jednotek	Einheiten
 jednotky přepočteny: × {0}	Einheiten umgerechnet: × {0}
 ještě chybí: {0}	es fehlen noch: {0}
@@ -405,6 +408,7 @@ okótuje výběr nebo celý výkres najednou: řetězec vodorovně dole a svisle
 opravit-měřítko e5 120 | opravit-měřítko 0,0 10,0 jen-x 120 | opravit-měřítko poměr 25.4 | opravit-měřítko poměr 2 1 | opravit-měřítko samo	massstab-korrigieren e5 120 | massstab-korrigieren 0,0 10,0 nur-x 120 | massstab-korrigieren faktor 25.4 | massstab-korrigieren faktor 2 1 | massstab-korrigieren automatisch
 opraví měřítko výkresu podle známé míry, i zvlášť v ose X a Y; volby Poměr, Samo (podle čísel kót), Jen-X, Jen-Y, Jen-vybrané, Jen-kóty, Opravit-texty	korrigiert den Maßstab nach einem bekannten Maß, auch getrennt in X und Y; Optionen Faktor, Automatisch (nach Maßzahlen), Nur-X, Nur-Y, Nur-Auswahl, Nur-Bemaßung, Texte-korrigieren
 osa X {0}×, osa Y {1}×	X-Achse {0}×, Y-Achse {1}×
+otevře DXF / DWG jako nový 2D výkres v nové záložce, nebo s volbou sloučit vloží jeho obsah do otevřeného výkresu (GUI: výběr souboru s průběhem; textem: import "název.dxf" ze souborů běhu, nebo s obsahem v base64)	öffnet DXF / DWG als neue 2D-Zeichnung in einem neuen Tab oder fügt den Inhalt mit der Option einfügen in die offene Zeichnung ein (GUI: Dateiauswahl mit Fortschritt; per Text: importieren "name.dxf" aus den Dateien des Laufs oder mit dem Inhalt in base64)
 otevře PDF z CADu jako výkres z čar v nové záložce: obrys, tenké čáry, osy, skryté a texty na vlastních vrstvách; sken čáry nemá, ten podložte jako fotku	öffnet ein PDF aus dem CAD als Linienzeichnung in einem neuen Tab: Kontur, dünne Linien, Achsen, verdeckte Linien und Texte auf eigenen Ebenen; ein Scan hat keine Linien, legen Sie ihn als Foto unter
 ověřit-převod dwg | ověřit-převod dwg R2010 | ověřit-převod dxf R12	export-prüfen dwg | export-prüfen dwg R2010 | export-prüfen dxf R12
 papír {0} × {1} mm	Papier {0} × {1} mm
@@ -584,6 +588,7 @@ závit {0}: chybí stoupání, napište například {0}x1	Gewinde {0}: die Steig
 „{0}“ není číslo ani rozsah (8..10)	„{0}“ ist weder Zahl noch Bereich (8..10)
 „{0}“ uložené není – jsou: {1}	„{0}“ ist nicht gespeichert – vorhanden: {1}
 „{0}“ uložené není, zatím není uložené nic	„{0}“ ist nicht gespeichert, bisher ist nichts gespeichert
+„{0}“: jako skicu jde otevřít jen DXF nebo DWG	„{0}“: als Skizze lassen sich nur DXF oder DWG öffnen
 − sloupec	− Spalte
 − řádek	− Zeile
 ⚠ Soubor se odkazuje na připojené výkresy, které v něm nejsou: {0}. Doplníte je tlačítkem Připojené výkresy na kartě Bloky.	⚠ Die Datei verweist auf angehängte Zeichnungen, die nicht darin sind: {0}. Ergänzen Sie sie mit Angehängte Zeichnungen auf der Karte Blöcke.

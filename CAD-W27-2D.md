@@ -59,9 +59,18 @@ Nahoře je vidět, co bude na výkresu, a od kolika do kolika se má vyrobit. Zm
 
 - **Zápis do DXF a DWG** jde do vlastností kóty tam, kde je čte AutoCAD a ostatní programy. Dřív byl pod jiným názvem, takže ho cizí program neviděl. Ověřeno i nezávislou knihovnou.
 - **DXF R12** dřív toleranci po otevření ztratilo, teď ji má i s počtem míst.
+- **Text nad čarou:** dvouřádkové úchylky i meze stojí celé nad kótovací čárou se stejnou mezerou jako číslo, ve všech polohách kóty. Když uživatel text na čáru sám posune, čára se pod ním přeruší.
+- **Minus** je na obrazovce a v PDF typografické „−“. Do textu kóty v DXF a DWG jde „-“: AutoCAD ho v kótách píše také tak, písma SHX znak „−“ nemají a DXF R12 až R2004 ho neumí. Hodnotu nesou vlastnosti kóty, takže zpětné čtení sedí.
 - **Tolerance napsaná v textu** cizího výkresu se přečte a při změně se z textu odebere, aby tam nebyla dvakrát.
 - **Kóta s ručně přepsaným číslem** toleranci dostane do textu. Meze do ní nejdou, program to řekne.
 - **Úhel** má ± a úchylky ve stupních, uložení ne. Ve výkresu v palcích se uložení počítá z milimetrů.
+
+## DWG a DXF bez okna programu (DD27-14)
+
+- `mncad run skript.txt --open vykres.dwg`, nebo ve skriptu `otevřít "vykres.dwg"` ze složky `--files`. Stejně DXF.
+- `2d import "vykres.dwg"` a `… sloučit` vezmou přiložený soubor podle názvu, base64 není potřeba.
+- `mncad start --open vykres.dwg` a MCP `start` založí zakázku nad 2D výkresem.
+- **Změna:** `otevřít "x.dxf"` dřív založilo díl se skicou. Teď otevře 2D výkres jako okno programu; skicu dá `otevřít "x.dxf" jako skicu` a hláška to připomene.
 
 ## Ostrost a rychlost
 

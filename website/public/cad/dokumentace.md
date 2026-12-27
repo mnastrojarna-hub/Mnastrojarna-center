@@ -1116,6 +1116,8 @@ V modelu se kreslí vždy 1:1 v jednotkách výkresu. Měřítko se volí až na
 
 ### DWG a DXF – import a export
 
+Bez okna programu (příkazová řádka, agent přes MCP): mncad run skript.txt --open vykres.dwg, nebo ve skriptu otevřít "vykres.dwg" ze složky --files. DWG i DXF se otevřou jako 2D výkres. Obrys do dílu: otevřít "obrys.dxf" jako skicu, do otevřené skici skica import "obrys.dxf".
+
 | Formát | Čtení | Zápis | Poznámka |
 | --- | --- | --- | --- |
 | DWG | R2000–R2018 | R2000, R2004, R2007, R2010, R2013, R2018 | bloky, kóty s geometrií, šrafy, rozvržení; otevře AutoCAD, ZWCAD, BricsCAD, DraftSight |
@@ -1535,7 +1537,7 @@ Stejné jádro a stejné textové příkazy, které běží v prohlížeči, bě
 
 | Příkaz / volba | Význam |
 | --- | --- |
-| mncad run skript.txt [--open dokument.mncad …] [--out složka] | jeden běh: otevře dokumenty, postaví je v jádře, zapíše výstupy do složky (výchozí mncad-out) a na standardní výstup vypíše protokol; - místo souboru čte skript ze standardního vstupu |
+| mncad run skript.txt [--open dokument.mncad …] [--out složka] | jeden běh: otevře dokumenty (.mncad, STEP a další; DWG a DXF jako 2D výkres), postaví je v jádře, zapíše výstupy do složky (výchozí mncad-out) a na standardní výstup vypíše protokol; - místo souboru čte skript ze standardního vstupu |
 | --formats auto\|none\|step,stl,pdf,dxf,dwg,svg,mncad | které soubory zapsat; auto = STEP a .mncad hlavního dokumentu a PDF listů, má-li dokument výkres |
 | --strict | přísný režim: první ⚠ nebo ✗ běh zastaví (kód 2) a žádný výstup se nezapíše |
 | --json · --full · --budget 2048 | protokol jako jeden objekt JSON · celý protokol · jiný rozpočet stručného protokolu v bajtech |

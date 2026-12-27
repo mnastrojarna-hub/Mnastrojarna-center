@@ -142,6 +142,7 @@ Náhled kóty	Dimension preview
 ODEBRANE	REMOVED
 Oblast nemá plochu – vyberte dva protější rohy	The area is empty – pick two opposite corners
 Oblast pro PDF: klikněte na první roh	Area for PDF: click the first corner
+Obrys do dílu: otevřít "{0}" jako skicu.	Outline into a part: open "{0}" as sketch.
 Obrys není uzavřený	The outline is not closed
 Obrys není uzavřený, vysunout nejde. Zvětšete spojovanou mezeru, nebo vložte jen skicu a dokreslete ji.	The outline is not closed, so it cannot be extruded. Increase the joined gap, or insert only the sketch and complete it.
 Obrátit výběr	Invert selection
@@ -300,6 +301,7 @@ Vysunout do 3D	Extrude to 3D
 Vysunutí z výkresu	Extrude from drawing
 Vzdálenost obou čar	Distance between the lines
 Vzít i čárkované hrany	Include dashed edges
+Výkres DWG nebo DXF: --open vykres.dwg nebo řádek otevřít "vykres.dwg" ze složky --files = 2D výkres; otevřít "obrys.dxf" jako skicu = obrys do nového dílu.	DWG or DXF drawing: --open drawing.dwg or the line open "drawing.dwg" from the --files folder = 2D drawing; open "outline.dxf" as sketch = outline into a new part.
 Výkres i kóty	Drawing and dimensions
 Výkresy	Drawings
 Výška textů	Text height
@@ -345,6 +347,7 @@ hmotnost 10 ocel 60,40 | hmotnost 5 1.4301 60,40 200,40	platemass 10 steel 60,40
 hmotnost plechu z výkresu: tloušťka, materiál a klik dovnitř obrysu; otvory odečte a víc kusů sečte	sheet weight from the drawing: thickness, material and a click inside the outline; holes are subtracted and several pieces added up
 hřídel	shaft
 i víc souborů najednou	also several files at once
+import (GUI) | import sloučit (GUI) | import "vykres.dxf" | import "vykres.dxf" <base64> | import "deska.dwg" <base64> sloučit	import (GUI) | import merge (GUI) | import "drawing.dxf" | import "drawing.dxf" <base64> | import "plate.dwg" <base64> merge
 jednotek	units
 jednotky přepočteny: × {0}	units converted: × {0}
 ještě chybí: {0}	still missing: {0}
@@ -405,6 +408,7 @@ okótuje výběr nebo celý výkres najednou: řetězec vodorovně dole a svisle
 opravit-měřítko e5 120 | opravit-měřítko 0,0 10,0 jen-x 120 | opravit-měřítko poměr 25.4 | opravit-měřítko poměr 2 1 | opravit-měřítko samo	fixscale e5 120 | fixscale 0,0 10,0 only-x 120 | fixscale ratio 25.4 | fixscale ratio 2 1 | fixscale auto
 opraví měřítko výkresu podle známé míry, i zvlášť v ose X a Y; volby Poměr, Samo (podle čísel kót), Jen-X, Jen-Y, Jen-vybrané, Jen-kóty, Opravit-texty	fixes the drawing scale by a known size, also separately in X and Y; options Ratio, Auto (from dimension numbers), Only-X, Only-Y, Selected-only, Labels-only, Fix-texts
 osa X {0}×, osa Y {1}×	X axis {0}×, Y axis {1}×
+otevře DXF / DWG jako nový 2D výkres v nové záložce, nebo s volbou sloučit vloží jeho obsah do otevřeného výkresu (GUI: výběr souboru s průběhem; textem: import "název.dxf" ze souborů běhu, nebo s obsahem v base64)	opens DXF / DWG as a new 2D drawing in a new tab, or with the merge option inserts its content into the open drawing (GUI: file dialog with progress; by text: import "name.dxf" from the run files, or with the content in base64)
 otevře PDF z CADu jako výkres z čar v nové záložce: obrys, tenké čáry, osy, skryté a texty na vlastních vrstvách; sken čáry nemá, ten podložte jako fotku	opens a PDF from CAD as a line drawing in a new tab: outline, thin lines, centre lines, hidden lines and texts on their own layers; a scan has no lines, use it as a photo underlay
 ověřit-převod dwg | ověřit-převod dwg R2010 | ověřit-převod dxf R12	checkexport dwg | checkexport dwg R2010 | checkexport dxf R12
 papír {0} × {1} mm	paper {0} × {1} mm
@@ -584,6 +588,7 @@ závit {0}: chybí stoupání, napište například {0}x1	thread {0}: the pitch 
 „{0}“ není číslo ani rozsah (8..10)	“{0}” is neither a number nor a range (8..10)
 „{0}“ uložené není – jsou: {1}	"{0}" is not saved – saved: {1}
 „{0}“ uložené není, zatím není uložené nic	"{0}" is not saved, nothing is saved yet
+„{0}“: jako skicu jde otevřít jen DXF nebo DWG	"{0}": only DXF or DWG can be opened as a sketch
 − sloupec	− column
 − řádek	− row
 ⚠ Soubor se odkazuje na připojené výkresy, které v něm nejsou: {0}. Doplníte je tlačítkem Připojené výkresy na kartě Bloky.	⚠ The file refers to attached drawings that are not in it: {0}. Add them with Attached drawings on the Blocks tab.

@@ -78,10 +78,11 @@ const pdfText = (s: string) => {
 };
 const latin = (s: string) => {
   let o = "";
-  for (const ch of strip(s)) {
-    const c = ch.charCodeAt(0);
+  // náhradní písmo zná jen WinAnsi: minus jako pomlčka, průměr jako Ø, co v něm není, je „?“
+  for (const ch of strip(s).replace(/⌀/g, "Ø")) {
+    const c = ch === "\u2212" ? 0x96 : ch.charCodeAt(0);
     const b = c < 256 ? c : 63;
-    o += b < 32 || b === 40 || b === 41 || b === 92 || b > 126 ? `\\${b.toString(8).padStart(3, "0")}` : ch;
+    o += b < 32 || b === 40 || b === 41 || b === 92 || b > 126 ? `\\${b.toString(8).padStart(3, "0")}` : String.fromCharCode(b);
   }
   return `(${o})`;
 };

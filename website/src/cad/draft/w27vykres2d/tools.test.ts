@@ -139,7 +139,7 @@ describe("kóty", () => {
       expect(e.overrides).toMatchObject({ dimtol: true, dimtp: expect.closeTo(tp, 9), dimtm: expect.closeTo(tm, 9) });
       const s = txt(e, m);
       if (t === "+0,3 +0,1") expect(s).toMatch(/\+0[.,]3.*\+0[.,]1/);
-      if (t === "-0,1 -0,3") expect(s).toMatch(/-0[.,]1.*-0[.,]3/);
+      if (t === "-0,1 -0,3") expect(s).toMatch(/−0[.,]1.*−0[.,]3/);
       expect(s).not.toMatch(/\+-|--/);
       const f = await draftExport(m, "dxf");
       const back = (await draftImport("a.dxf", f.data as Uint8Array)).model;

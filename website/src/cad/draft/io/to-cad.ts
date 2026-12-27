@@ -96,7 +96,7 @@ import {
 } from "@node-projects/acad-ts";
 import { tr } from "../../i18n";
 import type { DDimension, DHatch, DLeader, DMText, DTolerance } from "../annot/types";
-import { materializeDimStyles } from "../annot/dimstyle";
+import { fileMinus, materializeDimStyles } from "../annot/dimstyle";
 import { leaderText } from "../annot/kinds-annot";
 import type { DAttDef, DAttrib, DInsert, DViewport } from "../layout/types";
 import { hexRgb, nearestAci } from "../colors";
@@ -1057,6 +1057,7 @@ function dimEnts(ctx: Ctx, e: DDimension, same: boolean): Entity[] {
     parts = g.ents;
     meas = g.measurement;
   }
+  parts = parts.map((x) => (x.type === "mtext" || x.type === "text" ? ({ ...x, s: fileMinus((x as unknown as { s: string }).s) } as NewEntity) : x));
   const z: Vec2 = [0, 0];
   let d: Dimension;
   switch (e.kind) {

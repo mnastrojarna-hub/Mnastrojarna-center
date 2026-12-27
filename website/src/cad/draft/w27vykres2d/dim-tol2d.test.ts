@@ -28,11 +28,11 @@ const back = async (m: DraftModel, f: "dxf" | "dwg", version?: DraftExportVersio
 /** zápis → tolerance a co má být na výkresu: hodnota, nahoře, dole */
 const CASES: [string, DimTol, string, string?, string?][] = [
   ["±0,1", { kind: "sym", v: 0.1 }, "60±0,1"],
-  ['"+0,2 -0,1"', { kind: "dev", upper: 0.2, lower: -0.1 }, "60", "+0,2", "-0,1"],
+  ['"+0,2 -0,1"', { kind: "dev", upper: 0.2, lower: -0.1 }, "60", "+0,2", "−0,1"],
   ['"+0,30/+0.1"', { kind: "dev", upper: 0.3, lower: 0.1 }, "60", "+0,3", "+0,1"],
-  ['"−0,05/−0,15"', { kind: "dev", upper: -0.05, lower: -0.15 }, "60", "-0,05", "-0,15"],
+  ['"−0,05/−0,15"', { kind: "dev", upper: -0.05, lower: -0.15 }, "60", "−0,05", "−0,15"],
   ['"+0,021 0"', { kind: "dev", upper: 0.021, lower: 0 }, "60", "+0,021", "0"],
-  ['"0 -0,2"', { kind: "dev", upper: 0, lower: -0.2 }, "60", "0", "-0,2"],
+  ['"0 -0,2"', { kind: "dev", upper: 0, lower: -0.2 }, "60", "0", "−0,2"],
   ["H7", { kind: "fit", code: "H7" }, "60 H7"],
   ["H7/g6", { kind: "fit", code: "H7/g6" }, "60 H7/g6"],
   ['"meze 60,2 59,9"', { kind: "limits", max: 60.2, min: 59.9 }, "", "60,2", "59,9"],
@@ -79,7 +79,7 @@ describe("tolerance kóty ve 2D", () => {
     const b64 = (x.data as unknown as { file: { base64: string } }).file.base64;
     const { lib, docOptions } = (await nodePdfJs()) as { lib: { getDocument: (o: object) => { promise: Promise<{ getPage: (n: number) => Promise<{ getTextContent: () => Promise<{ items: { str?: string }[] }> }> }> } }; docOptions?: object };
     const pdf = await lib.getDocument({ ...docOptions, data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) }).promise;
-    const s = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => i.str).join(" ").replace(/\s+/g, "");
+    const s = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => i.str).join(" ").replace(/\s+/g, "").replace(/[–−]/g, "-");
     for (const t of ["+0,2", "-0,1", "-0,05", "-0,15", "60H7"]) expect(s).toContain(t);
   });
   it("bez uvozovek, desetinná tečka, víc kót najednou, meze slovem", async () => {
