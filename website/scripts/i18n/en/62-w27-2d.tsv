@@ -16,6 +16,7 @@ Další bod osy	Next axis point
 Do které vrstvy sloučit?	Merge into which layer?
 Do otevřeného dílu {0}	Into open part {0}
 Druh svaru	Weld type
+Druhá úchylka i se znaménkem (nebo 0)	Second deviation with its sign (or 0)
 Dva body {0}	Two points {0}
 Dvojitá čára	Double line
 Délka křivky	Curve length
@@ -26,6 +27,7 @@ Díry v mřížce	Hole grid
 Elipsa – delší průměr	Ellipse – longer diameter
 Elipsy se narovnaly na kružnice: {0}.	Ellipses straightened back to circles: {0}.
 Fotka je pod výkresem. Skutečnou velikost nastavíte tlačítkem Opravit měřítko: dva body a míra mezi nimi.	The photo is under the drawing. Set the real size with Fix scale: two points and the size between them.
+Hladina „{0}“ je zamčená – odemkněte ji, pak půjde tolerance změnit.	Layer "{0}" is locked – unlock it, then the tolerance can be changed.
 Hmotnost plechu	Sheet weight
 Hotovo. Soubor najdete ve stažených.	Done. You will find the file in your downloads.
 Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.	Done: the drawing is now a 3D part. Double-click in the tree to change the thickness.
@@ -69,6 +71,7 @@ Klikněte na začátek přerušení	Click the start of the break
 Klikněte na čáru, ke které má být kolmá	Click the line it should be perpendicular to
 Klikněte na čáru, kružnici nebo na první ze dvou bodů	Click a line, a circle or the first of two points
 Klikněte ve výkresu na kótu nebo čáru, u které znáte skutečnou míru. Nebo klikněte na dva body.	Click a dimension or a line in the drawing whose real size you know. Or click two points.
+Klikněte ve výkresu na kótu, která má mít toleranci.	Click the dimension in the drawing that should have a tolerance.
 Klikněte, kam díl vložit	Click where to insert the part
 Klikněte, kam patří levý horní roh kusovníku	Click where the upper left corner of the parts list belongs
 Klikněte, kam patří levý horní roh tabulky	Click where the upper left corner of the table belongs
@@ -89,6 +92,7 @@ Který pohled ukázat?	Which view to show?
 Který stav vrstev vrátit?	Which layer state to restore?
 Který?	Which one?
 Kusů	Qty
+Kót: {0}, tolerance bude na všech.	Dimensions: {0}, all of them get the tolerance.
 Kóta psaná ručně	Dimension typed by hand
 Kóta {0}	Dimension {0}
 Kóta – skutečná míra ve výkresu	Dimension – actual size in the drawing
@@ -134,6 +138,7 @@ Nešlo přepočítat, zůstalo beze změny: {0}.	Could not be rescaled, left unc
 Nic tu není.	There is nothing here.
 Nová tabulka	New table
 Nová výška písma v mm	New text height in mm
+Náhled kóty	Dimension preview
 ODEBRANE	REMOVED
 Oblast nemá plochu – vyberte dva protější rohy	The area is empty – pick two opposite corners
 Oblast pro PDF: klikněte na první roh	Area for PDF: click the first corner
@@ -351,6 +356,7 @@ kopírovat-do-schránky e3 e5 | kopírovat-do-schránky vše	copyclip e3 e5 | co
 kratší průměr	shorter diameter
 kreslí se na hladinu „{0}“ jako obrys kolem (jinou zvolíte tlačítkem Aktuální)	drawn on layer "{0}" like the outline around it (choose another with the Current button)
 kusovník 150,80	bom 150,80
+kóta má ručně přepsaný text, mezní rozměry do něj nejdou – vraťte jí naměřenou hodnotu (text „<>“)	the dimension text was typed by hand, limit sizes cannot be added to it – restore the measured value (text "<>")
 kóta ukazuje	the dimension shows
 laser, CNC, CAM	laser, CNC, CAM
 list z výkresu	sheet from the drawing
@@ -466,8 +472,11 @@ texty se liší: {0}	texts differ: {0}
 tečna e1@10,10 e2@50,10	tanline e1@10,10 e2@50,10
 tisk, e-mail	print, e-mail
 tloušťky podle prvků	widths by object
+tolerance vybraných kót: ±0,1, úchylky s libovolnými znaménky (+0,2 -0,1, obě plus, obě minus, 0 -0,1), uložení H7, mezní rozměry (meze 25,2 24,9); „bez“ ji odebere, „vypsat“ přečte	tolerance of the selected dimensions: ±0.1, deviations with any signs (+0.2 -0.1, both plus, both minus, 0 -0.1), fit H7, limit sizes (limits 25.2 24.9); "none" removes it, "list" reads it
 tolerance „{0}“ není čitelná – napište ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3 nebo H7	the tolerance “{0}” cannot be read – type ±0.1, +0.2 -0.1, +0.3 +0.1, -0.1 -0.3 or H7
+tolerance „{0}“ není čitelná – napište ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3, H7 nebo meze 25,2 24,9	tolerance "{0}" is not readable – type ±0.1, +0.2 -0.1, +0.3 +0.1, -0.1 -0.3, H7 or limits 25.2 24.9
 tolerance-kóty e5 ±0,1 | tolerance-kóty e5 "+0,2 -0,1" | tolerance-kóty e5 "-0,1 -0,3" | tolerance-kóty e5 H7 | tolerance-kóty e5 bez	dimtol e5 ±0.1 | dimtol e5 "+0.2 -0.1" | dimtol e5 "-0.1 -0.3" | dimtol e5 H7 | dimtol e5 none
+tolerance-kóty e5 ±0,1 | tolerance-kóty e5 "+0,2 -0,1" | tolerance-kóty e5 "-0,1 -0,3" | tolerance-kóty e5 H7 | tolerance-kóty e5 meze 25,2 24,9 | tolerance-kóty e5 vypsat | tolerance-kóty e5 bez	dimtol e5 ±0.1 | dimtol e5 "+0.2 -0.1" | dimtol e5 "-0.1 -0.3" | dimtol e5 H7 | dimtol e5 limits 25.2 24.9 | dimtol e5 list | dimtol e5 none
 tyhle dvě kružnice společnou tečnu nemají	these two circles have no common tangent
 u materiálu „{0}“ neznám hustotu – vyberte druh: {1}	I do not know the density of "{0}" – choose a type: {1}
 udělá z výkresu skicu 3D dílu: bez rámečku, kót, textů a os; volby pohled 1…, vše, vybrané, mezera, měřítko, střed, rovina XY/XZ/YZ, vysunout N, rotovat x/y, do „Díl“	makes a 3D part sketch from the drawing, without frame, dimensions, texts and axes; options view 1…, all, selected, gap, scale, center, plane XY/XZ/YZ, extrude N, revolve x/y, into "Part"
@@ -505,6 +514,7 @@ vybráno, změnit	selected, change
 vyjme vybrané prvky do schránky (Ctrl+X)	cuts the selected objects to the clipboard (Ctrl+X)
 vyjmout e3 e5	cutclip e3 e5
 vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, šrafy {3}, osy {4}, neviditelné hrany {5}, dvojité čáry {6}	left out: frame and title block {0}, dimensions {1}, texts {2}, hatches {3}, axes {4}, hidden edges {5}, double lines {6}
+vyrobit od {0} do {1}	make between {0} and {1}
 výkres je v centimetrech, nebo nakreslený 1:10	the drawing is in centimetres, or drawn 1:10
 výkres je v metrech	the drawing is in metres
 výkres je v mikrometrech	the drawing is in micrometres
@@ -555,6 +565,7 @@ závit {0}: chybí stoupání, napište například {0}x1	thread {0}: the pitch 
 Úhel: klikněte na druhou čáru	Angle: click the second line
 Úhel: klikněte na první čáru	Angle: click the first line
 úhel k předchozí čáře	angle to the previous line
+úhlová kóta uložení {0} mít nemůže – zadejte ± nebo úchylky ve stupních	an angular dimension cannot have the fit {0} – enter ± or deviations in degrees
 Černě	Black
 Čára přerušení	Break line
 Čára {0}	Line {0}

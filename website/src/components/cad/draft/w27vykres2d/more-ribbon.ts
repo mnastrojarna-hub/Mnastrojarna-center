@@ -59,7 +59,7 @@ export const moreUi: DraftUiExt = {
   ribbon: (api: DraftUiApi) => {
     const b = (id: string): RItem => {
       const [label, icon, cmd, pre] = MORE[id];
-      return { id, label: label(), icon, onClick: id === "table2d" ? () => api.openWin?.("table") : pre ? () => void api.run(`${cmd} ${pre.join(" ")}`) : () => api.command(cmd) };
+      return { id, label: label(), icon, onClick: id === "dimTol" ? () => api.openWin?.("dimtol") : id === "table2d" ? () => api.openWin?.("table") : pre ? () => void api.run(`${cmd} ${pre.join(" ")}`) : () => api.command(cmd) };
     };
     const g = (label: string, ids: string[], big = 0) => ({ label, items: ids.map(b), ...(big ? { big } : {}) });
     const dark = draftPrefs().dark;
@@ -85,13 +85,17 @@ export const moreUi: DraftUiExt = {
       it("paste2d", "Ctrl+V"),
       it("similar2d"),
       it("layMove"),
-      ...(e?.type === "dimension" ? [it("dimTol")] : []),
+      ...(e?.type === "dimension" ? [{ ...it("dimTol"), onClick: () => api.openWin?.("dimtol", undefined, e.id) }] : []),
       ...(e && textFields(e).length ? [it("find2d")] : []),
       ...(n > 1 ? [it("group2d")] : e?.grp ? [it("ungroup2d")] : []),
     ];
   },
   dblclick: (api, id) => {
     const e = api.model.entities.find((x) => x.id === id);
+    if (e?.type === "dimension") {
+      api.openWin?.("dimtol", undefined, id);
+      return !!api.openWin;
+    }
     if (e?.type !== "insert" || !api.model.blocks?.find((b) => b.name === e.block)?.table) return false;
     api.openWin?.("table", undefined, id);
     return true;

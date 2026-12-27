@@ -858,6 +858,9 @@ html[data-mncad-theme="dark"] .cad-proc > span {
   border-right: 1px solid var(--cad-okno-line);
   border-bottom: 3px solid var(--cad-okno-red);
 }
+.cad-dw-dlazdice + .cad-dw-dlazdice {
+  margin-top: 6px;
+}
 .cad-dw-dlazdice {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));

@@ -15,7 +15,7 @@ import { withGroups } from "./cmd-pick";
 import { compareDrafts } from "./compare";
 import { setClip } from "./cmd-clip";
 import { parseWeldSize, bomRows } from "./cmd-note";
-import { readTol } from "./cmd-dim2";
+import { readTol } from "./dim-tol2d";
 import type { CadDoc } from "../../types";
 
 const run = async (text: string, doc: CadDoc = emptyDraftDoc("deska"), docs?: CadDoc[]) => {

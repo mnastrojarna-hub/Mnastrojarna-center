@@ -52,6 +52,17 @@ stejně. Před je přibližné: nejkratší cesta odečtená z tlačítek a sní
 
 Co z analýzy zůstalo a proč, je u každého řádku v `CAD-W27-2D-ANALYZA.md` (natočený systém UCS, vazby ve výkresu, pravopis, dynamické bloky, DWG R14 a starší).
 
+## Tolerance kóty (DD27-13)
+
+Tlačítko **Tolerance kóty**, pravé tlačítko nebo dvojklik na kótu otevře stejné zadání, jaké má výkres z modelu: ±, úchylky s libovolnými znaménky, uložení a meze.
+Nahoře je vidět, co bude na výkresu, a od kolika do kolika se má vyrobit. Změna platí hned, Zpět ji vrátí. Text kóty se upraví tlačítkem v okně.
+
+- **Zápis do DXF a DWG** jde do vlastností kóty tam, kde je čte AutoCAD a ostatní programy. Dřív byl pod jiným názvem, takže ho cizí program neviděl. Ověřeno i nezávislou knihovnou.
+- **DXF R12** dřív toleranci po otevření ztratilo, teď ji má i s počtem míst.
+- **Tolerance napsaná v textu** cizího výkresu se přečte a při změně se z textu odebere, aby tam nebyla dvakrát.
+- **Kóta s ručně přepsaným číslem** toleranci dostane do textu. Meze do ní nejdou, program to řekne.
+- **Úhel** má ± a úchylky ve stupních, uložení ne. Ve výkresu v palcích se uložení počítá z milimetrů.
+
 ## Ostrost a rychlost
 
 Plátno má přesně tolik bodů jako displej (zkoušeno 2880 bodů na 1440 širokém okně, strop je čtyřnásobek) a překresluje se při každé změně

@@ -16,6 +16,7 @@ Další bod osy	Nächster Achspunkt
 Do které vrstvy sloučit?	In welche Ebene zusammenführen?
 Do otevřeného dílu {0}	In offenes Teil {0}
 Druh svaru	Nahtart
+Druhá úchylka i se znaménkem (nebo 0)	Zweites Abmaß mit Vorzeichen (oder 0)
 Dva body {0}	Zwei Punkte {0}
 Dvojitá čára	Doppellinie
 Délka křivky	Kurvenlänge
@@ -26,6 +27,7 @@ Díry v mřížce	Lochraster
 Elipsa – delší průměr	Ellipse – größerer Durchmesser
 Elipsy se narovnaly na kružnice: {0}.	Ellipsen wieder zu Kreisen geworden: {0}.
 Fotka je pod výkresem. Skutečnou velikost nastavíte tlačítkem Opravit měřítko: dva body a míra mezi nimi.	Das Foto liegt unter der Zeichnung. Die wahre Größe stellt Maßstab korrigieren ein: zwei Punkte und das Maß dazwischen.
+Hladina „{0}“ je zamčená – odemkněte ji, pak půjde tolerance změnit.	Der Layer „{0}“ ist gesperrt – entsperren, dann lässt sich die Toleranz ändern.
 Hmotnost plechu	Blechgewicht
 Hotovo. Soubor najdete ve stažených.	Fertig. Sie finden die Datei unter Downloads.
 Hotovo: z výkresu je 3D díl. Tloušťku změníte ve stromu dvojklikem.	Fertig: Aus der Zeichnung ist ein 3D-Teil geworden. Dicke im Baum per Doppelklick ändern.
@@ -69,6 +71,7 @@ Klikněte na začátek přerušení	Anfang des Bruchs anklicken
 Klikněte na čáru, ke které má být kolmá	Linie anklicken, zu der sie senkrecht sein soll
 Klikněte na čáru, kružnici nebo na první ze dvou bodů	Klicken Sie auf eine Linie, einen Kreis oder den ersten von zwei Punkten
 Klikněte ve výkresu na kótu nebo čáru, u které znáte skutečnou míru. Nebo klikněte na dva body.	Klicken Sie in der Zeichnung auf ein Maß oder eine Linie mit bekannter Größe. Oder auf zwei Punkte.
+Klikněte ve výkresu na kótu, která má mít toleranci.	Klicken Sie in der Zeichnung auf das Maß, das eine Toleranz bekommen soll.
 Klikněte, kam díl vložit	Anklicken, wohin das Teil kommt
 Klikněte, kam patří levý horní roh kusovníku	Anklicken, wohin die linke obere Ecke der Stückliste gehört
 Klikněte, kam patří levý horní roh tabulky	Anklicken, wohin die linke obere Ecke der Tabelle gehört
@@ -89,6 +92,7 @@ Který pohled ukázat?	Welche Ansicht zeigen?
 Který stav vrstev vrátit?	Welchen Ebenenstatus wiederherstellen?
 Který?	Welche?
 Kusů	Stück
+Kót: {0}, tolerance bude na všech.	Maße: {0}, alle bekommen die Toleranz.
 Kóta psaná ručně	Von Hand geschriebenes Maß
 Kóta {0}	Maß {0}
 Kóta – skutečná míra ve výkresu	Maß – tatsächliche Größe in der Zeichnung
@@ -134,6 +138,7 @@ Nešlo přepočítat, zůstalo beze změny: {0}.	Nicht umrechenbar, unverändert
 Nic tu není.	Hier ist nichts.
 Nová tabulka	Neue Tabelle
 Nová výška písma v mm	Neue Schrifthöhe in mm
+Náhled kóty	Maßvorschau
 ODEBRANE	ENTFERNT
 Oblast nemá plochu – vyberte dva protější rohy	Der Bereich hat keine Fläche – wählen Sie zwei gegenüberliegende Ecken
 Oblast pro PDF: klikněte na první roh	Bereich für PDF: klicken Sie auf die erste Ecke
@@ -351,6 +356,7 @@ kopírovat-do-schránky e3 e5 | kopírovat-do-schránky vše	in-zwischenablage e
 kratší průměr	kleinerer Durchmesser
 kreslí se na hladinu „{0}“ jako obrys kolem (jinou zvolíte tlačítkem Aktuální)	wird auf Ebene „{0}“ gezeichnet wie die Kontur ringsum (andere wählen Sie mit der Taste Aktuell)
 kusovník 150,80	stückliste 150,80
+kóta má ručně přepsaný text, mezní rozměry do něj nejdou – vraťte jí naměřenou hodnotu (text „<>“)	der Maßtext wurde von Hand überschrieben, Grenzmaße passen nicht hinein – den gemessenen Wert wiederherstellen (Text „<>“)
 kóta ukazuje	das Maß zeigt
 laser, CNC, CAM	Laser, CNC, CAM
 list z výkresu	Blatt aus der Zeichnung
@@ -466,8 +472,11 @@ texty se liší: {0}	Texte weichen ab: {0}
 tečna e1@10,10 e2@50,10	tangente e1@10,10 e2@50,10
 tisk, e-mail	Druck, E-Mail
 tloušťky podle prvků	Breiten nach Objekt
+tolerance vybraných kót: ±0,1, úchylky s libovolnými znaménky (+0,2 -0,1, obě plus, obě minus, 0 -0,1), uložení H7, mezní rozměry (meze 25,2 24,9); „bez“ ji odebere, „vypsat“ přečte	Toleranz der gewählten Maße: ±0,1, Abmaße mit beliebigen Vorzeichen (+0,2 -0,1, beide plus, beide minus, 0 -0,1), Passung H7, Grenzmaße (Grenzmaße 25,2 24,9); „ohne“ entfernt sie, „auflisten“ liest sie
 tolerance „{0}“ není čitelná – napište ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3 nebo H7	die Toleranz „{0}“ ist nicht lesbar – ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3 oder H7 eingeben
+tolerance „{0}“ není čitelná – napište ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3, H7 nebo meze 25,2 24,9	Toleranz „{0}“ ist nicht lesbar – ±0,1, +0,2 -0,1, +0,3 +0,1, -0,1 -0,3, H7 oder Grenzmaße 25,2 24,9 eingeben
 tolerance-kóty e5 ±0,1 | tolerance-kóty e5 "+0,2 -0,1" | tolerance-kóty e5 "-0,1 -0,3" | tolerance-kóty e5 H7 | tolerance-kóty e5 bez	maßtoleranz e5 ±0,1 | maßtoleranz e5 "+0,2 -0,1" | maßtoleranz e5 "-0,1 -0,3" | maßtoleranz e5 H7 | maßtoleranz e5 ohne
+tolerance-kóty e5 ±0,1 | tolerance-kóty e5 "+0,2 -0,1" | tolerance-kóty e5 "-0,1 -0,3" | tolerance-kóty e5 H7 | tolerance-kóty e5 meze 25,2 24,9 | tolerance-kóty e5 vypsat | tolerance-kóty e5 bez	masstoleranz e5 ±0,1 | masstoleranz e5 "+0,2 -0,1" | masstoleranz e5 "-0,1 -0,3" | masstoleranz e5 H7 | masstoleranz e5 Grenzmaße 25,2 24,9 | masstoleranz e5 auflisten | masstoleranz e5 ohne
 tyhle dvě kružnice společnou tečnu nemají	diese zwei Kreise haben keine gemeinsame Tangente
 u materiálu „{0}“ neznám hustotu – vyberte druh: {1}	die Dichte von „{0}“ ist unbekannt – wählen Sie die Art: {1}
 udělá z výkresu skicu 3D dílu: bez rámečku, kót, textů a os; volby pohled 1…, vše, vybrané, mezera, měřítko, střed, rovina XY/XZ/YZ, vysunout N, rotovat x/y, do „Díl“	macht aus der Zeichnung eine 3D-Skizze ohne Rahmen, Maße, Texte und Achsen; Optionen Ansicht 1…, alles, gewählte, Lücke, Maßstab, Mitte, Ebene XY/XZ/YZ, extrudieren N, drehen x/y, in „Teil“
@@ -505,6 +514,7 @@ vybráno, změnit	gewählt, ändern
 vyjme vybrané prvky do schránky (Ctrl+X)	schneidet die gewählten Objekte in die Zwischenablage aus (Strg+X)
 vyjmout e3 e5	ausschneiden e3 e5
 vynecháno: rámeček a razítko {0}, kóty {1}, texty {2}, šrafy {3}, osy {4}, neviditelné hrany {5}, dvojité čáry {6}	weggelassen: Rahmen und Schriftfeld {0}, Maße {1}, Texte {2}, Schraffuren {3}, Achsen {4}, verdeckte Kanten {5}, doppelte Linien {6}
+vyrobit od {0} do {1}	fertigen von {0} bis {1}
 výkres je v centimetrech, nebo nakreslený 1:10	die Zeichnung ist in Zentimetern oder 1:10 gezeichnet
 výkres je v metrech	die Zeichnung ist in Metern
 výkres je v mikrometrech	die Zeichnung ist in Mikrometern
@@ -555,6 +565,7 @@ závit {0}: chybí stoupání, napište například {0}x1	Gewinde {0}: die Steig
 Úhel: klikněte na druhou čáru	Winkel: klicken Sie auf die zweite Linie
 Úhel: klikněte na první čáru	Winkel: klicken Sie auf die erste Linie
 úhel k předchozí čáře	Winkel zur vorigen Linie
+úhlová kóta uložení {0} mít nemůže – zadejte ± nebo úchylky ve stupních	ein Winkelmaß kann keine Passung {0} haben – ± oder Abmaße in Grad eingeben
 Černě	Schwarz
 Čára přerušení	Bruchlinie
 Čára {0}	Linie {0}

@@ -2094,7 +2094,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | Držet prvky pohromadě | \`2d seskupit e3 e4\` · \`2d zrušit-skupinu e3\` |
 | Vidět jen obrys, uklidit vrstvy | \`2d nechat-vrstvu e3\` · \`2d vrstvy-zpět\` · \`2d na-vrstvu e3 OSY\` · \`2d sloučit-vrstvu e3 OBRYS\` · \`2d smazat-vrstvu e3\` |
 | Okótovat celý díl najednou | \`2d rychlé-kóty\` |
-| Tolerance: ±, +/+, −/−, H7 | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 bez\` |
+| Tolerance: ±, +/−, +/+, −/−, 0/−, H7, meze | \`2d tolerance-kóty e5 "-0,1 -0,3"\` · \`2d tolerance-kóty e5 H7\` · \`2d tolerance-kóty e5 meze 25,2 24,9\` · \`2d tolerance-kóty e5 vypsat\` · \`2d tolerance-kóty e5 bez\` |
 | Srovnat kóty nad sebou | \`2d srovnat-kóty e5 e6 e7\` |
 | Tabulka, i z Excelu | \`2d tabulka "Poz;Název\\n1;Deska" 150,80\` · \`2d upravit-tabulku e5 "Poz;Název\\n1;Víko"\` |
 | Čísla pozic a kusovník | \`2d pozice 1 60,40 90,70\` · \`2d kusovník 150,80\` |

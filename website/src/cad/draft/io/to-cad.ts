@@ -133,8 +133,30 @@ export const DIMVAR_CODE: Record<string, number> = {
   dimtol: 71, dimlim: 72, dimtih: 73, dimtoh: 74, dimse1: 75, dimse2: 76, dimtad: 77, dimzin: 78, dimazin: 79,
   dimtxt: 140, dimcen: 141, dimlfac: 144, dimtfac: 146, dimgap: 147, dimtofl: 172, dimclrd: 176, dimclre: 177,
   dimclrt: 178, dimadec: 179, dimdec: 271, dimaunit: 275, dimdsep: 278, dimjust: 280, dimsd1: 281, dimsd2: 282,
-  dimlwd: 371, dimlwe: 372,
+  dimlwd: 371, dimlwe: 372, dimtdec: 272, dimtzin: 284,
 };
+/**
+ * Přepsání stylu u kóty jako XDATA aplikace ACAD s blokem DSTYLE – tak je čte AutoCAD i ostatní programy. Knihovna acad-ts
+ * je zapisuje pod vlastním jménem „ACAD_DSTYLE“, které nikdo jiný nezná: tolerance by po úpravě kóty v AutoCADu zmizela.
+ */
+export function dstyleRecords(ov: DDimension["overrides"], /** nejvyšší kód proměnné, kterou cílová verze zná */ max = 999): [number, unknown][] {
+  const out: [number, unknown][] = [];
+  for (const [k, val] of Object.entries(ov ?? {})) {
+    const code = DIMVAR_CODE[k];
+    if (code === undefined || code > max || val === undefined) continue;
+    const real = (code >= 40 && code < 60) || (code >= 140 && code < 150);
+    let v: [number, unknown];
+    if (code === 3) v = [1000, String(val)];
+    else if (real) v = [1040, Number(val)];
+    else if (typeof val === "boolean") v = [1070, val ? 1 : 0];
+    else if (k === "dimdsep") v = [1070, String(val).charCodeAt(0) || 46];
+    else if (k === "dimclrd" || k === "dimclre" || k === "dimclrt") v = [1070, typeof val === "number" ? val : 256];
+    else if (k === "dimlwd" || k === "dimlwe") v = [1070, cadLw(val as DraftLw)];
+    else v = [1070, Math.round(Number(val)) || 0];
+    out.push([1070, code], v);
+  }
+  return out.length ? [[1000, "DSTYLE"], [1002, "{"], ...out, [1002, "}"]] : [];
+}
 
 const xyz = (p: Vec2, z = 0) => new XYZ(p[0], p[1], z);
 const xy = (p: Vec2) => new XY(p[0], p[1]);
@@ -1123,22 +1145,8 @@ function dimEnts(ctx: Ctx, e: DDimension, same: boolean): Entity[] {
   const tp = e.textPos ?? textPosOf(parts);
   if (tp) d.textMiddlePoint = xyz(tp);
   if (e.textPos) d.isTextUserDefinedLocation = true;
-  if (e.overrides && Object.keys(e.overrides).length) {
-    const m = new Map<number, unknown>();
-    for (const [k, val] of Object.entries(e.overrides)) {
-      const code = DIMVAR_CODE[k];
-      if (code === undefined || val === undefined) continue;
-      if (typeof val === "boolean") m.set(code, val ? 1 : 0);
-      else if (k === "dimclrd" || k === "dimclre" || k === "dimclrt") m.set(code, typeof val === "number" ? val : 256);
-      else if (k === "dimlwd" || k === "dimlwe") m.set(code, cadLw(val as DraftLw));
-      else m.set(code, val);
-    }
-    try {
-      d.setStyleOverrideMap(m);
-    } catch {
-      /* nepodporované přepsání */
-    }
-  }
+  const ds2 = dstyleRecords(e.overrides);
+  if (ds2.length) writeXData(d, ctx.xctx, { ACAD: ds2 });
   // směr osy X souřadnicové kóty (DXF 51 / DWG v radiánech); přesně zpět přes MNCAD
   if (e.hdir) d.horizontalDirection = rad(e.hdir);
   const rec = anonBlock(ctx, parts, "*D");

@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../../cad-icons";
 import { CloseBtn, WinPanel } from "../../w27okna/win";
 
-export function Win2D({ id, title, icon, onClose, children, footer, wide }: { id: string; title: string; icon: CadIconName; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
+export function Win2D({ id, title, icon, onClose, children, footer, extra, wide }: { id: string; title: string; icon: CadIconName; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; /** do záhlaví malého okna */ extra?: React.ReactNode; wide?: boolean }) {
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -22,7 +22,7 @@ export function Win2D({ id, title, icon, onClose, children, footer, wide }: { id
   // společný základ oken (OK27-02): malé okno = panel, který jde přetáhnout; velké (náhled skici, tabulka) stojí na místě
   if (!wide)
     return (
-      <WinPanel title={title} icon={icon} onClose={onClose} closeMark="data-draft-win-close" width={348} zIndex={30} winId={`2d-${id}`} attrs={{ role: "dialog", "aria-label": title, "data-draft-win": id }} footer={footer}>
+      <WinPanel title={title} icon={icon} onClose={onClose} closeMark="data-draft-win-close" width={348} zIndex={30} winId={`2d-${id}`} attrs={{ role: "dialog", "aria-label": title, "data-draft-win": id }} footer={footer} extra={extra}>
         {children}
       </WinPanel>
     );

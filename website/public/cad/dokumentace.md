@@ -1006,7 +1006,7 @@ Nejčastější tlačítka jsou i na kartě Výkres. Totéž jde z příkazovéh
 | Držet prvky pohromadě | Seskupit, Zrušit skupinu | 2d seskupit e3 e4 · 2d zrušit-skupinu e3 |
 | Vidět jen obrys, uklidit vrstvy | Nechat jen vrstvu, Vrstvy zpět, na kartě Hladiny Na jinou vrstvu, Sloučit vrstvu, Smazat vrstvu | 2d nechat-vrstvu e3 · 2d vrstvy-zpět · 2d na-vrstvu e3 OSY · 2d sloučit-vrstvu e3 OBRYS · 2d smazat-vrstvu e3 |
 | Okótovat celý díl najednou | Okótovat vše | 2d rychlé-kóty |
-| Tolerance: ±, +/+, −/−, H7 | Tolerance kóty, kóta a hodnota | 2d tolerance-kóty e5 "-0,1 -0,3" · 2d tolerance-kóty e5 H7 · 2d tolerance-kóty e5 bez |
+| Tolerance: ±, +/−, +/+, −/−, 0/−, H7, meze | Tolerance kóty (nebo dvojklik na kótu), v okně vybrat způsob a znaménka | 2d tolerance-kóty e5 "-0,1 -0,3" · 2d tolerance-kóty e5 H7 · 2d tolerance-kóty e5 meze 25,2 24,9 · 2d tolerance-kóty e5 vypsat · 2d tolerance-kóty e5 bez |
 | Srovnat kóty nad sebou | Srovnat kóty, první zůstane | 2d srovnat-kóty e5 e6 e7 |
 | Tabulka, i z Excelu | Tabulka: vyplnit nebo vložit Ctrl+V, umístit; poklepáním se otevře znovu | 2d tabulka "Poz;Název\|1;Deska" 150,80 · 2d upravit-tabulku e5 "Poz;Název\|1;Víko" |
 | Čísla pozic a kusovník | Pozice, pak Kusovník | 2d pozice 1 60,40 90,70 · 2d kusovník 150,80 |
