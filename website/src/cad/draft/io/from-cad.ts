@@ -370,7 +370,10 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
       ...(bj?.su ? { scaleUniformly: true } : {}),
       ...(r.isAnonymous ? { anonymous: true } : {}),
     } as DraftBlock;
-    if (flags & 4 /* XRef */) note.warnings.push(`xref:${r.name}`);
+    if (flags & (4 | 8) /* XRef, překrytý XRef */) {
+      b.xref = { path: decodeText(r.blockEntity?.xRefPath ?? "") };
+      note.warnings.push(`xref:${r.name}`);
+    }
     blocks.push(b);
   }
   note.blocks = blocks.filter((b) => !(b as { anonymous?: boolean }).anonymous).length;
@@ -400,6 +403,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   note.layouts = layouts.length;
   const entities = convertList(ctx, doc.modelSpace!.entities, "model");
   blocks.push(...ctx.extraBlocks);
+  // pojmenované pohledy modelového prostoru
+  const views = [...(doc.views ?? [])].filter((x) => x.width > 0 && x.height > 0).map((x) => ({ name: decodeText(x.name), box: { x0: x.center.x - x.width / 2, y0: x.center.y - x.height / 2, x1: x.center.x + x.width / 2, y1: x.center.y + x.height / 2 }, space: "model" as const }));
   const acmData = customObjectData(ctx, opts.payloads ?? []);
   // hranice šraf podle handle → id
   for (const hb of ctx.hatchBoundary) {
@@ -412,6 +417,7 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
     entities,
     ...(blocks.length ? { blocks } : {}),
     ...(layouts.length ? { layouts } : {}),
+    ...(views.length ? { views } : {}),
     ext: { ...model.ext, ...(ctx.raw.length ? { raw: ctx.raw } : {}), ...(acmData.length ? { acmData } : {}), appIds: [...doc.appIds!].map((a) => a.name).filter((n) => !/^(ACAD|MNCAD)$/i.test(n)) },
   };
   // seq za nejvyšší číslo id
@@ -684,6 +690,9 @@ function applyJson(e: DraftEntity, j: Record<string, unknown>) {
       // zalomená kóta poloměru (B61): náhradní střed a bod zalomení
       const jg = j.jg as { center?: unknown; jog?: unknown } | undefined;
       if (jg && Array.isArray(jg.center) && Array.isArray(jg.jog)) o.jog = { center: jg.center as Vec2, jog: jg.jog as Vec2 };
+      // přerušení kóty při křížení (w27vykres2d/dim-break.ts)
+      const bk = j.bk as DDimension["brk"];
+      if (bk && Array.isArray(bk.ids) && Array.isArray(bk.pts) && bk.r > 0) o.brk = bk;
       break;
   }
 }

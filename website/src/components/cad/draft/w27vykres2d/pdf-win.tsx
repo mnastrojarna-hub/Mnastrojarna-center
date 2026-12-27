@@ -19,7 +19,7 @@ export function PdfWin({ model, name, current, window: win, onWindow, onRun, onC
   const [size, setSize] = useState<string | null>(null);
   const [land, setLand] = useState<boolean | null>(null);
   const [scale, setScale] = useState<string>("auto");
-  const [style, setStyle] = useState<"mono" | "color">("mono");
+  const [style, setStyle] = useState<"mono" | "color" | "ctb">(model.ctb ? "ctb" : "mono");
   const [fmt, setFmt] = useState<Fmt>("pdf");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,7 +75,7 @@ export function PdfWin({ model, name, current, window: win, onWindow, onRun, onC
     else a.push("model");
     a.push(fmt);
     if (pick) a.push(pick.size, pick.landscape ? "na-šířku" : "na-výšku", "měřítko", ratio! >= 1 ? `${ratio}:1` : `1:${+(1 / ratio!).toFixed(6)}`);
-    a.push(style === "mono" ? "mono" : "barevně", "název", q(name));
+    a.push(style === "ctb" ? "ctb" : style === "mono" ? "mono" : "barevně", "název", q(name));
     return a.join(" ");
   };
   const go = async () => {
@@ -167,7 +167,7 @@ export function PdfWin({ model, name, current, window: win, onWindow, onRun, onC
             </>
           )}
           <span className={WIN_LABEL}>{tr("Barvy")}</span>
-          <Choices attr="style" value={style} onPick={setStyle} items={[{ id: "mono", label: tr("Černě"), sub: tr("nejlíp čitelné") }, { id: "color", label: tr("Barevně") }]} />
+          <Choices attr="style" value={style} onPick={setStyle} items={[{ id: "mono", label: tr("Černě"), sub: tr("nejlíp čitelné") }, { id: "color", label: tr("Barevně") }, ...(model.ctb ? [{ id: "ctb" as const, label: tr("Podle tabulky"), sub: model.ctb.name }] : [])]} />
           <span className={WIN_LABEL}>{tr("Soubor")}</span>
           <Choices small attr="fmt" value={fmt} onPick={setFmt} items={[{ id: "pdf", label: "PDF" }, { id: "png", label: "PNG" }, { id: "svg", label: "SVG" }]} />
         </div>

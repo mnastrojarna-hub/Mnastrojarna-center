@@ -90,6 +90,8 @@ export type DraftUiHooks = {
   plotArea?: (w: [Vec2, Vec2]) => void;
   /** skica z výkresu → nový nebo otevřený díl (DD27-10) */
   openPart?: (p: DraftPart) => void;
+  /** co je právě vidět na plátně (uložený pohled) */
+  viewBox?: () => { x0: number; y0: number; x1: number; y1: number } | null;
   /** výsledek počítání – karta s tabulkou (DD27-11) */
   counted?: (title: string, rows: { label: string; n: number }[]) => void;
 };

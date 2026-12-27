@@ -10,6 +10,7 @@ import { splineFromFit } from "./kinds-core";
 import type { DArc, NewEntity, TextHAlign, TextVAlign, Vec2 } from "./model";
 import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Kw } from "./commands";
 import { normDeg } from "./units";
+import { addInner, innerNote } from "./w27vykres2d/inner-layer";
 
 export const K = {
   undo: kw("undo", "Zpět", "Undo", "Zurück"),
@@ -53,6 +54,12 @@ export const K = {
 };
 
 /** protokol vytvořených entit: „✓ Úsečka: e1, e2“ */
+/** uzavřený tvar; nakreslený dovnitř obrysu převezme jeho hladinu */
+function addClosed(c: CmdCtx, e: NewEntity) {
+  const r = addInner(c, e);
+  logCreated(c, [r.id]);
+  if (r.layer) c.log(innerNote(r.layer));
+}
 export function logCreated(c: CmdCtx, ids: string[]) {
   if (!ids.length) return c.log(tr("nic nevzniklo"));
   const by = new Map<string, string[]>();
@@ -313,7 +320,7 @@ registerCommand({
     }
     if (!ent) return;
     lastRadius = (ent as { r: number }).r;
-    logCreated(c, [c.tx.add(ent)]);
+    addClosed(c, ent);
   },
 });
 
@@ -569,7 +576,7 @@ registerCommand({
       }
       return;
     }
-    logCreated(c, [c.tx.add(ent)]);
+    addClosed(c, ent);
   },
 });
 
@@ -625,7 +632,7 @@ registerCommand({
       }
     }
     if (!pts) return;
-    logCreated(c, [c.tx.add({ type: "polyline", pts, closed: true })]);
+    addClosed(c, { type: "polyline", pts, closed: true });
   },
 });
 

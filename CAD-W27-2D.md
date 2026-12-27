@@ -43,6 +43,15 @@ stejně. Před je přibližné: nejkratší cesta odečtená z tlačítek a sní
 - **Převést soubory** DWG a DXF ve zvolené verzi, víc najednou, výsledek program hned přečte zpět a řekne, co formát neunesl.
 - **Skica do 3D**, díry se závitem, drážky, schránka mezi výkresy, tabulky, pozice, kusovník, svar, tolerance se znaménky, porovnání revizí, podložená fotka.
 
+## Druhá dávka: co přibylo
+
+- **Hladina podle obrysu:** díra, drážka, kružnice, obdélník a mnohoúhelník nakreslené dovnitř obrysu mají jeho hladinu a tloušťku, dokud si uživatel hladinu sám nevybere.
+- **Hmotnost plechu:** tloušťka, materiál nebo označení (S235, 1.4301), klik dovnitř; díry odečte, víc kusů sečte.
+- **Připojené výkresy (XREF):** přiložené soubory se dosadí podle názvu, jejich hladiny jdou vypnout zvlášť.
+- **Přerušit kótu**, **Dvojitá čára**, **Uložené pohledy**, **Stavy vrstev**, **PDF jako čáry**, **Tabulka tisku CTB**.
+
+Co z analýzy zůstalo a proč, je u každého řádku v `CAD-W27-2D-ANALYZA.md` (natočený systém UCS, vazby ve výkresu, pravopis, dynamické bloky, DWG R14 a starší).
+
 ## Ostrost a rychlost
 
 Plátno má přesně tolik bodů jako displej (zkoušeno 2880 bodů na 1440 širokém okně, strop je čtyřnásobek) a překresluje se při každé změně
@@ -63,4 +72,6 @@ Při posunu se hotové body přesunou o celé body displeje a dokreslí se jen o
 - **Otevření v opravdovém AutoCADu** tu nešlo vyzkoušet. Ověřené je čtení vlastní čtečkou ve všech nabízených verzích.
 - **Fotku** pod výkresem neumí DWG ani DXF uložit uvnitř souboru. Zůstává v projektu a v PDF, program to před uložením řekne.
 - **Písma SHX** se kreslí nejbližším dostupným písmem, šířka textu se může o něco lišit. Čeština je v pořádku.
-- **XREF** (výkres poskládaný z jiných souborů) se nenačte, program soubory vyjmenuje.
+- **XREF** (výkres poskládaný z jiných souborů): program chybějící soubory vyjmenuje, sám je nestáhne. Uživatel je přiloží a dosadí se na místo.
+- **Stavy vrstev a tabulka tisku CTB** zůstávají jen v projektu MNCAD. **Mezera v kótě** se do DWG a DXF uloží jako kresba; AutoCAD ji po úpravě kóty zacelí.
+- **PDF jako čáry** funguje jen pro PDF uložené z programu. Sken čáry nemá, ten se podloží jako fotka.
