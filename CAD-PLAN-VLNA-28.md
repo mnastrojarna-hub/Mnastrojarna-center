@@ -28,8 +28,8 @@ Ceny a obchodní úvahy sem nepatří, repozitář je veřejný. Ceny zadá maji
 | --- | --- | --- | --- |
 | TA28-01 | Databáze: firmy, lidé, tarify, výzvy k platbě, párování plateb, limity, blokování, záznam změn | `test_cad_billing.sql` projde | **hotovo**, nenasazeno |
 | TA28-02 | Přihlášení firem e-mailem (kód, bez hesla), odhlášení, pozvání kolegy | klik PC + telefon proti místní databázi | **předělává se** na heslo a firemní klíč, viz Změna zadání |
-| TA28-03 | Karta „Tarif“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem, lidé | všech 6 stavů vyfocených PC + telefon | **hotovo**, výchozí vypnuto |
-| TA28-04 | Správa pro majitele: kdo platí a kdo ne, nová firma, výzva, zaplaceno, blokovat, ceny, zapnutí | celý oběh klikáním | **hotovo**, výchozí vypnuto (`e2e/cad-w28-tarify`) |
+| TA28-03 | Karta „Tarif“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem, lidé | všech 6 stavů vyfocených PC + telefon | postaveno, dodělává se podle Změny zadání, výchozí vypnuto |
+| TA28-04 | Správa pro majitele: kdo platí a kdo ne, nová firma, výzva, zaplaceno, blokovat, ceny, zapnutí | celý oběh klikáním | postaveno, dodělává se podle Změny zadání, výchozí vypnuto (`e2e/cad-w28-tarify`) |
 | TA28-05 | Nahrání výpisu z banky (CSV, GPC), párování podle symbolu a částky, nespárované k ručnímu přiřazení | výpisy několika bank (umělá data) | **hotovo**, výchozí vypnuto; skutečný výpis z banky majitele zatím nevyzkoušený |
 | TA28-06 | Upozornění e-mailem: výzva, 3 dny před koncem, odklad, vypnuto | nic se nepošle dvakrát; potřebuje poštovní účet od majitele | |
 | TA28-07 | Napojení práv: délka a velikost sdílení, firemní úložiště | odmítne server, i když se stránka upraví | |
@@ -95,7 +95,8 @@ a stáhnout. Nepřihlášený nepozná změnu.
 2. Rozepsané obrazovky (`billing-tab.tsx`, `admin.tsx`, `parts.tsx`, `api.ts`) projdou `tsc`, ale jsou bez překladů a neodzkoušené.
    Sekci `People` z karty odstranit, rozdělit na Můj účet a Firemní klíč.
 3. `e2e/lib/fake-billing.cjs` a `e2e/cad-w28-tarify.e2e.cjs` ještě zkoušejí přihlášení kódem; přepsat na heslo a klíč. Se starým
-   přihlášením prošly na PC 72 ze 74 kontrol; dvě chyby (modelování příkazem přes `K.run`) nejsou prověřené.
+   přihlášením prošlo na PC 72 ze 74 kontrol a na telefonu 64 ze 74; chyby (modelování příkazem přes `K.run`, na telefonu
+   Nastavení přetéká o 4 px do šířky) nejsou opravené. Test proto není v `ci-seznam.txt`.
 4. Doplnit zkoušku dvou zároveň na poslední místo (dvě spojení, nejde v jednom SQL souboru), `tarify.test.ts`, překlady
    `68-w28-tarify.tsv` a `supabase-cad/TARIFY-NASAZENI.md` (kroky 2, 3 a 5 popisují ještě kód z e-mailu).
 
