@@ -95,7 +95,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`save\` · \`export step\` · \`export script\` · \`share\` · \`link\` (address again; ⚠ share.stale → share again) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\` (join a live session). Elsewhere (storage): \`share days 30\` · \`export step link\`
 
 ## 2D drawing
-\`2d new "Profile"\` · \`2d line 0,0 100,0\` · \`2d export dwg\` (model: drawing auto)
+\`2d new "Profile"\` · \`2d line 0,0 100,0\` · \`2d export dwg\` (from 3D: drawing auto)
 
 ## Check against a reference
 Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`reference item P3 dim a5\` · \`reference protocol\` · R24 \`dim a2 customer\` · \`dim a2 customer position\` · \`brief amend "…"\` · \`deliver\` (= predani.txt) · \`deliver blocked "…"\` · \`drawing drawings 1\`

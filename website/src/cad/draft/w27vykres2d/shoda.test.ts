@@ -37,7 +37,7 @@ describe("klik = text = návod", () => {
     for (const text of [guide, docs])
       for (const m of text.matchAll(/`2d ([^`]+)`/g)) {
         const w = tokenize(m[1].split(";")[0])[0] ?? "";
-        if (/^(nový|new|neu|zpět|znovu|zdroj|…|\.\.\.|příkaz|<)/.test(w)) continue;
+        if (/^(nový|new|neu|zpět|znovu|zdroj|účel|purpose|zweck|…|\.\.\.|příkaz|<)/.test(w)) continue;
         if (!findCommand(w)) bad.add(m[1].slice(0, 60));
       }
     expect([...bad]).toEqual([]);

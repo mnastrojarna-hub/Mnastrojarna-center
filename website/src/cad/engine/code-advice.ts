@@ -305,7 +305,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "handover.blocked": A("oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)", "handover"),
   "handover.qr-mismatch": A("QR na listu musí vést na ověřený odkaz předání téhož dokumentu: předat odkaz (sdílí, ověří jako příjemce a QR převede), nebo výkres qr smazat; cizí ani neověřený odkaz na list nepatří", "handover"),
   "handover.ready": A(INFO, "handover"),
-  "out.edited": A("soubor po zápisu změnil jiný nástroj: vytvoř ho znovu příkazem MNCADu (export step – nese i barvy dílů a ploch, výkres export …) a upravenou kopii smaž; co ve výstupu chybí, nahlas (mncad report)", "handover"),
+  "out.edited": A("soubor po zápisu změnil jiný nástroj: vytvoř ho znovu příkazem MNCADu (export step – nese i barvy dílů a ploch, výkres export pdf) a upravenou kopii smaž; co ve výstupu chybí, nahlas (mncad report)", "handover"),
   "bypass.suspected": A("výstupy CADu a výkresu tvoří jen MNCAD: soubory bez záznamu MNCADu smaž, vytvoř je příkazy MNCADu (export, výkres export, předat pdf step) a předat znovu; co MNCAD neumí, je BLOKOVÁNO a nahlas (mncad report)", "handover"),
   "cloud.saved": A(INFO, "feedback"),
   "cloud.asked": A("počkej na odpověď člověka v okně; sám ukládání do cloudu nezapínej", "feedback"),
