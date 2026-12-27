@@ -23,9 +23,10 @@
  * Sledovaná vůle: vzdálenost dvojice v každé poloze, zjemnění tam, kde by mezi polohami mohla být menší (rychlý pokles, přehození
  * stran), nejmenší hodnota s místem (body), krokem / polohou, časem a motory, polohy pod limitem.
  */
+import { SlideProofs, slideShift, slideSpan } from "./w27hlaseni31/slide";
 import { addOpen, mergeResume, retryable, type OpenSeg } from "./w26pohyb/motion-open";
 import { rotMatrix } from "./assembly";
-import type { ClrDist, ClrLocal, ClrPose, ClrReq, ClrRes } from "./clearance-types";
+import type { ClrDist, ClrLocal, ClrPose, ClrReq, ClrRes, ClrRevolve } from "./clearance-types";
 import type { MotionClashes, MotionCollision, MotionResult, MotionStep } from "./motion";
 import type { CadDoc, MotionClearance, MotionStudy, Placement, Vec3 } from "./types";
 
@@ -590,6 +591,18 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     return { pos: s0.pos + (s1.pos - s0.pos) * f, t: tt, place: m.place, motors: m.motors, dist: new Map() };
   };
 
+  /** mezipoloha po vyčerpání zjemnění (jen pro klouzání v dotyku – vlna 27); jednou na úsek */
+  const lateMid = new WeakMap<Sample, { s1: Sample; m: Sample | null }>();
+  const freeMid = (s0: Sample, s1: Sample, poseAt: PoseAt): Sample | null => {
+    const hit = lateMid.get(s0);
+    if (hit?.s1 === s1) return hit.m;
+    const p = o.cancel?.() ? null : poseAt((s0.t + s1.t) / 2);
+    const f = p && s1.t > s0.t ? ((p.t ?? (s0.t + s1.t) / 2) - s0.t) / (s1.t - s0.t) : 0.5;
+    const m: Sample | null = p ? { pos: s0.pos + (s1.pos - s0.pos) * f, t: s0.t + (s1.t - s0.t) * f, place: p.place, motors: p.motors, dist: new Map() } : null;
+    lateMid.set(s0, { s1, m });
+    return m;
+  };
+
   /**
    * čas v úseku s0 → s1, ve kterém relativní posun dvojice (a, b) leží v podílu `f` přímé dráhy t0 → t1 (řešič mezipolohy,
    * půlení času; posun po dráze se v úseku bere jako monotónní – přímost úseku ověřila mezipoloha). null = bez řešiče /
@@ -672,6 +685,64 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       best = hi;
     }
     return best === s0 || best === s1 ? null : best;
+  };
+
+  /* ── vlna 27: klouzání v dotyku rozhodnuté přesně (w27hlaseni31/slide.ts) ── */
+  const proofs = new SlideProofs();
+  const revs = new Map<string, ClrRevolve>();
+  /** po časovém limitu zjemnění mají dvojice v dotyku ještě vlastní čas – bez něj by z vedení zbyly stovky neurčených úseků */
+  const SLIDE_MS = 2 * REFINE_AUTO.ms;
+  let slideMs = 0;
+  const slideLeft = () => !timeUp || slideMs < SLIDE_MS;
+  const revolveOf = async (id: string): Promise<ClrRevolve> => {
+    if (!revs.has(id)) revs.set(id, (await kernel!({ doc, revolve: [id] })).revolve?.[id] ?? null);
+    return revs.get(id)!;
+  };
+  /**
+   * Úsek jako čistý posuv dvojice (i s proměnnou rychlostí, obratem a natočením rotačního dílu kolem jeho osy). "ok" = tělesa se
+   * po celé dráze neprotnou, "pass" = dráha tělesem prochází (hledat polohu půlením), null = není to čistý posuv / nejde spočítat.
+   */
+  const slide = async (s0: Sample, s1: Sample, m: Sample | null, a: string, b: string, touch: boolean): Promise<"ok" | "pass" | null> => {
+    if (springs.has(a) || springs.has(b)) return null;
+    const t = Date.now();
+    try {
+      // [pevný, pohyblivý]: natočení smí být jen u dílu, kterému tvar nemění
+      const turned = angleBetween(rel(s0, a, b).R, rel(s1, a, b).R) >= 1e-9 || (!!m && angleBetween(rel(s0, a, b).R, rel(m, a, b).R) >= 1e-9);
+      for (const [p, q] of turned ? [[a, b], [b, a]] : [[a, b]]) {
+        const rev = turned ? await revolveOf(q) : null;
+        if (turned && !rev) continue;
+        const r0 = rel(s0, p, q);
+        const t1 = slideShift(r0, rel(s1, p, q), rev);
+        const tm = m ? slideShift(r0, rel(m, p, q), rev) : null;
+        if (!t1 || (m && !tm)) continue;
+        const span = slideSpan(r0.t, t1, m && tm ? { t: tm, f: s1.t > s0.t ? (m.t - s0.t) / (s1.t - s0.t) : 0.5 } : null);
+        if (!span) continue;
+        if (len(sub(span.to, span.from)) < 1e-9) return "ok"; // tvar se vůči druhému dílu nepohnul a krok kontrolu kolizí má
+        const pk = `${pairKey(p, q)}|${touch ? 1 : 0}`;
+        if (proofs.has(pk, r0.R, span.from, span.to)) return "ok";
+        const P = rtAt(s0, p);
+        const at = (v: Vec3): Sample => {
+          const w = apR(P.R, v);
+          return { ...s0, rt: undefined, place: { ...s0.place, [p]: plOf(s0, p), [q]: { position: [w[0] + P.t[0], w[1] + P.t[1], w[2] + P.t[2]], rotation: plOf(s0, q).rotation } } };
+        };
+        const e0 = at(span.from);
+        const e1 = at(span.to);
+        const through = (x: { d: number; pen?: number }) => x.d <= 1e-9 && (x.pen ?? Infinity) > 1e-3;
+        let sw = await sweepOf(e0, e1, a, b, 1e-6, touch);
+        // zmenšené duté těleso „zajede“ i při klouzání – stejně platí obrácené pořadí (viz níže u dráhy posuvu)
+        if (touch && (!sw?.ok || through(sw))) {
+          const rv = await sweepOf(e0, e1, b, a, 1e-6, true);
+          if (rv?.ok && Number.isFinite(rv.d) && (!sw?.ok || !through(rv))) sw = rv;
+        }
+        if (!sw?.ok || !Number.isFinite(sw.d)) return null;
+        if (through(sw)) return "pass";
+        proofs.add(pk, r0.R, span.from, span.to);
+        return "ok";
+      }
+      return null;
+    } finally {
+      if (timeUp) slideMs += Date.now() - t;
+    }
   };
 
   const addBelowBetween = (p: ClearancePair, seg: [number, number]) => {
@@ -778,6 +849,17 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       // dotyk bez objemu na konci úseku (díl klouže po ploše, posuvné vedení v dotyku): mez posunu nepomůže – jen dráha posuvu
       const touching = x.cc && (touch0 || touch1);
       const m = getMid();
+      let slid: "ok" | "pass" | null = null;
+      let late = false; // chyběl čas na mezipolohu – neurčeno kvůli limitu, ne kvůli dotyku
+      if (touching && !x.clr) {
+        const mm = m ?? (poseAt && slideLeft() ? freeMid(s0, s1, poseAt) : null);
+        late = !mm && !!poseAt;
+        if (mm || !poseAt) slid = await slide(s0, s1, mm, x.a, x.b, true);
+        if (slid === "ok") {
+          info.swept++;
+          continue;
+        }
+      }
       if (!touching) {
         const deltaOf = (): number => (m ? bound(s0, m, x.a, x.b) + bound(m, s1, x.a, x.b) : bound(s0, s1, x.a, x.b) * 1.05);
         let delta = deltaOf();
@@ -793,6 +875,11 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
         }
         if (proven()) {
           if (x.cc) info.bounded++;
+          continue;
+        }
+        // vlna 27: těsně u sebe – posuv nebo otáčení rotačního dílu rozhodne dráha hned, bez půlení
+        if (x.cc && !x.clr && (m || !poseAt) && (slid = await slide(s0, s1, m, x.a, x.b, false)) === "ok") {
+          info.swept++;
           continue;
         }
         // kolikrát je mez posunu větší než součet vzdáleností na koncích (automatické zjemnění dělí úsek rovnou na tolik dílů)
@@ -884,9 +971,10 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
           }
         }
       }
-      if (touching && !straight) {
+      if (touching && !straight && slid !== "pass") {
         // klouzání s natáčením: průnik mezi polohami nejde vyloučit ani potvrdit (jen v polohách)
-        unprovenCC(k0, true, { s0, s1, k1, a: x.a, b: x.b, why: "contact" });
+        unprovenCC(k0, !late, { s0, s1, k1, a: x.a, b: x.b, why: late ? "time" : "contact" });
+        if (late) hitLimits();
         if (!x.clr) continue;
       }
       split.push(x);

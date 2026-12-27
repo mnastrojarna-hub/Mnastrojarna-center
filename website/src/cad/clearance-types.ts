@@ -25,6 +25,8 @@ export type ClrReq = {
    * jádra (nové sítě se kvůli tomu nepočítají), jinak rohy kvádrů listů
    */
   hull?: string[];
+  /** osa rotačního tělesa komponenty (vlna 27 – w27hlaseni31/revolve-kernel.ts); null = natočení tvar mění */
+  revolve?: string[];
   /** nejmenší vzdálenost dvojice v poloze `pose`; nad `cutoff` stačí dolní mez z obálek (přesně se nepočítá) */
   dist?: (ClrPair & { pose: number; cutoff?: number })[];
   /**
@@ -65,4 +67,6 @@ export type ClrLocal = { box: [Vec3, Vec3]; c: Vec3; r: number } | null;
  */
 export type ClrHull = { pts: number[]; pad: number } | null;
 
-export type ClrRes = { local?: Record<string, ClrLocal>; dist?: ClrDist[]; sweep?: ClrSweep[]; hull?: Record<string, ClrHull> };
+export type ClrRes = { local?: Record<string, ClrLocal>; dist?: ClrDist[]; sweep?: ClrSweep[]; hull?: Record<string, ClrHull>; revolve?: Record<string, ClrRevolve> };
+/** osa rotačního tělesa ve vlastních souřadnicích komponenty: bod a jednotkový směr */
+export type ClrRevolve = { c: Vec3; u: Vec3 } | null;

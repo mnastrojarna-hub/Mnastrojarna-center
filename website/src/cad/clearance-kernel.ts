@@ -14,6 +14,7 @@
  *
  * Všechny objekty OCCT se mažou hned (tělesa dílů z mezipaměti `partEntry` se nemění, B se jen umístí přes TopLoc_Location).
  */
+import { revolveAxis } from "./w27hlaseni31/revolve-kernel";
 import * as r from "replicad";
 import { flattenAssembly, type FlatComponent } from "./assembly";
 import { partEntry, relOf, rtOf, type Rt } from "./asm-kernel";
@@ -608,6 +609,24 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
           }
         }
         out.hull[id] = { pts, pad } satisfies ClrHull;
+      }
+    }
+    if (req.revolve) {
+      out.revolve = {};
+      for (const id of req.revolve) {
+        const axes = (tops.get(id)?.leaves ?? []).map((l) => {
+          const x = revolveAxis(l.key, l.body);
+          return x && { c: toWorld(l.rel, x.c), u: apR(l.rel.R, x.u) };
+        });
+        // podsestava jen se všemi listy na téže ose
+        const f = axes[0];
+        const same = !!f && axes.every((x) => {
+          if (!x) return false;
+          const d: Vec3 = [x.c[0] - f.c[0], x.c[1] - f.c[1], x.c[2] - f.c[2]];
+          const s = d[0] * f.u[0] + d[1] * f.u[1] + d[2] * f.u[2];
+          return Math.abs(Math.abs(x.u[0] * f.u[0] + x.u[1] * f.u[1] + x.u[2] * f.u[2]) - 1) < 1e-12 && Math.hypot(d[0] - s * f.u[0], d[1] - s * f.u[1], d[2] - s * f.u[2]) < 1e-6;
+        });
+        out.revolve[id] = same ? f : null;
       }
     }
     if (req.dist) {

@@ -4956,6 +4956,10 @@ rovnou dělí na tolik dílů, kolik mez posunu potřebuje (δ / (d₀ + d₁)),
 studii; do hloubky 6 se půlí vždy (hledání průniku mezi kroky jako dřív). Co nejde dokázat (díly mezi polohami téměř v dotyku, časový
 limit), zůstane poctivě ⚠ \`clash.uncertain\` s důvodem („automatické zjemnění skončilo na časovém limitu 40 s“ / „díly jsou mezi
 polohami téměř v dotyku“); skutečný průnik mezi kroky se dál najde (⚠ \`clash.real\` „mezi kroky 11 a 12 … v krocích samotných není“).
+**Klouzání v dotyku** (vlna 27): dvojice, která po sobě jede přímo (i s rozjezdem, dojezdem nebo tam a zpět), a hladké rotační těleso
+otáčené kolem své osy se rozhodnou přesně tělesem vytaženým podél dráhy – čep v pouzdru bez vůle už za každý krok nevypíše
+„nepotvrzeno“ (i po vypršení času zjemnění, vlastní čas nejvýš 80 s). Nepotvrzené zůstává jen natáčení nerotačního dílu v dotyku
+a posuv v dotyku po oblouku: tam pomůže vůle v modelu, jemnější krok nebo vlastní posouzení.
 Pevná mez z textu nebo pole (\`pohyb vůle zjemnit hloubka 6 mezipolohy 64\` = dřívější výchozí) platí bez časového limitu;
 \`pohyb vůle zjemnit auto\` (EN \`motion clearance refine auto\`, DE \`bewegung spiel verfeinern automatisch\`) ji smaže a vrátí
 automatiku. V aplikaci zaškrtávátko „Zjemnění automaticky“ (\`data-refine-auto\`, výchozí zaškrtnuté) – odškrtnutím se ukážou pole
