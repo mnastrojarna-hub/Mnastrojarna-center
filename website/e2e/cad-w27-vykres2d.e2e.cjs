@@ -319,6 +319,7 @@ function pdfLines(buf) {
     });
     await task('k', 'hmotnost, pohledy, vrstvy, PDF jako čáry, XREF, CTB', async () => {
       const typ = async (s) => { await p.keyboard.type(s); await p.keyboard.press('Enter'); await p.waitForTimeout(250); };
+      const card = async (n) => { await tap(p.locator('[data-draft-tab]', { hasText: new RegExp(`^${n}$`) }).first()); };
       const last = () => p.evaluate(() => window.mncad.getDocument());
       await p.evaluate(() => window.mncad.run('2d nový Plech'));
       await p.waitForSelector('[data-draft-workspace]');
@@ -336,16 +337,16 @@ function pdfLines(buf) {
       await tap(css('[data-zoom="in"]'));
       await rib('views2d'); await typ('Celek');
       const v1 = await view();
-      ok((await last()).draft.views?.length === 1 && near(v1.cx, v0.cx, 1) && near(v1.scale, v0.scale, v0.scale * 0.15), `${id} (k): uložený pohled se vrátí (${v0.scale.toFixed(2)} → ${v1.scale.toFixed(2)})`);
-      await rib('layStates'); await typ('uložit'); await typ('Výroba');
+      ok((await last()).draft.views?.length === 1 && near(v1.cx, v0.cx, 1) && near(v1.scale, v0.scale, v0.scale * 0.03), `${id} (k): uložený pohled se vrátí (${v0.scale.toFixed(2)} → ${v1.scale.toFixed(2)})`);
+      await card('Hladiny'); await rib('layStates'); await typ('uložit'); await typ('Výroba');
       await p.evaluate(() => window.mncad.draft('hladina KOTY vyp'));
       await rib('layStates'); await typ('Výroba');
       ok((await last()).draft.layers.find((l) => l.name === 'KOTY').on, `${id} (k): stav vrstev zapne vypnutou vrstvu`);
-      await rib('dline2d'); await typ('20'); await hit(0, 140); await hit(100, 140); await hit(100, 180);
+      await card('Kreslení'); await rib('dline2d'); await typ('10'); await hit(90, 20); await hit(180, 20); await hit(180, 80);
       await tap(css('[data-hint-done]'));
       const dbl = (await ents()).filter((e) => e.type === 'polyline').at(-1);
       ok(dbl.closed && dbl.pts.length === 6, `${id} (k): dvojitá čára se uzavře (${dbl.pts.length} bodů)`);
-      await pick({ name: 'dilna.ctb', mimeType: 'application/octet-stream', buffer: fs.readFileSync(`${__dirname}/../src/cad/draft/w27vykres2d/__data__/dilna.ctb`) }, () => rib('ctb2d'));
+      await pick({ name: 'dilna.ctb', mimeType: 'application/octet-stream', buffer: fs.readFileSync(`${__dirname}/../src/cad/draft/w27vykres2d/__data__/dilna.ctb`) }, async () => { await card('Výstup'); await rib('ctb2d'); });
       await p.waitForFunction(() => window.mncad.getDocument().draft.ctb, null, { timeout: 20000 });
       await tap(css('[data-draft-pdf]'));
       await p.waitForSelector('[data-draft-win="pdf"]');
@@ -354,7 +355,7 @@ function pdfLines(buf) {
       await shot('k-ctb');
       await tap(css('[data-draft-win-close]'));
       const pdf = await p.evaluate(async () => { const r = await window.mncad.draft('tisk model pdf A4 na-šířku měřítko 1:1 mono'); return r.results.at(-1).data.file.base64; });
-      await pick({ name: 'plech od zákazníka.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'base64') }, () => rib('pdfLines'));
+      await pick({ name: 'plech od zákazníka.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'base64') }, async () => { await card('Výstup'); await rib('pdfLines'); });
       await p.waitForFunction(() => window.mncad.getDocument().name === 'plech od zákazníka', null, { timeout: 60000 });
       await p.waitForTimeout(600);
       const c = (await ents()).filter((e) => e.type === 'circle');
@@ -365,9 +366,10 @@ function pdfLines(buf) {
       files.sestava = { name: 'sestava.dxf', mimeType: 'application/octet-stream', buffer: dxf(g(0, 'BLOCK', 8, 0, 2, 'motor', 70, 4, 10, 0, 20, 0, 1, 'C:\\projekt\\motor.dxf', 0, 'ENDBLK', 8, 0), g(0, 'LINE', 8, 0, 10, 0, 20, 0, 11, 200, 21, 0) + g(0, 'INSERT', 8, 0, 2, 'motor', 10, 50, 20, 20)) };
       await openMore('sestava');
       ok(/motor/.test(await p.textContent('[data-io-done]')), `${id} (k): po otevření řekne, který výkres chybí (${(await p.textContent('[data-io-done]')).slice(0, 200)})`);
-      await pick({ name: 'motor.dxf', mimeType: 'application/octet-stream', buffer: dxf('', g(0, 'CIRCLE', 8, 'TELO', 10, 0, 20, 0, 40, 25)) }, () => rib('xref2d'));
+      await pick({ name: 'motor.dxf', mimeType: 'application/octet-stream', buffer: dxf('', g(0, 'CIRCLE', 8, 'TELO', 10, 0, 20, 0, 40, 25)) }, () => tap(css('[data-io-xref-add]')));
       await p.waitForFunction(() => window.mncad.getDocument().draft.blocks?.some((x) => x.name === 'motor' && x.entities.length === 1), null, { timeout: 30000 });
       ok((await last()).draft.layers.some((l) => l.name === 'motor$0$TELO'), `${id} (k): připojený výkres se dosadí na své místo`);
+      ok(await p.locator('[data-io-done]').count() === 0, `${id} (k): hláška o chybějícím výkresu po doplnění zmizí`);
       await p.waitForTimeout(400);
       await shot('k-xref');
     });

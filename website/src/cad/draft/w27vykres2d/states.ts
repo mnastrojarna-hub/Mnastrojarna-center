@@ -69,7 +69,7 @@ registerCommand({
     if (r.op === "back") {
       const v = list().find((x) => x.name === r.name)!;
       if (v.space !== c.session.space && spaceEntities(c.tx.model, v.space)) setSpace(c.session, v.space);
-      c.session.zoom = { kind: "window", box: v.box };
+      c.session.zoom = { kind: "window", box: v.box, exact: true };
       c.out("view", v);
       return c.log(tr("✓ pohled „{0}“", v.name));
     }

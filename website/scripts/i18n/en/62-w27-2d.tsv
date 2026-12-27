@@ -7,6 +7,7 @@ Body jsou na stejném místě	The points are in the same place
 Buňky tabulky (sloupce ;, řádky |)	Table cells (columns ;, rows |)
 Buňky z Excelu vložte přes Ctrl+V. První řádek je záhlaví.	Paste cells from Excel with Ctrl+V. The first row is the header.
 Celý výkres	Whole drawing
+Chybí připojené výkresy: {0}. Jsou to jiné soubory, tento se na ně jen odkazuje.	Attached drawings are missing: {0}. They are separate files, this one only refers to them.
 Co opravit	What to fix
 Co z toho udělat	What to make of it
 Co z výkresu	What from the drawing
@@ -194,6 +195,7 @@ Převést soubory DWG ↔ DXF…	Convert files DWG ↔ DXF…
 Převést výkres	Convert drawing
 Přidat další soubory DWG / DXF	Add more DWG / DXF files
 Přidat materiál	Add material
+Přiložit chybějící soubory…	Attach missing files…
 Připojené výkresy	Attached drawings
 Připravuji…	Preparing…
 R12, staré stroje a CAM	R12, old machines and CAM

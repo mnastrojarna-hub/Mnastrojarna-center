@@ -45,7 +45,7 @@ import { ConvertWin } from "./w27vykres2d/convert-win";
 import { HintBar } from "./w27vykres2d/hint-bar";
 import { drawMeasured, MeasureCard, placeCard } from "./w27vykres2d/measure-card";
 import { PdfWin } from "./w27vykres2d/pdf-win";
-import { dismissDone } from "./ui-io";
+import { dismissDone, openDraftFile } from "./ui-io";
 import { tableOf } from "@/cad/draft/w27vykres2d/table";
 import { TableWin } from "./w27vykres2d/table-win";
 import { CountCard } from "./w27vykres2d/count-card";
@@ -201,6 +201,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (!z || !c) return;
     if (z.kind === "extents") c.zoomExtents();
     else if (z.kind === "previous") c.zoomPrevious();
+    // uložený pohled až po zavření výzvy: na telefonu ubírá plátnu výšku
+    else if (z.kind === "window" && z.exact) setTimeout(() => canvas.current?.zoomWindow(z.box, true), 80);
     else if (z.kind === "window") c.zoomWindow(z.box);
     else if (z.kind === "center") {
       const v = c.getView();
@@ -765,16 +767,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     { id: "lwt", label: tr("TLOUŠŤKY"), on: model0.vars.lwdisplay, kbd: "LWT", set: () => commitModel({ ...model0, vars: { ...model0.vars, lwdisplay: !model0.vars.lwdisplay } }) },
   ];
 
-  const onFile = async (f: File) => {
-    try {
-      const r = await draftImport(f.name, new Uint8Array(await f.arrayBuffer()));
-      onOpenDoc(normalizeDraftDoc({ ...emptyDraftDoc(f.name.replace(/\.[^.]+$/, "")), draft: r.model }));
-      onFlash(`${f.name}: ${r.note}`);
-    } catch (e) {
-      onFlash((e as Error).message);
-      reportGuiError("import.draft-open", e);
-    }
-  };
+  const onFile = (f: File) => openDraftFile(f, { openDoc: onOpenDoc, flash: onFlash });
 
   /** fotka nebo sken pod čáry: vloží se přes šířku výkresu, velikost pak srovná Opravit měřítko */
   const onPhoto = async (f: File) => {
@@ -801,6 +794,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   useEffect(() => {
     filesUi.run = (line) => {
       cancelRun();
+      dismissDone();
       void runLine(line).then((r) => onFlash(r.ok ? r.log.join(" ").replace(/^✓ /, "") : r.error ?? ""));
     };
     return () => void (filesUi.run = null);

@@ -90,6 +90,7 @@ registerCommand({
       }
     }
     if (!done) throw new Error(tr("nic se nedoplnilo"));
+    c.session.zoom = { kind: "extents" };
     const rest = missingXrefs(c.tx.model);
     if (rest.length) c.log(tr("ještě chybí: {0}", rest.join(", ")));
   },

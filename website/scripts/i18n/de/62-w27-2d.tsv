@@ -7,6 +7,7 @@ Body jsou na stejném místě	Die Punkte liegen an derselben Stelle
 Buňky tabulky (sloupce ;, řádky |)	Zellen der Tabelle (Spalten ;, Zeilen |)
 Buňky z Excelu vložte přes Ctrl+V. První řádek je záhlaví.	Zellen aus Excel mit Strg+V einfügen. Die erste Zeile ist der Kopf.
 Celý výkres	Ganze Zeichnung
+Chybí připojené výkresy: {0}. Jsou to jiné soubory, tento se na ně jen odkazuje.	Angehängte Zeichnungen fehlen: {0}. Es sind andere Dateien, diese verweist nur darauf.
 Co opravit	Was korrigieren
 Co z toho udělat	Was daraus machen
 Co z výkresu	Was aus der Zeichnung
@@ -194,6 +195,7 @@ Převést soubory DWG ↔ DXF…	Dateien DWG ↔ DXF umwandeln…
 Převést výkres	Zeichnung umwandeln
 Přidat další soubory DWG / DXF	Weitere DWG / DXF-Dateien hinzufügen
 Přidat materiál	Material hinzufügen
+Přiložit chybějící soubory…	Fehlende Dateien anhängen…
 Připojené výkresy	Angehängte Zeichnungen
 Připravuji…	Wird vorbereitet…
 R12, staré stroje a CAM	R12, alte Maschinen und CAM

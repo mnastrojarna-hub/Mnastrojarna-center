@@ -31,7 +31,7 @@ export type { DraftPrefs };
 
 export type DraftCanvasHandle = {
   zoomExtents: () => void;
-  zoomWindow: (b: Box) => void;
+  zoomWindow: (b: Box, exact?: boolean) => void;
   setView: (v: Partial<Pick<View, "cx" | "cy" | "scale">>) => void;
   getView: () => View | null;
   redraw: () => void;
@@ -508,10 +508,10 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
         h.now = view.current = { ...v, cx: to.cx, cy: to.cy, scale: to.scale };
         schedule("both");
       },
-      zoomWindow: (b) => {
+      zoomWindow: (b, exact) => {
         const v = view.current;
         if (!v) return;
-        view.current = fitView(b, v.w, v.h, v.dpr, 0.02);
+        view.current = fitView(b, v.w, v.h, v.dpr, exact ? 0 : 0.02);
         schedule("both");
       },
       setView: (nv) => {
