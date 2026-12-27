@@ -1320,3 +1320,68 @@ html[data-mncad-theme="dark"] :is(.cad-okno, .cad-okno-telo) [data-surf-map].tex
   height: auto;
   max-height: 190px;
 }
+/* telefon (vlna 28): mezery kolem ovládání jsou malé, tlačítka zůstávají pro prst; list jde vytáhnout i stáhnout na proužek */
+@media (max-width: 639px) {
+  .cad-okno {
+    max-height: min(44vh, 56%);
+    border-radius: 12px 12px 0 0;
+  }
+  .cad-okno[data-tall] {
+    max-height: 84%;
+  }
+  .cad-okno > [data-sheet-handle] {
+    height: 14px;
+    background: var(--cad-okno-head);
+  }
+  .cad-okno > [data-sheet-handle] > span {
+    height: 4px;
+  }
+  .cad-okno > .cad-okno-hlava {
+    min-height: 44px;
+    gap: 6px;
+    padding: 0 4px 0 10px;
+  }
+  .cad-okno > .cad-okno-hlava > svg:first-child {
+    width: 30px;
+    height: 30px;
+  }
+  .cad-okno > .overflow-y-auto {
+    padding: 6px 10px;
+  }
+  .cad-okno > .overflow-y-auto .mb-4,
+  .cad-okno > .overflow-y-auto .mb-3 {
+    margin-bottom: 6px;
+  }
+  .cad-okno > .overflow-y-auto .mt-5,
+  .cad-okno > .overflow-y-auto .mt-4,
+  .cad-okno > .overflow-y-auto .mt-3 {
+    margin-top: 6px;
+  }
+  .cad-okno > .overflow-y-auto .mb-1\.5,
+  .cad-okno > .overflow-y-auto .mb-1 {
+    margin-bottom: 2px;
+  }
+  .cad-okno > .cad-okno-pata {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  /* pás: ikony stejně velké, bez názvů skupin a bez volného místa pod popiskem */
+  [data-ribbon-group] > p {
+    display: none;
+  }
+  [data-ribbon-group] {
+    padding-block: 0;
+  }
+  [data-viewcube] {
+    transform: scale(0.8);
+    transform-origin: 100% 0;
+  }
+  /* štítky pod modelem na jeden řádek; „platné“ se ukáže, až když platné není */
+  [data-info-chips] {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  [data-info-chips] :is([data-validity="fast"], [data-validity="exact-ok"]) {
+    display: none;
+  }
+}

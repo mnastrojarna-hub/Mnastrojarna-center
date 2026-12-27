@@ -95,6 +95,7 @@ import { cn } from "@/lib/cn";
 import { SketchBadgeBar } from "./w25drwm16-narrow"; // kolo 16 (drwm, GUI16-03)
 import { setNumScope } from "@/cad/w25gui18/num-scope"; // kolo 18 gui: vzorce v číselných polích
 import { tabHelp } from "@/cad/w26gui/control-help";
+import { BarToggle, usePhoneBar } from "./w28mobil/phone-bar"; // telefon: místo na model
 import { VersionBadge, aboutVersionText } from "./w25gui18/version-badge"; // kolo 18 gui: verze MNCADu
 import { MNCAD_VERSION } from "@/cad/w25gui18/app-version";
 import { sketchViewCube } from "./w25drwm16-narrow"; // kolo 17b (mask): krychle pohledů ve skice
@@ -1695,6 +1696,7 @@ export function CadApp() {
 
   // ---------- přestavba modelu ----------
   const active = doc.features.find((f) => f.id === activeId) ?? null;
+  const bar = usePhoneBar(narrow, !!active, `${activeId}|${sketchId}`);
   // vlna 26 KLIK: na telefonu kryl otevřený Správce historie půlku plochy – po otevření skici nebo prvku ze stromu se zavře
   useEffect(() => {
     if ((sketchId || activeId) && window.matchMedia("(max-width: 1023px)").matches) setPanels(false);
@@ -5240,7 +5242,7 @@ export function CadApp() {
             }}
           />
         </header>
-        {narrow ? <FamilyPhone c={family.cards} p={family.strip} outputs={outputsPanel} /> : <FamilyStrip {...family.strip} outputs={outputsPanel} />}
+        {!bar.files ? null : narrow ? <FamilyPhone c={family.cards} p={family.strip} outputs={outputsPanel} /> : <FamilyStrip {...family.strip} outputs={outputsPanel} />}
         <InfoBars>
           {sharedHere && <SharedBar shared={shared!} run={(t) => runAgentRef.current(t, { protocol: "short" })} onSave={() => void saveProjectAs()} onClose={() => setShared(null)} />}
           {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} />}
@@ -5297,7 +5299,7 @@ export function CadApp() {
             <button
               key={t}
               type="button"
-              onClick={() => setTab(t)}
+              onClick={() => { setTab(t); if (!bar.shown) bar.show(); }}
               data-help={tabHelp(t)}
               className={cn(
                 "mt-auto shrink-0 whitespace-nowrap rounded-t-md border px-3.5 py-1 text-[13px] font-medium",
@@ -5309,8 +5311,10 @@ export function CadApp() {
             </button>
           ))}
           <div className="min-w-2 flex-1 border-b border-[#d5dbe2]" aria-hidden />
+          <BarToggle bar={bar} />
         </div>
 
+        <div className={bar.shown ? "contents" : "hidden"} onClick={(e) => { const b = (e.target as HTMLElement).closest("[data-ribbon] button"); if (b && !b.matches("[data-variants-open], [data-ribbon-scroll], [aria-haspopup]")) bar.used(); }}>
         <Ribbon
           ctx={curTab}
           groups={groups[curTab]}
@@ -5328,6 +5332,7 @@ export function CadApp() {
             ) : null
           }
         />
+        </div>
 
         <div className="relative flex min-h-0 flex-1">
           {/* Správce */}
@@ -5662,7 +5667,7 @@ export function CadApp() {
             {bigAsm && <StackSlot name="note"><GpuNote parts={leaves.length} active={core === "ready" && !asmLoading} /></StackSlot>}
             <Toast text={toast} />
             {!sketch && prefs.showChips && (
-              <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 text-[11.5px] font-medium tabular-nums", bg.dark ? "text-white/80" : "text-[#26303b]")}>
+              <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 max-sm:bottom-1 max-sm:left-2 max-sm:right-2 max-sm:gap-1 text-[11.5px] font-medium tabular-nums", bg.dark ? "text-white/80" : "text-[#26303b]")}>
                 {/* B10e (U8): během přepočtu jsou rozměry, objem a hmotnost z předchozího výpočtu – zešednou a ukáže se „Počítám…“ */}
                 {viewStale && !isAsm && m && (
                   <Chip dark={bg.dark}>
@@ -5771,7 +5776,7 @@ export function CadApp() {
             </CommandWindow>
           )}
           {(active || (sketch && sketchSel && tool === "select")) && ( /* při kreslení a úpravách skici okno entity nezavazí */
-            <CommandWindow sheet={{ title: active ? featureLabel(active) : tr("Entita skici"), icon: active ? featureIcon(active) : "sketch", tone: ((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone }} over={!active} onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown}>
+            <CommandWindow sheet={{ title: active ? featureLabel(active) : tr("Entita skici"), icon: active ? featureIcon(active) : "sketch", tone: ((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone }} over={!active} folded={!!active && (formPeek !== null || !!refPick)} onFold={active ? (on) => { if (!on) setRefPick(null); setFormPeek(on ? "" : null); } : undefined} onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown}>
               <CommandHead icon={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} title={active ? featureLabel(active) : tr("Entita skici")} name={active?.name} onName={(name) => active && updateFeature(active.id, { name })} onClose={() => (active ? cancelEdit() : setSketchSel(null))} peek={active ? formPeek !== null : undefined} onPeek={() => setFormPeek(formPeek === null ? "" : null)}>
                 {active && (refPick || formPeek !== null) && <CommandOk small onOk={okEdit} missing={!!featureMissingInput(active)} wait={okWait === active.id} />}
               </CommandHead>
@@ -5804,7 +5809,7 @@ export function CadApp() {
                   </button>
                 </div>
               )}
-              {active && formPeek !== null && !refPick && (
+              {active && formPeek !== null && !refPick && (formPeek || featureMissingInput(active)) && (
                 <div data-form-peek-strip className="flex items-center gap-2 px-3 py-2 sm:hidden">
                   <p className="min-w-0 flex-1 text-[12.5px] text-[#1f2933]">{featureMissingInput(active) ? tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!) : formPeek} {tr("Klepejte v modelu nad tímto panelem.")}</p>
                   <button type="button" className="min-h-[40px] shrink-0 rounded border border-[#cfd6de] px-3 text-[12.5px] hover:bg-[#f3f6f9]" onClick={() => setFormPeek(null)}>
@@ -5851,7 +5856,7 @@ export function CadApp() {
         </div>
 
         {/* Řádek příkazů / stav */}
-        <footer className="cad-status flex h-7 shrink-0 max-sm:h-11 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856]">
+        <footer className={cn("cad-status flex h-7 shrink-0 max-sm:h-11 items-center gap-3 border-t border-[#c9d1da] bg-[#eef2f6] px-3 text-[11.5px] text-[#3c4856] max-sm:gap-1.5 max-sm:px-2", active && formPeek === null && !refPick && "max-sm:hidden")} >
           <span className="font-semibold text-brand">»</span>
           <span className="min-w-0 flex-1 truncate">{prompt}</span>
           {!sketch && (
@@ -5862,7 +5867,7 @@ export function CadApp() {
           {/* skutečná projekce: softwarový náhled (bez WebGL) kreslí VŽDY pravoúhle – nastavená perspektiva platí jen ve WebGL (vlna 22 kolo 6, bod 21) */}
           <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden text-[11.5px] text-[#5b6776] sm:inline"><span data-status-unit>{duUnit(prefs)}</span>{" ·"}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
           <span className="hidden text-[11.5px] text-[#5b6776] xl:inline" data-mouse-hint title={boxHelpText()}>{mouseHint(prefs.mouse, prefs.leftDrag)}</span>
-          <VersionBadge />
+          {!narrow && <VersionBadge />}
         </footer>
 
         {ctx && <ContextMenu x={ctx.x} y={ctx.y} entries={ctx.entries} close={() => setCtx(null)} />}

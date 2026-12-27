@@ -37,9 +37,9 @@ Poznámky nad razítkem: 1/5 řádků (agent 1) · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 210 × 297):
-  přední (x = X, y = Z): x −20…20, y 0…60 mm · 1:1 · na listu x 44…84, y 203…263
-  horní (x = X, y = Y): x −20…20, y −20…20 mm · 1:1 · na listu x 44…84, y 129…169
-  levý (x = −Y, y = Z): x −20…20, y 0…60 mm · 1:1 · na listu x 118…158, y 203…263
+  přední (x = X, y = Z): x −20…20, y 0…60 mm · 1:1 · na listu x 56…96, y 181,89…241,89
+  horní (x = X, y = Y): x −20…20, y −20…20 mm · 1:1 · na listu x 56…96, y 107,89…147,89
+  levý (x = −Y, y = Z): x −20…20, y 0…60 mm · 1:1 · na listu x 130…170, y 181,89…241,89
 
 Výkres „Detail“ (list 2/2): list A3 na šířku · měřítko 2:1 · pohledy: přední · kóty: Chytré kóty (řetězově)
 Kóty a popisy (2, z toho vygenerovaných 2):

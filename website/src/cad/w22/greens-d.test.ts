@@ -205,10 +205,9 @@ describe("greens D2 – vydání listu a zastaralé výstupy (bod 20)", async ()
     const ws = new MemoryWorkspace();
     const r0 = await run(ws, `${PART}\nvýkres kóta vodorovně pohled přední 0 10 60 10 odsazení 10`);
     clean(r0);
-    // vlna 24, kolo 6 (vd1 – R18d): ruční 60 vedle vygenerované 60 téže hrany je duplicitní kóta (ISO 129-1) – list není
-    // „bez nálezů“; jediný nález listu je ⚠ drawing.dim-duplicate (dřív falešné „✓ bez nálezů“ i s „Duplicity (1)“)
+    // vlna 27 (VM27-11, bod 6): ruční 60 nahradí vygenerovanou 60 téže hrany – na listu je rozměr jednou (ISO 129-1), bez nálezu
     const warns = (x: RunReport) => [...new Set(x.entries.filter((e) => e.level === "warn").map((e) => e.code))];
-    expect(warns(r0)).toEqual(["drawing.dim-duplicate"]);
+    expect(warns(r0)).toEqual([]);
     expect(has(r0, "drawing.dim-detached")).toBe(false);
     const r = await run(ws, 'záložka "Deska A"\nupravit "Kvádr 1" size=30;40;10\nvýkres stav');
     clean(r);
@@ -222,7 +221,7 @@ describe("greens D2 – vydání listu a zastaralé výstupy (bod 20)", async ()
     const ok = await run(ws, `záložka "Deska A"\nvýkres upravit ${/(a\d+) 60 \(přední\)/.exec(det[0].text)![1]} odsazení=10`);
     clean(ok);
     expect(has(ok, "drawing.dim-detached")).toBe(false);
-    expect(warns(ok)).toEqual(["drawing.dim-duplicate"]);
+    expect(warns(ok)).toEqual([]);
   }, 240_000);
 
   it("19 (kolo 3, 22g): list sestavy se zastaralou kopií dílu – žádné „✓ bez nálezů“; export CSV / PDF s ⚠ asm.stale-copy", async () => {

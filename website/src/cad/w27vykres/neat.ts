@@ -7,6 +7,7 @@
  */
 import { annotationGeometry, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type Poly } from "../drawing";
 import { dimSameMeaning } from "../drawing-dimdup";
+import { onVertex } from "../drawing-dim-attach";
 import { isAuxDim } from "../dim-tol";
 import { splitSuffix } from "../dim-suffix";
 import { boxesOverlap, textBox, type Box } from "../drawing-symbols";
@@ -16,7 +17,7 @@ import { dimTextSize } from "./dim-look";
 import { dimRow } from "./rows-outside";
 import { clash, cuts, shapeName, viewHull } from "./spread";
 
-type Lin = Extract<DrawingAnnotation, { type: "dim" }> & { kind: "horizontal" | "vertical"; a: Vec2; b: Vec2; offset: number; jog?: number };
+type Lin = Extract<DrawingAnnotation, { type: "dim" }> & { kind: "horizontal" | "vertical"; a: Vec2; b: Vec2; offset: number; jog?: number; snap?: ("v" | "e" | "")[]; edge?: boolean; geo?: boolean };
 const isLin = (a: DrawingAnnotation): a is Lin => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && !a.ord;
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -31,14 +32,20 @@ export function takeOver(views: readonly PlacedView[], anns: readonly DrawingAnn
   const own = isLin(a) ? (a as Lin) : undefined;
   const here = own && twins.find((t): t is Lin => isLin(t) && t.view === own.view && t.kind === own.kind);
   if (!here && !(a as { snap?: string[] }).snap?.every((s) => s === "v")) return { ann: a, twins: [] };
-  if (here) {
+  // vlastní kóta hrany proti kótě bez vazby: zůstane, jak je – se změněnou hranou půjde dál
+  const loose = here && (a as { edge?: boolean }).edge && !here.snap && !here.edge && !here.geo;
+  if (here && !loose) {
     const m = a as Lin;
     const k = m.kind === "horizontal" ? 1 : 0;
     const s = views.find((v) => v.key === a.view)?.s ?? 1;
     const { snap: _s, edge: _e, geo: _g, ...rest } = m as Lin & { snap?: unknown; edge?: unknown; geo?: unknown };
     void [_s, _e, _g];
-    const t = here as Lin & { snap?: ("v" | "e" | "")[]; edge?: boolean; geo?: boolean };
-    a = { ...rest, a: t.a, b: t.b, offset: r2(m.offset + (m.a[k] - t.a[k]) * s), ...(t.snap ? { snap: t.snap } : {}), ...(t.edge ? { edge: true } : {}), ...(t.geo ? { geo: true } : {}) } as DimAnn;
+    const t = here;
+    // vygenerovaná kóta celkového rozměru vazbu na geometrii nemá: vlastní kóta přichycená k vrcholům si ji na jejích bodech nechá, jinak by
+    // po změně modelu zůstala viset na starých bodech
+    const pv = views.find((v) => v.key === a.view);
+    const tie = !!(_s || _e || _g) && !(t.snap || t.edge || t.geo) && !!pv && onVertex(pv, t.a) && onVertex(pv, t.b);
+    a = { ...rest, a: t.a, b: t.b, offset: r2(m.offset + (m.a[k] - t.a[k]) * s), ...(t.snap ? { snap: t.snap } : tie ? { snap: ["v", "v"] } : {}), ...(t.edge ? { edge: true } : {}), ...(t.geo ? { geo: true } : {}) } as DimAnn;
   }
   const n = { ...a, covers: [...new Set([...(a.covers ?? []), ...twins.map((t) => t.auto!)])] } as DimAnn;
   // co na vygenerované kótě nastavil uživatel, nesmí s ní zmizet

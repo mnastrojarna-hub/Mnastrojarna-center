@@ -170,6 +170,7 @@ Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kar
 → nový list výkresu „List 1“ (Chytré kóty) – výsledek po vyhodnocení listu níže
 → výkres: A4, na šířku, pohledy přední, horní – výsledek po vyhodnocení listu níže
 → upraveno a1: 100 → 100 (odsazení 30) – výsledek po vyhodnocení listu níže
+⚠ řádek 5: list List 1: řada kóty a1 leží přes: horní – list pro ni nemá místo. Zmenšete odsazení, zvolte větší formát nebo menší měřítko.
 → Kvádr 1: size.0 100 → 110 – výsledek po výpočtu níže
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní · kóty: Chytré kóty (řetězově)
 Změna modelu na listu (1): 100 → 110 – výkres změny hotovo

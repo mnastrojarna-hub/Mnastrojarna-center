@@ -38,10 +38,24 @@ function save(p: Pos | null) {
 /** null = okno se na telefonu nesbaluje */
 const Low = createContext<boolean | null>(null);
 
-export function CommandWindow({ sheet: tab, onClose, className, children, over, expand, ...rest }: { /** název a ikona do záložky na telefonu */ sheet: { title: string; icon: CadIconName; tone: Tone }; /** telefon: rozbalit (běží vazba, její kroky jsou uvnitř) */ expand?: boolean; onClose: () => void; /** okno otevřené výběrem v modelu: leží nad kreslicí plochou, aby se obraz pod kurzorem neposunul */ over?: boolean; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
+export function CommandWindow({ sheet: tab, onClose, className, children, over, expand, folded, onFold, ...rest }: { /** telefon: formulář je sbalený na proužek */ folded?: boolean; /** telefon: sbalit / rozbalit tažením a klepnutím na úchyt */ onFold?: (on: boolean) => void; /** název a ikona do záložky na telefonu */ sheet: { title: string; icon: CadIconName; tone: Tone }; /** telefon: rozbalit (běží vazba, její kroky jsou uvnitř) */ expand?: boolean; onClose: () => void; /** okno otevřené výběrem v modelu: leží nad kreslicí plochou, aby se obraz pod kurzorem neposunul */ over?: boolean; className?: string; children: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "children" | "className">) {
   const [pos, setPos] = useState<Pos | null>(null);
   /** telefon: okno otevřené výběrem (po vložení dílu, klikem na díl) začíná nízko – hlavička a hlavní tlačítko, model je vidět */
   const [low, setLow] = useState(!!over);
+  /** telefon: list vytažený přes většinu výšky */
+  const [tall, setTall] = useState(false);
+  const fold = () => {
+    if (tall) setTall(false);
+    else if (over && !low) setLow(true);
+    else if (onFold) onFold(true);
+    else return false;
+    return true;
+  };
+  const raise = () => {
+    if (over && low) setLow(false);
+    else if (folded) onFold?.(false);
+    else setTall(true);
+  };
   useEffect(() => {
     if (expand) setLow(false);
   }, [expand]);
@@ -114,12 +128,19 @@ export function CommandWindow({ sheet: tab, onClose, className, children, over, 
       <SheetAside
         onClose={onClose}
         active={!sheet.covered}
+        onFold={fold}
+        onRaise={raise}
+        data-tall={(tall && !folded) || undefined}
+        data-folded={folded || undefined}
         {...rest}
         data-list-zakryty={sheet.covered || undefined}
         data-command-window={pos ? "free" : "home"}
         data-over={over || undefined}
         data-low={(over && low) || undefined}
-        onClick={(e) => over && window.innerWidth < 640 && (grip(e.target) || (e.target as HTMLElement).closest("[data-low-toggle]")) && setLow((v) => !v)}
+        onClick={(e) => {
+          if (!over && onFold && window.innerWidth < 640 && (e.target as HTMLElement).closest("[data-sheet-handle]")) onFold(!folded);
+          if (over && window.innerWidth < 640 && (grip(e.target) || (e.target as HTMLElement).closest("[data-low-toggle]"))) setLow((v) => !v);
+        }}
         style={pos ? ({ "--win-x": `${pos.x}px`, "--win-y": `${pos.y}px` } as React.CSSProperties) : undefined}
         onPointerDown={down}
         onDoubleClick={(e) => grip(e.target) && home()}

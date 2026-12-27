@@ -36,6 +36,10 @@ export function useSheetDrag(opts: {
   sheetRef: RefObject<HTMLElement | null>;
   backdropRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
+  /** tažení dolů list jen sbalí (true = hotovo, list zůstává); bez něj nebo při false se zavře */
+  onFold?: () => boolean;
+  /** tažení nahoru list rozbalí / zvětší */
+  onRaise?: () => void;
   /** Esc zavře list (vypnout, když Esc obsluhuje už aplikace) */
   esc?: boolean;
   /** systémové Zpět zavře list (záznam v historii prohlížeče) */
@@ -44,6 +48,8 @@ export function useSheetDrag(opts: {
   const { enabled, sheetRef, backdropRef, esc = true, back = true } = opts;
   const closeRef = useRef(opts.onClose);
   closeRef.current = opts.onClose;
+  const moveRef = useRef(opts);
+  moveRef.current = opts;
 
   // Zpět (historie) – jeden sdílený zásobník listů
   const releaseRef = useRef<(() => void) | null>(null);
@@ -115,7 +121,8 @@ export function useSheetDrag(opts: {
       if (!cur || cur.mode !== "drag") return;
       const act = cancel ? "snap" : sheetRelease(cur.dy, sheet.offsetHeight, cur.v.velocity(t));
       const bd = backdropRef?.current;
-      if (act === "close") {
+      if (act === "snap" && !cancel && cur.dy < -24) moveRef.current.onRaise?.();
+      if (act === "close" && !moveRef.current.onFold?.()) {
         closing = true;
         sheet.dataset.sheetDrag = "closing";
         sheet.style.transition = `transform ${CLOSE_MS}ms ease-in`;

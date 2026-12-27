@@ -227,7 +227,7 @@ export function BodyRow({ name, items, onClose }: { name: string; items: RItem[]
       <div className="px-1.5 pb-0.5 text-[11px] text-[#5b6776]">
         {tr("Celé těleso")} <b className="text-[#1f2933]">{name}</b>
       </div>
-      <div className="flex flex-wrap gap-0.5">
+      <div className="flex flex-wrap gap-0.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[&>button]:shrink-0">
         {items.map((it) => (
           <button
             key={it.id}

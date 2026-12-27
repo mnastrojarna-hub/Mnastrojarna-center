@@ -349,10 +349,15 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
  * a které se nezachovaly – úprava zmizí (zkouška 959: díly vložené do sestavy mají nová id prvků); volající ji ohlásí ⚠.
  */
 export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOptions>, smart: SmartDims, force = false, /** kolo 17 (mcpd, AG17-04): pohledy listu – nová generace nezdvojí vlastní kótu */ views?: readonly PlacedView[]): { annotations: DrawingAnnotation[]; gen: string; userLost?: number } | null {
-  if (!force && opts.smartGen === smart.gen) return null;
   const off = new Set(force ? [] : (opts.smartOff ?? []));
   const old = new Map(ann.filter((a) => a.auto).map((a) => [a.auto!, a]));
   const user = ann.filter((a) => !a.auto);
+  // vlastní kóta, která nahradila vygenerovanou a po změně modelu na geometrii nesedí, ji nezastupuje: vygenerovaná se vrátí,
+  // jinak by listu rozměr chyběl a export by se odmítl; potvrzením (`výkres upravit aN …`) ji zase převezme
+  const loose = new Set(views && user.some((a) => (a as { covers?: string[] }).covers?.length) ? userDimAttach([...views], user).map((x) => x.ann.id) : []);
+  for (const a of user) if (loose.has(a.id)) for (const k of (a as { covers?: string[] }).covers ?? []) off.delete(k);
+  // stejný model a rozvržení: jen potvrzená vlastní kóta si vygenerovanou zase převezme
+  if (!force && opts.smartGen === smart.gen && !(views && ann.some((a) => a.auto && off.has(a.auto)))) return null;
   let gen = smart.annotations
     .filter((a) => !off.has(a.auto!))
     .map((a) => {
@@ -392,7 +397,7 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
       if (o.tolShow) keep.tolShow = o.tolShow;
       return carryQ(o, keep); // vlna 25 kolo 11 (drw): „?“ R23 popisu (doplní zákazník / odhad) zůstane
     });
-  gen = dropSmartDupes(gen, user, new Set(old.keys()), views); // kolo 17 (mcpd, AG17-04): w25mcpd17/smart-dup.ts
+  gen = dropSmartDupes(gen, user.filter((a) => !loose.has(a.id) || !(a as { covers?: string[] }).covers?.length), new Set(old.keys()), views); // kolo 17 (mcpd, AG17-04): w25mcpd17/smart-dup.ts
   // vygenerovaná kóta s úpravou uživatele (tolerance, revize), která se tentokrát nevešla, zůstane (souřadnice pohledu jdou s ním)
   const dropped = new Set(smart.report.dropped ?? []);
   const have = new Set(gen.map((a) => a.auto));

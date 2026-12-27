@@ -986,6 +986,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
+      // telefon: spodní list a pás mění výšku obrazu – model si drží velikost podle užší strany, jinak by po zavření listu přerostl přes okraje
+      const keep = w < 640 && size.w > 0 && size.h > 0 && S.current ? h / Math.min(w, h) / (size.h / Math.min(size.w, size.h)) : 1;
+      if (keep !== 1) {
+        const { target } = controls;
+        for (const c of [persp, orthoCam]) c.position.sub(target).multiplyScalar(keep).add(target);
+      }
       size.w = w;
       size.h = h;
       dpr = window.devicePixelRatio;

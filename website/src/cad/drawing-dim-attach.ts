@@ -47,7 +47,7 @@ const TOL = 0.01;
 const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= TOL;
 
 /** bod kóty dvou bodů leží na vrcholu pohledu (konec hrany, střed kružnice) */
-function onVertex(v: PlacedView, p: Vec2): boolean {
+export function onVertex(v: PlacedView, p: Vec2): boolean {
   const pk = pickViewEnt(v.ents ?? [], p, TOL, "point");
   return !!pk && pk.kind === "point" && near(pk.p, p);
 }
