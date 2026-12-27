@@ -8,6 +8,8 @@
  * `--out`, serve paměť relace), písma PDF dává hostitel (`host.fonts`), jádro `host.kernel`. Textové příkazy (`uložit`,
  * `export`, `výkres export`, `skica export`) provádí engine/ops/out.ts, odkazy engine/share-out.ts.
  */
+import { docHasPaint } from "../asm-color";
+import { stepColorCount } from "../w27barvy/step-paint";
 import { checkFailed, exportCheck, FORMAT_EXT, outFileName, type ExportCheck, type Export3dFormat, type OutDrawingFormat } from "../agent-out";
 import { solidVerdict, type SolidParts } from "../solid-export";
 import { modelSolids } from "./solid-check";
@@ -154,6 +156,11 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
     const c = exportCheck(model, file, label, parts);
     // vlna 26 (A8): velká sestava – kontrola nad hotovým souborem po dílech, každý v čerstvém jádře
     if (file.byParts) c.line += ` · ${tr("kontrolováno po dílech ({0} různých), umístění odpovídají", file.byParts)}${file.where ? ` · ${tr("neodpovídá: {0}", file.where)}` : ""}`;
+    // MG27-10: barvy dílů a ploch – ať je vidět, že je soubor nese
+    if (format === "step" && docHasPaint(d)) {
+      const n = stepColorCount(bytes);
+      c.line += ` · ${n ? tr("barvy v souboru: {0}", n) : tr("POZOR: barvy modelu soubor nenese")}`;
+    }
     if (key && c.ok && !c.unusable) {
       checks.delete(key);
       checks.set(key, c);

@@ -82,6 +82,7 @@ import { densityInfo } from "./mass-model";
 import { parseMassValue } from "./agent-mass";
 import { designationPatch } from "./material-designation";
 import { literalTokens } from "./agent-quoted";
+import { isQuotedMark, maskQuoted, type QuotedLine } from "./w27slova/quoted-text";
 import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
 import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
@@ -716,6 +717,8 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
     const no = idx + 1;
     const mine: Omit<AgentDiag, "line">[] = [];
     let failed = false;
+    let quoted: QuotedLine | null = null; // nápis a názvy v uvozovkách (MG27-11)
+    const opsBefore = ops.length;
     const inBlock = block !== null;
     lineDiags = mine;
     try {
@@ -834,6 +837,9 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         ops.push({ k: "reference", cmd: ref, line: no });
         return;
       }
+      // text v uvozovkách je vždy text: nápis „L“, název „D“ (w27slova/quoted-text.ts)
+      quoted = maskQuoted(line, canon);
+      if (quoted) line = quoted.line;
       // úpravy existujícího modelu a skici (agent-edit.ts): upravit, potlačit / zapnout, smazat <prvek>, přejmenovat, přesunout,
       // duplikovat, zpět / znovu, proměnná, konfigurace; skica "Skica 1" (cíl bloku), entita e3, smazat e3 / v1 / k1, kóta k1 65, odsadit, promítnout
       // „kruhové pole 6“ / „circular pattern 6“ = „pole kruhové 6“ (vlna 25, agent-human.ts)
@@ -1226,12 +1232,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
           return;
         }
         case "text": {
-          const str = o.strings[0];
+          const str = o.strings.find(isQuotedMark) ?? o.strings[0]; // nápis v uvozovkách smí stát i za rovinou
           if (!str) throw new Error(tr("text potřebuje nápis v uvozovkách: text \"ABC\" výška 10 hloubka 1 v X Y [Z]"));
           const at = o.nums.at ?? [];
-          const planeWord = o.strings.slice(1).map(fold).find((w) => PLANES[w]);
+          const rest = o.strings.filter((_, i) => i !== o.strings.indexOf(str));
+          const planeWord = rest.map(fold).find((w) => PLANES[w]);
           // vlna 25 A18b: neznámé slovo (překlep „hlubka“) dřív tiše výchozí hloubka – ✗ s radou (w25a18/text-words.ts)
-          textOddWords(o.strings.slice(1), fold, PLANES, headTokens[0]);
+          textOddWords(rest, fold, PLANES, headTokens[0]);
           ops.push({ k: "feature", feature: { id: uid(), name: named("text", nm), type: "text", text: str, height: o.nums.height?.[0] ?? o.free[0] ?? 10, depth: o.nums.depth?.[0] ?? o.free[1] ?? 1, plane: { kind: "base", name: planeWord ? PLANES[planeWord] : "XY", offset: at[2] ?? 0 }, position: [at[0] ?? 0, at[1] ?? 0], angle: o.nums.angle?.[0] ?? 0, mode: o.flags.has("engrave") || o.flags.has("cut") ? "cut" : "add" }, line: no, fillTop: at.length < 3 });
           return;
         }
@@ -1368,9 +1375,15 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       }
     } catch (e) {
       failed = true;
-      errors.push({ line: no, text: line, message: (e as Error).message, ...(e instanceof CodedParseError ? { code: e.code } : {}) });
+      if (quoted) line = quoted.restore(line);
+      errors.push({ line: no, text: line, message: quoted ? quoted.restore((e as Error).message) : (e as Error).message, ...(e instanceof CodedParseError ? { code: e.code } : {}) });
     } finally {
       lineDiags = outerDiags;
+      if (quoted) {
+        line = quoted.restore(line);
+        for (const op of ops.slice(opsBefore)) quoted.restoreOp(op);
+        for (const d of mine) d.args = d.args?.map(quoted.restore);
+      }
       // AU26-02: co příkaz nepřečetl a ani neohlásil, je ⚠ parse.unused – platí pro každý příkaz (w26pohyb/unread.ts)
       if (!failed && !mine.length && o.unread !== false && !/^[[{]/.test(line) && (draftLine(line) === null || draftUndoLine(draftLine(line)!))) {
         const left = unreadTokens(line, (l) => parseAgentText(inBlock ? `skica XY\n${l}` : l, { unread: false }));

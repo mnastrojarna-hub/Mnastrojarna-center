@@ -79,6 +79,8 @@ export type AsmView = {
   vertices?: Float32Array;
   matrix: number[];
   color: string;
+  /** barvy jednotlivých ploch odlišné od `color` */
+  faceColors?: Record<number, string>;
   selected?: boolean;
   dim?: boolean;
   clash?: boolean;
@@ -337,6 +339,28 @@ function makeGeo(m: MeshData): GeoInfo {
   const edgeOf = edgeOfFrom(m);
   edges.userData.edgeOf = edgeOf;
   return { geo, edges, lod, faceOf, edgeOf, mesh: m };
+}
+
+/** díl sestavy s barevnými plochami: tatáž geometrie (sdílené body i trojúhelníky), navíc barvy bodů podle ploch */
+function facePaintGeo(g: GeoInfo, base: string, faces: Record<number, string>): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", g.geo.getAttribute("position"));
+  geo.setAttribute("normal", g.geo.getAttribute("normal"));
+  geo.setIndex(g.geo.getIndex());
+  geo.userData.faceOf = g.faceOf;
+  geo.boundingSphere = g.geo.boundingSphere;
+  const m = g.mesh;
+  const rgb = new Float32Array(m.vertices.length);
+  const col = new THREE.Color(base);
+  for (let i = 0; i < rgb.length; i += 3) col.toArray(rgb, i);
+  for (let i = 0; i < m.faceGroups.length; i += 3) {
+    const own = faces[m.faceGroups[i + 2]];
+    if (!own) continue;
+    col.set(own);
+    for (let t = m.faceGroups[i]; t < m.faceGroups[i] + m.faceGroups[i + 1]; t++) col.toArray(rgb, m.triangles[t] * 3);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(rgb, 3));
+  return geo;
 }
 
 /**
@@ -2332,7 +2356,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const mt = (o as THREE.Mesh).material as THREE.Material | undefined;
       if (mt && !sharedBefore.has(mt)) s.oldMats.push(mt); // uvolní se až po vykreslení nové podoby (shader se nepřekládá znovu)
       // obrys čela má vlastní geometrii (body jsou ze sdílené mezipaměti obrysů)
-      if (o.userData.capOutline) (o as THREE.Mesh).geometry.dispose();
+      if (o.userData.capOutline || o.userData.ownGeo) (o as THREE.Mesh).geometry.dispose();
     }
     const used = new Set(list.map((c) => c.key));
     for (const [k, g] of s.asmGeo)
@@ -2375,7 +2399,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
       const mtx = new THREE.Matrix4().fromArray(c.matrix);
       const op = bodyOpacity(c, display);
-      const shared = useBatch && !c.selected && !c.mesh.open; // díl s volnými plochami má vlastní oboustranný materiál
+      const tinted = c.faceColors && !c.clash && display !== "hiddenLine" && display !== "wireframe" ? c.faceColors : null; // barvy ploch (MG27-10)
+      const shared = useBatch && !c.selected && !c.mesh.open && !tinted; // díl s volnými plochami má vlastní oboustranný materiál
       const look = shared ? `${c.clash ? "#ff3b30" : c.color}|${op}|${c.dim ? 1 : 0}` : "";
       let hit = shared ? pool.get(look) : undefined;
       if (!hit) {
@@ -2383,7 +2408,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         const mat =
           display === "hiddenLine"
             ? new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: clipping })
-            : new THREE.MeshStandardMaterial({ color: col, metalness: 0.4, roughness: 0.45, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: clipping });
+            : new THREE.MeshStandardMaterial({ color: tinted ? 0xffffff : col, vertexColors: !!tinted, metalness: 0.4, roughness: 0.45, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: clipping });
         if (op < 1) {
           mat.transparent = true;
           mat.opacity = op;
@@ -2401,10 +2426,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         }
       }
       const { col, mat } = hit;
-      const mesh = new THREE.Mesh(g.geo, mat);
+      const mesh = new THREE.Mesh(tinted ? facePaintGeo(g, c.color, tinted) : g.geo, mat);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(mtx);
-      mesh.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key, selected: c.selected, ...(shared ? { sharedMat: mat } : {}) };
+      mesh.userData = { id: c.id, topId: c.topId ?? c.id, key: c.key, selected: c.selected, ...(tinted ? { ownGeo: true } : {}), ...(shared ? { sharedMat: mat } : {}) };
       enableBvhRaycast(mesh); // najetí myší / výběr přes BVH sdílené geometrie (miliony trojúhelníků bez záseku)
       s.asmGroup.add(mesh);
       const e = new THREE.LineSegments(g.edges, hit.line);

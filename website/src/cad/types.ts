@@ -398,6 +398,8 @@ export type AsmComponent = {
   source: ComponentSource;
   placement: Placement;
   color?: string;
+  /** importovaný soubor: barvy jednotlivých ploch načtené ze STEP (index plochy → #rrggbb); u dílu je nese jeho dokument */
+  faceColors?: Record<number, string>;
   hidden?: boolean;
   /** ukotvená (nepohyblivá) komponenta */
   fixed?: boolean;

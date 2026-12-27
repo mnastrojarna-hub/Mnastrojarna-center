@@ -8,6 +8,7 @@
  */
 import type { ClashOpts } from "./w26pohyb/clash-opts";
 import { getLang, tr, type CadLang } from "./i18n";
+import type { Look } from "./asm-color";
 import type { BuildProgress } from "./build";
 import type { DrawingMeta, DrawingOptions } from "./drawing";
 import type { CompareOptions, ReferenceFile } from "./compare";
@@ -325,7 +326,7 @@ export function makeKernelClient(t: KernelTransport) {
     sheetFlat: (doc: CadDoc) => call({ op: "sheetFlat", doc }),
     unroll: (doc: CadDoc, faces: number[], opts?: { t?: number; k?: number; sheet?: [number, number] }) => call({ op: "unroll", doc, faces, ...(opts ? { opts } : {}) }),
     /** vlna 26 (A8): jeden díl velké sestavy (pomocné jádro): míry a / nebo jeho STEP; `null` = díl nemá těleso */
-    asmPartJob: (source: ComponentSource, o: { step?: boolean; full?: boolean; exactMax?: number }) => call({ op: "asmPartJob", source, ...o, ...(t.sharedBlobs ? {} : { drop: true }) }),
+    asmPartJob: (source: ComponentSource, o: { step?: boolean; looks?: Look[]; full?: boolean; exactMax?: number }) => call({ op: "asmPartJob", source, ...o, ...(t.sharedBlobs ? {} : { drop: true }) }),
     /** míry jednoho dílu ze souboru STEP (zpětná kontrola velké sestavy) */
     stepStats: (bytes: Uint8Array, full?: boolean, exactMax?: number) => call({ op: "stepStats", bytes, ...(full ? { full } : {}), ...(exactMax ? { exactMax } : {}) }),
     /** díly sestavy; `offset`/`total` = pořadí dávky v celém načítání (pro průběh „díl k z n“) */

@@ -99,6 +99,7 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
         points: c.vertices ?? null,
         matrix: c.matrix,
         color: c.selected ? mix(base, SEL, 0.3) : base,
+        faceColors: c.faceColors && !c.clash ? Object.fromEntries(Object.entries(c.faceColors).map(([k, v]) => [k, c.selected ? mix(hexToRgb(v), SEL, 0.3) : hexToRgb(v)])) : undefined,
         edgeColor: c.selected ? SEL : null,
         opacity: op < 1 ? op : null,
         // tlumená komponenta nezakrývá výběr komponent za ní (jako dřív, kdy byla jen v hranách)

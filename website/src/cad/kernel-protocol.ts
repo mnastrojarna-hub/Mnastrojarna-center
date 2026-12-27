@@ -5,6 +5,7 @@
  * (`kernel-inprocess.ts`) – a obsluha `handleKernel` (`kernel-ops.ts`). Jen typy: modul se do prohlížeče nenačítá.
  */
 import type { ClashOpts } from "./w26pohyb/clash-opts";
+import type { Look } from "./asm-color";
 import type { CadLang } from "./i18n";
 import type { BuildProgress } from "./build";
 import type { EdgeLite, FaceLite } from "./agent";
@@ -57,7 +58,7 @@ export type KernelReq =
   /** vlna 26 (A2): které z dílů mají v jádře přesné těleso (ostatní jsou v odlehčeném režimu – jen síť) */
   | { id: number; op: "asmBodies"; keys: string[] }
   /** vlna 26 (A8): jeden díl velké sestavy v pomocném jádře – míry a / nebo jeho STEP; data dílu se pak zahodí */
-  | { id: number; op: "asmPartJob"; source: ComponentSource; step?: boolean; full?: boolean; exactMax?: number; drop?: boolean }
+  | { id: number; op: "asmPartJob"; source: ComponentSource; step?: boolean; /** barevná provedení dílu (MG27-10) */ looks?: Look[]; full?: boolean; exactMax?: number; drop?: boolean }
   | { id: number; op: "stepStats"; bytes: Uint8Array; full?: boolean; exactMax?: number }
   | { id: number; op: "interference"; doc: CadDoc; opts?: ClashOpts }
   /** přesná obálka sestavy z těles listových dílů (stav sestavy) */
@@ -121,7 +122,7 @@ export interface KernelResults {
   asmFace: FaceInfo | null;
   asmKnow: boolean;
   asmBodies: string[];
-  asmPartJob: { step: Uint8Array | null; stats: KernelShapeStats } | null;
+  asmPartJob: { step: Uint8Array | null; steps?: Uint8Array[]; stats: KernelShapeStats } | null;
   stepStats: KernelShapeStats;
   interference: Interference[] & { stats?: InterferenceStats };
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };

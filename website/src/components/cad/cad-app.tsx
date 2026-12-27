@@ -213,7 +213,7 @@ import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, t
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
 import { AsmMassDialog } from "./asm-mass-dialog";
-import { allColored, colorComponents, colorTargets, recolor } from "@/cad/asm-color";
+import { allColored, colorComponents, colorTargets, componentPaint, paintDoc, recolor } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
 import type { PlaneDef, Ref } from "@/cad/refs";
@@ -2099,6 +2099,7 @@ export function CadApp() {
       m[13] += off[1];
       m[14] += off[2];
       const top = tops.get(l.topId);
+      const paint = componentPaint(l.comp, r?.bodies);
       out.push({
         id: l.id,
         topId: l.topId,
@@ -2106,7 +2107,8 @@ export function CadApp() {
         mesh,
         vertices: l.coil || pm ? undefined : r?.vertices,
         matrix: m,
-        color: l.comp.color ?? top?.color ?? "#b9c2cc",
+        color: paint.color ?? top?.color ?? "#b9c2cc",
+        ...(paint.faces ? { faceColors: paint.faces } : {}),
         selected: l.topId === asmSel || l.topId === mate?.compId || !!motorHl?.comps.includes(l.topId),
         clash: clashIds.has(l.id),
         solid: !!l.coil || r?.metrics?.solids !== 0, // vlna 22: plochy bez objemu = v řezu bez čela
@@ -3974,7 +3976,7 @@ export function CadApp() {
       }
       const base = isAsm || doc.kind === "draft" || docHasContent(doc) ? emptyDoc(file.name.replace(/\.[^.]+$/, "")) : { ...doc, name: doc.name === "Nový díl" ? file.name.replace(/\.[^.]+$/, "") : doc.name };
       if (res.kind === "body" && toAsm) {
-        insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8" });
+        insertComponent({ id: uid(), name: res.fileName.replace(/\.[^.]+$/, ""), source: { kind: "file", fileName: res.fileName, format: res.format, data: res.data }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Díly", color: "#9fb4c8", ...paintDoc(res.paint) });
         pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "asm", bytes: file.size };
         flash(importStartText(file.name, file.size));
         return;
@@ -3982,7 +3984,7 @@ export function CadApp() {
       if (res.kind === "body") {
         const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data };
         if (res.ref && f.type === "import") f.ref = true; // A5 (w24r4): velká síť = referenční síť
-        openDocInTab({ ...base, kind: "part", features: [...base.features, f] }); // každý model ve vlastní záložce
+        openDocInTab({ ...base, kind: "part", ...paintDoc(res.paint), features: [...base.features, f] }); // každý model ve vlastní záložce
         // úspěch se ohlásí až po výpočtu a zobrazení (settleImport); do té doby průběh s časem a Zrušit
         pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size };
         flash(res.note ? `${res.note} ${importStartText(file.name, file.size)}` : importStartText(file.name, file.size));

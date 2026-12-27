@@ -10,6 +10,7 @@ import type { CadDoc, KernelImportFormat, SketchEntity } from "../types";
 import { parseDXF } from "./dxf";
 import { parse3MF, parseGLTF, parseOBJ, parseOFF, parsePLY, parseSTL, triangleCount, writeBinarySTL, type TriMesh } from "./mesh-io";
 import { ASSEMBLY_MIN_BYTES, assemblyDocFromSplit, leafCount, type StepSplit } from "./step-assembly";
+import { hasPaint, readStepPaint, type Paint } from "../w27barvy/step-paint";
 import { stepHasAssembly, stepHasHeader, stepIsComplete, truncatedStepText } from "./step-check";
 
 /**
@@ -17,7 +18,7 @@ import { stepHasAssembly, stepHasHeader, stepIsComplete, truncatedStepText } fro
  * `assembly` = velká sestava STEP rozdělená na díly (lehký režim): dokument sestavy s komponentami ze souborů.
  */
 export type ImportResult =
-  | { kind: "body"; format: KernelImportFormat; data: string; fileName: string; note?: string; /** A5 (w24r4): velká síť → referenční síť (bez převodu na těleso) */ ref?: boolean }
+  | { kind: "body"; format: KernelImportFormat; data: string; fileName: string; note?: string; /** A5 (w24r4): velká síť → referenční síť (bez převodu na těleso) */ ref?: boolean; /** barvy ze STEP: díl a jeho jednotlivé plochy (MG27-10) */ paint?: Paint }
   | { kind: "assembly"; doc: CadDoc; fileName: string; note: string }
   | { kind: "sketch"; name: string; entities: SketchEntity[]; note?: string }
   | { kind: "unsupported"; message: string; title?: string };
@@ -145,9 +146,10 @@ async function prepareStep(buf: Uint8Array, fileName: string, splitter: StepSpli
     if (split && (buf.length >= ASSEMBLY_MIN_BYTES || namedStepTree(split))) return assemblyResult(split, fileName);
   }
   const t = performance.now();
+  const paint = readStepPaint(buf);
   const ref = putBlob(buf);
   perfMark("ui.hash", performance.now() - t, { mb: +(buf.length / 1048576).toFixed(2), id: blobIdOf(ref) });
-  return { kind: "body", format: "step", data: ref, fileName };
+  return { kind: "body", format: "step", data: ref, fileName, ...(hasPaint(paint) ? { paint } : {}) };
 }
 
 /**
